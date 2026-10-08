@@ -17,7 +17,7 @@
 
 ## 系统仓库内的边界
 
-`casxi-system` 可以在自己的 Rust workspace 内有内核库、板级支持库和薄的应用集成入口。内核/驱动库不依赖 CAS 或 UI；只有固件/桌面集成入口引用它们。SDK/底层 ABI 实现及平台服务契约测试先归 system；服务语义协调在 build。GUI 交互和数学/语言算法分别留在各自仓库，新增服务不等于新增特权 syscall。
+`casxi-system` 按 [微内核架构](microkernel-architecture.md) 在实际实现时拆分 EL1 内核、架构/BSP 原语、ABI/SDK、EL0 root/装载/平台服务与设备驱动；可用本仓内部 Rust workspace，不预建空 crate。保护域是运行时边界，不要求每个服务另建 Git 仓库。内核/驱动库不依赖 CAS 或 UI；只有固件/桌面集成入口引用它们。SDK/底层 ABI 实现及平台服务契约测试先归 system；服务语义协调在 build。GUI 交互和数学/语言算法分别留在各自仓库，新增服务不等于新增特权 syscall。
 
 CAS 的主机命令行入口与数学测试属于 `casxi-cas`；UI 的独立预览和交互测试属于 `casxi-ui`；连接真实 CAS 与 UI 的整机模拟入口、联合测试属于 `casxi-system`。
 

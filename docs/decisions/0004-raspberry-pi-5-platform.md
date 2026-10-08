@@ -36,6 +36,12 @@ RP1 经 PCIe 承担大量外部 I/O，依据 [官方 BCM2712 说明](https://git
 - **M05–M07**：机制与必需运行时目标保持，硬件联合验收目标改为 Pi 5；QEMU 结果与真机结果分别记录。
 - **R04–R06**：根据 Pi 5 重新规划输入显示、供电、散热、接口可达性、外壳与续航；hardware/mechanical 仓库仍在实际启动时建立。
 
+## 微内核边界的后续细化
+
+[ADR-0005](0005-rust-microkernel.md) 保留上述 M04 的板级探测范围；可用明确标识的受信 EL1 UART/PCIe/RP1 bring-up 代码先完成探测，不依赖 M05。最终普通驱动在 EL0；M05 的 QEMU 授权机制与 M06 的 Pi 5 驱动迁移分别验收，后者依赖 M04 与 M05。交接时旧 EL1 驱动停止访问，新实例获得唯一资源所有权。内核保留 GIC/定时器及应急诊断等必要原语。
+
+设备撤权包含 MMIO、IRQ、时钟/复位与在途 DMA；IOMMU/缓存一致性必须逐设备路径核实。无法确认 DMA 停止时不能回收重用缓冲；共享 RP1/PCIe 父节点复位由设备管理策略控制，不能授给任意子驱动。完整契约见 [微内核架构](../microkernel-architecture.md)。
+
 ## 电源、散热与装配
 
 采用 Pi 5 整板意味着重新测量接口、安装孔、散热器/风扇、连接器与线缆空间，不能沿用 Zero 形态。官方建议合适的 5V/5A USB-C 电源，持续负载时主动散热有利于性能；该电源额定值不是整机持续耗电量。[官方硬件与供电说明](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html)

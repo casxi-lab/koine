@@ -14,8 +14,8 @@
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
 | system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
-| system/M05 | M05 · 用户态与系统调用 | PLANNED | NOT RUN：EL0 独立地址空间、受控 SVC/SDK、定时抢占、完整 FP/SIMD 上下文；非法指针/句柄拒绝，应用故障与死循环可隔离终止 |
-| system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：应用生命周期、版本化服务/文档、异步作业、取消/背压、焦点/绘制权限；主机契约、模拟与真实 ui 集成分别验收 |
+| system/M05 | M05 · 用户态与系统调用 | PLANNED | NOT RUN：诊断/持久资源、独立栈/cache/ASID、EL0/完整上下文/预算、capability/IPC/共享缓冲、root/EL0 装载与设备授权；故障/撤权/停止竞争验收 |
+| system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
 
 这些 Milestone 全部属于 `casxi · System` Project，Initiative 只聚合各 Project。编号用于组织成果，不自动授权接板、写卡、采购或把后续实现标为已开始。M02/M03 及后续工作包见 [底层实现计划](../../docs/system-implementation-plan.md)，M04 继续遵循先模拟、再真机。
@@ -35,7 +35,17 @@
 
 M03 默认仍为 128MiB。额外 4097MiB 配置仅验证 PA 0x100000000 的真实映射读写，分配池仍限低 128MiB；另以非页对齐保留区确认整页未映射/不可分配。未武装访存故障保持致命。缓存未开启，AT 用户权限查询不是 EL0 应用验收，共用栈 guard 不保证损坏 SP 可恢复。FDT 的 PCI 三 cell、动态保留区与一般 DTB 自保留策略留待 BSP 扩展。
 
-M04–M07 仍 PLANNED / NOT RUN；R01 与 System 保持 IN PROGRESS。下一里程碑 M04 是 Pi 5 板级验证，需要确认 RAM SKU、硬件到手、电源/散热和启动条件。若继续先模拟，可推进依赖已具备的 M05：EL0、抢占、受控装载和 SVC v0；本次未提前开始。实际 Python/形式化预算及 RT-00 引擎审计仍待开展，未因基础通过而关闭 M07。
+M04–M07 仍 PLANNED / NOT RUN；R01 与 System 保持 IN PROGRESS。M04 Pi 5 仍需确认 RAM SKU、硬件到手、电源/散热和启动条件。架构更新后的下一模拟切片为 M05-0 契约/诊断/持久资源和 M05-A EL0/地址空间；实现尚未开始。实际 Python/形式化预算及 RT-00 引擎审计仍待开展，未因基础通过而关闭 M07。
+
+## 2026-10-08 微内核架构设计
+
+用户授权按研究结果完成架构设计，采纳 [ADR-0005](../../docs/decisions/0005-rust-microkernel.md) 与 [微内核架构](../../docs/microkernel-architecture.md)。EL1 只保留保护/调度/通信机制，EL0 承担 root/装载、普通驱动、文件和应用服务；语言 SAS 留作后续原型。设计补齐 Process/Thread/Job、权限/转授/撤销、IPC/共享页、预算/内核栈、DMA、服务 epoch/恢复、符号回溯与真实性能门。
+
+M05 的 0/A/C/B/E/D/F/G 工作包承接机制与首个服务；M06 承接 EL0 驱动迁移、文件/文档/作业/GUI 和恢复；M07 PY/PF-C/PF-R/PF-K 不降低。M04 保留临时受信 EL1 板级探测范围，Pi 5 驱动迁移依赖 M04/M05。里程碑 ID/名称不变。
+
+本次只修改设计/计划/实现约束，没有新增固件、crate、运行时或仓库，未运行新的固件/真机测试。M00–M03 历史证据及 M01 原失败保持；新增门均 NOT RUN。文档验收 PASS：37 份 Markdown、197 个本地链接/锚点、两仓差异空白及状态边界检查通过，保护域/生命周期/设备依赖独立复核通过；Linear 管理摘要另见 [同步记录](../linear.md)。
+
+System 实现约束文档提交 `7c98d7af5a3442e3dbb86b288d704491e5a90dfc`（`docs/microkernel-architecture`）；仅文档，M03 固件实现仍为 `8772c00da2da6c8398d1d9cc45671d7f3ba02862`。
 
 ## 此前规划与平台变更记录
 

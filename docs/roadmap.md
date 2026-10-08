@@ -24,6 +24,8 @@
 
 2026-10-08 按 [ADR-0004](decisions/0004-raspberry-pi-5-platform.md) 将硬件目标改为 Raspberry Pi 5。M04 单独验证 BCM2712 启动/调试与 RP1 I/O；R04–R06 重新预算供电、散热和装配。QEMU 配置、旧测试结果和 Milestone 编号保持。
 
+2026-10-08 按 [ADR-0005](decisions/0005-rust-microkernel.md) 确立自研 Rust 微内核：M05 提供 capability/IPC、调度预算、EL0 root/装载与设备授权；M06 落实普通驱动、文件和应用服务的保护域与恢复。M04 临时 EL1 板级探测与 M06 用户态驱动迁移分开验收，后者的 Pi 5 路径依赖 M04/M05；历史 M00–M03 不改写。
+
 ## 推进原则
 
 - 先定义每一阶段要证明的行为，再建立具体步骤与实现仓库；计划不自动触发所有建仓。

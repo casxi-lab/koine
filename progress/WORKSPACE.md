@@ -2,8 +2,8 @@
 
 - 更新时间：2026-10-08（America/Los_Angeles）
 - 工作根目录：`/Users/erthoaers/Documents/Calculator`
-- 协调仓库：`casxi-build`，分支 `docs/m02-m03-acceptance`
-- 实现仓库：`casxi-system`，分支 `feat/m02-m03-foundations`；M02 `16ad592`，M03 `8772c00da2da6c8398d1d9cc45671d7f3ba02862`
+- 协调仓库：`casxi-build`，分支 `docs/microkernel-architecture`
+- 实现仓库：`casxi-system`，分支 `docs/microkernel-architecture`；M02 `16ad592`，M03 `8772c00da2da6c8398d1d9cc45671d7f3ba02862`
 - 当前项目：[casxi · System](projects/system.md)，IN PROGRESS；M00–M03 的限定成果已完成。M01 为 QUALIFIED，原宿主时间计数倒退 FAILED / 根因待查保留；M02/M03 为 PASS（仅主机与固定 icount 模拟）。
 - 整体路线图：[R01 系统裸机基础](milestones/M01-system.md)，IN PROGRESS；M04 Pi 5 及 M05–M07 均 PLANNED / NOT RUN。
 
@@ -17,6 +17,8 @@
 
 [ADR-0004](../docs/decisions/0004-raspberry-pi-5-platform.md) 的 Pi 5 RAM SKU、到手状态、供电/散热与调试线缆仍待确认；不能沿用旧 Zero 2 WH 的准备状态。硬件、缓存开启、SMP 与真实 EL0/应用均 NOT RUN。
 
+[ADR-0005](../docs/decisions/0005-rust-microkernel.md) 已采纳自研 Rust 微内核；[保护域/IPC/恢复设计](../docs/microkernel-architecture.md) 与 M05/M06 实施约束已落盘，新增机制仍未实现。两仓本次仅文档，system 约束提交 `7c98d7af5a3442e3dbb86b288d704491e5a90dfc`；M02/M03 实现提交和 ELF 证据不变。
+
 [CAP-01–22](../docs/product-goals.md) 和 [应用平台设计](../docs/application-platform.md) 保持：Python 支持与本机形式化编译/运行/检查均为必需交付，具体引擎/预算需真实样例验证；基础内存通过不代表应用或稳定 ABI 已完成。
 
 ## 复现
@@ -25,6 +27,6 @@
 
 ## 下一步
 
-M04 先确认并固定 Pi 5 硬件/启动条件，再做 BCM2712 调试与 PCIe/RP1 最小 I/O；若继续模拟，可按 [底层计划](../docs/system-implementation-plan.md) 推进 M05 EL0/抢占/装载/SVC v0，并开始 M07 早期真实引擎依赖审计。本次止于 M03，不把任何后续门记作已验收。
+按 [底层计划](../docs/system-implementation-plan.md) 先做 M05-0 对象/生命周期契约、诊断/持久资源，再做 M05-A 的 EL0/独立栈/地址空间模拟；RT-00/01 真实引擎依赖审计可并行。M04 需另确认 Pi 5 硬件条件，临时 EL1 BSP 探测与 M06 EL0 驱动迁移分别验收。本次完成架构设计，未开始这些实现。
 
 Linear 沿用 [casxi Initiative](https://linear.app/erthoaers/initiative/casxi-de535d74cc4a) 和 [casxi · System](https://linear.app/erthoaers/project/casxi-system-97b5b1a1f168)；Milestone 各属 Project。同步回读记录见 [管理记录](linear.md)。恢复任务先核对两个仓库的分支、Git 状态与上述提交。

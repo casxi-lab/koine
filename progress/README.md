@@ -8,6 +8,8 @@
 
 Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M03 COMPLETE / PASS（限定主机/QEMU），system/M04–M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
 
+2026-10-08 已采纳 [Rust 微内核架构](../docs/microkernel-architecture.md)，仅设计与实施计划更新。新增保护域、IPC/共享缓冲、服务恢复和性能门均未实现/未运行；下一模拟切片为 M05-0/A，M04 硬件前提仍待确认。
+
 ## 整体路线图阶段
 
 下列 R00–R06 对应早期文档的 M00–M06，仅表示跨项目阶段；历史证据路径保留原名。

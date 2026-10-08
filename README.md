@@ -15,6 +15,8 @@
 | [最终产品目标](docs/product-goals.md) | TI-Nspire 功能对照、CAP-01–22、应用及外设/电脑生态目标 |
 | [总体架构](docs/architecture.md) | 软件与整机分层、自研范围 |
 | [Pi 5 硬件基线](docs/decisions/0004-raspberry-pi-5-platform.md) | 换板决定、BSP/内存/I/O 与供电散热影响 |
+| [微内核架构](docs/microkernel-architecture.md) | 保护域、权限、IPC/共享内存、调度、驱动与恢复、性能验收 |
+| [微内核决策](docs/decisions/0005-rust-microkernel.md) | 自研 Rust 微内核选择与过渡边界 |
 | [应用平台设计](docs/application-platform.md) | syscall/SDK、应用服务、GUI/文档、Python 与证明工具接入 |
 | [底层实现计划](docs/system-implementation-plan.md) | M02–M07 实现工作包、运行时前置审计、Python/形式化必需验收 |
 | [接口清单](docs/interfaces.md) | 软件、电气、机械和电源的跨项目约定 |
