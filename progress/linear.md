@@ -50,7 +50,8 @@ M00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 
 | 字段 | 值 |
 | --- | --- |
-| Project | [casxi-system](https://linear.app/erthoaers/project/casxi-system-97b5b1a1f168) |
+| Project 当前显示名 | [casxi · System](https://linear.app/erthoaers/project/casxi-system-97b5b1a1f168) |
+| 创建时显示名 / Git 仓库 | casxi-system / casxi-system |
 | 标识 | P-ERT-25 |
 | UUID | 4f0b4909-3f83-4c29-9c62-0876be55daaf |
 | 状态 | In Progress |
@@ -74,3 +75,11 @@ M00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - 完整描述逐项回读一致，Markdown 列表/转义按正常化文本核对。Project 保持 In Progress，Initiative 保持 Active。
 - Project 的 milestones=[]；Initiative 的 projects 仅 casxi-system，subInitiatives=[]。另按 Initiative 查询含归档项目，仅 1 项且 hasNextPage=false。
 - 管理同步验证：PASS；工程 M01 总验收继续 IN PROGRESS / QUALIFIED。
+
+## 2026-10-08：Linear 项目显示名规范化
+
+- 用户明确区分 Git 仓库名与 Linear 项目名。核对 ERT 工作区含归档项目，共 25 项且 hasNextPage=false；既有项目沿用「上层主题 · 功能名称」，例如 `Homelab · Observability`、`Obsidian · Control Plane`。
+- 既有 P-ERT-25 显示名由 `casxi-system` 调整为 `casxi · System`；Git 仓库名继续为 `casxi-system`。前文创建/同步条目中的原名作为历史记录保留。
+- 沿用原 Project UUID 与实际回读 URL；项目描述、摘要、负责人、In Progress 状态及 casxi 关联回读一致。Initiative 描述中的项目引用与命名规则同步更新，状态仍为 Active。
+- Project 的 milestones=[]；Initiative 仅关联 `casxi · System`，subInitiatives=[]；按 Initiative 查询含归档项目为 1 项且 hasNextPage=false。
+- 验证结果：PASS；没有新增项目或改变工程验收状态。后续命名规则见 [Linear 跟踪规则](../docs/linear.md)。

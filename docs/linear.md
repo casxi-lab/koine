@@ -12,13 +12,22 @@
 
 2026-10-07 用户明确要求：本次仅建立 Initiative，现在不创建 Projects；之后对应工作实际开始时再创建。
 
-2026-10-08 用户开始 system 首步，按上述规则建立 `casxi-system` Project 并关联 casxi；当前范围为 M01 裸机基础，Project 状态为 In Progress。其他板块尚未开始，继续不预建。
+2026-10-08 用户开始 system 首步，按上述规则建立 Project 并关联 casxi；创建时名为 `casxi-system`，按用户命名要求调整为 `casxi · System`。当前范围为 M01 裸机基础，Project 状态为 In Progress。其他板块尚未开始，继续不预建。
 
 - 未来 Project 按真实工作范围和可交付目标建立，并关联 casxi Initiative。
 - 不因为仓库地图列出候选仓库，就预建 Project、Issue、Milestone 或子 Initiative。
 - 一个仓库可以服务多个阶段，跨仓阶段也可以包含多个仓库；仓库、Project 和阶段不强制一一对应。
 - 后续项目创建前核对 Initiative 下已有项目，沿用匹配条目，避免重复。
 - 更新先核对本仓库的权威记录，再同步 Linear；不将计划、可编译、主机通过或文档通过提升为真机/整机验收。
+
+## 项目显示名
+
+沿用工作区现有项目的「Initiative 名称 · 功能名称」格式，例如 `Homelab · Observability`、`Obsidian · Control Plane`。中点为 `·`，两侧各一个空格；功能名称使用可读英文名称，保留专有名词原有大小写。
+
+- 当前 Initiative 名称是 `casxi`，因此项目显示名为 `casxi · System`。
+- Git 仓库名称仍为 `casxi-system`；仓库名、目录、包名与 Linear 显示名分开维护。
+- 后续项目在实际开始时按同一格式命名，不直接使用仓库的 kebab-case 名称。
+- 名称调整沿用原 Project ID，并同步引用与回读；不创建重复项目。
 
 ## 同步与回读
 

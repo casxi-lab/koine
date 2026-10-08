@@ -11,6 +11,7 @@
 - 新建任何 casxi 子仓库时，复制并启用本仓库的 `.githooks/commit-msg`，按 `CONTRIBUTING.md` 使用 Conventional Commits 和 72 字符标题限制；不修改全局 Git 配置。
 - 进度只有一个权威记录；`WORKSPACE.md` 保持简短。工作状态和验证结果分开记录，保留 `NOT RUN`、`PASS`、`FAILED`、`QUALIFIED` 的边界。
 - Linear Project 在对应工作实际开始时建立；M01 已启动 system，其他板块继续按需建立。遵循 `docs/linear.md`，同步后回读并在 `progress/linear.md` 登记。
+- Linear 项目显示名沿用「Initiative 名称 · 功能名称」，例如 `casxi · System`；Git 仓库继续使用 `casxi-system` 等 kebab-case 名称，不将仓库名直接用作 Linear 显示名。
 - 主机测试、交叉编译、模拟器、真机、PCB 图纸检查和实际装配分别验收。不能用一种通过替代另一种。
 - 当前没有远程仓库、发布或采购任务；后续相关操作以用户授权为准。
 - 文档改动检查相对链接、状态一致性与 `git diff --check`；提交检查钩子改变时验证合法、非法及边界标题。

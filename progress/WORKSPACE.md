@@ -2,7 +2,7 @@
 
 - 更新时间：2026-10-08（America/Los_Angeles）
 - 工作根目录：`/Users/erthoaers/Documents/Calculator`
-- 协调仓库：`casxi-build`，分支 `work/m01-runtime-clock`
+- 协调仓库：`casxi-build`，分支 `docs/linear-project-naming`
 - 实现仓库：`casxi-system`，分支 `feat/runtime-clock`
 - 当前阶段：[M01 系统裸机基础](milestones/M01-system.md)，IN PROGRESS
 - 验证范围：交叉构建、ELF、主机时间/队列逻辑及 QEMU 固定指令时间模拟 PASS；原宿主时间派生模式计数倒退 FAILED，根因待查；Zero 2 WH 真机 NOT RUN。
@@ -15,7 +15,7 @@
 
 只有 build/system 两个本地仓库；其他仓库见 [仓库地图](../docs/repository-map.md)。没有远程或 submodule，未写入 microSD。
 
-[casxi Initiative](https://linear.app/erthoaers/initiative/casxi-de535d74cc4a) 已为 Active；首个 [casxi-system Project](https://linear.app/erthoaers/project/casxi-system-97b5b1a1f168) 为 In Progress。其他 Project 等对应工作开始后建立，详见 [Linear 对应记录](linear.md)。
+[casxi Initiative](https://linear.app/erthoaers/initiative/casxi-de535d74cc4a) 已为 Active；首个 [casxi · System Project](https://linear.app/erthoaers/project/casxi-system-97b5b1a1f168) 为 In Progress，对应 Git 仓库 `casxi-system`。其他 Project 等对应工作开始后建立，详见 [Linear 对应记录](linear.md)。
 
 ## 复现入口
 
