@@ -14,7 +14,7 @@
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
 | system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
-| system/M05 | M05 · 用户态与系统调用 | PLANNED | NOT RUN：诊断/持久资源、独立栈/cache/ASID、EL0/完整上下文/预算、capability/IPC/共享缓冲、root/EL0 装载与设备授权；故障/撤权/停止竞争验收 |
+| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0 COMPLETE / PASS：内部对象/等待契约、持久元数据池及有界诊断；A/C/B/E/D/F/G 仍 NOT RUN，实际 EL0/调度/capability/IPC 尚未实现 |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
 
@@ -27,7 +27,27 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点：M02/M03 已完成限定验收
+## 当前检查点 M05-0 完成限定验收
+
+2026-10-08 按用户授权完成 **system/M05-0 COMPLETE / PASS**。system 分支 `feat/m05-0-foundations`，实现/测试/说明提交 `2b888ea2cd8b1324c503ba68a82b1d9f7541ae15`。M05 整体保持 IN PROGRESS，后续 A/C/B/E/D/F/G 均 NOT RUN；M04/M06/M07 仍 PLANNED / NOT RUN，R01 与 System 均未完成。
+
+已交付固定 Process/Thread 对象池、内部权限衰减/代次句柄、串行等待唯一终态、创建失败不发布、配额/控制保留槽、终止及延迟回收契约。主循环在 BSS 保留池与 root 元数据，真实 IRQ 之间反复耗尽普通槽、回收并恢复 1/1 基线。Job 继续属于 EL0 服务；当前记录不是实际用户进程、独立栈或硬件回收，prepare 的外部副作用需由未来后端自己撤回。
+
+诊断保留帧指针、最多16帧、损坏FP安全停止；GNU build-id 匹配离线 ELF 后解析函数/源码。固定故障缓冲与发送尝试预算不依赖对象池/堆，panic 避免执行动态 Display。仍要求有效SP和足够处理栈空间，不宣称紧急栈、实际栈溢出恢复或系统故障隔离。
+
+| 验收 | 结果 |
+| --- | --- |
+| Rust 主机 | PASS 92/92，既有55 + objects18 + diagnostics19 |
+| Python 工具/协议 | PASS 31/31，ELF13 + 符号化12 + 反例协议6 |
+| 格式/host与target Clippy/交叉构建/反汇编 | PASS |
+| 同输入强制重新链接 | PASS，完整ELF哈希不变 |
+| 最终同一构建的 QEMU | PASS 19/19：M05-0专项5、启动3、运行时3、中断3、内存5 |
+
+ELF SHA256：`aa16ab880805e2e5edac4343bcaacfc24037f4b673b439f467559aa437db3af0`；build-id：`4434df223d8af028cfd233b6679ae0b94d440b1a`。权威实现说明和原始证据归 system：`docs/m05-foundations.md`、`docs/validation.md`、`artifacts/m05-0-final/summary.json`；专项摘要 `artifacts/qemu-foundations/20261008T193211.382219Z-57133/summary.json`。生成物为本机忽略目录，不随 Git 备份。
+
+M01 原宿主时间模式 FAILED / 根因待查以及 M02/M03 历史收据保留。当前仍单核/cache-off；Pi 5、EL0/SVC、真实调度、完整FP、capability/IPC、Python/PF-C/PF-R/PF-K 均 NOT RUN。下一工作包为 **M05-A 地址空间与用户入口**，RT-00/01 可并行但尚未开展；不会据此关闭全 M05。
+
+## 历史检查点 M02 和 M03
 
 2026-10-08 按用户要求推进至 M03。system 分支 `feat/m02-m03-foundations`，M02 提交 `16ad592`；M03 提交 `8772c00da2da6c8398d1d9cc45671d7f3ba02862`。Rust 主机测试 55/55、ELF 实际字节变异测试 12/12、交叉构建/格式/Clippy/反汇编 PASS；最终同一 ELF 的 smoke、runtime、IRQ 各 3/3，memory 五组 5/5，全为固定 icount QEMU 单核 EL1。
 

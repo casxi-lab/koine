@@ -1,6 +1,6 @@
 # 微内核架构
 
-Casxi 采用自研 Rust/AArch64 微内核，在 Raspberry Pi 5 上承载 CAS、图形、Python 和本地形式化编译、运行与检查。硬件保护隔离独立故障域，安全 Rust 约束域内实现，短 IPC 与共享缓冲区承担不同规模的数据交换。选择依据见 [ADR-0005](decisions/0005-rust-microkernel.md)。本文规定设计契约；新增实现与性能结果均为 NOT RUN，当前状态以 [System 项目记录](../progress/projects/system.md) 为准。
+Casxi 采用自研 Rust/AArch64 微内核，在 Raspberry Pi 5 上承载 CAS、图形、Python 和本地形式化编译、运行与检查。硬件保护隔离独立故障域，安全 Rust 约束域内实现，短 IPC 与共享缓冲区承担不同规模的数据交换。选择依据见 [ADR-0005](decisions/0005-rust-microkernel.md)。本文规定设计契约；M05-0 的内部对象/诊断已有实现，其余机制与性能门逐项验收，当前状态以 [System 项目记录](../progress/projects/system.md) 为准。
 
 ## 保护域与职责
 

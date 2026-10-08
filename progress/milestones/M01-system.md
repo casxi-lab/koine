@@ -65,3 +65,8 @@ Linear 项目按实际启动建立，ID 与回读结果见 [对应记录](../lin
 - system M02 提交 `16ad592`，M03 提交 `8772c00da2da6c8398d1d9cc45671d7f3ba02862`。主机 55/55、ELF 12/12、最终 QEMU 14/14 PASS（smoke/runtime/IRQ 各三次，memory 五组）。
 - 完整来源：system `docs/validation.md`、`docs/interrupts.md`、`docs/memory.md`，原始结果留在 system `artifacts/`；当前权威结论见 [System 项目记录](../projects/system.md)。
 - R01 仍需 Pi 5 真机验收，保持 IN PROGRESS；原宿主时间派生模式失败/根因待查保留，M04–M07 未开始。下一步以当前项目记录为准。
+
+
+## 2026-10-08 M05-0 前置机制
+
+system 提交 `2b888ea2cd8b1324c503ba68a82b1d9f7541ae15` 完成内部对象/等待契约、持久固定对象池与构建标识/离线符号/有界回溯。Rust92、Python31、最终同构建QEMU19次启动 PASS，强制重链接一致；完整引用见 [当前 System 项目](../projects/system.md)。M05整体仍 IN PROGRESS；EL0/抢占/capability/IPC、Pi5及应用运行时均未验收，R01仍需真机基础。M01原时间模式 FAILED 与历史收据保留。
