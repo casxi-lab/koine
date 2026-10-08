@@ -2,14 +2,22 @@
 
 [当前断点](WORKSPACE.md) · [记录规则](CONTRIBUTING.md) · [阶段计划](../docs/roadmap.md)
 
+## 各 Project 的里程碑
+
+Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M04 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
+
+## 整体路线图阶段
+
+下列 R00–R06 对应早期文档的 M00–M06，仅表示跨项目阶段；历史证据路径保留原名。
+
 | 阶段 | 工作状态 | 验证结果 | 实际记录 |
 | --- | --- | --- | --- |
-| M00 规划基线 | COMPLETE | PASS（文档、钩子与本地基线） | [M00](milestones/M00-planning.md) |
-| M01 裸机基础 | IN PROGRESS | QUALIFIED（固定 icount 模拟及主机逻辑 PASS；原时间模式 FAILED；真机 NOT RUN） | [M01](milestones/M01-system.md) |
-| M02 CAS 基础 | PLANNED | NOT RUN | 开始执行后建立记录 |
-| M03 串口计算器 | PLANNED | NOT RUN | 开始执行后建立记录 |
-| M04 输入显示与交互 | PLANNED | NOT RUN | 开始执行后建立记录 |
-| M05 供电与结构样机 | PLANNED | NOT RUN | 开始执行后建立记录 |
-| M06 可持续使用 | PLANNED | NOT RUN | 开始执行后建立记录 |
+| R00 规划基线 | COMPLETE | PASS（文档、钩子与本地基线） | [R00](milestones/M00-planning.md) |
+| R01 裸机基础 | IN PROGRESS | QUALIFIED（固定 icount 模拟及主机逻辑 PASS；原时间模式 FAILED；真机 NOT RUN） | [R01](milestones/M01-system.md) |
+| R02 CAS 基础 | PLANNED | NOT RUN | 开始执行后建立记录 |
+| R03 串口计算器 | PLANNED | NOT RUN | 开始执行后建立记录 |
+| R04 输入显示与交互 | PLANNED | NOT RUN | 开始执行后建立记录 |
+| R05 供电与结构样机 | PLANNED | NOT RUN | 开始执行后建立记录 |
+| R06 可持续使用 | PLANNED | NOT RUN | 开始执行后建立记录 |
 
-M00 规划基线已完成。M01 已通过交叉构建、主机时间/队列逻辑与固定 icount QEMU 的启动、串口、计时/周期任务和受控异常模拟；原宿主时间派生模式发现计数倒退，根因待查。Zero 2 WH 真机、CAS、实体输入输出、PCB 和装配尚未验证。
+R00 规划基线已完成。R01 已通过交叉构建、主机时间/队列逻辑与固定 icount QEMU 的启动、串口、计时/周期任务和受控异常模拟；原宿主时间派生模式发现计数倒退，根因待查。Zero 2 WH 真机、CAS、实体输入输出、PCB 和装配尚未验证。

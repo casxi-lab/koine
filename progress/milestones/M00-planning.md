@@ -1,5 +1,7 @@
 # M00：建立多仓库规划基线
 
+本文件保留整体规划阶段的历史编号 M00，对应当前路线图 R00；它不是 Linear Initiative 或 System Project 的 Milestone。各子项目的 Milestone 在所属 Project 内独立编号。
+
 - 日期：2026-10-07（America/Los_Angeles）
 - 工作状态：COMPLETE
 - 验证结果：PASS（文档、提交钩子与本地基线）

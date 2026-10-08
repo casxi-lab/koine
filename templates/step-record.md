@@ -1,6 +1,7 @@
-# MNN：阶段或步骤名称
+# 项目/MNN：里程碑或步骤名称
 
 - 日期/时区：待填写
+- 所属 Project / Milestone：待填写（例如 system/M02；整体路线图阶段另写 RNN）
 - 工作状态：PLANNED
 - 验证结果：NOT RUN
 - 范围与完成条件：待填写

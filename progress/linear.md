@@ -19,7 +19,7 @@
 | 原名称与创建时链接 | [Calculator](https://linear.app/erthoaers/initiative/calculator-de535d74cc4a) |
 | 标识 | I-3 |
 | UUID | db5ac2e0-08f0-4abe-b9eb-74f277f7e9a7 |
-| 状态 | Active（M01 已开始） |
+| 状态 | Active（R01 已开始） |
 | 负责人 | Haitian Chen |
 | 主责团队 | ErthoAers（ERT） |
 | 创建时间 | 2026-10-07 23:09:41（America/Los_Angeles） |
@@ -33,7 +33,7 @@
 
 ## 当前事实边界
 
-M00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-build）与 casxi-system。M01 为 IN PROGRESS：主机逻辑与固定 icount QEMU 模拟通过，原时间模式计数倒退 FAILED、根因待查；Zero 2 WH 真机仍 NOT RUN。M02–M06 保持 PLANNED / NOT RUN，其他实现仓库未建立。
+R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-build）与 casxi-system。R01 为 IN PROGRESS：主机逻辑与固定 icount QEMU 模拟通过，原时间模式计数倒退 FAILED、根因待查；Zero 2 WH 真机仍 NOT RUN。R02–R06 保持 PLANNED / NOT RUN，其他实现仓库未建立。
 
 ## 2026-10-08：casxi 命名同步
 
@@ -83,3 +83,23 @@ M00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - 沿用原 Project UUID 与实际回读 URL；项目描述、摘要、负责人、In Progress 状态及 casxi 关联回读一致。Initiative 描述中的项目引用与命名规则同步更新，状态仍为 Active。
 - Project 的 milestones=[]；Initiative 仅关联 `casxi · System`，subInitiatives=[]；按 Initiative 查询含归档项目为 1 项且 hasNextPage=false。
 - 验证结果：PASS；没有新增项目或改变工程验收状态。后续命名规则见 [Linear 跟踪规则](../docs/linear.md)。
+
+## 2026-10-08：按子项目建立 Milestone
+
+- 用户明确要求 Milestone 按子项目分别管理，不能作为 Initiative 的全局 Milestone。创建前读取 `casxi · System` Project 详情与里程碑列表，均为 milestones=[]；没有待迁移的既有 Milestone。
+- 先记录 [System 项目里程碑](projects/system.md)，再在同一个 P-ERT-25 下建立下表 5 项。整体路线图改用 R00–R06（旧 M00–M06）；既有执行文件、提交与原始证据编号保留。
+
+| 本项目引用 | Linear 名称 | Milestone UUID |
+| --- | --- | --- |
+| system/M00 | M00 · QEMU 启动基线 | 9c9520aa-af29-4a4f-8271-a8ae45344877 |
+| system/M01 | M01 · 单调时钟与协作循环 | e0e182cc-b8b8-4021-b018-8b1eec834d9a |
+| system/M02 | M02 · 中断与异常返回 | f02f6c02-6f76-468b-a1c1-19e1ad89358a |
+| system/M03 | M03 · 内存与分配基础 | 97bf381a-d2a2-4c78-a328-29044fee2c37 |
+| system/M04 | M04 · Zero 2 WH 板级验证 | 0bc412a8-3863-4bc5-bebb-289bcb347cc0 |
+
+- 回读 Project 详情及该 Project 的完整里程碑列表，均为 5 项，顺序 M00–M04；UUID、名称和完整描述一致。工程状态写入描述：M00 COMPLETE/PASS，M01 COMPLETE/QUALIFIED，M02–M04 PLANNED/NOT RUN。
+- 当前未建立 Issues，5 项的自动 progress 均为 0；该统计不作为工程验收状态，也没有为调整百分比虚构任务。
+- Project 的摘要/描述已按系统项目职责及独立里程碑更新，保持 In Progress；Initiative 描述明确项目与里程碑归属，保持 Active。两处完整文本回读一致。
+- Initiative 仍只关联 `casxi · System`，subInitiatives=[]；查询包含归档的关联 Projects 只有 1 项且 hasNextPage=false。没有创建其他 Project、Issue 或子 Initiative。
+- 管理设置验证：PASS；本轮没有执行固件、IRQ、内存或真机开发测试，既有工程验收边界不变。
+- system 文档同步提交：`9bd15b3fb6efd12365c42de9806bc726630c9bef`，`docs(planning): clarify system milestone ownership`；仅补充编号/归属说明，固件实现引用仍为 f61ffe0。

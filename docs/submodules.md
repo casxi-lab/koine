@@ -19,7 +19,7 @@ casxi-build/                     规划和联合基线
     └── mechanical/                   casxi-mechanical 的 submodule
 ```
 
-CAS/UI 初期独立开发，不必等待 system 或 build 引用。system 在 M03/M04 实际消费它们时添加依赖；build 在首次需要可复现联合基线时再加入相应顶层项目。
+CAS/UI 初期独立开发，不必等待 system 或 build 引用。system 在 R03/R04 实际消费它们时添加依赖；build 在首次需要可复现联合基线时再加入相应顶层项目。
 
 system 的集成入口通过 `deps/` 内固定 checkout 的路径引用 Rust 包。CAS/UI 自己仍可独立构建测试；不依赖父目录中任意版本的兄弟 checkout，不用另一套 Cargo Git 引用绕过 submodule 锁定。
 

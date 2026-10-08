@@ -1,5 +1,7 @@
 # M01：系统裸机基础
 
+本文件保留早期整体阶段 M01 的执行历史，对应当前路线图 R01，不是 Initiative Milestone。独立 Project 里程碑见 [casxi · System](../projects/system.md)：下文旧 M01-01 对应 `system/M00`，旧 M01-02 对应 `system/M01`；原始证据编号和提交不变。新工作优先从项目记录接续。
+
 - 日期：2026-10-08（America/Los_Angeles）
 - 工作状态：IN PROGRESS
 - 验证结果：QUALIFIED（主机逻辑、交叉构建与固定 icount QEMU 模拟 PASS；原宿主时间派生模式 FAILED；Zero 2 WH 真机 NOT RUN）

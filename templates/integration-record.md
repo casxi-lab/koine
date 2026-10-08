@@ -1,7 +1,7 @@
 # 联合验收记录
 
 - 日期/时区：待填写
-- 里程碑与验收范围：待填写
+- 各 Project/Milestone 与联合验收范围：待填写（分别写明，例如 system/MNN、cas/MNN；整体路线图阶段另写 RNN）
 - 工作状态：PLANNED
 - 验证结果：NOT RUN
 

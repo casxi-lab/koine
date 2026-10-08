@@ -3,7 +3,8 @@
 ## 信息归属
 
 - `docs/` 定义设计与阶段验收条件。
-- `progress/milestones/` 保存已开始阶段的实际结论，是状态依据。
+- `progress/projects/` 按 Project 保存各自里程碑、状态与验收入口；Milestone 只在所属项目内编号。
+- `progress/milestones/` 保留早期整体阶段的历史执行记录和证据；其旧 M00–M06 编号对应当前路线图 R00–R06，不是 Initiative Milestone。
 - `progress/README.md` 汇总状态，`WORKSPACE.md` 只保留当前入口与下一步。
 - 各实现仓库保存自己的测试、夹具、执行脚本与原始结果；本仓库引用对应路径和提交，不复制另一份测试工程。
 - 未来某阶段尚未开始时，只在计划和总览中登记，不预建空步骤或成功记录。
@@ -25,7 +26,7 @@
 4. 经核对的证据结论和所属仓库路径/提交。
 5. 剩余问题、清理/恢复情况及下一步。
 
-模板见 [阶段/步骤记录](../templates/step-record.md) 与 [联合验收](../templates/integration-record.md)。命名建议为 `MNN-topic.md`；阶段内部需要分步时再建立子目录。
+模板见 [阶段/步骤记录](../templates/step-record.md) 与 [联合验收](../templates/integration-record.md)。项目记录入口为 `progress/projects/<project>.md`，需要细分时在该项目子目录使用 `MNN-topic.md`；跨项目正文写 `system/M00` 等完整引用。整体阶段使用 RNN。历史文件不强制改名。
 
 更新当前结论时保留先前失败/限定结果，追加日期与修正依据。已完成的本地提交不等于推送、发布或真机验收。
 

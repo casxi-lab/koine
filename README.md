@@ -18,6 +18,7 @@
 | [依赖管理](docs/submodules.md) | submodule 引用、版本更新、组合复现 |
 | [开发约定](CONTRIBUTING.md) | Git 提交规范、新仓库初始化要求 |
 | [进度总览](progress/README.md) | 已执行结果及其证据入口 |
+| [System 项目里程碑](progress/projects/system.md) | Project 内独立编号的成果、验收及下一步 |
 | [Linear 跟踪](docs/linear.md) | Initiative 与项目按实际启动建立的规则 |
 
 ## 目录职责
@@ -27,7 +28,9 @@
 - `templates/`：执行记录与联合验收记录的模板，开始对应工作后再实例化。
 - `.githooks/`：版本化的提交信息检查规则。
 
-当前已建立本仓库和 `casxi-system`，M01 从 ARM64 模拟验证开始。其他仓库仍为规划项，见仓库地图；尚无 submodule。
+当前已建立本仓库和 `casxi-system`，R01 从 ARM64 模拟验证开始。其他仓库仍为规划项，见仓库地图；尚无 submodule。
+
+各子项目分别维护自己的 Project Milestone；整体路线图使用 R00–R06，System 的里程碑独立使用 M00–M04。跨项目正文用 `system/M00` 等引用，Initiative 只聚合 Projects。
 
 首次克隆后在本仓库根目录启用提交检查：
 
