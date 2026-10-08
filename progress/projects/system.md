@@ -13,7 +13,7 @@
 | system/M01 | M01 · 单调时钟与协作循环 | COMPLETE | QUALIFIED：主机逻辑与固定 icount 模拟 PASS；原宿主时间派生模式 FAILED，根因待查；不代表硬件时序 |
 | system/M02 | M02 · 中断与异常返回 | PLANNED | NOT RUN：QEMU GIC/定时 IRQ、完整通用寄存器返回帧、异常来源与记账；定义未来 EL0/FP 上下文策略；串口/周期任务持续推进，不宣称抢占已实现 |
 | system/M03 | M03 · 内存与分配基础 | PLANNED | NOT RUN：保留区/栈/堆、分配释放与耗尽、页分配/MMU 权限和栈保护基础；分别验证映射/MMIO 属性，完整应用隔离在 M05 验收 |
-| system/M04 | M04 · Zero 2 WH 板级验证 | PLANNED | NOT RUN：固定固件/启动契约，适配 BSP、GPIO/UART、计时中断及内存基础；真机串口和重复上电记录，不代表扩展平台全部通过 |
+| system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
 | system/M05 | M05 · 用户态与系统调用 | PLANNED | NOT RUN：EL0 独立地址空间、受控 SVC/SDK、定时抢占、完整 FP/SIMD 上下文；非法指针/句柄拒绝，应用故障与死循环可隔离终止 |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：应用生命周期、版本化服务/文档、异步作业、取消/背压、焦点/绘制权限；主机契约、模拟与真实 ui 集成分别验收 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
@@ -29,6 +29,8 @@
 
 ## 当前下一步
 
+2026-10-08 用户将开发板改为 Raspberry Pi 5，见 [ADR-0004](../../docs/decisions/0004-raspberry-pi-5-platform.md)。M04 保留 UUID 并改名；M03 新增高物理/设备地址与 FDT 范围约束，M05–M07 的设备验收目标改为 Pi 5。RAM SKU、Pi 5 到手状态和供电/散热配置待确认。System 文档提交 `23d188bbc01d4526b195576c216deb47e4a81d3d`；固件及旧模拟证据不变，尚无新板验收。
+
 2026-10-08 已按用户扩展需求完成 [应用平台设计](../../docs/application-platform.md) 和 [ADR-0003](../../docs/decisions/0003-extensible-application-platform.md)。架构方向已采纳，接口为 v0 草案；实现、ABI 契约测试及新增平台验收均未执行。System 文档提交 `5cbec83aa3f61226d5e1295f5beda3d52c5149e2`；固件实现提交仍为 f61ffe0。
 
 下一步按 [底层实现计划](../../docs/system-implementation-plan.md) 的 M02-A/B 建立返回型异常帧与 QEMU 定时 IRQ，保持 FP/SIMD 不使用并显式验证 CPU 控制状态，为 M05 上下文切换准备。当前没有在本轮执行新的固件代码、IRQ、内存或真机测试。
@@ -43,7 +45,7 @@ M05 模拟依赖 M02/M03，可先于 M04 上板；设备上的应用平台验收
 
 ## System 完成后的平台交付物
 
-- 可复现的 QEMU 与 Zero 2 WH 系统镜像/构建配方、BSP 和诊断工具。
+- 可复现的 QEMU 与 Raspberry Pi 5 系统镜像/构建配方、BSP 和诊断工具。
 - 有版本的 syscall ABI、Rust SDK、权限/资源模型及对应契约和隔离测试。
 - 应用登记/生命周期、文件与文档服务接口、统一作业协议及 GUI 接入适配。
 - 后端准入样例和资源/兼容性矩阵，以及各已接入组件的精确版本组合。

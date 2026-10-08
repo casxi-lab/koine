@@ -22,6 +22,8 @@
 
 底层实施顺序见 [System 实现计划](system-implementation-plan.md)。Python 与形式化本地编译/运行/检查是必需成果；M07 的依赖审计与小样例验证提前穿插，M05 可先形成实验 ABI v0，稳定兼容基线需通过真实运行时样例。
 
+2026-10-08 按 [ADR-0004](decisions/0004-raspberry-pi-5-platform.md) 将硬件目标改为 Raspberry Pi 5。M04 单独验证 BCM2712 启动/调试与 RP1 I/O；R04–R06 重新预算供电、散热和装配。QEMU 配置、旧测试结果和 Milestone 编号保持。
+
 ## 推进原则
 
 - 先定义每一阶段要证明的行为，再建立具体步骤与实现仓库；计划不自动触发所有建仓。
@@ -30,7 +32,7 @@
 - 应用平台按 [ADR-0003](decisions/0003-extensible-application-platform.md) 横跨阶段推进：system/M02–M03 提供基础，M05 提供隔离/SDK，M06 提供文档与 GUI 桥接，M07 负责各运行时的平台适配和联合验收。
 - R03 的可信 CAS 原型可先用同地址空间适配，但不宣称不可信应用隔离。R04 接入统一命令/文档/作业模型；文件服务契约可提前，持久化恢复仍在 R06 验收。
 - R00–R06 是首版整机路径，不能据此声称完整 Python/证明工具或 TI 全功能已经交付。新增应用沿各自 Project/Milestone 继续推进，详见 [应用平台设计](application-platform.md)；本轮不创建这些 Project。
-- R01 先以 QEMU virt / Cortex-A53 验证启动、串口和受控异常，再建立 Zero 2 WH BSP；模拟成功不能替代 R01 的真机验收。
+- R01 先以 QEMU virt / Cortex-A53 验证启动、串口和受控异常，再建立 Raspberry Pi 5 BSP；模拟成功不能替代 R01 的真机验收。
 - UI 先实现线性输入和结果显示，二维编辑独立增加验收范围。
 - 原型采购、PCB 制造和远程发布在具体任务中确认范围，不由规划状态触发。
 - 里程碑按可审阅成果划分，不把每次提交或每个算例变成一个里程碑。

@@ -5,10 +5,11 @@
 - `Calculator/` 是独立仓库的父目录，不是 monorepo。已建立 `casxi-build` 和 `casxi-system`；其他仓库在对应工作开始时建立，不批量创建空仓库。
 - `casxi-build` 保存施工图纸、跨仓库接口、计划、决策及经核对的结果引用；实现、测试用例、夹具、硬件设计和原始测试输出归对应子仓库。
 - 跨仓库源码引用使用 Git submodule，遵循 `docs/submodules.md`；不依赖旁边未固定版本的手工 checkout，不建立循环依赖。
-- Rust、Zero 2 WH、裸机系统、自研 CAS 和独立 Git 仓库是已确认方向。最终能力目录见 `docs/product-goals.md`；具体屏幕、键位、供电、尺寸、库选型和每期实现子范围按接口清单保留为待定。
+- Rust、Raspberry Pi 5、裸机系统、自研 CAS 和独立 Git 仓库是已确认方向。最终能力目录见 `docs/product-goals.md`；具体屏幕、键位、供电、尺寸、库选型和每期实现子范围按接口清单保留为待定。
+- Pi 5 硬件基线见 ADR-0004；RAM SKU 与硬件到手/供电散热状态待确认。历史 Zero 2 WH 记录保留，不继承其备齐结论；QEMU virt/Cortex-A53 仍是通用模拟，不能冒充 Pi 5。物理/设备地址避免 32 位截断，BCM2712 与 RP1 驱动分层。
 - 可扩展应用平台遵循 `docs/decisions/0003-extensible-application-platform.md` 与 `docs/application-platform.md`；syscall 与服务语义分层，EL0/MMU/抢占是后续必经项。可信同地址空间原型不等于隔离或强制取消已实现。
 - Python 和本地形式化编译/运行/检查为必需交付，引擎待选不等于功能可选。按 `docs/system-implementation-plan.md` 推进；SDK/mock/主机预编译/checker-only 不能替代真实闭环，稳定 ABI 先经过运行时样例验证。
-- 当前进入路线图 R01；用户要求先进行模拟验证，再适配 Zero 2 WH。模拟结果与真机验收分别记录。
+- 当前进入路线图 R01；用户要求先进行模拟验证，再适配 Raspberry Pi 5。模拟结果与真机验收分别记录。
 - Python 工具使用所属仓库自己的 `.venv`；不跨仓共享环境或依赖全局包，虚拟环境不进入 Git。
 - 新建任何 casxi 子仓库时，复制并启用本仓库的 `.githooks/commit-msg`，按 `CONTRIBUTING.md` 使用 Conventional Commits 和 72 字符标题限制；不修改全局 Git 配置。
 - 进度只有一个权威记录；`WORKSPACE.md` 保持简短。工作状态和验证结果分开记录，保留 `NOT RUN`、`PASS`、`FAILED`、`QUALIFIED` 的边界。

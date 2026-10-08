@@ -33,7 +33,7 @@
 
 ## 当前事实边界
 
-R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-build）与 casxi-system。R01 为 IN PROGRESS：主机逻辑与固定 icount QEMU 模拟通过，原时间模式计数倒退 FAILED、根因待查；Zero 2 WH 真机仍 NOT RUN。R02–R06 保持 PLANNED / NOT RUN，其他实现仓库未建立。
+R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-build）与 casxi-system。R01 为 IN PROGRESS：主机逻辑与固定 icount QEMU 模拟通过，原时间模式计数倒退 FAILED、根因待查；Raspberry Pi 5 真机仍 NOT RUN（原目标为 Zero 2 WH，变更见本页最新记录）。R02–R06 保持 PLANNED / NOT RUN，其他实现仓库未建立。
 
 ## 2026-10-08：casxi 命名同步
 
@@ -140,3 +140,12 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - 回读两处完整描述、Project 摘要和全部 8 个里程碑；经 Markdown 列表/转义正常化后与提交文本一致。所有 Milestone ID/名称保留，M00/M01/M04 完整描述保持；M02–M07 仍 PLANNED / NOT RUN。
 - Initiative 保持 Active，System 保持 In Progress 与原负责人；仍只关联 System，subInitiatives=[]，包含归档的关联 Projects 查询 hasNextPage=false。管理同步验证：PASS。
 - System 文档提交 `bff7d8cb7e50bb89cee7be4c77a1703d7357b3f6`；固件仍为 f61ffe0。两个仓库的本地链接/差异检查通过，本轮没有新增固件实现或重跑固件测试，原失败证据与真机 NOT RUN 保留。
+
+## 2026-10-08：开发板改为 Raspberry Pi 5
+
+- 按用户明确选择，先记录 [ADR-0004](../docs/decisions/0004-raspberry-pi-5-platform.md)，更新架构、应用内存预算、底层工作包、电源/散热/机械接口和当前状态。旧 Zero 2 WH 的目标/硬件准备记录保留为历史，不能据此声称 Pi 5 已到手；RAM SKU 与电源/散热/线缆仍待确认。
+- System 文档提交 `23d188bbc01d4526b195576c216deb47e4a81d3d`；仅文档，固件仍为 f61ffe0。QEMU virt/Cortex-A53/128MiB 的配置与原验收不变，新增板级能力均 NOT RUN。
+- 更新既有 Initiative 和 System Project 的摘要/完整描述；更新 M03 高地址/FDT 约束、M07 Pi 5 设备准入目标。原 M04 UUID `0bc412a8-3863-4bc5-bebb-289bcb347cc0` 保留，改名为 **M04 · Raspberry Pi 5 板级验证**，细分 BCM2712 启动/调试 UART 与 PCIe/RP1 最小 GPIO。
+- 回读两处完整描述/摘要、Project 详情及完整 Milestone 列表，经 Markdown 正常化与预期一致。8 个 Milestone ID 保留，除 M04 外名称不变，M00/M01/M02/M05/M06 的完整描述保持；M02–M07 仍 PLANNED / NOT RUN。
+- Initiative 保持 Active，`casxi · System` 保持 In Progress 和原负责人；只有 System 一个 Project，subInitiatives=[]，含归档的关联 Projects 查询 hasNextPage=false。没有新建 Project、Milestone、Issue 或组件仓库。
+- 管理同步与文档检查：PASS。未运行新的固件测试、未改镜像/硬件；M00/M01 限定成果、原时钟失败及根因待查、Pi 5 真机 NOT RUN 分开保留。

@@ -1,5 +1,7 @@
 # M01：系统裸机基础
 
+> 2026-10-08 平台变更：以下为当时面向 Zero 2 WH 的历史执行记录，模拟证据保持原样。当前硬件目标已改为 Raspberry Pi 5，旧板“已准备”状态不适用于新板；当前计划/下一步以 [System 项目记录](../projects/system.md) 和 [ADR-0004](../../docs/decisions/0004-raspberry-pi-5-platform.md) 为准。
+
 本文件保留早期整体阶段 M01 的执行历史，对应当前路线图 R01，不是 Initiative Milestone。独立 Project 里程碑见 [casxi · System](../projects/system.md)：下文旧 M01-01 对应 `system/M00`，旧 M01-02 对应 `system/M01`；原始证据编号和提交不变。新工作优先从项目记录接续。
 
 - 日期：2026-10-08（America/Los_Angeles）
