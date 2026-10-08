@@ -16,9 +16,9 @@
 | system/M04 | M04 · Zero 2 WH 板级验证 | PLANNED | NOT RUN：固定固件/启动契约，适配 BSP、GPIO/UART、计时中断及内存基础；真机串口和重复上电记录，不代表扩展平台全部通过 |
 | system/M05 | M05 · 用户态与系统调用 | PLANNED | NOT RUN：EL0 独立地址空间、受控 SVC/SDK、定时抢占、完整 FP/SIMD 上下文；非法指针/句柄拒绝，应用故障与死循环可隔离终止 |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：应用生命周期、版本化服务/文档、异步作业、取消/背压、焦点/绘制权限；主机契约、模拟与真实 ui 集成分别验收 |
-| system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：CAS/绘图/Python/证明等组件逐项平台准入，记录版本、资源、停止/故障、I/O/文件和 GUI 联动；算法/移植成果仍归对应组件 |
+| system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
 
-这些 Milestone 全部属于 `casxi · System` Project，Initiative 只聚合各 Project。编号用于组织成果，不自动授权接板、写卡、采购或把后续实现标为已开始。M02、M03 的细节在实施前细化，M04 继续遵循先模拟、再真机。
+这些 Milestone 全部属于 `casxi · System` Project，Initiative 只聚合各 Project。编号用于组织成果，不自动授权接板、写卡、采购或把后续实现标为已开始。M02/M03 及后续工作包见 [底层实现计划](../../docs/system-implementation-plan.md)，M04 继续遵循先模拟、再真机。
 
 ## 已完成成果与历史映射
 
@@ -31,9 +31,11 @@
 
 2026-10-08 已按用户扩展需求完成 [应用平台设计](../../docs/application-platform.md) 和 [ADR-0003](../../docs/decisions/0003-extensible-application-platform.md)。架构方向已采纳，接口为 v0 草案；实现、ABI 契约测试及新增平台验收均未执行。System 文档提交 `5cbec83aa3f61226d5e1295f5beda3d52c5149e2`；固件实现提交仍为 f61ffe0。
 
-下一步继续 `system/M02` 的设计与模拟实现，返回型异常需为 M05 上下文切换准备。当前没有在本轮执行新的固件代码、IRQ、内存或真机测试。
+下一步按 [底层实现计划](../../docs/system-implementation-plan.md) 的 M02-A/B 建立返回型异常帧与 QEMU 定时 IRQ，保持 FP/SIMD 不使用并显式验证 CPU 控制状态，为 M05 上下文切换准备。当前没有在本轮执行新的固件代码、IRQ、内存或真机测试。
 
-M05 模拟依赖 M02/M03，可先于 M04 上板；设备上的应用平台验收需 M04 后另行执行。M06 可先做可信主机原型，非协作运行时的响应/强制停止验收必须依赖 M05。M07 分组件验收，不能以一个后端通过代表所有运行时支持。未开始的组件不预建 Project；启动后引用对方具体 Milestone。
+2026-10-08 进一步按 CAP-01–22 拆分底层工作包，明确 Python 与本机形式化编译/运行/检查为必需交付；System 对应约束提交 `bff7d8cb7e50bb89cee7be4c77a1703d7357b3f6`，仅更新文档，固件实现仍为 f61ffe0。新增实现与运行时准入均为 NOT RUN。
+
+M05 模拟依赖 M02/M03，可先于 M04 上板；设备上的应用平台验收需 M04 后另行执行。M06 可先做可信主机原型，非协作运行时的响应/强制停止验收必须依赖 M05。M07 分组件验收，PY、PF-C 编译、PF-R 运行、PF-K 检查全部必需门通过才可关闭；不能以 SDK/mock/checker-only 代替。M07 的 RT-00 依赖审计和真实候选小样例提前穿插；M05 可以交付实验 ABI v0，稳定发布需要真实运行时证据。未开始的组件不预建 Project；启动后引用对方具体 Milestone。
 
 ## 最终功能目标带来的设计约束
 

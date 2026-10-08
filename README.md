@@ -15,6 +15,7 @@
 | [最终产品目标](docs/product-goals.md) | TI-Nspire 功能对照、CAP-01–22、应用及外设/电脑生态目标 |
 | [总体架构](docs/architecture.md) | 软件与整机分层、自研范围 |
 | [应用平台设计](docs/application-platform.md) | syscall/SDK、应用服务、GUI/文档、Python 与证明工具接入 |
+| [底层实现计划](docs/system-implementation-plan.md) | M02–M07 实现工作包、运行时前置审计、Python/形式化必需验收 |
 | [接口清单](docs/interfaces.md) | 软件、电气、机械和电源的跨项目约定 |
 | [阶段计划](docs/roadmap.md) | 依赖、交付目标、验收条件 |
 | [依赖管理](docs/submodules.md) | submodule 引用、版本更新、组合复现 |

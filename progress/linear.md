@@ -131,3 +131,12 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - 回读 Initiative、Project、完整里程碑列表及含归档的关联 Projects。两处完整描述经 Markdown 列表/转义正常化后与提交文本一致；Initiative 摘要和 M06 描述一致；仍为 8 个 System 里程碑，只有 System 一个 Project，subInitiatives=[]，hasNextPage=false。
 - Initiative 保持 Active，`casxi · System` 保持 In Progress；没有创建 Project、Issue、Milestone 或组件仓库。CAP 编号不是 Initiative Milestone，也不是实现完成状态。
 - 管理同步与文档检查：PASS。system 仓库未修改，未执行固件或硬件测试；M00/M01 限定结果、M02–M07 NOT RUN 和真机 NOT RUN 保留。
+
+## 2026-10-08：必需运行能力与底层实施计划
+
+- 用户再次明确 Python 支持与形式化编译、运行、检查都是必需能力。先在仓库建立 [底层实现计划](../docs/system-implementation-plan.md)，再同步既有 Initiative、System Project 和 M02/M03/M05/M06/M07 描述；未新增 Project、Milestone、Issue 或仓库。
+- 工作包按返回型 IRQ、内存/页权限、EL0/抢占/装载/ABI v0、文件/文档/作业/PAL/GUI、真实运行时推进。M07 依赖审计提前；Python 源码/模块与形式化 PF-C→PF-R 加 PF-K 经 EL0/SVC/PAL 验证后形成已验证范围的稳定接口。
+- M07 必须完成 PY、PF-C 本机编译、PF-R 产物运行、PF-K 真实检查及适用的 GUI/Zero 2 WH 联合验收。引擎选型待定不降低要求；SDK/mock/主机预编译/checker-only 不能关闭完整目标。
+- 回读两处完整描述、Project 摘要和全部 8 个里程碑；经 Markdown 列表/转义正常化后与提交文本一致。所有 Milestone ID/名称保留，M00/M01/M04 完整描述保持；M02–M07 仍 PLANNED / NOT RUN。
+- Initiative 保持 Active，System 保持 In Progress 与原负责人；仍只关联 System，subInitiatives=[]，包含归档的关联 Projects 查询 hasNextPage=false。管理同步验证：PASS。
+- System 文档提交 `bff7d8cb7e50bb89cee7be4c77a1703d7357b3f6`；固件仍为 f61ffe0。两个仓库的本地链接/差异检查通过，本轮没有新增固件实现或重跑固件测试，原失败证据与真机 NOT RUN 保留。

@@ -2,8 +2,8 @@
 
 - 更新时间：2026-10-08（America/Los_Angeles）
 - 工作根目录：`/Users/erthoaers/Documents/Calculator`
-- 协调仓库：`casxi-build`，分支 `docs/product-capability-targets`
-- 实现仓库：`casxi-system`，分支 `docs/extensible-app-platform`（架构文档提交 5cbec83；固件实现提交仍为 f61ffe0）
+- 协调仓库：`casxi-build`，分支 `docs/system-implementation-plan`
+- 实现仓库：`casxi-system`，分支 `docs/system-implementation-plan`（平台交付约束文档提交 bff7d8c；固件实现提交仍为 f61ffe0）
 - 当前项目：[casxi · System](projects/system.md)，IN PROGRESS；system/M00、M01 的限定成果已完成，下一里程碑 system/M02（中断与异常返回）尚未开始。
 - 整体路线图：[R01 系统裸机基础](milestones/M01-system.md)，IN PROGRESS；原跨项目编号为 M01。
 - 验证范围：交叉构建、ELF、主机时间/队列逻辑及 QEMU 固定指令时间模拟 PASS；原宿主时间派生模式计数倒退 FAILED，根因待查；Zero 2 WH 真机 NOT RUN。
@@ -12,7 +12,7 @@
 
 代号 `casxi`，主标志 `CASΞ`，小图标 `CΞ`。Rust + Raspberry Pi Zero 2 WH + 自研裸机系统 + 自研 CAS；各子项目独立 Git，实际跨项目引用使用 submodule，测试随所属项目。
 
-新增方向：可扩展计算器应用平台，支持后续绘图、Python 和形式化工具。内核机制与应用服务分层，用户态/隔离/抢占纳入 system/M05，GUI/文档桥接 M06，运行时联合准入 M07；当前均未实现。设计入口：[应用平台](../docs/application-platform.md) 与 [ADR-0003](../docs/decisions/0003-extensible-application-platform.md)。Python 为候选验证、证明系统选型待定。
+新增方向：可扩展计算器应用平台，支持后续绘图、Python 和形式化工具。内核机制与应用服务分层，用户态/隔离/抢占纳入 system/M05，GUI/文档桥接 M06，运行时联合准入 M07；当前均未实现。设计入口：[应用平台](../docs/application-platform.md) 与 [ADR-0003](../docs/decisions/0003-extensible-application-platform.md)。Python 支持与本地形式化编译/运行/检查是必需交付；MicroPython 是引擎候选，证明系统选型待定。
 
 最终目标已补为 [CAP-01–22](../docs/product-goals.md)：除原目标外，覆盖动态几何、表格/统计、单位/常数/金融、复合文档与联动、Scratchpad/Notes、小组件、采集/控制、电脑伴侣与学习活动；全部是长期范围，当前没有新增应用实现或组件仓库。
 
@@ -33,6 +33,10 @@ Rust 格式、Clippy、交叉构建及 ELF/反汇编检查通过；主机逻辑�
 本轮更新应用平台规划与 System 文档；本地链接、文档差异和计划一致性检查通过，没有重跑固件测试。Linear 已回读 M00–M07 的名称/描述/ID，原 M00/M01 内容保留，M02–M07 均 PLANNED / NOT RUN；Initiative 仍仅关联 System，含归档项目列表 hasNextPage=false。
 
 随后核对 TI-Nspire 官方功能域并建立 CAP-01–22 最终目标，补充应用平台与跨仓接口的约束。Linear 的目标描述、System 说明和既有 M06 已更新回读；其他 Milestone 保留，仍只有 1 个 Project、8 个 Milestone。此次仅修改 build 文档，system 没有新增提交或测试。
+
+已细化 [底层实现工作包](../docs/system-implementation-plan.md)：M02 返回帧/IRQ → M03 内存 → M05 用户态/ABI v0 → M06 文件/文档/作业/GUI → M07 真实 Python 与形式化编译/运行/检查；运行时依赖审计提前穿插，当前只有规划完成。
+
+本轮 build/System 文档与既有 Linear 描述同步完成：8 个里程碑名称/ID 及预期完整描述回读一致，仍只有 System 项目，关联列表 hasNextPage=false。文档链接/差异检查通过；固件未改变，新增平台/运行时验收均为 NOT RUN。
 
 R01 总验收未完成。下一步在模拟中加入 GIC/定时中断和可恢复现场，为完整用户态上下文准备；目前的循环仍需主动让出执行权，不能停止非协作应用。M02–M07 的新验收见 [项目记录](projects/system.md)。真实固件、Zero 2 WH BSP、GPIO/UART、电气连接和重复上电另行验收。R02–R06 保持 PLANNED / NOT RUN。
 

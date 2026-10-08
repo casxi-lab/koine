@@ -5,6 +5,7 @@
 - 原型开发板：Raspberry Pi Zero 2 WH。
 - 主要语言：Rust；启动与必要 CPU 操作可用少量 AArch64 汇编。
 - 执行环境：裸机，自研最小系统内核与板级支持，不运行 Linux。
+- Python 与本地形式化编译/运行/检查为必需交付；引擎选择与功能要求分开。以 [底层实现计划](system-implementation-plan.md) 反向约束文件、内存、调度、装载与 ABI。
 - 数学系统：自研 CAS，平台需扩展到绘图、Python、形式化证明编译/运行及配套计算器应用；具体引擎与基础库逐项验证。
 - 应用平台方向与 v0 契约见 [ADR-0003](decisions/0003-extensible-application-platform.md) 和 [应用平台设计](application-platform.md)。
 - 项目组织：独立 Git 仓库，实际跨项目引用使用 Git submodule，按工作启动创建。
