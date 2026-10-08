@@ -6,9 +6,9 @@
 
 ## 各 Project 的里程碑
 
-Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M03 COMPLETE / PASS（限定主机/QEMU），system/M05 IN PROGRESS（M05-0/A/C COMPLETE / PASS，其余工作包 NOT RUN），system/M04/M06/M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
+Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M03 COMPLETE / PASS（限定主机/QEMU），system/M05 IN PROGRESS（M05-0/A/C COMPLETE / PASS，M05-B IN PROGRESS 且首个抢占轮转/等待切片 PASS，E/D/F/G NOT RUN），system/M04/M06/M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
 
-2026-10-08 已采纳 [Rust 微内核架构](../docs/microkernel-architecture.md)，其后 M05-0/A/C 已完成内部对象/持久资源、诊断、EL0 隔离与完整暂停/恢复上下文的限定验收；调度、IPC/共享缓冲、服务恢复和性能门仍未实现/未运行。下一模拟切片为 M05-B，M04 硬件前提仍待确认。[Embassy 参考](../docs/research/embassy-runtime.md) 已归档，CAS 候选集成仍 NOT RUN。
+2026-10-08 已采纳 [Rust 微内核架构](../docs/microkernel-architecture.md)，其后 M05-0/A/C 已完成内部对象/持久资源、诊断、EL0 隔离与完整暂停/恢复上下文的限定验收；M05-B 已通过真实 EL0 抢占轮转、睡眠/唤醒、退出/强杀与回收的首个模拟切片，完整回归 Rust184/Python121/QEMU28 PASS。下一切片继续 B 的优先级、周期 CPU 预算/准入、控制与后台预留及 join；IPC/共享缓冲、服务恢复和性能门仍未实现/未运行，M04 硬件前提仍待确认。[Embassy 参考](../docs/research/embassy-runtime.md) 已归档，CAS 候选集成仍 NOT RUN。
 
 ## 整体路线图阶段
 

@@ -14,7 +14,7 @@
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
 | system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
-| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/C COMPLETE / PASS（限定主机/QEMU）：隔离、动态资源生命周期与完整暂停/恢复上下文通过；B/E/D/F/G 仍 NOT RUN |
+| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/C COMPLETE / PASS（限定主机/QEMU）：隔离、动态资源生命周期与完整上下文通过；B IN PROGRESS，抢占轮转/等待切片 PASS；E/D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
 
@@ -27,7 +27,34 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M05-C 完整上下文完成限定验收
+## 当前检查点 M05-B 抢占轮转与等待切片通过
+
+2026-10-08，system 提交 `1d278556107e19de72df9779cf1f56d01403533f`，分支 `feat/user-address-spaces`。**M05-B IN PROGRESS，首个调度切片 PASS，限定 QEMU virt/Cortex-A76、单核、固定链接负载。** 优先级、周期 CPU 预算/准入、控制与后台预留、join 尚未实现，因此 B 与 M05 整体均不关闭。
+
+`src/scheduler/` 提供固定容量、无分配的轮转策略；按对象池/槽位/代次识别线程，拒绝重复身份并在查询时校验代次；准入对象的存活状态由受信控制器验证，策略记录 Ready/Running/Sleeping/Terminal 与分派统计。采用绝对时间片，睡眠截止时间可提前触发下一次调度；已到期的睡眠不会错误进入永久阻塞。时间倒退、溢出和非法状态在修改前拒绝。策略不直接接触用户指针或硬件，IRQ 不借用调度器、执行管理器或资源池。
+
+新的 `[` 诊断控制器将策略连接到真实 EL0 保存/恢复：定时 IRQ 可在任意用户 PC 抢占非协作忙循环；短 SVC 和最大 64 字节 usercopy 沿用同一时间片，到期在有界调用的安全返回点暂停。睡眠使用执行域持有的对象等待凭据，唤醒后保留私有页、ASID 和完整上下文。无就绪线程时使用屏蔽 IRQ 的 WFI 等待并受控应答；终止阻塞线程先删除调度截止状态，再消费等待终态并回收资源。调用者仍负责撤销外部旧通知注册，尚无通用事件队列或 join。
+
+五种真实负载组合覆盖忙循环对忙循环、短 SVC 洪泛、最大复制洪泛、双线程睡眠/唤醒/退出，以及忙循环运行期间终止阻塞线程。检查轮转次序、分派计量、TLS/私有数据、完整保存状态与资源基线；忙循环实际执行浮点加法，按中断 PC 与整数计数独立推导预期 IEEE 浮点位模式。`yield` 内部路径存在，但本次 QEMU 负载未使用，不单列通过结论。
+
+| 验收 | 结果 |
+| --- | --- |
+| Rust 主机测试 | PASS 184/184，新增 25 项调度策略和 7 项执行域等待测试 |
+| Python 工具与协议 | PASS 121/121，新增 23 项调度协议/源码记录反例测试 |
+| 格式、host/target Clippy、构建与 ELF 校验 | PASS |
+| 同一 ELF 的完整 QEMU | PASS 28/28：foundations5、smoke3、IRQ3、memory5、runtime3、userspace3、context3、scheduler3 |
+| 调度专项 | PASS 3 次启动 × 2 轮：60 对进程/线程创建并回收，114 次抢占，22764 次系统调用（其中 7200 次最大 64 字节复制）；短 SVC 与复制各有 18 次到期安全返回抢占 |
+| 等待与终态 | 18 次睡眠、12 次唤醒、12 次空闲等待、12 次正常退出、48 次强制终止，其中 6 次终止阻塞线程 |
+| 交错回归与资源 | 每轮含调度 10 对、`>` 上下文 5 对、`+` 隔离 22 对、`&` 元数据 6 对，共 43 对；计数/代次一致。每轮 free_before=free_after=131485696，分配字节/域/ASID 为0，Process/Thread 恢复 root 1/1 |
+| 文档与工作区 | 英文技术文档、相对链接、空白检查 PASS；提交仅包含本次修改，原有工具链/编辑器/符号化未提交修改逐项核对保留 |
+
+完整收据 `artifacts/scheduler-validation/20261008T232452Z/summary.json`；调度专项 `artifacts/qemu-scheduler/20261008T232510.198483Z-16996/summary.json`。ELF SHA256 `8872eba554a815b66947dd6e73f470ab9c6cad238fd0f886e2e44909d94595ac`，build-id `f6535bda5ac2f973ee781af03dbba0bd94eb40bd`；入口 `0x40200000`。调度报告的 68 项源码/测试哈希、三个原始日志和全部八组 ELF 身份均已逐项核对；生成物本机保存、Git 忽略。测试使用当前工作区 Rust 1.99.0、QEMU 11.1.2、仓库 `.venv` Python 3.14.7，包含原有未提交工具链/符号工具修改，不能归给纯净提交工具链。
+
+当前策略由受信固定诊断控制器驱动，每进程一个线程、最多两个域；不是一般应用准入或系统服务调度。`cpu_ticks` 计量整个分派区间，包含进入/返回、系统调用及 IRQ 等内核开销，不代表独占 EL0 的精确 CPU 时间。现有轮转通过不等于优先级/控制预算/后台保底已经通过，也不提供真实硬件响应时延承诺。尚无 capability/IPC、通用装载、稳定 ABI、SMP 或 Pi 5 验收。
+
+下一步继续 M05-B 的优先级、周期预算/准入、控制与后台预留、join 及等待/终止竞争，再推进 E/D/F/G；Python 与本机形式化编译/运行/检查目标保持必需且未验收。本次未写入 Linear、未接板或写 microSD。
+
+## 历史检查点 M05-C 完整上下文完成限定验收
 
 2026-10-08，system 提交 `f748e3f8c82be3414a87671005d276d7a05ce0cc`，分支 `feat/user-address-spaces`。**M05-C COMPLETE / PASS，限定 QEMU virt/Cortex-A76、单核与固定链接负载。** M05 整体保持 IN PROGRESS，下一工作包为 M05-B；本次不表示调度器、任意应用或 Pi 5 已可用。
 
