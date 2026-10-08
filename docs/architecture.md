@@ -11,6 +11,8 @@
 
 ## 启动与运行层次
 
+M01 先用 QEMU virt / Cortex-A53 独立验证 AArch64 系统基础。该模拟平台直接装载 ELF；以下 Raspberry Pi 固件链属于后续 Zero 2 WH BSP，不能把模拟入口地址、EL 或 UART 配置直接用于真机。
+
 ```text
 树莓派 Boot ROM / 启动固件 / ARM stub
                 ↓

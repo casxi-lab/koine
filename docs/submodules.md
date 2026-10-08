@@ -4,7 +4,7 @@ Git submodule 保留独立仓库历史，父仓以 gitlink 记录所依赖的具
 
 ## 当前与未来布局
 
-当前只有规划仓库，无 `.gitmodules` 或 gitlink。
+当前有独立的规划仓库与 system 仓库，无 `.gitmodules` 或 gitlink。首步模拟在 system 内独立完成，build 记录版本与结果引用，尚未消费跨仓库源码或建立联合构建基线。
 
 需要实际集成后，再按依赖逐项添加，建议布局如下：
 
