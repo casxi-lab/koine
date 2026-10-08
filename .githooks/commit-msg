@@ -26,7 +26,7 @@ commit-msg: header does not follow Conventional Commits.
   Types:    feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
 
   Examples:
-    docs(plan): record the calculator repository boundaries
+    docs(plan): record the casxi repository boundaries
     feat(uart): add polling serial input
     test(cas): cover rational normalization boundaries
     feat(api)!: change the evaluation result contract

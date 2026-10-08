@@ -14,11 +14,11 @@
 ```text
 树莓派 Boot ROM / 启动固件 / ARM stub
                 ↓
-calculator-system：自研入口、最小内核、驱动
+casxi-system：自研入口、最小内核、驱动
                 ↓
-calculator-system：固件集成入口、求值任务与平台适配
+casxi-system：固件集成入口、求值任务与平台适配
              ↙                     ↘
-calculator-ui                    calculator-cas
+casxi-ui                    casxi-cas
 编辑、排版、交互状态              解析、精确数、符号算法
 ```
 

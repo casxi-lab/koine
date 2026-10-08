@@ -3,6 +3,8 @@
 - 日期：2026-10-07（America/Los_Angeles）
 - 状态：ACCEPTED，依据用户本次明确选择。
 
+2026-10-08 命名补充：项目正式采用 casxi，仓库前缀改为 `casxi-*`，见 [ADR-0002](0002-casxi-name.md)。下文保留原决策时的名称。
+
 ## 决策
 
 Calculator 采用多个独立 Git 项目。先建立 calculator-build，保存施工图纸与进度协调；系统、CAS、图形界面、电子硬件、机械装配分别在工作开始时建仓。跨项目实际引用使用 Git submodule，测试用例随各自板块维护。

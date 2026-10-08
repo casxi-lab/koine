@@ -20,7 +20,7 @@
 示例：
 
 ```text
-docs(plan): establish calculator multi-repository baseline
+docs(plan): establish casxi multi-repository baseline
 feat(uart): add polling serial input
 test(cas): cover rational normalization boundaries
 fix(ui): preserve the cursor in incomplete fractions
@@ -38,7 +38,7 @@ git config --local --get core.hooksPath
 
 `.githooks/commit-msg` 必须为可执行文件。钩子文件会随 Git 版本化，`core.hooksPath` 是每个 checkout 的本地配置；克隆或创建子模块后仍需在相应仓库检查。父仓钩子不代替子仓钩子。
 
-新 Calculator 仓库首次提交前，复制该钩子、将示例改成相应项目用语并启用本地配置。不要通过全局 hooksPath 或跳过钩子来替代仓库规则。
+新 casxi 仓库首次提交前，复制该钩子、将示例改成相应项目用语并启用本地配置。不要通过全局 hooksPath 或跳过钩子来替代仓库规则。
 
 ## 分支与提交粒度
 

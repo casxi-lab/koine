@@ -9,14 +9,14 @@ Git submodule 保留独立仓库历史，父仓以 gitlink 记录所依赖的具
 需要实际集成后，再按依赖逐项添加，建议布局如下：
 
 ```text
-calculator-build/                     规划和联合基线
+casxi-build/                     规划和联合基线
 └── components/                       联合验收需要时才建立
-    ├── system/                       calculator-system 的 submodule
+    ├── system/                       casxi-system 的 submodule
     │   └── deps/
-    │       ├── cas/                  calculator-cas 的 submodule
-    │       └── ui/                   calculator-ui 的 submodule
-    ├── hardware/                     calculator-hardware 的 submodule
-    └── mechanical/                   calculator-mechanical 的 submodule
+    │       ├── cas/                  casxi-cas 的 submodule
+    │       └── ui/                   casxi-ui 的 submodule
+    ├── hardware/                     casxi-hardware 的 submodule
+    └── mechanical/                   casxi-mechanical 的 submodule
 ```
 
 CAS/UI 初期独立开发，不必等待 system 或 build 引用。system 在 M03/M04 实际消费它们时添加依赖；build 在首次需要可复现联合基线时再加入相应顶层项目。

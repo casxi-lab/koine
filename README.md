@@ -1,6 +1,8 @@
-# Calculator Build
+# casxi-build · CASΞ
 
 自研 Rust 裸机 CAS 计算器的施工图纸、跨仓库接口与进度协调仓库。
+
+项目代号为 **casxi**，主标志为 **CASΞ**，小图标为 **CΞ**。仓库统一使用 `casxi-*` 命名，完整约定见 [命名决策](docs/decisions/0002-casxi-name.md)。
 
 目标平台为 Raspberry Pi Zero 2 WH。系统内核、CAS、图形界面、电子硬件和机械结构分别在独立 Git 仓库开发；有实际依赖时使用 Git submodule 固定版本。各部分的代码、设计源文件和测试归所属仓库。
 
