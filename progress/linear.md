@@ -33,7 +33,7 @@
 
 ## 当前事实边界
 
-M00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-build）与 casxi-system。M01 为 IN PROGRESS：首步 QEMU 模拟通过，Zero 2 WH 真机仍 NOT RUN。M02–M06 保持 PLANNED / NOT RUN，其他实现仓库未建立。
+M00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-build）与 casxi-system。M01 为 IN PROGRESS：主机逻辑与固定 icount QEMU 模拟通过，原时间模式计数倒退 FAILED、根因待查；Zero 2 WH 真机仍 NOT RUN。M02–M06 保持 PLANNED / NOT RUN，其他实现仓库未建立。
 
 ## 2026-10-08：casxi 命名同步
 
@@ -65,3 +65,12 @@ M00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - 验证结果：PASS（管理记录）；未创建其他组件 Project、Issue 或 Milestone。
 
 规则见 [Linear 跟踪规则](../docs/linear.md)；实际工程状态仍以 [进度总览](README.md) 为准。
+
+## 2026-10-08：M01-02 运行时同步
+
+- 仓库记录先行：system 提交 `f61ffe0ecd149dbc7e459b28bd4fa990f335ab55`，M01 的限定模拟结果与剩余范围已登记。
+- 更新既有 casxi-system Project 与 casxi Initiative 的描述；未创建新 Project、Issue、Milestone 或子 Initiative。
+- 摘要保留主机 16/16、固定 icount 对照 20/20、默认配置 3 次启动和 3 次运行时 PASS；原时间模式 FAILED / 根因待查、真机 NOT RUN 分别说明。
+- 完整描述逐项回读一致，Markdown 列表/转义按正常化文本核对。Project 保持 In Progress，Initiative 保持 Active。
+- Project 的 milestones=[]；Initiative 的 projects 仅 casxi-system，subInitiatives=[]。另按 Initiative 查询含归档项目，仅 1 项且 hasNextPage=false。
+- 管理同步验证：PASS；工程 M01 总验收继续 IN PROGRESS / QUALIFIED。

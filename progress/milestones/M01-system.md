@@ -2,8 +2,8 @@
 
 - 日期：2026-10-08（America/Los_Angeles）
 - 工作状态：IN PROGRESS
-- 验证结果：QUALIFIED（首步交叉构建及 QEMU 模拟 PASS，Zero 2 WH 真机 NOT RUN）
-- 范围：启动 casxi-system，先完成开发与模拟验证基线。
+- 验证结果：QUALIFIED（主机逻辑、交叉构建与固定 icount QEMU 模拟 PASS；原宿主时间派生模式 FAILED；Zero 2 WH 真机 NOT RUN）
+- 范围：casxi-system 开发/模拟基线与轮询运行时，先模拟再上板。
 
 ## 已确认
 
@@ -28,12 +28,28 @@
 - 隔离环境核对、ELF 检查与 3 次 QEMU 模拟全部 PASS；新证据：system 的 `artifacts/qemu-smoke/20261008T075153.344942Z-60245/summary.json`。
 - ELF 哈希与初始基线一致；真机和其余阶段状态不变。
 
+## M01-02：时钟与有界协作循环
+
+- 本步骤工作状态：COMPLETE；验收限定为主机逻辑和固定 icount QEMU 配置。
+- system 提交：`f61ffe0ecd149dbc7e459b28bd4fa990f335ab55`，`feat(runtime): add monotonic time and a bounded event loop`；分支 `feat/runtime-clock`。
+- CNTVCT/CNTFRQ 时间读取、低 56 位回绕与溢出检查；100ms 虚拟时间周期任务，迟到合并为一次，不漂移原截止相位。
+- 正常串口每轮至多处理 32 字节 RX / 32 字节 TX；固定队列拥堵时整段丢弃新输出并计数。`?` 查询 uptime、任务及输入输出统计；`!` 仍为致命 BRK。
+- 主机逻辑测试 16/16 PASS，覆盖截止、回绕、倒退/溢出、持续输入、阻塞输出、队满恢复与 FIFO；格式、主机/裸机 Clippy、交叉构建及 ELF/反汇编通过。
+- 原无 icount 配置多次 FAILED。完整一次计数从 3304312 倒退到 3233375；保护检查正确停驻，具体原因待查，未声称修复该时间源。
+- 同一 ELF 加固定 icount 的 A/B 对照 20/20 PASS；默认使用 `-accel tcg,thread=single -icount shift=3,align=off,sleep=off`，随后启动回归 3/3、最终运行时测试 3/3 PASS。
+- 测试保持持续输入，在跨不同 guest 周期的至少 3 个实时快照核对任务/输入共同推进；完整输入、回显与消费记账一致，受控负载软件输出丢弃为 0。临时 shift=0 的 1 次探针另行验证较慢虚拟时间的继续采样分支，不延长阶段截止。
+- 工程契约及完整结果：system 的 `docs/runtime-clock.md`、`docs/validation.md`；原始测试和日志仍随 system 维护。
+- 最终原始证据：`artifacts/qemu-runtime/20261008T082239.949003Z-72090/summary.json`；启动回归 `artifacts/qemu-smoke/20261008T081704.078484Z-69928/summary.json`。
+- 原计时模式失败证据：`artifacts/qemu-runtime/20261008T081358.104001Z-67717/summary.json`；固定 icount 对照：`artifacts/qemu-runtime/20261008T081515.236698Z-68605/summary.json`。
+- ELF SHA-256：`f190c42ffe39fed06a11473cef81aab67fa3658af57a79451530046d46d8a520`。
+- 只验证虚拟时间功能；未承诺主机墙钟速率、硬件延迟/性能或真实串口吞吐，尚未启用中断、抢占和低功耗。
+
 ## 剩余范围
 
-M01 总验收尚未完成：真实固件启动链、Zero 2 WH BSP、板上串口和重复上电均 NOT RUN；计时、可恢复异常、中断及后续最小运行时基础未完成。当前只验证有效栈上的致命同步异常。
+M01 总验收尚未完成：真实固件启动链、Zero 2 WH BSP、板上串口和重复上电均 NOT RUN；GIC/定时中断、可恢复异常、分配器等后续基础仍未完成。当前时间基础限定在固定 icount 配置，异常仍只验证有效栈上的致命同步异常；原时间模式间歇倒退保留为待查问题。
 
 ## 下一步
 
-先审阅并复现 system 的模拟入口，随后按用户选择推进模拟中的计时/运行时基础或启动 Zero 2 WH BSP 适配；接板和写卡单独执行。本次不创建 CAS/UI/硬件/机械仓库或 submodule。
+继续先模拟：下一步可加入 GIC、定时中断及返回现场，验证中断期间串口/任务继续工作，再推进 Zero 2 WH BSP。接板与写卡另行执行。本次不创建 CAS/UI/硬件/机械仓库或 submodule。
 
 Linear 项目按实际启动建立，ID 与回读结果见 [对应记录](../linear.md)。
