@@ -170,3 +170,13 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - 完整回读 Project、Initiative 与独立 Milestone 列表：两处完整描述/摘要与预期逐字一致，八项 Milestone 的 ID/名称/描述逐项一致；M00–M03 描述原样保留，M04–M07 仍 PLANNED / NOT RUN。名称、负责人、System In Progress、Initiative Active 均保持。
 - 含归档的 Initiative 项目列表读到 `hasNextPage=false`，仍只有 `casxi · System`、八个 Milestone、无子 Initiative；自动 progress 不替代工程验收。
 - 管理同步 PASS。文档检查覆盖 37 份 Markdown、197 个本地链接/锚点、两仓差异/状态及独立架构复核；后续本条管理记录增加的链接另随最终检查验证。本轮没有运行新的固件/真机测试、写卡或发布远程；M03 实现 `8772c00da2da6c8398d1d9cc45671d7f3ba02862` 与 ELF 证据不变，M01 原失败/根因待查保持。
+
+
+## 2026-10-08 M05-0 实现与验收同步
+
+- 先提交 system 实现 `2b888ea2cd8b1324c503ba68a82b1d9f7541ae15` 与 build 权威验收 `b99bacf8da69aa864bddacb2559b12901a9d893e`，再同步 I-3 / P-ERT-25 与既有 M05 `502b6d9f-69a2-4fea-975e-4936e1f5c2e8`。
+- M05-0 COMPLETE / PASS，仅内部对象/持久元数据/有效SP诊断；M05整体 IN PROGRESS，A/C/B/E/D/F/G、M04/M06/M07仍未验收。Rust92、Python31、同构建QEMU19次启动和重链接一致性通过，源码与收据入口随 System 描述登记。
+- 回读 Initiative/Project 完整描述、Project摘要和独立Milestone列表，与预期逐字一致。8项Milestone ID/名称均保留；除M05描述外，其他7项描述原样保持。Project仍 In Progress、Initiative仍 Active，名称与负责人未变。
+- Initiative项目完整列表回读至 `hasNextPage=false`，仍仅1个 `casxi · System`；未创建Project/Milestone/Issue或组件仓库。未以无Issues时的自动0%替代工程状态。
+- Pi5、cache、EL0/抢占/capability/IPC、真实Python/PF-C/PF-R/PF-K与紧急栈均未验收；M01原宿主时间模式FAILED及历史证据保持。原始日志为本地忽略生成物，没有上传日志或绝对机器路径。
+- 仓库文档检查通过：38份Markdown、210个本地链接/锚点，状态边界与差异空白检查通过。
