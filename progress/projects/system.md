@@ -14,7 +14,7 @@
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
 | system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
-| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/C COMPLETE / PASS（限定主机/QEMU）：隔离、动态资源生命周期与完整上下文通过；B IN PROGRESS，抢占轮转/等待切片 PASS；E/D/F/G 仍 NOT RUN |
+| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/C COMPLETE / PASS（限定主机/QEMU）：隔离、动态资源生命周期与完整上下文通过；B IN PROGRESS，抢占/等待与优先级/周期预算子项 PASS；E/D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
 
@@ -27,7 +27,35 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M05-B 抢占轮转与等待切片通过
+## 当前检查点 M05-B 优先级与周期预算子项通过
+
+2026-10-08，system 提交 `5980c1af66ebeb53f5fe9a21df1bf70bd7d8085e`，分支 `feat/user-address-spaces`。**M05-B IN PROGRESS，优先级/周期预算子项 PASS，限定 QEMU virt/Cortex-A76、单核、固定链接双域负载。** `980e85ce511086154684f7cfc7052fded6759192` 已独立提交工具链、编辑器与符号工具修改；本次源码、配置均对应已提交文件，没有沿用未提交工具链的限制。join、一般应用准入与多工作域联合门尚未完成，B 与 M05 均不关闭。
+
+`src/scheduler/budget/` 新增独立 `BudgetScheduler`，保留既有轮转策略及其回归。Control/Interactive/Background 按有限类优先级选择，类内轮转；每线程额度合计不得超过所属类上限，类上限之和必须小于周期。未用类容量不互借，保留名义内核余量。准备好的固定容量副本在所有校验成功后提交；倒退时钟、溢出、错误状态和超额准入不留下部分变更。对象存活和权限由受信控制器验证，策略本身不赋予执行权。
+
+统一 epoch/period 补充额度但不积攒正余额；sleep、yield 与任何终态均按实际分派区间扣账。迟到停止先计算旧周期服务，再处理跨越的周期和尾段，超用部分作为债务扣减以后额度；跳过大量周期的计算按槽位数有界，不循环遍历周期。删除/重建线程不清除所属类的消耗或债务，但新身份仍可消费类内未用容量，因此这不是对任意创建子进程的主体配额保证。
+
+新的 `]` 控制器将政策接入真实 EL0。六种组合为：Control忙循环/Background忙循环；Interactive短SVC、最大复制或yield洪泛/Background忙循环；Control休眠/Interactive忙循环；同类两个Interactive忙循环。诊断冻结 100ms 虚拟周期、CNTFRQ/128 量子、20/50/20% 类上限，量子不整除额度。连续负载跨补充周期检查每个采样周期的双端进展；独立检查优先选择/同类轮转、截止最小值、真实超用及下周期债务扣减。休眠控制域提前结束忙循环的分派截止时间；检查浮点、TLS、私有数据、终态与资源回收。耗尽预算的 Ready 线程不伪造对象等待，无可选线程时等待补充或睡眠截止时间。
+
+| 验收 | 结果 |
+| --- | --- |
+| Rust 主机测试 | PASS 221/221；新增 37 项预算/优先级测试，含独立逐tick余额模型、大量跨周期算术、同类/跨类准入、休眠/yield绕过、身份复用与失败原子性 |
+| Python 工具与协议 | PASS 144/144，新增 23 项预算协议与资源记录反例测试 |
+| 格式、host/target Clippy、构建与 ELF 校验 | PASS |
+| 同一 ELF 的完整 QEMU | PASS 31/31：foundations5、smoke3、IRQ3、memory5、runtime3、userspace3、context3、scheduler3、budget3 |
+| 预算专项 | PASS 3 次启动 × 2 轮：72 对进程/线程创建并回收，72 次超额准入拒绝，684 次抢占，118446 次系统调用（其中 35394 次最大64字节复制、6708 次yield） |
+| 预算与进展观测 | Control/Background 分派 66/216 次；线程补充 120 次、Ready耗尽观测 180 次、WFI空闲 60 次。截止超用合计 3821274 虚拟ticks，已进入账目并验证后续额度扣减，不换算硬件性能 |
+| 等待与终态 | 6 次休眠、6 次唤醒、6 次正常退出、66 次强制终止；既有阻塞终止回归继续通过 |
+| 交错回归与资源 | 每轮预算12对、轮转10对、上下文5对、隔离22对、元数据6对，共55对；free_before=free_after=131457024，分配字节/域/ASID为0，root Process/Thread为1/1 |
+| 文档与状态 | 14份英文Markdown、相对链接、空白检查 PASS；模拟范围与未实现项分别声明 |
+
+完整收据 `artifacts/budget-validation/20261008T235231Z/summary.json`；专项 `artifacts/qemu-budget/20261008T235250.829544Z-25019/summary.json`。ELF SHA256 `2c15c1f245e17ef35f1aff283668889bb058a890497b4fac184822b0a060927c`，build-id `bab9bcf130d41e1fef8b6c810354443710b7ad75`；入口 `0x40200000`，image_end `0x402a2000`。专项含 81 项源码/测试哈希，已与文件及 ELF 核对；生成物本机保存、Git忽略。环境：Rust1.99.0（stable）、QEMU11.1.2、仓库 `.venv` Python3.14.7。
+
+CPU账目从策略分派到硬件恢复永久根/启动栈后立刻采样，含准备、EL0、SVC/IRQ及返回；后续夹具检查和空闲不计入。债务修正的是后续账目，不能消除当期真实超用；无未计内核工作及中断延迟上界时，不宣称硬实时最低服务或控制响应保证。采样进展按分派开始周期归组，不等于精确逐周期EL0服务量。主机测试覆盖更大队列/多类满载，QEMU仍最多两个真实域，不能替代多个高优先级域同时争用的联合门。
+
+下一步为 join/退出观察与等待/终止竞争；B 后续还需多工作域联合验收与一般准入前的父子预算限制。预算转借/优先级传播归 M05-E。通用装载、capability/IPC、稳定ABI、SMP、Pi5、Python与形式化运行时仍未验收。本次未同步Linear、未接板或写microSD。
+
+## 历史检查点 M05-B 抢占轮转与等待切片通过
 
 2026-10-08，system 提交 `1d278556107e19de72df9779cf1f56d01403533f`，分支 `feat/user-address-spaces`。**M05-B IN PROGRESS，首个调度切片 PASS，限定 QEMU virt/Cortex-A76、单核、固定链接负载。** 优先级、周期 CPU 预算/准入、控制与后台预留、join 尚未实现，因此 B 与 M05 整体均不关闭。
 
