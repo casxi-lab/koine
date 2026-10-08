@@ -1,0 +1,57 @@
+# 跨仓库引用与版本锁定
+
+Git submodule 保留独立仓库历史，父仓以 gitlink 记录所依赖的具体提交。`.gitmodules` 保存路径与来源；分支名不能替代验收时的提交锁定。参考 [Git 官方说明](https://git-scm.com/docs/gitsubmodules)。
+
+## 当前与未来布局
+
+当前只有规划仓库，无 `.gitmodules` 或 gitlink。
+
+需要实际集成后，再按依赖逐项添加，建议布局如下：
+
+```text
+calculator-build/                     规划和联合基线
+└── components/                       联合验收需要时才建立
+    ├── system/                       calculator-system 的 submodule
+    │   └── deps/
+    │       ├── cas/                  calculator-cas 的 submodule
+    │       └── ui/                   calculator-ui 的 submodule
+    ├── hardware/                     calculator-hardware 的 submodule
+    └── mechanical/                   calculator-mechanical 的 submodule
+```
+
+CAS/UI 初期独立开发，不必等待 system 或 build 引用。system 在 M03/M04 实际消费它们时添加依赖；build 在首次需要可复现联合基线时再加入相应顶层项目。
+
+system 的集成入口通过 `deps/` 内固定 checkout 的路径引用 Rust 包。CAS/UI 自己仍可独立构建测试；不依赖父目录中任意版本的兄弟 checkout，不用另一套 Cargo Git 引用绕过 submodule 锁定。
+
+各有可执行或测试入口的 Rust workspace 提交自己的 `Cargo.lock`，验收构建/测试使用 `--locked`。system 的集成构建以 system 的锁文件为准；CAS/UI 的独立测试以各自锁文件为准，依赖库内的锁文件不会替父 workspace 锁定传递依赖。子模块提交锁定与 Cargo 依赖锁定同时记录。
+
+依赖保持无环：CAS/UI 不反向引用 system/build，所有实现不依赖 build 的运行代码。build 不重复直接挂载 system 已锁定的 CAS/UI。
+
+## 开发与更新顺序
+
+1. 在独立子仓工作分支上完成实现与自身测试，记录并提交版本。
+2. 在直接消费方将 submodule 更新到该提交，核对指针变化和兼容性，完成相关集成测试后提交父仓。
+3. 逐层向外更新；需要联合基线时，再更新 build 的顶层指针与进度记录。
+4. 共享复现前确保所有子模块提交可从所记录来源取得；有推送授权时先发布子仓提交，再发布引用它的父仓。
+
+初始化/恢复已记录的依赖使用：
+
+```sh
+git submodule update --init --recursive
+git submodule status --recursive
+```
+
+执行更新前检查各子仓的未提交改动。验收不使用 `--remote` 浮动追踪最新分支；子模块默认可能处于 detached HEAD，开展编辑前进入明确的工作分支或独立工作树。
+
+本地依赖调试与可共享基线分别标记；不将机器专属绝对路径写入用于共享的 `.gitmodules`，不全局放宽 Git 文件协议设置。
+
+## 联合基线记录
+
+联合验收使用 [记录模板](../templates/integration-record.md)，至少包括：
+
+- 本次组合对应的 build 基线与所有递归子模块提交，检查未提交改动和指针偏差。
+- Rust 工具链、启动固件、实际构建/测试入口、所用 Cargo.lock、构建配置及镜像校验和。
+- 板卡/PCB 修订、实际器件、电源条件、机械模型/打印版本。
+- 各仓测试记录、联合结果、未验证范围、恢复方式。
+
+验收记录可在后续文档提交中引用被测 build 提交，避免要求文档记录其自身尚不存在的提交 SHA。

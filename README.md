@@ -1,0 +1,35 @@
+# Calculator Build
+
+自研 Rust 裸机 CAS 计算器的施工图纸、跨仓库接口与进度协调仓库。
+
+目标平台为 Raspberry Pi Zero 2 WH。系统内核、CAS、图形界面、电子硬件和机械结构分别在独立 Git 仓库开发；有实际依赖时使用 Git submodule 固定版本。各部分的代码、设计源文件和测试归所属仓库。
+
+## 从这里开始
+
+| 入口 | 内容 |
+| --- | --- |
+| [当前工作区](progress/WORKSPACE.md) | 当前断点、工作目录、下一步 |
+| [仓库地图](docs/repository-map.md) | 子项目边界、测试归属、创建时机 |
+| [总体架构](docs/architecture.md) | 软件与整机分层、自研范围 |
+| [接口清单](docs/interfaces.md) | 软件、电气、机械和电源的跨项目约定 |
+| [阶段计划](docs/roadmap.md) | 依赖、交付目标、验收条件 |
+| [依赖管理](docs/submodules.md) | submodule 引用、版本更新、组合复现 |
+| [开发约定](CONTRIBUTING.md) | Git 提交规范、新仓库初始化要求 |
+| [进度总览](progress/README.md) | 已执行结果及其证据入口 |
+
+## 目录职责
+
+- `docs/`：设计、施工计划、接口和决策；不在此维护第二套完成状态。
+- `progress/`：当前进度、实际验证结论和跨仓库版本引用。
+- `templates/`：执行记录与联合验收记录的模板，开始对应工作后再实例化。
+- `.githooks/`：版本化的提交信息检查规则。
+
+当前初始化范围只有本仓库。其他仓库仍为规划项，见仓库地图；没有预建空子仓库或 submodule。
+
+首次克隆后在本仓库根目录启用提交检查：
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+本项目借鉴 homelab-build 的“设计与进度分离、明确接续入口、按证据记录验收”方式。文档采用简体中文，保留必要英文标识符。

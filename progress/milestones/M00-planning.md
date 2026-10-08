@@ -1,0 +1,41 @@
+# M00：建立多仓库规划基线
+
+- 日期：2026-10-07（America/Los_Angeles）
+- 工作状态：IN PROGRESS
+- 验证结果：PASS（文档与提交钩子；初始提交待完成）
+- 范围：只建立本地 calculator-build，形成施工规划、协调规则与提交规范。
+
+## 完成条件
+
+- [x] 记录用户选择的独立仓库结构，取代顶层 monorepo 方案。
+- [x] 建立仓库职责、测试归属、创建触发点及 submodule 规则。
+- [x] 建立系统/CAS/UI/硬件/机械的架构、接口草案和阶段计划。
+- [x] 建立接续入口、状态规范及执行记录模板。
+- [x] 核对文档链接与状态一致性；Git 暂存差异在提交前检查。
+- [x] 验证并启用 Conventional Commits 钩子，标题限制 72 字符。
+- [ ] 建立本地初始提交并确认工作树干净。
+
+## 执行记录
+
+### 2026-10-07：初始化准备
+
+只读核对 homelab-build 的 README、progress/CONTRIBUTING.md 和工作区组织，并查看 cryptolab-golang、self-website 的版本化 commit-msg 钩子与近期提交。
+
+沿用计划/进度分离、WORKSPACE 接续和证据状态边界；提交钩子采用 cryptolab-golang 的检查逻辑，示例改为 Calculator 用语。没有修改参考仓库。
+
+### 2026-10-07：本地检查
+
+- 一次性 Python 文档检查：15 份 Markdown、29 个相对链接全部有效，围栏配对与行尾空白检查通过。
+- `sh -n .githooks/commit-msg` 通过；14 个钩子检查覆盖有效/破坏性标题、注释、72/73 字符边界、非法类型/scope、空描述、Git 特殊消息与缺失参数，均符合预期。
+- 本仓库已初始化为 `main`，本地 `core.hooksPath=.githooks`，钩子有执行权限；未修改全局 Git 配置。
+- Calculator 下仅有 calculator-build；没有 `.gitmodules` 或实现仓库。
+- 架构审查补充 Rust 第三方依赖的锁定：各 workspace 提交 Cargo.lock，联合/独立验收分别注明实际入口与锁文件，使用 --locked。
+- 当前待完成：暂存差异检查、初始提交与提交后状态核对。
+
+## 未覆盖范围
+
+未创建实现仓库、submodule、远程仓库或产品代码；算法、交叉编译、真机、显示/键盘、电源、PCB 和装配均为 NOT RUN。屏幕、键位、尺寸、续航及第三方库边界尚未确定。
+
+## 下一入口
+
+[M01/M02 计划](../../docs/roadmap.md)；对应任务启动后创建所属仓库和执行记录。
