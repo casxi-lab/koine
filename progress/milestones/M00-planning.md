@@ -1,8 +1,8 @@
 # M00：建立多仓库规划基线
 
 - 日期：2026-10-07（America/Los_Angeles）
-- 工作状态：IN PROGRESS
-- 验证结果：PASS（文档与提交钩子；初始提交待完成）
+- 工作状态：COMPLETE
+- 验证结果：PASS（文档、提交钩子与本地基线）
 - 范围：只建立本地 calculator-build，形成施工规划、协调规则与提交规范。
 
 ## 完成条件
@@ -11,9 +11,9 @@
 - [x] 建立仓库职责、测试归属、创建触发点及 submodule 规则。
 - [x] 建立系统/CAS/UI/硬件/机械的架构、接口草案和阶段计划。
 - [x] 建立接续入口、状态规范及执行记录模板。
-- [x] 核对文档链接与状态一致性；Git 暂存差异在提交前检查。
+- [x] 核对文档链接、状态一致性与 Git 暂存差异。
 - [x] 验证并启用 Conventional Commits 钩子，标题限制 72 字符。
-- [ ] 建立本地初始提交并确认工作树干净。
+- [x] 建立本地初始提交并确认工作树干净。
 
 ## 执行记录
 
@@ -31,6 +31,13 @@
 - Calculator 下仅有 calculator-build；没有 `.gitmodules` 或实现仓库。
 - 架构审查补充 Rust 第三方依赖的锁定：各 workspace 提交 Cargo.lock，联合/独立验收分别注明实际入口与锁文件，使用 --locked。
 - 当前待完成：暂存差异检查、初始提交与提交后状态核对。
+
+### 2026-10-07：规划基线提交
+
+- `git diff --cached --check` 通过。
+- 本地基线：`0164816 docs(plan): establish calculator multi-repository baseline`；提交时由启用的 commit-msg 钩子检查标题。
+- 基线提交后 `git status --short --branch` 仅显示 `## main`，工作树干净；`git remote -v` 无输出。
+- 本记录及进度总览随后收尾，完成范围仅为 M00 规划初始化；此前待完成的提交检查已完成。
 
 ## 未覆盖范围
 

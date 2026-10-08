@@ -4,7 +4,7 @@
 
 | 阶段 | 工作状态 | 验证结果 | 实际记录 |
 | --- | --- | --- | --- |
-| M00 规划基线 | IN PROGRESS | PASS（文档与钩子） | [M00](milestones/M00-planning.md) |
+| M00 规划基线 | COMPLETE | PASS（文档、钩子与本地基线） | [M00](milestones/M00-planning.md) |
 | M01 裸机基础 | PLANNED | NOT RUN | 开始执行后建立记录 |
 | M02 CAS 基础 | PLANNED | NOT RUN | 开始执行后建立记录 |
 | M03 串口计算器 | PLANNED | NOT RUN | 开始执行后建立记录 |
