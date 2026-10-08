@@ -149,3 +149,14 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - 回读两处完整描述/摘要、Project 详情及完整 Milestone 列表，经 Markdown 正常化与预期一致。8 个 Milestone ID 保留，除 M04 外名称不变，M00/M01/M02/M05/M06 的完整描述保持；M02–M07 仍 PLANNED / NOT RUN。
 - Initiative 保持 Active，`casxi · System` 保持 In Progress 和原负责人；只有 System 一个 Project，subInitiatives=[]，含归档的关联 Projects 查询 hasNextPage=false。没有新建 Project、Milestone、Issue 或组件仓库。
 - 管理同步与文档检查：PASS。未运行新的固件测试、未改镜像/硬件；M00/M01 限定成果、原时钟失败及根因待查、Pi 5 真机 NOT RUN 分开保留。
+
+
+## 2026-10-08：system/M02–M03 验收同步
+
+- 按先仓库后 Linear：system M02 实现 `16ad59217dbdc07241948c3da8545e9679890ebe`，M03 `8772c00da2da6c8398d1d9cc45671d7f3ba02862`，设计与验收文档 `c77a5c4`；协调工程记录 `26a7aef57f8f0ffa74257e4ee61db89e20f9f77a`。
+- 更新既有 M02 UUID `f02f6c02-6f76-468b-a1c1-19e1ad89358a`、M03 UUID `97bf381a-d2a2-4c78-a328-29044fee2c37` 的描述为 COMPLETE / PASS（限定主机/固定 icount 单核 QEMU）。同步 System Project 与 casxi Initiative 的当前基线、证据及后续边界。
+- 核对主机 55/55、ELF 12/12、最终同一 ELF 的 QEMU 14/14；未扩大到 Pi 5、cache、SMP、EL0 隔离/抢占或实际 Python/形式化运行时。原宿主时间计数倒退 FAILED / 根因待查及本轮已修复失败证据保留。
+- 完整回读：以 Project P-ERT-25 / Initiative I-3 重新读取，Project 与 Initiative 描述、M02/M03 完整描述逐字一致；全部八个 Milestone 名称/ID 保持，其他六个描述未变。先前 UUID 查询曾返回旧内容，不能以写入成功代替回读；重新按标识查询与独立 milestone list 确认新状态。
+- Initiative 仍 Active，System 仍 In Progress；M04–M07 仍 PLANNED / NOT RUN。工程状态写在描述中，未建 Issues，Linear 自动 progress=0 不代表工程未实现。
+- Initiative 全量关联项目列表（含归档范围）仅 `casxi · System`，八个 Milestone，`hasNextPage=false`。无新增 Project、Issue、Milestone、子 Initiative 或仓库。
+- 管理同步验收 PASS；复现与下一步见 [当前工作区](WORKSPACE.md) 与 [System 项目记录](projects/system.md)。
