@@ -9,6 +9,7 @@
 - 应用平台方向与 v0 契约见 [ADR-0003](decisions/0003-extensible-application-platform.md) 和 [应用平台设计](application-platform.md)。
 - 项目组织：独立 Git 仓库，实际跨项目引用使用 Git submodule，按工作启动创建。
 - 测试与设计源文件随所属项目；本仓库协调施工和进度。
+- 最终功能按 [CAP-01–22](product-goals.md) 追踪：高级数学/图形、几何、表格/统计、科学/金融、复合文档、编程、小组件和后期外设/电脑/学习生态均进入目标；首版整机不等于完整功能集完成。
 
 ## 启动与运行层次
 

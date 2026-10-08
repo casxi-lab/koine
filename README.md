@@ -12,6 +12,7 @@
 | --- | --- |
 | [当前工作区](progress/WORKSPACE.md) | 当前断点、工作目录、下一步 |
 | [仓库地图](docs/repository-map.md) | 子项目边界、测试归属、创建时机 |
+| [最终产品目标](docs/product-goals.md) | TI-Nspire 功能对照、CAP-01–22、应用及外设/电脑生态目标 |
 | [总体架构](docs/architecture.md) | 软件与整机分层、自研范围 |
 | [应用平台设计](docs/application-platform.md) | syscall/SDK、应用服务、GUI/文档、Python 与证明工具接入 |
 | [接口清单](docs/interfaces.md) | 软件、电气、机械和电源的跨项目约定 |

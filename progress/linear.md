@@ -120,3 +120,14 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - Project 保持 `casxi · System` / In Progress / 原负责人；Initiative 保持 Active，只有 System 一个 Project、subInitiatives=[]；Projects 查询 hasNextPage=false。没有创建其他 Project、Issue 或子 Initiative；自动 progress 不替代验收。
 - System 文档提交 `5cbec83aa3f61226d5e1295f5beda3d52c5149e2`，仅文档；固件实现仍为 f61ffe0。文档审查补齐后台作业所有权、强制取消影响范围及过期变量写入规则。
 - 管理同步验证：PASS。文档检查覆盖本地链接、差异空白与里程碑/事实一致性；未执行新的固件或硬件测试，原计时模式 FAILED / 根因待查、真机 NOT RUN 边界保留。
+
+## 2026-10-08：TI-Nspire 功能域与最终目标
+
+- 用户要求核对 TI-Nspire 未被前轮明确列出的能力，并将其纳入最终目标。先在仓库建立 [产品目标 CAP-01–22](../docs/product-goals.md)，分开手持、桌面、外设及教师生态，附官方资料与验收方向。
+- 补入高级数学/图形、动态几何、表格/统计、单位/常数/金融、复合文档联动、Scratchpad/Notes、用户库/小组件、采集/控制、电脑伴侣、受限模式与学习活动。形式化工作台和开放应用平台仍是 casxi 自身目标。
+- [应用平台](../docs/application-platform.md) 和接口清单补充问题作用域/临时会话、布局区域、设置版本、依赖重算、扩展数据类型、采集流/传输/策略接口；没有实现任何新增应用或固件能力。
+- 审查确认 TI 的 Notes Proof 模板不是形式化验证，ChemBox 不做化学求解；Lua 创作与手持运行、Question 创作/答题/课堂通信均区分。修正分期：基础供电、关机、升级恢复仍属于 R05/R06，不整体推迟到后期生态。
+- 更新既有 Initiative 的最终能力摘要/描述、System 的平台约束说明，以及既有 system/M06（UUID `dee1b4c6-4adc-488e-873d-38ba02f6b929`）的接口准备条件；其他 7 个里程碑名称/ID/完整描述保持。
+- 回读 Initiative、Project、完整里程碑列表及含归档的关联 Projects。两处完整描述经 Markdown 列表/转义正常化后与提交文本一致；Initiative 摘要和 M06 描述一致；仍为 8 个 System 里程碑，只有 System 一个 Project，subInitiatives=[]，hasNextPage=false。
+- Initiative 保持 Active，`casxi · System` 保持 In Progress；没有创建 Project、Issue、Milestone 或组件仓库。CAP 编号不是 Initiative Milestone，也不是实现完成状态。
+- 管理同步与文档检查：PASS。system 仓库未修改，未执行固件或硬件测试；M00/M01 限定结果、M02–M07 NOT RUN 和真机 NOT RUN 保留。

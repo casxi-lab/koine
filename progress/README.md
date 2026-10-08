@@ -2,6 +2,8 @@
 
 [当前断点](WORKSPACE.md) · [记录规则](CONTRIBUTING.md) · [阶段计划](../docs/roadmap.md)
 
+长期能力目录见 [最终产品目标 CAP-01–22](../docs/product-goals.md)。该目录已完成本轮官方功能域核对，表示规划范围，不表示应用已实现；R00–R06 是首版整机路径，完成后仍需按各组件计划交付剩余能力。
+
 ## 各 Project 的里程碑
 
 Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。

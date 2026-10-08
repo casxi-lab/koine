@@ -5,7 +5,7 @@
 - 名称：casxi。
 - 主标志：CASΞ；小图标：CΞ。对应 2026-10-08 确认的 [命名决策](decisions/0002-casxi-name.md)。
 - 当前定位：R01 已开始实施，Initiative 使用 Active；R00 的文档完成与 R01 模拟通过均不代表整机验收完成。
-- 目标：基于 Raspberry Pi Zero 2 WH，以 Rust 开发自研裸机 CAS 计算器，协调系统、数学内核、图形交互、电子硬件和机械装配，并预留绘图、Python、形式化工具等独立应用。扩展架构见 [应用平台设计](application-platform.md)。
+- 目标：基于 Raspberry Pi Zero 2 WH，以 Rust 开发自研裸机 CAS 计算器，协调系统、数学内核、图形交互、电子硬件和机械装配，并预留绘图、Python、形式化工具等独立应用。完整功能目标见 [CAP-01–22](product-goals.md)，扩展架构见 [应用平台设计](application-platform.md)。
 - casxi-build 是施工图纸、接口、版本和验收记录的依据；Linear 保存管理摘要。
 
 ## 项目建立时机
