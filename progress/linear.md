@@ -160,3 +160,13 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - Initiative 仍 Active，System 仍 In Progress；M04–M07 仍 PLANNED / NOT RUN。工程状态写在描述中，未建 Issues，Linear 自动 progress=0 不代表工程未实现。
 - Initiative 全量关联项目列表（含归档范围）仅 `casxi · System`，八个 Milestone，`hasNextPage=false`。无新增 Project、Issue、Milestone、子 Initiative 或仓库。
 - 管理同步验收 PASS；复现与下一步见 [当前工作区](WORKSPACE.md) 与 [System 项目记录](projects/system.md)。
+
+
+## 2026-10-08：Rust 微内核架构设计同步
+
+- 用户授权按研究结果完成架构设计；先提交仓库：build `54513c55d1f4f081c343c3534bb497910440184f`，System 约束文档 `7c98d7af5a3442e3dbb86b288d704491e5a90dfc`，两仓分支均为 `docs/microkernel-architecture`。依据 [ADR-0005](../docs/decisions/0005-rust-microkernel.md)、[微内核架构](../docs/microkernel-architecture.md) 和 [实施计划](../docs/system-implementation-plan.md)。
+- 更新既有 Initiative I-3、System Project P-ERT-25 的摘要/描述，以及既有 M04–M07 的描述；未创建 Project、Issue、Milestone、子 Initiative 或仓库。所有名称与 UUID 保持。
+- 设计明确 EL1 机制、EL0 root/装载/普通驱动/文件/文档作业/GUI 服务，保护域/生命周期、capability/IPC/共享缓冲、CPU 预算、设备撤权/DMA 排空、服务 epoch/恢复及性能门。M04 临时受信 EL1 bring-up 保留，Pi 5 用户态驱动迁移依赖 M04/M05；下一模拟切片为 M05-0/A。
+- 完整回读 Project、Initiative 与独立 Milestone 列表：两处完整描述/摘要与预期逐字一致，八项 Milestone 的 ID/名称/描述逐项一致；M00–M03 描述原样保留，M04–M07 仍 PLANNED / NOT RUN。名称、负责人、System In Progress、Initiative Active 均保持。
+- 含归档的 Initiative 项目列表读到 `hasNextPage=false`，仍只有 `casxi · System`、八个 Milestone、无子 Initiative；自动 progress 不替代工程验收。
+- 管理同步 PASS。文档检查覆盖 37 份 Markdown、197 个本地链接/锚点、两仓差异/状态及独立架构复核；后续本条管理记录增加的链接另随最终检查验证。本轮没有运行新的固件/真机测试、写卡或发布远程；M03 实现 `8772c00da2da6c8398d1d9cc45671d7f3ba02862` 与 ELF 证据不变，M01 原失败/根因待查保持。
