@@ -16,6 +16,7 @@
 | [依赖管理](docs/submodules.md) | submodule 引用、版本更新、组合复现 |
 | [开发约定](CONTRIBUTING.md) | Git 提交规范、新仓库初始化要求 |
 | [进度总览](progress/README.md) | 已执行结果及其证据入口 |
+| [Linear 跟踪](docs/linear.md) | Initiative 与项目按实际启动建立的规则 |
 
 ## 目录职责
 
