@@ -7,6 +7,7 @@
 - 跨仓库源码引用使用 Git submodule，遵循 `docs/submodules.md`；不依赖旁边未固定版本的手工 checkout，不建立循环依赖。
 - Rust、Zero 2 WH、裸机系统、自研 CAS 和独立 Git 仓库是已确认方向。具体屏幕、键位、供电、尺寸、库选型和产品目标按接口清单保留为待定。
 - 当前进入 M01；用户要求先进行模拟验证，再适配 Zero 2 WH。模拟结果与真机验收分别记录。
+- Python 工具使用所属仓库自己的 `.venv`；不跨仓共享环境或依赖全局包，虚拟环境不进入 Git。
 - 新建任何 casxi 子仓库时，复制并启用本仓库的 `.githooks/commit-msg`，按 `CONTRIBUTING.md` 使用 Conventional Commits 和 72 字符标题限制；不修改全局 Git 配置。
 - 进度只有一个权威记录；`WORKSPACE.md` 保持简短。工作状态和验证结果分开记录，保留 `NOT RUN`、`PASS`、`FAILED`、`QUALIFIED` 的边界。
 - Linear Project 在对应工作实际开始时建立；M01 已启动 system，其他板块继续按需建立。遵循 `docs/linear.md`，同步后回读并在 `progress/linear.md` 登记。

@@ -21,6 +21,13 @@
 - 原始结果与方法随 system 保存：`docs/validation.md`、`tests/qemu_smoke.py`、`artifacts/qemu-smoke/20261008T073839.923765Z-55787/summary.json`。
 - ELF SHA-256：`604370fc0c82e5f9af809ce0721b47a4a6f2afbfe029d4cfe2f332482121c07d`。
 
+## 2026-10-08：Python 环境统一
+
+- system 提交：`c779617e1d424927546102cecd8d94aa23ccf724`，`build(python): use a project-local virtual environment`。
+- 用户要求 Python 工具使用 venv；system 已建立并忽略 `.venv/`，构建/测试入口统一使用 `.venv/bin/python`（Python 3.14.7）。
+- 隔离环境核对、ELF 检查与 3 次 QEMU 模拟全部 PASS；新证据：system 的 `artifacts/qemu-smoke/20261008T075153.344942Z-60245/summary.json`。
+- ELF 哈希与初始基线一致；真机和其余阶段状态不变。
+
 ## 剩余范围
 
 M01 总验收尚未完成：真实固件启动链、Zero 2 WH BSP、板上串口和重复上电均 NOT RUN；计时、可恢复异常、中断及后续最小运行时基础未完成。当前只验证有效栈上的致命同步异常。

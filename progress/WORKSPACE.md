@@ -2,8 +2,8 @@
 
 - 更新时间：2026-10-08（America/Los_Angeles）
 - 工作根目录：`/Users/erthoaers/Documents/Calculator`
-- 协调仓库：`casxi-build`，分支 `work/m01-system-bootstrap`
-- 实现仓库：`casxi-system`，初始分支 `main`
+- 协调仓库：`casxi-build`，分支 `docs/python-venv`
+- 实现仓库：`casxi-system`，分支 `build/python-venv`
 - 当前阶段：[M01 系统裸机基础](milestones/M01-system.md)，IN PROGRESS
 - 验证范围：首步交叉构建、ELF 检查与 QEMU 模拟 PASS；Zero 2 WH 真机 NOT RUN。
 
@@ -19,7 +19,7 @@
 
 ## 复现入口
 
-在 `casxi-system` 根目录运行 `./scripts/build.sh` 和 `python3 tests/qemu_smoke.py`；手动模拟入口为 `python3 scripts/qemu.py`。说明与原始结果在 system 的 README.md、docs/qemu-bring-up.md、docs/validation.md，提交引用在 [M01 记录](milestones/M01-system.md)。
+在 `casxi-system` 根目录首次用 `python3 -m venv .venv` 创建 Python 环境，再运行 `./scripts/build.sh` 和 `.venv/bin/python tests/qemu_smoke.py`；手动模拟入口为 `.venv/bin/python scripts/qemu.py`。说明与原始结果在 system 的 README.md、docs/qemu-bring-up.md、docs/validation.md，提交引用在 [M01 记录](milestones/M01-system.md)。
 
 ## 最近检查与下一步
 
