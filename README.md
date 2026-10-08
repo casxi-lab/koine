@@ -18,6 +18,7 @@
 | [微内核架构](docs/microkernel-architecture.md) | 保护域、权限、IPC/共享内存、调度、驱动与恢复、性能验收 |
 | [微内核决策](docs/decisions/0005-rust-microkernel.md) | 自研 Rust 微内核选择与过渡边界 |
 | [应用平台设计](docs/application-platform.md) | syscall/SDK、应用服务、GUI/文档、Python 与证明工具接入 |
+| [Embassy 运行时研究](docs/research/embassy-runtime.md) | 用户态异步服务、CAS 预算/取消、有界通信与候选验收 |
 | [底层实现计划](docs/system-implementation-plan.md) | M02–M07 实现工作包、运行时前置审计、Python/形式化必需验收 |
 | [接口清单](docs/interfaces.md) | 软件、电气、机械和电源的跨项目约定 |
 | [阶段计划](docs/roadmap.md) | 依赖、交付目标、验收条件 |
