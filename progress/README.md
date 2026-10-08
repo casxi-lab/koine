@@ -6,7 +6,7 @@
 
 ## 各 Project 的里程碑
 
-Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
+Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M03 COMPLETE / PASS（限定主机/QEMU），system/M04–M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
 
 ## 整体路线图阶段
 
@@ -22,4 +22,4 @@ Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承�
 | R05 供电与结构样机 | PLANNED | NOT RUN | 开始执行后建立记录 |
 | R06 可持续使用 | PLANNED | NOT RUN | 开始执行后建立记录 |
 
-R00 规划基线已完成。R01 已通过交叉构建、主机时间/队列逻辑与固定 icount QEMU 的启动、串口、计时/周期任务和受控异常模拟；原宿主时间派生模式发现计数倒退，根因待查。Raspberry Pi 5 真机、CAS、实体输入输出、PCB 和装配尚未验证。
+R00 规划基线已完成。R01 已通过交叉构建、主机时间/队列逻辑与固定 icount QEMU 的启动、串口、计时/周期任务、IRQ/返回帧、FDT/分配/MMU 权限和受控异常模拟；原宿主时间派生模式发现计数倒退，根因待查。Raspberry Pi 5 真机、CAS、实体输入输出、PCB 和装配尚未验证。

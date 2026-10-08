@@ -11,8 +11,8 @@
 | --- | --- | --- | --- |
 | system/M00 | M00 · QEMU 启动基线 | COMPLETE | PASS，仅模拟：固定 Rust 工具链、交叉构建、ELF/EL1 启动、串口回显和致命 BRK 诊断 |
 | system/M01 | M01 · 单调时钟与协作循环 | COMPLETE | QUALIFIED：主机逻辑与固定 icount 模拟 PASS；原宿主时间派生模式 FAILED，根因待查；不代表硬件时序 |
-| system/M02 | M02 · 中断与异常返回 | PLANNED | NOT RUN：QEMU GIC/定时 IRQ、完整通用寄存器返回帧、异常来源与记账；定义未来 EL0/FP 上下文策略；串口/周期任务持续推进，不宣称抢占已实现 |
-| system/M03 | M03 · 内存与分配基础 | PLANNED | NOT RUN：保留区/栈/堆、分配释放与耗尽、页分配/MMU 权限和栈保护基础；分别验证映射/MMIO 属性，完整应用隔离在 M05 验收 |
+| system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
+| system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
 | system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
 | system/M05 | M05 · 用户态与系统调用 | PLANNED | NOT RUN：EL0 独立地址空间、受控 SVC/SDK、定时抢占、完整 FP/SIMD 上下文；非法指针/句柄拒绝，应用故障与死循环可隔离终止 |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：应用生命周期、版本化服务/文档、异步作业、取消/背压、焦点/绘制权限；主机契约、模拟与真实 ui 集成分别验收 |
@@ -27,13 +27,23 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前下一步
+## 当前检查点：M02/M03 已完成限定验收
+
+2026-10-08 按用户要求推进至 M03。system 分支 `feat/m02-m03-foundations`，M02 提交 `16ad592`；M03 提交 `8772c00da2da6c8398d1d9cc45671d7f3ba02862`。Rust 主机测试 55/55、ELF 实际字节变异测试 12/12、交叉构建/格式/Clippy/反汇编 PASS；最终同一 ELF 的 smoke、runtime、IRQ 各 3/3，memory 五组 5/5，全为固定 icount QEMU 单核 EL1。
+
+最终 ELF SHA-256：`60af0771e984aebf9beb5de7daaefd7f3a2ac63c6d8c5892afe5b2ce861d9c7a`。原始输出与完整说明保存在 system 的 `docs/validation.md`、`docs/interrupts.md`、`docs/memory.md`；协调仓库只记录引用。memory 摘要为 `artifacts/qemu-memory/20261008T103530.774988Z-480/summary.json`。
+
+M03 默认仍为 128MiB。额外 4097MiB 配置仅验证 PA 0x100000000 的真实映射读写，分配池仍限低 128MiB；另以非页对齐保留区确认整页未映射/不可分配。未武装访存故障保持致命。缓存未开启，AT 用户权限查询不是 EL0 应用验收，共用栈 guard 不保证损坏 SP 可恢复。FDT 的 PCI 三 cell、动态保留区与一般 DTB 自保留策略留待 BSP 扩展。
+
+M04–M07 仍 PLANNED / NOT RUN；R01 与 System 保持 IN PROGRESS。下一里程碑 M04 是 Pi 5 板级验证，需要确认 RAM SKU、硬件到手、电源/散热和启动条件。若继续先模拟，可推进依赖已具备的 M05：EL0、抢占、受控装载和 SVC v0；本次未提前开始。实际 Python/形式化预算及 RT-00 引擎审计仍待开展，未因基础通过而关闭 M07。
+
+## 此前规划与平台变更记录
 
 2026-10-08 用户将开发板改为 Raspberry Pi 5，见 [ADR-0004](../../docs/decisions/0004-raspberry-pi-5-platform.md)。M04 保留 UUID 并改名；M03 新增高物理/设备地址与 FDT 范围约束，M05–M07 的设备验收目标改为 Pi 5。RAM SKU、Pi 5 到手状态和供电/散热配置待确认。System 文档提交 `23d188bbc01d4526b195576c216deb47e4a81d3d`；固件及旧模拟证据不变，尚无新板验收。
 
 2026-10-08 已按用户扩展需求完成 [应用平台设计](../../docs/application-platform.md) 和 [ADR-0003](../../docs/decisions/0003-extensible-application-platform.md)。架构方向已采纳，接口为 v0 草案；实现、ABI 契约测试及新增平台验收均未执行。System 文档提交 `5cbec83aa3f61226d5e1295f5beda3d52c5149e2`；固件实现提交仍为 f61ffe0。
 
-下一步按 [底层实现计划](../../docs/system-implementation-plan.md) 的 M02-A/B 建立返回型异常帧与 QEMU 定时 IRQ，保持 FP/SIMD 不使用并显式验证 CPU 控制状态，为 M05 上下文切换准备。当前没有在本轮执行新的固件代码、IRQ、内存或真机测试。
+当时下一步按 [底层实现计划](../../docs/system-implementation-plan.md) 的 M02-A/B 建立返回型异常帧与 QEMU 定时 IRQ，保持 FP/SIMD 不使用并显式验证 CPU 控制状态，为 M05 上下文切换准备。当前没有在本轮执行新的固件代码、IRQ、内存或真机测试。
 
 2026-10-08 进一步按 CAP-01–22 拆分底层工作包，明确 Python 与本机形式化编译/运行/检查为必需交付；System 对应约束提交 `bff7d8cb7e50bb89cee7be4c77a1703d7357b3f6`，仅更新文档，固件实现仍为 f61ffe0。新增实现与运行时准入均为 NOT RUN。
 

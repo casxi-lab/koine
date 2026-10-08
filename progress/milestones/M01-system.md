@@ -57,3 +57,11 @@ M01 总验收尚未完成：真实固件启动链、Zero 2 WH BSP、板上串口
 继续先模拟：下一步可加入 GIC、定时中断及返回现场，验证中断期间串口/任务继续工作，再推进 Zero 2 WH BSP。接板与写卡另行执行。本次不创建 CAS/UI/硬件/机械仓库或 submodule。
 
 Linear 项目按实际启动建立，ID 与回读结果见 [对应记录](../linear.md)。
+
+
+## 2026-10-08：system/M02–M03 限定模拟验收
+
+- 沿用独立 Project 编号，本轮完成 system/M02 IRQ/返回帧和 system/M03 FDT/页堆/MMU 基础；不改写上方历史条件。
+- system M02 提交 `16ad592`，M03 提交 `8772c00da2da6c8398d1d9cc45671d7f3ba02862`。主机 55/55、ELF 12/12、最终 QEMU 14/14 PASS（smoke/runtime/IRQ 各三次，memory 五组）。
+- 完整来源：system `docs/validation.md`、`docs/interrupts.md`、`docs/memory.md`，原始结果留在 system `artifacts/`；当前权威结论见 [System 项目记录](../projects/system.md)。
+- R01 仍需 Pi 5 真机验收，保持 IN PROGRESS；原宿主时间派生模式失败/根因待查保留，M04–M07 未开始。下一步以当前项目记录为准。
