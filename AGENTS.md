@@ -12,7 +12,9 @@
 - Python 和本地形式化编译/运行/检查为必需交付，引擎待选不等于功能可选。按 `docs/system-implementation-plan.md` 推进；SDK/mock/主机预编译/checker-only 不能替代真实闭环，稳定 ABI 先经过运行时样例验证。
 - 当前进入路线图 R01；用户要求先进行模拟验证，再适配 Raspberry Pi 5。模拟结果与真机验收分别记录。
 - Python 工具使用所属仓库自己的 `.venv`；不跨仓共享环境或依赖全局包，虚拟环境不进入 Git。
-- 新建任何 casxi 子仓库时，复制并启用本仓库的 `.githooks/commit-msg`，按 `CONTRIBUTING.md` 使用 Conventional Commits 和 72 字符标题限制；不修改全局 Git 配置。
+- `casxi-system` 及未来 `casxi-cas`、`casxi-ui`、硬件、机械、运行时等实现仓库的文档与注释全部使用英文，只描述技术设计、接口、约束、当前支持范围和可复现操作；不写 agent 工作过程、Milestone 编号、决策经过、历史证据台账或“由某方案改为某方案”的过程叙述。文档按技术主题命名；技术理由和安全约束仍需说明。完整规则见 `CONTRIBUTING.md`。
+- 上述实现仓库规则不适用于 `casxi-build` 的协调文档：本仓继续维护中文规划、决策、里程碑和进度。测试、夹具及生成输出仍随实现仓库维护；文档语言规则不限制产品本地化内容或测试输入的数据语言。
+- 新建任何 casxi 实现仓库时，在其英文 `AGENTS.md` 和 `CONTRIBUTING.md` 中写入上述规则，复制并启用本仓库的 `.githooks/commit-msg`，使用英文 Conventional Commits 和 72 字符标题限制；不修改全局 Git 配置。新仓以 `main` 初始化，首个提交前检查文档和注释；正常维护保留 Git 历史，不因文档整理反复重新初始化。
 - 进度只有一个权威记录；`WORKSPACE.md` 保持简短。工作状态和验证结果分开记录，保留 `NOT RUN`、`PASS`、`FAILED`、`QUALIFIED` 的边界。
 - Linear Project 在对应工作实际开始时建立；R01 已启动 system，其他板块继续按需建立。遵循 `docs/linear.md`，同步后回读并在 `progress/linear.md` 登记。
 - Linear 项目显示名沿用「Initiative 名称 · 功能名称」，例如 `casxi · System`；Git 仓库继续使用 `casxi-system` 等 kebab-case 名称，不将仓库名直接用作 Linear 显示名。
