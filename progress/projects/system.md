@@ -14,7 +14,7 @@
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
 | system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
-| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0 保留 COMPLETE / PASS；M05-A IN PROGRESS，固定双域 EL0/SVC/地址空间隔离切片 PASS，动态资源与线程生命周期接入待做；C/B/E/D/F/G 仍 NOT RUN |
+| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0 保留 COMPLETE / PASS；M05-A COMPLETE / PASS（限定主机/QEMU）：EL0/SVC/隔离与动态资源生命周期通过；C/B/E/D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
 
@@ -27,7 +27,31 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M05-A 固定双域隔离
+## 当前检查点 M05-A 资源生命周期完成限定验收
+
+2026-10-08，system 提交 `b66b9d15a3d616ce7d5db393fb03a304e1110b6b`，分支 `feat/user-address-spaces`。**M05-A COMPLETE / PASS，限定单核 QEMU 与固定链接负载。** M05 整体仍 IN PROGRESS，下一工作包为 M05-C；完成本工作包不表示调度、任意应用或真机系统可用。
+
+新增 `src/execution/`：保留页分配器、ASID 池和分配凭据，使用与 `&` 相同的 Process/Thread 池。创建前检查固定页预算与容量；四段清零分配和页表准备全部成功才发布对象。每域 88 页（页表结构81、数据2、用户栈1、内核栈4），guard 无物理 backing。内核栈在各域的私有 nG VA 映射，永久全局映射保持一致。
+
+EL0 入口前将实际线程标记 Running 并持有 CPU 引用；IRQ/SVC 不借用主循环的资源对象。正常退出或受控故障返回启动栈和永久根后才确认 quiescent，终态线程不可再次执行。销毁先验证外部引用已清，再退休描述符、完成 ASID TLBI、清零/归还物理页并回收对象。TLBI 故障注入保留页、ASID、计账与对象，禁止退休根继续运行，重试成功后才归还；活跃期间拒绝任何创建/销毁。
+
+| 验收 | 结果 |
+| --- | --- |
+| Rust 主机测试 | PASS 132/132，含 15 项执行资源测试、3 项私有内核映射/初始化测试 |
+| Python 工具与协议 | PASS 74/74，用户态协议反例 40 项 |
+| 格式、host/target Clippy、构建与 ELF 校验 | PASS |
+| 同一 ELF 的完整 QEMU | PASS 22/22：foundations5、smoke3、IRQ3、memory5、runtime3、userspace3 |
+| 用户态专项 | PASS 3 次启动 × 2 轮：132 次 EL0 执行/进程创建/销毁、858 次 SVC、54 次精确故障、30 次创建失败回滚 |
+| 资源恢复 | 每轮 free_before=free_after=131534848；分配字节/域/ASID 全为 0，对象回到 root 1/1；交错 `&` 的累计计数与新代次一致 |
+| 文档与提交边界 | 英文技术文档、相对链接、空白检查 PASS；原有 stable/编辑器/符号化未提交修改逐项核对保留 |
+
+QEMU 检查包括同 VA 不同 PA、故障域销毁后同伴原数据仍在、ASID/物理地址复用前完整清零、配额/容量/引用拒绝、stale handle、五处创建回滚及 TLBI 重试。每轮 22 对是真实新建对象，终态对象不会被复用执行；既有九种故障、usercopy、cache-on 与 IRQ 返回继续通过。
+
+ELF SHA256 `d9db73d44298882d0fc7d1ccaa129601f1521eddbd896208c80432c7867cdcd2`，build-id `01b3be38a176740690d518469e9781891d8443d4`。收据 `artifacts/lifecycle-validation/20261008T222507Z/summary.json`，专项 `artifacts/qemu-userspace/20261008T222526.901528Z-90929/summary.json`。测试使用 Rust 1.99.0、QEMU 11.1.2/Cortex-A76 和仓库 `.venv` Python 3.14.7；运行对象为含原有未提交工具链/符号工具修改的当前工作区，不能把当前测试误归给纯净提交工具链。源文件哈希与测试后的工作区一致。生成物本机保留、Git 忽略；技术说明归 system `docs/userspace.md` / `docs/testing.md`。
+
+仍无通用装载、可暂停上下文、抢占/join、capability/IPC、稳定 ABI、完整 FP/TLS；每进程目前一个线程，域容量为 2，内存预算为固定 backing 准入，不是动态应用 heap。实际缓存/DMA/SMP、坏 SP/紧急栈、Pi 5、Python 与形式化工具均未验收。下一步先实现 M05-C 的暂停/恢复上下文，再推进 B/E/D/F/G；M05、R01 和 System 均不关闭。本次未写入 Linear。
+
+## 历史检查点 M05-A 固定双域隔离
 
 2026-10-08，system 提交 `381b742c22c85637a3ae44417c45428c07cdfb7d`，分支 `feat/user-address-spaces`。模拟平台已在 `42df31a` 对齐 Cortex-A76；当前保留一个 Cargo package、`src/` 内功能目录和英文技术说明。
 
