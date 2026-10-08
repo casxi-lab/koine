@@ -17,11 +17,11 @@
 
 ## 系统仓库内的边界
 
-`casxi-system` 按 [微内核架构](microkernel-architecture.md) 在实际实现时拆分 EL1 内核、架构/BSP 原语、ABI/SDK、EL0 root/装载/平台服务与设备驱动；可用本仓内部 Rust workspace，不预建空 crate。保护域是运行时边界，不要求每个服务另建 Git 仓库。内核/驱动库不依赖 CAS 或 UI；只有固件/桌面集成入口引用它们。SDK/底层 ABI 实现及平台服务契约测试先归 system；服务语义协调在 build。GUI 交互和数学/语言算法分别留在各自仓库，新增服务不等于新增特权 syscall。
+`casxi-system` 按 [微内核架构](microkernel-architecture.md) 在实际实现时拆分 EL1 内核、架构/BSP 原语、ABI/SDK、EL0 root/装载/平台服务与设备驱动；当前保持单个 Cargo package，按 `src/` 功能目录拆分，不建立多个 crate。保护域是运行时边界，不要求每个服务另建 Git 仓库。内核/驱动库不依赖 CAS 或 UI；只有固件/桌面集成入口引用它们。SDK/底层 ABI 实现及平台服务契约测试先归 system；服务语义协调在 build。GUI 交互和数学/语言算法分别留在各自仓库，新增服务不等于新增特权 syscall。
 
 CAS 的主机命令行入口与数学测试属于 `casxi-cas`；UI 的独立预览和交互测试属于 `casxi-ui`；连接真实 CAS 与 UI 的整机模拟入口、联合测试属于 `casxi-system`。
 
-如果以后应用装配具备独立发布生命周期，再记录拆仓决策。每个仓库可按需要使用内部 Cargo workspace，但不建立覆盖所有兄弟仓库的统一 workspace。
+如果以后应用装配具备独立发布生命周期，再记录拆仓决策。system 当前采用单 Cargo package；其他组件的内部组织在实施时确定，不建立覆盖所有兄弟仓库的统一 workspace。
 
 ## 设计和证据归属
 
