@@ -2,7 +2,7 @@
 
 - Linear Project：P-ERT-25 / UUID `4f0b4909-3f83-4c29-9c62-0876be55daaf`，名称 [casxi · System](https://linear.app/erthoaers/project/casxi-system-97b5b1a1f168)。
 - Git 仓库：`casxi-system`；项目工作状态：IN PROGRESS。
-- 职责：系统内核、板级驱动及后续系统集成；覆盖系统软件的持续演进，不等同于某一个整体路线图阶段。
+- 职责：系统内核、板级驱动、syscall/SDK、应用服务、运行时适配及系统集成；覆盖系统软件的持续演进，不等同于某一个整体路线图阶段。
 - 本项目独立从 M00 编号；跨项目记录使用 `system/M00` 等完整引用。其他 Project 可以有自己的 M00，二者不是同一个 Milestone。
 
 ## 里程碑与当前验收
@@ -11,9 +11,12 @@
 | --- | --- | --- | --- |
 | system/M00 | M00 · QEMU 启动基线 | COMPLETE | PASS，仅模拟：固定 Rust 工具链、交叉构建、ELF/EL1 启动、串口回显和致命 BRK 诊断 |
 | system/M01 | M01 · 单调时钟与协作循环 | COMPLETE | QUALIFIED：主机逻辑与固定 icount 模拟 PASS；原宿主时间派生模式 FAILED，根因待查；不代表硬件时序 |
-| system/M02 | M02 · 中断与异常返回 | PLANNED | NOT RUN：QEMU GIC、定时中断、现场保存/恢复与返回，串口和周期任务在中断下持续运行；错误路径可诊断 |
-| system/M03 | M03 · 内存与分配基础 | PLANNED | NOT RUN：明确保留区/栈/堆边界及所有权，实现分配、释放和耗尽处理，主机边界测试与裸机模拟验证；MMU/缓存按实际引入范围单独验收 |
-| system/M04 | M04 · Zero 2 WH 板级验证 | PLANNED | NOT RUN：固定固件版本与启动契约，适配 BSP、GPIO/UART、计时及中断；真机串口与重复上电验证，记录板卡/固件/镜像版本 |
+| system/M02 | M02 · 中断与异常返回 | PLANNED | NOT RUN：QEMU GIC/定时 IRQ、完整通用寄存器返回帧、异常来源与记账；定义未来 EL0/FP 上下文策略；串口/周期任务持续推进，不宣称抢占已实现 |
+| system/M03 | M03 · 内存与分配基础 | PLANNED | NOT RUN：保留区/栈/堆、分配释放与耗尽、页分配/MMU 权限和栈保护基础；分别验证映射/MMIO 属性，完整应用隔离在 M05 验收 |
+| system/M04 | M04 · Zero 2 WH 板级验证 | PLANNED | NOT RUN：固定固件/启动契约，适配 BSP、GPIO/UART、计时中断及内存基础；真机串口和重复上电记录，不代表扩展平台全部通过 |
+| system/M05 | M05 · 用户态与系统调用 | PLANNED | NOT RUN：EL0 独立地址空间、受控 SVC/SDK、定时抢占、完整 FP/SIMD 上下文；非法指针/句柄拒绝，应用故障与死循环可隔离终止 |
+| system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：应用生命周期、版本化服务/文档、异步作业、取消/背压、焦点/绘制权限；主机契约、模拟与真实 ui 集成分别验收 |
+| system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：CAS/绘图/Python/证明等组件逐项平台准入，记录版本、资源、停止/故障、I/O/文件和 GUI 联动；算法/移植成果仍归对应组件 |
 
 这些 Milestone 全部属于 `casxi · System` Project，Initiative 只聚合各 Project。编号用于组织成果，不自动授权接板、写卡、采购或把后续实现标为已开始。M02、M03 的细节在实施前细化，M04 继续遵循先模拟、再真机。
 
@@ -26,8 +29,20 @@
 
 ## 当前下一步
 
-先推进 `system/M02` 的设计与模拟实现。当前没有在本轮执行新的固件代码、IRQ、内存或真机测试。
+2026-10-08 已按用户扩展需求完成 [应用平台设计](../../docs/application-platform.md) 和 [ADR-0003](../../docs/decisions/0003-extensible-application-platform.md)。架构方向已采纳，接口为 v0 草案；实现、ABI 契约测试及新增平台验收均未执行。System 文档提交 `5cbec83aa3f61226d5e1295f5beda3d52c5149e2`；固件实现提交仍为 f61ffe0。
 
-CAS 接入、输入显示、存储等后续 System 成果，在范围明确时继续新增本项目 Milestone；跨项目依赖引用对方具体 Project/Milestone，不共享一个全局 Milestone。
+下一步继续 `system/M02` 的设计与模拟实现，返回型异常需为 M05 上下文切换准备。当前没有在本轮执行新的固件代码、IRQ、内存或真机测试。
+
+M05 模拟依赖 M02/M03，可先于 M04 上板；设备上的应用平台验收需 M04 后另行执行。M06 可先做可信主机原型，非协作运行时的响应/强制停止验收必须依赖 M05。M07 分组件验收，不能以一个后端通过代表所有运行时支持。未开始的组件不预建 Project；启动后引用对方具体 Milestone。
+
+## System 完成后的平台交付物
+
+- 可复现的 QEMU 与 Zero 2 WH 系统镜像/构建配方、BSP 和诊断工具。
+- 有版本的 syscall ABI、Rust SDK、权限/资源模型及对应契约和隔离测试。
+- 应用登记/生命周期、文件与文档服务接口、统一作业协议及 GUI 接入适配。
+- 后端准入样例和资源/兼容性矩阵，以及各已接入组件的精确版本组合。
+- 构建、模拟、部署/恢复和扩展应用开发说明，主机/模拟/真机分列的验收证据。
+
+System 交付不代替 CAS 算法、Python/证明工具移植、UI 产品功能或硬件/机械验收；这些成果依照各自项目计划完成。完整 Lean/Rocq/CPython 等兼容范围必须以各自准入结果为准。
 
 Linear ID 与回读结果见 [管理记录](../linear.md)。工程完成/验收以本记录及关联证据为准；未建立 Issues 时，Linear 自动计算的进度不替代工程结论。

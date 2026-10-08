@@ -13,6 +13,7 @@
 | [当前工作区](progress/WORKSPACE.md) | 当前断点、工作目录、下一步 |
 | [仓库地图](docs/repository-map.md) | 子项目边界、测试归属、创建时机 |
 | [总体架构](docs/architecture.md) | 软件与整机分层、自研范围 |
+| [应用平台设计](docs/application-platform.md) | syscall/SDK、应用服务、GUI/文档、Python 与证明工具接入 |
 | [接口清单](docs/interfaces.md) | 软件、电气、机械和电源的跨项目约定 |
 | [阶段计划](docs/roadmap.md) | 依赖、交付目标、验收条件 |
 | [依赖管理](docs/submodules.md) | submodule 引用、版本更新、组合复现 |
@@ -30,7 +31,7 @@
 
 当前已建立本仓库和 `casxi-system`，R01 从 ARM64 模拟验证开始。其他仓库仍为规划项，见仓库地图；尚无 submodule。
 
-各子项目分别维护自己的 Project Milestone；整体路线图使用 R00–R06，System 的里程碑独立使用 M00–M04。跨项目正文用 `system/M00` 等引用，Initiative 只聚合 Projects。
+各子项目分别维护自己的 Project Milestone；整体路线图使用 R00–R06，System 的里程碑独立使用 M00–M07。跨项目正文用 `system/M00` 等引用，Initiative 只聚合 Projects。
 
 首次克隆后在本仓库根目录启用提交检查：
 

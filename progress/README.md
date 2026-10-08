@@ -4,7 +4,7 @@
 
 ## 各 Project 的里程碑
 
-Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M04 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
+Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
 
 ## 整体路线图阶段
 

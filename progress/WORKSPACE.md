@@ -2,8 +2,8 @@
 
 - 更新时间：2026-10-08（America/Los_Angeles）
 - 工作根目录：`/Users/erthoaers/Documents/Calculator`
-- 协调仓库：`casxi-build`，分支 `docs/project-milestones`
-- 实现仓库：`casxi-system`，分支 `docs/project-milestones`（本轮仅补充编号说明，固件实现提交仍为 f61ffe0）
+- 协调仓库：`casxi-build`，分支 `docs/extensible-app-platform`
+- 实现仓库：`casxi-system`，分支 `docs/extensible-app-platform`（架构文档提交 5cbec83；固件实现提交仍为 f61ffe0）
 - 当前项目：[casxi · System](projects/system.md)，IN PROGRESS；system/M00、M01 的限定成果已完成，下一里程碑 system/M02（中断与异常返回）尚未开始。
 - 整体路线图：[R01 系统裸机基础](milestones/M01-system.md)，IN PROGRESS；原跨项目编号为 M01。
 - 验证范围：交叉构建、ELF、主机时间/队列逻辑及 QEMU 固定指令时间模拟 PASS；原宿主时间派生模式计数倒退 FAILED，根因待查；Zero 2 WH 真机 NOT RUN。
@@ -11,6 +11,8 @@
 ## 已确认
 
 代号 `casxi`，主标志 `CASΞ`，小图标 `CΞ`。Rust + Raspberry Pi Zero 2 WH + 自研裸机系统 + 自研 CAS；各子项目独立 Git，实际跨项目引用使用 submodule，测试随所属项目。
+
+新增方向：可扩展计算器应用平台，支持后续绘图、Python 和形式化工具。内核机制与应用服务分层，用户态/隔离/抢占纳入 system/M05，GUI/文档桥接 M06，运行时联合准入 M07；当前均未实现。设计入口：[应用平台](../docs/application-platform.md) 与 [ADR-0003](../docs/decisions/0003-extensible-application-platform.md)。Python 为候选验证、证明系统选型待定。
 
 用户已备齐开发板、microSD 与 3.3V USB 串口适配器，并要求先模拟验证。system 已在启动/回显/致命异常基线上加入单调时间、100ms 虚拟时间周期任务和有界协作循环；`?` 查询统计。尚未启用 IRQ/GIC。
 
@@ -26,6 +28,8 @@
 
 Rust 格式、Clippy、交叉构建及 ELF/反汇编检查通过；主机逻辑测试 16/16。固定 icount 对照 20/20 通过，默认配置另通过 3 次启动与 3 次运行时回归。原时间模式的间歇倒退证据保留，未声称根因已修复。Linear 描述和状态回读通过，仍只有 system 一个 Project。
 
-R01 总验收未完成。下一步可在模拟中加入 GIC/定时中断和可恢复现场；目前的循环仍需主动让出执行权。真实固件、Zero 2 WH BSP、GPIO/UART、电气连接和重复上电另行验收。R02–R06 保持 PLANNED / NOT RUN。
+本轮更新应用平台规划与 System 文档；本地链接、文档差异和计划一致性检查通过，没有重跑固件测试。Linear 已回读 M00–M07 的名称/描述/ID，原 M00/M01 内容保留，M02–M07 均 PLANNED / NOT RUN；Initiative 仍仅关联 System，含归档项目列表 hasNextPage=false。
+
+R01 总验收未完成。下一步在模拟中加入 GIC/定时中断和可恢复现场，为完整用户态上下文准备；目前的循环仍需主动让出执行权，不能停止非协作应用。M02–M07 的新验收见 [项目记录](projects/system.md)。真实固件、Zero 2 WH BSP、GPIO/UART、电气连接和重复上电另行验收。R02–R06 保持 PLANNED / NOT RUN。
 
 完整计划见 [阶段计划](../docs/roadmap.md)；历史基线见 [R00](milestones/M00-planning.md)，命名见 [ADR-0002](../docs/decisions/0002-casxi-name.md)。恢复任务先核对两个仓库 Git 状态。

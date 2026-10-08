@@ -103,3 +103,20 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - Initiative 仍只关联 `casxi · System`，subInitiatives=[]；查询包含归档的关联 Projects 只有 1 项且 hasNextPage=false。没有创建其他 Project、Issue 或子 Initiative。
 - 管理设置验证：PASS；本轮没有执行固件、IRQ、内存或真机开发测试，既有工程验收边界不变。
 - system 文档同步提交：`9bd15b3fb6efd12365c42de9806bc726630c9bef`，`docs(planning): clarify system milestone ownership`；仅补充编号/归属说明，固件实现引用仍为 f61ffe0。
+
+## 2026-10-08：可扩展应用平台规划
+
+- 按用户新增需求，先在仓库记录 [ADR-0003](../docs/decisions/0003-extensible-application-platform.md)、[应用平台设计](../docs/application-platform.md) 和 [System 交付计划](projects/system.md)。系统目标加入 syscall/SDK、用户态隔离/抢占、应用服务、文档/GUI 桥接及运行时适配。
+- 保留 system/M00、M01 的 ID、名称和完整描述；沿用 M02–M04 的 ID 更新未来验收条件，在同一个 System Project 新增以下 3 项，均为 PLANNED / NOT RUN。
+
+| 本项目引用 | Linear 名称 | Milestone UUID |
+| --- | --- | --- |
+| system/M05 | M05 · 用户态与系统调用 | 502b6d9f-69a2-4fea-975e-4936e1f5c2e8 |
+| system/M06 | M06 · 应用服务与界面桥接 | dee1b4c6-4adc-488e-873d-38ba02f6b929 |
+| system/M07 | M07 · 运行时适配与联合验收 | 3a81ffe8-874b-4dda-afe6-9dd210b49876 |
+
+- 更新既有 Project 与 Initiative 摘要和描述，说明内核/服务分层、GUI 异步任务和语言运行时的独立准入边界；Python 为候选验证，证明系统待定。当前为设计完成，不是 ABI、运行时或整机实现通过。
+- 回读 Project、Initiative、完整 Milestone 列表及含归档的关联 Projects：两处完整描述与提交文本逐字一致；8 个里程碑按 M00–M07 排序，M02–M07 名称/描述/ID 一致，M00/M01 原文保留。
+- Project 保持 `casxi · System` / In Progress / 原负责人；Initiative 保持 Active，只有 System 一个 Project、subInitiatives=[]；Projects 查询 hasNextPage=false。没有创建其他 Project、Issue 或子 Initiative；自动 progress 不替代验收。
+- System 文档提交 `5cbec83aa3f61226d5e1295f5beda3d52c5149e2`，仅文档；固件实现仍为 f61ffe0。文档审查补齐后台作业所有权、强制取消影响范围及过期变量写入规则。
+- 管理同步验证：PASS。文档检查覆盖本地链接、差异空白与里程碑/事实一致性；未执行新的固件或硬件测试，原计时模式 FAILED / 根因待查、真机 NOT RUN 边界保留。

@@ -6,6 +6,7 @@
 - `casxi-build` 保存施工图纸、跨仓库接口、计划、决策及经核对的结果引用；实现、测试用例、夹具、硬件设计和原始测试输出归对应子仓库。
 - 跨仓库源码引用使用 Git submodule，遵循 `docs/submodules.md`；不依赖旁边未固定版本的手工 checkout，不建立循环依赖。
 - Rust、Zero 2 WH、裸机系统、自研 CAS 和独立 Git 仓库是已确认方向。具体屏幕、键位、供电、尺寸、库选型和产品目标按接口清单保留为待定。
+- 可扩展应用平台遵循 `docs/decisions/0003-extensible-application-platform.md` 与 `docs/application-platform.md`；syscall 与服务语义分层，EL0/MMU/抢占是后续必经项。可信同地址空间原型不等于隔离或强制取消已实现。
 - 当前进入路线图 R01；用户要求先进行模拟验证，再适配 Zero 2 WH。模拟结果与真机验收分别记录。
 - Python 工具使用所属仓库自己的 `.venv`；不跨仓共享环境或依赖全局包，虚拟环境不进入 Git。
 - 新建任何 casxi 子仓库时，复制并启用本仓库的 `.githooks/commit-msg`，按 `CONTRIBUTING.md` 使用 Conventional Commits 和 72 字符标题限制；不修改全局 Git 配置。
