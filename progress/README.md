@@ -16,7 +16,7 @@ build 是协调仓库，没有为本次整理新建独立 Linear Project。其�
 | 阶段 | 工作状态 | 验证结果 | 范围与证据入口 |
 | --- | --- | --- | --- |
 | R00 规划基线 | COMPLETE | PASS | 原文档/钩子/本地基线见 [历史](history/roadmap/R00-planning.md)；持续整理另记维护收据 |
-| R01 裸机基础 | IN PROGRESS | QUALIFIED | 受限主机/模拟与 Pi 5 有限探针通过，完整内核实机未验；当前以 [System](projects/system.md) 为准，原时钟失败保留 |
+| R01 裸机基础 | IN PROGRESS | FAILED | Pi 5 完整内核旧候选 IPC 实机失败；修正软件回归通过、新候选实机待验。有限探针通过及原时钟失败保留，当前以 [System](projects/system.md) 为准 |
 | R02 CAS 基础 | COMPLETE | PASS | [CAS 主机数学基础与资源画像](projects/cas.md) 已通过；范围为普通 Rust std 主机基础及合成规模负载，不含设备接入或完整 CAS |
 | R03 串口计算器 | PLANNED | NOT RUN | 开始实际工作后登记联合证据 |
 | R04 输入显示与交互 | PLANNED | NOT RUN | 开始实际工作后建立所属项目记录 |
