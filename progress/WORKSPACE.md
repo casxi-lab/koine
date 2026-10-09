@@ -3,7 +3,7 @@
 - 更新时间：2026-10-08（America/Los_Angeles）
 - 根目录：`/Users/erthoaers/Documents/Calculator`
 - 协调仓库 `casxi-build`，分支 `docs/component-repository-standards`
-- 实现仓库 `casxi-system`，分支 `feat/user-address-spaces`，HEAD `0fd58022f67a3c8084646122f66e9ebbf9a143e8`
+- 实现仓库 `casxi-system`，分支 `feat/user-address-spaces`，HEAD `e720ec8a8e2b7f02697ce4e9529d941e6927b062`
 - [System 项目](projects/system.md) IN PROGRESS；M05-0/A/B/C COMPLETE / PASS，均限各自已验证的主机与单核 QEMU 范围。
 - M05 整体 IN PROGRESS；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；D/F/G、M06/M07 仍 NOT RUN；M04 已进入首次实机启动准备，物理验收仍 NOT RUN。[R01](milestones/M01-system.md) 保持 IN PROGRESS / QUALIFIED，Pi 5 真机基础尚未验收。
 
@@ -17,12 +17,12 @@
 
 工具链/编辑器/符号工具在 `980e85c` 提交；当前 system 修改已提交。测试环境为 stable 配置选择的 Rust1.99.0、QEMU11.1.2、仓库 venv Python3.14.8。旧轮转夹具对短 SVC/复制使用受控的定时器输出屏蔽分派；四域及新 capability 夹具保持正常定时 IRQ。采样进展和预算账目不构成硬实时或 Pi 5 性能保证。
 
-M04 准备：新增特性门控 `casxi-pi5-probe`，仍为单 Cargo package；独立入口/链接、固件 UART10 分频交接、有界输出和回显。Rust399、新增 Python43（制品20/启动包6/串口17）、双 binary target Clippy 与 QEMU smoke3 PASS；QEMU ELF 与上述 M05 基线逐字节相同。准备收据 `artifacts/pi5-preparation/20261009T025434Z/summary.json`；启动包 `artifacts/pi5-boot/20261009T025434Z-ce257cc3/`。没有打开真实串口、写卡或上电记录，细节见[项目记录](projects/system.md)。
+M04 准备：新增特性门控 `casxi-pi5-probe`，仍为单 Cargo package；独立入口/链接、固件 UART10 分频交接、有界输出和回显。Rust399、新增 Python43（制品20/启动包6/串口17）、双 binary target Clippy 与 QEMU smoke3 PASS；QEMU ELF 与上述 M05 基线逐字节相同。准备收据 `artifacts/pi5-preparation/20261009T025434Z/summary.json`；启动包 `artifacts/pi5-boot/20261009T025434Z-ce257cc3/`。之后已获用户清除授权，128GB microSD 完成 MBR/FAT32 制卡、7文件哈希及只读重新挂载回读，已安全弹出；收据 `artifacts/sd-card/20261009T030330Z/summary.json`。真实串口与上电验收仍 NOT RUN，细节见[项目记录](projects/system.md)。
 
 ## 复现与下一步
 
 system 使用本仓 `.venv`；执行 README 的格式、主机测试、构建和十三组 QEMU 测试。新增 `.venv/bin/python tests/qemu_ipc.py` 与 `tests/test_ipc_protocol.py`；原有十二组独立回归。IPC诊断使用 `:`，原 `!` BRK 保留。
 
-当前先推进 **M04 Pi 5 首次启动**：Pi 5 8GB、27W 电源、主动散热和官方 Debug Probe 已确认；启动探针、固定版本 DTB/overlay 启动包及只接收的串口采集工具已准备。microSD 尚未接入 Mac，数据保留要求待确认；先识别目标卡，再制卡与采集上电日志。硬件 PASS 必须核对固件/镜像身份、入口与新鲜回显，并重复冷启动。M05-E 后续继续 notification 与等待集成，再推进消息权限转授/失败回滚、共享缓冲、同步预算转借/优先级传播及性能门。已准入IPC不随capability close/revoke取消；端点关闭单独结束等待。取消仍为受信控制器操作，用户时钟/取消接口、每主体保留节点额度、控制表/IPC预留、映射/IRQ/DMA撤权排空未实现。E不关闭；之后推进D/F/G。RT-00/01尚未开始，M04完整BSP、EEPROM兼容性和物理验证均未完成。
+当前先推进 **M04 Pi 5 首次启动**：Pi 5 8GB、27W 电源、主动散热已确认；实际串口设备为 Waveshare USB TO TTL (D) / FT232RNL，SH1.0 仍接专用三针 UART。128GB microSD 已完成制卡并安全弹出。用户已确认串口接好、Pi 5 断电；厂商文档确认型号兼容与可选 3.3V TTL。等待用户装卡并选好 3.3V，再打开采集并提示上电。`usbmodem1234561` 属于其他线缆，不能作为 Debug Probe 使用；`usbserial-BG00W06M` 枚举为 FT232R，与已确认线缆对应。硬件 PASS 必须核对固件/镜像身份、入口与新鲜回显，并重复冷启动。M05-E 后续继续 notification 与等待集成，再推进消息权限转授/失败回滚、共享缓冲、同步预算转借/优先级传播及性能门。已准入IPC不随capability close/revoke取消；端点关闭单独结束等待。取消仍为受信控制器操作，用户时钟/取消接口、每主体保留节点额度、控制表/IPC预留、映射/IRQ/DMA撤权排空未实现。E不关闭；之后推进D/F/G。RT-00/01尚未开始，M04完整BSP、EEPROM兼容性和物理验证均未完成。
 
-[Embassy 调研](../docs/research/embassy-runtime.md) 已记录以供 CAS/服务层参考；候选集成 NOT RUN。Python 与本机形式化编译/运行/检查仍是必需目标。M01 原宿主时间模式 FAILED/根因待查保留；Zero2WH 准备结论不继承给 Pi 5。只有 build/system 两个本地仓库，无远程、其他空库或 submodule，未写 microSD。本次没有同步 Linear，已有记录见[管理记录](linear.md)。
+[Embassy 调研](../docs/research/embassy-runtime.md) 已记录以供 CAS/服务层参考；候选集成 NOT RUN。Python 与本机形式化编译/运行/检查仍是必需目标。M01 原宿主时间模式 FAILED/根因待查保留；Zero2WH 准备结论不继承给 Pi 5。只有 build/system 两个本地仓库，无远程、其他空库或 submodule，已写入并校验 microSD，硬件启动仍 NOT RUN。本次没有同步 Linear，已有记录见[管理记录](linear.md)。

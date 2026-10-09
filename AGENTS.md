@@ -6,7 +6,7 @@
 - `casxi-build` 保存施工图纸、跨仓库接口、计划、决策及经核对的结果引用；实现、测试用例、夹具、硬件设计和原始测试输出归对应子仓库。
 - 跨仓库源码引用使用 Git submodule，遵循 `docs/submodules.md`；不依赖旁边未固定版本的手工 checkout，不建立循环依赖。
 - Rust、Raspberry Pi 5、裸机系统、自研 CAS 和独立 Git 仓库是已确认方向。最终能力目录见 `docs/product-goals.md`；具体屏幕、键位、供电、尺寸、库选型和每期实现子范围按接口清单保留为待定。
-- Pi 5 硬件基线见 ADR-0004；已确认 Pi 5 8GB、27W 电源、主动散热和官方 Debug Probe；EEPROM 版本与真机启动仍待验证。历史 Zero 2 WH 记录保留，不继承其备齐结论；QEMU virt/Cortex-A76 仍是通用模拟，不能冒充 Pi 5。物理/设备地址避免 32 位截断，BCM2712 与 RP1 驱动分层。
+- Pi 5 硬件基线见 ADR-0004；已确认 Pi 5 8GB、27W 电源、主动散热；串口设备为 Waveshare USB TO TTL (D) / FT232RNL，SH1.0 接专用三针 UART，使用 3.3V TTL 档；EEPROM 版本与真机启动仍待验证。历史 Zero 2 WH 记录保留，不继承其备齐结论；QEMU virt/Cortex-A76 仍是通用模拟，不能冒充 Pi 5。物理/设备地址避免 32 位截断，BCM2712 与 RP1 驱动分层。
 - 微内核架构遵循 `docs/decisions/0005-rust-microkernel.md` 与 `docs/microkernel-architecture.md`：自研 Rust，EL1 仅保留保护/调度/通信机制，通用装载器、文件系统和普通驱动在 EL0。M04 临时 EL1 bring-up 不等于驱动隔离验收；语言安全、CPU 页权限与 DMA 隔离分开验证。
 - 可扩展应用平台遵循 `docs/decisions/0003-extensible-application-platform.md` 与 `docs/application-platform.md`；syscall 与服务语义分层，EL0/MMU/抢占是后续必经项。可信同地址空间原型不等于隔离或强制取消已实现。
 - Python 和本地形式化编译/运行/检查为必需交付，引擎待选不等于功能可选。按 `docs/system-implementation-plan.md` 推进；SDK/mock/主机预编译/checker-only 不能替代真实闭环，稳定 ABI 先经过运行时样例验证。

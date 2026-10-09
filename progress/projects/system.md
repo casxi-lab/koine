@@ -27,7 +27,19 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M04 首次实机启动准备
+## 当前检查点 M04 启动卡已写入并校验
+
+system 文档提交 `e720ec8a8e2b7f02697ce4e9529d941e6927b062`；探针程序与制品仍使用此前构建身份。
+
+2026-10-08，用户明确“microSD 已接到 Mac，里面的数据都不需要了”。识别到唯一外部物理可移动 USB 磁盘 `disk24`，127865454592 字节（约128GB），原 ExFAT/Untitled；写入前再次核对唯一磁盘、连接路径、容量、可写/可移除属性和原分区 UUID。已完成 MBR 分区表与 FAT32 卷 `CASXI`，复制既有启动包的6个运行/许可文件及 `bundle.json`，逐项校验大小/SHA256；刷新并卸载，再只读挂载、重新核对全部7文件哈希，最后安全弹出。
+
+制卡收据 `casxi-system/artifacts/sd-card/20261009T030330Z/summary.json`，状态 `VERIFIED_AND_EJECTED`；同目录保存格式化前后磁盘元数据、格式化日志、只读挂载与弹出日志。使用既有探针 build-id `39639393ddd5cad108e41e3179b8d403dd805e4d`，未改变固件镜像。**制卡 PASS，实际 Pi 5 启动、EEPROM 兼容性、UART 通信和重复冷启动仍 NOT RUN。**
+
+用户同时澄清实际使用 **USB 转 TTL 适配器**，Pi 5 端接专用三针 UART。USB 枚举显示 `FT232R USB UART` 对应候选 `/dev/cu.usbserial-BG00W06M`；此前 `/dev/cu.usbmodem1234561` 的枚举不能当作官方 Debug Probe，USB 描述显示另一条 WinShop 线缆。没有打开任一真实串口。随后用户明确型号为 **Waveshare Industrial USB TO TTL (D)，FT232RNL，4pin + SH1.0 3PIN**，并确认串口接好、Pi 5 断电。[厂商说明](https://www.waveshare.com/wiki/USB_TO_TTL_%28D%29) 核对支持 3.3V/5V TTL 切换及 Pi 5 SH1.0 专用接线，故使用自带三针插头、3.3V 档，分开的4pin线不接。等待用户确认装卡与3.3V档位后开启采集。
+
+下一步由用户将弹出的卡装入断电的 Pi 5 并确认 3.3V 档；使用 `/dev/cu.usbserial-BG00W06M` 开启采集后再提示上电。原 M05 和 R01 状态保持，本次未同步 Linear。
+
+## M04 首次实机启动准备
 
 system 提交 `0fd58022f67a3c8084646122f66e9ebbf9a143e8`，分支 `feat/user-address-spaces`；工作树干净。
 

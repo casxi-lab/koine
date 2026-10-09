@@ -14,6 +14,8 @@ casxi 的开发板与首版整机原型以 **Raspberry Pi 5 整板**为基线。
 
 2026-10-08 到货确认：用户已准备 **Pi 5 8GB、27W 电源、主动散热、官方 Debug Probe**。首轮采用专用三针 UART；microSD 尚未接入 Mac，卡内数据保留要求仍待确认。当前开始 M04 启动准备，独立探针的编译/制品检查不构成实机验收；EEPROM 版本、板卡修订、上电/回显和实际 RAM 图待日志核验。当前检查点见 [System 项目记录](../../progress/projects/system.md)。
 
+同日设备澄清：用户确认实际为 **USB 转 TTL 串口适配器**，Pi 5 端仍使用专用三针 UART；此前的“官方 Debug Probe”描述不再作为当前基线。具体型号已确认为 Waveshare USB TO TTL (D) / FT232RNL；厂商文档说明支持 3.3V/5V TTL 切换并提供 Pi 5 SH1.0 接线，应使用 3.3V 档。microSD 已获用户明确清除授权并完成制卡、回读和弹出，详见 System 当前检查点。
+
 ## 系统设计影响
 
 | 边界 | Pi 5 实现要求 |
