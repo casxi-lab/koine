@@ -3,9 +3,9 @@
 - 更新时间：2026-10-09（America/Los_Angeles）。
 - 项目键：`cas`；实现仓库：`casxi-cas`；工作状态：IN PROGRESS。
 - 计划与任务定义：[CAS 计划](../../plans/cas.md)；上层阶段 R02 在普通 Rust 主机基础范围 COMPLETE / PASS。
-- 当前已验收版本：`feat/polynomial-factorization` / `3a29984e912f975cd83bb5da77a83f72aa5d6a45`；核对时 CAS 工作区干净，仅本地提交，无远程/submodule。M02 的冻结优化证据仍绑定 `9239e80` 及其对照基线，初始 main 与失败候选记录保留。
+- 当前已验收版本：`feat/real-root-isolation` / `f5e714b7516d7ed8bca2c33445925c1e27870ec8`；核对时 CAS 工作区干净，仅本地提交，无远程/submodule。M02 的冻结优化证据仍绑定 `9239e80` 及其对照基线，初始 main 与失败候选记录保留。
 - v0.2 的 M03/M04/M05 全部完成主机功能验收；Cargo 包版本为 0.2.0，仅本地交付，未对外发布，也未代替系统/设备验收。
-- v0.3 的 M06–M08 范围已纳入计划；M06 精确因式分解已通过，M07/M08 尚未执行。Cargo 包暂仍为 0.2.0，未宣称 v0.3 交付。
+- v0.3 的 M06–M08 范围已纳入计划；M06 精确因式分解与 M07 实根隔离已通过，M08 尚未执行。Cargo 包暂仍为 0.2.0，未宣称 v0.3 交付。
 - 本地项目记录已启动，Linear Project/Issue 尚未创建，本次未同步 Linear。
 
 ## 里程碑状态
@@ -19,7 +19,7 @@
 | cas/M04 | COMPLETE | PASS | 单变量多项式除法/余数/首一 GCD，有理函数约分、原定义域条件和精确点求值，Rust/CLI 与独立答案通过 |
 | cas/M05 | COMPLETE | PASS | 隔离变量环境、原子赋值与版本、连续交互和错误恢复、输入/结果所有权及取消契约；v0.2 主机功能验收通过 |
 | cas/M06 | COMPLETE | PASS | Q[x] 平方自由与完整不可约分解、系数/重数、库/CLI/环境、独立答案与资源边界通过；仅主机 |
-| cas/M07 | PLANNED | NOT RUN | 精确实根、根数、隔离区间与细化 |
+| cas/M07 | COMPLETE | PASS | 精确有理/代数实根、重数与闭区间计数、全局分离排序和区间细化，Rust/CLI、独立参考与资源边界通过；仅主机 |
 | cas/M08 | PLANNED | NOT RUN | 实数方程、原定义域过滤、结构化解集与 v0.3 验收 |
 
 ## 已执行任务
@@ -51,17 +51,20 @@
 | cas/M06/T01 | COMPLETE | PASS | 本原整数化、良素数、Berlekamp、线性多因子 Hensel、带界精确重组；非首一、坏素数与模域可分但 Q 上不可约算例通过 |
 | cas/M06/T02 | COMPLETE | PASS | factor/squarefree 的库、CLI、REPL 和拥有式环境；存储/复用重数、赋值失败回滚、旧域条件拒绝及真实主机 PTY 通过 |
 | cas/M06/T03 | COMPLETE | PASS | 320 组独立因子构造，SymPy 在 debug/release 各 344 次 CLI 对照且零资源拒绝；有限域穷举、84 项 Rust 测试、11 项 Python 与新 16 组基线通过 |
+| cas/M07/T00 | COMPLETE | PASS | 私有实根表示、有理单点或首一不可约多项式与严格隔离区间、重数/顺序、零多项式拒绝及闭区间端点契约，见 [实根验收](../history/cas/2026-10-09-real-roots.md) |
+| cas/M07/T01 | COMPLETE | PASS | 平方自由 Sturm 计数、完整因式分解后隔离、跨因子分离排序及不可变细化；重根、近邻根、无实根、预算/位数/取消通过 |
+| cas/M07/T02 | COMPLETE | PASS | 库与 roots/count-roots/refine 一次性 CLI、接收限制、192 组独立根式构造、debug/release 各 288 次 SymPy 根对照与 93 项 Rust 测试、新 16 组规模基线通过 |
 
 ## 当前检查点
 
-`casxi-cas` 是普通 Rust `std` package，提供库、`eval`、`expand`、`diff`、`simplify`、`subs`、`divrem`、`gcd`、`cancel`、`at`、`factor`、`squarefree` 一次性命令和 `repl` 连续交互入口。当前使用 `num-bigint` 0.4.8、`num-rational` 0.4.2、`num-traits` 0.2.19，传递依赖和校验和由 Cargo.lock 固定。解析结果采用私有后序节点数组，多项式采用独立稀疏表示；符号结果是私有有界树，不强制展开或使用全局缓存。有理函数的非零条件随值保存和复用；因式分解拥有独立的系数、首一因子与重数，完整分解和平方自由结果类型分开。环境中的名字按当前快照解析一次，赋值完成计算与预算检查后才提交，旧结果拥有独立数据。数学/公开接口语义以实现仓库技术文档为准。
+`casxi-cas` 是普通 Rust `std` package，提供库、`eval`、`expand`、`diff`、`simplify`、`subs`、`divrem`、`gcd`、`cancel`、`at`、`factor`、`squarefree`、`roots`、`count-roots`、`refine` 一次性命令及 `repl` 连续交互入口；实根命令/绑定尚未接入 REPL。当前使用 `num-bigint` 0.4.8、`num-rational` 0.4.2、`num-traits` 0.2.19，依赖由 Cargo.lock 固定。解析结果采用私有后序节点数组，多项式采用独立稀疏表示；符号结果是私有有界树，不强制展开或使用全局缓存。有理函数的非零条件随值保存和复用；因式分解拥有独立的系数、首一因子与重数，完整分解和平方自由结果类型分开。实根是拥有式精确值，包含重数与可细化的有理隔离区间。环境中的名字按当前快照解析一次，赋值完成计算与预算检查后才提交，旧结果拥有独立数据。数学/公开接口语义以实现仓库技术文档为准。
 
-主机环境为 Rust/Cargo 1.99.0、arm64 macOS 26.5.2。基础实现见 [启动验收](../history/cas/2026-10-09-bootstrap.md)，画像与优化历史分别见 [画像验收](../history/cas/2026-10-09-resource-profiles.md)、[整数路径验收](../history/cas/2026-10-09-integer-paths.md) 和 [M02 优化验收](../history/cas/2026-10-09-m02-optimization.md)。符号、分式与环境分别见 [M03 验收](../history/cas/2026-10-09-symbolic-expressions.md)、[M04 验收](../history/cas/2026-10-09-rational-functions.md)、[M05 验收](../history/cas/2026-10-09-calculation-environment.md)。当前 [因式分解验收](../history/cas/2026-10-09-polynomial-factorization.md) 绑定 83 个源码文件：debug/release 各 8 项单元、71 项集成及 5 项 doctest，共各 84 项；11 项 Python 测试、320 组独立因子构造、两个构建各 344 次 SymPy CLI 对照、原有全部负载及新增 16 组分解基线通过。SymPy 仅位于组件自己的验证环境，生产依赖不变。新基线不构成 M02 冻结相对性能门的再次验收；历史加速比例不直接推广到当前二进制。调研与性能支线见 [成熟数值库与 CAS 优化方法](../../docs/research/cas-optimization.md)。
+主机环境为 Rust/Cargo 1.99.0、arm64 macOS 26.5.2。基础实现见 [启动验收](../history/cas/2026-10-09-bootstrap.md)，画像与优化历史分别见 [画像验收](../history/cas/2026-10-09-resource-profiles.md)、[整数路径验收](../history/cas/2026-10-09-integer-paths.md) 和 [M02 优化验收](../history/cas/2026-10-09-m02-optimization.md)。符号、分式、环境与分解分别见 [M03 验收](../history/cas/2026-10-09-symbolic-expressions.md)、[M04 验收](../history/cas/2026-10-09-rational-functions.md)、[M05 验收](../history/cas/2026-10-09-calculation-environment.md)、[M06 验收](../history/cas/2026-10-09-polynomial-factorization.md)。当前 [实根验收](../history/cas/2026-10-09-real-roots.md) 绑定 91 个源码文件：debug/release 各 8 项单元、79 项集成及 6 项 doctest，共各 93 项；11 项 Python 测试、192 组独立实根构造、两个构建各 288 次实根与 344 次分解 SymPy CLI 对照、全部旧回归和新增 16 组实根基线通过。SymPy 仅位于组件自己的验证环境，生产依赖不变。新基线不构成 M02 冻结相对性能门的再次验收；历史加速比例不直接推广到当前二进制。调研与性能支线见 [成熟数值库与 CAS 优化方法](../../docs/research/cas-optimization.md)。
 
-尚无系统 EL0/IPC 集成、硬资源隔离、并行代数算法、CAS 汇编后端或 Pi 5 验收；一般化简、多变量多项式算法/因式分解、多变量有理函数、磁盘持久化、响应式依赖、求根/方程求解、积分和近似/超越函数也未实现。有理函数目前只支持有理数点求值，不求解条件的根，也无一般假设系统或符号代入。单变量分解的经典重组在模因子很多时可能需要指数级工作，超限返回错误，不返回伪完整因子表。环境仅在内存中持续，版本限于单个环境实例；会话/作业身份及异步旧结果过滤仍由未来调用方负责。R02 的主机数学基础与画像已闭环，但 R03、完整 CAS 和最终 CAP 目标保持各自验收；逻辑额度不是 RSS/硬内存限制，协作检查不是最坏取消时延保证。
+尚无系统 EL0/IPC 集成、硬资源隔离、并行代数算法、CAS 汇编后端或 Pi 5 验收；一般化简、多变量多项式算法/因式分解、多变量有理函数、磁盘持久化、响应式依赖、方程求解、复根、一般代数数运算、积分和近似/超越函数也未实现。有理函数目前只支持有理数点求值，尚未与实根过滤连接，也无一般假设系统或符号代入。单变量分解的经典重组可能需要指数级工作；有理 Sturm 余式存在系数增长，近邻根需要多轮细化。超限返回错误，不返回伪完整结果。环境仅在内存中持续，版本限于单个环境实例；会话/作业身份及异步旧结果过滤仍由未来调用方负责。R02 的主机数学基础与画像已闭环，但 R03、完整 CAS 和最终 CAP 目标保持各自验收；逻辑额度不是 RSS/硬内存限制，协作检查不是最坏取消时延保证。
 
 ## 下一步
 
-1. `cas/M07/T00`：定义精确有理根与多项式/有理隔离区间的实根对象、重数、顺序与根数契约；接续 T01/T02 的隔离、细化和独立验证，再进入 M08 方程。
+1. `cas/M08/T00`：实现单变量多项式/有理方程及原定义域的精确过滤，区分空集、有限实根和允许域内恒等成立；T01 接通根/解集的环境与 REPL，T02 完成 v0.3 端到端验收。
 2. GCD/右移保持独立性能支线，比较分段算法、原位存储及指令后端；汇编仍需 CPU/ABI/边界/抢占与 Pi 5 完整请求验收。
 3. 平台接入按 System 标准库和作业接口进度独立安排；消费方须保留类型/定义域、会话身份和输入/环境版本，尚未实际消费 CAS 前不增加 submodule 或跨仓路径依赖。
