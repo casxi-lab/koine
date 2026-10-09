@@ -44,7 +44,7 @@ System 提交 `2db2afd9d8638b7f8340c99e2966930bc0be084d`，`feat(arm64): add cac
 
 ## 候选与限定栈复核
 
-启动包 `artifacts/pi5-kernel-boot/20261009T102423.987814Z-cached/`，尚未写卡或实机启动：
+准备的启动包为 `artifacts/pi5-kernel-boot/20261009T102423.987814Z-cached/`，当时尚未写卡或实机启动：
 
 | 身份 | 值 |
 | --- | --- |
@@ -60,3 +60,11 @@ System 提交 `2db2afd9d8638b7f8340c99e2966930bc0be084d`，`feat(arm64): add cac
 栈复核 `artifacts/pi5-kernel-stack-review/cached-20261009T102423.987814Z/review.json`，SHA256 `99482d0bbfae80380ec73a17113960018379df835a843b63e6ac0dee2dad24b3`。boot 栈仍为 64KiB、domain 内核栈 16KiB、异常帧 304 字节。`kernel_start` 固定预留增加 32 字节至 14,112；新增缓存 helper 为 16/16/32 字节。生成代码仅 `MOV W0,#imm; RET`，不使用栈或数据。四条简单直接链预留和为 49,088 / 53,184 / 6,128 / 9,936 字节；已有间接格式化、递归失败、损坏 SP 和 emergency stack 缺口继续保留，不能把这些和视作全程序最坏界。
 
 下一道门是这一个候选的三次独立 Pi 5 冷启动，每次核对实际缓存控制、代码同步/权限、完整负载、资源回收和新鲜串口回显；通过之前硬件结果保持 NOT RUN。写卡、回读和弹出另行记录。本轮未同步 Linear。
+
+## microSD 更新与回读
+
+用户确认 Pi 5 已断电并将卡插回 Mac。重新读取设备信息后，目标为外置 USB 物理介质 `disk24`（127,865,454,592 字节）及 FAT32 `disk24s1`，卷名 `CASXI`、UUID `ACDBB330-3DC6-3152-A303-1857377E6A07`；未仅凭沿用的磁盘编号写入。卡上原包清单 SHA256 `8c79d706bb24d23ceffe3b15bd9d4c3886084d94630bf203d29413c331df0072` 与全部原 payload 匹配，属于已接受的 cache-off 候选。
+
+安装收据为 system `artifacts/pi5-kernel-install/20261009T103247.958264Z/`。先保存并核对全部原启动文件，仅替换 `casxi-pi5-kernel.img` 和 `bundle.json`，其余 payload 哈希不变；没有格式化、修改分区或擦除其他文件。同步后卸载，再只读挂载逐字节回读 7 个 payload 与清单，共 **8 文件 PASS**。随后安全弹出成功，备份保留在收据目录 `backup/`。
+
+`readback.json` SHA256 `8529a5208d16df522168b6cb0531aa386ce7417a4a4fbd34cf6329d6f3e24438`，记录只读挂载、设备身份、各文件长度/哈希及弹出结果。装卡候选仍为 build ID `7e293ae7c1e1146177feb2803f7ec574d77db0d1`；写卡通过不代表启动通过，实机仍 **NOT RUN**。已请用户装回 Pi 5 并保持断电，待确认后先打开串口采集，再通知上电。

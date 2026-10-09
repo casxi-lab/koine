@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）；cache-off 完整内核三轮冷启动已通过，缓存候选的软件验证和启动包已完成，等待独立实机验收。
+- 更新时间：2026-10-09（America/Los_Angeles）；cache-off 完整内核三轮冷启动已通过，缓存候选已写卡、只读回读通过并安全弹出，等待独立实机验收。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 实现基线：`feat/user-address-spaces` / `2db2afd9d8638b7f8340c99e2966930bc0be084d`；新增缓存物理入口、代码发布与权限检查、GIC 设备映射核对及对应构建/协议。用户库/SMP 设计约束另有未提交文档；运行证据不因文档变更扩展。
@@ -46,7 +46,7 @@
 
 ## 当前检查点
 
-当前实现已准备缓存开启候选：实际控制寄存器、两版机器码发布、RX 写保护、RW/NX 执行保护及完整固定 EL0 负载已通过模拟。软件汇总和精确制品见 [缓存记录](../history/system/2026-10-09-cached-kernel.md)；新候选尚未写卡，缓存实机仍 NOT RUN，全部 RAM 管理仍待实现。下述 cache-off 实机结论只属于原冻结制品。
+当前实现已准备缓存开启候选：实际控制寄存器、两版机器码发布、RX 写保护、RW/NX 执行保护及完整固定 EL0 负载已通过模拟。软件汇总和精确制品见 [缓存记录](../history/system/2026-10-09-cached-kernel.md)；新候选已写卡，8 文件只读回读 PASS 并安全弹出，等待装回板上后采集启动，缓存实机仍 NOT RUN，全部 RAM 管理仍待实现。下述 cache-off 实机结论只属于原冻结制品。
 
 Pi 5 第四候选已通过三次独立冷启动，每次完成两轮 IPC、capability、quota、join、budget、scheduler、context、isolation 及共享对象终检。精确制品身份、启动/MMU/IRQ、六个独立新鲜串口回显、cache-off 报告与资源回收均通过；每轮末尾只保留根进程/线程，空闲页恢复至同一基线。会话汇总为 system `artifacts/pi5-kernel-hardware-validation/20261009T094849Z/session.json`。前三个候选的失败保留在历史记录，不继承或改写其结论。默认模拟使用 Cortex-A76、单 CPU 和固定 icount；历史 Cortex-A53 记录保留原配置。模拟不是 Pi 5 板级模型，也不构成硬件性能证据。
 
@@ -57,7 +57,7 @@ Pi 5 第四候选已通过三次独立冷启动，每次完成两轮 IPC、capab
 | 完整内核实机验收 | 同一 build-id；三次冷启动、每次两轮固定负载 PASS | system `artifacts/pi5-kernel-hardware-validation/20261009T094849Z/session.json`；精确日志身份与限定范围见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
 | 完整内核上板准备 | system `ddf8b41`；软件准备 PASS，栈审查 QUALIFIED | system `artifacts/kernel-preparation-validation/20261009T082810.047808Z/summary.json`；详情见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 | 最近通过真机的 MMU 探针 | system `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`；build-id `9f798944be9a790e4df21325bb6739a922ddde87` | system `artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`；仅有限探针范围 |
-| 已装卡制品 | system `artifacts/pi5-kernel-boot/20261009T094142Z-0383ba8f/` | 8 文件只读回读 PASS；安装收据 `artifacts/pi5-kernel-install/20261009T094608.766633Z/`；该制品已通过完整内核限定实机验收 |
+| 已装卡制品 | system `artifacts/pi5-kernel-boot/20261009T102423.987814Z-cached/` | 8 文件只读回读 PASS 并已弹出；安装收据 `artifacts/pi5-kernel-install/20261009T103247.958264Z/`；该缓存制品实机 NOT RUN |
 
 有限探针、物理配置正反例及重建探针身份见 [Pi 5 历史证据](../history/system/pi5.md)；完整内核各候选、软件回归和实机收据见 [实机记录](../history/system/2026-10-09-kernel-hardware.md)。重建探针或修改后的内核不继承旧制品的实机通过。现有测试仍是固定链接负载，无一般应用装载或完整服务平台，ABI 为可修改实验 v0。
 
@@ -73,7 +73,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 ## 下一步
 
-1. `system/M04/T05`：先安装并完成缓存候选的三次冷启动，每次核对缓存控制、代码同步/权限与完整负载；然后继续完整 RAM 的内核映射/用户 VA 分离、可用/保留区核对、分配窗口扩展及读写测试。该任务不因缓存子范围通过而关闭。`system/M04/T06` 的 PCIe/RP1 和 `system/M04/T07` 的后续板级诊断仍未开始运行验收。
+1. `system/M04/T05`：对已装卡缓存候选完成三次冷启动，每次先开采集再上电，核对缓存控制、代码同步/权限与完整负载；然后继续完整 RAM 的内核映射/用户 VA 分离、可用/保留区核对、分配窗口扩展及读写测试。该任务不因缓存子范围通过而关闭。`system/M04/T06` 的 PCIe/RP1 和 `system/M04/T07` 的后续板级诊断仍未开始运行验收。
 2. `system/M05/T05`：从通知/等待集成继续，随后完成权限转授/回滚、共享缓冲和同步预算转借；工作定义/依赖只在计划更新。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
