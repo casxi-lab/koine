@@ -13,7 +13,7 @@
 | system/M01 | M01 · 单调时钟与协作循环 | COMPLETE | QUALIFIED：主机逻辑与固定 icount 模拟 PASS；原宿主时间派生模式 FAILED，根因待查；不代表硬件时序 |
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
-| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2 启动/UART 真机子项 PASS：同一探针三次冷启动、构建/入口/私有内存检查与三个新鲜双向回显；EL1/FDT 子项三次真机冷启动与三个新鲜回显 PASS；完整 EL1 内核、定时 IRQ/异常返回、RAM 分配与读写、MMU、PCIe/RP1 GPIO 仍待验收 |
+| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2 启动/UART 真机子项 PASS：同一探针三次冷启动、构建/入口/私有内存检查与三个新鲜双向回显；EL1/FDT 子项三次真机冷启动与三个新鲜回显 PASS；GIC/物理定时 IRQ/异常返回候选完成主机与 QEMU 验证，真机 NOT RUN；完整 EL1 内核、RAM 分配与读写、MMU、PCIe/RP1 GPIO 仍待验收 |
 | system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；notification/转授/共享缓冲/预算转借待实现；D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
@@ -27,7 +27,28 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M04 EL1 入口与 DTB 三次实机验收通过
+## 当前检查点 M04 GIC、物理定时 IRQ 与异常返回候选
+
+2026-10-08（America/Los_Angeles），system 分支 `feat/user-address-spaces`，提交 `e6b9b22f0e65819cbd7e5576621fe43c36b5c2ee`，候选实现 BCM2712 GIC-400 与非安全物理定时器 INTID30 的有限诊断。**主机/构建/单核 QEMU PASS，候选真机 NOT RUN，microSD 未更新。**此前 EL1/FDT 与 UART 实机验收仍只绑定其原有镜像。本子项不关闭 M04、M05 或 R01。
+
+FDT 发现核对四段 GIC 地址、控制器 phandle/继承 interrupt-parent、timer 四项 PPI 顺序及 `0x0f08` flags；寄存器访问使用真实 BCM2712 distributor `0x107fff9000` 与 CPU interface `0x107fffa000`，不复用 virt 地址。驱动在非安全视图要求固件已将 INTID30 分配给 Group1，通过权限/优先级/使能读回拒绝不可用状态，不自行写 Secure group assignment。
+
+共享机制检查一次精确 PC/ESR 的 `BRK #0xc7` 返回，然后接收8次100µs物理定时器中断，验证31个通用寄存器、NZCV、SP和返回状态；IRQ中不打印、不分配、不执行原子 RMW。最后关闭定时器和GIC转发，核对PPI不再使能/active/pending，才输出READY并进入UART回显。失败路径关闭已取得的中断转发或停止异常；不是完整调度器、持续时钟服务、任意异常恢复或SMP驱动。
+
+| 范围 | 结果与身份 |
+| --- | --- |
+| Rust | 421项常规主机测试、4项固定版本真实设备树夹具 PASS；格式与主机/所有目标二进制 Clippy PASS |
+| Python | 完整测试285项 PASS（包含Pi 5 ELF 实际字节变异22项与启动协议7项）；独立实机日志审查工具6组/73个语义变异在普通与 `-O` 模式 PASS |
+| QEMU 共享入口/中断 | 5组 PASS：直接EL1、EL2→EL1、EL3→非安全EL2→EL1；Group0未授权PPI和错误BRK两个负例按预期拒绝。`artifacts/boot-entry/20261009T042221.872441Z/summary.json`；ELF SHA256 `bc06848ac0e53dddb2915d8733ff7dbdd97603feaacc5c9851c1128580655881` |
+| 普通内核回归 | 当前ELF SHA256 `fea892e282fd12b6804639c5be19140dced0e1376c0f9f468f3f09faeddf0c24`，memory5/smoke3 PASS；收据 `artifacts/qemu-memory/20261009T042218.139699Z-65304/summary.json` 与 `artifacts/qemu-smoke/20261009T042219.652885Z-65269/summary.json`。历史43次完整M05回归不套用到此ELF |
+| Pi 5 制品 | build-id `e92d72bc259377fba6ac22d04080364404ca6ba5`；ELF SHA256 `d59c8a66176f2e85c490018756d9edb7152fde18ff4b377be27657898dc30ad2`；raw SHA256 `a7b26db0b96a22f620faaa19ff2e7a87972e5b4d5eb1ac770ab4f46ac50c35e6`；raw65600字节，image/64KiB栈截止`0xa2000`，返回向量`0x81800` |
+| 不可变候选 | `artifacts/pi5-irq-validation/20261009T042221Z/`；启动包 `artifacts/pi5-boot/20261009T041523Z-efbf09e7/`；沿用固定固件DTB/仅禁用CMA的overlay和8项配置 |
+| 优化制品审查 | `artifacts/pi5-irq-review/20261009T041534Z/review.json`：普通FDT已审调用链27904字节、IRQ/BRK活动链9248字节，均在65536字节栈内；完整向量槽和GPR帧偏移核对；可达探针路径无SIMD，整份ELF仍保留未调用的上下文SIMD汇编。没有exclusive/LSE指令。不是全程序最坏栈/故障递归形式化证明 |
+| 真机 | NOT RUN；未写卡、未打开串口。已请求用户断电并将microSD插回Mac，尚未收到确认 |
+
+100µs为每次从当前计数器重新设置的一次性期限；固定icount测试不代表Pi5时延、吞吐或长期稳定性。下一步识别已登记microSD、备份原8文件、只更新候选文件并只读回读，再采集实机启动与新鲜UART回显。EEPROM保持不变。MMU、分配器/完整RAM读写、完整内核、PCIe/RP1仍未在Pi5验收。本次未同步Linear。
+
+## 已验收检查点 M04 EL1 入口与 DTB 三次实机验收通过
 
 2026-10-08（America/Los_Angeles），system 分支 `feat/user-address-spaces`，提交 `aa244885e8e861b8e785da5996635c87eaea67dd`；以下结果绑定该提交与候选构建身份。M04 IN PROGRESS；此前最小 EL2/UART 的三次冷启动与三个新鲜回显 PASS 保留。**EL1/FDT 子项三次实际冷启动及三个独立新鲜双向 UART 回显 PASS**。各轮之间用户确认断电且指示灯熄灭；本子项通过不关闭 M04。实际硬件结果与共享入口 QEMU 结果分开记录。
 

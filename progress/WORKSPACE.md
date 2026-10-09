@@ -2,25 +2,23 @@
 
 - 更新时间：2026-10-08（America/Los_Angeles）；根目录 `/Users/erthoaers/Documents/Calculator`
 - 协调仓库 `casxi-build`，分支 `docs/component-repository-standards`
-- 实现仓库 `casxi-system`，分支 `feat/user-address-spaces`，HEAD `aa244885e8e861b8e785da5996635c87eaea67dd`
+- 实现仓库 `casxi-system`，分支 `feat/user-address-spaces`，HEAD `e6b9b22f0e65819cbd7e5576621fe43c36b5c2ee`
 - [System 项目](projects/system.md) IN PROGRESS；M04/M05 IN PROGRESS，[R01](milestones/M01-system.md) IN PROGRESS / QUALIFIED。
 - M05-0/A/B/C COMPLETE / PASS，仅各自限定主机/单核 QEMU 范围；E 的 Thread/Endpoint capability、标量 ABI、有界 call/reply 子项 PASS。D/F/G、M06/M07 仍 NOT RUN。
 
 ## 当前检查点
 
-M04 **EL1 入口、有界 FDT 与 UART 子项 PASS：三次实机冷启动、三个新鲜回显**。Pi 5 8GB、27W电源、主动散热；Waveshare USB TO TTL (D)/FT232RNL，专用三针 UART、3.3V 档。EEPROM `66f33f7e`、默认 BL31 未更新。此前 EL2/UART 的三次冷启动验收保留为独立历史结果。
+M04 **GIC、物理定时 IRQ 与可返回异常候选完成软件验证，真机 NOT RUN**。新增严格 Pi5 FDT 中断发现、GIC-400 非安全 Group1 读回、INTID30 物理定时器，以及一次 BRK / 8次IRQ / 9次完整寄存器帧检查；关闭定时器和中断后才进入READY/回显。仍是独立探针。
 
-每轮从 EL2 进入 EL1，控制状态和构建标识一致；物理计数器54MHz，推进12/25/12 ticks。固件 DTB 为80588字节，三段 RAM 合计8585740288字节（8GiB减4MiB空洞），两段固件保留区及镜像/栈/DTB排除一致；未推断空洞用途。分配器、MMU和完整 RAM 读写测试均未开启。
+软件验证：Rust421、4项真实固件夹具、Python285、主机与所有目标Clippy PASS。共享机制QEMU5组PASS：EL1、EL2与真正EL3→非安全EL2三组正例、未授权Group0/错误BRK两组负例。普通内核当前ELF的memory5/smoke3 PASS，未重复历史M05全套。优化反汇编已审正常FDT链27904字节、IRQ链9248字节，64KiB栈；不是最坏栈形式化证明。
 
-探针 build-id `65c1ec4ec3eebf4812065a386781e16b5ad326be`；完整实机收据 `artifacts/pi5-el1-hardware/20261009T034808Z/summary.json`。候选已提交，microSD更新8文件并只读回读，旧7文件备份，未格式化；制品/启动包/每轮日志、回显及哈希详见[项目记录](projects/system.md)。三次短测试不代表长期稳定性或完整 BSP 验收。
+候选build-id `e92d72bc259377fba6ac22d04080364404ca6ba5`，启动包 `artifacts/pi5-boot/20261009T041523Z-efbf09e7/`，制品归档 `artifacts/pi5-irq-validation/20261009T042221Z/`，QEMU收据 `artifacts/boot-entry/20261009T042221.872441Z/summary.json`。具体哈希、范围和审查收据见[项目记录](projects/system.md)。本轮未写卡、未打开串口；已请求用户断电并将microSD插回Mac，尚未确认。
 
-软件验证：Rust409、两个显式真实固件夹具、Python279 PASS；共享入口 QEMU2、当前普通内核 memory5/smoke3 PASS。历史 M05-E 的43次完整回归绑定旧 ELF，本轮未重跑全套。64KiB栈的普通 FDT 调用链审查为27776字节、余37760字节；不是全程序最坏栈形式化证明。
-
-串口工具已关闭端口，恢复设置调用成功，未独立回读设置。最后确认状态为 Pi 5 上电；已告知用户可断电，尚未收到最终断电确认。
+原EL1/FDT/UART镜像的三轮实机冷启动及三个新鲜回显PASS保持独立：`artifacts/pi5-el1-hardware/20261009T034808Z/summary.json`，旧build-id `65c1ec4ec3eebf4812065a386781e16b5ad326be`。Pi5 8GB、27W电源、主动散热、Waveshare USB TO TTL(D)/FT232RNL、专用三针UART和3.3V档；EEPROM `66f33f7e`/默认BL31未更新。旧镜像报告三段RAM合计8GiB减4MiB空洞；未确认空洞用途、完整RAM读写或分配器。
 
 ## 下一步与边界
 
-下一项推进 BCM2712 **GIC、定时 IRQ 与可返回异常**，先核对真实 DTB/寄存器路径并保留模拟验证；Pi 5 MMU、完整内核与 PCIe/RP1 最小 GPIO 仍 NOT RUN。当前仍是独立探针，不能把 QEMU virt/Cortex-A76 当作 Pi 5 BSP。
+等待microSD接回Mac后重新识别已登记卡、备份原8文件并更新候选，执行只读回读校验/弹出，再进行新镜像实机启动、GIC/IRQ记录与新鲜串口挑战。用户最后确认的板状态仍为上电，不能推断已经断电。Pi5 MMU、完整内核、PCIe/RP1最小GPIO仍NOT RUN；QEMU virt/Cortex-A76不代表Pi5 BSP或硬件时延。
 
 M05-E 后续为 notification/等待集成、消息权限转授/失败回滚、共享缓冲、同步预算转借/优先级传播及性能门。单 Cargo package，按 `src/` 功能目录组织；固定链接负载、每进程单线程，尚无通用应用装载。完整机制、资源限制和历史收据统一见[项目记录](projects/system.md)。
 
