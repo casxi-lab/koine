@@ -1,9 +1,9 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）；`system/M04/T06` 已新增有界内部 PCIe 复位/PHY/链路初始化与 RP1 配置识别候选，软件验证 PASS、栈审查 QUALIFIED，待写卡和实机验证。已通过的 v2 根只读三次冷启动保持原范围；BAR 分配和 GPIO 输入输出未完成。
+- 更新时间：2026-10-09（America/Los_Angeles）；`system/M04/T06` 已新增有界内部 PCIe 复位/PHY/链路初始化与 RP1 配置识别候选，软件验证 PASS、栈审查 QUALIFIED，写卡/只读回读 PASS，首轮实机采集已就绪。已通过的 v2 根只读三次冷启动保持原范围；BAR 分配和 GPIO 输入输出未完成。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：`feat/user-address-spaces` / `3657b91517ff418bbb345f454c8174f37271e300`；链路候选已冻结、尚未写卡，卡上仍为 `7a9df51` 对应且已三次冷启动通过的 v2 只读镜像。完整 RAM/cache-on 的 T05 基线 `a363953` 与 v1 旧桥复位字段限制保留各自历史范围。用户三份原有文档修改保持未提交。
+- 实现基线：`feat/user-address-spaces` / `3657b91517ff418bbb345f454c8174f37271e300`；链路候选已写卡并完成八项只读回读，已装回 Pi 5；新实机验收尚未完成。`7a9df51` 对应的 v2 只读三次启动仅保持其原范围。完整 RAM/cache-on 的 T05 基线 `a363953` 与 v1 旧桥复位字段限制保留各自历史范围。用户三份原有文档修改保持未提交。
 
 ## 里程碑状态
 
@@ -47,7 +47,7 @@
 
 ## 当前检查点
 
-当前提交 `3657b91` 的 `pi5-rp1-link` 候选完成 512 Rust（含五项固件夹具）、358 Python、九种构建和 26 次 QEMU 启动检查；22 次完整负载启动各两轮。限定栈审查 QUALIFIED、最坏界未证明。冻结包为 system `artifacts/pi5-kernel-boot/20261009T213739Z-0caf9dfc/`，尚未写卡或进行新硬件验证。初始化只识别内部 Gen2 x4/RP1 配置，保持内存/DMA/MSI 路径关闭，BAR 仅读取，详见 [链路候选记录](../history/system/2026-10-09-rp1-link.md)。用户确认未接外部 PCIe 或 40 针设备，下一步断电换卡测试。
+当前提交 `3657b91` 的 `pi5-rp1-link` 候选完成 512 Rust（含五项固件夹具）、358 Python、九种构建和 26 次 QEMU 启动检查；22 次完整负载启动各两轮。限定栈审查 QUALIFIED、最坏界未证明。冻结包为 system `artifacts/pi5-kernel-boot/20261009T213739Z-0caf9dfc/`，已写卡并完成八项只读回读，首次实机采集已就绪、结果待定。初始化只识别内部 Gen2 x4/RP1 配置，保持内存/DMA/MSI 路径关闭，BAR 仅读取，详见 [链路候选记录](../history/system/2026-10-09-rp1-link.md)。用户确认未接外部 PCIe 或 40 针设备，已按断电流程换卡，等待新候选实机结果。
 
 已验收的 `7a9df51` 使用十次根控制器只读观测和与 ELF 绑定的 v2 协议，明确 `bridge_reset=unobserved`。499 Rust（含五项固件夹具）、353 Python、四种构建及一次 QEMU 启动/两轮负载通过；精确候选栈复核 QUALIFIED、最坏上界未证明。该镜像已写卡/只读回读，并完成三次 Pi 5 独立冷启动、六轮完整负载和六次新鲜回显；拓扑与全部根观测一致，`rc=1 phy=0 dl=0 up=0 perst=1 iddq=0`。汇总为 system `artifacts/pi5-kernel-hardware-validation/20261009T211217Z-rp1-v2/session.json`。只读观察没有初始化 PCIe，也未访问 RP1 端点或 GPIO；旧 v1 的 `SW_INIT=0xdeaddead` 不构成桥复位证据，见 [RP1 记录](../history/system/2026-10-09-rp1-probe.md)。
 
@@ -89,7 +89,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 ## 下一步
 
-1. `system/M04/T06`：断电后将 microSD 插回 Mac，安装并只读回读已冻结的链路识别候选，再完成三次独立冷启动和完整负载。通过后推进 BAR 尺寸/分配、受限 outbound/外设映射，最后在明确 GPIO 接线后做最小输入输出；链路候选未包含 GPIO、DMA 或设备 IRQ 验收。
+1. `system/M04/T06`：对已写卡/回读的链路识别候选完成三次独立冷启动和完整负载。通过后推进 BAR 尺寸/分配、受限 outbound/外设映射，最后在明确 GPIO 接线后做最小输入输出；链路候选未包含 GPIO、DMA 或设备 IRQ 验收。
 2. `system/M05/T05`：从通知/等待集成继续，随后完成权限转授/回滚、共享缓冲和同步预算转借；工作定义/依赖只在计划更新。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
