@@ -184,3 +184,14 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - Initiative项目完整列表回读至 `hasNextPage=false`，仍仅1个 `casxi · System`；未创建Project/Milestone/Issue或组件仓库。未以无Issues时的自动0%替代工程状态。
 - Pi5、cache、EL0/抢占/capability/IPC、真实Python/PF-C/PF-R/PF-K与紧急栈均未验收；M01原宿主时间模式FAILED及历史证据保持。原始日志为本地忽略生成物，没有上传日志或绝对机器路径。
 - 仓库文档检查通过：38份Markdown、210个本地链接/锚点，状态边界与差异空白检查通过。
+
+### 2026-10-09：计划重排与工程状态摘要同步
+
+- 用户明确要求提交修改并批准 Linear 修改；先提交本地整理 `70e97c0d0f2ffc7e611b27a0d61b94a2e06479ac`，再读取 I-3 / P-ERT-25 及全部原有对象。写入前仍为 1 个 Project、8 个 Milestone、0 个 Issue、0 个子 Initiative，项目和 Issue 列表均 `hasNextPage=false`。
+- M00–M03 的 UUID、名称与原描述完整保持；M04–M07 沿用 UUID，按新范围改名并更新管理摘要；新增 M08–M14 七个 Milestone。当前 15 个 UUID 与 Task 范围统一登记在 [Linear 对应记录](../linear.md)，旧新责任见 [迁移表](../../plans/id-migration.md)。
+- 更新 Project 与 Initiative 摘要/描述：CAP-01–23、多核和实际应用并行、普通 Rust std CAS/UI、完整库/兼容环境与 Python/形式化/Lean 等必需目标；修正旧 M05-0 检查点。有限板级探针通过与完整内核真机未验分开，M01 原宿主时间模式 FAILED / 根因待查保留。
+- 含详细 Task 验收正文的首次写入被自动审批拒绝，未产生远程变更；随后改为精简管理摘要并成功写入。远程保存名称、整体状态/范围和 Task 编号范围；61 个 Task 的详细依赖/技术验收条件留在仓库，没有上传原始日志、机器路径或建立 Issue。
+- 完整回读 Initiative 与 Project 的摘要/描述，Project 内嵌 Milestone 与独立列表逐项交叉核对；除 Markdown 列表/转义规范化外均与预期一致。15 项名称、UUID、顺序、任务范围通过；没有重复或丢失原 ID。原名称、负责人、团队、状态、日期和关联保持，Initiative Active / Project In Progress。
+- 含归档的关联 Projects 和 Issues 均读到 `hasNextPage=false`：1 个 System Project、15 个 Milestone、0 个 Issue、0 个子 Initiative。工程状态仍写入描述，无 Issue 时的自动 0% 不作为工程结论。
+- 管理同步一致性 PASS。未新增实现、QEMU 或真机验收，未修改 system 工作树；本轮详细 Task 依赖不在远程单独维护，今后需要 Issue 执行管理时再建立映射。
+- 提交前工作区同时出现本轮以外的 CAS 规划，导航尚未补齐；仅暂存本轮六个同步记录文件，在暂存内容的独立快照执行完整文档校验和空白检查。其他任务的未提交文件保留，不混入本次同步提交。

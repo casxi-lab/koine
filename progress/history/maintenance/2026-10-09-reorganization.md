@@ -60,3 +60,5 @@
 可复现入口为 `.venv/bin/python scripts/check-docs.py`。本地快照中另有 `final-validation.json`，保存本次计数与保留检查摘要。新增目录承接实际迁入内容，没有为未开始任务预建空记录；未建立组件仓库或远程实体。
 
 本次仅验证文档与组织结构，没有重跑固件、QEMU 或实机测试。已有 PASS、QUALIFIED、FAILED 与 NOT RUN 均保持原证据范围；Linear 的新编号/范围及较新工程进展已登记为待同步。
+
+同日后续已按用户授权提交整理并完成 Linear 管理摘要同步，见 [同步收据](../linear.md) 与 [当前登记](../../linear.md)；本条保留整理结束时的检查结果。

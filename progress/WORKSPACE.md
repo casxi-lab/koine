@@ -4,7 +4,7 @@
 
 | 用途 | 本地路径 | 分支与核对基线 |
 | --- | --- | --- |
-| 协调 | `/Users/erthoaers/Documents/Calculator/casxi-build` | `docs/component-repository-standards`；本次整理基于 `d4b2480` 及原有未提交文档 |
+| 协调 | `/Users/erthoaers/Documents/Calculator/casxi-build` | `docs/component-repository-standards`；整理提交 `70e97c0`，后续 Linear 同步记录随本仓提交 |
 | 系统实现 | `/Users/erthoaers/Documents/Calculator/casxi-system` | `feat/user-address-spaces`；HEAD `c65eb59f2a2ce766d42c48d5cd75c3a37b1d1038`，设计约束文档另有未提交改动 |
 
 - [System 当前状态与下一步](projects/system.md)；[任务/依赖计划](../plans/system.md)；[阶段总览](README.md)。
