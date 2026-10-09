@@ -14,7 +14,7 @@
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
 | system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
-| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/C COMPLETE / PASS（限定主机/QEMU）：隔离、动态资源生命周期与完整上下文通过；B IN PROGRESS，抢占/等待与优先级/周期预算子项 PASS；E/D/F/G 仍 NOT RUN |
+| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/C COMPLETE / PASS（限定主机/QEMU）：隔离、动态资源生命周期与完整上下文通过；B IN PROGRESS，抢占/等待、优先级/周期预算及join/退出观察子项 PASS；E/D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
 
@@ -27,7 +27,37 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M05-B 优先级与周期预算子项通过
+## 当前检查点 M05-B join 与退出观察子项通过
+
+2026-10-08，system 提交 `0980fb36c3e49d37f599d5eb0c1c5844ddd33e60`，分支 `feat/user-address-spaces`。**M05-B IN PROGRESS，join/退出观察子项 PASS，限定 QEMU virt/Cortex-A76、单核、固定链接双域负载。** 多高优先级工作域联合门和一般准入前的父子预算限制仍待完成，B 与 M05 均不关闭。
+
+`src/objects/joins/` 新增固定容量退出记录和等待凭据。受信所有者在目标存活时注册，读取实际 Dead 对象的首次退出原因后发布，再释放页表、栈、ASID 和对象。记录只保存代次身份与结果，不持有 backing；显式 release 归还容量。正常退出、强制终止、故障分别表达。观察需 OBSERVE，发布/释放需 CONTROL，记录/等待的代次不回绕；过期凭据不能完成后续等待，自等待及有界依赖环被拒绝。
+
+join 有正常结果、超时、取消、PeerClosed 和等待者销毁时的 abandonment 路径。期限已到的待定请求在同一采样时间的发布/取消/释放之前得到 TimedOut；已完成结果不可覆盖。已发布结果的晚到 join 可直接读取，即使目标对象已经回收。等待图和对象生命周期由同一独占所有者显式协调；这不是并行竞争或自动通用服务清理保证。
+
+`src/user/joining/` 的 `{` 诊断接入真实 EL0：`svc #0x65` 仅接收固定授权选择器和有界超时标量，检查绝对截止时间溢出；线程完整上下文回到永久根后再注册/阻塞。结果通过保存的 x0/x1 返回，用户代码实际比较后才正常退出。调度增加 Waiting、外部唤醒和外部最早截止；等待不刷新线程/类预算及债务。超时用忙循环在 join 截止的实际 IRQ 抢占证明，故障检查空地址读取的准确 PC、ESR 和 FAR。
+
+九种场景包括先等待后正常退出、回收后晚到 join、忙目标超时、目标强杀、目标故障、等待者被杀、取消、关闭记录，以及目标槽位复用为新代次且新退出99时，旧观察者仍读取原退出13。对象页可先回收，独立记录稍后消费；显式容量、权限、失败原子性、零/极限时间、重复完成、等待环与代次耗尽另由主机测试覆盖。
+
+| 验收 | 结果 |
+| --- | --- |
+| Rust 主机测试 | PASS 271/271；新增50项，其中29项退出记录/等待，21项调度外部等待、返回值与故障生命周期 |
+| Python 工具与协议 | PASS 169/169；新增25项 join 协议、交错资源及源码清单反例 |
+| 格式、host/target Clippy、构建与 ELF 校验 | PASS |
+| 同一 ELF 的完整 QEMU | PASS 34/34：foundations5、smoke3、IRQ3、memory5、runtime3、userspace3、context3、scheduler3、budget3、join3 |
+| join 专项 | PASS 3次启动 × 2轮；114对进程/线程创建并回收，54次join（48阻塞/6立即），48次交付、42次唤醒 |
+| 结果与生命周期 | 72次正常退出、36次强杀、6次故障；超时/取消/关闭记录/等待者放弃各6次；60条退出记录创建并释放，30次回收后观察、6次目标槽位复用 |
+| 实际运行与失效拒绝 | 30次抢占、126次系统调用、228次失效观察/等待/执行凭据拒绝；用户代码核对每次已交付结果 |
+| 交错回归与资源 | 每轮join19对、预算12对、轮转10对、上下文5对、隔离22对、元数据6对，共74对；6轮共444对。free_before=free_after=131428352，记录/等待/分配字节/域/ASID为0，root Process/Thread为1/1 |
+| 文档与状态 | 15份英文Markdown、相对链接、空白检查 PASS；单Cargo package按功能目录组织；实现范围与未验收项分列 |
+
+完整收据 `artifacts/join-validation/20261009T001747Z/summary.json`；专项 `artifacts/qemu-join/20261009T001809.810287Z-32823/summary.json`。ELF SHA256 `9dfeecd7536836e8cd1a517a0b4d1a52df4a73b50243994f82e476a3804bffd6`，build-id `5e76acdecf40bf03af909957ee35acc61389769c`；入口 `0x40200000`，image_end `0x402a9000`。专项94项源码/测试哈希与3个原始日志哈希已重新核对；十组共399条已记录源码哈希、25条输出哈希均匹配当前文件，全部34次启动的ELF/build-id一致。旧smoke/IRQ/runtime报告未存9份输出的哈希，对其原始日志直接核对CPU/build-id，不冒充已有记录。生成物本机保存、Git忽略。环境：Rust1.99.0（stable）、QEMU11.1.2、仓库 `.venv` Python3.14.8。
+
+初次交错回归在旧轮转诊断的进展上限失败，收据 `artifacts/qemu-join/20261009T001305.934596Z-31625/summary.json` 保留。检查发现其要求短SVC/复制最终自然产生SvcPause，而合法IRQ抢占可以持续先发生；固定icount不保证覆盖该时序。现各取首个短SVC/复制分派，仅屏蔽虚拟定时器输出、保留原绝对截止时间和原SVC路径，验证实际调用及到期安全返回且IRQ计数不变，再恢复正常定时器。其余分派/忙循环仍用正常IRQ。最终完整回归通过；这些受信夹具的屏蔽分派不用于任意应用执行。
+
+退出记录不是公共capability表，固定选择器不是通用线程句柄ABI；仍是每进程单线程、最多两个真实域。一般程序装载、多线程进程join、通用服务自动清理、IPC/预算转借、父子预算认证、SMP、Pi5、Python及形式化运行时仍未验收。下一步补齐M05-B多工作域联合门与一般准入前的父子预算限制；本次未同步Linear、未接板或写microSD。
+
+## 历史检查点 M05-B 优先级与周期预算子项通过
 
 2026-10-08，system 提交 `5980c1af66ebeb53f5fe9a21df1bf70bd7d8085e`，分支 `feat/user-address-spaces`。**M05-B IN PROGRESS，优先级/周期预算子项 PASS，限定 QEMU virt/Cortex-A76、单核、固定链接双域负载。** `980e85ce511086154684f7cfc7052fded6759192` 已独立提交工具链、编辑器与符号工具修改；本次源码、配置均对应已提交文件，没有沿用未提交工具链的限制。join、一般应用准入与多工作域联合门尚未完成，B 与 M05 均不关闭。
 
