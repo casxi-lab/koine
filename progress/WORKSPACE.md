@@ -8,7 +8,7 @@
 | 系统实现 | `/Users/erthoaers/Documents/Calculator/casxi-system` | `feat/user-address-spaces`；开始续作时重新核对实时 HEAD 与未提交改动 |
 | CAS 实现 | `/Users/erthoaers/Documents/Calculator/casxi-cas` | `test/reviewed-root-work-contracts`；核对提交 `8eb5d979edc8da4886c938b31cebe5bc9f5201b9`；独立求根候选与尾部调查的分支/验收边界见 CAS 项目页，开始续作时重新核对状态 |
 | CAS 性能测试/优化 | `/Users/erthoaers/Documents/Calculator/casxi-cas/artifacts/worktrees/performance-corpus` | `perf/external-corpus`；从 `8eb5d97` 建立独立 checkout，扩展语料与候选验证；功能开发使用下列独立 checkout，不在此改动功能版本 |
-| CAS 功能开发 | `/Users/erthoaers/Documents/Calculator/casxi-cas/artifacts/worktrees/exact-matrices` | `feat/exact-matrices`；核对提交 `da0d16efdf7701335fdbfacd578d1c02772c3b32`，v0.4 线性代数计划与当前进度见 CAS 项目页；不切换或合入性能候选分支 |
+| CAS 功能开发 | `/Users/erthoaers/Documents/Calculator/casxi-cas/artifacts/worktrees/exact-matrices` | `feat/exact-matrices`；核对提交 `69d7146f3ff13dcd568feda11979b270a65dc851`，v0.4 线性代数验收与后续进度见 CAS 项目页；不切换或合入性能候选分支 |
 
 - [System 当前状态与下一步](projects/system.md)；[任务/依赖计划](../plans/system.md)；[阶段总览](README.md)。
 - [CAS 当前状态与下一步](projects/cas.md)；[CAS 任务/依赖计划](../plans/cas.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。
