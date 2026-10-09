@@ -1,9 +1,9 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）；`system/M04/T06` 首次 PCIe 只读探针实机启动及两轮内核负载通过，发现旧式桥复位状态来源不适用；修正后的 v2 包已完成软件验证与限定栈复核，等待断电返卡更新。链路初始化与 GPIO 输入输出未完成。
+- 更新时间：2026-10-09（America/Los_Angeles）；`system/M04/T06` 的 v2 PCIe 根控制器只读交接探针已通过三次独立冷启动、六轮完整内核负载及新鲜回显。根状态一致，`up=0 perst=1`；桥复位仍未观测。PCIe 初始化、RP1 端点/BAR 和 GPIO 输入输出未完成。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：`feat/user-address-spaces` / `7a9df51b4410c88a6d44e962072b995c30fb91ec`；当前 v2 软件候选明确桥复位未观测，尚未写卡。三次冷启动通过的完整 RAM/cache-on 基线仍为 `a363953`；v1 探针有一次实机负载通过及字段复核限制。用户三份原有文档修改保持未提交。
+- 实现基线：`feat/user-address-spaces` / `7a9df51b4410c88a6d44e962072b995c30fb91ec`；v2 探针已写卡、只读回读并通过三次冷启动，当前卡上为该精确镜像。完整 RAM/cache-on 的 T05 基线 `a363953` 与 v1 旧桥复位字段限制保留各自历史范围。用户三份原有文档修改保持未提交。
 
 ## 里程碑状态
 
@@ -13,7 +13,7 @@
 | system/M01 | COMPLETE | QUALIFIED | 固定 icount/主机通过；原宿主时间派生模式 FAILED，根因待查，不代表硬件时序 |
 | system/M02 | COMPLETE | PASS | QEMU 返回型 IRQ/GPR/栈/FP 禁用；不含 EL0/抢占/完整 FP 切换 |
 | system/M03 | COMPLETE | PASS | 限定主机/QEMU FDT/页堆/权限，高 PA；cache-off 与低 128MiB 池 |
-| system/M04 | IN PROGRESS | QUALIFIED | 有限探针、完整内核及完整 RAM/cache-on 各自三次冷启动通过；最新单 CPU 全 bank 管理与高地址负载通过，数据限边界采样；RP1/后续诊断未完成 |
+| system/M04 | IN PROGRESS | QUALIFIED | 有限探针、完整内核、完整 RAM/cache-on 及 v2 PCIe 根只读观测各自三次冷启动通过；数据限边界采样，PCIe 初始化/RP1 GPIO/后续诊断未完成 |
 | system/M05 | IN PROGRESS | QUALIFIED | T00–T04 仅各自限定单核范围通过；通知、转授/回滚、共享缓冲、预算转借、一般装载/设备授权与联合门未完成 |
 | system/M06 | PLANNED | NOT RUN | EL0 基础服务与恢复；实现/运行验收未开始 |
 | system/M07 | PLANNED | NOT RUN | 用户态标准库与原生应用；实现/运行验收未开始 |
@@ -37,7 +37,7 @@
 | system/M04/T03 | COMPLETE | PASS | MMU/有界分配旧探针三轮；cache-off、32KiB 页池/8KiB 堆及高 RAM 一页，见 [Pi 5](../history/system/pi5.md) |
 | system/M04/T04 | COMPLETE | PASS | 第四候选三次独立冷启动、每次两轮完整固定负载 PASS；单 CPU/cache-off/低 128MiB 池，限定栈审查 QUALIFIED、不证明最坏情况上界，见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
 | system/M04/T05 | COMPLETE | PASS | 全 bank/cache-on 精确候选三次 Pi 5 冷启动、六轮完整负载通过；高地址页表/数据/栈及完整 free 基线核对 PASS；数据限 bank 边界采样，栈仍 QUALIFIED/最坏界未证明，见 [完整 RAM 记录](../history/system/2026-10-09-full-ram.md) |
-| system/M04/T06 | IN PROGRESS | QUALIFIED | v1 根控制器观测与两轮内核负载通过；旧桥复位字段不可用，v2 修正软件 PASS/栈 QUALIFIED，实机待测；链路初始化/GPIO/DMA 未验，见 [RP1 记录](../history/system/2026-10-09-rp1-probe.md) |
+| system/M04/T06 | IN PROGRESS | QUALIFIED | v2 根只读观测三次冷启动/六轮内核负载 PASS；桥复位未观测，链路初始化/端点/BAR/GPIO/DMA 未验；旧 v1 错误复位字段与修正边界保留，见 [RP1 记录](../history/system/2026-10-09-rp1-probe.md) |
 | system/M05/T00 | COMPLETE | PASS | 持久对象/诊断，见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T01 | COMPLETE | PASS | 动态资源/EL0 隔离限定范围，四个固定链接域、每域 88 页、每进程单线程；见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T02 | COMPLETE | PASS | 完整整数/TLS/FP/SIMD 上下文，限定单核，见 [用户态历史](../history/system/userspace.md) |
@@ -47,7 +47,7 @@
 
 ## 当前检查点
 
-v1 探针首次实机记录根控制器 `rc=1 phy=0 dl=0 up=0 perst=1`，两轮完整负载与新鲜回显通过；根内旧式 `SW_INIT=0xdeaddead` 不能说明实际桥复位状态。新提交 `7a9df51` 删除该读取，以 v2 协议报告 `bridge_reset=unobserved` 并与 ELF 绑定。499 Rust（含五项固件夹具）、353 Python、四种构建及一次 QEMU 启动/两轮负载通过；精确候选栈复核 QUALIFIED、最坏上界未证明。新包已冻结，待断电返卡更新及实机复测；T06 尚未完成 PCIe 初始化、RP1 端点/BAR 和 GPIO 输入输出，见 [RP1 记录](../history/system/2026-10-09-rp1-probe.md)。
+当前提交 `7a9df51` 使用十次根控制器只读观测和与 ELF 绑定的 v2 协议，明确 `bridge_reset=unobserved`。499 Rust（含五项固件夹具）、353 Python、四种构建及一次 QEMU 启动/两轮负载通过；精确候选栈复核 QUALIFIED、最坏上界未证明。该镜像已写卡/只读回读，并完成三次 Pi 5 独立冷启动、六轮完整负载和六次新鲜回显；拓扑与全部根观测一致，`rc=1 phy=0 dl=0 up=0 perst=1 iddq=0`。汇总为 system `artifacts/pi5-kernel-hardware-validation/20261009T211217Z-rp1-v2/session.json`。只读观察没有初始化 PCIe，也未访问 RP1 端点或 GPIO；旧 v1 的 `SW_INIT=0xdeaddead` 不构成桥复位证据，见 [RP1 记录](../history/system/2026-10-09-rp1-probe.md)。
 
 新代码 `a363953` 接管 FDT 全部可用 RAM bank，保留空洞、相邻 bank 边界和保留页；使用共享 TTBR1 直接映射，并按高地址优先分配页表、数据及栈。486 Rust（含四项显式固件夹具）、344 Python、五个构建和 36 次 QEMU 启动检查通过。22 次完整负载启动各两轮，其中四次为 8GiB 连续/多 bank、缓存 on/off 配置。多 bank 数据测试同时保留六个边界页，共 24KiB，另验证高地址实际域运行；不是逐字节全 RAM 压测。启动临时数据与常驻控制器帧已分开，限定栈审查 QUALIFIED。该精确镜像已写卡并通过三次独立 Pi 5 冷启动、六轮完整负载；每阶段恢复至 8,583,925,760 字节空闲量，实际域页表/数据/栈均位于 4GiB 以上，详见 [完整 RAM 记录](../history/system/2026-10-09-full-ram.md)。
 
@@ -57,7 +57,8 @@ v1 探针首次实机记录根控制器 `rc=1 phy=0 dl=0 up=0 perst=1`，两轮�
 
 | 用途 | 精确身份 | 结果入口 |
 | --- | --- | --- |
-| PCIe/RP1 v2 只读探针候选 | system `7a9df51`；build-id `7f61b7a1ef6e12c857249282977377cdebd4e9cf` | `artifacts/pi5-rp1-v2-software-validation/20261009T210520Z/acceptance.json`；软件 PASS、栈 QUALIFIED；包 `artifacts/pi5-kernel-boot/20261009T210639Z-d7a917cc/` 尚未写卡、硬件 NOT RUN |
+| PCIe/RP1 v2 只读探针 | system `7a9df51`；build-id `7f61b7a1ef6e12c857249282977377cdebd4e9cf` | `artifacts/pi5-rp1-v2-software-validation/20261009T210520Z/acceptance.json`；软件 PASS、栈 QUALIFIED；包 `artifacts/pi5-kernel-boot/20261009T210639Z-d7a917cc/` 写卡/回读 PASS；三次冷启动、六轮负载 PASS |
+| PCIe/RP1 v2 实机汇总 | 同一 build-id `7f61b7a1ef6e12c857249282977377cdebd4e9cf` | `artifacts/pi5-kernel-hardware-validation/20261009T211217Z-rp1-v2/session.json`；3 次冷启动 × 2 轮；仅单 CPU/cache-on 根只读观测及固定内核负载，不含链路初始化/端点/GPIO |
 | PCIe/RP1 v1 首次实机 | system `f2eedc8`；build-id `ce15f65d08e099f1c32dbc518b222d263891e9c6` | `artifacts/pi5-kernel-hardware/20261009T205843Z-b37314a5/`；一次冷启动/两轮内核负载 PASS；`probe-review.json` 将旧桥复位字段标为不可用，其余根观测 QUALIFIED |
 | 完整 RAM 内核 | system `a363953`；Pi 5 build-id `1cc872d9a0f6f13d7f4223a633aaa467690e3ce2` | `artifacts/pi5-full-ram-validation/20261009T201510Z/summary.json`；软件 PASS、栈 QUALIFIED；冻结包 `artifacts/pi5-kernel-boot/20261009T201059Z-2414ee15/` 已完成写卡及三次冷启动，硬件会话见下一行 |
 | 完整 RAM 实机验收 | 同一 build-id `1cc872d9a0f6f13d7f4223a633aaa467690e3ce2` | `artifacts/pi5-kernel-hardware-validation/20261009T202410Z-full-ram/session.json`；3 次冷启动 × 2 轮 PASS，单 CPU/cache-on/全 bank 管理与边界采样 |
@@ -70,7 +71,7 @@ v1 探针首次实机记录根控制器 `rc=1 phy=0 dl=0 up=0 perst=1`，两轮�
 | cache-off 完整内核实机验收 | build-id `8bce5e9b46ff0c72957746c27e1e41b39a1ad53d`；三次冷启动、每次两轮固定负载 PASS | system `artifacts/pi5-kernel-hardware-validation/20261009T094849Z/session.json`；精确日志身份与限定范围见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
 | 完整内核上板准备 | system `ddf8b41`；软件准备 PASS，栈审查 QUALIFIED | system `artifacts/kernel-preparation-validation/20261009T082810.047808Z/summary.json`；详情见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 | 最近通过真机的 MMU 探针 | system `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`；build-id `9f798944be9a790e4df21325bb6739a922ddde87` | system `artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`；仅有限探针范围 |
-| 已装卡制品 | system `artifacts/pi5-kernel-boot/20261009T204643Z-b6929746/`；build-id `ce15f65d08e099f1c32dbc518b222d263891e9c6` | v1 八文件只读回读 PASS，首次实机采集完成且串口关闭；最后已知板卡上电，已请求断电返卡更新 v2；安装收据 `artifacts/pi5-kernel-install/20261009T205552.298039Z/` |
+| 已装卡制品 | system `artifacts/pi5-kernel-boot/20261009T210639Z-d7a917cc/`；build-id `7f61b7a1ef6e12c857249282977377cdebd4e9cf` | v2 八文件只读回读 PASS，安装收据 `artifacts/pi5-kernel-install/20261009T211124.571381Z/`；三次冷启动/六轮负载 PASS，卡在 Pi 5，最后已知上电、串口采集已关闭 |
 
 有限探针、物理配置正反例及重建探针身份见 [Pi 5 历史证据](../history/system/pi5.md)；完整内核各候选、软件回归和实机收据见 [实机记录](../history/system/2026-10-09-kernel-hardware.md)。重建探针或修改后的内核不继承旧制品的实机通过。现有测试仍是固定链接负载，无一般应用装载或完整服务平台，ABI 为可修改实验 v0。
 
@@ -86,7 +87,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 ## 下一步
 
-1. `system/M04/T06`：收到断电后返 Mac 的 microSD，重新识别并更新 v2 包、只读回读，再先打开串口确认 `PORT_OPEN` 后请求上电；通过修正后只读探针的实机验证，随后实现有界 PCIe 初始化/端点识别，在 GPIO 接线确认后做最小输入输出。桥复位状态仍未观测，固件 RP1 日志和地址发现不代替驱动验收。
+1. `system/M04/T06`：基于三轮一致的链路关闭/PERST 观测，实现独立 reset controller 的受限访问、有界复位/时钟/窗口和链路初始化、RP1 端点/BAR 验证，再在 40 针 GPIO 接线确认后做最小输入输出。先验证新软件候选，再更新精确镜像做下一项实机验证；不把当前只读观测等同于驱动交付。
 2. `system/M05/T05`：从通知/等待集成继续，随后完成权限转授/回滚、共享缓冲和同步预算转借；工作定义/依赖只在计划更新。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
