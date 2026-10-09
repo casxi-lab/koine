@@ -13,7 +13,7 @@
 | system/M01 | M01 · 单调时钟与协作循环 | COMPLETE | QUALIFIED：主机逻辑与固定 icount 模拟 PASS；原宿主时间派生模式 FAILED，根因待查；不代表硬件时序 |
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
-| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2 启动/UART 真机子项 PASS：同一探针三次冷启动、构建/入口/私有内存检查与三个新鲜双向回显；EL1/FDT 子项三次真机冷启动与三个新鲜回显 PASS；GIC/物理定时 IRQ/异常返回候选完成主机与 QEMU 验证，真机 NOT RUN；完整 EL1 内核、RAM 分配与读写、MMU、PCIe/RP1 GPIO 仍待验收 |
+| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2 启动/UART 真机子项 PASS：同一探针三次冷启动、构建/入口/私有内存检查与三个新鲜双向回显；EL1/FDT 子项三次真机冷启动与三个新鲜回显 PASS；GIC/物理定时 IRQ/异常返回探针三次真机冷启动及三个新鲜回显 PASS；完整 EL1 内核、RAM 分配与读写、MMU、PCIe/RP1 GPIO 仍待验收 |
 | system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；notification/转授/共享缓冲/预算转借待实现；D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
@@ -27,9 +27,9 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M04 GIC、物理定时 IRQ 与异常返回候选
+## 当前检查点 M04 GIC、物理定时 IRQ 与异常返回实机子项通过
 
-2026-10-08（America/Los_Angeles），system 分支 `feat/user-address-spaces`，提交 `e6b9b22f0e65819cbd7e5576621fe43c36b5c2ee`，候选实现 BCM2712 GIC-400 与非安全物理定时器 INTID30 的有限诊断。**主机/构建/单核 QEMU PASS，候选真机 NOT RUN，microSD 已更新并只读回读校验。**此前 EL1/FDT 与 UART 实机验收仍只绑定其原有镜像。本子项不关闭 M04、M05 或 R01。
+2026-10-08（America/Los_Angeles），system 分支 `feat/user-address-spaces`，提交 `e6b9b22f0e65819cbd7e5576621fe43c36b5c2ee`，候选实现 BCM2712 GIC-400 与非安全物理定时器 INTID30 的有限诊断。**主机/构建/单核 QEMU PASS，同一候选的三次实机冷启动与三个新鲜双向串口回显 PASS。** microSD 已更新并只读回读校验。此前 EL1/FDT 与 UART 实机验收仍只绑定其原有镜像。本子项不关闭 M04、M05 或 R01。
 
 FDT 发现核对四段 GIC 地址、控制器 phandle/继承 interrupt-parent、timer 四项 PPI 顺序及 `0x0f08` flags；寄存器访问使用真实 BCM2712 distributor `0x107fff9000` 与 CPU interface `0x107fffa000`，不复用 virt 地址。驱动在非安全视图要求固件已将 INTID30 分配给 Group1，通过权限/优先级/使能读回拒绝不可用状态，不自行写 Secure group assignment。
 
@@ -45,9 +45,23 @@ FDT 发现核对四段 GIC 地址、控制器 phandle/继承 interrupt-parent、
 | 不可变候选 | `artifacts/pi5-irq-validation/20261009T042221Z/`；启动包 `artifacts/pi5-boot/20261009T041523Z-efbf09e7/`；沿用固定固件DTB/仅禁用CMA的overlay和8项配置 |
 | 优化制品审查 | `artifacts/pi5-irq-review/20261009T041534Z/review.json`：普通FDT已审调用链27904字节、IRQ/BRK活动链9248字节，均在65536字节栈内；完整向量槽和GPR帧偏移核对；可达探针路径无SIMD，整份ELF仍保留未调用的上下文SIMD汇编。没有exclusive/LSE指令。不是全程序最坏栈/故障递归形式化证明 |
 | 制卡 | PASS：用户确认卡插回Mac；重新核对disk24外部USB物理卡127865454592字节、UUID `ACDBB330-3DC6-3152-A303-1857377E6A07`及原8文件身份，备份并回读所有旧文件后只更新镜像/清单。8文件只读重挂载回读PASS且安全弹出；收据 `artifacts/sd-card/20261009T042719Z/summary.json`，旧文件位于同目录 `previous-boot/`。没有格式化或修改EEPROM |
-| 真机 | NOT RUN；未打开串口或启动新镜像。等待用户装回卡并确认保持断电 |
+| 真机 | PASS：同一镜像三次冷启动，每轮1BRK/8IRQ/9帧检查、spurious/unexpected/errors=0、stopped=1，以及三个独立新鲜回显；联合收据 `artifacts/pi5-irq-hardware/20261009T043336Z/summary.json` |
 
-100µs为每次从当前计数器重新设置的一次性期限；固定icount测试不代表Pi5时延、吞吐或长期稳定性。下一步在用户装回卡并确认保持断电后，先开启串口采集，再由用户上电，验证实机启动及新鲜UART回显。EEPROM保持不变。MMU、分配器/完整RAM读写、完整内核、PCIe/RP1仍未在Pi5验收。本次未同步Linear。
+实机各轮记录如下，启动日志在 `artifacts/hardware-uart/`，回显在 `artifacts/hardware-echo/`：
+
+| 轮次 | 启动目录 | 新鲜回显目录 | IRQ测试完整循环ticks |
+| --- | --- | --- | --- |
+| 1 | `20261009T043217Z-af6777efbccc` | `20261009T043336Z-5eb0c771` | 70287541 |
+| 2 | `20261009T043457Z-292af5a5f692` | `20261009T043605Z-ef4a9c79` | 70282455 |
+| 3 | `20261009T043635Z-b42dbb87aca8` | `20261009T043749Z-b1f1e097` | 71520592 |
+
+每份启动8522字节、原始SHA256不同，审查器核对完整连续探针输出、固件/镜像身份、内存排除、FDT中断绑定、GIC读回和有限测试结果；每轮均使用不同的38字节随机挑战，TX39/RX69逐字节及哈希核验。联合审查还绑定已校验microSD清单，核对每轮启动/回显时间顺序、挑战此前未出现、跨三轮稳定状态和归档审查器身份。首轮在用户确认卡装回/保持断电后开启采集；后两轮之前用户均确认断电且指示灯熄灭，每轮在采集端口实际打开后确认上电。
+
+GIC读回为 `TYPER=0xfc69`（320 INTID、有安全扩展），distributor IIDR=`0x200143b`、CPU IIDR=`0x202143b`、PIDR2=`0x2b`；非安全控制D_CTLR=`0x1`、C_CTLR=`0x61`、PMR=`0x80`、BPR=`0x3`、timer priority=`0x40`、配置字段=`0x1`（level，低位为实现只读值），初始PPI active/pending均0。每轮物理计数器54MHz、设定期限5400ticks；早期计数器推进11/11/12ticks。实际RAM/保留区与旧EL1/FDT镜像报告一致，完整加载镜像/64KiB栈排除扩展至`0xa2000`。
+
+100µs为每次从当前计数器重新设置的一次性期限；上述约1.30–1.32秒elapsed覆盖MMU/cache关闭下整个4百万次测试循环，不是IRQ时延、吞吐指标或固定周期精度保证。三次短测试不建立长期稳定性。串口工具均已关闭，恢复设置调用成功，未独立回读设置；已告知用户测试结束、可断电，最后确认状态仍为第三轮上电。
+
+下一步推进Pi5 MMU/页表、权限与内存分配基础，先验证模拟后准备实机镜像；EEPROM保持不变。分配器/完整RAM读写、MMU、完整内核、PCIe/RP1仍未在Pi5验收。M04/M05/R01与整个System Project保持IN PROGRESS；本次未同步Linear。
 
 ## 已验收检查点 M04 EL1 入口与 DTB 三次实机验收通过
 

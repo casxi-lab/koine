@@ -8,17 +8,21 @@
 
 ## 当前检查点
 
-M04 **GIC、物理定时 IRQ 与可返回异常候选完成软件验证，真机 NOT RUN**。新增严格 Pi5 FDT 中断发现、GIC-400 非安全 Group1 读回、INTID30 物理定时器，以及一次 BRK / 8次IRQ / 9次完整寄存器帧检查；关闭定时器和中断后才进入READY/回显。仍是独立探针。
+M04 **GIC、物理定时 IRQ 与可返回异常探针子项 PASS：三次实机冷启动与三个新鲜串口回显**。同一镜像每轮均从EL2进入EL1，验证GIC-400非安全Group1、INTID30物理定时器、1次BRK返回、8次IRQ、9次完整寄存器帧检查；spurious/unexpected/errors均0，关闭定时器/GIC后进入READY并正常回显。仍是独立探针，M04整体不关闭。
 
-软件验证：Rust421、4项真实固件夹具、Python285、主机与所有目标Clippy PASS。共享机制QEMU5组PASS：EL1、EL2与真正EL3→非安全EL2三组正例、未授权Group0/错误BRK两组负例。普通内核当前ELF的memory5/smoke3 PASS，未重复历史M05全套。优化反汇编已审正常FDT链27904字节、IRQ链9248字节，64KiB栈；不是最坏栈形式化证明。
+同一build-id `e92d72bc259377fba6ac22d04080364404ca6ba5`；联合收据 `artifacts/pi5-irq-hardware/20261009T043336Z/summary.json`。每轮启动8522字节且哈希不同，各轮用户确认上电，后两轮前确认断电且指示灯熄灭；三次随机38字节挑战不同，均TX39/RX69且完整匹配。GIC报告320个INTID、Security Extensions、D_CTLR=1/C_CTLR=0x61，定时器54MHz、期限5400ticks。测试循环约1.30–1.32秒，不是IRQ时延。
 
-候选build-id `e92d72bc259377fba6ac22d04080364404ca6ba5`，启动包 `artifacts/pi5-boot/20261009T041523Z-efbf09e7/`，制品归档 `artifacts/pi5-irq-validation/20261009T042221Z/`，QEMU收据 `artifacts/boot-entry/20261009T042221.872441Z/summary.json`。具体哈希、范围和审查收据见[项目记录](projects/system.md)。用户确认microSD已插回Mac；重新核对原登记卡身份与原8文件后，候选已更新，8文件只读回读PASS并安全弹出。收据 `artifacts/sd-card/20261009T042719Z/summary.json`；旧8文件完整备份，实际仅镜像/清单内容变化。尚未打开串口或启动新镜像；等待用户装回卡并确认保持断电。
+实际DTB/RAM/保留区、构建、GIC状态跨三轮一致；RAM仍为8GiB减4MiB空洞，未推断空洞用途。Pi5 8GB、27W电源、主动散热、Waveshare USB TO TTL(D)/FT232RNL、专用三针UART/3.3V档；EEPROM `66f33f7e`与默认BL31未更新。
 
-原EL1/FDT/UART镜像的三轮实机冷启动及三个新鲜回显PASS保持独立：`artifacts/pi5-el1-hardware/20261009T034808Z/summary.json`，旧build-id `65c1ec4ec3eebf4812065a386781e16b5ad326be`。Pi5 8GB、27W电源、主动散热、Waveshare USB TO TTL(D)/FT232RNL、专用三针UART和3.3V档；EEPROM `66f33f7e`/默认BL31未更新。旧镜像报告三段RAM合计8GiB减4MiB空洞；未确认空洞用途、完整RAM读写或分配器。
+启动包 `artifacts/pi5-boot/20261009T041523Z-efbf09e7/`，制品归档 `artifacts/pi5-irq-validation/20261009T042221Z/`；microSD更新/只读回读收据 `artifacts/sd-card/20261009T042719Z/summary.json`，旧8文件完整备份，实际仅镜像/清单变化，未格式化。具体哈希、每轮日志与回显统一见[项目记录](projects/system.md)。旧EL1/FDT与最小UART验收保留为独立历史结果。
+
+软件验证：Rust421、4项真实固件夹具、Python285、主机/所有目标Clippy PASS；QEMU共享机制3正例/2负例与普通内核memory5/smoke3 PASS，未重跑历史M05全套。已审普通FDT链27904字节、IRQ链9248字节，64KiB栈；不是全程序最坏栈形式化证明。
+
+串口全部关闭，设置恢复调用成功，未独立回读；本次三轮短测试已结束，已告知用户可以断电。最后用户确认状态为上电，尚未收到最终断电确认。三轮通过不代表长期稳定性或完整BSP。
 
 ## 下一步与边界
 
-卡已安全弹出；等待用户确认装回Pi5且保持断电，再先打开有界串口采集、通知用户上电，检查新镜像实机GIC/IRQ记录与新鲜串口挑战。Pi5 MMU、完整内核、PCIe/RP1最小GPIO仍NOT RUN；QEMU virt/Cortex-A76不代表Pi5 BSP或硬件时延。
+下一项推进Pi5的MMU/页表、内存权限与内存分配基础，仍先验证通用机制，再准备独立实机镜像。当前Pi5分配器、完整RAM读写、MMU、完整内核、PCIe/RP1最小GPIO仍NOT RUN；不能把现有QEMU机制验收或本次有限IRQ探针当作这些能力的硬件结果。
 
 M05-E 后续为 notification/等待集成、消息权限转授/失败回滚、共享缓冲、同步预算转借/优先级传播及性能门。单 Cargo package，按 `src/` 功能目录组织；固定链接负载、每进程单线程，尚无通用应用装载。完整机制、资源限制和历史收据统一见[项目记录](projects/system.md)。
 
