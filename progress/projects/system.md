@@ -1,9 +1,9 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）；`system/M04/T06` 的 v2 PCIe 根控制器只读交接探针已通过三次独立冷启动、六轮完整内核负载及新鲜回显。根状态一致，`up=0 perst=1`；桥复位仍未观测。PCIe 初始化、RP1 端点/BAR 和 GPIO 输入输出未完成。
+- 更新时间：2026-10-09（America/Los_Angeles）；`system/M04/T06` 已新增有界内部 PCIe 复位/PHY/链路初始化与 RP1 配置识别候选，软件验证 PASS、栈审查 QUALIFIED，待写卡和实机验证。已通过的 v2 根只读三次冷启动保持原范围；BAR 分配和 GPIO 输入输出未完成。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：`feat/user-address-spaces` / `7a9df51b4410c88a6d44e962072b995c30fb91ec`；v2 探针已写卡、只读回读并通过三次冷启动，当前卡上为该精确镜像。完整 RAM/cache-on 的 T05 基线 `a363953` 与 v1 旧桥复位字段限制保留各自历史范围。用户三份原有文档修改保持未提交。
+- 实现基线：`feat/user-address-spaces` / `3657b91517ff418bbb345f454c8174f37271e300`；链路候选已冻结、尚未写卡，卡上仍为 `7a9df51` 对应且已三次冷启动通过的 v2 只读镜像。完整 RAM/cache-on 的 T05 基线 `a363953` 与 v1 旧桥复位字段限制保留各自历史范围。用户三份原有文档修改保持未提交。
 
 ## 里程碑状态
 
@@ -37,7 +37,7 @@
 | system/M04/T03 | COMPLETE | PASS | MMU/有界分配旧探针三轮；cache-off、32KiB 页池/8KiB 堆及高 RAM 一页，见 [Pi 5](../history/system/pi5.md) |
 | system/M04/T04 | COMPLETE | PASS | 第四候选三次独立冷启动、每次两轮完整固定负载 PASS；单 CPU/cache-off/低 128MiB 池，限定栈审查 QUALIFIED、不证明最坏情况上界，见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
 | system/M04/T05 | COMPLETE | PASS | 全 bank/cache-on 精确候选三次 Pi 5 冷启动、六轮完整负载通过；高地址页表/数据/栈及完整 free 基线核对 PASS；数据限 bank 边界采样，栈仍 QUALIFIED/最坏界未证明，见 [完整 RAM 记录](../history/system/2026-10-09-full-ram.md) |
-| system/M04/T06 | IN PROGRESS | QUALIFIED | v2 根只读观测三次冷启动/六轮内核负载 PASS；桥复位未观测，链路初始化/端点/BAR/GPIO/DMA 未验；旧 v1 错误复位字段与修正边界保留，见 [RP1 记录](../history/system/2026-10-09-rp1-probe.md) |
+| system/M04/T06 | IN PROGRESS | QUALIFIED | v2 根只读观测三次冷启动/六轮内核负载 PASS；[链路初始化候选](../history/system/2026-10-09-rp1-link.md) 软件 PASS、待实机；BAR/GPIO/DMA 未验，旧 v1 字段限制保留于 [RP1 记录](../history/system/2026-10-09-rp1-probe.md) |
 | system/M05/T00 | COMPLETE | PASS | 持久对象/诊断，见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T01 | COMPLETE | PASS | 动态资源/EL0 隔离限定范围，四个固定链接域、每域 88 页、每进程单线程；见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T02 | COMPLETE | PASS | 完整整数/TLS/FP/SIMD 上下文，限定单核，见 [用户态历史](../history/system/userspace.md) |
@@ -47,7 +47,9 @@
 
 ## 当前检查点
 
-当前提交 `7a9df51` 使用十次根控制器只读观测和与 ELF 绑定的 v2 协议，明确 `bridge_reset=unobserved`。499 Rust（含五项固件夹具）、353 Python、四种构建及一次 QEMU 启动/两轮负载通过；精确候选栈复核 QUALIFIED、最坏上界未证明。该镜像已写卡/只读回读，并完成三次 Pi 5 独立冷启动、六轮完整负载和六次新鲜回显；拓扑与全部根观测一致，`rc=1 phy=0 dl=0 up=0 perst=1 iddq=0`。汇总为 system `artifacts/pi5-kernel-hardware-validation/20261009T211217Z-rp1-v2/session.json`。只读观察没有初始化 PCIe，也未访问 RP1 端点或 GPIO；旧 v1 的 `SW_INIT=0xdeaddead` 不构成桥复位证据，见 [RP1 记录](../history/system/2026-10-09-rp1-probe.md)。
+当前提交 `3657b91` 的 `pi5-rp1-link` 候选完成 512 Rust（含五项固件夹具）、358 Python、九种构建和 26 次 QEMU 启动检查；22 次完整负载启动各两轮。限定栈审查 QUALIFIED、最坏界未证明。冻结包为 system `artifacts/pi5-kernel-boot/20261009T213739Z-0caf9dfc/`，尚未写卡或进行新硬件验证。初始化只识别内部 Gen2 x4/RP1 配置，保持内存/DMA/MSI 路径关闭，BAR 仅读取，详见 [链路候选记录](../history/system/2026-10-09-rp1-link.md)。用户确认未接外部 PCIe 或 40 针设备，下一步断电换卡测试。
+
+已验收的 `7a9df51` 使用十次根控制器只读观测和与 ELF 绑定的 v2 协议，明确 `bridge_reset=unobserved`。499 Rust（含五项固件夹具）、353 Python、四种构建及一次 QEMU 启动/两轮负载通过；精确候选栈复核 QUALIFIED、最坏上界未证明。该镜像已写卡/只读回读，并完成三次 Pi 5 独立冷启动、六轮完整负载和六次新鲜回显；拓扑与全部根观测一致，`rc=1 phy=0 dl=0 up=0 perst=1 iddq=0`。汇总为 system `artifacts/pi5-kernel-hardware-validation/20261009T211217Z-rp1-v2/session.json`。只读观察没有初始化 PCIe，也未访问 RP1 端点或 GPIO；旧 v1 的 `SW_INIT=0xdeaddead` 不构成桥复位证据，见 [RP1 记录](../history/system/2026-10-09-rp1-probe.md)。
 
 新代码 `a363953` 接管 FDT 全部可用 RAM bank，保留空洞、相邻 bank 边界和保留页；使用共享 TTBR1 直接映射，并按高地址优先分配页表、数据及栈。486 Rust（含四项显式固件夹具）、344 Python、五个构建和 36 次 QEMU 启动检查通过。22 次完整负载启动各两轮，其中四次为 8GiB 连续/多 bank、缓存 on/off 配置。多 bank 数据测试同时保留六个边界页，共 24KiB，另验证高地址实际域运行；不是逐字节全 RAM 压测。启动临时数据与常驻控制器帧已分开，限定栈审查 QUALIFIED。该精确镜像已写卡并通过三次独立 Pi 5 冷启动、六轮完整负载；每阶段恢复至 8,583,925,760 字节空闲量，实际域页表/数据/栈均位于 4GiB 以上，详见 [完整 RAM 记录](../history/system/2026-10-09-full-ram.md)。
 
@@ -87,7 +89,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 ## 下一步
 
-1. `system/M04/T06`：基于三轮一致的链路关闭/PERST 观测，实现独立 reset controller 的受限访问、有界复位/时钟/窗口和链路初始化、RP1 端点/BAR 验证，再在 40 针 GPIO 接线确认后做最小输入输出。先验证新软件候选，再更新精确镜像做下一项实机验证；不把当前只读观测等同于驱动交付。
+1. `system/M04/T06`：断电后将 microSD 插回 Mac，安装并只读回读已冻结的链路识别候选，再完成三次独立冷启动和完整负载。通过后推进 BAR 尺寸/分配、受限 outbound/外设映射，最后在明确 GPIO 接线后做最小输入输出；链路候选未包含 GPIO、DMA 或设备 IRQ 验收。
 2. `system/M05/T05`：从通知/等待集成继续，随后完成权限转授/回滚、共享缓冲和同步预算转借；工作定义/依赖只在计划更新。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
@@ -103,6 +105,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 | 标准库、完整环境、多核、协同/汇编等需求修订 | [规划历史](../history/system/planning.md) |
 | 新约束影响、完整内核串口工具、限定栈审查与写卡 | [上板准备](../history/system/2026-10-09-kernel-preparation.md) |
 | 完整内核 IPC 实机失败、固定脚本修正与新候选 | [实机与修正](../history/system/2026-10-09-kernel-hardware.md) |
+| 内部 PCIe 初始化与 RP1 配置识别候选 | [链路验证准备](../history/system/2026-10-09-rp1-link.md) |
 | PCIe/RP1 拓扑、根控制器只读探针与候选 | [RP1 准备](../history/system/2026-10-09-rp1-probe.md) |
 | 全 bank 分配、高地址完整负载与边界采样 | [完整 RAM 验证](../history/system/2026-10-09-full-ram.md) |
 | 独立 TTBR1 映射、块映射与完整 RAM 前置 | [映射验证](../history/system/2026-10-09-direct-map.md) |
