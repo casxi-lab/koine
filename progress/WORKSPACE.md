@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 协调 | `/Users/erthoaers/Documents/Calculator/casxi-build` | `docs/component-repository-standards`；整理提交 `70e97c0`，后续 Linear 同步记录随本仓提交 |
 | 系统实现 | `/Users/erthoaers/Documents/Calculator/casxi-system` | `feat/user-address-spaces`；开始续作时重新核对实时 HEAD 与未提交改动 |
-| CAS 实现 | `/Users/erthoaers/Documents/Calculator/casxi-cas` | `feat/real-root-isolation`；核对提交 `f5e714b7516d7ed8bca2c33445925c1e27870ec8`；开始续作时重新核对状态 |
+| CAS 实现 | `/Users/erthoaers/Documents/Calculator/casxi-cas` | `feat/real-equation-solving`；核对提交 `3fbeda1102bc2e192a3bdd1e335a685b9c5b6497`；开始续作时重新核对状态 |
 
 - [System 当前状态与下一步](projects/system.md)；[任务/依赖计划](../plans/system.md)；[阶段总览](README.md)。
 - [CAS 当前状态与下一步](projects/cas.md)；[CAS 任务/依赖计划](../plans/cas.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。
