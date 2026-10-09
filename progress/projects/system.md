@@ -13,7 +13,7 @@
 | system/M01 | M01 · 单调时钟与协作循环 | COMPLETE | QUALIFIED：主机逻辑与固定 icount 模拟 PASS；原宿主时间派生模式 FAILED，根因待查；不代表硬件时序 |
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
-| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 启动准备 PASS：独立 UART10 探针、固定 DTB 启动包、串口采集；真机 NOT RUN。EEPROM/入口/回显、计时/中断/内存、PCIe/RP1 GPIO 与重复上电仍待验收 |
+| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2 启动/UART 真机子项 PASS：同一探针三次冷启动、构建/入口/私有内存检查与三个新鲜双向回显；完整 EL1 内核、计时/中断/RAM 图/MMU、PCIe/RP1 GPIO 仍待验收 |
 | system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；notification/转授/共享缓冲/预算转借待实现；D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
@@ -27,7 +27,35 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M04 启动卡已写入并校验
+## 当前检查点 M04 最小启动与 UART 真机子项通过
+
+2026-10-08（America/Los_Angeles），**三次用户确认的断电上电，以及每次启动后的独立新鲜 UART 回显均 PASS**。范围为 `casxi-pi5-probe` 的单核 EL2 入口、私有 BSS/data/栈初始化和轮询 UART10。M04 整体仍 IN PROGRESS，M05/R01 不关闭；完整 EL1 内核没有在 Pi 5 运行。
+
+| 项目 | 实测与边界 |
+| --- | --- |
+| 硬件 | Pi 5 8GB、27W USB-C 电源、主动散热、128GB MBR/FAT32 microSD；Waveshare USB TO TTL (D)/FT232RNL，SH1.0 接专用三针 UART，用户确认 3.3V 档 |
+| 固件 | EEPROM/BOOTLOADER `66f33f7e`，构建 `2026-05-11 12:20:02`；默认 BL31 `v2.6-240-gfc45bc492`，构建 `2024-12-04 12:55:13`；板卡 revision `d04171`；本次未更新 EEPROM |
+| CPU 与入口 | MIDR `0x414fd0b1`（Cortex-A76 r4p1），EL2，MPIDR `0x81000000` 的 Aff0..3 均为0；SCTLR `0x30c50830` 的 EE/I/C/M 均关闭 |
+| 加载与内存 | 固件从卡读取24584字节探针至 `0x80000`；DTB 参数 `0x200000`；BSS=zero、data=ok、READY。固件报告64Gbit SDRAM，但未完成内核 RAM 图/8GB 可分配性测试 |
+| UART | `/dev/cu.usbserial-BG00W06M`，115200/8N1/无流控；继承 IBRD=24、FBRD=0、CR=`0x301`、LCRH=`0x70`，未假定或测量输入时钟频率 |
+| 重复性 | 三份完整启动日志各6860字节、不同原始 SHA256，相同构建标识和入口记录；每轮均有 `power-on-reset 1`、一次完整五条探针记录、精确 READY，无探针 panic/check failure/RX error |
+| 双向挑战 | 三个不同随机38字节 ASCII 挑战；每轮精确 TX39（含LF）、RX69（含CRLF），返回内容、长度与哈希匹配；三次采集及三次挑战均关闭端口并恢复属性 |
+
+探针构建标识 `39639393ddd5cad108e41e3179b8d403dd805e4d`、ELF SHA256 `9c639d7fa87987191ad2a06c021f69800b61e790489549f4a147e9e4bd80d5ab`、raw image SHA256 `170eb2b1676814fe112c9761b21a120fe574f913bc807af4a1ce182839f51699` 与制卡包一致。system HEAD `e720ec8a8e2b7f02697ce4e9529d941e6927b062`（仅后续接线文档调整，探针程序来自 `0fd5802`）。原有 QEMU 回归结论保持，本次未重复运行无变更的软件回归。
+
+联合验收收据：`casxi-system/artifacts/pi5-hardware/20261009T031729Z/summary.json`，包含输入/输出哈希、启动和回显引用、硬件/固件配置、独立验证的范围；同目录保存运行时审计脚本副本。原始证据全部保存在 system 的 Git 忽略产物目录：
+
+| 轮次 | 启动目录（`artifacts/hardware-uart/`） | 回显目录（`artifacts/hardware-echo/`） |
+| --- | --- | --- |
+| 1 | `20261009T031000Z-d3a0b1a72dde` | `20261009T031250Z-2553b698` |
+| 2 | `20261009T031416Z-829ef24baff4` | `20261009T031525Z-7232e232` |
+| 3 | `20261009T031601Z-84f0c368f5c4` | `20261009T031729Z-cf346a61` |
+
+首个宿主沙箱访问串口被操作系统拒绝，没有收到数据；通过授权的宿主设备访问完成后续采集，不将该宿主权限问题记为硬件失败。固件日志中的缺少可选 `overlay_map.dtb`、`cmdline.txt`、自定义 `armstub8-2712.bin` 以及 BSC no-ACK 均保留；它们未阻止本次探针启动，不宣称整份固件日志无告警。三轮短测试不构成长时间稳定性、内核性能或全设备验收。
+
+下一步：基于已确认的固件 EL2 交接实现 EL2→EL1，引入经过边界验证的真实 DTB/RAM/保留区，再验证 BCM2712 GIC/定时器/异常与 MMU；之后推进完整内核集成、PCIe/RP1 最小 GPIO。本次未实现或验收这些能力，Python、证明运行时、图形、SMP等后续范围保持。测试已结束并提示用户可断开 Pi 5 电源；未确认最终物理断电。本次未同步 Linear。
+
+## M04 启动卡已写入并校验
 
 system 文档提交 `e720ec8a8e2b7f02697ce4e9529d941e6927b062`；探针程序与制品仍使用此前构建身份。
 

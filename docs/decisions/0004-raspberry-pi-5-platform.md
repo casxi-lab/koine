@@ -1,7 +1,7 @@
 # ADR-0004：开发板改为 Raspberry Pi 5
 
 - 日期：2026-10-08（America/Los_Angeles）。
-- 状态：已采纳，用户明确选择；最小 UART 探针已准备，完整 BSP 与真机验收 NOT RUN。
+- 状态：已采纳，用户明确选择；最小 EL2 启动/UART 探针三轮真机验证 PASS，完整 BSP 验收未完成。
 - 替代范围：原 Zero 2 WH 硬件目标，以及 ADR-0003 第 1 项中的板型选择；其他平台与应用要求继续适用。
 
 ## 决策与原因
@@ -15,6 +15,8 @@ casxi 的开发板与首版整机原型以 **Raspberry Pi 5 整板**为基线。
 2026-10-08 到货确认：用户已准备 **Pi 5 8GB、27W 电源、主动散热、官方 Debug Probe**。首轮采用专用三针 UART；microSD 尚未接入 Mac，卡内数据保留要求仍待确认。当前开始 M04 启动准备，独立探针的编译/制品检查不构成实机验收；EEPROM 版本、板卡修订、上电/回显和实际 RAM 图待日志核验。当前检查点见 [System 项目记录](../../progress/projects/system.md)。
 
 同日设备澄清：用户确认实际为 **USB 转 TTL 串口适配器**，Pi 5 端仍使用专用三针 UART；此前的“官方 Debug Probe”描述不再作为当前基线。具体型号已确认为 Waveshare USB TO TTL (D) / FT232RNL；厂商文档说明支持 3.3V/5V TTL 切换并提供 Pi 5 SH1.0 接线，应使用 3.3V 档。microSD 已获用户明确清除授权并完成制卡、回读和弹出，详见 System 当前检查点。
+
+2026-10-08 真机子项通过：同一探针镜像完成三次冷启动及三个独立新鲜 UART 挑战，EEPROM `66f33f7e`（2026-05-11）与默认 BL31 `v2.6-240-gfc45bc492`、EL2 入口、Cortex-A76 r4p1 和 DTB 指针已核对。仅最小探针/UART 通过，完整 EL1 内核、RAM 图/MMU/IRQ/定时器/RP1 仍需适配和验收；原始日志与范围见 [System 当前检查点](../../progress/projects/system.md)。
 
 ## 系统设计影响
 
