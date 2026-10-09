@@ -6,9 +6,9 @@
 
 ## 各 Project 的里程碑
 
-Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M03 COMPLETE / PASS（限定主机/QEMU），system/M05 IN PROGRESS（M05-0/A/C COMPLETE / PASS，M05-B IN PROGRESS 且抢占/等待、优先级/周期预算及join/退出观察子项 PASS，E/D/F/G NOT RUN），system/M04/M06/M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
+Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M03 COMPLETE / PASS（限定主机/QEMU），system/M05 IN PROGRESS（M05-0/A/B/C COMPLETE / PASS，限各自已验证的主机与单核 QEMU 范围；E/D/F/G NOT RUN），system/M04/M06/M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
 
-2026-10-08 已采纳 [Rust 微内核架构](../docs/microkernel-architecture.md)，其后 M05-0/A/C 已完成内部对象/持久资源、诊断、EL0 隔离与完整暂停/恢复上下文的限定验收；M05-B 已通过真实 EL0 抢占轮转、睡眠/唤醒、退出/强杀，以及有限优先级、周期预算/准入、控制与后台独立容量和债务记账子项，以及join/退出结果保留、超时/取消/终止/故障与目标代次复用；完整回归 Rust271/Python169/QEMU34 PASS。下一切片为多高优先级工作域联合验收与一般准入前的父子预算限制；IPC/共享缓冲、服务恢复和性能门仍未实现/未运行，M04 硬件前提仍待确认。[Embassy 参考](../docs/research/embassy-runtime.md) 已归档，CAS 候选集成仍 NOT RUN。
+2026-10-08 已采纳 [Rust 微内核架构](../docs/microkernel-architecture.md)，其后 M05-0/A/C 已完成内部对象/持久资源、诊断、EL0 隔离与完整暂停/恢复上下文的限定验收；M05-B 的抢占/等待、优先级/周期预算、join/退出观察，加上四域同时满载及父子额度约束均已通过。额度按真实进程身份绑定，进程回收不能清除消耗/债务；当前仍由受信控制器管理固定链接、每进程单线程负载。完整回归 Rust299/Python195/QEMU37 PASS。下一工作包为 M05-E capability / IPC / ABI v0 及同步预算转借；公共准入、IPC/共享缓冲、服务恢复和性能门仍未实现/未运行，M04 硬件前提仍待确认。[Embassy 参考](../docs/research/embassy-runtime.md) 已归档，CAS 候选集成仍 NOT RUN。
 
 ## 整体路线图阶段
 
