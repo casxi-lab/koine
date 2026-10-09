@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）；第三候选实机七类负载通过，隔离阶段暴露地址校验与缓存报告问题；修正软件回归通过，第四候选待写卡和实机。
+- 更新时间：2026-10-09（America/Los_Angeles）；第三候选实机七类负载通过，隔离阶段暴露地址校验与缓存报告问题；修正软件回归通过，第四候选已写卡回读并弹出，等待实机。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 实现基线：`feat/user-address-spaces` / `6748a274fe3d48831dc93690a0c8d0f96607da7a`；固定脚本、按域页表核对空地址故障、目标地址/缓存校验及缓存状态报告已修正。用户库/SMP 设计约束另有未提交文档；运行证据不因文档变更扩展。
@@ -45,14 +45,14 @@
 
 ## 当前检查点
 
-Pi 5 第三候选已通过启动/MMU/IRQ 与第一轮 IPC、capability、quota、join、budget、scheduler、context；isolation 仍被主机中 QEMU 地址范围假设拒绝，固件末尾的 cache 标签也与启动配置矛盾。第一轮共享对象终检与第二轮尚未执行，完整接受冷启动数为 0。现已修正目标地址/cache 校验并核对实际缓存控制位后报告；第四候选的软件回归通过，尚未写卡、实机 NOT RUN。前两个候选的调度上限和空页层级断言记录保留。默认模拟使用 Cortex-A76、单 CPU 和固定 icount；历史 Cortex-A53 记录保留原配置。模拟不是 Pi 5 板级模型，也不构成硬件性能证据。
+Pi 5 第三候选已通过启动/MMU/IRQ 与第一轮 IPC、capability、quota、join、budget、scheduler、context；isolation 仍被主机中 QEMU 地址范围假设拒绝，固件末尾的 cache 标签也与启动配置矛盾。第一轮共享对象终检与第二轮尚未执行，完整接受冷启动数为 0。现已修正目标地址/cache 校验并核对实际缓存控制位后报告；第四候选的软件回归、8 文件写卡与只读回读通过，已安全弹出，实机 NOT RUN。前两个候选的调度上限和空页层级断言记录保留。默认模拟使用 Cortex-A76、单 CPU 和固定 icount；历史 Cortex-A53 记录保留原配置。模拟不是 Pi 5 板级模型，也不构成硬件性能证据。
 
 | 用途 | 精确身份 | 结果入口 |
 | --- | --- | --- |
-| 最新完整内核修正 | system `6748a27`；Pi 5 build-id `8bce5e9b46ff0c72957746c27e1e41b39a1ad53d` | system `artifacts/pi5-isolation-profile-validation/20261009T094050.440561Z/summary.json`；软件 PASS、尚未写卡，详见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
+| 最新完整内核修正 | system `6748a27`；Pi 5 build-id `8bce5e9b46ff0c72957746c27e1e41b39a1ad53d` | system `artifacts/pi5-isolation-profile-validation/20261009T094050.440561Z/summary.json`；软件 PASS、已写卡回读，详见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
 | 完整内核上板准备 | system `ddf8b41`；软件准备 PASS，栈审查 QUALIFIED | system `artifacts/kernel-preparation-validation/20261009T082810.047808Z/summary.json`；详情见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 | 最近通过真机的 MMU 探针 | system `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`；build-id `9f798944be9a790e4df21325bb6739a922ddde87` | system `artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`；仅有限探针范围 |
-| 已装卡候选 | system `artifacts/pi5-kernel-boot/20261009T092420Z-53e00fd5/` | 安装收据 `artifacts/pi5-kernel-install/20261009T093201.955816Z/`；实机七类负载通过、完整验收 FAILED，采集 `artifacts/pi5-kernel-hardware/20261009T093512Z-d6697efd/` |
+| 已装卡候选 | system `artifacts/pi5-kernel-boot/20261009T094142Z-0383ba8f/` | 8 文件只读回读 PASS、安全弹出；安装收据 `artifacts/pi5-kernel-install/20261009T094608.766633Z/`；新候选实机 NOT RUN |
 
 各测试数量、ELF/raw 哈希、物理配置正反例及重建探针身份集中在 [Pi 5 历史证据](../history/system/pi5.md)。重建探针和完整内核均不继承旧制品的实机通过。现有测试仍是固定链接负载，无一般应用装载或完整服务平台，ABI 为可修改实验 v0。
 
@@ -68,7 +68,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 ## 下一步
 
-1. `system/M04/T04`：目标校验/缓存报告修正已提交，第四候选已冻结；待用户断电将卡插回 Mac，更新文件、只读回读并弹出。装回后先开串口再通知上电，对新候选执行三次独立冷启动及两轮完整固定负载验收。当前没有完整通过的冷启动；限定栈审查不代替最坏情况证明或实际运行。
+1. `system/M04/T04`：目标校验/缓存报告修正已提交，第四候选已写卡回读并弹出；待用户装回断电 Pi 5，先开串口再通知上电，对新候选执行三次独立冷启动及两轮完整固定负载验收。当前没有完整通过的冷启动；限定栈审查不代替最坏情况证明或实际运行。
 2. `system/M05/T05`：从通知/等待集成继续，随后完成权限转授/回滚、共享缓冲和同步预算转借；工作定义/依赖只在计划更新。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 

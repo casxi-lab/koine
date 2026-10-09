@@ -91,3 +91,7 @@ System 提交 `6748a274fe3d48831dc93690a0c8d0f96607da7a`（`fix(test): validate 
 限定栈复核 `artifacts/pi5-kernel-stack-review/20261009T094142.046151Z/review.json` 为 QUALIFIED / NOT_PROVEN，SHA256 `a6d78bfa3b36ab932714e8d2f91805dbd458910d5ea5c5c257b462b5c9cf9a13`。仅主循环 diagnostic 的可见预留增加 16 字节，四条最大简单直接链之和为 49,056 / 53,152 / 6,128 / 9,936 字节；异常/上下文栈切换不变，没有据此证明最坏情况上界。
 
 第四候选包：`artifacts/pi5-kernel-boot/20261009T094142Z-0383ba8f/`；build ID `8bce5e9b46ff0c72957746c27e1e41b39a1ad53d`，ELF SHA256 `b867446220a58eeb9fdb8c022a00d1785dbc9091f274d4e67b110a3859b56d84`，raw SHA256 `31d34a8c6f69efb2e0d86f26867629c0a7e6a5805b15ea72f9fc48db00933363`，734344 字节，bundle SHA256 `8c79d706bb24d23ceffe3b15bd9d4c3886084d94630bf203d29413c331df0072`。此检查点尚未写卡，实机 NOT RUN，已请求用户断电后将 microSD 插回 Mac；仍需该候选三次完整冷启动，未新增一般应用、完整 RAM/缓存、RP1 或 SMP 验收。
+
+## 第四候选写卡回读
+
+用户确认断电并将卡插回 Mac 后，再次重新识别外接物理卡及同一卷 UUID，核对卡上第三候选的 8 文件，逐字节备份后只替换镜像和 bundle。卸载、只读重挂并核对 8 文件字节/哈希后安全弹出；没有格式化或修改分区。收据和备份为 `artifacts/pi5-kernel-install/20261009T094608.766633Z/`，`readback.json` 为 PASS、只读校验且已弹出，SHA256 `315784e492b957cdad2d09154298de50a3b78e4e552f7eb2b0b2df79823e307b`。已请求用户装回断电 Pi 5，第四候选实机仍 NOT RUN。
