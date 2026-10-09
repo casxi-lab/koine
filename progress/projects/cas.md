@@ -3,7 +3,8 @@
 - 更新时间：2026-10-09（America/Los_Angeles）。
 - 项目键：`cas`；实现仓库：`casxi-cas`；工作状态：IN PROGRESS。
 - 计划与任务定义：[CAS 计划](../../plans/cas.md)；上层阶段 R02 在普通 Rust 主机基础范围 COMPLETE / PASS。
-- 当前已验收版本：`perf/coefficient-accumulation` / `9239e80d477f8fd3b3521c7b181190154dee7b9f`；核对时工作区干净，仅本地提交，无远程/submodule。完整优化对照基线为 T00 `76bcf6c14827a2a177cca6d41a13a128be1d3a8e`；初始 main 基线 `455ee23` 与未通过的候选记录保留。
+- 当前已验收版本：`feat/symbolic-expressions` / `28227f151c4506aedfa0688d999e85e99733bd19`；核对时工作区干净，仅本地提交，无远程/submodule。M02 的冻结优化证据仍绑定 `9239e80` 及其对照基线，初始 main 与失败候选记录保留。
+- v0.2 目标已纳入计划，M03 完成，M04/M05 尚未执行；Cargo 包版本暂仍为 0.1.0，未宣称 v0.2 发布。
 - 本地项目记录已启动，Linear Project/Issue 尚未创建，本次未同步 Linear。
 
 ## 里程碑状态
@@ -13,6 +14,9 @@
 | cas/M00 | COMPLETE | PASS | 普通 Rust std 主机库/CLI、精确有理数、单变量展开/求导、协作预算和验证入口；仅本机 aarch64 macOS |
 | cas/M01 | COMPLETE | PASS | 47 组独立答案/边界、原生计时与分配分离、阶段存活量、200 次运行中取消和五类函数采样；仅主机合成负载 |
 | cas/M02 | COMPLETE | PASS | 完整请求、分配与峰值优化通过冻结门；相邻规模热点、代码生成及汇编准入评估完成；自定义汇编与设备验收仍未执行 |
+| cas/M03 | COMPLETE | PASS | 多符号精确表达式、有限规范化与同时代入，Rust API 和 simplify/subs CLI；独立答案、资源边界与主机基线通过 |
+| cas/M04 | PLANNED | NOT RUN | 单变量多项式除法/GCD、有理函数及原定义域条件 |
+| cas/M05 | PLANNED | NOT RUN | 隔离变量环境、交互命令行、版本与组件契约 |
 
 ## 已执行任务
 
@@ -29,17 +33,22 @@
 | cas/M02/T00 | COMPLETE | PASS | 整数构造与算术避免冗余约分；470 组独立边界答案、原有预算/错误与工作量一致；五组对照覆盖 38 例，目标相邻规模和非目标回退门通过，见 [整数路径验收](../history/cas/2026-10-09-integer-paths.md) |
 | cas/M02/T01 | COMPLETE | PASS | 系数累加、交叉约分、有界字面量转换和内联操作数栈通过全部 38 例冻结门；稠密存储原型因峰值门未采用，见 [最终优化验收](../history/cas/2026-10-09-m02-optimization.md)；[此前失败](../history/cas/2026-10-09-coefficient-memory.md) 保留 |
 | cas/M02/T02 | COMPLETE | PASS | 最终二进制的六规模三轮自身采样与代码检查完成；GCD/右移通过热点筛选，便携参考、CPU/ABI、越界/抢占及整机收益门已定义；实际汇编和 Pi 5 准入 NOT RUN，见最终优化验收 |
+| cas/M03/T00 | COMPLETE | PASS | 私有有界符号树与源 AST 分离；明确精确域、常数除法和非负整数符号幂，拒绝符号分母/负幂，见 [符号表达式验收](../history/cas/2026-10-09-symbolic-expressions.md) |
+| cas/M03/T01 | COMPLETE | PASS | 常数折叠、和/积收集、同类项/同底幂、线性加组与稳定格式；保留符号乘积和幂，节点/宽度/深度/输出/work 均受限 |
+| cas/M03/T02 | COMPLETE | PASS | 同时、部分、符号与数值代入；交换/自引用不递归替换，重用和未使用绑定也重新检查；错误后输入不变，Rust/CLI 入口通过 |
+| cas/M03/T03 | COMPLETE | PASS | 320 组独立 Fraction 答案经直接/两阶段代入及原求值路径复核，全部 debug/release 与 CLI 回归通过，16 组新功能规模基线；仅主机功能验收 |
 
 ## 当前检查点
 
-`casxi-cas` 0.1.0 是普通 Rust `std` package，提供库与 `eval`、`expand`、`diff` 命令。当前使用 `num-bigint` 0.4.8、`num-rational` 0.4.2、`num-traits` 0.2.19，传递依赖和校验和由 Cargo.lock 固定。表达式采用私有后序节点数组，多项式采用独立稀疏表示；数学/公开接口语义以实现仓库技术文档为准。
+`casxi-cas` 是普通 Rust `std` package，提供库与 `eval`、`expand`、`diff`、`simplify`、`subs` 命令。当前使用 `num-bigint` 0.4.8、`num-rational` 0.4.2、`num-traits` 0.2.19，传递依赖和校验和由 Cargo.lock 固定。解析结果采用私有后序节点数组，多项式采用独立稀疏表示；新增符号结果是私有有界树，不强制展开或使用全局缓存。数学/公开接口语义以实现仓库技术文档为准。
 
-主机环境为 Rust/Cargo 1.99.0、Apple M2 Pro / 16 GiB / aarch64 macOS。基础实现见 [启动验收](../history/cas/2026-10-09-bootstrap.md)；初始画像与函数样本见 [画像验收](../history/cas/2026-10-09-resource-profiles.md)，T00 已验收版本见 [整数路径验收](../history/cas/2026-10-09-integer-paths.md)。[最终优化验收](../history/cas/2026-10-09-m02-optimization.md) 绑定完整请求、分配、取消和汇编准入证据；debug/release 各 2 项单元测试、25 项集成测试及 1 项 doctest，以及 9 项 Python 工具测试通过。两个预选有理展开规模的配对中位数分别改善约 31.7% / 29.3%，分配调用减少约 24.6% / 24.1%；全部非目标回退门通过。调研依据与后续实验方向见 [成熟数值库与 CAS 优化方法](../../docs/research/cas-optimization.md)。合成负载不代表真实用户流量或 Pi 5 性能。
+主机环境为 Rust/Cargo 1.99.0、arm64 macOS 26.5.2。基础实现见 [启动验收](../history/cas/2026-10-09-bootstrap.md)，画像与优化历史分别见 [画像验收](../history/cas/2026-10-09-resource-profiles.md)、[整数路径验收](../history/cas/2026-10-09-integer-paths.md) 和 [M02 优化验收](../history/cas/2026-10-09-m02-optimization.md)。当前 [符号表达式验收](../history/cas/2026-10-09-symbolic-expressions.md) 绑定 53 个源码文件：debug/release 各 2 项单元、35 项集成及 2 项 doctest，9 项 Python 工具测试，原 11 组负载和新增 16 组基线通过。新基线不构成 M02 冻结相对性能门的再次验收；历史加速比例不直接推广到当前二进制。调研与性能支线见 [成熟数值库与 CAS 优化方法](../../docs/research/cas-optimization.md)。
 
-尚无系统 EL0/IPC 集成、硬资源隔离、真实并行、CAS 汇编后端或 Pi 5 验收；一般化简、多变量/有理函数、因式分解、求解、积分和近似/超越函数也未实现。R02 的主机数学基础与画像已闭环，但 R03、完整 CAS 和最终 CAP 目标保持各自验收；申请字节数不是 RSS 或硬内存额度，取消观测最大值不是最坏时延保证。
+尚无系统 EL0/IPC 集成、硬资源隔离、真实并行、CAS 汇编后端或 Pi 5 验收；一般化简、展开多变量多项式算法、有理函数、持久变量环境、因式分解、求解、积分和近似/超越函数也未实现。R02 的主机数学基础与画像已闭环，但 R03、完整 CAS 和最终 CAP 目标保持各自验收；逻辑结构/输出上限不是 RSS 或硬内存额度，协作检查不是最坏取消时延保证。
 
 ## 下一步
 
-1. 为已通过热点筛选的 GCD/右移建立独立后端原型任务；并列比较分段 GCD、现有二进制 GCD、原位移位与临时存储策略，覆盖规模切换点和不平衡输入，保持可移植参考。
-2. 汇编实现须先明确后端表示和合法接入点，再验证 CPU feature、ABI、边界、完整抢占上下文及 Pi 5 端到端收益。当前仅完成准入评估，不能将主机热点占比当作设备收益；公共分母和批量 Horner/CSE 另按适用负载安排。
-3. 平台接入按 System 标准库和作业接口进度独立安排；尚未实际消费 CAS 前不增加 submodule 或跨仓路径依赖。
+1. `cas/M04/T00`：补齐单变量多项式除法/余数和首一 GCD，先验证商余恒等式、退化输入及中间增长限制。
+2. `cas/M04/T01`–`cas/M04/T02`：有理函数约分与原分母非零条件一起返回；之后按 `cas/M05` 交付隔离环境和连续交互计算，完成 v0.2 的其余范围。
+3. GCD/右移保持独立性能支线，比较分段算法、原位存储及指令后端；汇编仍需 CPU/ABI/边界/抢占与 Pi 5 完整请求验收。
+4. 平台接入按 System 标准库和作业接口进度独立安排；尚未实际消费 CAS 前不增加 submodule 或跨仓路径依赖。
