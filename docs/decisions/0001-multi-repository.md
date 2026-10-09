@@ -13,8 +13,8 @@ Calculator 采用多个独立 Git 项目。先建立 calculator-build，保存�
 
 ## 落实
 
-- 仓库边界与建议名称见 [仓库地图](../repository-map.md)。
-- 依赖固定到提交、保持无环；先提交子仓，再更新父仓指针，见 [依赖规则](../submodules.md)。
+- 仓库边界与建议名称见 [仓库地图](../governance/repositories.md)。
+- 依赖固定到提交、保持无环；先提交子仓，再更新父仓指针，见 [依赖规则](../governance/submodules.md)。
 - 参考 homelab-build 的职责划分，设计与执行记录分离；当前不照搬双语文档树或生产运维工具。
 - 提交沿用现有项目的 Conventional Commits 和 72 字符限制，每个新仓库复制并启用版本化钩子。
 - 远程托管、可见性、许可、器件选型及具体产品指标仍待对应工作确定。

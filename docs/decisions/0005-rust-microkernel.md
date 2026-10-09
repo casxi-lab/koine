@@ -1,7 +1,7 @@
 # ADR-0005：Rust 微内核与保护域
 
 - 日期：2026-10-08（America/Los_Angeles）。
-- 状态：已采纳；用户选择微内核，并授权按研究结论进行架构设计。新增机制与性能验收仍为 NOT RUN。
+- 状态：已采纳；用户选择微内核，并授权按研究结论进行架构设计。机制与性能的实际结果见项目记录。
 - 细化范围：[ADR-0003](0003-extensible-application-platform.md) 的内核与服务边界；替代应用平台旧版允许通用驱动长期留在 EL1 的模糊约定。保留 [ADR-0004](0004-raspberry-pi-5-platform.md) 的 Pi 5、M04 板级探测与历史证据。
 
 ## 决策
@@ -15,7 +15,7 @@ Casxi 自研 Rust/AArch64 微内核，以 MMU 和 EL0/EL1 权限构成保护域�
 5. **性能受交互目标约束。**单核先行，短内核路径、ASID/缓存、批量服务操作和按需通知优先。CPU 服务预算、优先级继承和异步作业归账分别设计；长计算留在用户态。SMP 后续独立验证，持续轮询需同时记录功耗与占核成本。
 6. **Rust 安全边界可审查。**底层 `unsafe` 集中在小模块并列出不变量，检查依赖中的 `unsafe`/FFI。C/汇编语言运行时和本机产物留在受限 EL0 域；安全 Rust 组件也不自动获得设备、文件或启动新进程的权限。
 
-详细保护域、内核对象、启动、通信、恢复、设备和验证契约见 [微内核架构](../microkernel-architecture.md)。产品语义继续由 [应用平台](../application-platform.md) 定义。
+详细保护域、内核对象、启动、通信、恢复、设备和验证契约见 [微内核架构](../architecture/microkernel.md)。产品语义继续由 [应用平台](../architecture/application-platform.md) 定义。
 
 ## 允许的过渡与明确的限制
 
@@ -33,6 +33,6 @@ Casxi 自研 Rust/AArch64 微内核，以 MMU 和 EL0/EL1 权限构成保护域�
 
 ## 实施与证据
 
-M04–M07 编号和既有 Linear UUID 保持；新增工作包见 [实施计划](../system-implementation-plan.md)。M05 先完成诊断/持久内核资源、私有地址空间和上下文，再形成受权 IPC、root task/EL0 加载与设备授权样例；M06 落实服务拓扑和恢复；M07 用真实 Python 与本地 PF-C/PF-R/PF-K 验收。稳定 ABI 仍需真实运行时证据。
+当前交付划分以 [System 计划](../../plans/system.md) 为准，原里程碑/工作包见 [编号迁移](../../plans/id-migration.md)。稳定 ABI 仍需真实 Python 与本地编译、运行、检查链路验证。
 
-本决策仅采纳架构；已实现状态见 [System 项目](../../progress/projects/system.md)。QEMU 功能、真机性能与恢复分别验收，数值预算在实测后冻结。研究来源及其适用边界集中在 [架构依据](../microkernel-architecture.md#研究依据)。
+本决策仅采纳架构；已实现状态见 [System 项目](../../progress/projects/system.md)。QEMU 功能、真机性能与恢复分别验收，数值预算在基线后、优化前冻结。研究来源集中在 [架构依据](../architecture/microkernel.md#研究依据)。

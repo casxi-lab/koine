@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Validate local Markdown navigation and Casxi planning references without dependencies."""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from pathlib import Path
+import re
+import sys
+from urllib.parse import unquote, urlsplit
+
+
+IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__"}
+MILESTONE = re.compile(r"system/M\d{2}")
+TASK = re.compile(r"system/M\d{2}/T\d{2}")
+REFERENCE = re.compile(r"\bsystem/M\d{2}(?:/T\d{2})?\b")
+WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
+RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
+
+
+def prose(text: str, path: Path, errors: list[str]) -> str:
+    """Remove fenced examples before parsing links, headings, or identifiers."""
+    result = []
+    fence = None
+    for number, line in enumerate(text.splitlines(), 1):
+        match = re.match(r"^\s{0,3}(`{3,}|~{3,})(.*)$", line)
+        if match:
+            token = match[1]
+            if fence is None:
+                fence = token
+            elif token[0] == fence[0] and len(token) >= len(fence) and not match[2].strip():
+                fence = None
+            result.append("")
+        else:
+            result.append(line if fence is None else "")
+        if line.rstrip() != line:
+            errors.append(f"{path}:{number}: trailing whitespace")
+    if fence:
+        errors.append(f"{path}: unclosed code fence")
+    return "\n".join(result)
+
+
+def anchors(text: str) -> set[str]:
+    result = set(re.findall(r'<a\s+[^>]*(?:id|name)=[\"\']([^\"\']+)', text))
+    seen: Counter[str] = Counter()
+    for heading in re.findall(r"(?m)^#{1,6}\s+(.+?)\s*#*\s*$", text):
+        heading = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", heading)
+        heading = re.sub(r"<[^>]+>", "", heading)
+        slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+        suffix = f"-{seen[slug]}" if seen[slug] else ""
+        seen[slug] += 1
+        result.add(slug + suffix)
+    return result
+
+
+def table_rows(text: str):
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.startswith("|") and line.endswith("|"):
+            yield number, [cell.strip().strip("`") for cell in re.split(r"(?<!\\)\|", line)[1:-1]]
+
+
+def validate(root: Path) -> tuple[list[str], dict[str, int]]:
+    errors: list[str] = []
+    files = sorted(path for path in root.rglob("*.md") if not IGNORED.intersection(path.relative_to(root).parts))
+    docs = {path.resolve(): prose(path.read_text(), path.relative_to(root), errors) for path in files}
+    anchor_index = {path: anchors(body) for path, body in docs.items()}
+    graph: dict[Path, set[Path]] = {path: set() for path in docs}
+    link_count = anchor_count = 0
+    for path, body in docs.items():
+        label = path.relative_to(root)
+        if len(re.findall(r"(?m)^# ", body)) != 1:
+            errors.append(f"{label}: expected exactly one document title")
+        definitions = dict(re.findall(r"(?m)^\[([^\]]+)\]:\s*<?([^\s>]+)>?", body))
+        targets = re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)", body)
+        targets += list(definitions.values())
+        for ref in re.findall(r"\]\[([^\]]+)\]", body):
+            if ref not in definitions:
+                errors.append(f"{label}: undefined reference label [{ref}]")
+        for target in targets:
+            parsed = urlsplit(target)
+            if parsed.scheme or parsed.netloc:
+                continue
+            link_count += 1
+            resolved = (path.parent / unquote(parsed.path)).resolve() if parsed.path else path
+            if not resolved.exists():
+                errors.append(f"{label}: missing link target {target}")
+                continue
+            if resolved in docs:
+                graph[path].add(resolved)
+            if parsed.fragment and resolved.suffix == ".md":
+                anchor_count += 1
+                if resolved not in anchor_index:
+                    anchor_index[resolved] = anchors(prose(resolved.read_text(), resolved, errors))
+                if unquote(parsed.fragment) not in anchor_index[resolved]:
+                    errors.append(f"{label}: missing anchor {target}")
+        width = None
+        for number, line in enumerate(body.splitlines(), 1):
+            if line.startswith("|") and line.endswith("|"):
+                actual = len(re.split(r"(?<!\\)\|", line)[1:-1])
+                if width is not None and actual != width:
+                    errors.append(f"{label}:{number}: table has {actual} cells, expected {width}")
+                width = actual
+            else:
+                width = None
+
+    seen = set()
+    pending = [(root / "README.md").resolve()]
+    while pending:
+        node = pending.pop()
+        if node in seen:
+            continue
+        seen.add(node)
+        pending.extend(graph.get(node, set()) - seen)
+    for path in docs.keys() - seen:
+        errors.append(f"{path.relative_to(root)}: not reachable through links from README.md")
+
+    plan_path = (root / "plans/system.md").resolve()
+    state_path = (root / "progress/projects/system.md").resolve()
+    if plan_path not in docs or state_path not in docs:
+        errors.append("missing canonical System plan or state file")
+        return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count}
+
+    definitions: dict[str, list[str]] = {}
+    for number, cells in table_rows(docs[plan_path]):
+        if cells and (MILESTONE.fullmatch(cells[0]) or TASK.fullmatch(cells[0])):
+            ident = cells[0]
+            if ident in definitions:
+                errors.append(f"plans/system.md:{number}: duplicate definition {ident}")
+            definitions[ident] = REFERENCE.findall(cells[2]) if TASK.fullmatch(ident) else []
+    milestone_ids = {ident for ident in definitions if MILESTONE.fullmatch(ident)}
+    task_ids = set(definitions) - milestone_ids
+    for ident in task_ids:
+        parent = ident.rsplit("/", 1)[0]
+        if parent not in milestone_ids:
+            errors.append(f"{ident}: missing parent milestone")
+        else:
+            # Closing a milestone requires every task it owns.
+            definitions[parent].append(ident)
+    for ident, deps in definitions.items():
+        for dep in deps:
+            if dep not in definitions:
+                errors.append(f"{ident}: undefined dependency {dep}")
+
+    visited: set[str] = set()
+    active: list[str] = []
+
+    def visit(ident: str) -> None:
+        if ident in active:
+            errors.append("dependency cycle: " + " -> ".join(active[active.index(ident):] + [ident]))
+            return
+        if ident in visited:
+            return
+        active.append(ident)
+        for dep in definitions.get(ident, []):
+            visit(dep)
+        active.pop()
+        visited.add(ident)
+
+    for ident in definitions:
+        visit(ident)
+
+    states: dict[str, str] = {}
+    for number, cells in table_rows(docs[state_path]):
+        if cells and REFERENCE.fullmatch(cells[0]):
+            ident = cells[0]
+            if ident in states:
+                errors.append(f"progress/projects/system.md:{number}: duplicate state {ident}")
+            if ident not in definitions:
+                errors.append(f"progress/projects/system.md:{number}: undefined state ID {ident}")
+            if len(cells) != 4 or cells[1] not in WORK or cells[2] not in RESULT:
+                errors.append(f"progress/projects/system.md:{number}: invalid status row")
+                continue
+            states[ident] = cells[1]
+            if cells[1] == "COMPLETE" and cells[2] not in {"PASS", "QUALIFIED"}:
+                errors.append(f"{ident}: COMPLETE without a passing scoped result")
+    for ident in milestone_ids - states.keys():
+        errors.append(f"{ident}: milestone missing from current status")
+    for ident, state in states.items():
+        if state == "COMPLETE":
+            for dep in definitions.get(ident, []):
+                if states.get(dep, "PLANNED") != "COMPLETE":
+                    errors.append(f"{ident}: COMPLETE but dependency {dep} is not COMPLETE")
+
+    for path, body in docs.items():
+        relative = path.relative_to(root)
+        if "history" in relative.parts or "decisions" in relative.parts or path.name == "id-migration.md":
+            continue
+        for ident in set(re.findall(r"\bsystem/M\d{2}(?:/[A-Za-z0-9-]+)*", body)):
+            if ident not in definitions:
+                errors.append(f"{relative}: undefined plan reference {ident}")
+        for start, end in re.findall(r"\b(system/M\d{2}(?:/T\d{2})?)–([MT]\d{2})\b", body):
+            prefix, first = start.rsplit("/", 1)
+            if first[0] != end[0] or int(first[1:]) > int(end[1:]):
+                errors.append(f"{relative}: invalid ID range {start}–{end}")
+                continue
+            for number in range(int(first[1:]), int(end[1:]) + 1):
+                ident = f"{prefix}/{first[0]}{number:02}"
+                if ident not in definitions:
+                    errors.append(f"{relative}: range contains undefined ID {ident}")
+        if relative.parts[:2] in {("docs", "architecture"), ("docs", "governance")}:
+            for legacy in set(re.findall(r"\b(?:M05-[0A-H]\d?|M06-[A-F]|SL-\d{2}|RT-\d{2})\b", body)):
+                errors.append(f"{relative}: legacy work-package reference {legacy}")
+
+    capability_text = docs.get((root / "docs/product/capabilities.md").resolve(), "")
+    capability_ids = [match[1] for _, cells in table_rows(capability_text)
+                      if len(cells) == 3 and (match := re.match(r"(CAP-\d{2})\s", cells[0]))]
+    capability_ids += re.findall(r"(?m)^- \*\*(CAP-\d{2})\s", capability_text)
+    expected = {f"CAP-{number:02}" for number in range(1, len(capability_ids) + 1)}
+    if len(capability_ids) < 23 or set(capability_ids) != expected:
+        errors.append("capability definitions must be unique/contiguous and retain CAP-01 through CAP-23")
+    interface_text = docs.get((root / "docs/architecture/interfaces.md").resolve(), "")
+    interface_ids = re.findall(r"(?m)^\| (IF-\d{2})\s", interface_text)
+    if len(interface_ids) < 22 or set(interface_ids) != {f"IF-{number:02}" for number in range(1, len(interface_ids) + 1)}:
+        errors.append("interface definitions must be unique/contiguous and retain IF-01 through IF-22")
+    decision_files = sorted((root / "docs/decisions").glob("*.md"))
+    if len(decision_files) < 7 or [p.name[:4] for p in decision_files] != [f"{number:04}" for number in range(1, len(decision_files) + 1)]:
+        errors.append("decision identities must be unique/contiguous and retain ADR-0001 through ADR-0007")
+
+    return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count,
+                    "milestones": len(milestone_ids), "tasks": len(task_ids),
+                    "capabilities": len(capability_ids), "interfaces": len(interface_ids)}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    args = parser.parse_args()
+    errors, counts = validate(args.root.resolve())
+    for error in errors:
+        print(f"ERROR: {error}", file=sys.stderr)
+    print(("FAIL" if errors else "PASS") + ": " + ", ".join(f"{key}={value}" for key, value in counts.items()))
+    return bool(errors)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

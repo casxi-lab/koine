@@ -1,29 +1,25 @@
 # 进度总览
 
-[当前断点](WORKSPACE.md) · [记录规则](CONTRIBUTING.md) · [阶段计划](../docs/roadmap.md)
+[工作区](WORKSPACE.md) · [记录规则](../docs/governance/tracking.md) · [路线图定义](../plans/roadmap.md) · [最终能力](../docs/product/capabilities.md)
 
-长期能力目录见 [最终产品目标 CAP-01–22](../docs/product-goals.md)。该目录已完成本轮官方功能域核对，表示规划范围，不表示应用已实现；R00–R06 是首版整机路径，完成后仍需按各组件计划交付剩余能力。
+## 已启动项目
 
-## 各 Project 的里程碑
+| Project | 工作状态 | 当前权威记录 |
+| --- | --- | --- |
+| casxi · System | IN PROGRESS | [System 项目](projects/system.md)；任务定义见 [计划](../plans/system.md) |
 
-Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M03 COMPLETE / PASS（限定主机/QEMU），system/M04 IN PROGRESS（UART、EL1/FDT、IRQ/异常返回及MMU/有界分配的有限真机子项PASS），system/M05 IN PROGRESS（M05-0/A/B/C COMPLETE / PASS，限各自已验证的主机与单核 QEMU 范围；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；D/F/G NOT RUN），system/M06/M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
+build 是协调仓库，没有为本次整理新建独立 Linear Project。其他组件在实际工作开始时建项目；计划出现名称不表示已经创建。最终 CAP 的已交付范围需按组件验收，本文不将规划完成记为产品完成。
 
-当前系统工作为Pi5完整内核验证。`c65eb59` 已接入独立入口/布局、UART10、cache-off MMU与持续物理定时器；Rust443/固件夹具4/Python300、默认QEMU43、独立探针7组及完整物理配置4组 PASS。完整内核实机NOT RUN，下一步补专用启动包、串口验证及栈审查；实机PASS继续绑定`8f6939e`有限探针，精确身份与收据见[当前断点](WORKSPACE.md)。
+## 跨项目阶段
 
-[Rust 微内核架构](../docs/microkernel-architecture.md) 下，既有EL0隔离、完整上下文、调度/join、四域父子额度、Thread/Endpoint capability及有界消息子项均保留各自验收范围。M05-E后续包括notification/等待集成、消息权限转授、共享缓冲与预算转借；一般装载、服务恢复和性能门仍未验收。当前仍是单核固定链接负载。[Embassy 参考](../docs/research/embassy-runtime.md) 已归档，CAS候选集成仍NOT RUN。
-
-## 整体路线图阶段
-
-下列 R00–R06 对应早期文档的 M00–M06，仅表示跨项目阶段；历史证据路径保留原名。
-
-| 阶段 | 工作状态 | 验证结果 | 实际记录 |
+| 阶段 | 工作状态 | 验证结果 | 范围与证据入口 |
 | --- | --- | --- | --- |
-| R00 规划基线 | COMPLETE | PASS（文档、钩子与本地基线） | [R00](milestones/M00-planning.md) |
-| R01 裸机基础 | IN PROGRESS | QUALIFIED（固定 icount 模拟及主机逻辑 PASS；原时间模式 FAILED；Pi5有限探针 PASS，完整内核未验收） | [R01](milestones/M01-system.md) |
-| R02 CAS 基础 | PLANNED | NOT RUN | 开始执行后建立记录 |
-| R03 串口计算器 | PLANNED | NOT RUN | 开始执行后建立记录 |
-| R04 输入显示与交互 | PLANNED | NOT RUN | 开始执行后建立记录 |
-| R05 供电与结构样机 | PLANNED | NOT RUN | 开始执行后建立记录 |
-| R06 可持续使用 | PLANNED | NOT RUN | 开始执行后建立记录 |
+| R00 规划基线 | COMPLETE | PASS | 原文档/钩子/本地基线见 [历史](history/roadmap/R00-planning.md)；持续整理另记维护收据 |
+| R01 裸机基础 | IN PROGRESS | QUALIFIED | 受限主机/模拟与 Pi 5 有限探针通过，完整内核实机未验；当前以 [System](projects/system.md) 为准，原时钟失败保留 |
+| R02 CAS 基础 | PLANNED | NOT RUN | 开始实际工作后建立所属项目记录 |
+| R03 串口计算器 | PLANNED | NOT RUN | 开始实际工作后登记联合证据 |
+| R04 输入显示与交互 | PLANNED | NOT RUN | 开始实际工作后建立所属项目记录 |
+| R05 供电与结构样机 | PLANNED | NOT RUN | 电气、PCB、试装与电源流程分别验收 |
+| R06 可持续使用 | PLANNED | NOT RUN | 保存/更新/恢复、长期使用与整机联合验收 |
 
-R00 规划基线已完成。R01 已通过交叉构建、主机时间/队列逻辑与固定 icount QEMU 的启动、串口、计时/周期任务、IRQ/返回帧、FDT/分配/MMU 权限和受控异常模拟；原宿主时间派生模式发现计数倒退，根因待查。Pi5已有独立有限探针真机结果，完整内核、CAS、实体键盘/显示、PCB和装配尚未验证。
+R00–R06 是首版整机路径，不能替代完整 CAP-01–23。历史整体 M 编号已经归 R；项目 Milestone 保持独立编号，见 [编号对照](../plans/id-migration.md)。

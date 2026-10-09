@@ -25,7 +25,7 @@
 | `calculator-hardware` | `casxi-hardware` |
 | `calculator-mechanical` | `casxi-mechanical` |
 
-现有本地协调仓库目录更名为 `Calculator/casxi-build`，父目录仍为 `Calculator/`。其他仓库在对应工作开始时建立，职责与测试归属见 [仓库地图](../repository-map.md)。
+现有本地协调仓库目录更名为 `Calculator/casxi-build`，父目录仍为 `Calculator/`。其他仓库在对应工作开始时建立，职责与测试归属见 [仓库地图](../governance/repositories.md)。
 
 ## 历史与跟踪
 

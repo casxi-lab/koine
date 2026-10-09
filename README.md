@@ -1,48 +1,33 @@
-# casxi-build · CASΞ
+# casxi-build
 
-自研 Rust 裸机 CAS 计算器的施工图纸、跨仓库接口与进度协调仓库。
-
-项目代号为 **casxi**，主标志为 **CASΞ**，小图标为 **CΞ**。仓库统一使用 `casxi-*` 命名，完整约定见 [命名决策](docs/decisions/0002-casxi-name.md)。
-
-目标平台为 Raspberry Pi 5。系统内核、CAS、图形界面、电子硬件和机械结构分别在独立 Git 仓库开发；有实际依赖时使用 Git submodule 固定版本。各部分的代码、设计源文件和测试归所属仓库。
+Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计划、决策和经核对的证据引用。实现与原始测试结果属于各组件仓库；父目录 `Calculator/` 不是 monorepo。
 
 ## 从这里开始
 
-| 入口 | 内容 |
+| 要做什么 | 入口 |
 | --- | --- |
-| [当前工作区](progress/WORKSPACE.md) | 当前断点、工作目录、下一步 |
-| [仓库地图](docs/repository-map.md) | 子项目边界、测试归属、创建时机 |
-| [最终产品目标](docs/product-goals.md) | TI-Nspire 功能对照、CAP-01–22、应用及外设/电脑生态目标 |
-| [总体架构](docs/architecture.md) | 软件与整机分层、自研范围 |
-| [Pi 5 硬件基线](docs/decisions/0004-raspberry-pi-5-platform.md) | 换板决定、BSP/内存/I/O 与供电散热影响 |
-| [微内核架构](docs/microkernel-architecture.md) | 保护域、权限、IPC/共享内存、调度、驱动与恢复、性能验收 |
-| [微内核决策](docs/decisions/0005-rust-microkernel.md) | 自研 Rust 微内核选择与过渡边界 |
-| [应用平台设计](docs/application-platform.md) | syscall/SDK、应用服务、GUI/文档、Python 与证明工具接入 |
-| [Embassy 运行时研究](docs/research/embassy-runtime.md) | 用户态异步服务、CAS 预算/取消、有界通信与候选验收 |
-| [底层实现计划](docs/system-implementation-plan.md) | M02–M07 实现工作包、运行时前置审计、Python/形式化必需验收 |
-| [接口清单](docs/interfaces.md) | 软件、电气、机械和电源的跨项目约定 |
-| [阶段计划](docs/roadmap.md) | 依赖、交付目标、验收条件 |
-| [依赖管理](docs/submodules.md) | submodule 引用、版本更新、组合复现 |
-| [开发约定](CONTRIBUTING.md) | Git 提交规范、新仓库初始化要求 |
-| [进度总览](progress/README.md) | 已执行结果及其证据入口 |
-| [System 项目里程碑](progress/projects/system.md) | Project 内独立编号的成果、验收及下一步 |
-| [Linear 跟踪](docs/linear.md) | Initiative 与项目按实际启动建立的规则 |
+| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [System 当前状态](progress/projects/system.md) |
+| 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md) |
+| 查看具体任务与依赖 | [System 计划](plans/system.md)；[编号迁移对照](plans/id-migration.md) |
+| 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |
+| 确认责任与记录位置 | [工作约定](AGENTS.md)、[开发约定](CONTRIBUTING.md)、[仓库地图](docs/governance/repositories.md)、[跟踪规则](docs/governance/tracking.md) |
+| 查看进度与历史 | [阶段总览](progress/README.md)、[System 证据入口](progress/projects/system.md#证据索引)、[Linear 登记](progress/linear.md) |
 
 ## 目录职责
 
-- `docs/`：设计、施工计划、接口和决策；不在此维护第二套完成状态。
-- `progress/`：当前进度、实际验证结论和跨仓库版本引用。
-- `templates/`：执行记录与联合验收记录的模板，开始对应工作后再实例化。
-- `.githooks/`：版本化的提交信息检查规则。
-
-当前已建立本仓库和 `casxi-system`，R01 从 ARM64 模拟验证开始。其他仓库仍为规划项，见仓库地图；尚无 submodule。
-
-各子项目分别维护自己的 Project Milestone；整体路线图使用 R00–R06，System 的里程碑独立使用 M00–M07。跨项目正文用 `system/M00` 等引用，Initiative 只聚合 Projects。
-
-首次克隆后在本仓库根目录启用提交检查：
-
-```sh
-git config --local core.hooksPath .githooks
+```text
+docs/product/       最终需求与能力编号
+docs/architecture/  技术契约、接口与设计依据
+docs/decisions/     已采纳决策及其理由、替代关系
+docs/governance/    仓库、依赖、跟踪与同步规则
+docs/research/      有日期和边界的候选研究
+plans/              交付范围、任务依赖、编号迁移
+progress/projects/  每个 Project 唯一的当前状态
+progress/history/   已发生的验证与管理记录
+templates/          实际执行时使用的记录模板
+scripts/            本仓文档一致性检查
 ```
 
-本项目借鉴 homelab-build 的“设计与进度分离、明确接续入口、按证据记录验收”方式。文档采用简体中文，保留必要英文标识符。
+产品方向以 Rust/AArch64 自研微内核和 Raspberry Pi 5 为基础；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
+
+首次运行先用 `python3 -m venv .venv` 创建本仓环境；文档维护后运行 `.venv/bin/python scripts/check-docs.py` 和 `git diff --check`。检查脚本仅使用 Python 标准库，不需要安装第三方依赖；不跨仓共享环境。

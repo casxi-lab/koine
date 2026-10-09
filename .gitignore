@@ -3,3 +3,6 @@
 /artifacts/
 *.swp
 *~
+/.venv/
+__pycache__/
+*.pyc

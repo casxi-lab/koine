@@ -1,24 +1,18 @@
 # casxi-build 工作约定
 
-- 项目代号为 `casxi`，主标志为 `CASΞ`，小图标为 `CΞ`；仓库使用 `casxi-*`，遵循 `docs/decisions/0002-casxi-name.md`。
-- 开始或续作先读 `progress/WORKSPACE.md`、`docs/repository-map.md` 和相关里程碑记录；修改前检查 Git 根目录、分支和未提交内容。
-- `Calculator/` 是独立仓库的父目录，不是 monorepo。已建立 `casxi-build` 和 `casxi-system`；其他仓库在对应工作开始时建立，不批量创建空仓库。
-- `casxi-build` 保存施工图纸、跨仓库接口、计划、决策及经核对的结果引用；实现、测试用例、夹具、硬件设计和原始测试输出归对应子仓库。
-- 跨仓库源码引用使用 Git submodule，遵循 `docs/submodules.md`；不依赖旁边未固定版本的手工 checkout，不建立循环依赖。
-- Rust、Raspberry Pi 5、裸机系统、自研 CAS 和独立 Git 仓库是已确认方向。最终能力目录见 `docs/product-goals.md`；具体屏幕、键位、供电、尺寸、库选型和每期实现子范围按接口清单保留为待定。
-- Pi 5 硬件基线见 ADR-0004；已确认 Pi 5 8GB、27W 电源、主动散热；串口设备为 Waveshare USB TO TTL (D) / FT232RNL，SH1.0 接专用三针 UART，使用 3.3V TTL 档；已验证 EEPROM `66f33f7e` 默认 stub 下 EL2→EL1、有界 FDT/RAM、GIC-400/INTID30 物理定时 IRQ 和完整寄存器异常返回。MMU/页权限、32KiB 页池与8KiB临时堆、4GiB地址处一页读写的有限探针也已通过三轮冷启动/新鲜 UART 回显；缓存关闭，完整 RAM、持久应用堆、EL0 负载、完整内核及 BSP 尚未验收。历史 Zero 2 WH 记录保留，不继承其备齐结论；QEMU virt/Cortex-A76 仍是通用模拟，不能冒充 Pi 5。物理/设备地址避免 32 位截断，BCM2712 与 RP1 驱动分层。
-- 微内核架构遵循 `docs/decisions/0005-rust-microkernel.md` 与 `docs/microkernel-architecture.md`：自研 Rust，EL1 仅保留保护/调度/通信机制，通用装载器、文件系统和普通驱动在 EL0。M04 临时 EL1 bring-up 不等于驱动隔离验收；语言安全、CPU 页权限与 DMA 隔离分开验证。
-- 可扩展应用平台遵循 `docs/decisions/0003-extensible-application-platform.md` 与 `docs/application-platform.md`；syscall 与服务语义分层，EL0/MMU/抢占是后续必经项。可信同地址空间原型不等于隔离或强制取消已实现。
-- Python 和本地形式化编译/运行/检查为必需交付，引擎待选不等于功能可选。按 `docs/system-implementation-plan.md` 推进；SDK/mock/主机预编译/checker-only 不能替代真实闭环，稳定 ABI 先经过运行时样例验证。
-- 当前进入路线图 R01；用户要求先进行模拟验证，再适配 Raspberry Pi 5。模拟结果与真机验收分别记录。
-- Python 工具使用所属仓库自己的 `.venv`；不跨仓共享环境或依赖全局包，虚拟环境不进入 Git。
-- `casxi-system` 及未来 `casxi-cas`、`casxi-ui`、硬件、机械、运行时等实现仓库的文档与注释全部使用英文，只描述技术设计、接口、约束、当前支持范围和可复现操作；不写 agent 工作过程、Milestone 编号、决策经过、历史证据台账或“由某方案改为某方案”的过程叙述。文档按技术主题命名；技术理由和安全约束仍需说明。完整规则见 `CONTRIBUTING.md`。
-- 上述实现仓库规则不适用于 `casxi-build` 的协调文档：本仓继续维护中文规划、决策、里程碑和进度。测试、夹具及生成输出仍随实现仓库维护；文档语言规则不限制产品本地化内容或测试输入的数据语言。
-- 新建任何 casxi 实现仓库时，在其英文 `AGENTS.md` 和 `CONTRIBUTING.md` 中写入上述规则，复制并启用本仓库的 `.githooks/commit-msg`，使用英文 Conventional Commits 和 72 字符标题限制；不修改全局 Git 配置。新仓以 `main` 初始化，首个提交前检查文档和注释；正常维护保留 Git 历史，不因文档整理反复重新初始化。
-- 进度只有一个权威记录；`WORKSPACE.md` 保持简短。工作状态和验证结果分开记录，保留 `NOT RUN`、`PASS`、`FAILED`、`QUALIFIED` 的边界。
-- Linear Project 在对应工作实际开始时建立；R01 已启动 system，其他板块继续按需建立。遵循 `docs/linear.md`，同步后回读并在 `progress/linear.md` 登记。
-- Linear 项目显示名沿用「Initiative 名称 · 功能名称」，例如 `casxi · System`；Git 仓库继续使用 `casxi-system` 等 kebab-case 名称，不将仓库名直接用作 Linear 显示名。
-- Milestone 归属具体 Project，各子项目独立从 M00 编号；跨仓库引用写为 `system/M00` 等。Initiative 聚合 Projects；整体路线图使用 R00–R06（旧 M00–M06），不得当成 Initiative Milestone。
-- 主机测试、交叉编译、模拟器、真机、PCB 图纸检查和实际装配分别验收。不能用一种通过替代另一种。
-- 当前没有远程仓库、发布或采购任务；后续相关操作以用户授权为准。
-- 文档改动检查相对链接、状态一致性与 `git diff --check`；提交检查钩子改变时验证合法、非法及边界标题。
+- 开始/续作先读 [工作区](progress/WORKSPACE.md)、[仓库责任](docs/governance/repositories.md) 及相关项目页/计划；修改前核对 Git 根目录、分支、HEAD 和未提交改动，保留已有工作。
+- `Calculator/` 是独立仓库的父目录；build 只协调目标、架构、接口、计划与证据引用，实现/测试/夹具/原始产物留在组件仓库。不要预建未开始的空仓库或 Project。
+- 信息归属与提交规则以 [CONTRIBUTING](CONTRIBUTING.md) 为准；每类事实只维护一个权威位置。当前状态不复制进架构、ADR、README 或 WORKSPACE。
+- 层级与编号遵循 [跟踪约定](docs/governance/tracking.md)：CAP 是需求、R 是跨项目阶段、Project 内用 M、Task 用完整 `system/M05/T05`；旧编号按 [迁移表](plans/id-migration.md) 理解，不重写历史证据。
+- 设计采用自研 Rust/AArch64 微内核，EL1 只保留保护/调度/通信机制；普通驱动、VFS、通用装载器在 EL0。Pi 5 临时 EL1 bring-up 与用户态驱动验收分开，CPU 保护与 DMA 隔离分开。
+- CAS 数学核心和 UI 按普通 Rust `std` 用户程序开发；内核 `no_std`。三语言标准库与完整 POSIX/GNU/Linux 兼容、shell、动态库/插件、网络/TLS、桌面框架和 Lean/Lake 均属必需目标，具体约束见 [ADR-0007](docs/decisions/0007-userspace-standard-libraries.md)。
+- Python 及本地形式化编译/运行/检查为必需功能；引擎待选不表示可选，SDK/mock、主机预编译或 checker-only 不代替完整链路。稳定 ABI 需经过真实运行时门。
+- SMP 与实际应用并行必须交付，见 [多核契约](docs/architecture/multicore.md)。新增状态声明并发所有权，跨核总预算、取消和回收不得沿用本核关 IRQ 假设；真实 1/2/4 核收益与满载交互共同验收。
+- 内核、标准库、CAS、服务、UI 与整机遵循 [协同设计](docs/architecture/cas-system-codesign.md)，核对总额度、嵌套并行、版本、所有权与取消；热点汇编以正确性和完整负载实测准入。
+- 先模拟再验新硬件范围。主机、交叉构建、QEMU、真机、真实 GUI、电气/PCB 和装配结论独立；工作状态与 PASS/QUALIFIED/FAILED/NOT RUN 分开，保留失败与未覆盖范围。
+- 实现仓库的文档与注释使用英文，只描述技术设计、支持范围、限制与可复现操作；不写 agent 过程、Milestone 编号或历史台账。build 继续使用中文协调记录。完整适用范围和新仓规则见 CONTRIBUTING。
+- system 保持单 Cargo package，按功能目录组织；用户态 sysroot 独立构建。依赖按 [submodule 规则](docs/governance/submodules.md) 锁定，不依赖任意版本兄弟 checkout，不建循环依赖。
+- Python 工具使用所属仓库自己的 `.venv`，不依赖全局第三方包或跨仓环境。
+- 仓库记录先行；当前任务授权 Linear 同步时遵循 [同步规则](docs/governance/linear.md)，回读完整分页并登记，不把本地重排说成远程已同步。
+- 新仓以 `main` 初始化，采用英文 Conventional Commits、72 字符标题及本地提交钩子，不改全局配置，不重写正常历史。不由规划自动触发采购、远程创建、发布或写卡。
+- 文档变更运行 `.venv/bin/python scripts/check-docs.py` 与 `git diff --check`；变更提交钩子才重测其有效、非法和边界标题。

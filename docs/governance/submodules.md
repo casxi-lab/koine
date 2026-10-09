@@ -47,7 +47,7 @@ git submodule status --recursive
 
 ## 联合基线记录
 
-联合验收使用 [记录模板](../templates/integration-record.md)，至少包括：
+联合验收使用 [记录模板](../../templates/integration-record.md)，至少包括：
 
 - 本次组合对应的 build 基线与所有递归子模块提交，检查未提交改动和指针偏差。
 - Rust 工具链、启动固件、实际构建/测试入口、所用 Cargo.lock、构建配置及镜像校验和。

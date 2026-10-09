@@ -2,7 +2,22 @@
 
 ## 仓库职责
 
-每个子项目独立提交、构建和验证。本仓库的文档入口见 [README](README.md)，进度记录规则见 [progress/CONTRIBUTING.md](progress/CONTRIBUTING.md)。
+每个子项目独立提交、构建和验证。本仓库的文档入口见 [README](README.md)，进度与编号规则见 [跟踪约定](docs/governance/tracking.md)。
+
+## 文档信息归属
+
+| 信息 | 唯一维护位置 | 其他文件怎么引用 |
+| --- | --- | --- |
+| 最终需求与范围 | `docs/product/capabilities.md` | 使用 CAP 编号与链接，不复制完整能力目录 |
+| 技术语义、约束与验收方法 | `docs/architecture/` 对应专题 | 接口页做索引，计划引用契约，不重复技术正文 |
+| 为什么采纳/替代一个方向 | `docs/decisions/` | ADR 保留日期和替代关系，当前执行结果另读项目页 |
+| 仓库/版本/跟踪规则 | `docs/governance/` | AGENTS 只给约束摘要与入口 |
+| 做什么、依赖什么、何时算完成 | `plans/` | 不填写当前 PASS 数量或不断追加检查点 |
+| 现在完成到哪里 | `progress/projects/<project>.md` | 总览仅聚合项目/R 阶段，WORKSPACE 只定位本地 checkout |
+| 一次操作/验证的事实 | `progress/history/` | 项目页链接准确条目；原始测试工程与产物留在所属仓库 |
+| 外部 ID 与最近同步 | `progress/linear.md` | 旧同步回读归历史，未同步的本地安排明确标注 |
+
+先找到已有的权威专题再补充；同一事实不再追加到多个文件。移动内容后更新所有内部引用；新增文件必须从入口链可达，未来任务不预建空记录。过长的历史按技术主题拆分，原日期/编号/提交/制品身份及限制保持。
 
 ## 实现仓库文档与初始化要求
 
@@ -68,17 +83,17 @@ git config --local --get core.hooksPath
 
 ## 分支与提交粒度
 
-- 新仓库以 `main` 为默认分支；本次本地初始化提交建立基线。
+- 新仓库以 `main` 为默认分支；初始化只在新仓建立时执行。
 - 后续按交付目标使用 `docs/`、`work/`、`fix/`、`refactor/` 等主题分支；一个里程碑可以包含多次提交。
 - 跨仓库改动各自提交；先提交和验证被依赖仓库，再更新直接父仓的 submodule 指针。
 - 建立远程协作后，以可独立审阅的里程碑组织 PR，并在进度记录交叉引用；提交、推送、合并、镜像生成和真机验收分别记录。
-- 不改写其他任务的工作，不默认创建远程仓库或推送。本次初始化保持本地。
+- 不改写其他任务的工作，不默认创建远程仓库或推送。远程操作按实际任务授权范围执行。
 
 ## 提交前检查
 
-1. 检查本次变更与仓库职责是否一致，核对相对链接和规划/实际状态。
+1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。
 2. 在本仓库运行 `git diff --check`；暂存后运行 `git diff --cached --check`。
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
-4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](progress/CONTRIBUTING.md)。
+4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。
 
 规范参考：[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)。
