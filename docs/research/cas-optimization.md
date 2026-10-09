@@ -37,3 +37,21 @@ GCD 也需要规模分派。锁定的 `num-bigint` 0.4.8 在 `src/biguint.rs` �
 - UI/绘图按版本提交批量求值请求，执行计划与缓存记录精度、定义域和输入版本；并行度由作业总额度约束，不让每个库各自占满所有核心。
 
 以上是从库实现推导的实验建议，不自动引入 GMP/FLINT/TCMalloc 依赖，不改变当前公开数值类型或稳定性承诺。后端替换仍须同时考虑 API、构建、许可、移植成本和完整请求的实测收益。
+
+## 外部测试语料与覆盖扩展
+
+核查日期：2026-10-09。当前性能语料只有 13 家族 × 四参数加四错误；近邻根家族始终为四次多项式，细化始终为同一五次多项式。重复计时不能弥补结构覆盖不足。以下是可用来源与建议，尚未导入或实测；当前 [实验验收](../../progress/history/cas/2026-10-09-root-contracts-and-tail-controls.md) 的 PASS 限于冻结语料。
+
+| 来源 | 可补充内容 | 适配边界 |
+| --- | --- | --- |
+| [SymPy 实根回归](https://github.com/sympy/sympy/blob/master/sympy/polys/tests/test_rootisolation.py)与[因式分解回归](https://github.com/sympy/sympy/blob/master/sympy/polys/tests/test_factortools.py) | 长期历史错误、重数、有理/非首一系数、端点和细化；不同于本地生成后仅交给 SymPy 对照 | 导入数学实例和性质，不能直接复制所有 API 期望；零多项式根计数、结果顺序和合法隔离区间可能语义不同 |
+| [FLINT 多项式生成器](https://github.com/flintlib/flint/blob/main/doc/source/fmpz_poly.rst) | 次数/位数可控随机多项式、无实根、不可约构造；形成独立于本地生成器的广覆盖样本 | 这是生成器而非已经导入的固定数据集；固定版本、种子和导出系数哈希，并以独立证书复核 |
+| [ANewDsc 作者实验族](https://who.paris.inria.fr/Fabrice.Rouillier/AnewDesc/) | Mignotte/嵌套聚簇、Wilkinson、Chebyshev/Hermite/Laguerre/Legendre、随机/结式问题 | 可按公式独立构造和分层；旧论文的性能表不能当作当前基线，未取得原始种子不能声称重现其随机实例 |
+| [MPSolve 官方语料入口](https://numpi.dm.unipi.it/scientific-computing-libraries/mpsolve/)与[多项式格式](https://numpi.dm.unipi.it/scientific-computing-libraries/mpsolve/polynomialfiles/) | src/tests/unisolve 的 .pol 输入；高次数、聚簇、幅度跨度和重根家族 | 当前仅选精确实整数/有理系数；复杂系数、浮点和 secular 输入需另行适配。输入可复用，近似根不能代替精确证书 |
+| [Sage 实根文档算例](https://doc.sagemath.org/html/en/reference/polynomial_rings/sage/rings/polynomial/real_roots.html) | 有理区间、重数与根细化的另一组可执行例子 | 仅选 ZZ/QQ；明确实际后端，不能把共享 FLINT 后端的两个包装器算作独立参考 |
+
+[FRISCO 历史目录](https://www-sop.inria.fr/saga/POL/)有一元、多元和 PoSSo 问题，但本次旧站直接访问不稳定、完整下载与数据复用许可未确认，不作为首批必须依赖的来源。[SymbolicData](https://symbolicdata.github.io/)已结束维护，材料归档到 GitHub、旧 RDF 服务关闭，主要适合后续多元/Gröbner 阶段。[SMT-LIB QF_NRA](https://smt-lib.org/logics.shtml)还包含布尔组合及非线性实数约束，当前不能直接当作已支持的求解负载。
+
+建议先选 100–200 个上游固定回归，加可重建的结构族和数千个固定种子样本；这些是拟议规模，不是已经存在的本地测试数。按次数、系数位宽、稀疏度、根分离/重数、公共分母 LCM 与目标精度分层。结构族和随机种子划分开发/留出集，不能把同一模板的邻近参数随机分到两边后声称独立泛化。保留原 56 例作为连续性回归；外部压力集中的正确资源拒绝、超时和未支持项分别记录，不能删掉难例或把更早报错计为成功加速。
+
+答案按因子重组与不可约性、精确根数/隔离证书、有理方程原定义域独立验证；不同合法隔离区间不要求文本一致。导入时固定上游提交，保存来源与适用许可证，原数据和转换程序分开。公开多项式语料仍不能代替会话混合请求、取消阶段和失败后内存释放测试。
