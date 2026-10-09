@@ -29,7 +29,7 @@
 
 ## 当前检查点 M04 GIC、物理定时 IRQ 与异常返回候选
 
-2026-10-08（America/Los_Angeles），system 分支 `feat/user-address-spaces`，提交 `e6b9b22f0e65819cbd7e5576621fe43c36b5c2ee`，候选实现 BCM2712 GIC-400 与非安全物理定时器 INTID30 的有限诊断。**主机/构建/单核 QEMU PASS，候选真机 NOT RUN，microSD 未更新。**此前 EL1/FDT 与 UART 实机验收仍只绑定其原有镜像。本子项不关闭 M04、M05 或 R01。
+2026-10-08（America/Los_Angeles），system 分支 `feat/user-address-spaces`，提交 `e6b9b22f0e65819cbd7e5576621fe43c36b5c2ee`，候选实现 BCM2712 GIC-400 与非安全物理定时器 INTID30 的有限诊断。**主机/构建/单核 QEMU PASS，候选真机 NOT RUN，microSD 已更新并只读回读校验。**此前 EL1/FDT 与 UART 实机验收仍只绑定其原有镜像。本子项不关闭 M04、M05 或 R01。
 
 FDT 发现核对四段 GIC 地址、控制器 phandle/继承 interrupt-parent、timer 四项 PPI 顺序及 `0x0f08` flags；寄存器访问使用真实 BCM2712 distributor `0x107fff9000` 与 CPU interface `0x107fffa000`，不复用 virt 地址。驱动在非安全视图要求固件已将 INTID30 分配给 Group1，通过权限/优先级/使能读回拒绝不可用状态，不自行写 Secure group assignment。
 
@@ -44,9 +44,10 @@ FDT 发现核对四段 GIC 地址、控制器 phandle/继承 interrupt-parent、
 | Pi 5 制品 | build-id `e92d72bc259377fba6ac22d04080364404ca6ba5`；ELF SHA256 `d59c8a66176f2e85c490018756d9edb7152fde18ff4b377be27657898dc30ad2`；raw SHA256 `a7b26db0b96a22f620faaa19ff2e7a87972e5b4d5eb1ac770ab4f46ac50c35e6`；raw65600字节，image/64KiB栈截止`0xa2000`，返回向量`0x81800` |
 | 不可变候选 | `artifacts/pi5-irq-validation/20261009T042221Z/`；启动包 `artifacts/pi5-boot/20261009T041523Z-efbf09e7/`；沿用固定固件DTB/仅禁用CMA的overlay和8项配置 |
 | 优化制品审查 | `artifacts/pi5-irq-review/20261009T041534Z/review.json`：普通FDT已审调用链27904字节、IRQ/BRK活动链9248字节，均在65536字节栈内；完整向量槽和GPR帧偏移核对；可达探针路径无SIMD，整份ELF仍保留未调用的上下文SIMD汇编。没有exclusive/LSE指令。不是全程序最坏栈/故障递归形式化证明 |
-| 真机 | NOT RUN；未写卡、未打开串口。已请求用户断电并将microSD插回Mac，尚未收到确认 |
+| 制卡 | PASS：用户确认卡插回Mac；重新核对disk24外部USB物理卡127865454592字节、UUID `ACDBB330-3DC6-3152-A303-1857377E6A07`及原8文件身份，备份并回读所有旧文件后只更新镜像/清单。8文件只读重挂载回读PASS且安全弹出；收据 `artifacts/sd-card/20261009T042719Z/summary.json`，旧文件位于同目录 `previous-boot/`。没有格式化或修改EEPROM |
+| 真机 | NOT RUN；未打开串口或启动新镜像。等待用户装回卡并确认保持断电 |
 
-100µs为每次从当前计数器重新设置的一次性期限；固定icount测试不代表Pi5时延、吞吐或长期稳定性。下一步识别已登记microSD、备份原8文件、只更新候选文件并只读回读，再采集实机启动与新鲜UART回显。EEPROM保持不变。MMU、分配器/完整RAM读写、完整内核、PCIe/RP1仍未在Pi5验收。本次未同步Linear。
+100µs为每次从当前计数器重新设置的一次性期限；固定icount测试不代表Pi5时延、吞吐或长期稳定性。下一步在用户装回卡并确认保持断电后，先开启串口采集，再由用户上电，验证实机启动及新鲜UART回显。EEPROM保持不变。MMU、分配器/完整RAM读写、完整内核、PCIe/RP1仍未在Pi5验收。本次未同步Linear。
 
 ## 已验收检查点 M04 EL1 入口与 DTB 三次实机验收通过
 
