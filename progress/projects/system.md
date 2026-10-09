@@ -1,9 +1,9 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）；cache-off 完整内核三轮冷启动已通过，缓存候选已写卡、只读回读通过并安全弹出，等待独立实机验收。
+- 更新时间：2026-10-09（America/Los_Angeles）；cache-off 完整内核三轮已通过；首次缓存完整测试因串口记录截断失败，修正候选软件已通过，待写卡和重新实机验证。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：`feat/user-address-spaces` / `2db2afd9d8638b7f8340c99e2966930bc0be084d`；新增缓存物理入口、代码发布与权限检查、GIC 设备映射核对及对应构建/协议。用户库/SMP 设计约束另有未提交文档；运行证据不因文档变更扩展。
+- 实现基线：`feat/user-address-spaces` / `246c19251a16b71dd9de718614c4772db966a059`；缓存物理入口/代码发布之上，新增按计时器与逐字节进展限制的前台串口输出。用户库/SMP 设计约束另有未提交文档；运行证据不因文档变更扩展。
 
 ## 里程碑状态
 
@@ -13,7 +13,7 @@
 | system/M01 | COMPLETE | QUALIFIED | 固定 icount/主机通过；原宿主时间派生模式 FAILED，根因待查，不代表硬件时序 |
 | system/M02 | COMPLETE | PASS | QEMU 返回型 IRQ/GPR/栈/FP 禁用；不含 EL0/抢占/完整 FP 切换 |
 | system/M03 | COMPLETE | PASS | 限定主机/QEMU FDT/页堆/权限，高 PA；cache-off 与低 128MiB 池 |
-| system/M04 | IN PROGRESS | QUALIFIED | 有限探针及 cache-off 完整内核三次冷启动通过；缓存候选软件 PASS、实机 NOT RUN，完整 RAM、RP1 与后续板级诊断未完成 |
+| system/M04 | IN PROGRESS | QUALIFIED | 有限探针及 cache-off 完整内核三次冷启动通过；首次缓存完整测试 FAIL，串口修正候选软件 PASS、实机 NOT RUN；完整 RAM/RP1/后续诊断未完成 |
 | system/M05 | IN PROGRESS | QUALIFIED | T00–T04 仅各自限定单核范围通过；通知、转授/回滚、共享缓冲、预算转借、一般装载/设备授权与联合门未完成 |
 | system/M06 | PLANNED | NOT RUN | EL0 基础服务与恢复；实现/运行验收未开始 |
 | system/M07 | PLANNED | NOT RUN | 用户态标准库与原生应用；实现/运行验收未开始 |
@@ -36,7 +36,7 @@
 | system/M04/T02 | COMPLETE | PASS | GIC/物理 IRQ/异常返回独立有限探针三轮，见 [Pi 5](../history/system/pi5.md) |
 | system/M04/T03 | COMPLETE | PASS | MMU/有界分配旧探针三轮；cache-off、32KiB 页池/8KiB 堆及高 RAM 一页，见 [Pi 5](../history/system/pi5.md) |
 | system/M04/T04 | COMPLETE | PASS | 第四候选三次独立冷启动、每次两轮完整固定负载 PASS；单 CPU/cache-off/低 128MiB 池，限定栈审查 QUALIFIED、不证明最坏情况上界，见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
-| system/M04/T05 | IN PROGRESS | QUALIFIED | 单 CPU 缓存/代码发布候选软件 PASS，栈审查 QUALIFIED、实机 NOT RUN；仍限低 128MiB 池，完整 RAM 映射/分配未完成，见 [缓存记录](../history/system/2026-10-09-cached-kernel.md) |
+| system/M04/T05 | IN PROGRESS | QUALIFIED | 首次缓存候选在 quota 输出截断处 FAIL；缓存启动/代码同步部分机制通过。串口修正候选软件 PASS、栈 QUALIFIED、实机 NOT RUN；完整 RAM 未完成，见 [缓存记录](../history/system/2026-10-09-cached-kernel.md) |
 | system/M05/T00 | COMPLETE | PASS | 持久对象/诊断，见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T01 | COMPLETE | PASS | 动态资源/EL0 隔离限定范围，四个固定链接域、每域 88 页、每进程单线程；见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T02 | COMPLETE | PASS | 完整整数/TLS/FP/SIMD 上下文，限定单核，见 [用户态历史](../history/system/userspace.md) |
@@ -46,18 +46,19 @@
 
 ## 当前检查点
 
-当前实现已准备缓存开启候选：实际控制寄存器、两版机器码发布、RX 写保护、RW/NX 执行保护及完整固定 EL0 负载已通过模拟。软件汇总和精确制品见 [缓存记录](../history/system/2026-10-09-cached-kernel.md)；新候选已写卡，8 文件只读回读 PASS 并安全弹出，等待装回板上后采集启动，缓存实机仍 NOT RUN，全部 RAM 管理仍待实现。下述 cache-off 实机结论只属于原冻结制品。
+首次缓存实机测试确认缓存控制、两版机器码发布、RX/RW-NX 权限及 IPC/capability 部分检查通过，但 quota 记录中途截断，完整负载循环为 0，测试 FAIL。随后的新鲜回显与 IRQ 进展证明内核仍存活。串口修正已通过主机与模拟，替换包尚未写卡、实机 NOT RUN；准确身份与原失败见 [缓存记录](../history/system/2026-10-09-cached-kernel.md)。下述 cache-off 实机结论只属于原冻结制品，完整 RAM 仍待实现。
 
 Pi 5 第四候选已通过三次独立冷启动，每次完成两轮 IPC、capability、quota、join、budget、scheduler、context、isolation 及共享对象终检。精确制品身份、启动/MMU/IRQ、六个独立新鲜串口回显、cache-off 报告与资源回收均通过；每轮末尾只保留根进程/线程，空闲页恢复至同一基线。会话汇总为 system `artifacts/pi5-kernel-hardware-validation/20261009T094849Z/session.json`。前三个候选的失败保留在历史记录，不继承或改写其结论。默认模拟使用 Cortex-A76、单 CPU 和固定 icount；历史 Cortex-A53 记录保留原配置。模拟不是 Pi 5 板级模型，也不构成硬件性能证据。
 
 | 用途 | 精确身份 | 结果入口 |
 | --- | --- | --- |
-| 缓存候选 | system `2db2afd`；Pi 5 build-id `7e293ae7c1e1146177feb2803f7ec574d77db0d1` | system `artifacts/pi5-cache-validation/20261009T102756.044420Z/summary.json`；软件 PASS、限定栈审查 QUALIFIED、实机 NOT RUN，详见 [缓存记录](../history/system/2026-10-09-cached-kernel.md) |
+| 缓存替换候选 | system `246c192`；Pi 5 build-id `9b81595a5b44e3cbcffe582aab0510adfab34ae0` | system `artifacts/pi5-uart-validation/20261009T182425.305341Z/summary.json`；453 Rust/338 Python/25 次 QEMU 检查 PASS、栈 QUALIFIED；包 `artifacts/pi5-kernel-boot/20261009T181936Z-7b404069/` 尚未写卡，实机 NOT RUN |
+| 首次缓存实机 | system `2db2afd`；build-id `7e293ae7c1e1146177feb2803f7ec574d77db0d1` | `artifacts/pi5-kernel-hardware/20261009T180637Z-39c4dd4b/summary.json`；quota 输出截断，FAIL、0 完整循环；后续存活复测不改变结果 |
 | 已通过实机的完整内核 | system `6748a27`；Pi 5 build-id `8bce5e9b46ff0c72957746c27e1e41b39a1ad53d` | system `artifacts/pi5-isolation-profile-validation/20261009T094050.440561Z/summary.json`；软件 PASS，限定栈审查 QUALIFIED，详见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
 | 完整内核实机验收 | 同一 build-id；三次冷启动、每次两轮固定负载 PASS | system `artifacts/pi5-kernel-hardware-validation/20261009T094849Z/session.json`；精确日志身份与限定范围见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
 | 完整内核上板准备 | system `ddf8b41`；软件准备 PASS，栈审查 QUALIFIED | system `artifacts/kernel-preparation-validation/20261009T082810.047808Z/summary.json`；详情见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 | 最近通过真机的 MMU 探针 | system `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`；build-id `9f798944be9a790e4df21325bb6739a922ddde87` | system `artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`；仅有限探针范围 |
-| 已装卡制品 | system `artifacts/pi5-kernel-boot/20261009T102423.987814Z-cached/` | 8 文件只读回读 PASS 并已弹出；安装收据 `artifacts/pi5-kernel-install/20261009T103247.958264Z/`；该缓存制品实机 NOT RUN |
+| 已装卡制品 | system `artifacts/pi5-kernel-boot/20261009T102423.987814Z-cached/` | 原安装 8 文件只读回读 PASS；收据 `artifacts/pi5-kernel-install/20261009T103247.958264Z/`。该候选首次完整实机 FAIL，须更新为串口修正包 |
 
 有限探针、物理配置正反例及重建探针身份见 [Pi 5 历史证据](../history/system/pi5.md)；完整内核各候选、软件回归和实机收据见 [实机记录](../history/system/2026-10-09-kernel-hardware.md)。重建探针或修改后的内核不继承旧制品的实机通过。现有测试仍是固定链接负载，无一般应用装载或完整服务平台，ABI 为可修改实验 v0。
 
@@ -73,7 +74,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 ## 下一步
 
-1. `system/M04/T05`：对已装卡缓存候选完成三次冷启动，每次先开采集再上电，核对缓存控制、代码同步/权限与完整负载；然后继续完整 RAM 的内核映射/用户 VA 分离、可用/保留区核对、分配窗口扩展及读写测试。该任务不因缓存子范围通过而关闭。`system/M04/T06` 的 PCIe/RP1 和 `system/M04/T07` 的后续板级诊断仍未开始运行验收。
+1. `system/M04/T05`：将串口修正候选写卡、只读回读并弹出，然后完成新包的三次冷启动；每次先开采集再上电，核对缓存控制、代码同步/权限与完整负载。随后推进完整 RAM 的内核映射/用户 VA 分离、可用/保留区核对、分配窗口扩展及读写测试；不因缓存子范围通过而关闭任务。`system/M04/T06` 的 PCIe/RP1 和 `system/M04/T07` 的后续板级诊断仍未开始运行验收。
 2. `system/M05/T05`：从通知/等待集成继续，随后完成权限转授/回滚、共享缓冲和同步预算转借；工作定义/依赖只在计划更新。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 

@@ -68,3 +68,49 @@ System 提交 `2db2afd9d8638b7f8340c99e2966930bc0be084d`，`feat(arm64): add cac
 安装收据为 system `artifacts/pi5-kernel-install/20261009T103247.958264Z/`。先保存并核对全部原启动文件，仅替换 `casxi-pi5-kernel.img` 和 `bundle.json`，其余 payload 哈希不变；没有格式化、修改分区或擦除其他文件。同步后卸载，再只读挂载逐字节回读 7 个 payload 与清单，共 **8 文件 PASS**。随后安全弹出成功，备份保留在收据目录 `backup/`。
 
 `readback.json` SHA256 `8529a5208d16df522168b6cb0531aa386ce7417a4a4fbd34cf6329d6f3e24438`，记录只读挂载、设备身份、各文件长度/哈希及弹出结果。装卡候选仍为 build ID `7e293ae7c1e1146177feb2803f7ec574d77db0d1`；写卡通过不代表启动通过，实机仍 **NOT RUN**。已请用户装回 Pi 5 并保持断电，待确认后先打开串口采集，再通知上电。
+
+## 首次缓存实机失败与存活复测
+
+用户确认上电后，候选 `7e293ae7c1e1146177feb2803f7ec574d77db0d1` 的首次完整测试为 **FAIL**，没有完成任何完整负载循环。收据为 system `artifacts/pi5-kernel-hardware/20261009T180637Z-39c4dd4b/summary.json`，SHA256 `20505dc8b5117fe503acc0b9b5eb9441c049699ec686e4c618dd280b5c3e9633`。
+
+- 精确身份、Cortex-A76 `0x414fd0b1`、EL2→EL1、FDT/MMU、分配器及物理 IRQ 初始化通过。实际缓存控制为 SCTLR `0x30d81805`、MAIR `0xff00`、TCR `0x200803519`；两次机器码执行、代码同步、四个 W^X/撤销故障和最终 RW/NX 状态通过。这是部分机制的实机观察，不能代替完整缓存内核验收。
+- 第一轮 IPC、capability、新鲜回显和 IRQ 进展通过；`quota_regression_1` 的记录在 732 字节处截断，尾部为 `processes_after=1 threa`，未到 1024 字节消息上限。20 秒响应超时后，额外接收 120 秒没有新字节或 halt 标记；不将截断记录中的局部 PASS 接受为完整 quota 结果。
+- 原始记录 10,292 字节，SHA256 `e498014e2851ea09d1d47cf9134976c112b929184bc9ea031990915455caf976`。独占串口和 tty 属性恢复均通过。
+
+单独的有界存活复测为 PASS：新鲜回显成功，IRQ 计数由 23,566 增至 23,578，物理计数器由 12,873,782,188 增至 12,880,350,460。收据 `artifacts/pi5-cache-liveness/20261009T181057.589809Z/summary.json`，SHA256 `5f7c5d241c2597dcf151f2787b5a20874010d9cacec6b8e1772c81557c1771bd`；原始数据 SHA256 `aca62be74d2a58b290c736211998666f6afb3b3dce5e37283ac118c7f140e7be`。端口已恢复并关闭。该复测表明采集截断时内核仍可交互，不改变原测试的 FAIL。
+
+源码检查发现 Pi 5 原格式化器对整条消息共用一百万次轮询额度，集成适配器还会忽略格式化失败。缓存开启后 CPU 更快，同样的 115200 波特率等待会消耗更多轮询次数；这与记录未到字节上限却提前截断、后续内核仍存活相符。替换候选仍须实机验证这一修正。
+
+## 串口修正与替换候选
+
+System 提交 `246c19251a16b71dd9de718614c4772db966a059`，`fix(uart): bound diagnostic output by time and per-byte progress`。Pi 5 与 generic virt 的前台输出共用一个不分配缓冲的 writer：每条记录 250 ms、1024 字节（包含 CRLF），每字节一百万次停滞上限；成功字节只恢复自身轮询额度，不重置总截止时间。错误进入静态 `CASXI_UART_FAIL`/`CASXI_HALTED` 输出及 halt；最后输出仍有独立有限次数上限。IRQ、fatal 路径与有限探针保留各自策略。
+
+软件汇总 `artifacts/pi5-uart-validation/20261009T182425.305341Z/summary.json`，SHA256 `70dd1db4c8c6c916c2736554f57564b953693bfc8a1dc75dc63094e04c65cad6`：**软件 PASS、限定栈复核 QUALIFIED、新候选写卡及实机 NOT RUN**。汇总校验所有测试收据、原始日志哈希、源码哈希及冻结启动包身份。
+
+- 453 项 Rust 测试 PASS、4 项 DTB 夹具 ignored；新增 8 项覆盖不同 CPU 轮询速度/相同串口速率的长记录、忙设备、停滞/回绕计时器、固定总截止、CRLF 长度、无效预算及忽略错误的 formatter。338 项 Python 测试 PASS。
+- 默认 virt、Pi 5 cache-off/on、physical fixture cache-off/on 五组构建及指令检查、主机/各目标/探针 lint、格式、文档链接和空白检查通过。用户原有三个文档改动保持未提交。
+- 25 次 QEMU 启动检查 PASS：cached/uncached 物理矩阵各 9（各含 2 个拒绝反例）、cached tty 1、默认 cached virt 完整负载 1，以及 uncached physical fixture 的 IPC/capability 指令时间 shift 0/3/4/6/8 共 5。完整负载与 IPC/capability 正例均每次两轮。模拟不证明实际 UART 波特时序或缓存性能。
+
+| 范围 | system 收据 |
+| --- | --- |
+| 五组构建 | `artifacts/pi5-uart-builds/20261009T181756.783501Z/summary.json` |
+| 主机/格式/lint/Python | `artifacts/pi5-cache-validation/20261009T181838.026455Z/summary.json` |
+| cached / uncached 物理矩阵 | `artifacts/physical-kernel-tests/20261009T181900.931190Z/summary.json` / `20261009T181854.960525Z/summary.json` |
+| cached tty | `artifacts/kernel-serial-tests/20261009T181853.499485Z/summary.json` |
+| uncached physical IPC/capability 时间矩阵 | `artifacts/script-timing/20261009T181855.749136Z/summary.json` |
+| 默认 cached virt 完整负载 | `artifacts/qemu-ipc/20261009T182400.930150Z-15122/summary.json` |
+| 精确栈复核 | `artifacts/pi5-kernel-stack-review/uart-20261009T182000Z/review.json` |
+
+新冻结包为 `artifacts/pi5-kernel-boot/20261009T181936Z-7b404069/`：
+
+| 身份 | 值 |
+| --- | --- |
+| build ID | `9b81595a5b44e3cbcffe582aab0510adfab34ae0` |
+| ELF SHA256 | `8d93d4b21efbe16c96f18f3a36588b0aaef9fb7f4008ff57f2ed1ce44c0caedd` |
+| flat image SHA256 | `7aa79154000f6b88e88418f489868c72e724abd8a5eff4a3c0349c170fe59fdc` |
+| flat image / image end | 738,440 字节 / `0x152000` |
+| bundle.json SHA256 | `4a9363fa9be7d9fe0d031ddcbc5b12d209ab0520d1a7c17174d6a0c199e41507` |
+
+栈复核 SHA256 `4a761a2b1dca2ce01bb6649c5f92a035677a0271c983921aef237e5c30be0679`；boot/domain/vector 几何保持 64KiB/16KiB/304 字节。UART print 固定预留由 32 增至 96 字节，writer 的 write_str/write_char/write_fmt 为 16/32/16 字节，轮询内无额外 SP 下降或大缓冲。`kernel_start` 保持 14,112，diagnostic 减至 11,232。四条简单直接链预留和为 49,072 / 53,168 / 6,128 / 9,936；间接格式化、递归失败和损坏 SP 的限制仍在，最坏界 NOT_PROVEN。
+
+此时卡上仍是首次失败的缓存候选；替换包尚未写卡。下一步重新识别返回 Mac 的 microSD，备份/替换/只读回读并弹出，再对新包进行三次独立冷启动。缓存子范围及完整 RAM 仍未验收，不关闭 `system/M04/T05`；本轮未同步 Linear。
