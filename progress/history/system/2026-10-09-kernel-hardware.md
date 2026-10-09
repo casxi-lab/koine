@@ -65,3 +65,9 @@ System 提交 `a058b2f1c0ee2c495e3566fef82064b135df35f0`（`fix(test): derive nu
 软件汇总：`artifacts/pi5-null-fault-validation/20261009T092330.802536Z/summary.json`，SHA256 `06b7b52bf583f794583e2e420776917cb788b2c39929d3d68ec497cea0a6db4e`；物理模拟矩阵：`artifacts/physical-kernel-tests/20261009T092252.166641Z/summary.json`。限定栈复核 `artifacts/pi5-kernel-stack-review/20261009T092419.297667Z/review.json` 为 **QUALIFIED / NOT_PROVEN**，SHA256 `8130dbc438318e502a49222836ab120e96198ec44b8e5d191fb81b9fbace1308`。新辅助函数预留 240 字节，既有函数预留和四条最大简单链之和未改变；未声称最坏情况上界。
 
 第三候选包 `artifacts/pi5-kernel-boot/20261009T092420Z-53e00fd5/`：build ID `f6df7231c3d7a2245bc80f57828701008377bb69`，ELF SHA256 `076b1cccd8848b3b550b9697ca6170d0a5767ed1268934702cac4ea2b387a97c`，raw SHA256 `c637bdb5e02665634ebe1d9bfdcce52c685d6e6fa34ec77081e1c7d6c89699e5`，734344 字节；bundle SHA256 `df79808c989b20e89525e1dee157291df1217415142841ef0118afae436b8838`。此检查点尚未写卡，实机 **NOT RUN**，已请求用户断电后把 microSD 插回 Mac。前两个失败候选及模拟范围分别保留，尚未关闭 `system/M04/T04`。
+
+## 第三候选写卡回读
+
+用户确认 microSD 插回 Mac 后，重新核对外接物理约 128GB `CASXI` 卡的卷 UUID、父磁盘和分区容量。卡上第二候选的全部 8 个文件与冻结包逐字节一致，先保存并回读本地备份，再只更新 `casxi-pi5-kernel.img` 和 `bundle.json`。随后卸载、只读重挂，重新检查卷标识和只读状态，8 个文件的字节及 SHA256 全部一致，最后安全弹出。
+
+安装与备份目录：system `artifacts/pi5-kernel-install/20261009T093201.955816Z/`；`readback.json` 为 PASS、`read_only=true`、`ejected=true`，SHA256 `52adad609799c72d8ab886ac993a8f7ccd868fe5dc1bd688a84a5e038550cbc5`。没有格式化或修改分区。已请求用户将卡装回断电 Pi 5；新候选实机仍 **NOT RUN**，前两个候选的失败保持开放，需按该 build ID 重新完成三次完整冷启动。
