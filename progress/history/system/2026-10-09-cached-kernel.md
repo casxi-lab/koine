@@ -114,3 +114,15 @@ System 提交 `246c19251a16b71dd9de718614c4772db966a059`，`fix(uart): bound dia
 栈复核 SHA256 `4a761a2b1dca2ce01bb6649c5f92a035677a0271c983921aef237e5c30be0679`；boot/domain/vector 几何保持 64KiB/16KiB/304 字节。UART print 固定预留由 32 增至 96 字节，writer 的 write_str/write_char/write_fmt 为 16/32/16 字节，轮询内无额外 SP 下降或大缓冲。`kernel_start` 保持 14,112，diagnostic 减至 11,232。四条简单直接链预留和为 49,072 / 53,168 / 6,128 / 9,936；间接格式化、递归失败和损坏 SP 的限制仍在，最坏界 NOT_PROVEN。
 
 此时卡上仍是首次失败的缓存候选；替换包尚未写卡。下一步重新识别返回 Mac 的 microSD，备份/替换/只读回读并弹出，再对新包进行三次独立冷启动。缓存子范围及完整 RAM 仍未验收，不关闭 `system/M04/T05`；本轮未同步 Linear。
+
+## 串口修正候选写卡与回读
+
+用户确认断电后将 microSD 插回 Mac。重新核对 `disk24` / `disk24s1` 为外置 USB 物理介质，容量分别为 127,865,454,592 / 127,864,406,016 字节，FAT32 卷 `CASXI`、UUID `ACDBB330-3DC6-3152-A303-1857377E6A07`。卡上旧清单 SHA256 `13730d2da80bd9607e9074ca1ce03576f96b2e6bd6a947ea234991d646eb75f8` 及全部原 payload 与首次失败候选匹配；新包和软件汇总再次核验通过。
+
+安装收据为 system `artifacts/pi5-kernel-install/20261009T182654.980019Z/`。全部 8 个旧文件已备份并核对，仅替换 `casxi-pi5-kernel.img` 与 `bundle.json`，其余 6 文件保持原内容；没有格式化或修改分区。同步、卸载后只读挂载，逐字节核对 7 个 payload 和清单共 **8 文件 PASS**，随后安全弹出成功，挂载点已消失。
+
+- 新包：`artifacts/pi5-kernel-boot/20261009T181936Z-7b404069/`，build ID `9b81595a5b44e3cbcffe582aab0510adfab34ae0`。
+- `copy.json` SHA256：`e3d1d97e27ea4bb1ae67cc719871d2f22f1557325d344d93c09310b43bcf3da0`。
+- `readback.json` SHA256：`6bc9ff0167baa5a424e450163042b62e4169e339acc2c2c3e20967fb3b4ff9bc`，包含只读设备信息、各文件长度/哈希与成功弹出结果。
+
+此替换候选实机仍 **NOT RUN**。下一步将卡装回断电的 Pi 5，先打开新串口采集再通知上电；三次独立冷启动门尚未开始。原候选 FAIL 和单独存活 PASS 收据均保留；本轮未同步 Linear。
