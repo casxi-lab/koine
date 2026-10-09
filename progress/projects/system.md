@@ -13,7 +13,7 @@
 | system/M01 | M01 · 单调时钟与协作循环 | COMPLETE | QUALIFIED：主机逻辑与固定 icount 模拟 PASS；原宿主时间派生模式 FAILED，根因待查；不代表硬件时序 |
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
-| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2 启动/UART 真机子项 PASS：同一探针三次冷启动、构建/入口/私有内存检查与三个新鲜双向回显；EL1/FDT 子项三次真机冷启动与三个新鲜回显 PASS；GIC/物理定时 IRQ/异常返回探针三次真机冷启动及三个新鲜回显 PASS；完整 EL1 内核、RAM 分配与读写、MMU、PCIe/RP1 GPIO 仍待验收 |
+| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2 启动/UART 真机子项 PASS：同一探针三次冷启动、构建/入口/私有内存检查与三个新鲜双向回显；EL1/FDT 子项三次真机冷启动与三个新鲜回显 PASS；GIC/物理定时 IRQ/异常返回探针三次真机冷启动及三个新鲜回显 PASS；MMU/页权限与有界页/堆分配候选主机和模拟 PASS，实机待验收；完整 EL1 内核、完整 RAM 读写、缓存、PCIe/RP1 GPIO 仍待验收 |
 | system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；notification/转授/共享缓冲/预算转借待实现；D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
@@ -27,7 +27,29 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M04 GIC、物理定时 IRQ 与异常返回实机子项通过
+## 当前检查点 M04 MMU 与有界内存分配候选待实机验收
+
+2026-10-08（America/Los_Angeles），system 提交 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`，分支 `feat/user-address-spaces`。**软件验证 PASS；本候选实机 NOT RUN**。此前 GIC/定时 IRQ 的三轮硬件验收仍绑定旧镜像，不转移为本候选的硬件结果。M04/M05/R01/System 均保持 IN PROGRESS。
+
+候选在 FDT 发现后启用 4KiB 页、39位VA与CPU报告的PA宽度，按 RX/RO/RW、NX、EL0拒绝、Device-nGnRnE 和 Normal Non-cacheable 分页。只映射镜像、64KiB栈、UART/GIC和测试区域，新增4KiB未映射栈保护页，缓存保持关闭。低32KiB测试池从4MiB至256MiB内按实际FDT排除镜像/DTB/固件保留区后选择；另选择4GiB以上的一页，8GB实机验收必须执行该高地址读写。
+
+五次精确故障验证代码写、只读数据写、保护页读、数据执行及撤销映射；alias break-before-make/重映射/撤销共三次TLBI，临时别名在分配器运行前移除。真实页/显式堆分配覆盖清零、重分配清零、对齐、OOM、错误所有者、过期/重复回收和相邻数据不变，归还后空闲基线分别32KiB/8KiB。堆退出后才回收父页；不是Rust GlobalAlloc或持久应用堆。之后原有1BRK/8IRQ/9帧检查及UART回显在MMU开启状态继续运行。
+
+| 范围 | 结果 |
+| --- | --- |
+| Rust | 424项常规测试及4项显式真实固件夹具 PASS；格式、主机与全部目标二进制 Clippy PASS |
+| Python | 完整288项 PASS；独立实机日志审查器6组/92个语义变异在普通与 `-O` 模式 PASS |
+| 通用 QEMU | 7组 PASS：EL1、EL2、Secure→NS入口；4097MiB高地址；Group0、错误BRK和未武装guard三个负例。`artifacts/boot-entry/20261009T045820.392436Z/summary.json` |
+| Pi5制品 | build-id `9f798944be9a790e4df21325bb6739a922ddde87`；ELF SHA256 `41dcb4207b3794119bef4b158ee6b5fb1b024d039208846d8acb14cae4c52c2b`；raw SHA256 `07134f5d9be2e449ab4efa956f22cc7596fa25491f417117d8cc16eb8afeb9ea`，77888字节；页表根`0x95000`、guard`0xa7000`、image_end`0xb8000` |
+| 优化制品审查 | `artifacts/pi5-mmu-review/20261009T045913Z/review.json`：普通FDT已审链27936字节、IRQ9280字节、受控内存故障8144字节、分配链9584字节，均低于64KiB；不是完整最坏栈形式化证明，无坏SP恢复承诺 |
+| 普通QEMU内核 | 重建ELF与既有 `fea892e282fd12b6804639c5be19140dced0e1376c0f9f468f3f09faeddf0c24` 逐字节哈希一致，复用既有memory5/smoke3收据；未新增这些启动，不扩大历史M05回归 |
+| 固定候选 | `artifacts/pi5-mmu-validation/20261009T050220Z/summary.json` 与同目录ELF/raw/审查工具；启动包 `artifacts/pi5-boot/20261009T045747Z-faafc69b/` |
+| microSD | 用户确认断电后卡插回Mac；重新识别同一外部物理卡及UUID，备份旧8文件，仅更新镜像与bundle清单；8文件只读重挂载回读并安全弹出。`artifacts/sd-card/20261009T050236Z/summary.json`，旧文件在同目录`previous-boot/` |
+| 实机 | NOT RUN；等待用户把卡装回断电的Pi5，再开始独占串口采集和冷启动 |
+
+有限探针不代表完整8GB读写、真实EL0应用、cache/DMA/SMP、完整内核或PCIe/RP1验收。EEPROM/固件版本、配置及CMA专用overlay不变；本次未同步Linear。实现仓库仅保留英文技术说明，过程与验收范围归本协调记录。
+
+## 已验收检查点 M04 GIC、物理定时 IRQ 与异常返回实机子项通过
 
 2026-10-08（America/Los_Angeles），system 分支 `feat/user-address-spaces`，提交 `e6b9b22f0e65819cbd7e5576621fe43c36b5c2ee`，候选实现 BCM2712 GIC-400 与非安全物理定时器 INTID30 的有限诊断。**主机/构建/单核 QEMU PASS，同一候选的三次实机冷启动与三个新鲜双向串口回显 PASS。** microSD 已更新并只读回读校验。此前 EL1/FDT 与 UART 实机验收仍只绑定其原有镜像。本子项不关闭 M04、M05 或 R01。
 
