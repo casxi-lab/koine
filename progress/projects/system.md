@@ -1,9 +1,9 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）；独立 TTBR1 RAM 映射与块映射已通过软件验证；低 128MiB 分配边界不变，新候选实机 NOT RUN，完整 RAM 继续推进。
+- 更新时间：2026-10-09（America/Los_Angeles）；多 RAM bank 分配、高地址 backing 与边界数据测试已通过软件验证；8GiB 模拟完整负载通过，新候选实机 NOT RUN，等待更新 microSD。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：`feat/user-address-spaces` / `b2b9771607aa2a48d6d1205f03a6ccc9ec398ae8`；代码提交 `643675c7e73234526d64600b6823ce93d5d99a29` 加状态所有权文档。独立 TTBR1 映射已通过主机/QEMU，实机仍绑定旧 `9f981c5`；用户库/SMP 设计约束另有未提交文档。
+- 实现基线：`feat/user-address-spaces` / `a363953898d61ac95b3675a40d69ee716cc13909`；完整 bank 映射/分配及高地址进程 backing 已通过主机/QEMU，实机仍绑定旧 `9f981c5`；用户库/SMP 设计约束的三份原有文档修改保持未提交。
 
 ## 里程碑状态
 
@@ -13,7 +13,7 @@
 | system/M01 | COMPLETE | QUALIFIED | 固定 icount/主机通过；原宿主时间派生模式 FAILED，根因待查，不代表硬件时序 |
 | system/M02 | COMPLETE | PASS | QEMU 返回型 IRQ/GPR/栈/FP 禁用；不含 EL0/抢占/完整 FP 切换 |
 | system/M03 | COMPLETE | PASS | 限定主机/QEMU FDT/页堆/权限，高 PA；cache-off 与低 128MiB 池 |
-| system/M04 | IN PROGRESS | QUALIFIED | 有限探针、cache-off 与 cache-on 完整内核各自三次冷启动通过；限定单 CPU/低 128MiB 池；完整 RAM/RP1/后续诊断未完成 |
+| system/M04 | IN PROGRESS | QUALIFIED | 有限探针、cache-off 与 cache-on 完整内核各自三次冷启动通过；实机限定单 CPU/低 128MiB 池；完整 RAM 软件通过、实机待验，RP1/后续诊断未完成 |
 | system/M05 | IN PROGRESS | QUALIFIED | T00–T04 仅各自限定单核范围通过；通知、转授/回滚、共享缓冲、预算转借、一般装载/设备授权与联合门未完成 |
 | system/M06 | PLANNED | NOT RUN | EL0 基础服务与恢复；实现/运行验收未开始 |
 | system/M07 | PLANNED | NOT RUN | 用户态标准库与原生应用；实现/运行验收未开始 |
@@ -36,7 +36,7 @@
 | system/M04/T02 | COMPLETE | PASS | GIC/物理 IRQ/异常返回独立有限探针三轮，见 [Pi 5](../history/system/pi5.md) |
 | system/M04/T03 | COMPLETE | PASS | MMU/有界分配旧探针三轮；cache-off、32KiB 页池/8KiB 堆及高 RAM 一页，见 [Pi 5](../history/system/pi5.md) |
 | system/M04/T04 | COMPLETE | PASS | 第四候选三次独立冷启动、每次两轮完整固定负载 PASS；单 CPU/cache-off/低 128MiB 池，限定栈审查 QUALIFIED、不证明最坏情况上界，见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
-| system/M04/T05 | IN PROGRESS | QUALIFIED | 缓存旧候选三次冷启动 PASS；独立 TTBR1/块映射新候选软件 PASS、实机 NOT RUN、分配池仍 128MiB；栈 QUALIFIED/最坏界未证明，见 [映射记录](../history/system/2026-10-09-direct-map.md) 和 [缓存记录](../history/system/2026-10-09-cached-kernel.md) |
+| system/M04/T05 | IN PROGRESS | QUALIFIED | 缓存旧候选三次冷启动 PASS；全 bank 分配及 8GiB/高地址完整负载软件 PASS，新候选实机 NOT RUN；数据为 bank 边界采样、非全 RAM 压测；栈 QUALIFIED/最坏界未证明，见 [完整 RAM 记录](../history/system/2026-10-09-full-ram.md) |
 | system/M05/T00 | COMPLETE | PASS | 持久对象/诊断，见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T01 | COMPLETE | PASS | 动态资源/EL0 隔离限定范围，四个固定链接域、每域 88 页、每进程单线程；见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T02 | COMPLETE | PASS | 完整整数/TLS/FP/SIMD 上下文，限定单核，见 [用户态历史](../history/system/userspace.md) |
@@ -46,14 +46,15 @@
 
 ## 当前检查点
 
-新代码 `643675c` 将可分配物理 backing 移入共享 TTBR1 高区映射，增加 2MiB 块及 4KiB 边界页，移除同址别名并排除镜像/DTB/固件保留区。472 Rust/341 Python/32 次 QEMU 启动检查通过，18 个完整负载正例各两轮。限定栈审查 QUALIFIED，新候选实机 NOT RUN，实际分配池仍 128MiB。完整身份、失败保留与后续门见 [独立映射记录](../history/system/2026-10-09-direct-map.md)。
+新代码 `a363953` 接管 FDT 全部可用 RAM bank，保留空洞、相邻 bank 边界和保留页；使用共享 TTBR1 直接映射，并按高地址优先分配页表、数据及栈。486 Rust（含四项显式固件夹具）、344 Python、五个构建和 36 次 QEMU 启动检查通过。22 次完整负载启动各两轮，其中四次为 8GiB 连续/多 bank、缓存 on/off 配置。多 bank 数据测试同时保留六个边界页，共 24KiB，另验证高地址实际域运行；不是逐字节全 RAM 压测。启动临时数据与常驻控制器帧已分开，限定栈审查 QUALIFIED。新候选已冻结，未写卡、实机 NOT RUN，详见 [完整 RAM 记录](../history/system/2026-10-09-full-ram.md)。
 
-缓存开启候选 `9f981c5` 已通过三次独立 Pi 5 冷启动，共六轮 IPC、capability、quota、join、budget、scheduler、context、isolation 和共享对象终检。精确身份、实际缓存控制、代码同步/权限、六个独立新鲜串口回显和 IRQ 进展均通过；每阶段空闲页恢复至 132,751,360 字节，域/ASID/分配量归零，仅保留根进程和线程。会话汇总为 system `artifacts/pi5-kernel-hardware-validation/20261009T190720Z-cached/session.json`；各轮哈希、限定范围与此前失败见 [缓存记录](../history/system/2026-10-09-cached-kernel.md)。缓存子范围通过，完整 RAM 仍待实现。
+缓存开启候选 `9f981c5` 已通过三次独立 Pi 5 冷启动，共六轮 IPC、capability、quota、join、budget、scheduler、context、isolation 和共享对象终检。精确身份、实际缓存控制、代码同步/权限、六个独立新鲜串口回显和 IRQ 进展均通过；每阶段空闲页恢复至 132,751,360 字节，域/ASID/分配量归零，仅保留根进程和线程。会话汇总为 system `artifacts/pi5-kernel-hardware-validation/20261009T190720Z-cached/session.json`；各轮哈希、限定范围与此前失败见 [缓存记录](../history/system/2026-10-09-cached-kernel.md)。该缓存子范围的硬件通过仍只覆盖旧低池；新完整 RAM 候选等待独立实机验收。
 
 既有 cache-off 第四候选也保留三次独立冷启动、每次两轮完整固定负载的通过记录。会话汇总为 system `artifacts/pi5-kernel-hardware-validation/20261009T094849Z/session.json`。前三个候选的失败保留在历史记录，不继承或改写其结论。默认模拟使用 Cortex-A76、单 CPU 和固定 icount；历史 Cortex-A53 记录保留原配置。模拟不是 Pi 5 板级模型，也不构成硬件性能证据。
 
 | 用途 | 精确身份 | 结果入口 |
 | --- | --- | --- |
+| 完整 RAM 软件候选 | system `a363953`；Pi 5 build-id `1cc872d9a0f6f13d7f4223a633aaa467690e3ce2` | `artifacts/pi5-full-ram-validation/20261009T201510Z/summary.json`；软件 PASS、栈 QUALIFIED、实机 NOT RUN；冻结包 `artifacts/pi5-kernel-boot/20261009T201059Z-2414ee15/`，未写卡 |
 | 独立 TTBR1 映射软件候选 | system `643675c`；Pi 5 build-id `02d77ae4c90a778854b6a1bedd12ff94a05996b4` | `artifacts/pi5-direct-map-validation/20261009T193418Z/summary.json`；软件 PASS、栈 QUALIFIED、实机 NOT RUN；未写卡 |
 | 已验收的缓存内核 | system `9f981c5`；Pi 5 build-id `63cd88cf5afbd15a2a9fcd2b2668b7cc31c9a339` | system `artifacts/pi5-timing-validation/20261009T184515.064227Z/summary.json`；462 Rust/338 Python/27 次 QEMU 检查 PASS、栈 QUALIFIED；包 `artifacts/pi5-kernel-boot/20261009T184232Z-20dc6882/`；三次冷启动、六轮固定负载 PASS，见下面会话汇总 |
 | 缓存完整内核实机验收 | 同一 build-id `63cd88cf5afbd15a2a9fcd2b2668b7cc31c9a339` | `artifacts/pi5-kernel-hardware-validation/20261009T190720Z-cached/session.json`；3 次冷启动 × 2 轮 PASS，单 CPU/cache-on/低 128MiB 池 |
@@ -75,11 +76,11 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 已确认 Pi 5 8GB、27W 电源、主动散热，Waveshare USB TO TTL (D) / FT232RNL，SH1.0 接专用三针 UART、3.3V TTL 档。历史“官方 Debug Probe”已被实际型号澄清取代。最近硬件记录为 EEPROM `66f33f7e` 与默认 BL31 `v2.6-240-gfc45bc492`；本次连续启动日志再次记录了上述固件身份。
 
-实机 FDT 的 RAM 图合计 8GiB 减 4MiB 空洞，不推断空洞用途；低 128MiB 分配窗口和高 RAM 一页探针均不表示完整 RAM 已可供应用使用。已验收完整内核包含各自精确制品的 cache-off/on 单核基线；全部 RAM、一般应用负载、PCIe/RP1、DMA 和四核各自需要独立硬件门。
+实机 FDT 的 RAM 图合计 8GiB 减 4MiB 空洞，不推断空洞用途；旧实机验收的低 128MiB 分配窗口和高 RAM 一页探针不表示新完整 RAM 实现已在板上通过。已验收完整内核包含各自精确制品的 cache-off/on 单核基线；全部 RAM、一般应用负载、PCIe/RP1、DMA 和四核各自需要独立硬件门。
 
 ## 下一步
 
-1. `system/M04/T05`：缓存子范围已通过；独立内核 RAM 映射/用户 VA 分离已通过软件验证。继续 FDT 多 RAM bank/空洞及保留区核对、扩展分配集合、高地址分配/零化/读写和回收测试，先模拟/制品审核再验新硬件范围。完整 RAM 未完成前不关闭任务。`system/M04/T06` 的 PCIe/RP1 和 `system/M04/T07` 的后续板级诊断仍未开始运行验收。
+1. `system/M04/T05`：更新已冻结的 `20261009T201059Z-2414ee15` 包，回读校验后做三次 Pi 5 冷启动、每次两轮完整负载；核对实际三 bank/4MiB 空洞、完整 usable/free、采样读写清零及高地址页表/栈。板上通过前保持 IN PROGRESS / QUALIFIED，不继承旧低池验收。
 2. `system/M05/T05`：从通知/等待集成继续，随后完成权限转授/回滚、共享缓冲和同步预算转借；工作定义/依赖只在计划更新。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
@@ -95,6 +96,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 | 标准库、完整环境、多核、协同/汇编等需求修订 | [规划历史](../history/system/planning.md) |
 | 新约束影响、完整内核串口工具、限定栈审查与写卡 | [上板准备](../history/system/2026-10-09-kernel-preparation.md) |
 | 完整内核 IPC 实机失败、固定脚本修正与新候选 | [实机与修正](../history/system/2026-10-09-kernel-hardware.md) |
+| 全 bank 分配、高地址完整负载与边界采样 | [完整 RAM 验证](../history/system/2026-10-09-full-ram.md) |
 | 独立 TTBR1 映射、块映射与完整 RAM 前置 | [映射验证](../history/system/2026-10-09-direct-map.md) |
 | 缓存物理入口、代码发布、模拟与新候选 | [缓存验证](../history/system/2026-10-09-cached-kernel.md) |
 
