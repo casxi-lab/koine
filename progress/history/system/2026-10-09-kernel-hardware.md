@@ -71,3 +71,23 @@ System 提交 `a058b2f1c0ee2c495e3566fef82064b135df35f0`（`fix(test): derive nu
 用户确认 microSD 插回 Mac 后，重新核对外接物理约 128GB `CASXI` 卡的卷 UUID、父磁盘和分区容量。卡上第二候选的全部 8 个文件与冻结包逐字节一致，先保存并回读本地备份，再只更新 `casxi-pi5-kernel.img` 和 `bundle.json`。随后卸载、只读重挂，重新检查卷标识和只读状态，8 个文件的字节及 SHA256 全部一致，最后安全弹出。
 
 安装与备份目录：system `artifacts/pi5-kernel-install/20261009T093201.955816Z/`；`readback.json` 为 PASS、`read_only=true`、`ejected=true`，SHA256 `52adad609799c72d8ab886ac993a8f7ccd868fe5dc1bd688a84a5e038550cbc5`。没有格式化或修改分区。已请求用户将卡装回断电 Pi 5；新候选实机仍 **NOT RUN**，前两个候选的失败保持开放，需按该 build ID 重新完成三次完整冷启动。
+
+## 第三候选的完整负载进展与主机校验修正
+
+对 build ID `f6df7231c3d7a2245bc80f57828701008377bb69` 的连续冷启动采集保存在 `artifacts/pi5-kernel-hardware/20261009T093512Z-d6697efd/`。启动、MMU、分配与 IRQ 校验通过；第一轮 IPC、capability、quota、join、budget、scheduler、context 共七类固定负载均通过共享主机校验，并有 IPC 后的新鲜回显及递增 IRQ。原先的 IPC 调度停点与空页层级断言在这一轮均已越过。
+
+主机随后在 isolation 阶段拒绝 `FAR=0x133000`，原因是解析器仍要求 QEMU 的 `0x40200000..0x48000000` 内核范围。实际地址位于该 Pi 5 候选的内核镜像内；固件已输出完整九个故障、生命周期回收及用户态汇总。但汇总另有 `cache=on` 字面常量，与启动验证的 cache-off 配置矛盾。**该次完整验收保持 FAILED，不接受为一次完整冷启动**：第一轮末尾共享对象查询尚未执行，第二轮未运行。没有观测到 panic；失败后只接收 120 秒没有新增数据，tty 属性正常恢复。
+
+原始日志 13449 字节，SHA256 `0d07b4558e8ffde207ea1558953acbfee9da563afb14a110e6ba0350ae1e08ed`。同目录 `partial-recheck.json` 重新验证启动与七类负载，并保留 cache 字段矛盾为失败，SHA256 `5f0a0bdda7722a969f3fa0b56030f7ba66b215ad59c5ede06cb3cefb3af442c3`；没有改写原始字节或把不完整测试升格为通过。会话汇总 `artifacts/pi5-kernel-hardware-validation/20261009T093512Z/session.json` 的接受轮数为 0。
+
+System 提交 `6748a274fe3d48831dc93690a0c8d0f96607da7a`（`fix(test): validate isolation against the selected target profile`）：
+
+- 共享隔离校验显式接收目标内核地址区间和 cache 预期；Pi 5 使用已校验候选 ELF 的 entry/image_end，cached/uncached virt 各有固定配置。报告保存选择的配置，不能从故障输出自行推断为通过。
+- 固件在汇总前读取实际 SCTLR_EL1 的 M/C/I 位并核对 BSP，然后输出正确的缓存模式；没有开启缓存、改变页表或放宽故障/回收检查。
+- 新主机用例覆盖 Pi 5 正确地址、镜像边界外地址、两种缓存模式互相误报、非法配置，以及硬件 runner 传递正确配置。再次检查共用负载解析路径中的目标地址/缓存假设。
+
+本轮 **330 项 Python 测试 PASS**；格式、默认/物理/Pi 5 构建和两个物理目标 lint 通过。物理机制矩阵 7 次正例及 2 次拒绝反例、cached 完整负载和伪串口各 1 次启动通过，共 11 次 QEMU 启动，正例每次两轮。软件汇总 `artifacts/pi5-isolation-profile-validation/20261009T094050.440561Z/summary.json`，SHA256 `8a0112071e622f41e458fffc96c92b5b6c2a3de9c7c4f454e6c2a467525ce4de`。主机 Rust 库未改变，443 PASS/4 ignored 按前次收据复用，未冒充重跑。
+
+限定栈复核 `artifacts/pi5-kernel-stack-review/20261009T094142.046151Z/review.json` 为 QUALIFIED / NOT_PROVEN，SHA256 `a6d78bfa3b36ab932714e8d2f91805dbd458910d5ea5c5c257b462b5c9cf9a13`。仅主循环 diagnostic 的可见预留增加 16 字节，四条最大简单直接链之和为 49,056 / 53,152 / 6,128 / 9,936 字节；异常/上下文栈切换不变，没有据此证明最坏情况上界。
+
+第四候选包：`artifacts/pi5-kernel-boot/20261009T094142Z-0383ba8f/`；build ID `8bce5e9b46ff0c72957746c27e1e41b39a1ad53d`，ELF SHA256 `b867446220a58eeb9fdb8c022a00d1785dbc9091f274d4e67b110a3859b56d84`，raw SHA256 `31d34a8c6f69efb2e0d86f26867629c0a7e6a5805b15ea72f9fc48db00933363`，734344 字节，bundle SHA256 `8c79d706bb24d23ceffe3b15bd9d4c3886084d94630bf203d29413c331df0072`。此检查点尚未写卡，实机 NOT RUN，已请求用户断电后将 microSD 插回 Mac；仍需该候选三次完整冷启动，未新增一般应用、完整 RAM/缓存、RP1 或 SMP 验收。
