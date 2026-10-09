@@ -29,7 +29,7 @@ R00–R06 是首版可持续使用整机的跨项目阶段，不是 Initiative M
 ## 推进约束
 
 - R01 通用模拟先行，板级路径见 [Pi 5 平台契约](../docs/architecture/hardware-platform.md)。历史 Cortex-A53 结果保留，当前实际模拟配置由 System 项目页与实现仓库记录。
-- R02 的普通 Rust std CAS 主机开发不等待用户态库适配；system 在 R03 真正消费 CAS 时锁定依赖。R04 UI 可使用 std，线性输入先行，二维公式编辑另验。
+- R02 的普通 Rust std CAS 主机开发不等待用户态库适配，具体任务见 [CAS 计划](cas.md)；system 在 R03 真正消费 CAS 时锁定依赖。R04 UI 可使用 std，线性输入先行，二维公式编辑另验。
 - System 的依赖审计与并发契约可提前进行，具体顺序见 [System 计划](system.md)。首次静态应用或串口计算器不要求完整桌面环境先完成。
 - R04 的草图、R05 的纸模/尺寸研究可提前；真实硬件、设计规则、电气和试装分别验证。Pi 5 供电/散热/接口空间不能沿用旧板假设。
 - [CAS 协同设计](../docs/architecture/cas-system-codesign.md) 从 R02 负载画像与参考实现开始，随后验收系统总预算、标准同步/嵌套并行、数据生命周期、增量呈现及汇编后端；R05/R06 加入持续热/能耗对照。

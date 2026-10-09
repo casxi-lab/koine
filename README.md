@@ -6,9 +6,9 @@ Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计�
 
 | 要做什么 | 入口 |
 | --- | --- |
-| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [System 当前状态](progress/projects/system.md) |
+| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [System 当前状态](progress/projects/system.md) / [CAS 当前状态](progress/projects/cas.md) |
 | 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md) |
-| 查看具体任务与依赖 | [System 计划](plans/system.md)；[编号迁移对照](plans/id-migration.md) |
+| 查看具体任务与依赖 | [System 计划](plans/system.md)、[CAS 计划](plans/cas.md)；[编号迁移对照](plans/id-migration.md) |
 | 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |
 | 确认责任与记录位置 | [工作约定](AGENTS.md)、[开发约定](CONTRIBUTING.md)、[仓库地图](docs/governance/repositories.md)、[跟踪规则](docs/governance/tracking.md) |
 | 查看进度与历史 | [阶段总览](progress/README.md)、[System 证据入口](progress/projects/system.md#证据索引)、[Linear 登记](progress/linear.md) |

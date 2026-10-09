@@ -7,6 +7,7 @@
 | Project | 工作状态 | 当前权威记录 |
 | --- | --- | --- |
 | casxi · System | IN PROGRESS | [System 项目](projects/system.md)；任务定义见 [计划](../plans/system.md) |
+| casxi · CAS | IN PROGRESS | [CAS 项目](projects/cas.md)；任务定义见 [计划](../plans/cas.md)；本地记录，Linear 尚未创建 |
 
 build 是协调仓库，没有为本次整理新建独立 Linear Project。其他组件在实际工作开始时建项目；计划出现名称不表示已经创建。最终 CAP 的已交付范围需按组件验收，本文不将规划完成记为产品完成。
 
@@ -16,7 +17,7 @@ build 是协调仓库，没有为本次整理新建独立 Linear Project。其�
 | --- | --- | --- | --- |
 | R00 规划基线 | COMPLETE | PASS | 原文档/钩子/本地基线见 [历史](history/roadmap/R00-planning.md)；持续整理另记维护收据 |
 | R01 裸机基础 | IN PROGRESS | QUALIFIED | 受限主机/模拟与 Pi 5 有限探针通过，完整内核实机未验；当前以 [System](projects/system.md) 为准，原时钟失败保留 |
-| R02 CAS 基础 | PLANNED | NOT RUN | 开始实际工作后建立所属项目记录 |
+| R02 CAS 基础 | COMPLETE | PASS | [CAS 主机数学基础与资源画像](projects/cas.md) 已通过；范围为普通 Rust std 主机基础及合成规模负载，不含设备接入或完整 CAS |
 | R03 串口计算器 | PLANNED | NOT RUN | 开始实际工作后登记联合证据 |
 | R04 输入显示与交互 | PLANNED | NOT RUN | 开始实际工作后建立所属项目记录 |
 | R05 供电与结构样机 | PLANNED | NOT RUN | 电气、PCB、试装与电源流程分别验收 |
