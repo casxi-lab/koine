@@ -13,7 +13,7 @@
 | system/M01 | M01 · 单调时钟与协作循环 | COMPLETE | QUALIFIED：主机逻辑与固定 icount 模拟 PASS；原宿主时间派生模式 FAILED，根因待查；不代表硬件时序 |
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
-| system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
+| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 启动准备 PASS：独立 UART10 探针、固定 DTB 启动包、串口采集；真机 NOT RUN。EEPROM/入口/回显、计时/中断/内存、PCIe/RP1 GPIO 与重复上电仍待验收 |
 | system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；notification/转授/共享缓冲/预算转借待实现；D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
@@ -27,7 +27,30 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M05-E 有界端点消息与回复子项通过
+## 当前检查点 M04 首次实机启动准备
+
+system 提交 `0fd58022f67a3c8084646122f66e9ebbf9a143e8`，分支 `feat/user-address-spaces`；工作树干净。
+
+2026-10-08，用户确认 **Pi 5 8GB、27W 电源、主动散热、官方 Debug Probe** 已到。使用 Probe 的 U 口连接 Pi 5 专用三针 UART10。Mac 只读枚举发现 `/dev/cu.usbmodem1234561`；尚未打开端口。microSD 尚未接入，数据保留要求待确认，未格式化、写卡、更新 EEPROM 或执行真实上电验收。
+
+同一 Cargo package 新增 `casxi-pi5-probe`，与完整 QEMU 内核分别链接。探针入口 `0x80000`，镜像/16 KiB 栈截止 `0x8c000`，DTB 配置 `0x200000`；主核保留固件传入 EL1/EL2，拒绝大端/MMU/cache 已启用状态，其他核停驻。仅初始化自己的 BSS/栈，报告 x0 DTB 指针但不解引用，未确认实际 8GB RAM 布局。UART10 物理地址 `0x107d001000`，保留固件已设置的 115200/8N1 分频并报告原寄存器；不用 Linux DTS 的时钟常量代替实际固件状态。输出有界，支持不超过64字节的 ASCII 行挑战；未接入通用内核、定时器/GIC/MMU、RP1、风扇或应用运行时。
+
+启动文件固定 Raspberry Pi firmware revision `dcca4969e53d2a25e688f0f228a09486786d54c0`，包含 C1/D0 板型 DTB、`overlays/bcm2712d0.dtbo` 和上游许可。固件自动选择板型，默认 stub 保持；安装中的 EEPROM 版本/兼容性尚未核验。系统技术说明与复现入口为 `casxi-system/docs/pi5-bring-up.md`。
+
+| 验收 | 结果 |
+| --- | --- |
+| 主机与 lint | Rust399 PASS；格式、host Clippy、两个目标 binary 的 Clippy PASS |
+| 新增 Python | 43 PASS：实际探针 ELF/raw/config 反例20、固定版本启动包完整性/覆盖拒绝6、合成 PTY 串口采集17 |
+| 独立制品 | 交叉编译与入口/分段/符号/stack/build-id/raw 映射/配置检查 PASS；物理执行 NOT RUN |
+| QEMU 回归 | 新 smoke3 PASS，`artifacts/qemu-smoke/20261009T025415.745990Z-51067/summary.json`；QEMU ELF SHA256 与 M05-E 基线完全相同，旧43启动结果保留，不伪称本次重跑 |
+| 文档 | 19份 system 英文 Markdown、相对链接/空白 PASS；实现库不加入里程碑过程记录 |
+| 实机 | NOT RUN：制卡、固件日志、CPU/入口、UART TX/RX、新鲜挑战与重复冷启动均未验收 |
+
+准备收据 `artifacts/pi5-preparation/20261009T025434Z/summary.json`；候选启动目录 `artifacts/pi5-boot/20261009T025434Z-ce257cc3/`，其 `bundle.json` 固定全部文件哈希并记录 `hardware_acceptance=NOT_RUN`。探针 build-id `39639393ddd5cad108e41e3179b8d403dd805e4d`，ELF SHA256 `9c639d7fa87987191ad2a06c021f69800b61e790489549f4a147e9e4bd80d5ab`，raw image SHA256 `170eb2b1676814fe112c9761b21a120fe574f913bc807af4a1ce182839f51699`（24584字节）。串口工具只接收，不自动发送、不清空已有输入、不把收到字节认作启动 PASS；保存 raw、预览及哈希收据。
+
+下一步：microSD 接入后核对外部磁盘标识及数据保留要求，再安装启动文件；先打开有界采集，再由用户给 Pi 5 上电。核对固件日志、探针 build-id、EL/MIDR/SCTLR/DTB 和 ready；单独进行新鲜回显与重复冷启动。M04、M05、R01 均不关闭；本次未同步 Linear。
+
+## M05-E 有界端点消息与回复子项通过
 
 2026-10-08，system 提交 `0456383c0517703fb1f6e1aa341a9446a4a7fcef`，分支 `feat/user-address-spaces`。**M05-E IN PROGRESS，Endpoint capability / 双字 call-receive-reply 子项 PASS，限定单核 QEMU virt/Cortex-A76、固定链接 EL0 负载及受信控制器。** M05-0/A/B/C 的限定完成结论保持；notification、消息权限转授、共享缓冲、预算转借/优先级传播仍未实现，M05、R01 和整个 System Project 均不关闭。
 
