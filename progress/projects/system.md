@@ -14,7 +14,7 @@
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
 | system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
-| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E/D/F/G 仍 NOT RUN |
+| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E IN PROGRESS，Thread capability / 标量 ABI 子项 PASS；D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
 
@@ -27,7 +27,37 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M05-B 调度与生命周期完成限定验收
+## 当前检查点 M05-E Thread capability 与标量 ABI 子项通过
+
+2026-10-08，system 提交 `c0201b091b815df340282b0a48120ef7d19290f6`，分支 `feat/user-address-spaces`。**M05-E IN PROGRESS，逐进程 Thread capability / 标量 ABI v0 子项 PASS，限定单核 QEMU virt/Cortex-A76、固定链接负载和受信控制器。** M05-0/A/B/C 已完成的限定结论保持；E 的 IPC/共享缓冲/预算转借等仍未实现，M05、R01 和整个 System Project 均不关闭。
+
+`src/capabilities/` 新增持久 `Registry<8, 64>`，每个权限空间绑定完整 Process 身份，用户只持有本空间的非零 `u64` token。token 全局单调、节点槽复用不复用 token；空间凭据另含注册表/槽/代次，耗尽时拒绝而不回绕。初始授权和跨空间直接派生由受信拥有者执行。OBSERVE、CONTROL、GRANT、REVOKE 分离，同空间用户派生只能衰减权限，解析只返回本操作所需的原生权限；调用者不能通过参数选择进程或表。
+
+每个派生节点持有一个 Thread 强引用。`close` 只关闭本地权力；仍有后代时保留不可查找的祖先节点及引用。`revoke` 同步移除全部后代，包括跨空间和关闭祖先路径，保留来源节点；返回移除节点数，含关闭节点。退出/故障/强杀后显式 `close_space`，保留仍有效的向外派生；已死亡调用者在清理前即失去操作权。目标即使已终态仍可查询，但强引用未排空前不能回收 backing/对象。清理先汇总验证全部引用，再释放，失败不部分改变表。
+
+`src/abi/` 定义实验 v0：授权域通过 `svc #0`，x8 为操作，x0–x5 为参数，x6 保留为0，x7 为版本0；x0 返回状态，x1 返回结果，错误时结果为0。QUERY/DERIVE/CLOSE/REVOKE/TERMINATE 分别为1–5；未知版本/操作、无效标量、权限/句柄/状态/容量/溢出各有独立错误码。SVC 只捕获完整上下文，恢复永久根及启动栈后，控制器使用实际分派域身份查表；操作、结果提交与终态表清理计入该线程的分派预算。自我终止撤去调度项并清理权限，不能恢复到用户代码。
+
+新 `|` 诊断覆盖三组：跨空间关闭祖先与后代撤销、受限派生/非法调用/受权终止及终态查询；真实 EL0 空地址故障后的向外权限保留和进程槽复用；CONTROL-only 自我终止。四个标量脚本中三个在 EL0 检查返回值后退出，第四个终止自身不再返回，另有一个真实故障进程。每次调用间的非合作忙循环使用普通定时 IRQ，核对上下文和持续 CPU 计量；对象回收在引用未排空时明确拒绝。
+
+| 验收 | 结果 |
+| --- | --- |
+| Rust 主机测试 | PASS 326/326；新增16项 capability 配额/身份/派生/回收与11项 ABI 参数/授权/生命周期用例 |
+| Python 工具与协议 | PASS 216/216；新增21项完整字段、精确操作/拒绝计数、资源基线与源码清单反例 |
+| 格式、host/target Clippy、构建与 ELF 校验 | PASS |
+| 同一 ELF 的完整 QEMU | PASS 40/40：foundations5、smoke3、IRQ3、memory5、runtime3、userspace3、context3、scheduler3、budget3、join3、quota3、capabilities3 |
+| capability 专项 | PASS 3次启动 × 2轮；48对进程/线程创建并回收；162次标量调用，84次预期拒绝 |
+| 标量操作 | 查询96、派生18、关闭18、撤销6、终止18次，另6次未知操作；计数含返回错误的调用 |
+| 生命周期与运行 | 正常退出18、真实故障6、自我终止6次；带引用回收拒绝18、终态调用/旧表凭据拒绝30次；1092次实际抢占、1272次分派，共计27211008 counter ticks |
+| 交错回归与资源 | 每轮capability8对、额度8对、join19对、预算12对、轮转10对、上下文5对、隔离24对、元数据6对，共92对；6轮552对。free_before=free_after=131346432，权限空间/活capability/派生节点/持有引用/分配/域/ASID归零，root Process/Thread为1/1 |
+| 文档与审查 | 17份英文Markdown、相对链接、空白检查 PASS；独立核心/EL0控制器审查无阻塞项；单Cargo package，新增实现按功能目录分拆 |
+
+完整收据 `artifacts/capability-validation/20261009T011144Z/summary.json`；专项 `artifacts/qemu-capabilities/20261009T011217.101342Z-40639/summary.json`。ELF SHA256 `ac1047d4376009c764c097f74d7c60a49197c1a3f3a5380228d7e6647ef0d634`，build-id `40544d84bc258efe6bea0759d8d42c284368c5ce`；入口 `0x40200000`，image_end `0x402bd000`，三个装载段，启动栈65536字节。环境：Rust1.99.0（stable）、QEMU11.1.2、仓库 `.venv` Python3.14.8。生成物本机保存、Git忽略。专项127项源码/测试哈希、十二组共710条源码哈希（128个不同文件）已逐项匹配当前文件；31条已记录输出哈希和16条输入哈希一致。全部40次启动的ELF/build-id与Cortex-A76 MIDR一致，专项原始串口行及汇总计数与JSON一致。旧smoke/IRQ/runtime未记录9份输出哈希，直接核对原始CPU/build-id，不冒充已记录哈希。
+
+本次只有 Thread 类型 capability；没有 endpoint/reply/notification、IPC capability copy/move、共享缓冲、映射/IRQ/DMA 撤权排空或同步预算转借/优先级传播。每空间限额只计存活 capability，关闭祖先仍占共享节点池；每主体保留节点额度与控制表预留尚未实现。强引用可能保留已终态目标的物理 backing；不能将权限引用清理当作映射/TLBI/DMA 排空。表清理由控制器显式执行，不是 ObjectPool 的自动回调。标量 ABI 可变，稳定兼容仍须运行时门；QEMU 功能不提供硬实时/Pi5/SMP 结论。
+
+下一步继续 **M05-E endpoint / reply / notification 与有界 IPC**，先实现等待、回复、超时/取消和端点死亡清理，再接消息转授、共享缓冲与预算转借。D/F/G、M04/M06/M07 仍 NOT RUN；Python 与本机形式化编译/运行/检查仍为必需目标。本次未同步Linear、未接板或写microSD。
+
+## 历史检查点 M05-B 调度与生命周期完成限定验收
 
 2026-10-08，system 提交 `0e54094b57b6662202c746d6b6d8d26d852a2881`，分支 `feat/user-address-spaces`。**M05-B COMPLETE / PASS，限定 QEMU virt/Cortex-A76、单核、固定链接负载和受信控制器。** 本次完成四个高/低优先级工作域同时争用的联合门及进程绑定的父子 CPU 额度；结合既有抢占/等待、周期预算和 join 验收关闭 B。M05、R01 与整个 System Project 保持 IN PROGRESS，E/D/F/G 仍 NOT RUN。
 
