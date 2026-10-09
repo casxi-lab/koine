@@ -189,3 +189,27 @@ System 提交 `9f981c534ef6eba7ce0e1a7f8c00b2d9fee39e54`，`fix(diagnostics): re
 - `readback.json` SHA256：`592ddb5507635ddc955c29bb7c12012d905b817bdaf3b343f1a19edf9b652da4`；包含只读挂载状态、八文件长度/哈希及弹出结果。安装脚本快照随收据保留。
 
 新候选实机仍 **NOT RUN**。已请求将卡装回断电的 Pi 5；待确认后先打开串口采集，再通知上电。新候选的三次独立冷启动尚未开始，先前各候选 FAIL 不改写。本轮仅记录 system 安装；CAS 的并行提交保留，未同步 Linear。
+
+## 缓存开启完整内核三次冷启动
+
+System `9f981c534ef6eba7ce0e1a7f8c00b2d9fee39e54`、build ID `63cd88cf5afbd15a2a9fcd2b2668b7cc31c9a339` 的同一冻结启动包通过 **三次独立 Pi 5 冷启动，每次两轮完整固定负载，共六轮 PASS**。每次由用户断电、确认指示灯熄灭，再在 `PORT_OPEN` 之后上电；没有软件复位，也没有在轮次间更换镜像。
+
+会话汇总为 system `artifacts/pi5-kernel-hardware-validation/20261009T190720Z-cached/session.json`，SHA256 `24ea5504c53df9fabd9d69e6addaba34e9281f4fc32393a3e8e240f46d81d8f0`。汇总脚本重验冻结包和每轮原始字节/收据哈希，重新解析启动记录，并核对跨轮次稳定属性、六个不同的实际发送/回显挑战、IRQ 进展及每阶段资源回收。两个部分检查点保留为 IN_PROGRESS，最终检查点才为 PASS。
+
+| 冷启动 | system 采集目录 | 完整循环 | 原始字节 | summary.json SHA256 | raw.bin SHA256 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `artifacts/pi5-kernel-hardware/20261009T190720Z-b823935c/` | 2 PASS | 19,434 | `2c02a32412e616d6a7916e6b84ede05a345c24d0386e38f00a9e74adc0928d00` | `c1423b1530abe3b03500b5e352d03488cdd5f00475e351bf0b2da295658fe678` |
+| 2 | `artifacts/pi5-kernel-hardware/20261009T190927Z-32391bd7/` | 2 PASS | 19,434 | `9ffd11e88c70087083ffe3e0e82c3d559d6884c5faec537ba1f19447476415db` | `75f6691690c54ca78cb160fccf959bdd8e3868b732d39070b1f9727524e42719` |
+| 3 | `artifacts/pi5-kernel-hardware/20261009T191123Z-d9609824/` | 2 PASS | 19,434 | `7db338e9da9879ce03bbd20a08bcab3a451391f76287e146f4cc4d80b48bb842` | `4154df83cbbfd3de4b91aeff33c2a8dd414154ef7139bc511ad1578e1b377eb7` |
+
+通过范围：
+
+- 三次精确 build ID、Cortex-A76 MIDR `0x414fd0b1`、EL2→EL1、FDT/保留区及 MMU 属性一致；EEPROM `66f33f7e`、BL31 `v2.6-240-gfc45bc492`。CNTPCT 频率报告为 54 MHz，定时 PPI 30、每 540,000 ticks；新鲜回显前后的 IRQ 与计数器均前进，spurious/unexpected 均为 0。
+- 缓存实际开启：SCTLR `0x30d81805`、MAIR `0xff00`、TCR `0x200803519`，I/D 缓存行均 64 字节。每次启动完成两版机器码发布/执行、四个写保护和 NX/撤销故障，最终页为 RW/NX；MMIO 仍按 Device 映射。
+- 每轮完成 IPC、capability、四域父子额度、join、预算、调度、完整上下文与隔离/生命周期检查及共享对象终检。预算不再触发原 panic；六轮预算场景总 yield 数为 47,400 / 47,456 / 47,455 / 47,457 / 47,285 / 47,409。它们是各轮诊断计数，不是性能基准或某个单独场景的耗时。
+- 每轮两个上下文各观察到一次真实 timer IRQ；完整 GPR/TLS/FP/SIMD/PSTATE、根页表、清零和终态回收通过。各阶段域/ASID/分配量恢复为 0，仅保留根进程和线程；空闲页恢复至 **132,751,360 字节**。每次第二轮末创建/回收进程计数为 233/232，仍保留一个根进程。
+- 三次串口均独占打开、正常结束并恢复 tty 属性；所有端口已关闭。没有新增 panic、UART 失败或意外 halt，旧候选的失败收据保持原结论。
+
+本次只验收 **单 CPU、缓存开启、低 128MiB 管理窗口、固定链接 EL0 负载**。完整 8GB 分配、一般应用装载、SMP、RP1/PCIe、DMA、热/功耗与性能测试仍 NOT RUN；限定栈复核仍 QUALIFIED，最坏栈上界 NOT_PROVEN。启动 cache-off 的既有通过不被覆盖，缓存开启通过也不关闭包含完整 RAM 的 `system/M04/T05`。
+
+下一步推进完整 RAM 的地址空间布局、可用/保留区核对和分配窗口扩展，先模拟和制品检查，再验新的硬件范围。当前 microSD 留在 Pi 5，第三次上电后的测试已结束；本轮无 system 源码修改，build 仅提交 system 记录，CAS 的并行修改保持原样，未同步 Linear。
