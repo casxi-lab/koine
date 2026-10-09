@@ -95,3 +95,30 @@ System 提交 `6748a274fe3d48831dc93690a0c8d0f96607da7a`（`fix(test): validate 
 ## 第四候选写卡回读
 
 用户确认断电并将卡插回 Mac 后，再次重新识别外接物理卡及同一卷 UUID，核对卡上第三候选的 8 文件，逐字节备份后只替换镜像和 bundle。卸载、只读重挂并核对 8 文件字节/哈希后安全弹出；没有格式化或修改分区。收据和备份为 `artifacts/pi5-kernel-install/20261009T094608.766633Z/`，`readback.json` 为 PASS、只读校验且已弹出，SHA256 `315784e492b957cdad2d09154298de50a3b78e4e552f7eb2b0b2df79823e307b`。已请求用户装回断电 Pi 5，第四候选实机仍 NOT RUN。
+
+## 第四候选三次完整冷启动验收
+
+2026-10-09（America/Los_Angeles），用户将卡装回断电 Pi 5，并在每次采集确认 `PORT_OPEN` 后上电；后两次启动前分别确认断开 USB-C、指示灯熄灭。使用同一冻结包 `20261009T094142Z-0383ba8f` 和 build ID `8bce5e9b46ff0c72957746c27e1e41b39a1ad53d`，没有在三轮之间改写镜像。串口为 Waveshare FT232RNL 专用三针 UART，115200-8N1；硬件配置保持 Pi 5 8GB、27W 电源、主动散热。
+
+执行入口为 system `.venv/bin/python -u tests/pi5_kernel_hardware.py --bundle artifacts/pi5-kernel-boot/20261009T094142Z-0383ba8f --port /dev/cu.usbserial-BG00W06M`。代码与校验工具位于 `6748a274fe3d48831dc93690a0c8d0f96607da7a`；用户对 `AGENTS.md`、`README.md`、`docs/application-platform.md` 的未提交修改继续保留，没有修改运行实现。
+
+**三次独立冷启动均 PASS，每次两轮完整固定负载，共六轮。**
+
+- 启动身份、Cortex-A76 MIDR `0x414fd0b1`、EL2→EL1、实际 FDT、cache-off MMU、六项保护异常、高 RAM 页、页/堆分配及回收检查通过。物理计时频率 54MHz、INTID 30，负载前后 IRQ 继续推进。
+- 每轮 IPC、capability、quota、join、budget、scheduler、context、isolation 和共享对象终检均通过共享主机验证。隔离检查每轮包含九个故意故障；内核读写故障地址按候选 ELF 区间核对，实际缓存控制位和 `cache=off` 报告一致。
+- 六个随机回显挑战互不重复。每轮结束后临时域、ASID 和页分配归零，空闲页字节恢复到 `132763648`；只保留一个根进程和一个根线程。每次启动的两轮累计回收 232 个临时进程，跨负载共享对象计数连续且返回同一存活基线。
+- 三份报告均到达 `shared_objects_after_cycle_2`，退出状态成功。每次采集均恢复 tty 属性并释放串口，原始字节、发送记录和报告分别保留。六轮功能通过没有转换为时延或吞吐性能结论。
+
+下列目录均在 system `artifacts/pi5-kernel-hardware/`，每份原始日志为 19269 字节：
+
+| 冷启动 | 目录 | raw.bin SHA256 | summary.json SHA256 |
+| --- | --- | --- | --- |
+| 1 | `20261009T094849Z-b4e6f8c4` | `f8cb7e2bad8a1eb215cf5a85dab55dd293f11db07ffaa30d6223af2e3c8a3a0f` | `30cd5bbb8a862336b33a825bed47c5e66ca496cc28b5e2f55217fee58fa0c751` |
+| 2 | `20261009T095321Z-982f7282` | `df5a29fb625c635d6c06efd0a0b69c0da73c13e871975f78090abcaec7ed333b` | `2d0afa596f805c50e45219ab34c553f81dab12f8e95ce1ca2209be3657c1abe9` |
+| 3 | `20261009T095527Z-22109f22` | `e328cb259de9d0005d1af0bcade803be3b3724b1199f7800b9baed4d3d3676cf` | `13ef62066b361feba2e95886d5afa20084d89d3b73c9e7699cab952ceea91493` |
+
+会话汇总 `artifacts/pi5-kernel-hardware-validation/20261009T094849Z/session.json` 为 PASS，SHA256 `23e8d8bb61f6cc678ba23e03fc6b4d34620c8fb21f61fc2a47f6261719d05e69`。汇总重新核对冻结包、三份原始日志/报告哈希、共同启动属性、六个独立挑战与每轮回收，不改写单次报告。
+
+`system/M04/T04` 按已定义范围结案为 COMPLETE / PASS：单 CPU、缓存关闭、低 128MiB 管理窗口和固定链接 EL0 负载。限定栈审查继续为 QUALIFIED / worst_case_bound=NOT_PROVEN；成功负载不能证明完整最坏情况栈上界。此前截断的致命诊断仍是限制，完整诊断和 CPU 修订/errata 核对归后续板级任务。
+
+前三个候选的 FAILED 记录原样保留。完整 RAM/缓存、PCIe/RP1、DMA、SMP、一般应用装载、用户标准库、Python/形式化/Lean 和真实 CAS 性能均无新增验收。`system/M04` 与 R01 仍 IN PROGRESS / QUALIFIED，R01 原宿主时钟模式失败没有被本次实机结果解决。下一板级任务为 `system/M04/T05`；本轮没有同步 Linear。
