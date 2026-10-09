@@ -177,3 +177,15 @@ System 提交 `9f981c534ef6eba7ce0e1a7f8c00b2d9fee39e54`，`fix(diagnostics): re
 限定栈复核 SHA256 `12585c8d97dc4affefd691d1d1b1652304f4983230f449484916018352e8548d`。boot/domain/vector 仍为 64KiB/16KiB/304 字节；budget 函数固定预留 7,408→7,424，quota 15,488→15,504，context seed 416→400，其余主要路径未增加。四条简单直接链统计仍为 49,072 / 53,168 / 6,128 / 9,936。fatal 发送循环内无额外 SP 下降或计时器读取；间接调用、递归失败与损坏 SP 的完整最坏界仍 **NOT_PROVEN**。
 
 卡上仍为预算诊断失败的 `9b81595...` 候选，新包尚未写卡。已请求用户断电并将 microSD 插回 Mac；下一步重新核对卡身份和旧清单，再备份/更新/只读回读/弹出。新候选仍须三次独立冷启动、每次两轮完整负载；缓存与完整 RAM 任务保持未验收。本轮未同步 Linear，system 原有三份用户文档改动保持未提交。
+
+## 时间与中断修正候选写卡
+
+用户确认 microSD 已插回 Mac。重新识别外置 USB 物理盘 `disk24` / FAT32 分区 `disk24s1`，卷名 `CASXI`，UUID `ACDBB330-3DC6-3152-A303-1857377E6A07`，容量分别为 127,865,454,592 / 127,864,406,016 字节。旧 `bundle.json` SHA256 `4a9363fa9be7d9fe0d031ddcbc5b12d209ab0520d1a7c17174d6a0c199e41507` 与全部七个 payload 均匹配预算诊断失败的已装卡候选。
+
+新冻结包、296 个源码文件、8 份软件/栈检查收据及当前 system 提交重新核验通过。安装收据为 system `artifacts/pi5-kernel-install/20261009T185855.672532Z/`：八个旧文件已备份并逐一核验；替换 `casxi-pi5-kernel.img` 和 `bundle.json`，其余六个文件保持原内容。同步、卸载并只读挂载后，八个文件逐字节回读 **PASS**；安全弹出成功，挂载点已消失，没有格式化或修改分区。
+
+- 已装包：`artifacts/pi5-kernel-boot/20261009T184232Z-20dc6882/`，build ID `63cd88cf5afbd15a2a9fcd2b2668b7cc31c9a339`，bundle SHA256 `6dea7b134109c2a1baff49fa8bd51e7c019137b26b10a4d9e70fc16a8132cb1b`。
+- `copy.json` SHA256：`7b8e955ca57e2e2b6e8d6ce33b17f7ccd63fdc9fb85543857575021d95e7c7e3`。
+- `readback.json` SHA256：`592ddb5507635ddc955c29bb7c12012d905b817bdaf3b343f1a19edf9b652da4`；包含只读挂载状态、八文件长度/哈希及弹出结果。安装脚本快照随收据保留。
+
+新候选实机仍 **NOT RUN**。已请求将卡装回断电的 Pi 5；待确认后先打开串口采集，再通知上电。新候选的三次独立冷启动尚未开始，先前各候选 FAIL 不改写。本轮仅记录 system 安装；CAS 的并行提交保留，未同步 Linear。
