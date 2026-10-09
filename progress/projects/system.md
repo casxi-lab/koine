@@ -27,7 +27,30 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M04 MMU 与有界内存分配实机子项通过
+## 当前检查点：内核平台资源接入
+
+2026-10-08（America/Los_Angeles），system 提交 `b922af1a8f6ac3c68e6034681d47c83df32c58e4`，分支 `feat/user-address-spaces`。**主机验证和单核 QEMU 内核集成 PASS；Pi5 完整内核与本轮新探针的实机运行 NOT RUN。** M04/M05/R01/System 均保持 IN PROGRESS。
+
+实现 `platform::MemoryPlan` / `Devices`，将完整64位RAM图、至多128MiB连续受管窗口、镜像/BSS/栈/DTB存储、固件保留区和三个UART/GIC窗口作为有界校验描述。排除范围向外扩展到4KiB整页；跨RAM空洞或bank边界、启动存储与固件同页冲突、设备重叠RAM、溢出及超容量输入均拒绝。reusable保留区仍排除，容量限制不截断已发现的高RAM。
+
+内核启动描述只发布一次并保持不可变，页表、临时分配验证、持久页分配器及EL0物理页清零共同消费；设备树与固定地址、INTID27、冷缓存/页表启用策略移入virt BSP。内核另检查完整镜像已列入启动保留区、诊断高页的大小与对齐，以及每个设备的实际转换和Device属性。`MemoryPlan::from_pi5` 仅投影已发现的Pi5内存信息；不自动选择Pi5入口或IRQ实现。
+
+| 验证范围 | 结果与收据 |
+| --- | --- |
+| Rust | 常规439项 PASS，新增15项覆盖资源边界、实际分配排除和Pi5投影；4项显式固定固件夹具 PASS |
+| 格式/静态检查 | fmt、主机Clippy、包含全部3个目标二进制的Clippy PASS；英文技术文档链接及空白检查 PASS |
+| Python | 完整288项 PASS，覆盖当前普通内核与Pi5重建制品 |
+| 普通内核 QEMU | 最终同一ELF共43次启动 PASS：smoke/runtime/irq/userspace/context/scheduler/budget/join/quota/capabilities/ipc各3次，memory/foundations各5次 |
+| 共享入口机制 | 7组 PASS，包含EL1、EL2、Secure→NS、高地址及三个拒绝场景；`artifacts/boot-entry/20261009T060219.431786Z/summary.json`，对应ELF SHA256 `b92485758d9af78711105746d43d188252fc30c9e9f7ffa0cccb2268b4214f0d` |
+| 普通内核身份 | build-id `77ca50b2a8bc398174a7342365b6a43ebcdadbff`；ELF SHA256 `07ff3bf5fcbd9e09c74c8cecc1393fb73d5db4d1df5d4afc662dcb7981d1cca7` |
+| 新Pi5制品 | 交叉构建/制品检查 PASS；build-id `538166209525b1faa47de21c642b93a6519b4b3c`；ELF SHA256 `72c36392d0a789371819c95c790a27624300a21ee1abd6007ddd720070b4797c`；raw SHA256 `0398d428837e01dd1d6c43e664415e11615f9800764e8e9d50ce1826dc2e3c33`；硬件 NOT RUN |
+| 联合收据 | `artifacts/platform-validation/20261009T060447Z/summary.json`，SHA256 `5a6a1fe9503a0195808aa670f3c5e25e1fd182a01694869e2be3811639a3d493`；同目录保存逐命令日志、源码哈希和冻结ELF/raw |
+
+普通内核仍是QEMU virt/Cortex-A76、单CPU、128MiB低RAM分配窗口，缓存开启；高RAM只作临时映射诊断。Pi5投影测试使用合成bank布局及源DTB经overlay合成的占位RAM，不能替代实机容量或新内核验证。实机PASS继续只适用于下述`8f6939e`镜像；本轮未接串口、未替换microSD、未同步Linear。
+
+下一步集成Pi5完整内核的入口/链接布局、持续物理计数器与INTID30服务；先审计现有原子操作及缓存假设，避免直接沿用virt的冷缓存策略。随后进行新目标的模拟验证、制品审核，再形成独立硬件候选。EL0工作负载、持续调度/IPC、完整内核、cache/DMA/SMP、PCIe/RP1均需要各自的Pi5验收。
+
+## 已验收检查点 M04 MMU 与有界内存分配实机子项通过
 
 2026-10-08（America/Los_Angeles），system 提交 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`，分支 `feat/user-address-spaces`。**软件验证 PASS；本镜像三次完整实机冷启动及三个新鲜双向回显 PASS**。每轮均由用户确认断电、指示灯熄灭，重新打开采集并确认端口后再请求上电。新镜像独立验收，此前 GIC/定时 IRQ 的三轮硬件结果仍绑定旧镜像。M04/M05/R01/System 均保持 IN PROGRESS。
 

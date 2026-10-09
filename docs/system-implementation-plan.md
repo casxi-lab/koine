@@ -88,7 +88,9 @@ M03 实际边界：固定容量元数据的显式页/堆 API、所有者/代次�
 
 依赖和寄存器来源按 ADR-0004 核实。最小EL2/UART、EL1/FDT与GIC/物理定时IRQ/可返回异常的各自三轮真机子项均已通过，详见[项目记录](../progress/projects/system.md)。IRQ联合收据为 `casxi-system/artifacts/pi5-irq-hardware/20261009T043336Z/summary.json`。固件更新后的RAM图合计8GiB减4MiB空洞，不能把源DTB的640MiB占位范围当作实机RAM，也不推断空洞用途。
 
-MMU、页权限与有界内存分配有限探针 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6` 已通过Rust424/固件夹具4/Python288/共享QEMU7组，以及独立的三次实机冷启动和三个新鲜回显。实机40位PA、11张页表，5次精确故障、3次TLBI、32KiB页池、8KiB临时堆及`0x100000000`处一页读写通过；缓存关闭。预验证收据见 `casxi-system/artifacts/pi5-mmu-validation/20261009T050220Z/summary.json`，硬件联合收据见 `casxi-system/artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`。下一步梳理完整内核的Pi5平台接口与集成，先保持缓存关闭并模拟验证；完整RAM读写、缓存、EL0工作负载、完整内核与PCIe/RP1仍待独立验收，M04保持IN PROGRESS。
+MMU、页权限与有界内存分配有限探针 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6` 已通过Rust424/固件夹具4/Python288/共享QEMU7组，以及独立的三次实机冷启动和三个新鲜回显。实机40位PA、11张页表，5次精确故障、3次TLBI、32KiB页池、8KiB临时堆及`0x100000000`处一页读写通过；缓存关闭。预验证收据见 `casxi-system/artifacts/pi5-mmu-validation/20261009T050220Z/summary.json`，硬件联合收据见 `casxi-system/artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`。完整RAM读写、缓存、EL0工作负载、完整内核与PCIe/RP1仍待独立验收，M04保持IN PROGRESS。
+
+`b922af1a8f6ac3c68e6034681d47c83df32c58e4` 已接入统一平台资源契约：完整内核的页表、分配器与用户态物理后端共用有界校验后的RAM/保留区/设备描述，virt设备树发现与缓存策略归BSP；Pi5投影仅有主机与固定固件夹具测试。Rust439/固件夹具4/Python288、最终普通内核43次QEMU启动和共享机制7组PASS，联合收据 `casxi-system/artifacts/platform-validation/20261009T060447Z/summary.json`。下一步接入Pi5完整入口/链接布局、持续物理计数器与INTID30服务，并审计内核原子操作与缓存假设；Pi5沿用缓存关闭探针基线，缓存开启需要独立验证。完整内核仍选择virt，新Pi5重建制品硬件NOT RUN。
 
 
 ## M05：微内核机制与首个用户态服务
@@ -183,4 +185,4 @@ M07 中 Python/形式化部分的完成条件是 PY、PF-C、PF-R、PF-K 在已�
 
 每份结果记录平台/固件/工具链/引擎版本、样例/依赖摘要、ABI/协议版本、RAM 限额、峰值堆/栈/存储、计时来源、退出原因、取消与回收行为。真实 GUI 可操作、QEMU 隔离通过和设备性能分别记录；固定 icount 结果不换算为真机速度。
 
-M02/M03及M05-0/A/B/C已完成各自限定主机/单核QEMU验收，详见项目记录。M05-E仍为IN PROGRESS，Thread/Endpoint capability、标量ABI v0和有界call/reply子项PASS；后续推进notification/等待集成、消息权限转授、共享缓冲及同步预算转借。M04最小UART、EL1/FDT、GIC/定时IRQ与MMU/有界分配各自有限真机子项PASS，当前步骤与精确镜像身份以上文和项目记录为准。历史回归不自动转移到新ELF；普通内核本轮重建哈希与既有验收相同，未重复运行旧测试。M04/M05/R01保持IN PROGRESS，真实Python和形式化引擎/资源样例尚未完成，开始移植时再建对应仓库与Project。
+M02/M03及M05-0/A/B/C已完成各自限定主机/单核QEMU验收，详见项目记录。M05-E仍为IN PROGRESS，Thread/Endpoint capability、标量ABI v0和有界call/reply子项PASS；后续推进notification/等待集成、消息权限转授、共享缓冲及同步预算转借。M04最小UART、EL1/FDT、GIC/定时IRQ与MMU/有界分配各自有限真机子项PASS，当前步骤与精确镜像身份以上文和项目记录为准。平台资源接入后的普通内核已对最终新ELF重跑43次QEMU启动；实机结果仍只绑定已验收旧探针，不转移到本轮Pi5重建制品。M04/M05/R01保持IN PROGRESS，真实Python和形式化引擎/资源样例尚未完成，开始移植时再建对应仓库与Project。
