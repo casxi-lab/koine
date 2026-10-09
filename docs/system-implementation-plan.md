@@ -1,8 +1,8 @@
 # 底层系统实现计划
 
-2026-10-08 根据 [CAP-01–22 产品目标](product-goals.md) 细化。本文规定实现顺序与验收依赖；接口语义以 [应用平台设计](application-platform.md) 为准，实际进度以 [System 项目记录](../progress/projects/system.md) 为准。原规划已于本日推进：M02/M03 及 M05-0 完成各自限定主机/QEMU 验收；M05-A 的 EL0/SVC/隔离及动态资源生命周期已完成限定主机/QEMU 验收；M05-C 完整上下文已完成限定主机/QEMU 验收；M05-B COMPLETE / PASS，抢占/等待、周期预算、join 及四域父子额度约束已通过限定单核、固定链接负载的模拟验收；M05-E IN PROGRESS，Thread/Endpoint capability、标量 ABI v0 与有界 call/reply 子项 PASS；D/F/G 与 M04/M06/M07 仍为 NOT RUN，详见项目记录。
+2026-10-08 根据 [CAP-01–22 产品目标](product-goals.md) 细化。本文规定实现顺序与验收依赖；接口语义以 [应用平台设计](application-platform.md) 为准，实际进度以 [System 项目记录](../progress/projects/system.md) 为准。原规划已于本日推进：M02/M03 及 M05-0 完成各自限定主机/QEMU 验收；M05-A 的 EL0/SVC/隔离及动态资源生命周期已完成限定主机/QEMU 验收；M05-C 完整上下文已完成限定主机/QEMU 验收；M05-B COMPLETE / PASS，抢占/等待、周期预算、join 及四域父子额度约束已通过限定单核、固定链接负载的模拟验收；M05-E IN PROGRESS，Thread/Endpoint capability、标量 ABI v0 与有界 call/reply 子项 PASS；M04 IN PROGRESS，最小 EL2 启动/UART 真机三次冷启动及回显 PASS；EL1/FDT 候选已通过主机和通用入口模拟，EL1/FDT 子项三次实机冷启动与三个新鲜回显 PASS；D/F/G 与 M06/M07 仍为 NOT RUN，详见项目记录。
 
-硬件基线已按 [ADR-0004](decisions/0004-raspberry-pi-5-platform.md) 改为 Raspberry Pi 5，RAM SKU 暂未确定。当前 QEMU virt/Cortex-A76 配置验证通用 AArch64 机制；不是 Pi 5 板级模拟。
+硬件基线已按 [ADR-0004](decisions/0004-raspberry-pi-5-platform.md) 改为 Raspberry Pi 5，已确认8GB、27W电源和主动散热。当前 QEMU virt/Cortex-A76 配置验证通用 AArch64 机制；不是 Pi 5 板级模拟。
 
 微内核决策见 [ADR-0005](decisions/0005-rust-microkernel.md)，机制与恢复契约见 [微内核架构](microkernel-architecture.md)。M00–M03 的历史结果不扩大，M04–M07 按新保护域设计实施。
 
@@ -45,7 +45,7 @@ flowchart TD
   REAL --> DEVICE
 ```
 
-编号不是严格串行日期：M05 的 QEMU 工作不必等 M04 上板。M07 的依赖分析和小样例移植提前穿插，避免把所有可行性问题留到末尾；真实组件工作开始时再创建其仓库/Project。暂不开展采购、写卡或新组件实现。
+编号不是严格串行日期：M05 的 QEMU 工作不必等 M04 上板。M07 的依赖分析和小样例移植提前穿插，避免把所有可行性问题留到末尾；真实组件工作开始时再创建其仓库/Project。M04 已获用户授权完成首次制卡与最小串口实机验证；后续更新仍核对具体目标卡及候选制品，不新增采购或其他组件仓库。
 
 M05 可以先交付可修改的实验 ABI v0；M06 的文件/PAL 最小切片也可先于其他服务原型。先用这些接口运行真实候选样例，再形成稳定 ABI/协议基线，不要求在没有底层服务时证明完整移植可行。
 
@@ -86,7 +86,7 @@ M03 实际边界：固定容量元数据的显式页/堆 API、所有者/代次�
 4. 记录供电/散热条件、固件/镜像/工具链及重复上电结果；真机测试独立于 QEMU。加入构建标识、匹配 ELF 的离线符号化和故意故障定位；核对 CPU 修订及适用 errata，维护待核实项。完整 USB、显示、存储、网络和 SMP 按实际需求后续实施，最小 GPIO 通过不能代替它们。
 5. 本阶段可用受信临时 EL1 UART/PCIe/RP1 驱动，但独立标注设备资源/初始化/复位边界；不能验收为用户态故障隔离。M06 真机迁移同时依赖 M04 与 M05，交接证明旧驱动停止访问、新驱动唯一拥有资源。缓存开启在新工作包验收，不回写 M03；GPIO 不使用的 DMA 专项在首次 DMA 设备接入前完成。
 
-依赖和寄存器来源按 ADR-0004 核实；本轮不编写 BSP，不写入镜像或进行电气连接。
+依赖和寄存器来源按 ADR-0004 核实。当前最小 EL2 启动/UART 真机子项已通过；EL1/FDT 候选已实现共享 EL2→EL1/直接 EL1 入口和有界物理 DTB 读取，在主机与通用 QEMU 入口上验证。内存报告保留64位 RAM 和固件保留区，排除镜像/栈/DTB，不启用分配器或 MMU。动态保留区默认拒绝；探针专用 overlay 仅禁用 `/reserved-memory/linux,cma`，已验证固定上游 C1/D0 树的处理，不能把其640MiB占位范围当作实机8GB地图。候选已提交为 `aa244885e8e861b8e785da5996635c87eaea67dd`；普通 FDT 调用链栈审查通过，64KiB中占27776字节、余37760字节，不是全程序最坏栈形式化证明。既有 CASXI 卡已完成8文件更新与只读回读并安全弹出，旧7文件已备份，未格式化。三轮实际 EL2→EL1、54MHz物理计数器、有界 DTB/RAM 报告及各轮新鲜 UART 回显已通过；固件报告三段 RAM 合计8GiB减4MiB空洞，未判断空洞用途，分配器及完整 RAM 测试未开启。联合实机收据见 `casxi-system/artifacts/pi5-el1-hardware/20261009T034808Z/summary.json`；下一门为 BCM2712 GIC/定时 IRQ 与可返回异常。Pi 5 MMU、完整内核与 PCIe/RP1 仍 NOT RUN，M04整体保持 IN PROGRESS。
 
 ## M05：微内核机制与首个用户态服务
 
@@ -180,7 +180,7 @@ M07 中 Python/形式化部分的完成条件是 PY、PF-C、PF-R、PF-K 在已�
 
 每份结果记录平台/固件/工具链/引擎版本、样例/依赖摘要、ABI/协议版本、RAM 限额、峰值堆/栈/存储、计时来源、退出原因、取消与回收行为。真实 GUI 可操作、QEMU 隔离通过和设备性能分别记录；固定 icount 结果不换算为真机速度。
 
-M02/M03 及 M05-0/A/B/C 已完成各自限定主机/单核 QEMU 验收，详见项目记录。M05-E IN PROGRESS，逐进程 Thread/Endpoint capability、标量 ABI v0 与有界 call/reply 子项 PASS；完整回归 Rust399/Python229/QEMU43 PASS。下一步继续notification与等待集成，之后实现消息权限转授、共享缓冲及同步预算转借。M05 与 R01 仍 IN PROGRESS；M07 RT-00/01 可并行，M04 仍待硬件条件确认。真实引擎/资源样例尚未完成，开始移植时再建对应仓库与 Project。
+M02/M03 及 M05-0/A/B/C 已完成各自限定主机/单核 QEMU 验收，详见项目记录。M05-E IN PROGRESS，逐进程 Thread/Endpoint capability、标量 ABI v0 与有界 call/reply 子项 PASS；完整回归 Rust399/Python229/QEMU43 PASS。下一步继续notification与等待集成，之后实现消息权限转授、共享缓冲及同步预算转借。M05 与 R01 仍 IN PROGRESS；M07 RT-00/01 可并行。M04 硬件配置已确认且最小 EL2/UART 真机子项 PASS；EL1/FDT 子项三次实机冷启动与三个新鲜 UART 回显 PASS，完整内核与完整 RAM 读写未验收。当前候选 Rust409、真实固件夹具2、Python279、共享入口 QEMU2、普通内核 memory5/smoke3 PASS；候选启动卡更新及回读 PASS，预验证汇总见 `casxi-system/artifacts/pi5-el1-validation/20261009T033401Z/summary.json`；历史43次全量回归不代替当前 ELF 的本轮相关回归。真实引擎/资源样例尚未完成，开始移植时再建对应仓库与 Project。
 
 ## 实现依据
 

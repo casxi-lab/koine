@@ -13,7 +13,7 @@
 | system/M01 | M01 · 单调时钟与协作循环 | COMPLETE | QUALIFIED：主机逻辑与固定 icount 模拟 PASS；原宿主时间派生模式 FAILED，根因待查；不代表硬件时序 |
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
-| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2 启动/UART 真机子项 PASS：同一探针三次冷启动、构建/入口/私有内存检查与三个新鲜双向回显；完整 EL1 内核、计时/中断/RAM 图/MMU、PCIe/RP1 GPIO 仍待验收 |
+| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2 启动/UART 真机子项 PASS：同一探针三次冷启动、构建/入口/私有内存检查与三个新鲜双向回显；EL1/FDT 子项三次真机冷启动与三个新鲜回显 PASS；完整 EL1 内核、定时 IRQ/异常返回、RAM 分配与读写、MMU、PCIe/RP1 GPIO 仍待验收 |
 | system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；notification/转授/共享缓冲/预算转借待实现；D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
@@ -27,7 +27,46 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M04 最小启动与 UART 真机子项通过
+## 当前检查点 M04 EL1 入口与 DTB 三次实机验收通过
+
+2026-10-08（America/Los_Angeles），system 分支 `feat/user-address-spaces`，提交 `aa244885e8e861b8e785da5996635c87eaea67dd`；以下结果绑定该提交与候选构建身份。M04 IN PROGRESS；此前最小 EL2/UART 的三次冷启动与三个新鲜回显 PASS 保留。**EL1/FDT 子项三次实际冷启动及三个独立新鲜双向 UART 回显 PASS**。各轮之间用户确认断电且指示灯熄灭；本子项通过不关闭 M04。实际硬件结果与共享入口 QEMU 结果分开记录。
+
+候选实现共享 EL2→EL1/直接 EL1 入口，进入 EL1h、建立独立异常向量、关闭转换/缓存与 FP/SIMD、屏蔽异常，并检查物理计数器可读且推进。DTB 只接受固件参数 `0x200000`：先读取40字节头，再核对40..128KiB长度和结构；要求固定固件 RAM 在读取期间不可变，不解引用任意地址。纯解析层核对 Pi 5/BCM2712 compatible、两 cell 根地址/长度、64位 RAM 范围与静态保留区，保留 no-map/reusable 语义，排除完整镜像/栈及 DTB。报告不启动分配器，不建立页表，不启用中断或普通内核服务。
+
+固定上游树包含334个符号属性和32字符厂商属性名；解析器改为有界512属性/64字符兼容，并补边界反例。原始 C1/D0 树的动态 `linux,cma` 继续返回 `DynamicReservation`。新增专用 overlay 只把该节点 `status` 设为 `disabled`，不删除 ATF 或其他保留区；C1、D0、C1加官方D0 overlay 三条路径均核对。上游 RAM `0..0x28000000` 是640MiB占位描述；三轮实机均读取到相同的固件更新后三段 RAM 与保留区，具体范围见下文。分配器关闭，可分配性及完整 RAM 读写测试仍 NOT RUN。
+
+| 验收 | 本轮结果与边界 |
+| --- | --- |
+| Rust 主机 | 409 PASS；另两个显式真实固件夹具测试 PASS，覆盖原始树拒绝动态 CMA、三个合并树的占位 RAM/ATF/镜像/DTB 排除；真实夹具不静默跳过 |
+| Python | 279 PASS；覆盖现有协议、制品、启动包、串口及新增 overlay/入口验证逻辑 |
+| 共享启动入口 | QEMU virt/Cortex-A76 两次 PASS：EL2→EL1、直接 EL1，核对控制寄存器和计数器；收据 `artifacts/boot-entry/20261009T033313.960864Z/summary.json` |
+| 普通 QEMU 内核相关回归 | memory5 PASS：`artifacts/qemu-memory/20261009T033335.407560Z-57053/summary.json`；smoke3 PASS：`artifacts/qemu-smoke/20261009T033336.978597Z-56924/summary.json`；本次未重跑历史43次全套 |
+| 候选制品 | Pi 5 ELF/raw/config 与启动包已生成并检查；raw 40968字节，入口 `0x80000`，image_end `0x9c000`，三个装载段，64KiB启动栈 |
+| 栈审查 | PASS：审计发现接入 FDT 后旧16KiB栈会溢出，候选扩为64KiB；最终普通 FDT 调用链27776字节，剩余37760字节；不是全程序最坏栈形式化证明 |
+| 启动卡更新 | PASS：既有 CASXI 卡 UUID 核对，旧7文件备份至主机，8个新文件哈希核对、只读重新挂载回读、安全弹出；未格式化 |
+| 实机重复性 | PASS：三次冷启动的实际 EL2→EL1 控制状态、计数器访问/推进、有界固件 RAM/保留区报告，以及各轮独立新鲜 UART 回显；限所列探针/硬件/固件范围 |
+
+候选 Pi 5 build-id `65c1ec4ec3eebf4812065a386781e16b5ad326be`，ELF SHA256 `dc0ae87d460a45c24db4e47ba46e81a64a3338762fc5c58b5200099d989caeeb`，raw image SHA256 `ced923644fdad105f06f731e542bcbe803bbb7de6625490c93b5ec5236dd298c`。启动包 `artifacts/pi5-boot/20261009T033401Z-a12a1abe/` 的 `bundle.json` 固定文件、overlay与工具身份，`hardware_acceptance=NOT_RUN`、新候选 `eeprom_compatibility=NOT_VERIFIED`；旧镜像对已测 EEPROM 的结论不自动转移。真实固件夹具目录 `artifacts/pi5-overlay-validation/20261009T033126Z-87479eea/`，上游来源继续由 `boot/pi5-probe/firmware.lock.json` 固定。
+
+预验证汇总收据 `artifacts/pi5-el1-validation/20261009T033401Z/summary.json`。已在匹配原 CASXI 卷 UUID 的 microSD 上更新启动文件，操作仅覆盖经核对的启动包，不重分区、不格式化；旧7文件保存在 `artifacts/sd-card/20261009T034004Z/previous-boot/`。本轮8文件经写入及只读重新挂载后的哈希复核，已安全弹出；收据 `artifacts/sd-card/20261009T034004Z/summary.json` 为 `VERIFIED_AND_EJECTED`，记录源码提交与候选包，`hardware_boot=NOT_RUN`。
+
+联合实机收据 `artifacts/pi5-el1-hardware/20261009T034808Z/summary.json`，原始启动与每次回显均单独保留。三份启动日志各7826字节、SHA256不同，EL2→EL1、控制状态、80588字节 DTB/RAM图、构建标识与 READY 一致；物理计数器报告54MHz，推进12/25/12 ticks，此频率不代表 CPU 时钟。每轮新鲜随机38字节 ASCII 挑战不同，均 TX39/RX69 字节；启动、回显和制品身份已独立复核。
+
+| 轮次 | 启动目录（`artifacts/hardware-uart/`） | 回显目录（`artifacts/hardware-echo/`） | 启动原始 SHA256 |
+| --- | --- | --- | --- |
+| 1 | `20261009T034117Z-fd5c85455fa5` | `20261009T034236Z-8a828ce8` | `d5e7af894dd59f0d6b5ecac503507857419fe2b2f279b4ebb58e781fe273dc4d` |
+| 2 | `20261009T034521Z-a53a40f6314b` | `20261009T034616Z-153d6e2e` | `d155391da433f48afcdcd8e5a7374c30845c37a7ea698e0156c956b398d28ebe` |
+| 3 | `20261009T034643Z-0f84a213a52f` | `20261009T034808Z-9a366f7b` | `032a984035da904ecb12ef47705d64fe91926bb11199a71ad86918bf57b7a9b5` |
+
+每份启动目录内 `boot-audit.json` 为 PASS，每份回显目录内 `summary.json` 为 PASS。各采集/回显工具均关闭端口，`tcsetattr` 恢复设置调用成功；没有独立回读验证恢复后的属性。三轮之间的断电和指示灯熄灭由用户逐轮确认；最后一次已确认上电，结束后已告知可断电，未收到最终断电确认。
+
+实机 FDT 长80588字节，报告的三个 RAM 半开区间为 `[0x0, 0x3fc00000)`、`[0x40000000, 0x100000000)`、`[0x100000000, 0x200000000)`，合计8585740288字节，即8GiB减4MiB空洞；未将这些地址区间直接转成可分配权限，也未判断空洞用途。固件保留区为 ATF `[0x0, 0x80000)`，以及位于该空洞的 `[0x3fd231e0, 0x3fd2321e)` 共62字节；两者 no-map=true、reusable=false。镜像/BSS/栈 `[0x80000, 0x9c000)` 与 DTB `[0x200000, 0x213acc)` 均单独排除；分配器和 MMU 未开启，未做完整 RAM 读写或完整内核验收。制卡和预验证收据保留生成时的 NOT_RUN 快照，不用后续结果改写原始记录。
+
+普通 QEMU ELF 因通用 FDT 解析变更而变化：SHA256 `ee01b871169fa39bb9317caaa35a81a5d7726ba58fe5c1709f7eba497b011e37`，build-id `e4fafd89c0ecfdccf7042d0dde9c52b666b9ad28`。历史 M05-E 的43次完整回归仍绑定其原始 ELF；本轮只声明上表8次相关回归，外加独立共享入口夹具2次。
+
+本轮三次短测试结束，未据此声明长时间稳定性或完整 BSP 通过。下一步核对 BCM2712 GIC/定时 IRQ 路径并实现可返回异常，之后推进 MMU、完整内核和 PCIe/RP1 最小 GPIO；这些后续真机能力仍 NOT RUN。M04、M05、R01 与整个 System Project 均不关闭；本次未同步 Linear。
+
+## 已验收检查点 M04 最小启动与 UART 真机子项通过
 
 2026-10-08（America/Los_Angeles），**三次用户确认的断电上电，以及每次启动后的独立新鲜 UART 回显均 PASS**。范围为 `casxi-pi5-probe` 的单核 EL2 入口、私有 BSS/data/栈初始化和轮询 UART10。M04 整体仍 IN PROGRESS，M05/R01 不关闭；完整 EL1 内核没有在 Pi 5 运行。
 

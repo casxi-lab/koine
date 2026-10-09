@@ -1,28 +1,31 @@
 # 当前工作区
 
-- 更新时间：2026-10-08（America/Los_Angeles）
-- 根目录：`/Users/erthoaers/Documents/Calculator`
+- 更新时间：2026-10-08（America/Los_Angeles）；根目录 `/Users/erthoaers/Documents/Calculator`
 - 协调仓库 `casxi-build`，分支 `docs/component-repository-standards`
-- 实现仓库 `casxi-system`，分支 `feat/user-address-spaces`，HEAD `e720ec8a8e2b7f02697ce4e9529d941e6927b062`
-- [System 项目](projects/system.md) IN PROGRESS；M05-0/A/B/C COMPLETE / PASS，均限各自已验证的主机与单核 QEMU 范围。
-- M05 整体 IN PROGRESS；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；D/F/G、M06/M07 仍 NOT RUN；M04 最小 EL2 启动/UART 真机子项 PASS（三次冷启动与新鲜回显），其余板级验收未完成。[R01](milestones/M01-system.md) 保持 IN PROGRESS / QUALIFIED，Pi 5 完整 BSP 尚未验收。
+- 实现仓库 `casxi-system`，分支 `feat/user-address-spaces`，HEAD `aa244885e8e861b8e785da5996635c87eaea67dd`
+- [System 项目](projects/system.md) IN PROGRESS；M04/M05 IN PROGRESS，[R01](milestones/M01-system.md) IN PROGRESS / QUALIFIED。
+- M05-0/A/B/C COMPLETE / PASS，仅各自限定主机/单核 QEMU 范围；E 的 Thread/Endpoint capability、标量 ABI、有界 call/reply 子项 PASS。D/F/G、M06/M07 仍 NOT RUN。
 
-## 当前实现与验收
+## 当前检查点
 
-单 Cargo package，按 `src/` 功能目录组织；先 QEMU virt/Cortex-A76/单核，再适配 Pi 5。已有 MMU/WBWA cache、GICv2/定时 IRQ、FDT、显式页/堆 API、持久对象池与有界诊断。真实 EL0 Process/Thread 绑定动态页表、ASID、私有数据及用户/内核栈；每域 88 页，最多四域。完整 GPR/TLS/FP/SIMD 上下文支持暂停/恢复。IRQ/SVC 只访问复制状态，硬件返回永久根/启动栈后才修改所属资源。
+M04 **EL1 入口、有界 FDT 与 UART 子项 PASS：三次实机冷启动、三个新鲜回显**。Pi 5 8GB、27W电源、主动散热；Waveshare USB TO TTL (D)/FT232RNL，专用三针 UART、3.3V 档。EEPROM `66f33f7e`、默认 BL31 未更新。此前 EL2/UART 的三次冷启动验收保留为独立历史结果。
 
-调度已支持抢占轮转、睡眠/唤醒、三类优先级、周期 CPU 预算、父子额度与超用债务，以及退出观察和 join。新增持久逐进程 Thread capability 表与 `svc #0` 标量 ABI v0，调用者由实际分派域确定，支持查询、同空间受限派生、关闭、跨空间派生链撤销和终止。强引用及关闭祖先记录阻止对象提前回收；退出/故障/强杀时显式关闭本地表，自我终止不恢复用户执行。端点消息支持双字call/receive/reply、一次性回复、绝对超时/受信取消/死亡与关闭清理，8个call槽与8个receive槽独立保留。真实EL0返回x0–x5；立即接收不阻塞，待定操作接入拥有者等待。代码仍固定链接、每进程单线程；没有一般应用装载。
+每轮从 EL2 进入 EL1，控制状态和构建标识一致；物理计数器54MHz，推进12/25/12 ticks。固件 DTB 为80588字节，三段 RAM 合计8585740288字节（8GiB减4MiB空洞），两段固件保留区及镜像/栈/DTB排除一致；未推断空洞用途。分配器、MMU和完整 RAM 读写测试均未开启。
 
-完整回归 Rust399、Python229、同一ELF的QEMU43次启动 PASS。IPC专项3次启动×2轮，186次请求（42次即时预期拒绝）、120次完成（72唤醒+48立即接收）、6576次抢占，含12次忙服务精确deadline IRQ。144对IPC进程/线程回收，与 `| } { ] [ > + &` 交错合计696对，free_before=free_after=131301376，端点/记录/引用/权限/等待/执行资源归零。完整收据 `artifacts/ipc-validation/20261009T013804Z/summary.json`，专项 `artifacts/qemu-ipc/20261009T013850.892074Z-44317/summary.json`；身份、审计与限制见[项目记录](projects/system.md)。
+探针 build-id `65c1ec4ec3eebf4812065a386781e16b5ad326be`；完整实机收据 `artifacts/pi5-el1-hardware/20261009T034808Z/summary.json`。候选已提交，microSD更新8文件并只读回读，旧7文件备份，未格式化；制品/启动包/每轮日志、回显及哈希详见[项目记录](projects/system.md)。三次短测试不代表长期稳定性或完整 BSP 验收。
 
-工具链/编辑器/符号工具在 `980e85c` 提交；当前 system 修改已提交。测试环境为 stable 配置选择的 Rust1.99.0、QEMU11.1.2、仓库 venv Python3.14.8。旧轮转夹具对短 SVC/复制使用受控的定时器输出屏蔽分派；四域及新 capability 夹具保持正常定时 IRQ。采样进展和预算账目不构成硬实时或 Pi 5 性能保证。
+软件验证：Rust409、两个显式真实固件夹具、Python279 PASS；共享入口 QEMU2、当前普通内核 memory5/smoke3 PASS。历史 M05-E 的43次完整回归绑定旧 ELF，本轮未重跑全套。64KiB栈的普通 FDT 调用链审查为27776字节、余37760字节；不是全程序最坏栈形式化证明。
 
-M04 准备：新增特性门控 `casxi-pi5-probe`，仍为单 Cargo package；独立入口/链接、固件 UART10 分频交接、有界输出和回显。Rust399、新增 Python43（制品20/启动包6/串口17）、双 binary target Clippy 与 QEMU smoke3 PASS；QEMU ELF 与上述 M05 基线逐字节相同。准备收据 `artifacts/pi5-preparation/20261009T025434Z/summary.json`；启动包 `artifacts/pi5-boot/20261009T025434Z-ce257cc3/`。之后已获用户清除授权，128GB microSD 完成 MBR/FAT32 制卡、7文件哈希及只读重新挂载回读，已安全弹出；收据 `artifacts/sd-card/20261009T030330Z/summary.json`。随后完成三次真机启动与三个新鲜串口挑战，均 PASS；联合收据 `artifacts/pi5-hardware/20261009T031729Z/summary.json`，细节见[项目记录](projects/system.md)。
+串口工具已关闭端口，恢复设置调用成功，未独立回读设置。最后确认状态为 Pi 5 上电；已告知用户可断电，尚未收到最终断电确认。
 
-## 复现与下一步
+## 下一步与边界
 
-system 使用本仓 `.venv`；执行 README 的格式、主机测试、构建和十三组 QEMU 测试。新增 `.venv/bin/python tests/qemu_ipc.py` 与 `tests/test_ipc_protocol.py`；原有十二组独立回归。IPC诊断使用 `:`，原 `!` BRK 保留。
+下一项推进 BCM2712 **GIC、定时 IRQ 与可返回异常**，先核对真实 DTB/寄存器路径并保留模拟验证；Pi 5 MMU、完整内核与 PCIe/RP1 最小 GPIO 仍 NOT RUN。当前仍是独立探针，不能把 QEMU virt/Cortex-A76 当作 Pi 5 BSP。
 
-当前 **M04 最小启动/UART 真机子项通过**：Pi 5 8GB、27W 电源、主动散热、Waveshare USB TO TTL (D) 三针线/3.3V，三次用户断电重启和新鲜回显均 PASS。CPU Cortex-A76 r4p1，固件以 EL2 进入，DTB=`0x200000`，UART 继承分频24/0；BSS/data与相同构建标识均核对。EEPROM `66f33f7e`（2026-05-11）、BL31 `v2.6-240-gfc45bc492`，未更新 EEPROM。下一步适配 **EL2→EL1 入口、真实 DTB/RAM 保留区与 GIC/定时器/异常**，逐项验证后再接入完整内核及 RP1 路径。M05-E 后续继续 notification 与等待集成，再推进消息权限转授/失败回滚、共享缓冲、同步预算转借/优先级传播及性能门。已准入IPC不随capability close/revoke取消；端点关闭单独结束等待。取消仍为受信控制器操作，用户时钟/取消接口、每主体保留节点额度、控制表/IPC预留、映射/IRQ/DMA撤权排空未实现。E不关闭；之后推进D/F/G。RT-00/01尚未开始，M04完整BSP仍未完成；本次兼容性结论仅适用于已核对的EEPROM/启动包和最小探针。
+M05-E 后续为 notification/等待集成、消息权限转授/失败回滚、共享缓冲、同步预算转借/优先级传播及性能门。单 Cargo package，按 `src/` 功能目录组织；固定链接负载、每进程单线程，尚无通用应用装载。完整机制、资源限制和历史收据统一见[项目记录](projects/system.md)。
 
-[Embassy 调研](../docs/research/embassy-runtime.md) 已记录以供 CAS/服务层参考；候选集成 NOT RUN。Python 与本机形式化编译/运行/检查仍是必需目标。M01 原宿主时间模式 FAILED/根因待查保留；Zero2WH 准备结论不继承给 Pi 5。只有 build/system 两个本地仓库，无远程、其他空库或 submodule，已写入并校验 microSD，最小探针硬件启动/UART已通过，完整内核仍未上板。本次没有同步 Linear，已有记录见[管理记录](linear.md)。
+Python 与本地形式化编译/运行/检查仍为必需目标；RT-00/01 尚未开始。[Embassy 调研](../docs/research/embassy-runtime.md) 供后续 CAS/服务层参考，候选集成 NOT RUN。M01 原宿主时间模式 FAILED、根因待查；不以固定 icount 模拟替代硬件时序验收。
+
+工具链为 stable 选择的 Rust1.99.0、QEMU11.1.2、system `.venv` Python3.14.8；按 system README 复现。测试、原始日志与生成物留在 system，协调记录留在 build。
+
+只有 build/system 两个本地仓库，无远程、其他空库或 submodule；本次未同步 Linear，已有管理记录见[Linear 记录](linear.md)。
