@@ -1,6 +1,6 @@
 # 底层系统实现计划
 
-2026-10-08 根据 [CAP-01–22 产品目标](product-goals.md) 细化。本文规定实现顺序与验收依赖；接口语义以 [应用平台设计](application-platform.md) 为准，实际进度以 [System 项目记录](../progress/projects/system.md) 为准。原规划已于本日推进：M02/M03 及 M05-0 完成各自限定主机/QEMU 验收；M05-A 的 EL0/SVC/隔离及动态资源生命周期已完成限定主机/QEMU 验收；M05-C 完整上下文已完成限定主机/QEMU 验收；M05-B COMPLETE / PASS，抢占/等待、周期预算、join 及四域父子额度约束已通过限定单核、固定链接负载的模拟验收；M05-E IN PROGRESS，Thread/Endpoint capability、标量 ABI v0 与有界 call/reply 子项 PASS；M04 IN PROGRESS，最小 EL2 启动/UART 真机三次冷启动及回显 PASS；EL1/FDT 候选已通过主机和通用入口模拟，EL1/FDT 与GIC/定时IRQ/异常返回各自三次实机冷启动与三个新鲜回显 PASS；MMU/有界分配候选软件PASS、实机NOT RUN；D/F/G 与 M06/M07 仍为 NOT RUN，详见项目记录。
+2026-10-08 根据 [CAP-01–22 产品目标](product-goals.md) 细化。本文规定实现顺序与验收依赖；接口语义以 [应用平台设计](application-platform.md) 为准，实际进度以 [System 项目记录](../progress/projects/system.md) 为准。原规划已于本日推进：M02/M03 及 M05-0 完成各自限定主机/QEMU 验收；M05-A 的 EL0/SVC/隔离及动态资源生命周期已完成限定主机/QEMU 验收；M05-C 完整上下文已完成限定主机/QEMU 验收；M05-B COMPLETE / PASS，抢占/等待、周期预算、join 及四域父子额度约束已通过限定单核、固定链接负载的模拟验收；M05-E IN PROGRESS，Thread/Endpoint capability、标量 ABI v0 与有界 call/reply 子项 PASS；M04 IN PROGRESS，最小 EL2/UART、EL1/FDT、GIC/定时IRQ/异常返回及MMU/有界分配各自有限探针均已通过软件验证、三次实机冷启动及三个新鲜回显；D/F/G 与 M06/M07 仍为 NOT RUN，详见项目记录。
 
 硬件基线已按 [ADR-0004](decisions/0004-raspberry-pi-5-platform.md) 改为 Raspberry Pi 5，已确认8GB、27W电源和主动散热。当前 QEMU virt/Cortex-A76 配置验证通用 AArch64 机制；不是 Pi 5 板级模拟。
 
@@ -88,7 +88,7 @@ M03 实际边界：固定容量元数据的显式页/堆 API、所有者/代次�
 
 依赖和寄存器来源按 ADR-0004 核实。最小EL2/UART、EL1/FDT与GIC/物理定时IRQ/可返回异常的各自三轮真机子项均已通过，详见[项目记录](../progress/projects/system.md)。IRQ联合收据为 `casxi-system/artifacts/pi5-irq-hardware/20261009T043336Z/summary.json`。固件更新后的RAM图合计8GiB减4MiB空洞，不能把源DTB的640MiB占位范围当作实机RAM，也不推断空洞用途。
 
-当前下一门为MMU、页权限与有界内存分配。候选 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6` 已通过Rust424/固件夹具4/Python288/共享QEMU7组，保留缓存关闭，限制低32KiB测试池与一个高RAM页；不映射全部RAM。候选启动卡已备份、更新、只读回读并弹出，实机NOT RUN。预验证收据见 `casxi-system/artifacts/pi5-mmu-validation/20261009T050220Z/summary.json`。完整RAM读写、缓存、EL0工作负载、完整内核与PCIe/RP1仍待独立验收，M04保持IN PROGRESS。
+MMU、页权限与有界内存分配有限探针 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6` 已通过Rust424/固件夹具4/Python288/共享QEMU7组，以及独立的三次实机冷启动和三个新鲜回显。实机40位PA、11张页表，5次精确故障、3次TLBI、32KiB页池、8KiB临时堆及`0x100000000`处一页读写通过；缓存关闭。预验证收据见 `casxi-system/artifacts/pi5-mmu-validation/20261009T050220Z/summary.json`，硬件联合收据见 `casxi-system/artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`。下一步梳理完整内核的Pi5平台接口与集成，先保持缓存关闭并模拟验证；完整RAM读写、缓存、EL0工作负载、完整内核与PCIe/RP1仍待独立验收，M04保持IN PROGRESS。
 
 
 ## M05：微内核机制与首个用户态服务
@@ -183,4 +183,4 @@ M07 中 Python/形式化部分的完成条件是 PY、PF-C、PF-R、PF-K 在已�
 
 每份结果记录平台/固件/工具链/引擎版本、样例/依赖摘要、ABI/协议版本、RAM 限额、峰值堆/栈/存储、计时来源、退出原因、取消与回收行为。真实 GUI 可操作、QEMU 隔离通过和设备性能分别记录；固定 icount 结果不换算为真机速度。
 
-M02/M03及M05-0/A/B/C已完成各自限定主机/单核QEMU验收，详见项目记录。M05-E仍为IN PROGRESS，Thread/Endpoint capability、标量ABI v0和有界call/reply子项PASS；后续推进notification/等待集成、消息权限转授、共享缓冲及同步预算转借。M04最小UART、EL1/FDT与GIC/定时IRQ各自有限真机子项PASS；MMU/有界分配候选软件PASS、实机NOT RUN，当前步骤与精确候选身份以上文和项目记录为准。历史回归不自动转移到新ELF；普通内核本轮重建哈希与既有验收相同，未重复运行旧测试。M04/M05/R01保持IN PROGRESS，真实Python和形式化引擎/资源样例尚未完成，开始移植时再建对应仓库与Project。
+M02/M03及M05-0/A/B/C已完成各自限定主机/单核QEMU验收，详见项目记录。M05-E仍为IN PROGRESS，Thread/Endpoint capability、标量ABI v0和有界call/reply子项PASS；后续推进notification/等待集成、消息权限转授、共享缓冲及同步预算转借。M04最小UART、EL1/FDT、GIC/定时IRQ与MMU/有界分配各自有限真机子项PASS，当前步骤与精确镜像身份以上文和项目记录为准。历史回归不自动转移到新ELF；普通内核本轮重建哈希与既有验收相同，未重复运行旧测试。M04/M05/R01保持IN PROGRESS，真实Python和形式化引擎/资源样例尚未完成，开始移植时再建对应仓库与Project。

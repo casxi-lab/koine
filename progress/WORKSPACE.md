@@ -8,17 +8,17 @@
 
 ## 当前检查点
 
-M04 MMU/页权限与有界页/堆分配候选 **软件 PASS，实机 NOT RUN**。system 提交 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`；build-id `9f798944be9a790e4df21325bb6739a922ddde87`。候选映射RX/RO/RW/NX、4KiB栈guard和高设备地址，验证5次精确内存故障、alias/TLBI、32KiB低RAM页/堆清零回收及可选高RAM一页；缓存关闭。原有GIC/定时IRQ与UART回显继续在MMU开启后执行。
+M04 MMU/页权限与有界页/堆分配探针 **软件 PASS，三次完整实机冷启动及三个新鲜回显 PASS**。system 提交 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`；build-id `9f798944be9a790e4df21325bb6739a922ddde87`。实机确认40位PA、11张页表、RX/RO/RW/NX、4KiB栈guard、5次精确故障与3次TLBI；32KiB低RAM页池和8KiB临时堆清零/回收、`0x100000000`处一页读写均通过。缓存关闭，GIC/定时IRQ与UART在MMU开启后继续通过。
 
 Rust424、4项固件夹具、Python288、格式/主机与目标Clippy，以及共享机制QEMU7组 PASS。普通内核重建ELF与旧验收哈希完全相同，复用旧memory5/smoke3收据，无新增启动。已审最大普通FDT链27936字节，64KiB栈；不宣称形式化最坏栈或坏SP恢复。
 
-预验证收据 `artifacts/pi5-mmu-validation/20261009T050220Z/summary.json`；启动包 `artifacts/pi5-boot/20261009T045747Z-faafc69b/`。用户确认断电后返回microSD；旧8文件备份，镜像/清单两文件更新，8文件只读回读PASS并弹出，收据 `artifacts/sd-card/20261009T050236Z/summary.json`。当前等待用户确认卡装回且保持断电，再开串口并请求上电。
+硬件联合收据 `artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`；三轮原始日志、精确审查与独立回显路径见[项目记录](projects/system.md)。预验证收据 `artifacts/pi5-mmu-validation/20261009T050220Z/summary.json`、启动包 `artifacts/pi5-boot/20261009T045747Z-faafc69b/`、8文件只读回读/弹出收据 `artifacts/sd-card/20261009T050236Z/summary.json` 均保留原始状态。此前空窗口和不完整日志没有计入三轮验收。
 
-Pi5 8GB、27W电源、主动散热、Waveshare USB TO TTL(D)/FT232RNL、专用三针UART/3.3V档；EEPROM `66f33f7e`与默认BL31未更新。旧IRQ镜像三次冷启动与三次回显PASS保留为独立结果，见[项目记录](projects/system.md)。当前新镜像硬件结果不继承旧镜像。
+Pi5 8GB、27W电源、主动散热、Waveshare USB TO TTL(D)/FT232RNL、专用三针UART/3.3V档；EEPROM `66f33f7e`与默认BL31未更新。串口已关闭，恢复设置调用成功，未独立回读；已告知用户可断电，最后确认仍为第三轮上电。旧IRQ镜像验收保留为独立结果，新镜像已单独验收。
 
 ## 下一步与边界
 
-完成本候选的Pi5冷启动/内存/IRQ/新鲜UART验证，出现故障先定位再决定是否重建。完整RAM、缓存、EL0工作负载、完整内核、PCIe/RP1、DMA与SMP仍NOT RUN，M04整体不关闭。
+下一步梳理完整内核的Pi5平台接口和集成，沿用缓存关闭基线并先模拟验证。完整RAM、缓存、EL0工作负载、完整内核、PCIe/RP1、DMA与SMP仍NOT RUN，分别验收，M04整体不关闭。三轮短测试不代表长期稳定性。
 
 M05-E 后续为 notification/等待集成、消息权限转授/失败回滚、共享缓冲、同步预算转借/优先级传播及性能门。单 Cargo package，按 `src/` 功能目录组织；固定链接负载、每进程单线程，尚无通用应用装载。完整机制、资源限制和历史收据统一见[项目记录](projects/system.md)。
 

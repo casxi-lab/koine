@@ -13,7 +13,7 @@
 | system/M01 | M01 · 单调时钟与协作循环 | COMPLETE | QUALIFIED：主机逻辑与固定 icount 模拟 PASS；原宿主时间派生模式 FAILED，根因待查；不代表硬件时序 |
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
-| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2 启动/UART 真机子项 PASS：同一探针三次冷启动、构建/入口/私有内存检查与三个新鲜双向回显；EL1/FDT 子项三次真机冷启动与三个新鲜回显 PASS；GIC/物理定时 IRQ/异常返回探针三次真机冷启动及三个新鲜回显 PASS；MMU/页权限与有界页/堆分配候选主机和模拟 PASS，实机待验收；完整 EL1 内核、完整 RAM 读写、缓存、PCIe/RP1 GPIO 仍待验收 |
+| system/M04 | M04 · Raspberry Pi 5 板级验证 | IN PROGRESS | 最小 EL2/UART、EL1/FDT、GIC/物理定时 IRQ/异常返回、MMU/页权限及有界页/堆分配各自有限子项均通过三次真机冷启动与三个新鲜回显；MMU探针包含4GiB地址处一页读写，缓存关闭；完整 EL1 内核、完整 RAM 读写、缓存、PCIe/RP1 GPIO 仍待验收 |
 | system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；notification/转授/共享缓冲/预算转借待实现；D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
@@ -27,9 +27,9 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M04 MMU 与有界内存分配候选待实机验收
+## 当前检查点 M04 MMU 与有界内存分配实机子项通过
 
-2026-10-08（America/Los_Angeles），system 提交 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`，分支 `feat/user-address-spaces`。**软件验证 PASS；本候选实机 NOT RUN**。此前 GIC/定时 IRQ 的三轮硬件验收仍绑定旧镜像，不转移为本候选的硬件结果。M04/M05/R01/System 均保持 IN PROGRESS。
+2026-10-08（America/Los_Angeles），system 提交 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`，分支 `feat/user-address-spaces`。**软件验证 PASS；本镜像三次完整实机冷启动及三个新鲜双向回显 PASS**。每轮均由用户确认断电、指示灯熄灭，重新打开采集并确认端口后再请求上电。新镜像独立验收，此前 GIC/定时 IRQ 的三轮硬件结果仍绑定旧镜像。M04/M05/R01/System 均保持 IN PROGRESS。
 
 候选在 FDT 发现后启用 4KiB 页、39位VA与CPU报告的PA宽度，按 RX/RO/RW、NX、EL0拒绝、Device-nGnRnE 和 Normal Non-cacheable 分页。只映射镜像、64KiB栈、UART/GIC和测试区域，新增4KiB未映射栈保护页，缓存保持关闭。低32KiB测试池从4MiB至256MiB内按实际FDT排除镜像/DTB/固件保留区后选择；另选择4GiB以上的一页，8GB实机验收必须执行该高地址读写。
 
@@ -45,7 +45,21 @@
 | 普通QEMU内核 | 重建ELF与既有 `fea892e282fd12b6804639c5be19140dced0e1376c0f9f468f3f09faeddf0c24` 逐字节哈希一致，复用既有memory5/smoke3收据；未新增这些启动，不扩大历史M05回归 |
 | 固定候选 | `artifacts/pi5-mmu-validation/20261009T050220Z/summary.json` 与同目录ELF/raw/审查工具；启动包 `artifacts/pi5-boot/20261009T045747Z-faafc69b/` |
 | microSD | 用户确认断电后卡插回Mac；重新识别同一外部物理卡及UUID，备份旧8文件，仅更新镜像与bundle清单；8文件只读重挂载回读并安全弹出。`artifacts/sd-card/20261009T050236Z/summary.json`，旧文件在同目录`previous-boot/` |
-| 实机 | NOT RUN；等待用户把卡装回断电的Pi5，再开始独占串口采集和冷启动 |
+| 实机 | 三次完整冷启动及三个新鲜回显 PASS；联合收据 `artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`，逐轮重审原始字节、构建身份、内存/设备状态和时间顺序 |
+
+实机使用40位PA、11张页表，根`0x95000`，TCR=`0x200803019`、MAIR=`0x4400`、SCTLR=`0x30d80801`。五次精确故障和三次TLBI全部通过；低测试池`[0x400000, 0x408000)`清零、分配及回收后恢复32768字节，临时堆恢复8192字节，6项拒绝检查通过；高页`[0x100000000, 0x100001000)`实际读写/清零通过。堆使用显式API，不是持久应用堆或Rust GlobalAlloc。
+
+本镜像实机DTB长度80596字节，排除范围`[0x200000, 0x213ad4)`；镜像/BSS/保护页/栈整体排除`[0x80000, 0xb8000)`。RAM仍为三段、合计8GiB减4MiB；仅所选测试区域实际读写，不据此推断全部RAM正常。原有一次BRK、8次物理定时IRQ和9次寄存器帧检查在MMU开启后均通过，unexpected/errors/spurious均为0。
+
+| 轮次 | 完整启动日志及审查 | 新鲜回显 | 日志字节 / 循环elapsed_ticks |
+| --- | --- | --- | --- |
+| 1 | `artifacts/hardware-uart/20261009T052236Z-dbcbd77dd5b2/` | `artifacts/hardware-echo/20261009T052447Z-e1058c80/` | 8779 / 46792931 |
+| 2 | `artifacts/hardware-uart/20261009T052512Z-95d9480bf2ee/` | `artifacts/hardware-echo/20261009T052720Z-0705d8dc/` | 8779 / 46792774 |
+| 3 | `artifacts/hardware-uart/20261009T052904Z-0348c8f4334f/` | `artifacts/hardware-echo/20261009T053110Z-d13e3ccf/` | 8779 / 46784664 |
+
+每轮独立挑战为38字节随机ASCII内容加LF，精确核对39字节发送及69字节响应；三个nonce互不重复且未出现在各自启动日志中。elapsed_ticks覆盖完整有限循环，不是IRQ时延。空采集窗口及开头缺失/乱码的日志保留在联合收据同目录`preliminary-attempts.json`、`additional-attempts.json`，均未计入三轮验收；其中一次虽有完整探针PASS输出，仍因早期固件日志不完整而被审查器拒绝。预验证与制卡收据保留生成时的NOT_RUN快照，当前硬件结果以新的联合收据为准。
+
+串口全部关闭，恢复设置调用成功，未独立回读设置；已告知用户可以断电，最后确认仍是第三轮上电。下一步梳理完整内核的Pi5平台接口与集成，沿用缓存关闭基线并先模拟验证；缓存开启及PCIe/RP1分别验收。
 
 有限探针不代表完整8GB读写、真实EL0应用、cache/DMA/SMP、完整内核或PCIe/RP1验收。EEPROM/固件版本、配置及CMA专用overlay不变；本次未同步Linear。实现仓库仅保留英文技术说明，过程与验收范围归本协调记录。
 
