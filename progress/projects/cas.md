@@ -25,8 +25,8 @@
 | cas/M09 | COMPLETE | PASS | 56 组独立语料、原生与分配各 33,600 次观测、800 次运行中取消及 14 份真实函数栈；形成优化次序，仅主机画像 |
 | cas/M10 | IN PROGRESS | FAILED | 三方向接续完成：新整数仅错误 p95 未过门，按需公共分母通过本轮 56 例时间/内存门；缓冲全负载再次重现错误尾部，A/A 也越门。先扩充外部语料与宽度比较取消证据，候选未采用 |
 | cas/M11 | COMPLETE | PASS | 功能主线：精确有理数矩阵、零维形状、加减乘/数乘/转置、Rust/一次性 CLI；256 组独立 Fraction 答案和 debug/release 各 123 项测试通过，见 [矩阵验收](../history/cas/2026-10-09-exact-matrices.md) |
-| cas/M12 | PLANNED | NOT RUN | 功能主线：精确消元、秩/行列式/逆/零空间及线性方程组，依赖 cas/M11 |
-| cas/M13 | PLANNED | NOT RUN | 功能主线：矩阵/解集环境与 REPL，v0.4 主机功能验收与性能基线移交，依赖 cas/M12 |
+| cas/M12 | COMPLETE | PASS | 功能主线：`9ea8c8b` 交付精确消元、秩/行列式/逆/零空间与类型化线性解集；76 组子式/Cramer 独立答案，18 步及 debug/release 各 131 项 Rust 测试通过 |
+| cas/M13 | IN PROGRESS | NOT RUN | 功能主线：矩阵/解集环境与 REPL 已接入，针对性边界与取消测试通过；v0.4 整体回归和真实 PTY 验收进行中 |
 
 ## 已执行任务
 
@@ -81,6 +81,10 @@
 | cas/M11/T01 | COMPLETE | PASS | 加减乘、数乘、转置和零/单位矩阵；非交换、空内维求和、输出形状与中间系数增长边界通过，输入保持不变 |
 | cas/M11/T02 | COMPLETE | PASS | 矩形字面量、闭合标量元素、源字节诊断与六个一次性 CLI 命令；严格参数/错误状态、形状显示往返及旧 CLI 回归通过，尚无矩阵 REPL/环境 |
 | cas/M11/T03 | COMPLETE | PASS | 17 步功能验证、256 组独立答案、debug/release 各 123 Rust 与 34 Python PASS；119 文件源哈希与最终提交一致，功能验收不含性能计时或设备结论 |
+| cas/M12/T00 | COMPLETE | PASS | 确定主元、RREF/秩/零空间；子式/Cramer 独立答案与核维数/代回通过，见 [消元验收](../history/cas/2026-10-09-exact-linear-systems.md) |
+| cas/M12/T01 | COMPLETE | PASS | 行列式换行符号、零维约定、精确逆及奇异拒绝；排列公式/余子式、左右逆和增长边界通过 |
+| cas/M12/T02 | COMPLETE | PASS | A*x=b 的唯一/空/仿射解集，列序与自由参数明确；冗余/矛盾/欠定/超定/零未知量代回通过 |
+| cas/M12/T03 | COMPLETE | PASS | 76 组独立系统、六个新 CLI、18 步入口及 debug/release 各 131 Rust PASS；123 文件哈希绑定 `9ea8c8b` |
 
 ## 当前检查点
 
