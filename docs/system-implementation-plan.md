@@ -1,6 +1,6 @@
 # 底层系统实现计划
 
-2026-10-08 根据 [CAP-01–22 产品目标](product-goals.md) 细化。本文规定实现顺序与验收依赖；接口语义以 [应用平台设计](application-platform.md) 为准，实际进度以 [System 项目记录](../progress/projects/system.md) 为准。原规划已于本日推进：M02/M03 及 M05-0 完成各自限定主机/QEMU 验收；M05-A 的 EL0/SVC/隔离及动态资源生命周期已完成限定主机/QEMU 验收；M05-C 完整上下文已完成限定主机/QEMU 验收；M05-B COMPLETE / PASS，抢占/等待、周期预算、join 及四域父子额度约束已通过限定单核、固定链接负载的模拟验收；M05-E IN PROGRESS，Thread capability / 标量 ABI v0 子项 PASS；D/F/G 与 M04/M06/M07 仍为 NOT RUN，详见项目记录。
+2026-10-08 根据 [CAP-01–22 产品目标](product-goals.md) 细化。本文规定实现顺序与验收依赖；接口语义以 [应用平台设计](application-platform.md) 为准，实际进度以 [System 项目记录](../progress/projects/system.md) 为准。原规划已于本日推进：M02/M03 及 M05-0 完成各自限定主机/QEMU 验收；M05-A 的 EL0/SVC/隔离及动态资源生命周期已完成限定主机/QEMU 验收；M05-C 完整上下文已完成限定主机/QEMU 验收；M05-B COMPLETE / PASS，抢占/等待、周期预算、join 及四域父子额度约束已通过限定单核、固定链接负载的模拟验收；M05-E IN PROGRESS，Thread/Endpoint capability、标量 ABI v0 与有界 call/reply 子项 PASS；D/F/G 与 M04/M06/M07 仍为 NOT RUN，详见项目记录。
 
 硬件基线已按 [ADR-0004](decisions/0004-raspberry-pi-5-platform.md) 改为 Raspberry Pi 5，RAM SKU 暂未确定。当前 QEMU virt/Cortex-A76 配置验证通用 AArch64 机制；不是 Pi 5 板级模拟。
 
@@ -109,11 +109,13 @@ M05-B COMPLETE / PASS，限定单核 QEMU、固定链接负载及受信控制器
 
 四域联合验收覆盖两个控制域争用、两个交互域争用，以及同时存活的其他优先级和后台域；每组跨三个采样周期检查所有域进展。父子额度绑定真实进程身份，子类不可提升、父级总分配不可超限，线程/祖先/类共同限额并记账。终止、线程替换及进程回收不清除父级消费，额度当前消耗与债务偿还前禁止释放重建；深层委派、权限衰减、失败原子性、溢出和代次耗尽由主机测试覆盖。
 
-这些内部机制由所有者显式创建、发布、释放和清理，尚无一般应用准入、通用多线程进程 join 或自动服务生命周期。M05-E 已在固定 EL0 入口接入逐进程 Thread capability 与标量 ABI v0；IPC 和同步预算转借/优先级传播仍待实现。账目包含分派内核开销；采样按分派开始周期归组，未计工作及迟到停止限制了服务保证，不宣称精确逐周期 EL0 服务量、硬件时延或硬实时最低份额。
+这些内部机制由所有者显式创建、发布、释放和清理，尚无一般应用准入、通用多线程进程 join 或自动服务生命周期。M05-E 已在固定 EL0 入口接入逐进程 Thread capability 与标量 ABI v0；双字有界IPC已接入；notification、共享缓冲和同步预算转借/优先级传播仍待实现。账目包含分派内核开销；采样按分派开始周期归组，未计工作及迟到停止限制了服务保证，不宣称精确逐周期 EL0 服务量、硬件时延或硬实时最低份额。
 
 M05-E IN PROGRESS，首个 Thread capability / 标量 ABI 子项 PASS。持久表按实际进程身份查找，标量 token 不暴露 Rust 句柄或内存布局；查询、同空间受限派生、close、后代 revoke、终止通过真实 `svc #0` 验证。关闭本地引用与撤销后代分开，跨空间派生关系通过关闭祖先记录保留；每节点持有 Thread 强引用，阻止目标元数据和 backing 提前回收。退出/故障/终止触发表清理，由受信控制器显式协调；自我终止不能再次恢复用户态。操作、结果提交及终态清理计入分派预算，非合作循环的普通 IRQ 抢占保持有效。
 
-此处只实现 Thread 类型及其引用撤销：没有 endpoint/reply/notification、消息 copy/move 转授、共享 buffer、映射/IRQ/DMA 撤权排空、同步预算转借和优先级传播。每空间额度只限制存活 capability 数，关闭祖先仍占共享节点池；每主体保留节点预约和控制表预留尚未落实。下一步先实现有界 IPC 对象与等待/回复/取消/死亡生命周期，再接消息转授和共享缓冲；这些缺项不因 Thread 子项通过而关闭。
+Endpoint capability与双字call/receive/reply子项PASS：端点绑定真实服务线程，badge不可伪造，独立call/receive表保证接收准入，reply token一次性且绑定精确调用。立即接收直接返回，等待接入拥有者票据；deadline/取消/死亡/端点关闭单赢家，关闭按事件时间结算，退出前排空引用后回收。CALL/RECEIVE/REPLY/ENDPOINT_CLOSE为16–19，返回x0–x5，调用者来自实际分派线程；真实EL0与完整资源回归通过。
+
+没有notification、消息copy/move转授、共享buffer、映射/IRQ/DMA撤权排空、同步预算转借和优先级传播。已准入操作不受后续capability close/revoke撤回，取消仅为受信控制器操作；无用户时钟/取消接口或reply-receive组合。每空间额度只限制活capability，关闭祖先仍占共享节点池；每主体保留节点预约、控制表/IPC预留仍缺。下一步实现notification与等待集成，再接消息转授/失败回滚、共享缓冲与预算转借；这些缺项不因有界消息子项通过而关闭。
 
 内核对象、capability 和 IPC 不能留到 M06 才实现；M06 管理业务对象。M05 接口为可修改实验 v0，未经 RT-03 不宣称稳定兼容。调度参数、快速消息字数、错误码与受限 ELF 子集在相应实现前冻结并维护契约用例。
 
@@ -178,7 +180,7 @@ M07 中 Python/形式化部分的完成条件是 PY、PF-C、PF-R、PF-K 在已�
 
 每份结果记录平台/固件/工具链/引擎版本、样例/依赖摘要、ABI/协议版本、RAM 限额、峰值堆/栈/存储、计时来源、退出原因、取消与回收行为。真实 GUI 可操作、QEMU 隔离通过和设备性能分别记录；固定 icount 结果不换算为真机速度。
 
-M02/M03 及 M05-0/A/B/C 已完成各自限定主机/单核 QEMU 验收，详见项目记录。M05-E IN PROGRESS，逐进程 Thread capability / 标量 ABI v0 子项 PASS；完整回归 Rust326/Python216/QEMU40 PASS。下一步继续 endpoint/reply/notification 与有界 IPC，之后实现消息权限转授、共享缓冲及同步预算转借。M05 与 R01 仍 IN PROGRESS；M07 RT-00/01 可并行，M04 仍待硬件条件确认。真实引擎/资源样例尚未完成，开始移植时再建对应仓库与 Project。
+M02/M03 及 M05-0/A/B/C 已完成各自限定主机/单核 QEMU 验收，详见项目记录。M05-E IN PROGRESS，逐进程 Thread/Endpoint capability、标量 ABI v0 与有界 call/reply 子项 PASS；完整回归 Rust399/Python229/QEMU43 PASS。下一步继续notification与等待集成，之后实现消息权限转授、共享缓冲及同步预算转借。M05 与 R01 仍 IN PROGRESS；M07 RT-00/01 可并行，M04 仍待硬件条件确认。真实引擎/资源样例尚未完成，开始移植时再建对应仓库与 Project。
 
 ## 实现依据
 

@@ -14,7 +14,7 @@
 | system/M02 | M02 · 中断与异常返回 | COMPLETE | PASS，仅 QEMU：GICv2/定时 IRQ、完整 GPR/NZCV/SP 恢复、负载推进与 FP 禁止陷阱；未实现 EL0/抢占/FP 上下文切换 |
 | system/M03 | M03 · 内存与分配基础 | COMPLETE | PASS，限定主机/QEMU：FDT/保留区、页/堆所有权与清零、OOM/回收、MMU RO/NX/guard/Device/TLBI、高 PA；cache 关闭，完整应用隔离/配额在 M05 |
 | system/M04 | M04 · Raspberry Pi 5 板级验证 | PLANNED | NOT RUN：固定 EEPROM/固件/DTB/入口，BCM2712 调试 UART、计时/中断/内存、PCIe/RP1 最小 GPIO；记录供电散热和重复上电，完整外设单独验收 |
-| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E IN PROGRESS，Thread capability / 标量 ABI 子项 PASS；D/F/G 仍 NOT RUN |
+| system/M05 | M05 · 用户态与系统调用 | IN PROGRESS | M05-0/A/B/C COMPLETE / PASS（限各自主机与单核 QEMU 范围）：隔离、完整上下文、调度/join、四域父子额度通过；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；notification/转授/共享缓冲/预算转借待实现；D/F/G 仍 NOT RUN |
 | system/M06 | M06 · 应用服务与界面桥接 | PLANNED | NOT RUN：EL0 服务拓扑/驱动迁移/恢复、文件/VFS、文档/作业/GUI；实例代次、取消/背压、焦点/权限；主机/QEMU/真实 ui 分列 |
 | system/M07 | M07 · 运行时适配与联合验收 | PLANNED | NOT RUN：真实 Python 与本地形式化编译/运行/检查均为必需门；记录版本、资源、停止/故障、I/O/文件、GUI/设备联合结果；算法/移植成果归对应组件 |
 
@@ -27,7 +27,36 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点 M05-E Thread capability 与标量 ABI 子项通过
+## 当前检查点 M05-E 有界端点消息与回复子项通过
+
+2026-10-08，system 提交 `0456383c0517703fb1f6e1aa341a9446a4a7fcef`，分支 `feat/user-address-spaces`。**M05-E IN PROGRESS，Endpoint capability / 双字 call-receive-reply 子项 PASS，限定单核 QEMU virt/Cortex-A76、固定链接 EL0 负载及受信控制器。** M05-0/A/B/C 的限定完成结论保持；notification、消息权限转授、共享缓冲、预算转借/优先级传播仍未实现，M05、R01 和整个 System Project 均不关闭。
+
+对象池增加8个端点槽，绑定完整服务线程代次并持有强引用。capability 派生节点支持 Thread/Endpoint 类型，SEND/RECEIVE 与原 OBSERVE/CONTROL 复用位1/2，类型错误拒绝；初始授权的 badge 不可由应用伪造或经派生改变。RECEIVE 即使转授也必须由端点绑定的实际线程调用。关闭祖先、跨空间撤销与混合对象引用释放保持事务性；目标代次在引用排空前不能回收。
+
+`src/ipc/` 持久 `Registry<8>` 分别保留8个 call 槽和8个 receive 槽，避免调用排满后服务端无槽接收。消息为复制的两个 `u64`，每线程最多一个未消费操作；完成记录仍占槽并持有端点/参与线程引用，直到 take 或 abandon。FIFO 以不复用的 token 排序，一次性 reply token 绑定精确服务线程和原调用；伪造、重放、超时或销毁后的 token 不能完成新请求。自调用和同步调用依赖环在发布前拒绝。
+
+ABI v0 增加 CALL=16、RECEIVE=17、REPLY=18、ENDPOINT_CLOSE=19。返回经验证保存上下文的 x0–x5，错误清零后五寄存器；接收携带 reply token、badge 与两个消息字，x6以上 GPR/TLS/SIMD 保留。调用者来自真实分派线程，无用户指针或 Rust 布局。现成消息直接返回；待定操作接入 execution 的拥有者等待票据和 scheduler Waiting，先停止/计费活动分派再交付同伴完成，唤醒不刷新消费。服务用自身预算，没有隐式转借或优先级继承；分派之间的完成交付属于控制器开销。
+
+绝对 deadline<=事件时间先于回复/取消/关闭完成，终态不可改写；端点关闭按关闭时间确定结果，晚一次轮询不能把先前 PeerClosed 改为 TimedOut。死亡在恢复永久根后的受信边界观察并排空。已接收消息不因调用者超时而撤回，服务副作用不自动回滚；晚回复拒绝。capability close/revoke 撤去未来权限，已准入操作持有的权限直到完成/取消/端点关闭/死亡才结束。取消目前是受信控制器操作，未提供用户取消 syscall。端点最终回收先要求 Closed+零引用，再释放服务线程 pin。
+
+新的 `:` 诊断运行12种真实EL0场景：先接收/先调用往返、排队/交付后超时、排队/交付后取消、服务退出/故障/强杀、调用者强杀、端点关闭、空接收超时。双字内容与全部六个返回寄存器由用户代码比较；普通定时IRQ跨越忙循环，核对GPR/TLS/SIMD。两种call超时均要求忙服务在调用者精确deadline发生IRQ；故障核对准确PC、读取综合征与FAR=0。`!`继续保留原BRK诊断。
+
+| 验收 | 结果 |
+| --- | --- |
+| Rust 主机测试 | PASS 399/399；新增73项：对象/端点权限20、IPC24、IPC ABI24、六寄存器提交5 |
+| Python 工具与协议 | PASS 229/229；新增13项精确字段/覆盖计数、资源漂移与完整源码清单反例 |
+| 格式、host/target Clippy、构建与 ELF 校验 | PASS |
+| 同一 ELF 的完整 QEMU | PASS 43/43：foundations5、smoke3、IRQ3、memory5、runtime3、userspace3、context3、scheduler3、budget3、join3、quota3、capabilities3、ipc3 |
+| IPC 专项 | PASS 3次启动×2轮；144对进程/线程创建并回收，186次真实请求：call66、receive72、reply42、端点关闭6；42次即时预期拒绝 |
+| 完成与生命周期 | 120次完成=72次唤醒+48次立即接收；超时18、取消12、PeerClosed24、abandon6；正常退出108、强杀30、真实故障6；12次精确deadline IRQ，6576次总抢占、6876次分派、154972292 counter ticks |
+| 交错回归与资源 | 每轮IPC24对、capability8、额度8、join19、预算12、轮转10、上下文5、隔离24、元数据6，共116对；六轮696对。free_before=free_after=131301376，端点/消息记录/持有引用/权限空间/节点/等待/分配/域/ASID归零，root Process/Thread=1/1 |
+| 文档与审查 | 18份英文Markdown、相对链接、空白检查 PASS；独立核心/ABI/控制器/协议审查完成；单Cargo package，新增文件按功能分拆 |
+
+完整收据 `artifacts/ipc-validation/20261009T013804Z/summary.json`，身份审计 `artifacts/ipc-validation/20261009T013804Z/audit.json`；专项 `artifacts/qemu-ipc/20261009T013850.892074Z-44317/summary.json`。ELF SHA256 `76329629e9396353e15beeca3eb7da59900e9ab4db1c6cf36d0610e579e5f5b3`，build-id `62b62929e1bb64ed1459f12874fcdb86a4ca44af`；入口 `0x40200000`，image_end `0x402c8000`，三个装载段，启动栈65536字节。Rust1.99.0（stable）、QEMU11.1.2、仓库venv Python3.14.8。专项157项源码/测试哈希、十三组共935条源码哈希（158个不同文件）逐项匹配当前文件；34条已记录输出哈希与16条输入哈希一致，43次启动ELF/build-id与Cortex-A76一致；六轮原始IPC串口与JSON逐项一致。旧smoke/IRQ/runtime的9份输出仍无已记录哈希，直接核对原始CPU/build-id，不冒充记录哈希。生成物本地保存、Git忽略。
+
+下一步继续 **M05-E notification 与等待集成**，再推进消息 capability 转授及失败回滚、共享缓冲、同步预算转借/优先级传播、reply-receive组合及性能门。每主体保留节点额度、控制表/IPC预留、用户时钟/取消接口、一般服务准入/装载/自动恢复、映射/IRQ/DMA撤权排空未实现。Python、本地形式化编译/运行/检查、Pi5和SMP未验收；固定icount结果不承诺硬件IPC时延。D/F/G、M04/M06/M07仍NOT RUN；本次没有同步Linear、接板或写microSD。
+
+## 历史检查点 M05-E Thread capability 与标量 ABI 子项通过
 
 2026-10-08，system 提交 `c0201b091b815df340282b0a48120ef7d19290f6`，分支 `feat/user-address-spaces`。**M05-E IN PROGRESS，逐进程 Thread capability / 标量 ABI v0 子项 PASS，限定单核 QEMU virt/Cortex-A76、固定链接负载和受信控制器。** M05-0/A/B/C 已完成的限定结论保持；E 的 IPC/共享缓冲/预算转借等仍未实现，M05、R01 和整个 System Project 均不关闭。
 
