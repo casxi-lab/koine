@@ -126,3 +126,54 @@ System 提交 `246c19251a16b71dd9de718614c4772db966a059`，`fix(uart): bound dia
 - `readback.json` SHA256：`6bc9ff0167baa5a424e450163042b62e4169e339acc2c2c3e20967fb3b4ff9bc`，包含只读设备信息、各文件长度/哈希与成功弹出结果。
 
 此替换候选实机仍 **NOT RUN**。下一步将卡装回断电的 Pi 5，先打开新串口采集再通知上电；三次独立冷启动门尚未开始。原候选 FAIL 和单独存活 PASS 收据均保留；本轮未同步 Linear。
+
+## 串口修正候选的预算诊断失败
+
+用户确认新包上电。候选 `246c192` / build ID `9b81595a5b44e3cbcffe582aab0510adfab34ae0` 的首次完整实机测试为 **FAIL**，停在 `budget_regression_1`，完整负载循环为 **0**。收据为 system `artifacts/pi5-kernel-hardware/20261009T182944Z-a58d148c/summary.json`，SHA256 `674bf5404e8d3006a946603fccd0d3dfa82c4b0e066712a473e0c31e6d3d664a`。
+
+- 精确启动身份、EL2→EL1、FDT/MMU/分配器、CNTP/GIC 与缓存控制检查通过。缓存报告仍为 SCTLR `0x30d81805`、MAIR `0xff00`、TCR `0x200803519`、64 字节缓存行；两次代码发布、四个权限/撤销故障通过。
+- IPC、capability、新鲜回显/IRQ、**完整 quota 记录**及 join 通过。此前 quota 串口记录截断在本次未复现；本次 quota 报告 519,372 次 syscall、397,387 次 copy、12,524 次 yield，清理后资源恢复。
+- 随后收到 `CASXI_PANIC budgeted workloads failed to progress truncated=false`。panic 位置记录也被旧 fatal 路径的整条记录共用轮询次数上限截断，尾部为 `file=src/user/budge`。没有完整栈追踪，不推断具体预算场景已由实机定位。
+- 总接收 10,929 字节，SHA256 `b59257ad0325b547152fb979818e257acfafaab4f1da4ecb708583eb5f5dc351`；故障后仅接收的 120 秒增加 47 字节，没有完整 halt 标记。串口独占及 tty 属性恢复通过，端口已关闭。
+
+源码中的预算/配额诊断用总计 20,000 次控制循环代替时间截止，但检查要求经历多个 100 ms 周期。缓存开启的 CPU 可在所需周期结束前用尽次数；这是测试与 CPU 速度耦合的假设，不把更高次数视为调度器失去进展。实机修正效果仍须新镜像确认。
+
+旧 cached physical ELF 的快速模拟探索另保留在 `artifacts/pi5-budget-repro/20261009T183157.776268Z/summary.json`，SHA256 `98bf8dd62fba1f7bd6561f2477f07ad29824cc4a0035963523df32d297c585d9`。generic virt/Cortex-A76、Non-secure EL2、icount shift 0 下预算通过，却在 context 的两域 IRQ 检查处失败；原固定一百万次指令循环可能在周期中断前结束。此结果复现了另一处速度假设，**不是实机 budget 失败的模拟复现**，也不计入通过次数。
+
+## 时间截止与中断门控修正
+
+System 提交 `9f981c534ef6eba7ce0e1a7f8c00b2d9fee39e54`，`fix(diagnostics): remove CPU-speed assumptions from kernel checks`：
+
+- 预算与四域配额诊断使用固定八周期截止（100 ms × 8）及连续 20,000 次计数器不变的后备限制。计数器前进只重置不变采样额度，不延长总截止；回退、溢出/无效预算及失败后继续调用均被拒绝。原每周期进展、账务、优先级和资源清理检查保留；调度策略与 ABI 未修改。
+- 两个上下文各自在私有数据页轮询，控制器核对真实 timer IRQ、寄存器和地址空间后才释放其标志。仍要求两个上下文都发生中断，不再假定固定指令数一定足够等到中断。
+- fatal 输出给每字节 131,072 次独立轮询额度，首个停滞字节即结束；3,072 字节固定记录最多 402,653,184 次操作，不依赖计时器。该有限操作数不等于物理时间上限，仍要求有效 SP；前台 UART 保持先前的 250 ms/1,024 字节限制。
+
+软件汇总 `artifacts/pi5-timing-validation/20261009T184515.064227Z/summary.json`，SHA256 `de09d5ba7a52dd11734e2141087da97b605d336a7c6a74c271f7fb78f7352417`。状态为 **软件 PASS、限定栈复核 QUALIFIED、新候选写卡及实机 NOT RUN**；汇总逐一核验当前提交源码、模拟制品、原始日志、收据及冻结包哈希，失败记录单列保留。
+
+- Rust **462 PASS、4 ignored**；新增 9 项覆盖高速进展/固定截止、冻结/回退/溢出计数器、逐字节轮询与停滞。Python **338 PASS**。
+- 默认 virt、Pi 5 cache-off/on、physical fixture cache-off/on 五组构建/指令检查通过；主机/各目标/探针 Clippy、格式、165 个相对文档目标及空白检查通过。
+- **27 次 QEMU 启动检查 PASS**：cached/uncached 物理矩阵各 10（各 8 正例、2 拒绝反例），cached tty 1、默认 cached virt 完整负载 1、fatal/栈追踪基础测试 5。18 个完整负载正例各两轮；物理矩阵新增 shift 0，其他时序及 null-page L3 布局检查保留。模拟不证明实机缓存性能和串口线速。
+
+| 范围 | system 收据 |
+| --- | --- |
+| 五组构建 | `artifacts/pi5-uart-builds/20261009T183753.862947Z/summary.json` |
+| 主机/格式/lint/Python | `artifacts/pi5-cache-validation/20261009T184132.091176Z/summary.json` |
+| cached / uncached 物理矩阵 | `artifacts/physical-kernel-tests/20261009T184117.594589Z/summary.json` / `20261009T184117.365383Z/summary.json` |
+| cached tty | `artifacts/kernel-serial-tests/20261009T184117.056297Z/summary.json` |
+| 默认 cached virt 完整负载 | `artifacts/qemu-ipc/20261009T184117.159453Z-21150/summary.json` |
+| fatal / 栈追踪 | `artifacts/qemu-foundations/20261009T184117.002773Z-21065/summary.json` |
+| 精确栈复核 | `artifacts/pi5-kernel-stack-review/timing-20261009T184200Z/review.json` |
+
+新冻结包为 `artifacts/pi5-kernel-boot/20261009T184232Z-20dc6882/`：
+
+| 身份 | 值 |
+| --- | --- |
+| build ID | `63cd88cf5afbd15a2a9fcd2b2668b7cc31c9a339` |
+| ELF SHA256 | `f36c1cd4fcac3aa0a968e6ff39851c3e7cdb523c5814cb8bb501b19d1eff9f88` |
+| flat image SHA256 | `365e74c12ab993f8de3b092c2427ce6540ae0f6d37078a4cb8b79707d7e38e14` |
+| flat image / image end | 738,440 字节 / `0x152000` |
+| bundle.json SHA256 | `6dea7b134109c2a1baff49fa8bd51e7c019137b26b10a4d9e70fc16a8132cb1b` |
+
+限定栈复核 SHA256 `12585c8d97dc4affefd691d1d1b1652304f4983230f449484916018352e8548d`。boot/domain/vector 仍为 64KiB/16KiB/304 字节；budget 函数固定预留 7,408→7,424，quota 15,488→15,504，context seed 416→400，其余主要路径未增加。四条简单直接链统计仍为 49,072 / 53,168 / 6,128 / 9,936。fatal 发送循环内无额外 SP 下降或计时器读取；间接调用、递归失败与损坏 SP 的完整最坏界仍 **NOT_PROVEN**。
+
+卡上仍为预算诊断失败的 `9b81595...` 候选，新包尚未写卡。已请求用户断电并将 microSD 插回 Mac；下一步重新核对卡身份和旧清单，再备份/更新/只读回读/弹出。新候选仍须三次独立冷启动、每次两轮完整负载；缓存与完整 RAM 任务保持未验收。本轮未同步 Linear，system 原有三份用户文档改动保持未提交。
