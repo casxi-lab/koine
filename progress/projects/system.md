@@ -27,7 +27,31 @@
 - 详细执行记录继续保存在 [历史系统基础记录](../milestones/M01-system.md)，不重写旧提交、测试日志或证据编号。实现与原始结果仍在 system 仓库。
 - 整体路线图的 R01（旧 M01）还要求真机基础验收，目前 IN PROGRESS / QUALIFIED；局部模拟里程碑完成不能关闭 R01，也不能关闭整个 System Project。
 
-## 当前检查点：内核平台资源接入
+## 当前检查点：Pi5 完整内核目标与持续物理定时器
+
+2026-10-08（America/Los_Angeles），system 提交 `c65eb59f2a2ce766d42c48d5cd75c3a37b1d1038`，分支 `feat/user-address-spaces`。**Pi5完整内核交叉构建、制品审核和通用virt共享机制模拟 PASS；完整内核实机 NOT RUN。** M04/M05/R01/System 保持 IN PROGRESS。
+
+`pi5-kernel` 为同一个 `casxi-system` 二进制选择Pi5 BSP：镜像入口 `0x80000`，镜像/BSS/guard/64KiB启动栈整体止于 `0x14f000`，低于固定DTB `0x200000`。共享EL1/EL2入口建立内核运行环境，随后安装完整异常向量；UART10沿用固件波特率配置，Pi5资源适配器核对实际 `soc@107c000000` 下UART绑定、GIC、RAM与启动/固件排除。当前分配窗口仍为低128MiB，高RAM仅保留完整库存与一页诊断资格。
+
+持续服务采用CNTPCT与CNTP/INTID30，串口主循环期间按10ms重设期限，固定EL0负载期间使用调度/等待的绝对期限。GIC按非安全视图核对权限、优先级、使能与转发；固件未授予Group1时在READY前拒绝。缓存保持关闭，Normal RAM与页表遍历为Non-cacheable，Device映射不变。用户拷贝核对所选Normal属性；单写者的诊断标记/计数器采用有界原子load/store，优化ELF另审查独占/RMW指令及虚拟计数器读取。此约束不提供SMP同步或性能保证。
+
+`physical-kernel-test` 仍使用virt地址，同时接入共享物理入口、cache-off MMU和持续CNTP。EL1、EL2、测试Secure→Non-secure EL2三个正例各运行两轮IPC及交错的隔离、上下文、调度、预算、join、quota、capability/资源回收测试；另一个Group0负例必须终止。测试还覆盖禁用的Secure RAM不进入非安全分配图，以及固定上游合成DTB中的UART10绑定。它不是Pi5板级模型。
+
+| 验证范围 | 结果与收据 |
+| --- | --- |
+| Rust/固件夹具 | 443项常规测试（新增4项）及4项显式固定固件夹具 PASS |
+| 静态检查 | fmt、主机Clippy、默认/独立探针目标及两个新增内核配置Clippy、技术文档链接与空白检查 PASS |
+| Python | 300项 PASS，新增12项含镜像/配置/指令与物理启动记录变异；符号化定位随入口模块更新 |
+| 默认缓存开启内核 | 最终同一ELF共43次QEMU启动 PASS；build-id `f0e8a9cae4c74e3af1c99dc3421479f93a32ada9`；ELF SHA256 `9afe1297c351610a658def70f97924f33661ab51e9b11d6fca562118beb561fd` |
+| 完整内核物理配置 | 3正例+1拒绝，共4组 PASS；`artifacts/physical-kernel-tests/20261009T063836.336723Z/summary.json`，原始ELF SHA256 `9affc2bf7fb462bb52e8add58d2f7fcc2242034debfbe6c09b397c5a6373f106` |
+| 独立有限探针回归 | 7组共享入口/异常/MMU/中断测试 PASS；`artifacts/boot-entry/20261009T063926.777088Z/summary.json`；原始ELF SHA256 `7a1bd50daf59d820e91f01e817eb41cc01a80e86fb2bcdec763ae5e93becfa49` |
+| Pi5完整内核制品 | build-id `34a6367e42192f7f5557b6262cc6c7e0c649ab5d`；ELF SHA256 `811db6ec4ae3f8e0e0c0636ab03be074e395c3397ec873cb3b01fd7e2f14e820`；raw SHA256 `7d558928622e2f86a1cf8b7544229cab27d2be92cda4f5b425937216a6e897b9`，734344字节；硬件 NOT RUN |
+| 重建有限探针 | build-id `3868d903eb510e7792a92b600e66d5b1df701e72`；ELF SHA256 `d1eff854a0495c470f72a93d89e4bd9062c986eff32c1189770331c55889559c`；此新镜像硬件 NOT RUN，不继承旧探针验收 |
+| 联合收据 | `artifacts/kernel-integration-validation/20261009T063722Z/summary.json`，SHA256 `3c32b6c5b7c5f5755a883364a04de03ffa08b042101945650e07ffe1547c50e9`；含源码与技术文档哈希、最终制品快照、各入口收据和逐命令日志 |
+
+本轮未访问串口或microSD，未生成完整内核启动包。现有探针的制卡/采集审核工具绑定探针文件名与协议，不能直接用于完整内核验收。优化制品的固定函数序言有初步检查，但不作为完整调用链/最坏栈证明。下一步补完整内核的独立启动包与串口测试协议，核对实际启动/用户态/异常调用链栈余量，再做单独实机验收；先冻结候选并校验制品，再协调断电、目标卡识别和写卡。Pi5缓存、全部RAM、完整EL0工作负载、完整内核、PCIe/RP1、DMA和SMP的各自硬件门保持NOT RUN，既有实机PASS仍只绑定 `8f6939e` 有限探针；本轮未同步Linear。
+
+## 已验收检查点：内核平台资源接入
 
 2026-10-08（America/Los_Angeles），system 提交 `b922af1a8f6ac3c68e6034681d47c83df32c58e4`，分支 `feat/user-address-spaces`。**主机验证和单核 QEMU 内核集成 PASS；Pi5 完整内核与本轮新探针的实机运行 NOT RUN。** M04/M05/R01/System 均保持 IN PROGRESS。
 

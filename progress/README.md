@@ -8,7 +8,7 @@
 
 Milestone 在各自 Project 内独立编号；Initiative 汇总项目，不承载全局 Milestone。当前只建立了 [casxi · System 的里程碑记录](projects/system.md)：system/M00 启动基线 COMPLETE / PASS，system/M01 协作运行时 COMPLETE / QUALIFIED，system/M02–M03 COMPLETE / PASS（限定主机/QEMU），system/M04 IN PROGRESS（UART、EL1/FDT、IRQ/异常返回及MMU/有界分配的有限真机子项PASS），system/M05 IN PROGRESS（M05-0/A/B/C COMPLETE / PASS，限各自已验证的主机与单核 QEMU 范围；E IN PROGRESS，Thread/Endpoint capability、标量 ABI 与有界 call/reply 子项 PASS；D/F/G NOT RUN），system/M06/M07 PLANNED / NOT RUN。其他 Project 在实际启动后分别规划。
 
-当前系统工作为完整内核的Pi5平台接入。`b922af1` 已让QEMU内核的页表、分配器和用户态内存后端共用校验后的启动资源，Pi5内存投影有主机覆盖；Rust439/固件夹具4/Python288/最终内核QEMU43及共享机制7组 PASS。完整内核仍只运行在QEMU，实机验收继续绑定`8f6939e`有限探针，精确身份与收据见[当前断点](WORKSPACE.md)。
+当前系统工作为Pi5完整内核验证。`c65eb59` 已接入独立入口/布局、UART10、cache-off MMU与持续物理定时器；Rust443/固件夹具4/Python300、默认QEMU43、独立探针7组及完整物理配置4组 PASS。完整内核实机NOT RUN，下一步补专用启动包、串口验证及栈审查；实机PASS继续绑定`8f6939e`有限探针，精确身份与收据见[当前断点](WORKSPACE.md)。
 
 [Rust 微内核架构](../docs/microkernel-architecture.md) 下，既有EL0隔离、完整上下文、调度/join、四域父子额度、Thread/Endpoint capability及有界消息子项均保留各自验收范围。M05-E后续包括notification/等待集成、消息权限转授、共享缓冲与预算转借；一般装载、服务恢复和性能门仍未验收。当前仍是单核固定链接负载。[Embassy 参考](../docs/research/embassy-runtime.md) 已归档，CAS候选集成仍NOT RUN。
 

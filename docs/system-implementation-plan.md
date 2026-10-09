@@ -90,7 +90,7 @@ M03 实际边界：固定容量元数据的显式页/堆 API、所有者/代次�
 
 MMU、页权限与有界内存分配有限探针 `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6` 已通过Rust424/固件夹具4/Python288/共享QEMU7组，以及独立的三次实机冷启动和三个新鲜回显。实机40位PA、11张页表，5次精确故障、3次TLBI、32KiB页池、8KiB临时堆及`0x100000000`处一页读写通过；缓存关闭。预验证收据见 `casxi-system/artifacts/pi5-mmu-validation/20261009T050220Z/summary.json`，硬件联合收据见 `casxi-system/artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`。完整RAM读写、缓存、EL0工作负载、完整内核与PCIe/RP1仍待独立验收，M04保持IN PROGRESS。
 
-`b922af1a8f6ac3c68e6034681d47c83df32c58e4` 已接入统一平台资源契约：完整内核的页表、分配器与用户态物理后端共用有界校验后的RAM/保留区/设备描述，virt设备树发现与缓存策略归BSP；Pi5投影仅有主机与固定固件夹具测试。Rust439/固件夹具4/Python288、最终普通内核43次QEMU启动和共享机制7组PASS，联合收据 `casxi-system/artifacts/platform-validation/20261009T060447Z/summary.json`。下一步接入Pi5完整入口/链接布局、持续物理计数器与INTID30服务，并审计内核原子操作与缓存假设；Pi5沿用缓存关闭探针基线，缓存开启需要独立验证。完整内核仍选择virt，新Pi5重建制品硬件NOT RUN。
+`b922af1a8f6ac3c68e6034681d47c83df32c58e4` 的统一平台资源契约已由 `c65eb59f2a2ce766d42c48d5cd75c3a37b1d1038` 接到Pi5完整内核目标：共享物理入口、独立链接布局、UART10、cache-off MMU与持续CNTPCT/INTID30；普通virt缓存开启目标保留。Rust443/固件夹具4/Python300、默认内核43次QEMU启动、独立探针7组，以及完整cache-off内核的EL1/EL2/Secure→NS三个正例与Group0拒绝共4组PASS；优化指令审查无独占/RMW或虚拟计数器读取。联合收据 `casxi-system/artifacts/kernel-integration-validation/20261009T063722Z/summary.json`。完整内核实机仍NOT RUN，下一步补独立启动包、串口验证协议和调用链栈审查，再进行新候选硬件验收；当前未访问microSD或串口，不能将旧探针结果转移到新内核。
 
 
 ## M05：微内核机制与首个用户态服务
