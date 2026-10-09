@@ -110,6 +110,8 @@ R02 先在 CAS 仓库建立可复现输入、数学参考答案/误差准则与�
 
 以下资料提供机制与库行为依据；上述分工、接口要求和优先级是针对 Casxi 的设计建议，尚不构成库选型。
 
+数学算法、数值表示与临时对象策略的对应分析见 [成熟数值库与 CAS 优化研究](../research/cas-optimization.md)。该研究区分可直接验证的小路径优化、需改变内部表示的实验及后续批量求值方向。
+
 - [seL4 MCS](https://docs.sel4.systems/Tutorials/mcs.html)：显式 CPU 预算和同步调用中的调度上下文转借，支持把“服务替谁消耗 CPU”纳入设计。Casxi 自行验证其预算与恢复语义，不继承 seL4 的性能或验证结论。
 - [Linux PI-futex](https://docs.kernel.org/locking/pi-futex.html) 与 [futex 接口手册](https://man7.org/linux/man-pages/man2/futex.2.html)：用户态无竞争路径、原子比较并阻塞，以及带所有者/优先级继承的竞争处理；供标准库等待机制设计参考。
 - [Rayon ThreadPoolBuilder](https://docs.rs/rayon/latest/rayon/struct.ThreadPoolBuilder.html)：线程池数量可显式配置；默认逻辑核数不等于本项目授予作业的额度。是否采用 Rayon 待 CAS 负载和平台依赖验证。
