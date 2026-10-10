@@ -4,6 +4,7 @@
 - 定义见 [功能计划](../../plans/cas-features.md)；[版本计划](../../plans/cas-versions.md) 与 [编号映射](../../plans/cas-id-migration.md) 分别管理软件范围和旧别名。
 - 固定消费功能协调提交 `d73e2c6df12179bad496e3f6a75094e7c294d563`，实现 `dfe60be1997c74572d4622a8acd93c26a51c4f46` 的原 0.5.0 验收：F00–F23 在声明的主机功能范围 COMPLETE / PASS，包括 F22 用户函数和 F23 综合验收。完整范围与固定身份见 [原验收](../history/cas/2026-10-10-advanced-functions-v05.md)。
 - 本次按已批准的映射切换新 0.2.0 / `1fb3165`，28 步切换回归 PASS；当前包与验证身份统一读 [CAS 总览](cas.md)，切换记录不会把旧版本的性能收益转记到新二进制。
+- 用户已批准将 cas/F24–F31 作为 0.3.0 目标并推进实现。0.2.0 范围截止于 `1fb3165`；此前 [规划与草稿保留](../history/cas/2026-10-10-matrix-planning.md) 保留当时事实，新开发从该基点继续。
 - 表内旧包版本仅指原验收制品。主机、资源和真实 PTY 证据保留；System、硬隔离、并行及设备范围仍单独验收。
 
 ## 里程碑状态
@@ -34,6 +35,14 @@
 | cas/F21 | COMPLETE | PASS | 一阶线性/可分离、二阶常系数受迫与共振、原域/初值/实际残差，见 [验收](../history/cas/2026-10-10-differential-equations.md) |
 | cas/F22 | COMPLETE | PASS | 词法用户函数、显式递归帧、类型成员与精确提升、联合交互/资源回滚，见 [验收](../history/cas/2026-10-10-user-functions.md) |
 | cas/F23 | COMPLETE | PASS | 七类进阶覆盖审计、50 步全参考及旧矩阵回归，v0.5.0 固定源码/工具/二进制并移交，见 [验收](../history/cas/2026-10-10-advanced-functions-v05.md) |
+| cas/F24 | COMPLETE | PASS | 有理矩阵工具、子空间/秩分解/基变换和可复用 LU；56 步全入口验证，272 文件绑定 `628ba30`，见 [验收](../history/cas/2026-10-10-rational-matrix-tools.md) |
+| cas/F25 | IN PROGRESS | NOT RUN | 矩阵系数域与参数条件；实复代数、函数根嵌入与参数分支实现中，尚未联合验收 |
+| cas/F26 | PLANNED | NOT RUN | 正交/对称分解与最小二乘；0.3.0 目标，尚未实现/验收 |
+| cas/F27 | PLANNED | NOT RUN | 特征结构与矩阵规范形；0.3.0 目标，尚未实现/验收 |
+| cas/F28 | PLANNED | NOT RUN | SVD/伪逆与最小范数解；0.3.0 目标，尚未实现/验收 |
+| cas/F29 | PLANNED | NOT RUN | 矩阵函数与线性动力系统；0.3.0 目标，尚未实现/验收 |
+| cas/F30 | PLANNED | NOT RUN | 可控精度数值线性代数；0.3.0 目标，尚未实现/验收 |
+| cas/F31 | PLANNED | NOT RUN | 稀疏/结构化矩阵与迭代求解；0.3.0 目标，尚未实现/验收 |
 
 ## 已执行任务
 
@@ -117,8 +126,14 @@
 | cas/F23/T00 | COMPLETE | PASS | 七类 v0.1–v0.3 进阶能力逐条映射契约、方法边界、独立答案及接口测试，见 [综合审计](../history/cas/2026-10-10-advanced-functions-v05.md) |
 | cas/F23/T01 | COMPLETE | PASS | 原 v0.5.0；50 步、每构建 283 Rust / 311 PTY / 3816 参考请求；262 文件绑定 `dfe60be`，工具/语料/参考/二进制身份固定，性能单独建立基线 |
 
+| cas/F24/T00 | COMPLETE | PASS | 形状/索引/向量/空维、不可变分解与总存储契约；原 Q API 兼容，见 [验收](../history/cas/2026-10-10-rational-matrix-tools.md) |
+| cas/F24/T01 | COMPLETE | PASS | 结构构造、reshape、trace、余子式/伴随、整数幂和两类产品；1,188 组独立 Fraction 答案及边界通过 |
+| cas/F24/T02 | COMPLETE | PASS | 行/原列/左核空间、A=C*F、基坐标与 T*C=B 变换；维数/独立性/精确代回通过 |
+| cas/F24/T03 | COMPLETE | PASS | 矩形/秩亏 P*A=L*U，多 RHS 与求逆/行列式复用；101 组独立 LU 答案及所有权/资源/取消/回滚通过 |
+| cas/F24/T04 | COMPLETE | PASS | 0.3.0-dev.1；56 步，各构建 300 Rust / 330 PTY / 1,629 次新增参考请求；272 文件绑定 `628ba30` |
+
 ## 下一步
 
-1. 现有功能范围已通过综合验收；新能力需求先登记 F 主线，兼容增量可在同一 0.2 阶段推进，不预占 0.3 及以后版本。
-2. 向性能主线移交新 0.2.0 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
+1. 按 cas/F24–F31 依赖推进 0.3.0；cas/F24 已验收，继续 cas/F25 的系数域、根身份和参数条件，再接后续分解与谱结构。
+2. 向性能主线移交已验收 `628ba30` 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
 3. 任何新功能仍要明确数学域、未求解/条件结果、接收限制与失败回滚；已关闭成果不扩大范围或重新编号。
