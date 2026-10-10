@@ -4,7 +4,7 @@
 
 | 用途 | 本地路径 | 分支与核对基线 |
 | --- | --- | --- |
-| 协调 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-build` | `main`；内核研究与组件进度记录已汇合，开始续作时重新核对实时 HEAD 与未提交改动 |
+| 协调 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-build` | `docs/system-wait-lifecycle`；从研究与进度已汇合的 `main@14159db` 推进系统计划和等待验证记录，开始续作时重新核对实时 HEAD 与未提交改动 |
 | 系统实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-system` | `feat/user-monotonic-clock`；基线 `8c145c7e1eb3d147a29a20bacb6f651fe79b1398`，从已合并的 `main@88eba41` 继续；开始续作仍重新核对实时状态 |
 | CAS 实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-cas` | `test/reviewed-root-work-contracts`；核对提交 `8eb5d979edc8da4886c938b31cebe5bc9f5201b9`；独立求根候选与尾部调查的分支/验收边界见 CAS 项目页，开始续作时重新核对状态 |
 | CAS 性能测试/优化 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/performance-corpus` | `perf/external-corpus`；从 `8eb5d97` 建立独立 checkout，扩展语料与候选验证；功能开发使用下列独立 checkout，不在此改动功能版本 |
