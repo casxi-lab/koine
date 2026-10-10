@@ -13,6 +13,7 @@
 | CAS 扩展语料冻结基线 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/external-baseline` | `perf/external-baseline` / `a443860`；修订检查器后的 v2 纯基线，四个独立候选 checkout 及完整身份见 [实验记录](history/cas/2026-10-09-external-corpus-and-width-controls.md) |
 | CAS 前瞻性能验收 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/performance-acceptance` | `test/paired-performance-acceptance` / `b6da2a2294a0b7eafdd05080d52fb581ae4cd52f`；正式计划与原始产物在该 checkout 的 `artifacts/performance-acceptance/`，入口见 [验收记录](history/cas/2026-10-09-prospective-performance-acceptance.md) |
 | CAS 三项优化整合 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/performance-integration` | `perf/integrated-algebra-kernels` / `7e08e1d7aa4e356e1bf6a4c3e3c1e810e115f365`；起点 `5153ed404b8b4380767dcf5bfd08c985af6e519f`，最终提交/收据入口见 [整合记录](history/cas/2026-10-09-integrated-algebra-kernels.md)；性能制品按原始身份冻结，后续功能制品单独验证 |
+| CAS 新 0.2 性能 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/v02-performance` | `perf/v02-coverage` / `6e18830bc76167a8ac3d8f2aed3c73d50ba0071f`；从功能提交 `1fb3165` 冻结基线，原始产物在 `artifacts/matrix-performance/`；续作读性能状态页并复核实时 Git，不混用旧性能组合 |
 | CAS 性能证据协调 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-build/performance` | `docs/cas-performance-evidence`；性能历史与状态在独立工作区维护，避免与功能规划同时修改主 checkout |
 
 - [System 当前状态与下一步](projects/system.md)；[任务/依赖计划](../plans/system.md)；[阶段总览](README.md)。
