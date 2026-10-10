@@ -41,8 +41,8 @@
 | cas/F27 | COMPLETE | PASS | 特征/最小多项式、完整谱、Jordan/有理规范形及 Hermitian 谱；38 步验收，294 文件绑定 `aa4a536`，见 [验收](../history/cas/2026-10-10-spectral-matrices.md) |
 | cas/F28 | COMPLETE | PASS | 精确 SVD/伪逆/最小范数和行/像/核投影；38 步、299 文件绑定 `03f3342`，见 [验收](../history/cas/2026-10-10-singular-values.md) |
 | cas/F29 | COMPLETE | PASS | 矩阵函数/主值分支和常系数系统；38 步、305 文件绑定 `561698c`，见 [验收](../history/cas/2026-10-10-matrix-functions.md) |
-| cas/F30 | IN PROGRESS | NOT RUN | 可控精度数值矩阵已接入，正式联合验收待执行 |
-| cas/F31 | PLANNED | NOT RUN | 稀疏/结构化矩阵与迭代求解；0.3.0 目标，尚未实现/验收 |
+| cas/F30 | COMPLETE | PASS | 可控精度实复数值矩阵、分解/谱/求解和矩阵函数；40 步、317 文件绑定 `0d53b72`，见 [验收](../history/cas/2026-10-10-numeric-matrices.md) |
+| cas/F31 | IN PROGRESS | NOT RUN | 稀疏/结构化矩阵与迭代求解已完成预验证，正式联合验收待执行 |
 
 ## 已执行任务
 
@@ -160,8 +160,15 @@
 | cas/F29/T02 | COMPLETE | PASS | 基解、非零初始时刻和受迫多 RHS，实际求导/初值验证与未求值积分 |
 | cas/F29/T03 | COMPLETE | PASS | 各构建 345 Rust / 390 PTY / 174 新参考，305 文件绑定 `561698c` |
 
+| cas/F30/T00 | COMPLETE | PASS | 原输入区间与可细化来源、位数/舍入/状态和原残差证书边界，见 [验收](../history/cas/2026-10-10-numeric-matrices.md) |
+| cas/F30/T01 | COMPLETE | PASS | LU/QR/Cholesky 多 RHS 与复用、受预算改进和病态/奇异检查 |
+| cas/F30/T02 | COMPLETE | PASS | 实复 Schur、SVD、名义左右谱/重数/谱簇与原残差/正交性 |
+| cas/F30/T03 | COMPLETE | PASS | 显式容差秩区间、条件数、截断伪逆与名义最小范数 |
+| cas/F30/T04 | COMPLETE | PASS | 受控矩阵函数及原区间输入族的谱域/余项，未判定与不收敛分开 |
+| cas/F30/T05 | COMPLETE | PASS | 各构建 355 Rust / 405 PTY / 256 新参考，317 文件绑定 `0d53b72` |
+
 ## 下一步
 
-1. 按 cas/F24–F31 依赖推进 0.3.0；cas/F24–F29 已验收，继续 F30 数值线性代数和 F31 稀疏能力。
-2. 向性能主线移交已验收 `561698c` 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
+1. 按 cas/F24–F31 依赖推进 0.3.0；cas/F24–F30 已验收，继续 F31 稀疏能力和全参考联合验收。
+2. 向性能主线移交已验收 `0d53b72` 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
 3. 任何新功能仍要明确数学域、未求解/条件结果、接收限制与失败回滚；已关闭成果不扩大范围或重新编号。
