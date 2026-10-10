@@ -1,9 +1,9 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）；`system/M04/T06` BAR/SYSINFO 已通过三次独立冷启动、六轮完整负载；GPIO 软件候选已冻结、未写卡，GPIO 硬件仍 NOT RUN。
+- 更新时间：2026-10-09（America/Los_Angeles）；`system/M05/T05` 通知、用户时间、受权取消及按进程计费/控制预留子范围软件通过；跨等待类型的所有权、取消和准入集成仍未完成，GPIO 和新接口硬件仍 NOT RUN。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：`feat/user-address-spaces` / `55dbb7f7ff0331161fdaed914a824b67f64b617c`；软件 PASS，限定栈审查 QUALIFIED、最坏界未证明；当前实机候选仍为已冻结的 `2272924` BAR/SYSINFO 包。旧镜像各自验收范围保留；用户三份文档修改保持未提交。
+- 实现基线：`feat/user-monotonic-clock` / `8c145c7e1eb3d147a29a20bacb6f651fe79b1398`；通知等待按进程计费与控制预留的软件子范围 PASS，Pi 5 新 ELF 仅构建与栈清单，实机 NOT RUN、最坏栈界未证明。此前已按授权快进合并到 `main@88eba41`，三份用户文档也已提交。最近已装卡仍为 `2272924` BAR/SYSINFO 冻结包，待 GPIO 的包仍为独立冻结的 `55dbb7f`；各旧制品保留原验收范围。
 
 ## 里程碑状态
 
@@ -14,7 +14,7 @@
 | system/M02 | COMPLETE | PASS | QEMU 返回型 IRQ/GPR/栈/FP 禁用；不含 EL0/抢占/完整 FP 切换 |
 | system/M03 | COMPLETE | PASS | 限定主机/QEMU FDT/页堆/权限，高 PA；cache-off 与低 128MiB 池 |
 | system/M04 | IN PROGRESS | QUALIFIED | 有限探针、完整内核、完整 RAM/cache-on、v2 根只读、内部 PCIe 链路/RP1 配置识别与 BAR/SYSINFO 各自三次冷启动通过；RAM 数据限边界采样，GPIO 实机及后续诊断未完成 |
-| system/M05 | IN PROGRESS | QUALIFIED | T00–T04 仅各自限定单核范围通过；通知、转授/回滚、共享缓冲、预算转借、一般装载/设备授权与联合门未完成 |
+| system/M05 | IN PROGRESS | QUALIFIED | T00–T04 及 T05 通知/时间/取消/按进程等待额度与控制预留子范围仅限定单核通过；跨等待类型集成、转授/回滚与 IPC 控制容量、共享缓冲、预算转借、一般装载/设备授权与联合门未完成 |
 | system/M06 | PLANNED | NOT RUN | EL0 基础服务与恢复；实现/运行验收未开始 |
 | system/M07 | PLANNED | NOT RUN | 用户态标准库与原生应用；实现/运行验收未开始 |
 | system/M08 | IN PROGRESS | QUALIFIED | T00 状态所有权清单/初步审查已推进；跨核同步及 SMP 运行仍 NOT RUN |
@@ -43,11 +43,14 @@
 | system/M05/T02 | COMPLETE | PASS | 完整整数/TLS/FP/SIMD 上下文，限定单核，见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T03 | COMPLETE | PASS | 单核调度/join/四域父子总额度；受信控制器显式创建/清理，见 [调度历史](../history/system/scheduling.md) |
 | system/M05/T04 | COMPLETE | PASS | Thread/Endpoint 权限、标量 ABI v0 与双字 call/receive/reply 子范围；见 [IPC 历史](../history/system/ipc.md) |
+| system/M05/T05 | IN PROGRESS | QUALIFIED | 通知事件、实际 EL0 等待/唤醒、时间/截止、受权精确取消、按进程计费与控制登记/等待容量、关闭/死亡/回收的软件子范围 PASS；跨 IPC/join/通知的等待所有权、取消与准入未完成，见 [通知](../history/system/2026-10-09-notifications.md)、[时间](../history/system/2026-10-09-user-time.md)、[取消](../history/system/2026-10-09-user-cancellation.md) 与 [等待容量](../history/system/2026-10-09-wait-capacity.md) |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 全局/管理器/栈与寄存器所有权清单及初步边界审查；锁序、跨核同步设计与验证未完成，见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 
 ## 当前检查点
 
-当前提交 `55dbb7f` 增加独立 GPIO17/GPIO27 临时轮询回环，覆盖输入输出、限时等待、原状态恢复和掉链收束。532 Rust 主机测试加五项固件夹具、371 Python、13 种构建和 26 次 QEMU 启动检查 PASS；22 次完整启动共 44 轮负载，另四次负例拒绝。寄存器模型验证 GPIO 逻辑，QEMU 验证共用内核；精确栈复核 QUALIFIED、最坏界未证明。GPIO 包 build-id `777ff03318c144d682be512c642e3b3a400be9ba` 已在 Mac 冻结，未写卡、GPIO 硬件 NOT RUN，回环接线尚未确认。见 [GPIO 软件记录](../history/system/2026-10-09-rp1-gpio.md)。
+`8c145c7` 增加按 Process 身份登记的通知等待上限，普通/控制记录及登记槽互相隔离，控制上限不超卖。完成结果在消费/放弃前仍计费，登记的 Wait 引用阻止提前回收进程和域；用户参数不能选择类别。596 Rust 主机加 5 项显式固件夹具、386 Python、四种构建与主机/目标 lint PASS。最终 QEMU 5 次启动共 10 轮、120 个通知场景、260 对进程/线程回收；四进程场景每轮验证普通池满时普通等待被拒绝、控制等待仍登记并唤醒，用户取消后普通容量恢复。启动直接链仍为 53,888/58,320 字节，异常入口 6,128/9,936；四进程控制器为 22,400/26,896 字节，在启动栈运行。栈清单 REVIEW_REQUIRED、最坏界 NOT_PROVEN，新硬件 NOT RUN。当前仅覆盖通知等待，不关闭 T05，见 [等待容量记录](../history/system/2026-10-09-wait-capacity.md)；前置接口见 [用户时间](../history/system/2026-10-09-user-time.md) 与 [用户取消](../history/system/2026-10-09-user-cancellation.md)。
+
+独立 GPIO 候选 `55dbb7f` 增加独立 GPIO17/GPIO27 临时轮询回环，覆盖输入输出、限时等待、原状态恢复和掉链收束。532 Rust 主机测试加五项固件夹具、371 Python、13 种构建和 26 次 QEMU 启动检查 PASS；22 次完整启动共 44 轮负载，另四次负例拒绝。寄存器模型验证 GPIO 逻辑，QEMU 验证共用内核；精确栈复核 QUALIFIED、最坏界未证明。GPIO 包 build-id `777ff03318c144d682be512c642e3b3a400be9ba` 已在 Mac 冻结，未写卡、GPIO 硬件 NOT RUN，回环接线尚未确认。见 [GPIO 软件记录](../history/system/2026-10-09-rp1-gpio.md)。
 
 `2272924` 的 BAR/SYSINFO 冻结包 build-id `e123fb158a10d6205a633c2c67cd36de3aa72a43` 本轮再次通过八项只读回读，无文件重写；完成三次独立冷启动、六轮完整负载和六个新鲜挑战。每轮 BAR 尺寸探测、临时分配/恢复、两次 SYSINFO 读取及最终窗口关闭均通过；空闲量恢复至 8,583,892,992 字节。会话 `artifacts/pi5-kernel-hardware-validation/20261010T000305Z-rp1-mmio/session.json` 为 PASS，详见 [BAR/SYSINFO 实机记录](../history/system/2026-10-09-rp1-mmio.md#实机验证)。
 
@@ -63,6 +66,8 @@
 
 | 用途 | 精确身份 | 结果入口 |
 | --- | --- | --- |
+| 通知等待配额/控制容量软件候选 | system `8c145c7`；Pi 5 build-id `8defae4c3245439ac8d3a0312e26f8b6cca6e83b` | `artifacts/wait-capacity-validation/20261010T043652Z/acceptance.json`；软件 PASS，栈 REVIEW_REQUIRED/最坏界 NOT_PROVEN，新实机 NOT RUN、未写卡 |
+| 受权通知等待取消软件候选 | system `0fbb20c`；Pi 5 build-id `31ac061a7d9fb15150806576257296fcb43c140c` | `artifacts/user-cancellation-validation/20261010T041319Z/acceptance.json`；软件 PASS，栈 REVIEW_REQUIRED/最坏界 NOT_PROVEN；新实机 NOT RUN、未写卡 |
 | RP1 GPIO 软件候选 | system `55dbb7f`；build-id `777ff03318c144d682be512c642e3b3a400be9ba` | `artifacts/pi5-rp1-gpio-software-validation/20261009T233109Z/acceptance.json`；软件 PASS、栈 QUALIFIED；冻结包 `artifacts/pi5-kernel-boot/20261009T233345Z-db542b64/`，未写卡、硬件 NOT RUN |
 | RP1 BAR/SYSINFO 实机验收 | system `2272924`；build-id `e123fb158a10d6205a633c2c67cd36de3aa72a43` | 软件 PASS、栈 QUALIFIED；再次回读 PASS；`artifacts/pi5-kernel-hardware-validation/20261010T000305Z-rp1-mmio/session.json` 三次冷启动、六轮负载 PASS |
 | PCIe/RP1 v2 只读探针 | system `7a9df51`；build-id `7f61b7a1ef6e12c857249282977377cdebd4e9cf` | `artifacts/pi5-rp1-v2-software-validation/20261009T210520Z/acceptance.json`；软件 PASS、栈 QUALIFIED；包 `artifacts/pi5-kernel-boot/20261009T210639Z-d7a917cc/` 写卡/回读 PASS；三次冷启动、六轮负载 PASS |
@@ -83,7 +88,7 @@
 
 有限探针、物理配置正反例及重建探针身份见 [Pi 5 历史证据](../history/system/pi5.md)；完整内核各候选、软件回归和实机收据见 [实机记录](../history/system/2026-10-09-kernel-hardware.md)。重建探针或修改后的内核不继承旧制品的实机通过。现有测试仍是固定链接负载，无一般应用装载或完整服务平台，ABI 为可修改实验 v0。
 
-有界 IPC 尚无 notification、copy/move 转授、共享 buffer、映射/IRQ/DMA 撤权排空、同步预算转借/优先级传播。用户时钟/取消接口、reply-receive 组合、每主体节点预约和控制/IPC 预留均未验；已准入操作不会因后续 capability close/revoke 自动撤回。内部控制器协调不等同于一般应用生命周期。
+有界 IPC 与独立通知注册表已具备固定负载的单核等待闭环；通知已具备按进程计费及独立控制预留。尚无 copy/move 转授、共享 buffer、映射/IRQ/DMA 撤权排空、同步预算转借/优先级传播。跨 IPC/join/通知的统一等待/用户取消/准入、一般多对象等待、设备 IRQ 生产者交接、reply-receive 组合、每主体节点预约和权限表/IPC 控制预留均未验；已准入操作不会因后续 capability close/revoke 自动撤回。内部控制器协调不等同于一般应用生命周期。
 
 SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 CAS 性能均无新增运行证据。线程 TLS 寄存器保存不等于用户态 TLS runtime；单核预算/上下文通过不等于并行与整机性能通过。
 
@@ -96,7 +101,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 ## 下一步
 
 1. `system/M04/T06`：GPIO 临时回环实现已就绪，实机前确认 GPIO17/27 的 1kΩ 回环接线及专用引脚范围，再安装独立冻结候选；每次先确认断电并打开串口，再提示上电。常驻引脚/设备所有权与撤权、时钟/复位、EL0 驱动交接、设备 IRQ 与 DMA 仍分别实现和验收。
-2. `system/M05/T05`：从通知/等待集成继续，随后完成权限转授/回滚、共享缓冲和同步预算转借；工作定义/依赖只在计划更新。
+2. `system/M05/T05`：继续跨 IPC/join/通知的等待所有权、统一取消和准入集成；通知基础、时间、精确取消与按进程额度/控制预留子范围已通过软件门，仍不关闭 T05。随后按依赖推进转授/回滚与 IPC 控制容量、共享缓冲和同步预算转借，工作定义只在计划维护。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
 ## 证据索引
@@ -112,6 +117,10 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 | 新约束影响、完整内核串口工具、限定栈审查与写卡 | [上板准备](../history/system/2026-10-09-kernel-preparation.md) |
 | 完整内核 IPC 实机失败、固定脚本修正与新候选 | [实机与修正](../history/system/2026-10-09-kernel-hardware.md) |
 | BAR 探测、临时分配、受限 SYSINFO 与恢复 | [BAR/SYSINFO 验证](../history/system/2026-10-09-rp1-mmio.md) |
+| 单核通知、受权信号、等待与回收 | [通知软件实现](../history/system/2026-10-09-notifications.md) |
+| 用户单调时钟与 EL0 生成的等待截止时间 | [用户时间软件实现](../history/system/2026-10-09-user-time.md) |
+| 受权通知等待取消、精确编号与竞争 | [用户取消软件实现](../history/system/2026-10-09-user-cancellation.md) |
+| 通知等待按进程计费、控制预留及回收 | [等待容量软件实现](../history/system/2026-10-09-wait-capacity.md) |
 | GPIO17/GPIO27 回环、恢复与软件验证 | [GPIO 软件实现](../history/system/2026-10-09-rp1-gpio.md) |
 | 内部 PCIe 初始化与 RP1 配置识别候选 | [链路验证准备](../history/system/2026-10-09-rp1-link.md) |
 | PCIe/RP1 拓扑、根控制器只读探针与候选 | [RP1 准备](../history/system/2026-10-09-rp1-probe.md) |
