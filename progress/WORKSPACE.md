@@ -7,7 +7,9 @@
 | 协调 | `/Users/erthoaers/Documents/Calculator/casxi-build` | `docs/component-repository-standards`；整理提交 `70e97c0`，后续 Linear 同步记录随本仓提交 |
 | 系统实现 | `/Users/erthoaers/Documents/Calculator/casxi-system` | `feat/user-address-spaces`；开始续作时重新核对实时 HEAD 与未提交改动 |
 | CAS 实现 | `/Users/erthoaers/Documents/Calculator/casxi-cas` | `test/reviewed-root-work-contracts`；核对提交 `8eb5d979edc8da4886c938b31cebe5bc9f5201b9`；独立求根候选与尾部调查的分支/验收边界见 CAS 项目页，开始续作时重新核对状态 |
-| CAS 性能测试/优化 | `/Users/erthoaers/Documents/Calculator/casxi-cas/artifacts/worktrees/performance-corpus` | `perf/external-corpus`；从 `8eb5d97` 建立独立 checkout，扩展语料与候选验证；功能主线另行规划，不在此改动功能版本 |
+| CAS 性能测试/优化 | `/Users/erthoaers/Documents/Calculator/casxi-cas/artifacts/worktrees/performance-corpus` | `perf/external-corpus` / `79d2280`；保留 v1 框架及忽略目录中的编排/历史证据；功能主线另行规划 |
+| CAS 扩展语料冻结基线 | `/Users/erthoaers/Documents/Calculator/casxi-cas/artifacts/worktrees/external-baseline` | `perf/external-baseline` / `a443860`；修订检查器后的 v2 纯基线，四个独立候选 checkout 及完整身份见 [实验记录](history/cas/2026-10-09-external-corpus-and-width-controls.md) |
+| CAS 性能证据协调 | `/Users/erthoaers/Documents/Calculator/casxi-build/artifacts/worktrees/performance` | `docs/cas-performance-evidence`；性能历史与状态在独立工作区维护，避免与功能规划同时修改主 checkout |
 
 - [System 当前状态与下一步](projects/system.md)；[任务/依赖计划](../plans/system.md)；[阶段总览](README.md)。
 - [CAS 当前状态与下一步](projects/cas.md)；[CAS 任务/依赖计划](../plans/cas.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。
