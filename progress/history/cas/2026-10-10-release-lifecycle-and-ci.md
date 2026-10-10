@@ -69,3 +69,26 @@ GitHub job 的原始注释为：
 > The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
 
 本次仍按 NOT RUN / 账户支付或支出额度外部阻断登记，没有新增功能测试、性能采集、统计结果或 RC 资格证据；平台 failure 不等于数学或性能测试 FAILED。上文 attempt 1、本地 monitor 的 COMPLETE / MONITOR_ONLY、INCONCLUSIVE 和 NOT_QUALIFIED 结果全部保留，不由此次重试替换。未修改支付设置、额度、标签或默认分支，PR #1 未合并；P05 保持暂停，P06 未开始。
+
+
+## Homelab 自托管 runner 接续（2026-10-10）
+
+用户选择 `homelab` 作为 runner 宿主，随后明确批准限定 GitHub App 的创建/安装及私钥生成/导入、撤销首个未使用私钥，以及精确私有候选镜像的上传和临时运行验证。Homelab 的部署与操作权威记录是 `homelab-build/progress/workstreams/software-delivery/milestones/08-cas-runner.md`；本页只维护 CAS 接入身份与资格边界，不复制其完整私有原始证据。
+
+| 项目 | 接续检查点 |
+| --- | --- |
+| CAS 实现与远端 | `dcf885a09299114fdde4c13a20078a696edea392` 已推送至既有 [PR #1](https://github.com/erthoaers/casxi-cas/pull/1)，API 回读 head 一致、仍为 open / 未合并；base 仍为 `dfe60be1997c74572d4622a8acd93c26a51c4f46` |
+| 本地检查 | `artifacts/validation/20261010T232827.684697Z/summary.json`：28 步 PASS、83 项 Python 测试、274 个源码文件、`source_unchanged=true`。这是提交前收据，记录旧 HEAD 和未提交差异；提交后已逐一核实文件集合与哈希均等于 clean `dcf885a`，不伪称提交后 clean-source 主收据 |
+| 最新托管运行 | [run 38096243920](https://github.com/erthoaers/casxi-cas/actions/runs/38096243920)，job `114342623362` 的平台 conclusion 为 failure，实际 `steps=0`；仍是同一账户支付/支出额度阻断，测试结论保持 NOT RUN |
+| 运行器接入 | 仓库变量可选择 `casxi-perf-linux-x64`，默认仍为托管 Ubuntu；只接收仓库所有者发起的同仓 PR，使用统一性能并发组。全局并发可能替换旧 pending run，不宣称每次提交都已测量 |
+| 证据与宿主观测 | 新增固定持久卷/标记、可用空间、路径与 attempt 冲突检查，保存两边 Git bundle 和原路径恢复信息；本地恢复测试通过。每个原生计时进程前后记录 cgroup/CPU affinity/负载及允许的节点/镜像身份，不调整统计阈值 |
+| Homelab 镜像 | attempt 02 为 BUILD_PASS，镜像内 Rust 1.99.0、Python 3.12.3、UID 1001 冒烟通过；OCI manifest 为 `sha256:8591d76afcb8adcd77786547cb669735644e706a021796cb2f78f2a9ed44543c`。构建、导出及原临时资源清理结果见 Homelab M08，不能据此写成受限 Kubernetes runtime PASS |
+| Homelab 临时运行 | 精确私有候选暂存 PASS、摘要保持、匿名读取拒绝，随后在受限 Kubernetes Pod 中 RUNTIME_PASS；原生 imageID 与上述 manifest 一致，暂存及运行资源 cleanup 均 PASS。受现有验证命名空间配额限制，本次为 1 CPU / 1 GiB 工具链与权限冒烟，不是正式 runner 资源或 CAS 性能验收 |
+| GitOps 审阅 | `homelab@b7181e2` 已推送至 [Draft PR #144](https://github.com/erthoaers/homelab/pull/144)，仍未合并，ARC 配置保持未启用；本次临时运行不代替共享 GitOps 同步 |
+| App 边界 | 私有 App 仅安装到 `casxi-cas`，权限为仓库 Administration 写入与 Metadata 读取，webhook 关闭；受保护私钥仅以 SOPS 密文进入 GitOps，首个未使用私钥已撤销。App API 认证不代替 Flux 解密或 ARC 注册验收 |
+
+提交前验证收据 SHA-256 为 `d71752da2d6a629323c47b5754c592f25dba018deb548591911317acf769d6b9`，源码清单为 `6830de77d70845b5c79e37d040f2e5ea4433b86865182f531e3d0952d4b8e885`。首次同轮验证的各项检查通过但检测到编辑期间源码变化，保留其失败收据；上述第二次固定源码验证才是此次 PASS 依据。新增挂载/路径/恢复与 cgroup 测试不表示实机持久卷、隔离或持续性能运行已经验收。
+
+精确候选暂存与临时原生运行已按用户明确批准完成，包清单 SHA-256 为 `7c6ae089c768b14e498493af0d53d09b61636711c4b1f195e2ecd92803018f31`；操作收据与清理详情由 Homelab M08 统一维护。ARC 部署、实际 self-hosted workflow、证据跨 runner 销毁保留和正式 RC 资格仍未验收。新 Linux/x86 节点仍与其他服务共享，不与历史 Mac 时长混算；即使监控运行成功，现有 94 案例仍不覆盖完整功能批次。
+
+本轮不改变既有标签、远端 main、P05 暂停状态、P06 NOT RUN、历史 monitor 的 INCONCLUSIVE 或 NOT_QUALIFIED 结果，也不恢复旧优化实验。后续共享 GitOps/main 合入与正式发布授权单独核对，不从候选上传许可推定。
