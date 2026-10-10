@@ -15,7 +15,7 @@
 | system/M03 | COMPLETE | PASS | 限定主机/QEMU FDT/页堆/权限，高 PA；cache-off 与低 128MiB 池 |
 | system/M04 | IN PROGRESS | QUALIFIED | 有限探针、完整内核、完整 RAM/cache-on、v2 根只读、内部 PCIe 链路/RP1 配置识别与 BAR/SYSINFO 各自三次冷启动通过；RAM 数据限边界采样，GPIO 实机及后续诊断未完成 |
 | system/M05 | COMPLETE | QUALIFIED | T00–T11 既定单核范围完成，软件门及新候选三次实机冷启动/六轮完整回归 PASS；追踪/溢出与真实计数器入口通过。限定栈审查 QUALIFIED、最坏界 NOT_PROVEN；PERF-01 完整物理比较及 SMP 另验 |
-| system/M06 | IN PROGRESS | QUALIFIED | T00 单核软件功能门通过；按 T01→T02→T03→T04→T05 推进。后续服务/硬件/存储/恢复尚未完成 |
+| system/M06 | IN PROGRESS | QUALIFIED | T00/T01 单核软件功能门通过；按 T02→T03→T04→T05 推进。后续服务/硬件/存储/恢复尚未完成 |
 | system/M07 | PLANNED | NOT RUN | 用户态标准库与原生应用；实现/运行验收未开始 |
 | system/M08 | IN PROGRESS | QUALIFIED | T00 状态所有权清单/初步审查已推进；跨核同步及 SMP 运行仍 NOT RUN |
 | system/M09 | PLANNED | NOT RUN | 文档、作业与 GUI 桥接；实现/运行验收未开始 |
@@ -51,7 +51,8 @@
 | system/M05/T10 | COMPLETE | PASS | QEMU virt 真实 EL0 PL031 驱动、白名单 Device 页、IRQ/原生等待/屏蔽重启、pending 强杀/旧 epoch/洪泛与撤权；三次 virt/六轮设备负载通过，physical-entry/Pi 5 catalog 不可用。见 [设备授权验收](../history/system/2026-10-10-device-authority.md)，栈 QUALIFIED；Pi 5 实机确认 catalog UNAVAILABLE，用户态板级驱动由 M06/T03 验收 |
 | system/M05/T11 | COMPLETE | PASS | 实际 EL0 客户/服务的队列→阻塞→借预算→抢占强杀→撤权→同命名空间重启→资源恢复；518 源文件、685 Rust/5 固件夹具/467 Python、五次 QEMU 加两次 pseudo-TTY 完整回归通过。追踪及溢出/原始计数器入口通过，见 [联合生命周期与上板准备](../history/system/2026-10-10-channel-lifecycle.md)。栈 QUALIFIED；[Pi 5 三次冷启动/六轮联合回归](../history/system/2026-10-10-channel-hardware.md) PASS，完整性能比较另验 |
 | system/M06/T00 | COMPLETE | PASS | 实际 EL0 拓扑/epoch/权限、App/Session/Job 范围、结果未知、同一账本异步 CPU 计费、就绪退避及 supervisor 故障清理通过。699 Rust/5 固件夹具/471 Python、五次 QEMU/十轮新服务门；栈 QUALIFIED、新 Pi 5 NOT RUN，见 [服务监督验收](../history/system/2026-10-10-platform-supervision.md) |
-| system/M06/T01 | IN PROGRESS | NOT RUN | 文件包校验、授权目录、有界 tmpfs、打开引用/替换及配额进入实现；EL0 文件服务与最终验证尚未完成 |
+| system/M06/T01 | COMPLETE | PASS | 独立 EL0 文件服务与真实 IPC、授权目录/只读包/tmpfs、短 I/O/配额/替换/取消/重启回收通过；717 Rust/5 固件/475 Python、五次 QEMU 十轮文件服务；栈 QUALIFIED，Pi 5 NOT RUN，见 [文件服务验收](../history/system/2026-10-10-file-services.md) |
+| system/M06/T02 | IN PROGRESS | NOT RUN | 会话标准流、背压/等待/取消、单调时间与不可用挂钟/熵接口进入实现 |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 全局/管理器/栈与寄存器所有权清单及初步边界审查；锁序、跨核同步设计与验证未完成，见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 
 ## 当前检查点
@@ -130,7 +131,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 ## 下一步
 
 1. `system/M04/T06`：GPIO 临时回环实现已就绪，实机前确认 GPIO17/27 的 1kΩ 回环接线及专用引脚范围，再安装独立冻结候选；每次先确认断电并打开串口，再提示上电。常驻引脚/设备所有权与撤权、时钟/复位、EL0 驱动交接、设备 IRQ 与 DMA 仍分别实现和验收。
-2. M05 的既定单核实现及适用实机功能验收已完成；`system/M06/T00` 单核软件门已完成；当前实现 `system/M06/T01` EL0 文件服务，然后 T02 标准流/时间/随机，后续顺序保持 T03→T04→T05。E01 的双核/弱内存/IRQ 交接、E02 的跨核总账/额度包及 PERF-01 完整物理比较保持独立验收。
+2. M05 的既定单核实现及适用实机功能验收已完成；`system/M06/T00–T01` 单核软件门已完成；当前实现 T02 标准流/时间/随机，后续顺序保持 T03→T04→T05。E01 的双核/弱内存/IRQ 交接、E02 的跨核总账/额度包及 PERF-01 完整物理比较保持独立验收。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
 ## 证据索引
