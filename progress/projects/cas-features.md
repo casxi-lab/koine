@@ -38,8 +38,8 @@
 | cas/F24 | COMPLETE | PASS | 有理矩阵工具、子空间/秩分解/基变换和可复用 LU；56 步全入口验证，272 文件绑定 `628ba30`，见 [验收](../history/cas/2026-10-10-rational-matrix-tools.md) |
 | cas/F25 | COMPLETE | PASS | 精确代数/参数/函数矩阵与条件分支；58 步全入口/参考验证，283 文件绑定 `a12210b`，见 [验收](../history/cas/2026-10-10-matrix-coefficient-domains.md) |
 | cas/F26 | COMPLETE | PASS | 精确 QR、LDL/Cholesky、投影和最小二乘；60 步联合验收，288 文件绑定 `d611ace`，见 [验收](../history/cas/2026-10-10-orthogonal-matrices.md) |
-| cas/F27 | IN PROGRESS | NOT RUN | 谱/规范形实现接入中，临时快照检查通过，正式联合验收待执行 |
-| cas/F28 | PLANNED | NOT RUN | SVD/伪逆与最小范数解；0.3.0 目标，尚未实现/验收 |
+| cas/F27 | COMPLETE | PASS | 特征/最小多项式、完整谱、Jordan/有理规范形及 Hermitian 谱；38 步验收，294 文件绑定 `aa4a536`，见 [验收](../history/cas/2026-10-10-spectral-matrices.md) |
+| cas/F28 | IN PROGRESS | NOT RUN | SVD/伪逆/最小范数解接入中，正式联合验收待执行 |
 | cas/F29 | PLANNED | NOT RUN | 矩阵函数与线性动力系统；0.3.0 目标，尚未实现/验收 |
 | cas/F30 | PLANNED | NOT RUN | 可控精度数值线性代数；0.3.0 目标，尚未实现/验收 |
 | cas/F31 | PLANNED | NOT RUN | 稀疏/结构化矩阵与迭代求解；0.3.0 目标，尚未实现/验收 |
@@ -144,8 +144,14 @@
 | cas/F26/T03 | COMPLETE | PASS | 多 RHS 最小二乘仿射解集、投影/拟合和 A*X-B 残差，最小范数另由 F28 交付 |
 | cas/F26/T04 | COMPLETE | PASS | 60 步，各构建 321 Rust / 354 PTY / 269 次新增参考；288 文件绑定 `d611ace` |
 
+| cas/F27/T00 | COMPLETE | PASS | Q 特征/最小多项式、Cayley-Hamilton 和独立 Smith 不变量最小性，见 [验收](../history/cas/2026-10-10-spectral-matrices.md) |
+| cas/F27/T01 | COMPLETE | PASS | 完整精确实复谱、代数/几何重数与左右特征空间，原矩阵过滤代数消元候选 |
+| cas/F27/T02 | COMPLETE | PASS | Jordan 链/块、可对角化与 Q 有理规范形，独立构造/可逆变换/重组通过 |
+| cas/F27/T03 | COMPLETE | PASS | Hermitian 实谱、酉基、重根投影与完备性，包含非有理代数系数 |
+| cas/F27/T04 | COMPLETE | PASS | 38 步，各构建 329 Rust / 366 PTY / 183 次新增参考；294 文件绑定 `aa4a536` |
+
 ## 下一步
 
-1. 按 cas/F24–F31 依赖推进 0.3.0；cas/F24–F26 已验收，继续 F27 谱结构、F28 SVD，再接矩阵函数和数值/稀疏能力。
-2. 向性能主线移交已验收 `d611ace` 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
+1. 按 cas/F24–F31 依赖推进 0.3.0；cas/F24–F27 已验收，继续 F28 SVD，再接矩阵函数和数值/稀疏能力。
+2. 向性能主线移交已验收 `aa4a536` 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
 3. 任何新功能仍要明确数学域、未求解/条件结果、接收限制与失败回滚；已关闭成果不扩大范围或重新编号。
