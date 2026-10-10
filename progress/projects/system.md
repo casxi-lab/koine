@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-10（America/Los_Angeles）；`system/M05/T08` 已完成适用的单核软件门，同步预算转借、有界优先级传播、生命周期归还与实际 EL0 集成通过。T06 权限转授与 T07 共享缓冲软件门已通过，当前推进 T09，后续依次推进 T10 和 T11，再准备新实机测试；GPIO、共享等待与同步预算新镜像实机仍 NOT RUN。
+- 更新时间：2026-10-10（America/Los_Angeles）；`system/M05/T08` 已完成适用的单核软件门，同步预算转借、有界优先级传播、生命周期归还与实际 EL0 集成通过。T06 权限转授与 T07 共享缓冲软件门已通过，T09 EL0 root/静态装载也已通过，当前推进 T10，之后 T11，再准备新实机测试；GPIO、共享等待与同步预算新镜像实机仍 NOT RUN。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 实现基线：本地 `feat/microkernel-integration`，T08 前置提交为 `78952a2ca0a56822a52189f2e2de4072a043b4df`；T08 软件验收 PASS，限定栈审查 QUALIFIED、最坏界 NOT_PROVEN。已推送的 main 为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，包含 T05；T08 尚未推送或合入 main。最近已装卡仍为 `2272924` BAR/SYSINFO 冻结包，待 GPIO 的独立包仍为 `55dbb7f`；新构建没有继承旧制品的实机验收。
@@ -14,7 +14,7 @@
 | system/M02 | COMPLETE | PASS | QEMU 返回型 IRQ/GPR/栈/FP 禁用；不含 EL0/抢占/完整 FP 切换 |
 | system/M03 | COMPLETE | PASS | 限定主机/QEMU FDT/页堆/权限，高 PA；cache-off 与低 128MiB 池 |
 | system/M04 | IN PROGRESS | QUALIFIED | 有限探针、完整内核、完整 RAM/cache-on、v2 根只读、内部 PCIe 链路/RP1 配置识别与 BAR/SYSINFO 各自三次冷启动通过；RAM 数据限边界采样，GPIO 实机及后续诊断未完成 |
-| system/M05 | IN PROGRESS | QUALIFIED | T00–T08 适用单核子范围通过，包括共享等待/受权取消/准入、同步预算转借及 EL0 混合负载；转授/回滚和控制容量已通过；共享缓冲已通过；一般装载/设备授权和联合门未完成 |
+| system/M05 | IN PROGRESS | QUALIFIED | T00–T09 适用单核子范围通过，包括共享等待/受权取消/准入、同步预算转借及 EL0 混合负载；转授/回滚和控制容量已通过；共享缓冲已通过；受限静态 ELF 装载已通过，设备授权和联合门未完成 |
 | system/M06 | PLANNED | NOT RUN | EL0 基础服务与恢复；实现/运行验收未开始 |
 | system/M07 | PLANNED | NOT RUN | 用户态标准库与原生应用；实现/运行验收未开始 |
 | system/M08 | IN PROGRESS | QUALIFIED | T00 状态所有权清单/初步审查已推进；跨核同步及 SMP 运行仍 NOT RUN |
@@ -47,13 +47,16 @@
 | system/M05/T06 | COMPLETE | PASS | 单核 copy/move 接收事务、衰减/回滚/撤权排空、主体节点预约与控制容量；651 Rust、5 固件夹具、423 Python、五次 QEMU/50 个新增场景通过。栈 QUALIFIED；新实机 NOT RUN，见 [权限消息验收](../history/system/2026-10-10-capability-transfers.md) |
 | system/M05/T07 | COMPLETE | PASS | 有界 Frame 权限、全部可写别名（含直接映射）封存、描述符/背压/控制取消与撤权/退出回收；668 Rust、5 固件夹具、432 Python、五次 QEMU/90 次预期用户故障通过。栈 QUALIFIED；新实机 NOT RUN，见 [共享缓冲验收](../history/system/2026-10-10-shared-buffers.md) |
 | system/M05/T08 | COMPLETE | PASS | 单核已送达同步 call 的唯一预算源、八条边的深度上限与环拒绝、有界优先级传播、原作用域/类别计费及回复/取消/超时/死亡归还；主机与九类实际 EL0 场景通过，见 [同步预算验收](../history/system/2026-10-10-synchronous-budgets.md)。栈 QUALIFIED；新实机、SMP、每核额度包和异步 Job 仍未验 |
+| system/M05/T09 | COMPLETE | PASS | 实际 EL0 Rust root 解析只读包中的静态 ELF，受权标量装载、代码缓存发布、三个子进程及精确 W^X 故障和回收；674 Rust/5 固件夹具/444 Python、五次 QEMU 通过，见 [静态引导验收](../history/system/2026-10-10-static-bootstrap.md)。栈 QUALIFIED、新实机 NOT RUN |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 全局/管理器/栈与寄存器所有权清单及初步边界审查；锁序、跨核同步设计与验证未完成，见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 
 ## 当前检查点
 
-`f548289` 关闭 T07 的有界单核共享缓冲软件门；480 个已提交源文件绑定收据，别名/描述符/控制取消/撤权与资源恢复通过。非阻塞队列的通知义务仍须由 T11 联合控制器耦合。详见 [共享缓冲记录](../history/system/2026-10-10-shared-buffers.md)。当前进入 T09，之后 T10/T11，最后统一实机测试。
+`40608b5` 完成 T09 的 EL0 Rust root、只读 bundle、受权静态装载和实际 W^X 故障验证。499 个已提交源文件绑定收据，674 Rust/5 固件夹具/444 Python、五次 QEMU/十轮 root 通过，栈 QUALIFIED。详见 [静态引导验收](../history/system/2026-10-10-static-bootstrap.md)。当前继续 T10/T11，全部软件门完成后统一实机测试。
 
-`e96f206` 关闭 T06 的适用单核软件门；466 个已提交源文件绑定收据，权限传递和控制容量回归通过。完整 Pi 5 内核 DTB 地址为 16MiB，新布局尚未实机验证。详情见 [权限消息记录](../history/system/2026-10-10-capability-transfers.md)。当前继续 T07，再完成 T09–T11，之后统一实机测试。
+`f548289` 关闭 T07 的有界单核共享缓冲软件门；480 个已提交源文件绑定收据，别名/描述符/控制取消/撤权与资源恢复通过。非阻塞队列的通知义务仍须由 T11 联合控制器耦合。详见 [共享缓冲记录](../history/system/2026-10-10-shared-buffers.md)。此后的静态装载见 T09 收据。
+
+`e96f206` 关闭 T06 的适用单核软件门；466 个已提交源文件绑定收据，权限传递和控制容量回归通过。完整 Pi 5 内核 DTB 地址为 16MiB，新布局尚未实机验证。详情见 [权限消息记录](../history/system/2026-10-10-capability-transfers.md)。其后共享缓冲和静态装载见 T07/T09 收据。
 
 `78952a2` 完成执行切片 2 的单核同步预算门；已送达调用借用同一原始记账上下文，逐跳传播受限优先级，在唤醒/回收前撤回下游链，保留原祖先作用域和类别债务。639 Rust 主机测试加 5 项显式固件夹具、414 Python、四种构建及主机/目标 lint PASS；五次 QEMU 启动、十轮共 90 个场景，170 次借用全部撤回，290 对进程/线程归还，执行与计费总量一致。最终收据绑定 452 个已提交源文件；启动直接链 53,984/58,480 字节，限定栈复核 QUALIFIED、最坏界未证明。T08 不关闭 E02 的跨核/额度包对照或异步 Job、新实机门；详情见 [同步预算记录](../history/system/2026-10-10-synchronous-budgets.md)。
 
@@ -102,9 +105,9 @@
 | 最近通过真机的 MMU 探针 | system `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`；build-id `9f798944be9a790e4df21325bb6739a922ddde87` | system `artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`；仅有限探针范围 |
 | 最近已写卡制品 | system `artifacts/pi5-kernel-boot/20261009T222744Z-346cf72d/`；build-id `e123fb158a10d6205a633c2c67cd36de3aa72a43` | 安装收据保留；新八项只读回读 `artifacts/pi5-kernel-card-check/20261010T000218.562156Z/` PASS、安全弹出、未重写；已完成三次实机冷启动 |
 
-有限探针、物理配置正反例及重建探针身份见 [Pi 5 历史证据](../history/system/pi5.md)；完整内核各候选、软件回归和实机收据见 [实机记录](../history/system/2026-10-09-kernel-hardware.md)。重建探针或修改后的内核不继承旧制品的实机通过。现有测试仍是固定链接负载，无一般应用装载或完整服务平台，ABI 为可修改实验 v0。
+有限探针、物理配置正反例及重建探针身份见 [Pi 5 历史证据](../history/system/pi5.md)；完整内核各候选、软件回归和实机收据见 [实机记录](../history/system/2026-10-09-kernel-hardware.md)。重建探针或修改后的内核不继承旧制品的实机通过。现有测试包含固定链接负载和 EL0 root 加载的受限静态 ELF；尚无一般文件装载或完整服务平台，ABI 为可修改实验 v0。
 
-通知、IPC call/receive 与 join 已在固定链接负载中接入同一个单核等待所有者，具备共享身份、进程额度、控制预留和受权用户取消；独立原生注册表仍保留自己的完成语义，旧控制器继续作为回归探针。独立同步配置已提供送达 call 的有界预算转借/优先级传播，仍需受信控制器显式绑定与结算。尚无 copy/move 转授、共享 buffer、映射/IRQ/DMA 撤权排空、一般多对象等待、设备 IRQ 生产者交接、reply-receive 组合、每主体节点预约和权限表/IPC 专用控制预留；普通服务不能仅凭原生 call/receive 独立表假定取得共享等待容量。已准入操作不因后续 capability close/revoke 自动撤回。固定控制器集成不等同于一般应用生命周期。
+通知、IPC call/receive 与 join 已在固定链接负载中接入同一个单核等待所有者，具备共享身份、进程额度、控制预留和受权用户取消；独立原生注册表仍保留自己的完成语义，旧控制器继续作为回归探针。独立同步配置已提供送达 call 的有界预算转借/优先级传播，仍需受信控制器显式绑定与结算。copy/move 转授、共享页封存、映射撤权排空、每主体节点预约和权限表/IPC 控制预留已通过 T06/T07；设备 IRQ/DMA 排空、一般多对象等待、设备 IRQ 生产者交接和 reply-receive 组合仍未完成；普通服务不能仅凭原生 call/receive 独立表假定取得共享等待容量。撤权行为按接口契约：显式配置的转授等待/共享映射跟踪原权限，其余已准入操作不因后续 capability close/revoke 自动撤回。固定控制器集成不等同于一般应用生命周期。
 
 SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 CAS 性能均无新增运行证据。线程 TLS 寄存器保存不等于用户态 TLS runtime；单核预算/上下文通过不等于并行与整机性能通过。
 
