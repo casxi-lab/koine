@@ -1,9 +1,9 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-10（America/Los_Angeles）；`system/M05/T05` 已完成适用的单核软件门，通知、IPC call/receive、join 的共享等待身份、准入、受权取消及实际 EL0 集成通过。下一执行切片为 T08；GPIO 与新等待接口实机仍 NOT RUN。
+- 更新时间：2026-10-10（America/Los_Angeles）；`system/M05/T08` 已完成适用的单核软件门，同步预算转借、有界优先级传播、生命周期归还与实际 EL0 集成通过。下一执行任务为 T06；GPIO、共享等待与同步预算新镜像实机仍 NOT RUN。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：已推送的 `main@4d9ac9f535c0465b21d1a9053061c6151aa95475`；共享等待控制器及实验标量接口已提交，软件验收 PASS，限定栈审查 QUALIFIED、最坏界 NOT_PROVEN。T05 已快进合并并推送，远端 main 回读一致；T08 在 `feat/synchronous-budget` 开始实现，未纳入该 main 基线。最近已装卡仍为 `2272924` BAR/SYSINFO 冻结包，待 GPIO 的独立包仍为 `55dbb7f`；新构建没有继承旧制品的实机验收。
+- 实现基线：本地 `feat/synchronous-budget@78952a2ca0a56822a52189f2e2de4072a043b4df`；T08 软件验收 PASS，限定栈审查 QUALIFIED、最坏界 NOT_PROVEN。已推送的 main 为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，包含 T05；T08 尚未推送或合入 main。最近已装卡仍为 `2272924` BAR/SYSINFO 冻结包，待 GPIO 的独立包仍为 `55dbb7f`；新构建没有继承旧制品的实机验收。
 
 ## 里程碑状态
 
@@ -14,7 +14,7 @@
 | system/M02 | COMPLETE | PASS | QEMU 返回型 IRQ/GPR/栈/FP 禁用；不含 EL0/抢占/完整 FP 切换 |
 | system/M03 | COMPLETE | PASS | 限定主机/QEMU FDT/页堆/权限，高 PA；cache-off 与低 128MiB 池 |
 | system/M04 | IN PROGRESS | QUALIFIED | 有限探针、完整内核、完整 RAM/cache-on、v2 根只读、内部 PCIe 链路/RP1 配置识别与 BAR/SYSINFO 各自三次冷启动通过；RAM 数据限边界采样，GPIO 实机及后续诊断未完成 |
-| system/M05 | IN PROGRESS | QUALIFIED | T00–T05 适用单核子范围通过，包括共享等待/受权取消/准入与 EL0 混合负载；转授/回滚与 IPC 专用控制容量、共享缓冲、预算转借、一般装载/设备授权和联合门未完成 |
+| system/M05 | IN PROGRESS | QUALIFIED | T00–T05 与 T08 适用单核子范围通过，包括共享等待/受权取消/准入、同步预算转借及 EL0 混合负载；转授/回滚与 IPC 专用控制容量、共享缓冲、一般装载/设备授权和联合门未完成 |
 | system/M06 | PLANNED | NOT RUN | EL0 基础服务与恢复；实现/运行验收未开始 |
 | system/M07 | PLANNED | NOT RUN | 用户态标准库与原生应用；实现/运行验收未开始 |
 | system/M08 | IN PROGRESS | QUALIFIED | T00 状态所有权清单/初步审查已推进；跨核同步及 SMP 运行仍 NOT RUN |
@@ -44,9 +44,12 @@
 | system/M05/T03 | COMPLETE | PASS | 单核调度/join/四域父子总额度；受信控制器显式创建/清理，见 [调度历史](../history/system/scheduling.md) |
 | system/M05/T04 | COMPLETE | PASS | Thread/Endpoint 权限、标量 ABI v0 与双字 call/receive/reply 子范围；见 [IPC 历史](../history/system/ipc.md) |
 | system/M05/T05 | COMPLETE | PASS | 单核通知、时间/截止、跨通知/call/receive/join 的身份、进程额度/控制预留、受权取消与结算后唤醒；主机和实际 EL0 混合场景、代次/退出/容量回收通过，见 [共享等待验收](../history/system/2026-10-09-shared-waits.md)。限定栈审查 QUALIFIED；新实机、SMP、一般多对象等待及 IRQ 生产者不在本门 |
+| system/M05/T08 | COMPLETE | PASS | 单核已送达同步 call 的唯一预算源、八条边的深度上限与环拒绝、有界优先级传播、原作用域/类别计费及回复/取消/超时/死亡归还；主机与九类实际 EL0 场景通过，见 [同步预算验收](../history/system/2026-10-10-synchronous-budgets.md)。栈 QUALIFIED；新实机、SMP、每核额度包和异步 Job 仍未验 |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 全局/管理器/栈与寄存器所有权清单及初步边界审查；锁序、跨核同步设计与验证未完成，见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 
 ## 当前检查点
+
+`78952a2` 完成执行切片 2 的单核同步预算门；已送达调用借用同一原始记账上下文，逐跳传播受限优先级，在唤醒/回收前撤回下游链，保留原祖先作用域和类别债务。639 Rust 主机测试加 5 项显式固件夹具、414 Python、四种构建及主机/目标 lint PASS；五次 QEMU 启动、十轮共 90 个场景，170 次借用全部撤回，290 对进程/线程归还，执行与计费总量一致。最终收据绑定 452 个已提交源文件；启动直接链 53,984/58,480 字节，限定栈复核 QUALIFIED、最坏界未证明。T08 不关闭 E02 的跨核/额度包对照或异步 Job、新实机门；详情见 [同步预算记录](../history/system/2026-10-10-synchronous-budgets.md)。
 
 `4d9ac9f` 完成执行切片 1b，并关闭 T05 的适用单核软件范围。通知、call、receive、join 共用等待身份/准入/受权取消和生命周期所有者，保留各自原生完成语义；执行适配器在旧 dispatch 结清后才 block/wake，结果保留期间仍占额度。620 Rust 主机测试加 5 项显式固件夹具、405 Python、四种构建及主机/目标 lint PASS；最终五次 QEMU 启动、十轮负载共 140 个混合场景，310 对进程/线程全部归还，另交错执行既有完整回归。收据 `artifacts/shared-wait-validation/20261010T064333Z/acceptance.json` 绑定 438 个已提交源文件。直接栈链为启动 53,904/58,336 字节、异常 6,128/9,936，限定复核 QUALIFIED、最坏界未证明。单核原生模型仍为独立验证，不构成共用控制器 refinement 或 E01 全部实验关闭；新实机 NOT RUN。详情与首次检查中修正的边界见 [共享等待记录](../history/system/2026-10-09-shared-waits.md)。
 
@@ -70,6 +73,7 @@
 
 | 用途 | 精确身份 | 结果入口 |
 | --- | --- | --- |
+| 同步预算单核软件验收 | system `78952a2`；唯一原始计费源、嵌套优先级与 EL0 生命周期集成 | `artifacts/synchronous-budget-validation/20261010T072812Z/acceptance.json`；软件 PASS、栈 QUALIFIED/最坏界 NOT_PROVEN；未写卡、新实机 NOT RUN |
 | 共享等待单核软件验收 | system `4d9ac9f`；通知/call/receive/join 共用所有者、标量接口与 EL0 混合负载 | `artifacts/shared-wait-validation/20261010T064333Z/acceptance.json`；软件 PASS、栈 QUALIFIED/最坏界 NOT_PROVEN；未写卡、新实机 NOT RUN |
 | 有界串行等待模型 | system `cda7563`；host-only，无固件行为变化 | `artifacts/wait-lifecycle-validation/20261010T055635Z/acceptance.json`；1a 主机模型 PASS，生产控制器/EL0/并发集成未验，本轮 QEMU/实机 NOT RUN |
 | 通知等待配额/控制容量软件候选 | system `8c145c7`；Pi 5 build-id `8defae4c3245439ac8d3a0312e26f8b6cca6e83b` | `artifacts/wait-capacity-validation/20261010T043652Z/acceptance.json`；软件 PASS，栈 REVIEW_REQUIRED/最坏界 NOT_PROVEN，新实机 NOT RUN、未写卡 |
@@ -94,7 +98,7 @@
 
 有限探针、物理配置正反例及重建探针身份见 [Pi 5 历史证据](../history/system/pi5.md)；完整内核各候选、软件回归和实机收据见 [实机记录](../history/system/2026-10-09-kernel-hardware.md)。重建探针或修改后的内核不继承旧制品的实机通过。现有测试仍是固定链接负载，无一般应用装载或完整服务平台，ABI 为可修改实验 v0。
 
-通知、IPC call/receive 与 join 已在固定链接负载中接入同一个单核等待所有者，具备共享身份、进程额度、控制预留和受权用户取消；独立原生注册表仍保留自己的完成语义，旧控制器继续作为回归探针。尚无 copy/move 转授、共享 buffer、映射/IRQ/DMA 撤权排空、同步预算转借/优先级传播、一般多对象等待、设备 IRQ 生产者交接、reply-receive 组合、每主体节点预约和权限表/IPC 专用控制预留；普通服务不能仅凭原生 call/receive 独立表假定取得共享等待容量。已准入操作不因后续 capability close/revoke 自动撤回。固定控制器集成不等同于一般应用生命周期。
+通知、IPC call/receive 与 join 已在固定链接负载中接入同一个单核等待所有者，具备共享身份、进程额度、控制预留和受权用户取消；独立原生注册表仍保留自己的完成语义，旧控制器继续作为回归探针。独立同步配置已提供送达 call 的有界预算转借/优先级传播，仍需受信控制器显式绑定与结算。尚无 copy/move 转授、共享 buffer、映射/IRQ/DMA 撤权排空、一般多对象等待、设备 IRQ 生产者交接、reply-receive 组合、每主体节点预约和权限表/IPC 专用控制预留；普通服务不能仅凭原生 call/receive 独立表假定取得共享等待容量。已准入操作不因后续 capability close/revoke 自动撤回。固定控制器集成不等同于一般应用生命周期。
 
 SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 CAS 性能均无新增运行证据。线程 TLS 寄存器保存不等于用户态 TLS runtime；单核预算/上下文通过不等于并行与整机性能通过。
 
@@ -107,7 +111,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 ## 下一步
 
 1. `system/M04/T06`：GPIO 临时回环实现已就绪，实机前确认 GPIO17/27 的 1kΩ 回环接线及专用引脚范围，再安装独立冻结候选；每次先确认断电并打开串口，再提示上电。常驻引脚/设备所有权与撤权、时钟/复位、EL0 驱动交接、设备 IRQ 与 DMA 仍分别实现和验收。
-2. 按 [研究吸收后的执行切片](../../plans/system.md#研究吸收后的执行切片) 进入第 2 步 `system/M05/T08`：同步短服务预算转借、唯一执行预算持有者、有界嵌套/优先级传播，以及超时/死亡/取消后的归还和债务结算；保持严格总账与父作用域限制。T06 可按前置独立推进，T07 仍依赖转授/回滚。T05 的原生有界模型和共用控制器门已分别记录；E01 后续双核/弱内存/IRQ 交接不因 T05 完成而关闭。
+2. 按 [研究吸收后的执行切片](../../plans/system.md#研究吸收后的执行切片) 进入第 3 步，先推进 `system/M05/T06`：copy/move 权限转授、衰减、失败原子回滚、撤权排空及每主体节点/控制 IPC 容量；T07 的共享缓冲在其后。T05/T08 的单核门已分别记录；E01 的双核/弱内存/IRQ 交接和 E02 的跨核总账/额度包实验保持独立验收，不因本次完成而关闭。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
 ## 证据索引
@@ -128,6 +132,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 | 受权通知等待取消、精确编号与竞争 | [用户取消软件实现](../history/system/2026-10-09-user-cancellation.md) |
 | 通知等待按进程计费、控制预留及回收 | [等待容量软件实现](../history/system/2026-10-09-wait-capacity.md) |
 | T05 合并与远端回读 | [发布基线记录](../history/system/2026-10-10-wait-integration.md) |
+| 同步预算转借、优先级传播、唯一计费与生命周期归还 | [同步预算软件验收](../history/system/2026-10-10-synchronous-budgets.md) |
 | 跨类型等待所有者、标量取消/join、控制容量与 EL0 集成 | [共享等待软件验收](../history/system/2026-10-09-shared-waits.md) |
 | 串行等待契约、原生模型比对及收据 | [等待模型验证](../history/system/2026-10-09-wait-lifecycle-model.md) |
 | GPIO17/GPIO27 回环、恢复与软件验证 | [GPIO 软件实现](../history/system/2026-10-09-rp1-gpio.md) |
