@@ -181,6 +181,8 @@ v0 操作涵盖 `open/stat/readdir/create/read/write/seek/truncate/rename/close`
 
 以下是设计参考，不是 Casxi 实现或性能证据；本文件的域划分与工作包是本项目决定。
 
+[2026-10 内核研究参考](../research/kernel-research-2026-10.md) 核对近期论文的实现/证明边界，并将等待、跨核预算、页回收、共享通信与用户态分配映射为[候选实验](../research/kernel-experiments-2026-10.md)。它是日期化研究，不替代本页契约或项目验收记录。
+
 - [Theseus，OSDI 2020](https://www.usenix.org/conference/osdi20/presentation/boos) 与 [C 程序边界](https://www.theseus-os.com/Theseus/book/c/programs.html)：类型化资源和状态管理值得借鉴；不将非 Rust/unsafe 代码自动纳入语言隔离保证。
 - [RedLeaf，OSDI 2020](https://www.usenix.org/conference/osdi20/presentation/narayanan-vikram)：独立堆、可交换类型与所有权追踪说明恢复机制不能省略。
 - [Asterinas，ATC 2025](https://www.usenix.org/conference/atc25/presentation/peng-yuke)：受审查底层框架与安全 Rust API；借鉴实现边界，不改用 framekernel。
