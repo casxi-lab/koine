@@ -7,9 +7,9 @@
 - v0.2 的 M03/M04/M05 全部完成主机功能验收，历史结果保留。
 - v0.3 的 M06–M08 全部完成主机功能验收：完整因式分解、精确实根、保留原定义域的实数方程，以及根/解集的环境和 REPL。该历史交付的包版本为 0.3.0，未对外发布，也未代替系统/设备验收。
 - v0.4 的 cas/M11–M13 全部完成主机功能验收：精确矩阵、消元与线性解空间，以及类型化环境/REPL；功能提交 `69d7146f3ff13dcd568feda11979b270a65dc851`，包版本 0.4.0，见 [v0.4 验收与移交](../history/cas/2026-10-09-linear-algebra-v04.md)。
-- v0.5 已按用户版本安排登记 cas/M14–M27，覆盖 v0.1–v0.3 的进阶范围；v0.6 / v0.7 保留给新能力域。M14–M25 已 COMPLETE / PASS，最新功能提交 `cb334e9`；M26 已开始，M27 仍 PLANNED / NOT RUN，当前包仍为 0.4.0，v0.5 尚未整体验收。参考和覆盖映射见 [进阶研究](../../docs/research/cas-advanced-functions.md)。
+- v0.5 已按用户版本安排登记 cas/M14–M27，覆盖 v0.1–v0.3 的进阶范围；v0.6 / v0.7 保留给新能力域。M14–M26 已 COMPLETE / PASS，最新功能提交 `286586e`；M27 已开始覆盖审计与综合验收，当前包仍为 0.4.0，v0.5 尚未整体验收。参考和覆盖映射见 [进阶研究](../../docs/research/cas-advanced-functions.md)。
 - 本地项目记录已启动，Linear Project/Issue 尚未创建，本次未同步 Linear。
-- 工作主线分开：功能主线在 `feat/algebra-advancement` / `873d1d9` 完成 M14–M22 进阶功能，继续使用原功能 checkout 推进 v0.5；性能主线在 `perf/external-corpus` 持续扩展语料与验证优化。独立 checkout 见 [工作区](../WORKSPACE.md)，编号、验收和移交约定见 [两条持续主线](../../plans/cas.md#两条持续主线)。外部语料进度以性能主线验收记录为准。
+- 工作主线分开：功能主线在 `feat/algebra-advancement` / `286586e` 完成 M14–M26 进阶功能，继续使用原功能 checkout 推进 v0.5；性能主线在 `perf/external-corpus` 持续扩展语料与验证优化。独立 checkout 见 [工作区](../WORKSPACE.md)，编号、验收和移交约定见 [两条持续主线](../../plans/cas.md#两条持续主线)。外部语料进度以性能主线验收记录为准。
 
 ## 里程碑状态
 
@@ -40,9 +40,9 @@
 | cas/M22 | COMPLETE | PASS | 显式精度/舍入、证明包络、实复求值及数值求根/求积；34 步、各 241 Rust、221 条 PTY、399 项数值参考，见 [数值验收](../history/cas/2026-10-10-numerical-evaluation.md) |
 | cas/M23 | COMPLETE | PASS | 有理函数与声明初等积分、单侧极限、Taylor/Laurent、求和及定积分收敛，见 [验收](../history/cas/2026-10-10-symbolic-analysis.md) |
 | cas/M24 | COMPLETE | PASS | 整数 GCD/Bezout、模运算/CRT、素性与未完成分解标签、组合计算，见 [验收](../history/cas/2026-10-10-integer-tools.md) |
-| cas/M25 | COMPLETE | PASS | v0.5：限定类型符号微分方程，依赖与验收范围见计划 |
-| cas/M26 | IN PROGRESS | NOT RUN | v0.5：用户函数与连续计算，依赖与验收范围见计划 |
-| cas/M27 | PLANNED | NOT RUN | v0.5：v0.5 综合验收与移交，依赖与验收范围见计划 |
+| cas/M25 | COMPLETE | PASS | 一阶线性/可分离、二阶常系数受迫与共振、原域/初值/实际残差，见 [验收](../history/cas/2026-10-10-differential-equations.md) |
+| cas/M26 | COMPLETE | PASS | 词法用户函数、显式递归帧、类型成员与精确提升、联合交互/资源回滚，见 [验收](../history/cas/2026-10-10-user-functions.md) |
+| cas/M27 | IN PROGRESS | NOT RUN | 七类能力覆盖审计、所有独立参考与旧矩阵回归、固定主机交付身份 |
 
 ## 已执行任务
 
@@ -145,9 +145,13 @@
 | cas/M25/T00 | COMPLETE | PASS | 一阶线性/可分离与二阶常系数、精确共振、平衡解/未求值求积，见 [验收](../history/cas/2026-10-10-differential-equations.md) |
 | cas/M25/T01 | COMPLETE | PASS | 原存在域/退化/初值、实际残差与独立参考、全入口/接收/取消/回滚；252 文件绑定 `cb334e9` |
 
+| cas/M26/T00 | COMPLETE | PASS | 立即模板形参卫生、冻结词法捕获/闭包/局部遮蔽；显式递归帧与总预算，见 [验收](../history/cas/2026-10-10-user-functions.md) |
+| cas/M26/T01 | COMPLETE | PASS | 根/因子/商余/边界/解集/矩阵等拥有式成员，兼容精确提升并保存条件，拒绝近似到精确 |
+| cas/M26/T02 | COMPLETE | PASS | 联合分析/数值/整数/ODE 调用与独立参考，311 条真实 PTY、版本/接收/运行中取消及原子回滚；261 文件绑定 `286586e` |
+
 ## 当前检查点
 
-功能分支 `feat/algebra-advancement` / `cb334e9` 已完成 M25 的 [微分方程验收](../history/cas/2026-10-10-differential-equations.md)；M24 的 [整数工具验收](../history/cas/2026-10-10-integer-tools.md)；M23 的 [符号分析验收](../history/cas/2026-10-10-symbolic-analysis.md)；M22 的 [数值验收](../history/cas/2026-10-10-numerical-evaluation.md)；M21 的 [参数与系统方程验收](../history/cas/2026-10-09-advanced-equations.md)；M20 的 [函数与假设验收](../history/cas/2026-10-09-functions.md)；M19 的 [多元验收](../history/cas/2026-10-09-multivariate.md)；M18 的 [复数与数域验收](../history/cas/2026-10-09-complex-algebraic.md)；M17 的 [实代数数验收](../history/cas/2026-10-09-real-algebraic.md) 保留独立收据；M16 的 [集合与关系验收](../history/cas/2026-10-09-real-sets.md) 保持独立收据；M15 的 [代数进阶验收](../history/cas/2026-10-09-main-and-advanced-algebra.md) 保持独立收据。此前 M14 新增零常数多项式原函数、有理端点精确定积分及保留原定义域的有理函数求导，已接通 Rust/CLI/环境/REPL；[验收记录](../history/cas/2026-10-09-calculus-foundation.md) 固定 21 步与源码身份。M26 用户函数、词法作用域与连续计算开始推进；v0.5 总验收尚未完成。
+功能分支 `feat/algebra-advancement` / `286586e` 已完成 M26 的 [用户函数验收](../history/cas/2026-10-10-user-functions.md)；M25 的 [微分方程验收](../history/cas/2026-10-10-differential-equations.md)；M24 的 [整数工具验收](../history/cas/2026-10-10-integer-tools.md)；M23 的 [符号分析验收](../history/cas/2026-10-10-symbolic-analysis.md)；M22 的 [数值验收](../history/cas/2026-10-10-numerical-evaluation.md)；M21 的 [参数与系统方程验收](../history/cas/2026-10-09-advanced-equations.md)；M20 的 [函数与假设验收](../history/cas/2026-10-09-functions.md)；M19 的 [多元验收](../history/cas/2026-10-09-multivariate.md)；M18 的 [复数与数域验收](../history/cas/2026-10-09-complex-algebraic.md)；M17 的 [实代数数验收](../history/cas/2026-10-09-real-algebraic.md) 保留独立收据；M16 的 [集合与关系验收](../history/cas/2026-10-09-real-sets.md) 保持独立收据；M15 的 [代数进阶验收](../history/cas/2026-10-09-main-and-advanced-algebra.md) 保持独立收据。此前 M14 新增零常数多项式原函数、有理端点精确定积分及保留原定义域的有理函数求导，已接通 Rust/CLI/环境/REPL；[验收记录](../history/cas/2026-10-09-calculus-foundation.md) 固定 21 步与源码身份。M27 进入七类能力覆盖审计与全套参考回归；v0.5 总验收尚未完成。
 
 已验收基础 `feat/exact-matrices` / `69d7146` 交付 v0.4.0：拥有式有理数矩阵、加减乘/数乘/转置、RREF/秩/行列式/逆/零空间，以及 A*x=b 的唯一/空/仿射解集；所有操作进入 Rust API、一次性 CLI 和矩阵环境/REPL。矩阵元素可引用标量绑定，类型/形状和快照不因复制或查询丢失，失败/资源拒绝/取消不提交半成品。语义见该提交的 `docs/matrices.md` 与 `docs/environment.md`；前置 [矩阵](../history/cas/2026-10-09-exact-matrices.md)、[消元](../history/cas/2026-10-09-exact-linear-systems.md) 和 [v0.4 整体验收](../history/cas/2026-10-09-linear-algebra-v04.md) 分别保留证据。根 checkout 和性能候选保持各自工作线。
 
@@ -169,8 +173,8 @@
 
 ### 功能开发
 
-1. 在 `feat/algebra-advancement` 推进 v0.5 的 cas/M14–M27；M14–M25 已完成，当前接续 M26 的用户函数、成员复用与连续交互。各任务按明确依赖执行，不等待 cas/M10 整体结束。
-2. 最新功能基线为 `cb334e9f2023ca7fc08e4795f29f75259b736e28`，见 [M25 收据](../history/cas/2026-10-10-differential-equations.md)；历史微积分移交见 [M14 收据](../history/cas/2026-10-09-calculus-foundation.md)；原 `69d7146` 与 [v0.4 移交材料](../history/cas/2026-10-09-linear-algebra-v04.md#移交性能主线) 保持历史身份。性能分层、基线与候选采用仍须独立验收，正确性语料不等于性能分布。
+1. 在 `feat/algebra-advancement` 推进 v0.5 的 cas/M14–M27；M14–M26 已完成，当前接续 M27 的覆盖审计、全套参考与版本交付。各任务按明确依赖执行，不等待 cas/M10 整体结束。
+2. 最新功能基线为 `286586e4d671438e7e26816cee69685dea7a63a6`，见 [M26 收据](../history/cas/2026-10-10-user-functions.md)；历史微积分移交见 [M14 收据](../history/cas/2026-10-09-calculus-foundation.md)；原 `69d7146` 与 [v0.4 移交材料](../history/cas/2026-10-09-linear-algebra-v04.md#移交性能主线) 保持历史身份。性能分层、基线与候选采用仍须独立验收，正确性语料不等于性能分布。
 
 ### 性能测试与优化及平台接续
 
