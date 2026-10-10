@@ -7,6 +7,8 @@
 - 当前工程接续：`cas/M10/T16` 为 COMPLETE / PASS，41 步功能验证及新组合基线完成，采用状态 ACCEPTED；工程采用有限域缓冲、整数符号 reviewed v1 与局部宽度比较，排除按需公共分母缓存。见 [三项整合记录](../history/cas/2026-10-09-integrated-algebra-kernels.md)。旧 `8eb5d97` / M09 生产身份及历史 strict 失败保留，不把本次决定称为旧性能门通过；仅本地工作，无发布/推送或设备验收。
 - 相同输入参考比较：`cas/M10/T17` 为 COMPLETE / QUALIFIED，96 请求、五批共 82,400 观测及 412 组精确证书通过，独立复算 PASS。同主机完整请求 p50 的等权几何平均为 Casxi / Sage 0.3817；仅 28 项分解为 Casxi / 直接 FLINT 1.0772。范围与差距见 [参考库比较](../history/cas/2026-10-09-reference-library-comparison.md)；下一轮优先画像非首一/有理系数分解与重根计数，不由汇总倍率推定内核因果。
 - Giac 同轮比较：`cas/M10/T18` 为 COMPLETE / QUALIFIED；Giac 原生精确适配、508 组联合证书、六批 121,920 观测与分位数复算通过。完整请求 Casxi / Giac p50 几何平均 0.7369，Casxi 在 65/96 项较快。具体负载与主机限制见 [Giac 比较](../history/cas/2026-10-10-giac-reference-comparison.md)，不由总体倍率推定纯内核因果。
+- Giac 路径检测：cas/M28/T00 COMPLETE / PASS，T01 COMPLETE / QUALIFIED；822 项预检、八批 76,800 观测和 12 份原生栈完成，优先定位反复有理约分与无分数余式路径，详见 [路径检测](../history/cas/2026-10-10-giac-path-diagnostics.md)。本次没有采用新生产算法。
+- 后续性能安排：cas/M28 接续独立根候选；cas/M29 为 v0.4 矩阵，cas/M30 为 v0.5 分批检测/比较/优化，二者 PLANNED / NOT RUN。功能移交按固定提交识别，版本范围和负载矩阵见 [后续性能计划](../../plans/cas-performance-next.md)，不由包版本推定完整 v0.5 已交付。
 - v0.2 的 M03/M04/M05 全部完成主机功能验收，历史结果保留。
 - 历史 v0.3 的 M06–M08 全部完成主机功能验收：完整因式分解、精确实根、保留原定义域的实数方程，以及根/解集的环境和 REPL。当时 Cargo 包版本为 0.3.0，仅本地交付，未对外发布，也未代替系统/设备验收；不以该历史范围限制最新功能基点。
 - 本地项目记录已启动，Linear Project/Issue 尚未创建，本次未同步 Linear。
@@ -28,6 +30,9 @@
 | cas/M08 | COMPLETE | PASS | 实数多项式/有理方程、原定义域精确过滤、空集/有限解/允许域恒等解，以及类型化环境/REPL；v0.3 主机验收通过 |
 | cas/M09 | COMPLETE | PASS | 56 组独立语料、原生与分配各 33,600 次观测、800 次运行中取消及 14 份真实函数栈；形成优化次序，仅主机画像 |
 | cas/M10 | COMPLETE | QUALIFIED | 三项工程采用与组合回归完成，T16 PASS，建立最新功能基点上的 116 项新基线；历史 strict 失败和 A/A 证据不足保留，采用不代表所有负载非退化，公共分母仍排除 |
+| cas/M28 | IN PROGRESS | QUALIFIED | 路径诊断、Newton 消融与双轮栈完成；无分数余式/符号表示、VAS/细化候选及完整采用验证待执行，见 [检测](../history/cas/2026-10-10-giac-path-diagnostics.md) |
+| cas/M29 | PLANNED | NOT RUN | v0.4 矩阵语料、画像、参考比较及优化已规划；尚未执行，见 [计划](../../plans/cas-performance-next.md) |
+| cas/M30 | PLANNED | NOT RUN | v0.5 按已交付功能分批接入，未移交能力保持未测；最终依赖 M27 功能移交，见 [计划](../../plans/cas-performance-next.md) |
 
 ## 已执行任务
 
@@ -86,6 +91,8 @@
 | cas/M10/T16 | COMPLETE | PASS | 三项优化提交 `7e08e1d`；41 步、debug/release 各 221 Rust、34 Python 与四类参考 PASS；11,945 外部/已知回归请求无新增错误或超限，116 项新基线、69,600 原生/37,200 分配及 800 取消完整，所有请求堆释放。ACCEPTED 工程采用，旧 strict 失败不改写，见 [整合记录](../history/cas/2026-10-09-integrated-algebra-kernels.md) |
 | cas/M10/T17 | COMPLETE | QUALIFIED | 相同 96 请求与五种实现、25 进程和 82,400 观测完整；精确证书、身份与独立统计复算 PASS。限已揭示的主机完整请求，直接 FLINT 只测 28 项分解；全压力重复计时、纯内核和内存比较未运行，见 [参考库比较](../history/cas/2026-10-09-reference-library-comparison.md) |
 | cas/M10/T18 | COMPLETE | QUALIFIED | Giac 补充 114 项边界/输入核验与六实现 508 组精确证书 PASS；固定 36 进程、121,920 观测收齐，508 项 p50/p95 和 3,048 项分批 p50 复算一致。限指定版本和主机完整请求，全压力、纯内核及跨库内存未测，见 [Giac 比较](../history/cas/2026-10-10-giac-reference-comparison.md) |
+| cas/M28/T00 | COMPLETE | PASS | 固定源码/库和精确证书；822 项预检通过，Casxi 插桩前后输出/work 一致，Giac 开启版匹配原库、关闭版独立验根；见 [路径检测](../history/cas/2026-10-10-giac-path-diagnostics.md) |
+| cas/M28/T01 | COMPLETE | QUALIFIED | 固定八批 76,800 观测、384 组请求统计与 3,072 组分批中位数核对，12 份函数栈完成；细化组关闭 Newton 的 p50 仅增加约 0.52%，重复约分为首要候选热点；宿主干扰和插桩边界保留 |
 
 ## 当前整合入口与历史检查点
 
@@ -107,8 +114,8 @@ M09 历史检查点中的 `casxi-cas` 是普通 Rust `std` package，提供库�
 
 ## 下一步
 
-1. 后续性能优化以 `perf/integrated-algebra-kernels` / `7e08e1d` 为新基线，功能线可消费这一提交。量化新组合相对收益时，以同一 `5153ed4` 功能基点构造只差优化的对照；不能将历史加速比例相加，也不与旧 M09 时长直接相减。
-2. 按需公共分母仍排除，优先解决 T64 同 work 额度成功转为超限及约 15%–16% 峰值增长。条件约简、固定模数预计算、二次隔离与全局比较路径继续作为独立候选。
-3. 既有 2,325 例、56 项负载及已揭示 64 例继续作已知回归集。后续性能实验保留全部请求、资源/取消与尾部观测，并明确有限停止规则和工程取舍；新的统计性能资格须另按其协议建立，历史 FAILED/证据不足/NOT RUN 保留。
-4. 计时边界、报告输出与进程内暖身干预由测量方法任务独立接续，不删除首样本或挑选有利块。GCD/右移及汇编继续保留便携参考、CPU/ABI/边界/抢占及设备完整请求验收要求。
-5. 新功能、System 标准库与作业接口分别推进；逻辑额度及协作取消不是硬隔离/强制停止，尚未真实接入 CAS 前不增加跨仓依赖。
+1. 按 cas/M28/T02 分别验证多项式 GCD/保符号 Sturm 的无分数路径，以及单因子整数符号表示、端点符号复用。当前三个重点负载的原生 GCD/移位叶占比约 68%–73%；阶段与调用边界见 [检测](../history/cas/2026-10-10-giac-path-diagnostics.md)。
+2. VAS 与保区间 Newton 按 T03 独立实验；不得预期 Newton 单独解释此前 Giac 全组优势。保留已揭示语料、T64 资源反例、全部控制和有限停止规则，候选通过后再组合。
+3. 接续 cas/M29 的 v0.4 矩阵分层语料、内存/取消与 FLINT/Sage/SymPy/Giac 比较；再按 cas/M30 的 A/B/C 批次覆盖 v0.5，完整方法见 [后续性能计划](../../plans/cas-performance-next.md)。这些新增功能性能实验尚未运行。
+4. 所有收益基于同一功能提交上的独立对照；M10 组合 `7e08e1d` 继续作为当前根路径基线。功能升级后另建并验证组合基线，不累加历史加速比例。
+5. 功能、System 标准库与作业接口分别推进；GCD/移位和未来汇编仍保留便携参考、CPU/ABI/边界/抢占及设备完整请求验收要求。
