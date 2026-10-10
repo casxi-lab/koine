@@ -61,3 +61,11 @@ GitHub job 的原始注释为：
 本次不恢复 P05 的 stash、不整合 0.3 功能与性能分支、不消费功能协调工作树的未提交规划。既有 [P04 与 P05 证据](2026-10-10-p04-p05-completion.md) 和 [0.3 归属修正](2026-10-10-performance-version-03.md) 保持历史身份。
 
 远端执行边界：原拟同时将 main 快进到冻结 0.2.0 并发布标签；自动审批拒绝了共享默认分支变更，因为用户明确授权打标签但尚未明确授权推进 main。随后仅执行已授权的两个 tag 推送并回读一致，没有修改远端分支。`v0.2.0` 属于本地 main 历史，远端 main 尚未包含该版本身份切换提交；后续 CI 合入须在具体改动与验证就绪后取得授权。
+
+## GitHub Actions 重试（attempt 2）
+
+按用户“重试一下”的明确指令，重新执行同一 [run 38092273711](https://github.com/erthoaers/casxi-cas/actions/runs/38092273711) 的失败任务。第二次 attempt 的 job 为 `114335700137`，平台记录开始时间为 `2026-10-10T23:07:01Z`、结束时间为 `2026-10-10T23:07:04Z`；平台 conclusion 为 `failure`，但 `steps=[]`，实际测试步骤仍未启动。其 annotation 与 attempt 1 相同：
+
+> The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+
+本次仍按 NOT RUN / 账户支付或支出额度外部阻断登记，没有新增功能测试、性能采集、统计结果或 RC 资格证据；平台 failure 不等于数学或性能测试 FAILED。上文 attempt 1、本地 monitor 的 COMPLETE / MONITOR_ONLY、INCONCLUSIVE 和 NOT_QUALIFIED 结果全部保留，不由此次重试替换。未修改支付设置、额度、标签或默认分支，PR #1 未合并；P05 保持暂停，P06 未开始。
