@@ -36,8 +36,8 @@
 | cas/F22 | COMPLETE | PASS | 词法用户函数、显式递归帧、类型成员与精确提升、联合交互/资源回滚，见 [验收](../history/cas/2026-10-10-user-functions.md) |
 | cas/F23 | COMPLETE | PASS | 七类进阶覆盖审计、50 步全参考及旧矩阵回归，v0.5.0 固定源码/工具/二进制并移交，见 [验收](../history/cas/2026-10-10-advanced-functions-v05.md) |
 | cas/F24 | COMPLETE | PASS | 有理矩阵工具、子空间/秩分解/基变换和可复用 LU；56 步全入口验证，272 文件绑定 `628ba30`，见 [验收](../history/cas/2026-10-10-rational-matrix-tools.md) |
-| cas/F25 | IN PROGRESS | NOT RUN | 矩阵系数域与参数条件；实复代数、函数根嵌入与参数分支实现中，尚未联合验收 |
-| cas/F26 | PLANNED | NOT RUN | 正交/对称分解与最小二乘；0.3.0 目标，尚未实现/验收 |
+| cas/F25 | COMPLETE | PASS | 精确代数/参数/函数矩阵与条件分支；58 步全入口/参考验证，283 文件绑定 `a12210b`，见 [验收](../history/cas/2026-10-10-matrix-coefficient-domains.md) |
+| cas/F26 | IN PROGRESS | NOT RUN | 精确正交、QR、带块 LDL/Cholesky 和最小二乘实现中，尚未联合验收 |
 | cas/F27 | PLANNED | NOT RUN | 特征结构与矩阵规范形；0.3.0 目标，尚未实现/验收 |
 | cas/F28 | PLANNED | NOT RUN | SVD/伪逆与最小范数解；0.3.0 目标，尚未实现/验收 |
 | cas/F29 | PLANNED | NOT RUN | 矩阵函数与线性动力系统；0.3.0 目标，尚未实现/验收 |
@@ -132,8 +132,14 @@
 | cas/F24/T03 | COMPLETE | PASS | 矩形/秩亏 P*A=L*U，多 RHS 与求逆/行列式复用；101 组独立 LU 答案及所有权/资源/取消/回滚通过 |
 | cas/F24/T04 | COMPLETE | PASS | 0.3.0-dev.1；56 步，各构建 300 Rust / 330 PTY / 1,629 次新增参考请求；272 文件绑定 `628ba30` |
 
+| cas/F25/T00 | COMPLETE | PASS | 显式域、受检提升/收窄和直接根嵌入；数学比较不使用近似或显示字符串，见 [验收](../history/cas/2026-10-10-matrix-coefficient-domains.md) |
+| cas/F25/T01 | COMPLETE | PASS | 实复代数矩阵、精确消元/多 RHS 与 LU 复用；共轭、近奇异及扩域接收检查通过 |
+| cas/F25/T02 | COMPLETE | PASS | 参数环/分式域和一般函数矩阵；同时代入、行列式、原分母及空矩阵假设保持通过 |
+| cas/F25/T03 | COMPLETE | PASS | 零/单参数完整分支，多参数明确 incomplete；从原矩阵重算退化/特例，原排除点保持 |
+| cas/F25/T04 | COMPLETE | PASS | 58 步，各构建 312 Rust / 342 PTY / 265 次新增参考请求；283 文件绑定 `a12210b` |
+
 ## 下一步
 
-1. 按 cas/F24–F31 依赖推进 0.3.0；cas/F24 已验收，继续 cas/F25 的系数域、根身份和参数条件，再接后续分解与谱结构。
-2. 向性能主线移交已验收 `628ba30` 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
+1. 按 cas/F24–F31 依赖推进 0.3.0；cas/F24–F25 已验收，继续 cas/F26 的正交/对称分解与最小二乘，再接谱结构、SVD、矩阵函数和数值/稀疏能力。
+2. 向性能主线移交已验收 `a12210b` 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
 3. 任何新功能仍要明确数学域、未求解/条件结果、接收限制与失败回滚；已关闭成果不扩大范围或重新编号。
