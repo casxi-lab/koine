@@ -37,8 +37,8 @@
 | cas/F23 | COMPLETE | PASS | 七类进阶覆盖审计、50 步全参考及旧矩阵回归，v0.5.0 固定源码/工具/二进制并移交，见 [验收](../history/cas/2026-10-10-advanced-functions-v05.md) |
 | cas/F24 | COMPLETE | PASS | 有理矩阵工具、子空间/秩分解/基变换和可复用 LU；56 步全入口验证，272 文件绑定 `628ba30`，见 [验收](../history/cas/2026-10-10-rational-matrix-tools.md) |
 | cas/F25 | COMPLETE | PASS | 精确代数/参数/函数矩阵与条件分支；58 步全入口/参考验证，283 文件绑定 `a12210b`，见 [验收](../history/cas/2026-10-10-matrix-coefficient-domains.md) |
-| cas/F26 | IN PROGRESS | NOT RUN | 精确正交、QR、带块 LDL/Cholesky 和最小二乘实现中，尚未联合验收 |
-| cas/F27 | PLANNED | NOT RUN | 特征结构与矩阵规范形；0.3.0 目标，尚未实现/验收 |
+| cas/F26 | COMPLETE | PASS | 精确 QR、LDL/Cholesky、投影和最小二乘；60 步联合验收，288 文件绑定 `d611ace`，见 [验收](../history/cas/2026-10-10-orthogonal-matrices.md) |
+| cas/F27 | IN PROGRESS | NOT RUN | 谱/规范形实现接入中，临时快照检查通过，正式联合验收待执行 |
 | cas/F28 | PLANNED | NOT RUN | SVD/伪逆与最小范数解；0.3.0 目标，尚未实现/验收 |
 | cas/F29 | PLANNED | NOT RUN | 矩阵函数与线性动力系统；0.3.0 目标，尚未实现/验收 |
 | cas/F30 | PLANNED | NOT RUN | 可控精度数值线性代数；0.3.0 目标，尚未实现/验收 |
@@ -138,8 +138,14 @@
 | cas/F25/T03 | COMPLETE | PASS | 零/单参数完整分支，多参数明确 incomplete；从原矩阵重算退化/特例，原排除点保持 |
 | cas/F25/T04 | COMPLETE | PASS | 58 步，各构建 312 Rust / 342 PTY / 265 次新增参考请求；283 文件绑定 `a12210b` |
 
+| cas/F26/T00 | COMPLETE | PASS | 复内积、向量/Frobenius 范数、正交基与投影，见 [验收](../history/cas/2026-10-10-orthogonal-matrices.md) |
+| cas/F26/T01 | COMPLETE | PASS | 紧凑/完整 QR、原列序秩亏处理、代数归一化及重组/正交恒等式 |
+| cas/F26/T02 | COMPLETE | PASS | 全 Hermitian 检查、置换与 1/2 阶块 LDL、独立惯性、Cholesky 和多 RHS 复用 |
+| cas/F26/T03 | COMPLETE | PASS | 多 RHS 最小二乘仿射解集、投影/拟合和 A*X-B 残差，最小范数另由 F28 交付 |
+| cas/F26/T04 | COMPLETE | PASS | 60 步，各构建 321 Rust / 354 PTY / 269 次新增参考；288 文件绑定 `d611ace` |
+
 ## 下一步
 
-1. 按 cas/F24–F31 依赖推进 0.3.0；cas/F24–F25 已验收，继续 cas/F26 的正交/对称分解与最小二乘，再接谱结构、SVD、矩阵函数和数值/稀疏能力。
-2. 向性能主线移交已验收 `a12210b` 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
+1. 按 cas/F24–F31 依赖推进 0.3.0；cas/F24–F26 已验收，继续 F27 谱结构、F28 SVD，再接矩阵函数和数值/稀疏能力。
+2. 向性能主线移交已验收 `d611ace` 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
 3. 任何新功能仍要明确数学域、未求解/条件结果、接收限制与失败回滚；已关闭成果不扩大范围或重新编号。
