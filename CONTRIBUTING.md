@@ -13,7 +13,7 @@
 | 为什么采纳/替代一个方向 | `docs/decisions/` | ADR 保留日期和替代关系，当前执行结果另读项目页 |
 | 仓库/版本/跟踪规则 | `docs/governance/` | AGENTS 只给约束摘要与入口 |
 | 做什么、依赖什么、何时算完成 | `plans/` | 不填写当前 PASS 数量或不断追加检查点 |
-| 现在完成到哪里 | `progress/projects/<project>.md` | 总览仅聚合项目/R 阶段，WORKSPACE 只定位本地 checkout |
+| 现在完成到哪里 | `progress/projects/` 的项目或主线页 | CAS 的 F/P 各自维护，项目页仅聚合入口和版本位置；总览仅聚合项目/R 阶段，WORKSPACE 只定位本地 checkout |
 | 一次操作/验证的事实 | `progress/history/` | 项目页链接准确条目；原始测试工程与产物留在所属仓库 |
 | 外部 ID 与最近同步 | `progress/linear.md` | 旧同步回读归历史，未同步的本地安排明确标注 |
 
@@ -91,7 +91,7 @@ git config --local --get core.hooksPath
 
 ## 提交前检查
 
-1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。
+1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。
 2. 在本仓库运行 `git diff --check`；暂存后运行 `git diff --cached --check`。
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。

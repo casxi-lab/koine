@@ -8,7 +8,7 @@ Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计�
 | --- | --- |
 | 继续当前工作 | [工作区](progress/WORKSPACE.md) → [System 当前状态](progress/projects/system.md) / [CAS 当前状态](progress/projects/cas.md) |
 | 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md) |
-| 查看具体任务与依赖 | [System 计划](plans/system.md)、[CAS 计划](plans/cas.md)；[编号迁移对照](plans/id-migration.md) |
+| 查看具体任务与依赖 | [System 计划](plans/system.md)、[CAS 功能](plans/cas-features.md) / [CAS 性能](plans/cas-performance.md) / [版本计划](plans/cas-versions.md)；[System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
 | 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |
 | 确认责任与记录位置 | [工作约定](AGENTS.md)、[开发约定](CONTRIBUTING.md)、[仓库地图](docs/governance/repositories.md)、[跟踪规则](docs/governance/tracking.md) |
 | 查看进度与历史 | [阶段总览](progress/README.md)、[System 证据入口](progress/projects/system.md#证据索引)、[Linear 登记](progress/linear.md) |
@@ -22,7 +22,7 @@ docs/decisions/     已采纳决策及其理由、替代关系
 docs/governance/    仓库、依赖、跟踪与同步规则
 docs/research/      有日期和边界的候选研究
 plans/              交付范围、任务依赖、编号迁移
-progress/projects/  每个 Project 唯一的当前状态
+progress/projects/  项目聚合入口与各主线唯一的当前状态
 progress/history/   已发生的验证与管理记录
 templates/          实际执行时使用的记录模板
 scripts/            本仓文档一致性检查

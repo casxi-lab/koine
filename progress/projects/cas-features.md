@@ -1,0 +1,119 @@
+# CAS 功能主线：当前状态
+
+- 更新时间：2026-10-10（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。
+- 定义见 [功能计划](../../plans/cas-features.md)；[版本计划](../../plans/cas-versions.md) 与 [编号映射](../../plans/cas-id-migration.md) 分别管理软件范围和旧别名。
+- 本次固定核对功能协调提交 `9f0f68d7818a4384f41cf880c1b49158ff173112`：F00–F21 的原范围已验收，F22 用户函数/连续计算在进行，F23 尚未验收。实现提交为 `cb334e9f2023ca7fc08e4795f29f75259b736e28`；连续计算的未提交文件保留在功能工作树，不作为通过证据。
+- 该提交 Cargo 包仍标 0.4.0，已经超过历史矩阵版的能力范围。新的大阶段用于后续整合交付，本次没有修改 manifest、补发版本、移动标签或发布软件。实际版本位置统一读 [CAS 总览](cas.md)。
+- 表内旧包版本字样仅指原验收制品，按新版映射理解。所有历史主机、资源和真实 PTY 证据保留；这次重新编号不重跑数学测试、不扩大原 PASS，也不引入系统/设备验收。
+
+## 里程碑状态
+
+| ID | 工作状态 | 验证结果 | 当前范围与缺口 |
+| --- | --- | --- | --- |
+| cas/F00 | COMPLETE | PASS | 普通 Rust std 主机库/CLI、精确有理数、单变量展开/求导、协作预算和验证入口；仅本机 aarch64 macOS |
+| cas/F01 | COMPLETE | PASS | 多符号精确表达式、有限规范化与同时代入，Rust API 和 simplify/subs CLI；独立答案、资源边界与主机基线通过 |
+| cas/F02 | COMPLETE | PASS | 单变量多项式除法/余数/首一 GCD，有理函数约分、原定义域条件和精确点求值，Rust/CLI 与独立答案通过 |
+| cas/F03 | COMPLETE | PASS | 隔离变量环境、原子赋值与版本、连续交互和错误恢复、输入/结果所有权及取消契约；v0.2 主机功能验收通过 |
+| cas/F04 | COMPLETE | PASS | Q[x] 平方自由与完整不可约分解、系数/重数、库/CLI/环境、独立答案与资源边界通过；仅主机 |
+| cas/F05 | COMPLETE | PASS | 精确有理/代数实根、重数与闭区间计数、全局分离排序和区间细化，Rust/CLI、独立参考与资源边界通过；仅主机 |
+| cas/F06 | COMPLETE | PASS | 实数多项式/有理方程、原定义域精确过滤、空集/有限解/允许域恒等解，以及类型化环境/REPL；v0.3 主机验收通过 |
+| cas/F07 | COMPLETE | PASS | 功能主线：精确有理数矩阵、零维形状、加减乘/数乘/转置、Rust/一次性 CLI；256 组独立 Fraction 答案和 debug/release 各 123 项测试通过，见 [矩阵验收](../history/cas/2026-10-09-exact-matrices.md) |
+| cas/F08 | COMPLETE | PASS | 功能主线：`9ea8c8b` 交付精确消元、秩/行列式/逆/零空间与类型化线性解集；76 组子式/Cramer 独立答案，18 步及 debug/release 各 131 项 Rust 测试通过 |
+| cas/F09 | COMPLETE | PASS | 功能主线：矩阵/解集环境与 REPL、版本/回滚和 v0.4；20 步、debug/release 各 140 Rust 与各 22 条真实 PTY 交互通过，见 [验收与移交](../history/cas/2026-10-09-linear-algebra-v04.md) |
+| cas/F10 | COMPLETE | PASS | 进阶功能：多项式原函数/精确定积分、保域分式求导和全入口；21 步、debug/release 各 149 Rust、448 条独立记录与各 34 条 PTY，见 [微积分验收](../history/cas/2026-10-09-calculus-foundation.md) |
+| cas/F11 | COMPLETE | PASS | 扩展 GCD、结式/判别式、部分分式与保域复合；22 步、debug/release 各 155 Rust 与各 46 条 PTY，见 [代数进阶验收](../history/cas/2026-10-09-main-and-advanced-algebra.md) |
+| cas/F12 | COMPLETE | PASS | 精确实集合、有理不等式、保域布尔组合及全入口；288 组完整符号表，23 步、各 163 Rust 与各 65 条真实 PTY，见 [验收记录](../history/cas/2026-10-09-real-sets.md) |
+| cas/F13 | COMPLETE | PASS | 精确实代数标量、四则/整数幂/实根式、代数点保域代入及全入口；24 步、各 173 Rust 与各 85 条 PTY，见 [实代数数验收](../history/cas/2026-10-09-real-algebraic.md) |
+| cas/F14 | COMPLETE | PASS | 复代数数、完整复根/矩形证书、嵌入数域分解及全入口；25 步、各 189 Rust 与各 114 条真实 PTY，见 [复数与数域验收](../history/cas/2026-10-09-complex-algebraic.md) |
+| cas/F15 | COMPLETE | PASS | 显式多元域、顺序除法/GCD/完整 Q 分解与保域分式；28 步、各 199 Rust、各 144 条 PTY 及各 495 项 SymPy 对照，见 [多元验收](../history/cas/2026-10-09-multivariate.md) |
+| cas/F16 | COMPLETE | PASS | 三值假设/快照、保分支函数化简、链式/高阶/偏导与保域代入；31 步、各 215 Rust、176 条 PTY、272 项函数参考，见 [函数验收](../history/cas/2026-10-09-functions.md) |
+| cas/F17 | COMPLETE | PASS | 参数退化/原域、Groebner/消元、完整实复零维系统及限定超越解族；34 步、各 229 Rust、205 条 PTY、211 项新参考，见 [方程验收](../history/cas/2026-10-09-advanced-equations.md) |
+| cas/F18 | COMPLETE | PASS | 显式精度/舍入、证明包络、实复求值及数值求根/求积；34 步、各 241 Rust、221 条 PTY、399 项数值参考，见 [数值验收](../history/cas/2026-10-10-numerical-evaluation.md) |
+| cas/F19 | COMPLETE | PASS | 有理函数与声明初等积分、单侧极限、Taylor/Laurent、求和及定积分收敛，见 [验收](../history/cas/2026-10-10-symbolic-analysis.md) |
+| cas/F20 | COMPLETE | PASS | 整数 GCD/Bezout、模运算/CRT、素性与未完成分解标签、组合计算，见 [验收](../history/cas/2026-10-10-integer-tools.md) |
+| cas/F21 | COMPLETE | PASS | 进阶功能：限定类型符号微分方程，依赖与验收范围见计划 |
+| cas/F22 | IN PROGRESS | NOT RUN | 进阶功能：用户函数与连续计算，依赖与验收范围见计划 |
+| cas/F23 | PLANNED | NOT RUN | 进阶功能：进阶能力综合验收与移交，依赖与验收范围见计划 |
+
+## 已执行任务
+
+| Task ID | 工作状态 | 验证结果 | 证据与边界 |
+| --- | --- | --- | --- |
+| cas/F00/T00 | COMPLETE | PASS | 独立 main 初始提交、英文技术文档/约定、本地钩子、Cargo.lock；真实 CLI，见 [启动验收](../history/cas/2026-10-09-bootstrap.md) |
+| cas/F00/T01 | COMPLETE | PASS | 精确小数/有理数、优先级/结合性、字节诊断；固定答案与独立整数/GCD 参考对照，见启动验收 |
+| cas/F00/T02 | COMPLETE | PASS | Q[x] 规范化/展开/求导、二项式公式对照；不含一般符号函数或多变量代数 |
+| cas/F00/T03 | COMPLETE | PASS | 输入/结构/数值增长/工作量限制、取消标志和截止检查；不含硬 CPU/内存配额或实测取消上界 |
+| cas/F00/T04 | COMPLETE | PASS | 格式/Clippy、debug/release 各 18 项集成测试及 1 项 doctest、11 组固定负载主机计时；测试源码与提交逐文件哈希对应 |
+| cas/F01/T00 | COMPLETE | PASS | 私有有界符号树与源 AST 分离；明确精确域、常数除法和非负整数符号幂，拒绝符号分母/负幂，见 [符号表达式验收](../history/cas/2026-10-09-symbolic-expressions.md) |
+| cas/F01/T01 | COMPLETE | PASS | 常数折叠、和/积收集、同类项/同底幂、线性加组与稳定格式；保留符号乘积和幂，节点/宽度/深度/输出/work 均受限 |
+| cas/F01/T02 | COMPLETE | PASS | 同时、部分、符号与数值代入；交换/自引用不递归替换，重用和未使用绑定也重新检查；错误后输入不变，Rust/CLI 入口通过 |
+| cas/F01/T03 | COMPLETE | PASS | 320 组独立 Fraction 答案经直接/两阶段代入及原求值路径复核，全部 debug/release 与 CLI 回归通过，16 组新功能规模基线；仅主机功能验收 |
+| cas/F02/T00 | COMPLETE | PASS | Q[x] 商余、首一 GCD 和精确点求值；320 组独立稠密 Fraction 答案、重因子/零/常数/有理系数、增长与工作边界通过，见 [有理函数验收](../history/cas/2026-10-09-rational-functions.md) |
+| cas/F02/T01 | COMPLETE | PASS | 互素分子/首一分母与原非零条件一并保留；嵌套除法、负幂、零次幂和零乘积不丢失禁用点；接收请求重新检查条件及资源 |
+| cas/F02/T02 | COMPLETE | PASS | divrem/gcd/cancel/at 和 Rust API，576 组独立函数值/定义域检查；debug/release、CLI、11 项 Python 测试及新增 16 组基线 PASS；仅主机 |
+| cas/F03/T00 | COMPLETE | PASS | 立即赋值、查询/清除、环境隔离、版本和单次修改原子性；320 条独立 Fraction 状态转换、陈旧请求/版本溢出/所有不足预算回滚通过，见 [环境与交互验收](../history/cas/2026-10-09-calculation-environment.md) |
+| cas/F03/T01 | COMPLETE | PASS | repl 连续数学命令、let/get/vars/clear、数学与语法错误恢复、退出/EOF、有界输入与 UTF-8 拒绝；原一次性命令与真实主机 PTY 通过 |
+| cas/F03/T02 | COMPLETE | PASS | 带输入/环境/提交版本的拥有式结果、域条件复用、请求/取消边界及未来组件契约；debug/release 各 73 项、11 项 Python 测试及全部基线 PASS，包版本 0.2.0 |
+| cas/F04/T00 | COMPLETE | PASS | 单位与首一因子/重数、零/常数约定、独立平方自由与不可约结果类型、接收限制和重组通过，见 [因式分解验收](../history/cas/2026-10-09-polynomial-factorization.md) |
+| cas/F04/T01 | COMPLETE | PASS | 本原整数化、良素数、Berlekamp、线性多因子 Hensel、带界精确重组；非首一、坏素数与模域可分但 Q 上不可约算例通过 |
+| cas/F04/T02 | COMPLETE | PASS | factor/squarefree 的库、CLI、REPL 和拥有式环境；存储/复用重数、赋值失败回滚、旧域条件拒绝及真实主机 PTY 通过 |
+| cas/F04/T03 | COMPLETE | PASS | 320 组独立因子构造，SymPy 在 debug/release 各 344 次 CLI 对照且零资源拒绝；有限域穷举、84 项 Rust 测试、11 项 Python 与新 16 组基线通过 |
+| cas/F05/T00 | COMPLETE | PASS | 私有实根表示、有理单点或首一不可约多项式与严格隔离区间、重数/顺序、零多项式拒绝及闭区间端点契约，见 [实根验收](../history/cas/2026-10-09-real-roots.md) |
+| cas/F05/T01 | COMPLETE | PASS | 平方自由 Sturm 计数、完整因式分解后隔离、跨因子分离排序及不可变细化；重根、近邻根、无实根、预算/位数/取消通过 |
+| cas/F05/T02 | COMPLETE | PASS | 库与 roots/count-roots/refine 一次性 CLI、接收限制、192 组独立根式构造、debug/release 各 288 次 SymPy 根对照与 93 项 Rust 测试、新 16 组规模基线通过 |
+| cas/F06/T00 | COMPLETE | PASS | 多项式/有理方程与完整原定义域、空集/有限解/恒等解；有理点精确求值、无理根最小多项式整除过滤，见 [实数方程验收](../history/cas/2026-10-09-real-equations.md) |
+| cas/F06/T01 | COMPLETE | PASS | 根/根数/解集的拥有式环境值、CLI/REPL 连续计算、版本与原子提交；拒绝集合算术，保留捕获变量/定义域，超限和运行中取消不覆盖旧值 |
+| cas/F06/T02 | COMPLETE | PASS | 180 组独立方程、1,880 个定义域样本，debug/release 各 256 次 SymPy 方程对照、各 108 项 Rust 测试及全部旧回归通过；真实 PTY、新 16 组基线与 v0.3 主机交付 |
+| cas/F07/T00 | COMPLETE | PASS | 私有行主序矩阵与原始有理数受检规范化；零行/零列、长度、维度/乘法溢出和接收方更严限制通过，见 [矩阵验收](../history/cas/2026-10-09-exact-matrices.md) |
+| cas/F07/T01 | COMPLETE | PASS | 加减乘、数乘、转置和零/单位矩阵；非交换、空内维求和、输出形状与中间系数增长边界通过，输入保持不变 |
+| cas/F07/T02 | COMPLETE | PASS | 矩形字面量、闭合标量元素、源字节诊断与六个一次性 CLI 命令；严格参数/错误状态、形状显示往返及旧 CLI 回归通过，尚无矩阵 REPL/环境 |
+| cas/F07/T03 | COMPLETE | PASS | 17 步功能验证、256 组独立答案、debug/release 各 123 Rust 与 34 Python PASS；119 文件源哈希与最终提交一致，功能验收不含性能计时或设备结论 |
+| cas/F08/T00 | COMPLETE | PASS | 确定主元、RREF/秩/零空间；子式/Cramer 独立答案与核维数/代回通过，见 [消元验收](../history/cas/2026-10-09-exact-linear-systems.md) |
+| cas/F08/T01 | COMPLETE | PASS | 行列式换行符号、零维约定、精确逆及奇异拒绝；排列公式/余子式、左右逆和增长边界通过 |
+| cas/F08/T02 | COMPLETE | PASS | A*x=b 的唯一/空/仿射解集，列序与自由参数明确；冗余/矛盾/欠定/超定/零未知量代回通过 |
+| cas/F08/T03 | COMPLETE | PASS | 76 组独立系统、六个新 CLI、18 步入口及 debug/release 各 131 Rust PASS；123 文件哈希绑定 `9ea8c8b` |
+| cas/F09/T00 | COMPLETE | PASS | 拥有式矩阵/线性解集，类型/维度、单值与环境总额度、快照/版本、接收重验、失败与运行中取消回滚通过，见 [v0.4 验收](../history/cas/2026-10-09-linear-algebra-v04.md) |
+| cas/F09/T01 | COMPLETE | PASS | 矩阵元素引用标量、连续矩阵计算/求解/复制/查询/清除、旧标量兼容与错误恢复；debug/release 各 22 条真实主机 PTY 命令通过 |
+| cas/F09/T02 | COMPLETE | PASS | v0.4.0；20 步、debug/release 各 140 Rust、34 Python PASS；128 文件源码与 `69d7146` 一致，固定语料与复现命令已移交至仓库记录，性能验收独立 |
+| cas/F10/T00 | COMPLETE | PASS | FLINT 零常数原函数约定、有限有理端点、完整原域与类型/资源语义已固定，见 [进阶研究](../../docs/research/cas-advanced-functions.md) |
+| cas/F10/T01 | COMPLETE | PASS | 稀疏逐项积分、原函数两端求值、规范分式商法则；原始端点/次数溢出/中间增长和域条件重验通过 |
+| cas/F10/T02 | COMPLETE | PASS | integrate/defint/rat-diff 的 Rust/CLI/环境/REPL；类型/捕获系数/域、版本与失败回滚，真实 PTY 通过 |
+| cas/F10/T03 | COMPLETE | PASS | 128 条原函数/精确求积与 320 条分式导数/域答案，全部不足预算、运行中取消及旧回归；135 文件与 `9e9b161` 精确对应，见 [微积分验收](../history/cas/2026-10-09-calculus-foundation.md) |
+| cas/F11/T00 | COMPLETE | PASS | 具名 Bezout、首一 GCD、结式/判别式；99 组独立 Sylvester 答案和退化边界，见 [验收记录](../history/cas/2026-10-09-main-and-advanced-algebra.md) |
+| cas/F11/T01 | COMPLETE | PASS | 64 组 Q 上部分分式独立构造，完整原域、替换式域和同时/跨变量复合；重组附加核对 |
+| cas/F11/T02 | COMPLETE | PASS | 六个 CLI/REPL 命令、结构化成员与类型化环境；接收重验、所有不足 work 额度及原子回滚；144 源文件绑定 `2552ad7` |
+| cas/F12/T00 | COMPLETE | PASS | 有理/代数端点、开闭/孤立点/无穷边界，交并补/差/包含；严格数学端点比较与存储预算，见 [集合验收](../history/cas/2026-10-09-real-sets.md) |
+| cas/F12/T01 | COMPLETE | PASS | 六种 Q(x) 关系及有限布尔组合、重根/极点/可去点/恒等式；独立完整符号表、全入口/资源/版本回滚；154 文件绑定 `b338e4e` |
+| cas/F13/T00 | COMPLETE | PASS | 规范有理嵌入、最小多项式和受证根选择；去除发生重数、数学比较与结构相等区分，见 [验收](../history/cas/2026-10-09-real-algebraic.md) |
+| cas/F13/T01 | COMPLETE | PASS | 结式候选、完整分解和精确区间选根；四则、正负整数幂、实 n 次根与分支/零约定、组合次数限制 |
+| cas/F13/T02 | COMPLETE | PASS | 保域代数点求值、根结果复用、集合代数端点/成员；128 组独立数域答案、资源/运行中取消、全入口/真实 PTY 和回滚；164 文件绑定 `0f42236` |
+| cas/F14/T00 | COMPLETE | PASS | 精确复数四则/共轭/模平方/相等与主值根，保域代入和实支区分，见 [验收](../history/cas/2026-10-09-complex-algebraic.md) |
+| cas/F14/T01 | COMPLETE | PASS | 全部复根/重数与分离矩形；显式生成元/嵌入、Trager 范数与完整扩域不可约分解 |
+| cas/F14/T02 | COMPLETE | PASS | 32 组独立复根、16 组扩域系数对及三次/四次边界；六类环境值、资源/取消/回滚、全入口与真实 PTY；179 文件绑定 `7eb3acf` |
+| cas/F15/T00 | COMPLETE | PASS | 显式 Q 变量序与 lex/grlex/grevlex，规范稀疏多项式、展开/偏导/零常数积分、求值及同时代入，见 [验收](../history/cas/2026-10-09-multivariate.md) |
+| cas/F15/T01 | COMPLETE | PASS | 多除数顺序商余、首一 GCD、Kronecker 编码与穷尽重组的完整 Q 分解；独立因子与参考比较 |
+| cas/F15/T02 | COMPLETE | PASS | 原域随多元分式约分/求导/同时代入保存；五类环境值、运行中取消/接收重验/回滚、全入口；191 文件绑定 `5153ed4` |
+| cas/F16/T00 | COMPLETE | PASS | 三角/指数/主值对数及根式/abs/分段；三值假设、一致性与不可变版本快照，见 [验收](../history/cas/2026-10-09-functions.md) |
+| cas/F16/T01 | COMPLETE | PASS | 有限保分支化简及链式/高阶/偏导；切口、尖点、半直线/整数假设、嵌套分段与孤立原域保留条件化形式 |
+| cas/F16/T02 | COMPLETE | PASS | 原域与假设同时传递、未求值导数存在性；三类拥有式值、全入口/真实交互/运行中取消/回滚；204 文件绑定 `a6a6df3` |
+| cas/F17/T00 | COMPLETE | PASS | 参数线性/二次退化、重根、实复选择与原域/假设交集；完整受条件限制解族和未求解集合区分，见 [验收](../history/cas/2026-10-09-advanced-equations.md) |
+| cas/F17/T01 | COMPLETE | PASS | reduced Groebner 基、lex 消元及逐坐标完备候选/精确过滤；全部不同的实复孤立点，正维保留条件 |
+| cas/F17/T02 | COMPLETE | PASS | 仿射 exp/log 与实三角整数族、主值/周期/参数退化和代回；其他方法类保留 ConditionSet |
+| cas/F17/T03 | COMPLETE | PASS | Rust/环境/CLI/真实 PTY、独立参考、运行中取消/预算/接收/回滚；212 文件绑定 `8ae86c6` |
+| cas/F18/T00 | COMPLETE | PASS | 实区间/复矩形、五种二进制舍入、目标位数/误差/正确舍入分离、f64 精确转换，见 [验收](../history/cas/2026-10-10-numerical-evaluation.md) |
+| cas/F18/T01 | COMPLETE | PASS | 实复初等函数证明余项、代数值显式近似、有界保护位和输入不确定性；独立高精度参考与切口/消减通过 |
+| cas/F18/T02 | COMPLETE | PASS | 连续区间括根与自适应有限求积、非收敛状态、全入口/取消/回滚；223 文件绑定 `873d1d9` |
+| cas/F19/T00 | COMPLETE | PASS | Hermite 有理积分与精确根对数和、声明换元/分部积分、开域常数族与未求值，见 [验收](../history/cas/2026-10-10-symbolic-analysis.md) |
+| cas/F19/T01 | COMPLETE | PASS | 单侧/无穷极限及原趋近域、Taylor/Laurent 阶数传播、多项式与几何求和，独立参考通过 |
+| cas/F19/T02 | COMPLETE | PASS | 实极点/孔洞/分段/无穷端点收敛、全入口/资源/回滚；235 文件绑定 `b69667f` |
+| cas/F20/T00 | COMPLETE | PASS | 非负 GCD/LCM、Bezout、负模幂/逆、非互素 CRT 与空/不存在状态，见 [验收](../history/cas/2026-10-10-integer-tools.md) |
+| cas/F20/T01 | COMPLETE | PASS | 固定基底严格证明界限、可重组未完成分解、非负整数排列组合与大输出预检，独立参考通过 |
+| cas/F20/T02 | COMPLETE | PASS | Rust/CLI/版本化环境/真实 PTY、接收/总预算/取消/回滚；242 文件绑定 `3d7ab2c` |
+| cas/F21/T00 | COMPLETE | PASS | 一阶线性/可分离与二阶常系数、精确共振、平衡解/未求值求积，见 [验收](../history/cas/2026-10-10-differential-equations.md) |
+| cas/F21/T01 | COMPLETE | PASS | 原存在域/退化/初值、实际残差与独立参考、全入口/接收/取消/回滚；252 文件绑定 `cb334e9` |
+
+## 下一步
+
+1. 在功能工作树推进 cas/F22 的用户函数、成员复用与连续交互；cas/F21 的 ODE 验收已移交。
+2. cas/F23 核对通用 CAS 整体能力与实际组合，再判断新 0.2 阶段交付；不为各个已完成功能补发 minor。
+3. 向性能主线移交明确功能提交和语义/正确性夹具；本页不再维护性能主线的第二份状态。

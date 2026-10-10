@@ -15,7 +15,7 @@
 
 - 稳定项目入口已迁至 `/Users/erthoaers/Documents/Repository/projects/calculator/`，实现仓库在 `repos/`，独立工作区在 `worktrees/<repo>/`；上表旧路径保留作历史兼容入口，不重写旧收据。续作先按 Repository 根目录规则核验外置卷身份和实时 Git 状态。
 - [System 当前状态与下一步](projects/system.md)；[任务/依赖计划](../plans/system.md)；[阶段总览](README.md)。
-- [CAS 当前状态与下一步](projects/cas.md)；[CAS 任务/依赖计划](../plans/cas.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。
+- [CAS 当前状态与下一步](projects/cas.md)；[CAS 功能任务](../plans/cas-features.md) / [性能任务](../plans/cas-performance.md) / [版本计划](../plans/cas-versions.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。
 - 工具链、构建和测试入口按 `casxi-system/README.md` 复现；测试与原始输出留在 system，使用其自己的环境。
 - 当前有 build/system/cas 三个本地仓库，未配置远程或 submodule；其他组件按 [仓库规则](../docs/governance/repositories.md) 在工作启动时建立。
 - 硬件配置、已装卡/验收制品和未验证范围统一见项目页；本文不推定实时电源、串口或存储卡状态。
