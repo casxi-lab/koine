@@ -1,14 +1,14 @@
 # 当前工作区
 
-更新时间：2026-10-09（America/Los_Angeles）。本页只定位 checkout 和续作入口；开始工作仍须检查实时 Git 状态。
+更新时间：2026-10-09（America/Los_Angeles）。本页只定位 checkout 和续作入口；开始工作仍须检查实时 Git 状态。存储遵循项目组新的目录约定：稳定入口 `~/Documents/Repository`，主 checkout 在 `projects/calculator/repos/`，worktree 在 `projects/calculator/worktrees/<repo>/<topic>/`；存储盘未挂载时停止，旧路径仅作兼容，历史收据路径保留。
 
 | 用途 | 本地路径 | 分支与核对基线 |
 | --- | --- | --- |
-| 协调 | `/Users/erthoaers/Documents/Calculator/casxi-build` | `docs/component-repository-standards`；整理提交 `70e97c0`，后续 Linear 同步记录随本仓提交 |
-| 系统实现 | `/Users/erthoaers/Documents/Calculator/casxi-system` | `feat/user-address-spaces`；开始续作时重新核对实时 HEAD 与未提交改动 |
-| CAS 实现 | `/Users/erthoaers/Documents/Calculator/casxi-cas` | `test/reviewed-root-work-contracts`；核对提交 `8eb5d979edc8da4886c938b31cebe5bc9f5201b9`；独立求根候选与尾部调查的分支/验收边界见 CAS 项目页，开始续作时重新核对状态 |
-| CAS 性能测试/优化 | `/Users/erthoaers/Documents/Calculator/casxi-cas/artifacts/worktrees/performance-corpus` | `perf/external-corpus`；从 `8eb5d97` 建立独立 checkout，扩展语料与候选验证；功能开发使用下列独立 checkout，不在此改动功能版本 |
-| CAS 功能开发 | `/Users/erthoaers/Documents/Calculator/casxi-cas/artifacts/worktrees/exact-matrices` | `feat/algebra-advancement`；核对提交 `9e9b161dcedac25a46da5b17b85a0b6439c5fb2d`；原 v0.4 的 `feat/exact-matrices` / `69d7146` 分支保留。v0.5 状态见 CAS 项目页；不切换或合入性能候选分支 |
+| 协调 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-build` | `docs/component-repository-standards`；整理提交 `70e97c0`，后续 Linear 同步记录随本仓提交 |
+| 系统实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-system` | `feat/user-address-spaces`；开始续作时重新核对实时 HEAD 与未提交改动 |
+| CAS 实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-cas` | `test/reviewed-root-work-contracts`；核对提交 `8eb5d979edc8da4886c938b31cebe5bc9f5201b9`；独立求根候选与尾部调查的分支/验收边界见 CAS 项目页，开始续作时重新核对状态 |
+| CAS 性能测试/优化 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/performance-corpus` | `perf/external-corpus`；从 `8eb5d97` 建立独立 checkout，扩展语料与候选验证；功能开发使用下列独立 checkout，不在此改动功能版本 |
+| CAS 功能开发 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/exact-matrices` | `feat/algebra-advancement`；核对提交 `2552ad77802db3aaf6a5887179363ebca2ab78cf`；原 v0.4 的 `feat/exact-matrices` / `69d7146` 分支保留。v0.5 状态见 CAS 项目页；不切换或合入性能候选分支 |
 
 - [System 当前状态与下一步](projects/system.md)；[任务/依赖计划](../plans/system.md)；[阶段总览](README.md)。
 - [CAS 当前状态与下一步](projects/cas.md)；[CAS 任务/依赖计划](../plans/cas.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。
