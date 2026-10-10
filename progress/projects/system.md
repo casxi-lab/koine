@@ -1,9 +1,9 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）；`system/M05/T05` 已完成适用的单核软件门，通知、IPC call/receive、join 的共享等待身份、准入、受权取消及实际 EL0 集成通过。下一执行切片为 T08；GPIO 与新等待接口实机仍 NOT RUN。
+- 更新时间：2026-10-10（America/Los_Angeles）；`system/M05/T05` 已完成适用的单核软件门，通知、IPC call/receive、join 的共享等待身份、准入、受权取消及实际 EL0 集成通过。下一执行切片为 T08；GPIO 与新等待接口实机仍 NOT RUN。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：`feat/user-monotonic-clock` / `4d9ac9f535c0465b21d1a9053061c6151aa95475`；共享等待控制器及实验标量接口已提交，软件验收 PASS，限定栈审查 QUALIFIED、最坏界 NOT_PROVEN。当前 `main@88eba41` 不包含该提交，本次未合并或推送。最近已装卡仍为 `2272924` BAR/SYSINFO 冻结包，待 GPIO 的独立包仍为 `55dbb7f`；新构建没有继承旧制品的实机验收。
+- 实现基线：已推送的 `main@4d9ac9f535c0465b21d1a9053061c6151aa95475`；共享等待控制器及实验标量接口已提交，软件验收 PASS，限定栈审查 QUALIFIED、最坏界 NOT_PROVEN。T05 已快进合并并推送，远端 main 回读一致；T08 在 `feat/synchronous-budget` 开始实现，未纳入该 main 基线。最近已装卡仍为 `2272924` BAR/SYSINFO 冻结包，待 GPIO 的独立包仍为 `55dbb7f`；新构建没有继承旧制品的实机验收。
 
 ## 里程碑状态
 
@@ -127,6 +127,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 | 用户单调时钟与 EL0 生成的等待截止时间 | [用户时间软件实现](../history/system/2026-10-09-user-time.md) |
 | 受权通知等待取消、精确编号与竞争 | [用户取消软件实现](../history/system/2026-10-09-user-cancellation.md) |
 | 通知等待按进程计费、控制预留及回收 | [等待容量软件实现](../history/system/2026-10-09-wait-capacity.md) |
+| T05 合并与远端回读 | [发布基线记录](../history/system/2026-10-10-wait-integration.md) |
 | 跨类型等待所有者、标量取消/join、控制容量与 EL0 集成 | [共享等待软件验收](../history/system/2026-10-09-shared-waits.md) |
 | 串行等待契约、原生模型比对及收据 | [等待模型验证](../history/system/2026-10-09-wait-lifecycle-model.md) |
 | GPIO17/GPIO27 回环、恢复与软件验证 | [GPIO 软件实现](../history/system/2026-10-09-rp1-gpio.md) |
