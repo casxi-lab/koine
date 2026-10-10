@@ -8,7 +8,7 @@
 | 系统实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-system` | `feat/user-monotonic-clock`；基线 `8c145c7e1eb3d147a29a20bacb6f651fe79b1398`，从已合并的 `main@88eba41` 继续；开始续作仍重新核对实时状态 |
 | CAS 实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-cas` | `test/reviewed-root-work-contracts`；核对提交 `8eb5d979edc8da4886c938b31cebe5bc9f5201b9`；独立求根候选与尾部调查的分支/验收边界见 CAS 项目页，开始续作时重新核对状态 |
 | CAS 性能测试/优化 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/performance-corpus` | `perf/external-corpus`；从 `8eb5d97` 建立独立 checkout，扩展语料与候选验证；功能开发使用下列独立 checkout，不在此改动功能版本 |
-| CAS 功能开发 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/exact-matrices` | `feat/algebra-advancement`；核对提交 `7eb3acf1245012fe8fa41e7ac78583bced7ff21b`；原 v0.4 的 `feat/exact-matrices` / `69d7146` 分支保留。v0.5 状态见 CAS 项目页；不切换或合入性能候选分支 |
+| CAS 功能开发 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/exact-matrices` | `feat/algebra-advancement`；核对提交 `5153ed404b8b4380767dcf5bfd08c985af6e519f`；原 v0.4 的 `feat/exact-matrices` / `69d7146` 分支保留。v0.5 状态见 CAS 项目页；不切换或合入性能候选分支 |
 
 - [System 当前状态与下一步](projects/system.md)；[任务/依赖计划](../plans/system.md)；[阶段总览](README.md)。
 - [CAS 当前状态与下一步](projects/cas.md)；[CAS 任务/依赖计划](../plans/cas.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。
