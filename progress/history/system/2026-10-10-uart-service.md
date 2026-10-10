@@ -37,3 +37,13 @@ System `feat/platform-services@01ce45938919901c60585f2c2afbc0da338197bd`，572 �
 此包准备联合测试 GPIO 启动回环、T00/T01/T02 平台服务及 EL0 UART；此前已准备但未写卡的 T02 包保留为 NOT RUN。当前 microSD 仍应以实际识别/回读确认，不根据聊天推定电源或插卡状态。更新脚本绑定卡 UUID、上次已装 manifest、冻结 ELF、提交源哈希、旧文件备份和只读回读；后续 RP1 源码变动不会替换已冻结候选。
 
 仍需 M04/T06 GPIO 实机、RP1 EL0 交接、T04 实际 QEMU/Pi 5 存储与掉电恢复、T05 更新/关机恢复。M06 保持开放，不将寄存器模型、Pi 5 交叉构建或 QEMU physical-entry 视作板级验收。
+
+## 写卡与上板准备
+
+2026-10-10（America/Los_Angeles），用户确认 microSD 插回 Mac 后，实时识别为外接 USB 物理 `disk4` / `disk4s1`、CASXI/FAT32、分区 127,864,406,016 字节；UUID `ACDBB330-3DC6-3152-A303-1857377E6A07` 与原卡一致。磁盘编号只记录此次观测，后续操作继续按 UUID/容量/父盘关系识别。
+
+旧包 manifest SHA-256 `ef68594f6021f3ae748d9ac4e8807346a9e5002996948f7cd1e8a3691a0b71e5` 及各旧文件核对后，先保存备份，再安装本页冻结 GPIO/UART 包。八文件只读重新挂载回读 PASS，安全弹出且挂载点消失；未格式化、未改分区或 EEPROM。
+
+安装记录：system `artifacts/pi5-kernel-install/20261010T214524.278773Z/copy.json`，SHA-256 `2da67be4668ac241f5e304b672b8e7f8e8e3c2f1e1c043af0479eeada7cabc3a`；回读 `readback.json`，SHA-256 `3df262188abbba453c4f479f2305430f106560fc01aea41e8986bd2a17235bc6`。安装脚本、原文件备份与身份记录同目录保留。已装候选 build-id `7f26465306882fb7e8af9f8a8ed285737cb271ae`，尚未运行实机测试。
+
+用户已有 1kΩ 电阻和跳线；已请求断电装卡并连接 GPIO17（物理 11）经电阻至 GPIO27（物理 13），接线完成尚待确认。按既定流程先确认串口采集打开，再提示上电，要求三次独立冷启动、每次两轮完整 UART/平台服务回归，以及启动 GPIO 回环/恢复。后续 EL0 RP1 候选仍未写卡，不能混用两份镜像的实机结论。

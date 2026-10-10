@@ -3,7 +3,7 @@
 - 更新时间：2026-10-10（America/Los_Angeles）；`system/M05/T00–T11` 的既定单核实现及适用功能门完成，新集成候选三次 Pi 5 冷启动、六轮完整回归 PASS；M05 为 COMPLETE / QUALIFIED，限定栈界与完整性能比较的边界见 [实机验收](../history/system/2026-10-10-channel-hardware.md)。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：本地 `feat/platform-services@a9aca6d2016b36df4ccf70ffbed22c85f47abbec`；软件 PASS，限定栈审查 QUALIFIED、最坏界 NOT_PROVEN。已推送 main 为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，包含 T05；T06–T11 尚未合并或推送。已装卡更新为 T11 的缓存开启 BAR/SYSINFO 包，build-id `5756b1ee9926197af62e9b11cd782b7394741321`，已独立通过三次冷启动；旧镜像结果仍保留原范围。
+- 实现基线：本地 `feat/platform-services@a9aca6d2016b36df4ccf70ffbed22c85f47abbec`；软件 PASS，限定栈审查 QUALIFIED、最坏界 NOT_PROVEN。已推送 main 为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，包含 T05；T06–T11 尚未合并或推送。已装卡更新为 GPIO/UART 缓存开启候选，build-id `7f26465306882fb7e8af9f8a8ed285737cb271ae`，八文件只读回读与弹出 PASS，实机 NOT RUN；最近通过三次冷启动的 M05 包仍为 `5756b1ee9926197af62e9b11cd782b7394741321`，其结论保留原范围。
 
 ## 里程碑状态
 
@@ -58,7 +58,7 @@
 
 ## 当前检查点
 
-`a9aca6d` 已完成 RP1 EL0 交接的软件实现与限定软件门；588 个提交源文件核对，738 Rust/5 固件/493 Python、九种构建和五次完整 QEMU 通过，见 [RP1 EL0 验收](../history/system/2026-10-10-rp1-el0.md)。QEMU 仅验证 RP1 不可用响应及通用回归，板级驱动本体运行仍 NOT RUN。先验已冻结 UART/启动 GPIO 候选，再验本次 EL0 RP1 候选；两者均未写卡，M05 的原精确实机收据不外推到新代码。
+`a9aca6d` 已完成 RP1 EL0 交接的软件实现与限定软件门；588 个提交源文件核对，738 Rust/5 固件/493 Python、九种构建和五次完整 QEMU 通过，见 [RP1 EL0 验收](../history/system/2026-10-10-rp1-el0.md)。QEMU 仅验证 RP1 不可用响应及通用回归，板级驱动本体运行仍 NOT RUN。先验已冻结 UART/启动 GPIO 候选，再验本次 EL0 RP1 候选；GPIO/UART 候选已写卡并只读回读 PASS，见 [安装记录](../history/system/2026-10-10-uart-service.md#写卡与上板准备)；RP1 EL0 候选未写卡。两者实机 NOT RUN，M05 的原精确实机收据不外推到新代码。
 
 `321bf55` 的缓存开启 BAR/SYSINFO 集成候选已完成三次独立 Pi 5 冷启动、每次两轮完整回归，48 次新鲜回显和跨启动身份/资源核对 PASS。新 16MiB DTB 布局、可靠等待、预算转借、转授/共享、EL0 root 与服务强杀/撤权/重启均得到这份精确候选的实机证据。M05 的既定单核范围闭合；栈最坏界 NOT_PROVEN、完整性能与 SMP 保持独立。精确收据见 [实机验收](../history/system/2026-10-10-channel-hardware.md)，软件与安装见 [联合生命周期验收](../history/system/2026-10-10-channel-lifecycle.md)。
 
@@ -115,7 +115,8 @@
 | cache-off 完整内核实机验收 | build-id `8bce5e9b46ff0c72957746c27e1e41b39a1ad53d`；三次冷启动、每次两轮固定负载 PASS | system `artifacts/pi5-kernel-hardware-validation/20261009T094849Z/session.json`；精确日志身份与限定范围见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
 | 完整内核上板准备 | system `ddf8b41`；软件准备 PASS，栈审查 QUALIFIED | system `artifacts/kernel-preparation-validation/20261009T082810.047808Z/summary.json`；详情见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 | 最近通过真机的 MMU 探针 | system `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`；build-id `9f798944be9a790e4df21325bb6739a922ddde87` | system `artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`；仅有限探针范围 |
-| 最近已写卡及验收制品 | system `321bf55`；`artifacts/pi5-kernel-boot/20261010T101052Z-48c52ee9/`；build-id `5756b1ee9926197af62e9b11cd782b7394741321` | 八文件只读回读 PASS；`artifacts/pi5-kernel-hardware-validation/20261010T102511Z-channel/session.json`：三次独立冷启动、六轮完整回归 PASS，见 [实机验收](../history/system/2026-10-10-channel-hardware.md) |
+| 最近已写卡、尚未实机验收 | system `01ce459`；包 `artifacts/pi5-kernel-boot/20261010T123141Z-a284fe5c`；build-id `7f26465306882fb7e8af9f8a8ed285737cb271ae` | `artifacts/pi5-kernel-install/20261010T214524.278773Z/readback.json`：八文件只读回读及弹出 PASS；GPIO/UART 硬件 NOT RUN |
+| 最近已验收 M05 制品 | system `321bf55`；`artifacts/pi5-kernel-boot/20261010T101052Z-48c52ee9/`；build-id `5756b1ee9926197af62e9b11cd782b7394741321` | 八文件只读回读 PASS；`artifacts/pi5-kernel-hardware-validation/20261010T102511Z-channel/session.json`：三次独立冷启动、六轮完整回归 PASS，见 [实机验收](../history/system/2026-10-10-channel-hardware.md) |
 
 有限探针、物理配置正反例及重建探针身份见 [Pi 5 历史证据](../history/system/pi5.md)；完整内核各候选、软件回归和实机收据见 [实机记录](../history/system/2026-10-09-kernel-hardware.md)。重建探针或修改后的内核不继承旧制品的实机通过。现有测试包含固定链接负载和 EL0 root 加载的受限静态 ELF；尚无一般文件装载或完整服务平台，ABI 为可修改实验 v0。
 
@@ -131,7 +132,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 ## 下一步
 
-1. `system/M04/T06`：用户已确认有电阻和跳线，尚未确认接线；GPIO 临时回环实现已就绪，实机前确认 GPIO17/27 的 1kΩ 回环接线及专用引脚范围，再安装独立冻结候选；每次先确认断电并打开串口，再提示上电。常驻引脚/设备所有权与撤权、时钟/复位、EL0 驱动交接、设备 IRQ 与 DMA 仍分别实现和验收。
+1. `system/M04/T06`：用户已确认有电阻和跳线，尚未确认接线；GPIO 临时回环实现已就绪，GPIO/UART 冻结候选已更新并安全弹出，待确认断电装卡及 GPIO17/27 的 1kΩ 回环接线；每次先确认断电并打开串口，再提示上电。常驻引脚/设备所有权与撤权、时钟/复位、EL0 驱动交接、设备 IRQ 与 DMA 仍分别实现和验收。
 2. M05 的既定单核实现及适用实机功能验收已完成；`system/M06/T00–T02` 单核软件门已完成；T03 UART/RP1 软件已提交并冻结，接下来依次完成 GPIO/UART 与 RP1 EL0 实机门，后续保持 T04→T05。E01 的双核/弱内存/IRQ 交接、E02 的跨核总账/额度包及 PERF-01 完整物理比较保持独立验收。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
