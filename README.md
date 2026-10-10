@@ -10,6 +10,7 @@ Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计�
 | 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md) |
 | 查看具体任务与依赖 | [System 计划](plans/system.md)、[CAS 功能](plans/cas-features.md) / [CAS 性能](plans/cas-performance.md) / [版本计划](plans/cas-versions.md)；[System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
 | 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |
+| 阅读内核研究与候选实验 | [2026-10 内核研究](docs/research/kernel-research-2026-10.md) → [实验矩阵](docs/research/kernel-experiments-2026-10.md)；研究不代表已采纳或验收 |
 | 确认责任与记录位置 | [工作约定](AGENTS.md)、[开发约定](CONTRIBUTING.md)、[仓库地图](docs/governance/repositories.md)、[跟踪规则](docs/governance/tracking.md) |
 | 查看进度与历史 | [阶段总览](progress/README.md)、[System 证据入口](progress/projects/system.md#证据索引)、[Linear 登记](progress/linear.md) |
 

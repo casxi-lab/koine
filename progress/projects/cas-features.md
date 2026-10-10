@@ -2,9 +2,9 @@
 
 - 更新时间：2026-10-10（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。
 - 定义见 [功能计划](../../plans/cas-features.md)；[版本计划](../../plans/cas-versions.md) 与 [编号映射](../../plans/cas-id-migration.md) 分别管理软件范围和旧别名。
-- 本次固定核对功能协调提交 `9f0f68d7818a4384f41cf880c1b49158ff173112`：F00–F21 的原范围已验收，F22 用户函数/连续计算在进行，F23 尚未验收。实现提交为 `cb334e9f2023ca7fc08e4795f29f75259b736e28`；连续计算的未提交文件保留在功能工作树，不作为通过证据。
-- 该提交 Cargo 包仍标 0.4.0，已经超过历史矩阵版的能力范围。新的大阶段用于后续整合交付，本次没有修改 manifest、补发版本、移动标签或发布软件。实际版本位置统一读 [CAS 总览](cas.md)。
-- 表内旧包版本字样仅指原验收制品，按新版映射理解。所有历史主机、资源和真实 PTY 证据保留；这次重新编号不重跑数学测试、不扩大原 PASS，也不引入系统/设备验收。
+- 固定消费功能协调提交 `d73e2c6df12179bad496e3f6a75094e7c294d563`，实现 `dfe60be1997c74572d4622a8acd93c26a51c4f46` 的原 0.5.0 验收：F00–F23 在声明的主机功能范围 COMPLETE / PASS，包括 F22 用户函数和 F23 综合验收。完整范围与固定身份见 [原验收](../history/cas/2026-10-10-advanced-functions-v05.md)。
+- 本次按已批准的映射切换新 0.2.0 / `1fb3165`，28 步切换回归 PASS；当前包与验证身份统一读 [CAS 总览](cas.md)，切换记录不会把旧版本的性能收益转记到新二进制。
+- 表内旧包版本仅指原验收制品。主机、资源和真实 PTY 证据保留；System、硬隔离、并行及设备范围仍单独验收。
 
 ## 里程碑状态
 
@@ -20,7 +20,7 @@
 | cas/F07 | COMPLETE | PASS | 功能主线：精确有理数矩阵、零维形状、加减乘/数乘/转置、Rust/一次性 CLI；256 组独立 Fraction 答案和 debug/release 各 123 项测试通过，见 [矩阵验收](../history/cas/2026-10-09-exact-matrices.md) |
 | cas/F08 | COMPLETE | PASS | 功能主线：`9ea8c8b` 交付精确消元、秩/行列式/逆/零空间与类型化线性解集；76 组子式/Cramer 独立答案，18 步及 debug/release 各 131 项 Rust 测试通过 |
 | cas/F09 | COMPLETE | PASS | 功能主线：矩阵/解集环境与 REPL、版本/回滚和 v0.4；20 步、debug/release 各 140 Rust 与各 22 条真实 PTY 交互通过，见 [验收与移交](../history/cas/2026-10-09-linear-algebra-v04.md) |
-| cas/F10 | COMPLETE | PASS | 进阶功能：多项式原函数/精确定积分、保域分式求导和全入口；21 步、debug/release 各 149 Rust、448 条独立记录与各 34 条 PTY，见 [微积分验收](../history/cas/2026-10-09-calculus-foundation.md) |
+| cas/F10 | COMPLETE | PASS | v0.5 首批：多项式原函数/精确定积分、保域分式求导和全入口；21 步、debug/release 各 149 Rust、448 条独立记录与各 34 条 PTY，见 [微积分验收](../history/cas/2026-10-09-calculus-foundation.md) |
 | cas/F11 | COMPLETE | PASS | 扩展 GCD、结式/判别式、部分分式与保域复合；22 步、debug/release 各 155 Rust 与各 46 条 PTY，见 [代数进阶验收](../history/cas/2026-10-09-main-and-advanced-algebra.md) |
 | cas/F12 | COMPLETE | PASS | 精确实集合、有理不等式、保域布尔组合及全入口；288 组完整符号表，23 步、各 163 Rust 与各 65 条真实 PTY，见 [验收记录](../history/cas/2026-10-09-real-sets.md) |
 | cas/F13 | COMPLETE | PASS | 精确实代数标量、四则/整数幂/实根式、代数点保域代入及全入口；24 步、各 173 Rust 与各 85 条 PTY，见 [实代数数验收](../history/cas/2026-10-09-real-algebraic.md) |
@@ -31,9 +31,9 @@
 | cas/F18 | COMPLETE | PASS | 显式精度/舍入、证明包络、实复求值及数值求根/求积；34 步、各 241 Rust、221 条 PTY、399 项数值参考，见 [数值验收](../history/cas/2026-10-10-numerical-evaluation.md) |
 | cas/F19 | COMPLETE | PASS | 有理函数与声明初等积分、单侧极限、Taylor/Laurent、求和及定积分收敛，见 [验收](../history/cas/2026-10-10-symbolic-analysis.md) |
 | cas/F20 | COMPLETE | PASS | 整数 GCD/Bezout、模运算/CRT、素性与未完成分解标签、组合计算，见 [验收](../history/cas/2026-10-10-integer-tools.md) |
-| cas/F21 | COMPLETE | PASS | 进阶功能：限定类型符号微分方程，依赖与验收范围见计划 |
-| cas/F22 | IN PROGRESS | NOT RUN | 进阶功能：用户函数与连续计算，依赖与验收范围见计划 |
-| cas/F23 | PLANNED | NOT RUN | 进阶功能：进阶能力综合验收与移交，依赖与验收范围见计划 |
+| cas/F21 | COMPLETE | PASS | 一阶线性/可分离、二阶常系数受迫与共振、原域/初值/实际残差，见 [验收](../history/cas/2026-10-10-differential-equations.md) |
+| cas/F22 | COMPLETE | PASS | 词法用户函数、显式递归帧、类型成员与精确提升、联合交互/资源回滚，见 [验收](../history/cas/2026-10-10-user-functions.md) |
+| cas/F23 | COMPLETE | PASS | 七类进阶覆盖审计、50 步全参考及旧矩阵回归，v0.5.0 固定源码/工具/二进制并移交，见 [验收](../history/cas/2026-10-10-advanced-functions-v05.md) |
 
 ## 已执行任务
 
@@ -111,9 +111,14 @@
 | cas/F20/T02 | COMPLETE | PASS | Rust/CLI/版本化环境/真实 PTY、接收/总预算/取消/回滚；242 文件绑定 `3d7ab2c` |
 | cas/F21/T00 | COMPLETE | PASS | 一阶线性/可分离与二阶常系数、精确共振、平衡解/未求值求积，见 [验收](../history/cas/2026-10-10-differential-equations.md) |
 | cas/F21/T01 | COMPLETE | PASS | 原存在域/退化/初值、实际残差与独立参考、全入口/接收/取消/回滚；252 文件绑定 `cb334e9` |
+| cas/F22/T00 | COMPLETE | PASS | 立即模板形参卫生、冻结词法捕获/闭包/局部遮蔽；显式递归帧与总预算，见 [验收](../history/cas/2026-10-10-user-functions.md) |
+| cas/F22/T01 | COMPLETE | PASS | 根/因子/商余/边界/解集/矩阵等拥有式成员，兼容精确提升并保存条件，拒绝近似到精确 |
+| cas/F22/T02 | COMPLETE | PASS | 联合分析/数值/整数/ODE 调用与独立参考，311 条真实 PTY、版本/接收/运行中取消及原子回滚；261 文件绑定 `286586e` |
+| cas/F23/T00 | COMPLETE | PASS | 七类 v0.1–v0.3 进阶能力逐条映射契约、方法边界、独立答案及接口测试，见 [综合审计](../history/cas/2026-10-10-advanced-functions-v05.md) |
+| cas/F23/T01 | COMPLETE | PASS | 原 v0.5.0；50 步、每构建 283 Rust / 311 PTY / 3816 参考请求；262 文件绑定 `dfe60be`，工具/语料/参考/二进制身份固定，性能单独建立基线 |
 
 ## 下一步
 
-1. 在功能工作树推进 cas/F22 的用户函数、成员复用与连续交互；cas/F21 的 ODE 验收已移交。
-2. cas/F23 核对通用 CAS 整体能力与实际组合，再判断新 0.2 阶段交付；不为各个已完成功能补发 minor。
-3. 向性能主线移交明确功能提交和语义/正确性夹具；本页不再维护性能主线的第二份状态。
+1. 现有功能范围已通过综合验收；新能力需求先登记 F 主线，兼容增量可在同一 0.2 阶段推进，不预占 0.3 及以后版本。
+2. 向性能主线移交新 0.2.0 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
+3. 任何新功能仍要明确数学域、未求解/条件结果、接收限制与失败回滚；已关闭成果不扩大范围或重新编号。
