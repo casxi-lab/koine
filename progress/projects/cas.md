@@ -1,11 +1,12 @@
 # casxi · CAS：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）。
+- 更新时间：2026-10-10（America/Los_Angeles）。
 - 项目键：`cas`；实现仓库：`casxi-cas`；工作状态：IN PROGRESS。
 - 计划与任务定义：[CAS 计划](../../plans/cas.md)；上层阶段 R02 在普通 Rust 主机基础范围 COMPLETE / PASS。
 - 本轮功能基点：`5153ed404b8b4380767dcf5bfd08c985af6e519f`，已包含矩阵、已支持的积分/微积分、实复代数数与复根、多变量多项式及有理函数等已提交能力。功能里程碑与公开范围仍由独立功能主线及实现文档维护。本轮在 `performance-integration` / `perf/integrated-algebra-kernels` 交付三项优化，提交 `7e08e1d7aa4e356e1bf6a4c3e3c1e810e115f365`，未复制 `exact-matrices` 工作树的未提交修改。
 - 当前工程接续：`cas/M10/T16` 为 COMPLETE / PASS，41 步功能验证及新组合基线完成，采用状态 ACCEPTED；工程采用有限域缓冲、整数符号 reviewed v1 与局部宽度比较，排除按需公共分母缓存。见 [三项整合记录](../history/cas/2026-10-09-integrated-algebra-kernels.md)。旧 `8eb5d97` / M09 生产身份及历史 strict 失败保留，不把本次决定称为旧性能门通过；仅本地工作，无发布/推送或设备验收。
 - 相同输入参考比较：`cas/M10/T17` 为 COMPLETE / QUALIFIED，96 请求、五批共 82,400 观测及 412 组精确证书通过，独立复算 PASS。同主机完整请求 p50 的等权几何平均为 Casxi / Sage 0.3817；仅 28 项分解为 Casxi / 直接 FLINT 1.0772。范围与差距见 [参考库比较](../history/cas/2026-10-09-reference-library-comparison.md)；下一轮优先画像非首一/有理系数分解与重根计数，不由汇总倍率推定内核因果。
+- Giac 同轮比较：`cas/M10/T18` 为 COMPLETE / QUALIFIED；Giac 原生精确适配、508 组联合证书、六批 121,920 观测与分位数复算通过。完整请求 Casxi / Giac p50 几何平均 0.7369，Casxi 在 65/96 项较快。具体负载与主机限制见 [Giac 比较](../history/cas/2026-10-10-giac-reference-comparison.md)，不由总体倍率推定纯内核因果。
 - v0.2 的 M03/M04/M05 全部完成主机功能验收，历史结果保留。
 - 历史 v0.3 的 M06–M08 全部完成主机功能验收：完整因式分解、精确实根、保留原定义域的实数方程，以及根/解集的环境和 REPL。当时 Cargo 包版本为 0.3.0，仅本地交付，未对外发布，也未代替系统/设备验收；不以该历史范围限制最新功能基点。
 - 本地项目记录已启动，Linear Project/Issue 尚未创建，本次未同步 Linear。
@@ -84,6 +85,7 @@
 | cas/M10/T15 | COMPLETE | QUALIFIED | 47 项工具测试、150 命令及 450 原始文件完整性通过；24 对同基线、四块六排列及全部 116 请求收齐并独立复算。外部首样本尾部权重 43.87%，实际后/先 p95 中央 90% 为 -38.85%～+104.02%；没有统一顺序方向或已验证系统因果，未建立新的采用资格，见 [尾部与时序诊断](../history/cas/2026-10-09-tail-order-diagnostics.md) |
 | cas/M10/T16 | COMPLETE | PASS | 三项优化提交 `7e08e1d`；41 步、debug/release 各 221 Rust、34 Python 与四类参考 PASS；11,945 外部/已知回归请求无新增错误或超限，116 项新基线、69,600 原生/37,200 分配及 800 取消完整，所有请求堆释放。ACCEPTED 工程采用，旧 strict 失败不改写，见 [整合记录](../history/cas/2026-10-09-integrated-algebra-kernels.md) |
 | cas/M10/T17 | COMPLETE | QUALIFIED | 相同 96 请求与五种实现、25 进程和 82,400 观测完整；精确证书、身份与独立统计复算 PASS。限已揭示的主机完整请求，直接 FLINT 只测 28 项分解；全压力重复计时、纯内核和内存比较未运行，见 [参考库比较](../history/cas/2026-10-09-reference-library-comparison.md) |
+| cas/M10/T18 | COMPLETE | QUALIFIED | Giac 补充 114 项边界/输入核验与六实现 508 组精确证书 PASS；固定 36 进程、121,920 观测收齐，508 项 p50/p95 和 3,048 项分批 p50 复算一致。限指定版本和主机完整请求，全压力、纯内核及跨库内存未测，见 [Giac 比较](../history/cas/2026-10-10-giac-reference-comparison.md) |
 
 ## 当前整合入口与历史检查点
 
