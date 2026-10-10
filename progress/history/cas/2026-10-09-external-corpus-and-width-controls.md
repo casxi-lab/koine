@@ -108,6 +108,8 @@ lazy 的峰值退化分别为 `seeded-62cdd31a30de10f0/solve`：16,711 → 19,35
 
 总体回执 `artifacts/external-series/external-profiles-final/summary.json` SHA-256 `a60cc53015b4fc5f603d6e5a1731a3f154055133c2260d4afb293d3e6142a90e`，终态 `COMPLETE_WITH_GATE_BLOCKS_OR_FAILURES`，本次四项均实际测量、均为回退门失败，没有前置门阻断。原始输出、逐请求独立证明、源码与二进制、环境和前后完整性检查 PASS。
 
+独立原始观测复算 `artifacts/external-series/final-performance-review/summary.json` SHA-256 `eb15cadd5eb060a1ab1989e88c4c37c219550d7230ec7358e6fd8d992b89a5b7`，结果 `RECOMPUTATION_MATCHES_FROZEN_FAILURES`：所有配对 p50/p95 数组、改善/绝对差、10,000 次 bootstrap 区间、释放后内存分布、work/输出/限额和门集合与原回执一致；旧 56 例及取消尾部也一致。该复核只读取保留样本，没有再次运行或计时负载。
+
 本机为 Apple M2 Pro / 16 GiB。实际硬件读取回执在 `artifacts/external-series/runtime-host-final/`；受限环境中未能重新读取的字段保留原错误，并明确引用同机已许可的原始只读回执。频率、热状态、亲和性与其他应用负载未受控，负载观察不能证明回退原因或抵扣失败。没有将本次时间差归因为特定算法、代码布局或分配器。
 
 ## 采用边界与后续
