@@ -1,15 +1,15 @@
 # casxi · CAS：当前状态
 
-- 更新时间：2026-10-09（America/Los_Angeles）。
+- 更新时间：2026-10-10（America/Los_Angeles）。
 - 项目键：`cas`；实现仓库：`casxi-cas`；工作状态：IN PROGRESS。
 - 计划与任务定义：[CAS 计划](../../plans/cas.md)；上层阶段 R02 在普通 Rust 主机基础范围 COMPLETE / PASS。
 - v0.3 与性能测量基线：`test/reviewed-root-work-contracts` / `8eb5d979edc8da4886c938b31cebe5bc9f5201b9`；主工作区只增加源绑定资源计量资格工具，生产算法仍与 M09 一致。本轮整数/按需公共分母与缓冲尾部调查已完成，分支和采用边界见 [新契约与尾部验收](../history/cas/2026-10-09-root-contracts-and-tail-controls.md)。按需公共分母通过当前 56 例的时间/内存门，但语料覆盖较窄，候选尚未采用或组合。仅本地提交，无发布/推送或设备验收。
 - v0.2 的 M03/M04/M05 全部完成主机功能验收，历史结果保留。
 - v0.3 的 M06–M08 全部完成主机功能验收：完整因式分解、精确实根、保留原定义域的实数方程，以及根/解集的环境和 REPL。该历史交付的包版本为 0.3.0，未对外发布，也未代替系统/设备验收。
 - v0.4 的 cas/M11–M13 全部完成主机功能验收：精确矩阵、消元与线性解空间，以及类型化环境/REPL；功能提交 `69d7146f3ff13dcd568feda11979b270a65dc851`，包版本 0.4.0，见 [v0.4 验收与移交](../history/cas/2026-10-09-linear-algebra-v04.md)。
-- v0.5 已按用户版本安排登记 cas/M14–M27，覆盖 v0.1–v0.3 的进阶范围；v0.6 / v0.7 保留给新能力域。M14–M21 已 COMPLETE / PASS，最新功能提交 `8ae86c6`；M22 已开始，M23–M27 仍 PLANNED / NOT RUN，当前包仍为 0.4.0，v0.5 尚未整体验收。参考和覆盖映射见 [进阶研究](../../docs/research/cas-advanced-functions.md)。
+- v0.5 已按用户版本安排登记 cas/M14–M27，覆盖 v0.1–v0.3 的进阶范围；v0.6 / v0.7 保留给新能力域。M14–M22 已 COMPLETE / PASS，最新功能提交 `873d1d9`；M23 已开始，M24–M27 仍 PLANNED / NOT RUN，当前包仍为 0.4.0，v0.5 尚未整体验收。参考和覆盖映射见 [进阶研究](../../docs/research/cas-advanced-functions.md)。
 - 本地项目记录已启动，Linear Project/Issue 尚未创建，本次未同步 Linear。
-- 工作主线分开：功能主线在 `feat/algebra-advancement` / `8ae86c6` 完成 M14–M21 进阶功能，继续使用原功能 checkout 推进 v0.5；性能主线在 `perf/external-corpus` 持续扩展语料与验证优化。独立 checkout 见 [工作区](../WORKSPACE.md)，编号、验收和移交约定见 [两条持续主线](../../plans/cas.md#两条持续主线)。外部语料进度以性能主线验收记录为准。
+- 工作主线分开：功能主线在 `feat/algebra-advancement` / `873d1d9` 完成 M14–M22 进阶功能，继续使用原功能 checkout 推进 v0.5；性能主线在 `perf/external-corpus` 持续扩展语料与验证优化。独立 checkout 见 [工作区](../WORKSPACE.md)，编号、验收和移交约定见 [两条持续主线](../../plans/cas.md#两条持续主线)。外部语料进度以性能主线验收记录为准。
 
 ## 里程碑状态
 
@@ -37,8 +37,8 @@
 | cas/M19 | COMPLETE | PASS | 显式多元域、顺序除法/GCD/完整 Q 分解与保域分式；28 步、各 199 Rust、各 144 条 PTY 及各 495 项 SymPy 对照，见 [多元验收](../history/cas/2026-10-09-multivariate.md) |
 | cas/M20 | COMPLETE | PASS | 三值假设/快照、保分支函数化简、链式/高阶/偏导与保域代入；31 步、各 215 Rust、176 条 PTY、272 项函数参考，见 [函数验收](../history/cas/2026-10-09-functions.md) |
 | cas/M21 | COMPLETE | PASS | 参数退化/原域、Groebner/消元、完整实复零维系统及限定超越解族；34 步、各 229 Rust、205 条 PTY、211 项新参考，见 [方程验收](../history/cas/2026-10-09-advanced-equations.md) |
-| cas/M22 | IN PROGRESS | NOT RUN | v0.5：可控精度数值求值，依赖与验收范围见计划 |
-| cas/M23 | PLANNED | NOT RUN | v0.5：符号积分、极限与级数，依赖与验收范围见计划 |
+| cas/M22 | COMPLETE | PASS | 显式精度/舍入、证明包络、实复求值及数值求根/求积；34 步、各 241 Rust、221 条 PTY、399 项数值参考，见 [数值验收](../history/cas/2026-10-10-numerical-evaluation.md) |
+| cas/M23 | IN PROGRESS | NOT RUN | v0.5：符号积分、极限与级数，依赖与验收范围见计划 |
 | cas/M24 | PLANNED | NOT RUN | v0.5：整数数论与组合工具，依赖与验收范围见计划 |
 | cas/M25 | PLANNED | NOT RUN | v0.5：限定类型符号微分方程，依赖与验收范围见计划 |
 | cas/M26 | PLANNED | NOT RUN | v0.5：用户函数与连续计算，依赖与验收范围见计划 |
@@ -130,9 +130,13 @@
 | cas/M21/T02 | COMPLETE | PASS | 仿射 exp/log 与实三角整数族、主值/周期/参数退化和代回；其他方法类保留 ConditionSet |
 | cas/M21/T03 | COMPLETE | PASS | Rust/环境/CLI/真实 PTY、独立参考、运行中取消/预算/接收/回滚；212 文件绑定 `8ae86c6` |
 
+| cas/M22/T00 | COMPLETE | PASS | 实区间/复矩形、五种二进制舍入、目标位数/误差/正确舍入分离、f64 精确转换，见 [验收](../history/cas/2026-10-10-numerical-evaluation.md) |
+| cas/M22/T01 | COMPLETE | PASS | 实复初等函数证明余项、代数值显式近似、有界保护位和输入不确定性；独立高精度参考与切口/消减通过 |
+| cas/M22/T02 | COMPLETE | PASS | 连续区间括根与自适应有限求积、非收敛状态、全入口/取消/回滚；223 文件绑定 `873d1d9` |
+
 ## 当前检查点
 
-功能分支 `feat/algebra-advancement` / `8ae86c6` 已完成 M21 的 [参数与系统方程验收](../history/cas/2026-10-09-advanced-equations.md)；M20 的 [函数与假设验收](../history/cas/2026-10-09-functions.md)；M19 的 [多元验收](../history/cas/2026-10-09-multivariate.md)；M18 的 [复数与数域验收](../history/cas/2026-10-09-complex-algebraic.md)；M17 的 [实代数数验收](../history/cas/2026-10-09-real-algebraic.md) 保留独立收据；M16 的 [集合与关系验收](../history/cas/2026-10-09-real-sets.md) 保持独立收据；M15 的 [代数进阶验收](../history/cas/2026-10-09-main-and-advanced-algebra.md) 保持独立收据。此前 M14 新增零常数多项式原函数、有理端点精确定积分及保留原定义域的有理函数求导，已接通 Rust/CLI/环境/REPL；[验收记录](../history/cas/2026-10-09-calculus-foundation.md) 固定 21 步与源码身份。M22 显式近似域、可控精度求值与数值求根/求积开始推进；v0.5 总验收尚未完成。
+功能分支 `feat/algebra-advancement` / `873d1d9` 已完成 M22 的 [数值验收](../history/cas/2026-10-10-numerical-evaluation.md)；M21 的 [参数与系统方程验收](../history/cas/2026-10-09-advanced-equations.md)；M20 的 [函数与假设验收](../history/cas/2026-10-09-functions.md)；M19 的 [多元验收](../history/cas/2026-10-09-multivariate.md)；M18 的 [复数与数域验收](../history/cas/2026-10-09-complex-algebraic.md)；M17 的 [实代数数验收](../history/cas/2026-10-09-real-algebraic.md) 保留独立收据；M16 的 [集合与关系验收](../history/cas/2026-10-09-real-sets.md) 保持独立收据；M15 的 [代数进阶验收](../history/cas/2026-10-09-main-and-advanced-algebra.md) 保持独立收据。此前 M14 新增零常数多项式原函数、有理端点精确定积分及保留原定义域的有理函数求导，已接通 Rust/CLI/环境/REPL；[验收记录](../history/cas/2026-10-09-calculus-foundation.md) 固定 21 步与源码身份。M23 符号积分、极限与级数开始推进；v0.5 总验收尚未完成。
 
 已验收基础 `feat/exact-matrices` / `69d7146` 交付 v0.4.0：拥有式有理数矩阵、加减乘/数乘/转置、RREF/秩/行列式/逆/零空间，以及 A*x=b 的唯一/空/仿射解集；所有操作进入 Rust API、一次性 CLI 和矩阵环境/REPL。矩阵元素可引用标量绑定，类型/形状和快照不因复制或查询丢失，失败/资源拒绝/取消不提交半成品。语义见该提交的 `docs/matrices.md` 与 `docs/environment.md`；前置 [矩阵](../history/cas/2026-10-09-exact-matrices.md)、[消元](../history/cas/2026-10-09-exact-linear-systems.md) 和 [v0.4 整体验收](../history/cas/2026-10-09-linear-algebra-v04.md) 分别保留证据。根 checkout 和性能候选保持各自工作线。
 
@@ -148,14 +152,14 @@
 
 [新契约与尾部接续](../history/cas/2026-10-09-root-contracts-and-tail-controls.md) 已完成独立数学/资源审阅、源绑定计量资格与两条六对完整实验。整数细化改善约 50%–54%，唯一错误控制 p95 增加 396.5 ns 超过 209 ns 门；按需公共分母四目标改善约 51%–63%，全 56 例时间/峰值门通过。缓冲尾部完整矩阵中 A/A 也出现回退，不能据此豁免 A/B 或旧十五对失败。全部细化取消停在准备缓存前的 work=23；宽度比较路径待独立实验。56 例由少数参数化家族组成，重复样本不代表问题多样性，下一步先扩外部语料再作一般采用判断。
 
-尚无系统 EL0/IPC 集成、硬资源隔离、并行代数算法、CAS 汇编后端或 Pi 5 验收；一般化简、非线性方程组、磁盘持久化、响应式依赖、一般函数积分/极限/级数和近似数值求值也未实现。已支持精确函数表达式、三值假设和声明规则内的条件微分。有理函数支持有理数/实代数数/复代数数点求值及方程的精确实根过滤，已支持保域同时符号代入；有限假设规则已实现，一般逻辑/连续性/存在性判定仍不作完备承诺。单变量分解的经典重组可能需要指数级工作；有理 Sturm 余式存在系数增长，近邻根需要多轮细化。超限返回错误，不返回伪完整结果。环境仅在内存中持续，版本限于单个环境实例；会话/作业身份及异步旧结果过滤仍由未来调用方负责。R02 的主机数学基础与画像已闭环，但 R03、完整 CAS 和最终 CAP 目标保持各自验收；逻辑额度不是 RSS/硬内存限制，协作检查不是最坏取消时延保证。
+尚无系统 EL0/IPC 集成、硬资源隔离、并行代数算法、CAS 汇编后端或 Pi 5 验收；一般化简、一般非线性方程组、磁盘持久化、响应式依赖和一般函数积分/极限/级数仍未实现。已支持精确函数表达式、三值假设和声明规则内的条件微分。有理函数支持有理数/实代数数/复代数数点求值及方程的精确实根过滤，已支持保域同时符号代入；有限假设规则已实现，一般逻辑/连续性/存在性判定仍不作完备承诺。单变量分解的经典重组可能需要指数级工作；有理 Sturm 余式存在系数增长，近邻根需要多轮细化。超限返回错误，不返回伪完整结果。环境仅在内存中持续，版本限于单个环境实例；会话/作业身份及异步旧结果过滤仍由未来调用方负责。R02 的主机数学基础与画像已闭环，但 R03、完整 CAS 和最终 CAP 目标保持各自验收；逻辑额度不是 RSS/硬内存限制，协作检查不是最坏取消时延保证。
 
 ## 下一步
 
 ### 功能开发
 
-1. 在 `feat/algebra-advancement` 推进 v0.5 的 cas/M14–M27；M14–M21 已完成，当前接续 M22 的显式近似域、误差/舍入、可控精度求值和数值求根/求积。各任务按明确依赖执行，不等待 cas/M10 整体结束。
-2. 最新功能基线为 `8ae86c66627e13507aae40cf1d4a9bea82d226e1`，见 [M21 收据](../history/cas/2026-10-09-advanced-equations.md)；历史微积分移交见 [M14 收据](../history/cas/2026-10-09-calculus-foundation.md)；原 `69d7146` 与 [v0.4 移交材料](../history/cas/2026-10-09-linear-algebra-v04.md#移交性能主线) 保持历史身份。性能分层、基线与候选采用仍须独立验收，正确性语料不等于性能分布。
+1. 在 `feat/algebra-advancement` 推进 v0.5 的 cas/M14–M27；M14–M22 已完成，当前接续 M23 的符号积分、极限、级数和定积分收敛边界。各任务按明确依赖执行，不等待 cas/M10 整体结束。
+2. 最新功能基线为 `873d1d9219d520aaf486af59fa15c1b2b336c75d`，见 [M22 收据](../history/cas/2026-10-10-numerical-evaluation.md)；历史微积分移交见 [M14 收据](../history/cas/2026-10-09-calculus-foundation.md)；原 `69d7146` 与 [v0.4 移交材料](../history/cas/2026-10-09-linear-algebra-v04.md#移交性能主线) 保持历史身份。性能分层、基线与候选采用仍须独立验收，正确性语料不等于性能分布。
 
 ### 性能测试与优化及平台接续
 
