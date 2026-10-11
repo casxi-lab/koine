@@ -3,7 +3,7 @@
 - 更新时间：2026-10-10（America/Los_Angeles）；`system/M05/T00–T11` 的既定单核实现及适用功能门完成，新集成候选三次 Pi 5 冷启动、六轮完整回归 PASS；M05 为 COMPLETE / QUALIFIED，限定栈界与完整性能比较的边界见 [实机验收](../history/system/2026-10-10-channel-hardware.md)。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：本地 `feat/platform-services@cbd63ada0c70976d879a1fd4496932842b1072e4`；软件 PASS，限定栈审查 QUALIFIED、最坏界 NOT_PROVEN。已推送 main 为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，包含 T05；后续尚未合并或推送。GPIO/UART 候选 `7f26465306882fb7e8af9f8a8ed285737cb271ae` 已完成三次冷启动/六轮回归 PASS。卡现已更新为 RP1 EL0 候选 `a026ac3787a4b33c9d88431e0f5a11717af40337`，首轮在 RP1 监督器处 FAILED，诊断中；两份结果各自绑定制品。
+- 实现基线：本地 `feat/platform-services@cbd63ada0c70976d879a1fd4496932842b1072e4`；软件 PASS，限定栈审查 QUALIFIED、最坏界 NOT_PROVEN。已推送 main 为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，包含 T05；后续尚未合并或推送。GPIO/UART 候选 `7f26465306882fb7e8af9f8a8ed285737cb271ae` 已完成三次冷启动/六轮回归 PASS。RP1 EL0 候选 `a026ac3787a4b33c9d88431e0f5a11717af40337` 首轮在监督器处 FAILED；诊断镜像已冻结、未安装。用户正在用 microSD 配置 Raspberry Pi OS Lite/远程启动，本任务暂停写卡与继电器操作，当前介质/电源待后续重新核对。
 
 ## 里程碑状态
 
@@ -53,7 +53,7 @@
 | system/M06/T00 | COMPLETE | PASS | 实际 EL0 拓扑/epoch/权限、App/Session/Job 范围、结果未知、同一账本异步 CPU 计费、就绪退避及 supervisor 故障清理通过。699 Rust/5 固件夹具/471 Python、五次 QEMU/十轮新服务门；栈 QUALIFIED、[Pi 5 六轮回归 PASS](../history/system/2026-10-10-gpio-uart-hardware.md)，见 [服务监督验收](../history/system/2026-10-10-platform-supervision.md) |
 | system/M06/T01 | COMPLETE | PASS | 独立 EL0 文件服务与真实 IPC、授权目录/只读包/tmpfs、短 I/O/配额/替换/取消/重启回收通过；717 Rust/5 固件/475 Python、五次 QEMU 十轮文件服务；栈 QUALIFIED，[Pi 5 六轮回归 PASS](../history/system/2026-10-10-gpio-uart-hardware.md)，见 [文件服务验收](../history/system/2026-10-10-file-services.md) |
 | system/M06/T02 | COMPLETE | PASS | 实际 EL0 会话流、原生等待/背压/取消/EOF、单调时间及不可用挂钟/熵，监督者故障引用排空；726 Rust/5 固件/479 Python、五次 QEMU 与两次完整 pseudo-TTY 通过；栈 QUALIFIED，[Pi 5 六轮回归 PASS](../history/system/2026-10-10-gpio-uart-hardware.md)，见 [标准流验收](../history/system/2026-10-10-session-streams.md) |
-| system/M06/T03 | IN PROGRESS | QUALIFIED | [EL0 UART 软件](../history/system/2026-10-10-uart-service.md)及[Pi 5 三次冷启动/六轮回归](../history/system/2026-10-10-gpio-uart-hardware.md) PASS；[RP1 EL0 软件](../history/system/2026-10-10-rp1-el0.md) PASS，但首次实机在监督器处 FAILED，尚无真实交接/故障停机通过；诊断候选 `cbd63ad` 软件及限定栈复核通过，等待更新卡 |
+| system/M06/T03 | IN PROGRESS | QUALIFIED | [EL0 UART 软件](../history/system/2026-10-10-uart-service.md)及[Pi 5 三次冷启动/六轮回归](../history/system/2026-10-10-gpio-uart-hardware.md) PASS；[RP1 EL0 软件](../history/system/2026-10-10-rp1-el0.md) PASS，但首次实机在监督器处 FAILED，尚无真实交接/故障停机通过；诊断候选 `cbd63ad` 软件及限定栈复核通过；用户正在配置远程启动，暂停写卡/电源操作 |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 全局/管理器/栈与寄存器所有权清单及初步边界审查；锁序、跨核同步设计与验证未完成，见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 
 ## 当前检查点
@@ -116,7 +116,7 @@
 | 完整内核上板准备 | system `ddf8b41`；软件准备 PASS，栈审查 QUALIFIED | system `artifacts/kernel-preparation-validation/20261009T082810.047808Z/summary.json`；详情见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 | 最近通过真机的 MMU 探针 | system `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`；build-id `9f798944be9a790e4df21325bb6739a922ddde87` | system `artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`；仅有限探针范围 |
 | 已验收 GPIO/UART 联合制品 | system `01ce459`；包 `artifacts/pi5-kernel-boot/20261010T123141Z-a284fe5c`；build-id `7f26465306882fb7e8af9f8a8ed285737cb271ae` | 三次独立冷启动/六轮回归 PASS；`artifacts/pi5-kernel-hardware-validation/20261011T054950Z-gpio-uart-v2/session.json`，见 [联合实机](../history/system/2026-10-10-gpio-uart-hardware.md) |
-| 当前已装 RP1 EL0 制品 | system `a9aca6d`；包 `artifacts/pi5-kernel-boot/20261010T131153Z-f31adb76`；build-id `a026ac3787a4b33c9d88431e0f5a11717af40337` | 八文件只读回读 PASS；`artifacts/pi5-kernel-hardware/20261011T055647Z-1c3c9d4d/summary.json` 首轮 FAILED，监督器停机，诊断中 |
+| 最近尝试的 RP1 EL0 制品（介质现状已失效） | system `a9aca6d`；包 `artifacts/pi5-kernel-boot/20261010T131153Z-f31adb76`；build-id `a026ac3787a4b33c9d88431e0f5a11717af40337` | 八文件只读回读 PASS；`artifacts/pi5-kernel-hardware/20261011T055647Z-1c3c9d4d/summary.json` 首轮 FAILED，监督器停机，诊断中 |
 | 最近已验收 M05 制品 | system `321bf55`；`artifacts/pi5-kernel-boot/20261010T101052Z-48c52ee9/`；build-id `5756b1ee9926197af62e9b11cd782b7394741321` | 八文件只读回读 PASS；`artifacts/pi5-kernel-hardware-validation/20261010T102511Z-channel/session.json`：三次独立冷启动、六轮完整回归 PASS，见 [实机验收](../history/system/2026-10-10-channel-hardware.md) |
 
 有限探针、物理配置正反例及重建探针身份见 [Pi 5 历史证据](../history/system/pi5.md)；完整内核各候选、软件回归和实机收据见 [实机记录](../history/system/2026-10-09-kernel-hardware.md)。重建探针或修改后的内核不继承旧制品的实机通过。现有测试包含固定链接负载和 EL0 root 加载的受限静态 ELF；尚无一般文件装载或完整服务平台，ABI 为可修改实验 v0。
@@ -134,7 +134,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 ## 下一步
 
 1. `system/M04/T06` 的临时 GPIO 实机门已通过，常驻引脚/设备权属、设备 IRQ 与 DMA 仍独立验收。用户已授权 LCUS-1 仅控制 Pi 5 USB-C 电源；身份核对、先打开采集再上电、独立断电间隔与新鲜启动日志的要求保持，继电器写入成功不等于触点遥测。
-2. M05 既定单核门已完成；M06 T00–T02 及 UART 的 Pi 5 前置门通过。先定位 RP1 EL0 首轮失败，修正后重新执行软件及精确镜像实机门，再依次 T04→T05。E01/E02 跨核/弱内存与 PERF-01 完整比较保持独立。
+2. 用户正在使用 microSD 配置 Raspberry Pi OS Lite/远程启动，当前暂停写卡和继电器操作。恢复前重新确认启动方式、介质和发布目标，不复用旧卡身份/内容假设。M05 既定单核门及 M06 T00–T02/UART 板级前置门通过；随后先定位 RP1 EL0 首轮失败并完成精确候选实机门，再依次 T04→T05。E01/E02 跨核/弱内存与 PERF-01 完整比较保持独立。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
 ## 证据索引
