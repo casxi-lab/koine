@@ -5,7 +5,7 @@
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
 
-- 已验收中断基线：本地 `c8a091f63be6227c43aa78ac1636ed6591158aa2`；767 Rust/5 固件/496 Python 及完整软件门 PASS，同一镜像三次独立网络冷启动、27 次捕获/24 次消费/3 次故障丢弃 PASS。M04/T06 与 M06/T03 的既定单核范围结案，限定栈仍 QUALIFIED / 最坏界 NOT_PROVEN，见 [RP1 中断验收](../history/system/2026-10-11-rp1-interrupts.md)。下一步为 T04。
+- 已验收中断基线：本地 `c8a091f63be6227c43aa78ac1636ed6591158aa2`；767 Rust/5 固件/496 Python 及完整软件门 PASS，同一镜像三次独立网络冷启动、27 次捕获/24 次消费/3 次故障丢弃 PASS。M04/T06 与 M06/T03 的既定单核范围结案，限定栈仍 QUALIFIED / 最坏界 NOT_PROVEN，见 [RP1 中断验收](../history/system/2026-10-11-rp1-interrupts.md)。T04 已开始准备专用介质，见下文。
 
 ## 里程碑状态
 
@@ -56,11 +56,12 @@
 | system/M06/T01 | COMPLETE | PASS | 独立 EL0 文件服务与真实 IPC、授权目录/只读包/tmpfs、短 I/O/配额/替换/取消/重启回收通过；717 Rust/5 固件/475 Python、五次 QEMU 十轮文件服务；栈 QUALIFIED，[Pi 5 六轮回归 PASS](../history/system/2026-10-10-gpio-uart-hardware.md)，见 [文件服务验收](../history/system/2026-10-10-file-services.md) |
 | system/M06/T02 | COMPLETE | PASS | 实际 EL0 会话流、原生等待/背压/取消/EOF、单调时间及不可用挂钟/熵，监督者故障引用排空；726 Rust/5 固件/479 Python、五次 QEMU 与两次完整 pseudo-TTY 通过；栈 QUALIFIED，[Pi 5 六轮回归 PASS](../history/system/2026-10-10-gpio-uart-hardware.md)，见 [标准流验收](../history/system/2026-10-10-session-streams.md) |
 | system/M06/T03 | COMPLETE | PASS | 已支持单核 UART/RP1 普通驱动在 EL0，唯一 owner/正常交接、通知权限、设备 IRQ、故障停机/排空/永久隔离及回收通过；[三次网络冷启动](../history/system/2026-10-11-rp1-interrupts.md)。栈 QUALIFIED、未启用 DMA，首次 DMA 的隔离/一致性/引用排空仍为前置门 |
+| system/M06/T04 | IN PROGRESS | QUALIFIED | [专用介质准备](../history/system/2026-10-11-storage-media.md) 和七项主机布局测试通过；卡已装回断电的 Pi 5。SD CID/传输、VirtIO、持久格式、flush 与掉电恢复未验收 |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 全局/管理器/栈与寄存器所有权清单及初步边界审查；锁序、跨核同步设计与验证未完成，见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 
 ## 当前检查点
 
-中断候选 `c8a091f` 已通过软件门与三次独立实机冷启动，当前 TFTP 指向已验收包，Pi 5 最后操作为 OFF。精确身份与边界见 [中断验收](../history/system/2026-10-11-rp1-interrupts.md)。
+中断候选 `c8a091f` 已通过软件门与三次独立实机冷启动，当前 TFTP 指向已验收包。备用卡已完成主机管理格式化、校验和弹出，用户确认已装回断电的 Pi 5；后续先只读识别 SD 并绑定新分区，见 [介质准备](../history/system/2026-10-11-storage-media.md)。精确身份与边界见 [中断验收](../history/system/2026-10-11-rp1-interrupts.md)。
 
 `1a9d45d` 完成当前网络固件的关闭地址基线：原生层有界关闭继承入站使能；普通 PCIe、BAR、SYSINFO 和 GPIO 协议仍由 EL0 执行。精确候选 build-id `d6eebcd49d2248c14ed268429e4e22f04bb87a18` 三次独立网络冷启动 PASS，正常 owner 交接、两次回环与第三实例故障隔离均通过。聚合收据 `artifacts/pi5-netboot-hardware-validation/20261011T083842Z/acceptance.json`，软件、逐轮源/制品/日志和恢复基线一起核对，详见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。旧候选的准入、BAR 和窗口恢复失败各保留原结论。
 
@@ -140,13 +141,14 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 ## 下一步
 
 1. T03 已支持的单核 UART/RP1 交接和设备 IRQ 门已通过；继续 T04 持久存储。DMA 首次启用前仍须独立验收。已授权 LCUS-1 仅控制该 Pi 5 USB-C；按 [继电器流程](../../docs/architecture/pi5-relay-control.md) 核对身份与采集就绪后操作。
-2. 按既定依赖推进 T04→T05：实现固定持久格式、QEMU VirtIO 块设备与 Pi 5 实际存储路径，分开验证写完成/可见/耐久、取消与引用排空、真实 flush/掉电恢复；随后实现更新权限和中断恢复。备用介质已只读登记，维护卡不写入。TFTP 开发发布不代替系统更新功能。E01/E02 跨核/弱内存与 PERF-01 完整比较保持独立。
+2. 按既定依赖推进 T04→T05：实现固定持久格式、QEMU VirtIO 块设备与 Pi 5 实际存储路径，分开验证写完成/可见/耐久、取消与引用排空、真实 flush/掉电恢复；随后实现更新权限和中断恢复。备用介质已准备并装回 Pi 5；以新 GPT 身份先进行只读准入，64 MiB 测试区尚未初始化，维护卡不写入。TFTP 开发发布不代替系统更新功能。E01/E02 跨核/弱内存与 PERF-01 完整比较保持独立。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
 ## 证据索引
 
 | 主题 | 保留记录 |
 | --- | --- |
+| 持久存储专用卡、身份与主机校验 | [介质准备](../history/system/2026-10-11-storage-media.md) |
 | 早期启动/协作时钟与原失败 | [R01 基础历史](../history/roadmap/R01-system-foundation.md) |
 | Pi 5 各有限探针、平台资源与完整内核构建 | [板级历史](../history/system/pi5.md) |
 | EEPROM/TFTP、LCUS-1 与拔卡后的冷启动 | [无卡网络启动记录](../history/system/2026-10-11-network-boot.md) |
