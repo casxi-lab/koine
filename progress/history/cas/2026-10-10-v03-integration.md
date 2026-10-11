@@ -116,3 +116,18 @@ P05 完整工程内存收据随后 COMPLETE：18,912 次观测、3,152 个案例
 此前 `2026-10-11T05:47:15 UTC` 的只读基础设施快照保存在 `homelab-build-cas-profiler/progress/workstreams/software-delivery/private/cas-runner/strict-preflight-api-20261011T054715Z/snapshot.json`，SHA-256 `d79032bc3abf069d79254de17d3b76cd303635b45ee9c713f724be3be219eac4`，结果 READ_ONLY_CONFIG_PASS。Kubernetes API 确认 CAS Helm Ready，scale set 为 min 0 / max 1，实际 runner imageID 与 `v0.1.1@sha256:9bb801b4…` 完整摘要相符，CPU requests/limits 均 2、内存均 8 GiB，work emptyDir 24 GiB；evidence PVC 声明 20 GiB、Bound，PVC UID 和 volumeName 与启用时一致。`wrk-01` Ready，Memory/Disk/PID pressure 均 False。该快照未执行 Pod exec、测试、修改或 registry 扫描；API 声明容量不是实际可用空间，strict 仍须自行检查 marker、实际 free、完整剩余成本和容量余量。
 
 在 main 未变、队列为空且 monitor 的持久证据 verify / upload PASS 后，仅 dispatch 一次严格运行：[38116825481](https://github.com/erthoaers/casxi-cas/actions/runs/38116825481)，createdAt `2026-10-11T06:03:45Z`，job `114403259381` / `RC qualification (strict)`。固定 head `16fa3b7d1d7cca5a8237ca684c93b25716e6c7c0`、baseline `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`、release_version `0.3.0`。本检查点工作状态为 IN PROGRESS，刚进入 setup；成本/容量预检与正式采样结果尚未产生。22 小时是作业上限，不是 ETA 或实测耗时；运行启动不关闭 P05/P06、不授予 RC 资格，也没有创建发布 tag。后续按该次原始证据与固定门独立判断，不覆盖既有 FAILED/INCONCLUSIVE 或追加至通过。
+
+
+## 首次 strict 准备失败与修复检查点
+
+`2026-10-11 UTC`（本地仍为 `2026-10-10 America/Los_Angeles`）追加实际结束结果，保留上文启动与运行中检查点。[strict 38116825481](https://github.com/erthoaers/casxi-cas/actions/runs/38116825481) 于 `06:34:48Z` 以工作流 FAILURE 结束；固定源码仍为 `16fa3b7d1d7cca5a8237ca684c93b25716e6c7c0`，基线仍为 `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`。本次失败发生于矩阵准备阶段，没有进入完整执行成本/容量门、正式性能采样或最终资格评审；这些结果保持 NOT RUN，不能把准备失败改写为统计回退，也不能授予 0.3.0 发布资格。
+
+完整 Linux 功能入口先已 PASS：原始收据在 `casxi-cas/v03-integration/artifacts/github-strict-38116825481/validation/20261011T062135.350612Z/summary.json`，SHA-256 `65472337b70493af33e6df30f0a5d6d8cdfd3bc675dcda61a86e138ba1897557`。72 条命令全部 PASS，`all_references_enabled: true`、`external_performance_references_enabled: true`、`source_unchanged: true`，空 `git_status`；完整源码清单 SHA-256 为 `97f2ff52446f6e7a622029e6cfa0f26c2f55a911e9944ca7541a51407de75ebb`。这次包含全部参考与真实外部性能参考的功能检查，不再沿用 monitor 的 33 命令/参考未全开口径。basic 计划冻结也 PASS，但这些通过项不代替随后未运行的时长、资源全负载、参考比较和 RC 资格。
+
+矩阵准备故障已定位到 Giac 运行库身份列表的共享可变引用：构建身份原有 17 个库，追加 Python/Sage 的 10 个库后被污染为 27 项，导致 Giac 身份一致性检查拒绝。当前回读确认的是 metadata 的实际加载路径集合与 `build.configuration` 原 17 个库路径一致；没有据此宣称历史运行时库内容摘要全部复核，也没有将真实库变化放宽为可接受。该次持久证据 verify / upload PASS；runner 删除后的独立持久证据回读正在进行，尚未完成，不由上传步骤推定通过。
+
+修复在从 `16fa3b7` 建立的 `fix/v03-giac-runtime-identity` 分支进行，四个文件的变更分别覆盖库列表独立复制及其回归测试、提前准备失败时 NOT_QUALIFIED 收据父目录的创建及其回归测试。真实的库身份变化仍被严格拒绝；14 项矩阵工具测试、21 项发布工具测试 PASS。最初调用完整验证时只传 `--with-external-performance-references`，因缺少其前置 `--with-all-references` 被参数检查拒绝，未执行任何测试，不记为功能测试失败。随后已使用 `--functional-only --with-all-references --with-external-performance-references --correctness-timeout-seconds 1800` 正确启动完整入口；本检查点尚在执行，没有最终 PASS，也尚未提交、推送或启动新 CI。此处不改生产数学实现、不重写旧收据、不减少样本或调整门槛。
+
+另对两次既有 monitor 的 `dense_rational_8` 做了本地只读调查。完整请求 p50 候选/基线点估计为 PR `1.0561`、main `1.0632`，原 95% 区间分别为 `[1.0224, 1.0715]`、`[1.0157, 1.0888]`，仍跨越 +5% 门，结果保持 INCONCLUSIVE。8 个 A/B 批次的计算阶段 p50 均高于基线，额外均值耗时约 89%–93% 位于计算阶段；分配、峰值与 work 不变。静态读取已归档 Linux ELF 发现源代码未变的 `number::accumulate` 机器码由 1,955 B 变为 7,035 B，`Context::charge` 的调用与字段布局也改变，提供代码生成/布局的受控调查线索，未建立因果或 strict 统计结论。未执行新增编译、性能负载或集群操作。诊断临时文件 `casxi-dense-control-diagnosis.md` 的 SHA-256 为 `488667c9d3eb5e726def8ae14d1331200c41f6cb1d530553ce7a04b8eff7e43e`，原始依据仍是前述两个组件 monitor 归档。
+
+P05 最终组合、P06/T00–T04 的 0.2 功能 beta 基准与 0.3.0 发布继续未完成；P06/T05–T06 的首轮优化仍属于 0.4。冻结 `v0.1.0` / `v0.2.0` 不变，未创建 `v0.3.0` tag。本轮仅更新性能协调记录，不推送、不修改 Linear 或其他项目页。
