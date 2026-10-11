@@ -398,3 +398,29 @@ Actions artifact `11706268489` 的 ZIP 为 `1,117,003,516 B`，SHA-256 `e82c2f88
 PVC 上两个旧 attempt 的清理尚未执行。限定方案只挂载两个旧 attempt 的 RW subPath，不挂载全卷，不设置 fsGroup 或改权限；删除前完整核对两棵树再删除，保留两个空挂载根。需先取得旧路径 fresh 存在与顶层 SHA 观察、reader 已按 UID 清理及无其他 writer 的前置证据。当前运行的完整 RO proof 是否成功与旧档案安全清理分别判定，不新增 RC 门。旧两 attempt 含顶层原件共 `3,522,357,247 B`，清理本身仍不足以满足下一轮固定预算：现有文件系统总量低于 `18,996,413,804 B` 后续证据要求加 5 GiB 准备量的 `24,365,122,924 B`，不能用清理替代扩容后的实际容量验收。
 
 同轮一次只读回读确认 [Homelab #151](https://github.com/erthoaers/homelab/pull/151) 固定 head `74d92eeb5b0fe6f4c02228b4293d5fc2de20c946` 的 8 项 CI 全 SUCCESS；[homelab-build #127](https://github.com/erthoaers/homelab-build/pull/127) 固定 head `0b4d8a1539fcc4b8d6a39847a8fdd7399643ee22` 的 7 项适用作业已全 SUCCESS（最后 `16:16:39Z` 完成），3 项无关手动作业 SKIPPED。两 PR 仍 OPEN、未合并；没有修改集群容量、重新 dispatch strict 或建立新版本标签。
+
+
+## 第二 reader 超时与旧证据清理候选收口
+
+2026-10-11 UTC，目录 FD 遍历候选经根审、原 11 项及新增 4 项独立边界验证后，以新 Pod `casxi-evidence-proof-38135554829-2` 于 `16:31:23Z` 创建，实际 UID `2da59e30-0e8e-4d14-ab67-d8c043035be7`。先在 `16:32:11.073636Z` 成功读取两旧 attempt 的完整祖先目录身份和八个顶层文件，SHA/大小与保留恢复包一致；该 5,500 B 原件 SHA-256 `90d36d975f9bb3d8de69d86896aa4069c2ec326bb2022817beb135714b6c9ab1`，只证明固定旧路径及顶层身份，不冒称两旧全树已在本次删除前重验。
+
+本次当前 run 完整审计在 `16:42:34Z` 再次达到固定 `600 s` 上限。实际保存的八个进度检查点均处于 inventory 阶段：最后 80,000 文件、`3,298,622,781 B`、`514.485 s`；没有 inventory-complete、完整报告或 audit stdout，源码 bundle 恢复及 Actions 全交集未证明。前 60,000 文件用 `260.678 s`，随后 20,000 用 `253.807 s`；各段负载、缓存与读量不同，不能据此声称受控提速或确定 CPU/I/O 因果。原 600 s 与 Pod 1,200 s 上限未改变，未自动创建第三 reader。
+
+`16:43:07.893424Z` 已按该实际 UID 删除并回读 Pod 消失、原 PVC/PV 绑定不变。私有 `failed-strict-38135554829-durability-03/` 封存 117 文件 / `300,745 B`，result SHA-256 `b3f75976d328ec4a7cfaa8ae8a322c4fbace2563e85c98640c5e2778cfd0a312`，seal SHA-256 `067df0da7b697f5c18dba9cd2b5ce5a8c17bf0e709a2bf7b3249313f6c30c322`。独立逐 SHA/大小/全集与创建→Ready API→downward 小读→删除→清理身份链核对通过，回执 SHA-256 `6adc203d99dcde4769916e6278187ba4e241bee5c0687b1d5fa2d795d320d5df`；这仅验收真实超时与清理记录，完整持久化 proof 仍 NOT_PROVEN。
+
+两旧 PVC 副本的清理程序在执行前继续检查。初版 v2 的 16 项只读拒绝测试及 operator 7 项模拟测试通过；为减少每文件重复打开父目录，v3 候选复用相邻父 FD，随后独立 rename/stat 反例发现：父目录被移出授权根后，旧 FD 及叶子身份仍可保持不变，而原 v2 逐文件路径打开会拒绝。v3 在任何集群动作前撤回，原 reviewed 文件字节保留为 `reviewed-v3.REVOKED.json`，未创建 execution-01 或 cleanup Pod。下一窄候选必须缓存并逐次核对完整祖先链，使减少 open/close 不放宽原路径身份约束。600 s worker、1,200 s Pod、两个固定 subPath、两树全部 SHA 先验和完整压缩备份要求保持。原失败结论不改写；清理结果以随后实际收据为准。
+
+
+## 两次旧失败 strict 的证据盘清理完成
+
+2026-10-11 UTC，清理 worker v4 补回每次 unlink 前的完整祖先路径检查，仅缓存当前父目录的 FD 链以减少重复 open/close。11 项局部测试及独立原父目录/更高祖先被移出授权树反例均通过，其他函数与原候选一致；原 16 项文件拒绝和 7 项 operator 检查的适用部分未改，未冗余重跑。v3 撤回原件保留，未执行删除。首次创建调用在 server dry-run 的精确比较停止：API 省略 PVC 卷和两个 subPath 的 `readOnly: false` 默认字段，`execution-01` 未发起真实 create，也没有 Pod UID 或 worker。独立 v5 Pod 只省略这三个等价默认字段，保持 RW 语义、两固定目录和全部精确校验；worker v4 未改，wrapper 仅适配文件名及新 `execution-02`。根复核现存完整 dry-run 已通过相同的未放宽 validator。
+
+实际 cleanup Pod 于 `16:55:34Z` 创建，UID `56537ff5-030a-4c79-9948-478720c21c12`。只挂载旧 runs `38116825481/1`、`38121567540/1` 的 RW subPath，没有全卷挂载、fsGroup、权限/属主修改或 API token；current `38135554829`、monitor、QUALIFIED 及其他路径不在挂载范围。镜像、节点、UID/GID、fresh 根 inode、空队列/无 writer 及保留包 119 文件身份检查通过，两个上传文件整 SHA 读回一致。`16:56:17.257071Z` 开始 worker，当时自创建计的 1,100 s 窗口还余 `1,056.74 s`；600 s worker / 1,200 s Pod 上限均保持。
+
+两棵完整树在第一条 unlink 前全部核对 SHA、大小、集合、源码 archive 和 inode，随后按限定 FD 链删除。worker 于 `16:59:16.581929Z` exit 0，内部用时约 `178.677 s`。分块导出后精确复核删除集合为 39,197 文件 / `3,522,357,247 B`，与完整恢复清单逐项一致；完整 ledger SHA-256 `96657371b054069009ff099305104e4eb865bb7b98bb4cdf15f433f73c9d74f2`，result SHA-256 `86b7534e7be1efbf4ef69120808fcc0b65057b0c50df17709377b04f0ec1a0a8`。两个挂载根保留，独立读回为空且原 dev/inode 不变。该时长只说明本次清理完成，不是与旧删除算法的受控性能比较。
+
+`17:00:25.547123Z` statvfs 独立读回：UID 1001 可用空间 `11,018,412,032 → 14,606,495,744 B`，增加 `3,588,083,712 B`（约 3.59 GB）；文件系统 free 分别为 `11,035,189,248 → 14,623,272,960 B`，两种口径不混用。删除逻辑字节与实际释放的块空间不同，均按原记录保留。`17:01:04.412524Z` 已按创建返回 UID 删除 Pod，并确认其消失、原 PVC/PV 绑定不变及队列为空；cleanup SHA-256 `04bea1b682d35034eec13ac0faee13dfa43824be48656d4d9646900b59ee56cd`。没有再创建 runner、修改卷容量或重新 dispatch strict。完整压缩恢复包及原 FAILED / NOT_QUALIFIED 结论保留，清理不构成性能、持久化 proof 或发布资格。40 GiB 扩容及配套 PR 合并仍待用户明确回复。
+
+完整 payload、创建前 dry-run 失败、v3 撤回和实际 execution-02 原件已归档至组件 `artifacts/failed-evidence-cleanup-20261011/pvc-01/`。183 个原 payload/输出共 `89,777,543 B` 逐 SHA/大小复制并回读通过，权限 0700/0600；没有复制恢复 ZIP。归档 manifest SHA-256 `7d4bac40a60a9d34fca65aaa15be6e80d16ac63a4451a31c6b569087f59a5971`，copy receipt SHA-256 `e28905a5e85318394e0e5647e9229303622a16d52a764fd1ed109355c0f3b80b`。完成后原备份 guard 再核 119 文件身份及 117 非 ZIP 文件 SHA 通过，两个已完整验过的 ZIP 身份稳定，没有重复流式重验；当前 strict 本地目录仍在，本次未对其 8.8 万文件另做全量读取。reader-2 诊断与独审另封存至私有 `failed-strict-38135554829-diagnosis-01/`，5 文件 / `18,350 B`，seal SHA-256 `a56d127b8ed816b79a17e5c09d2eb33b36dc953ceaab2b063a44f223b255d75f`，未改原 durability-03 封存。
+
+最终独立审核从保存的恢复映射与实际原件复算 39,197 条删除记录，集合、SHA、大小、删除顺序、两空根、分块传输和实际 UID 清理链全部一致；再次核对保留包 119 文件身份和 117 非 ZIP SHA 通过。独审位于组件 `artifacts/failed-evidence-cleanup-20261011/pvc-independent-01/`，review SHA-256 `0974b53647a812219285870407ad6cc157d1c15f0c026ed809909f2b2c3bb74b`；8 个已审核心原件与 pvc-01 的关联回执 SHA-256 `fb6560a513d81fbb7b363ba0bdce9615cc16fb6ea6a7757b21d34a41240024b0`，小收据复制回执 SHA-256 `9f5ca8ed5b7373a5b15216322ad846cfd4ee15e7758523c982b2dee43bdf5531`。独审没有再运行集群命令、重验 1 GB ZIP 或冒充 current run 的完整字节验收。
