@@ -92,3 +92,48 @@ GitHub job 的原始注释为：
 精确候选暂存与临时原生运行已按用户明确批准完成，包清单 SHA-256 为 `7c6ae089c768b14e498493af0d53d09b61636711c4b1f195e2ecd92803018f31`；操作收据与清理详情由 Homelab M08 统一维护。ARC 部署、实际 self-hosted workflow、证据跨 runner 销毁保留和正式 RC 资格仍未验收。新 Linux/x86 节点仍与其他服务共享，不与历史 Mac 时长混算；即使监控运行成功，现有 94 案例仍不覆盖完整功能批次。
 
 本轮不改变既有标签、远端 main、P05 暂停状态、P06 NOT RUN、历史 monitor 的 INCONCLUSIVE 或 NOT_QUALIFIED 结果，也不恢复旧优化实验。后续共享 GitOps/main 合入与正式发布授权单独核对，不从候选上传许可推定。
+
+## Homelab 实际运行、观测修复与受限验收（2026-10-10）
+
+用户随后明确批准正式镜像发布、ARC 启用、真实工作流与证据跨 runner 销毁验证，以及验证后的限定合并。正式镜像独立校验、GitOps 同步与运行器部署的权威记录仍为 Homelab M08；[Homelab PR #144](https://github.com/erthoaers/homelab/pull/144) 已合并为 `b24425493e3ed045174b82cbbd7d5bdd24b9ceac`。CAS 仓库变量已回读为 `CASXI_PERF_RUNNER=casxi-perf-linux-x64`。本段实际运行时间为 2026-10-11 UTC，仍属 2026-10-10 America/Los_Angeles。
+
+### 三次固定源码运行
+
+以下全部使用冻结 `v0.2.0` 源码 `1fb3165f6a86be4d91efc9b509f5c381e90c75f9` 作对照，每次固定 40 个进程 run、38 + 56 个案例。分支 HEAD 与 GitHub 实际检出的 PR 合并提交分别记录；不能把合并提交冒充原分支 HEAD，也不能因 workflow 绿色而登记性能 PASS。
+
+| 运行 | 分支 HEAD / 实际 PR checkout | 功能与基础设施 | 性能信号与观测边界 |
+| --- | --- | --- | --- |
+| [38096243920 / attempt 2](https://github.com/erthoaers/casxi-cas/actions/runs/38096243920) | `dcf885a09299114fdde4c13a20078a696edea392` / `a242fb8df3fd3ae621d1fd919989b7c5c34e28a4` | 28 步、83 项 Python、Rust debug/release 各 283 项 PASS；采集、归档和上传成功 | COMPLETE / MONITOR_ONLY；统计 INCONCLUSIVE，0 failures / 144 uncertainties。58 份 `cpu.stat` 全部因合法带点字段被拒绝而缺失；此观测缺口保留 |
+| [38099468621 / attempt 1](https://github.com/erthoaers/casxi-cas/actions/runs/38099468621) | `de5fbfd2b3649f627d3dfc8c1db980abbc38acdf` / `314cb1dcdc2c0894509968e2f06ed6ccb0cf64f1` | 28 步、85 项 Python PASS；采集、归档和上传成功 | COMPLETE / MONITOR_ONLY；统计 INCONCLUSIVE，0 failures / 118 uncertainties。58 份 CPU 统计字段齐全、无 cgroup 解析错误 |
+| [38100374305 / attempt 1](https://github.com/erthoaers/casxi-cas/actions/runs/38100374305) | `3557dfe3b34d14313bff484495fb02487a6b3d27` / `39489201d79622bb6cd0777ea20888e2469f8d99` | 28 步、97 项 Python、Rust debug/release 各 283 项 PASS；工作流于 `01:15:42Z` 成功结束 | COMPLETE / MONITOR_ONLY；统计 **FAILED，1 failure / 111 uncertainties**。原始 58 份观测重新计算 telemetry health 为 PASS，0 warnings / 0 required errors；严格 RC 步骤均跳过 |
+
+第一次实机检查确认 Linux `7.0.0-31-generic` 输出合法的 `core_sched.force_idle_usec`。`de5fbfd` 只放宽点分段字段名，保留重复、负数及畸形字段拒绝，并用完整实机字段形状回归；本地 `artifacts/validation/20261011T004254.340349Z/summary.json` 28 步、85 项 Python PASS，274 文件哈希与提交后一致。后续 `3557dfe` 增加可见的观测健康状态：monitor 明确显示缺失/错误，strict 对自托管 Linux 的必需 CPU 观测缺口拒绝资格，并从原始快照重算，不信任缓存的 PASS。两次修复均未更改数学算法、测量计划或统计阈值。
+
+最终统计门禁唯一判定失败项是 `resources/balanced_sum_256: p95 regression bound`：候选/对照比值 `1.336805`，95% 区间 `[1.312453, 1.495613]`，中位绝对变化 `+16017 ns`；111 项不确定判断同时保留。冻结基点至最终源码的 `src/`、`benches/`、`fixtures/`、`rust-toolchain.toml` 无差异，Cargo 两文件仅包版本从 0.2.0 改为 0.3.0-dev.1；这是源码事实，不能证明该 p95 失败属于噪声。本轮不追加至通过、不调整阈值，未来受控调查与本次基础设施验收分开。
+
+### 源码绑定、归档与资格边界
+
+最终实际 PR checkout 与审阅 HEAD 的树均为 `d05f40be85c3412b20faebef296ad57b74a53258`；276 个源码文件逐一匹配，功能与采集结束均记录源码未变。最终原始证据保存在 CAS 实现仓库 `artifacts/release-ci-validation/homelab-run-38100374305-attempt-1/downloaded-artifact/`，紧凑审计为同目录上层的 `result-inspection.json`，工作流日志、完整步骤和 runner 销毁回读并列保存；未再运行数学验证、性能采集或 qualify。
+
+| 最终证据 | SHA-256 |
+| --- | --- |
+| `release-performance/receipt.json` | `102b253cb15470a37e41783f7ae87a5448853376468be8ed92ecd7c36c80a62e` |
+| `release-performance/functional/summary.json` | `6f61048086e7893d51c8bda3e2538617e710b6b6e970ae5dd750dacc37488d69` |
+| 功能源码清单 | `abab6f24c0ae8daf00c7ac0facd38c3bbac987176a82c94dc49fa937ba91400b` |
+| 销毁前持久归档 `archive.json` | `60718f9230da08b853c79a655b396fe71ade5847bd8555bf46f7b46741255d36` |
+
+真实运行使用摘要固定的原生 Linux/x86 镜像和共享节点，CPU 配额为 2，affinity/有效 cpuset 为 0–15；最终 28 个计时进程区间的 `throttled_usec` 差值均为零。这不表示独占 CPU、固定频率、固定温度或完全无干扰，也不与历史 Mac 测量混算。最终 ephemeral Pod 与 ARC EphemeralRunner 已确认均不存在；GitHub 上传是另一个保存副本，不代替 PVC 验证。
+
+独立跨销毁恢复验证绑定第一次 `dcf885a` / `a242fb8` 运行：原 runner 删除后，用新建的只读挂载 Pod 重新核对全部 238 个归档文件、两边 Git bundle、原路径恢复后的源码、功能收据及原始统计，归档哈希前后一致，EVIDENCE_SURVIVAL_PASS，临时验证资源 cleanup PASS。该历史证明不改写第一次 CPU 观测缺失，也不冒称对最终 `3557dfe` 再执行了同一恢复测试。后续运行各自的工作流持久化校验与上传通过；源代码、Git bundle 和 inventory 仍以 PVC 为权威，GitHub artifact 只包含功能与性能产物。
+
+本次可接受范围是基础设施、源码/证据绑定和观测链路；部分 94 案例的 monitor 不是整个 CAS 的 RC 验收，最终统计 FAILED 明确保留。完整能力覆盖、正式 strict 运行和相关参考性能仍有缺口；故障注入及长期运行边界见 Homelab M08，不能从本次成功流程推定。P04 的既有 QUALIFIED 不变，P05 继续暂停、P06 仍 NOT RUN；历史标签不移动，也不发布 0.3.0。已授权的基础设施合并已实际执行并回读，身份如下；最终统计 FAILED 没有因此改写。
+
+| 合并与回读 | 实际身份 |
+| --- | --- |
+| [Homelab-build PR #122](https://github.com/erthoaers/homelab-build/pull/122) | `2026-10-11T01:22:34Z` 合并，提交 `9f9c2cc4caa9e0f475c41fae8f385ba113c66e2f`，审阅 head `7f246489`；Homelab M08 的受限 QUALIFIED 与未测门槛由该仓维护 |
+| [CAS PR #1](https://github.com/erthoaers/casxi-cas/pull/1) | `2026-10-11T01:22:53Z` 合并，远端 main 回读为 `0e4f810018e6ea60a1ce7d2b78739a52bb8c0f53`；父提交为原 main `dfe60be1997c74572d4622a8acd93c26a51c4f46` 与审阅 head `3557dfe3b34d14313bff484495fb02487a6b3d27` |
+| 合入源码绑定 | main 的树为 `d05f40be85c3412b20faebef296ad57b74a53258`，与最终运行实际 PR checkout `39489201`、审阅 head `3557dfe` 完全相同；上述收据属于合并前固定运行，不冒称合并后新运行已经完成 |
+
+持续检测现已进入默认分支。本次只合入发布/观测基础设施及包的开发版本标识，没有整合另两条功能/性能分支；0.3.0 仍未发布，完整 RC 验收未取得。此协调记录仅在既有性能证据分支本地提交，不推送、不同步 Linear。
+
+合并后回读确认两个 annotated tag 对象及剥离目标均未变化，runner 变量仍为 `casxi-perf-linux-x64`。main 自动 push 触发 [run 38101640722](https://github.com/erthoaers/casxi-cas/actions/runs/38101640722)，创建于 `2026-10-11T01:22:55Z`、head 为 `0e4f810`；本次收尾回读时 IN PROGRESS，没有新增测试结论，不等待或重试该运行来替换上述统计 FAILED。主 CAS checkout 仍在 clean `test/reviewed-root-work-contracts`，仅获取 `origin/main`，未切换或覆盖其他主线工作树。
