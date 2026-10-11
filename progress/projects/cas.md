@@ -10,11 +10,11 @@
 
 | 维度 | 固定检查点与位置 | 权威明细 |
 | --- | --- | --- |
-| 功能 | F00–F31 在声明主机范围 COMPLETE / PASS；F24–F31 固定移交源码 `0c5f0c5`，已提交协调记录 `93cc0f3` 已同步；功能已随性能改动整合至当前 `main@0791b79` | [功能状态](cas-features.md) |
+| 功能 | F00–F31 在声明主机范围 COMPLETE / PASS；F24–F31 固定移交源码 `0c5f0c5`，已提交协调记录 `93cc0f3` 已同步；功能已随性能改动整合至当前 `main@5e94d46` | [功能状态](cas-features.md) |
 | 性能 | P04 COMPLETE / QUALIFIED，实测源码 `988dc2d` 保持原身份；P05 已恢复并完成候选整合，最终 Linux 验收尚未取得；P06/T00–T04 的 0.2 功能 beta 正式基准尚未取得 | [性能状态](cas-performance.md) |
-| 包版本 | **0.2.0 / `1fb3165` 已冻结**；当前 main 为 `0791b79b174ea5a2c9cc97505c5a0480d05565f0`，集成候选包 **0.3.0**，未发布、未取得 RC 资格；历史 `7e08e1d` 保持原 0.4.0 身份 | [版本规则](../../plans/cas-versions.md) |
+| 包版本 | **0.2.0 / `1fb3165` 已冻结**；当前 main 为 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`，集成候选包 **0.3.0**，未发布、未取得 RC 资格；历史 `7e08e1d` 保持原 0.4.0 身份 | [版本规则](../../plans/cas-versions.md) |
 | 历史交付 | `v0.1.0` → `69d7146`、`v0.2.0` → `1fb3165` annotated tags 已发布并回读；新旧映射、原包号与收据保留；尚未建立 `v0.3.0` tag | [全部旧版本映射](../../plans/cas-versions.md#全部旧版本映射) |
-| 发布检测与严格验收 | [PR #2](https://github.com/erthoaers/casxi-cas/pull/2) 的功能/性能整合与 [PR #3](https://github.com/erthoaers/casxi-cas/pull/3) 的工具修复已合入；main monitor `38121536429` 为 COMPLETE / MONITOR_ONLY / INCONCLUSIVE，旧 PR monitor 的 FAILED 保留；strict `38121567540` 进行中，完整性能与 RC 资格待定 | [当前验收检查点](../history/cas/2026-10-10-v03-integration.md#修复合并后的-main-monitor-完成与第二次-strict-启动) |
+| 发布检测与严格验收 | 功能/性能整合及工具修复 PR #2–#4 已合入；main monitor `38135425509` 为 COMPLETE / MONITOR_ONLY / INCONCLUSIVE，旧 PR monitor FAILED 保留；strict `38135554829` 因证据容量不足终态 NOT_QUALIFIED。已批准的 40 GiB 扩容、原件保持和清理独审 PASS；新 strict `38169945173` / attempt 1 已启动，正式性能结果尚待完成 | [当前验收检查点](../history/cas/2026-10-10-v03-integration.md#40-gib-实际扩容验收与新-strict-启动) |
 | 发布生命周期 | 功能批次在引入 minor 为 alpha，下一 minor 的详细基准为 beta，再下一 minor 为首轮优化正式成熟；0.3 同时承担基础批次成熟、0.2 批次基准与新矩阵能力 alpha 的目标 | [版本计划](../../plans/cas-versions.md#功能批次与发布资格) |
 
 功能提交包含某个能力不等于已交付相应软件版本，也不表示该能力经过深度性能比较。F24–F31 的已提交定义与功能验收记录现已同步，固定来源为功能协调 `93cc0f3`、实现 `0c5f0c5`；其当时包号 `0.3.0-dev.1` 和测量身份保留，不替代当前集成候选。0.3 新矩阵能力的详细基准与首轮优化分别归 0.4、0.5；0.3 本轮仍须收齐 P05 最终矩阵和 P06/T00–T04 对 0.2 功能的 beta 证据，P06/T05–T06 首轮优化归 0.4。

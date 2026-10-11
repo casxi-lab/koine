@@ -450,3 +450,36 @@ PVC 上两个旧 attempt 的清理尚未执行。限定方案只挂载两个旧 
 最终执行器 17 项作者测试与 5 项独立边界测试 PASS，9 个冻结运行输入清单 SHA-256 `1d5337b26d4e0eaeb9e8d4f1a61349cb63bcc81f7e3e6aab96211bb7c2829503`。远端旧候选 `dd9d3dde…` 的作者 6 组及独审 4 组 PASS；最终 `eba9f0474e07508d66ef051e1a5a03039daa79d3a90300e9d5a2c4fe0aba6dcb` 仅新增目录 fsync 后的期限检查，另有 1 项独立反例通过，没有冒称全套重跑。最初沙箱进程观察失败与后续修复分别保留；执行器最早失败仅保存工具输出转录，不伪造当时源码绑定。全部测试限于本机小进程、假时钟和模拟 API；Linux 实际运行、传输、完整读取及持久化 proof 仍 NOT_RUN。最终独审 SHA-256 `f5120c592bb97edd6beebb689c73ae7fbd0b9b4f7dbbe6f5cdb1f63dda2ff10e` 只在这一范围 PASS，不新增 RC 门或人工批准要求。
 
 113 个候选、历史小测试记录和独审文件共 `291,890 B` 已保存至 homelab-build 私有 `cas-runner/failed-strict-38135554829-deadline-preparation-01/`，权限 0700/0600；逐文件 SHA/大小与全集回读通过。manifest SHA-256 `5e6d3b77b03a71f1c8a1e5dab28b5663f79bfd230255f545fce3158808b6e329`，copy receipt SHA-256 `622d816d10fcb1757af33c8151e9c9cac841d10698a657743bb04c339836b244`。没有重读旧 ZIP 或 88,095 个原文件，没有修改旧封存。扩容/合并仍待已有问题的直接回复，当前 failed run 的完整持久化复验、正式性能与 0.3.0 资格均未完成。
+
+
+## 用户批准证据卷扩容与接续
+
+2026-10-11 UTC，用户在了解证据空间预算及旧证据清理结果后直接回复“批准扩容”。既有 20→40 GiB PVC、对应 quota 及两份配套 PR 的执行批准边界解除，不重复询问，也不将批准写成实机完成。按已审顺序先完成当前失败 run 的完整只读复验与实际 UID 清理，再复核两 PR 的 head/CI 后合并，最后在同一 PVC/PV 上完成受限 RW attachment、文件系统增长、原件保持及实际容量验收；全部前置满足后只启动一次固定 main/baseline/version 的新 strict。
+
+本次 CAS 远端只读回读确认 main 仍为 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`，最近 12 个运行均为终态，runner 变量仍为 `casxi-perf-linux-x64`，远端只有既有 `v0.1.0`/`v0.2.0` 标签。原件暂存于 `/private/tmp/casxi-expansion-followup-20261011-01/`；当前操作尚无新性能结果。原 NOT_QUALIFIED、两次只读超时及旧 monitor FAILED/INCONCLUSIVE 均保持。
+
+容量解释补充：`18,996,413,804 B` 是准备完成后的未来增长加余量模型，并非实测峰值或不可减少的下界；下一轮 5 GiB 准备及另 1 GiB 文件系统/计量余量也属于规划。此前“空卷仍不足”的结论限于这套预算，不表示最低物理占用已被证明。本机 Repository 当前空间不足以容纳下一轮完整大树，后续 ZIP 与唯一展开目录先在本机空间充足的 `/private/tmp` 独立 run 目录保存，小型元数据与审阅结论再归入所属仓库；不删除现有证据来腾出未经批准的空间。
+
+
+## 完整只读复验通过与扩容合并
+
+2026-10-11 `19:10:13–19:25:18.676850Z`，第三 reader 实际 UID `8d2fa41c-ba1a-418c-a0a1-0a822735c59d` 完成 PROOF_AND_CLEANUP_PASS；没有沿用前两个超时的完成结论。当前失败 run 的完整 PVC 集合为 88,137 文件 / `4,575,771,723 B`，Actions 的 88,095 文件逐 SHA/大小一致，另 42 个 PVC-only 文件 / `6,381,694 B` 单列。7 个导出 / 227 块、候选 442 / 基线 262 个 tracked 源文件与 Git tree、两个远端监督器的实际退出/日志 SHA、原件封存及实际 UID 清理均经独审通过。生命周期实测 `905.677 s`、remote 核心 `624.784 s`，仅为本次观测，不是以后上界。
+
+原件在 homelab-build-cas-profiler 私有 `cas-runner/failed-strict-38135554829-durability-04/`，result SHA-256 `5e5daf2f8e0a1aeeebd4242b449e892e239b1b573c57ab95402d83d2375b10ab`；1,140 文件 / `103,096,449 B` 的 seal SHA-256 `22de873401e6b560e475eb9a5e9425f30ddae7e50fc36ae0318e9f747ce61c8d`。独审另存 `failed-strict-38135554829-durability-independent-04/`，19 小文件 / `411,279 B` 完整复制回读，manifest SHA-256 `b8b3988be49f3dcd0a97f0dc610964ba78bb596c638f62a41e883374237d9982`。旧源码/完整性证明得到补齐，原 CAS 严格性能仍 INCOMPLETE / NOT_QUALIFIED。
+
+用户进一步直接答复原具体审批问题“批准扩至 40 GiB 并合并两个 PR”。两 PR 的精确 head 与适用 CI 再次核对后，homelab-build #127 于 `19:29:39Z` 合并为 `ae648f240a40fde2430a6225b6fa400ae393c2ae`，Homelab #151 于 `19:29:43Z` 合并为 `3eb2917022bc71f9c23dccac621cddbd5681c97e`。没有编辑 PR 正文。Flux 起初等待 network/controller 依赖，随后自然收敛：quota spec/status、PVC request/status、PV 块容量与 Longhorn spec 全为 40 GiB，CAS boundary/scale-set Ready，revision 为 `3eb2917`；未手动 reconcile 或直接 patch PVC/PV。合并和集群 API 原件保存在 homelab-build/cas-evidence-capacity 私有 `cas-runner/evidence-capacity-20261011/execution-01/`。
+
+扩容后验沿原完整性/容量门复用 FD 扫描、固定远端执行及统一 2,000 s 生命周期；完整 before 报告先在本地原样校验，小证书保留全 SHA/size 两张 map 的规范摘要，远端仍逐文件全量读取并重算，不以摘要替代扫描。16 个桥接检查、4 个 worker 检查及 2 组独审反例 PASS；独审 SHA-256 `ab7715079ffaf4f13ffedce2bda9827fada7478e4528b0b220816942990b3123`。新 RW attachment 于 `19:36:54Z` 创建，实际 UID `12b5b453-10c5-42f3-8b3e-623d964b710c`，原件在 homelab-build-cas-profiler 私有 `cas-runner/evidence-resize-38135554829-01/`。本检查点实际后验仍在进行，不把 API 40 GiB 或候选测试写成文件系统/全部原件验收通过；新 strict 尚未启动。
+
+另外，未来完整 strict 的四 producer 重放小候选仅修正原相对 model_path 的解析及实际 run/source 绑定，保留原正式 receipt、READY 与完整比对要求；当前失败 run 缺失正式资料，不能由此次存续 proof 替代。3 组合成检查通过，根仅作静态审阅，未执行任何 producer 或新性能负载。9 个小文件 / `65,058 B` 已保存至 CAS `artifacts/release-audit-preparation-advanced-v2/cost-path-02/`，copy SHA-256 `bcf2552f54d37947eacf5fa2f6fe23fae40a418d30425652422dffda5d8f932f`，全部仍 PREPARED_NOT_RUN。
+
+
+## 40 GiB 实际扩容验收与新 strict 启动
+
+2026-10-11 `19:49:10.985572Z`，受限 RW 后验完成 RESIZE_AND_CLEANUP_PASS，实际 Pod UID `12b5b453-10c5-42f3-8b3e-623d964b710c` 已按 UID 删除并确认不存在。相同 PVC/PV/CSI/Longhorn 身份保持；挂载期间 40 GiB 与三个健康 RW 副本已核对。88,137 文件 / `4,575,771,723 B` 全量重读的 SHA/size 两张完整 map 和四个顶层原件均与扩容前完整只读报告一致；文件系统实际总量 `42,091,216,896 B`，UID 1001 可用 `35,740,266,496 B`（约 33.29 GiB），比既定准备与后续证据预留 `24,365,122,924 B` 多 `11,375,143,572 B`。该空闲容量是实测时点，不代表新 strict 的峰值已经验过。扫描 684.019 s，生命周期 736.986 s，errors / recording_errors 均为空。
+
+原件在 homelab-build-cas-profiler 私有 `cas-runner/evidence-resize-38135554829-01/`，340 文件 / `2,063,544 B`，seal SHA-256 `d4c05ce890c8bb0413627310cd10878544c30253be6f33fbc348fdf342162bc1`。独立全字节/容量/存储身份/远端退出/UID 清理复核 PASS，review SHA-256 `b78d0194a550688945ec4a40662fd1c2c95308b80504aa67c1cedac6cb2a0793`，另存 `evidence-resize-38135554829-independent-01/`；8 小文件 / `148,298 B` 的 copy manifest SHA-256 `a144ec97b054165f0aa763bce5237d7ecdf27603c4c5112161beb8197f513aa8`。两个旧 reader 超时和原 strict 的 INCOMPLETE / NOT_QUALIFIED 不改写。
+
+新运行前只读检查确认 runner Pods、EphemeralRunners 和证据 PVC 消费者均为零；卷 clean detached、无扩容错误或副本故障，空闲 robustness unknown 不冒称实时 attached healthy。前检原件在 homelab-build/cas-evidence-capacity 私有 `cas-runner/evidence-capacity-20261011/dispatch-preflight-01/`，result SHA-256 `a8179a1630a1e485ff94cd436854d2d01beb86897159c59a7682fed094e959bf`。根再次核对 main、空闲性能队列及 runner 变量后仅 dispatch 一次。
+
+[新 strict 38169945173](https://github.com/erthoaers/casxi-cas/actions/runs/38169945173) 于 `19:53:58Z` 创建，attempt 1 / job `114560264006`，回读 IN_PROGRESS，实际自托管 runner `casxi-perf-linux-x64-runner-ndmz7`。固定 main `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`、baseline `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`、release_version `0.3.0` 与 strict 门保持；dispatch 前后 main 相同。10 个批准、dispatch 与 API 小原件 / `251,451 B` 已逐字节归档组件 `artifacts/strict-38169945173-start-01/`，copy manifest SHA-256 `f6671d446c12870df78a5dc7e2250da7f74068c1537b3935665dc47795e303ff`。当前尚无正式性能或发布通过结论，P05/P06 不结案，未建 v0.3.0；下一步跟随此 run，终态后按真实原件执行既有独立验收，不重复 dispatch。
