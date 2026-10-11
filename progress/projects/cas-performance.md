@@ -11,7 +11,7 @@
 - 上述峰值增量已定位到新增 `Limits` 字段令 `Context` 增大 32 B，容量为 4 的上下文向量放大为 128 B。修复 `134b292` 已将 `call_frames` 向量头改为首次调用时才分配；Mac 冻结 harness 工程观测为 `2,023 → 1,959 B`，相对原基线仍为 +3.38%。函数边界结果/work 相同，首次函数调用新增 24 B / 1 次分配、复用不重复增加、最终 drop 为零；新 Linux monitor 同样测得 `1,959 B`，已消除这项 +5% 峰值门的硬失败；源码与完整本地功能已验，strict 正式接受仍未取得。
 - 新源码的非 development work 审计绑定 24 个案例 / 144 条默认与紧预算记录，原 work 结果不变、53 个归档文件摘要 PASS；`0fb719a` 只更新生产源码身份，没有新增计量豁免。新 monitor [38113959136](https://github.com/erthoaers/casxi-cas/actions/runs/38113959136) 已 COMPLETE / MONITOR_ONLY，原始重放一致，分析 **INCONCLUSIVE（0 failures / 161 uncertainties）**；Linux 功能 33 条命令及 58 份 telemetry PASS。PR #2 随后于 `05:38:34 UTC` 合并；main 自动 monitor [38115443337](https://github.com/erthoaers/casxi-cas/actions/runs/38115443337) 也已完成原始审核，COMPLETE / MONITOR_ONLY / **INCONCLUSIVE（0 failures / 112 uncertainties）**。两次结果独立保留，不以不确定项减少认定已通过统计门。完整来源见 [Linux 结果与合并记录](../history/cas/2026-10-10-v03-integration.md#布局修复的-linux-monitor-结果与合并检查点)。
 - 首次 strict [38116825481](https://github.com/erthoaers/casxi-cas/actions/runs/38116825481) 已于 `2026-10-11T06:34:48Z` 以工作流 FAILURE 结束，固定 head `16fa3b7` / baseline `1fb3165`。完整 Linux 功能 72 条命令与 basic 计划冻结 PASS；矩阵准备阶段因 Giac 库身份列表共享引用被 Python/Sage 库列表追加污染而失败，成本/容量预检、正式采样与 RC 资格均 NOT RUN。持久证据 verify / upload 与随后 runner 删除后的独立回读均 PASS；4,170 个文件在 PVC 上完整核验，Actions 重叠 4,128 个全匹配，另 42 个仅在 PVC 核验、没有完整本地备份。限定结论见 [持久证据回读](../history/cas/2026-10-10-v03-integration.md#失败-strict-的持久证据回读完成)。保留旧监控和本次失败，P05/P06 不结案、未建发布 tag，见 [准备失败与修复](../history/cas/2026-10-10-v03-integration.md#首次-strict-准备失败与修复检查点)。
-- 修复分支 `fix/v03-giac-runtime-identity` 从 `16fa3b7` 建立，已用独立库列表副本隔离引用污染，仍严格拒绝真实库身份变化；另修复提前准备失败时保存 NOT_QUALIFIED 收据的父目录创建。聚焦矩阵 14 项、发布工具 21 项测试 PASS；完整提交前功能入口正在执行，debug/release 各 400 项 Rust 测试及已完成的前几组参考 PASS，尚无最终 72 命令结果、未提交或推送，也未启动新 CI。
+- Giac 库身份引用隔离与提前失败收据修复已提交为 `15646fae32d3fe740a345bb263a9d11a9968b0f9`，推送 `fix/v03-giac-runtime-identity` 并建立 draft [PR #3](https://github.com/erthoaers/casxi-cas/pull/3)。完整本地功能 72 命令 PASS，315 项工具测试含 1 项可选跳过，另行真实 SageMath/Giac 7 项无跳过 PASS；提交前 dirty 源树与提交后 clean 源文件摘要逐项一致，独立审查 PASS。仅改四个工具/测试文件，Rust 生产实现、冻结基线和验收门不变。新 monitor [38119721137](https://github.com/erthoaers/casxi-cas/actions/runs/38119721137) 已 IN PROGRESS、正在计时窗口外预构建正确性测试，尚无最终结果；main 仍为 `16fa3b7`，未触发新 strict。来源与边界见 [修复与新 CI 检查点](../history/cas/2026-10-10-v03-integration.md#giac-身份修复提交与新-monitor-检查点)。
 - P04 验收协调起点 `34175809cfbc7ddb54644f7e590f20e546cd6050`；实现和原始证据位于独立 CAS 工作树，本仓保存限定结论。后续功能提交需独立整合与组合回归，不能沿用旧时长。P04 当次未执行远程发布或 Linear 同步；此次历史标签与 CI 分支的独立发布见上述记录，不改变旧成绩。
 
 ## 里程碑状态
@@ -73,7 +73,7 @@ P04 的全部有限实验与组合移交已完成，证据见 [根验收与矩�
 
 ## 下一步
 
-完成 `fix/v03-giac-runtime-identity` 的全部参考功能验证及独立审查，再提交工具修复并按完整 CI/候选流程复验。保留 strict `38116825481` 的准备失败和原始证据，已完成的删除后持久回读仅授予证据/源码完整性结论；先通过同源 Linux 的执行成本、实际容量与冻结计划门，再串行采集 P05 最终矩阵和 P06/T00–T04 beta 证据。首次 monitor 的峰值失败、后续两次 INCONCLUSIVE 均保持原结果；完整功能 PASS 与 basic 计划冻结不等于正式采样或 RC 资格。固定矩阵功能 `0c5f0c5`、根/矩阵采用与发布基础设施已集成，工具具备不代替实际验收。P06/T05–T06 首轮优化仍归 0.4。旧 FAILED/INCONCLUSIVE 保留，不以重复监测替代受控调查或 RC 验收。新进展统一见 [0.3 接续记录](../history/cas/2026-10-10-v03-integration.md)。
+跟踪工具修复 `15646fa` 的 draft PR #3 与 monitor `38119721137`，审核其完整结果后按候选流程推进合并与新的 strict；本地全功能与审查通过不替代 Linux 检测。保留 strict `38116825481` 的准备失败和原始证据，已完成的删除后持久回读仅授予证据/源码完整性结论；先通过同源 Linux 的执行成本、实际容量与冻结计划门，再串行采集 P05 最终矩阵和 P06/T00–T04 beta 证据。首次 monitor 的峰值失败、后续两次 INCONCLUSIVE 均保持原结果；完整功能 PASS 与 basic 计划冻结不等于正式采样或 RC 资格。固定矩阵功能 `0c5f0c5`、根/矩阵采用与发布基础设施已集成，工具具备不代替实际验收。P06/T05–T06 首轮优化仍归 0.4。旧 FAILED/INCONCLUSIVE 保留，不以重复监测替代受控调查或 RC 验收。新进展统一见 [0.3 接续记录](../history/cas/2026-10-10-v03-integration.md)。
 
 ## 历史检查点
 

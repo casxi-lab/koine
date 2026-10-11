@@ -144,3 +144,12 @@ P05 最终组合、P06/T00–T04 的 0.2 功能 beta 基准与 0.3.0 发布继�
 同一不可变 `9bb801b4…` 镜像的 proof Pod 中，Giac 依赖当前 16 个真实库文件的 SHA-256、resolved path 与字节数匹配，另 1 项 vDSO 明确未 hash；加载路径列表一致。这是当前同摘要镜像的只读文件身份核对，不是原失败 Giac 运行当时捕获的库内容摘要，没有执行库或性能测试，也没有冷拉声明。它补充当前镜像证据，不追造历史 runtime hash。
 
 本结果仅验收失败制品跨 runner 删除后的存活、当前文件完整性与源码恢复；原 strict 仍为 FAILED、采集 INCOMPLETE、发布 NOT_QUALIFIED，且本次没有 primary receipt。完整成本、正式性能与资格结果继续 NOT RUN，不关闭 P05/P06，也不创建 0.3.0 tag。工具修复的完整 72 命令功能验证仍在执行，已完成的 debug/release 各 400 项 Rust 测试及前几组参考 PASS，不提前记录最终 PASS。本次仍只本地提交这两份协调记录，不推送或修改 Linear。
+
+
+## Giac 身份修复提交与新 monitor 检查点
+
+`2026-10-11 UTC` 追加，记录时 UTC `06:58` 对应本地 `2026-10-10 23:58 America/Los_Angeles`，历史文件名保持原日期。修复的完整本地验证 `casxi-cas/v03-integration/artifacts/validation/20261011T064327.394559Z/summary.json` 已全部 72 命令 PASS，SHA-256 `896e2e7ce72146c641c43b89ae5c376d6c937389ab3e82034f5208558e729698`，完整源码清单摘要 `a40f18bd16347a9f1e6f402c72e48f75564a604a8d7a6b2e50fc048c7f526d22`。`source_unchanged: true`、全部参考及真实外部性能参考开关均为 true。debug/release 各 400 项 Rust 测试及完整参考组通过；315 项 Python 工具测试中的 1 项可选环境跳过保留，另行实际 SageMath/Giac 参考测试 7 项 PASS、无跳过。前述参数校验拒绝及“正在执行”检查点保留，不改写为当时已通过。
+
+该验证发生在提交前，收据如实记录 `git_head: 16fa3b7d1d7cca5a8237ca684c93b25716e6c7c0` 及四个修改文件：`scripts/performance/release_matrix_evidence.py`、`scripts/release_performance.py`、`scripts/test_matrix_release.py`、`scripts/test_release_performance.py`。随后提交为 `15646fae32d3fe740a345bb263a9d11a9968b0f9`；提交后逐项重核收据全部 `source_sha256` 与 clean checkout 文件完全相同，建立验证源树到实际提交的绑定，未将原收据 git 状态改为 clean。变更合计 145 行新增、1 行删除，仅涉及上述四个工具/测试文件；Rust 生产实现、冻结基线、工作契约与统计门未修改。独立审查 PASS，真实 Giac 库身份变化继续严格拒绝，不以引用隔离修复豁免外部环境变化。
+
+修复分支 `fix/v03-giac-runtime-identity` 已推送并建立 draft [CAS PR #3](https://github.com/erthoaers/casxi-cas/pull/3)。自动 monitor [38119721137](https://github.com/erthoaers/casxi-cas/actions/runs/38119721137) createdAt `2026-10-11T06:56:59Z`，head 固定为 `15646fae32d3fe740a345bb263a9d11a9968b0f9`；最初 QUEUED，随后只读回读为 IN PROGRESS，job `Performance monitoring (not qualification)` 正在计时窗口外预构建正确性测试，尚无最终收据或统计结果。该次由 PR 自动触发，记录更新没有额外 dispatch。main 仍为 `16fa3b7`，新 strict 尚未触发；此前 strict 的 FAILED / INCOMPLETE / NOT_QUALIFIED 保留，P05/P06 与 0.3.0 发布不关闭，未创建新 tag。协调仓库仍只本地提交指定两份记录，不推送、不修改 Linear。
