@@ -1,10 +1,10 @@
 # CAS 功能主线：当前状态
 
-- 更新时间：2026-10-10（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。
+- 更新时间：2026-10-11（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。
 - 定义见 [功能计划](../../plans/cas-features.md)；[版本计划](../../plans/cas-versions.md) 与 [编号映射](../../plans/cas-id-migration.md) 分别管理软件范围和旧别名。
 - 固定消费功能协调提交 `d73e2c6df12179bad496e3f6a75094e7c294d563`，实现 `dfe60be1997c74572d4622a8acd93c26a51c4f46` 的原 0.5.0 验收：F00–F23 在声明的主机功能范围 COMPLETE / PASS，包括 F22 用户函数和 F23 综合验收。完整范围与固定身份见 [原验收](../history/cas/2026-10-10-advanced-functions-v05.md)。
 - 本次按已批准的映射切换新 0.2.0 / `1fb3165`，28 步切换回归 PASS；当前包与验证身份统一读 [CAS 总览](cas.md)，切换记录不会把旧版本的性能收益转记到新二进制。
-- 本页是性能协调工作树截至冻结 0.2.0 的功能移交快照；后续 0.3 功能固定来源见 [版本归属记录](../history/cas/2026-10-10-performance-version-03.md)，新增功能任务由独立功能主线维护。
+- 本页已消费功能协调提交 `93cc0f3e0fbb6829588ec7910a8d09d8f4eb131b`：cas/F24–F31 的 0.3 新功能在声明范围 COMPLETE / PASS，固定功能移交源码 `0c5f0c5` / 当时开发包 `0.3.0-dev.1`。0.2.0 范围截止于 `1fb3165`；此前 [规划与草稿保留](../history/cas/2026-10-10-matrix-planning.md) 保留当时事实。当前已整合候选、实际包号与尚未取得的发布资格统一读 [CAS 总览](cas.md)，功能通过不代替性能验收。
 - 表内旧包版本仅指原验收制品。主机、资源和真实 PTY 证据保留；System、硬隔离、并行及设备范围仍单独验收。
 
 ## 里程碑状态
@@ -35,6 +35,14 @@
 | cas/F21 | COMPLETE | PASS | 一阶线性/可分离、二阶常系数受迫与共振、原域/初值/实际残差，见 [验收](../history/cas/2026-10-10-differential-equations.md) |
 | cas/F22 | COMPLETE | PASS | 词法用户函数、显式递归帧、类型成员与精确提升、联合交互/资源回滚，见 [验收](../history/cas/2026-10-10-user-functions.md) |
 | cas/F23 | COMPLETE | PASS | 七类进阶覆盖审计、50 步全参考及旧矩阵回归，v0.5.0 固定源码/工具/二进制并移交，见 [验收](../history/cas/2026-10-10-advanced-functions-v05.md) |
+| cas/F24 | COMPLETE | PASS | 有理矩阵工具、子空间/秩分解/基变换和可复用 LU；56 步全入口验证，272 文件绑定 `628ba30`，见 [验收](../history/cas/2026-10-10-rational-matrix-tools.md) |
+| cas/F25 | COMPLETE | PASS | 精确代数/参数/函数矩阵与条件分支；58 步全入口/参考验证，283 文件绑定 `a12210b`，见 [验收](../history/cas/2026-10-10-matrix-coefficient-domains.md) |
+| cas/F26 | COMPLETE | PASS | 精确 QR、LDL/Cholesky、投影和最小二乘；60 步联合验收，288 文件绑定 `d611ace`，见 [验收](../history/cas/2026-10-10-orthogonal-matrices.md) |
+| cas/F27 | COMPLETE | PASS | 特征/最小多项式、完整谱、Jordan/有理规范形及 Hermitian 谱；38 步验收，294 文件绑定 `aa4a536`，见 [验收](../history/cas/2026-10-10-spectral-matrices.md) |
+| cas/F28 | COMPLETE | PASS | 精确 SVD/伪逆/最小范数和行/像/核投影；38 步、299 文件绑定 `03f3342`，见 [验收](../history/cas/2026-10-10-singular-values.md) |
+| cas/F29 | COMPLETE | PASS | 矩阵函数/主值分支和常系数系统；38 步、305 文件绑定 `561698c`，见 [验收](../history/cas/2026-10-10-matrix-functions.md) |
+| cas/F30 | COMPLETE | PASS | 可控精度实复数值矩阵、分解/谱/求解和矩阵函数；40 步、317 文件绑定 `0d53b72`，见 [验收](../history/cas/2026-10-10-numeric-matrices.md) |
+| cas/F31 | COMPLETE | PASS | 稀疏/结构化、LU、CG/GMRES 与算子；70 步全参考、328 文件绑定 `0c5f0c5`，见 [联合验收](../history/cas/2026-10-10-sparse-matrices.md) |
 
 ## 已执行任务
 
@@ -117,9 +125,48 @@
 | cas/F22/T02 | COMPLETE | PASS | 联合分析/数值/整数/ODE 调用与独立参考，311 条真实 PTY、版本/接收/运行中取消及原子回滚；261 文件绑定 `286586e` |
 | cas/F23/T00 | COMPLETE | PASS | 七类 v0.1–v0.3 进阶能力逐条映射契约、方法边界、独立答案及接口测试，见 [综合审计](../history/cas/2026-10-10-advanced-functions-v05.md) |
 | cas/F23/T01 | COMPLETE | PASS | 原 v0.5.0；50 步、每构建 283 Rust / 311 PTY / 3816 参考请求；262 文件绑定 `dfe60be`，工具/语料/参考/二进制身份固定，性能单独建立基线 |
+| cas/F24/T00 | COMPLETE | PASS | 形状/索引/向量/空维、不可变分解与总存储契约；原 Q API 兼容，见 [验收](../history/cas/2026-10-10-rational-matrix-tools.md) |
+| cas/F24/T01 | COMPLETE | PASS | 结构构造、reshape、trace、余子式/伴随、整数幂和两类产品；1,188 组独立 Fraction 答案及边界通过 |
+| cas/F24/T02 | COMPLETE | PASS | 行/原列/左核空间、A=C*F、基坐标与 T*C=B 变换；维数/独立性/精确代回通过 |
+| cas/F24/T03 | COMPLETE | PASS | 矩形/秩亏 P*A=L*U，多 RHS 与求逆/行列式复用；101 组独立 LU 答案及所有权/资源/取消/回滚通过 |
+| cas/F24/T04 | COMPLETE | PASS | 0.3.0-dev.1；56 步，各构建 300 Rust / 330 PTY / 1,629 次新增参考请求；272 文件绑定 `628ba30` |
+| cas/F25/T00 | COMPLETE | PASS | 显式域、受检提升/收窄和直接根嵌入；数学比较不使用近似或显示字符串，见 [验收](../history/cas/2026-10-10-matrix-coefficient-domains.md) |
+| cas/F25/T01 | COMPLETE | PASS | 实复代数矩阵、精确消元/多 RHS 与 LU 复用；共轭、近奇异及扩域接收检查通过 |
+| cas/F25/T02 | COMPLETE | PASS | 参数环/分式域和一般函数矩阵；同时代入、行列式、原分母及空矩阵假设保持通过 |
+| cas/F25/T03 | COMPLETE | PASS | 零/单参数完整分支，多参数明确 incomplete；从原矩阵重算退化/特例，原排除点保持 |
+| cas/F25/T04 | COMPLETE | PASS | 58 步，各构建 312 Rust / 342 PTY / 265 次新增参考请求；283 文件绑定 `a12210b` |
+| cas/F26/T00 | COMPLETE | PASS | 复内积、向量/Frobenius 范数、正交基与投影，见 [验收](../history/cas/2026-10-10-orthogonal-matrices.md) |
+| cas/F26/T01 | COMPLETE | PASS | 紧凑/完整 QR、原列序秩亏处理、代数归一化及重组/正交恒等式 |
+| cas/F26/T02 | COMPLETE | PASS | 全 Hermitian 检查、置换与 1/2 阶块 LDL、独立惯性、Cholesky 和多 RHS 复用 |
+| cas/F26/T03 | COMPLETE | PASS | 多 RHS 最小二乘仿射解集、投影/拟合和 A*X-B 残差，最小范数另由 F28 交付 |
+| cas/F26/T04 | COMPLETE | PASS | 60 步，各构建 321 Rust / 354 PTY / 269 次新增参考；288 文件绑定 `d611ace` |
+| cas/F27/T00 | COMPLETE | PASS | Q 特征/最小多项式、Cayley-Hamilton 和独立 Smith 不变量最小性，见 [验收](../history/cas/2026-10-10-spectral-matrices.md) |
+| cas/F27/T01 | COMPLETE | PASS | 完整精确实复谱、代数/几何重数与左右特征空间，原矩阵过滤代数消元候选 |
+| cas/F27/T02 | COMPLETE | PASS | Jordan 链/块、可对角化与 Q 有理规范形，独立构造/可逆变换/重组通过 |
+| cas/F27/T03 | COMPLETE | PASS | Hermitian 实谱、酉基、重根投影与完备性，包含非有理代数系数 |
+| cas/F27/T04 | COMPLETE | PASS | 38 步，各构建 329 Rust / 366 PTY / 183 次新增参考；294 文件绑定 `aa4a536` |
+| cas/F28/T00 | COMPLETE | PASS | 紧凑/完整精确复 SVD、排序/重复值子空间、空矩形与 2-范数，见 [验收](../history/cas/2026-10-10-singular-values.md) |
+| cas/F28/T01 | COMPLETE | PASS | 可复用 Moore-Penrose 伪逆，四恒等式与独立参考 |
+| cas/F28/T02 | COMPLETE | PASS | 多 RHS 最小范数最小二乘、原残差与行/像/核投影 |
+| cas/F28/T03 | COMPLETE | PASS | 各构建 336 Rust / 378 PTY / 177 新参考，299 文件绑定 `03f3342` |
+| cas/F29/T00 | COMPLETE | PASS | 多项式/保原极点有理函数、Jordan exp/sin/cos 与保域展开，见 [验收](../history/cas/2026-10-10-matrix-functions.md) |
+| cas/F29/T01 | COMPLETE | PASS | 主值 sqrt/log 谱切割与零块检查，重组与分支分别验证 |
+| cas/F29/T02 | COMPLETE | PASS | 基解、非零初始时刻和受迫多 RHS，实际求导/初值验证与未求值积分 |
+| cas/F29/T03 | COMPLETE | PASS | 各构建 345 Rust / 390 PTY / 174 新参考，305 文件绑定 `561698c` |
+| cas/F30/T00 | COMPLETE | PASS | 原输入区间与可细化来源、位数/舍入/状态和原残差证书边界，见 [验收](../history/cas/2026-10-10-numeric-matrices.md) |
+| cas/F30/T01 | COMPLETE | PASS | LU/QR/Cholesky 多 RHS 与复用、受预算改进和病态/奇异检查 |
+| cas/F30/T02 | COMPLETE | PASS | 实复 Schur、SVD、名义左右谱/重数/谱簇与原残差/正交性 |
+| cas/F30/T03 | COMPLETE | PASS | 显式容差秩区间、条件数、截断伪逆与名义最小范数 |
+| cas/F30/T04 | COMPLETE | PASS | 受控矩阵函数及原区间输入族的谱域/余项，未判定与不收敛分开 |
+| cas/F30/T05 | COMPLETE | PASS | 各构建 355 Rust / 405 PTY / 256 新参考，317 文件绑定 `0d53b72` |
+| cas/F31/T00 | COMPLETE | PASS | COO/CSR/CSC 规范化、Q/实复区间零规则和独立维度/nnz/字节限制，见 [验收](../history/cas/2026-10-10-sparse-matrices.md) |
+| cas/F31/T01 | COMPLETE | PASS | 稀疏与结构操作、共享预算算子、有界拥有式和/复合树 |
+| cas/F31/T02 | COMPLETE | PASS | 稀疏 LU 置换/填充、多 RHS 与区间主元，错误和接收超限保持输入 |
+| cas/F31/T03 | COMPLETE | PASS | CG/重启 GMRES、初值/Jacobi、原残差停止、非收敛分类和运行中取消 |
+| cas/F31/T04 | COMPLETE | PASS | 70 步全参考，各构建 367 Rust / 426 PTY / 19 参考组；328 文件绑定 `0c5f0c5` |
 
 ## 下一步
 
-1. 本页保留截至 `1fb3165` 的已验功能范围，0.2.0 已冻结；后续 0.3 功能定义与固定状态见上述版本归属记录，续作须读取功能主线的实际提交。
-2. 向性能主线移交新 0.2.0 的固定提交及语义/正确性夹具；P04/P05/P06 继续独立建立负载、资源与参考对比，不以功能 PASS 代替性能采用。
-3. 任何新功能仍要明确数学域、未求解/条件结果、接收限制与失败回滚；已关闭成果不扩大范围或重新编号。
+1. F24–F31 的功能目标及全参考联合验收已完成，固定移交源码 `0c5f0c5` 已随性能改动整合至 `main@0791b79`；当前候选包为 `0.3.0`，尚未发布或取得 RC 资格，不能把历史开发包与当前候选的证据混用。
+2. 按 [三阶段生命周期](../../plans/cas-versions.md#功能批次与发布资格)，F24–F31 在 0.3 属于新功能 alpha，详细基准目标为 0.4、首轮优化目标为 0.5；0.3 中 P05 的基础矩阵优化和 P06/T00–T04 对 0.2 功能的 beta 基准保持独立责任。最终组合与严格性能资格继续由 [性能主线](cas-performance.md) 核对，不以功能 PASS 代替性能采用。
+3. 其他 CAS 新功能按 [候选方向](../../plans/cas-features.md#其他-cas-能力的后续方向) 另行规划；任何新任务继续明确数学域、未求解/条件结果、接收限制与失败回滚，不重编号已关闭成果。本次不消费功能工作树尚未提交的后续规划。
