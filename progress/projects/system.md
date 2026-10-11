@@ -56,12 +56,12 @@
 | system/M06/T01 | COMPLETE | PASS | 独立 EL0 文件服务与真实 IPC、授权目录/只读包/tmpfs、短 I/O/配额/替换/取消/重启回收通过；717 Rust/5 固件/475 Python、五次 QEMU 十轮文件服务；栈 QUALIFIED，[Pi 5 六轮回归 PASS](../history/system/2026-10-10-gpio-uart-hardware.md)，见 [文件服务验收](../history/system/2026-10-10-file-services.md) |
 | system/M06/T02 | COMPLETE | PASS | 实际 EL0 会话流、原生等待/背压/取消/EOF、单调时间及不可用挂钟/熵，监督者故障引用排空；726 Rust/5 固件/479 Python、五次 QEMU 与两次完整 pseudo-TTY 通过；栈 QUALIFIED，[Pi 5 六轮回归 PASS](../history/system/2026-10-10-gpio-uart-hardware.md)，见 [标准流验收](../history/system/2026-10-10-session-streams.md) |
 | system/M06/T03 | COMPLETE | PASS | 已支持单核 UART/RP1 普通驱动在 EL0，唯一 owner/正常交接、通知权限、设备 IRQ、故障停机/排空/永久隔离及回收通过；[三次网络冷启动](../history/system/2026-10-11-rp1-interrupts.md)。栈 QUALIFIED、未启用 DMA，首次 DMA 的隔离/一致性/引用排空仍为前置门 |
-| system/M06/T04 | IN PROGRESS | QUALIFIED | [SDIO 只读识别](../history/system/2026-10-11-sdio-readonly.md) 三次冷启动通过；[快照与 EL0 写入候选](../history/system/2026-10-11-storage-snapshots.md) 软件门通过，首次新候选在缓存启动边界停止、未写卡，修正验证中；VirtIO、持久命名空间及真实耐久/掉电门未完成 |
+| system/M06/T04 | IN PROGRESS | QUALIFIED | [SDIO 只读识别](../history/system/2026-10-11-sdio-readonly.md) 与 [缓存关闭 SD 快照](../history/system/2026-10-11-storage-snapshots.md) 已验收；固定候选三次零写入准入、11 次保存/取消/断电/在途故障恢复 PASS；VirtIO、持久文件命名空间及对应服务门未完成 |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 全局/管理器/栈与寄存器所有权清单及初步边界审查；锁序、跨核同步设计与验证未完成，见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 
 ## 当前检查点
 
-SDIO 只读基线已通过三次冷启动；独立快照库和 EL0 写入候选已通过软件门。新写入候选首次实机在缓存初始化的旧 2 MiB 边界停止，尚未进入存储服务或写卡，正在验证统一到平台链接窗口的修正。Pi 5 测试卡保持装入，最后 OFF 已发送；TFTP 保留失败候选，下一次上电须先发布验证后的修正。精确范围和记录见 [存储快照](../history/system/2026-10-11-storage-snapshots.md)。
+system `7ad1f07636d5a2e9ac86308879604abb198a6af9` 已通过软件门及精确 SD 快照实机验收：14 次网络冷启动，包含三次零写入准入、六处掉电和在途 PIO 故障后的恢复。最终测试区为第 6 代诊断快照，Pi 5 保持装卡，最后 OFF 已发送；TFTP 为通过验收的同一候选。接下来实现持久文件命名空间与真实 VirtIO，M06/T04 尚未完成。精确范围与收据见 [存储快照](../history/system/2026-10-11-storage-snapshots.md)。
 
 `1a9d45d` 完成当前网络固件的关闭地址基线：原生层有界关闭继承入站使能；普通 PCIe、BAR、SYSINFO 和 GPIO 协议仍由 EL0 执行。精确候选 build-id `d6eebcd49d2248c14ed268429e4e22f04bb87a18` 三次独立网络冷启动 PASS，正常 owner 交接、两次回环与第三实例故障隔离均通过。聚合收据 `artifacts/pi5-netboot-hardware-validation/20261011T083842Z/acceptance.json`，软件、逐轮源/制品/日志和恢复基线一起核对，详见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。旧候选的准入、BAR 和窗口恢复失败各保留原结论。
 
@@ -134,14 +134,14 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 已确认 Pi 5 8GB、27W 电源、主动散热，Waveshare USB TO TTL (D) / FT232RNL，SH1.0 接专用三针 UART、3.3V TTL 档。历史“官方 Debug Probe”已被实际型号澄清取代。网络启动配置已将 EEPROM 更新为 `2026-09-25 / 1accd6659983613cd104973ce2432da14f1a7682`，新日志的 BL31 为 `v2.6-241-g36761b276`；原已验收负载仍绑定旧固件，不由无卡启动测试推定跨版本重验完成。
 
-Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完成无卡验证，Raspberry Pi OS Lite 卡保留作维护用途。备用 microSD 已经主机准备、装到 Pi 5，并通过只读 SDIO 三次冷启动身份核对；测试区尚未写入。固定介质身份见 [只读验收](../history/system/2026-10-11-sdio-readonly.md)，最新候选与结束 OFF 见 [存储快照](../history/system/2026-10-11-storage-snapshots.md)；续作仍核对实时状态。操作方法见 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [LCUS-1 控制](../../docs/architecture/pi5-relay-control.md)，精确记录见 [RP1 实机与介质登记](../history/system/2026-10-11-rp1-netboot.md)。
+Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完成无卡验证，Raspberry Pi OS Lite 卡保留作维护用途。备用 microSD 已经主机准备、装到 Pi 5，并通过 SDIO 身份及缓存关闭 SD 快照实机验收；64 MiB 授权测试区已初始化为 CASXIS01，原 exFAT 暂存格式不再可用。固定介质身份见 [只读验收](../history/system/2026-10-11-sdio-readonly.md)，最新候选与结束 OFF 见 [存储快照](../history/system/2026-10-11-storage-snapshots.md)；续作仍核对实时状态。操作方法见 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [LCUS-1 控制](../../docs/architecture/pi5-relay-control.md)，精确记录见 [RP1 实机与介质登记](../history/system/2026-10-11-rp1-netboot.md)。
 
 实机 FDT 的三个 RAM bank 合计 8GiB 减 4MiB 空洞，不推断空洞用途。`system/M04/T05` 完整 RAM 验收制品的可分配/直接映射量为 8,583,925,760 字节；已验 PCIe 链路包为 8,583,901,184 字节；BAR/SYSINFO 包为 8,583,892,992 字节；最新 M05 集成包为 8,583,307,264 字节，各自按精确 ELF/保留区计算。各自的三次启动均验证六个边界页和高地址实际域负载；不是全 DRAM 压测。GPIO/UART 联合候选可分配量为 8,583,159,808 字节且三轮恢复；旧低 128MiB/cache-off/on 结果保留原范围。RP1 EL0 新候选每轮可分配量恢复至 8,583,122,944 字节；一般应用负载、DMA、四核与完整性能仍待各自硬件门。
 
 ## 下一步
 
 1. T03 已支持的单核 UART/RP1 交接和设备 IRQ 门已通过；继续 T04 持久存储。DMA 首次启用前仍须独立验收。已授权 LCUS-1 仅控制该 Pi 5 USB-C；按 [继电器流程](../../docs/architecture/pi5-relay-control.md) 核对身份与采集就绪后操作。
-2. 按既定依赖推进 T04→T05：实现固定持久格式、QEMU VirtIO 块设备与 Pi 5 实际存储路径，分开验证写完成/可见/耐久、取消与引用排空、真实 flush/掉电恢复；随后实现更新权限和中断恢复。备用介质已准备并装回 Pi 5；CID/GPT 已获只读准入，继续确认写入缓存状态，64 MiB 测试区尚未初始化，维护卡不写入。TFTP 开发发布不代替系统更新功能。E01/E02 跨核/弱内存与 PERF-01 完整比较保持独立。
+2. 按既定依赖推进 T04→T05：SD 缓存关闭快照已通过真实保存/取消/断电恢复，继续持久命名空间与实际 QEMU VirtIO 块设备，分开核对写完成/可见/耐久、真实 flush、满盘/损坏与在途引用排空；随后实现更新权限和中断恢复。备用介质保持装入，后续仍限已登记 CID/GPT 内的 64 MiB 测试区，维护卡不写入。TFTP 开发发布不代替系统更新功能。E01/E02 跨核/弱内存与 PERF-01 完整比较保持独立。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
 ## 证据索引
