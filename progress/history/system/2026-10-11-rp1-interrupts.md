@@ -48,3 +48,13 @@ Circle 固定源码的处理器把 INT_STAT 与软件使能掩码相交，Linux 
 后续修正以板级处理器的本次处理结果授权暂停，QEMU/物理处理器都只接受已处理定时器或当前 armed owner 的新 capture；无 owner、重复、已撤销及序号耗尽均拒绝，异常/伪中断检查保留。主机回归覆盖拒绝路径不改变状态，完整软件与新镜像实机验收仍待完成。
 
 会话 `artifacts/pi5-netboot-hardware/20261011T103233Z-1d2c0cde/session.json` SHA-256 `7a8dffba52c45909070b412c21180bf9bcb08c31f9652eb314bf8bab39e99784`；`capture/raw.bin` SHA-256 `1408eec57517f8ed75b19f050cad524590d00b42b46126ad7ddd53fd501e5bff`。结束 OFF 为 `artifacts/pi5-relay/20261011T103337Z-10109f49/summary.json`；没有触点或电压反馈。
+
+## 通知接收者约束
+
+`cc1ae59749797a1f2cdd70a95bf281372436faf9` 修正中断暂停授权，软件收据 `artifacts/rp1-el0-validation/20261011T103628Z/acceptance.json`，SHA-256 `f7cf8afb578a1d8c053d4b1bcb83a58e6dcc34c4f47ee7f52909608544454fef`；604 个提交源文件、764 Rust、5 固件、496 Python、完整构建与模拟回归通过，限定栈仍 QUALIFIED / 最坏界 NOT_PROVEN。
+
+冻结包 `artifacts/pi5-kernel-boot/20261011T104303Z-0a4f9060`，build-id `078dc2eb91701ee40683964a977ddea3aac65164`。首轮出现真实 `CASXI_RP1_IRQ ... op=4 value=1`，随后驱动在通用标量返回断言处退出；原生停止路径丢弃一个未消费中断并隔离。完整候选仍 FAILED，后两轮未运行。日志没有记录失败调用的返回状态，不把源码推断冒充串口字段。
+
+源码复核发现：IRQ 通知绑定 supervisor，但现有等待机制只允许绑定线程消费，给另一个线程 WAIT capability 不能改变接收者。修正方案为通知绑定实际驱动，并增加不可变的 native-only closure 属性；两套通知 ABI 都检查该属性，保留普通通知原有关闭语义。主机组合测试覆盖真实接收、其他线程拒绝、WAIT-only 不得 SIGNAL、即使 ALL capability 也不得关闭 native 通知、原生关闭与引用回收。驱动还会在等待错误时输出调用编号和原始状态；此修正正在软件验证，尚未发布实机。
+
+会话 `artifacts/pi5-netboot-hardware/20261011T104315Z-cc5cfb0a/session.json` SHA-256 `f263a18600b524d8d3b9019a2a3e46575bb6526640b417de58b1570d7d0011bd`；`capture/raw.bin` SHA-256 `ac5fab669ab8a2ac4196cdac2c799596ac16234fc8bc29198d86c524e2a998da`。结束 OFF 为 `artifacts/pi5-relay/20261011T104419Z-f9d62bce/summary.json`。
