@@ -314,3 +314,29 @@ P05 最终组合、P06/T00–T04 beta 基准和 0.3.0 发布均未完成，P06/T
 合并后自动 [main monitor 38135425509](https://github.com/erthoaers/casxi-cas/actions/runs/38135425509) 已启动。确认其取得 runner 后，新 [strict 38135554829](https://github.com/erthoaers/casxi-cas/actions/runs/38135554829) 于 `11:26:19Z` 创建、attempt 1、状态 PENDING，固定 head `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`、baseline `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`、release_version `0.3.0`。两种 API 格式的初始身份分别回读一致；这是排队身份，不能当作终态或任何阶段 PASS。
 
 新的 v2 工程探测、完整时间/容量门、正式样本、独立数学/统计审核与 RC 资格均尚未完成；两项 p50 的只读源码预诊断不算受控实验。未来独立成本算式及分块导出准备保存在组件 `artifacts/release-audit-preparation-advanced-v2/`，仍为 NOT_READY / 未实跑，不新增、放宽或替代发布门。P05/P06 与 0.3.0 保持未结案，旧失败与不确定回执全部保留。
+
+
+## 成本修复后 main monitor 原始审核与第三次 strict 运行检查点
+
+2026-10-11 UTC，[main monitor 38135425509](https://github.com/erthoaers/casxi-cas/actions/runs/38135425509) / attempt 1 / job `114458194221` 于 `11:48:06Z` 完成，工作流 SUCCESS；实际候选仍为 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`，tree `14d056fe8a4b307cc47ee31f8d9a8aa235e999d7`，442 文件 manifest `cc6d4e90dcb841455628f64059a5430dccd38ed59a7a1d9e54a426ef93b1c631`，baseline `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`。原 receipt 为 COMPLETE / MONITOR_ONLY，统计 **INCONCLUSIVE：0 failures、177 uncertainties**，并非性能 PASS。
+
+独立 `audited_analysis`、功能审计与 telemetry 汇总重放均与原件精确一致：33 条功能命令、71 个功能文件、7 个 harness 文件、48 条构建/采集命令及 96 个流、40 个 raw run 全部哈希核对；58 份 telemetry 为 PASS。工具日志为 `Ran 336 tests` / `OK (skipped=2)`，monitor 没有运行全部外部参考，不能代替 strict 的完整功能入口。八个实际计算二进制均与 PR monitor `38133656744` 字节相同。独立审计只证明记录与原始证据一致，不提高其统计结论。
+
+| 本次观察 | candidate / baseline | 95% 区间 | 结论 |
+| --- | --- | --- | --- |
+| resources/dense_rational_8 p50 | 1.0473447848 | [1.0190025233, 1.0604935506] | 不确定，跨 1.05 门 |
+| algebra_resources/solve_identity_6 p50 | 1.0397536895 | [1.0332059198, 1.0624356068] | 不确定，跨 1.05 门；A/A p50 也不确定 |
+| resources/dense_rational_8 p95 | 1.0068538179 | [0.9044791017, 1.4093521127] | 不确定，跨 1.10 门 |
+| algebra_resources/solve_identity_6 p95 | 1.1474814278 | [1.0396892655, 1.7185668473] | 不确定，跨 1.10 门 |
+
+177 项不确定细分为 A/A p50 51、A/A p95 40、A/B p50 8、A/B p95 54，以及 monitor 未附 strict work review 的 24 项。前一 PR 的两项 p50 FAILED / 129 uncertainties 和旧尾部失败分别保留，不合池、不以本次零硬失败推翻旧结果，也不将不确定当作通过。随后只读诊断已将 51 项 A/A p50 不确定中的 47 项定位到 algebra 的第二对 BA：`baseline_b` 的 `run-013.jsonl` 在 `11:47:31.856950Z` 开始，相对后续 `baseline_a` 的逐案例 p50 比值中位数为 `1.071884`，47/56 例同向超过 1.05；第一对 AB 中位数为 `0.991162`。该窗口后半/前半的逐案例 p50 比值中位数为 `1.06331`，parse/compute/format/drop 均出现广泛上移；这些是用于定位的等权案例描述，不是新的发布统计。分别读取本次、前 PR、前 main 的 72 个原生计时进程窗口，均未见 quota throttling 增量；全 collector 的节流不能归给这些计时窗口，CPU MHz 快照也不能证明执行时频率。两个 A/A 批次不足以证明稳定的顺序效应，真实调度/迁移/频率/缓存原因仍未知；该定位不豁免旧 A/B 失败、不预测 strict 结果，也未新采样或修改门限。诊断 7 个文件已逐字归档至组件 `artifacts/diagnostics/v03-followup-5e94d46/monitor-aa-drift-38135425509/`，报告 SHA-256 `ec6b4790e60adf114750e6aae0d9f2ebc6f5d139d9cda74a992bba63ebbe5181`，完整分析 SHA-256 `35900e8883165492c5d6ae32b790694b63bd75b1c5c26cdb88d0af1f8947815f`。
+
+本次原件保存在组件 `artifacts/github-main-monitor-38135425509/`，metadata 与 ZIP 在对应 `-metadata/`。Actions artifact `11701305960` 为 34,470,735 字节，ZIP SHA-256 `2ea96bc3745d98699f6c7c98a35f77491e81fce7ee79589f1b59c328e7ea151c`，安全解压后 254 个文件 / 135,040,797 字节。原 receipt SHA-256 为 `2c10195eacae07ef9ad33163f23f663de8b7bd3e3047336de8f5de5567e9cbcf`；独立审计收据 SHA-256 为 `4053cb992346b591c522507762ca3c377b7eac96c8154b754816bd5ae60df151`。254 个原文件及 12 个元数据/审计文件的归档复制逐项匹配，复制回执 SHA-256 为 `f168b32abff7e20a37625a6d3cc15ba3c9156f4e6baaa8325b73953128dd4987`。保存与下载核验不声称本次 monitor 另做了 runner 删除后的全 PVC proof。
+
+同日第三次 [strict 38135554829](https://github.com/erthoaers/casxi-cas/actions/runs/38135554829) / job `114462485016` 已于 `11:48:25Z` 取得 runner，保持原 attempt 1、head、baseline 和版本输入。`12:20:06Z` API 回读为 IN PROGRESS：完整功能步骤于 `12:12:51Z` SUCCESS，basic/work 冻结步骤于 `12:15:36Z` SUCCESS，矩阵准备从该时刻继续执行。本次 5 个 API/manifest 小快照另存于组件 `artifacts/release-audit-preparation-38135554829/live-20261011T1220Z/`，复制回执 SHA-256 `e676b29e4ec57e2faa6df10fc931c50407b811b9e840e0d64e495cf0db2fa302`。这里先记录工作流阶段事实；终态后仍须核验实际原件、精确源树、完整数学/统计与删除后的持久证据，不能将运行中快照或准备模板当作终态审核。两轮 v2 工程成本、全量时间/容量门、正式采样和 RC 资格尚未完成，未重复 dispatch，也未在 wrk-01 并发诊断负载。
+
+本次另在 `12:22:14Z` 以轻量 API 快照绑定原 runner：GitHub runner `35` 对应 Pod `casxi-perf-linux-x64-runner-t9d2m` / UID `3591af21-97dd-481e-a10b-732e3f6d67ab`，owner EphemeralRunner UID `f55f91cf-9695-476d-b493-66041f7d7ee1`，位于 wrk-01。Pod 配置为批准的 GAR `v0.1.1@9bb801b4…`；实际 imageID 保留 Forgejo 名称但为相同摘要，不据此声称本次重新拉取 GAR 全部层。PVC/PV UID 仍为 `fb5312ff-e9c4-4812-826e-edf83f926713` / `3469b473-7554-48df-8655-572813956cb2` 且 Bound。运行中身份回执 SHA-256 `8ec67b0367d2f627aa63efe4439babd7bee32f82071374362f81c494a77748f6`；它只为将来的销毁后核验保留精确对象身份，不是持久化验收。
+
+受限读取的功能原件为 `validation/20261011T120552.506514Z/summary.json`，81,244 字节，SHA-256 `193bda0e064f3ad2b26a247de0371ecb9a9f60f3c85381a52a1275cc426305d7`：summary 报告 72 命令全部 exit 0 / PASS、源码未变，head / 442 文件 / manifest 与本次候选一致。此时仅核 summary 原字节与状态，完整日志、38 份参考收据和数学独立审核尚待终态原件，不能借用前次 strict 的已验成绩。一次 statvfs 快照得到总量 20,957,446,144、已用 6,435,930,112、free 14,521,516,032、UID 1001 可用 14,504,738,816 字节；这不是未来容量门 READY。没有全卷扫描、proof Pod、新性能或画像负载。观测窗口为 `12:22:14–12:23:45Z`，25 个原件 / 157,198 字节已保存于 homelab-build 的私有 `cas-runner/strict-38135554829-live-identity-01/`，包含复制回执的 26 项逐 SHA/大小回读通过；final seal SHA-256 为 `8a21daefb01d68df9f6ef4e126f874b3bd60c4cb5d9c768bb17fbe409cf4e6e1`。旧失败证据与 NOT_READY 模板未改。
+
+同次远端只读回读确认 main 未移动，v0.1.0 / v0.2.0 的标签对象仍为 `caa082ce67e922dcf3fa30101938264011dde496` / `62d13930654c718172f0856bd94d21b8049337d6`，没有 v0.3.0 标签。协调 PR #2 仍 OPEN / draft；本次只继续性能记录，P05 最终验收与 P06/T00–T04 beta 保持未完成，P06/T05–T06 仍归 0.4。
