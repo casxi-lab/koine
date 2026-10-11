@@ -424,3 +424,16 @@ PVC 上两个旧 attempt 的清理尚未执行。限定方案只挂载两个旧 
 完整 payload、创建前 dry-run 失败、v3 撤回和实际 execution-02 原件已归档至组件 `artifacts/failed-evidence-cleanup-20261011/pvc-01/`。183 个原 payload/输出共 `89,777,543 B` 逐 SHA/大小复制并回读通过，权限 0700/0600；没有复制恢复 ZIP。归档 manifest SHA-256 `7d4bac40a60a9d34fca65aaa15be6e80d16ac63a4451a31c6b569087f59a5971`，copy receipt SHA-256 `e28905a5e85318394e0e5647e9229303622a16d52a764fd1ed109355c0f3b80b`。完成后原备份 guard 再核 119 文件身份及 117 非 ZIP 文件 SHA 通过，两个已完整验过的 ZIP 身份稳定，没有重复流式重验；当前 strict 本地目录仍在，本次未对其 8.8 万文件另做全量读取。reader-2 诊断与独审另封存至私有 `failed-strict-38135554829-diagnosis-01/`，5 文件 / `18,350 B`，seal SHA-256 `a56d127b8ed816b79a17e5c09d2eb33b36dc953ceaab2b063a44f223b255d75f`，未改原 durability-03 封存。
 
 最终独立审核从保存的恢复映射与实际原件复算 39,197 条删除记录，集合、SHA、大小、删除顺序、两空根、分块传输和实际 UID 清理链全部一致；再次核对保留包 119 文件身份和 117 非 ZIP SHA 通过。独审位于组件 `artifacts/failed-evidence-cleanup-20261011/pvc-independent-01/`，review SHA-256 `0974b53647a812219285870407ad6cc157d1c15f0c026ed809909f2b2c3bb74b`；8 个已审核心原件与 pvc-01 的关联回执 SHA-256 `fb6560a513d81fbb7b363ba0bdce9615cc16fb6ea6a7757b21d34a41240024b0`，小收据复制回执 SHA-256 `9f5ca8ed5b7373a5b15216322ad846cfd4ee15e7758523c982b2dee43bdf5531`。独审没有再运行集群命令、重验 1 GB ZIP 或冒充 current run 的完整字节验收。
+
+
+## 持久化复核读取预算与诊断候选准备
+
+2026-10-11 `17:27 UTC`，在等待同一 PVC 20→40 GiB 扩容及两个配套 PR 合并回复期间，仅完成本地独立准备。CAS 生产代码仍为 `5e94d46`，原协调记录保留；未创建第三 reader、调用集群 API、重新 dispatch strict 或建立标签。两次 reader 超时、旧失败证据清理与恢复包结论不变。
+
+完整读取图核对显示，`4,569,390,029 B` 仅是此前已验的 Actions 子集，当前 PVC-only 数量/字节和最终完整报告大小仍未知。原程序还会多次读四个顶层原件、恢复源码并核对 Git blob、导出分块及再次核对源码；按现有源码的正常完成路径，源码主审计与导出后复核预计分别启动 721 / 712 个 Git 进程，本轮未执行这些进程。按最后检查点线性外推得到的约 713–806 s 只覆盖部分假设下的 inventory 时间，既不是完成预测，也不是上界。重复内容不授权跳过物理文件的逐 SHA 校验。
+
+原 `600 s` 是本机等待 kubectl 的期限，audit 程序没有远端 alarm；实际结束边界是之后按 UID 清理 Pod，不能把客户端超时说成远端程序同步停止。先前口头 `1,800 s` 分配没有明确容纳导出后的 `180 s` 源码复核及全部往返成本。本轮给出 `2,000 s` 的待实现阶段分配草案，状态 PROVISIONAL_NOT_EXECUTABLE / NOT_RUN，未改原 `600 / 1,100 / 1,200 s` 配置，也不保证完成。后续执行控制候选应统一绝对期限、逐阶段剩余额度、远端退出与清理；诊断随经审阅的 proof 采集，不新增一轮探索运行或新的发布前置门。
+
+诊断候选只在每 10,000 文件和阶段起止补充耗时、当前路径、SELF/已等待 CHILDREN CPU、自身 proc IO 与当前容器 cgroup v2 固定计数；缺失或解析失败写 UNAVAILABLE，不参与原完整性或 RC 判定。候选 SHA-256 `ae81da22fa31fc82889f4c3285785511987320d077cf3947a173a32d6d161e6e`；作者与独审各执行 6 组小型本地夹具全部通过，剥离新增纯诊断后的完整模块 AST 与原审计一致。独审 SHA-256 `22fb31ff8bece0ed458188bf5ed8fc521083a3514c7b64d51065a0b90915f5ba`，仅适用于该诊断变化，不等于 Linux 实跑、读取加速、完整操作器或持久化 proof 验收。
+
+20 个小型候选、测试、独审、预算及原脚本共 `131,285 B` 已逐 SHA/大小归档回读至 homelab-build 私有 `cas-runner/failed-strict-38135554829-reader-next-preparation-01/`，权限 0700/0600；manifest SHA-256 `59e091fd51e29f412d5a514fd93334a5f167494c934d82c48b0a40f8d82a3722`，copy receipt SHA-256 `2aa2d7efee4c6fab32419fc237f03a56872d1288e252f4f0521cf760c5c0f650`。没有重新读取完整 ZIP 或 88,095 个原文件。全部准备仍为 PREPARED_NOT_RUN；扩容批准、当前 run 的完整持久化验收、正式性能和 0.3.0 资格仍未完成。
