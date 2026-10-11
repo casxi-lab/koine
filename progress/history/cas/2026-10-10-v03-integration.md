@@ -292,3 +292,25 @@ P05 最终组合、P06/T00–T04 beta 基准和 0.3.0 发布均未完成，P06/T
 验证发生在提交前，summary 正确保留 `git_head=0791b79b174ea5a2c9cc97505c5a0480d05565f0` 和上述五文件 dirty 状态，不能改称 clean `7bbdabb` 上的运行。验证期间 442 个源码文件未变，完整 manifest 为 `cc6d4e90dcb841455628f64059a5430dccd38ed59a7a1d9e54a426ef93b1c631`；随后已独立将全部 442 个路径及 SHA-256 与固定 `7bbdabb` 的 Git blob 逐项比较，并核对 tree，全部匹配。该关联证明已提交修复与本次功能验证的源码字节一致，未借用旧 strict 的来源或成绩。
 
 新 PR monitor [38133656744](https://github.com/erthoaers/casxi-cas/actions/runs/38133656744) 在此检查点为 **QUEUED / 未验收**。新 v2 Linux 两轮完整工程探测、后续完整 strict 和新版本发布均为 **NOT RUN**；没有新的性能接受、成本 READY 或 RC 资格。旧 strict `38121567540` 的 FAILURE / INCOMPLETE / NOT_QUALIFIED 及此前监控的 FAILED / INCONCLUSIVE 均保留，旧持久证据和封存档案未修改。P05 最终性能与 P06/T00–T04 beta 仍未完成，P06/T05–T06 首轮优化仍归 0.4，未建立 `v0.3.0` tag。本检查点只更新两份协调页并作本地文档提交，暂不推送，也不修改协调 PR #2 的正文。
+
+
+## 成本修复合并与第三次 strict 排队
+
+2026-10-11 UTC 后续检查点：[PR #4](https://github.com/erthoaers/casxi-cas/pull/4) 已于 `11:24:12Z` 合并，实际 main 为 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`，tree 为 `14d056fe8a4b307cc47ee31f8d9a8aa235e999d7`，与修复提交 `7bbdabb` 和上述 442 文件本地验证逐字一致。冻结 v0.1.0 / v0.2.0 标签对象保持不变，未建立 v0.3.0 标签。
+
+[PR monitor 38133656744](https://github.com/erthoaers/casxi-cas/actions/runs/38133656744) / job `114452970695` 于 `11:18:45Z` 完成，工作流 SUCCESS，但 receipt 明确为 COMPLETE / MONITOR_ONLY，analysis 为 **FAILED：2 failures、129 uncertainties**。PR 运行的实际 candidate 是 GitHub 合并检查提交 `3833c5a42d94fabbdc63e5669a9ab994b91397b8`，并非分支提交；它的 tree 和完整 source manifest 与上述修复相同。两项 p50 失败分别是：
+
+| 案例 | candidate / baseline p50 | 95% 区间 | 结果 |
+| --- | --- | --- | --- |
+| resources/dense_rational_8 | 1.0664491997 | [1.0550294630, 1.0861718519] | p50 regression bound FAILED |
+| algebra_resources/solve_identity_6 | 1.0652526443 | [1.0579944730, 1.0747025077] | p50 regression bound FAILED |
+
+两项各自四批比值都超过 1.05，不能由 p95 不确定或本次 A/A 通过推翻。129 不确定项包括 A/A p50 6、A/A p95 42、A/B p50 17、A/B p95 40，以及未附 strict work review 的 24 项；monitor 未附 work review 不等于已审 strict 合约失效，也不取得 strict 资格。
+
+独立只读核验重放 `audited_analysis`、功能审计和 telemetry 汇总，与原 receipt 完全一致；33 条功能命令、71 个功能原件、7 个 harness 文件、48 条构建/采集命令对应的 96 个流、40 个 raw run、58 份 telemetry 均已核对。Linux 工具日志为 336 项测试通过、2 个可选 class skip；这不是带真实外部参考的 strict 入口。8 个实际 baseline/candidate × 两 suite × native/instrumented 二进制 SHA 均与前一 main monitor `38121536429` 相同，支持本次为工具修复，但不改变统计失败。独立回执 SHA-256 为 `dcdbf65f15b7625e864adfd7065f937c9cd0965528ca7dbfe5dd5f66d164ef85`。
+
+原件保存在组件 `artifacts/github-pr-monitor-38133656744/`，254 个文件 / 135,037,697 字节；metadata 与 ZIP 在对应 `-metadata/`。Actions ZIP 为 34,470,444 字节，SHA-256 `c6ed9e5ac6a5c09ff4c6146b51b47e217108dc4e92a35dcc222797c708147ab9`；本地逐文件复制核对回执 SHA-256 为 `6971cd74fbcaa1bbefe6ed6eeabe98993ec3d457c5cc8924d4ad7b867ff69c36`。该保存不声称本次 monitor 另做了 runner 删除后的全 PVC proof。
+
+合并后自动 [main monitor 38135425509](https://github.com/erthoaers/casxi-cas/actions/runs/38135425509) 已启动。确认其取得 runner 后，新 [strict 38135554829](https://github.com/erthoaers/casxi-cas/actions/runs/38135554829) 于 `11:26:19Z` 创建、attempt 1、状态 PENDING，固定 head `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`、baseline `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`、release_version `0.3.0`。两种 API 格式的初始身份分别回读一致；这是排队身份，不能当作终态或任何阶段 PASS。
+
+新的 v2 工程探测、完整时间/容量门、正式样本、独立数学/统计审核与 RC 资格均尚未完成；两项 p50 的只读源码预诊断不算受控实验。未来独立成本算式及分块导出准备保存在组件 `artifacts/release-audit-preparation-advanced-v2/`，仍为 NOT_READY / 未实跑，不新增、放宽或替代发布门。P05/P06 与 0.3.0 保持未结案，旧失败与不确定回执全部保留。
