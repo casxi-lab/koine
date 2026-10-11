@@ -215,3 +215,16 @@ Python 计数口径补充：同一修复后源码的 unittest discovery 共发�
 本次只读阶段回读不执行额外性能负载，不改变 frozen source、样本计划或门限。P05 最终组合、P06/T00–T04 beta 基准与 0.3.0 发布仍未完成；此前各 monitor 的 FAILED/INCONCLUSIVE 全部保留，未创建新 tag。阶段 SUCCESS 目前依据运行中 job API，不提前宣称已完成本次全部 raw/source/二进制独立归档审计。
 
 协调工作树续作时为 clean `c0b66c050b687a35f5cdd91f7145317cebcc04d5`：此前已本地合入提交 `93cc0f3` 的 F24–F31 功能协调记录，14 文件合并及历史保留，128 文档检查与 16 项跟踪规则测试通过。该协调合并不消费功能工作树中 5 个尚未提交的 0.4 文件，不改变本次 CAS 0.3 冻结源树。本次只继续修改性能当前页与本历史页，不改功能聚合页；本地提交、不推送、不修改 Linear。
+
+
+## 协调记录远端草稿 PR 已建立
+
+`2026-10-11T09:35:27Z`（本地 `2026-10-11 America/Los_Angeles`）已在协调仓建立 [casxi-build PR #2](https://github.com/erthoaers/casxi-build/pull/2)，标题 `docs(cas): synchronize v0.3 validation and release lifecycle`。独立远端分支 `docs/cas-v03-validation` 已推送精确提交 `2625d297c5d1043088c426890410beac617b2dfe`；随后只读回读为 OPEN / draft，base `main@d73e2c6df12179bad496e3f6a75094e7c294d563`、head 与推送身份相同。此前“本地提交、未推送”的条目保留为当时事实；这次建立的是协调文档草稿 PR，没有合并 main、创建 CAS 发布 tag 或发布软件包。
+
+相对该远端 main，本次范围为 42 个提交、43 个文件、3,233 行增加与 516 行删除，其中 40 份 Markdown 和 3 个文档跟踪校验 Python 文件。内容包括 CAS 功能/性能双线、版本三阶段、累计历史证据及固定消费的 F24–F31 功能移交；未改变 System 专属页的最终内容，不含 CAS 实现、原始性能产物或另一个功能工作树的 5 个未提交 0.4 规划文件。F24–F31 的功能来源继续绑定协调 `93cc0f3` / 实现 `0c5f0c5`，其 alpha 功能通过不代替 0.4/0.5 的后续基准/首轮优化。
+
+PR 提交前的新协调检查绑定 clean `a3f8b46ef68b0e8fa413df3e2a6d33b120001b0f`：`.venv/bin/python scripts/check-docs.py` PASS（128 Markdown、725 links、42 anchors、39 CAS milestones、162 CAS tasks），`.venv/bin/python scripts/test_cas_tracks.py` 的 16 项测试 PASS，`git diff --check d73e2c6df12179bad496e3f6a75094e7c294d563 HEAD` PASS。源绑定收据位于本地 `/private/tmp/casxi-build-pr-validation-20261011-0931/summary.json`，SHA-256 `e6961fb95e67aedf8eaa2f87911cd5d43620811a3b0616e175a1d9173c008e38`；六份 stdout/stderr 的字节数与摘要已独立核对。该收据是本地验证记录，未声称已经作为远端持久制品保存。
+
+随后 `2625d297c5d1043088c426890410beac617b2dfe` 只修正性能状态表的一句话，将“最终组合功能待测”改为完整功能入口已通过、Linux 原始归档审计与正式性能资格待完成；128 份文档检查保持相同计数，暂存 diff 检查也再次 PASS。16 项跟踪测试仍明确绑定前一提交 `a3f8b46`，没有为单句修改重跑，三个校验脚本未改变。远端 PR 的 `statusCheckRollup` 回读为 `[]`，仅表明该回读没有检查项，不能登记为 GitHub CI PASS。
+
+CAS strict `38121567540` 继续采用上一节的运行阶段记录：完整功能、basic/work review 与矩阵准备已通过，advanced 参考/热点冻结仍在进行；本次协调发布没有重新读取或推进 runner，不新增性能结果。成本/容量、正式采样、RC 资格与本次删除后证明保持原未完成范围，P05/P06 不结案，P04 历史限定通过也不转记为当前 0.3 资格。本次追加只修改性能当前页与本历史页、检查后本地提交，尚未推送这一条追加记录；不修改 CAS 冻结源码、不合并 PR、不操作 Linear。
