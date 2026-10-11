@@ -98,3 +98,12 @@ P05 完整工程内存收据随后 COMPLETE：18,912 次观测、3,152 个案例
 最终本地完整功能入口 `casxi-cas/v03-integration/artifacts/validation/20261011T051032.072880Z/summary.json` 为 PASS，SHA-256 `5a9905d8503b599a82bfa788303d0b2762e0c9686534f8d763ebaab022493690`；绑定上述 `0fb719a`、空 `git_status`、`source_unchanged: true` 及完整源码清单摘要 `97f2ff52446f6e7a622029e6cfa0f26c2f55a911e9944ca7541a51407de75ebb`。72 个命令全部 PASS，debug/release 各 400 项 Rust 测试和各 19 组独立参考通过；312 项工具测试完成，其中基础 discovery 的 1 项可选环境跳过保留，另行实际 SageMath/Giac 参考测试 7 项 PASS、无跳过。该收据授予本地功能结论，不授予新布局的 Linux 内存或严格时长结论。
 
 新 monitor [38113959136](https://github.com/erthoaers/casxi-cas/actions/runs/38113959136)（job `114395020972`）在本检查点已通过 Linux 功能检查、正在采样，最终原始收据与统计结果尚未完成。没有为记录更新访问集群或工作流，也没有在采样中运行额外负载。严格 Linux 验收仍为 NOT RUN，P05/P06 保持 IN PROGRESS，PR #2 仍为 draft；本轮后续结果须另行审核，不覆盖首次 `38111843352` 的 FAILED / 153 uncertainties。
+
+
+## 布局修复的 Linux monitor 结果与合并检查点
+
+`2026-10-11 UTC` 追加实际完成结果，前述 draft、采样中和首次失败均保留为原检查点。[38113959136](https://github.com/erthoaers/casxi-cas/actions/runs/38113959136) 收据为 COMPLETE / MONITOR_ONLY，分析 **INCONCLUSIVE：0 failures / 161 uncertainties**。其中 A/A p50 噪声 48 项、A/A p95 噪声 47 项、p50 回退界 20 项、p95 回退界 22 项，另有 24 项 work 变化尚未在该 monitor 挂载 review；未通过减少样本或修改门槛消除它们。原始重放 `audited_analysis` 与收据分析完全一致，独立范围审核 PASS；这仍不是统计 PASS 或严格发布资格。
+
+原始收据位于 `casxi-cas/v03-integration/artifacts/github-pr-monitor-38113959136/cas-performance-38113959136-1/release-performance/receipt.json`，SHA-256 `77a6689a84494f54b31f7d9dc093ea58ec8e8b5c6a1f8579dcc70a0617183ac3`。`error_infinite_1` 的真实 Linux 峰值为 `1,895 → 1,959 B`（+64 B，+3.38%），两侧均为 9 次分配、1 次重新分配、最终存活 0 B；首轮 `2,023 B / +6.75%` 的硬内存失败已在修复后消除，旧失败收据不改写。58 份 telemetry PASS、0 errors / 0 warnings。Linux 功能 33 条命令 PASS，`functional/summary.json` SHA-256 `a0fdfff75ca310699df5f127e11cf0a45d931e1f02e2678ed325b982e5528dc3`，`source_unchanged: true`，完整源码清单摘要仍为 `97f2ff52446f6e7a622029e6cfa0f26c2f55a911e9944ca7541a51407de75ebb`；该功能阶段没有启用全部外部参考，不扩大为全部参考组的 Linux 重验。
+
+在上述审核后，[CAS PR #2](https://github.com/erthoaers/casxi-cas/pull/2) 于 `2026-10-11T05:38:34 UTC` 合并为 `main@16fa3b7d1d7cca5a8237ca684c93b25716e6c7c0`。本地已更新的 `origin/main` 回读确认该 SHA，tree `b6a12069c29d6f2f68a60b93e254787d43197e61` 与已验候选 `0fb719a` 相同。`v0.1.0` / `v0.2.0` peeled commits 仍分别为 `69d7146f3ff13dcd568feda11979b270a65dc851` / `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`；未建立 `v0.3.0` tag。合并后的 main 自动 monitor [38115443337](https://github.com/erthoaers/casxi-cas/actions/runs/38115443337) 绑定 `16fa3b7`，本检查点仍在运行、尚无完成结论。严格 Linux 验收继续 NOT RUN，P05/P06 不结案；代码合并与版本发布、完整性能资格保持分开。
