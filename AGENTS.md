@@ -5,7 +5,7 @@
 - 信息归属与提交规则以 [CONTRIBUTING](CONTRIBUTING.md) 为准；每类事实只维护一个权威位置。当前状态不复制进架构、ADR、README 或 WORKSPACE。
 - 层级与编号遵循 [跟踪约定](docs/governance/tracking.md)：CAP 是需求、R 是跨项目阶段、Project 内用 M、Task 用完整 `system/M05/T05`；旧编号按 [迁移表](plans/id-migration.md) 理解，不重写历史证据。
 - 设计采用自研 Rust/AArch64 微内核，EL1 只保留保护/调度/通信机制；普通驱动、VFS、通用装载器在 EL0。Pi 5 临时 EL1 bring-up 与用户态驱动验收分开，CPU 保护与 DMA 隔离分开。
-- CAS 数学核心和 UI 按普通 Rust `std` 用户程序开发；内核 `no_std`。三语言标准库与完整 POSIX/GNU/Linux 兼容、shell、动态库/插件、网络/TLS、桌面框架和 Lean/Lake 均属必需目标，具体约束见 [ADR-0007](docs/decisions/0007-userspace-standard-libraries.md)。
+- CAS 数学核心和 UI 按普通 Rust `std` 用户程序开发；内核 `no_std`。Rust/C/C++/Go 标准库与完整 POSIX/GNU/Linux 兼容、shell、动态库/插件、网络/TLS、桌面框架和 Lean/Lake 均属必需目标，具体约束见 [ADR-0007](docs/decisions/0007-userspace-standard-libraries.md)。
 - Python 及本地形式化编译/运行/检查为必需功能；引擎待选不表示可选，SDK/mock、主机预编译或 checker-only 不代替完整链路。稳定 ABI 需经过真实运行时门。
 - SMP 与实际应用并行必须交付，见 [多核契约](docs/architecture/multicore.md)。新增状态声明并发所有权，跨核总预算、取消和回收不得沿用本核关 IRQ 假设；真实 1/2/4 核收益与满载交互共同验收。
 - 内核、标准库、CAS、服务、UI 与整机遵循 [协同设计](docs/architecture/cas-system-codesign.md)，核对总额度、嵌套并行、版本、所有权与取消；热点汇编以正确性和完整负载实测准入。

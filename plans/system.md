@@ -20,7 +20,7 @@ CAP-22 的完整标准库、POSIX/GNU/Linux 兼容、shell、动态库/插件、
 | system/M04 | Pi 5 单核内核与基础 BSP | 有限探针 → 完整内核 → 完整 RAM/缓存 → PCIe/RP1 GPIO；SMP 独立归 M08。 |
 | system/M05 | 用户态与微内核机制 | 单核地址空间、完整上下文、调度、capability/IPC、root/装载、设备授权与隔离回归。 |
 | system/M06 | EL0 基础服务与恢复 | 服务拓扑/恢复、文件/标准流/时间/随机、普通驱动交接、持久存储与更新恢复。 |
-| system/M07 | 用户态标准库与原生应用 | 工具链/CRT/sysroot、完整三语言标准库及线程/TLS/异常语义、源码移植和真实 std UI/CAS。 |
+| system/M07 | 用户态标准库与原生应用 | 工具链/CRT/sysroot、完整 Rust/C/C++/Go 标准库及线程/TLS/异常语义、源码移植和真实 std UI/CAS。 |
 | system/M08 | 多核系统与并行作业 | 通用 SMP、Pi 5 四核、有界并行 Job、多作业与作业内并行、实际 1/2/4 核收益和满载交互。 |
 | system/M09 | 文档、作业与 GUI 桥接 | 版本化文档/缓存、Job/PAL、图形/输入、真实客户与服务闭环。 |
 | system/M10 | POSIX/GNU、shell 与 Linux 兼容 | 完整标准/扩展矩阵、进程/信号/PTY/shell、未经修改的静态与动态 Linux 程序。 |
@@ -48,7 +48,7 @@ CAP-22 的完整标准库、POSIX/GNU/Linux 兼容、shell、动态库/插件、
 | --- | --- | --- | --- |
 | 1a | `system/M05/T05`，E01 串行基线 | 等待生命周期契约；有界状态模型与实际 Rust 机制逐步比对；记录状态/转移覆盖、失配轨迹、模型界限及负例敏感性。保留 notification、IPC、join 的截止/完成语义；仅主机模型不关闭 T05 或 E01。 | 1b；反例先成为代码回归 |
 | 1b | `system/M05/T05`，E01 集成 | 跨类型等待身份、准入、受权取消和共用控制器；旧 dispatch 结清后才应用唤醒。实际 EL0 混合等待、迟到取消、退出/容量耗尽和资源基线验证；各注册表保留自己的结果与容量语义。 | T05 适用门通过后进入 2 |
-| 提前开展 | `system/M08/T00`；`system/M07/T00`、`system/M14/T00`，E07 主机审计 | 与 1a/1b 配套明确每核/线程/进程/共享所有权、锁序与发布条件；固定真实 std 多线程、C/C++ 和 Lean/Lake 消费者，提取 TLS、等待、映射、文件与子进程语义。两类审计分别记录，不把候选锁或主机样例当目标运行验收。 | 约束等待、装载与预算接口；SMP 开放共享访问前完成同步门 |
+| 提前开展 | `system/M08/T00`；`system/M07/T00`、`system/M14/T00`，E07 主机审计 | 与 1a/1b 配套明确每核/线程/进程/共享所有权、锁序与发布条件；固定真实 std 多线程、C/C++、Go 和 Lean/Lake 消费者，提取 TLS、等待、映射、文件与子进程语义。两类审计分别记录，不把候选锁或主机样例当目标运行验收。 | 约束等待、装载与预算接口；SMP 开放共享访问前完成同步门 |
 | 2 | `system/M05/T08`，E02 | 优先建立同步短服务预算转借、唯一持有者、嵌套/超时/死亡/取消结算；以严格总账为基线，父作用域限制和已消费债务不因迁移/重建消失。T06 可依其前置独立推进，不要求先完成共享缓冲。 | T08 通过后解锁跨核调度/Job 依赖；每核额度包另作对照实验 |
 | 3 | `system/M05/T06–T07`、`system/M08/T00–T03`，E03/E04 | 转授/回滚和控制 IPC 容量先于共享缓冲；明确撤权、失效确认、引用排空、可复用的阶段与有界清理。跨核总账、shootdown 和确认失败另验；比较复制/共享完整生命周期成本。 | 按原依赖进入 root、EL0 服务、通用 SMP 和 Pi 5 多核 |
 | 4 | `system/M07/T04`、`system/M08/T05–T06`，E05/E06 | 真实 CAS/UI 负载可用后比较 Job arena、有界 worker 缓存、批量与 1/2/4 核收益，冻结正确性、尾延迟、内存与取消回收门。 | 完整兼容与真实应用联合验收 |
@@ -118,14 +118,14 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 
 ### system/M07 用户态标准库与原生应用
 
-工具链/CRT/sysroot、完整三语言标准库及线程/TLS/异常语义、源码移植和真实 std UI/CAS。
+工具链/CRT/sysroot、完整 Rust/C/C++/Go 标准库及线程/TLS/异常语义、源码移植和真实 std UI/CAS。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
-| system/M07/T00 | 工具链与完整依赖审计 | — | 固定 Rust/C/C++ 标准/编译器、target/CRT/sysroot/builtins/原子/unwind、许可证与上游测试；同时建立完整 POSIX/GNU/Linux ABI、shell、动态库、网络/TLS、框架和 Lean/Lake 的版本/要求/测试/缺口矩阵。 |
-| system/M07/T01 | 用户态 CRT 与 SDK | `system/M07/T00`、`system/M05/T09` | 静态 ELF、入口/参数/环境/栈、TLS 模板/初始化、堆映射与授权 I/O、正常退出/析构；固定版本重建 sysroot，宿主工具/目标产物分开，不依赖内核测试入口。 |
-| system/M07/T02 | 标准库可运行切片 | `system/M07/T01`、`system/M06/T01`、`system/M06/T02` | 真实 Rust std 集合/输出/文件/时间、C 分配/数学/格式化/文件、C++ 容器/析构；真实服务往返，切片限制不关闭完整目标。 |
-| system/M07/T03 | 完整常用语义与源码移植 | `system/M07/T02`、`system/M05/T05` | 同地址空间多线程、每线程栈/TLS/errno/析构/join/同步、原子后端，C++ 异常/RTTI/展开/I/O；三语言上游测试及实际第三方源码移植，FFI/OOM/权限/故障/重复回收。 |
+| system/M07/T00 | 工具链与完整依赖审计 | — | 固定 Rust/C/C++/Go 标准/编译器及 Go runtime、target/CRT/sysroot/builtins/原子/unwind、许可证与上游测试；同时建立完整 POSIX/GNU/Linux ABI、shell、动态库、网络/TLS、框架和 Lean/Lake 的版本/要求/测试/缺口矩阵。 |
+| system/M07/T01 | 用户态 CRT 与 SDK | `system/M07/T00`、`system/M05/T09` | 静态 ELF、入口/参数/环境/栈、TLS 模板/初始化、Go 入口/栈/runtime 依赖契约、堆映射与授权 I/O、正常退出/析构；固定版本重建 sysroot，宿主工具/目标产物分开，不依赖内核测试入口。 |
+| system/M07/T02 | 标准库可运行切片 | `system/M07/T01`、`system/M06/T01`、`system/M06/T02` | 真实 Rust std 集合/输出/文件/时间、C 分配/数学/格式化/文件、C++ 容器/析构、Go 分配/集合/文件/时间与 goroutine 可运行切片；真实服务往返，切片限制不关闭完整目标。 |
+| system/M07/T03 | 完整常用语义与源码移植 | `system/M07/T02`、`system/M05/T05` | 同地址空间多线程、每线程栈/TLS/errno/析构/join/同步、原子后端，C++ 异常/RTTI/展开/I/O，Go G/M/P、GC/栈增长/抢占/netpoll/cgo；Rust/C/C++/Go 上游测试及实际第三方源码移植，FFI/OOM/权限/故障/重复回收。 |
 | system/M07/T04 | 真实 std UI/CAS 集成 | `system/M07/T03`、`system/M09/T03`、`system/M04/T05` | 同一普通 Rust std CAS/UI 在 QEMU 和 Pi 5 运行、版本化服务/取消/隔离/回收；数学组件自验，真实界面联合验收，主机预览不替代设备。 |
 
 ### system/M08 多核系统与并行作业

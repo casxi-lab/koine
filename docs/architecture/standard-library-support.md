@@ -1,6 +1,6 @@
 # 用户空间标准库与程序移植
 
-本文落实 [ADR-0007：用户空间标准库与原生应用平台](../decisions/0007-userspace-standard-libraries.md)。Rust `std`、C/C++ 标准库，以及完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架，均为 Casxi 最终应用平台的必需交付，用于 UI/CAS、Lean 和其他通用应用。它们属于 [CAP-22](../product/capabilities.md)；实现和版本基线待选，不影响必需属性。最小静态程序闭环可以先完成，不能据此关闭完整平台目标。ADR 保存架构决定与理由，本文维护技术设计与验收契约；实际进度只在 [System 项目记录](../../progress/projects/system.md) 维护。
+本文落实 [ADR-0007：用户空间标准库与原生应用平台](../decisions/0007-userspace-standard-libraries.md)。Rust `std`、C/C++ 与 Go 标准库，以及完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架，均为 Casxi 最终应用平台的必需交付，用于 UI/CAS、Lean 和其他通用应用。它们属于 [CAP-22](../product/capabilities.md)；实现和版本基线待选，不影响必需属性。最小静态程序闭环可以先完成，不能据此关闭完整平台目标。ADR 保存架构决定与理由，本文维护技术设计与验收契约；实际进度只在 [System 项目记录](../../progress/projects/system.md) 维护。
 
 ## 系统边界
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | EL1 微内核 | 继续使用 Rust `no_std`；提供地址空间、线程、抢占、capability、IPC、等待与必要 IRQ 机制 |
 | EL0 系统服务 | 进程/装载、文件、控制台、设备、时间等服务，按权限与故障边界划域 |
-| EL0 标准库与平台适配 | Rust `std`、libc/libm、C++ 标准库及 ABI runtime；库函数通过 Casxi SDK/PAL 调用受权 syscall 或服务 IPC |
+| EL0 标准库与平台适配 | Rust `std`、libc/libm、C++ 标准库及 ABI runtime、Go 标准库/runtime；库函数通过 Casxi SDK/PAL 调用受权 syscall 或服务 IPC |
 | EL0 应用 | UI、CAS、其他运行时与移植程序可正常使用已支持的标准库 API；具体服务仍通过 SDK 接入 |
 
 原生 Casxi ABI 与 Linux 兼容 ABI 分开识别、路由和验证。兼容环境需提供程序预期的进程、文件、身份及网络命名空间，并映射到受授权的系统资源；未修改的 Linux 程序无需自行调用 Casxi SDK。Linux syscall 入口所需机制由内核提供，兼容语义、通用装载、网络栈和框架适配优先在 EL0 实现；这项兼容目标保留自研微内核方向，不改为运行 Linux 内核。
@@ -17,15 +17,16 @@
 
 `casxi-cas` 按普通 Rust 库与用户态程序开发，数学核心和服务均正常使用 `std`，不要求 `no_std`，也不以 `no_std` 兼容筛选依赖。主机开发和数学验收可独立推进，Casxi 用户态运行通过本平台标准库与适配层接入。UI 程序和服务编排同样可以使用 `std`；最早启动、尚无完整服务依赖的 root/运行库 bootstrap 仍可使用 `no_std`。
 
-## 三类标准库的交付内容
+## 四种语言标准库的交付内容
 
 | 交付 | 必需内容 | 实现方向与选型边界 |
 | --- | --- | --- |
 | Rust | 真正的 Rust `std` 平台移植；集合/字符串、标准 I/O、文件、时间、线程/同步、TLS、进程启动参数及退出；支持范围有测试 | 为 Casxi 用户态定义独立 target、启动/链接契约、系统后端与配套 sysroot；可按接口复用 libc，但不要求所有 Rust 操作都经 libc |
 | C | libc/libm、头文件、CRT 启停、分配、字符串/格式化、标准流/文件、数学/浮点环境、错误状态与声明的线程设施 | 先评估 newlib 等可重定向实现；库选型与 POSIX 扩展范围分开，不能只实现少量同名函数就宣布标准库完成 |
 | C++ | 容器、算法、字符串、智能指针，以及标准 I/O/文件系统、时间、线程/同步；构造/析构、new/delete、TLS、异常与 RTTI 所需的 ABI runtime | 评估 LLVM libc++、libc++abi 与所需 unwinder；它们是候选，具体组合尚未冻结 |
+| Go | 完整 Go 标准库与匹配的 gc 编译器/runtime；goroutine/channel/select、GC/栈增长、panic/defer/recover、同步/原子、文件/时间/进程、网络/DNS/crypto/TLS、反射及 cgo 边界 | 原生 GOOS/arm64 后端与 Linux/arm64 兼容路径分列；不能以 TinyGo、纯 Go 子集、禁用 cgo 或仅可链接的 Linux ELF 关闭最终目标 |
 
-采用成熟上游库并维护小范围平台适配；不计划从头重写三套标准库。语言标准版本、Rust 编译器版本、locale/宽字符/时区、浮点和异常模式必须随支持矩阵明确。阶段性裁剪允许先交付可用切片，但裁剪项仍是公开的缺口；`core`/`alloc`、单线程 C++ STL 或 hello-world 都不能代替最终目标。
+采用成熟上游库并维护小范围平台适配；不计划从头重写四种语言的标准库。语言标准版本、Rust 编译器版本、locale/宽字符/时区、浮点和异常模式必须随支持矩阵明确。阶段性裁剪允许先交付可用切片，但裁剪项仍是公开的缺口；`core`/`alloc`、单线程 C++ STL、TinyGo 或 hello-world 都不能代替最终目标。
 
 Rust 官方的 `aarch64-unknown-none*` 只提供 `core`/`alloc`，当前内核目标不能直接变成应用 `std` 目标。[官方目标说明](https://doc.rust-lang.org/rustc/platform-support/aarch64-unknown-none.html)。自定义 target 还需要平台库适配和构建支持；`-Z build-std` 负责重建库，不能自动实现缺少的 OS 语义，并且当前属于 nightly 功能。[新 target 指南](https://rustc-dev-guide.rust-lang.org/building/new-target.html)、[Cargo build-std](https://doc.rust-lang.org/cargo/reference/unstable.html#build-std)。
 
@@ -41,12 +42,12 @@ libc++ 的 ABI 库、异常、RTTI、文件系统及线程后端需要成套配�
 
 | 部分 | Casxi 交付范围 | 归属与验收落点 |
 | --- | --- | --- |
-| 三语言标准库 | 前节定义的 Rust `std`、libc/libm、C++ 标准库；数学函数及浮点行为纳入 C/C++ 测试 | system 适配，system/M07/T02–T04；`libm` 是基础数值函数，不能替代自研 CAS 的精确数与符号语义 |
+| Rust/C/C++/Go 标准库 | 前节定义的 Rust `std`、libc/libm、C++ 标准库及 Go 标准库/runtime；数学函数及浮点行为纳入 C/C++ 测试 | system 适配，system/M07/T02–T04；`libm` 是基础数值函数，不能替代自研 CAS 的精确数与符号语义 |
 | 编译器辅助运行库 | 所选 Rust/C/C++ 工具链实际生成代码所需的 builtins；C/C++ 侧评估匹配的 compiler-rt 或 GCC runtime，不要求同时引入两套 | system/M07/T00 审计目标产物的辅助调用和符号，system/M07/T01–T02 交叉链接并实际执行，覆盖相关整数/浮点辅助运算 |
 | 原子操作后端 | 优先使用目标支持且语义正确的原子指令；若编译器生成辅助调用，提供配套 compiler-rt、libatomic 或经验证的等效实现 | system，system/M07/T00、system/M07/T03；核对类型宽度、对齐、内存序、锁自由声明与多线程/跨核行为，不能用空锁补符号 |
 | C++ ABI 与栈展开 | 与 C++ 标准库配套的 ABI/异常运行时，例如 libc++abi 配合所选 unwinder，或 GCC 对应组合 | system，system/M07/T03；验证异常传播、析构、RTTI、TLS 及 FFI 边界，不按库名强制重复引入不同实现 |
 | CRT 与程序启停 | 入口、参数/环境、初始化/构造、TLS、正常退出/析构及异常退出；明确启动对象和链接布局 | system，system/M07/T01、system/M07/T03；真实 EL0 程序启动/退出、线程局部状态与资源回收 |
-| 公共 OS 接口与兼容适配 | 三语言共用授权文件/标准流、内存、线程/同步、时间和随机来源；初期提供 POSIX 样式 API 子集，最终补齐下述完整兼容目标，底层仍使用 Casxi capability/IPC | 内核机制与 EL0 服务 + system/M07/T02–T03、system/M10；实际 I/O、错误码、短读写、超时、可靠等待和拒绝越权，不为每种语言复制一套服务语义 |
+| 公共 OS 接口与兼容适配 | 四种语言共用授权文件/标准流、内存、线程/同步、时间和随机来源；初期提供 POSIX 样式 API 子集，最终补齐下述完整兼容目标，底层仍使用 Casxi capability/IPC | 内核机制与 EL0 服务 + system/M07/T02–T03、system/M10；实际 I/O、错误码、短读写、超时、可靠等待和拒绝越权，不为每种语言复制一套服务语义 |
 | 静态装载与 SDK/sysroot | 受限静态 ELF 装载、SDK、头文件、启动对象、库、链接配置及固定编译器/补丁版本；区分开发机工具与目标产物 | system，system/M07/T00–T01、system/M07/T04；按固定版本从源码构建、装载运行并追溯产物，动态链接不作为初期前置条件 |
 
 compiler runtime、原子库、C++ ABI 库与 unwinder 的组合需匹配实际工具链；这些层的职责和可选实现见 [Clang 工具链说明](https://clang.llvm.org/docs/Toolchain.html)。库的功能边界也不等于文件拆分：glibc 同时提供 ISO C、POSIX 和 GNU 扩展，且从 2.34 起将原 libpthread、libdl 等功能并入 libc。Casxi 记录线程或动态装载的 API/行为需求，不把这些历史名字逐个变成独立库交付项。[glibc 接口范围](https://sourceware.org/glibc/manual/latest/html_node/Introduction.html)、[glibc 2.34 合并说明](https://sourceware.org/pipermail/libc-announce/2021/000032.html)。
@@ -85,7 +86,19 @@ Lean/Lake 本地构建、运行、证明检查及依赖/插件联合流程统一
 
 桌面应用另需使用所选框架的真实程序验证开发工具链、动态依赖、GUI/文件/网络和生命周期；离屏演示或主机预览不能代替设备桌面应用支持。Linux 兼容测试与 Casxi 原生移植分别记录，重新编译成功不算未修改二进制通过。
 
-Go、Java 等额外语言运行时仍按后续产品需求决定。system/M07/T00 对每项依赖记录消费者、版本/配置、所需 API、OS/ABI 依赖、维护归属、上游测试及已知缺口。库的并行、分配与取消策略同时遵循 [CAS 与系统协同设计](cas-system-codesign.md)。
+Go 标准库与配套 runtime 是必需交付；Java 等其他语言运行时仍按后续产品需求决定。system/M07/T00 对每项依赖记录消费者、版本/配置、所需 API、OS/ABI 依赖、维护归属、上游测试及已知缺口。库的并行、分配与取消策略同时遵循 [CAS 与系统协同设计](cas-system-codesign.md)。
+
+### Go runtime 与系统边界
+
+Go 的 G/M/P 调度在 EL0 内运行，M 对应的系统线程、内存映射、可靠等待和进程回收仍由 Casxi 提供。`GOMAXPROCS` 只限定 Go 调度并行度，不能替代系统的 Job 累计 CPU/内存额度；GC worker、阻塞调用产生的线程以及 cgo 工作都必须归同一主体，不能复制预算。
+
+依赖审计固定 Go 编译器/runtime/标准库同一版本，记录源代码与本地工具摘要、公开包/API 与上游测试清单；native port 的 GOOS、arm64 汇编入口、TLS/g 寄存器和栈元数据须与编译器匹配。Go 内部 ABI 不等于 AAPCS64；C/Go FFI 经 cgo 桥接，不能把 goroutine 栈指针或 Go 堆指针当作可长期持有的 IPC/DMA 缓冲。
+
+需要实现堆 reserve/commit/decommit、栈增长/复制、栈扫描与写屏障、GC safe point/stop-the-world、异步抢占及 fault/signal 适配、线程 park/unpark、定时器与 netpoll。内核抢占只能让出 CPU，不能假称已经完成 Go 的 GC 安全停止。`debug.SetMemoryLimit` 是 runtime 软限制，不能替代系统配额。正常返回可运行 defer；强制杀进程不保证 defer/finalizer，系统仍须撤权、停线程、排空并回收。
+
+原生运行与未修改 Linux Go 程序分别验收；后者需要真实 mmap、线程/信号、futex、事件轮询、socket 等 Linux 语义，不以设置 `GOOS=linux` 代替。纯 Go 与 cgo 分列，cgo 的回调、外部线程、锁定线程、指针寿命及阻塞退出另测。网络/DNS/TLS 依赖 system/M12，插件依赖 system/M11，工具与 shell/进程依赖 system/M10；这些依赖不缩减完整标准库目标。
+
+先验证交叉构建的 Go 程序，板上 Go 工具链自举另记；上游测试、真实第三方程序、取消/OOM/进程故障后的重复回收，以及 Pi 5 1/2/4 核和满载交互均保留。主机 `GOMAXPROCS=1/4`、回环 TLS 与 Linux 交叉构建只提供参考。参考 [Go runtime 约束](https://go.dev/src/runtime/HACKING.md)、[GC 指南](https://go.dev/doc/gc-guide) 和 [工具链构建](https://go.dev/doc/install/source)。
 
 ## 现在需要纳入的系统契约
 
@@ -97,13 +110,13 @@ Go、Java 等额外语言运行时仍按后续产品需求决定。system/M07/T0
 | 文件与标准流 | 授权目录与进程内描述符表、路径/权限、EOF/短读写/seek、背压、服务死亡与关闭；bundle/tmpfs 先验证语义，持久性另验 |
 | 时间与随机 | 单调时钟和超时、挂钟及其不可用状态；标准库内部随机需求也纳入依赖审计，缺熵时按声明策略失败，不能用固定测试种子冒充系统熵源 |
 | ABI 与异常 | 用户态 Rust/C/C++ 调用约定及浮点 ABI 一致，独立于内核 softfloat；异常展开只在已支持的用户栈/ABI 边界内进行，不跨 SVC/IPC 或未经设计的 FFI |
-| 工具链与 sysroot | 固定编译器/库源码、补丁、头文件、启动对象、链接器、库与构建配置；Rust `std` 与编译器配套，C/C++ ABI runtime 配套；宿主工具和目标产物分离 |
+| 工具链与 sysroot | 固定编译器/库源码、补丁、头文件、启动对象、链接器、库与构建配置；Rust `std` 与编译器配套，C/C++ ABI runtime 配套；Go 编译器/runtime/标准库同版本并单独审计内部 ABI；宿主工具和目标产物分离 |
 
 最终常用线程/同步、文件/I/O 等能力为必需工作，不能以“暂时没有某个引擎需要”为由长期保留假实现。初期可用 `panic=abort`、静态链接和单线程程序建立切片；C++ 无异常配置必须标为受限配置，不能据此宣称一般 C++ 兼容。强制终止不执行可靠的用户析构，跨进程资源仍由系统服务回收。
 
 ## 源码移植与兼容承诺
 
-第一条交付路径是电脑上使用固定 Casxi 工具链交叉编译，再在 Casxi 用户态装载运行。开发者可以使用 Rust `std` 和常用 C/C++ 库；依赖 `cfg(unix)`、pthread、进程创建、shell、socket 或特定 OS 接口的项目仍需审计和移植。不得仅为让依赖编译而伪装 Linux target。
+第一条交付路径是电脑上使用固定 Casxi 工具链交叉编译，再在 Casxi 用户态装载运行。开发者可以使用 Rust `std`、常用 C/C++ 库和 Go 标准库；依赖 `cfg(unix)`、pthread、进程创建、shell、socket 或特定 OS 接口的项目仍需审计和移植。不得仅为让依赖编译而伪装 Linux target。
 
 完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态链接/插件、网络/TLS 和桌面框架全部必需，源码移植是先行路径。原生与 Linux 兼容目标分别构建和测试；Linux ABI 身份必须对应真实兼容实现，不能通过伪装 target 掩盖缺失语义。当前缺失接口应在构建期拒绝或按 API 契约返回明确错误，不返回假成功；错误返回表示能力尚未交付，不能据此关闭最终要求。
 

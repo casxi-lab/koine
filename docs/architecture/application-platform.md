@@ -12,7 +12,7 @@
 
 ## 用户空间标准库
 
-CAS 数学核心与 UI 采用普通 Rust `std` 用户程序；内核保持 `no_std`。三语言标准库、原生与 Linux ABI、通用 shell、动态库、网络/TLS 和桌面框架的技术边界统一见 [标准库支持](standard-library-support.md)。GUI 外壳不代替命令 shell，静态样例不代替完整兼容环境。
+CAS 数学核心与 UI 采用普通 Rust `std` 用户程序；内核保持 `no_std`。Rust/C/C++/Go 标准库、原生与 Linux ABI、通用 shell、动态库、网络/TLS 和桌面框架的技术边界统一见 [标准库支持](standard-library-support.md)。GUI 外壳不代替命令 shell，静态样例不代替完整兼容环境。
 
 ## 内核 ABI 与服务协议
 

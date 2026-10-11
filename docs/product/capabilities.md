@@ -69,7 +69,7 @@ CAP 编号用于稳定引用产品能力，不是 Git 仓库、Linear Project �
 ## casxi 自身的扩展目标
 
 - **CAP-21 形式化工作台**：源码编辑、目标/诊断、解析展开、证明对象检查、程序编译和运行分别接入。保存 checker、逻辑、公理/假设、库版本及资源结果；这是用户额外要求，不是 TI-Nspire 标配功能。具体系统保持待定。
-- **CAP-22 开放应用平台**：有版本的 syscall/SDK/服务协议、EL0/MMU/抢占、权限与配额、统一文档和 GUI 集成；必需提供 Rust `std`、C/C++ 标准库及配套用户态工具链，使 UI/CAS 可使用 `std`。完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架均为最终必需能力，支持 Lean/Lake 与其他桌面应用开发。最小闭环先走静态程序/源码移植，完整环境按 System 计划分别验收；版本和实现待选不等于目标可选，首版整机不关闭未完成项。详见 [ADR-0007](../decisions/0007-userspace-standard-libraries.md)、[应用平台设计](../architecture/application-platform.md) 与 [标准库支持](../architecture/standard-library-support.md)。
+- **CAP-22 开放应用平台**：有版本的 syscall/SDK/服务协议、EL0/MMU/抢占、权限与配额、统一文档和 GUI 集成；必需提供 Rust `std`、C/C++ 与 Go 标准库及配套用户态工具链，使 UI/CAS 可使用 `std`。完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架均为最终必需能力，支持 Lean/Lake 与其他桌面应用开发。最小闭环先走静态程序/源码移植，完整环境按 System 计划分别验收；版本和实现待选不等于目标可选，首版整机不关闭未完成项。详见 [ADR-0007](../decisions/0007-userspace-standard-libraries.md)、[应用平台设计](../architecture/application-platform.md) 与 [标准库支持](../architecture/standard-library-support.md)。
 
 - **CAP-23 多核与并行计算**：充分利用 Raspberry Pi 5 的全部 CPU 核心是必需目标；交付 SMP 调度/同步/内存回收、多个计算作业同时执行，以及适用计算的任务拆分。计算满载时保留 GUI/输入/停止预算，以同负载 1/2/4 核的耗时、吞吐、正确性与交互尾延迟验收。单核是阶段基线，具体算法并行度与引擎支持范围单独声明。见 [ADR-0006](../decisions/0006-required-multicore-parallelism.md)。
 
