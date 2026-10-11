@@ -87,3 +87,14 @@ P05 完整工程内存收据随后 COMPLETE：18,912 次观测、3,152 个案例
 首个 job 的只读证据在 `homelab-build-cas-profiler/progress/workstreams/software-delivery/private/cas-runner/first-monitor-run-38111843352/`。实际 Pod UID `8996ac6e-04c7-403d-b6fe-6e1642d1b60e` 的 imageID 完整摘要为 `9bb801b4a5e97524e57230def8f8e4477b85ed1899f80c8189b7b5866770cde1`，与已批准镜像一致；imagePullPolicy 为 `IfNotPresent`。runner 有 Pulling / Pulled 成功事件，但同摘要候选层可能已缓存，不宣称完整冷拉。`04:32:19 UTC` 读回 `/evidence` marker 为 `casxi-cas-performance-v1`、可用空间为 20,332,085,248 B；work 仍受 24 GiB emptyDir 配置限制。这是定时快照，不是执行峰值上界或正式容量资格。
 
 峰值调查将 128 B 增量定位为新增 `Limits` 字段令 `Context` 增大 32 B，再乘上下文向量的容量 4。正在验证的修复将 `call_frames` 向量头延迟到首次函数调用分配，工程布局 `Context 248 → 232 B`。证据保存在 `casxi-cas/v03-beta-performance/artifacts/context-layout-fix/`：`public-probe-build.json`、`public-candidate.txt` / `public-fixed.txt` 的 54 条函数边界结果与 work 完全相同；另列的生命周期观测保留首次函数调用 +24 B / +1 次分配、复用不重复增加、最终 drop 0 B。`algebra-probe.json` 与 `algebra-{candidate,fixed}-error_infinite_1.jsonl` 使用未改动的冻结 harness 和实际 debug 库，本机工程峰值为 `2,023 → 1,959 B`，相对原 1,895 B 基线仍增加 64 B（+3.38%）。这些是工程正确性/分配证据，不是原生时长或 Linux/strict 正式接受；无效旧 rlib 的 `stale-dev1-*` 探测不作为依据。修复源码移交及最终验证仍待后续记录，本检查点不宣称修复已交付。
+
+
+## 上下文修复集成与最终本地候选验证
+
+`2026-10-11 UTC` 追加，前述工程检查点及首次 monitor 失败完整保留。`call_frames` 延迟分配修复从源提交 `db2fbfe` 移交，在集成树为 `134b292ef7750e386483fee5af2f5b534ef82891`；当前最终本地候选 `0fb719a894ba60dfb3abb0a49cfe15959fc0b3d6`、工作树 clean，已推送至仍为 draft 的 PR #2。末次提交只将 `fixtures/release-work-contract.json` 的生产源码摘要更新为 `821c239483d704c64ed96bfb24a8c65aac3f43995273eb9b03663b51adcf76c3`；独立复核确认既有案例与预算/计量条款不变，没有新增豁免。
+
+新审计归档位于 `casxi-cas/v03-integration/artifacts/reviewed-work-lazy-context-final-01/review/`。`index.json` SHA-256 `689aebabbdbd1c59d080d06e43ce86cd7697fd807adfe7b645310264f3eb7eec`，`release_eligible_source: true`，`expected_contract` 与已跟踪文件逐字节一致；24 个案例的 144 条默认/紧预算结果与原证据相同，53 个归档文件的实际摘要独立核对 PASS。这是绑定新源码的计量审核，不将 development 证据改名为正式收据，也不替代完整性能资格。
+
+最终本地完整功能入口 `casxi-cas/v03-integration/artifacts/validation/20261011T051032.072880Z/summary.json` 为 PASS，SHA-256 `5a9905d8503b599a82bfa788303d0b2762e0c9686534f8d763ebaab022493690`；绑定上述 `0fb719a`、空 `git_status`、`source_unchanged: true` 及完整源码清单摘要 `97f2ff52446f6e7a622029e6cfa0f26c2f55a911e9944ca7541a51407de75ebb`。72 个命令全部 PASS，debug/release 各 400 项 Rust 测试和各 19 组独立参考通过；312 项工具测试完成，其中基础 discovery 的 1 项可选环境跳过保留，另行实际 SageMath/Giac 参考测试 7 项 PASS、无跳过。该收据授予本地功能结论，不授予新布局的 Linux 内存或严格时长结论。
+
+新 monitor [38113959136](https://github.com/erthoaers/casxi-cas/actions/runs/38113959136)（job `114395020972`）在本检查点已通过 Linux 功能检查、正在采样，最终原始收据与统计结果尚未完成。没有为记录更新访问集群或工作流，也没有在采样中运行额外负载。严格 Linux 验收仍为 NOT RUN，P05/P06 保持 IN PROGRESS，PR #2 仍为 draft；本轮后续结果须另行审核，不覆盖首次 `38111843352` 的 FAILED / 153 uncertainties。
