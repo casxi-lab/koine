@@ -58,3 +58,19 @@ Circle 固定源码的处理器把 INT_STAT 与软件使能掩码相交，Linux 
 源码复核发现：IRQ 通知绑定 supervisor，但现有等待机制只允许绑定线程消费，给另一个线程 WAIT capability 不能改变接收者。修正方案为通知绑定实际驱动，并增加不可变的 native-only closure 属性；两套通知 ABI 都检查该属性，保留普通通知原有关闭语义。主机组合测试覆盖真实接收、其他线程拒绝、WAIT-only 不得 SIGNAL、即使 ALL capability 也不得关闭 native 通知、原生关闭与引用回收。驱动还会在等待错误时输出调用编号和原始状态；此修正正在软件验证，尚未发布实机。
 
 会话 `artifacts/pi5-netboot-hardware/20261011T104315Z-cc5cfb0a/session.json` SHA-256 `f263a18600b524d8d3b9019a2a3e46575bb6526640b417de58b1570d7d0011bd`；`capture/raw.bin` SHA-256 `ac5fab669ab8a2ac4196cdac2c799596ac16234fc8bc29198d86c524e2a998da`。结束 OFF 为 `artifacts/pi5-relay/20261011T104419Z-f9d62bce/summary.json`。
+
+## 接收者修正与三次实机验收
+
+`c8a091f63be6227c43aa78ac1636ed6591158aa2` 将原生 IRQ 通知绑定驱动线程，同时以不可变对象属性保留原生关闭权；两套 ABI 都拒绝用户关闭，普通通知语义不变。软件收据 `artifacts/rp1-el0-validation/20261011T104903Z/acceptance.json`，SHA-256 `14be7be07f31331784337dca15016d389a9e986677200b432fa4ca0bdefa383e`：604 个提交源文件、767 Rust、5 固件、496 Python、九种构建、五次 QEMU / 十轮 UART 及两份 pseudo-TTY PASS。Pi 5 启动直接链 55,872/60,368 字节、异常 6,112/9,936 字节另加 304 字节帧；RP1 EL0 1,952/2,000 字节，限定栈 QUALIFIED、最坏界 NOT_PROVEN。
+
+同一冻结包 `artifacts/pi5-kernel-boot/20261011T105701Z-d815faee`，build-id `977fe7c277e5aa30a87b736c22988c789e1d8048`，三次独立网络冷启动全部 PASS。每次完成两个正常 owner 各四个 GPIO 边沿，第三 owner 在捕获且通知已消费、设备序列尚未消费时发生预期数据异常。合计 27 次真实 capture、24 次 consume、3 次故障 discard；六次正常交接、三次永久隔离和之后不可用检查通过。普通驱动协议与 GPIO 应答在 EL0；原生层负责路由、投递、权限和故障停止。
+
+聚合收据 `artifacts/pi5-netboot-hardware-validation/20261011T110122Z/acceptance.json`，SHA-256 `02999ca6ad37ad521c6f5ad290bb273e21203d8920ef6e98af75a6764f105400`。三轮源清单、软件/镜像、七文件 TFTP 发布、固件身份、UART 原始日志、32 条中断转换/轮和 OFF→采集就绪→ON→结束 OFF 顺序均核对。既有完整负载六轮、12 个新鲜 UART 挑战通过；RP1 共创建/回收 15 个任务、9 次 claim/release、27 次预算借用全部归还，36 次阻塞全部唤醒。每轮空闲量恢复至 8,583,102,464 字节，分配/域/ASID 归零，仅保留根进程/线程；定时器继续进展，unexpected/spurious 均零。
+
+| 会话目录 | 会话 SHA-256 | UART SHA-256 | 结束 OFF 目录 |
+| --- | --- | --- | --- |
+| `20261011T105716Z-b1939d20` | `e5e89ac15bd66a78362362032c47fc01e7bae57999e15a9c21a3764075cc1f62` | `2156dedd800efb8ec24a7c9969561361cde6e847c696bedfad5cd3a589499139` | `20261011T105822Z-d7109790` |
+| `20261011T105852Z-de5a332d` | `0bfb03885463780863e88209db77ec8f63e1c83d17e768f44c8a5df2e0ef38e3` | `40d56bae186d9b12f21b9e9698f22623ba27e1a9be5c4f4f56e80824c81c7c13` | `20261011T105958Z-5f2092d0` |
+| `20261011T105959Z-0fc76d60` | `e33605a5e8460916b5c02dd9bb1031f1367b0cc3014e4997b883a5baa5d0f693` | `d8b598fabffe13512579ea9f20754d8ad8cefd1220707802984a495879cd7bec` | `20261011T110105Z-d44fc94e` |
+
+以上关闭 `system/M04/T06` 的既定单核 PCIe/RP1/GPIO/设备 IRQ 范围，以及 `system/M06/T03` 已支持 UART/RP1 普通驱动交接；进入 T04。MSI/MSI-X、所有入站窗口和 bus mastering 保持禁用，首次 DMA 前仍另验停止/一致性/隔离与引用排空。单核固定夹具结果不覆盖 SMP、信号时序/示波器、完整性能、存储或更新。继电器无触点/电压反馈；最后 OFF 为 `artifacts/pi5-relay/20261011T110105Z-d44fc94e/summary.json`。备用卡仍在 Mac，未执行格式化或写卡。
