@@ -58,7 +58,7 @@
 | system/M06/T03 | COMPLETE | PASS | 已支持单核 UART/RP1 普通驱动在 EL0，唯一 owner/正常交接、通知权限、设备 IRQ、故障停机/排空/永久隔离及回收通过；[三次网络冷启动](../history/system/2026-10-11-rp1-interrupts.md)。栈 QUALIFIED、未启用 DMA，首次 DMA 的隔离/一致性/引用排空仍为前置门 |
 | system/M06/T04 | COMPLETE | PASS | [持久文件与块服务验收](../history/system/2026-10-11-persistent-files.md)：独立 EL0 文件/SD/VirtIO、15 次真实 QEMU 块启动、10 次 Pi 5 冷启动与 20 轮既有回归；六处断电、在途故障/取消/损坏及有界容量门通过。栈 QUALIFIED；不外推 Pi 5 DMA、缓存开启卡、SMP 或通用文件系统 |
 | system/M06/T05 | COMPLETE | PASS | [服务恢复验收](../history/system/2026-10-11-service-recovery.md)：版本化包/文档及权限分离，实际 ELF 健康确认/失败回退，五处断电后的字节恢复，保存→停算→排空→power-ready；26 次恢复模拟、八次新 Pi 5 冷启动。栈 QUALIFIED，不外推任意包安装或整机升级 |
-| system/M07/T00 | IN PROGRESS | QUALIFIED | 19 组固定源/索引、原始接口与测试/依赖输入清单、Go TestCheck 通过；语义关系、配置后的传递依赖与 target/CRT/sysroot 仍开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
+| system/M07/T00 | IN PROGRESS | QUALIFIED | 19 组固定源/索引、原始接口/测试清单、Go TestCheck 及 Rust 49 包/113 边离线依赖视图通过；语义关系、配置后的传递依赖与 target/CRT/sysroot 仍开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 109 项静态与 119 文件/569 处 unsafe/汇编清单、所有权/锁序/发布/预算契约、8 项协议测试通过；语义迁移/同步适配/弱内存及多核未验，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
 | system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、库与测试树清单及既有真实主机参考通过；完整选定库集、传递依赖和 PAL 语义审查开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |

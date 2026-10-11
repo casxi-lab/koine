@@ -36,3 +36,13 @@ unsafe/汇编/链接布局清单覆盖 119 个文件、569 处源码位置，与
 ## 后续条件
 
 按 [计划中的执行顺序](../../../plans/system.md#当前推进顺序) 继续。用户确认已有 HDMI 显示器和键盘/鼠标，可用于后续 E06；尚未连接或执行真实界面测试。CAS 功能/性能分支保持独立，集成时固定已验版本。当前没有依据采用新分配器、无锁结构或并行优化。
+
+## Rust 传递依赖复核
+
+本地 system 后续提交 `b16fc9af6d9e780d30285f2c7a1470863a8d65ae` 增加 `scripts/audit-rust-library.py`。Rust 1.99.0 上游 library 锁文件的 49 个包、113 条边均有唯一解析；30 个 registry 归档核对原 Cargo checksum，backtrace Git 子模块固定为 `d902726a1dcdc1e1c66f73d1162181b5423c645b`。记录源码/manifest/许可证输入，拒绝遗漏边、同名版本歧义、篡改下载、源目录额外文件和链接逃逸。五个外平台包未包含独立许可证文件，仍保留显式审查缺口，不推断可分发。
+
+实际离线 Cargo metadata 给出 std 的 bare-metal 15 包和 Linux unwind/backtrace 21 包视图。两者是 workspace 特性合并后的普通/构建依赖可达图；bare-metal 的 no-defaults 视图仍因其他成员带入 panic-unwind。因此不将它称为实际编译的最小 sysroot，也不据此宣称 Casxi 原生 backend 已存在。已核对的编译器/工作区 manifest 与固定来源一致；没有执行上游 build script 或目标代码。
+
+最终收据 `artifacts/rust-library-audit/20261011T230741.931938Z/summary.json`，SHA-256 `c0553d71bac5a156a528a253e76d07e2c9c181d937f03644d42477708b516ab8`；同目录 `validation.json` 绑定本次工具/锁/文档源字节。555 项 Python、8 个本地文档链接及空白检查通过。保留三次前序失败：首次命名工具链读取版本超过原 20 秒时限，第二次缺少 rust-src，第三次 std feature 参数前缀不适用于当前 manifest；使用仓库已安装且经同一精确 commit 检查的工具链和修正后的参数通过，没有放宽原时限。
+
+M07/T00 与 E07 仍为 IN PROGRESS / QUALIFIED。配置后的实际 target/PAL、完整语义测试映射、其他运行时/框架传递依赖和许可证义务尚未闭合；此处仅推进 Rust 库依赖输入子范围。新原生通道计时工作尚未验收，不继承本节仅工具变更的结果。
