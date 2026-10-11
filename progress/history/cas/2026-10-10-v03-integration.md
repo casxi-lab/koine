@@ -340,3 +340,10 @@ P05 最终组合、P06/T00–T04 beta 基准和 0.3.0 发布均未完成，P06/T
 受限读取的功能原件为 `validation/20261011T120552.506514Z/summary.json`，81,244 字节，SHA-256 `193bda0e064f3ad2b26a247de0371ecb9a9f60f3c85381a52a1275cc426305d7`：summary 报告 72 命令全部 exit 0 / PASS、源码未变，head / 442 文件 / manifest 与本次候选一致。此时仅核 summary 原字节与状态，完整日志、38 份参考收据和数学独立审核尚待终态原件，不能借用前次 strict 的已验成绩。一次 statvfs 快照得到总量 20,957,446,144、已用 6,435,930,112、free 14,521,516,032、UID 1001 可用 14,504,738,816 字节；这不是未来容量门 READY。没有全卷扫描、proof Pod、新性能或画像负载。观测窗口为 `12:22:14–12:23:45Z`，25 个原件 / 157,198 字节已保存于 homelab-build 的私有 `cas-runner/strict-38135554829-live-identity-01/`，包含复制回执的 26 项逐 SHA/大小回读通过；final seal SHA-256 为 `8a21daefb01d68df9f6ef4e126f874b3bd60c4cb5d9c768bb17fbe409cf4e6e1`。旧失败证据与 NOT_READY 模板未改。
 
 同次远端只读回读确认 main 未移动，v0.1.0 / v0.2.0 的标签对象仍为 `caa082ce67e922dcf3fa30101938264011dde496` / `62d13930654c718172f0856bd94d21b8049337d6`，没有 v0.3.0 标签。协调 PR #2 仍 OPEN / draft；本次只继续性能记录，P05 最终验收与 P06/T00–T04 beta 保持未完成，P06/T05–T06 仍归 0.4。
+
+
+## 第三次 strict 完成冻结并开始 v2 工程探测
+
+`2026-10-11T13:45:31Z` 双 API 回读同一 [strict 38135554829](https://github.com/erthoaers/casxi-cas/actions/runs/38135554829) / attempt 1 / job `114462485016`，head 仍为 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`。矩阵准备步骤于 `12:38:48Z` SUCCESS，advanced beta 参考及独立 hotspot 计划冻结步骤于 `13:42:44Z` SUCCESS；修复后的 v2 engineering cost 步骤同刻开始，当前 IN PROGRESS。这里记录的是工作流阶段完成与开始，不是完整冻结原件已经独立验收，也不声称成本探测 OBSERVED 或预算 READY。
+
+两个原始 API 文件及阶段快照已保存于组件 `artifacts/release-audit-preparation-38135554829/live-20261011T1344Z/`；snapshot SHA-256 `a0dc4c31a8e831b2b7aa04cbe21b842d6b882937fc6c5d41eaff5fd30a60877c`，其中保留原件 SHA/大小和运行中边界。全部时间/容量门、正式性能采集、完整数学/统计审核与销毁后的持久证据尚未取得；未重复 dispatch，未在 wrk-01 增加性能或画像负载，既有 NOT_READY 模板和旧失败证据保持原样。P05/P06 与 0.3.0 不结案，未建立新 tag。
