@@ -228,3 +228,54 @@ PR 提交前的新协调检查绑定 clean `a3f8b46ef68b0e8fa413df3e2a6d33b12000
 随后 `2625d297c5d1043088c426890410beac617b2dfe` 只修正性能状态表的一句话，将“最终组合功能待测”改为完整功能入口已通过、Linux 原始归档审计与正式性能资格待完成；128 份文档检查保持相同计数，暂存 diff 检查也再次 PASS。16 项跟踪测试仍明确绑定前一提交 `a3f8b46`，没有为单句修改重跑，三个校验脚本未改变。远端 PR 的 `statusCheckRollup` 回读为 `[]`，仅表明该回读没有检查项，不能登记为 GitHub CI PASS。
 
 CAS strict `38121567540` 继续采用上一节的运行阶段记录：完整功能、basic/work review 与矩阵准备已通过，advanced 参考/热点冻结仍在进行；本次协调发布没有重新读取或推进 runner，不新增性能结果。成本/容量、正式采样、RC 资格与本次删除后证明保持原未完成范围，P05/P06 不结案，P04 历史限定通过也不转记为当前 0.3 资格。本次追加只修改性能当前页与本历史页、检查后本地提交，尚未推送这一条追加记录；不修改 CAS 冻结源码、不合并 PR、不操作 Linear。
+
+
+## 第二次 strict 成本模型失败与准备原件核验
+
+`2026-10-11 UTC`（本地 `2026-10-11 America/Los_Angeles`）追加：[strict 38121567540](https://github.com/erthoaers/casxi-cas/actions/runs/38121567540) 的终态为 FAILURE，job `114421088238` 于 `10:07:38Z` 结束，run 最后更新于 `10:07:39Z`。实际 head 固定为 `0791b79b174ea5a2c9cc97505c5a0480d05565f0`、tree `d0401d65a9654c82e7a30df984e03114a6b4e93f`，baseline 为 `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`、tree `8aec23aa468952800605ab7994ac5eeceff22795`，release_version 保持 `0.3.0`。上面的运行中检查点原样保留；本节记录随后的实际终态。
+
+| 步骤 | 开始/完成（UTC） | 实际结果及边界 |
+| --- | --- | --- |
+| 12：完整功能与工具验证 | 08:11:00Z / 08:17:56Z | SUCCESS；72 命令及源码绑定收据已独立核验 |
+| 13：basic 与 work review 冻结 | 08:17:56Z / 08:20:45Z | SUCCESS；计划/准备档案完整性通过，正式 native 未运行 |
+| 14：两类矩阵面板与资源准备 | 08:20:45Z / 08:43:58Z | SUCCESS；Giac 修复通过实际路径，保留超时与资源拒绝 |
+| 15：advanced 参考与热点计划冻结 | 08:43:58Z / 09:46:18Z | SUCCESS；1,312 输入、两层计划已冻结，非正式性能完成 |
+| 16：advanced 工程成本测量 | 09:46:18Z / 10:06:11Z | FAILURE；成本 component 为 BLOCKED，固定每批执行期限未满足 |
+| 17：完整成本/容量门；18–21：正式采样 | 10:06:11Z 标记 skipped | NOT RUN；没有正式 primary/basic/core/matrix/advanced native 收据 |
+| 22–24：规范化、release manifest、资格判断 | 10:06:11Z | 实际执行 FAILURE；缺少前置正式输入，不能统称为未执行，也没有完成统计资格审计 |
+| 26–27：durable verify 与 Actions upload | 10:06:11Z / 10:07:34Z | SUCCESS；本次 runner 删除后独立 proof 尚未执行 |
+
+Actions 归档已解压至组件 `artifacts/github-strict-38121567540/`；原终态/API/失败步骤与 ZIP 下载快照保存在 `artifacts/github-strict-38121567540-metadata/terminal-01/`。功能原件 `validation/20261011T081100.492663Z/summary.json` SHA-256 为 `be2c963e33640992814816e11a1929b72138efc4f221c7b66fcec0c37bd6613d`，完整 source manifest 为 `a40f18bd16347a9f1e6f402c72e48f75564a604a8d7a6b2e50fc048c7f526d22`。72 条命令全为 exit 0，`functional_only`、全部参考、外部参考及 `source_unchanged` 均为 true；debug/release 分别实际通过 400 项 Rust 测试，Python 实际执行通过 315 项、另 1 个 setUpClass skip，单独真实 SageMath/Giac 7 项无跳过通过。38 份 debug/release 独立参考收据的摘要及 PASS、两份 PTY 收据/日志、所有功能 stdout/stderr 均已回读核对。
+
+独立来源核验直接读取固定 Git blob：候选全部 442 文件、基线全部 262 文件以及各自 tree/提交均与归档来源一致。advanced 中复制的功能 summary 与上述原件字节相同，`source.json` 同样逐文件匹配。此后父级已在 `fix/advanced-execution-budget` 开始修改成本工具与测试，属于新的修复工作；不得把当下 dirty 工作树与原运行冻结源码混为一谈，也不声称当前工作树仍 clean。此次核验未执行任何数学程序、编译、性能测量或 runner 操作。
+
+| 准备证据 | 已核对覆盖 | 未取得的结果 |
+| --- | --- | --- |
+| basic | 256 案例：128 full、128 API；Casxi/SymPy 共 512 supported 单元，index 1,852 文件引用逐哈希一致 | 计划 FROZEN；正式 native 未运行 |
+| core | 90 full 案例；Casxi/SymPy 共 180 supported 单元，index 1,852 文件引用逐哈希一致 | 计划 FROZEN；正式 native 未运行 |
+| reviewed work | 24 案例、144 raw 行，53 个索引文件摘要一致 | 不代替正式性能接受 |
+| 严格矩阵 | 32 独立矩阵、65 请求；8 批 A/B 与 12 批六实现参考计划，准备阶段两来源分配、生命周期、资源和 12 条取消命令均有 PASS 记录及已核对原件 | `collection.json` 仍为 COLLECTING；正式 native 与规范化 matrix index 未生成，不能记为 COMPLETE |
+| 历史完整矩阵 | 1,576 请求、两层/两来源 6,304 单元；预检 6,302 MEASURE、2 TIMEOUT，未报告错误答案或非法状态；默认/扩展验证状态计数合计 31,536，收据 COMPLETE 且 failures 为空，两个各 15,817 行原件摘要一致 | 超时、ResourceLimit 与 SingularMatrix 保留；未运行正式 native，不产生完整面板时长或六库比较 |
+| advanced | 1,312 输入、2,624 full/API 案例、92 子家族；1,312 full/API 一致性预检无失败；6,018 supported / 7,102 unsupported 单元，18 个热点计划；22,722 个索引文件引用逐哈希一致 | index FROZEN；92 子家族均 measurement NOT_RUN，正式 native/hotspot 未运行 |
+
+独立功能/准备核验 JSON 与成本静态分析 JSON 已原样归档至组件 `artifacts/github-strict-38121567540-metadata/independent-audit/`，附逐文件大小/摘要清单并回读一致；前者 SHA-256 为 `99f597a235471d89c3b071cfbc64fd46fec2ebe4c8c4b867dcfc993f25922e55`。本次共核对 basic/core/advanced/work 的 26,479 个索引文件引用，加功能及矩阵原件等为 26,711 个唯一 ZIP 文件；这是明确范围的档案完整性检查，不宣称已对 ZIP 全部 34,977 文件或全部数学证书完成新的重放。advanced 面板中每批 928 案例计划仅取 1 个慢样本，另 1,696 案例取 40 个；这些是冻结计划，不能当作已经产生的样本。strict 小矩阵面板与历史完整 1,576 请求面板始终分开。
+
+成本原件 `release-supplemental/advanced-budget-component.json` SHA-256 为 `6b07651c4951512b728181116864549bbdf5c1c75929073c9a109ddf7b829001`，记录 BLOCKED，原因是 conservative native batch estimate 超过 fixed collector batch deadline。冻结模型从 6,018 个 diagnostic 进程的相邻边界取全局最大间隔 `5.523412689 s`，按每个正式单元的批数和样本比例放大并乘保守因子，得出 bookkeeping `912,202.6524 s`（约 **253.39 h**）。连同 native 保守项后，每批估计 `120,848.9625 s`，超过既有 `7,200 s` 期限；`provisional_remaining_seconds=970817`，可执行 component 的 `remaining_seconds` 保持 null。253.39 h 是把 freeze 间隔外推到未来 collector 的工程模型误投影，不是 CAS 实测运行时长、数学算法回退、尾部判定或已验证的实际总预算；也不能把最大间隔直接删除并称为噪声来接受旧运行。
+
+当前已开始修复 `profile_advanced.py` / `advanced_execution_cost.py` 及其测试，分开冻结诊断、真实采集 bookkeeping 与完整进程成本，并准备两轮完整工程探测。新方案尚未完成验证；没有据此放宽 7,200 s 门、降低样本覆盖或赋予新模型 READY。本次旧运行保持工作流 FAILURE、正式证据 INCOMPLETE；`release-performance/qualification.json` 原件为 NOT_QUALIFIED / `raw_audited=false`（SHA-256 `fc829b9ae9983fc79bae30795ce2c75ee3ba3bd9b79c2aba12bf5fdb6c144152`），原因是正式 `receipt.json` 不存在。本次无正式 A/A 或 A/B 统计，因此既不重判此前 rational_sum_512 的 p95 FAILED，也不能宣称 dense_rational_8 风险已解决。
+
+P05 最终组合、P06/T00–T04 beta 基准和 0.3.0 发布均未完成，P06/T05–T06 仍归 0.4；未创建新 tag。本次只更新两份性能协调页，文档检查后留给父级审阅，不提交、不推送、不修改 Linear。成本修复的新源码与后续实验必须保留独立身份，不能替换这次失败证据。
+
+
+## 第二次失败 strict 的持久证据回读完成
+
+第二次 strict 的原 runner Pod/ER 自然删除、CAS 队列清空后，已在同一固定 `9bb801b4…` 镜像中运行临时只读证据 reader。该过程只核验散列与恢复 Git 源码，没有执行 CAS、参考数学、性能采样或完整资格重审。reader 的 UID 为 `ea05d118-b22e-480b-87f1-c6e35b9eca1e`，已于 `2026-10-11T10:29:38Z` 按精确 UID 清理并读回不存在；PVC/PV 的 UID、Bound 状态和绑定均未改变。
+
+- 持久卷 inventory 的 **35,019 文件 / 2,279,933,871 字节**全部核验通过。
+- 本地 Actions 的 **34,977 文件 / 2,273,552,177 字节**与删除后 PVC 清单逐文件大小、SHA-256 全匹配。另 **42 文件 / 6,381,694 字节**是仅在 PVC 留存的顶层参考及 PTY 输出，未宣称已有独立完整备份。
+- baseline/candidate 两个 bundle 均恢复到原工作目录，262/442 tracked 文件分别与固定 Git blob、tree、SHA 匹配；候选完整 source manifest 仍为 `a40f18bd…`。四个顶层文件的原读、导出和后读散列相同，恢复后再次核验源码与 clean 状态通过。
+- 前检遇到自动拓扑标签而停止的记录，以及完整报告传输在约 7.39 MB 发生 EOF 的记录均保留。随后仅允许已观察到的拓扑标签，并分块取回同一报告，按原 size/SHA 核对；没有重复采样或替换原失败档案。
+
+私有原件位于 homelab-build 的 `progress/workstreams/software-delivery/private/cas-runner/failed-strict-38121567540-durability-01/`。最终 `result.json` SHA-256 为 `de29186db05ddb38667258c23440e3863ed33f62ba0bef74dcd1ca1e0901c383`，状态为 FAILED_RUN_EVIDENCE_SURVIVAL_PASS，清理为 CLEANUP_PASS；完整取回报告 SHA-256 为 `459bd64a48a2a65018765793c4da5d70a0f375f65cb9d10d495f83610396b55a`。只读容量观察显示 evidence 卷对 UID1001 可用 `16,055,328,768` 字节（约 14.95 GiB），这是该时点观察，新运行仍须重新执行实际容量门。没有扩容或删除历史证据。
+
+本结论仅证明原 runner 消失后证据可读、源码可恢复及指定文件导出一致。strict `38121567540` 仍是 FAILURE / INCOMPLETE / NOT_QUALIFIED，完整 raw 数学审计、venv 恢复与成本重推保持 NOT RUN。两轮工程成本修复及新的 strict 尚未完成，P05/P06 与 0.3.0 不结案。
