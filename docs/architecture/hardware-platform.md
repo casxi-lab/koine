@@ -1,6 +1,6 @@
 # Raspberry Pi 5 平台契约
 
-板型决策见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md)，当前实物配置和已验证范围只在 [System 项目](../../progress/projects/system.md) 维护。本文定义约束，硬件工作由 [System 计划](../../plans/system.md) 分项验收。
+板型决策见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md)，当前实物配置和已验证范围只在 [System 项目](../../progress/projects/system.md) 维护。本文定义约束，硬件工作由 [System 计划](../../plans/system.md) 分项验收。开发夹具的 [无卡网络启动](pi5-network-boot.md) 与 [LCUS-1 电源控制](pi5-relay-control.md) 分别规定镜像发布、维护恢复和冷启动操作。
 
 ## 启动、地址与设备契约
 
