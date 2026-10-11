@@ -1,0 +1,38 @@
+# 接口清单、并发协议与后续实施顺序
+
+日期：2026-10-11（America/Los_Angeles）。续作基线为 system `9b4236bdcd33a931ae031d7abdb756ed6a8f87b4`、build `7db634c60e6680e9d5a8f943bd21740a5eb7ef47`。用户要求推进审计、E03、原生运行时和多核，真实应用接入后完成 E05/E06，并授权自行安排 Pi 5 测试。本记录是中间检查点，尚未完成全部目标；执行状态以 [项目页](../../projects/system.md) 为准。
+
+## 依赖和接口清单
+
+新增 system `docs/runtime-catalog-lock.json` 固定 19 个源包或 POSIX 索引的压缩字节、大小、来源和版本；已有 12 组参考之外补 Rust、CPython、MicroPython、Lean 和三个 Issue 8 索引。构建器把归档作为数据读取，不执行上游构建脚本或解出链接。
+
+清单含 163,349 条原始接口记录：4,501 个带版本的 glibc AArch64 导出、393 条全 ABI Linux 共同 syscall 表、156,971 条含历史版本/平台上下文的 Go API，以及 POSIX 的 1,243 个函数/数据名、86 个头文件和 155 个工具。这些不是去重后的 Casxi 支持接口；Linux 还需按 arm64 配置筛选，Go 还需处理 release contexts、别名和例外。107,991 条测试源码/夹具记录不是已注册或已执行用例数量。
+
+9,650 个词法测试关联只记 LEXICAL_CANDIDATE，153,699 条仍 UNMAPPED。Go 的 API 声明另关联 `cmd/api::TestCheck`；核对安装目录中 51 个 API/检查器源文件与固定官方源包一致后，真实主机 `TestCheck` 通过。它只证明上游声明检查运行，不证明 Go 在 Casxi 的运行时行为。
+
+Qt 的非标准 JSON 保留原始哈希与解析警告；`src/dbus/qt_attribution.json` 重复 `Version` 身份字段仍明确为审查缺口。初次严格解析失败的 `artifacts/runtime-catalog/20261011T221400.557982Z/failure.json` 保留。传递构建/许可证闭包、完整语义测试关系、实际 target/补丁和 sysroot 配方仍开放，M07/T00、M14/T00 与 E07 不结案。
+
+## 并发所有权与协议实现
+
+unsafe/汇编/链接布局清单覆盖 119 个文件、569 处源码位置，与逐文件 SHA-256 绑定。它补充原有 109 项静态清单，逐类列出每核/线程/进程/设备所有权与迁移义务；全部并行准入为 DENIED。词法扫描不覆盖宏展开、动态别名或弱内存证明，不能代替逐项语义迁移审查。
+
+`src/smp/` 实现唯一执行 claim、预留后结算的严格父预算总账，以及停止→失效→引用/设备排空→回收的状态协议。取消保留未确认执行；迁移/同步转借保留原预算源，陈旧或重复结算失败，超支全额记债；回收目标集冻结后不会因掉核/超时缩小。实际适配器仍须在一个事务中协调所有祖先账本、上下文、调度和原生权限。
+
+8 项主机测试覆盖上述协议，含四核停止顺序与失效确认顺序的 24×24=576 对排列。没有启动第二颗 CPU、执行跨核 TLBI、迁移实际线程或回收真实并发页。M08/T00/T01–T04、E01/E02/E04 的硬件/弱内存门保持开放。
+
+## 验证和提交
+
+本地 system 提交：`f29f5dbd6caec4f1e7b9abb6b6ef5cb364c9b883`（接口与依赖输入清单）、`662b65a7ece59c79587505b0560fc85dc7842f2c`（执行、预算和确认回收协议）。
+
+- 软件收据：`artifacts/audit-protocol-validation/20261011T223706.765941Z/summary.json`，SHA-256 `a78e8f5afcfd92b6da99e6886facf327c24409215d74211546fa43ec6a395d27`；12 项命令全部 PASS。
+- 844 项 Rust 测试 PASS，6 项显式固件夹具未运行；550 项 Python、格式、主机/目标 lint、构建、参考清单和两种状态清单检查通过。
+- QEMU `artifacts/qemu-bootstrap/20261011T224314.415112Z-virt/summary.json`：三次启动、每次两轮原有集成负载通过；ELF SHA-256 `85839bf7699c5926807aefbd47735e132db9eb72c845a84d3a47d5f760630d50`，build-id `f8f38abdf297cf0cf32759adb3046905f5dba2d1`。它不执行尚未接入的 SMP 协议。
+- 最终接口收据：`artifacts/runtime-catalog/20261011T223906.324536Z/summary.json`，SHA-256 `ead867e0ecf1afc9c3c782a56493213fada13c9a5f1fe4ff44c6be1d4f2d6109`。
+- Go API 检查：`artifacts/go-api-audit/20261011T223916.610323Z/summary.json`，SHA-256 `8010004fac7e2c63a538e22739b8aaf02f2c6c739cf1d1d2b379768f84c65f0f`。
+- 提交后的 `acceptance.json` 与上述软件收据同目录；756 个已提交文件和完整路径集合与验证输入逐字节一致，SHA-256 `e5d91d0c5372f01a6586c0a395b17fdc28859eb8a5a4b11dee7f345fbe525dc7`。completed_checks=PASS，整体 QUALIFIED。
+
+本轮修改的五份 system 技术文档中 22 个本地链接通过，空白检查通过。没有新增 TFTP 发布、继电器操作、存储卡读写或 Pi 5 验收；既有物理结果保持绑定其原制品。没有合并、推送或更新 Linear。
+
+## 后续条件
+
+按 [计划中的执行顺序](../../../plans/system.md#当前推进顺序) 继续。用户确认已有 HDMI 显示器和键盘/鼠标，可用于后续 E06；尚未连接或执行真实界面测试。CAS 功能/性能分支保持独立，集成时固定已验版本。当前没有依据采用新分配器、无锁结构或并行优化。

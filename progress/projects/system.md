@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-11（America/Los_Angeles）；新增 [Go/依赖参考与启动数据](../history/system/2026-10-11-go-startup.md)；既有运行时主机参考、并发准入契约与 E03 测量基础，六次同镜像 Pi 5 冷启动通过，见 [运行时与通道记录](../history/system/2026-10-11-runtime-foundations.md)。`system/M06/T00–T05` 已按既定顺序完成当前单核基础服务门，八次新候选 Pi 5 冷启动、十六轮回归及更新/关机恢复 PASS；M06 为 COMPLETE / QUALIFIED，限定栈最坏界 NOT_PROVEN，见 [恢复验收](../history/system/2026-10-11-service-recovery.md)。
+- 更新时间：2026-10-11（America/Los_Angeles）；新增 [审计清单与并发协议](../history/system/2026-10-11-audit-protocols.md)，仍为未接入目标的部分范围；既有 [Go/依赖参考与启动数据](../history/system/2026-10-11-go-startup.md)；既有运行时主机参考、并发准入契约与 E03 测量基础，六次同镜像 Pi 5 冷启动通过，见 [运行时与通道记录](../history/system/2026-10-11-runtime-foundations.md)。`system/M06/T00–T05` 已按既定顺序完成当前单核基础服务门，八次新候选 Pi 5 冷启动、十六轮回归及更新/关机恢复 PASS；M06 为 COMPLETE / QUALIFIED，限定栈最坏界 NOT_PROVEN，见 [恢复验收](../history/system/2026-10-11-service-recovery.md)。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
@@ -18,8 +18,8 @@
 | system/M04 | IN PROGRESS | QUALIFIED | 有限探针、完整内核/RAM/cache、内部 PCIe 与 RP1 BAR/SYSINFO、GPIO17/27 临时回环均有三次冷启动通过；RAM 限边界采样，UART/RP1 EL0 交接及设备 IRQ 已通过；T07 板级诊断未完成 |
 | system/M05 | COMPLETE | QUALIFIED | T00–T11 既定单核范围完成，软件门及新候选三次实机冷启动/六轮完整回归 PASS；追踪/溢出与真实计数器入口通过。限定栈审查 QUALIFIED、最坏界 NOT_PROVEN；PERF-01 完整物理比较及 SMP 另验 |
 | system/M06 | COMPLETE | QUALIFIED | T00–T05 既定单核范围完成；EL0 服务/驱动/持久文件与有界更新恢复通过软件及实机门。八次新冷启动、五处断电、两次正常关机 PASS；栈最坏界 NOT_PROVEN，通用包分发、SMP/完整运行时另验，见 [恢复验收](../history/system/2026-10-11-service-recovery.md) |
-| system/M07 | IN PROGRESS | QUALIFIED | T00 新增 Go 标准库/runtime 主机参考和 12 组源版本/测试入口；argv/envp 编码器为 T01 前置原型，完整接口/上游测试矩阵仍开放，目标 CRT/sysroot/std 运行 NOT RUN |
-| system/M08 | IN PROGRESS | QUALIFIED | T00 已定义事务锁/锁序、唯一执行、跨核发布/总预算/停止失效回收契约，并检查 109 个静态定义；完整 unsafe 迁移审查和同步实现未完成，SMP 运行 NOT RUN |
+| system/M07 | IN PROGRESS | QUALIFIED | T00 新增 19 源包/索引及原始接口/测试/依赖输入清单，Go 上游 API 检查通过；语义映射、传递依赖及目标配置未闭合，CRT/sysroot/std 运行 NOT RUN |
+| system/M08 | IN PROGRESS | QUALIFIED | T00 补充 119 文件/569 处 unsafe、汇编与布局义务，执行/预算/确认回收协议通过主机测试；尚未迁移真实共享状态或启动次核 |
 | system/M09 | PLANNED | NOT RUN | 文档、作业与 GUI 桥接；实现/运行验收未开始 |
 | system/M10 | PLANNED | NOT RUN | POSIX/GNU、shell 与 Linux 兼容；实现/运行验收未开始 |
 | system/M11 | PLANNED | NOT RUN | 动态装载与插件；实现/运行验收未开始 |
@@ -58,9 +58,9 @@
 | system/M06/T03 | COMPLETE | PASS | 已支持单核 UART/RP1 普通驱动在 EL0，唯一 owner/正常交接、通知权限、设备 IRQ、故障停机/排空/永久隔离及回收通过；[三次网络冷启动](../history/system/2026-10-11-rp1-interrupts.md)。栈 QUALIFIED、未启用 DMA，首次 DMA 的隔离/一致性/引用排空仍为前置门 |
 | system/M06/T04 | COMPLETE | PASS | [持久文件与块服务验收](../history/system/2026-10-11-persistent-files.md)：独立 EL0 文件/SD/VirtIO、15 次真实 QEMU 块启动、10 次 Pi 5 冷启动与 20 轮既有回归；六处断电、在途故障/取消/损坏及有界容量门通过。栈 QUALIFIED；不外推 Pi 5 DMA、缓存开启卡、SMP 或通用文件系统 |
 | system/M06/T05 | COMPLETE | PASS | [服务恢复验收](../history/system/2026-10-11-service-recovery.md)：版本化包/文档及权限分离，实际 ELF 健康确认/失败回退，五处断电后的字节恢复，保存→停算→排空→power-ready；26 次恢复模拟、八次新 Pi 5 冷启动。栈 QUALIFIED，不外推任意包安装或整机升级 |
-| system/M07/T00 | IN PROGRESS | QUALIFIED | 真实 std/C/C++/Go/CAS 参考和缺口表；12 组新增源版本及套件入口已固定，完整接口/测试映射、传递依赖和目标构建仍开放，见 [Go 与启动数据](../history/system/2026-10-11-go-startup.md) |
-| system/M08/T00 | IN PROGRESS | QUALIFIED | 所有权、锁序、缓存准入、总预算与停止/TLBI/回收契约及 109 项静态清单通过；完整 unsafe 迁移审查、同步原语和多核验证未完成，见 [并发准入记录](../history/system/2026-10-11-runtime-foundations.md) |
-| system/M14/T00 | IN PROGRESS | QUALIFIED | 固定 MicroPython/CPython、Lean/Lake/Init/Std/本地依赖、工具与符号观察；完整引擎库集和 PAL 依赖审计仍开放，见 [引擎参考](../history/system/2026-10-11-runtime-foundations.md) |
+| system/M07/T00 | IN PROGRESS | QUALIFIED | 19 组固定源/索引、原始接口与测试/依赖输入清单、Go TestCheck 通过；语义关系、配置后的传递依赖与 target/CRT/sysroot 仍开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
+| system/M08/T00 | IN PROGRESS | QUALIFIED | 109 项静态与 119 文件/569 处 unsafe/汇编清单、所有权/锁序/发布/预算契约、8 项协议测试通过；语义迁移/同步适配/弱内存及多核未验，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
+| system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、库与测试树清单及既有真实主机参考通过；完整选定库集、传递依赖和 PAL 语义审查开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |
 
 ## 协同实验状态
@@ -70,15 +70,17 @@
 | 实验 | 已有结果与尚缺范围 |
 | --- | --- |
 | E01 | 有界串行模型、单核共享等待与生命周期门通过；双核交错、弱内存与 SMP 集成未完成 |
-| E02 | 单核同步预算的唯一来源/归还通过；严格跨核总账和每核额度包对照未完成 |
+| E02 | 单核同步预算门通过；新增严格跨核预留/结算/转借/债务协议主机测试，尚未接入并发调度；严格总账与每核额度包实测对照未完成 |
 | E03 | 创建→准备→传输→完整回收的 schema 2 与 A/A 聚合器已实现；修正 UART 夹具后六次独立冷启动、每次两轮预热及两轮测量 PASS，原失败保留；固定 16 字节同镜像基线不关闭正式 payload/批量/负载 A/B |
-| E04 | 已形成锁序、停止/TLBI 确认和引用排空契约；并发页表与回收方案对照未运行 |
+| E04 | 停止/失效/排空协议通过 576 对四核确认顺序与失败/陈旧确认测试；未执行真实 shootdown 或并发页表回收，方案对照未运行 |
 | E05 | 本次真实 CAS 四 worker 只作为 std 依赖消费者；不代表 Job arena/worker 缓存或目标分配器性能验收，独立 CAS 性能状态见 CAS 项目页 |
-| E06 | Pi 5 1/2/4 核与真实 CAS/UI 满载交互尚未运行 |
-| E07 | 真实 Rust/C/C++/Python/Lean/Lake/CAS 主机参考通过；完整依赖审计、Linux 程序与设备本地编译/运行/检查仍开放 |
+| E06 | Pi 5 1/2/4 核与真实 CAS/UI 满载交互尚未运行；用户确认已有 HDMI 显示器和键盘/鼠标，后续再接线验收 |
+| E07 | 真实 Rust/C/C++/Go/Python/Lean/Lake/CAS 主机参考及固定原始接口清单通过；Go 上游 API 检查通过，完整语义/传递依赖审计、Linux 程序与设备本地编译/运行/检查仍开放 |
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
+
+`feat/runtime-foundations@662b65a7ece59c79587505b0560fc85dc7842f2c` 完成固定来源清单和安全 Rust 协议切片；844 Rust、550 Python、三次 QEMU 通过，756 文件提交后与验证输入一致。完整审计和实际 SMP/CRT 尚未闭合，见 [本轮证据及边界](../history/system/2026-10-11-audit-protocols.md)。后续采用 [当前推进顺序](../../plans/system.md#当前推进顺序)。
 
 `feat/runtime-foundations@55be56b6e2fc1d34dd6346a574855e89f952b4e5` 新增真实 Rust/C/C++/Python/Lean/Lake/CAS 主机消费者、109 项静态定义及并发所有权契约、通道全生命周期计时和 UART 终止诊断。修正后的同一镜像完成六次 Pi 5 网络冷启动。最终软件门绑定 726 源文件：829 Rust、532 Python、五次固定计时模拟和 26 次宿主块恢复启动通过；随后主机采集/profile 变更未改原生镜像。十九项检查有成功记录，整体 QUALIFIED；宿主时钟/结算失败保留开放、栈最坏界未证明。当前仅本地提交；M07/T00、M08/T00、M14/T00 的完整审计/目标实现仍开放，完整 E03/E07 与目标 std/SMP 不由本批次关闭，详见 [运行时与测量记录](../history/system/2026-10-11-runtime-foundations.md)。
 
@@ -169,6 +171,8 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 5. M01 宿主计时与结算诊断继续开放：本轮记录运行时时钟保护及结算断言失败，具体错误值未输出。后续须保留原 TCG 配置并记录错误枚举/计数器，分别定位根因；固定单线程配置的通过不关闭该问题，也不放宽块 I/O 截止。
 
 ## 证据索引
+
+- [接口清单与并发协议](../history/system/2026-10-11-audit-protocols.md)：来源/测试/依赖输入、unsafe 义务和未接入目标的跨核协议。
 
 - [Go 标准库目标、依赖参考与原生启动数据](../history/system/2026-10-11-go-startup.md)：固定上游输入、Go 主机消费者及未接入的 CRT 数据契约。
 
