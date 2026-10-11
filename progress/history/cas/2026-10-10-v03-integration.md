@@ -279,3 +279,16 @@ P05 最终组合、P06/T00–T04 beta 基准和 0.3.0 发布均未完成，P06/T
 私有原件位于 homelab-build 的 `progress/workstreams/software-delivery/private/cas-runner/failed-strict-38121567540-durability-01/`。最终 `result.json` SHA-256 为 `de29186db05ddb38667258c23440e3863ed33f62ba0bef74dcd1ca1e0901c383`，状态为 FAILED_RUN_EVIDENCE_SURVIVAL_PASS，清理为 CLEANUP_PASS；完整取回报告 SHA-256 为 `459bd64a48a2a65018765793c4da5d70a0f375f65cb9d10d495f83610396b55a`。只读容量观察显示 evidence 卷对 UID1001 可用 `16,055,328,768` 字节（约 14.95 GiB），这是该时点观察，新运行仍须重新执行实际容量门。没有扩容或删除历史证据。
 
 本结论仅证明原 runner 消失后证据可读、源码可恢复及指定文件导出一致。strict `38121567540` 仍是 FAILURE / INCOMPLETE / NOT_QUALIFIED，完整 raw 数学审计、venv 恢复与成本重推保持 NOT RUN。两轮工程成本修复及新的 strict 尚未完成，P05/P06 与 0.3.0 不结案。
+
+
+## advanced 执行成本修复与完整功能验证检查点
+
+2026-10-11，第二次 strict 失败后的成本工具修复已提交为 `7bbdabb28e61de9fccac1075f49b1881a5254b4f`（tree `14d056fe8a4b307cc47ee31f8d9a8aa235e999d7`），分支为 `fix/advanced-execution-budget`，[CAS PR #4](https://github.com/erthoaers/casxi-cas/pull/4) 已建立。此次只改 `docs/advanced-profiling.md`、`scripts/advanced_execution_cost.py`、`scripts/profile_advanced.py` 及两份对应测试；Rust 生产实现、冻结基线和正式采样门限不变。
+
+新方案保留 freeze 的诊断及其原外推值，但不再用全局最大诊断间隔推算每个未来采集请求。独立工程探测须完成两轮全部 supported 案例/层/参考实现，使用冻结的样本数、迭代数、实际 collector 校验和写盘路径；模型逐单元采用两轮较大的完整间隔，并保留轮内单元之外的时间、首次慢调用及原始记录。工程观测不进入正式统计，也不减少正式平衡批次。完整探测或身份重验失败仍阻止预算 READY，固定 7,200 s 单批期限未放宽。此处记录已提交的实现和本地验证，不声称 Linux 全量工程成本已经测得。
+
+完整功能原件在组件 `artifacts/validation/20261011T103925.429163Z/summary.json`，SHA-256 为 `c669630593eab2fc4e727e926e2733c542fda72ce9c7183023f6fd37f7630b67`。该次 macOS arm64 完整入口 **72 条命令全部 PASS**，`functional_only`、全部参考、外部参考和 `source_unchanged` 均为 true。debug/release 各通过 400 项 Rust 测试；38 份独立参考收据摘要已核对；profiling 339 项测试通过，另有 1 个可选 setUpClass skip；真实 SageMath/Giac 7 项另行运行、无跳过通过。
+
+验证发生在提交前，summary 正确保留 `git_head=0791b79b174ea5a2c9cc97505c5a0480d05565f0` 和上述五文件 dirty 状态，不能改称 clean `7bbdabb` 上的运行。验证期间 442 个源码文件未变，完整 manifest 为 `cc6d4e90dcb841455628f64059a5430dccd38ed59a7a1d9e54a426ef93b1c631`；随后已独立将全部 442 个路径及 SHA-256 与固定 `7bbdabb` 的 Git blob 逐项比较，并核对 tree，全部匹配。该关联证明已提交修复与本次功能验证的源码字节一致，未借用旧 strict 的来源或成绩。
+
+新 PR monitor [38133656744](https://github.com/erthoaers/casxi-cas/actions/runs/38133656744) 在此检查点为 **QUEUED / 未验收**。新 v2 Linux 两轮完整工程探测、后续完整 strict 和新版本发布均为 **NOT RUN**；没有新的性能接受、成本 READY 或 RC 资格。旧 strict `38121567540` 的 FAILURE / INCOMPLETE / NOT_QUALIFIED 及此前监控的 FAILED / INCONCLUSIVE 均保留，旧持久证据和封存档案未修改。P05 最终性能与 P06/T00–T04 beta 仍未完成，P06/T05–T06 首轮优化仍归 0.4，未建立 `v0.3.0` tag。本检查点只更新两份协调页并作本地文档提交，暂不推送，也不修改协调 PR #2 的正文。
