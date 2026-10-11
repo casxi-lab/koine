@@ -2,10 +2,12 @@
 
 - 更新时间：2026-10-10（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。
 - 定义见 [性能计划](../../plans/cas-performance.md)，负载/实验规则见 [检测与优化方法](../../plans/cas-performance-next.md)，旧别名见 [编号映射](../../plans/cas-id-migration.md)。
-- 当前性能交付目标为 **0.3.0**，集成候选包已为 `0.3.0`（未发布、未取得 RC 资格）；分支 `release/v0.3.0` / `dfdb3b6`，P05 的 primitive-content 分流与预算工具已从 `perf/v03-optimization` 合入。0.2.0 冻结于 `1fb3165`。P04 实测源码仍为 `988dc2d`，组合对照 `6e18830`，原始包号与测量身份保留；版本归属已修正，已在本地集成工作树合入固定后续功能，最终组合验证尚未完成；见 [版本修正](../history/cas/2026-10-10-performance-version-03.md) 与 [根验收](../history/cas/2026-10-10-p04-p05-completion.md)。
-- P03 历史采用组合 `7e08e1d` 保持原身份；有限域缓冲、宽度比较与仅用于二分/细化的整数符号已移植至冻结 0.2 功能基点之上的性能分支，作为 0.3.0 待整合改动。完整移植的两项默认 count 失败促使 Sturm 恢复有理求值；旧 strict/A/A 结果和本轮 65 项紧 work 边界新增拒绝均保留，收益不累加。
-- P04 已 COMPLETE / QUALIFIED：接受端点复用，拒绝另五个原型；最终组合 full 细化 p50 改善中位数 36.90%，分配减少 36.05%，默认无新增失败、峰值不增加，局部 API/尾部回退保留。用户已授权继续完成 0.3.0；P05 从原检查点恢复，P06 的 beta 基准工具正在建立，P05 原冻结分流计时已完成但原峰值门失败，新 primitive-content 分流已通过 12,608 条数学/默认资源记录，18,912 条独立分配完成，3,152 对峰值均不超过基线；P06 工具已合入，正式基准尚未开始。
+- 当前性能交付目标为 **0.3.0**，集成候选包已为 `0.3.0`（未发布、未取得 RC 资格）；分支 `release/v0.3.0` / `ef636fbd1471c2ba304bb4d8fc1b83816fe297fc`（clean），P05 的 primitive-content 分流与预算工具已从 `perf/v03-optimization` 合入。0.2.0 冻结于 `1fb3165`。P04 实测源码仍为 `988dc2d`，组合对照 `6e18830`，原始包号与测量身份保留；版本归属已修正，已在本地集成工作树合入固定后续功能，最终组合完整功能验证 `20261011T040817.346598Z` 已 PASS（72 命令，debug/release 各 399 Rust 测试及各 19 组独立参考），最终 Linux 严格性能与 RC 资格尚未取得；见 [版本修正](../history/cas/2026-10-10-performance-version-03.md) 与 [根验收](../history/cas/2026-10-10-p04-p05-completion.md)。
+- P03 历史采用组合 `7e08e1d` 保持原身份；有限域缓冲、宽度比较与仅用于二分/细化的整数符号已移植至冻结 0.2 功能基点之上的性能分支，已作为 0.3.0 候选改动合入。完整移植的两项默认 count 失败促使 Sturm 恢复有理求值；旧 strict/A/A 结果和本轮 65 项紧 work 边界新增拒绝均保留，收益不累加。
+- P04 已 COMPLETE / QUALIFIED：接受端点复用，拒绝另五个原型；最终组合 full 细化 p50 改善中位数 36.90%，分配减少 36.05%，默认无新增失败、峰值不增加，局部 API/尾部回退保留。用户已授权继续完成 0.3.0；P05 从原检查点恢复，P06 的 beta 基准工具已实现并合入，P05 原冻结分流计时已完成但原峰值门失败，新 primitive-content 分流已通过 12,608 条数学/默认资源记录，18,912 条独立分配完成，3,152 对峰值均不超过基线；P06 正式基准尚未开始。
 - 发布生命周期按相邻三个 minor 安排功能 alpha、详细基准 beta 和首轮优化成熟；0.2 新功能的基准目标为 0.3、首轮优化目标为 0.4。发布检测与 Homelab runner 最终实现 `3557dfe` 已完成真实 CI，28 步/97 项 Python PASS，58 份 CPU 观测完整；独立持久卷跨 runner 销毁恢复按原运行身份通过。最终 monitor 保持 COMPLETE / MONITOR_ONLY，统计 **FAILED（1 failure / 111 uncertainties）**，不能视作性能 PASS 或 RC 资格；此前观测缺失和修复前运行结果保留。基础设施已由 PR #1 合入远端 main `0e4f810`，树与最终实测源码一致；完整来源、边界和收据见 [发布与 CI 记录](../history/cas/2026-10-10-release-lifecycle-and-ci.md#homelab-实际运行观测修复与受限验收2026-10-10)。
+- 完整性能 runner 镜像已按批准摘要正式发布为 GAR `v0.1.1@sha256:9bb801b4…`，全部 17 层独立回读、受限 runtime 与临时资源清理 PASS；PR #125/#149 已合并，Helm revision 2 / ACTIVATION_PASS，新 scale set 的镜像与环境摘要一致。PVC 20 GiB/work 24 GiB 保持不变；实际 runner Pod、imageID、marker 与可用空间仍待首个 job 验证，不能记为冷拉通过。此结果不授予 CAS 性能或 RC 资格，证据见 [本轮接续](../history/cas/2026-10-10-v03-integration.md#最终组合验证与完整-runner-正式发布检查点)。
+- 同一候选 `ef636fb` 已推送并建立 [CAS PR #2](https://github.com/erthoaers/casxi-cas/pull/2)；首次新候选 monitor [38111843352](https://github.com/erthoaers/casxi-cas/actions/runs/38111843352) 在交接时 QUEUED，尚无结果，严格 Linux 验收 NOT RUN。monitor 与严格资格继续分开。
 - P04 验收协调起点 `34175809cfbc7ddb54644f7e590f20e546cd6050`；实现和原始证据位于独立 CAS 工作树，本仓保存限定结论。后续功能提交需独立整合与组合回归，不能沿用旧时长。P04 当次未执行远程发布或 Linear 同步；此次历史标签与 CI 分支的独立发布见上述记录，不改变旧成绩。
 
 ## 里程碑状态
@@ -17,8 +19,8 @@
 | cas/P02 | COMPLETE | PASS | 56 组独立语料、原生与分配各 33,600 次观测、800 次运行中取消及 14 份真实函数栈；形成优化次序，仅主机画像 |
 | cas/P03 | COMPLETE | QUALIFIED | 三项工程采用与组合回归完成，T16 PASS，建立最新功能基点上的 116 项新基线；历史 strict 失败和 A/A 证据不足保留，采用不代表所有负载非退化，公共分母仍排除 |
 | cas/P04 | COMPLETE | QUALIFIED | 路径/热点、六个独立原型、采用/拒绝与冻结功能基点上的组合全负载验收完成；交付归属 0.3.0；仅端点复用进入默认，65 项紧 work 拒绝及局部 API/p95 回退保留，见 [根验收](../history/cas/2026-10-10-p04-p05-completion.md) |
-| cas/P05 | IN PROGRESS | QUALIFIED | 首轮行列式采用及扩展资源/生命周期、六实现比较、三个 v1 候选实验完成；分流 Bareiss 重复计时、补充取消及最终矩阵组合正在恢复，见 [检查点](../history/cas/2026-10-10-p04-p05-completion.md) |
-| cas/P06 | IN PROGRESS | NOT RUN | F10–F23 已有功能移交，分批基准语料、真实 API/完整请求与参考适配正在实现；正式性能批次 A/B/C 尚未执行；矩阵及全功能正确性回归不代替性能覆盖，见 [计划](../../plans/cas-performance-next.md) |
+| cas/P05 | IN PROGRESS | QUALIFIED | 首轮行列式采用及扩展资源/生命周期、六实现比较、三个 v1 候选实验完成；原分流工程计时/分配已收齐，新 primitive-content 分流及最终组合功能 PASS；最终 Linux 资源/性能资格待执行，见 [检查点](../history/cas/2026-10-10-p04-p05-completion.md) |
+| cas/P06 | IN PROGRESS | NOT RUN | F10–F23 已有功能移交，1,312 请求语料、真实 API/完整请求、参考适配与原始审核工具已合入；最终 Linux 正式性能批次 A/B/C 尚未执行；矩阵及全功能正确性回归不代替性能覆盖，见 [计划](../../plans/cas-performance-next.md) |
 
 ## 已执行任务
 
@@ -67,7 +69,7 @@ P04 的全部有限实验与组合移交已完成，证据见 [根验收与矩�
 
 ## 下一步
 
-完成 P05 的冻结分流实验、补充资源/取消与最终矩阵组合；完成 P06/T00–T04 作为 0.2 功能在 0.3 的 beta 基准责任，P06/T05–T06 首轮优化仍归 0.4。将固定矩阵功能 `0c5f0c5`、既有根/矩阵采用与 `main@0e4f810` 的发布基础设施整合，补齐源码绑定的详细基准/参考与 alpha 分阶段门禁，再执行实际候选资格。旧 FAILED/INCONCLUSIVE 保留，不以重复监测替代受控调查或 RC 验收。新进展与测量排期统一见 [0.3 接续记录](../history/cas/2026-10-10-v03-integration.md)。
+最终组合全部功能/参考验证和新 runner 配置启用已通过；先验证首个实际 job 的镜像、挂载及容量，再在同源 Linux 环境冻结 P05 最终矩阵和 P06/T00–T04 的 beta 计划，通过完整执行预算后串行采集与重新审核。固定矩阵功能 `0c5f0c5`、根/矩阵采用和 `main@0e4f810` 的发布基础设施已在本地集成；工具具备不代替实际候选资格。P06/T05–T06 首轮优化仍归 0.4。旧 FAILED/INCONCLUSIVE 保留，不以重复监测替代受控调查或 RC 验收。新进展与测量排期统一见 [0.3 接续记录](../history/cas/2026-10-10-v03-integration.md)。
 
 ## 历史检查点
 

@@ -60,3 +60,19 @@ P05 完整工程内存收据随后 COMPLETE：18,912 次观测、3,152 个案例
 候选镜像第二次交接 `casxi-stage-034216-9b836c` PASS / cleanup PASS，全部 2,925,129,216 字节及远端 OCI 摘要匹配已批准 `9bb801b4a5e9…`；首个失败回执未改写。隔离运行 `casxi-runtime-035422-49730c1a` RUNTIME_PASS / cleanup PASS，SageMath 10.9、Giac 1.9.0、Rust/Callgrind 均完成实际 smoke；这是镜像工具验收，不是 CAS 性能验收。构建 PR #125 的最终传输修复 CI `38109137778` 七项适用检查 PASS，三项无关 Authentik 检查 SKIPPED。已按所有者批准启动同摘要 GAR `v0.1.1` TaskRun，正式回读、启用与 CAS 严格资格仍待完成。
 
 采样接线 `dfdb3b6` 先完成所有矩阵资源/生命周期与完整数学验证，再汇总四组真实诊断墙钟成本；预算不足不会减少既定样本或改统计门。独立复核补充了两个需要收口的边界：预算输入必须在采样前保存不可变快照，避免最终元数据更新破坏回放；未知紧预算成功转失败不得仅凭固定 reviewer 字符串自动接受。最终组合仍未发布，`v0.1.0` / `v0.2.0` 标签不变。
+
+
+## 最终组合验证与完整 runner 正式发布检查点
+
+`2026-10-11 UTC` 本地集成固定为 `ef636fbd1471c2ba304bb4d8fc1b83816fe297fc`，分支 `release/v0.3.0`，工作树 clean。完整生产文件清单摘要仍为 `8d7dd4dd03a7561c89701cf6d2809f6cae2a87aa6fd09a87e7effa520cb151f7`；预算输入不可变快照、PVC 顶层 alias 处理、紧 work 成功边界拒绝、最终文档接线均已合入。生产摘要不变不等于验证源码清单相同，必须使用最终全部文件绑定的收据。
+
+前次 `v03-integration/artifacts/validation/20261011T040022.395516Z/summary.json` 明确保留 FAILED：`debug-tests` 退出 101，CLI 测试仍硬编码 `0.3.0-dev.1`，与候选包 `0.3.0` 不符。`cc618e2` 已改为读取 Cargo package 版本，聚焦 debug/release CLI 检查通过；这不是数学算法修改，也不把旧收据改为 PASS。最终源树的完整入口 `artifacts/validation/20261011T040817.346598Z/summary.json` 随后完成 PASS，收据 SHA-256 `c358d1970c00b53a63db9a05798360dee714989dad52d886c2a4ab831827df32`；绑定 `ef636fbd1471c2ba304bb4d8fc1b83816fe297fc`、空 `git_status`、`source_unchanged: true` 与完整源码清单 SHA-256 `cbbe4c268e97c8475511d650f9b10dd34b752ae5e6021ff5b9be19ccca567c40`。全部 72 个命令 PASS，debug/release 各 399 项 Rust 测试与各 19 组独立参考 PASS；312 项工具测试完成，基础 discover 的 1 项环境跳过单列，末尾 7 项真实外部参考测试全部 PASS、无跳过。完整功能结果不代替严格 Linux 性能采集与 RC 资格。
+
+同一完整 runner 摘要 `9bb801b4a5e97524e57230def8f8e4477b85ed1899f80c8189b7b5866770cde1` 已正式发布为 GAR `v0.1.1`，后续独立回读全部 17 层、2,925,097,513 字节 PASS；该字节数是正式 registry 分层回读量，与前述 OCI 交接文件大小不是同一个口径。权威回执在 `homelab-build-cas-profiler/progress/workstreams/software-delivery/private/cas-runner/complete-tools-05/formal-release-01/independent-full-inspect-20261011T035752Z.json`，SHA-256 `bb49e1b160db71fa8894fbdf833b833160de8c1b89f6e97c581e9b6594414215`；PUBLICATION 与 CLEANUP 记录同目录。先前 `casxi-stage-034216-9b836c`、`casxi-runtime-035422-49730c1a` 的上传、受限运行、root-owned 只读封存与清理 PASS 保持各自身份；首轮上传失败仍保留。
+
+构建 [PR #125](https://github.com/erthoaers/homelab-build/pull/125) 的公开记录 head 为 `4be9c7`，最后两项 CI 尚未完成；GitOps [PR #149](https://github.com/erthoaers/homelab/pull/149) head `b8145fcff6f84b48def316df444310eabe007d74` 的 CI PASS。检查点时新镜像尚未启用，正式 Linux 成本预检、完整性能采集及最终 RC 资格 NOT RUN。镜像发布与工具 smoke 不等于 CAS `0.3.0` 完成或正式 QUALIFIED。
+
+
+随后构建 PR #125 以 `7cfdffc246968e6403f7b5ef5153f50238f649a5` 合并，GitOps PR #149 以 `0e58c123430813b7ef0cb456c78fb1a461c0a7c0` 合并。`2026-10-11T04:30:48 UTC` 的 `homelab-build-cas-profiler/progress/workstreams/software-delivery/private/cas-runner/activation-v011-20261011/activation-result.json` 为 ACTIVATION_PASS，SHA-256 `a809905570bdd923617d099b654646ad89a28a83decef57f34a3a2d68ef90514`。Helm Ready / revision 2，实际 AutoscalingRunnerSet 的镜像与 `CASXI_BENCH_IMAGE` 均绑定 GAR `v0.1.1@sha256:9bb801b4a5e97524e57230def8f8e4477b85ed1899f80c8189b7b5866770cde1`。首次 leaf 等待依赖超过 50 秒的 timeout 保留，随后依赖自然收敛；没有重启共享 controller 或调整其他池。
+
+启用未改变 PVC 20 GiB 与 work volume 24 GiB；PVC/PV 身份保持，实际 Pod/imageID、持久 marker、真实可用空间与首次拉取仍待第一个 CAS job 回读，不能由 Helm Ready 推定冷拉或性能通过。CAS 同一 `ef636fb` 已推送并建立 [PR #2](https://github.com/erthoaers/casxi-cas/pull/2)，自动 monitor [38111843352](https://github.com/erthoaers/casxi-cas/actions/runs/38111843352) 在本次交接时 QUEUED、无完成结果；严格 Linux 成本预检/完整性能采集与最终 RC 资格仍为 NOT RUN。当前只完成最终源树功能验收、镜像发布与配置启用，不将 `0.3.0` 标为完成或正式 QUALIFIED。
