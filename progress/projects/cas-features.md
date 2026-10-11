@@ -1,11 +1,12 @@
 # CAS 功能主线：当前状态
 
-- 更新时间：2026-10-10（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。
+- 更新时间：2026-10-11（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。
 - 定义见 [功能计划](../../plans/cas-features.md)；[版本计划](../../plans/cas-versions.md) 与 [编号映射](../../plans/cas-id-migration.md) 分别管理软件范围和旧别名。
 - 固定消费功能协调提交 `d73e2c6df12179bad496e3f6a75094e7c294d563`，实现 `dfe60be1997c74572d4622a8acd93c26a51c4f46` 的原 0.5.0 验收：F00–F23 在声明的主机功能范围 COMPLETE / PASS，包括 F22 用户函数和 F23 综合验收。完整范围与固定身份见 [原验收](../history/cas/2026-10-10-advanced-functions-v05.md)。
 - 本次按已批准的映射切换新 0.2.0 / `1fb3165`，28 步切换回归 PASS；当前包与验证身份统一读 [CAS 总览](cas.md)，切换记录不会把旧版本的性能收益转记到新二进制。
 - 用户已批准将 cas/F24–F31 作为 0.3.0 目标并推进实现。0.2.0 范围截止于 `1fb3165`；此前 [规划与草稿保留](../history/cas/2026-10-10-matrix-planning.md) 保留当时事实，新开发从该基点继续。
 - 表内旧包版本仅指原验收制品。主机、资源和真实 PTY 证据保留；System、硬隔离、并行及设备范围仍单独验收。
+- F31 验收记录与 0.4 规划的远程交付入口为 [PR #3](https://github.com/erthoaers/casxi-build/pull/3)；具体提交、检查和合并状态以该 PR 为准。
 
 ## 里程碑状态
 
