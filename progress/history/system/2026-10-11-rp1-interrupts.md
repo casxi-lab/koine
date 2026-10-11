@@ -1,0 +1,30 @@
+# RP1 legacy INTA 与 EL0 中断交接
+
+日期：2026-10-11（America/Los_Angeles）。范围为 `system/M04/T06` 的设备 IRQ 与 `system/M06/T03` 的普通驱动交接；前置轮询子范围见 [网络启动验收](2026-10-11-rp1-netboot.md)。验收门已提前固定在 [System 计划](../../../plans/system.md#systemm06-el0-基础服务与恢复)。三次独立冷启动、每轮两个正常 owner 各四个边沿及第三 owner 已捕获未消费时故障，全部通过后才结案；MSI/MSI-X、DMA 和 SMP 不在此范围。
+
+## 软件候选
+
+`893e22f80d7b4a3e94b20208071840b463fabc21` 实现 GIC SPI 261 配置、RP1 INTA 固定路由、WAIT-only 通知、代次/序列检查和 pending IRQ 故障排空。GPIO 普通配置/源清除/IACK 在 EL0，原生层仅保留权限与停止保护；GPIO27 中断支持范围固定，其他来源拒绝。QEMU 仍不模拟 RP1，只运行通用回归及明确不可用路径。
+
+软件收据 `artifacts/rp1-el0-validation/20261011T093841Z/acceptance.json`，SHA-256 `c8d91c15c2cb4a52f43b1bf623105ea52c5843b7aa70d2e8c308abfc27dbfa07`：602 个提交源文件、758 Rust、5 固件夹具、496 Python、九种构建、五次 QEMU / 十轮 UART、两份 pseudo-TTY 通过；限定栈 QUALIFIED、最坏界 NOT_PROVEN。
+
+第一份硬件包 `artifacts/pi5-kernel-boot/20261011T094647Z-09756938`，build-id `c96d770c1caf14ccafade2c7e3c0ad823cc18321`。完整内核尚未进入就绪状态，在 `src/board/pi5/kernel/memory.rs:120` 添加 INTC 页时失败：设备表容量为 10，完整配置需要 11 个窗口。设备 IRQ 未运行，首轮 FAILED 后自动 OFF，没有执行后两轮。
+
+## 完整映射回归
+
+`1812675e2da9e44ed88fa51521bc774dfa874163` 将可选 Pi 5 映射组合移入纯库入口，五个 profile 使用同一投影逻辑；完整 EL0 配置显式容纳 11 个窗口。主机测试覆盖每个实际窗口、晚期 FDT 错误/容量失败的原子回滚，并对三种固定固件 overlay 全部配置复核。
+
+软件收据 `artifacts/rp1-el0-validation/20261011T095607Z/acceptance.json`，SHA-256 `4739626e83cfd2d75e2fc63e2dc8e96bd87270cdf38f2e4f9e04dfe740a20b4e`：604 个提交源文件、760 Rust、5 固件、496 Python、九种构建、五次 QEMU 和串口模拟通过。Pi 5 启动直接栈链 55,872/60,368 字节、异常 6,112/9,936 字节另加 304 字节帧；RP1 用户态 1,936/1,984 字节，仍为限定 QUALIFIED / 最坏界 NOT_PROVEN。一次审计在验证清单仍为 RUNNING 时拒绝执行，等待清单完成后重新审计通过，不计作硬件或软件测试失败。
+
+冻结包 `artifacts/pi5-kernel-boot/20261011T100333Z-910fa70a`，build-id `5b9bf91ba97a13351e0e83cc8b402d3fdeff9ced`。首轮实机完成内核启动、既有负载、PCIe/BAR/SYSINFO 和 GPIO 轮询，到中断开启前失败：EL0 owner 在标量调用结果断言处退出，没有 `CASXI_RP1_IRQ` 成功记录。结果 FAILED，停止后两轮并自动 OFF；仅据此日志不能确定 RP1 准入检查或 GIC 配置中的具体失败字段。后续诊断补充最后寄存器读值和 GIC 错误，不放宽权限条件。
+
+## 原始收据
+
+路径均相对 system；会话位于 `artifacts/pi5-netboot-hardware/`，原始数据为会话内 `capture/raw.bin`，结束 OFF 位于 `artifacts/pi5-relay/`。
+
+| 提交 | 会话目录 | 会话 SHA-256 | UART SHA-256 | 结束 OFF 目录 |
+| --- | --- | --- | --- | --- |
+| `893e22f` | `20261011T094718Z-2373fcb6` | `03f8d6004c74a63665c80a70afb8dae2f9b0a00996f73106ddfcf1bdbcc18a98` | `12bbfe7184551f3ff2108d434250f841343d01ec609a71727e710b6ef5519ce7` | `20261011T094805Z-7f8aba6c` |
+| `1812675` | `20261011T100352Z-a81641ca` | `22318937bbd6a732b9871de83290f26bd463a522dc7cb9caa5e356af0515d389` | `5bae3a00c67af1fcbb0adf6b2d18b530a6b97ed386dbaafcc5b170228d60bc4c` | `20261011T100503Z-e0a766f2` |
+
+两次均为新的独立网络冷启动，发布七文件及固件/源清单核对，串口先打开再 ON。继电器回执只证明命令发送，没有触点/电压反馈。旧轮询候选的通过结论保持其原范围；两份中断候选的失败不能记为中断通过。备用卡只读身份已登记，仍未写入，维护卡不属于目标。
