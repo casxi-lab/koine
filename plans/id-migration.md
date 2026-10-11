@@ -1,5 +1,7 @@
 # 2026-10-09 编号与范围迁移
 
+CAS 的 F/P 编号与全部旧版本迁移另见 [CAS 迁移表](cas-id-migration.md)；本文件保留 System 的历史重排。
+
 本表解释旧记录如何定位当前 [System 计划](system.md)，不再维护任务状态。旧提交、证据正文、产物路径和原编号保留，当前状态迁移到 [System 项目](../progress/projects/system.md)。
 
 ## 项目与里程碑

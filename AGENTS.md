@@ -3,7 +3,7 @@
 - 开始/续作先读 [工作区](progress/WORKSPACE.md)、[仓库责任](docs/governance/repositories.md) 及相关项目页/计划；修改前核对 Git 根目录、分支、HEAD 和未提交改动，保留已有工作。
 - `Calculator/` 是独立仓库的父目录；build 只协调目标、架构、接口、计划与证据引用，实现/测试/夹具/原始产物留在组件仓库。不要预建未开始的空仓库或 Project。
 - 信息归属与提交规则以 [CONTRIBUTING](CONTRIBUTING.md) 为准；每类事实只维护一个权威位置。当前状态不复制进架构、ADR、README 或 WORKSPACE。
-- 层级与编号遵循 [跟踪约定](docs/governance/tracking.md)：CAP 是需求、R 是跨项目阶段、Project 内用 M、Task 用完整 `system/M05/T05`；旧编号按 [迁移表](plans/id-migration.md) 理解，不重写历史证据。
+- 层级与编号遵循 [跟踪约定](docs/governance/tracking.md)：CAP 是需求、R 是跨项目阶段、System 等 Project 使用 M，CAS 功能/性能分别使用 F/P；Task 写完整前缀如 `system/M05/T05`、`cas/F10/T00`、`cas/P04/T02`；旧编号按 [System 迁移表](plans/id-migration.md) 与 [CAS 迁移表](plans/cas-id-migration.md) 理解，不重写历史证据。
 - 设计采用自研 Rust/AArch64 微内核，EL1 只保留保护/调度/通信机制；普通驱动、VFS、通用装载器在 EL0。Pi 5 临时 EL1 bring-up 与用户态驱动验收分开，CPU 保护与 DMA 隔离分开。
 - CAS 数学核心和 UI 按普通 Rust `std` 用户程序开发；内核 `no_std`。三语言标准库与完整 POSIX/GNU/Linux 兼容、shell、动态库/插件、网络/TLS、桌面框架和 Lean/Lake 均属必需目标，具体约束见 [ADR-0007](docs/decisions/0007-userspace-standard-libraries.md)。
 - Python 及本地形式化编译/运行/检查为必需功能；引擎待选不表示可选，SDK/mock、主机预编译或 checker-only 不代替完整链路。稳定 ABI 需经过真实运行时门。

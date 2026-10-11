@@ -10,6 +10,8 @@ import re
 import sys
 from urllib.parse import unquote, urlsplit
 
+from check_cas_tracks import validate_cas_tracks
+
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__"}
 MILESTONE = re.compile(r"system/M\d{2}")
@@ -217,9 +219,12 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
     if len(decision_files) < 7 or [p.name[:4] for p in decision_files] != [f"{number:04}" for number in range(1, len(decision_files) + 1)]:
         errors.append("decision identities must be unique/contiguous and retain ADR-0001 through ADR-0007")
 
+    cas_errors, cas_counts = validate_cas_tracks(root, docs)
+    errors.extend(cas_errors)
     return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count,
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
-                    "capabilities": len(capability_ids), "interfaces": len(interface_ids)}
+                    "capabilities": len(capability_ids), "interfaces": len(interface_ids),
+                    **cas_counts}
 
 
 def main() -> int:
