@@ -5,7 +5,7 @@
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
 
-- 中断候选：本地 `1812675e2da9e44ed88fa51521bc774dfa874163`；完整映射回归软件 PASS，首轮实机在中断准入时 FAILED，后两轮未运行，结束 OFF 已发送；详细候选与失败收据见 [RP1 中断记录](../history/system/2026-10-11-rp1-interrupts.md)。正在补充准入诊断，T03 未结案。
+- 中断候选：本地 `2c1c76208a08ea865461d3c8a0f9a0a51ff450bc`；软件 PASS，首轮实机诊断到已屏蔽的以太网原始中断输入，结果 FAILED、后两轮未运行，结束 OFF 已发送；详细候选与失败收据见 [RP1 中断记录](../history/system/2026-10-11-rp1-interrupts.md)。正在修正原始输入/转发状态检查并验证，T03 未结案。
 
 ## 里程碑状态
 
@@ -60,7 +60,7 @@
 
 ## 当前检查点
 
-中断候选 `1812675` 的完整映射和软件检查通过，但实机准入失败；当前 TFTP 为该候选，Pi 5 最后操作为 OFF。诊断修正及后续验收见 [中断记录](../history/system/2026-10-11-rp1-interrupts.md)。
+中断诊断候选 `2c1c762` 的软件检查通过，实机确认准入因已屏蔽的以太网原始输入而失败；当前 TFTP 为该候选，Pi 5 最后操作为 OFF。修正及后续验收见 [中断记录](../history/system/2026-10-11-rp1-interrupts.md)。
 
 `1a9d45d` 完成当前网络固件的关闭地址基线：原生层有界关闭继承入站使能；普通 PCIe、BAR、SYSINFO 和 GPIO 协议仍由 EL0 执行。精确候选 build-id `d6eebcd49d2248c14ed268429e4e22f04bb87a18` 三次独立网络冷启动 PASS，正常 owner 交接、两次回环与第三实例故障隔离均通过。聚合收据 `artifacts/pi5-netboot-hardware-validation/20261011T083842Z/acceptance.json`，软件、逐轮源/制品/日志和恢复基线一起核对，详见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。旧候选的准入、BAR 和窗口恢复失败各保留原结论。
 

@@ -28,3 +28,13 @@
 | `1812675` | `20261011T100352Z-a81641ca` | `22318937bbd6a732b9871de83290f26bd463a522dc7cb9caa5e356af0515d389` | `5bae3a00c67af1fcbb0adf6b2d18b530a6b97ed386dbaafcc5b170228d60bc4c` | `20261011T100503Z-e0a766f2` |
 
 两次均为新的独立网络冷启动，发布七文件及固件/源清单核对，串口先打开再 ON。继电器回执只证明命令发送，没有触点/电压反馈。旧轮询候选的通过结论保持其原范围；两份中断候选的失败不能记为中断通过。备用卡只读身份已登记，仍未写入，维护卡不属于目标。
+
+## 中断来源诊断
+
+`2c1c76208a08ea865461d3c8a0f9a0a51ff450bc` 增加 RP1 准入最后寄存器读值、GIC 配置错误和 EL0 IRQ 调用错误记录；权限条件不变。软件收据 `artifacts/rp1-el0-validation/20261011T100704Z/acceptance.json`，SHA-256 `9d7b3a0471f4a1f46abd95070e8390ace7b98173f72cb3c21035c43b6b4128bd`；604 个提交源文件、760 Rust、5 固件、496 Python、完整构建/QEMU/串口回归通过，栈范围未变。
+
+冻结包 `artifacts/pi5-kernel-boot/20261011T102022Z-f20c4915`，build-id `2ce55a13271cb7982b250f9429d1a9b423e44ddd`。首轮 FAILED，后两轮未运行；原始日志明确为 `CASXI_RP1_IRQ_ADMISSION ... block=7 offset=0x108 value=0x40`，即 RP1 INT_STAT_LOW 的以太网原始输入位。此前 61 个实现向量的 ENABLE/TEST 检查已通过；不是 GIC 配置错误，也尚未完成 GPIO IRQ 投递。
+
+Circle 固定源码的处理器把 INT_STAT 与软件使能掩码相交，Linux 固定源码分别管理各向量 ENABLE。复核据此区分原始输入和实际转发：保持所有其他向量 ENABLE/TEST 禁用；只要求 GPIO-bank-0 的原始状态清除，且不清除或应答未拥有的以太网来源。主机回归覆盖所有 60 个未拥有来源的置位输入、使能变化拒绝和故障应答不改变无关位。另根据 GICv2 私有中断字段语义补齐有界 CPU 目标扫描及 RAZ/不一致掩码测试；这是独立边界修正，不将其追认作此次实机根因。新修正尚待完整软件和新镜像硬件验收。
+
+会话 `artifacts/pi5-netboot-hardware/20261011T102119Z-cdd02f76/session.json` SHA-256 `c5929f8d96cf01eb9b6d7323322dd93a3926e2a380c1b1bba38cc52e458070cc`；`capture/raw.bin` SHA-256 `a587d5e29bcf76a1750ceed5c73c5483862a6bdc8cc9e89e1bf4d37df6ef5227`。结束 OFF 为 `artifacts/pi5-relay/20261011T102226Z-7693ed64/summary.json`，无电气反馈。
