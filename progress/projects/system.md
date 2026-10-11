@@ -3,7 +3,7 @@
 - 更新时间：2026-10-11（America/Los_Angeles）；`system/M05/T00–T11` 的既定单核实现及适用功能门完成，新集成候选三次 Pi 5 冷启动、六轮完整回归 PASS；M05 为 COMPLETE / QUALIFIED，限定栈界与完整性能比较的边界见 [实机验收](../history/system/2026-10-10-channel-hardware.md)。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 实现基线：本地 `feat/platform-services@cbd63ada0c70976d879a1fd4496932842b1072e4`；软件 PASS，限定栈审查 QUALIFIED、最坏界 NOT_PROVEN。已推送 main 为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，包含 T05；后续尚未合并或推送。GPIO/UART 候选 `7f26465306882fb7e8af9f8a8ed285737cb271ae` 已完成三次冷启动/六轮回归 PASS。RP1 EL0 候选 `a026ac3787a4b33c9d88431e0f5a11717af40337` 首轮在监督器处 FAILED；诊断镜像已冻结、尚未发布/实机。无卡网络启动设施已验证，当前 TFTP 仍服务该旧 RP1 候选，仅新增启动与状态响应证据；详见 [网络启动记录](../history/system/2026-10-11-network-boot.md)。
+- 实现基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
 
 ## 里程碑状态
 
@@ -13,9 +13,9 @@
 | system/M01 | COMPLETE | QUALIFIED | 固定 icount/主机通过；原宿主时间派生模式 FAILED，根因待查，不代表硬件时序 |
 | system/M02 | COMPLETE | PASS | QEMU 返回型 IRQ/GPR/栈/FP 禁用；不含 EL0/抢占/完整 FP 切换 |
 | system/M03 | COMPLETE | PASS | 限定主机/QEMU FDT/页堆/权限，高 PA；cache-off 与低 128MiB 池 |
-| system/M04 | IN PROGRESS | QUALIFIED | 有限探针、完整内核/RAM/cache、内部 PCIe 与 RP1 BAR/SYSINFO、GPIO17/27 临时回环均有三次冷启动通过；RAM 限边界采样，设备 IRQ、常驻交接及后续板级诊断未完成 |
+| system/M04 | IN PROGRESS | QUALIFIED | 有限探针、完整内核/RAM/cache、内部 PCIe 与 RP1 BAR/SYSINFO、GPIO17/27 临时回环均有三次冷启动通过；RAM 限边界采样，轮询 UART/RP1 EL0 交接已通过；设备 IRQ 与后续板级诊断未完成 |
 | system/M05 | COMPLETE | QUALIFIED | T00–T11 既定单核范围完成，软件门及新候选三次实机冷启动/六轮完整回归 PASS；追踪/溢出与真实计数器入口通过。限定栈审查 QUALIFIED、最坏界 NOT_PROVEN；PERF-01 完整物理比较及 SMP 另验 |
-| system/M06 | IN PROGRESS | QUALIFIED | T00–T02 和 T03 UART 单核软件/适用 Pi 5 门通过；T03 RP1 软件通过、首次实机 FAILED，正在定位。后续保持 T04→T05，持久存储及更新恢复未完成 |
+| system/M06 | IN PROGRESS | QUALIFIED | T00–T02 及 T03 已支持 UART/RP1 轮询交接通过；T03 仍待 M04/T06 设备 IRQ 前置门，随后按 T04→T05 继续，持久存储、更新及掉电恢复未完成 |
 | system/M07 | PLANNED | NOT RUN | 用户态标准库与原生应用；实现/运行验收未开始 |
 | system/M08 | IN PROGRESS | QUALIFIED | T00 状态所有权清单/初步审查已推进；跨核同步及 SMP 运行仍 NOT RUN |
 | system/M09 | PLANNED | NOT RUN | 文档、作业与 GUI 桥接；实现/运行验收未开始 |
@@ -37,7 +37,7 @@
 | system/M04/T03 | COMPLETE | PASS | MMU/有界分配旧探针三轮；cache-off、32KiB 页池/8KiB 堆及高 RAM 一页，见 [Pi 5](../history/system/pi5.md) |
 | system/M04/T04 | COMPLETE | PASS | 第四候选三次独立冷启动、每次两轮完整固定负载 PASS；单 CPU/cache-off/低 128MiB 池，限定栈审查 QUALIFIED、不证明最坏情况上界，见 [实机记录](../history/system/2026-10-09-kernel-hardware.md) |
 | system/M04/T05 | COMPLETE | PASS | 全 bank/cache-on 精确候选三次 Pi 5 冷启动、六轮完整负载通过；高地址页表/数据/栈及完整 free 基线核对 PASS；数据限 bank 边界采样，栈仍 QUALIFIED/最坏界未证明，见 [完整 RAM 记录](../history/system/2026-10-09-full-ram.md) |
-| system/M04/T06 | IN PROGRESS | QUALIFIED | 根只读、内部 Gen2 x4 链路及 BAR/SYSINFO 各自三次冷启动 PASS；[GPIO/UART 联合实机](../history/system/2026-10-10-gpio-uart-hardware.md) 三次启动/12 步 GPIO 回环与原状态恢复 PASS；设备 IRQ、常驻交接/停机仍另验 |
+| system/M04/T06 | IN PROGRESS | QUALIFIED | 根只读、内部 Gen2 x4 链路及 BAR/SYSINFO 各自三次冷启动 PASS；[GPIO/UART 联合实机](../history/system/2026-10-10-gpio-uart-hardware.md) 三次启动/12 步 GPIO 回环与原状态恢复 PASS；[轮询 RP1 EL0 交接/故障停机](../history/system/2026-10-11-rp1-netboot.md) 三轮通过；设备 IRQ 与 DMA 仍另验 |
 | system/M05/T00 | COMPLETE | PASS | 持久对象/诊断，见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T01 | COMPLETE | PASS | 动态资源/EL0 隔离限定范围，四个固定链接域、每域 88 页、每进程单线程；见 [用户态历史](../history/system/userspace.md) |
 | system/M05/T02 | COMPLETE | PASS | 完整整数/TLS/FP/SIMD 上下文，限定单核，见 [用户态历史](../history/system/userspace.md) |
@@ -53,12 +53,12 @@
 | system/M06/T00 | COMPLETE | PASS | 实际 EL0 拓扑/epoch/权限、App/Session/Job 范围、结果未知、同一账本异步 CPU 计费、就绪退避及 supervisor 故障清理通过。699 Rust/5 固件夹具/471 Python、五次 QEMU/十轮新服务门；栈 QUALIFIED、[Pi 5 六轮回归 PASS](../history/system/2026-10-10-gpio-uart-hardware.md)，见 [服务监督验收](../history/system/2026-10-10-platform-supervision.md) |
 | system/M06/T01 | COMPLETE | PASS | 独立 EL0 文件服务与真实 IPC、授权目录/只读包/tmpfs、短 I/O/配额/替换/取消/重启回收通过；717 Rust/5 固件/475 Python、五次 QEMU 十轮文件服务；栈 QUALIFIED，[Pi 5 六轮回归 PASS](../history/system/2026-10-10-gpio-uart-hardware.md)，见 [文件服务验收](../history/system/2026-10-10-file-services.md) |
 | system/M06/T02 | COMPLETE | PASS | 实际 EL0 会话流、原生等待/背压/取消/EOF、单调时间及不可用挂钟/熵，监督者故障引用排空；726 Rust/5 固件/479 Python、五次 QEMU 与两次完整 pseudo-TTY 通过；栈 QUALIFIED，[Pi 5 六轮回归 PASS](../history/system/2026-10-10-gpio-uart-hardware.md)，见 [标准流验收](../history/system/2026-10-10-session-streams.md) |
-| system/M06/T03 | IN PROGRESS | QUALIFIED | [EL0 UART 软件](../history/system/2026-10-10-uart-service.md)及[Pi 5 三次冷启动/六轮回归](../history/system/2026-10-10-gpio-uart-hardware.md) PASS；[RP1 EL0 软件](../history/system/2026-10-10-rp1-el0.md) PASS，但首次实机在监督器处 FAILED，尚无真实交接/故障停机通过；诊断候选 `cbd63ad` 软件及限定栈复核通过、尚未发布/实机；无卡启动设施已就绪，不改变 RP1 原失败 |
+| system/M06/T03 | IN PROGRESS | QUALIFIED | 已支持的单核轮询 UART/RP1 普通协议在 EL0；[UART 联合实机](../history/system/2026-10-10-gpio-uart-hardware.md)及[RP1 精确候选三次网络冷启动](../history/system/2026-10-11-rp1-netboot.md) PASS，正常交接/唯一 owner、输出期间故障停止、隔离及引用回收通过；栈 QUALIFIED，未启用 DMA，任务结案仍需 M04/T06 设备 IRQ 前置门 |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 全局/管理器/栈与寄存器所有权清单及初步边界审查；锁序、跨核同步设计与验证未完成，见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 
 ## 当前检查点
 
-诊断候选 `cbd63ad` 已完整重验且冻结，尚未发布/实机；`a9aca6d` 的原 RP1 EL0 软件门包含 738 Rust/5 固件/493 Python、九种构建和五次 QEMU；QEMU 仅验不可用响应和通用回归。前置 GPIO/UART 候选已完成三次冷启动、六轮完整回归，见 [联合实机记录](../history/system/2026-10-10-gpio-uart-hardware.md)。随后 RP1 EL0 候选八文件只读回读 PASS，首轮通用链/UART 通过，但 RP1 监督器停机，见 [首次上板](../history/system/2026-10-10-rp1-el0.md#首次上板与诊断)。不复用前置镜像或 M05 的实机结论。
+`1a9d45d` 完成当前网络固件的关闭地址基线：原生层有界关闭继承入站使能；普通 PCIe、BAR、SYSINFO 和 GPIO 协议仍由 EL0 执行。精确候选 build-id `d6eebcd49d2248c14ed268429e4e22f04bb87a18` 三次独立网络冷启动 PASS，正常 owner 交接、两次回环与第三实例故障隔离均通过。聚合收据 `artifacts/pi5-netboot-hardware-validation/20261011T083842Z/acceptance.json`，软件、逐轮源/制品/日志和恢复基线一起核对，详见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。旧候选的准入、BAR 和窗口恢复失败各保留原结论。
 
 `321bf55` 的缓存开启 BAR/SYSINFO 集成候选已完成三次独立 Pi 5 冷启动、每次两轮完整回归，48 次新鲜回显和跨启动身份/资源核对 PASS。新 16MiB DTB 布局、可靠等待、预算转借、转授/共享、EL0 root 与服务强杀/撤权/重启均得到这份精确候选的实机证据。M05 的既定单核范围闭合；栈最坏界 NOT_PROVEN、完整性能与 SMP 保持独立。精确收据见 [实机验收](../history/system/2026-10-10-channel-hardware.md)，软件与安装见 [联合生命周期验收](../history/system/2026-10-10-channel-lifecycle.md)。
 
@@ -116,12 +116,12 @@
 | 完整内核上板准备 | system `ddf8b41`；软件准备 PASS，栈审查 QUALIFIED | system `artifacts/kernel-preparation-validation/20261009T082810.047808Z/summary.json`；详情见 [准备记录](../history/system/2026-10-09-kernel-preparation.md) |
 | 最近通过真机的 MMU 探针 | system `8f6939e99f0ca8d53eccdb80845f7ca88b60ede6`；build-id `9f798944be9a790e4df21325bb6739a922ddde87` | system `artifacts/pi5-mmu-hardware/20261009T050701Z/summary.json`；仅有限探针范围 |
 | 已验收 GPIO/UART 联合制品 | system `01ce459`；包 `artifacts/pi5-kernel-boot/20261010T123141Z-a284fe5c`；build-id `7f26465306882fb7e8af9f8a8ed285737cb271ae` | 三次独立冷启动/六轮回归 PASS；`artifacts/pi5-kernel-hardware-validation/20261011T054950Z-gpio-uart-v2/session.json`，见 [联合实机](../history/system/2026-10-10-gpio-uart-hardware.md) |
-| 当前 TFTP 服务的 RP1 EL0 制品 | system `a9aca6d`；包 `artifacts/pi5-kernel-boot/20261010T131153Z-f31adb76`；build-id `a026ac3787a4b33c9d88431e0f5a11717af40337` | 原八文件只读回读 PASS，`artifacts/pi5-kernel-hardware/20261011T055647Z-1c3c9d4d/summary.json` 首轮 RP1 FAILED 保留；新增 [无卡装载与新鲜状态响应 PASS](../history/system/2026-10-11-network-boot.md)，未重跑完整负载 |
+| 当前 TFTP 的已验收 RP1 EL0 制品 | system `1a9d45d`；包 `artifacts/pi5-kernel-boot/20261011T083259Z-a144627c`；build-id `d6eebcd49d2248c14ed268429e4e22f04bb87a18` | 三次网络冷启动、六轮既有完整回归及 RP1 交接/故障隔离 PASS；汇总 `artifacts/pi5-netboot-hardware-validation/20261011T083842Z/acceptance.json`，见 [实机记录](../history/system/2026-10-11-rp1-netboot.md) |
 | 最近已验收 M05 制品 | system `321bf55`；`artifacts/pi5-kernel-boot/20261010T101052Z-48c52ee9/`；build-id `5756b1ee9926197af62e9b11cd782b7394741321` | 八文件只读回读 PASS；`artifacts/pi5-kernel-hardware-validation/20261010T102511Z-channel/session.json`：三次独立冷启动、六轮完整回归 PASS，见 [实机验收](../history/system/2026-10-10-channel-hardware.md) |
 
 有限探针、物理配置正反例及重建探针身份见 [Pi 5 历史证据](../history/system/pi5.md)；完整内核各候选、软件回归和实机收据见 [实机记录](../history/system/2026-10-09-kernel-hardware.md)。重建探针或修改后的内核不继承旧制品的实机通过。现有测试包含固定链接负载和 EL0 root 加载的受限静态 ELF；尚无一般文件装载或完整服务平台，ABI 为可修改实验 v0。
 
-通知、IPC call/receive 与 join 已在固定链接负载中接入同一个单核等待所有者，具备共享身份、进程额度、控制预留和受权用户取消；独立原生注册表仍保留自己的完成语义，旧控制器继续作为回归探针。独立同步配置已提供送达 call 的有界预算转借/优先级传播，仍需受信控制器显式绑定与结算。copy/move 转授、共享页封存、映射撤权排空、每主体节点预约和权限表/IPC 控制预留已通过 T06/T07；QEMU 固定 Device IRQ 已接入原生等待与排空，Pi 5 普通驱动交接、DMA 排空、一般多对象等待和 reply-receive 组合仍未完成；普通服务不能仅凭原生 call/receive 独立表假定取得共享等待容量。撤权行为按接口契约：显式配置的转授等待/共享映射跟踪原权限，其余已准入操作不因后续 capability close/revoke 自动撤回。固定控制器集成不等同于一般应用生命周期。
+通知、IPC call/receive 与 join 已在固定链接负载中接入同一个单核等待所有者，具备共享身份、进程额度、控制预留和受权用户取消；独立原生注册表仍保留自己的完成语义，旧控制器继续作为回归探针。独立同步配置已提供送达 call 的有界预算转借/优先级传播，仍需受信控制器显式绑定与结算。copy/move 转授、共享页封存、映射撤权排空、每主体节点预约和权限表/IPC 控制预留已通过 T06/T07；QEMU 固定 Device IRQ 已接入原生等待与排空，Pi 5 已支持的轮询 UART/RP1 交接通过；DMA 排空、一般多对象等待和 reply-receive 组合仍未完成；普通服务不能仅凭原生 call/receive 独立表假定取得共享等待容量。撤权行为按接口契约：显式配置的转授等待/共享映射跟踪原权限，其余已准入操作不因后续 capability close/revoke 自动撤回。固定控制器集成不等同于一般应用生命周期。
 
 SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 CAS 性能均无新增运行证据。线程 TLS 寄存器保存不等于用户态 TLS runtime；单核预算/上下文通过不等于并行与整机性能通过。
 
@@ -129,14 +129,14 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 已确认 Pi 5 8GB、27W 电源、主动散热，Waveshare USB TO TTL (D) / FT232RNL，SH1.0 接专用三针 UART、3.3V TTL 档。历史“官方 Debug Probe”已被实际型号澄清取代。网络启动配置已将 EEPROM 更新为 `2026-09-25 / 1accd6659983613cd104973ce2432da14f1a7682`，新日志的 BL31 为 `v2.6-241-g36761b276`；原已验收负载仍绑定旧固件，不由无卡启动测试推定跨版本重验完成。
 
-Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完成无卡验证，Raspberry Pi OS Lite 卡保留作维护用途。最近操作收据记录 microSD 已由用户拔除，继电器 OFF 后没有再 ON；续作前仍核对实时电源/介质/发布代。配置维护卡期间的临时暂停已结束。操作方法见 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [LCUS-1 控制](../../docs/architecture/pi5-relay-control.md)，精确配置、失败尝试与结束状态见 [部署记录](../history/system/2026-10-11-network-boot.md)。
+Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完成无卡验证，Raspberry Pi OS Lite 卡保留作维护用途。最近 RP1 会话结束 OFF 收据为 `artifacts/pi5-relay/20261011T083713Z-3f3229c8/summary.json`，之后未 ON。备用 microSD 已插入 Mac 并只读登记（63,281,561,600 字节、读卡器与 GPT 身份），尚未写入或装到 Pi；续作仍核对实时状态。操作方法见 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [LCUS-1 控制](../../docs/architecture/pi5-relay-control.md)，精确记录见 [RP1 实机与介质登记](../history/system/2026-10-11-rp1-netboot.md)。
 
-实机 FDT 的三个 RAM bank 合计 8GiB 减 4MiB 空洞，不推断空洞用途。`system/M04/T05` 完整 RAM 验收制品的可分配/直接映射量为 8,583,925,760 字节；已验 PCIe 链路包为 8,583,901,184 字节；BAR/SYSINFO 包为 8,583,892,992 字节；最新 M05 集成包为 8,583,307,264 字节，各自按精确 ELF/保留区计算。各自的三次启动均验证六个边界页和高地址实际域负载；不是全 DRAM 压测。GPIO/UART 联合候选可分配量为 8,583,159,808 字节且三轮恢复；旧低 128MiB/cache-off/on 结果保留原范围。RP1 EL0、一般应用负载、DMA、四核与性能仍待各自硬件门。
+实机 FDT 的三个 RAM bank 合计 8GiB 减 4MiB 空洞，不推断空洞用途。`system/M04/T05` 完整 RAM 验收制品的可分配/直接映射量为 8,583,925,760 字节；已验 PCIe 链路包为 8,583,901,184 字节；BAR/SYSINFO 包为 8,583,892,992 字节；最新 M05 集成包为 8,583,307,264 字节，各自按精确 ELF/保留区计算。各自的三次启动均验证六个边界页和高地址实际域负载；不是全 DRAM 压测。GPIO/UART 联合候选可分配量为 8,583,159,808 字节且三轮恢复；旧低 128MiB/cache-off/on 结果保留原范围。RP1 EL0 新候选每轮可分配量恢复至 8,583,122,944 字节；一般应用负载、DMA、四核与完整性能仍待各自硬件门。
 
 ## 下一步
 
-1. `system/M04/T06` 的临时 GPIO 实机门已通过，常驻引脚/设备权属、设备 IRQ 与 DMA 仍独立验收。用户已授权 LCUS-1 仅控制该 Pi 5 的 USB-C 电源；按 [继电器流程](../../docs/architecture/pi5-relay-control.md) 核对身份、运行状态和采集就绪，再执行所需动作。
-2. 使用已就绪的网络启动设施继续 RP1 诊断：先确认实时状态，核验并发布冻结的 `cbd63ad` 诊断包，再做精确候选实机门；目前服务的旧 RP1 包只有新增网络启动证据。本次文档提交不触发发布或上电。M05 既定单核门及 M06 T00–T02/UART 板级前置门通过；修复 RP1 后再依次 T04→T05。E01/E02 跨核/弱内存与 PERF-01 完整比较保持独立。
+1. T03 已支持的单核轮询 UART/RP1 交接已通过；补齐 M04/T06 设备 IRQ 前置门后才结案 T03。DMA 首次启用前仍须独立验收。已授权 LCUS-1 仅控制该 Pi 5 USB-C；按 [继电器流程](../../docs/architecture/pi5-relay-control.md) 核对身份与采集就绪后操作。
+2. 按既定依赖推进 T04→T05：实现固定持久格式、QEMU VirtIO 块设备与 Pi 5 实际存储路径，分开验证写完成/可见/耐久、取消与引用排空、真实 flush/掉电恢复；随后实现更新权限和中断恢复。备用介质已只读登记，维护卡不写入。TFTP 开发发布不代替系统更新功能。E01/E02 跨核/弱内存与 PERF-01 完整比较保持独立。
 3. 继续 `system/M08/T00` 清单后的锁序/跨核同步契约审查；提前做 `system/M07/T00` 工具链/完整兼容依赖与 `system/M14/T00` 真实引擎审计。CAS 主机参考与负载画像按 R02 独立推进。
 
 ## 证据索引
@@ -163,6 +163,7 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 | 同步预算转借、优先级传播、唯一计费与生命周期归还 | [同步预算软件验收](../history/system/2026-10-10-synchronous-budgets.md) |
 | 跨类型等待所有者、标量取消/join、控制容量与 EL0 集成 | [共享等待软件验收](../history/system/2026-10-09-shared-waits.md) |
 | 串行等待契约、原生模型比对及收据 | [等待模型验证](../history/system/2026-10-09-wait-lifecycle-model.md) |
+| RP1 EL0 网络冷启动、交接及故障隔离 | [三次实机验收](../history/system/2026-10-11-rp1-netboot.md) |
 | RP1 EL0 权限、换代、停机/隔离与软件边界 | [RP1 EL0 软件验收](../history/system/2026-10-10-rp1-el0.md) |
 | GPIO17/GPIO27 回环、恢复与软件验证 | [GPIO 软件实现](../history/system/2026-10-09-rp1-gpio.md) |
 | GPIO/EL0 UART 与平台服务三次继电器冷启动 | [联合实机验收](../history/system/2026-10-10-gpio-uart-hardware.md) |

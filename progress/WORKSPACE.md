@@ -1,11 +1,11 @@
 # 当前工作区
 
-更新时间：2026-10-10（America/Los_Angeles）。本页只定位 checkout 和续作入口；开始工作仍须检查实时 Git 状态。存储遵循项目组新的目录约定：稳定入口 `~/Documents/Repository`，主 checkout 在 `projects/calculator/repos/`，worktree 在 `projects/calculator/worktrees/<repo>/<topic>/`；存储盘未挂载时停止，旧路径仅作兼容，历史收据路径保留。
+更新时间：2026-10-11（America/Los_Angeles）。本页只定位 checkout 和续作入口；开始工作仍须检查实时 Git 状态。存储遵循项目组新的目录约定：稳定入口 `~/Documents/Repository`，主 checkout 在 `projects/calculator/repos/`，worktree 在 `projects/calculator/worktrees/<repo>/<topic>/`；存储盘未挂载时停止，旧路径仅作兼容，历史收据路径保留。
 
 | 用途 | 本地路径 | 分支与核对基线 |
 | --- | --- | --- |
 | 协调 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-build` | `docs/system-platform-services`；M05 软件/上板记录见 [联合验收](history/system/2026-10-10-channel-lifecycle.md) 与 [实机验收](history/system/2026-10-10-channel-hardware.md)，发布基线为 `main@1d30d6c4950723ec4e4f0250aedcefd018c0a08f`；开始续作时重新核对实时 HEAD 与未提交改动 |
-| 系统实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-system` | `feat/platform-services`；RP1 准入/退出诊断提交 `cbd63ada0c70976d879a1fd4496932842b1072e4`；验收与下一步以 [System 项目页](projects/system.md) 为准，发布基线 `main@4d9ac9f535c0465b21d1a9053061c6151aa95475`；开始续作仍重新核对实时状态 |
+| 系统实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-system` | `feat/platform-services`；RP1 关闭地址交接基线提交 `1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；验收与下一步以 [System 项目页](projects/system.md) 为准，发布基线 `main@4d9ac9f535c0465b21d1a9053061c6151aa95475`；开始续作仍重新核对实时状态 |
 | CAS 实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-cas` | `test/reviewed-root-work-contracts`；核对提交 `8eb5d979edc8da4886c938b31cebe5bc9f5201b9`；独立求根候选与尾部调查的分支/验收边界见 CAS 项目页，开始续作时重新核对状态 |
 | CAS 性能测试/优化 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/performance-corpus` | `perf/external-corpus`；从 `8eb5d97` 建立独立 checkout，扩展语料与候选验证；功能开发使用下列独立 checkout，不在此改动功能版本 |
 | CAS 功能开发 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/exact-matrices` | `feat/algebra-advancement`；核对提交 `5153ed404b8b4380767dcf5bfd08c985af6e519f`；原 v0.4 的 `feat/exact-matrices` / `69d7146` 分支保留。v0.5 状态见 CAS 项目页；不切换或合入性能候选分支 |
