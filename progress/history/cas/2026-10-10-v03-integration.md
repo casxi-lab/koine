@@ -153,3 +153,23 @@ P05 最终组合、P06/T00–T04 的 0.2 功能 beta 基准与 0.3.0 发布继�
 该验证发生在提交前，收据如实记录 `git_head: 16fa3b7d1d7cca5a8237ca684c93b25716e6c7c0` 及四个修改文件：`scripts/performance/release_matrix_evidence.py`、`scripts/release_performance.py`、`scripts/test_matrix_release.py`、`scripts/test_release_performance.py`。随后提交为 `15646fae32d3fe740a345bb263a9d11a9968b0f9`；提交后逐项重核收据全部 `source_sha256` 与 clean checkout 文件完全相同，建立验证源树到实际提交的绑定，未将原收据 git 状态改为 clean。变更合计 145 行新增、1 行删除，仅涉及上述四个工具/测试文件；Rust 生产实现、冻结基线、工作契约与统计门未修改。独立审查 PASS，真实 Giac 库身份变化继续严格拒绝，不以引用隔离修复豁免外部环境变化。
 
 修复分支 `fix/v03-giac-runtime-identity` 已推送并建立 draft [CAS PR #3](https://github.com/erthoaers/casxi-cas/pull/3)。自动 monitor [38119721137](https://github.com/erthoaers/casxi-cas/actions/runs/38119721137) createdAt `2026-10-11T06:56:59Z`，head 固定为 `15646fae32d3fe740a345bb263a9d11a9968b0f9`；最初 QUEUED，随后只读回读为 IN PROGRESS，job `Performance monitoring (not qualification)` 正在计时窗口外预构建正确性测试，尚无最终收据或统计结果。该次由 PR 自动触发，记录更新没有额外 dispatch。main 仍为 `16fa3b7`，新 strict 尚未触发；此前 strict 的 FAILED / INCOMPLETE / NOT_QUALIFIED 保留，P05/P06 与 0.3.0 发布不关闭，未创建新 tag。协调仓库仍只本地提交指定两份记录，不推送、不修改 Linear。
+
+
+## Giac 修复 monitor 完成与有理数尾部调查
+
+`2026-10-11 UTC` 追加，[PR #3 monitor 38119721137](https://github.com/erthoaers/casxi-cas/actions/runs/38119721137) 已收齐，收据为 COMPLETE / MONITOR_ONLY，原始审核分析 **FAILED：1 failure / 171 uncertainties**。唯一硬失败为 `resources/rational_sum_512: p95 regression bound`；不确定项分别为 A/A p50 26 项、A/A p95 64 项、A/B p50 14 项、A/B p95 43 项，以及该 monitor 未挂载 review 的 work 变化 24 项。原始收据在 `casxi-cas/v03-integration/artifacts/github-pr-monitor-38119721137/release-performance/receipt.json`，SHA-256 `bdc5800163f07f80144038cb01e4cecc991cb51d2e23cd6fdcb9c9ff126e7f4f`。58 份 telemetry PASS、0 errors / 0 warnings；Linux 功能 33 条命令 PASS，该 monitor 没有启用完整参考组，不能扩大成完整参考的 Linux 重验。
+
+本轮有理数 512 位加法完整请求的 p50 候选/基线比为 `1.0105`，95% 区间 `[0.9692, 1.0260]`；p95 比为 `1.1918`，95% 区间 `[1.1606, 1.2548]`，四个 A/B 批次 p95 均增加约 16%–25%，两种执行顺序都出现。每进程 40 点时 p95 为第三慢值；候选各批超过自身 p50 × 1.2 的点数为 3/3/4/4，基线为 2/2/2/3，表现为少量长请求触及分位点，而非稳定 p50 同幅增长。该诊断阈值只用于描述，未删除任何观测或替换原验收规则。长请求分布在解析、计算和格式化不同阶段及不同样本位置，不能归为统一首样本成本。
+
+同一基线二进制的四个 A/A 进程中，该例 p95 跨 `51,025–76,570 ns`，p50 仍在 `47,158.5–47,844.5 ns`。上次 main 与更早 PR 的同例 p95 点估计分别为 `1.0086`、`1.0374`，原区间保持各自范围；新批次还可见部分跨案例进程尾部抬升。三批监控所检查的 36 个 resources 计时进程节流增量均为 0；新运行 host load 约 1.85–2.10，低于前两次约 2.73–3.48，不能宣称高系统负载导致本次失败。调度、迁核、频率、缓存与分配器因果仍未建立，不能将 FAILED 降格为 PASS/INCONCLUSIVE 或称为已证实的环境噪声。
+
+独立重算本次 PR monitor 与前次 main monitor 对照中的全部八个 baseline/candidate × resources/algebra_resources × native/instrumented 二进制 SHA-256，逐一完全相同；监控样本配置与 harness 身份也相同。该例分配、峰值及 work 未变。因此没有证据将这次新尾部结果归因于 Python 工具修复造成的编译后 CAS 算法变化；工具修复可依据独立正确性审查推进，不等于接受该次性能结果。完整正式 strict 仍应使用原固定计划与门，不以重跑 monitor 至绿灯、减样本或调阈值替代。临时详细报告 `casxi-rational512-tail-diagnosis.md` 的 SHA-256 为 `4bef2d55e1f4a3f08cc6c94da30191e3cbca76d3983b2769a2868315811b83b4`，原始依据仍在上述三次组件监控归档；本次只读分析未改源码、未编译、未运行性能负载或操作集群。
+
+
+## 工具修复合并与新 strict 排队
+
+`2026-10-11 UTC`（本地已为 `2026-10-11 America/Los_Angeles`）追加实际合并结果，历史文件名保留原日期。PR #3 于 `07:29:24Z` 合并为 `main@0791b79b174ea5a2c9cc97505c5a0480d05565f0`，tree `d0401d65a9654c82e7a30df984e03114a6b4e93f` 与已审修复提交 `15646fae32d3fe740a345bb263a9d11a9968b0f9` 完全一致；集成工作树 detached 到实际 main 提交且 clean。合并依据为工具修复的完整功能、源码一致性与独立审查，并未将 PR monitor 的 FAILED 改为接受或用相同二进制作为统计豁免。
+
+Python 计数口径补充：本次修复前/后对照的 unittest discovery 分别实际执行并通过 312 / 315 项测试，另有 2 / 1 个 setUpClass skip；新增 3 项回归的发现顺序已逐项核对通过。此前“315 项中含 1 项跳过”等表述以本段纠正，不能从 315 中再扣除 1 项，也不将类级跳过记成执行通过。真实 SageMath/Giac 的 7 项 adapter 测试另行执行并 PASS，无跳过；新的 strict 仍按既定入口单独运行它们。所有旧原始日志与收据不改写。
+
+合并自动触发 main monitor [38121536429](https://github.com/erthoaers/casxi-cas/actions/runs/38121536429)，job `114417108243` 在本检查点进行计时窗口外正确性预构建，尚无最终结果。随后于 `07:30:02Z` 单次 dispatch 新的 strict [38121567540](https://github.com/erthoaers/casxi-cas/actions/runs/38121567540)，实际 head 为 `0791b79b174ea5a2c9cc97505c5a0480d05565f0`，mode `strict`、baseline `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`、release_version `0.3.0`。该运行 pending 在相同串行队列后，尚未开始，没有与 main monitor 并行采样。当前不能推定新的成本门已通过、正式采集已开始或最终 RC 资格已获得；P05/P06 保持未完成，未创建 `v0.3.0` tag。记录更新本身没有触发工作流；协调仓库只提交这两份记录，不推送或修改 Linear。
