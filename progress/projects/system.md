@@ -5,7 +5,7 @@
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
 
-- 中断候选：本地 `2c1c76208a08ea865461d3c8a0f9a0a51ff450bc`；软件 PASS，首轮实机诊断到已屏蔽的以太网原始中断输入，结果 FAILED、后两轮未运行，结束 OFF 已发送；详细候选与失败收据见 [RP1 中断记录](../history/system/2026-10-11-rp1-interrupts.md)。正在修正原始输入/转发状态检查并验证，T03 未结案。
+- 中断候选：本地 `d3e0125000da87b286e6c3d42b8a11a96f76456a`；软件 PASS，首轮实机越过准入后在上下文暂停的旧设备计数断言失败，结果 FAILED、后两轮未运行，结束 OFF 已发送；详细候选与失败收据见 [RP1 中断记录](../history/system/2026-10-11-rp1-interrupts.md)。正在验证板级 IRQ 结果集成，T03 未结案。
 
 ## 里程碑状态
 
@@ -60,7 +60,7 @@
 
 ## 当前检查点
 
-中断诊断候选 `2c1c762` 的软件检查通过，实机确认准入因已屏蔽的以太网原始输入而失败；当前 TFTP 为该候选，Pi 5 最后操作为 OFF。修正及后续验收见 [中断记录](../history/system/2026-10-11-rp1-interrupts.md)。
+中断候选 `d3e0125` 的软件检查通过，实机越过准入后在上下文暂停的旧计数断言失败；当前 TFTP 为该候选，Pi 5 最后操作为 OFF。修正及后续验收见 [中断记录](../history/system/2026-10-11-rp1-interrupts.md)。
 
 `1a9d45d` 完成当前网络固件的关闭地址基线：原生层有界关闭继承入站使能；普通 PCIe、BAR、SYSINFO 和 GPIO 协议仍由 EL0 执行。精确候选 build-id `d6eebcd49d2248c14ed268429e4e22f04bb87a18` 三次独立网络冷启动 PASS，正常 owner 交接、两次回环与第三实例故障隔离均通过。聚合收据 `artifacts/pi5-netboot-hardware-validation/20261011T083842Z/acceptance.json`，软件、逐轮源/制品/日志和恢复基线一起核对，详见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。旧候选的准入、BAR 和窗口恢复失败各保留原结论。
 
@@ -133,7 +133,7 @@ SMP、三语言标准库、Python/形式化/Lean、完整兼容环境与真实 C
 
 已确认 Pi 5 8GB、27W 电源、主动散热，Waveshare USB TO TTL (D) / FT232RNL，SH1.0 接专用三针 UART、3.3V TTL 档。历史“官方 Debug Probe”已被实际型号澄清取代。网络启动配置已将 EEPROM 更新为 `2026-09-25 / 1accd6659983613cd104973ce2432da14f1a7682`，新日志的 BL31 为 `v2.6-241-g36761b276`；原已验收负载仍绑定旧固件，不由无卡启动测试推定跨版本重验完成。
 
-Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完成无卡验证，Raspberry Pi OS Lite 卡保留作维护用途。最近 RP1 会话结束 OFF 收据为 `artifacts/pi5-relay/20261011T083713Z-3f3229c8/summary.json`，之后未 ON。备用 microSD 已插入 Mac 并只读登记（63,281,561,600 字节、读卡器与 GPT 身份），尚未写入或装到 Pi；续作仍核对实时状态。操作方法见 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [LCUS-1 控制](../../docs/architecture/pi5-relay-control.md)，精确记录见 [RP1 实机与介质登记](../history/system/2026-10-11-rp1-netboot.md)。
+Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完成无卡验证，Raspberry Pi OS Lite 卡保留作维护用途。最新中断候选结束 OFF 收据见 [中断记录](../history/system/2026-10-11-rp1-interrupts.md)；电源状态续作时核对。备用 microSD 已插入 Mac 并只读登记（63,281,561,600 字节、读卡器与 GPT 身份），尚未写入或装到 Pi；续作仍核对实时状态。操作方法见 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [LCUS-1 控制](../../docs/architecture/pi5-relay-control.md)，精确记录见 [RP1 实机与介质登记](../history/system/2026-10-11-rp1-netboot.md)。
 
 实机 FDT 的三个 RAM bank 合计 8GiB 减 4MiB 空洞，不推断空洞用途。`system/M04/T05` 完整 RAM 验收制品的可分配/直接映射量为 8,583,925,760 字节；已验 PCIe 链路包为 8,583,901,184 字节；BAR/SYSINFO 包为 8,583,892,992 字节；最新 M05 集成包为 8,583,307,264 字节，各自按精确 ELF/保留区计算。各自的三次启动均验证六个边界页和高地址实际域负载；不是全 DRAM 压测。GPIO/UART 联合候选可分配量为 8,583,159,808 字节且三轮恢复；旧低 128MiB/cache-off/on 结果保留原范围。RP1 EL0 新候选每轮可分配量恢复至 8,583,122,944 字节；一般应用负载、DMA、四核与完整性能仍待各自硬件门。
 

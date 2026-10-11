@@ -38,3 +38,13 @@
 Circle 固定源码的处理器把 INT_STAT 与软件使能掩码相交，Linux 固定源码分别管理各向量 ENABLE。复核据此区分原始输入和实际转发：保持所有其他向量 ENABLE/TEST 禁用；只要求 GPIO-bank-0 的原始状态清除，且不清除或应答未拥有的以太网来源。主机回归覆盖所有 60 个未拥有来源的置位输入、使能变化拒绝和故障应答不改变无关位。另根据 GICv2 私有中断字段语义补齐有界 CPU 目标扫描及 RAZ/不一致掩码测试；这是独立边界修正，不将其追认作此次实机根因。新修正尚待完整软件和新镜像硬件验收。
 
 会话 `artifacts/pi5-netboot-hardware/20261011T102119Z-cdd02f76/session.json` SHA-256 `c5929f8d96cf01eb9b6d7323322dd93a3926e2a380c1b1bba38cc52e458070cc`；`capture/raw.bin` SHA-256 `a587d5e29bcf76a1750ceed5c73c5483862a6bdc8cc9e89e1bf4d37df6ef5227`。结束 OFF 为 `artifacts/pi5-relay/20261011T102226Z-7693ed64/summary.json`，无电气反馈。
+
+## 首次中断与上下文暂停
+
+`d3e0125000da87b286e6c3d42b8a11a96f76456a` 区分已屏蔽原始输入与实际转发，并补齐 GIC 私有目标字段扫描。软件收据 `artifacts/rp1-el0-validation/20261011T102531Z/acceptance.json`，SHA-256 `e9f02fc9ea9cea64e135375b88583d03bb7388ef5d44a82ce35d4f00d73bab5b`；604 个提交源文件、763 Rust、5 固件、496 Python、九种构建、五次 QEMU 和两份串口模拟通过，栈仍 QUALIFIED / 最坏界 NOT_PROVEN。
+
+冻结包 `artifacts/pi5-kernel-boot/20261011T103218Z-80395123`，build-id `0aebb7fa8ef5cdd2149033350ed8bc907cbaa626`。首轮成功准入 RP1/GIC 并 arm GPIO IRQ，随后在 `src/user/context_switch.rs:285` 的旧计数断言失败：物理处理器已进入 RP1 路径，而上下文暂停只统计定时器与 QEMU 设备 catalog 计数，Pi 5 catalog 返回零。此结果不构成完整投递验收，仍为 FAILED，后两轮未运行。
+
+后续修正以板级处理器的本次处理结果授权暂停，QEMU/物理处理器都只接受已处理定时器或当前 armed owner 的新 capture；无 owner、重复、已撤销及序号耗尽均拒绝，异常/伪中断检查保留。主机回归覆盖拒绝路径不改变状态，完整软件与新镜像实机验收仍待完成。
+
+会话 `artifacts/pi5-netboot-hardware/20261011T103233Z-1d2c0cde/session.json` SHA-256 `7a8dffba52c45909070b412c21180bf9bcb08c31f9652eb314bf8bab39e99784`；`capture/raw.bin` SHA-256 `1408eec57517f8ed75b19f050cad524590d00b42b46126ad7ddd53fd501e5bff`。结束 OFF 为 `artifacts/pi5-relay/20261011T103337Z-10109f49/summary.json`；没有触点或电压反馈。
