@@ -195,3 +195,23 @@ Python 计数口径补充：同一修复后源码的 unittest discovery 共发�
 已有 dense_rational_8 报告、有理数尾部报告及其 raw 分析/脚本、受控后续实验计划共 6 个文件，现已归档至组件的 `casxi-cas/v03-integration/artifacts/diagnostics/v03-followup-0791b79/`。`inventory.json` SHA-256 为 `aa3f6d34dae128f82abe97c485182c6593a8647c2a53c401173a5995a71b0c75`，六文件逐项摘要核对 PASS，报告原摘要不变；不再仅依赖临时目录。这是本地组件产物归档，不据此宣称已取得独立远端备份或不可变存储。`casxi-strict-tail-followup-experiments.md` SHA-256 为 `01cf6ddf2a29b431fd05052747b7e7edf9597457aa5dff14bc805adebf802fd2`，明确区分数值工作量、ThinLTO/内联/布局与进程调度尾部三类假说，并约束单变量实验、缺失指标和返回完整负载门；计划保持 NOT RUN，仅在 strict 重复暴露相应问题后另行受控执行，不改变当前冻结源码、门限或批次。
 
 第二次 [strict 38121567540](https://github.com/erthoaers/casxi-cas/actions/runs/38121567540) 已从串行队列进入 job `114421088238`，本检查点正在计时窗口外预构建；固定 head `0791b79`、完整 baseline `1fb3165f6a86be4d91efc9b509f5c381e90c75f9` 和 release_version `0.3.0` 不变。已通过仅 API 的只读快照捕获 runner `32`、Pod `casxi-perf-linux-x64-runner-jn7p6` / UID `d3c313f8-5f9b-4371-b211-db500e8143dd`、EphemeralRunner UID `860c8f45-24a4-499f-8b4f-b83bbfb4d645`；Pod Ready、0 restarts、位于 `wrk-01`，imageID 为已批准 `9bb801b4…`，PVC/PV 与此前绑定一致。此步骤只为后续精确身份回读准备，不执行额外负载；本次 runner 删除后的 proof 仍 NOT RUN。不能由启动推定新的完整功能、准备/成本容量门、正式采样或 RC 资格已通过。P05/P06 与 0.3.0 发布继续未完成，未创建新 tag；旧 strict 的准备失败与旧 monitor 的 FAILED/INCONCLUSIVE 均保留。本轮记录更新没有触发额外工作流、性能负载或集群操作，只本地提交两份性能协调页，不推送、不修改 Linear。
+
+
+## 第二次 strict 完整功能与矩阵准备通过
+
+`2026-10-11 UTC`（本地 `2026-10-11 America/Los_Angeles`）追加，只读 GitHub job API 确认 [strict 38121567540 / job 114421088238](https://github.com/erthoaers/casxi-cas/actions/runs/38121567540/job/114421088238) 仍 IN PROGRESS，head 保持 `0791b79b174ea5a2c9cc97505c5a0480d05565f0`，baseline 与 release_version 继续固定为 `1fb3165f6a86be4d91efc9b509f5c381e90c75f9` / `0.3.0`。job 于 `07:53:34Z` 开始，计时窗口外正确性预构建已于 `08:10:42Z` 通过；后续实际步骤如下，时间均为当天 UTC。
+
+| 步骤 | 开始 | 完成 | 本检查点结果与范围 |
+| --- | --- | --- | --- |
+| 12：Validate candidate functionality and measurement tools | 08:11:00Z | 08:17:56Z | SUCCESS：完整 Linux 功能与测量工具入口通过；详细原始收据待本次制品归档后独立审核 |
+| 13：Freeze basic capability plans and reviewed work accounting | 08:17:56Z | 08:20:45Z | SUCCESS：basic 计划冻结与 work review 完成 |
+| 14：Prepare both matrix panels and review resource boundaries | 08:20:45Z | 08:43:58Z | SUCCESS：整个矩阵计划/参考准备及资源边界复核完成 |
+| 15：Freeze advanced beta references and separate hotspot plan | 08:43:58Z | 尚未完成 | IN PROGRESS：advanced beta 参考与独立热点计划正在冻结 |
+| 16–17：advanced 工程成本与完整执行成本/容量门 | 尚未开始 | 尚未完成 | NOT RUN |
+| 18–24：正式性能/能力证据、归档规范化、发布 manifest 与 RC 资格 | 尚未开始 | 尚未完成 | NOT RUN |
+
+这次完整矩阵准备 SUCCESS 表明 Giac 库身份共享引用修复已通过此前实际失败的 Linux 执行路径，不再仅有本地工具测试证据。它不是矩阵正式时长/峰值/参考收益的接受，也不将首次 strict `38116825481` 的准备失败改写为成功；当前仍没有完整成本/容量及正式性能资格结果。新 strict 的持久证据 verify/upload 和 runner 删除后 proof 尚未完成，不能沿用旧运行的删除后证明。
+
+本次只读阶段回读不执行额外性能负载，不改变 frozen source、样本计划或门限。P05 最终组合、P06/T00–T04 beta 基准与 0.3.0 发布仍未完成；此前各 monitor 的 FAILED/INCONCLUSIVE 全部保留，未创建新 tag。阶段 SUCCESS 目前依据运行中 job API，不提前宣称已完成本次全部 raw/source/二进制独立归档审计。
+
+协调工作树续作时为 clean `c0b66c050b687a35f5cdd91f7145317cebcc04d5`：此前已本地合入提交 `93cc0f3` 的 F24–F31 功能协调记录，14 文件合并及历史保留，128 文档检查与 16 项跟踪规则测试通过。该协调合并不消费功能工作树中 5 个尚未提交的 0.4 文件，不改变本次 CAS 0.3 冻结源树。本次只继续修改性能当前页与本历史页，不改功能聚合页；本地提交、不推送、不修改 Linear。
