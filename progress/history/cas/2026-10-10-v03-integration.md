@@ -381,3 +381,20 @@ Actions artifact `11706268489` 的 ZIP 为 `1,117,003,516 B`，SHA-256 `e82c2f88
 ## 扩容配置 CI 通过，配套检查与操作批准仍待完成
 
 2026-10-11 `15:58 UTC` 接续回读：[Homelab #151 CI](https://github.com/erthoaers/homelab/actions/runs/38152446128) 的 8 项检查已全部 SUCCESS，head 仍为 `74d92eeb5b0fe6f4c02228b4293d5fc2de20c946`。[homelab-build #127 CI](https://github.com/erthoaers/homelab-build/actions/runs/38152839094) 的 7 项适用作业仍排队，3 项无关手动作业 SKIPPED，head 仍为 `0b4d8a1539fcc4b8d6a39847a8fdd7399643ee22`。两 PR 均 OPEN、未合并。CAS main 仍为 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`，远端不存在 `v0.3.0` 标签；协调 draft PR #2 已回读 `601184d4ea0e2b0bfcc5ddac579d03b7b1a8c35c`，工作树干净。尚无对两次临时校验容器及扩容的直接批准，本次只读核查没有创建 Pod、修改集群或重跑 strict。CI 通过仅覆盖 GitOps 配置，不代表卷已扩容或正式性能验收通过。
+
+
+## 用户批准只读容器和旧失败证据清理后的检查点
+
+2026-10-11 UTC，用户直接回复“批准创建”，随后授权“可清理一下之前的失败证据”。本次明确执行临时只读容器及两次旧失败 strict 的证据维护；此前保留旧原件的要求改为保留完整可恢复压缩包、原失败结论和审计记录，不再永久保留重复展开/PVC 副本。当前 strict `38135554829`、全部 monitor、QUALIFIED 原件及其他工作树不在清理目标内。20→40 GiB 卷扩容与两个 PR 合并另行明确询问，仍待直接回复；创建容器的批准没有改写为卷扩容已批准。
+
+原只读 reader 的 server dry-run 暴露 downward fieldRef 自动默认 `apiVersion: v1`；比较安全停止，未真实创建。独立候选仅把该默认字段显式写入，保留精确 spec 比较、原脚本和失败收据。新实际 Pod `casxi-evidence-proof-38135554829-1` 于 `16:11:17Z` 创建，UID `8c08bc5b-928e-472d-98da-5d99db4b04be`，镜像、节点、只读挂载、固定 PVC/PV 和空队列核对通过。`16:12:03Z` 实际 `/evidence` 总量 `20,957,446,144 B`，对 UID1001 可用 `11,018,412,032 B`，不沿用先前预算时的空闲值。
+
+该 reader 对约 8.8 万个文件的完整校验于 `16:22:25.863Z` 触及既定 `600 s` 超时，原 operator 返回 TimeoutExpired。完整 inventory/source/Actions join 尚未证明，可选旧目录观察没有执行；不能称 PVC proof PASS。`16:23:41Z` 已按实际 UID 清理并回读 Pod 消失、PVC/PV 绑定未变。私有 `failed-strict-38135554829-durability-02/` 的 73 文件 / 193,095 B 封存通过，result SHA-256 `aac579cb23fce051f3eecc9ab3b64adfecf3a6ea0784fbe6d596914d3886d612`，seal SHA-256 `e2a63d0f511f8d44aae958b755ff294650d46aec457f1b9748c6309fccdc3171`。新独立候选正在减少每文件重复路径解析与 stat，以目录 FD 和不跟随符号链接的遍历保留完整集合、逐 SHA/大小和身份约束；维持原 600 s 审计、1,200 s Pod 上限，尚未运行新候选。
+
+旧 strict `38116825481` 与 `38121567540` 已建立完整恢复包，位于组件 `artifacts/failed-evidence-retention-20261011/`。两个原 ZIP 分别对应固定 Actions artifact `11693972573` / `11698373180`，大小 `340,395,863 B` / `664,593,298 B`，完整 SHA 与 API 一致；ZIP 内每个 member 已流式重算 SHA 并核对旧 PVC inventory。原各 42 个 PVC-only 文件均找到同一运行 validation 子目录内 SHA 相同的副本，另存 84 个补充原件及恢复路径映射；8 个顶层 archive/inventory/source bundle 也已完整保存。恢复集合分别为 4,170 文件 / `1,231,119,647 B` 与 35,019 文件 / `2,279,933,871 B`，另加各 4 个顶层原件。包共 119 文件，实际占用 `1,070,927,872 B`，目录 0700/文件 0600、无符号链接、Git 忽略。manifest SHA-256 `936c62ed6d531bea95f784ab58db41def1e8d0af7f2cfa82f4380d3a4ac682a9`，package SHA-256 `f703708b2620e617dd396cad6e84b80ff06f9818db23b30e3b8983bee2ca82c1`。根独立复核全部非 ZIP 字节、精确包集合、完整恢复映射和 ZIP 目录覆盖通过；没有把先前未独立备份的历史观察追改为当时已备份。
+
+随后仅清理本地 `artifacts/github-strict-38116825481/` 与 `artifacts/github-strict-38121567540/` 两个重复展开目录。删除前 39,105 文件逐 SHA/大小/集合核对通过，再检查目录及文件身份；使用限定目录 FD 相对删除，两个目录已回读不存在。Repository 可用空间由 `4,905,127,936 B` 增至 `8,475,684,864 B`，本次观测增加 `3,570,556,928 B`；恢复包占用已包含在起始值内，不能把该增量全部称为相对于备份前的净节省。恢复包 SHA 和文件身份不变，旧 metadata 与包内备份逐 SHA 相同。组件 `artifacts/failed-evidence-cleanup-20261011/local-01/result.json` SHA-256 `f2058d91a7e16439e7a721bbc82280d7d3815d2bf776bc16e6acf8115d54efe3`，独立回读 SHA-256 `1ab5641b1eafceddd37f5e88800d295d48ba94ac079f64a2520f69466bf83377`。旧文中展开路径此后须从该完整恢复包还原，原失败结论及审计依据仍保留。
+
+PVC 上两个旧 attempt 的清理尚未执行。限定方案只挂载两个旧 attempt 的 RW subPath，不挂载全卷，不设置 fsGroup 或改权限；删除前完整核对两棵树再删除，保留两个空挂载根。需先取得旧路径 fresh 存在与顶层 SHA 观察、reader 已按 UID 清理及无其他 writer 的前置证据。当前运行的完整 RO proof 是否成功与旧档案安全清理分别判定，不新增 RC 门。旧两 attempt 含顶层原件共 `3,522,357,247 B`，清理本身仍不足以满足下一轮固定预算：现有文件系统总量低于 `18,996,413,804 B` 后续证据要求加 5 GiB 准备量的 `24,365,122,924 B`，不能用清理替代扩容后的实际容量验收。
+
+同轮一次只读回读确认 [Homelab #151](https://github.com/erthoaers/homelab/pull/151) 固定 head `74d92eeb5b0fe6f4c02228b4293d5fc2de20c946` 的 8 项 CI 全 SUCCESS；[homelab-build #127](https://github.com/erthoaers/homelab-build/pull/127) 固定 head `0b4d8a1539fcc4b8d6a39847a8fdd7399643ee22` 的 7 项适用作业已全 SUCCESS（最后 `16:16:39Z` 完成），3 项无关手动作业 SKIPPED。两 PR 仍 OPEN、未合并；没有修改集群容量、重新 dispatch strict 或建立新版本标签。
