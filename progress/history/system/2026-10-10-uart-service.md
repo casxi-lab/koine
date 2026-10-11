@@ -47,3 +47,7 @@ System `feat/platform-services@01ce45938919901c60585f2c2afbc0da338197bd`，572 �
 安装记录：system `artifacts/pi5-kernel-install/20261010T214524.278773Z/copy.json`，SHA-256 `2da67be4668ac241f5e304b672b8e7f8e8e3c2f1e1c043af0479eeada7cabc3a`；回读 `readback.json`，SHA-256 `3df262188abbba453c4f479f2305430f106560fc01aea41e8986bd2a17235bc6`。安装脚本、原文件备份与身份记录同目录保留。已装候选 build-id `7f26465306882fb7e8af9f8a8ed285737cb271ae`，尚未运行实机测试。
 
 用户已有 1kΩ 电阻和跳线；已请求断电装卡并连接 GPIO17（物理 11）经电阻至 GPIO27（物理 13），接线完成尚待确认。按既定流程先确认串口采集打开，再提示上电，要求三次独立冷启动、每次两轮完整 UART/平台服务回归，以及启动 GPIO 回环/恢复。后续 EL0 RP1 候选仍未写卡，不能混用两份镜像的实机结论。
+
+## 联合硬件结果
+
+后续三次独立继电器冷启动、六轮完整回归 PASS，精确制品与电源/接线/资源/回显记录见 [GPIO/UART 联合实机验收](2026-10-10-gpio-uart-hardware.md)。本页前述 NOT RUN 保留软件验收与写卡时点；RP1 EL0 使用独立候选验收。
