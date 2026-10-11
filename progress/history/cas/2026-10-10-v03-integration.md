@@ -131,3 +131,16 @@ P05 完整工程内存收据随后 COMPLETE：18,912 次观测、3,152 个案例
 另对两次既有 monitor 的 `dense_rational_8` 做了本地只读调查。完整请求 p50 候选/基线点估计为 PR `1.0561`、main `1.0632`，原 95% 区间分别为 `[1.0224, 1.0715]`、`[1.0157, 1.0888]`，仍跨越 +5% 门，结果保持 INCONCLUSIVE。8 个 A/B 批次的计算阶段 p50 均高于基线，额外均值耗时约 89%–93% 位于计算阶段；分配、峰值与 work 不变。静态读取已归档 Linux ELF 发现源代码未变的 `number::accumulate` 机器码由 1,955 B 变为 7,035 B，`Context::charge` 的调用与字段布局也改变，提供代码生成/布局的受控调查线索，未建立因果或 strict 统计结论。未执行新增编译、性能负载或集群操作。诊断临时文件 `casxi-dense-control-diagnosis.md` 的 SHA-256 为 `488667c9d3eb5e726def8ae14d1331200c41f6cb1d530553ce7a04b8eff7e43e`，原始依据仍是前述两个组件 monitor 归档。
 
 P05 最终组合、P06/T00–T04 的 0.2 功能 beta 基准与 0.3.0 发布继续未完成；P06/T05–T06 的首轮优化仍属于 0.4。冻结 `v0.1.0` / `v0.2.0` 不变，未创建 `v0.3.0` tag。本轮仅更新性能协调记录，不推送、不修改 Linear 或其他项目页。
+
+
+## 失败 strict 的持久证据回读完成
+
+`2026-10-11T06:47:06 UTC`（本地 `2026-10-10 America/Los_Angeles`）完成独立删除后回读，结果为 FAILED_RUN_EVIDENCE_SURVIVAL_PASS。权威私有收据位于 `homelab-build-cas-profiler/progress/workstreams/software-delivery/private/cas-runner/failed-strict-38116825481-durability-01/result.json`，SHA-256 `a85d0c0cc1112b4216764592578ea1cb99971e6aa2f6085ca3b271026ee881ae`。原 runner Pod UID `4739d174-7c24-47fd-a97b-a84885da5e86` 与 EphemeralRunner UID `591b9d13-792a-4cec-803d-ac2aa75ed5b8` 在证明前均已消失；proof Pod UID `d30f8f4a-8a53-4fdd-b94f-62291da61166` 完成后按精确身份清理 PASS。PVC UID `fb5312ff-e9c4-4812-826e-edf83f926713`、PV UID `3469b473-7554-48df-8655-572813956cb2` 及二者 Bound 绑定未变。首次 Pod 尚未 Ready 的停止与随后 unexpected EOF 导致的传输失败/部分 JSON 继续保留，不追记为成功。
+
+完整 inventory 在 PVC 原位复核 4,170 个文件、1,231,119,647 字节；与 Actions 已下载制品重叠的 4,128 个文件、1,224,737,953 字节全部匹配、零差异。剩余 42 个文件仅完成 PVC 原位验证，没有声称全量原始证据已复制为本地备份。四个顶层文件 `archive.json`、`baseline.bundle`、`candidate.bundle`、`inventory.json` 另行独立导出，导出前后摘要一致；这不表示在原 runner 删除前采集过顶层摘要，也不把可写 PVC 称为不可变存储。
+
+源码 bundle 恢复与离线完整性检查 PASS：候选 442 个受跟踪文件，源码清单摘要 `97f2ff52446f6e7a622029e6cfa0f26c2f55a911e9944ca7541a51407de75ebb`，commit `16fa3b7d1d7cca5a8237ca684c93b25716e6c7c0` / tree `b6a12069c29d6f2f68a60b93e254787d43197e61`；基线 262 个文件，源码清单摘要 `cb0b27f4154a973b50ea6a967f4c531df7852faeb9ea9028c569ba5a67a01344`，commit `1fb3165f6a86be4d91efc9b509f5c381e90c75f9` / tree `8aec23aa468952800605ab7994ac5eeceff22795`。两来源的 SHA、tree、clean 状态及 tracked blob 核对通过，恢复结果绑定各自固定来源。
+
+同一不可变 `9bb801b4…` 镜像的 proof Pod 中，Giac 依赖当前 16 个真实库文件的 SHA-256、resolved path 与字节数匹配，另 1 项 vDSO 明确未 hash；加载路径列表一致。这是当前同摘要镜像的只读文件身份核对，不是原失败 Giac 运行当时捕获的库内容摘要，没有执行库或性能测试，也没有冷拉声明。它补充当前镜像证据，不追造历史 runtime hash。
+
+本结果仅验收失败制品跨 runner 删除后的存活、当前文件完整性与源码恢复；原 strict 仍为 FAILED、采集 INCOMPLETE、发布 NOT_QUALIFIED，且本次没有 primary receipt。完整成本、正式性能与资格结果继续 NOT RUN，不关闭 P05/P06，也不创建 0.3.0 tag。工具修复的完整 72 命令功能验证仍在执行，已完成的 debug/release 各 400 项 Rust 测试及前几组参考 PASS，不提前记录最终 PASS。本次仍只本地提交这两份协调记录，不推送或修改 Linear。
