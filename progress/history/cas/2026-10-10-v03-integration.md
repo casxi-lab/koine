@@ -50,3 +50,13 @@ P06 最终本轮方法语料为 1,312 条请求，其中 64 条是同一数学�
 P05 旧分流 1,662,400 条原生观测已收齐，43 个目标八批均加速，但独立分配发现 5 个峰值回退，故没有直接采用。新路径先做带预算保留的整数 primitive-content 准入；非 primitive 矩阵回到原有理消元，保留后端完整 work 预算。17 个代表/反例的 816 条预算检查无新失败，34 个 case/layer 的独立分配均无超过 5% 的峰值回退；奇数公因子路径仍有额外扫描/work/分配开销，不称作零成本。完整 1,576 请求的两来源、两层、默认/扩展预算共 12,608 条记录无错误答案或原成功变失败，最终 18,912 条分配普查仍在执行。独立验证入口还保留一次 release 编译 300 秒超时，不能把此失败归为算法退化或写作通过。
 
 新的完整 runner 镜像 `9bb801b4a5e97524e57230def8f8e4477b85ed1899f80c8189b7b5866770cde1` 已远端构建并通过构建 smoke、本地 OCI 校验及构建资源清理，含 SageMath 10.9、Giac 与 Callgrind。所有者已明确批准该镜像候选上传、隔离运行、通过后 GAR `v0.1.1` 发布及独立回读、两个 PR 条件合并。构建 [PR #125](https://github.com/erthoaers/homelab-build/pull/125) 与 GitOps [PR #149](https://github.com/erthoaers/homelab/pull/149) 已建立；GitOps 八项 CI PASS，构建 CI 部分仍排队。首个候选交接在 1,744,830,464 字节处超时 FAILED，清理 PASS，未触发正式发布。失败回执在构建工作树 `progress/workstreams/software-delivery/private/cas-runner/casxi-stage-032436-1f8451/`；正在补同偏移有限重传及块 ACK 校验，仍使用已批准的原摘要。线上镜像仍为旧 `v0.1.0`。
+
+
+P05 完整工程内存收据随后 COMPLETE：18,912 次观测、3,152 个案例/调用层对照；最大峰值比为 1.0，无超过基线的峰值，全部最终 live/minimum 计数归零，共 72 个 case/layer 分配计数发生变化。原始输出哈希经主任务重新核对，结果一致。范围仍为原有理后端对新 primitive guard 的工程对照，不是冻结 0.2.0 与最终组合的发布证据，资格保持 NOT_DECIDED。原始目录为 `v02-performance/artifacts/p05-resumed/primitive-admission-experiment/full-regression/`；功能 release 编译和最终 Linux 资格仍待完成。
+
+
+后续 P05 独立功能验证 `artifacts/validation/20261011T034835.152009Z/summary.json` 全部 PASS，源码保持不变；此前 release 编译超时保留。生产分流及固定计划工具分别以 `d0652c7`、`bdca756` 提交，本地组合 `7fbc368` / `0c90661` 已合入，文档相邻插入冲突保留 LU 与 guard 两段。独立静态复核确认 Matrix 未新增持久统计缓存，LU/形状/存储实现未被误改，取消与接收方约束仍由完整功能回归验证。
+
+候选镜像第二次交接 `casxi-stage-034216-9b836c` PASS / cleanup PASS，全部 2,925,129,216 字节及远端 OCI 摘要匹配已批准 `9bb801b4a5e9…`；首个失败回执未改写。隔离运行 `casxi-runtime-035422-49730c1a` RUNTIME_PASS / cleanup PASS，SageMath 10.9、Giac 1.9.0、Rust/Callgrind 均完成实际 smoke；这是镜像工具验收，不是 CAS 性能验收。构建 PR #125 的最终传输修复 CI `38109137778` 七项适用检查 PASS，三项无关 Authentik 检查 SKIPPED。已按所有者批准启动同摘要 GAR `v0.1.1` TaskRun，正式回读、启用与 CAS 严格资格仍待完成。
+
+采样接线 `dfdb3b6` 先完成所有矩阵资源/生命周期与完整数学验证，再汇总四组真实诊断墙钟成本；预算不足不会减少既定样本或改统计门。独立复核补充了两个需要收口的边界：预算输入必须在采样前保存不可变快照，避免最终元数据更新破坏回放；未知紧预算成功转失败不得仅凭固定 reviewer 字符串自动接受。最终组合仍未发布，`v0.1.0` / `v0.2.0` 标签不变。
