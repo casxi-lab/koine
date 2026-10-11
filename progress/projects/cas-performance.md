@@ -12,7 +12,8 @@
 - 新源码的非 development work 审计绑定 24 个案例 / 144 条默认与紧预算记录，原 work 结果不变、53 个归档文件摘要 PASS；`0fb719a` 只更新生产源码身份，没有新增计量豁免。新 monitor [38113959136](https://github.com/erthoaers/casxi-cas/actions/runs/38113959136) 已 COMPLETE / MONITOR_ONLY，原始重放一致，分析 **INCONCLUSIVE（0 failures / 161 uncertainties）**；Linux 功能 33 条命令及 58 份 telemetry PASS。PR #2 随后于 `05:38:34 UTC` 合并；main 自动 monitor [38115443337](https://github.com/erthoaers/casxi-cas/actions/runs/38115443337) 也已完成原始审核，COMPLETE / MONITOR_ONLY / **INCONCLUSIVE（0 failures / 112 uncertainties）**。两次结果独立保留，不以不确定项减少认定已通过统计门。完整来源见 [Linux 结果与合并记录](../history/cas/2026-10-10-v03-integration.md#布局修复的-linux-monitor-结果与合并检查点)。
 - 首次 strict [38116825481](https://github.com/erthoaers/casxi-cas/actions/runs/38116825481) 已于 `2026-10-11T06:34:48Z` 以工作流 FAILURE 结束，固定 head `16fa3b7` / baseline `1fb3165`。完整 Linux 功能 72 条命令与 basic 计划冻结 PASS；矩阵准备阶段因 Giac 库身份列表共享引用被 Python/Sage 库列表追加污染而失败，成本/容量预检、正式采样与 RC 资格均 NOT RUN。持久证据 verify / upload 与随后 runner 删除后的独立回读均 PASS；4,170 个文件在 PVC 上完整核验，Actions 重叠 4,128 个全匹配，另 42 个仅在 PVC 核验、没有完整本地备份。限定结论见 [持久证据回读](../history/cas/2026-10-10-v03-integration.md#失败-strict-的持久证据回读完成)。保留旧监控和本次失败，P05/P06 不结案、未建发布 tag，见 [准备失败与修复](../history/cas/2026-10-10-v03-integration.md#首次-strict-准备失败与修复检查点)。
 - Giac 库身份引用隔离与提前失败收据修复 `15646fae32d3fe740a345bb263a9d11a9968b0f9` 已经 [PR #3](https://github.com/erthoaers/casxi-cas/pull/3) 于 `07:29:24 UTC` 合并为 `main@0791b79b174ea5a2c9cc97505c5a0480d05565f0`，tree 与已审工具修复完全相同。完整本地功能 72 命令 PASS，Python 实际执行通过 315 项，另有 1 个 setUpClass skip；另行真实 SageMath/Giac 7 项无跳过 PASS。只改四个工具/测试文件，Rust 生产实现、冻结基线和门槛不变。PR monitor [38119721137](https://github.com/erthoaers/casxi-cas/actions/runs/38119721137) 已 COMPLETE / MONITOR_ONLY / **FAILED（1 个 p95 硬失败、171 项不确定）**；`rational_sum_512` 尾部调查确认少量长请求与同二进制跨批波动，但原因未知，失败不降格。工具合并不代表性能接受，详见 [尾部调查](../history/cas/2026-10-10-v03-integration.md#giac-修复-monitor-完成与有理数尾部调查)。
-- 合并后自动 main monitor [38121536429](https://github.com/erthoaers/casxi-cas/actions/runs/38121536429) 正在计时窗口外预构建；新的 strict [38121567540](https://github.com/erthoaers/casxi-cas/actions/runs/38121567540) 于 `07:30:02 UTC` 单次 dispatch，固定 head `0791b79`、baseline `1fb3165`、release_version `0.3.0`，当前 pending 于同一串行队列、尚未开始。新的成本门、正式采样与 RC 资格仍 NOT RUN，P05/P06 不结案；见 [合并与新严格运行](../history/cas/2026-10-10-v03-integration.md#工具修复合并与新-strict-排队)。
+- 合并后自动 main monitor [38121536429](https://github.com/erthoaers/casxi-cas/actions/runs/38121536429) 已完成，COMPLETE / MONITOR_ONLY / **INCONCLUSIVE（0 failures / 136 uncertainties）**；逐 raw 重放一致，58 份 telemetry 与 Linux 33 条功能命令 PASS。独立源码/功能/原件审计 PASS，八个二进制与前次 PR/main 监控完全相同。`rational_sum_512` p95 比 `1.0211`、`dense_rational_8` p50 比 `1.0496`，但各自区间仍跨相应门，本次不确定与前次 PR 的 p95 FAILED 分别保留，不能宣称尾部已解决。诊断报告和未执行的受控计划已归档组件 `artifacts/diagnostics/v03-followup-0791b79/`，见 [新 main 完成结果](../history/cas/2026-10-10-v03-integration.md#修复合并后的-main-monitor-完成与第二次-strict-启动)。
+- 新的 strict [38121567540](https://github.com/erthoaers/casxi-cas/actions/runs/38121567540) 于 `07:30:02 UTC` 单次 dispatch，已从串行队列进入 job `114421088238`，当前在计时窗口外预构建；固定 head `0791b79`、baseline `1fb3165`、release_version `0.3.0` 不变。已只读捕获 runner/Pod/存储身份，删除后持久证据证明仍 NOT RUN；新的完整功能、准备/成本容量门、正式采样与 RC 资格尚无通过结论，P05/P06 不结案。详见同一检查点。
 - P04 验收协调起点 `34175809cfbc7ddb54644f7e590f20e546cd6050`；实现和原始证据位于独立 CAS 工作树，本仓保存限定结论。后续功能提交需独立整合与组合回归，不能沿用旧时长。P04 当次未执行远程发布或 Linear 同步；此次历史标签与 CI 分支的独立发布见上述记录，不改变旧成绩。
 
 ## 里程碑状态
@@ -24,7 +25,7 @@
 | cas/P02 | COMPLETE | PASS | 56 组独立语料、原生与分配各 33,600 次观测、800 次运行中取消及 14 份真实函数栈；形成优化次序，仅主机画像 |
 | cas/P03 | COMPLETE | QUALIFIED | 三项工程采用与组合回归完成，T16 PASS，建立最新功能基点上的 116 项新基线；历史 strict 失败和 A/A 证据不足保留，采用不代表所有负载非退化，公共分母仍排除 |
 | cas/P04 | COMPLETE | QUALIFIED | 路径/热点、六个独立原型、采用/拒绝与冻结功能基点上的组合全负载验收完成；交付归属 0.3.0；仅端点复用进入默认，65 项紧 work 拒绝及局部 API/p95 回退保留，见 [根验收](../history/cas/2026-10-10-p04-p05-completion.md) |
-| cas/P05 | IN PROGRESS | QUALIFIED | 首轮行列式采用及扩展资源/生命周期、六实现比较、三个 v1 候选实验完成；原分流工程计时/分配已收齐，新 primitive-content 分流及最终组合功能 PASS；首次 strict 在矩阵准备阶段失败，工具修复已合并且新 strict 排队，最终 Linux 资源/性能采集尚未执行，见 [检查点](../history/cas/2026-10-10-p04-p05-completion.md) |
+| cas/P05 | IN PROGRESS | QUALIFIED | 首轮行列式采用及扩展资源/生命周期、六实现比较、三个 v1 候选实验完成；原分流工程计时/分配已收齐，新 primitive-content 分流及最终组合功能 PASS；首次 strict 在矩阵准备阶段失败，工具修复已合并且新 strict 已启动预构建，最终 Linux 资源/性能采集尚未执行，见 [检查点](../history/cas/2026-10-10-p04-p05-completion.md) |
 | cas/P06 | IN PROGRESS | NOT RUN | F10–F23 已有功能移交，1,312 请求语料、真实 API/完整请求、参考适配与原始审核工具已合入；最终 Linux 正式性能批次 A/B/C 尚未执行；矩阵及全功能正确性回归不代替性能覆盖，见 [计划](../../plans/cas-performance-next.md) |
 
 ## 已执行任务
@@ -74,7 +75,7 @@ P04 的全部有限实验与组合移交已完成，证据见 [根验收与矩�
 
 ## 下一步
 
-跟踪 `main@0791b79` 的自动 monitor `38121536429` 与同串行队列中尚未开始的 strict `38121567540`，完整审核各自结果。工具修复已独立通过正确性与来源审查并合并，但 PR monitor `38119721137` 的 p95 FAILED 和原因未明的尾部波动保持原结论；首个 strict `38116825481` 的准备失败也保留。已完成的删除后持久回读仅授予证据/源码完整性结论；须先通过同源 Linux 的成本、实际容量与冻结计划门，再采集 P05 最终矩阵和 P06/T00–T04 beta 证据。功能 PASS、工具合并和 strict dispatch 均不等于正式性能资格，不降低门槛或重复 monitor 至通过。P06/T05–T06 首轮优化仍归 0.4。新进展统一见 [0.3 接续记录](../history/cas/2026-10-10-v03-integration.md)。
+跟踪 `main@0791b79` 的 strict `38121567540`，从当前预构建继续独立审核完整功能、准备/成本与实际容量门、正式采样和发布政策结果。main monitor `38121536429` 已收齐且原始审核一致，但仍 INCONCLUSIVE；此前 PR monitor `38119721137` 的 p95 FAILED、原因未明的尾部波动与首个 strict `38116825481` 的准备失败都保持原结论。若 strict 重复暴露两个调查对象，再按组件已归档的受控计划区分数值工作量、代码生成与调度尾部，不在冻结运行中改源码或额外跑负载。已完成的旧运行删除后持久回读仅授予其证据/源码完整性结论，本次 runner 的删除后证明尚未执行；仍须收齐 P05 最终矩阵和 P06/T00–T04 beta 证据。功能 PASS、工具合并和 strict 启动均不等于正式性能资格，不降低门槛或重复 monitor 至通过。P06/T05–T06 首轮优化仍归 0.4。新进展统一见 [0.3 接续记录](../history/cas/2026-10-10-v03-integration.md)。
 
 ## 历史检查点
 
