@@ -5,11 +5,17 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("check_docs", ROOT / "scripts/check-docs.py")
 CHECK = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(CHECK)
+sys.path.insert(0, str(ROOT / "scripts"))
+try:
+    SPEC.loader.exec_module(CHECK)
+finally:
+    sys.path.pop(0)
 
 
 class PlanningChecks(unittest.TestCase):
@@ -53,7 +59,10 @@ class PlanningChecks(unittest.TestCase):
     def validate(self):
         self.write("plans/system.md", self.plan)
         self.write("progress/projects/system.md", self.state)
-        return CHECK.validate(self.root)
+        # These fixtures isolate System M/V rules; CAS has its own real suite.
+        # The complete repository check still executes both validators together.
+        with mock.patch.object(CHECK, "validate_cas_tracks", return_value=([], {})):
+            return CHECK.validate(self.root)
 
     def rejects(self, message):
         errors, _ = self.validate()
