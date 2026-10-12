@@ -106,3 +106,11 @@ wait-core 36 条审计及 REF-01–07 / 24 条定理、4/4 负例已被该次 ag
 `e28c2c15b32ed750b6cfc28e77ea7adf131d68e7` 已有本地工具测试和 tiny Lake 隔离烟测，边界见 [修复记录](2026-10-12-formal-editor-isolation.md)。其变化进入 qualification 输入闭包，旧 seal 不能直接作为该候选或其 ae7048a 后继的正式资格；新 qualification、seal 和完整 required/feature 门尚未验收，本次没有启动它们。
 
 `system/V00/T02` 保持开放；`system/V00/T04` 的扩大权限域定理不能因局部叶子证据关闭，`system/V00/T05` 的完整生命周期及调用/引用账本仍开放。下一步只整理本地设计、证据与受审候选；本轮 CI 配置与远端阻断撤销，CI/runner 统一留后续且只考虑自托管；后续配置不作为当前合并前置。历史 V05/V06、低层设计契约和功能/硬件成绩保持原范围，不回写成此次候选通过。
+
+## 用户批准后的 main 合并
+
+用户在获知 CI 已撤销且完整本地证明验收仍未完成后明确“批准合并”。2026-10-12 17:58:38 UTC，[system PR #1](https://github.com/erthoaers/casxi-system/pull/1) 已通过正常 merge commit 合入 main，合并提交为 `2d64c78516779885d8200a4d5fe02430372b5b2f`；精确父提交为旧 main `4d9ac9f535c0465b21d1a9053061c6151aa95475` 与获批候选 `dbfe3c8cb777c190b50806ed8fb11641a8e09618`。远端回读确认 PR 为 MERGED、main 指向该提交，合并树与获批候选逐树一致；未删除主题分支、工作树或原始证据。
+
+合并回执保存在 system 的 `formal-main-integration/artifacts/formal/merges/20261012T175917Z-approved-main/system-merge.json`，SHA-256 为 `17ac394655b74ffc2d04c67ff368c6905086e9d895938540707e2de059c0b587`。合并前两仓检查列表均为空、运行与排队均为 0；合并后 system workflow 仍为 `disabled_manually`，build 无 workflow。本次不配置 CI 或 runner，也不重跑付费任务。
+
+本次授权为合并现有成果，不是将未完成的证明改记通过。合并回执明确 `formal_acceptance=false`、`whole_kernel_proved=false`；新 qualification/seal、完整 required/feature 及 `system/V00/T02`、`system/V00/T04`、`system/V00/T05` 仍按上文保留开放边界。现有历史证明、普通回归和低层可行性结论继续绑定各自原始提交与收据，不重新标为此 main 提交的完整验收。
