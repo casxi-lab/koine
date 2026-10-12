@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-12（America/Los_Angeles）；新增 [逐核确认与分阶段回收](../history/system/2026-10-12-parallel-retirement.md)，960 Rust／669 Python、最终候选 26 次模拟通过。终止域失效／排空／回收已验；ASID 换绑复用、动态域、Pi 5 四核与真实应用仍开放。
+- 更新时间：2026-10-12（America/Los_Angeles）；新增 [锁外初始化的页面预留](../history/system/2026-10-12-page-reservations.md)，966 Rust／669 Python、13 次模拟回归通过。新域原子发布、ASID 换绑执行、Pi 5 四核与真实应用仍开放。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
@@ -84,6 +84,8 @@
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
+
+system `261245c` 完成 [页面预留基础](../history/system/2026-10-12-page-reservations.md)：990 个提交文件绑定，966 Rust／669 Python 与 13 次模拟回归通过；唯一工作包支持锁外初始化和失败保留。原生新域发布与 ASID 复用尚未验收。
 
 system `34af4ff` 完成 [终止域逐核失效与分阶段回收](../history/system/2026-10-12-parallel-retirement.md)：988 文件提交绑定，960 Rust／669 Python、最终 26 次模拟通过。184 次确认、736 次旧地址故障与精确回收已验；ASID 换绑、动态域及板级多核仍开放，本批无实机操作。
 
