@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-12（America/Los_Angeles）；新增 [普通额度饱和后的预留进展](../history/system/2026-10-12-parallel-saturation.md)，943 Rust／658 Python、36 次模拟通过；57 个成功周期均有控制与后台实际执行。并行转借／一般竞争／回收、Pi 5 四核与应用环境继续开放。
+- 更新时间：2026-10-12（America/Los_Angeles）；新增 [已送达调用的并行转借](../history/system/2026-10-12-parallel-lending.md)，954 Rust／661 Python、42 次模拟通过；76 条转借全部撤回。运行中借用者的远端停止整合、一般竞争／回收、Pi 5 四核与应用环境继续开放。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
@@ -19,7 +19,7 @@
 | system/M05 | COMPLETE | QUALIFIED | T00–T11 既定单核范围完成，软件门及新候选三次实机冷启动/六轮完整回归 PASS；追踪/溢出与真实计数器入口通过。限定栈审查 QUALIFIED、最坏界 NOT_PROVEN；PERF-01 完整物理比较及 SMP 另验 |
 | system/M06 | COMPLETE | QUALIFIED | T00–T05 既定单核范围完成；EL0 服务/驱动/持久文件与有界更新恢复通过软件及实机门。八次新冷启动、五处断电、两次正常关机 PASS；栈最坏界 NOT_PROVEN，通用包分发、SMP/完整运行时另验，见 [恢复验收](../history/system/2026-10-11-service-recovery.md) |
 | system/M07 | IN PROGRESS | QUALIFIED | 初始 CRT/TLS、授权堆、newlib 分配／所选数学／格式化／文件／标准流及正常／立即退出通过模拟和 Pi 5；初始 C sysroot 双次重建一致。初始线程 Rust std 集合／文件／流／时间及 C++ 容器／析构通过；C++ sysroot 的 1,694 文件重建一致。完整审计、一般入口、独立 SDK 和 Go 切片仍开放 |
-| system/M08 | IN PROGRESS | QUALIFIED | 135 项静态、168 文件/836 处词法清单；固定四域迁移、类别/线程预留及饱和后进展、通知/标量等待与可复用停止通过。一般竞争、并行预算借用、回收与 Pi 5 四核仍开放 |
+| system/M08 | IN PROGRESS | QUALIFIED | 135 项静态、168 文件/836 处词法清单；固定四域迁移、类别/线程预留及饱和后进展、通知/标量等待与可复用停止通过。固定嵌套并行转借已验，远端借用者停止、一般竞争、回收与 Pi 5 四核仍开放 |
 | system/M09 | PLANNED | NOT RUN | 文档、作业与 GUI 桥接；实现/运行验收未开始 |
 | system/M10 | PLANNED | NOT RUN | POSIX/GNU、shell 与 Linux 兼容；实现/运行验收未开始 |
 | system/M11 | PLANNED | NOT RUN | 动态装载与插件；实现/运行验收未开始 |
@@ -61,9 +61,9 @@
 | system/M07/T00 | IN PROGRESS | QUALIFIED | 19 组固定源/索引、原始接口/测试清单、Go TestCheck 及 Rust 49 包/113 边离线依赖视图通过；完整语义关系、传递配置与完整 target/CRT/sysroot 仍开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md)；[Go 两种配置](../history/system/2026-10-12-go-configuration.md) 已闭合元数据图并绑定 12 类所选系统语义，完整 API／测试／许可与目标构建仍开放；[C++ 固定配置与重建](../history/system/2026-10-12-native-cpp.md) 通过，不替代完整审计 |
 | system/M07/T01 | IN PROGRESS | QUALIFIED | 初始 CRT/TLS、授权页面／newlib 堆、共用原生启动已验；CRT break 容量对齐既有八页授权，内核配额不变；[C stdio／标准流与退出](../history/system/2026-10-12-native-stdio.md) 接入真实服务、16 KiB 栈及回调／析构／刷新，模拟与 Pi 5 通过；完整审计、一般应用入口和独立 SDK/sysroot 仍开放 |
 | system/M07/T02 | IN PROGRESS | QUALIFIED | [newlib 分配器](../history/system/2026-10-11-native-libc.md)、[所选数学／浮点环境](../history/system/2026-10-12-native-math.md) 和 [C 格式化／文件／标准流](../history/system/2026-10-12-native-stdio.md) 已运行于 EL0 并完整回收；[初始线程 Rust std](../history/system/2026-10-12-native-rust.md) 的集合／文件／时间及退出已验；[C++ 容器／析构](../history/system/2026-10-12-native-cpp.md) 已验；Go 及 T01 一般入口前置门仍开放 |
-| system/M08/T00 | IN PROGRESS | QUALIFIED | 135 项静态与 168 文件/836 处 unsafe/汇编清单；固定域事务、执行包、共用等待、预留计费与可复用停止发布/确认契约已接入；完整共享状态/弱内存和同步适配仍开放，见 [停止邮箱](../history/system/2026-10-12-reusable-stops.md) |
+| system/M08/T00 | IN PROGRESS | QUALIFIED | 135 项静态与 168 文件/836 处 unsafe/汇编清单；固定域事务、执行包、共用等待、预留计费、并行同步等待身份与可复用停止发布/确认契约已接入；完整共享状态/弱内存和同步适配仍开放，见 [停止邮箱](../history/system/2026-10-12-reusable-stops.md) |
 | system/M08/T01 | IN PROGRESS | QUALIFIED | 完整内核 1/2/4 核、两种 TCG 的 36 次启动通过，独立栈/guard/本核 IRQ/计时/idle、共享初始化一次及有界失败；固定映射/CPU0 独占管理器。总计 51 次模拟与六次 Pi 5 CPU0 回归；T00 完整审查未闭合，任务不关闭；共享调度归 T02，见 [集成多核](../history/system/2026-10-12-integrated-smp.md) |
-| system/M08/T02 | IN PROGRESS | QUALIFIED | 固定域迁移/通知、[标量等待](../history/system/2026-10-12-parallel-ipc.md)、[可复用停止](../history/system/2026-10-12-reusable-stops.md) 和 [类别/线程预留](../history/system/2026-10-12-parallel-reservations.md) 已验；[饱和后预留进展](../history/system/2026-10-12-parallel-saturation.md) 57 个成功周期通过。一般竞争和并行预算借用仍开放 |
+| system/M08/T02 | IN PROGRESS | QUALIFIED | 固定域迁移/通知、[标量等待](../history/system/2026-10-12-parallel-ipc.md)、[可复用停止](../history/system/2026-10-12-reusable-stops.md) 和 [类别/线程预留](../history/system/2026-10-12-parallel-reservations.md) 已验；[饱和后预留进展](../history/system/2026-10-12-parallel-saturation.md) 57 个成功周期通过；[已送达调用的并行转借](../history/system/2026-10-12-parallel-lending.md) 76 条全撤回。运行中借用者的远端停止整合和一般竞争仍开放 |
 | system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、10 个外部库和 leantar 71 包/128 边锁闭包及三平台依赖视图通过；七包明确许可材料已[补充核验](../history/system/2026-10-11-engine-notice-inputs.md)，实际目标配置、逐文件许可/测试关系和 PAL 语义审查仍开放 |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |
 
@@ -74,7 +74,7 @@
 | 实验 | 已有结果与尚缺范围 |
 | --- | --- |
 | E01 | 有界串行模型、单核等待/页面门，以及固定映射 1/2/4 核发布与执行观察通过；[停止邮箱](../history/system/2026-10-12-reusable-stops.md) 补充并发发布/复用主机测试及原生重复停止。完整交错、弱内存与持续 SMP 集成未完成 |
-| E02 | 单核同步预算、跨核统一父账本及原类别预留已验；[固定域饱和进展](../history/system/2026-10-12-parallel-saturation.md) 57 个周期通过。一般作用域/并行转借、真实竞争与每核额度包性能对照仍开放 |
+| E02 | 单核同步预算、跨核统一父账本及原类别预留已验；[固定域饱和进展](../history/system/2026-10-12-parallel-saturation.md) 57 个周期通过。[固定嵌套并行转借](../history/system/2026-10-12-parallel-lending.md) 已验；一般作用域、远端借用者停止、真实竞争与每核额度包性能对照仍开放 |
 | E03 | schema 3 分解计费/空闲/控制器时间；固定 16 字节同镜像 8 次 A/A 与 8 次新 A/B 冷启动 PASS，比较均 INCONCLUSIVE，未采用优化；50 ms 周期主导，完整载荷/批量/负载和环境观测仍开放，见 [计时与实机结果](../history/system/2026-10-11-audit-protocols.md) |
 | E04 | 停止/失效/排空协议通过 576 对四核确认顺序与失败/陈旧确认测试；私有页面增加本核实际 unmap/TLBI 与失败保留模型；未执行真实跨核 shootdown 或并发页表回收，方案对照未运行 |
 | E05 | 本次真实 CAS 四 worker 只作为 std 依赖消费者；不代表 Job arena/worker 缓存或目标分配器性能验收，独立 CAS 性能状态见 CAS 项目页 |
@@ -83,6 +83,8 @@
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
+
+system `84c4774` 完成 [已送达调用与原调用者预算的并行转借](../history/system/2026-10-12-parallel-lending.md)：975 文件提交绑定，954 Rust／661 Python、42 次模拟通过；19 次转借启动的 76 条关系全部撤回。原生脚本在最深服务返回后取消；运行中远端借用者的停止整合仍开放，本批无实机操作。
 
 system `c136032` 完成 [普通额度饱和后的预留任务进展](../history/system/2026-10-12-parallel-saturation.md)：965 个提交文件绑定，943 Rust／658 Python、36 次模拟通过；57 个成功周期各有控制和后台实际执行。初始未完成周期单列计数；并行转借、一般竞争和回收仍开放，本批无实机发布或测试。
 
@@ -216,7 +218,7 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 ## 下一步
 
 1. 按 [既定依赖与实施顺序](../../plans/system.md#依赖与实施顺序) 继续 M07/T00、M14/T00：沿用已通过的真实消费者及固定参考，补齐 POSIX/GNU/UAPI/Go 的逐项 API/测试映射、传递构建/许可证闭包与目标配置；沿用已通过的 CRT、授权页面、newlib/字节 break/TLS errno 与初始 C sysroot，沿用已验文件适配和共用 CRT／服务内存授权与启动路径，沿用已验 C errno／stdio、初始 Rust std 和 C++ 容器／析构，再完成 M07/T01 的一般入口及完整 target/CRT/sysroot，按 [Go 最小机制前置](../../plans/system.md#go-切片的最小机制前置) 补齐真实线程／等待／内存机制，再扩展 M07/T02 的 Go 服务往返。主机参考不关闭目标标准库或完整 E07。
-2. 沿用已验固定四域短事务、完整迁移、父账本、标量 IPC/取消/通知/join、共用等待和可复用停止邮箱，沿用已验类别/线程 CPU 预留与连续周期饱和后的控制/后台进展，继续 M08/T02 的并行预算借用及更多取消/超时/死亡竞争；不能跨 EL0 持有管理器借用或锁。随后进入 T03 的停止→失效确认→引用排空→回收，再开展 T04 Pi 5 SMC/Aff1 四核。E01/E02/E04、实际应用收益和满载交互分别验收。
+2. 沿用已验固定四域短事务、完整迁移、父账本、标量 IPC/取消/通知/join、共用等待和可复用停止邮箱，沿用已验类别/线程 CPU 预留与连续周期饱和后的控制/后台进展，沿用已验已送达调用绑定及原调用者预算的并行转借，继续 M08/T02 运行中借用者的跨核停止整合及更多取消/超时/死亡竞争；不能跨 EL0 持有管理器借用或锁。随后进入 T03 的停止→失效确认→引用排空→回收，再开展 T04 Pi 5 SMC/Aff1 四核。E01/E02/E04、实际应用收益和满载交互分别验收。
 3. E03 先明确执行、传输与预算等待的分段及测量窗口，再基于同镜像基线预先冻结效应量/方差门，再按总字节、权限与消费逻辑相等的条件开展不同 payload、首次/复用、批量、背压和缓存状态的 A/B。固定 16 字节样本、QEMU icount 和生命周期内的预算等待均不作为 IPC 加速比。
 4. `system/M04/T07` 板级诊断、首次 Pi 5 DMA、通用包分发与整机 R05/R06 继续保持各自前置门。备用卡保持装在 Pi 5，后续存储操作仍限已登记 CID/GPT 的 64 MiB；沿用 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [专用继电器流程](../../docs/architecture/pi5-relay-control.md)。CAS 独立主机画像不被本次 system 消费者参考替代。
 
