@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-12（America/Los_Angeles）；新增 [固定域跨核分派](../history/system/2026-10-12-parallel-dispatch.md)，33 次模拟与六次 Pi 5 CPU0 冷启动 PASS；四域完整上下文迁移与父账本子范围通过。M08 的 IPC/取消/唤醒竞争、跨核回收和 Pi 5 四核仍开放。M06 单核基础服务范围见 [恢复验收](../history/system/2026-10-11-service-recovery.md)。
+- 更新时间：2026-10-12（America/Los_Angeles）；新增 [跨核工作通知](../history/system/2026-10-12-work-notifications.md)，31 次模拟通过，涵盖固定域通知、空闲唤醒和既有启动/CRT 回归。M08 的实际取消/IPC、跨核回收和 Pi 5 四核仍开放。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
@@ -61,9 +61,9 @@
 | system/M07/T00 | IN PROGRESS | QUALIFIED | 19 组固定源/索引、原始接口/测试清单、Go TestCheck 及 Rust 49 包/113 边离线依赖视图通过；完整语义关系、传递配置与完整 target/CRT/sysroot 仍开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
 | system/M07/T01 | IN PROGRESS | QUALIFIED | [初始 CRT](../history/system/2026-10-11-native-crt.md)、[私有页面](../history/system/2026-10-11-private-pages.md) 及 [newlib/字节 break/TLS errno](../history/system/2026-10-11-native-libc.md) 通过模拟/实机，初始 C sysroot 两次重建一致；授权服务 I/O、一般入口和完整 SDK/sysroot 仍开放 |
 | system/M07/T02 | IN PROGRESS | QUALIFIED | [真实 newlib 分配 API 子切片](../history/system/2026-10-11-native-libc.md) 通过两个 EL0 消费者与回收验证；C 数学/格式化/文件、Rust std、C++/Go 及实际服务往返仍开放，T01 完整入口前置门未关闭 |
-| system/M08/T00 | IN PROGRESS | QUALIFIED | 115 项静态与 149 文件/741 处 unsafe/汇编清单；固定域短事务、拥有型执行包与本核上下文契约已接入；完整共享状态迁移/弱内存及同步适配仍开放，见 [跨核分派](../history/system/2026-10-12-parallel-dispatch.md) |
+| system/M08/T00 | IN PROGRESS | QUALIFIED | 117 项静态与 150 文件/743 处 unsafe/汇编清单；固定域短事务、拥有型执行包、本核上下文及工作通知契约已接入；完整共享状态/弱内存和同步适配仍开放，见 [工作通知](../history/system/2026-10-12-work-notifications.md) |
 | system/M08/T01 | IN PROGRESS | QUALIFIED | 完整内核 1/2/4 核、两种 TCG 的 36 次启动通过，独立栈/guard/本核 IRQ/计时/idle、共享初始化一次及有界失败；固定映射/CPU0 独占管理器。总计 51 次模拟与六次 Pi 5 CPU0 回归；T00 完整审查未闭合，任务不关闭；共享调度归 T02，见 [集成多核](../history/system/2026-10-12-integrated-smp.md) |
-| system/M08/T02 | IN PROGRESS | QUALIFIED | [固定域跨核分派](../history/system/2026-10-12-parallel-dispatch.md)：四个独立 EL0 域、唯一运行凭据、1/2/4 核迁移及统一父账本结算，18 次新矩阵/144 次迁移通过；含既有回归共 33 次模拟和六次 CPU0 实机。实际 IPC/取消/唤醒竞争、控制/后台容量和一般应用调度仍开放 |
+| system/M08/T02 | IN PROGRESS | QUALIFIED | [固定域跨核分派](../history/system/2026-10-12-parallel-dispatch.md) 已有独立 EL0、迁移和统一父账本；新增 [合并工作通知/空闲唤醒](../history/system/2026-10-12-work-notifications.md)，18 次新矩阵及 13 次回归通过。实际 IPC/取消竞争、控制/后台容量和一般应用调度仍开放 |
 | system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、10 个外部库和 leantar 71 包/128 边锁闭包及三平台依赖视图通过；七包明确许可材料已[补充核验](../history/system/2026-10-11-engine-notice-inputs.md)，实际目标配置、逐文件许可/测试关系和 PAL 语义审查仍开放 |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |
 
@@ -83,6 +83,8 @@
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
+
+system `94e43bf` 完成 [跨核工作通知](../history/system/2026-10-12-work-notifications.md)：903 Rust／606 Python、31 次模拟通过，864 个提交文件一致。持久工作标记与 IRQ/WFI 排序已接入；新 Pi 5 镜像硬件 NOT RUN，TFTP 仍保留上次已验收镜像。
 
 system `84726cd` 完成 [固定域跨核分派](../history/system/2026-10-12-parallel-dispatch.md)：900 Rust／606 Python、33 次模拟和六次 Pi 5 CPU0 冷启动通过，862 文件提交一致。实际四域迁移与父账本结算已接入，地址空间全部固定保留；T02/T00 整体仍 IN PROGRESS / QUALIFIED，目标 IPC/取消竞争和 T03/T04 未验收。
 
@@ -192,13 +194,15 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 ## 下一步
 
 1. 按 [既定依赖与实施顺序](../../plans/system.md#依赖与实施顺序) 继续 M07/T00、M14/T00：沿用已通过的真实消费者及固定参考，补齐 POSIX/GNU/UAPI/Go 的逐项 API/测试映射、传递构建/许可证闭包与目标配置；沿用已通过的 CRT、授权页面、newlib/字节 break/TLS errno 与初始 C sysroot，继续 M07/T01 的授权服务 I/O、一般入口和完整 target/CRT/sysroot，扩展 M07/T02 的 C 数学/格式化/文件及真实 Rust std、C++/Go 服务往返。主机参考不关闭目标标准库或完整 E07。
-2. 沿用已验证的固定四域短事务、唯一运行凭据、完整上下文迁移和统一父账本，继续 M08/T02 的实际调度唤醒、IPC/取消竞争、控制/后台进展和跨核预算边界；不能跨 EL0 持有管理器借用或锁。随后进入 T03 的停止→失效确认→引用排空→回收，再开展 T04 Pi 5 SMC/Aff1 四核。E01/E02/E04、实际应用收益和满载交互分别验收。
+2. 沿用已验证的固定四域短事务、唯一运行凭据、完整上下文迁移和统一父账本，沿用合并工作通知继续 M08/T02 的 IPC/取消竞争、控制/后台进展和跨核预算边界；不能跨 EL0 持有管理器借用或锁。随后进入 T03 的停止→失效确认→引用排空→回收，再开展 T04 Pi 5 SMC/Aff1 四核。E01/E02/E04、实际应用收益和满载交互分别验收。
 3. E03 先明确执行、传输与预算等待的分段及测量窗口，再基于同镜像基线预先冻结效应量/方差门，再按总字节、权限与消费逻辑相等的条件开展不同 payload、首次/复用、批量、背压和缓存状态的 A/B。固定 16 字节样本、QEMU icount 和生命周期内的预算等待均不作为 IPC 加速比。
 4. `system/M04/T07` 板级诊断、首次 Pi 5 DMA、通用包分发与整机 R05/R06 继续保持各自前置门。备用卡保持装在 Pi 5，后续存储操作仍限已登记 CID/GPT 的 64 MiB；沿用 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [专用继电器流程](../../docs/architecture/pi5-relay-control.md)。CAS 独立主机画像不被本次 system 消费者参考替代。
 
 5. M01 宿主计时与结算诊断继续开放：本轮记录运行时时钟保护及结算断言失败，具体错误值未输出。后续须保留原 TCG 配置并记录错误枚举/计数器，分别定位根因；固定单线程配置的通过不关闭该问题，也不放宽块 I/O 截止。
 
 ## 证据索引
+
+- [跨核工作通知](../history/system/2026-10-12-work-notifications.md)：持久标记、空闲唤醒、真实定时与工作通知区分。
 
 - [固定域跨核分派](../history/system/2026-10-12-parallel-dispatch.md)：拥有型执行包、迁移、父预算结算与六次 CPU0 回归。
 
