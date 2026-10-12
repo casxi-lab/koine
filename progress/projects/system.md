@@ -79,7 +79,7 @@
 | system/V00/T00 | COMPLETE | PASS | [形式化契约](../../docs/architecture/kernel-formal-verification.md)、独立 wait 规范/投影及实际源码边界已核对；安全/活性/硬件/二进制义务分别登记，证明外层仍开放 |
 | system/V00/T01 | COMPLETE | PASS | 原 wait core required 门已在最终三目标门中按自身工具身份重跑，13 项关键义务/36 个定理审计通过；新增 REF/OW 分别由 V05/V06 验收，CI/整核未验，见 [最终收据](../history/system/2026-10-11-proof-development.md)；历史门控/源变异证据保留 |
 | system/V00/T03 | COMPLETE | PASS | 实际私有 Thread 构造、snapshot/apply 与 wait core 在同一 ObjectWait 提取工程中证明初始投影、不变式、双向 roundtrip 和无关字段 frame；OW-02 正向及写回破坏负例通过，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
-| system/V00/T02 | IN PROGRESS | QUALIFIED | dc00047 已修复后端隔离、取消竞态与旧 Git 夹具误判；245 项工具回归、新资格/封存及真实隔离检查通过，新候选完整 hosted/local 门运行中；最终合入候选/远端强制保护待验收，见 [批准后推进](../history/system/2026-10-12-formal-continuation.md) |
+| system/V00/T02 | IN PROGRESS | QUALIFIED | dc00047 的冻结本地/hosted 门继续；e1d424c 已修复 main 基线滚动协议，59 项针对性回归及实际 main 元数据检查通过，独立 [PR #1](https://github.com/erthoaers/casxi-system/pull/1) 完整 CI 运行中；远端 required/current-base/admin 保护已回读，运行中的实际检查为 required 且 PR BLOCKED；精确候选完整证明与合并仍待验收，见 [批准后推进](../history/system/2026-10-12-formal-continuation.md) |
 | system/V00/T04 | IN PROGRESS | QUALIFIED | CONTROL 查找、任意 key 查找、实际等待 wrappers、ticket、错误全池 frame/成功限定写集和组合已通过；通用 requested-rights 参数与权限衰减仍未证明，contains/thread_index 冻结，不能关闭完整任务，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
 | system/V00/T05 | IN PROGRESS | QUALIFIED | 实际线程引用保留/释放的七项局部契约在 Lean/Verus 中均通过；创建、activate/quiesce/terminate/finish/reap、计数/全局生命周期与真实回收未证，不能关闭完整对象池 |
 | system/V03/T06 | IN PROGRESS | QUALIFIED | 真实 IRQ/guard/publication 提取、13 个不支持指令实例与 LNSym 寄存器块证明已完成探测；仍缺共享或 IRQ 原语完整对应，不能关闭任务，见 [低层证据](../history/system/2026-10-12-formal-continuation.md) |
@@ -89,7 +89,7 @@
 | system/V05/T02 | COMPLETE | PASS | 同一 ObjectWait 工程连接真实 Thread、lookup、wait core 与三个 wrappers；OW-01–08、88 个自有定理/35 个 required 及 5 个实际 Rust 负例通过，含状态/机器整数/frame/前提保持与有限组合，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
 | system/V06/T00 | COMPLETE | PASS | 开发规范、模板和 SYS-WAIT-001 已通过文档/编号/链接/空白检查及独立需求与范围审查；本项只验收规范交付，不是执行证明，见 [流程落地记录](../history/system/2026-10-11-proof-development.md) |
 | system/V06/T01 | COMPLETE | PASS | SYS-WAIT-001 的 WAIT-R01–08 到真实入口、OW 义务、required 定理及依赖已登记并审查；悬空/循环/遗漏/重复/目标降级拒绝样例与最终门通过，见 [流程验收](../history/system/2026-10-11-proof-development.md) |
-| system/V06/T02 | COMPLETE | PASS | 本地准入冻结遗留未证代码及 3 个部分证明辅助函数，仅允许 14 个全域证明入口函数体进入重验；语义复审/旧收据/未登记变化等拒绝样例与完整正常路径通过；真实 CI/远端保护仍未部署 |
+| system/V06/T02 | COMPLETE | PASS | 本地准入冻结遗留未证代码及 3 个部分证明辅助函数，仅允许 14 个全域证明入口函数体进入重验；语义复审/旧收据/未登记变化等拒绝样例与完整正常路径通过；该历史本地范围不含 CI；当前远端 required 保护已部署，完整 CI 按 V00/T02 单列 |
 | system/V06/T03 | COMPLETE | PASS | SYS-WAIT-001 完整 feature 收据 VERIFIED_SCOPED_FEATURE；三目标、REF 4/4 与 OW 5/5 负例、851 项 Rust 测试、目标/ELF 与 QEMU 1 boot/2 cycles 通过；另 6 项 fixture 测试 ignored/NOT RUN，完整边界见 [最终收据](../history/system/2026-10-11-proof-development.md) |
 
 ## 协同实验状态
@@ -109,7 +109,7 @@
 
 ## 当前检查点
 
-形式化当前冻结候选为 `verify/lean-wait-refinement@dc00047`；后端隔离与取消竞态修复通过 245 项回归及新资格/封存，后续旧 Git 夹具修正已跨版本实测，正在完整 hosted/local 验收。早前完整门只证明其当时输入，不代表本候选已通过；下列历史检查点保持各自范围。V00/T02 的关闭还包括精确 main 集成与远端 required 保护。详见 [批准后推进](../history/system/2026-10-12-formal-continuation.md)。
+形式化本地冻结候选为 `verify/lean-wait-refinement@dc00047`，独立 main 集成候选为 `verify/formal-main-integration@e1d424c`。前者正在完整本地/hosted 验收，后者保留相同生产 Rust 与 Lean 义务，修正实际事件基线并提交 draft PR。build 开发规范与 V 系列已通过 PR #4 合入 main；文档发布不代表 system 证明或远端门通过。早前完整门只证明其当时输入；V00/T02 仍须验收精确合入候选和实际 required 保护。详见 [批准后推进](../history/system/2026-10-12-formal-continuation.md)。
 
 [Lean 主线与流程落地](../history/system/2026-10-11-proof-development.md) 已完成真实等待提案到本地证明验收：最终 feature 收据 VERIFIED_SCOPED_FEATURE，V05/V06 与 V00/T03 按既定范围关闭。三目标必跑、REF 4/4 与 OW 5/5 实际 Rust 负例、103 项工具单测通过；Rust 主机为 851 passed、6 ignored（既有 Pi 5 固定 DTB/overlay fixture 测试，本轮 NOT RUN），目标/ELF、fmt、host/target clippy 与单 CPU QEMU 1 boot/2 cycles 分别通过。历史对照证据保留原范围，活动双后端工程已可恢复归档。
 

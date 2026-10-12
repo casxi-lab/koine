@@ -142,3 +142,21 @@
 - 合并前纳入 main 的 CAS F/P 文档。独立审查确认 63 个 CAS 专属文件与原 main、61 个 System 专属文件与合并前分支逐字一致，三处共享治理冲突保留双方要求。System 规划 10/10、CAS 跟踪 16/16 通过；完整检查覆盖 165 个 Markdown、945 个链接、58 个锚点、System 22 里程碑/96 任务和 CAS 48 里程碑/199 任务/31 历史别名。System 微型测试夹具仅在局部 mock 不相关的 CAS 输入；完整入口仍执行两个真实验证器。
 - dc00047 的 hosted run `38245090816` attempt 1 完成 245 项工具测试，其中 244 PASS、1 SKIP（冷构建前没有 pinned Lake）。冷构建前 33 条命令成功，第 34 条 `opam-import` 实际 exit 40：12 个固定源码下载返回 HTTP 504；并非编译或证明失败。资格、封存、required、Rust/target/QEMU 均 NOT RUN。原日志、artifact ZIP digest/CRC、34 项命令日志及七项构建输入均已核对，归档 `artifacts/formal/ci/38245090816/attempt-1/archive-summary.json` SHA-256 `43fbfb9cd292fe746f9548386ee19588ada1a4ddbfbabdbf2a55ccc9a0cef70d`；build receipt SHA-256 `8109ae6443639629f78929aa4c21f364367bec3649a34d31b6fb62110348622c`。
 - 同 SHA 的 failed-job attempt 2 已启动，继续使用 GitHub-hosted macos-15 ARM64。用户指定以后才迁移自托管，本轮没有更换 runner、工具版本、付款设置或证明判据。最终结果须另据实际完成收据记录。
+
+
+## 实际 main 事件基线与集成候选
+
+- 集成审查发现固定 workflow 审查基线不能随 main 前进：首次合入后，下个正常 PR 会因真实 base 与常量不同被拒绝；逐次改常量又会改变已冻结的 workflow/baseline。修复在独立 `formal-main-integration` 工作树完成，原 dc00047 的本地及 hosted 验证继续使用冻结输入。
+- system `e1d424ca04d120de0c200e0a004929e086613a18` 只接 main PR/main push 的正式事件。PR 校验真实测试合并提交的有序 base/head 双亲；main push 校验非零 before 祖先、after 与 checkout 身份。浅历史、graft、替换对象、旧 base、错误 head/ref/repository、强推和非正式事件均拒绝。移除 topic/dispatch 触发，避免 skipped 的同名 required job 被当作成功。冷构建前执行 METADATA_ONLY 前置检查，最后仍运行完整功能门。
+- 独立复审及 24 项事件/真实 Git/工作流测试、35 项原准入测试通过；真实 main `4d9ac9f535c0465b21d1a9053061c6151aa95475` 的正式 CLI 元数据检查实际 exit 0、METADATA_ONLY。连续首次/第二次 PR 与 main push 的夹具验证保持 baseline 原字节不变；过期 review 和 baseline 自刷新仍拒绝。事件收据和本地审查 JSON 均不冒充认证审批或证明。
+- 首次 main 尚无旧 baseline，人工审查后将原 570 项 protected 保留，仅改变 workflow 并新增事件 helper 为第 571 项；原 source_commit、迁移历史、28 个全域函数体及冻结 bump 保留。生产 Rust、Lean、三个 required 目标及 18 个源码负例相对 dc00047 不变。未来改变已保护 baseline、生产范围或受检契约字段仍需单独受审迁移；普通边界内证明/工具变更仍须语义审查、适用的新资格和完整执行，不能误称全部工具变更一律硬拒绝。
+- 七项冷构建输入不变。工具 README 纠正旧固定基线指导，属于 20 项资格输入中的唯一变更，并影响安装封存；新候选必须重新资格/封存。原 f 安装和正在执行的证明未触碰。CI 新增 QEMU 汇总/串口与实际 ELF 归档，使运行时日志/制品可按真实摘要核对。
+- [system PR #1](https://github.com/erthoaers/casxi-system/pull/1) 已创建为 draft，包含 main→cd84 的 43 个既有功能祖先及早先等待核心重构；前者在未被定理覆盖处继续作为遗留未证范围，不因首次纳入 main 得到追溯证明。PR 的精确合入候选必须完成完整 hosted 验收后才合并；当前主分支 classic protection 和含继承 ruleset 均未配置，远端 required 部署/拒绝回读仍开放。
+
+
+## main required 保护部署与信任边界回读
+
+- PR #1 的 hosted run `38249942100` 已启动，API head 为 `e1d424ca04d120de0c200e0a004929e086613a18`，实际 pull-request 测试合并提交为 `55a4b093c4a1c5f70489adc7e04547e6b9c7dae7`，双亲为真实 main `4d9ac9f535c0465b21d1a9053061c6151aa95475` 与该 head。事件校验、工具回归和元数据预检通过后进入冷构建；完整证明仍须最终收据，不能以 job 的 head SHA 冒充 checkout SHA。旧 dc00047 attempt 2 已越过上轮 OPAM 504，完整冷构建成功，进入资格/封存，仍独立记证。
+- 2026-10-12 12:45 UTC 已部署并回读 system main classic protection：精确检查 `Required proofs and feature admission`，GitHub Actions `app_id=15368`；`strict`、管理员约束启用，必须走 PR，强推/删除禁用，保留 merge commit。此前无 classic protection 或继承 ruleset。初次同时提交 contexts/checks 被 API 422 拒绝且未生效；改用 checks 的同一约束后成功。
+- 回读真实 PR #1 的检查为 `isRequired=true` / `IN_PROGRESS`，合并状态由 UNSTABLE 变为 BLOCKED；main、base 和 head 均未改变。归档 `artifacts/formal/ci/main-protection-20261012T124533Z/`，manifest SHA-256 `80e63b89c8ac989792e0a55387e2b32bc307ea740166f46a8ef022a0d64bb0f7`。这证明配置已生效并观察到运行中阻断状态；没有调用合并接口试探、写失败探针或声称实测失败合并，正式证明与实际合并仍待完成。
+- 强制审批数为 0，过期审批丢弃启用；没有新增第二人审批要求，独立语义/策略审查仍是流程义务，不能把它写成远端强制人审。应用身份与检查名不认证工作流/验证器实现，main push CI 也不是事前阻断。仅临时夹具的补充审查确认：不修改 gate 时，刷新 unsigned review 仍拒绝未证明 Rust；故意同时篡改 gate 后的返回值不具有独立认证性。该复现不是固定 e1d424c 验证器的漏洞，也未冒充正式证明或真实 CI 负例；准入策略审查要求已在开发规范中明确。
