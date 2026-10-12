@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-11（America/Los_Angeles）；新增 [持续内核每核执行与故障状态](../history/system/2026-10-11-local-execution-state.md)，19 次单核模拟及三次 Pi 5 冷启动通过；既有 [每核 EL0 返回与实机回归](../history/system/2026-10-11-cpu-continuations.md)，36 次多核模拟与三次单核 Pi 5 冷启动通过；既有 [固定映射多核启动](../history/system/2026-10-11-smp-startup.md)，36 次 QEMU 验证通过，持续内核与 Pi 5 多核仍未准入；新增 [审计清单与并发协议](../history/system/2026-10-11-audit-protocols.md)，仍为未接入目标的部分范围；既有 [Go/依赖参考与启动数据](../history/system/2026-10-11-go-startup.md)；既有运行时主机参考、并发准入契约与 E03 测量基础，六次同镜像 Pi 5 冷启动通过，见 [运行时与通道记录](../history/system/2026-10-11-runtime-foundations.md)。`system/M06/T00–T05` 已按既定顺序完成当前单核基础服务门，八次新候选 Pi 5 冷启动、十六轮回归及更新/关机恢复 PASS；M06 为 COMPLETE / QUALIFIED，限定栈最坏界 NOT_PROVEN，见 [恢复验收](../history/system/2026-10-11-service-recovery.md)。
+- 更新时间：2026-10-11（America/Los_Angeles）；新增 [七包许可材料来源核验](../history/system/2026-10-11-engine-notice-inputs.md)，明确输入缺口闭合，完整语义审计仍开放；既有 [持续内核每核执行与故障状态](../history/system/2026-10-11-local-execution-state.md)，19 次单核模拟及三次 Pi 5 冷启动通过；既有 [每核 EL0 返回与实机回归](../history/system/2026-10-11-cpu-continuations.md)，36 次多核模拟与三次单核 Pi 5 冷启动通过；既有 [固定映射多核启动](../history/system/2026-10-11-smp-startup.md)，36 次 QEMU 验证通过，持续内核与 Pi 5 多核仍未准入；新增 [审计清单与并发协议](../history/system/2026-10-11-audit-protocols.md)，仍为未接入目标的部分范围；既有 [Go/依赖参考与启动数据](../history/system/2026-10-11-go-startup.md)；既有运行时主机参考、并发准入契约与 E03 测量基础，六次同镜像 Pi 5 冷启动通过，见 [运行时与通道记录](../history/system/2026-10-11-runtime-foundations.md)。`system/M06/T00–T05` 已按既定顺序完成当前单核基础服务门，八次新候选 Pi 5 冷启动、十六轮回归及更新/关机恢复 PASS；M06 为 COMPLETE / QUALIFIED，限定栈最坏界 NOT_PROVEN，见 [恢复验收](../history/system/2026-10-11-service-recovery.md)。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
@@ -64,7 +64,7 @@
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 115 项静态与 142 文件/706 处 unsafe/汇编清单；有界事务/独占 Controller 和固定映射次核准入已验证；完整共享状态迁移/弱内存及同步适配仍开放，见 [多核启动](../history/system/2026-10-11-smp-startup.md) |
 | system/M08/T01 | IN PROGRESS | QUALIFIED | 固定映射 1/2/4 核入口/IRQ/空闲与 EL0 完整上下文、故障隔离共 36 次 QEMU PASS；持续内核执行/usercopy/故障状态已迁入本核固定记录，19 次单核模拟与三次 Pi 5 冷启动 PASS；定时器/路由及共享管理器仍开放，见 [本核状态记录](../history/system/2026-10-11-local-execution-state.md) |
 | system/M08/T02 | IN PROGRESS | QUALIFIED | 有界事务及固定映射的每核 GPR/TLS/FP 架构子范围通过；共享调度、跨核唯一分派/迁移/IPI、IPC 竞争及累计预算仍未接入，不计 T02 完成，见 [每核返回记录](../history/system/2026-10-11-cpu-continuations.md) |
-| system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、10 个外部库和 leantar 71 包/128 边锁闭包及三平台依赖视图通过；实际目标配置、完整许可/测试关系和 PAL 语义审查开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
+| system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、10 个外部库和 leantar 71 包/128 边锁闭包及三平台依赖视图通过；七包明确许可材料已[补充核验](../history/system/2026-10-11-engine-notice-inputs.md)，实际目标配置、逐文件许可/测试关系和 PAL 语义审查仍开放 |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |
 
 ## 协同实验状态
@@ -79,10 +79,12 @@
 | E04 | 停止/失效/排空协议通过 576 对四核确认顺序与失败/陈旧确认测试；私有页面增加本核实际 unmap/TLBI 与失败保留模型；未执行真实跨核 shootdown 或并发页表回收，方案对照未运行 |
 | E05 | 本次真实 CAS 四 worker 只作为 std 依赖消费者；不代表 Job arena/worker 缓存或目标分配器性能验收，独立 CAS 性能状态见 CAS 项目页 |
 | E06 | Pi 5 1/2/4 核与真实 CAS/UI 满载交互尚未运行；用户确认已有 HDMI 显示器和键盘/鼠标，后续再接线验收 |
-| E07 | 真实 Rust/C/C++/Go/Python/Lean/Lake/CAS 主机参考及固定原始接口清单通过；Go 上游 API 检查通过，完整语义/传递依赖审计、Linux 程序与设备本地编译/运行/检查仍开放 |
+| E07 | 真实 Rust/C/C++/Go/Python/Lean/Lake/CAS 主机参考及固定原始接口清单通过；Go 上游 API 检查及七包许可材料来源核验通过，完整语义/传递依赖审计、Linux 程序与设备本地编译/运行/检查仍开放 |
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
+
+system `7069790` 完成 [七包引擎许可输入核验](../history/system/2026-10-11-engine-notice-inputs.md)：15 项相关测试、实际固定源审计及 837 文件提交核对通过；明确材料缺口为 0，原始文件名缺口保留 7，完整 E07／M14 语义审计仍开放。本次未改内核，运行候选保持下列验收版本。
 
 system `8cad106` 完成 [持续内核本核执行／故障状态迁移](../history/system/2026-10-11-local-execution-state.md)：883 Rust/584 Python、19 次单核模拟、三次 Pi 5 冷启动和六轮实机回归通过；834 文件提交一致。活动记录、完整上下文、usercopy 与精确故障槽归本核所有；定时器/GIC/路由和共享管理器仍需推进，M08 保持 IN PROGRESS / QUALIFIED。
 
