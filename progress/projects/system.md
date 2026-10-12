@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-12（America/Los_Angeles）；新增 [运行中借用服务的远端停止](../history/system/2026-10-12-remote-borrower-stop.md)，954 Rust／664 Python、42 次模拟通过。13 次运行中取消均实际返回后结算；一般事件交错／回收、Pi 5 四核与应用环境继续开放。
+- 更新时间：2026-10-12（America/Los_Angeles）；新增 [标量事件与停止竞争](../history/system/2026-10-12-scalar-stop-races.md)，955 Rust／665 Python、46 次模拟通过。捕获后的通知匹配和原 SVC 单次执行已验；回收、Pi 5 四核与应用环境继续开放。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
@@ -63,7 +63,7 @@
 | system/M07/T02 | IN PROGRESS | QUALIFIED | [newlib 分配器](../history/system/2026-10-11-native-libc.md)、[所选数学／浮点环境](../history/system/2026-10-12-native-math.md) 和 [C 格式化／文件／标准流](../history/system/2026-10-12-native-stdio.md) 已运行于 EL0 并完整回收；[初始线程 Rust std](../history/system/2026-10-12-native-rust.md) 的集合／文件／时间及退出已验；[C++ 容器／析构](../history/system/2026-10-12-native-cpp.md) 已验；Go 及 T01 一般入口前置门仍开放 |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 140 项静态与 169 文件/838 处 unsafe/汇编清单；固定域事务、执行包、共用等待、预留计费、并行同步等待身份与可复用停止发布/确认契约已接入；完整共享状态/弱内存和同步适配仍开放，见 [停止邮箱](../history/system/2026-10-12-reusable-stops.md) |
 | system/M08/T01 | IN PROGRESS | QUALIFIED | 完整内核 1/2/4 核、两种 TCG 的 36 次启动通过，独立栈/guard/本核 IRQ/计时/idle、共享初始化一次及有界失败；固定映射/CPU0 独占管理器。总计 51 次模拟与六次 Pi 5 CPU0 回归；T00 完整审查未闭合，任务不关闭；共享调度归 T02，见 [集成多核](../history/system/2026-10-12-integrated-smp.md) |
-| system/M08/T02 | IN PROGRESS | QUALIFIED | 固定域迁移/通知、[标量等待](../history/system/2026-10-12-parallel-ipc.md)、[可复用停止](../history/system/2026-10-12-reusable-stops.md) 和 [类别/线程预留](../history/system/2026-10-12-parallel-reservations.md) 已验；[饱和后预留进展](../history/system/2026-10-12-parallel-saturation.md) 57 个成功周期通过；[已送达调用的并行转借](../history/system/2026-10-12-parallel-lending.md) 76 条全撤回。[运行中借用者停止](../history/system/2026-10-12-remote-borrower-stop.md) 13 次原生取消通过；任意事件边界与一般竞争仍开放 |
+| system/M08/T02 | IN PROGRESS | QUALIFIED | 固定域迁移/通知、[标量等待](../history/system/2026-10-12-parallel-ipc.md)、[可复用停止](../history/system/2026-10-12-reusable-stops.md) 和 [类别/线程预留](../history/system/2026-10-12-parallel-reservations.md) 已验；[饱和后预留进展](../history/system/2026-10-12-parallel-saturation.md) 57 个成功周期通过；[已送达调用的并行转借](../history/system/2026-10-12-parallel-lending.md) 76 条全撤回。[运行中借用者停止](../history/system/2026-10-12-remote-borrower-stop.md) 13 次原生取消通过；[捕获后 SVC 竞争](../history/system/2026-10-12-scalar-stop-races.md) 13 次通过；多条 teardown 和完整竞争仍开放 |
 | system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、10 个外部库和 leantar 71 包/128 边锁闭包及三平台依赖视图通过；七包明确许可材料已[补充核验](../history/system/2026-10-11-engine-notice-inputs.md)，实际目标配置、逐文件许可/测试关系和 PAL 语义审查仍开放 |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |
 
@@ -74,7 +74,7 @@
 | 实验 | 已有结果与尚缺范围 |
 | --- | --- |
 | E01 | 有界串行模型、单核等待/页面门，以及固定映射 1/2/4 核发布与执行观察通过；[停止邮箱](../history/system/2026-10-12-reusable-stops.md) 补充并发发布/复用主机测试及原生重复停止。完整交错、弱内存与持续 SMP 集成未完成 |
-| E02 | 单核同步预算、跨核统一父账本及原类别预留已验；[固定域饱和进展](../history/system/2026-10-12-parallel-saturation.md) 57 个周期通过。[固定嵌套并行转借](../history/system/2026-10-12-parallel-lending.md) 已验；[远端借用者停止](../history/system/2026-10-12-remote-borrower-stop.md) 已验有限标量循环；一般作用域、任意事件竞争与每核额度包性能对照仍开放 |
+| E02 | 单核同步预算、跨核统一父账本及原类别预留已验；[固定域饱和进展](../history/system/2026-10-12-parallel-saturation.md) 57 个周期通过。[固定嵌套并行转借](../history/system/2026-10-12-parallel-lending.md) 已验；[远端借用者停止](../history/system/2026-10-12-remote-borrower-stop.md) 已验有限标量循环；[捕获后 SVC 竞争](../history/system/2026-10-12-scalar-stop-races.md) 已验；一般作用域、更多终态交错与每核额度包性能对照仍开放 |
 | E03 | schema 3 分解计费/空闲/控制器时间；固定 16 字节同镜像 8 次 A/A 与 8 次新 A/B 冷启动 PASS，比较均 INCONCLUSIVE，未采用优化；50 ms 周期主导，完整载荷/批量/负载和环境观测仍开放，见 [计时与实机结果](../history/system/2026-10-11-audit-protocols.md) |
 | E04 | 停止/失效/排空协议通过 576 对四核确认顺序与失败/陈旧确认测试；私有页面增加本核实际 unmap/TLBI 与失败保留模型；未执行真实跨核 shootdown 或并发页表回收，方案对照未运行 |
 | E05 | 本次真实 CAS 四 worker 只作为 std 依赖消费者；不代表 Job arena/worker 缓存或目标分配器性能验收，独立 CAS 性能状态见 CAS 项目页 |
@@ -83,6 +83,8 @@
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
+
+system `4e2014d` 完成 [标量事件保留与捕获后停止竞争](../history/system/2026-10-12-scalar-stop-races.md)：980 文件绑定，955 Rust／665 Python、46 次模拟通过；17 次精确停止及 92 条转借全部结算。一般 teardown、回收与 Pi 5 四核继续开放，本批无实机操作。
 
 system `1d6242d` 完成 [运行中借用服务的远端停止](../history/system/2026-10-12-remote-borrower-stop.md)：979 文件绑定，954 Rust／664 Python、42 次模拟通过；13 次远端取消和 76 条转借回收通过。一般标量事件交错、回收与 Pi 5 四核继续开放，本批无实机操作。
 
