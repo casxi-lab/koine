@@ -60,7 +60,7 @@
 | system/M06/T05 | COMPLETE | PASS | [服务恢复验收](../history/system/2026-10-11-service-recovery.md)：版本化包/文档及权限分离，实际 ELF 健康确认/失败回退，五处断电后的字节恢复，保存→停算→排空→power-ready；26 次恢复模拟、八次新 Pi 5 冷启动。栈 QUALIFIED，不外推任意包安装或整机升级 |
 | system/M07/T00 | IN PROGRESS | QUALIFIED | 19 组固定源/索引、原始接口/测试清单、Go TestCheck 及 Rust 49 包/113 边离线依赖视图通过；语义关系、配置后的传递依赖与 target/CRT/sysroot 仍开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 109 项静态与 119 文件/569 处 unsafe/汇编清单、所有权/锁序/发布/预算契约、8 项协议测试通过；语义迁移/同步适配/弱内存及多核未验，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
-| system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、库与测试树清单及既有真实主机参考通过；完整选定库集、传递依赖和 PAL 语义审查开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
+| system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、10 个外部库和 leantar 71 包/128 边锁闭包及三平台依赖视图通过；实际目标配置、完整许可/测试关系和 PAL 语义审查开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |
 
 ## 协同实验状态

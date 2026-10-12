@@ -69,3 +69,11 @@ A/A 与 A/B 的采样规则在采集前冻结为每阶段 8 次独立冷启动�
 A/A 的完整生命周期均值约 50.083 ms，其中约 34.1 ms 是记录到的空闲区间、约 10.2 ms 为计费 dispatch、约 5.8 ms 为其他控制器工作；总耗时变异系数约 0.000026–0.000032。按预先定义的经验规则，各项检测门均为 10%，不是置信区间。A/B 的两种顺序及合并结果所有指标均为 INCONCLUSIVE，未采用优化。完整生命周期的合并相对差约 -0.001%，但顺序分层分别约 +0.339% 和 -0.341%，方向相反，不能据此宣布哪种 IPC 更快。
 
 此结果验证了计时/回收与实机重复性，同时暴露固定负载明显受 50 ms 调度周期影响。后续正式 E03 仍需补大载荷/批量、实际生产者/消费者计费分项、避免控制者轮询掩盖传输成本的等待协议、受控负载和频率/温度观测。它没有关闭完整 E03，更没有关闭 M07、M08 或 E05/E06。已有 HDMI 显示器与键盘/鼠标尚未用于本轮测试。
+
+## Python／Lean 外部依赖输入
+
+system 本地提交 `63c120b` 增加 10 个固定源码归档及 leantar 的完整 Cargo 锁闭包：71 个包、128 条依赖边、70 个 registry 归档均校验 checksum、成员身份、manifest 和许可声明输入。MicroPython 的 Berkeley DB、micropython-lib、Mbed TLS 及其 framework 与实际 Gitlink 相符；Lean 的 GMP、libuv、mimalloc、CaDiCaL 和 leantar 固定为可重取的源码。未执行上游构建脚本。
+
+离线 Cargo metadata 给出 Darwin/AArch64、Linux/AArch64 与 bare-metal AArch64 默认特性视图，分别可达 42、43、36 个包。它们是配置后的源码关系，不是三种目标编译或运行通过。7 个跨平台包没有单独许可文件，许可证解释、完整分发义务、平台补丁、原生 target/sysroot、语义接口与上游测试仍须继续审查。Lean 默认可下载宿主 leantar 二进制，原生配方必须另行锁定源构建工具和编译器，不能继承宿主可执行文件。
+
+最终收据：`artifacts/engine-library-audit/20261012T001107.544757Z/summary.json`，SHA-256 `0e19c37421267e0b25180a0ee98019c216f269aca10c0ef166ae36a7d7f63851`。审计输入和生成器源码在执行前后校验；3 项独立拒绝／逃逸测试及本地文档链接、空白检查通过。M07/T00、M14/T00 和 E07 继续保持 IN PROGRESS / QUALIFIED，未由这些清单关闭。
