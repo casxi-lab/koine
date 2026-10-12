@@ -498,3 +498,16 @@ PVC 上两个旧 attempt 的清理尚未执行。限定方案只挂载两个旧 
 2026-10-12 `05:30 UTC`，Actions API 对同一 strict `38169945173` / attempt 1 / job `114560264006` 的回读仍为 IN_PROGRESS；候选与远端 main 均为 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`。矩阵步骤 20 于 `00:51:04Z` SUCCESS，高级 beta 与热点步骤 21 于 `05:17:43Z` SUCCESS。随后归档规范化步骤 22 于 `05:18:06Z` FAILURE、发布 manifest 步骤 23 于 `05:18:07Z` FAILURE、RC qualify 步骤 24 于 `05:18:52Z` FAILURE；摘要步骤 25 SUCCESS，持久证据校验步骤 26 仍进行，上传步骤 27 尚未开始。这里仅报告工作流阶段结果，尚未取得完整 receipt、日志与 raw，不能将两个采集步骤 SUCCESS 提升为数学/统计/持久化审计通过，也不凭相邻失败推定其共同原因。
 
 本轮未再次读取 runner receipt、未取消或重跑；原步骤 18 的有限字段观测及其 INCONCLUSIVE 保留。待证据保留与整个运行终态后，按实际上传身份下载完整原件，先定位规范化与 manifest 的真实错误，再独立复核主成对统计、补充采集与持久化。P05 最终、P06 beta 和 v0.3.0 发布资格均未完成。API 原件位于 `/private/tmp/casxi-strict-38169945173-observation-20261012T053026/`；四个小原件已复制到 CAS `artifacts/strict-38169945173-postcollection-observation-01/`，COPY-MANIFEST 逐项绑定 size 与 SHA-256；这些不是终态验收证据。
+
+
+## 扩容后 strict 终态、完整日志与实际耗时
+
+2026-10-12 `05:44:30Z` API 回读确认同一 `38169945173` / attempt 1 / job `114560264006` 已 COMPLETED / FAILURE，候选仍为 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`。job 自 `2026-10-11T19:54:21Z` 至 `2026-10-12T05:40:26Z`，实际 `35,165 s`（9 h 46 min 05 s）；从 dispatch 创建计另含 23 s 排队。步骤 18 FAILURE、19–21 SUCCESS、22–24 FAILURE、26 durable verify SUCCESS、27 upload FAILURE。Actions artifacts API 返回零件，不把上传当成功或假定存在可下载 ZIP。本轮没有重跑或新增集群负载。
+
+完整 job 日志已于 `05:47:49Z` 保存，`136,828 B` / SHA-256 `b209dc2053ce1f2818db46d14e1e0dd91965a19e6415219ed03bf27c000137c2`。首次 CLI 下载因日志含终端控制符而在输出前拒绝、零字节；随后采用 CLI 指示的显式允许控制符选项，仅把原日志保存至文件，成功与失败收据分别保留。日志确认主收集 `analysis=INCONCLUSIVE`、`telemetry=PASS`、`result=PENDING_RELEASE_POLICY`；这补充了前次部分传输，但不是完整 receipt/raw 审计。advanced 输出 `COMPLETE / failures=[]`，冻结时 2,624 case-layer、8 batches、48,144 native processes、6,018 SUPPORTED / 7,102 UNSUPPORTED cells；不把不支持范围算成通过。
+
+日志把归档失败定位到 `export_matrix_evidence.py:273`：实际 `/evidence/.../matrix-evidence/reference/...` 路径对工作区符号链接路径 `/home/runner/.../matrix-evidence` 调用 `relative_to`，抛 ValueError。随后 manifest 因缺 `matrix-evidence/index.json` 失败，qualify 因缺 `release-manifest.json` 返回 NOT_QUALIFIED / raw_audited=false。最后 upload-artifact 报 `Maximum call stack size exceeded`，日志没有进一步调用栈；不能把该错误改称证据卷空间不足。具体上传触发原因和完整原件集合仍待受限只读恢复核验。
+
+本次按 Actions 实际阶段时间归类：advanced 冻结/工程成本/正式采集合计 `23,735 s`（6 h 35 min 35 s，67.50%）；矩阵准备/正式采集 `6,959 s`（1 h 55 min 59 s，19.79%）；功能预编译/验证 `1,451 s`（24 min 11 s）；其他成本与整体预算 `821 s`；basic 准备/采集 `540 s`；主成对采集 `272 s`；持久证据校验 `1,290 s`。正式步骤 18–21 合计 6 h 09 min 57 s，旧容量失败运行这四步全部 SKIPPED，不能直接比较两轮总时间。advanced 4 h 26 min 39 s 内部各 phase 时长尚未从本轮 processes 原件独立汇总，不将其全部归因热点或初始化。
+
+12 个 API/日志/派生耗时小文件共 161984 B 已逐字复制到组件 `artifacts/strict-38169945173-terminal-metadata-01/`，COPY-MANIFEST SHA-256 `b952cb56baf333e7da6938eebc379401c1f2d86e96e03a426ed72716717b7fae`。原始暂存 `/private/tmp/casxi-strict-38169945173-duration-review-01/` 不是长期备份；这里只保存元数据和完整日志，没有声称已回收全部性能 raw。接续先在原 PVC 上按真实 run/source/UID 恢复完整证据、保留失败并完成独立原件/数学/统计/持久化核验，再独立验证路径与上传候选修复；不重采样挑结果，不放宽门。P05/P06 与 0.3.0 仍未 QUALIFIED，未打 tag。
