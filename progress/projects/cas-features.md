@@ -1,6 +1,6 @@
 # CAS 功能主线：当前状态
 
-- 更新时间：2026-10-11（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。
+- 更新时间：2026-10-12（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。
 - 定义见 [功能计划](../../plans/cas-features.md)；[版本计划](../../plans/cas-versions.md) 与 [编号映射](../../plans/cas-id-migration.md) 分别管理软件范围和旧别名。
 - 固定消费功能协调提交 `d73e2c6df12179bad496e3f6a75094e7c294d563`，实现 `dfe60be1997c74572d4622a8acd93c26a51c4f46` 的原 0.5.0 验收：F00–F23 在声明的主机功能范围 COMPLETE / PASS，包括 F22 用户函数和 F23 综合验收。完整范围与固定身份见 [原验收](../history/cas/2026-10-10-advanced-functions-v05.md)。
 - 本次按已批准的映射切换新 0.2.0 / `1fb3165`，28 步切换回归 PASS；当前包与验证身份统一读 [CAS 总览](cas.md)，切换记录不会把旧版本的性能收益转记到新二进制。
@@ -44,12 +44,12 @@
 | cas/F29 | COMPLETE | PASS | 矩阵函数/主值分支和常系数系统；38 步、305 文件绑定 `561698c`，见 [验收](../history/cas/2026-10-10-matrix-functions.md) |
 | cas/F30 | COMPLETE | PASS | 可控精度实复数值矩阵、分解/谱/求解和矩阵函数；40 步、317 文件绑定 `0d53b72`，见 [验收](../history/cas/2026-10-10-numeric-matrices.md) |
 | cas/F31 | COMPLETE | PASS | 稀疏/结构化、LU、CG/GMRES 与算子；70 步全参考、328 文件绑定 `0c5f0c5`，见 [联合验收](../history/cas/2026-10-10-sparse-matrices.md) |
-| cas/F32 | PLANNED | NOT RUN | 0.4.0 规划：多元模型与向量微分；范围与依赖见功能计划，尚未实现/验收 |
-| cas/F33 | PLANNED | NOT RUN | 0.4.0 规划：非线性方程组局部求解；范围与依赖见功能计划，尚未实现/验收 |
-| cas/F34 | PLANNED | NOT RUN | 0.4.0 规划：区间根验证与有界搜索；范围与依赖见功能计划，尚未实现/验收 |
-| cas/F35 | PLANNED | NOT RUN | 0.4.0 规划：非线性最小二乘与参数拟合；范围与依赖见功能计划，尚未实现/验收 |
-| cas/F36 | PLANNED | NOT RUN | 0.4.0 规划：局部优化与盒约束；范围与依赖见功能计划，尚未实现/验收 |
-| cas/F37 | PLANNED | NOT RUN | 0.4.0 规划：非刚性数值初值系统；范围与依赖见功能计划，尚未实现/验收 |
+| cas/F32 | IN PROGRESS | QUALIFIED | 拥有式实模型、结构化微分、点/盒/稀疏 Jacobian 已实现；debug/release、PTY 和独立参考检查点通过，后续组合审计见 F40；[固定检查点](../history/cas/2026-10-12-nonlinear-checkpoint.md) |
+| cas/F33 | IN PROGRESS | QUALIFIED | 阻尼 Newton/LM、缩放、原残差与停止诊断已实现；两种构建和独立参考通过，不声称根存在/唯一；[固定检查点](../history/cas/2026-10-12-nonlinear-checkpoint.md) |
+| cas/F34 | IN PROGRESS | QUALIFIED | 根盒证书、覆盖树、未知区域与证据去重已实现；两种构建及独立有理区间重放通过；[固定检查点](../history/cas/2026-10-12-nonlinear-checkpoint.md) |
+| cas/F35 | IN PROGRESS | QUALIFIED | 带权 LM、局部秩/不可辨识方向、拥有式预测已实现；两种构建及 SciPy/解析目标复算通过；[固定检查点](../history/cas/2026-10-12-nonlinear-checkpoint.md) |
+| cas/F36 | IN PROGRESS | QUALIFIED | BFGS/盒投影梯度、活动集与驻点边界已实现；两种构建及独立参考通过；[固定检查点](../history/cas/2026-10-12-nonlinear-checkpoint.md) |
+| cas/F37 | IN PROGRESS | NOT RUN | RK5(4)、匹配稠密输出、事件与拥有式接口已接入工作树，正在编译及功能验证；尚未验收 |
 | cas/F38 | PLANNED | NOT RUN | 0.4.0 规划：刚性初值系统与稀疏求解；范围与依赖见功能计划，尚未实现/验收 |
 | cas/F39 | PLANNED | NOT RUN | 0.4.0 规划：参数敏感度与动态模型拟合；范围与依赖见功能计划，尚未实现/验收 |
 | cas/F40 | PLANNED | NOT RUN | 0.4.0 规划：非线性建模综合验收与移交；范围与依赖见功能计划，尚未实现/验收 |
@@ -179,6 +179,6 @@
 
 1. F24–F31 的功能目标及全参考联合验收已完成，固定移交源码 `0c5f0c5` 已随性能改动整合至发布来源 `8705d966`，`v0.3.0` 源码标签已发布；历史开发包与当前交付身份分别保留，具体审阅见 [CAS 总览](cas.md)。
 2. 按 [三阶段生命周期](../../plans/cas-versions.md#功能批次与发布资格)，F24–F31 在 0.3 属于新功能 alpha，详细基准目标为 0.4、首轮优化目标为 0.5；0.3 中 P05 的基础矩阵优化和 P06 对 0.2 功能的基准保持独立责任。实际审阅和未覆盖范围见 [性能主线](cas-performance.md)，不以功能 PASS 代替性能采用。
-3. 下一版已按既有规划划为 **0.4.0 非线性建模与求解**，cas/F32–F40 均为 PLANNED / NOT RUN；[范围与顺序](../../plans/cas-features.md#040-非线性建模与求解) 已定义，本轮只整合协调记录，未启动这些功能实现或切换包版本。
-4. 下一次功能开发从 cas/F32/T00 的模型、输入域和结果保证契约开始；保留 0.3 固定基点，再按版本规则建立新开发制品。后续以「F33/F34 → F35/F36 → F37/F38 → F39 → F40」推进，F37 可在 F32 后独立启动；性能保持独立主线。
+3. 下一版已按既有规划划为 **0.4.0 非线性建模与求解**，已按用户指令启动 cas/F32–F40；[范围与顺序](../../plans/cas-features.md#040-非线性建模与求解) 保持不变。功能分支 `feat/nonlinear-modeling` 从 `8705d966` 创建，开发包为 `0.4.0-dev.1`；当前局部检查不代替版本验收或发布。
+4. F32–F36 已保存本地检查点 `753b992`，77 步全参考回归 PASS；继续按「F37/F38 → F39 → F40」推进，F40 仍需组合、资源与最终版本资格审计；性能保持独立主线。
 5. 其余 [候选方向](../../plans/cas-features.md#其他-cas-能力的后续方向) 保留，暂不分配更后 minor，不重编号已关闭成果。
