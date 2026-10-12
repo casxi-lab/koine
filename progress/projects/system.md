@@ -204,7 +204,7 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 
 形式化随 System 功能进展同步推进；每次变更检查对应 V 任务，需要新的独立证明范围时按后续 V 编号登记，遵循 [滚动扩展规则](../../plans/system.md#随-system-进展滚动扩展)。
 
-1. 以已验收的 [SYS-WAIT-001](../../docs/proposals/object-wait.md) 和 [证明驱动开发规范](../../docs/governance/proof-development.md) 为新功能起点，优先完成 V00/T02 的干净 bootstrap、真实 CI 和远端准入部署；按 [SYS-AUTH-001](../../docs/proposals/object-authority-lifecycle.md) 扩展 V00/T04 的通用权限/衰减，再推进 V00/T05 的分配与完整生命周期。共享等待按 V01/T02 扩展，提前开展 V03/T06 低层原语和 V04/T00 机器语义探测。主库集成后必须对精确候选重跑证明与普通回归；硬件、SMP 与二进制义务保持开放，后续独立范围按滚动规则登记新 V 编号。
+1. 以已验收的 [SYS-WAIT-001](../../docs/proposals/object-wait.md) 和 [证明驱动开发规范](../../docs/governance/proof-development.md) 为新功能起点，完成 V00/T02 的精确候选完整 CI/main 验收及 V00/T04 通用权限/衰减的全门重验，再按 [SYS-AUTH-001](../../docs/proposals/object-authority-lifecycle.md) 推进 V00/T05 的分配与完整生命周期。下一次覆盖扩展先复用 V06/T01–T02 实现并验收受审策略迁移；该正向路径尚未实现或验收，既有 V06 四项 COMPLETE 仍仅指历史等待试点。共享等待按 V01/T02 扩展，V03/T06 继续真实共享/IRQ 原语对应，后续机器层依 V04/T00 已验的探测契约推进。精确候选的证明与普通回归、硬件、SMP 和二进制义务分别验收，后续独立范围按滚动规则登记新 V 编号。
 
 2. 按 [既定依赖与实施顺序](../../plans/system.md#依赖与实施顺序) 继续 M07/T00、M14/T00：沿用已通过的真实消费者及固定参考，补齐 POSIX/GNU/UAPI/Go 的逐项 API/测试映射、传递构建/许可证闭包与目标配置；在已通过的初始线程 CRT/参数/TLS/退出子范围上，继续 M07/T01 的授权堆增长/收缩、errno/服务 I/O、一般入口及可重复构建的 target/CRT/sysroot，再接真实标准库切片。主机参考不关闭目标标准库或完整 E07。
 3. 依照 M08/T00 的事务锁/所有权契约，先补齐 unsafe/汇编迁移审查并落实每核上下文、guard 和一致性发布，随后开展固定映射的次核准入；共享分配/动态映射、迁移/预算转借和回收必须依次通过停止与失效确认门。E01/E02/E04 的跨核验证及 Pi 5 1/2/4 核收益、满载交互仍单独验收。
