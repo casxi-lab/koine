@@ -585,3 +585,24 @@ basic/core 的问题是归档 JSON 排序后键顺序不同于原 worker 请求�
 同一固定输入已预声明 `_expanded` / expanded_budget / 500000000 配对。上述 63 输入的所有配对原件核对后，126 层 / 1,008 原生进程均报告 ok/converged，各自八批 work 恒定，总范围 102,339–4,270,141；除 ID、预算、分层外全部源字段一致。精度层数为 64 bit 30，128/256/512 bit 各 32。本次没有提高预算重新运行；现存配对提供默认预算不足的直接证据，但此检查不独立证明包围区间，也不消除默认 expected-ok 失败。
 
 拒绝核对 SHA `c97d0568453a137597bd9956be67eb61667032e60a4540c499bae35e6d3a0c02`、源码差异 `b6400169a6bdc23f144749ce7680d444042a830b489cb1922cc48d1702ec98ec`；新增配对结果 `e9acfc6df9f05fb8c479a08236d7ebcfb7693374f96a74378c3e6190362eee00`，helper `b8bef0c13a2b447bd04b63e96847ec7e53ea2b975adfffea804b9c11991aa343`，绑定旧 advanced index `a20c8ed96b3f3ec0ede28c371100204c3a4eb7c540d7e14d90424a3728e98e8c`。配对结果及原源码引用已封存在组件 `artifacts/strict-38169945173-budget-pair-review-01`，5 文件 / 339,910 B，COPY `9c093a96522cb1edddc1d3c9b879ea1082da6e04445d6214cf39b7c87d7d781f`。高级完整数学/raw/统计/资源审阅仍未完成；下一步分别输出固定声明、实际结果与审阅发现，不修改旧原件或停用运行时/数学检查以取得旧自动资格。P05/P06 与发布审阅保持开放。
+
+
+## 审阅器修复合并与新主分支运行
+
+2026-10-12 UTC，[CAS PR #6](https://github.com/erthoaers/casxi-cas/pull/6) 的 [CI 38227406906](https://github.com/erthoaers/casxi-cas/actions/runs/38227406906) / attempt 1 / job `114738196537` 于 `09:27:26Z` SUCCESS，从 `09:03:39Z` 共 23 分 47 秒。精确 head `d85cef92ca272281679bad945ac5a83a32e10436`，合成测试提交 `d5d4cf22a13515ecb77b05f93ab5d35630089fbf`，tree `2604985a5aea9fb3a2b293067827d29684a24e27` 与已审 PR head 相同。新修改只涉及审阅器及其回归测试，不改变计算实现。
+
+唯一 Actions artifact `11737034726` 的 ZIP 36,575,334 B / SHA `cc07de7947c96aecd5a933cc558c0095ff79d7668c4b931901ff6bfe32f88729` 已下载；API 身份、ZIP、分块、264 个原件 / 138,324,368 B、原 inventory 与 bundle 逐项一致。候选 447 / 基线 262 源文件从原 bundle 恢复，完整 map/tree 与合成提交父节点一致。原 JSON 报告所有字段和 Markdown 全文复算相同，report SHA `aad110ee03139f8b1a346a8825e9b9f11af3b7f796c757396caf0b7007c4f0c4`，receipt `fab9201defdcc9244bc7c9f583e5954adc5c8ca9354f60ef78ebadeda04331c9`；33 功能命令、COMPLETE / OBSERVATIONS_RECORDED、原件 VERIFIED、telemetry PASS，未产生发布结论。根接受记录 `eac3f4b601e378586cdf11d7fd7a25a30ec73544bc4a9c021cedbbf6d816d537` 只接受工具修复。前两次日志取回分别因不支持参数及控制字符保护失败，随后允许控制字符且只写本地文件的 API 取回成功；失败收据保留。完整 job 日志 72,969 B / SHA `6e6c428105650071249afdd934cbea1c7e943fb6bd3e0584304fdbe08b23193e`。
+
+按用户既有授权，于 `09:31:18Z` 按精确 head 合并。main `8705d9665d3c6ed416fe438cd6d3f018dfb6b0c9` 的 parents 为 `6778083f29705fd32978454ce23dd09eeeb06aa0` 与 `d85cef92ca272281679bad945ac5a83a32e10436`，tree 与已审 PR CI 相同；远端 API 与本地 fetch 核对一致。自然 [main CI 38230430941](https://github.com/erthoaers/casxi-cas/actions/runs/38230430941) 于 `09:31:21Z` 创建，job `114748270259` 从 `09:31:44Z` 开始；09:42 UTC 回读正在正确性预编译，仍 IN_PROGRESS。本轮没有手动 dispatch，没有与它并发启动 wrk-01 审阅容器。
+
+PR 核验小原件归档组件 `artifacts/profile-replay-fix-20261012-01/pr-acceptance-01`：44 文件 / 1,480,492 B，COPY `8b42d810ae903a2b3bd8520bc21dc836428274a66dc3565df39aaa227cb598f7`；合并原件 `merge-01`：15 文件 / 124,653 B，COPY `e941ac7ee8135e17b034b7ccb33391757573feda3aa22b07eb8e32960a3429bb`。完整 ZIP 和唯一展开仍在 `/private/tmp/casxi-profile-replay-fix-pr-01/terminal-01`，临时目录和小副本不构成完整长期备份。本次合并不授予 0.3.0 发布资格，旧失败与性能观测保持。
+
+## 高级观测审阅候选冻结
+
+为落实测试输出事实、发布另行审阅的用户约定，从旧审阅器 SHA `49764c9f12ebb32f39bb1af2f13b821b7ec8504697789db7784b6bbc17843566` 派生 advanced 专用观测审阅器 `d0b51e6aa3a277910e62055b19901390f9174d59d451058366d094648ed9eec1`。源码 expected outcome、proposed partition、实际 outcome 与记录 partition 均逐项输出；默认预算的 126 个差异继续作为发现保留，不改写原件或重新分层。历史最小成功计数输出实际/目标及比较值，不产生自动发布准入。整个原始文件 map、源码/编译器/引擎身份、计时坐标及 blocks、数学证书、资源/取消/生命周期与热点 Callgrind 检查继续保留；原 `release_profile_replay.py` 未修改，仍要求原 Linux Python、包文件与活体外部工具身份一致。
+
+总期限 7,200 s，恢复 900 s、高级审阅 4,800 s，清理保留 90 s；每次调用受阶段及总剩余量限制。候选 Pod `casxi-review-38169945173-3` 只挂旧 attempt 的固定只读 subPath，保持原 9bb 镜像、UID/GID 1001、2 CPU / 8 GiB、2 GiB 工作 scratch、无 token/特权/fsGroup、只读根与隔离网络。实际 UID 清理与输出独立收据核对沿用已审路径。期限不是完成预测，进程组终止观察不覆盖任意 setsid 脱离。
+
+本地 13 项候选/安全检查首次 12 PASS，1 项仅因沙箱禁止 localhost bind 而 ERROR；仅该失败项在受限本机 loopback 授权下重试 PASS，初始失败保留，不称完整套件重跑。测试覆盖声明差异保留、输入/语义/预算篡改、所有非入口 AST 不变、反向补丁恢复旧源码，以及实际 payload 与 server 输入列表一致。根本地审阅 `REVIEW.json` SHA `d27de2af3eaad3b7fb09705afabe74624a355d0986b31b4174814e56fd0f7ccb` 仅为 PREPARED_NOT_RUN；七个运行输入与 Pod SHA 已冻结。21 文件 / 254,336 B 保存于组件 `artifacts/strict-38169945173-advanced-observation-preparation-01`，COPY `53aa89c2a73c549c29c6f02654e23fc6dc666a63a19cd9b09e9c08095ac55595`。
+
+尚未创建此 Pod，未运行完整高级审阅，不把本地窄审写成 Linux 数学/运行时证明。下一步在当前 main CI 结束、核原件与新鲜空闲状态后，按已有临时容器批准执行一次受限审阅；实际失败如实保留。通用参考证书导入仍未实现，P05 最终、P06/T00–T04 和单独发布决定保持开放。
