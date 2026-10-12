@@ -44,15 +44,15 @@
 | cas/F29 | COMPLETE | PASS | 矩阵函数/主值分支和常系数系统；38 步、305 文件绑定 `561698c`，见 [验收](../history/cas/2026-10-10-matrix-functions.md) |
 | cas/F30 | COMPLETE | PASS | 可控精度实复数值矩阵、分解/谱/求解和矩阵函数；40 步、317 文件绑定 `0d53b72`，见 [验收](../history/cas/2026-10-10-numeric-matrices.md) |
 | cas/F31 | COMPLETE | PASS | 稀疏/结构化、LU、CG/GMRES 与算子；70 步全参考、328 文件绑定 `0c5f0c5`，见 [联合验收](../history/cas/2026-10-10-sparse-matrices.md) |
-| cas/F32 | IN PROGRESS | QUALIFIED | 拥有式实模型、结构化微分、点/盒/稀疏 Jacobian 已实现；debug/release、PTY 和独立参考检查点通过，后续组合审计见 F40；[固定检查点](../history/cas/2026-10-12-nonlinear-checkpoint.md) |
-| cas/F33 | IN PROGRESS | QUALIFIED | 阻尼 Newton/LM、缩放、原残差与停止诊断已实现；两种构建和独立参考通过，不声称根存在/唯一；[固定检查点](../history/cas/2026-10-12-nonlinear-checkpoint.md) |
-| cas/F34 | IN PROGRESS | QUALIFIED | 根盒证书、覆盖树、未知区域与证据去重已实现；两种构建及独立有理区间重放通过；[固定检查点](../history/cas/2026-10-12-nonlinear-checkpoint.md) |
-| cas/F35 | IN PROGRESS | QUALIFIED | 带权 LM、局部秩/不可辨识方向、拥有式预测已实现；两种构建及 SciPy/解析目标复算通过；[固定检查点](../history/cas/2026-10-12-nonlinear-checkpoint.md) |
-| cas/F36 | IN PROGRESS | QUALIFIED | BFGS/盒投影梯度、活动集与驻点边界已实现；两种构建及独立参考通过；[固定检查点](../history/cas/2026-10-12-nonlinear-checkpoint.md) |
-| cas/F37 | IN PROGRESS | NOT RUN | RK5(4)、匹配稠密输出、事件与拥有式接口已接入工作树，正在编译及功能验证；尚未验收 |
-| cas/F38 | PLANNED | NOT RUN | 0.4.0 规划：刚性初值系统与稀疏求解；范围与依赖见功能计划，尚未实现/验收 |
-| cas/F39 | PLANNED | NOT RUN | 0.4.0 规划：参数敏感度与动态模型拟合；范围与依赖见功能计划，尚未实现/验收 |
-| cas/F40 | PLANNED | NOT RUN | 0.4.0 规划：非线性建模综合验收与移交；范围与依赖见功能计划，尚未实现/验收 |
+| cas/F32 | COMPLETE | PASS | 拥有式实模型、结构化微分、点/盒/保守稀疏 Jacobian；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F33 | COMPLETE | PASS | 阻尼 Newton/LM、尺度、秩与原残差诊断；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F34 | COMPLETE | PASS | Krawczyk 根盒证书、覆盖树、未知区域及证据去重；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F35 | COMPLETE | PASS | 非负加权 QR/LM、不可辨识方向及拥有式预测；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F36 | COMPLETE | PASS | BFGS、有限盒投影、活动集及保守线搜索；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F37 | COMPLETE | PASS | DP5(4)、匹配稠密输出、连续事件和轨迹接续；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F38 | COMPLETE | PASS | 后向 Euler/BDF2、隐式残差及显式选择的稠密 LU/稀疏 LU/GMRES；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F39 | COMPLETE | PASS | 平衡线性化、初值依参的前向敏感度与动态拟合；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F40 | COMPLETE | PASS | 三条组合流程、全参考回归、资源移交及候选资格审计；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
 
 ## 已执行任务
 
@@ -174,11 +174,48 @@
 | cas/F31/T02 | COMPLETE | PASS | 稀疏 LU 置换/填充、多 RHS 与区间主元，错误和接收超限保持输入 |
 | cas/F31/T03 | COMPLETE | PASS | CG/重启 GMRES、初值/Jacobi、原残差停止、非收敛分类和运行中取消 |
 | cas/F31/T04 | COMPLETE | PASS | 70 步全参考，各构建 367 Rust / 426 PTY / 19 参考组；328 文件绑定 `0c5f0c5` |
+| cas/F32/T00 | COMPLETE | PASS | 模型形状、变量/参数序、原域和快照契约；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F32/T01 | COMPLETE | PASS | gradient/Jacobian/Hessian/方向导数/div/curl；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F32/T02 | COMPLETE | PASS | 确定输入、盒求值、保守稀疏结构和共享 Context；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F32/T03 | COMPLETE | PASS | Rust/CLI/REPL、捕获、接收额度及取消回滚；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F33/T00 | COMPLETE | PASS | 阻尼 Newton、变量/残差尺度和原域回溯；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F33/T01 | COMPLETE | PASS | 增广 QR/LM、信赖比、秩亏与精度停止；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F33/T02 | COMPLETE | PASS | 原模型/参数/候选快照、重算与重复求解；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F33/T03 | COMPLETE | PASS | 多根/无根/奇异/吸引域、独立高精度与全入口；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F34/T00 | COMPLETE | PASS | 区间排除、C1/Krawczyk 与可选精确点见证；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F34/T01 | COMPLETE | PASS | 细分/收缩覆盖、根盒合并与分离证据；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F34/T02 | COMPLETE | PASS | 未知区域保留、数学上限与资源错误分离；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F34/T03 | COMPLETE | PASS | 独立有理区间重放、边界/极点/近根反例；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F35/T00 | COMPLETE | PASS | 确定观测、非负含零权重、半加权平方目标；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F35/T01 | COMPLETE | PASS | 共享增广 QR/LM、局部秩及初值相关解选择；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F35/T02 | COMPLETE | PASS | 模型/拟合/原残差/梯度和拥有式预测；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F35/T03 | COMPLETE | PASS | 线性退化、非线性/噪声/缩放及独立目标复算；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F36/T00 | COMPLETE | PASS | 光滑 BFGS、曲率重置和区间保守下降门；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F36/T01 | COMPLETE | PASS | 有限盒投影、固定变量及投影 KKT 一阶残差；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F36/T02 | COMPLETE | PASS | 可行性/活动集/停止与未验证极小值边界；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F36/T03 | COMPLETE | PASS | 凸/非凸/鞍点/不可微、参考与取消/资源；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F37/T00 | COMPLETE | PASS | 有限实 IVP、顺序/参数/初值和分量容差；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F37/T01 | COMPLETE | PASS | DP5(4) 嵌入对、拒步与精度下限；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F37/T02 | COMPLETE | PASS | 四次连续输出、反向/重复/零跨度与覆盖；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F37/T03 | COMPLETE | PASS | 方向/初始/并发/终止事件；不宣称枚举完整；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F37/T04 | COMPLETE | PASS | F29/解析/制造解、五阶参考、爆破/域边界和全入口；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F38/T00 | COMPLETE | PASS | Euler/BDF2 残差、两步起步、比值约束和失败拒步；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F38/T01 | COMPLETE | PASS | 显式选择稠密 LU/稀疏 LU/GMRES、正确失效及统一额度；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F38/T02 | COMPLETE | PASS | 误差估计、线性/非线性失败计数、接续与事件；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F38/T03 | COMPLETE | PASS | 一/二阶、多尺度/非线性制造、SciPy/填充/低稠密额度/取消；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F39/T00 | COMPLETE | PASS | 原根候选证据、Jx/Jp、物理名义条件数和秩缩放；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F39/T01 | COMPLETE | PASS | S 随状态积分、初值 dg/dp、独立容差和稀疏取样；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F39/T02 | COMPLETE | PASS | 固定时刻残差接入共享 LM；内层失败/经验噪声门；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F39/T03 | COMPLETE | PASS | 解析/高精度扰动、制造参数恢复、不可辨识与嵌套回滚；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F40/T00 | COMPLETE | PASS | 方法域、停止/证书等级、旧接口和新增 Rust 枚举审计；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F40/T01 | COMPLETE | PASS | 三条流程、debug/release、全部参考及旧功能回归；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F40/T02 | COMPLETE | PASS | 固定输入/方法/精度、实际工作量/峰值堆请求与取消移交；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F40/T03 | COMPLETE | PASS | 源/工具/二进制/收据绑定、迁移说明及保持 dev 的资格决定；见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
 
 ## 下一步
 
 1. F24–F31 的功能目标及全参考联合验收已完成，固定移交源码 `0c5f0c5` 已随性能改动整合至发布来源 `8705d966`，`v0.3.0` 源码标签已发布；历史开发包与当前交付身份分别保留，具体审阅见 [CAS 总览](cas.md)。
 2. 按 [三阶段生命周期](../../plans/cas-versions.md#功能批次与发布资格)，F24–F31 在 0.3 属于新功能 alpha，详细基准目标为 0.4、首轮优化目标为 0.5；0.3 中 P05 的基础矩阵优化和 P06 对 0.2 功能的基准保持独立责任。实际审阅和未覆盖范围见 [性能主线](cas-performance.md)，不以功能 PASS 代替性能采用。
-3. 下一版已按既有规划划为 **0.4.0 非线性建模与求解**，已按用户指令启动 cas/F32–F40；[范围与顺序](../../plans/cas-features.md#040-非线性建模与求解) 保持不变。功能分支 `feat/nonlinear-modeling` 从 `8705d966` 创建，开发包为 `0.4.0-dev.1`；当前局部检查不代替版本验收或发布。
-4. F32–F36 已保存本地检查点 `753b992`，77 步全参考回归 PASS；继续按「F37/F38 → F39 → F40」推进，F40 仍需组合、资源与最终版本资格审计；性能保持独立主线。
+3. 下一版已按既有规划划为 **0.4.0 非线性建模与求解**，已按用户指令启动 cas/F32–F40；[范围与顺序](../../plans/cas-features.md#040-非线性建模与求解) 保持不变。功能分支 `feat/nonlinear-modeling` 从 `8705d966` 创建，开发包为 `0.4.0-dev.1`；声明主机功能范围已完成综合验收；正式包/候选资格另见验收决定。
+4. F32–F40 已完成声明主机功能验收，固定本地实现 `da8a9af6cd64`；[综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) 绑定全参考、资源与版本资格决定。向独立 P 主线提供固定负载和原始资源收据；在精确候选上完成两条主线整合及发布审阅后再判断 0.4 RC，不把功能 PASS 当成性能成熟或已发布。
 5. 其余 [候选方向](../../plans/cas-features.md#其他-cas-能力的后续方向) 保留，暂不分配更后 minor，不重编号已关闭成果。
