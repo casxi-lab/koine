@@ -85,7 +85,7 @@ V 是形式化验证专用的独立编号，与功能路线 M00–M14 并行管�
 
 ### 当前推进顺序
 
-1. 以 Lean+Aeneas 的 V05 required/状态连接和 V06 提案到验收流程作为新功能开发起点，实际通过范围以 [项目状态](../progress/projects/system.md) 和 [流程验收记录](../progress/history/system/2026-10-11-proof-development.md) 为准；原 V00/T00–T01 的契约与门、历史后端比较证据保留，活动 Verus 工程不再维护。下一阶段由 `system/V00/T02` 独立交付固定工具的干净 bootstrap、真实 CI 与远端准入部署；本机缓存与本地完整门成功不替代该验收。
+1. 以 Lean+Aeneas 的 V05 required/状态连接和 V06 提案到验收流程作为新功能开发起点，实际通过范围以 [项目状态](../progress/projects/system.md) 和 [流程验收记录](../progress/history/system/2026-10-11-proof-development.md) 为准；原 V00/T00–T01 的契约与门、历史后端比较证据保留，活动 Verus 工程不再维护。`system/V00/T02` 继续区分固定工具的干净 bootstrap 与真实 CI/远端准入；CI、runner 和保护留待后续统一配置，不作为当前合并前置。本机缓存与本地完整门成功不替代未来 CI 验收。
 2. 在 `system/V00/T03` 与 `system/V05/T02` 的实际 Thread/等待组合基础上，按 [SYS-AUTH-001](../docs/proposals/object-authority-lifecycle.md) 优先补齐 `system/V00/T04` 通用 requested-rights 参数与权限衰减，再以空池初始化、资源引用和 activate 元数据切入 `system/V00/T05`；分配/完整对象池生命周期保持完整关闭条件。仅在 CONTROL 调用下证明的辅助函数及尚无独立契约的共享计数 helper 保持冻结，扩大输入域后才能开放变更；已有等待 wrappers 通过不关闭上述剩余范围。权限/共享等待/预算按 V01 推进；提前开展 `system/V03/T06` 的真实低层原语可行性与 `system/V04/T00` 的机器语义探测，不能等顺序覆盖完成后才发现弱内存/架构方法缺口。
 3. 同时维持 `system/M07/T00`、`system/M14/T00` 的真实运行时约束和 `system/M08/T00` 的并发所有权契约。`system/M07/T01–T03` 可继续 CRT/TLS、授权堆、固定 sysroot 和标准库探索；修改已覆盖内核路径时补齐证明与回归，不等待V04 全部验收才运行首个应用。完整 std、POSIX/GNU/Linux、动态库、网络/TLS、桌面及本地 Python/Lean 的最终范围不缩减。
 4. `system/M08/T01–T04` 的真实多核实现与V03 的对应协议/适配任务交叉验收：先每核状态与共享发布，再唯一分派和累计总账，再停止/失效/排空回收及 Pi 5 四核。顺序协议证明不能替代弱内存、真实 stop acknowledgment 或硬件缓存门；固定映射探针不准入一般共享调度/回收。
@@ -255,20 +255,24 @@ V00–V06 分别验收，每个里程碑的任务从 T00 编号；现有 35 项�
 | --- | --- | --- | --- |
 | system/V00/T00 | 范围、规范与可信边界 | — | 固定保护对象、身份、操作/错误语义、初始状态、可达不变量、抽象关系和支持配置；列出 Rust/提取器/Lean/库/硬件后端等可信项和未覆盖义务，明确安全、活性、时间界及各层完成条件；以实际源码入口核对规范。 |
 | system/V00/T01 | 本地 required 目标与可信收据 | `system/V00/T00` | 在 system 中版本化 `targets.json` 与 `check-formal.py`：required 目标不可漏跑、空选或降级；绑定生产源/提取输入/生成物/证明/工具身份，实际重新提取与检查所有登记定理及公理依赖；旧收据、篡改、缺工具、仅提取及证明失败必须拒绝，门控负向测试和实际语义变异分别成立。该任务仅关闭本地门。 |
-| system/V00/T02 | 验证工具 bootstrap 与 CI 复现 | `system/V00/T01`、`system/V05/T01` | 固定实际采用后端的工具源码/二进制/依赖来源和校验，干净目录从版本化输入准备工具、生成并检查 required 目标；实现仓库 CI 使用同一入口，缓存失效/污染、离线依赖缺失、错误平台/版本均明确失败。提供真实干净环境和 CI 收据；本机已有缓存成功不算 CI 验收。最终合入候选重验，并在目标分支部署及回读 required 检查保护；主题分支 CI 通过、合入候选通过和远端拒绝门分别记录，全部交付后才关闭本任务。 |
+| system/V00/T02 | 验证工具 bootstrap 与 CI 复现 | `system/V00/T01`、`system/V05/T01` | 固定实际采用后端的工具源码/二进制/依赖来源和校验，干净目录从版本化输入准备工具、生成并检查 required 目标；缓存失效/污染、离线依赖缺失、错误平台/版本均明确失败。本地候选执行完整入口并保留收据。CI、runner 与远端 required 保护在后续统一配置阶段另行交付，不作为当前合并前置；届时 CI 使用同一入口，绑定精确候选并提供真实收据，部署及回读适用保护。主题分支 CI、合入候选和远端拒绝门分别记录，本机缓存不算 CI 验收；全部计划范围交付后才关闭本任务。 |
 | system/V00/T03 | 真实 Thread 初始化与状态写回 | `system/V00/T01`、`system/V05/T00` | 按所选后端同源验证 `objects/mod.rs` 的实际 Thread 初始化、wait snapshot/apply 及 `wait_state.rs`，证明初始投影、快照/写回往返一致及只写规定字段的 frame property；实际错误原子性由 T04 的 wrappers 证明，核心定理接到生产数据表示，保留私有构造器。独立重写的同形结构或 fixture 自证不能关闭。 |
 | system/V00/T04 | 身份、权限查找与等待外层 | `system/V00/T03`、`system/V05/T02` | 实际 `thread_index/thread_key_index`、rights 衰减和三个 wait wrappers：pool/slot/generation/rights 精确验证，ticket 绑定原线程；错误保持全表，成功只改目标槽/core 字段及规定计数；证明与 core 结果精化及旧 ticket 拒绝，身份/权限比较变异击穿目标定理。 |
 | system/V00/T05 | 完整对象池生命周期闭包 | `system/V00/T04` | 覆盖 `objects/allocation.rs`、`lifecycle.rs`、`resources.rs` 和有关表：创建/activate/quiesce/terminate/finish/reap 保持 owner、live/allocated、active 唯一与引用义务；代次耗尽不复用，保留控制容量，失败仅改允许的审计字段；将所有生命周期转移纳入 trace，证明未停止/引用未空不能回收。prepare/硬件 quiescence 的外部契约单列。 |
 
 `system/V00/T05` 按下表在同一任务内分段验收，承接 [SYS-AUTH-001](../docs/proposals/object-authority-lifecycle.md) 的基础切片，不新增任务编号，也不改变完整关闭条件。结构不变量由实际初始化建立并由全部适用操作保持，不能仅假设测试构造的池有效；既有全输入域叶操作定理保留，不因新增可达性证明而缩域。
 
+下一次 T05 覆盖扩展前，须按既有 `system/V06/T01`–`system/V06/T02` 完成一次单独受审的准入策略迁移：固定真实 main 基线与旧登记身份，逐项绑定新增入口、契约、定理、依赖和源码负例，仅释放已闭合证明域的函数体，保留其余遗留字节及全部旧义务；有调用前提的操作须建立初始化、保持与调用关系，否则继续冻结。验收同时包含合法迁移及其后普通 PR 的正向路径、错误基线和额外范围释放等拒绝样例，以及精确候选的完整证明与功能门。以旧源码核对新旧遮蔽边界；迁移不得通过自动刷新 baseline 授权，也不得扩大既有已验收范围。
+
 | 实施段 | 必须交付的证明与验收条件 |
 | --- | --- |
-| 池不变量与基础操作 | 规定各表槽位、pool/完整 key、父对象存在性和精确计数关系；`allocated_threads` 等于所有占用的子线程，`live_threads` 等于非 `Dead` 子线程，包含仍 active 的 `Dying`，并保持 `live ≤ allocated ≤ limit ≤ T`。区分该集合与决定进程继续准入的非 `Dying/Dead` 子线程集合。由 `new` 建立不变量，补齐 `vacant`、`validate_class`、饱和审计计数和线程引用叶操作的实际契约，以此解释后续索引、unwrap 和加减法的安全前提。 |
+| 池不变量与基础操作 | 规定各表槽位、pool/完整 key、父对象存在性和精确计数关系；`allocated_threads` 等于所有占用的子线程，`live_threads` 等于非 `Dead` 子线程，包含仍 active 的 `Dying`，并保持 `live ≤ allocated ≤ limit ≤ T`。区分该集合与决定进程继续准入的非 `Dying/Dead` 子线程集合。由 `new` 建立不变量，补齐 `vacant`、`validate_class`、饱和审计计数和线程引用叶操作的实际契约，以此解释后续索引、unwrap 和加减法的安全前提。诊断快照的端点引用与通知引用分别按自然数求和，证明两个总和各自不超过 `usize::MAX`；不能由单个计数器有界推定总和有界，也不要求两表合并总和有界。 |
 | 创建与代次事务 | 精化 `bootstrap_kernel/create_pair/create_process_with_thread/create_thread` 的完整错误顺序、回调调用次数、父子同步发布与失败审计；失败不发布槽位、消耗对象代次或收费。普通分配不得占用预留后缀，控制分配按实际搜索顺序选择槽位，不扩大为始终有空位的保证。全池非复用覆盖 process、thread、endpoint、notification、authority 的所有 `next_generation` 写入，包含成对分配与单次分配的耗尽边界；线程等待的局部代次另与既有等待不变量连接。 |
 | 终止、静止与等待连接 | 精化 `exit_thread/terminate_thread/terminate_process/fault_process` 及实际 `stop_thread/stop_process/finish_thread/quiesce`；证明首次退出原因保持、关闭准入、终止先结清待完成等待、active 线程延迟到 quiesce 才死亡，以及 live 只递减一次。池不变量约束 active 指向存在的 `Running/Dying` 线程；循环内部使用明确的阶段不变量，不把操作结束时的状态关系强加给中间步骤。错误和成功均证明完整池 frame。 |
 | 关联表与回收 | 精化端点、通知、authority 的创建、关闭、保留/释放及 reap，建立它们持有的内部线程 pin 与外部引用的关系；证明 `reap_thread/reap_process` 的 owner、计数和排空前提来自初始化与保持定理。非终态、仍 active 或仍有引用/资源义务时不得回收；回收后的旧身份必须失效。 |
 | 有限轨迹闭包 | 将创建、停止、静止、回收、关联表和既有等待操作全部纳入实际实现的有限 trace，证明每一步保持声明的不变量、代次历史和允许写集，保留针对关键转移与引用归属的源码负例。泛型容量、单池身份范围、协议前提及未覆盖组合分别列出；有限安全轨迹不推出公平性、最终排空、时间界或 SMP 安全。 |
+
+上述两张表的算术界先由真实 `new` 建立，再连接创建零引用、retain 的个体及本表聚合溢出检查、release 的精确减一、零引用 reap 与其余操作的 frame 保持；两个 snapshot 还须证明每个循环前缀和安全及最终计数精确。此算术界不额外假设调用方 quota，且不能推出引用归属或回收安全。针对删除聚合检查、错误求和、提前写回及释放/回收错误保留实际源码负例；手工布置边界值的 Rust 回归不代替初始化与有限轨迹证明。
 
 引用证明采用独立的 ghost ledger（只存在于规格中的义务账本）：按真实拥有者区分内部 pin、capability、登记项、共享映射/队列及执行资源，使计数对应尚未解除的义务。合法 release 必须消耗调用方自己持有且已满足排空条件的义务，不能仅凭总计数非零推定可释放；尤其不能把端点等内部 pin 当作外部调用方的引用消费。账本的取得、转移和释放必须连接实际 Rust 操作，不是给缺失实现证明增加一个假定。T05 的模块级轨迹结论明确量化合法调用协议；`capabilities`、`waits`、IPC、通知、join、`shared` 和 `execution` 等软件调用方仍须在既有 V01/V02 的相应任务中证明建立该协议。未完成的调用方义务保持开放，不能以“受信调用方”为名列为 TCB，也不能据模块定理宣称无前提的系统回收安全。
 
