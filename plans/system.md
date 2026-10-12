@@ -86,7 +86,7 @@ V 是形式化验证专用的独立编号，与功能路线 M00–M14 并行管�
 ### 当前推进顺序
 
 1. 以 Lean+Aeneas 的 V05 required/状态连接和 V06 提案到验收流程作为新功能开发起点，实际通过范围以 [项目状态](../progress/projects/system.md) 和 [流程验收记录](../progress/history/system/2026-10-11-proof-development.md) 为准；原 V00/T00–T01 的契约与门、历史后端比较证据保留，活动 Verus 工程不再维护。下一阶段由 `system/V00/T02` 独立交付固定工具的干净 bootstrap、真实 CI 与远端准入部署；本机缓存与本地完整门成功不替代该验收。
-2. 在 `system/V00/T03` 与 `system/V05/T02` 的实际 Thread/等待组合基础上，优先补齐 `system/V00/T04` 通用 requested-rights 参数与权限衰减，再进入 `system/V00/T05` 的分配/完整对象池生命周期。仅在 CONTROL 调用下证明的辅助函数及尚无独立契约的共享计数 helper 保持冻结，扩大输入域后才能开放变更；已有等待 wrappers 通过不关闭上述剩余范围。权限/共享等待/预算按 V01 推进；提前开展 `system/V03/T06` 的真实低层原语可行性与 `system/V04/T00` 的机器语义探测，不能等顺序覆盖完成后才发现弱内存/架构方法缺口。
+2. 在 `system/V00/T03` 与 `system/V05/T02` 的实际 Thread/等待组合基础上，按 [SYS-AUTH-001](../docs/proposals/object-authority-lifecycle.md) 优先补齐 `system/V00/T04` 通用 requested-rights 参数与权限衰减，再以空池初始化、资源引用和 activate 元数据切入 `system/V00/T05`；分配/完整对象池生命周期保持完整关闭条件。仅在 CONTROL 调用下证明的辅助函数及尚无独立契约的共享计数 helper 保持冻结，扩大输入域后才能开放变更；已有等待 wrappers 通过不关闭上述剩余范围。权限/共享等待/预算按 V01 推进；提前开展 `system/V03/T06` 的真实低层原语可行性与 `system/V04/T00` 的机器语义探测，不能等顺序覆盖完成后才发现弱内存/架构方法缺口。
 3. 同时维持 `system/M07/T00`、`system/M14/T00` 的真实运行时约束和 `system/M08/T00` 的并发所有权契约。`system/M07/T01–T03` 可继续 CRT/TLS、授权堆、固定 sysroot 和标准库探索；修改已覆盖内核路径时补齐证明与回归，不等待V04 全部验收才运行首个应用。完整 std、POSIX/GNU/Linux、动态库、网络/TLS、桌面及本地 Python/Lean 的最终范围不缩减。
 4. `system/M08/T01–T04` 的真实多核实现与V03 的对应协议/适配任务交叉验收：先每核状态与共享发布，再唯一分派和累计总账，再停止/失效/排空回收及 Pi 5 四核。顺序协议证明不能替代弱内存、真实 stop acknowledgment 或硬件缓存门；固定映射探针不准入一般共享调度/回收。
 5. 真实应用和服务可用后，继续 `system/M07/T04`、`system/M08/T05–T06`、M09 的集成和 E03/E05/E06 测量。独立启动方差、完整生命周期成本、1/2/4 核收益、满载 GUI/取消与资源守恒共同验收。V04 最终绑定精确制品的证明覆盖、可信假设和未闭合义务，功能成绩不能扩大形式化声明。
@@ -260,6 +260,20 @@ V00–V06 分别验收，每个里程碑的任务从 T00 编号；现有 35 项�
 | system/V00/T04 | 身份、权限查找与等待外层 | `system/V00/T03`、`system/V05/T02` | 实际 `thread_index/thread_key_index`、rights 衰减和三个 wait wrappers：pool/slot/generation/rights 精确验证，ticket 绑定原线程；错误保持全表，成功只改目标槽/core 字段及规定计数；证明与 core 结果精化及旧 ticket 拒绝，身份/权限比较变异击穿目标定理。 |
 | system/V00/T05 | 完整对象池生命周期闭包 | `system/V00/T04` | 覆盖 `objects/allocation.rs`、`lifecycle.rs`、`resources.rs` 和有关表：创建/activate/quiesce/terminate/finish/reap 保持 owner、live/allocated、active 唯一与引用义务；代次耗尽不复用，保留控制容量，失败仅改允许的审计字段；将所有生命周期转移纳入 trace，证明未停止/引用未空不能回收。prepare/硬件 quiescence 的外部契约单列。 |
 
+`system/V00/T05` 按下表在同一任务内分段验收，承接 [SYS-AUTH-001](../docs/proposals/object-authority-lifecycle.md) 的基础切片，不新增任务编号，也不改变完整关闭条件。结构不变量由实际初始化建立并由全部适用操作保持，不能仅假设测试构造的池有效；既有全输入域叶操作定理保留，不因新增可达性证明而缩域。
+
+| 实施段 | 必须交付的证明与验收条件 |
+| --- | --- |
+| 池不变量与基础操作 | 规定各表槽位、pool/完整 key、父对象存在性和精确计数关系；`allocated_threads` 等于所有占用的子线程，`live_threads` 等于非 `Dead` 子线程，包含仍 active 的 `Dying`，并保持 `live ≤ allocated ≤ limit ≤ T`。区分该集合与决定进程继续准入的非 `Dying/Dead` 子线程集合。由 `new` 建立不变量，补齐 `vacant`、`validate_class`、饱和审计计数和线程引用叶操作的实际契约，以此解释后续索引、unwrap 和加减法的安全前提。 |
+| 创建与代次事务 | 精化 `bootstrap_kernel/create_pair/create_process_with_thread/create_thread` 的完整错误顺序、回调调用次数、父子同步发布与失败审计；失败不发布槽位、消耗对象代次或收费。普通分配不得占用预留后缀，控制分配按实际搜索顺序选择槽位，不扩大为始终有空位的保证。全池非复用覆盖 process、thread、endpoint、notification、authority 的所有 `next_generation` 写入，包含成对分配与单次分配的耗尽边界；线程等待的局部代次另与既有等待不变量连接。 |
+| 终止、静止与等待连接 | 精化 `exit_thread/terminate_thread/terminate_process/fault_process` 及实际 `stop_thread/stop_process/finish_thread/quiesce`；证明首次退出原因保持、关闭准入、终止先结清待完成等待、active 线程延迟到 quiesce 才死亡，以及 live 只递减一次。池不变量约束 active 指向存在的 `Running/Dying` 线程；循环内部使用明确的阶段不变量，不把操作结束时的状态关系强加给中间步骤。错误和成功均证明完整池 frame。 |
+| 关联表与回收 | 精化端点、通知、authority 的创建、关闭、保留/释放及 reap，建立它们持有的内部线程 pin 与外部引用的关系；证明 `reap_thread/reap_process` 的 owner、计数和排空前提来自初始化与保持定理。非终态、仍 active 或仍有引用/资源义务时不得回收；回收后的旧身份必须失效。 |
+| 有限轨迹闭包 | 将创建、停止、静止、回收、关联表和既有等待操作全部纳入实际实现的有限 trace，证明每一步保持声明的不变量、代次历史和允许写集，保留针对关键转移与引用归属的源码负例。泛型容量、单池身份范围、协议前提及未覆盖组合分别列出；有限安全轨迹不推出公平性、最终排空、时间界或 SMP 安全。 |
+
+引用证明采用独立的 ghost ledger（只存在于规格中的义务账本）：按真实拥有者区分内部 pin、capability、登记项、共享映射/队列及执行资源，使计数对应尚未解除的义务。合法 release 必须消耗调用方自己持有且已满足排空条件的义务，不能仅凭总计数非零推定可释放；尤其不能把端点等内部 pin 当作外部调用方的引用消费。账本的取得、转移和释放必须连接实际 Rust 操作，不是给缺失实现证明增加一个假定。T05 的模块级轨迹结论明确量化合法调用协议；`capabilities`、`waits`、IPC、通知、join、`shared` 和 `execution` 等软件调用方仍须在既有 V01/V02 的相应任务中证明建立该协议。未完成的调用方义务保持开放，不能以“受信调用方”为名列为 TCB，也不能据模块定理宣称无前提的系统回收安全。
+
+外部责任按真实接合点验收：泛型 prepare 的终止、无 panic 与外部失败回滚由其调用实现建立，不能从对象表失败原子性推出；quiesce 必须发生在实际恢复内核根页表和栈之后，`execution::finish/suspend` 的元数据顺序与硬件事实分别证明。Mapping 对接撤销、失效和清理，Cpu 对接切换结清，Dma 对接设备停止/屏障；Wait 计数按实际登记责任解释，不能等同于所有待完成等待的数量。原生 join 不保留对象引用，目标回收前 publish 或显式 release、等待方 teardown 时 abandon 的责任须独立证明；共享 waits 控制器另外持有的线程引用不能与之混同。上述软件义务及 V02/V03 的硬件接合完成前，只发布各自已闭合的条件结论。
+
 V00 实施切片保持 T00–T05 的独立关闭条件。T01 以已有生产 wait core 为第一个 required 目标，覆盖扩大后同步更新目标声明；T03/T04 优先同源验证实际方法；提取阻碍先保存诊断并按 V05 评估后端，必要的最小私有生产重构须保持实际调用和原契约。仅证明 helper 时 wrapper 义务仍开放；固定容量实例不能冒充任意 const generic 容量，单 pool 非复用也不能冒充跨重建实例身份唯一。T02 可与 T03–T05 并行，但 V00 验收前工具复现和语义证明必须分别完成。引用计数叶操作的通过只为完整生命周期提供切片，不关闭 T04/T05。
 
 ### system/V01 权限、IPC 与预算顺序精化
@@ -300,6 +314,8 @@ V00 实施切片保持 T00–T05 的独立关闭条件。T01 以已有生产 wai
 | system/V03/T04 | 跨核调度与回收组合精化 | `system/V03/T01`、`system/V03/T02`、`system/V03/T03`、`system/V02/T04`、`system/M08/T02`、`system/M08/T03` | 真实 adapter 在同一事务内协调 Owner、Ledger、等待/转借和映射；证明初始确认集合覆盖全部实际翻译/执行/设备/引用持有者，把 T02 的集合完整性和观察前提连接到真实采集与操作；旧 CPU 停止且结清后迁移/唤醒，所有冻结核 TLBI 确认与设备/引用排空后回收，丢失/重复/迟到 IPI、拓扑变化、取消与死亡保持安全；不存在 boot-lifetime 共享可变别名。 |
 | system/V03/T05 | 多核安全、进展与平台联合门 | `system/V03/T04`、`system/M08/T04`、`system/M08/T06` | 同一声明范围在 QEMU/Pi 5 1/2/4 核验证实际并行、共享可见性、TLS/FP/SIMD/页权限、饱和控制响应及失败隔离；与公平性、时钟/抢占假设下的进展结论对应，实际收益/延迟由 M08 的精确负载验收，不由证明推定速度或硬件正确。 |
 | system/V03/T06 | 实际低层原语与内存模型可行性 | `system/V00/T00`、`system/M08/T00` | 在实际共享 guard/原子发布/IRQ 或页表后端中选代表原语，固定源码与 AArch64 配置、unsafe/别名/内存序假设，验证所选后端能表达并连接真实操作；给出可复现支持或失败结果、语义缺口及继续采用条件。必须至少有一个真实原语的可检查对应证明，单纯工具安装或顺序模型不关闭；该任务不声称整个 SMP 已证明。 |
+
+低层首次探测依照 [SYS-LOW-001](../docs/proposals/low-level-proof-pilot.md) 固定实际原语、工具支持与语义缺口；阳性寄存器块证明不替代共享 guard/IRQ 对应条件。
 
 ### system/V04 二进制对应与发布证明边界
 
