@@ -28,6 +28,8 @@ R00–R06 是首版可持续使用整机的跨项目阶段，不是 Initiative M
 
 ## 推进约束
 
+- 内核形式化按 [专门契约](../docs/architecture/kernel-formal-verification.md) 由独立编号的形式化 V 系列管理，与功能里程碑并行持续推进，随 System 新增范围扩展后续 V 里程碑。首版整机阶段和应用侧证明工具均不能代替内核源码、并发或机器层证明；已登记目标的变更必须通过对应形式化门。
+
 - R01 通用模拟先行，板级路径见 [Pi 5 平台契约](../docs/architecture/hardware-platform.md)。历史 Cortex-A53 结果保留，当前实际模拟配置由 System 项目页与实现仓库记录。
 - R02 的普通 Rust std CAS 主机开发不等待用户态库适配，具体任务见 [CAS 计划](cas.md)；system 在 R03 真正消费 CAS 时锁定依赖。R04 UI 可使用 std，线性输入先行，二维公式编辑另验。
 - System 的依赖审计与并发契约可提前进行，具体顺序见 [System 计划](system.md)。首次静态应用或串口计算器不要求完整桌面环境先完成。

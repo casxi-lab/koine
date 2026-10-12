@@ -636,3 +636,10 @@ PR 核验小原件归档组件 `artifacts/profile-replay-fix-20261012-01/pr-acce
 根 agent 在 CI 之外形成单独发布决定 **QUALIFY**：精确候选 `8705d9665d3c6ed416fe438cd6d3f018dfb6b0c9`、tree `2604985a5aea9fb3a2b293067827d29684a24e27`、自身基线 `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`，21 项原件/审阅输入逐 SHA 绑定。发布 JSON SHA `e931fc736535a76800cb7a12384e81a88e67174597b66fe382c621eb1e407953`，保存于 `artifacts/release-review-0.3.0-20261012-01`（11 文件 / 100,421 B，COPY `35d8f4443c3535ef8a60b755c61426bc5535708de02a7e2678e68a907b157c4b`）。本次接受主机功能、基础优化整合及有限范围的进阶基准；六组热点缺口、默认预算拒绝、通用证书导入未实现、新 main 未额外做 PVC reader 均逐项记录接受理由。P05 最终组合审阅完成；P06/T00/T03/T04 对应范围完成，T01/T02 热点与 T05/T06 0.4 优化仍开放，不宣称完整 beta 或设备验收。
 
 按用户已有 0.3.0 发布授权，于 `11:01:15.510902Z` 新建并推送不可变 annotated tag [v0.3.0](https://github.com/erthoaers/casxi-cas/tree/v0.3.0)。tag object `193e3332376ccb7326efea6b6addebef16a318ab`，peeled target 为上述精确 main；操作前后 main 同一，`v0.1.0` / `v0.2.0` 对象和目标未变，push exit 0 且远端回读一致。manifest / lock 为 0.3.0，真实主 CI 的 CLI version 集成测试通过。注释包含审阅 SHA、真实收益/回退与缺口；没有创建 GitHub Release、没有发布 crates。40 个标签操作原件 / 30,046 B 保存在组件 `artifacts/release-tag-0.3.0-20261012-01`，COPY `fe2fc58219f333012248b25c60aeadaa6f858637ae70bc0e6ad2749c18695ce3`，RESULT `2ee1cf107436c19bd7ccc9dc3d57c2746cacc7ebdb72d76b6123a85c05d4ae40`。原 strict FAILURE / NOT_QUALIFIED 与旧统计 FAILED / INCONCLUSIVE 全保留，tag 不把它们改成自动通过。按用户要求停止本条发布接续；协调远端推送仍等待此前批准问题的直接答复，不自动重试。
+
+
+## 协调记录推送与合并授权
+
+2026-10-12，用户在明确了解三个本地提交和四份协调文档的内容后，直接批准推送并合并 [casxi-build PR #2](https://github.com/erthoaers/casxi-build/pull/2)。先前的自动审批拒绝及未推送检查点保留为当时事实，该授权已解除本次协调记录的待答边界。
+
+合并准备以既有本地 `082b3cfa842405d80438d03c0863d62fdd7f87f2` 和远端 main `2543b0601be189963aa0a231cd1c40f87d516fb1` 为输入。四处文档冲突按职责整合：保留主分支的内核形式化/系统记录、功能工作树恢复入口及 F32–F40 非线性路线图，同时补齐本轮 CAS 生命周期、0.3.0 发布审阅与剩余覆盖限制。当前状态中旧的未发布、审阅未完成和待批准文字同步纠正，原始失败及历史检查点不改写。本次只整合协调仓文档；不修改其他功能工作树或 Linear，不执行新的性能采集。推送、检查和合并的实际结果以该 PR 的远端记录为准。

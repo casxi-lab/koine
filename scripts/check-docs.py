@@ -14,9 +14,9 @@ from check_cas_tracks import validate_cas_tracks
 
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__"}
-MILESTONE = re.compile(r"system/M\d{2}")
-TASK = re.compile(r"system/M\d{2}/T\d{2}")
-REFERENCE = re.compile(r"\bsystem/M\d{2}(?:/T\d{2})?\b")
+MILESTONE = re.compile(r"system/[MV]\d{2}")
+TASK = re.compile(r"system/[MV]\d{2}/T\d{2}")
+REFERENCE = re.compile(r"\bsystem/[MV]\d{2}(?:/T\d{2})?\b")
 WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
 RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
 
@@ -188,10 +188,10 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
         relative = path.relative_to(root)
         if "history" in relative.parts or "decisions" in relative.parts or path.name == "id-migration.md":
             continue
-        for ident in set(re.findall(r"\bsystem/M\d{2}(?:/[A-Za-z0-9-]+)*", body)):
+        for ident in set(re.findall(r"\bsystem/[MV]\d{2}(?:/[A-Za-z0-9-]+)*", body)):
             if ident not in definitions:
                 errors.append(f"{relative}: undefined plan reference {ident}")
-        for start, end in re.findall(r"\b(system/M\d{2}(?:/T\d{2})?)–([MT]\d{2})\b", body):
+        for start, end in re.findall(r"\b(system/[MV]\d{2}(?:/T\d{2})?)–([MVT]\d{2})\b", body):
             prefix, first = start.rsplit("/", 1)
             if first[0] != end[0] or int(first[1:]) > int(end[1:]):
                 errors.append(f"{relative}: invalid ID range {start}–{end}")

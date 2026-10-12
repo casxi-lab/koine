@@ -1,0 +1,148 @@
+"""Isolated planning checks for functional and verification milestones."""
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("check_docs", ROOT / "scripts/check-docs.py")
+CHECK = importlib.util.module_from_spec(SPEC)
+sys.path.insert(0, str(ROOT / "scripts"))
+try:
+    SPEC.loader.exec_module(CHECK)
+finally:
+    sys.path.pop(0)
+
+
+class PlanningChecks(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.plan = """# Plan
+
+| ID | Name | Dependency | Contract |
+| --- | --- | --- | --- |
+| system/M00 | Functional | — | Scope |
+| system/M00/T00 | Foundation | — | Scope |
+| system/M00/T01 | Consumer | system/V00/T00 | Scope |
+| system/V00 | Verification | — | Scope |
+| system/V00/T00 | Contract | system/M00/T00 | Scope |
+| system/V00/T01 | Refinement | system/V00/T00 | Scope |
+"""
+        self.state = """# State
+
+| ID | Work | Result | Scope |
+| --- | --- | --- | --- |
+| system/M00 | IN PROGRESS | QUALIFIED | Scope |
+| system/V00 | IN PROGRESS | QUALIFIED | Scope |
+"""
+        self.write("docs/product/capabilities.md", "# Capabilities\n\n" + "\n".join(
+            f"- **CAP-{n:02} Requirement**" for n in range(1, 24)) + "\n")
+        self.write("docs/architecture/interfaces.md", "# Interfaces\n\n| ID | Name |\n| --- | --- |\n" +
+                   "\n".join(f"| IF-{n:02} | Interface |" for n in range(1, 23)) + "\n")
+        for n in range(1, 8):
+            self.write(f"docs/decisions/{n:04}-decision.md", f"# Decision {n}\n")
+        links = ["plans/system.md", "progress/projects/system.md", "docs/product/capabilities.md",
+                 "docs/architecture/interfaces.md"] + [f"docs/decisions/{n:04}-decision.md" for n in range(1, 8)]
+        self.write("README.md", "# Fixture\n\n" + "\n".join(f"- [Document]({p})" for p in links) + "\n")
+
+    def write(self, name, text):
+        p = self.root / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+
+    def validate(self):
+        self.write("plans/system.md", self.plan)
+        self.write("progress/projects/system.md", self.state)
+        # These fixtures isolate System M/V rules; CAS has its own real suite.
+        # The complete repository check still executes both validators together.
+        with mock.patch.object(CHECK, "validate_cas_tracks", return_value=([], {})):
+            return CHECK.validate(self.root)
+
+    def rejects(self, message):
+        errors, _ = self.validate()
+        self.assertTrue(any(message in error for error in errors), errors)
+
+    def test_independent_verification_with_bidirectional_task_dependencies(self):
+        errors, counts = self.validate()
+        self.assertEqual(errors, [])
+        self.assertEqual((counts["milestones"], counts["tasks"]), (2, 4))
+
+    def test_wrong_task_parent_is_rejected_in_both_namespaces(self):
+        original = self.plan
+        for letter in ("M", "V"):
+            with self.subTest(namespace=letter):
+                self.plan = original + f"| system/{letter}01/T00 | Orphan | — | Scope |\n"
+                self.rejects(f"system/{letter}01/T00: missing parent milestone")
+
+    def test_undefined_dependencies_and_prose_references(self):
+        original = self.plan
+        for letter in ("M", "V"):
+            with self.subTest(namespace=letter):
+                self.plan = original.replace("| system/V00/T01 | Refinement | system/V00/T00 |",
+                                             f"| system/V00/T01 | Refinement | system/{letter}00/T99 |")
+                self.rejects(f"undefined dependency system/{letter}00/T99")
+                self.plan = original + f"\nSee system/{letter}02 and system/{letter}00/T98.\n"
+                self.rejects(f"undefined plan reference system/{letter}02")
+                self.rejects(f"undefined plan reference system/{letter}00/T98")
+
+    def test_cross_namespace_dependency_cycle_is_rejected(self):
+        self.plan = self.plan.replace("| system/M00/T00 | Foundation | — |",
+                                     "| system/M00/T00 | Foundation | system/V00/T01 |")
+        self.rejects("dependency cycle:")
+
+    def test_completed_task_requires_completed_dependency(self):
+        self.state += "| system/V00/T01 | COMPLETE | PASS | Scope |\n"
+        self.rejects("system/V00/T01: COMPLETE but dependency system/V00/T00 is not COMPLETE")
+
+    def test_completed_verification_milestone_requires_all_owned_tasks(self):
+        self.state = self.state.replace("| system/V00 | IN PROGRESS | QUALIFIED |",
+                                        "| system/V00 | COMPLETE | PASS |")
+        self.rejects("system/V00: COMPLETE but dependency system/V00/T00 is not COMPLETE")
+
+    def test_missing_undefined_duplicate_and_invalid_verification_states(self):
+        original = self.state
+        cases = [
+            (original.replace("| system/V00 | IN PROGRESS | QUALIFIED | Scope |\n", ""),
+             "system/V00: milestone missing from current status"),
+            (original + "| system/V01 | PLANNED | NOT RUN | Scope |\n", "undefined state ID system/V01"),
+            (original + "| system/V00 | PLANNED | NOT RUN | Scope |\n", "duplicate state system/V00"),
+            (original.replace("| system/V00 | IN PROGRESS |", "| system/V00 | DONE |"), "invalid status row"),
+        ]
+        for state, message in cases:
+            with self.subTest(message=message):
+                self.state = state
+                self.rejects(message)
+
+    def test_duplicate_verification_definition_is_rejected(self):
+        self.plan += "| system/V00/T00 | Duplicate | — | Scope |\n"
+        self.rejects("duplicate definition system/V00/T00")
+
+    def test_valid_verification_task_and_milestone_ranges(self):
+        self.plan += "| system/V01 | Further verification | — | Scope |\n"
+        self.state += "| system/V01 | PLANNED | NOT RUN | Scope |\n"
+        self.plan += "\nSee system/V00/T00–T01 and system/V00–V01.\n"
+        self.assertEqual(self.validate()[0], [])
+
+    def test_invalid_and_missing_verification_range_members(self):
+        original = self.plan
+        for text, message in (
+            ("system/V00/T01–T00", "invalid ID range"),
+            ("system/V00–M01", "invalid ID range"),
+            ("system/M00–V01", "invalid ID range"),
+            ("system/V00/T00–T02", "range contains undefined ID system/V00/T02"),
+            ("system/V00–V01", "range contains undefined ID system/V01"),
+            ("system/M00/T00–T02", "range contains undefined ID system/M00/T02"),
+        ):
+            with self.subTest(text=text):
+                self.plan = original + "\n" + text + "\n"
+                self.rejects(message)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -82,6 +82,7 @@ class CasTracks(unittest.TestCase):
         self.replace(FILES[5], '| 0.1.x |', '| 0.9.x |')
         self.replace(FILES[5], '| 0.2.x |', '| 0.10.x |')
         self.replace(FILES[5], '| 0.3.x |', '| 0.11.x |')
+        self.replace(FILES[5], '| 0.4.x |', '| 0.12.x |')
         self.assertEqual(self.errors(), [])
         self.replace(FILES[5], '| 0.10.x |', '| 0.8.x |')
         self.assertTrue(any('numerically increasing' in error for error in self.errors()))
