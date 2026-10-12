@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-12（America/Los_Angeles）；新增 [跨核工作通知](../history/system/2026-10-12-work-notifications.md)，31 次模拟通过，涵盖固定域通知、空闲唤醒和既有启动/CRT 回归。M08 的实际取消/IPC、跨核回收和 Pi 5 四核仍开放。
+- 更新时间：2026-10-12（America/Los_Angeles）；新增 [运行中跨核取消](../history/system/2026-10-12-remote-cancellation.md)，12 次取消、18 次正常调度与一次 CRT 模拟通过。实际服务 IPC、完整取消竞争、跨核回收和 Pi 5 四核继续开放。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
@@ -61,9 +61,9 @@
 | system/M07/T00 | IN PROGRESS | QUALIFIED | 19 组固定源/索引、原始接口/测试清单、Go TestCheck 及 Rust 49 包/113 边离线依赖视图通过；完整语义关系、传递配置与完整 target/CRT/sysroot 仍开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
 | system/M07/T01 | IN PROGRESS | QUALIFIED | [初始 CRT](../history/system/2026-10-11-native-crt.md)、[私有页面](../history/system/2026-10-11-private-pages.md) 及 [newlib/字节 break/TLS errno](../history/system/2026-10-11-native-libc.md) 通过模拟/实机，初始 C sysroot 两次重建一致；授权服务 I/O、一般入口和完整 SDK/sysroot 仍开放 |
 | system/M07/T02 | IN PROGRESS | QUALIFIED | [真实 newlib 分配 API 子切片](../history/system/2026-10-11-native-libc.md) 通过两个 EL0 消费者与回收验证；C 数学/格式化/文件、Rust std、C++/Go 及实际服务往返仍开放，T01 完整入口前置门未关闭 |
-| system/M08/T00 | IN PROGRESS | QUALIFIED | 117 项静态与 150 文件/743 处 unsafe/汇编清单；固定域短事务、拥有型执行包、本核上下文及工作通知契约已接入；完整共享状态/弱内存和同步适配仍开放，见 [工作通知](../history/system/2026-10-12-work-notifications.md) |
+| system/M08/T00 | IN PROGRESS | QUALIFIED | 122 项静态与 151 文件/745 处 unsafe/汇编清单；固定域事务、执行包、通知及取消保留契约已接入；完整共享状态/弱内存和同步适配仍开放，见 [跨核取消](../history/system/2026-10-12-remote-cancellation.md) |
 | system/M08/T01 | IN PROGRESS | QUALIFIED | 完整内核 1/2/4 核、两种 TCG 的 36 次启动通过，独立栈/guard/本核 IRQ/计时/idle、共享初始化一次及有界失败；固定映射/CPU0 独占管理器。总计 51 次模拟与六次 Pi 5 CPU0 回归；T00 完整审查未闭合，任务不关闭；共享调度归 T02，见 [集成多核](../history/system/2026-10-12-integrated-smp.md) |
-| system/M08/T02 | IN PROGRESS | QUALIFIED | [固定域跨核分派](../history/system/2026-10-12-parallel-dispatch.md) 已有独立 EL0、迁移和统一父账本；新增 [合并工作通知/空闲唤醒](../history/system/2026-10-12-work-notifications.md)，18 次新矩阵及 13 次回归通过。实际 IPC/取消竞争、控制/后台容量和一般应用调度仍开放 |
+| system/M08/T02 | IN PROGRESS | QUALIFIED | 固定四域迁移/父账本及合并工作通知通过；[真实运行中跨核取消](../history/system/2026-10-12-remote-cancellation.md) 验证 SGI 停止、资源保留、结算和另一线程旧请求拒绝，31 次模拟通过。完整 IPC/取消/唤醒竞争、控制/后台容量及一般应用调度仍开放 |
 | system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、10 个外部库和 leantar 71 包/128 边锁闭包及三平台依赖视图通过；七包明确许可材料已[补充核验](../history/system/2026-10-11-engine-notice-inputs.md)，实际目标配置、逐文件许可/测试关系和 PAL 语义审查仍开放 |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |
 
@@ -83,6 +83,8 @@
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
+
+system `a3e1b38` 完成 [固定域运行中跨核取消](../history/system/2026-10-12-remote-cancellation.md)：905 Rust／608 Python、31 次模拟通过，866 个提交文件一致；停止凭据来自实际上下文返回，旧请求不匹配后续线程。映射保持固定；实机与 T03/T04 未验收。
 
 system `94e43bf` 完成 [跨核工作通知](../history/system/2026-10-12-work-notifications.md)：903 Rust／606 Python、31 次模拟通过，864 个提交文件一致。持久工作标记与 IRQ/WFI 排序已接入；新 Pi 5 镜像硬件 NOT RUN，TFTP 仍保留上次已验收镜像。
 
@@ -201,6 +203,8 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 5. M01 宿主计时与结算诊断继续开放：本轮记录运行时时钟保护及结算断言失败，具体错误值未输出。后续须保留原 TCG 配置并记录错误枚举/计数器，分别定位根因；固定单线程配置的通过不关闭该问题，也不放宽块 I/O 截止。
 
 ## 证据索引
+
+- [运行中跨核取消](../history/system/2026-10-12-remote-cancellation.md)：实际 SGI 停止、CPU/预算保留与后续线程拒绝旧请求。
 
 - [跨核工作通知](../history/system/2026-10-12-work-notifications.md)：持久标记、空闲唤醒、真实定时与工作通知区分。
 
