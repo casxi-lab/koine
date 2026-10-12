@@ -19,7 +19,7 @@
 | system/M05 | COMPLETE | QUALIFIED | T00–T11 既定单核范围完成，软件门及新候选三次实机冷启动/六轮完整回归 PASS；追踪/溢出与真实计数器入口通过。限定栈审查 QUALIFIED、最坏界 NOT_PROVEN；PERF-01 完整物理比较及 SMP 另验 |
 | system/M06 | COMPLETE | QUALIFIED | T00–T05 既定单核范围完成；EL0 服务/驱动/持久文件与有界更新恢复通过软件及实机门。八次新冷启动、五处断电、两次正常关机 PASS；栈最坏界 NOT_PROVEN，通用包分发、SMP/完整运行时另验，见 [恢复验收](../history/system/2026-10-11-service-recovery.md) |
 | system/M07 | IN PROGRESS | QUALIFIED | T00 新增 19 源包/索引及原始接口/测试/依赖输入清单，Go 上游 API 检查通过；初始线程 CRT/TLS、授权私有页面及 newlib 分配器/字节 break/TLS errno 已通过 QEMU/Pi 5，初始 C sysroot 两次重建一致；完整审计、服务 I/O、一般入口及完整 std/sysroot 仍开放 |
-| system/M08 | IN PROGRESS | QUALIFIED | T00 清单为 121 项静态、135 文件/669 处 unsafe/汇编；T01 独立固定映射探针的 1/2/4 核、每核 IRQ/GPR/发布与启动失败共 36 次 QEMU PASS；持续内核、共享管理器、迁移/回收与 Pi 5 四核仍开放 |
+| system/M08 | IN PROGRESS | QUALIFIED | T00 清单为 124 项静态、138 文件/680 处 unsafe/汇编；有界事务及独占 Controller 已验证；T01 独立固定映射探针的 1/2/4 核、每核 IRQ/GPR/发布与启动失败共 36 次 QEMU PASS；持续内核、共享管理器、迁移/回收与 Pi 5 四核仍开放 |
 | system/M09 | PLANNED | NOT RUN | 文档、作业与 GUI 桥接；实现/运行验收未开始 |
 | system/M10 | PLANNED | NOT RUN | POSIX/GNU、shell 与 Linux 兼容；实现/运行验收未开始 |
 | system/M11 | PLANNED | NOT RUN | 动态装载与插件；实现/运行验收未开始 |
@@ -61,7 +61,7 @@
 | system/M07/T00 | IN PROGRESS | QUALIFIED | 19 组固定源/索引、原始接口/测试清单、Go TestCheck 及 Rust 49 包/113 边离线依赖视图通过；完整语义关系、传递配置与完整 target/CRT/sysroot 仍开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
 | system/M07/T01 | IN PROGRESS | QUALIFIED | [初始 CRT](../history/system/2026-10-11-native-crt.md)、[私有页面](../history/system/2026-10-11-private-pages.md) 及 [newlib/字节 break/TLS errno](../history/system/2026-10-11-native-libc.md) 通过模拟/实机，初始 C sysroot 两次重建一致；授权服务 I/O、一般入口和完整 SDK/sysroot 仍开放 |
 | system/M07/T02 | IN PROGRESS | QUALIFIED | [真实 newlib 分配 API 子切片](../history/system/2026-10-11-native-libc.md) 通过两个 EL0 消费者与回收验证；C 数学/格式化/文件、Rust std、C++/Go 及实际服务往返仍开放，T01 完整入口前置门未关闭 |
-| system/M08/T00 | IN PROGRESS | QUALIFIED | 121 项静态与 135 文件/669 处 unsafe/汇编清单；协议模型与一次发布通过主机测试，固定映射次核准入已验证；完整共享状态迁移/弱内存及同步适配仍开放，见 [多核启动](../history/system/2026-10-11-smp-startup.md) |
+| system/M08/T00 | IN PROGRESS | QUALIFIED | 124 项静态与 138 文件/680 处 unsafe/汇编清单；有界事务/独占 Controller 和固定映射次核准入已验证；完整共享状态迁移/弱内存及同步适配仍开放，见 [多核启动](../history/system/2026-10-11-smp-startup.md) |
 | system/M08/T01 | IN PROGRESS | QUALIFIED | 独立探针 1/2/4-vCPU、每核栈/IRQ/GPR/空闲/一致映射发布和有界启动失败，36 次 QEMU PASS；尚未接入持续内核，见 [多核启动](../history/system/2026-10-11-smp-startup.md) |
 | system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、10 个外部库和 leantar 71 包/128 边锁闭包及三平台依赖视图通过；实际目标配置、完整许可/测试关系和 PAL 语义审查开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |
@@ -82,6 +82,8 @@
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
+
+system `c50a9d2` 完成 [有界元数据事务子范围](../history/system/2026-10-11-metadata-transactions.md)：883 Rust/584 Python、36 次多核模拟与缓存开关各两轮原生回归通过，828 文件提交一致。整体 QUALIFIED；生产仍为独占 Controller，未共享管理器，未新增 Pi 5 上板范围。
 
 system `3f83135` 完成 [固定映射多核启动子范围](../history/system/2026-10-11-smp-startup.md)：36 次模拟、880 Rust/584 Python、单核入口与两轮完整原生回归通过；824 文件的提交验收一致。整体 QUALIFIED，M08/T01 尚未完成持续内核接入，新 Pi 5 多核 NOT RUN。
 
@@ -185,6 +187,7 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 
 - [字节级堆、初始 C 标准库与可复现 sysroot](../history/system/2026-10-11-native-libc.md)：上游分配器、TLS errno、ELF 边界、142 文件重建一致和三次 Pi 5 冷启动；完整标准库/SMP 边界保留。
 
+- [有界共享元数据事务验证](../history/system/2026-10-11-metadata-transactions.md)：单次事务、IRQ 恢复、独占 Controller 与后续每核状态边界。
 - [固定映射多核启动验证](../history/system/2026-10-11-smp-startup.md)：M08/T01 独立探针、36 次 QEMU 与持续内核/实机边界。
 - [原生 CRT、静态 TLS 与 C 程序实机验证](../history/system/2026-10-11-native-crt.md)：M07/T01 初始线程子范围、固定抢占覆盖、保留失败及后续堆/sysroot 边界。
 
