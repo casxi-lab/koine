@@ -7,6 +7,7 @@
 - 本页已消费功能协调提交 `93cc0f3e0fbb6829588ec7910a8d09d8f4eb131b`：cas/F24–F31 的 0.3 新功能在声明范围 COMPLETE / PASS，固定功能移交源码 `0c5f0c5` / 当时开发包 `0.3.0-dev.1`。0.2.0 范围截止于 `1fb3165`；此前 [规划与草稿保留](../history/cas/2026-10-10-matrix-planning.md) 保留当时事实。当前交付身份、实际包号与发布审阅结论统一读 [CAS 总览](cas.md)，功能通过不代替性能验收。
 - 表内旧包版本仅指原验收制品。主机、资源和真实 PTY 证据保留；System、硬隔离、并行及设备范围仍单独验收。
 - F31 验收记录与 0.4 规划的远程交付入口为 [PR #3](https://github.com/erthoaers/casxi-build/pull/3)；具体提交、检查和合并状态以该 PR 为准。
+- F32–F40 实现已由 [CAS PR #7](https://github.com/erthoaers/casxi-cas/pull/7) 合入 main；协调记录由 [build PR #6](https://github.com/erthoaers/casxi-build/pull/6) 交付。固定来源、验收绑定与远端回读见 [源码交付记录](../history/cas/2026-10-12-nonlinear-source-delivery.md)。
 
 ## 里程碑状态
 
@@ -217,5 +218,5 @@
 1. F24–F31 的功能目标及全参考联合验收已完成，固定移交源码 `0c5f0c5` 已随性能改动整合至发布来源 `8705d966`，`v0.3.0` 源码标签已发布；历史开发包与当前交付身份分别保留，具体审阅见 [CAS 总览](cas.md)。
 2. 按 [三阶段生命周期](../../plans/cas-versions.md#功能批次与发布资格)，F24–F31 在 0.3 属于新功能 alpha，详细基准目标为 0.4、首轮优化目标为 0.5；0.3 中 P05 的基础矩阵优化和 P06 对 0.2 功能的基准保持独立责任。实际审阅和未覆盖范围见 [性能主线](cas-performance.md)，不以功能 PASS 代替性能采用。
 3. 下一版已按既有规划划为 **0.4.0 非线性建模与求解**，已按用户指令启动 cas/F32–F40；[范围与顺序](../../plans/cas-features.md#040-非线性建模与求解) 保持不变。功能分支 `feat/nonlinear-modeling` 从 `8705d966` 创建，开发包为 `0.4.0-dev.1`；声明主机功能范围已完成综合验收；正式包/候选资格另见验收决定。
-4. F32–F40 已完成声明主机功能验收，固定本地实现 `da8a9af6cd64`；[综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) 绑定全参考、资源与版本资格决定。向独立 P 主线提供固定负载和原始资源收据；在精确候选上完成两条主线整合及发布审阅后再判断 0.4 RC，不把功能 PASS 当成性能成熟或已发布。
+4. F32–F40 已完成声明主机功能验收，固定实现 `da8a9af6cd64` 已合入 `main@d87d2bc5`；[综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) 绑定全参考、资源与版本资格决定。向独立 P 主线提供固定负载和原始资源收据；在精确候选上完成两条主线整合及发布审阅后再判断 0.4 RC，不把功能 PASS 当成性能成熟或已发布。
 5. 其余 [候选方向](../../plans/cas-features.md#其他-cas-能力的后续方向) 保留，暂不分配更后 minor，不重编号已关闭成果。
