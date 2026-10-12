@@ -79,7 +79,7 @@
 | system/V00/T00 | COMPLETE | PASS | [形式化契约](../../docs/architecture/kernel-formal-verification.md)、独立 wait 规范/投影及实际源码边界已核对；安全/活性/硬件/二进制义务分别登记，证明外层仍开放 |
 | system/V00/T01 | COMPLETE | PASS | 原 wait core required 门已在最终三目标门中按自身工具身份重跑，13 项关键义务/36 个定理审计通过；新增 REF/OW 分别由 V05/V06 验收，CI/整核未验，见 [最终收据](../history/system/2026-10-11-proof-development.md)；历史门控/源变异证据保留 |
 | system/V00/T03 | COMPLETE | PASS | 实际私有 Thread 构造、snapshot/apply 与 wait core 在同一 ObjectWait 提取工程中证明初始投影、不变式、双向 roundtrip 和无关字段 frame；OW-02 正向及写回破坏负例通过，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
-| system/V00/T02 | IN PROGRESS | QUALIFIED | 既有本地/hosted 冷构建通过；取消与资格闭包修复 a8befcc 的 215 项工具测试、新资格及封存已通过，原工作树完整门与新 hosted CI 正在执行，尚不能关闭任务，见 [批准后推进](../history/system/2026-10-12-formal-continuation.md) |
+| system/V00/T02 | IN PROGRESS | QUALIFIED | dc00047 已修复后端隔离、取消竞态与旧 Git 夹具误判；245 项工具回归、新资格/封存及真实隔离检查通过，新候选完整 hosted/local 门运行中；最终合入候选/远端强制保护待验收，见 [批准后推进](../history/system/2026-10-12-formal-continuation.md) |
 | system/V00/T04 | IN PROGRESS | QUALIFIED | CONTROL 查找、任意 key 查找、实际等待 wrappers、ticket、错误全池 frame/成功限定写集和组合已通过；通用 requested-rights 参数与权限衰减仍未证明，contains/thread_index 冻结，不能关闭完整任务，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
 | system/V00/T05 | IN PROGRESS | QUALIFIED | 实际线程引用保留/释放的七项局部契约在 Lean/Verus 中均通过；创建、activate/quiesce/terminate/finish/reap、计数/全局生命周期与真实回收未证，不能关闭完整对象池 |
 | system/V03/T06 | IN PROGRESS | QUALIFIED | 真实 IRQ/guard/publication 提取、13 个不支持指令实例与 LNSym 寄存器块证明已完成探测；仍缺共享或 IRQ 原语完整对应，不能关闭任务，见 [低层证据](../history/system/2026-10-12-formal-continuation.md) |
@@ -108,6 +108,8 @@
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
+
+形式化当前冻结候选为 `verify/lean-wait-refinement@dc00047`；后端隔离与取消竞态修复通过 245 项回归及新资格/封存，后续旧 Git 夹具修正已跨版本实测，正在完整 hosted/local 验收。早前完整门只证明其当时输入，不代表本候选已通过；下列历史检查点保持各自范围。V00/T02 的关闭还包括精确 main 集成与远端 required 保护。详见 [批准后推进](../history/system/2026-10-12-formal-continuation.md)。
 
 [Lean 主线与流程落地](../history/system/2026-10-11-proof-development.md) 已完成真实等待提案到本地证明验收：最终 feature 收据 VERIFIED_SCOPED_FEATURE，V05/V06 与 V00/T03 按既定范围关闭。三目标必跑、REF 4/4 与 OW 5/5 实际 Rust 负例、103 项工具单测通过；Rust 主机为 851 passed、6 ignored（既有 Pi 5 固定 DTB/overlay fixture 测试，本轮 NOT RUN），目标/ELF、fmt、host/target clippy 与单 CPU QEMU 1 boot/2 cycles 分别通过。历史对照证据保留原范围，活动双后端工程已可恢复归档。
 

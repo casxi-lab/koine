@@ -255,7 +255,7 @@ V00–V06 分别验收，每个里程碑的任务从 T00 编号；现有 35 项�
 | --- | --- | --- | --- |
 | system/V00/T00 | 范围、规范与可信边界 | — | 固定保护对象、身份、操作/错误语义、初始状态、可达不变量、抽象关系和支持配置；列出 Rust/提取器/Lean/库/硬件后端等可信项和未覆盖义务，明确安全、活性、时间界及各层完成条件；以实际源码入口核对规范。 |
 | system/V00/T01 | 本地 required 目标与可信收据 | `system/V00/T00` | 在 system 中版本化 `targets.json` 与 `check-formal.py`：required 目标不可漏跑、空选或降级；绑定生产源/提取输入/生成物/证明/工具身份，实际重新提取与检查所有登记定理及公理依赖；旧收据、篡改、缺工具、仅提取及证明失败必须拒绝，门控负向测试和实际语义变异分别成立。该任务仅关闭本地门。 |
-| system/V00/T02 | 验证工具 bootstrap 与 CI 复现 | `system/V00/T01`、`system/V05/T01` | 固定实际采用后端的工具源码/二进制/依赖来源和校验，干净目录从版本化输入准备工具、生成并检查 required 目标；实现仓库 CI 使用同一入口，缓存失效/污染、离线依赖缺失、错误平台/版本均明确失败。提供真实干净环境和 CI 收据；本机已有缓存成功不算 CI 验收。 |
+| system/V00/T02 | 验证工具 bootstrap 与 CI 复现 | `system/V00/T01`、`system/V05/T01` | 固定实际采用后端的工具源码/二进制/依赖来源和校验，干净目录从版本化输入准备工具、生成并检查 required 目标；实现仓库 CI 使用同一入口，缓存失效/污染、离线依赖缺失、错误平台/版本均明确失败。提供真实干净环境和 CI 收据；本机已有缓存成功不算 CI 验收。最终合入候选重验，并在目标分支部署及回读 required 检查保护；主题分支 CI 通过、合入候选通过和远端拒绝门分别记录，全部交付后才关闭本任务。 |
 | system/V00/T03 | 真实 Thread 初始化与状态写回 | `system/V00/T01`、`system/V05/T00` | 按所选后端同源验证 `objects/mod.rs` 的实际 Thread 初始化、wait snapshot/apply 及 `wait_state.rs`，证明初始投影、快照/写回往返一致及只写规定字段的 frame property；实际错误原子性由 T04 的 wrappers 证明，核心定理接到生产数据表示，保留私有构造器。独立重写的同形结构或 fixture 自证不能关闭。 |
 | system/V00/T04 | 身份、权限查找与等待外层 | `system/V00/T03`、`system/V05/T02` | 实际 `thread_index/thread_key_index`、rights 衰减和三个 wait wrappers：pool/slot/generation/rights 精确验证，ticket 绑定原线程；错误保持全表，成功只改目标槽/core 字段及规定计数；证明与 core 结果精化及旧 ticket 拒绝，身份/权限比较变异击穿目标定理。 |
 | system/V00/T05 | 完整对象池生命周期闭包 | `system/V00/T04` | 覆盖 `objects/allocation.rs`、`lifecycle.rs`、`resources.rs` 和有关表：创建/activate/quiesce/terminate/finish/reap 保持 owner、live/allocated、active 唯一与引用义务；代次耗尽不复用，保留控制容量，失败仅改允许的审计字段；将所有生命周期转移纳入 trace，证明未停止/引用未空不能回收。prepare/硬件 quiescence 的外部契约单列。 |

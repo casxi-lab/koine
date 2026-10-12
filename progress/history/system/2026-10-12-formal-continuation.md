@@ -95,3 +95,42 @@
 - 新资格和官方封存分别实际 exit 0；资格收据 SHA-256 `ccc04acf2805866faa952cb1b83c53699ba721bf52d0449059d6927547470d5c`，新的 `installation.json` 身份为 `7776f585269de22b73b1bc785ad45c743007c334a72bd44529ca528e209e41ea`。九类/两个配置/61 条命令完成，helper 已进入资格输入；5,748 项 source 与 89,399 项 runtime 的完整哈希字典与旧封存精确相同，冷构建收据未改变。这是新验证器对既有冷构建工具重新资格，不宣称重新编译了一套工具，也不视为功能证明。
 - 新归档位于 system `artifacts/formal/bootstrap/20261012-f-requalified-a8befcc/`，241 个证据文件、84,382,171 bytes，复制前后哈希相等；`archive-manifest.json` SHA-256 `00744ed81c9a31e52e9db204bf2c6d861445db0042af4c7416c920d2580647a0`。不变的原冷构建命令/日志由清单引用此前独立归档，旧资格文件未替换为新结果。
 - 原工作树前置用户程序包核对经历外置盘读取等待后 exit 0；正式 feature 于 10:33:20 UTC 开始，目录 `artifacts/formal/features/20261012T103320.855831Z-384dbf`。显式使用新 sealed 身份及既有私有生产 Rust 前缀，源、目标构建、QEMU 和收据均在原工作树；未消费旧干净 checkout 的构建产物。最外层完成前不据局部 receipt 状态关闭任务。
+
+
+## 最终任务边界与 main 集成审查
+
+- 只读核对本地 refs：`origin/main=4d9ac9f535c0465b21d1a9053061c6151aa95475`，候选 `a8befcc` ahead 46 / behind 0，main 是共同祖先。46 个提交由 43 个既有功能/测试祖先（`78952a2` 至 `cd84fa9`）和三个形式化提交（`cb2a8d7`、`f64f308`、`a8befcc`）组成；首个形式化提交包含此前已验收的实际等待提取重构，不能描述为仅增加证明文件。
+- 43 个祖先改变 437 个路径，其中 303 个位于当前 protected 清单、222 个为新增。`f548289` 才建立的 `ObjectPool.authorities` 字段已被当前 `PoolInit.lean` 的完整池定理消费；旧 main 缺少该字段。因此仅 cherry-pick 三个形式化提交不能保留当前证明对象，选取依赖回移会形成另一候选。
+- V00/T02 的原任务表只展开 bootstrap/CI，而既有 V06/T02 及开发规范同时将远端保护和最终合入候选归于它；本轮将同一关闭条件明确写回任务表，未新建编号或缩小验收范围。主题分支完整 CI、精确合入候选、远端 required 强制拒绝分别记录；前两者不能代替保护配置的实际部署与回读。
+- 后续集成在同一 V00/T02 中明确上述历史功能范围及既有功能证据，保留未形式化声明；为实际 main 基线独立审查 workflow、语义审查与遗留登记迁移，不能只刷新哈希或取消 PR 基线拒绝。精确整合候选须重跑全部 required、18 个实际源码负例、功能与 hosted CI，再部署并核对 main 的 required 保护和最终候选身份。本次未创建 PR、合并 main 或更改远端保护；用户的条件合并授权保持有效。
+- 同时修正 WORKSPACE 中过期的“未提交”描述，保留 checkout 定位与权威状态链接；工具与证明执行结果仍仅由实际收据确认。
+
+
+## 冷 CI 暴露的封存后端写入缺陷
+
+- `38236335601` attempt 1 的完整验收步骤于 11:09:47 UTC 实际 exit 1；前置 215 项测试、56 条冷构建命令、九类/两个配置的资格及封存通过。wait core 的 23 个子命令全部 exit 0，Lean 完成 1692 个 jobs 和 36 个自有定理的公理审计，但后验安装检查报 `Qualification backend/sysroot/runtime drift`。最终 feature 和 aggregate 均 REJECTED、wait leaf FAILED；REF、OW、普通 Rust、target 与 QEMU 均未运行，不因局部编译成功给出形式化验收。
+- 原始日志确认 224 个 Aeneas/AeneasMeta 后端模块在 wait Lake 构建期间重新生成；wait 工程直接依赖 sealed backend，而该后端的 Lake 配置根据 `CI` 是否存在改变 `precompileModules`。bootstrap/qualification 使用最小环境，wait runner 继承 hosted 的 `CI`，由此暴露配置与缓存写入边界。归档不含后态工具树或完整后态 runtime 清单，不能声称已恢复逐文件漂移差分；明确证据为实际重建日志与后验身份拒绝。
+- system `artifacts/formal/ci/38236335601/attempt-1/archive-summary.json` SHA-256 `a6b1a4e30400551869d0f8871e7bb25f5271191d0e4e5c1545392e3764b2efa7`；原始 artifact ZIP digest 与 GitHub 一致，47 项归档文件、384 项证据绑定和 878 项候选 source hashes 已回读核对，wait 前后源码一致。远端 build/qualification/seal SHA 分别为 `26cad4bae3f6d50749a4c659b2878f1d8b3f02fbbfa713d24f6eb23509919f1b`、`685c6b63d4b97e83be5d8b7a5eba3518f074a52db0318dcfb97c75f9d35aa2c3`、`78f0039395fe82237936d636e6575c9337b5f3d5d2bb0676ab872675188df24f`。所有通过与拒绝保持各自范围。
+- 原工作树 a8befcc 运行已完成 REF-01–07 正例及 4/4 个有效源码负例，REF runner 于 11:06:27 UTC 完成，用时 1756.78 秒，路径 `artifacts/formal/references/20261012T103710.532265Z-99ed0c19/receipt.json`。因必须修复执行工具，随后停止整个旧候选；局部 REF 结果不提升为本轮完整 feature 验收。修复原则为私有可写后端及显式环境配置，保留 sealed runtime 的完整核对，不能忽略缓存文件哈希或重封装被污染的安装以获得通过。
+
+
+## 独立可写后端与新的冻结候选
+
+- 原 a8befcc feature 仅对已核实的最外层 PID 36085 发送 TERM，外层实际 exit 1；未手动终止其它进程组，随后独立核对所有该次拥有的 PID/PGID 已退出，用户 IDE 未触碰。取消旁路记录 SHA-256 `fb32e78ab031db2cf501d87829155b5bbdbc26572bbc64d2884017fcfc174bf0`，保留为 feature 目录中的 `CANCELLED_FOR_BACKEND_ISOLATION_REPAIR.json`。wait/REF 已完成的局部证据保持原样，整体 feature/aggregate REJECTED、OW FAILED。
+- 取消报告暴露了另一个保守拒绝：旧进程表快照仍显示活组，但进程在读取标签前自然退出。真实 exit/reap fixture 可重复触发 `OwnershipError`，记录 `/private/tmp/casxi-process-toctou-repro.json` SHA-256 `3bc8fe7fa12f4c10728de815735a6f0cf3c2e9d0abafd72e5e7a7b5dff1fbe7a`。修复只在新快照确认无非 zombie 成员时承认结束；仍活但无标签、身份复用继续拒绝，不由重试授权新的 kill。旧运行缺少逐组内部轨迹，不能唯一还原其具体交错。
+- wait/REF/OW 三入口现为每次执行复制独立可写后端。完整初始清单包括依赖、Git 与编译缓存；独立副本逐项核对，拒绝硬链接及绝对/外逃/目录符号链接。REF/OW 只允许配置缓存写入，wait 允许私有生成构建缓存；封存源、依赖源码及完整最终执行树继续全量核验。wait 项目、后端与构建缓存均由本次 receipt 身份绑定；负例若最终完整性失败，清除完成义务及预期拒绝资格。
+- 真实小型 Lake 实验证明 `lake env` 也会写配置缓存，因此三个入口均需隔离。环境只继承 HOME/TMPDIR 与进程拥有者标签，再指定固定工具；清除 CI 和外部 Lean/Git 重定向。真实 Git 实验进一步发现仅 `GIT_OPTIONAL_LOCKS=0` 仍可能由 diff 刷新 index，因此同时固定 `diff.autoRefreshIndex=false`；未忽略任何 `.git` 字节。
+- 两个完整真实 backend 冒烟最终 exit 0：原配置 74.56 秒、修复配置 75.29 秒，均完成复制、Lake 配置、结束审计与独立复核。各 34,040 项 seed 的受保护集合逐项一致，仅增加三个允许的配置锁文件，封存源及 Git 字节不变。`/private/tmp/casxi-backend-smoke-soeisl7i/results.json` SHA-256 `a1955a365617fa9ec346069b8ab756b89140e3bf56c73f126835817cc1e25efd`；代码与实际清单经独立复审。此项只验收隔离，不是 Rust 证明。
+- 最终十一组工具/准入回归 245 项 PASS，880 项源输入运行前后稳定。system `artifacts/formal/ci/local-backend-repair-units-final/receipt.json` SHA-256 `d26ab4fd92c5eb09e083cdeeaa87a1a02a5f46561e2ee4bd4c1c09c7a684903b`。受审迁移保留原 569 项 protected 分类，其中只更新 workflow 与进程协调器，新增 backend helper 为第 570 项；28 全域函数体与冻结 bump 不变。生产 Rust、定理、提取根、契约和七项冷构建输入均未改变。metadata 结果仍为 METADATA_ONLY。
+- 新 system 提交 `b94bae17172643707c3e04c534775c30647c1adb`（`fix(formal): isolate writable proof backend caches`）已推送，工作树冻结。旧 a8 资格及三项安装文件共 238 文件移至 `/private/tmp/casxi-formal-requalification-history-a8-20261012T112713.350708Z` 并逐文件哈希核对，migration SHA-256 `e4f18d9d6c0f509d86284d96bc507499ce5c3a8fa5e9e6e8c0dea8a3d171ea3c`；现重新执行资格及封存，不能继续用旧 seal。完整运行收据需要私有副本留存；CI 归档清单不宣称是可离线复验的便携证明证书。
+- 用户明确暂用 GitHub 托管 runner、自托管迁移留后续。[新 hosted run 38244016967](https://github.com/erthoaers/casxi-system/actions/runs/38244016967) 于 11:39:05 UTC 由 b94bae1 push 触发；本条只记录启动，完整 required、18 项源码负例、feature/普通集成及编辑器刷新结果待实际完成后追加。
+
+
+## 新资格通过与旧 Git 夹具修正
+
+- b94bae1 的新官方资格与封存均实际 exit 0；九类/两个配置、61 条命令完成。资格 SHA-256 `a246fc90534b9ccdea9fda8f45f7f3bf9162c671fa09d0e748bc5162ff1ef962`，安装身份为 `b01096ad97c0d1eb7c63e355f78b2796e90dc6170e80411a836a39ba271d790f`。5,748 项 source 与 89,399 项 runtime 的完整哈希字典、冷构建收据均与 a8 归档精确一致；本次没有重新编译工具。system `artifacts/formal/bootstrap/20261012-f-requalified-b94bae/` 归档 242 文件、84,383,488 bytes，清单 SHA-256 `ffd4a0df7cc9b85aa7b4ab732ee7ffeeb01a55b151f7c420f3b16325d80be903`；`formal_acceptance=false`。
+- hosted b94bae1 的 [38244016967](https://github.com/erthoaers/casxi-system/actions/runs/38244016967) 在工具回归停止：process 20 PASS，backend 12 PASS / 1 FAILED / 1 SKIPPED，其余组及冷构建、资格、证明、普通集成全部 NOT RUN。失败是已复制并逐字核对的 Git 夹具中 `diff --exit-code HEAD` 返回 1，但旧断言没有输出诊断；不能从该日志认定复制损坏。归档摘要 SHA-256 `9b83b3de2c7c57d3018c13f7acc42e9c75b0191e047f4af957105ecfe3ca2e92`，路径 `artifacts/formal/ci/38244016967/attempt-1/archive-summary.json`，12 个归档文件和原 ZIP digest 已核对。
+- 只增加失败诊断的 dc33774 触发 [38244451135](https://github.com/erthoaers/casxi-system/actions/runs/38244451135)，相同位置拒绝。确认为 `/usr/bin/git` 2.39.5 / Apple Git-154，diff stdout/stderr 均为空；runner 为 macOS 15.7.9、SDK 15.5、Xcode 16.4。该系统 Git 与 checkout 步骤使用的 Homebrew Git 2.55.0 不同，不混用版本记录。归档摘要 SHA-256 `7db1e9af174d333f062bac1ddb79ddd2a4d146af697fd8e04b87159deef6de42`，其余阶段依然 NOT RUN。
+- 在私有临时目录从官方源码编译 Git 2.39.5 后，实际复现同一结果：copy 字节/权限已相等，`diff --exit-code HEAD` 返回 1 且无 patch，index 字节仍未变，完整 finish 通过；`--quiet` 不解决。[固定版本实现](https://github.com/git/git/blob/v2.39.5/builtin/diff.c) 将 `autoRefreshIndex=false` 同时用于关闭纯 stat 差异过滤，因此不能用该退出值要求内容清洁。诊断 Git 从未替换正式工具或被加入证明 PATH。
+- 夹具改为测试其实际契约：普通 `git diff HEAD` 正常 exit 0、stdout/stderr 空、index 字节不变，再执行完整树核验。随后真正改动 Dep.lean，要求输出真实 patch、index 不变，并由完整 protected/hash 门拒绝。新旧两版 Git 实测通过；准确当前测试仅定向旧 Git 的执行也为 1 test PASS，本机整个 backend suite 14 PASS。固定 Lake 的旧查询在 revision 已一致时只给 dirty warning，不代替内容哈希；正式 Lean 证明和负例判据完全不变。独立复审通过。诊断归档 `artifacts/formal/diagnostics/git-stat-20261012/manifest.json` SHA-256 `b47e680b13969896897b3abe8e72b2853937b8f268647e0574503175ef3747aa`，结果 SHA-256 `3226e5d901c7bc042ba5a443d2d9ec947e5acd671afa47e04612e821cad2c84e`。
+- 最终修正提交为 `dc00047b38f50bd83cac5df281c7954f291564a2`（`test(formal): distinguish Git stat changes from content`）。两个后续提交仅改变测试与语义审查登记，不在资格输入闭包内，现有 b01096ad seal 可按正式入口重新核对使用；未改 helper、工具环境、Rust 或 Lean 陈述。新 [hosted run 38245090816](https://github.com/erthoaers/casxi-system/actions/runs/38245090816) 于 11:49:01 UTC 启动；原 root 的完整 feature 同时使用新 seal 与私有生产 Rust，待最外层完成后另记验收，不能用启动记录关闭任务。
