@@ -4,7 +4,7 @@
 - 内核形式化已列为持续主目标，以独立编号的形式化里程碑序列 system/V00–V06 与 M00–M14 功能路线并行；采用 Lean 4 + Charon/Aeneas 的实现证明主线，V06 将提案、独立规格、依赖追踪与功能准入纳入开发；Verus 比较仅保留历史，真实等待状态已通过同包源码精化与组合验收，见 [架构契约](../../docs/architecture/kernel-formal-verification.md)、[ADR-0008](../../docs/decisions/0008-kernel-formal-verification.md) 和 [首阶段记录](../history/system/2026-10-11-kernel-formal-baseline.md)。M14 的设备端 Lean/Lake 能力保持独立。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
+- 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续功能尚未合入 main；形式化主题分支的推送与 CI 见 [批准后推进](../history/system/2026-10-12-formal-continuation.md)。
 
 - 已验收中断基线：本地 `c8a091f63be6227c43aa78ac1636ed6591158aa2`；767 Rust/5 固件/496 Python 及完整软件门 PASS，同一镜像三次独立网络冷启动、27 次捕获/24 次消费/3 次故障丢弃 PASS。M04/T06 与 M06/T03 的既定单核范围结案，限定栈仍 QUALIFIED / 最坏界 NOT_PROVEN，见 [RP1 中断验收](../history/system/2026-10-11-rp1-interrupts.md)。T04 的后续文件/块服务验收见下文。
 
@@ -79,7 +79,7 @@
 | system/V00/T00 | COMPLETE | PASS | [形式化契约](../../docs/architecture/kernel-formal-verification.md)、独立 wait 规范/投影及实际源码边界已核对；安全/活性/硬件/二进制义务分别登记，证明外层仍开放 |
 | system/V00/T01 | COMPLETE | PASS | 原 wait core required 门已在最终三目标门中按自身工具身份重跑，13 项关键义务/36 个定理审计通过；新增 REF/OW 分别由 V05/V06 验收，CI/整核未验，见 [最终收据](../history/system/2026-10-11-proof-development.md)；历史门控/源变异证据保留 |
 | system/V00/T03 | COMPLETE | PASS | 实际私有 Thread 构造、snapshot/apply 与 wait core 在同一 ObjectWait 提取工程中证明初始投影、不变式、双向 roundtrip 和无关字段 frame；OW-02 正向及写回破坏负例通过，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
-| system/V00/T02 | IN PROGRESS | NOT RUN | 正在把本机安装转换为锁定来源/配方的隔离 bootstrap，并准备真实 hosted CI；冷构建和远端验收均须实际收据，见 [批准后推进](../history/system/2026-10-12-formal-continuation.md) |
+| system/V00/T02 | IN PROGRESS | QUALIFIED | 既有本地/hosted 冷构建通过；取消与资格闭包修复 a8befcc 的 215 项工具测试、新资格及封存已通过，原工作树完整门与新 hosted CI 正在执行，尚不能关闭任务，见 [批准后推进](../history/system/2026-10-12-formal-continuation.md) |
 | system/V00/T04 | IN PROGRESS | QUALIFIED | CONTROL 查找、任意 key 查找、实际等待 wrappers、ticket、错误全池 frame/成功限定写集和组合已通过；通用 requested-rights 参数与权限衰减仍未证明，contains/thread_index 冻结，不能关闭完整任务，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
 | system/V00/T05 | IN PROGRESS | QUALIFIED | 实际线程引用保留/释放的七项局部契约在 Lean/Verus 中均通过；创建、activate/quiesce/terminate/finish/reap、计数/全局生命周期与真实回收未证，不能关闭完整对象池 |
 | system/V03/T06 | IN PROGRESS | QUALIFIED | 真实 IRQ/guard/publication 提取、13 个不支持指令实例与 LNSym 寄存器块证明已完成探测；仍缺共享或 IRQ 原语完整对应，不能关闭任务，见 [低层证据](../history/system/2026-10-12-formal-continuation.md) |

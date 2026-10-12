@@ -55,3 +55,43 @@
 - [GitHub Actions 38226848029](https://github.com/erthoaers/casxi-system/actions/runs/38226848029) 固定候选 `f64f308`。attempt 1 因账户付款或消费限额未启动任何步骤，记录 `NOT_RUN_ACCOUNT_BLOCKED`；这不是证明失败。原始运行、作业、annotation 和收据保存于 system `artifacts/formal/ci/38226848029/`。
 - 用户确认账户限制已处理后，重跑 attempt 2；09:11:38 UTC 实际启动 hosted ARM64 runner，主机和审查基线检查成功。最终运行结果在完成后追加，不能由启动日志提前声明通过。
 - 用户明确当前继续使用 GitHub hosted runner，自托管 runner 迁移留待后续；本轮不部署自托管执行器。main 未合并，远端分支保护尚未部署；CI 执行、证明验收和强制合入保护是不同交付。
+
+
+## 冷构建与工具资格完成
+
+- build 的提案、生命周期分段与低层边界提交为 `9b8ffc8557a61f744ac317bf3a996a65c245682f`，已推送 `docs/kernel-formal-roadmap`。提交前文档检查 131 Markdown / 786 links / 52 anchors、diff 检查通过；未合入 main。
+- 全新安装前缀 `/private/tmp/casxi-formal-cold-20261012-f` 于 08:46:32–09:20:45 UTC 完成 56 条构建命令，全部 exit 0。原始 Lean 后端 804.7 秒，独立 CoW 缓存复制 6.6 秒，适配后端随后完成；复制与重编译分别记录，不声称两个后端从互不共享的缓存独立重建。
+- 九类固定资格用例在两个适配配置执行并通过完整前后身份复核，结果 `QUALIFIED_TOOLS`。封存再次完整验证后为 `QUALIFIED_INSTALLATION`，安装身份 SHA-256 `f9f1420c746694678fcd27e381c1ac48922fc28a216b875e7e3a8dd8dc13bc95`，绑定 5,748 个 source 与 89,399 个 runtime 文件。`formal_acceptance=false`：工具资格不是内核功能证明。
+- 证据归档为 system `artifacts/formal/bootstrap/20261012-cold-f/`，298 文件、85,072,123 bytes；逐文件原始路径、归档路径和 SHA-256 见 `archive-manifest.json`，其 SHA-256 为 `1579a985581924e691dcecf00d5b591aaf1812fe4ae971f5017977f605b42a2a`。原/副本哈希全部相等，完整工具树留在私有前缀；证据归档不冒充可搬迁的安装。
+- 后端阶段每 15 秒共 60 次进程子树资源采样，最高采样 RSS 2,613.6 MiB、最低可用磁盘 38.97 GiB；这不是严格内存峰值或可推广的性能基准。发行 Aeneas 使用包内固定 GMP，适配 translator 使用私有 native GMP；只读检查未发现 Homebrew GMP 的隐含运行依赖。
+- 干净 checkout 已携带上述精确安装身份启动完整 feature 门，输出目录为 `artifacts/formal/features/20261012T092706.008402Z-b0ab7e`，required 输出为 `artifacts/formal/gates/20261012T092706.305183Z-8f76dc19`。启动不代表通过；待最外层进程 exit 0 且最终身份重验完成后另记结果。
+
+
+## 超时/取消缺陷复现与旧候选停止
+
+- 冻结候选 f64f308 的干净运行完成 wait core 和 REF 开发检查时，测得 REF baseline 193 秒、前两项 negative leaf 164/196 秒、各次父级复核约 70–80 秒。每个 REF/OW case 在执行外，还分别由即时验证、target 验证、aggregate 验证重复全量核对；共 20 个 case。假定 OW 同速，仅 required 估计约 128–148 分钟，未计所有额外开销，超过原 feature 的 120 分钟窗口；其后的 feature 再次复核与 CI 冷构建/资格也使原 180 分钟 job 上限有不足风险。这是根据已测片段的估计，不记录为已经发生的超时。
+- 独立只读审查用冻结 `check-feature.run_command(timeout=1)` 实际复现两类缺陷：另开 session 的孙进程在外层超时后继续心跳；同组孙进程忽略 TERM 时，leader 提前退出使旧代码跳过 KILL。测试程序与结果为 `/private/tmp/casxi-timeout-audit/{repro.py,result.json}`，自建进程已全部清理，未干扰真实运行。
+- 因此停止旧候选，修复受管进程树取消与有界总预算后重验。干净 checkout 组 9798/9810 已先冻结并记录精确身份，再清理并确认无残留；原工作树执行树 13309/15363/15368 也逐项核对并清理。旁路说明分别为干净 checkout `artifacts/formal/ci/cancelled-for-runner-repair.json`、原工作树 `work/formal/editor-refresh/20261012-f64f308/CANCELLED_FOR_RUNNER_REPAIR.json`；原证明收据不修改为成功，RUNNING/部分验证结果不视为验收。
+- 先前为更新新增 Lean 模块而启动的原工作树 required，也在修复前停止，未发布新 editor 模型。原有 receipt/model/后端链接和 staging 入口均保留可恢复副本；用户 IDE 未终止。最终编辑器准备必须基于新候选在原 root 实际完成的 required 收据，不能替换 clean checkout 收据的 root 字段。
+- GitHub attempt 2 于 09:52:02 UTC 取消（09:11:38 开始）；冷构建、资格/封存、生产 Rust/QEMU 工具准备实际成功，完整 proof/host/QEMU 步骤未完成。188 工具/准入测试 PASS，资格为九类共 18 个配置结果：11 PROVED、4 预期定理拒绝、2 预期不支持、1 预期命名拒绝。234 个资格文件、61 个命令日志与 build→qualification→installation 绑定逐项核对。
+- 远端原始 artifact 为 `11739396374`，SHA-256 `c3543c25541542c6d4306cf22fe6cacca8f843f5deea6b5db12c91376810e675`，与 GitHub digest 一致；归档 `artifacts/formal/ci/38226848029/attempt-2/archive-summary.json` SHA-256 `3396020187ee1204cd90030edd6c581a08eaa64fb7554db7323bb73422d46405`。远端安装 SHA-256 `2ce7800c4a04304f8c136dc56b92340331aa0d689ebcada82af878b56bd398cb`；源/工具来源可核对，但不要求不同 macOS/SDK 构建得到相同 runtime 字节。`formal_acceptance=false`，不得由成功的冷构建推定完整 CI 通过。
+- 修复限于进程管理、明确的时间预算及依赖登记；生产 Rust、Lean 陈述、量词、负例和公理边界不变。继续保持每次工具源码/runtime 的真实全量复核，不引入仅凭路径或 mtime 的复用捷径。工具资格目录不变时，已封存工具可以按其正式验证入口复用；新候选的完整功能门仍须重新运行。
+
+
+## 取消修复候选与资格依赖闭包
+
+- system `a8befcc078cec2f5f70be06b98fb3c616e1a5f26`（`fix(formal): reject interrupted proofs and clean descendants`）已提交、推送，工作树冻结。七个执行入口统一登记自有子会话、在允许执行前完成身份登记，并清理 leader 已退出后的同组残留；重复信号、层间忽略信号与启动窗口均有真实进程回归。该工具是可信子进程协调器，不声明能沙箱化敌意同用户进程、任意 daemon 或处理不可捕获的 SIGKILL。
+- 取消状态在本次运行中不可恢复为成功；外层 cleanup 完成后才决定退出值。取消或 cleanup 异常会原子失效已写成功收据；叶证明取消先清除负例与完成声明，再跳过昂贵的最终哈希扫描。正常成功路径保留全部原有源、工具、产物及收据核对。Lean 定理负例要求正常错误退出 1，信号退出或资源错误不能算通过。
+- `--timeout` 继续控制普通命令（上限 7200 秒）及既有证明工具的 3600/1800 秒限制；新增 `--required-timeout` 默认 14400 秒、最大 18000 秒，单个 required target 总预算为 10800 秒。hosted job 上限为 360 分钟，容纳冷构建、资格、完整证明和普通集成；未减少任何证明、源码负例或文件复核。
+- helper 被纳入叶/上层 proof snapshot、mandatory/expected inputs 和 editor critical inputs；helper 与回归测试共同进入三目标 input inventory 与 semantic review。旧 568 个 protected input 只有工作流预算及测试命令变化，新增 helper 为第 569 个保护输入，未放宽 `production_names` 分类。28 个全域入口与冻结 bump 的准入范围不变；Rust、Lean 命题、提取根、合同和工具编译配方均未改变。
+- 首次十组测试共 210 项发现两个资格 second-checkout 失败：资格审计器已通过 wait runner 间接导入 helper，但输入清单没有它。补齐该真实传递依赖，并同时固定工具正常错误码（Aeneas unsupported 为 2，Lean 命名/定理拒绝为 1）；混合中断/资源诊断和错误模块的命名错误拒绝。九类固定样例、模型命题和编译工具未更换，独立复审通过。
+- 最终十组工具测试共 215 项 PASS（新增进程/收据/预算 16 项、资格检查 28 项）。system `artifacts/formal/ci/local-process-repair-units-final/receipt.json` SHA-256 `f06432a471cc7eea8719ab5abdd36d6b5568d2ea49bf1432fcd825a895fb0374`；运行中的 878 个源输入稳定。随后只更新受审基线和语义审查记录形成提交，元数据门为 `METADATA_ONLY`，不当作形式化执行收据。首次失败收据保留在同级 `local-process-repair-units/`。
+- 旧资格包含原 wait runner 的哈希，不能用于新候选。bootstrap 的七项实际输入逐字不变，因此保留已完成的真实冷构建，但必须重新资格与封存。原资格目录、安装收据和两份 target manifest 共 238 文件移至 `/private/tmp/casxi-formal-requalification-history-f64-20261012T102353.104559Z`，逐文件 SHA 核对；`migration.json` SHA-256 `b904c6859da21f2383c15488a5bcbb1fe7a9dbe137de9c49f02c8ea8c14781a6`。原外盘 298 文件归档不动，build receipt SHA 仍为 `f5bc040e4f9744fc6ee2459784dfc04cdf7788508fdc0c8b078a8d96c15d8dc4`。移动集合不含工具源码/runtime，正式重资格仍须全量重核字节身份。
+- 新 [GitHub Actions 38236335601](https://github.com/erthoaers/casxi-system/actions/runs/38236335601) 绑定 `a8befcc`，于 10:26:29 UTC 启动 attempt 1，继续使用 hosted macOS ARM64。另在原工作树执行完整 feature 后准备编辑器；托管 CI 承担独立全新 checkout、冷构建和完整验收。旧干净 checkout 的已取消 proof run 保持诊断范围，不再重复启动第二组本地干净全门。
+
+
+## 新资格封存与原工作树完整门启动
+
+- 新资格和官方封存分别实际 exit 0；资格收据 SHA-256 `ccc04acf2805866faa952cb1b83c53699ba721bf52d0449059d6927547470d5c`，新的 `installation.json` 身份为 `7776f585269de22b73b1bc785ad45c743007c334a72bd44529ca528e209e41ea`。九类/两个配置/61 条命令完成，helper 已进入资格输入；5,748 项 source 与 89,399 项 runtime 的完整哈希字典与旧封存精确相同，冷构建收据未改变。这是新验证器对既有冷构建工具重新资格，不宣称重新编译了一套工具，也不视为功能证明。
+- 新归档位于 system `artifacts/formal/bootstrap/20261012-f-requalified-a8befcc/`，241 个证据文件、84,382,171 bytes，复制前后哈希相等；`archive-manifest.json` SHA-256 `00744ed81c9a31e52e9db204bf2c6d861445db0042af4c7416c920d2580647a0`。不变的原冷构建命令/日志由清单引用此前独立归档，旧资格文件未替换为新结果。
+- 原工作树前置用户程序包核对经历外置盘读取等待后 exit 0；正式 feature 于 10:33:20 UTC 开始，目录 `artifacts/formal/features/20261012T103320.855831Z-384dbf`。显式使用新 sealed 身份及既有私有生产 Rust 前缀，源、目标构建、QEMU 和收据均在原工作树；未消费旧干净 checkout 的构建产物。最外层完成前不据局部 receipt 状态关闭任务。
