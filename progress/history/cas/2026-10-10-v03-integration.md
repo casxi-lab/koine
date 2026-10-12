@@ -560,3 +560,28 @@ reader 清理和运行器/队列空闲后，重新核 PR #5 精确 head `2a78bdd
 本轮 COMPLETE / OBSERVATIONS_RECORDED、原件 VERIFIED 以及 telemetry PASS 均不产生发布判定；主报告实际保留 `dense_rational_8` p50 比值 `1.060791` / 95% 区间 `[1.026976, 1.094493]`，`solve_identity_6` 比值 `1.040213` / 区间 `[1.027201, 1.047626]`，以及全部 A/A、尾部和内存观测。根 agent 据源码、功能和真实报告复算接受 CI 实现已在合并主分支落地，审阅收据 `postmerge-review.json` SHA `d6802f1e308753ddb6d88eb7763e7d102b654b64edbba5f4e969e100cd0d5d44`；未由 CI 绿色推定性能可接受、beta 完成或允许发布。
 
 23 个 API/日志/清单/报告小原件共 1,562,211 B 位于组件 `artifacts/ci-reporting-20261012-01/main-acceptance-01`，COPY-MANIFEST SHA `18ba3767127b0889e3e82e6189c682360479e283c380285c79375fad2f96194a`。完整 job 日志 71,200 B / SHA `f9bbe90459c62408ea3e4f6ac843188ace3ddb6b641660c2883f11190b5baef3`。大原件 ZIP 与唯一展开树暂存在 `/private/tmp/casxi-main-ci-38218302827-01`，GitHub artifact 和原 PVC 有各自保留边界；本次未创建新 reader，也未宣称新 run 已完成 runner 销毁后的独立 PVC proof。旧 strict 完整回收结论保持；其 basic/matrix/advanced 完整审阅、通用参考证书导入与 0.3.0 发布决定仍未完成，未建 tag 或发布 crates。
+
+
+## 矩阵与 basic/core 原件复算完成
+
+2026-10-12 08:25–09:07 UTC，对已回收 strict `38169945173` / attempt 1 继续审阅；原候选 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`、基线 `1fb3165f6a86be4d91efc9b509f5c381e90c75f9` 和原始文件不变，未重跑性能采集。
+
+矩阵使用原版 exporter 在新的规范实际路径目录重放，避免旧符号链接与实际路径混用。固定 418 输入 / 881,136,425 B 与原 inventory 全集合/SHA 核对；运行 68.138 s，生成新的派生 index，未补造旧缺失 index/manifest。原版审阅器完成 130 成对案例层和 1,576 请求全量面板：6,304 单元中 6,302 MEASURE / 2 TIMEOUT，3,150 对可比较请求层；基线 `guarded-29/det` 两层和原 16 条超时事件保留。31,634 验证行包含 31,372 MATH_VERIFIED、163 RESOURCE_LIMIT、98 STRESS_SEPARATE_NOT_RUN、1 TIMEOUT；2,395 资源限制、480 取消、384 生命周期观测核对一致。历史 paired FAILED / 1 failure / 286 uncertainties 保留：`release-matrix-16/rank__full` p50 比 `1.0873052351017716`，CI `[1.057057526010658, 1.6744627177972897]`；A/A 也有不确定，未建立宿主因果或性能豁免。
+
+矩阵为本地 Fraction/原始记录审核，仅对两个已核验源码读取根显式映射，不冒称活体外部库的完整 Linux 重放。RESULT SHA `cc6031eab631129f27e9237814869277aae89b9d1eb033c7a6f4ebce99fc78df`，派生 index `579f1aa97b969de37b3b5285cb7e6a81df47650e9f3126c08c7ba436423da44d`，根审 `7e81b2d90375b32a0c7d03430a4c364e8bb17d314ec9bb34d787d2042fb1e9cf`。组件稳定 `artifacts/strict-38169945173-matrix-review-01` 共 16 文件 / 11,382,023 B，COPY `b67ee7bd1c4cad9d0c6774a04cd3f8fe06049d18b378c9b6003f52f360a2709c`；大树为 tmp 暂存，PVC 原件保留。
+
+首个只读审阅 Pod `casxi-review-38169945173-1` / UID `d00bd37b-c8c5-4b68-a61b-ed323de1f7f5` 恢复原 442+262 源文件、Linux Python 3.12.3 / GCC 13.3 / SymPy 1.14 等 1,782 包文件。basic/core 在 55.886 / 38.712 s 因审阅器错误停止；advanced 在 895.727 s 因源码预期与实际结果不同停止。Pod 于 `08:41:09.005386Z` actual UID 删除且 absent；12 输出与独立回读收据相同。RESULT `633fb6481e8c7d9749cd53b23612529bf079e63bbb4132fe4964735ea88b7e5f`；稳定 `artifacts/strict-38169945173-supplemental-review-01` 共 903 文件 / 3,600,373 B，COPY `0667a3001639aac1de90450ec6a43dd139160f2e45f112eceae81effebc1c69f`。失败不改写。
+
+basic/core 的问题是归档 JSON 排序后键顺序不同于原 worker 请求顺序，前向 raw 游标因而倒退；等价 JSON 请求也被原字符串比较拒绝。修复只按原 worker/raw 行排序，比较完整解码请求；输入、样本数、数学、计时、重复原行校验保留。组件提交 `d85cef92ca272281679bad945ac5a83a32e10436` 通过 33 功能命令（352 Python tests、2 可选运行时 skip，Rust fmt/Clippy/debug/release/CLI 通过）和五个新增篡改/顺序回归测试；功能收据 `20261012T084524.746766Z/summary.json` SHA `ab19a7a0709e49ab5971a9aafdb65b3f3d4eba54f9037a08897151dab87c0ba0`。已建 [CAS PR #6](https://github.com/erthoaers/casxi-cas/pull/6)，head 回读一致，OPEN 非 draft，初查 checks 尚空，不称 CI PASS。
+
+第二只读 Pod `casxi-review-38169945173-2` / UID `168d9928-b2e6-44e0-8642-ddc11ad64cb4` 只运行 restore/basic/core。固定旧镜像、RO attempt、源码及运行时均核对；原审核源码保持，只有最后一个 replay 命令显式绑定修复工具 SHA `948cc636a28dd7d60d904f322a0ec8577f4473827506f8917c07c14e02e808b6`，不冒称原未修改审阅器通过。三阶段 50.598 / 78.896 / 36.687 s 全 exit 0、进程组观测为空。basic 256 案例层的数学、1,228,800 成对原生观测、81,920 补充原生观测、两来源各 768 分配与各 164 资源记录均复算；core 90 例 / 28,800 原生观测和主收据引用复算。两组 reference failures 为零；basic 保留 INCONCLUSIVE / 0 failures / 676 uncertainties；core 为补充参考，不生成自基线结论。
+
+第二 Pod 于 `08:56:20.637657Z` actual UID 删除且 absent/CLEANUP_PASS。9 输出 / 3,383,009 B 与远端 receipt、二次回读、本地 SHA 全相同；receipt SHA `bac3de87f00b272b21ff2724ac65d505875f25451fab1b5b95629f2498a54773`，RESULT `11c41a553e3f4d19cfb7af2e01adbead19e79d9ab366495c29b503d871820330`，根审 `d0b1733bf112aa3301432e27cc83f6341e0f516a41cc2f4f277975d1d4b6b0c3`。稳定 `artifacts/strict-38169945173-supplemental-review-02` 共 359 文件 / 5,349,231 B，COPY `7d891a77991946440c75964628340bf3ffff66fcfee4577db13a4db7ab0069ea`。没有新性能样本/发布结论；09:00:54Z 前检 CAS 活动 run/Pod/runner 均零后才推 PR 分支，等待自然 CI，不重复 dispatch。
+
+## 高级默认预算与既有扩大预算配对
+
+原 advanced 报告存在声明与结果不符：63 个 numerics/approx 输入、126 个 full/API 层，源码 expected-ok、ordinary / max_work 100000，但原 check 和 1,008 个原生进程样本全为 `ResourceLimit: resource limit exceeded: work units`。producer 将它们改列 boundary 并跳过成功数学验证，因此 COMPLETE/failures[] 不说明普通覆盖完成。其余已核对输入、语义、预算和组别未变。拒绝不等于错误答案，源码声明与实际差异仍须保留。
+
+同一固定输入已预声明 `_expanded` / expanded_budget / 500000000 配对。上述 63 输入的所有配对原件核对后，126 层 / 1,008 原生进程均报告 ok/converged，各自八批 work 恒定，总范围 102,339–4,270,141；除 ID、预算、分层外全部源字段一致。精度层数为 64 bit 30，128/256/512 bit 各 32。本次没有提高预算重新运行；现存配对提供默认预算不足的直接证据，但此检查不独立证明包围区间，也不消除默认 expected-ok 失败。
+
+拒绝核对 SHA `c97d0568453a137597bd9956be67eb61667032e60a4540c499bae35e6d3a0c02`、源码差异 `b6400169a6bdc23f144749ce7680d444042a830b489cb1922cc48d1702ec98ec`；新增配对结果 `e9acfc6df9f05fb8c479a08236d7ebcfb7693374f96a74378c3e6190362eee00`，helper `b8bef0c13a2b447bd04b63e96847ec7e53ea2b975adfffea804b9c11991aa343`，绑定旧 advanced index `a20c8ed96b3f3ec0ede28c371100204c3a4eb7c540d7e14d90424a3728e98e8c`。配对结果及原源码引用已封存在组件 `artifacts/strict-38169945173-budget-pair-review-01`，5 文件 / 339,910 B，COPY `9c093a96522cb1edddc1d3c9b879ea1082da6e04445d6214cf39b7c87d7d781f`。高级完整数学/raw/统计/资源审阅仍未完成；下一步分别输出固定声明、实际结果与审阅发现，不修改旧原件或停用运行时/数学检查以取得旧自动资格。P05/P06 与发布审阅保持开放。
