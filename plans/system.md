@@ -85,7 +85,7 @@ V 是形式化验证专用的独立编号，与功能路线 M00–M14 并行管�
 
 ### 当前推进顺序
 
-1. 以 Lean+Aeneas 的 V05 required/状态连接和 V06 提案到验收流程作为新功能开发起点，实际通过范围以 [项目状态](../progress/projects/system.md) 和 [流程验收记录](../progress/history/system/2026-10-11-proof-development.md) 为准；原 V00/T00–T01 的契约与门、历史后端比较证据保留，活动 Verus 工程不再维护。下一阶段由 `system/V00/T02` 独立交付固定工具的干净 bootstrap、真实 CI 与远端准入部署；本机缓存与本地完整门成功不替代该验收。
+1. 以 Lean+Aeneas 的 V05 required/状态连接和 V06 提案到验收流程作为新功能开发起点，实际通过范围以 [项目状态](../progress/projects/system.md) 和 [流程验收记录](../progress/history/system/2026-10-11-proof-development.md) 为准；原 V00/T00–T01 的契约与门、历史后端比较证据保留，活动 Verus 工程不再维护。`system/V00/T02` 继续区分固定工具的干净 bootstrap 与真实 CI/远端准入；CI、runner 和保护留待后续统一配置，不作为当前合并前置。本机缓存与本地完整门成功不替代未来 CI 验收。
 2. 在 `system/V00/T03` 与 `system/V05/T02` 的实际 Thread/等待组合基础上，按 [SYS-AUTH-001](../docs/proposals/object-authority-lifecycle.md) 优先补齐 `system/V00/T04` 通用 requested-rights 参数与权限衰减，再以空池初始化、资源引用和 activate 元数据切入 `system/V00/T05`；分配/完整对象池生命周期保持完整关闭条件。仅在 CONTROL 调用下证明的辅助函数及尚无独立契约的共享计数 helper 保持冻结，扩大输入域后才能开放变更；已有等待 wrappers 通过不关闭上述剩余范围。权限/共享等待/预算按 V01 推进；提前开展 `system/V03/T06` 的真实低层原语可行性与 `system/V04/T00` 的机器语义探测，不能等顺序覆盖完成后才发现弱内存/架构方法缺口。
 3. 同时维持 `system/M07/T00`、`system/M14/T00` 的真实运行时约束和 `system/M08/T00` 的并发所有权契约。`system/M07/T01–T03` 可继续 CRT/TLS、授权堆、固定 sysroot 和标准库探索；修改已覆盖内核路径时补齐证明与回归，不等待V04 全部验收才运行首个应用。完整 std、POSIX/GNU/Linux、动态库、网络/TLS、桌面及本地 Python/Lean 的最终范围不缩减。
 4. `system/M08/T01–T04` 的真实多核实现与V03 的对应协议/适配任务交叉验收：先每核状态与共享发布，再唯一分派和累计总账，再停止/失效/排空回收及 Pi 5 四核。顺序协议证明不能替代弱内存、真实 stop acknowledgment 或硬件缓存门；固定映射探针不准入一般共享调度/回收。
@@ -255,7 +255,7 @@ V00–V06 分别验收，每个里程碑的任务从 T00 编号；现有 35 项�
 | --- | --- | --- | --- |
 | system/V00/T00 | 范围、规范与可信边界 | — | 固定保护对象、身份、操作/错误语义、初始状态、可达不变量、抽象关系和支持配置；列出 Rust/提取器/Lean/库/硬件后端等可信项和未覆盖义务，明确安全、活性、时间界及各层完成条件；以实际源码入口核对规范。 |
 | system/V00/T01 | 本地 required 目标与可信收据 | `system/V00/T00` | 在 system 中版本化 `targets.json` 与 `check-formal.py`：required 目标不可漏跑、空选或降级；绑定生产源/提取输入/生成物/证明/工具身份，实际重新提取与检查所有登记定理及公理依赖；旧收据、篡改、缺工具、仅提取及证明失败必须拒绝，门控负向测试和实际语义变异分别成立。该任务仅关闭本地门。 |
-| system/V00/T02 | 验证工具 bootstrap 与 CI 复现 | `system/V00/T01`、`system/V05/T01` | 固定实际采用后端的工具源码/二进制/依赖来源和校验，干净目录从版本化输入准备工具、生成并检查 required 目标；实现仓库 CI 使用同一入口，缓存失效/污染、离线依赖缺失、错误平台/版本均明确失败。提供真实干净环境和 CI 收据；本机已有缓存成功不算 CI 验收。最终合入候选重验，并在目标分支部署及回读 required 检查保护；主题分支 CI 通过、合入候选通过和远端拒绝门分别记录，全部交付后才关闭本任务。 |
+| system/V00/T02 | 验证工具 bootstrap 与 CI 复现 | `system/V00/T01`、`system/V05/T01` | 固定实际采用后端的工具源码/二进制/依赖来源和校验，干净目录从版本化输入准备工具、生成并检查 required 目标；缓存失效/污染、离线依赖缺失、错误平台/版本均明确失败。本地候选执行完整入口并保留收据。CI、runner 与远端 required 保护在后续统一配置阶段另行交付，不作为当前合并前置；届时 CI 使用同一入口，绑定精确候选并提供真实收据，部署及回读适用保护。主题分支 CI、合入候选和远端拒绝门分别记录，本机缓存不算 CI 验收；全部计划范围交付后才关闭本任务。 |
 | system/V00/T03 | 真实 Thread 初始化与状态写回 | `system/V00/T01`、`system/V05/T00` | 按所选后端同源验证 `objects/mod.rs` 的实际 Thread 初始化、wait snapshot/apply 及 `wait_state.rs`，证明初始投影、快照/写回往返一致及只写规定字段的 frame property；实际错误原子性由 T04 的 wrappers 证明，核心定理接到生产数据表示，保留私有构造器。独立重写的同形结构或 fixture 自证不能关闭。 |
 | system/V00/T04 | 身份、权限查找与等待外层 | `system/V00/T03`、`system/V05/T02` | 实际 `thread_index/thread_key_index`、rights 衰减和三个 wait wrappers：pool/slot/generation/rights 精确验证，ticket 绑定原线程；错误保持全表，成功只改目标槽/core 字段及规定计数；证明与 core 结果精化及旧 ticket 拒绝，身份/权限比较变异击穿目标定理。 |
 | system/V00/T05 | 完整对象池生命周期闭包 | `system/V00/T04` | 覆盖 `objects/allocation.rs`、`lifecycle.rs`、`resources.rs` 和有关表：创建/activate/quiesce/terminate/finish/reap 保持 owner、live/allocated、active 唯一与引用义务；代次耗尽不复用，保留控制容量，失败仅改允许的审计字段；将所有生命周期转移纳入 trace，证明未停止/引用未空不能回收。prepare/硬件 quiescence 的外部契约单列。 |

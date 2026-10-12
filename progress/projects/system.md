@@ -38,7 +38,7 @@
 | system/V03 | IN PROGRESS | QUALIFIED | T06 已实际探测 IRQ、guard 与原子发布：工具/ISA 缺口明确，7 条寄存器块定理及源码负例通过；仍无共享或 IRQ 原语的完整对应，SMP/弱内存/跨核回收与联合门开放 |
 | system/V04 | IN PROGRESS | QUALIFIED | T00 生产编译/ABI/链接/unsafe/工具来源契约与真实方法探测已验收；T01 源码/二进制对应、T02 发布证明包及 T03 声明闭包仍开放 |
 | system/V05 | COMPLETE | PASS | T00 历史同源选型、T01 REF required 与 T02 实际状态连接分别验收；Lean+Aeneas 三目标完整门及真实等待组合通过，活动比较工程已归档，见 [最终收据](../history/system/2026-10-11-proof-development.md)；不外推其它 Rust/unsafe/SMP 范围 |
-| system/V06 | COMPLETE | PASS | [开发规范](../../docs/governance/proof-development.md)、[提案模板](../../templates/feature-proposal.md)、需求/依赖登记、未证明变化拒绝与 [SYS-WAIT-001](../../docs/proposals/object-wait.md) 本地端到端门均通过；仅验收既定本地流程，远端 required 保护已部署；完整 CI/main 集成按 V00/T02 另验 |
+| system/V06 | COMPLETE | PASS | [开发规范](../../docs/governance/proof-development.md)、[提案模板](../../templates/feature-proposal.md)、需求/依赖登记、未证明变化拒绝与 [SYS-WAIT-001](../../docs/proposals/object-wait.md) 本地端到端门均通过；仅验收既定本地流程；本轮 CI/远端保护已撤销，后续统一配置与完整验收按 V00/T02 另列 |
 
 ## 已执行任务
 
@@ -79,9 +79,9 @@
 | system/V00/T00 | COMPLETE | PASS | [形式化契约](../../docs/architecture/kernel-formal-verification.md)、独立 wait 规范/投影及实际源码边界已核对；安全/活性/硬件/二进制义务分别登记，证明外层仍开放 |
 | system/V00/T01 | COMPLETE | PASS | 原 wait core required 门已在最终三目标门中按自身工具身份重跑，13 项关键义务/36 个定理审计通过；新增 REF/OW 分别由 V05/V06 验收，CI/整核未验，见 [最终收据](../history/system/2026-10-11-proof-development.md)；历史门控/源变异证据保留 |
 | system/V00/T03 | COMPLETE | PASS | 实际私有 Thread 构造、snapshot/apply 与 wait core 在同一 ObjectWait 提取工程中证明初始投影、不变式、双向 roundtrip 和无关字段 frame；OW-02 正向及写回破坏负例通过，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
-| system/V00/T02 | IN PROGRESS | QUALIFIED | dc00047 的冻结本地/hosted 门继续；e1d424c 已修复 main 基线滚动协议，59 项针对性回归及实际 main 元数据检查通过，独立 [PR #1](https://github.com/erthoaers/casxi-system/pull/1) 完整 CI 运行中；远端 required/current-base/admin 保护已回读，运行中的实际检查为 required 且 PR BLOCKED；精确候选完整证明与合并仍待验收，见 [批准后推进](../history/system/2026-10-12-formal-continuation.md)；另在独立分支本地保存[编辑器隔离与工具复核修复](../history/system/2026-10-12-formal-editor-isolation.md)，新资格、完整门与 CI 尚未验收 |
-| system/V00/T04 | IN PROGRESS | QUALIFIED | 原等待切片验收保留；任意 u8 requested-rights、Thread/Process 查找及两类权限衰减已补实际定理并通过语义闭包审查。扩展全门与 14 个 OW 源码负例尚在执行，接受精确候选收据前不关闭任务，见 [批准后推进](../history/system/2026-10-12-formal-continuation.md) |
-| system/V00/T05 | IN PROGRESS | QUALIFIED | REF 七项局部契约历史验收保留；已补空池初始化、四类资源计数与 activate 元数据定理，扩展全门待验收。全池不变量、创建/停止/quiesce/回收、引用账本及有限轨迹闭包仍开放，不能关闭完整对象池 |
+| system/V00/T02 | IN PROGRESS | QUALIFIED | 两条 hosted attempt 2 已因费用取消，冷构建/资格/seal 及叶子证据保留，完整 required/feature 未验收；dc00047 本地门因 OW 目标预算超时而 REJECTED，详见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md)。本轮 workflow 已禁用、保护恢复部署前无保护状态；CI/runner 后续统一且只考虑自托管，不作为当前合并前置。e28c2c1 编辑器修复及后继候选尚无新资格或完整门验收 |
+| system/V00/T04 | IN PROGRESS | QUALIFIED | 原等待切片验收保留；通用 requested-rights、查找和权限衰减定理及审查已完成。hosted 保存 14 个 OW 负例记录但完整门取消；dc 本地仅严格接受 13/14 后超时，扩展范围尚未正式验收，见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md) |
+| system/V00/T05 | IN PROGRESS | QUALIFIED | REF 局部契约历史验收保留；空池初始化、四类资源计数与 activate 定理已有叶子证据，扩展全门因取消/超时未验收。全池不变量、创建/停止/quiesce/回收、引用账本及有限轨迹仍开放；下一次扩展所需迁移检查器仅有本地 metadata 验证，见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md) |
 | system/V03/T06 | IN PROGRESS | QUALIFIED | 真实 IRQ/guard/publication 提取、13 个不支持指令实例与 LNSym 寄存器块证明已完成探测；仍缺共享或 IRQ 原语完整对应，不能关闭任务，见 [低层证据](../history/system/2026-10-12-formal-continuation.md) |
 | system/V04/T00 | COMPLETE | PASS | 已固定生产/探测配置差异、ABI/链接/unsafe/外部依赖和工具来源，并将未闭合对应逐项分配；实际探测与独立审查通过，仅关闭设计契约，见 [低层证据](../history/system/2026-10-12-formal-continuation.md) |
 | system/V05/T00 | COMPLETE | PASS | 同一生产源与 REF-01–07，两后端均 VERIFIED，各四种源码变异均在生成/类型检查后被目标证明拒绝；修复后的统一比较为 VERIFIED_COMPARISON。旧 UNSUPPORTED/首轮 INCONCLUSIVE 保留历史，不关闭 required 集成或状态连接，见 [修复与重验](../history/system/2026-10-11-aeneas-unwrap-repair.md) |
@@ -89,7 +89,7 @@
 | system/V05/T02 | COMPLETE | PASS | 同一 ObjectWait 工程连接真实 Thread、lookup、wait core 与三个 wrappers；OW-01–08、88 个自有定理/35 个 required 及 5 个实际 Rust 负例通过，含状态/机器整数/frame/前提保持与有限组合，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
 | system/V06/T00 | COMPLETE | PASS | 开发规范、模板和 SYS-WAIT-001 已通过文档/编号/链接/空白检查及独立需求与范围审查；本项只验收规范交付，不是执行证明，见 [流程落地记录](../history/system/2026-10-11-proof-development.md) |
 | system/V06/T01 | COMPLETE | PASS | SYS-WAIT-001 的 WAIT-R01–08 到真实入口、OW 义务、required 定理及依赖已登记并审查；悬空/循环/遗漏/重复/目标降级拒绝样例与最终门通过，见 [流程验收](../history/system/2026-10-11-proof-development.md) |
-| system/V06/T02 | COMPLETE | PASS | 本地准入冻结遗留未证代码及 3 个部分证明辅助函数，仅允许 14 个全域证明入口函数体进入重验；语义复审/旧收据/未登记变化等拒绝样例与完整正常路径通过；该历史本地范围不含 CI；当前远端 required 保护已部署，完整 CI 按 V00/T02 单列 |
+| system/V06/T02 | COMPLETE | PASS | 历史等待试点冻结遗留代码及 3 个部分证明 helper，仅允许 14 个全域入口重验，拒绝样例与完整正常路径通过。后继 ae7048a 的范围迁移协议通过 103 项针对性测试与 METADATA_ONLY，真实 adapter 为空、无新增证明覆盖，见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md)；不扩大原关闭范围，完整 CI 仍按 V00/T02 单列 |
 | system/V06/T03 | COMPLETE | PASS | SYS-WAIT-001 完整 feature 收据 VERIFIED_SCOPED_FEATURE；三目标、REF 4/4 与 OW 5/5 负例、851 项 Rust 测试、目标/ELF 与 QEMU 1 boot/2 cycles 通过；另 6 项 fixture 测试 ignored/NOT RUN，完整边界见 [最终收据](../history/system/2026-10-11-proof-development.md) |
 
 ## 协同实验状态
@@ -109,13 +109,15 @@
 
 ## 当前检查点
 
-形式化本地冻结候选为 `verify/lean-wait-refinement@dc00047`，独立 main 集成候选为 `verify/formal-main-integration@e1d424c`。前者正在完整本地/hosted 验收，后者保留相同生产 Rust 与 Lean 义务，修正实际事件基线并提交 draft PR。build 开发规范与 V 系列已通过 PR #4 合入 main；文档发布不代表 system 证明或远端门通过。早前完整门只证明其当时输入；V00/T02 仍须验收精确合入候选和实际 required 保护。详见 [批准后推进](../history/system/2026-10-12-formal-continuation.md)。
+两条固定候选 `verify/lean-wait-refinement@dc00047`、`verify/formal-main-integration@e1d424c` 的 hosted attempt 2 均已费用取消，完整 required/feature 未验收；dc 本地 full feature 也已因 OW 10,800 秒目标预算超时而 REJECTED。两条远端保留全部叶子及负例记录，本地最后 OW-NEG-14 被中断，不能拼接跨次证据补齐验收，详见 [停止点与归档](../history/system/2026-10-12-formal-validation-stop-point.md)。按最新指令，本轮 workflow 已禁用、远端保护恢复原先无保护状态，候选的 CI 配置和事件入口已撤销；103 项本地回归与实际 main 元数据检查通过。CI/runner 后续统一且只考虑自托管，不以未配置 CI 单独阻塞合并。本地证明要求保留；build PR #4 规范发布及历史保护部署/撤销不能替代 system 精确候选验收。
+
+本地 `fix/formal-wait-editor@e28c2c1` 已保存隔离与工具复核修复，但新 qualification、seal 和完整门未验收；后继 `feat/formal-scope-migration@ae7048a` 的 103 项针对性测试与 METADATA_ONLY 通过，真实 adapter 全空，没有新增证明覆盖或正式范围释放。两者已随 CI 撤销提交 `dbfe3c8cb777c190b50806ed8fb11641a8e09618` 同步现有 system PR #1；PR 为 draft/CLEAN、检查列表为空，未合并，不能继承旧候选的资格与验收。ae7048a 的独立普通回归已通过 851 项 Rust、84 项协议/ELF 测试和 QEMU 1 boot/2 cycles（另 6 项 fixture ignored），仅为普通回归，formal_acceptance=false。
 
 [Lean 主线与流程落地](../history/system/2026-10-11-proof-development.md) 已完成真实等待提案到本地证明验收：最终 feature 收据 VERIFIED_SCOPED_FEATURE，V05/V06 与 V00/T03 按既定范围关闭。三目标必跑、REF 4/4 与 OW 5/5 实际 Rust 负例、103 项工具单测通过；Rust 主机为 851 passed、6 ignored（既有 Pi 5 固定 DTB/overlay fixture 测试，本轮 NOT RUN），目标/ELF、fmt、host/target clippy 与单 CPU QEMU 1 boot/2 cycles 分别通过。历史对照证据保留原范围，活动双后端工程已可恢复归档。
 
 2026-10-12 续作补齐两个正式证明目录的 Lake 编辑器工程、隔离准备器与 17 项回归，最终三目标 required 重跑及 9 个 Rust 负例通过；最终后端 Lake 烟测通过，后续 GUI 因锁屏未重复。上述完整 feature/Rust/QEMU 成绩保留为前一轮历史输入验收，本次未重跑完整 feature runtime 门；编辑器修复与最新 required 收据见同一流程记录，V00/T02 仍开放。
 
-用户已批准流程并授权必要时合并；既有证明成果现提交为 `verify/lean-wait-refinement@cb2a8d7`，build 规范基线为 `2d8a929`，正在独立工作树推进下一批义务和真实 CI，见 [批准后推进](../history/system/2026-10-12-formal-continuation.md)。尚未合入 main 或更新功能开发工作树。三目标 required 与真实等待 feature 只绑定本轮候选输入；引用函数体与前次核对主库 `4b3642b` 一致，整个仓库/固件不相同，合并后的集成验收仍开放。新 [unwrap 修复与证明记录](../history/system/2026-10-11-aeneas-unwrap-repair.md) 已确认统一比较 VERIFIED_COMPARISON：两后端分别完成七项契约与四个有效源码负例；这仍是串行独占、64 位、泛型容量的局部引用操作。最终 system 冻结输入由 wait-core、thread-references、object-waits 三目标完整 required 门复验，831 项输入在 feature 执行前后一致；旧收据保留当时输入范围。原 [失败根因复核](../history/system/2026-10-11-aeneas-failure-diagnosis.md)、[双工具对照](../history/system/2026-10-11-formal-backend-comparison.md) 和 [首阶段记录](../history/system/2026-10-11-kernel-formal-baseline.md) 不改写。
+历史证明基线为 `verify/lean-wait-refinement@cb2a8d7`、build 规范 `2d8a929`；当时的批准、后续提交与 CI 经过见 [批准后推进](../history/system/2026-10-12-formal-continuation.md)，当前执行授权以本页最新停止点为准。system 形式化实现尚未合入 main 或更新功能开发工作树。三目标 required 与真实等待 feature 只绑定本轮候选输入；引用函数体与前次核对主库 `4b3642b` 一致，整个仓库/固件不相同，合并后的集成验收仍开放。新 [unwrap 修复与证明记录](../history/system/2026-10-11-aeneas-unwrap-repair.md) 已确认统一比较 VERIFIED_COMPARISON：两后端分别完成七项契约与四个有效源码负例；这仍是串行独占、64 位、泛型容量的局部引用操作。最终 system 冻结输入由 wait-core、thread-references、object-waits 三目标完整 required 门复验，831 项输入在 feature 执行前后一致；旧收据保留当时输入范围。原 [失败根因复核](../history/system/2026-10-11-aeneas-failure-diagnosis.md)、[双工具对照](../history/system/2026-10-11-formal-backend-comparison.md) 和 [首阶段记录](../history/system/2026-10-11-kernel-formal-baseline.md) 不改写。
 
 system `23714d0` 已完成 [原生 CRT 初始线程子范围](../history/system/2026-10-11-native-crt.md)：真实 C 消费者的 QEMU 与 Pi 5 验证通过，完整 M07/T01 尚未完成。以下保留其他已验范围的定位，不由 CRT 结果替代。
 
@@ -204,7 +206,7 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 
 形式化随 System 功能进展同步推进；每次变更检查对应 V 任务，需要新的独立证明范围时按后续 V 编号登记，遵循 [滚动扩展规则](../../plans/system.md#随-system-进展滚动扩展)。
 
-1. 以已验收的 [SYS-WAIT-001](../../docs/proposals/object-wait.md) 和 [证明驱动开发规范](../../docs/governance/proof-development.md) 为新功能起点，完成 V00/T02 的精确候选完整 CI/main 验收及 V00/T04 通用权限/衰减的全门重验，再按 [SYS-AUTH-001](../../docs/proposals/object-authority-lifecycle.md) 推进 V00/T05 的分配与完整生命周期。下一次覆盖扩展先复用 V06/T01–T02 实现并验收受审策略迁移；该正向路径尚未实现或验收，既有 V06 四项 COMPLETE 仍仅指历史等待试点。共享等待按 V01/T02 扩展，V03/T06 继续真实共享/IRQ 原语对应，后续机器层依 V04/T00 已验的探测契约推进。精确候选的证明与普通回归、硬件、SMP 和二进制义务分别验收，后续独立范围按滚动规则登记新 V 编号。
+1. 沿用 [SYS-WAIT-001](../../docs/proposals/object-wait.md) 和 [证明驱动开发规范](../../docs/governance/proof-development.md)，已保全取消/超时证据并撤销本轮 CI 改动与阻断；CI/runner 统一留后续且只考虑自托管，不作为当前合并前置。本地 required/feature 验收要求保留，CI 配置与实际运行另行安排。V00/T02 的精确候选 CI/main 与 V00/T04 扩展全门仍需实际验收，不能用已有叶子记录关闭。V06 范围迁移检查器已有本地 metadata 实现，真实 adapter、新增覆盖与完整门尚未验收；既有 V06 COMPLETE 仅指历史等待试点。后续按 [SYS-AUTH-001](../../docs/proposals/object-authority-lifecycle.md) 推进 V00/T05 生命周期，V01/T02 共享等待及 V03/T06 真实共享/IRQ 对应保持各自门；硬件、SMP 与二进制分别验收。
 
 2. 按 [既定依赖与实施顺序](../../plans/system.md#依赖与实施顺序) 继续 M07/T00、M14/T00：沿用已通过的真实消费者及固定参考，补齐 POSIX/GNU/UAPI/Go 的逐项 API/测试映射、传递构建/许可证闭包与目标配置；在已通过的初始线程 CRT/参数/TLS/退出子范围上，继续 M07/T01 的授权堆增长/收缩、errno/服务 I/O、一般入口及可重复构建的 target/CRT/sysroot，再接真实标准库切片。主机参考不关闭目标标准库或完整 E07。
 3. 依照 M08/T00 的事务锁/所有权契约，先补齐 unsafe/汇编迁移审查并落实每核上下文、guard 和一致性发布，随后开展固定映射的次核准入；共享分配/动态映射、迁移/预算转借和回收必须依次通过停止与失效确认门。E01/E02/E04 的跨核验证及 Pi 5 1/2/4 核收益、满载交互仍单独验收。
@@ -214,6 +216,8 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 6. M01 宿主计时与结算诊断继续开放：本轮记录运行时时钟保护及结算断言失败，具体错误值未输出。后续须保留原 TCG 配置并记录错误枚举/计数器，分别定位根因；固定单线程配置的通过不关闭该问题，也不放宽块 I/O 截止。
 
 ## 证据索引
+
+- [形式化验证停止点与本地准入迁移](../history/system/2026-10-12-formal-validation-stop-point.md)：费用取消、本地目标超时、部分证据、scope metadata 实现与当前执行边界。
 
 - [Lean 主线与功能证明流程落地](../history/system/2026-10-11-proof-development.md)：V06、真实等待提案、REF required 接入、状态组合和本地准入的证据与未验边界。
 - [Option unwrap 工具修复与原生产模块证明](../history/system/2026-10-11-aeneas-unwrap-repair.md)：窄补丁/回归、实际七项契约、统一负例复核与后续工程边界。
