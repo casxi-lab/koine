@@ -511,3 +511,41 @@ PVC 上两个旧 attempt 的清理尚未执行。限定方案只挂载两个旧 
 本次按 Actions 实际阶段时间归类：advanced 冻结/工程成本/正式采集合计 `23,735 s`（6 h 35 min 35 s，67.50%）；矩阵准备/正式采集 `6,959 s`（1 h 55 min 59 s，19.79%）；功能预编译/验证 `1,451 s`（24 min 11 s）；其他成本与整体预算 `821 s`；basic 准备/采集 `540 s`；主成对采集 `272 s`；持久证据校验 `1,290 s`。正式步骤 18–21 合计 6 h 09 min 57 s，旧容量失败运行这四步全部 SKIPPED，不能直接比较两轮总时间。advanced 4 h 26 min 39 s 内部各 phase 时长尚未从本轮 processes 原件独立汇总，不将其全部归因热点或初始化。
 
 12 个 API/日志/派生耗时小文件共 161984 B 已逐字复制到组件 `artifacts/strict-38169945173-terminal-metadata-01/`，COPY-MANIFEST SHA-256 `b952cb56baf333e7da6938eebc379401c1f2d86e96e03a426ed72716717b7fae`。原始暂存 `/private/tmp/casxi-strict-38169945173-duration-review-01/` 不是长期备份；这里只保存元数据和完整日志，没有声称已回收全部性能 raw。接续先在原 PVC 上按真实 run/source/UID 恢复完整证据、保留失败并完成独立原件/数学/统计/持久化核验，再独立验证路径与上传候选修复；不重采样挑结果，不放宽门。P05/P06 与 0.3.0 仍未 QUALIFIED，未打 tag。
+
+## 测试报告与发布决策分离的用户约定和候选实现
+
+2026-10-12，用户明确调整当前方法：参考引擎结果可以预存，按输入与语义契约变化更新，不在每轮 CI 重跑完整参考组；性能比较采用 Casxi 自身的冻结基线。测试负责生成结果与报告，是否 qualify release 由人或 agent 审阅后决定。随后用户批准这项 CI 调整可能产生的 PR 合并与临时 Homelab 容器部署。该约定取代前文作为当前操作规则的自动准入要求，但不改写任何旧失败、缺失原件或历史判定。
+
+组件在原 `v03-integration` 工作树的独立分支 `refactor/performance-reporting` 提交 `2a78bdd357797ded28155669cb1d40c4a3530db2`，建立 [PR #5](https://github.com/erthoaers/casxi-cas/pull/5)。常规 CI 仅进行 Casxi baseline/candidate 的主套件观察与功能/数据完整性检查；`standard`/`extended` 只选择采样日程。新收据记录原始数据、配对区间、A/A、内存、work 与 telemetry，不自动产出性能准入结论；public CLI 的 qualify 操作移除，旧函数只供历史档案解释。报告明确 38+56 共 94 个计时案例是部分覆盖，未把它升级为全量 basic/matrix/advanced beta 验收。
+
+完整跨引擎与热点研究保留为独立手动 workflow，共用 runner 串行锁；该手动路径仍计算新参考结果，所有补充 producer 的通用历史证书导入器尚未实现。现有提交夹具可作为日常正确性预存答案，历史性能数字只作带环境/版本/时间的参照。另修复矩阵导出的外层 artifacts 符号链接路径，并新增分块上传：打包全量原件和源 bundle、逐成员/分块 SHA、保守 scratch 容量检查；并不宣称已从旧 upload 的错误文本证明 JavaScript 的具体触发点。
+
+本地 `20261012T062531.088099Z` 功能检查 PASS：33 命令，包含 fmt、Clippy、debug/release、CLI/PTY 与 347 项 Python 测试（2 项可选 runtime skip）。源码绑定为当时 dirty 候选清单 `a9d5138ce7016bda4d49f0f51cb67fff901ec564e4d1f65d00943982126c5f1d`，不冒称是随后 clean commit 的实跑收据；之后仅有说明文档修改。新增测试核验显著回退和 A/A 漂移只进入报告、篡改 raw 被拒绝、旧判定保留、路径边界，以及 1,200 文件的逐字打包还原。工作流 YAML 解析、46 文档/230 本地链接和暂存差异检查 PASS；远端运行另行验收。
+
+PR 回读 OPEN/head `2a78bdd`，实际 [CI 38213137585](https://github.com/erthoaers/casxi-cas/actions/runs/38213137585) / job `114691635147` 于 `06:34:20Z` 开始，当前只确认准备阶段成功并在预编译；没有手动重跑旧 strict。4 个小输入/原件及哈希检查点保存在组件 `artifacts/ci-reporting-20261012-01`，`checkpoint-01.json` SHA-256 `b88f0ec1b92fd9f9eb7710777ebcc25f5d4be2d5934a5cc18a6d779c61e8a6e0`。本轮尚未合并、部署 reader 或打 tag。新 CI 运行时不在 wrk-01 做原件扫描；旧 `38169945173` 完整原件恢复、独立审阅及 P05/P06 的完成判断继续开放。
+
+## 新版观察 CI 实跑与原件复算
+
+2026-10-12 UTC，PR #5 的 `38213137585` / attempt 1 / job `114691635147` 于 `06:58:08Z` SUCCESS；job 从 `06:34:19Z` 共 1,429 秒（23 分 49 秒）。预编译 17 分 01 秒、功能与测量工具检查 1 分 35 秒、成对采集阶段 4 分 30 秒、报告复算 2 秒、分块打包 17 秒、上传 4 秒。采集阶段实际包括 8 条构建命令共 237.215 秒和 40 个采集进程共 28.685 秒，不能把整个 4 分 30 秒写作纯采样。常规模式为 2 对 A/A、4 对 A/B、每案例每进程 40 样本；38+56 个案例、48 条 collector 命令与 33 条功能命令分别计数。这不是此前 9 小时 46 分全补充画像的同口径重跑。
+
+API 唯一 artifact `11732091192` 为 36,575,297 B，实际下载 SHA-256 `f8869793a95e26bf72dd0e4c176db261f3eddeb4b9197ea34ced7fa8aa1e1002` 与 API digest/size 一致。唯一 gzip-tar 分块、ZIP 集合/CRC、全部 264 个原件/138,321,573 B 的 size/SHA、持久 inventory 和两源 bundle 逐项核对；安全展开仅在 `/private/tmp/casxi-pr5-ci-38213137585-01` 创建一份原件树。独立恢复源码后，baseline 262 文件和 candidate 447 文件分别匹配原树与完整源 SHA map。
+
+PR CI 实际 checkout 为 GitHub 合成提交 `cca8042ce4f3d42fe706147445442ee05da0b140`，并非直接运行 PR head；其父提交精确为 `5e94d46` 与 `2a78bdd`，tree `5f213ff2c302e00ca00de2d772835ab8969ec308` 与 PR head 完全相同。用恢复的 candidate 审计程序重读 raw/功能原件并重新生成报告，JSON 所有字段与 Markdown 逐字相同；report SHA-256 `6dd06212633b40ca0370fe307153a48f62b695659996b00dda0de9df5ca2b6d6`，receipt `5bf67609dd824919d8f850d6d1c885ad51c26dce3ec5de3a35f32e4e75f9555e`。COMPLETE / OBSERVATIONS_RECORDED 与数据完整性 VERIFIED 不给出 release verdict，较高时长比值、A/A 漂移和部分覆盖继续保留。
+
+根 agent 据此记录接受本次 CI 实现修改、可按授权合并；这不是接受 0.3.0 发布，也不是补齐 P05/P06。审阅收据 `ci-change-review.json` SHA-256 `cafd798235cb6435a395d6e7e5a4d3bdf65f97446ee7260e5c5ceb333fd26de9`。23 个小原件/清单/报告共 1,540,640 B 位于组件 `artifacts/ci-reporting-20261012-01/acceptance-01`，COPY-MANIFEST `45645f219ab92be5f9569d83638d90d24e6bdefa09bf381a1e5bdb392450eb99`；大原件 ZIP/展开树留在 tmp，GitHub artifact 有保留期，PVC 原件继续保留，不把该小副本或 tmp 说成完整长期备份。完整 CI 日志 72,724 B/SHA `8acbe51c5e013685b1070eb990c85b70c703d4e9143267845bb77c08c2b786be`；首次 CLI 控制符拒绝输出的零字节文件和 stderr 另行保留，随后按明示选项仅写本地文件成功。
+
+在 runner/队列均空闲后，已按用户授权于 `07:01:00Z` 创建唯一只读 Pod `casxi-recover-38169945173-1` / UID `1e1382b9-8f16-4e72-ae86-4641156229e8`，只挂固定旧 attempt 的 RO subPath，通过 localhost 转发逐字导出并核对原 inventory。该记录时仍在恢复，尚未宣称完整集合/持久化审阅完成；不新启测试或合并触发 main CI 与它争用 wrk-01。冻结候选及 9 组本地测试位于组件 `artifacts/strict-38169945173-recovery-preparation-01`，review SHA `4635d50b194b5fd778227481fa3ce18199d04a4ab20a8568580a095467fbbd0d`，原始执行输出位于 `/private/tmp/casxi-strict-38169945173-terminal-01/recovery-01`。
+
+## 旧 strict 完整回收、主统计复算与 CI 合并
+
+2026-10-12 UTC，固定失败运行 `38169945173/1` 的唯一 RO reader `casxi-recover-38169945173-1` / UID `1e1382b9-8f16-4e72-ae86-4641156229e8` 已于 `07:30:32.109828Z` 按实际 UID 删除并回读 absent，ORIGINALS_RECOVERED / CLEANUP_PASS。PVC/PV 身份和 40 GiB 绑定不变。193,570 个 inventory 成员加四顶层原件，共 193,574 文件 / 9,097,391,613 B，完整集合、逐文件 SHA/size、两 source bundle、独立 HTTP receipt 与本地唯一安全展开一致。gzip 1,695,444,534 B / SHA `4b05945ae839716f47724b53327c0ef94a9684e1c6b5ed497c28e28e1b16b83a`；只导出一次，没有重跑性能或删除原 PVC 证据。
+
+700 个收据/完整哈希清单共 42,738,817 B 已保存至组件 `artifacts/strict-38169945173-recovery-01`，COPY-MANIFEST `4b1f78ddfb2b6b6b3a98d837dc031f04ff19970a03fa2aee5d3dd1821604dd42`，RESULT `274b0ab95623248c96326056bc04d6422228d3ef2161c3b93a39fa8713c08326`。9.10 GB 原始树和唯一 gzip 留在 `/private/tmp/casxi-strict-38169945173-terminal-01/recovery-01`，这里只给出存续与字节完整性结论；tmp 和小清单副本都不是完整长期备份。
+
+候选 442 / 基线 262 源文件从各自 bundle 恢复，与原 commit/tree/完整 SHA map 一致。第一次本机审计在旧 `/home/runner` 源路径失败，原 helper/stdout/stderr 保留；后续只将两个已核验的源码读取根和 Python 启动位置显式映射到本机副本，原 receipt、源码字节和原构建身份不改写。原脚本配本仓 SymPy 1.14.0 实际重算 24 个 work 数学证书；主 raw、原分析全部字段、72 功能命令和 telemetry 复算相等。结果 `27c4d96b1f5b3c78a3dd74de91c98b68d8c10f8fb2aebb95b75e2fe555703781` 为 PRIMARY_ORIGINALS_REPLAYED_WITH_RECORDED_RELOCATION，不是原 Linux 运行时完整重现，更不是补充面板或发布接受。旧 COMPLETE / PENDING_RELEASE_POLICY / INCONCLUSIVE（0 failures / 207 uncertainties）保持。主采集有 4 对 A/A、8 对 A/B、各 200 样本、64 个采集进程和 8 构建命令；72 collector 命令与 72 功能命令分别计数。
+
+新旧提交的全部 220 个 tracked Rust 文件与 Cargo.toml/Cargo.lock 均相同；该特定集合 manifest 为 `c092a2f4ac87e1f6e855b97b2513f621dcda1aa340e37c2dab3bc7982f690fbf`，不混用先前只选生产目录的 manifest 口径。八个主基准二进制的旧 strict / 新 PR CI SHA 全相同，不由此推定宿主环境相同或全部补充二进制相同。24 个小原件、失败记录及派生报告共 1,204,530 B 保存于组件 `artifacts/strict-38169945173-primary-review-01`，COPY-MANIFEST `5d7d12ba840caf858ff0a6e0d98c3cb98215da054b936d1d16c571d385a634db`。
+
+这次完整原件补齐了实际 advanced 耗时分摊：48,144 个原生进程中 Casxi 20,992 个累计 480.532 s；SymPy 16,512 个 / 8,810.914 s，Sage 4,096 个 / 4,286.355 s，Giac 4,096 个 / 169.769 s，flint-arb 2,448 个 / 887.613 s。四参考引擎共 14,154.651 s（约 3 h 55 min 55 s），这些都是包含启动、IPC、计算和退出的子进程墙钟，不能当纯算法时间。另有 2,624 个分配、1,312 个生命周期，以及 resources/receivers/cancel 各 15 个进程；18 个热点子进程共 17.304 s。原生规范化文件实际 1,390,992 行 block 观测已逐行计数并核 SHA，与本次 plan 对应；它不是完整数学/原始规范化重放。advanced index 的 finished 时间为 `05:01:38.556740Z`，与步骤 21 完成 `05:17:43Z` 的间隔还包含源码检查、汇总、全量 inventory/hash 与序列化，不能把剩余间隔精确归于单一函数。此发现支持把完整参考计时移出日常 CI；不把减少研究覆盖等同于同口径算法加速。
+
+reader 清理和运行器/队列空闲后，重新核 PR #5 精确 head `2a78bdd357797ded28155669cb1d40c4a3530db2`、base `5e94d46` 与实际 CI SUCCESS，按用户既有批准于 `07:32:18Z` 合并为 `main@6778083f29705fd32978454ce23dd09eeeb06aa0`。合并 parents 精确匹配且 tree 与已审 PR 相同。56 个合并/前后回读原件 105,163 B 保存至组件 `artifacts/ci-reporting-20261012-01/merge-01`，COPY-MANIFEST `1f1ae309550138c820c91184cc825f454a83e4714aeeae7ae72be4e496658731`。自然 main CI `38218302827` 于 `07:32:21Z` 创建，attempt 1 / head `6778083`，本检查点仍 IN_PROGRESS；不重复 dispatch，不在它运行时启动附加 wrk-01 负载。本次合并接受的是 CI 实现修改，尚未做 0.3.0 发布决定、打 tag 或发布 crates。
