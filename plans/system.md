@@ -264,7 +264,7 @@ V00–V06 分别验收，每个里程碑的任务从 T00 编号；现有 35 项�
 
 | 实施段 | 必须交付的证明与验收条件 |
 | --- | --- |
-| 池不变量与基础操作 | 规定各表槽位、pool/完整 key、父对象存在性和精确计数关系；`allocated_threads` 等于所有占用的子线程，`live_threads` 等于非 `Dead` 子线程，包含仍 active 的 `Dying`，并保持 `live ≤ allocated ≤ limit ≤ T`。区分该集合与决定进程继续准入的非 `Dying/Dead` 子线程集合。由 `new` 建立不变量，补齐 `vacant`、`validate_class`、饱和审计计数和线程引用叶操作的实际契约，以此解释后续索引、unwrap 和加减法的安全前提。 |
+| 池不变量与基础操作 | 规定各表槽位、pool/完整 key、父对象存在性和精确计数关系；`allocated_threads` 等于所有占用的子线程，`live_threads` 等于非 `Dead` 子线程，包含仍 active 的 `Dying`，并保持 `live ≤ allocated ≤ limit ≤ T`。区分该集合与决定进程继续准入的非 `Dying/Dead` 子线程集合。由 `new` 建立不变量，补齐 `vacant`、`validate_class`、饱和审计计数和线程引用叶操作的实际契约，以此解释后续索引、unwrap 和加减法的安全前提。诊断快照会累加端点和通知的外部引用，须从可达状态或调用方额度证明其各自总和不超过 `usize::MAX`；不能由每个单独计数器有界推定总和有界。 |
 | 创建与代次事务 | 精化 `bootstrap_kernel/create_pair/create_process_with_thread/create_thread` 的完整错误顺序、回调调用次数、父子同步发布与失败审计；失败不发布槽位、消耗对象代次或收费。普通分配不得占用预留后缀，控制分配按实际搜索顺序选择槽位，不扩大为始终有空位的保证。全池非复用覆盖 process、thread、endpoint、notification、authority 的所有 `next_generation` 写入，包含成对分配与单次分配的耗尽边界；线程等待的局部代次另与既有等待不变量连接。 |
 | 终止、静止与等待连接 | 精化 `exit_thread/terminate_thread/terminate_process/fault_process` 及实际 `stop_thread/stop_process/finish_thread/quiesce`；证明首次退出原因保持、关闭准入、终止先结清待完成等待、active 线程延迟到 quiesce 才死亡，以及 live 只递减一次。池不变量约束 active 指向存在的 `Running/Dying` 线程；循环内部使用明确的阶段不变量，不把操作结束时的状态关系强加给中间步骤。错误和成功均证明完整池 frame。 |
 | 关联表与回收 | 精化端点、通知、authority 的创建、关闭、保留/释放及 reap，建立它们持有的内部线程 pin 与外部引用的关系；证明 `reap_thread/reap_process` 的 owner、计数和排空前提来自初始化与保持定理。非终态、仍 active 或仍有引用/资源义务时不得回收；回收后的旧身份必须失效。 |
