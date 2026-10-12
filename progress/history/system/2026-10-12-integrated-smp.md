@@ -1,6 +1,6 @@
 # 完整内核的固定映射多核启动
 
-日期：2026-10-12（America/Los_Angeles）。system 本地提交 `c214bb654dacd0c3a4ae962b4b7ebabe31095c71`，分支 `feat/runtime-foundations`。M08/T01 通用完整内核 1/2/4 核持续入口通过；整体 QUALIFIED，固定映射和 CPU0 独占资源管理器，共享调度与跨核回收尚未接入。未合并、推送或修改 Linear。
+日期：2026-10-12（America/Los_Angeles）。system 本地提交 `c214bb654dacd0c3a4ae962b4b7ebabe31095c71`，分支 `feat/runtime-foundations`。M08/T01 通用完整内核 1/2/4 核持续入口子范围通过；T00 完整同步审查尚未闭合，T01 任务保持 IN PROGRESS。整体 QUALIFIED，固定映射和 CPU0 独占资源管理器，共享调度与跨核回收尚未接入。未合并、推送或修改 Linear。
 
 ## 实现和验收边界
 
@@ -29,3 +29,5 @@
 最后 session `artifacts/pi5-local-irq-hardware/20261012T072600Z-b58a46f0`；OFF 收据 `artifacts/pi5-relay/20261012T072733Z-ecb004da` 为 COMMAND_SENT，无电气反馈。TFTP 留在该候选，无 SD 请求。此项只验 Pi 5 CPU0；四核、真实 GUI 和应用并行仍 NOT RUN。
 
 下一步实现 GIC 实际目标映射与 IPI、短事务共享调度及实际上下文停止/计费提交。M08/T03 前继续固定映射，随后落实失效确认和回收，再接入独立的 Pi 5 SMC/Aff1 四核路径。M07 的授权服务 I/O、一般入口、完整 sysroot 和真实 Rust/C++/Go 切片继续按依赖推进。
+
+协调记录首次依赖检查拒绝提前关闭 T01，并指出旧 GIC 记录失去索引；状态恢复 IN PROGRESS、补回索引后重新检查，不变更实现验收。

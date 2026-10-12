@@ -62,7 +62,7 @@
 | system/M07/T01 | IN PROGRESS | QUALIFIED | [初始 CRT](../history/system/2026-10-11-native-crt.md)、[私有页面](../history/system/2026-10-11-private-pages.md) 及 [newlib/字节 break/TLS errno](../history/system/2026-10-11-native-libc.md) 通过模拟/实机，初始 C sysroot 两次重建一致；授权服务 I/O、一般入口和完整 SDK/sysroot 仍开放 |
 | system/M07/T02 | IN PROGRESS | QUALIFIED | [真实 newlib 分配 API 子切片](../history/system/2026-10-11-native-libc.md) 通过两个 EL0 消费者与回收验证；C 数学/格式化/文件、Rust std、C++/Go 及实际服务往返仍开放，T01 完整入口前置门未关闭 |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 106 项静态与 145 文件/733 处 unsafe/汇编清单；完整内核固定映射发布和本核所有权通过；完整共享状态迁移/弱内存及同步适配仍开放，见 [集成多核](../history/system/2026-10-12-integrated-smp.md) |
-| system/M08/T01 | COMPLETE | QUALIFIED | 完整内核 1/2/4 核、两种 TCG 的 36 次启动通过，独立栈/guard/本核 IRQ/计时/idle、共享初始化一次及有界失败；固定映射/CPU0 独占管理器。总计 51 次模拟与六次 Pi 5 CPU0 回归；共享调度归 T02，见 [集成多核](../history/system/2026-10-12-integrated-smp.md) |
+| system/M08/T01 | IN PROGRESS | QUALIFIED | 完整内核 1/2/4 核、两种 TCG 的 36 次启动通过，独立栈/guard/本核 IRQ/计时/idle、共享初始化一次及有界失败；固定映射/CPU0 独占管理器。总计 51 次模拟与六次 Pi 5 CPU0 回归；T00 完整审查未闭合，任务不关闭；共享调度归 T02，见 [集成多核](../history/system/2026-10-12-integrated-smp.md) |
 | system/M08/T02 | IN PROGRESS | QUALIFIED | 有界事务及固定映射的每核 GPR/TLS/FP 架构子范围通过；共享调度、跨核唯一分派/迁移/IPI、IPC 竞争及累计预算仍未接入，不计 T02 完成，见 [每核返回记录](../history/system/2026-10-11-cpu-continuations.md) |
 | system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、10 个外部库和 leantar 71 包/128 边锁闭包及三平台依赖视图通过；七包明确许可材料已[补充核验](../history/system/2026-10-11-engine-notice-inputs.md)，实际目标配置、逐文件许可/测试关系和 PAL 语义审查仍开放 |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |
@@ -84,7 +84,7 @@
 
 ## 当前检查点
 
-system `c214bb6` 完成 [完整内核固定映射多核启动](../history/system/2026-10-12-integrated-smp.md)：883 Rust／598 Python、51 次模拟与六次 Pi 5 CPU0 冷启动通过；849 文件提交一致。M08/T01 的通用固定映射启动门 COMPLETE / QUALIFIED；下一步 IPI、短事务共享调度与累计预算，跨核回收门前维持固定映射。完整 M08 保持 IN PROGRESS / QUALIFIED。
+system `c214bb6` 完成 [完整内核固定映射多核启动](../history/system/2026-10-12-integrated-smp.md)：883 Rust／598 Python、51 次模拟与六次 Pi 5 CPU0 冷启动通过；849 文件提交一致。M08/T01 的通用固定映射启动子范围通过，任务仍 IN PROGRESS / QUALIFIED，等待 T00 完整审查闭合；下一步 IPI、短事务共享调度与累计预算，跨核回收门前维持固定映射。完整 M08 保持 IN PROGRESS / QUALIFIED。
 
 system `c9dfbe2` 完成 [本核定时器与 IRQ 路由迁移](../history/system/2026-10-11-local-irq-state.md)：883 Rust/591 Python、九次模拟与六次 Pi 5 冷启动通过；838 文件提交一致。该批次保持 CPU0；后续 GIC 权限拆分见上条，完整 M08 保持 IN PROGRESS / QUALIFIED。
 
@@ -195,6 +195,8 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 5. M01 宿主计时与结算诊断继续开放：本轮记录运行时时钟保护及结算断言失败，具体错误值未输出。后续须保留原 TCG 配置并记录错误枚举/计数器，分别定位根因；固定单线程配置的通过不关闭该问题，也不放宽块 I/O 截止。
 
 ## 证据索引
+
+- [GIC 本核接口与共享路由权限](../history/system/2026-10-11-gic-authorities.md)：本核关闭、不可跨核传递权限及六次 CPU0 回归。
 
 - [完整内核固定映射多核启动](../history/system/2026-10-12-integrated-smp.md)：持续入口、独立本核计时、失败保留与 CPU0 硬件回归。
 
