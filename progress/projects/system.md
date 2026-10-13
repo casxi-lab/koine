@@ -1,6 +1,7 @@
 # casxi · System：当前状态
 
 - 更新时间：2026-10-12（America/Los_Angeles）；新增 [新域分阶段初始化与原子发布](../history/system/2026-10-12-domain-publication.md)，977 Rust／669 Python、最终源码 13 次模拟回归通过。替换域的实际 ASID 换绑执行、Pi 5 四核与真实应用仍开放。
+- 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
 - 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。已推送 main 仍为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，后续未合并或推送。
@@ -76,10 +77,10 @@
 | --- | --- |
 | E01 | 有界串行模型、单核等待/页面门，以及固定映射 1/2/4 核发布与执行观察通过；[停止邮箱](../history/system/2026-10-12-reusable-stops.md) 补充并发发布/复用主机测试及原生重复停止。完整交错、弱内存与持续 SMP 集成未完成 |
 | E02 | 单核同步预算、跨核统一父账本及原类别预留已验；[固定域饱和进展](../history/system/2026-10-12-parallel-saturation.md) 57 个周期通过。[固定嵌套并行转借](../history/system/2026-10-12-parallel-lending.md) 已验；[远端借用者停止](../history/system/2026-10-12-remote-borrower-stop.md) 已验有限标量循环；[捕获后 SVC 竞争](../history/system/2026-10-12-scalar-stop-races.md) 已验；一般作用域、更多终态交错与每核额度包性能对照仍开放 |
-| E03 | schema 3 分解计费/空闲/控制器时间；固定 16 字节同镜像 8 次 A/A 与 8 次新 A/B 冷启动 PASS，比较均 INCONCLUSIVE，未采用优化；50 ms 周期主导，完整载荷/批量/负载和环境观测仍开放，见 [计时与实机结果](../history/system/2026-10-11-audit-protocols.md) |
+| E03 | 本阶段暂缓；schema 3 分解计费/空闲/控制器时间；固定 16 字节同镜像 8 次 A/A 与 8 次新 A/B 冷启动 PASS，比较均 INCONCLUSIVE，未采用优化；50 ms 周期主导，完整载荷/批量/负载和环境观测仍开放，见 [计时与实机结果](../history/system/2026-10-11-audit-protocols.md) |
 | E04 | [分阶段回收](../history/system/2026-10-12-parallel-retirement.md) 最终候选 19 次回收启动：184 次逐核确认、736 次旧地址实际故障、76 次缺失确认保留，精确释放 76 个终止域；未验 ASID 换绑新映射、任意共享撤权或板级 SMP，方案性能对照未运行 |
-| E05 | 本次真实 CAS 四 worker 只作为 std 依赖消费者；不代表 Job arena/worker 缓存或目标分配器性能验收，独立 CAS 性能状态见 CAS 项目页 |
-| E06 | Pi 5 1/2/4 核与真实 CAS/UI 满载交互尚未运行；用户确认已有 HDMI 显示器和键盘/鼠标，后续再接线验收 |
+| E05 | 本阶段暂缓；本次真实 CAS 四 worker 只作为 std 依赖消费者；不代表 Job arena/worker 缓存或目标分配器性能验收，独立 CAS 性能状态见 CAS 项目页 |
+| E06 | 本阶段暂缓；Pi 5 1/2/4 核与真实 CAS/UI 满载交互尚未运行；用户确认已有 HDMI 显示器和键盘/鼠标，后续再接线验收 |
 | E07 | 真实 Rust/C/C++/Go/Python/Lean/Lake/CAS 主机参考及固定原始接口清单通过；Go 上游 API 检查及七包许可材料来源核验通过，完整语义/传递依赖审计、Linux 程序与设备本地编译/运行/检查仍开放；新增 [Go 配置和所选语义](../history/system/2026-10-12-go-configuration.md)，不计原生 Go 运行或完整语义审计；[Rust 配置与原生切片](../history/system/2026-10-12-native-rust.md) 和 [C++ 配置／切片／独立重建](../history/system/2026-10-12-native-cpp.md) 已验，完整许可／语义闭包仍开放 |
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
@@ -230,7 +231,7 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 
 1. 按 [既定依赖与实施顺序](../../plans/system.md#依赖与实施顺序) 继续 M07/T00、M14/T00：沿用已通过的真实消费者及固定参考，补齐 POSIX/GNU/UAPI/Go 的逐项 API/测试映射、传递构建/许可证闭包与目标配置；沿用已通过的 CRT、授权页面、newlib/字节 break/TLS errno 与初始 C sysroot，沿用已验文件适配和共用 CRT／服务内存授权与启动路径，沿用已验 C errno／stdio、初始 Rust std 和 C++ 容器／析构，再完成 M07/T01 的一般入口及完整 target/CRT/sysroot，按 [Go 最小机制前置](../../plans/system.md#go-切片的最小机制前置) 补齐真实线程／等待／内存机制，再扩展 M07/T02 的 Go 服务往返。主机参考不关闭目标标准库或完整 E07。
 2. 保持已验固定域迁移、父／类别预算、并行转借和运行中／捕获后精确停止；继续 M08/T02 多条 teardown 与取消／超时／死亡竞争。T03 已有终止域锁外清描述符→逐核失效→引用排空→scrub→精确回收，已有未初始化预留／锁外初始化／新域原子发布的主机契约，下一步接入原生适配器并验证实际 ASID 换绑复用，再验共享撤权和 T04 Pi 5 独立四核启动。不能跨 EL0 持有管理器借用或锁；E01/E02/E04 与真实应用收益／满载交互分开验收。
-3. E03 先明确执行、传输与预算等待的分段及测量窗口，再基于同镜像基线预先冻结效应量/方差门，再按总字节、权限与消费逻辑相等的条件开展不同 payload、首次/复用、批量、背压和缓存状态的 A/B。固定 16 字节样本、QEMU icount 和生命周期内的预算等待均不作为 IPC 加速比。
+3. E03、E05/E06 暂时移出本阶段；保留既有基线与未运行边界。当前继续审计、真实标准库切片及多核正确性/实机验收，后续实验依 [当前推进顺序](../../plans/system.md#当前推进顺序) 恢复。
 4. `system/M04/T07` 板级诊断、首次 Pi 5 DMA、通用包分发与整机 R05/R06 继续保持各自前置门。备用卡保持装在 Pi 5，后续存储操作仍限已登记 CID/GPT 的 64 MiB；沿用 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [专用继电器流程](../../docs/architecture/pi5-relay-control.md)。CAS 独立主机画像不被本次 system 消费者参考替代。
 
 5. M01 宿主计时与结算诊断继续开放：本轮记录运行时时钟保护及结算断言失败，具体错误值未输出。后续须保留原 TCG 配置并记录错误枚举/计数器，分别定位根因；固定单线程配置的通过不关闭该问题，也不放宽块 I/O 截止。
