@@ -226,3 +226,38 @@ T07 保持 IN PROGRESS：缺 matrix 接入，缺一份真实完成的 Linux 研�
 协调分支：`3314d18` → `d173274bc`，`6f61af5` → `19a020a9b`，`aadeda2` → `0389730fe`。各分支当前位置：`perf/advanced-first-round` `e0a93f4f7`，`perf/dyadic-rational-paths` `7e806ce8c`，`perf/deadline-poll-interval` `b27880856`，`perf/dyadic-division-and-points` `ab65f3aa2`，`perf/advanced-combined` `a0a3c49dd`，`test/advanced-hotspot-ladders` `3f8c08404`，`feat/reference-certificate-import` `4c04c6ddf`。
 
 整合分支 `perf/v04-integration` 已从 `perf/advanced-combined` 建立并合入阶梯分支（合并提交 `fa80829`，无冲突）。合入证书分支时 `scripts/profile_advanced.py` 出现实质冲突：阶梯分支把逐案例声明逻辑重构为纯函数 `declare()`，证书分支在原内联逻辑里加入了存储命中处理。该合并已中止并交回证书分支解决，要求保留 `declare()` 并把存储语义并入其中；结果另记。
+
+## cas/P07/T00–T03：矩阵扩展语料与采集工具（源码侧）
+
+分支 `test/matrix-extension-profiles`，在 `d87d2bc` 之上六个本地提交，均无共同作者行：`3d8c207`（语料与方法清单）、`58655c1`（采集程序中的类型化矩阵会话）、`2b4c6e9`（参考与证书）、`c75af2a`（一条管线服务多个命名套件）、`9b1cc28`（测试）、`db1b2f5`（文档）。本记录复核了提交、工作树干净、生成器 `--check` 与语料计数（757 例、8 组），其余按子 agent 报告转述。
+
+- **设计**：没有复制第二套工具链。`scripts/profile_suites.py` 按套件登记夹具、清单 schema、参考适配器、能力名与少量策略开关；`profile_advanced.py` 的 `build`/`freeze` 接受 `--suite`，`collect`、成本模型、审计器与重放器从冻结索引读取套件，缺省为 `advanced`。采集程序仍是同一个可执行文件，`benches/advanced_resources.rs` 只增加 12 行，把 `matrix_` 前缀的组分派到 `benches/support/matrix_extension.rs`。每个案例是一个类型化会话：`let` 构造操作数，最后一条命令作用于已存储操作数；full 层从文本执行每一行，API 层预先构造并只测最后的类型化操作。`freeze` 的逐案例循环提取为 `preflight_case`，并新增只做两层预检、独立验证、逐档 work 与热点选择的 `preflight` 子命令。新套件在声明/实际结果不符、成功结果缺独立证书或某能力低于 32/48 个已验证正常实例时预检失败。
+- **语料**（种子 20261013，757 个输入）：
+
+| 组（能力） | 操作数 | 阶梯 | 正常实例 | 边界 |
+| --- | ---: | --- | ---: | ---: |
+| tools（有理矩阵工具） | 28 | 阶 2–32；系数位长 16/64/128；指数 8/32/128 | 118 | 9 |
+| domains（扩展系数域） | 22 | 阶 2–6；代数次数 2/3/4 | 116 | 17 |
+| orthogonal（正交分解与最小二乘） | 15 | 阶 2–10 含高矩阵；向量长度 4/16/64 | 88 | 6 |
+| spectral（谱与规范形） | 6 | 阶 2–12 | 56 | 8 |
+| svd（SVD 与伪逆） | 8 | 阶 2–8 含长方形 | 57 | 5 |
+| functions（矩阵函数与线性系统） | 9 | 阶 2–8；多项式次数 2/8/32 | 70 | 7 |
+| numeric（数值矩阵） | 13 | 阶 2–16；精度 64/128/256 | 101 | 10 |
+| sparse（稀疏与迭代求解） | 14 | 阶 4–512；带宽 1/2/4/8；密度 5–40%；精度 40/64/128 | 80 | 9 |
+
+  结构化族含 Hilbert、Vandermonde、带状、低秩、正定/不定、复 Hermitian、幂零、亏损、重特征值与 128 位病态 Hilbert。声明的边界结果为 ResourceLimit（含扩大预算配对）、SingularMatrix、DimensionMismatch、OutsideDomain、InvalidMatrix、UnsupportedValue，以及有证书的条件/保留/未收敛结果。压力语料每组一个长会话：8 组均为 5/5 严格限额探针拒绝并回滚、3/3 接收探针不改输入、40/40 取消发生在运行中。
+- **真实预检**（最终源码，`sympy,flint-arb`，两层、声明预算）：757 个输入中 686 个验证成功、22 个有证书的边界结果、49 个声明的拒绝/错误，声明差异 0、失败 0。热点选择为 8 组各选出两个相邻规模：tools 的 `lu_dense` 8/16、domains 的 `inverse_sqrt2` 2/3、orthogonal 的 `qr_dense` 3/4、spectral 的 `eigenstructure_rational` 3/4、svd 的 `svd_rational_spectrum` 3/4、functions 的 `exponential_rational_spectrum` 3/4、numeric 的 `qr_dense_order` 3/4、sparse 的 `conjugate_gradient_jacobi` 8/16。各档 work 例如 `lu_dense` 4 阶 541–1,404、32 阶 60,648–105,988；`conjugate_gradient_jacobi` 4 阶 1.64M、32 阶 81.9M。
+- **参考支持**：SymPy 与 flint-arb 逐案例层登记；numeric 组 222 个单元中 202 个由 flint-arb 支持、SymPy 为 0，domains 与 svd 组 flint-arb 为 0。NumPy/SciPy 与 mpmath 对全部 1,514 个案例层单元都是 UNSUPPORTED 且不可请求；Sage 与 Giac 可请求但本机为 NOT_REQUESTED。
+- **验证**（报告值）：两个生成器 `--check` 通过，原 advanced 的五个夹具哈希不变；Python 测试 389 项（新增 37 项，`.venv` 下 2 项跳过）；13 个输入、覆盖全部 8 组的开发 `freeze`→`collect` COMPLETE（6,396 原生行、78 分配、39 生命周期、328 资源行、8 份 macOS 采样栈，Callgrind NOT_RUN），重放通过；原 advanced 套件在改动前后的 9 例对照中 12 个文件逐字节相同，计划与索引只在时间戳、迭代数、依赖清单等身份字段上不同；格式、Clippy（含 `--all-features`）、`cargo test --locked --release` 460 项、`validate.py --functional-only` 35/35（收据 `artifacts/validation/20261013T035632.588732Z/summary.json`）、链接检查通过。
+- **`--all-targets` 的失败属于基线**：该子 agent 在未改动的 `d87d2bc` 上复跑，`cargo test --locked --all-targets` 同样只在无参数的 `advanced_resources` 基准处失败；这补上了前文“未在基线复跑”的缺口。
+
+未完成与须知：
+
+- 没有对全部 757 个输入做完整的 `freeze`/`collect`，没有 Callgrind，Sage/Giac 未执行，审计器 `release_capability_evidence.audit` 未在该套件的归档上运行（需要主发布收据）。成本探针跑完原生轮与非原生阶段后停在仅 Linux 可用的 Callgrind 要求处，模型报告 BLOCKED。
+- `release-policy.json` 未改：八个能力仍是 `suite: null`，审计器的登记下限对它们尚不生效，目前由生成器与采集器强制 32/48。是否登记留给 T04 的正式采集与审阅阶段决定。
+- 未计时并在清单中说明理由的方法：`dmat-rational-canonical`、带 2×2 主元块的 LDL、`nmat-schur-*`（本机无等价参考）、`pmat-specialize`、构造器与算子树构建。精确谱、SVD 与矩阵函数的输入限于有理、二次或 Gauss 谱。
+- 较弱的证书：区间稀疏求解只在精确名义解处核验；迭代求解的参考是同一残差契约下的 Arb 直接求解而非 Krylov 方法；数值残差容差沿用功能验证器，特征对残差界是该子 agent 自定的保守值。
+- 采集中观察到、未修改的库行为：一般稠密整数矩阵的 `nmat-lu 64` 在 8 阶（及部分 4 阶）以 `insufficient_precision` 结束，因此 LU 阶梯改用对角占优输入；`smat-solve` 对区间因子加有理右端的域不匹配报告为“incompatible sparse matrix shapes”。两者应交功能主线评估，本轮没有改动行为。
+- 该分支与阶梯分支在 `scripts/profile_advanced.py` 同一段逻辑上冲突（一边提取 `preflight_case`，一边提取 `declare()`），与证书分支也在同一处相交；三者的合并尚未完成。
+
+这些是 P07 的源码侧工具与本机预检。T00 的覆盖矩阵与方法清单已在分支内成形，T01–T03 的正式采集、参考比较与审阅均未执行；P07 各任务保持 IN PROGRESS / NOT RUN。
