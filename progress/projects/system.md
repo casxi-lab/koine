@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-13（America/Los_Angeles）；[checkpoint](../history/system/2026-10-13-runtime-audit-checkpoint.md) 已合入 main `75dd5e1`；最新[随机数／函数工具／编译目标审计](../history/system/2026-10-13-entropy-callables-target-audits.md) 已推送 `docs/audit-closure@b94670f`，整体 QUALIFIED。M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED，继续优先收敛。完整工具回归保留两项形式化适配错误，required/feature 门未通过，不把本批记为审计结案或形式化验收。
+- 更新时间：2026-10-13（America/Los_Angeles）；[checkpoint](../history/system/2026-10-13-runtime-audit-checkpoint.md) 已合入 main `75dd5e1`；最新[审计粒度与验收边界](../history/system/2026-10-13-audit-convergence.md)已推送 `docs/audit-closure@139ad1e`，本批范围检查 PASS。M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED，按有限交付继续优先收敛。上一批完整工具回归的两项形式化适配错误仍未解决，本批未重跑完整套件，不授予审计结案或形式化验收。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
@@ -323,7 +323,7 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 按 [本阶段收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 推进；本次 [目标校准](../history/system/2026-10-12-scope-calibration.md) 不改变任务状态或已有验收范围。
 
 1. **按 checkpoint 继续优先审计**：源码已合入 main `75dd5e1`，精确结果见[本批记录](../history/system/2026-10-13-runtime-audit-checkpoint.md)。每批新进展完成适用验证后先提交并推送，再推进其他目标；合并和推送不消除未通过或未运行项。
-2. **继续优先 M07/T00、M14/T00 审计**：依 [交叉范围与复用规则](../../plans/system.md#审计交叉范围与成果复用) 维护公共依赖的单一权威记录；补齐选中传递依赖／生成配置／许可／接口与全部测试关系，完整 CPython 生态不缩减；按 [剩余依赖](../history/system/2026-10-13-provider-frontend-audits.md#下一条依赖) 区分已定义的未来实现义务与未知审计项。M08/T00 当前已启用本地源码范围已关闭，合并新增／修改源码和新并发准入前复核所有权／锁序／内存序及调用组合。有限验证、清单或本次合并都不关闭尚余审计。
+2. **继续优先 M07/T00、M14/T00 审计**：按 [有限交付与审阅粒度](../../plans/system.md#t00-审阅粒度与有限交付) 关闭实际平台边界的未知项，不将通用上游算法逐函数重审作为前置；本批[责任拆分与重复残余修正](../history/system/2026-10-13-audit-convergence.md)不自动关闭未映射模块。依 [交叉范围与复用规则](../../plans/system.md#审计交叉范围与成果复用) 维护公共依赖的单一权威记录；补齐选中传递依赖／生成配置／许可／接口与全部适用测试关系，完整 CPython 生态不缩减；按 [剩余依赖](../history/system/2026-10-13-provider-frontend-audits.md#下一条依赖) 区分已定义的未来实现义务与未知审计项。M08/T00 当前已启用本地源码范围已关闭，合并新增／修改源码和新并发准入前复核所有权／锁序／内存序及调用组合。有限验证、清单或本次合并都不关闭尚余审计。
 3. 完成 M07/T01 一般静态 ELF／SDK 入口和固定 sysroot，补 Rust 独立重建。沿用已验 CRT、堆、TLS、文件／流与退出，让已有 C/Rust/C++ 消费者通过普通应用路径使用这些能力。
 4. 按 [Go 最小机制前置](../../plans/system.md#go-切片的最小机制前置) 补动态线程创建／join、原子用户等待和 VM 生命周期。已有 [共享线程组](../history/system/2026-10-12-parallel-threads.md) 先补原生故障／整组取消：运行中兄弟实际停止、结算后才回收；再接动态路径及共享撤权。E01/E02/E04 以固定操作／交错／失败矩阵补证据，不跨 EL0 持有管理器锁或借用，不让新的有限 profile 替代一般生命周期。
 5. 在这些机制上完成原生 Go 分配／集合／文件／时间／goroutine 与真实服务往返，核对 M07/T02 各语言切片及前置门。完整 M07/T03 和 E07 目标工程继续保持自身范围。
@@ -339,6 +339,8 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 1. 沿用 [SYS-WAIT-001](../../docs/proposals/object-wait.md) 和 [证明驱动开发规范](../../docs/governance/proof-development.md)，已保全取消/超时证据并撤销本轮 CI 改动与阻断；CI/runner 统一留后续且只考虑自托管，不作为当前合并前置。本地 required/feature 验收要求保留，CI 配置与实际运行另行安排。V00/T02 的精确候选 CI/main 与 V00/T04 扩展全门仍需实际验收，不能用已有叶子记录关闭。V06 范围迁移检查器已有本地 metadata 实现，真实 adapter、新增覆盖与完整门尚未验收；既有 V06 COMPLETE 仅指历史等待试点。后续按 [SYS-AUTH-001](../../docs/proposals/object-authority-lifecycle.md) 推进 V00/T05 生命周期，V01/T02 共享等待及 V03/T06 真实共享/IRQ 对应保持各自门；硬件、SMP 与二进制分别验收。
 
 ## 证据索引
+
+- [审计粒度与后续验收边界](../history/system/2026-10-13-audit-convergence.md)：有限交付、平台边界审阅、提供者责任拆分与七处重复残余修正。
 
 - [随机数、函数工具与编译目标审计](../history/system/2026-10-13-entropy-callables-target-audits.md)：getrandom、functools 和 cc 的局部对应、完整回归及 T00／后续实现责任校准。
 
