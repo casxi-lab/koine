@@ -277,3 +277,9 @@ T07 保持 IN PROGRESS：缺 matrix 接入，缺一份真实完成的 Linux 研�
 - **与原登记的差异**：平台由 macOS arm64 改为 runner 的 Linux x86-64，可执行文件在 runner 上从同一源码构建，其 SHA-256 以运行产出的 `study.json` 为准，前文登记的本机 SHA-256 不适用于这次运行；runner 上的其他负载不受本任务控制，以每对前后的负载均值如实记录。
 - **同一次触发的主作业**会按日常设定对该分支（含三个候选）与冻结基线 `1fb3165` 做 94 个主案例的自身配对，这是附带的回归观测，不属于预登记的五个比较。
 - 本次授权的范围是在 Homelab 上运行实际性能测试及为此所需的分支推送与工作流触发；没有合并、PR、标签、发布或 Linear 写入。runner 上的结论仍只决定候选是否进入整合，采用与新基线由 cas/P06/T06 在整合后的精确候选上作出。
+
+## Homelab 运行的触发
+
+- 推送前回读远端：`main` 为 `d87d2bc5b4a7f00fad993b150cde5775557deebc`，`ci/advanced-pair-study` 不存在，CAS 仓库没有进行中或排队的运行。`git push -u origin ci/advanced-pair-study` 成功，远端回读为 `35f0e7d44a33c8a93766a52511ac98533c357f21`；该分支的全部提交信息中没有共同作者行。只推送了这一个分支，其祖先包含工具提交与三个候选。
+- 2026-10-13T05:01:25Z 以 `workflow_dispatch` 触发 [运行 38349305951](https://github.com/erthoaers/casxi-cas/actions/runs/38349305951)：`sampling=standard`、`baseline=1fb3165f6a86be4d91efc9b509f5c381e90c75f9`、`advanced_per_family=2`，`advanced_pairs` 为上一节登记的五对。回读确认事件、分支与 head `35f0e7d` 一致，主作业“Self-baseline observations”处于排队状态；`advanced-pairs` 作业在主作业结束后才开始。
+- 触发时结果未知。运行的终态、原件核对与对照预登记目标的结论在其完成后另记；在那之前不对候选的 Linux 性能作任何陈述。
