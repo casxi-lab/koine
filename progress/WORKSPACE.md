@@ -24,6 +24,7 @@
 | CAS 0.4 参考证书存储 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/reference-certificates` | `feat/reference-certificate-import`，从 `main@d87d2bc` 建立；cas/P06/T07 |
 | CAS 0.4 矩阵扩展画像 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/matrix-extension-profiles` | `test/matrix-extension-profiles`，从 `main@d87d2bc` 建立；cas/P07/T00–T02 |
 | CAS 0.4 首轮候选 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/advanced-optimization` | 工具分支 `perf/advanced-first-round`，候选分支 `perf/dyadic-rational-paths`、`perf/deadline-poll-interval`，组合 `perf/advanced-combined`，均源自 `main@d87d2bc`；cas/P06/T05。四个 0.4 工作树的 `target` 链接到 `/private/tmp/casxi-cas-<工作树>-20261013/target`，`.venv` 链接到 `nonlinear-modeling/.venv`；重启后构建缓存需重建 |
+| CAS 0.4 整合与画像采集 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/advanced-optimization` 与 `.../casxi-cas/profile-collection` | 整合分支 `perf/v04-integration` / `2203c68`（已推送）检出在前者；后者为 `ci/profile-suite-collection`，自 `2203c68` 建立，用于套件画像采集的 runner 作业；远端另有实验分支 `ci/advanced-pair-study`。Homelab 原件下载在前者的 `artifacts/homelab-<运行号>/` |
 
 - [System 当前状态与下一步](projects/system.md)；[任务/依赖计划](../plans/system.md)；[阶段总览](README.md)。
 - [CAS 当前状态与下一步](projects/cas.md)；[CAS 功能任务](../plans/cas-features.md) / [性能任务](../plans/cas-performance.md) / [版本计划](../plans/cas-versions.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。

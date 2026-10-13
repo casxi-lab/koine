@@ -403,3 +403,9 @@ cas/P06/T06 的全量成对运行在触发前登记如下，同样只运行一�
 - cas/P06/T07 缺 matrix 采集器接入和真实归档上的验证。
 - 只运行了一次；主套件的控制偏离使其结论不确定。
 - 改动只在远端分支 `perf/v04-integration` 上，没有 PR，未进入 `main`；包号仍是 `0.4.0-dev.1`。
+
+## 画像采集的 runner 化（已启动，无结果）
+
+带参考引擎与 Callgrind 的套件画像采集是 cas/P06/T01–T02、T06 的画像基线和 cas/P07/T01–T04 的共同前提。现有 `reference-study.yml` 把 basic/core、两个矩阵面板与 advanced 合在一个约 10 小时的作业里，受固定三组件的执行预算与证据容量模型约束，不识别 `matrix-extension`。本轮不扩展该合并预算模型，而是为它增加一条仅手动、每次只采集一个命名套件的可选路径（默认触发的行为不变）。
+
+该工作在新工作树 `worktrees/casxi-cas/profile-collection`、分支 `ci/profile-suite-collection`（自 `2203c68`）中由子 agent 执行：实现作业后推送该分支，在 runner 上依次采集 `advanced`（1,436 输入，30 个热点案例）与 `matrix-extension`（757 输入，16 个热点案例），失败时保留原件、修复后重试，每个套件至多 4 次触发。允许的远端动作仅限该分支的推送、`reference-study.yml` 在该分支上的触发、读取运行与原件以及取消自身已失败的运行；不允许 PR、合并、标签、集群操作或删除证据卷内容。登记时尚无任何运行或结果。
