@@ -261,3 +261,19 @@ T07 保持 IN PROGRESS：缺 matrix 接入，缺一份真实完成的 Linux 研�
 - 该分支与阶梯分支在 `scripts/profile_advanced.py` 同一段逻辑上冲突（一边提取 `preflight_case`，一边提取 `declare()`），与证书分支也在同一处相交；三者的合并尚未完成。
 
 这些是 P07 的源码侧工具与本机预检。T00 的覆盖矩阵与方法清单已在分支内成形，T01–T03 的正式采集、参考比较与审阅均未执行；P07 各任务保持 IN PROGRESS / NOT RUN。
+
+## 正式成对实验改在 Homelab runner 上执行（运行前登记）
+
+预登记的本机正式实验尚未启动时，用户指示“实际的性能测试可以放到 homelab 上去跑，不必在本机”。据此本机正式运行取消，记为 NOT RUN；已为它准备的可执行文件与运行脚本不再使用。实验改由 CAS 既有的自托管 Linux runner（`casxi-perf-linux-x64`）通过 GitHub Actions 执行，这同时意味着首次把候选分支推送到远端。本节在推送与触发之前写定。
+
+- **工具**：分支 `ci/advanced-pair-study` / `35f0e7d44a33c8a93766a52511ac98533c357f21`，在 `perf/advanced-combined` 之上增加一个提交 `35f0e7d`：`scripts/advanced_pair_study.py`（5 个单元测试）按完整提交哈希在独立的 detached 检出中以锁定的 release 配置构建计时与分配插桩两种采集程序，再按给定顺序逐对调用成对比较；`performance.yml` 新增仅限手动触发的 `advanced-pairs` 作业，排在主采集作业之后以免共用设备，没有 PR、push 或定时触发。本机用两个提交、两个案例做过一次端到端冒烟（COMPLETE，契约变化 0），`actionlint` 与全部 365 项 Python 测试通过。
+- **比较对**（改写后的提交，源码树与预登记的提交相同）：
+  - `aa`：`d87d2bc5b4a7f00fad993b150cde5775557deebc` 对自身；
+  - `dyadic`：`d87d2bc5b4a7f00fad993b150cde5775557deebc` → `7e806ce8c62b7dda7a674db2a9a8b2bb78152300`；
+  - `deadline`：`d87d2bc5b4a7f00fad993b150cde5775557deebc` → `b27880856c90c91a8b30c97986ab5deed98e3019`；
+  - `dyadic2`：`7e806ce8c62b7dda7a674db2a9a8b2bb78152300` → `ab65f3aa292261acf8e69636405547ebe3a0317f`；
+  - `combined`：`d87d2bc5b4a7f00fad993b150cde5775557deebc` → `a0a3c49dd0f8fe0682582ccabe24cb8ce4fa6b25`。
+- **不变的设定**：输入为 `d87d2bc` 的冻结语料中全部声明成功的输入，每档前 2 例，full 与 api 两层；6 对、每批 20 个块、块目标 2 ms；每个比较只运行一次，不追加、不删样本、不重跑到满意为止。各候选的目标、允许回退、契约变化为 0、分配上限以及“A/A 的组中位比偏离 1 超过 3% 则该组证据不足”的规则均按前文原样适用。
+- **与原登记的差异**：平台由 macOS arm64 改为 runner 的 Linux x86-64，可执行文件在 runner 上从同一源码构建，其 SHA-256 以运行产出的 `study.json` 为准，前文登记的本机 SHA-256 不适用于这次运行；runner 上的其他负载不受本任务控制，以每对前后的负载均值如实记录。
+- **同一次触发的主作业**会按日常设定对该分支（含三个候选）与冻结基线 `1fb3165` 做 94 个主案例的自身配对，这是附带的回归观测，不属于预登记的五个比较。
+- 本次授权的范围是在 Homelab 上运行实际性能测试及为此所需的分支推送与工作流触发；没有合并、PR、标签、发布或 Linear 写入。runner 上的结论仍只决定候选是否进入整合，采用与新基线由 cas/P06/T06 在整合后的精确候选上作出。
