@@ -10,11 +10,13 @@ import re
 import sys
 from urllib.parse import unquote, urlsplit
 
+from check_cas_tracks import validate_cas_tracks
+
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__"}
-MILESTONE = re.compile(r"system/M\d{2}")
-TASK = re.compile(r"system/M\d{2}/T\d{2}")
-REFERENCE = re.compile(r"\bsystem/M\d{2}(?:/T\d{2})?\b")
+MILESTONE = re.compile(r"system/[MV]\d{2}")
+TASK = re.compile(r"system/[MV]\d{2}/T\d{2}")
+REFERENCE = re.compile(r"\bsystem/[MV]\d{2}(?:/T\d{2})?\b")
 WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
 RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
 
@@ -58,6 +60,29 @@ def table_rows(text: str):
     for number, line in enumerate(text.splitlines(), 1):
         if line.startswith("|") and line.endswith("|"):
             yield number, [cell.strip().strip("`") for cell in re.split(r"(?<!\\)\|", line)[1:-1]]
+
+
+# This exact redirect preserves a historical URL after two branches used ADR-0008.
+DECISION_ALIAS_NAME = "0008-native-runtime-providers.md"
+DECISION_ALIAS_BODY = '# 原生运行时提供者决策的历史入口\n\n此路径保留旧记录中的链接；正式编号为 [ADR-0009](0009-native-runtime-providers.md)。ADR-0008 用于 [内核形式化](0008-kernel-formal-verification.md)。'
+
+
+def validate_decisions(root: Path, docs: dict[Path, str]) -> list[str]:
+    errors = []
+    directory = root / "docs/decisions"
+    decisions = sorted(directory.glob("*.md"))
+    alias = directory / DECISION_ALIAS_NAME
+    if alias in decisions:
+        target = directory / "0009-native-runtime-providers.md"
+        formal = directory / "0008-kernel-formal-verification.md"
+        if (docs.get(alias.resolve()) != DECISION_ALIAS_BODY
+                or not docs.get(target.resolve(), "").startswith("# ADR-0009：")
+                or not docs.get(formal.resolve(), "").startswith("# ADR-0008：")):
+            errors.append("historical decision alias must retain its exact redirects and canonical identities")
+        decisions.remove(alias)
+    if len(decisions) < 7 or [p.name[:4] for p in decisions] != [f"{n:04}" for n in range(1, len(decisions) + 1)]:
+        errors.append("decision identities must be unique/contiguous and retain ADR-0001 through ADR-0007")
+    return errors
 
 
 def validate(root: Path) -> tuple[list[str], dict[str, int]]:
@@ -186,10 +211,10 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
         relative = path.relative_to(root)
         if "history" in relative.parts or "decisions" in relative.parts or path.name == "id-migration.md":
             continue
-        for ident in set(re.findall(r"\bsystem/M\d{2}(?:/[A-Za-z0-9-]+)*", body)):
+        for ident in set(re.findall(r"\bsystem/[MV]\d{2}(?:/[A-Za-z0-9-]+)*", body)):
             if ident not in definitions:
                 errors.append(f"{relative}: undefined plan reference {ident}")
-        for start, end in re.findall(r"\b(system/M\d{2}(?:/T\d{2})?)–([MT]\d{2})\b", body):
+        for start, end in re.findall(r"\b(system/[MV]\d{2}(?:/T\d{2})?)–([MVT]\d{2})\b", body):
             prefix, first = start.rsplit("/", 1)
             if first[0] != end[0] or int(first[1:]) > int(end[1:]):
                 errors.append(f"{relative}: invalid ID range {start}–{end}")
@@ -213,13 +238,14 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
     interface_ids = re.findall(r"(?m)^\| (IF-\d{2})\s", interface_text)
     if len(interface_ids) < 22 or set(interface_ids) != {f"IF-{number:02}" for number in range(1, len(interface_ids) + 1)}:
         errors.append("interface definitions must be unique/contiguous and retain IF-01 through IF-22")
-    decision_files = sorted((root / "docs/decisions").glob("*.md"))
-    if len(decision_files) < 7 or [p.name[:4] for p in decision_files] != [f"{number:04}" for number in range(1, len(decision_files) + 1)]:
-        errors.append("decision identities must be unique/contiguous and retain ADR-0001 through ADR-0007")
+    errors.extend(validate_decisions(root, docs))
 
+    cas_errors, cas_counts = validate_cas_tracks(root, docs)
+    errors.extend(cas_errors)
     return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count,
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
-                    "capabilities": len(capability_ids), "interfaces": len(interface_ids)}
+                    "capabilities": len(capability_ids), "interfaces": len(interface_ids),
+                    **cas_counts}
 
 
 def main() -> int:

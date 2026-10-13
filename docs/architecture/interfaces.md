@@ -52,7 +52,7 @@ IF-02/10/11/12/19/20/21 共同遵守 [CAS 与系统协同设计](cas-system-code
 | --- | --- | --- |
 | 第一版数学能力细节 | 有理数与有理系数多项式为起点，具体语法/边界待定 | R02 算例与语义说明 |
 | 基础库复用 | 自研 CAS 和裸机系统已定，分配器/大整数/绘图等库逐项决定 | 学习目标、可移植性、维护成本 |
-| 标准库与工具链选型 | Rust `std`、C/C++ 与 Go 标准库为必需；原生 libc／C++ runtime 提供者见 [ADR-0008](../decisions/0008-native-runtime-providers.md)，语言版本、target 和完整配置须审计固定，内核保持 `no_std` | system/M07/T00 依赖审计、真实 Rust/C/C++/Go 样例与后续移植测试；源码兼容不等于 Linux 二进制兼容 |
+| 标准库与工具链选型 | Rust `std`、C/C++ 与 Go 标准库为必需；原生 libc／C++ runtime 提供者见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，语言版本、target 和完整配置须审计固定，内核保持 `no_std` | system/M07/T00 依赖审计、真实 Rust/C/C++/Go 样例与后续移植测试；源码兼容不等于 Linux 二进制兼容 |
 | 完整兼容环境选型 | 完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态库/插件、网络/TLS、桌面框架及 Lean 支持均必需；标准版本、实现及 ABI 组合待冻结 | IF-22 / system/M10–M14 的全量矩阵、上游测试、未修改 Linux 程序与真实 Lean/桌面工作流；待选不等于可选 |
 | Pi 5 完整可用 RAM 与预算 | 实物配置已确认，见项目页；完整 RAM/缓存与应用保留量仍需实测 | 真实固件内存图、分配/持续负载及跨核验收，不从标称容量推定可用容量 |
 | 屏幕、键盘与形态 | 未选型，未规定键数或尺寸 | 交互原型、纸模、引脚与刷新预算 |

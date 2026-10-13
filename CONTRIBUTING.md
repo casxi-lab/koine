@@ -11,13 +11,20 @@
 | 最终需求与范围 | `docs/product/capabilities.md` | 使用 CAP 编号与链接，不复制完整能力目录 |
 | 技术语义、约束与验收方法 | `docs/architecture/` 对应专题 | 接口页做索引，计划引用契约，不重复技术正文 |
 | 为什么采纳/替代一个方向 | `docs/decisions/` | ADR 保留日期和替代关系，当前执行结果另读项目页 |
+| 功能提案与需求追踪 | `docs/proposals/`；执行登记在对应实现仓库 | 使用稳定提案/需求 ID，引用 M/V 与真实入口/义务，不复制项目状态 |
 | 仓库/版本/跟踪规则 | `docs/governance/` | AGENTS 只给约束摘要与入口 |
 | 做什么、依赖什么、何时算完成 | `plans/` | 不填写当前 PASS 数量或不断追加检查点 |
-| 现在完成到哪里 | `progress/projects/<project>.md` | 总览仅聚合项目/R 阶段，WORKSPACE 只定位本地 checkout |
+| 现在完成到哪里 | `progress/projects/` 的项目或主线页 | CAS 的 F/P 各自维护，项目页仅聚合入口和版本位置；总览仅聚合项目/R 阶段，WORKSPACE 只定位本地 checkout |
 | 一次操作/验证的事实 | `progress/history/` | 项目页链接准确条目；原始测试工程与产物留在所属仓库 |
 | 外部 ID 与最近同步 | `progress/linear.md` | 旧同步回读归历史，未同步的本地安排明确标注 |
 
 先找到已有的权威专题再补充；同一事实不再追加到多个文件。移动内容后更新所有内部引用；新增文件必须从入口链可达，未来任务不预建空记录。过长的历史按技术主题拆分，原日期/编号/提交/制品身份及限制保持。
+
+## 证明驱动的功能开发
+
+内核新增功能和语义变化遵循 [开发规范](docs/governance/proof-development.md)，先填写 [功能提案](templates/feature-proposal.md)，再建立独立规格、实际 Rust 精化及调用组合。代码、规格、证明、回归与固定输入收据共同交付；正式验收同时满足相关 M 行为门和 V 义务。Lean 4 + Charon/Aeneas 为实现证明主线，历史双后端比较不再成为持续维护要求。
+
+build 维护规范、提案及 M/V 计划；system 维护可机器检查的需求/义务/依赖登记和所有证明实现。修改前审查影响闭包，未证明的新行为不能靠已有 required 全绿准入；规范弱化、输入缩域与 TCB 增量明确审查。真实实现违反既定需求时直接修复并保留反例回归；工具失败不通过修改业务意图规避。严格门是否已经在本地/干净环境/真实 CI 部署分别记录，不以本规范代替执行证据。
 
 ## 实现仓库文档与初始化要求
 
@@ -91,7 +98,7 @@ git config --local --get core.hooksPath
 
 ## 提交前检查
 
-1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。
+1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。
 2. 在本仓库运行 `git diff --check`；暂存后运行 `git diff --cached --check`。
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。

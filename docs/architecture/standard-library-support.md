@@ -1,6 +1,6 @@
 # 用户空间标准库与程序移植
 
-本文落实 [ADR-0007：用户空间标准库与原生应用平台](../decisions/0007-userspace-standard-libraries.md)。Rust `std`、C/C++ 与 Go 标准库，以及完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架，均为 Casxi 最终应用平台的必需交付，用于 UI/CAS、Lean 和其他通用应用。它们属于 [CAP-22](../product/capabilities.md)；提供者组合见 [ADR-0008](../decisions/0008-native-runtime-providers.md)，版本与配置由 system 的源锁和 target contract 固定，不影响必需属性。最小静态程序闭环可以先完成，不能据此关闭完整平台目标。ADR 保存架构决定与理由，本文维护技术设计与验收契约；实际进度只在 [System 项目记录](../../progress/projects/system.md) 维护。
+本文落实 [ADR-0007：用户空间标准库与原生应用平台](../decisions/0007-userspace-standard-libraries.md)。Rust `std`、C/C++ 与 Go 标准库，以及完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架，均为 Casxi 最终应用平台的必需交付，用于 UI/CAS、Lean 和其他通用应用。它们属于 [CAP-22](../product/capabilities.md)；提供者组合见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，版本与配置由 system 的源锁和 target contract 固定，不影响必需属性。最小静态程序闭环可以先完成，不能据此关闭完整平台目标。ADR 保存架构决定与理由，本文维护技术设计与验收契约；实际进度只在 [System 项目记录](../../progress/projects/system.md) 维护。
 
 ## 系统边界
 
@@ -32,11 +32,11 @@ Rust 官方的 `aarch64-unknown-none*` 只提供 `core`/`alloc`，当前内核�
 
 newlib 提供 OS 接口和可重入适配点，可作为初期 libc 候选；多线程仍需真实的锁与每线程状态。[newlib 系统接口与可重入说明](https://sourceware.org/newlib/libc.html#Syscalls)。musl 建立在 Linux syscall 层上，因此若采用 musl，需承担 Linux 语义适配或维护相应移植，不能直接把现成 `linux-musl` 程序当作 Casxi 程序。[musl 支持平台](https://wiki.musl-libc.org/supported-platforms)。
 
-libc++ 的 ABI 库、异常、RTTI、文件系统及线程后端需要成套配置和验证，不能只复制头文件。[libc++ 移植配置](https://libcxx.llvm.org/VendorDocumentation.html)、[线程适配接口](https://libcxx.llvm.org/DesignDocs/ThreadingSupportAPI.html)。提供者设计见 ADR-0008，实际配置、传递依赖及移植仍须单独验证。
+libc++ 的 ABI 库、异常、RTTI、文件系统及线程后端需要成套配置和验证，不能只复制头文件。[libc++ 移植配置](https://libcxx.llvm.org/VendorDocumentation.html)、[线程适配接口](https://libcxx.llvm.org/DesignDocs/ThreadingSupportAPI.html)。提供者设计见 ADR-0009，实际配置、传递依赖及移植仍须单独验证。
 
 ## Casxi 需要的基础库清单
 
-以下按 Casxi 应用需要的能力记录，不照搬 Linux 的软件包或共享库文件名。“必需”表示最终交付责任，实施按 system/M07、system/M10–M14 分期；已选运行时提供者遵循 ADR-0008，其他上游实现按依赖审计固定。
+以下按 Casxi 应用需要的能力记录，不照搬 Linux 的软件包或共享库文件名。“必需”表示最终交付责任，实施按 system/M07、system/M10–M14 分期；已选运行时提供者遵循 ADR-0009，其他上游实现按依赖审计固定。
 
 ### 必需的平台基础
 
