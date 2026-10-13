@@ -409,3 +409,14 @@ cas/P06/T06 的全量成对运行在触发前登记如下，同样只运行一�
 带参考引擎与 Callgrind 的套件画像采集是 cas/P06/T01–T02、T06 的画像基线和 cas/P07/T01–T04 的共同前提。现有 `reference-study.yml` 把 basic/core、两个矩阵面板与 advanced 合在一个约 10 小时的作业里，受固定三组件的执行预算与证据容量模型约束，不识别 `matrix-extension`。本轮不扩展该合并预算模型，而是为它增加一条仅手动、每次只采集一个命名套件的可选路径（默认触发的行为不变）。
 
 该工作在新工作树 `worktrees/casxi-cas/profile-collection`、分支 `ci/profile-suite-collection`（自 `2203c68`）中由子 agent 执行：实现作业后推送该分支，在 runner 上依次采集 `advanced`（1,436 输入，30 个热点案例）与 `matrix-extension`（757 输入，16 个热点案例），失败时保留原件、修复后重试，每个套件至多 4 次触发。允许的远端动作仅限该分支的推送、`reference-study.yml` 在该分支上的触发、读取运行与原件以及取消自身已失败的运行；不允许 PR、合并、标签、集群操作或删除证据卷内容。登记时尚无任何运行或结果。
+
+## 整合分支合入 main
+
+用户在看到全量配对结果后答复“决定合并”。据此为整合分支开 PR 并合并；这一授权针对 CAS 整合分支进入 `main`，不含标签、发布、RC 或 Linear。
+
+- 合并前回读：远端 `main` 为 `d87d2bc5b4a7f00fad993b150cde5775557deebc`，`perf/v04-integration` 为 `2203c68beba32757062fa38e3bc41d361d3df3f1`，没有其他开放 PR，`main` 未设分支保护。仓库没有 PR 模板，正文沿用此前 PR 的英文技术说明格式，不带任何署名行。
+- [CAS PR #8](https://github.com/erthoaers/casxi-cas/pull/8)（41 个提交、60 个文件、+36,945 / −341）以普通 merge 方式、限定 head 为 `2203c68` 合并，时间 `2026-10-13T10:01:12Z`。远端 `main` 回读为 `0d919e70676579e7918937896dcab859dd9bedbe`，父提交为 `d87d2bc` 与 `2203c68`，Git tree `c844c2588ca2a2068e3b8bba12f96740e95ca175` 与已验证的整合提交相同；`d87d2bc..main` 的全部提交信息没有共同作者行。标签未变（仍只有 `v0.1.0`、`v0.2.0`、`v0.3.0`），包号保持 `0.4.0-dev.1`，没有创建 Release 或 crates 包。
+- 合并时 PR 触发的 [观测 38380436860](https://github.com/erthoaers/casxi-cas/actions/runs/38380436860) 为 IN PROGRESS，合并触发的 [main 观测 38380475507](https://github.com/erthoaers/casxi-cas/actions/runs/38380475507) 为 PENDING，均不是必需检查；其结果以各运行为准，本记录不把它们记成通过。合并所依据的是同一 head 上已完成的证据：本机完整验证 85/85，以及触发运行 38363805386 的主作业与全量配对。
+- 远端仍保留本轮推送的 `perf/v04-integration` 与 `ci/advanced-pair-study` 两个已并入 `main` 的分支，未删除；`ci/profile-suite-collection` 由画像采集任务使用。
+
+合入 `main` 不改变各任务的完成条件：T06 的画像基线、T01/T02 的 Callgrind、T07 的缺口与 P07 的正式采集仍未完成，0.4 的 RC 与发布审阅尚未进行。
