@@ -1,6 +1,6 @@
 # 用户空间标准库与程序移植
 
-本文落实 [ADR-0007：用户空间标准库与原生应用平台](../decisions/0007-userspace-standard-libraries.md)。Rust `std`、C/C++ 与 Go 标准库，以及完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架，均为 Casxi 最终应用平台的必需交付，用于 UI/CAS、Lean 和其他通用应用。它们属于 [CAP-22](../product/capabilities.md)；实现和版本基线待选，不影响必需属性。最小静态程序闭环可以先完成，不能据此关闭完整平台目标。ADR 保存架构决定与理由，本文维护技术设计与验收契约；实际进度只在 [System 项目记录](../../progress/projects/system.md) 维护。
+本文落实 [ADR-0007：用户空间标准库与原生应用平台](../decisions/0007-userspace-standard-libraries.md)。Rust `std`、C/C++ 与 Go 标准库，以及完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架，均为 Casxi 最终应用平台的必需交付，用于 UI/CAS、Lean 和其他通用应用。它们属于 [CAP-22](../product/capabilities.md)；提供者组合见 [ADR-0008](../decisions/0008-native-runtime-providers.md)，版本与配置由 system 的源锁和 target contract 固定，不影响必需属性。最小静态程序闭环可以先完成，不能据此关闭完整平台目标。ADR 保存架构决定与理由，本文维护技术设计与验收契约；实际进度只在 [System 项目记录](../../progress/projects/system.md) 维护。
 
 ## 系统边界
 
@@ -22,8 +22,8 @@
 | 交付 | 必需内容 | 实现方向与选型边界 |
 | --- | --- | --- |
 | Rust | 真正的 Rust `std` 平台移植；集合/字符串、标准 I/O、文件、时间、线程/同步、TLS、进程启动参数及退出；支持范围有测试 | 为 Casxi 用户态定义独立 target、启动/链接契约、系统后端与配套 sysroot；可按接口复用 libc，但不要求所有 Rust 操作都经 libc |
-| C | libc/libm、头文件、CRT 启停、分配、字符串/格式化、标准流/文件、数学/浮点环境、错误状态与声明的线程设施 | 先评估 newlib 等可重定向实现；库选型与 POSIX 扩展范围分开，不能只实现少量同名函数就宣布标准库完成 |
-| C++ | 容器、算法、字符串、智能指针，以及标准 I/O/文件系统、时间、线程/同步；构造/析构、new/delete、TLS、异常与 RTTI 所需的 ABI runtime | 评估 LLVM libc++、libc++abi 与所需 unwinder；它们是候选，具体组合尚未冻结 |
+| C | libc/libm、头文件、CRT 启停、分配、字符串/格式化、标准流/文件、数学/浮点环境、错误状态与声明的线程设施 | 初始配置使用 newlib；完整原生配置选择 glibc Casxi OS/sysdeps/NPTL/rtld 移植，Linux 兼容配置独立验收，少量同名函数不构成完整支持 |
+| C++ | 容器、算法、字符串、智能指针，以及标准 I/O/文件系统、时间、线程/同步；构造/析构、new/delete、TLS、异常与 RTTI 所需的 ABI runtime | 完整原生组合为 LLVM libc++、libc++abi 与 libunwind；配置、符号提供者、TLS／展开域及许可依赖须完整审计 |
 | Go | 完整 Go 标准库与匹配的 gc 编译器/runtime；goroutine/channel/select、GC/栈增长、panic/defer/recover、同步/原子、文件/时间/进程、网络/DNS/crypto/TLS、反射及 cgo 边界 | 原生 GOOS/arm64 后端与 Linux/arm64 兼容路径分列；不能以 TinyGo、纯 Go 子集、禁用 cgo 或仅可链接的 Linux ELF 关闭最终目标 |
 
 采用成熟上游库并维护小范围平台适配；不计划从头重写四种语言的标准库。语言标准版本、Rust 编译器版本、locale/宽字符/时区、浮点和异常模式必须随支持矩阵明确。阶段性裁剪允许先交付可用切片，但裁剪项仍是公开的缺口；`core`/`alloc`、单线程 C++ STL、TinyGo 或 hello-world 都不能代替最终目标。
@@ -32,11 +32,11 @@ Rust 官方的 `aarch64-unknown-none*` 只提供 `core`/`alloc`，当前内核�
 
 newlib 提供 OS 接口和可重入适配点，可作为初期 libc 候选；多线程仍需真实的锁与每线程状态。[newlib 系统接口与可重入说明](https://sourceware.org/newlib/libc.html#Syscalls)。musl 建立在 Linux syscall 层上，因此若采用 musl，需承担 Linux 语义适配或维护相应移植，不能直接把现成 `linux-musl` 程序当作 Casxi 程序。[musl 支持平台](https://wiki.musl-libc.org/supported-platforms)。
 
-libc++ 的 ABI 库、异常、RTTI、文件系统及线程后端需要成套配置和验证，不能只复制头文件。[libc++ 移植配置](https://libcxx.llvm.org/VendorDocumentation.html)、[线程适配接口](https://libcxx.llvm.org/DesignDocs/ThreadingSupportAPI.html)。上述事实支持候选评估，不代表已选定依赖或完成移植。
+libc++ 的 ABI 库、异常、RTTI、文件系统及线程后端需要成套配置和验证，不能只复制头文件。[libc++ 移植配置](https://libcxx.llvm.org/VendorDocumentation.html)、[线程适配接口](https://libcxx.llvm.org/DesignDocs/ThreadingSupportAPI.html)。提供者设计见 ADR-0008，实际配置、传递依赖及移植仍须单独验证。
 
 ## Casxi 需要的基础库清单
 
-以下按 Casxi 应用需要的能力记录，不照搬 Linux 的软件包或共享库文件名。“必需”表示最终交付责任，实施按 system/M07、system/M10–M14 分期；具体上游实现保持待选。
+以下按 Casxi 应用需要的能力记录，不照搬 Linux 的软件包或共享库文件名。“必需”表示最终交付责任，实施按 system/M07、system/M10–M14 分期；已选运行时提供者遵循 ADR-0008，其他上游实现按依赖审计固定。
 
 ### 必需的平台基础
 
@@ -61,7 +61,7 @@ compiler runtime、原子库、C++ ABI 库与 unwinder 的组合需匹配实际�
 | 字体、文字与图像处理库 | 根据 UI 的字体渲染、排版和图像格式选择；FreeType 是候选例子，不提前绑定具体 UI 栈 | ui 负责布局和库集成，system 提供资源与显示服务；按实际字体/字符/格式和内存预算验收 |
 | 压缩、序列化及数据存储库 | 由文档、资源包、导入格式或持久化方案产生需求后选型；不因 Linux 常见就全部引入 | 消费组件定义格式/版本，system 协调文件和持久化语义；覆盖损坏输入、大小上限、往返与恢复 |
 
-这些库属于组件依赖，不能统一标成“系统标准库”。实际产品所需的数学、文字呈现和文档功能仍需交付，待选的是实现方式；引入某个库不自动意味着其全部 API 成为平台承诺。实例来源：[GMP](https://gmplib.org/)、[FreeType](https://freetype.org/)；Python 模块范围按所选设备引擎确认，不直接继承 [CPython 标准库](https://docs.python.org/3/library/)。
+这些库属于组件依赖，不能统一标成“系统标准库”。实际产品所需的数学、文字呈现和文档功能仍需交付，待选的是实现方式；引入某个库不自动意味着其全部 API 成为平台承诺。实例来源：[GMP](https://gmplib.org/)、[FreeType](https://freetype.org/)；完整 [CPython 标准库](https://docs.python.org/3/library/) 与生态属于 CAP-13 的必需目标，按 [运行时契约](runtime-integration.md) 审计平台适用性及扩展依赖，不能以 MicroPython 模块子集替代。
 
 ### 最终必需的兼容与桌面环境
 
