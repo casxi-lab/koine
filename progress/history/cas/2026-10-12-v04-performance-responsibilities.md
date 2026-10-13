@@ -191,3 +191,38 @@ T07 保持 IN PROGRESS：缺 matrix 接入，缺一份真实完成的 Linux 研�
 收据：`projects/calculator/archives/disk-cleanup/20261013T023911Z/` 与 `20261013T030537Z/`，`projects/code/archives/disk-cleanup/20261013T025701Z/`，以及上述 homelab 归档目录内的 `cleanup-result.json`、`SHA256SUMS` 与逐工作树清单。
 
 清理与验证的相互影响：`perf/advanced-combined` / `8ea8b28` 上的首次 `validate.py --functional-only --with-all-references` 恰在归档删除与压缩期间运行，于 `integer-reference-release` 以 300 秒单命令超时失败（收据 `artifacts/validation/20261013T031438.140553Z/summary.json`，SHA-256 `890d055167fd3b552c0cfda561bb7ccadcb4710a28480a217ac85f2e1d77c098`，结果 FAILED，保留）。此前 67 步通过，同一检查的 debug 版用时 23.6 秒。随后直接复跑该检查两次均 PASS（994 个请求），但墙钟分别为 242 秒与 56 秒而 CPU 仅约 4 秒；逐请求计时显示 994 个子进程在候选与基线可执行文件上合计都只有约 4 秒。因此超时来自脚本自身在外置盘上的文件读写被清理 I/O 阻塞，不是数学结果或候选的计算时间；这一判断基于上述计时，没有对 I/O 做直接测量。完整验证在清理结束后重跑，结果另记。
+
+## 三候选组合的完整功能验证
+
+清理结束、外置盘空闲后，在 `perf/advanced-combined` / `8ea8b28` 上重跑 `.venv/bin/python scripts/validate.py --functional-only --with-all-references --correctness-timeout-seconds 1800`：84 步全部退出码 0，结果 PASS，工作树干净，全部参考分组启用；收据 `artifacts/validation/20261013T035328.793968Z/summary.json`，SHA-256 `378da844463836fc49a417d41e5f0714c3f09219928ed6fc4163aafc807ac7b9`。同一提交上 `cargo test --locked` 的 debug 与 release 各 81 个目标、478 项通过。此前在清理期间超时的那份 FAILED 收据保留，两份收据都绑定改写前的提交号。验证与清理同样的教训是：收据生成依赖外置盘 I/O，不应与大批量删除或压缩并行。
+
+## 去除共同作者行后的提交对应
+
+用户选择在整合时改写已有本地提交、去掉 Claude 共同作者行。对 `casxi-cas` 的七个未推送分支执行了只改提交信息的 `git filter-branch`（范围 `^d87d2bc`），对协调分支 `docs/cas-v04-performance` 执行了同样的改写（范围 `^origin/main`）。逐提交核对：源码树哈希、标题、作者与日期均不变，`Co-Authored-By` 计数为 0，各工作树保持干净；原提交留在本地 `refs/original/` 下，未推送任何内容。由于父提交改变，本无该行的 `1206ade` 与三个合并提交也获得了新哈希。
+
+此前各节、预登记、可执行文件身份与两份验证收据里的提交号都是改写前的；它们与下表右列的提交源码树相同，可执行文件不嵌入提交号（基线从不同提交重建后逐字节相同），因此已登记的 SHA-256 继续有效。
+
+| 改写前 | 改写后 | 标题 |
+| --- | --- | --- |
+| `a10e493c754f` | `d859a65e94c8b6743c9b5a7372a68020f2f06ebf` | feat(profiling): pair advanced baseline and candidate builds |
+| `acb9a6ffff03` | `e0a93f4f727065b14e03f1750b020aece1f5cba7` | feat(profiling): pair request allocation counters by variant |
+| `2359e5de7114` | `7e806ce8c62b7dda7a674db2a9a8b2bb78152300` | perf(number): normalize dyadic rationals by trailing zeros |
+| `30d05c960a5a` | `b27880856c90c91a8b30c97986ab5deed98e3019` | perf(context): read the deadline clock at bounded intervals |
+| `1206ade5adde` | `ab65f3aa292261acf8e69636405547ebe3a0317f` | perf(number): halve and renormalize dyadic values by shifts |
+| `f20e84b711fc` | `b592889e5d70ba99211124bb6c72228c6b9383fc` | Merge branch 'perf/dyadic-rational-paths' into perf/advanced-combined |
+| `00419fcc5f41` | `febb876cd20b7637912c90343231a3b5a7cab7bc` | Merge branch 'perf/deadline-poll-interval' into perf/advanced-combined |
+| `8ea8b28344c6` | `a0a3c49dd0f8fe0682582ccabe24cb8ce4fa6b25` | Merge branch 'perf/dyadic-division-and-points' into perf/advanced-combined |
+| `ffb239eb3adf` | `2dd95b2f0fdda74fb4d56d61e3e0b9dd31afa564` | fix(profile): declare default-budget numerics refusals explicitly |
+| `7b28454c685e` | `7000f32b14e485a5dbb91882534b77381108b52f` | feat(reference): verify constant and quadratic parameter equations |
+| `afc4eee31aba` | `a5d12e23b4c8ef64e5cb6737b469501ad789e611` | test(profile): add adjacent-size ladders for six hotspot gap groups |
+| `796fc8fbc4a2` | `3f8c0840417f38fba7a979cb3fd235145228b3b3` | docs(profile): describe size ladders and declared budget refusals |
+| `dc1f24b2ea7f` | `2f084c66a716d30d03c912061bc47736c45dbea7` | feat(evidence): add reference certificate store and exporter |
+| `91d0490c291b` | `a4b040b037904f859082be7ce55cfc5b7dbbce2c` | feat(profile): reuse stored certificates in advanced freeze |
+| `1b3f2970664f` | `469c5a3509e37f2024d8e9bbc30242170632d785` | feat(profile): reuse stored certificates in basic and core freeze |
+| `40d6b76a7af3` | `6038c78ec62ddf856d0d76475d147a06938aff34` | feat(evidence): audit stored reference certificate cells |
+| `66f9474bcdc1` | `9ea6ce48edb997ab96701cc22d8c0b3132cc6606` | docs(evidence): document the reference certificate store |
+| `7be9ecffa623` | `4c04c6ddf4509e0bcb8f6e2fbe0e5d168c3ee600` | docs(evidence): state identity probe and Giac rebuild limits |
+
+协调分支：`3314d18` → `d173274bc`，`6f61af5` → `19a020a9b`，`aadeda2` → `0389730fe`。各分支当前位置：`perf/advanced-first-round` `e0a93f4f7`，`perf/dyadic-rational-paths` `7e806ce8c`，`perf/deadline-poll-interval` `b27880856`，`perf/dyadic-division-and-points` `ab65f3aa2`，`perf/advanced-combined` `a0a3c49dd`，`test/advanced-hotspot-ladders` `3f8c08404`，`feat/reference-certificate-import` `4c04c6ddf`。
+
+整合分支 `perf/v04-integration` 已从 `perf/advanced-combined` 建立并合入阶梯分支（合并提交 `fa80829`，无冲突）。合入证书分支时 `scripts/profile_advanced.py` 出现实质冲突：阶梯分支把逐案例声明逻辑重构为纯函数 `declare()`，证书分支在原内联逻辑里加入了存储命中处理。该合并已中止并交回证书分支解决，要求保留 `declare()` 并把存储语义并入其中；结果另记。
