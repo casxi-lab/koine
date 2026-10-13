@@ -420,3 +420,7 @@ cas/P06/T06 的全量成对运行在触发前登记如下，同样只运行一�
 - 远端仍保留本轮推送的 `perf/v04-integration` 与 `ci/advanced-pair-study` 两个已并入 `main` 的分支，未删除；`ci/profile-suite-collection` 由画像采集任务使用。
 
 合入 `main` 不改变各任务的完成条件：T06 的画像基线、T01/T02 的 Callgrind、T07 的缺口与 P07 的正式采集仍未完成，0.4 的 RC 与发布审阅尚未进行。
+
+## 协调记录的交付
+
+用户在 CAS 整合分支合并后明确“双仓均批准合并”。据此把本记录所在的分支 `docs/cas-v04-performance` 推送并通过 PR 合入 `casxi-build` 的 `main`。推送前远端 `main` 为 `1ef45bb6be2f15a155ef4835b3b842b64d820df9`，本分支在其上领先、无落后，远端不存在同名分支，没有开放 PR；全部提交信息无共同作者行。该 PR 的编号、最终合并提交与时间以其远端合并记录为准。文档更新后运行本仓 `.venv/bin/python scripts/check-docs.py` 与 `git diff --check`。这次批准不含删除远端分支、标签、发布或 Linear 同步；CAS 远端上两个已并入的分支保持原样。
