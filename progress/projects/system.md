@@ -60,7 +60,7 @@
 | system/M06/T04 | COMPLETE | PASS | [持久文件与块服务验收](../history/system/2026-10-11-persistent-files.md)：独立 EL0 文件/SD/VirtIO、15 次真实 QEMU 块启动、10 次 Pi 5 冷启动与 20 轮既有回归；六处断电、在途故障/取消/损坏及有界容量门通过。栈 QUALIFIED；不外推 Pi 5 DMA、缓存开启卡、SMP 或通用文件系统 |
 | system/M06/T05 | COMPLETE | PASS | [服务恢复验收](../history/system/2026-10-11-service-recovery.md)：版本化包/文档及权限分离，实际 ELF 健康确认/失败回退，五处断电后的字节恢复，保存→停算→排空→power-ready；26 次恢复模拟、八次新 Pi 5 冷启动。栈 QUALIFIED，不外推任意包安装或整机升级 |
 | system/M07/T00 | IN PROGRESS | QUALIFIED | 19 组固定源/索引、原始接口/测试清单、Go TestCheck 及 Rust 49 包/113 边离线依赖视图通过；完整语义关系、传递配置与完整 target/CRT/sysroot 仍开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md)；[Go 两种配置](../history/system/2026-10-12-go-configuration.md) 已闭合元数据图并绑定 12 类所选系统语义，完整 API／测试／许可与目标构建仍开放；[C++ 固定配置与重建](../history/system/2026-10-12-native-cpp.md) 通过，不替代完整审计 |
-| system/M07/T01 | IN PROGRESS | QUALIFIED | 初始 CRT/TLS、授权页面／newlib 堆、共用原生启动已验；CRT break 容量对齐既有八页授权，内核配额不变；[C stdio／标准流与退出](../history/system/2026-10-12-native-stdio.md) 接入真实服务、16 KiB 栈及回调／析构／刷新，模拟与 Pi 5 通过；完整审计、一般应用入口和独立 SDK/sysroot 仍开放 |
+| system/M07/T01 | IN PROGRESS | QUALIFIED | 初始 CRT/TLS、授权页面／newlib 堆、共用原生启动已验；CRT break 容量对齐既有八页授权，内核配额不变；[C stdio／标准流与退出](../history/system/2026-10-12-native-stdio.md) 接入真实服务、16 KiB 栈及回调／析构／刷新，模拟与 Pi 5 通过；[新增线程元数据准入](../history/system/2026-10-12-thread-admission.md) 已绑定预算并保留进程资源；实际同进程执行、完整审计、一般应用入口和独立 SDK/sysroot 仍开放 |
 | system/M07/T02 | IN PROGRESS | QUALIFIED | [newlib 分配器](../history/system/2026-10-11-native-libc.md)、[所选数学／浮点环境](../history/system/2026-10-12-native-math.md) 和 [C 格式化／文件／标准流](../history/system/2026-10-12-native-stdio.md) 已运行于 EL0 并完整回收；[初始线程 Rust std](../history/system/2026-10-12-native-rust.md) 的集合／文件／时间及退出已验；[C++ 容器／析构](../history/system/2026-10-12-native-cpp.md) 已验；Go 及 T01 一般入口前置门仍开放 |
 | system/M08/T00 | IN PROGRESS | QUALIFIED | 142 项静态与 176 文件/881 处 unsafe/汇编清单；固定域事务、执行／回收唯一包、等待、预留／转借计费和停止发布／确认已接入；[逐核回收](../history/system/2026-10-12-parallel-retirement.md) 补充写入者屏障、全核确认及锁外 scrub，替换准入保留累计预算与分派门发布已验，[运行时线程／GC／取消所有权](../history/system/2026-10-12-engine-contracts.md) 已补契约，完整共享状态／弱内存审查仍开放 |
 | system/M08/T01 | IN PROGRESS | QUALIFIED | 完整内核 1/2/4 核、两种 TCG 的 36 次启动通过，独立栈/guard/本核 IRQ/计时/idle、共享初始化一次及有界失败；固定映射/CPU0 独占管理器。总计 51 次模拟与六次 Pi 5 CPU0 回归；T00 完整审查未闭合，任务不关闭；共享调度归 T02，见 [集成多核](../history/system/2026-10-12-integrated-smp.md) |
@@ -231,7 +231,7 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 
 ## 下一步
 
-1. 按 [既定依赖与实施顺序](../../plans/system.md#依赖与实施顺序) 继续 M07/T00、M14/T00：沿用已通过的真实消费者及固定参考，沿用 [引擎接口与测试资格审查](../history/system/2026-10-12-engine-contracts.md)，补齐 POSIX/GNU/UAPI/Go 的逐项 API/测试映射、传递构建/许可证闭包与目标配置；沿用已通过的 CRT、授权页面、newlib/字节 break/TLS errno 与初始 C sysroot，沿用已验文件适配和共用 CRT／服务内存授权与启动路径，沿用已验 C errno／stdio、初始 Rust std 和 C++ 容器／析构，再完成 M07/T01 的一般入口及完整 target/CRT/sysroot，按 [Go 最小机制前置](../../plans/system.md#go-切片的最小机制前置) 补齐真实线程／等待／内存机制，再扩展 M07/T02 的 Go 服务往返。主机参考不关闭目标标准库或完整 E07。
+1. 按 [既定依赖与实施顺序](../../plans/system.md#依赖与实施顺序) 继续 M07/T00、M14/T00：沿用已通过的真实消费者及固定参考，沿用 [引擎接口与测试资格审查](../history/system/2026-10-12-engine-contracts.md)，补齐 POSIX/GNU/UAPI/Go 的逐项 API/测试映射、传递构建/许可证闭包与目标配置；沿用已通过的 CRT、授权页面、newlib/字节 break/TLS errno 与初始 C sysroot，沿用已验文件适配和共用 CRT／服务内存授权与启动路径，沿用已验 C errno／stdio、初始 Rust std 和 C++ 容器／析构，再完成 M07/T01 的一般入口及完整 target/CRT/sysroot，按 [Go 最小机制前置](../../plans/system.md#go-切片的最小机制前置) 沿用 [线程元数据与预算原子准入](../history/system/2026-10-12-thread-admission.md)，补齐实际线程／独立栈与 TLS／等待／内存机制，再扩展 M07/T02 的 Go 服务往返。主机参考不关闭目标标准库或完整 E07。
 2. 保持已验固定域迁移、父／类别预算、并行转借和运行中／捕获后精确停止；继续 M08/T02 多条 teardown 与取消／超时／死亡竞争。T03 已有终止域锁外清描述符→逐核失效→引用排空→scrub→精确回收，已有未初始化预留／锁外初始化／新域原子发布的主机契约，实际 ASID 换绑和再次回收已验；继续共享撤权、完整终态并发和 T04 Pi 5 独立四核启动。不能跨 EL0 持有管理器借用或锁；E01/E02/E04 与真实应用收益／满载交互分开验收。
 3. E03、E05/E06 暂时移出本阶段；保留既有基线与未运行边界。当前继续审计、真实标准库切片及多核正确性/实机验收，后续实验依 [当前推进顺序](../../plans/system.md#当前推进顺序) 恢复。
 4. `system/M04/T07` 板级诊断、首次 Pi 5 DMA、通用包分发与整机 R05/R06 继续保持各自前置门。备用卡保持装在 Pi 5，后续存储操作仍限已登记 CID/GPT 的 64 MiB；沿用 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [专用继电器流程](../../docs/architecture/pi5-relay-control.md)。CAS 独立主机画像不被本次 system 消费者参考替代。
@@ -239,6 +239,8 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 5. M01 宿主计时与结算诊断继续开放：本轮记录运行时时钟保护及结算断言失败，具体错误值未输出。后续须保留原 TCG 配置并记录错误枚举/计数器，分别定位根因；固定单线程配置的通过不关闭该问题，也不放宽块 I/O 截止。
 
 ## 证据索引
+
+- [同进程新增线程的原子准入](../history/system/2026-10-12-thread-admission.md)：拒绝回滚、准确身份／预算绑定、进程资源保留及五次既有模拟回归。
 
 - [Python／Lean 系统接口与测试对应](../history/system/2026-10-12-engine-contracts.md)：17 项固定源码要求、测试前置／禁用／缺口及运行时所有权。
 
