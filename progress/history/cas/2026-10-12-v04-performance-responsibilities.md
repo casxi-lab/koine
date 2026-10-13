@@ -430,3 +430,13 @@ cas/P06/T06 的全量成对运行在触发前登记如下，同样只运行一�
 - [casxi-build PR #7](https://github.com/erthoaers/casxi-build/pull/7)（14 个提交、7 个文件）于 `2026-10-13T10:05:11Z` 以普通 merge、限定 head 为 `c853fa981ec778d22010bc41faff45ecebc08b95` 合并；远端 `main` 回读为 `9502886ccc1fd8b1f775336b6b4df8d76e3de937`，父提交为 `1ef45bb` 与 `c853fa9`，Git tree 与分支头相同。用户其后再次确认批准该记录分支的合并。
 - 用户随后许可删除远端已并入的分支。逐个核对远端分支头等于预期提交且为远端 `main` 的祖先后，以限定该提交的方式删除：`casxi-cas` 的 `perf/v04-integration`（`2203c68`）与 `ci/advanced-pair-study`（`35f0e7d`），`casxi-build` 的 `docs/cas-v04-performance`（`c853fa9`）。删除后回读三者均不存在，两仓 `main` 未变（`0d919e7`、`9502886`）。只删除了这三个本轮推送的分支；两仓其他历史远端分支、本地分支与 `refs/original` 均未动。删除时 PR #8 触发的观测 38380436860 仍在运行、`main` 的观测 38380475507 在排队，不受分支删除影响。
 - 本地记录分支 `docs/cas-v04-performance` 已自新的 `main` 重新起头；本节及其后的记录属于新的未推送提交，随下一批结果另行交付。
+
+## 开发包号切换为 0.4.0-dev.2
+
+用户指示“包号可改为 0.4.0-dev.2”。
+
+- 从 `main@0d919e70676579e7918937896dcab859dd9bedbe` 建分支 `chore/package-0.4.0-dev.2`，提交 `0be8c0b9c07a8c8abbeffbc38848111c2a504e9c` 只改三处：`Cargo.toml`、`Cargo.lock` 中 `casxi-cas` 的版本与 `README.md` 标题。源码、夹具、测试与脚本中没有其他写死该版本号的位置；CLI 版本测试读取清单值。
+- 该提交上 `validate.py --functional-only --with-all-references` 85 步全部通过，工作树干净，收据 `artifacts/validation/20261013T101323.351830Z/summary.json`，SHA-256 `2a22d423a3253b31223b011e08d713fa7956d325effb3ed8355a395f8fee1a93`；`--locked` 的 release 构建输出 `casxi-cas 0.4.0-dev.2`。
+- [CAS PR #9](https://github.com/erthoaers/casxi-cas/pull/9)（3 个文件、+3 / −3）于 `2026-10-13T10:34:23Z` 以普通 merge、限定 head 为 `0be8c0b` 合并；远端 `main` 回读为 `5331d28f6112616d1d4a87c8b444141e6d058434`，父提交为 `0d919e7` 与 `0be8c0b`，Git tree 与已验证提交相同。合并后该已并入的远端分支按此前“已并入分支可删除”的许可、以限定提交的方式删除。标签未变，没有 RC、Release 或 crates 包。
+- 制品身份：`0.4.0-dev.1` 对应从功能分支起点到 `main@0d919e7` 的开发线，包括非线性功能交付（`da8a9af` / `d87d2bc`）与首轮性能整合（`2203c68` / `0d919e7`）；本轮 Homelab 的两次配对运行、各份验证收据和正在进行的画像采集分支（自 `2203c68`）都报告 `0.4.0-dev.1`。自 `0be8c0b` / `main@5331d28` 起构建的制品报告 `0.4.0-dev.2`。包号相同不代表源码相同，制品仍以提交与构建摘要识别；已有收据不因改号而重算。没有其他仓库以锁定方式消费 `casxi-cas`，未做消费方同步。
+- CI 的实际情况：三个工作流共用并发组 `cas-performance-device`，同组只保留一个运行中和一个等待中的运行，新排队者会取消此前等待的那个。因此 PR #8 合并触发的 `main` 观测 38380475507 与 PR #9 的观测 38384265620 均为 cancelled，没有产生结果；PR #8 的观测 38380436860 在记录时仍在运行，`main@5331d28` 的观测 38384286001 在等待。被取消的运行不是失败，也不构成任何通过记录；`main@0d919e7` 这一提交因此没有自己的 push 观测，其同树提交 `2203c68` 的触发运行 38363805386 是已有的同设定证据。此后在该组上触发运行前须确认没有等待中的运行，已告知画像采集任务。
