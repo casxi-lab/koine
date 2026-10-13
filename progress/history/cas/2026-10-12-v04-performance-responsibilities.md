@@ -424,3 +424,9 @@ cas/P06/T06 的全量成对运行在触发前登记如下，同样只运行一�
 ## 协调记录的交付
 
 用户在 CAS 整合分支合并后明确“双仓均批准合并”。据此把本记录所在的分支 `docs/cas-v04-performance` 推送并通过 PR 合入 `casxi-build` 的 `main`。推送前远端 `main` 为 `1ef45bb6be2f15a155ef4835b3b842b64d820df9`，本分支在其上领先、无落后，远端不存在同名分支，没有开放 PR；全部提交信息无共同作者行。该 PR 的编号、最终合并提交与时间以其远端合并记录为准。文档更新后运行本仓 `.venv/bin/python scripts/check-docs.py` 与 `git diff --check`。这次批准不含删除远端分支、标签、发布或 Linear 同步；CAS 远端上两个已并入的分支保持原样。
+
+## 协调记录合并与已并入远端分支的清理
+
+- [casxi-build PR #7](https://github.com/erthoaers/casxi-build/pull/7)（14 个提交、7 个文件）于 `2026-10-13T10:05:11Z` 以普通 merge、限定 head 为 `c853fa981ec778d22010bc41faff45ecebc08b95` 合并；远端 `main` 回读为 `9502886ccc1fd8b1f775336b6b4df8d76e3de937`，父提交为 `1ef45bb` 与 `c853fa9`，Git tree 与分支头相同。用户其后再次确认批准该记录分支的合并。
+- 用户随后许可删除远端已并入的分支。逐个核对远端分支头等于预期提交且为远端 `main` 的祖先后，以限定该提交的方式删除：`casxi-cas` 的 `perf/v04-integration`（`2203c68`）与 `ci/advanced-pair-study`（`35f0e7d`），`casxi-build` 的 `docs/cas-v04-performance`（`c853fa9`）。删除后回读三者均不存在，两仓 `main` 未变（`0d919e7`、`9502886`）。只删除了这三个本轮推送的分支；两仓其他历史远端分支、本地分支与 `refs/original` 均未动。删除时 PR #8 触发的观测 38380436860 仍在运行、`main` 的观测 38380475507 在排队，不受分支删除影响。
+- 本地记录分支 `docs/cas-v04-performance` 已自新的 `main` 重新起头；本节及其后的记录属于新的未推送提交，随下一批结果另行交付。
