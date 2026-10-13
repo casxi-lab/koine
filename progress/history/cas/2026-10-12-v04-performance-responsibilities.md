@@ -141,3 +141,53 @@ D2 的正式目标：以候选 D 为对照，real_algebraic 组 full 层中位�
 - 实根区间细化可用 Abbott 的二次区间细化（QIR），在有理数运算下由二分的线性收敛过渡到二次收敛（[arXiv:1203.1227](https://arxiv.org/abs/1203.1227)）。P04 已评估过保区间 Newton 且收益有限，QIR 留作有文献依据的后续候选，本轮未实现。
 
 三个候选合并后的重新采样显示 GCD 已不在 `alg-compare`、`msolve`、`field-factor` 的前列，`multivariate_mfactor_004` 仍有约四分之一样本在 `gcd` 及其移位中。针对一般（非二进）有理数的更快多精度 GCD（机器字快路径加 Lehmer）因此保留为下一轮候选，本轮不实现。上述各次 7 秒 soak 的请求数（基线 → 三候选合并）为：`alg-compare_013` 11,192 → 71,225，`msolve_014` 3,510 → 7,970，`field_factor_000` 5,115 → 11,735，`mfactor_004` 19,325 → 41,886；这是带采样器的吞吐观察，不是成对计时。
+
+## cas/P06/T01–T02：阶梯语料与默认预算声明（源码侧）
+
+分支 `test/advanced-hotspot-ladders`，在 `d87d2bc` 之上四个本地提交：`ffb239e`（默认预算拒绝的显式声明）、`7b28454`（常数与二次参数方程的参考证书）、`afc4eee`（六组阶梯）、`796fc8f`（文档）。只改 Python 工具、夹具与文档，没有 Rust 改动。下列结果由执行该任务的子 agent 报告；本记录另行复核了提交、语料计数、阶梯分布、生成器 `--check` 与 `test_profile_advanced.py`（59 项通过），其余按报告转述。
+
+- **语料**：1,312 → 1,436 个输入。新增 108 个默认预算成功输入、8 个声明拒绝及其 8 个扩大预算配对；原 1,312 个输入的 ID、顺序与内容不变，TSV 保持原字节前缀。`advanced-profiles.json` SHA-256 `45f2973a464f63475cbe646542e44a66bf4891bc7e7e43ff3a86e11eaeb8e309`，`advanced-profiles.tsv` `30d6684f2e39ea227f41569dc31878c2079e2a9de5a334920dd31718050a3fff`，`advanced-coverage.json` `eda4ab65318ac209093f0aff8e95d3253495715811342699559399c4d936378b`；压力语料未变。
+- **阶梯**（默认预算成功的规模档，每档 4 例）：complex 的 `complex-roots` 2–6 与 `principal-root` 2–4；equations 的 `f-solve` 0–2；number_fields 的 `field-factor` 2–5 与 `field-value` 2–4；real_algebraic 的 `alg-compare` 2–6 与 `radical` 2–4；real_sets 的 `ineq` 2–6 与 `rel-and` 2–4；systems 的 `msolve` 2–4。`field-factor` 6 次与 `msolve` 5 变量在默认预算下不成立，按声明拒绝加扩大预算配对单列。
+- **选择器**：`select_cases` 未改。在全部 1,436 个输入的真实预检上为 15 组各选出两个相邻规模，共 30 例（原 18 例）；六个缺口组分别选中 `complex-roots` 3/4、`f-solve` 0/1、`field-factor` 3/4、`alg-compare` 3/4、`ineq` 3/4、`msolve` 3/4。函数求解器只完成不超过二次的情形，所以 equations 的阶梯是 0/1/2。systems 与 equations 各只有一个阶梯族。
+- **默认预算声明**：复现了恰好 63 个 numerics/approx 输入（64 位 15 个，128/256/512 位各 16 个）在 100000 额度下返回 ResourceLimit；它们现在声明为 `expected_outcome: ResourceLimit`、`stratum: default_budget_boundary`，ID/参数/预算不变，64 个 `_expanded` 配对不变且全部成功（63 个对应配对的 work 为 102,532–4,270,141）。分区改由声明推导；声明与实际在任一方向不符都成为预检失败并写入 `expectation_gaps`，`collect` 拒绝该归档，重放器检查同一绑定。同一组真实观测对 `d87d2bc` 的声明产生 126 个差异，对新声明为 0。numerics 有 136 个不同的正常成功实例，其中仅靠默认预算成功的 49 个（下限 48），没有新增 numerics 输入。
+- **验证**（报告值）：生成器 `--check`、377 项 Python 单元测试（2 项因缺 Sage/Giac 跳过）、全部输入两层在声明预算下的两次运行（5,744 个观测一致）、分配与生命周期 12,924 个观测、格式与 Clippy、`cargo test --locked --release` 460 项、`validate.py --functional-only` 34/34（收据 `artifacts/validation/20261013T024445.617252Z/summary.json`，绑定 `796fc8f`）均通过。`cargo test --locked --all-targets` 同样只在无参数的 `advanced_resources` 基准处失败。全量预检由未提交的脚手架驱动（与 `freeze` 相同的两个进程加已提交的 `declare`/`coverage`/`select_cases`），没有在本机跑完整 `freeze`。一次 21 输入的开发冒烟在 macOS `sample` 对未改动的 `ode_stress` 超时处失败，8 输入的重试 COMPLETE；两者都是不具备发布资格的开发归档。
+
+余量最紧的档位是 `field-factor` 5 次（87.7k–89.3k / 100k）与 `msolve` 4 变量（约 76k）；将来若 work 计量变化，这些档位会以声明差异的形式暴露。runner 成本随之上升：输入增加约 9.5%，Callgrind 案例从 18 增至 30，每例 180 秒上限。**六组热点缺口并未关闭**：没有 Callgrind 图，没有 Linux 上的冻结与采集，Sage/Giac 未执行；T01/T02 保持 IN PROGRESS。
+
+## cas/P06/T07：参考证书存储（源码侧）
+
+分支 `feat/reference-certificate-import`，在 `d87d2bc` 之上六个本地提交：`dc1f24b`、`91d0490`、`1b3f297`、`40d6b76`、`66f9474`、`7be9ecf`；不改 Rust。本记录复核了提交与 `test_reference_certificates.py`（39 项通过），其余按子 agent 报告转述。
+
+- **存储**：`scripts/reference_certificates.py` 提供 `export`、`verify`、`audit-import`。存储 schema 为 `casxi.reference-certificate-store.v1`，各表项以其规范 JSON 的 SHA-256 为键，加载时重算全部标识并拒绝未知字段，因此条目无法携带计时。查找键 `casxi.reference-certificate-key.v1` 含套件、输入、层次、契约、精度、预算、结果类别、引擎、引擎身份（版本、运行时、可执行文件、已加载原生库或已安装包内容、Sage 镜像）、适配器与验证器身份。
+- **接入**：advanced 与 basic/core 两个采集器已接入，`freeze` 接受 `--reference-store` 和 `prefer|require|ignore` 模式。命中时不启动外部引擎，但验证器仍对 Casxi 的两层答案核验；命中的引擎不进入该案例的 `plan.engines`，没有诊断、迭代数、时钟校准、原生进程或样本，批次数与轮换由剩余引擎推导。未使用存储的归档不含新字段，校验不变。审阅器从归档重算每个身份、键与查找，拒绝占用计时位的存储项、以 UNSUPPORTED 存储项支撑的单元以及 `require` 归档中的计算项。
+- **未接入**：**matrix 采集器完全没有接入**——其计划、导出、审计与成本模型要求每个请求五个引擎齐全并按批整体轮换，逐单元替换会破坏轮换规则；命名了导入的 matrix 索引会被拒绝，矩阵参考仍然每次重算。因此这还不是“通用”导入器。
+- **实际运行过的端到端检查**：本机没有 COMPLETE 的 Linux 研究归档，`v03-integration` 下的真实归档均为 FROZEN，只读取未修改（其后这些本地展开件已按清理决定删除，GitHub 上保留至 2027-01-09）。对它们默认导出被拒绝；`--allow-ineligible` 导出 5,531 条并全部标为不合格，在 macOS 上按设计不可能命中。本机 macOS 的开发归档上：advanced 6 输入 `require` 模式 12/12 命中、`references.json` 逐字节相同、原生进程 132 → 72；`prefer` 模式 12 命中加 4 个未命中计算；core 归档导出为合格的 90 条，带存储重新采集 90/90 命中，原生行 28,800 → 14,400，证书相同，重放与 `audit-import` 通过。
+- **验证**（报告值）：新测试 39 项与 17 个相关既有测试文件通过；格式与 Clippy 通过；`validate.py --functional-only` 首次在 `release-build` 的 900 秒单命令超时处失败（当时同机还在跑导出演练），重跑 34/34 通过，收据 `artifacts/validation/20261013T024001.832604Z/summary.json` 绑定 `7be9ecf`；本地链接检查与 `git diff --check` 通过。
+- **未运行或不确定**：没有生成具备发布资格的 advanced 存储；basic 范围的命中采集未执行；完整的 `release_capability_evidence.audit` 未在含存储项的真实归档上运行；Sage/Giac 证书的导入只有伪造身份的单元测试；执行预算链未带存储项运行；`reference-study.yml` 新增的两个可选输入未被执行。包身份包含带 venv 路径 shebang 的控制台脚本，venv 迁移后查找会是过期而非命中。
+
+T07 保持 IN PROGRESS：缺 matrix 接入，缺一份真实完成的 Linux 研究归档上的导出与命中验证。
+
+## Repository 盘清理
+
+用户要求“清理 repository 盘删掉不需要的数据、构建对象和工作树”。清理前逐项清点了目录大小、各工作树的分支/合并/同步/未提交状态与被忽略内容，并检查了使用该盘的进程。可用空间由 0.98 GiB 升至 50.07 GiB（119 GiB 的卷已用 58%）。
+
+未经询问直接执行的只有可再生或已结束且无独有内容的对象：
+
+| 范围 | 动作 | 回收 |
+| --- | --- | ---: |
+| calculator | 删除 `v03-integration/target` 与主 checkout `repos/casxi-cas/target` 两份构建缓存，删除前登记其中 CLI 可执行文件的 SHA-256 | 6.99 GiB |
+| calculator | `git worktree remove` 已合并且干净的 `casxi-cas/release-ci-baseline`（detached `v0.2.0`，只含 target）与 `casxi-build/cas-features`（`docs/cas-nonlinear-modeling` 已在 main） | 0.27 GiB |
+| calculator | 删除 `pi5-os-lite-setup` 中展开的系统镜像；先核对其 SHA-256 等于 `.img.xz` 解压结果，压缩包保留 | 2.87 GiB |
+| code | 移除 25 个已合并、与上游同步、干净且被忽略内容仅为依赖/缓存的工作树（self-website 7、homelab 12、homelab-build 5 等）；3 个未合并 agent 工作树只删 `node_modules` 与 `.next`；主库的 `.next`、`test-results`、`.cache` | 8.99 GiB |
+
+其余三项先向用户列出再按其选择执行：
+
+- **退役工作树归档只留源码与清单**：`archives/retired-worktrees/20261011T205300Z` 中 19 个 CAS 项的 `payload/artifacts`、`payload/.venv`、`preserved-target` 等 55 个目录共 23.81 GiB 被删除，归档由约 24 GiB 降至 147 MB。`source.bundle`、源文件清单、快照、Git 暂存边界、未提交补丁以及 `payload/` 中的源码保留。**P02–P05 历史实验的原始计时样本与旧可执行文件因此不可恢复**，相关历史记录中指向这些原件的路径不再存在；结论仍以各历史记录为准。归档目录内新增 `REDUCTION-20261013T030537Z.md` 说明缩减，原 README 未改写。
+- **删除可重新下载的 CI 展开件**：`v03-integration/artifacts` 下 strict 38135554829 与 7 份 monitor 的本地展开共 5.29 GiB。删除前用 GitHub API 回读，8 份 Actions artifact 均未过期，保留至 2027-01-09；重新下载命令写在清理收据里。失败证据留存包 `failed-evidence-retention-20261011` 与各次审阅的小原件、metadata 目录保留。该工作树现为 1.6 GiB。
+- **homelab-build 已合并工作树的私有证据压缩归档后移除**：11 个工作树的 `progress/workstreams/*/private` 打成 `code/archives/homelab-worktree-cleanup-20261013T030537Z/*.private.tar.gz`，逐成员从归档重读并与逐文件清单（SHA-256、大小、权限）比对通过后才移除工作树。这些证据多为已压缩内容，5.69 GiB 只压到 5.42 GiB，这一项实际回收很少。
+
+明确没有动的：`casxi-system` 主 checkout（约 32 GiB，其 `artifacts` 与 `work` 在清理期间仍被另一会话写入）、四个 casxi-system 形式化工作树（其中 `lean-wait-refinement` 7.1 GiB）、`casxi-build/kernel-formal-roadmap`、仍在使用的 `nonlinear-modeling`（四个 0.4 工作树共用其 `.venv`）、所有未合并/未发布分支的工作树、有未提交改动的工作树、一个被锁定的 agent 工作树，以及各仓库中失效的 worktree 登记。分支未删除，远端未改动。
+
+收据：`projects/calculator/archives/disk-cleanup/20261013T023911Z/` 与 `20261013T030537Z/`，`projects/code/archives/disk-cleanup/20261013T025701Z/`，以及上述 homelab 归档目录内的 `cleanup-result.json`、`SHA256SUMS` 与逐工作树清单。
+
+清理与验证的相互影响：`perf/advanced-combined` / `8ea8b28` 上的首次 `validate.py --functional-only --with-all-references` 恰在归档删除与压缩期间运行，于 `integer-reference-release` 以 300 秒单命令超时失败（收据 `artifacts/validation/20261013T031438.140553Z/summary.json`，SHA-256 `890d055167fd3b552c0cfda561bb7ccadcb4710a28480a217ac85f2e1d77c098`，结果 FAILED，保留）。此前 67 步通过，同一检查的 debug 版用时 23.6 秒。随后直接复跑该检查两次均 PASS（994 个请求），但墙钟分别为 242 秒与 56 秒而 CPU 仅约 4 秒；逐请求计时显示 994 个子进程在候选与基线可执行文件上合计都只有约 4 秒。因此超时来自脚本自身在外置盘上的文件读写被清理 I/O 阻塞，不是数学结果或候选的计算时间；这一判断基于上述计时，没有对 I/O 做直接测量。完整验证在清理结束后重跑，结果另记。
