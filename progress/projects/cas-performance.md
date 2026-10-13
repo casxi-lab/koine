@@ -1,6 +1,6 @@
 # CAS 性能主线：当前状态
 
-- 更新时间：2026-10-12（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。
+- 更新时间：2026-10-12（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。0.4 阶段的性能责任已按 [0.4 性能责任记录](../history/cas/2026-10-12-v04-performance-responsibilities.md) 启动。
 - 定义见 [性能计划](../../plans/cas-performance.md)，负载/实验规则见 [检测与优化方法](../../plans/cas-performance-next.md)，旧别名见 [编号映射](../../plans/cas-id-migration.md)。
 - **最新用户约定与交付**：测试只记录结果，发布由人或 agent 审阅；参考引擎计时不进入每轮 CI。用户明确认为约 4%–6% 的变化不应机械阻断，根 agent 已保留区间、绝对时间和历史失败，接受这些局部成本。主分支 `8705d9665d3c6ed416fe438cd6d3f018dfb6b0c9` 的自然 CI `38230430941`、完整上传原件、源码与报告复算一致；旧 strict 的 primary/basic/core/matrix/advanced 原件、数学与资源审阅已完成。单独发布决定为 QUALIFY，已于 `2026-10-12T11:01:15Z` 新建并回读不可变 `v0.3.0` annotated tag，旧标签不变。高级默认预算拒绝、六组热点缺口和未实现的通用参考缓存导入继续披露；不宣称整个 P06 全覆盖完成。见 [最终原件审阅与发布决定](../history/cas/2026-10-10-v03-integration.md#高级原件审阅完成与-030-发布决定)。
 - **0.3.0 已完成 agent 发布审阅并固定来源标签**，包号和 CLI 一致；以下整合过程为历史记录：已审候选 `0fb719a894ba60dfb3abb0a49cfe15959fc0b3d6` 已通过 PR #2 合入当时的 `main@16fa3b7d1d7cca5a8237ca684c93b25716e6c7c0`，二者 tree 相同；随后 PR #3 的工具修复合入 `0791b79`，PR #4 的执行成本工具修复曾合入 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`；本轮 PR #5 的报告职责修改合入 `6778083f29705fd32978454ce23dd09eeeb06aa0`，随后 PR #6 的原件审阅器修复将 main 更新为 `8705d9665d3c6ed416fe438cd6d3f018dfb6b0c9`；P05 的 primitive-content 分流与预算工具已从 `perf/v03-optimization` 合入。0.2.0 冻结于 `1fb3165`。P04 实测源码仍为 `988dc2d`，组合对照 `6e18830`，原始包号与测量身份保留；版本归属已修正，已在本地集成工作树合入固定后续功能，布局修复后的完整功能验证 `20261011T051032.072880Z` 已 PASS（72 命令，debug/release 各 400 Rust 测试及各 19 组独立参考），最终 Linux 补充报告与发布审阅已完成，限定结论见上方最终记录；历史来源见 [版本修正](../history/cas/2026-10-10-performance-version-03.md) 与 [根验收](../history/cas/2026-10-10-p04-p05-completion.md)。
@@ -35,7 +35,8 @@
 | cas/P03 | COMPLETE | QUALIFIED | 三项工程采用与组合回归完成，T16 PASS，建立最新功能基点上的 116 项新基线；历史 strict 失败和 A/A 证据不足保留，采用不代表所有负载非退化，公共分母仍排除 |
 | cas/P04 | COMPLETE | QUALIFIED | 路径/热点、六个独立原型、采用/拒绝与冻结功能基点上的组合全负载验收完成；交付归属 0.3.0；仅端点复用进入默认，65 项紧 work 拒绝及局部 API/p95 回退保留，见 [根验收](../history/cas/2026-10-10-p04-p05-completion.md) |
 | cas/P05 | COMPLETE | QUALIFIED | 根 agent 接受首轮矩阵优化和精确主分支的组合移交；1,576 请求全量原件/数学、130 成对案例层、资源/生命周期/取消已审阅。rank full p50 约 +8.73% / +2.24 μs 等局部回退明确接受，旧 FAILED 不改写；仅声明主机范围，见 [最终审阅](../history/cas/2026-10-10-v03-integration.md#高级原件审阅完成与-030-发布决定) |
-| cas/P06 | IN PROGRESS | QUALIFIED | 1,312 请求 / 2,624 full/API 层的原件、完整数学证书、时间/分配/资源/取消审阅完成；参考 6,018 supported / 7,102 unsupported 单元明确保留。此次发布接受有范围限制的基准：63 默认预算请求的 126 层拒绝及 6 组热点覆盖缺口仍在，不宣称所有 beta 任务完成。T05–T06 的首轮优化与组合归 0.4，见 [发布范围](../history/cas/2026-10-10-v03-integration.md#高级原件审阅完成与-030-发布决定) |
+| cas/P06 | IN PROGRESS | QUALIFIED | 0.3 已审阅的 beta 基准范围限制保持；0.4 阶段首轮候选实验完成（T05），整合提交 `2203c68` 在 Homelab 的全量自身配对达标（T06 进行中）。六组热点缺口的阶梯语料与默认预算声明已在整合分支，但 Callgrind 未采集（T01/T02）；证书存储缺 matrix 采集器接入与真实归档验证（T07）。整合提交已合入 `main@0d919e7`，见 [0.4 性能责任记录](../history/cas/2026-10-12-v04-performance-responsibilities.md) |
+| cas/P07 | IN PROGRESS | NOT RUN | 0.3 引入的 F24–F31 矩阵与线性代数扩展批次；2026-10-12 立项并开始 T00–T02 的语料、方法清单与采集工具，正式采集、参考支持与审阅尚未执行；详细基准属 0.4、首轮优化属 0.5，见 [0.4 性能责任记录](../history/cas/2026-10-12-v04-performance-responsibilities.md) |
 
 ## 已执行任务
 
@@ -85,14 +86,27 @@
 | cas/P06/T02 | IN PROGRESS | QUALIFIED | 批次 B 的数学/包络与资源证据已审阅；equations、systems 两组热点未齐，63 数值输入在默认预算拒绝而既有扩大预算配对数学核验完成；发布披露限制，不改写默认成功集合 |
 | cas/P06/T03 | COMPLETE | QUALIFIED | 批次 C 的符号分析、整数、ODE、用户函数分层原件/数学/资源及各两规模热点已审阅；支持方法与未支持范围保持，首次优化仍归 0.4 |
 | cas/P06/T04 | COMPLETE | PASS | 固定原引擎/适配器/后端和输入的 6,018 supported 单元完整原始输出重放，7,102 unsupported 单元保留，reference failures 为零；外部计时只供参照，通用历史证书导入器仍未实现 |
+| cas/P06/T05 | COMPLETE | QUALIFIED | 三个首轮候选（二进有理数归一化、截止时间时钟轮询、二进除法与求值点规范化）各自独立分支并在运行前登记目标；Homelab runner 上一次性完成 A/A 与四组成对比较，五组契约变化均为 0，三个候选与组合全部达标：numerics 组中位比 0.199，全体 full 层中位比组合为 0.685，524 个计时案例无一变慢。限定：每档前 2 例的子集（532 个输入）、仅一次运行、无 Callgrind；候选 D 使 integers 组中位比升至 1.010，主套件 `resources` 的跨运行比较约 +1%，留待 T06 复核；未作采用决定，见 [运行结果](../history/cas/2026-10-12-v04-performance-responsibilities.md#homelab-运行结果与候选结论) |
+| cas/P06/T06 | IN PROGRESS | QUALIFIED | 整合提交 `2203c68`（三个候选、阶梯语料、证书存储、矩阵扩展工具）完整功能验证 85/85 通过；Homelab 上以新语料全部 1,436 个输入对 `main` 基线做同轮配对：契约变化 0，全体 full 层中位比 0.659，numerics 0.146，无一组高于 1，区间整体高于 1 的案例为 0，峰值字节求和比 0.90。候选据此被接受进入 0.4 候选并留存自身基线；整合提交经 PR #8 合入 `main@0d919e7`（tree 相同）；带参考引擎与 Callgrind 的完整画像基线未采集，依赖的 T01/T02/T07 未完成，见 [全量配对结果](../history/cas/2026-10-12-v04-performance-responsibilities.md#casp06t06整合提交的全量配对结果) |
+| cas/P06/T07 | IN PROGRESS | NOT RUN | 通用参考证书存储、导出与导入在独立分支实现中；尚无真实完成归档的导出验证，未合入、未用于任何正式采集 |
+| cas/P07/T00 | IN PROGRESS | NOT RUN | 八个能力族的覆盖矩阵与方法清单编制中；功能移交 `0c5f0c5`、已发布 `8705d966` 与当前 `main@d87d2bc` 的逐文件差异核对尚未登记 |
+| cas/P07/T01 | IN PROGRESS | NOT RUN | F24–F29 精确矩阵扩展的语料、阶梯与采集工具在独立分支实现中；未做正式采集 |
+| cas/P07/T02 | IN PROGRESS | NOT RUN | F30–F31 数值与稀疏矩阵的语料、阶梯与采集工具在独立分支实现中；未做正式采集 |
 
 P04 的全部有限实验与组合移交已完成，证据见 [根验收与矩阵检查点](../history/cas/2026-10-10-p04-p05-completion.md)。用户已恢复 0.3.0 剩余工作；P05 按精确 stash 身份与恢复说明接续，原暂停记录保留。P06 的原件审阅与限定发布接受已经完成，T01/T02 热点缺口及 0.4 优化仍开放；本轮整合入口见 [0.3 接续记录](../history/cas/2026-10-10-v03-integration.md)。
 
 ## 下一步
 
-0.3.0 的原件审阅、agent 发布决定和来源标签已完成，本条自动接续按用户指令停用。无需为已有小幅回退追加样本或反复重跑 strict；CI 不生成发布结论。
+0.4 的性能责任按 [0.4 性能责任记录](../history/cas/2026-10-12-v04-performance-responsibilities.md) 推进。首轮候选实验（T05）完成；整合提交 `2203c68` 的功能验证与 Homelab 全量自身配对达标，并经 PR #8 合入 `main@0d919e7`（T06 进行中）。尚未完成：
 
-后续工作保留为 P06/T01–T02 的六组相邻规模热点缺口、通用参考证书导入，以及 0.4 的 T05–T06 首轮候选/组合。默认预算拒绝不是成功样本，未支持参考单元不排名；它们已被此次发布审阅明确接受为范围限制，而不是补写成 PASS。新矩阵功能在 0.3 为 alpha，详细基准和优化仍按 0.4 / 0.5 安排。
+1. 参考研究工作流的改造：让它识别 `matrix-extension` 套件、新的 1,436 输入语料与证书存储，并把新套件纳入执行预算与证据容量模型；这是下面第 2、3 项的前提，预计需要在 runner 上迭代。
+2. cas/P06/T01–T02 与 T06 的画像基线：在 runner 上对整合提交重新冻结并采集 advanced 套件（含 Callgrind 的 30 个热点案例与参考引擎），关闭六组热点缺口。
+3. cas/P07/T01–T04：矩阵扩展套件 757 个输入的全量冻结/采集、Callgrind、参考比较与审阅；`release-policy.json` 是否登记八个能力在此阶段决定。
+4. cas/P06/T07：matrix 采集器的证书接入，以及在一份真实完成的 Linux 研究归档上的导出与命中验证。
+5. 候选 D 在通用整数/有理数路径上约 1% 回退的成因复核；更快的多精度 GCD 与 QIR 留作后续候选。
+6. 0.4 候选的 RC 与发布审阅：上述性能责任收口并在精确候选上完成两条主线的审阅之后才评估。
+
+用户已许可在 Homelab 上运行实际性能测试，本轮为此推送了 `ci/advanced-pair-study` 与 `perf/v04-integration` 两个分支并触发两次工作流；用户随后决定合并，整合分支已经 PR #8 合入 `main`；标签、发布与 Linear 同步仍需单独授权。默认预算拒绝不是成功样本，未支持参考单元不排名；0.3 发布接受的范围限制在收口前继续有效。
 
 所有临时 reader/reviewer/resize/cleanup 均已按 actual UID 清理；本轮未重复性能采集、未删除更多原件。旧 strict 的原件仍在 PVC，完整临时展开不冒充长期备份，新 main 的完整 Actions 原件已核验，但未额外做 runner 销毁后的 PVC reader。协调记录推送及 PR #2 合并已获用户明确批准，先前自动审批拒绝保留为历史；执行结果以远端 PR 回读为准，不再作为当前授权待答边界。实际标签与审阅证据见 [最终记录](../history/cas/2026-10-10-v03-integration.md#高级原件审阅完成与-030-发布决定)。
 
