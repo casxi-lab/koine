@@ -1,10 +1,13 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-12（America/Los_Angeles）；新增 [审计清单与并发协议](../history/system/2026-10-11-audit-protocols.md)，仍为未接入目标的部分范围；既有 [Go/依赖参考与启动数据](../history/system/2026-10-11-go-startup.md)；既有运行时主机参考、并发准入契约与 E03 测量基础，六次同镜像 Pi 5 冷启动通过，见 [运行时与通道记录](../history/system/2026-10-11-runtime-foundations.md)。`system/M06/T00–T05` 已按既定顺序完成当前单核基础服务门，八次新候选 Pi 5 冷启动、十六轮回归及更新/关机恢复 PASS；M06 为 COMPLETE / QUALIFIED，限定栈最坏界 NOT_PROVEN，见 [恢复验收](../history/system/2026-10-11-service-recovery.md)。
-- 内核形式化已列为持续主目标，以独立编号的形式化里程碑序列 system/V00–V06 与 M00–M14 功能路线并行；采用 Lean 4 + Charon/Aeneas 的实现证明主线，V06 将提案、独立规格、依赖追踪与功能准入纳入开发；Verus 比较仅保留历史，真实等待状态已通过同包源码精化与组合验收，见 [架构契约](../../docs/architecture/kernel-formal-verification.md)、[ADR-0008](../../docs/decisions/0008-kernel-formal-verification.md) 和 [首阶段记录](../history/system/2026-10-11-kernel-formal-baseline.md)。M14 的设备端 Lean/Lake 能力保持独立。
+- 更新时间：2026-10-13（America/Los_Angeles）；[运行时与审计 checkpoint](../history/system/2026-10-13-runtime-audit-checkpoint.md)已通过 system PR #2 合入远端 main `75dd5e1`，整体 QUALIFIED。M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED，继续优先收敛。完整工具回归有两项形式化适配错误，required/feature 门未通过，不把 checkpoint 记为审计结案或形式化验收。
+- 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
+- 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
 - 里程碑/任务定义的唯一来源：[System 计划](../../plans/system.md)；外部 ID 与同步边界：[Linear 登记](../linear.md)。
-- 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。当前远端 main 已经用户批准，通过 [system PR #1](https://github.com/erthoaers/casxi-system/pull/1) 合入至 `2d64c78516779885d8200a4d5fe02430372b5b2f`；合并树与撤销 CI 后的候选 dbfe3c8 一致。该合并不关闭尚未完成的新工具资格、完整 required/feature 或 `system/V00/T02`、`system/V00/T04`、`system/V00/T05`，精确记录见 [停止点与合并](../history/system/2026-10-12-formal-validation-stop-point.md#用户批准后的-main-合并)。
+- 已验收轮询基线：本地 `feat/platform-services@1a9d45ddf118391e1e4596c6b7bae9fe18dd633c`；747 Rust/5 固件/493 Python、九种构建和五次 QEMU PASS，限定栈 QUALIFIED、最坏界 NOT_PROVEN。精确 RP1 EL0 候选三次独立网络冷启动、六轮既有回归、正常交接及故障隔离 PASS，见 [RP1 网络实机验收](../history/system/2026-10-11-rp1-netboot.md)。该次发布记录为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`。本次源码 checkpoint 已经 [system PR #2](https://github.com/erthoaers/casxi-system/pull/2) 合入远端 main `75dd5e11f82a89ba935534de4648a03dbfad9b9e` 并回读；本地已同步相同源码树。该合并不授予新的实机或完整形式化验收。
+- 内核形式化已列为持续主目标，以独立编号的形式化里程碑序列 system/V00–V06 与 M00–M14 功能路线并行；采用 Lean 4 + Charon/Aeneas 的实现证明主线，V06 将提案、独立规格、依赖追踪与功能准入纳入开发；Verus 比较仅保留历史，真实等待状态已通过同包源码精化与组合验收，见 [架构契约](../../docs/architecture/kernel-formal-verification.md)、[ADR-0008](../../docs/decisions/0008-kernel-formal-verification.md) 和 [首阶段记录](../history/system/2026-10-11-kernel-formal-baseline.md)。M14 的设备端 Lean/Lake 能力保持独立。
+- 形式化既有 main 合并：已于既有记录经用户批准，通过 [system PR #1](https://github.com/erthoaers/casxi-system/pull/1) 合入至 `2d64c78516779885d8200a4d5fe02430372b5b2f`；合并树与撤销 CI 后的候选 dbfe3c8 一致。该合并不关闭尚未完成的新工具资格、完整 required/feature 或 `system/V00/T02`、`system/V00/T04`、`system/V00/T05`，精确记录见 [停止点与合并](../history/system/2026-10-12-formal-validation-stop-point.md#用户批准后的-main-合并)。
 
 - 已验收中断基线：本地 `c8a091f63be6227c43aa78ac1636ed6591158aa2`；767 Rust/5 固件/496 Python 及完整软件门 PASS，同一镜像三次独立网络冷启动、27 次捕获/24 次消费/3 次故障丢弃 PASS。M04/T06 与 M06/T03 的既定单核范围结案，限定栈仍 QUALIFIED / 最坏界 NOT_PROVEN，见 [RP1 中断验收](../history/system/2026-10-11-rp1-interrupts.md)。T04 的后续文件/块服务验收见下文。
 
@@ -19,8 +22,8 @@
 | system/M04 | IN PROGRESS | QUALIFIED | 有限探针、完整内核/RAM/cache、内部 PCIe 与 RP1 BAR/SYSINFO、GPIO17/27 临时回环均有三次冷启动通过；RAM 限边界采样，UART/RP1 EL0 交接及设备 IRQ 已通过；T07 板级诊断未完成 |
 | system/M05 | COMPLETE | QUALIFIED | T00–T11 既定单核范围完成，软件门及新候选三次实机冷启动/六轮完整回归 PASS；追踪/溢出与真实计数器入口通过。限定栈审查 QUALIFIED、最坏界 NOT_PROVEN；PERF-01 完整物理比较及 SMP 另验 |
 | system/M06 | COMPLETE | QUALIFIED | T00–T05 既定单核范围完成；EL0 服务/驱动/持久文件与有界更新恢复通过软件及实机门。八次新冷启动、五处断电、两次正常关机 PASS；栈最坏界 NOT_PROVEN，通用包分发、SMP/完整运行时另验，见 [恢复验收](../history/system/2026-10-11-service-recovery.md) |
-| system/M07 | IN PROGRESS | QUALIFIED | T00 新增 19 源包/索引及原始接口/测试/依赖输入清单，Go 上游 API 检查通过；初始线程 CRT/C 程序与静态 TLS 已通过 QEMU/Pi 5；完整审计、授权堆/sysroot/std 与通用应用入口仍开放 |
-| system/M08 | IN PROGRESS | QUALIFIED | T00 补充 123 文件/603 处 unsafe、汇编与布局义务，执行/预算/确认回收协议通过主机测试；尚未迁移真实共享状态或启动次核 |
+| system/M07 | IN PROGRESS | QUALIFIED | 初始 CRT/TLS、授权堆、newlib 分配／所选数学／格式化／文件／标准流及正常／立即退出通过模拟和 Pi 5；初始 C sysroot 双次重建一致。初始线程 Rust std 集合／文件／流／时间及 C++ 容器／析构通过；C++ sysroot 的 1,694 文件重建一致。完整审计、一般入口、独立 SDK 和 Go 切片仍开放 |
+| system/M08 | IN PROGRESS | QUALIFIED | 143 项静态、186 文件/911 处词法清单；固定域调度/预算/停止/ASID 复用与[预创建共享线程整组回收](../history/system/2026-10-12-parallel-threads.md) 已验；[Pi 5 固定映射四核](../history/system/2026-10-12-pi5-smp.md) 三次冷启动通过。动态运行时创建、完整竞争/共享撤权与板级应用负载仍开放 |
 | system/M09 | PLANNED | NOT RUN | 文档、作业与 GUI 桥接；实现/运行验收未开始 |
 | system/M10 | PLANNED | NOT RUN | POSIX/GNU、shell 与 Linux 兼容；实现/运行验收未开始 |
 | system/M11 | PLANNED | NOT RUN | 动态装载与插件；实现/运行验收未开始 |
@@ -71,10 +74,15 @@
 | system/M06/T03 | COMPLETE | PASS | 已支持单核 UART/RP1 普通驱动在 EL0，唯一 owner/正常交接、通知权限、设备 IRQ、故障停机/排空/永久隔离及回收通过；[三次网络冷启动](../history/system/2026-10-11-rp1-interrupts.md)。栈 QUALIFIED、未启用 DMA，首次 DMA 的隔离/一致性/引用排空仍为前置门 |
 | system/M06/T04 | COMPLETE | PASS | [持久文件与块服务验收](../history/system/2026-10-11-persistent-files.md)：独立 EL0 文件/SD/VirtIO、15 次真实 QEMU 块启动、10 次 Pi 5 冷启动与 20 轮既有回归；六处断电、在途故障/取消/损坏及有界容量门通过。栈 QUALIFIED；不外推 Pi 5 DMA、缓存开启卡、SMP 或通用文件系统 |
 | system/M06/T05 | COMPLETE | PASS | [服务恢复验收](../history/system/2026-10-11-service-recovery.md)：版本化包/文档及权限分离，实际 ELF 健康确认/失败回退，五处断电后的字节恢复，保存→停算→排空→power-ready；26 次恢复模拟、八次新 Pi 5 冷启动。栈 QUALIFIED，不外推任意包安装或整机升级 |
-| system/M07/T00 | IN PROGRESS | QUALIFIED | 19 组固定源/索引、原始接口/测试清单、Go TestCheck 及 Rust 49 包/113 边离线依赖视图通过；语义关系、配置后的传递依赖与 target/CRT/sysroot 仍开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
-| system/M07/T01 | IN PROGRESS | QUALIFIED | [原生 CRT 初始线程验证](../history/system/2026-10-11-native-crt.md)：实际 EL0 C、参数快照、静态 TLS、构造/析构、两个 main 的定时抢占与回收，通过三配置九次 QEMU 和三次 Pi 5 冷启动；授权堆、sysroot、服务 I/O 与一般入口仍开放 |
-| system/M08/T00 | IN PROGRESS | QUALIFIED | 111 项静态与 123 文件/603 处 unsafe/汇编清单、所有权/锁序/发布/预算契约、8 项协议测试通过；语义迁移/同步适配/弱内存及多核未验，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
-| system/M14/T00 | IN PROGRESS | QUALIFIED | Python/Lean 固定源码、10 个外部库和 leantar 71 包/128 边锁闭包及三平台依赖视图通过；实际目标配置、完整许可/测试关系和 PAL 语义审查开放，见 [审计与协议](../history/system/2026-10-11-audit-protocols.md) |
+| system/M07/T00 | IN PROGRESS | QUALIFIED | [resolver 1 与主机构建提供者审查](../history/system/2026-10-13-runtime-audit-checkpoint.md)已补；完整传递提供者、有效生成配置、嵌套许可和接口／测试仍开放，静态候选测试选择尚需受控离线 Cargo 对照 |
+| system/M07/T01 | IN PROGRESS | QUALIFIED | 初始 CRT/TLS、授权页面／newlib 堆、共用原生启动已验；CRT break 容量对齐既有八页授权，内核配额不变；[C stdio／标准流与退出](../history/system/2026-10-12-native-stdio.md) 接入真实服务、16 KiB 栈及回调／析构／刷新，模拟与 Pi 5 通过；[新增线程元数据准入](../history/system/2026-10-12-thread-admission.md) 已绑定预算并保留进程资源；[共享页表双线程](../history/system/2026-10-12-thread-groups.md) 已在单核验证独立栈／TLS／完整上下文和整组回收；[标量三线程创建／join／退出](../history/system/2026-10-12-thread-api.md) 在单核实际运行，首线程退出保留进程权限，准入失败不留半成品；[预创建线程跨核执行](../history/system/2026-10-12-parallel-threads.md) 已验，动态并行创建仍开放；完整审计、一般应用入口和独立 SDK/sysroot 仍开放 |
+| system/M07/T02 | IN PROGRESS | QUALIFIED | [newlib 分配器](../history/system/2026-10-11-native-libc.md)、[所选数学／浮点环境](../history/system/2026-10-12-native-math.md) 和 [C 格式化／文件／标准流](../history/system/2026-10-12-native-stdio.md) 已运行于 EL0 并完整回收；[初始线程 Rust std](../history/system/2026-10-12-native-rust.md) 的集合／文件／时间及退出已验；[C++ 容器／析构](../history/system/2026-10-12-native-cpp.md) 已验；Go 及 T01 一般入口前置门仍开放 |
+| system/M08/T00 | COMPLETE | PASS | [当前本地并发审计关闭](../history/system/2026-10-13-concurrency-scope-closure.md)：二十份完整源码及实际调用组合审查，涵盖 scalar ABI、串口入口、SMP 持续路径和支持的 feature/bin/镜像生产组合；83 个旧开放项有具名解析。143 静态／911 unsafe 库存用于查漏，不代替语义论证。第三方运行时审计仍属 M07/M14；新增并行准入前须更新契约，未授予一般运行时或实机验收 ；[合并等待状态差异复核](../history/system/2026-10-13-runtime-audit-checkpoint.md)与二十份绑定通过，当前本地范围结论保留；完整证明门另列未通过 |
+| system/M08/T01 | IN PROGRESS | QUALIFIED | [集成多核](../history/system/2026-10-12-integrated-smp.md) 已验；新增 [EL1/EL2 平台绑定与 Pi 5](../history/system/2026-10-12-pi5-smp.md)，1/2/4 核、两种 TCG、启动失败与持续进展通过；固定映射 CPU0 连续轮询控制台，次核独立 IRQ/计时/WFI。T00 当前源码契约已关闭；本任务完整验收按当前推进顺序及自身依赖复核，checkpoint 合并不关闭剩余范围 |
+| system/M08/T02 | IN PROGRESS | QUALIFIED | 固定域迁移/通知、[标量等待](../history/system/2026-10-12-parallel-ipc.md)、[可复用停止](../history/system/2026-10-12-reusable-stops.md) 和 [类别/线程预留](../history/system/2026-10-12-parallel-reservations.md) 已验；[饱和后预留进展](../history/system/2026-10-12-parallel-saturation.md) 57 个成功周期通过；[已送达调用的并行转借](../history/system/2026-10-12-parallel-lending.md) 76 条全撤回。[运行中借用者停止](../history/system/2026-10-12-remote-borrower-stop.md) 13 次原生取消通过；[捕获后 SVC 竞争](../history/system/2026-10-12-scalar-stop-races.md) 13 次通过；[共享根四线程](../history/system/2026-10-12-parallel-threads.md) 的原子数据/完整上下文/迁移已验；动态创建、多条 teardown 和完整竞争仍开放 |
+| system/M08/T03 | IN PROGRESS | QUALIFIED | [终止域逐核回收](../history/system/2026-10-12-parallel-retirement.md)、[锁外初始化与原子发布](../history/system/2026-10-12-domain-publication.md) 已接入；[实际换绑与再次回收](../history/system/2026-10-12-parallel-reuse.md) 验证 72 个新代次私有域，保留父／类别预算；[共享进程整组回收](../history/system/2026-10-12-parallel-threads.md) 已验，全部兄弟停止与引用排空后才释放。任意共享撤权与完整终态并发仍开放 |
+| system/M08/T04 | IN PROGRESS | QUALIFIED | [固定映射四核前置](../history/system/2026-10-12-pi5-smp.md) 三次网络冷启动通过，实际 FDT/SMC/EL2、每核计时、缓存/栈及 192 次 SGI、9 次长回显通过；T03 完整门、板级应用调度与并发回收未闭合 |
+| system/M14/T00 | IN PROGRESS | QUALIFIED | [线程／元数据／主机构建辅助审计](../history/system/2026-10-13-runtime-audit-checkpoint.md)已补。CPython 34 模块／146 组语义已对应，255 必需模块未映射；Lean 1,230 来源／139 家族／132 测试记录；完整目标配置、解释器 PAL、包安装与原生扩展／提供者依赖、许可和测试仍开放，源码映射不等于目标运行 |
 | system/M14/T01 | IN PROGRESS | QUALIFIED | 真实 Python 同源样例、Lake 原生构建/运行/任务/子进程、证明公理检查与错误证明拒绝通过；不含完整应用库集/资源压力，目标机 NOT RUN |
 | system/V00/T00 | COMPLETE | PASS | [形式化契约](../../docs/architecture/kernel-formal-verification.md)、独立 wait 规范/投影及实际源码边界已核对；安全/活性/硬件/二进制义务分别登记，证明外层仍开放 |
 | system/V00/T01 | COMPLETE | PASS | 原 wait core required 门已在最终三目标门中按自身工具身份重跑，13 项关键义务/36 个定理审计通过；新增 REF/OW 分别由 V05/V06 验收，CI/整核未验，见 [最终收据](../history/system/2026-10-11-proof-development.md)；历史门控/源变异证据保留 |
@@ -98,26 +106,132 @@
 
 | 实验 | 已有结果与尚缺范围 |
 | --- | --- |
-| E01 | 有界串行模型、单核共享等待与生命周期门通过；双核交错、弱内存与 SMP 集成未完成 |
-| E02 | 单核同步预算门通过；新增严格跨核预留/结算/转借/债务协议主机测试，尚未接入并发调度；严格总账与每核额度包实测对照未完成 |
-| E03 | schema 3 分解计费/空闲/控制器时间；固定 16 字节同镜像 8 次 A/A 与 8 次新 A/B 冷启动 PASS，比较均 INCONCLUSIVE，未采用优化；50 ms 周期主导，完整载荷/批量/负载和环境观测仍开放，见 [计时与实机结果](../history/system/2026-10-11-audit-protocols.md) |
-| E04 | 停止/失效/排空协议通过 576 对四核确认顺序与失败/陈旧确认测试；未执行真实 shootdown 或并发页表回收，方案对照未运行 |
-| E05 | 本次真实 CAS 四 worker 只作为 std 依赖消费者；不代表 Job arena/worker 缓存或目标分配器性能验收，独立 CAS 性能状态见 CAS 项目页 |
-| E06 | Pi 5 1/2/4 核与真实 CAS/UI 满载交互尚未运行；用户确认已有 HDMI 显示器和键盘/鼠标，后续再接线验收 |
-| E07 | 真实 Rust/C/C++/Go/Python/Lean/Lake/CAS 主机参考及固定原始接口清单通过；Go 上游 API 检查通过，完整语义/传递依赖审计、Linux 程序与设备本地编译/运行/检查仍开放 |
+| E01 | 有界串行模型、单核等待/页面门，以及固定映射 1/2/4 核发布与执行观察通过；[停止邮箱](../history/system/2026-10-12-reusable-stops.md) 补充并发发布/复用主机测试及原生重复停止。新增 [Pi 5 固定映射四核](../history/system/2026-10-12-pi5-smp.md) 三次物理启动/持续进展；[共享线程执行及主机故障/取消组合](../history/system/2026-10-12-parallel-threads.md) 已补；[所选发布／停止／唤醒审查与 GIC 顺序反例](../history/system/2026-10-12-concurrency-review.md) 已补，原生整组强制终止、完整交错和弱内存仍开放；[启动／每核／回收语义审查](../history/system/2026-10-13-audit-coverage.md) 仅补源码论证，无新硬件成绩 |
+| E02 | 单核同步预算、跨核统一父账本及原类别预留已验；[固定域饱和进展](../history/system/2026-10-12-parallel-saturation.md) 57 个周期通过。[固定嵌套并行转借](../history/system/2026-10-12-parallel-lending.md) 已验；[远端借用者停止](../history/system/2026-10-12-remote-borrower-stop.md) 已验有限标量循环；[捕获后 SVC 竞争](../history/system/2026-10-12-scalar-stop-races.md) 已验；[共享线程组](../history/system/2026-10-12-parallel-threads.md) 保留整组退出后的父/类别消耗；一般作用域、更多终态交错与每核额度包性能对照仍开放 |
+| E03 | 本阶段暂缓；schema 3 分解计费/空闲/控制器时间；固定 16 字节同镜像 8 次 A/A 与 8 次新 A/B 冷启动 PASS，比较均 INCONCLUSIVE，未采用优化；50 ms 周期主导，完整载荷/批量/负载和环境观测仍开放，见 [计时与实机结果](../history/system/2026-10-11-audit-protocols.md) |
+| E04 | [实际 ASID 换绑](../history/system/2026-10-12-parallel-reuse.md) 已验：18 次模拟、72 个替换域遍历全部接纳核并再次回收；同一最终源码另有首代回收与既有回归；[共享进程回收](../history/system/2026-10-12-parallel-threads.md) 18 次启动、42 次逐核确认及 420 次失效访问通过。任意共享撤权、完整终态并发及板级并行失效/回收仍开放，方案性能对照未运行 |
+| E05 | 本阶段暂缓；本次真实 CAS 四 worker 只作为 std 依赖消费者；不代表 Job arena/worker 缓存或目标分配器性能验收，独立 CAS 性能状态见 CAS 项目页 |
+| E06 | 本阶段暂缓；Pi 5 1/2/4 核与真实 CAS/UI 满载交互尚未运行；用户确认已有 HDMI 显示器和键盘/鼠标，后续再接线验收 |
+| E07 | 真实 Rust/C/C++/Go/Python/Lean/Lake/CAS 主机参考及固定原始接口清单通过；Go 上游 API 检查及七包许可材料来源核验通过，完整语义/传递依赖审计、Linux 程序与设备本地编译/运行/检查仍开放；新增 [Go 配置和所选语义](../history/system/2026-10-12-go-configuration.md)，不计原生 Go 运行或完整语义审计；[Rust 配置与原生切片](../history/system/2026-10-12-native-rust.md) 和 [C++ 配置／切片／独立重建](../history/system/2026-10-12-native-cpp.md) 已验，完整许可／语义闭包仍开放；[引擎配置／熵接口探针](../history/system/2026-10-13-engine-configuration.md) 仅补源审计，未开放目标引擎能力；新增 [Unicode 许可修正与 Lean 实测映射](../history/system/2026-10-13-audit-coverage.md)，完整依赖／语义审计仍未关闭；[Cargo／CPython／Lean 源码契约](../history/system/2026-10-13-upstream-source-contracts.md)新增固定输入和实际测试对应，不授予原生执行或整体审计关闭；[构建链、命令和 I/O 契约](../history/system/2026-10-13-command-io-audits.md)补充精确来源、实际测试选择及独立复核，M07/M14 完整审计与原生执行仍开放 |
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
 
+以下既有检查点保留当时源码、验证和执行边界；其中旧合并顺序只描述当时安排，当前授权以本页“下一步”和 System 计划为准。最新 [checkpoint](../history/system/2026-10-13-runtime-audit-checkpoint.md) 已合入 main `75dd5e1`：1,023 Rust／6 ignored、14 次 QEMU 与二十份并发绑定通过；2,037 项 Python 回归有两项形式化适配错误，完整 required/feature 未验收。
+
+system `47fe4c7` 完成 [信号、构建钩子与测试提供库审计](../history/system/2026-10-13-signal-hook-provider-audits.md)：1,641 Python 工具测试、五组实际来源核验及 1,165 输入提交绑定通过。CPython 31 模块映射、258 必需模块未映射；M07/T00、M14/T00 继续优先审计，M08/T00 当前范围已关闭。该批仅本地提交；当前执行顺序以本页“下一步”为准。
+
+system `7a84da2` 完成 [复制协议与原生提供库审计](../history/system/2026-10-13-copy-native-provider-audits.md)：1,555 Python 工具测试、五组实际来源核验及 1,161 输入提交绑定通过。CPython 29 模块映射、260 必需模块未映射；M07/T00、M14/T00 继续优先审计，M08/T00 当前范围已关闭。仅本地提交，三个审计全部关闭后先合并。
+
+system `b7b9b2a` 完成 [依赖配置、所有权与测试来源审计](../history/system/2026-10-13-provider-ownership-audits.md)：1,484 Python 工具测试、五组实际来源核验及 1,159 输入提交绑定通过。CPython 25 模块映射、264 必需模块未映射；M07/T00、M14/T00 继续优先审计，M08/T00 当前范围已关闭。仅本地提交，三个审计全部关闭后先合并。
+
+system `cef468e` 完成 [构建令牌、基础模块与压缩封装审计](../history/system/2026-10-13-foundation-provider-audits.md)：1,419 Python、五组真实来源核验及 1,157 输入提交绑定通过；CPython 23 模块映射、266 必需模块未映射。M08/T00 当前范围 COMPLETE / PASS，M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED；继续审计优先、全部关闭后先合并。仅本地提交，无新内核运行时或实机成绩。
+
+system `2a3fa1b` 完成 [报告一致性修正](../history/system/2026-10-13-build-helper-codec-audits.md#状态复核与报告一致性)：76 项相关测试、268 个固定来源核验及父契约检查通过；输出数量由具名清单产生，当前为 18 个模块已映射、271 个必需模块未映射。三项 T00 状态及先审计后合并顺序不变，仅本地提交。
+
+system `45be521` 完成 [编译辅助、Flit、归档与 CJK 提供库审计](../history/system/2026-10-13-build-helper-codec-audits.md)：1,351 Python、五组实际来源核验、1,153 输入提交绑定通过。M08/T00 当前实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED，继续优先收敛，三项全部关闭后先合并。第一轮输入漂移拒绝记录已保留，最终稳定输入重新全量验证；仅本地提交，无新运行时或实机成绩。
+
+system `1c8ed22`（含 `c34257a`、`f8adf24`）完成 [构建链、Lake 命令与 Python I/O 审计](../history/system/2026-10-13-command-io-audits.md)：1,224 Python、五组实际输入核验、1,151 文件提交绑定通过。Lake 有限命令源码缺口已关闭，原生提供库仍开放；CPython 八模块已映射，281 必需模块未映射。M08/T00 保持 COMPLETE / PASS；M07/T00、M14/T00 尚未关闭，三项完成后先合并。仅本地提交，无新运行时／实机成绩。
+
+system `f678087`（含 `df3b2bd`、`af9c202`、`9a6d736`、`f874691`）完成 [Cargo／CPython／Lean 源码契约整合](../history/system/2026-10-13-upstream-source-contracts.md)：1,124 Python、四组实际审计输入校验、1,144 文件提交绑定通过。M08/T00 保持 COMPLETE / PASS；M07/T00、M14/T00 尚未关闭，先补齐两项再合并。本地工作区干净，无新运行时／实机成绩。
+
+system `e9e2dfd`（含 `9547c50`）完成 [当前本地并发审计关闭](../history/system/2026-10-13-concurrency-scope-closure.md)：二十份记录及 1,136 个提交输入绑定通过，1,018 Rust（6 ignored）／997 Python 通过；独立复核逐项解析 83 个旧开放项，无新增未审当前生产族。M08/T00 COMPLETE / PASS 限当前已启用源码与契约；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。仅本地提交，三项全部完成前不合并、不推进后续实现。
+
+system `3287fbf`（含 `c13bd35`）完成 [本批线程／策略／归档语义审计](../history/system/2026-10-13-thread-policy-archive-audits.md)：1,132 个输入提交绑定、997 Python、十八份并发绑定及六份真实源归档核验通过。911 个库存站点全部有明确归属；安全调用与 feature 组合仍需收口。stage0 配置材料已核验保存；三项 T00 仍 IN PROGRESS / QUALIFIED，仅本地提交，全部关闭后先合并。
+
+system `5cb4d49`（含 `2698649`）完成 [本批启动／串行控制器／引擎审计](../history/system/2026-10-13-boot-serial-engine-audits.md)：1,126 个输入提交绑定、977 Python、十五份并发绑定及真实源归档核验通过。Rust stage0 材料已核验保存；Lean 保留四组、M08 余 30 个库存站点及调用组合待审。三项 T00 仍 IN PROGRESS / QUALIFIED；仅本地提交，无新实机操作，三项关闭后先合并。
+
+system `7178431`（含 `8e02a42`）完成 [本批 Lean PAL／并行控制器审查](../history/system/2026-10-13-pal-parallel-audits.md)：1,118 个输入提交绑定、974 Python、十一份并发绑定和真实源归档核验通过。固定并行 consumer 与诊断值语义已审；Lean 保留五组未闭合范围，Rust bootstrap 提案另存待整合。三项 T00 仍 IN PROGRESS / QUALIFIED；仅本地提交，无新实机操作，三项关闭后先合并。
+
+system `18bc712`（含 `f30d8aa`、`5a01e37`）完成 [本批存储恢复／GNU 配置审查](../history/system/2026-10-13-storage-replay-audit.md)：1,116 个输入提交绑定、1,018 Rust（6 ignored）、946 Python、十份并发绑定、VirtIO 构建／Clippy 与完整持久存储模拟通过；两项快照重放错误已修复。三项 T00 仍 IN PROGRESS / QUALIFIED；仅本地提交，无新实机操作，先完成三项再合并。
+
+system `5c7a27f`（含 `1ef604c`、`da11a28`、`2b0fb4b`、`f567c41`）完成 [本批种子／Lean／所有权审查](../history/system/2026-10-13-seed-lean-ownership-audits.md)：1,114 个输入提交绑定、938 Python、九份并发绑定、85 项服务主机测试与 12 组独立 SMP 模拟通过；修复 probe 构建接口。三项 T00 仍 IN PROGRESS / QUALIFIED；仅本地提交，无新实机操作，合并门保持关闭。
+
+system `1b4c2c0`（含 `309530e`、`c907b3d`）完成 [本批构建工具／包管理／预算设备审查](../history/system/2026-10-13-build-packaging-concurrency.md)：1,097 个输入提交绑定、1,016 Rust／6 ignored、843 Python、目标构建及两轮 QEMU 转移回归通过。修复回复终态时钟同步，三项 T00 仍 IN PROGRESS / QUALIFIED；本地提交、工作区干净，未合并／推送，无新实机操作。
+
+system `63c0124`（含 `ac15fd8`、`b418219`）完成 [本批运行库与资源审计](../history/system/2026-10-13-provider-resource-audits.md)：1,084 个输入提交绑定、1,014 Rust／最终 800 Python、目标构建及两轮 QEMU 转移回归通过；首次工具超时保留并在原条件复核。三项 T00 仍 IN PROGRESS / QUALIFIED；本地提交，未合并／推送，无新实机操作。
+
+system `14bc023`（含 `6c72ed2`、`f5934ff`）完成 [本批有限审计修正](../history/system/2026-10-13-audit-coverage.md)：1,063 文件提交绑定，756 Python、配置探针、Lean 主机执行、许可包装与源码关系检查通过；无新固件／实机成绩。三项 T00 仍 IN PROGRESS / QUALIFIED，本地提交，未合并／推送。
+
+system `d336d54` 新增 [有条件并发审查与 GIC 顺序检查](../history/system/2026-10-12-concurrency-review.md)：五条所选路径论证绑定 26 个输入；完整文件摘要不等于完整语义审查。1,047 文件提交绑定，1,009 Rust／最终 730 Python、主机 lint／格式及错序反例通过；首次符号工具超时保留，时限未变的独立及全量复核通过。生产固件未修改，无新 QEMU／实机结果；M08/T00 及 E01 完整范围保持开放。
+
+system `403ef15` 完成 [预创建共享根线程跨核执行与整组回收](../history/system/2026-10-12-parallel-threads.md)：1,043 文件提交绑定，1,009 Rust／718 Python、35 次 QEMU 通过。四线程共享原子数据，保持独立完整上下文；全部兄弟停止/结算、全核失效确认及引用排空后整组回收，累计预算保留。首次最终读取 IRQ 断言失败已保留并修正。限定栈 QUALIFIED、最坏界 NOT_PROVEN；动态跨核创建、原生整组强制终止与一般共享撤权仍开放。本批无实机操作，Pi 5 仅构建验证。
+
+system `87b3b59` 完成 [Pi 5 固定映射四核验证](../history/system/2026-10-12-pi5-smp.md)：1,034 文件提交绑定，1,003 Rust／714 Python、61 次 QEMU 与同镜像三次 Pi 5 网络冷启动通过。主核连续串口轮询、次核 WFI、实际 SMC/EL2 启动和全核 IPI 已验；首次回显截断失败保留，修正后9次96字节回显全部通过。限定栈 QUALIFIED、最坏界 NOT_PROVEN。T04 完整负载、共享根 SMP、一般撤权/回收和运行时适配仍开放；最后 OFF 已发送。
+
+system `5ad45c7` 完成 [原生线程创建与退出等待](../history/system/2026-10-12-thread-api.md)：1,027 文件绑定、997 Rust／704 Python、最终采用 17 次模拟启动通过。单核三线程通过标量权限接口创建、join、抢占与回收，首线程退出后仍可创建兄弟，创建开销计入调用者调度片。限定栈 QUALIFIED、完整最坏界 NOT_PROVEN；一次 QEMU 清理超时保留，原条件重跑通过；一般运行时适配、共享根 SMP 和 Pi 5 四核仍开放，本批无实机操作。
+
+system `6887c59` 完成 [实际 ASID 换绑与替换域执行](../history/system/2026-10-12-parallel-reuse.md)：1,001 文件绑定、977 Rust／675 Python、35 次模拟通过。72 个替换域采用新物理映射，保留累计预算并再次完整回收；任意共享撤权、完整竞争和 Pi 5 四核继续开放，本批无实机操作。
+
+system `94bcddd` 完成 [新域初始化与原子发布元数据](../history/system/2026-10-12-domain-publication.md)：996 文件绑定，977 Rust／669 Python 和最终 13 次模拟回归通过；失败保留、预算准入与旧身份拒绝已验。新 API 的实际换绑执行和板级 SMP 另验，本批无实机操作。
+
+system `261245c` 完成 [页面预留基础](../history/system/2026-10-12-page-reservations.md)：990 个提交文件绑定，966 Rust／669 Python 与 13 次模拟回归通过；唯一工作包支持锁外初始化和失败保留。原生新域发布与 ASID 复用尚未验收。
+
+system `34af4ff` 完成 [终止域逐核失效与分阶段回收](../history/system/2026-10-12-parallel-retirement.md)：988 文件提交绑定，960 Rust／669 Python、最终 26 次模拟通过。184 次确认、736 次旧地址故障与精确回收已验；ASID 换绑、动态域及板级多核仍开放，本批无实机操作。
+
+system `4e2014d` 完成 [标量事件保留与捕获后停止竞争](../history/system/2026-10-12-scalar-stop-races.md)：980 文件绑定，955 Rust／665 Python、46 次模拟通过；17 次精确停止及 92 条转借全部结算。一般 teardown、回收与 Pi 5 四核继续开放，本批无实机操作。
+
+system `1d6242d` 完成 [运行中借用服务的远端停止](../history/system/2026-10-12-remote-borrower-stop.md)：979 文件绑定，954 Rust／664 Python、42 次模拟通过；13 次远端取消和 76 条转借回收通过。一般标量事件交错、回收与 Pi 5 四核继续开放，本批无实机操作。
+
+system `84c4774` 完成 [已送达调用与原调用者预算的并行转借](../history/system/2026-10-12-parallel-lending.md)：975 文件提交绑定，954 Rust／661 Python、42 次模拟通过；19 次转借启动的 76 条关系全部撤回。原生脚本在最深服务返回后取消；运行中远端借用者的停止整合仍开放，本批无实机操作。
+
+system `c136032` 完成 [普通额度饱和后的预留任务进展](../history/system/2026-10-12-parallel-saturation.md)：965 个提交文件绑定，943 Rust／658 Python、36 次模拟通过；57 个成功周期各有控制和后台实际执行。初始未完成周期单列计数；并行转借、一般竞争和回收仍开放，本批无实机发布或测试。
+
+system `151775b` 完成 [跨核类别与线程 CPU 预留](../history/system/2026-10-12-parallel-reservations.md)：961 个提交文件绑定，943 Rust／654 Python、最终 25 次模拟通过。原类别计费、共同周期和实际超支保留已接入固定域，持续饱和进展／并行转借仍开放；本批无新实机发布或测试。
+
+system `06e6883` 完成 [可复用跨核停止邮箱](../history/system/2026-10-12-reusable-stops.md)：953 个提交文件绑定，936 Rust／651 Python、最终 25 次模拟通过。36 次远程停止包含 24 次恢复及 12 次最终取消；未发布新实机镜像。CPU 预留／并行转借与安全回收仍开放。
+
+system `5ecfb39` 完成 [固定域跨核标量 IPC 与等待](../history/system/2026-10-12-parallel-ipc.md)：950 个提交文件绑定，932 Rust／651 Python、33 次模拟及三次 Pi 5 CPU0 冷启动通过。实际等待结果在结算后交接，旧回复拒绝、控制等待容量和后台抢占已验；所有映射保留，T02 整体及 T03/T04 仍开放。
+
+system `563cd3f` 完成 [原生 C++ 初始线程标准库](../history/system/2026-10-12-native-cpp.md)：941 个提交文件绑定，927 Rust／648 Python、四次最终源码模拟及五次 Pi 5 冷启动通过；1,694 个 sysroot 文件独立重建一致。容器、析构、授权文件／流、OOM 恢复和退出回收已验；完整库／审计、一般入口、Go 和 SMP 继续开放。
+
+system `1d0ddac` 完成 [原生 Rust 初始线程标准库](../history/system/2026-10-12-native-rust.md)：929 个提交文件绑定，927 Rust／638 Python、四次最终源码模拟及五次 Pi 5 冷启动通过。std 集合、受权文件／流、单调时间、TLS 析构及三种退出路径已验；新配置不开放多线程 Rust，栈最坏界与完整审计仍未闭合。
+
+system `d551c3b` 完成 [原生 C 标准流与退出](../history/system/2026-10-12-native-stdio.md)：894 个提交文件绑定，927 Rust／614 Python、33 次模拟及五次 Pi 5 冷启动通过。实际 newlib 文件／标准流、正常退出／立即退出和死亡接收者输出排空已验；一般入口、完整语义审计、其余标准库切片与 SMP 继续开放。
+
+system `293cc6a` 完成 [共用原生启动与内存授权](../history/system/2026-10-12-native-admission.md)：884 文件提交绑定，918 Rust／609 Python、33 次模拟及四次 Pi 5 冷启动通过。真实 no_std 文件客户端的参数页失败回滚、授权堆、文件调用和完整资源排空已验；C stdio／标准流、一般 SDK、完整审计及 SMP 仍开放。
+
+system `a52816c` 完成 [授权文件适配子范围](../history/system/2026-10-12-file-adapter.md)：878 文件提交绑定、918 Rust／609 Python、33 次模拟与四次 Pi 5 冷启动通过；真实 no_std EL0 文件消费者、阻塞服务停止和既有恢复回归已验。C 语言 I/O、一般入口、完整标准库及 SMP 仍开放。
+
+system `7f9107a` 完成 [C 数学与浮点环境子范围](../history/system/2026-10-12-native-math.md)：871 文件提交绑定、905 Rust/609 Python、15 次模拟与四次 Pi 5 冷启动通过；所选上游对象重建一致。限定栈仍 QUALIFIED，完整标准库及 SMP 不由本范围关闭。
+
+system `a3e1b38` 完成 [固定域运行中跨核取消](../history/system/2026-10-12-remote-cancellation.md)：905 Rust／608 Python、31 次模拟通过，866 个提交文件一致；停止凭据来自实际上下文返回，旧请求不匹配后续线程。映射保持固定；实机与 T03/T04 未验收。
+
+system `94e43bf` 完成 [跨核工作通知](../history/system/2026-10-12-work-notifications.md)：903 Rust／606 Python、31 次模拟通过，864 个提交文件一致。持久工作标记与 IRQ/WFI 排序已接入；新 Pi 5 镜像硬件 NOT RUN，TFTP 仍保留上次已验收镜像。
+
+system `84726cd` 完成 [固定域跨核分派](../history/system/2026-10-12-parallel-dispatch.md)：900 Rust／606 Python、33 次模拟和六次 Pi 5 CPU0 冷启动通过，862 文件提交一致。实际四域迁移与父账本结算已接入，地址空间全部固定保留；T02/T00 整体仍 IN PROGRESS / QUALIFIED，目标 IPC/取消竞争和 T03/T04 未验收。
+
+system `820c8ea` 完成 [GIC 目标与跨核通知](../history/system/2026-10-12-ipi.md)：889 Rust／602 Python、36 次模拟和 504 次通知交换通过，852 文件提交一致。新 Pi 5 制品硬件 NOT RUN；下一步接入共享对象管理、实际 EL0 调度与累计预算。
+
+system `c214bb6` 完成 [完整内核固定映射多核启动](../history/system/2026-10-12-integrated-smp.md)：883 Rust／598 Python、51 次模拟与六次 Pi 5 CPU0 冷启动通过；849 文件提交一致。M08/T01 的通用固定映射启动子范围通过，任务仍 IN PROGRESS / QUALIFIED，等待 T00 完整审查闭合；下一步 IPI、短事务共享调度与累计预算，跨核回收门前维持固定映射。完整 M08 保持 IN PROGRESS / QUALIFIED。
+
+system `c9dfbe2` 完成 [本核定时器与 IRQ 路由迁移](../history/system/2026-10-11-local-irq-state.md)：883 Rust/591 Python、九次模拟与六次 Pi 5 冷启动通过；838 文件提交一致。该批次保持 CPU0；后续 GIC 权限拆分见上条，完整 M08 保持 IN PROGRESS / QUALIFIED。
+
+system `7069790` 完成 [七包引擎许可输入核验](../history/system/2026-10-11-engine-notice-inputs.md)：15 项相关测试、实际固定源审计及 837 文件提交核对通过；明确材料缺口为 0，原始文件名缺口保留 7，完整 E07／M14 语义审计仍开放。本次未改内核，运行候选保持下列验收版本。
+
+system `8cad106` 完成 [持续内核本核执行／故障状态迁移](../history/system/2026-10-11-local-execution-state.md)：883 Rust/584 Python、19 次单核模拟、三次 Pi 5 冷启动和六轮实机回归通过；834 文件提交一致。活动记录、完整上下文、usercopy 与精确故障槽归本核所有；定时器/GIC/路由和共享管理器仍需推进，M08 保持 IN PROGRESS / QUALIFIED。
+
+system `1e30500` 完成 [CPU 本地返回与上下文子范围](../history/system/2026-10-11-cpu-continuations.md)：883 Rust/584 Python、36 次多核模拟、缓存开关回归及三次 Pi 5 单核冷启动通过；831 文件提交一致。生产 CPU0 共用新汇编；持续内核后续迁移见本页首项，M08 继续 IN PROGRESS / QUALIFIED。
+
+system `c50a9d2` 完成 [有界元数据事务子范围](../history/system/2026-10-11-metadata-transactions.md)：883 Rust/584 Python、36 次多核模拟与缓存开关各两轮原生回归通过，828 文件提交一致。整体 QUALIFIED；生产仍为独占 Controller，未共享管理器，未新增 Pi 5 上板范围。
+
+system `3f83135` 完成 [固定映射多核启动子范围](../history/system/2026-10-11-smp-startup.md)：36 次模拟、880 Rust/584 Python、单核入口与两轮完整原生回归通过；824 文件的提交验收一致。整体 QUALIFIED，M08/T01 尚未完成持续内核接入，新 Pi 5 多核 NOT RUN。
+
+system `4b3642b` 已完成 [授权私有页面机制](../history/system/2026-10-11-private-pages.md)，包含失败失效时保留记账及真实 C 读写/退出回收；其后的 newlib/字节 break 和初始 C sysroot 见下列新记录；完整标准库环境仍待实现。
+
+system `6996087` 已完成 [初始 C 库子切片](../history/system/2026-10-11-native-libc.md)，810 个已提交文件与验证输入一致；包含九次模拟/三次实机冷启动及 142 个 C sysroot 文件的独立重建一致性，不关闭完整 M07 或实际 SMP。
+
+### 形式化既有验证与边界
+
 两条固定候选 `verify/lean-wait-refinement@dc00047`、`verify/formal-main-integration@e1d424c` 的 hosted attempt 2 均已费用取消，完整 required/feature 未验收；dc 本地 full feature 也已因 OW 10,800 秒目标预算超时而 REJECTED。两条远端保留全部叶子及负例记录，本地最后 OW-NEG-14 被中断，不能拼接跨次证据补齐验收，详见 [停止点与归档](../history/system/2026-10-12-formal-validation-stop-point.md)。按最新指令，本轮 workflow 已禁用、远端保护恢复原先无保护状态，候选的 CI 配置和事件入口已撤销；103 项本地回归与实际 main 元数据检查通过。CI/runner 后续统一且只考虑自托管，不以未配置 CI 单独阻塞合并。本地证明要求保留；build PR #4 规范发布及历史保护部署/撤销不能替代 system 精确候选验收。
 
-本地 `fix/formal-wait-editor@e28c2c1` 已保存隔离与工具复核修复，但新 qualification、seal 和完整门未验收；后继 `feat/formal-scope-migration@ae7048a` 的 103 项针对性测试与 METADATA_ONLY 通过，真实 adapter 全空，没有新增证明覆盖或正式范围释放。两者已随 CI 撤销提交 `dbfe3c8cb777c190b50806ed8fb11641a8e09618` 同步现有 system PR #1；PR 为 draft/CLEAN、检查列表为空，未合并，不能继承旧候选的资格与验收。ae7048a 的独立普通回归已通过 851 项 Rust、84 项协议/ELF 测试和 QEMU 1 boot/2 cycles（另 6 项 fixture ignored），仅为普通回归，formal_acceptance=false。
+本地 `fix/formal-wait-editor@e28c2c1` 已保存隔离与工具复核修复，但新 qualification、seal 和完整门未验收；后继 `feat/formal-scope-migration@ae7048a` 的 103 项针对性测试与 METADATA_ONLY 通过，真实 adapter 全空，没有新增证明覆盖或正式范围释放。当时两者已随 CI 撤销提交 `dbfe3c8cb777c190b50806ed8fb11641a8e09618` 同步现有 system PR #1；当时 PR 为 draft/CLEAN、检查列表为空，未合并，不能继承旧候选的资格与验收。ae7048a 的独立普通回归已通过 851 项 Rust、84 项协议/ELF 测试和 QEMU 1 boot/2 cycles（另 6 项 fixture ignored），仅为普通回归，formal_acceptance=false。
 
 [Lean 主线与流程落地](../history/system/2026-10-11-proof-development.md) 已完成真实等待提案到本地证明验收：最终 feature 收据 VERIFIED_SCOPED_FEATURE，V05/V06 与 V00/T03 按既定范围关闭。三目标必跑、REF 4/4 与 OW 5/5 实际 Rust 负例、103 项工具单测通过；Rust 主机为 851 passed、6 ignored（既有 Pi 5 固定 DTB/overlay fixture 测试，本轮 NOT RUN），目标/ELF、fmt、host/target clippy 与单 CPU QEMU 1 boot/2 cycles 分别通过。历史对照证据保留原范围，活动双后端工程已可恢复归档。
 
 2026-10-12 续作补齐两个正式证明目录的 Lake 编辑器工程、隔离准备器与 17 项回归，最终三目标 required 重跑及 9 个 Rust 负例通过；最终后端 Lake 烟测通过，后续 GUI 因锁屏未重复。上述完整 feature/Rust/QEMU 成绩保留为前一轮历史输入验收，本次未重跑完整 feature runtime 门；编辑器修复与最新 required 收据见同一流程记录，V00/T02 仍开放。
 
-历史证明基线为 `verify/lean-wait-refinement@cb2a8d7`、build 规范 `2d8a929`；当时的批准、后续提交与 CI 经过见 [批准后推进](../history/system/2026-10-12-formal-continuation.md)，当前执行授权以本页最新停止点为准。system 形式化实现尚未合入 main 或更新功能开发工作树。三目标 required 与真实等待 feature 只绑定本轮候选输入；引用函数体与前次核对主库 `4b3642b` 一致，整个仓库/固件不相同，合并后的集成验收仍开放。新 [unwrap 修复与证明记录](../history/system/2026-10-11-aeneas-unwrap-repair.md) 已确认统一比较 VERIFIED_COMPARISON：两后端分别完成七项契约与四个有效源码负例；这仍是串行独占、64 位、泛型容量的局部引用操作。最终 system 冻结输入由 wait-core、thread-references、object-waits 三目标完整 required 门复验，831 项输入在 feature 执行前后一致；旧收据保留当时输入范围。原 [失败根因复核](../history/system/2026-10-11-aeneas-failure-diagnosis.md)、[双工具对照](../history/system/2026-10-11-formal-backend-comparison.md) 和 [首阶段记录](../history/system/2026-10-11-kernel-formal-baseline.md) 不改写。
+历史证明基线为 `verify/lean-wait-refinement@cb2a8d7`、build 规范 `2d8a929`；当时的批准、后续提交与 CI 经过见 [批准后推进](../history/system/2026-10-12-formal-continuation.md)，当前执行授权以本页最新停止点为准。当时 system 形式化实现尚未合入 main 或更新功能开发工作树；后续 main 合并见本页开头及停止点记录。三目标 required 与真实等待 feature 只绑定本轮候选输入；引用函数体与前次核对主库 `4b3642b` 一致，整个仓库/固件不相同，合并后的集成验收仍开放。新 [unwrap 修复与证明记录](../history/system/2026-10-11-aeneas-unwrap-repair.md) 已确认统一比较 VERIFIED_COMPARISON：两后端分别完成七项契约与四个有效源码负例；这仍是串行独占、64 位、泛型容量的局部引用操作。最终 system 冻结输入由 wait-core、thread-references、object-waits 三目标完整 required 门复验，831 项输入在 feature 执行前后一致；旧收据保留当时输入范围。原 [失败根因复核](../history/system/2026-10-11-aeneas-failure-diagnosis.md)、[双工具对照](../history/system/2026-10-11-formal-backend-comparison.md) 和 [首阶段记录](../history/system/2026-10-11-kernel-formal-baseline.md) 不改写。
 
 system `23714d0` 已完成 [原生 CRT 初始线程子范围](../history/system/2026-10-11-native-crt.md)：真实 C 消费者的 QEMU 与 Pi 5 验证通过，完整 M07/T01 尚未完成。以下保留其他已验范围的定位，不由 CRT 结果替代。
 
@@ -192,28 +306,35 @@ system `70a042a11a8f069cadd44d5a3f1135c78e53c98e` 完成 T05 的版本化输入�
 
 通知、IPC call/receive 与 join 已在固定链接负载中接入同一个单核等待所有者，具备共享身份、进程额度、控制预留和受权用户取消；独立原生注册表仍保留自己的完成语义，旧控制器继续作为回归探针。独立同步配置已提供送达 call 的有界预算转借/优先级传播，仍需受信控制器显式绑定与结算。copy/move 转授、共享页封存、映射撤权排空、每主体节点预约和权限表/IPC 控制预留已通过 T06/T07；QEMU 固定 Device IRQ 已接入原生等待与排空，Pi 5 已支持的 UART/RP1 交接及 GPIO IRQ 投递/排空通过；DMA 排空、一般多对象等待和 reply-receive 组合仍未完成；普通服务不能仅凭原生 call/receive 独立表假定取得共享等待容量。撤权行为按接口契约：显式配置的转授等待/共享映射跟踪原权限，其余已准入操作不因后续 capability close/revoke 自动撤回。固定控制器集成不等同于一般应用生命周期。
 
-SMP、目标机 Rust/C/C++/Go 标准库及 Python/Lean、完整兼容环境与真实 CAS 性能仍无目标运行验收；新增真实主机消费者参考见 [运行时记录](../history/system/2026-10-11-runtime-foundations.md)。线程 TLS 寄存器保存不等于用户态 TLS runtime；单核预算/上下文通过不等于并行与整机性能通过。
+完整 SMP、完整目标机 Rust/C/C++/Go 标准库及 Python/Lean、兼容环境与真实 CAS 性能仍无联合验收；当前仅有上述固定多核探针与初始 C／Rust／C++ 库切片的限定验证；新增真实主机消费者参考见 [运行时记录](../history/system/2026-10-11-runtime-foundations.md)。线程 TLS 寄存器保存不等于用户态 TLS runtime；单核预算/上下文通过不等于并行与整机性能通过。
 
 ## 硬件基线
 
 已确认 Pi 5 8GB、27W 电源、主动散热，Waveshare USB TO TTL (D) / FT232RNL，SH1.0 接专用三针 UART、3.3V TTL 档。历史“官方 Debug Probe”已被实际型号澄清取代。网络启动配置已将 EEPROM 更新为 `2026-09-25 / 1accd6659983613cd104973ce2432da14f1a7682`，新日志的 BL31 为 `v2.6-241-g36761b276`；原已验收负载仍绑定旧固件，不由无卡启动测试推定跨版本重验完成。
 
-Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完成无卡验证，Raspberry Pi OS Lite 卡保留作维护用途。备用 microSD 已经主机准备、装到 Pi 5，并通过 SDIO 身份及缓存关闭 SD 快照实机验收；64 MiB 授权测试区已初始化为 CASXIS01，原 exFAT 暂存格式不再可用。固定介质身份见 [只读验收](../history/system/2026-10-11-sdio-readonly.md)，卡内最近一次验收的程序/文档状态见 [服务恢复](../history/system/2026-10-11-service-recovery.md)，后续不访问卡的通道矩阵、当前 TFTP 候选与结束 OFF 见 [运行时与测量](../history/system/2026-10-11-runtime-foundations.md)；续作仍核对实时状态。操作方法见 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [LCUS-1 控制](../../docs/architecture/pi5-relay-control.md)，精确记录见 [RP1 实机与介质登记](../history/system/2026-10-11-rp1-netboot.md)。
+Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完成无卡验证，Raspberry Pi OS Lite 卡保留作维护用途。备用 microSD 已经主机准备、装到 Pi 5，并通过 SDIO 身份及缓存关闭 SD 快照实机验收；64 MiB 授权测试区已初始化为 CASXIS01，原 exFAT 暂存格式不再可用。固定介质身份见 [只读验收](../history/system/2026-10-11-sdio-readonly.md)，卡内最近一次验收的程序/文档状态见 [服务恢复](../history/system/2026-10-11-service-recovery.md)，当前 TFTP 固定映射四核候选及结束 OFF 见 [Pi 5 四核验证](../history/system/2026-10-12-pi5-smp.md)，旧单核候选见 [跨核等待改动回归](../history/system/2026-10-12-parallel-ipc.md)，此前不访问卡的通道矩阵见 [运行时与测量](../history/system/2026-10-11-runtime-foundations.md)；续作仍核对实时状态。操作方法见 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [LCUS-1 控制](../../docs/architecture/pi5-relay-control.md)，精确记录见 [RP1 实机与介质登记](../history/system/2026-10-11-rp1-netboot.md)。
 
-实机 FDT 的三个 RAM bank 合计 8GiB 减 4MiB 空洞，不推断空洞用途。`system/M04/T05` 完整 RAM 验收制品的可分配/直接映射量为 8,583,925,760 字节；已验 PCIe 链路包为 8,583,901,184 字节；BAR/SYSINFO 包为 8,583,892,992 字节；最新 M05 集成包为 8,583,307,264 字节，各自按精确 ELF/保留区计算。各自的三次启动均验证六个边界页和高地址实际域负载；不是全 DRAM 压测。GPIO/UART 联合候选可分配量为 8,583,159,808 字节且三轮恢复；旧低 128MiB/cache-off/on 结果保留原范围。RP1 EL0 新候选每轮可分配量恢复至 8,583,122,944 字节；一般应用负载、DMA、四核与完整性能仍待各自硬件门。
+实机 FDT 的三个 RAM bank 合计 8GiB 减 4MiB 空洞，不推断空洞用途。`system/M04/T05` 完整 RAM 验收制品的可分配/直接映射量为 8,583,925,760 字节；已验 PCIe 链路包为 8,583,901,184 字节；BAR/SYSINFO 包为 8,583,892,992 字节；最新 M05 集成包为 8,583,307,264 字节，各自按精确 ELF/保留区计算。各自的三次启动均验证六个边界页和高地址实际域负载；不是全 DRAM 压测。GPIO/UART 联合候选可分配量为 8,583,159,808 字节且三轮恢复；旧低 128MiB/cache-off/on 结果保留原范围。RP1 EL0 新候选每轮可分配量恢复至 8,583,122,944 字节；固定映射四核已另验；一般并行应用、跨核回收、DMA 与完整性能仍待各自硬件门。
 
 ## 下一步
+
+按 [本阶段收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 推进；本次 [目标校准](../history/system/2026-10-12-scope-calibration.md) 不改变任务状态或已有验收范围。
+
+1. **按 checkpoint 继续优先审计**：源码已合入 main `75dd5e1`，精确结果见[本批记录](../history/system/2026-10-13-runtime-audit-checkpoint.md)。每批新进展完成适用验证后先提交并推送，再推进其他目标；合并和推送不消除未通过或未运行项。
+2. **继续优先 M07/T00、M14/T00 审计**：补齐选中传递依赖／生成配置／许可／接口与全部测试关系，完整 CPython 生态不缩减；按 [剩余依赖](../history/system/2026-10-13-provider-frontend-audits.md#下一条依赖) 区分已定义的未来实现义务与未知审计项。M08/T00 当前已启用本地源码范围已关闭，合并新增／修改源码和新并发准入前复核所有权／锁序／内存序及调用组合。有限验证、清单或本次合并都不关闭尚余审计。
+3. 完成 M07/T01 一般静态 ELF／SDK 入口和固定 sysroot，补 Rust 独立重建。沿用已验 CRT、堆、TLS、文件／流与退出，让已有 C/Rust/C++ 消费者通过普通应用路径使用这些能力。
+4. 按 [Go 最小机制前置](../../plans/system.md#go-切片的最小机制前置) 补动态线程创建／join、原子用户等待和 VM 生命周期。已有 [共享线程组](../history/system/2026-10-12-parallel-threads.md) 先补原生故障／整组取消：运行中兄弟实际停止、结算后才回收；再接动态路径及共享撤权。E01/E02/E04 以固定操作／交错／失败矩阵补证据，不跨 EL0 持有管理器锁或借用，不让新的有限 profile 替代一般生命周期。
+5. 在这些机制上完成原生 Go 分配／集合／文件／时间／goroutine 与真实服务往返，核对 M07/T02 各语言切片及前置门。完整 M07/T03 和 E07 目标工程继续保持自身范围。
+6. 收敛 M08/T01–T03 后扩展 T04：沿用 [Pi 5 固定映射四核](../history/system/2026-10-12-pi5-smp.md) 的平台结果，将应用调度、迁移／取消及共享映射失效／回收接入同一板级验收负载。每项新增共享路径先通过适用 QEMU；固定映射实机 PASS 不代替这一步。
+7. E03、E05/E06 继续移出本阶段；保留已有基线与未运行边界。完整 POSIX/GNU/Linux、动态库、网络/TLS、桌面及本地 Lean/Lake 按其既有任务交付，不能把这些完整实现偷换成当前 T00 的关闭前置。
+8. `system/M04/T07` 板级诊断、首次 Pi 5 DMA、通用包分发与整机 R05/R06 保持各自前置门。备用卡的既有记录为装在 Pi 5，续作仍核对实时状态；后续存储操作限已登记 CID/GPT 的 64 MiB，沿用 [网络启动](../../docs/architecture/pi5-network-boot.md) 与 [专用继电器](../../docs/architecture/pi5-relay-control.md)。CAS 独立主机画像不被 system 消费者参考替代。
+9. M01 宿主计时与结算诊断继续开放：既有运行时时钟保护及结算断言失败的具体错误值未输出。后续保留原 TCG 配置并记录错误枚举／计数器，定位根因；固定单线程通过不关闭此问题，也不放宽块 I/O 截止。
+
+### 形式化续作约束
 
 形式化随 System 功能进展同步推进；每次变更检查对应 V 任务，需要新的独立证明范围时按后续 V 编号登记，遵循 [滚动扩展规则](../../plans/system.md#随-system-进展滚动扩展)。
 
 1. 沿用 [SYS-WAIT-001](../../docs/proposals/object-wait.md) 和 [证明驱动开发规范](../../docs/governance/proof-development.md)，已保全取消/超时证据并撤销本轮 CI 改动与阻断；CI/runner 统一留后续且只考虑自托管，不作为当前合并前置。本地 required/feature 验收要求保留，CI 配置与实际运行另行安排。V00/T02 的精确候选 CI/main 与 V00/T04 扩展全门仍需实际验收，不能用已有叶子记录关闭。V06 范围迁移检查器已有本地 metadata 实现，真实 adapter、新增覆盖与完整门尚未验收；既有 V06 COMPLETE 仅指历史等待试点。后续按 [SYS-AUTH-001](../../docs/proposals/object-authority-lifecycle.md) 推进 V00/T05 生命周期，V01/T02 共享等待及 V03/T06 真实共享/IRQ 对应保持各自门；硬件、SMP 与二进制分别验收。
-
-2. 按 [既定依赖与实施顺序](../../plans/system.md#依赖与实施顺序) 继续 M07/T00、M14/T00：沿用已通过的真实消费者及固定参考，补齐 POSIX/GNU/UAPI/Go 的逐项 API/测试映射、传递构建/许可证闭包与目标配置；在已通过的初始线程 CRT/参数/TLS/退出子范围上，继续 M07/T01 的授权堆增长/收缩、errno/服务 I/O、一般入口及可重复构建的 target/CRT/sysroot，再接真实标准库切片。主机参考不关闭目标标准库或完整 E07。
-3. 依照 M08/T00 的事务锁/所有权契约，先补齐 unsafe/汇编迁移审查并落实每核上下文、guard 和一致性发布，随后开展固定映射的次核准入；共享分配/动态映射、迁移/预算转借和回收必须依次通过停止与失效确认门。E01/E02/E04 的跨核验证及 Pi 5 1/2/4 核收益、满载交互仍单独验收。
-4. E03 先明确执行、传输与预算等待的分段及测量窗口，再基于同镜像基线预先冻结效应量/方差门，再按总字节、权限与消费逻辑相等的条件开展不同 payload、首次/复用、批量、背压和缓存状态的 A/B。固定 16 字节样本、QEMU icount 和生命周期内的预算等待均不作为 IPC 加速比。
-5. `system/M04/T07` 板级诊断、首次 Pi 5 DMA、通用包分发与整机 R05/R06 继续保持各自前置门。备用卡保持装在 Pi 5，后续存储操作仍限已登记 CID/GPT 的 64 MiB；沿用 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [专用继电器流程](../../docs/architecture/pi5-relay-control.md)。CAS 独立主机画像不被本次 system 消费者参考替代。
-
-6. M01 宿主计时与结算诊断继续开放：本轮记录运行时时钟保护及结算断言失败，具体错误值未输出。后续须保留原 TCG 配置并记录错误枚举/计数器，分别定位根因；固定单线程配置的通过不关闭该问题，也不放宽块 I/O 截止。
 
 ## 证据索引
 
@@ -227,6 +348,60 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 
 - [内核形式化主线与首阶段门](../history/system/2026-10-11-kernel-formal-baseline.md)：system/V00–V04、实际 wait core、工具/硬件可信边界、本地证明门及真实对象提取探测。
 
+- [信号、构建钩子与测试提供库审计](../history/system/2026-10-13-signal-hook-provider-audits.md)：独立测试图、信号语义、完整 hook 提供者、pkg-config 与已加载审计工具绑定。
+
+- [复制协议与原生提供库审计](../history/system/2026-10-13-copy-native-provider-audits.md)：临时文件、复制／类型协议、zstd-sys 稳定绑定和 extras 来源对应。
+
+- [依赖配置、所有权与测试来源审计](../history/system/2026-10-13-provider-ownership-audits.md)：构建辅助测试图、弱引用、zstd-safe 和复制语料的精确对应与开放边界。
+
+- [构建令牌、基础模块与压缩封装审计](../history/system/2026-10-13-foundation-provider-audits.md)：jobserver、CPython 五基础模块、Flit 来源及 zstd wrapper 的固定语义／测试绑定，保留完整审计缺口。
+
+- [生产依赖图、构建前端与提供库审计](../history/system/2026-10-13-provider-frontend-audits.md)：完整所选 Cargo 图、Python build 前端、CaDiCaL 与 codec，对应剩余门和最终提交绑定。
+
+- [上游源码与测试契约](../history/system/2026-10-13-upstream-source-contracts.md)：正式 Cargo 工具、完整 CPython 首组模块及 Lean cache／FFI／共享状态审查，保留剩余门和合并顺序。
+
+- [线程、策略与归档语义审计](../history/system/2026-10-13-thread-policy-archive-audits.md)：完整串行消费者、安全元数据与全部库存站点归属、Lake 六组语义及 stage0 激活配置边界。
+- [启动资源、串行控制器与引擎审计](../history/system/2026-10-13-boot-serial-engine-audits.md)：FDT／服务／等待／IPC 完整核心、URI／工具链语义、stage0 六归档及剩余审计边界。
+- [运行时许可、引擎测试与并发语义审查](../history/system/2026-10-13-audit-coverage.md)：Unicode notice 修正、实际 Lean 测试及十项有条件并发论证，三项审计与合并门保持开放。
+- [有条件并发审查与 GIC 顺序反例](../history/system/2026-10-12-concurrency-review.md)：所选发布、事务、停止和唤醒论证；主机验证与未覆盖前提。
+- [Pi 5 固定映射四核启动](../history/system/2026-10-12-pi5-smp.md)：EL1/EL2 平台绑定、61 次模拟、三次实际四核冷启动及串口轮询修正。
+- [原生线程创建与退出等待](../history/system/2026-10-12-thread-api.md)：单核标量三线程、存活进程权限与创建计费，最终 17 次模拟；清理超时及同条件重跑保留。
+- [共享页表双线程与整组回收](../history/system/2026-10-12-thread-groups.md)：实际 EL0、独立栈／TLS／FP、保留父预算、失效重试及最终 16 次模拟。
+
+- [同进程新增线程的原子准入](../history/system/2026-10-12-thread-admission.md)：拒绝回滚、准确身份／预算绑定、进程资源保留及五次既有模拟回归。
+
+- [Python／Lean 系统接口与测试对应](../history/system/2026-10-12-engine-contracts.md)：17 项固定源码要求、测试前置／禁用／缺口及运行时所有权。
+
+- [ASID 换绑与替换域执行](../history/system/2026-10-12-parallel-reuse.md)：新租约／物理页、全部接纳核实际运行、累计预算与再次回收。
+
+- [普通额度饱和后的预留任务进展](../history/system/2026-10-12-parallel-saturation.md)：19 次饱和启动、57 个有效周期及回归，共 36 次模拟。
+- [跨核类别与线程 CPU 预留](../history/system/2026-10-12-parallel-reservations.md)：共同周期、原类别计费、超支保留与最终 25 次模拟。
+- [可复用跨核停止邮箱](../history/system/2026-10-12-reusable-stops.md)：同线程反复暂停／恢复／取消、迟到确认拒绝及最终 25 次模拟。
+
+- [固定域跨核标量 IPC 与等待](../history/system/2026-10-12-parallel-ipc.md)：真实完成交接、取消／旧回复、33 次模拟与三次 CPU0 冷启动。
+
+- [原生 C++ 初始线程标准库](../history/system/2026-10-12-native-cpp.md)：容器／析构、独立 sysroot 重建、失败诊断和五次 Pi 5 冷启动。
+
+- [共用原生启动与内存授权](../history/system/2026-10-12-native-admission.md)：参数页失败回滚、授权堆、真实文件客户端和四次 Pi 5 冷启动。
+
+- [授权文件描述符与 RPC 完成状态](../history/system/2026-10-12-file-adapter.md)：独立 EL0 文件消费者、丢包边界、恢复回归及 Pi 5 六轮文件验收。
+
+- [运行中跨核取消](../history/system/2026-10-12-remote-cancellation.md)：实际 SGI 停止、CPU/预算保留与后续线程拒绝旧请求。
+
+- [跨核工作通知](../history/system/2026-10-12-work-notifications.md)：持久标记、空闲唤醒、真实定时与工作通知区分。
+
+- [固定域跨核分派](../history/system/2026-10-12-parallel-dispatch.md)：拥有型执行包、迁移、父预算结算与六次 CPU0 回归。
+
+- [GIC 本核接口与共享路由权限](../history/system/2026-10-11-gic-authorities.md)：本核关闭、不可跨核传递权限及六次 CPU0 回归。
+
+- [完整内核固定映射多核启动](../history/system/2026-10-12-integrated-smp.md)：持续入口、独立本核计时、失败保留与 CPU0 硬件回归。
+
+- [字节级堆、初始 C 标准库与可复现 sysroot](../history/system/2026-10-11-native-libc.md)：上游分配器、TLS errno、ELF 边界、142 文件重建一致和三次 Pi 5 冷启动；完整标准库/SMP 边界保留。
+
+- [持续内核每核执行与故障状态](../history/system/2026-10-11-local-execution-state.md)：本核固定记录、精确异常恢复和三次 Pi 5 单核回归。
+- [每核 EL0 返回与实机回归](../history/system/2026-10-11-cpu-continuations.md)：共用 Header、固定多核完整上下文和三次 Pi 5 单核回归。
+- [有界共享元数据事务验证](../history/system/2026-10-11-metadata-transactions.md)：单次事务、IRQ 恢复、独占 Controller 与后续每核状态边界。
+- [固定映射多核启动验证](../history/system/2026-10-11-smp-startup.md)：M08/T01 独立探针、36 次 QEMU 与持续内核/实机边界。
 - [原生 CRT、静态 TLS 与 C 程序实机验证](../history/system/2026-10-11-native-crt.md)：M07/T01 初始线程子范围、固定抢占覆盖、保留失败及后续堆/sysroot 边界。
 
 - [接口清单与并发协议](../history/system/2026-10-11-audit-protocols.md)：来源/测试/依赖输入、unsafe 义务和未接入目标的跨核协议。
@@ -240,6 +415,7 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 
 | 主题 | 保留记录 |
 | --- | --- |
+| 固定 Go 配置闭包、系统语义与测试来源绑定 | [Go 配置审计](../history/system/2026-10-12-go-configuration.md) |
 | SD 快照、EL0 写入与缓存启动边界 | [实现与验证](../history/system/2026-10-11-storage-snapshots.md) |
 | SDIO 只读识别与驱动隔离 | [只读验收](../history/system/2026-10-11-sdio-readonly.md) |
 | 持久存储专用卡、身份与主机校验 | [介质准备](../history/system/2026-10-11-storage-media.md) |
@@ -274,3 +450,5 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 | 缓存物理入口、代码发布、模拟与新候选 | [缓存验证](../history/system/2026-10-09-cached-kernel.md) |
 
 原始日志、源码、测试与收据归 system；本仓历史正文中的旧编号/“当前”只代表当时。编号重排与管理同步没有重跑实现测试；外部同步范围和回读见 [Linear 登记](../linear.md)。
+
+- [授权私有页面与 C 程序堆验证](../history/system/2026-10-11-private-pages.md)：Memory 权限、保留记账、九次模拟/三次实机及上游分配器边界。

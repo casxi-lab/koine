@@ -144,5 +144,31 @@ class PlanningChecks(unittest.TestCase):
                 self.rejects(message)
 
 
+    def test_exact_historical_decision_redirect(self):
+        self.write("docs/decisions/0008-kernel-formal-verification.md", "# ADR-0008：Formal\n")
+        self.write("docs/decisions/0009-native-runtime-providers.md", "# ADR-0009：Runtime\n")
+        self.write("docs/decisions/" + CHECK.DECISION_ALIAS_NAME, CHECK.DECISION_ALIAS_BODY + "\n")
+        root = self.root
+        def check():
+            docs = {p.resolve(): p.read_text().rstrip("\n") for p in (root / "docs/decisions").glob("*.md")}
+            return CHECK.validate_decisions(root, docs)
+        self.assertEqual(check(), [])
+        alias = root / "docs/decisions" / CHECK.DECISION_ALIAS_NAME
+        for text in (CHECK.DECISION_ALIAS_BODY.replace("0009-native", "0008-native"),
+                     CHECK.DECISION_ALIAS_BODY + "\nExtra decision body", "# ADR-0008：Duplicate"):
+            alias.write_text(text)
+            self.assertTrue(any("historical decision alias" in e for e in check()))
+        alias.write_text(CHECK.DECISION_ALIAS_BODY)
+        target = root / "docs/decisions/0009-native-runtime-providers.md"
+        target.write_text("# ADR-0008：Wrong identity")
+        self.assertTrue(any("historical decision alias" in e for e in check()))
+        target.unlink()
+        self.assertTrue(any("historical decision alias" in e for e in check()))
+
+    def test_unknown_decision_alias_cannot_hide_duplicate_identity(self):
+        self.write("docs/decisions/0007-other-redirect.md", "# Redirect\n")
+        self.rejects("decision identities must be unique")
+
+
 if __name__ == "__main__":
     unittest.main()

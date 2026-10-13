@@ -8,7 +8,11 @@ Python 支持与本地形式化编译、运行、检查均为必需交付，不�
 
 开发机 `.venv` 仅用于构建/测试脚本，与设备上的 Python 解释器是两件事。
 
-MicroPython 官方提供嵌入示例和移植接口，可以作为先验证的候选；它的 C 运行时需通过受控 C ABI 适配 Rust 系统。先验证裸机编译、GC 根/栈扫描、堆上限、异常跳转边界、运行停止、I/O 与文件导入，再决定是否采用。不允许 C 异常跳转跨越未设计的 Rust 栈帧；隔离其调用边界。完整 CPython、pip、NumPy/SymPy 兼容性不包含在这个候选承诺中。[MicroPython embedding](https://github.com/micropython/micropython/blob/master/examples/embedding/README.md)、[移植指南](https://docs.micropython.org/en/v1.27.0/develop/porting.html)。
+MicroPython 官方提供嵌入示例和移植接口，可以作为先验证的候选；它的 C 运行时需通过受控 C ABI 适配 Rust 系统。先验证裸机编译、GC 根/栈扫描、堆上限、异常跳转边界、运行停止、I/O 与文件导入，再决定是否采用。不允许 C 异常跳转跨越未设计的 Rust 栈帧；隔离其调用边界。MicroPython 只承担可选轻量运行环境，不能满足或替代 [CAP-13](../product/capabilities.md#文档交互与编程工作台) 要求的完整 CPython 生态。[MicroPython embedding](https://github.com/micropython/micropython/blob/master/examples/embedding/README.md)、[移植指南](https://docs.micropython.org/en/v1.27.0/develop/porting.html)。
+
+完整 CPython 生态是必需目标。固定 CPython 版本和 AArch64 目标配置后，逐项审计全部标准库及可选扩展的依赖，不以裁剪模块关闭完整目标；仅上游明确不适用该平台的接口可标为不适用，并说明原因。必需链路包含 `venv`、`ensurepip`／`pip`、包索引与 TLS／证书、源码包和 wheel 安装、隔离构建及其构建后端、CPython C API／稳定 ABI 与 C/C++ 扩展的动态装载、线程／子进程／同步及资源回收。其他语言生成的扩展还需其实际工具链与运行库依赖。
+
+以 NumPy、SymPy 等真实包作为生态联合验收，覆盖纯 Python 包、原生扩展、数值库依赖、安装／导入／执行和失败回收；这些样例不缩小通用包与扩展机制的完整目标。兼容声明绑定包版本、目标 ABI、构建配置和测试，不能把有限样例通过外推为任意第三方包已兼容。引擎与包审计归 M14/T00，公共 sysroot／标准库／装载与工具链依赖归 M07/T00；未解析依赖、许可和未映射测试均保留为审计缺口，已明确但尚未实现的机制分配给后续实现任务。
 
 形式化模块保留通用适配；Lean/Lake 已纳入明确兼容目标，版本/库集及其他证明引擎仍待选定。接口区分以下能力，每项单独记录支持范围和测试结果：
 
@@ -53,7 +57,7 @@ PAL 先按真实引擎和标准库需要实现以下接口，完整 POSIX/GNU �
 
 | 门 | 目标系统上的实测行为 | 不能代替它的结果 |
 | --- | --- | --- |
-| PY | 真实解释器读取 Python 源文件/用户模块，完成计算与输入输出；异常有源位置，无限循环可停止，堆耗尽可控，重复运行资源回收，GUI 联动与保存重开 | hello-world、主机 `.venv`、模拟 Python 服务或只运行预生成结果 |
+| PY | 真实 CPython 读取 Python 源文件/用户模块，标准库与包/扩展生态满足上述契约；完成隔离环境中的安装/构建/导入/运行与输入输出，异常有源位置，无限循环可停止，堆耗尽可控，重复运行资源回收，GUI 联动与保存重开 | hello-world、MicroPython 子集、主机 `.venv`、模拟 Python 服务或只运行预生成结果 |
 | PF-C 编译 | 选定形式化系统在本机从源码与固定依赖完成所需解析/展开/策略和编译，生成可辨识、可再次装载的产物；语法/类型/依赖错误可定位 | 主机预编译、只做语法着色、仅有证明对象 checker |
 | PF-R 运行 | 装载并运行 PF-C 的声明产物，检查输出/退出、异常、停止和预算；产物与源码/工具链版本对应 | 只生成代码文本、只显示证明项，或在电脑执行后传回答案 |
 | PF-K 检查 | 对声明逻辑与上下文进行证明检查；正确样例接受，错误/损坏样例拒绝，未完成项与公理/假设显式显示；结果绑定源码/依赖/checker 版本 | 程序返回 true、CAS 化简成功、编译成功、无策略报错或排版式 Proof 模板 |
