@@ -87,3 +87,57 @@
 - 候选 T 的目标：全体 full 层中位比 ≤ 0.90。允许回退：任何一组 full 层中位比 ≤ 1.03。契约变化必须为 0。分配计数器应与基线逐项相同。
 - 组合：两个候选分别达标后才评估组合；组合须契约变化为 0，各组 full 层中位比不高于两个单独候选中较好者的 1.05 倍。
 - 结论分三类：达标、未达标、证据不足（A/A 的组中位比偏离 1 超过 3% 时，该组结论记为证据不足）。本机结论只决定候选是否进入整合分支；采用与新基线以 cas/P06/T06 在 Linux runner 上的同轮自身配对为准。
+
+## 候选的功能回归与构建身份
+
+组合分支 `perf/advanced-combined` / `00419fcc5f41f1b05f98df1682a4b6ec3e6211f4` 是工具分支 `acb9a6f` 依次合并候选 D、T 的结果，两次合并均无冲突。在该提交上：
+
+- `cargo test --locked`（debug）与 `cargo test --locked --release` 各 81 个测试目标、475 项通过、0 失败，含 doctest；比基线的 460 项多出候选的 7 + 8 个单元测试。
+- `cargo test --locked --all-targets`（debug）的 80 个测试目标、467 项全部通过，随后在无参数运行 `benches/advanced_resources.rs` 时因该程序的用法断言退出 101。这是 `--all-targets` 把无 harness 的基准程序当测试运行所致；组件的 `validate.py` 使用不带 `--all-targets` 的命令。本轮没有在未改动的基线上复跑该命令以确认其表现相同。
+- 候选各自的 `cargo fmt --all -- --check` 与 `cargo clippy --locked --all-targets -- -D warnings` 通过。完整的 `validate.py --functional-only`、独立参考回归和真实 PTY 尚未在候选或组合上运行。
+
+release 配置的 `advanced_resources` 可执行文件（rustc 1.99.0）：
+
+| 变体 | 源提交 | 计时构建 SHA-256 | 分配插桩构建 SHA-256 |
+| --- | --- | --- | --- |
+| 基线 | `d87d2bc` | `c68e7aefb45ee10e8c5b6bfb40f10e937f32202e341f03f043db85f85a72fed6` | `e1f3baa1c5928c4e57dcf56b73c1c1336115a527446253808744e68d19baaeb7`（自 `acb9a6f` 构建） |
+| 候选 D | `2359e5d` | `4728a6c694e5bf3fdb855f9e4e1aea5f13a67a0da40d6f94ee1cb7cb08ff26bc` | `cf458bf2c37ff035b500b706d97abb566f5e0b78631ed90a733c6a5c9f9a2a14` |
+| 候选 T | `30d05c9` | `6ef4d234efc8d3e5e7d393faf053315e14e7f4747603d7a2c22a7354c0bd6bcf` | `da3606d7e933c7cbfb84b8e057691fd0caaab8d4770be325d19e22b3000a47c9` |
+| 组合 | `00419fc` | `3884a81fd2259e4705cdf2baca98531f71ba96e17f8616bf6d96e99c755aa79c` | `2cdba6b7bd1a8ebd18495a8bac2ee24cfbb88f2cc8e31b9755cd46499c870f3f` |
+
+从只改 Python 的工具分支 `acb9a6f` 重新构建的计时可执行文件与在 `d87d2bc` 上构建的基线逐字节相同（同一 SHA-256），说明工具提交不影响被测二进制。这些文件位于本机临时目录，不是长期制品。
+
+## cas/P07/T00：源码差异核对
+
+对功能移交 `0c5f0c57a8cc0754720cf2e5f0fdacac6dfa9e6f`、已发布 `8705d9665d3c6ed416fe438cd6d3f018dfb6b0c9` 与当前 `d87d2bc5b4a7f00fad993b150cde5775557deebc` 用 `git diff` 逐文件比较 `src` 与两个 Cargo 文件：
+
+- 路径含 `matrix` 或 `sparse` 的 37 个源文件中，33 个在 `0c5f0c5` 与 `d87d2bc` 之间完全相同，包括 F24–F31 的 `algebraic_matrix`、`parameter_matrix`、`numeric_matrix`、`sparse_matrix`、`matrix/tools` 及相应环境模块。
+- 有差异的 4 个文件是 `src/matrix.rs`、`src/matrix/elimination.rs` 和新增的 `src/matrix/elimination/guarded.rs`、`integer.rs`，即 P05 采用的基础消元改动；它们在 `0c5f0c5` → `8705d966` 之间引入。
+- 同一区间内变化的共享依赖为 `src/context.rs`、`src/number.rs`、`src/real_roots.rs` 与 `src/real_roots/sign.rs`、`src/factorization/finite.rs` 与 `modular.rs`，以及各自新增的测试文件。
+- `8705d966` → `d87d2bc` 只修改 `command.rs`、`environment.rs`、`environment/encode.rs`、`environment/user/members.rs`、`functions/numerical.rs`、`lib.rs`、`main.rs`、`repl.rs` 和两个 Cargo 文件，并新增 26 个非线性相关文件。
+
+因此矩阵扩展模块自身在三个提交间没有变化，其性能可能受 P05 的消元改动和共享的 number/context 路径影响；本轮候选 D、T 恰好修改 `number.rs` 与 `context.rs`，P07 的测量源码须取整合这些候选之后的提交。这一条只是差异核对，覆盖矩阵与方法清单仍在编制，T00 未完成。
+
+## 预登记补充：第三个候选与资料依据（正式运行之前）
+
+用户随后明确许可“搜索资料、查阅理论和对照参考来寻找优化方案”，并要求此后的项目提交不带 Claude 共同作者行；此前已有的本地提交未改写。正式本机实验此时尚未开始，以下补充与上一节同样在运行前写定。
+
+对两个候选合并后的 `profiling` 构建重新采样，`real_algebraic_alg_compare_013` 剩余的 GCD 样本（约 1,250 个，含被调用者）按最近的 Casxi 调用者归因为：`real_roots::midpoint → number::binary` 的除以 2（两条路径合计约 640），`sign::evaluate → Polynomial::evaluate` 对求值点的重新约分（317），`sign::evaluate` 自身的求值点约分（241）。它们的操作数同样是二进有理数，只是原候选 D 未覆盖除法与这些重新约分的调用点。
+
+| 候选 | 分支 / 提交 | 机制 | 契约 |
+| --- | --- | --- | --- |
+| D2：二进除法与求值点规范化 | `perf/dyadic-division-and-points` / `1206ade5adde540b4b94ee882546cc4b6024d4f4`，在候选 D 之上 | 除数为 ±2 的幂时二进有理数的除法用移位完成（含整数除以 2 的幂）；多项式求值点、根端点、积分端点、多元系数与数值端点的重新约分在分母为 2 的幂时用尾零计数 | 规范形、预检位长界、错误（含除以零）与 work 计费不变 |
+
+候选 D2 把 `number` 模块的单元测试增至 8 个（新增 3,000 组带符号 2 的幂除数与通用商逐项相同、整数折半与除以零的结果和错误不变、规范化等于通用约分），格式检查与 Clippy 通过；计时构建 SHA-256 `b18a3ca3695bb46cc64426eb4949bf57ddc0b2f3ca28df53e0b8bc90f31a06eb`，分配插桩构建 `f77e585bb1120a4c6e96f0f24cc63891b98ba48dec3f3e5507450e781a572240`。
+
+一次探索性筛选以候选 D 为对照、D2 为候选（8 组、每档 1 例、full 层、4 对 × 10 样本，同机仍有其他编译）：54 个成功计时的案例契约变化 0；全体中位比 0.958，alg-compare 0.761，systems 0.898，real_algebraic 0.934，multivariate 0.941，numerics 0.990；区间低于 1 的 32 例、高于 1 的 0 例。
+
+D2 的正式目标：以候选 D 为对照，real_algebraic 组 full 层中位比 ≤ 0.95；允许回退：其余各组 full 层中位比 ≤ 1.03；契约变化必须为 0；峰值字节求和比 ≤ 1.05。组合改为工具分支依次合并 D、T、D2 的 `perf/advanced-combined` / `8ea8b28344c6917484e681dcbfd37ddd9b7183b1`，计时构建 SHA-256 `37ae3624db13d0332e77ae4dc7b37a3712d08d2619b78d9e1229a50e72bbefec`，分配插桩构建 `0fa9a254e1c470c988a6b8b20020985209e0853e8bdb2611faebdf0859abbd69`；原先登记的两候选组合 `00419fc` 不再作为组合对象，其 475 项测试结果只说明当时的提交。正式运行的次序为：A/A、D 对基线、T 对基线、D2 对 D、组合对基线。
+
+资料核对的结论与出处：
+
+- GMP 只在不足 3 个 limb 时使用二进制 GCD，更大的操作数用 Lehmer 算法，再大用 HGCD（[GMP 手册：Subquadratic GCD](https://gmplib.org/manual/Subquadratic-GCD)）。`num-bigint` 对任意长度使用 Stein 二进制 GCD，这与本机采样中 `gcd` 与逐位右移占比高相符。
+- FLINT 的有理数加法只对分母的最大公因子做约分，小操作数内联存储（[FLINT fmpq 文档](https://flintlib.org/doc/fmpq.html)）；Casxi 的 `sum_owned` 已采用同类的分母 GCD 约分，因此本轮没有把它列为候选。
+- 实根区间细化可用 Abbott 的二次区间细化（QIR），在有理数运算下由二分的线性收敛过渡到二次收敛（[arXiv:1203.1227](https://arxiv.org/abs/1203.1227)）。P04 已评估过保区间 Newton 且收益有限，QIR 留作有文献依据的后续候选，本轮未实现。
+
+三个候选合并后的重新采样显示 GCD 已不在 `alg-compare`、`msolve`、`field-factor` 的前列，`multivariate_mfactor_004` 仍有约四分之一样本在 `gcd` 及其移位中。针对一般（非二进）有理数的更快多精度 GCD（机器字快路径加 Lehmer）因此保留为下一轮候选，本轮不实现。上述各次 7 秒 soak 的请求数（基线 → 三候选合并）为：`alg-compare_013` 11,192 → 71,225，`msolve_014` 3,510 → 7,970，`field_factor_000` 5,115 → 11,735，`mfactor_004` 19,325 → 41,886；这是带采样器的吞吐观察，不是成对计时。
