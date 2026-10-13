@@ -54,3 +54,19 @@ cc 1.2.65 的固定上游 commit、24 个 tree 和 97 个 blob 与发行包逐�
 | `artifacts/upstream-audit-integration/20261013T162329.126487Z/summary.json` | `00d79540544ef38e1b3cc15ede0cdadbcf31826baa6031594f23d3ada7fd5ceb` |
 
 继续按原顺序收敛 M07/T00 的其余工具链传递依赖／配置／许可／接口和 M14/T00 的剩余标准库、解释器 PAL 及完整包构建链。已明确但尚未实现的原生验收可列 NOT_RUN；来源、配置或语义仍未知的项目继续作为审计缺口，不能据此提前关闭或合并。
+
+
+## 状态复核与报告一致性
+
+本地提交 `2a3fa1bffaa2228a6df3ab8e4ae95a62a7140760` 修正 CPython 审计报告：旧脚本仍将 `required_native_remaining` 写死为 278，而已审查清单和父契约实际为 18 个已映射模块、271 个未映射必需模块。现在从已校验的具名清单生成数量，并移除两处陈旧的重复叙述；原始收据保留，其旧数量字段不得用于当前状态。
+
+新增端到端回归先复现 `278 != 271`，修正后 76 项相关 Python 测试通过。固定归档的 268 个成员核验 PASS、首尾输入 MATCH；父契约为 CONTRACT_INPUTS_VERIFIED，完整审计仍 INCOMPLETE，目标／上游执行仍 NOT_RUN。此轮未重跑全量 Rust、Python 或 QEMU／实机测试，上一批全量验证继续按原提交与范围引用。
+
+以下路径相对 `casxi-system`：
+
+| 收据 | SHA-256 |
+| --- | --- |
+| `artifacts/python-stdlib-audit/20261013T163513.420511Z/summary.json` | `6eac18cb8b94c1406256ca32eccfbbbf040869841500c775e70590a61d8c0ce4` |
+| `artifacts/engine-target-contract/20261013T163513.920531Z/summary.json` | `dc86f7e88ea1e29414116734ac7b653b98314fa01df3eb3413a7e74071595962` |
+
+当前源码与二十份并发审查输入相对 `e9e2dfd` 未漂移，M08/T00 当前本地启用范围保持 COMPLETE / PASS。M07/T00 的配置、提供库、传递许可与接口／测试闭环，以及 M14/T00 的剩余模块、解释器 PAL、包构建链和原生提供库仍为审计缺口；这次状态校正不关闭任何缺口。继续执行三项 T00 全部完成后先合并源码的顺序。

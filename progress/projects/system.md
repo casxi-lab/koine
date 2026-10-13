@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-13（America/Los_Angeles）；[编译辅助、Flit、归档与 CJK 提供库审计](../history/system/2026-10-13-build-helper-codec-audits.md)已本地提交。M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED，继续优先收敛。三项全部关闭后先合并源码，再推进其他目标。
+- 更新时间：2026-10-13（America/Los_Angeles）；[编译辅助、Flit、归档与 CJK 提供库审计](../history/system/2026-10-13-build-helper-codec-audits.md)及[报告一致性修正](../history/system/2026-10-13-build-helper-codec-audits.md#状态复核与报告一致性)已本地提交。M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED，继续优先收敛。三项全部关闭后先合并源码，再推进其他目标。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
@@ -87,6 +87,8 @@
 | E08 | 仍为独立密钥边界研究提案；本轮未开展、不并入 TLS 验收 |
 
 ## 当前检查点
+
+system `2a3fa1b` 完成 [报告一致性修正](../history/system/2026-10-13-build-helper-codec-audits.md#状态复核与报告一致性)：76 项相关测试、268 个固定来源核验及父契约检查通过；输出数量由具名清单产生，当前为 18 个模块已映射、271 个必需模块未映射。三项 T00 状态及先审计后合并顺序不变，仅本地提交。
 
 system `45be521` 完成 [编译辅助、Flit、归档与 CJK 提供库审计](../history/system/2026-10-13-build-helper-codec-audits.md)：1,351 Python、五组实际来源核验、1,153 输入提交绑定通过。M08/T00 当前实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED，继续优先收敛，三项全部关闭后先合并。第一轮输入漂移拒绝记录已保留，最终稳定输入重新全量验证；仅本地提交，无新运行时或实机成绩。
 
