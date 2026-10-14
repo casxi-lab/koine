@@ -10,14 +10,14 @@ I 域提供"由函数或数据得到数值对象"的一元与低维工具：由�
 
 当前基础以实现仓库的契约文档为准。
 
-- `docs/numerical-evaluation.md`：`RealBall` 是端点为二进有理数的闭区间，`ComplexBall` 是由两个这样的区间构成的矩形，运算逐端点向外舍入；`Precision` 分别保存目标位数、舍入方式、绝对与相对容差、初始与最大保护位、迭代上限。`numerical_root` 在端点异号（或端点恰为根）且整个闭区间上连续的括区内做二分，返回的区间至少含一个根，不声明唯一，也不声明找全。`numerical_integral` 接受有限的有理端点，要求被积函数在整条闭路径上有定义且连续；它用符号求导得到的七次 Taylor 多项式逐单元积分，以八阶导数的区间界控制余项，瑕积分、奇异端点和未判定的分段边界不在其证书范围内。
-- `docs/real-roots.md` 与 `docs/complex-algebraic.md`：有理系数多项式的全部实根与复根，带重数和互不相交的隔离证书。
-- `docs/root-boxes.md`：`certify_root_box` 对有限盒上的方阵实系统给出无根、唯一根或未知三种结论（Krawczyk 算子），`search_root_boxes` 保留完整的二分与收缩树，证书可重放。
-- `docs/nonlinear.md`：从初始点出发的阻尼 Newton 与 Levenberg–Marquardt 局部求根，结果是候选，不证明存在或唯一。
-- `docs/models.md`：模型的导数默认由符号求导得到，差分不会被悄悄替换进来。
-- `docs/orthogonal-matrices.md` 与 `docs/fitting-optimization.md`：精确最小二乘（给出全部极小元）和加权非线性最小二乘。
+- `docs/features/numerics/evaluation.md`、`docs/features/numerics/elementary-enclosures.md` 与 `docs/features/numerics/roots-and-quadrature.md`：`RealBall` 是端点为二进有理数的闭区间，`ComplexBall` 是由两个这样的区间构成的矩形，运算逐端点向外舍入；`Precision` 分别保存目标位数、舍入方式、绝对与相对容差、初始与最大保护位、迭代上限。`numerical_root` 在端点异号（或端点恰为根）且整个闭区间上连续的括区内做二分，返回的区间至少含一个根，不声明唯一，也不声明找全。`numerical_integral` 接受有限的有理端点，要求被积函数在整条闭路径上有定义且连续；它用符号求导得到的七次 Taylor 多项式逐单元积分，以八阶导数的区间界控制余项，瑕积分、奇异端点和未判定的分段边界不在其证书范围内。
+- `docs/features/equations/real-roots.md` 与 `docs/features/algebra/complex-algebraic.md`：有理系数多项式的全部实根与复根，带重数和互不相交的隔离证书。
+- `docs/features/nonlinear/root-boxes.md`：`certify_root_box` 对有限盒上的方阵实系统给出无根、唯一根或未知三种结论（Krawczyk 算子），`search_root_boxes` 保留完整的二分与收缩树，证书可重放。
+- `docs/features/nonlinear/local-roots.md`：从初始点出发的阻尼 Newton 与 Levenberg–Marquardt 局部求根，结果是候选，不证明存在或唯一。
+- `docs/features/nonlinear/models.md`：模型的导数默认由符号求导得到，差分不会被悄悄替换进来。
+- `docs/features/linear-algebra/orthogonal.md` 与 `docs/features/nonlinear/fitting.md`：精确最小二乘（给出全部极小元）和加权非线性最小二乘。
 
-没有的东西同样明确：没有插值或逼近函数对象，没有瑕积分、无穷区间和多重积分的数值入口，没有自动微分，没有序列加速，没有离散变换，也没有任何浮点运算路径（`docs/nonlinear.md` 写明不做隐式的 binary64 转换）。
+没有的东西同样明确：没有插值或逼近函数对象，没有瑕积分、无穷区间和多重积分的数值入口，没有自动微分，没有序列加速，没有离散变换，也没有任何浮点运算路径（`docs/features/nonlinear/local-roots.md` 写明不做隐式的 binary64 转换）。
 
 组织本域的主线是保证等级。现有数值结果要么是严格包络，要么是明确声明"不是证明"的局部候选。本域要加入的许多经典算法只能给出误差估计，引入它们的前提是结果类型按保证等级分开，使估计值无法混入需要证书的计算。
 
@@ -155,7 +155,7 @@ exp(-10^6*(x-1/3)^2) 在 [0,1]          →  真值约 1.7725e-3；15 点 Gauss�
 
 **理论基础**
 
-现有证书求积在每个单元上积分七次 Taylor 多项式，余项不超过 `2·sup abs(f^(8))·H^9/9!`（`docs/numerical-evaluation.md`）。它的严格性来自对整个单元做区间求值，而不是在有限个点上取样。新方法各自解决的被积函数如下。
+现有证书求积在每个单元上积分七次 Taylor 多项式，余项不超过 `2·sup abs(f^(8))·H^9/9!`（`docs/features/numerics/roots-and-quadrature.md`）。它的严格性来自对整个单元做区间求值，而不是在有限个点上取样。新方法各自解决的被积函数如下。
 
 | 方法 | 解决的被积函数 | 核心思想 | 保证等级与理由 |
 | --- | --- | --- | --- |
@@ -171,7 +171,7 @@ exp(-10^6*(x-1/3)^2) 在 [0,1]          →  真值约 1.7725e-3；15 点 Gauss�
 | Monte Carlo | 高维、方差有限 | 样本均值乘体积，标准误 `V·s/sqrt(N)`，收敛阶 `N^(−1/2)` 与维数无关 | `Estimated`；估计的类型是统计标准误，是概率陈述而不是界 |
 | 准 Monte Carlo | 高维且变差有界 | Sobol 或 Halton 低偏差序列；误差受 Koksma–Hlawka 不等式控制 | 未随机化时为 `Heuristic`（界不可计算）；随机化并独立重复后按标准误为 `Estimated` |
 
-两次求积结果相近不能证明准确，现有契约已经写明这一点（`docs/numerical-evaluation.md`）。任何只在有限个点取值的公式都可以被骗过：在全部取样点之间放一个窄峰，两个公式都看不见它，差值为零而真误差任意大（Kahan 1980；Lyness 1983）。上面示例中的窄 Gauss 峰就是这样：最近的取样点离峰中心约 0.036，该处的函数值约为 `exp(−1300)`，远低于任何实用的容差。证书方法对整个单元做区间求值，导数界会"看见"这个峰并强制细分。因此 `Estimated` 与 `Certified` 的结果使用不同的类型。
+两次求积结果相近不能证明准确，现有契约已经写明这一点（`docs/features/numerics/roots-and-quadrature.md`）。任何只在有限个点取值的公式都可以被骗过：在全部取样点之间放一个窄峰，两个公式都看不见它，差值为零而真误差任意大（Kahan 1980；Lyness 1983）。上面示例中的窄 Gauss 峰就是这样：最近的取样点离峰中心约 0.036，该处的函数值约为 `exp(−1300)`，远低于任何实用的容差。证书方法对整个单元做区间求值，导数界会"看见"这个峰并强制细分。因此 `Estimated` 与 `Certified` 的结果使用不同的类型。
 
 双指数变换对内部奇点和强振荡的被积函数会失败，而且此时它的误差估计同样不可靠。无穷区间上的振荡积分把相邻零点之间的积分当作交错级数，再用 I5 的序列加速求和；Filon 与 Levin 方法分别见 Filon（1928）与 Levin（1982）。对解析的被积函数，另一条带证书的路线是 Gauss–Legendre 公式加 Bernstein 椭圆上的界（Johansson 2018）。多维公式见 Genz 与 Malik（1980），准随机序列见 Niederreiter（1992）。
 
@@ -241,7 +241,7 @@ sin(x)/x 在 0                             →  表达式在该点无定义，�
 | 外推差分 | 截断误差 `h^2·f'''/6` 加舍入误差 `ε·abs(f)/h` | 每层两次函数求值 | `Estimated`：估计来自外推表相邻项之差 |
 | 复步法 | 截断误差 `h^2·f'''/6`，没有相减相消 | 一次复数求值 | `Estimated`：三阶导数没有界 |
 
-- 自动微分把函数分解为基本运算的序列并逐步应用链式法则，得到的是该序列的精确导数，没有截断误差（Griewank 与 Walther《Evaluating Derivatives》）。反向模式下，标量函数梯度的运算量不超过函数求值的固定小倍数（Baur 与 Strassen 1983）。输出少输入多用反向，输入少输出多用前向；Hessian 与向量的乘积用"前向套反向"在常数倍成本内得到。稀疏 Jacobian 可按列着色合并方向（Curtis、Powell 与 Reid 1974），现有模型已提供保守的稀疏模式（`docs/models.md`）。
+- 自动微分把函数分解为基本运算的序列并逐步应用链式法则，得到的是该序列的精确导数，没有截断误差（Griewank 与 Walther《Evaluating Derivatives》）。反向模式下，标量函数梯度的运算量不超过函数求值的固定小倍数（Baur 与 Strassen 1983）。输出少输入多用反向，输入少输出多用前向；Hessian 与向量的乘积用"前向套反向"在常数倍成本内得到。稀疏 Jacobian 可按列着色合并方向（Curtis、Powell 与 Reid 1974），现有模型已提供保守的稀疏模式（`docs/features/nonlinear/models.md`）。
 - 中心差分的截断误差随 h 减小，舍入误差随 h 增大；binary64 下最优步长约为 `ε^(1/3)`，只能得到约三分之二的有效位。Richardson 外推用步长 `h, h/2, h/4, …` 的差分值逐列消去 `h^2, h^4, …` 项（Ridders 1982）。在可控精度算术中舍入项可以靠提高工作精度压低，k 阶导数需要的额外位数约为 `k·log2(1/h)`。
 - 复步法没有相减，h 可以取到 `1e-20` 而不损失精度（Lyness 与 Moler 1967；Squire 与 Trapp 1998；Martins、Sturdza 与 Alonso 2003）。前提是函数解析，并且求值中的每个基本运算在复数上都是同一个解析函数的延拓。
 - 取舍：小模型用符号导数，大模型用自动微分，没有符号表示时才用差分或复步法。符号与自动微分两条路径在同一点的包络必须相交，不相交是内部错误。
@@ -308,9 +308,9 @@ x^3 - 3x 在 [-3,3] 的极值      →  局部极大 (-1, 2)，局部极小 (1, 
 
 | 现有入口 | 给出的结论 | 本功能的补充 |
 | --- | --- | --- |
-| `numerical_root`（`docs/numerical-evaluation.md`） | 端点异号的括区内至少有一个根；不保证唯一，不找全 | 不需要括区；给出唯一性证书与无根证书 |
-| `real_roots`、`complex_roots`（`docs/real-roots.md`、`docs/complex-algebraic.md`） | 有理系数多项式的全部根与重数，精确 | 保持为多项式的首选；数值求根只用于不精确的系数或超出精确算法规模的情形，并以精确结果作独立答案 |
-| `certify_root_box`、`search_root_boxes`（`docs/root-boxes.md`） | n 维方阵系统的 Krawczyk 证书与细分覆盖树 | 一维专用：直接接受表达式；区间 Newton 加扩展除法在一维通常比 Krawczyk 算子更紧；增加变号证据与重数上界；叶子状态与覆盖语义沿用 |
+| `numerical_root`（`docs/features/numerics/roots-and-quadrature.md`） | 端点异号的括区内至少有一个根；不保证唯一，不找全 | 不需要括区；给出唯一性证书与无根证书 |
+| `real_roots`、`complex_roots`（`docs/features/equations/real-roots.md`、`docs/features/algebra/complex-algebraic.md`） | 有理系数多项式的全部根与重数，精确 | 保持为多项式的首选；数值求根只用于不精确的系数或超出精确算法规模的情形，并以精确结果作独立答案 |
+| `certify_root_box`、`search_root_boxes`（`docs/features/nonlinear/root-boxes.md`） | n 维方阵系统的 Krawczyk 证书与细分覆盖树 | 一维专用：直接接受表达式；区间 Newton 加扩展除法在一维通常比 Krawczyk 算子更紧；增加变号证据与重数上界；叶子状态与覆盖语义沿用 |
 
 多项式数值求根用 Aberth–Ehrlich 同时迭代：`z_i ← z_i − w_i/(1 − w_i·Σ 1/(z_i − z_j))`，其中 `w_i = p(z_i)/p'(z_i)`，求和遍及 `j ≠ i`；单根处三阶收敛，初值按系数模的 Newton 多边形布在若干圆周上（Bini 1996）。迭代本身没有保证，证书在事后给出：对首一的 n 次多项式和互异的近似值，以 `z_i` 为心、`n·abs(p(z_i))/∏ abs(z_i − z_j)`（乘积遍及 `j ≠ i`）为半径的圆盘之并包含全部根，并且由 k 个圆盘组成的连通分支恰含 k 个根（Smith 1970）。
 
@@ -502,8 +502,8 @@ cas/F18（复包络，以及 π 的有理倍数处的三角函数值）、cas/F1
 
 - 区间路径是默认路径与参考路径，浮点路径是显式选择的加速手段。
 - 类型不互通。浮点结果不能用在要求包络的位置；只有把包络降为估计的向下转换。
-- 候选加验证。浮点结果可以作为候选交给带证书的入口，得到的证书是新的独立结果，现有的"候选根到证书"流程见 `docs/nonlinear-workflows.md`。I4 的 Aberth 圆盘、J3 的"浮点求基、精确验证"是同一模式。
-- 精确转换。一个 binary64 值可以无损地转成有理数，但得到的只是那个浮点数本身，不恢复原本想表示的十进制数或测量误差（`docs/numerical-evaluation.md`）。
+- 候选加验证。浮点结果可以作为候选交给带证书的入口，得到的证书是新的独立结果，现有的"候选根到证书"流程见 `docs/features/nonlinear/root-boxes.md`。I4 的 Aberth 圆盘、J3 的"浮点求基、精确验证"是同一模式。
+- 精确转换。一个 binary64 值可以无损地转成有理数，但得到的只是那个浮点数本身，不恢复原本想表示的十进制数或测量误差（`docs/features/numerics/evaluation.md`）。
 
 **示例**
 

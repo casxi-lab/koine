@@ -8,7 +8,7 @@
 
 电磁学、流体力学、弹性力学和广义相对论课程中最常见的推导都落在本域：球坐标下的 Laplace 算子、通量与环量、度量的 Christoffel 符号与曲率。这些推导手算冗长而易错，是计算设备最能体现价值的场合之一。对库内，[E 域](e-differential-equations.md) 的分离变量需要柱、球坐标下的 Laplace 算子，[C 域](c-symbolic-calculus.md) 的多重积分需要变量替换的 Jacobi 行列式，多变量 Taylor 展开的高阶导数是三阶以上的数组，[Q 域](q-graphics-geometry.md) 的参数曲面使用同一套参数化，[M 域](m-statistics.md) 的密度变量变换使用同一个 Jacobi 因子。
 
-当前基础只有一项，出自实现仓库的 `docs/models.md`：`FunctionModel` 提供 Jacobi 矩阵（每个输出一行、每个变量一列）、梯度（列向量）、Hesse 矩阵、方向导数、笛卡尔散度（要求输入与输出维数相等）和三维旋度，结果是 `FunctionMatrix`、`FunctionExpression` 或新的模型；该契约明确声明不隐含任何曲线坐标约定。除矩阵外，`Value` 没有数组或集合类型（全集文档 X5 的现状）。
+当前基础只有一项，出自实现仓库的 `docs/features/nonlinear/models.md`：`FunctionModel` 提供 Jacobi 矩阵（每个输出一行、每个变量一列）、梯度（列向量）、Hesse 矩阵、方向导数、笛卡尔散度（要求输入与输出维数相等）和三维旋度，结果是 `FunctionMatrix`、`FunctionExpression` 或新的模型；该契约明确声明不隐含任何曲线坐标约定。除矩阵外，`Value` 没有数组或集合类型（全集文档 X5 的现状）。
 
 本域对其他域的依赖比多数域更强，全集文档的前置条件逐项对应如下。结果的可读性取决于 [B 域](b-simplification.md) 的三角化简与范围推理：没有它，球坐标下的结果仍然正确，但停留在未合并的三角有理式和带绝对值的标度因子上。场积分化为累次积分后，求值归 C 域。数组值的存储、限额与计费由 [横切前置工程](x-cross-cutting.md) 的 X5 定义，本域的 H4 只定义其上的数学运算。非对角符号度量的逆与行列式来自 [G 域](g-linear-algebra.md) 的 G1；指标规范化所需的置换群算法来自 [F 域](f-algebra-number-theory.md) 的 F8；逆坐标映射需要 [A 域](a-functions.md) 的 `atan2`（A1），对未指定函数的场求导需要形式函数（A11）。
 
@@ -522,7 +522,7 @@ Riemann 张量度量协变导数的不可交换性：`[∇_μ, ∇_ν] V^ρ = R^
 
 **前置条件**
 
-H1、H4（及 X5）；cas/F16、cas/F25、cas/F32。非对角符号度量的逆与行列式依赖 G1 的无分式消元；现有函数矩阵只有行列式，没有求逆（`docs/matrix-domains.md`）。B1、B2、B9 用于各阶段的化简。含未指定函数的度量（如 `a(t)`、`f(r)`）需要 A11 的形式函数。把测地线方程交给求解器依赖 cas/F37 的数值初值接口或 E 域。H5 是可选的符号前端。
+H1、H4（及 X5）；cas/F16、cas/F25、cas/F32。非对角符号度量的逆与行列式依赖 G1 的无分式消元；现有函数矩阵只有行列式，没有求逆（`docs/features/linear-algebra/matrix-domains.md`）。B1、B2、B9 用于各阶段的化简。含未指定函数的度量（如 `a(t)`、`f(r)`）需要 A11 的形式函数。把测地线方程交给求解器依赖 cas/F37 的数值初值接口或 E 域。H5 是可选的符号前端。
 
 **工程要点**
 

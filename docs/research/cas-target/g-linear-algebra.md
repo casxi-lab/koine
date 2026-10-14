@@ -10,12 +10,12 @@
 
 当前基础以实现仓库的契约文档为准，下面只列与本域衔接的部分：
 
-- `Matrix`（Q）：结构工具、RREF、秩、行列式、逆、行空间、列空间、零空间与左零空间、秩分解、基坐标，以及 `P*A = L*U` 的可复用 LU；稠密整数方阵的行列式使用带准入条件的 Bareiss 内核（`docs/matrices.md`）。
-- `AlgebraicMatrix`、`ParameterMatrix`、`FunctionMatrix`：代数系数的消元与 LU；参数矩阵以多项式或有理函数为系数，提供行列式、求解与秩，后两者返回"带守卫的一般族加例外参数点"，零或一个参数时完整，多参数时显式标记不完整；函数矩阵只有算术、转置、行列式、代入和求导，不支持一般消元（`docs/matrix-domains.md`）。
-- 精确分解与谱：QR、投影、带主元的块 LDL 与惯性、Cholesky、全部最小二乘解（`docs/orthogonal-matrices.md`）；Q 上的特征多项式、最小多项式、不变因子与有理规范形，代数特征值、特征空间、Jordan 形与 Hermitian 谱分解，参数与一般函数不在谱接口之内（`docs/spectral-matrices.md`）；SVD、伪逆与最小范数解（`docs/singular-value-decomposition.md`）；多项式与有理函数求值、`exp`、`sin`、`cos`、主值平方根与对数、常系数初值系统（`docs/matrix-functions.md`）。
-- `NumericMatrix`：LU、QR、Cholesky、实与复 Schur、SVD 在名义问题上复用精确内核，再舍入并对原输入重算残差；名义特征对、阈值秩、条件数分类和带证书的矩阵函数；不提供近似 Jordan 形（`docs/numeric-matrices.md`）。
-- `SparseMatrix`：CSR/CSC 的有理与区间系数、稀疏 LU（不含填充约化排序）、算子树、要求正定证书的 CG、重启 GMRES、单位与 Jacobi 预条件；迭代只接受单个右端项（`docs/sparse-matrices.md`）。
-- 区间根验证：有限盒内的区间 Newton 与 Krawczyk 证书（`docs/root-boxes.md`），其中的 Krawczyk 构件可供本域的验证型线性求解复用。
+- `Matrix`（Q）：结构工具、RREF、秩、行列式、逆、行空间、列空间、零空间与左零空间、秩分解、基坐标，以及 `P*A = L*U` 的可复用 LU；稠密整数方阵的行列式使用带准入条件的 Bareiss 内核（`docs/features/linear-algebra/exact-matrices.md`、`docs/features/linear-algebra/linear-systems.md`、`docs/features/linear-algebra/lu.md`）。
+- `AlgebraicMatrix`、`ParameterMatrix`、`FunctionMatrix`：代数系数的消元与 LU；参数矩阵以多项式或有理函数为系数，提供行列式、求解与秩，后两者返回"带守卫的一般族加例外参数点"，零或一个参数时完整，多参数时显式标记不完整；函数矩阵只有算术、转置、行列式、代入和求导，不支持一般消元（`docs/features/linear-algebra/matrix-domains.md`）。
+- 精确分解与谱：QR、投影、带主元的块 LDL 与惯性、Cholesky、全部最小二乘解（`docs/features/linear-algebra/orthogonal.md`）；Q 上的特征多项式、最小多项式、不变因子与有理规范形，代数特征值、特征空间、Jordan 形与 Hermitian 谱分解，参数与一般函数不在谱接口之内（`docs/features/linear-algebra/spectral.md`）；SVD、伪逆与最小范数解（`docs/features/linear-algebra/svd.md`）；多项式与有理函数求值、`exp`、`sin`、`cos`、主值平方根与对数、常系数初值系统（`docs/features/linear-algebra/matrix-functions.md`）。
+- `NumericMatrix`：LU、QR、Cholesky、实与复 Schur、SVD 在名义问题上复用精确内核，再舍入并对原输入重算残差；名义特征对、阈值秩、条件数分类和带证书的矩阵函数；不提供近似 Jordan 形（`docs/features/linear-algebra/numeric-matrices.md`）。
+- `SparseMatrix`：CSR/CSC 的有理与区间系数、稀疏 LU（不含填充约化排序）、算子树、要求正定证书的 CG、重启 GMRES、单位与 Jacobi 预条件；迭代只接受单个右端项（`docs/features/linear-algebra/sparse.md`）。
+- 区间根验证：有限盒内的区间 Newton 与 Krawczyk 证书（`docs/features/nonlinear/root-boxes.md`），其中的 Krawczyk 构件可供本域的验证型线性求解复用。
 
 与相邻域的分工：整数环和一元多项式环上的 Hermite 形、Smith 形与格约化属于 [F 域](f-algebra-number-theory.md) 的 F4，本域的 G4 只消费其结果；新系数域由 [横切前置工程](x-cross-cutting.md) 的 X1 接入，机器浮点路径由 X6 提供；循环矩阵的数值快速路径使用 I 域 I6 的离散变换；N 维数组与张量属于 H 域；主元判零所需的化简与零判定来自 [B 域](b-simplification.md)。数值稳定性与误差分析的通用参考是 Golub 与 Van Loan《Matrix Computations》和 Higham《Accuracy and Stability of Numerical Algorithms》；跨域通用的工程经验见 [研究总览](../cas-target-foundations.md)。
 
@@ -91,9 +91,9 @@ a[i][j](k) = ( a[k][k](k-1) * a[i][j](k-1) - a[i][k](k-1) * a[k][j](k-1) ) / a[k
 其中 a(0) = A，a[0][0](-1) = 1；最后一个主元 a[n][n](n-1) = det(A)
 ```
 
-于是元素次数随步数线性增长：元素为参数一次式的 6 阶矩阵，交叉相乘到第 5 步时次数为 32，Bareiss 更新的元素次数不超过 6。总量为 `O(n^3)` 次环运算。前向消元完成后，秩是主元个数，行列式是末主元（带换行的符号），线性方程组的解是"分子多项式除以末主元"的形式，等价于 Cramer 法则但不逐个计算行列式。现有 `Matrix` 的整数行列式已经采用这一内核（`docs/matrices.md`），本功能把它推广到多项式和函数系数。
+于是元素次数随步数线性增长：元素为参数一次式的 6 阶矩阵，交叉相乘到第 5 步时次数为 32，Bareiss 更新的元素次数不超过 6。总量为 `O(n^3)` 次环运算。前向消元完成后，秩是主元个数，行列式是末主元（带换行的符号），线性方程组的解是"分子多项式除以末主元"的形式，等价于 Cramer 法则但不逐个计算行列式。现有 `Matrix` 的整数行列式已经采用这一内核（`docs/features/linear-algebra/linear-systems.md`），本功能把它推广到多项式和函数系数。
 
-每个主元都是潜在的分支点，而含指数、对数和三角函数的表达式判零一般不可判定（Richardson 1968）。分支因此组织成一棵树：结点携带"已假定非零"和"已假定为零"两组条件。一般分支沿"非零"一路到底。对参数矩阵，例外分支不把参数值代入已经除过该主元的公式，而是在例外点上从原矩阵重新计算，这与现有参数求解的做法一致（`docs/matrix-domains.md`）。对函数矩阵，例外条件 `f(x) = 0` 一般解不出来，例外分支在该条件下把这个元素当作零，继续在同一列寻找下一个主元；无分式更新只除以本分支已假定非零的主元，所以分支内的推理是可靠的。分支总数受 `max_domain_conditions` 约束。
+每个主元都是潜在的分支点，而含指数、对数和三角函数的表达式判零一般不可判定（Richardson 1968）。分支因此组织成一棵树：结点携带"已假定非零"和"已假定为零"两组条件。一般分支沿"非零"一路到底。对参数矩阵，例外分支不把参数值代入已经除过该主元的公式，而是在例外点上从原矩阵重新计算，这与现有参数求解的做法一致（`docs/features/linear-algebra/matrix-domains.md`）。对函数矩阵，例外条件 `f(x) = 0` 一般解不出来，例外分支在该条件下把这个元素当作零，继续在同一列寻找下一个主元；无分式更新只除以本分支已假定非零的主元，所以分支内的推理是可靠的。分支总数受 `max_domain_conditions` 约束。
 
 判别式分支的依据如下。特征多项式的无平方部分关于 `t` 的判别式不为零时，互异特征值的个数和各自的代数重数不随参数变化。Jordan 结构还取决于 `(A - λI)^k` 的秩；在扩域 Q(参数)[λ]/(f) 上对 `A - λI` 做消元，秩在各主元（取范数后是参数的多项式）的零点集之外保持不变。一般分支上的特征向量就在这个扩域上求核，每个不可约因子 `f` 给出一组以 `λ` 表示的基。单参数时这些例外条件合并成一个一元多项式，其根由现有复根隔离全部枚举：元素为参数的 `d` 次多项式的 `n` 阶矩阵，判别式关于参数的次数不超过 `n*(n-1)*d`，四阶一次矩阵至多有 12 个来自判别式的例外点。多参数时例外集是代数簇，完整分类需要 Weispfenning 1992 的 comprehensive Gröbner 系统；参数线性方程组完整分类的一种组织方式见 Sit 1992。
 
@@ -290,7 +290,7 @@ cas/F24（Kronecker 积）、cas/F26（QR、Cholesky）、cas/F27（Jordan 形�
 
 **功能描述**
 
-对象是元素取自一元多项式环 `K[s]` 或有理函数域 `K(s)` 的矩阵，`K` 为 Q 或数域。现有 `ParameterMatrix` 已经以多项式或有理函数为系数并保留原分母守卫，已有行列式（迹递推）和带例外点的一般秩（`docs/matrix-domains.md`）。本功能在它之上提供三项能力。
+对象是元素取自一元多项式环 `K[s]` 或有理函数域 `K(s)` 的矩阵，`K` 为 Q 或数域。现有 `ParameterMatrix` 已经以多项式或有理函数为系数并保留原分母守卫，已有行列式（迹递推）和带例外点的一般秩（`docs/features/linear-algebra/matrix-domains.md`）。本功能在它之上提供三项能力。
 
 行列式：结果是多项式或有理函数；在现有迹递推之外增加无分式消元与求值插值两条路径。秩：给出正规秩（在分式域上的秩），并列出使秩下降的有限个点及该点处的秩；这与现有"一般秩加例外点"是同一个结果的另一种读法，本功能补上不依赖消元主元的确定性算法。Smith–McMillan 形：对有理函数矩阵 `G(s)`，求幺模多项式矩阵 `U(s)`、`V(s)` 使 `U*G*V = diag(ε_1/ψ_1, …, ε_r/ψ_r, 0, …)`，其中各分式既约，`ε_i` 整除 `ε_{i+1}`，`ψ_{i+1}` 整除 `ψ_i`。由它直接读出极点（`ψ_i` 的根）、传输零点（`ε_i` 的根）及各自的重数结构，以及 McMillan 次数 `Σ deg ψ_i`。`G` 为多项式矩阵时退化为 Smith 形。
 
@@ -333,7 +333,7 @@ Smith 形的计算本身属于 F4。在 Q 上直接做上述 Euclid 消元，次
 
 行列式与秩不必等待 F4。行列式的次数不超过各行最大次数之和 `D`，在 `D+1` 个有理点上分别求数值行列式（复用现有 Q 行列式）再插值即得结果；有理函数矩阵先乘以公分母。这条路径与迹递推和 Bareiss 消元相互独立，三者互为校验。正规秩可以确定性地求出：任何取值点处的秩都不超过正规秩；设正规秩为 `r`，某个非零的 `r` 阶子式次数不超过 `D`，至多有 `D` 个根，所以在 `D+1` 个互异点上求秩并取最大值就是正规秩，不需要概率论证。秩下降点是全部 `r` 阶子式的公共零点；取任何一个非零的 `r` 阶子式（无分式消元的末主元就是一个），用现有复根隔离求出它的根，再在每个根处用代数矩阵的精确秩逐一检验即可。
 
-与现有实现的关系：`docs/spectral-matrices.md` 中的不变因子是特征矩阵 `t*I - A` 的 Smith 形的非平凡对角元，目前由特征多项式分解加幂的秩计算得到（`src/linear_algebra/matrix/spectral.rs`），只适用于域上方阵。一般 Smith 形完成后，两条路径可以互为独立校验。
+与现有实现的关系：`docs/features/linear-algebra/spectral.md` 中的不变因子是特征矩阵 `t*I - A` 的 Smith 形的非平凡对角元，目前由特征多项式分解加幂的秩计算得到（`src/linear_algebra/matrix/spectral.rs`），只适用于域上方阵。一般 Smith 形完成后，两条路径可以互为独立校验。
 
 **实际应用**
 
@@ -363,7 +363,7 @@ cas/F11（一元 GCD 与结式）、cas/F14（复根）、cas/F15、cas/F25（�
 
 **功能描述**
 
-现有稀疏能力是功能参考路径：稀疏 LU 没有填充约化排序，迭代法只有 CG 与重启 GMRES、单位与 Jacobi 预条件、单个右端项，契约明确不作性能声明（`docs/sparse-matrices.md`）。本功能补齐使它能用于大规模问题的部分。
+现有稀疏能力是功能参考路径：稀疏 LU 没有填充约化排序，迭代法只有 CG 与重启 GMRES、单位与 Jacobi 预条件、单个右端项，契约明确不作性能声明（`docs/features/linear-algebra/sparse.md`）。本功能补齐使它能用于大规模问题的部分。
 
 - 排序与符号分析：填充约化排序（近似最小度、列近似最小度、反向 Cuthill–McKee）是显式选项；符号分析得到消元树、因子的非零模式和填充量，独立于数值分解并可复用。
 - 稀疏 Cholesky 与稀疏 QR：前者面向可证 Hermitian 正定的矩阵，后者面向稀疏最小二乘；因子可复用于多个右端项。
@@ -408,7 +408,7 @@ MINRES：A = [[0, 1], [1, 0]], b = [1, 2]
 
 符号分析。Cholesky 因子的非零模式只取决于 `A` 的模式。消元树（Liu 1990）以因子 `L` 每列第一个次对角非零元所在的行为父结点，刻画列之间的依赖：第 `j` 列只被它在树中的后代修改。Gilbert、Ng 与 Peyton 1994 的算法在近线性时间内算出每列的非零数，不需要生成因子。填充量因此在任何算术运算之前就已知，可以先对照 `max_sparse_fill` 预检，超限时在数值计算开始前报告。稀疏 QR 的 `R` 因子模式等同于 `A^T*A` 的 Cholesky 因子模式，共用同一套分析。
 
-数值分解沿消元树自底向上执行，树上互不为祖先的子树可以按任意顺序处理。模式相同而数值不同的一系列矩阵只需做一次排序和符号分析，例如隐式积分中 Newton 迭代的 Jacobi 矩阵，其保守模式由模型接口给出（`docs/models.md`）。算法与数据结构见 Davis《Direct Methods for Sparse Linear Systems》。
+数值分解沿消元树自底向上执行，树上互不为祖先的子树可以按任意顺序处理。模式相同而数值不同的一系列矩阵只需做一次排序和符号分析，例如隐式积分中 Newton 迭代的 Jacobi 矩阵，其保守模式由模型接口给出（`docs/features/nonlinear/models.md`）。算法与数据结构见 Davis《Direct Methods for Sparse Linear Systems》。
 
 对称不定矩阵不能只用 1 阶主元：`[[0, 1], [1, 0]]` 可逆却没有非零对角元。Bunch 与 Kaufman 1977 的主元策略在每一步检查至多两列，在 1 阶与 2 阶主元之间选择，使约化矩阵的元素增长有界：
 
@@ -517,7 +517,7 @@ Toeplitz 方程组的 Levinson 递推利用矩阵关于反对角线的对称性�
 - 周期边界条件的差分算子、循环卷积与反卷积、周期样条是循环矩阵。
 - 约束优化的 KKT 系统 `[[H, A^T], [A, 0]]` 通过 Schur 补消去；分块惯性用于判断约化 Hesse 矩阵的定性。
 - 弦或梁的振动模态计数：对称三对角刚度矩阵的 Sturm 计数直接回答"某频率以下有几个模态"。
-- 计算器场景：稠密矩阵默认最多 256 阶（`docs/matrices.md`），而一千阶的三对角方程组用专用解法只占线性存储。
+- 计算器场景：稠密矩阵默认最多 256 阶（`docs/features/linear-algebra/exact-matrices.md`），而一千阶的三对角方程组用专用解法只占线性存储。
 - 库内：I1（样条）、I6（卷积）、K7（线方法）、M8（时间序列）、J1 与 J3（KKT 系统）、G5（带状排序）。
 
 **接口与结果**
@@ -540,7 +540,7 @@ cas/F11（多项式扩展 GCD 与结式）、cas/F14（复代数数，用于循�
 
 **功能描述**
 
-现有实现能从矩阵得到行空间、列空间、零空间、左零空间、秩分解和基坐标，结果都是矩阵（`docs/matrices.md`）；惯性由 LDL 分解给出（`docs/orthogonal-matrices.md`）。本功能把子空间、线性映射和二次型提升为对象。
+现有实现能从矩阵得到行空间、列空间、零空间、左零空间、秩分解和基坐标，结果都是矩阵（`docs/features/linear-algebra/exact-matrices.md`、`docs/features/linear-algebra/linear-systems.md`）；惯性由 LDL 分解给出（`docs/features/linear-algebra/orthogonal.md`）。本功能把子空间、线性映射和二次型提升为对象。
 
 - 子空间：环绕空间维数、系数域和一组规范基。提供和、交、成员与包含判定、相等、直和判定；补空间（不唯一，按固定规则选取）；标准内积下的正交补（唯一）；商空间，表示为投影矩阵、提升矩阵和陪集的规范代表元。
 - 线性映射：由矩阵和两端维数确定。提供核与像（作为子空间）、秩与零度、单射与满射判定、复合与逆、子空间的像与原像，以及相对任意一对有序基的矩阵表示；子空间不变时给出限制映射的矩阵。
@@ -612,7 +612,7 @@ cas/F24（子空间、秩分解、基坐标）、cas/F25（代数系数）、cas
 
 **功能描述**
 
-现有数值结果有两个层级：名义包络与原输入残差；只有矩阵函数给出对整个输入族成立的包络，稀疏区间 LU 在全部主元可证非零时包住解族（`docs/numeric-matrices.md`、`docs/sparse-matrices.md`）。契约明确说明小残差不是与条件数无关的前向误差证书。本功能补上第三个层级。
+现有数值结果有两个层级：名义包络与原输入残差；只有矩阵函数给出对整个输入族成立的包络，稀疏区间 LU 在全部主元可证非零时包住解族（`docs/features/linear-algebra/numeric-matrices.md`、`docs/features/linear-algebra/sparse.md`）。契约明确说明小残差不是与条件数无关的前向误差证书。本功能补上第三个层级。
 
 - 线性方程组解的严格包络：对输入族中每一个 `A` 与 `b`，证明 `A` 可逆并给出包含 `A^{-1}*b` 的区间向量。
 - 特征值包含区间：Gershgorin 圆盘及其连通分支内的特征值个数；Hermitian 矩阵基于残差和惯性计数的实区间；单特征对的存在唯一性包络；特征值簇作为整体的包络。
@@ -666,7 +666,7 @@ A、b 取区间时，结论对族中每个成员成立
 
 Gershgorin 定理（1931）：每个特征值至少落在一个圆盘 `{z : abs(z - a_ii) ≤ Σ_{j≠i} abs(a_ij)}` 内；若 `k` 个圆盘的并与其余圆盘不相交，则其中恰有 `k` 个特征值，后一结论由特征值对矩阵元素的连续依赖得到。直接使用时圆盘往往很大；先用近似特征向量矩阵 `V` 做相似变换，以验证型线性求解包住 `V^{-1}*A*V`，再对所得区间矩阵应用定理，圆盘半径就缩小到残差量级（Varga《Geršgorin and His Circles》）。对 Hermitian 矩阵和单位向量 `v`，以 `θ` 为中心、`‖A*v - θ*v‖` 为半径的区间内至少有一个特征值；Weyl 不等式说明 Hermitian 扰动 `E` 使每个特征值的移动不超过 `‖E‖`，由此把输入不确定度计入；`A - σI` 的 LDL 分解中负主元的个数等于小于 `σ` 的特征值个数，给出下标信息，使"区间内至少一个"加强为"恰好第几个到第几个"。单特征对的验证把 Krawczyk 算子用于方程组 `A*v - λ*v = 0` 加一个归一化条件（Yamamoto 1980），成功时证明盒内存在唯一的特征对，只适用于单特征值；重特征值和特征值簇只能整体包住（Rump 2001），亏损特征值对扰动的敏感度是扰动的分数次幂，包络变宽是本质现象。
 
-现有实现已有可复用的构件：cas/F34 的区间根验证使用同一个 Krawczyk 算子（`docs/root-boxes.md`），线性情形相当于 Jacobi 矩阵为常数的特例；数值秩已使用带 Weyl 扰动界的奇异值区间（`docs/numeric-matrices.md`）。
+现有实现已有可复用的构件：cas/F34 的区间根验证使用同一个 Krawczyk 算子（`docs/features/nonlinear/root-boxes.md`），线性情形相当于 Jacobi 矩阵为常数的特例；数值秩已使用带 Weyl 扰动界的奇异值区间（`docs/features/linear-algebra/numeric-matrices.md`）。
 
 **实际应用**
 

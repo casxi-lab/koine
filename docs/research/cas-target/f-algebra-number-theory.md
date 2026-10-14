@@ -10,13 +10,13 @@
 
 当前基础按实现仓库的契约文档与源码核实如下，本文各子功能的"当前基础"均以此为准：
 
-- Q 上单变量多项式的无平方分解与完整不可约分解（模素数约化、Berlekamp 分裂、线性 Hensel 提升、子集重组），见 `docs/factorization.md`。其中的素域多项式工具在 `src/algebra/factorization/finite.rs`：模数是 `u32`，多项式是 `Vec<u32>`，可见性为 `pub(super)`，不是公开接口。
-- Q 上的显式多元环（lex、grlex、grevlex 三种序）、稀疏算术、有序多除数约化、经 Kronecker 代换的完整分解、首一 GCD 和保域有理函数，见 `docs/multivariate.md`。
-- Buchberger 算法给出的约化首一 Groebner 基、范式、成员判定、lex 消元，以及单位理想、零维、正维三类分类，见 `docs/advanced-equations.md` 与 `src/algebra/multivariate/groebner.rs`；零维有理系数系统的全部孤立解建立在其上。
-- 带指定复嵌入的数域、域元素、数域上单变量多项式的算术、带余除法、首一 GCD 和 Trager 方法的完整分解，见 `docs/complex-algebraic.md` 与 `src/algebra/number_field/`。没有数域上的多元环，也没有域同构的发现。
-- 整数 GCD、LCM、Bezout 系数、模幂、模逆、非互素 CRT、阶乘、排列数、二项式系数；以前 12 个素数为固定基的素性检验（带确定性范围和单独的可能素数状态）；试除与确定种子 Pollard rho 的有界分解，未解决的余因子单独标注，见 `docs/integers.md` 与 `src/algebra/integer.rs`。
-- Q 方阵的特征多项式、最小多项式、不变因子和有理规范形，见 `docs/spectral-matrices.md` 与 `src/linear_algebra/matrix/spectral.rs`。
-- 条件表达式的比较、`and`、`or`、`not` 组合与三值 `Truth`，见 `docs/functions.md` 与 `docs/real-sets.md`。
+- Q 上单变量多项式的无平方分解与完整不可约分解（模素数约化、Berlekamp 分裂、线性 Hensel 提升、子集重组），见 `docs/features/algebra/factorization.md`。其中的素域多项式工具在 `src/algebra/factorization/finite.rs`：模数是 `u32`，多项式是 `Vec<u32>`，可见性为 `pub(super)`，不是公开接口。
+- Q 上的显式多元环（lex、grlex、grevlex 三种序）、稀疏算术、有序多除数约化、经 Kronecker 代换的完整分解、首一 GCD 和保域有理函数，见 `docs/features/algebra/multivariate.md`。
+- Buchberger 算法给出的约化首一 Groebner 基、范式、成员判定、lex 消元，以及单位理想、零维、正维三类分类，见 `docs/features/equations/polynomial-systems.md` 与 `src/algebra/multivariate/groebner.rs`；零维有理系数系统的全部孤立解建立在其上。
+- 带指定复嵌入的数域、域元素、数域上单变量多项式的算术、带余除法、首一 GCD 和 Trager 方法的完整分解，见 `docs/features/algebra/number-fields.md` 与 `src/algebra/number_field/`。没有数域上的多元环，也没有域同构的发现。
+- 整数 GCD、LCM、Bezout 系数、模幂、模逆、非互素 CRT、阶乘、排列数、二项式系数；以前 12 个素数为固定基的素性检验（带确定性范围和单独的可能素数状态）；试除与确定种子 Pollard rho 的有界分解，未解决的余因子单独标注，见 `docs/features/algebra/integers.md` 与 `src/algebra/integer.rs`。
+- Q 方阵的特征多项式、最小多项式、不变因子和有理规范形，见 `docs/features/linear-algebra/spectral.md` 与 `src/linear_algebra/matrix/spectral.rs`。
+- 条件表达式的比较、`and`、`or`、`not` 组合与三值 `Truth`，见 `docs/features/symbolic/functions.md` 与 `docs/features/equations/real-sets.md`。
 
 从现状到目标的主要距离不在单个算法，而在系数结构：多元环与矩阵固定在 Q 上，数域只有单变量多项式，素域是私有工具。因此本域的核心前提是横切工程 X1（系数域抽象），其类型族、域间同态和提升路径的设计见 [横切前置工程](x-cross-cutting.md)，本文只引用其结论，不重复设计。枚举与迭代器依赖 X5，大规模情形的速度依赖 X8。
 
@@ -143,7 +143,7 @@ Q(t)[x]：gcd(x^2 − t^2, x^2 + 2t·x + t^2) = x + t；x^2 − t 不可约
 
 - GCD：Euclid 算法在 Q[x] 上会产生远大于输入输出的中间系数，有两类对策。子结式多项式余式序列（Collins 1967；Brown 与 Traub 1971）每步除以一个可预知的因子，使系数留在整环内且规模受控。模方法（Brown 1971）在若干素数 p 下计算像的 GCD 并用中国剩余定理合并；首项系数被 p 整除、或像的次数偏高的"坏素数"被丢弃，最后用试除确认。多元情形对其余变量求值再插值，稀疏输入使用 Zippel（1979）的稀疏插值，或使用基于 Hensel 提升的 EZ-GCD（Moses 与 Yun 1973）。现有多元 GCD 是由一个操作数的完全分解加精确除法得到的（`src/algebra/multivariate/factor.rs`），正确但代价高，适合作参考路径。
 - 有限域上的分解分三步。无平方分解：特征 p 时导数为零的因子是 p 次幂，需要对系数取 p 次根（逆 Frobenius）。不同次分解：依次取 gcd(f, x^(q^d) − x)，把不可约因子按次数 d 分组。等次分解（Cantor 与 Zassenhaus 1981）：对随机多项式 h 计算 gcd(f, h^((q^d−1)/2) − 1)，每次约有一半概率把因子分开；q 为偶数时改用迹多项式。这是 Las Vegas 算法，随机性只影响耗时。Berlekamp 的确定性算法（1967）用 Frobenius 减恒等映射的零空间，代价随 q 线性增长，只适合小域，现有私有工具即属此类。对 n 和 log q 都是多项式时间的确定性算法至今未知。
-- Z 与 Q 上的分解：现有路径是模素数分解、线性 Hensel 提升加子集重组（`docs/factorization.md`），重组对模因子个数是指数的；van Hoeij（2002）把重组化为格约化问题，与 F4 的 LLL 相关。多元情形现有的 Kronecker 代换是代价指数的完整参考算法（`docs/multivariate.md`），Wang（1978）的多元 Hensel 提升是实用路线。
+- Z 与 Q 上的分解：现有路径是模素数分解、线性 Hensel 提升加子集重组（`docs/features/algebra/factorization.md`），重组对模因子个数是指数的；van Hoeij（2002）把重组化为格约化问题，与 F4 的 LLL 相关。多元情形现有的 Kronecker 代换是代价指数的完整参考算法（`docs/features/algebra/multivariate.md`），Wang（1978）的多元 Hensel 提升是实用路线。
 - 数域与参数域：Trager（1976）的范数方法把 K(α) 上的分解化为 K 上的分解，已用于单变量，可递推到多元。Q(t) 上的 GCD 与分解按 Gauss 引理归结到以 t 和 x 为变量的 Q 上多元多项式。
 - Groebner 基：Buchberger 算法对任何可计算域成立。有限域上没有系数膨胀；Q 上可以先在多个素数下计算再做有理重建（Arnold 2003），并以成员验证确认。Z 上的强 Groebner 基在 S-多项式之外，还要加入由首项系数的 Bezout 关系构成的 G-多项式（Kandri-Rody 与 Kapur 1988；Adams 与 Loustaunau 1994）。基的次数在最坏情形是双指数的（Mayr 与 Meyer 1982）。现有实现只使用首项互素的乘积判据和先进先出的对队列（`src/algebra/multivariate/groebner.rs`），链判据（Gebauer 与 Möller 1988）和选对策略是已知的改进。
 
@@ -211,7 +211,7 @@ Hilbert：I = ⟨x·y⟩ ⊂ Q[x, y]，维数 1，仿射 Hilbert 多项式 2s + 
 
 **理论基础**
 
-每个运算都归结为现有的三件工具：约化 Groebner 基、范式和消元（`docs/advanced-equations.md`，`src/algebra/multivariate/groebner.rs`）。下表逐个给出算法；I、J 的生成元分别记为 f_i、g_j，t 是新引入的辅助变量。
+每个运算都归结为现有的三件工具：约化 Groebner 基、范式和消元（`docs/features/equations/polynomial-systems.md`，`src/algebra/multivariate/groebner.rs`）。下表逐个给出算法；I、J 的生成元分别记为 f_i、g_j，t 是新引入的辅助变量。
 
 | 运算 | 用 Groebner 基的算法 |
 | --- | --- |
@@ -310,7 +310,7 @@ LLL（δ = 3/4）：(1, 1, 1)、(−1, 0, 2)、(3, 5, 6) → (0, 1, 0)、(1, 0, 
 
 - 存在与唯一性：主理想整环上的任意矩阵都有 Hermite 形与 Smith 形。不变因子满足 d_1·…·d_k = Δ_k，Δ_k 是全部 k 阶子式的最大公因子。Smith 形给出有限生成模的结构：Z^n 模去 A 的行格，同构于各 Z/d_i 与 Z^(n−r) 的直和。
 - 系数膨胀及其对策：朴素的行消去在 Z 上会让中间元素的位数远超输入与输出，尽管非奇异方阵的 Hermite 形元素不超过行列式的绝对值。对策有四项。其一，Kannan 与 Bachem（1979）按前主子阵逐列推进，每一步之后立即把主元上方化为最小余数，中间量有多项式界。其二，模行列式方法（Domich、Kannan 与 Trotter 1987；Iliopoulos 1989）：行格的秩等于列数 n 时，行格包含 d·Z^n，d 是格的行列式或其倍数，全部运算可以在模 d 下进行，元素始终小于 d。其三，Hadamard 界：行列式的绝对值不超过各行 2-范数之积，由它得到 d 与输出位数的先验上界，用于预算预检。其四，模方法不直接给出变换矩阵；非奇异时可由 U = H·A^(−1) 用现有的有理数精确求解恢复。K[x] 上膨胀表现为次数增长，对策相同：模行列式多项式，以及"行列式的次数不超过各行最大次数之和"的界。Storjohann 的博士论文（2000）给出接近矩阵乘法复杂度的算法，是后续性能工作的参考。
-- 与现有不变因子的关系：现有的 `Matrix::invariant_factors`（`src/linear_algebra/matrix/spectral.rs`，契约见 `docs/spectral-matrices.md`）先求特征多项式并在 Q 上分解，再对每个不可约因子 p 计算 p(A) 各次幂的零度，由零度的二阶差分得到各阶块的个数，最后拼出不变因子。结果恰好是 t·I − A 在 Q[t] 上 Smith 形的非常数对角元。这条路径依赖方阵、域上的元素和多项式分解，只适用于特征矩阵；一般的 Smith 形不需要分解，适用于任意形状与秩。两者在 t·I − A 上互为独立校验。
+- 与现有不变因子的关系：现有的 `Matrix::invariant_factors`（`src/linear_algebra/matrix/spectral.rs`，契约见 `docs/features/linear-algebra/spectral.md`）先求特征多项式并在 Q 上分解，再对每个不可约因子 p 计算 p(A) 各次幂的零度，由零度的二阶差分得到各阶块的个数，最后拼出不变因子。结果恰好是 t·I − A 在 Q[t] 上 Smith 形的非常数对角元。这条路径依赖方阵、域上的元素和多项式分解，只适用于特征矩阵；一般的 Smith 形不需要分解，适用于任意形状与秩。两者在 t·I − A 上互为独立校验。
 - 整数核：列式 Hermite 形 A·V = [H 0] 中，V 的后 n − r 列构成核的基。核作为格是唯一的，基不唯一，通常再做一次 LLL 约化。
 - LLL 算法（Lenstra、Lenstra 与 Lovász 1982）：记 `b*_i` 为 Gram–Schmidt 正交化向量，`μ_(i,j)` 为相应系数，下面的两个条件定义 δ-约化基（δ 在 1/4 与 1 之间，常取 3/4）。
 
@@ -362,7 +362,7 @@ cas/F20（整数 GCD、Bezout、CRT）；cas/F04（Q[x]）；cas/F27（现有不
 - 恒等式验收：U·A = H（或 U·A·V = S）；U、V 的行列式是单位；H 满足形状与余数条件；d_i 满足整除链。变换矩阵不唯一，不与参考逐项比较。
 - 独立答案：小矩阵用子式的最大公因子直接计算 Δ_k；非奇异方阵的不变因子之积等于行列式的绝对值。
 - Hermite 形唯一，可以与参考逐项比较，但要先对齐约定：FLINT 是行式，PARI/GP 的 `mathnf` 与 SymPy 的 `hermite_normal_form` 是列式。
-- 互校：Q[t] 上 t·I − A 的 Smith 形与现有 `invariant_factors` 的结果比较；现有参考脚本已经用 SymPy 的 Smith 形做同样的对照（`docs/validation.md`）。
+- 互校：Q[t] 上 t·I − A 的 Smith 形与现有 `invariant_factors` 的结果比较；现有参考脚本已经用 SymPy 的 Smith 形做同样的对照（`docs/features/linear-algebra/spectral.md`）。
 - LLL：精确检验两个约化条件；输入格与输出格相等用二者的 Hermite 形相同来判定；变换是幺模的。
 - 整数关系：预置已知关系（Machin 公式、√2 + √3 的最小多项式 x^4 − 10x^2 + 1）；负例 (1, π) 与 (1, e)；精度不足时必须返回 `PrecisionInsufficient`，不能给出错误的关系。
 - 反例：diag(2, 3)；零矩阵；[−3] 的 Hermite 形是 [3]；中间膨胀明显的 20 阶随机小元素矩阵。
@@ -371,7 +371,7 @@ cas/F20（整数 GCD、Bezout、CRT）；cas/F04（Q[x]）；cas/F27（现有不
 
 **功能描述**
 
-在现有的 GCD、LCM、模幂、模逆、非互素 CRT（`docs/integers.md`）之上补齐初等数论的常用函数。输入与输出都是精确的整数或有理数。逐个函数的定义与算法如下。
+在现有的 GCD、LCM、模幂、模逆、非互素 CRT（`docs/features/algebra/integers.md`）之上补齐初等数论的常用函数。输入与输出都是精确的整数或有理数。逐个函数的定义与算法如下。
 
 | 函数 | 定义与约定 | 算法 |
 | --- | --- | --- |
@@ -455,7 +455,7 @@ cas/F20；F6（超出现有有界分解能力的输入）；cas/F13（二次无�
 
 **功能描述**
 
-把现有的有界分解与固定基素性检验（`docs/integers.md`）扩展为带证明级别的完全分解。
+把现有的有界分解与固定基素性检验（`docs/features/algebra/integers.md`）扩展为带证明级别的完全分解。
 
 - 三种结论在类型上严格分开。`Composite`：已证明是合数，带见证（小因子，或强检验未通过的基）。`ProbablePrime`：通过了概率或启发式检验，不是证明。`Prime`：已证明是素数，依据是落在确定性范围内，或者附有可独立验证的证书。现有实现以前 12 个素数为固定基，对小于 318665857834031151167461 的通过者给出 `Prime`，在此之上只给 `ProbablePrime`，并明确没有任意规模的素性证书算法。
 - 分解方法族：保留试除与 Pollard rho，新增 Pollard p − 1、椭圆曲线法和二次筛；入口处先做完全幂检测。每种方法有独立的方法上限。
@@ -540,7 +540,7 @@ cas/F20；F5（Jacobi 符号、素数模平方根、Cornacchia 算法）；X5；
 
 **功能描述**
 
-在现有的阶乘、排列数 P(n, k) 与二项式系数（`docs/integers.md`；参数限非负整数，k > n 时为零）之上，补齐有限组合对象的四类操作：计数、枚举、编号（由对象求序号）和反编号（由序号求对象）。
+在现有的阶乘、排列数 P(n, k) 与二项式系数（`docs/features/algebra/integers.md`；参数限非负整数，k > n 时为零）之上，补齐有限组合对象的四类操作：计数、枚举、编号（由对象求序号）和反编号（由序号求对象）。
 
 - 对象：n 元集合的排列与 k-排列；k-子集（组合）；多重集的排列与组合；整数分拆。
 - 计数函数：多项式系数；可重组合数 C(n + k − 1, k)；分拆数 p(n) 以及限定部分个数、最大部分、互异部分的变体；两类 Stirling 数；Bell 数；Catalan 数。
@@ -694,7 +694,7 @@ X5（生成元、轨道与元素的列表，元素迭代器）；F7（置换的�
 **功能描述**
 
 - 命题公式：由布尔变量、常量真与假、联结词（非、与、或、异或、蕴含、等价）构成的拥有式对象。布尔变量是二值的，与库内表示"性质是否成立"的三值 `Truth` 是两个概念：公式在部分赋值下求值得到的是剩余公式，不是 `Unknown`。
-- 现有的条件表达式（比较、`and`、`or`、`not`、性质谓词，见 `docs/functions.md`；实数关系的布尔组合见 `docs/real-sets.md`）可以作为不透明的原子进入公式。本子功能只在命题层面做变换，不做算术推理：(x > 0) 与 (x < 0) 被视为两个独立的原子，"二者不能同时成立"这一事实归 B9 与 D3。
+- 现有的条件表达式（比较、`and`、`or`、`not`、性质谓词，见 `docs/features/symbolic/functions.md`；实数关系的布尔组合见 `docs/features/equations/real-sets.md`）可以作为不透明的原子进入公式。本子功能只在命题层面做变换，不做算术推理：(x > 0) 与 (x < 0) 被视为两个独立的原子，"二者不能同时成立"这一事实归 B9 与 D3。
 - 范式：否定范式、合取范式、析取范式、由极小项或极大项组成的典范形式、代数范式（GF(2) 上的多项式，即异或与合取的组合）。合取范式有两种转换，必须明确区分：分配律展开与原式等价，最坏情形指数膨胀；Tseitin 变换引入新变量，只保持可满足性，规模线性。
 - 最小化：求项数最少、其次文字数最少的积之和（或和之积），支持无关项。
 - 小规模可满足性：判定并给出一个模型；重言式、等价与蕴含的判定；小规模的模型计数与枚举。
