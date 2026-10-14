@@ -1,8 +1,8 @@
 # CAS 0.5 阶段：当前状态
 
-更新时间：2026-10-14（America/Los_Angeles）。范围与依赖见 [0.5 阶段计划](../../plans/cas-0.5.md)，技术契约见 [CAS 形式化验证契约](../../docs/architecture/cas-formal-verification.md)，CAS 总览见 [CAS 当前状态](cas.md)。规划经过见 [地基规划记录](../history/cas/2026-10-13-v05-foundation-planning.md)、[按阶段重新编号记录](../history/cas/2026-10-13-stage-milestones.md) 与 [文档与测试约定记录](../history/cas/2026-10-14-documentation-and-testing-conventions.md)；执行记录见 [约定落地与试点](../history/cas/2026-10-14-conventions-pilot.md) 、[algebra 测试迁移](../history/cas/2026-10-14-algebra-test-crate.md)、[源码按大类分组](../history/cas/2026-10-14-source-layout.md)、[公开接口清理](../history/cas/2026-10-14-public-api-cleanup.md)、[形式化工具链探查](../history/cas/2026-10-14-formal-toolchain-probe.md) 、[命令行用例文件与终端测试](../history/cas/2026-10-14-interface-cases.md) 、[功能文档批量迁移与平铺测试迁移](../history/cas/2026-10-14-feature-documents.md)、[外部参考答案的替代](../history/cas/2026-10-14-reference-replacement.md) 与 [生成用例的失败报告、取消测试的确定性与文档验收](../history/cas/2026-10-14-test-determinism-and-doc-acceptance.md)。
+更新时间：2026-10-14（America/Los_Angeles）。范围与依赖见 [0.5 阶段计划](../../plans/cas-0.5.md)，技术契约见 [CAS 形式化验证契约](../../docs/architecture/cas-formal-verification.md)，CAS 总览见 [CAS 当前状态](cas.md)。规划经过见 [地基规划记录](../history/cas/2026-10-13-v05-foundation-planning.md)、[按阶段重新编号记录](../history/cas/2026-10-13-stage-milestones.md) 与 [文档与测试约定记录](../history/cas/2026-10-14-documentation-and-testing-conventions.md)；执行记录见 [约定落地与试点](../history/cas/2026-10-14-conventions-pilot.md) 、[algebra 测试迁移](../history/cas/2026-10-14-algebra-test-crate.md)、[源码按大类分组](../history/cas/2026-10-14-source-layout.md)、[公开接口清理](../history/cas/2026-10-14-public-api-cleanup.md)、[形式化工具链探查](../history/cas/2026-10-14-formal-toolchain-probe.md) 、[命令行用例文件与终端测试](../history/cas/2026-10-14-interface-cases.md) 、[功能文档批量迁移与平铺测试迁移](../history/cas/2026-10-14-feature-documents.md)、[外部参考答案的替代](../history/cas/2026-10-14-reference-replacement.md) 、[生成用例的失败报告、取消测试的确定性与文档验收](../history/cas/2026-10-14-test-determinism-and-doc-acceptance.md)、[Python 工具归档](../history/cas/2026-10-14-python-tools-archive.md) 与 [只装 Rust 的干净环境验收](../history/cas/2026-10-14-rust-only-acceptance.md)。
 
-0.5 阶段已开始执行文档与测试约定（cas/0.5/F10、cas/0.5/F11）：两项约定、`xtask` 骨架、两个功能的试点、与 `validate.py` 的对照以及旧文档的迁移映射已在 casxi-cas 完成并通过检查，经 [PR #11](https://github.com/erthoaers/casxi-cas/pull/11) 合并到 `main`（`45c34a4`）；algebra 大类的测试迁移经 [PR #12](https://github.com/erthoaers/casxi-cas/pull/12) 合并（`2e43e6c`）；源码按大类分组经 [PR #13](https://github.com/erthoaers/casxi-cas/pull/13) 合并（`4fdd242`）。公开接口清理（cas/0.5/F00）的约定、可扩展类型与关键字解析经 [PR #14](https://github.com/erthoaers/casxi-cas/pull/14) 合并（`faa5c53`）；命令行用例文件与终端测试（cas/0.5/F11/T03）经 [PR #15](https://github.com/erthoaers/casxi-cas/pull/15) 合并（`7546d14`）；功能文档批量迁移与平铺测试迁移（cas/0.5/F10/T04 及 cas/0.5/F11/T05 的测试迁移）按大类经 [PR #16](https://github.com/erthoaers/casxi-cas/pull/16) 至 [PR #24](https://github.com/erthoaers/casxi-cas/pull/24) 合并（`1818126`）；外部参考答案的替代（cas/0.5/F11/T04）经 [PR #25](https://github.com/erthoaers/casxi-cas/pull/25) 合并（`646ed13`）；生成用例的失败报告与取消测试的确定性（cas/0.5/F11/T05）经 [PR #26](https://github.com/erthoaers/casxi-cas/pull/26) 合并（`bf4b20f`）；文档验收（cas/0.5/F10/T05）经 [PR #27](https://github.com/erthoaers/casxi-cas/pull/27) 合并（`783312d`）。形式化方面只做了工具链与提取探查，尚未建立证明工程；其余里程碑仍为 PLANNED / NOT RUN。状态值与含义遵循 [跟踪约定](../../docs/governance/tracking.md)；任务在开始执行后才增加状态行。
+0.5 阶段已开始执行文档与测试约定（cas/0.5/F10、cas/0.5/F11）：两项约定、`xtask` 骨架、两个功能的试点、与 `validate.py` 的对照以及旧文档的迁移映射已在 casxi-cas 完成并通过检查，经 [PR #11](https://github.com/erthoaers/casxi-cas/pull/11) 合并到 `main`（`45c34a4`）；algebra 大类的测试迁移经 [PR #12](https://github.com/erthoaers/casxi-cas/pull/12) 合并（`2e43e6c`）；源码按大类分组经 [PR #13](https://github.com/erthoaers/casxi-cas/pull/13) 合并（`4fdd242`）。公开接口清理（cas/0.5/F00）的约定、可扩展类型与关键字解析经 [PR #14](https://github.com/erthoaers/casxi-cas/pull/14) 合并（`faa5c53`）；命令行用例文件与终端测试（cas/0.5/F11/T03）经 [PR #15](https://github.com/erthoaers/casxi-cas/pull/15) 合并（`7546d14`）；功能文档批量迁移与平铺测试迁移（cas/0.5/F10/T04 及 cas/0.5/F11/T05 的测试迁移）按大类经 [PR #16](https://github.com/erthoaers/casxi-cas/pull/16) 至 [PR #24](https://github.com/erthoaers/casxi-cas/pull/24) 合并（`1818126`）；外部参考答案的替代（cas/0.5/F11/T04）经 [PR #25](https://github.com/erthoaers/casxi-cas/pull/25) 合并（`646ed13`）；生成用例的失败报告与取消测试的确定性（cas/0.5/F11/T05）经 [PR #26](https://github.com/erthoaers/casxi-cas/pull/26) 合并（`bf4b20f`）；文档验收（cas/0.5/F10/T05）经 [PR #27](https://github.com/erthoaers/casxi-cas/pull/27) 合并（`783312d`）；Python 工具以注解标签 `python-tools-v0.4` 固定后经 [PR #28](https://github.com/erthoaers/casxi-cas/pull/28) 从主线移除（`cb073fe`，cas/0.5/F11/T06），并在只装 Rust 的干净环境中验收通过（cas/0.5/F11/T07）。形式化方面只做了工具链与提取探查，尚未建立证明工程；其余里程碑仍为 PLANNED / NOT RUN。状态值与含义遵循 [跟踪约定](../../docs/governance/tracking.md)；任务在开始执行后才增加状态行。
 
 ## 功能里程碑
 
@@ -19,7 +19,7 @@
 | cas/0.5/F08 | PLANNED | NOT RUN | 0.5.0 地基：渐近快速算术 |
 | cas/0.5/F09 | PLANNED | NOT RUN | 0.5.0 地基：地基综合验收与移交 |
 | cas/0.5/F10 | COMPLETE | PASS | 功能文档约定与迁移；T00–T06 全部完成，见下方任务表；定理的反向标注待形式化工程建立后随各定理补上 |
-| cas/0.5/F11 | IN PROGRESS | NOT RUN | 测试体系统一；T00–T05 已完成，T06 进行中，见下方任务表 |
+| cas/0.5/F11 | COMPLETE | PASS | 测试体系统一；T00–T07 全部完成，测试只经 `cargo test` 与 `cargo xtask check` 运行，见下方任务表 |
 
 ## 已执行任务
 
@@ -41,6 +41,8 @@
 | cas/0.5/F11/T03 | COMPLETE | PASS | 340 次命令行调用中 334 次改为 344 个 trycmd 用例文件，6 次保留在 Rust；伪终端测试覆盖提示符、会话命令、三种退出方式并重放 470 条命令会话；开发依赖 `trycmd`、`rexpect`；`7683f02` 上 `cargo xtask check`（473 项）与 `validate.py --functional-only` 通过；经 PR #15 合并 |
 | cas/0.5/F11/T04 | COMPLETE | PASS | 25 个外部参考套件逐项清点：可独立复现的检查改写为 108 个 Rust 测试（4 个慢测试由 `--slow` 运行）与 6 个命令行用例，只删去与其他浮点求解器的一致性比较；33 份功能文档写明覆盖变化；`acd6e6b` 上 `cargo xtask check --slow`（868 项）与 `validate.py --functional-only` 通过；经 PR #25 合并 |
 | cas/0.5/F11/T05 | COMPLETE | PASS | 63 个平铺测试文件中的 322 个测试随各大类 PR 移入类别子模块，函数体逐个比对；生成用例固定种子，失败时报告种子与用例，暴露缺陷的用例转为 `regressions` 固定输入；3 个依赖时序的取消测试改为只能由取消结束，压力运行无失败；经 PR #16–#24 与 #26 合并；剩余属于剖析工具的两个平铺文件随 T06 处理 |
+| cas/0.5/F11/T06 | COMPLETE | PASS | 注解标签 `python-tools-v0.4`（`783312d`）固定后移除 183 个文件（验证驱动、生成器、参考套件、终端脚本、剖析、外部性能对照、发布证据、自测、工作流与 13 份文档）；两个语料测试移入大类 crate；`docs/archived-tools.md` 说明标签、替代与恢复；`359909e` 上 `cargo xtask check --slow`（868 项）通过；经 PR #28 合并 |
+| cas/0.5/F11/T07 | COMPLETE | PASS | `cb073fe` 的全新克隆在 `env -i`、全新 rustup 与 cargo 目录、Python 与外部 CAS 守卫下 `cargo xtask check --slow` 通过（868 项，216 秒），守卫无调用；新旧覆盖对照见记录 |
 
 ## 形式化验证里程碑
 
@@ -60,8 +62,9 @@
 
 ## 下一步
 
-0. 按用户 2026-10-14 的安排推进 cas/0.5/F11，所产生的 casxi-cas 与 casxi-build PR 经批准自动合并：cas/0.5/F10 已全部完成，cas/0.5/F11/T00–T05 已合入；接着完成 Python 工具归档（cas/0.5/F11/T06，已在 `chore/archive-python-tools` 进行）与只装 Rust 的干净环境验收（cas/0.5/F11/T07）。
 1. cas/0.5/V00/T00：按 [形式化工具链探查](../history/cas/2026-10-14-formal-toolchain-probe.md) 的结论，在 casxi-cas 建立复用 System 固定版本的工具配方、准备步骤与资格回归，并登记与 System 的差异。
 2. cas/0.5/V00/T01：以请求上下文的限定提取为首个目标；对循环内提前返回、返回借用的闭包、`impl FnOnce(&mut Context)` 等阻塞写法，决定是约束待证明代码的写法还是做窄范围的工具适配。
 3. cas/0.5/F00/T01 实施前，解决参数名 `context` 与生成的 Lean 命名空间冲突：重命名私有模块 `context`、给 Aeneas 打补丁或调整约定，三者择一。
 4. 各组件的规格任务（cas/0.5/V01/T00 至 cas/0.5/V09/T00）先于对应功能任务的实现开始。
+5. 文档与测试迁移中发现、尚未修改的实现问题待安排：`dmat-*`/`fmat-*` 无操作数时落入 `simplify` 并以 0 退出、`lu` 系列分派分支不可达、操作数错误与 `--work` 的退出码和提示不一致、单次命令行 `member` 总在空环境执行、`FunctionExpression::expanded` 对和的指数不规范排序，详见 [功能文档批量迁移](../history/cas/2026-10-14-feature-documents.md) 与 [外部参考答案的替代](../history/cas/2026-10-14-reference-replacement.md)。
+6. casxi-cas 主线已没有 CI 工作流；是否新增运行 `cargo xtask check` 的工作流待定。
