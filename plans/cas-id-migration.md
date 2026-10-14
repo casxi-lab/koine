@@ -2,7 +2,7 @@
 
 CAS 功能与性能分别编号，保留原有里程碑粒度。原 31 个 M 一对一映射为 24 个 F 和 7 个 P；没有为每个新算法或功能组再建里程碑。历史软件版本全部纳入 [大阶段映射](cas-versions.md#全部旧版本映射)。
 
-任务定义在 [功能计划](cas-features.md) 与 [性能计划](cas-performance.md)，状态分别在 [功能状态](../progress/projects/cas-features.md) 与 [性能状态](../progress/projects/cas-performance.md)。本表只维护对应关系，不维护第二份成绩。其他项目的 M 编号保持不变。
+任务定义在 [功能计划](archive/cas-features.md) 与 [性能计划](archive/cas-performance.md)，状态分别在 [功能状态](../progress/archive/cas-features.md) 与 [性能状态](../progress/archive/cas-performance.md)。本表只维护对应关系，不维护第二份成绩。其他项目的 M 编号保持不变。
 
 ## 里程碑逐项对照
 
@@ -47,3 +47,33 @@ CAS 功能与性能分别编号，保留原有里程碑粒度。原 31 个 M 一
 功能状态只从已提交的功能协调检查点读取，性能状态只从性能协调检查点读取。不能用功能分支旧的性能行覆盖 P03 已结案结果，也不能用性能分支旧的功能快照让已通过的 F 回退。本次固定来源与核验见 [迁移记录](../progress/history/cas/2026-10-10-cas-tracks-and-versions.md)。
 
 后续功能维护 `plans/cas-features.md` 与 `progress/projects/cas-features.md`，性能维护自己的对应文件；软件大阶段单独维护。仍用旧编号的提交/对话先按本表定位，消费协调提交后接续新入口；不改动正在开发的实现源码。
+
+## 2026-10-13 按阶段重新编号
+
+自 0.5 起，CAS 的里程碑按版本阶段编号，规则见 [CAS 交付计划](cas.md)。0.1–0.4 阶段使用的 cas/F00–F40 与 cas/P00–P07 原样归档到 `plans/archive/` 与 `progress/archive/`，不重新编号，历史证据中的这些编号继续有效。只有当时尚未开始执行的 0.5 规划改用新编号：原 cas/F41–F50 依次成为 cas/0.5/F00–F09，原 cas/V00–V10 成为 cas/0.5/V00–V10，任务的 T 后缀不变，范围与依赖不变。旧编号冻结为历史别名，不能再分配给其他工作。
+
+| 旧 ID | 新 ID | 里程碑 |
+| --- | --- | --- |
+| cas/F41 | cas/0.5/F00 | 公开接口的可扩展化与一致性清理 |
+| cas/F42 | cas/0.5/F01 | 系数域抽象 |
+| cas/F43 | cas/0.5/F02 | 函数注册表 |
+| cas/F44 | cas/0.5/F03 | 特殊函数数值内核 |
+| cas/F45 | cas/0.5/F04 | 重写引擎 |
+| cas/F46 | cas/0.5/F05 | 集合值与受控迭代 |
+| cas/F47 | cas/0.5/F06 | 机器浮点路径 |
+| cas/F48 | cas/0.5/F07 | 稳定值编码 |
+| cas/F49 | cas/0.5/F08 | 渐近快速算术 |
+| cas/F50 | cas/0.5/F09 | 地基综合验收与移交 |
+| cas/V00 | cas/0.5/V00 | 形式化工程与准入流程 |
+| cas/V01 | cas/0.5/V01 | 请求预算与接口一致性 |
+| cas/V02 | cas/0.5/V02 | 系数域与同态 |
+| cas/V03 | cas/0.5/V03 | 函数注册表 |
+| cas/V04 | cas/0.5/V04 | 数值求值框架的误差界 |
+| cas/V05 | cas/0.5/V05 | 重写引擎的可靠性与终止 |
+| cas/V06 | cas/0.5/V06 | 集合值与受控迭代 |
+| cas/V07 | cas/0.5/V07 | 机器浮点路径 |
+| cas/V08 | cas/0.5/V08 | 稳定值编码 |
+| cas/V09 | cas/0.5/V09 | 渐近快速算术 |
+| cas/V10 | cas/0.5/V10 | 地基证明组合与可信边界审计 |
+
+本节之前的"后续功能维护 `plans/cas-features.md`"等说明指 2026-10-10 的安排；这些文件现已归档，新的阶段计划与状态见 [0.5 阶段计划](cas-0.5.md) 与 [0.5 阶段状态](../progress/projects/cas-0.5.md)。
