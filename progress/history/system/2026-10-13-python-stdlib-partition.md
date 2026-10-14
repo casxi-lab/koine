@@ -15,7 +15,21 @@
 
 第一版以手工列举源与测试文件，独立只读复核发现：原生行源文件系统性漏绑（67 行 clinic 头、HACL* 哈希实现 49 个文件全部未绑、expat、socket／ssl 头、Makefile 依赖、`_tracemalloc` 等内建模块的解释器实现文件），`_ctypes` 误绑 `_ctypes_test`，`_decimal` 误绑 libmpdec 基准与示例程序，`idlelib` 65 个 idle_test 文件被当作源；多行缺真实上游套件（`datetimetester`、`pickletester`、`_test_multiprocessing`、`urllib2` 系列、`select` 的 epoll／kqueue／poll／devpoll、dbm 各后端、collections 的 deque／defaultdict／ordered_dict、ttk／tcl、htmlparser 等），`code` 与 `_dbm` 绑错套件；`getpass`、`mailbox`、`_locale`、`syslog`、`_remote_debugging` 及五个平台 shim 的 cluster 归属不当；规则文本"top-level import"与实现（任意缩进）不符；平台相关列表在自身分层下不封闭（`struct`→`_struct`、`_pylong`→`decimal`）；校验器只校验已列文件而无完整性规则；文档字节数把共享文件重复计入。
 
-全部对照归档核实后，以上述机械规则取代手工文件清单，校验器源模式对全部绑定与分层完整重算，cluster、规则文本与数字随之修正：PURE_VALUE 由 18 降为 6，CONSUMER 由 106 升至 118；源绑定由 760 处增至 1,071 处，测试绑定由 1,083 处增至 1,461 处。第二轮独立复核进行中，结论另行记录。
+全部对照归档核实后，以上述机械规则取代手工文件清单，校验器源模式对全部绑定与分层完整重算，cluster、规则文本与数字随之修正：PURE_VALUE 由 18 降为 6，CONSUMER 由 106 升至 118；源绑定由 760 处增至 1,071 处，测试绑定由 1,083 处增至 1,461 处（提交 `108517c`）。
+
+第二轮独立只读复核针对规则版本提出 19 项发现并全部按归档核实修正（提交 `45c24535a45f36ca4fcfe8e5047e7d1643625d55`）：`@LIBEXPAT_INTERNAL@`／`@LIBMPDEC_INTERNAL@` 展开缺少 configure.ac 定义的头文件列表（`memory_sanitizer.h` 漏绑）；`_decimal` 的信号 API 源与 Windows 头、`_ctypes` 的 Darwin 闭包分配器属 configure 不为本目标构建的手工根，HACL SIMD 对象被无条件绑定——均移除；`_imp` 补 `importdl.c`／`frozen.c`、`sys` 补 `legacy_tracing.c`／`instrumentation.c` 实现根；测试规则扩展为点分 `test.<包>.<模块>` 导入绑定模块与包 `__init__`、套件以字面量点名的 `Lib/test` 数据目录整目录绑定（`decimaltestdata`、`certdata`、`xmltestdata`、`tokenizedata` 等 14 个）、`test_free_threading/test_<模块>*.py` 自由线程套件及 `sys` 的 `test_monitoring`／`test_perf_profiler`，目录别名必须实际绑定文件；`platform` 改入 import-native-extension、`webbrowser` 改入 process-signal；文档修正 398 个顶层测试文件（原误含非 .py）、C++ 源不计入数据文件、共享源与最大套件并列的表述，并明确手工输入（根、别名、排除、cluster、规则文本）仅受审阅摘要保护。修正后：29 个根、113 条别名；1,073 处源绑定／932 个文件，2,735 处测试绑定／1,263 个文件；分层不变，cluster 为 os-posix-files 27、time-entropy 23、process-signal 16、socket-tls-async 22、import-native-extension 53、interpreter-core 108。复核确认：include 解析无误、分层不动点成立、6 个纯值行无隐含平台依赖、无任何把源绑定表述为执行的语句。
+
+## 修正批验证
+
+修正批 11 条命令、662 项适用工具测试 PASS（分区 20、engine 36、CPython 配置 19、Lean PAL 472、标准库审计 115），分区 `--sources` 归档重算、engine 契约核验与本地链接通过；engine 契约除 `partition`／`partition_review` 外无差异，`semantic_mapping` 逐行不变。1,335 个仓库输入与提交 Git blob 一致，`45c2453` 已推送 `origin/docs/audit-closure`，远端回读一致。收据（相对 casxi-system）：
+
+| 收据 | SHA-256 |
+| --- | --- |
+| `artifacts/python-stdlib-partition-integration/20261014T051204.228503Z/summary.json` | `5cdab662f8094de5755eaae8d4d056587596070a3fc8bb0cb7a873f67c4d1a5b` |
+| `artifacts/python-stdlib-partition-integration/20261014T051204.228503Z/commit-binding.json` | `a2538c352f6c280f0f2df9651b02d53a441e5abcc76218260c0e31884e380873` |
+| `artifacts/python-stdlib-partition/20261014T051211.255500Z/summary.json`（`--sources`） | `1e27dfafa6c9da300fe1e897ffa12f9856808ce6ab58d2331fb7da0927f3e19d` |
+| `artifacts/python-stdlib-partition/20261014T051216.625985Z/summary.json` | `6ed7a8e4504ceb88803adbd2423ac62dd14274c2736ff1e4f56b2e0f232d12b3` |
+| `artifacts/engine-target-contract/20261014T051216.713790Z/summary.json` | `cee74b33c42605f05691a403d30804beaa761dea8112621c5417d0a95e7a9ce0` |
 
 ## 决策
 
