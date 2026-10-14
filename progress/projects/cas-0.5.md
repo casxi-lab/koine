@@ -1,6 +1,6 @@
 # CAS 0.5 阶段：当前状态
 
-更新时间：2026-10-13（America/Los_Angeles）。范围与依赖见 [0.5 阶段计划](../../plans/cas-0.5.md)，技术契约见 [CAS 形式化验证契约](../../docs/architecture/cas-formal-verification.md)，CAS 总览见 [CAS 当前状态](cas.md)。规划经过见 [地基规划记录](../history/cas/2026-10-13-v05-foundation-planning.md) 与 [按阶段重新编号记录](../history/cas/2026-10-13-stage-milestones.md)。
+更新时间：2026-10-13（America/Los_Angeles）。范围与依赖见 [0.5 阶段计划](../../plans/cas-0.5.md)，技术契约见 [CAS 形式化验证契约](../../docs/architecture/cas-formal-verification.md)，CAS 总览见 [CAS 当前状态](cas.md)。规划经过见 [地基规划记录](../history/cas/2026-10-13-v05-foundation-planning.md)、[按阶段重新编号记录](../history/cas/2026-10-13-stage-milestones.md) 与 [文档与测试约定记录](../history/cas/2026-10-14-documentation-and-testing-conventions.md)。
 
 0.5 阶段目前只完成规划：全部里程碑为 PLANNED / NOT RUN，没有在 casxi-cas 中开始实现、建立证明工程或提取任何代码。状态值与含义遵循 [跟踪约定](../../docs/governance/tracking.md)；任务在开始执行后才增加状态行。
 
@@ -18,6 +18,8 @@
 | cas/0.5/F07 | PLANNED | NOT RUN | 0.5.0 地基：稳定值编码 |
 | cas/0.5/F08 | PLANNED | NOT RUN | 0.5.0 地基：渐近快速算术 |
 | cas/0.5/F09 | PLANNED | NOT RUN | 0.5.0 地基：地基综合验收与移交 |
+| cas/0.5/F10 | PLANNED | NOT RUN | 功能文档约定与迁移；2026-10-14 按用户决定新增 |
+| cas/0.5/F11 | PLANNED | NOT RUN | 测试体系统一；2026-10-14 按用户决定新增 |
 
 ## 形式化验证里程碑
 
@@ -37,6 +39,7 @@
 
 ## 下一步
 
+0. 先完成 cas/0.5/F10/T00、cas/0.5/F11/T00 与 cas/0.5/F11/T01：两项约定在 casxi-cas 落地并建立 `xtask` 骨架，地基组件的工作以它们为前提。
 1. 从 cas/0.5/V00/T00 开始：确认 System 当前固定的 Lean 4、Mathlib、Charon 与 Aeneas 版本能否直接用于 casxi-cas，并记录差异。
 2. cas/0.5/V00/T01 先对 `context.rs` 和现有的有理数、数域与机器字素域单变量实现做提取试验，尽早暴露泛型、trait 与外部 crate 的提取限制。
 3. 各组件的规格任务（cas/0.5/V01/T00 至 cas/0.5/V09/T00）先于对应功能任务的实现开始。
