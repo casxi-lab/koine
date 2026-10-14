@@ -8,7 +8,7 @@ C 域负责对函数表达式做分析运算并给出精确结果：求原函数
 
 对用户而言，这是计算器上使用频率最高的一组符号功能，也是最容易混淆"算不出"与"不存在"的地方：`∫ exp(-x^2) dx` 没有初等原函数是一个数学事实，应当作为结果说出来。对库内其他域而言，本域是若干上层功能的计算核心：E 域的积分因子、可分离方程的求积、变换法和级数解，H 域的场积分，M 域的符号概率，J 域符号最值所需的极限与渐近阶，Q 域图形分析中的定积分与渐近线。
 
-当前基础以实现仓库的契约文档为准。`docs/calculus.md` 给出 `Q[x]` 的零常数原函数、有理端点定积分和保留原定义域的有理函数求导。`docs/symbolic-analysis.md` 给出：`Q(x)` 上的完整积分（Hermite 约化加不可约极点上的精确根对数和）；声明的初等积分规则、换元识别与分部积分；有理点或带符号无穷处的单侧与双侧极限；有理中心、整数幂的 Taylor 与 Laurent 展开；整数上下限的多项式和、几何和与预算内的逐项求和；带收敛状态的定积分与瑕积分。`docs/functions.md` 给出高阶、偏导与链式求导。`docs/supported-scope.md` 写明不支持的情形保持未求值，不提供对数、Puiseux、本性奇点展开和一般符号求和；`docs/symbolic-analysis.md` 同时声明不作 Risch 完备性承诺，未求值结果不证明非初等。这些能力经 `Operation::Analysis` 与 `Value::Analysis` 进入环境层（`src/environment/analysis.rs`）。积分变换与 Fourier 级数没有现有实现。
+当前基础以实现仓库的契约文档为准。`docs/features/algebra/polynomial-calculus.md` 给出 `Q[x]` 的零常数原函数、有理端点定积分和保留原定义域的有理函数求导。`docs/features/symbolic/integration.md` 与 `docs/features/symbolic/limits-series-sums.md` 给出：`Q(x)` 上的完整积分（Hermite 约化加不可约极点上的精确根对数和）；声明的初等积分规则、换元识别与分部积分；有理点或带符号无穷处的单侧与双侧极限；有理中心、整数幂的 Taylor 与 Laurent 展开；整数上下限的多项式和、几何和与预算内的逐项求和；带收敛状态的定积分与瑕积分。`docs/features/symbolic/functions.md` 给出高阶、偏导与链式求导。`docs/features/symbolic/limits-series-sums.md` 写明不支持的情形保持未求值，不提供对数、Puiseux、本性奇点展开和一般符号求和；`docs/features/symbolic/integration.md` 同时声明不作 Risch 完备性承诺，未求值结果不证明非初等。这些能力经 `Operation::Analysis` 与 `Value::Analysis` 进入环境层（`src/environment/analysis.rs`）。积分变换与 Fourier 级数没有现有实现。
 
 与其他域的分工如下。函数本身（定义、分支、特殊值、导数、级数、数值求值）属于 [A 域](a-functions.md)，本域把 A 域的特殊函数当作结果容器使用。化简、目标改写、零判定和假设推理属于 [B 域](b-simplification.md)，本域的判定算法在需要判零的地方调用 B8 并传递其证据等级。微分域塔作为多项式系数域的类型与运算属于 [横切工程](x-cross-cutting.md) 的 X1。递推方程的求解和不等式区域的柱形描述属于 [D 域](d-equations.md)。数值求积、数值求和与数值极限属于 [I 域](i-numerical-approximation.md)，在本域只用于抽查。微分方程的求解属于 [E 域](e-differential-equations.md)，向量算子与场积分属于 [H 域](h-vector-tensor.md)。这些都是引用关系，本文不展开它们的内部设计。各域共同的工程经验见 [理论基础与工程经验](../cas-target-foundations.md)。
 
@@ -41,7 +41,7 @@ C 域负责对函数表达式做分析运算并给出精确结果：求原函数
 2. 限定的代数函数：`R(x, sqrt(a*x^2+b*x+c))` 与 `R(x, ((a*x+b)/(c*x+d))^(1/n))` 两类可有理化的被积函数；二项微分式 `x^m*(a+b*x^n)^p`，按 Chebyshev 定理判定；三、四次多项式的平方根归约到 A6 的椭圆积分。其余代数情形返回未求值，不给否定结论。按全集文档决定事项第 6 条，这一层先交付上述限定范围并保留未判定状态，具体边界在登记里程碑时写入任务。
 3. 特殊函数结果：经积分表与 Meijer G 方法得到 erf、Ei、li、Si、Ci、Fresnel 积分、不完全 Γ、椭圆积分等形式，不承诺完备。
 
-当前基础（`docs/symbolic-analysis.md`、`src/algebra/rational_function/integration.rs`、`src/symbolic/functions/integration.rs`）：`Q(x)` 上的完整积分，即 Hermite 约化加不可约极点的精确根对数和，返回前做精确求导校验；和、常数因子、仿射自变量的初等函数、"导数乘函数"型换元、多项式乘仿射 exp、sin、cos 的有限次分部积分。依赖参数的除法要求斜率被证明非零，否则保持未求值。
+当前基础（`docs/features/symbolic/integration.md`、`src/algebra/rational_function/integration.rs`、`src/symbolic/functions/integration.rs`）：`Q(x)` 上的完整积分，即 Hermite 约化加不可约极点的精确根对数和，返回前做精确求导校验；和、常数因子、仿射自变量的初等函数、"导数乘函数"型换元、多项式乘仿射 exp、sin、cos 的有限次分部积分。依赖参数的除法要求斜率被证明非零，否则保持未求值。
 
 不做：跨奇点自动拼接原函数；含参数时对一切参数值成立的否定结论；以特殊函数为被积对象的判定过程。
 
@@ -98,7 +98,7 @@ Risch 算法的超越情形按下列步骤进行（Risch 1969、1970；Bronstein
 
 - 教学与计算器：学生输入 `∫ exp(-x^2) dx` 时得到"没有初等原函数，可写成 erf"的明确结论，而不是超时或原样返回；核对作业时，结果可以用求导回代来解释。
 - 工程与科学计算：变力做功和能量的闭式积分；由概率密度求累积分布函数；抛物线弧长一类的根式积分属于限定的代数情形，椭圆弧长归到 A6 的椭圆积分。
-- 库内支撑：C2 的 Newton–Leibniz 路径；E 域的积分因子 `exp(∫ P dx)` 和可分离方程两侧的求积（现有微分方程和常系数线性系统的结果在原函数不可得时保留未求值的求积，见 `docs/supported-scope.md`）；C6 按定义计算变换；M4 由密度求分布函数；H3 的势函数。
+- 库内支撑：C2 的 Newton–Leibniz 路径；E 域的积分因子 `exp(∫ P dx)` 和可分离方程两侧的求积（现有微分方程和常系数线性系统的结果在原函数不可得时保留未求值的求积，见 `docs/features/equations/differential-equations.md` 与 `docs/features/linear-algebra/matrix-functions.md`）；C6 按定义计算变换；M4 由密度求分布函数；H3 的势函数。
 
 **接口与结果**
 
@@ -133,7 +133,7 @@ Risch 算法的超越情形按下列步骤进行（Risch 1969、1970；Bronstein
 - 主证据是求导回代：`F' - f` 由 B8 判为零。只有数值证据时不返回 `Elementary`。
 - 制造解：对随机生成的塔元素 F 求导得到 f，要求积分结果与 F 只差常数。这类"必可积"的构造例专门用来发现错误的否定结论。
 - 否定结论与经典的非初等例对照：`exp(x^2)`、`sin(x)/x`、`1/log(x)`、`sqrt(1 + x^3)`。
-- 特殊函数结果用现有的证书求积 `numerical_integral` 在若干子区间上抽查（`docs/numerical-evaluation.md`）。
+- 特殊函数结果用现有的证书求积 `numerical_integral` 在若干子区间上抽查（`docs/features/numerics/roots-and-quadrature.md`）。
 - 参考系统：SymPy 的 `risch_integrate`、Maxima，以及 Risch 算法实现较完整的 FriCAS，只做等价性对照，不逐字符比较。
 - 必须覆盖的反例：生成元代数相关的输入（`exp(x)` 与 `exp(2*x)`、`log(x)` 与 `log(x^2)`）；参数退化（`x^n` 在 n = -1）；判零只有数值证据的常数。
 
@@ -150,7 +150,7 @@ Risch 算法的超越情形按下列步骤进行（Risch 1969、1970；Bronstein
 5. 主值积分：只在显式请求时计算 Cauchy 主值，默认仍报告发散。
 6. 多重积分：积分区域由不等式给出，化为累次积分。
 
-当前基础（`docs/calculus.md`、`docs/symbolic-analysis.md`、`src/symbolic/functions/definite.rs`）：多项式在有理端点上的精确定积分；有理函数与声明族在有理或无穷端点上的定积分与瑕积分，状态为 `Converged`、`Divergent`、`UndefinedDomain`、`Unevaluated`；检查积分路径上的全部实极点，包括代数极点；分段函数只在能证明的有理分界处拆分；契约明确不把内部发散的相互抵消当作主值。
+当前基础（`docs/features/algebra/polynomial-calculus.md`、`docs/features/symbolic/integration.md`、`src/symbolic/functions/definite.rs`）：多项式在有理端点上的精确定积分；有理函数与声明族在有理或无穷端点上的定积分与瑕积分，状态为 `Converged`、`Divergent`、`UndefinedDomain`、`Unevaluated`；检查积分路径上的全部实极点，包括代数极点；分段函数只在能证明的有理分界处拆分；契约明确不把内部发散的相互抵消当作主值。
 
 不做：沿一般复路径的积分；数值求积（I2）；需要变量替换的场积分（H3）。
 
@@ -211,7 +211,7 @@ Meijer G 方法基于 Mellin–Barnes 积分表示：G 函数是 Γ 函数之积
 
 **验证方法**
 
-- 有限区间上无奇点的实例，用现有的证书求积 `numerical_integral` 对照（`docs/numerical-evaluation.md`）；无穷区间与瑕积分在 I2 可用之前，用截断加尾项界的独立脚本。
+- 有限区间上无奇点的实例，用现有的证书求积 `numerical_integral` 对照（`docs/features/numerics/roots-and-quadrature.md`）；无穷区间与瑕积分在 I2 可用之前，用截断加尾项界的独立脚本。
 - 留数方法与 Newton–Leibniz 路径在两者都适用时互相校验，有理函数情形的现有实现可作基准。
 - 参数积分：给参数代入若干具体值，包括条件边界两侧的值，与无参数的计算比较。
 - 必须覆盖的反例：原函数有多余间断的积分；内部有不可积奇点而两侧对称抵消的积分（必须报告发散）；条件收敛的积分；Fubini 定理不成立的二重积分，例如 `(x^2 - y^2)/(x^2 + y^2)^2` 在单位正方形上两种次序分别给出 `pi/4` 与 `-pi/4`。
@@ -225,7 +225,7 @@ Meijer G 方法基于 Mellin–Barnes 积分表示：G 函数是 Γ 函数之积
 
 振荡情形返回上下极限：函数含有自变量趋于无穷的 sin、cos 等有界振荡因子时，极限一般不存在，此时返回振荡状态和可以确定的下极限与上极限。复方向指沿射线 `x = a + t*exp(i*φ)`（t → 0+）的极限，以及要求各方向一致的复极限。
 
-当前基础（`docs/symbolic-analysis.md`、`src/symbolic/functions/limits.rs`）：极限点是有理数或带符号的无穷，方向为左、右、双侧；有理函数按首项的阶精确计算；解析级数消去选定的可去奇点；exp、log、atan、abs、根式在无穷处的声明规则，以及"幂衰减乘对数增长"规则；状态区分有限值、±∞、两侧不等、没有趋近路径和未求值；振荡从不被当成有限值。
+当前基础（`docs/features/symbolic/limits-series-sums.md`、`src/symbolic/functions/limits.rs`）：极限点是有理数或带符号的无穷，方向为左、右、双侧；有理函数按首项的阶精确计算；解析级数消去选定的可去奇点；exp、log、atan、abs、根式在无穷处的声明规则，以及"幂衰减乘对数增长"规则；状态区分有限值、±∞、两侧不等、没有趋近路径和未求值；振荡从不被当成有限值。
 
 不做：多元极限；数值极限（I5）。整数变量的极限先用整数假设化简，再按实变量计算；实延拓出现振荡时只报告界。
 
@@ -321,7 +321,7 @@ Gruntz 算法（1996）的基础是 Hardy 域：指数对数函数在 +∞ 附�
 
 Fourier 级数的约定：基本区间是调用方给出的长度为 2L 的区间 `[c, c + 2L]`，常用 `[-L, L]` 与 `[0, 2L]`，函数按周期 2L 延拓。实形式写成 `a_0/2 + Σ (a_n*cos(n*pi*x/L) + b_n*sin(n*pi*x/L))`，n 从 1 起，常数项固定写成 `a_0/2`；结果回显区间、周期和这一写法。结果是形式级数加上关于收敛的陈述，不把函数与级数直接写成相等。
 
-当前基础（`docs/symbolic-analysis.md`、`src/symbolic/functions/series.rs`）：有理中心、整数幂、排他阶 N 的 Taylor 与 Laurent 展开，给出低于 N 次的项和 `O((x-c)^N)`；系数是精确的函数表达式；用系数卷积、倒数递推以及 exp、sin、cos、log 的微分递推计算；除法消耗精度时自动提高内部阶；契约写明不把对数级数或分数幂级数冒充 Laurent 级数，余项只表示局部渐近阶，不是数值误差界。Fourier 级数没有现有实现；可以复用的是整数假设下三角函数周期值的化简（`docs/functions.md`）和分段函数在有理分界处拆分的定积分（`docs/symbolic-analysis.md`），但现有定积分的端点限于有理数与无穷，以 π 为端点的区间尚不支持。
+当前基础（`docs/features/symbolic/limits-series-sums.md`、`src/symbolic/functions/series.rs`）：有理中心、整数幂、排他阶 N 的 Taylor 与 Laurent 展开，给出低于 N 次的项和 `O((x-c)^N)`；系数是精确的函数表达式；用系数卷积、倒数递推以及 exp、sin、cos、log 的微分递推计算；除法消耗精度时自动提高内部阶；契约写明不把对数级数或分数幂级数冒充 Laurent 级数，余项只表示局部渐近阶，不是数值误差界。Fourier 级数没有现有实现；可以复用的是整数假设下三角函数周期值的化简（`docs/features/symbolic/functions.md`）和分段函数在有理分界处拆分的定积分（`docs/features/symbolic/integration.md`），但现有定积分的端点限于有理数与无穷，以 π 为端点的区间尚不支持。
 
 不做：级数的数值求和与加速（I5）；Gibbs 现象的定量计算；按一般正交函数系的展开；多维 Fourier 级数。
 
@@ -452,7 +452,7 @@ Parseval 等式 `(1/L)*∫ f^2 dx = a_0^2/2 + Σ (a_n^2 + b_n^2)` 与系数的�
 4. 收敛判别：区分绝对收敛、条件收敛、已证明发散和未知。
 5. 有限乘积与无穷乘积：有理通项的乘积化为 Γ 函数之比，并判别无穷乘积的收敛。
 
-当前基础（`docs/symbolic-analysis.md`、`src/symbolic/functions/summation.rs`）：上下限是 64 位整数，上限可以是正无穷；`Q` 上多项式通项用前向差分与广义二项式系数精确求和；几何和（含公比为 1 的分支），以及公比模长被证明小于 1 的无穷几何和；公比模长不小于 1 且首项非零时判为发散；其余有限和在预算内逐项代入；上限小于下限是空和，值为零。现有实现没有符号上下限，也没有一般的符号求和。
+当前基础（`docs/features/symbolic/limits-series-sums.md`、`src/symbolic/functions/summation.rs`）：上下限是 64 位整数，上限可以是正无穷；`Q` 上多项式通项用前向差分与广义二项式系数精确求和；几何和（含公比为 1 的分支），以及公比模长被证明小于 1 的无穷几何和；公比模长不小于 1 且首项非零时判为发散；其余有限和在预算内逐项代入；上限小于下限是空和，值为零。现有实现没有符号上下限，也没有一般的符号求和。
 
 不做：嵌套和与乘积的一般算法；多重和；q-超几何求和；数值求和加速（I5）。
 
@@ -587,7 +587,7 @@ Fourier 变换的归一化用二元参数 (a, b) 表示，是必填输入。常�
 - Mellin：`M[δ(x-a)] = a^(s-1)`（a > 0）；阶跃限制积分范围并决定基本带，例如 `M[θ(a-x)] = a^s/s`，`Re(s) > 0`。
 - Z：`Z[δ[n-m]] = z^(-m)`（m ≥ 0，δ 为 Kronecker δ）；单位阶跃序列 `Z[u[n]] = z/(z-1)`，`abs(z) > 1`；延迟性质 `Z[x[n-m]*u[n-m]] = z^(-m)*X(z)`。
 
-当前基础：没有变换的实现。可以复用的是有理函数的部分分式与代数根上的求和表示（`docs/rational-functions.md`、`src/algebra/rational_function/advanced.rs`、`src/algebra/rational_function/integration.rs`）。
+当前基础：没有变换的实现。可以复用的是有理函数的部分分式与代数根上的求和表示（`docs/features/algebra/rational-functions.md`、`src/algebra/rational_function/advanced.rs`、`src/algebra/rational_function/integration.rs`）。
 
 不做：双边 Laplace 变换与双边 Z 变换；多维变换；Hankel 与 Hilbert 变换；离散 Fourier 变换（I6）；数值逆变换。
 
@@ -671,7 +671,7 @@ L[exp(t^2)](s)                       →  变换不存在：对任何 s 积分�
 4. 含参积分与求和对参数求导：积分号下求导，包括上下限随参数变化的 Leibniz 公式；有限和逐项求导，无穷和在一致收敛条件下逐项求导。交换求导与积分或求和的条件随结果返回。
 5. 变分导数：对泛函 `J[y] = ∫ L(x, y, y', …, y^(n)) dx` 计算 Euler–Lagrange 表达式，支持多个未知函数。
 
-当前基础（`docs/functions.md`、`src/symbolic/functions.rs` 的 `FunctionExpression::differentiate`）：链式、乘积、幂与初等函数的求导，重复求导与偏导；已知为实数的变量用实导数，其余变量用全纯导数；在未决的分支割线、绝对值的尖点和分段边界处保留形式的 `derivative(...)` 节点与相应条件；契约写明不提供分布意义的导数。
+当前基础（`docs/features/symbolic/functions.md`、`src/symbolic/functions.rs` 的 `FunctionExpression::differentiate`）：链式、乘积、幂与初等函数的求导，重复求导与偏导；已知为实数的变量用实导数，其余变量用全纯导数；在未决的分支割线、绝对值的尖点和分段边界处保留形式的 `derivative(...)` 节点与相应条件；契约写明不提供分布意义的导数。
 
 不做：梯度、Jacobian 等向量算子（H2）；外微分与楔积（H7）；数值微分与自动微分（I3）；分数阶导数。
 
@@ -758,7 +758,7 @@ d/da ∫_{u(a)}^{v(a)} f(x, a) dx = f(v, a)*v'(a) - f(u, a)*u'(a) + ∫_{u(a)}^{
 3. 渐近阶的比较：给定 f、g 与趋近方式，判定 `f = o(g)`、`f ~ c*g`、`f = O(g)`、同阶或不可比较，并给出首项。
 4. 有理函数的全部极点：位置（精确代数数）、阶与留数。分母的根可以由现有的精确根隔离完整列出，这是 C2 留数方法和 C6 逆变换的直接需要。
 
-当前基础（`docs/symbolic-analysis.md`）：级数结果带排他阶，余项表示局部渐近阶；Laurent 展开能给出负幂项；有理函数的定积分检查全部有限实极点，并精确计算无穷区间所需的留数和。没有奇点分类、通用留数和阶比较的公开接口。
+当前基础（`docs/features/symbolic/limits-series-sums.md`、`docs/features/symbolic/integration.md`）：级数结果带排他阶，余项表示局部渐近阶；Laurent 展开能给出负幂项；有理函数的定积分检查全部有限实极点，并精确计算无穷区间所需的留数和。没有奇点分类、通用留数和阶比较的公开接口。
 
 不做：多复变函数的奇点；自然边界的判定；微分方程奇点的分类（E3，它使用本功能给出的极点阶）；零点与极点的数值计数（I4）。
 

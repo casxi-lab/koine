@@ -600,7 +600,7 @@ flowchart LR
 | 4 | `Context` 参数名统一 | `casxi-cas` 实现 | 清理项 1 |
 | 5 | `parse` 的签名统一 | `casxi-cas` 实现 | 清理项 4 |
 | 6 | `storage_cost` 的可见性定位 | `casxi-cas` 实现 | 清理项 5 |
-| 7 | 三角函数特殊值的契约措辞与实现对齐 | `casxi-cas` 契约 | 核实发现。`docs/functions.md` 写"rational half-turns"，实现只在 π/2 的整数倍处求值；用户表示自行修改 |
+| 7 | 三角函数特殊值的契约措辞与实现对齐 | `casxi-cas` 契约 | 核实发现。`docs/features/symbolic/functions.md` 写"rational half-turns"，实现只在 π/2 的整数倍处求值；用户表示自行修改 |
 | 8 | 割线取值约定写入语义契约 | `casxi-cas` 契约 | 决定 7。写明"逆时针连续"，并核对现有 `log`、`sqrt`、`rootn` 与实数域反三角函数与之一致 |
 | 9 | 能力目录补充逐步推导 | 本仓库 `docs/product/capabilities.md` | 决定 1。最终需求的权威位置尚未写入逐步推导 |
 | 10 | 仓库地图写入数学内核的归属 | 本仓库 `docs/governance/repositories.md` | 决定 3 与决定 4。金融、绘图、几何的数学内核和机器浮点路径留在 `casxi-cas` 的分工尚未写入 |

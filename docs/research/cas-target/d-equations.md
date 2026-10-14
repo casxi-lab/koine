@@ -10,13 +10,13 @@
 
 当前基础如下，括号内是实现仓库中的出处。
 
-- 单变量实有理方程：`solve` 返回 `SolutionSet`，区分 `Empty`、`Finite`、`AllAllowedReal`；保留包括已约去分母在内的全部原定义域条件；无理根用不可约定义多项式加有理隔离区间表示，域排除用精确整除判定，不用区间重叠或浮点容差（`docs/equations.md`）。
-- 实集合与单变量不等式：`RealSet` 是有限个区间与孤立点的并，端点为代数数或无穷；`RationalFunction::relate` 解六种关系；`RealRelation` 的 `and`、`or`、`not` 在原定义域的交上求值（`docs/real-sets.md`）。
-- 理想与零维系统：`GroebnerBasis::new` 用 Buchberger 算法给出约化首一基，`IdealKind` 区分单位理想、零维与正维；`PolynomialSystem::solve` 对零维系统逐坐标求消元多项式、隔离全部实根或复根、穷举笛卡尔组合并精确代回，正维系统只返回 `SystemStatus::Conditional`（`docs/advanced-equations.md`、`src/algebra/multivariate/system.rs`）。
-- 参数与初等方程：`EquationSolutions` 处理求解变量次数不超过 2 的带符号系数方程，并按首项系数是否为零分支；单个 `exp`、`log` 以及实数域的 `sin`、`cos`、`tan` 在自变量为仿射式时给出带新整数参数的族；状态只有 `Complete` 与 `ConditionSet`，分支类型为 `Finite`、`AllAllowed`、`IntegerFamily`；`satisfies` 返回三值，`substitute` 对参数特化后重新求解（`docs/advanced-equations.md`、`src/symbolic/functions/solve.rs`）。
-- 整数工具：`gcd`、`extended_gcd`、模不互素时检查相容性的 `crt`、保留未分解余因子的有界 `factor`（`docs/integers.md`）。
-- 实根与代数数：Sturm 计数、有理二分隔离、`RealRoot::compare` 的精确排序（`docs/real-roots.md`）；实代数数的四则与比较（`docs/real-algebraic.md`）；嵌入数域上的多项式分解（`docs/complex-algebraic.md`）。
-- 递推方程没有专门实现。可以复用的是有理系数多项式求和与几何求和（`docs/symbolic-analysis.md`）、有理矩阵的整数幂（`docs/matrices.md`）和精确的 Jordan 形（`docs/spectral-matrices.md`）。
+- 单变量实有理方程：`solve` 返回 `SolutionSet`，区分 `Empty`、`Finite`、`AllAllowedReal`；保留包括已约去分母在内的全部原定义域条件；无理根用不可约定义多项式加有理隔离区间表示，域排除用精确整除判定，不用区间重叠或浮点容差（`docs/features/equations/real-equations.md`）。
+- 实集合与单变量不等式：`RealSet` 是有限个区间与孤立点的并，端点为代数数或无穷；`RationalFunction::relate` 解六种关系；`RealRelation` 的 `and`、`or`、`not` 在原定义域的交上求值（`docs/features/equations/real-sets.md`）。
+- 理想与零维系统：`GroebnerBasis::new` 用 Buchberger 算法给出约化首一基，`IdealKind` 区分单位理想、零维与正维；`PolynomialSystem::solve` 对零维系统逐坐标求消元多项式、隔离全部实根或复根、穷举笛卡尔组合并精确代回，正维系统只返回 `SystemStatus::Conditional`（`docs/features/equations/polynomial-systems.md`、`src/algebra/multivariate/system.rs`）。
+- 参数与初等方程：`EquationSolutions` 处理求解变量次数不超过 2 的带符号系数方程，并按首项系数是否为零分支；单个 `exp`、`log` 以及实数域的 `sin`、`cos`、`tan` 在自变量为仿射式时给出带新整数参数的族；状态只有 `Complete` 与 `ConditionSet`，分支类型为 `Finite`、`AllAllowed`、`IntegerFamily`；`satisfies` 返回三值，`substitute` 对参数特化后重新求解（`docs/features/equations/parametric-equations.md`、`src/symbolic/functions/solve.rs`）。
+- 整数工具：`gcd`、`extended_gcd`、模不互素时检查相容性的 `crt`、保留未分解余因子的有界 `factor`（`docs/features/algebra/integers.md`）。
+- 实根与代数数：Sturm 计数、有理二分隔离、`RealRoot::compare` 的精确排序（`docs/features/equations/real-roots.md`）；实代数数的四则与比较（`docs/features/algebra/real-algebraic.md`）；嵌入数域上的多项式分解（`docs/features/algebra/number-fields.md`）。
+- 递推方程没有专门实现。可以复用的是有理系数多项式求和与几何求和（`docs/features/symbolic/limits-series-sums.md`）、有理矩阵的整数幂（`docs/features/linear-algebra/exact-matrices.md`）和精确的 Jordan 形（`docs/features/linear-algebra/spectral.md`）。
 
 可判定性决定了本域的形态。复数域上的多项式方程组可由 Groebner 基完全判定；实数域上的多项式等式与不等式可由量词消去完全判定，但代价对变量数是双指数的；含指数、三角函数的实方程是否有解一般不可判定（Richardson 1968；Wang 1974）；一般的整系数多项式方程是否有整数解同样不可判定（Matiyasevich 1970）。因此每个子功能都由"能保证找全的方法族"加"如实标注的不完整结果"两部分组成，完整性字段是结果的必备成分，而不是附加信息。
 
@@ -54,7 +54,7 @@
 
 **功能描述**
 
-本子功能求解未知量出现在指数、对数、三角、双曲、根式、绝对值或分段函数内部的单变量方程，求解域为实数或复数。现有实现只覆盖一小部分：单个 `exp`、`log`、`sin`、`cos`、`tan` 出现一次，自变量是仿射式，外层是线性有理式，三角族限实数域（`docs/advanced-equations.md`）。目标范围由四个方法族界定。
+本子功能求解未知量出现在指数、对数、三角、双曲、根式、绝对值或分段函数内部的单变量方程，求解域为实数或复数。现有实现只覆盖一小部分：单个 `exp`、`log`、`sin`、`cos`、`tan` 出现一次，自变量是仿射式，外层是线性有理式，三角族限实数域（`docs/features/equations/parametric-equations.md`）。目标范围由四个方法族界定。
 
 1. 可逆函数复合的反解。未知量在规范化后的方程中只出现一次时，由外向内逐层取原像。每个函数的原像规则来自函数注册表登记的反演元数据：`exp(u) = c` 在实数域要求 `c > 0` 并给出 `u = log(c)`，在复数域要求 `c != 0` 并给出 `u = log(c) + 2*pi*i*k`；`sin(u) = c` 在实数域要求 `-1 <= c <= 1` 并给出 `u = asin(c) + 2*pi*k` 与 `u = pi - asin(c) + 2*pi*k` 两族；`u^n = c`、`abs(u) = c`、`sqrt(u) = c`、`log(u) = c` 以及双曲函数各有自己的分支数和值域条件。
 2. 化为多项式的换元。方程是某个生成元 `t = g(x)` 的多项式或有理式时，先解关于 `t` 的代数方程，再对每个根反解 `g(x) = t`。生成元包括 `exp(a*x)`、`x^(1/n)`、`log(x)`，以及 `sin` 与 `cos` 的多项式经 `t = exp(i*x)` 或 `t = tan(x/2)` 处理的情形。
@@ -135,7 +135,7 @@ Lambert W 由 `W(z)*exp(W(z)) = z` 定义，有可数个分支 `W_k`（Corless�
 
 **功能描述**
 
-现有求解器对零维有理系数系统给出全部孤立的实解或复解（`docs/advanced-equations.md`）。本子功能在四个方向上扩展。
+现有求解器对零维有理系数系统给出全部孤立的实解或复解（`docs/features/equations/polynomial-systems.md`）。本子功能在四个方向上扩展。
 
 1. 正维系统的分支分解与参数化。解集含曲线、曲面等正维分量时，把它分解为有限个分量，每个分量报告维数、一组自由变量，以及其余变量由自由变量确定的方式。能把非自由变量解成自由变量的有理式时给出显式参数化，否则保留三角组作为隐式描述。
 2. 带不等条件的饱和。输入除方程 `f_i = 0` 外还可以有 `g_j != 0`。先把理想对 `g_j` 饱和，去掉整体落在 `g_j = 0` 内的分量，再把 `g_j != 0` 作为条件保留在每个结果成员上。
@@ -228,7 +228,7 @@ Lambert W 由 `W(z)*exp(W(z)) = z` 定义，有可数个分支 `W_k`（Corless�
 
 **功能描述**
 
-现有实现只解单变量有理不等式及其布尔组合（`docs/real-sets.md`）。本子功能把它扩展到多变量和带量词的情形，求解域固定为实数。
+现有实现只解单变量有理不等式及其布尔组合（`docs/features/equations/real-sets.md`）。本子功能把它扩展到多变量和带量词的情形，求解域固定为实数。
 
 1. 多变量多项式不等式组的柱形描述。输入是有理系数多项式符号条件的布尔组合和一个变量序；有理式先通分，分母不为零的条件并入公式。输出是嵌套的描述：第一个变量落在若干端点为代数数的区间或点上，第二个变量夹在由第一个变量确定的两个根函数之间，依此类推。
 2. 线性不等式组。有理系数线性约束的可行性判定、向部分变量的投影、三角形描述和冗余约束的剔除，全部用精确有理算术。
@@ -273,7 +273,7 @@ Tarski（1951）证明实闭域的一阶理论允许量词消去，因此多项�
 
 提升阶段。对 `R^(k-1)` 的每个胞腔及其样本点 `s`，把 `s` 代入 `F_k` 的每个多项式，得到关于第 k 个变量的单变量多项式；隔离它们的全部实根并统一排序，在该胞腔上方建立一摞胞腔：每个根对应一个截面，相邻根之间和两端各有一个扇区，样本点分别是 `s` 接上该根或接上扇区内的一个有理数。提升到第 n 层后，在每个样本点处计算输入多项式的符号，得到该胞腔的真值。
 
-样本点为何需要实代数数：低维胞腔落在投影多项式的零点集上，其样本点坐标正是这些多项式的根，一般是无理数。换成有理近似后，样本点会落进相邻的开胞腔，"此处恰好为零"的符号就判错了，而等式约束和非严格不等式的边界正是由这些胞腔承载的。在代数数样本点上提升，需要对系数含代数数的多项式判断首项系数是否为零、求无平方部分、隔离并比较实根，全部是精确运算。只有输入全是严格不等式、只关心满维解集时，才可以只保留开胞腔并全部使用有理样本点（McCallum 1993；Strzeboński 2000）。现有实现在这里可以直接复用：有理系数多项式的实根隔离与 Sturm 计数（`docs/real-roots.md`）、实代数数的精确四则与比较（`docs/real-algebraic.md`）、嵌入数域上的多项式分解（`docs/complex-algebraic.md`）都已验收，基底阶段的输出可直接用 `RealSet` 表示。需要新增的是多元多项式关于一个主变量的结式与判别式，以及系数为代数数的单变量多项式的实根隔离。
+样本点为何需要实代数数：低维胞腔落在投影多项式的零点集上，其样本点坐标正是这些多项式的根，一般是无理数。换成有理近似后，样本点会落进相邻的开胞腔，"此处恰好为零"的符号就判错了，而等式约束和非严格不等式的边界正是由这些胞腔承载的。在代数数样本点上提升，需要对系数含代数数的多项式判断首项系数是否为零、求无平方部分、隔离并比较实根，全部是精确运算。只有输入全是严格不等式、只关心满维解集时，才可以只保留开胞腔并全部使用有理样本点（McCallum 1993；Strzeboński 2000）。现有实现在这里可以直接复用：有理系数多项式的实根隔离与 Sturm 计数（`docs/features/equations/real-roots.md`）、实代数数的精确四则与比较（`docs/features/algebra/real-algebraic.md`）、嵌入数域上的多项式分解（`docs/features/algebra/number-fields.md`）都已验收，基底阶段的输出可直接用 `RealSet` 表示。需要新增的是多元多项式关于一个主变量的结式与判别式，以及系数为代数数的单变量多项式的实根隔离。
 
 复杂度为何是双指数：每次投影中，m 个次数为 d 的多项式产生约 m 的平方个结式，次数约为 d 的平方；经过 n−1 次投影，多项式的个数和次数分别达到 m 与 d 的 `2^(n-1)` 次幂的量级，胞腔数因此对变量数是双指数的。Davenport 与 Heintz（1988）证明这不是算法的缺陷，实量词消去本身的最坏情形就是双指数的。
 
@@ -333,7 +333,7 @@ Tarski（1951）证明实闭域的一阶理论允许量词消去，因此多项�
 3. 平方和。把整数表示为两个、三个或四个平方之和：给出可表示性的判定和一个表示，两个平方和可给出全部表示。
 4. 其余类型（高次方程、指数丢番图方程）只在调用方给定的界内搜索，结果标为 `PartialWithResidual` 并回显搜索界。
 
-现有基础是整数的 `gcd`、`extended_gcd` 与 `crt`（`docs/integers.md`），它们解决二元线性方程和同余方程组。本子功能不求椭圆曲线上的整点或有理点，不解 Thue 方程，也不处理带不等式约束的整数规划（归 J 域的 J4）。
+现有基础是整数的 `gcd`、`extended_gcd` 与 `crt`（`docs/features/algebra/integers.md`），它们解决二元线性方程和同余方程组。本子功能不求椭圆曲线上的整点或有理点，不解 Thue 方程，也不处理带不等式约束的整数规划（归 J 域的 J4）。
 
 **示例**
 
@@ -485,7 +485,7 @@ a(n+1) = a(n)^2 + 1
 - 超几何解的代回不需要通用化简器：解的相邻项之比是有理函数，代回化为一个有理函数恒等式，可精确验证。
 - Hyper 的因子对枚举要有上限并逐对计费；首批可以只在有理数域上分解，并在结果中明确"只排除了有理数域上的超几何解"。
 - 复特征根的结果默认给实形式还是复形式是显式选项，并回显。
-- 现有二阶常系数微分方程求解器用精确系数递推处理多项式、指数与三角受迫及共振（`docs/differential-equations.md`），其结构可以直接借鉴。
+- 现有二阶常系数微分方程求解器用精确系数递推处理多项式、指数与三角受迫及共振（`docs/features/equations/differential-equations.md`），其结构可以直接借鉴。
 
 **验证方法**
 
@@ -506,7 +506,7 @@ a(n+1) = a(n)^2 + 1
 2. 代回、增根与漏根证据。把候选值或候选族代入原关系并返回三值结论和证据标签；求解过程中每一步变换登记为等价、可能增根或可能漏根；结果附带被排除的候选及原因，以及尚未解出的旁支。
 3. 解集运算。并、交、差、相对于求解域的补；周期族与区间求交并枚举；按假设筛选；成员判定；两个解集是否相等的三值判定；参数特化；与 `RealSet` 互转。
 
-现有基础：`SolutionSet` 保留原定义域条件并用精确整除过滤无理根（`docs/equations.md`）；`EquationSolutions` 的 `satisfies` 返回三值，`substitute` 对参数特化后重新求解（`src/symbolic/functions/solve.rs`）；`RealSet` 提供完整的布尔运算与数学相等判定（`docs/real-sets.md`）。本子功能不求多元映射的反函数（多项式情形归 D2），不做幂级数的反演（归 C 域的 C4）。
+现有基础：`SolutionSet` 保留原定义域条件并用精确整除过滤无理根（`docs/features/equations/real-equations.md`）；`EquationSolutions` 的 `satisfies` 返回三值，`substitute` 对参数特化后重新求解（`src/symbolic/functions/solve.rs`）；`RealSet` 提供完整的布尔运算与数学相等判定（`docs/features/equations/real-sets.md`）。本子功能不求多元映射的反函数（多项式情形归 D2），不做幂级数的反演（归 C 域的 C4）。
 
 **示例**
 

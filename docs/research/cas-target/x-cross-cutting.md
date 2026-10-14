@@ -23,7 +23,7 @@
 
 ## 共同原则
 
-以下约定出自实现仓库的 `docs/architecture.md`、`docs/supported-scope.md`、`docs/numerical-backends.md` 和全集文档的接口约定。横切工程是其他域的地基，违反任何一条都会被所有依赖域继承。
+以下约定出自实现仓库的 `docs/architecture.md`、`docs/semantics.md`、`docs/numerical-backends.md` 和全集文档的接口约定。横切工程是其他域的地基，违反任何一条都会被所有依赖域继承。
 
 - **请求预算与取消**：每个请求一个 `Context`，作为最后一个参数贯穿解析、计算、结果校验和提交准备。在增长发生之前计费，内层循环以固定间隔检查取消与截止时间，嵌套调用共用同一额度。这是协作式的逻辑核算，不是内存或处理器的硬隔离。
 - **错误与数学状态分开**：资源超限、取消、超时、非法输入是 `Err`；不收敛、未求值、方法不适用、无法判定是 `Ok` 内的状态。失败不修改输入对象和环境版本。
@@ -53,11 +53,11 @@
 **现状**
 
 - `Polynomial` 是变量名加 `BTreeMap<u32, Rational>`，只表示 Q[x]（`src/algebra/polynomial.rs`）。
-- `PolynomialRing` 是 `Arc<RingData>`，其中只有变量表和单项式序；`MultiPolynomial` 持有环句柄和 `BTreeMap<Monomial, Rational>`；环的显示固定以 `Q[` 开头；二元运算要求两边的环相同（`src/algebra/multivariate.rs`、`docs/multivariate.md`）。
-- 单项式序是可复制的枚举 `MonomialOrder`，只有 `Lex`、`GradedLex`、`GradedReverseLex` 三个变体；每个 `Monomial` 自带一份序标签用于比较（`src/algebra/multivariate.rs`）。没有块序和加权序，`GroebnerBasis::eliminate` 要求整体的 lex 序（`src/algebra/multivariate/groebner.rs`、`docs/advanced-equations.md`）。
-- `NumberField` 是 `Arc<FieldData>`，内容为最小多项式和选定的复嵌入；`FieldElement` 持有域句柄和一个 `Polynomial`；`FieldPolynomial` 是 `BTreeMap<u32, Polynomial>`，只有单变量。域的相容性先比较指针，再比较最小多项式与嵌入（`src/algebra/number_field.rs`、`src/algebra/number_field/polynomial.rs`）。契约写明同构发现和公共扩域的自动构造尚未提供（`docs/complex-algebraic.md`）。
+- `PolynomialRing` 是 `Arc<RingData>`，其中只有变量表和单项式序；`MultiPolynomial` 持有环句柄和 `BTreeMap<Monomial, Rational>`；环的显示固定以 `Q[` 开头；二元运算要求两边的环相同（`src/algebra/multivariate.rs`、`docs/features/algebra/multivariate.md`）。
+- 单项式序是可复制的枚举 `MonomialOrder`，只有 `Lex`、`GradedLex`、`GradedReverseLex` 三个变体；每个 `Monomial` 自带一份序标签用于比较（`src/algebra/multivariate.rs`）。没有块序和加权序，`GroebnerBasis::eliminate` 要求整体的 lex 序（`src/algebra/multivariate/groebner.rs`、`docs/features/equations/polynomial-systems.md`）。
+- `NumberField` 是 `Arc<FieldData>`，内容为最小多项式和选定的复嵌入；`FieldElement` 持有域句柄和一个 `Polynomial`；`FieldPolynomial` 是 `BTreeMap<u32, Polynomial>`，只有单变量。域的相容性先比较指针，再比较最小多项式与嵌入（`src/algebra/number_field.rs`、`src/algebra/number_field/polynomial.rs`）。契约写明同构发现和公共扩域的自动构造尚未提供（`docs/features/algebra/number-fields.md`）。
 - 素域工具是 `pub(super) struct Field { p: u32 }` 与 `type Poly = Vec<u32>`，乘法经 `u64` 中间量，只被 `src/algebra/factorization/modular.rs` 使用（`src/algebra/factorization/finite.rs`）。
-- 矩阵并列六组类型：`Matrix`（Q）、`AlgebraicMatrix`（带 `AlgebraicDomain` 标签，元素是复代数数）、`ParameterMatrix`（环句柄、`MultiRationalFunction` 元素和守卫）、`FunctionMatrix`、`NumericMatrix` 与 `BallMatrix`、`SparseMatrix`（`SparseDomain` 与 `SparseScalar` 两个枚举）。域间转换都是显式方法，如 `AlgebraicMatrix::convert`、`FunctionMatrix::from_algebraic`、`ParameterMatrix::to_function`（`docs/matrix-domains.md` 与各矩阵源文件）。
+- 矩阵并列六组类型：`Matrix`（Q）、`AlgebraicMatrix`（带 `AlgebraicDomain` 标签，元素是复代数数）、`ParameterMatrix`（环句柄、`MultiRationalFunction` 元素和守卫）、`FunctionMatrix`、`NumericMatrix` 与 `BallMatrix`、`SparseMatrix`（`SparseDomain` 与 `SparseScalar` 两个枚举）。域间转换都是显式方法，如 `AlgebraicMatrix::convert`、`FunctionMatrix::from_algebraic`、`ParameterMatrix::to_function`（`docs/features/linear-algebra/matrix-domains.md` 与各矩阵源文件）。
 - 源码中没有系数域的 trait，也没有泛型算法。多项式乘除与 GCD 在 Q、数域、多元环和 `u32` 素域四种表示上各有一份；消元在 `src/linear_algebra/matrix/elimination.rs`、`src/linear_algebra/matrix/lu.rs`、`src/linear_algebra/algebraic_matrix.rs`、`src/linear_algebra/numeric_matrix/factors.rs`、`src/linear_algebra/sparse_matrix/lu.rs` 各有一份。
 - 判零的签名已经随域不同：数域元素的 `is_zero` 不带 `Context`；实、复代数数的 `is_zero` 带 `Context` 并返回 `Result<bool>`；函数表达式的性质查询返回三值 `Truth`。
 
@@ -157,13 +157,13 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 
 **现状**
 
-- 解析器接受十一个函数名：`sin`、`cos`、`tan`、`asin`、`acos`、`atan`、`exp`、`log`、`sqrt`、`rootn`、`abs`；另有特殊形式 `piecewise`、`derivative`、`substitute` 和常数 `pi`、`i`。其他名称报语法错误（`src/symbolic/functions/parser.rs`、`docs/functions.md`）。
+- 解析器接受十一个函数名：`sin`、`cos`、`tan`、`asin`、`acos`、`atan`、`exp`、`log`、`sqrt`、`rootn`、`abs`；另有特殊形式 `piecewise`、`derivative`、`substitute` 和常数 `pi`、`i`。其他名称报语法错误（`src/symbolic/functions/parser.rs`、`docs/features/symbolic/functions.md`）。
 - 名称映射到私有枚举 `Function` 的十个变体，`sqrt` 与 `rootn` 共用 `Root(u32)`。调用节点是 `Kind::Call(Function, Term)`，只容纳一个自变量，根的次数被编进了变体（`src/symbolic/functions.rs`）。
 - 函数知识按用途分散。显示在 `src/symbolic/functions.rs`；定义域条件、特殊值、互逆对、周期消去和性质推断在 `builder.rs`；导数在 `calculus.rs`；级数在 `series.rs`；数值分派在 `numerical.rs`，求值核是 `RealBall` 与 `ComplexBall` 的方法（`src/numerical/elementary.rs`）；积分、极限、反解、展开、求和与微分方程的连接规则在 `integration.rs`、`limits.rs`、`solve.rs`、`expansion.rs`、`summation.rs`、`ode.rs` 及其子模块。
 - 构造规则里的特殊值是逐条写出的：三角函数只在自变量为 π/2 的整数倍时求值，`sin(pi/6)` 保持原样；反三角函数只在 0 和 ±1 处求值；另有 `exp(0)` 与 `log(1)`（`src/symbolic/functions/builder.rs`）。
 - 枚举变体在 `src/symbolic/functions.rs` 与 `src/symbolic/functions/` 下的 14 个文件中共被引用 186 次；`Function::Tan` 一项是 8 个文件 20 处。其中既有穷尽匹配，也有带通配分支的匹配和 `matches!` 判断，后两种在新增变体时不会触发编译错误。
 - 矩阵函数另有独立枚举 `MatrixFunction`，有 `Exp`、`Sin`、`Cos`、`PrincipalSqrt`、`PrincipalLog` 五个变体（`src/linear_algebra/algebraic_matrix/functions.rs`）。
-- 契约写明主值 `log` 的辐角取 (-pi, pi]，`asin`、`acos`、`atan` 只在实数域（`docs/functions.md`）。没有元数据表，也没有量纲概念。
+- 契约写明主值 `log` 的辐角取 (-pi, pi]，`asin`、`acos`、`atan` 只在实数域（`docs/features/symbolic/functions.md`）。没有元数据表，也没有量纲概念。
 
 所以增加一个带齐六项内容的一元函数，至少要改九处，分布在七个文件：解析、枚举、显示、构造规则、性质推断、导数、级数、数值分派和求值核；连接规则另计。带参数的函数还要先改调用节点的形状。
 
@@ -270,7 +270,7 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 **现状**
 
 - `RealBall` 名为球，实际存放两个二进有理端点和一个工作位数；`ComplexBall` 是两个这样的区间组成的矩形。每次运算把端点向外舍入到二进有理数（`src/numerical/interval.rs`）。
-- 求值核只覆盖初等函数（`src/numerical/elementary.rs`、`docs/numerical-evaluation.md`）。n 次根用整数括区；`exp` 把自变量缩到 1/2 以内后求 Taylor 和，余项取首个舍去项的两倍，再反复平方还原；`log` 用 z 不超过 1/3 的级数，余项取首个舍去项的三倍；`atan` 缩到 1/2 以内，交错级数的余项取首个舍去项的两倍；pi 用 Machin 公式；`sin`、`cos` 约去 2*pi 的整数倍后用 Lagrange 余项。
+- 求值核只覆盖初等函数（`src/numerical/elementary.rs`、`docs/features/numerics/elementary-enclosures.md`）。n 次根用整数括区；`exp` 把自变量缩到 1/2 以内后求 Taylor 和，余项取首个舍去项的两倍，再反复平方还原；`log` 用 z 不超过 1/3 的级数，余项取首个舍去项的三倍；`atan` 缩到 1/2 以内，交错级数的余项取首个舍去项的两倍；pi 用 Machin 公式；`sin`、`cos` 约去 2*pi 的整数倍后用 Lagrange 余项。
 - 级数在余项不超过 2^(-工作位数-4) 时停止，否则报迭代上限；舍入累积单独保留在区间里。
 - 外层循环在 `FunctionExpression::approximate` 中：包络过宽或条件未决时把保护位加倍（至少加 8 位），默认从 16 位到 256 位，所有尝试共用一个 `Context`。结果状态有 `converged`、`insufficient_precision`、`indeterminate_domain`、`iteration_limit`、`no_bracket`。
 - 余项界逐函数手写，没有通用的求和器；没有渐近展开、递推、连分式和二进制分裂。
@@ -356,8 +356,8 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 **现状**
 
 - 源码中没有模式、规则或合一的类型。规范化是构造器里的固定代码：`SymbolicExpression` 的常数折叠、展平、同类项与同底幂合并在 `src/symbolic/normalize.rs`；函数表达式的规则在 `src/symbolic/functions/builder.rs` 的 `sum`、`product`、`power`、`call` 等方法中。
-- 自动应用的恒等式是有限的一组：精确有理算术、和与积及整数幂的合并、初等函数在零点的值、三角函数在 π/2 整数倍处的值、`exp(log(x))`、实数域的 `log(exp(x))`、实数域的 `sqrt(x^2)=abs(x)`、带符号信息的绝对值。契约写明不展开对数、不合并嵌套的主值幂（`docs/functions.md`、`src/symbolic/functions/builder.rs`）。
-- 项是 `Arc<Node>`，和与积是展平并排序的多元节点，每个节点缓存节点数、深度与字节数（`src/symbolic/functions.rs`）。排序使用计费的结构比较，没有全局缓存和驻留表（`docs/architecture.md`）。
+- 自动应用的恒等式是有限的一组：精确有理算术、和与积及整数幂的合并、初等函数在零点的值、三角函数在 π/2 整数倍处的值、`exp(log(x))`、实数域的 `log(exp(x))`、实数域的 `sqrt(x^2)=abs(x)`、带符号信息的绝对值。契约写明不展开对数、不合并嵌套的主值幂（`docs/features/symbolic/functions.md`、`src/symbolic/functions/builder.rs`）。
+- 项是 `Arc<Node>`，和与积是展平并排序的多元节点，每个节点缓存节点数、深度与字节数（`src/symbolic/functions.rs`）。排序使用计费的结构比较，没有全局缓存和驻留表（`docs/features/symbolic/expressions.md`）。
 - 每个值的定义域条件独立于化简后的项保存，规范化过程累积条件。
 - 积分、极限等规则是手写的匹配分支（如 `src/symbolic/functions/integration.rs`）。
 
@@ -451,10 +451,10 @@ e-graph 在合同闭包下维护项的等价类（Nelson 与 Oppen 1980），等
 **现状**
 
 - `Value` 枚举有 94 个变体，全部是具体的数学对象或结果类型，没有列表、元组、记录、字符串、数组或表（`src/environment.rs`）。它派生 `Clone`、`Debug`、`Eq`、`PartialEq`，没有 `#[non_exhaustive]`；全库只有 `ErrorKind` 标注了该属性（`src/error.rs`）。
-- 类集合的结果是各自的专用类型，如实根表、复根表、Groebner 基、多元除法的商表，通过 `member NAME; FIELD; INDEX...` 以零起始的下标取成员；集合用在标量算术里报 `UnsupportedValue`（`docs/user-functions.md`、`docs/environment.md`）。
+- 类集合的结果是各自的专用类型，如实根表、复根表、Groebner 基、多元除法的商表，通过 `member NAME; FIELD; INDEX...` 以零起始的下标取成员；集合用在标量算术里报 `UnsupportedValue`（`docs/features/environment/user-functions.md`、`docs/features/environment/sessions.md`）。
 - 程序语句只有 `Calculate`、`Return`、`Branch` 三种（`src/environment/user/program.rs`）；契约写明"There are no loops, exceptions, external I/O or session-control statements"。重复只能靠递归，默认深度 32、上限 64，由显式解释器栈调度（`src/environment/user/machine.rs`）。
 - 语句体以源文本保存，执行到时才解析。
-- 限额是逻辑核算：环境绑定数 128、节点数 65,536、字节数 1,048,576；每个活动帧的捕获、参数和局部绑定都计入总量；共享的不可变对象可能被重复计数（`src/context.rs`、`docs/user-functions.md`）。`Limits` 是字段全部公开的结构体。
+- 限额是逻辑核算：环境绑定数 128、节点数 65,536、字节数 1,048,576；每个活动帧的捕获、参数和局部绑定都计入总量；共享的不可变对象可能被重复计数（`src/context.rs`、`docs/features/environment/user-functions.md`）。`Limits` 是字段全部公开的结构体。
 - 稀疏矩阵已有独立的维数、非零元数和字节数上限，是"独立限额"的先例。
 
 **方案对比**
@@ -516,7 +516,7 @@ e-graph 在合同闭包下维护项的等价类（Nelson 与 Oppen 1980），等
 
 **风险与陷阱**
 
-- `Value` 成为递归类型后，深层嵌套的析构会递归；需要较小的深度上限或迭代式析构。现有的表达式实现特意避免了递归遍历与递归析构（`docs/architecture.md`）。
+- `Value` 成为递归类型后，深层嵌套的析构会递归；需要较小的深度上限或迭代式析构。现有的表达式实现特意避免了递归遍历与递归析构（`docs/features/core/parsing.md`）。
 - 值不可变，在循环里逐个追加是平方复杂度，应提供批量构造（生成、映射、物化）。
 - 逐元素运算容易滑向隐式广播。
 - 字符串不能成为绕过类型系统传递表达式的通道。
@@ -540,7 +540,7 @@ e-graph 在合同闭包下维护项的等价类（Nelson 与 Oppen 1980），等
 
 - 源码中唯一出现 `f64` 的地方是 `RealBall::from_f64`：把一个有限的 binary64 值精确转成有理数，拒绝 NaN 与无穷（`src/numerical/interval.rs`）。没有任何浮点运算。
 - 区间与包络使用有理端点。非线性求解、优化和初值积分的迭代使用舍入到固定位数的有理数点算术：`src/nonlinear/arithmetic.rs` 的每个运算之后调用 `round_rational` 做最近偶舍入。五种舍入方向由软件实现（`src/numerical.rs`）。
-- 契约把 NaN 与无穷排除在数值域之外（`docs/numerical-evaluation.md`）。
+- 契约把 NaN 与无穷排除在数值域之外（`docs/features/numerics/evaluation.md`）。
 - crate 以 `#![forbid(unsafe_code)]` 和 `unsafe_code = "deny"` 禁止不安全代码；依赖只有三个 `num` 系列包，没有数学库依赖（`src/lib.rs`、`Cargo.toml`）。
 - `docs/architecture.md` 写明不提供后端开关和特定体系结构的实现。
 - 协调仓库 `docs/architecture/interfaces.md` 的 IF-21 把 Rust `std`、libc 与 libm、CPU 特性、浮点环境和后端分派列为 System 与 CAS 等组件之间的协同接口。
@@ -649,11 +649,11 @@ e 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍
 
 - 源码中没有序列化：没有 serde，没有到字节的转换，也没有任何类型派生 `Hash`；`Value` 只派生 `Clone`、`Debug`、`Eq`、`PartialEq`（`src/environment.rs`）。
 - 环境的内部编码是 `src/environment/encode.rs` 的 `Arena`：把绑定值直接构造成私有的后序表达式节点，以便在标量表达式中复用。它只接受有理数、符号表达式、多项式、两种分解、有理函数、部分分式、无条件且取有理值的函数值和取有理值的实代数数，其余变体一律报错。
-- `docs/environment.md` 写明"The private encoding is not a serialization API"，并说明重算后条件可能出现冗余条目。它不是字节格式，会丢失类型（分解被编码成乘积），也不规范。
-- 契约多处声明显示不是序列化（`docs/functions.md`、`docs/matrix-domains.md`、`docs/architecture.md`）。`docs/architecture.md` 还写明 `Rational` 是 `BigRational` 的重导出，发布跨进程 ABI 之前必须先定义自己的表示。
+- `docs/features/environment/sessions.md` 写明"The private encoding is not a serialization API"，并说明重算后条件可能出现冗余条目。它不是字节格式，会丢失类型（分解被编码成乘积），也不规范。
+- 契约多处声明显示不是序列化（`docs/features/symbolic/functions.md`、`docs/features/linear-algebra/matrix-domains.md`、`docs/architecture.md`）。`docs/architecture.md` 还写明 `Rational` 是 `BigRational` 的重导出，发布跨进程 ABI 之前必须先定义自己的表示。
 - 值内部有共享指针：函数表达式的项、环句柄、数域句柄、用户函数都是 `Arc`。数域相容性的指针比较只是快路径，其后有结构比较，所以语义不依赖地址。
 - 多数类型已有规范形：既约的有理数、只存非零系数的有序映射、排序的和与积。例外是代数数与根：`RealRoot` 由定义多项式加隔离区间组成，源码注释写明相等是包含隔离区间在内的结构相等（`src/equations/real_roots.rs`），细化区间后值不变而结构改变。
-- 环境版本是单个环境内的 `u64` 计数器，不是全局标识（`docs/environment.md`）。
+- 环境版本是单个环境内的 `u64` 计数器，不是全局标识（`docs/features/environment/sessions.md`）。
 
 **方案对比**
 
@@ -772,7 +772,7 @@ e 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍
 - `docs/numerical-backends.md` 写明：实现是可移植 Rust，没有汇编后端和运行时后端选择；`Rational` 是 `BigRational` 的别名，替换表示需要专门的接口决定；`num-bigint` 的机器字布局是私有的，后端必须经上游支持的接入点或自有表示。
 - 同一文档规定了采用汇编之前的门槛：某个原语在两个相邻规模上都占叶子采样的一成以上才值得实验，并要满足数学与回退、内存、处理器与编译器、ABI、抢占和端到端六类要求；底层原语变化后要重新标定算法的切换阈值。
 - 依赖内部的算法读自锁定版本的依赖源码，它不属于本库的契约：乘法按操作数长度依次使用长乘法、Karatsuba 和 Toom-3，两个分界是 32 个和 256 个机器字；除法是 Knuth 的算法 D，操作数较大时用 Burnikel–Ziegler 递归除法；GCD 是 Stein 的二进制算法。没有基于 FFT 的乘法，也没有半 GCD。
-- 本库自己的多项式算法都是经典算法。`Polynomial::multiply` 是对两个稀疏系数映射的双重循环（`src/algebra/polynomial.rs`）；GCD 是 Q 上的 Euclid 算法（`src/algebra/polynomial/algorithms.rs`）；素域多项式乘法是双重循环（`src/algebra/factorization/finite.rs`）。分解使用线性 Hensel 提升和穷举重组，契约把二次提升与格重组列为可能的优化（`docs/factorization.md`）；多元分解是 Kronecker 代换加穷举重组的参考算法（`docs/multivariate.md`）。
+- 本库自己的多项式算法都是经典算法。`Polynomial::multiply` 是对两个稀疏系数映射的双重循环（`src/algebra/polynomial.rs`）；GCD 是 Q 上的 Euclid 算法（`src/algebra/polynomial/algorithms.rs`）；素域多项式乘法是双重循环（`src/algebra/factorization/finite.rs`）。分解使用线性 Hensel 提升和穷举重组，契约把二次提升与格重组列为可能的优化（`docs/features/algebra/factorization.md`）；多元分解是 Kronecker 代换加穷举重组的参考算法（`docs/features/algebra/multivariate.md`）。
 - 模方法只出现在分解中；没有多模加中国剩余的 GCD、结式或行列式，也没有有理重建。行列式有一个无分式的整数 Bareiss 内核（`src/linear_algebra/matrix/elimination/integer.rs`）。
 - 默认限额是整数 4,096 位、多项式次数 256、项数 257（`src/context.rs`）。4,096 位在 64 位目标上是 64 个机器字，够不到依赖中 Toom-3 的分界。整数工具按两个操作数机器字数的乘积计费（`src/algebra/integer.rs`）。
 
@@ -835,7 +835,7 @@ e 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍
 - 阈值随平台变化，主机上的交叉点不能用于设备。
 - 只在大规模触发的路径测试覆盖少，必须能在测试中强制走到。
 - 省略最终验证会把概率结果当成精确结果。
-- 大整数的单次运算不可中断（`docs/factorization.md` 已声明这一限制），操作数越大取消延迟越长。
+- 大整数的单次运算不可中断（`docs/features/core/context.md` 已声明这一限制），操作数越大取消延迟越长。
 - FFT 与 Toom 类算法需要更多临时存储，逻辑核算要跟上。
 - 依赖升级可能改变其内部阈值，契约要求这类变更单独做受控对比。
 
