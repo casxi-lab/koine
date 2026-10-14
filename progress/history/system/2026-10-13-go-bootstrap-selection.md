@@ -12,6 +12,10 @@
 
 Go 配置记录中 `bootstrap-identity` 义务由 AUDIT_OPEN 改为 SPECIFIED_NOT_RUN 并引用新记录，构建角色文字同步更新，审阅摘要重算；其 profile、环境、模式、图、套件与来源输入均未改动。父运行时契约新增 `go_bootstrap_review` 并按精确摘要引用四个新文件，`full-configured-graphs` 缺口不再列 Go bootstrap 身份；构建工具审计文档的相应句子改为指向新记录。
 
+## 决策
+
+2026-10-13 用户确认选型 go1.24.13；无其他变更。
+
 ## 验证与发布
 
 22 条命令、723 项适用工具测试 PASS：bootstrap 选型 13、Go 配置 13、runtime target 10、glibc 15、Rust 19、LLVM 11、原生提供者 15、GNU 13、构建工具审计 51、seed 50、审计关闭 8、engine 33、Lean PAL 472。bootstrap `--sources` 实际流式读取三份归档与固定的 1.27.1 源码归档：核对摘要与大小、重算成员数与跨归档一致性、核对绑定成员字节与 ELF 事实、核对 21 处字面锚点；Go 配置 `--sources`、glibc／Rust／runtime target／GNU／engine／构建工具审计核验及 `git diff --check`、改动文档本地链接通过；父契约 profile／provider／requirement／upstream 输入段无变化；内核、架构、固件与形式化源码无变化。

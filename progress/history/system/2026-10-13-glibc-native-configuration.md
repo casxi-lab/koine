@@ -27,11 +27,15 @@
 
 修正后选择行由 16 条扩为 17 条（新增熵来源一行），证据成员由 85 个增至 112 个，锚点由 163 处增至 209 处，新增"线程库裸系统调用"名称库存与"线程系统调用站点处置"义务，AUDIT_OPEN 由五项增至六项。复核另确认验证器无法在改动过的清单或归档上通过，文档规则无违规。
 
+## 决策
+
+2026-10-13 用户决定：初始原生 profile **暂不提供优先级继承互斥**。glibc 侧的处置是不定义 futex 系统调用号，`PTHREAD_PRIO_INHERIT` 协议显式返回 `ENOTSUP`，而不是因编译条件静默丢失；日后提供需要内核新增优先级继承机制，归 M08 调度策略复核时另行决定。该处置已写入 system 记录（`463279e`，线程行与线程系统调用站点义务），不改变其他六项 AUDIT_OPEN。
+
 ## 验证与发布
 
 两次整批验证各 22 条命令、729 项适用工具测试 PASS：glibc 配置 15、runtime target 10、Rust 19、Go 13、LLVM 11、原生提供者 15、GNU 13、CPython 配置 19、engine 33、构建工具审计 51、审计关闭 8、seed 50、Lean PAL 472。glibc `--sources` 对固定归档核验通过（成员字节、锚点、harness 选择器及全部库存复算）；Rust／Go／LLVM `--sources`、runtime target、GNU、engine、CPython 配置核验及 `git diff --check`、改动文档本地链接通过；父契约 profile／provider／requirement／upstream 输入段无变化；内核、架构、固件与形式化源码无变化。
 
-1,327 个仓库输入与提交 Git blob 一致，工作区干净。system 提交 `4c14fe6490a10b2e32b6d7644fb08468e2b6f698` 已推送 `origin/docs/audit-closure`，远端回读一致；首次提交为 `5c86acf58ab0da649d7b19d1aae9a91de06a2657`（1,323 输入绑定）。本批无新 main 合并，也没有上游 configure／build／test、完整 sysroot、QEMU 或 Pi 5 执行。此前完整工具套件的两项形式化适配错误仍未解决，本批未重跑完整套件，`formal_acceptance=false`。
+1,327 个仓库输入与提交 Git blob 一致，工作区干净。system 提交 `4c14fe6490a10b2e32b6d7644fb08468e2b6f698` 已推送 `origin/docs/audit-closure`，远端回读一致；决策记录提交 `463279e956a82af518ae8b16f2c1aa49fb465da5` 另经同一验证脚本 PASS（729 项）并推送；首次提交为 `5c86acf58ab0da649d7b19d1aae9a91de06a2657`（1,323 输入绑定）。本批无新 main 合并，也没有上游 configure／build／test、完整 sysroot、QEMU 或 Pi 5 执行。此前完整工具套件的两项形式化适配错误仍未解决，本批未重跑完整套件，`formal_acceptance=false`。
 
 以下路径相对 casxi-system：
 
