@@ -36,7 +36,7 @@
 | cas/P04 | COMPLETE | QUALIFIED | 路径/热点、六个独立原型、采用/拒绝与冻结功能基点上的组合全负载验收完成；交付归属 0.3.0；仅端点复用进入默认，65 项紧 work 拒绝及局部 API/p95 回退保留，见 [根验收](../history/cas/2026-10-10-p04-p05-completion.md) |
 | cas/P05 | COMPLETE | QUALIFIED | 根 agent 接受首轮矩阵优化和精确主分支的组合移交；1,576 请求全量原件/数学、130 成对案例层、资源/生命周期/取消已审阅。rank full p50 约 +8.73% / +2.24 μs 等局部回退明确接受，旧 FAILED 不改写；仅声明主机范围，见 [最终审阅](../history/cas/2026-10-10-v03-integration.md#高级原件审阅完成与-030-发布决定) |
 | cas/P06 | IN PROGRESS | QUALIFIED | 0.3 已审阅的 beta 基准范围限制保持；0.4 阶段首轮候选实验完成（T05），整合提交 `2203c68` 在 Homelab 的全量自身配对达标（T06 进行中）。六组热点缺口的阶梯语料与默认预算声明已在整合分支，但 Callgrind 未采集（T01/T02）；证书存储缺 matrix 采集器接入与真实归档验证（T07）。整合提交已合入 `main@0d919e7`，见 [0.4 性能责任记录](../history/cas/2026-10-12-v04-performance-responsibilities.md) |
-| cas/P07 | IN PROGRESS | NOT RUN | 0.3 引入的 F24–F31 矩阵与线性代数扩展批次；2026-10-12 立项并开始 T00–T02 的语料、方法清单与采集工具，正式采集、参考支持与审阅尚未执行；详细基准属 0.4、首轮优化属 0.5，见 [0.4 性能责任记录](../history/cas/2026-10-12-v04-performance-responsibilities.md) |
+| cas/P07 | IN PROGRESS | NOT RUN | 0.3 引入的 F24–F31 矩阵与线性代数扩展批次；2026-10-12 立项并开始 T00–T02 的语料、方法清单与采集工具，正式采集、参考支持与审阅尚未执行；详细基准属 0.4、原定 0.5 的首轮优化（T05–T06）因 2026-10-13 起性能节奏暂停而不再排期，见 [0.4 性能责任记录](../history/cas/2026-10-12-v04-performance-responsibilities.md) |
 
 ## 已执行任务
 

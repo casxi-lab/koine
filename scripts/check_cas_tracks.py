@@ -1,12 +1,12 @@
-"""Validate the separate CAS feature/performance plans and historical aliases."""
+"""Validate the separate CAS feature, performance and verification plans and historical aliases."""
 from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
 import re
 
-MILESTONE = re.compile(r"cas/[FP]\d{2}")
-TASK = re.compile(r"cas/[FP]\d{2}/T\d{2}")
+MILESTONE = re.compile(r"cas/[FPV]\d{2}")
+TASK = re.compile(r"cas/[FPV]\d{2}/T\d{2}")
 REFERENCE = re.compile(r"\bcas/[A-Z]\d+(?:/[A-Za-z0-9_-]+)*\b")
 LEGACY = re.compile(r"cas/M\d{2}(?:/T\d{2})?")
 WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
@@ -23,7 +23,7 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
     errors: list[str] = []
     definitions: dict[str, list[str]] = {}
     states: dict[str, str] = {}
-    for stream, stem in (("F", "cas-features"), ("P", "cas-performance")):
+    for stream, stem in (("F", "cas-features"), ("P", "cas-performance"), ("V", "cas-verification")):
         for kind, relative in (("plan", f"plans/{stem}.md"), ("state", f"progress/projects/{stem}.md")):
             path = (root / relative).resolve()
             if path not in docs:
@@ -50,6 +50,8 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
                     definitions[ident] = deps
                     if stream == "F" and any(dep.startswith("cas/P") for dep in deps):
                         errors.append(f"{ident}: feature delivery depends on a performance task")
+                    if stream == "V" and any(dep.startswith("cas/P") for dep in deps):
+                        errors.append(f"{ident}: verification depends on a performance task")
                 else:
                     if ident in states:
                         errors.append(f"{relative}:{number}: duplicate CAS state {ident}")
@@ -134,7 +136,7 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
         for ident in set(REFERENCE.findall(body)):
             if not known(ident):
                 errors.append(f"{relative}: undefined CAS reference {ident}")
-        for start, end in re.findall(r"\b(cas/[FPM]\d{2}(?:/T\d{2})?)–([FPMT]\d{2})\b", body):
+        for start, end in re.findall(r"\b(cas/[FPMV]\d{2}(?:/T\d{2})?)–([FPMTV]\d{2})\b", body):
             prefix, first = start.rsplit("/", 1)
             if first[0] != end[0] or int(first[1:]) > int(end[1:]):
                 errors.append(f"{relative}: invalid CAS ID range {start}–{end}")

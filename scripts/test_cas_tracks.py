@@ -1,4 +1,4 @@
-"""Regression checks for CAS migration, separate ownership, and scoped results."""
+"""Regression checks for CAS migration, separate ownership, verification streams and scoped results."""
 from pathlib import Path
 import unittest
 
@@ -7,7 +7,8 @@ from check_cas_tracks import validate_cas_tracks
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ('plans/cas-features.md', 'plans/cas-performance.md',
          'progress/projects/cas-features.md', 'progress/projects/cas-performance.md',
-         'plans/cas-id-migration.md', 'plans/cas-versions.md')
+         'plans/cas-id-migration.md', 'plans/cas-versions.md',
+         'plans/cas-verification.md', 'progress/projects/cas-verification.md')
 
 
 class CasTracks(unittest.TestCase):
@@ -83,6 +84,7 @@ class CasTracks(unittest.TestCase):
         self.replace(FILES[5], '| 0.2.x |', '| 0.10.x |')
         self.replace(FILES[5], '| 0.3.x |', '| 0.11.x |')
         self.replace(FILES[5], '| 0.4.x |', '| 0.12.x |')
+        self.replace(FILES[5], '| 0.5.x |', '| 0.13.x |')
         self.assertEqual(self.errors(), [])
         self.replace(FILES[5], '| 0.10.x |', '| 0.8.x |')
         self.assertTrue(any('numerically increasing' in error for error in self.errors()))
@@ -90,6 +92,27 @@ class CasTracks(unittest.TestCase):
     def test_invalid_identifier(self):
         self.replace(FILES[0], '| cas/F00/T00 |', '| cas/F00/T0 |')
         self.assertTrue(any('invalid CAS ID' in error for error in self.errors()))
+
+    def test_verification_state_must_stay_in_its_stream(self):
+        self.replace(FILES[7], '| cas/V00 |', '| cas/F00 |')
+        self.assertTrue(any('wrong CAS stream' in error for error in self.errors()))
+
+    def test_verification_milestone_needs_state(self):
+        path = ROOT / FILES[7]
+        self.docs[path] = '\n'.join(line for line in self.docs[path].splitlines() if not line.startswith('| cas/V00 |'))
+        self.assertTrue(any('cas/V00: CAS milestone missing from current status' in error for error in self.errors()))
+
+    def test_verification_must_not_wait_for_optimization(self):
+        self.replace(FILES[6], '| `cas/V00/T00` |', '| `cas/P00` |')
+        self.assertTrue(any('verification depends on a performance task' in error for error in self.errors()))
+
+    def test_verification_dependency_must_exist(self):
+        self.replace(FILES[6], '| `cas/V00/T00` |', '| `cas/V99/T00` |')
+        self.assertTrue(any('undefined CAS dependency cas/V99/T00' in error for error in self.errors()))
+
+    def test_feature_may_wait_for_a_verification_specification(self):
+        self.assertIn('`cas/V01/T00`', self.docs[ROOT / FILES[0]])
+        self.assertEqual(self.errors(), [])
 
     def test_invalid_status(self):
         self.replace(FILES[2], '| cas/F00 | COMPLETE | PASS |', '| cas/F00 | FINISHED | PASS |')

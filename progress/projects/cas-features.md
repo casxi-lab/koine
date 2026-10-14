@@ -54,6 +54,16 @@
 | cas/F38 | COMPLETE | PASS | 后向 Euler/BDF2、隐式残差及显式选择的稠密 LU/稀疏 LU/GMRES；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
 | cas/F39 | COMPLETE | PASS | 平衡线性化、初值依参的前向敏感度与动态拟合；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
 | cas/F40 | COMPLETE | PASS | 三条组合流程、全参考回归、资源移交及候选资格审计；声明主机范围及限制见 [综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) |
+| cas/F41 | PLANNED | NOT RUN | 0.5.0 地基：公开接口的可扩展化与一致性清理 |
+| cas/F42 | PLANNED | NOT RUN | 0.5.0 地基：系数域抽象 |
+| cas/F43 | PLANNED | NOT RUN | 0.5.0 地基：函数注册表 |
+| cas/F44 | PLANNED | NOT RUN | 0.5.0 地基：特殊函数数值内核 |
+| cas/F45 | PLANNED | NOT RUN | 0.5.0 地基：重写引擎 |
+| cas/F46 | PLANNED | NOT RUN | 0.5.0 地基：集合值与受控迭代 |
+| cas/F47 | PLANNED | NOT RUN | 0.5.0 地基：机器浮点路径 |
+| cas/F48 | PLANNED | NOT RUN | 0.5.0 地基：稳定值编码 |
+| cas/F49 | PLANNED | NOT RUN | 0.5.0 地基：渐近快速算术 |
+| cas/F50 | PLANNED | NOT RUN | 0.5.0 地基：地基综合验收与移交 |
 
 ## 已执行任务
 
@@ -216,7 +226,8 @@
 ## 下一步
 
 1. F24–F31 的功能目标及全参考联合验收已完成，固定移交源码 `0c5f0c5` 已随性能改动整合至发布来源 `8705d966`，`v0.3.0` 源码标签已发布；历史开发包与当前交付身份分别保留，具体审阅见 [CAS 总览](cas.md)。
-2. 按 [三阶段生命周期](../../plans/cas-versions.md#功能批次与发布资格)，F24–F31 在 0.3 属于新功能 alpha，详细基准目标为 0.4、首轮优化目标为 0.5；0.3 中 P05 的基础矩阵优化和 P06 对 0.2 功能的基准保持独立责任。实际审阅和未覆盖范围见 [性能主线](cas-performance.md)，不以功能 PASS 代替性能采用。
+2. 按 [三阶段生命周期](../../plans/cas-versions.md#功能批次与发布资格)，F24–F31 在 0.3 属于新功能 alpha，详细基准目标为 0.4；性能工作在 0.4.0 之后暂停，原定 0.5 的首轮优化不再执行，见 [版本计划](../../plans/cas-versions.md)；0.3 中 P05 的基础矩阵优化和 P06 对 0.2 功能的基准保持独立责任。实际审阅和未覆盖范围见 [性能主线](cas-performance.md)，不以功能 PASS 代替性能采用。
 3. 下一版已按既有规划划为 **0.4.0 非线性建模与求解**，已按用户指令启动 cas/F32–F40；[范围与顺序](../../plans/cas-features.md#040-非线性建模与求解) 保持不变。功能分支 `feat/nonlinear-modeling` 从 `8705d966` 创建，开发包为 `0.4.0-dev.1`；声明主机功能范围已完成综合验收；正式包/候选资格另见验收决定。
 4. F32–F40 已完成声明主机功能验收，固定实现 `da8a9af6cd64` 已合入 `main@d87d2bc5`；[综合验收](../history/cas/2026-10-12-nonlinear-modeling-acceptance.md) 绑定全参考、资源与版本资格决定。向独立 P 主线提供固定负载和原始资源收据；在精确候选上完成两条主线整合及发布审阅后再判断 0.4 RC，不把功能 PASS 当成性能成熟或已发布。
 5. 其余 [候选方向](../../plans/cas-features.md#其他-cas-能力的后续方向) 保留，暂不分配更后 minor，不重编号已关闭成果。候选方向已展开为 [目标功能全集](../../plans/cas-target-scope.md)，见 [规划记录](../history/cas/2026-10-13-target-scope-planning.md)；该全集是范围定义，全部内容未立项、未实施。
+6. 0.5.0 按用户 2026-10-13 的决定专注于横切地基：cas/F41–F50 与形式化验证主线的 cas/V00–V10 已登记为 PLANNED / NOT RUN，范围见 [功能计划](../../plans/cas-features.md#050-地基横切前置工程) 与 [形式化验证计划](../../plans/cas-verification.md)，当前状态见 [验证状态](cas-verification.md)，规划经过见 [规划记录](../history/cas/2026-10-13-v05-foundation-planning.md)。尚未开始实现。

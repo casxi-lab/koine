@@ -8,7 +8,7 @@ Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计�
 | --- | --- |
 | 继续当前工作 | [工作区](progress/WORKSPACE.md) → [System 当前状态](progress/projects/system.md) / [CAS 当前状态](progress/projects/cas.md) |
 | 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；CAS 的长期范围见 [目标功能全集](plans/cas-target-scope.md) |
-| 查看具体任务与依赖 | [System 计划](plans/system.md)、[CAS 功能](plans/cas-features.md) / [CAS 性能](plans/cas-performance.md) / [版本计划](plans/cas-versions.md)；[System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
+| 查看具体任务与依赖 | [System 计划](plans/system.md)、[CAS 功能](plans/cas-features.md) / [CAS 性能](plans/cas-performance.md) / [CAS 验证](plans/cas-verification.md) / [版本计划](plans/cas-versions.md)；[System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
 | 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |
 | 开发 Pi 5：发布镜像与控制电源 | [无卡网络启动](docs/architecture/pi5-network-boot.md)、[LCUS-1 继电器控制](docs/architecture/pi5-relay-control.md) |
 | 推进内核形式化 | [分层精化与可信边界](docs/architecture/kernel-formal-verification.md) → [形式化 V 系列](plans/system.md#形式化验证里程碑序列)；与功能路线并行，应用侧 Lean/Lake 运行分别验收 |

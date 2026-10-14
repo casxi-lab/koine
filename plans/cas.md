@@ -1,15 +1,16 @@
 # CAS 交付计划
 
-项目键 `cas`，实现仓库 `casxi-cas`。功能与性能在同一组件内形成两条独立主线，各自编号、规划和验收；软件只有一个版本序列。当前状态从 [CAS 项目](../progress/projects/cas.md) 进入，上层主机基础范围仍归 [R02](roadmap.md)。
+项目键 `cas`，实现仓库 `casxi-cas`。功能、性能与形式化验证在同一组件内形成三条独立主线，各自编号、规划和验收；软件只有一个版本序列。当前状态从 [CAS 项目](../progress/projects/cas.md) 进入，上层主机基础范围仍归 [R02](roadmap.md)。
 
-## 两条持续主线
+## 三条持续主线
 
 | 主线 | 标识与入口 | 交付责任 | 当前状态 |
 | --- | --- | --- | --- |
 | 功能 | `cas/F00`、`cas/F00/T00`；[功能计划](cas-features.md) | 数学能力、完整支持语义、独立答案、资源正确性和交互接口 | [功能状态](../progress/projects/cas-features.md) |
-| 性能 | `cas/P00`、`cas/P00/T00`；[性能计划](cas-performance.md) | 分层语料、时间/内存/热点/取消、同输入参考、有限候选决策和组合 | [性能状态](../progress/projects/cas-performance.md) |
+| 性能 | `cas/P00`、`cas/P00/T00`；[性能计划](cas-performance.md) | 分层语料、时间/内存/热点/取消、同输入参考、有限候选决策和组合；2026-10-13 起暂停，里程碑到 0.4.0 为止 | [性能状态](../progress/projects/cas-performance.md) |
+| 形式化验证 | `cas/V00`、`cas/V00/T00`；[形式化验证计划](cas-verification.md) | 独立规格、实际源码的 Charon/Aeneas 精化证明、组合、可信边界与准入；流程见 [CAS 证明驱动开发规范](../docs/governance/cas-proof-development.md) | [验证状态](../progress/projects/cas-verification.md) |
 
-F 与 P 分别递增，不抢占同一套编号；每个里程碑内部 T 从 T00 递增。编号不表示日期、版本或相邻里程碑必然依赖。新的功能责任始终在 F，性能候选始终在 P；失败修复和所需共享语义必须显式交接。一次实验、提交或新对话不会自动产生里程碑。
+F、P、V 分别递增，不抢占同一套编号；每个里程碑内部 T 从 T00 递增。编号不表示日期、版本或相邻里程碑必然依赖。新的功能责任始终在 F，性能候选始终在 P，规格与证明始终在 V；失败修复和所需共享语义必须显式交接。一次实验、提交或新对话不会自动产生里程碑。
 
 ## 长期目标范围
 
