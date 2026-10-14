@@ -14,27 +14,29 @@
 
 ### 一个功能一份文档
 
-功能是可以独立说明、调用和验收的一组能力，例如"单变量多项式分解""稀疏迭代求解""请求预算"。每个功能恰好一份文档，位于 `docs/features/<area>/<feature>.md`；`area` 取少量稳定的大类（`core`、`algebra`、`analysis`、`equations`、`linear-algebra`、`numerics`、`nonlinear`、`environment`、`interface` 等，最终清单在 cas/0.5/F10/T00 中确定）。架构、约定和跨功能的语义说明放在 `docs/architecture/` 与 `docs/conventions/`，不算功能文档。
+功能是可以独立说明、调用和验收的一组能力，例如"单变量多项式分解""稀疏迭代求解""请求预算"。每个功能恰好一份文档，位于 `docs/features/<area>/<feature>.md`；`area` 取少量稳定的大类，清单为 `core`、`symbolic`、`algebra`、`equations`、`linear-algebra`、`numerics`、`nonlinear`、`environment`、`interface`，以 casxi-cas 的 `docs/conventions/documentation.md` 为准，新增大类时同步修改该清单。架构、约定和跨功能的语义说明放在 `docs/architecture/` 与 `docs/conventions/`，不算功能文档。
 
 每份功能文档有稳定的功能 ID，形式为 `cas.<area>.<feature>`，全小写，用连字符分词。ID 一经发布不改不复用；功能拆分或合并时保留旧 ID 作为别名并写明去向。
 
 ### 元数据
 
-文档开头是一段受检的元数据块，供脚本解析和建立索引。字段如下（名称为拟定，落地时以 casxi-cas 的约定为准）：
+文档开头是一段受检的元数据块，供脚本解析和建立索引。字段如下，细则以 casxi-cas 的约定为准：
 
 | 字段 | 内容 | 校验 |
 | --- | --- | --- |
 | `id` | 功能 ID | 全局唯一，与文件路径一致 |
 | `title` | 英文标题 | 非空 |
-| `status` | `implemented`、`partial`、`planned` 之一 | 与里程碑状态不矛盾 |
+| `status` | `implemented`、`partial`、`planned` 之一 | 取值合法 |
 | `since` | 首次交付的版本 | 合法版本号 |
-| `milestones` | 交付或修改它的里程碑，例如 `cas/F04`、`cas/0.5/F01` | 编号存在 |
 | `modules` | 实现所在的源码路径 | 路径存在 |
 | `items` | 公开的 Rust 项，例如 `Polynomial::factor` | 在源码中存在且为公开项 |
 | `commands` | CLI 与 REPL 命令、环境 `Operation` 变体 | 在命令表与枚举中存在 |
 | `tests` | 对应的测试模块路径 | 存在且非空 |
 | `theorems` | Lean 定理的完整名称，尚无证明时写 `none` | 在证明工程中存在；`none` 不得与已验证状态并存 |
 | `related` | 相关功能 ID | ID 存在 |
+| `aliases` | 拆分或合并前的旧功能 ID | 不与现有 ID 冲突 |
+
+元数据不含里程碑编号：casxi-cas 的文档不得出现规划编号。里程碑与功能的对应由本仓库维护，阶段计划与状态页在说明交付范围时写出功能 ID（例如 `cas.algebra.factorization`），两个仓库通过功能 ID 互相查找。
 
 ### 固定章节
 
@@ -57,11 +59,11 @@
 - 每个源码模块的模块级文档注释写明所属功能 ID（例如 `//! Feature: cas.algebra.factorization`）。一个模块属于多个功能时逐一列出。
 - 测试模块按功能 ID 组织（见下文目录结构），用例名与文档中的用例编号对应（例如 `ex1_factors_cyclotomic`）。
 - Lean 定理的文档注释写明功能 ID，证明目标登记中也记录功能 ID。
-- `cargo xtask docs index` 生成 `docs/README.md` 中的功能目录（按大类分组，列出 ID、标题、状态、模块与验证情况）；`cargo xtask docs find <路径或名称>` 输出某个源码文件、公开项、测试或定理所属的功能文档。
+- `cargo xtask docs index` 生成 `docs/features/README.md` 中的功能目录（按大类分组，列出 ID、标题、状态、模块与验证情况）；`cargo xtask docs find <路径或名称>` 输出某个源码文件、公开项、测试或定理所属的功能文档。
 
 ### 文档校验
 
-`cargo xtask docs check` 是文档的唯一检查入口，并纳入总检查。它至少验证：元数据字段齐全且合法；元数据引用的路径、公开项、命令、测试、定理与里程碑都存在；每个公开模块至少属于一个功能；每个文档用例都有同名测试；章节齐全且顺序正确；相对链接与锚点有效；生成的功能目录与当前文档一致。检查失败阻止合并。
+`cargo xtask docs check` 是文档的唯一检查入口，并纳入总检查。它至少验证：元数据字段齐全且合法；元数据引用的路径、公开项、命令、测试与定理都存在；每个公开模块至少属于一个功能；每个文档用例都有同名测试；章节齐全且顺序正确；相对链接与锚点有效；生成的功能目录与当前文档一致。检查失败阻止合并。
 
 ## 测试
 
