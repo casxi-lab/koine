@@ -31,3 +31,5 @@
 - 第一次对照运行中，`validate.py` 各步骤均通过，但因运行期间新增了迁移映射文档而 `source_unchanged` 为假、结果判为 FAILED；该次结果不作为证据，以上述重跑为准。
 - `validate.py` 独有、`xtask` 不覆盖的步骤：25 个 Python 夹具生成器的 `--check`、脚本自测、`nonlinear-resource-examples`、矩阵 PTY（debug 与 release），以及 `cargo test` 顺带执行的无 harness 基准。它们分别由 cas/0.5/F11/T03（终端用例）、T04（外部参考与夹具）与 T06（归档）处理；基准按约定只编译不运行。
 - 迁移映射（cas/0.5/F10/T03，提交 `a0b300b`）：`docs/conventions/feature-migration.md` 为 53 份旧文档逐份给出去处，拟定 48 个功能 ID 及其主要模块（所引路径均存在）；`architecture.md`、`semantics.md` 与 `numerical-backends.md` 保留为非功能文档，13 份性能、发布与外部参考文档随工具归档，`supported-scope.md` 由生成的功能目录替代，`validation.md` 拆入各功能的 Verification 章节；无文档的功能与重复内容列明。
+
+用户随后再次批准合并，PR #11 以合并提交 `45c34a4` 进入 casxi-cas 的 `main`；上述任务据此记为 COMPLETE。
