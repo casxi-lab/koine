@@ -41,7 +41,7 @@ C 域负责对函数表达式做分析运算并给出精确结果：求原函数
 2. 限定的代数函数：`R(x, sqrt(a*x^2+b*x+c))` 与 `R(x, ((a*x+b)/(c*x+d))^(1/n))` 两类可有理化的被积函数；二项微分式 `x^m*(a+b*x^n)^p`，按 Chebyshev 定理判定；三、四次多项式的平方根归约到 A6 的椭圆积分。其余代数情形返回未求值，不给否定结论。按全集文档决定事项第 6 条，这一层先交付上述限定范围并保留未判定状态，具体边界在登记里程碑时写入任务。
 3. 特殊函数结果：经积分表与 Meijer G 方法得到 erf、Ei、li、Si、Ci、Fresnel 积分、不完全 Γ、椭圆积分等形式，不承诺完备。
 
-当前基础（`docs/symbolic-analysis.md`、`src/rational_function/integration.rs`、`src/functions/integration.rs`）：`Q(x)` 上的完整积分，即 Hermite 约化加不可约极点的精确根对数和，返回前做精确求导校验；和、常数因子、仿射自变量的初等函数、"导数乘函数"型换元、多项式乘仿射 exp、sin、cos 的有限次分部积分。依赖参数的除法要求斜率被证明非零，否则保持未求值。
+当前基础（`docs/symbolic-analysis.md`、`src/algebra/rational_function/integration.rs`、`src/symbolic/functions/integration.rs`）：`Q(x)` 上的完整积分，即 Hermite 约化加不可约极点的精确根对数和，返回前做精确求导校验；和、常数因子、仿射自变量的初等函数、"导数乘函数"型换元、多项式乘仿射 exp、sin、cos 的有限次分部积分。依赖参数的除法要求斜率被证明非零，否则保持未求值。
 
 不做：跨奇点自动拼接原函数；含参数时对一切参数值成立的否定结论；以特殊函数为被积对象的判定过程。
 
@@ -150,7 +150,7 @@ Risch 算法的超越情形按下列步骤进行（Risch 1969、1970；Bronstein
 5. 主值积分：只在显式请求时计算 Cauchy 主值，默认仍报告发散。
 6. 多重积分：积分区域由不等式给出，化为累次积分。
 
-当前基础（`docs/calculus.md`、`docs/symbolic-analysis.md`、`src/functions/definite.rs`）：多项式在有理端点上的精确定积分；有理函数与声明族在有理或无穷端点上的定积分与瑕积分，状态为 `Converged`、`Divergent`、`UndefinedDomain`、`Unevaluated`；检查积分路径上的全部实极点，包括代数极点；分段函数只在能证明的有理分界处拆分；契约明确不把内部发散的相互抵消当作主值。
+当前基础（`docs/calculus.md`、`docs/symbolic-analysis.md`、`src/symbolic/functions/definite.rs`）：多项式在有理端点上的精确定积分；有理函数与声明族在有理或无穷端点上的定积分与瑕积分，状态为 `Converged`、`Divergent`、`UndefinedDomain`、`Unevaluated`；检查积分路径上的全部实极点，包括代数极点；分段函数只在能证明的有理分界处拆分；契约明确不把内部发散的相互抵消当作主值。
 
 不做：沿一般复路径的积分；数值求积（I2）；需要变量替换的场积分（H3）。
 
@@ -225,7 +225,7 @@ Meijer G 方法基于 Mellin–Barnes 积分表示：G 函数是 Γ 函数之积
 
 振荡情形返回上下极限：函数含有自变量趋于无穷的 sin、cos 等有界振荡因子时，极限一般不存在，此时返回振荡状态和可以确定的下极限与上极限。复方向指沿射线 `x = a + t*exp(i*φ)`（t → 0+）的极限，以及要求各方向一致的复极限。
 
-当前基础（`docs/symbolic-analysis.md`、`src/functions/limits.rs`）：极限点是有理数或带符号的无穷，方向为左、右、双侧；有理函数按首项的阶精确计算；解析级数消去选定的可去奇点；exp、log、atan、abs、根式在无穷处的声明规则，以及"幂衰减乘对数增长"规则；状态区分有限值、±∞、两侧不等、没有趋近路径和未求值；振荡从不被当成有限值。
+当前基础（`docs/symbolic-analysis.md`、`src/symbolic/functions/limits.rs`）：极限点是有理数或带符号的无穷，方向为左、右、双侧；有理函数按首项的阶精确计算；解析级数消去选定的可去奇点；exp、log、atan、abs、根式在无穷处的声明规则，以及"幂衰减乘对数增长"规则；状态区分有限值、±∞、两侧不等、没有趋近路径和未求值；振荡从不被当成有限值。
 
 不做：多元极限；数值极限（I5）。整数变量的极限先用整数假设化简，再按实变量计算；实延拓出现振荡时只报告界。
 
@@ -321,7 +321,7 @@ Gruntz 算法（1996）的基础是 Hardy 域：指数对数函数在 +∞ 附�
 
 Fourier 级数的约定：基本区间是调用方给出的长度为 2L 的区间 `[c, c + 2L]`，常用 `[-L, L]` 与 `[0, 2L]`，函数按周期 2L 延拓。实形式写成 `a_0/2 + Σ (a_n*cos(n*pi*x/L) + b_n*sin(n*pi*x/L))`，n 从 1 起，常数项固定写成 `a_0/2`；结果回显区间、周期和这一写法。结果是形式级数加上关于收敛的陈述，不把函数与级数直接写成相等。
 
-当前基础（`docs/symbolic-analysis.md`、`src/functions/series.rs`）：有理中心、整数幂、排他阶 N 的 Taylor 与 Laurent 展开，给出低于 N 次的项和 `O((x-c)^N)`；系数是精确的函数表达式；用系数卷积、倒数递推以及 exp、sin、cos、log 的微分递推计算；除法消耗精度时自动提高内部阶；契约写明不把对数级数或分数幂级数冒充 Laurent 级数，余项只表示局部渐近阶，不是数值误差界。Fourier 级数没有现有实现；可以复用的是整数假设下三角函数周期值的化简（`docs/functions.md`）和分段函数在有理分界处拆分的定积分（`docs/symbolic-analysis.md`），但现有定积分的端点限于有理数与无穷，以 π 为端点的区间尚不支持。
+当前基础（`docs/symbolic-analysis.md`、`src/symbolic/functions/series.rs`）：有理中心、整数幂、排他阶 N 的 Taylor 与 Laurent 展开，给出低于 N 次的项和 `O((x-c)^N)`；系数是精确的函数表达式；用系数卷积、倒数递推以及 exp、sin、cos、log 的微分递推计算；除法消耗精度时自动提高内部阶；契约写明不把对数级数或分数幂级数冒充 Laurent 级数，余项只表示局部渐近阶，不是数值误差界。Fourier 级数没有现有实现；可以复用的是整数假设下三角函数周期值的化简（`docs/functions.md`）和分段函数在有理分界处拆分的定积分（`docs/symbolic-analysis.md`），但现有定积分的端点限于有理数与无穷，以 π 为端点的区间尚不支持。
 
 不做：级数的数值求和与加速（I5）；Gibbs 现象的定量计算；按一般正交函数系的展开；多维 Fourier 级数。
 
@@ -452,7 +452,7 @@ Parseval 等式 `(1/L)*∫ f^2 dx = a_0^2/2 + Σ (a_n^2 + b_n^2)` 与系数的�
 4. 收敛判别：区分绝对收敛、条件收敛、已证明发散和未知。
 5. 有限乘积与无穷乘积：有理通项的乘积化为 Γ 函数之比，并判别无穷乘积的收敛。
 
-当前基础（`docs/symbolic-analysis.md`、`src/functions/summation.rs`）：上下限是 64 位整数，上限可以是正无穷；`Q` 上多项式通项用前向差分与广义二项式系数精确求和；几何和（含公比为 1 的分支），以及公比模长被证明小于 1 的无穷几何和；公比模长不小于 1 且首项非零时判为发散；其余有限和在预算内逐项代入；上限小于下限是空和，值为零。现有实现没有符号上下限，也没有一般的符号求和。
+当前基础（`docs/symbolic-analysis.md`、`src/symbolic/functions/summation.rs`）：上下限是 64 位整数，上限可以是正无穷；`Q` 上多项式通项用前向差分与广义二项式系数精确求和；几何和（含公比为 1 的分支），以及公比模长被证明小于 1 的无穷几何和；公比模长不小于 1 且首项非零时判为发散；其余有限和在预算内逐项代入；上限小于下限是空和，值为零。现有实现没有符号上下限，也没有一般的符号求和。
 
 不做：嵌套和与乘积的一般算法；多重和；q-超几何求和；数值求和加速（I5）。
 
@@ -587,7 +587,7 @@ Fourier 变换的归一化用二元参数 (a, b) 表示，是必填输入。常�
 - Mellin：`M[δ(x-a)] = a^(s-1)`（a > 0）；阶跃限制积分范围并决定基本带，例如 `M[θ(a-x)] = a^s/s`，`Re(s) > 0`。
 - Z：`Z[δ[n-m]] = z^(-m)`（m ≥ 0，δ 为 Kronecker δ）；单位阶跃序列 `Z[u[n]] = z/(z-1)`，`abs(z) > 1`；延迟性质 `Z[x[n-m]*u[n-m]] = z^(-m)*X(z)`。
 
-当前基础：没有变换的实现。可以复用的是有理函数的部分分式与代数根上的求和表示（`docs/rational-functions.md`、`src/rational_function/advanced.rs`、`src/rational_function/integration.rs`）。
+当前基础：没有变换的实现。可以复用的是有理函数的部分分式与代数根上的求和表示（`docs/rational-functions.md`、`src/algebra/rational_function/advanced.rs`、`src/algebra/rational_function/integration.rs`）。
 
 不做：双边 Laplace 变换与双边 Z 变换；多维变换；Hankel 与 Hilbert 变换；离散 Fourier 变换（I6）；数值逆变换。
 
@@ -671,7 +671,7 @@ L[exp(t^2)](s)                       →  变换不存在：对任何 s 积分�
 4. 含参积分与求和对参数求导：积分号下求导，包括上下限随参数变化的 Leibniz 公式；有限和逐项求导，无穷和在一致收敛条件下逐项求导。交换求导与积分或求和的条件随结果返回。
 5. 变分导数：对泛函 `J[y] = ∫ L(x, y, y', …, y^(n)) dx` 计算 Euler–Lagrange 表达式，支持多个未知函数。
 
-当前基础（`docs/functions.md`、`src/functions.rs` 的 `FunctionExpression::differentiate`）：链式、乘积、幂与初等函数的求导，重复求导与偏导；已知为实数的变量用实导数，其余变量用全纯导数；在未决的分支割线、绝对值的尖点和分段边界处保留形式的 `derivative(...)` 节点与相应条件；契约写明不提供分布意义的导数。
+当前基础（`docs/functions.md`、`src/symbolic/functions.rs` 的 `FunctionExpression::differentiate`）：链式、乘积、幂与初等函数的求导，重复求导与偏导；已知为实数的变量用实导数，其余变量用全纯导数；在未决的分支割线、绝对值的尖点和分段边界处保留形式的 `derivative(...)` 节点与相应条件；契约写明不提供分布意义的导数。
 
 不做：梯度、Jacobian 等向量算子（H2）；外微分与楔积（H7）；数值微分与自动微分（I3）；分数阶导数。
 

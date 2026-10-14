@@ -74,7 +74,7 @@ A = [[1 - p, p], [q, 1 - q]]（两个参数）
 
 **理论基础**
 
-特征多项式不需要消元。现有实现的特征多项式（有理与代数矩阵）和行列式（参数与函数矩阵）都使用迹递推（Faddeev–LeVerrier），见 `src/matrix/spectral.rs`、`src/algebraic_matrix/spectral.rs`、`src/parameter_matrix.rs`、`src/function_matrix.rs`：
+特征多项式不需要消元。现有实现的特征多项式（有理与代数矩阵）和行列式（参数与函数矩阵）都使用迹递推（Faddeev–LeVerrier），见 `src/linear_algebra/matrix/spectral.rs`、`src/linear_algebra/algebraic_matrix/spectral.rs`、`src/linear_algebra/parameter_matrix.rs`、`src/linear_algebra/function_matrix.rs`：
 
 ```text
 B_0 = I
@@ -333,7 +333,7 @@ Smith 形的计算本身属于 F4。在 Q 上直接做上述 Euclid 消元，次
 
 行列式与秩不必等待 F4。行列式的次数不超过各行最大次数之和 `D`，在 `D+1` 个有理点上分别求数值行列式（复用现有 Q 行列式）再插值即得结果；有理函数矩阵先乘以公分母。这条路径与迹递推和 Bareiss 消元相互独立，三者互为校验。正规秩可以确定性地求出：任何取值点处的秩都不超过正规秩；设正规秩为 `r`，某个非零的 `r` 阶子式次数不超过 `D`，至多有 `D` 个根，所以在 `D+1` 个互异点上求秩并取最大值就是正规秩，不需要概率论证。秩下降点是全部 `r` 阶子式的公共零点；取任何一个非零的 `r` 阶子式（无分式消元的末主元就是一个），用现有复根隔离求出它的根，再在每个根处用代数矩阵的精确秩逐一检验即可。
 
-与现有实现的关系：`docs/spectral-matrices.md` 中的不变因子是特征矩阵 `t*I - A` 的 Smith 形的非平凡对角元，目前由特征多项式分解加幂的秩计算得到（`src/matrix/spectral.rs`），只适用于域上方阵。一般 Smith 形完成后，两条路径可以互为独立校验。
+与现有实现的关系：`docs/spectral-matrices.md` 中的不变因子是特征矩阵 `t*I - A` 的 Smith 形的非平凡对角元，目前由特征多项式分解加幂的秩计算得到（`src/linear_algebra/matrix/spectral.rs`），只适用于域上方阵。一般 Smith 形完成后，两条路径可以互为独立校验。
 
 **实际应用**
 

@@ -10,12 +10,12 @@
 
 当前基础如下，括号内是实现仓库中的出处。
 
-- 输入只有三个结构化构造器：`OdeProblem::first_linear`（`a(x)*y' + b(x)*y = q(x)`）、`separable`（`y' = f(x)*g(y)`）、`second_constant`（有理常系数的二阶方程）。契约明确说明没有任意导数方程的解析器（`docs/differential-equations.md`、`src/functions/ode.rs`）。
+- 输入只有三个结构化构造器：`OdeProblem::first_linear`（`a(x)*y' + b(x)*y = q(x)`）、`separable`（`y' = f(x)*g(y)`）、`second_constant`（有理常系数的二阶方程）。契约明确说明没有任意导数方程的解析器（`docs/differential-equations.md`、`src/symbolic/functions/ode.rs`）。
 - 一阶线性方程用积分因子求解，求不出的积分保留为带类型的求积对象；首项系数为零时退化为代数关系，并区分恒成立与矛盾两种状态。可分离方程在 `g(y) != 0` 上保留隐式积分关系，并单独保留 `g(y) = 0` 的平衡解。
 - 二阶常系数方程区分重根、相异实根和共轭复根。受迫项是"有理系数多项式乘仿射指数、可再乘一个仿射正弦或余弦"的有限和时，用精确系数递推给出特解，含一重与二重共振；其他受迫项保留常数变易的求积形式。
 - 初值是有理初始点加精确函数值，二阶方程另需一阶导数值；平衡初值在除以可分离因子之前先行检查。
 - 结果 `OdeSolution` 保留原问题、方法 `OdeMethod`（`FirstLinear`、`Separable`、`SecondConstant`、`Algebraic`）、状态 `OdeStatus`（`Explicit`、`Implicit`、`Quadrature`、`Equilibria`、`Algebraic`、`AnyFunction`、`NoSolution`、`Unevaluated`）、定义域、新生成的积分常数、求积对象、平衡解和初值数据。残差接口对给定表达式实际求导并代回原方程，不返回缓存的"为零"断言。
-- 常系数线性系统：`fundamental_matrix` 给出 `exp(t*A)`，`solve_linear_ode` 解 `X' = A*X + B(t)`、`X(t0) = X0` 并支持多列右端项；结果 `MatrixOdeSolution` 带实际求导的残差和三值验证，受迫项的原函数求不出时保留求积对象（`docs/matrix-functions.md`、`src/algebraic_matrix/ode.rs`）。
+- 常系数线性系统：`fundamental_matrix` 给出 `exp(t*A)`，`solve_linear_ode` 解 `X' = A*X + B(t)`、`X(t0) = X0` 并支持多列右端项；结果 `MatrixOdeSolution` 带实际求导的残差和三值验证，受迫项的原函数求不出时保留求积对象（`docs/matrix-functions.md`、`src/linear_algebra/algebraic_matrix/ode.rs`）。
 
 微分方程没有通用的求解算法。常系数线性方程有完整的求解步骤；除此之外，本域中真正的判定过程只有一个，即二阶有理系数线性方程是否有 Liouville 解。其余都是方法族，每个方法是一个充分条件加一套构造步骤。因此分类结论、所用方法、"方法不适用"的状态和代回残差与解本身同等重要，都是要交付的内容。
 
