@@ -1,14 +1,14 @@
 # CAS 0.5 阶段：当前状态
 
-更新时间：2026-10-14（America/Los_Angeles）。范围与依赖见 [0.5 阶段计划](../../plans/cas-0.5.md)，技术契约见 [CAS 形式化验证契约](../../docs/architecture/cas-formal-verification.md)，CAS 总览见 [CAS 当前状态](cas.md)。规划经过见 [地基规划记录](../history/cas/2026-10-13-v05-foundation-planning.md)、[按阶段重新编号记录](../history/cas/2026-10-13-stage-milestones.md) 与 [文档与测试约定记录](../history/cas/2026-10-14-documentation-and-testing-conventions.md)；执行记录见 [约定落地与试点](../history/cas/2026-10-14-conventions-pilot.md) 、[algebra 测试迁移](../history/cas/2026-10-14-algebra-test-crate.md)、[源码按大类分组](../history/cas/2026-10-14-source-layout.md) 与 [公开接口清理](../history/cas/2026-10-14-public-api-cleanup.md)。
+更新时间：2026-10-14（America/Los_Angeles）。范围与依赖见 [0.5 阶段计划](../../plans/cas-0.5.md)，技术契约见 [CAS 形式化验证契约](../../docs/architecture/cas-formal-verification.md)，CAS 总览见 [CAS 当前状态](cas.md)。规划经过见 [地基规划记录](../history/cas/2026-10-13-v05-foundation-planning.md)、[按阶段重新编号记录](../history/cas/2026-10-13-stage-milestones.md) 与 [文档与测试约定记录](../history/cas/2026-10-14-documentation-and-testing-conventions.md)；执行记录见 [约定落地与试点](../history/cas/2026-10-14-conventions-pilot.md) 、[algebra 测试迁移](../history/cas/2026-10-14-algebra-test-crate.md)、[源码按大类分组](../history/cas/2026-10-14-source-layout.md)、[公开接口清理](../history/cas/2026-10-14-public-api-cleanup.md) 与 [形式化工具链探查](../history/cas/2026-10-14-formal-toolchain-probe.md)。
 
-0.5 阶段已开始执行文档与测试约定（cas/0.5/F10、cas/0.5/F11）：两项约定、`xtask` 骨架、两个功能的试点、与 `validate.py` 的对照以及旧文档的迁移映射已在 casxi-cas 完成并通过检查，经 [PR #11](https://github.com/erthoaers/casxi-cas/pull/11) 合并到 `main`（`45c34a4`）；algebra 大类的测试迁移经 [PR #12](https://github.com/erthoaers/casxi-cas/pull/12) 合并（`2e43e6c`）；源码按大类分组经 [PR #13](https://github.com/erthoaers/casxi-cas/pull/13) 合并（`4fdd242`）。公开接口清理（cas/0.5/F00）的约定、可扩展类型与关键字解析已在 casxi-cas 的 `refactor/public-api` 分支本地提交并通过检查，尚未推送与合并。其余里程碑仍为 PLANNED / NOT RUN，尚未建立证明工程或提取任何代码。状态值与含义遵循 [跟踪约定](../../docs/governance/tracking.md)；任务在开始执行后才增加状态行。
+0.5 阶段已开始执行文档与测试约定（cas/0.5/F10、cas/0.5/F11）：两项约定、`xtask` 骨架、两个功能的试点、与 `validate.py` 的对照以及旧文档的迁移映射已在 casxi-cas 完成并通过检查，经 [PR #11](https://github.com/erthoaers/casxi-cas/pull/11) 合并到 `main`（`45c34a4`）；algebra 大类的测试迁移经 [PR #12](https://github.com/erthoaers/casxi-cas/pull/12) 合并（`2e43e6c`）；源码按大类分组经 [PR #13](https://github.com/erthoaers/casxi-cas/pull/13) 合并（`4fdd242`）。公开接口清理（cas/0.5/F00）的约定、可扩展类型与关键字解析经 [PR #14](https://github.com/erthoaers/casxi-cas/pull/14) 合并（`faa5c53`）。形式化方面只做了工具链与提取探查，尚未建立证明工程；其余里程碑仍为 PLANNED / NOT RUN。状态值与含义遵循 [跟踪约定](../../docs/governance/tracking.md)；任务在开始执行后才增加状态行。
 
 ## 功能里程碑
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| cas/0.5/F00 | IN PROGRESS | NOT RUN | 公开接口的可扩展化与一致性清理；T00、T02、T04 已本地提交，T01、T03 等待 cas/0.5/V01/T00 的规格 |
+| cas/0.5/F00 | IN PROGRESS | NOT RUN | 公开接口的可扩展化与一致性清理；T00、T02、T04 已合并，T01、T03 等待 cas/0.5/V01/T00 的规格 |
 | cas/0.5/F01 | PLANNED | NOT RUN | 0.5.0 地基：系数域抽象 |
 | cas/0.5/F02 | PLANNED | NOT RUN | 0.5.0 地基：函数注册表 |
 | cas/0.5/F03 | PLANNED | NOT RUN | 0.5.0 地基：特殊函数数值内核 |
@@ -25,9 +25,9 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| cas/0.5/F00/T00 | IN PROGRESS | PASS | `docs/conventions/public-api.md` 与 `docs/api-changes.md`：参数名、错误与结果状态、可扩展枚举（七个闭合枚举除外）与记录类型、`Limits` 构造、`parse` 与关键字 `FromStr`、内部存储成本、现存偏差与 CLI/REPL 不变范围；提交 `2c79d47`，待推送与审阅合并 |
-| cas/0.5/F00/T02 | IN PROGRESS | PASS | 99 个枚举与 13 个记录类型标注可扩展，4 个请求记录新增构造函数，仓库内其他 crate 改用构造函数与通配分支；提交 `64c0242`，干净工作树 `cargo xtask check` 通过，测试数不变 |
-| cas/0.5/F00/T04 | IN PROGRESS | PASS | `Rounding`、`Property`、`Relation` 改为 `FromStr`；105 个 `storage_cost` 统一为 crate 内部签名，环境逐值成本改名 `environment_cost`；提交 `e5c877f`，干净工作树 `cargo xtask check` 通过（497 项） |
+| cas/0.5/F00/T00 | COMPLETE | PASS | `docs/conventions/public-api.md` 与 `docs/api-changes.md`：参数名、错误与结果状态、可扩展枚举（七个闭合枚举除外）与记录类型、`Limits` 构造、`parse` 与关键字 `FromStr`、内部存储成本、现存偏差与 CLI/REPL 不变范围；提交 `2c79d47`，经 PR #14 合并 |
+| cas/0.5/F00/T02 | COMPLETE | PASS | 99 个枚举与 13 个记录类型标注可扩展，4 个请求记录新增构造函数，仓库内其他 crate 改用构造函数与通配分支；提交 `64c0242`，干净工作树 `cargo xtask check` 通过，测试数不变；经 PR #14 合并 |
+| cas/0.5/F00/T04 | COMPLETE | PASS | `Rounding`、`Property`、`Relation` 改为 `FromStr`；105 个 `storage_cost` 统一为 crate 内部签名，环境逐值成本改名 `environment_cost`；提交 `e5c877f`，干净工作树 `cargo xtask check`（497 项）与 `validate.py --functional-only` 通过；经 PR #14 合并 |
 | cas/0.5/F10/T00 | COMPLETE | PASS | `docs/conventions/documentation.md`：九个大类、功能 ID、元数据字段（不含里程碑）、九个固定章节、`//! Feature:` 反向标注 |
 | cas/0.5/F10/T01 | COMPLETE | PASS | `cargo xtask docs check`、`index`、`find`；人为制造的未知公开项与命令、章节错序、用例无测试、失效链接均被拒绝 |
 | cas/0.5/F10/T02 | COMPLETE | PASS | 试点 `cas.core.context` 与 `cas.algebra.factorization`：两份功能文档、5 个源码文件标注、`tests/core` 与 `tests/algebra` 各 11 项测试 |
@@ -41,7 +41,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| cas/0.5/V00 | PLANNED | NOT RUN | 形式化工程与准入流程；尚未固定工具链或建立证明目录 |
+| cas/0.5/V00 | IN PROGRESS | NOT RUN | 形式化工程与准入流程；完成工具链与提取探查（System 固定版本可复用，请求上下文可端到端提取，三份单变量多项式实现受工具限制无法提取），尚未在 casxi-cas 建立配方或证明目录 |
 | cas/0.5/V01 | PLANNED | NOT RUN | 请求预算与接口一致性，对应 cas/0.5/F00 |
 | cas/0.5/V02 | PLANNED | NOT RUN | 系数域与同态，对应 cas/0.5/F01 |
 | cas/0.5/V03 | PLANNED | NOT RUN | 函数注册表，对应 cas/0.5/F02 |
@@ -55,7 +55,8 @@
 
 ## 下一步
 
-0. 按迁移映射开始 cas/0.5/F10/T04 的批量迁移，并继续 cas/0.5/F11/T03 的命令行与终端用例。
-1. 从 cas/0.5/V00/T00 开始：确认 System 当前固定的 Lean 4、Mathlib、Charon 与 Aeneas 版本能否直接用于 casxi-cas，并记录差异。
-2. cas/0.5/V00/T01 先对 `context.rs` 和现有的有理数、数域与机器字素域单变量实现做提取试验，尽早暴露泛型、trait 与外部 crate 的提取限制。
-3. 各组件的规格任务（cas/0.5/V01/T00 至 cas/0.5/V09/T00）先于对应功能任务的实现开始。
+0. 按用户 2026-10-14 的安排推进 cas/0.5/F10 与 cas/0.5/F11，所产生的 casxi-cas 与 casxi-build PR 经批准自动合并：先合入命令行用例文件与终端测试（cas/0.5/F11/T03），再按 algebra、core、equations、linear-algebra、symbolic、numerics、nonlinear、environment、interface 的次序每个大类一个 PR，完成该大类的功能文档、用例测试、源码标注、旧文档删除与剩余平铺测试迁入 `tests/<area>/`（cas/0.5/F10/T04 与该大类的 cas/0.5/F11/T05 测试迁移），然后完成 cas/0.5/F10/T05 与 cas/0.5/F11/T04–T07。
+1. cas/0.5/V00/T00：按 [形式化工具链探查](../history/cas/2026-10-14-formal-toolchain-probe.md) 的结论，在 casxi-cas 建立复用 System 固定版本的工具配方、准备步骤与资格回归，并登记与 System 的差异。
+2. cas/0.5/V00/T01：以请求上下文的限定提取为首个目标；对循环内提前返回、返回借用的闭包、`impl FnOnce(&mut Context)` 等阻塞写法，决定是约束待证明代码的写法还是做窄范围的工具适配。
+3. cas/0.5/F00/T01 实施前，解决参数名 `context` 与生成的 Lean 命名空间冲突：重命名私有模块 `context`、给 Aeneas 打补丁或调整约定，三者择一。
+4. 各组件的规格任务（cas/0.5/V01/T00 至 cas/0.5/V09/T00）先于对应功能任务的实现开始。
