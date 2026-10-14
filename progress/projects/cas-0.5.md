@@ -27,8 +27,8 @@
 | --- | --- | --- | --- |
 | cas/0.5/F10/T00 | COMPLETE | PASS | `docs/conventions/documentation.md`：九个大类、功能 ID、元数据字段（不含里程碑）、九个固定章节、`//! Feature:` 反向标注 |
 | cas/0.5/F10/T01 | COMPLETE | PASS | `cargo xtask docs check`、`index`、`find`；人为制造的未知公开项与命令、章节错序、用例无测试、失效链接均被拒绝 |
-| cas/0.5/F10/T03 | COMPLETE | PASS | `docs/conventions/feature-migration.md`：53 份旧文档逐份给出去处，拟定 48 个功能 ID 及主要模块，13 份性能、发布与参考文档随工具归档；缺口与重复列明；所引源码路径均存在 |
 | cas/0.5/F10/T02 | COMPLETE | PASS | 试点 `cas.core.context` 与 `cas.algebra.factorization`：两份功能文档、5 个源码文件标注、`tests/core` 与 `tests/algebra` 各 11 项测试 |
+| cas/0.5/F10/T03 | COMPLETE | PASS | `docs/conventions/feature-migration.md`：53 份旧文档逐份给出去处，拟定 48 个功能 ID 及主要模块，13 份性能、发布与参考文档随工具归档；缺口与重复列明；所引源码路径均存在 |
 | cas/0.5/F11/T00 | COMPLETE | PASS | `docs/conventions/testing.md`：目录结构、六个测试类别、独立答案来源、确定性规则；开发依赖暂为空 |
 | cas/0.5/F11/T01 | COMPLETE | PASS | 在 `a0b300b` 的干净工作树上 `cargo xtask check`（八步）与 `validate.py --functional-only` 均通过；Rust 测试数逐项对应，Python 独有的步骤分别归入 F11/T03、T04、T06 |
 
