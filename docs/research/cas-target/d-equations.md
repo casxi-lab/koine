@@ -12,8 +12,8 @@
 
 - 单变量实有理方程：`solve` 返回 `SolutionSet`，区分 `Empty`、`Finite`、`AllAllowedReal`；保留包括已约去分母在内的全部原定义域条件；无理根用不可约定义多项式加有理隔离区间表示，域排除用精确整除判定，不用区间重叠或浮点容差（`docs/equations.md`）。
 - 实集合与单变量不等式：`RealSet` 是有限个区间与孤立点的并，端点为代数数或无穷；`RationalFunction::relate` 解六种关系；`RealRelation` 的 `and`、`or`、`not` 在原定义域的交上求值（`docs/real-sets.md`）。
-- 理想与零维系统：`GroebnerBasis::new` 用 Buchberger 算法给出约化首一基，`IdealKind` 区分单位理想、零维与正维；`PolynomialSystem::solve` 对零维系统逐坐标求消元多项式、隔离全部实根或复根、穷举笛卡尔组合并精确代回，正维系统只返回 `SystemStatus::Conditional`（`docs/advanced-equations.md`、`src/multivariate/system.rs`）。
-- 参数与初等方程：`EquationSolutions` 处理求解变量次数不超过 2 的带符号系数方程，并按首项系数是否为零分支；单个 `exp`、`log` 以及实数域的 `sin`、`cos`、`tan` 在自变量为仿射式时给出带新整数参数的族；状态只有 `Complete` 与 `ConditionSet`，分支类型为 `Finite`、`AllAllowed`、`IntegerFamily`；`satisfies` 返回三值，`substitute` 对参数特化后重新求解（`docs/advanced-equations.md`、`src/functions/solve.rs`）。
+- 理想与零维系统：`GroebnerBasis::new` 用 Buchberger 算法给出约化首一基，`IdealKind` 区分单位理想、零维与正维；`PolynomialSystem::solve` 对零维系统逐坐标求消元多项式、隔离全部实根或复根、穷举笛卡尔组合并精确代回，正维系统只返回 `SystemStatus::Conditional`（`docs/advanced-equations.md`、`src/algebra/multivariate/system.rs`）。
+- 参数与初等方程：`EquationSolutions` 处理求解变量次数不超过 2 的带符号系数方程，并按首项系数是否为零分支；单个 `exp`、`log` 以及实数域的 `sin`、`cos`、`tan` 在自变量为仿射式时给出带新整数参数的族；状态只有 `Complete` 与 `ConditionSet`，分支类型为 `Finite`、`AllAllowed`、`IntegerFamily`；`satisfies` 返回三值，`substitute` 对参数特化后重新求解（`docs/advanced-equations.md`、`src/symbolic/functions/solve.rs`）。
 - 整数工具：`gcd`、`extended_gcd`、模不互素时检查相容性的 `crt`、保留未分解余因子的有界 `factor`（`docs/integers.md`）。
 - 实根与代数数：Sturm 计数、有理二分隔离、`RealRoot::compare` 的精确排序（`docs/real-roots.md`）；实代数数的四则与比较（`docs/real-algebraic.md`）；嵌入数域上的多项式分解（`docs/complex-algebraic.md`）。
 - 递推方程没有专门实现。可以复用的是有理系数多项式求和与几何求和（`docs/symbolic-analysis.md`）、有理矩阵的整数幂（`docs/matrices.md`）和精确的 Jordan 形（`docs/spectral-matrices.md`）。
@@ -506,7 +506,7 @@ a(n+1) = a(n)^2 + 1
 2. 代回、增根与漏根证据。把候选值或候选族代入原关系并返回三值结论和证据标签；求解过程中每一步变换登记为等价、可能增根或可能漏根；结果附带被排除的候选及原因，以及尚未解出的旁支。
 3. 解集运算。并、交、差、相对于求解域的补；周期族与区间求交并枚举；按假设筛选；成员判定；两个解集是否相等的三值判定；参数特化；与 `RealSet` 互转。
 
-现有基础：`SolutionSet` 保留原定义域条件并用精确整除过滤无理根（`docs/equations.md`）；`EquationSolutions` 的 `satisfies` 返回三值，`substitute` 对参数特化后重新求解（`src/functions/solve.rs`）；`RealSet` 提供完整的布尔运算与数学相等判定（`docs/real-sets.md`）。本子功能不求多元映射的反函数（多项式情形归 D2），不做幂级数的反演（归 C 域的 C4）。
+现有基础：`SolutionSet` 保留原定义域条件并用精确整除过滤无理根（`docs/equations.md`）；`EquationSolutions` 的 `satisfies` 返回三值，`substitute` 对参数特化后重新求解（`src/symbolic/functions/solve.rs`）；`RealSet` 提供完整的布尔运算与数学相等判定（`docs/real-sets.md`）。本子功能不求多元映射的反函数（多项式情形归 D2），不做幂级数的反演（归 C 域的 C4）。
 
 **示例**
 
