@@ -142,4 +142,4 @@ P05 仍需覆盖加减/数乘/转置等单独计时、持久环境保存/查询/
 
 原适配失败另存：`verify-baseline` 的空维显示等价误报、`verify-references` 的 SymPy 空形状显示、`verify-references-v2` 的 Giac 非正分母解析，分别修正校验/适配器后在 `verify-final`、`verify-giac-v3` 等独立目录复核；没有将数学错误改写为超限或删去失败输入。`reference-timing/failure.json` 保留未完成启动轮；`paired-timing`/`memory` 保留第一版，`paired-v2-timing`/`memory-v2` 为最终版。`final-audit.json` 从原始观测独立重算；`limits-v2`、`stress-v2`、`cancellation-v2` 分别保存资源/停止边界。
 
-当前执行位置见 [性能状态](../../projects/cas-performance.md)，剩余验收按 [P05/P06 计划](../../../plans/cas-performance.md) 与 [检测方法](../../../plans/cas-performance-next.md) 推进。
+当前执行位置见 [性能状态](../../archive/cas-performance.md)，剩余验收按 [P05/P06 计划](../../../plans/archive/cas-performance.md) 与 [检测方法](../../../plans/archive/cas-performance-next.md) 推进。

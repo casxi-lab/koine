@@ -1,12 +1,15 @@
-"""Validate the separate CAS feature, performance and verification plans and historical aliases."""
+"""Validate the archived CAS feature/performance plans (0.1-0.4) and historical aliases."""
 from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
 import re
 
-MILESTONE = re.compile(r"cas/[FPV]\d{2}")
-TASK = re.compile(r"cas/[FPV]\d{2}/T\d{2}")
+MILESTONE = re.compile(r"cas/[FP]\d{2}")
+TASK = re.compile(r"cas/[FP]\d{2}/T\d{2}")
+# Unexecuted pre-stage IDs that were renumbered into stage plans.
+MIGRATED = re.compile(r"cas/[FV]\d{2}")
+STAGE_TARGET = re.compile(r"cas/\d+\.\d+/[FV]\d{2}")
 REFERENCE = re.compile(r"\bcas/[A-Z]\d+(?:/[A-Za-z0-9_-]+)*\b")
 LEGACY = re.compile(r"cas/M\d{2}(?:/T\d{2})?")
 WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
@@ -23,8 +26,8 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
     errors: list[str] = []
     definitions: dict[str, list[str]] = {}
     states: dict[str, str] = {}
-    for stream, stem in (("F", "cas-features"), ("P", "cas-performance"), ("V", "cas-verification")):
-        for kind, relative in (("plan", f"plans/{stem}.md"), ("state", f"progress/projects/{stem}.md")):
+    for stream, stem in (("F", "cas-features"), ("P", "cas-performance")):
+        for kind, relative in (("plan", f"plans/archive/{stem}.md"), ("state", f"progress/archive/{stem}.md")):
             path = (root / relative).resolve()
             if path not in docs:
                 errors.append(f"missing CAS {kind}: {relative}")
@@ -50,8 +53,6 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
                     definitions[ident] = deps
                     if stream == "F" and any(dep.startswith("cas/P") for dep in deps):
                         errors.append(f"{ident}: feature delivery depends on a performance task")
-                    if stream == "V" and any(dep.startswith("cas/P") for dep in deps):
-                        errors.append(f"{ident}: verification depends on a performance task")
                 else:
                     if ident in states:
                         errors.append(f"{relative}:{number}: duplicate CAS state {ident}")
@@ -106,7 +107,15 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
     migration = docs.get((root / "plans/cas-id-migration.md").resolve(), "")
     if not migration:
         errors.append("missing CAS migration table")
+    migrated: set[str] = set()
     for number, cells in rows(migration):
+        if cells and MIGRATED.fullmatch(cells[0]) and len(cells) == 3:
+            if cells[0] in definitions or cells[0] in migrated:
+                errors.append(f"CAS migration:{number}: renumbered ID {cells[0]} is still defined or duplicated")
+            if not STAGE_TARGET.fullmatch(cells[1]):
+                errors.append(f"CAS migration:{number}: invalid stage target for {cells[0]}")
+            migrated.add(cells[0])
+            continue
         if not cells or not LEGACY.fullmatch(cells[0]):
             continue
         ident = cells[0]
@@ -121,7 +130,9 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
         errors.append("CAS migration must preserve all M00-M30 aliases")
 
     def known(ident: str) -> bool:
-        if ident in definitions or ident in aliases:
+        if ident in definitions or ident in aliases or ident in migrated:
+            return True
+        if "/T" in ident and ident.rsplit("/", 1)[0] in migrated:
             return True
         if LEGACY.fullmatch(ident) and "/T" in ident:
             parent, task = ident.rsplit("/", 1)
@@ -136,7 +147,7 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
         for ident in set(REFERENCE.findall(body)):
             if not known(ident):
                 errors.append(f"{relative}: undefined CAS reference {ident}")
-        for start, end in re.findall(r"\b(cas/[FPMV]\d{2}(?:/T\d{2})?)–([FPMTV]\d{2})\b", body):
+        for start, end in re.findall(r"\b(cas/[FPM]\d{2}(?:/T\d{2})?)–([FPMT]\d{2})\b", body):
             prefix, first = start.rsplit("/", 1)
             if first[0] != end[0] or int(first[1:]) > int(end[1:]):
                 errors.append(f"{relative}: invalid CAS ID range {start}–{end}")

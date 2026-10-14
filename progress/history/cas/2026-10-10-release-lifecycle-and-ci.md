@@ -56,7 +56,7 @@ GitHub job 的原始注释为：
 | 本地采集对照 | `projects/calculator/worktrees/casxi-cas/release-ci-baseline`；detached `1fb3165f6a86be4d91efc9b509f5c381e90c75f9`，用于端到端 monitor，不移动冻结 tag |
 | 既有优化主线 | `projects/calculator/worktrees/casxi-cas/v02-performance`；`perf/v03-optimization` / `a1fd4df`，不合入本次 CI 分支 |
 
-持续检测的目标与限制见 [RC 与 CI 方法](../../../plans/cas-performance-next.md#发布候选与持续性能检测)。普通托管回归信号、同 job 配对及噪声检查、详细专项画像与跨库比较分别声明；当前没有配置专用受控 runner，不能把通过 A/A 校准理解成机器环境已被完全控制；缺少生命周期/取消或某批功能完整基准时保持明确缺口。保存失败和噪声，不自动重试到通过，不凭 CI 颜色发布标签。
+持续检测的目标与限制见 [RC 与 CI 方法](../../../plans/archive/cas-performance-next.md#发布候选与持续性能检测)。普通托管回归信号、同 job 配对及噪声检查、详细专项画像与跨库比较分别声明；当前没有配置专用受控 runner，不能把通过 A/A 校准理解成机器环境已被完全控制；缺少生命周期/取消或某批功能完整基准时保持明确缺口。保存失败和噪声，不自动重试到通过，不凭 CI 颜色发布标签。
 
 本次不恢复 P05 的 stash、不整合 0.3 功能与性能分支、不消费功能协调工作树的未提交规划。既有 [P04 与 P05 证据](2026-10-10-p04-p05-completion.md) 和 [0.3 归属修正](2026-10-10-performance-version-03.md) 保持历史身份。
 

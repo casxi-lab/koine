@@ -30,15 +30,15 @@ cas/F32–F40 在本记录声明的普通 Rust `std` 主机范围 COMPLETE / PAS
 
 | 范围 | 验收内容和结论边界 |
 | --- | --- |
-| cas/F32 | 拥有式实模型、结构化微分、点/盒/保守稀疏 Jacobian；具体完成任务见 [功能任务表](../../projects/cas-features.md#已执行任务) |
-| cas/F33 | 阻尼 Newton/LM、尺度、秩与原残差诊断；具体完成任务见 [功能任务表](../../projects/cas-features.md#已执行任务) |
-| cas/F34 | Krawczyk 根盒证书、覆盖树、未知区域及证据去重；具体完成任务见 [功能任务表](../../projects/cas-features.md#已执行任务) |
-| cas/F35 | 非负加权 QR/LM、不可辨识方向及拥有式预测；具体完成任务见 [功能任务表](../../projects/cas-features.md#已执行任务) |
-| cas/F36 | BFGS、有限盒投影、活动集及保守线搜索；具体完成任务见 [功能任务表](../../projects/cas-features.md#已执行任务) |
-| cas/F37 | DP5(4)、匹配稠密输出、连续事件和轨迹接续；具体完成任务见 [功能任务表](../../projects/cas-features.md#已执行任务) |
-| cas/F38 | 后向 Euler/BDF2、隐式残差及显式选择的稠密 LU/稀疏 LU/GMRES；具体完成任务见 [功能任务表](../../projects/cas-features.md#已执行任务) |
-| cas/F39 | 平衡线性化、初值依参的前向敏感度与动态拟合；具体完成任务见 [功能任务表](../../projects/cas-features.md#已执行任务) |
-| cas/F40 | 三条组合流程、全参考回归、资源移交及候选资格审计；具体完成任务见 [功能任务表](../../projects/cas-features.md#已执行任务) |
+| cas/F32 | 拥有式实模型、结构化微分、点/盒/保守稀疏 Jacobian；具体完成任务见 [功能任务表](../../archive/cas-features.md#已执行任务) |
+| cas/F33 | 阻尼 Newton/LM、尺度、秩与原残差诊断；具体完成任务见 [功能任务表](../../archive/cas-features.md#已执行任务) |
+| cas/F34 | Krawczyk 根盒证书、覆盖树、未知区域及证据去重；具体完成任务见 [功能任务表](../../archive/cas-features.md#已执行任务) |
+| cas/F35 | 非负加权 QR/LM、不可辨识方向及拥有式预测；具体完成任务见 [功能任务表](../../archive/cas-features.md#已执行任务) |
+| cas/F36 | BFGS、有限盒投影、活动集及保守线搜索；具体完成任务见 [功能任务表](../../archive/cas-features.md#已执行任务) |
+| cas/F37 | DP5(4)、匹配稠密输出、连续事件和轨迹接续；具体完成任务见 [功能任务表](../../archive/cas-features.md#已执行任务) |
+| cas/F38 | 后向 Euler/BDF2、隐式残差及显式选择的稠密 LU/稀疏 LU/GMRES；具体完成任务见 [功能任务表](../../archive/cas-features.md#已执行任务) |
+| cas/F39 | 平衡线性化、初值依参的前向敏感度与动态拟合；具体完成任务见 [功能任务表](../../archive/cas-features.md#已执行任务) |
+| cas/F40 | 三条组合流程、全参考回归、资源移交及候选资格审计；具体完成任务见 [功能任务表](../../archive/cas-features.md#已执行任务) |
 
 Newton/LM 的小残差不证明根存在或唯一。根盒证书依赖原函数与导数的区间/C1 能力；未分类区域保留，根盒成立与搜索完整性分开。最小二乘和优化只报告声明的局部停止/秩/一阶残差，不作全局、极小值、唯一参数或统计置信声明。
 

@@ -27,7 +27,7 @@
 | CAS 0.4 整合与画像采集 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/advanced-optimization` 与 `.../casxi-cas/profile-collection` | 整合分支 `perf/v04-integration` / `2203c68`（已推送）检出在前者；后者为 `ci/profile-suite-collection`，自 `2203c68` 建立，用于套件画像采集的 runner 作业；远端另有实验分支 `ci/advanced-pair-study`。Homelab 原件下载在前者的 `artifacts/homelab-<运行号>/` |
 
 - [System 当前状态与下一步](projects/system.md)；[任务/依赖计划](../plans/system.md)；[阶段总览](README.md)。
-- [CAS 当前状态与下一步](projects/cas.md)；[CAS 功能任务](../plans/cas-features.md) / [性能任务](../plans/cas-performance.md) / [版本计划](../plans/cas-versions.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。
+- [CAS 当前状态与下一步](projects/cas.md)；[CAS 0.5 阶段任务](../plans/cas-0.5.md) / [归档的功能与性能任务](../plans/archive/cas-features.md) / [版本计划](../plans/cas-versions.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。
 - 工具链、构建和测试入口按 `casxi-system/README.md` 复现；测试与原始输出留在 system，使用其自己的环境。
 - 当前有 build/system/cas 三个仓库；远端与 submodule 以各仓实时 Git 配置为准，其他组件按 [仓库规则](../docs/governance/repositories.md) 在工作启动时建立。
 - 硬件配置、已装卡/验收制品和未验证范围统一见项目页；本文不推定实时电源、串口或存储卡状态。

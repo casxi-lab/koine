@@ -1,7 +1,9 @@
 # CAS 性能主线：当前状态
 
+> **已归档（2026-10-13）**：本页是 0.1–0.4 阶段性能里程碑 cas/P00–P07 的状态记录，不再新增里程碑或任务。归档时仍在进行的 0.4 任务（如 cas/P06/T06 与 cas/P07 的 T00–T04）可以在本页记录结案，其余工作在性能恢复时按阶段编号另行规划。
+
 - 更新时间：2026-10-12（America/Los_Angeles）；项目 `cas`，工作状态 IN PROGRESS。0.4 阶段的性能责任已按 [0.4 性能责任记录](../history/cas/2026-10-12-v04-performance-responsibilities.md) 启动。
-- 定义见 [性能计划](../../plans/cas-performance.md)，负载/实验规则见 [检测与优化方法](../../plans/cas-performance-next.md)，旧别名见 [编号映射](../../plans/cas-id-migration.md)。
+- 定义见 [性能计划](../../plans/archive/cas-performance.md)，负载/实验规则见 [检测与优化方法](../../plans/archive/cas-performance-next.md)，旧别名见 [编号映射](../../plans/cas-id-migration.md)。
 - **最新用户约定与交付**：测试只记录结果，发布由人或 agent 审阅；参考引擎计时不进入每轮 CI。用户明确认为约 4%–6% 的变化不应机械阻断，根 agent 已保留区间、绝对时间和历史失败，接受这些局部成本。主分支 `8705d9665d3c6ed416fe438cd6d3f018dfb6b0c9` 的自然 CI `38230430941`、完整上传原件、源码与报告复算一致；旧 strict 的 primary/basic/core/matrix/advanced 原件、数学与资源审阅已完成。单独发布决定为 QUALIFY，已于 `2026-10-12T11:01:15Z` 新建并回读不可变 `v0.3.0` annotated tag，旧标签不变。高级默认预算拒绝、六组热点缺口和未实现的通用参考缓存导入继续披露；不宣称整个 P06 全覆盖完成。见 [最终原件审阅与发布决定](../history/cas/2026-10-10-v03-integration.md#高级原件审阅完成与-030-发布决定)。
 - **0.3.0 已完成 agent 发布审阅并固定来源标签**，包号和 CLI 一致；以下整合过程为历史记录：已审候选 `0fb719a894ba60dfb3abb0a49cfe15959fc0b3d6` 已通过 PR #2 合入当时的 `main@16fa3b7d1d7cca5a8237ca684c93b25716e6c7c0`，二者 tree 相同；随后 PR #3 的工具修复合入 `0791b79`，PR #4 的执行成本工具修复曾合入 `5e94d46e5f5fb93192e5e9b7f828370e531aa5a7`；本轮 PR #5 的报告职责修改合入 `6778083f29705fd32978454ce23dd09eeeb06aa0`，随后 PR #6 的原件审阅器修复将 main 更新为 `8705d9665d3c6ed416fe438cd6d3f018dfb6b0c9`；P05 的 primitive-content 分流与预算工具已从 `perf/v03-optimization` 合入。0.2.0 冻结于 `1fb3165`。P04 实测源码仍为 `988dc2d`，组合对照 `6e18830`，原始包号与测量身份保留；版本归属已修正，已在本地集成工作树合入固定后续功能，布局修复后的完整功能验证 `20261011T051032.072880Z` 已 PASS（72 命令，debug/release 各 400 Rust 测试及各 19 组独立参考），最终 Linux 补充报告与发布审阅已完成，限定结论见上方最终记录；历史来源见 [版本修正](../history/cas/2026-10-10-performance-version-03.md) 与 [根验收](../history/cas/2026-10-10-p04-p05-completion.md)。
 - P03 历史采用组合 `7e08e1d` 保持原身份；有限域缓冲、宽度比较与仅用于二分/细化的整数符号已移植至冻结 0.2 功能基点之上的性能分支，已作为 0.3.0 候选改动合入。完整移植的两项默认 count 失败促使 Sturm 恢复有理求值；旧 strict/A/A 结果和本轮 65 项紧 work 边界新增拒绝均保留，收益不累加。
