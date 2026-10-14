@@ -446,3 +446,42 @@ cas/P06/T06 的全量成对运行在触发前登记如下，同样只运行一�
 - 2026-10-13T17:25Z 回读：PR #8 的观测 38380436860 与 `main@5331d28` 的观测 38384286001 均为 completed / success；只读取了运行结论，未下载或复算其原件。此前被并发规则取消的两次运行状态不变。
 - 画像采集任务已推送分支 `ci/profile-suite-collection`（头 `fd63f3b798c861b9c9df1471aa7f62895e23e324`，三个提交：候选侧源码包归档、单套件采集与覆盖复算脚本、`reference-study.yml` 的可选单套件作业），并于 2026-10-13T11:12:06Z 触发 [运行 38388578064](https://github.com/erthoaers/casxi-cas/actions/runs/38388578064)。回读时该运行已进行约 6 小时 12 分钟：单套件作业的 runner 校验、外部工具准备、预编译与带全部参考的功能验证步骤均为 success，正处于“构建、冻结、探测、采集并重放”步骤；原合并研究作业按设计为 skipped。采集的是哪个套件及其结果以该任务交回的报告和原件为准，本记录在此之前不作任何陈述。
 - 用户批准把本记录分支的这批提交合入协调仓 `main`；PR 编号与合并提交以其远端记录为准。
+
+## advanced 套件画像采集的结果与复核
+
+协调仓在 2026-10-13 重组了 CAS 文档：0.1–0.4 的性能计划与状态页归档到 `plans/archive/` 与 `progress/archive/`，按用户决定性能节奏在 0.4.0 之后暂停，0.4 范围内已开始的性能任务按原计划完成并在归档状态页结案。以下结果据此登记。
+
+画像采集任务由一个子 agent 执行，它在第二次运行进行中因账号会话额度用尽而终止，没有交回报告；其后本机容器重启，`/private/tmp` 下的临时目录（含它的展开件与分析文件）随之消失。下面的复核由主会话重新完成，依据的是它下载到组件工作树的原件。重启后 Repository 卷为一块新的 931 GiB 盘，卷 UUID `9EDBCFA4-48C1-4733-B024-83B1FFADDE69`，与 `REPOSITORY-LAYOUT.md` 及 `registry.json` 的登记一致。
+
+**运行**：[38388578064](https://github.com/erthoaers/casxi-cas/actions/runs/38388578064)，`reference-study.yml` 的单套件作业，`profile_suite=advanced`，head `fd63f3b798c861b9c9df1471aa7f62895e23e324`，作业 2026-10-13T11:12:30Z–19:28:30Z，结论 success；原合并研究作业按设计 skipped。该分支相对整合提交 `2203c68` 只改动 Python、工作流与文档，`src`、`benches` 与两个 Cargo 文件无差异，因此被画像的 Rust 源码即已合入 `main` 的整合源码。
+
+**原件与本机复核**：
+
+- Artifact `cas-profile-suite-advanced-38388578064-1`（461,423,636 字节）由两个分块组成，分块 SHA-256 `2ba0de3587de10913fd7bb273add5f74e2bd552112709c780776305f6993cd53` 与 `1fe7d7370ee5ee2c6dc51b5d2fa8cb440fa04762f4bc76c93c0f9ebdb3c6edd2` 与上传清单相符。按清单拼接解压后的 172,145 个成员逐个比对大小与 SHA-256，缺失 0、不符 0、多余 0；展开件 3.1 GiB，保存在 `projects/calculator/artifacts/casxi-cas/profile-suite-verify/38388578064/`。
+- 在本机用同一分支的 `profile_suite_collection.py summary` 从原始文件重算覆盖、组别、参考支持、观测计数与热点表，与 runner 生成的摘要逐表相同。这是同一份代码在另一台机器上的重算，不是独立实现。
+- `reference_certificates.py verify` 核对导出的证书存储：5,460 条（SUPPORTED 1,813、UNSUPPORTED 3,647），来源索引 COMPLETE，`release_eligible: true`。
+- 原输出重放器只在 runner 上运行过（79 秒、PASS：2,872 个案例层、2,872 个唯一答案，原生 1,434,768、分配 8,616、生命周期 4,308、资源 615 行）；它要求原 Linux Python 与外部工具身份，本机没有复跑。
+
+**阶段**：build 142 s PASS；freeze 4,428 s PASS；collect 18,168 s COMPLETE；replay 79 s PASS；export 200 s PASS。两项告警性质的阶段未通过：成本探针 4,319 s FAILED，记录的原因是 `unexpected cancellation cost result`；成本模型因此 BLOCKED。它们只作容量估算，不拦采集，原因尚未分析。
+
+**覆盖**：1,436 个输入、2,872 个案例层；有独立证明的正常案例层 2,634 个，缺独立证明的 0；边界结果 96；声明拒绝 142（71 个输入的两层）；结果与声明不符 0，expectation gap 0，预检失败 0；8 批。参考支持（案例层单元）：SymPy 2,296 支持 / 576 不支持，Sage 512 / 2,360，Giac 512 / 2,360，flint-arb 306 / 2,566；全部单元均有明确状态，NOT_RUN 与 FAILED 为 0。计划的 51,984 个原生进程、1,434,768 行原生计时、8,616 行分配、4,308 行生命周期全部录到；600 次取消中 599 次在运行中、1 次在请求完成之后。
+
+**热点**：Callgrind（valgrind 3.22.0，FROZEN）30 份全部 RECORDED，15 组各两个相邻规模，选择与源语料一致。原先缺失的六组为：complex `complex-roots` 3/4、equations `f-solve` 0/1、number_fields `field-factor` 3/4、real_algebraic `alg-compare` 3/4、real_sets `ineq` 3/4、systems `msolve` 3/4。由于采集源码已含三个首轮候选，自身指令数排名第一的在绝大多数组都是 `Context::charge`，其后为分配与释放、`number::preflight`、多元多项式的 `storage_cost` 与 `number::validate`；`calculus_defint_001` 与 `univariate_apart_000` 仍有一般有理数的 `gcd`。这些是指令计数，不是原生时间。
+
+**证据卷**：采集开始时 `/evidence` 已用 16,574 MiB / 40,141 MiB；该次产出 evidence 2,426 MiB、cost-probe 430 MiB、build 54 MiB。
+
+据此：
+
+- **cas/P06/T01 与 T02 关闭（COMPLETE / QUALIFIED）**。六组相邻规模热点在 Linux runner 上采到；numerics 的默认预算拒绝以显式声明处理，扩大预算配对承担成功证据，正常独立实例仍满足下限。限定：一次运行；成本探针未通过；重放未在第二台机器复跑。
+- **cas/P06/T06 的画像基线已产生**：上述归档即整合源码在 1,436 输入语料上带参考引擎与 Callgrind 的基线。T06 仍不能关闭，因为依赖的 T07 未完成。
+- **cas/P06/T07 推进**：首次在真实完成的 Linux 归档上导出了具备发布资格的存储。仍缺两件事：旧 matrix 采集器的接入，以及在 runner 上以该存储复跑并观察命中。
+
+## 性能工作暂停（2026-10-14）
+
+用户指示“暂不在进行性能监控”。据此在 2026-10-14T07:20Z 前后：
+
+- 停止了主会话对矩阵扩展采集运行的监视，以及刚启动、尚无任何提交的“旧 matrix 采集器接入证书存储”任务；该任务新建的空工作树与指向 `main` 同一提交的空分支已删除，没有丢失内容。
+- 按用户选择，正在进行的 [运行 38458509366](https://github.com/erthoaers/casxi-cas/actions/runs/38458509366)（`profile_suite` 单套件作业，head `436104895b0b12fb724ba4e9be036054cee078ec`，2026-10-13T19:54:25Z 开始，作业上限 20 小时）不取消、让它跑完，其原件留在 GitHub（保留 90 天）与 runner 证据卷，不下载、不分析、不据此更新任何任务状态；其套件与结果须在性能工作恢复时另行核对。
+- 按用户选择，以 `gh workflow disable` 停用了 `casxi-cas` 的 “CAS performance observations” 工作流（`performance.yml`），回读状态为 `disabled_manually`；仓库文件未改动，此后 PR、推送与每周定时都不再触发性能观测，恢复时用 `gh workflow enable` 重新启用。手动的 `reference-study.yml` 保持启用，以便上述运行跑完。
+
+暂停时的未完成项：cas/P06/T06（依赖 T07）、cas/P06/T07（旧 matrix 采集器接入与 runner 命中复跑）、cas/P07/T00–T04（矩阵扩展套件的正式采集与审阅；源码侧工具、语料与本机预检已在 `main`）。远端分支 `ci/profile-suite-collection`（含单套件采集作业）未合入 `main`，保留。各项按归档状态页的约定，在性能恢复时按阶段编号另行规划，不追认暂停期间的资格。

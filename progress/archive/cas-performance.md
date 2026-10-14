@@ -84,13 +84,13 @@
 | cas/P05/T04 | COMPLETE | QUALIFIED | `6e18830` 的行列式消元保持采用；Bareiss v1、按行清分母、scratch 转移分别完成实验并拒绝，原分流八批计时完成，43 个目标各批 p50 改善，但 5 个目标峰值回退；新 primitive-content 准入通过全 1,576 请求两层/两预算/两来源的 12,608 条数学记录，18,912 条独立分配完成、3,152 对峰值均不超过基线，P05 独立源树与最终组合完整功能入口已通过；本次 Linux 功能/准备索引与固定源码独立核验通过；第三次 strict 成本组件 READY 后由容量门阻断，扩容已验收，新 strict `38169945173` 的矩阵采集步骤 SUCCESS，旧导出/资格失败保留；正式原件已回收，新来源绑定派生目录完成 130 成对案例层及 1,576 请求全量原件/数学/统计/资源复算，rank full p50 比 1.087305 的历史失败和噪声不确定保留，根 agent 已单独接受局部回退并完成 P05 最终发布审阅，旧失败保留 |
 | cas/P05/T05 | COMPLETE | QUALIFIED | 最终组合原件/数学/资源审阅与精确 main 功能完成，根 agent 按报告取舍接受 `8705d966` 并固定 `v0.3.0`；218 Rust 与两 Cargo 文件、八主基准二进制与完整补充来源对应，未扩张为所有工具/宿主同一 |
 | cas/P06/T00 | COMPLETE | PASS | 原源码、语料、运行时和 13 能力 / 15 组覆盖矩阵全绑定；声明、实际结果、支持与未支持分别记录，2,624 案例层完整复算 |
-| cas/P06/T01 | IN PROGRESS | QUALIFIED | 批次 A 的数学、时间/内存/资源/取消已审阅；complex、number_fields、real_algebraic、real_sets 四组缺相邻成功规模热点，不冒称完整画像；本次发布明确接受该限制 |
-| cas/P06/T02 | IN PROGRESS | QUALIFIED | 批次 B 的数学/包络与资源证据已审阅；equations、systems 两组热点未齐，63 数值输入在默认预算拒绝而既有扩大预算配对数学核验完成；发布披露限制，不改写默认成功集合 |
+| cas/P06/T01 | COMPLETE | QUALIFIED | 0.3 已审阅的数学、时间/内存/资源/取消保持；complex、number_fields、real_algebraic、real_sets 的相邻规模阶梯已加入语料，2026-10-13 在 Linux runner 上对整合源码采集，四组各录到两个相邻规模的 Callgrind 画像，15 组 30 份全部 RECORDED，原件逐成员核对、覆盖在本机重算一致。限定：一次运行、成本探针未通过、重放未在第二台机器复跑，见 [采集结果](../history/cas/2026-10-12-v04-performance-responsibilities.md#advanced-套件画像采集的结果与复核) |
+| cas/P06/T02 | COMPLETE | QUALIFIED | equations、systems 两组的相邻规模热点已在同一次 runner 采集中录到（`f-solve` 0/1、`msolve` 3/4）；numerics 的 63 个默认预算拒绝改为显式声明、扩大预算配对承担成功证据，声明差异 0，默认预算下正常独立实例 49 个（下限 48）。限定同 T01，见 [采集结果](../history/cas/2026-10-12-v04-performance-responsibilities.md#advanced-套件画像采集的结果与复核) |
 | cas/P06/T03 | COMPLETE | QUALIFIED | 批次 C 的符号分析、整数、ODE、用户函数分层原件/数学/资源及各两规模热点已审阅；支持方法与未支持范围保持，首次优化仍归 0.4 |
 | cas/P06/T04 | COMPLETE | PASS | 固定原引擎/适配器/后端和输入的 6,018 supported 单元完整原始输出重放，7,102 unsupported 单元保留，reference failures 为零；外部计时只供参照，通用历史证书导入器仍未实现 |
 | cas/P06/T05 | COMPLETE | QUALIFIED | 三个首轮候选（二进有理数归一化、截止时间时钟轮询、二进除法与求值点规范化）各自独立分支并在运行前登记目标；Homelab runner 上一次性完成 A/A 与四组成对比较，五组契约变化均为 0，三个候选与组合全部达标：numerics 组中位比 0.199，全体 full 层中位比组合为 0.685，524 个计时案例无一变慢。限定：每档前 2 例的子集（532 个输入）、仅一次运行、无 Callgrind；候选 D 使 integers 组中位比升至 1.010，主套件 `resources` 的跨运行比较约 +1%，留待 T06 复核；未作采用决定，见 [运行结果](../history/cas/2026-10-12-v04-performance-responsibilities.md#homelab-运行结果与候选结论) |
-| cas/P06/T06 | IN PROGRESS | QUALIFIED | 整合提交 `2203c68`（三个候选、阶梯语料、证书存储、矩阵扩展工具）完整功能验证 85/85 通过；Homelab 上以新语料全部 1,436 个输入对 `main` 基线做同轮配对：契约变化 0，全体 full 层中位比 0.659，numerics 0.146，无一组高于 1，区间整体高于 1 的案例为 0，峰值字节求和比 0.90。候选据此被接受进入 0.4 候选并留存自身基线；整合提交经 PR #8 合入 `main@0d919e7`（tree 相同）；带参考引擎与 Callgrind 的完整画像基线未采集，依赖的 T01/T02/T07 未完成，见 [全量配对结果](../history/cas/2026-10-12-v04-performance-responsibilities.md#casp06t06整合提交的全量配对结果) |
-| cas/P06/T07 | IN PROGRESS | NOT RUN | 通用参考证书存储、导出与导入在独立分支实现中；尚无真实完成归档的导出验证，未合入、未用于任何正式采集 |
+| cas/P06/T06 | IN PROGRESS | QUALIFIED | 整合提交 `2203c68` 完整功能验证 85/85 通过并经 PR #8 合入 `main`；Homelab 全量同轮配对（1,436 输入）契约变化 0、全体 full 层中位比 0.659、无输入变慢；画像基线（参考引擎与 Callgrind）已于 2026-10-13 在 runner 上采集并核对。依赖的 T07 未完成，故不关闭，见 [采集结果](../history/cas/2026-10-12-v04-performance-responsibilities.md#advanced-套件画像采集的结果与复核) |
+| cas/P06/T07 | IN PROGRESS | QUALIFIED | 证书存储、导出与导入已合入 `main`；advanced、basic/core 与 matrix-extension 套件可用。2026-10-13 首次在真实完成的 Linux 归档上导出具备发布资格的存储（5,460 条），本机 `verify` 通过。缺旧 matrix 采集器的接入，以及在 runner 上以该存储复跑观察命中，见 [采集结果](../history/cas/2026-10-12-v04-performance-responsibilities.md#advanced-套件画像采集的结果与复核) |
 | cas/P07/T00 | IN PROGRESS | NOT RUN | 八个能力族的覆盖矩阵与方法清单编制中；功能移交 `0c5f0c5`、已发布 `8705d966` 与当前 `main@d87d2bc` 的逐文件差异核对尚未登记 |
 | cas/P07/T01 | IN PROGRESS | NOT RUN | F24–F29 精确矩阵扩展的语料、阶梯与采集工具在独立分支实现中；未做正式采集 |
 | cas/P07/T02 | IN PROGRESS | NOT RUN | F30–F31 数值与稀疏矩阵的语料、阶梯与采集工具在独立分支实现中；未做正式采集 |
@@ -99,16 +99,7 @@ P04 的全部有限实验与组合移交已完成，证据见 [根验收与矩�
 
 ## 下一步
 
-0.4 的性能责任按 [0.4 性能责任记录](../history/cas/2026-10-12-v04-performance-responsibilities.md) 推进。首轮候选实验（T05）完成；整合提交 `2203c68` 的功能验证与 Homelab 全量自身配对达标，并经 PR #8 合入 `main@0d919e7`（T06 进行中）。尚未完成：
-
-1. 参考研究工作流的改造：让它识别 `matrix-extension` 套件、新的 1,436 输入语料与证书存储，并把新套件纳入执行预算与证据容量模型；这是下面第 2、3 项的前提，预计需要在 runner 上迭代。
-2. cas/P06/T01–T02 与 T06 的画像基线：在 runner 上对整合提交重新冻结并采集 advanced 套件（含 Callgrind 的 30 个热点案例与参考引擎），关闭六组热点缺口。
-3. cas/P07/T01–T04：矩阵扩展套件 757 个输入的全量冻结/采集、Callgrind、参考比较与审阅；`release-policy.json` 是否登记八个能力在此阶段决定。
-4. cas/P06/T07：matrix 采集器的证书接入，以及在一份真实完成的 Linux 研究归档上的导出与命中验证。
-5. 候选 D 在通用整数/有理数路径上约 1% 回退的成因复核；更快的多精度 GCD 与 QIR 留作后续候选。
-6. 0.4 候选的 RC 与发布审阅：上述性能责任收口并在精确候选上完成两条主线的审阅之后才评估。
-
-用户已许可在 Homelab 上运行实际性能测试，本轮为此推送了 `ci/advanced-pair-study` 与 `perf/v04-integration` 两个分支并触发两次工作流；用户随后决定合并，整合分支已经 PR #8 合入 `main`；标签、发布与 Linear 同步仍需单独授权。默认预算拒绝不是成功样本，未支持参考单元不排名；0.3 发布接受的范围限制在收口前继续有效。
+**2026-10-14 起按用户指示暂停**，见 [暂停记录](../history/cas/2026-10-12-v04-performance-responsibilities.md#性能工作暂停2026-10-14)。暂停时的状态：T05、T01、T02 已结案；T06（依赖 T07）、T07（旧 matrix 采集器接入与 runner 命中复跑）、P07/T00–T04（矩阵扩展套件的正式采集与审阅）未完成。正在进行的矩阵扩展采集运行 38458509366 只保留原件、不作分析；自动的性能观测工作流已停用。恢复时按 [CAS 交付计划](../../plans/cas.md) 以阶段编号另行规划，不追认暂停期间的资格。
 
 所有临时 reader/reviewer/resize/cleanup 均已按 actual UID 清理；本轮未重复性能采集、未删除更多原件。旧 strict 的原件仍在 PVC，完整临时展开不冒充长期备份，新 main 的完整 Actions 原件已核验，但未额外做 runner 销毁后的 PVC reader。协调记录推送及 PR #2 合并已获用户明确批准，先前自动审批拒绝保留为历史；执行结果以远端 PR 回读为准，不再作为当前授权待答边界。实际标签与审阅证据见 [最终记录](../history/cas/2026-10-10-v03-integration.md#高级原件审阅完成与-030-发布决定)。
 
