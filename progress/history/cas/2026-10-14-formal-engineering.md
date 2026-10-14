@@ -4,7 +4,7 @@
 
 ## 范围
 
-- 仓库与分支：casxi-cas 的 `verify/formal-engineering`，起初基于 `main` 的 `4fdd242`，完成后变基到 `main` 的 `cb073fe`（PR #28 之后），五个提交 `1608081`（工具链、资格回归、证明工程与门）、`0b5788b`（`Arc`、`Instant` 模型与模型登记）、`42dcb56`（收据校验）、`63e3906`（规格登记与 `Context` 规格）、`95695ec`（遗留清单基线移到 `cb073fe`）；本仓库的 `docs/cas-formal-engineering`，变基到 `main` 的 `f54a9a5`。casxi-cas 分支已推送并提交 [PR #29](https://github.com/erthoaers/casxi-cas/pull/29) 审阅，尚未合并。
+- 仓库与分支：casxi-cas 的 `verify/formal-engineering`，起初基于 `main` 的 `4fdd242`，完成后变基到 `main` 的 `cb073fe`（PR #28 之后），五个提交 `1608081`（工具链、资格回归、证明工程与门）、`0b5788b`（`Arc`、`Instant` 模型与模型登记）、`42dcb56`（收据校验）、`63e3906`（规格登记与 `Context` 规格）、`95695ec`（遗留清单基线移到 `cb073fe`）；本仓库的 `docs/cas-formal-engineering`，变基到 `main` 的 `f54a9a5`。casxi-cas 分支经 [PR #29](https://github.com/erthoaers/casxi-cas/pull/29) 合并到 `main`（`5406650`，用户授权后由代理合并）。
 - 并行工作：同一时间另一会话在 casxi-cas 执行 cas/0.5/F00、F10、F11 的工作并经 PR #14–#28 合入 `main`；本次没有触碰其工作树，改动集中在新增的 `verification/`、`xtask/src/formal/` 与少量入口文档。变基时的冲突只在 `AGENTS.md`、`README.md`、`docs/features/algebra/factorization.md`（三者保留 `main` 的新文本并加入证明相关段落）、`docs/features/README.md`（重新生成索引）与 `Cargo.lock`（取 `main` 的锁文件并补资格 crate 的条目）。另一会话的 [形式化工具链探查](2026-10-14-formal-toolchain-probe.md) 独立得到相同的版本结论与整 crate 提取不可行的结论；它提出的参数名 `context` 与生成命名空间冲突由本次采用的 System 补丁解决，不需要重命名模块或改约定。
 
 ## 工具链（cas/0.5/V00/T00）
@@ -25,6 +25,8 @@
 | `20261014T112000Z` | 失败：`ftp.gnu.org` 不可达 | 改用 GNU 镜像 |
 | `20261014T113000Z` | 成功（13 分 39 秒） | 首次门运行时 Lake 改写了依赖包中两个 `.ir.hash` 文件，全量哈希确认内容变化，门判为工具失败；改为每次运行使用后端的写时复制克隆，该批次作废 |
 | `20261014T120000Z` | 成功（10 分 16 秒），封存摘要 `a54fcab16241affe…` | 当前使用；此后每次运行前后的完整性检查均通过 |
+
+用户于 2026-10-14 决定删除四个失效批次（约 42 GB），已删除；只保留 `20261014T120000Z`。
 
 ## 提取试验与边界（cas/0.5/V00/T01，部分）
 
@@ -81,7 +83,7 @@
 
 ## 决定与未覆盖项
 
-- `cargo xtask check` 默认包含形式化门、缺工具即失败，`--skip-formal` 显式跳过。cas/0.5/F11/T07 已在 `cb073fe` 上以不含该门的 `cargo xtask check --slow` 验收通过；合并本分支后，“只装 Rust 工具链的干净环境中 `cargo xtask check` 通过”的条件需改为 `--skip-formal`，或把固定的证明工具视为该环境的一部分，需要用户决定。
+- `cargo xtask check` 默认包含形式化门、缺工具即失败，`--skip-formal` 显式跳过。cas/0.5/F11/T07 已在 `cb073fe` 上以不含该门的 `cargo xtask check --slow` 验收通过；用户于 2026-10-14 决定保持现状：合并后，“只装 Rust 工具链的干净环境中 `cargo xtask check` 通过”的条件改为以 `--skip-formal` 运行，required 门不自动跳过。
 - cas/0.5/V00/T01、T02、T03、T05 结案；T03 的干净主机 bootstrap 与 CI 仍为 NOT RUN，结果记为 QUALIFIED。V00 因 T04 未开始而保持 IN PROGRESS。
 - cas/0.5/V00/T04 已开始：规范、编号与模板用法以 CAS-CTX-001 生效，提案与规格已交付；走通全流程还需 cas/0.5/F00/T00 的约定决定、cas/0.5/F00/T01 的实现（改动 `src/context.rs`、`src/command.rs`、`src/environment/user/machine.rs`）与 cas/0.5/V01/T01–T03 的提取、精化证明和准入。cas/0.5/V01/T00 的交付物已完成，因依赖 V00/T04 未结案而保持 IN PROGRESS。
 - 试点目标证明的是既有遗留代码，`Context` 本身尚未证明；关于 `inverse` 的定理以计费为无约束声明。
