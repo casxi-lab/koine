@@ -21,3 +21,13 @@
 - 文档检查只报告源码标注覆盖率（5/166），"每个公开模块属于某个功能"留待 cas/0.5/F10/T05 改为强制。
 - 没有建立 Lean 工程，两份文档的 `theorems` 均为 `none`。
 - 没有同步 Linear。
+
+## 补充：与 `validate.py` 的对照与迁移映射（同日）
+
+用户批准合并 PR #11 并继续；代理执行 `gh pr merge` 时被自动权限检查以"未经审查合并"拒绝，PR 保持未合并，由用户处理。随后在同一分支上继续：
+
+- 对照 `validate.py --functional-only` 的步骤，`xtask check` 补上 `clippy --all-features`（提交 `0bcdd6c`）、根目录与 `docs/` 下全部 Markdown 的本地链接与锚点检查（同一提交；比原脚本多查锚点），以及 release 测试的 `--workspace`（`8bdd199`）。
+- 在 `a0b300b` 的干净工作树上先后运行两个入口，均通过：`cargo xtask check` 八步通过，收据 `artifacts/validation/20261014T092454Z/`；`validate.py --functional-only` 全部步骤通过且 `source_unchanged` 为真，收据 `artifacts/validation/20261014T092547.796890Z/`。debug 测试：`xtask` 494 项加文档测试 8 项，等于 `validate.py` 的 500 项加 `xtask` 自身 2 项；release 同样对应。
+- 第一次对照运行中，`validate.py` 各步骤均通过，但因运行期间新增了迁移映射文档而 `source_unchanged` 为假、结果判为 FAILED；该次结果不作为证据，以上述重跑为准。
+- `validate.py` 独有、`xtask` 不覆盖的步骤：25 个 Python 夹具生成器的 `--check`、脚本自测、`nonlinear-resource-examples`、矩阵 PTY（debug 与 release），以及 `cargo test` 顺带执行的无 harness 基准。它们分别由 cas/0.5/F11/T03（终端用例）、T04（外部参考与夹具）与 T06（归档）处理；基准按约定只编译不运行。
+- 迁移映射（cas/0.5/F10/T03，提交 `a0b300b`）：`docs/conventions/feature-migration.md` 为 53 份旧文档逐份给出去处，拟定 48 个功能 ID 及其主要模块（所引路径均存在）；`architecture.md`、`semantics.md` 与 `numerical-backends.md` 保留为非功能文档，13 份性能、发布与外部参考文档随工具归档，`supported-scope.md` 由生成的功能目录替代，`validation.md` 拆入各功能的 Verification 章节；无文档的功能与重复内容列明。
