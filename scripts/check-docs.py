@@ -12,6 +12,7 @@ from urllib.parse import unquote, urlsplit
 
 from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
+from check_math import check_math
 
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__"}
@@ -90,6 +91,8 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
     errors: list[str] = []
     files = sorted(path for path in root.rglob("*.md") if not IGNORED.intersection(path.relative_to(root).parts))
     docs = {path.resolve(): prose(path.read_text(), path.relative_to(root), errors) for path in files}
+    for path in files:
+        errors.extend(f"{path.relative_to(root)}:{number}: {message}" for number, message in check_math(path.read_text()))
     anchor_index = {path: anchors(body) for path, body in docs.items()}
     graph: dict[Path, set[Path]] = {path: set() for path in docs}
     link_count = anchor_count = 0
