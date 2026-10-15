@@ -569,20 +569,20 @@ e-graph 在合同闭包下维护项的等价类（Nelson 与 Oppen 1980），等
 
 三个部件分别交付，类型互不相通。
 
-第一个部件是向外舍入的 binary64 区间（拟定 `FloatInterval`），用无误差变换实现，记 $\operatorname{fl}$ 为最近偶舍入。
+第一个部件是向外舍入的 binary64 区间（拟定 `FloatInterval`），用无误差变换实现，记 $\mathop{\mathrm{fl}}$ 为最近偶舍入。
 
-$\operatorname{TwoSum}(a, b)$：
+$\mathop{\mathrm{TwoSum}}(a, b)$：
 
-- $s = \operatorname{fl}(a + b)$
-- $a_1 = \operatorname{fl}(s - b)$
-- $b_1 = \operatorname{fl}(s - a_1)$
-- $e = \operatorname{fl}(\operatorname{fl}(a - a_1) + \operatorname{fl}(b - b_1))$
+- $s = \mathop{\mathrm{fl}}(a + b)$
+- $a_1 = \mathop{\mathrm{fl}}(s - b)$
+- $b_1 = \mathop{\mathrm{fl}}(s - a_1)$
+- $e = \mathop{\mathrm{fl}}(\mathop{\mathrm{fl}}(a - a_1) + \mathop{\mathrm{fl}}(b - b_1))$
 - 结论： $a + b = s + e$ 精确成立（不上溢时），共六次浮点运算
 
-$\operatorname{TwoProduct}(a, b)$：
+$\mathop{\mathrm{TwoProduct}}(a, b)$：
 
-- $p = \operatorname{fl}(a \cdot b)$
-- $e = \operatorname{fma}(a, b, -p)$
+- $p = \mathop{\mathrm{fl}}(a \cdot b)$
+- $e = \mathop{\mathrm{fma}}(a, b, -p)$
 - 结论： $a \cdot b = p + e$ 精确成立（不下溢时）
 
 向外舍入：

@@ -64,7 +64,7 @@ Risch 算法的超越情形按下列步骤进行（Risch 1969、1970；Bronstein
 
 1. **构造微分域塔**。把被积函数写成 $K = C(x)(\theta_1, \ldots, \theta_n)$ 的元素，每个 $\theta$ 是下层域上的对数（ $\theta' = u'/u$）或指数（ $\theta' = u' \theta$），在下层域上超越且不引入新常数。新生成元是否与已有生成元代数相关由 Risch 结构定理（1979）判断：新的 $\log(u)$（或 $\exp(u)$）相关，当且仅当 $u'/u$（或 $u'$）是已有对数生成元的导数与已有指数生成元的对数导数的有理系数线性组合。例如塔中已有 $\exp(x)$ 时， $\exp(2x)$ 必须写成 $\theta^2$ 而不能作为新生成元。这一步要解有理数域上的线性方程组并对常数判零。
 2. **Hermite 约化**。对最上层的 $\theta$，把被积函数分成 $\theta$ 的多项式部分（指数情形允许 $\theta$ 的负幂）和真分式部分。对真分式的分母做无平方分解，用扩展 Euclid 算法逐次降低重数，得到 $f = g' + h + p$，其中 $h$ 的分母无平方因子， $p$ 是多项式部分。全程只用多项式 GCD，不需要因式分解。
-3. **留数判据与对数部分**。对 $h = a/d$ 计算 Rothstein–Trager 结式 $R(z) = \operatorname{res}_\theta(d, a - z d')$，其中导数是塔上的导数。被积函数有初等原函数的必要条件是 $R$ 的根全为常数；此时对数部分是 $\sum \alpha \log(\gcd(d, a - \alpha d'))$，求和遍历 $R$ 的根。Lazard–Rioboo–Trager 算法从 $d$ 与 $a - z d'$ 的子结式序列直接读出各个 gcd，不必在常数域的代数扩张中做运算；结果是多项式的根上的对数和，现有按极点求和的 `LogRootSum` 属于同一类表示。根不全是常数时没有初等原函数。
+3. **留数判据与对数部分**。对 $h = a/d$ 计算 Rothstein–Trager 结式 $R(z) = \mathop{\mathrm{res}}\nolimits_\theta(d, a - z d')$，其中导数是塔上的导数。被积函数有初等原函数的必要条件是 $R$ 的根全为常数；此时对数部分是 $\sum \alpha \log(\gcd(d, a - \alpha d'))$，求和遍历 $R$ 的根。Lazard–Rioboo–Trager 算法从 $d$ 与 $a - z d'$ 的子结式序列直接读出各个 gcd，不必在常数域的代数扩张中做运算；结果是多项式的根上的对数和，现有按极点求和的 `LogRootSum` 属于同一类表示。根不全是常数时没有初等原函数。
 4. **多项式部分**。对数情形从最高次系数起逐次降次，每一步在下层域解一个受限积分问题 $p_m = v' + c \theta'$， $v$ 属于下层域， $c$ 是常数。指数情形各次幂互不耦合： $\int p_i \theta^i = q_i \theta^i$，其中 $q_i$ 属于下层域并满足 Risch 微分方程 $q' + i u' q = p_i$。
 5. **Risch 微分方程**。求解 $y' + f y = g$ 时先界定 $y$ 的分母，再界定分子的次数，最后解系数满足的线性方程组。在多层塔中它递归地引出参数化的同类方程、受限积分问题和参数对数导数问题。
 6. **递归**。 $\theta$ 的零次项落在下层域，对它重复上述过程直到有理函数域，由现有的有理函数积分收尾。
@@ -72,7 +72,7 @@ Risch 算法的超越情形按下列步骤进行（Risch 1969、1970；Bronstein
 走查一： $\int 1/(x \log(x)) \thinspace dx$
 
 - 塔： $k = \mathbb{Q}(x)$， $\theta = \log(x)$， $\theta' = 1/x$；被积函数为 $(1/x)/\theta$，分母 $d = \theta$ 无平方因子
-- 结式： $R(z) = \operatorname{res}_\theta(\theta, 1/x - z \cdot (1/x)) = (1 - z)/x$
+- 结式： $R(z) = \mathop{\mathrm{res}}\nolimits_\theta(\theta, 1/x - z \cdot (1/x)) = (1 - z)/x$
 - 根 $z = 1$ 是常数，判据通过；对数部分为 $1 \cdot \log(\gcd(\theta, 1/x - 1/x)) = \log(\theta) = \log(\log(x))$
 - 对照： $1/\log(x)$ 的结式是 $1 - z/x$，根 $z = x$ 不是常数，所以没有初等原函数
 
@@ -244,7 +244,7 @@ lim(z→0) exp(1/z)，沿正虚轴                 →  振荡：模恒为 1，�
 
 Gruntz 算法（1996）的基础是 Hardy 域：指数对数函数在 $+\infty$ 附近的芽构成有序域（Hardy 1910），每个非零函数最终保持定号，任意两个函数可以比较增长的快慢，极限（含 $\pm\infty$）总存在。算法先把问题化为 $x \to +\infty$（例如 $x \to a^+$ 用代换 $x = a + 1/t$），再做三步：
 
-1. **求最速变化项集合（MRV）**。定义比较关系：若 $\lim \log \lvert g \rvert/\log \lvert f \rvert = 0$，称 $f$ 比 $g$ 变化更快；该极限是非零有限值时，两者属于同一个可比较类。 $\operatorname{MRV}(f)$ 是 $f$ 的子表达式中变化最快的那一类。比较本身要递归地求极限，但对象的结构更简单，递归会终止。集合中只有 $x$ 本身时，先做代换 $x \to \exp(x)$，使其中出现指数，极限不变。
+1. **求最速变化项集合（MRV）**。定义比较关系：若 $\lim \log \lvert g \rvert/\log \lvert f \rvert = 0$，称 $f$ 比 $g$ 变化更快；该极限是非零有限值时，两者属于同一个可比较类。 $\mathop{\mathrm{MRV}}(f)$ 是 $f$ 的子表达式中变化最快的那一类。比较本身要递归地求极限，但对象的结构更简单，递归会终止。集合中只有 $x$ 本身时，先做代换 $x \to \exp(x)$，使其中出现指数，极限不变。
 2. **改写**。从集合中取一个元素，必要时取倒数，得到趋于 $0^+$ 的 $\omega = \exp(t)$。集合里每个 $g = \exp(s)$ 都满足 $s/t \to c$（ $c$ 是非零常数），改写成 $g = \exp(s - c t) \omega^c$，其中 $\exp(s - c t)$ 的变化慢于 $\omega$。改写之后 $f$ 成为 $\omega$ 与若干较慢项的表达式。
 3. **级数展开**。把 $f$ 对 $\omega$ 在 $0^+$ 处展开，较慢的项当作系数，得到首项 $c_0 \omega^{e_0}$。 $e_0 \gt 0$ 时极限为 $0$； $e_0 \lt 0$ 时极限为 $\pm\infty$，符号由 $c_0$ 的符号决定； $e_0 = 0$ 时极限等于 $\lim c_0$，而 $c_0$ 的最速变化项集合严格更慢，递归进行。
 
@@ -367,13 +367,13 @@ Fourier 级数的系数与各种形式之间的关系如下，积分都取在一
 
 收敛点的取值依据 Dirichlet 条件（Dirichlet 1829；Jordan 1881 推广到有界变差函数）：若 $f$ 在一个周期上分段光滑，它的 Fourier 级数在每一点都收敛，和等于左右极限的平均值 $(f(x^+) + f(x^-))/2$，在连续点就是 $f(x)$。基本区间的端点按周期延拓之后的左右极限处理， $[-L, L]$ 的端点处收敛到 $(f(-L^+) + f(L^-))/2$。条件不满足或无法验证时，收敛点的取值是未知，不能默认级数收敛到函数值。
 
-部分和 $S_N$ 是前 $N$ 个谐波的有限和。在跳跃间断点附近，部分和出现不随 $N$ 增大而消失的过冲：峰值超出的量趋于跳跃高度的约 8.95%（精确值是 $\operatorname{Si}(\pi)/\pi - 1/2$），峰的位置随 $N$ 增大向间断点靠拢。这就是 Gibbs 现象，它说明部分和在间断点附近不一致收敛（Hewitt 与 Hewitt 1979）。本功能只在结果说明中指出这一点，不计算过冲。
+部分和 $S_N$ 是前 $N$ 个谐波的有限和。在跳跃间断点附近，部分和出现不随 $N$ 增大而消失的过冲：峰值超出的量趋于跳跃高度的约 8.95%（精确值是 $\mathop{\mathrm{Si}}(\pi)/\pi - 1/2$），峰的位置随 $N$ 增大向间断点靠拢。这就是 Gibbs 现象，它说明部分和在间断点附近不一致收敛（Hewitt 与 Hewitt 1979）。本功能只在结果说明中指出这一点，不计算过冲。
 
 Parseval 等式 $(1/L) \int f^2 \thinspace dx = a_0^2/2 + \sum (a_n^2 + b_n^2)$ 与系数的衰减速度（有跳跃间断时为 $O(1/n)$，函数连续而导数有跳跃时为 $O(1/n^2)$）是不依赖外部参考的检验。
 
 系数的计算就是 C2 中含整数参数的定积分：给 $n$ 加上正整数假设后， $\sin(n\pi)$ 化为 $0$， $\cos(n\pi)$ 化为 $(-1)^n$；分段函数在分界点拆开。通项公式对个别的 $n$ 可能失效： $\sin(x)$ 在 $[0, \pi]$ 上的余弦级数系数是 $2(1 + (-1)^n)/(\pi(1 - n^2))$，它在 $n = 1$ 处分母为零，这一项要单独计算，值为 $0$。结果必须把这类例外的指标单独列出。
 
-走查： $f(x) = \operatorname{sign}(x)$，基本区间 $[-\pi, \pi]$， $L = \pi$
+走查： $f(x) = \mathop{\mathrm{sign}}(x)$，基本区间 $[-\pi, \pi]$， $L = \pi$
 
 - $f$ 是奇函数， $a_n = 0$
 - $b_n = (2/\pi) \int_0^\pi \sin(n x) \thinspace dx = 2(1 - \cos(n \pi))/(\pi n) = 2(1 - (-1)^n)/(\pi n)$
@@ -469,7 +469,7 @@ Parseval 等式 $(1/L) \int f^2 \thinspace dx = a_0^2/2 + \sum (a_n^2 + b_n^2)$ 
 
 相邻两项之比是指标的有理函数的序列称为超几何项，阶乘、二项式系数、幂与有理函数的乘积都属于此类。Gosper 算法（1978）判定超几何项是否有超几何的不定和：
 
-1. 把比值写成 $t(k+1)/t(k) = (a(k)/b(k)) \cdot (c(k+1)/c(k))$，多项式 $a$、 $b$、 $c$ 满足：对所有非负整数 $h$， $\gcd(a(k), b(k+h)) = 1$。做法是求结式 $\operatorname{res}_k(a(k), b(k+h))$ 关于 $h$ 的非负整数根，把对应的公因子逐个移进 $c$。
+1. 把比值写成 $t(k+1)/t(k) = (a(k)/b(k)) \cdot (c(k+1)/c(k))$，多项式 $a$、 $b$、 $c$ 满足：对所有非负整数 $h$， $\gcd(a(k), b(k+h)) = 1$。做法是求结式 $\mathop{\mathrm{res}}\nolimits_k(a(k), b(k+h))$ 关于 $h$ 的非负整数根，把对应的公因子逐个移进 $c$。
 2. 求多项式 $x(k)$ 满足 Gosper 方程 $a(k) x(k+1) - b(k-1) x(k) = c(k)$。 $x$ 的次数有显式上界，由 $a$、 $b$、 $c$ 的次数和首项系数决定；代入待定系数后是线性方程组。
 3. 有解时 $T(k) = (b(k-1) x(k)/c(k)) \cdot t(k)$；无解时 $t$ 没有超几何的不定和。这是完整的判定过程。
 
@@ -505,7 +505,7 @@ a_0(n) F(n,k) + a_1(n) F(n+1,k) + \cdots + a_J(n) F(n+J,k) = G(n,k+1) - G(n,k)
 
 由递推求闭式用 Petkovšek 的 Hyper 算法（1992）：它求出多项式系数线性递推的全部超几何解，或证明没有，属于 D5。它与创造性伸缩合起来，可以对一大类定和回答"是否有超几何闭式"。嵌套和（如 $\sum H(k)$）超出超几何项的范围，其判定算法是 Karr（1981）的 $\Pi\Sigma$ 域方法，不在本子功能内。
 
-超几何项的敛散可以判定。比值的分子次数低于分母时收敛，高于分母时发散；次数相等时看首项系数之比 $\rho$：模小于 1 绝对收敛，模大于 1 发散。模等于 1 时把比值展开为 $\rho (1 - s/k + O(1/k^2))$： $\operatorname{Re}(s) \gt 1$ 时绝对收敛（Gauss 判别法）； $\rho \ne 1$ 且 $0 \lt \operatorname{Re}(s) \le 1$ 时条件收敛；其余情形发散。一般通项用 C4 的渐近展开与 $p$ 级数比较，交错项用 Leibniz 判别法。无穷乘积 $\prod (1 + u_k)$ 在 $\sum \lvert u_k \rvert$ 收敛时绝对收敛；通项为有理函数的无穷乘积可以借助 $\Gamma$ 函数的 Weierstrass 乘积化成 $\Gamma$ 值之比（Whittaker 与 Watson 的教材）。无穷超几何和的值是超几何函数在特定点的值，经典求和定理把其中一部分化为 $\Gamma$ 值之比。
+超几何项的敛散可以判定。比值的分子次数低于分母时收敛，高于分母时发散；次数相等时看首项系数之比 $\rho$：模小于 1 绝对收敛，模大于 1 发散。模等于 1 时把比值展开为 $\rho (1 - s/k + O(1/k^2))$： $\mathop{\mathrm{Re}}(s) \gt 1$ 时绝对收敛（Gauss 判别法）； $\rho \ne 1$ 且 $0 \lt \mathop{\mathrm{Re}}(s) \le 1$ 时条件收敛；其余情形发散。一般通项用 C4 的渐近展开与 $p$ 级数比较，交错项用 Leibniz 判别法。无穷乘积 $\prod (1 + u_k)$ 在 $\sum \lvert u_k \rvert$ 收敛时绝对收敛；通项为有理函数的无穷乘积可以借助 $\Gamma$ 函数的 Weierstrass 乘积化成 $\Gamma$ 值之比（Whittaker 与 Watson 的教材）。无穷超几何和的值是超几何函数在特定点的值，经典求和定理把其中一部分化为 $\Gamma$ 值之比。
 
 Gosper 算法第一步中整数根可能很大， $x$ 的次数上界随之增大；Zeilberger 算法的递推阶数和系数次数随输入增长很快，是实际代价的主要部分。
 
@@ -559,10 +559,10 @@ Gosper 算法第一步中整数根可能很大， $x$ 的次数上界随之增�
 
 | 变换 | 定义 | 收敛域 | 逆变换 |
 | --- | --- | --- | --- |
-| Laplace（单边） | $F(s) = \int f(t) \exp(-s t) \thinspace dt$， $t$ 从 $0^-$ 到 $\infty$ | 右半平面 $\operatorname{Re}(s) \gt \sigma$ | $f(t) = (1/(2\pi i)) \int F(s) \exp(s t) \thinspace ds$，沿收敛域内的竖直线 |
+| Laplace（单边） | $F(s) = \int f(t) \exp(-s t) \thinspace dt$， $t$ 从 $0^-$ 到 $\infty$ | 右半平面 $\mathop{\mathrm{Re}}(s) \gt \sigma$ | $f(t) = (1/(2\pi i)) \int F(s) \exp(s t) \thinspace ds$，沿收敛域内的竖直线 |
 | Fourier | $F(\omega) = \sqrt{\lvert b \rvert/(2\pi)^{1-a}} \int f(t) \exp(i b \omega t) \thinspace dt$， $t$ 取全实轴 | $\omega$ 为实数； $f$ 绝对可积时按经典意义，否则按缓增分布 | 系数换成 $\sqrt{\lvert b \rvert/(2\pi)^{1+a}}$，核换成 $\exp(-i b \omega t)$ |
 | Fourier 余弦与正弦 | $K \int f(t) \cos(\omega t) \thinspace dt$ 与 $K \int f(t) \sin(\omega t) \thinspace dt$， $t$ 从 $0$ 到 $\infty$ | $\omega \gt 0$ | 同形的积分，系数为 $2/(\pi K)$ |
-| Mellin | $M(s) = \int f(x) x^{s-1} \thinspace dx$， $x$ 从 $0$ 到 $\infty$ | 竖直带 $\alpha \lt \operatorname{Re}(s) \lt \beta$ | $f(x) = (1/(2\pi i)) \int M(s) x^{-s} \thinspace ds$，沿带内的竖直线 |
+| Mellin | $M(s) = \int f(x) x^{s-1} \thinspace dx$， $x$ 从 $0$ 到 $\infty$ | 竖直带 $\alpha \lt \mathop{\mathrm{Re}}(s) \lt \beta$ | $f(x) = (1/(2\pi i)) \int M(s) x^{-s} \thinspace ds$，沿带内的竖直线 |
 | Z（单边） | $X(z) = \sum x[n] z^{-n}$， $n$ 从 $0$ 到 $\infty$ | 圆外区域 $\lvert z \rvert \gt R$ | $x[n] = (1/(2\pi i)) \oint X(z) z^{n-1} \thinspace dz$，围道在收敛域内 |
 
 Fourier 变换的归一化用二元参数 $(a, b)$ 表示，是必填输入。常见取值如下。
@@ -580,8 +580,8 @@ Fourier 变换的归一化用二元参数 $(a, b)$ 表示，是必填输入。�
 含阶跃与 $\delta$ 时的处理：
 
 - Laplace：积分下限取 $0^-$，于是 $\mathcal{L}[\delta(t)] = 1$、 $\mathcal{L}[\delta(t-a)] = \exp(-a s)$（ $a \ge 0$）、 $\mathcal{L}[\delta'(t)] = s$，求导规则是 $\mathcal{L}[f'] = s F(s) - f(0^-)$。延迟定理 $\mathcal{L}[\theta(t-a) f(t-a)] = \exp(-a s) F(s)$（ $a \ge 0$）是处理阶跃的主要规则， $\theta(t-a) g(t)$ 先改写成 $\theta(t-a) g((t-a)+a)$。逆变换中因子 $\exp(-a s)$ 还原成延迟与阶跃， $s$ 的多项式部分还原成 $\delta$ 及其导数。逆变换的结果只在 $t \gt 0$ 上有意义，由有效域字段表达；是否额外乘以 $\theta(t)$ 是显式选项。
-- Fourier：在缓增分布的意义下，约定 $(1, -1)$ 时 $\mathcal{F}[\delta(t)] = 1$、 $\mathcal{F}[1] = 2\pi \delta(\omega)$、 $\mathcal{F}[\exp(i \omega_0 t)] = 2\pi \delta(\omega - \omega_0)$、 $\mathcal{F}[\delta'(t)] = i \omega$，多项式的变换是 $\delta$ 的各阶导数。阶跃函数与符号函数的变换含主值分布： $\mathcal{F}[\theta(t)] = \pi \delta(\omega) + 1/(i \omega)$、 $\mathcal{F}[\operatorname{sign}(t)] = 2/(i \omega)$，其中的 $1/\omega$ 是 A2 的 Cauchy 主值分布，结果用 A2 的主值分布节点表示，不写成普通的有理函数。
-- Mellin： $\mathcal{M}[\delta(x-a)] = a^{s-1}$（ $a \gt 0$）；阶跃限制积分范围并决定基本带，例如 $\mathcal{M}[\theta(a-x)] = a^s/s$， $\operatorname{Re}(s) \gt 0$。
+- Fourier：在缓增分布的意义下，约定 $(1, -1)$ 时 $\mathcal{F}[\delta(t)] = 1$、 $\mathcal{F}[1] = 2\pi \delta(\omega)$、 $\mathcal{F}[\exp(i \omega_0 t)] = 2\pi \delta(\omega - \omega_0)$、 $\mathcal{F}[\delta'(t)] = i \omega$，多项式的变换是 $\delta$ 的各阶导数。阶跃函数与符号函数的变换含主值分布： $\mathcal{F}[\theta(t)] = \pi \delta(\omega) + 1/(i \omega)$、 $\mathcal{F}[\mathop{\mathrm{sign}}(t)] = 2/(i \omega)$，其中的 $1/\omega$ 是 A2 的 Cauchy 主值分布，结果用 A2 的主值分布节点表示，不写成普通的有理函数。
+- Mellin： $\mathcal{M}[\delta(x-a)] = a^{s-1}$（ $a \gt 0$）；阶跃限制积分范围并决定基本带，例如 $\mathcal{M}[\theta(a-x)] = a^s/s$， $\mathop{\mathrm{Re}}(s) \gt 0$。
 - Z： $\mathcal{Z}[\delta[n-m]] = z^{-m}$（ $m \ge 0$， $\delta$ 为 Kronecker $\delta$）；单位阶跃序列 $\mathcal{Z}[u[n]] = z/(z-1)$， $\lvert z \rvert \gt 1$；延迟性质 $\mathcal{Z}[x[n-m] u[n-m]] = z^{-m} X(z)$。
 
 当前基础：没有变换的实现。可以复用的是有理函数的部分分式与代数根上的求和表示（`docs/features/algebra/rational-functions.md`、`src/algebra/rational_function/advanced.rs`、`src/algebra/rational_function/integration.rs`）。
@@ -777,7 +777,7 @@ Laurent 定理：在去心邻域内解析的函数有唯一的 Laurent 展开。
 
 分类算法用 C4 的广义级数在该点展开，然后读取展开的形态：只有整数幂且最低次数非负，是可去奇点；最低次数为 $-m$，是 $m$ 阶极点；出现分数幂是代数支点，指数分母的最小公倍数是分歧指数；出现对数项是对数支点；需要 $\exp(1/z)$ 一类尺度元素才能展开，是本性奇点。奇点在该点聚集时是非孤立奇点，例如 $1/\sin(1/z)$ 的极点 $1/(k\pi)$ 以 $0$ 为聚点。极点的阶取决于首项系数是否为零，所以分类的正确性依赖 B8 的判零；判不出时返回未知，不猜一个阶。
 
-留数的计算： $m$ 阶极点处 $\operatorname{Res} = (1/(m-1)!) \lim (d^{m-1}/dz^{m-1}) [(z-a)^m f(z)]$；有理函数 $N/D$ 的单极点处是 $N(a)/D'(a)$，正是现有根对数和的系数。实现上直接取 Laurent 系数比反复求导更稳妥。本性奇点处的留数是无穷和，只有通项可得并且 C5 能求和时才有闭式，例如 $\exp(z + 1/z)$ 在 $0$ 处的留数是 $\sum 1/(n! (n+1)!)$（ $n$ 从 $0$ 起），等于修正 Bessel 函数的值 $I_1(2)$。有理函数的全部留数连同无穷远点的留数之和为零，可以用作自检。
+留数的计算： $m$ 阶极点处 $\mathop{\mathrm{Res}} = (1/(m-1)!) \lim (d^{m-1}/dz^{m-1}) [(z-a)^m f(z)]$；有理函数 $N/D$ 的单极点处是 $N(a)/D'(a)$，正是现有根对数和的系数。实现上直接取 Laurent 系数比反复求导更稳妥。本性奇点处的留数是无穷和，只有通项可得并且 C5 能求和时才有闭式，例如 $\exp(z + 1/z)$ 在 $0$ 处的留数是 $\sum 1/(n! (n+1)!)$（ $n$ 从 $0$ 起），等于修正 Bessel 函数的值 $I_1(2)$。有理函数的全部留数连同无穷远点的留数之和为零，可以用作自检。
 
 渐近比较：对指数对数函数，Hardy 域的全序保证任意两个函数可以比较，计算 $\lim f/g$（C3）即可。极限为 $0$ 是 $o$；为非零有限值 $c$ 是 $f \sim c g$，例如 $x \to 0$ 时 $1 - \cos(x) \sim x^2/2$；为无穷则关系反向。含振荡因子时比值可能没有极限，改用上下极限： $\limsup \lvert f/g \rvert$ 有限是 $O$，同时 $\liminf \lvert f/g \rvert \gt 0$ 是同阶。记号的含义遵循 Bachmann–Landau 约定（de Bruijn 1958；Knuth 1976 对 $O$、 $\Omega$、 $\Theta$ 的整理）。
 

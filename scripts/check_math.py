@@ -11,11 +11,37 @@ FORBIDDEN = "*|<>&~`"
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s")
 LIST_ITEM = re.compile(r"^\s*(?:[-+*]|\d+[.)])\s")
 LINK_TEXT = re.compile(r"\[[^\]]*\$[^\]]*\]\(")
+# Macros GitHub's math renderer refuses (matched as prefixes, as GitHub does) and its
+# rendering budget: one unit per formula and per "{", 2000 per document, 1000 per formula.
+DISALLOWED = ("DeclareMathOperator", "DeclarePairedDelimiters", "renewtagform", "newtagform", "colorbox",
+              "fcolorbox", "hphantom", "vphantom", "phantom", "operatorname", "Newextarrow", "definecolor",
+              "mathchoice", "unicode", "mmlToken")
+BUDGET, FORMULA_BUDGET = 2000, 1000
 
 
 def mask(line: str) -> str:
     """Replace code spans and escaped dollar signs by `x`, keeping every position."""
     return CODE_SPAN.sub(lambda m: "x" * len(m[0]), line).replace("\\$", "xx")
+
+
+def disallowed(content: str) -> list[str]:
+    """Return the GitHub-refused macros in a formula, with a replacement hint."""
+    return [f"GitHub does not render \\{name}" + ("; write \\mathop{\\mathrm{...}}" if name == "operatorname" else "")
+            for name in DISALLOWED if "\\" + name in content]
+
+
+def units(content: str) -> int:
+    """Return the share of GitHub's rendering budget that one formula uses."""
+    return content.count("{") + 1
+
+
+def inline_formulas(line: str) -> list[str]:
+    """Return the inline formulas of a prose line whose delimiters pair up."""
+    masked = mask(line)
+    marks = [i for i, c in enumerate(masked) if c == "$"]
+    if "$$" in masked or len(marks) % 2:
+        return []
+    return [line[start + 1 : end] for start, end in zip(marks[::2], marks[1::2])]
 
 
 def inline_math_errors(line: str) -> list[str]:
@@ -48,6 +74,7 @@ def inline_math_errors(line: str) -> list[str]:
             errors.append(f"{shown}: use TeX commands instead of non-ASCII characters")
         if "\\begin" in content:
             errors.append(f"{shown}: environments such as \\begin{{...}} need a ```math block")
+        errors.extend(f"{shown}: {error}" for error in disallowed(content))
     if marks and HEADING.match(line):
         errors.append("headings must not contain math")
     if LINK_TEXT.search(masked):
@@ -104,6 +131,16 @@ def check_math(text: str) -> list[tuple[int, str]]:
     fence = None
     block: tuple[int, list[str]] | None = None
     context: list[tuple[int, str]] = []
+    used = 0
+
+    def spend(number: int, content: str) -> None:
+        nonlocal used
+        if units(content) > FORMULA_BUDGET:
+            errors.append((number, f"a formula over GitHub's limit of {FORMULA_BUDGET} '{{' is not rendered"))
+        if used <= BUDGET < used + units(content):
+            errors.append((number, f"from this formula on, GitHub renders no math: a document may use {BUDGET} "
+                                   "units, one per formula and one per '{'; split the document"))
+        used += units(content)
 
     def flush() -> None:
         errors.extend(emphasis_errors(context))
@@ -125,6 +162,8 @@ def check_math(text: str) -> list[tuple[int, str]]:
                     errors.append((block[0], "empty math block"))
                 elif not body.isascii():
                     errors.append((block[0], "use TeX commands instead of non-ASCII characters in math"))
+                errors.extend((block[0], error) for error in disallowed(body))
+                spend(block[0], body)
             fence = block = None
             continue
         if fence is not None:
@@ -132,6 +171,8 @@ def check_math(text: str) -> list[tuple[int, str]]:
                 block[1].append(line)
             continue
         errors.extend((number, error) for error in inline_math_errors(line))
+        for content in inline_formulas(line):
+            spend(number, content)
         if not line.strip() or HEADING.match(line) or line.lstrip().startswith("|"):
             flush()
             cells = re.split(r"(?<!\\)\|", line) if line.lstrip().startswith("|") else [line]

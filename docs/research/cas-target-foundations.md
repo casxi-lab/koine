@@ -23,7 +23,7 @@
 
 ## 详细文档的统一栏目
 
-每个功能域一份文档，开头是域概览和域内共同约定，结尾是域内依赖与建议顺序、未纳入的内容和参考文献。中间对每个子功能固定写八栏：
+每个功能域一份文档，开头是域概览和域内共同约定，结尾是域内依赖与建议顺序、未纳入的内容和参考文献。A 域超出 GitHub 对单份文档的公式渲染上限，A5–A11 另成一份，只含子功能部分。中间对每个子功能固定写八栏：
 
 | 栏目 | 内容 |
 | --- | --- |
@@ -44,7 +44,7 @@
 
 | 域 | 详细文档 | 子功能数 | 主要内容 |
 | --- | --- | --- | --- |
-| A 函数库与特殊函数 | [a-functions.md](cas-target/a-functions.md) | 11 | 逐函数的定义、割线、特殊值、导数；分区数值算法与误差界；形式函数与保持算子 |
+| A 函数库与特殊函数 | [a-functions.md](cas-target/a-functions.md)、[a-special-functions.md](cas-target/a-special-functions.md) | 11 | 逐函数的定义、割线、特殊值、导数；分区数值算法与误差界；形式函数与保持算子 |
 | B 化简改写与假设推理 | [b-simplification.md](cas-target/b-simplification.md) | 11 | 三类变换的划分与反例；三角、对数、根式化简；通用化简的度量与选优；三层零判定；假设扩展；规则语言；逐步推导 |
 | C 符号微积分 | [c-symbolic-calculus.md](cas-target/c-symbolic-calculus.md) | 8 | Risch 算法的流程与走查；Meijer G 方法；极限的最速变化项算法；广义级数；Gosper 与创造性伸缩；积分变换的约定 |
 | D 方程不等式与递推 | [d-equations.md](cas-target/d-equations.md) | 6 | 统一的解集代数；正维系统的两种表示；柱形代数分解三阶段；丢番图方程；递推方程 |

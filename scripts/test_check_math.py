@@ -64,6 +64,22 @@ class Emphasis(unittest.TestCase):
             self.assertEqual(self.errors(text), [], text)
 
 
+class GitHubRenderer(unittest.TestCase):
+    def test_rejects_disallowed_macros(self):
+        self.assertTrue(any("\\mathop" in e for e in inline_math_errors(r"$\operatorname{lc}(f)$")))
+        self.assertTrue(any("\\hphantom" in e for e in inline_math_errors(r"$a \hphantom{b}$")))
+        self.assertEqual(inline_math_errors(r"$\mathop{\mathrm{lc}}\nolimits_x(f)$"), [])
+        self.assertEqual(check_math("```math\n\\operatorname{Res}_y f\n```\n")[0][0], 1)
+
+    def test_limits_the_rendering_budget(self):
+        line = " ".join(["$x$"] * 100)
+        self.assertEqual(check_math("\n".join([line] * 20)), [])
+        errors = check_math("\n".join([line] * 20 + ["$y$"]))
+        self.assertEqual([number for number, _ in errors], [21])
+        self.assertIn("2000", errors[0][1])
+        self.assertEqual(check_math("$" + "{" * 1000 + "x" + "}" * 1000 + "$")[0][0], 1)
+
+
 class Blocks(unittest.TestCase):
     def test_checks_math_blocks_and_skips_code(self):
         text = "```text\n$x + 1\n```\n\n~~~math\n\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}\n~~~\n\n```math\n```\n"
