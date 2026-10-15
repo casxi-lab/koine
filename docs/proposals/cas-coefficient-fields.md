@@ -4,7 +4,7 @@
 - 责任仓库 / 支持配置：casxi-cas；64 位主机；机器字素域的模数小于 $2^{32}$。
 - 对应 CAP / 功能任务 / 证明任务：功能 `cas.core.exact-arithmetic`、`cas.algebra.polynomials`、`cas.algebra.rational-functions`、`cas.algebra.number-fields`、`cas.algebra.multivariate` 与 `cas.algebra.factorization` 的机器字素域（不单独对应 CAP）；功能任务 cas/0.5/F01/T00–T09；证明任务 cas/0.5/V02/T00–T03。
 - 提案工作状态：IN PROGRESS（规格已交付并由门构建与审计；私有域接口、同态框架与分式域的实现属于 cas/0.5/F01，精化证明属于 cas/0.5/V02/T01–T03）；证明与功能验收状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 需求依据 / 相关接口 / 既有行为：casxi-cas 功能文档 `docs/features/core/exact-arithmetic.md`、`docs/features/algebra/polynomials.md`、`docs/features/algebra/rational-functions.md`、`docs/features/algebra/number-fields.md`、`docs/features/algebra/multivariate.md` 记录的既有语义；现有三份单变量实现（有理数、数域、机器字素域）与多元环 `src/algebra/multivariate.rs` 的 `Monomial` 比较；[0.5 阶段计划](../../plans/cas-0.5.md#cas05f01-系数域抽象) 对 cas/0.5/F01 的要求；[ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
+- 需求依据 / 相关接口 / 既有行为：casxi-cas 的系数域契约 `docs/conventions/coefficient-fields.md`（cas/0.5/F01/T00 的契约正文，各需求对应的契约章节见 [契约对应](#契约对应)）；casxi-cas 功能文档 `docs/features/core/exact-arithmetic.md`、`docs/features/algebra/polynomials.md`、`docs/features/algebra/rational-functions.md`、`docs/features/algebra/number-fields.md`、`docs/features/algebra/multivariate.md` 记录的既有语义；现有三份单变量实现（有理数、数域、机器字素域）与多元环 `src/algebra/multivariate.rs` 的 `Monomial` 比较；[0.5 阶段计划](../../plans/cas-0.5.md#cas05f01-系数域抽象) 对 cas/0.5/F01 的要求；[ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`。
 
 ## 用户可观察的需求
@@ -25,6 +25,42 @@
 | FLD-R12 | 每个域运算对请求上下文的影响是一串计费，在第一次失败处停止；累计工作量不超过上限。成功时最终工作量是起始工作量加全部计费量；失败时是起始工作量加失败之前各次计费量：失败的那次计费不增加工作量，此前成功的计费不退还。具体计费量不在规格内。有理数结果的位数（分子绝对值与分母的 `Nat.size` 中的较大者）超过 `maxIntegerBits` 时报告 `ResourceLimit`，每个成功结果都在上限内；定义域错误先于大小检查；实现的保守增长预检可以对本可容纳的结果提前报告 `ResourceLimit` | 正例：`maxIntegerBits = 2` 时结果 $2$（2 位）可以返回；反例：`maxIntegerBits = 1` 时结果 $2$ 报告 `ResourceLimit`， $a/0$ 在任何上限下都报告 `DivisionByZero` | 全部入口 | 规格 `Fields.chargeMany_valid`、`chargeMany_limits`、`chargeMany_work_bounded`、`chargeMany_work`（继承 `Casxi.Spec.Context`）；大小界 `ratBits`、`checkBits`（使用 `Context.bits`）、`SizeChecked`、`SizeChecked.ok_within`、`SizeChecked.domain_first`、`SizeChecked.oversized`、`sizeChecked_bind`；见证 `sizeChecked_witness`、`sizeChecked_ratDivOp_zero` | 各功能的 `resources` 用例 |
 
 活性与性能要求不适用：运算是有限的纯函数，时间上界不在证明范围内。
+
+## 契约对应
+
+casxi-cas 的 `docs/conventions/coefficient-fields.md` 是上述需求的英文契约正文，按需求列出对应章节如下（章节名为契约中的英文标题）。契约另有 Specification correspondence 一节，逐条列出契约条款对应的 Lean 定义与定理名，以及规格未覆盖的条款。本节建立对应关系，并对 FLD-R12 的措辞作一处澄清（见表后）；澄清与规格 `SizeChecked` 的陈述一致，不改变任何需求的含义，规格版本保持 1。
+
+| 需求 ID | 契约章节 | 说明 |
+| --- | --- | --- |
+| FLD-R01 | Domains 及其 Rationals、Machine-word prime fields、Number fields、Univariate polynomials、Multivariate polynomials 小节；Specification correspondence | 各域的 Rust 类型、规范形、存储表示与 Lean 解释 |
+| FLD-R02 | Errors（Error kinds、Error priorities）；各域小节的 Inverse and division；Shared univariate interface 的 Error kinds、Behaviour preservation 与 Differential tests；Current deviations | `FieldError` 与 `ErrorKind` 的对应及优先级。素域单变量多项式除以零多项式按本需求报告 `DivisionByZero`；现有 `finite::Field` 在这一 crate 私有、公开入口不可达的分支报告 `FactorizationFailure`，列为现状偏离，由私有域接口作为唯一预定的行为变化对齐：检查仍在任何计费之前，不计工作量，差分测试对这一输入要求新代码报告 `DivisionByZero`；因公开行为不变，API changes 不列此项。素域元素求逆仍是 `invariant` |
+| FLD-R03 | Zero and unit conventions 的 Integer powers；Rationals 的 Powers | 零的负幂、 $0^0 = 1$ 与指数上限 |
+| FLD-R04 | Zero tests and pivots | 三值判零、只在答案为 no 时选主元；主元次序、各域的计费与 unknown 的结果状态是契约的补充规则，不属于本需求 |
+| FLD-R05 | Parent structures and equality；Error priorities 第 2、4 条 | 按定义数据判等；`Arc::ptr_eq` 快路径只改变计费，不改变结果与错误种类（工作量上限在较长路径上先耗尽的情形除外） |
+| FLD-R06 | Multivariate polynomials 的 Orders；Parent structures and equality | 环的身份含变量表与单项式序；块消元序在契约中列为计划 |
+| FLD-R07 | Multivariate polynomials 的 Ordered division；Error priorities 第 2 条 | 除子按列表顺序逐个先判环、再判零 |
+| FLD-R08 | Univariate polynomials；Shared univariate interface；Current deviations | 三种存储表示共用的带余除法规则；素域除以零多项式的对齐见 FLD-R02 |
+| FLD-R09 | Zero and unit conventions 的 GCD 与 Monic forms | 首一、零的约定与唯一性条件 |
+| FLD-R10 | Rational functions；Zero and unit conventions 的 Fractions | 排除条件不属于分式域元素；排除条件的错误（单变量一律 `DivisionByZero`，多元除分母外为 `OutsideDomain`）是契约的补充规则 |
+| FLD-R11 | Homomorphism graph（含 Function expressions 与 Parallel paths） | 契约另给出现有边与入口、交换义务、函数表达式作为终端目标时的值相等，以及部分映射的结果状态 |
+| FLD-R12 | Accounting；Error priorities 第 1、3 条 | 计费序列与有理数结果的位数上限；“上限”的含义见下文澄清 |
+
+**FLD-R12 的澄清**：反例“ $a/0$ 在任何上限下都报告 `DivisionByZero`”与设计说明中“不允许以资源错误代替定义域错误”针对的是结果大小检查：无论上下文状态与 `maxIntegerBits` 取何值，定义域错误都不会被结果大小检查产生的 `ResourceLimit` 取代。这正是 `SizeChecked.domain_first` 与 `sizeChecked_ratDivOp_zero` 的陈述；两者的文档注释写得更宽（“any resource error”“whatever the limits”），契约的 Specification correspondence 已记下这一差异。运算的计费（`chargeMany` 描述的计费序列）与输入复核可以排在定义域检查之前，所以工作量耗尽、取消、截止时间以及输入超出上限都可以先于定义域错误报告。例如有理数除法在判断除数之前计费 1，剩余工作量为零时 $a/0$ 报告 `ResourceLimit`。契约 Error priorities 第 1 条写明了这一次序及素域的例外（素域元素求逆与多项式除法在任何计费之前判零）。
+
+契约中没有对应需求的部分如下；它们都不在 Lean 规格的范围内，作为 cas/0.5/F01 后续任务的约束，不进入本提案的义务：
+
+- Algebraic numbers（实、复代数数作为矩阵标量，证书不唯一）与 Planned domains；
+- 多项式的父结构身份：单变量的变量名、`PolynomialRing` 的变量表与单项式序及其构造检查；
+- `FieldError` 到 `ErrorKind` 的对应表中规格未命名的部分、规格外的错误种类、错误消息与位置；
+- 有理函数排除条件的错误（FLD-R10 说明所列）；
+- Characteristic 规则（整数取 $n \cdot 1$、不除以整数、非常数多项式的导数可以为零）与有理数以外的整数幂；
+- Accounting 中工作量与位数以外的规则：其他上限、计费先于增长及其单步超出界、输入复核、失败后输入不变、确定性与计费不依赖上限；
+- 主元次序与计费、unknown 的结果状态、非域环中以单位为主元（FLD-R04 说明所列）；
+- 同态图的具体边、无环与交换要求，以及函数表达式作为终端目标；
+- Shared univariate interface 中带余除法规则以外的部分：接口、钩子、行为保持与差分测试、扩展 GCD 等共享算法；
+- Property-testing obligations：这是测试义务，不是规格条款。
+
+除 Property-testing obligations 外，这些部分都逐条列在契约的 Clauses the specification does not cover 中。
 
 ## 独立规格与设计
 
