@@ -4,7 +4,7 @@
 - 责任仓库 / 支持配置：casxi-cas；64 位主机。
 - 对应 CAP / 功能任务 / 证明任务：功能 `cas.symbolic.functions`（不单独对应 CAP）；功能任务 cas/0.5/F02/T00–T07；证明任务 cas/0.5/V03/T00–T03。
 - 提案工作状态：IN PROGRESS（规格已交付并由门构建与审计；注册表本身属于 cas/0.5/F02，逐条事实的证明属于 cas/0.5/V03/T02）；证明与功能验收状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 需求依据 / 相关接口 / 既有行为：casxi-cas 功能文档 `docs/features/symbolic/functions.md` 的“Semantics”（特殊值、分支、微分规则）；现有十个函数（`src/symbolic/functions.rs` 的 `Function` 枚举与 `parser.rs` 的十一个名称）；[0.5 阶段计划](../../plans/cas-0.5.md#cas05f02-函数注册表) 对 cas/0.5/F02 的六项记录内容；[ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
+- 需求依据 / 相关接口 / 既有行为：casxi-cas 功能文档 `docs/features/symbolic/functions.md` 的“Semantics”（特殊值、分支、微分规则）；casxi-cas 约定 `docs/conventions/function-registry.md`（cas/0.5/F02/T00 的记录模式与判定标准：标识字段、六项内容的槽位、注册表之外的恒等式清单、判定标准、以 DLMF Release 1.2.8（2026-09-15）为规范来源及其偏离、与本规格的逐项对应、现有函数的填充基线），需求与其章节的对应见下文；现有十个函数（`src/symbolic/functions.rs` 的 `Function` 枚举与 `parser.rs` 的十一个名称）；[0.5 阶段计划](../../plans/cas-0.5.md#cas05f02-函数注册表) 对 cas/0.5/F02 的六项记录内容；[ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)。
 
 ## 用户可观察的需求
@@ -20,6 +20,18 @@
 | FUN-R07 | 新增函数的登记必须附带对应证明才进入已验证集合；无法证明的条目列明并排除 | — | 注册表的准入检查（cas/0.5/V03/T03） | 规格给出五类事实（特殊值、定义域、导数、恒等式、割线）的命题形式，全部以 `semantics` 为语义；登记数据到命题的生成若经脚本，脚本列入可信边界 | 完备性与一致性测试（F02/T04） |
 
 活性与性能要求不适用。数值分派槽位的误差界属于 cas/0.5/V04。
+
+各需求在 casxi-cas 记录模式（`docs/conventions/function-registry.md`）中的章节如下。记录模式的“Specification correspondence”一节给出条款到 Lean 名称的完整对照；规格未覆盖的条款以该节的“Not covered by the specification”为准，本提案不另列。其中可测试的由记录模式的完备性与一致性测试检查，其余由评审与回归测试保证；它们不构成本提案的需求，也不改变本规格。
+
+| 需求 ID | 记录模式中的章节 | 说明 |
+| --- | --- | --- |
+| FUN-R01 | “Principles”（静态注册表、一名一标识、未登记名称是 `Syntax`、查找不计费）；“Identity fields”的 Identifier 与 Canonical name；“Decision criteria”第 6 条（记录的次序与名称等于 `Key.all`） | 登记名称与保留名称（“Principles”所列的特殊形式、常量、条件关键字、`is_PROPERTY` 谓词与只在显示中出现的头部）互不相同，以及查找不计费，是记录模式补充的约束，规格不覆盖 |
+| FUN-R02 | “Identity fields”的 Arity、Argument roles 与“Calls”（调用层与解析层） | 规格陈述调用层：次数是普通参数，不是正整数的次数是 `OutsideDomain`。解析层现在只接受 32 位无符号整数字面量作次数，其他次数是 `Syntax`，记录模式把它列入“Current deviations”；次数改为普通参数时在 casxi-cas 的 `docs/api-changes.md` 登记错误类型的变化。构造调用时的次数上限 `max_exponent` 与数值根核的上限 `max_degree` 是现行行为，规格不覆盖，统一二者属于行为变化 |
+| FUN-R03 | 六项之二“Special values and symmetries”的值表与未定义点；“Decision criteria”第 3 条（按部分函数登记，约定值不可登记）；“Baseline” | 规格只给出 $\sin(k\pi) = 0$、 $\tan(k\pi) = 0$ 与 `tan` 的未定义点，其余四分之一周的值与有理平方数的平方根不在规格中 |
+| FUN-R04 | 六项之三“Derivatives”（公式、全纯区域、实路径区域、形式导数） | 库发出的公式与规格公式的一致，只有根由 `root_derivative_formula` 对接 |
+| FUN-R05 | 六项之一“Node, domain and branch cuts”；“Normative source”中割线取值的偏离 | 库在割线上取上侧极限（绕分支点逆时针连续），即 DLMF 所述的单值主辐角。规格中割线上的值只由 `semantics` 给出，`log` 由 `principal_values` 与 `exp_log` 得到负实轴上 $\operatorname{Im} \log u = \pi$；没有定理说明它等于上侧极限。实路径上的连续性也没有规格形式 |
+| FUN-R06 | “Identity list”；六项之二的奇偶性、周期与符号规则 | 指数乘积的合并没有规格事实 |
+| FUN-R07 | “Decision criteria”第 1、4、7 条（带理由的标记与评审的豁免清单、已验证集合、新增函数的准入） | 级数与渐近展开（含奇点处的展开）和连接规则目前没有规格形式，只测试；规格给出命题形式之前不进入已验证集合 |
 
 ## 独立规格与设计
 
