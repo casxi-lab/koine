@@ -31,8 +31,9 @@
 - **行内内容**：GitHub 先在 `$...$` 内执行 Markdown 转义与强调，所以行内公式不含反斜杠加 ASCII 标点（如 `\{`、`\,`、`\\`），不含 `* | < > & ~`，只用 ASCII 字符。依次改写为 `\lbrace`、`\rbrace`、`\thinspace`、`\ast`、`\lt`、`\gt`、`\le`、`\ge`、`\sim`、`\lvert x \rvert`、`\lVert v \rVert`、`\mid`；希腊字母和符号用 `\pi`、`\Gamma` 等命令，中文说明写在公式外。`math` 围栏内只要求 ASCII。
 - **下标与强调**：GitHub 还会跨公式配对同一段落中的下划线。跟在 `}`、`)` 或 `]` 后的 `_`（如 `\mathbb{F}_p`、`(x)_k`）会开始强调，后面位于 `{` 或 `\` 前的 `_`（如 `a_{ij}`）会结束强调。同一段落两者都有时，前者去掉括号写作 `\mathbb F_p`、`\hat x_i`，或把下标提前写作 `y_i^{\mathrm{new}}`。
 - **位置**：标题和链接文字不含公式，以免锚点和链接改变。正文中的字面美元符号放在代码格式中。
+- **GitHub 渲染器**：GitHub 拒绝部分宏，包括 `\operatorname`、`\phantom`、`\unicode` 与 `\DeclareMathOperator`，也不加载 `newcommand`、`html`、`bbox`、`require` 扩展；非标准函数名写作 `\mathop{\mathrm{lc}}(f)`，后接上下标或撇号时加 `\nolimits`。每份文档的公式按每个公式 1、每个 `{` 1 计数，累计超过 2000 后其余公式不再渲染，单个公式超过 1000 个 `{` 也不渲染；超出时拆分文档。
 
-`scripts/check-docs.py` 检查分隔符、字符、下标与位置规则，逻辑在 `scripts/check_math.py`；它不能识别仍以普通文本或代码格式书写的公式，这由审阅发现。`progress/history/`、`progress/archive/` 与 `plans/archive/` 中已有的记录不为改写记号而修改，新写的记录遵循本节。
+`scripts/check-docs.py` 检查分隔符、字符、下标、位置与渲染器规则，逻辑在 `scripts/check_math.py`；它不能识别仍以普通文本或代码格式书写的公式，这由审阅发现。`progress/history/`、`progress/archive/` 与 `plans/archive/` 中已有的记录不为改写记号而修改，新写的记录遵循本节。
 
 ## 证明驱动的功能开发
 
