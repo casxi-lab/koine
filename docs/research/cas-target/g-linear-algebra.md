@@ -79,7 +79,7 @@ A = [[1 - p, p], [q, 1 - q]]（两个参数）
 ```math
 \begin{aligned}
 B_0 &= I
-\\ c_k &= -\frac{1}{k} \operatorname{tr}(A B_{k-1}), \quad B_k = A B_{k-1} + c_k I \qquad (k = 1, \dots, n)
+\\ c_k &= -\frac{1}{k} \mathop{\mathrm{tr}}(A B_{k-1}), \quad B_k = A B_{k-1} + c_k I \qquad (k = 1, \dots, n)
 \\ \det(t I - A) &= t^n + c_1 t^{n-1} + \dots + c_n
 \end{aligned}
 ```
@@ -162,7 +162,7 @@ A = [[2, 0], [0, 3]], B = I
 
 **理论基础**
 
-两个束称为严格等价，如果存在与 $\lambda$ 无关的可逆矩阵 $P$、 $Q$ 使 $P (A - \lambda B) Q$ 等于另一个束。Weierstrass 定理：正则束严格等价于 $\operatorname{diag}(J - \lambda I, I - \lambda N)$，其中 $J$ 是有限特征值的 Jordan 矩阵， $N$ 是幂零 Jordan 矩阵，描述无穷特征值；有限特征值的代数重数是它作为 $\det(A - \lambda B)$ 的根的重数，无穷特征值的总重数是阶数减去该行列式的次数。Kronecker 定理把它推广到任意束：规范形还包含 $\varepsilon \times (\varepsilon+1)$ 的右奇异块和 $(\eta+1) \times \eta$ 的左奇异块。 $\varepsilon$、 $\eta$ 称为右、左最小指标，是 $A - \lambda B$ 的右、左零空间（在 $\lambda$ 的有理函数域上）的最小多项式基的次数；右奇异块的个数是列数减正规秩，左奇异块的个数是行数减正规秩。规范形在块的排列意义下唯一（Gantmacher《The Theory of Matrices》）。
+两个束称为严格等价，如果存在与 $\lambda$ 无关的可逆矩阵 $P$、 $Q$ 使 $P (A - \lambda B) Q$ 等于另一个束。Weierstrass 定理：正则束严格等价于 $\mathop{\mathrm{diag}}(J - \lambda I, I - \lambda N)$，其中 $J$ 是有限特征值的 Jordan 矩阵， $N$ 是幂零 Jordan 矩阵，描述无穷特征值；有限特征值的代数重数是它作为 $\det(A - \lambda B)$ 的根的重数，无穷特征值的总重数是阶数减去该行列式的次数。Kronecker 定理把它推广到任意束：规范形还包含 $\varepsilon \times (\varepsilon+1)$ 的右奇异块和 $(\eta+1) \times \eta$ 的左奇异块。 $\varepsilon$、 $\eta$ 称为右、左最小指标，是 $A - \lambda B$ 的右、左零空间（在 $\lambda$ 的有理函数域上）的最小多项式基的次数；右奇异块的个数是列数减正规秩，左奇异块的个数是行数减正规秩。规范形在块的排列意义下唯一（Gantmacher《The Theory of Matrices》）。
 
 正则束的精确算法可以完全复用现有的 Jordan 形。取有理数 $\mu$ 使 $\det(A - \mu B) \ne 0$：该行列式是次数不超过 $n$ 的非零多项式，在 $n+1$ 个试探值内必能找到。令 $C = (A - \mu B)^{-1} B$，则
 
@@ -212,13 +212,13 @@ cas/F25（代数矩阵）、cas/F26（Cholesky）、cas/F27（Jordan 形与特�
 | 极分解 | $A = U H$， $U$ 列正交， $H = (A^{\mathsf{H}} A)^{1/2}$ Hermitian 半正定 | $H$ 唯一； $U$ 在列满秩时唯一 |
 | Hessenberg 化 | $A = Q H Q^{\mathsf{H}}$， $H$ 在第一条次对角线以下为零 | 总存在，不唯一 |
 | 列主元 QR | $A P = Q R$， $R$ 对角元的模不增 | 总存在 |
-| 完全正交分解 | $A = U \operatorname{diag}(T, 0) V^{\mathsf{H}}$， $T$ 为 $r$ 阶可逆三角阵 | 总存在， $r$ 为秩 |
+| 完全正交分解 | $A = U \mathop{\mathrm{diag}}(T, 0) V^{\mathsf{H}}$， $T$ 为 $r$ 阶可逆三角阵 | 总存在， $r$ 为秩 |
 | Sylvester 方程 | $A X + X B = C$ | 当且仅当 $A$ 与 $-B$ 没有公共特征值时有唯一解 |
 | Lyapunov 方程 | 连续型 $A X + X A^{\mathsf{H}} + Q = 0$；离散型 $A X A^{\mathsf{H}} - X + Q = 0$ | 连续型要求任意两个特征值满足 $\lambda_i + \overline{\lambda_j} \ne 0$；离散型要求 $\lambda_i \overline{\lambda_j} \ne 1$ |
 | Riccati 方程 | 连续型 $A^{\mathsf{H}} X + X A - X G X + Q = 0$，求使 $A - G X$ 稳定的 Hermitian 解 | 可镇定且可检测时存在唯一的镇定解 |
 | 一般矩阵函数 | 对谱上有定义的单变量函数表达式 $f$ 计算 $f(A)$ | 要求 $f$ 在每个特征值处有直到块阶数减一的导数 |
 | 分数幂 | 主值 $A^p = \exp(p \log(A))$，半单的零特征值按连续延拓取零 | 要求没有负实特征值；零特征值只在半单且 $p \gt 0$ 时允许 |
-| 符号函数 | $\operatorname{sign}(A)$，把实部为正和为负的不变子空间分别映为 $+1$ 与 $-1$ | 要求没有特征值落在虚轴上 |
+| 符号函数 | $\mathop{\mathrm{sign}}(A)$，把实部为正和为负的不变子空间分别映为 $+1$ 与 $-1$ | 要求没有特征值落在虚轴上 |
 
 方程没有唯一解时返回状态而不是错误；精确域的 Sylvester 与 Lyapunov 方程在不唯一时给出完整的仿射解族。定义域条件不满足时返回"在声明的定义域之外"。不枚举非主值的根与对数；首批不提供带第二个系数矩阵的广义方程和离散型 Riccati 方程。
 
@@ -251,7 +251,7 @@ Riccati（连续型）：A = [[0]], G = [[1]], Q = [[1]]
 
 分解。极分解由 SVD $A = W \Sigma V^{\mathsf{H}}$ 直接得到： $U = W V^{\mathsf{H}}$， $H = V \Sigma V^{\mathsf{H}}$；秩亏时取紧凑 SVD， $U$ 是部分等距。 $U$ 是任意酉不变范数下离 $A$ 最近的列正交矩阵（Fan 与 Hoffman 1955）。数值上对可逆方阵可用 Newton 迭代 $X \leftarrow (X + X^{-\mathsf{H}})/2$，从 $X = A$ 出发二次收敛到 $U$（Higham 1986）。Hessenberg 化用 $n-2$ 个 Householder 反射完成：第 $k$ 个反射把第 $k$ 列在次对角线以下的部分消为零，再从右侧乘同一个反射保持相似，运算量 $O(n^3)$；它是 QR 迭代、QZ 和 Hessenberg–Schur 方程解法的前置步骤。精确域的酉化要逐列开方，代数数次数增长很快，因此另给停留在原系数域内的消元相似形式（用带换行的初等相似变换代替反射）。列主元 QR 每步选剩余范数最大的列（Businger 与 Golub 1965），使 $R$ 的对角元递减，通常能揭示秩，但 Kahan 矩阵说明它没有保证，所以数值秩仍以带阈值的范围给出；精确域按精确的范数平方比较选列，秩由精确判零决定。完全正交分解在列主元 QR 之后再从右侧做一次正交变换，把 $[R_{11}, R_{12}]$ 化成 $[T, 0]$，不经 SVD 就能得到最小范数解。
 
-方程。把矩阵按列拉直，Sylvester 方程等价于 $(I \otimes A + B^{\mathsf{T}} \otimes I) \operatorname{vec}(X) = \operatorname{vec}(C)$；系数矩阵的特征值是全部 $\lambda_i(A) + \mu_j(B)$，由此得到唯一性条件。精确域直接用现有的 Kronecker 积与线性求解，无解、唯一解和仿射解族由现有的解集分类给出。Bartels 与 Stewart 1972 的算法避免了 $m n$ 阶的方程组：
+方程。把矩阵按列拉直，Sylvester 方程等价于 $(I \otimes A + B^{\mathsf{T}} \otimes I) \mathop{\mathrm{vec}}(X) = \mathop{\mathrm{vec}}(C)$；系数矩阵的特征值是全部 $\lambda_i(A) + \mu_j(B)$，由此得到唯一性条件。精确域直接用现有的 Kronecker 积与线性求解，无解、唯一解和仿射解族由现有的解集分类给出。Bartels 与 Stewart 1972 的算法避免了 $m n$ 阶的方程组：
 
 1. $A = U T_A U^{\mathsf{H}}$， $B = V T_B V^{\mathsf{H}}$（Schur 形， $T_B$ 上三角）。
 2. 令 $Y = U^{\mathsf{H}} X V$， $D = U^{\mathsf{H}} C V$，方程变为 $T_A Y + Y T_B = D$。
@@ -265,7 +265,7 @@ M = \begin{pmatrix} A & -G \\ -Q & -A^{\mathsf{H}} \end{pmatrix}
 
 求解。直接代入可以验证： $X$ 是方程的解当且仅当 $M [I; X] = [I; X] (A - G X)$，即 $[I; X]$ 的列张成 $M$ 的一个不变子空间， $M$ 在其上的谱就是闭环矩阵 $A - G X$ 的谱。 $M$ 的特征值关于虚轴对称；虚轴上没有特征值时，取 $n$ 维稳定不变子空间的基 $[X_1; X_2]$，镇定解为 $X = X_2 X_1^{-1}$。Laub 1979 用有序 Schur 形得到这个子空间，Roberts 1980 用符号函数；精确域用现有的特征空间与 Jordan 链构造它，实部的符号在代数数上精确判定。理论见 Lancaster 与 Rodman《Algebraic Riccati Equations》。
 
-函数。 $f(A)$ 的定义是在每个 Jordan 块上取 $f^{(k)}(\lambda)/k!$ 作为第 $k$ 条上对角线，等价于谱上的 Hermite 插值多项式在 $A$ 处的值（Higham《Functions of Matrices》）。现有实现已对 $\exp$、 $\sin$、 $\cos$ 这样做，本功能把函数换成任意可求导的函数表达式：对 $f$ 求符号导数，在代数特征值处求值，定义域检查逐特征值进行。数值域用 Schur–Parlett 方法（Davies 与 Higham 2003）： $f$ 作用在上三角矩阵上时，对角元是 $f(t_{ii})$，非对角元由 $f(T)$ 与 $T$ 可交换这一条件递推得到；递推要除以特征值之差，特征值接近时失稳，所以先把特征值按接近程度重排分块，块内用 Taylor 级数，块间解 Sylvester 方程。分数幂的数值算法是 Schur–Padé（Higham 与 Lin 2011）；精确域按 $f(\lambda) = \lambda^p$ 的 Jordan 公式计算，有理指数下的特征值幂是代数数。符号函数满足 $\operatorname{sign}(A) = A (A^2)^{-1/2}$，可用 Newton 迭代 $X \leftarrow (X + X^{-1})/2$ 计算；在 Jordan 形上它是局部常值函数，导数项全为零，所以精确域只需要把特征值按实部符号分组。
+函数。 $f(A)$ 的定义是在每个 Jordan 块上取 $f^{(k)}(\lambda)/k!$ 作为第 $k$ 条上对角线，等价于谱上的 Hermite 插值多项式在 $A$ 处的值（Higham《Functions of Matrices》）。现有实现已对 $\exp$、 $\sin$、 $\cos$ 这样做，本功能把函数换成任意可求导的函数表达式：对 $f$ 求符号导数，在代数特征值处求值，定义域检查逐特征值进行。数值域用 Schur–Parlett 方法（Davies 与 Higham 2003）： $f$ 作用在上三角矩阵上时，对角元是 $f(t_{ii})$，非对角元由 $f(T)$ 与 $T$ 可交换这一条件递推得到；递推要除以特征值之差，特征值接近时失稳，所以先把特征值按接近程度重排分块，块内用 Taylor 级数，块间解 Sylvester 方程。分数幂的数值算法是 Schur–Padé（Higham 与 Lin 2011）；精确域按 $f(\lambda) = \lambda^p$ 的 Jordan 公式计算，有理指数下的特征值幂是代数数。符号函数满足 $\mathop{\mathrm{sign}}(A) = A (A^2)^{-1/2}$，可用 Newton 迭代 $X \leftarrow (X + X^{-1})/2$ 计算；在 Jordan 形上它是局部常值函数，导数项全为零，所以精确域只需要把特征值按实部符号分组。
 
 **实际应用**
 
@@ -288,11 +288,11 @@ cas/F24（Kronecker 积）、cas/F26（QR、Cholesky）、cas/F27（Jordan 形�
 
 **工程要点**
 
-建议顺序：Sylvester 方程（精确 $\operatorname{vec}$ 形式与数值 Bartels–Stewart）、Lyapunov 方程、一般函数与符号函数（推广现有 Jordan 路径）、分数幂、极分解与两种正交分解、Hessenberg 化、Riccati 方程。已知陷阱如下。精确极分解会引入嵌套平方根，开方之前先检查代数数次数预算。 $\operatorname{vec}$ 形式的系数矩阵有 $(m n)^2$ 个单元，会先触及 `max_matrix_scratch_cells`，默认限额下 $m n$ 不能超过约 360。Riccati 解的 Hermitian 性必须由构造保证，不能事后对称化； $X_1$ 奇异或 Hamilton 矩阵有虚轴特征值时返回 `NoStabilizingSolution`。特征值贴近虚轴或负实轴而包络无法分开时返回 `indeterminate_domain`。现有契约指出 $X^2 = A$ 的残差不能证明所选分支，分支由谱条件确定，本功能沿用。Parlett 递推的分块阈值是数值参数，须回显。预算检查放在每个 Schur 或 Jordan 计算之前。
+建议顺序：Sylvester 方程（精确 $\mathop{\mathrm{vec}}$ 形式与数值 Bartels–Stewart）、Lyapunov 方程、一般函数与符号函数（推广现有 Jordan 路径）、分数幂、极分解与两种正交分解、Hessenberg 化、Riccati 方程。已知陷阱如下。精确极分解会引入嵌套平方根，开方之前先检查代数数次数预算。 $\mathop{\mathrm{vec}}$ 形式的系数矩阵有 $(m n)^2$ 个单元，会先触及 `max_matrix_scratch_cells`，默认限额下 $m n$ 不能超过约 360。Riccati 解的 Hermitian 性必须由构造保证，不能事后对称化； $X_1$ 奇异或 Hamilton 矩阵有虚轴特征值时返回 `NoStabilizingSolution`。特征值贴近虚轴或负实轴而包络无法分开时返回 `indeterminate_domain`。现有契约指出 $X^2 = A$ 的残差不能证明所选分支，分支由谱条件确定，本功能沿用。Parlett 递推的分块阈值是数值参数，须回显。预算检查放在每个 Schur 或 Jordan 计算之前。
 
 **验证方法**
 
-恒等式： $U^{\mathsf{H}} U = I$、 $H$ Hermitian 半正定、 $U H = A$； $Q^{\mathsf{H}} Q = I$、 $Q R = A P$、 $R$ 对角元递减；完全正交分解的最小范数解与现有 SVD 最小范数解一致；各方程把解代回原式；唯一性状态与谱条件的独立计算一致； $\operatorname{sign}(A)^2 = I$、 $\operatorname{sign}(A)$ 与 $A$ 可交换、迹等于右半平面与左半平面特征值个数之差； $(A^{1/q})^q = A$ 且谱落在辐角小于 $\pi/q$ 的扇形内；一般函数取 $\exp$ 时与现有矩阵指数一致。Riccati 方程的独立答案由给定的闭环谱反向构造，并检查 $A - G X$ 的谱在左半平面。参考对照为 SciPy 的 `polar`、`solve_sylvester`、`solve_continuous_lyapunov`、`solve_continuous_are`、`signm`、`fractional_matrix_power`；SciPy 的连续 Lyapunov 方程写作 $A X + X A^{\mathsf{H}} = Q$，与本文的约定相差一个负号，对照前先换算。必须覆盖的反例：公共特征值导致的无解与不唯一、Hamilton 矩阵有虚轴特征值、亏损矩阵的函数、Kahan 型矩阵的列主元 QR、秩亏矩阵的极分解。
+恒等式： $U^{\mathsf{H}} U = I$、 $H$ Hermitian 半正定、 $U H = A$； $Q^{\mathsf{H}} Q = I$、 $Q R = A P$、 $R$ 对角元递减；完全正交分解的最小范数解与现有 SVD 最小范数解一致；各方程把解代回原式；唯一性状态与谱条件的独立计算一致； $\mathop{\mathrm{sign}}(A)^2 = I$、 $\mathop{\mathrm{sign}}(A)$ 与 $A$ 可交换、迹等于右半平面与左半平面特征值个数之差； $(A^{1/q})^q = A$ 且谱落在辐角小于 $\pi/q$ 的扇形内；一般函数取 $\exp$ 时与现有矩阵指数一致。Riccati 方程的独立答案由给定的闭环谱反向构造，并检查 $A - G X$ 的谱在左半平面。参考对照为 SciPy 的 `polar`、`solve_sylvester`、`solve_continuous_lyapunov`、`solve_continuous_are`、`signm`、`fractional_matrix_power`；SciPy 的连续 Lyapunov 方程写作 $A X + X A^{\mathsf{H}} = Q$，与本文的约定相差一个负号，对照前先换算。必须覆盖的反例：公共特征值导致的无解与不唯一、Hamilton 矩阵有虚轴特征值、亏损矩阵的函数、Kahan 型矩阵的列主元 QR、秩亏矩阵的极分解。
 
 ### G4 多项式与有理函数矩阵
 
@@ -300,7 +300,7 @@ cas/F24（Kronecker 积）、cas/F26（QR、Cholesky）、cas/F27（Jordan 形�
 
 对象是元素取自一元多项式环 $K[s]$ 或有理函数域 $K(s)$ 的矩阵， $K$ 为 $\mathbb{Q}$ 或数域。现有 `ParameterMatrix` 已经以多项式或有理函数为系数并保留原分母守卫，已有行列式（迹递推）和带例外点的一般秩（`docs/features/linear-algebra/matrix-domains.md`）。本功能在它之上提供三项能力。
 
-行列式：结果是多项式或有理函数；在现有迹递推之外增加无分式消元与求值插值两条路径。秩：给出正规秩（在分式域上的秩），并列出使秩下降的有限个点及该点处的秩；这与现有"一般秩加例外点"是同一个结果的另一种读法，本功能补上不依赖消元主元的确定性算法。Smith–McMillan 形：对有理函数矩阵 $G(s)$，求幺模多项式矩阵 $U(s)$、 $V(s)$ 使 $U G V = \operatorname{diag}(\varepsilon_1/\psi_1, \dots, \varepsilon_r/\psi_r, 0, \dots)$，其中各分式既约， $\varepsilon_i$ 整除 $\varepsilon_{i+1}$， $\psi_{i+1}$ 整除 $\psi_i$。由它直接读出极点（ $\psi_i$ 的根）、传输零点（ $\varepsilon_i$ 的根）及各自的重数结构，以及 McMillan 次数 $\sum \deg \psi_i$。 $G$ 为多项式矩阵时退化为 Smith 形。
+行列式：结果是多项式或有理函数；在现有迹递推之外增加无分式消元与求值插值两条路径。秩：给出正规秩（在分式域上的秩），并列出使秩下降的有限个点及该点处的秩；这与现有"一般秩加例外点"是同一个结果的另一种读法，本功能补上不依赖消元主元的确定性算法。Smith–McMillan 形：对有理函数矩阵 $G(s)$，求幺模多项式矩阵 $U(s)$、 $V(s)$ 使 $U G V = \mathop{\mathrm{diag}}(\varepsilon_1/\psi_1, \dots, \varepsilon_r/\psi_r, 0, \dots)$，其中各分式既约， $\varepsilon_i$ 整除 $\varepsilon_{i+1}$， $\psi_{i+1}$ 整除 $\psi_i$。由它直接读出极点（ $\psi_i$ 的根）、传输零点（ $\varepsilon_i$ 的根）及各自的重数结构，以及 McMillan 次数 $\sum \deg \psi_i$。 $G$ 为多项式矩阵时退化为 Smith 形。
 
 多元多项式元素只提供行列式和正规秩：多元多项式环不是主理想整环，Smith 形一般不存在，请求时返回"方法不适用"。不做的内容：无穷远处的极点与零点结构、矩阵分式描述、列既约形与 Popov 形、谱分解、状态空间实现。
 
@@ -333,9 +333,9 @@ P(x, y) = [[x, y], [y, x]]
 
 **理论基础**
 
-行列式是非零常数的多项式方阵称为幺模矩阵，它的逆仍是多项式矩阵；左乘或右乘幺模矩阵对应多项式系数的初等行、列变换。 $K[s]$ 是 Euclid 整环，因而是主理想整环，其上任何矩阵都可经幺模变换化为对角的 Smith 形 $\operatorname{diag}(d_1, \dots, d_r, 0, \dots)$， $d_i$ 整除 $d_{i+1}$，在首一规范下唯一。化简过程的思路是：取次数最低的非零元素作主元，用带余除法降低同行同列其他元素的次数，直到主元整除它所在的行与列并把它们清零；若主元不整除剩余子矩阵的某个元素，把该元素所在的行加到主元行后继续；次数严格下降保证终止。唯一性来自一个不依赖算法的刻画：记 $D_i$ 为全部 $i$ 阶子式的最大公因子，幺模变换不改变 $D_i$（Cauchy–Binet 公式），而 $d_i = D_i / D_{i-1}$。这个刻画的计算量随阶数组合增长，不适合作算法，但适合作小规模的独立答案（Gantmacher《The Theory of Matrices》）。
+行列式是非零常数的多项式方阵称为幺模矩阵，它的逆仍是多项式矩阵；左乘或右乘幺模矩阵对应多项式系数的初等行、列变换。 $K[s]$ 是 Euclid 整环，因而是主理想整环，其上任何矩阵都可经幺模变换化为对角的 Smith 形 $\mathop{\mathrm{diag}}(d_1, \dots, d_r, 0, \dots)$， $d_i$ 整除 $d_{i+1}$，在首一规范下唯一。化简过程的思路是：取次数最低的非零元素作主元，用带余除法降低同行同列其他元素的次数，直到主元整除它所在的行与列并把它们清零；若主元不整除剩余子矩阵的某个元素，把该元素所在的行加到主元行后继续；次数严格下降保证终止。唯一性来自一个不依赖算法的刻画：记 $D_i$ 为全部 $i$ 阶子式的最大公因子，幺模变换不改变 $D_i$（Cauchy–Binet 公式），而 $d_i = D_i / D_{i-1}$。这个刻画的计算量随阶数组合增长，不适合作算法，但适合作小规模的独立答案（Gantmacher《The Theory of Matrices》）。
 
-Smith–McMillan 形由 Smith 形导出（McMillan 1952）：取全部元素的首一最小公分母 $d(s)$，令 $N = d G$ 为多项式矩阵，求 $N$ 的 Smith 形 $\operatorname{diag}(n_i)$，再把每个 $n_i/d$ 约成既约分式 $\varepsilon_i/\psi_i$；两条整除链由 Smith 形的整除链直接推出。幺模矩阵在有限点处处可逆，所以变换不改变有限的极点与零点， $G$ 在点 $s_0$ 的极点和零点的各阶重数就是各 $\psi_i$、 $\varepsilon_i$ 在 $s_0$ 的零点重数；但幺模矩阵在无穷远处可以有极点，无穷远处的结构不被保留，需要另外的方法。对满秩方阵有 $\det G = c \prod \varepsilon_i / \prod \psi_i$（ $c$ 为非零常数），但行列式会让不同对角位置上的极点与零点相消，所以不能只看行列式。多变量系统中同一点可以既是极点又是零点而不相消（上面第五个示例），每个元素都最小相位而矩阵有右半平面零点（第四个示例），这些都是标量传递函数没有的现象，也是必须用矩阵规范形而不能逐元素约分的原因。真有理矩阵的 McMillan 次数等于最小状态空间实现的阶数（Kailath《Linear Systems》；Rosenbrock《State-Space and Multivariable Theory》）。
+Smith–McMillan 形由 Smith 形导出（McMillan 1952）：取全部元素的首一最小公分母 $d(s)$，令 $N = d G$ 为多项式矩阵，求 $N$ 的 Smith 形 $\mathop{\mathrm{diag}}(n_i)$，再把每个 $n_i/d$ 约成既约分式 $\varepsilon_i/\psi_i$；两条整除链由 Smith 形的整除链直接推出。幺模矩阵在有限点处处可逆，所以变换不改变有限的极点与零点， $G$ 在点 $s_0$ 的极点和零点的各阶重数就是各 $\psi_i$、 $\varepsilon_i$ 在 $s_0$ 的零点重数；但幺模矩阵在无穷远处可以有极点，无穷远处的结构不被保留，需要另外的方法。对满秩方阵有 $\det G = c \prod \varepsilon_i / \prod \psi_i$（ $c$ 为非零常数），但行列式会让不同对角位置上的极点与零点相消，所以不能只看行列式。多变量系统中同一点可以既是极点又是零点而不相消（上面第五个示例），每个元素都最小相位而矩阵有右半平面零点（第四个示例），这些都是标量传递函数没有的现象，也是必须用矩阵规范形而不能逐元素约分的原因。真有理矩阵的 McMillan 次数等于最小状态空间实现的阶数（Kailath《Linear Systems》；Rosenbrock《State-Space and Multivariable Theory》）。
 
 Smith 形的计算本身属于 F4。在 $\mathbb{Q}$ 上直接做上述 Euclid 消元，次数和有理系数会同时膨胀，变换矩阵尤其严重；F4 采用的模方法与行列式界在这里同样适用。
 
@@ -436,7 +436,7 @@ MINRES：A = [[0, 1], [1, 0]], b = [1, 2]
 
 按这一策略选出的 2 阶块行列式为负，恰有一个正特征值和一个负特征值。由 Sylvester 惯性定律， $D$ 的 1 阶块按符号计数、每个 2 阶块计一正一负，就得到 $A$ 的惯性。稀疏情形的困难在于数值主元会打乱事先算好的模式。多波前方法（Duff 与 Reid 1983）的做法是：在每个前沿矩阵内部按阈值条件选主元，不合格的候选主元推迟到父结点的前沿再处理；被推迟的主元使实际填充超过符号分析的预测，所以预测值在不定情形只是下界，填充限额要在数值阶段持续检查。另一条路线是分解前用对称加权匹配把大的非对角元配成 2 阶块候选，再用静态主元加迭代精化（Duff 与 Pralet 2005；Schenk 与 Gärtner 2006）。精确有理域没有稳定性问题，主元只需非零，可以完全按稀疏性选择，只有对角元为零（如 KKT 矩阵的零块）时才用 2 阶块；区间域要求主元块的符号可证，否则返回 `indeterminate_domain`。
 
-迭代法在 Krylov 子空间 $\operatorname{span}\lbrace r, A r, A^2 r, \dots \rbrace$ 中取近似解。CG 最小化误差的 $A$ 范数（Hestenes 与 Stiefel 1952），误差按 $2 ((\sqrt{\kappa} - 1)/(\sqrt{\kappa} + 1))^k$ 下降；MINRES 用同样的三项递推最小化残差，适用于对称不定矩阵（Paige 与 Saunders 1975）；GMRES 对一般矩阵用 Arnoldi 过程建立正交基，在其上解一个小的 Hessenberg 最小二乘问题（Saad 与 Schultz 1986）；BiCGSTAB 用短递推换取存储，但可能出现内积为零的崩溃（van der Vorst 1992）；LSQR 在数学上等价于对法方程做 CG，数值上更稳定（Paige 与 Saunders 1982）。这些方法内部用递推式更新残差，舍入误差使递推残差逐渐偏离真实的 $b - A x$（Greenbaum 1997）；左预条件时算法看到的又是预条件后的残差。所以验收只能用原算子与原右端项重新计算的残差，现有契约已经如此规定。
+迭代法在 Krylov 子空间 $\mathop{\mathrm{span}}\lbrace r, A r, A^2 r, \dots \rbrace$ 中取近似解。CG 最小化误差的 $A$ 范数（Hestenes 与 Stiefel 1952），误差按 $2 ((\sqrt{\kappa} - 1)/(\sqrt{\kappa} + 1))^k$ 下降；MINRES 用同样的三项递推最小化残差，适用于对称不定矩阵（Paige 与 Saunders 1975）；GMRES 对一般矩阵用 Arnoldi 过程建立正交基，在其上解一个小的 Hessenberg 最小二乘问题（Saad 与 Schultz 1986）；BiCGSTAB 用短递推换取存储，但可能出现内积为零的崩溃（van der Vorst 1992）；LSQR 在数学上等价于对法方程做 CG，数值上更稳定（Paige 与 Saunders 1982）。这些方法内部用递推式更新残差，舍入误差使递推残差逐渐偏离真实的 $b - A x$（Greenbaum 1997）；左预条件时算法看到的又是预条件后的残差。所以验收只能用原算子与原右端项重新计算的残差，现有契约已经如此规定。
 
 预条件。ILU(0) 只在 $A$ 的非零位置上保留因子元素；层级型给每个填充元一个层级（由产生它的两个元素的层级之和加一），只保留层级不超过给定值的元素；阈值型（Saad 1994）按元素大小丢弃并限制每行的元素数。IC(0) 对 M 矩阵保证存在（Meijerink 与 van der Vorst 1977），一般正定矩阵可能出现非正主元。阈值丢弃只作用于预条件子，不改变被求解的矩阵，也不影响验收。
 
@@ -465,7 +465,7 @@ cas/F26（稠密块 LDL 与惯性，作小规模对照）、cas/F30、cas/F31。
 
 **验证方法**
 
-独立答案：小规模矩阵显式转成稠密后与现有精确 Cholesky、QR、块 LDL 比较； $\operatorname{tridiag}(-1, 2, -1)$ 及其二维张量和有解析特征值；箭形与三对角矩阵有已知的填充量。性质：Cholesky 的预测填充等于实际填充；不同排序下解的包络相容；对称正定问题上 CG 与 MINRES 的解一致；每个迭代结果的残差由测试独立重算。对称不定分解检查 $P A P^{\mathsf{T}} = L D L^{\mathsf{T}}$ 的重组、惯性与现有稠密 LDL 惯性一致、 $A - \sigma I$ 的负惯性等于解析特征值中小于 $\sigma$ 的个数、上面 KKT 示例的两种惯性。排序质量用 SuiteSparse 矩阵集（Davis 与 Hu 2011）的填充量对照参考实现。参考对照为 SciPy 的 `splu`、`spilu`、`minres`、`bicgstab`、`lsqr`、`eigsh`。必须覆盖的反例：循环移位矩阵上的 GMRES 停滞、IC(0) 崩溃、Lanczos 的重复 Ritz 值、对角元全为零的对称不定矩阵、主元被推迟导致填充超出预测、填充超限、递推残差达标而真实残差不达标的病态问题。
+独立答案：小规模矩阵显式转成稠密后与现有精确 Cholesky、QR、块 LDL 比较； $\mathop{\mathrm{tridiag}}(-1, 2, -1)$ 及其二维张量和有解析特征值；箭形与三对角矩阵有已知的填充量。性质：Cholesky 的预测填充等于实际填充；不同排序下解的包络相容；对称正定问题上 CG 与 MINRES 的解一致；每个迭代结果的残差由测试独立重算。对称不定分解检查 $P A P^{\mathsf{T}} = L D L^{\mathsf{T}}$ 的重组、惯性与现有稠密 LDL 惯性一致、 $A - \sigma I$ 的负惯性等于解析特征值中小于 $\sigma$ 的个数、上面 KKT 示例的两种惯性。排序质量用 SuiteSparse 矩阵集（Davis 与 Hu 2011）的填充量对照参考实现。参考对照为 SciPy 的 `splu`、`spilu`、`minres`、`bicgstab`、`lsqr`、`eigsh`。必须覆盖的反例：循环移位矩阵上的 GMRES 停滞、IC(0) 崩溃、Lanczos 的重复 Ritz 值、对角元全为零的对称不定矩阵、主元被推迟导致填充超出预测、填充超限、递推残差达标而真实残差不达标的病态问题。
 
 ### G6 结构化矩阵
 
@@ -522,7 +522,7 @@ Toeplitz 方程组的 Levinson 递推利用矩阵关于反对角线的对称性�
 [[A, B], [C, D]] = [[I, 0], [C*A^{-1}, I]] * [[A, 0], [0, S]] * [[I, A^{-1}*B], [0, I]]
 ```
 
-于是 $\det M = \det A \cdot \det S$， $M$ 可逆当且仅当 $S$ 可逆，逆的四个块都由 $A^{-1}$ 与 $S^{-1}$ 表示。 $M$ Hermitian 时惯性可加，即 $\operatorname{In}(M) = \operatorname{In}(A) + \operatorname{In}(S)$（Haynsworth 1968），特别地 $M$ 正定当且仅当 $A$ 与 $S$ 都正定。综合论述见 Golub 与 Van Loan《Matrix Computations》中关于专用线性方程组的部分。
+于是 $\det M = \det A \cdot \det S$， $M$ 可逆当且仅当 $S$ 可逆，逆的四个块都由 $A^{-1}$ 与 $S^{-1}$ 表示。 $M$ Hermitian 时惯性可加，即 $\mathop{\mathrm{In}}(M) = \mathop{\mathrm{In}}(A) + \mathop{\mathrm{In}}(S)$（Haynsworth 1968），特别地 $M$ 正定当且仅当 $A$ 与 $S$ 都正定。综合论述见 Golub 与 Van Loan《Matrix Computations》中关于专用线性方程组的部分。
 
 **实际应用**
 
@@ -548,7 +548,7 @@ cas/F11（多项式扩展 GCD 与结式）、cas/F14（复代数数，用于循�
 
 **验证方法**
 
-独立答案：同一输入显式转换后交给现有通用 LU，比较结果； $\operatorname{tridiag}(-1, 2, -1)$ 的行列式为 $n + 1$，特征值为 $2 - 2\cos(k\pi/(n+1))$；循环矩阵的乘积对应第一列的循环卷积。性质：Sturm 计数与现有精确特征值一致；循环矩阵的行列式等于特征值之积，也等于结式；分块行列式恒等式；惯性可加性与现有 LDL 惯性一致；Levinson 解与通用解一致，反射系数判定的正定性与现有 Cholesky 的判定一致。参考对照为 SciPy 的 `solve_banded`、`solveh_banded`、`solve_circulant`、`solve_toeplitz`。必须覆盖的反例：需要换行的三对角矩阵、次对角元为零而分裂的三对角矩阵、顺序主子式为零的可逆 Toeplitz 矩阵、奇异循环矩阵、主元块奇异的 Schur 补、声明与实际不符的结构。
+独立答案：同一输入显式转换后交给现有通用 LU，比较结果； $\mathop{\mathrm{tridiag}}(-1, 2, -1)$ 的行列式为 $n + 1$，特征值为 $2 - 2\cos(k\pi/(n+1))$；循环矩阵的乘积对应第一列的循环卷积。性质：Sturm 计数与现有精确特征值一致；循环矩阵的行列式等于特征值之积，也等于结式；分块行列式恒等式；惯性可加性与现有 LDL 惯性一致；Levinson 解与通用解一致，反射系数判定的正定性与现有 Cholesky 的判定一致。参考对照为 SciPy 的 `solve_banded`、`solveh_banded`、`solve_circulant`、`solve_toeplitz`。必须覆盖的反例：需要换行的三对角矩阵、次对角元为零而分裂的三对角矩阵、顺序主子式为零的可逆 Toeplitz 矩阵、奇异循环矩阵、主元块奇异的 Schur 补、声明与实际不符的结构。
 
 ### G7 向量空间与线性映射
 
@@ -595,7 +595,7 @@ Q^3 的子空间与 Q^2 的子空间求交
 \begin{pmatrix} B_U & B_U \\ B_W & 0 \end{pmatrix}
 ```
 
-（基向量作行）做一次行约化，左半非零的行给出和的基，左半为零的行的右半给出交的基。后者成立的原因是：左半为零的行是原始行的线性组合，其中来自 $U$ 的部分与来自 $W$ 的部分在左半相消，右半留下的正是这个公共向量。维数公式 $\dim(U + W) + \dim(U \cap W) = \dim U + \dim W$ 与秩–零度定理 $\dim \ker T + \dim \operatorname{im} T = n$ 是通用的校验。
+（基向量作行）做一次行约化，左半非零的行给出和的基，左半为零的行的右半给出交的基。后者成立的原因是：左半为零的行是原始行的线性组合，其中来自 $U$ 的部分与来自 $W$ 的部分在左半相消，右半留下的正是这个公共向量。维数公式 $\dim(U + W) + \dim(U \cap W) = \dim U + \dim W$ 与秩–零度定理 $\dim \ker T + \dim \mathop{\mathrm{im}} T = n$ 是通用的校验。
 
 正交补是基矩阵共轭转置的零空间。补空间不唯一，按规范基的主元位置选取：非主元位置对应的标准基向量张成一个补。商空间 $V/U$ 的元素是陪集；把向量对 $U$ 的约化阶梯基取余（主元位置清零）得到唯一的代表元，非主元位置的坐标就是陪集在商空间中的坐标，投影矩阵与提升矩阵由此写出。
 
@@ -674,7 +674,7 @@ Hermitian 残差：A = [[2, 1], [1, 2]]，v = (1, 1)/sqrt(2)，θ = 2.99
 
 线性方程组的验证建立在如下定理上（Krawczyk 1969；Rump 1983、2010）。设 $R$ 是任意矩阵（通常取近似逆）， $\tilde{x}$ 是任意向量（通常取近似解）， $X$ 是区间向量：
 
-- 若 $R (b - A \tilde{x}) + (I - R A) X \subset \operatorname{int}(X)$，则 $A$ 与 $R$ 都可逆，且 $A^{-1} b \in \tilde{x} + X$。
+- 若 $R (b - A \tilde{x}) + (I - R A) X \subset \mathop{\mathrm{int}}(X)$，则 $A$ 与 $R$ 都可逆，且 $A^{-1} b \in \tilde{x} + X$。
 - $A$、 $b$ 取区间时，结论对族中每个成员成立。
 - 范数形式：若 $\lVert I - R A \rVert \le \alpha \lt 1$，则 $\lVert A^{-1} \rVert \le \lVert R \rVert/(1 - \alpha)$，且 $\lVert A^{-1} b - \tilde{x} \rVert \le \lVert R (b - A \tilde{x}) \rVert/(1 - \alpha)$。
 

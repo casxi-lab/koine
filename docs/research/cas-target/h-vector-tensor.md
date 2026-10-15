@@ -82,8 +82,8 @@ F_{(i)} = h_i F^i = F_i / h_i
 
 逆映射（主值范围）：
 
-- 柱坐标： $\rho = \sqrt{x^2 + y^2}$， $\varphi = \operatorname{atan2}(y, x)$， $z = z$
-- 球坐标： $r = \sqrt{x^2 + y^2 + z^2}$， $\theta = \arccos(z/r)$， $\varphi = \operatorname{atan2}(y, x)$
+- 柱坐标： $\rho = \sqrt{x^2 + y^2}$， $\varphi = \mathop{\mathrm{atan2}}(y, x)$， $z = z$
+- 球坐标： $r = \sqrt{x^2 + y^2 + z^2}$， $\theta = \arccos(z/r)$， $\varphi = \mathop{\mathrm{atan2}}(y, x)$
 
 反函数定理只保证 Jacobi 行列式非零处局部可逆；整体单射需要限定定义域，例如把方位角限制在一个周期内。严格的微分同胚还要去掉一个半平面，实际约定把方位角取在半开区间上，`atan2` 的主值给出 $(-\pi, \pi]$，另一种常见选择是 $[0, 2\pi)$，两者是不同的坐标卡，由参数显式选择。行列式为零的点集（柱坐标的轴、球坐标的原点和极轴）上坐标不唯一、单位基向量无定义，由标度因子表示的算子在那里出现零分母。这些是坐标的奇异，不是空间或场本身的奇异：笛卡尔坐标下处处光滑的场，写成球坐标分量后在极轴上仍然没有定义。奇异集和定义域因此是坐标系对象的组成部分，并随所有派生结果传递。
 
@@ -119,11 +119,11 @@ cas/F16（函数表达式与假设）、cas/F25（函数矩阵）、cas/F32（�
 
 **功能描述**
 
-在 H1 的任一正交曲线坐标系上提供梯度、散度、旋度、Laplace 算子和向量 Laplace 算子。标量场和向量场以物理分量给出，结果在同一坐标系和同一种基下返回，并保留坐标系的域条件。梯度、散度和 Laplace 算子适用于任意维数；旋度只定义在三维，并按坐标系的定向取号。向量 Laplace 算子按 $\operatorname{grad}(\operatorname{div} F) - \operatorname{curl}(\operatorname{curl} F)$ 定义，不是对各分量分别取标量 Laplace 算子。
+在 H1 的任一正交曲线坐标系上提供梯度、散度、旋度、Laplace 算子和向量 Laplace 算子。标量场和向量场以物理分量给出，结果在同一坐标系和同一种基下返回，并保留坐标系的域条件。梯度、散度和 Laplace 算子适用于任意维数；旋度只定义在三维，并按坐标系的定向取号。向量 Laplace 算子按 $\mathop{\mathrm{grad}}(\mathop{\mathrm{div}} F) - \mathop{\mathrm{curl}}(\mathop{\mathrm{curl}} F)$ 定义，不是对各分量分别取标量 Laplace 算子。
 
 现有 `FunctionModel` 的笛卡尔梯度、散度和旋度保持原有语义不变，作为笛卡尔坐标系上的同一运算。非正交坐标系不走标度因子公式：请求时返回"方法不适用"，由 H6 的协变导数给出一般度量下的散度与 Laplace–Beltrami 算子。
 
-结果只在坐标卡的定义域内逐点成立。奇异点处的分布意义下的贡献（例如 $1/r$ 的 Laplace 算子在原点的 $\delta$ 项）不表示。向量场的对流导数 $(u \cdot \nabla) u$ 与向量的梯度张量不在本功能内，前者可由恒等式 $\operatorname{grad}(u \cdot u/2) - u \times \operatorname{curl} u$ 用已有算子组合。
+结果只在坐标卡的定义域内逐点成立。奇异点处的分布意义下的贡献（例如 $1/r$ 的 Laplace 算子在原点的 $\delta$ 项）不表示。向量场的对流导数 $(u \cdot \nabla) u$ 与向量的梯度张量不在本功能内，前者可由恒等式 $\mathop{\mathrm{grad}}(u \cdot u/2) - u \times \mathop{\mathrm{curl}} u$ 用已有算子组合。
 
 **示例**
 
@@ -151,11 +151,11 @@ cas/F16（函数表达式与假设）、cas/F25（函数矩阵）、cas/F32（�
 
 ```math
 \begin{aligned}
-\operatorname{grad} f &= \left( \frac{1}{h_1} \frac{\partial f}{\partial q_1}, \frac{1}{h_2} \frac{\partial f}{\partial q_2}, \frac{1}{h_3} \frac{\partial f}{\partial q_3} \right) \\
-\operatorname{div} F &= \frac{1}{h_1 h_2 h_3} \left[ \frac{\partial (h_2 h_3 F_1)}{\partial q_1} + \frac{\partial (h_3 h_1 F_2)}{\partial q_2} + \frac{\partial (h_1 h_2 F_3)}{\partial q_3} \right] \\
-(\operatorname{curl} F)_1 &= \frac{1}{h_2 h_3} \left[ \frac{\partial (h_3 F_3)}{\partial q_2} - \frac{\partial (h_2 F_2)}{\partial q_3} \right] \\
-(\operatorname{curl} F)_2 &= \frac{1}{h_3 h_1} \left[ \frac{\partial (h_1 F_1)}{\partial q_3} - \frac{\partial (h_3 F_3)}{\partial q_1} \right] \\
-(\operatorname{curl} F)_3 &= \frac{1}{h_1 h_2} \left[ \frac{\partial (h_2 F_2)}{\partial q_1} - \frac{\partial (h_1 F_1)}{\partial q_2} \right] \\
+\mathop{\mathrm{grad}} f &= \left( \frac{1}{h_1} \frac{\partial f}{\partial q_1}, \frac{1}{h_2} \frac{\partial f}{\partial q_2}, \frac{1}{h_3} \frac{\partial f}{\partial q_3} \right) \\
+\mathop{\mathrm{div}} F &= \frac{1}{h_1 h_2 h_3} \left[ \frac{\partial (h_2 h_3 F_1)}{\partial q_1} + \frac{\partial (h_3 h_1 F_2)}{\partial q_2} + \frac{\partial (h_1 h_2 F_3)}{\partial q_3} \right] \\
+(\mathop{\mathrm{curl}} F)_1 &= \frac{1}{h_2 h_3} \left[ \frac{\partial (h_3 F_3)}{\partial q_2} - \frac{\partial (h_2 F_2)}{\partial q_3} \right] \\
+(\mathop{\mathrm{curl}} F)_2 &= \frac{1}{h_3 h_1} \left[ \frac{\partial (h_1 F_1)}{\partial q_3} - \frac{\partial (h_3 F_3)}{\partial q_1} \right] \\
+(\mathop{\mathrm{curl}} F)_3 &= \frac{1}{h_1 h_2} \left[ \frac{\partial (h_2 F_2)}{\partial q_1} - \frac{\partial (h_1 F_1)}{\partial q_2} \right] \\
 \nabla^2 f &= \frac{1}{h_1 h_2 h_3} \left[ \frac{\partial}{\partial q_1} \left( \frac{h_2 h_3}{h_1} \frac{\partial f}{\partial q_1} \right) + \frac{\partial}{\partial q_2} \left( \frac{h_3 h_1}{h_2} \frac{\partial f}{\partial q_2} \right) \right. \\
 &\qquad \left. {} + \frac{\partial}{\partial q_3} \left( \frac{h_1 h_2}{h_3} \frac{\partial f}{\partial q_3} \right) \right]
 \end{aligned}
@@ -165,9 +165,9 @@ cas/F16（函数表达式与假设）、cas/F25（函数矩阵）、cas/F32（�
 
 ```math
 \begin{aligned}
-\operatorname{grad} f &= \left( \frac{\partial f}{\partial \rho}, \frac{1}{\rho} \frac{\partial f}{\partial \varphi}, \frac{\partial f}{\partial z} \right) \\
-\operatorname{div} F &= \frac{1}{\rho} \frac{\partial (\rho F_\rho)}{\partial \rho} + \frac{1}{\rho} \frac{\partial F_\varphi}{\partial \varphi} + \frac{\partial F_z}{\partial z} \\
-\operatorname{curl} F &= \left( \frac{1}{\rho} \frac{\partial F_z}{\partial \varphi} - \frac{\partial F_\varphi}{\partial z}, \quad \frac{\partial F_\rho}{\partial z} - \frac{\partial F_z}{\partial \rho}, \quad \frac{1}{\rho} \left[ \frac{\partial (\rho F_\varphi)}{\partial \rho} - \frac{\partial F_\rho}{\partial \varphi} \right] \right) \\
+\mathop{\mathrm{grad}} f &= \left( \frac{\partial f}{\partial \rho}, \frac{1}{\rho} \frac{\partial f}{\partial \varphi}, \frac{\partial f}{\partial z} \right) \\
+\mathop{\mathrm{div}} F &= \frac{1}{\rho} \frac{\partial (\rho F_\rho)}{\partial \rho} + \frac{1}{\rho} \frac{\partial F_\varphi}{\partial \varphi} + \frac{\partial F_z}{\partial z} \\
+\mathop{\mathrm{curl}} F &= \left( \frac{1}{\rho} \frac{\partial F_z}{\partial \varphi} - \frac{\partial F_\varphi}{\partial z}, \quad \frac{\partial F_\rho}{\partial z} - \frac{\partial F_z}{\partial \rho}, \quad \frac{1}{\rho} \left[ \frac{\partial (\rho F_\varphi)}{\partial \rho} - \frac{\partial F_\rho}{\partial \varphi} \right] \right) \\
 \nabla^2 f &= \frac{1}{\rho} \frac{\partial}{\partial \rho} \left( \rho \frac{\partial f}{\partial \rho} \right) + \frac{1}{\rho^2} \frac{\partial^2 f}{\partial \varphi^2} + \frac{\partial^2 f}{\partial z^2}
 \end{aligned}
 ```
@@ -186,9 +186,9 @@ cas/F16（函数表达式与假设）、cas/F25（函数矩阵）、cas/F32（�
 
 ```math
 \begin{aligned}
-\operatorname{grad} f &= \left( \frac{\partial f}{\partial r}, \frac{1}{r} \frac{\partial f}{\partial \theta}, \frac{1}{r \sin\theta} \frac{\partial f}{\partial \varphi} \right) \\
-\operatorname{div} F &= \frac{1}{r^2} \frac{\partial (r^2 F_r)}{\partial r} + \frac{1}{r \sin\theta} \frac{\partial (\sin\theta \thinspace F_\theta)}{\partial \theta} + \frac{1}{r \sin\theta} \frac{\partial F_\varphi}{\partial \varphi} \\
-\operatorname{curl} F &= \biggl( \frac{1}{r \sin\theta} \left[ \frac{\partial (\sin\theta \thinspace F_\varphi)}{\partial \theta} - \frac{\partial F_\theta}{\partial \varphi} \right], \\
+\mathop{\mathrm{grad}} f &= \left( \frac{\partial f}{\partial r}, \frac{1}{r} \frac{\partial f}{\partial \theta}, \frac{1}{r \sin\theta} \frac{\partial f}{\partial \varphi} \right) \\
+\mathop{\mathrm{div}} F &= \frac{1}{r^2} \frac{\partial (r^2 F_r)}{\partial r} + \frac{1}{r \sin\theta} \frac{\partial (\sin\theta \thinspace F_\theta)}{\partial \theta} + \frac{1}{r \sin\theta} \frac{\partial F_\varphi}{\partial \varphi} \\
+\mathop{\mathrm{curl}} F &= \biggl( \frac{1}{r \sin\theta} \left[ \frac{\partial (\sin\theta \thinspace F_\varphi)}{\partial \theta} - \frac{\partial F_\theta}{\partial \varphi} \right], \\
 &\qquad \frac{1}{r} \left[ \frac{1}{\sin\theta} \frac{\partial F_r}{\partial \varphi} - \frac{\partial (r F_\varphi)}{\partial r} \right], \\
 &\qquad \frac{1}{r} \left[ \frac{\partial (r F_\theta)}{\partial r} - \frac{\partial F_r}{\partial \theta} \right] \biggr) \\
 \nabla^2 f &= \frac{1}{r^2} \frac{\partial}{\partial r} \left( r^2 \frac{\partial f}{\partial r} \right) + \frac{1}{r^2 \sin\theta} \frac{\partial}{\partial \theta} \left( \sin\theta \frac{\partial f}{\partial \theta} \right) \\
@@ -196,9 +196,9 @@ cas/F16（函数表达式与假设）、cas/F25（函数矩阵）、cas/F32（�
 \end{aligned}
 ```
 
-这些公式的来源如下。梯度由 $df = \operatorname{grad} f \cdot dr$ 与 $dr = \sum h_i \thinspace dq_i \thinspace \hat e_i$ 得到。散度来自对无穷小曲线坐标体元应用散度定理：穿过垂直于 $\hat e_1$ 的一对面的净通量是 $\partial(F_1 h_2 h_3)/\partial q_1$ 乘以坐标微元之积，三个方向相加后除以体元的体积 $h_1 h_2 h_3$ 乘坐标微元之积。旋度同理来自对无穷小面元应用 Stokes 定理。Laplace 算子是梯度的散度。等价的推导是把物理分量换成微分形式后使用外微分与 Hodge 星（H7），这给出一条独立的实现路径。
+这些公式的来源如下。梯度由 $df = \mathop{\mathrm{grad}} f \cdot dr$ 与 $dr = \sum h_i \thinspace dq_i \thinspace \hat e_i$ 得到。散度来自对无穷小曲线坐标体元应用散度定理：穿过垂直于 $\hat e_1$ 的一对面的净通量是 $\partial(F_1 h_2 h_3)/\partial q_1$ 乘以坐标微元之积，三个方向相加后除以体元的体积 $h_1 h_2 h_3$ 乘坐标微元之积。旋度同理来自对无穷小面元应用 Stokes 定理。Laplace 算子是梯度的散度。等价的推导是把物理分量换成微分形式后使用外微分与 Hodge 星（H7），这给出一条独立的实现路径。
 
-单位基向量随位置变化，其导数不为零：柱坐标中 $\partial \hat e_\rho/\partial\varphi = \hat e_\varphi$、 $\partial \hat e_\varphi/\partial\varphi = -\hat e_\rho$。所以向量 Laplace 算子不能逐分量计算，上面柱坐标分量公式中的额外项正来自这些导数； $\operatorname{grad}(\operatorname{div} F) - \operatorname{curl}(\operatorname{curl} F)$ 在笛卡尔坐标下是恒等式，在曲线坐标下用作定义。旋度公式假定坐标顺序构成右手系，左手系时整体变号。任意维数的散度和 Laplace 算子把上式中的 $h_2 h_3$、 $h_1 h_2 h_3$ 换成"除第 $i$ 个以外的全部标度因子之积"和"全部标度因子之积"。一般度量下对应的公式是 $\operatorname{div} V = (1/\sqrt{\lvert g \rvert}) \partial_i (\sqrt{\lvert g \rvert} V^i)$ 与 Laplace–Beltrami 算子 $(1/\sqrt{\lvert g \rvert}) \partial_i (\sqrt{\lvert g \rvert} g^{ij} \partial_j f)$，其中 $V^i$ 是逆变分量， $g$ 是度量的行列式，由 H6 提供。
+单位基向量随位置变化，其导数不为零：柱坐标中 $\partial \hat e_\rho/\partial\varphi = \hat e_\varphi$、 $\partial \hat e_\varphi/\partial\varphi = -\hat e_\rho$。所以向量 Laplace 算子不能逐分量计算，上面柱坐标分量公式中的额外项正来自这些导数； $\mathop{\mathrm{grad}}(\mathop{\mathrm{div}} F) - \mathop{\mathrm{curl}}(\mathop{\mathrm{curl}} F)$ 在笛卡尔坐标下是恒等式，在曲线坐标下用作定义。旋度公式假定坐标顺序构成右手系，左手系时整体变号。任意维数的散度和 Laplace 算子把上式中的 $h_2 h_3$、 $h_1 h_2 h_3$ 换成"除第 $i$ 个以外的全部标度因子之积"和"全部标度因子之积"。一般度量下对应的公式是 $\mathop{\mathrm{div}} V = (1/\sqrt{\lvert g \rvert}) \partial_i (\sqrt{\lvert g \rvert} V^i)$ 与 Laplace–Beltrami 算子 $(1/\sqrt{\lvert g \rvert}) \partial_i (\sqrt{\lvert g \rvert} g^{ij} \partial_j f)$，其中 $V^i$ 是逆变分量， $g$ 是度量的行列式，由 H6 提供。
 
 公式中的分量是物理分量，不是张量分量：逆变分量是物理分量除以标度因子，协变分量是物理分量乘以标度因子。把物理分量直接代入一般度量的张量公式，或把张量分量代入上面的标度因子公式，是手算中最常见的错误，所以场对象记录所用的基，算子只接受物理分量。算子的结果只在坐标卡内逐点成立，这一点在使用积分定理时有实际后果：球坐标下 $\hat e_r/r^2$ 的散度在 $r \gt 0$ 处恒为零，而它穿出任何包围原点的球面的通量是 $4\pi$；两者并不矛盾，差别来自原点处未被表示的分布项，结果的域条件 $r \gt 0$ 正是这一点的记录。
 
@@ -226,7 +226,7 @@ H1；cas/F16、cas/F32。B1、B2、B9 决定结果形式。对未给出具体表
 
 **验证方法**
 
-主要的独立路径是跨坐标一致性：在曲线坐标下计算，代入正向映射换回笛卡尔坐标，与现有笛卡尔算子的结果比较。恒等式 $\operatorname{curl}(\operatorname{grad} f) = 0$ 与 $\operatorname{div}(\operatorname{curl} F) = 0$ 在随机的多项式与三角场上检验。已知调和函数（ $1/r$、 $r \cos\theta$、 $\rho^n \cos n\varphi$、 $\ln\rho$）的 Laplace 算子为零。H7 的外微分路径和 H3 的积分定理提供另外两种交叉校验。化简前后的值在随机点上用包络数值比较，防止化简引入错误。必须覆盖的反例： $\hat e_\rho$ 的向量 Laplace 算子、两种球坐标惯例、左手顺序的旋度符号、轴上的域条件、需要三角恒等式才能判零的结果。
+主要的独立路径是跨坐标一致性：在曲线坐标下计算，代入正向映射换回笛卡尔坐标，与现有笛卡尔算子的结果比较。恒等式 $\mathop{\mathrm{curl}}(\mathop{\mathrm{grad}} f) = 0$ 与 $\mathop{\mathrm{div}}(\mathop{\mathrm{curl}} F) = 0$ 在随机的多项式与三角场上检验。已知调和函数（ $1/r$、 $r \cos\theta$、 $\rho^n \cos n\varphi$、 $\ln\rho$）的 Laplace 算子为零。H7 的外微分路径和 H3 的积分定理提供另外两种交叉校验。化简前后的值在随机点上用包络数值比较，防止化简引入错误。必须覆盖的反例： $\hat e_\rho$ 的向量 Laplace 算子、两种球坐标惯例、左手顺序的旋度符号、轴上的域条件、需要三角恒等式才能判零的结果。
 
 ### H3 场积分
 
@@ -276,8 +276,8 @@ H1；cas/F16、cas/F32。B1、B2、B9 决定结果形式。对未给出具体表
 - 体积分： $\iiint_V f \thinspace dV = \iiint_D f(q) h_1 h_2 h_3 \thinspace dq_1 \thinspace dq_2 \thinspace dq_3$
 - 变量替换： $\int_{T(D)} f(x) \thinspace dx = \int_D f(T(u)) \lvert \det J_T(u) \rvert \thinspace du$
 - Green： $\oint_{\partial D} P \thinspace dx + Q \thinspace dy = \iint_D (\partial Q/\partial x - \partial P/\partial y) \thinspace dA$
-- Stokes： $\oint_{\partial S} F \cdot dr = \iint_S (\operatorname{curl} F) \cdot n \thinspace dS$
-- Gauss： $\iint_{\partial V} F \cdot n \thinspace dS = \iiint_V \operatorname{div} F \thinspace dV$
+- Stokes： $\oint_{\partial S} F \cdot dr = \iint_S (\mathop{\mathrm{curl}} F) \cdot n \thinspace dS$
+- Gauss： $\iint_{\partial V} F \cdot n \thinspace dS = \iiint_V \mathop{\mathrm{div}} F \thinspace dV$
 
 积分值不依赖保持定向的重新参数化；反转定向使向量积分变号，标量积分不变。变量替换定理要求 $T$ 连续可微、几乎处处单射且 Jacobi 行列式非零。单射是实质条件：极坐标中让方位角走两个周期会把面积算成两倍。Green、Stokes 与 Gauss 定理是广义 Stokes 定理 $\int_M d\omega = \int_{\partial M} \omega$ 的三个特例（H7）。在本功能中它们有两个用途：作为调用方显式选择的改写变换（把曲面积分换成边界上的曲线积分，或反过来），以及作为验证时两侧独立计算的依据；库不自动替调用方改写。
 
@@ -349,8 +349,8 @@ A = [[1, 2, 3], [4, 5, 6]]，形状 (2, 3)
 
 数组是从下标集 $[0, d_1) \times \cdots \times [0, d_N)$ 到元素域的函数。各运算都可以写成下标上的规则：
 
-- 线性位置： $\operatorname{offset}(i_1, \ldots, i_N) = \sum_k i_k s_k$，步长 $s_k = d_{k+1} \cdots d_N$（行主序）
-- 轴置换： $B = \operatorname{permute}(A, p)$： $B$ 的第 $k$ 轴是 $A$ 的第 $p[k]$ 轴， $B[j_1, \ldots, j_N] = A[i]$，其中 $i_{p[k]} = j_k$
+- 线性位置： $\mathop{\mathrm{offset}}(i_1, \ldots, i_N) = \sum_k i_k s_k$，步长 $s_k = d_{k+1} \cdots d_N$（行主序）
+- 轴置换： $B = \mathop{\mathrm{permute}}(A, p)$： $B$ 的第 $k$ 轴是 $A$ 的第 $p[k]$ 轴， $B[j_1, \ldots, j_N] = A[i]$，其中 $i_{p[k]} = j_k$
 - 外积： $(A \otimes B)[i, j] = A[i] B[j]$，形状为两个形状相接
 - 缩并： $C[\ldots] = \sum_m A[\ldots, m, \ldots, m, \ldots]$（两个被缩并的轴取同一个 $m$）
 - 成对缩并： $C[i', j'] = \sum_m A[i', m] B[m, j']$（可同时缩并多对轴）
@@ -575,10 +575,10 @@ $n$ 维坐标系上的 $k$ 次微分形式表示为基本形式 $dx^{i_1} \wedge
 
 $n$ 维空间上的 $k$ 次形式在每点构成 $\binom{n}{k}$ 维的空间，递增多重指标的基本形式是它的一组基，由此得到规范表示。外微分由四条性质唯一确定：线性；对函数就是全微分； $d \circ d = 0$；分次 Leibniz 律 $d(\alpha \wedge \beta) = d\alpha \wedge \beta + (-1)^p \alpha \wedge d\beta$。拉回与外积、外微分都可交换： $\varphi^\ast(\alpha \wedge \beta) = \varphi^\ast\alpha \wedge \varphi^\ast\beta$， $\varphi^\ast(d\omega) = d(\varphi^\ast\omega)$；后一条说明外微分不依赖坐标，也是性质测试的主要依据。各运算在分量上的规则是组合性的：
 
-- 基本形式的外积： $dx^I \wedge dx^J = 0$（ $I$、 $J$ 有公共下标）；否则等于 $\operatorname{sgn}(\sigma) \thinspace dx^K$， $K$ 是 $I \cup J$ 的递增排列， $\sigma$ 是把 $(I, J)$ 排成 $K$ 的置换
+- 基本形式的外积： $dx^I \wedge dx^J = 0$（ $I$、 $J$ 有公共下标）；否则等于 $\mathop{\mathrm{sgn}}(\sigma) \thinspace dx^K$， $K$ 是 $I \cup J$ 的递增排列， $\sigma$ 是把 $(I, J)$ 排成 $K$ 的置换
 - 外微分： $d(f \thinspace dx^I) = \sum_j (\partial f/\partial x^j) \thinspace dx^j \wedge dx^I$
 - 拉回： $\varphi^\ast(f \thinspace dy^J) = (f \circ \varphi) \sum_I \det(\partial y^J/\partial x^I) \thinspace dx^I$， $I$ 取遍与 $J$ 等长的递增下标组
-- Hodge 星：正交坐标、Riemann 度量、 $q$ 的次序为正定向时， $\star dq^I = \operatorname{sgn}(I, I') (\prod_{j \in I'} h_j / \prod_{i \in I} h_i) \thinspace dq^{I'}$， $I'$ 是 $I$ 的补集
+- Hodge 星：正交坐标、Riemann 度量、 $q$ 的次序为正定向时， $\star dq^I = \mathop{\mathrm{sgn}}(I, I') (\prod_{j \in I'} h_j / \prod_{i \in I} h_i) \thinspace dq^{I'}$， $I'$ 是 $I$ 的补集
 
 外积的符号是排序置换的奇偶性，由逆序数算出。 $k$ 次形式的拉回系数是 Jacobi 矩阵的 $k$ 阶子式（Cauchy–Binet 公式），应直接用行列式计算，而不是把 $k$ 个一次形式的乘积逐项展开。一般度量的 Hodge 星需要用逆度量升指标后与 Levi-Civita 符号缩并，并乘以 $\sqrt{\lvert \det g \rvert}$。
 
@@ -594,7 +594,7 @@ d(\star F^\flat) &= \left[ \frac{\partial (h_2 h_3 F_1)}{\partial q^1} + \frac{\
 \end{aligned}
 ```
 
-$\star d(\star F^\flat)$ 等于上式方括号除以 $h_1 h_2 h_3$，即 $\operatorname{div} F$。
+$\star d(\star F^\flat)$ 等于上式方括号除以 $h_1 h_2 h_3$，即 $\mathop{\mathrm{div}} F$。
 
 $d\omega = 0$ 的形式称为闭的，能写成 $\omega = d\eta$ 的形式称为恰当的。 $d \circ d = 0$ 说明恰当必闭；反过来只在可缩的区域上成立（Poincaré 引理），去掉原点的平面上 $(x \thinspace dy - y \thinspace dx)/(x^2 + y^2)$ 闭而不恰当。所以闭性判定回答的是局部问题，整体的恰当性还取决于定义域的拓扑，这与 H3 中保守场的两层判定是同一件事。
 

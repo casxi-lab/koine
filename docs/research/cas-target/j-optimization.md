@@ -8,7 +8,7 @@ J 域求解"在约束下使目标函数最小"的问题：带等式与不等式�
 
 当前基础以实现仓库的契约文档为准。
 
-- `docs/features/nonlinear/optimization.md`：`FunctionModel::minimize` 对光滑的实标量目标提供两种方法。无界的 BFGS 从单位阵作为逆 Hessian 近似出发，验证下降方向，使用保守的 Armijo 回溯，曲率不合适时重置近似。有限盒上的投影梯度法要求初始点可行，停止向量是缩放坐标下的 $z - \operatorname{project}(z - \mathit{gradient}_z)$，结果保留原梯度、可行性和每个坐标的上界、下界、固定状态。BFGS 不接受有限界。
+- `docs/features/nonlinear/optimization.md`：`FunctionModel::minimize` 对光滑的实标量目标提供两种方法。无界的 BFGS 从单位阵作为逆 Hessian 近似出发，验证下降方向，使用保守的 Armijo 回溯，曲率不合适时重置近似。有限盒上的投影梯度法要求初始点可行，停止向量是缩放坐标下的 $z - \mathop{\mathrm{project}}(z - \mathit{gradient}_z)$，结果保留原梯度、可行性和每个坐标的上界、下界、固定状态。BFGS 不接受有限界。
 - 同一文档：`LeastSquaresModel::fit` 的目标是 $\sum w_i r_i^2/2$，用 Levenberg–Marquardt 信赖域迭代，对 $[\sqrt{W} J D_x; \sqrt{\lambda} I]$ 做列主元 Householder QR，不形成正规方程，并给出阈值化的局部秩估计与近似的不可辨识方向。
 - 同一文档写明没有的东西：没有一般非线性约束、全局搜索和无界性证书；没有稳健损失、参数约束、协方差和置信区间。结果成员 `minimum_verified`、`global_minimum_verified`、`unbounded_verified`、`parameter_uniqueness_verified` 恒为假，`Stationary` 结果可能是鞍点或极大点，实现不从驻点推断凸性或 Hessian 正定，也就是不把驻点自动标为局部或全局极小值。
 - `docs/features/nonlinear/local-roots.md`：迭代点是位长有界的二进有理数，不做隐式的 binary64 转换。

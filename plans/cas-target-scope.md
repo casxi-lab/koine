@@ -139,7 +139,7 @@ flowchart LR
 
 ## A 函数库与特殊函数
 
-逐子功能的详细展开（功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法）见 [A 域详细文档](../docs/research/cas-target/a-functions.md)。
+逐子功能的详细展开（功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法）见 [A 域详细文档](../docs/research/cas-target/a-functions.md) 及其续篇 [A 域特殊函数族](../docs/research/cas-target/a-special-functions.md)（A5–A11）。
 
 把函数集合从八个初等函数扩展到科学计算所需的完整函数库。它是 C、D、E、M 的结果容器：没有这些函数，积分、求和、方程和分布的结果只能保持未求值。
 

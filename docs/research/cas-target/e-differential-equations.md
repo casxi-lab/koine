@@ -467,7 +467,7 @@ X' = [[0, 1], [t, 0]]*X
 **验证方法**
 
 - 代回残差：对解向量实际求导并代入原方程组，同时验证初值；现有接口已经这样做。
-- 基解矩阵的性质： $\Phi(t_0)$ 为单位矩阵， $\Phi' = A \Phi$， $\det \Phi$ 满足 $\exp(\int \operatorname{tr}(A) \thinspace dt)$（Liouville 公式）。
+- 基解矩阵的性质： $\Phi(t_0)$ 为单位矩阵， $\Phi' = A \Phi$， $\det \Phi$ 满足 $\exp(\int \mathop{\mathrm{tr}}(A) \thinspace dt)$（Liouville 公式）。
 - 交叉路线：同一系统分别用矩阵指数、消元后的高阶方程（E3）和 Laplace 变换（E6）求解，三者在初值相同时应一致。
 - 制造解：选定解向量，反推受迫项，再求解并比较。
 - 三角形系统：基解矩阵是下三角的，对角元等于 $\exp(\int a_{ii} \thinspace dt)$；行列式满足 Liouville 公式；与 K 域的数值积分在若干初值下对照。

@@ -40,9 +40,9 @@
 | --- | --- | --- | --- |
 | $\sqrt{x^2} = x$ | $x = -1$：左 $1$，右 $-1$； $x = -i$：左 $i$，右 $-i$ | $x$ 为实数时等于 $\lvert x \rvert$；一般地当且仅当 $-\pi/2 \lt \arg(x) \le \pi/2$ 时等于 $x$ | 在假设下恒等 |
 | $\log(ab) = \log(a) + \log(b)$ | $a = b = -1$：左 $0$，右 $2\pi i$ | 当且仅当 $-\pi \lt \arg(a) + \arg(b) \le \pi$；有一个因子为正即可 | 在假设下恒等 |
-| $(x^a)^b = x^{ab}$ | $x = -1$、 $a = 2$、 $b = 1/2$：左 $1$，右 $-1$ | $b$ 为整数，或 $-\pi \lt \operatorname{Im}(a \log(x)) \le \pi$ | 在假设下恒等 |
+| $(x^a)^b = x^{ab}$ | $x = -1$、 $a = 2$、 $b = 1/2$：左 $1$，右 $-1$ | $b$ 为整数，或 $-\pi \lt \mathop{\mathrm{Im}}(a \log(x)) \le \pi$ | 在假设下恒等 |
 | $\sqrt{a} \sqrt{b} = \sqrt{ab}$ | $a = b = -1$：左 $-1$，右 $1$ | 当且仅当 $-\pi \lt \arg(a) + \arg(b) \le \pi$ | 在假设下恒等 |
-| $\log(\exp(x)) = x$ | $x = 2\pi i$：左 $0$ | 当且仅当 $-\pi \lt \operatorname{Im}(x) \le \pi$ | 在假设下恒等 |
+| $\log(\exp(x)) = x$ | $x = 2\pi i$：左 $0$ | 当且仅当 $-\pi \lt \mathop{\mathrm{Im}}(x) \le \pi$ | 在假设下恒等 |
 | $(x^2 - 1)/(x - 1) = x + 1$ | $x = 1$：左侧无定义 | 结果保留条件 $x - 1 \ne 0$ | 无条件恒等（保域） |
 | $1/(\sqrt{x} + 1) = (\sqrt{x} - 1)/(x - 1)$ | $x = 1$：左 $1/2$，右无定义 | 结果新增条件 $x \ne 1$ | 定义域收缩后恒等 |
 | $\sin(x) = 2t/(1 + t^2)$，其中 $t = \tan(x/2)$ | $x = \pi$：左 $0$，右无定义 | 结果新增条件 $\cos(x/2) \ne 0$ | 定义域收缩后恒等 |
@@ -106,16 +106,16 @@ cas/F01、cas/F02、cas/F04、cas/F11、cas/F15 提供多项式一侧的全部�
 
 幅相合并针对同一个角 $u$ 的线性组合。 $a$、 $b$ 为实数且不同时为零时：
 
-- $a \sin(u) + b \cos(u) = R \sin(u + \varphi)$，其中 $R = \sqrt{a^2 + b^2}$， $\varphi = \operatorname{atan2}(b, a)$
-- $a \sin(u) + b \cos(u) = R \cos(u - \psi)$，其中 $R = \sqrt{a^2 + b^2}$， $\psi = \operatorname{atan2}(a, b)$
+- $a \sin(u) + b \cos(u) = R \sin(u + \varphi)$，其中 $R = \sqrt{a^2 + b^2}$， $\varphi = \mathop{\mathrm{atan2}}(b, a)$
+- $a \sin(u) + b \cos(u) = R \cos(u - \psi)$，其中 $R = \sqrt{a^2 + b^2}$， $\psi = \mathop{\mathrm{atan2}}(a, b)$
 
 目标取正弦还是余弦由调用方显式选择，并在结果中回显。相位角 $\varphi$ 是平面上点 $(a, b)$ 的辐角，也就是复数 $a + ib$ 的辐角，由 A1 的二元反正切 `atan2` 给出，取值范围是 $(-\pi, \pi]$。象限由 $a$ 与 $b$ 各自的符号决定，而不是由比值 $b/a$ 决定： $a \gt 0$ 时 $\varphi = \arctan(b/a)$； $a \lt 0$ 且 $b \ge 0$ 时 $\varphi = \arctan(b/a) + \pi$； $a \lt 0$ 且 $b \lt 0$ 时 $\varphi = \arctan(b/a) - \pi$； $a = 0$ 时 $\varphi$ 为 $\pi/2$ 或 $-\pi/2$，与 $b$ 同号。"同频"按调用方指定的变量判断：自变量中依赖该变量的部分相同、只相差常数相位的各项归为一组，先按和角公式展开得到 $\sin(u)$ 与 $\cos(u)$ 的系数，再合并； $\sin(x)$ 与 $\sin(2x)$ 不同频，不合并。双曲函数没有对应的统一公式（结果取决于 $a^2 - b^2$ 的符号），不在此列。
 
 $a$ 与 $b$ 的符号或性质未知时按下面的规则处理。
 
-- $a$、 $b$ 已知为实数但符号未知：结果保留未求值的 $\operatorname{atan2}(b, a)$ 节点。它是对四个象限和各条坐标轴都成立的单一表达式，不拆成分段，也不改写成 $\arctan(b/a)$。
-- 符号已由假设确定：按上面的象限规则把 `atan2` 化为 `atan` 加常数；精确的数值系数直接得到特殊值，例如 $\operatorname{atan2}(1, 1) = \pi/4$。
-- "不同时为零"没有被证明： $a = b = 0$ 时原式为 0 而 $\operatorname{atan2}(0, 0)$ 无定义，属于定义域收缩，条件 $a \ne 0$ 或 $b \ne 0$ 作为新增条件写入结果；策略为 `ProvedOnly` 时返回 `GuardUnproved`。
+- $a$、 $b$ 已知为实数但符号未知：结果保留未求值的 $\mathop{\mathrm{atan2}}(b, a)$ 节点。它是对四个象限和各条坐标轴都成立的单一表达式，不拆成分段，也不改写成 $\arctan(b/a)$。
+- 符号已由假设确定：按上面的象限规则把 `atan2` 化为 `atan` 加常数；精确的数值系数直接得到特殊值，例如 $\mathop{\mathrm{atan2}}(1, 1) = \pi/4$。
+- "不同时为零"没有被证明： $a = b = 0$ 时原式为 0 而 $\mathop{\mathrm{atan2}}(0, 0)$ 无定义，属于定义域收缩，条件 $a \ne 0$ 或 $b \ne 0$ 作为新增条件写入结果；策略为 `ProvedOnly` 时返回 `GuardUnproved`。
 - $a$ 或 $b$ 的实性没有被证明：`atan2` 只对实数有定义，实性条件按同样的方式处理。
 - $a$ 与 $b$ 都被证明为零：原式就是 0，变换不适用。
 
@@ -125,11 +125,11 @@ $a$ 与 $b$ 的符号或性质未知时按下面的规则处理。
 | 与指数形式互换 | 无条件恒等 | tan 的原条件 $\cos(x) \ne 0$ 保留 |
 | $\tan(a + b)$ 按 $\tan(a)$、 $\tan(b)$ 展开 | 定义域收缩后恒等 | 新增 $\cos(a) \ne 0$ 且 $\cos(b) \ne 0$ |
 | 半角代换 | 定义域收缩后恒等 | 新增 $\cos(x/2) \ne 0$ |
-| $a \sin(u) + b \cos(u)$ 化为 $\sqrt{a^2 + b^2} \sin(u + \operatorname{atan2}(b, a))$ | 定义域收缩后恒等 | 新增 $a$、 $b$ 为实数且不同时为零；已由假设证明的部分不新增 |
+| $a \sin(u) + b \cos(u)$ 化为 $\sqrt{a^2 + b^2} \sin(u + \mathop{\mathrm{atan2}}(b, a))$ | 定义域收缩后恒等 | 新增 $a$、 $b$ 为实数且不同时为零；已由假设证明的部分不新增 |
 | $\sqrt{1 - \sin(x)^2}$ 化为 $\cos(x)$ | 在假设下恒等 | $\cos(x) \ge 0$；只知 $x$ 为实数时结果是 $\lvert \cos(x) \rvert$ |
 | $\arcsin(\sin(x))$ 化为 $x$ | 在假设下恒等 | $-\pi/2 \le x \le \pi/2$ |
 
-朴素规则的反例： $x = \pi$ 时 $\sin(x) = 0$，而 $\tan(x/2)$ 无定义； $a = b = \pi/2$ 时 $\tan(a + b) = 0$，而展开式无定义； $x = \pi$ 时 $\sqrt{1 - \sin(x)^2} = 1$，而 $\cos(x) = -1$； $\arcsin(\sin(\pi)) = 0$，不是 $\pi$； $a = b = -1$ 时把相位写成 $\arctan(b/a) = \pi/4$，得到 $\sqrt{2} \sin(x + \pi/4) = \sin(x) + \cos(x)$，符号反了，正确的相位是 $\operatorname{atan2}(-1, -1) = -3\pi/4$。
+朴素规则的反例： $x = \pi$ 时 $\sin(x) = 0$，而 $\tan(x/2)$ 无定义； $a = b = \pi/2$ 时 $\tan(a + b) = 0$，而展开式无定义； $x = \pi$ 时 $\sqrt{1 - \sin(x)^2} = 1$，而 $\cos(x) = -1$； $\arcsin(\sin(\pi)) = 0$，不是 $\pi$； $a = b = -1$ 时把相位写成 $\arctan(b/a) = \pi/4$，得到 $\sqrt{2} \sin(x + \pi/4) = \sin(x) + \cos(x)$，符号反了，正确的相位是 $\mathop{\mathrm{atan2}}(-1, -1) = -3\pi/4$。
 
 **示例**
 
@@ -164,11 +164,11 @@ cas/F16（函数表达式）、cas/F15 与 cas/F17（核上的多项式与 Groeb
 
 **工程要点**
 
-建议顺序：先实现指数范式与幂约化，它同时为 B8 提供一个可判定类；再做展开；然后是合并与勾股关系；接着是正切、三角有理式与半角代换；幅相合并在 A1 的 `atan2` 就绪之后接入，它复用展开来取得 $\sin(u)$ 与 $\cos(u)$ 的系数；最后把这些变换登记为 B7 的候选。展开与合并互为逆变换，任何策略都不得把两者放进同一个重复循环。自变量先规范为基本角的整系数组合，并沿用现有的奇偶规范化（ $\sin(-x)$ 化为 $-\sin(x)$）。展开之前按 $2^{n-1}$ 估计项数并预检，每生成一项计费一次。含 tan 的变换要保留极点条件，例如 $\tan(x) \cos(x)$ 化为 $\sin(x)$ 后仍带 $\cos(x) \ne 0$。幅相合并的陷阱：相位不得写成 $\arctan(b/a)$；系数含其他符号时，实性与"不同时为零"都要经 B9 判断，不能默认成立； $b = 0$ 时结果是 $\lvert a \rvert \sin(u + \operatorname{atan2}(0, a))$， $a$ 为负时相位是 $\pi$ 而不是 $0$；振幅 $\sqrt{a^2 + b^2}$ 不再自动改写。
+建议顺序：先实现指数范式与幂约化，它同时为 B8 提供一个可判定类；再做展开；然后是合并与勾股关系；接着是正切、三角有理式与半角代换；幅相合并在 A1 的 `atan2` 就绪之后接入，它复用展开来取得 $\sin(u)$ 与 $\cos(u)$ 的系数；最后把这些变换登记为 B7 的候选。展开与合并互为逆变换，任何策略都不得把两者放进同一个重复循环。自变量先规范为基本角的整系数组合，并沿用现有的奇偶规范化（ $\sin(-x)$ 化为 $-\sin(x)$）。展开之前按 $2^{n-1}$ 估计项数并预检，每生成一项计费一次。含 tan 的变换要保留极点条件，例如 $\tan(x) \cos(x)$ 化为 $\sin(x)$ 后仍带 $\cos(x) \ne 0$。幅相合并的陷阱：相位不得写成 $\arctan(b/a)$；系数含其他符号时，实性与"不同时为零"都要经 B9 判断，不能默认成立； $b = 0$ 时结果是 $\lvert a \rvert \sin(u + \mathop{\mathrm{atan2}}(0, a))$， $a$ 为负时相位是 $\pi$ 而不是 $0$；振幅 $\sqrt{a^2 + b^2}$ 不再自动改写。
 
 **验证方法**
 
-两条互相独立的路径：规则变换的结果与原式之差交给指数范式判零，这是精确证明；同时在满足守卫的随机实点与复点上做高精度区间求值。性质测试：幂约化幂等，并且两个相等的三角多项式得到相同的输出；展开后再合并与原式相等。参考系统用 SymPy 的 `expand_trig`、`trigsimp`、`fu` 与 Maxima 的 `trigexpand`、`trigreduce`，只比较等价性。幅相合并在四个象限和四条半轴上各取一组系数，并在复数 $u$ 处抽查；把结果按和角公式展开后与原式比较，这一步用到 A1 登记的 $\cos(\operatorname{atan2}(b, a)) = a/\sqrt{a^2 + b^2}$ 与 $\sin(\operatorname{atan2}(b, a)) = b/\sqrt{a^2 + b^2}$。必须覆盖的反例：半角代换在 $x = \pi$；tan 和角在 $a = \pi/2$； $\sqrt{1 - \sin(x)^2}$ 在 $x = \pi$； $\arcsin(\sin(\pi))$；幅相合并在 $a \lt 0$ 时 $\arctan(b/a)$ 给出的错误相位，以及 $a = b = 0$；sin、cos 的恒等式在复自变量处的抽查。
+两条互相独立的路径：规则变换的结果与原式之差交给指数范式判零，这是精确证明；同时在满足守卫的随机实点与复点上做高精度区间求值。性质测试：幂约化幂等，并且两个相等的三角多项式得到相同的输出；展开后再合并与原式相等。参考系统用 SymPy 的 `expand_trig`、`trigsimp`、`fu` 与 Maxima 的 `trigexpand`、`trigreduce`，只比较等价性。幅相合并在四个象限和四条半轴上各取一组系数，并在复数 $u$ 处抽查；把结果按和角公式展开后与原式比较，这一步用到 A1 登记的 $\cos(\mathop{\mathrm{atan2}}(b, a)) = a/\sqrt{a^2 + b^2}$ 与 $\sin(\mathop{\mathrm{atan2}}(b, a)) = b/\sqrt{a^2 + b^2}$。必须覆盖的反例：半角代换在 $x = \pi$；tan 和角在 $a = \pi/2$； $\sqrt{1 - \sin(x)^2}$ 在 $x = \pi$； $\arcsin(\sin(\pi))$；幅相合并在 $a \lt 0$ 时 $\arctan(b/a)$ 给出的错误相位，以及 $a = b = 0$；sin、cos 的恒等式在复自变量处的抽查。
 
 ### B3 指数对数与幂
 
@@ -182,11 +182,11 @@ cas/F16（函数表达式）、cas/F15 与 cas/F17（核上的多项式与 Groeb
 | $\log(a/b)$ 与 $\log(a) - \log(b)$ | 在假设下恒等 | $-\pi \lt \arg(a) - \arg(b) \le \pi$（ $b \gt 0$） |
 | $\log(a^p)$ 与 $p \log(a)$， $p$ 为实数 | 在假设下恒等 | $-\pi \lt p \arg(a) \le \pi$（ $a \gt 0$，或 $-1 \lt p \le 1$） |
 | $x^a x^b$ 化为 $x^{a + b}$ | 无条件恒等 | 保留 $x$ 的原条件 |
-| $(x^a)^b$ 与 $x^{ab}$ | 在假设下恒等 | $b$ 为整数，或 $-\pi \lt \operatorname{Im}(a \log(x)) \le \pi$（ $x \gt 0$ 且 $a$ 为实数，或 $-1 \lt a \le 1$） |
+| $(x^a)^b$ 与 $x^{ab}$ | 在假设下恒等 | $b$ 为整数，或 $-\pi \lt \mathop{\mathrm{Im}}(a \log(x)) \le \pi$（ $x \gt 0$ 且 $a$ 为实数，或 $-1 \lt a \le 1$） |
 | $(xy)^a$ 与 $x^a y^a$ | 在假设下恒等 | $a$ 为整数，或 $-\pi \lt \arg(x) + \arg(y) \le \pi$（ $x \gt 0$） |
 | $\exp(a) \exp(b)$ 与 $\exp(a + b)$ | 无条件恒等 | 无 |
-| $\exp(a)^b$ 与 $\exp(ab)$ | 在假设下恒等 | $b$ 为整数，或 $-\pi \lt \operatorname{Im}(a) \le \pi$ |
-| $\log(\exp(x))$ 化为 $x$ | 在假设下恒等 | $-\pi \lt \operatorname{Im}(x) \le \pi$（ $x$ 为实数） |
+| $\exp(a)^b$ 与 $\exp(ab)$ | 在假设下恒等 | $b$ 为整数，或 $-\pi \lt \mathop{\mathrm{Im}}(a) \le \pi$ |
+| $\log(\exp(x))$ 化为 $x$ | 在假设下恒等 | $-\pi \lt \mathop{\mathrm{Im}}(x) \le \pi$（ $x$ 为实数） |
 | $x^a$ 化为 $\exp(a \log(x))$， $a$ 为正有理数 | 定义域收缩后恒等 | 新增 $x \ne 0$ |
 
 朴素规则的反例： $a = b = -1$ 时 $\log(ab) = 0$，而 $\log(a) + \log(b) = 2\pi i$； $a = 1$、 $b = -1$ 时 $\log(a/b) = \pi i$，而 $\log(a) - \log(b) = -\pi i$； $x = -1$ 时 $(x^2)^{1/2} = 1$，而 $x = -1$； $\exp(2\pi i)^{1/2} = 1$，而 $\exp(\pi i) = -1$； $x = -1$ 时 $\sqrt{1/x} = i$，而 $1/\sqrt{x} = -i$。
@@ -204,7 +204,7 @@ cas/F16（函数表达式）、cas/F15 与 cas/F17（核上的多项式与 Groeb
 
 **理论基础**
 
-主值对数满足 $\log(\exp(z)) = z - 2\pi i K(z)$，其中 unwinding 数 $K(z) = \lceil (\operatorname{Im}(z) - \pi)/(2\pi) \rceil$ 是整数（Corless 与 Jeffrey 1996）。由它得到全部修正恒等式：
+主值对数满足 $\log(\exp(z)) = z - 2\pi i K(z)$，其中 unwinding 数 $K(z) = \lceil (\mathop{\mathrm{Im}}(z) - \pi)/(2\pi) \rceil$ 是整数（Corless 与 Jeffrey 1996）。由它得到全部修正恒等式：
 
 ```math
 \begin{aligned}
@@ -270,7 +270,7 @@ cas/F16；cas/F13 与 cas/F14（常数的精确辐角与符号）。任意底的
 平方根去嵌套的核心是一个可以直接验证的公式：当 $a \gt 0$ 且 $d = \sqrt{a^2 - b^2 r}$ 属于基域 $K$ 时，
 
 ```math
-\sqrt{a + b \sqrt{r}} = \sqrt{\frac{a + d}{2}} + \operatorname{sign}(b) \sqrt{\frac{a - d}{2}}
+\sqrt{a + b \sqrt{r}} = \sqrt{\frac{a + d}{2}} + \mathop{\mathrm{sign}}(b) \sqrt{\frac{a - d}{2}}
 ```
 
 Borodin、Fagin、Hopcroft 与 Tompa（1985）证明，对实域 $K$，能否只用 $K$ 上的平方根去嵌套，取决于 $a^2 - b^2 r$ 是否为 $K$ 中的平方；允许四次根时再多出 $r (b^2 r - a^2)$ 为平方的情形，例如 $\sqrt{4 + 3\sqrt{2}} = \sqrt[4]{2} (1 + \sqrt{2})$。逐层应用即可处理多层平方根。一般情形由 Landau（1992）解决：借助 Galois 理论，在添加单位根之后求最小嵌套深度，代价是指数级的；Zippel（1985）给出了含根式表达式化简的实用方法。本子功能只实现平方根判据和登记的立方根模式，其余返回不适用。由于每个候选都由代数数相等验证，判据之外的启发式搜索也是安全的。
@@ -366,13 +366,13 @@ A3（ $\Gamma$ 族）、A4（误差函数，作为降阶目标）、A5（Bessel 
 | 改写 | 类别 | 条件或新增条件 |
 | --- | --- | --- |
 | $\cos(x)$ 化为 $(\exp(ix) + \exp(-ix))/2$ | 无条件恒等 | 无 |
-| $\operatorname{arcosh}(x)$ 化为 A1 登记的主值表达式 $2 \log(\sqrt{(x + 1)/2} + \sqrt{(x - 1)/2})$ | 无条件恒等 | 无 |
-| $\lvert x \rvert$ 化为 $\operatorname{piecewise}(x \ge 0, x, -x)$ | 在假设下恒等 | $x$ 为实数 |
+| $\mathop{\mathrm{arcosh}}(x)$ 化为 A1 登记的主值表达式 $2 \log(\sqrt{(x + 1)/2} + \sqrt{(x - 1)/2})$ | 无条件恒等 | 无 |
+| $\lvert x \rvert$ 化为 $\mathop{\mathrm{piecewise}}(x \ge 0, x, -x)$ | 在假设下恒等 | $x$ 为实数 |
 | $\binom{n}{k}$ 化为 $\Gamma(n + 1)/(\Gamma(k + 1) \Gamma(n - k + 1))$ | 定义域收缩后恒等 | 新增三个 $\Gamma$ 的自变量都不是非正整数 |
-| $\operatorname{piecewise}(x \gt 0, f, g)$ 化为 $g + (f - g) H(x)$，阶跃的原点取值为 0，且 $f$、 $g$ 在整个定义域上有定义 | 无条件恒等 | 无 |
+| $\mathop{\mathrm{piecewise}}(x \gt 0, f, g)$ 化为 $g + (f - g) H(x)$，阶跃的原点取值为 0，且 $f$、 $g$ 在整个定义域上有定义 | 无条件恒等 | 无 |
 | 同一改写的其他情形 | 定义域收缩后恒等 | 原点取值为 $1/2$、1 或未指定时新增 $x \ne 0$；分支只在各自区域内有定义时新增两个分支的定义域条件 |
 
-朴素规则的反例： $\operatorname{arcosh}(x) = \log(x + \sqrt{x^2 - 1})$ 在 $x = -2$ 处给出 $-\log(2 + \sqrt{3}) + \pi i$，而主值是 $\log(2 + \sqrt{3}) + \pi i$；A1 把 atan 定义为 $(\log(1 + ix) - \log(1 - ix))/(2i)$，把两个对数合并成 $(i/2) \log((1 - ix)/(1 + ix))$ 之后，在 $x = 2i$ 处实部相差 $\pi$； $z = i$ 时 $z \operatorname{sign}(z) = -1$，而 $\lvert z \rvert = 1$（A2 中 $\operatorname{sign}(z) = z/\lvert z \rvert$）；阶跃的原点取 $1/2$ 时， $\operatorname{piecewise}(x \gt 0, 1, 0)$ 与 $H(x)$ 在 $x = 0$ 处不同。
+朴素规则的反例： $\mathop{\mathrm{arcosh}}(x) = \log(x + \sqrt{x^2 - 1})$ 在 $x = -2$ 处给出 $-\log(2 + \sqrt{3}) + \pi i$，而主值是 $\log(2 + \sqrt{3}) + \pi i$；A1 把 atan 定义为 $(\log(1 + ix) - \log(1 - ix))/(2i)$，把两个对数合并成 $(i/2) \log((1 - ix)/(1 + ix))$ 之后，在 $x = 2i$ 处实部相差 $\pi$； $z = i$ 时 $z \mathop{\mathrm{sign}}(z) = -1$，而 $\lvert z \rvert = 1$（A2 中 $\mathop{\mathrm{sign}}(z) = z/\lvert z \rvert$）；阶跃的原点取 $1/2$ 时， $\mathop{\mathrm{piecewise}}(x \gt 0, 1, 0)$ 与 $H(x)$ 在 $x = 0$ 处不同。
 
 **示例**
 
@@ -407,7 +407,7 @@ A 域：A1（双曲与反函数）、A2（Heaviside、符号函数、最值、�
 
 **工程要点**
 
-改写边作为数据登记，每条边带类别、守卫和割线校验记录。先交付指数、对数与正余弦三个目标，再接入 $\Gamma$、分段与阶跃，最后是超几何与 Meijer G。陷阱： $n$ 个两分支的分段函数相乘，展开后有 $2^n$ 个分支，要在构造之前预检；Heaviside 只对实自变量有定义，改写前检查实性；分段条件是 $x \gt 0$ 时选原点取值 0，是 $x \ge 0$ 时选 1；分段函数只对被选中的分支求值（`docs/features/symbolic/functions.md`），写成阶跃形式之后两个分支在全域上都要有定义，例如 $\operatorname{piecewise}(x \gt 0, \log(x), 0)$ 在 $x = 0$ 处为 0，而 $\log(x) H(x)$ 在该点无定义；改写成复指数之后，实表达式会带上 $i$，B9 需要能从共轭对称识别其实性，否则后续的符号判断全部变成未知；自动规范化中不得存在把改写结果变回原形式的规则，现有的局部恒等式不涉及这些方向。每改写一个节点计费一次。
+改写边作为数据登记，每条边带类别、守卫和割线校验记录。先交付指数、对数与正余弦三个目标，再接入 $\Gamma$、分段与阶跃，最后是超几何与 Meijer G。陷阱： $n$ 个两分支的分段函数相乘，展开后有 $2^n$ 个分支，要在构造之前预检；Heaviside 只对实自变量有定义，改写前检查实性；分段条件是 $x \gt 0$ 时选原点取值 0，是 $x \ge 0$ 时选 1；分段函数只对被选中的分支求值（`docs/features/symbolic/functions.md`），写成阶跃形式之后两个分支在全域上都要有定义，例如 $\mathop{\mathrm{piecewise}}(x \gt 0, \log(x), 0)$ 在 $x = 0$ 处为 0，而 $\log(x) H(x)$ 在该点无定义；改写成复指数之后，实表达式会带上 $i$，B9 需要能从共轭对称识别其实性，否则后续的符号判断全部变成未知；自动规范化中不得存在把改写结果变回原形式的规则，现有的局部恒等式不涉及这些方向。每改写一个节点计费一次。
 
 **验证方法**
 
