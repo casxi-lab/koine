@@ -1,6 +1,6 @@
 # CAS 目标域 A（续）：特殊函数族
 
-本文是 [A 域详细文档](a-functions.md) 的第二部分，展开 A5–A11 七个子功能，整理日期、依据与研究性质同第一部分。域概览、域内共同约定、域内依赖与建议顺序、未纳入本域的内容和参考文献见第一部分，本文各子功能遵循那里的约定。A 域公式较多，超出 GitHub 对单份文档的公式渲染上限，因此分为两份。
+本文是 [A 域详细文档](a-functions.md) 的第二部分，展开 A5–A11 七个子功能，整理日期、依据与研究性质同第一部分。域概览、域内共同约定、域内依赖与建议顺序、未纳入本域的内容、通用参考文献与独立参考实现见第一部分，本文各子功能遵循那里的约定；A5–A11 的文献列在本文末尾。A 域公式较多，超出 GitHub 对单份文档的公式渲染上限，因此分为两份。
 
 ## 子功能
 
@@ -471,3 +471,66 @@ cas/F16（现有形式导数、未求值代入与假设）、cas/F19（带未求
 **验证方法**
 
 核心性质是交换图：先对形式表达式求导再把形式函数替换为具体函数，与先替换再求导，两条路径的结果必须相等；用多组具体函数（多项式、指数、三角）做性质测试。其他测试： $\alpha$ 等价节点的结构相等；Leibniz 法则对照数值积分的数值差商；Faà di Bruno 展开对照逐次求导；已知解代回微分方程与递推方程得到零（例如 Fibonacci 通项公式代回递推）；保持节点与分析结果往返转换后不变；有限乘积的对数导数规则用显式展开的小乘积对照。必须覆盖的反例：会发生捕获的代入、未声明光滑性的混合偏导不得交换、反常积分的参数求导保持形式、含零因子的乘积求导（对数导数形式的条件不满足）、空乘积、未声明名称、元数错误、含形式函数表达式的数值求值。
+
+## 参考文献
+
+通用手册、数值方法与独立参考实现见 [A 域详细文档的参考文献](a-functions.md#参考文献)。
+
+**Bessel 族（A5）**
+
+- Watson，《A Treatise on the Theory of Bessel Functions》，第二版，1944。
+- F. W. J. Olver，"Error analysis of Miller's recurrence algorithm"，1964。
+- Gautschi，"Computational aspects of three-term recurrence relations"，1967。
+- Temme，"On the numerical evaluation of the modified Bessel function of the third kind"，1975。
+- Amos，"Algorithm 644: A portable package for Bessel functions of a complex argument and nonnegative order"，1986。
+- Thompson 与 Barnett，"Coulomb and Bessel functions of complex arguments and order"，1986。
+
+**椭圆函数（A6）**
+
+- Carlson，"Computing elliptic integrals by duplication"，1979；"Numerical computation of real or complex elliptic integrals"，1995。
+- Bulirsch，"Numerical calculation of elliptic integrals and elliptic functions"，1965。
+- Byrd 与 Friedman，《Handbook of Elliptic Integrals for Engineers and Scientists》，第二版，1971。
+- Johansson，"Numerical evaluation of elliptic functions, elliptic integrals and modular forms"，2018。
+
+**超几何族（A7）**
+
+- Slater，《Generalized Hypergeometric Functions》，1966。
+- Luke，《The Special Functions and Their Approximations》，1969。
+- Johansson，"Computing hypergeometric functions rigorously"，2019。
+- Pearson、Olver 与 Porter，"Numerical methods for the computation of the confluent and Gauss hypergeometric functions"，2017。
+- Adamchik 与 Marichev，"The algorithm for calculating integrals of hypergeometric type functions and its realization in REDUCE system"，1990。
+- Roach，"Hypergeometric function representations"，1996；"Meijer G function representations"，1997。
+- Prudnikov、Brychkov 与 Marichev，《Integrals and Series》第三卷，英译本 1990。
+
+**ζ 与多重对数（A8）**
+
+- Edwards，《Riemann's Zeta Function》，1974。
+- Borwein，"An efficient algorithm for the Riemann zeta function"，2000。
+- Johansson，"Rigorous high-precision computation of the Hurwitz zeta function and its derivatives"，2015。
+- Lewin，《Polylogarithms and Associated Functions》，1981。
+- Wood，"The computation of polylogarithms"，技术报告，1992。
+- Harvey，"A multimodular algorithm for computing Bernoulli numbers"，2010。
+
+**Lambert W（A9）**
+
+- Corless、Gonnet、Hare、Jeffrey 与 Knuth，"On the Lambert W function"，1996。
+- Jeffrey、Hare 与 Corless，"Unwinding the branches of the Lambert W function"，1996。
+- Fritsch、Shafer 与 Crowley，"Algorithm 443: Solution of the transcendental equation w e^w = x"，1973。
+- Johansson，"Computing the Lambert W function in arbitrary-precision complex interval arithmetic"，2020。
+
+**正交多项式（A10）**
+
+- Szegő，《Orthogonal Polynomials》，第四版，1975。
+- Gautschi，《Orthogonal Polynomials: Computation and Approximation》，2004。
+- Clenshaw，"A note on the summation of Chebyshev series"，1955。
+- Golub 与 Welsch，"Calculation of Gauss quadrature rules"，1969。
+- Koekoek、Lesky 与 Swarttouw，《Hypergeometric Orthogonal Polynomials and Their q-Analogues》，2010。
+
+**形式函数与保持算子（A11）**
+
+- Ritt，《Differential Algebra》，1950。
+- Kolchin，《Differential Algebra and Algebraic Groups》，1973。
+- Ore，"Theory of non-commutative polynomials"，1933。
+- Bronstein 与 Petkovšek，"An introduction to pseudo-linear algebra"，1996。
+- de Bruijn，"Lambda calculus notation with nameless dummies"，1972。
+- P. J. Olver，《Applications of Lie Groups to Differential Equations》，第二版，1993（射流空间与全导数算子）。
