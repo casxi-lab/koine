@@ -1,6 +1,6 @@
 # CAS 目标域 A：函数库与特殊函数
 
-整理日期：2026-10-13（America/Los_Angeles）。本文与 [A 域特殊函数族](a-special-functions.md) 一起展开 [CAS 目标功能全集](../../../plans/cas-target-scope.md#a-函数库与特殊函数) 中 A 域的每个子功能：功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点和验证方法。本文包含域概览、域内共同约定、A1–A4、域内依赖与建议顺序、未纳入本域的内容和参考文献；A5–A11 在后者展开。A 域公式较多，超出 GitHub 对单份文档的公式渲染上限，因此分为两份。纳入范围以全集文档为准；本文是候选研究，不代表算法已被采纳或任何功能已验收。文献按作者、题名和年份给出，整理时没有逐一在线核对版本与链接。实现现状依据 `casxi-cas` 的 `main@d87d2bc5`。
+整理日期：2026-10-13（America/Los_Angeles）。本文与 [A 域特殊函数族](a-special-functions.md) 一起展开 [CAS 目标功能全集](../../../plans/cas-target-scope.md#a-函数库与特殊函数) 中 A 域的每个子功能：功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点和验证方法。本文包含域概览、域内共同约定、A1–A4、域内依赖与建议顺序、未纳入本域的内容，以及通用参考文献和 A1–A4 的文献；A5–A11 及其文献在后者展开。A 域公式较多，超出 GitHub 对单份文档的公式渲染上限，因此分为两份。纳入范围以全集文档为准；本文是候选研究，不代表算法已被采纳或任何功能已验收。文献按作者、题名和年份给出，整理时没有逐一在线核对版本与链接。实现现状依据 `casxi-cas` 的 `main@d87d2bc5`。
 
 ## 域概览
 
@@ -477,65 +477,6 @@ A3 与 A8 互相引用：A3 的 Stirling 级数需要 Bernoulli 数，A8 的函�
 - DLMF 第 6、7 章（指数积分、误差函数与 Fresnel 积分）。
 - Wichura，"Algorithm AS 241: The percentage points of the normal distribution"，1988（正态分位数，与 $\mathop{\mathrm{erf}}$ 的反函数等价）。
 
-**Bessel 族（A5）**
-
-- Watson，《A Treatise on the Theory of Bessel Functions》，第二版，1944。
-- F. W. J. Olver，"Error analysis of Miller's recurrence algorithm"，1964。
-- Gautschi，"Computational aspects of three-term recurrence relations"，1967。
-- Temme，"On the numerical evaluation of the modified Bessel function of the third kind"，1975。
-- Amos，"Algorithm 644: A portable package for Bessel functions of a complex argument and nonnegative order"，1986。
-- Thompson 与 Barnett，"Coulomb and Bessel functions of complex arguments and order"，1986。
-
-**椭圆函数（A6）**
-
-- Carlson，"Computing elliptic integrals by duplication"，1979；"Numerical computation of real or complex elliptic integrals"，1995。
-- Bulirsch，"Numerical calculation of elliptic integrals and elliptic functions"，1965。
-- Byrd 与 Friedman，《Handbook of Elliptic Integrals for Engineers and Scientists》，第二版，1971。
-- Johansson，"Numerical evaluation of elliptic functions, elliptic integrals and modular forms"，2018。
-
-**超几何族（A7）**
-
-- Slater，《Generalized Hypergeometric Functions》，1966。
-- Luke，《The Special Functions and Their Approximations》，1969。
-- Johansson，"Computing hypergeometric functions rigorously"，2019。
-- Pearson、Olver 与 Porter，"Numerical methods for the computation of the confluent and Gauss hypergeometric functions"，2017。
-- Adamchik 与 Marichev，"The algorithm for calculating integrals of hypergeometric type functions and its realization in REDUCE system"，1990。
-- Roach，"Hypergeometric function representations"，1996；"Meijer G function representations"，1997。
-- Prudnikov、Brychkov 与 Marichev，《Integrals and Series》第三卷，英译本 1990。
-
-**ζ 与多重对数（A8）**
-
-- Edwards，《Riemann's Zeta Function》，1974。
-- Borwein，"An efficient algorithm for the Riemann zeta function"，2000。
-- Johansson，"Rigorous high-precision computation of the Hurwitz zeta function and its derivatives"，2015。
-- Lewin，《Polylogarithms and Associated Functions》，1981。
-- Wood，"The computation of polylogarithms"，技术报告，1992。
-- Harvey，"A multimodular algorithm for computing Bernoulli numbers"，2010。
-
-**Lambert W（A9）**
-
-- Corless、Gonnet、Hare、Jeffrey 与 Knuth，"On the Lambert W function"，1996。
-- Jeffrey、Hare 与 Corless，"Unwinding the branches of the Lambert W function"，1996。
-- Fritsch、Shafer 与 Crowley，"Algorithm 443: Solution of the transcendental equation w e^w = x"，1973。
-- Johansson，"Computing the Lambert W function in arbitrary-precision complex interval arithmetic"，2020。
-
-**正交多项式（A10）**
-
-- Szegő，《Orthogonal Polynomials》，第四版，1975。
-- Gautschi，《Orthogonal Polynomials: Computation and Approximation》，2004。
-- Clenshaw，"A note on the summation of Chebyshev series"，1955。
-- Golub 与 Welsch，"Calculation of Gauss quadrature rules"，1969。
-- Koekoek、Lesky 与 Swarttouw，《Hypergeometric Orthogonal Polynomials and Their q-Analogues》，2010。
-
-**形式函数与保持算子（A11）**
-
-- Ritt，《Differential Algebra》，1950。
-- Kolchin，《Differential Algebra and Algebraic Groups》，1973。
-- Ore，"Theory of non-commutative polynomials"，1933。
-- Bronstein 与 Petkovšek，"An introduction to pseudo-linear algebra"，1996。
-- de Bruijn，"Lambda calculus notation with nameless dummies"，1972。
-- P. J. Olver，《Applications of Lie Groups to Differential Equations》，第二版，1993（射流空间与全导数算子）。
-
 **独立参考实现**
 
-- Arb（现并入 FLINT）与 mpmath 的高精度函数值用于对照；对照前须写明各自的自变量约定（例如椭圆积分使用参数 $m$）与割线取值。参考值是旁证，库的包络来自上文所述的解析误差界。
+- Arb（现并入 FLINT）与 mpmath 的高精度函数值用于对照；对照前须写明各自的自变量约定（例如椭圆积分使用参数 $m$）与割线取值。参考值是旁证，库的包络来自各子功能理论基础中的解析误差界。
