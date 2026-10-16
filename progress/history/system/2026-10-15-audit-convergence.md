@@ -11,6 +11,16 @@
 - 固定 glibc/CPython 源归档重算 `SOURCE_INPUTS_VERIFIED`；最终内容收据为 system 相对路径 `artifacts/glibc-linux-layer-dispositions/20261016T013141.384604Z/summary.json`，SHA-256 `13c15d3ca6481cf1361af0a9e65e3131f125564021026291cc7c5d360065b4cf`。
 - 文档/JSON 对应、相对链接、空白与受保护内核范围检查 PASS。没有原生构建、运行或新的完整形式化验收。
 
+## 58 个通用头的逐项来源与 ABI 复核
+
+- system 提交 `eb10178c6caf73aef508e3bd674f0a4fcaf58aee` 已推送至 `docs/audit-closure` 并回读一致；对应 `docs/glibc-generic-header-review.json` 与英文技术文档。
+- 每项绑定计划 sysdeps 顺序选中的源文件及摘要：20 项采用公共定义、7 项保留空头、7 项保留声明；24 项须替换，归入 10 组未定 ABI。AArch64 NPTL semaphore、pthread sigevent、GNU IPC 的优先级已明确；不把头文件存在视为服务可用。
+- 确认通用 stat 缺少 glibc statx 回退所需字段；通用 statvfs 的结构体 f_fsid 与 CPython 普通 Unix 整数转换不匹配；LP64 资源限制无穷值在特性模式间不一致。这些都保留为明确移植要求。信号帧/实时信号、IPC 私有指针、ioctl、限额和 VM 标志等 ABI 问题仍开放。
+- **798 项测试、29 项适用集成检查 PASS**；固定源、运行时与引擎父契约、文档/清单/链接/空白全部通过。1,347 个输入与最终提交逐一绑定 PASS。
+- 集成检查曾捕获上一批漏刷 runtime-target-contract 的本地摘要；本批已补齐并把新增四个审计文件列为上层必需输入。初次失败记录保留；以上 PASS 指修正后的最终内容。
+- 最终收据为 system 相对路径 `artifacts/generic-headers-integration/20261016T014416.924497Z/summary.json`，SHA-256 `63ee5a1261b97f265929a4b5d20c6c32d69fbe7be28fba15681575dc66cb0d87`；同目录有提交绑定收据。
+- 未执行原生 configure/build、目标运行或完整形式化门；M07/T00、M14/T00 保持开放，M08/T00 源码范围未改变。
+
 ## 剩余范围
 
-M07/T00、M14/T00 均未关闭。下一批核对 58 个候选头在计划 sysdeps 搜索顺序下的实际选中来源、空占位与本机 ABI 需求，再继续运行时和 Python 配置、来源/许可证及测试对应。存在同名文件不等于可复用；未来运行义务也不能承接尚未确定的接口或依赖。
+M07/T00、M14/T00 均未关闭。58 项候选已完成这一层来源/定义复核，24 项替换 ABI 与详细调度契约仍待确定；运行时和 Python 配置、来源/许可证及测试对应继续收敛。未来运行义务不能承接尚未确定的接口或依赖。
