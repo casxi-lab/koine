@@ -21,6 +21,13 @@
 - 最终收据为 system 相对路径 `artifacts/generic-headers-integration/20261016T014416.924497Z/summary.json`，SHA-256 `63ee5a1261b97f265929a4b5d20c6c32d69fbe7be28fba15681575dc66cb0d87`；同目录有提交绑定收据。
 - 未执行原生 configure/build、目标运行或完整形式化门；M07/T00、M14/T00 保持开放，M08/T00 源码范围未改变。
 
+## Rust 编译器 LLVM 来源缺口关闭
+
+- system 提交 `4314a5366ac00d1c9ea522cbfdb13a3d27081d47` 已推送回读。固定 Rust `b940084d7eb6a299eb4bfeb8e34901bc051e7ac4` 的 `src/llvm-project` 子模块为 `1b9c0d5ff9bbe7634aead059efe6b11a7eeba145`；独立归档 277,657,005 字节，SHA-256 `c513d3e650087e77e2917c3470d08dfc10fe37470c35e59aa6cba0946dcb04f1`。
+- 固定提交的上游 API 对应关系、版本文件（默认 23.1.1）和 LLVM 组件许可证均绑定。`compiler-llvm-source-identity` 从 AUDIT_OPEN 改为 SPECIFIED_NOT_RUN；Rust 原生配置剩余两项未知仍为目标选项、libc ABI 对应方法。宿主编译器完整配置/依赖/逐对象许可证与测试没有因此结案。
+- **44 项测试、7 项适用检查 PASS**，包含新增错误 gitlink/归档、混用应用 LLVM、漏掉版本/许可证输入的拒绝；固定归档和父运行时契约联检通过，1,347 个输入绑定最终提交 PASS。
+- 最终收据：system 相对路径 `artifacts/rust-llvm-identity-integration/20261016T015228.457235Z/summary.json`，SHA-256 `9f0f241f2daa4c8ac625d097fc734be72724218484b4672bb6245975236075f1`。没有编译器重建或目标执行；应用 C/C++ LLVM 23.1.3 保持独立，跨版本 bitcode/LTO 仍排除。
+
 ## 剩余范围
 
 M07/T00、M14/T00 均未关闭。58 项候选已完成这一层来源/定义复核，24 项替换 ABI 与详细调度契约仍待确定；运行时和 Python 配置、来源/许可证及测试对应继续收敛。未来运行义务不能承接尚未确定的接口或依赖。
