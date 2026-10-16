@@ -57,4 +57,4 @@ Owner 实际生成代码与五个手写 Lean 引理已经编译，覆盖取消 f
 - required 拒绝 `artifacts/formal/runs/20261016T224252Z-8293776e/receipt.json` 与 `artifacts/group-stop-formal-run.log`；feature 拒绝在 `artifacts/group-stop-feature-check.log`、`artifacts/group-stop-feature-run.log`。
 - 提交及远端身份另存同聚合目录 `commit-binding.json`；源码与暂存 Git blob 全量一致才提交，成功推送后才回读并登记精确主题分支。
 
-本批已提交本地独立主题分支；推送被自动审批拦截，原因是本次用户消息尚未明确授权向具体 GitHub 远端发送源码和验证材料。远端状态未更改，待用户确认两个精确仓库/主题分支后推送回读。不合并 main、不发布镜像、不操作硬件、不同步 Linear。M07/T00、M14/T00 在另一工作线并行且保持未完成，完整生态最终范围不缩减；当前功能仅以直接相关审计为前置。
+本批首次推送被自动审批拦截，未执行外传；用户随后明确批准两个仓库和主题分支。system `feat/shared-group-stop@0c082cbea71bc50d578eb1c903ab5874dbeba50c` 与 build `docs/shared-group-stop@a23f228b5ee9f91489b43494db9e43fb39e673d6` 均已推送并回读精确远端 ref。本条补记继续保存到同一已授权协调分支。不合并 main、不发布镜像、不操作硬件、不同步 Linear。M07/T00、M14/T00 在另一工作线并行且保持未完成，完整生态最终范围不缩减；当前功能仅以直接相关审计为前置。

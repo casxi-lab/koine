@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-16（America/Los_Angeles）；[共享线程组故障与整组取消](../history/system/2026-10-16-shared-group-stop.md) 已完成实际入口接线与最终 52 次 QEMU、1,024 项 Rust 回归；5 个实际 Owner 辅助引理编译通过，15 项父证明义务仍 OPEN，完整 required/feature 门 REJECTED。本批主题分支保存，不授予正式功能或实机验收。内核按功能推进，仅直接相关审计为前置；M07/T00、M14/T00 完整生态审计并行且保持未完成，最新独立审计记录见 [剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#glibc-原生身份与构建选项)。
+- 更新时间：2026-10-16（America/Los_Angeles）；[共享线程组故障与整组取消](../history/system/2026-10-16-shared-group-stop.md) 已完成实际入口接线与最终 52 次 QEMU、1,024 项 Rust 回归；5 个实际 Owner 辅助引理编译通过，15 项父证明义务仍 OPEN，完整 required/feature 门 REJECTED。本批两个主题分支经明确批准推送并回读，不授予正式功能或实机验收。内核按功能推进，仅直接相关审计为前置；M07/T00、M14/T00 完整生态审计并行且保持未完成，最新独立审计记录见 [剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#glibc-原生身份与构建选项)。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
@@ -117,7 +117,7 @@
 
 ## 当前检查点
 
-system `0c082cbea71bc50d578eb1c903ab5874dbeba50c` 保存 [共享组故障／取消实现与证明缺口](../history/system/2026-10-16-shared-group-stop.md)：52 次 QEMU、1,024 Rust 与直接相关检查通过；五个真实 Owner 辅助引理通过，15 项父义务及 required/feature 门仍开放。提交/推送不表示形式化准入或 M08 结案。
+system `0c082cbea71bc50d578eb1c903ab5874dbeba50c` 保存 [共享组故障／取消实现与证明缺口](../history/system/2026-10-16-shared-group-stop.md)：52 次 QEMU、1,024 Rust 与直接相关检查通过；五个真实 Owner 辅助引理通过，15 项父义务及 required/feature 门仍开放。system 与协调主题分支已推送回读；不表示形式化准入或 M08 结案。
 
 system `e69ec28` 已完成并推送[本批审计增量](../history/system/2026-10-13-queue-context-resolver-audits.md)：实际离线解析、来源与契约核验通过；2,114 项完整 Python 回归保留两项既有错误，1,286 项输入与提交绑定一致。仅审计工具与记录变化，未开启新的运行时、多核或实机范围。
 
