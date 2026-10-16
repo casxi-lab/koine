@@ -52,3 +52,5 @@
 ## 首个端到端实例
 
 [SYS-WAIT-001：对象等待功能](../proposals/object-wait.md) 用实际 Thread 初始化、snapshot/apply、身份查找和 ObjectPool begin/complete/take 跑通本流程。REF-01–07 的引用目标 required 接入是工程前置；它不是等待 wrapper 的替代证明。共享等待注册表、调度唤醒、全对象生命周期、SMP、硬件与二进制仍按各自 V 任务推进。
+
+[共享线程组停止提案](../proposals/shared-group-stop.md) 将整组故障/取消的真实捕获、预算和回收纳入独立功能契约。

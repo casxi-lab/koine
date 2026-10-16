@@ -1,0 +1,27 @@
+# SYS-GROUP-STOP-001：共享线程组故障与整组取消
+
+- 稳定提案 ID / 规格版本：`SYS-GROUP-STOP-001` / 1。
+- 责任仓库：casxi-system；QEMU virt、Cortex-A76、固定拓扑 1/2/4 核、同地址空间线程。
+- 对应能力：CAP-23；功能 `system/M08/T00`、`system/M08/T02`、`system/M08/T03`；证明 `system/V00/T05`、`system/V03`、`system/V06/T01–T02`。
+- 需求依据：进程隔离、整组终止、跨核累计预算与安全回收；普通兄弟线程退出仍保留其他线程运行。
+- 提案工作状态：IN PROGRESS；执行与验收事实只在项目页和证据记录维护。
+
+## 需求与独立契约
+
+system 的 `verification/group-stop/contract.md` 是本功能独立契约与实际入口义务的权威位置；GS-01–07 分别要求：关闭准入与首次原因保持、全部线程状态与等待处理、精确停止通知、真实捕获与一次预算结算、捕获后通知竞争、全核失效后安全回收，以及原生故障/取消运行验证。
+
+正例为同一进程至少两个运行中线程：一个发生真实 EL0 故障或控制者发起整组取消，兄弟线程由中断返回，累计预算结算后全部停止并回收。单核另验 Ready 成员，不伪称同时运行。反例包括权限不足、旧代次、重复结算、异常捕获后才发布通知、等待未排空、缺失 CPU 确认与重复回收。所有允许的 Ready/Blocked/Running/Stopping/已捕获未结算状态均在输入域，不通过收窄前提消除竞争。
+
+## 直接相关审计和实现边界
+
+只把线程生命周期、等待、共享 owner/锁序、原子发布、CONTROL 权限、预算和回收路径的审查作为前置。M07/T00、M14/T00 的完整生态审计在另一工作线继续保持未完成，不阻塞无关内核功能；完整生态最终范围不缩减。
+
+实际入口包含 `Manager::cancel_group_fixed/complete_fixed/settle_fixed`、ObjectPool 终止/静止、原生 `parallel::complete`、停止邮箱、IRQ/context switch 和 staged retirement。状态变更由共享事务串行化；硬件执行与中断通知不持有 Manager 借用。请求不释放活跃 CPU/预算/栈；真实返回后才结算，最后全核失效和引用排空后 scrub/释放。
+
+## 证明和运行验证
+
+初始化、状态保持、权限检查、生命周期、预算、通知和回收须连接真实调用者。未证明软件依赖保持 OPEN，不能改列 TCB。现有 required 证明保留；新增目标/范围需独立审查策略迁移，不刷新遗留快照绕过。真实生产 Rust 提取、独立规格精化、有效源码负例、完整 required 与 feature gate 共同构成证明门。
+
+适用普通验证包括实际方法的线程状态/竞争/拒绝回归、全部 Rust library、目标构建、协议反例、原生 QEMU 1/2/4 核 single/multi TCG 故障/取消、普通共享线程退出与既有停止/回收回归。QEMU 必须保留缺少确认时拒绝回收及回收后 timer/idle/UART 检查。Pi 5、最坏时间界和弱内存证明独立列界，不从 QEMU 推定。
+
+发现生产错误按契约修复；工具错误在工具边界修复。原始日志属于 system `artifacts/`；当前状态见 [System 项目页](../../progress/projects/system.md)。
