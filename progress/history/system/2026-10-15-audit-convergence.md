@@ -81,8 +81,17 @@
 - **59 项 Python 回归、11 项适用集成检查 PASS**；既有 **18 个 ABI 与 19 个导出宿主用例 PASS**。新增反例覆盖漏包、漏内嵌出处、丢失 Unicode 附加条款、错误开启 lexical 特性、生成模板无声明、原始声明变化、越界摘录和虚报发行完成；初次测试发现缺少声明时抛出 StopIteration，已改为明确拒绝并重验。
 - 最终集成收据：system 相对路径 `artifacts/libc-attribution-integration/20261016T044018.188423Z/summary.json`，SHA-256 `bf0c09f0976ff39ace261f42879a04ebeb0ba9046bb14b1d1b0be2f0cbf4bcb0`；同目录提交绑定为 **1,371 个输入 PASS**。两组宿主收据分别为 `artifacts/libc-abi-qualification/20261016T044018.188045Z/summary.json` 和 `artifacts/libc-exports-qualification/20261016T044018.188411Z/summary.json`。没有原生生态构建／执行或新形式化验收。
 
+## 原生文件 ABI 与时间戳定义
+
+- system 提交 `848eebd9285534a6e9bda9e3537bf236ca2946ff` 已推送至 `docs/audit-closure` 并回读一致。原生 AArch64 LP64 的 `stat`、`dirent`、`statvfs` 三项替换已有字段类型／偏移／对齐、默认／POSIX／GNU／64 位可见性及六组具名正反验收契约；状态由 AUDIT_OPEN 收敛为 **SPECIFIED_NOT_RUN**。其余 21 项头替换、9 组 ABI 继续开放，父 generic-header／kernel-ABI 义务没有关闭。
+- 契约规定文件元数据保留 64 位身份／link count 和纳秒时间；明确 `statx_generic.c` 的 nlink／blksize 窄化风险及原生 EOVERFLOW／输出不变要求。目录记录必须支持超过 255 字节的名称，固定 d_name 数组只约束旧 `_r` 接口；补齐可变记录上界、游标代际、描述符归属与清理。Linux FUSE 长目录测试需要原生可注入提供者，兼容符号是否存在由真实 dlvsym 结果决定，不能略过对应断言。
+- `statvfs.f_fsid` 定为 unsigned long，与 st_dev／statfs 双 32 位身份对应；补齐上游测试要求的 `f_type`，保留真实路径参数。statfs 的块数按 statvfs.f_frsize 计，单独核对统计单位与建议传输大小。`UTIME_NOW=-1L`、`UTIME_OMIT=-2L` 与 Rust c_long 及权限／原子更新时间契约绑定，libc 最低对应中的时间戳定义已规定；errno、ioctl 和栈／TLS 三类定义仍未知。
+- **819 项 Python 回归、33 项适用集成检查 PASS**；新增独立 AArch64 C/C++ 声明资格 **23 个用例 PASS（12 正常／11 拒绝）**，含窄 link count、聚合 fsid、窄目录名、cookie 符号性、缺失纳秒／f_type、错误哨兵类型及可见性反例。23 个本地文档链接／锚点和空白检查通过。父级清单首次遗漏两个新夹具时，关联回归明确失败；补齐后重验通过，未放宽规则。
+- 最终集成收据：system 相对路径 `artifacts/file-abi-integration/20261016T050755.788702Z/summary.json`，SHA-256 `5f74f36819d4e3498e23de5bbbabbf9d233a71cdc10c38933e15f6bca70ff109`；同目录提交绑定为 **1,373 个输入 PASS**。声明资格收据为 `artifacts/glibc-file-abi/20261016T050846.482456Z/summary.json`。固定源证据涵盖 glibc 消费者／测试与 CPython 配置、posixmodule、test_os；源归档核验通过。
+- 声明资格只验证拟定布局及反例，未使用已安装 Casxi glibc 头、未构建或运行原生服务，不是原生 ctest／CPython 验收。原生头与适配器实现、完整 libc 对应、Linux 兼容转换及六组目标运行仍 NOT_RUN。M07/T00、M14/T00、发行和完整形式化均未结案；既有两项形式化适配错误不变。
+
 ## 剩余范围
 
-M07/T00、M14/T00 均未关闭。Rust libc ABI 方法的最低 323 名称对应已固定；独立导出／字段／类型闭包工具已通过宿主资格，检查器／模板来源归属已规定，继续补齐实际原生上下文与逐项覆盖计划、可运行的合法值补充验收，并收敛阻碍对应的 errno、ioctl、栈／TLS 与时间戳定义。M07 还须收敛 24 项头替换的 10 组 ABI、详细调度契约，以及完整配置／bootstrap／来源与许可、系统环境和接口测试对应。M14 的 44 个平台条件模块须逐分支处置，81 个原生扩展行及 118 个平台消费者的完整语义／依赖闭包仍需对照已有审查逐项补齐，不能把这些总行数理解为全部未经审查。包安装／构建后端、数据／信任输入、Lean 原生提供者及测试依赖也仍开放。
+M07/T00、M14/T00 均未关闭。Rust libc ABI 方法的最低 323 名称对应已固定；独立导出／字段／类型闭包工具已通过宿主资格，检查器／模板来源归属已规定，继续补齐实际原生上下文与逐项覆盖计划、可运行的合法值补充验收，并收敛阻碍对应的 errno、ioctl、栈／TLS 定义。文件布局与时间戳契约已规定，实际实现／目标运行仍未验。M07 还须收敛其余 21 项头替换的 9 组 ABI、详细调度契约，以及完整配置／bootstrap／来源与许可、系统环境和接口测试对应。M14 的 44 个平台条件模块须逐分支处置，81 个原生扩展行及 118 个平台消费者的完整语义／依赖闭包仍需对照已有审查逐项补齐，不能把这些总行数理解为全部未经审查。包安装／构建后端、数据／信任输入、Lean 原生提供者及测试依赖也仍开放。
 
-后续目标构建和执行继续为 NOT_RUN。未来执行义务不能承接尚未确定的接口、依赖或许可证；上述九批均未授予整个 T00、完整形式化或原生生态验收。
+后续目标构建和执行继续为 NOT_RUN。未来执行义务不能承接尚未确定的接口、依赖或许可证；上述十批均未授予整个 T00、完整形式化或原生生态验收。
