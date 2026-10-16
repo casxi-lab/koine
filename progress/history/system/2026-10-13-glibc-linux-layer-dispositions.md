@@ -12,6 +12,8 @@
 
 ## 决策
 
+后续：用户已选择五项 Linux 接口缺失、库级 robust 回退、每线程亲和性和原生实时策略；本节保留当时建议，最终选择与复核修正见 [决定与修正](2026-10-15-glibc-linux-layer-decisions.md)。仅记录选择不足以关闭通用头复核或调度语义父义务。
+
 本批提出 9 项待决（见上），尚未决定；建议值：五个 Linux 专有接口初始均报告缺失（CPython selectors 回退 poll，os 模块相应函数不可用，nscd 不启用 epoll／inotify）；robust 互斥初始不支持并显式返回 ENOTSUP；亲和性初始仅接受全核集、其他掩码返回 EINVAL；调度策略初始仅 SCHED_OTHER、其他策略返回 ENOTSUP。
 
 ## 验证与发布
