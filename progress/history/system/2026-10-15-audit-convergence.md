@@ -100,8 +100,18 @@
 - 最终集成收据：system 相对路径 `artifacts/errno-abi-integration/20261016T054358.599458Z/summary.json`，SHA-256 `be322b77c7dc9588bde695ba9a7326c2728282f1693f4be5a105338a1b1e91f5`；同目录提交绑定 **1,382 个输入 PASS**。errno 资格收据为 `artifacts/glibc-errno-qualification/20261016T054112.774185Z/summary.json`。夹具附带固定 UAPI 原始 GPL-2.0 与 Linux-syscall-note 文本并逐字节核对；完整发行审批仍为 false。
 - 声明与来源检查不等同安装后的 Casxi 头、实际 native libc／Rust／CPython 运行，也不等同线程／loader 验收。M07/T00、M14/T00、完整形式化和发行继续未结案；既有两项形式化适配错误不变。
 
+## 原生 ioctl、终端与接口控制 ABI
+
+- system 提交 `97e0d11da38eabeae61609cc8fc110f899821667` 已推送至 `docs/audit-closure` 并回读一致。41 个原生请求、61 个公开常量／别名／掩码、7 种布局及六组正反验收已规定；paired ioctl 两项头替换由 AUDIT_OPEN 收敛为 **SPECIFIED_NOT_RUN**。其余 19 项头替换的 8 组 ABI 继续开放；libc 最低对应中仅剩栈／TLS 定义未定。
+- 固定三个归档、59 个源成员。保留 unsigned long 请求宽度，明确无第三参数、scalar int 与指针三类调用，禁止无条件 va_arg、64 位请求高位截断与 Linux 编号透传。FIOCLEX 按 fd、FIONBIO 按共享打开描述符生效；safe-copy、权限／代际、取消与已提交操作不得被 CPython EINTR 重试重复执行均有契约。
+- 规定 GNU termios／net-if 布局、MIN/TIME、窗口像素、作业控制、PTY 命名／最后引用挂断、packet mode 与物理设备能力边界。固定 glibc 尚缺 POSIX.1-2024 窗口函数，明确原生声明／wrapper 责任；信号等其他 ABI 未被连带关闭。
+- 源审查确认 GNU getifaddrs 仅 IPv4、广播失败分支和空集清理存在缺陷，__ifreq 使用 realloc 后的旧指针且无法区分空集与错误；原生替换、internal int 返回值及两个消费者适配均已规定，resolver 的 shrink/assert 路径也需修复。openpty 忽略配置失败、login_tty 忽略部分 session／dup 失败，均要求原生检查和失败清理。机械 GENERIC_C_REUSED 统计保留为候选，不再误作语义准入。
+- **838 项 Python 回归、38 项适用集成检查 PASS**；独立 AArch64 声明资格 **20 个用例 PASS（8 正常／12 拒绝）**，使用 C11／C++17、GNU／POSIX 视图、私有声明与固定上游布局参考。反例覆盖错误布局／类型／请求／可见性／可变参数；本批 46 个本地文档链接（含 2 个锚点）及空白检查通过。
+- 最终集成收据：system 相对路径 `artifacts/ioctl-abi-integration/20261016T062101.284469Z/summary.json`，SHA-256 `025cb1c13f5e72e65335b3bc09a36ec5b5ea5055b43cc257c793bafce90b7c04`；同目录提交绑定 **1,389 个输入 PASS**。声明资格收据为 `artifacts/glibc-ioctl-qualification/20261016T062137.850087Z/summary.json`。源码哈希与审计父子绑定通过；没有 installed sysroot、原生 libc／Rust／CPython、服务行为或 Linux 兼容执行结论。
+- M07/T00、M14/T00、发行和完整形式化继续未结案；M08/T00 既有本地源范围不变，既有两项形式化适配错误仍开放。
+
 ## 剩余范围
 
-M07/T00、M14/T00 均未关闭。Rust libc ABI 方法的最低 323 名称对应已固定；独立导出／字段／类型闭包工具已通过宿主资格，检查器／模板来源归属已规定，继续补齐实际原生上下文与逐项覆盖计划、可运行的合法值补充验收，并收敛阻碍对应的 ioctl、栈／TLS 定义。errno、文件布局与时间戳契约已规定，实际实现／目标运行仍未验。M07 还须收敛其余 21 项头替换的 9 组 ABI、详细调度契约，以及完整配置／bootstrap／来源与许可、系统环境和接口测试对应。M14 的 44 个平台条件模块须逐分支处置，81 个原生扩展行及 118 个平台消费者的完整语义／依赖闭包仍需对照已有审查逐项补齐，不能把这些总行数理解为全部未经审查。包安装／构建后端、数据／信任输入、Lean 原生提供者及测试依赖也仍开放。
+M07/T00、M14/T00 均未关闭。Rust libc ABI 方法的最低 323 名称对应已固定；独立导出／字段／类型闭包工具已通过宿主资格，检查器／模板来源归属已规定，继续补齐实际原生上下文与逐项覆盖计划、可运行的合法值补充验收，并收敛阻碍对应的栈／TLS 定义。ioctl、errno、文件布局与时间戳契约已规定，实际实现／目标运行仍未验。M07 还须收敛其余 19 项头替换的 8 组 ABI、详细调度契约，以及完整配置／bootstrap／来源与许可、系统环境和接口测试对应。M14 的 44 个平台条件模块须逐分支处置，81 个原生扩展行及 118 个平台消费者的完整语义／依赖闭包仍需对照已有审查逐项补齐，不能把这些总行数理解为全部未经审查。包安装／构建后端、数据／信任输入、Lean 原生提供者及测试依赖也仍开放。
 
-后续目标构建和执行继续为 NOT_RUN。未来执行义务不能承接尚未确定的接口、依赖或许可证；上述十一批均未授予整个 T00、完整形式化或原生生态验收。
+后续目标构建和执行继续为 NOT_RUN。未来执行义务不能承接尚未确定的接口、依赖或许可证；上述十二批均未授予整个 T00、完整形式化或原生生态验收。
