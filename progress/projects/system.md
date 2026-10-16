@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-16（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md)已完成二十二批，最新为调度／亲和性契约交接：system `docs/audit-closure@84fd342` 已推送回读；64 个源成员、十九组行为和十一组原生验收已规定，调度及上层线程系统调用处置为 SPECIFIED_NOT_RUN。22 个资格用例、862 项回归／52 项联检 PASS，1,417 个输入绑定最终提交。58 行通用头及 24 项替换保持已规定；完整 libc 对应、运行时配置／许可／环境和引擎依赖仍开放。M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED；M08/T00 既有本地范围不变，没有新的原生生态构建／运行、发行或完整形式化验收，既有两项形式化适配错误仍开放。
+- 更新时间：2026-10-16（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md)已完成二十三批，最新为 libc 实际配置采集与 bootstrap／extra_traits 源码适配：system `docs/audit-closure@ac30a44` 已推送回读；采集源码／feature／目标／生成输入／编译器资源，拒绝 Rustdoc 文档分支替代真实接口和未绑定依赖，真实 bootstrap 提供者与最小修补已资格验证。20 个资格场景、875 项回归／54 项联检 PASS，1,424 个输入绑定最终提交。58 行通用头、24 项替换及调度契约保持已规定；完整 libc 对应、运行时配置／许可／环境和引擎依赖仍开放。M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED；M08/T00 既有本地范围不变，没有新的原生生态构建／运行、发行或完整形式化验收，既有两项形式化适配错误仍开放。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
