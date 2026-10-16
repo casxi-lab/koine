@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-15（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md)已完成六批，最新为 libc ABI 检查工具资格：system `docs/audit-closure@15f158d` 已推送回读，52 项回归／10 项联检和 15 个真实宿主资格用例 PASS，1,364 个输入绑定最终提交。已修复上游检查器仅比较地址的签名漏检；原生 libc ABI 覆盖／补充验收／产物归属、24 项头替换 ABI、调度及完整引擎依赖仍开放。M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED，M08/T00 既有本地范围不变；没有新的原生运行时构建／目标运行或完整形式化验收，既有两项形式化适配错误仍开放。
+- 更新时间：2026-10-15（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md)已完成七批，最新为 libc ABI 最低符号集对应：system `docs/audit-closure@b05a4f4` 已推送回读，323 名称／324 命名空间条目对应 27 个头和 11 类检查方法；56 项回归／10 项联检及 18 个宿主资格用例 PASS，1,366 个输入绑定最终提交。完整原生 libc 导出覆盖／补充验收／产物归属、errno／ioctl／栈与时间戳定义、其余头文件 ABI、调度及引擎依赖仍开放。M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED；M08/T00 既有本地范围不变，没有新的原生运行时构建／目标运行或完整形式化验收，既有两项形式化适配错误仍开放。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
