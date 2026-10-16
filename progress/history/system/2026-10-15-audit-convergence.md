@@ -72,8 +72,17 @@
 - 最终集成收据：system 相对路径 `artifacts/libc-export-integration/20261016T042528.054888Z/summary.json`，SHA-256 `4c8ec70c4c63156a32119e62544d9a43d9633c91e68de60e43a8b6b9edc51670`；同目录提交绑定为 **1,369 个输入 PASS**。导出宿主收据为 `artifacts/libc-exports-qualification/20261016T042528.054878Z/summary.json`。首次压力检查的 crate-name 不匹配失败保留，修正后最终验证通过。
 - `EXPORT_INVENTORY_ONLY`／`COVERAGE_LINKS_ONLY` 只证明抽取与关联检查。实际原生源码／工具／cfg／extern 身份捕获、逐项投影语义审阅和补充验收仍须完成；工具不会凭 Rustdoc JSON 声称输入已认证。三个 libc ABI 审计缺口和两项 T00 仍开放，没有新的原生运行、发行许可或完整形式化验收。
 
+## libc 检查器与生成材料来源归属
+
+- system 提交 `669df647965ed8d3195b3aacdd815e4e2a28511c` 已推送至 `docs/audit-closure` 并回读一致。25 个固定 BUILD 包逐项记录许可选择、生成／运行角色；MIT 选项之外，unicode-ident 的固定 Unicode 17 表还须保留 Unicode-3.0 声明。
+- 11 类内嵌／派生／生成材料绑定 118 个源码成员。逐项处理 Askama 的 once_map API 来源、proc-macro2 的条件 literal-escaper、Zmij 固定 C++ 移植、Rust 派生工具片段、Windows 条件模块、未选中的 lexical／基准／文档材料，以及 host 宏生成代码和 ctest C/Rust 模板。三个原始归档仅为来源证据，不扩张 25 包 Cargo 构建图。
+- 新增 BUILD 与生成测试源码两份声明文件，由固定归档逐字节重建并核对；保留原始作者及权限文本。生成测试中的 substantial ctest 模板代码具有明确归属；原生头、内联／宏、CRT／libc、Rust／编译器运行库、SDK 和项目源码分别保留自身提供者责任，不能用 MIT 模板声明替代。
+- `selected-output-attribution` 从 AUDIT_OPEN 改为 **SPECIFIED_NOT_RUN**：关闭所选检查器／模板材料的来源与归属方案未知项，实际发行物的对象／链接图与声明核验仍 NOT_RUN，distribution_approval 仍为 false。libc ABI 方法还剩原生完整覆盖及合法值补充验收两项开放；父运行时／编译器发行审计未因此结案。
+- **59 项 Python 回归、11 项适用集成检查 PASS**；既有 **18 个 ABI 与 19 个导出宿主用例 PASS**。新增反例覆盖漏包、漏内嵌出处、丢失 Unicode 附加条款、错误开启 lexical 特性、生成模板无声明、原始声明变化、越界摘录和虚报发行完成；初次测试发现缺少声明时抛出 StopIteration，已改为明确拒绝并重验。
+- 最终集成收据：system 相对路径 `artifacts/libc-attribution-integration/20261016T044018.188423Z/summary.json`，SHA-256 `bf0c09f0976ff39ace261f42879a04ebeb0ba9046bb14b1d1b0be2f0cbf4bcb0`；同目录提交绑定为 **1,371 个输入 PASS**。两组宿主收据分别为 `artifacts/libc-abi-qualification/20261016T044018.188045Z/summary.json` 和 `artifacts/libc-exports-qualification/20261016T044018.188411Z/summary.json`。没有原生生态构建／执行或新形式化验收。
+
 ## 剩余范围
 
-M07/T00、M14/T00 均未关闭。Rust libc ABI 方法的最低 323 名称对应已固定；独立导出／字段／类型闭包工具已通过宿主资格，继续补齐实际原生上下文与逐项覆盖计划、可运行的合法值补充验收及选中产物许可归属，并收敛阻碍对应的 errno、ioctl、栈／TLS 与时间戳定义。M07 还须收敛 24 项头替换的 10 组 ABI、详细调度契约，以及完整配置／bootstrap／来源与许可、系统环境和接口测试对应。M14 的 44 个平台条件模块须逐分支处置，81 个原生扩展行及 118 个平台消费者的完整语义／依赖闭包仍需对照已有审查逐项补齐，不能把这些总行数理解为全部未经审查。包安装／构建后端、数据／信任输入、Lean 原生提供者及测试依赖也仍开放。
+M07/T00、M14/T00 均未关闭。Rust libc ABI 方法的最低 323 名称对应已固定；独立导出／字段／类型闭包工具已通过宿主资格，检查器／模板来源归属已规定，继续补齐实际原生上下文与逐项覆盖计划、可运行的合法值补充验收，并收敛阻碍对应的 errno、ioctl、栈／TLS 与时间戳定义。M07 还须收敛 24 项头替换的 10 组 ABI、详细调度契约，以及完整配置／bootstrap／来源与许可、系统环境和接口测试对应。M14 的 44 个平台条件模块须逐分支处置，81 个原生扩展行及 118 个平台消费者的完整语义／依赖闭包仍需对照已有审查逐项补齐，不能把这些总行数理解为全部未经审查。包安装／构建后端、数据／信任输入、Lean 原生提供者及测试依赖也仍开放。
 
-后续目标构建和执行继续为 NOT_RUN。未来执行义务不能承接尚未确定的接口、依赖或许可证；上述八批均未授予整个 T00、完整形式化或原生生态验收。
+后续目标构建和执行继续为 NOT_RUN。未来执行义务不能承接尚未确定的接口、依赖或许可证；上述九批均未授予整个 T00、完整形式化或原生生态验收。
