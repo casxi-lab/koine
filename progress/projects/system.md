@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-16（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#glibc-原生身份与构建选项)已完成四十一批，最新为 glibc 原生身份与构建选项：system `docs/audit-closure@d1e5898` 已推送回读。ABI 常量与 16 项配置选择已有九组正反验收，均为 SPECIFIED_NOT_RUN；135 个来源／209 个锚点核验、53 项回归／14 项集成检查及六项宿主生成器检查 PASS，1,487 个输入绑定最终提交。平台数据、完整配置／依赖／许可／接口与生态环境仍开放。Python 48/289 已对应、241 行未映射；M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED。原生 configure／构建／运行 NOT_RUN；没有新增内核实现，M08/T00 既有范围及形式化边界不变。
+- 更新时间：2026-10-16（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#ctypes-整体模块源码与测试对应)已完成四十二批，最新为 `_ctypes` 整体模块源码／配置／测试对应：system `docs/audit-closure@0b892d1` 已推送回读。复用 28 组语义责任，核验 101 个来源输入、六配置及 539 个测试体／624 个选择入口；325 项回归／21 项集成检查 PASS，1,494 个输入绑定最终提交。Python 49/289 已对应、240 行未映射；共享提供者、完整配置／依赖／许可与生态环境仍开放，M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED。原生 configure／构建／运行 NOT_RUN；没有新增内核实现，M08/T00 既有范围及形式化边界不变。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
