@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-16（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md)已完成三十五批，最新为 libffi 两族派生宏来源与通知要求：system `docs/audit-closure@1cd0b72` 已推送回读。十二份历史来源／许可材料绑定，七份通知生成；95 项回归／18 项联检 PASS，1,462 个输入绑定最终提交，十项正例、二十一项反例、四项对照通过。完整 ctypes／共享宿主工具闭包及原生输出／执行仍开放。最低 libc 字段、58 行通用头、24 项替换及详细调度契约保持已规定。Python 47/289 已对应、242 行未映射；完整 ABI、配置／许可／环境、引擎共享依赖及包安装仍开放。M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED；M08/T00 既有本地范围和两项既有形式化适配错误不变。
+- 更新时间：2026-10-16（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md)已完成三十六批，最新为 ctypes 初始化空间与加载失败清理：system `docs/audit-closure@c169ef5` 已推送回读。两种宿主构建各九项检查、七项反例、一项对照通过；60 项回归／8 项集成检查 PASS，1,466 个输入绑定最终提交。完整 ctypes／共享宿主工具闭包及原生输出／执行仍开放。最低 libc 字段、58 行通用头、24 项替换及详细调度契约保持已规定。Python 47/289 已对应、242 行未映射；完整 ABI、配置／许可／环境、引擎共享依赖及包安装仍开放。M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED；M08/T00 既有本地范围和两项既有形式化适配错误不变。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
