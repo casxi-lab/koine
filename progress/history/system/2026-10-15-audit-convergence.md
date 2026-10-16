@@ -28,6 +28,14 @@
 - **44 项测试、7 项适用检查 PASS**，包含新增错误 gitlink/归档、混用应用 LLVM、漏掉版本/许可证输入的拒绝；固定归档和父运行时契约联检通过，1,347 个输入绑定最终提交 PASS。
 - 最终收据：system 相对路径 `artifacts/rust-llvm-identity-integration/20261016T015228.457235Z/summary.json`，SHA-256 `9f0f241f2daa4c8ac625d097fc734be72724218484b4672bb6245975236075f1`。没有编译器重建或目标执行；应用 C/C++ LLVM 23.1.3 保持独立，跨版本 bitcode/LTO 仍排除。
 
+## 七项标准库补充验收选择
+
+- system 提交 `5f88813850c5d5336ba4e6c0740bb67665df000b` 已推送回读；为没有绑定独立上游测试的七个模块增加具名原生验收夹具与运行说明，没有改变模块分类或语义审计状态。
+- `_overlapped`、`_scproxy`、`nt` 验收外来平台扩展确实不存在；`_aix_support` 验收纯辅助模块可导入且 Casxi 配置不调用 AIX 分支；`this`、`antigravity` 验收固定输出和可拦截副作用。`turtledemo` 分开验收导入与真实 Tk 查看器的加载、绘图、清空、停止和销毁。GUI 验收不能用无显示环境的跳过替代。
+- `untested-modules` 从 AUDIT_OPEN 改为 SPECIFIED_NOT_RUN，仅关闭验收选择未知项。所有七项原生执行仍 NOT_RUN；夹具拒绝非 Casxi、错误版本或非隔离解释器，目标启动器另绑定真实构建身份。
+- **802 项测试、30 项适用集成检查 PASS**；1,349 个输入绑定最终提交 PASS。新增反例拒绝遗漏模块、虚报执行、漏掉 Tk 生命周期与夹具漂移。
+- 最终收据：system 相对路径 `artifacts/python-uncovered-integration/20261016T020030.113370Z/summary.json`，SHA-256 `7cd1306b5e9d2b48dd2bf5aab28c3d801c0fa85505ac94dc7a68480672d95f87`；同目录有提交绑定收据。没有原生解释器或 GUI 执行，M14 平台分支、原生扩展及完整依赖审计仍开放。
+
 ## 剩余范围
 
 M07/T00、M14/T00 均未关闭。58 项候选已完成这一层来源/定义复核，24 项替换 ABI 与详细调度契约仍待确定；运行时和 Python 配置、来源/许可证及测试对应继续收敛。未来运行义务不能承接尚未确定的接口或依赖。
