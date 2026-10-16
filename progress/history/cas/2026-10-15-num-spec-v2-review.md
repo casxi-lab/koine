@@ -53,3 +53,12 @@
 - 提案计费一行的理由措辞，以及版本 1 作为特例时每步计费 $n$ 与 $n+1$ 次的差别。
 - `expOutcome` 合并端点后由代码向外舍入，可在文档中说明舍入由 `Ball.mem_round` 保持包含性。
 - `sumSeries_encloses` 与 `sumSeries_encloses_interval` 的前提可只要求 $n \lt \mathit{maximum}$，这是加强。
+
+## 通过
+
+审查要求的 6 项修改都已完成：
+
+- 第 3–5 项随本仓库 PR #35 合并。
+- 第 1、2、6 项由 casxi-cas 的两个规格提交 `edf0b93`、`a7ac091` 交付，随 [PR #43](https://github.com/erthoaers/casxi-cas/pull/43) 合并。新增的见证只补充、不改动已有陈述，并经一名独立代理复核接受，复核提出的 4 个小问题已在第二个提交中修正。
+
+CAS-NUM-001 规格版本 2 的语义审查据此记为通过，之后才进行 cas/0.5/F03/T01 的实现评审，执行记录见 [通用级数求和器、注册表的数值分派与消元骨架](2026-10-15-series-summer-dispatch-and-elimination.md)。
