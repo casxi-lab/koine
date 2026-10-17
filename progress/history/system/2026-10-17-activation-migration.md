@@ -45,6 +45,16 @@
 
 独立证据位于 `artifacts/activation-migration/20261017/pilot-llbc-flag/`，保留 before／after 日志和输入哈希及 `commit-binding.json`，未覆盖本批原始收据。新提交逐项核对了既有五组 QEMU 的源码与检查器输入，全部仍相同；它没有修改内核或工具资格绑定的源码输入，也没有通过重复运行原矩阵扩张结论。
 
+## 激活依赖映射增补
+
+system 提交 `5b557a65e0ab628f6c33e526bc73039753e94d41` 已推送并精确回读 `feat/shared-group-stop`，仅修改 group-stop 的 README 和 obligations.json。原 15 项父义务除新增 child 引用外逐字段不变，GS-01–07 与原有边界亦不变；新增六个 OPEN 子依赖，分别连接实际构造、完整激活入口、派发失败处理、分阶段收据关系、serial 生命周期和旧／新兼容。它们不是新增已注册 target 或证明结果。
+
+独立审查核对真实创建／发布链与实际派发调用：失败撤回保留 reserve 已消耗的 Owner generation；complete 清除 ObjectPool activation 和 CPU 引用后，Fixed 的 Dispatch 及未结算 grant 继续保留；pool-wide activation serial 与 per-owner dispatch counter 不要求数值相等。审查还补充同一 pool 在 reap 后重新创建／准入时必须保持 serial，并明确 reset-on-recreate 的负例意图。
+
+机械检查确认 15 个父项与六个子项全 OPEN、双向引用完整、依赖图无环、所有列出的源路径存在、README 六个本地路径有效及空白检查通过；实际符号对应由独立语义审查确认，不从路径检查推出。旧 OW-13 的固定提交及原契约／证明／实现 blob 均有 SHA-256 绑定。此批不改生产源码、冻结 baseline、正式 targets／policy 或工具资格输入，沿用上一源码候选的运行证据，不新增 Rust／QEMU 或形式化验收。
+
+收据位于 `artifacts/activation-migration/20261017/dependency-map/`：`metadata-check.json` SHA-256 为 `7ce9bb725966b249568c13f0dbfd72ff26622cbef87d42105e40332956036c9f`，`independent-review.json` 为 `aa13cc4020b5b51b295d4afb4e5ec8d43532b3313ccd83099b84d4418ae413b3`；同目录保存检查脚本和精确远端 `commit-binding.json`。提交时独立冷工具构建仍运行于原会话，资格与封存尚未完成；本映射没有将任何未证明软件依赖移入 TCB。
+
 ## 精确证据
 
 以下相对路径均位于 system `shared-group-stop` 工作树：
