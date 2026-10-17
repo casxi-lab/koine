@@ -18,6 +18,12 @@ system 的 `verification/group-stop/contract.md` 是本功能独立契约与实�
 
 实际入口包含 `Manager::cancel_group_fixed/complete_fixed/settle_fixed`、ObjectPool 终止/静止、原生 `parallel::complete`、停止邮箱、IRQ/context switch 和 staged retirement。状态变更由共享事务串行化；硬件执行与中断通知不持有 Manager 借用。请求不释放活跃 CPU/预算/栈；真实返回后才结算，最后全核失效和引用排空后 scrub/释放。
 
+## 激活依赖的显式规格迁移
+
+共享组派发依赖当前每核 Activation 收据。system 的 `verification/group-stop/activation-migration.md` 以 `SYS-ACTIVATION-MIGRATION-001` 独立规定两种实际激活入口的完整输入域、错误优先级、完整拒绝 frame、owner 全 key 校验、0–255 原始 CPU 输入和 serial 耗尽语义。损坏元数据必须普通拒绝，不能 panic；计数耗尽不能重新使用旧 serial。
+
+旧 OW-13 的单一 active 表示与当前行为并不等价，必须版本化替代并另证兼容关系。旧契约、定理、负例和冻结来源保留；当前新入口须在全部可表示输入上证明，再对明确兼容域连接旧规格。初始化、其他 OW/REF 义务继续对真实当前源码重证，不能用历史收据释放新 body，也不能只移动路径或刷新整个 baseline。`quiesce_on`、生命周期保持及原生调用组合仍是独立义务，不从两入口修复推定完成。
+
 ## 证明和运行验证
 
 初始化、状态保持、权限检查、生命周期、预算、通知和回收须连接真实调用者。未证明软件依赖保持 OPEN，不能改列 TCB。现有 required 证明保留；新增目标/范围需独立审查策略迁移，不刷新遗留快照绕过。真实生产 Rust 提取、独立规格精化、有效源码负例、完整 required 与 feature gate 共同构成证明门。

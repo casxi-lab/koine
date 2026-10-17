@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-16（America/Los_Angeles）；[共享线程组故障与整组取消](../history/system/2026-10-16-shared-group-stop.md) 已完成实际入口接线与最终 52 次 QEMU、1,024 项 Rust 回归；5 个实际 Owner 辅助引理编译通过，15 项父证明义务仍 OPEN，完整 required/feature 门 REJECTED。本批两个主题分支经明确批准推送并回读，不授予正式功能或实机验收。内核按功能推进，仅直接相关审计为前置；M07/T00、M14/T00 完整生态审计并行且保持未完成，最新独立审计记录见 [剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#glibc-原生身份与构建选项)。
+- 更新时间：2026-10-17（America/Los_Angeles）；[共享组激活依赖修复](../history/system/2026-10-17-activation-migration.md) 已通过 40 项聚焦／1,064 项完整 Rust 检查和新候选 52 次 QEMU，system 提交已推送并回读。拟议激活规格保留完整输入域并显式区分旧语义；20 份并发绑定有效，15 项父义务及激活精化／兼容证明仍 OPEN。合格工具冷构建进行中，feature 门仍 REJECTED。内核仅以前置核实直接相关审计为门槛；M07/T00、M14/T00 完整生态审计并行且保持未完成，最新独立审计见 [剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#glibc-原生身份与构建选项)。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
@@ -324,7 +324,7 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 
 按 [本阶段收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 推进；本次 [目标校准](../history/system/2026-10-12-scope-calibration.md) 不改变任务状态或已有验收范围。
 
-1. **先闭合当前共享组功能的证明门**：按 [本批记录](../history/system/2026-10-16-shared-group-stop.md) 恢复合格工具与 full-MIR、显式迁移旧激活模型范围，完成实际入口与调用组合、预算、通知、回收及并发/机器层义务，重跑 required/feature 与适用运行矩阵。已有辅助定理和 QEMU 不代替功能准入。每批适用验证后先提交并推送。
+1. **先闭合当前共享组功能的证明门**：按 [激活依赖与验证记录](../history/system/2026-10-17-activation-migration.md) 完成合格工具／full-MIR 的资格与封存、重新提取八组实际根并证明拟议激活规格及旧／新兼容，再显式迁移旧模型范围，完成实际入口与调用组合、预算、通知、回收及并发/机器层义务，重跑 required/feature 与适用运行矩阵。已有辅助定理和 QEMU 不代替功能准入。每批适用验证后先提交并推送。
 2. **完整生态审计并行推进**：M07/T00、M14/T00 由另一工作线按 [有限交付与审阅粒度](../../plans/system.md#t00-审阅粒度与有限交付) 和 [剩余范围](../history/system/2026-10-15-audit-convergence.md#剩余范围) 继续，保持未完成，最终范围不缩减；不作为无关内核功能前置。内核只要求当前功能直接相关的生命周期、等待、同步、权限和回收审查。
 3. 完成 M07/T01 一般静态 ELF／SDK 入口和固定 sysroot，补 Rust 独立重建。沿用已验 CRT、堆、TLS、文件／流与退出，让已有 C/Rust/C++ 消费者通过普通应用路径使用这些能力。
 4. 按 [Go 最小机制前置](../../plans/system.md#go-切片的最小机制前置) 补动态线程创建／join、原子用户等待和 VM 生命周期。已有 [共享组故障／整组取消](../history/system/2026-10-16-shared-group-stop.md) 的运行矩阵通过，先完成剩余正式证明，再接动态路径及共享撤权。E01/E02/E04 以固定操作／交错／失败矩阵补证据，不跨 EL0 持有管理器锁或借用，不让新的有限 profile 替代一般生命周期。
@@ -341,6 +341,8 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 1. 沿用 [SYS-WAIT-001](../../docs/proposals/object-wait.md) 和 [证明驱动开发规范](../../docs/governance/proof-development.md)，已保全取消/超时证据并撤销本轮 CI 改动与阻断；CI/runner 统一留后续且只考虑自托管，不作为当前合并前置。本地 required/feature 验收要求保留，CI 配置与实际运行另行安排。V00/T02 的精确候选 CI/main 与 V00/T04 扩展全门仍需实际验收，不能用已有叶子记录关闭。V06 范围迁移检查器已有本地 metadata 实现，真实 adapter、新增覆盖与完整门尚未验收；既有 V06 COMPLETE 仅指历史等待试点。后续按 [SYS-AUTH-001](../../docs/proposals/object-authority-lifecycle.md) 推进 V00/T05 生命周期，V01/T02 共享等待及 V03/T06 真实共享/IRQ 对应保持各自门；硬件、SMP 与二进制分别验收。
 
 ## 证据索引
+
+- [共享组激活依赖修复与规格迁移](../history/system/2026-10-17-activation-migration.md)：40 项聚焦、1,064 项 Rust、新候选 52 次 QEMU；旧证明保留，正式精化与工具资格继续开放。
 
 - [GNU libc Linux 层头文件与线程库系统调用处置](../history/system/2026-10-13-glibc-linux-layer-dispositions.md)：128 个 Linux 层头文件五类处置、七个占位文件替换、31 处线程库系统调用站点映射与 9 项待决，759 项测试及归档重算。
 - [GNU libc 桩处置](../history/system/2026-10-13-glibc-stub-dispositions.md)：规划 sysdeps 搜索路径、358 桩（355 公开接口）五类处置与族服务对应、复用文件桩依赖、Rust／CPython／POSIX 消费者交叉，独立复核 14 项修正，750／780 项测试及归档重算。
