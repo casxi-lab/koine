@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-17（America/Los_Angeles）；[共享组激活依赖修复](../history/system/2026-10-17-activation-migration.md) 已通过 40 项聚焦／1,064 项完整 Rust 检查和新候选 52 次 QEMU，system 分支已推送并回读。后续[工具资格与当前源码提取](../history/system/2026-10-17-qualified-group-stop-tools.md)已完成：工具封存、五个 Owner helper 与 wait-core 36 项定理通过；REF 旧入口编译失败，完整 required 与 feature 门仍 REJECTED。15 项父义务及六个激活子依赖全部 OPEN，M08 保持未完成。仅以前置核实直接相关审计为门槛；M07/T00、M14/T00 完整生态审计并行且保持未完成，最新独立审计见 [剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#glibc-原生身份与构建选项)。
+- 更新时间：2026-10-17（America/Los_Angeles）；[共享组激活依赖修复](../history/system/2026-10-17-activation-migration.md) 已通过 40 项聚焦／1,064 项完整 Rust 检查和新候选 52 次 QEMU。后续[工具资格与当前源码提取](../history/system/2026-10-17-qualified-group-stop-tools.md)完成封存、五个 Owner helper 与 wait-core 36 项定理；[REF 完整源码重验](../history/system/2026-10-17-reference-source-closure.md)再以当前源码通过 24 项定理、四个真实负控及正式聚合回读，system 修复已推送。新候选完整 required 未重跑，feature 门仍 REJECTED；15 项父义务及六个激活子依赖全部 OPEN，M08 未完成。仅以前置核实直接相关审计为门槛；M07/T00、M14/T00 完整生态审计并行且保持未完成，最新独立审计见 [剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#glibc-原生身份与构建选项)。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
