@@ -90,6 +90,6 @@ CTX-R01 至 CTX-R08 的定义与 `src/context.rs`、`command::execute` 逐行一
 - 一名未参与审查的独立代理复核这 7 项，结论 ACCEPT WITH CHANGES，7 项均已落实且没有被削弱的陈述。它在 Lean 中确认，只被空列表满足的窗口谓词变体、在深度上限处报 `DeadlineExceeded` 的变体都被登记陈述拒绝。它另提出两处措辞不一致，已在 casxi-cas `d956e27` 与本仓库 `908eb1c` 修正。
 - 门：
   - `b306223` 上 `cargo xtask check --slow` 通过，`REQUIRED_TARGETS_VERIFIED`，收据 `20261018T044300Z` 为 `CURRENT`，50 个变异全部被拒绝；
-  - 最终提交只改 Lean 说明文字，合并前在其上重跑完整检查。
+  - 最终提交 `d956e27` 只改 Lean 说明文字，其上重跑 `cargo xtask check --slow` 通过（干净工作树，`REQUIRED_TARGETS_VERIFIED`，收据 `20261018T052225Z` 为 `CURRENT`，50 个变异全部被拒绝），经 [PR #47](https://github.com/erthoaers/casxi-cas/pull/47) 合并为 `f946630`。
 - 审查原始结果（JSON）与探针保存在本机的 casxi-cas 交接产物目录 `handoff/2026-10-16-context-spec/ctx-v3-review/`，不入库。
 - 规格审查至此完成；cas/0.5/V00/T04 仍待 cas/0.5/V01/T03 的实现审查后结案。
