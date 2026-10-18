@@ -51,3 +51,45 @@ CTX-R01 至 CTX-R08 的定义与 `src/context.rs`、`command::execute` 逐行一
 ## 后续
 
 按规范，阻断项的修改是语义变化，需要规格版本 3 并重新审查。版本 3 的设计、实现与重新审查在 casxi-cas `verify/context-spec-v3` 与本仓库 `docs/cas-context-spec-v3` 进行，结果补记在本记录。cas/0.5/V00/T04 在版本 3 通过审查、cas/0.5/V01/T03 完成之前不结案。
+
+## 版本 3 的审查
+
+规格版本 3 在 casxi-cas `verify/context-spec-v3`（[PR #47](https://github.com/erthoaers/casxi-cas/pull/47)）与本仓库 `docs/cas-context-spec-v3` 完成，与版本 2 的差异逐项列在提案的“版本 3 的差异”一节。`Casxi.Spec.Context` 的登记定理由 53 个增至 143 个；版本 1 与版本 2 的陈述均未删除，只有迭代一节的陈述随形状改变，迭代一节以外的陈述逐字不变（由脚本比对）。
+
+### 设计
+
+- CTX-R09 的新形式：在 `Casxi.Spec.Context` 中推广 `iterate`。一次迭代是它依次做的计费与计费都成功后的结论（继续、给出结果或报告方法自身的错误），观测按计费编号；结论只由迭代值决定，这一适用条件写入模块与提案。四条与运行绑定的充要刻画给出各种结局及其结束状态，`characterised_iff` 证明只有 `iterate` 满足它们，因而“把上限报告为错误”“把请求失败报告为自身错误”等变体都违反登记定理。版本 2 的形状是 `Step.ofPure`。
+- 内层上限：同字段例外写入需求，`liftInner` 带同字段标志，`Casxi.Spec.ResultStates.contextState_liftInner` 把标志与选项字段对应。外层边界可以把内层自身错误分类为外层计算的值（`liftInnerWith`），计费失败与上限不受分类影响；按错误种类的规则引用 `Casxi.Spec.ResultStates` 的边界定理。
+- 其余裁定：第二次读时钟、按次计费的读取谓词与限定后的窗口（含夹有取消计费的形式与满足全部前提的见证）、命令与帧的刻画、拒绝种类与见证、规格层的不变量保持、需求例子的见证、`ErrorKind` 的义务 `error-kinds` 与变异、`chargeReadings_clockReadings`、措辞与可信边界的更正、`hinner` 前提的论证、向量模型的 `used_by`。设计以先前被中断的原型 A（推广 `iterate`）为基础；原型 B（经 `Casxi.Spec.ResultStates.Method` 陈述）未采用，因为 `Method` 不建模计费，无法把错误绑定到计费。
+
+### 第一轮再审
+
+- **对象**：casxi-cas `9832d78`，本仓库 `32200d5`；单目标收据 `TARGET_VERIFIED`。
+- **方法**：两名审查者角度不同，互不可见：甲核对需求、代码、提案与范围变更，并用 release 二进制复现运行时行为；乙检查 Lean 的严格性、非空性，并逐个构造变体。复核者逐条反驳两份报告，重新编译全部探针（警告视为错误），并独立核对版本 2 的 14 项裁定。
+- **结论**：规格 REJECT，范围 ACCEPT WITH CHANGES。版本 2 的 14 项裁定全部落实。
+  - 主要意见 1 条：初稿写“内层运行的自身错误保持原样”，与 `trial_domain`、`halt_status`、`matrix_halt`、`defined` 以及 `Casxi.Spec.ResultStates` 矛盾。
+  - 次要意见 8 条：适用条件与库外算子的前提；窗口定理比“不计入”的措辞窄；`clockReadings` 与 `chargeReadings` 无定理联系；“终局”措辞与未标注的减弱；重现的错误种类写错；其他自身上限的形式未引用；可信边界对返回性定理说得过宽；收据不是全量门且未绑定最终的 `models.json`。
+  - 另有 2 条被驳回。
+- **修改**：`3a744a3`、`5ec0e87`。新增 `liftInnerWith` 及其定理，登记夹有取消计费的窗口与命令、帧的轮询引理，在 `context-budget` 证明 `chargeReadings_clockReadings`，其余按裁定改文字与标签。完整检查 `cargo xtask check --slow` 在 `3a744a3` 上通过（`REQUIRED_TARGETS_VERIFIED`，50 个变异全部被拒绝）。
+
+### 第二轮再审
+
+- **对象**：casxi-cas `3a744a3`，本仓库 `5ec0e87`；方法同第一轮，另逐条核对第一轮的裁定。
+- **结论**：规格与范围均 ACCEPT WITH CHANGES。第一轮的全部裁定已落实，没有主要以上的意见，门的收据与提交一致。次要意见 7 条：
+  - 分类规则的种类部分只由 `Casxi.Spec.ResultStates` 陈述而未引用；
+  - 库外算子前提的措辞过严，所附推论不依赖前提；
+  - 余量重置与 63/64 的措辞；
+  - 三个说明文字；
+  - 窗口见证没有陈述定理的前提；
+  - 拒绝的种类只由定义给出；
+  - 提案“已证明的性质”一段未更新。
+
+## 通过
+
+- 第二轮要求的 7 项修改在 casxi-cas `b306223` 与本仓库 `bb6621e` 完成。修改包括：窗口谓词与“不读时钟”的等价，满足全部前提的两个见证，命令、帧、帧成本、临时量与整数的拒绝种类定理，引用 `Casxi.Spec.ResultStates` 形式的分类规则，以及措辞更正。
+- 一名未参与审查的独立代理复核这 7 项，结论 ACCEPT WITH CHANGES，7 项均已落实且没有被削弱的陈述。它在 Lean 中确认，只被空列表满足的窗口谓词变体、在深度上限处报 `DeadlineExceeded` 的变体都被登记陈述拒绝。它另提出两处措辞不一致，已在 casxi-cas `d956e27` 与本仓库 `908eb1c` 修正。
+- 门：
+  - `b306223` 上 `cargo xtask check --slow` 通过，`REQUIRED_TARGETS_VERIFIED`，收据 `20261018T044300Z` 为 `CURRENT`，50 个变异全部被拒绝；
+  - 最终提交 `d956e27` 只改 Lean 说明文字，其上重跑 `cargo xtask check --slow` 通过（干净工作树，`REQUIRED_TARGETS_VERIFIED`，收据 `20261018T052225Z` 为 `CURRENT`，50 个变异全部被拒绝），经 [PR #47](https://github.com/erthoaers/casxi-cas/pull/47) 合并为 `f946630`。
+- 审查原始结果（JSON）与探针保存在本机的 casxi-cas 交接产物目录 `handoff/2026-10-16-context-spec/ctx-v3-review/`，不入库。
+- 规格审查至此完成；cas/0.5/V00/T04 仍待 cas/0.5/V01/T03 的实现审查后结案。

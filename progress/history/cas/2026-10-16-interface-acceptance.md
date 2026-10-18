@@ -31,6 +31,6 @@
 ## 状态与未覆盖项
 
 - cas/0.5/F00/T05 的验收已通过；依赖 cas/0.5/F00/T01 与 cas/0.5/F00/T03 因 cas/0.5/V01/T00 未结案仍为 IN PROGRESS，因此记为 IN PROGRESS / PASS。
-- 设计问题，不属于本次清单：`Error` 没有公开构造函数，crate 外实现 `SparseLinearOperator` 时只能返回库与计费给出的错误，或改写这些错误的字段。是否增加公开构造函数待定。
+- 设计问题，不属于本次清单：`Error` 没有公开构造函数，crate 外实现 `SparseLinearOperator` 时只能返回库与计费给出的错误，或改写这些错误的字段。是否增加公开构造函数待定。（2026-10-17 用户决定增加，见 [`Error` 的公开构造函数](2026-10-17-public-error-constructor.md)。）
 - `Cargo.toml` 的版本仍为 0.4.0，`docs/api-changes.md` 以 0.5.0 为标题；版本号随发布修改。
 - 未同步 Linear。
