@@ -93,3 +93,35 @@ CTX-R01 至 CTX-R08 的定义与 `src/context.rs`、`command::execute` 逐行一
   - 最终提交 `d956e27` 只改 Lean 说明文字，其上重跑 `cargo xtask check --slow` 通过（干净工作树，`REQUIRED_TARGETS_VERIFIED`，收据 `20261018T052225Z` 为 `CURRENT`，50 个变异全部被拒绝），经 [PR #47](https://github.com/erthoaers/casxi-cas/pull/47) 合并为 `f946630`。
 - 审查原始结果（JSON）与探针保存在本机的 casxi-cas 交接产物目录 `handoff/2026-10-16-context-spec/ctx-v3-review/`，不入库。
 - 规格审查至此完成；cas/0.5/V00/T04 仍待 cas/0.5/V01/T03 的实现审查后结案。
+
+## 结果状态规格的补充与审查
+
+cas/0.5/V01/T03 精化 `Casxi.Spec.ResultStates` 时，在 casxi-cas `verify/result-states` 上给该规格补了一节，补充部分按规范先做规格审查，再做证明；实现审查见 [结果状态边界的精化证明](2026-10-18-result-states-proofs.md)。
+
+### 补充的内容
+
+- `80b7d8a`：新增“积分的输出时刻”一节，定义 `between`、`timesOrdered`、`invalidOutputTimes`、`checkOutputTimes`、`previousTime` 与初值触限的灵敏度积分 `sensitivityCapped`，登记 7 个定理（135 增至 142）；文件头改写边界函数清单。对应代码 `check_output_times` 在 `148cf63` 中改为按下标遍历，行为不变。
+- 规格只有新增，`git diff` 显示既有声明之外只改了文件头两段。
+
+### 第一轮审查
+
+- **方法**：两名审查者互不可见：甲核对文档、测试与代码，乙检查 Lean 的严格性并逐个构造变体；复核者逐条反驳并重编译全部探针（警告视为错误），另设失败的对照编译。
+- **结论**：REJECT。新增定义与代码、`ivp.md`、`sensitivity.md` 和固定的测试一致，公理只有 `propext` 与 `Quot.sound`，142 个定理全部登记。
+- **主要意见（A1）**：灵敏度积分的初值触限分支只检查输出时刻，跳过了积分随后对“每个分量容差非零”的检查。于是零容差的无效请求在初值触限时得到状态 `EvaluationLimit`，不触限时得到 `UnsupportedValue`，违反 `docs/api-changes.md` 的“触限且无效的请求仍是错误”与 `public-api.md` 的错误含义；补充还删掉了原先“求值之后的请求检查不建模”的免责句，使规格把这一行为写成了契约。复核者用 `sensitivity` 的 ex6 选项复现了两种结局。
+- **次要意见**：B1 见证没有固定反向区间的远端与零长度区间；A2/B2 文件头把 `checkOutputTimes` 列为“无循环、被调用者全部不透明”的边界，实际是对有理数比较的循环；A3 文件头把 `certification_end` 与 `certifyStep`、`fit_end` 与 `dynamicFitEnd` 对应，代码只对应其中部分分支。
+
+### 修改
+
+裁定给出两种改法：写明前提并报告冲突，或修正生产代码。按已有文档的约定选后者：
+
+- `4997a22`（生产修正）：触限分支按积分的顺序先检查增广系统的容差，再检查输出时刻；`OdeOptions::tolerances` 改为 `pub(super)`。ex6 测试与新命令行用例 `sensitivity-solve-zero-tolerance-after-a-capped-initial-value` 去掉修正后都失败；`docs/api-changes.md` 与 `sensitivity.md` 同步。未触限路径不变。
+- `370a6b3`（规格）：新增 `withoutTolerance`、`zeroTolerance`、`checkTolerances` 及其定理，`sensitivityCapped` 增加容差输入并先查容差；补齐见证；文件头把输出时刻检查单列为循环，按分支描述认证结束的对应，恢复免责句；`dynamicFitEnd` 写明另一点上的最后求值只规定错误种类。登记定理增至 147 个。
+- `f5650b1`：提取 `fit_end` 时误把它插在 `inner_stop` 的文档注释与函数之间，移回。
+
+### 复审
+
+- **方法**：两名审查者分别核对生产修正与 A1、Lean 严格性与 B1、A2/B2、A3；复核者同上。
+- **结论**：ACCEPT WITH CHANGES。四项意见全部解决：触限分支检查的分量恰为积分检查的 `n + nk` 个，新增结局只有零容差的 `UnsupportedValue`；`sensitivityCapped_cases` 唯一确定定义，见证固定检查顺序并否定各个错误变体；147 个定理全部登记，`sensitivityCapped_cases` 另用 `Classical.choice`，在允许范围内。
+- **次要意见 4 条**，在 casxi-cas `6ce3d7d` 与 `5d1a056` 修正：`api-changes.md` 的命令行段落与动态拟合未提容差检查；没有测试固定“先容差后输出时刻”的顺序；文件头第四条、积分一节与对应关系一节仍写“每个旧错误都对应一个状态”而无例外；`missingEvaluation` 的说明与 `dynamicFitEnd` 的新限定矛盾。
+- 这 4 项修正经一名未参与审查的代理复核：RA1、RA2、RA4 已解决，RA3 的文件头与积分一节已解决；对应关系一节把触限且无效的灵敏度请求写成“唯一的例外”，与同节证明的另外三处变化（`minimumNorm_changes_iff`、`innerStop_changes_iff`、`noiseEnd_changes_iff`）矛盾。casxi-cas `8e15d85` 按复核者给出的措辞改为列出全部例外，并补正 `api-changes.md` 表前的引导句与 `fitting.md` 的内层上限一段，只改说明文字。
+- 审查原始结果保存在本机交接目录 `handoff/2026-10-16-context-spec/rs-spec-review.json` 与 `rs-spec-change-check.json`，不入库。
