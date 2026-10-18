@@ -3,7 +3,7 @@
 - 稳定提案 ID / 规格版本：`CAS-CTX-001` / 3；修改语义时递增版本并描述差异。版本 3（2026-10-17）回应版本 2 的独立规格审查（拒绝）与范围复核（修改后批准）：CTX-R09 改为与代码一致，迭代方法的错误或是某次计费报告的请求失败，或是方法自身求值报告的错误，到达上限从不是错误也从不引起错误；`iterate` 推广为每次迭代可计费多次并可报告自身错误，结果由四条与运行绑定的充要定理刻画并被它们唯一确定；内层上限的同字段例外写入需求；补齐第二次读时钟、命令与帧的刻画与见证、按次计费的读取谓词与限定后的 64 次窗口、`ErrorKind` 的形式依据、规格层的不变量保持与需求例子的见证，并更正过时文字与可信边界。差异与理由见 [版本 3 的差异](#版本-3-的差异)。版本 2（2026-10-15）补上计划对 cas/0.5/V01/T00 要求而版本 1 缺少的两部分：调用帧与临时量核算的上界（CTX-R06 的不变量 `FramesFit`），以及迭代上限作为结果状态的划分（新增 CTX-R09）；版本 1 的陈述均未改变。
 - 责任仓库 / 支持配置：casxi-cas；64 位主机，一个请求在一个线程上顺序使用上下文，取消标志可由其他线程设置、只作为观测处理。
 - 对应 CAP / 功能任务 / 证明任务：功能 `cas.core.context`（不单独对应 CAP）；功能任务 cas/0.5/F00/T00（本提案引起的接口变化写入约定与迁移说明）与 cas/0.5/F00/T01（实现）；证明任务 cas/0.5/V01/T00–T03。本提案同时是 cas/0.5/V00/T04 要求走通提案、规格、实现与证明全流程的首个提案。
-- 提案工作状态：IN PROGRESS（版本 2 的规格经独立审查被拒绝，版本 3 的规格待独立再审；实现已随 cas/0.5/F00/T01 合入，`context-budget` 的精化已合入，CTX-R09 的代码精化属于 cas/0.5/V01/T03）；证明与功能验收状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+- 提案工作状态：IN PROGRESS（版本 2 的规格经独立审查被拒绝；版本 3 的规格经两轮独立再审与一次修改复核后通过，见 [审查记录](../../progress/history/cas/2026-10-16-context-spec-review.md)；实现已随 cas/0.5/F00/T01 合入，`context-budget` 的精化已合入，CTX-R09 的代码精化属于 cas/0.5/V01/T03）；证明与功能验收状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
 - 需求依据 / 相关接口 / 既有行为：casxi-cas 功能文档 `docs/features/core/context.md`（功能 ID `cas.core.context`）记录的既有语义与 `src/context.rs` 的 crate 内部入口；cas/0.5/F00 的接口清理；[ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。把既有功能纳入源码证明，不扩大其历史功能验收。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程、固定工具与门见 casxi-cas 的 `docs/formal-verification.md` 与 `verification/toolchain.json`。
 
