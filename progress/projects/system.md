@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-17（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#原生线程名称与配置上限)已完成五十四批，最新为 CPython 原生线程名称与配置上限：system `docs/audit-closure@337756f` 已推送回读。第十个补丁同步两个 configure 来源的 Casxi 15 字节名称上限，名称 ABI／错误／字节截断与生命周期交接已规定；137 项回归、40 个配置用例、50 次宿主 C 用例、实际宿主 TSan 和两个反例拒绝通过。1,565 个源码输入绑定提交；六组原生验收仍 NOT_RUN，完整 configure、真实 Unicode codec 和原生名称提供者仍开放。Python 50/289 已对应、239 行未映射；两项 T00 仍 IN PROGRESS / QUALIFIED，没有新增内核或目标执行验收。
+- 更新时间：2026-10-20（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#六个值与元数据模块的语义对应)已完成五十五批，最新为六个 CPython 值／元数据模块的语义对应：system `docs/audit-closure@7901125` 已推送回读。Python 56/289 已对应、233 行未映射；新增 8 条语义记录、29 条上游测试对应和七组原生验收。318 项回归、21 项实际宿主上游测试、9 组补充行为、4 个反例拒绝和两份生成输出重建通过；1,568 个源码输入绑定提交。完整共享提供者、历史派生许可和目标运行仍开放；两项 T00 保持 IN PROGRESS / QUALIFIED，没有新增内核或目标执行验收。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
