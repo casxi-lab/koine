@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-20（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#python-固定核心测试运行器)已完成六十一批，最新为 Python 固定核心测试运行器：system `docs/audit-closure@a9420be` 已推送回读。固定 pytest 及四个核心依赖的发布／来源图，452 个 Python 成员中 451 个精确对应，生成文件单列；98 项回归、11 类实际拒绝场景、两个原始 Certifi 内置库测试及父契约检查通过，1,606 个源码输入绑定提交。其余 32 个选定测试、完整夹具／插件闭包、vendor 适配及六组包安装审计仍开放；Python 56/289 已对应、233 行未映射保持。两项 T00 保持 IN PROGRESS / QUALIFIED，没有新增内核或原生执行验收；全量审计不成为内核实现的统一前置门。
+- 更新时间：2026-10-20（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#python-内置-vendor-选定测试)已完成六十二批，最新为 Python 内置 vendor 选定测试：system `docs/audit-closure@ab47c8c` 已推送回读。15 个原选定测试体、18 个展开用例针对固定内置代码通过，保留原函数／装饰器和适用自动夹具；100 项回归、13 类包行为语义反例及父契约检查通过，1,612 个源码输入绑定提交。其余 19 个必需根、完整插件／夹具依赖及六组包安装审计仍开放；Python 56/289 已对应、233 行未映射保持。两项 T00 保持 IN PROGRESS / QUALIFIED，无新增内核、形式化或原生执行验收；内核实现按直接依赖和适用证明／集成门推进。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
