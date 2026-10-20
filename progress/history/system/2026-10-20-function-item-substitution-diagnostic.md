@@ -68,3 +68,35 @@ raw/full-prepass 快照各覆盖实际 crate 的 24 个函数和唯一 `fun11/CF
 独立观察审查完成15项只读检查，逐项绑定原 LLBC 唯一常量、完整前后 AST、实际 span、519项观察与25条原始错误，并确认新增 shim locals 同样擦除了内部 binder。六文件包 `artifacts/formal/tool-candidates/20261020-function-item-representation-independent-review-01/summary.json` SHA256 为 `3dfac002522ea91757b4113a3efca43c5f8e231a5b5a0e9517907bdea27cfc84`；没有重跑编译器、ML或证明器。
 
 当前只有三文件修复草稿，尚未编译或验证：TypesUtils 的受守卫函数项叶节点、PrePasses 类型 binder 保留及 Contexts 同语义擦除委托；常量指针参数的原擦除行为保留。完整翻译、25个实际 Rust 根、Lean 独立语义、新工具资格及 OW/activation 验收仍未完成，所有功能义务状态不变。
+
+## 候选07：类型内局部绑定保留
+
+候选07在06之上只修改三个工具源文件。TypesUtils 的区域分类、查询、擦除和 refresh 遇到函数项时，先调用原 `open_loan_free_fn_def` 守卫，再把其内部局部 binder 作为叶节点保留；外围引用继续沿用原处理。PrePasses 只保留类型中的受守卫 binder，独立 `CFnDef.ptr` 的原始 body-region 擦除不变。Contexts 的同语义擦除委托给 TypesUtils；没有改用会保留普通 Static 的 Substitute。既有 Charon 替换、后向类型处理、适配器安全性／输出／副作用守卫、独立规格和生产 Rust 均未修改。比较／合并投影的函数项支持仍未单独验证。
+
+新私有构建的实际 session 2596、Dune PID 47517 均 exit 0，单 job 编译耗时 184.03 秒；四条命令全部成功，产生 main 和原 AdapterFixture。候选包包含56个文件、八项源覆盖，实际源码仍为2,206个文件。main SHA256 为 `d4cb966256eb0cd9022ab838a9e4d953d6f35644f9b88a797e07c18d718de7e9`。root 重哈希71个绑定输入、全部源码、两个程序和八份日志，比较三组 inventory 前后相等。封存安装、原缓存、opam/native 均未变，诊断缓存仍未获资格。
+
+AST 执行 session 78551 exit 0：原16项 AST 控制（含 baseline 适配器）与两项完整翻译控制全部符合预期，合计18条记录。正常翻译 PID 48876 exit 0，生成 `Probe.lean` 的 SHA256 为 `7e80f1080851fa1e46faa95a1ff2b5e3031dbded5fcfdbb15837ade0854203be`；词法清单无 axiom/opaque。最后的泛型不匹配控制实际 exit 2，原始日志精确匹配唯一 `Function-item value/type generic-depth mismatch`、`SymbolicToPureExpressions.ml:1650` 与指定源码 span；非零退出本身不是通过依据。root 重哈希18条命令的36份原始输出、五个绑定输入和生成文件。这里尚未执行 Lean 类型检查或内核公理审计。
+
+原后向 oracle 源与期望保持逐字不变，在07库的新副本中重编译／链接后实际 PID 51013 exit 0：21组、37次调用及12项精确拒绝再次通过，完整报告与06逐字相同。原表示观察器同样保持不变，实际 PID 51535 exit 0，收集519项观察（455 RETURN、24 CFailure、40普通异常）。唯一实际常量 `Fun21<U64>` 的类型内部 Bound 现被完整预处理保留，独立指针区域仍按原规则擦除；实际符号值构造由旧 CFailure 变为 RETURN。观察器仍只标记 COLLECTED，不能把全部观察当作语义通过。
+
+两项 replay 各执行三条实际夹具编译／链接命令；命令配方保留原06编译 trace 的来源身份，不声称在07原构建中重新观察过未运行的命令。两个新副本各仅允许两个夹具路径和五个编译产物变化，原库未重建。root 各重哈希18个绑定输入、2,206个源码文件、执行程序和12份日志，并比较三组原 inventory 前后一致；大型原始依赖树没有在独立复核阶段重复扫描，执行驱动完整 after 检查保留。
+
+| 新收据（路径均在 system `work/` 下） | 真实会话 / 控制器退出 | SHA256 |
+| --- | --- | --- |
+| `function-item-representation-candidate-build-20261020-01/receipt.json` | 2596 / 0 | `006de3f0b5599b14dc274f08a9376de87bfc0dd038c5d4d164ee73941c66879f` |
+| `function-item-representation-ast-20261020-01/receipt.json` | 78551 / 0 | `ca25823379321a4eaa8ccdd2830aafa7c2f07e88cbae014bf010e1996d8681a1` |
+| `function-item-backward-oracle-candidate07-20261020-01/receipt.json` | 21309 / 0 | `62d81ef366beafe8882df80d9570d10692b6c053424fad67047da67c9ec90854` |
+| `function-item-representation-observation-candidate07-20261020-01/receipt.json` | 48202 / 0 | `34a563d192d6b7599becb2531fe2ba5d212d74e884289c1bf2fafcb534cdd7a3` |
+
+候选包 `artifacts/formal/tool-candidates/20261020-function-item-transparent-adapters-representation-07/summary.json` SHA256 为 `01c5680e728ade587b75fbe5edbdd5249ea8bbd6dbeb64d55ddd3517ec3b8c0c`；构建／AST root 复核包 `20261020-function-item-representation-build-ast-root-review/summary.json` 为 `13ee3c7dc24bc2a9b2ad6f46b9814a8160539751212046b0a3bd409003b03948`。原后向报告 SHA256 仍为 `7911c718a58a4a18bd402435834b100b32a13065b3a5383982d691c2497eef14`，新观察报告为 `b86534a1373dd9c4c8e57e119a3c53ad3a9ec07fffeda96d0a3afe31a1f1d35d`。
+
+
+独立手写预期的表示 oracle 另在新副本中运行：session 42374、实际 PID 52636 均 exit 0。15组、135次直接 API 调用全部通过，包含104个值、四个既有查询异常及27个精确守卫拒绝；无意外异常。它比较实际完整预处理后的常量、15个局部类型、普通局部记录元数据、原签名及实际符号值构造的源类型和值类型；同时检查内部 Bound/Erased、外围 Free/Static/Erased、普通 Bound、fresh ID 数量与非法函数项的完整错误/span/登记数。完整预处理和真实声明上下文实际运行；构造检查仍使用空诊断环境，不声称完整动态解释重放。期望 AST 不由被测函数生成。
+
+该收据 `work/function-item-representation-oracle-candidate07-20261020-01/receipt.json` SHA256 为 `ab55ffe891969f6023b8589206f91fc24c1f6e84a2d993514843369d2b8fd41d`，报告为 `559f7a2c348fcf400b32d972edb9fcf3ce3a2042436f647e5d76682148d1fc8b`。冻结执行包 `20261020-function-item-representation-oracle-candidate07-plan-01/summary.json` 为 `fc054a59a2c40e48f1d8866709a16cdd1799bded308df7fc8269afedd97cfbd2`，ML 为 `cf6b55f9db39c8fc28e2c57cfe8f53a4657866a50b340b6629ed41740ada88eb`。18项 synthetic 报告协议控制单独通过，不计入135次类型语义调用。root 重哈希24个绑定输入、2,206个源码文件、程序和12份日志；三组原 inventory 一致，复制树仅七个允许路径改变。三项 replay 来源复核包 `20261020-function-item-candidate07-replay-root-review/summary.json` 为 `603454fdf913244d13d26c3fb3ce59558b5e1f118980b50e73842caf8a82df14`。
+
+AST 独立审查重新解析全部18份命令输出并核对实际错误输入差异，确认原16 controls及严格协议未变、TypeVar修订保留；包 `20261020-function-item-candidate07-ast-independent-review/summary.json` 为 `49a71b3d0c3bee44207af707be162e66f502574c5aa672313a8481e4bf819a48`。审查没有重跑编译器或翻译器。
+
+三项独立实值审查另完成21组只读断言（不是新增API测试）：后向结果逐项比对完整Pure树；观察器的140项受影响函数项结果独立核对，其余378项保留旧结果（18条错误仅对应固定源码行号位移），另核对实际构造；新oracle的135项actual与expected均与独立构造的完整树比较，并绑定原LLBC签名、泛型和声明span。完整错误stdout及空stderr另行核对。14文件原件包 `artifacts/formal/tool-candidates/20261020-function-item-candidate07-independent-review-01/summary.json` SHA256 为 `724ef52a7ad332d68eabcb6c82d1d36a0f87844040ada6fdd76b23a44fe59e21`，未重跑编译器或ML。
+
+候选07仍为未封存的诊断工具。25个真实 Rust 测试入口、Lean 类型／独立语义检查及新工具资格尚未运行；实际 OW、激活、完整构造链与 required/feature 门仍未完成，15项父义务及六个激活子依赖保持 OPEN。下一步沿用原11个Rust源、25根和独立规格执行源绑定的翻译矩阵；不以成功生成诊断 Lean 代替源码精化或功能准入。
