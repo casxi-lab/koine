@@ -37,7 +37,7 @@ root 重哈希125个绑定输入、89个生成产物、49条命令的98份原始
 
 ## 未决原因与后续证明范围
 
-三项源审计失败均涉及 compiler `TraitImpl call_once` 的 body span：`closure`、`captures` 为本地 fun22，`iterator_closure` 为 fun23；唯一外部位置在 `/body/Structured/span/Value/1/data`，指向 `/rustc/library/core/src/ops/function.rs:250:4–250:70`。原始 item metadata 仍指本地 closure。这是冻结的“全部本地声明 span 必须属于 lib.rs”规则与编译器 shim 来源的具体冲突，当前记录保持拒绝。后续须绑定 shim 身份、完整来源和允许的精确位置；不能全局放宽本地声明来源检查。
+三项源审计失败均涉及 compiler `TraitImpl call_once` 的 body span：`closure`、`captures` 为本地 fun22，`iterator_closure` 为 fun23；唯一首次存储的外部 span Value 在 `/body/Structured/span/Value/1/data`，指向 `/rustc/library/core/src/ops/function.rs:250:4–250:70`。原始 item metadata 仍指本地 closure。这是冻结的“全部本地声明 span 必须属于 lib.rs”规则与编译器 shim 来源的具体冲突，当前记录保持拒绝。后续须绑定 shim 身份、完整来源和允许的精确位置；不能全局放宽本地声明来源检查。
 
 两项 exit 0 的未决日志都含 ANSI 93 的 unknown-external warning，原协议只允许39／91／92控制码，因此报 unexpected terminal controls。该警告本身有语义意义，不能只去除颜色或允许新控制码便宣布成功。`iterator_item` 生成了实际 `Iterator.any` axiom，继续只作诊断；`fallible_failure` 没有词法 axiom/opaque 命中，但未知外部定义及其完整依赖仍需核对，不能以词法清单为空代替 Lean 公理审计。
 
@@ -48,3 +48,21 @@ root 重哈希125个绑定输入、89个生成产物、49条命令的98份原始
 Lean 警告策略方案02已冻结，尚未执行。它保留无警告正控、普通 warning 正控、`-DwarningAsError=true` 升级拒绝三项固定预期；只在安装校验进程添加同样两条精确缓存权限，Lean 自身仍使用原沙箱。该包 `20261020-function-item-lean-warning-plan-02/summary.json` SHA256 为 `beb88e3e0ce6b1cd9db5055c8b811b8d4c42b5ba904c95f96c2b428685721df9`，manifest 为 `523a296aab868c25f00b05c9369b7a9343ed502c74d3b3565c48f39556ff0a6f`，driver 为 `fd73c6439cf6dcfbea60e17135273c3ee6d7bfe4d7eb89e8d68314eea1a630ac`。冻结不等于执行或验收。
 
 本批没有修改生产 Rust，没有新增 Rust／QEMU／Pi 5 验收。候选工具仍未封存，Lean 类型检查、独立语义及新工具资格未完成；完整 OW、激活、构造链、required／feature 门与15项父义务、六个激活子依赖继续 OPEN。
+
+## 独立入口审查与 Lean 警告策略实测
+
+25根独立只读审查随后完成，两个实际 Python reader 均 exit 0。审查逐项绑定原11份完整 Rust 源、嵌入源文本、入口定义与透明 body；核对12份生成正文、实际函数项适配器的固定 callee，以及 custom Counter 的名义类型／impl／方法。十项拒绝均匹配完整 stdout、精确 Rust span、工具守卫位置及 exit 2，且没有生成 Probe.lean；原始 stderr 与栈保留。结论为预期不支持域的拒绝观察，语义负控、Lean 证明和工具资格未因此通过。
+
+原字节审查包位于 system `artifacts/formal/tool-candidates/20261020-function-item-rust-campaign-independent-review-01/`，16个成员由 inventory 绑定。`package-summary.json` SHA256 为 `d6a744e937611c880a41bc00d5c64847077a5ba2e29a4c9e983aec69e745ee86`，inventory 为 `993583cba22e9505c1c2c12fee9ce7388d1efe100d17d87cea3ab98a948ac69f`。reader 开发时两次枚举／预期列号错误及最终通过输出都保留，不把这些 reader 错误当作翻译器或语义负控结果。来源修订另须解析 span 的 Deduplicated 引用；唯一首次存储 Value 的位置不代表所有引用位置都已获得来源证明。
+
+已冻结的 warning 方案02随后按原命令实际执行：session 54984 exit 0，结果 `PINNED_WARNING_POLICY_OBSERVED_NOT_QUALIFICATION`。三个实际 Lean 进程依次为 PID 58989、59018、59019；固定控制全部匹配：
+
+| 控制 | 原始结果 | 编译产物 |
+| --- | --- | --- |
+| 无警告且 `warningAsError=true` | exit 0，stdout/stderr 均为空 | 一个非空 NoWarning.olean |
+| 同一 warning 源，选项 false | exit 0，唯一第7行第0列 warning 标记，stderr 空 | 一个非空 WarningControl.olean |
+| 同一 warning 源，选项 true | exit 1，相同位置唯一 error 标记，stderr 空 | 无任何五类编译产物 |
+
+两份 warning 源逐字相同。安装校验 before PID 58803、after PID 59028 均 exit 0、空 stderr，输出同一封存安装身份；最终输入／输出和安装检查均 MATCH，errors 为空。真实收据 `work/function-item-lean-warning-policy-20261020-01/receipt.json` SHA256 为 `ffc70199dccbc93927bfca13d01f6897e806efbfb5804702b99794af963cfcbf`。root 独立核对五条命令的真实 argv、三个精确 LEAN_PATH、完整诊断与五类 sidecar 枚举，重哈希64个绑定输入、两个产物、十份输出并核对文件身份；未重跑 Lean 或大型安装扫描。两文件 root 复核包 `20261020-function-item-lean-warning-root-review/summary.json` 为 `c35309b457528cea6ba31e3b39d1f75050fe51f15571019afbd74dc45cd4d096`。
+
+本批只确认固定 Lean 的警告拒绝策略可以按预期执行。真实生成 Probe.lean 的类型检查、公理闭包及独立语义仍未运行；三项 closure 来源与两项翻译 warning 保持原失败记录，所有内核 required／feature 及 M08 完成状态不变。
