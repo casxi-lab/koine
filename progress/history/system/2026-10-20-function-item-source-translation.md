@@ -1,0 +1,50 @@
+# 函数项候选07：真实 Rust 测试入口翻译
+
+日期：2026-10-20。system `feat/shared-group-stop@b3b0713a807d43ea4a5a5f9afc5b0c0614e6acdf`，协调分支 `docs/shared-group-stop`。本批接续[候选07表示检查](2026-10-20-function-item-substitution-diagnostic.md)，使用同一未封存 main，不修改生产 Rust、工具源或独立规格。
+
+冻结范围为11份完整 Rust 测试源、25个独立抽取入口：13个正向／保持行为入口、10个不支持／既有高阶约束入口和两个 iterator 诊断。它们是证明工具的源级测试入口，不是25项内核功能证明。独立契约保留全部 Option／U64 输入及溢出情况，FnMut 返回 Output 在前、Self 在后，并要求实际生成适配器、调用者和副作用对应；具体见冻结 `20261020-function-item-qualification-plan-02`。生成 Lean 不等于类型检查、语义证明或工具资格。
+
+## 首轮校验进程失败与限定修订
+
+首轮 session 14641 / 控制器 exit 1，在任何 Rust case 之前终止。封存校验 before PID 54251、after PID 54524 均实际 exit 0，stdout 均报告5,748个源码文件和89,399个运行输入匹配；但两次 stderr 各含70条系统 Git 的 xcrun 临时缓存写入拒绝，因此严格空 stderr 条件均失败。最终状态 `INPUT_STABILITY_OR_FINALIZATION_FAILED` 保留，cases=0；Charon、Aeneas、Lean 均未启动。此处不能把内层校验的 JSON 或 exit 0 当作本轮通过。
+
+源码核对确认 `installation.git()` 固定使用 `/usr/bin/git`，另建最小环境，只透传 HOME，未透传 TMPDIR；改外层 PATH 无法改变该行为。封存模块保持原样。第一次独立 Git smoke 只允许当前 Darwin 用户临时目录内 `xcrun_db-<字母数字>` 文件，实际 PID 55627 / exit 0 返回精确 HEAD，但 rename 到最终 `xcrun_db` 文件仍被拒，故为 FAIL。第二次只再允许同目录精确 `xcrun_db` 文件，PID 55814 / exit 0、精确 HEAD 与空 stderr 均符合原预期；缓存存在／摘要变化和原输入身份均保留。
+
+修订02新增单独 `validation.sb`，仅两个完整封存校验命令选择它；它在原沙箱上追加上述一条有首尾界限的文件名正则和一条精确文件规则。Charon/Aeneas 仍使用原 `build.sb`，网络拒绝、封存安装只读、严格 stderr、每命令超时、11份源、25根、独立规格及分类规则均未改变。没有放开整个临时目录，也没有过滤错误文本。
+
+| 前置记录（system `work/` 下） | 结果 | 收据 SHA256 |
+| --- | --- | --- |
+| `function-item-rust-translation-candidate07-20261020-01` | 抽取前终止，0 case | `50839e3b6d2284e49e264ba2dca50bcbebfa60d266f436da1a54b0cecfefec23` |
+| `function-item-rust-validation-git-smoke-20261020-01` | 精确 HEAD、rename 错误，FAIL | `4804df3bac98361af6bbc86b006e0b0e8ae26f921ebfebaa95788b304b3401ff` |
+| `function-item-rust-validation-git-smoke-20261020-02` | 精确 HEAD、空 stderr，PASS | `b3e947ebc9cb467394499be8e116fc0e36cdbdae5ad9c8bbfeeb6f81c17b3740` |
+
+root 对首轮收据重哈希122个绑定输入及四份原始输出，逐行确认140条错误仅为上述缓存拒绝；绑定输入与候选源码 after 均 MATCH，完整校验阶段仍按严格判据记 FAILED。复核包 `artifacts/formal/tool-candidates/20261020-function-item-rust-preflight-failure-root-review/summary.json` SHA256 为 `46ab787485fc1bd004e7a0fa65081d36aa4a16ddd0a4525e932fd193f3b55968`。
+
+## 第二轮实际结果
+
+修订02实际 session 39974 / 控制器 exit 0，仅表示25个入口的观察收集完成。49条命令包含两次完整封存校验、25次 Charon 和22次 Aeneas。全部 Charon exit 0；Aeneas 为12次 exit 0、10次 exit 2，另外三项在源审计时停止，未启动 Aeneas。前后完整封存校验均满足 exit 0、空 stderr 及原5,748／89,399文件身份；五项最终检查 MATCH，控制器 errors 为空。
+
+| 分类 | 入口 | 实际边界 |
+| --- | --- | --- |
+| 10项生成观察 | `direct`、`function_item`、`generic_item`、`named_local`、`some_none`、`none_some`、`receiver_roundtrip`、`fallible_success`、`fallible_item`、`custom_impl` | 原日志协议通过，生成文件保留；尚无 Lean 类型或独立语义验收 |
+| 10项拒绝待审 | `shared_payload`、`shared_return`、`returned_mutable_borrow`、`early_bound_borrow`、`multiple_arguments`、`aggregate_output`、`unit_output`、`borrow_outlive`、`regions_outlive`、`types_outlive` | 均为 Aeneas exit 2；具体守卫、源码位置和完整错误须独立核对，非零本身不构成负控通过 |
+| 3项源审计未决 | `closure`、`captures`、`iterator_closure` | 本地 compiler shim 的 body span 指向 core 源，冻结审计器拒绝；未运行翻译 |
+| 2项输出协议未决 | `fallible_failure`、`iterator_item` | Aeneas exit 0，但报告未知外部定义 warning，严格协议拒绝 |
+
+原始收据为 system `work/function-item-rust-translation-candidate07-20261020-02/receipt.json`，SHA256 `0cb65ec92243614767fafa0c5785a20f7445bddc11b046e9c5dc805623a2a639`，状态为 `25_ROOT_OBSERVATIONS_RECORDED_PENDING_REVIEW_NO_ACCEPTANCE`。冻结方案 `artifacts/formal/tool-candidates/20261020-function-item-rust-translation-candidate07-plan-02/summary.json` SHA256 为 `abfa9aafcd7988155a318ae63ff3cbbe84a1bae96fceb108fe4d4e6854b32385`；驱动为 `352b2559013a85dcfcd6b4204497a2733d04eb6b696a50bb03361a6ab823ec9a`。独立规格、源码测试矩阵和候选 main 身份保持不变。
+
+root 重哈希125个绑定输入、89个生成产物、49条命令的98份原始输出，并核对25个唯一入口、11份原源、各命令退出和前后完整安装结果相等。复核包 `artifacts/formal/tool-candidates/20261020-function-item-rust-campaign02-root-review/summary.json` SHA256 为 `ca038479c0b972a1978b47098f75c6e8608fcd2ba03d5b775a9c6b7fce3f2520`。这是执行来源回读，没有重跑编译器或 Lean。
+
+## 未决原因与后续证明范围
+
+三项源审计失败均涉及 compiler `TraitImpl call_once` 的 body span：`closure`、`captures` 为本地 fun22，`iterator_closure` 为 fun23；唯一外部位置在 `/body/Structured/span/Value/1/data`，指向 `/rustc/library/core/src/ops/function.rs:250:4–250:70`。原始 item metadata 仍指本地 closure。这是冻结的“全部本地声明 span 必须属于 lib.rs”规则与编译器 shim 来源的具体冲突，当前记录保持拒绝。后续须绑定 shim 身份、完整来源和允许的精确位置；不能全局放宽本地声明来源检查。
+
+两项 exit 0 的未决日志都含 ANSI 93 的 unknown-external warning，原协议只允许39／91／92控制码，因此报 unexpected terminal controls。该警告本身有语义意义，不能只去除颜色或允许新控制码便宣布成功。`iterator_item` 生成了实际 `Iterator.any` axiom，继续只作诊断；`fallible_failure` 没有词法 axiom/opaque 命中，但未知外部定义及其完整依赖仍需核对，不能以词法清单为空代替 Lean 公理审计。
+
+十项实际拒绝的首错误已回读：shared payload 在 early generic 中含 region；early-bound borrow 含 nonlocal lifetime；multiple arguments 不符合单个 scalar／局部绑定共享引用输入；四种 shared/mutable/aggregate/unit 输出不符合 scalar 输出限制。三个原有 outlive 根仍在 `TypesAnalysis.ml:1021` 拒绝 higher-ranked 与 free lifetime 之间的约束。全部原始 stdout/stderr 保留，未将控制器收集成功提升为语义负控验收。
+
+实际生成的函数项适配器须按其固定 callee 证明：Option／命名本地函数的 `call_mut self x` 调用选定 callee 并返回 `(output, self)`，不能把任意 self 参数改当实际被调函数。真正 `BuiltinFnMut` 的任意函数语义与这种固定函数项语义分开；后续证明必须引用实际生成符号和真实 Result／副作用。当前仅完成源码和符号的只读审查准备。
+
+Lean 警告策略方案02已冻结，尚未执行。它保留无警告正控、普通 warning 正控、`-DwarningAsError=true` 升级拒绝三项固定预期；只在安装校验进程添加同样两条精确缓存权限，Lean 自身仍使用原沙箱。该包 `20261020-function-item-lean-warning-plan-02/summary.json` SHA256 为 `beb88e3e0ce6b1cd9db5055c8b811b8d4c42b5ba904c95f96c2b428685721df9`，manifest 为 `523a296aab868c25f00b05c9369b7a9343ed502c74d3b3565c48f39556ff0a6f`，driver 为 `fd73c6439cf6dcfbea60e17135273c3ee6d7bfe4d7eb89e8d68314eea1a630ac`。冻结不等于执行或验收。
+
+本批没有修改生产 Rust，没有新增 Rust／QEMU／Pi 5 验收。候选工具仍未封存，Lean 类型检查、独立语义及新工具资格未完成；完整 OW、激活、构造链、required／feature 门与15项父义务、六个激活子依赖继续 OPEN。
