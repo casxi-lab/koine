@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-20（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#python-认证与构建环境的语义交接)已完成五十八批，最新为 pip 认证／构建环境的语义交接及上下文错误修正：system `docs/audit-closure@775d22e` 已推送回读。semantic-coverage 转为 SPECIFIED_NOT_RUN，包安装独立 AUDIT_OPEN 从七组降为六组；十五组新原生义务未执行。85 项相关回归、原始／修正源码各 18 组宿主夹具、4 个突变及两补丁合用的 16／18 组检查通过；1,589 个源码输入绑定提交。41 个上游测试定义仅作源码对应，Python 56/289 已对应、233 行未映射保持。提供者／后端／测试适配与来源、完整配置和目标运行仍开放；两项 T00 保持 IN PROGRESS / QUALIFIED，没有新增内核或目标执行验收。
+- 更新时间：2026-10-20（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#python-复制代码与生成数据来源)已完成五十九批，最新为 pip 复制代码／生成数据来源重建：system `docs/audit-closure@3a4ddbd` 已推送回读。jaraco、shutil、SPDX、IDNA 和 Pygments 五项来源关系已对应，certifi 在线生成服务和精确 Mozilla 快照仍开放；包安装保持六组 AUDIT_OPEN。92 项相关回归、IDNA 离线重建、32 张 Pygments Unicode 表重建及三个父契约检查通过；1,595 个源码输入绑定提交。Python 56/289 已对应、233 行未映射保持，发行通知／许可、提供者／后端／测试适配、完整配置与目标执行仍开放。两项 T00 保持 IN PROGRESS / QUALIFIED，没有新增内核或原生执行验收；全量审计不成为内核实现的统一前置门。
 - 目标校准：[核对结果与偏差](../history/system/2026-10-12-scope-calibration.md)；方向对齐，审计与一般应用入口落后于受限多核验证，M08/T00 当前源码契约已关闭，其余八项 Task 仍未完整关闭；按 [收敛与关闭检查](../../plans/system.md#本阶段收敛与关闭检查) 继续。
 - 本阶段范围：聚焦审计/并发契约与运行时/多核实现；E03、E05/E06 暂缓，已有结果保留，详见 [当前推进顺序](../../plans/system.md#当前推进顺序)。这不关闭尚未完成的实验或完整里程碑。
 - 项目键：`system`；实现仓库：`casxi-system`；工作状态：IN PROGRESS。
