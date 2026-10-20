@@ -49,3 +49,22 @@ AST 阶段再次得到 16 PASS、1 UNEXPECTED_RESULT、1 NOT_RUN。完整 baseli
 独立实值审查另完成 15 项只读检查：两版完整 Pure 树与原始日志逐项比对，确认06的混合归还类型及12处精确拒绝；05的21条登记错误均为旧 `Arrow types are not supported yet`，其中13组不符合冻结预期，不能计作负控通过。两版预期、实际 setup 签名和函数项元数据完全一致。审查未重复运行编译器或 ML 程序，七文件包 `artifacts/formal/tool-candidates/20261020-function-item-backward-independent-review-01/summary.json` SHA256 为 `71daf9a44a25ca09a65d9d01d480253ef8f37e71aec5ce2e9231ef5a259ce433`。
 
 本次只确认受限后向类型分解的实际结果，完整翻译仍 FAILED。下一步先观察实际 `CFnDef` 常量、局部类型在预处理/擦除前后的表示，并检查 rty/ety、区域查询与投影的一致性；不移除 sanity 或把所有 Bound 一律放行。25 个实际 Rust 根、Lean 独立语义验证、新工具资格和 OW/activation 完整精化仍 NOT_RUN/OPEN，M08 及所有父/子义务状态不变。
+
+## 实际函数项的类型表示观察
+
+候选06的单次隔离观察已完整收集：实际 session 62679 / observer PID 45648 均 exit 0。37 条类型记录分别调用 14 个 API，另有一次常量符号值构造，共 519 项观察；441 次返回、25 次 `CFailure`、53 次普通异常及 25 条登记错误全部保留。`COLLECTED` 仅表示完整收集，不把这些返回或拒绝计作语义 PASS。三条夹具编译/链接命令均 exit 0；原库没有重建，四项 after 校验 MATCH，控制器 errors 为空。报告完整性检查另有七项 synthetic 控制，它们不是类型语义用例。
+
+raw/full-prepass 快照各覆盖实际 crate 的 24 个函数和唯一 `fun11/CFnDef0` 常量；structured locals 从9项增至15项，新增项来自适配器。实际常量是 `Fun21<U64>`，与 shim 签名中的 `Fun21<T0>` 参考类型分开记录。该常量的 raw `cv.ty` 内部为 `Bound(0,0)`，独立 `CFnDef.ptr` 参数却是 `RBody 10`；完整预处理后两者都成为 `RErased`。因此不能要求两种原始表示相同，也不能根据 shim 签名推测实际 operand。
+
+实际 postpass `cv.ty` 得到 `rty=false / ety=true`；用真实声明上下文、所属函数参数与原常量 span 建立的空诊断环境调用 `mk_fresh_symbolic_tvalue`，再次在 `InterpUtils.ml:167` 得到 `CFailure`。这定位了断言的输入，空环境不等于完整解释执行。FnMut23 的 receiver local 外层及内部区域均已擦除；FnOnce24 的函数项 local 内部区域也已擦除。
+
+矩阵另确认：对合法内部 Bound 的参考函数项，`Substitute.erase_regions` 保留原类型，而 `TypesUtils.ty_erase_regions` 擦除内部区域；合法内部 `RErased` 的函数项经过 refresh 会被改成 `Free 100`。普通 `Static` 引用在两种 eraser 中原本就不同：TypesUtils 擦为 Erased，Substitute 保留 Static。后续修复不得顺带统一外围语义或全局放行 Bound；投影 compare/union 尚未运行。
+
+- 实际收据：`work/function-item-representation-observation-20261020-01/receipt.json`，SHA256 `55f6062e73f4d98aa88bc5622a44820e2bc6a76e5dc8451b0aaf5ecb2619c8a6`。
+- 完整报告：同目录 `report.json`，SHA256 `1b65f0484993a2e27c146f833ed694a7ba49107aa428808ed36405f77c3e2312`。
+- 冻结方案：`artifacts/formal/tool-candidates/20261020-function-item-representation-observation-plan-02/summary.json`，SHA256 `883fb49719836874301d84c42224bf844685acf0bb6c11bafa5aa0578421c10f`。
+- root 来源复核：`artifacts/formal/tool-candidates/20261020-function-item-representation-root-review/summary.json`，SHA256 `ea980bd4c892c2a775fffbe6fd4f6d954cee6a5800049f463e5b8a0dce44711e`。重哈希19个绑定输入、2,206个源码文件、执行程序及12份原始输出；三组原始 inventory 前后相等，私有副本仅七个指定路径变化。未重复扫描大型原运行库树或运行编译器/观察程序。
+
+独立观察审查完成15项只读检查，逐项绑定原 LLBC 唯一常量、完整前后 AST、实际 span、519项观察与25条原始错误，并确认新增 shim locals 同样擦除了内部 binder。六文件包 `artifacts/formal/tool-candidates/20261020-function-item-representation-independent-review-01/summary.json` SHA256 为 `3dfac002522ea91757b4113a3efca43c5f8e231a5b5a0e9517907bdea27cfc84`；没有重跑编译器、ML或证明器。
+
+当前只有三文件修复草稿，尚未编译或验证：TypesUtils 的受守卫函数项叶节点、PrePasses 类型 binder 保留及 Contexts 同语义擦除委托；常量指针参数的原擦除行为保留。完整翻译、25个实际 Rust 根、Lean 独立语义、新工具资格及 OW/activation 验收仍未完成，所有功能义务状态不变。
