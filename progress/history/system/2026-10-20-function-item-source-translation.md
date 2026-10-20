@@ -66,3 +66,17 @@ Lean 警告策略方案02已冻结，尚未执行。它保留无警告正控、�
 两份 warning 源逐字相同。安装校验 before PID 58803、after PID 59028 均 exit 0、空 stderr，输出同一封存安装身份；最终输入／输出和安装检查均 MATCH，errors 为空。真实收据 `work/function-item-lean-warning-policy-20261020-01/receipt.json` SHA256 为 `ffc70199dccbc93927bfca13d01f6897e806efbfb5804702b99794af963cfcbf`。root 独立核对五条命令的真实 argv、三个精确 LEAN_PATH、完整诊断与五类 sidecar 枚举，重哈希64个绑定输入、两个产物、十份输出并核对文件身份；未重跑 Lean 或大型安装扫描。两文件 root 复核包 `20261020-function-item-lean-warning-root-review/summary.json` 为 `c35309b457528cea6ba31e3b39d1f75050fe51f15571019afbd74dc45cd4d096`。
 
 本批只确认固定 Lean 的警告拒绝策略可以按预期执行。真实生成 Probe.lean 的类型检查、公理闭包及独立语义仍未运行；三项 closure 来源与两项翻译 warning 保持原失败记录，所有内核 required／feature 及 M08 完成状态不变。
+
+## 实际生成模型编译与公理查询
+
+在上述 warning 控制通过后，按冻结方案实际执行生成模型检查，session 16616 / 控制器 exit 0。28条真实命令包含两次完整安装校验、13次源模块编译和13次公理查询模块编译；12份实际生成的 Probe 与原独立 Spec 均保持原字节，分别使用独立 case 目录及仅含该目录与九个原封存库的 LEAN_PATH。所有源模块编译均 exit 0、stdout/stderr 为空，并产生新的非空主 .olean。全部查询编译也为 exit 0、空 stderr，原始 stdout 精确覆盖68个冻结名称，无额外、重复或缺失记录。
+
+这68项由65个已审生成声明、额外的 Iterator.any 自身和两个原 Spec 定理组成，不能称为68项新的语义定理。所有查询均没有 sorryAx；Spec 和11份生成模型的指定声明仅依赖允许的基础公理，iterator_item 的根与 any 自身仍依赖实际未证明公理 `FnItemProbe.core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any`。其编译成功不关闭该外部语义缺口。fallible_failure 本次指定声明未发现范围外公理，但原 Aeneas 翻译 warning 仍记 `TRANSLATION_WARNING_UNRESOLVED`；本批未更改原翻译器、日志协议或旧收据。
+
+安装校验 before PID 60387、after PID 60685 均 exit 0、空 stderr，输出同一安装身份；最终两个检查均 MATCH，errors 为空。前后校验使用原两条精确 xcrun 缓存例外，Lean 使用网络拒绝／原输入只读的独立 profile。实际收据 `work/function-item-generated-lean-20261020-01/receipt.json` SHA256 为 `8671a0c5acfaa6f58b3e36b95a99e0861baad7d4dd08e34b5d47689267bb5568`，状态为 `GENERATED_LEAN_OBSERVATIONS_RECORDED_NO_ACCEPTANCE`。冻结包 `20261020-function-item-generated-lean-plan-01/summary.json` 为 `f357e0312752b6a0243a0bd083fccf88ddb263f2dc86422f7d14013f04db8f2b`，manifest 为 `b68d3f45e0cb123ffbcfe31c26eb967bb4b26692bc88dd4981a4d74cdd076305`。
+
+root 另行实际执行只读 reader，重哈希408个绑定输入、62个编译产物及56份原始输出，核对28条精确 argv、逐次新产物、13个隔离模块与68项查询；未重启 Lean 或安装扫描。复核包 `20261020-function-item-generated-lean-root-review/summary.json` 为 `58d0e38e1f2da7f644242fe055ab1552d3b5ec6cd7e4856530c50ba5daad273a`。其结论是编译及公理观察与原始证据一致，独立语义精化和语义负控仍 NOT_RUN。
+
+独立只读审查再次核对同一408输入、62产物、28条命令和56份日志，确认相同68项查询及两项原翻译 warning 的未决边界，无阻塞问题；未重新编译。四文件审查包 `20261020-function-item-generated-lean-independent-review-01/summary.json` SHA256 为 `937b0e28a801a9b652a6d74cade7663af89310ba21b340e32ca1583acfb4759c`。
+
+本批推进了真实生成模型的可编译性及指定声明的公理检查；三项 closure 来源、两项翻译 warning 的原分类保持不变。没有新增生产 Rust、Rust/QEMU/Pi 5 结果，也没有授予候选工具资格。完整 OW、激活构造链、required／feature 门、15项父义务和六个激活子依赖继续 OPEN。
