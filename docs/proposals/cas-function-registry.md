@@ -100,6 +100,7 @@
 - 影响闭包：`src/symbolic/functions.rs`、`src/symbolic/functions/parser.rs`、`registry.rs`、`builder.rs`、`calculus.rs`、`series.rs`；F02/T01 之后以注册表结构为提取根。
 - 证明目标：cas/0.5/V03/T01 新增目标 `function-registry`（查找、调用、元数与现有记录的事实）；义务按 FUN-R01–R07 登记；变异负例至少包括：改动一条名称、交换两条记录、把 $\log 0$ 登记为 $0$、把 $0^{-1}$ 登记为 $0$、把 `asin` 的导数区间扩到闭区间、把 `log` 的割线登记为更大的集合。后四项分别以规格的拒绝定理为依据：`log_zero_undefined` 与 `log_zero_identity_rejected`，`zero_pow_neg_one_undefined` 与 `zero_zpow_identity_rejected`，`asin_no_derivative_on_Icc`，`log_cut_not_larger`（更小的集合由 `log_cut_not_smaller` 拒绝）。
 - 登记数据与规格形式的对应（cas/0.5/V03/T02）：区域槽经 `Key.region` 对照，割线槽经 `BranchCut` 与无割线定理对照，割线上的值经 `ValueOnCut` 对照，恒等式条目经 `Term`、`Identity` 与 `IdentityOnDomain` 对照：两端中每个幂写成构造器按规范化后的指数所选的情形，赋值集合由条目陈述的条件导出（见 FUN-R06、FUN-R07）。作为重写规则使用时，`extends_of_identityOnDomain` 只给出把每个变量绑定到同名符号的实例的扩张；由条目构造满足 `Rule.Sound` 的规则还需要 `Rule.Closed`、守卫在绑定值处蕴含恒等式的赋值集合与 `interp` 的代换引理。
+- 实施情况（2026-10-22，[执行记录](../../progress/history/cas/2026-10-22-interval-target-registry-items-and-prime-gcd.md)）：条目表 `ITEMS` 已提取，有规格形式的槽逐条证明。变异负例中“把 $\log 0$ 登记为 $0$”与“把 `asin` 的导数区间扩到闭区间”已原样登记并被拒绝；“把 $0^{-1}$ 登记为 $0$”与“把 `log` 的割线登记为更大的集合”在条目表上写不出：没有槽保存幂，割线标签只表示空集或非正实轴，新增变体会使 `calculus.rs`、`limits.rs` 中的穷尽匹配无法编译。经独立审查确认后，改以检验其他条款的替代变异登记，这是变异清单的范围变化，原样的两项留待恒等式清单成为注册表数据（cas/0.5/F02/T05）或割线标签能表示更大集合时补上。割线上的值尚无登记它的槽，`ValueOnCut` 的对照因此列为阻塞项，新增该槽后以 `log_valueOnCut`、`sqrt_valueOnCut`、`rootn_valueOnCut` 证明。
 - 遗留依赖：构造器规范化（`builder.rs`）与假设推理（`assumptions.rs`）在被证明前列为未闭合依赖；恒等式中每个幂按构造器所选的情形写出这一点依赖前者。
 - 规格或定理陈述的改变按规范做语义审查；版本 2 的差异见上节。
 
