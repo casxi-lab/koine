@@ -10,7 +10,7 @@
 
 ## 需求索引
 
-需求在 casxi-cas 的 `docs/domains/cross-cutting/stable-encoding/requirements.md` 中定义，编号不重排、不复用；本节只做索引。Lean 对应见 `specification.md` 的同名小节，证明路径见 `proof.md`。各需求的 Lean 陈述由 cas/0.5/V08/T00 交付；下表列出实现、测试与证明的承担任务，各义务见 [证明目标映射](#证明目标映射)。功能验收为 cas/0.5/F07/T08。字符串与列表的编码器、解码器与精化等待库中出现对应类型（cas/0.5/F05/T01 之后随 cas/0.5/F07/T05）。需求范围之外的部分（casxi-cas `requirements.md#scope`）的承担任务：其余数据型与结果型为 cas/0.5/F07/T05，版本兼容规则为 cas/0.5/F07/T02；具体计费量随实现确定，规格只要求计费表不依赖 `maxWork`；解码器计费的线性上界由 cas/0.5/F07/T04 写入模式文档、由 cas/0.5/V08/T02 证明，编码器计费的上界见 [待处理事项](#待处理事项)；摘要的抗碰撞性列入可信边界。
+需求在 casxi-cas 的 `docs/domains/cross-cutting/stable-encoding/requirements.md` 中定义，编号不重排、不复用；本节只做索引。Lean 对应见 `specification.md` 的同名小节，证明路径见 `proof.md`。各需求的 Lean 陈述由 cas/0.5/V08/T00 交付；下表列出实现、测试与证明的承担任务，各义务见 [证明目标映射](#证明目标映射)。功能验收为 cas/0.5/F07/T08。字符串与列表的编码器、解码器与精化等待库中出现对应类型（cas/0.5/F05/T01 之后随 cas/0.5/F07/T05）。需求范围之外的部分（casxi-cas `requirements.md#scope`）的承担任务：其余数据型与结果型为 cas/0.5/F07/T05，版本兼容规则为 cas/0.5/F07/T02；具体计费量随实现确定，规格只要求计费表不依赖 `maxWork`；解码器计费的线性上界由 cas/0.5/F07/T04 写入模式文档，其中数据值解码器计费的线性上界由 cas/0.5/V08/T02 证明，存储值与快照解码器的上界以及编码器计费的上界见 [待处理事项](#待处理事项)；摘要的抗碰撞性列入可信边界。
 
 | 需求 ID | casxi-cas 位置 | 功能任务 | 证明任务 / 目标 |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@
 | `atom-digest` | 计划 | cas/0.5/V08/T03 | ENC-R09；摘要由 cas/0.5/F07/T06 交付。原提案把关于原子的部分整体归 cas/0.5/V08/T02，计划行把“内容摘要只依赖规范编码”列在 cas/0.5/V08/T03，摘要的实现也不在 cas/0.5/V08/T01 的提取范围内 |
 | `atom-context-forms` | 计划 | cas/0.5/V08/T02 | ENC-R11 中数据值的上下文入口与受检编码器；`Schedule` 的 `work_independent` 在精化时证明 |
 | `error-kind-mapping` | 计划 | cas/0.5/V08/T02 | 义务 1；新增 `InvalidEncoding` 与 `VerificationFailure` 并在模式文档中写明映射属于 cas/0.5/F07/T02 |
-| `charge-linear-bound` | 计划 | cas/0.5/V08/T02 | 义务 5；线性上界常数由 cas/0.5/F07/T04 写入模式文档。“在分配之前计费”由代码审查与测试检查，不由精化检查 |
+| `charge-linear-bound` | 计划 | cas/0.5/V08/T02（数据值解码器）；存储值与快照解码器见 [待处理事项](#待处理事项) | 义务 5；线性上界常数由 cas/0.5/F07/T04 写入模式文档。“在分配之前计费”由代码审查与测试检查，不由精化检查 |
 | `machine-word-arithmetic` | 计划 | cas/0.5/V08/T02 | 义务 7；以 `Limits.WordSized` 对应 |
 | `context-limits-abstraction` | 计划 | cas/0.5/V08/T02 | 义务 9 |
 | `field-polynomial-agreement` | 计划 | cas/0.5/V08/T02 或后续任务（原提案未逐项指派） | 义务 11；复用名称的复核已在 cas/0.5/V02/T00 结案后完成（见 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 的 cas/0.5/V08/T00 一行），`termsPoly` 与库多项式解释的一致仍待证明 |
@@ -210,7 +210,8 @@
 
   其中 F07/T08 关于变量名“不计入字节总量”的资源用例，已按用户决定 8 随计划行改为“计入一次变量名”（见第一项）。
 
-- **编码器计费的线性上界（cas/0.5/F07/T03、cas/0.5/F07/T07、cas/0.5/V08/T02 与 cas/0.5/V08/T03）。** casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Charges and bounds 与 `proof.md` 的义务 `charge-linear-bound` 以输入的字节数 $m$ 陈述上界 $k (m + 1)$，而只有解码器的输入是字节；三种编码器（含受检快照编码器）的输入是值、存储值与快照，没有来源为它们给出上界或度量，原提案的义务 5 也只把上界交给解码器任务 cas/0.5/F07/T04。规格允许任意计费表，所以目前没有什么排除总是耗尽工作上限的编码器计费表。由下一个规格版本或负责人决定编码器计费的线性上界及其度量（例如值的成本或写出的编码长度）；在此之前，审查建议 casxi-cas 契约写明这一上界只覆盖解码器。按 [证明目标映射](#证明目标映射) 的分工，数据值编码器的上界由 cas/0.5/V08/T02 证明，存储值与快照编码器的上界由 cas/0.5/V08/T03 证明（目标 `stable-snapshots`）。
+- **编码器计费的线性上界（cas/0.5/F07/T03、cas/0.5/F07/T07、cas/0.5/V08/T02 与 cas/0.5/V08/T03）。** casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Charges and bounds 与 `proof.md` 的义务 `charge-linear-bound` 以输入的字节数 $m$ 陈述上界 $k (m + 1)$，而只有解码器的输入是字节；三种编码器（含受检快照编码器）的输入是值、存储值与快照，没有来源为它们给出上界或度量，原提案的义务 5 也只把上界交给解码器任务 cas/0.5/F07/T04。规格允许任意计费表，所以目前没有什么排除总是耗尽工作上限的编码器计费表。由下一个规格版本或负责人决定编码器计费的线性上界及其度量（例如值的成本或写出的编码长度）；在此之前，审查建议 casxi-cas 契约写明这一上界只覆盖解码器。按 [证明目标映射](#证明目标映射) 的分工，数据值编码器的上界由 cas/0.5/V08/T02 证明，存储值与快照编码器的上界由 cas/0.5/V08/T03 证明（义务 `stable-snapshots`）。
+- **存储值与快照解码器计费的线性上界（cas/0.5/V08/T02 与 cas/0.5/V08/T03）。** 原提案的义务 5 与计划行 cas/0.5/V08/T02 把计费的线性上界整体交给 cas/0.5/V08/T02 证明（上文“实施任务的剩余范围”一项按原义务 13 照录）；casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Charges and bounds 与 `proof.md` 的义务 `charge-linear-bound` 对任意 $m$ 字节的输入陈述这一上界，因而覆盖全部解码器。cas/0.5/V08/T02 只依赖 cas/0.5/V08/T01，后者提取 cas/0.5/F07/T03 与 cas/0.5/F07/T04 中原子的编码器与解码器（“先覆盖标量、多项式与矩阵”）；存储值与快照的解码器（`decodeStoredIn`、`decodeSnapshotIn` 与 cas/0.5/F07/T07 交付的受检恢复入口）由 cas/0.5/V08/T03 精化（义务 `stable-snapshots`），而 cas/0.5/V08/T02 的依赖不含 cas/0.5/F07/T07。所以这些解码器的上界只能在 cas/0.5/V08/T03 证明，与上一项编码器上界的分工相同。本记录据此把 [需求索引](#需求索引) 与 [证明目标映射](#证明目标映射) 中 cas/0.5/V08/T02 承担的上界限于数据值解码器；是否修订计划行 cas/0.5/V08/T02 与 cas/0.5/V08/T03，由计划负责人决定。
 - **内容摘要的上下文形式（cas/0.5/F07/T06）。** 摘要 `digest` 是遍历值的公开函数，casxi-cas `docs/conventions/public-api.md` 要求这样的函数接受请求上下文；规格却没有给它上下文形式、计费表与上下文失败的次序，六个上下文入口不含它。casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Effects 还写了存储值与快照的摘要，而规格只对数据值定义 `digest`，原提案的 ENC-R09 也只说数据型编码的摘要。由下一个规格版本或负责人决定摘要的上下文形式、计费与上下文失败的次序；在此之前，审查建议把 Effects 限于数据值的摘要。
 - **用户决定 8 的修订须一并确定的三点（cas/0.5/V08/T00）。** 第一项的修订只对没有正次数项的多项式计入变量名，而解码器读完最后一项才知道这一点，所以不能在读到名称时计费。casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md`（Costs、Decoder budget 与 Current deviations）与规格（`minCost`、`decodePoly`、`decodeTerm`）没有确定以下三点：
   - 解码器在何处计这笔费用：在名称处对照剩余预算计费（这会改变拒绝的位置与种类），还是在各项之后；
