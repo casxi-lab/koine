@@ -9,6 +9,7 @@
 - 完整 CPython 生态及本地形式化编译/运行/检查为必需功能；MicroPython 不能替代 CPython 生态，版本待定不表示目标可选，SDK/mock、主机预编译或 checker-only 不代替完整链路。稳定 ABI 需经过真实运行时门。
 - 内核形式化是主要工程目标，按独立编号的 V 系列与功能路线并行推进；随 System 进展持续推进相关证明，并为新的独立验收范围增加后续 V 里程碑，遵循 [形式化契约](docs/architecture/kernel-formal-verification.md) 与 [ADR-0008](docs/decisions/0008-kernel-formal-verification.md)。已覆盖实现变更需重验实际源码精化；模型、测试、并发与机器层结论分别记录，应用侧 Lean/Lake 运行能力另验。
 - 新增/修改内核行为按 [证明驱动开发规范](docs/governance/proof-development.md) 从提案与独立规格开始；使用 [功能提案模板](templates/feature-proposal.md)，将实际入口、required 义务、依赖及 M/V 联合验收绑定。Lean 4 + Charon/Aeneas 为实现精化主线，Verus 对照只保留历史证据。发现违反既定需求的实现缺陷应修复生产 Rust 并重证影响闭包；工具问题修工具，不能弱化规格。遗留未证明范围、实验与正式验收分开，CI/远端门只记录实际部署结果。
+- CAS 地基组件的需求、规格设计、证明路径与契约以 casxi-cas 的 `docs/domains/` 为唯一来源；本仓库的 CAS 提案只作记录（ID、版本、差异、审查结论与任务映射），研究文档是背景，见 [CAS 证明驱动开发规范](docs/governance/cas-proof-development.md)。
 - SMP 与实际应用并行必须交付，见 [多核契约](docs/architecture/multicore.md)。新增状态声明并发所有权，跨核总预算、取消和回收不得沿用本核关 IRQ 假设；真实 1/2/4 核收益与满载交互共同验收。
 - 内核、标准库、CAS、服务、UI 与整机遵循 [协同设计](docs/architecture/cas-system-codesign.md)，核对总额度、嵌套并行、版本、所有权与取消；热点汇编以正确性和完整负载实测准入。
 - 先模拟再验新硬件范围。主机、交叉构建、QEMU、真机、真实 GUI、电气/PCB 和装配结论独立；工作状态与 PASS/QUALIFIED/FAILED/NOT RUN 分开，保留失败与未覆盖范围。

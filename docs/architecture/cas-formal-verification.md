@@ -1,6 +1,6 @@
 # CAS 形式化验证契约
 
-本契约规定 casxi-cas 形式化验证的技术范围、证明层次、通用验收门与可信边界，是 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md) 中"CAS 引入形式化证明"这一决定的技术细化。里程碑、任务与依赖由 [0.5 阶段计划](../../plans/cas-0.5.md) 定义，提案、规格审查与准入流程由 [CAS 证明驱动开发规范](../governance/cas-proof-development.md) 规定，二者都以本契约作为判断证明是否成立、可信边界是否合规的技术标准。结构、术语与严格程度沿用 System 的 [内核形式化契约](kernel-formal-verification.md) 与 [System 证明驱动开发规范](../governance/proof-development.md)，内容只针对 CAS：casxi-cas 是普通 Rust `std` 库，没有特权路径、汇编、多核共享事务与硬件义务，System 契约中的这些部分不适用。本契约是版本化的技术要求，不表示证明工程、提取结果或任何定理已经存在；实际完成范围只读 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+本契约规定 casxi-cas 形式化验证的技术范围、证明层次、通用验收门与可信边界，是 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md) 中"CAS 引入形式化证明"这一决定的技术细化。里程碑、任务与依赖由 [0.5 阶段计划](../../plans/cas-0.5.md) 定义，提案、规格审查与准入流程由 [CAS 证明驱动开发规范](../governance/cas-proof-development.md) 规定，二者都以本契约作为判断证明是否成立、可信边界是否合规的技术标准。结构、术语与严格程度沿用 System 的 [内核形式化契约](kernel-formal-verification.md) 与 [System 证明驱动开发规范](../governance/proof-development.md)，内容只针对 CAS：casxi-cas 是普通 Rust `std` 库，没有特权路径、汇编、多核共享事务与硬件义务，System 契约中的这些部分不适用。本契约是版本化的技术要求，不表示证明工程、提取结果或任何定理已经存在；实际完成范围只读 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。组件的需求、规格设计与证明路径见 casxi-cas 的 `docs/domains/`。
 
 ## 目标与范围
 
@@ -22,7 +22,7 @@
 | 层 | 证明对象 | 必须连接到的实际对象 | 不由这一层自动得到的结论 |
 | --- | --- | --- | --- |
 | 数学语义（以 Mathlib 为准） | 整数、有理数、`ZMod`、`AdjoinRoot`、一元与多元多项式及其分式域、实数与复数函数、级数和、区间包含；需要而固定版本 Mathlib 未提供的定义（候选包括 binary64 舍入、块消元序与编码格式）在 Mathlib 的基础结构上由规格补写 | casxi-cas 语义契约中的约定，例如 `docs/features/core/exact-arithmetic.md` 的既约有理数与 $0^0 = 1$、`docs/features/symbolic/functions.md` 的主值辐角范围，以及割线取值、定义域条件与三值判断 | Mathlib 定义与产品约定一致；Mathlib 的函数多为全函数，在自然定义域外取约定值（例如除以零得零），不能代替 CAS 的定义域错误或条件；补写定义的正确性仍需独立审查 |
-| 组件规格 | 每个组件独立写出的 Lean 规格：抽象值及其到数学对象的解释、全部输入量词、机器位宽、错误优先级、`Ok` 内结果状态的划分、`Context` 的记账与修改集合 | cas/0.5/F00–F08 的功能契约与提案需求；实际公开入口与 crate 私有入口 | 实现符合规格；规格与需求一致仍需规格审查；不可满足的前提或一律拒绝得到的空真结论须由非空见证排除 |
+| 组件规格 | 每个组件独立写出的 Lean 规格：抽象值及其到数学对象的解释、全部输入量词、机器位宽、错误优先级、`Ok` 内结果状态的划分、`Context` 的记账与修改集合 | casxi-cas 组件目录的 `requirements.md` 与 `contract.md`；实际公开入口与 crate 私有入口 | 实现符合规格；规格与需求一致仍需规格审查；不可满足的前提或一律拒绝得到的空真结论须由非空见证排除 |
 | 顺序实现精化（Charon/Aeneas） | Charon 从生产源码得到的 LLBC、Aeneas 生成的 Lean 定义，以及它们满足组件规格的精化证明 | 同一份生产源码与 Cargo 特性配置；机器整数与溢出检查、全部错误分支与 `Context` 计费点；登记的外部 crate 与标准库模型 | 提取、翻译与编译的正确性；外部模型与实际库一致；栈溢出与分配失败；取消标志的跨线程可见时机 |
 | 组件组合与请求预算 | 组件之间的前提由真实调用者建立；同一 `Context` 贯穿多个组件时的总额度与错误传播；失败时输入对象、环境绑定与版本不变 | 实际调用图：命令编译 `src/command.rs`、环境提交 `src/environment.rs`、用户函数解释器 `src/environment/user/machine.rs`，以及地基组件之间的调用 | 遗留路径的正确性；额度之外的时间与内存上界；没有纳入组合的入口 |
 | 发布声明 | 按已闭合的组件、范围与配置写出的声明，绑定源码、规格、工具、模型、依赖与收据身份 | 0.5.0 候选的固定提交、V 状态页与 cas/0.5/F09 的功能验收记录 | 功能门、性能与设备验收；二进制与源码的对应；其他配置与后续版本 |
@@ -56,19 +56,19 @@ CFV 编号只是技术验收门，不承担工作状态；工作按 V 里程碑�
 
 ## 地基组件的证明对象
 
-以下路径均相对 casxi-cas，指当前源码中已核实存在的文件；"待建"表示该入口由对应功能里程碑新增，实际位置在规格与可证明设计任务中确定。表中是证明对象的定位，不是完成声明。cas/0.5/F00 会调整部分签名与参数名，提取前以当时的生产源码为准重新核对入口。
+以下路径均相对 casxi-cas，指当前源码中已核实存在的文件；"待建"表示该入口由对应功能里程碑新增，实际位置在规格与可证明设计任务中确定。表中是证明对象的定位，不是完成声明。cas/0.5/F00 会调整部分签名与参数名，提取前以当时的生产源码为准重新核对入口。已迁移到 casxi-cas `docs/domains/` 的组件只给出证明路径的位置，入口、首要定理与提取风险以该处为准。
 
 | 组件与里程碑 | 实际源码入口（现有路径或"待建"） | 首要定理 | 主要提取风险 |
 | --- | --- | --- | --- |
-| 请求预算与接口一致性，cas/0.5/V01（cas/0.5/F00） | `src/context.rs` 的 `Context`、`Limits` 与 `CancellationToken`；`src/error.rs` 的 `Error` 与 `ErrorKind`；调用帧的使用者 `src/environment/user/machine.rs`；以错误表达迭代上限的现有用法在 `src/numerical/elementary.rs`、`src/symbolic/functions/numerical.rs` 与 `src/linear_algebra/numeric_matrix/functions.rs` | 计费成功时工作量恰好增加计费量，失败时不变，累计永不超过上限；取消、截止与额度耗尽的错误优先级，以及时钟在哪些计费点被读取；嵌套命令深度在返回后恢复；调用帧的压栈、出栈与截断保持深度上限与帧成本之和的界；迭代上限状态化之后错误与结果状态的划分 | `Arc<AtomicBool>` 的 `Relaxed` 读写与 `Instant::now` 只能作为外部输入；`with_command` 接受 `FnOnce` 闭包；调用帧以装箱的 `Vec` 惰性分配；`fold`、`filter`、`is_some_and` 等带闭包的组合子；错误消息经 `format!` 与 `impl Into<String>` 构造 |
+| 请求预算与接口一致性，cas/0.5/V01（cas/0.5/F00） | 见 casxi-cas `docs/domains/cross-cutting/context-budget/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/context-budget/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/context-budget/proof.md` |
 | 系数域与同态，cas/0.5/V02（cas/0.5/F01） | 现有三份单变量实现：`src/algebra/polynomial.rs` 与 `src/algebra/polynomial/algorithms.rs`（有理数）、`src/algebra/number_field/polynomial.rs`（数域）、`src/algebra/factorization/finite.rs`（`u32` 机器字素域）；多元环 `src/algebra/multivariate.rs` 与 `src/algebra/multivariate/groebner.rs`；消元 `src/linear_algebra/matrix/elimination.rs` 与 `src/linear_algebra/algebraic_matrix.rs`；私有域上下文接口、同态框架、分式域、整数矩阵与微分域塔待建 | 各域运算精化到 Mathlib 结构（有理数域、素数模的 `ZMod`、不可约多项式的 `AdjoinRoot`、分式域）；规范形唯一；判零三值结果可靠；同态保持加法、乘法与单位元；带余除法与 GCD 的结果性质；单项式序（含块消元序）是与乘法相容的良序；多元除法的余数性质 | 泛型与 trait 在生成定义中的形态，以及是否只能得到单态化实例；`BTreeMap` 以自定义 `Ord` 的 `Monomial` 为键；`Arc` 父结构句柄与 `NumberField` 相容性检查中的 `Arc::ptr_eq` 快路径，它跳过的比较改变计费；`u64` 中间量、取模与 `as u32` 截断；素域求逆用 Fermat 小定理，要求调用者保证模数为素数；迭代器适配器与 `expect` |
 | 函数注册表，cas/0.5/V03（cas/0.5/F02） | 现有函数知识分散在 `src/symbolic/functions.rs`（私有枚举 `Function` 的十个变体与调用节点）、`src/symbolic/functions/parser.rs`（十一个函数名）、`src/symbolic/functions/builder.rs`（特殊值与定义域条件）、`src/symbolic/functions/calculus.rs` 与 `src/symbolic/functions/series.rs`；注册表本身待建 | 按标识与名称的查找是全函数且名称唯一；元数检查正确；每条登记事实（特殊值、导数、定义域与割线、恒等式）是关于 Mathlib 定义的已证命题；无法证明的条目列出并排除在已验证集合之外 | 静态记录数组、`&'static str` 名称与字符串比较；记录中的求值器入口若是函数指针，其提取方式须在 cas/0.5/V00 中验证；登记数据须从生产源码得到 Lean 命题，经脚本生成时脚本进入可信边界；Mathlib 全函数的约定值与 CAS 的定义域条件须逐条对齐 |
 | 数值求值框架，cas/0.5/V04（cas/0.5/F03） | `src/numerical/interval.rs`（`RealBall` 与 `ComplexBall`）、`src/numerical/elementary.rs`（现有初等函数内核）、`src/numerical.rs`（舍入方向与精度）、`src/numerical/result.rs`（结果状态）、`src/symbolic/functions/numerical.rs`（保护位自适应循环）；通用级数求和器、超几何、渐近、递推与连分式求值器、二进制分裂与分区调度待建 | 有理端点区间四则与幂的包含性；在调用方给出的项界与尾界前提下，求和器包络包含级数和；重写后的 `exp`、`log`、`atan` 内核结果包含 Mathlib 中的真值；二进制分裂的部分和与逐项求和精确相等；精度不足时返回状态而不是错误包络 | 由迭代上限与 `Context` 计费控制的循环，终止性须由度量或额度给出；全部大有理数运算经外部模型；`i64` 指数运算与 `ToPrimitive` 转换；二进有理数的向外舍入；内核依赖的现有舍入与比较函数属于遗留代码，须随组件纳入证明或登记为未闭合依赖；余项界的实分析证明工作量大 |
-| 重写引擎，cas/0.5/V05（cas/0.5/F04） | 模式语言、匹配器、规则、规则集、策略与代价选优全部待建；现有构造器规范化在 `src/symbolic/normalize.rs` 与 `src/symbolic/functions/builder.rs`，函数表达式节点在 `src/symbolic/functions.rs` | 匹配器返回的代换作用于模式后与被匹配项相等，交换结合匹配按交换结合等价；守卫为真时每一步重写保持语义并把条件写入结果；策略在额度耗尽时以资源错误终止且输入不变；内置规则逐条可靠，代价选优只在已证明可靠的候选之间进行 | 以 `Arc<Node>` 共享子项的递归表达式树；交换结合匹配的回溯与确定的枚举次序；策略组合子可能以闭包或 trait 对象实现；右端经现有构造器再次规范化，构造器是遗留代码，其语义保持须纳入证明或登记为未闭合依赖；表达式语义需要带定义域条件的实数与复数解释 |
-| 集合值与受控迭代，cas/0.5/V06（cas/0.5/F05） | `src/environment.rs`（`Value` 的 94 个变体，`Environment` 的有序绑定表与版本）、`src/environment/user/program.rs`（`Calculate`、`Return`、`Branch` 三种语句）、`src/environment/user/machine.rs`（显式解释器栈）、`src/context.rs`（`Limits`）；集合值类型、迭代器协议与循环语句待建 | 列表、元组、字符串、记录与数组操作的语义（从 0 开始的位置、越界为错误）；成本等于组成部分之和，嵌套集合按契约规则核算；限额先检后分配；迭代每步至少计费一次，循环在额度内终止；物化前的预检不漏算；失败时环境与版本不变 | 加入列表后 `Value` 成为递归类型，`Vec<Value>` 一类嵌套出现形成嵌套归纳类型；提取 `Value` 会把全部变体引用的类型带入提取闭包，截断时不得丢失义务；`String` 与 `str` 的 UTF-8 不变量；以 `BTreeMap` 存放记录与关联表；解释器以 `Vec` 任务栈调度循环 |
-| 机器浮点路径，cas/0.5/V07（cas/0.5/F06） | 现有只有 `src/numerical/interval.rs` 中的 `RealBall::from_f64`，经 `Rational::from_float` 精确转换；有理数点舍入在 `src/numerical.rs` 与 `src/nonlinear/arithmetic.rs`；无误差变换、浮点区间、双双精度、基本函数与后验验证桥待建 | binary64 的 Lean 语义模型；TwoSum 与 TwoProduct 在各自的不溢出与不下溢条件下精确；向外舍入的区间运算包含精确结果；双双精度与基本函数的误差界；后验验证桥只在区间残差检验通过时给出带证书的结果；浮点结果不能隐式成为带证书的类型 | `f64` 运算、`mul_add`、位模式转换与前驱后继在提取中可能没有可用语义，须按模型作为外部函数登记；Rust 不保证 NaN 结果的符号与载荷；没有硬件融合乘加的目标会退回平台实现；会调用平台数学库的标准库方法必须排除 |
-| 稳定值编码，cas/0.5/V08（cas/0.5/F07） | 编码器、解码器、逻辑模式与内容摘要全部待建；现有 `src/environment/encode.rs` 的 crate 内部 `Arena` 只在内存中构造表达式节点，不是序列化；`src/equations/real_roots.rs` 的 `RealRoot` 相等包含隔离区间，编码前须规范化 | 数据型值解码后等于原值；同值同码且编码单射；凡被接受的字节串重新编码后逐字节相同；非法输入一律被拒绝、受限额约束且不 panic；可验证结果型解码后重做验证；内容摘要只是规范编码的函数 | 字节缓冲与切片索引的越界前提；显式栈解码的不变量；大整数与字节的互转若调用 `num-bigint` 则属于外部模型；解码调用的受检构造器多为遗留代码，例如 `NumberField::new` 会做因式分解；递归的 `Value` 与提取闭包问题同 cas/0.5/V06 |
-| 渐近快速算术，cas/0.5/V09（cas/0.5/F08） | 机器字素域 `src/algebra/factorization/finite.rs`、模方法的现有使用者 `src/algebra/factorization/modular.rs`、整数 Bareiss 内核 `src/linear_algebra/matrix/elimination/integer.rs`、整数工具 `src/algebra/integer.rs`；中国剩余、有理重建、Karatsuba、Kronecker 代换、数论变换、Newton 除法、半 GCD 与多模方法待建 | 中国剩余与有理重建正确，且在界的乘积条件下唯一；快速乘法等于直接乘积；Newton 除法与半 GCD 的结果等于经典算法；多模方法只在确定性的最终验证通过后返回，正确性不依赖素数的选取与坏素数处理 | 机器字模运算的 `u64` 中间量与溢出界；Karatsuba 与半 GCD 的分治递归及其度量；切片拆分与原位索引；数论变换的单位根常量与素数前提，证明这些常量可能需要大量计算；按规模分派的阈值常量与测试构建调低的阈值；多模合成依赖 `num-bigint` |
+| 重写引擎，cas/0.5/V05（cas/0.5/F04） | 见 casxi-cas `docs/domains/cross-cutting/rewriting/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/rewriting/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/rewriting/proof.md` |
+| 集合值与受控迭代，cas/0.5/V06（cas/0.5/F05） | 见 casxi-cas `docs/domains/cross-cutting/collections/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/collections/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/collections/proof.md` |
+| 机器浮点路径，cas/0.5/V07（cas/0.5/F06） | 见 casxi-cas `docs/domains/cross-cutting/binary64/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/binary64/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/binary64/proof.md` |
+| 稳定值编码，cas/0.5/V08（cas/0.5/F07） | 见 casxi-cas `docs/domains/cross-cutting/stable-encoding/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/stable-encoding/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/stable-encoding/proof.md` |
+| 渐近快速算术，cas/0.5/V09（cas/0.5/F08） | 见 casxi-cas `docs/domains/cross-cutting/fast-arithmetic/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/fast-arithmetic/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/fast-arithmetic/proof.md` |
 
 cas/0.5/V10 不对应新的源码入口。它在上述组件的精化闭合之后证明组合：同一 `Context` 贯穿各组件时总额度不超过上限、错误按规格传播、失败不改变输入与环境；各组件之间的前提由真实调用者建立，例如快速算术对域接口的要求、数值求值器对注册表槽位的要求、编码对集合值与父结构规范形的要求。随后审计全部公开定理的传递公理依赖与可信边界清单，并把发布声明与 0.5.0 候选的制品身份绑定。
 
@@ -103,12 +103,12 @@ cas/0.5/V10 不对应新的源码入口。它在上述组件的精化闭合之�
 - **先提取实际私有定义**：先对生产源码中的私有定义直接提取。只有工具限制有实际诊断时，才考虑抽出生产使用的私有叶模块；保持单 Cargo package 与现有公开接口，不另建只供证明使用的平行实现。
 - **工具限制保留诊断**：固定工具的提取或翻译失败保存原诊断，对应义务保持未闭合。缺支持、缺定理、改写后实现的证明与完整原实现的证明分别记录；一个版本的阻碍不推广为工具的永久能力，一次成功也不推广为任意形状都可提取。
 - **窄工具适配**：只采用经审查的窄适配，绑定上游 base、完整 diff 与摘要、依赖与二进制身份，验证它支持与拒绝的类型形状、错误路径与写回。工具、标准库、MIR 或模型变化后重新做资格检查；缺工具、静默回退、类型失败与未知错误都不能作为业务证明的反例。
-- **不为工具预先改写生产结构**：新组件的结构在提案与可证明设计阶段确定，可以选择同时满足生产需求与提取需求的形式，理由记录在提案中，并以生产需求为准；已有生产结构只在实际诊断表明必要时才改写。
+- **不为工具预先改写生产结构**：新组件的结构在提案与可证明设计阶段确定，可以选择同时满足生产需求与提取需求的形式，理由写在 casxi-cas 组件 `specification.md` 的设计决定，决定的来历写在提案记录，并以生产需求为准；已有生产结构只在实际诊断表明必要时才改写。
 - **改写按范围登记**：若只能提取辅助函数、单态化后的某个实例或固定参数版本，按这个范围登记，不能声称整个组件、全部系数域或全部参数均已证明。
 
 CAS 特有的做法：
 
-- **提取根与提取范围**：casxi-cas 是普通 `std` 库，模块之间以 `crate::` 路径相互引用。System 的等待核心以 `#![no_std]` 的独立 rustc 输入经 `#[path]` 引入单个生产文件，这一形式未必适用于 CAS。cas/0.5/V00/T01 须确定提取输入与提取范围的划定方式（例如以整个 crate 为输入并按条目限定范围），以及未选条目在生成定义中的形态；无论采用哪种方式，提取的必须是生产构建所用的同一份源码与特性配置。`Value` 有 94 个变体，提取它会把全部变体引用的类型带入闭包；截断时，凡定理依赖其行为的位置都登记为义务，不透明声明不能隐藏定理需要的行为。
+- **提取根与提取范围**：casxi-cas 是普通 `std` 库，模块之间以 `crate::` 路径相互引用。System 的等待核心以 `#![no_std]` 的独立 rustc 输入经 `#[path]` 引入单个生产文件，这一形式未必适用于 CAS。cas/0.5/V00/T01 须确定提取输入与提取范围的划定方式（例如以整个 crate 为输入并按条目限定范围），以及未选条目在生成定义中的形态；无论采用哪种方式，提取的必须是生产构建所用的同一份源码与特性配置。`Value` 的变体很多（集合值组件的证明路径见 casxi-cas `docs/domains/cross-cutting/collections/proof.md`），提取它会把全部变体引用的类型带入闭包；截断时，凡定理依赖其行为的位置都登记为义务，不透明声明不能隐藏定理需要的行为。
 - **从三份单变量实现提取接口**：cas/0.5/F01 从有理数、数域与机器字素域三份实现中提取私有域上下文接口，这是功能任务中的生产重构，不是工具适配。证明对象是重构后的新代码；新旧行为一致由差分测试支持，属于功能证据，不构成对旧实现的证明。泛型算法优先对"满足域公理的任意接口实例"证明一次，再对每个域证明其实例满足公理；trait 实现、关联类型与默认方法在生成定义中的形态由 cas/0.5/V00 的提取试验确定。若只能处理单态化后的实例，按实例登记范围。未迁移到新接口的旧路径继续留在遗留清单中。
 - **外部 crate 的模型与差分测试**：模型按实际调用到的函数逐个给出接口规格，不整体假设 `BigRational` 等同于 Lean 的有理数类型。规范构造与不检查的原始构造分开建模，panic 条件（除数为零、分母为零等）作为前置条件由调用处证明。casxi-cas 内建立模型差分测试：同一组输入（随机值、零与负数、超大位数、边界位宽、非规范的原始构造）分别得到 Rust 侧的实际结果与模型规定的结果并逐项比较；模型可执行时直接执行，否则检查实际结果满足模型规格。差分测试是可信项的检测证据，不是证明；出现不一致时修正模型或假设，并使依赖它的收据失效。
 - **自定义全序与有序映射**：`BTreeMap` 的模型以键序为全序为前提。`Monomial` 的 `Ord` 由单项式序标签、总次数与指数向量的比较组合而成（`src/algebra/multivariate.rs`），它在同一环内是全序这一事实必须证明，不能随模型一起假设；新增块消元序后同样适用。
@@ -125,13 +125,13 @@ CAS 特有的做法：
 - **证明目录与目标登记**：casxi-cas 内建立证明目录与目标登记，位置与格式由 cas/0.5/V00/T02 确定，目前待建。每个目标登记生产输入及其摘要、Cargo 特性与条件编译配置、提取根与所选条目、规格与证明输入、公开义务的定理全名、可信边界项、遗留依赖与排除项。集成调用路径可以登记为影响提醒，不能当作已证明源码。登记使用 casxi-cas 自己的稳定目标名；按该仓库的约定，里程碑编号与历史证据保存在本仓库，目标与 V 任务的对应在 V 状态页记录。
 - **runner 与收据**：完整门由 casxi-cas 的统一入口调用已经接入并审计的目标 runner，由 cas/0.5/V00/T03 建立。收据绑定生产输入、规格、模型、工具二进制、依赖锁文件、生成物摘要与公理审计结果，并记录变异负例确实使证明失败。独立试点 runner 的通过不表示已经接入此门；元数据或文档检查只返回元数据结果。
 - **源变化失效**：已登记 required 目标的生产实现、规格、模型、工具、脚本、依赖锁文件或公开义务发生变化，必须取得绑定当前输入的完整新收据；默认实际重跑，显式复核旧收据也必须核对文件集合与内容。`Cargo.lock` 中精确算术库的版本变化同时使对应模型的差分测试失效。
-- **规格变化的语义审查**：规格或定理陈述改变必须做语义审查，只检查定理名称存在不能发现结论被弱化为 `True` 一类的变化。删除义务、缩小输入范围、新增前提、扩大可信边界或降级 required 目标，作为范围变更独立评审。
+- **规格变化的语义审查**：规格或定理陈述改变必须做语义审查，只检查定理名称存在不能发现结论被弱化为 `True` 一类的变化。删除义务、缩小输入范围、新增前提、扩大可信边界或降级 required 目标，作为范围变更独立评审。差异的分类写入提案记录。
 - **工具失败与证明失败分开**：工具缺失、版本不符、提取或翻译失败、生成定义规模导致的超时与内存不足、未知错误，与证明不成立分别呈现。前者既不能作为实现缺陷的反例，也不能当作通过。
-- **功能准入**：地基组件新增或变化的行为进入正式验收前，检查本次变化是否有完整契约及依赖、是否进入未证明或遗漏的路径；检查范围包含真实提交基线与当前变更，已有 required 全绿不能代替这一检查。对文档、注释等不影响语义的变化，可以给出明确的无影响判定并审查。
+- **功能准入**：地基组件新增或变化的行为进入正式验收前，检查本次变化是否有完整契约（casxi-cas 组件目录的 `contract.md`）及依赖、是否进入未证明或遗漏的路径；检查范围包含真实提交基线与当前变更，已有 required 全绿不能代替这一检查。对文档、注释等不影响语义的变化，可以给出明确的无影响判定并审查。
 - **遗留清单的变化**：遗留清单只因实际证明而缩小，移出清单的函数须有取得收据的目标覆盖；新增的未证明生产代码不能进入地基组件的已验证范围。
 - **分派与阈值**：按规模分派的快速路径对全部分派分支证明，使结论与阈值取值无关；测试构建为覆盖而调低阈值，不改变证明结论。只证明部分分支时，按分支登记范围。
 - **本地门、干净 bootstrap 与 CI 分别验收**：本机已有工具的运行不代替干净 bootstrap 或 CI；没有实际 runner 的 CI 保持 NOT RUN。尚未配置 CI 不单独阻止合并，也不免除本地证明与审查。
-- **记录的归属**：源码、规格、证明、提取配置、runner、目标登记与收据保存在 casxi-cas；计划、决策、当前状态与证据引用保存在本仓库。原始日志与生成的 Lean 定义放在 casxi-cas 被版本控制忽略的产物目录，不手工修改，也不作为跨仓的隐式依赖。
+- **记录的归属**：源码，组件的需求、规格设计、证明路径与契约，以及规格、证明、提取配置、runner、目标登记与收据保存在 casxi-cas；提案记录、计划、决策、当前状态与证据引用保存在本仓库。原始日志与生成的 Lean 定义放在 casxi-cas 被版本控制忽略的产物目录，不手工修改，也不作为跨仓的隐式依赖。
 
 ## 与 System 形式化的关系
 

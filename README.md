@@ -25,7 +25,7 @@ docs/architecture/  技术契约、接口与设计依据
 docs/decisions/     已采纳决策及其理由、替代关系
 docs/governance/    仓库、依赖、跟踪与同步规则
 docs/research/      有日期和边界的候选研究
-docs/proposals/     真实功能需求、规格设计及证明准入提案
+docs/proposals/     System 功能需求、规格设计及证明准入提案；CAS 提案记录
 plans/              交付范围、任务依赖、编号迁移
 progress/projects/  项目聚合入口与各主线唯一的当前状态
 progress/history/   已发生的验证与管理记录
