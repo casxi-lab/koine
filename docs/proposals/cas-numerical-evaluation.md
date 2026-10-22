@@ -90,6 +90,7 @@ casxi-cas 的 `docs/conventions/numerical-evaluators.md` 是上述需求的英�
 
 - 影响闭包：`src/numerical/interval.rs`、`src/numerical/elementary.rs`、`src/numerical.rs`、`src/numerical/result.rs`、`src/symbolic/functions/numerical.rs`；F03/T01 之后以通用级数求和器与重写后的内核为提取根。
 - 证明目标：cas/0.5/V04/T01 按 F03/T01 的接口新增目标 `interval-arithmetic`（`RealBall` 四则、平方、绝对值、凸包与幂的精化）、`series-summation`（通用求和器的停止条件、迭代上限状态与包络）、`elementary-kernels`（`exp`、`log`、`atan` 内核的结果包含 Mathlib 真值、定义域三分与评估）；义务按 NUM-R01–R11 登记；变异负例至少包括：乘法只取两个端点积、倒数对含零区间返回区间、平方在含零时不置下界 $0$、向外舍入方向反转、停止阈值用 $2^{-\mathit{bits}}$ 代替 $2^{-\mathit{bits}-4}$、迭代上限实现为错误、精度不足实现为错误或丢弃包络、负容差被接受、守卫序列不递增、`approximate` 在 `iteration_limit` 或上下文错误之后继续尝试或返回最后一个而非首个收敛的尝试、二进制分裂重复或遗漏中点项、 $(P, Q, T)$ 合并写成 $T_L + T_R$、级数某一步不计费、求和检查 $\mathit{maximum} + 1$ 次或上限 $0$ 时仍计算一项、`exp` 在下端点求值之前检查上端点幅值、非负余项区间方向取反、跨越边界返回 `OutsideDomain`。
+- 实施情况（2026-10-22，[执行记录](../../progress/history/cas/2026-10-22-interval-target-registry-items-and-prime-gcd.md)）：`series-summation` 与 `interval-arithmetic` 已登记，定理是结构性的；`elementary-kernels` 没有单独登记，五个内核随 `series-summation` 提取并列为 `unclosed`，其包含性与区间运算的包含性、舍入契约留给 cas/0.5/V04/T02。`interval-arithmetic` 新增的 65 个外部项与 9 个字符串长度受信模式经独立的可信边界审查，修改后接受。
 - 遗留依赖：`src/numerical.rs` 的 `round_rational` 与比较函数（舍入方向与 `relation`）在被证明前列为未闭合依赖；`num-bigint` 与 `num-rational` 的模型（已登记）；现有 `pi` 常数内核与 `ToPrimitive` 转换。
 - 规格或定理陈述的改变按规范做语义审查；删除义务、缩小输入域、新增前提或扩大可信边界作为范围变更独立评审。版本 2 中的此类变化列在 [版本 2 的差异](#版本-2-的差异)。
 
