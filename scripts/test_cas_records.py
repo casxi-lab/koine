@@ -121,6 +121,21 @@ class Scope(Records):
         self.write(edit(record(), "## 待处理事项", "## 契约对应"), "cas-alpha.md", "docs/architecture")
         self.assertAccepted(count=0)
 
+    def test_label_outside_a_header_bullet_is_skipped(self):
+        full = "# CAS-FIELD-001：系数域的规格\n\n- 稳定提案 ID / 规格版本：`CAS-FIELD-001` / 2。\n{}\n## 契约对应\n\n## 契约对应\n"
+        for place, text in (
+                ("another header bullet", full.format("- 迁移计划：合并后改为记录模板，写入 casxi-cas 位置（唯一来源）条目。\n")),
+                ("header prose", full.format("\n收缩后头部增加 casxi-cas 位置（唯一来源）。\n")),
+                ("title", full.replace("系数域的规格", "系数域的规格（casxi-cas 位置（唯一来源）待定）", 1).format("")),
+                ("bullet after a level-3 heading", full.format("\n### 迁移\n\n- casxi-cas 位置（唯一来源）：待定。\n"))):
+            with self.subTest(place=place):
+                self.write(text, "cas-coefficient-fields.md")
+                self.assertAccepted(count=0)
+
+    def test_record_with_a_wrong_separator_is_checked(self):
+        self.write(edit(record(), "- casxi-cas 位置（唯一来源）：", "- casxi-cas 位置（唯一来源）: "))
+        self.assertRejected("R1", "missing header bullet casxi-cas 位置（唯一来源）")
+
     def test_repository_records_are_valid(self):
         directory = ROOT / "docs/proposals"
         docs = {path.resolve(): prose(path.read_text(), path, []) for path in directory.glob("*.md")}
@@ -165,16 +180,24 @@ class ProposalId(Records):
         self.assertAccepted(count=2)
 
     def test_format(self):
-        self.write(record().replace("CAS-ALPHA-001", "CAS-alpha-01"))
-        self.assertRejected("R2", "invalid proposal ID CAS-alpha-01")
+        for ident in ("CAS-alpha-01", "CAS-ALPHA-００１"):
+            with self.subTest(ident=ident):
+                self.write(record().replace("CAS-ALPHA-001", ident))
+                self.assertRejected("R2", f"invalid proposal ID {ident}")
 
     def test_title_prefix(self):
         self.write(edit(record(), "# CAS-ALPHA-001：", "# CAS-ALPHA-002："))
         self.assertRejected("R2", "title prefix does not equal the proposal ID CAS-ALPHA-001")
 
     def test_version_after_id(self):
-        self.write(edit(record(), "`CAS-ALPHA-001` / 2", "CAS-ALPHA-001，版本 2"))
-        self.assertRejected("R2", "code span followed by '/ <version>'")
+        for value in ("CAS-ALPHA-001，版本 2", "`CAS-ALPHA-001` / ２"):
+            with self.subTest(value=value):
+                self.write(edit(record(), "`CAS-ALPHA-001` / 2", value))
+                self.assertRejected("R2", "code span followed by '/ <version>'")
+
+    def test_missing_title(self):
+        self.write(edit(record(), "# CAS-ALPHA-001：甲组件的规格\n", ""))
+        self.assertRejected("R2", "record has no title")
 
     def test_unique_across_records(self):
         self.write(record())
@@ -218,6 +241,12 @@ class Versions(Records):
                         "| 2 | 2026-10-19 |", "| 3 | 2026-10-19 |"))
         self.assertRejected("R4", "must run 1..N without gaps, found 1, 3")
 
+    def test_version_digits(self):
+        for version in ("³", "１", "01", "0"):
+            with self.subTest(version=version):
+                self.write(edit(record(), "| 1 | 2026-10-15 |", f"| {version} | 2026-10-15 |"))
+                self.assertRejected("R4", f"invalid version {version}")
+
     def test_header_version(self):
         self.write(edit(record(), "`CAS-ALPHA-001` / 2", "`CAS-ALPHA-001` / 3"))
         self.assertRejected("R4", "last version row 2 does not equal the header version 3")
@@ -227,6 +256,18 @@ class Versions(Records):
             with self.subTest(commit=commit):
                 self.write(edit(record(), "/ `b401d4b`", f"/ `{commit}`"))
                 self.assertRejected("R4", f"invalid commit {commit}")
+
+    def test_linked_commit_is_accepted(self):
+        self.write(edit(record(), "PR #31 / `b401d4b`",
+                        "PR #31 / [`b401d4b`](https://github.com/erthoaers/casxi-cas/commit/b401d4b)"))
+        self.assertAccepted()
+
+    def test_linked_commit(self):
+        for old in ("PR #31 / `b401d4b`", "PR #52 / `17b4b19`"):
+            with self.subTest(row=old):
+                self.write(edit(record(), old, old.split("`")[0]
+                                + "[`HEAD`](https://github.com/erthoaers/casxi-cas/commit/HEAD)"))
+                self.assertRejected("R4", "invalid commit HEAD")
 
     def test_row_without_commit(self):
         self.write(edit(record(), "PR #31 / `b401d4b`", "PR #31"))
@@ -266,7 +307,7 @@ class RequirementIndex(Records):
         self.assertAccepted(count=2)
 
     def test_format(self):
-        for ident in ("AL-R1", "A-R01", "ABCDEF-R01", "al-R01", "AL-01"):
+        for ident in ("AL-R1", "A-R01", "ABCDEF-R01", "al-R01", "AL-01", "AL-R０１"):
             with self.subTest(ident=ident):
                 self.write(edit(record(), "| AL-R02 |", f"| {ident} |"))
                 self.assertRejected("R6", f"invalid requirement ID {ident}")

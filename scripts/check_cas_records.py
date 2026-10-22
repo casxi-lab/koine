@@ -1,9 +1,10 @@
 """Validate CAS proposal records (docs/proposals/cas-*.md) once their content lives in casxi-cas.
 
-A proposal becomes a record when its header names the casxi-cas location as the single source.
-Full proposals without that header bullet are skipped. Whether the casxi-cas files exist is a
-cross-repository question and is not checked; links, anchors, tables and task IDs are checked by
-the generic rules of check-docs.py.
+A proposal becomes a record when a bullet of its header (the lines between the H1 and the next
+heading) starts with the casxi-cas location label. Full proposals without that bullet are skipped,
+even when they mention the label elsewhere. Digits in IDs and versions are ASCII only. Whether the
+casxi-cas files exist is a cross-repository question and is not checked; links, anchors, tables and
+task IDs are checked by the generic rules of check-docs.py.
 """
 from __future__ import annotations
 
@@ -20,11 +21,12 @@ INDEX_COLUMNS = ["需求 ID", "casxi-cas 位置", "功能任务", "证明任务 
 REMOVED = ("用户可观察的需求", "需求与非目标", "契约对应", "独立规格与设计", "可证明设计",
            "依赖、变更和证明方案", "依赖、变更与证明方案", "验收与修复规则")
 
-PROPOSAL_ID = re.compile(r"CAS-[A-Z0-9]+-\d{3}")
-ID_BULLET = re.compile(r"`([^`]*)`\s*/\s*(\d+)")
+PROPOSAL_ID = re.compile(r"CAS-[A-Z0-9]+-[0-9]{3}")
+ID_BULLET = re.compile(r"`([^`]*)`\s*/\s*([0-9]+)")
 LOCATION = re.compile(r"docs/domains/[a-z0-9-]+/[a-z0-9-]+/")
 COMMIT = re.compile(r"[0-9a-f]{7,40}|__MERGE__")
-REQUIREMENT = re.compile(r"([A-Z]{2,5})-R\d{2}")
+VERSION = re.compile(r"[1-9][0-9]*")
+REQUIREMENT = re.compile(r"([A-Z]{2,5})-R[0-9]{2}")
 CODE_SPAN = re.compile(r"`([^`]*)`")
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 DELIMITER = re.compile(r":?-{3,}:?")
@@ -57,9 +59,18 @@ def section(lines: list[str], title: str) -> tuple[int, int] | None:
     return None
 
 
+def header(lines: list[str]) -> tuple[int | None, int, int]:
+    """Return (H1 index or None, start, end): the header is lines[start:end], from the H1 to the next heading."""
+    title = next((index for index, line in enumerate(lines) if line.startswith("# ")), None)
+    start = 0 if title is None else title + 1
+    end = next((index for index in range(start, len(lines)) if HEADING.match(lines[index])), len(lines))
+    return title, start, end
+
+
 def merge_commits(cell: str) -> list[str]:
-    """Return the commits of a 版本 cell: the code spans written after '/' as in 'PR #52 / `17b4b19`'."""
-    return [span[1] for span in CODE_SPAN.finditer(cell) if re.search(r"/\s*$", cell[:span.start()])]
+    """Return the commits of a 版本 cell: the code spans written after '/', bare as in 'PR #52 / `17b4b19`'
+    or as link text as in 'PR #52 / [`17b4b19`](https://github.com/erthoaers/casxi-cas/commit/17b4b19)'."""
+    return [span[1] for span in CODE_SPAN.finditer(cell) if re.search(r"/\s*\[?$", cell[:span.start()])]
 
 
 def table_body(rows: list[tuple[int, list[str]]]) -> list[tuple[int, list[str]]]:
@@ -69,16 +80,15 @@ def table_body(rows: list[tuple[int, list[str]]]) -> list[tuple[int, list[str]]]
 def check_record(label: Path, lines: list[str], errors: list[str]) -> dict:
     """Check the rules that concern one record; return the facts compared across records."""
     facts: dict = {"id": None, "location": None, "prefix": None, "requirements": []}
-    title = next((index for index, line in enumerate(lines) if line.startswith("# ")), None)
+    title, header_start, header_end = header(lines)
     if title is None:
         errors.append(f"{label}: R2 record has no title")
         return facts
-    header_end = next((index for index in range(title + 1, len(lines)) if HEADING.match(lines[index])), len(lines))
 
     # R1: the header bullets are exactly the template's, in its order.
     bullets: dict[str, tuple[int, str]] = {}
     labels: list[str] = []
-    for index in range(title + 1, header_end):
+    for index in range(header_start, header_end):
         line = lines[index]
         if not line.startswith("- "):
             continue
@@ -138,7 +148,7 @@ def check_record(label: Path, lines: list[str], errors: list[str]) -> dict:
         else:
             versions = []
             for number, row in table_body(rows):
-                if not row[0].isdigit():
+                if not VERSION.fullmatch(row[0]):
                     errors.append(f"{label}:{number}: R4 invalid version {row[0]}")
                     continue
                 versions.append(int(row[0]))
@@ -222,8 +232,9 @@ def validate_cas_records(root: Path, docs: dict[Path, str]) -> tuple[list[str], 
         if path.parent != proposals or not re.fullmatch(r"cas-.+\.md", path.name):
             continue
         lines = docs[path].splitlines()
-        header_end = next((index for index, line in enumerate(lines) if line.startswith("## ")), len(lines))
-        if LOCATION_LABEL not in "\n".join(lines[:header_end]):
+        # The test is on the label, not on label + '：', so a record whose separator is wrong is still checked.
+        _, start, end = header(lines)
+        if not any(line.startswith("- " + LOCATION_LABEL) for line in lines[start:end]):
             continue
         count += 1
         label = path.relative_to(root)
