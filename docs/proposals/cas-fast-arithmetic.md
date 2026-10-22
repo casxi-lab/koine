@@ -1,65 +1,78 @@
 # CAS-FAST-001：渐近快速算术的规格
 
-- 稳定提案 ID / 规格版本：`CAS-FAST-001` / 1；修改语义时递增版本并描述差异。
-- 责任仓库 / 支持配置：casxi-cas；64 位主机；机器字素域的模数小于 $2^{32}$，残基的和与积在 `u64` 中形成后再归约；大整数仍由 `num-bigint` 承担。
-- 对应 CAP / 功能任务 / 证明任务：功能 `cas.algebra.integers`、`cas.algebra.factorization` 与 `cas.algebra.polynomials` 的快速路径（不单独对应 CAP）；功能任务 cas/0.5/F08/T00–T06；证明任务 cas/0.5/V09/T00–T03。
-- 提案工作状态：IN PROGRESS（规格已交付，登记在 `verification/targets.json` 的 `specifications` 中，由门构建并审计；机器字素域、中国剩余、有理重建、多模方法与稠密/稀疏快速算法的实现属于 cas/0.5/F08，精化证明属于 cas/0.5/V09/T01–T03）；证明与功能验收状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 需求依据 / 相关接口 / 既有行为：casxi-cas 功能文档 `docs/features/algebra/integers.md`（模数、中国剩余与资源的“Semantics”）、`docs/features/algebra/polynomials.md`（带余除法、GCD、结式的“Semantics”）、`docs/features/algebra/factorization.md`（完备性保证与资源）记录的既有语义；现有机器字素域 `src/algebra/factorization/finite.rs`、模方法的现有使用者 `src/algebra/factorization/modular.rs`、整数 Bareiss 内核 `src/linear_algebra/matrix/elimination/integer.rs` 与整数工具 `src/algebra/integer.rs`；[0.5 阶段计划](../../plans/cas-0.5.md#cas05f08-渐近快速算术) 对 cas/0.5/F08 的要求与 [横切前置工程](../research/cas-target/x-cross-cutting.md)；[ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
-- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`。
+- 提案 ID / 当前版本：`CAS-FAST-001` / 1；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。
+- casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/fast-arithmetic/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.FastArithmetic`；域索引 `docs/domains/cross-cutting/README.md`。
+- 功能 / CAP：`cas.algebra.integers`、`cas.algebra.factorization` 与 `cas.algebra.polynomials` 的快速路径（不单独对应 CAP）；规格模块登记在 `cas.algebra.integers` 下。
+- 功能任务 / 证明任务：cas/0.5/F08/T00–T06；cas/0.5/V09/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f08-渐近快速算术) 的 cas/0.5/F08 与 [cas/0.5/V09](../../plans/cas-0.5.md#cas05v09-渐近快速算术)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+- 提案工作状态：IN PROGRESS（版本 1 的规格已交付，登记在 casxi-cas `verification/targets.json` 的 `specifications` 中，由门构建并审计；机器字素域、中国剩余、有理重建、多模方法与稠密/稀疏快速算法的实现属于 cas/0.5/F08，精化证明属于 cas/0.5/V09/T01–T03）。
+- 迁移说明：版本 1 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-fast-arithmetic.md`）；自 casxi-cas 合并提交 `__MERGE__` 起，这些内容只在 casxi-cas 维护。
+- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`。需求依据中留在本仓库的是 [0.5 阶段计划](../../plans/cas-0.5.md#cas05f08-渐近快速算术) 对 cas/0.5/F08 的要求、[横切前置工程](../research/cas-target/x-cross-cutting.md) 与 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；功能文档与既有代码的依据见 casxi-cas `requirements.md` 的 Sources。
 
-## 用户可观察的需求
+## 需求索引
 
-快速算术不引入新的数学对象：每个快速算法的结果必须与教科书算法的结果是同一个数学对象，调度阈值与素数选取只影响耗时，不影响结果。下表的"证明义务"列引用 casxi-cas `verification/Casxi/Spec/FastArithmetic.lean` 中已经证明的定理；精化定理与留给后续任务的义务见后文。
+需求在 casxi-cas 的 `docs/domains/cross-cutting/fast-arithmetic/requirements.md` 中定义，编号不重排、不复用；本节只做索引。可观察行为、例子、入口与运行验证见该文件，Lean 对应见 `specification.md` 的同名小节，证明路径见 `proof.md`。casxi-cas 把尚未建立的入口写为 planned，下表列出承担实现、测试与证明的任务；各目标的义务见 [证明目标映射](#证明目标映射)。规模画像与快速路径的采用约定（0.5.0 内使用保守默认阈值并标为临时）属于 cas/0.5/F08/T00，需求文件中衡量渐近优势的规模画像由它给出；功能联合验收为 cas/0.5/F08/T06（启用快速路径时现有分解、GCD 与消元结果不变；资源与取消边界）。
 
-| 需求 ID | 可观察行为和判断标准 | 正例 / 反例 | 真实执行入口 | 证明义务 / required target | 运行验证 |
-| --- | --- | --- | --- | --- | --- |
-| FA-R01 | 中国剩余的快速路径：模数为正且两两互素的同余方程组在模数乘积之下恰有一个解，结果是这个解；模数含零或不两两互素是本路径的定义域错误（`OutsideDomain`），通用 `crt` 对非互素模数的处理仍由整数功能文档约束，不在本规格内 | 正例： $x \equiv 2 \pmod{3}$、 $x \equiv 3 \pmod{5}$、 $x \equiv 2 \pmod{7}$ 得 $23$，且 $23 \lt 105$；反例：模数 $2$、 $4$ 被拒绝，模数 $0$ 被拒绝 | F08/T01 的多模合成入口（待建）；现有 `src/algebra/integer.rs` 的通用 `crt`（LCM 语义，非互素模数给 `inconsistent` 结果状态， $x \equiv 2 \pmod{6}$、 $x \equiv 8 \pmod{9}$ 得 `8 mod 18`）不是本需求的入口，不受本规格约束，仍由 `integers.md` 约束 | 规格 `two_moduli_exists`、`two_moduli_unique`（Mathlib `Nat.chineseRemainder`）、`crt_exists`、`crt_unique_mod`、`isCrt_unique`、`crt_eq_some_iff`、`crt_none_iff`；见证 `crt_witness`、`crt_domain_witness`；精化定理由 cas/0.5/V09/T02 登记 | F08/T01 的性质测试（互素系统的解与被拒绝的非互素系统） |
-| FA-R02 | 有理重建：给定模数 $m$、残基 $r$ 与界 $N$、 $D$，候选 $n/d$ 可接受当且仅当 $\lvert n \rvert \le N$、 $0 \lt d \le D$、 $\gcd(n, d) = 1$ 且 $n \equiv r d \pmod{m}$；唯一性条件 $2 N D \lt m$ 是前提，不满足它是定义域错误（`OutsideDomain`，与残基无关，不得返回候选）；在前提下最多有一个可接受分数，重建返回经验证的唯一候选（`fraction`），或者返回"无可接受分数"的结果状态（`noFraction`），后者不是错误；契约唯一确定结果并且可实现：参考搜索 `reference`（逐个分母取其强制分子并验证）对每个输入满足契约，因此任何满足契约的算法（含实现的扩展欧几里得重建）与参考搜索结果相同 | 正例：模 $101$、残基 $34$、 $N = D = 7$ 重建出 $1/3$， $34/1$ 被验证拒绝，参考搜索得 $1/3$；反例：残基 $10$ 在同样的界下没有可接受分数，结果为 `noFraction`；界 $N = 8$、 $D = 7$（ $2 \cdot 56 \ge 101$）是定义域错误 | F08/T01 的有理重建入口（待建） | 规格 `Admissible`、`Separated`、`Reconstruction`、`ReconstructionSpec`、`admissible_unique`、`verify_iff`、`verified_unique`、`reconstructionSpec_unique`、`numeratorFor`、`admissible_numerator`、`reference`、`reference_spec`、`reconstructionSpec_eq_reference`；对称代表 `symmetricLift_modEq`、`symmetricLift_bound`、`int_eq_of_modEq_of_abs_add_lt`；见证 `reconstruction_witness`、`reconstruction_none_witness`、`symmetricLift_witness` | F08/T01 的性质测试 |
-| FA-R03 | Karatsuba 乘法：对任意调度阈值，结果等于直接（schoolbook）乘积，即两个多项式的环乘积；阈值取值只影响递归形状 | 正例：阈值 $1$ 与 $2$ 对 $1 + 2x + 3x^2$ 与 $4 + 5x + 6x^2$ 都给出 $4 + 13x + 28x^2 + 27x^3 + 18x^4$ | F08/T03 的稠密乘法分派（待建） | 规格 `toPoly_schoolbook`（直接算法是环乘积）、`toPoly_karatsuba`（对全部阈值）、`karatsuba_threshold_independent`；见证 `karatsuba_witness` | F08/T03 的"与直接算法一致"性质测试 |
-| FA-R04 | Kronecker 代换：系数低于装包基 $B$ 的多项式装包为以 $B$ 为基的整数，整数乘积在乘积多项式的系数都低于 $B$ 时逐位解包为直接乘积的系数； $B$ 由实现按次数与系数界选取，恒等式对每个满足前提的 $B$ 成立 | 正例：基 $100$ 下 `[1,2,3]` 装包为 $30201$， $30201 \cdot 60504$ 的第 2 位解包为 $28$ | F08/T03 的 Kronecker 乘法（待建） | 规格 `pack_eq_eval`、`pack_schoolbook`、`unpack_pack`、`kronecker_coeff`；见证 `kronecker_witness` | 同上 |
-| FA-R05 | 数论变换：在素数 $p$、字模数与 $n$ 次本原单位根 $\omega$ 的前提下（`NttParameters`），系数向量的变换是在 $\omega$ 幂处的求值，乘积在 $n$ 个系数内时变换为逐点乘积，变换矩阵可逆，逆变换还原系数；逆变换的经典形式是在 $\omega^{-1}$ 处的变换乘以 $n^{-1}$（蝶形实现的计算），在 $p \nmid n$ 时还原系数；实现使用的素数与单位根常量必须满足该前提 | 正例： $2$ 是 $\mathbb{F}_5$ 中的 4 次本原单位根；反例：不满足前提的 $(p, n, \omega)$ 不得进入分派 | F08/T03 的数论变换乘法（待建） | 规格 `ntt_apply`、`ntt_coeffVec`、`ntt_schoolbook`、`length_schoolbook`（乘积的系数个数，规模判定的依据）、`nttMatrix_det_ne_zero`、`intt_ntt`、`intt_ntt_zmod`；经典逆变换 `intt` 的 `geom_sum_root_ne_one`、`nttMatrix_inv_mul`、`intt_ntt_eq`、`intt_ntt_eq_zmod`；见证 `ntt_root_witness`、`ntt_parameters_witness`（`NttParameters 5 4 2` 整体可满足）；生产常量的前提是 cas/0.5/V09/T02 的义务 | 同上 |
-| FA-R06 | Newton 迭代除法：除数为零是定义域错误（`DivisionByZero`）；否则商与余式满足 $a = q b + r$ 且 $\deg r \lt \deg b$，这两个条件唯一确定结果，因而与经典长除法的结果相同；Newton 迭代每步使模 $X^k$ 的逆精度加倍 | 正例： $x^2 \div (x - 1)$ 得 $q = x + 1$、 $r = 1$，Newton 路径与长除法一致 | F08/T03 的快速除法（待建）；现有 `div_rem` | 规格 `DivisionContract`、`divisionContract_iff`（等价于 `Polynomials.divRem`）、`newton_start`、`newton_step` | `tests/algebra/polynomials.rs` ex2 与 F08/T03 的性质测试 |
-| FA-R07 | 半 GCD：两个输入都为零时结果是 $0$；否则结果是首一的公因式且被每个公因式整除，这些条件唯一确定它，因而与欧几里得算法的首一 GCD 相同；算法的每一步是行列式为非零常数的幺模变换，保持 GCD | 正例： $\gcd(x^2 - 1, x - 1) = x - 1$ | F08/T03 的半 GCD（待建）；现有 `gcd` | 规格 `GcdContract`（含 $\gcd(0, 0) = 0$ 分支，对应 `Polynomials.monicGcd_zero_zero`）、`gcdContract_unique`、`gcdContract_monicGcd`（对全部输入可满足）、`monicGcd_unimodular` | `tests/algebra/polynomials.rs` ex3 与 F08/T03 的性质测试 |
-| FA-R08 | 多模方法的通用契约：逐次尝试中先计费再计算候选，只有候选通过确定性的最终验证才返回值；坏素数、重建失败或验证失败只导致下一次尝试；尝试用尽是资源错误（映射为 `ResourceLimit`，无部分结果，与上下文额度耗尽的 `resourceLimit` 同类但由 `Outcome.exhausted` 单独标出来源）；候选的产生方式不限：多素数的中国剩余与 $p$ 进（Hensel/Dixon）提升同属此契约，后者以 $m = p^k$ 代入 `Admissible`；上下文失败（取消、截止、额度耗尽）优先于一切结果状态并立即终止；正确性只依赖验证谓词，不依赖素数选取 | 正例：第一个素数坏、第二个通过验证的方法在两次计费后返回第二个候选；只给一次尝试则用尽；第一次计费超限则以资源错误终止 | F08/T02 的多模 GCD、结式、行列式与线性方程组（待建）；现有 `src/algebra/factorization/modular.rs` | 规格 `Method`、`Outcome`、`runFrom`、`runFrom_value_verified`、`runFrom_correct`、`runFrom_bad`、`runFrom_failed`；见证 `multimodular_witness` | F08/T02 的坏素数注入测试与 `resources` 用例 |
-| FA-R09 | 各多模方法的最终验证足以保证正确：输入不全为零时，GCD 候选首一、整除两个输入且次数不低于真 GCD 时就是 GCD（次数前提不在运行时检查，由 T03 的坏素数理论提供）；线性方程组候选满足 $A x = b$ 且 $A$ 可逆时是唯一解、等于 $A^{-1} b$；行列式与结式的候选在素数乘积超过两倍的 $n! x^n$ 界后由对称残基唯一确定 | 正例：验证通过的候选与 Bareiss 消元或欧几里得算法的结果相同；反例：不满足次数界的整除候选（如 $1$）不能作为 GCD 返回 | 同上 | 规格 `gcd_verified`、`linear_verified_unique`、`linear_verified_eq`、`det_map_zmod`、`det_reconstructed`、`sylvester_entry_bound`、`resultant_reconstructed` | 同上 |
-| FA-R10 | 机器字素域：模数小于 $2^{32}$ 时两个残基的和与积不超过 `u64` 的最大值 $2^{64} - 1$，归约后等于 $\mathbb{F}_p$ 中的和与积；非零元素的逆存在且与原元素相乘得 $1$，零的逆是不变量错误 | 正例： $\mathbb{F}_7$ 中 $3$ 的逆是 $5$；反例： $0$ 没有逆 | `src/algebra/factorization/finite.rs` 的 `u32` 域 | 规格 `word_product_fits`、`word_sum_fits`、`word_mul_reduce`、`word_add_reduce`、`word_inverse`（复用 `Fields.WordModulus`、`Fields.primeInverse`） | `tests/algebra/factorization.rs` 与试点目标 prime-field |
-| FA-R11 | 阈值与分派：按规模分派的每个分支都必须给出同一个数学结果，阈值记录（F08/T05）只是性能数据，调低测试阈值不改变结果 | 正例：FA-R03 的两个阈值 | F08/T05 的阈值表与 F08/T03 的分派 | 规格 `karatsuba_threshold_independent`；其余分派分支以 `DivisionContract`、`GcdContract` 与 `toPoly_schoolbook` 为共同参照 | F08/T06 的全回归（启用快速路径时结果不变） |
-| FA-R12 | 稀疏多项式堆算法（F08/T04）的乘除结果与直接算法一致，中间规模受预算约束 | 正例：稀疏乘法结果等于展开乘积 | F08/T04 的堆算法（待建） | 不在 cas/0.5/V09 的证明范围内：参照同样是 `toPoly_schoolbook` 与 `divisionContract_iff`，但堆算法本身不建模；由 F08/T04 的性质测试验收 | F08/T04 的性质测试 |
-| FA-R13 | 每个快速操作对请求上下文的影响是一串计费；累计工作量不超过上限，限额不变，失败不改变工作量；具体计费量不在规格内 | — | 全部入口 | 规格 `charges_safe`（继承 `Fields.chargeMany`）、`runFrom_valid`、`runFrom_limits`、`runFrom_work_bounded` | 各功能的 `resources` 用例 |
+| 需求 ID | casxi-cas 位置 | 功能任务 | 证明任务 / 目标 |
+| --- | --- | --- | --- |
+| FA-R01 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r01` | cas/0.5/F08/T01（多模合成的中国剩余入口及其性质测试） | cas/0.5/V09/T00（规格）；cas/0.5/V09/T01–T02 / `fast-crt-reconstruction` |
+| FA-R02 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r02` | cas/0.5/F08/T01（有理重建入口及其性质测试） | cas/0.5/V09/T00（规格）；cas/0.5/V09/T01–T02 / `fast-crt-reconstruction` |
+| FA-R03 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r03` | cas/0.5/F08/T03（稠密乘法分派与“与直接算法一致”的性质测试） | cas/0.5/V09/T00（规格）；cas/0.5/V09/T02 / `fast-multiplication` |
+| FA-R04 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r04` | cas/0.5/F08/T03（Kronecker 乘法） | cas/0.5/V09/T00（规格）；cas/0.5/V09/T02 / `fast-multiplication` |
+| FA-R05 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r05` | cas/0.5/F08/T03（数论变换乘法） | cas/0.5/V09/T00（规格）；cas/0.5/V09/T02 / `fast-multiplication`（生产常量的前提是义务 `ntt-parameters`） |
+| FA-R06 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r06` | cas/0.5/F08/T03（快速除法）；现有 `Polynomial::div_rem` | cas/0.5/V09/T00（规格）；cas/0.5/V09/T02 / `fast-division-gcd` |
+| FA-R07 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r07` | cas/0.5/F08/T03（半 GCD）；现有 `Polynomial::gcd` | cas/0.5/V09/T00（规格）；cas/0.5/V09/T02 / `fast-division-gcd` |
+| FA-R08 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r08` | cas/0.5/F08/T02（多模 GCD、结式、行列式与线性方程组；坏素数注入测试与 `resources` 用例）；现有 `src/algebra/factorization/modular.rs` | cas/0.5/V09/T00（规格）；cas/0.5/V09/T03 / `multimodular` |
+| FA-R09 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r09` | cas/0.5/F08/T02（同上） | cas/0.5/V09/T00（规格）；cas/0.5/V09/T03 / `multimodular`（义务 `determinant-resultant-bound` 的承担任务见 [待处理事项](#待处理事项)） |
+| FA-R10 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r10` | cas/0.5/F08/T01（机器字素域运算）；`src/algebra/factorization/finite.rs` 的 `u32` 域已存在 | cas/0.5/V09/T00（规格）；cas/0.5/V09/T01 的提取资格按计划包含机器字素域运算；本组件没有目标，`finite::Field` 的运算由 cas/0.5/V00 的试点目标 `prime-field`（属于系数域）证明 |
+| FA-R11 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r11` | cas/0.5/F08/T05（阈值记录格式与来源标注）、cas/0.5/F08/T03（分派）；全回归为 cas/0.5/F08/T06 | cas/0.5/V09/T00（规格）；cas/0.5/V09/T02 / `fast-multiplication`、`fast-division-gcd`；阈值记录只测试 |
+| FA-R12 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r12` | cas/0.5/F08/T04（堆算法及其性质测试） | 不在 cas/0.5/V09 的证明范围内：只测试，由 cas/0.5/F08/T04 的性质测试验收 |
+| FA-R13 | `docs/domains/cross-cutting/fast-arithmetic/requirements.md#fa-r13` | cas/0.5/F08/T01–T04（全部入口的 `resources` 用例） | cas/0.5/V09/T00（规格）；各目标的义务 `charges`：cas/0.5/V09/T02（`fast-crt-reconstruction`、`fast-multiplication`、`fast-division-gcd`）与 cas/0.5/V09/T03（`multimodular`） |
 
-活性与性能要求不适用于证明：运算是有限的纯函数，渐近优势与时间上界由 F08/T00 的规模画像和性能工作衡量，不作为证明义务；额度内终止不推出时间上界。
+## 证明目标映射
 
-## 独立规格与设计
+名称是 casxi-cas `proof.md` 的计划目标与义务（front matter 的 `planned`），登记到 `verification/targets.json` 时沿用，不改名；义务所关联的需求、陈述与所精化的定理见 `proof.md` 的同名小节。版本 1 只给出四个目标名；义务名在迁移时按 casxi-cas 的命名写出，承担任务按版本 1 的证明方案（留给 cas/0.5/V09/T02 的义务 (1)–(8) 与留给 cas/0.5/V09/T03 的义务 (1)–(3)）与计划行归属。提取根在 cas/0.5/V09/T01 按实际入口确定。
 
-规格位于 casxi-cas 的 `verification/Casxi/Spec/FastArithmetic.lean`（模块 `Casxi.Spec.FastArithmetic`，导入 `Casxi.Spec.Fields` 与 `Casxi.Spec.Polynomials`），构建与审计要求是只允许 Lean 标准公理 `propext`、`Classical.choice`、`Quot.sound`，无 `sorry`、无自定义公理、无 `native_decide`；模块、功能 ID 与全部定理名登记在 `verification/targets.json` 的 `specifications` 中，每次门运行以警告即失败的方式构建并对全部定理做公理审计。规格从功能文档、计划要求与上表写出，不由实现反推。
+| 目标或义务（casxi-cas 名称） | 状态 | 承担任务 | 备注 |
+| --- | --- | --- | --- |
+| 目标 `fast-crt-reconstruction` | planned | cas/0.5/V09/T01（提取资格）、cas/0.5/V09/T02（新增目标与精化证明） | FA-R01、FA-R02、FA-R13 |
+| `crt-solution` | planned | cas/0.5/V09/T02 | FA-R01 |
+| `reconstruction-reference` | planned | cas/0.5/V09/T02 | FA-R02；版本 1 的义务 (6)：分离条件下扩展欧几里得重建的完备性，以及分离条件不成立时返回定义域错误而非候选 |
+| `charges` | planned | cas/0.5/V09/T02 | FA-R13 |
+| 目标 `fast-multiplication` | planned | cas/0.5/V09/T02 | FA-R03、FA-R04、FA-R05、FA-R11、FA-R13 |
+| `karatsuba-product` | planned | cas/0.5/V09/T02 | FA-R03、FA-R11 |
+| `kronecker-product` | planned | cas/0.5/V09/T02 | FA-R04；版本 1 的义务 (2)（装包基大于乘积系数的界）与 (7)（有符号系数） |
+| `ntt-product` | planned | cas/0.5/V09/T02 | FA-R05；版本 1 的义务 (8) 中蝶形实现精化到 `intt` 的部分 |
+| `ntt-parameters` | planned | cas/0.5/V09/T02 | FA-R05；版本 1 的义务 (1) 与 (8) 中的 $p \nmid n$；常量证明可能需要大量 `norm_num` 计算，版本 1 要求在 cas/0.5/V09/T01 的提取试验中衡量 |
+| `charges` | planned | cas/0.5/V09/T02 | FA-R13 |
+| 目标 `fast-division-gcd` | planned | cas/0.5/V09/T02 | FA-R06、FA-R07、FA-R11、FA-R13 |
+| `newton-division` | planned | cas/0.5/V09/T02 | FA-R06、FA-R11；版本 1 的义务 (3) |
+| `half-gcd` | planned | cas/0.5/V09/T02 | FA-R07、FA-R11；版本 1 的义务 (4) |
+| `charges` | planned | cas/0.5/V09/T02 | FA-R13 |
+| 目标 `multimodular` | planned | cas/0.5/V09/T03 | FA-R08、FA-R09、FA-R13 |
+| `method-skeleton` | planned | cas/0.5/V09/T03 | FA-R08 |
+| `gcd-verification` | planned | cas/0.5/V09/T03 | FA-R09；版本 1 留给 cas/0.5/V09/T03 的义务 (1)（坏素数理论） |
+| `linear-verification` | planned | cas/0.5/V09/T03 | FA-R09；版本 1 留给 cas/0.5/V09/T03 的义务 (2) |
+| `determinant-resultant-bound` | planned | 见 [待处理事项](#待处理事项) | FA-R09；版本 1 的义务 (5)，列在 cas/0.5/V09/T02 之下 |
+| `charges` | planned | cas/0.5/V09/T03 | FA-R08、FA-R13；版本 1 留给 cas/0.5/V09/T03 的义务 (3)（组合中 `runFrom` 的计费与真实调用者的 `Context` 对应） |
+| `proof.md` Mutants 表的 11 个变异 | planned | 所属目标的任务 | 与版本 1 列出的 11 项变异负例逐项对应 |
+| 目标 `prime-field` | 已登记，在 required 门中 | cas/0.5/V00（试点目标） | FA-R10；属于系数域，不精化本规格 |
+| `num-bigint` 与 `num-rational` 的库模型 | 已登记（可信边界） | cas/0.5/V00/T01 | 全部目标；多模合成经 `num-bigint` 的模型调用 |
+| `src/algebra/factorization/modular.rs` 的 Hensel 提升与 `src/linear_algebra/matrix/elimination/integer.rs` 的 Bareiss 内核 | unclosed dependency | 未指派 | 见 [待处理事项](#待处理事项) |
+| 稀疏多项式堆算法 | 只有测试（tests only） | cas/0.5/F08/T04 | FA-R12；不在 cas/0.5/V09 的证明范围内 |
+| 阈值记录及其来源标注 | 只有测试（tests only） | cas/0.5/F08/T05 | FA-R11；不在 cas/0.5/V09 的证明范围内，由功能验收承担 |
 
-- 数学语义：整数同余是 Mathlib 的 `Nat.ModEq` 与 `Int.ModEq`；稠密多项式是系数列表（低次在前），经 `toPoly` 解释进 `R[X]`，直接乘积 `schoolbook` 证明为环乘积，是所有快速乘法的参照；数论变换是 Vandermonde 矩阵 `Matrix.vandermonde (ω ^ j)` 的线性映射；行列式与结式分别是 `Matrix.det` 与 `Polynomial.resultant`（Sylvester 矩阵的行列式）；机器字素域是 `ZMod p`。
-- 状态与量词：中国剩余与有理重建对全部模数、残基与界全称量化；Karatsuba 对全部阈值 $t$ 与全部系数列表量化，`termination_by` 以两个长度之和为度量，`decreasing_by` 由拆分点 `min len / 2` 得证；多模方法对全部状态 `State`、起始尝试号与计费序列量化，尝试号代表外部提供的素数选择。机器字宽度显式：`Fields.WordModulus p` 为 $p \lt 2^{32}$， $\mathit{u64Max} = 2^{64} - 1$。
-- 定义域与结果状态：`crt` 对非互素或含零模数返回 `none`（定义域错误），由 `crt_none_iff` 精确刻画；有理重建的结果类型 `Reconstruction` 分 `fraction n d`（已验证的候选）、`noFraction`（结果状态：在唯一性条件下确无可接受分数，不是错误）与 `outsideDomain`（定义域错误： $2 N D \ge m$，与 `crt_none_iff` 同构），`ReconstructionSpec` 只在 `Separated` 下要求 `fraction` 可接受、`noFraction` 时确无可接受分数，`reconstructionSpec_unique` 证明契约唯一确定结果，`reference_spec` 证明契约对每个输入可满足；除以零是 `DivisionContract` 的 $b \ne 0$ 失败；多模方法的 `Outcome` 区分 `value`（已验证）、`exhausted`（素数供应用尽，资源错误）与 `failed f`（上下文失败）。错误顺序：每次尝试先 `charge`，`charge` 的失败立即返回（`runFrom_failed`），因而取消、截止与额度耗尽优先于坏素数与验证结果；`charge` 内部的优先级继承 `Casxi.Spec.Context`。
-- 唯一性条件：中国剩余的条件是模数为正且两两互素（`Coprime`），有理重建的条件是 $2 N D \lt m$（`Separated`）；`admissible_unique` 的论证是交叉积同余且绝对值之和小于 $m$，再由 `Fields.Fraction.interpret_injective` 得既约分数唯一。对称代表 `symmetricLift` 用于从残基恢复有符号整数，`int_eq_of_modEq_of_abs_add_lt` 是行列式与结式最终验证的核心引理。
-- 结果规格：快速除法与半 GCD 不重新定义结果，而以 `Casxi.Spec.Polynomials` 的 `divRem_unique` 与 `monicGcd_unique` 把任何满足契约的结果钉在经典结果上；`newton_start`、`newton_step` 给出 Newton 迭代的不变量（模 $X^k$ 的逆在一步后成为模 $X^{2k}$ 的逆），`monicGcd_unimodular` 给出半 GCD 的不变量（幺模变换保持 GCD）。
-- 多模方法：`runFrom` 是通用骨架，`runFrom_value_verified` 证明返回值必是通过验证的候选，`runFrom_correct` 证明"验证蕴含正确"时每个返回值正确，与候选如何产生无关；`runFrom_bad` 证明坏尝试只是跳到下一次。验证谓词按方法给出：GCD（`gcd_verified`，需候选首一、整除两个输入并满足次数界）、线性方程组（`linear_verified_unique`、`linear_verified_eq`）、行列式与结式（`det_reconstructed`、`resultant_reconstructed`，以 Mathlib 的 `Matrix.det_le` 给出的 $n! x^n$ 界为比较对象）。
-- 修改集合：全部操作是纯函数，输入对象不变；只有上下文经 `charge` 改变，限额不变（`runFrom_limits`），有效性保持（`runFrom_valid`），工作量不超过上限（`runFrom_work_bounded`、`charges_safe`）；失败不退还已消耗额度。
-- 非空见证：`crt_witness`（模 $3$、 $5$、 $7$）、`crt_domain_witness`、`reconstruction_witness`（模 $101$ 重建 $1/3$，参考搜索得同一结果）、`reconstruction_none_witness`（`noFraction` 与 `outsideDomain` 两种结局）、`karatsuba_witness`（阈值 $1$ 与 $2$）、`kronecker_witness`、`ntt_root_witness`、`ntt_parameters_witness`、`multimodular_witness`（坏素数后成功、用尽与资源错误三种结局）。
-- 可证明设计与提取风险：Karatsuba 规格建立在列表上，生产代码的切片拆分与原位索引以 `List.take`/`List.drop` 为模型，精化时按 `karatsuba.induct` 的分支对应；`u64` 中间量与 `as u32` 截断按 `word_product_fits`、`word_sum_fits` 的界处理；数论变换的蝶形迭代实现精化到经典逆变换 `intt`（ $n^{-1} \cdot \mathrm{NTT}_{\omega^{-1}}$），`intt_ntt_eq` 已把它闭合到矩阵定义，`length_schoolbook` 把实现的规模判定（ $\deg a + \deg b \lt n$）连接到 `ntt_schoolbook` 的前提；生产常量（素数、单位根、阶）满足 `NttParameters` 与 $p \nmid n$ 的证明留给 cas/0.5/V09/T02，常量证明可能需要大量 `norm_num` 计算，须在 T01 的提取试验中衡量；有理重建的扩展欧几里得实现精化到单个等式 `reconstructionSpec_eq_reference`（结果等于参考搜索）；多模合成调用 `num-bigint`，经外部模型；按规模分派的阈值常量是外部输入，`karatsuba_threshold_independent` 使结论与取值无关。
+规格模块 `Casxi.Spec.FastArithmetic` 由 cas/0.5/V09/T00 交付（版本 1）；它导入 `Casxi.Spec.Fields` 与 `Casxi.Spec.Polynomials`（CAS-FIELD-001），经前者使用 `Casxi.Spec.Context`（CAS-CTX-001），导入的定义改变时须重新构建并审计本规格。cas/0.5/V09/T00 在其依赖 cas/0.5/V02/T00 按 CAS-FIELD-001 版本 2 结案时随之结案；复用的 `Fraction` 等定义在该版本中经核对未变，本提案没有因此产生新版本（见 [0.5 阶段状态](../../progress/projects/cas-0.5.md)）。
 
-## 依赖、变更和证明方案
+## 版本
 
-- 影响闭包：`src/algebra/factorization/finite.rs`、`src/algebra/factorization/modular.rs`、`src/algebra/integer.rs`、`src/linear_algebra/matrix/elimination/integer.rs`，以及 F08/T01–T04 新增的中国剩余、有理重建、多模方法与快速多项式模块；提取根在 cas/0.5/V09/T01 按实际入口确定。
-- 证明目标：cas/0.5/V09/T02 新增目标 `fast-crt-reconstruction`（中国剩余与有理重建精化到 `crt_eq_some_iff` 与 `reconstructionSpec_eq_reference`）、`fast-multiplication`（Karatsuba、Kronecker 与数论变换的乘积精化到 `toPoly_karatsuba`、`kronecker_coeff`、`ntt_schoolbook` 与 `intt_ntt_eq_zmod`）、`fast-division-gcd`（Newton 除法与半 GCD 满足 `DivisionContract` 与 `GcdContract`）；cas/0.5/V09/T03 新增目标 `multimodular`（各方法精化到 `runFrom` 并以 FA-R09 的验证谓词闭合）；义务按 FA-R01–R13 登记。
-- 留给 cas/0.5/V09/T02 的义务及原因：(1) 生产常量满足 `NttParameters`——素数与本原根的判定是具体数值计算，不属于规格；(2) Kronecker 装包基 $B$ 大于乘积系数的界——该界由实现从次数与系数界算出，规格只陈述前提 $\forall c \in \mathop{\mathrm{schoolbook}}(a, b), c \lt B$；(3) Newton 迭代的终止与由逆得到商、余式的最后一步——规格给出起点与每步不变量，迭代次数与截断属于实现；(4) 半 GCD 每一步的幺模性与递归度量——规格给出 `monicGcd_unimodular`，递归结构属于实现；(5) 行列式与结式候选的界：实现若用 Hadamard 界而非 $n! x^n$，须证明其界不弱于规格的前提；(6) 有理重建的完备性：在 `Separated` 下，扩展欧几里得重建（Wang；von zur Gathen–Gerhard 定理 5.26）返回"无"蕴含确无可接受分数，即其结果等于 `reference`（`reconstructionSpec_eq_reference` 的单个等式）——该定理涉及欧几里得余式序列，规格不建模该序列，只以参考搜索证明契约可满足；同时实现在 $2 N D \ge m$ 时须返回定义域错误而非候选；(7) Kronecker 的有符号系数：`pack`、`unpack` 与 `kronecker_coeff` 只对 $\mathbb{N}$ 系数陈述，实现对 $\mathbb{Z}$ 或 $\mathbb{Q}$ 系数的处理（正负部拆分、偏移或先约化到模 $p$）须归约到该 $\mathbb{N}$ 恒等式；(8) 数论变换的逆：`intt_ntt_eq_zmod` 的前提 $p \nmid n$（ $n$ 为 2 的幂、 $p$ 为奇素数时成立）随常量证明给出，蝶形实现精化到 `intt`。
-- 留给 cas/0.5/V09/T03 的义务：(1) `gcd_verified` 的次数界前提——由不整除两个首项系数的素数处的模像次数不低于真 GCD 次数建立，属于坏素数理论；(2) 多模线性方程组的候选在 $A$ 奇异时的处理（规格只对可逆 $A$ 陈述唯一性，奇异情形由消元功能的契约承担）；(3) 组合闭包中 `runFrom` 的计费序列与真实调用者的 `Context` 对应。
-- 不在 cas/0.5/V09 范围内：稀疏多项式堆算法（FA-R12）与阈值记录格式的来源标注（F08/T05），由功能验收承担。
-- 遗留依赖：`num-bigint` 与 `num-rational` 的模型（已登记）；现有 `modular.rs` 的 Hensel 提升与 `elimination/integer.rs` 的 Bareiss 内核在被证明前列为未闭合依赖。
-- 变异负例至少包括：中国剩余不检查互素、有理重建跳过验证直接返回候选、有理重建在 $2 N D \ge m$ 时仍返回候选、Karatsuba 中间项漏减 $a_0 b_0$ 或 $a_1 b_1$、Kronecker 基取得过小、数论变换使用非本原根、逆变换漏乘 $n^{-1}$、Newton 除法少迭代一次、半 GCD 使用非幺模变换、多模方法在验证失败时仍返回候选、行列式界取 $n! x^n$ 的一半。
-- 规格或定理陈述的改变按规范做语义审查；删除义务、缩小输入域、新增前提或扩大可信边界作为范围变更独立评审。
+| 版本 | 日期 | casxi-cas PR / 合并提交 | 审查结论 | 历史记录 |
+| --- | --- | --- | --- | --- |
+| 1 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b`；迁移到 `docs/domains/`（不是新版本）：PR #__PR__ / `__MERGE__` | 独立审查（规格忠实性与 Lean 严谨性两种视角）结论为接受，主要修订：有理重建改为三值结果（分数、无分数、定义域外），只在分离条件成立时要求“无分数”可靠，不满足即定义域外；现有 `crt`（接受不互素的模数并返回 `inconsistent` 状态）不再列为 FA-R01 的入口；补上逆变换与数论变换参数的见证。`FastArithmetic.lean` 登记 86 个定理，由门构建并做公理审计 | [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md) |
 
-## 验收与修复规则
+## 待处理事项
 
-- 规格审查与实现审查分开记录；规格先于 cas/0.5/F08/T01 的实现评审。
-- 功能验收沿用 cas/0.5/F08/T06（启用快速路径时现有分解、GCD 与消元结果不变；资源与取消边界）；形式化验收要求上述目标进入 required 门并取得收据，变异负例全部被拒绝，公理审计只含标准公理、登记的无约束声明与经审查的可信项。
-- 证明揭示实现违反本提案时修复生产代码并保留回归；工具问题修工具，不弱化规格。本地门、干净主机与 CI 分别记录。
-- 启用快速路径的性能数据只记录在阈值表（F08/T05），不作为验收证据的替代。
+- **`determinant-resultant-bound` 的承担任务。** 版本 1 把行列式与结式候选的界（实现若用 Hadamard 界而非规格的界，须证明其界不弱于规格的前提）列为留给 cas/0.5/V09/T02 的义务 (5)，而该义务所在的目标 `multimodular` 由 cas/0.5/V09/T03 新增。登记目标 `multimodular` 时确定由哪个任务闭合它。
+- **未指派的未闭合依赖。** casxi-cas `src/algebra/factorization/modular.rs` 的 Hensel 提升与 `src/linear_algebra/matrix/elimination/integer.rs` 的 Bareiss 内核在被证明前是未闭合依赖（casxi-cas `proof.md` 的 Unclosed dependencies）；版本 1 的证明方案没有为它们指派任务。
 
 ## 实施结果引用
 
