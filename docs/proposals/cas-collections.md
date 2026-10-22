@@ -3,9 +3,9 @@
 - 提案 ID / 当前版本：`CAS-COLL-001` / 2；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/collections/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Collections`；域索引 `docs/domains/cross-cutting/README.md`。
 - 功能 / CAP：`cas.environment.sessions`、`cas.environment.user-functions`、`cas.core.context`（cas/0.5/F05 的集合值类型为新增，不单独对应 CAP）。
-- 功能任务 / 证明任务：cas/0.5/F05/T00–T08；cas/0.5/V06/T00–T03。集合值类型、迭代器协议、解释器循环、多维数组与类型化表的实现属于 cas/0.5/F05，精化证明属于 cas/0.5/V06/T01–T03，任务的要求见 [0.5 阶段计划](../../plans/cas-0.5.md#cas05f05-集合值与受控迭代)。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 提案工作状态：IN PROGRESS。版本 2 已接受并经 casxi-cas PR #52 合并（见 [版本](#版本)）；实现与精化证明尚未完成。
-- 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-collections.md`）；自 casxi-cas 合并提交 `__MERGE__` 起，这些内容只在 casxi-cas 维护。
+- 功能任务 / 证明任务：cas/0.5/F05/T00–T08；cas/0.5/V06/T00–T03。集合值类型、迭代器协议、解释器循环、多维数组与类型化表的实现属于 cas/0.5/F05，精化证明属于 cas/0.5/V06/T01–T03，任务的要求见 [0.5 阶段计划](../../plans/cas-0.5.md#cas05f05-集合值与受控迭代) 的 cas/0.5/F05 与 [cas/0.5/V06](../../plans/cas-0.5.md#cas05v06-集合值与受控迭代)。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+- 提案工作状态：IN PROGRESS（版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证) 与 [版本](#版本)）。
+- 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-collections.md`，为版本 2 的全文；版本 1 的最后全文在提交 `06f2adc`）；自 casxi-cas 合并提交 `__MERGE__` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；地基组件与形式化验证的决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
 
 ## 需求索引
@@ -37,31 +37,31 @@
 
 | 目标或义务（casxi-cas 名称） | 状态 | 承担任务 | 备注 |
 | --- | --- | --- | --- |
-| 规格 `Casxi.Spec.Collections` | registered | cas/0.5/V06/T00 | 版本 2；登记在 `verification/targets.json` 的 `specifications`，与 `Casxi.Spec.Encoding` 在同一次门运行中构建并审计 |
-| `collection-values` | planned | cas/0.5/V06/T01、cas/0.5/V06/T02 | COL-R01–R07；目标由 cas/0.5/V06/T01 的提取资格建立并登记，精化由 cas/0.5/V06/T02 证明 |
-| `equality` | planned | cas/0.5/V06/T02 | COL-R01；原子判定的类别与 cas/0.5/F07/T00 的同值分类对齐 |
-| `construction` | planned | cas/0.5/V06/T02 | COL-R02 |
-| `element-access` | planned | cas/0.5/V06/T02 | COL-R03 |
-| `slices` | planned | cas/0.5/V06/T02 | COL-R04；不含数组切片 |
-| `length-concatenation` | planned | cas/0.5/V06/T02 | COL-R05 |
-| `records-maps` | planned | cas/0.5/V06/T02 | COL-R06 |
-| `arrays-matrices` | planned | cas/0.5/V06/T02 | COL-R07 |
-| `collection-costs` | planned | cas/0.5/V06/T01、cas/0.5/V06/T02 | COL-R08–R10 |
-| `costs` | planned | cas/0.5/V06/T02 | COL-R08；原子成本的度量修订（用户决定 8）见 [待处理事项](#待处理事项) |
-| `check-before-allocating` | planned | cas/0.5/V06/T02 | COL-R09 |
-| `assignment` | planned | cas/0.5/V06/T02 | COL-R10 |
-| `controlled-iteration` | planned | cas/0.5/V06/T01、cas/0.5/V06/T02 | COL-R11–R14 |
-| `operation-charges` | planned | cas/0.5/V06/T02 | COL-R11 |
-| `loops` | planned | cas/0.5/V06/T02 | COL-R12；步与调用看不到循环体记录的帧成本，义务对它们收窄（用户决定 16、19），见 [待处理事项](#待处理事项) |
-| `iterators` | planned | cas/0.5/V06/T02 | COL-R13 |
-| `materialization` | planned | cas/0.5/V06/T02 | COL-R14；预检用下界预测（用户决定 9），计划行 cas/0.5/V06/T02 随之修订 |
-| 解释器的显式栈机（`src/environment/user/machine.rs`） | unclosed dependency | cas/0.5/V06/T02 | 由 `loops` 精化到 `drive` 之前是 `controlled-iteration` 的未闭合依赖 |
-| `proof.md` 的变异 | planned | cas/0.5/V06/T02 | 随目标进入 required 门，须全部被拒绝 |
-| 遍历不依赖原生递归深度 | tests only | cas/0.5/F05/T01 | 契约测试义务 7；用户决定 15 把它写入计划行 cas/0.5/F05/T01，迭代器、数组、转换与逐类型编码的任务（cas/0.5/F05/T03、cas/0.5/F05/T05、cas/0.5/F05/T07、cas/0.5/F07/T05）引用它 |
-| 显示与字面量 | tests only | cas/0.5/F05/T01 | 字面量与显示语法随 cas/0.5/F05/T01，专用集合的转换随 cas/0.5/F05/T07 |
-| 数组切片、类型化列与表、专用集合的显式转换 | 未进入规格 | cas/0.5/F05/T05、cas/0.5/F05/T06、cas/0.5/F05/T07 | 见 [待处理事项](#待处理事项) |
-| 组合 | — | cas/0.5/V06/T03 | 解释器循环、数组、表与专用集合转换接入后的组合义务；环境限额对嵌套集合的核算 |
-| 功能验收 | — | cas/0.5/F05/T08 | 功能验收沿用 cas/0.5/F05/T08 |
+| 规格 `Casxi.Spec.Collections` | 已登记（`specifications` 中的规格模块，每次门运行构建并审计） | cas/0.5/V06/T00 | 版本 2；`Casxi.Spec.Encoding` 导入本模块，两者在同一次门运行中构建并审计 |
+| `collection-values` | 计划 | cas/0.5/V06/T01、cas/0.5/V06/T02 | COL-R01–R07；目标由 cas/0.5/V06/T01 的提取资格建立并登记，精化由 cas/0.5/V06/T02 证明 |
+| `equality` | 计划 | cas/0.5/V06/T02 | COL-R01；原子判定的类别与 cas/0.5/F07/T00 的同值分类对齐 |
+| `construction` | 计划 | cas/0.5/V06/T02 | COL-R02 |
+| `element-access` | 计划 | cas/0.5/V06/T02 | COL-R03 |
+| `slices` | 计划 | cas/0.5/V06/T02 | COL-R04；不含数组切片 |
+| `length-concatenation` | 计划 | cas/0.5/V06/T02 | COL-R05 |
+| `records-maps` | 计划 | cas/0.5/V06/T02 | COL-R06 |
+| `arrays-matrices` | 计划 | cas/0.5/V06/T02 | COL-R07 |
+| `collection-costs` | 计划 | cas/0.5/V06/T01、cas/0.5/V06/T02 | COL-R08–R10 |
+| `costs` | 计划 | cas/0.5/V06/T02 | COL-R08；原子成本的度量修订（用户决定 8）见 [待处理事项](#待处理事项) |
+| `check-before-allocating` | 计划 | cas/0.5/V06/T02 | COL-R09 |
+| `assignment` | 计划 | cas/0.5/V06/T02 | COL-R10 |
+| `controlled-iteration` | 计划 | cas/0.5/V06/T01、cas/0.5/V06/T02 | COL-R11–R14 |
+| `operation-charges` | 计划 | cas/0.5/V06/T02 | COL-R11 |
+| `loops` | 计划 | cas/0.5/V06/T02 | COL-R12；步与调用看不到循环体记录的帧成本，义务对它们收窄（用户决定 16、19），见 [待处理事项](#待处理事项) |
+| `iterators` | 计划 | cas/0.5/V06/T02 | COL-R13 |
+| `materialization` | 计划 | cas/0.5/V06/T02 | COL-R14；预检用下界预测（用户决定 9），计划行 cas/0.5/V06/T02 随之修订 |
+| 解释器的显式栈机（`src/environment/user/machine.rs`） | 未闭合依赖 | cas/0.5/V06/T02 | 由 `loops` 精化到 `drive` 之前是 `controlled-iteration` 的未闭合依赖 |
+| 规划的模型：字符串的 UTF-8 字节操作（`proof.md#trusted-boundary`） | 计划 | cas/0.5/V06/T01 | `str::as_bytes`、`str` 的区间索引与 `to_owned`；证明使用前登记在 `verification/models.json` 并在资格中与库对照；`collection-values` 的定理以它为前提，键序依赖它陈述的 UTF-8 不变式与字节序、码点序一致；标准库迭代器的模型只在某个目标需要时加入；扩大可信边界，见 [待处理事项](#待处理事项) |
+| `proof.md` 的变异 | 计划 | cas/0.5/V06/T02 | 随目标进入 required 门，须全部被拒绝 |
+| 遍历不依赖原生递归深度 | 只有测试 | cas/0.5/F05/T01 | 契约测试义务 7；用户决定 15 把它写入计划行 cas/0.5/F05/T01，迭代器、数组、转换与逐类型编码的任务（cas/0.5/F05/T03、cas/0.5/F05/T05、cas/0.5/F05/T07、cas/0.5/F07/T05）引用它 |
+| 显示与字面量 | 只有测试（只覆盖深嵌套值的显示） | cas/0.5/F05/T01 | 未进入规格，只由契约 Display and literals 约束；契约测试义务 7 只覆盖深嵌套值的 `Debug`/`Display` 显示，其余显示与字面量规则尚无测试义务，见 [待处理事项](#待处理事项) |
+| 数组切片、类型化列与表、专用集合的显式转换 | 不能登记 | cas/0.5/F05/T05、cas/0.5/F05/T06、cas/0.5/F05/T07 | 未进入规格：加入它们的代码先扩展契约与规格（`proof.md#not-proved`），见 [待处理事项](#待处理事项) |
+| 组合 | 计划 | cas/0.5/V06/T03 | 解释器循环、数组、表与专用集合转换接入后的组合义务；环境限额对嵌套集合的核算；`proof.md#not-proved`：这些功能进入契约与规格之后再证明与本组件目标的组合 |
 
 ## 版本
 
@@ -71,6 +71,8 @@
 | 2 | 2026-10-19 | [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) / `17b4b19`；迁移到 `docs/domains/`（不是新版本）：PR #__PR__ / `__MERGE__` | 第一次审查 REJECT；修订后的变更检查与最终核查均为 ACCEPT WITH CHANGES（契约与规格），所要求的修改都已并入，接受；登记 276 个定理。见 [第一次审查与修订](#第一次审查与修订)、[变更检查与修订](#变更检查与修订) 与 [最终核查与合并](#最终核查与合并) | [重写引擎、集合值与机器浮点的契约及规格版本 2](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md) |
 
 ## 版本 2 的差异
+
+下文历史各节按 `566c568` 全文引用其小节：“本提案的 COL-R…”指需求表，现在在 casxi-cas `requirements.md`（Lean 名字在 `specification.md#requirement-correspondence`）；“契约对应”在各需求的 Contract 字段与 `specification.md#contract-correspondence`；“迭代”“迭代器”“物化”“计费”各条在 `specification.md#iteration`、`#iterators`、`#materialization`、`#charges-of-operations`；“遗留义务”（原“留给 cas/0.5/V06/T02 的义务”，筛选谓词结果的换算在内）在 `proof.md` 的义务表（筛选的换算在义务 `iterators`）与 `specification.md#clauses-the-specification-does-not-cover`；“状态行”现为 [最终核查与合并](#最终核查与合并)。当时的契约是 casxi-cas `docs/conventions/collections.md`，现为 `docs/domains/cross-cutting/collections/contract.md`，其 Specification correspondence 一节移入 `specification.md`（用户决定 26）。
 
 版本 2 依据契约的 Specification correspondence 一节、规格变更清单、第一次审查的裁决与变更检查的裁决修订。版本 1 的 73 个登记定理中 72 个保留原名；`charge_hasDeadline` 与 `Casxi.Spec.Context.charge_hasDeadline` 陈述相同，审查后删除并改用后者；与迭代相关的定理随循环体、迭代器步与帧记录的修订重述。`Value`、`Error`、`WellFormed`、`AllWellFormed`、`FieldsWellFormed`、`findField`、相等、各运算、`toMatrix`、全部成本定义与常数、`fitsLimits`、`produce`、`concatChecked`、`Env` 及其 `cost`/`lookup`/`empty`/`without`、`predictCost`、`versionMax`、`assign`、`define`、`withCharges`、`Prediction`、`Prediction.total`、`collect` 的定义都不变；`Step` 改名为 `IterStep`（构造子不变），`Run` 改名为 `LoopRun`，`Iterator`、`range`、`mapIt`、`filterIt`、`yields` 与 `drive` 随迭代器步的修订改变。Encoding 使用的名字（`Value`、`WellFormed`、`AllWellFormed`、`Costing`、`cost`、`costList`、`costFields`、`containerCost`、`fitsLimits`、`fitsLimits_mono`、`Env`、`Env.cost`、`Env.lookup`、`Env.empty`、`Env.without`、`findField`、`findField_mem`、`assign`、`assign_ok`、`assign_nodup`、`versionMax`、`rowMajor_lt` 等 27 个声明）的定义与陈述都不变（脚本逐字核对），`Casxi.Spec.Encoding` 的 197 个登记定理无需改证明，并已与本修订一起重新构建。登记定理由 73 个增至 276 个：初稿 207 个，审查后删除 1 个、新增 70 个、49 个同名重述。分类：“语义变更”指已有定义或登记陈述的含义改变；“范围变更”指新增前提、缩小输入域或成功域、删除或替换义务，须独立范围评审；“增加”指只新增定义与定理、已有定义与陈述的含义不变。标有“审查后”的行与内容是第一次审查之后的修订，见 [第一次审查与修订](#第一次审查与修订)；标有“变更检查后”的行与内容是变更检查之后的修订，见 [变更检查与修订](#变更检查与修订)。
 
@@ -201,6 +203,10 @@
 - **帧成本收窄（用户决定 16、19）。** 迭代器的步与它调用的函数看不到循环体记录的帧成本，义务 `loops` 对它们收窄；在 cas/0.5/V06/T02 精化解释器循环时重新考虑。按方案 (a) 建模须让 `Iterator.step` 与 `Call.apply` 取帧，再次重述迭代器协议的定义与定理。
 - **尚未进入规格的功能。** 数组切片：cas/0.5/F05/T05 须在实现评审之前扩展契约与规格（逐轴的半开切片、结果的形状与错误）。类型化列与表（cas/0.5/F05/T06，独立的种类，不建在数组上）与专用集合到列表的显式转换（cas/0.5/F05/T07）随对应功能任务补入，由 cas/0.5/V06/T03 处理组合。
 - **待资格化的代码形状。** 字符串、元组、映射与数组变体，`Value` 对持有自身集合类型的实例化，以及集合类型手写的无计费 `Clone`、`PartialEq`，都是代码依赖之前须先资格化的形状（cas/0.5/V06/T01；casxi-cas `docs/domains/cross-cutting/collections/proof.md#qualification`）。
+- **显示与字面量的测试义务（cas/0.5/F05/T01）。** casxi-cas 契约 Display and literals 中除深嵌套显示外的规则（显示决定种类、字符串加引号并转义、按键序显示、字面量语法、现有矩阵与集合字面量不变、字符串字面量不被解析、不靠解析显示传递值）尚无测试义务；由 cas/0.5/F05/T01 在实现评审之前补入 casxi-cas `docs/domains/cross-cutting/collections/contract.md#testing-obligations`。
+- **规划的库模型与可信边界（casxi-cas `docs/domains/cross-cutting/collections/proof.md#trusted-boundary`）。** 版本 2 全文（`566c568` 的“遗留依赖”）称标准库 `String`/`str`（含按字节遍历时的 UTF-8 模型）与迭代器的模型“契约可信边界表已登记”，与登记表不符：`verification/models.json` 只登记 arc、bigint、observation、ordered-map、rational、text 与 vector，其中 text 只含 `str::len`、`String::push_str` 与 `PartialEq for str`。`proof.md` 现在把 UTF-8 字节操作的模型（`str::as_bytes`、`str` 的区间索引与 `to_owned`，连同 UTF-8 不变式与字节序、码点序一致）与标准库迭代器的模型（只在某个目标需要时）列为计划、尚未登记；历史全文不改。把它们加入 `verification/models.json` 扩大可信边界，须作为范围变更独立评审：由 cas/0.5/V06/T01 在证明使用之前提出，由下一个规格版本的差异记录或由用户决定。
+- **移入规格页的文字的指代（casxi-cas `docs/domains/cross-cutting/collections/specification.md`）。** 从契约 Specification correspondence 一节逐字移入的文字（用户决定 26）仍以契约为指代：Contract correspondence 中的 “the rules on this page apply to the code whether or not refinement proofs exist” 与 Clauses the specification does not cover 中的 “The code that adds array slices extends these rules and the specification first”，在 `specification.md` 中读作指规格页，而规格页没有约束代码的规则。迁移只允许改链接，本次不改，在下述决定之前两句保持原样。同一问题在 [CAS-FLOAT-001](cas-binary64.md#待处理事项)（迁移文字中的自指）与 [CAS-REWRITE-001](cas-rewrite-engine.md#待处理事项)（移入的规格对应的措辞，RW-F11）中记为负责人决定：负责人把只改链接的例外扩展到自指时，在迁移中一并改正三个组件；否则由下一个规格版本把 `the rules on this page` 改为 `the rules of the contract`（“contract” 链接到 `contract.md`），把 `these rules` 改为 `the contract`。
+- **多个列表的逐元素运算（casxi-cas `docs/domains/language-workflow/README.md` 的 Collection values 一节）。** 该页写明逐元素运算在第一步之前比较各列表的长度、长度不同为 `DimensionMismatch`；集合值的契约与规格却没有多个列表的逐元素运算：映射只取一个输入，zip 截到较短的输入，`DimensionMismatch` 一行只涉及数组。这条规则因此只由该页陈述，没有契约条款、Lean 陈述或测试义务支持。由用户或下一个规格版本二选一：在 `docs/domains/cross-cutting/collections/contract.md` 与 `specification.md` 中加入多个列表的逐元素运算（第一步之前的长度检查、`DimensionMismatch` 一行与测试义务），或确定逐元素组合就是 zip 上的映射、沿用 zip 的截断，并相应修改该页；决定之前该页文字不改。
 
 ## 实施结果引用
 
