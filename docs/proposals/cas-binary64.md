@@ -5,7 +5,7 @@
 - 功能 / CAP：`cas.numerics.evaluation`（`RealBall::from_f64` 与规格模块登记在这一功能下；机器浮点路径不单独对应 CAP）。路径在 cas/0.5/F06/T01 建立自己的功能文档 `docs/features/numerics/binary64.md` 时，规格模块的功能 ID 改为 `cas.numerics.binary64`，FP-R06 仍在 `cas.numerics.evaluation` 下描述。
 - 功能任务 / 证明任务：cas/0.5/F06/T00–T07；cas/0.5/V07/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f06-机器浮点路径) 的 cas/0.5/F06 与 [cas/0.5/V07](../../plans/cas-0.5.md#cas05v07-机器浮点路径)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
 - 提案工作状态：IN PROGRESS（版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证) 与 [版本 2 的审查](#版本-2-的审查)；无误差变换、浮点区间、双双精度、基本函数、binary64 线性代数入口与后验验证桥的实现属于 cas/0.5/F06，提取与精化证明属于 cas/0.5/V07/T01–T03）。
-- 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-binary64.md`，为版本 2 的全文；版本 1 的最后全文在提交 `06f2adc`；版本 2 的契约原文见 casxi-cas `17b4b19` 的 `docs/conventions/binary64.md`）；自 casxi-cas 合并提交 `__MERGE__` 起，这些内容只在 casxi-cas 维护。
+- 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-binary64.md`，为版本 2 的全文；版本 1 的最后全文在提交 `06f2adc`；版本 2 的契约原文见 casxi-cas `17b4b19` 的 `docs/conventions/binary64.md`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；保证等级与“低等级不得在后续运算中升级”出自 [目标范围](../../plans/cas-target-scope.md)；System 一侧的浮点环境需求列在 [CAS 与系统协同设计](../architecture/cas-system-codesign.md#binary64-浮点环境if-21)（IF-21，见 [待处理事项](#待处理事项)）。
 
 ## 需求索引
@@ -71,7 +71,7 @@
 | 版本 | 日期 | casxi-cas PR / 合并提交 | 审查结论 | 历史记录 |
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b` | 独立审查（规格忠实性与 Lean 严谨性两种视角）后修订并接受；`Binary64.lean` 登记 160 个定理，由门构建并做公理审计。修订在提交后没有单独复核，版本 2 的第一次审查以连同版本 1 部分的整个模块为对象，这一复核随之完成 | [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md) |
-| 2 | 2026-10-19 | [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) / `17b4b19`；迁移到 `docs/domains/`（不是新版本）：PR `__PR__` / `__MERGE__` | 第一次审查 REJECT；变更检查与最终核查 ACCEPT WITH CHANGES（契约与规格），所要求的修改并入后接受；登记 400 个定理（见 [版本 2 的审查](#版本-2-的审查)） | [重写引擎、集合值与机器浮点的契约及规格版本 2](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md) |
+| 2 | 2026-10-19 | [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) / `17b4b19`；迁移到 `docs/domains/`（不是新版本）：[PR #54](https://github.com/erthoaers/casxi-cas/pull/54) / `f2450a6` | 第一次审查 REJECT；变更检查与最终核查 ACCEPT WITH CHANGES（契约与规格），所要求的修改并入后接受；登记 400 个定理（见 [版本 2 的审查](#版本-2-的审查)） | [重写引擎、集合值与机器浮点的契约及规格版本 2](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md)；迁移：[功能域文档第一批](../../progress/history/cas/2026-10-22-domain-docs-batch-1.md) |
 
 ## 版本 2 的差异
 

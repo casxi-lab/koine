@@ -5,7 +5,7 @@
 - 功能 / CAP：`cas.symbolic.expressions` 与 `cas.symbolic.functions`（不单独对应 CAP）。
 - 功能任务 / 证明任务：cas/0.5/F04/T00–T07；cas/0.5/V05/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f04-重写引擎) 的 cas/0.5/F04 与 [cas/0.5/V05](../../plans/cas-0.5.md#cas05v05-重写引擎的可靠性与终止)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
 - 提案工作状态：IN PROGRESS。版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查与门见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证)；模式语言、匹配器、规则对象、规则集与策略、代价选优的实现属于 cas/0.5/F04，提取、精化与内置规则的逐条证明属于 cas/0.5/V05/T01–T03。
-- 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-rewrite-engine.md`；版本 1 的原文见 `e92160b`，版本 1 的最后全文（含 CAS-FUNC-001 版本 2 增加的“注册表的项”，即版本 1 部分的再审所审的 80 个定理）在提交 `3de36e5`）；自 casxi-cas 合并提交 `__MERGE__` 起，这些内容只在 casxi-cas 维护。
+- 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-rewrite-engine.md`；版本 1 的原文见 `e92160b`，版本 1 的最后全文（含 CAS-FUNC-001 版本 2 增加的“注册表的项”，即版本 1 部分的再审所审的 80 个定理）在提交 `3de36e5`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
 
 ## 需求索引
@@ -64,7 +64,7 @@
 | 版本 | 日期 | casxi-cas PR / 合并提交 | 审查结论 | 历史记录 |
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b` | 独立审查（规格忠实性与 Lean 严谨性两个视角）后修订并接受；版本 1 部分于 2026-10-19 另经再审，附修改接受（见 [版本 1 部分的再审](#版本-1-部分的再审)） | [CAS 地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md) |
-| 2 | 2026-10-19 | [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) / `17b4b19`；版本 1 部分的再审与迁移：PR `__PR__` / `__MERGE__` | 第一次审查 REJECT；变更检查与最终核查 ACCEPT WITH CHANGES，所要求的修改并入后接受（见 [版本 2 的审查](#版本-2-的审查)） | [重写引擎、集合值与机器浮点的契约及规格版本 2](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md) |
+| 2 | 2026-10-19 | [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) / `17b4b19`；版本 1 部分的再审与迁移：[PR #54](https://github.com/erthoaers/casxi-cas/pull/54) / `f2450a6` | 第一次审查 REJECT；变更检查与最终核查 ACCEPT WITH CHANGES，所要求的修改并入后接受（见 [版本 2 的审查](#版本-2-的审查)） | [重写引擎、集合值与机器浮点的契约及规格版本 2](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md)；版本 1 部分的再审与迁移：[功能域文档第一批](../../progress/history/cas/2026-10-22-domain-docs-batch-1.md) |
 
 版本 1 由 casxi-build `e92160b` 记录。其后 CAS-FUNC-001 版本 2（casxi-build `3de36e5`，casxi-cas [PR #50](https://github.com/erthoaers/casxi-cas/pull/50) / `a45d9bc`）在本规格中只增加了“注册表的项”一节（11 个定理），没有改变本提案的版本（[CAS-FUNC-001 版本 2](../../progress/history/cas/2026-10-18-function-registry-spec-v2.md)）。迁移到 casxi-cas 与版本 1 部分的再审都不改变定义与陈述，不是新版本。
 
@@ -214,7 +214,7 @@
 
 **结论。** 两名审查者与复核者都是 ACCEPT WITH CHANGES，没有阻塞或主要发现。六项裁决都是次要的，只改文字，不改任何定义或陈述，所以不是规格版本的改变，当前版本仍为 2。复核者驳回了“`interp` 使用 Mathlib 在定义域外的约定值”的说法：正实数 $y$ 处的 $0^y = 0$ 是连续延拓，与功能文档第二条规定的值相同，`interp` 在零底处排除了 `cpow` 的全部约定值点，剩下的只是措辞不准。复核者把死守卫一项收窄为准入陈述的空洞性：值变空不是死守卫特有的，已准入的活规则 `ruleAbsNonneg` 在条件与守卫矛盾的值上也是如此，这正是第一次审查已接受的情形。“已计工作量不退还”在版本 2 中已有见证（`run_witness_check_failure`、`run_witness_search_failure`），直接由已有定理与定义得出的两个例子不另列。运行没有成功义务一项仍为次要：失败保留输入，匹配器的同一缺口也已由变更检查 A-2 裁定为次要并以文字处理。
 
-**修订与落点。** casxi-cas 提交 `0ba1779`（契约，当时的 `docs/conventions/rewriting.md`，与 `verification/Casxi/Spec/Rewriting.lean` 的文档字符串）与 `7b69e5d`（一次独立最终核查之后的措辞改正）在分支 `docs/rewriting-v1-recheck` 上，自 `17b4b19` 起；两者现已并入 `docs/domains` 分支，不单独开 PR，随迁移合并（`__MERGE__`）。当时提案中需求表、契约对应、变异负例与留给 T02 的义务的相应改动，随迁移只写在 casxi-cas 的组件目录中，`566c568` 的全文不含它们；落在本记录保留部分的两处改动，即版本 2 差异表 S5 行与版本 2 设计决定 B-11 行的理由，已直接改入。下表中的文件都在 casxi-cas 的 `docs/domains/cross-cutting/rewriting/`。
+**修订与落点。** casxi-cas 提交 `0ba1779`（契约，当时的 `docs/conventions/rewriting.md`，与 `verification/Casxi/Spec/Rewriting.lean` 的文档字符串）与 `7b69e5d`（一次独立最终核查之后的措辞改正）在分支 `docs/rewriting-v1-recheck` 上，自 `17b4b19` 起；两者现已并入 `docs/domains` 分支，不单独开 PR，随迁移合并（`f2450a6`；复核经过见 [功能域文档第一批](../../progress/history/cas/2026-10-22-domain-docs-batch-1.md#cas-rewrite-001-版本-1-部分的复核)）。当时提案中需求表、契约对应、变异负例与留给 T02 的义务的相应改动，随迁移只写在 casxi-cas 的组件目录中，`566c568` 的全文不含它们；落在本记录保留部分的两处改动，即版本 2 差异表 S5 行与版本 2 设计决定 B-11 行的理由，已直接改入。下表中的文件都在 casxi-cas 的 `docs/domains/cross-cutting/rewriting/`。
 
 | 裁决（发现） | 内容 | casxi-cas 落点 |
 | --- | --- | --- |

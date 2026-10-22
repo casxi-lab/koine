@@ -5,7 +5,7 @@
 - 功能 / CAP：`cas.core.context` 与 `cas.core.errors`（不单独对应 CAP）。
 - 功能任务 / 证明任务：cas/0.5/F00/T00（本提案引起的接口变化写入约定与迁移说明）、cas/0.5/F00/T01（实现）与 cas/0.5/F00/T03（迭代上限改为结果状态）；cas/0.5/V01/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f00-公开接口的可扩展化与一致性清理) 的 cas/0.5/F00、[cas/0.5/V01](../../plans/cas-0.5.md#cas05v01-请求预算与接口一致性) 与 [cas/0.5/V00](../../plans/cas-0.5.md#cas05v00-形式化工程与准入流程)）。本提案同时是 cas/0.5/V00/T04 要求走通提案、规格、实现与证明全流程的首个提案。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
 - 提案工作状态：COMPLETE（版本 2 的规格经独立审查被拒绝；版本 3 的规格经两轮独立再审与一次修改复核后通过，经 casxi-cas [PR #47](https://github.com/erthoaers/casxi-cas/pull/47) 合并（`f946630`），见 [审查记录](../../progress/history/cas/2026-10-16-context-spec-review.md)；实现随 cas/0.5/F00/T01 与 cas/0.5/F00/T03 合入；`context-budget` 的精化随 cas/0.5/V01/T01–T02 合入；CTX-R09 的边界函数精化随 cas/0.5/V01/T03 的目标 `result-states` 合入，见 [结果状态边界的精化证明](../../progress/history/cas/2026-10-18-result-states-proofs.md)；除级数求和器（cas/0.5/V04/T01 的目标 `series-summation`）外，各方法循环的精化在 0.5 阶段没有任务承接）。
-- 迁移说明：版本 1–3 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-context-budget.md`，为版本 3 的全文；版本 1 与版本 2 的最后全文分别在提交 `a8248df` 与 `77efee0`）；自 casxi-cas 合并提交 `__MERGE__` 起，这些内容只在 casxi-cas 维护。
+- 迁移说明：版本 1–3 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-context-budget.md`，为版本 3 的全文；版本 1 与版本 2 的最后全文分别在提交 `a8248df` 与 `77efee0`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程、固定工具与门见 casxi-cas 的 `docs/formal-verification.md` 与 `verification/toolchain.json`。需求依据中留在本仓库的是 cas/0.5/F00 的接口清理与 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；本提案把既有功能纳入源码证明，不扩大其历史功能验收。
 
 ## 需求索引
@@ -76,7 +76,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-14 | [PR #29](https://github.com/erthoaers/casxi-cas/pull/29) / `5406650` | 随形式化工程合并，没有记录独立的规格审查 | [形式化工程起步](../../progress/history/cas/2026-10-14-formal-engineering.md) |
 | 2 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b` | 随地基组件规格合并；此后的独立规格审查拒绝（阻断项在 CTX-R09），范围复核修改后批准 | [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md)、[规格与范围审查](../../progress/history/cas/2026-10-16-context-spec-review.md#结论) |
-| 3 | 2026-10-17 | [PR #47](https://github.com/erthoaers/casxi-cas/pull/47) / `f946630`；迁移到 `docs/domains/`（不是新版本）：PR `__PR__` / `__MERGE__` | 第一轮再审规格 REJECT、范围 ACCEPT WITH CHANGES；第二轮再审规格与范围 ACCEPT WITH CHANGES；第二轮修改经独立复核 ACCEPT WITH CHANGES 后通过 | [版本 3 的审查](../../progress/history/cas/2026-10-16-context-spec-review.md#版本-3-的审查) |
+| 3 | 2026-10-17 | [PR #47](https://github.com/erthoaers/casxi-cas/pull/47) / `f946630`；迁移到 `docs/domains/`（不是新版本）：[PR #54](https://github.com/erthoaers/casxi-cas/pull/54) / `f2450a6` | 第一轮再审规格 REJECT、范围 ACCEPT WITH CHANGES；第二轮再审规格与范围 ACCEPT WITH CHANGES；第二轮修改经独立复核 ACCEPT WITH CHANGES 后通过 | [版本 3 的审查](../../progress/history/cas/2026-10-16-context-spec-review.md#版本-3-的审查)；迁移：[功能域文档第一批](../../progress/history/cas/2026-10-22-domain-docs-batch-1.md) |
 
 原提案头部的版本摘要：版本 3（2026-10-17）回应版本 2 的独立规格审查（拒绝）与范围复核（修改后批准）：CTX-R09 改为与代码一致，迭代方法的错误或是某次计费报告的请求失败，或是方法自身求值报告的错误，到达上限从不是错误也从不引起错误；`iterate` 推广为每次迭代可计费多次并可报告自身错误，结果由四条与运行绑定的充要定理刻画并被它们唯一确定；内层上限的同字段例外写入需求；补齐第二次读时钟、命令与帧的刻画与见证、按次计费的读取谓词与限定后的 64 次窗口、`ErrorKind` 的形式依据、规格层的不变量保持与需求例子的见证，并更正过时文字与可信边界。差异与理由见 [版本 3 的差异](#版本-3-的差异)。版本 2（2026-10-15）补上计划对 cas/0.5/V01/T00 要求而版本 1 缺少的两部分：调用帧与临时量核算的上界（CTX-R06 的不变量 `FramesFit`），以及迭代上限作为结果状态的划分（新增 CTX-R09）；版本 1 的陈述均未改变。
 
