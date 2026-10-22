@@ -67,7 +67,7 @@
 
 | 版本 | 日期 | casxi-cas PR / 合并提交 | 审查结论 | 历史记录 |
 | --- | --- | --- | --- | --- |
-| 1 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b`；迁移到 `docs/domains/`（不是新版本）：PR #__PR__ / `__MERGE__` | 独立审查（规格忠实性与 Lean 严谨性两种视角）结论为接受，主要修订：有理重建改为三值结果（分数、无分数、定义域外），只在分离条件成立时要求“无分数”可靠，不满足即定义域外；现有 `crt`（接受不互素的模数并返回 `inconsistent` 状态）不再列为 FA-R01 的入口；补上逆变换与数论变换参数的见证。`FastArithmetic.lean` 登记 86 个定理，由门构建并做公理审计 | [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md) |
+| 1 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b`；迁移到 `docs/domains/`（不是新版本）：PR `__PR__` / `__MERGE__` | 独立审查（规格忠实性与 Lean 严谨性两种视角）结论为接受，主要修订：有理重建改为三值结果（分数、无分数、定义域外），只在分离条件成立时要求“无分数”可靠，不满足即定义域外；现有 `crt`（接受不互素的模数并返回 `inconsistent` 状态）不再列为 FA-R01 的入口；补上逆变换与数论变换参数的见证。`FastArithmetic.lean` 登记 86 个定理，由门构建并做公理审计 | [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md) |
 
 ## 待处理事项
 
