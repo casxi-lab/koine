@@ -3,8 +3,8 @@
 - 提案 ID / 当前版本：`CAS-CTX-001` / 3；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/context-budget/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Context` 与 `Casxi.Spec.ResultStates`；域索引 `docs/domains/cross-cutting/README.md`。
 - 功能 / CAP：`cas.core.context` 与 `cas.core.errors`（不单独对应 CAP）。
-- 功能任务 / 证明任务：cas/0.5/F00/T00（本提案引起的接口变化写入约定与迁移说明）、cas/0.5/F00/T01（实现）与 cas/0.5/F00/T03（迭代上限改为结果状态）；cas/0.5/V01/T00–T03。本提案同时是 cas/0.5/V00/T04 要求走通提案、规格、实现与证明全流程的首个提案。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 提案工作状态：COMPLETE（版本 2 的规格经独立审查被拒绝；版本 3 的规格经两轮独立再审与一次修改复核后通过，见 [审查记录](../../progress/history/cas/2026-10-16-context-spec-review.md)；实现随 cas/0.5/F00/T01 与 cas/0.5/F00/T03 合入；`context-budget` 的精化随 cas/0.5/V01/T01–T02 合入；CTX-R09 的边界函数精化随 cas/0.5/V01/T03 的目标 `result-states` 合入，见 [结果状态边界的精化证明](../../progress/history/cas/2026-10-18-result-states-proofs.md)；各方法循环的精化在 0.5 阶段没有任务承接）。
+- 功能任务 / 证明任务：cas/0.5/F00/T00（本提案引起的接口变化写入约定与迁移说明）、cas/0.5/F00/T01（实现）与 cas/0.5/F00/T03（迭代上限改为结果状态）；cas/0.5/V01/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f00-公开接口的可扩展化与一致性清理) 的 cas/0.5/F00、[cas/0.5/V01](../../plans/cas-0.5.md#cas05v01-请求预算与接口一致性) 与 [cas/0.5/V00](../../plans/cas-0.5.md#cas05v00-形式化工程与准入流程)）。本提案同时是 cas/0.5/V00/T04 要求走通提案、规格、实现与证明全流程的首个提案。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+- 提案工作状态：COMPLETE（版本 2 的规格经独立审查被拒绝；版本 3 的规格经两轮独立再审与一次修改复核后通过，经 casxi-cas [PR #47](https://github.com/erthoaers/casxi-cas/pull/47) 合并（`f946630`），见 [审查记录](../../progress/history/cas/2026-10-16-context-spec-review.md)；实现随 cas/0.5/F00/T01 与 cas/0.5/F00/T03 合入；`context-budget` 的精化随 cas/0.5/V01/T01–T02 合入；CTX-R09 的边界函数精化随 cas/0.5/V01/T03 的目标 `result-states` 合入，见 [结果状态边界的精化证明](../../progress/history/cas/2026-10-18-result-states-proofs.md)；除级数求和器（cas/0.5/V04/T01 的目标 `series-summation`）外，各方法循环的精化在 0.5 阶段没有任务承接）。
 - 迁移说明：版本 1–3 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-context-budget.md`，为版本 3 的全文；版本 1 与版本 2 的最后全文分别在提交 `a8248df` 与 `77efee0`）；自 casxi-cas 合并提交 `__MERGE__` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程、固定工具与门见 casxi-cas 的 `docs/formal-verification.md` 与 `verification/toolchain.json`。需求依据中留在本仓库的是 cas/0.5/F00 的接口清理与 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；本提案把既有功能纳入源码证明，不扩大其历史功能验收。
 
@@ -22,7 +22,7 @@
 | CTX-R06 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r06` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
 | CTX-R07 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r07` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
 | CTX-R08 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r08` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
-| CTX-R09 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r09` | cas/0.5/F00/T00（约定）、cas/0.5/F00/T03 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T03 / `result-states`（边界函数）；cas/0.5/V01/T02 / `context-budget`（义务 `error-kinds`）；各方法循环没有任务承接 |
+| CTX-R09 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r09` | cas/0.5/F00/T00（约定）、cas/0.5/F00/T03 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T03 / `result-states`（边界函数）；cas/0.5/V01/T02 / `context-budget`（义务 `error-kinds` 与 `errors`）；级数求和器的循环由 cas/0.5/V04/T01 / `series-summation` 精化，其余方法循环没有任务承接 |
 
 ## 证明目标映射
 
@@ -30,7 +30,7 @@
 
 | 目标或义务（casxi-cas 名称） | 状态 | 承担任务 | 备注 |
 | --- | --- | --- | --- |
-| 目标 `context-budget` | 已登记，在 required 门中 | cas/0.5/V01/T01（提取资格）、cas/0.5/V01/T02（精化证明） | CTX-R01 至 CTX-R08，以及 CTX-R09 中 `ErrorKind` 没有迭代上限种类；经 PR #44 合并，规格版本 3 后随 PR #47 重证 |
+| 目标 `context-budget` | 已登记，在 required 门中 | cas/0.5/V01/T01（提取资格）、cas/0.5/V01/T02（精化证明） | CTX-R01 至 CTX-R08，以及 CTX-R09 中 `ErrorKind` 没有迭代上限种类与 `Error::new` 保持错误的种类和位置；经 PR #44 合并，规格版本 3 后随 PR #47 重证 |
 | `constructors` | 已登记 | cas/0.5/V01/T02 | CTX-R03、CTX-R08 |
 | `readers` | 已登记 | cas/0.5/V01/T02 | CTX-R01、CTX-R06 |
 | `charge` | 已登记 | cas/0.5/V01/T02 | CTX-R01、CTX-R02、CTX-R03、CTX-R04 |
@@ -63,9 +63,12 @@
 | `dynamic-fit` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
 | `invalid-requests` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
 | `output-times` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
-| 各迭代方法的循环 | 只有测试（tests only） | 0.5 阶段没有任务承接 | CTX-R09；见 [待处理事项](#待处理事项) |
+| 目标 `series-summation`（级数求和器 `sum_series` 的循环，CAS-NUM-001） | 已登记，在 required 门中 | cas/0.5/V04/T01 | CTX-R09：求和器到达级数上限时停止，按 `Casxi.Spec.Context.iterate` 的约定精化 `Casxi.Spec.Enclosures` 的求和；见 casxi-cas `proof.md` 的 Not proved |
+| 各迭代方法的循环（级数求和器除外） | 只有测试（tests only） | 0.5 阶段没有任务承接 | CTX-R09；见 [待处理事项](#待处理事项) |
 
 规格模块 `Casxi.Spec.Context` 由 cas/0.5/V01/T00 交付（版本 1–3）。`Casxi.Spec.ResultStates` 由 cas/0.5/F00/T03 先行交付并经两名审查者审查，cas/0.5/V01/T03 又补充了积分的输出时刻与初值触限的灵敏度积分，补充部分的审查见 [结果状态规格的补充与审查](../../progress/history/cas/2026-10-16-context-spec-review.md#结果状态规格的补充与审查)；这次补充没有作为本提案的新版本。
+
+原提案的验收规则：规格审查与实现审查分开记录；规格先于 cas/0.5/F00/T01 的实现评审。功能验收沿用 cas/0.5/F00/T05 的回归、终端交互与资源边界；形式化验收要求 `context-budget` 进入 required 门并取得收据，变异负例全部被拒绝，公理审计只含标准公理、登记的无约束声明与经审查的可信项。
 
 ## 版本
 
@@ -73,7 +76,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-14 | [PR #29](https://github.com/erthoaers/casxi-cas/pull/29) / `5406650` | 随形式化工程合并，没有记录独立的规格审查 | [形式化工程起步](../../progress/history/cas/2026-10-14-formal-engineering.md) |
 | 2 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b` | 随地基组件规格合并；此后的独立规格审查拒绝（阻断项在 CTX-R09），范围复核修改后批准 | [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md)、[规格与范围审查](../../progress/history/cas/2026-10-16-context-spec-review.md#结论) |
-| 3 | 2026-10-17 | [PR #47](https://github.com/erthoaers/casxi-cas/pull/47) / `f946630`；迁移到 `docs/domains/`（不是新版本）：PR #__PR__ / `__MERGE__` | 第一轮再审规格 REJECT、范围 ACCEPT WITH CHANGES；第二轮再审规格与范围 ACCEPT WITH CHANGES；第二轮修改经独立复核 ACCEPT WITH CHANGES 后通过 | [版本 3 的审查](../../progress/history/cas/2026-10-16-context-spec-review.md#版本-3-的审查) |
+| 3 | 2026-10-17 | [PR #47](https://github.com/erthoaers/casxi-cas/pull/47) / `f946630`；迁移到 `docs/domains/`（不是新版本）：PR `__PR__` / `__MERGE__` | 第一轮再审规格 REJECT、范围 ACCEPT WITH CHANGES；第二轮再审规格与范围 ACCEPT WITH CHANGES；第二轮修改经独立复核 ACCEPT WITH CHANGES 后通过 | [版本 3 的审查](../../progress/history/cas/2026-10-16-context-spec-review.md#版本-3-的审查) |
 
 原提案头部的版本摘要：版本 3（2026-10-17）回应版本 2 的独立规格审查（拒绝）与范围复核（修改后批准）：CTX-R09 改为与代码一致，迭代方法的错误或是某次计费报告的请求失败，或是方法自身求值报告的错误，到达上限从不是错误也从不引起错误；`iterate` 推广为每次迭代可计费多次并可报告自身错误，结果由四条与运行绑定的充要定理刻画并被它们唯一确定；内层上限的同字段例外写入需求；补齐第二次读时钟、命令与帧的刻画与见证、按次计费的读取谓词与限定后的 64 次窗口、`ErrorKind` 的形式依据、规格层的不变量保持与需求例子的见证，并更正过时文字与可信边界。差异与理由见 [版本 3 的差异](#版本-3-的差异)。版本 2（2026-10-15）补上计划对 cas/0.5/V01/T00 要求而版本 1 缺少的两部分：调用帧与临时量核算的上界（CTX-R06 的不变量 `FramesFit`），以及迭代上限作为结果状态的划分（新增 CTX-R09）；版本 1 的陈述均未改变。
 
@@ -104,8 +107,13 @@
 
 ## 待处理事项
 
-- 各迭代方法循环中结果状态划分的精化（CTX-R09）在 0.5 阶段没有任务承接。原提案写为“各方法循环的精化由对应组件登记，在此之前约束方法循环中这一划分的只有其单元测试与下列回归”，回归指 casxi-cas `docs/api-changes.md` 所列迭代上限改动的回归；初值触限的灵敏度积分（`sensitivityCapped`）等调用点同样没有任务承接（见 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 中 cas/0.5/V01 的未覆盖范围）。
-- `command::execute` 前后深度相等（`execute_restores_depth`）以内层执行返回所给深度为前提，该前提由程序结构按嵌套归纳满足，论证记在义务 `commands-pairing` 中，不是证明；`command::execute_inner` 不被提取。
+- 除级数求和器（cas/0.5/V04/T01 的目标 `series-summation`）外，各迭代方法循环中结果状态划分的精化（CTX-R09）在 0.5 阶段没有任务承接。原提案写为“各方法循环的精化由对应组件登记，在此之前约束方法循环中这一划分的只有其单元测试与下列回归”，回归指 casxi-cas `docs/api-changes.md` 所列迭代上限改动的回归；初值触限的灵敏度积分（`sensitivityCapped`）等调用点同样没有任务承接（见 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 中 cas/0.5/V01 的未覆盖范围）。
+- `command::execute` 前后深度相等（`execute_restores_depth`）以内层执行返回所给深度为前提，该前提由程序结构按嵌套归纳满足，论证记在义务 `commands-pairing` 中，不是证明；`command::execute_inner` 不被提取；没有任务承接（见 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 中 cas/0.5/V01 的未覆盖范围）。
+- `inner_stop` 对终点、上限以及步数、拒绝与事件限额之外的停止，报告的消息是 `dynamic fit inner integration incomplete` 后接 `: ` 与停止的 `Debug` 名，偏离规格所定的消息；目标 `result-states` 只证明这一错误的种类与位置。偏差记在 casxi-cas `contract.md` 的 Current deviations；修正代码没有任务承接（见 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 中 cas/0.5/V01/T03 的未覆盖范围）。
+- 上一项偏差记在何处尚未决定。casxi-cas 组件审查后的修改把它列入 `contract.md` 的 Current deviations，而 `docs/features/core/errors.md` 仍写明偏差记在该文件，`verification/targets.json` 中义务 `dynamic-fit` 的陈述也写明偏差记在 `docs/features/core/errors.md`，`proof.md` 的 Not proved 另有说明。它作为契约的当前偏差（随之移出 `errors.md`），还是只作为规格层面的说明留在 `proof.md`，由后续规格版本或所有者决定，不默默改动，0.5 阶段没有任务承接。
+- 截止之后的超出工作量的界尚未决定。casxi-cas `contract.md` 的 Polling window（Overshoot）与功能文档 `docs/features/core/context.md` 的 Theory 都写为至多 63 次小额计费加一次基本运算；但组件审查指出，大额计费在它所付的工作之前读时钟，截止恰在这次读数之后到达时，这次计费所付的全部工作都在观测到到期之前完成，之后还可有至多 63 次小额计费，所以这个界只在最后一次读时钟的计费只付一次基本运算时成立。规格不覆盖超出量（`specification.md` 中规格不覆盖的条款）。界的取法（例如最后一次读时钟的计费所付的工作、至多 63 次小额计费与正在进行的一次基本运算之和）以及 `context.md` 与契约的对齐，由后续规格版本或所有者决定，0.5 阶段没有任务承接。
+- `tests/core/context.rs` 中的 `expired_deadline_takes_priority_over_an_exhausted_budget` 把截止设在 20 ms 之后并解包首次计费，而首次计费读时钟，主机到达这次计费超过 20 ms 时测试失败，不满足契约测试义务 2 与 4 中截止测试不依赖时钟速度的要求。偏差记在 casxi-cas `contract.md` 的 Current deviations；修正测试没有任务承接。
+- `tests/environment/user_functions.rs` 中用户函数的 `resources` 测试只有一个触及活动函数的环境限额，它只检查消息含 `active function`，而帧限额与临时量限额的消息都含这一短语，所以至多表明其中之一被触及，不能区分两者，不满足契约测试义务 6。偏差记在 casxi-cas `contract.md` 的 Current deviations 与 `requirements.md` 中 CTX-R06 的 Evidence；补充区分两种限额的测试没有任务承接。
 
 ## 实施结果引用
 
