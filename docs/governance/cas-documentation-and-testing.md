@@ -1,20 +1,20 @@
 # CAS 功能文档与测试约定
 
-本约定规定 casxi-cas 的功能文档如何组织、怎样结构化查找，以及测试如何统一到固定的 Rust 测试框架。决策理由见 [ADR-0011](../decisions/0011-cas-documentation-and-testing-conventions.md)，落地工作由 [0.5 阶段计划](../../plans/cas-0.5.md) 的 cas/0.5/F10 与 cas/0.5/F11 承担。本页是协调层的设计；约定落地后，casxi-cas 以英文的 `CONTRIBUTING.md` 与 `docs/conventions/` 保存可执行的版本，本页只保留设计依据与边界，不重复维护细则。
+本约定规定 casxi-cas 的功能文档如何组织、怎样结构化查找，以及测试如何统一到固定的 Rust 测试框架。决策理由见 [ADR-0011](../decisions/0011-cas-documentation-and-testing-conventions.md)，落地工作由 [0.5 阶段计划](../../plans/cas-0.5.md) 的 cas/0.5/F10 与 cas/0.5/F11 承担。本页是协调层的设计；约定落地后，casxi-cas 以英文的 `CONTRIBUTING.md` 与 `docs/conventions/` 保存可执行的版本，本页只保留设计依据与边界，不重复维护细则。地基组件的文档与全部目标域的功能索引位于 casxi-cas 的 `docs/domains/`，规则见该仓库 `docs/conventions/documentation.md` 的“Domain documents”一节。
 
 现状（2026-10-14 核对 casxi-cas 的 `main`）：`docs/` 下 53 份按主题平铺的契约文档，章节与详略各不相同；`tests/` 下 80 个平铺的集成测试文件；`fixtures/` 下 43 份数据；`scripts/` 下 151 个 Python 脚本，其中约 50 个生成或核对独立参考答案（SymPy、mpmath、SciPy、python-flint、Sage、Giac），39 个是给脚本自身写的测试，约 20 个以上服务性能画像与发布资格，另有 `validate.py` 作为验证总入口。
 
 ## 适用范围
 
 - 适用于 casxi-cas 的功能文档、测试代码、测试数据与验证编排。
-- casxi-build 的中文协调文档继续遵循 [开发约定](../../CONTRIBUTING.md) 与 [跟踪约定](tracking.md)，只增加一条：引用 CAS 功能时写功能文档 ID（例如 `cas.algebra.factorization`），使两个仓库可以互相查找。
+- casxi-build 的中文协调文档继续遵循 [开发约定](../../CONTRIBUTING.md) 与 [跟踪约定](tracking.md)，只增加以下引用规则：引用 CAS 功能时写功能文档 ID（例如 `cas.algebra.factorization`），使两个仓库可以互相查找；引用地基组件时写 casxi-cas 组件路径（例如 `docs/domains/cross-cutting/rewriting/`），引用需求时写需求 ID（例如 `RW-R03`）。
 - 形式化证明的工程规则见 [CAS 证明驱动开发规范](cas-proof-development.md)；本约定只规定文档与测试如何引用证明。
 
 ## 功能文档
 
 ### 一个功能一份文档
 
-功能是可以独立说明、调用和验收的一组能力，例如"单变量多项式分解""稀疏迭代求解""请求预算"。每个功能恰好一份文档，位于 `docs/features/<area>/<feature>.md`；`area` 取少量稳定的大类，清单为 `core`、`symbolic`、`algebra`、`equations`、`linear-algebra`、`numerics`、`nonlinear`、`environment`、`interface`，以 casxi-cas 的 `docs/conventions/documentation.md` 为准，新增大类时同步修改该清单。架构、约定和跨功能的语义说明放在 `docs/architecture/` 与 `docs/conventions/`，不算功能文档。
+功能是可以独立说明、调用和验收的一组能力，例如"单变量多项式分解""稀疏迭代求解""请求预算"。每个功能恰好一份文档，位于 `docs/features/<area>/<feature>.md`；`area` 取少量稳定的大类，清单为 `core`、`symbolic`、`algebra`、`equations`、`linear-algebra`、`numerics`、`nonlinear`、`environment`、`interface`，以 casxi-cas 的 `docs/conventions/documentation.md` 为准，新增大类时同步修改该清单。架构、约定和跨功能的语义说明放在 `docs/architecture/` 与 `docs/conventions/`，不算功能文档。地基组件的契约位于 `docs/domains/cross-cutting/<组件>/contract.md`；`docs/conventions/` 只保留全仓约定（`documentation.md`、`public-api.md`、`testing.md`），系数域、函数注册表与数值求值器三份契约在第二批迁移之前仍在该目录。
 
 每份功能文档有稳定的功能 ID，形式为 `cas.<area>.<feature>`，全小写，用连字符分词。ID 一经发布不改不复用；功能拆分或合并时保留旧 ID 作为别名并写明去向。
 
@@ -59,7 +59,7 @@
 - 每个源码模块的模块级文档注释写明所属功能 ID（例如 `//! Feature: cas.algebra.factorization`）。一个模块属于多个功能时逐一列出。
 - 测试模块按功能 ID 组织（见下文目录结构），用例名与文档中的用例编号对应（例如 `ex1_factors_cyclotomic`）。
 - Lean 定理的文档注释写明功能 ID，证明目标登记中也记录功能 ID。
-- `cargo xtask docs index` 生成 `docs/features/README.md` 中的功能目录（按大类分组，列出 ID、标题、状态、模块与验证情况）；`cargo xtask docs find <路径或名称>` 输出某个源码文件、公开项、测试或定理所属的功能文档。
+- `cargo xtask docs index` 生成 `docs/features/README.md` 中的功能目录（按大类分组，列出 ID、标题、状态、模块与验证情况）；`cargo xtask docs find <路径或名称>` 输出某个源码文件、公开项、测试或定理所属的功能文档。`docs/domains/<域>/README.md` 是该域完整功能集的人工索引（含尚未交付的功能）并链接已有的功能文档；`docs/features/README.md` 仍是由功能文档生成的目录。
 
 ### 源码目录
 
@@ -74,7 +74,7 @@
 
 ### 文档校验
 
-`cargo xtask docs check` 是文档的唯一检查入口，并纳入总检查。它至少验证：元数据字段齐全且合法；元数据引用的路径、公开项、命令、测试与定理都存在；每个公开模块至少属于一个功能；每个文档用例都有同名测试；章节齐全且顺序正确；相对链接与锚点有效；生成的功能目录与当前文档一致。检查失败阻止合并。
+`cargo xtask docs check` 是文档的唯一检查入口，并纳入总检查。它至少验证：元数据字段齐全且合法；元数据引用的路径、公开项、命令、测试与定理都存在；每个公开模块至少属于一个功能；每个文档用例都有同名测试；章节齐全且顺序正确；相对链接与锚点有效；生成的功能目录与当前文档一致。它同时检查 `docs/domains/` 的目录结构、组件元数据、需求编号以及每份功能文档都被某个域页面链接，并在它读取的全部 Markdown（仓库根与 `docs/`）中检查规划编号。检查失败阻止合并。
 
 ## 测试
 
@@ -137,4 +137,4 @@
 1. **先立约定，再迁移**：约定文档、元数据模式、`xtask` 骨架与文档校验先落地，并用一两个功能完成全流程试点，再批量迁移。
 2. **不丢覆盖**：每份旧文档的内容、每个旧测试的覆盖都要有去处；迁移清单逐项登记旧位置与新位置。确实删除的覆盖（外部参考答案）逐项列明。
 3. **行为不变**：迁移只改变文档与测试的组织，不改变库的行为；迁移期间旧测试与新测试并行运行，直到新测试覆盖完整后再删除旧测试。
-4. **与地基工作衔接**：0.5 阶段的地基组件从一开始就按新约定编写文档与测试，不再新增旧格式的文档或脚本。
+4. **与地基工作衔接**：0.5 阶段的地基组件从一开始就按新约定编写文档与测试，不再新增旧格式的文档或脚本。地基组件按 `docs/domains/` 的约定编写，迁移分两批，见 [ADR-0012](../decisions/0012-cas-domain-documents.md)。

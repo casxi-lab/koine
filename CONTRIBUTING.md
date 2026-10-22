@@ -9,9 +9,10 @@
 | 信息 | 唯一维护位置 | 其他文件怎么引用 |
 | --- | --- | --- |
 | 最终需求与范围 | `docs/product/capabilities.md` | 使用 CAP 编号与链接，不复制完整能力目录 |
-| 技术语义、约束与验收方法 | `docs/architecture/` 对应专题 | 接口页做索引，计划引用契约，不重复技术正文 |
+| 技术语义、约束与验收方法 | `docs/architecture/` 对应专题；CAS 组件语义以 casxi-cas `docs/domains/` 为准 | 接口页做索引，计划引用契约，不重复技术正文 |
 | 为什么采纳/替代一个方向 | `docs/decisions/` | ADR 保留日期和替代关系，当前执行结果另读项目页 |
-| 功能提案与需求追踪 | `docs/proposals/`；执行登记在对应实现仓库 | 使用稳定提案/需求 ID，引用 M/V 与真实入口/义务，不复制项目状态 |
+| System 功能提案与需求追踪 | `docs/proposals/`；执行登记在对应实现仓库 | 使用稳定提案/需求 ID，引用 M/V 与真实入口/义务，不复制项目状态 |
+| CAS 提案记录 | `docs/proposals/cas-*.md`；需求、规格、证明路径与契约在 casxi-cas `docs/domains/` | 只记提案 ID、版本、差异、审查结论与任务映射，不复制需求与规格正文 |
 | 仓库/版本/跟踪规则 | `docs/governance/` | AGENTS 只给约束摘要与入口 |
 | 做什么、依赖什么、何时算完成 | `plans/` | 不填写当前 PASS 数量或不断追加检查点 |
 | 现在完成到哪里 | `progress/projects/` 的项目或主线页 | CAS 的 F/P 各自维护，项目页仅聚合入口和版本位置；总览仅聚合项目/R 阶段，WORKSPACE 只定位本地 checkout |
@@ -113,7 +114,7 @@ git config --local --get core.hooksPath
 
 ## 提交前检查
 
-1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。
+1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。
 2. 在本仓库运行 `git diff --check`；暂存后运行 `git diff --cached --check`。
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。
