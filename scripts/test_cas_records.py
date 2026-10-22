@@ -101,8 +101,10 @@ class Records(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(counts, {"cas_records": count})
 
-    def assertRejected(self, rule, fragment):
-        errors = self.errors()
+    def assertRejected(self, rule, fragment, count=None):
+        errors, counts = self.check()
+        if count is not None:
+            self.assertEqual(counts, {"cas_records": count})
         self.assertTrue(any(f": {rule} " in error and fragment in error for error in errors),
                         f"no {rule} error containing {fragment!r} in {errors}")
         self.assertTrue(all(f": {rule} " in error for error in errors), f"errors beyond {rule}: {errors}")
@@ -134,7 +136,26 @@ class Scope(Records):
 
     def test_record_with_a_wrong_separator_is_checked(self):
         self.write(edit(record(), "- casxi-cas 位置（唯一来源）：", "- casxi-cas 位置（唯一来源）: "))
-        self.assertRejected("R1", "missing header bullet casxi-cas 位置（唯一来源）")
+        self.assertRejected("R1", "missing header bullet casxi-cas 位置（唯一来源）", count=1)
+
+    def test_location_bullet_with_extra_spacing_is_checked(self):
+        self.write(edit(record(), "- casxi-cas 位置（唯一来源）：", "-  casxi-cas 位置（唯一来源）："))
+        self.assertAccepted()
+
+    def test_near_miss_records_are_checked(self):
+        location = "- casxi-cas 位置（唯一来源）："
+        head, rest = record().split("\n## ", 1)
+        for case, text, rule, fragment in (
+                *((f"location bullet {new!r}", edit(record(), location, new + location[2:]),
+                   "R1", "missing header bullet casxi-cas 位置（唯一来源）")
+                  for new in ("* ", "+ ", "  - ", "-", "1. ")),
+                ("all header bullets with '* '", head.replace("\n- ", "\n* ") + "\n## " + rest,
+                 "R1", "missing header bullet 提案 ID / 当前版本"),
+                ("H1 '#\\t'", edit(record(), "# CAS-ALPHA-001：", "#\tCAS-ALPHA-001："),
+                 "R2", "title must read '# CAS-<主题>-<序号>：<标题>'")):
+            with self.subTest(case=case):
+                self.write(text)
+                self.assertRejected(rule, fragment, count=1)
 
     def test_repository_records_are_valid(self):
         directory = ROOT / "docs/proposals"
@@ -189,11 +210,23 @@ class ProposalId(Records):
         self.write(edit(record(), "# CAS-ALPHA-001：", "# CAS-ALPHA-002："))
         self.assertRejected("R2", "title prefix does not equal the proposal ID CAS-ALPHA-001")
 
+    def test_version_endings_are_accepted(self):
+        rest = "/ 2；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。"
+        for value in ("/ 2", "/ 2。", "/2；", "/ 2 ；说明。"):
+            with self.subTest(value=value):
+                self.write(edit(record(), rest, value))
+                self.assertAccepted()
+
     def test_version_after_id(self):
-        for value in ("CAS-ALPHA-001，版本 2", "`CAS-ALPHA-001` / ２"):
+        for value in ("CAS-ALPHA-001，版本 2", "`CAS-ALPHA-001` / ２", "`CAS-ALPHA-001` / 2３",
+                      "`CAS-ALPHA-001` / 02", "`CAS-ALPHA-001` / 2x", "`CAS-ALPHA-001` / 2.1"):
             with self.subTest(value=value):
                 self.write(edit(record(), "`CAS-ALPHA-001` / 2", value))
                 self.assertRejected("R2", "code span followed by '/ <version>'")
+
+    def test_title_without_separator(self):
+        self.write(edit(record(), "# CAS-ALPHA-001：", "# CAS-ALPHA-001 "))
+        self.assertRejected("R2", "title must read '# CAS-<主题>-<序号>：<标题>'")
 
     def test_missing_title(self):
         self.write(edit(record(), "# CAS-ALPHA-001：甲组件的规格\n", ""))
