@@ -1,38 +1,81 @@
 # CAS-CTX-001：请求预算的证明准入
 
-- 稳定提案 ID / 规格版本：`CAS-CTX-001` / 3；修改语义时递增版本并描述差异。版本 3（2026-10-17）回应版本 2 的独立规格审查（拒绝）与范围复核（修改后批准）：CTX-R09 改为与代码一致，迭代方法的错误或是某次计费报告的请求失败，或是方法自身求值报告的错误，到达上限从不是错误也从不引起错误；`iterate` 推广为每次迭代可计费多次并可报告自身错误，结果由四条与运行绑定的充要定理刻画并被它们唯一确定；内层上限的同字段例外写入需求；补齐第二次读时钟、命令与帧的刻画与见证、按次计费的读取谓词与限定后的 64 次窗口、`ErrorKind` 的形式依据、规格层的不变量保持与需求例子的见证，并更正过时文字与可信边界。差异与理由见 [版本 3 的差异](#版本-3-的差异)。版本 2（2026-10-15）补上计划对 cas/0.5/V01/T00 要求而版本 1 缺少的两部分：调用帧与临时量核算的上界（CTX-R06 的不变量 `FramesFit`），以及迭代上限作为结果状态的划分（新增 CTX-R09）；版本 1 的陈述均未改变。
-- 责任仓库 / 支持配置：casxi-cas；64 位主机，一个请求在一个线程上顺序使用上下文，取消标志可由其他线程设置、只作为观测处理。
-- 对应 CAP / 功能任务 / 证明任务：功能 `cas.core.context`（不单独对应 CAP）；功能任务 cas/0.5/F00/T00（本提案引起的接口变化写入约定与迁移说明）与 cas/0.5/F00/T01（实现）；证明任务 cas/0.5/V01/T00–T03。本提案同时是 cas/0.5/V00/T04 要求走通提案、规格、实现与证明全流程的首个提案。
-- 提案工作状态：COMPLETE（版本 2 的规格经独立审查被拒绝；版本 3 的规格经两轮独立再审与一次修改复核后通过，见 [审查记录](../../progress/history/cas/2026-10-16-context-spec-review.md)；实现随 cas/0.5/F00/T01 与 cas/0.5/F00/T03 合入；`context-budget` 的精化随 cas/0.5/V01/T01–T02 合入；CTX-R09 的边界函数精化随 cas/0.5/V01/T03 的目标 `result-states` 合入，见 [结果状态边界的精化证明](../../progress/history/cas/2026-10-18-result-states-proofs.md)；各方法循环的精化在 0.5 阶段没有任务承接）；证明与功能验收状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 需求依据 / 相关接口 / 既有行为：casxi-cas 功能文档 `docs/features/core/context.md`（功能 ID `cas.core.context`）记录的既有语义与 `src/context.rs` 的 crate 内部入口；cas/0.5/F00 的接口清理；[ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。把既有功能纳入源码证明，不扩大其历史功能验收。
-- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程、固定工具与门见 casxi-cas 的 `docs/formal-verification.md` 与 `verification/toolchain.json`。
+- 提案 ID / 当前版本：`CAS-CTX-001` / 3；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。
+- casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/context-budget/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Context` 与 `Casxi.Spec.ResultStates`；域索引 `docs/domains/cross-cutting/README.md`。
+- 功能 / CAP：`cas.core.context` 与 `cas.core.errors`（不单独对应 CAP）。
+- 功能任务 / 证明任务：cas/0.5/F00/T00（本提案引起的接口变化写入约定与迁移说明）、cas/0.5/F00/T01（实现）与 cas/0.5/F00/T03（迭代上限改为结果状态）；cas/0.5/V01/T00–T03。本提案同时是 cas/0.5/V00/T04 要求走通提案、规格、实现与证明全流程的首个提案。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+- 提案工作状态：COMPLETE（版本 2 的规格经独立审查被拒绝；版本 3 的规格经两轮独立再审与一次修改复核后通过，见 [审查记录](../../progress/history/cas/2026-10-16-context-spec-review.md)；实现随 cas/0.5/F00/T01 与 cas/0.5/F00/T03 合入；`context-budget` 的精化随 cas/0.5/V01/T01–T02 合入；CTX-R09 的边界函数精化随 cas/0.5/V01/T03 的目标 `result-states` 合入，见 [结果状态边界的精化证明](../../progress/history/cas/2026-10-18-result-states-proofs.md)；各方法循环的精化在 0.5 阶段没有任务承接）。
+- 迁移说明：版本 1–3 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-context-budget.md`，为版本 3 的全文；版本 1 与版本 2 的最后全文分别在提交 `a8248df` 与 `77efee0`）；自 casxi-cas 合并提交 `__MERGE__` 起，这些内容只在 casxi-cas 维护。
+- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程、固定工具与门见 casxi-cas 的 `docs/formal-verification.md` 与 `verification/toolchain.json`。需求依据中留在本仓库的是 cas/0.5/F00 的接口清理与 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；本提案把既有功能纳入源码证明，不扩大其历史功能验收。
 
-## 用户可观察的需求
+## 需求索引
 
-| 需求 ID | 可观察行为和判断标准 | 正例 / 反例 | 真实执行入口 | 证明义务 / required target | 运行验证 |
-| --- | --- | --- | --- | --- | --- |
-| CTX-R01 | 计费在未观测到取消、未观测到截止且已用工作量加本次计费不超过 `max_work` 时成功，工作量恰好增加本次计费量；任何失败都不改变工作量；工作量永不超过 `max_work`。对全部 `u64` 输入成立，包括 `checked_add` 的溢出边界，以 u64 位宽陈述 | 正例：上限 10 时先计 4 再计 6 成功；反例：已用 8 再计 3 失败且仍为 8 | `Context::charge_work`、crate 内部的 `charge` | 规格 `charge_success_adds`、`charge_failure_keeps_work`、`charge_work_bounded`、`charge_valid`，例子见证 `charge_examples`；精化定理由 cas/0.5/V01/T02 登记在目标 `context-budget` | `tests/core/context.rs` 的 ex1、ex2 与 `boundaries` |
-| CTX-R02 | 错误优先级：先读取消，观测到即 `Cancelled`；否则有截止且已观测到到期即 `DeadlineExceeded`；否则额度不足时，若有截止且轮询未发现到期，先再读一次时钟，到期则 `DeadlineExceeded` 并记下到期，否则 `ResourceLimit`。错误种类由规格约束；错误携带调用者给出的位置由精化定理陈述（`Reports` 要求 `e.span = span`），规格不建模位置；消息文本不在规格内 | 正例：取消后零计费报 `Cancelled`，到期后的首次计费报 `DeadlineExceeded`，有截止而额度不足时第二次读数到期报 `DeadlineExceeded`；反例：无截止且额度不足只报 `ResourceLimit`，第二次读数未到期也只报 `ResourceLimit` | 同上 | 规格 `charge_cancelled_first`、`charge_expiry_final`、`charge_without_deadline`、`charge_exhausted_with_deadline`、`charge_fails_somewhere`、`charge_exhausted_with_deadline_witness`；精化定理同上 | ex3、ex4 与 `properties` 的优先级用例 |
-| CTX-R03 | 时钟读取点：在观测到到期之前，未观测到取消的计费在设置截止后的首次计费、每个零计费检查点与每个不小于 64 单位的计费时先读时钟，并在报告额度耗尽之前再读一次；每次计费所做的读数由读取谓词 `clockReadings` 给出，计费只参考这些读数。截止已设置且未观测到到期时，通过取消检查而不读时钟的连续计费至多 63 次，即任意连续 64 次通过取消检查的计费至少读一次时钟；观测到取消的计费不读时钟、不改变状态，也不计入，可以夹在这些计费之间。进入命令、开始帧与写帧成本按一次 1 单位的计费轮询。观测到到期后不再读时钟，直到再次设置截止（`with_deadline`）。每次读取的结果任意 | 正例：设置截止后的首次计费无论大小都读时钟；反例：两次读取之间最多 63 次通过取消检查的计费不读时钟，读时钟后 63 次小额计费加 1 次观测到取消的计费共 64 次都不读时钟，因此窗口只计通过取消检查的计费 | 同上，以及 `with_deadline` | 规格 `withDeadline_reads_clock`、`poll_unread_spends_credit`、`poll_read_resets_credit`、`charge_expiry_final`、`charge_exhausted_with_deadline`、`clockReadings`、`charge_consults_readings`、`clockReadings_first_consulted`、`clockReadings_second_consulted`、`charge_credit`、`unread_window`、`unread_window_valid`、`unread_window_skipping`、`unread_window_skipping_valid`、`unread_iff`、`unreadSkipping_iff`、`clockReadings_cancelled`、`unread_window_witness`、`window_skipping_witness`（两个界都可达，见证满足定理的全部前提）、`window_needs_qualifier`，命令与帧按一次计费轮询：`enterCommand_state`、`beginFrame_state`、`setFrameCost_state`；读取次数与位置由精化定理以观测序列陈述，`chargeReadings_clockReadings` 证明代码的读数恰为 `clockReadings` 的读数 | `src/context/deadline_tests.rs` 的注入时钟进度表 |
-| CTX-R04 | 每次计费都读取消标志；不陈述跨线程可见的延迟 | 正例：ex3 中克隆令牌的取消在下一次计费被观测 | 同上 | 观测作为规格输入；`charge_cancelled_first` 对全部观测序列成立 | ex3 |
-| CTX-R05 | 进入嵌套计算命令先计费 1，计费失败即报告该失败；计费成功后检查嵌套深度小于 `min(max_parse_depth, 8)`，通过则深度加一，否则 `ResourceLimit` 且深度不变；离开后深度恢复为进入前的值，不论命令本身成功与否 | 正例：深度 0 时进入成功；反例：深度达到上限时拒绝且深度不变 | `Context::enter_command` 与 `Context::leave_command`，由命令执行入口 `command::execute` 成对调用 | 规格 `enterCommand`、`enterCommand_bounded`、`enterCommand_eq_none_iff`、`enterCommand_success`、`enterCommand_failure_keeps_depth`、`enterCommand_rejects_at_cap`（达到上限的拒绝为 `ResourceLimit`）、`enterCommand_witness`；精化中无条件的内容是 `execute_refines`（被拒绝的命令不运行也不离开，被接纳的命令运行后离开）与 `enter_leave_restores`（接纳后离开恢复深度）；`execute_restores_depth`（执行前后深度相等）以内层执行返回所给深度为前提，该前提由程序结构按嵌套归纳满足，论证记在义务 `commands-pairing` 与功能文档中，不是证明 | 命令功能的 `resources` 用例 |
-| CTX-R06 | 开始用户调用帧先计费 1，再检查帧数小于 `min(max_call_depth, 64)`，成功压入零成本帧；结束弹出；截断到给定帧数；设置当前帧成本先计费 1，再检查新成本与外层各帧的饱和和不超过节点与字节上限，通过才写入；检查临时量同理。失败不改帧表。饱和和按 `usize` 位宽陈述 | 正例：帧数达到上限时拒绝；反例：帧成本超过上限时帧表不变，单独可容的成本与外层帧合计超限时同样被拒绝 | `begin_call_frame`、`end_call_frame`、`truncate_call_frames`、`set_call_frame_cost`、`check_call_temporary`，调用者为用户函数解释器 | 规格 `beginFrame`、`setFrameCost`、`checkTemporary`、`beginFrame_bounded`、`beginFrame_eq_none_iff`、`beginFrame_success`、`beginFrame_failure_keeps_frames`、`beginFrame_rejects_at_cap`、`setFrameCost_failure_keeps_frames`、`setFrameCost_success_writes`、`setFrameCost_eq_none_iff`、`setFrameCost_rejects_misfit`、`checkTemporary_eq_some_iff`（这些拒绝都是 `ResourceLimit`），见证 `frame_witness`（接纳与到达上限的拒绝、成本写入最内层帧、成本 $(3,0)$ 单独可容而与外层帧 $(3,0)$ 合计超过节点上限 5 时被拒绝且帧表不变）；核算上界：不变量 `FramesFit`（全部活动帧成本的饱和和不超过上限）由 `initial_framesFit` 建立，被 `charge_framesFit`、`beginFrame_framesFit`、`endFrame_framesFit`、`truncateFrames_framesFit`、`setFrameCost_framesFit` 保持；临时量 `checkTemporary_fits`、`checkTemporary_eq_none_iff`（成本在 `usize` 位宽内时为充要条件）；精化定理同上 | 用户函数功能的 `resources` 用例 |
-| CTX-R07 | `bits(b)` 在 `b ≤ max_integer_bits` 时成功，否则 `ResourceLimit` | 正例：`b = max_integer_bits` 成功；反例：多一位拒绝 | `Context::bits` | 规格 `bits`、`bits_eq_none_iff`、`bits_eq_some_iff`、见证 `bits_witness`；精化定理同上 | 整数功能的 `resources` 用例 |
-| CTX-R09 | 迭代上限是结果状态：属于方法或其选项的迭代上限（如 `Precision::max_iterations`、`NonlinearOptions::max_iterations`、`OdeOptions` 的步数上限）到达时返回 `Ok` 与对应状态，从不是错误，也从不引起错误。迭代方法的错误只有两类：某次计费报告的请求失败（额度耗尽为 `ResourceLimit`，取消与截止为 `Cancelled` 与 `DeadlineExceeded`），或方法自身的求值报告的错误（非法输入、定义域、不可判定、不支持的值等；求值不经计费检查的请求限额，如整数位数，按该检查的种类报告）；自身错误可以在循环内、在已经计费之后出现。一次运行的上限是约束其迭代次数的自身上限；同一次迭代检查的其他自身上限（如 ODE 的被拒步数上限）以带该上限状态的结果结束运行，是步的结论，不是自身错误。内层计算到达自己的上限时，外层把它报告为自己结果的状态，不变成错误：内层上限与外层某个自身上限由同一选项字段约束时，补救相同，报告为该自身上限的状态；由其他字段约束时，报告为不同于每个自身上限的状态。内层的请求失败在外层仍是同一错误；内层的自身错误默认仍是错误，外层的边界也可以把它分类为外层计算的值（如 `trial_domain` 拒绝试探点，`halt_status`、`matrix_halt` 与 `defined` 把不可判定或定义域错误变为状态或真值），但分类不适用于任何请求种类的错误，无论来自计费、来自不经计费检查的请求限额（如整数位数），还是由库外代码用 `Error::new` 构造，它们都保持为同一错误；分类也不把自身错误变为上限状态。`ErrorKind` 没有迭代上限种类 | 正例：数到 3 的方法在上限 10 内完成、在上限 2 时以上限状态返回；每次迭代计费两次、在迭代值 2 处报告定义域错误的方法，上限 2 时以上限状态返回，上限 3 时第三次迭代在计费之后报告自身错误；反例：额度 2 的请求在第三次计费时以 `ResourceLimit` 失败，额度 4 时第二次迭代的第二次计费失败且工作量仍为 4，第一次迭代的第二次计费观测到取消时以 `Cancelled` 失败；把到达上限报告为错误、把请求失败报告为自身错误的变体违反 `characterised_iff` | 各迭代方法（数值求值的保护位循环、非线性求解、ODE 步进与数值矩阵函数），由 cas/0.5/F00/T03 统一 | 规格 `Casxi.Spec.Context` 的形状 `Iteration`、`Step`、`Step.ofPure`、`Run`、`iterate`、`trace`、`Run.report`；与运行绑定的刻画 `iterate_failed_iff`（请求失败当且仅当运行的某次计费在之前的计费都成功后失败，结束于该计费之后的状态）、`iterate_ownError_iff`（自身错误当且仅当某次迭代在运行至此的计费都成功后报告它）、`iterate_done_iff`、`iterate_capped_iff`（上限状态当且仅当每次计费都成功、全部 $\mathit{cap}$ 次迭代都继续），`characterised_iff`（四条刻画只对 `iterate` 成立），`iterate_err`、`iterate_no_err`（无请求失败且无自身错误则无错误）、`iterate_no_failure_without_deadline`、`iterate_no_err_without_deadline`、`iterate_zero`、`iterate_raise`、`iterate_preserves`、`iterate_work_bounded`，单次计费的特例 `ofPure_err`、`ofPure_no_ownError`，见证 `iterate_witness`、`iterate_ownError_witness`、`trace_witness`；内层上限 `liftInner`、`liftInner_capped`、`liftInner_capped_ownField`、`liftInner_ne_ownCap`、`liftInner_state_iff`、`liftInner_error_iff`、`liftInner_ownError_iff`、`liftInner_witness`，外层边界对内层自身错误的分类 `liftInnerWith`、`liftInner_eq_liftInnerWith`、`liftInnerWith_failed_iff`（请求失败不受分类影响）、`liftInnerWith_state_iff`（只有上限成为外层状态）、`liftInnerWith_ownError_iff`、`liftInnerWith_value_iff`、`liftInnerWith_witness`，库中的分类见 `Casxi.Spec.ResultStates` 的 `trialStep`、`haltStatus`、`matrixHalt`、`defined`；`liftInnerWith_failed_iff` 与 `liftInnerWith_state_iff` 只约束计费失败与上限状态；不论种类来源的规则由 `Casxi.Spec.ResultStates` 的 `Boundary.request`、`Boundary.request_not_state`、`haltStatus_boundary`、`matrixHalt_boundary`、`defined_request`、`trialStep_request` 与 `Rejection.rejects_request` 陈述，自身错误不成为上限状态由 `haltStatus_capped_iff`、`defined_unknown_iff` 与 `trialStep_rejected_iff` 陈述；按选项字段区分两种情形的是 `Casxi.Spec.ResultStates` 的 `ContextState`、`contextState_liftInner`、`CapRule.report_ownCap`、`CapRule.report_innerCap`，各方法族全部自身上限的状态与“不是错误”见 `bounded_capRule`、`numeric_capRule`、`solver_capRule`、`ivp_capRule`、`matrix_capRule`、`box_capRule`、`dynamic_capRule`；`failure_cases`；`ErrorKind` 没有迭代上限种类由 `context-budget` 的 `errorKind_cases`、`classify_kindOf`、`classify_request_iff`（义务 `error-kinds`，变异 `error-kind-iteration-limit`）陈述。边界函数（`settle`、`evaluation_stop`、`halt_status`、`matrix_halt`、`inner_stop` 等）对 `Casxi.Spec.ResultStates` 的精化由 cas/0.5/V01/T03 的目标 `result-states` 登记并进入 required 门，义务 `request-context-rule` 在代码层面陈述两种外层状态；各方法循环的精化由对应组件登记，在此之前约束方法循环中这一划分的只有其单元测试与下列回归 | `docs/api-changes.md` 所列迭代上限改动的回归 |
-| CTX-R08 | 上述操作在全部类型可表示的输入上返回，不因算术溢出或索引失败而 panic | 不适用 | 整个提取调用闭包 | Aeneas 外层 `Result` 为 `ok`；不以有效状态前提缩小输入域，除非该前提由构造函数建立并被所有操作保持：规格层 `initial_valid`，`charge_valid`、`withDeadline_valid`、`enterCommand_valid`、`leaveCommand_valid`、`beginFrame_valid`、`endFrame_valid`、`truncateFrames_valid`、`setFrameCost_valid`、`iterate_preserves`，`FramesFit` 另由 `withDeadline_framesFit`、`enterCommand_framesFit`、`leaveCommand_framesFit` 与 CTX-R06 所列定理保持；代码层由 `context-budget` 的义务 `accounting-invariant` 与 `frames-invariant` 陈述 | 全部回归 |
+需求的可观察行为、例子、入口与运行验证见 casxi-cas 的 `requirements.md`，Lean 对应见 `specification.md` 的同名小节，证明路径见 `proof.md`。
 
-活性、时间与性能要求不适用：上下文只做记账，不保证抢占、CPU 时间或内存上限（功能文档的限制部分）。
+| 需求 ID | casxi-cas 位置 | 功能任务 | 证明任务 / 目标 |
+| --- | --- | --- | --- |
+| CTX-R01 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r01` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
+| CTX-R02 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r02` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
+| CTX-R03 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r03` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
+| CTX-R04 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r04` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
+| CTX-R05 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r05` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
+| CTX-R06 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r06` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
+| CTX-R07 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r07` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
+| CTX-R08 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r08` | cas/0.5/F00/T01 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T01–T02 / `context-budget` |
+| CTX-R09 | `docs/domains/cross-cutting/context-budget/requirements.md#ctx-r09` | cas/0.5/F00/T00（约定）、cas/0.5/F00/T03 | cas/0.5/V01/T00（规格）；cas/0.5/V01/T03 / `result-states`（边界函数）；cas/0.5/V01/T02 / `context-budget`（义务 `error-kinds`）；各方法循环没有任务承接 |
 
-## 独立规格与设计
+## 证明目标映射
 
-规格位于 casxi-cas 的 `verification/Casxi/Spec/Context.lean`，登记在 `verification/targets.json` 的 `specifications` 中，由每次门运行构建并做公理审计（只允许 Lean 标准公理）。它从功能文档与上表写出，不由实现反推。
+名称是 casxi-cas `verification/targets.json` 中的目标与义务，义务所关联的需求与陈述见 casxi-cas `proof.md` 的 `context-budget` 与 `result-states` 两节。
 
-- 状态：限额、工作量、是否有截止、是否已观测到到期、剩余的小额计费次数（轮询余量）、命令深度与帧成本表。初始状态工作量为 0、余量为 0；设置截止把余量清零并撤销已观测的到期。不变量 `Valid`：工作量不超过 `max_work`、`max_work` 可由 u64 表示、余量小于 64；由构造建立（`initial_valid`）并被每个操作保持（见 CTX-R08）。
-- 输入：每次计费的观测是取消标志与至多两次时钟读数，每次读数的值任意；读取谓词 `clockReadings` 给出一次计费实际做的读数（先读取消；未观测到取消时，`readsClock` 成立则先读时钟；有截止、轮询未发现到期且额度不足时再读一次），计费只参考这些读数，所做读数的结果都会影响结论（`charge_consults_readings`、`clockReadings_first_consulted`、`clockReadings_second_consulted`）。计费量与限额量化全部自然数，位宽前提只出现在不变量与饱和和中。
-- 操作：`charge`、`bits`、`enterCommand`/`leaveCommand`、`beginFrame`/`endFrame`/`truncateFrames`、`checkTemporary`/`setFrameCost`，各自给出结果与新状态。迭代方法的通用形状 `iterate`：一次迭代（`Iteration`）是它依次做的计费，以及这些计费都成功后的结论：继续到新的迭代值、给出结果或报告方法自身的错误；形状描述只经计费查询上下文的方法，迭代的计费与结论只由迭代值（以及运行中不变的限额与帧）决定，不依赖工作量、轮询状态或观测；失败的计费以该失败原样结束方法。运行至多 $\mathit{cap}$ 次迭代，每次计费使用运行的下一个观测，第一个失败的计费结束运行；结果为完成、到达上限、请求失败与自身错误四者之一，`Run.report` 把它们报告为步给出的结果（可带另一自身上限的状态）、运行上限的状态与错误（请求失败与自身错误以 `Failure ⊕ ε` 区分）。内层运行由 `liftInner` 报告：与外层某个自身上限同字段时上限为 `ownCap`，否则为 `innerCap`；计费失败保持为同一错误，自身错误在 `liftInner` 下保持为错误，在 `liftInnerWith` 下由外层边界分类为外层计算的值或错误；分类不适用于任何请求种类的错误，也不产生上限状态（`liftInnerWith_failed_iff` 与 `liftInnerWith_state_iff` 只约束计费失败与上限状态；不论种类来源的规则由 `Casxi.Spec.ResultStates` 的 `Boundary.request`、`Boundary.request_not_state`、`haltStatus_boundary`、`matrixHalt_boundary`、`defined_request`、`trialStep_request` 与 `Rejection.rejects_request` 陈述，自身错误不成为上限状态由 `haltStatus_capped_iff`、`defined_unknown_iff` 与 `trialStep_rejected_iff` 陈述）。
-- 已证明的性质：计费不使工作量越过上限；成功恰好加计费量；失败不改工作量；观测到取消时最先报告且不改状态；观测到的到期在再次设置截止之前为终局；无截止时结果只由工作量决定；有截止而额度不足时先再读时钟，到期报告并记下到期，否则报告额度耗尽；计费只改变工作量与截止轮询状态，并保持是否有截止；截止已设置且未观测到到期时，通过取消检查而不读时钟的计费只能是 1 至 63 单位且消耗一个轮询余量；轮询读数（一次计费的第一次读数）把余量重置为 63，耗尽前的第二次读数不重置；这样的连续未读计费不超过余量，自有效状态起不超过 63 次，中间夹有观测到取消的计费时也如此，两个界都可达；进入命令、开始帧与写帧成本按一次 1 单位的计费轮询；设置截止后的首次计费读时钟；命令进入、帧开始与帧成本写入的成功各有充要条件，成功与失败后的状态都被确定，计费成功后达到上限或成本不合时的拒绝，以及不合的临时量与超限的整数，都报告为 `ResourceLimit`；帧开始成功时帧数不超过上限；被拒绝的帧成本不改帧表；每个操作保持 `Valid`；全部活动帧成本的饱和和始终不超过节点与字节上限，被接纳的临时量与全部活动帧一起不超过上限；迭代方法的运行以请求失败结束当且仅当某次计费失败，以自身错误结束当且仅当某次迭代在计费都成功后报告它，以上限状态结束当且仅当全部计费成功且全部迭代继续，这四条刻画唯一确定 `iterate`；没有请求失败也没有自身错误时不报告错误；提高上限只让停在上限的运行继续；运行不越过工作量上限并保持限额、帧表与不变量；同字段的内层上限在外层是自身上限的状态 `ownCap`，其他字段的是 `innerCap`，都不是错误；外层边界可以把内层的自身错误分类为外层计算的值，而计费失败不受分类影响、只有上限成为外层的上限状态；以及计费成功与三种失败、第二次读时钟的两种结果、命令与帧的接纳与拒绝、需求例子、迭代的完成、上限、请求失败与自身错误，以及对自身错误的分类各自可达的见证。
-- 精化关系：生成定义的状态（`Context` 结构）到规格状态的映射把 `deadline_charges` 映为余量、`deadline_passed` 映为已观测到期、`call_frames` 映为帧表；观测由不透明的观测者读取方法提供，对每条观测序列陈述精化定理；错误的位置只在精化定理中陈述。
-- 可信边界：以目标 `context-budget` 的登记为准。`Error::new` 已被证明（`error_new_spec`），不是可信项。无约束声明 13 项：消息构造（`format!`、`String::from`、两个 `Display::fmt`、`must_use`）、`Arc`、`Atomic` 与 `Align1`、`Instant`、`Environment` 与 `Evaluation` 两个类型，以及由向量模型定义的 `Vec::pop` 与 `Vec::truncate`；向量模型 `Casxi.Models.Vector` 是登记的库模型，依赖它的定理记在 `verification/models.json` 的 `used_by` 中。不透明截断：观测者的 `cancelled` 与 `reached`、`Limits::default`、`CancellationToken::default`、`command::execute_inner`，以及类型 `Environment` 与 `Evaluation`；精化定理对它们的任意行为成立，其中 `execute_restores_depth` 另需 CTX-R05 所述前提；返回性定理（`charge_returns`、`enter_command_returns`、`execute_returns`、`default_returns` 等）另以它们返回为前提：观测者的读取、消息构造（`String::from`、`format!`、`must_use`）、`Limits::default` 与 `CancellationToken::default`，以及 `command::execute_inner`。可信公理 9 项：Aeneas 的 `core::fmt::Formatter` 声明，以及八个入口中 Aeneas 以 `decide +native` 证明字符串字面量长度的公理，理由逐项登记在目标的 `trusted_axioms` 中。`check_call_temporary_refines`、`check_call_temporary_fits`、`set_call_frame_cost_refines`、`set_call_frame_cost_success_fits` 与 `set_call_frame_cost_framesFit` 以 64 位主机（`System.Platform.numBits = 64`）为前提，该前提由 `src/lib.rs` 在非 64 位目标上的 `compile_error!` 满足。版本 2 提到的观测者模型 `Casxi.Models.Observation` 不被任何 Context 证明模块引用，不属于本目标的边界。
+| 目标或义务（casxi-cas 名称） | 状态 | 承担任务 | 备注 |
+| --- | --- | --- | --- |
+| 目标 `context-budget` | 已登记，在 required 门中 | cas/0.5/V01/T01（提取资格）、cas/0.5/V01/T02（精化证明） | CTX-R01 至 CTX-R08，以及 CTX-R09 中 `ErrorKind` 没有迭代上限种类；经 PR #44 合并，规格版本 3 后随 PR #47 重证 |
+| `constructors` | 已登记 | cas/0.5/V01/T02 | CTX-R03、CTX-R08 |
+| `readers` | 已登记 | cas/0.5/V01/T02 | CTX-R01、CTX-R06 |
+| `charge` | 已登记 | cas/0.5/V01/T02 | CTX-R01、CTX-R02、CTX-R03、CTX-R04 |
+| `charge-exhaustion` | 已登记 | cas/0.5/V01/T02 | CTX-R02、CTX-R03 |
+| `charge-accounting` | 已登记 | cas/0.5/V01/T02 | CTX-R01 |
+| `charge-returns` | 已登记 | cas/0.5/V01/T02 | CTX-R08 |
+| `errors` | 已登记 | cas/0.5/V01/T02 | CTX-R02、CTX-R09 |
+| `error-kinds` | 已登记 | cas/0.5/V01/T02 | CTX-R09；版本 3 新增，变异 `error-kind-iteration-limit` |
+| `integer-bits` | 已登记 | cas/0.5/V01/T02 | CTX-R07、CTX-R08 |
+| `commands-enter` | 已登记 | cas/0.5/V01/T02 | CTX-R03、CTX-R05 |
+| `commands-leave` | 已登记 | cas/0.5/V01/T02 | CTX-R05 |
+| `commands-pairing` | 已登记 | cas/0.5/V01/T02 | CTX-R05；`execute_restores_depth` 的前提只有论证，见 [待处理事项](#待处理事项) |
+| `commands-returns` | 已登记 | cas/0.5/V01/T02 | CTX-R05、CTX-R08 |
+| `frames-open` | 已登记 | cas/0.5/V01/T02 | CTX-R03、CTX-R06 |
+| `frames-close` | 已登记 | cas/0.5/V01/T02 | CTX-R06 |
+| `frames-totals` | 已登记 | cas/0.5/V01/T02 | CTX-R06、CTX-R08 |
+| `frames-temporary` | 已登记 | cas/0.5/V01/T02 | CTX-R06 |
+| `frames-cost` | 已登记 | cas/0.5/V01/T02 | CTX-R03、CTX-R06 |
+| `frames-returns` | 已登记 | cas/0.5/V01/T02 | CTX-R06、CTX-R08 |
+| `accounting-invariant` | 已登记 | cas/0.5/V01/T02 | CTX-R01、CTX-R08 |
+| `frames-invariant` | 已登记 | cas/0.5/V01/T02 | CTX-R06、CTX-R08 |
+| `polling-constants` | 已登记 | cas/0.5/V01/T02 | CTX-R03 |
+| 目标 `result-states` | 已登记，在 required 门中 | cas/0.5/V01/T03 | CTX-R09 的边界函数；经 PR #48 合并 |
+| `settle` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
+| `request-context-rule` | 已登记 | cas/0.5/V01/T03 | CTX-R09；在代码层面陈述内层上限的两种外层状态 |
+| `numerical-evaluation` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
+| `numeric-matrices` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
+| `classifications` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
+| `certification-end` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
+| `dynamic-fit` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
+| `invalid-requests` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
+| `output-times` | 已登记 | cas/0.5/V01/T03 | CTX-R09 |
+| 各迭代方法的循环 | 只有测试（tests only） | 0.5 阶段没有任务承接 | CTX-R09；见 [待处理事项](#待处理事项) |
+
+规格模块 `Casxi.Spec.Context` 由 cas/0.5/V01/T00 交付（版本 1–3）。`Casxi.Spec.ResultStates` 由 cas/0.5/F00/T03 先行交付并经两名审查者审查，cas/0.5/V01/T03 又补充了积分的输出时刻与初值触限的灵敏度积分，补充部分的审查见 [结果状态规格的补充与审查](../../progress/history/cas/2026-10-16-context-spec-review.md#结果状态规格的补充与审查)；这次补充没有作为本提案的新版本。
+
+## 版本
+
+| 版本 | 日期 | casxi-cas PR / 合并提交 | 审查结论 | 历史记录 |
+| --- | --- | --- | --- | --- |
+| 1 | 2026-10-14 | [PR #29](https://github.com/erthoaers/casxi-cas/pull/29) / `5406650` | 随形式化工程合并，没有记录独立的规格审查 | [形式化工程起步](../../progress/history/cas/2026-10-14-formal-engineering.md) |
+| 2 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b` | 随地基组件规格合并；此后的独立规格审查拒绝（阻断项在 CTX-R09），范围复核修改后批准 | [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md)、[规格与范围审查](../../progress/history/cas/2026-10-16-context-spec-review.md#结论) |
+| 3 | 2026-10-17 | [PR #47](https://github.com/erthoaers/casxi-cas/pull/47) / `f946630`；迁移到 `docs/domains/`（不是新版本）：PR #__PR__ / `__MERGE__` | 第一轮再审规格 REJECT、范围 ACCEPT WITH CHANGES；第二轮再审规格与范围 ACCEPT WITH CHANGES；第二轮修改经独立复核 ACCEPT WITH CHANGES 后通过 | [版本 3 的审查](../../progress/history/cas/2026-10-16-context-spec-review.md#版本-3-的审查) |
+
+原提案头部的版本摘要：版本 3（2026-10-17）回应版本 2 的独立规格审查（拒绝）与范围复核（修改后批准）：CTX-R09 改为与代码一致，迭代方法的错误或是某次计费报告的请求失败，或是方法自身求值报告的错误，到达上限从不是错误也从不引起错误；`iterate` 推广为每次迭代可计费多次并可报告自身错误，结果由四条与运行绑定的充要定理刻画并被它们唯一确定；内层上限的同字段例外写入需求；补齐第二次读时钟、命令与帧的刻画与见证、按次计费的读取谓词与限定后的 64 次窗口、`ErrorKind` 的形式依据、规格层的不变量保持与需求例子的见证，并更正过时文字与可信边界。差异与理由见 [版本 3 的差异](#版本-3-的差异)。版本 2（2026-10-15）补上计划对 cas/0.5/V01/T00 要求而版本 1 缺少的两部分：调用帧与临时量核算的上界（CTX-R06 的不变量 `FramesFit`），以及迭代上限作为结果状态的划分（新增 CTX-R09）；版本 1 的陈述均未改变。
 
 ## 版本 3 的差异
 
@@ -59,28 +102,10 @@
 | 向量模型 | `models.json` 没有写明受影响的定理 | `vector` 模型的 `used_by` 列出 `context-budget` 中依赖它的定理 | 范围复核裁定 |
 | 过时文字 | CTX-R05 的入口写为 `Context::with_command`；第 50 行写义务按 CTX-R01–R09 登记；“规格只约束错误种类与位置”；可信边界段落 | 入口为成对的 `enter_command`、`leave_command`；义务按 CTX-R01–R08 登记，另有 `error-kinds`；位置由精化定理陈述；可信边界按目标登记重写 | 审查与范围复核裁定 |
 
-## 可证明设计
+## 待处理事项
 
-资格回归给出了现有结构的三个实际诊断，按契约属于“实际诊断表明必要”的生产结构调整，由 cas/0.5/F00/T01 实现：
-
-1. **观测**：无参的 `Instant::now()` 与经共享引用的原子读取在生成定义中是常量，一次计费中的两次读时钟会被合并。改为由上下文持有的观测字段经 `&mut self` 读取取消与时钟；提取时该字段类型与读取方法不透明，模型为观测序列。生产实现仍读真实时钟与原子标志，行为不变。
-2. **嵌套命令**：`with_command(f: impl FnOnce(&mut Self) -> Result<T>)` 的生成定义不能类型检查。改为成对的进入与离开方法，由唯一调用者 `command::execute` 显式调用，保证失败路径同样离开。
-3. **组合子**：`Option::filter`、`Option::is_some_and`、迭代器的 `fold` 与切片区间迭代改写为 `match` 与索引循环，避免依赖无库模型的标准库函数。
-
-错误消息经 `format!` 构造，格式化保持为无约束声明；规格只约束错误种类，错误携带的位置由精化定理陈述。`Box<Vec<_>>` 的惰性分配保留。
-
-## 依赖、变更与证明方案
-
-- 影响闭包：`src/context.rs`、`src/error.rs`；调用者 `src/command.rs`（命令进入与离开）与 `src/environment/user/machine.rs`（调用帧）。公开接口不变；命令的进入与离开方法为 crate 内部方法，不属于公开接口。
-- 证明目标：在 casxi-cas 的 `verification/targets.json` 新增 `context-budget`，以上述函数为提取根，观测字段的读取方法为不透明截断；义务按 CTX-R01–R08 登记，另有 `ErrorKind` 的义务 `error-kinds`，CTX-R09 其余形式的代码义务属于各迭代方法的目标（见 CTX-R09 行）；精化定理把生成定义与规格连接，并以观测序列量化。变异负例至少包括：取消改为在截止之后检查、去掉耗尽前的第二次读时钟、轮询常量改为 65、命令深度上限去掉 `min`、帧成本检查去掉外层帧，以及给 `ErrorKind` 加一个迭代上限种类。
-- 证明完成后，这些函数从遗留清单移出；`Context::charge` 不再作为其他目标的无约束声明出现时，相关定理的前提相应收窄。
-- 规格或定理陈述的改变按规范做语义审查；删除义务、缩小输入域、新增前提或扩大可信边界作为范围变更独立评审。
-
-## 验收与修复规则
-
-- 规格审查与实现审查分开记录；规格先于 cas/0.5/F00/T01 的实现评审。
-- 功能验收沿用 cas/0.5/F00/T05 的回归、终端交互与资源边界；形式化验收要求 `context-budget` 进入 required 门并取得收据，变异负例全部被拒绝，公理审计只含标准公理、登记的无约束声明与经审查的可信项。
-- 证明揭示实现违反本提案时修复生产代码并保留回归；工具问题修工具，不弱化规格。本地门、干净主机与 CI 分别记录。
+- 各迭代方法循环中结果状态划分的精化（CTX-R09）在 0.5 阶段没有任务承接。原提案写为“各方法循环的精化由对应组件登记，在此之前约束方法循环中这一划分的只有其单元测试与下列回归”，回归指 casxi-cas `docs/api-changes.md` 所列迭代上限改动的回归；初值触限的灵敏度积分（`sensitivityCapped`）等调用点同样没有任务承接（见 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 中 cas/0.5/V01 的未覆盖范围）。
+- `command::execute` 前后深度相等（`execute_restores_depth`）以内层执行返回所给深度为前提，该前提由程序结构按嵌套归纳满足，论证记在义务 `commands-pairing` 中，不是证明；`command::execute_inner` 不被提取。
 
 ## 实施结果引用
 
