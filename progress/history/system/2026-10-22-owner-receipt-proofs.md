@@ -37,3 +37,24 @@ session 11688 实际 exit 0；终态收据 `work/group-stop-owner-positive-20261
 Owner 局部辅助层已有旧取消五条与新回执／结算 15 条分别通过检查；这 20 条不代替生产调用组合或共享组功能验收。四项真实 Rust 变异负控已设计，尚未执行；实际硬件捕获、精确预算、complete/settle 调用顺序、跨核同步、构造与激活、完整生命周期及有限执行轨迹证明仍需完成。required 注册和完整门未重跑，feature 元数据仍 REJECTED。
 
 [函数项工具语义证明](2026-10-22-function-item-semantic-proofs.md) 的 48／61 结果保持独立计数，不能与本批生产 Owner 辅助定理合并为工具或内核验收总数。本批没有修改生产 Rust，没有新增 Rust/QEMU/Pi 5 或性能结果；M07/T00、M14/T00 完整生态审计继续并行且未完成。
+
+## 真实 Rust 四项语义负控
+
+后续在未修改生产 Rust 的前提下，使用同一封存安装重新提取实际基线及四个独立变异。每份副本包含完整 683 个源码文件；基线字节保持原样，每个变异只对 `src/smp/ownership.rs` 做一次预先审阅的精确替换。五次提取均核对原五个根、九个透明本地函数体和三份内嵌源码，基线生成模型与历史模型逐字相同。
+
+实际 session 90706 以 exit 0 完成。收据 `work/group-stop-owner-rust-negative-20261022-01/receipt.json` 的 SHA256 为 `cc3ed257a01f18af8d27400421db7544aba995af0b6226a73e304d5ed6f3bb8c`。42 条命令包括十次提取／翻译、30 次 Lean 调用和两次安装校验；38 次 exit 0，四次原证明按预期 exit 1。terminal、collection_completed、finalization_completed 均 true，errors 为空，前后输入／产物及封存工具检查全部 MATCH。收据绑定 4,477 个输入、56 个编译产物和 84 份原始输出；失败证明没有产生编译产物。
+
+基线重新编译并审计原取消五条与回执／结算 15 条，这 20 条是重验，不增加原定理计数。每个变异先编译实际生成模型、原规格／比较引理和独立反例，再审计三个比较引理及两个完整返回值反例；四例共八条反例定理、20 项按模型分别计数的审计目标，只有三个允许的基础公理。反例不导入失败的 OwnerReceipts 模块，也不替换实际执行体。随后在独立新目录编译同一变异模型及逐字未改的原 15 条证明。
+
+| 注入的 Rust 缺陷 | 已证明的实际反例 | 原证明的直接拒绝位置 |
+| --- | --- | --- |
+| 将 observe_stop 的 Stopping 判断改为 Running | 未请求停止的 Running 回执被成功接受并改为 Stopped；原规格要求 Stale 且整个 Owner 不变 | observe_stop_refines，第 67 行的状态条件矛盾 |
+| 不匹配回执分支错误返回 Ok | 两个 Claim 仅 CPU 不同，完整比较仍在；错误分支返回成功，原规格要求 Stale | observe_stop_refines，第 67 行的错误返回矛盾 |
+| settle 在 Stale 返回前写入 Ready | 失败返回值仍为 Stale，但 Owner 从 Running 改为 Ready，违反整个 Owner 保持 | settle_refines，第 74 行的完整记录等式未成立 |
+| settle 的 cancelled 分支改为 Ready | 匹配的 Stopped 且 cancelled=true 得到 Ready，原规格要求 Terminal | settle_refines，第 79 行归约为 true=false |
+
+独立只读 reader 实际 exit 0，重新构造命令、依赖、所有源码／产物绑定、精确公理清单与完整终态，未发现完整性阻断；摘要 `artifacts/formal/tool-candidates/20261022-group-stop-owner-rust-negative-independent-review-01/summary.json` 为 `6376d585e08422bbb366c01df6cd69bd6f379c9c70e898baf8ba021d30145196`。独立语义审查逐案核对实际生成入口、完整 Result／Owner 反例及原始错误，确认四次拒绝来自预定语义矛盾，非语法、类型、lint、超时或工具故障；`20261022-group-stop-owner-rust-negative-semantic-review-01/summary.json` 为 `f5242b35635f610dd676184360d5b3a4ebc57698f8d80dc6eb5c3361c6273ffb`。根审查复核相同原始证据与 133 个语义绑定，接受这四项限定负控；执行器原有 PENDING 标记保持原状，单独的 exit 1 不作为通过依据。下游 success/error frame 与 cancelled-terminal 是同一反例违反的语义后果，未被记为各自单独的编译拒绝。
+
+冻结执行计划 `20261022-group-stop-owner-rust-negative-plan-01` 的 manifest 为 `bbcbbe9dbd993f4362993c6c75e907c8412714d942e00fc53c52fa2afcdbed40`，root-freeze 为 `b0a81563b11efc6ad11803e56b75fb5382d8ca8e846b0d3f8884732dad7b5070`。当前 system 仍为 `a1d2fb25c5479845ebb4278a633be6d6e5be07c2`；没有改动生产、原规格或证明，没有新增运行时／QEMU／Pi 5 验收，也没有新工具资格或封存。四项注入缺陷不代表发现了四个现有生产缺陷，有限负控不证明完整变异覆盖。
+
+本批完成 Owner 局部辅助层的这四项真实源码负控；硬件捕获、精确预算、调用组合、激活及完整生命周期、并发／机器层义务仍 OPEN。required 注册和完整门未完成，feature 元数据仍 REJECTED，M08 未关闭。函数项 61 条正控保留各自独立结果，其语义负控及 closure/captures 等边界不由本批关闭。
