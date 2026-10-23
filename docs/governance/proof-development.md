@@ -54,3 +54,5 @@
 [SYS-WAIT-001：对象等待功能](../proposals/object-wait.md) 用实际 Thread 初始化、snapshot/apply、身份查找和 ObjectPool begin/complete/take 跑通本流程。REF-01–07 的引用目标 required 接入是工程前置；它不是等待 wrapper 的替代证明。共享等待注册表、调度唤醒、全对象生命周期、SMP、硬件与二进制仍按各自 V 任务推进。
 
 [固定共享线程整组取消提案](../proposals/shared-thread-cancellation.md) 定义实验范围的实际停止、预算结算与退休义务；带 OPEN 义务的运行证据遵循上述实验与正式准入边界。
+
+[固定共享线程真实故障提案](../proposals/shared-thread-fault.md) 将真实 EL0 abort、精确兄弟停止、原预算结算及一次共享退休连接到独立的 OPEN 实际入口义务；与取消实验分别保留有限运行边界。
