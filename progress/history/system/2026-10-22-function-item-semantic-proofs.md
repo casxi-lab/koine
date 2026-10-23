@@ -1,4 +1,4 @@
-# 函数项语义证明：Option 正控与算术归约
+# 函数项语义证明：Option、算术与可失败调用
 
 本批接续 [实际源码翻译与生成模型检查](2026-10-20-function-item-source-translation.md)，推进共享组停止所需形式化工具的独立语义验证。对象是实际 Rust 测试入口生成的 Lean 模型，不是生产内核入口的完整精化；M08、完整 required 与 feature 准入保持开放。
 
@@ -28,8 +28,26 @@
 
 本轮保持原 Spec、全部实际生成 Probe 和 61 条定理陈述；Option 仅删除六个实际诊断指出的冗余参数，算术与 Custom 只修改证明步骤。完整 Result、整数溢出、函数项选定调用者以及状态传递范围均不变。独立源码审查复核 102 个文件；摘要 `20261022-function-item-semantic-proof-independent-review-01/summary.json` 为 `480d3153e9bf6b447ea1609f29ba179c02bfe02b665d424f16c6bb4acc6382b6`。
 
+## 算术与可失败调用的增量结果
+
+后续只运行算术依赖、三个 fallible case 和 custom case 的 35 个目标；七组 Option 的 26 个目标继续绑定首轮完整收据与独立复核，不复制或导入旧编译产物，也不计作本轮新增。两版增量执行器 SHA256 均为 `2d061d262f42b37396b563e2457bdece87583b6035aa35083e3f08a839d8035b`，原 Spec、Probe、61 条定理陈述和输入域保持不变。
+
+第二版 `work/function-item-semantic-positive-20261022-02/receipt.json` 的 SHA256 为 `0f9a307d02857f975088d2d263544477c5affbf2a5ffccb52fe78d9399ef0a1b`。原三处算术目标消失，但五次算术编译均被同一条无效 `change` tactic 的严格诊断拒绝；16 条命令中 11 次 exit 0、五次 exit 1，没有新增通过定理。收集与前后检查完整结束，独立复核 `20261022-function-item-semantic-positive-incremental-review-02/summary.json` 为 `dfd939bc841c929c3cccb3d2d1ffe6b7dc498d65a2fd7fd7cd041828b9511fe1`；保留该失败，不关闭 lint。
+
+第三版只删除这两行无作用的 `change`。冻结包 `20261022-function-item-semantic-positive-plan-03` 的 manifest SHA256 为 `438ec234d52924ace29b2ef2bf59c7ccb34b7fe8d8a9d4c265a8c33a1dd73e5a`。session 59663 实际 exit 0；终态收据 `work/function-item-semantic-positive-20261022-03/receipt.json` 为 `3d2efe47c228fcf41ba6e62f1d5043b311251cde1c9596b99eac4f97adad3c97`，三个完成标志均 true。
+
+| 增量范围 | 实际结果 |
+| --- | --- |
+| Arithmetic | 七条整数转换、溢出与算术组合定理通过；基础公理审计完整匹配 |
+| fallible_success、fallible_failure、fallible_item | 每组五条、合计 15 条实际模型定理通过，保留完整 Result、选定 callee、任意 receiver 与溢出语义；基础公理审计完整匹配 |
+| custom_impl | 依赖均编译成功；证明模块在两次调用的绑定归约处剩一个未解目标，并有五个多余 simp 参数诊断。没有接受该模块的 13 个目标，公理审计 NOT_RUN |
+| 完整收集 | 24 条命令：23 次 exit 0、一次 custom exit 1；17 次源模块编译成功、四组公理审计通过，新增 22 个目标 |
+| 前／后安装校验 | PID 79261／89112 均 exit 0、空 stderr，返回同一封存身份；最终输入／产物与后置安装检查均 MATCH，errors 为空 |
+
+收据绑定 1,015 个输入、33 个编译产物与 48 份原始输出。独立只读 reader 实际 exit 0，核对终态、原始命令／日志、新产物、完整公理及保留的 Option 证据；复核 `20261022-function-item-semantic-positive-incremental-review-03/summary.json` 的 SHA256 为 `06f5e9a69b4f8de2aeb9595bf39f2c085c677aae9198ea4507f8aae6bb064364`。累计已有 48／61 个目标通过，其中本批新增 22 个、此前 26 个；覆盖十个实际 Rust 模型根及算术依赖，不能记为全部 61 个目标或全部 13 个正控根完成。
+
 ## 后续与验收边界
 
-算术实际错误已缩小到两处 `Result.ofOption` 归约和一处 `U64.ofNatCore` 值投影。下一修订仅补这三处，仍保持全部原声明；在实际重新编译、公理检查通过前保持 NOT_RUN。后续只重验受修订影响或被依赖失败阻断的 case；未改源码及依赖且已通过的 Option 结果通过精确收据绑定保留，不重复记作新增结果。
+算术与三个 fallible case 的本轮证明已完成；后续修复 custom 的绑定归约与实际诊断指出的多余参数，保持全部 13 条原声明。其语义负控依赖正控完整通过，仍未运行。只重验受修订影响的范围，未变且已通过的结果继续绑定各自完整收据，不重复记作新增成绩。
 
 本批未运行语义负控，也未关闭 closure/captures 来源缺口、fallible_failure 翻译 warning 或 Iterator.any 的未证明公理。候选翻译工具仍未封存或获得完整资格。完整对象等待、激活构造及调用组合、15 项父义务和六个激活子依赖保持 OPEN；没有新增生产 Rust、Rust/QEMU/Pi 5 验收，M08 未完成。
