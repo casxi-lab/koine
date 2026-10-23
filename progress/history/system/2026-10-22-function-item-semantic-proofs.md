@@ -1,4 +1,4 @@
-# 函数项语义证明：Option、算术与可失败调用
+# 函数项语义证明：已有生成模型的正控结果
 
 本批接续 [实际源码翻译与生成模型检查](2026-10-20-function-item-source-translation.md)，推进共享组停止所需形式化工具的独立语义验证。对象是实际 Rust 测试入口生成的 Lean 模型，不是生产内核入口的完整精化；M08、完整 required 与 feature 准入保持开放。
 
@@ -46,8 +46,25 @@
 
 收据绑定 1,015 个输入、33 个编译产物与 48 份原始输出。独立只读 reader 实际 exit 0，核对终态、原始命令／日志、新产物、完整公理及保留的 Option 证据；复核 `20261022-function-item-semantic-positive-incremental-review-03/summary.json` 的 SHA256 为 `06f5e9a69b4f8de2aeb9595bf39f2c085c677aae9198ea4507f8aae6bb064364`。累计已有 48／61 个目标通过，其中本批新增 22 个、此前 26 个；覆盖十个实际 Rust 模型根及算术依赖，不能记为全部 61 个目标或全部 13 个正控根完成。
 
+## Custom 状态化调用的增量结果
+
+后续仅运行 custom_impl 的 13 个原目标，Spec、实际 Probe、Arithmetic 与修订证明在独立新目录编译。修订只用现有 `bind_tc_eq` 归约实际绑定，并移除诊断指出的多余参数；13 个原陈述、任意 U64 输入、完整 Result／溢出行为，以及两次调用的状态 0→1→2 传递保持不变。旧 Option 26 条与算术／fallible 22 条只作精确历史引用，不重新计数或导入旧编译产物。
+
+冻结包 `20261022-function-item-semantic-positive-custom-plan-01` 的 manifest SHA256 为 `ed03e9cd9e5c0dfab635d61635ed1c849d7917db93ce207566b05b17df679e80`，root-freeze 为 `5a070045ba9940dc129a615757a7af41ffea20a123b6c5bed7d472b53529869a`。session 54478 实际 exit 0；完整终态收据 `work/function-item-semantic-positive-custom-20261022-01/receipt.json` 为 `46ca945c6a655dcd7ad1c6178a64157aeab2ca6cad53a9ca3bf261cf93660afa`。
+
+| 本次范围 | 实际结果 |
+| --- | --- |
+| 四个源模块 | 全部新编译成功，严格警告开启，stdout/stderr 均为空，产生新非空主 olean |
+| Custom 13 个精确声明 | 全部公理查询匹配，仅含 propext、Classical.choice、Quot.sound；没有 sorryAx 或新软件假设 |
+| 完整收集 | 七条命令全部 exit 0；三个完成标志均 true，errors 为空；前后输入／产物及封存工具检查均 MATCH |
+| 证据绑定 | 605 个输入、八个编译产物、14 份原始输出，原中断与失败收据保持原状 |
+
+独立只读 reader 实际 exit 0，重建当前命令／日志／公理／产物与完整 61 条目标列表，并确认历史 48 条未计作本次结果。复核包 `20261022-function-item-semantic-positive-custom-independent-review-01/summary.json` 的 SHA256 为 `755fe1be171661829ac1d4c9db47d3bef07b9466a65e5b96af1c0b9d19ef27b9`。本批证明源为 `88545214fe5a7ee35ec1bd7a793ed7bf91a706160283f9eb492e97a378a05809`。
+
+已有生成模型对应的全部 61 条原定理已分别通过：旧 48 条加本次 13 条，覆盖 11 个已有正控 Rust 模型根及算术依赖。原完整计划有 13 个正控根，closure 与 captures 尚未覆盖，不能据此宣布完整矩阵或工具资格完成。
+
 ## 后续与验收边界
 
-算术与三个 fallible case 的本轮证明已完成；后续修复 custom 的绑定归约与实际诊断指出的多余参数，保持全部 13 条原声明。其语义负控依赖正控完整通过，仍未运行。只重验受修订影响的范围，未变且已通过的结果继续绑定各自完整收据，不重复记作新增成绩。
+已有模型的 61 条正控陈述已完成；对应语义负控的正控前提现已具备，负控仍未运行。后续继续实际反例检查和 closure／captures 来源及翻译覆盖。只重验受修订影响的范围，未变且已通过的结果继续绑定各自完整收据，不重复记作新增成绩。
 
 本批未运行语义负控，也未关闭 closure/captures 来源缺口、fallible_failure 翻译 warning 或 Iterator.any 的未证明公理。候选翻译工具仍未封存或获得完整资格。完整对象等待、激活构造及调用组合、15 项父义务和六个激活子依赖保持 OPEN；没有新增生产 Rust、Rust/QEMU/Pi 5 验收，M08 未完成。
