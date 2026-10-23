@@ -68,3 +68,23 @@
 已有模型的 61 条正控陈述已完成；对应语义负控的正控前提现已具备，负控仍未运行。后续继续实际反例检查和 closure／captures 来源及翻译覆盖。只重验受修订影响的范围，未变且已通过的结果继续绑定各自完整收据，不重复记作新增成绩。
 
 本批未运行语义负控，也未关闭 closure/captures 来源缺口、fallible_failure 翻译 warning 或 Iterator.any 的未证明公理。候选翻译工具仍未封存或获得完整资格。完整对象等待、激活构造及调用组合、15 项父义务和六个激活子依赖保持 OPEN；没有新增生产 Rust、Rust/QEMU/Pi 5 验收，M08 未完成。
+
+## 三项错误契约的语义负控
+
+后续使用三份已完成正控收据，分别选择 function_item、fallible_item、custom_impl 及独立算术依赖。四个前置 case 的 29 个历史目标只做来源核对，不重新计为新增。三个案例各自完整复制原 source／编译产物，共 37 个文件（14 个源码、23 个既有产物）；不在不同案例间替换 Probe 或编译产物。原 Spec、实际生成模型、反例陈述和三个错误方程均保持不变，本批未重新提取 Rust。
+
+冻结方案 `artifacts/formal/tool-candidates/20261022-function-item-semantic-negative-plan-04/` 的 manifest SHA256 为 `472c054a0e1451a4160eb1a2831d3c635741149ed01a16a92bb06692d5fb2ca9`，root-freeze 为 `c764964f78c292bda0d921f5ad0d616bd3fd0631b3652d1a3c57d4edc47b581b`。session 6660 实际 exit 0；终态收据 `work/function-item-semantic-negative-20261022-01/receipt.json` 的 SHA256 为 `a0ff465f03873c5aa678faa2c050d351afcbc4a80ffd6a401ad283816294b5ea`。11 条命令包括两次安装校验、三次反例编译、三次公理查询及三次错误契约编译，八次 exit 0、三次预期 exit 1；完成标志全部为 true，errors 为空，两项后置检查均 MATCH。
+
+先完成三个反例模块及精确 2／3／2、共七条定理的公理查询，随后才运行三个错误契约。公理仅含 propext、Classical.choice、Quot.sound；反例编译诊断为空。收据绑定 1,273 个输入、22 份原始输出和 29 个编译产物，其中 23 个为精确历史副本、六个为本次新产物。三个失败契约均未生成编译产物。
+
+| 错误契约 | 已编译的具体反例 | 原始拒绝的完整命题差异 |
+| --- | --- | --- |
+| 将 Option 结果取反 | Some(0) 实际为 ok true，错误方程为 ok false | optionSome(x) 与其布尔取反不同 |
+| 丢失加一及溢出 | 输入 0 实际为 ok 1，而非 ok 0；MAX 实际为 integerOverflow，而非 ok MAX | increment(x) 与 natToU64(x.val) 不同 |
+| 凭空增加状态增量 | 输入 1 实际为 ok 5，而非 ok 7 | natToU64(2*x.val+3) 与 natToU64(2*x.val+5) 不同 |
+
+三次原始诊断均为已解析正控定理的结论与目标结论不匹配，分别位于 Negative.lean 第 14、12、13 行。独立审查结合完整 Result、实际生成执行体、四个具体输入及七条已核反例，确认它们是预定的错误契约拒绝；没有将一般类型错误、导入／语法／标识符／lint／超时或工具故障当作语义通过。有状态模型实际传递状态 0→1→2 并相加两次输出，不额外加上最终状态；captures 是另一独立规格，不由本例验收。
+
+独立只读 reader 实际 exit 0，重建所有命令、旧正控来源、37 个独立副本、精确公理、产物和终态；摘要 `20261022-function-item-semantic-negative-independent-review-02/summary.json` 为 `8617c7f2c8d20820e4daa4041a3df4898fd5da0088c553103283661065c4aec0`。独立语义审查摘要 `20261022-function-item-semantic-negative-semantic-review-01/summary.json` 为 `63ff368929cd548b2274b10302a6765fbe4d3ec17280076eb96e627cb0a69b5d`。根审查再次核对原始命题与 125 个语义文件绑定，限定接受这三项负控；单独判定 `20261022-function-item-semantic-negative-root-verdict-01.json` 为 `976278fabfeab36e2790a641b89cfcc7016020939e1358903bec12b447ded715`。上述复核和判定均位于 system 的 `artifacts/formal/tool-candidates/`；原执行收据的 PENDING 标记保持不变。
+
+本批新增七条反例定理及三项限定错误契约拒绝，已有 61 条正控保持原计数。closure／captures、原翻译 warning、Iterator.any 未证明公理、工具完整资格与封存仍开放；三个 closure 来源入口的新续作方案仅静态准备，未执行。没有改动生产 Rust，没有新增运行时／QEMU／Pi 5 验收，也未完成 required／feature、15 项父义务或六个激活子依赖；M08 仍未关闭。
