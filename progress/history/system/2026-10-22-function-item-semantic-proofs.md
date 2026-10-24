@@ -171,3 +171,16 @@ Aeneas 已实际尝试构建，失败不能标为 NOT RUN。完整 stderr 唯一
 源码检查定位到单 target wrapper 在 `bin/charon/main.rs:228` 先调用 validate，而 driver 在 `bin/charon-driver/driver.rs:315` 才应用 Aeneas preset；该 preset 本来会启用 remove-adt-clauses 和 lift-associated-types。下一配方需显式传入这两项以满足前置校验，不能只补第一项；preset 后续再追加通配符，预期序列化 lift 列表为两个 `*`，须在新方案中精确绑定并由实际输出核对。关联类型展开用 any 匹配选择 trait，重复模式不新增一次变换。此方向仍是静态诊断，尚未重跑；不修改工具源码、Rust 或独立规格。
 
 本批只接受配置失败证据及完整收集结果，没有实际专化图、LLBC、Lean 定理、工具资格或 M08 验收。65 条已有工具夹具定理不增加；完整 captures 语义、iterator、required／feature、15 项父义务及六个激活子依赖继续开放。下一次实际执行须使用新冻结配方与新输出目录，保留本次原始失败。
+
+
+## 捕获专化原始 LLBC 收集成功
+
+2026-10-23，保留上次前置参数失败，在新目录执行已修正并独立审阅的 Charon-only 配方。显式传入 `--remove-adt-clauses` 和 `--lift-associated-types=*`，仍使用同一候选工具、原 captures Rust 与完整 Result／状态／溢出规格。冻结包 `artifacts/formal/tool-candidates/20261023-function-item-captures-charon-diagnostic-plan-06/` 的 manifest 为 `ee3895cc4ee543b59d230f8bcdbf1d07d6551af356d153aec9af6455da1b0419`，driver 为 `6861ffc9b3a0ac66c65c58ba105db3b13410f49a755dee59eb74af32c51673e4`，root-freeze 为 `f452dddd28330ed3c7259aa0ccfd6fb4ecead90f9332cf0305195ff64ae7b003`。两个 validator 的冻结向量已使用实际 `.venv/bin/python` 调用路径。
+
+实际 session 81488 以 exit 0 完整结束。收据 `work/function-item-captures-charon-diagnostic-candidate09-20261023-02/receipt.json` 为 `20b0b47a8c17f25888af9c25c1c82e04c5d950d27b5fdc11ce25a08601d7902e`；三条命令全部 exit 0，terminal、collection_completed、finalization_completed 均 true，errors 为空，六个后置相位 MATCH。Charon stdout/stderr 均为空；唯一新 LLBC 为 `cases/11-captures/probe.llbc`，175,248 字节，SHA256 `61c81bea1852f8e89e6d7d8bda6d9cf20b827c0b7416f228ca415ee151b738db`。`has_errors` 明确为 false，完整 options 按类型敏感 JSON 比较与预期相同，包括两个 `*`；原始产物未编辑。case 状态为 `RAW_LLBC_COLLECTED_UNACCEPTED_SOURCE_GRAPH_OPEN`。
+
+独立终态复核核对 363 个 pins、416 个输入观测、2,206 个工具源码文件、六份原始流及保存的环境前后记录；本次三组 argv／cwd／env 均字面匹配。复核摘要 `20261023-function-item-captures-charon-diagnostic-terminal-review-02/summary.json` 为 `1a12a87ffa3f44125a03d692436721dff0696be8debb1c4993de0c8cb37123e8`；根重新核对其 2,632 个绑定、全部输入／输出文件身份、原始流及完整选项。配方发布复核 `20261023-function-item-captures-charon-diagnostic-release-review-06/summary.json` 为 `bf28153e7d763932e855ce36854042c226224ba5695b8b2d9d9ccc1dc6416cdd`，417 个绑定重验一致。根判定 `20261023-function-item-captures-charon-diagnostic-root-verdict-02.json` 为 `ee1ef240336c19b686c95be7e9645c853a6271bfe40a0fbfd1050ea1d811bc77`，只接受原始收集及证据完整性。上述包均位于 system 的 `artifacts/formal/tool-candidates/`。
+
+独立只读图观察定位到实际 `twice`、FnOnce、FnMut 和 Destruct 四个专化 origin，记录原始方法身份、真实调用字典、空 region binder、全部 body 差异和 unwind 路径，未执行现有或新审查器。观察摘要 `20261023-function-item-captures-actual-graph-observation-01/summary.json` 为 `64ab6711aae0ce54383bced775f50ce7f26448b789883dd575bdd84d4f223a90`，16 个输入绑定已复核。该观察不能替代完整来源图验收：审查器仍须补全泛型字典代换、方法 origin 对应、layout hash 域、vtable 元数据边界及真实图变异反控；这些新表示不能通过擦除 region、忽略字段或一般 dangling-reference 例外放行。
+
+本批未调用 Aeneas 或 Lean，没有新模型类型检查、语义证明、公理审计或工具资格。已有 65 条工具夹具定理不增加；captures 全域规格及后续负控、iterator、required／feature、15 项父义务与六个激活子依赖仍开放。没有新增生产 Rust、运行时／QEMU／Pi 5 验收，M08 未完成。下一步先按实际图实现并独立审阅有界来源审查器和结构反控，再推进翻译与证明。
