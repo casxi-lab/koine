@@ -115,3 +115,18 @@ captures 的三处真实 Lean 诊断与先前静态发现对应：
 已有 61 条与本批四条合计 65 条工具夹具局部定理，覆盖 12 个正控 Rust 根及算术依赖；原 13 根计划仍缺 captures 的完整正控。工具源码静态调查发现可复用 Charon partial monomorphization，但捕获 region 的 Unknown 分类及专化 FnOnce／FnMut 的 builtin 映射均需处理，不能仅追加选项或删除返回状态。该修复方向和契约草案只作静态准备，未实施、未运行；摘要 `20261023-function-item-captures-specialization-review-01/summary.json` 为 `8415632b42acdc0292832e4b0aefa48816c750cc1b64a78be166c85b354d7d25`。
 
 本批没有新增生产 Rust、运行时／QEMU／Pi 5 或工具资格验收。captures 的完整语义及后续状态负控、iterator any、原 warning、候选封存、完整 OW、激活构造及调用组合、required／feature、15 个父义务与六个激活子依赖继续 OPEN；M08 未完成。
+
+
+## 捕获闭包专化候选构建与离线测试依赖
+
+2026-10-23，针对 captures 的三处实际类型错误，完成 Charon 捕获载荷分类与 Aeneas 专化 FnOnce／FnMut 的联合候选。原 captures 全域规格、状态 0→1→2、最终捕获读取、完整 Result 和全部溢出路径保持不变。候选仅修改工具副本中的 11 个既有文件；独立设计与源码复核通过，不将静态复核计作语义验证。Charon 分类对未知或不支持的区域保守拒绝，保留可变证据；Aeneas 核对原始 trait 身份、残余参数、精确父关系和完整方法输入／输出。17 项分类测试只覆盖分类器，仍不能替代实际专化图、来源和 Lean 证明。
+
+冻结方案 `artifacts/formal/tool-candidates/20261023-function-item-captures-build-plan-01/` 的 manifest SHA256 为 `c6aa44a8f02295583556f06f9f8cd1aa042ac54363704386e4384cb3a045a7f7`，driver 为 `6bcc596d45443f0053f992127d9004ebc6a243cec021ca4126471ff7f6189ed6`，root-freeze 为 `ea2111e21f7f546aa4d2145012c5ae031cfbb4f33fac3a0e12bb06b1d269bdb0`。完整 2,206 文件源码独立物化，Cargo registry／git 和 Dune 缓存分别复制并核对内容及 inode 隔离；实际构建禁止网络并保留 locked／offline、单任务和固定工具身份。
+
+实际 session 43518 以 exit 1 结束；终态收据 `work/function-item-captures-candidate-build-20261023-01/receipt.json` SHA256 为 `88fa9e821558adef2f24ae3c3d27924e24b42d88835e50d4f924da42b9da2239`。七条实际命令中六条 exit 0，分类测试 Cargo 命令 exit 101。Charon release bins 编译成功，但测试在获取依赖时报告离线缺少 `crossbeam-deque 0.8.6`；stdout 为空，17 项测试均未运行。这是测试依赖不足，不是分类断言失败或语义负控通过。Aeneas 与四项动态链接检查均未运行，完整候选构建失败。
+
+前后安装校验均 exit 0、空 stderr，七个后置相位 MATCH；2,206 文件源码、110 个输入记录及五棵原始缓存／工具树保持不变。收据 outputs 为空；两个新 Charon 文件仅属未接受的部分产物，现有 Aeneas／AdapterFixture 文件与复制的 candidate07 缓存相同，不能计作 candidate09 新构建。
+
+独立只读 reader 的 session 32348 实际 exit 0，重新核对完整源码和原始树，结论为 `INTEGRITY_VERIFIED_FAILED_BUILD_EVIDENCE`；摘要 `20261023-function-item-captures-build-independent-review-01/result/summary.json` 为 `b38493c4834f30ed7032e4721583be3798cc9432959eb4d2b8fd0c1111847718`。独立失败范围复核摘要 `20261023-function-item-captures-build-failure-review-01/summary.json` 为 `bae26070723880473178520acb6632fcdd81d0ee8e7ee48f994ff4497939d0a9`，确认未运行测试及旧 Aeneas 缓存边界。根判定 `20261023-function-item-captures-build-root-verdict-01.json` 为 `9827312c88514d095df722d4b7f984fd4520ccb592738f2e0f1fbfc78d2c9c75`。三项复核均位于 system 的 `artifacts/formal/tool-candidates/`；原失败收据保持不变。
+
+下一次构建须在新目录补齐 Cargo.lock 校验和绑定的测试依赖，再实际执行全部 17 项测试和 Aeneas 构建；不删除 dev-dependencies、不修改 lock 或移除离线约束。专化来源审计及单 captures 抽取方案尚未开放执行；没有新 LLBC、Lean 证明、工具资格或 M08 验收，已有 65 条局部工具夹具定理不增加。生产 Rust、运行时／QEMU／Pi 5、完整 required／feature、15 项父义务及六个激活子依赖的既有边界保持。
