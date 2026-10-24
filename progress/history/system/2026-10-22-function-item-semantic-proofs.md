@@ -88,3 +88,30 @@
 独立只读 reader 实际 exit 0，重建所有命令、旧正控来源、37 个独立副本、精确公理、产物和终态；摘要 `20261022-function-item-semantic-negative-independent-review-02/summary.json` 为 `8617c7f2c8d20820e4daa4041a3df4898fd5da0088c553103283661065c4aec0`。独立语义审查摘要 `20261022-function-item-semantic-negative-semantic-review-01/summary.json` 为 `63ff368929cd548b2274b10302a6765fbe4d3ec17280076eb96e627cb0a69b5d`。根审查再次核对原始命题与 125 个语义文件绑定，限定接受这三项负控；单独判定 `20261022-function-item-semantic-negative-root-verdict-01.json` 为 `976278fabfeab36e2790a641b89cfcc7016020939e1358903bec12b447ded715`。上述复核和判定均位于 system 的 `artifacts/formal/tool-candidates/`；原执行收据的 PENDING 标记保持不变。
 
 本批新增七条反例定理及三项限定错误契约拒绝，已有 61 条正控保持原计数。closure／captures、原翻译 warning、Iterator.any 未证明公理、工具完整资格与封存仍开放；三个 closure 来源入口的新续作方案仅静态准备，未执行。没有改动生产 Rust，没有新增运行时／QEMU／Pi 5 验收，也未完成 required／feature、15 项父义务或六个激活子依赖；M08 仍未关闭。
+
+
+## 无捕获闭包证明与捕获模型类型失败
+
+2026-10-23，接续[三项闭包入口续作](2026-10-20-function-item-source-translation.md#三项闭包入口续作与独立复核)，仅检查两个独立 case：closure 的原 Spec／实际 Probe／四条新证明与精确公理查询，及 captures 原样 Probe 的类型检查。生成模型、原全域规格与四条声明均不修改，不复制既有编译产物；历史 61 条只引用原收据，不重复计数。iterator 不在本批范围。
+
+冻结方案 `artifacts/formal/tool-candidates/20261023-function-item-closure-lean-plan-01/` 的 manifest SHA256 为 `e8cc1d04add530685515f823d8ca631b4cc7ad83370e66d6a59328e02774e5bb`，driver 为 `993ddd6ace85fa7a942103a29d99487b64c95dd88d6f31d3bbab219063e80ec6`，root-freeze 为 `185ef05525173e98595e8ed932cfc0c40084d882dafcb12043fa549f7164d11e`。独立静态复核确认 18 个 manifest 成员、20 个作者文件、两个隔离目录与七条命令；365 个 pins 由根逐项重哈希，完整 argv／cwd／env／timeout／sidecar 向量独立重建一致。
+
+实际 session 12544 以 exit 0 完整结束，收据 `work/function-item-closure-lean-20261023-01/receipt.json` SHA256 为 `c1843ffa7f70eee37f3d89c129c2bfda491fc93ddcbd2ce26e15d9fb3242472d`。七条命令中六次 exit 0、captures Probe 一次 exit 1；三个完成标志为 true，errors 为空，两个后置检查 MATCH。前后完整安装校验均 exit 0、空 stderr；所有 Lean 调用保留 strict warning、单线程与 120 秒上限。
+
+closure 的 Spec、实际 Probe 和 Proof 均新编译成功，stdout/stderr 为空。四条定理分别证明实际 FnOnce 的完整返回值、FnMut 的 Output × Self、两次调用保持真实 Self，以及所有 Option U64 输入的根方程；没有非空、成功或其他新增前提。精确四项公理查询只含 propext、Classical.choice、Quot.sound，没有 sorryAx。证明源 SHA256 为 `1ab4cbeee1e656fc6bfc3e9eeaef8dada37a457562d54779c2afee73ad91b8a0`。
+
+captures 的三处真实 Lean 诊断与先前静态发现对应：
+
+| 位置 | 真实类型冲突 |
+| --- | --- |
+| Probe.lean 66:4 | FnOnce 方法返回 Result (U64 × closure)，固定字段要求 Result U64 |
+| Probe.lean 75:14 | FnMut 方法返回 Result (U64 × closure × backward)，固定字段要求 Result (U64 × closure) |
+| Probe.lean 81:47 | 外层解构二元组，但 generic twice 的声明只返回 U64 |
+
+该原始 stdout 只含这三处类型错误，stderr 为空，没有超时、导入、标识符、语法或 warning 错误。captures 没有生成 olean，也没有运行证明或公理查询；这是转换后的接口不一致，不是语义负控通过。原 `natToU64(2*x.val+5)`、状态 0→1→2、最终捕获值读取与全部溢出要求保持不变。
+
+独立只读 reader 实际 exit 0，核对 424 个输入、七个新编译产物、14 份原始输出、完整命令与终态；摘要 `20261023-function-item-closure-lean-independent-review-01/summary.json` 为 `9285a9afa4f44888ef415fe59ed472840e86823efa601618c0709464be48e08f`。独立语义复核摘要 `20261023-function-item-closure-lean-semantic-review-01/summary.json` 为 `086eb71130319c99ca37edf5eebe2c9d1ec84f17939abf90e31a88655a1fe92e`；根重新核对 31 个语义输入。根判定 `20261023-function-item-closure-lean-root-verdict-01.json` 为 `8ca488897fd610e9e195e7a91fac3c14ce7eb4f58761fdd90d217a3f62435f88`。上述复核位于 system 的 `artifacts/formal/tool-candidates/`；原执行／reader 中的起始未覆盖列表和待归因标记保留，当前增量以该独立判定为准。
+
+已有 61 条与本批四条合计 65 条工具夹具局部定理，覆盖 12 个正控 Rust 根及算术依赖；原 13 根计划仍缺 captures 的完整正控。工具源码静态调查发现可复用 Charon partial monomorphization，但捕获 region 的 Unknown 分类及专化 FnOnce／FnMut 的 builtin 映射均需处理，不能仅追加选项或删除返回状态。该修复方向和契约草案只作静态准备，未实施、未运行；摘要 `20261023-function-item-captures-specialization-review-01/summary.json` 为 `8415632b42acdc0292832e4b0aefa48816c750cc1b64a78be166c85b354d7d25`。
+
+本批没有新增生产 Rust、运行时／QEMU／Pi 5 或工具资格验收。captures 的完整语义及后续状态负控、iterator any、原 warning、候选封存、完整 OW、激活构造及调用组合、required／feature、15 个父义务与六个激活子依赖继续 OPEN；M08 未完成。
