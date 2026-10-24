@@ -80,3 +80,23 @@ root 另行实际执行只读 reader，重哈希408个绑定输入、62个编译
 独立只读审查再次核对同一408输入、62产物、28条命令和56份日志，确认相同68项查询及两项原翻译 warning 的未决边界，无阻塞问题；未重新编译。四文件审查包 `20261020-function-item-generated-lean-independent-review-01/summary.json` SHA256 为 `937b0e28a801a9b652a6d74cade7663af89310ba21b340e32ca1583acfb4759c`。
 
 本批推进了真实生成模型的可编译性及指定声明的公理检查；三项 closure 来源、两项翻译 warning 的原分类保持不变。没有新增生产 Rust、Rust/QEMU/Pi 5 结果，也没有授予候选工具资格。完整 OW、激活构造链、required／feature 门、15项父义务和六个激活子依赖继续 OPEN。
+
+## 三项闭包入口续作与独立复核
+
+2026-10-22 执行，10-23 保存复核记录。本批只续作原矩阵中的 closure、captures、iterator_closure 三根、两份 Rust 源；原 25 根／11 源不重复计数。保持候选07、完整 Rust、原 Spec 和输出协议不变，仅使用已独立审阅的精确 compiler shim 来源例外：绑定名义 closure、FnOnce／FnMut impl、实际本地 callee、完整签名与转发体，以及封存的 core `function.rs` 和 rustc `shim.rs`。来源检查不构成编译器转换或生命周期转换的语义证明。
+
+冻结方案 `artifacts/formal/tool-candidates/20261022-function-item-closure-continuation-plan-01/` 的 driver SHA256 为 `bab579c8f39677e53be5a00af1a344a517bd40c5a940e6aa7c0c1ae51c810f97`，root-freeze 为 `aaf89a146b455f05072193c30d9cbd1a00a0accd7a1c38ee8a082a060180091e`。12 个 manifest 成员、15 个作者文件与 241 个 pins 均绑定；独立静态审查核对 34 项及全部八条潜在命令。该静态摘要为 `6db840338c58dbf611ced37c588b0bc46979c7c117a7889e2e2046a867ad05c4`。
+
+实际 session 50472 以 exit 0 完整结束。收据 `work/function-item-closure-continuation-candidate07-20261022-01/receipt.json` 的 SHA256 为 `fbdc722c0f0493b64bf104864ef06c30ba0d25fdc159ebdf3ac7e38a6921e557`。八条命令为两次完整安装校验、三次 Charon 和三次 Aeneas，均 exit 0；三个完成标志为 true，errors 为空，六项后置检查均 MATCH。前后安装保持 5,748 个源／89,399 个运行输入身份，候选 main 与源树不变。
+
+| 入口 | 实际生成观察 | 尚未完成的检查 |
+| --- | --- | --- |
+| closure | 来源及原精确输出协议通过；生成 Unit 环境、Option.is_some 调用及保持 Self 的 FnMut 返回 | Lean 类型检查、完整 Option 规格精化及公理审计 NOT_RUN |
+| captures | 来源及原精确输出协议通过；保留捕获增量与 backward 返回代码 | 静态发现三个接口矛盾：FnOnce 额外返回捕获值、FnMut 额外返回 backward 函数、twice 声明 Result U64 而根解构二元组；真实 Lean 诊断 NOT_RUN |
+| iterator_closure | 来源通过并生成模型，实际 stdout 含 unknown-definition Warn | 原协议仍拒绝 ANSI 93／额外 Warn 记录；实际 any 公理保留，类型与语义均未验收 |
+
+captures 的原全域方程仍为 `natToU64(2*x.val+5)`，必须保留两次调用的状态 0→1→2、最终 n 读取及所有溢出路径。静态接口矛盾不能通过手改生成体、替换为 custom 模型或缩小输入域消除；后续先原样类型检查，再修复真实转换边界。
+
+独立只读 reader 已实际 exit 0，重建 253 个输入、13 个产物、16 份原始输出、三条真实 nominal shim 链及完整终态；摘要 `20261022-function-item-closure-continuation-independent-review-01/summary.json` 为 `ffa18aa8ac1362a3ef32a81f102512706c1f279800f6f454cc1d5004df73dc58`。独立语义审查逐项核对实际源、LLBC、三份生成正文、原规格和日志；摘要 `20261022-function-item-closure-semantic-review-01/summary.json` 为 `edb82e6eeb0310e3387772c8a19b90f6bec9ca92edd5d427f122f631a8e301c7`，38 个语义输入由根重新核对。上述审查包位于 system 的 `artifacts/formal/tool-candidates/`。根判定 `20261023-function-item-closure-continuation-root-verdict-01.json` 为 `fb9fb436ce6e6b7288eb20922e01332579a93057bcfa4c0dc83f2101b61bc2bd`，仅接受这批来源和翻译观察；原 PENDING 收据保留。
+
+本批没有新增 Lean 证明、生产 Rust、Rust／QEMU／Pi 5 或工具资格结果。已有 61 条函数项正控及其负控保持独立历史计数。closure/captures 的完整语义、iterator 未知依赖、工具封存、完整 OW、激活构造和调用组合、required／feature、15 个父义务与六个激活子依赖继续 OPEN；M08 未完成。
