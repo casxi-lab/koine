@@ -158,3 +158,16 @@ Aeneas 已实际尝试构建，失败不能标为 NOT RUN。完整 stderr 唯一
 三个完成标志为 true、errors 为空、八个后置相位 MATCH。完整源码、425 个前后输入记录及六棵原始缓存／工具树一致，四份缓存副本的文件 inode 隔离保持。独立 reader 的 session 68243 实际 exit 0，核对 502 个绑定及 24,228 项检查，摘要 `20261023-function-item-captures-build-independent-review-03/result/summary.json` 为 `c7f5154b007caf5d0cb75dcd57959c8b098b4a1b56cde9e36e2a3682559e65a5`。独立终态范围摘要 `20261023-function-item-captures-build-terminal-review-03/summary.json` 为 `7414bae8cdce6ccb6ec28911bc79022434bbe00ab641089693b40bc711be4b1c`；根另重哈希 reader 的 502 个及范围复核的 495 个绑定。根判定 `20261023-function-item-captures-build-root-verdict-03.json` 为 `2fab00262db5981b072ae1e7f961fe7c87b1277a2f423e336beea676f37790f3`。上述复核均归档于 system 的 `artifacts/formal/tool-candidates/`。
 
 本批只接受未资格候选构建成功、分类单元测试和证据一致性。实际专化图及来源、captures 的完整语义、Aeneas 语义控制和 Lean 证明仍未验收；Charon-only 抽取方案保持禁用，须另行冻结后才能执行。没有新增 LLBC、Lean 定理、生产 Rust、运行时／QEMU／Pi 5 或工具资格。已有 65 条工具夹具定理不增加，iterator、完整 required／feature、15 项父义务及六个激活子依赖继续开放，M08 未完成。
+
+
+## 捕获专化抽取的前置参数拒绝
+
+2026-10-23，使用已构建的 candidate09，只对原 captures Rust 入口运行 Charon 和前后完整安装校验，不调用 Aeneas、Lean 或未完成的专化来源审查器。冻结方案 `artifacts/formal/tool-candidates/20261023-function-item-captures-charon-diagnostic-plan-04/` 的 manifest 为 `24a80d4a77967ece2f178d1ecab60bb93e12c336a382b6d3afe0598865886283`，driver 为 `acfa57d9eece940761b6b32fed6777eb25aba55bc52d651d985949f22c5c6fdc`，root-freeze 为 `f5d2c3a8d95d64dfbe828da32e347fb6bec90186fb7fbf82d40c1e0995d68308`。原源码、完整 Result／状态／溢出规格和工具构建身份保持不变。
+
+实际 session 84499 以 exit 0 结束；这只表示诊断收集完成。收据 `work/function-item-captures-charon-diagnostic-candidate09-20261023-01/receipt.json` 为 `0cf028456ff98364289631a0be14c09cc39f8de244ee7fc399b562b88154b556`，三条命令退出码为 0／1／0，case 明确为 `CHARON_FAILED_NOT_A_SEMANTIC_NEGATIVE`。Charon stdout 为空，完整 113 字节 stderr 只报告 `--monomorphize-mut=except-types` 必须配合 `--remove-adt-clauses`。全输出目录没有 LLBC，case 目录仅有原 Rust 快照；未进入 captures 翻译，不能计作语义负控通过。
+
+两次完整安装校验均 exit 0、输出相同且 stderr 为空，六个后置相位 MATCH。236 个 pins、283 个文件观测、完整 2,206 文件工具源码和 opam／native 保存的前后记录一致。独立终态复核逐一重哈希源码及原始流，摘要 `20261023-function-item-captures-charon-diagnostic-terminal-review-01/summary.json` 为 `26a2dff10073c8d9046965daffc82f0f89eb900e5a828808f66adbcfb2817d71`；根另核对全部 2,504 个绑定。两条 validator 的实际 argv 使用 `.venv/bin/python`，冻结向量却记为它解析后的 Homebrew 路径；两者对应相同已绑定 inode／字节，但不能称三条 argv 字面全等。原计划及收据不改写，后续方案须准确记录实际调用路径。根判定 `20261023-function-item-captures-charon-diagnostic-root-verdict-01.json` 为 `d29e6d30e83da9e704cf12a1623ea52ae9f77057bedaf00b01323dd99513bcfe`；上述复核归档于 system 的 `artifacts/formal/tool-candidates/`。
+
+源码检查定位到单 target wrapper 在 `bin/charon/main.rs:228` 先调用 validate，而 driver 在 `bin/charon-driver/driver.rs:315` 才应用 Aeneas preset；该 preset 本来会启用 remove-adt-clauses 和 lift-associated-types。下一配方需显式传入这两项以满足前置校验，不能只补第一项；preset 后续再追加通配符，预期序列化 lift 列表为两个 `*`，须在新方案中精确绑定并由实际输出核对。关联类型展开用 any 匹配选择 trait，重复模式不新增一次变换。此方向仍是静态诊断，尚未重跑；不修改工具源码、Rust 或独立规格。
+
+本批只接受配置失败证据及完整收集结果，没有实际专化图、LLBC、Lean 定理、工具资格或 M08 验收。65 条已有工具夹具定理不增加；完整 captures 语义、iterator、required／feature、15 项父义务及六个激活子依赖继续开放。下一次实际执行须使用新冻结配方与新输出目录，保留本次原始失败。
