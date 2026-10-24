@@ -130,3 +130,18 @@ captures 的三处真实 Lean 诊断与先前静态发现对应：
 独立只读 reader 的 session 32348 实际 exit 0，重新核对完整源码和原始树，结论为 `INTEGRITY_VERIFIED_FAILED_BUILD_EVIDENCE`；摘要 `20261023-function-item-captures-build-independent-review-01/result/summary.json` 为 `b38493c4834f30ed7032e4721583be3798cc9432959eb4d2b8fd0c1111847718`。独立失败范围复核摘要 `20261023-function-item-captures-build-failure-review-01/summary.json` 为 `bae26070723880473178520acb6632fcdd81d0ee8e7ee48f994ff4497939d0a9`，确认未运行测试及旧 Aeneas 缓存边界。根判定 `20261023-function-item-captures-build-root-verdict-01.json` 为 `9827312c88514d095df722d4b7f984fd4520ccb592738f2e0f1fbfc78d2c9c75`。三项复核均位于 system 的 `artifacts/formal/tool-candidates/`；原失败收据保持不变。
 
 下一次构建须在新目录补齐 Cargo.lock 校验和绑定的测试依赖，再实际执行全部 17 项测试和 Aeneas 构建；不删除 dev-dependencies、不修改 lock 或移除离线约束。专化来源审计及单 captures 抽取方案尚未开放执行；没有新 LLBC、Lean 证明、工具资格或 M08 验收，已有 65 条局部工具夹具定理不增加。生产 Rust、运行时／QEMU／Pi 5、完整 required／feature、15 项父义务及六个激活子依赖的既有边界保持。
+
+
+## 捕获分类测试通过与严格构建失败
+
+2026-10-23，补齐并独立复核 15 个 Cargo.lock／registry index 校验和绑定的归档，只增补到新构建私有 registry；12 个 HTTPS 获取、三个本地缓存复用，原 lock、分类测试和 11 个工具源码覆盖文件均未改变。依赖供应收据 `work/function-item-captures-dependency-supply-20261023-01/receipt.json` 为 `30437778b78356add03293a1d0f471e70d94c95ad788e92ac245e580dd3aef2c`，独立复核摘要为 `2fd33b689de61a26847f98d4558df680b2eccc47fdccbabf4dd5cce81327c9b3`；这只接受归档来源，不预先授予构建或语义验收。
+
+新冻结方案 `artifacts/formal/tool-candidates/20261023-function-item-captures-build-plan-02/` 的 manifest 为 `5963455bc487d6b495b295d1396ae32d9bab9f4328b165f46f0f57b12d38f348`，driver 为 `04f5196b346ec967654a4f3dfd012ab3f0ddd5084ffa8ed04f2372491cbd4fed`，root-freeze 为 `b31ba140a3db19b891ff543210dd27c7420bd2ef0db80900a50a68c8021a3a78`。除已复核的依赖增补外，独立复制并核对旧 Rust target 缓存的内容、权限和 inode 隔离；保留 locked／offline、单任务及固定工具身份。
+
+实际 session 77437 以 exit 1 结束。新终态收据 `work/function-item-captures-candidate-build-20261023-02/receipt.json` 为 `a747964d623bd9ebd3d4f7fd04ef26d4500ec83ad7be61899aa8f365b7cc91d1`；九条实际命令为八条 exit 0、一条 Aeneas 构建 exit 1。Charon release bins 与分类测试命令均 exit 0，原始 stdout 精确包含全部 17 个冻结测试名及 `17 passed; 0 failed; 0 ignored; 20 filtered out` 的对应计数；20 个过滤项未运行。此前离线依赖阻断已解除，但分类单元测试不证明实际闭包专化图、来源或精化。
+
+Aeneas 已实际尝试构建，失败不能标为 NOT RUN。完整 stderr 唯一错误块是 `Main.ml:44` 的 `matches_name_with_generics` 未使用，触发严格 warning 32 错误；候选替换其唯一调用后保留了旧 helper，属于工具源码清理缺陷。没有观察到本次依赖、网络、sandbox 或超时失败。四项后续 otool 检查未运行；`main.exe` 仍是 candidate07 缓存字节，AdapterFixture 虽出现变更文件但未执行或接受，收据 outputs 仍为空。
+
+前后安装校验均 exit 0、输出一致且 stderr 为空，八个后置相位 MATCH。完整 2,206 文件源码、253 个前后输入记录及六棵原始缓存／工具树保持一致。独立完整性 reader 的 session 80708 实际 exit 0，核对 321 个绑定文件并给出 `INTEGRITY_VERIFIED_COMPLETE_FAILED_BUILD_EVIDENCE`；归档摘要 `20261023-function-item-captures-build-independent-review-02/result/summary.json` 为 `42fa726482f16ad2d2ffbba178a3e301c90f2475b156502f7930115d84d9831a`。独立失败范围摘要 `20261023-function-item-captures-build-failure-review-02/summary.json` 为 `d132e342652cda830165a8deedab56b8567631cf52ec93bafae8fe013ca6331c`，根另重新核对其 51 个输入。根判定 `20261023-function-item-captures-build-root-verdict-02.json` 为 `b927641b96df8bdf77d9e0625dacc9cdb9ff4a822afddb881e0f2a6521d51569`；以上复核均归档于 system 的 `artifacts/formal/tool-candidates/`。
+
+本批接受完整失败证据及 17 项分类测试结果，未接受完整候选。下一步须在新源码版本清理未使用 helper，保持严格 warning，再独立复核和构建；Charon-only 方案继续禁用，不能用本次失败构建放行抽取。原失败收据和规格保持不变，没有新增 LLBC、Lean 定理、生产 Rust、QEMU／Pi 5 或工具资格；65 条已有工具夹具定理、完整 required／feature、15 项父义务与六个激活子依赖的开放边界保持，M08 未完成。
