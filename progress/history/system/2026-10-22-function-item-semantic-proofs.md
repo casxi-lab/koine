@@ -184,3 +184,14 @@ Aeneas 已实际尝试构建，失败不能标为 NOT RUN。完整 stderr 唯一
 独立只读图观察定位到实际 `twice`、FnOnce、FnMut 和 Destruct 四个专化 origin，记录原始方法身份、真实调用字典、空 region binder、全部 body 差异和 unwind 路径，未执行现有或新审查器。观察摘要 `20261023-function-item-captures-actual-graph-observation-01/summary.json` 为 `64ab6711aae0ce54383bced775f50ce7f26448b789883dd575bdd84d4f223a90`，16 个输入绑定已复核。该观察不能替代完整来源图验收：审查器仍须补全泛型字典代换、方法 origin 对应、layout hash 域、vtable 元数据边界及真实图变异反控；这些新表示不能通过擦除 region、忽略字段或一般 dangling-reference 例外放行。
 
 本批未调用 Aeneas 或 Lean，没有新模型类型检查、语义证明、公理审计或工具资格。已有 65 条工具夹具定理不增加；captures 全域规格及后续负控、iterator、required／feature、15 项父义务与六个激活子依赖仍开放。没有新增生产 Rust、运行时／QEMU／Pi 5 验收，M08 未完成。下一步先按实际图实现并独立审阅有界来源审查器和结构反控，再推进翻译与证明。
+
+
+## 捕获来源审查正控的属性 Span 拒绝
+
+2026-10-23，完成有界来源审查器、34 项结构反控与执行器的独立静态审阅后，运行首批 Python-only 来源审查。冻结方案 `artifacts/formal/tool-candidates/20261023-function-item-captures-source-audit-plan-01/` 的 manifest 为 `daa76eb2422c7691da9680224b69791bd158905e63a9b3b4378f40298a21198f`，driver 为 `e27b1fbc5066549714ce0b9bc1e801f5f939fdcd0d6a5c0b2b10a4b3712ad155`，root-freeze 为 `d60b0ed4bea5a1f03a677d7d24d350e1f9993f18b0c29293f1d8151279d0f7ee`。93 个冻结成员、161 个输入绑定及完整调用向量经回读匹配；独立 release review 摘要为 `8503bc00fafefb6756c00331ce4f6406668cf5d264fc6e49aaa56bbd150360e1`。执行器强制两个正控先通过、保留完整返回证据比较、回收中断 worker 并复核私有输入，sandbox 限定新输出目录写入并拒绝网络。
+
+父进程实际 exit 1。收据 `work/function-item-captures-source-audit-20261023-01/receipt.json` 的 SHA256 为 `462831fc695fd3625bac2ed5d96b06c003bf05b949bbc9530fec07d0c7d9cef4`；terminal、collection_completed、finalization_completed 均 true，errors 为空。原始 LLBC 与仅重新编码 JSON 的副本两个正控均实际 exit 3，stderr 为空，精确返回 `ValueError: Untagged outside span`；无超时或中断。全部 34 项逻辑反控和两项辅助 helper 观察均为 `NOT_RUN_POSITIVE_FAILED`，反控通过数为零，成功返回证据等价尚未到达。161 个输入前后身份和摘要、两个私有副本及四份原始流已重新核对。
+
+独立只读终态审查为 `COMPLETE_FAILED_POSITIVE_COLLECTION_NO_CONTROL_COVERAGE`：13 项检查、172 个绑定匹配，摘要 `20261023-function-item-captures-source-audit-independent-review-01/summary.json` 为 `437d809747e0ddcfab84bd0d704af02e1f69b82c8c7e0ae8f5ecb8a01a79527b`。根判定 `20261023-function-item-captures-source-audit-root-verdict-01.json` 为 `b7d4c25625e8c821e6b3c9e47839a74422882ad63e9c0dabe26557f37c3b04cc`。上述复核与判定保存在 system 的 `artifacts/formal/tool-candidates/`；原收据、冻结审查器及反控不修改。
+
+静态定位到 Charon 的 `Attribute::Builtin(TrackCaller(Span))`：新旧 LLBC 各有八处合法 `item_meta.attr_info.attributes[i].Builtin.TrackCaller` 属性，首处为 fun14；审查器只对字段名 span/generated_from_span 选择 span 域，遗漏该显式类型位置。后续需按真实 Rust 序列化定义补全精确属性位置的解码与反控，不能对任意同名字段或任意 Untagged 放行。修复及实际重验尚未完成。本批没有调用 Charon、Aeneas、Lean 或安装 validator，没有新语义定理、工具资格、生产 Rust、QEMU 或 Pi 5 验收；65 条工具夹具定理与 M08 的全部未完成义务保持原边界。
