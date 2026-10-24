@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-10-23（America/Los_Angeles）；[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md#python-命令错误与真实-tls-夹具)已完成六十四批，最新为命令错误与真实 TLS 夹具：system `docs/audit-closure@bd5112b` 已推送回读。27 个原测试体／42 个展开用例、129 项回归、25 类语义反例和核心 11 个拒绝反例通过，1,615 个源码输入绑定。distro 原五条 shell 命令在限定宿主 Linux 夹具下执行，Requests 原测试体通过私有 CA／真实 TLS 与完整连接清理验收；270 个数据文件、75 个额外原定义及两固定插件绑定。其余 7 根、完整依赖／复制来源和六组包安装审计仍开放。Python 56/289 已对应、233 行未映射保持；两项 T00 仍 IN PROGRESS / QUALIFIED，该审计批无新增内核、形式化或原生验收；后续内核实验分列如下。
+- 更新时间：2026-10-23（America/Los_Angeles）；生态审计已完成六十五批，最新为 [pip 自签名 TLS 选定测试](../history/system/2026-10-23-pip-self-signed-tls.md)，system `work/shared-thread-cancel@1909414ed8e880b795e19285c9d36fa3f3e88869`；已推送至既有 origin/work/shared-thread-cancel，精确远端 ref 回读与此提交一致，本地工作区干净。隔离宿主 v2 快照的选定 vendor 完整 profile 通过 28 个原测试根／43 个展开用例、26 项语义反例，共 44 项检查；新增原 pip 自签名证书拒绝测试及对应诊断反例。v1 原测试调用通过但执行后证书留存检查失败，原失败记录保留；v2 用自有 0700 目录／0600 PEM 保留观察输入，不改原测试体或 pytest 清理。剩余原根由 7 减为 6；完整测试辅助、依赖／复制来源及六组包安装审计仍 AUDIT_OPEN。Python 56/289 已对应、233 行未映射保持，两项 T00 仍 IN PROGRESS / QUALIFIED；宿主快照不计完整上游套件、Casxi 原生 TLS／生态或内核验收。主库整合与适用门的实际结果见本批记录；内核实验及既有证明结果分列如下。
 - 内核实现已推进到 [共享线程真实故障实验](../history/system/2026-10-22-shared-thread-fault.md)：`work/shared-thread-cancel@7ea7571` 已推送回读；53 次最终 QEMU、1027 Rust 与 55 协议测试通过。真实 EL0 fault 触发 exact sibling 停止，原预算结清后整组回收；原 normal/cancel 检查保留。两个 capture-before-fault 交错仅有 host 回归，动态生命周期及实际证明仍 OPEN；required/feature 均 REJECTED，整体保持实验 QUALIFIED。
 - 前批[线程引用编译闭包修复](../history/system/2026-10-23-reference-compilation-closure.md)：`718aef2` 的精确提交已推送回读，REF 24 个定理与四项真实源码负例及正式收据验证通过；该批完整 required 在 OW 提取阶段拒绝，feature 仍拒绝。其收据保留历史输入身份，不外推至后续生产修复。
 - 前批[激活准入修复](../history/system/2026-10-23-activation-admission.md)：依据 [SYS-ACT-001](../../docs/proposals/activation-admission.md) 复用 owner 完整身份与原始 CPU 范围修复。原实现 40 项聚焦回归中 21 项失败，新增两项 `P=0` 均触发越界 panic；修复后 42 项通过。候选完整 Rust 1,069 passed／6 ignored、55 项协议回归、格式／双 Clippy／双构建与 14 次共享线程加一次 legacy scheduler QEMU 通过；两份并发契约 BINDINGS_VALID。formal 元数据仅 METADATA_ONLY，feature check/run 因旧 activate 签名登记而 REJECTED；提交前完整 required 为 REJECTED；wait-core 的 36 个定理与 REF 的 24 个定理／7 项义务／4 项真实源码负例获 scoped 验证。OW 的 Charon 提取编译因缺少 `crate::smp` 退出 2，Lean 为 NOT RUN；外层另报 `Proof obligation mapping changed`，不将其记为语义负例，提交后精确 HEAD 形式化未重跑。最终 system `c5268598d079a03ff7b91c4c98df698d977a8646`；system 已推送到既有 `origin/work/shared-thread-cancel`，精确远端 ref 与上述提交一致，本地工作区干净。两入口全域精化、旧／新兼容、quiesce_on 与生命周期／调用闭包仍 OPEN；完整形式化与 T00 未关闭，生态批数及缺口不变。
@@ -343,6 +343,8 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 1. 沿用 [SYS-WAIT-001](../../docs/proposals/object-wait.md) 和 [证明驱动开发规范](../../docs/governance/proof-development.md)，已保全取消/超时证据并撤销本轮 CI 改动与阻断；CI/runner 统一留后续且只考虑自托管，不作为当前合并前置。本地 required/feature 验收要求保留，CI 配置与实际运行另行安排。V00/T02 的精确候选 CI/main 与 V00/T04 扩展全门仍需实际验收，不能用已有叶子记录关闭。V06 范围迁移检查器已有本地 metadata 实现，真实 adapter、新增覆盖与完整门尚未验收；既有 V06 COMPLETE 仅指历史等待试点。后续按 [SYS-AUTH-001](../../docs/proposals/object-authority-lifecycle.md) 推进 V00/T05 生命周期，V01/T02 共享等待及 V03/T06 真实共享/IRQ 对应保持各自门；硬件、SMP 与二进制分别验收。
 
 ## 证据索引
+
+- [2026-10-23：pip 自签名 TLS 选定测试](../history/system/2026-10-23-pip-self-signed-tls.md)：隔离宿主正反执行、v1 失败与 v2 证书寿命修复、来源归档及尚未验收范围。
 
 - [2026-10-23：对象等待编译闭包与来源身份修复](../history/system/2026-10-23-object-wait-compilation-closure.md)：完整编译输入、冻结证明清单与实际工具／formal 执行边界。
 
