@@ -47,3 +47,14 @@ REF 提取合并为完整真实 `src/` 和未改写的 `src/lib.rs`，保留严�
 合并后优先推进当前共享运行时机制的直接缺口：每核激活的全域精化与兼容、原 OW 负例的显式语义迁移、真实 capture／预算／通知／回收调用组合；一般静态 ELF／SDK、动态线程／join、原子用户等待和受权 VM 生命周期按既定依赖推进。M07/T00、M14/T00 和完整 M08 均未关闭。本批没有新硬件、设备本地运行时、性能或 Linear 验收。
 
 协调集成后的文档检查：358 份 Markdown、2,594 条链接、574 个锚点及现有任务／状态／CAS 记录检查 PASS；空白检查通过。远端合并身份另由 PR 和原始回读收据保存，不据文档检查授予实现验收。
+
+## 合并后的完整 required 终态
+
+同一次运行于 2026-10-25 09:10:53 UTC 结束，wrapper exit 1，完整 required 为 REJECTED。此为合并后的终态追记，保留上文合并时 RUNNING 的原始观察，不将后来完成的子目标追认成合并时已通过。
+
+- wait-core：VERIFIED_SCOPED_REFINEMENT，36 条定理。
+- thread-references：VERIFIED_SCOPED_REFINEMENT，24 条定理、7 项义务及 NEG-01–04 四项真实源码语义负例完成。负例各自在 Lean 的原定理处拒绝，不以提取失败代替语义拒绝。
+- object-waits：baseline FAILED；preflight、Charon 与 leaf source_stability 为 SUCCESS。Aeneas 在 `core/option.rs:633` 的函数类型中遇到 higher-ranked lifetime 与 free lifetime 之间不支持的约束，诊断位置为 `TypesAnalysis.ml:968`。这是工具提取失败，尚未执行 OW Lean 证明或 OW 语义负例，13 项义务保持 NOT_RUN。
+- 外层 wrapper 的 1,637 项源码前后相等，并与 System main `6d5674463b9d88c5f0d5fc14298024ea4714756f` 的冻结候选字节一致；不扩大为精确合并提交重新运行或整核证明。
+
+终态记录为主库 `artifacts/checkpoint-main-integration/formal-terminal.json`，SHA256 `151ed80b047ee4f29a8afcbbf12d80e06d71f90fc64072b731116db91739e3e9`；逐项绑定 wrapper、gate、OW baseline 和 Aeneas 原日志。System PR #4 的说明已更新并回读。原 OW-NEG-10／13、激活完整输入域、旧／新兼容与实际调用闭包不因工具失败而变更；形式化与 M07/T00、M14/T00 均未结案。
