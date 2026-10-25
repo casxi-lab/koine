@@ -6,11 +6,11 @@
 
 全集文档把八项不直接对应用户功能、却被多个功能域共同依赖的工程单列为横切前置工程。X1 到 X4 决定数学对象怎样表示和变换：系数域、函数知识、特殊函数的数值求值、表达式重写。X5 与 X7 决定值怎样组成集合、怎样离开进程。X6 与 X8 决定近似算术与精确算术能做到多大规模。各项的简述原先在 [理论基础与工程经验](../cas-target-foundations.md) 中，本文将其展开。
 
-单独立项的理由来自现有代码的实际形态。多项式的乘法、带余除法和 GCD 已经在 Q、数域、多元环和素域上各写了一遍；消元在有理、代数、数值和稀疏矩阵上各写了一遍；十个函数的知识分散在十四个源文件里。这些重复在目前的规模下可控。全集要增加数个系数域、上百个函数和若干集合类型，若仍由每个功能域自带一套，重复会按"域数乘算法数"增长，各套之间的约定也会分叉。
+单独立项的理由来自现有代码的实际形态。多项式的乘法、带余除法和 GCD 已经在 $\mathbb{Q}$、数域、多元环和素域上各写了一遍；消元在有理、代数、数值和稀疏矩阵上各写了一遍；十个函数的知识分散在十四个源文件里。这些重复在目前的规模下可控。全集要增加数个系数域、上百个函数和若干集合类型，若仍由每个功能域自带一套，重复会按"域数乘算法数"增长，各套之间的约定也会分叉。
 
 | 代号 | 内容 | 依赖它的域 | 现状 |
 | --- | --- | --- | --- |
-| X1 系数域抽象 | Q 之外的系数域上的多项式、多元环、矩阵类型族；受检的域间同态与唯一提升路径 | C、D、F、G | `Matrix` 与多元环的系数固定为 Q；代数、参数、函数系数的矩阵和 Q(参数) 上的多元有理函数以并列类型存在；数域只有单变量多项式；素域多项式是私有工具，模数为 `u32` |
+| X1 系数域抽象 | $\mathbb{Q}$ 之外的系数域上的多项式、多元环、矩阵类型族；受检的域间同态与唯一提升路径 | C、D、F、G | `Matrix` 与多元环的系数固定为 $\mathbb{Q}$；代数、参数、函数系数的矩阵和 $\mathbb{Q}$(参数) 上的多元有理函数以并列类型存在；数域只有单变量多项式；素域多项式是私有工具，模数为 `u32` |
 | X2 函数注册表 | 每个函数一份元数据，六项内容由测试强制；未登记的名称仍是语法错误 | A、B、L | 函数名硬编码：十一个名称对应私有枚举的十个变体，即八个初等函数与实反三角；函数知识分散在十四个文件 |
 | X3 特殊函数数值内核 | 区间算术下带截断与舍入误差界的级数、渐近展开、递推、连分式求值框架 | A、I、M | 只有初等函数的手写内核和保护位自适应循环；`RealBall` 与 `ComplexBall` 是有理端点的区间和矩形 |
 | X4 重写引擎 | 带守卫的模式匹配（含交换结合匹配）、规则集、应用策略、步数与代价预算、候选选优 | B、C、E | 只有构造器内固定的局部规范化，没有模式与规则类型 |
@@ -23,7 +23,7 @@
 
 ## 共同原则
 
-以下约定出自实现仓库的 `docs/architecture.md`、`docs/supported-scope.md`、`docs/numerical-backends.md` 和全集文档的接口约定。横切工程是其他域的地基，违反任何一条都会被所有依赖域继承。
+以下约定出自实现仓库的 `docs/architecture.md`、`docs/semantics.md`、`docs/numerical-backends.md` 和全集文档的接口约定。横切工程是其他域的地基，违反任何一条都会被所有依赖域继承。
 
 - **请求预算与取消**：每个请求一个 `Context`，作为最后一个参数贯穿解析、计算、结果校验和提交准备。在增长发生之前计费，内层循环以固定间隔检查取消与截止时间，嵌套调用共用同一额度。这是协作式的逻辑核算，不是内存或处理器的硬隔离。
 - **错误与数学状态分开**：资源超限、取消、超时、非法输入是 `Err`；不收敛、未求值、方法不适用、无法判定是 `Ok` 内的状态。失败不修改输入对象和环境版本。
@@ -41,10 +41,10 @@
 
 **目的与受益域**
 
-把多项式、多元环和矩阵从固定的有理系数扩展到 Z、Z/n、素域与扩域、数域、Q(参数) 和微分域塔，并规定域之间的受检同态。全集登记的受益域有四个。
+把多项式、多元环和矩阵从固定的有理系数扩展到 $\mathbb{Z}$、 $\mathbb{Z}/n$、素域与扩域、数域、 $\mathbb{Q}$(参数) 和微分域塔，并规定域之间的受检同态。全集登记的受益域有四个。
 
 - [F 域](f-algebra-number-theory.md) 以它为核心前提：F1 的有限域是类型族的成员，F2 的各系数域多项式建立在通用算法接口上，F3 的理想运算需要块消元序，F4 需要整数环和一元多项式环上的矩阵类型。
-- [D 域](d-equations.md)：参数系统在 Q(参数) 上计算，线性丢番图方程需要整数矩阵。
+- [D 域](d-equations.md)：参数系统在 $\mathbb{Q}$(参数) 上计算，线性丢番图方程需要整数矩阵。
 - [G 域](g-linear-algebra.md)：新系数域的矩阵、参数矩阵的谱和多项式矩阵经它接入。
 - [C 域](c-symbolic-calculus.md)：判定式积分需要微分域塔上的多项式运算。
 
@@ -52,23 +52,23 @@
 
 **现状**
 
-- `Polynomial` 是变量名加 `BTreeMap<u32, Rational>`，只表示 Q[x]（`src/polynomial.rs`）。
-- `PolynomialRing` 是 `Arc<RingData>`，其中只有变量表和单项式序；`MultiPolynomial` 持有环句柄和 `BTreeMap<Monomial, Rational>`；环的显示固定以 `Q[` 开头；二元运算要求两边的环相同（`src/multivariate.rs`、`docs/multivariate.md`）。
-- 单项式序是可复制的枚举 `MonomialOrder`，只有 `Lex`、`GradedLex`、`GradedReverseLex` 三个变体；每个 `Monomial` 自带一份序标签用于比较（`src/multivariate.rs`）。没有块序和加权序，`GroebnerBasis::eliminate` 要求整体的 lex 序（`src/multivariate/groebner.rs`、`docs/advanced-equations.md`）。
-- `NumberField` 是 `Arc<FieldData>`，内容为最小多项式和选定的复嵌入；`FieldElement` 持有域句柄和一个 `Polynomial`；`FieldPolynomial` 是 `BTreeMap<u32, Polynomial>`，只有单变量。域的相容性先比较指针，再比较最小多项式与嵌入（`src/number_field.rs`、`src/number_field/polynomial.rs`）。契约写明同构发现和公共扩域的自动构造尚未提供（`docs/complex-algebraic.md`）。
-- 素域工具是 `pub(super) struct Field { p: u32 }` 与 `type Poly = Vec<u32>`，乘法经 `u64` 中间量，只被 `src/factorization/modular.rs` 使用（`src/factorization/finite.rs`）。
-- 矩阵并列六组类型：`Matrix`（Q）、`AlgebraicMatrix`（带 `AlgebraicDomain` 标签，元素是复代数数）、`ParameterMatrix`（环句柄、`MultiRationalFunction` 元素和守卫）、`FunctionMatrix`、`NumericMatrix` 与 `BallMatrix`、`SparseMatrix`（`SparseDomain` 与 `SparseScalar` 两个枚举）。域间转换都是显式方法，如 `AlgebraicMatrix::convert`、`FunctionMatrix::from_algebraic`、`ParameterMatrix::to_function`（`docs/matrix-domains.md` 与各矩阵源文件）。
-- 源码中没有系数域的 trait，也没有泛型算法。多项式乘除与 GCD 在 Q、数域、多元环和 `u32` 素域四种表示上各有一份；消元在 `src/matrix/elimination.rs`、`src/matrix/lu.rs`、`src/algebraic_matrix.rs`、`src/numeric_matrix/factors.rs`、`src/sparse_matrix/lu.rs` 各有一份。
+- `Polynomial` 是变量名加 `BTreeMap<u32, Rational>`，只表示 $\mathbb{Q}[x]$（`src/algebra/polynomial.rs`）。
+- `PolynomialRing` 是 `Arc<RingData>`，其中只有变量表和单项式序；`MultiPolynomial` 持有环句柄和 `BTreeMap<Monomial, Rational>`；环的显示固定以 `Q[` 开头；二元运算要求两边的环相同（`src/algebra/multivariate.rs`、`docs/features/algebra/multivariate.md`）。
+- 单项式序是可复制的枚举 `MonomialOrder`，只有 `Lex`、`GradedLex`、`GradedReverseLex` 三个变体；每个 `Monomial` 自带一份序标签用于比较（`src/algebra/multivariate.rs`）。没有块序和加权序，`GroebnerBasis::eliminate` 要求整体的 lex 序（`src/algebra/multivariate/groebner.rs`、`docs/features/equations/polynomial-systems.md`）。
+- `NumberField` 是 `Arc<FieldData>`，内容为最小多项式和选定的复嵌入；`FieldElement` 持有域句柄和一个 `Polynomial`；`FieldPolynomial` 是 `BTreeMap<u32, Polynomial>`，只有单变量。域的相容性先比较指针，再比较最小多项式与嵌入（`src/algebra/number_field.rs`、`src/algebra/number_field/polynomial.rs`）。契约写明同构发现和公共扩域的自动构造尚未提供（`docs/features/algebra/number-fields.md`）。
+- 素域工具是 `pub(super) struct Field { p: u32 }` 与 `type Poly = Vec<u32>`，乘法经 `u64` 中间量，只被 `src/algebra/factorization/modular.rs` 使用（`src/algebra/factorization/finite.rs`）。
+- 矩阵并列六组类型：`Matrix`（ $\mathbb{Q}$）、`AlgebraicMatrix`（带 `AlgebraicDomain` 标签，元素是复代数数）、`ParameterMatrix`（环句柄、`MultiRationalFunction` 元素和守卫）、`FunctionMatrix`、`NumericMatrix` 与 `BallMatrix`、`SparseMatrix`（`SparseDomain` 与 `SparseScalar` 两个枚举）。域间转换都是显式方法，如 `AlgebraicMatrix::convert`、`FunctionMatrix::from_algebraic`、`ParameterMatrix::to_function`（`docs/features/linear-algebra/matrix-domains.md` 与各矩阵源文件）。
+- 源码中没有系数域的 trait，也没有泛型算法。多项式乘除与 GCD 在 $\mathbb{Q}$、数域、多元环和 `u32` 素域四种表示上各有一份；消元在 `src/linear_algebra/matrix/elimination.rs`、`src/linear_algebra/matrix/lu.rs`、`src/linear_algebra/algebraic_matrix.rs`、`src/linear_algebra/numeric_matrix/factors.rs`、`src/linear_algebra/sparse_matrix/lu.rs` 各有一份。
 - 判零的签名已经随域不同：数域元素的 `is_zero` 不带 `Context`；实、复代数数的 `is_zero` 带 `Context` 并返回 `Result<bool>`；函数表达式的性质查询返回三值 `Truth`。
 
-由此可见两点。其一，三种组织方式在现有代码里都已出现：并列的显式类型（各矩阵）、枚举标签（`AlgebraicDomain`、`SparseScalar`）、父结构句柄（`PolynomialRing`、`NumberField`）。其二，单变量乘除与 GCD 已经有 Q、数域和机器字素域三个使用者。
+由此可见两点。其一，三种组织方式在现有代码里都已出现：并列的显式类型（各矩阵）、枚举标签（`AlgebraicDomain`、`SparseScalar`）、父结构句柄（`PolynomialRing`、`NumberField`）。其二，单变量乘除与 GCD 已经有 $\mathbb{Q}$、数域和机器字素域三个使用者。
 
 **方案对比**
 
 | 做法 | 优点 | 代价 | 对现有代码的冲击 |
 | --- | --- | --- | --- |
 | 泛型加单态化：定义环与域的 trait，算法对系数类型泛型 | 算法只写一份；静态分发可内联；混用不同的域在编译期被拒绝 | 每个实例各生成一份代码，产物与编译时间增长；模数、最小多项式是运行时数据，放不进类型，仍需上下文对象；每个运算都要带 `Context` 并可失败 | 大：公开类型改成泛型是破坏性变更，`Value` 仍要逐实例列举 |
-| 按域枚举分发：系数是一个枚举，每次运算按标签分支 | 实现简单；运行时选域；`Value` 只需一个变体 | 热循环里每次运算都有分支；混域成为运行时错误；每加一个域要改所有匹配；大小不一的元素需要装箱 | 中：与 `SparseScalar` 的做法一致，但会拖慢 Q 的快路径 |
+| 按域枚举分发：系数是一个枚举，每次运算按标签分支 | 实现简单；运行时选域；`Value` 只需一个变体 | 热循环里每次运算都有分支；混域成为运行时错误；每加一个域要改所有匹配；大小不一的元素需要装箱 | 中：与 `SparseScalar` 的做法一致，但会拖慢 $\mathbb{Q}$ 的快路径 |
 | 父结构加元素引用：域是拥有式对象，元素携带或引用它 | 运行时参数化的域表达自然；域的身份可以检查；与 `NumberField`、`PolynomialRing` 一致 | 每个元素带一个引用计数指针；每次二元运算要核对父结构 | 小：可以按新类型逐个加入 |
 | 继续并列显式类型，各带算法 | 互不影响，可以单独验证与优化 | 重复量按域数乘算法数增长，约定容易分叉 | 无 |
 
@@ -80,15 +80,15 @@
 
 内部层提取一个 crate 私有的域上下文接口（拟定 `CoefficientDomain`），由父结构对象实现；运算都带 `Context` 并返回 `Result`，算法对它泛型并在内部单态化。该接口不进入公开 API，所以不构成承诺，也不改变任何公开类型。
 
-这与"先以显式类型接入，再判断是否泛化"的关系如下。该原则的门槛是至少三个域共用同一算法。单变量乘除与 GCD 已经达到门槛；精确域上的消元有 Q 与代数数两个使用者，并将迎来 Z 与有限域。所以这两组算法的私有接口现在就可以从现有实现中提取，并由现有的几份实现互相校验。分解与 Groebner 基在各域上的做法差别很大，尚未达到门槛，继续各域一份。新域始终先作为并列的显式类型出现；接口是否适用于它，由它能否通过同一套性质测试决定。
+这与"先以显式类型接入，再判断是否泛化"的关系如下。该原则的门槛是至少三个域共用同一算法。单变量乘除与 GCD 已经达到门槛；精确域上的消元有 $\mathbb{Q}$ 与代数数两个使用者，并将迎来 $\mathbb{Z}$ 与有限域。所以这两组算法的私有接口现在就可以从现有实现中提取，并由现有的几份实现互相校验。分解与 Groebner 基在各域上的做法差别很大，尚未达到门槛，继续各域一份。新域始终先作为并列的显式类型出现；接口是否适用于它，由它能否通过同一套性质测试决定。
 
 其余规则如下。
 
-- **判零是可失败、带成本的操作**。Q 和素域是常数时间的结构判零；约化后的数域元素也是结构判零；代数数要细化隔离区间；Q(参数) 的成本在规范化时的多元 GCD；函数域可能不可判定。内部接口的判零返回 `Result<Truth>`，消元把 `Unknown` 当作不能选作主元，`FunctionMatrix` 的行列式已经这样处理。
-- **同态图唯一**。域间的典范同态登记在契约里：Z 到 Q 到数域到复代数数，Z 到 Z/n，素域到扩域，Q 到 Q(参数) 到函数表达式。任意两个域之间最多一条路径；新增一条边时用测试确认图交换。提升与收窄都是显式调用，收窄逐系数校验。模约化这类只在部分元素上有定义的映射（分母与模数互素时才有像）不进典范图，作为受检的部分映射单独提供。
+- **判零是可失败、带成本的操作**。 $\mathbb{Q}$ 和素域是常数时间的结构判零；约化后的数域元素也是结构判零；代数数要细化隔离区间； $\mathbb{Q}$(参数) 的成本在规范化时的多元 GCD；函数域可能不可判定。内部接口的判零返回 `Result<Truth>`，消元把 `Unknown` 当作不能选作主元，`FunctionMatrix` 的行列式已经这样处理。
+- **同态图唯一**。域间的典范同态登记在契约里： $\mathbb{Z}$ 到 $\mathbb{Q}$ 到数域到复代数数， $\mathbb{Z}$ 到 $\mathbb{Z}/n$，素域到扩域， $\mathbb{Q}$ 到 $\mathbb{Q}$(参数) 到函数表达式。任意两个域之间最多一条路径；新增一条边时用测试确认图交换。提升与收窄都是显式调用，收窄逐系数校验。模约化这类只在部分元素上有定义的映射（分母与模数互素时才有像）不进典范图，作为受检的部分映射单独提供。
 - **按定义数据判等，不按同构判等**。模多项式不同的同阶有限域、最小多项式不同的同一数域、嵌入不同的同一最小多项式，都是不同的父结构；互转要显式构造同态对象，给出生成元的像并校验。多个代数数的公共扩域同样由显式构造得到，并登记各成员域到它的嵌入。
 - **多元环的身份由系数域、变量表和单项式序三者构成**。块消元序属于这一层：把变量分成两块，先按第一块比较，相同时再按第二块比较。它可以用一个分界下标加两个块内序表示，仍是可复制的小值，能沿用"每个单项式自带序标签"的现有做法。一般的加权序或矩阵序做不到这一点，需要改为由环句柄提供比较，留到确有需求时再做。
-- **微分域塔是一般系数域加导子**。塔 K = C(x)(t1)…(tn) 的每个 ti 是其下层上的对数或指数单项，元素是关于 tn 的有理函数，系数取自下层，所以它要求系数域可以递归嵌套。GCD、结式、无平方分解只用到域结构，直接复用通用算法；导子不放进通用接口，而是塔对象的附加结构。常数域为 Q 时，塔的元素域就是 Q(x, t1, …, tn)，现有 `MultiRationalFunction` 可以表示，缺的是导子表、按最高生成元的单变量视图和扩域常数。
+- **微分域塔是一般系数域加导子**。塔 $K = C(x)(t_1) \cdots (t_n)$ 的每个 $t_i$ 是其下层上的对数或指数单项，元素是关于 $t_n$ 的有理函数，系数取自下层，所以它要求系数域可以递归嵌套。GCD、结式、无平方分解只用到域结构，直接复用通用算法；导子不放进通用接口，而是塔对象的附加结构。常数域为 $\mathbb{Q}$ 时，塔的元素域就是 $\mathbb{Q}(x, t_1, \ldots, t_n)$，现有 `MultiRationalFunction` 可以表示，缺的是导子表、按最高生成元的单变量视图和扩域常数。
 
 **工作内容**
 
@@ -98,30 +98,30 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 | --- | --- | --- |
 | 任意精度素域与扩域 | 父结构的身份数据、元素的规范形、判零与求逆的结果类型、接入同态图的方式 | 算术的实现与大素数路径；Frobenius、迹、范数、元素阶、本原元；不可约性与本原性判定 |
 | 扩域的模多项式 | 只要求选取规则及其版本是域身份的一部分 | 规则本身（Conway 表、首个不可约多项式、用户给定）和有限域之间的嵌入 |
-| Z、Z/n、有限域、数域、Q(参数) 上的多项式 | 通用的单变量算术、GCD 骨架与消元骨架；`PolynomialRing` 的系数域成分 | 各系数域上 GCD、分解与 Groebner 基的算法、状态与结果类型 |
+| $\mathbb{Z}$、 $\mathbb{Z}/n$、有限域、数域、 $\mathbb{Q}$(参数) 上的多项式 | 通用的单变量算术、GCD 骨架与消元骨架；`PolynomialRing` 的系数域成分 | 各系数域上 GCD、分解与 Groebner 基的算法、状态与结果类型 |
 | 域间转换 | 同态图、同态对象、沿同态逐系数映射多项式与矩阵 | 作为使用方调用 |
 
 按依赖排序的工作项如下。
 
 1. 契约文档：域清单、各域的规范形、零与单位的约定、父结构的判等规则、同态图。
-2. 性质测试工具：对任何实现了接口的域检验环公理、同态性质和图交换；先用于现有的 Q、数域和机器字素域。
+2. 性质测试工具：对任何实现了接口的域检验环公理、同态性质和图交换；先用于现有的 $\mathbb{Q}$、数域和机器字素域。
 3. 私有的域上下文接口：从现有三份单变量实现中提取，把乘除与 GCD 收敛为一份；公开类型与行为不变。
-4. 精确域上的消元骨架：判零返回三值，主元的选取由域决定；先覆盖 Q 与代数数。
-5. 多元环基础：`PolynomialRing` 增加系数域成分，默认仍为 Q；单项式序增加两块消元序。F3 的理想交、商、饱和与消元都要在块消元序下求基，所以块消元序归在这一项，不由 F3 自带。
+4. 精确域上的消元骨架：判零返回三值，主元的选取由域决定；先覆盖 $\mathbb{Q}$ 与代数数。
+5. 多元环基础：`PolynomialRing` 增加系数域成分，默认仍为 $\mathbb{Q}$；单项式序增加两块消元序。F3 的理想交、商、饱和与消元都要在块消元序下求基，所以块消元序归在这一项，不由 F3 自带。
 6. 同态框架：同态对象，沿同态逐系数映射多项式与矩阵，受检的部分映射。
 7. 分式域构造，并与现有的 `MultiRationalFunction` 对齐；数域的公共扩域构造。
 8. 新系数域矩阵的接入约定，以及最小的整数矩阵类型（F4 的 Hermite 形与 Smith 形需要）。
 9. 微分域塔：导子表、单变量视图、构造时的代数无关性检查。
 
-第 1 至 5 项不依赖任何新域，可以先于 F1、F2 完成。F3 与 F4 在 Q 和 Z 上的部分只需要其中的第 5 项和第 8 项。
+第 1 至 5 项不依赖任何新域，可以先于 F1、F2 完成。F3 与 F4 在 $\mathbb{Q}$ 和 $\mathbb{Z}$ 上的部分只需要其中的第 5 项和第 8 项。
 
 **接口影响**
 
-现有公开类型、签名和显示全部不变；`PolynomialRing::new` 继续表示 Q 上的环，其他系数域使用新的构造器（拟定 `PolynomialRing::over`）。新增的是类型、`Value` 变体和 `Operation` 变体。有两处是破坏性变更，应并入全集列出的接口清理：`Value` 没有 `#[non_exhaustive]`；`MonomialOrder` 是公开的可复制枚举，同样没有标注可扩展，新增块序变体会破坏对它做穷尽匹配的调用方。
+现有公开类型、签名和显示全部不变；`PolynomialRing::new` 继续表示 $\mathbb{Q}$ 上的环，其他系数域使用新的构造器（拟定 `PolynomialRing::over`）。新增的是类型、`Value` 变体和 `Operation` 变体。有两处是破坏性变更，应并入全集列出的接口清理：`Value` 没有 `#[non_exhaustive]`；`MonomialOrder` 是公开的可复制枚举，同样没有标注可扩展，新增块序变体会破坏对它做穷尽匹配的调用方。
 
 **理论基础**
 
-算法对系数环的要求分层：带余除法与 Euclid 算法要求域上的多项式环；唯一分解整环上用伪除与子结式；无分式消元（Bareiss 1968）在整环上成立；Gauss 引理保证唯一分解整环上的多项式环仍是唯一分解整环。Z 到任意含幺环的同态唯一，这是"提升路径唯一"的数学来源。
+算法对系数环的要求分层：带余除法与 Euclid 算法要求域上的多项式环；唯一分解整环上用伪除与子结式；无分式消元（Bareiss 1968）在整环上成立；Gauss 引理保证唯一分解整环上的多项式环仍是唯一分解整环。 $\mathbb{Z}$ 到任意含幺环的同态唯一，这是"提升路径唯一"的数学来源。
 
 消元定理说明块消元序为什么是基础设施：若单项式序使含待消变量的单项式都大于不含它们的单项式，则 Groebner 基中不含待消变量的元素构成消元理想的基（Cox、Little 与 O'Shea）。整体的 lex 序满足这一条件，但 lex 基通常比块内使用分次序的块序下的基更难计算。
 
@@ -130,17 +130,17 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 **验收方法**
 
 - 每个域用随机元素检验环公理；每条同态检验保加、保乘、保单位元；每对有两条路径的域检验图交换。
-- 提取出的通用算法与现有 Q、数域、`u32` 素域实现在相同输入上逐项比较；现有测试全部通过且结果不变。
+- 提取出的通用算法与现有 $\mathbb{Q}$、数域、`u32` 素域实现在相同输入上逐项比较；现有测试全部通过且结果不变。
 - 块消元序：检验它是与乘法相容的良序；在块序下求得的消元理想与 lex 序下的结果相同。
 - 不同父结构的元素混用必须报错；同构而表示不同的两个域之间没有隐式转换。
 - 塔上检验导子的线性与 Leibniz 律，并以已知的导数作对照。
-- 特征 p 的性质，如 (a+b)^p = a^p + b^p 和小域上穷举验证 x^q = x，由同一套工具在 F1 交付时检验。
+- 特征 $p$ 的性质，如 $(a+b)^p = a^p + b^p$ 和小域上穷举验证 $x^q = x$，由同一套工具在 F1 交付时检验。
 - 外部对照用 FLINT、PARI/GP 与 Singular。
 
 **风险与陷阱**
 
-- 特征 p 下非常数多项式的导数可以为零，除以整数（阶乘、积分）不再合法，照搬特征零的算法会出错；接口要能表达"该域不支持此运算"。
-- Z/n 有零因子，主元不可逆不等于主元为零；求逆失败要作为带类型的结果返回。
+- 特征 $p$ 下非常数多项式的导数可以为零，除以整数（阶乘、积分）不再合法，照搬特征零的算法会出错；接口要能表达"该域不支持此运算"。
+- $\mathbb{Z}/n$ 有零因子，主元不可逆不等于主元为零；求逆失败要作为带类型的结果返回。
 - 私有接口一旦泄漏到公开签名，就冻结了尚未验证的设计。
 - 单态化的产物体积在设备上需要实测。
 - 扩域的模多项式选取若不确定，同一个域在不同会话中不相容。
@@ -157,13 +157,13 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 
 **现状**
 
-- 解析器接受十一个函数名：`sin`、`cos`、`tan`、`asin`、`acos`、`atan`、`exp`、`log`、`sqrt`、`rootn`、`abs`；另有特殊形式 `piecewise`、`derivative`、`substitute` 和常数 `pi`、`i`。其他名称报语法错误（`src/functions/parser.rs`、`docs/functions.md`）。
-- 名称映射到私有枚举 `Function` 的十个变体，`sqrt` 与 `rootn` 共用 `Root(u32)`。调用节点是 `Kind::Call(Function, Term)`，只容纳一个自变量，根的次数被编进了变体（`src/functions.rs`）。
-- 函数知识按用途分散。显示在 `src/functions.rs`；定义域条件、特殊值、互逆对、周期消去和性质推断在 `builder.rs`；导数在 `calculus.rs`；级数在 `series.rs`；数值分派在 `numerical.rs`，求值核是 `RealBall` 与 `ComplexBall` 的方法（`src/numerical/elementary.rs`）；积分、极限、反解、展开、求和与微分方程的连接规则在 `integration.rs`、`limits.rs`、`solve.rs`、`expansion.rs`、`summation.rs`、`ode.rs` 及其子模块。
-- 构造规则里的特殊值是逐条写出的：三角函数只在自变量为 π/2 的整数倍时求值，`sin(pi/6)` 保持原样；反三角函数只在 0 和 ±1 处求值；另有 `exp(0)` 与 `log(1)`（`src/functions/builder.rs`）。
-- 枚举变体在 `src/functions.rs` 与 `src/functions/` 下的 14 个文件中共被引用 186 次；`Function::Tan` 一项是 8 个文件 20 处。其中既有穷尽匹配，也有带通配分支的匹配和 `matches!` 判断，后两种在新增变体时不会触发编译错误。
-- 矩阵函数另有独立枚举 `MatrixFunction`，有 `Exp`、`Sin`、`Cos`、`PrincipalSqrt`、`PrincipalLog` 五个变体（`src/algebraic_matrix/functions.rs`）。
-- 契约写明主值 `log` 的辐角取 (-pi, pi]，`asin`、`acos`、`atan` 只在实数域（`docs/functions.md`）。没有元数据表，也没有量纲概念。
+- 解析器接受十一个函数名：`sin`、`cos`、`tan`、`asin`、`acos`、`atan`、`exp`、`log`、`sqrt`、`rootn`、`abs`；另有特殊形式 `piecewise`、`derivative`、`substitute` 和常数 `pi`、`i`。其他名称报语法错误（`src/symbolic/functions/parser.rs`、`docs/features/symbolic/functions.md`）。
+- 名称映射到私有枚举 `Function` 的十个变体，`sqrt` 与 `rootn` 共用 `Root(u32)`。调用节点是 `Kind::Call(Function, Term)`，只容纳一个自变量，根的次数被编进了变体（`src/symbolic/functions.rs`）。
+- 函数知识按用途分散。显示在 `src/symbolic/functions.rs`；定义域条件、特殊值、互逆对、周期消去和性质推断在 `builder.rs`；导数在 `calculus.rs`；级数在 `series.rs`；数值分派在 `numerical.rs`，求值核是 `RealBall` 与 `ComplexBall` 的方法（`src/numerical/elementary.rs`）；积分、极限、反解、展开、求和与微分方程的连接规则在 `integration.rs`、`limits.rs`、`solve.rs`、`expansion.rs`、`summation.rs`、`ode.rs` 及其子模块。
+- 构造规则里的特殊值是逐条写出的：三角函数只在自变量为 $\pi/2$ 的整数倍时求值， $\sin(\pi/6)$ 保持原样；反三角函数只在 0 和 $\pm 1$ 处求值；另有 $\exp(0)$ 与 $\log(1)$（`src/symbolic/functions/builder.rs`）。
+- 枚举变体在 `src/symbolic/functions.rs` 与 `src/symbolic/functions/` 下的 14 个文件中共被引用 186 次；`Function::Tan` 一项是 8 个文件 20 处。其中既有穷尽匹配，也有带通配分支的匹配和 `matches!` 判断，后两种在新增变体时不会触发编译错误。
+- 矩阵函数另有独立枚举 `MatrixFunction`，有 `Exp`、`Sin`、`Cos`、`PrincipalSqrt`、`PrincipalLog` 五个变体（`src/linear_algebra/algebraic_matrix/functions.rs`）。
+- 契约写明主值 `log` 的辐角取 $(-\pi, \pi]$，`asin`、`acos`、`atan` 只在实数域（`docs/features/symbolic/functions.md`）。没有元数据表，也没有量纲概念。
 
 所以增加一个带齐六项内容的一元函数，至少要改九处，分布在七个文件：解析、枚举、显示、构造规则、性质推断、导数、级数、数值分派和求值核；连接规则另计。带参数的函数还要先改调用节点的形状。
 
@@ -259,7 +259,7 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 - 把一元调用改为多元，会触及 `Kind::Call` 的全部 63 处使用。
 - "不适用"标记缺少评审就会被滥用。
 - `rootn` 是主值根，负实数的奇数次根不是实数，与部分用户的预期不同，属于要写明的约定。
-- 现有契约把三角函数的特殊值写作"rational half-turns"，源码只在 π/2 的整数倍处求值；迁移时以源码行为为准并修正契约措辞，扩大特殊值范围是 A 域的新功能，不属于迁移。
+- 现有契约把三角函数的特殊值写作"rational half-turns"，源码只在 $\pi/2$ 的整数倍处求值；迁移时以源码行为为准并修正契约措辞，扩大特殊值范围是 A 域的新功能，不属于迁移。
 
 ## X3 特殊函数数值内核
 
@@ -270,7 +270,7 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 **现状**
 
 - `RealBall` 名为球，实际存放两个二进有理端点和一个工作位数；`ComplexBall` 是两个这样的区间组成的矩形。每次运算把端点向外舍入到二进有理数（`src/numerical/interval.rs`）。
-- 求值核只覆盖初等函数（`src/numerical/elementary.rs`、`docs/numerical-evaluation.md`）。n 次根用整数括区；`exp` 把自变量缩到 1/2 以内后求 Taylor 和，余项取首个舍去项的两倍，再反复平方还原；`log` 用 z 不超过 1/3 的级数，余项取首个舍去项的三倍；`atan` 缩到 1/2 以内，交错级数的余项取首个舍去项的两倍；pi 用 Machin 公式；`sin`、`cos` 约去 2*pi 的整数倍后用 Lagrange 余项。
+- 求值核只覆盖初等函数（`src/numerical/elementary.rs`、`docs/features/numerics/elementary-enclosures.md`）。 $n$ 次根用整数括区；`exp` 把自变量缩到 1/2 以内后求 Taylor 和，余项取首个舍去项的两倍，再反复平方还原；`log` 用 $z$ 不超过 1/3 的级数，余项取首个舍去项的三倍；`atan` 缩到 1/2 以内，交错级数的余项取首个舍去项的两倍； $\pi$ 用 Machin 公式；`sin`、`cos` 约去 $2\pi$ 的整数倍后用 Lagrange 余项。
 - 级数在余项不超过 2^(-工作位数-4) 时停止，否则报迭代上限；舍入累积单独保留在区间里。
 - 外层循环在 `FunctionExpression::approximate` 中：包络过宽或条件未决时把保护位加倍（至少加 8 位），默认从 16 位到 256 位，所有尝试共用一个 `Context`。结果状态有 `converged`、`insufficient_precision`、`indeterminate_domain`、`iteration_limit`、`no_bracket`。
 - 余项界逐函数手写，没有通用的求和器；没有渐近展开、递推、连分式和二进制分裂。
@@ -288,7 +288,7 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 
 先在现有 `RealBall` 与 `ComplexBall` 上建立通用框架；中点半径表示作为之后按实测准入的内部优化，有理端点路径保留为参考实现。框架由五个部件组成，每个部件都强制调用方提供误差界。
 
-- **级数求和器**。若从第 N 项起相邻两项之比的绝对值不超过 r 且 r 小于 1，尾部不超过第 N 项的绝对值除以 (1 - r)。超几何型级数的项比是下标的有理函数，N 与 r 可以严格算出（Johansson 2019）。交错且绝对值单调递减的级数，尾部不超过首个舍去项。各项在区间算术中计算，舍入误差进入包络，与截断界分开累计，沿用"余项小不等于结果已证明"的现有约定。
+- **级数求和器**。若从第 $N$ 项起相邻两项之比的绝对值不超过 $r$ 且 $r$ 小于 1，尾部不超过第 $N$ 项的绝对值除以 $(1 - r)$。超几何型级数的项比是下标的有理函数， $N$ 与 $r$ 可以严格算出（Johansson 2019）。交错且绝对值单调递减的级数，尾部不超过首个舍去项。各项在区间算术中计算，舍入误差进入包络，与截断界分开累计，沿用"余项小不等于结果已证明"的现有约定。
 - **相消估计**。项的最大值远大于和时发生相消，损失的位数约为二者之比的以 2 为底的对数。求和器据此提高工作精度，或改用不相消的变换式；这与现有"精度不足时提高保护位、仍不足则返回状态"的模型一致。
 - **渐近展开求值器**。渐近级数发散，只能截到最小项附近，可达精度由自变量的大小决定；余项界逐函数给出并限定辐角扇形。精度不够时，先用函数的递推关系把自变量平移到足够大的区域。
 - **递推与连分式求值器**。三项递推有主导解和极小解：向前递推只对主导解稳定；极小解必须向后递推并归一化（Miller 算法），或用连分式求相邻两项之比。例如阶数大于自变量时，第一类 Bessel 函数关于阶是极小解，第二类是主导解。
@@ -298,20 +298,20 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 
 | 部件 | 典型用途 | 误差界的来源 |
 | --- | --- | --- |
-| 级数求和器 | 误差函数、不完全 Γ 函数和 Bessel 函数的小自变量；超几何函数在收敛圆内 | 项比的几何上界，或交错级数的首个舍去项 |
-| 渐近展开求值器 | Γ 的 Stirling 级数；互补误差函数与 Bessel 函数的大自变量 | 逐函数的余项定理，限定辐角扇形 |
-| 递推与连分式求值器 | Bessel 函数关于阶的递推；不完全 Γ 函数的连分式 | 主导解与极小解的理论；连分式的后验界 |
-| 二进制分裂 | pi 等常数；有理点上的指数与超几何级数 | 与级数求和器相同，只是求和的组织方式不同 |
+| 级数求和器 | 误差函数、不完全 $\Gamma$ 函数和 Bessel 函数的小自变量；超几何函数在收敛圆内 | 项比的几何上界，或交错级数的首个舍去项 |
+| 渐近展开求值器 | $\Gamma$ 的 Stirling 级数；互补误差函数与 Bessel 函数的大自变量 | 逐函数的余项定理，限定辐角扇形 |
+| 递推与连分式求值器 | Bessel 函数关于阶的递推；不完全 $\Gamma$ 函数的连分式 | 主导解与极小解的理论；连分式的后验界 |
+| 二进制分裂 | $\pi$ 等常数；有理点上的指数与超几何级数 | 与级数求和器相同，只是求和的组织方式不同 |
 
 外层的精度自适应循环沿用现有的保护位加倍与状态；每个算法另外给出损失位数的预估，用来选择初始保护位，减少重算。
 
-每个函数登记若干"参数区域、算法、误差界"条目，放在 X2 记录的数值求值器槽位。通常小参数用收敛级数，大参数用渐近展开，中间区域用递推、连分式或变换公式。区域选择是确定的，所用算法写入结果；相邻区域必须重叠，以便互相校验。请求内可以缓存 pi 等常数，不设全局缓存。
+每个函数登记若干"参数区域、算法、误差界"条目，放在 X2 记录的数值求值器槽位。通常小参数用收敛级数，大参数用渐近展开，中间区域用递推、连分式或变换公式。区域选择是确定的，所用算法写入结果；相邻区域必须重叠，以便互相校验。请求内可以缓存 $\pi$ 等常数，不设全局缓存。
 
-以正实轴上的 Γ 函数为例，分区如下。
+以正实轴上的 $\Gamma$ 函数为例，分区如下。
 
-- 自变量足够大时，对 log Γ 用 Stirling 渐近级数；自变量为正实数时，余项与首个舍去项同号，绝对值不超过它。
-- 自变量较小时，用 Γ(x) = Γ(x + n) / (x (x + 1) … (x + n - 1)) 把它平移到渐近区；自变量为有理数时分母的乘积用二进制分裂。
-- 负实轴用反射公式 Γ(x) Γ(1 - x) = pi / sin(pi x)；非正整数是极点，返回域错误。
+- 自变量足够大时，对 $\log \Gamma$ 用 Stirling 渐近级数；自变量为正实数时，余项与首个舍去项同号，绝对值不超过它。
+- 自变量较小时，用 $\Gamma(x) = \Gamma(x + n)/(x (x + 1) \cdots (x + n - 1))$ 把它平移到渐近区；自变量为有理数时分母的乘积用二进制分裂。
+- 负实轴用反射公式 $\Gamma(x) \Gamma(1 - x) = \pi/\sin(\pi x)$；非正整数是极点，返回域错误。
 
 **工作内容**
 
@@ -334,7 +334,7 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 **验收方法**
 
 - 包含性：mpmath 与 Arb 的高精度参考值必须落在包络内；同一点在不同精度下的包络必须相交。
-- 函数方程：反射公式、倍元公式和 Wronskian 关系，例如 J_{v+1}(x) Y_v(x) - J_v(x) Y_{v+1}(x) = 2/(pi x)。它们不依赖外部参考。
+- 函数方程：反射公式、倍元公式和 Wronskian 关系，例如 $J_{v+1}(x) Y_v(x) - J_v(x) Y_{v+1}(x) = 2/(\pi x)$。它们不依赖外部参考。
 - 重叠区：两种算法的包络必须相交。
 - 状态：在极点、割线和超大自变量处返回未收敛状态，而不是错误的包络。
 - 预算与取消在求和循环内生效；提高精度不重置预算。
@@ -345,7 +345,7 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 - 分区交界和参数的极端取值（大阶数、接近极点）是错误的集中处。
 - 指数和中间有理数受 `max_integer_bits` 约束，位数够用不代表大指数放得下。
 - 有理端点表示在高精度下的开销可能使部分函数的规模承诺无法兑现，需要实测。
-- 没有全局常数缓存，每个请求都要重算 pi 等常数；其成本要计入规模预期。
+- 没有全局常数缓存，每个请求都要重算 $\pi$ 等常数；其成本要计入规模预期。
 
 ## X4 重写引擎
 
@@ -355,11 +355,11 @@ X1 交付的是系数域的类型族约定、同态图、通用算法接口和�
 
 **现状**
 
-- 源码中没有模式、规则或合一的类型。规范化是构造器里的固定代码：`SymbolicExpression` 的常数折叠、展平、同类项与同底幂合并在 `src/symbolic/normalize.rs`；函数表达式的规则在 `src/functions/builder.rs` 的 `sum`、`product`、`power`、`call` 等方法中。
-- 自动应用的恒等式是有限的一组：精确有理算术、和与积及整数幂的合并、初等函数在零点的值、三角函数在 π/2 整数倍处的值、`exp(log(x))`、实数域的 `log(exp(x))`、实数域的 `sqrt(x^2)=abs(x)`、带符号信息的绝对值。契约写明不展开对数、不合并嵌套的主值幂（`docs/functions.md`、`src/functions/builder.rs`）。
-- 项是 `Arc<Node>`，和与积是展平并排序的多元节点，每个节点缓存节点数、深度与字节数（`src/functions.rs`）。排序使用计费的结构比较，没有全局缓存和驻留表（`docs/architecture.md`）。
+- 源码中没有模式、规则或合一的类型。规范化是构造器里的固定代码：`SymbolicExpression` 的常数折叠、展平、同类项与同底幂合并在 `src/symbolic/normalize.rs`；函数表达式的规则在 `src/symbolic/functions/builder.rs` 的 `sum`、`product`、`power`、`call` 等方法中。
+- 自动应用的恒等式是有限的一组：精确有理算术、和与积及整数幂的合并、初等函数在零点的值、三角函数在 $\pi/2$ 整数倍处的值、 $\exp(\log(x))$、实数域的 $\log(\exp(x))$、实数域的 $\sqrt{x^2} = \lvert x \rvert$、带符号信息的绝对值。契约写明不展开对数、不合并嵌套的主值幂（`docs/features/symbolic/functions.md`、`src/symbolic/functions/builder.rs`）。
+- 项是 `Arc<Node>`，和与积是展平并排序的多元节点，每个节点缓存节点数、深度与字节数（`src/symbolic/functions.rs`）。排序使用计费的结构比较，没有全局缓存和驻留表（`docs/features/symbolic/expressions.md`）。
 - 每个值的定义域条件独立于化简后的项保存，规范化过程累积条件。
-- 积分、极限等规则是手写的匹配分支（如 `src/functions/integration.rs`）。
+- 积分、极限等规则是手写的匹配分支（如 `src/symbolic/functions/integration.rs`）。
 
 **方案对比**
 
@@ -451,10 +451,10 @@ e-graph 在合同闭包下维护项的等价类（Nelson 与 Oppen 1980），等
 **现状**
 
 - `Value` 枚举有 94 个变体，全部是具体的数学对象或结果类型，没有列表、元组、记录、字符串、数组或表（`src/environment.rs`）。它派生 `Clone`、`Debug`、`Eq`、`PartialEq`，没有 `#[non_exhaustive]`；全库只有 `ErrorKind` 标注了该属性（`src/error.rs`）。
-- 类集合的结果是各自的专用类型，如实根表、复根表、Groebner 基、多元除法的商表，通过 `member NAME; FIELD; INDEX...` 以零起始的下标取成员；集合用在标量算术里报 `UnsupportedValue`（`docs/user-functions.md`、`docs/environment.md`）。
+- 类集合的结果是各自的专用类型，如实根表、复根表、Groebner 基、多元除法的商表，通过 `member NAME; FIELD; INDEX...` 以零起始的下标取成员；集合用在标量算术里报 `UnsupportedValue`（`docs/features/environment/user-functions.md`、`docs/features/environment/sessions.md`）。
 - 程序语句只有 `Calculate`、`Return`、`Branch` 三种（`src/environment/user/program.rs`）；契约写明"There are no loops, exceptions, external I/O or session-control statements"。重复只能靠递归，默认深度 32、上限 64，由显式解释器栈调度（`src/environment/user/machine.rs`）。
 - 语句体以源文本保存，执行到时才解析。
-- 限额是逻辑核算：环境绑定数 128、节点数 65,536、字节数 1,048,576；每个活动帧的捕获、参数和局部绑定都计入总量；共享的不可变对象可能被重复计数（`src/context.rs`、`docs/user-functions.md`）。`Limits` 是字段全部公开的结构体。
+- 限额是逻辑核算：环境绑定数 128、节点数 65,536、字节数 1,048,576；每个活动帧的捕获、参数和局部绑定都计入总量；共享的不可变对象可能被重复计数（`src/context.rs`、`docs/features/environment/user-functions.md`）。`Limits` 是字段全部公开的结构体。
 - 稀疏矩阵已有独立的维数、非零元数和字节数上限，是"独立限额"的先例。
 
 **方案对比**
@@ -509,14 +509,14 @@ e-graph 在合同闭包下维护项的等价类（Nelson 与 Oppen 1980），等
 
 - 成本核算与独立重算一致；嵌套深度和各项上限在边界两侧各有用例。
 - 超限返回资源错误，环境绑定与版本不变。
-- N 轮循环至少消耗 N 个工作单位；循环中途取消在有限步内生效。
+- $N$ 轮循环至少消耗 $N$ 个工作单位；循环中途取消在有限步内生效。
 - 迭代器分两次取用与一次取用的结果相同；编号与反编号互逆。
 - 数组的变形与轴置换满足恒等式；形状不符必须报错。
 - 用独立解释器重放同一程序并比较结果。
 
 **风险与陷阱**
 
-- `Value` 成为递归类型后，深层嵌套的析构会递归；需要较小的深度上限或迭代式析构。现有的表达式实现特意避免了递归遍历与递归析构（`docs/architecture.md`）。
+- `Value` 成为递归类型后，深层嵌套的析构会递归；需要较小的深度上限或迭代式析构。现有的表达式实现特意避免了递归遍历与递归析构（`docs/features/core/parsing.md`）。
 - 值不可变，在循环里逐个追加是平方复杂度，应提供批量构造（生成、映射、物化）。
 - 逐元素运算容易滑向隐式广播。
 - 字符串不能成为绕过类型系统传递表达式的通道。
@@ -540,7 +540,7 @@ e-graph 在合同闭包下维护项的等价类（Nelson 与 Oppen 1980），等
 
 - 源码中唯一出现 `f64` 的地方是 `RealBall::from_f64`：把一个有限的 binary64 值精确转成有理数，拒绝 NaN 与无穷（`src/numerical/interval.rs`）。没有任何浮点运算。
 - 区间与包络使用有理端点。非线性求解、优化和初值积分的迭代使用舍入到固定位数的有理数点算术：`src/nonlinear/arithmetic.rs` 的每个运算之后调用 `round_rational` 做最近偶舍入。五种舍入方向由软件实现（`src/numerical.rs`）。
-- 契约把 NaN 与无穷排除在数值域之外（`docs/numerical-evaluation.md`）。
+- 契约把 NaN 与无穷排除在数值域之外（`docs/features/numerics/evaluation.md`）。
 - crate 以 `#![forbid(unsafe_code)]` 和 `unsafe_code = "deny"` 禁止不安全代码；依赖只有三个 `num` 系列包，没有数学库依赖（`src/lib.rs`、`Cargo.toml`）。
 - `docs/architecture.md` 写明不提供后端开关和特定体系结构的实现。
 - 协调仓库 `docs/architecture/interfaces.md` 的 IF-21 把 Rust `std`、libc 与 libm、CPU 特性、浮点环境和后端分派列为 System 与 CAS 等组件之间的协同接口。
@@ -569,27 +569,28 @@ e-graph 在合同闭包下维护项的等价类（Nelson 与 Oppen 1980），等
 
 三个部件分别交付，类型互不相通。
 
-第一个部件是向外舍入的 binary64 区间（拟定 `FloatInterval`），用无误差变换实现，记 fl 为最近偶舍入。
+第一个部件是向外舍入的 binary64 区间（拟定 `FloatInterval`），用无误差变换实现，记 $\mathop{\mathrm{fl}}$ 为最近偶舍入。
 
-```text
-TwoSum(a, b)：
-  s  = fl(a + b)
-  a1 = fl(s - b)
-  b1 = fl(s - a1)
-  e  = fl(fl(a - a1) + fl(b - b1))
-  结论：a + b = s + e 精确成立（不上溢时），共六次浮点运算
+$\mathop{\mathrm{TwoSum}}(a, b)$：
 
-TwoProduct(a, b)：
-  p = fl(a * b)
-  e = fma(a, b, -p)
-  结论：a * b = p + e 精确成立（不下溢时）
+- $s = \mathop{\mathrm{fl}}(a + b)$
+- $a_1 = \mathop{\mathrm{fl}}(s - b)$
+- $b_1 = \mathop{\mathrm{fl}}(s - a_1)$
+- $e = \mathop{\mathrm{fl}}(\mathop{\mathrm{fl}}(a - a_1) + \mathop{\mathrm{fl}}(b - b_1))$
+- 结论： $a + b = s + e$ 精确成立（不上溢时），共六次浮点运算
+
+$\mathop{\mathrm{TwoProduct}}(a, b)$：
+
+- $p = \mathop{\mathrm{fl}}(a \cdot b)$
+- $e = \mathop{\mathrm{fma}}(a, b, -p)$
+- 结论： $a \cdot b = p + e$ 精确成立（不下溢时）
 
 向外舍入：
-  下端点 = s（e >= 0 时）或 s 的前驱（e < 0 时）
-  上端点 = s（e <= 0 时）或 s 的后继（e > 0 时）
-```
 
-e 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍入的结果相同。除法与平方根用融合乘加算出余量 a - q * b 与 a - s * s，由其符号判定。下溢时乘积的变换不再精确，要额外外扩一个最小次正规数；上溢时端点为无穷，区间类型要定义无界端点或返回状态。没有硬件融合乘加的目标退回"外扩一个末位单位"。这些都是安全代码，不改变浮点环境。
+- 下端点为 $s$（ $e \ge 0$ 时）或 $s$ 的前驱（ $e \lt 0$ 时）
+- 上端点为 $s$（ $e \le 0$ 时）或 $s$ 的后继（ $e \gt 0$ 时）
+
+$e$ 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍入的结果相同。除法与平方根用融合乘加算出余量 $a - q \cdot b$ 与 $a - s \cdot s$，由其符号判定。下溢时乘积的变换不再精确，要额外外扩一个最小次正规数；上溢时端点为无穷，区间类型要定义无界端点或返回状态。没有硬件融合乘加的目标退回"外扩一个末位单位"。这些都是安全代码，不改变浮点环境。
 
 第二个部件是可重现的基本函数。自带实现并给出以末位单位计的误差界，区间版本按该界外扩。理由有三层。
 
@@ -624,7 +625,7 @@ e 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍
 
 **验收方法**
 
-- 无误差变换：对随机输入和构造输入，用有理算术验证 s + e 与 p + e 精确等于真值。
+- 无误差变换：对随机输入和构造输入，用有理算术验证 $s + e$ 与 $p + e$ 精确等于真值。
 - 包含性：`FloatInterval` 每个运算的结果包含有理算术的精确结果，覆盖次正规数、上溢、相消和带符号零。
 - 基本函数：误差不超过声明的末位单位数，基准取自现有区间内核，包含已知的难舍入情形。
 - 可重现：同一输入在各主机平台与目标设备上输出相同的位模式。
@@ -649,11 +650,11 @@ e 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍
 
 - 源码中没有序列化：没有 serde，没有到字节的转换，也没有任何类型派生 `Hash`；`Value` 只派生 `Clone`、`Debug`、`Eq`、`PartialEq`（`src/environment.rs`）。
 - 环境的内部编码是 `src/environment/encode.rs` 的 `Arena`：把绑定值直接构造成私有的后序表达式节点，以便在标量表达式中复用。它只接受有理数、符号表达式、多项式、两种分解、有理函数、部分分式、无条件且取有理值的函数值和取有理值的实代数数，其余变体一律报错。
-- `docs/environment.md` 写明"The private encoding is not a serialization API"，并说明重算后条件可能出现冗余条目。它不是字节格式，会丢失类型（分解被编码成乘积），也不规范。
-- 契约多处声明显示不是序列化（`docs/functions.md`、`docs/matrix-domains.md`、`docs/architecture.md`）。`docs/architecture.md` 还写明 `Rational` 是 `BigRational` 的重导出，发布跨进程 ABI 之前必须先定义自己的表示。
+- `docs/features/environment/sessions.md` 写明"The private encoding is not a serialization API"，并说明重算后条件可能出现冗余条目。它不是字节格式，会丢失类型（分解被编码成乘积），也不规范。
+- 契约多处声明显示不是序列化（`docs/features/symbolic/functions.md`、`docs/features/linear-algebra/matrix-domains.md`、`docs/architecture.md`）。`docs/architecture.md` 还写明 `Rational` 是 `BigRational` 的重导出，发布跨进程 ABI 之前必须先定义自己的表示。
 - 值内部有共享指针：函数表达式的项、环句柄、数域句柄、用户函数都是 `Arc`。数域相容性的指针比较只是快路径，其后有结构比较，所以语义不依赖地址。
-- 多数类型已有规范形：既约的有理数、只存非零系数的有序映射、排序的和与积。例外是代数数与根：`RealRoot` 由定义多项式加隔离区间组成，源码注释写明相等是包含隔离区间在内的结构相等（`src/real_roots.rs`），细化区间后值不变而结构改变。
-- 环境版本是单个环境内的 `u64` 计数器，不是全局标识（`docs/environment.md`）。
+- 多数类型已有规范形：既约的有理数、只存非零系数的有序映射、排序的和与积。例外是代数数与根：`RealRoot` 由定义多项式加隔离区间组成，源码注释写明相等是包含隔离区间在内的结构相等（`src/equations/real_roots.rs`），细化区间后值不变而结构改变。
+- 环境版本是单个环境内的 `u64` 计数器，不是全局标识（`docs/features/environment/sessions.md`）。
 
 **方案对比**
 
@@ -772,9 +773,9 @@ e 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍
 - `docs/numerical-backends.md` 写明：实现是可移植 Rust，没有汇编后端和运行时后端选择；`Rational` 是 `BigRational` 的别名，替换表示需要专门的接口决定；`num-bigint` 的机器字布局是私有的，后端必须经上游支持的接入点或自有表示。
 - 同一文档规定了采用汇编之前的门槛：某个原语在两个相邻规模上都占叶子采样的一成以上才值得实验，并要满足数学与回退、内存、处理器与编译器、ABI、抢占和端到端六类要求；底层原语变化后要重新标定算法的切换阈值。
 - 依赖内部的算法读自锁定版本的依赖源码，它不属于本库的契约：乘法按操作数长度依次使用长乘法、Karatsuba 和 Toom-3，两个分界是 32 个和 256 个机器字；除法是 Knuth 的算法 D，操作数较大时用 Burnikel–Ziegler 递归除法；GCD 是 Stein 的二进制算法。没有基于 FFT 的乘法，也没有半 GCD。
-- 本库自己的多项式算法都是经典算法。`Polynomial::multiply` 是对两个稀疏系数映射的双重循环（`src/polynomial.rs`）；GCD 是 Q 上的 Euclid 算法（`src/polynomial/algorithms.rs`）；素域多项式乘法是双重循环（`src/factorization/finite.rs`）。分解使用线性 Hensel 提升和穷举重组，契约把二次提升与格重组列为可能的优化（`docs/factorization.md`）；多元分解是 Kronecker 代换加穷举重组的参考算法（`docs/multivariate.md`）。
-- 模方法只出现在分解中；没有多模加中国剩余的 GCD、结式或行列式，也没有有理重建。行列式有一个无分式的整数 Bareiss 内核（`src/matrix/elimination/integer.rs`）。
-- 默认限额是整数 4,096 位、多项式次数 256、项数 257（`src/context.rs`）。4,096 位在 64 位目标上是 64 个机器字，够不到依赖中 Toom-3 的分界。整数工具按两个操作数机器字数的乘积计费（`src/integer.rs`）。
+- 本库自己的多项式算法都是经典算法。`Polynomial::multiply` 是对两个稀疏系数映射的双重循环（`src/algebra/polynomial.rs`）；GCD 是 $\mathbb{Q}$ 上的 Euclid 算法（`src/algebra/polynomial/algorithms.rs`）；素域多项式乘法是双重循环（`src/algebra/factorization/finite.rs`）。分解使用线性 Hensel 提升和穷举重组，契约把二次提升与格重组列为可能的优化（`docs/features/algebra/factorization.md`）；多元分解是 Kronecker 代换加穷举重组的参考算法（`docs/features/algebra/multivariate.md`）。
+- 模方法只出现在分解中；没有多模加中国剩余的 GCD、结式或行列式，也没有有理重建。行列式有一个无分式的整数 Bareiss 内核（`src/linear_algebra/matrix/elimination/integer.rs`）。
+- 默认限额是整数 4,096 位、多项式次数 256、项数 257（`src/context.rs`）。4,096 位在 64 位目标上是 64 个机器字，够不到依赖中 Toom-3 的分界。整数工具按两个操作数机器字数的乘积计费（`src/algebra/integer.rs`）。
 
 所以整数乘法在依赖内已经是次二次的。缺少的是拟线性的整数乘法、次二次的整数 GCD，以及多项式层面的全部快速算法、多模方法和有理重建。在默认限额下这些算法很少有机会生效，X8 的价值与"大规模情形"提高限额绑定在一起。
 
@@ -804,7 +805,7 @@ e 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍
 
 1. 依赖功能的规模画像：A、C、F、G 的大规模用例实际产生多大的整数与多项式。
 2. 机器字素域算术、多个模数的中国剩余、带唯一性条件和验证的有理重建。
-3. 多模方法：Z 与 Q 上多项式的 GCD、结式、行列式和线性方程组的 p 进提升，含坏素数处理与最终验证。
+3. 多模方法： $\mathbb{Z}$ 与 $\mathbb{Q}$ 上多项式的 GCD、结式、行列式和线性方程组的 $p$ 进提升，含坏素数处理与最终验证。
 4. 稠密多项式乘法（Karatsuba、Kronecker 代换、数论变换），基于 Newton 迭代的除法，半 GCD。
 5. 稀疏多项式乘除的堆算法。
 6. 整数层：按门槛评估 FFT 乘法、次二次 GCD 和分治的进制转换。
@@ -816,9 +817,9 @@ e 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍
 
 **理论基础**
 
-设 M(n) 为 n 位整数乘法的代价。Karatsuba 是 n 的约 1.585 次方，Toom-3 是约 1.465 次方，Schönhage–Strassen 是 n log n log log n 量级。除法经 Newton 迭代化为常数次乘法；GCD 经半 GCD 化为 M(n) log n 量级（Möller 2008）；进制转换同样可以化为乘法。多项式乘法可以用 Kronecker 代换归约为整数乘法，或在含足够高阶单位根的素域上用数论变换；多点求值与插值用子乘积树。
+设 $M(n)$ 为 $n$ 位整数乘法的代价。Karatsuba 是 $n$ 的约 1.585 次方，Toom-3 是约 1.465 次方，Schönhage–Strassen 是 $n \log n \log \log n$ 量级。除法经 Newton 迭代化为常数次乘法；GCD 经半 GCD 化为 $M(n) \log n$ 量级（Möller 2008）；进制转换同样可以化为乘法。多项式乘法可以用 Kronecker 代换归约为整数乘法，或在含足够高阶单位根的素域上用数论变换；多点求值与插值用子乘积树。
 
-模方法在若干素数下计算像，再用中国剩余定理合成；所需素数的个数由 Hadamard 型或 Mignotte 型的系数界决定。有理重建用半程的扩展 Euclid 算法，从模 m 的像恢复分子与分母；当分子界与分母界之积的两倍小于 m 时，满足界的解至多一个（Wang 1981；Wang、Guy 与 Davenport 1982）。线性方程组的 p 进提升见 Dixon 1982。稀疏多项式的堆算法见 Johnson 1974、Monagan 与 Pearce 2011。
+模方法在若干素数下计算像，再用中国剩余定理合成；所需素数的个数由 Hadamard 型或 Mignotte 型的系数界决定。有理重建用半程的扩展 Euclid 算法，从模 $m$ 的像恢复分子与分母；当分子界与分母界之积的两倍小于 $m$ 时，满足界的解至多一个（Wang 1981；Wang、Guy 与 Davenport 1982）。线性方程组的 $p$ 进提升见 Dixon 1982。稀疏多项式的堆算法见 Johnson 1974、Monagan 与 Pearce 2011。
 
 这些算法都只在超过某个规模之后才更快，交叉点随平台变化。总论见 Brent 与 Zimmermann 2010、von zur Gathen 与 Gerhard。
 
@@ -835,7 +836,7 @@ e 的符号说明最近舍入的结果偏向哪一侧，所以端点与定向舍
 - 阈值随平台变化，主机上的交叉点不能用于设备。
 - 只在大规模触发的路径测试覆盖少，必须能在测试中强制走到。
 - 省略最终验证会把概率结果当成精确结果。
-- 大整数的单次运算不可中断（`docs/factorization.md` 已声明这一限制），操作数越大取消延迟越长。
+- 大整数的单次运算不可中断（`docs/features/core/context.md` 已声明这一限制），操作数越大取消延迟越长。
 - FFT 与 Toom 类算法需要更多临时存储，逻辑核算要跟上。
 - 依赖升级可能改变其内部阈值，契约要求这类变更单独做受控对比。
 

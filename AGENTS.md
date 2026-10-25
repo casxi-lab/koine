@@ -3,12 +3,13 @@
 - 开始/续作先读 [工作区](progress/WORKSPACE.md)、[仓库责任](docs/governance/repositories.md) 及相关项目页/计划；修改前核对 Git 根目录、分支、HEAD 和未提交改动，保留已有工作。
 - `Calculator/` 是独立仓库的父目录；build 只协调目标、架构、接口、计划与证据引用，实现/测试/夹具/原始产物留在组件仓库。不要预建未开始的空仓库或 Project。
 - 信息归属与提交规则以 [CONTRIBUTING](CONTRIBUTING.md) 为准；每类事实只维护一个权威位置。当前状态不复制进架构、ADR、README 或 WORKSPACE。
-- 层级与编号遵循 [跟踪约定](docs/governance/tracking.md)：CAP 是需求、R 是跨项目阶段，System 功能/独立验证里程碑分别使用 M/V，CAS 功能/性能分别使用 F/P；Task 写完整前缀如 `system/M05/T05`、`system/V00/T03`、`cas/F10/T00`、`cas/P04/T02`；旧编号按 [System 迁移表](plans/id-migration.md) 与 [CAS 迁移表](plans/cas-id-migration.md) 理解，不重写历史证据。
+- 层级与编号遵循 [跟踪约定](docs/governance/tracking.md)：CAP 是需求、R 是跨项目阶段，System 功能/独立验证里程碑分别使用 M/V，CAS 自 0.5 起按版本阶段编号，如 `cas/0.5/F00`（功能）、`cas/0.5/V00`（形式化验证），0.4 及以前的 F/P 编号已归档；Task 写完整前缀如 `system/M05/T05`、`system/V00/T03`、`cas/0.5/F00/T00`；旧编号按 [System 迁移表](plans/id-migration.md) 与 [CAS 迁移表](plans/cas-id-migration.md) 理解，不重写历史证据。
 - 设计采用自研 Rust/AArch64 微内核，EL1 只保留保护/调度/通信机制；普通驱动、VFS、通用装载器在 EL0。Pi 5 临时 EL1 bring-up 与用户态驱动验收分开，CPU 保护与 DMA 隔离分开。
 - CAS 数学核心和 UI 按普通 Rust `std` 用户程序开发；内核 `no_std`。Rust/C/C++/Go 标准库与完整 POSIX/GNU/Linux 兼容、shell、动态库/插件、网络/TLS、桌面框架和 Lean/Lake 均属必需目标，具体约束见 [ADR-0007](docs/decisions/0007-userspace-standard-libraries.md)。
 - 完整 CPython 生态及本地形式化编译/运行/检查为必需功能；MicroPython 不能替代 CPython 生态，版本待定不表示目标可选，SDK/mock、主机预编译或 checker-only 不代替完整链路。稳定 ABI 需经过真实运行时门。
 - 内核形式化是主要工程目标，按独立编号的 V 系列与功能路线并行推进；随 System 进展持续推进相关证明，并为新的独立验收范围增加后续 V 里程碑，遵循 [形式化契约](docs/architecture/kernel-formal-verification.md) 与 [ADR-0008](docs/decisions/0008-kernel-formal-verification.md)。已覆盖实现变更需重验实际源码精化；模型、测试、并发与机器层结论分别记录，应用侧 Lean/Lake 运行能力另验。
 - 新增/修改内核行为按 [证明驱动开发规范](docs/governance/proof-development.md) 从提案与独立规格开始；使用 [功能提案模板](templates/feature-proposal.md)，将实际入口、required 义务、依赖及 M/V 联合验收绑定。Lean 4 + Charon/Aeneas 为实现精化主线，Verus 对照只保留历史证据。发现违反既定需求的实现缺陷应修复生产 Rust 并重证影响闭包；工具问题修工具，不能弱化规格。遗留未证明范围、实验与正式验收分开，CI/远端门只记录实际部署结果。
+- CAS 地基组件的需求、规格设计、证明路径与契约以 casxi-cas 的 `docs/domains/` 为唯一来源；本仓库的 CAS 提案只作记录（ID、版本、差异、审查结论与任务映射），研究文档是背景，见 [CAS 证明驱动开发规范](docs/governance/cas-proof-development.md)。
 - SMP 与实际应用并行必须交付，见 [多核契约](docs/architecture/multicore.md)。新增状态声明并发所有权，跨核总预算、取消和回收不得沿用本核关 IRQ 假设；真实 1/2/4 核收益与满载交互共同验收。
 - 内核、标准库、CAS、服务、UI 与整机遵循 [协同设计](docs/architecture/cas-system-codesign.md)，核对总额度、嵌套并行、版本、所有权与取消；热点汇编以正确性和完整负载实测准入。
 - 先模拟再验新硬件范围。主机、交叉构建、QEMU、真机、真实 GUI、电气/PCB 和装配结论独立；工作状态与 PASS/QUALIFIED/FAILED/NOT RUN 分开，保留失败与未覆盖范围。
@@ -18,5 +19,6 @@
 - 仓库记录先行；当前任务授权 Linear 同步时遵循 [同步规则](docs/governance/linear.md)，回读完整分页并登记，不把本地重排说成远程已同步。
 - 新仓以 `main` 初始化，采用英文 Conventional Commits、72 字符标题及本地提交钩子，不改全局配置，不重写正常历史。不由规划自动触发采购、远程创建、发布或写卡。
 - 当前 checkpoint 经适用集成验证后先合并并推送；此操作不表示审计结案。后续内核按具体功能推进，只以前置核实直接相关审计为门槛；M07/T00、M14/T00 完整生态审计并行推进并保持未完成。M08/T00 已关闭的本地源范围遇合并新增或修改实现时须复核，执行顺序以 [System 计划](plans/system.md#本阶段收敛与关闭检查) 为准。
+- 文档中的数学式用 LaTeX（行内 `$...$`、独立公式用 `math` 围栏），代码格式只留给输入语法、程序输出与代码项，规则见 [CONTRIBUTING](CONTRIBUTING.md#数学式)。
 - 文档变更运行 `.venv/bin/python scripts/check-docs.py` 与 `git diff --check`；变更提交钩子才重测其有效、非法和边界标题。
 - System 本阶段每批新进展完成适用验证后先提交并推送，再推进其他目标；未完成的审计、形式化或目标运行范围须保留明确状态。

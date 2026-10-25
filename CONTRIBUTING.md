@@ -9,9 +9,10 @@
 | 信息 | 唯一维护位置 | 其他文件怎么引用 |
 | --- | --- | --- |
 | 最终需求与范围 | `docs/product/capabilities.md` | 使用 CAP 编号与链接，不复制完整能力目录 |
-| 技术语义、约束与验收方法 | `docs/architecture/` 对应专题 | 接口页做索引，计划引用契约，不重复技术正文 |
+| 技术语义、约束与验收方法 | `docs/architecture/` 对应专题；CAS 组件语义以 casxi-cas `docs/domains/` 为准 | 接口页做索引，计划引用契约，不重复技术正文 |
 | 为什么采纳/替代一个方向 | `docs/decisions/` | ADR 保留日期和替代关系，当前执行结果另读项目页 |
-| 功能提案与需求追踪 | `docs/proposals/`；执行登记在对应实现仓库 | 使用稳定提案/需求 ID，引用 M/V 与真实入口/义务，不复制项目状态 |
+| System 功能提案与需求追踪 | `docs/proposals/`；执行登记在对应实现仓库 | 使用稳定提案/需求 ID，引用 M/V 与真实入口/义务，不复制项目状态 |
+| CAS 提案记录 | `docs/proposals/cas-*.md`；需求、规格、证明路径与契约在 casxi-cas `docs/domains/` | 只记提案 ID、版本、差异、审查结论与任务映射，不复制需求与规格正文 |
 | 仓库/版本/跟踪规则 | `docs/governance/` | AGENTS 只给约束摘要与入口 |
 | 做什么、依赖什么、何时算完成 | `plans/` | 不填写当前 PASS 数量或不断追加检查点 |
 | 现在完成到哪里 | `progress/projects/` 的项目或主线页 | CAS 的 F/P 各自维护，项目页仅聚合入口和版本位置；总览仅聚合项目/R 阶段，WORKSPACE 只定位本地 checkout |
@@ -19,6 +20,21 @@
 | 外部 ID 与最近同步 | `progress/linear.md` | 旧同步回读归历史，未同步的本地安排明确标注 |
 
 先找到已有的权威专题再补充；同一事实不再追加到多个文件。移动内容后更新所有内部引用；新增文件必须从入口链可达，未来任务不预建空记录。过长的历史按技术主题拆分，原日期/编号/提交/制品身份及限制保持。
+
+## 数学式
+
+本仓库和各实现仓库的 Markdown 文档用 LaTeX 书写数学式，由 GitHub 与编辑器渲染，不用普通文本或代码格式写公式。实现仓库在自己的英文约定中写明同一规则，casxi-cas 见其 `docs/conventions/documentation.md`，记号表以该文件为准。Rust 文档注释仍用普通文本，因为 rustdoc 不渲染 LaTeX。
+
+- **公式与代码的分界**：公式、恒等式、不等式与误差界、条件、集合与区间、复杂度，以及正文提到的变量、常数和数学对象用 LaTeX。用户输入的语法、命令行与交互环境的输入输出、程序输出、Rust 项、标识符、文件路径和选项值仍用代码格式。说明解析器接受什么时引用输入代码，说明数学值时用 LaTeX，例如 `solve(x^2 = 2, x)` 返回 $\pm\sqrt{2}$。会话记录等原样输入输出继续放在代码块中。
+- **行内公式**：写作 `$...$`，在同一行内写完。开头的 `$` 前是空格、半角 `(` 或行首；`$` 内侧不留空格；结尾的 `$` 后不紧跟字母、数字或 `_`；公式以 `)` 结尾时，后面也不紧跟 `)`。
+- **中文排版**：行内公式与中文之间加空格。公式紧跟中文标点（如 `，`、`：`、`（`）时，在标点后加一个空格，否则 GitHub 不识别开头的 `$`；结尾的 `$` 后可以直接接中文标点。
+- **独立公式**：用信息串为 `math` 的代码围栏书写较长、多行或对齐的公式和矩阵，`\begin{pmatrix}` 等环境只出现在这里，不使用 `$$`。`math` 围栏不放在列表项内，否则 GitHub 可能把它显示为代码；先结束列表。
+- **行内内容**：GitHub 先在 `$...$` 内执行 Markdown 转义与强调，所以行内公式不含反斜杠加 ASCII 标点（如 `\{`、`\,`、`\\`），不含 `* | < > & ~`，只用 ASCII 字符。依次改写为 `\lbrace`、`\rbrace`、`\thinspace`、`\ast`、`\lt`、`\gt`、`\le`、`\ge`、`\sim`、`\lvert x \rvert`、`\lVert v \rVert`、`\mid`；希腊字母和符号用 `\pi`、`\Gamma` 等命令，中文说明写在公式外。`math` 围栏内只要求 ASCII。
+- **下标与强调**：GitHub 还会跨公式配对同一段落中的下划线。跟在 `}`、`)` 或 `]` 后的 `_`（如 `\mathbb{F}_p`、`(x)_k`）会开始强调，后面位于 `{` 或 `\` 前的 `_`（如 `a_{ij}`）会结束强调。同一段落两者都有时，前者去掉括号写作 `\mathbb F_p`、`\hat x_i`，或把下标提前写作 `y_i^{\mathrm{new}}`。
+- **位置**：标题和链接文字不含公式，以免锚点和链接改变。正文中的字面美元符号放在代码格式中。
+- **GitHub 渲染器**：GitHub 拒绝部分宏，包括 `\operatorname`、`\phantom`、`\unicode` 与 `\DeclareMathOperator`，也不加载 `newcommand`、`html`、`bbox`、`require` 扩展；非标准函数名写作 `\mathop{\mathrm{lc}}(f)`，后接上下标或撇号时加 `\nolimits`。每份文档的公式按每个公式 1、每个 `{` 1 计数，累计超过 2000 后其余公式不再渲染，单个公式超过 1000 个 `{` 也不渲染；超出时拆分文档。
+
+`scripts/check-docs.py` 检查分隔符、字符、下标、位置与渲染器规则，逻辑在 `scripts/check_math.py`；它不能识别仍以普通文本或代码格式书写的公式，这由审阅发现。`progress/history/`、`progress/archive/` 与 `plans/archive/` 中已有的记录不为改写记号而修改，新写的记录遵循本节。
 
 ## 证明驱动的功能开发
 
@@ -98,7 +114,7 @@ git config --local --get core.hooksPath
 
 ## 提交前检查
 
-1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。
+1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。
 2. 在本仓库运行 `git diff --check`；暂存后运行 `git diff --cached --check`。
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。
