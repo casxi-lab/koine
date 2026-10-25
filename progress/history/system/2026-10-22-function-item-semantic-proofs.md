@@ -195,3 +195,16 @@ Aeneas 已实际尝试构建，失败不能标为 NOT RUN。完整 stderr 唯一
 独立只读终态审查为 `COMPLETE_FAILED_POSITIVE_COLLECTION_NO_CONTROL_COVERAGE`：13 项检查、172 个绑定匹配，摘要 `20261023-function-item-captures-source-audit-independent-review-01/summary.json` 为 `437d809747e0ddcfab84bd0d704af02e1f69b82c8c7e0ae8f5ecb8a01a79527b`。根判定 `20261023-function-item-captures-source-audit-root-verdict-01.json` 为 `b7d4c25625e8c821e6b3c9e47839a74422882ad63e9c0dabe26557f37c3b04cc`。上述复核与判定保存在 system 的 `artifacts/formal/tool-candidates/`；原收据、冻结审查器及反控不修改。
 
 静态定位到 Charon 的 `Attribute::Builtin(TrackCaller(Span))`：新旧 LLBC 各有八处合法 `item_meta.attr_info.attributes[i].Builtin.TrackCaller` 属性，首处为 fun14；审查器只对字段名 span/generated_from_span 选择 span 域，遗漏该显式类型位置。后续需按真实 Rust 序列化定义补全精确属性位置的解码与反控，不能对任意同名字段或任意 Untagged 放行。修复及实际重验尚未完成。本批没有调用 Charon、Aeneas、Lean 或安装 validator，没有新语义定理、工具资格、生产 Rust、QEMU 或 Pi 5 验收；65 条工具夹具定理与 M08 的全部未完成义务保持原边界。
+
+
+## 捕获来源审查正控的合成局部位置拒绝
+
+2026-10-25，按真实属性类型位置补全 TrackCaller Span 解码后，运行第二批 Python-only 来源审查；上一批属性拒绝及冻结产物保持不变。使用独立静态审阅过的 source03 和新增四项属性反控；本次完整执行配方由根审查，未声称重新取得一次独立完整配方审查。冻结方案 `artifacts/formal/tool-candidates/20261025-function-item-captures-source-audit-plan-01/` 的 driver 为 `ef4826464dea334c82bb9bf6a7e66450e388b73022b180c749b023aedcc56c3b`，manifest 为 `c51ff671450e03d2686a9c5a120fa80e854f69c7d64204f960eea9e5b0c6d071`，root-freeze 为 `3f183aecedc5432b3b6ef1c5617180ae80c29c72997bc78512b22fc5e711c1c1`。106 个冻结成员、189 个输入绑定及 42 项计划观察均已回读。
+
+父进程实际 exit 1。收据 `work/function-item-captures-source-audit-20261025-01/receipt.json` 为 `02962d9941f2b51e27e42437faf30938c76a28b63df0a155eb6f43ea062f8eb4`；三个完成标志及输入后置匹配均 true，errors 为空。原始与重新编码 JSON 两个正控均实际 exit 3，stderr 为空，精确返回 `ValueError: local span outside embedded bytes`；无超时或中断。38 项逻辑反控及两项 helper 观察全部为 `NOT_RUN_POSITIVE_FAILED`，没有正控成功比较或反控通过。根重新核对 189 个输入的身份和摘要、四份原始流及两个私有副本；副本前置保障为 worker 内摘要门，不追认一份不存在的复制前 stat 记录。
+
+独立只读终态与来源复核核对 16 个绑定，确认两个失败及直接生成来源；该限定复核不冒充完整 189 项独立审计。归档 `20261025-function-item-captures-source-audit-independent-review-01/summary.json` 为 `a64e29da4860dc2a970b16a2b727bdf1b62f0d2e94569d7a1178035dba621278`。新旧 LLBC 中实际 call_mut 的 local2 均为 tupled_args，使用精确 file0／起止 0:0／无 generated_from_span 的合成位置；直接来源为 translate_closures.rs 的 tuple 参数插入，经 Locals::new_var 调用 Span::dummy。普通源码位置继续要求合法行号和字节范围。
+
+已准备 source04，仅承认完整局部变量形状和精确合成位置，并要求该位置唯一归属于真实根闭包图解析得到的 mut_fun；保留完整历史函数体及最终全图比较。独立静态审查结论为 NO STATIC BLOCKER，11 个成员和 69 个外部绑定匹配；归档 `20261025-function-item-captures-dummy-span-static-review-04/summary.json` 为 `a0fad9abdfb179519d6b85d313802c2cd2bae42bcdf62a1af19df8410627214f`。未导入或执行新审查器，正控与针对合成位置的反控仍待运行。候选源码保存在 `20261025-function-item-captures-specialized-source-audit-04/`，source SHA256 为 `64aec73b18440248c03f0eef484647318411366510003854b17b75cd09c90030`。
+
+根判定 `20261025-function-item-captures-source-audit-root-verdict-01.json` 为 `c233a0aebbd7d83a24602f46ce960de1153ffcd3a1363847ffc3b474204337f1`；上述归档均在 system 的 `artifacts/formal/tool-candidates/`。本批仅接受完整失败证据、来源定位及限定静态审查，没有新增 Charon／Aeneas／Lean 执行、语义定理、工具资格、生产 Rust、QEMU 或 Pi 5 验收。65 条工具夹具定理、15 项父义务及六个激活子依赖的原边界保持，M08 未完成。
