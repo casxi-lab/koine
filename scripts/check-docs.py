@@ -10,7 +10,10 @@ import re
 import sys
 from urllib.parse import unquote, urlsplit
 
+from check_cas_records import validate_cas_records
+from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
+from check_math import check_math
 
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__"}
@@ -89,6 +92,8 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
     errors: list[str] = []
     files = sorted(path for path in root.rglob("*.md") if not IGNORED.intersection(path.relative_to(root).parts))
     docs = {path.resolve(): prose(path.read_text(), path.relative_to(root), errors) for path in files}
+    for path in files:
+        errors.extend(f"{path.relative_to(root)}:{number}: {message}" for number, message in check_math(path.read_text()))
     anchor_index = {path: anchors(body) for path, body in docs.items()}
     graph: dict[Path, set[Path]] = {path: set() for path in docs}
     link_count = anchor_count = 0
@@ -242,10 +247,14 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
 
     cas_errors, cas_counts = validate_cas_tracks(root, docs)
     errors.extend(cas_errors)
+    stage_errors, stage_counts = validate_cas_stages(root, docs)
+    errors.extend(stage_errors)
+    record_errors, record_counts = validate_cas_records(root, docs)
+    errors.extend(record_errors)
     return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count,
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
-                    **cas_counts}
+                    **cas_counts, **stage_counts, **record_counts}
 
 
 def main() -> int:

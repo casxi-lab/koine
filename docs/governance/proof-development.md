@@ -58,3 +58,5 @@
 [固定共享线程真实故障提案](../proposals/shared-thread-fault.md) 将真实 EL0 abort、精确兄弟停止、原预算结算及一次共享退休连接到独立的 OPEN 实际入口义务；与取消实验分别保留有限运行边界。
 
 [SYS-ACT-001：激活准入修复与独立规格采纳](../proposals/activation-admission.md) 采纳既有 owner／原始 CPU 检查语义，分别保留两个实际入口的全域精化、旧／新兼容及调用闭包义务；旧 OW-13 原件和未完成的正式准入边界不变。
+
+[共享线程组停止提案](../proposals/shared-group-stop.md) 将整组故障/取消的真实捕获、预算和回收纳入独立功能契约。

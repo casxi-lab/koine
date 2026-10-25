@@ -1,12 +1,12 @@
-"""Regression checks for CAS migration, separate ownership, and scoped results."""
+"""Regression checks for the archived CAS feature/performance tracks, aliases and scoped results."""
 from pathlib import Path
 import unittest
 
 from check_cas_tracks import validate_cas_tracks
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ('plans/cas-features.md', 'plans/cas-performance.md',
-         'progress/projects/cas-features.md', 'progress/projects/cas-performance.md',
+FILES = ('plans/archive/cas-features.md', 'plans/archive/cas-performance.md',
+         'progress/archive/cas-features.md', 'progress/archive/cas-performance.md',
          'plans/cas-id-migration.md', 'plans/cas-versions.md')
 
 
@@ -83,6 +83,7 @@ class CasTracks(unittest.TestCase):
         self.replace(FILES[5], '| 0.2.x |', '| 0.10.x |')
         self.replace(FILES[5], '| 0.3.x |', '| 0.11.x |')
         self.replace(FILES[5], '| 0.4.x |', '| 0.12.x |')
+        self.replace(FILES[5], '| 0.5.x |', '| 0.13.x |')
         self.assertEqual(self.errors(), [])
         self.replace(FILES[5], '| 0.10.x |', '| 0.8.x |')
         self.assertTrue(any('numerically increasing' in error for error in self.errors()))
@@ -90,6 +91,16 @@ class CasTracks(unittest.TestCase):
     def test_invalid_identifier(self):
         self.replace(FILES[0], '| cas/F00/T00 |', '| cas/F00/T0 |')
         self.assertTrue(any('invalid CAS ID' in error for error in self.errors()))
+
+    def test_renumbered_ids_stay_known(self):
+        self.docs[ROOT / FILES[5]] += '\nHistorical cas/F45 and cas/V03\n'
+        self.assertEqual(self.errors(), [])
+
+    def test_renumbered_id_cannot_be_redefined(self):
+        path = ROOT / FILES[0]
+        row = next(line for line in self.docs[path].splitlines() if line.startswith('| cas/F40 |'))
+        self.docs[path] += '\n' + row.replace('cas/F40', 'cas/F41') + '\n'
+        self.assertTrue(any('renumbered ID cas/F41 is still defined' in error for error in self.errors()))
 
     def test_invalid_status(self):
         self.replace(FILES[2], '| cas/F00 | COMPLETE | PASS |', '| cas/F00 | FINISHED | PASS |')

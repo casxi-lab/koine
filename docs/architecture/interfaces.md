@@ -28,7 +28,7 @@ IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不�
 | IF-18 启动与恢复 | system / 各服务 | BootInfo/root 授权、EL0 装载、服务依赖/epoch、死亡/重启、幂等及结果未知、Job/文档恢复边界 | system/M05/T09、system/M06/T00 |
 | IF-19 设备与共享缓冲 | system / hardware / ui / 各后端 | MMIO/IRQ 白名单、DMA/复位域、共享队列封存/消费/归还、缓存/TLB 与回收屏障 | system/M05/T07、system/M05/T10；system/M06/T03；首次 DMA 前 |
 | IF-20 性能证据 | system / 各服务 / hardware / mechanical | 同核 call/reply/往返与异步送达/完成分开；输入→Job→呈现关联追踪、取消各阶段、1/2/4 核、工作集/复制/锁等待、持续热/能耗及测量环境 | system/M05/T11、system/M08/T06、system/M14/T07；R05/R06 |
-| IF-21 用户态标准库/工具链 | system / cas / ui / 各应用 | Rust `std`、libc/libm、C++ 库/ABI runtime；target/CPU 特性/CRT/TLS、sysroot、文件/线程/可靠等待语义、FFI/汇编 ABI/所有权/OOM/浮点环境、后端分派与兼容矩阵 | system/M07；适用机制/服务见依赖 |
+| IF-21 用户态标准库/工具链 | system / cas / ui / 各应用 | Rust `std`、libc/libm、C++ 库/ABI runtime；target/CPU 特性/CRT/TLS、sysroot、文件/线程/可靠等待语义、FFI/汇编 ABI/所有权/OOM/浮点环境、后端分派与兼容矩阵；CAS binary64 浮点环境需求见 [协同设计](cas-system-codesign.md#binary64-浮点环境if-21)（待 System 确认） | system/M07；适用机制/服务见依赖 |
 | IF-22 完整兼容与桌面环境 | system / ui / proof / 各应用 | POSIX/GNU 全量版本基线、Linux syscall/ELF/libc ABI 与授权命名空间、进程/信号/PTY/shell、动态库/插件寿命、网络/TLS/证书、桌面框架后端与 Lean/Lake 工具链 | system/M07/T00 审计；system/M10–M14 分验 |
 
 IF-09 的详细尺寸源由 mechanical 管理；PCB 和电气实现源由 hardware 管理。双方在定版前按同一版本基准核对，标称尺寸与实测值分别记录。
@@ -53,6 +53,7 @@ IF-02/10/11/12/19/20/21 共同遵守 [CAS 与系统协同设计](cas-system-code
 | 第一版数学能力细节 | 有理数与有理系数多项式为起点，具体语法/边界待定 | R02 算例与语义说明 |
 | 基础库复用 | 自研 CAS 和裸机系统已定，分配器/大整数/绘图等库逐项决定 | 学习目标、可移植性、维护成本 |
 | 标准库与工具链选型 | Rust `std`、C/C++ 与 Go 标准库为必需；原生 libc／C++ runtime 提供者见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，语言版本、target 和完整配置须审计固定，内核保持 `no_std` | system/M07/T00 依赖审计、真实 Rust/C/C++/Go 样例与后续移植测试；源码兼容不等于 Linux 二进制兼容 |
+| CAS binary64 浮点环境（IF-21） | CAS 一侧的需求清单已写入 [协同设计](cas-system-codesign.md#binary64-浮点环境if-21)：正确舍入的硬件运算与融合乘加、不从库实现取 `fma`、默认 FPCR 且 CAS 不改、FP 状态在抢占/迁移/信号中保存、线程与 FFI 隔离、工具链与数学库约束、逐位夹具的联合运行；System 尚未确认，System 计划与任务验收未改；连接定理建立前，System 浮点环境是 cas/0.5/V07 的可信项 | system/M07/T00 审计、system/M07/T04 在 QEMU 与 Pi 5 运行 CAS 逐位夹具、system/M08/T02 跨核 FP 状态；System 确认后再决定是否把相应条目写入任务验收 |
 | 完整兼容环境选型 | 完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态库/插件、网络/TLS、桌面框架及 Lean 支持均必需；标准版本、实现及 ABI 组合待冻结 | IF-22 / system/M10–M14 的全量矩阵、上游测试、未修改 Linux 程序与真实 Lean/桌面工作流；待选不等于可选 |
 | Pi 5 完整可用 RAM 与预算 | 实物配置已确认，见项目页；完整 RAM/缓存与应用保留量仍需实测 | 真实固件内存图、分配/持续负载及跨核验收，不从标称容量推定可用容量 |
 | 屏幕、键盘与形态 | 未选型，未规定键数或尺寸 | 交互原型、纸模、引脚与刷新预算 |
