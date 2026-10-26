@@ -4,7 +4,7 @@
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/collections/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Collections`；域索引 `docs/domains/cross-cutting/README.md`。
 - 功能 / CAP：`cas.environment.sessions`、`cas.environment.user-functions`、`cas.core.context`（cas/0.5/F05 的集合值类型为新增，不单独对应 CAP）。
 - 功能任务 / 证明任务：cas/0.5/F05/T00–T08；cas/0.5/V06/T00–T03。集合值类型、迭代器协议、解释器循环、多维数组与类型化表的实现属于 cas/0.5/F05，精化证明属于 cas/0.5/V06/T01–T03，任务的要求见 [0.5 阶段计划](../../plans/cas-0.5.md#cas05f05-集合值与受控迭代) 的 cas/0.5/F05 与 [cas/0.5/V06](../../plans/cas-0.5.md#cas05v06-集合值与受控迭代)。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 提案工作状态：IN PROGRESS（版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证) 与 [版本](#版本)；字符串、列表与元组的实现（cas/0.5/F05/T01）与目标 `collection-values`、`collection-costs`（cas/0.5/V06/T01 的第一批目标）经 casxi-cas [PR #__PR_F05__](https://github.com/erthoaers/casxi-cas/pull/__PR_F05__) 合并（`__MERGE_F05__`），不改变规格版本，其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 [执行记录](../../progress/history/cas/2026-10-26-f04-f06-t01.md#集合值与稳定编码)）。
+- 提案工作状态：IN PROGRESS（版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证) 与 [版本](#版本)；字符串、列表与元组的实现（cas/0.5/F05/T01）与目标 `collection-values`、`collection-costs`（cas/0.5/V06/T01 的第一批目标）经 casxi-cas [PR #__PR_F05__](https://github.com/erthoaers/casxi-cas/pull/__PR_F05__) 合并（`__MERGE_F05__`），不改变规格版本，其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#集合值与稳定编码)）。
 - 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-collections.md`，为版本 2 的全文；版本 1 的最后全文在提交 `06f2adc`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；地基组件与形式化验证的决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
 
@@ -24,7 +24,7 @@
 | COL-R08 | `docs/domains/cross-cutting/collections/requirements.md#col-r08` | cas/0.5/F05/T00、cas/0.5/F05/T01 | cas/0.5/V06/T02 / `collection-costs` |
 | COL-R09 | `docs/domains/cross-cutting/collections/requirements.md#col-r09` | cas/0.5/F05/T01 | cas/0.5/V06/T02 / `collection-costs` |
 | COL-R10 | `docs/domains/cross-cutting/collections/requirements.md#col-r10` | cas/0.5/F05/T01 | cas/0.5/V06/T02 / `collection-costs` |
-| COL-R11 | `docs/domains/cross-cutting/collections/requirements.md#col-r11` | cas/0.5/F05/T01–T05（全部入口） | cas/0.5/V06/T02 / `controlled-iteration` |
+| COL-R11 | `docs/domains/cross-cutting/collections/requirements.md#col-r11` | cas/0.5/F05/T01–T05（全部入口） | cas/0.5/V06/T01–T02 / `collection-values`（`traversal-charges`）、`controlled-iteration` |
 | COL-R12 | `docs/domains/cross-cutting/collections/requirements.md#col-r12` | cas/0.5/F05/T04 | cas/0.5/V06/T02 / `controlled-iteration` |
 | COL-R13 | `docs/domains/cross-cutting/collections/requirements.md#col-r13` | cas/0.5/F05/T03 | cas/0.5/V06/T02 / `controlled-iteration` |
 | COL-R14 | `docs/domains/cross-cutting/collections/requirements.md#col-r14` | cas/0.5/F05/T03 | cas/0.5/V06/T02 / `controlled-iteration` |
@@ -208,7 +208,7 @@
 
 ## 实现阶段的负责人决定
 
-本节记录 cas/0.5/F05/T01 与 cas/0.5/V06/T01 实施期间负责人 2026-10-22 的决定（编号接 2026-10-19 的决定 1–26，全文见 [执行记录](../../progress/history/cas/2026-10-26-f04-f06-t01.md#负责人决定)）。它们不改变 `Casxi.Spec.Collections` 的定义与陈述，不是规格版本；本表只记录决定的来历。
+本节记录 cas/0.5/F05/T01 与 cas/0.5/V06/T01 实施期间负责人 2026-10-22 的决定（编号接 2026-10-19 的决定 1–26，全文见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#负责人决定)）。它们不改变 `Casxi.Spec.Collections` 的定义与陈述，不是规格版本；本表只记录决定的来历。
 
 | 决定 | 依据（用户决定 / 审查裁定） | casxi-cas 位置 |
 | --- | --- | --- |
@@ -226,6 +226,7 @@ cas/0.5/F05/T01 与 cas/0.5/V06/T01 同时结束了原待处理事项中的另�
 - **尚未进入规格的功能。** 数组切片：cas/0.5/F05/T05 须在实现评审之前扩展契约与规格（逐轴的半开切片、结果的形状与错误）。类型化列与表（cas/0.5/F05/T06，独立的种类，不建在数组上）与专用集合到列表的显式转换（cas/0.5/F05/T07）随对应功能任务补入，由 cas/0.5/V06/T03 处理组合。
 - **UTF-8 模型的安装（cas/0.5/F05/T02 与 cas/0.5/V06/T02）。** `Casxi.Models.Utf8` 已登记并与库差分比较，但没有目标安装它，`used_by` 为空；目标的外部声明要把 `Str` 的每个 `U8` 读作 `UInt8`、把 `String` 经 `bytesOf` 读出，并在模型没有结果处失败，这一适配尚未写出。标准库迭代器的模型只在某个目标需要时加入，加入同样扩大可信边界，须作为范围变更独立评审。
 - **多个列表的逐元素运算（casxi-cas `docs/domains/language-workflow/README.md` 的 Collection values 一节）。** 该页写明逐元素运算在第一步之前比较各列表的长度、长度不同为 `DimensionMismatch`；集合值的契约与规格却没有多个列表的逐元素运算：映射只取一个输入，zip 截到较短的输入，`DimensionMismatch` 一行只涉及数组。这条规则因此只由该页陈述，没有契约条款、Lean 陈述或测试义务支持。由用户或下一个规格版本二选一：在 `docs/domains/cross-cutting/collections/contract.md` 与 `specification.md` 中加入多个列表的逐元素运算（第一步之前的长度检查、`DimensionMismatch` 一行与测试义务），或确定逐元素组合就是 zip 上的映射、沿用 zip 的截断，并相应修改该页；决定之前该页文字不改。
+- **COL-R11 的证明路径（casxi-cas 组件文档）。** casxi-cas `docs/domains/cross-cutting/collections/requirements.md` 的 COL-R11 Proof path 没有列出 `proof.md` 归给它的 `traversal-charges`，下次修订组件文档时改齐。
 
 ## 实施结果引用
 

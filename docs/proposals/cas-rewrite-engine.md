@@ -4,7 +4,7 @@
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/rewriting/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Rewriting`；域索引 `docs/domains/cross-cutting/README.md`。
 - 功能 / CAP：`cas.symbolic.expressions` 与 `cas.symbolic.functions`（不单独对应 CAP）。
 - 功能任务 / 证明任务：cas/0.5/F04/T00–T07；cas/0.5/V05/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f04-重写引擎) 的 cas/0.5/F04 与 [cas/0.5/V05](../../plans/cas-0.5.md#cas05v05-重写引擎的可靠性与终止)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 提案工作状态：IN PROGRESS。版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查与门见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证)；模式语言、匹配器、规则对象、规则集与策略、代价选优的实现属于 cas/0.5/F04，提取、精化与内置规则的逐条证明属于 cas/0.5/V05/T01–T03。语法匹配器（cas/0.5/F04/T01）与目标 `rewrite-matcher`（cas/0.5/V05/T01 的第一个目标）经 casxi-cas [PR #__PR_F04__](https://github.com/erthoaers/casxi-cas/pull/__PR_F04__) 合并（`__MERGE_F04__`），不改变规格版本；其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 [执行记录](../../progress/history/cas/2026-10-26-f04-f06-t01.md#重写引擎)。
+- 提案工作状态：IN PROGRESS。版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查与门见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证)；模式语言、匹配器、规则对象、规则集与策略、代价选优的实现属于 cas/0.5/F04，提取、精化与内置规则的逐条证明属于 cas/0.5/V05/T01–T03。语法匹配器（cas/0.5/F04/T01）与目标 `rewrite-matcher`（cas/0.5/V05/T01 的第一个目标）经 casxi-cas [PR #__PR_F04__](https://github.com/erthoaers/casxi-cas/pull/__PR_F04__) 合并（`__MERGE_F04__`），不改变规格版本；其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#重写引擎)。
 - 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-rewrite-engine.md`；版本 1 的原文见 `e92160b`，版本 1 的最后全文（含 CAS-FUNC-001 版本 2 增加的“注册表的项”，即版本 1 部分的再审所审的 80 个定理）在提交 `3de36e5`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
 
@@ -32,7 +32,7 @@
 
 | 目标或义务（casxi-cas 名称） | 状态 | 承担任务 | 备注 |
 | --- | --- | --- | --- |
-| 目标 `rewrite-matcher` | 已登记（在 required 门中） | cas/0.5/V05/T01–T02 | RW-R01–R04、RW-R08；cas/0.5/V05/T01 以语法匹配器为范围登记（casxi-cas `c0a1b25`、`f95b8a6`）：提取根为 `search` 及其消费者接口、`same` 与 `Pattern::new`，`proves` 是 `matcher.rs` 中除被切的 `same_opaque` 之外的 21 个函数，`pattern.rs` 的函数为 `unclosed`；切掉 `Context::charge`、`limit`、`limits` 与 `same_opaque`，以及不透明节点的载荷类型与形式代换的绑定类型 `FormalBindings`（`1e48722` 把绑定表移入这一 crate 私有类型，行为不变）；39 个无约束项；安装 `Arc` 的单字段结构模型 `Casxi.Models.Arc`（`b85a0d5`），模型唯一的公理 `ptrEq_sound` 不出现在任何登记定理的公理审计中，作为可信边界的变化按 `proof.md#trusted-boundary` 所列条件经独立审查接受；交换结合匹配随 cas/0.5/F04/T02 加入。义务以两条为前提：每个序列通配在左端只出现一次（S12），`rootn` 的次数是字面量（S10），直到 cas/0.5/F02/T03 让调用节点把次数作为参数 |
+| 目标 `rewrite-matcher` | 已登记（在 required 门中） | cas/0.5/V05/T01–T02 | RW-R01–R04、RW-R08；cas/0.5/V05/T01 以语法匹配器为范围登记（casxi-cas `c0a1b25`、`f95b8a6`）：提取根为 `search` 及其消费者接口、`same` 与 `Pattern::new`，`proves` 是 `matcher.rs` 中除被切的 `same_opaque` 之外的 21 个函数，`pattern.rs` 的函数为 `unclosed`；切掉 `Context::charge`、`limit`、`limits` 与 `same_opaque`，以及不透明节点的载荷类型与形式代换的绑定类型 `FormalBindings`（`1e48722` 把绑定表移入这一 crate 私有类型，行为不变）；38 个无约束项（其中 `Arc` 及其 `clone`、`deref` 由结构模型定义）；安装 `Arc` 的单字段结构模型 `Casxi.Models.Arc`（`b85a0d5`），模型唯一的公理 `ptrEq_sound` 不出现在任何登记定理的公理审计中，作为可信边界的变化按 `proof.md#trusted-boundary` 所列条件经独立审查接受；交换结合匹配随 cas/0.5/F04/T02 加入。义务以两条为前提：每个序列通配在左端只出现一次（S12），`rootn` 的次数是字面量（S10），直到 cas/0.5/F02/T03 让调用节点把次数作为参数 |
 | `opaque-subterms` | 计划 | cas/0.5/V05/T02 | RW-R01 |
 | `matcher-correct` | 计划 | cas/0.5/V05/T02 | RW-R02、RW-R03 |
 | `matcher-wildcard-kinds` | 计划 | cas/0.5/V05/T02 | RW-R02、RW-R03；零操作数与默认值通配不在范围内（S9） |
@@ -253,7 +253,7 @@
 
 ## 实现阶段的负责人决定
 
-本节记录 cas/0.5/F04/T01 与 cas/0.5/V05/T01 实施期间负责人 2026-10-22 的决定（编号接 2026-10-19 的决定 1–26，全文见 [执行记录](../../progress/history/cas/2026-10-26-f04-f06-t01.md#负责人决定)）。它们不改变 `Casxi.Spec.Rewriting` 的定义与陈述，不是规格版本；技术理由写在 casxi-cas 的组件文档中，本表只记录决定的来历。
+本节记录 cas/0.5/F04/T01 与 cas/0.5/V05/T01 实施期间负责人 2026-10-22 的决定（编号接 2026-10-19 的决定 1–26，全文见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#负责人决定)）。它们不改变 `Casxi.Spec.Rewriting` 的定义与陈述，不是规格版本；技术理由写在 casxi-cas 的组件文档中，本表只记录决定的来历。
 
 | 决定 | 依据（用户决定 / 审查裁定） | casxi-cas 位置 |
 | --- | --- | --- |
