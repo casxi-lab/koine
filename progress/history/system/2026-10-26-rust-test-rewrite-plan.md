@@ -71,6 +71,10 @@ Rust 标准库没有 gzip／xz／bzip2／zip 解码、TOML 解析、Python 解�
 3. 解释器内 Python 夹具保留的范围是否同意（第 2 条范围界定）。
 4. 阶段 2–4 与 M07/T00、M14/T00 生态审计的优先顺序。
 
+## 决定（2026-10-26，用户）
+
+依赖采用方案 B；立里程碑与 ADR（[ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；编号取 system/M20，因 M15–M19 已改为 V00–V04 且不得复用）；解释器内夹具保留 Python 并由 Rust 驱动；改写优先，阶段 2–4 期间生态审计暂停。阶段 0 的 casxi-system 侧改动另见其提交记录。
+
 ## 剩余范围与恢复
 
 本记录不改动 casxi-system；不授予任何测试通过或验收。回退无需操作。

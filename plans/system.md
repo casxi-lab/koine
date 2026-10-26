@@ -30,6 +30,7 @@ CAP-22 的完整标准库、POSIX/GNU/Linux 兼容、shell、动态库/插件、
 | system/M12 | 网络与 TLS | 真实网络驱动、IPv4/IPv6/TCP/UDP/socket/DNS、TLS/熵/时间/证书与故障恢复。 |
 | system/M13 | 桌面应用框架 | 所选框架完整平台后端/SDK、多窗口与实际应用开发/移植及设备集成。 |
 | system/M14 | Python、Lean 与运行时联合验收 | 真实 Python、形式化本地编译/运行/检查、Lean/Lake 工具链、稳定契约及完整平台联合验收。 |
+| system/M20 | 测试体系 Rust 化 | 主机测试、模拟／实机套件与记录校验器改写为 Rust，解释器内夹具保留并由 Rust 驱动，旧 Python 工具归档；不改变内核与审计结论。编号说明见 [ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md)。 |
 
 ## 形式化验证里程碑序列
 
@@ -317,6 +318,19 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 | system/M14/T05 | Lean/Lake 完整工程 | `system/M14/T04`、`system/M10/T02`、`system/M11/T01`、`system/M12/T02` | 固定本地工程构建、C 编译/链接、运行/检查、库导入/共享库/动态插件、shell/子进程、网络依赖/缓存/离线重建；原生与未修改 Linux 路径分别验证。 |
 | system/M14/T06 | 稳定 ABI 与服务基线 | `system/M14/T03`、`system/M14/T04`、`system/M07/T04` | 真实 Python 和 PF-C→PF-R 加 PF-K 至少各一组走 EL0/SVC/PAL，适用 std/源码移植/UI/CAS 路径通过且必需缺依赖落实；发布精确 ABI/协议/支持范围，窄声明不覆盖未验环境或 Pi 5。 |
 | system/M14/T07 | 完整平台联合验收 | `system/M14/T05`、`system/M14/T06`、`system/M08`、`system/M10`、`system/M11`、`system/M12`、`system/M13`、`system/M06` | 真实 CAS/绘图/所选 FFI、完整兼容矩阵、Python/证明/Lean/桌面、故障恢复、持久化与版本组合全部适用门通过；热点优化按 Rust/内建函数/汇编差分+ABI+抢占/迁移+Pi 5 微基准及完整负载准入；整机热/电源/能耗与 R05/R06 联验。 |
+
+### system/M20 测试体系 Rust 化
+
+测试工具改写为 Rust，见 [ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md)：主机测试、QEMU／Pi 5 套件与记录校验器；在被测 CPython 内运行的夹具保留 Python 并由 Rust 驱动；每个替换先与 Python 版本双跑一致；旧工具归档。阶段 2–4 期间 M07/T00、M14/T00 的生态审计暂停。
+
+| Task ID | 成果 | 验收依赖 | 必须验证的行为 |
+| --- | --- | --- | --- |
+| system/M20/T00 | 决定与约定 | — | ADR 与编号落地；casxi-system 测试约定改为 Rust 布局、类别、依赖登记与 vendoring 规则；文档约定的 tests／suites／verifier 字段与 `xtask docs check` 接受 Rust 路径并标注过渡期 Python；迁移映射新增 `rewritten` 状态。 |
+| system/M20/T01 | 工具 crate 与 QEMU 核心试点 | `system/M20/T00` | 开发用库 crate（qemu／receipt／report／digest）与首批入库依赖；`uart_service` 套件与主机测试的 Rust 版本在同一 ELF 上与 Python 版本收据逐字段一致；`cargo xtask check` 运行 Rust 集成测试。 |
+| system/M20/T02 | 套件与主机测试替换 | `system/M20/T01` | 按导入链自底向上替换 QEMU 套件核心与全部主机测试；每批双跑一致后删除 Python 并记 `rewritten`；功能文档的 tests／suites 指向 Rust。 |
+| system/M20/T03 | 归档与校验器 | `system/M20/T01` | archive（tar／gz／xz／bz2／zip）、toml、pyscan 模块；45 个校验器按归档依赖顺序改写，每个在固定归档上与 Python 版本的摘要、分类、计数逐项一致；记录 README 的 verifier 指向 Rust。 |
+| system/M20/T04 | Pi 5 与夹具驱动 | `system/M20/T02` | serial 模块与 pi5 套件；`tests/runtime` 的宿主侧驱动改 Rust，解释器内夹具保留；实机结果分列记录。 |
+| system/M20/T05 | 归档与验收 | `system/M20/T02`、`system/M20/T03`、`system/M20/T04` | 剩余 Python 以注解标签固定并移出主线，`docs/archived-tools.md` 记标签与清单；只装 Rust 工具链与 QEMU 的环境中 `cargo xtask check` 通过且不调用 Python（解释器内夹具除外）。 |
 
 ## 形式化验证任务定义
 
