@@ -15,7 +15,7 @@
 | Pi 5 实机套件（`tests/pi5_*.py`） | 3 | 291 | termios／fcntl 串口独占与 115200-8N1、uuid、json |
 | 测试辅助与协议模块（其余 `tests/*.py`） | 36 | 2,383 | re、zlib（CRC32）、struct、uuid、select |
 | 夹具与工作者（`tests/runtime/**` 等） | 73 | 10,744 | 在固定 CPython 构建、pip、truststore Linux guest 内执行的 Python 代码；subprocess、ssl、socket |
-| 记录校验器（38 个带审阅摘要＋7 个同类） | 45 | 17,736 | tarfile `r|*` 流式读取（gz／xz／bz2）、zipfile（wheel）、hashlib、json 规范化摘要、tomllib（12）、ast（11，`python_stdlib_audit.py` 260 处）、email（METADATA） |
+| 记录校验器（38 个带审阅摘要＋7 个同类） | 45 | 17,736 | tarfile 流式读取（gz／xz／bz2，不解包）、zipfile（wheel）、hashlib、json 规范化摘要、tomllib（12）、ast（11，`python_stdlib_audit.py` 260 处）、email（METADATA） |
 | 其他脚本（构建、sysroot、bootbundle、审计、形式化门） | 108 | 26,279 | subprocess（cargo／rustc／clang／lld／make／xz／tar／lake／lean／mkcert／openssl）、tarfile、difflib、tomllib |
 | 合计 | 495 | 103,194 | |
 
