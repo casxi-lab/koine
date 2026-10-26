@@ -73,7 +73,7 @@ Rust 标准库没有 gzip／xz／bzip2／zip 解码、TOML 解析、Python 解�
 
 ## 决定（2026-10-26，用户）
 
-依赖采用方案 B；立里程碑与 ADR（[ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；编号取 system/M20，因 M15–M19 已改为 V00–V04 且不得复用）；解释器内夹具保留 Python 并由 Rust 驱动；改写优先，阶段 2–4 期间生态审计暂停。阶段 0 的 casxi-system 侧改动另见其提交记录。
+依赖采用方案 B；立里程碑与 ADR（[ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；编号取 system/M20，因 M15–M19 已改为 V00–V04 且不得复用）；解释器内夹具保留 Python 并由 Rust 驱动；改写优先，阶段 2–4 期间生态审计暂停。阶段 0 的 casxi-system 侧改动为 `work/m20-stage0@cc1879724950f0d31760ca95548730fee1d2579d`（PR #8）：`docs/conventions/testing.md` 改写为 Rust 工具约定（工具 crate 模块、`tools/tests/<area>/` 集成测试、`cargo xtask suite`／`record` 入口、依赖表与 vendoring 规则、双跑替换规则），`documentation.md` 的 tests／suites／verifier 字段接受 Rust 路径并保留过渡期 Python 路径，`xtask docs check` 实施新路径规则与 `rewritten` 状态；`cargo xtask check --skip-python` PASS，收据 `artifacts/validation/20261026T074517Z/summary.json`（SHA-256 `6f7c8239b01296da4f098ab60bff026e4cffdc1ad5fc118cc54a7d856d70f03b`）。
 
 ## 剩余范围与恢复
 
