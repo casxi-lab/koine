@@ -134,7 +134,7 @@ flowchart LR
 | cas/0.5/F02/T06 | 扩展字段与形式函数查询 | `cas/0.5/F02/T03` | 输出名、量纲与角度、解析性标记等字段的位置；形式函数声明的查询接口 |
 | cas/0.5/F02/T07 | 注册表联合验收 | `cas/0.5/F02/T04`、`cas/0.5/F02/T05`、`cas/0.5/F02/T06` | 全部入口经注册表；函数表达式的全部旧回归与终端交互用例；移交固定源码与夹具 |
 
-2026-10-22 负责人决定 cas/0.5/F02/T03 的“旧语法与旧结果兼容”有例外：`rootn` 的次数改为普通参数带来的公开行为变化（计费、限额阈值、错误种类、位置与报错次序）接受为 [ADR-0010](../docs/decisions/0010-cas-foundations-and-formal-verification.md) “既有行为不变”的例外，逐项写入 casxi-cas `docs/api-changes.md`；次数不是数时，无法判定是否为整数报 `UnsupportedSymbolic`，判定不是正整数报 `OutsideDomain`；`function-registry` 目标的调用头定理随之改写，作为范围变更另做独立审查。执行与审查见 [第六批记录](../progress/history/cas/2026-10-26-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md#多参数调用节点)。
+2026-10-22 负责人决定 cas/0.5/F02/T03 的“旧语法与旧结果兼容”有例外：`rootn` 的次数改为普通参数带来的公开行为变化（计费、限额阈值、错误种类、位置与报错次序）接受为 [ADR-0010](../docs/decisions/0010-cas-foundations-and-formal-verification.md) “既有行为除接口清理声明的破坏性变化外保持不变”的例外，逐项写入 casxi-cas `docs/api-changes.md`；次数不是数时，无法判定是否为整数报 `UnsupportedSymbolic`，判定不是正整数报 `OutsideDomain`；`function-registry` 目标的调用头定理随之改写，作为范围变更另做独立审查。决定的记录见 [第六批记录](../progress/history/cas/2026-10-25-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md#负责人的决定)。
 
 ### cas/0.5/F03 特殊函数数值内核
 
@@ -149,7 +149,7 @@ flowchart LR
 | cas/0.5/F03/T06 | 分区调度与互验工具 | `cas/0.5/F03/T02`、`cas/0.5/F03/T03`、`cas/0.5/F03/T04`、`cas/0.5/F02/T02` | 按参数区域选择求值器并回显方法；相邻方法在重叠区互验的测试工具 |
 | cas/0.5/F03/T07 | 数值内核联合验收 | `cas/0.5/F03/T05`、`cas/0.5/F03/T06` | 现有数值求值的全部回归，以及精确值与构造法给出的独立答案；精度上限、取消与截止；移交固定源码与夹具 |
 
-2026-10-22 负责人决定 cas/0.5/F03/T02–T05 按求值器契约（casxi-cas `docs/conventions/numerical-evaluators.md`）理解：精度不足从不是求值器的结果，求值器总是返回包络并在回显中报告损失位数，`insufficient_precision` 只由评估给出；不收敛与离开适用区域是第一步之前的区域判定（方法不适用或未决），不是迭代上限。上表的 T02–T04 已按此改写；原措辞为 T02“严格尾界与相消估计；有理与区间参数；不收敛与精度不足的状态”，T03“带余项界的渐近展开求值；自变量平移；适用区域之外拒绝而不外推”，T04“向前、向后递推与连分式求值器及误差界；稳定方向的选择规则”。这些求值器的模块为 crate 内部，在首个登记的特殊函数调用之前带显式的死代码预期 `cfg_attr(not(test), expect(dead_code, reason = ...))`，不增加公开接口，也不改变现有行为（[ADR-0010](../docs/decisions/0010-cas-foundations-and-formal-verification.md)）。规格与设计决定见 [CAS-NUM-001 版本 3](../docs/proposals/cas-numerical-evaluation.md#版本-3-的设计决定)。2026-10-26 按 CAS-NUM-001 版本 3 复核的意见，T02 与 T03 中区域的未决写作“区域未决”，与极点的“未决”状态区分：后者是定义域的结果，分派就此停止；前者让分派尝试其他方法。
+2026-10-22 负责人决定 cas/0.5/F03/T02–T05 按求值器契约（casxi-cas `docs/conventions/numerical-evaluators.md`）理解：精度不足从不是求值器的结果，求值器总是返回包络并在回显中报告损失位数，`insufficient_precision` 只由评估给出；不收敛与离开适用区域是第一步之前的区域判定（方法不适用或未决），不是迭代上限。上表的 T02–T04 已按此改写；原措辞为 T02“严格尾界与相消估计；有理与区间参数；不收敛与精度不足的状态”，T03“带余项界的渐近展开求值；自变量平移；适用区域之外拒绝而不外推”，T04“向前、向后递推与连分式求值器及误差界；稳定方向的选择规则”。这些求值器的模块为 crate 内部，在首个登记的特殊函数调用之前带显式的死代码预期 `cfg_attr(not(test), expect(dead_code, reason = ...))`，不增加公开接口，也不改变现有行为（[ADR-0010](../docs/decisions/0010-cas-foundations-and-formal-verification.md)）。规格与设计决定见 [CAS-NUM-001 版本 3](../docs/proposals/cas-numerical-evaluation.md#版本-3-的设计决定)。2026-10-25 按 CAS-NUM-001 版本 3 复核的意见，T02 与 T03 中区域的未决写作“区域未决”，与极点的“未决”状态区分：后者是定义域的结果，分派就此停止；前者让分派尝试其他方法。
 
 ### cas/0.5/F04 重写引擎
 

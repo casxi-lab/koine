@@ -1,4 +1,4 @@
-# 2026-10-26 CAS 第六批：超几何级数求值器的规格、素域除法的机器字区域、计费定律与素域求逆、系数域接口的扩充提取与多参数调用节点（cas/0.5/F03/T02、cas/0.5/V02/T01、cas/0.5/V02/T02、cas/0.5/F02/T03）
+# 2026-10-25 CAS 第六批：超几何级数求值器的规格、素域除法的机器字区域、计费定律与素域求逆、系数域接口的扩充提取与多参数调用节点（cas/0.5/F03/T02、cas/0.5/V02/T01、cas/0.5/V02/T02、cas/0.5/F02/T03）
 
 本批接着 [第五批记录的待决定事项](2026-10-22-interval-target-registry-items-and-prime-gcd.md#待决定事项)。负责人 2026-10-22 对这些事项作出决定（见下文）后，五条线并行：
 
@@ -25,13 +25,14 @@
 其余说明：
 
 - 合并：顶端分支 `refactor/call-arguments` 经 PR_CAS_LINK 合并（`MERGE_CAS`），只在顶端分支上跑完整检查（见“结果”）。
-- 本仓库：工作树 `worktrees/casxi-build/cas-foundation-groundwork`，分支 `docs/cas-foundation-wave-six`（自 `main@c31e4e0`）。并入两份提案分支 `docs/num-spec-v3`（`cc0cf37`）与 `docs/field-spec-words`（`fc72f56`），两次合并都没有冲突；之后按 E 线修改复核的意见改正 CAS-FIELD-001 的文字，写入两份提案的审查结论，加上本记录、状态页与工作区页。
+- 叠放：只有 A 线的提交与原提交不同：`2ec03dc` 在 `docs/conventions/coefficient-fields.md`、`docs/features/README.md` 与 `docs/formal-verification.md` 中并入了 B 线在同处的改动，代码、证明与 `targets.json` 的改动与 `09fa8c4` 相同；其余各提交的补丁与原提交相同。
+- 本仓库：工作树 `worktrees/casxi-build/cas-foundation-groundwork`，分支 `docs/cas-foundation-wave-six`（自 `main@c31e4e0`）。并入两份提案分支 `docs/num-spec-v3`（`cc0cf37`）与 `docs/field-spec-words`（`fc72f56`），两次合并都没有冲突；之后按 E 线修改复核的意见改正 CAS-FIELD-001 的文字，按 D 线复核的细节意见改正 CAS-NUM-001 的 NUM-R13 与 NUM-R16 两行，写入两份提案的审查结论，加上本记录、状态页与工作区页。
 - 报告：`artifacts/casxi-cas/handoff/2026-10-23-wave6/` 与 `2026-10-24-wave6/`。前一个目录的文件名中的任务标签是猜测，有几个与内容不符（例如 `wf_cc687613-05-charge-laws-review.json` 是 D 线的审查，`wf_cc687613-06-charge-laws-impl.json` 是 E 线的作者报告），以内容为准。
 
 ## 方式
 
-- 两条规格线（D、E）：一个作者写规格与契约，两名独立审查者分别从需求（规格忠实性）与 Lean 严谨性两种视角做语义审查，作者修订，再由独立复核者复核。审查者核对正例、拒绝行为与反例；新增前提、缩小输入域、减弱结论或扩大可信边界都须展示语义差异与理由。
-- 三条实现线（B、A、C）：一个实现代理完成，一个独立审查代理反驳（含自加的变异与自行重跑门），实现代理修订，再由独立代理复核或核查。B 线的信任步骤、A 线新增的可信边界与 C 线 `function-registry` 目标的改写另按要求独立审查，见各节。
+- 两条规格线（D、E）：一个作者写规格与契约，独立审查者分别从需求（规格忠实性）与 Lean 严谨性两种视角做语义审查（D 线两对，E 线一对），修订代理按意见修订，再由独立复核者复核。审查者核对正例、拒绝行为与反例；新增前提、缩小输入域、减弱结论或扩大可信边界都须展示语义差异与理由。
+- 三条实现线（B、A、C）：一个实现代理完成，一个独立审查代理反驳（含自加的变异与自行重跑门），修订代理按意见修订，再由独立代理复核或核查。B 线的信任步骤、A 线新增的可信边界与 C 线 `function-registry` 目标的改写另按要求独立审查，见各节。
 - 会话额度多次耗尽，被中断的代理由新代理在原工作树的未提交改动上接着完成，见“事故”。
 - 重任务都经 `artifacts/casxi-cas/locks/heavy.sh`（全机三个槽位）运行，每次运行后删除 `cargo-target` 与运行目录中的 backend、stage、mutants，只保留收据与日志。系统盘写满之后，临时副本一律放在 Repository 盘的 `artifacts/casxi-cas/scratch/<名称>`，不再放 `/tmp`。
 
@@ -68,19 +69,19 @@ casxi-cas 提交 `3b54169`（叠放后为 `93862f5`）改动五个文件：
 
 本仓库提交 `cc0cf37` 把提案升为版本 3（需求行、差异表、审查与设计决定），并按负责人的决定改写计划行 cas/0.5/F03/T02–T04，注记保留原措辞。唯一的语义类变化在契约正文：损失位数估计由 $\log_2$ 的比值改为两个整数位数之差，结果含零时不给估计。
 
-规格的构建与公理审计经 `cargo xtask formal run --target series-summation`（收据 `20261023T064040Z`）：`TARGET_VERIFIED`，14 个登记规格模块以警告即错误构建，审计 2594 个登记定理只出现标准公理，导入 `Casxi.Spec.Enclosures` 的 `series-summation` 及其 32 个变异通过。`interval-arithmetic` 不导入规格模块，只在注释中引用 `Casxi.Spec.Enclosures`，不受影响。提交 `3b54169` 的 317 个形式输入与这份收据逐一相同（本记录写作时重算）。
+规格的构建与公理审计经 `cargo xtask formal run --target series-summation`（收据 `20261023T064040Z`）：`TARGET_VERIFIED`，14 个登记规格模块以警告即错误构建，审计 2594 个登记定理只出现标准公理，导入 `Casxi.Spec.Enclosures` 的 `series-summation` 通过，32 个变异全部被拒绝。`interval-arithmetic` 不导入规格模块，只在注释中引用 `Casxi.Spec.Enclosures`，不受影响。独立复核（`wf_cc687613-10`，见下文）的对象是提交之前的工作区。提交 `3b54169` 的 317 个形式输入与这份收据逐一相同（本记录写作时重算）；契约 `docs/conventions/numerical-evaluators.md` 与 `docs/domains/cross-cutting/README.md` 不是形式输入，这一比较不覆盖它们。
 
 ### 语义审查
 
 审查分三步，结论是通过：
 
-- 第一对审查（规格忠实性与 Lean 严谨性两种视角，报告 `wf_cc687613-02`、`-03`）以门控过的修订稿为对象（收据 `20261023T002943Z`，Enclosures 180 个、Hypergeometric 73 个定理），两人都附修改意见接受。
+- 第一对审查（规格忠实性与 Lean 严谨性两种视角，报告 `wf_cc687613-02`、`-03`）以作者门控过的初稿为对象（未提交，收据 `20261023T002943Z`，Enclosures 180 个、Hypergeometric 73 个定理），两人都附修改意见接受。
   - 共同的应修项：契约与 NUM-R14 说迭代上限只在上限不够时出现，Lean 却只对起点搜索证明了这一点。Lean 严谨性视角的探针构造了不收缩的候选项，它们满足求和器的全部义务，却在每个上限下到达迭代上限；另一探针举出区域内起点超过 `maxSeriesBound` 的级数。
-  - 其他应修项：求值器的各段没有组合成一条陈述；差异表把损失位数定义的改变记为文档；若干条件定理没有见证；两条需求行缺反例。
+  - 其他应修项：求值器的各段没有组合成一条陈述；差异表把损失位数定义的改变记为文档；若干条件定理没有见证；两条需求行缺反例；极点检查先于捷径（与区域）没有 Lean 见证；提案说 `interval-arithmetic` 也导入 `Casxi.Spec.Enclosures`，不准确。
   - 细节项之一：“每点都有极点”的判定其实可以证明完备。
 - 作者按意见修订时中断，留下未完成的修订（门运行之后又改了两个 Lean 文件）。第二对审查（`wf_cc687613-04`、`-05`）以这份工作区为对象，两人都判为拒绝。
   - 阻塞项：工作区不是被门控、被文档描述的那一版；修订版以警告即错误编译失败（7 处证明）；29 个定理没有登记；契约与提案仍描述旧版本；收据因此过期。
-  - 两人也确认修订的数学是对的，并指出退回门控的版本同样不能接受。
+  - Lean 严谨性视角（`-05`）以七处局部修补使修订版以警告即错误编译通过，确认它的数学正确，并指出退回门控的版本同样不能接受；需求视角（`-04`）给出两种方案（恢复门控版本后按应修项修改，或完成修订版），两种都须另做一次规格审查。
   - 应修项：契约中一个闭式写错（ $z = 1/2$ 处的项值被当成了系数）；相消估计的误差解释说过了头；截断边界 $m = M$ 在起点搜索中会出现 $0/0$；回显与级数的项和求值器的结果没有联系；求和缺少衰减义务；没有提高上限的定理；不计费的模型没有列为未覆盖；没有区间参数的端到端见证；两条需求行的正例用了求值器拒绝的 $\mathit{bits} = 0$ 与不是二的幂的因子。
 - 修订（`wf_cc687613-08`）按审查建议的方案二完成修订版，不退回旧版：
   - 修好证明，按源码次序登记全部定理；
@@ -103,7 +104,7 @@ casxi-cas 提交 `3b54169`（叠放后为 `93862f5`）改动五个文件：
 6. `majorant_witness` 的注释多说了一句。
 7. 计划行 T02 用同一个“未决”表示极点的未决状态与区域的未决。本仓库已在计划行改正，并在注记中写明。
 
-第 1 条由负责人的决定解决，第 7 条已在本仓库改正，其余五条留给 casxi-cas 下次修改这些文件时处理。
+第 1 条由负责人的决定解决；第 2、3 条在本仓库提案中的部分（NUM-R13 的式子改为 $-\max(0, \lceil -\sup b \rceil)$，NUM-R16 的精化义务补上搜索项、初始部分和与衰减义务）与第 7 条已在本仓库改正；契约中的第 2、3 条与第 4 至 6 条留给 casxi-cas 下次修改这些文件时处理。
 
 ### 未覆盖
 
@@ -141,7 +142,7 @@ casxi-cas 提交 `61fd8c9`（叠放后为 `7577214`）：
 
 各行的上限与工作量见提案的“库在机器字区域的行为”一表。
 
-最小的守卫是在 `begin_division` 中、零除数检验之后、第一次预留之前，对两个长度超过 $2^{32}$ 的操作数不计费地报告 `ResourceLimit`。本版本不实现守卫：守卫由 cas/0.5/V02/T02 与 `PrimeDivRemImplements` 的精化一同落地，连同区域各例与边界 $1 \div x^{2^{32} - 1}$ 在陈述上限下的回归测试，以及删去守卫与两个方向上差一的三个守卫变异，并另作实现审查。
+最小的守卫是在 `begin_division` 中、零除数检验之后、第一次预留之前，当被除式或除式的长度超过 $2^{32}$ 时不计费地报告 `ResourceLimit`。本版本不实现守卫：守卫由 cas/0.5/V02/T02 与 `PrimeDivRemImplements` 的精化一同落地，连同区域各例与边界 $1 \div x^{2^{32} - 1}$ 在陈述上限下的回归测试，以及删去守卫与两个方向上差一的三个守卫变异，并另作实现审查。
 
 其余素域义务不需要区域：
 
@@ -172,6 +173,7 @@ casxi-cas 提交 `61fd8c9`（叠放后为 `7577214`）：
 - 守卫没有实现，`PrimeDivRemImplements` 的精化在守卫落地之前不能成立。
 - 两种情形只由代码推出、没有运行，因为每一轮要写入约 16 GiB，等于本机的全部内存：暂存单元上限高于 $2^{32}$ 时 $1 \div x^{2^{32}}$ 反复做步骤；被除式一侧恰有 $2^{32}$ 个系数时必须返回。
 - 上限调高时，Berlekamp 分解在次数超过 $2^{31}$ 时预留 $d^2$ 个单元会因容量溢出而 panic。这是另一处偏差，规格对分解没有请求上下文的义务。
+- 乘积与数乘对超过 $2^{32}$ 个系数的第一因子或被缩放的形式有同样的截断，只在暂存单元上限高于 $2^{32}$ 时到达；规格对它们没有请求上下文的陈述，以后的版本若给出陈述，应使用同样的区域，并在 `begin_product` 与 `begin_scale` 中加守卫（见提案的“其他素域义务与请求上下文关系”）。
 
 ## 计费定律与素域求逆的义务
 
@@ -199,7 +201,7 @@ B 线按 D1、D2 证明第一个请求上下文义务：提取出的素域求逆
 - 库测试 `inverses_charge_one_unit_per_exponent_bit_and_nothing_for_zero` 在见证陈述的上限上运行：
   - $\mathbb F_7$ 中 $3$ 的逆为 $5$，计 3 个单位，预算 2 时报 `ResourceLimit`；
   - $0$ 的逆在预算 0 与已取消的上下文中都报 `FactorizationFailure`，工作量 0；
-  - 模数 4294967291 时每次求逆计 32 个单位。
+  - 模数 $p = 4294967291$ 时每次求逆计 32 个单位。
 - `docs/formal-verification.md` 新增“Refinement under the request context”一节，说明正向模拟、计费定律、两种检查各覆盖什么，以及审查清单。
 
 ### 审查与信任步骤的两次复核
@@ -288,10 +290,10 @@ A 线按负责人决定 2 与 CAS-FIELD-001 版本 2 扩充 cas/0.5/V02/T01 的�
   - 安装的外部声明与模板只差已审查的两个向量模型；
   - `used_by` 恰好是 49 个定理；
   - 细节项：6 个新的本地切断点 `formal impact` 不计数。
-  - 这一视角的 Lean 检查遇到系统盘写满，没能清理自己的工作树（见“事故”）。
+  - 这一视角的 Lean 检查在 `verify-field-ops` 编辑器 .olean 的写时复制副本上运行，与门的审计逐个定理一致；自己的独立重建先排队等重任务槽位，随后系统盘写满而中止，也没能清理自己的工作树（见“事故”）。
 - 交叉核对（`A-tb-cross`）修改后接受，没有阻塞项。
   - 以 Lean 4.31 的源码与对生成代码的 Lean 检查确认：每次使用字面量都生成一个公理（45 个公理、23 个不同的字面量），依赖只按不同的字面量计；恰有 7 个定理依赖它们不到达的函数的公理。
-  - 驳回或更正了两名审查者的五处说法。
+  - 驳回或更正了五处说法：视角一三处、视角二一处，以及对抗审查（`A-review`）细节项中“a”的使用者名单。
   - 要求重写三条受信理由、目标说明中受信公理一句与契约中一句，重跑门，并由独立代理复核新措辞。
 
 ### 修订与核查
@@ -317,7 +319,7 @@ A 线按负责人决定 2 与 CAS-FIELD-001 版本 2 扩充 cas/0.5/V02/T01 的�
 - 计划行要求的多元环有序除法与首一 GCD（`MultiPolynomial::divide`、`gcd`）尚未提取。
 - 定理只陈述调用次序与外部调用返回的值，不陈述数学正确性；对 `Fields.Implements` 与各检查的精化属于 cas/0.5/V02/T02。
 - 被陈述的遗留函数仍为 `unclosed`：数域元素运算、`NumberField::element`、`reduce`、`inverse`、`rational`，`FieldPolynomial` 的带余除法、GCD 与 `from_rational_polynomial`，`rebind`、`preflight`、`binary`、`accumulate`、`coefficient_product`、`small_residue`、`modular::reduce`、`RealAlgebraic::rational`、`RealRoot::rational`，以及有理数多项式的算术。
-- 被切断的函数在定理中对任何行为成立：`valid_symbol`，以及代数数的 `mathematically_equals`、`ComplexAlgebraic::storage_cost` 与 `RealAlgebraic::from_rational`（后两项属于 cas/0.5/V02/T05）。
+- 定理对被切断函数的任何行为都成立：`valid_symbol`，以及代数数的 `mathematically_equals`、`ComplexAlgebraic::storage_cost` 与 `RealAlgebraic::from_rational`（三个代数数函数属于 cas/0.5/V02/T05）。
 - `formal impact` 不报告新的本地切断点；改动 `xtask` 是每个目标的门输入，留给单独的改动。
 
 ## 多参数调用节点
@@ -327,19 +329,19 @@ C 线完成 cas/0.5/F02/T03。
 ### 实现
 
 - 第一个提交（`d9725da`，叠放后 `49b2ac5`）不改变行为：
-  - 库外的调用点都经 `Kind::call()` 与 `Kind::root_degree()` 读取调用，单参数调用经 `Builder::unary_node` 与 `Builder::unary` 构造，以注册表标识为键；
+  - 构造器（`Builder`）之外的调用点都经 `Kind::call()` 与 `Kind::root_degree()` 读取调用，单参数调用经 `Builder::unary_node` 与 `Builder::unary` 构造，以注册表标识为键；
   - 新的冻结表 `tests/data/symbolic/root_calls.tsv` 在 `395baf2` 上写出 1782 次请求的结果与工作量。
   - 审查者在 `395baf2` 与 `d9725da` 上各跑 9360 次请求，结果与工作量逐字节相同。
 - 第二个提交（`2b30f61`，叠放后 `6e1b96f`）：
   - 调用节点为 `Kind::Call(FunctionId, Vec<Term>)`，按记录的元数与参数角色每个位置一个参数；`Function` 枚举删除，迁移对照经测试专用的 `heads.rs` 使用原来的调用头。
   - `rootn` 的次数是普通参数，按表达式解析，随表达式规范化；规范化的调用以不超过 `max_exponent` 的整数字面量保存，次数 2 仍是 `sqrt`，次数 1 是操作数本身。
-  - 次数字面量在构造节点时检查，其他次数在解析之后检查：不能规范化为数的报 `UnsupportedSymbolic`；其类别排除每个正整数的报 `OutsideDomain`。
+  - 次数字面量在构造节点时检查，其他次数在解析之后检查：规范化为数的次数按字面量检查；不是数的次数，其值的类别排除每个正整数时报 `OutsideDomain`，否则报 `UnsupportedSymbolic`。
   - `sqrt` 的次数 2 在构造节点与接收存储的值时对 `max_exponent` 检查。
   - 读取次数的各处对非字面量的次数都不 panic。
 
 ### 公开行为的变化与 ADR-0010 的例外
 
-按负责人决定 3，这些变化接受为 [ADR-0010](../../../docs/decisions/0010-cas-foundations-and-formal-verification.md) “既有行为除接口清理声明的变化外保持不变”的例外，逐项写入 casxi-cas `docs/api-changes.md` 的“Root degrees as call arguments”一节，各有前后对照：
+按负责人决定 3，这些变化接受为 [ADR-0010](../../../docs/decisions/0010-cas-foundations-and-formal-verification.md) “既有行为除接口清理声明的破坏性变化外保持不变”的例外，逐项写入 casxi-cas `docs/api-changes.md` 的“Root degrees as call arguments”一节，各有前后对照：
 
 - 错误种类：负数、非整数与过大的次数，原来是带位置的 `Syntax` 错误，现在分别是不带位置的 `OutsideDomain` 或 `ResourceLimit`； $\pi$、 $i$ 与类别排除正整数的符号报 `OutsideDomain`，其余符号次数报 `UnsupportedSymbolic`。
 - 新接受的输入：`rootn(x,2.0)` 给出 `sqrt(x)`，算出的次数（如 `rootn(x,1+2)`）规范化为字面量，会话中绑定的次数名被解析。
@@ -375,7 +377,7 @@ C 线完成 cas/0.5/F02/T03。
 
 ### function-registry 目标改写的范围审查
 
-身份部分由调用头改为根的记录，是 `formal impact` 报告的六项范围变更：
+身份部分由调用头改为根的记录。`formal impact` 报告六项范围变更：删去的四个定理 `id_root`、`head_id`、`head_root` 与 `sqrt_head`，以及不再被证明的 `Function::id` 与 `Function::head`。改写的全部内容是：
 
 - 义务 `heads` 改为 `roots`；
 - 定理 `id_root`、`head_id`、`head_root`、`sqrt_head` 由 `root_record_spec`、`root_record_arity` 与 `root_record_semantics` 取代；
@@ -394,8 +396,8 @@ C 线完成 cas/0.5/F02/T03。
 
 ### 未覆盖
 
-- 假设为正整数的符号次数报 `UnsupportedSymbolic`：调用节点只保存字面量次数，它不属于负责人决定的两种情形之一。核查补充了同类的例子： $y$ 假设为零或负数时的 `rootn(x, y + 1)`。待负责人确认，见“待决定事项”。
-- 资格 crate 的 `shared_term` 用例仍按原来的调用头建模；`Kind::Call(FunctionId, Vec<Term>)` 的用例属于首个提取项的人。
+- 假设为正整数的符号次数报 `UnsupportedSymbolic`：调用节点只保存字面量次数，它不属于负责人决定的两种情形之一。核查补充了两个例子： $y$ 假设为零时 `rootn(x, y + 1)` 的次数是 $1$，与前者同类；假设为负数时次数已判定小于 $1$、不是正整数，按决定的字面应报 `OutsideDomain`，但次数值的类别不排除正整数；两者都报 `UnsupportedSymbolic`。待负责人确认，见“待决定事项”。
+- 资格 crate 的 `shared_term` 用例仍按原来的调用头建模；`Kind::Call(FunctionId, Vec<Term>)` 的用例由首个提取 `Term` 的任务补上。
 - 核查的其余细节意见：
   - `docs/conventions/documentation.md` 中“等待其他工作”的例子指向已完成的工作；
   - 三处“与规范化给出的错误相同”只对错误种类成立。
@@ -417,7 +419,7 @@ C 线完成 cas/0.5/F02/T03。
 
 各线的测试在自己的分支上通过：B 在 `5aa5982` 上 1208 个，A 在 `09fa8c4` 上 1213 个，C 在 `2b30f61` 上 1199 个；debug 与 release 都是 0 失败，三者各自的基线不同。
 
-叠放之后输入改变（基线换成 `6537519`，并含其余各线），只有顶端的完整检查绑定合并的源码：在 `6e1b96f` 的干净工作树上 `cargo xtask check --slow` 九步通过，收据为 `artifacts/validation/CHECK_RECEIPT`；门运行 `GATE_RUN` 为 `REQUIRED_TARGETS_VERIFIED`，九个目标都通过，228 个变异全部被拒绝，收据中 `prime-field` 前提的文本与展开项比较都是 `SAME`。
+叠放之后输入改变（基线换成 `6537519`，并含其余各线），只有顶端的完整检查绑定合并的源码：在 `6e1b96f` 的干净工作树上运行 `cargo xtask check --slow`（九步，收据 `artifacts/validation/CHECK_RECEIPT`，门运行 `GATE_RUN`）。本记录写作时检查仍在运行，结果按收据填写；合并的条件是九步都通过，门为 `REQUIRED_TARGETS_VERIFIED`，九个目标都通过，228 个变异全部被拒绝，收据中 `prime-field` 前提的文本与展开项比较都是 `SAME`。
 
 ## 状态
 
@@ -425,7 +427,7 @@ C 线完成 cas/0.5/F02/T03。
 
 - cas/0.5/F02/T03 为 COMPLETE / PASS：计划行的三项都已交付，依赖已结案；公开行为的变化经负责人接受为 ADR-0010 的例外。
 - cas/0.5/F03/T02 为 IN PROGRESS / QUALIFIED：规格与契约经语义审查通过，实现待做。
-- cas/0.5/V02/T01 由 IN PROGRESS / PASS 改为 IN PROGRESS / QUALIFIED：扩充的提取部分完成，多元环的有序除法与 GCD 待做；原来的 PASS 不符合部分交付应记 QUALIFIED 的约定。
+- cas/0.5/V02/T01 由 IN PROGRESS / PASS 改为 IN PROGRESS / QUALIFIED：扩充的提取部分完成，多元环的有序除法与 GCD 待做；已验部分与未验部分并存，按跟踪约定记为 QUALIFIED 并列出通过条件与未覆盖项（原来的 PASS 只针对当时交付的 `univariate-arithmetic` 范围）。
 - cas/0.5/V02/T02 保持 IN PROGRESS / QUALIFIED：依赖的 V02/T01 未结案，素域求逆的请求上下文义务已证明，带余除法的义务待守卫。
 - 里程碑 F02、F03、V01、V02、V03、V04 与任务 V00/T03、V03/T01、V03/T02、V04/T00 的说明随之更新，状态值不变。
 
@@ -433,15 +435,15 @@ C 线完成 cas/0.5/F02/T03。
 
 以下事项需要负责人决定，均不阻塞本批：
 
-- cas/0.5/F02/T03：次数是符号、作用域已判定其为正整数时，现在报 `UnsupportedSymbolic`，因为调用节点只保存字面量次数。同类的例子还有 $y$ 假设为零或负数时的 `rootn(x, y + 1)`。实现采用的规则是：只有次数值的类别排除每个正整数时才报 `OutsideDomain`，否则报 `UnsupportedSymbolic`。请负责人确认这一解读。
+- cas/0.5/F02/T03：次数是符号、作用域已判定其为正整数时（如假设为 `{integer, positive}` 的 $y$，或 $y$ 假设为零时的 `rootn(x, y + 1)`），现在报 `UnsupportedSymbolic`，因为调用节点只保存字面量次数； $y$ 假设为负数时，`rootn(x, y + 1)` 的次数已判定小于 $1$、不是正整数，按决定的字面应报 `OutsideDomain`，但次数值的类别不排除正整数，所以也报 `UnsupportedSymbolic`。实现采用的规则是：只有次数值的类别排除每个正整数时才报 `OutsideDomain`，否则报 `UnsupportedSymbolic`。请负责人确认这一解读。
 - 重写组件：C 线删去了“直到调用节点把次数作为参数”这一解除条件（条件已满足），模式中次数只能是字面量这一收窄因此成为长期的收窄，规格文档另给了理由。保留还是解除，是重写组件负责人的范围决定。
 
 ## 协调事项
 
 - 转告维护 `verification/legacy.json` 的会话：
   - C 线的第一个提交把 `Builder::raw_call` 移入测试，`formal check` 报它不再存在；
-  - 区间方法、`round` 与 `compare` 都有结构定理，可在 cas/0.5/V04/T02 中列入 `proves`；
-  - `Monomial::cmp` 与 `partial_cmp` 可以列入 `proves`；
+  - 区间方法、`round` 与 `compare` 都有结构定理，移出遗留清单后可在 cas/0.5/V04/T02 中列入 `proves`；
+  - `Monomial::cmp` 与 `partial_cmp` 同样移出遗留清单后可以列入 `proves`；
   - `small` 的键已过时；
   - `used_by` 的口径仍待统一；
   - A 线新近有定理陈述的遗留函数（见上文“未覆盖”）移出遗留清单时也由该会话处理。
@@ -458,11 +460,12 @@ C 线完成 cas/0.5/F02/T03。
 ## 事故
 
 - 会话额度多次耗尽，工作流因此几次中断与重启，被中断的工作由新代理在原工作树的未提交改动上接着完成：
-  - 报告写明因额度停下的：E 线的作者与第一位修订者、A 线的实现者、B 线第二轮的第一位修订者；
-  - 报告只写明前一个代理停下的：A 线的前两位修订者、C 线最后一轮的第一位修订者；
+  - 接手者的报告写明因额度停下的：E 线的第一位修订者（据 `E-fix`）与 B 线第二轮的第一位修订者（据 `B-fix-2`）；
+  - 接手者的报告写明前一个代理停下、没有写明原因的：A 线的前两位修订者（据 `A-fix`）、C 线最后一轮的第一位修订者（据 `C-fix`）；
+  - 接手者的报告只写明保留了前一个代理留下的改动、没有写明前者为何停下的：E 线的第一位作者（据 `wf_cc687613-06`）、A 线的第一位实现者（据 `wf_d8f9859a-08`）；
   - 工作流重启后重新运行的阶段：B 线与 C 线的实现阶段由第二个代理接着第一个代理的改动完成；D 线的修订在半途中断，第二对审查看到的因此是未完成的修订。
 
-  接手的代理都先核对已有改动，保留正确的部分再补齐；被中断的运行目录与临时目录随后删除。
+  接手的代理都先核对已有改动，保留正确的部分再补齐；被中断的运行目录随后删除，A 线两位停下的修订者的临时目录仍在（见“协调事项”）。
 - 系统盘写满：
   - 内置系统盘的可用空间降到 0 字节，所有工具都无法运行，直到用户腾出空间。占用主要来自 `/private/tmp` 下 casxi-system 的形式化后端副本与审查副本；C 线复核时 `/private/tmp` 约有 126 GB 其他会话的文件，其中约 70 个 `casxi-formal-backend-*` 目录。
   - 期间 A 线可信边界第二视角的审查者遇到 ENOSPC，无法清理自己的工作树；C 线复核者的 4 个文档测试因 ENOSPC 失败，改用数据盘上的 `TMPDIR` 重跑后通过；A 线对抗审查期间系统盘曾满约一小时。

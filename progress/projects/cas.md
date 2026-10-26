@@ -1,6 +1,6 @@
 # casxi · CAS：当前状态
 
-- 更新时间：2026-10-26（America/Los_Angeles）；项目 `cas`，实现仓库 `casxi-cas`，工作状态 IN PROGRESS。
+- 更新时间：2026-10-25（America/Los_Angeles）；项目 `cas`，实现仓库 `casxi-cas`，工作状态 IN PROGRESS。
 - [总计划](../../plans/cas.md) 自 0.5 起按版本阶段维护里程碑，当前阶段见 [0.5 阶段状态](cas-0.5.md)；0.1–0.4 的 [功能状态](../archive/cas-features.md) 与 [性能状态](../archive/cas-performance.md) 已归档。软件版本规则见 [版本计划](../../plans/cas-versions.md)。
 - 0.1–0.4 的两条主线已完成编号迁移，包含全部旧版本和历史任务的完整映射；2026-10-13 起按阶段重新编号，见 [编号对照](../../plans/cas-id-migration.md#2026-10-13-按阶段重新编号)。旧映射见 [迁移表](../../plans/cas-id-migration.md) 与 [核验记录](../history/cas/2026-10-10-cas-tracks-and-versions.md)。既有历史收据和验证结果保留。
 - R02 仍仅在普通 Rust `std` 主机基础范围 COMPLETE / PASS；System 标准库、EL0/IPC、并行、GUI、硬隔离和 Pi 5 各自验收。
