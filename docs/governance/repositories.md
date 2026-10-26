@@ -21,7 +21,7 @@
 
 内核本身的 Lean 规范、生产 Rust 提取入口、证明、契约清单和回归测试属于 `casxi-system/verification` 及其工具目录；不为它新建应用侧 `casxi-proof` 仓库。build 维护 [证明架构](../architecture/kernel-formal-verification.md)、[开发规范](proof-development.md)、[提案模板](../../templates/feature-proposal.md)、实际功能提案、计划和证据引用；system 维护机器可读的需求—执行入口—义务—target—依赖关系及准入检查。应用语言引擎的移植责任保持下述边界。
 
-`casxi-system` 按 [微内核架构](../architecture/microkernel.md) 在实际实现时拆分 EL1 内核、架构/BSP 原语、ABI/SDK、EL0 root/装载/平台服务与设备驱动；内核与固件保持单个 Cargo package，按 `src/` 功能目录拆分，不为服务或驱动建立多个 crate；仓库的 Cargo workspace 只另含开发工具包 `xtask`（检查编排、收据与文档校验，无依赖、不进入固件），约定见 casxi-system 的 `docs/conventions/documentation.md` 与 `docs/conventions/testing.md`。保护域是运行时边界，不要求每个服务另建 Git 仓库。内核/驱动库不依赖 CAS 或 UI；只有固件/桌面集成入口引用它们。SDK/底层 ABI 实现及平台服务契约测试先归 system；服务语义协调在 build。GUI 交互和数学/语言算法分别留在各自仓库，新增服务不等于新增特权 syscall。
+`casxi-system` 按 [微内核架构](../architecture/microkernel.md) 在实际实现时拆分 EL1 内核、架构/BSP 原语、ABI/SDK、EL0 root/装载/平台服务与设备驱动；内核与固件保持单个 Cargo package，按 `src/` 功能目录拆分，不为服务或驱动建立多个 crate；仓库的 Cargo workspace 另含开发工具包：`xtask`（检查编排、收据与文档校验）与测试工具库及其集成测试；固件 package 无依赖，开发工具的依赖为锁定精确版本、`cargo vendor` 入库的纯 Rust crate 与 `libc`（[ADR-0013](../decisions/0013-system-rust-test-tooling.md)），约定见 casxi-system 的 `docs/conventions/documentation.md` 与 `docs/conventions/testing.md`。保护域是运行时边界，不要求每个服务另建 Git 仓库。内核/驱动库不依赖 CAS 或 UI；只有固件/桌面集成入口引用它们。SDK/底层 ABI 实现及平台服务契约测试先归 system；服务语义协调在 build。GUI 交互和数学/语言算法分别留在各自仓库，新增服务不等于新增特权 syscall。
 
 CAS 的主机命令行入口与数学测试属于 `casxi-cas`；UI 的独立预览和交互测试属于 `casxi-ui`；连接真实 CAS 与 UI 的整机模拟入口、联合测试属于 `casxi-system`。 CAS 启动时参考 [Embassy 运行时研究](../research/embassy-runtime.md)：数学核心保持运行时无关，显式设计预算、取消和结果提交；异步服务适配与内核抢占分层，候选依赖和实验尚未验收。
 
@@ -29,7 +29,7 @@ Rust `std`、C/C++ 与 Go 标准库的平台适配、用户态 target/CRT、sysr
 
 完整 POSIX/GNU、Linux syscall/二进制兼容、shell/终端、动态库/插件、网络/TLS 的系统适配及桌面框架平台后端同属 system 必需责任；ui/应用组件负责框架集成和产品交互，Lean/语言引擎及其测试归对应组件。system/M10–M14 跟踪联合验收，基础库与兼容服务可独立构建，不因此预建空仓库。
 
-如果以后应用装配具备独立发布生命周期，再记录拆仓决策。system 的内核当前采用单 Cargo package，workspace 仅加入开发工具包 `xtask`；其他组件的内部组织在实施时确定，不建立覆盖所有兄弟仓库的统一 workspace。
+如果以后应用装配具备独立发布生命周期，再记录拆仓决策。system 的内核当前采用单 Cargo package，workspace 只加入开发工具包（`xtask` 与测试工具库）；其他组件的内部组织在实施时确定，不建立覆盖所有兄弟仓库的统一 workspace。
 
 ## 设计和证据归属
 
