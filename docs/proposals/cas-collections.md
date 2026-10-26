@@ -14,15 +14,15 @@
 
 | 需求 ID | casxi-cas 位置 | 功能任务 | 证明任务 / 目标 |
 | --- | --- | --- | --- |
-| COL-R01 | `docs/domains/cross-cutting/collections/requirements.md#col-r01` | cas/0.5/F05/T01 | cas/0.5/V06/T02 / `collection-values` |
+| COL-R01 | `docs/domains/cross-cutting/collections/requirements.md#col-r01` | cas/0.5/F05/T01 | cas/0.5/V06/T01–T02 / `collection-values` |
 | COL-R02 | `docs/domains/cross-cutting/collections/requirements.md#col-r02` | cas/0.5/F05/T01、cas/0.5/F05/T02、cas/0.5/F05/T05 | cas/0.5/V06/T02 / `collection-values` |
-| COL-R03 | `docs/domains/cross-cutting/collections/requirements.md#col-r03` | cas/0.5/F05/T01 | cas/0.5/V06/T02 / `collection-values` |
-| COL-R04 | `docs/domains/cross-cutting/collections/requirements.md#col-r04` | cas/0.5/F05/T01 | cas/0.5/V06/T02 / `collection-values` |
-| COL-R05 | `docs/domains/cross-cutting/collections/requirements.md#col-r05` | cas/0.5/F05/T01 | cas/0.5/V06/T02 / `collection-values` |
+| COL-R03 | `docs/domains/cross-cutting/collections/requirements.md#col-r03` | cas/0.5/F05/T01 | cas/0.5/V06/T01–T02 / `collection-values` |
+| COL-R04 | `docs/domains/cross-cutting/collections/requirements.md#col-r04` | cas/0.5/F05/T01 | cas/0.5/V06/T01–T02 / `collection-values` |
+| COL-R05 | `docs/domains/cross-cutting/collections/requirements.md#col-r05` | cas/0.5/F05/T01 | cas/0.5/V06/T01–T02 / `collection-values` |
 | COL-R06 | `docs/domains/cross-cutting/collections/requirements.md#col-r06` | cas/0.5/F05/T02 | cas/0.5/V06/T02 / `collection-values` |
 | COL-R07 | `docs/domains/cross-cutting/collections/requirements.md#col-r07` | cas/0.5/F05/T05 | cas/0.5/V06/T02 / `collection-values` |
-| COL-R08 | `docs/domains/cross-cutting/collections/requirements.md#col-r08` | cas/0.5/F05/T00、cas/0.5/F05/T01 | cas/0.5/V06/T02 / `collection-costs` |
-| COL-R09 | `docs/domains/cross-cutting/collections/requirements.md#col-r09` | cas/0.5/F05/T01 | cas/0.5/V06/T02 / `collection-costs` |
+| COL-R08 | `docs/domains/cross-cutting/collections/requirements.md#col-r08` | cas/0.5/F05/T00、cas/0.5/F05/T01 | cas/0.5/V06/T01–T02 / `collection-costs` |
+| COL-R09 | `docs/domains/cross-cutting/collections/requirements.md#col-r09` | cas/0.5/F05/T01 | cas/0.5/V06/T01–T02 / `collection-costs` |
 | COL-R10 | `docs/domains/cross-cutting/collections/requirements.md#col-r10` | cas/0.5/F05/T01 | cas/0.5/V06/T02 / `collection-costs` |
 | COL-R11 | `docs/domains/cross-cutting/collections/requirements.md#col-r11` | cas/0.5/F05/T01–T05（全部入口） | cas/0.5/V06/T01–T02 / `collection-values`（`traversal-charges`）、`controlled-iteration` |
 | COL-R12 | `docs/domains/cross-cutting/collections/requirements.md#col-r12` | cas/0.5/F05/T04 | cas/0.5/V06/T02 / `controlled-iteration` |
