@@ -1,16 +1,16 @@
 # CAS-ENC-001：稳定值编码的规格
 
-- 提案 ID / 当前版本：`CAS-ENC-001` / 2；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。差异见 [版本 2 的差异](#版本-2-的差异)，审查见 [版本 2 的再审与修改](#版本-2-的再审与修改)，决定的来历见 [版本 2 的决定](#版本-2-的决定)。
+- 提案 ID / 当前版本：`CAS-ENC-001` / 3；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。差异见 [版本 3 的差异](#版本-3-的差异) 与 [版本 2 的差异](#版本-2-的差异)；审查见 [版本 3 的审查](#版本-3-的审查) 与 [版本 2 的再审与修改](#版本-2-的再审与修改)，决定的来历见 [版本 3 的决定](#版本-3-的决定) 与 [版本 2 的决定](#版本-2-的决定)。
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/stable-encoding/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Encoding`；域索引 `docs/domains/cross-cutting/README.md`（使用者一侧见 `docs/domains/interchange/README.md` 的 Stable value encoding 一节）。
 - 功能 / CAP：`cas.environment.sessions`、`cas.core.exact-arithmetic`、`cas.algebra.polynomials` 与 `cas.linear-algebra.exact-matrices`；稳定编码本身由 cas/0.5/F07 新增，不单独对应 CAP。
 - 功能任务 / 证明任务：cas/0.5/F07/T00–T08；cas/0.5/V08/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f07-稳定值编码) 的 cas/0.5/F07 与 [cas/0.5/V08](../../plans/cas-0.5.md#cas05v08-稳定值编码)）；嵌套值的释放、复制与显示不依赖原生递归深度另属 cas/0.5/F05/T01。编码器、解码器、内容摘要与快照格式的实现属于 cas/0.5/F07，提取与精化证明属于 cas/0.5/V08/T01–T03（原子在 T01–T02，存储值的结果类别与快照在 T03）。验收依赖 cas/0.5/V02/T00（有理数、位宽与计费）与 cas/0.5/V06/T00（字符串、列表、成本与环境）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 提案工作状态：IN PROGRESS（版本 2 已接受，经 casxi-cas [PR #51](https://github.com/erthoaers/casxi-cas/pull/51) 合并（`9c108ee`），审查见 [CAS-ENC-001 版本 2](../../progress/history/cas/2026-10-18-stable-encoding-spec-v2.md)；按用户决定 8 修订原子成本的下一个版本尚未提出，见 [待处理事项](#待处理事项)）。
+- 提案工作状态：IN PROGRESS（版本 3 已接受：按用户决定 8 修订原子成本，在 casxi-cas 分支 `verify/encoding-name-measure` 上提出并审查，与 cas/0.5/F05/T01 一起经 [PR #58](https://github.com/erthoaers/casxi-cas/pull/58) 合并（`e4449b6`），见 [版本 3 的差异](#版本-3-的差异)、[版本 3 的审查](#版本-3-的审查) 与 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#cas-enc-001-版本-3-的审查)；版本 2 经 [PR #51](https://github.com/erthoaers/casxi-cas/pull/51) 合并（`9c108ee`），审查见 [CAS-ENC-001 版本 2](../../progress/history/cas/2026-10-18-stable-encoding-spec-v2.md)）。
 - 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-stable-encoding.md`，为版本 2 的全文；版本 1 的最后全文在提交 `77efee0`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`。需求依据中留在本仓库的是 [0.5 阶段计划](../../plans/cas-0.5.md#cas05f07-稳定值编码) 对 cas/0.5/F07 与 cas/0.5/V08 的要求与 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；所依赖规格的记录为 [CAS-COLL-001](cas-collections.md)（`Casxi.Spec.Collections`）与 [CAS-FIELD-001](cas-coefficient-fields.md)（`Casxi.Spec.Fields`，只复用分数及其解释、`ratBits` 与 `chargeMany`）。
 
 ## 需求索引
 
-需求在 casxi-cas 的 `docs/domains/cross-cutting/stable-encoding/requirements.md` 中定义，编号不重排、不复用；本节只做索引。Lean 对应见 `specification.md` 的同名小节，证明路径见 `proof.md`。各需求的 Lean 陈述由 cas/0.5/V08/T00 交付；下表列出实现、测试与证明的承担任务，各义务见 [证明目标映射](#证明目标映射)。功能验收为 cas/0.5/F07/T08。字符串与列表的编码器、解码器与精化等待库中出现对应类型（cas/0.5/F05/T01 之后随 cas/0.5/F07/T05）。需求范围之外的部分（casxi-cas `requirements.md#scope`）的承担任务：其余数据型与结果型为 cas/0.5/F07/T05，版本兼容规则为 cas/0.5/F07/T02；具体计费量随实现确定，规格只要求计费表不依赖 `maxWork`；解码器计费的线性上界由 cas/0.5/F07/T04 写入模式文档，其中数据值解码器计费的线性上界由 cas/0.5/V08/T02 证明，存储值与快照解码器的上界以及编码器计费的上界见 [待处理事项](#待处理事项)；摘要的抗碰撞性列入可信边界。
+需求在 casxi-cas 的 `docs/domains/cross-cutting/stable-encoding/requirements.md` 中定义，编号不重排、不复用；本节只做索引。Lean 对应见 `specification.md` 的同名小节，证明路径见 `proof.md`。各需求的 Lean 陈述由 cas/0.5/V08/T00 交付；下表列出实现、测试与证明的承担任务，各义务见 [证明目标映射](#证明目标映射)。功能验收为 cas/0.5/F07/T08。库自 cas/0.5/F05/T01 起有字符串与列表的集合值类型 `Text` 与 `List`，它们的编码器、解码器与精化仍为计划，随 cas/0.5/F07/T05 与 cas/0.5/V08/T03 加入（casxi-cas `requirements.md` 写作 “Their encoder, decoder and refinement (planned) follow the collection-value types `Text` and `List`”）。需求范围之外的部分（casxi-cas `requirements.md#scope`）的承担任务：其余数据型与结果型为 cas/0.5/F07/T05，版本兼容规则为 cas/0.5/F07/T02；具体计费量随实现确定，规格只要求计费表不依赖 `maxWork`；解码器计费的线性上界由 cas/0.5/F07/T04 写入模式文档，其中数据值解码器计费的线性上界由 cas/0.5/V08/T02 证明，存储值与快照解码器的上界以及编码器计费的上界见 [待处理事项](#待处理事项)；摘要的抗碰撞性列入可信边界。
 
 | 需求 ID | casxi-cas 位置 | 功能任务 | 证明任务 / 目标 |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@
 
 ## 证明目标映射
 
-规格 `Casxi.Spec.Encoding` 由 cas/0.5/V08/T00 交付（版本 1–2），登记在 casxi-cas `verification/targets.json` 的 `specifications` 中；它导入 `Casxi.Spec.Context`、`Casxi.Spec.Fields`（CAS-FIELD-001）与 `Casxi.Spec.Collections`（CAS-COLL-001），导入的定义改变时须重新构建并审计本规格。目标与全部义务名是 casxi-cas `proof.md` 中的计划名，迁移时由版本 2 的“证明目标”与“本规格之外的义务”按 casxi-cas 的命名写出；备注中的“义务 N”是 `566c568` 全文“本规格之外的义务”的编号，下文的历史各节按这一编号引用。义务 2 与义务 6 成为 casxi-cas `requirements.md#scope` 与 `contract.md#scope` 中“不在规格内、每次加入都改变规格”的范围，义务 8 成为 `contract.md#current-deviations` 的一行，义务 13 留在本记录（见 [待处理事项](#待处理事项)）。形式化验收要求目标 `stable-encoding` 进入 required 门并取得收据，变异负例全部被拒绝，公理审计只含标准公理、登记的无约束声明与经审查的可信项。
+规格 `Casxi.Spec.Encoding` 由 cas/0.5/V08/T00 交付（版本 1–3），登记在 casxi-cas `verification/targets.json` 的 `specifications` 中；它导入 `Casxi.Spec.Context`、`Casxi.Spec.Fields`（CAS-FIELD-001）与 `Casxi.Spec.Collections`（CAS-COLL-001），导入的定义改变时须重新构建并审计本规格。目标与全部义务名是 casxi-cas `proof.md` 中的计划名，迁移时由版本 2 的“证明目标”与“本规格之外的义务”按 casxi-cas 的命名写出；备注中的“义务 N”是 `566c568` 全文“本规格之外的义务”的编号，下文的历史各节按这一编号引用。义务 2 与义务 6 成为 casxi-cas `requirements.md#scope` 与 `contract.md#scope` 中“不在规格内、每次加入都改变规格”的范围，义务 8 成为 `contract.md#current-deviations` 的一行，义务 13 留在本记录（见 [待处理事项](#待处理事项)）。形式化验收要求目标 `stable-encoding` 进入 required 门并取得收据，变异负例全部被拒绝，公理审计只含标准公理、登记的无约束声明与经审查的可信项。
 
 | 目标或义务（casxi-cas 名称） | 状态 | 承担任务 | 备注 |
 | --- | --- | --- | --- |
@@ -44,12 +44,12 @@
 | `context-limits-abstraction` | 计划 | cas/0.5/V08/T02 | 义务 9 |
 | `field-polynomial-agreement` | 计划 | cas/0.5/V08/T02 或后续任务（原提案未逐项指派） | 义务 11；复用名称的复核已在 cas/0.5/V02/T00 结案后完成（见 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 的 cas/0.5/V08/T00 一行），`termsPoly` 与库多项式解释的一致仍待证明 |
 | `stable-snapshots` | 计划 | cas/0.5/V08/T03（在 cas/0.5/F07/T07 与 cas/0.5/F07/T08 之后） | 存储值与快照（含两阶段恢复）的精化，覆盖 ENC-R01 至 ENC-R03、ENC-R08、ENC-R10 至 ENC-R12 的相应部分；陈述见 casxi-cas `proof.md` |
-| 字符串与列表的编码、解码与精化 | 计划 | cas/0.5/F05/T01、cas/0.5/F07/T05；cas/0.5/V08/T03 | 义务 12；等待库中出现集合值类型；casxi-cas 写作“strings and lists follow the collection-value types (planned)” |
+| 字符串与列表的编码、解码与精化 | 计划 | cas/0.5/F07/T05；cas/0.5/V08/T03 | 义务 12；库自 cas/0.5/F05/T01 起有集合值类型 `Text` 与 `List`，编码器、解码器与精化仍为计划；casxi-cas `proof.md` 写作 “The encoder and decoder of strings and lists follow the collection-value types `Text` and `List` of the library”（`efc4fc6`）与 “The encoder, decoder and refinement of strings and lists extend the obligations type by type, over the library's `Text` and `List`”（`6fc9df4`） |
 | `verifier-correctness` | 计划 | cas/0.5/V08/T03 | 义务 3；验证器随 cas/0.5/F07/T05 逐类加入，断言由各域的规格陈述 |
 | `canonical-form-correction` | 计划 | cas/0.5/F07/T01（修正）；证明由对应域的规格承担，原提案未指派证明任务 | 义务 4 |
 | `no-native-recursion` | 只有测试 | cas/0.5/F07/T03、cas/0.5/F07/T04、cas/0.5/F07/T07、cas/0.5/F07/T08（深嵌套测试）、cas/0.5/F05/T01（释放、复制与显示） | 义务 10；栈溢出不在精化的覆盖范围内，由测试与代码审查检查 |
 | 前提 `Limits.WordSized` | 计划 | cas/0.5/V08/T02 | 精化模块中的前提（尚未定义）；内容见 casxi-cas `proof.md#stable-encoding` |
-| `proof.md` Mutants 表的 47 个变异 | 计划 | 所属义务的承担任务 | 原提案的 47 项变异负例写在 cas/0.5/V08/T02 之下；迁移后每个变异归属一个义务，其中 13 个属于 `stable-snapshots`、1 个属于 `atom-digest`，随上表在 cas/0.5/V08/T03 |
+| `proof.md` Mutants 表的 49 个变异 | 计划 | 所属义务的承担任务 | 原提案的 47 项变异负例写在 cas/0.5/V08/T02 之下；迁移后每个变异归属一个义务，其中 13 个属于 `stable-snapshots`、1 个属于 `atom-digest`，随上表在 cas/0.5/V08/T03。版本 3 增加 `constant-name-uncounted` 与 `name-charged-at-read`，都属于 `atom-decoder`（cas/0.5/V08/T02），上述 13 个与 1 个不变 |
 | `proof.md` Unclosed dependencies 的 10 项 | 未闭合依赖 | 多项式的受检构造器 cas/0.5/F07/T04；受检恢复入口 cas/0.5/F07/T07；验证器与 `NumberField::new` 随 cas/0.5/F07/T05 逐类加入 | 原提案的“遗留依赖”1–10；计划行 cas/0.5/V08/T00 要求解码所调用的遗留受检构造器随本组件一起证明，或登记为未闭合依赖 |
 | 摘要函数的抗碰撞性 | 计划 | cas/0.5/V08/T03 | 可信假设，随摘要列入可信边界 |
 
@@ -59,6 +59,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b` | 首次独立审查（规格忠实性与 Lean 严谨性两种视角）不接受，修订后随地基组件规格合并，修订没有再审；2026-10-18 的独立再审 REJECT（阻塞 2 项、主要 6 项、次要 7 项） | [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md)、[V02、V03 与 V08 规格的独立再审](../../progress/history/cas/2026-10-18-component-spec-rereview.md#v08稳定值编码) |
 | 2 | 2026-10-19 | [PR #51](https://github.com/erthoaers/casxi-cas/pull/51) / `9c108ee`；迁移到 `docs/domains/`（不是新版本）：[PR #54](https://github.com/erthoaers/casxi-cas/pull/54) / `f2450a6` | 独立再审 ACCEPT WITH CHANGES（11 项次要裁定）；修改复核 ACCEPT WITH CHANGES（4 项次要意见）；最终核查 ACCEPT WITH CHANGES；所要求的修改都已写入，登记 197 个定理 | [CAS-ENC-001 版本 2](../../progress/history/cas/2026-10-18-stable-encoding-spec-v2.md)；设计阶段的决定见 [V08 版本 2 的设计决定](../../progress/history/cas/2026-10-18-component-spec-rereview.md#v08-版本-2-的设计决定)；迁移：[功能域文档第一批](../../progress/history/cas/2026-10-22-domain-docs-batch-1.md) |
+| 3 | 2026-10-22 | [PR #58](https://github.com/erthoaers/casxi-cas/pull/58) / `e4449b6`（casxi-cas 分支 `verify/encoding-name-measure` 的 `ff185c0`（其提交说明由 `98a5d09` 的提交说明改正）、`fe4762f`、`98a5d09` 与 `ad6ae9f`，经 `70362f4` 并入 cas/0.5/F05/T01 的分支，与之在同一 PR 中合并） | 规格语义审查与范围评审（2026-10-22 至 2026-10-23）：首次审查的对象为 `fe4762f`，之后各轮复核的对象为 `ad6ae9f`（Lean 源与 `98a5d09` 相同）。首次审查 ACCEPT WITH CHANGES：主要 1 项（范围变更及其理由没有记录），次要 3 项（“每个多项式只计一次”的措辞、项的最小成本、名称的计费点没有见证）。之后经五轮修改与复核，各轮复核都为 ACCEPT WITH CHANGES：`98a5d09` 与 `ad6ae9f` 解决 3 项次要意见，`98a5d09` 的提交说明改正 `ff185c0` 关于定理“陈述与名称不变”的说法；复核另指出本记录草稿中两处定理分类不确切，已改正。余下的一项（主要）是把版本 3 写入本记录：由 casxi-build `e1443ea` 写入，2026-10-24 的记录复核确认已解决，结论 ACCEPT WITH CHANGES（次要 5 项）；2026-10-25 对 `691d52d` 的记录再复核 ACCEPT WITH CHANGES：5 项中不依赖 casxi-cas 合并的部分已解决，其余合并后写入，新增次要 2 项已改正；同日对 `5e7c9b0` 的第 2 轮记录再复核 ACCEPT WITH CHANGES：这 2 项已解决，依赖合并的部分仍延后，新增次要 2 项已改正；同日对 `aa8a761` 的第 3 轮记录再复核 ACCEPT WITH CHANGES：这 2 项已解决，依赖合并的部分仍延后，没有新增意见；同日对 `32908b1` 的第 4 轮记录再复核 ACCEPT WITH CHANGES：第 3 轮的一行与 `Casxi.Spec.Collections` 的说明已解决，依赖合并的部分（PR 与合并提交、执行记录与用户决定 28 的链接、截至线顶 `808b4cf` 重列的清单（已在合并提交 `e4449b6` 上复核，清单不变）、字符串与列表的写法）与该轮的一行一起写入，没有新增意见（见 [版本 3 的审查](#版本-3-的审查)）；登记 198 个定理 | [语法匹配器、字符串列表与元组、无误差变换及其提取目标](../../progress/history/cas/2026-10-25-f04-f06-t01.md#cas-enc-001-版本-3-的审查) |
 
 原提案头部的版本摘要：版本 1（`Encoding.lean`，97 个登记定理）经 2026-10-18 独立再审为不接受；版本 2 逐条回应再审的 15 项裁定，差异见下文“版本 2 的差异”。版本 2 的独立再审（同日）结论为接受附修改，11 项次要裁定所要求的修改已写入，修改复核要求的四处修改也已写入，见“版本 2 的再审与修改”。版本 1 的需求为 ENC-R01–R11，ENC-R12（错误种类与检查次序）自版本 2 起。原提案“独立规格与设计”中的计数与可行性说明只记录在本仓库：版本 2 登记 197 个定理，即模块中以 `theorem` 声明的全部公开定理，按源文件次序登记（Lean 自动生成的声明与 `Prop` 结构的字段不计）；`private` 辅助引理 253 个；规格写出前以编译通过的探针核对了分类型的字段读取、两阶段快照解码、多项式项的往返、单调性与上下文的成功条件。
 
@@ -195,9 +196,114 @@
 | 字节总量取库的逻辑估计，不计没有正次数项的多项式的变量名，只改文档并推导编码长度上界 | 版本 2 再审第 1 项，方案 (a)；之后由用户决定 8 改为计入一次变量名（见 [待处理事项](#待处理事项)） | `specification.md#design-decisions`、`contract.md#current-deviations` |
 | 计划修订：设计阶段修订 cas/0.5/F07/T02–T05、cas/0.5/F07/T07 与 cas/0.5/V08/T03；再审与修改复核之后修订 cas/0.5/F05/T01、cas/0.5/F07/T03、cas/0.5/F07/T04、cas/0.5/F07/T07、cas/0.5/F07/T08 与 cas/0.5/V08/T01–T03 | 用户决定（同上）；版本 2 再审第 1、2、3、4、6 项与修改复核（[计划调整](../../progress/history/cas/2026-10-18-stable-encoding-spec-v2.md#计划调整)） | —（计划只在本仓库） |
 
+## 版本 3 的差异
+
+版本 3 按用户决定 8 修订原子的字节度量，范围由决定 28 限定：凡存有变量名而其算术编码不写出符号的值，名称计一次。在本规格的原子中，这样的值只有没有正次数项的多项式，即零多项式与常数多项式；决定 28 列出的其余种类（带商与余式的除法、有理函数、因式分解与无平方分解）不是本规格的原子：库的存储估计在同一 PR 中一并计入它们的名称（见 [版本 3 的范围变更（收窄）](#版本-3-的范围变更收窄) 的库一侧一项），规格中的对应由 cas/0.5/F07/T05 之后的逐类型扩展承接。下列每一项的依据都是决定 8（经决定 28 限定）。
+
+### 版本 3 的语义变更
+
+- **原子、值与快照的成本。** `Atom.cost` 的多项式分支由 `polyCost ℓ ts` 改为 `polyCost ℓ ts + nameCost ℓ ts`，其中 `nameCost ℓ ts` 在没有正次数项时为 $(0, \ell)$，否则为 $0$。`atomCosting`、`Value.cost` 与 `Snapshot.cost` 的定义文本不变，含义随 `Atom.cost` 改变。正次数项仍在其运算符（`opCost`）中计名称，所以有 $k$ 个正次数项的多项式计名称 $k$ 次，没有正次数项的多项式计一次（例：`abc` 上 $x + x^2$ 的成本为 $(9, 38)$，其中名称的 3 字节计两次；`abc` 的零多项式为 $(1, 7)$，常数 3 为 $(1, 9)$）。
+  - 理由：`Arena::polynomial` 只为正次数项写出变量；不计名称时，零或常数多项式的名称（至多 `maxInputBytes` 字节）不进字节预算，编码长度也不以成本的倍数为界。“每个多项式只计一次”无法按项表达，因为正次数项已经计过名称。
+- **解码器的计费点。** `decodePoly` 在读完各项之后、调用受检构造器 `polyOf` 之前计 `nameCost`；读到名称时仍只对照 `maxInputBytes` 检查，不计费。契约 Decoder budget 的“字段读完即计费”因此有一条例外。
+  - 理由：零多项式在读到项数时即可判定，常数多项式要读完唯一一项才能判定；统一放在各项之后，规格与解码器都只有一个计费点。
+  - 可观察的后果：没有正次数项的多项式的非法项在名称计费之前报告。字节上限 4 下，`abc` 的唯一零次项系数为零的输入是 `invalid`；若在读名称时计费，余下 $(64, 1)$，项数检查 $4 \cdot 1 \le 1$ 失败，结果为 `resourceLimit`（`name_measure_witness`）。
+- **编码长度上界**（`specification.md` 手工推导，不是登记定理）：原附加项 $\sum (\ell_p + \nu(\ell_p))$ 消失。一个值的编码不超过 $2(n + b)$，快照不超过 $2(N + B) + c + 22$；默认限额下分别为 540,672 字节与 2,228,374 字节。
+
+### 版本 3 的范围变更（收窄）
+
+须独立范围评审。
+
+- **解码器的接受集合变小。** `decode`、`decodeStored` 与 `decodeSnapshot` 的接受集合变小：含零或常数多项式的值、存储值与快照，在字节预算不足以再容纳其名称时，由接受变为 `resourceLimit`。例：`threeAbc` 在 `maxSymbolicBytes := 8` 下版本 2 接受（成本 $(1, 6)$），版本 3 为 `resourceLimit`（成本 $(1, 9)$，`name_measure_witness`）。
+- **`Fits`、`Snapshot.Fits` 与 `EnvWithin` 变强。** 三者经 `Value.cost` 与 `Snapshot.cost` 依赖原子成本，同一限额下成立的值、快照与环境更少。以下 49 个登记定理的陈述与名称不变，但其类型经定义用到这三个谓词之一（由 Lean 对每个登记定理的类型求经定义可达的常量得出），内容随之改变：
+
+  `fits_canonicalize`、`Fits.mono`、`exists_fits`、`decodeBody_encode`、`decodeBody_sound`、`decode_encode_if`、`decode_encode`、`decode_encode_canonicalize`、`decode_sound`、`decode_eq_ok_iff`、`decode_fits`、`decode_trailing`、`encode_injective_of_fits`、`decode_encode_over`、`decodeStored_encodeStored`、`decodeStored_sound`、`decodeStored_eq_ok_iff`、`decodeStored_over`、`decodeStored_unverified`、`decodeStored_unverified_iff`、`decodeSnapshot_encodeSnapshot`、`decodeSnapshot_sound`、`decodeSnapshot_eq_ok_iff`、`decodeSnapshot_over`、`decodeSnapshot_unverified`、`decodeSnapshot_unverified_iff`、`decodeSnapshot_ofEnv`、`toEnv_within`、`envWithin_empty`、`envWithin_assign`、`envWithin_sublist`、`encodeIn_maxWork`、`encodeStoredIn_maxWork`、`encodeSnapshotIn_maxWork`、`encodeChecked_eq_ok_iff`、`decode_encodeChecked`、`encodeChecked_error`、`encodeStoredChecked_eq_ok_iff`、`decodeStored_encodeStoredChecked`、`encodeSnapshotChecked_eq_ok_iff`、`decodeSnapshot_encodeSnapshotChecked`、`encodeSnapshotChecked_error`、`encodeIn_value`、`encodeStoredIn_value`、`encodeSnapshotIn_value`、`decodeIn_value`、`decodeStoredIn_value`、`decodeSnapshotIn_value`、`context_kinds_witness`。
+
+  - 以这些谓词为前提的往返、可靠性与保持定理（如 `decode_encode`、`decodeStored_encodeStored`、`decodeSnapshot_encodeSnapshot`、`decodeSnapshot_ofEnv`、`envWithin_assign`、`decode_encodeChecked`）对更少的值、快照与环境成立；
+  - 等价刻画（`decode_eq_ok_iff`、`decodeStored_eq_ok_iff`、`decodeSnapshot_eq_ok_iff`、三个 `encode*Checked_eq_ok_iff` 与六个 `*In_value`）的接受一侧变小；
+  - 以其否定为前提的定理（`decode_encode_over`、`decodeStored_over`、`decodeSnapshot_over`、`encodeChecked_error`、`encodeSnapshotChecked_error`）对更多的输入给出 `resourceLimit`：受检编码器 `encodeChecked`、`encodeStoredChecked`、`encodeSnapshotChecked` 与六个上下文形式更常报告 `resourceLimit`。
+
+  另有 19 个登记定理不经这三个谓词，但陈述用到成本：类型中有常量在 `decodePoly` 与 `decodeBinding` 不展开时仍经定义到达 `Value.cost`、`Atom.cost` 或 `nameCost`。
+
+  - 其中 15 个陈述值、原子或快照的成本，文本不变而成本的含义改变：`cost_atom`、`cost_str`、`cost_list`、`one_four_le_cost`、`length_le_cost`、`cost_canonicalize`、`decodeValue_encode`、`decodeValue_sound`、`decode_cost`、`decode_collection_cost`、`decodeSnapshot_aggregate`、`cost_ofEnv`、`env_witness`、`snapshot_measure_witness` 与新增的 `name_measure_witness`。
+  - 另 4 个是绑定的往返与可靠性定理 `decodeBinding_encode`、`decodeBinding_sound`、`decodeBindings_encode` 与 `decodeBindings_sound`。它们的陈述经 `BindingFits` 与 `bindingCost` 用到载荷的 `Value.cost`：`BindingFits` 是 `Snapshot.Fits` 中每个绑定的合取项，含载荷成本不超过 `(maxNodes, maxSymbolicBytes)`；`bindingCost` 是名称的字节 $(0, \ell)$ 加载荷的成本。与上面的 49 个一样，它们对更少的绑定成立：往返定理的条件 `BindingFits L b ∧ bindingCost b ≤ e`（多个绑定时为每个绑定的 `BindingFits` 与成本之和不超过 `e`）对更少的绑定成立，其余的绑定得到 `resourceLimit`；可靠性定理断言被接受的绑定满足更强的 `BindingFits`，用去的环境预算是新度量下的 `bindingCost`（载荷含零或常数多项式时更大）。
+
+  198 个登记定理中共有 120 个的类型经定义可达 `nameCost`：上面的 49 个与 19 个，以及下列 52 个。这 52 个的类型不到达 `Fits`、`Snapshot.Fits` 或 `EnvWithin`，在 `decodePoly` 与 `decodeBinding` 不展开时也不到达 `nameCost`；它们只经解码器的这两个计费点与新度量相关，陈述与名称不变。解码器的单调性定理（`decode_mono`、`decodeStored_mono`、`decodeSnapshot_mono`、三个 `*_invalid_everywhere` 与 `decode_resourceLimit_anti`）属于这一类；`Fits.mono` 以 `Fits` 为前提与结论，属于上面的 49 个。
+
+  - 37 个只经 `decodePoly` 在各项之后的 `nameCost` 计费（不展开 `decodePoly` 时即不到达 `nameCost`）：`decode_unknown_version`、`decode_nil`、`decodeValue_unknown_tag`、`digest_decode`、`decode_ne_unverified`、`decode_mono`、`decode_encode_ne_invalid`、`decode_invalid_everywhere`、`decode_resourceLimit_anti`、`decodeValue_budget_exhausted`、`decodeValue_rat_digits_over`、`decodeValue_str_length_over`、`decodeValue_list_count_over`、`decodeValue_poly_name_over`、`decodeValue_poly_terms_over`、`decodeValue_matrix_dimension_over`、`decodeValue_matrix_cells_over`、`decodeValue_matrix_text_over`、`decodeStored_encode_ne_invalid`、`decodeStored_mono`、`decodeStored_invalid_everywhere`、`decodeStored_unknown_version`、`decodeStored_unknown_class`、`decode_encodeStored`、`decodeStored_encode`、`decode_encodeSnapshot`、`decodeStored_encodeSnapshot`、`decodeIn_maxWork`、`decodeStoredIn_maxWork`、`decode_accepts`、`decode_rejects`、`utf8_witness`、`decode_limits`、`bytes_total_witness`、`kinds_witness`、`stored_witness`、`decodeIn_witness`。
+  - 15 个快照与绑定的解码定理及见证，除 `decodePoly` 的计费外，还经 `decodeBinding` 的环境计费：`decodeBinding` 读完载荷后从环境预算中减去 $(0, \ell)$ 加载荷的 `Value.cost`，后者经 `atomCosting` 与 `Atom.cost` 含 `nameCost`（不展开 `decodePoly` 时仍到达 `nameCost`，`decodeBinding` 也不展开时不再到达）：`decodeSnapshot_encode_ne_invalid`、`decodeSnapshot_mono`、`decodeSnapshot_invalid_everywhere`、`decodeSnapshot_version_unreachable`、`decodeSnapshot_count_unreachable`、`decodeSnapshot_count_over`、`decodeSnapshot_count_budget`、`decodeBinding_name_over`、`decodeSnapshot_unknown_version`、`decodeSnapshot_unknown_format`、`decodeSnapshot_encode`、`decodeSnapshot_encodeStored`、`decodeSnapshotIn_maxWork`、`default_edges`、`snapshot_witness`。
+
+  其余 78 个登记定理的类型不到达 `nameCost`。
+- **固定限额下拒绝的种类改变。**
+  - 一些原先被接受的输入变为 `resourceLimit`（上一条）。
+  - 一些原先 `invalid` 的输入变为 `resourceLimit`：在零或常数多项式之后的非法列表成员或非法绑定，因为名称先用去了预算，其后的类下界或声明大小检查先于非法字段失败。例：输入 `version :: tagList :: (encodeNat 2 ++ (encodeValue threeAbc ++ [tagRat, 2]))` 在 `{witnessLimits with maxSymbolicBytes := 18}` 下为 `resourceLimit`，在 21 下为 `invalid`（以 `decide` 核对，并登记为 `name_measure_witness` 的合取项）。18 字节下，列表的 $(1, 8)$ 与 `threeAbc` 的新成本 $(1, 9)$ 只剩 1 字节，第二个标签的类下界检查失败；版本 2 下 `threeAbc` 成本 $(1, 6)$，剩 4 字节，读到非法符号字节 2，输入为 `invalid`。
+  - 这不违反单调性定理（`decode_mono`、`decode_invalid_everywhere`、`decode_resourceLimit_anti` 及存储值与快照的同类定理）：它们比较的是同一规格在不同限额下的结果，版本 3 中仍然成立并已重证。它们没有 `Fits`、`Snapshot.Fits` 或 `EnvWithin` 前提，也不陈述成本，内容只经解码器的计费改变（上一条的 52 个）：`decode_mono`、`decodeStored_mono`、`decode_invalid_everywhere`、`decodeStored_invalid_everywhere` 与 `decode_resourceLimit_anti` 只经 `decodePoly` 在各项之后的 `nameCost` 计费；快照形式 `decodeSnapshot_mono` 与 `decodeSnapshot_invalid_everywhere` 还经 `decodeBinding` 对环境预算按载荷 `Value.cost` 的计费。
+- **`minCost 1` 成为严格下界。** 多项式标签的类下界保持 $(1, 4)$，措辞改为“各类成本的下界”；它现在低于最便宜的多项式（单字节变量的零多项式）的成本 $(1, 5)$，所以标签处的检查不再拒绝每个放不下多项式的预算：预算为 $(1, 4)$ 时，多项式在标签之后才被拒绝。
+  - 理由（casxi-cas `specification.md` 设计决定 “The class bound of polynomials stays $(1, 4)$”）：改为 $(1, 5)$ 会在标签处把极小预算下部分非法输入（例如四字节预算下的空名称）的拒绝种类从 `invalid` 变为 `resourceLimit`。`one_four_le_cost` 仍然成立。
+- **库一侧（cas/0.5/F05/T01）使会话更严格。** 按决定 28，`Value::environment_cost` 对每个存有变量名而其算术编码不写出符号的值，加一次名称的 $(0, \ell)$（不计节点），并按名称的每个字节计一个单位的工作量。这样的值是：没有正次数项的多项式；商与余式都没有正次数项的除法；分子、分母与全部条件都没有正次数项的有理函数；没有因子的因式分解与无平方分解。其中多项式一项与 `Atom.cost` 一致，使恢复与 `Environment::check` 在同一限额下判断相同。同一估计约束存储值及其在接收上下文下的重验、捕获的值、调用帧、用户程序的待处理值与用户函数的存储，所以在同样的限额下，一些原先可以定义、通过 `Environment::check`、被捕获或作为待处理值保存的值变为 `ResourceLimit`；单个值的字节总量也对照 `max_symbolic_bytes` 检查，接近这一上限的值同样可能变为 `ResourceLimit`（例：`expand 3 --var abc` 的成本由 6 字节变为 9 字节，绑定到 `p` 所需的环境字节由 7 变为 10，`expand 0 --var abc` 由 5 变为 8）。这一项是库的改动（casxi-cas 分支 `feat/collection-values` 的 `261aba8`），与版本 3 在同一 PR 中合并，并写入 casxi-cas `docs/api-changes.md` 的 Storage estimate of constant polynomials 一节。
+
+### 版本 3 的增加
+
+- 新登记定理 `name_measure_witness`（登记定理由 197 个增至 198 个，按源文件次序位于 `bytes_total_witness` 之后）：
+  - `abc` 的零多项式成本 $(1, 7)$，常数 3 成本 $(1, 9)$，`x` 成本 $(3, 10)$（名称只在一次项中计），绑定 `a` 到常数 3 的快照成本 $(1, 10)$；
+  - 常数 3 在 9 个符号字节下被接受，在 8 个下于项之后以 `resourceLimit` 拒绝（项读完后余 2 字节，不足 3 字节的名称）；
+  - 计费点：4 个符号字节下，`abc` 的唯一零次项系数为零的输入为 `invalid`；
+  - 种类随限额改变：上文的列表输入在 18 个符号字节下为 `resourceLimit`，在 21 个下为 `invalid`。
+- 新定义 `nameCost` 与见证数据 `varAbc`、`zeroAbc`、`threeAbc`；不登记的私有辅助引理 `name_le_termCost`、`one_four_le_polyCost`、`joinSum_add_name_le`、`polyCost_add_name_le`、`polyNameCost_sublist`（`cost_canonicalize` 的新证明：删去的正次数零系数项本身已付过不少于 $\ell$ 的字节）。
+- `proof.md` 的计划变异 `constant-name-uncounted`（解码器不对没有正次数项的多项式计名称）与 `name-charged-at-read`（解码器在读名称时计费，而不是在这类多项式的各项之后），都须使 `atom-decoder` 失败。
+- 没有删除或改名的登记定理；`formal impact` 只报告新增的 `name_measure_witness`。
+
+### 版本 3 的文档修改
+
+- 需求编号与范围不变。随上述语义变更改写文本与例子的需求是 ENC-R07 与 ENC-R12：
+  - ENC-R07：字节总量一段；解码器预算中名称的计费点一条；正例增加 `abc` 上的常数 3 在 9 个符号字节下被接受，负例增加它在 8 个下于项之后被拒绝，以及 4 个下唯一零次项系数为零的输入为 `invalid`；证据中的资源用例改为计入一次变量名。
+  - ENC-R12：增加上文在 18 与 21 个符号字节下的列表例。
+- 随语义变更改写的其他小节：契约的 Decoder budget、Check order 的 Polynomial 一行（各项之后计名称）、Costs、Testing obligations 第 3–4 条与 Current deviations；规格文档的 Measures、The codec and the value decoders、Witness data and witnesses、Design decisions（新增三行，字节总量一行的理由随之改写）、Contract correspondence 以及 ENC-R07 与 ENC-R12 的对应。
+- 只改文字：
+  - 契约 Terms 区分项、条目与绑定的最小成本（解码器乘以声明数量的下界：项 $(1, 4)$，低于最便宜的项的 $(1, 5)$；条目 $(1, 3)$；绑定 $(1, 5)$）与各类的类下界（标签之后检查的下界），对应首次审查的 F3；
+  - 契约 Check order 的 Any 一行、需求 ENC-R07 解码器预算中标签之后的类下界一条与 ENC-R12 检查次序第 4 条，以及 `proof.md` 变异 `tag-without-least-cost` 的说明，随之把 least cost 改称 class bound；
+  - `Casxi.Spec.Encoding` 的文档注释同样把最小成本改称下界或类下界：模块说明中已知标签的检查一句，`minCost`、`decodePoly`、`decodeValue`、`decodeValue_budget_exhausted` 与 `decodeValue_poly_terms_over` 的说明，以及私有辅助引理 `one_four_le_stepCost`、`minCost_ite`、`minCost_ite_le` 与 `minCost_le_cost` 的说明；其中模块说明、`minCost` 与 `decodePoly` 的说明另有随语义变更增加的文字（名称的计数与计费点、多项式的类下界低于最便宜的多项式）；
+  - `Casxi.Spec.Collections` 的模块说明改为稳定编码以其原子成本（即库的存储估计）实例化标量成本，其中没有正次数项的多项式计一次变量名，删去“目前不计、待修订”的说法。
+
+### 版本 3 未决定的事项
+
+[待处理事项](#待处理事项) 中另外三项原写“由下一个规格版本或负责人决定”，版本 3 不处理：
+
+- 编码器计费的线性上界及其度量：cas/0.5/F07/T03 之前决定；
+- 内容摘要的上下文形式：cas/0.5/F07/T06 之前决定；
+- 快照恢复的提交语义：cas/0.5/F07/T07 之前决定。
+
+措辞改为“由以后的规格版本或负责人在对应任务实施之前决定”。三项都不是 cas/0.5/V08/T00 的结案条件。
+
+### 版本 3 的审查
+
+规格语义审查与范围评审由一名审查者进行，各轮修改由独立的复核者核对。审查对象是 casxi-cas 分支 `verify/encoding-name-measure` 的确定提交（组件目录 `docs/domains/cross-cutting/stable-encoding/`、`Casxi.Spec.Encoding`、`Casxi.Spec.Collections` 的模块说明与 `verification/targets.json`），以及本记录的草稿与写入的文本。细节见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#cas-enc-001-版本-3-的审查)。
+
+| 轮次 | 日期 | 审查对象 | 结论 | 发现与处理 |
+| --- | --- | --- | --- | --- |
+| 首次审查 | 2026-10-22 | `fe4762f` | ACCEPT WITH CHANGES | 主要 1 项：F1，范围变更及其理由没有记录。次要 3 项：F2，“每个多项式只计一次”的措辞；F3，契约把项的最小成本定义为最便宜的项的成本，却写作 $(1, 4)$，而最便宜的项为 $(1, 5)$；F4，名称的计费点没有见证。F2–F4 由 `98a5d09` 与 `ad6ae9f` 改正，`98a5d09` 的提交说明另改正 `ff185c0` 关于定理“陈述与名称不变”的说法；F1 中记录的部分（F1-residual）留给本记录 |
+| 修改与复核，第 1–5 轮 | 2026-10-22 至 2026-10-23 | `ad6ae9f`（Lean 源与 `98a5d09` 相同）与本记录的草稿 | 各轮 ACCEPT WITH CHANGES | 第 1 轮确认 F2–F4 已解决。第 2 轮复核指出草稿称其余 56 个定理不陈述成本、只经 `decodePoly` 的计费，其中 19 个不是（4 个绑定定理陈述成本，15 个快照与绑定定理还经 `decodeBinding` 的计费），草稿改为 49、19 与 52 的划分；第 3 轮复核指出草稿称单调性定理都不在 49 个之中，而 `Fits.mono` 在，草稿改为只说解码器的单调性定理。F1-residual 在各轮都作为合理的延后保留，casxi-cas 分支在 `ad6ae9f` 之后没有再改 |
+| 记录复核 | 2026-10-24 | casxi-build `e1443ea` | ACCEPT WITH CHANGES | F1-residual 由 `e1443ea` 解决。次要 5 项：R1，库一侧一项只写了多项式，未写决定 28 的其余种类、名称字节的工作量计费与单值的字节上限；R2，证明目标映射仍写 47 个变异；R3，缺少本小节与下一小节，也没有列出改写文本的需求与只改文字的修改；R4，执行记录须如实写明记录写入与合并的次序；R5，版本表与证明目标映射中两处文字在合并后会陈旧。R1 已改正；R2 的计数、R3 中除执行记录链接以外的部分与 R5 中版本表一处已改正；R2 中“版本 1–3”、R3 的执行记录链接、R4 与 R5 中证明目标映射一处依赖 casxi-cas 合并，届时写入 |
+| 记录再复核 | 2026-10-25 | casxi-build `691d52d` | ACCEPT WITH CHANGES | R1 已解决；R2、R3 与 R5 除依赖合并的部分外已解决；R4 延后到执行记录。依赖 casxi-cas 合并、届时写入的部分：R2 中“版本 1–3”；R3 中执行记录的链接（本小节与版本表）与用户决定 28 的链接（[版本 3 的决定](#版本-3-的决定)）；R4 的次序说明，按合并的提交重新列出并入后改动稳定编码文档的提交，含 `6fc9df4`；R5 中证明目标映射字符串与列表一行，以及需求索引中同样的说法，按合并时 casxi-cas 的写法改写。次要 2 项：N1，表下的次序说明漏列 `6fc9df4`（同样改写 `proof.md` 中字符串与列表的一句）；N2，[版本 3 的文档修改](#版本-3-的文档修改) 把契约 Terms 与 Check order 的 Any 一行列为随语义改写，而二者只改文字，只改文字一项也漏列 `Casxi.Spec.Encoding` 文档注释中最小成本的改称。N1 与 N2 已改正 |
+| 记录再复核，第 2 轮 | 2026-10-25 | casxi-build `5e7c9b0` | ACCEPT WITH CHANGES | N1 与 N2 已解决。上一行所列依赖 casxi-cas 合并的部分仍延后，届时与版本表的 PR 和合并提交一并写入；R4 的次序说明按合并的提交重新列出并入后改动稳定编码文档与 `Casxi.Spec.Encoding`、`Casxi.Spec.Collections`、`verification/targets.json` 的提交，至少含 `261aba8`、`efc4fc6` 与 `6fc9df4`。次要 2 项：N3，上一行原把用户决定 28 的链接也写在本小节与版本表，而这一链接属于 [版本 3 的决定](#版本-3-的决定)；N4，[版本 3 的文档修改](#版本-3-的文档修改) 仍把需求 ENC-R07 解码器预算中标签之后的类下界一条与 ENC-R12 检查次序第 4 条列为随语义改写，而二者与契约 Check order 的 Any 一行一样只把 least cost 改称 class bound。N3 与 N4 已改正 |
+| 记录再复核，第 3 轮 | 2026-10-25 | casxi-build `aa8a761` | ACCEPT WITH CHANGES | N3 与 N4 已解决。前两行所列依赖 casxi-cas 合并的部分仍延后（复核时 casxi-cas 尚未开 PR，`feat/collection-values` 仍在 `491bd33`），届时与版本表的 PR 和合并提交一并写入；R4 的次序说明另须写明 `Casxi.Spec.Collections` 是否改变，表下的说明已补写截至 `491bd33` 它没有改变。没有新增意见 |
+| 记录再复核，第 4 轮 | 2026-10-25 | casxi-build `32908b1` | ACCEPT WITH CHANGES | 第 3 轮的一行与表下说明中 `Casxi.Spec.Collections` 一句已解决。依赖 casxi-cas 合并的部分（D1 第 1–5 项）与本行一起写入：证明目标映射的“版本 1–3”，执行记录的链接（本小节与版本表）与用户决定 28 的链接（[版本 3 的决定](#版本-3-的决定)），表下说明截至线顶 `808b4cf` 重写（已在合并提交 `e4449b6` 上复核，清单不变），需求索引与证明目标映射中字符串与列表的写法，以及版本表的 PR 与合并提交。没有新增意见 |
+
+表中与版本表中的 casxi-build 提交是复核时（变基前）的提交；分支 2026-10-26 变基到 `main@43f7609` 后依次为 `a521d1e`、`4381310`、`639527a`、`441e6b4`、`51653d2`，对本文件的改动逐字相同。F1-residual 要求本记录在 B（`verify/encoding-name-measure`）并入 cas/0.5/F05/T01 的分支之前写入，实际次序不同：B 于 `70362f4`（2026-10-23）并入，库提交 `261aba8` 同日完成，当时这一项仍作为合理的延后未结；本记录 `e1443ea` 于 2026-10-24 写入，并在 casxi-cas 开 PR 之前复核。截至线顶 `808b4cf` 重新列出（已在合并提交 `e4449b6` 上复核：此后在这些路径上新增的只有其他线经 `verification/targets.json` 的提交与合并 `main` 的提交，本规格与 `Casxi.Spec.Collections` 的条目、两份 Lean 规格与稳定编码文档都没有变化，清单不变）：并入之后 `Casxi.Spec.Encoding` 与 `Casxi.Spec.Collections` 没有改变；`verification/targets.json` 中本规格的条目没有改变，只由 cas/0.5/V06/T01 的 `79b34f8` 与 `d3404f8` 新增目标 `collection-values` 与 `collection-costs`；稳定编码的文档只随库的改动改写 Costs 一段、删去 Current deviations 中库的一行并改写字节总量一项设计决定的理由（`261aba8`），以及把字符串与列表改称库的 `Text` 与 `List`（`efc4fc6` 改写契约、需求与 `proof.md` 的总述，`6fc9df4` 改写 `proof.md` 中字符串与列表的义务逐类型扩展一句）。复核者认为在合并之前写入即可（R4）。
+
+### 版本 3 的决定
+
+技术理由以现在时写在 casxi-cas `specification.md#design-decisions`；用户决定 8 见 [用户决定](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#用户决定)，用户决定 28 见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#负责人决定)。
+
+| 决定 | 依据（用户决定 / 审查裁定） | casxi-cas 位置 |
+| --- | --- | --- |
+| 没有正次数项的多项式计入一次变量名（`nameCost`），库的存储估计同时计入 | 用户决定 8（2026-10-19），范围由用户决定 28（2026-10-22）限定：凡存有变量名而其算术编码不写出符号的值，名称计一次；在本规格的原子中只有零与常数多项式 | `specification.md#design-decisions`、`contract.md#costs` |
+| 名称在各项之后、构造之前计费，读到名称时只对照 `maxInputBytes` 检查 | [待处理事项](#待处理事项) 中“三点”的第一点，由版本 3 的设计决定确定；首次审查接受并要求见证（F4），由 `name_measure_witness` 的计费点合取项与计划变异 `name-charged-at-read` 落实 | `specification.md#design-decisions`、`contract.md#decoder-budget` |
+| 多项式的类下界保持 $(1, 4)$ | “三点”的第二点，由版本 3 的设计决定确定；首次审查接受，并按 F3 把项的最小成本写成下界 | `specification.md#design-decisions`、`contract.md#decoder-budget` |
+| 编码长度上界改为一个值不超过 $2(n + b)$、快照不超过 $2(N + B) + c + 22$ | “三点”的第三点，由新度量推导，不是登记定理；首次审查重新核算默认限额下的 540,672 与 2,228,374 字节 | `specification.md#measures`、`contract.md#costs` |
+
 ## 待处理事项
 
-- **原子成本的度量（用户决定 8）。** 承担任务：cas/0.5/V08/T00（规格修订，是其结案前余下的条件，见 [0.5 阶段状态](../../progress/projects/cas-0.5.md)）与 cas/0.5/F05/T01（库的存储估计）。没有正次数项的多项式计入一次变量名：本规格修订 `opCost`/`atomCosting`、`Value.cost` 与 `Snapshot.cost`，cas/0.5/F05/T01 同时修改 `Environment::check` 所用的存储估计，使恢复与 `Environment::check` 在相同限额下判断一致。这一修订改变语义，递增规格版本，在 cas/0.5/V08/T00 结案之前进行；计划行 cas/0.5/F07/T08 的资源测试已改为“计入一次变量名”。它改变版本 2 按再审方案 (a) 只记录这一度量的做法（[版本 2 的再审与修改](#版本-2-的再审与修改) 第 1 项）。在此之前 casxi-cas 契约把现状列为当前偏差并写明上界（`docs/domains/cross-cutting/stable-encoding/contract.md#current-deviations`）；集合值计算所得的列表共用这一度量，原提案提请 cas/0.5/V06 与 cas/0.5/F05 的负责方注意。见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#待处理事项)。
+- **原子成本的度量（用户决定 8），已结项。** 承担任务：cas/0.5/V08/T00（规格修订，曾是其结案前余下的条件，已随版本 3 满足，见 [0.5 阶段状态](../../progress/projects/cas-0.5.md)）与 cas/0.5/F05/T01（库的存储估计）。没有正次数项的多项式计入一次变量名：本规格修订 `opCost`/`atomCosting`、`Value.cost` 与 `Snapshot.cost`，cas/0.5/F05/T01 同时修改 `Environment::check` 所用的存储估计，使恢复与 `Environment::check` 在相同限额下判断一致。这一修订改变语义，递增规格版本，在 cas/0.5/V08/T00 结案之前进行；计划行 cas/0.5/F07/T08 的资源测试已改为“计入一次变量名”。它改变版本 2 按再审方案 (a) 只记录这一度量的做法（[版本 2 的再审与修改](#版本-2-的再审与修改) 第 1 项）。在此之前 casxi-cas 契约把现状列为当前偏差并写明上界（`docs/domains/cross-cutting/stable-encoding/contract.md#current-deviations`）；集合值计算所得的列表共用这一度量，原提案提请 cas/0.5/V06 与 cas/0.5/F05 的负责方注意。见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#待处理事项)。版本 3 即这一修订（见 [版本 3 的差异](#版本-3-的差异)），库的存储估计随 cas/0.5/F05/T01 修改（`261aba8`，范围按用户决定 28），两者经 PR #58 一起合并（`e4449b6`），本项结项。
 - **实施任务的剩余范围（原义务 13）。** 承担任务见各条。规格已确定以下行为，实现与精化都还没有开始。括号中的“义务 N”“遗留依赖 N”与引号中的小节名指 `566c568` 全文，对应的 casxi-cas 名称见 [证明目标映射](#证明目标映射) 与 [版本](#版本) 一节末段。
   - F07/T02：模式文档，含错误种类映射（义务 1：新增公开错误种类 `InvalidEncoding` 与 `VerificationFailure`，三种拒绝映到三个互不相同的 `ErrorKind`，`resourceLimit` 映到 `ResourceLimit`）、版本规则（义务 6）与成本常数（义务 8）。
   - F07/T03：数据值与存储值的编码器与受检编码器（`encodeChecked`、`encodeStoredChecked`）：先规范化，再对接收方限额预检，超出为 `ResourceLimit` 且不产生字节；编码、规范化、成本与限额计算不依赖原生递归深度（义务 10）。
@@ -205,21 +311,21 @@
   - F07/T06：摘要只对 `encode` 的输出计算（`digest`）。
   - F07/T07：快照格式、快照编码器与其受检编码入口（`encodeSnapshotChecked`，对不良构的快照为 `invalid`，`encodeSnapshotChecked_error`），以及受检恢复入口：名称按字节比较，`readSnapshot` 的全部格式与限额检查通过之后才验证（遗留依赖 9）；拒绝与 `unverified` 时释放已持有的深绑定不递归（义务 10）。
   - F07/T05 与 F07/T08：其余类型与验证器（义务 2、3），以及以模块的固定向量（`encode_half`、`encode_poly`、`encode_vectors`）为准的往返测试、负例与资源用例。F07/T08 另有深嵌套测试（义务 10：往返、深值之后的多余字节、`unverified` 快照、释放），以及没有正次数项的多项式的变量名不计入字节总量的资源用例（“接收限额与度量”）。
-  - F05/T01：`Value` 的释放、复制与显示不依赖原生递归深度（嵌套列表，义务 10）。
+  - F05/T01（已完成，随 PR #58 合并）：`Value` 的释放、复制与显示不依赖原生递归深度（嵌套列表，义务 10）；集合值的释放、复制、相等、`Debug`、显示、成本与检查都是手写的工作表或显式栈。
   - V08/T01（依赖 F07/T03 与 F07/T04）：登记目标 `stable-encoding`，提取原子的编码器与解码器。V08/T02：原子的精化，义务按 ENC-R01–R12 中关于原子的部分登记，并带上文的变异负例；义务 1、5（证明计费总量不超过模式文档中的线性上界）、7、9 与 `Limits.WordSized`。V08/T03（在 F07/T07 与 F07/T08 之后）：存储值的结果类别与环境快照（含两阶段恢复）的精化；义务 3 与义务 12 的逐类型扩展。
 
   其中 F07/T08 关于变量名“不计入字节总量”的资源用例，已按用户决定 8 随计划行改为“计入一次变量名”（见第一项）。
 
-- **编码器计费的线性上界（cas/0.5/F07/T03、cas/0.5/F07/T07、cas/0.5/V08/T02 与 cas/0.5/V08/T03）。** casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Charges and bounds 与 `proof.md` 的义务 `charge-linear-bound` 以输入的字节数 $m$ 陈述上界 $k (m + 1)$，而只有解码器的输入是字节；三种编码器（含受检快照编码器）的输入是值、存储值与快照，没有来源为它们给出上界或度量，原提案的义务 5 也只把上界交给解码器任务 cas/0.5/F07/T04。规格允许任意计费表，所以目前没有什么排除总是耗尽工作上限的编码器计费表。由下一个规格版本或负责人决定编码器计费的线性上界及其度量（例如值的成本或写出的编码长度）；在此之前，审查建议 casxi-cas 契约写明这一上界只覆盖解码器。按 [证明目标映射](#证明目标映射) 的分工，数据值编码器的上界由 cas/0.5/V08/T02 证明，存储值与快照编码器的上界由 cas/0.5/V08/T03 证明（义务 `stable-snapshots`）。
+- **编码器计费的线性上界（cas/0.5/F07/T03、cas/0.5/F07/T07、cas/0.5/V08/T02 与 cas/0.5/V08/T03）。** casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Charges and bounds 与 `proof.md` 的义务 `charge-linear-bound` 以输入的字节数 $m$ 陈述上界 $k (m + 1)$，而只有解码器的输入是字节；三种编码器（含受检快照编码器）的输入是值、存储值与快照，没有来源为它们给出上界或度量，原提案的义务 5 也只把上界交给解码器任务 cas/0.5/F07/T04。规格允许任意计费表，所以目前没有什么排除总是耗尽工作上限的编码器计费表。由以后的规格版本或负责人在 cas/0.5/F07/T03 实施之前决定编码器计费的线性上界及其度量（例如值的成本或写出的编码长度），版本 3 不处理；在此之前，审查建议 casxi-cas 契约写明这一上界只覆盖解码器。按 [证明目标映射](#证明目标映射) 的分工，数据值编码器的上界由 cas/0.5/V08/T02 证明，存储值与快照编码器的上界由 cas/0.5/V08/T03 证明（义务 `stable-snapshots`）。
 - **存储值与快照解码器计费的线性上界（cas/0.5/V08/T02 与 cas/0.5/V08/T03）。** 原提案的义务 5 与计划行 cas/0.5/V08/T02 把计费的线性上界整体交给 cas/0.5/V08/T02 证明（上文“实施任务的剩余范围”一项按原义务 13 照录）；casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Charges and bounds 与 `proof.md` 的义务 `charge-linear-bound` 对任意 $m$ 字节的输入陈述这一上界，因而覆盖全部解码器。cas/0.5/V08/T02 只依赖 cas/0.5/V08/T01，后者提取 cas/0.5/F07/T03 与 cas/0.5/F07/T04 中原子的编码器与解码器（“先覆盖标量、多项式与矩阵”）；存储值与快照的解码器（`decodeStoredIn`、`decodeSnapshotIn` 与 cas/0.5/F07/T07 交付的受检恢复入口）由 cas/0.5/V08/T03 精化（义务 `stable-snapshots`），而 cas/0.5/V08/T02 的依赖不含 cas/0.5/F07/T07。所以这些解码器的上界只能在 cas/0.5/V08/T03 证明，与上一项编码器上界的分工相同。本记录据此把 [需求索引](#需求索引) 与 [证明目标映射](#证明目标映射) 中 cas/0.5/V08/T02 承担的上界限于数据值解码器；是否修订计划行 cas/0.5/V08/T02 与 cas/0.5/V08/T03，由计划负责人决定。
-- **内容摘要的上下文形式（cas/0.5/F07/T06）。** 摘要 `digest` 是遍历值的公开函数，casxi-cas `docs/conventions/public-api.md` 要求这样的函数接受请求上下文；规格却没有给它上下文形式、计费表与上下文失败的次序，六个上下文入口不含它。casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Effects 还写了存储值与快照的摘要，而规格只对数据值定义 `digest`，原提案的 ENC-R09 也只说数据型编码的摘要。由下一个规格版本或负责人决定摘要的上下文形式、计费与上下文失败的次序；在此之前，审查建议把 Effects 限于数据值的摘要。
-- **用户决定 8 的修订须一并确定的三点（cas/0.5/V08/T00）。** 第一项的修订只对没有正次数项的多项式计入变量名，而解码器读完最后一项才知道这一点，所以不能在读到名称时计费。casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md`（Costs、Decoder budget 与 Current deviations）与规格（`minCost`、`decodePoly`、`decodeTerm`）没有确定以下三点：
+- **内容摘要的上下文形式（cas/0.5/F07/T06）。** 摘要 `digest` 是遍历值的公开函数，casxi-cas `docs/conventions/public-api.md` 要求这样的函数接受请求上下文；规格却没有给它上下文形式、计费表与上下文失败的次序，六个上下文入口不含它。casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Effects 还写了存储值与快照的摘要，而规格只对数据值定义 `digest`，原提案的 ENC-R09 也只说数据型编码的摘要。由以后的规格版本或负责人在 cas/0.5/F07/T06 实施之前决定摘要的上下文形式、计费与上下文失败的次序，版本 3 不处理；在此之前，审查建议把 Effects 限于数据值的摘要。
+- **用户决定 8 的修订须一并确定的三点（cas/0.5/V08/T00），已结项。** 第一项的修订只对没有正次数项的多项式计入变量名，而解码器读完最后一项才知道这一点，所以不能在读到名称时计费。casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md`（Costs、Decoder budget 与 Current deviations）与规格（`minCost`、`decodePoly`、`decodeTerm`）没有确定以下三点：
   - 解码器在何处计这笔费用：在名称处对照剩余预算计费（这会改变拒绝的位置与种类），还是在各项之后；
   - 多项式的最小成本是否改为 $(1, 5)$；
   - 编码长度上界及其默认数值（一个值 537,436,160 字节，快照约 $4.3 \cdot 10^9$ 字节）如何改变。
 
-  由下一个规格版本（即第一项的修订）或负责人把这三点与 `atomCosting` 和 `Value::environment_cost` 的修改一起确定。
-- **快照恢复的提交语义（cas/0.5/F07/T07）。** casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Snapshots 与 Effects 把提交与恢复环境留给会话，而 casxi-cas `docs/features/environment/sessions.md` 没有恢复的语义。未决的是：受检恢复入口新建一个 `Environment` 还是替换已有的环境；结果带哪个版本（快照的版本，`decodeSnapshot_ofEnv` 保持同一版本）；这与会话的“版本是单调的计数器”如何一致；是否检查过时的版本。由负责人或下一个规格版本为会话决定恢复入口的提交语义、版本及其与版本单调性的关系；决定之后，Snapshots 的可达性论证（现在只列 `define`、`remove` 与 `clear`）须扩展到恢复。
+  由下一个规格版本（即第一项的修订）或负责人把这三点与 `atomCosting` 和 `Value::environment_cost` 的修改一起确定。版本 3 确定了这三点：在各项之后计费，最小成本保持 $(1, 4)$，编码长度上界见 [版本 3 的语义变更](#版本-3-的语义变更)；来历见 [版本 3 的决定](#版本-3-的决定)；版本 3 合并（`e4449b6`），本项结项。
+- **快照恢复的提交语义（cas/0.5/F07/T07）。** casxi-cas `docs/domains/cross-cutting/stable-encoding/contract.md` 的 Snapshots 与 Effects 把提交与恢复环境留给会话，而 casxi-cas `docs/features/environment/sessions.md` 没有恢复的语义。未决的是：受检恢复入口新建一个 `Environment` 还是替换已有的环境；结果带哪个版本（快照的版本，`decodeSnapshot_ofEnv` 保持同一版本）；这与会话的“版本是单调的计数器”如何一致；是否检查过时的版本。由以后的规格版本或负责人在 cas/0.5/F07/T07 实施之前为会话决定恢复入口的提交语义、版本及其与版本单调性的关系，版本 3 不处理；决定之后，Snapshots 的可达性论证（现在只列 `define`、`remove` 与 `clear`）须扩展到恢复。
 
 ## 实施结果引用
 

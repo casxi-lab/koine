@@ -4,7 +4,7 @@
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/rewriting/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Rewriting`；域索引 `docs/domains/cross-cutting/README.md`。
 - 功能 / CAP：`cas.symbolic.expressions` 与 `cas.symbolic.functions`（不单独对应 CAP）。
 - 功能任务 / 证明任务：cas/0.5/F04/T00–T07；cas/0.5/V05/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f04-重写引擎) 的 cas/0.5/F04 与 [cas/0.5/V05](../../plans/cas-0.5.md#cas05v05-重写引擎的可靠性与终止)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 提案工作状态：IN PROGRESS。版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查与门见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证)；模式语言、匹配器、规则对象、规则集与策略、代价选优的实现属于 cas/0.5/F04，提取、精化与内置规则的逐条证明属于 cas/0.5/V05/T01–T03。
+- 提案工作状态：IN PROGRESS。版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查与门见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证)；模式语言、匹配器、规则对象、规则集与策略、代价选优的实现属于 cas/0.5/F04，提取、精化与内置规则的逐条证明属于 cas/0.5/V05/T01–T03。语法匹配器（cas/0.5/F04/T01）与目标 `rewrite-matcher`（cas/0.5/V05/T01 的第一个目标）经 casxi-cas [PR #57](https://github.com/erthoaers/casxi-cas/pull/57) 合并（`35b91a5`），不改变规格版本；其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#重写引擎)。
 - 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-rewrite-engine.md`；版本 1 的原文见 `e92160b`，版本 1 的最后全文（含 CAS-FUNC-001 版本 2 增加的“注册表的项”，即版本 1 部分的再审所审的 80 个定理）在提交 `3de36e5`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
 
@@ -21,24 +21,26 @@
 | RW-R05 | `docs/domains/cross-cutting/rewriting/requirements.md#rw-r05` | cas/0.5/F04/T03、cas/0.5/F04/T05 | cas/0.5/V05/T01–T03 / `rewrite-step` |
 | RW-R06 | `docs/domains/cross-cutting/rewriting/requirements.md#rw-r06` | cas/0.5/F04/T03 | cas/0.5/V05/T01–T02 / `rewrite-step`、`rewrite-strategy` |
 | RW-R07 | `docs/domains/cross-cutting/rewriting/requirements.md#rw-r07` | cas/0.5/F04/T03 | cas/0.5/V05/T01–T02 / `rewrite-step`、`rewrite-strategy` |
-| RW-R08 | `docs/domains/cross-cutting/rewriting/requirements.md#rw-r08` | cas/0.5/F04/T04、cas/0.5/F04/T07 | cas/0.5/V05/T01–T02 / `rewrite-strategy` |
+| RW-R08 | `docs/domains/cross-cutting/rewriting/requirements.md#rw-r08` | cas/0.5/F04/T01（匹配器的计费）、cas/0.5/F04/T04、cas/0.5/F04/T07 | cas/0.5/V05/T01–T02 / `rewrite-matcher`、`rewrite-strategy` |
 | RW-R09 | `docs/domains/cross-cutting/rewriting/requirements.md#rw-r09` | cas/0.5/F04/T06 | cas/0.5/V05/T01–T03 / `rewrite-strategy` |
 | RW-R10 | `docs/domains/cross-cutting/rewriting/requirements.md#rw-r10` | cas/0.5/F04/T05 | cas/0.5/V05/T01–T03 / `rewrite-step` |
 | RW-R11 | `docs/domains/cross-cutting/rewriting/requirements.md#rw-r11` | 现有构造器 `src/symbolic/functions/builder.rs` | cas/0.5/V05/T01–T02 / `rewrite-step`；构造器的规范化未证明时在 cas/0.5/V05/T03 登记为未闭合依赖 |
 
 ## 证明目标映射
 
-规格 `Casxi.Spec.Rewriting` 由 cas/0.5/V05/T00 交付，登记在 casxi-cas `verification/targets.json` 的 `specifications` 中；它导入 `Casxi.Spec.Context`（CAS-CTX-001）、`Casxi.Spec.Fields`（CAS-FIELD-001）与 `Casxi.Spec.Functions`（CAS-FUNC-001），导入的定义改变时须重新构建并审计本规格。三个目标由 cas/0.5/V05/T01 随提取资格登记，义务由 cas/0.5/V05/T02 的精化证明，内置规则的逐条证明与准入由 cas/0.5/V05/T03 完成；形式化验收要求三个目标进入 required 门并取得收据，变异负例全部被拒绝，公理审计只含标准公理、登记的无约束声明与经审查的可信项。目标、义务与变异的陈述见 casxi-cas 的 `docs/domains/cross-cutting/rewriting/proof.md`。
+规格 `Casxi.Spec.Rewriting` 由 cas/0.5/V05/T00 交付，登记在 casxi-cas `verification/targets.json` 的 `specifications` 中；它导入 `Casxi.Spec.Context`（CAS-CTX-001）、`Casxi.Spec.Fields`（CAS-FIELD-001）与 `Casxi.Spec.Functions`（CAS-FUNC-001），导入的定义改变时须重新构建并审计本规格。三个目标由 cas/0.5/V05/T01 随提取资格登记：`rewrite-matcher` 已以语法匹配器为范围登记，带两项结构义务；交换结合匹配随 cas/0.5/F04/T02 加入同一目标，`rewrite-step` 与 `rewrite-strategy` 在 cas/0.5/F04/T03、cas/0.5/F04/T04 与 cas/0.5/F04/T06 之后登记（计划行 cas/0.5/V05/T01 的依赖按用户决定 29 补全）。精化义务由 cas/0.5/V05/T02 证明，内置规则的逐条证明与准入由 cas/0.5/V05/T03 完成；形式化验收要求三个目标进入 required 门并取得收据，变异负例全部被拒绝，公理审计只含标准公理、登记的无约束声明与经审查的可信项。目标、义务与变异的陈述见 casxi-cas 的 `docs/domains/cross-cutting/rewriting/proof.md`。
 
 | 目标或义务（casxi-cas 名称） | 状态 | 承担任务 | 备注 |
 | --- | --- | --- | --- |
-| 目标 `rewrite-matcher` | 计划 | cas/0.5/V05/T01–T02 | RW-R01–R04；提取引擎代码须安装 `Arc` 的单字段结构模型，作为可信边界的变化在 cas/0.5/V05/T01 按 `proof.md#trusted-boundary` 所列条件评审；义务以两条为前提：每个序列通配在左端只出现一次（S12），`rootn` 的次数是字面量（S10），直到 cas/0.5/F02/T03 让调用节点把次数作为参数 |
+| 目标 `rewrite-matcher` | 已登记（在 required 门中） | cas/0.5/V05/T01–T02 | RW-R01–R04、RW-R08；cas/0.5/V05/T01 以语法匹配器为范围登记（casxi-cas `c0a1b25`、`f95b8a6`）：提取根为 `search` 及其消费者接口、`same` 与 `Pattern::new`，`proves` 是 `matcher.rs` 中除被切的 `same_opaque` 之外的 21 个函数，`pattern.rs` 的函数为 `unclosed`；切掉 `Context::charge`、`limit`、`limits` 与 `same_opaque`，以及不透明节点的载荷类型与形式代换的绑定类型 `FormalBindings`（`1e48722` 把绑定表移入这一 crate 私有类型，行为不变）；38 个无约束项（其中 `Arc` 及其 `clone`、`deref` 由结构模型定义）；安装 `Arc` 的单字段结构模型 `Casxi.Models.Arc`（`b85a0d5`），模型唯一的公理 `ptrEq_sound` 不出现在任何登记定理的公理审计中，作为可信边界的变化按 `proof.md#trusted-boundary` 所列条件经独立审查接受；交换结合匹配随 cas/0.5/F04/T02 加入。义务以两条为前提：每个序列通配在左端只出现一次（S12），`rootn` 的次数是字面量（S10），直到 cas/0.5/F02/T03 让调用节点把次数作为参数 |
 | `opaque-subterms` | 计划 | cas/0.5/V05/T02 | RW-R01 |
 | `matcher-correct` | 计划 | cas/0.5/V05/T02 | RW-R02、RW-R03 |
 | `matcher-wildcard-kinds` | 计划 | cas/0.5/V05/T02 | RW-R02、RW-R03；零操作数与默认值通配不在范围内（S9） |
 | `matcher-minimal` | 计划 | cas/0.5/V05/T02 | RW-R03 |
 | `matcher-enumeration` | 计划 | cas/0.5/V05/T02 | RW-R04 |
 | `matcher-failures` | 计划 | cas/0.5/V05/T02 | RW-R04；变更检查 A-2 与最终核查之后加入 |
+| `matcher-steps` | 已登记（在 required 门中） | cas/0.5/V05/T01 | RW-R01、RW-R03；73 个定理，逐分支陈述生成代码中搜索、结构相等、子节点与目标栈的每一步；结构义务，不陈述规格中的读法，以模式节点、字面量与槽位按下标读取成功为前提 |
+| `matcher-charges` | 已登记（在 required 门中） | cas/0.5/V05/T01 | RW-R04、RW-R08；4 个定理：搜索每轮先计费 1，结构相等每比较一对先计费 1，比较同类的两个不透明节点之前计费两者缓存的节点数之和，计费失败时以其错误结束；按用户决定 31 作为代码层义务陈述 |
 | 目标 `rewrite-step` | 计划 | cas/0.5/V05/T01–T03 | RW-R05–R07、RW-R10、RW-R11；同样安装 `Arc` 的结构模型 |
 | `guard-decisions` | 计划 | cas/0.5/V05/T02 | RW-R05；前提 `Tri.Sound` 由假设推理建立（cas/0.5/F02/T02、cas/0.5/V03），此前与函数注册表的事实（CAS-FUNC-001）一样是未闭合依赖 |
 | `residual-equivalence` | 计划 | cas/0.5/V05/T02 | RW-R07、RW-R11；不是界的推论，直接证明（变更检查 A-1） |
@@ -56,8 +58,9 @@
 | `run-failures` | 计划 | cas/0.5/V05/T02 | RW-R08；版本 1 部分的再审加入（LA-1、B-V1-5） |
 | `run-deterministic` | 计划 | cas/0.5/V05/T02 | RW-R04；计划 cas/0.5/F04/T06 的“相同输入与限额给出相同结果” |
 | `cost-selection` | 计划 | cas/0.5/V05/T02–T03 | RW-R09；候选只来自已准入规则 |
+| 变异 `wildcard-rebinds`、`general-power-takes-integer-exponent`、`opaque-compared-by-kind`、`root-degree-ignored`、`search-without-charges`、`pair-without-charge`、`opaque-charge-one-side` | 已登记（在 required 门中） | cas/0.5/V05/T01 | 前四个属 `matcher-steps`，后三个属 `matcher-charges`（用户决定 31）；7 个都使所点名的定理失败，全部被拒绝 |
 | `proof.md` Mutants 表的其余 15 个变异 | 计划 | cas/0.5/V05/T01–T03（随所属义务） | 每个变异须使所列义务的某条定理失败，随目标进入 required 门；其中 `run-fails-without-cause` 与 `charges-depend-on-budget` 由版本 1 部分的再审加入 |
-| 变异 `search-without-charges`、`false-condition-recorded`、`false-condition-errors`、`unguarded-sqrt-square-admitted` | 不能登记 | cas/0.5/V05/T01 | 按现有义务不使任何定理失败，见 [待处理事项](#待处理事项) |
+| 变异 `false-condition-recorded`、`false-condition-errors`、`unguarded-sqrt-square-admitted` | 不能登记 | cas/0.5/V05/T01（`rewrite-step` 与 `rewrite-strategy` 登记时） | 按现有义务不使任何定理失败；按用户决定 31 在这两个目标登记时决定，见 [待处理事项](#待处理事项) |
 
 ## 版本
 
@@ -66,7 +69,7 @@
 | 1 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b` | 独立审查（规格忠实性与 Lean 严谨性两个视角）后修订并接受；版本 1 部分于 2026-10-19 另经再审，附修改接受（见 [版本 1 部分的再审](#版本-1-部分的再审)） | [CAS 地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md) |
 | 2 | 2026-10-19 | [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) / `17b4b19`；版本 1 部分的再审与迁移：[PR #54](https://github.com/erthoaers/casxi-cas/pull/54) / `f2450a6` | 第一次审查 REJECT；变更检查与最终核查 ACCEPT WITH CHANGES，所要求的修改并入后接受（见 [版本 2 的审查](#版本-2-的审查)） | [重写引擎、集合值与机器浮点的契约及规格版本 2](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md)；版本 1 部分的再审与迁移：[功能域文档第一批](../../progress/history/cas/2026-10-22-domain-docs-batch-1.md) |
 
-版本 1 由 casxi-build `e92160b` 记录。其后 CAS-FUNC-001 版本 2（casxi-build `3de36e5`，casxi-cas [PR #50](https://github.com/erthoaers/casxi-cas/pull/50) / `a45d9bc`）在本规格中只增加了“注册表的项”一节（11 个定理），没有改变本提案的版本（[CAS-FUNC-001 版本 2](../../progress/history/cas/2026-10-18-function-registry-spec-v2.md)）。迁移到 casxi-cas 与版本 1 部分的再审都不改变定义与陈述，不是新版本。
+版本 1 由 casxi-build `e92160b` 记录。其后 CAS-FUNC-001 版本 2（casxi-build `3de36e5`，casxi-cas [PR #50](https://github.com/erthoaers/casxi-cas/pull/50) / `a45d9bc`）在本规格中只增加了“注册表的项”一节（11 个定理），没有改变本提案的版本（[CAS-FUNC-001 版本 2](../../progress/history/cas/2026-10-18-function-registry-spec-v2.md)）。迁移到 casxi-cas 与版本 1 部分的再审都不改变定义与陈述，不是新版本。2026-10-22 的负责人决定 31、32、35 与 cas/0.5/V05/T01 的目标登记同样不改变定义与陈述，不是新版本，见 [实现阶段的负责人决定](#实现阶段的负责人决定)。
 
 ## 版本 2 的差异
 
@@ -248,6 +251,18 @@
 | 引擎代码不调用观察共享的 `Arc` 操作（`strong_count`、`get_mut`、`make_mut`、`try_unwrap`、`into_inner`、`as_ptr`、`ptr_eq`）；`clone` 的引用计数溢出不在模型内；资格用例 `match-machine-arc` 安装 `Arc` 的结构模型（审查后） | §Extractability | 计划 cas/0.5/V05/T01 的提取资格 | 审查 F04-A10：结构模型只描述值，不描述指针与计数 |
 | 未知守卫默认 `ProvedOnly`，`AddConditions` 可选；`Repeat` 上限是状态，请求限额是错误，不新增 `Limits` 字段；平局取先到者；可靠性测试不用外部 CAS | §Steps and write-back、§Statuses、§Cost and selection、§Soundness-testing obligations | 研究 G7、G12、G8、G13 | 与公开接口约定、`select` 和测试约定一致 |
 
+## 实现阶段的负责人决定
+
+本节记录 cas/0.5/F04/T01 与 cas/0.5/V05/T01 实施期间负责人 2026-10-22 的决定（编号接 2026-10-19 的决定 1–26，全文见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#负责人决定)）。它们不改变 `Casxi.Spec.Rewriting` 的定义与陈述，不是规格版本；技术理由写在 casxi-cas 的组件文档中，本表只记录决定的来历。
+
+| 决定 | 依据（用户决定 / 审查裁定） | casxi-cas 位置 |
+| --- | --- | --- |
+| 匹配器的计费现在作为 `rewrite-matcher` 的代码层义务 `matcher-charges` 陈述，变异 `search-without-charges`、`pair-without-charge` 与 `opaque-charge-one-side` 随之登记；`false-condition-recorded`、`false-condition-errors` 与 `unguarded-sqrt-square-admitted` 在 `rewrite-step` 与 `rewrite-strategy` 登记时决定 | 用户决定 31，回答原待处理事项“目标登记的变异负例”中匹配器的部分；作为负责人决定记录，不是规格版本；casxi-cas `c0a1b25`、`f95b8a6` | `proof.md#rewrite-matcher`、`proof.md#mutants`、`specification.md#clauses-the-specification-does-not-cover`（“Charges other than those before steps”）、`requirements.md#rw-r08` |
+| 构造检查 3 由两个需求共有：RW-R03（序列通配的位置与唯一出现、左端不是裸通配、每个名字一种通配）与 RW-R05（封闭性，`Rule.Closed`） | 用户决定 32，回答原待处理事项“构造检查 3 的需求归属”（组件审查 RW-F10）；casxi-cas `70e936e` | `requirements.md#contract-sections-without-a-requirement`、`requirements.md#rw-r03` |
+| 迁移只改链接的例外扩展到移入的契约文字中的自指（“this page”“these rules”）：规格页 Contract correspondence 的 “the rules on this page apply to the code” 改为 “the rules of the contract apply to the code”（“contract” 链接到 `contract.md`），未覆盖条款中的两处 “these rules” 改为 “the contract”；其后的 “unchanged by these rules” 回指前句的契约规则，保持原样 | 用户决定 35，回答原待处理事项“移入的规格对应的措辞”（组件审查 RW-F11）；各组件第一个实现任务（cas/0.5/F04/T01、cas/0.5/F05/T01、cas/0.5/F06/T01）的分支按本记录准备的措辞改正本组件，[CAS-COLL-001](cas-collections.md#实现阶段的负责人决定) 与 [CAS-FLOAT-001](cas-binary64.md#实现阶段的负责人决定) 同；casxi-cas `70e936e`，实现审查裁定两处 “these rules” 的改动在决定范围内 | `specification.md#contract-correspondence`、`specification.md#clauses-the-specification-does-not-cover` |
+
+cas/0.5/F04/T01 的契约修订（`70e936e`）还改正了原待处理事项“契约 §Scope 的快照措辞”（审查 RW-RC2-3）：§Scope 现在写作引擎 “only extends domain conditions and keeps the snapshot of its input”，与 §Rule snapshots、§Steps and write-back 及规格的 `Value.Refines` 一致。
+
 ## 待处理事项
 
 第一次审查已回答原来的四个问题（见 [第一次审查与修订](#第一次审查与修订)）：S3 保留宽松写法并另加纯增加的界；S1 的删除合理，记为范围变更，结果的检查写成 `Trace.CheckedLast`；S9、S10 的范围审查成立，序列通配只出现一次由用户决定 7 接受为 S12，每遍结束的存储检查只与 `TopDown` 的修正一起接受；`Arc` 的结构模型原则上接受，在 cas/0.5/V05/T01 按所列条件评审。
@@ -262,10 +277,8 @@
 
 仍待处理：
 
-- **目标登记的变异负例（cas/0.5/V05/T01；内置规则一项另涉 cas/0.5/V05/T03）。** 证明方案提出的变异负例 `search-without-charges`（搜索无果时不计费）、`false-condition-recorded`（构造器把结果条件判为假时仍记录一步）、`false-condition-errors`（构造器把结果条件判为假时以错误结束运行）与 `unguarded-sqrt-square-admitted`（无守卫的 `sqrt(u^2) -> u` 进入默认集），按现有义务不使任何定理失败，而变异负例必须使所指义务的某条定理失败（casxi-cas `docs/formal-verification.md`）。迁移不改正这一点：casxi-cas 的 `docs/domains/cross-cutting/rewriting/proof.md` 在 Mutants 中把它们列为在有对应义务之前不能登记，候选义务为 `matcher-charges`、`condition-policy` 与关于内置规则表的可靠性定理；它们现在分别由资源测试 7、步测试 6 与可靠性测试 1、2 检查。版本 1 部分的再审加入的变异负例“守卫（连同快照）与左端实例有定义从不同时成立的规则进入默认集”同样不使任何定理失败，因为这样的规则可靠，由可靠性测试 1 拒绝。登记目标之前，须陈述这些候选义务（需要规格新增定义时按规范做语义审查并递增版本），或把这些变异负例只留在测试中，不作为目标的变异登记；由下一个规格版本或负责人在两者中选择。候选义务的名称尚未确定；若只留在测试中，还须改 casxi-cas 中称变异负例检查无果搜索计费的文字（`requirements.md` RW-R08 与 `specification.md` 的未覆盖条款“Charges other than those before steps”）。另外，`proof.md` 中 `builtin-rules-sound` 的陈述（“Every built-in rule of the default set has its admission theorem”）读起来像是 `unguarded-sqrt-square-admitted` 会使之失败的定理，与 Mutants 中“不能登记”的说法不一致，选择时一并改齐（组件审查 RW-F9）。
-- **构造检查 3 的需求归属（下次修订组件文档时；最迟 cas/0.5/F04/T01 改契约时）。** 检查 3 同时约束封闭性（RW-R05）与序列通配的位置和唯一出现（RW-R03）。casxi-cas `docs/domains/cross-cutting/rewriting/requirements.md` 的 RW-R03 Contract 列出检查 3，而“Contract sections without a requirement”只把它归给 RW-R05；这一不一致来自原提案（`566c568` 的契约对应）。由下一个规格版本或负责人确定归属：应定为两者共有，并改齐两处（组件审查 RW-F10）。
-- **移入的规格对应的措辞（负责人决定；否则由下一个规格版本改）。** casxi-cas `docs/domains/cross-cutting/rewriting/specification.md` 的 Contract correspondence 除链接外原样移自契约，其中“the rules on this page apply to the code”现在指规格页，而规格页不含规则；迁移只允许改动所搬文字中的链接，不能顺带改正（组件审查 RW-F11），在下述决定之前该句保持原样。同一问题在 [CAS-COLL-001](cas-collections.md#待处理事项)（移入规格页的文字的指代）与 [CAS-FLOAT-001](cas-binary64.md#待处理事项)（迁移文字中的自指）中记为同一负责人决定：负责人把只改链接的例外扩展到自指时，在迁移中一并改正三个组件；否则由下一个规格版本把 `the rules on this page` 改为 `the rules of the contract`（“contract” 链接到 `contract.md`）。
-- **契约 §Scope 的快照措辞（cas/0.5/F04/T01 修订契约时）。** casxi-cas `docs/domains/cross-cutting/rewriting/contract.md` 的 §Scope 说引擎对假设快照“only extends”，与同一契约的 §Rule snapshots、§Steps and write-back 及规格的 `Value.Refines`（快照不变）矛盾；这句话在迁移前的契约中已有。迁移对移入的契约只允许改写链接、在引言中链接兄弟页与移出规格对应三项改动，本次不能改正；由下一次契约修订（下一个规格版本或负责人决定）改为“只扩展定义域条件，保持快照不变”（审查 RW-RC2-3）。
+- **登记时尚未决定的三个变异负例（cas/0.5/V05/T01 登记 `rewrite-step` 与 `rewrite-strategy` 时；内置规则一项另涉 cas/0.5/V05/T03）。** 按用户决定 31，`false-condition-recorded`（构造器把结果条件判为假时仍记录一步）、`false-condition-errors`（构造器把结果条件判为假时以错误结束运行）与 `unguarded-sqrt-square-admitted`（无守卫的 `sqrt(u^2) -> u` 进入默认集）在这两个目标登记时决定：陈述候选义务（`condition-policy` 与关于内置规则表的可靠性定理；需要规格新增定义时按规范做语义审查并递增版本），或只留在测试中（步测试 6 与可靠性测试 1、2）。在此之前 casxi-cas 的 `docs/domains/cross-cutting/rewriting/proof.md` 在 Mutants 中把它们列为在有对应义务之前不能登记。版本 1 部分的再审加入的变异负例“守卫（连同快照）与左端实例有定义从不同时成立的规则进入默认集”同样不使任何定理失败，因为这样的规则可靠，由可靠性测试 1 拒绝。`proof.md` 中 `builtin-rules-sound` 的陈述（“Every built-in rule of the default set has its admission theorem”）读起来像是 `unguarded-sqrt-square-admitted` 会使之失败的定理，与 Mutants 中“不能登记”的说法不一致，决定时一并改齐（组件审查 RW-F9）。
+- **`rewrite-matcher` 之外与之后的范围（cas/0.5/V05/T01–T02）。** 已登记的 `matcher-steps` 与 `matcher-charges` 是生成代码的结构陈述，不陈述 `Casxi.Spec.Rewriting` 中的读法；匹配的正确性、通配的种类、最小性、枚举与失败（`opaque-subterms`、`matcher-correct`、`matcher-wildcard-kinds`、`matcher-minimal`、`matcher-enumeration`、`matcher-failures`）由 cas/0.5/V05/T02 精化。`Pattern::new` 的布局与编号保证每次按下标读取都成功，这一点没有证明：`pattern.rs` 的函数为 `unclosed`，定理以读取成功为前提。交换结合匹配与序列通配（cas/0.5/F04/T02）实现后扩展同一目标；规则应用（cas/0.5/F04/T03）、策略与轨迹（cas/0.5/F04/T04）和代价选优（cas/0.5/F04/T06）实现后登记 `rewrite-step` 与 `rewrite-strategy`；计划行 cas/0.5/V05/T01 按用户决定 29 依赖这四项任务。
 
 ## 实施结果引用
 
