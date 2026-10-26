@@ -2,10 +2,10 @@
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
 - Task / Milestone：无新编号；按 [约定与试点记录](2026-10-25-docs-test-conventions.md) 的分批计划执行第一批（services 大类），不改变 M07/T00、M14/T00 或任何已验收范围的状态。
-- 工作状态：IN PROGRESS（本批已提交、推送并开 PR #7，合入 main 待用户确认）；整体迁移 IN PROGRESS。
+- 工作状态：COMPLETE（本批；用户批准后 PR #7 已合入 main）；整体迁移 IN PROGRESS。
 - 验证结果：QUALIFIED（`cargo xtask check --skip-python` PASS；完整 Python 主机测试含 main 既有的一个错误；两份并发复核在 main 上既有漂移）。
 - 此次范围与完成条件：services 大类的全部九份旧设计文档改写为功能文档，对应的主机测试与 QEMU 套件迁入新布局并按类别拆分，源码加反向标注，所有被移动或修改文件的清单绑定级联重固定，迁移映射更新；并发复核记录（`concurrency-*-review`）本批不迁移，留待专门批次。
-- 仓库/分支/精确提交：casxi-system `work/docs-services-batch`，从 `main@4a8795d44ea74f8abe5e7027bfaf04f6478d16a0` 派生，提交 `7e605805a1b07d7e9ceb843fe4c15c4aa6b1ee73`，已推送 `origin/work/docs-services-batch`，PR #7 已开、尚未合入（自动合入被工具权限分类器拦截，待用户确认）；casxi-build `docs/system-services-batch`。
+- 仓库/分支/精确提交：casxi-system `work/docs-services-batch`，从 `main@4a8795d44ea74f8abe5e7027bfaf04f6478d16a0` 派生，提交 `7e605805a1b07d7e9ceb843fe4c15c4aa6b1ee73`，PR #7 经用户批准合入，合并提交 `841663ac52d989f595812d836c312f9f9af45031`，回读 `origin/main` 一致，主 checkout 回到 `main`；casxi-build `docs/system-services-batch`。
 
 ## 实际操作与证据
 
