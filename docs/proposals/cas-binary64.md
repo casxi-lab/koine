@@ -2,9 +2,9 @@
 
 - 提案 ID / 当前版本：`CAS-FLOAT-001` / 2；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。版本 2（2026-10-19）随 casxi-cas 的 binary64 契约（cas/0.5/F06/T00）一起提出，把规格与契约对齐；差异与理由见 [版本 2 的差异](#版本-2-的差异)，审查与合并见 [版本 2 的审查](#版本-2-的审查)，随契约作出、不改变规格的决定见 [版本 2 的设计决定](#版本-2-的设计决定)。
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/binary64/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Binary64`；域索引 `docs/domains/cross-cutting/README.md`。
-- 功能 / CAP：`cas.numerics.evaluation`（`RealBall::from_f64` 与规格模块登记在这一功能下；机器浮点路径不单独对应 CAP）。路径在 cas/0.5/F06/T01 建立自己的功能文档 `docs/features/numerics/binary64.md` 时，规格模块的功能 ID 改为 `cas.numerics.binary64`，FP-R06 仍在 `cas.numerics.evaluation` 下描述。
+- 功能 / CAP：`cas.numerics.binary64`（规格模块与目标 `binary64-eft` 登记在这一功能下，功能文档 `docs/features/numerics/binary64.md` 由 cas/0.5/F06/T01 建立，此前规格模块登记在 `cas.numerics.evaluation` 下）；`RealBall::from_f64` 与 FP-R06 仍在 `cas.numerics.evaluation` 下描述；机器浮点路径不单独对应 CAP。
 - 功能任务 / 证明任务：cas/0.5/F06/T00–T07；cas/0.5/V07/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f06-机器浮点路径) 的 cas/0.5/F06 与 [cas/0.5/V07](../../plans/cas-0.5.md#cas05v07-机器浮点路径)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 提案工作状态：IN PROGRESS（版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证) 与 [版本 2 的审查](#版本-2-的审查)；无误差变换、浮点区间、双双精度、基本函数、binary64 线性代数入口与后验验证桥的实现属于 cas/0.5/F06，提取与精化证明属于 cas/0.5/V07/T01–T03）。
+- 提案工作状态：IN PROGRESS（版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证) 与 [版本 2 的审查](#版本-2-的审查)；无误差变换、浮点区间、双双精度、基本函数、binary64 线性代数入口与后验验证桥的实现属于 cas/0.5/F06，提取与精化证明属于 cas/0.5/V07/T01–T03；位模式、原语与无误差变换（cas/0.5/F06/T01）与目标 `binary64-eft`（cas/0.5/V07/T01 的第一个目标）经 casxi-cas [PR #56](https://github.com/erthoaers/casxi-cas/pull/56) 合并（`6537519`），不改变规格版本，其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 执行记录）。
 - 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-binary64.md`，为版本 2 的全文；版本 1 的最后全文在提交 `06f2adc`；版本 2 的契约原文见 casxi-cas `17b4b19` 的 `docs/conventions/binary64.md`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；保证等级与“低等级不得在后续运算中升级”出自 [目标范围](../../plans/cas-target-scope.md)；System 一侧的浮点环境需求列在 [CAS 与系统协同设计](../architecture/cas-system-codesign.md#binary64-浮点环境if-21)（IF-21，见 [待处理事项](#待处理事项)）。
 
@@ -30,19 +30,19 @@
 
 ## 证明目标映射
 
-规格 `Casxi.Spec.Binary64` 由 cas/0.5/V07/T00 交付，登记在 casxi-cas `verification/targets.json` 的 `specifications` 中；它导入 `Casxi.Spec.Fields`（CAS-FIELD-001）与 `Casxi.Spec.Enclosures`（CAS-NUM-001），经它们使用 `Casxi.Spec.Context`（CAS-CTX-001），导入的定义改变时须重新构建并审计本规格。版本 2 只给出候选目标名 `binary64-eft` 与 `binary64-interval`；其余目标名与全部义务名在迁移时按 casxi-cas 的命名写出，承担任务按版本 2 的证明方案与计划行归属。两个候选目标由 cas/0.5/V07/T01 随提取资格新增（在 AArch64 主机上提取），义务由 cas/0.5/V07/T02 的精化证明闭合；基本函数、桥与入口的义务由 cas/0.5/V07/T03 完成。形式化验收要求各目标进入 required 门并取得收据，变异负例全部被拒绝，公理审计只含标准公理、登记的外部函数与经审查的可信项。
+规格 `Casxi.Spec.Binary64` 由 cas/0.5/V07/T00 交付，登记在 casxi-cas `verification/targets.json` 的 `specifications` 中；它导入 `Casxi.Spec.Fields`（CAS-FIELD-001）与 `Casxi.Spec.Enclosures`（CAS-NUM-001），经它们使用 `Casxi.Spec.Context`（CAS-CTX-001），导入的定义改变时须重新构建并审计本规格。版本 2 只给出候选目标名 `binary64-eft` 与 `binary64-interval`；其余目标名与全部义务名在迁移时按 casxi-cas 的命名写出，承担任务按版本 2 的证明方案与计划行归属。两个候选目标由 cas/0.5/V07/T01 随提取资格新增（在 AArch64 主机上提取）：`binary64-eft` 已登记，`binary64-interval` 在 cas/0.5/F06/T02 之后登记（计划行 cas/0.5/V07/T01 的依赖按用户决定 29 补全）；义务由 cas/0.5/V07/T02 的精化证明闭合；基本函数、桥与入口的义务由 cas/0.5/V07/T03 完成。形式化验收要求各目标进入 required 门并取得收据，变异负例全部被拒绝，公理审计只含标准公理、登记的外部函数与经审查的可信项。
 
 | 目标或义务（casxi-cas 名称） | 状态 | 承担任务 | 备注 |
 | --- | --- | --- | --- |
-| 目标 `binary64-eft` | 计划 | cas/0.5/V07/T01–T02 | FP-R01–R03、FP-R07；按 cas/0.5/F06/T01 的接口新增，被切掉的原语登记为外部函数 |
-| `bit-patterns` | 计划 | cas/0.5/V07/T02 | FP-R01；位级代码经 `ofBits` 精化 |
+| 目标 `binary64-eft` | 已登记（在 required 门中） | cas/0.5/V07/T01–T02 | FP-R01–R03、FP-R07；cas/0.5/V07/T01 按 cas/0.5/F06/T01 的接口登记（casxi-cas `4883442`）：提取根为 `two_sum`、`two_product` 与位模式类型 `Binary64` 的 16 个函数，切掉原语模块，到达的 `add`、`sub`、`mul`、`fma` 是 `Binary64` 上的外部声明，以 `Primitives.Refines` 与逐原语的前提 `DeliversAdd`、`DeliversSub`、`DeliversMul`、`DeliversFma` 进入定理；没有无约束项、模型与受信公理；`proves` 只有 `two_sum` 与 `two_product`；`unclosed` 是 4 个被切的原语与 16 个位级函数，后者直到 `bit-patterns` 与 `neighbours` 得证 |
+| `bit-patterns` | 计划 | cas/0.5/V07/T02 | FP-R01；位级代码经 `ofBits` 精化；陈述按 cas/0.5/V07/T01 的证明审查扩充为另含绝对值、`identical` 以及 `from_bits` 与 `to_bits` 保持位模式（`d367077`），覆盖目标 `unclosed` 中的全部位级函数 |
 | `neighbours` | 计划 | cas/0.5/V07/T02 | FP-R03；随位级代码的精化 |
-| `two-sum` | 计划 | cas/0.5/V07/T01–T02 | FP-R07；`two_sum` 的精化，是 cas/0.5/V07/T01 新增该目标时的内容 |
-| `two-product` | 计划 | cas/0.5/V07/T01–T02 | FP-R07；`two_product` 的精化，同上 |
+| `two-sum` | 已登记（在 required 门中） | cas/0.5/V07/T01 | FP-R07；`two_sum_refines`：`two_sum` 按规格的次序算出 TwoSum 的六次舍入；`delivers_witness`：原语的前提可以同时满足，并排除返回第一个操作数的加法 |
+| `two-product` | 已登记（在 required 门中） | cas/0.5/V07/T01 | FP-R07；`two_product_refines`：`two_product` 以融合乘加算出舍入的积及其误差；`negate_decodes`：`negate` 对解码后的数据取负 |
 | `two-sum-exact` | 计划 | cas/0.5/V07/T02 | FP-R07；闭合 `Format.TwoSumExact` |
 | `two-product-exact` | 计划 | cas/0.5/V07/T02 | FP-R07；闭合 `Format.TwoProductExact` |
 | `half-ulp-bound` | 计划 | cas/0.5/V07/T02 | FP-R02；闭合 `Format.HalfUlpBound`，从而 `Format.RelativeBound` |
-| 目标 `binary64-interval` | 计划 | cas/0.5/V07/T01–T02 | FP-R03、FP-R08、FP-R09；按 cas/0.5/F06/T02 的接口新增 |
+| 目标 `binary64-interval` | 计划 | cas/0.5/V07/T01–T02 | FP-R03、FP-R08、FP-R09；按 cas/0.5/F06/T02 的接口新增，计划行 cas/0.5/V07/T01 按用户决定 29 依赖 cas/0.5/F06/T02 |
 | `directed-rounding` | 计划 | cas/0.5/V07/T01–T02 | FP-R03；对应 `Format.round_down_of_sign` 一类定理，是 cas/0.5/V07/T01 新增该目标时的内容 |
 | `interval-operations` | 计划 | cas/0.5/V07/T02 | FP-R08；在 `Format.directed` 上精化：有限范围内端点等于 RD/RU，TwoSum 的一步角落只保证包含 |
 | `interval-overflow` | 计划 | cas/0.5/V07/T02 | FP-R08；溢出分支经 `XInterval`（含倒数与除法） |
@@ -60,8 +60,9 @@
 | `bridge` | 计划 | cas/0.5/V07/T03 | FP-R12；桥的组合定理，残差按原问题数据计算、稳定常数经认证是调用者处的前提 |
 | `direct-charges` | 计划 | cas/0.5/V07/T03 | FP-R13；各直接入口与桥的 `ChargesByShape`、`StopsWithPrefix` 与 `DirectCharges` |
 | `iteration-charges` | 计划 | cas/0.5/V07/T03 | FP-R13；各迭代入口经 `iterativeEntry` 的 `IterationChargesByShape` |
-| `proof.md` Mutants 表的 17 个变异 | 计划 | 所属目标的任务 | 版本 2 列出的 20 项变异负例中，平局向奇数有效数舍入、 $\infty \cdot 0$ 返回无穷与 $(+0) + (-0)$ 到最近返回 $-0$ 三项位于被切掉的原语模块，没有定理能因它们失败，改由契约测试义务 6 的负例与测试义务 1 的精确有理测试检查 |
-| 假设 `Primitives.Refines` | 计划（可信边界，不证明） | cas/0.5/V07/T01 | FP-R04；原语模块的函数登记为外部函数，其行为作为每个目标的精化假设，只由支持配置的硬件指令提供，不是 Lean 公理 |
+| 变异 `fma-split`、`two-sum-wrong-operand`、`two-product-unnegated` | 已登记（在 required 门中） | cas/0.5/V07/T01 | 后两个为精化义务新增；分别在 `two_product_refines`、`two_sum_refines` 与 `two_product_refines` 中失败，全部被拒绝 |
+| `proof.md` Mutants 表的其余 16 个变异 | 计划 | 所属目标的任务 | 表共 19 个变异；版本 2 列出的 20 项变异负例中，平局向奇数有效数舍入、 $\infty \cdot 0$ 返回无穷与 $(+0) + (-0)$ 到最近返回 $-0$ 三项位于被切掉的原语模块，没有定理能因它们失败，按用户决定 34 由契约测试义务 6 的负例与测试义务 1 的精确有理测试检查并据此接受 |
+| 假设 `Primitives.Refines` | 已登记（`binary64-eft` 定理的假设，可信边界，不证明） | cas/0.5/V07/T01 | FP-R04；原语模块的函数登记为外部函数，其行为作为每个目标的精化假设，只由支持配置的硬件指令提供，不是 Lean 公理 |
 | `Rational::from_float` 的模型给出 `Format.reprRat` | 未闭合依赖 | 未指派 | FP-R06；`num-rational` 的库模型由 cas/0.5/V00/T01 登记，与本规格的连接没有任务承担 |
 | `round_rational` 在 `bits` 位二进有理数上精确 | 未闭合依赖 | 未指派 | FP-R06；`Format.fromF64Ball_point_of_le` 的前提，不在 CAS-NUM-001 交给 cas/0.5/V04/T02 的 `round_rational` 义务之内 |
 | 平台保持的浮点环境 | 未闭合依赖 | — | 连接定理建立之前是 CAS 的可信项；IF-21 待 System 确认 |
@@ -72,6 +73,8 @@
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b` | 独立审查（规格忠实性与 Lean 严谨性两种视角）后修订并接受；`Binary64.lean` 登记 160 个定理，由门构建并做公理审计。修订在提交后没有单独复核，版本 2 的第一次审查以连同版本 1 部分的整个模块为对象，这一复核随之完成 | [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md) |
 | 2 | 2026-10-19 | [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) / `17b4b19`；迁移到 `docs/domains/`（不是新版本）：[PR #54](https://github.com/erthoaers/casxi-cas/pull/54) / `f2450a6` | 第一次审查 REJECT；变更检查与最终核查 ACCEPT WITH CHANGES（契约与规格），所要求的修改并入后接受；登记 400 个定理（见 [版本 2 的审查](#版本-2-的审查)） | [重写引擎、集合值与机器浮点的契约及规格版本 2](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md)；迁移：[功能域文档第一批](../../progress/history/cas/2026-10-22-domain-docs-batch-1.md) |
+
+2026-10-22 的负责人决定 30、34、35、36 与 cas/0.5/V07/T01 的目标登记不改变 `Casxi.Spec.Binary64` 的定义与陈述，不是新版本，见 [实现阶段的负责人决定](#实现阶段的负责人决定)；cas/0.5/F06/T01 只把模块文档注释中的功能 ID 改为 `cas.numerics.binary64`（casxi-cas `0b7f90e`），登记定理仍为 400 个。
 
 ## 版本 2 的差异
 
@@ -208,6 +211,17 @@
 | 原语的行为以精化定理的假设进入证明，不是 Lean 公理；casxi-cas 形式化验证的可信边界表新增 binary64 原语一行 | Extractability；casxi-cas `docs/formal-verification.md` 的 Trusted boundary | 第一次审查（F06-A4）与技术裁决 | NaN 的位不确定，而外部函数的模型是确定的；经 `ofBits` 陈述不受影响，因为 `ofBits` 把所有 NaN 视为同一个 |
 | 双双精度的误差界只在已发表证明的前提下要求：标准双字操作数，中间结果不有限时报 `NonFinite`，乘法中间项不下溢 | Double-double numbers | 用户决定 11 | 现有定义域上的义务对任何实现都为假（探针 PA、PB、X3），收窄不损失可达到的保证 |
 
+## 实现阶段的负责人决定
+
+本节记录 cas/0.5/F06/T01 与 cas/0.5/V07/T01 实施期间负责人 2026-10-22 的决定（编号接 2026-10-19 的决定 1–26，全文见 执行记录）。它们不改变 `Casxi.Spec.Binary64` 的定义与陈述，不是规格版本；本表只记录决定的来历。
+
+| 决定 | 依据（用户决定 / 审查裁定） | casxi-cas 位置 |
+| --- | --- | --- |
+| crate 内部功能的功能文档：当所列模块不声明 `pub` 项时，文档检查与文档约定允许 `items` 列出 `pub(crate)` 项（所属类型的检查同样）；公开功能列出 `pub(crate)` 项仍然失败 | 用户决定 30；casxi-cas `bff0084`，路径的功能文档 `docs/features/numerics/binary64.md` 由此登记 crate 内部的项，现有功能的分类不变 | `docs/conventions/documentation.md`、`xtask/src/docs.rs` |
+| 被切掉的原语模块中的三项故障（平局向奇数舍入、 $\infty \cdot 0$ 得无穷、 $(+0) + (-0)$ 得 $-0$）由测试义务 6（负例）与测试义务 1（精确有理测试）接受；验收读作“每个登记的变异都被拒绝”；能拒绝其中一项的义务在 cas/0.5/F06/T02 重新考虑 | 用户决定 34，回答原待处理事项“原语模块中的三项变异负例与验收规则”；casxi-cas `0b7f90e`，`proof.md` 把重新考虑写作写出有理数到 binary64 的转换时考虑精化它的义务 | `proof.md#mutants` |
+| 迁移只改链接的例外扩展到移入的契约文字中的自指：未覆盖条款 The platform 中的 “this page decides” 改为 “the contract decides”（“contract” 链接到 `contract.md`），这是 binary64 组件文档中唯一的一处 | 用户决定 35，回答原待处理事项“迁移文字中的自指”；casxi-cas `0b7f90e`，与 [CAS-REWRITE-001](cas-rewrite-engine.md#实现阶段的负责人决定)、[CAS-COLL-001](cas-collections.md#实现阶段的负责人决定) 同 | `specification.md#clauses-the-specification-does-not-cover` |
+| 允许执行 `rustup target add x86_64-apple-darwin`，只用于 `cargo check` 与 `cargo clippy --target x86_64-apple-darwin` 的配置检查 | 用户决定 36；cas/0.5/F06/T01 在 AArch64 主机上对 x86-64 做了不带与带 `-C target-feature=+fma` 的 Clippy 检查，真实 x86-64 硬件上的运行仍属 cas/0.5/F06/T07 | 无（本机工具链，不入库） |
+
 ## 待处理事项
 
 - **函数登记表的 Binary64 entry 指针（流程决定 18）。** 第一次审查要求该槽指向 binary64 契约；casxi-cas `docs/conventions/function-registry.md` 仍写 Reserved，由函数登记表的维护者（cas/0.5/F02 线）整合，迁移后指向 `docs/domains/cross-cutting/binary64/contract.md#reproducible-elementary-functions`。契约的 Reproducible elementary functions 一节已陈述该槽的语义，不依赖这一行；建议的一行见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#待处理事项)。
@@ -216,9 +230,9 @@
 - **未指派的未闭合依赖。** `Rational::from_float` 的模型与 `Format.reprRat` 的连接，以及 `round_rational` 在 `bits` 位二进有理数上精确（`Format.fromF64Ball_point_of_le` 的前提），版本 2 的证明方案都没有为它们指派任务；后者也不在 CAS-NUM-001 交给 cas/0.5/V04/T02 的 `round_rational` 义务之内。在指派之前，FP-R06 只由测试约束。
 - **双双精度结果的规范化义务（目标登记，cas/0.5/V07/T02）。** casxi-cas `docs/domains/cross-cutting/binary64/proof.md` 的目标 `binary64-double-double` 列出义务 `dd-normalized`（每个运算返回规范化的数，取负保持规范化），并让变异负例 `dd-not-normalized`（双双精度结果的高位不是其值的最近舍入）由它拒绝；`requirements.md` 的 FP-R10 证明路径也列出 `dd-normalized`。版本 2 的证明方案没有这一义务：它只闭合 `DDAddBound` 与 `DDMulBound`，二者只约束 `some` 结果的值，不要求结果规范化，`specification.md` 的未覆盖条款也写明规格不覆盖结果的规范化，所以原提案的这一变异负例不使任何计划中的义务失败。登记目标之前，由下一个规格版本或负责人在两者中选择：(a) 新增结果规范化的义务，`proof.md` 注明它是为这一变异负例新增的候选义务（需要规格新增定义时按规范做语义审查并递增版本）；(b) 与重写引擎的做法相同，在 `proof.md` 的 Mutants 中把它列为有对应义务之前不能登记，并从 `requirements.md` 的 FP-R10 中删去 `dd-normalized`。两种做法都须使 `requirements.md` 与 `proof.md` 一致，并相应修改上文 [证明目标映射](#证明目标映射) 中 `dd-normalized` 一行。
 - **完成性阈值的核验没有写入 casxi-cas（cas/0.5/F06/T04）。** 上文“双双精度的前提核验”一项只记在本记录中。乘法量级条件的核验写在 casxi-cas `docs/domains/cross-cutting/binary64/requirements.md` 的 FP-R10 与 Scope、`proof.md` 的 `dd-mul-bound` 以及 `specification.md` 的未覆盖条款中；完成性阈值 $2^{\mathit{emax} - 1}$ 在这些文档与 `contract.md` 中只作为有限性条款陈述，没有写明它须在选定算法时对照其中间量核验、不足时作为范围变更收紧，读 casxi-cas（唯一来源）的人因此不知道这一条款是暂定的。由负责人决定是否在 `proof.md` 的 `dd-add-bound` 与 `dd-mul-bound`（或其前提段落）中，与量级条件的核验并列写入“the finiteness threshold $2^{e_{\max} - 1}$ is checked against the intermediates of the chosen algorithm and narrowed as a change of scope if it does not suffice”，并可在 `requirements.md` Scope 的 Domain of the double-double bounds 中同样陈述；这只改 casxi-cas 文档的文字，不改规格。
-- **原语模块中的三项变异负例与验收规则（目标登记，cas/0.5/V07/T01–T03）。** 版本 2 的证明方案列出 20 项变异负例，验收与修复规则要求“变异负例全部被拒绝”，而变异负例必须使所指义务的某条定理失败（casxi-cas `docs/formal-verification.md`）。casxi-cas `docs/domains/cross-cutting/binary64/proof.md` 的 Mutants 指出，其中平局向奇数有效数舍入、 $\infty \cdot 0$ 返回无穷与 $(+0) + (-0)$ 到最近返回 $-0$ 三项位于被切掉的原语模块，精化定理以原语的行为为假设，没有定理能因它们失败，只由契约测试义务 6 的负例与测试义务 1 的精确有理测试检查（见上文 [证明目标映射](#证明目标映射)）。平局向奇数舍入也可能出现在有理数到 binary64 的精确转换中（契约 Conversions，翻译的整数代码），而没有计划中的目标精化这一转换，那里同样没有定理能拒绝它。这改变了原验收规则的含义：由下一个规格版本或负责人决定修订“变异负例全部被拒绝”，或新增能拒绝它们的义务（例如有理数到 binary64 转换的精化）；`proof.md` 现在的文字可以不变。
 - **公开边界的精化（FP-R05，cas/0.5/V07/T03）。** 版本 2 为公开的 NaN/无穷策略新增 `Format.publicInput`、`PublicOutcome`、`Format.publicResult` 与 `Format.publicApply`，连同六个定理与见证 `public_witness`，但证明方案没有指派精化它们的义务。casxi-cas `docs/domains/cross-cutting/binary64/requirements.md` 的 FP-R05 证明路径与 `proof.md` 的 Not proved 因此把入口的公开边界归为只由测试约束，而原提案没有作这一归类。由下一个规格版本或负责人决定：由计划中的义务（例如目标 `binary64-entries` 中的一项）精化 `Format.publicApply` 及相关定义，还是公开边界保持只测试。决定之前 casxi-cas 的现有文字不变；决定之后使 `requirements.md` 的 FP-R05 与 `proof.md` 的 Not proved 与之一致，并更新上文 [需求索引](#需求索引) 中 FP-R05 一行。
-- **迁移文字中的自指（casxi-cas `docs/domains/cross-cutting/binary64/specification.md`）。** Contract correspondence 的 Clauses the specification does not cover 中，The platform 一条除链接外原样移自契约，仍写“this page decides that only the hardware instructions of the supported configurations provide it, never a library `fma`, and that no fallback widens results”。在契约中 this page 指契约，在 `specification.md` 中却指规格，而规格对平台不作决定，这句话因此说错了；迁移只允许改动所搬文字中的链接，不能顺带改正它，在下述决定之前该句保持原样。同一问题在 [CAS-REWRITE-001](cas-rewrite-engine.md#待处理事项)（移入的规格对应的措辞，RW-F11）与 [CAS-COLL-001](cas-collections.md#待处理事项)（移入规格页的文字的指代）中记为同一负责人决定：负责人把只改链接的例外扩展到自指时，在迁移中一并改正三个组件；否则由下一个规格版本把 `this page decides` 改为 `the contract decides`（“contract” 链接到 `contract.md`）。
+- **能拒绝原语内三项故障的义务（cas/0.5/F06/T02）。** 按用户决定 34，平局向奇数舍入、 $\infty \cdot 0$ 得无穷与 $(+0) + (-0)$ 得 $-0$ 由测试接受，没有变异代表它们。平局向奇数舍入也可能出现在有理数到 binary64 的精确转换中（契约 Conversions，翻译的整数代码）；写出该转换时，考虑以精化它的义务在那里拒绝这一故障，并相应修改 casxi-cas `docs/domains/cross-cutting/binary64/proof.md` 的 Mutants。
+- **`binary64-eft` 之外与之后的范围（cas/0.5/V07/T01–T02）。** 已登记的 `two-sum` 与 `two-product` 只陈述两个变换对解码后操作数算出规格的 TwoSum 与 TwoProduct，不陈述精确性；`two-sum-exact`、`two-product-exact` 与 `half-ulp-bound` 是模型中的事实，由 cas/0.5/V07/T02 证明后与之组合。到达的位级代码（分类、符号位、绝对值、邻值、比较与 `identical`，`negate` 也在其中）在 `bit-patterns` 与 `neighbours` 得证之前为 `unclosed`。浮点区间（cas/0.5/F06/T02）实现后登记 `binary64-interval`。
 
 ## 实施结果引用
 
