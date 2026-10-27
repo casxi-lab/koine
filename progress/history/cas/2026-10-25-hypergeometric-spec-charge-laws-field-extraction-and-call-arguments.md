@@ -56,8 +56,8 @@ D、E、B、A、C 五条线各自从 `main@395baf2` 建立工作树。原计划�
 
 其余说明：
 
-- 合并：`verify/foundation-six` 经 PR_CAS_LINK 合并（`MERGE_CAS`）。只在它的顶端跑完整检查（见“结果”）。
-- 本仓库：工作树 `worktrees/casxi-build/cas-foundation-groundwork`，分支 `docs/cas-foundation-wave-six`（自 `main@c31e4e0`，其间三次并入 main，最近一次为 `main@abbcfb0`）。
+- 合并：`verify/foundation-six` 经 PR_CAS_LINK 合并（`MERGE_CAS`）。只在它的顶端 `284edf4` 跑完整检查，检查通过（见“结果”）。
+- 本仓库：工作树 `worktrees/casxi-build/cas-foundation-groundwork`，分支 `docs/cas-foundation-wave-six`（自 `main@c31e4e0`，其间四次并入 main，最近一次为 `main@fb6ee61`）。
   - 并入两份提案分支 `docs/num-spec-v3`（`cc0cf37`）与 `docs/field-spec-words`（`fc72f56`），两次合并都没有冲突。
   - 之后按 E 线修改复核的意见改正 CAS-FIELD-001 的文字，按 D 线复核的细节意见改正 CAS-NUM-001 的 NUM-R13 与 NUM-R16 两行，写入两份提案的审查结论，加上本记录、状态页与工作区页。
   - 实际合入路径确定之后，按它改写本记录、状态页、工作区页与两份提案的合并说明。
@@ -104,6 +104,12 @@ D、E、B、A、C 五条线各自从 `main@395baf2` 建立工作树。原计划�
 - 一个函数只有在登记的定理覆盖它的每个分支时，才移入 `proves`。
 - 修改须经独立审查。
 - 其他遗留项（其余过时的键、`round_rational`）不在授权之内，只报告，见“待决定事项”。
+
+2026-10-26，负责人对 cas/0.5/F02/T03 次数判定的解读作出决定（此前列在“待决定事项”中）：
+
+- 接受实现采用的按类别的规则：次数不是数时，其值的类别排除每个正整数报 `OutsideDomain`，否则报 `UnsupportedSymbolic`。
+- 后者包括作用域判定为正整数的符号次数（如假设为 `{integer, positive}` 的 $y$，或 $y$ 假设为零时的 `rootn(x, y + 1)`），也包括已判定不是正整数、而值的类别不排除正整数的次数（如 $y$ 假设为负数时的 `rootn(x, y + 1)`；按 2026-10-22 决定 3 的字面，它应报 `OutsideDomain`）。
+- 由此 cas/0.5/F02/T03 结案，由 PLANNED 改为 COMPLETE / PASS（见“状态”）；[0.5 阶段计划](../../../plans/cas-0.5.md#cas05f02-函数注册表) 中 2026-10-22 决定的说明改为这一规则，并保留原措辞。
 
 ## 超几何级数求值器的规格
 
@@ -375,7 +381,7 @@ A 线按负责人决定 2 与 CAS-FIELD-001 版本 2 扩充 cas/0.5/V02/T01 的�
 
 ## 多参数调用节点
 
-C 线完成 cas/0.5/F02/T03 的实现。次数判定有一处按实现的解读处理，待负责人确认（见“待决定事项”）。
+C 线完成 cas/0.5/F02/T03 的实现。次数判定按次数值的类别处理，负责人 2026-10-26 确认了这一规则（见“负责人的决定”）。
 
 ### 实现
 
@@ -447,7 +453,7 @@ C 线完成 cas/0.5/F02/T03 的实现。次数判定有一处按实现的解读�
 
 ### 未覆盖
 
-- 假设为正整数的符号次数报 `UnsupportedSymbolic`：调用节点只保存字面量次数，它不属于负责人决定的两种情形之一。核查补充了两个例子： $y$ 假设为零时 `rootn(x, y + 1)` 的次数是 $1$，与前者同类；假设为负数时次数已判定小于 $1$、不是正整数，按决定的字面应报 `OutsideDomain`，但次数值的类别不排除正整数；两者都报 `UnsupportedSymbolic`。待负责人确认，见“待决定事项”。
+- 假设为正整数的符号次数报 `UnsupportedSymbolic`：调用节点只保存字面量次数，这样的次数不受支持。它不属于 2026-10-22 决定 3 的两种情形之一。核查补充了两个例子： $y$ 假设为零时 `rootn(x, y + 1)` 的次数是 $1$，与前者同类；假设为负数时次数已判定小于 $1$、不是正整数，按 2026-10-22 决定的字面应报 `OutsideDomain`，但次数值的类别不排除正整数；两者都报 `UnsupportedSymbolic`。负责人 2026-10-26 确认按类别的规则，这些都是规则给出的结果（见“负责人的决定”）。
 - 资格 crate 的 `shared_term` 用例仍按原来的调用头建模；`Kind::Call(FunctionId, Vec<Term>)` 的用例由首个提取 `Term` 的任务补上。
 - 核查的其余细节意见：
   - `docs/conventions/documentation.md` 中“等待其他工作”的例子指向已完成的工作；
@@ -582,7 +588,7 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
 ### 未覆盖
 
 - 定理是结构性的：没有定理说区间包含运算的精确值，也没有说 `round` 正确舍入。包含性与舍入契约仍属于 cas/0.5/V04/T02。
-- 这两个目标的登记改变后，此前的收据都已过期。改动由合并分支顶端的完整检查覆盖，见“结果”。
+- 这两个目标的登记改变后，此前的收据都已过期。改动由合并分支顶端 `284edf4` 的完整检查覆盖，两个目标都通过，见“结果”。
 - `verification/legacy.json` 的说明（只有登记的目标证明一个函数时，条目才离开清单）与 `xtask/src/formal/legacy.rs` 的注释没有提到删除不再是生产函数的过时键。这不在授权之内，没有改。
 - `src/algebra/factorization/finite_storage_tests.rs` 经 `#[path]` 引入，被当作生产代码，它的 6 个测试函数的键在遗留清单中。这是早已存在的情况。
 
@@ -644,7 +650,7 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
     - 三条细节意见都是可选的，分支没有因此改动：收据没有直接记录种子二次散列的结果（main 的代码）；`xtask/src/formal/lean.rs` 的模块文档没有提到前提项的打印，`docs/formal-verification.md` 的收据一节没有列出 `premise_terms` 记录（后两处是本批加入前提项的打印时没有同步的文字，重放之前已经存在）。
 - 之后 `verify/foundation-six` 改为指向 `main@ebb18df` 上的 `284edf4`，检出在工作树 `foundation-six`；工作树 `foundation-six-rebase` 游离于同一提交，完整检查在其中进行。完整检查与 PR 都以 `284edf4` 为对象。
 
-顶端的完整检查满足合并条件（见“结果”）之后，经 PR_CAS_LINK 合并（`MERGE_CAS`）。合并之前若 main 再次前进并与本分支相交，先变基再重跑完整检查。
+顶端 `284edf4` 的完整检查满足合并条件（见“结果”），之后经 PR_CAS_LINK 合并（`MERGE_CAS`）。合并之前若 main 再次前进并与本分支相交，先变基再重跑完整检查。
 
 ## 结果
 
@@ -687,29 +693,34 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
   - 改名的测试 `call_heads_map_to_their_records`。
 - impact 不报告义务、变异、切断点、提取根与受信理由的改动。这些改动逐个条目与各自审查过的提交相同。
 
-合并的条件是变基到 `main@ebb18df` 之后的完整检查：在合并分支顶端 `284edf4` 的干净工作树上经 `heavy.sh` 运行 `cargo xtask check --slow`，九步都通过；其中的证明门为 `REQUIRED_TARGETS_VERIFIED`，登记的每个目标与规格模块都通过，每个变异都被拒绝、没有 `INCONCLUSIVE`，`prime-field` 前提的文本与展开项比较都是 `SAME`。`284edf4` 的 `verification/targets.json` 登记 12 个目标、14 个规格模块与 241 个变异：
+合并依据是变基到 `main@ebb18df` 之后的完整检查。合并的条件是：在合并分支顶端 `284edf4` 的干净工作树上经 `heavy.sh` 运行 `cargo xtask check --slow`，九步都通过；其中的证明门为 `REQUIRED_TARGETS_VERIFIED`，登记的每个目标与规格模块都通过，每个变异都被拒绝、没有 `INCONCLUSIVE`，`prime-field` 前提的文本与展开项比较都是 `SAME`。`284edf4` 的 `verification/targets.json` 登记 12 个目标、14 个规格模块与 241 个变异：
 
 - `c75cd3e` 的完整检查之后登记又改变的四个目标是 `interval-arithmetic`（31 个变异）、`series-summation`（32 个）、`rewrite-matcher`（8 个）与 `function-registry`（32 个）；
-- 本批新增的 31 个变异中，`prime-field` 的 5 个与 `context-budget` 的 1 个已在 `R2-verify-semantics` 的运行 `20261027T012906Z` 中按 main 的种子构建运行并被拒绝；其余 25 个在这次检查之前没有按种子构建运行过。
+- 本批新增的 31 个变异中，`prime-field` 的 5 个与 `context-budget` 的 1 个已在 `R2-verify-semantics` 的运行 `20261027T012906Z` 中按 main 的种子构建运行并被拒绝；其余 25 个（`univariate-arithmetic` 22 个、`function-registry` 2 个、`rewrite-matcher` 1 个）在这次检查中第一次按种子构建运行。
 
-这次检查的收据为 `CHECK_RECEIPT`，其中的证明门运行为 `GATE_RUN`：CHECK_STEPS 步通过，GATE_TARGETS 个目标与 GATE_SPECS 个规格模块通过，GATE_REJECTED 个变异被拒绝。
+这次检查在工作树 `foundation-six-rebase` 中运行（2026-10-27T01:57:43Z 至 04:27:59Z，UTC），满足上面的每一项条件：
+
+- 检查收据 `artifacts/validation/20261027T015743Z/summary.json`：结果为 pass，HEAD 为 `284edf4`，`dirty` 为 false，九步的退出状态都是 0，其中形式化一步用时 8124 秒；debug 与 release 各 1,466 项测试通过（含以 `--include-ignored` 运行的慢测试，0 失败），文档测试 11 项。
+- 证明门运行 `artifacts/formal/runs/20261027T021235Z/receipt.json`：`REQUIRED_TARGETS_VERIFIED`，`complete` 为 true，`failures` 为空，资格回归为 `QUALIFIED`；14 个登记规格模块以警告即错误构建并通过公理审计；12 个目标都构建并通过公理审计；241 个变异全部为 `REJECTED`，没有 `INCONCLUSIVE`，每个变异都以同一运行中本目标构建的副本为种子，上面的 25 个也在其中。
+- `prime-field` 的前提 `Casxi.Proofs.PrimeField.Charges.Laws` 重述 `context-budget` 的 `Casxi.Proofs.ContextChargeLaws.charge_laws`，文本与展开项比较都是 `SAME`（两侧各 242 行）。
+- 收据的 363 个输入与提交 `284edf4` 中的文件逐一相同（本记录写作时按 `git show` 重算）；工具链为封存的 `darwin-arm64-lean-4.31.0-aeneas-d119a47-prefix-v1`，安装摘要 `a54fcab1…`。`cargo xtask formal receipt` 对这份收据报 `CURRENT`，`cargo xtask formal tools --full` 重新散列封存的安装，与封存一致。
+- 运行之后删去了运行目录中的 backend、stage 与 mutants 以及 `artifacts/formal/cargo-target`，收据与日志保留（见“协调事项”）。
 
 ## 状态
 
-本批在 [0.5 阶段状态](../../projects/cas-0.5.md) 中设定的值如下。它们都以“结果”中的合并条件为门：合并分支顶端的完整检查（收据 `CHECK_RECEIPT`）满足这些条件后，随分支合并生效。
+本批在 [0.5 阶段状态](../../projects/cas-0.5.md) 中设定的值如下。合并分支顶端 `284edf4` 的完整检查（收据 `artifacts/validation/20261027T015743Z`）满足“结果”中的合并条件，这些值随分支的合并生效。
 
-- cas/0.5/F02/T03 由 PLANNED 改为 IN PROGRESS / QUALIFIED：计划行的三项都已实现，依赖已结案；公开行为的变化经负责人接受为 ADR-0010 的例外。次数判定有一处只按实现的解读成立（见“待决定事项”）：按负责人决定的字面，已判定不是正整数的次数应报 `OutsideDomain`，实现在次数值的类别不排除正整数时报 `UnsupportedSymbolic`。负责人确认这一解读、计划中决定的说明改为按类别的规则之后，这一任务改为 COMPLETE / PASS；不接受时先改实现。
-- cas/0.5/F03/T02 为 IN PROGRESS / QUALIFIED：规格与契约经语义审查通过，实现待做。
+- cas/0.5/F02/T03 由 PLANNED 改为 COMPLETE / PASS：计划行的三项都已实现，依赖已结案；公开行为的变化经负责人接受为 ADR-0010 的例外；次数判定按负责人 2026-10-26 确认的按类别的规则（见“负责人的决定”），计划中决定的说明已改为这一规则；功能回归与证明门以 `284edf4` 的完整检查为准。
+- cas/0.5/F03/T02 由 PLANNED 改为 IN PROGRESS / QUALIFIED：规格与契约经语义审查通过，实现待做。
 - cas/0.5/V02/T01 由 IN PROGRESS / PASS 改为 IN PROGRESS / QUALIFIED：扩充的提取部分完成，多元环的有序除法与 GCD 待做；已验部分与未验部分并存，按跟踪约定记为 QUALIFIED 并列出通过条件与未覆盖项（原来的 PASS 只针对当时交付的 `univariate-arithmetic` 范围）。
 - cas/0.5/V02/T02 保持 IN PROGRESS / QUALIFIED：依赖的 V02/T01 未结案，素域求逆的请求上下文义务已证明，带余除法的义务待守卫。
-- cas/0.5/V04/T02 由 PLANNED 改为 IN PROGRESS / QUALIFIED：依赖的 V04/T01 已结案；前置部分（40 个区间方法与停止规则 `small` 列入 `proves`）已完成，以合并前的完整检查为门；区间运算的包含性、舍入契约、求和器包络与内核的包含性都还没有开始。
-- 里程碑 F02、F03、V01、V02、V03、V04 与任务 V00/T03、V03/T01、V03/T02、V04/T00、V04/T01 的说明随之更新，状态值不变。
+- cas/0.5/V04/T02 由 PLANNED 改为 IN PROGRESS / QUALIFIED：依赖的 V04/T01 已结案；前置部分（40 个区间方法与停止规则 `small` 列入 `proves`）已完成，由 `284edf4` 的完整检查覆盖（`interval-arithmetic` 的 31 个与 `series-summation` 的 32 个变异都被拒绝）；区间运算的包含性、舍入契约、求和器包络与内核的包含性都还没有开始。
+- 里程碑 F02、F03、V01、V02、V03、V04 与任务 V00/T03、V00/T05、V03/T01、V03/T02、V04/T00、V04/T01 的说明随之更新，状态值不变；F02 的说明写明 T03 已完成，里程碑仍为 IN PROGRESS / NOT RUN，因为 T04–T07 还没有完成。
 
 ## 待决定事项
 
-以下事项需要负责人决定，均不阻塞本批的合并；cas/0.5/F02/T03 的结案取决于第一项：
+以下事项需要负责人决定，均不阻塞本批的合并（2026-10-26 已决定的 cas/0.5/F02/T03 次数判定见“负责人的决定”）：
 
-- cas/0.5/F02/T03：次数是符号、作用域已判定其为正整数时（如假设为 `{integer, positive}` 的 $y$，或 $y$ 假设为零时的 `rootn(x, y + 1)`），现在报 `UnsupportedSymbolic`，因为调用节点只保存字面量次数； $y$ 假设为负数时，`rootn(x, y + 1)` 的次数已判定小于 $1$、不是正整数，按决定的字面应报 `OutsideDomain`，但次数值的类别不排除正整数，所以也报 `UnsupportedSymbolic`。实现采用的规则是：只有次数值的类别排除每个正整数时才报 `OutsideDomain`，否则报 `UnsupportedSymbolic`。请负责人确认这一解读；确认之后，计划中 2026-10-22 决定的说明改为这一规则，cas/0.5/F02/T03 改为 COMPLETE / PASS。
 - 重写组件：C 线删去了“直到调用节点把次数作为参数”这一解除条件（条件已满足），模式中次数只能是字面量这一收窄因此成为长期的收窄，规格文档另给了理由。保留还是解除，是重写组件负责人的范围决定。
 - `src/numerical.rs#round_rational`：登记的 `round_rational_eq` 是它调用链的无条件等式，覆盖它的每个分支，满足移入 `proves` 的准则；但它不在 2026-10-26 的授权之内，没有移动。
 - 范围外的过时遗留键：`formal check` 报它们的函数不再存在，本批没有删除：
@@ -720,10 +731,8 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
 ## 协调事项
 
 - 合并占位（填入后删去本项）：
-  - “结果”与“状态”中的 `CHECK_RECEIPT`，以及“结果”中的 `GATE_RUN`、CHECK_STEPS、GATE_TARGETS、GATE_SPECS 与 GATE_REJECTED，按 `284edf4` 上完整检查的收据填写，不按合并条件推定。本记录改写时，这次检查还在工作树 `foundation-six-rebase` 中进行（`artifacts/validation/20261027T015743Z`，形式化运行 `artifacts/formal/runs/20261027T021235Z`）。
-  - 填写时逐项核对合并条件：九步都通过，收据的 `dirty` 为 false；证明门为 `REQUIRED_TARGETS_VERIFIED`；241 个变异都被拒绝、没有 `INCONCLUSIVE`，包括在这次检查之前没有按种子构建运行过的 25 个；`prime-field` 前提的两种比较都是 `SAME`。有一项不满足时不合并，“结果”与“状态”按收据的实际结果改写，失败照实记录。
   - PR_CAS_LINK 与 `MERGE_CAS` 在 casxi-cas 的 PR 合并之后填写，见本记录、状态页、工作区页与 CAS-FIELD-001、CAS-NUM-001 两份提案。
-  - 合并之前若 main 再次前进而须再次变基：“合入路径”另记这次变基与它的核查；合并分支的提交号（本记录的表格最后一列与各节的“合并分支中为”，以及状态页、工作区页与两份提案）与基线 `main@ebb18df`（“范围”、“结果”、状态页导言、工作区页与两份提案）改为新的值；“合入路径”各阶段的提交号保留。
+  - 合并之前若 main 再次前进而须再次变基：“合入路径”另记这次变基与它的核查，在新的顶端重跑完整检查，“结果”与“状态”按新的收据改写；合并分支的提交号（本记录的表格最后一列与各节的“合并分支中为”，以及状态页、工作区页与两份提案）与基线 `main@ebb18df`（“范围”、“结果”、状态页导言、工作区页与两份提案）改为新的值；“合入路径”各阶段的提交号保留。
 - 遗留清单：
   - 本批按授权处理了列出项，见“遗留函数改列为已证明”。
   - `models.json` 的 `used_by` 按常量可达登记，而 casxi-cas `docs/formal-verification.md` 说它列出“证明依赖其定义”的定理；`Arc` 的 76 个使用者中有 4 个只到达结构本身。口径的说明仍待统一。
@@ -740,6 +749,7 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
   - 停下的 A 线修订者的 `scratch/A-fix` 与停下的匹配器修订者的 `scratch/C-matcher-fix`（约 855 MB，含源码副本与 target 目录）仍在，不属于收尾的代理，没有删除；
   - `foundation-six` 工作树中没有完成的那次完整检查的输出（`artifacts/validation/20261026T141720Z`、两个运行目录与 `artifacts/formal/cargo-target`）留作证据，合并之后按清理规则处理；
   - `foundation-six-rebase` 工作树中的运行目录 `artifacts/formal/runs/20261027T012906Z` 是 `R2-verify-semantics` 的证据（不是门运行）：核查者运行之后删除了当时的 `artifacts/formal/cargo-target`（13 GB）与运行目录中的 stage 与 mutants，目录现约 90 MB，只留收据、审计与日志，收据与日志另复制在 `R2-verify-semantics-evidence`；合并之后按清理规则处理；
+  - `foundation-six-rebase` 工作树中完整检查的输出：`artifacts/validation/20261027T015743Z`、`heavy.sh` 的输出 `artifacts/full-check.log` 与门运行目录 `artifacts/formal/runs/20261027T021235Z`。运行之后删去了 `artifacts/formal/cargo-target` 与运行目录中的 backend、stage 与 mutants，运行目录现约 281 MB，收据与日志都在其中；它们是合并的依据，合并之后按清理规则处理；
   - 合并之后按清理规则列出已合并的工作树，经用户确认后删除。
 - 工具：第五批转告的变异 `named-skips-last-byte` 的 `fails` 仍待收紧。
 - 没有同步 Linear。

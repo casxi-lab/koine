@@ -134,7 +134,7 @@ flowchart LR
 | cas/0.5/F02/T06 | 扩展字段与形式函数查询 | `cas/0.5/F02/T03` | 输出名、量纲与角度、解析性标记等字段的位置；形式函数声明的查询接口 |
 | cas/0.5/F02/T07 | 注册表联合验收 | `cas/0.5/F02/T04`、`cas/0.5/F02/T05`、`cas/0.5/F02/T06` | 全部入口经注册表；函数表达式的全部旧回归与终端交互用例；移交固定源码与夹具 |
 
-2026-10-22 负责人决定 cas/0.5/F02/T03 的“旧语法与旧结果兼容”有例外：`rootn` 的次数改为普通参数带来的公开行为变化（计费、限额阈值、错误种类、位置与报错次序）接受为 [ADR-0010](../docs/decisions/0010-cas-foundations-and-formal-verification.md) “既有行为除接口清理声明的破坏性变化外保持不变”的例外，逐项写入 casxi-cas `docs/api-changes.md`；次数不是数时，无法判定是否为整数报 `UnsupportedSymbolic`，判定不是正整数报 `OutsideDomain`；`function-registry` 目标的调用头定理随之改写，作为范围变更另做独立审查。决定的记录见 [第六批记录](../progress/history/cas/2026-10-25-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md#负责人的决定)。
+2026-10-22 负责人决定 cas/0.5/F02/T03 的“旧语法与旧结果兼容”有例外：`rootn` 的次数改为普通参数带来的公开行为变化（计费、限额阈值、错误种类、位置与报错次序）接受为 [ADR-0010](../docs/decisions/0010-cas-foundations-and-formal-verification.md) “既有行为除接口清理声明的破坏性变化外保持不变”的例外，逐项写入 casxi-cas `docs/api-changes.md`；次数不是数时按其值的类别判定：类别排除每个正整数报 `OutsideDomain`，否则报 `UnsupportedSymbolic`，包括作用域判定为正整数的符号次数，以及已判定不是正整数而类别不排除正整数的次数（如 $y$ 假设为负数时 `rootn(x, y + 1)` 的次数）；`function-registry` 目标的调用头定理随之改写，作为范围变更另做独立审查。次数一句是负责人 2026-10-26 确认的按类别的规则，原措辞为“无法判定是否为整数报 `UnsupportedSymbolic`，判定不是正整数报 `OutsideDomain`”。决定的记录见 [第六批记录](../progress/history/cas/2026-10-25-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md#负责人的决定)。
 
 ### cas/0.5/F03 特殊函数数值内核
 
