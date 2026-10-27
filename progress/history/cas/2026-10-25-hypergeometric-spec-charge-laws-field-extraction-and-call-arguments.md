@@ -56,7 +56,7 @@ D、E、B、A、C 五条线各自从 `main@395baf2` 建立工作树。原计划�
 
 其余说明：
 
-- 合并：`verify/foundation-six` 经 PR_CAS_LINK 合并（`MERGE_CAS`）。只在它的顶端 `284edf4` 跑完整检查，检查通过（见“结果”）。
+- 合并：`verify/foundation-six` 经 [PR #60](https://github.com/erthoaers/casxi-cas/pull/60) 合并（`bac5410`）。只在它的顶端 `284edf4` 跑完整检查，检查通过（见“结果”）。
 - 本仓库：工作树 `worktrees/casxi-build/cas-foundation-groundwork`，分支 `docs/cas-foundation-wave-six`（自 `main@c31e4e0`，其间六次并入 main，最近一次为 `main@8e02ef3`）。
   - 并入两份提案分支 `docs/num-spec-v3`（`cc0cf37`）与 `docs/field-spec-words`（`fc72f56`），两次合并都没有冲突。
   - 之后按 E 线修改复核的意见改正 CAS-FIELD-001 的文字，按 D 线复核的细节意见改正 CAS-NUM-001 的 NUM-R13 与 NUM-R16 两行，写入两份提案的审查结论，加上本记录、状态页与工作区页。
@@ -650,7 +650,7 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
     - 三条细节意见都是可选的，分支没有因此改动：收据没有直接记录种子二次散列的结果（main 的代码）；`xtask/src/formal/lean.rs` 的模块文档没有提到前提项的打印，`docs/formal-verification.md` 的收据一节没有列出 `premise_terms` 记录（后两处是本批加入前提项的打印时没有同步的文字，重放之前已经存在）。
 - 之后 `verify/foundation-six` 改为指向 `main@ebb18df` 上的 `284edf4`，检出在工作树 `foundation-six`；工作树 `foundation-six-rebase` 游离于同一提交，完整检查在其中进行。完整检查与 PR 都以 `284edf4` 为对象。
 
-顶端 `284edf4` 的完整检查满足合并条件（见“结果”），之后经 PR_CAS_LINK 合并（`MERGE_CAS`）。
+顶端 `284edf4` 的完整检查满足合并条件（见“结果”），之后经 [PR #60](https://github.com/erthoaers/casxi-cas/pull/60) 合并（`bac5410`）。
 
 ## 结果
 
@@ -730,10 +730,6 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
 
 ## 协调事项
 
-- 合并占位（填入后删去本项）：
-  - PR_CAS_LINK 与 `MERGE_CAS` 在 casxi-cas 的 PR 合并之后填写，见本记录、状态页、工作区页与 CAS-FIELD-001、CAS-NUM-001 两份提案。
-  - casxi-cas 的 PR 以合并提交合并（不压缩、不变基），使 `MERGE_CAS` 的第二个父提交为 `284edf4`，各处所写合并分支中的提交号才是 main 上的提交；若以其他方式合并，这些提交号（位置见下一项）都要改写。
-  - 合并之前若 main 再次前进而须再次变基：“合入路径”另记这次变基与它的核查，在新的顶端重跑完整检查，“结果”与“状态”按新的收据改写；合并分支的提交号（本记录的表格最后一列与各节的“合并分支中为”，以及状态页、工作区页与两份提案）与基线 `main@ebb18df`（“范围”、“结果”、状态页导言、工作区页与两份提案）改为新的值；“合入路径”各阶段的提交号保留。
 - 遗留清单：
   - 本批按授权处理了列出项，见“遗留函数改列为已证明”。
   - `models.json` 的 `used_by` 按常量可达登记，而 casxi-cas `docs/formal-verification.md` 说它列出“证明依赖其定义”的定理；`Arc` 的 76 个使用者中有 4 个只到达结构本身。口径的说明仍待统一。
