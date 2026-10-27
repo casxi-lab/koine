@@ -57,7 +57,7 @@ D、E、B、A、C 五条线各自从 `main@395baf2` 建立工作树。原计划�
 其余说明：
 
 - 合并：`verify/foundation-six` 经 PR_CAS_LINK 合并（`MERGE_CAS`）。只在它的顶端 `284edf4` 跑完整检查，检查通过（见“结果”）。
-- 本仓库：工作树 `worktrees/casxi-build/cas-foundation-groundwork`，分支 `docs/cas-foundation-wave-six`（自 `main@c31e4e0`，其间五次并入 main，最近一次为 `main@627a402`）。
+- 本仓库：工作树 `worktrees/casxi-build/cas-foundation-groundwork`，分支 `docs/cas-foundation-wave-six`（自 `main@c31e4e0`，其间六次并入 main，最近一次为 `main@8e02ef3`）。
   - 并入两份提案分支 `docs/num-spec-v3`（`cc0cf37`）与 `docs/field-spec-words`（`fc72f56`），两次合并都没有冲突。
   - 之后按 E 线修改复核的意见改正 CAS-FIELD-001 的文字，按 D 线复核的细节意见改正 CAS-NUM-001 的 NUM-R13 与 NUM-R16 两行，写入两份提案的审查结论，加上本记录、状态页与工作区页。
   - 实际合入路径确定之后，按它改写本记录、状态页、工作区页与两份提案的合并说明。
@@ -732,6 +732,7 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
 
 - 合并占位（填入后删去本项）：
   - PR_CAS_LINK 与 `MERGE_CAS` 在 casxi-cas 的 PR 合并之后填写，见本记录、状态页、工作区页与 CAS-FIELD-001、CAS-NUM-001 两份提案。
+  - casxi-cas 的 PR 以合并提交合并（不压缩、不变基），使 `MERGE_CAS` 的第二个父提交为 `284edf4`，各处所写合并分支中的提交号才是 main 上的提交；若以其他方式合并，这些提交号（位置见下一项）都要改写。
   - 合并之前若 main 再次前进而须再次变基：“合入路径”另记这次变基与它的核查，在新的顶端重跑完整检查，“结果”与“状态”按新的收据改写；合并分支的提交号（本记录的表格最后一列与各节的“合并分支中为”，以及状态页、工作区页与两份提案）与基线 `main@ebb18df`（“范围”、“结果”、状态页导言、工作区页与两份提案）改为新的值；“合入路径”各阶段的提交号保留。
 - 遗留清单：
   - 本批按授权处理了列出项，见“遗留函数改列为已证明”。
