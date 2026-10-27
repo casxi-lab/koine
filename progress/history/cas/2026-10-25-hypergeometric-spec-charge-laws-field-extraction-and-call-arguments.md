@@ -736,21 +736,45 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
   - A 线新近有定理陈述的遗留函数（见上文“未覆盖”）仍为 `unclosed`；移出遗留清单需要负责人另行授权。
 - `univariate-arithmetic`：带余除法的精化（连同 E 线的守卫）会改 A 线刚改过的同一目标条目、`models.json` 与证明模块。要在本批合并之后做，重新计算 `used_by` 并重跑门。
 - 重写组件：
-  - 本批合并之后通知 F04–F06 的会话。
+  - 本批合并（`bac5410`）之后，F04–F06 的会话已不在本机的会话列表中，没能通知；下面两项留待它的负责人处理。完整检查加速的会话已收到合并通知，它的后续分支从 `bac5410` 或更新的 main 开始。
   - cas/0.5/V05/T01 的状态行仍写 `matcher-steps` 73 个定理、7 个变异与 `Arc` 的 72 个使用者；匹配器适配之后分别是 76、8 与 76。这一行由它的负责人更新，本批没有改。
   - [CAS-REWRITE-001](../../../docs/proposals/cas-rewrite-engine.md) 仍有三处以 cas/0.5/F02/T03 为模式中次数只能是字面量这一收窄的解除条件：目标 `rewrite-matcher` 一行（义务的前提 S10）、S10 的差异一行与 S9、S10 的未覆盖一行。cas/0.5/F02/T03 已结案，casxi-cas 的重写组件文档已删去这一条件（见“待决定事项”）。这三处由提案的负责人连同那项范围决定一起更新，本批没有改。
   - C 线对重写组件文档、`Rewriting.lean` 三处文档注释与资格 crate 两处注释的最小改动，已由匹配器的两次审查与最终的证明审查对照新布局核对。
 - 功能域文档第二批会迁移 `docs/conventions/` 下的数值求值器、系数域与函数注册表三份契约，本批改动的段落随之迁移。
 - 本仓库的 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#外部依赖与可信边界) 列出可信边界的各类项目，还没有写入 D2 引入的跨目标前提（消费目标以另一目标证明的定理为前提）。补写时以 casxi-cas `docs/formal-verification.md` 的“The charge laws”一节与其审查清单为准；本批没有改动该契约。
-- 遗留的工作树与临时目录：
-  - A 线可信边界第二视角的工作树 `worktrees/casxi-cas/tb-externals-lens2` 与 `artifacts/casxi-cas/scratch/tb-externals-lens2`，以及 `scratch/field-ops-fix`，2026-10-26 核对时都已不在盘上；
-  - 停下的 A 线修订者的 `scratch/A-fix` 与停下的匹配器修订者的 `scratch/C-matcher-fix`（约 855 MB，含源码副本与 target 目录）仍在，不属于收尾的代理，没有删除；
-  - `foundation-six` 工作树中没有完成的那次完整检查的输出（`artifacts/validation/20261026T141720Z`、两个运行目录与 `artifacts/formal/cargo-target`）留作证据，合并之后按清理规则处理；
-  - `foundation-six-rebase` 工作树中的运行目录 `artifacts/formal/runs/20261027T012906Z` 是 `R2-verify-semantics` 的证据（不是门运行）：核查者运行之后删除了当时的 `artifacts/formal/cargo-target`（13 GB）与运行目录中的 stage 与 mutants，目录现约 90 MB，只留收据、审计与日志，收据与日志另复制在 `R2-verify-semantics-evidence`；合并之后按清理规则处理；
-  - `foundation-six-rebase` 工作树中完整检查的输出：`artifacts/validation/20261027T015743Z`、`heavy.sh` 的输出 `artifacts/full-check.log` 与门运行目录 `artifacts/formal/runs/20261027T021235Z`。运行之后删去了 `artifacts/formal/cargo-target` 与运行目录中的 backend、stage 与 mutants，运行目录现约 281 MB，收据与日志都在其中；它们是合并的依据，合并之后按清理规则处理；
-  - 合并之后按清理规则列出已合并的工作树，经用户确认后删除。
+- 遗留的工作树与临时目录：A 线可信边界第二视角的工作树 `worktrees/casxi-cas/tb-externals-lens2`、`artifacts/casxi-cas/scratch/tb-externals-lens2` 与 `scratch/field-ops-fix` 在 2026-10-26 核对时已不在盘上；本批的工作树、`scratch/C-matcher-fix` 与各工作树中的检查输出已于合并后清理，收据已归档，见 [工作树清理](#工作树清理)。停下的 A 线修订者的 `scratch/A-fix` 仍在，没有删除。
 - 工具：第五批转告的变异 `named-skips-last-byte` 的 `fails` 仍待收紧。
 - 没有同步 Linear。
+
+## 工作树清理
+
+两个 PR 合并后（casxi-cas [PR #60](https://github.com/erthoaers/casxi-cas/pull/60) → `bac5410`，本仓库 PR #93 → `5587985`），用户 2026-10-27 看过清单后确认清理。06:02Z 至 06:37Z 之间移除了以下工作树：
+
+- casxi-cas 的 11 个工作树：
+  - HEAD 已在 `origin/main` 中的三个：`foundation-six`（`verify/foundation-six`，`284edf4`）、`foundation-six-rebase`（游离于同一提交）与 `field-spec-v2`（`a92339d`）；
+  - 提交按 patch-id 全在 main 中的三个：`num-spec-v3`（`3e2d491`）、`field-spec-words`（`4ce006e`）与 `call-args-rebase-scout`（`8bc18f4`）；
+  - 变基前的版本，各提交由 main 中同主题、同作者的提交取代的五个：`verify-charge-laws`（`99e9af0`）、`verify-field-ops`（`c75cd3e`）、`legacy-proves`（`fe8ef85`）、`verify-interval`（`feef81b`，由 `3908ee5` 取代），以及原计划的 `call-arguments`（`refactor/call-arguments`，`6e1b96f`，本身没有合并）。
+- 本仓库的 `num-spec-v3` 与 `field-spec-words`。
+
+各工作树的本地分支已删除，远端分支保留。本仓库长期使用的 `cas-foundation-groundwork` 保留，它检出的 `docs/cas-foundation-wave-six` 已由 PR #93 合并，本地分支已删除。
+
+移除前逐个核对了以下几点：
+
+- HEAD 在 `origin/main` 中，或 HEAD 的每个提交按 patch-id 或同主题、同作者的提交已在 `origin/main` 中；
+- 工作区干净；
+- 没有进程打开其中的文件；
+- 未占用重任务锁；
+- 近 90 分钟内没有写入：`foundation-six-rebase` 因此等到 06:36Z；
+- 没有其他 checkout 的符号链接指向它们。
+
+被取代的提交与 main 中对应提交的差异，只来自合入路径所述变基时解决的冲突。各工作树被忽略的 `artifacts/`，移除前已按原相对路径复制到 `projects/calculator/archives/disk-cleanup/20261027T060200Z/evidence/<仓库>/<工作树>/artifacts/`（相对 Repository 根）。复制共 50,290 个文件，各附 `manifest.json` 记录 SHA-256，复制后已逐个复核。本记录引用的收据都在其中：
+
+- 合并依据的检查摘要 `validation/20261027T015743Z/summary.json`、门运行 `20261027T021235Z` 与定向运行 `20261027T012906Z` 的收据，以及 `heavy.sh` 的输出 `full-check.log`，都在 `foundation-six-rebase` 下；
+- `c75cd3e` 上的完整检查 `20261026T081253Z` 在 `verify-field-ops` 下；
+- `6e1b96f` 上的完整检查 `20261026T015337Z` 在 `call-arguments` 下；
+- 没有完成的那次检查 `20261026T141720Z` 与两个运行目录在 `foundation-six` 下。
+
+`scratch/C-matcher-fix` 中，除源码副本 `tree/` 外的 39 个文件复制到归档的 `evidence/scratch/C-matcher-fix/`，然后删除了整个目录。这些文件是检查日志、提交信息草稿和运行 `20261026T114432Z` 的 `formal-rewrite-matcher.log`。构建与证明缓存没有保留，需要时重新生成。Repository 盘的可用空间由约 590 GiB 增至约 631 GiB。恢复步骤见归档目录的 `README.md`，实际结果以同目录的 `cleanup-result.json` 为准。
 
 ## 事故
 
