@@ -132,7 +132,7 @@ PR：[PR #59](https://github.com/erthoaers/casxi-cas/pull/59)，合并提交 `eb
 
 ### 目标运行
 
-在 `f83e1ae` 上分别运行 `heavy.sh cargo xtask formal run --target <目标>`，都为 `TARGET_VERIFIED`，收据中没有失败。收据在 casxi-cas worktree `formal-mutant-builds` 内的 `artifacts/formal/runs/<运行>/receipt.json`。逐个变异与基线门收据 `20261026T074048Z` 比对：
+在 `f83e1ae` 上分别运行 `heavy.sh cargo xtask formal run --target <目标>`，都为 `TARGET_VERIFIED`，收据中没有失败。收据原在 casxi-cas worktree `formal-mutant-builds` 内的 `artifacts/formal/runs/<运行>/receipt.json`，工作树移除后在归档中，见 [工作树清理](#工作树清理)。逐个变异与基线门收据 `20261026T074048Z` 比对：
 
 | 目标 | 运行 | 变异 | 结论、失败定理与预期失败 | 变异阶段，基线 / 本分支 |
 | --- | --- | --- | --- | --- |
@@ -148,7 +148,7 @@ PR：[PR #59](https://github.com/erthoaers/casxi-cas/pull/59)，合并提交 `eb
 
 ### 分支顶端的完整检查
 
-在 `f83e1ae` 的干净工作树上，于后台（`nohup`）运行 `heavy.sh cargo xtask check --slow`，2026-10-26T21:42:23Z 取得 `heavy.sh` 的槽 1；总日志 `artifacts/casxi-cas/scratch/check-speed/full-check-f83e1ae.log`，末行为 `exit 0`。两份收据都在 casxi-cas worktree `formal-mutant-builds` 被忽略的 `artifacts/` 下：
+在 `f83e1ae` 的干净工作树上，于后台（`nohup`）运行 `heavy.sh cargo xtask check --slow`，2026-10-26T21:42:23Z 取得 `heavy.sh` 的槽 1；总日志 `artifacts/casxi-cas/scratch/check-speed/full-check-f83e1ae.log`，末行为 `exit 0`。两份收据原在 casxi-cas worktree `formal-mutant-builds` 被忽略的 `artifacts/` 下，下表是当时的路径；工作树移除后，它们在归档中的同一相对路径下，见 [工作树清理](#工作树清理)：
 
 | 收据 | 绝对路径 | SHA-256 | 开始 | 结束 |
 | --- | --- | --- | --- | --- |
@@ -260,15 +260,33 @@ A4 是限制工具内部的并行度，其中只测了 Aeneas 的 `-sequential`�
 - **安装器的构件缓存。** `toolchain::setup` 用 `base_environment()` 构建 Aeneas 库，没有设 `LAKE_ARTIFACT_CACHE`。这对已封装的安装没有影响，Mathlib 的构建缓存在那里已是登记的可信输入；以后新建安装时是否也关闭，待决定。
 - **复核留下的可选项**，都未改：证明文件的 error 出现在其他模块的作业块中时仍被计入（Lake 4.31 只会在本模块的块中写出真实错误，块外的只能是消息文字）；文档中“a message in generated code or a model”比规则宽，规则忽略 `info:` 消息；`Verdict::Inconclusive` 的文档注释仍写 “errors”，用户文档已改为 “messages”；没有一个判定测试同时有非预期与预期定理失败；种子测试的 `/bin/cp -cR` 在 Linux 上可能失败。
 
-## 工作树
+## 工作树清理
 
-本轮的工作树，清理待用户确认：
+用户 2026-10-27 确认后，casxi-cas 的两个工作树已于 05:06Z 移除：
 
-- `worktrees/casxi-cas/check-speed-study`：游离在 `e4449b6`，只读分析用，没有产物。
-- `worktrees/casxi-cas/formal-mutant-builds`：`perf/formal-mutant-builds`，HEAD `f83e1ae` 已包含在 `origin/main`（`ebb18df`）。三次目标运行与完整检查的收据在其被忽略的 `artifacts/` 下，移除前须按清理规则先复制到 `projects/calculator/archives/` 并逐个核对，做法同 [2026-10-26 的工作树清理](2026-10-25-f04-f06-t01.md#工作树清理)。
-- `worktrees/casxi-build/formal-mutant-builds`：`docs/cas-formal-mutant-builds`，在本记录合并后移除。
+- `formal-mutant-builds`：`perf/formal-mutant-builds`，HEAD `f83e1ae`，已包含在 `origin/main`（`ebb18df`）。本地分支已删除，远端分支保留。
+- `check-speed-study`：游离在 `e4449b6`，没有分支和产物。
 
-项目组的 `artifacts/casxi-cas/scratch/check-speed/` 可保留，也可归档到 `archives/`，一并待用户确认。
+移除前逐个核对了以下几点：
+
+- HEAD 已包含在 `origin/main`；
+- 工作区干净；
+- 没有进程打开其中的文件；
+- 未占用重任务锁；
+- 近 90 分钟内没有写入；
+- 没有其他 checkout 的符号链接指向它们。
+
+本记录引用的收据原在 `formal-mutant-builds` 被忽略的 `artifacts/` 下，移除前已按原相对路径复制到 `projects/calculator/archives/disk-cleanup/20261027T050407Z/evidence/casxi-cas/formal-mutant-builds/artifacts/`（相对 Repository 根）。归档内容：
+
+- 三次目标运行 `20261026T201144Z`、`20261026T203211Z` 与 `20261026T204625Z`，以及门运行 `20261026T215521Z` 的收据、种子清单与日志；
+- 检查摘要 `validation/20261026T214223Z/`；
+- 生成的 Lean 代码。
+
+与上一次清理不同，这次还保留了每个变异目录中的日志与生成代码，包括 [已知后续问题](#已知后续问题) 引用的变异 `lean-build.log`；只去掉变异的 `stage`、`package` 与 Charon 的 `.llbc`。
+
+归档共 6,707 个文件，约 151 MiB，附 `manifest.json`，记录各文件的 SHA-256，复制后已逐个复核。上文两份完整检查收据的 SHA-256 与归档中的副本相同。构建与证明缓存没有保留，需要时重新生成；移除前 `du -sh` 读得 Charon 的 `cargo-target` 约 99 GiB、`target/` 约 3.3 GiB（见归档的 `sizes.txt`），工作树移除本身释放约 108.6 GiB。Repository 盘的可用空间由约 482 GiB 增至约 591 GiB。
+
+本仓库的 `formal-mutant-builds` 工作树在本记录合并后移除。项目组的 `artifacts/casxi-cas/scratch/check-speed/` 按用户选择原地保留。恢复步骤见归档目录的 `README.md`，实际结果以同目录的 `cleanup-result.json` 为准（本仓库工作树移除后标为完成）。`scratch/check-speed/` 中的部分核对脚本写死了原工作树路径，重跑前要先恢复工作树与证据；按目录生成时间算出的时刻不能从归档复算，见该 `README.md`。
 
 ## 状态
 
