@@ -57,7 +57,7 @@ D、E、B、A、C 五条线各自从 `main@395baf2` 建立工作树。原计划�
 其余说明：
 
 - 合并：`verify/foundation-six` 经 PR_CAS_LINK 合并（`MERGE_CAS`）。只在它的顶端 `284edf4` 跑完整检查，检查通过（见“结果”）。
-- 本仓库：工作树 `worktrees/casxi-build/cas-foundation-groundwork`，分支 `docs/cas-foundation-wave-six`（自 `main@c31e4e0`，其间四次并入 main，最近一次为 `main@fb6ee61`）。
+- 本仓库：工作树 `worktrees/casxi-build/cas-foundation-groundwork`，分支 `docs/cas-foundation-wave-six`（自 `main@c31e4e0`，其间五次并入 main，最近一次为 `main@627a402`）。
   - 并入两份提案分支 `docs/num-spec-v3`（`cc0cf37`）与 `docs/field-spec-words`（`fc72f56`），两次合并都没有冲突。
   - 之后按 E 线修改复核的意见改正 CAS-FIELD-001 的文字，按 D 线复核的细节意见改正 CAS-NUM-001 的 NUM-R13 与 NUM-R16 两行，写入两份提案的审查结论，加上本记录、状态页与工作区页。
   - 实际合入路径确定之后，按它改写本记录、状态页、工作区页与两份提案的合并说明。
@@ -453,7 +453,7 @@ C 线完成 cas/0.5/F02/T03 的实现。次数判定按次数值的类别处理�
 
 ### 未覆盖
 
-- 假设为正整数的符号次数报 `UnsupportedSymbolic`：调用节点只保存字面量次数，这样的次数不受支持。它不属于 2026-10-22 决定 3 的两种情形之一。核查补充了两个例子： $y$ 假设为零时 `rootn(x, y + 1)` 的次数是 $1$，与前者同类；假设为负数时次数已判定小于 $1$、不是正整数，按 2026-10-22 决定的字面应报 `OutsideDomain`，但次数值的类别不排除正整数；两者都报 `UnsupportedSymbolic`。负责人 2026-10-26 确认按类别的规则，这些都是规则给出的结果（见“负责人的决定”）。
+- 作用域判定为正整数的符号次数报 `UnsupportedSymbolic`：调用节点只保存字面量次数，这样的次数不受支持。这是负责人 2026-10-26 确认的按类别的规则给出的结果；核查补充的两个 `rootn(x, y + 1)` 的例子（ $y$ 假设为零或为负数）同样报 `UnsupportedSymbolic`，见“负责人的决定”。
 - 资格 crate 的 `shared_term` 用例仍按原来的调用头建模；`Kind::Call(FunctionId, Vec<Term>)` 的用例由首个提取 `Term` 的任务补上。
 - 核查的其余细节意见：
   - `docs/conventions/documentation.md` 中“等待其他工作”的例子指向已完成的工作；
@@ -635,7 +635,7 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
 
 ### 变基到 ebb18df 与合并
 
-另一会话的分支 `perf/formal-mutant-builds`（casxi-cas PR #59，改动 `xtask` 的 `lean.rs`、`run.rs`、`toolchain.rs` 与 `docs/formal-verification.md`）经合并提交 `ebb18df` 进入 main：每个变异的构建以同一运行中目标构建的副本为种子，生成的定义与证明模块由一次 Lake 调用构建，每次 Lake 调用都关闭 Lake 的制品缓存。
+另一会话的分支 `perf/formal-mutant-builds`（casxi-cas PR #59，改动 `xtask` 的 `lean.rs`、`run.rs`、`toolchain.rs` 与 `docs/formal-verification.md`）经合并提交 `ebb18df` 进入 main：每个变异的构建以同一运行中目标构建的副本为种子，生成的定义与证明模块由一次 Lake 调用构建，每次 Lake 调用都关闭 Lake 的制品缓存（见 [证明门的变异构建加速记录](2026-10-26-formal-mutant-builds.md)）。
 
 - `R2-rebase` 在新工作树 `worktrees/casxi-cas/foundation-six-rebase` 中把这 13 个提交按次序重放到 `main@ebb18df` 上，结果是游离的头指针 `284edf4`；提交说明、作者与作者日期都与原提交相同。
   - 只有第三组中让证明门按文本与展开项比较前提的提交（`main@e4449b6` 上为 `df29807`，重放后为 `0d7ea28`）有冲突，在 `docs/formal-verification.md` 的收据一段与状态表，以及 `xtask/src/formal/run.rs` 的一行导入中。双方都保留：收据一段保留 main 的全文，另加一句说明收据也记录每个前提的检查结果；状态表中 `TARGET_VERIFIED` 与 `PROOF_FAILURE` 两行取本批的写法，`TOOL_FAILURE` 一行取 main 的写法；导入行同时保留两边的导入。
@@ -650,7 +650,7 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
     - 三条细节意见都是可选的，分支没有因此改动：收据没有直接记录种子二次散列的结果（main 的代码）；`xtask/src/formal/lean.rs` 的模块文档没有提到前提项的打印，`docs/formal-verification.md` 的收据一节没有列出 `premise_terms` 记录（后两处是本批加入前提项的打印时没有同步的文字，重放之前已经存在）。
 - 之后 `verify/foundation-six` 改为指向 `main@ebb18df` 上的 `284edf4`，检出在工作树 `foundation-six`；工作树 `foundation-six-rebase` 游离于同一提交，完整检查在其中进行。完整检查与 PR 都以 `284edf4` 为对象。
 
-顶端 `284edf4` 的完整检查满足合并条件（见“结果”），之后经 PR_CAS_LINK 合并（`MERGE_CAS`）。合并之前若 main 再次前进并与本分支相交，先变基再重跑完整检查。
+顶端 `284edf4` 的完整检查满足合并条件（见“结果”），之后经 PR_CAS_LINK 合并（`MERGE_CAS`）。
 
 ## 结果
 
@@ -703,7 +703,7 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
 - 检查收据 `artifacts/validation/20261027T015743Z/summary.json`：结果为 pass，HEAD 为 `284edf4`，`dirty` 为 false，九步的退出状态都是 0，其中形式化一步用时 8124 秒；debug 与 release 各 1,466 项测试通过（含以 `--include-ignored` 运行的慢测试，0 失败），文档测试 11 项。
 - 证明门运行 `artifacts/formal/runs/20261027T021235Z/receipt.json`：`REQUIRED_TARGETS_VERIFIED`，`complete` 为 true，`failures` 为空，资格回归为 `QUALIFIED`；14 个登记规格模块以警告即错误构建并通过公理审计；12 个目标都构建并通过公理审计；241 个变异全部为 `REJECTED`，没有 `INCONCLUSIVE`，每个变异都以同一运行中本目标构建的副本为种子，上面的 25 个也在其中。
 - `prime-field` 的前提 `Casxi.Proofs.PrimeField.Charges.Laws` 重述 `context-budget` 的 `Casxi.Proofs.ContextChargeLaws.charge_laws`，文本与展开项比较都是 `SAME`（两侧各 242 行）。
-- 收据的 363 个输入与提交 `284edf4` 中的文件逐一相同（本记录写作时按 `git show` 重算）；工具链为封存的 `darwin-arm64-lean-4.31.0-aeneas-d119a47-prefix-v1`，安装摘要 `a54fcab1…`。`cargo xtask formal receipt` 对这份收据报 `CURRENT`，`cargo xtask formal tools --full` 重新散列封存的安装，与封存一致。
+- 收据的 363 个输入与提交 `284edf4` 中的文件逐一相同（本记录写作时按 `git show` 重算）；工具链为封存的 `darwin-arm64-lean-4.31.0-aeneas-d119a47-prefix-v1`，安装摘要 `a54fcab1…`。会话负责人在检查之后运行 `cargo xtask formal receipt`，对这份收据报 `CURRENT`，运行 `cargo xtask formal tools --full` 重新散列封存的安装，与封存一致；两条命令的输出没有另存。本记录的事实核查（报告 `T3-build-review-facts-1`）按 `xtask` 判定收据是否过时的条件逐项重算（状态与完整性、输入摘要、363 个输入、安装摘要），结论相同。
 - 运行之后删去了运行目录中的 backend、stage 与 mutants 以及 `artifacts/formal/cargo-target`，收据与日志保留（见“协调事项”）。
 
 ## 状态
@@ -741,6 +741,7 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
 - 重写组件：
   - 本批合并之后通知 F04–F06 的会话。
   - cas/0.5/V05/T01 的状态行仍写 `matcher-steps` 73 个定理、7 个变异与 `Arc` 的 72 个使用者；匹配器适配之后分别是 76、8 与 76。这一行由它的负责人更新，本批没有改。
+  - [CAS-REWRITE-001](../../../docs/proposals/cas-rewrite-engine.md) 仍有三处以 cas/0.5/F02/T03 为模式中次数只能是字面量这一收窄的解除条件：目标 `rewrite-matcher` 一行（义务的前提 S10）、S10 的差异一行与 S9、S10 的未覆盖一行。cas/0.5/F02/T03 已结案，casxi-cas 的重写组件文档已删去这一条件（见“待决定事项”）。这三处由提案的负责人连同那项范围决定一起更新，本批没有改。
   - C 线对重写组件文档、`Rewriting.lean` 三处文档注释与资格 crate 两处注释的最小改动，已由匹配器的两次审查与最终的证明审查对照新布局核对。
 - 功能域文档第二批会迁移 `docs/conventions/` 下的数值求值器、系数域与函数注册表三份契约，本批改动的段落随之迁移。
 - 本仓库的 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#外部依赖与可信边界) 列出可信边界的各类项目，还没有写入 D2 引入的跨目标前提（消费目标以另一目标证明的定理为前提）。补写时以 casxi-cas `docs/formal-verification.md` 的“The charge laws”一节与其审查清单为准；本批没有改动该契约。
@@ -773,3 +774,4 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
   - B 线第一次复核者在自己的游离工作树中误执行一次带 `--no-verify` 的临时提交 `bb405a0`，立即撤回，工作树随后删除；该对象不可达、没有推送，也没有改动 Git 配置。
   - A 线对抗审查者因变量拼错，一度在 `repos/casxi-cas/395baf2` 建立了工作树，随即删除。
   - C 线首次审查者误用了更早一个会话留在 `/tmp/review-call-args` 的目录：在其中检出同一提交并复制了 `heads.rs`，其余未动。
+  - 变基到 `main@ebb18df` 之后的检查核查者（据 `R2-verify-checks`）有一条命令带着残留的片段，执行了 `rm -f $HOME/.x`；这个文件不是它创建的，也不应存在，没有影响任何工作树、仓库或产物路径。
