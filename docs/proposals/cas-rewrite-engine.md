@@ -3,7 +3,7 @@
 - 提案 ID / 当前版本：`CAS-REWRITE-001` / 2；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/rewriting/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Rewriting`；域索引 `docs/domains/cross-cutting/README.md`。
 - 功能 / CAP：`cas.symbolic.expressions` 与 `cas.symbolic.functions`（不单独对应 CAP）。
-- 功能任务 / 证明任务：cas/0.5/F04/T00–T07；cas/0.5/V05/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f04-重写引擎) 的 cas/0.5/F04 与 [cas/0.5/V05](../../plans/cas-0.5.md#cas05v05-重写引擎的可靠性与终止)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+- 功能任务 / 证明任务：cas/0.5/F04/T00–T08；cas/0.5/V05/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f04-重写引擎) 的 cas/0.5/F04 与 [cas/0.5/V05](../../plans/cas-0.5.md#cas05v05-重写引擎的可靠性与终止)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
 - 提案工作状态：IN PROGRESS。版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查与门见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证)；模式语言、匹配器、规则对象、规则集与策略、代价选优的实现属于 cas/0.5/F04，提取、精化与内置规则的逐条证明属于 cas/0.5/V05/T01–T03。语法匹配器（cas/0.5/F04/T01）与目标 `rewrite-matcher`（cas/0.5/V05/T01 的第一个目标）经 casxi-cas [PR #57](https://github.com/erthoaers/casxi-cas/pull/57) 合并（`35b91a5`），不改变规格版本；其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#重写引擎)。匹配器随 cas/0.5/F02/T03 的适配经 casxi-cas [PR #60](https://github.com/erthoaers/casxi-cas/pull/60) 合并（`bac5410`），不改变规格版本。因提案的负责会话（F04–F06）联系不上，本记录中随 PR #60 过时的事实（目标 `rewrite-matcher`、`matcher-steps` 与已登记变异三行，[版本](#版本) 一节的说明，S10 的差异一行与 S9、S10 的设计决定一行）由 F01–F03 的会话按负责人 2026-10-26 把第六批其余未决事项交由该会话处理的授权于 2026-10-27 代为更正；S10 已由负责人 2026-10-27 决定解除，见 [版本 2 的差异](#版本-2-的差异) 的 S10 一行；授权、联系与依据见 [第七批记录](../../progress/history/cas/2026-10-27-wave-seven.md#代为更正重写组件的状态行与提案记录)。
 - 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-rewrite-engine.md`；版本 1 的原文见 `e92160b`，版本 1 的最后全文（含 CAS-FUNC-001 版本 2 增加的“注册表的项”，即版本 1 部分的再审所审的 80 个定理）在提交 `3de36e5`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
@@ -262,6 +262,12 @@
 | 迁移只改链接的例外扩展到移入的契约文字中的自指（“this page”“these rules”）：规格页 Contract correspondence 的 “the rules on this page apply to the code” 改为 “the rules of the contract apply to the code”（“contract” 链接到 `contract.md`），未覆盖条款中的两处 “these rules” 改为 “the contract”；其后的 “unchanged by these rules” 回指前句的契约规则，保持原样 | 用户决定 35，回答原待处理事项“移入的规格对应的措辞”（组件审查 RW-F11）；各组件第一个实现任务（cas/0.5/F04/T01、cas/0.5/F05/T01、cas/0.5/F06/T01）的分支按本记录准备的措辞改正本组件，[CAS-COLL-001](cas-collections.md#实现阶段的负责人决定) 与 [CAS-FLOAT-001](cas-binary64.md#实现阶段的负责人决定) 同；casxi-cas `70e936e`，实现审查裁定两处 “these rules” 的改动在决定范围内 | `specification.md#contract-correspondence`、`specification.md#clauses-the-specification-does-not-cover` |
 
 cas/0.5/F04/T01 的契约修订（`70e936e`）还改正了原待处理事项“契约 §Scope 的快照措辞”（审查 RW-RC2-3）：§Scope 现在写作引擎 “only extends domain conditions and keeps the snapshot of its input”，与 §Rule snapshots、§Steps and write-back 及规格的 `Value.Refines` 一致。
+
+### 2026-10-27 恢复根次数通配
+
+负责人在本轮续作中明确选择“按原计划解除限制（推荐）”：S10 只在多参数调用节点交付前接受，cas/0.5/F02/T03 已随 `bac5410` 结案，不能在未重新取得决定时把字面量限制长期化。本次按原计划解除，承担任务为新增的 cas/0.5/F04/T08，列入 cas/0.5/F04/T07 与 cas/0.5/V05/T01 的依赖；cas/0.5/F04/T01 的原交付不重开。规格已经接纳次数通配；若实际修订只扩展库侧表示与对应关系，不改变 Lean 定义或陈述，则不递增规格版本；任何进一步语义差异仍须按规范独立审查。
+
+决定不等于实现验收。构造检查、固定 head 匹配、重复变量与 typed 形状检查的具体变化由 casxi-cas 的组件文档承载，实施与审查状态见 [续作记录](../../progress/history/cas/2026-10-27-f04-f06-next.md#负责人决定恢复根次数通配)。规则构造器尚未交付，模式/匹配入口的扩展不表示规则准入已通过。
 
 ## 待处理事项
 

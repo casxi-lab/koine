@@ -4,6 +4,8 @@
 
 | 用途 | 本地路径 | 分支与核对基线 |
 | --- | --- | --- |
+| CAS 重写、集合值与机器浮点续作 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/foundation-next` | `feat/foundation-next`；从远端 `main@bac5410` 建立，续作核对实时 Git，见 [记录](history/cas/2026-10-27-f04-f06-next.md) |
+| CAS 对应协调记录 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-build/cas-foundation-next` | `docs/cas-foundation-next`；从远端 `main@25849b4` 建立，见 [记录](history/cas/2026-10-27-f04-f06-next.md) |
 | 共享组故障／取消协调 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-build/shared-group-stop` | `docs/shared-group-stop`；从 `754998c` 建立，续作见 [记录](history/system/2026-10-17-object-wait-source-closure.md)，实时核对 Git |
 | 共享组故障／取消实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-system/shared-group-stop` | `feat/shared-group-stop`；从 `d1e5898` 建立，续作先核对 Git 与 [证明/验证记录](history/system/2026-10-17-object-wait-source-closure.md)；与审计工作树隔离 |
 | 共享组正式门隔离执行 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-system/shared-group-proof` | detached `5b557a65e0ab628f6c33e526bc73039753e94d41`；保留同提交的 required 运行与私有缓存，工具入口及证据见 [记录](history/system/2026-10-17-qualified-group-stop-tools.md)，开始续作仍核对实时状态 |
