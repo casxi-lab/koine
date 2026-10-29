@@ -48,7 +48,11 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 
 ## 负责人的决定
 
-2026-10-28 约 19:45（America/Los_Angeles），负责人在 F01–F03 的会话中回答了线 3 与线 4 的四个问题，四项都选了推荐方案。原文在 `artifacts/casxi-cas/handoff/2026-10-27-wave7/owner-decisions-2026-10-28.md`（本机项目组目录，不入库）。这些决定由线 3 与线 4 落实；本记录写作时两条线都没有合并，[0.5 阶段计划](../../../plans/cas-0.5.md) 的任务行没有因此改动：cas/0.5/V02/T01 与 cas/0.5/V02/T02 的计划行（决定 1 的切断点，以及改记到 V02/T02 的分解路径提取）随线 3 的合并一并修改，cas/0.5/F01/T06–T08 计划行的验收条款（决定 4）随线 4 修改。在此之前，分解路径的提取这项责任记在 [0.5 阶段状态](../../projects/cas-0.5.md) 中 cas/0.5/V02/T02 一行的未覆盖中。
+负责人在 F01–F03 的会话中先后两次作答，两次都选了推荐方案：2026-10-28 回答线 3 与线 4 的四个问题，2026-10-29 回答本记录 [待负责人确认或回答](#待负责人确认或回答) 的第 1–4 项。原文都在 `artifacts/casxi-cas/handoff/2026-10-27-wave7/owner-decisions-2026-10-28.md`（本机项目组目录，不入库），2026-10-29 的答复是该文件的第二部分。
+
+### 2026-10-28 的决定
+
+2026-10-28 约 19:45（America/Los_Angeles），负责人回答了线 3 与线 4 的四个问题。这些决定由线 3 与线 4 落实；本记录写作时两条线都没有合并，[0.5 阶段计划](../../../plans/cas-0.5.md) 的任务行没有因此改动：cas/0.5/V02/T01 与 cas/0.5/V02/T02 的计划行（决定 1 的切断点，以及改记到 V02/T02 的分解路径提取）随线 3 的合并一并修改，cas/0.5/F01/T06–T08 计划行的验收条款（决定 4）随线 4 修改。在此之前，分解路径的提取这项责任记在 [0.5 阶段状态](../../projects/cas-0.5.md) 中 cas/0.5/V02/T02 一行的未覆盖中。
 
 1. 线 3（cas/0.5/V02/T01）：切掉 `MultiPolynomial::factor`，即整条多元因式分解路径（Kronecker 编码与解码、组合搜索、`MultiFactorization`）之后，V02/T01 可以结案；这条路径的提取改记到 cas/0.5/V02/T02 名下，因为那里的 `Polynomials.mvFactorEstimate` 需要它；路径中只有 `Polynomial::factor` 保持未闭合。
    - 改变的：`MultiPolynomial::gcd` 经过这条路径。V02/T01 的计划行要求提取 `MultiPolynomial::divide` 与 `gcd`，按这一决定，提取在 `MultiPolynomial::factor` 处切断即可满足（切断点照常登记理由）。分解路径的提取成为 V02/T02 计划行中两项的前置：多元 GCD 分解路径的 `Polynomials.mvFactorEstimate` 及其 Kronecker 解码与重组的界，以及分解路径调用的一元分解在 cas/0.5/V02/T05 证明之前列为未闭合依赖。
@@ -66,6 +70,19 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 7. $\mathbb F_q$ 对每个素数 $p$ 陈述， $p$ 上不设区域。
 8. 整数矩阵：版本 4 只陈述环一层与逐项映射对行列式的交换；矩阵类型的运算在 cas/0.5/F01/T07 定下运算清单之后、实现评审之前再陈述。
 
+### 2026-10-29 的答复
+
+2026-10-29 约 11:30（America/Los_Angeles），负责人回答了 [待负责人确认或回答](#待负责人确认或回答) 的第 1–4 项，四项都选了推荐方案；编号与该节相同。第 5 项（上面 5–8 的默认）没有问，仍是默认。
+
+1. 确认 PR #63 中超出明确列出项的 47 个 `legacy.json` 改动：`univariate-arithmetic` 的 41 个键移入 `proves`，删去 6 个存储测试的键。
+   - 改变的：这 47 个改动不再待确认，不撤回；合并时没有记下批准这一事实不变（见 [移入 proves 的 45 个函数](#移入-proves-的-45-个函数) 中“所依据的授权”）。
+2. 确认遗留清单规则的文字：条目在目标证明该函数时离开清单，或者经审查、在该函数已不是生产函数时离开；并同步修改本仓库契约中“只因实际证明而缩小”一句。
+   - 改变的：`903b127` 的文字保留；本仓库 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 的“遗留清单的变化”一条改为同一规则，引用这一答复与本记录（见 [文字的规则](#文字的规则)）。
+3. 扩大 `cargo xtask formal impact` 的报告范围：新的本地切断点、删除或改名的变异、删除或改写的义务、提取根的改动与受信公理理由的改动也报 `REVIEW_REQUIRED`。由 F01–F03 的会话另开一个小任务，只改 `xtask` 的 legacy/impact 部分（不改检查加速会话负责的 qualify、extract、check、process、lean、run 与 toolchain），补测试。
+   - 改变的：这项工作是线 5（见 [线 5：`formal impact` 的报告范围](#线-5formal-impact-的报告范围)），尚未合并；合并之前 `formal impact` 的报告范围不变，这些改动仍逐条审查。
+4. 确认 `used_by` 按常量可达登记。
+   - 改变的：`903b127` 的文字与 `models.json` 的数据所用的口径不再待确认；仍没有命令按这条规则核对数据（见 [审查留下的细节意见](#审查留下的细节意见)）。
+
 ## 遗留函数与 xtask（合并 PR #63）
 
 线 L 处理负责人交给 F01–F03 的会话的遗留清单与 `xtask` 事项（授权见 [授权与联系](#授权与联系)）：第六批记录 [待决定事项](2026-10-25-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md#待决定事项) 中的 `round_rational`、范围外的过时遗留键与 `formal impact` 的假删除行，以及同一记录中其余的未决事项：
@@ -77,7 +94,7 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 | 仓库 | 工作树与分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | `worktrees/casxi-cas/wave7`，`verify/legacy-tools`：在 `main@bac5410` 上开发，先后变基到 `main@d8839e0` 与 `main@b40ca97`，顶端 `245d8b0`；变基前的顶端保留为本地分支 `verify/legacy-tools-bac5410`（`9ff5109`）与 `verify/legacy-tools-d8839e0`（`5846e6b`） | 8 个，见下表 | [PR #63](https://github.com/erthoaers/casxi-cas/pull/63)，2026-10-29T12:12:41Z 合并，合并提交 `ab003f6`（父提交 `b40ca97` 与 `245d8b0`，树 `29894dd` 与 `245d8b0` 的树相同） |
-| 本仓库 | `worktrees/casxi-build/cas-wave-seven-results`，`docs/cas-wave-seven-results` | 本记录的以下各节、[0.5 阶段状态](../../projects/cas-0.5.md)、[CAS 当前状态](../../projects/cas.md) 与 [工作区](../../WORKSPACE.md) | 待经本仓库 PR 合并（写作时没有推送，也没有开 PR）；合并之后补填 PR 编号与合并提交 |
+| 本仓库 | `worktrees/casxi-build/cas-wave-seven-results`，`docs/cas-wave-seven-results` | 本记录的以下各节、[0.5 阶段状态](../../projects/cas-0.5.md)、[CAS 当前状态](../../projects/cas.md)、[工作区](../../WORKSPACE.md) 与 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 中的一条 | 待经本仓库 PR 合并（写作时没有推送，也没有开 PR）；合并之后补填 PR 编号与合并提交 |
 
 | 序 | 内容 | `bac5410` 上 | `d8839e0` 上 | 合并的提交 |
 | --- | --- | --- | --- | --- |
@@ -112,15 +129,16 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 - 现在：生产规则写成对“路径与文本”对的 `inventory::production_of`，检出一侧的 `production` 也用它。`function_changes` 经 git 读取基线 `src` 树的全部 `.rs` 文件，经同一规则得到基线清单，比较两侧的每个键；没有改动的文件给出相同的键与摘要，不产生行。新增或改动的函数按当前的登记与遗留清单分类，删除的函数按基线的登记与遗留清单分类。基线的 `targets.json` 改用 `registry::parse` 在内存中解析，不再写到系统临时目录。测试以原始源码给出基线一侧（恢复逐文件扫描时测试失败），并覆盖移动的文件与父文件增减 `#[cfg(test)]` 的文件。
 - 效果：相对 `e4449b6`，原来的 365 行删除中有 361 行是 11 个只含测试的模块文件中的测试函数（`src/symbolic/functions/` 下的 `rewrite/matcher/tests.rs` 82 行、`registry/tests.rs` 78 行与 `rewrite/pattern/tests.rs` 40 行，`src/algebra/factorization/finite/field_properties.rs` 61 行，另 7 个 `migration.rs` 共 100 行）。修正之后只剩 4 个真正的删除：移入测试专用 `heads.rs` 的 `Function::degree`、`Function::head` 与 `Function::id`，以及移入测试专用 `calculus/migration.rs` 的 `Builder::raw_call`（`U-xtask`、`L-impl` 与该提交的说明）。
 - 对第六批记录的更正：第六批记录的 [结果](2026-10-25-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md#结果) 写的是 360 行假行与 5 个真正的删除，其中第 5 个是改名的测试 `call_heads_map_to_their_records`。`U-xtask` 核对后指出，这个函数在 `registry/tests.rs` 中，是测试代码，也属于假行，所以应是 361 行与 4 个。第六批记录保持原文。
-- 没有改的：`formal impact` 仍不计数新的本地切断点，也仍不报告义务、变异、提取根与受信理由的改动；这些改动继续逐条审查。是否要它报告这些改动，`U-xtask` 列为待问负责人的问题（见 [待负责人确认或回答](#待负责人确认或回答) 第 3 项）。
+- 没有改的：`formal impact` 仍不计数新的本地切断点，也仍不报告义务、变异、提取根与受信理由的改动；这些改动继续逐条审查。是否要它报告这些改动，`U-xtask` 列为待问负责人的问题（U8，见 [待负责人确认或回答](#待负责人确认或回答) 第 3 项）。负责人 2026-10-29 决定让它报告（[2026-10-29 的答复](#2026-10-29-的答复) 第 3 项），由线 5 实现，尚未合并（见 [线 5：`formal impact` 的报告范围](#线-5formal-impact-的报告范围)）。
 
 ### 文字的规则
 
 `903b127` 改动 `docs/formal-verification.md`、重写与请求上下文两个组件的 `proof.md`、`verification/legacy.json` 的说明与 `xtask/src/formal/legacy.rs` 的注释：
 
-- `used_by`：`models.json` 的 `used_by` 列出的是经陈述与证明中的常量到达模型某个声明的登记定理，这比依赖模型的行为宽：`Arc` 的使用者中 `put_goal_spec`、`put_pair_spec`、`push_goal_spec` 与 `empty_slots_spec` 只到达它的结构。原文说所列证明依赖模型的定义；现在写明数据所遵循的这条可达规则。这是第六批协调事项中“口径的说明仍待统一”一项。没有命令计算或核对 `used_by`。这一口径没有负责人的回答，见 [待负责人确认或回答](#待负责人确认或回答) 第 4 项。
+- `used_by`：`models.json` 的 `used_by` 列出的是经陈述与证明中的常量到达模型某个声明的登记定理，这比依赖模型的行为宽：`Arc` 的使用者中 `put_goal_spec`、`put_pair_spec`、`push_goal_spec` 与 `empty_slots_spec` 只到达它的结构。原文说所列证明依赖模型的定义；现在写明数据所遵循的这条可达规则。这是第六批协调事项中“口径的说明仍待统一”一项。没有命令计算或核对 `used_by`。这一口径在合并时没有负责人的回答（见 [待负责人确认或回答](#待负责人确认或回答) 第 4 项），负责人 2026-10-29 确认按常量可达登记（[2026-10-29 的答复](#2026-10-29-的答复) 第 4 项）。
 - 收据一节点名前提项的打印记录 `premise_terms`，并写明前提检查的结论记在 `premises` 之下。
-- 遗留清单：一个条目在登记的目标证明该函数时离开清单，或者经审查、在该函数已不是生产函数时离开，与 `formal check` 和 `formal impact` 原来的处理一致。文档、`legacy.rs` 的注释、`legacy.json` 的说明与 `legacy write` 记录的说明都改为这样写；`legacy write` 在清单已存在时的错误文字由 `it only shrinks by proofs` 改为 `it is written only once`。检查的行为不变。这是规则的陈述，本机的记录中没有负责人对它的回答，待负责人确认，见 [待负责人确认或回答](#待负责人确认或回答) 第 2 项。本仓库的 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 第 132 行仍写“遗留清单只因实际证明而缩小”，与改写后的文字不一致；本次没有改契约，处理见同一项。
+- 遗留清单：一个条目在登记的目标证明该函数时离开清单，或者经审查、在该函数已不是生产函数时离开，与 `formal check` 和 `formal impact` 原来的处理一致。文档、`legacy.rs` 的注释、`legacy.json` 的说明与 `legacy write` 记录的说明都改为这样写；`legacy write` 在清单已存在时的错误文字由 `it only shrinks by proofs` 改为 `it is written only once`。检查的行为不变。这是规则的陈述，合并时本机的记录中没有负责人对它的回答（见 [待负责人确认或回答](#待负责人确认或回答) 第 2 项）；负责人 2026-10-29 确认了这条规则，并要求同步修改本仓库的契约（[2026-10-29 的答复](#2026-10-29-的答复) 第 2 项）。
+  - 本仓库 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 的“遗留清单的变化”一条（第 132 行）原写“遗留清单只因实际证明而缩小，移出清单的函数须有取得收据的目标覆盖”，与改写后的文字不一致，第六批的 2 个与本线的 11 个过时键也不是因证明而离开清单的。按这一答复，本次把这一条改为：条目只在两种情形下离开清单，即登记的目标证明了该函数（移出的函数须有取得收据的目标覆盖），或者经审查、该函数已不是生产函数（`cargo xtask formal check` 把它报为不再存在的遗留函数）；仍是生产函数而没有目标证明的函数不能离开清单；新增的未证明生产代码不能进入已验证范围的一句不变。这一条引用负责人 2026-10-29 的答复与本记录。契约的其余部分不变。
 - 重写与请求上下文两个组件的 `proof.md` 各改两行，只把 `used_by` 所列的定理由“依赖”模型改写为“到达”模型，不是 CAS-REWRITE-001 或 CAS-CTX-001 的新版本，两份提案记录不改。
 - `formal impact` 一段写明：它比较基线与检出的清单，删除的函数按基线的类别分类，包括移动的文件与变成只含测试的文件中的函数。离开遗留清单的键中，函数仍存在而没有目标证明的会使它失败；加入清单的键、登记表与可信边界的范围变更也会使它失败。函数已不存在的键离开清单不失败：基线仍有该函数时它被列为删除；基线已没有时不出现在任何一行，所以审查要比较基线与检出的遗留清单。
 
@@ -197,11 +215,11 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 - `round_rational`：负责人 2026-10-26 在 PR #60 合并之后允许移入（[授权与联系](#授权与联系)）。
 - `compare`、`Monomial::cmp` 与 `partial_cmp`：属于 2026-10-26 的原授权（第六批记录的 [负责人的决定](2026-10-25-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md#负责人的决定)）。
 - 11 个过时键中的前五个：负责人 2026-10-26 在 PR #60 合并之后允许本会话处理（[授权与联系](#授权与联系)）。
-- `univariate-arithmetic` 的 41 个键与 6 个存储测试的键，共 47 个：超出负责人明确列出的项，本机的记录中没有负责人对它们的批准。
+- `univariate-arithmetic` 的 41 个键与 6 个存储测试的键，共 47 个：超出负责人明确列出的项，合并时本机的记录中没有负责人对它们的批准；负责人 2026-10-29 确认了这 47 个改动。
   - 负责人明确列出的是：2026-10-26 修改 `legacy.json` 的列出项（区间方法、`round`、`compare`、`Monomial::cmp` 与 `partial_cmp`，以及过时键 `Builder::raw_call` 与 `elementary.rs#small`），PR #60 合并之后的 `round_rational` 与五个范围外的过时键；同时把第六批记录其余的未决事项交由该会话处理。
   - 第六批记录的 [协调事项](2026-10-25-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md#协调事项) 写明，A 线新近有定理陈述的遗留函数（这里的 39 个）“移出遗留清单需要负责人另行授权”。`trim` 与 `zeros` 不是第六批的未决事项；6 个存储测试的键是本线的 `a976c2b` 移动文件之后才不再是生产函数的，也不是。
   - 本线依据把其余未决事项交由该会话处理的那句话移出了这 47 个键，但那句话没有写明它们。调研 `U-legacy`（第 1 个待问负责人的问题）与 `U-xtask`（U11）都曾把它们列为待问负责人的问题；第三轮文档视角的审查（`L2-review-docs-3`，细节意见）没有找到回答的记录，建议合并之前请负责人确认。本机的记录中没有 PR #63 合并之前取得这一确认的记载。审查同时确认 56 个删除都符合文档的规则。
-  - 这 47 个改动待负责人确认；负责人不确认时撤回，见 [待负责人确认或回答](#待负责人确认或回答)。
+  - 合并之后，这 47 个改动列为 [待负责人确认或回答](#待负责人确认或回答) 的第 1 项，不确认时撤回。负责人 2026-10-29 确认（[2026-10-29 的答复](#2026-10-29-的答复) 第 1 项），不撤回。
 
 ### 两个变异的 `fails`
 
@@ -288,17 +306,18 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 
 ## 状态
 
-[0.5 阶段状态](../../projects/cas-0.5.md) 中随 PR #63 改动的行如下。状态值都不变：没有任务因 PR #63 满足全部交付条件（见 [精确的工作量计数](#精确的工作量计数)），已结案的任务只追加证据。
+[0.5 阶段状态](../../projects/cas-0.5.md) 中随 PR #63 与负责人 2026-10-29 的答复改动的行如下。状态值都不变：没有任务因 PR #63 满足全部交付条件（见 [精确的工作量计数](#精确的工作量计数)），已结案的任务只追加证据。
 
-- cas/0.5/V00/T03（COMPLETE / QUALIFIED）：追加 `formal impact` 基线一侧的修正及其仍有的限制，含基线的登记表或遗留清单不能解析时跳过相应的比较（第七批之前已是如此）。
-- cas/0.5/V00/T05（COMPLETE / PASS）：“清单只因证明而缩小”改为只指交付时；追加 11 个过时键的删除与遗留清单规则的文字，6 个存储测试的键与规则的文字待负责人确认；写明本仓库契约中的这一条仍是旧规则，本次没有改（见 [待负责人确认或回答](#待负责人确认或回答) 第 2 项）。
-- cas/0.5/V02/T01（IN PROGRESS / QUALIFIED）：39 个函数移入 `proves`，注明待负责人确认；负责人的决定 1。
-- cas/0.5/V02/T02（IN PROGRESS / QUALIFIED）：三个新定理与变异 `partial-cmp-swapped`，它们与 `cmp_eq` 覆盖每一对单项式只靠义务文字中的分情形；`Monomial::cmp`、`partial_cmp`、`trim` 与 `zeros` 移入 `proves`（`trim` 与 `zeros` 待负责人确认）；未覆盖加上负责人的决定 1 改记到本任务的分解路径提取，以及三者穷尽每一对单项式没有 Lean 定理。
+- cas/0.5/V00/T03（COMPLETE / QUALIFIED）：追加 `formal impact` 基线一侧的修正及其仍有的限制，含基线的登记表或遗留清单不能解析时跳过相应的比较（第七批之前已是如此）；它不报告的改动，写明负责人 2026-10-29 决定扩大、由线 5 实现、尚未合并。
+- cas/0.5/V00/T05（COMPLETE / PASS）：“清单只因证明而缩小”改为只指交付时；追加 11 个过时键的删除与遗留清单规则的文字，写明 6 个存储测试的键与规则的文字超出负责人原先明确列出的项、负责人 2026-10-29 已确认，本仓库契约中的这一条随之改为同一规则（见 [2026-10-29 的答复](#2026-10-29-的答复) 第 1、2 项）。
+- cas/0.5/V02/T01（IN PROGRESS / QUALIFIED）：39 个函数移入 `proves`，注明负责人 2026-10-29 的确认；负责人 2026-10-28 的决定 1。
+- cas/0.5/V02/T02（IN PROGRESS / QUALIFIED）：三个新定理与变异 `partial-cmp-swapped`，它们与 `cmp_eq` 覆盖每一对单项式只靠义务文字中的分情形；`Monomial::cmp`、`partial_cmp`、`trim` 与 `zeros` 移入 `proves`（`trim` 与 `zeros` 注明负责人 2026-10-29 的确认）；未覆盖加上负责人 2026-10-28 的决定 1 改记到本任务的分解路径提取，以及三者穷尽每一对单项式没有 Lean 定理。
 - cas/0.5/V03/T02（IN PROGRESS / QUALIFIED）：`named-skips-last-byte` 的 `fails` 收紧，写在已证明的部分。
 - cas/0.5/V04/T01（COMPLETE / QUALIFIED）：未覆盖中的遗留函数标明是结案时的，追加 `round_rational` 与 `compare` 移入 `proves`。
 - cas/0.5/V04/T02（IN PROGRESS / QUALIFIED）：`compare_eq` 与三个变异；`round_rational` 与 `compare` 移入 `proves`。
-- 里程碑 cas/0.5/V04 的说明补上第七批；页首的概述与“下一步”第 1、5 项随之更新：第 1 项写明检查加速第二批已经 PR #64 合并、线 1 与线 2 已变基到 `main@095ceee`；第 5 项写明 `used_by` 的文字、遗留清单规则的文字（连同本仓库契约中的旧规则）与 47 个改动待负责人确认，并指向 [待负责人确认或回答](#待负责人确认或回答)。“下一步”第 8 项（完整检查加速）由检查加速会话随其执行记录更新（本仓库 PR #116，`130ffd3`），本次没有改。cas/0.5/V02/T04（线 4）已有提交，但还没有合并的结果，状态行由线 4 的记录增加，本次没有加。
-- 页首概述、V02/T01 与 V02/T02 两行注明 47 个改动待负责人确认；[CAS 当前状态](../../projects/cas.md) 中 0.5 阶段一格补上第七批的 45 个函数，同样注明单变量算术的 41 个待确认；[工作区](../../WORKSPACE.md) 加一行第七批的工作树，其中线 1、线 2 的基线写作 `main@095ceee`，线 3、线 4 写作 `245d8b0`，并注明实时核对 Git。
+- 里程碑 cas/0.5/V04 的说明补上第七批；页首的概述与“下一步”第 1、5 项随之更新：页首概述补上负责人 2026-10-29 的答复与线 5；第 1 项写明检查加速第二批已经 PR #64 合并、线 1 与线 2 已变基到 `main@095ceee`，并加上线 5；第 5 项写明 `used_by` 的口径、47 个改动与遗留清单规则的文字经负责人 2026-10-29 确认、本仓库契约的这一条随之修改，`formal impact` 的报告范围见第 1 项的线 5，并指向 [负责人的决定](#负责人的决定)。“下一步”第 8 项（完整检查加速）由检查加速会话随其执行记录更新（本仓库 PR #116，`130ffd3`），本次没有改。cas/0.5/V02/T04（线 4）已有提交，但还没有合并的结果，状态行由线 4 的记录增加，本次没有加。
+- 页首概述、V02/T01 与 V02/T02 两行注明 47 个改动经负责人 2026-10-29 确认；[CAS 当前状态](../../projects/cas.md) 中 0.5 阶段一格补上第七批的 45 个函数；[工作区](../../WORKSPACE.md) 加一行第七批的工作树，其中线 1、线 2 与线 5 的基线写作 `main@095ceee`，线 3、线 4 写作 `245d8b0`，并注明实时核对 Git。
+- 本仓库 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 的“遗留清单的变化”一条按负责人 2026-10-29 的答复修改，见 [文字的规则](#文字的规则)。
 
 ## 协调
 
@@ -308,6 +327,7 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
   - 它在 12:20Z 的交接记下：检查摘要与门运行目录已克隆到 `baseL/`，收据的 409 个输入与 `ab003f6` 逐一相同；第二批改以本线的检查为基线，已变基到 `ab003f6`（当时的顶端 `c82effd`），审查通过后在顶端跑完整检查。
   - 第二批相对 `ab003f6` 改 13 个文件（`git diff --name-only ab003f6 c82effd`，与下面合并的 `ab003f6..095ceee` 相同）：`xtask/src/check.rs`；`xtask/src/formal/` 的 `extract.rs`、`lean.rs`、`process.rs` 与 `qualify.rs`；`verification/qualification/cases.json` 与 `docs/formal-verification.md`；`AGENTS.md`、`CONTRIBUTING.md`、`README.md`、`docs/conventions/testing.md` 与 `docs/validation.md`；以及 `tests/environment/collections.rs`。对方事先通知本会话的清单（本机的 `coordination-2026-10-29.md`）写的是 `xtask/src/formal/` 的 `qualify.rs`、`extract.rs` 与 `check.rs`，其中 `formal/check.rs` 在 `ab003f6`、`c82effd` 与 `095ceee` 上都不存在，清单也没有 `lean.rs` 与 `process.rs`。线 1、线 2 的叠放与第二批只在 `cases.json` 与 `docs/formal-verification.md` 上相交，所以叠放的完整检查宜在第二批合并之后、变基到它的合并提交上再跑。
   - 后续（2026-10-29）：第二次变基的审查之后，第二批的顶端改为 `63f58b1`，只改最后一个提交说明中的计数，树与 `c82effd` 相同（`git range-diff`）；其完整检查通过之后，17:34:13Z 经 casxi-cas [PR #64](https://github.com/erthoaers/casxi-cas/pull/64) 合并，合并提交 `095ceee`（父提交 `ab003f6` 与 `63f58b1`，树与 `63f58b1` 相同）。它 17:45Z 的交接写明：已把合并提交、改动的文件与收据的变化通知 F01–F03 的会话，并请它以这次检查为基线；`wave7` 的门运行目录它已用完。顶端的完整检查、门运行与比较的结果见 [第二批执行记录](2026-10-29-check-speed-batch2.md)（本仓库 PR #116），不在本记录。
+  - 线 5（2026-10-29）：F01–F03 的会话把线 5 的分支与它要改的文件（`xtask/src/formal/` 的 `legacy.rs` 与 `legacy/impact_tests.rs`，必要时 `registry.rs`，以及 `docs/formal-verification.md` 的 impact 一段）告知检查加速会话。后者的交接（`artifacts/casxi-cas/handoff/2026-10-28-check-speed-3/HANDOFF.md`）记下它的答复：第三批不改这些文件；C5 的 runner 集合要给 `xtask/src/formal/` 下的文件分类（`legacy*` 在集合之外），线 5 新增的文件届时要归类；C5 可能改写“impact 的分类由门重证”一句，到时再排次序；第三批开工之前把它要改的文件发给 F01–F03 的会话。
 - 2026-10-28T22:03Z 核对的本机会话列表中没有 F04–F06 会话，没能联系；它的工作树此后仍有经 `heavy.sh` 排队的运行（见 [变基到 b40ca97](#变基到-b40ca97) 的末段）。与它的范围有关的三点，本线都没有改动：
   - PR #62 的 binary64 证明路径仍说 UTF-8 模型的 `used_by` 记录证明体依赖其适配器的声明，与本线写明的可达规则说法不同（见细节意见）；
   - 合并依据的门运行中，F04–F06 范围内的四个目标有 15 个变异的 `fails` 列出了没有失败的定理（`rewrite-matcher` 3 个、`collection-values` 4 个、`collection-costs` 2 个、`binary64-interval` 6 个）。PR #62 改了前三个目标，新增 `binary64-interval`。15 个中有 11 个随 PR #62 登记；其余 4 个在 `d8839e0` 上已有相同的 `fails`：`collection-values` 的 `copy-skips-charge`、`slice-end-inclusive` 与 `text-counts-continuation`，以及 `collection-costs` 的 `cost-structure-without-overhead`。后三个在门运行 `20261028T080838Z` 中已列出不失败的定理（见 [变基到 d8839e0](#变基到-d8839e0)）。判定只要求列出的定理之一失败，所以判定仍可靠。
@@ -331,14 +351,31 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 
 次序：线 1 与线 2 叠成一条分支，只在顶端跑完整检查、从顶端开一个 PR；第二批已合并，完整检查在叠放变基到当前 `main` 之后的顶端上跑。之后按负责人 2026-10-28 的决定做线 3 与线 4，线 4 的第 5 至 8 项默认仍待负责人确认。
 
+### 线 5：`formal impact` 的报告范围
+
+按负责人 2026-10-29 的答复第 3 项（见 [2026-10-29 的答复](#2026-10-29-的答复)），F01–F03 的会话另开线 5，让 `formal impact` 把新的本地切断点、删除或改名的变异、删除或改写的义务、提取根的改动与受信公理理由的改动也报为 `REVIEW_REQUIRED`。它属于 cas/0.5/V00/T03 的 `formal impact`（与 `f47dbe4` 相同）。线 5 没有合并，也没有合并的证据，本记录不记它的结果。下表是 2026-10-29T19:00Z 读取的快照，之后以实时 Git 为准。
+
+| 线 | 任务 | 工作树与分支 | 提交（19:00Z 的快照） |
+| --- | --- | --- | --- |
+| 5 | cas/0.5/V00/T03：`formal impact` 的报告范围 | `worktrees/casxi-cas/impact-scope`，`feat/impact-scope`，自 `main@095ceee` | 1 个，顶端 `f3c1fc5`，没有推送 |
+
+- 范围：`f3c1fc5` 只改 `xtask/src/formal/legacy.rs`、`xtask/src/formal/legacy/impact_tests.rs` 与 `docs/formal-verification.md` 的 impact 一段，不改检查加速会话负责的文件。线 1 至 3 的分支也改 `docs/formal-verification.md`，但不改 impact 一段。与检查加速会话的协调见 [协调](#协调)。
+- 合并之前，`formal impact` 的报告范围不变，这些改动仍逐条审查（见 [其他未覆盖](#其他未覆盖)）。
+
 ### 待负责人确认或回答
 
-1. PR #63 已合并的 47 个 `legacy.json` 改动：`univariate-arithmetic` 的 41 个键（39 个 A 线函数与 `trim`、`zeros`）移入 `proves`，以及 6 个存储测试的键的删除。它们超出负责人明确列出的项，本机的记录中没有负责人的批准（见 [移入 proves 的 45 个函数](#移入-proves-的-45-个函数) 中“所依据的授权”）。要负责人确认；不确认时撤回。
-2. 遗留清单规则的文字：`903b127` 改写了 `verification/legacy.json` 的 `description`、`docs/formal-verification.md` 中的规则、`xtask/src/formal/legacy.rs` 的注释与 `legacy write` 的文字，写明条目也可以经审查、在函数已不是生产函数时离开清单（见 [文字的规则](#文字的规则)）。这是规则的陈述：`U-xtask` 的 U10 写明由负责人决定，`legacy.json` 的 `description` 只在负责人明确授权时才改；`U-legacy` 的第 2 个待问负责人的问题问的也是这一条；`U-xtask` 把这一条、5 个范围外的过时键与 6 个存储测试的键（U11）列为同一个待负责人决定的问题。负责人 2026-10-26 允许本会话处理 5 个范围外的过时键（[授权与联系](#授权与联系)），删去它们与改写后的规则一致，但授权没有写明改写规则的文字；本机的记录中没有负责人对 U10 或 `U-legacy` 第 2 问的回答。要负责人确认；不同意时撤回这些文字，检查的行为不受影响。
-   - 本仓库的 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 第 132 行（“遗留清单的变化”一条）仍写“遗留清单只因实际证明而缩小，移出清单的函数须有取得收据的目标覆盖”，与改写后的文字不一致；第六批的 2 个与本线的 11 个过时键也不是因证明而离开清单的。本次没有改契约。负责人确认之后，以带日期与依据的决定修改契约的这一条；不确认时撤回 casxi-cas 的文字。
+第 1–4 项负责人已于 2026-10-29 答复，答复见 [2026-10-29 的答复](#2026-10-29-的答复)，编号相同；第 5 项仍未答复。下面保留各项的问题，后附答复。
+
+1. PR #63 已合并的 47 个 `legacy.json` 改动：`univariate-arithmetic` 的 41 个键（39 个 A 线函数与 `trim`、`zeros`）移入 `proves`，以及 6 个存储测试的键的删除。它们超出负责人明确列出的项，合并时本机的记录中没有负责人的批准（见 [移入 proves 的 45 个函数](#移入-proves-的-45-个函数) 中“所依据的授权”）。要负责人确认；不确认时撤回。
+   - 已答复：负责人 2026-10-29 确认，不撤回。
+2. 遗留清单规则的文字：`903b127` 改写了 `verification/legacy.json` 的 `description`、`docs/formal-verification.md` 中的规则、`xtask/src/formal/legacy.rs` 的注释与 `legacy write` 的文字，写明条目也可以经审查、在函数已不是生产函数时离开清单（见 [文字的规则](#文字的规则)）。这是规则的陈述：`U-xtask` 的 U10 写明由负责人决定，`legacy.json` 的 `description` 只在负责人明确授权时才改；`U-legacy` 的第 2 个待问负责人的问题问的也是这一条；`U-xtask` 把这一条、5 个范围外的过时键与 6 个存储测试的键（U11）列为同一个待负责人决定的问题。负责人 2026-10-26 允许本会话处理 5 个范围外的过时键（[授权与联系](#授权与联系)），删去它们与改写后的规则一致，但授权没有写明改写规则的文字；合并时本机的记录中没有负责人对 U10 或 `U-legacy` 第 2 问的回答。要负责人确认；不同意时撤回这些文字，检查的行为不受影响。
+   - 本仓库的 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 第 132 行（“遗留清单的变化”一条）原写“遗留清单只因实际证明而缩小，移出清单的函数须有取得收据的目标覆盖”，与改写后的文字不一致；第六批的 2 个与本线的 11 个过时键也不是因证明而离开清单的。负责人确认之后以带日期与依据的决定修改契约的这一条，不确认时撤回 casxi-cas 的文字。
+   - 已答复：负责人 2026-10-29 确认这条规则，casxi-cas 的文字保留；契约的这一条已按答复改为同一规则（见 [文字的规则](#文字的规则)）。
 3. `formal impact` 的报告范围（`U-xtask` 的 U8）：是否要它也把新的本地切断点、删去或改名的变异、删去或改写的义务、改动的提取根与受信公理理由送审。现在这些改动逐条人工审查（见 [`formal impact` 的基线一侧](#formal-impact-的基线一侧)）。
-4. `used_by` 的口径（`U-xtask` 的 U2）：调研建议在改写文字之前请负责人确认 `used_by` 按常量可达登记；`903b127` 已按这一口径改写文字（见 [文字的规则](#文字的规则)），本机没有负责人回答的记录。
-5. 线 4 的第 5 至 8 项默认（见 [负责人的决定](#负责人的决定)）。
+   - 已答复：负责人 2026-10-29 决定让它报告这些改动，由线 5 实现，尚未合并（见 [线 5：`formal impact` 的报告范围](#线-5formal-impact-的报告范围)）。
+4. `used_by` 的口径（`U-xtask` 的 U2）：调研建议在改写文字之前请负责人确认 `used_by` 按常量可达登记；`903b127` 已按这一口径改写文字（见 [文字的规则](#文字的规则)），合并时本机没有负责人回答的记录。
+   - 已答复：负责人 2026-10-29 确认按常量可达登记。
+5. 线 4 的第 5 至 8 项默认（见 [2026-10-28 的决定](#2026-10-28-的决定)）。尚未答复。
 
 ### 精确的工作量计数
 
@@ -365,8 +402,8 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 ### 其他未覆盖
 
 - 定理是结构性的：没有定理说 `compare` 返回两个值的序，也没有说 `round_rational` 正确舍入；区间的包含性与舍入契约仍属于 cas/0.5/V04/T02。[CAS-NUM-001](../../../docs/proposals/cas-numerical-evaluation.md) 与 [CAS-FLOAT-001](../../../docs/proposals/cas-binary64.md) 中关于 `round_rational` 与比较函数的未闭合依赖讲的是值的语义（舍入方向与关系），仍然成立，本批没有改这两份记录。
-- `formal impact` 不计数新的本地切断点，不报告义务、变异、提取根与受信理由的改动（见上）。
+- `formal impact` 不计数新的本地切断点，不报告义务、变异、提取根与受信理由的改动（见上）。负责人 2026-10-29 决定扩大它的报告范围，线 5 尚未合并（见 [线 5：`formal impact` 的报告范围](#线-5formal-impact-的报告范围)）。
 
 ## 本次补写的检查
 
-本仓库的改动（本记录的以上各节、[0.5 阶段状态](../../projects/cas-0.5.md)、[CAS 当前状态](../../projects/cas.md) 与 [工作区](../../WORKSPACE.md)）经 `.venv/bin/python scripts/check-docs.py` 检查通过（按三轮两路审查的意见修订、以 `main@130ffd3` 为基础之后：420 份 Markdown、3382 个链接、974 个锚点、6 份 CAS 提案记录）；`check_cas_records`、`check_cas_stages`、`check_cas_tracks` 与 `check_math` 都以 0 退出；`scripts/` 中 `test_cas_records`、`test_cas_tracks` 与 `test_check_math` 的 72 项测试通过；`git diff --check` 没有报告。另跑的 `test_cas_stages` 有 2 项失败（`test_completion_requires_all_tasks` 与 `test_invalid_status`），在 `main@130ffd3` 的副本上同样失败（测试要替换的状态行文本已不在状态页中），与本次改动无关，没有改。casxi-cas 只读，没有改动；事实核对的脚本在 `artifacts/casxi-cas/scratch/R7L-write-1/` 至 `R7L-write-4/`，三轮两路审查的报告是 `artifacts/casxi-cas/handoff/2026-10-27-wave7/` 中的 `R7L-review-0-{1,2,3}.json` 与 `R7L-review-1-{1,2,3}.json`。
+本仓库的改动（本记录的以上各节、[0.5 阶段状态](../../projects/cas-0.5.md)、[CAS 当前状态](../../projects/cas.md)、[工作区](../../WORKSPACE.md) 与 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 中的一条）经 `.venv/bin/python scripts/check-docs.py` 检查通过（按三轮两路审查与合并复核的意见修订、补写负责人 2026-10-29 的答复并以 `main@130ffd3` 为基础之后：420 份 Markdown、3408 个链接、1000 个锚点、6 份 CAS 提案记录）；`check_cas_records`、`check_cas_stages`、`check_cas_tracks` 与 `check_math` 都以 0 退出；`scripts/` 中 `test_cas_records`、`test_cas_tracks` 与 `test_check_math` 的 72 项测试通过；`git diff --check` 没有报告。另跑的 `test_cas_stages` 有 2 项失败（`test_completion_requires_all_tasks` 与 `test_invalid_status`），在 `main@130ffd3` 的副本上同样失败（测试要替换的状态行文本已不在状态页中），与本次改动无关，没有改。casxi-cas 只读，没有改动；事实核对的脚本与日志在 `artifacts/casxi-cas/scratch/R7L-write-1/` 至 `R7L-write-5/`，三轮两路审查与合并复核的报告是 `artifacts/casxi-cas/handoff/2026-10-27-wave7/` 中的 `R7L-review-0-{1,2,3}.json`、`R7L-review-1-{1,2,3}.json` 与 `R7L-recheck.json`。
