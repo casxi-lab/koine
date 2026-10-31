@@ -58,7 +58,7 @@ CAS 应分别测量大量小表达式节点的分配/遍历、大整数 limb 和
 
 ### binary64 浮点环境（IF-21）
 
-casxi-cas 的机器浮点路径（cas/0.5/F06）以 IEEE 754 binary64 为模型：每个运算是精确结果的一次最近偶舍入，融合乘加只在算法显式调用时使用、由硬件指令正确舍入地计算，带符号零、无穷与渐进下溢按标准处理，NaN 只区分是否为 NaN。该路径只为 AArch64 与启用 FMA 特性的 x86-64 编译，其他构建在编译期没有该路径；System 的目标是 AArch64，属于支持的配置，FMA 是其基线特性，不需要额外的编译选项。区间端点的定向舍入由最近舍入加误差项的符号位得到，运行时从不切换舍入方向，也不读写浮点环境；这一做法依赖非零结果舍入为零时保留符号、精确零和为 $+0$，即依赖下文的默认环境。规则见 casxi-cas 的 `docs/domains/cross-cutting/binary64/contract.md`，形式化一侧见同一目录的 `specification.md` 与 `proof.md`，提案记录见 [CAS-FLOAT-001](../proposals/cas-binary64.md)。该路径的正确性依赖下列系统条件；它们是 CAS 对 IF-21 提出的需求，在 System 确认之前列为待定（见 [跨仓库接口](interfaces.md#尚待决策)），不改变 System 计划与任务验收：
+casxi-cas 的机器浮点路径（cas/0.5/F06）以 IEEE 754 binary64 为模型：每个运算是精确结果的一次最近偶舍入，融合乘加只在算法显式调用时使用、由硬件指令正确舍入地计算，带符号零、无穷与渐进下溢按标准处理，NaN 只区分是否为 NaN。该路径只为 AArch64 与启用 FMA 特性的 x86-64 编译，其他构建在编译期没有该路径；System 的目标是 AArch64，属于支持的配置，FMA 是其基线特性，不需要额外的编译选项。区间端点的定向舍入由最近舍入加误差项的符号位得到，运行时从不切换舍入方向，也不读写浮点环境；这一做法依赖非零结果舍入为零时保留符号、精确零和为 $+0$，即依赖下文的默认环境。规则见 casxi-cas 的 `docs/domains/cross-cutting/binary64/contract.md`，形式化一侧见同一目录的 `specification.md` 与 `proof.md`，提案记录见 [CAS-FLOAT-001](../proposals/cas-binary64.md)。该路径的正确性依赖下列系统条件；它们是 CAS 对 IF-21 提出的需求；System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项，验收位置见本节末段，第 10 项的未决部分见 [跨仓库接口](interfaces.md#尚待决策)：
 
 1. **硬件**：每个 CAS 目标上的 binary64 加、减、乘、除、平方根与融合乘加由硬件正确舍入（Pi 5 Cortex-A76 的 FADD、FSUB、FMUL、FDIV、FSQRT 与 FMADD、FMSUB、FNMADD、FNMSUB）；EL0 CAS 构建使用硬浮点，不用软浮点。现状满足：目标 `cortex-a76`、`+v8a,+strict-align,+neon`，EL0 运行时为硬浮点。
 2. **默认浮点环境**：CAS 代码运行时 FPCR 的舍入方式为最近偶，FZ = 0，陷阱使能位（IOE、DZE、OFE、UFE、IXE、IDE）全为 0；若实现 FEAT_AFP，AH、FIZ、NEP 为 0。DN 不影响 CAS（CAS 不读 NaN 的符号与载荷）。新进程与新线程的上下文以此初始化。CAS 从不改变环境，也不读 FPSR 的异常标志。现状：新上下文的 FPCR 零初始化即为此环境。
@@ -71,7 +71,7 @@ casxi-cas 的机器浮点路径（cas/0.5/F06）以 IEEE 754 binary64 为模型�
 9. **并行确定性**：作业授予的 worker 数可以变化；CAS 保证归约次序与 worker 数无关，System 不得改变 worker 线程的浮点环境。上文“FMA/并行归约改变结果时必须通过所声明的数学准则”对其他数值路径仍然适用；CAS 的 binary64 路径更严格：不做隐式合并，归约次序固定，结果逐位一致。
 10. **形式化联系**：CAS 的精化证明把原语的行为作为假设，而不是公理；在可检查的连接定理建立之前（[CAS 形式化验证契约](cas-formal-verification.md)），第 1–5 项是该假设在 System 一侧的前提，属于 cas/0.5/V07 的可信项；System 的 system/V02/T02（用户边界与上下文对应，含 FP/SIMD 布局）是将来建立这一联系的自然位置。
 
-System 若接受这些需求，仍须按 [接口变更流程](interfaces.md#接口变更流程) 提交自己的适配与测试；本节不构成 System 任务的验收条件。
+System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项；验收位置以 [System 计划](../../plans/system.md) 中标注“IF-21 第 N 项”的任务为准，第 10 项的连接位置为 system/V02/T02。实际适配与测试仍按 [接口变更流程](interfaces.md#接口变更流程) 提交，写入验收条件本身不构成验收结果。
 
 ### 高频调用模块的汇编优化
 

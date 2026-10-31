@@ -42,3 +42,20 @@ Project/Initiative 的名称、负责人、团队、状态、日期与关联保�
 本次管理摘要同步已完成。Task ↔ Issue 映射尚未启用，需要进入远程执行管理时再创建并回读所属 Milestone 和依赖，不将其记为本轮已完成内容。后续工程或计划变化仍须重新同步，不能复用本条回读作为实时证明。
 
 没有 Git 远程，外部只使用仓库名称与相对入口，没有编造代码 URL、上传原始日志或复制机器绝对路径。同步遵循 [规则](../docs/governance/linear.md)。
+
+## 本地待同步
+
+2026-10-31（America/Los_Angeles）只读回读 casxi · System 的里程碑：仍为 15 个（M00–M14），全部 progress=0，Issue 0 个，最近一次写入仍是 2026-10-09。本仓的以下变化尚未写入 Linear；当前任务未授权远程写入，下列各项保持“本地待同步”，不能视为远程已一致。
+
+| 差异 | 本地状态（2026-10-31 快照，当前以项目页为准） | 远程现状 |
+| --- | --- | --- |
+| system/M04 描述 | T00–T06 COMPLETE，只剩 T07 | “完整内核真机验收尚未完成” |
+| system/M05 状态 | COMPLETE / QUALIFIED，T00–T11 完成 | IN PROGRESS，“T00–T04 已通过” |
+| system/M06 状态 | COMPLETE / QUALIFIED | PLANNED / NOT RUN |
+| system/M07、system/M08、system/M14 状态 | IN PROGRESS / QUALIFIED | PLANNED / NOT RUN |
+| system/M15–M19 | 2026-10-31 新增（编号复用见 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md)） | 不存在；Linear 从未登记过旧 M15–M19 |
+| system/M20 | IN PROGRESS / QUALIFIED | 不存在 |
+| system/V00–V09 | 见 [System 项目](projects/system.md) 的形式化里程碑状态 | 不存在 |
+| Task 编号范围 | 以 [System 计划](../plans/system.md) 任务表为准（2026-10-31 为 166 项） | 描述中只登记 61 项（2026-10-09 版本） |
+
+同步时按 [同步规则](../docs/governance/linear.md) 更新上述描述、新建缺失的 Milestone 并完整回读，再改写本节。
