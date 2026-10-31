@@ -11,24 +11,24 @@ IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不�
 | IF-01 启动/内存 | system | 首步 QEMU 约定保持；Pi 5 EEPROM/固件/DTB、EL/次核、可用 RAM/保留区、高位物理地址、PCIe/RP1 窗口、缓存/DMA 分别核实 | system/M04；多核 system/M08 |
 | IF-02 求值 | cas / system | 输入/上下文版本、结构化结果/错误、算法预算与系统资源作用域、取消检查点、临时/结果内存所有权、代表负载 | R02–R03；system/M08、system/M09 |
 | IF-03 公式转换 | ui / cas / system | 编辑结构到语义表达式、结果视图、光标与未完成输入、精确/近似显示 | R04 |
-| IF-04 输入 | hardware / system / ui | 键位、矩阵、按下/释放/重复、修饰键、组合键、去抖、取消响应 | R04 |
-| IF-05 显示 | hardware / system / ui | 分辨率、方向、像素格式、接口、更新范围、背光与刷新目标 | R04 |
+| IF-04 输入 | hardware / system / ui | 键位、矩阵、按下/释放/重复、修饰键、组合键、去抖、取消响应 | R04；System 驱动 system/M16/T03，接入 system/M09/T06 |
+| IF-05 显示 | hardware / system / ui | 分辨率、方向、像素格式、接口、更新范围、背光与刷新目标 | R04；开发显示 system/M16/T04，接入 system/M09/T06 |
 | IF-06 存储 | system / 应用 / ui | EL0 VFS/bundle/tmpfs、目录授权与真实短 I/O；写完成/原子可见/耐久分开，结果未知可查询；块驱动另域，真实介质恢复单验 | system/M06/T01、system/M06/T04；R06 |
-| IF-07 电源 | hardware / system / mechanical | Pi 5 外部供电、温度/风扇策略与负载测量；电量、保存/关机、断电/再上电、按钮和接口位置 | system/M04 前确认开发条件；R05 |
-| IF-08 电气扩展 | hardware / system | BCM2712 调试与 RP1 外设分开；引脚/总线/电平、连接器、PCIe/RP1 驱动与中断依赖 | system/M04/T06；R04–R05 |
+| IF-07 电源 | hardware / system / mechanical | Pi 5 外部供电、温度/风扇策略与负载测量；电量、保存/关机、断电/再上电、按钮和接口位置 | system/M04 前确认开发条件；温控/复位/看门狗 system/M16/T02；R05 |
+| IF-08 电气扩展 | hardware / system | BCM2712 调试与 RP1 外设分开；引脚/总线/电平、连接器、PCIe/RP1 驱动与中断依赖 | system/M04/T06；RP1 总线与外设 system/M16/T06–T07；R04–R05 |
 | IF-09 装配 | hardware / mechanical | Pi 5 板边/固定孔、端口、散热器/风扇、屏幕窗口、限高、键程、线缆和维护空间 | R05 |
 | IF-10 syscall / SDK | system / 各应用 | 版本、Process/Thread/capability、SVC/IPC/预算、复制/共享页生命周期；认证身份、转授/撤权/等待竞争与错误 | system/M05；稳定门 system/M14/T06 |
-| IF-11 应用/作业 | system / 各后端 | 登记、生命周期、服务发现、版本协商、唯一终态、取消确认/停算/回收、跨服务/跨核总配额、嵌套并行额度与背压 | system/M09/T01；并行 system/M08/T05 |
+| IF-11 应用/作业 | system / 各后端 | 登记、生命周期、服务发现、版本协商、唯一终态、取消确认/停算/回收、跨服务/跨核总配额、嵌套并行额度与背压 | system/M09/T01、system/M09/T05；并行 system/M08/T05 |
 | IF-12 文档/语义值 | system / cas / ui / 各应用 | 文档/问题/页/区域、Scratchpad 隔离、源/环境/设置版本、类型化变量/单位/矩阵/表格；增量依赖、纯计算缓存键/上限与版本提交 | system/M09/T00 |
 | IF-13 GUI 桥接 | system / ui / 各应用 | 语义命令、分屏区域/焦点、受限绘制目标、结果/诊断、撤销/复制、关闭回收 | system/M09/T02–T03 + ui |
 | IF-14 运行时准入 | system / Python / 证明 / 绘图 | PAL 的 C ABI/GC/栈/标准流/文件/按需 TLS 与线程，产物装载、停止/隔离；PY 与 PF-C/PF-R/PF-K 必需闭环 | system/M14；审计提前 |
-| IF-15 采集/设备流 | system / hardware / 采集应用 | 设备/通道描述、采样时钟/单位/校准、丢样/断连/背压、受控输出 | system/M09 服务模型；CAP-15/16 实际设备 |
-| IF-16 电脑/资源交换 | system / companion / 各应用 | 文档/库/脚本/图片版本、传输/更新权限、断连恢复、往返一致性；USB host/device 分开 | CAP-17/18 实施前；文件模型提前 |
-| IF-17 使用策略 | system / ui / 各应用 | 文档/脚本/设备/通信限制、会话状态、统一服务授权与退出恢复 | system/M05、system/M06、system/M09；CAP-19 单验 |
+| IF-15 采集/设备流 | system / hardware / 采集应用 | 设备/通道描述、采样时钟/单位/校准、丢样/断连/背压、受控输出 | system/M19/T02；CAP-15/16 实际设备 |
+| IF-16 电脑/资源交换 | system / companion / 各应用 | 文档/库/脚本/图片版本、传输/更新权限、断连恢复、往返一致性；USB host/device 分开 | system/M19/T01；文件模型提前 |
+| IF-17 使用策略 | system / ui / 各应用 | 文档/脚本/设备/通信限制、会话状态、统一服务授权与退出恢复 | system/M09/T05 预留策略检查点、system/M18/T04；CAP-19 单验 |
 | IF-18 启动与恢复 | system / 各服务 | BootInfo/root 授权、EL0 装载、服务依赖/epoch、死亡/重启、幂等及结果未知、Job/文档恢复边界 | system/M05/T09、system/M06/T00 |
-| IF-19 设备与共享缓冲 | system / hardware / ui / 各后端 | MMIO/IRQ 白名单、DMA/复位域、共享队列封存/消费/归还、缓存/TLB 与回收屏障 | system/M05/T07、system/M05/T10；system/M06/T03；首次 DMA 前 |
+| IF-19 设备与共享缓冲 | system / hardware / ui / 各后端 | MMIO/IRQ 白名单、DMA/复位域、共享队列封存/消费/归还、缓存/TLB 与回收屏障 | system/M05/T07、system/M05/T10；system/M06/T03；Pi 5 DMA system/M16/T00 |
 | IF-20 性能证据 | system / 各服务 / hardware / mechanical | 同核 call/reply/往返与异步送达/完成分开；输入→Job→呈现关联追踪、取消各阶段、1/2/4 核、工作集/复制/锁等待、持续热/能耗及测量环境 | system/M05/T11、system/M08/T06、system/M14/T07；R05/R06 |
-| IF-21 用户态标准库/工具链 | system / cas / ui / 各应用 | Rust `std`、libc/libm、C++ 库/ABI runtime；target/CPU 特性/CRT/TLS、sysroot、文件/线程/可靠等待语义、FFI/汇编 ABI/所有权/OOM/浮点环境、后端分派与兼容矩阵；CAS binary64 浮点环境需求见 [协同设计](cas-system-codesign.md#binary64-浮点环境if-21)（待 System 确认） | system/M07；适用机制/服务见依赖 |
+| IF-21 用户态标准库/工具链 | system / cas / ui / 各应用 | Rust `std`、libc/libm、C++ 库/ABI runtime；target/CPU 特性/CRT/TLS、sysroot、文件/线程/可靠等待语义、FFI/汇编 ABI/所有权/OOM/浮点环境、后端分派与兼容矩阵；CAS binary64 浮点环境需求见 [协同设计](cas-system-codesign.md#binary64-浮点环境if-21)（System 已接受第 1–9 项，见 [ADR-0015](../decisions/0015-system-plan-gap-closure.md)） | system/M07；适用机制/服务见依赖 |
 | IF-22 完整兼容与桌面环境 | system / ui / proof / 各应用 | POSIX/GNU 全量版本基线、Linux syscall/ELF/libc ABI 与授权命名空间、进程/信号/PTY/shell、动态库/插件寿命、网络/TLS/证书、桌面框架后端与 Lean/Lake 工具链 | system/M07/T00 审计；system/M10–M14 分验 |
 
 IF-09 的详细尺寸源由 mechanical 管理；PCB 和电气实现源由 hardware 管理。双方在定版前按同一版本基准核对，标称尺寸与实测值分别记录。
@@ -53,17 +53,17 @@ IF-02/10/11/12/19/20/21 共同遵守 [CAS 与系统协同设计](cas-system-code
 | 第一版数学能力细节 | 有理数与有理系数多项式为起点，具体语法/边界待定 | R02 算例与语义说明 |
 | 基础库复用 | 自研 CAS 和裸机系统已定，分配器/大整数/绘图等库逐项决定 | 学习目标、可移植性、维护成本 |
 | 标准库与工具链选型 | Rust `std`、C/C++ 与 Go 标准库为必需；原生 libc／C++ runtime 提供者见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，语言版本、target 和完整配置须审计固定，内核保持 `no_std` | system/M07/T00 依赖审计、真实 Rust/C/C++/Go 样例与后续移植测试；源码兼容不等于 Linux 二进制兼容 |
-| CAS binary64 浮点环境（IF-21） | CAS 一侧的需求清单已写入 [协同设计](cas-system-codesign.md#binary64-浮点环境if-21)：正确舍入的硬件运算与融合乘加、不从库实现取 `fma`、默认 FPCR 且 CAS 不改、FP 状态在抢占/迁移/信号中保存、线程与 FFI 隔离、工具链与数学库约束、逐位夹具的联合运行；System 尚未确认，System 计划与任务验收未改；连接定理建立前，System 浮点环境是 cas/0.5/V07 的可信项 | system/M07/T00 审计、system/M07/T04 在 QEMU 与 Pi 5 运行 CAS 逐位夹具、system/M08/T02 跨核 FP 状态；System 确认后再决定是否把相应条目写入任务验收 |
+| CAS binary64 浮点环境（IF-21） | [协同设计](cas-system-codesign.md#binary64-浮点环境if-21) 的第 1–9 项已由 System 按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受，验收位置为 [System 计划](../../plans/system.md) 中标注“IF-21 第 N 项”的任务；仍未决的是第 10 项的连接定理，建立前 System 浮点环境是 cas/0.5/V07 的可信项 | system/V02/T02 的 FP/SIMD 布局与 FPCR/FPSR 保存连接；CAS 侧连接定理 |
 | 完整兼容环境选型 | 完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态库/插件、网络/TLS、桌面框架及 Lean 支持均必需；标准版本、实现及 ABI 组合待冻结 | IF-22 / system/M10–M14 的全量矩阵、上游测试、未修改 Linux 程序与真实 Lean/桌面工作流；待选不等于可选 |
-| Pi 5 完整可用 RAM 与预算 | 实物配置已确认，见项目页；完整 RAM/缓存与应用保留量仍需实测 | 真实固件内存图、分配/持续负载及跨核验收，不从标称容量推定可用容量 |
+| Pi 5 完整可用 RAM 与预算 | 实物配置已确认，见项目页；完整 RAM/缓存与应用保留量仍需实测 | 真实固件内存图、分配/持续负载及跨核验收，不从标称容量推定可用容量；首批容量由 system/M09/T04 按 CAS 画像冻结，可配置容量由 system/M15/T01 交付 |
 | 屏幕、键盘与形态 | 未选型，未规定键数或尺寸 | 交互原型、纸模、引脚与刷新预算 |
 | 电池和电源电路 | 开发阶段稳定外部供电；电池未选型 | 实测功耗、目标续航、关机行为 |
 | 开机、取消和响应时间 | 未设数值承诺 | 原型测量后制定可验收目标 |
 | PCB/机械 CAD 工具 | 未选定 | 原生源可编辑、版本管理和制造导出需求 |
 | 远程托管与许可 | 当前仅本地仓库，未发布 | 实际协作/发布需求 |
 | syscall 数字/装载格式/调度量子 | 微内核机制已定；初期受限静态 ELF 的布局/数值先冻结，后续 Linux ABI 与动态 ELF 契约分别维护 | system/M05、system/M11、system/M10/T02 契约与异常/隔离/兼容测试 |
-| 持久文件后端 | EL0 文件/块服务分域，bundle/tmpfs 先行；FAT32 仅可评估为介质原型，正式后端未选 | 真实 flush、满盘/损坏、原子可见及掉电恢复 |
-| DMA 隔离与设备复位域 | 逐 BCM2712/RP1 路径核验，未验证硬件限制时驱动仍属可信基 | 实际板图/设备/IOMMU/缓存与在途撤销证据 |
+| 持久文件后端 | EL0 文件/块服务分域，bundle/tmpfs 先行；FAT32 仅可评估为介质原型，正式后端未选 | 真实 flush、满盘/损坏、原子可见及掉电恢复；选型与实现由 system/M18/T00 承担 |
+| DMA 隔离与设备复位域 | 逐 BCM2712/RP1 路径核验，未验证硬件限制时驱动仍属可信基 | 实际板图/设备/IOMMU/缓存与在途撤销证据；机制由 system/M16/T00 交付 |
 | Python 与证明工具 | 完整 CPython 生态与 Lean/Lake 为必需兼容目标；MicroPython 可作轻量附加环境，版本／库集和目标配置须审计冻结 | 稳定 ABI 前真实样例；本机编译/运行/检查及资源/停止验收 |
 | 服务/文档格式 | 版本化、类型化和有界原则已定，具体 schema 随接口实现冻结 | system/M06、system/M09 及组件契约测试 |
 

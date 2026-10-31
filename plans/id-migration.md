@@ -78,3 +78,32 @@ M04–M07 继续对应原 Linear UUID；名称/描述按新范围更新，M08–
 V00–V04 是首批范围，后续随着 System 的进展继续推进并增加 V05、V06……；按 [滚动扩展规则](system.md#随-system-进展滚动扩展) 登记具体成果与依赖，不预建空里程碑。权威计划与状态见 [V 系列](system.md#形式化验证里程碑序列)、[项目页](../progress/projects/system.md#形式化验证里程碑状态)。本次仅调整规划管理，没有重跑或改写实现/证明收据。
 
 本次编号核对通过：与初始五范围逐项比较，88 项 System 任务的名称、具体依赖和验收正文只改变编号，状态/证据列保持；27 项形式化任务按 6/6/5/6/4 分布到 V00–V04。文档检查通过 20 个里程碑（15 个功能与 5 个形式化）、88 项任务，编号检查器 10 项行为测试与空白检查通过。
+
+## 2026-10-31 计划缺口补充
+
+2026-10-31（America/Los_Angeles）：按 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md)，原 system/M15–M19 重新分配给五个功能里程碑：M15 通用内核机制与常驻系统、M16 Pi 5 设备平台与 DMA、M17 工程质量门与验证基建、M18 持久化、包与更新安全、M19 主机集成、交换与采集。2026-10-31 之前的记录（包括 ADR-0013 与 2026-10-26 的 Rust 改写方案）中的 system/M15–M19 一律按上节指已改为 V00–V04 的旧范围；阅读历史记录时以记录日期区分。形式化新增 V07–V09。审阅依据见 [计划缺口审阅](../progress/history/system/2026-10-31-plan-gap-review.md)。
+
+下列范围或责任从原位置移出。原任务已有的状态与证据留在原任务，不随范围迁移；新建任务从 PLANNED / NOT RUN 开始，承接范围的既有任务保持原状态。
+
+| 原位置 | 移出的范围或责任 | 承接任务 |
+| --- | --- | --- |
+| system/M04/T07 | 原写“完整 USB/显示/网络另验”的设备驱动 | system/M16/T02–T04、system/M12/T00 |
+| system/M07/T00 | 首个入口与初始 sysroot 配置的有界冻结（结论计入 T00，不关闭 T00；同受 ADR-0013 决策 6 暂停） | system/M07/T05 |
+| system/M07/T02 | Go 原生目标与 goroutine 切片 | system/M07/T06 |
+| system/M07/T03 | 同地址空间多线程、每线程栈/静态 TLS/errno/析构与同步、原子后端 | system/M07/T07 |
+| system/M07/T03 | glibc Casxi sysdeps、NPTL、rtld 与动态 TLS 模型 | system/M07/T08 |
+| system/M07/T03 | C++ 异常/RTTI/展开/I/O 与 Go G/M/P、GC、栈增长、抢占、netpoll、cgo | system/M07/T09 |
+| system/M07/T03 | 需要进程、信号、网络或 shell 的上游测试 | system/M10/T03 |
+| system/M09/T02 | 真实显示与输入设备接入 | system/M09/T06 |
+| system/M13/T01 | 未修改 Linux 桌面程序路径 | system/M13/T02 |
+| system/M14/T00 | 首个垂直样例引擎配置的有界冻结（结论计入 T00，不关闭 T00；同受 ADR-0013 决策 6 暂停） | system/M14/T08 |
+| system/M14/T05 | 未修改 Linux 版 Lean/Lake 路径 | system/M14/T09 |
+| system/M20/T02 | 仍被 Pi 5 运行器导入闭包使用的 Python 模块的删除 | system/M20/T04 |
+| system/V00/T02 | CI、runner 与远端 required 保护 | system/V07/T05 |
+| system/V02/T02 | 原生线程与 FFI 的扩展上下文义务（超出 system/M07/T05 冻结范围的部分） | system/V02/T10 |
+| system/M01 记录的宿主时间派生模式失败（COMPLETE / QUALIFIED 保留） | 根因定位与回归 | system/M17/T06 |
+| system/M06/T03 记下的首次 DMA 停止、一致性与引用排空门 | 由开放任务执行 | system/M16/T00 |
+| system/V05 写下的工具升级再资格规则 | 由开放任务执行 | system/V07/T00 |
+| system/V06/T01–T02 写下的 T05 扩展前准入迁移 | 由开放任务执行 | system/V07/T02 |
+
+已结案任务正文（如 system/V05、system/V06/T02）中“CI/远端保护由 V00/T02 验收”的表述，自本日起由 system/V07/T05 承接；已结案任务的文字与结论不改写。依赖改接（例如 M07/T01 改依赖 M07/T05 与 M15/T00，M10/T02 不再依赖 M10/T03，V03/T05 改依赖 M08/T07）只改变验收顺序，以 [System 计划](system.md) 任务表为准。
