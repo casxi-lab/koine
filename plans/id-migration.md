@@ -100,6 +100,7 @@ V00–V04 是首批范围，后续随着 System 的进展继续推进并增加 V
 | system/M14/T05 | 未修改 Linux 版 Lean/Lake 路径 | system/M14/T09 |
 | system/M20/T02 | 仍被 Pi 5 运行器导入闭包使用的 Python 模块的删除 | system/M20/T04 |
 | system/V00/T02 | CI、runner 与远端 required 保护 | system/V07/T05 |
+| system/V02/T02 | 原生线程与 FFI 的扩展上下文义务（超出 system/M07/T05 冻结范围的部分） | system/V02/T10 |
 | system/M01 记录的宿主时间派生模式失败（COMPLETE / QUALIFIED 保留） | 根因定位与回归 | system/M17/T06 |
 | system/M06/T03 记下的首次 DMA 停止、一致性与引用排空门 | 由开放任务执行 | system/M16/T00 |
 | system/V05 写下的工具升级再资格规则 | 由开放任务执行 | system/V07/T00 |

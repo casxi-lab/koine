@@ -65,7 +65,7 @@
 | 假设 `Primitives.Refines` | 已登记（`binary64-eft` 定理的假设，可信边界，不证明） | cas/0.5/V07/T01 | FP-R04；原语模块的函数登记为外部函数，其行为作为每个目标的精化假设，只由支持配置的硬件指令提供，不是 Lean 公理 |
 | `Rational::from_float` 的模型给出 `Format.reprRat` | 未闭合依赖 | 未指派 | FP-R06；`num-rational` 的库模型由 cas/0.5/V00/T01 登记，与本规格的连接没有任务承担 |
 | `round_rational` 在 `bits` 位二进有理数上精确 | 未闭合依赖 | 未指派 | FP-R06；`Format.fromF64Ball_point_of_le` 的前提，不在 CAS-NUM-001 交给 cas/0.5/V04/T02 的 `round_rational` 义务之内 |
-| 平台保持的浮点环境 | 未闭合依赖 | — | 连接定理建立之前是 CAS 的可信项；IF-21 待 System 确认 |
+| 平台保持的浮点环境 | 未闭合依赖 | — | 连接定理建立之前是 CAS 的可信项；IF-21 第 1–9 项已由 System 按 ADR-0015 接受，验收位置见 System 计划中标注“IF-21 第 N 项”的任务 |
 
 ## 版本
 
@@ -225,7 +225,7 @@
 ## 待处理事项
 
 - **函数登记表的 Binary64 entry 指针（流程决定 18）。** 第一次审查要求该槽指向 binary64 契约；casxi-cas `docs/conventions/function-registry.md` 仍写 Reserved，由函数登记表的维护者（cas/0.5/F02 线）整合，迁移后指向 `docs/domains/cross-cutting/binary64/contract.md#reproducible-elementary-functions`。契约的 Reproducible elementary functions 一节已陈述该槽的语义，不依赖这一行；建议的一行见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#待处理事项)。
-- **IF-21。** CAS 的浮点环境需求列在 [CAS 与系统协同设计](../architecture/cas-system-codesign.md#binary64-浮点环境if-21)，待 System 确认；确认后再决定是否把相应条目写入 System 任务验收。连接定理建立之前，System 一侧的浮点环境是 cas/0.5/V07 的可信项。
+- **IF-21。** CAS 的浮点环境需求列在 [CAS 与系统协同设计](../architecture/cas-system-codesign.md#binary64-浮点环境if-21)；System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项并写入 System 任务验收，第 10 项的连接位置为 system/V02/T02。连接定理建立之前，System 一侧的浮点环境是 cas/0.5/V07 的可信项。
 - **双双精度的前提核验（cas/0.5/F06/T04）。** 选定算法时对照其中间量核验完成性阈值，并对照参考的不下溢前提核验乘法误差界的量级条件；不足时作为范围变更收紧（见 [第一次审查与修订](#第一次审查与修订) 末尾须核对的判断点）。
 - **未指派的未闭合依赖。** `Rational::from_float` 的模型与 `Format.reprRat` 的连接，以及 `round_rational` 在 `bits` 位二进有理数上精确（`Format.fromF64Ball_point_of_le` 的前提），版本 2 的证明方案都没有为它们指派任务；后者也不在 CAS-NUM-001 交给 cas/0.5/V04/T02 的 `round_rational` 义务之内。在指派之前，FP-R06 只由测试约束。
 - **双双精度结果的规范化义务（目标登记，cas/0.5/V07/T02）。** casxi-cas `docs/domains/cross-cutting/binary64/proof.md` 的目标 `binary64-double-double` 列出义务 `dd-normalized`（每个运算返回规范化的数，取负保持规范化），并让变异负例 `dd-not-normalized`（双双精度结果的高位不是其值的最近舍入）由它拒绝；`requirements.md` 的 FP-R10 证明路径也列出 `dd-normalized`。版本 2 的证明方案没有这一义务：它只闭合 `DDAddBound` 与 `DDMulBound`，二者只约束 `some` 结果的值，不要求结果规范化，`specification.md` 的未覆盖条款也写明规格不覆盖结果的规范化，所以原提案的这一变异负例不使任何计划中的义务失败。登记目标之前，由下一个规格版本或负责人在两者中选择：(a) 新增结果规范化的义务，`proof.md` 注明它是为这一变异负例新增的候选义务（需要规格新增定义时按规范做语义审查并递增版本）；(b) 与重写引擎的做法相同，在 `proof.md` 的 Mutants 中把它列为有对应义务之前不能登记，并从 `requirements.md` 的 FP-R10 中删去 `dd-normalized`。两种做法都须使 `requirements.md` 与 `proof.md` 一致，并相应修改上文 [证明目标映射](#证明目标映射) 中 `dd-normalized` 一行。

@@ -56,6 +56,6 @@ Project/Initiative 的名称、负责人、团队、状态、日期与关联保�
 | system/M15–M19 | 2026-10-31 新增（编号复用见 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md)） | 不存在；Linear 从未登记过旧 M15–M19 |
 | system/M20 | IN PROGRESS / QUALIFIED | 不存在 |
 | system/V00–V09 | 见 [System 项目](projects/system.md) 的形式化里程碑状态 | 不存在 |
-| Task 编号范围 | 以 [System 计划](../plans/system.md) 任务表为准（2026-10-31 为 166 项） | 描述中只登记 61 项（2026-10-09 版本） |
+| Task 编号范围 | 以 [System 计划](../plans/system.md) 任务表为准（2026-10-31 为 167 项） | 描述中只登记 61 项（2026-10-09 版本） |
 
 同步时按 [同步规则](../docs/governance/linear.md) 更新上述描述、新建缺失的 Milestone 并完整回读，再改写本节。

@@ -33,11 +33,11 @@ system/M15–M19 承接 2026-10-31 [计划缺口审阅](../progress/history/syst
 | system/M13 | 桌面应用框架 | 所选框架完整平台后端/SDK、多窗口与实际应用开发/移植及设备集成。 |
 | system/M14 | Python、Lean 与运行时联合验收 | 真实 Python、形式化本地编译/运行/检查、Lean/Lake 工具链、稳定契约及完整平台联合验收。 |
 | system/M15 | 通用内核机制与常驻系统 | 常驻 root/进程管理与统一 SVC 分派、可配置容量与元数据配额、动态线程与原生等待、受权 VM、用户异常上调、应急栈、集成产品镜像与大映像装载。 |
-| system/M16 | Pi 5 设备平台与 DMA | DMA 授权与在途排空、RP1/PCIe 总线管理域、固件 mailbox、温控/复位/看门狗、USB HID、开发显示、熵与 RTC、RP1 外设总线；除 DMA 机制与 PSCI 调用外均为 EL0 驱动域。 |
+| system/M16 | Pi 5 设备平台与 DMA | DMA 授权与在途排空、RP1/PCIe 总线管理域、固件 mailbox、温控/复位/看门狗、USB HID、开发显示、熵与 RTC、RP1 外设总线、热与功耗策略；除 DMA 授权与排空机制、PSCI 复位/关机调用与 CPU idle 进入外均为 EL0 驱动域。 |
 | system/M17 | 工程质量门与验证基建 | CI 与远端保护、QEMU 全量回归与 feature 矩阵、Pi 5 HIL 自动化、固定工具链与可复现镜像、覆盖率/模糊/长时压力、PERF-01 基线、已知失败基线恢复。 |
 | system/M18 | 持久化、包与更新安全 | 正式持久文件系统、威胁模型与密钥、签名包与应用安装、引导/固件更新与恢复介质、会话使用策略与受限模式。 |
-| system/M19 | 主机集成、交换与采集 | 电脑端集成入口、文档/资源交换、采集与设备流、活动文档权限；后期范围，按启动条件展开。 |
-| system/M20 | 测试体系 Rust 化 | 主机测试、模拟／实机套件与记录校验器改写为 Rust，解释器内夹具保留并由 Rust 驱动，旧 Python 工具归档；不改变内核与审计结论。编号说明见 [ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md)。 |
+| system/M19 | 主机集成、交换与采集 | 电脑端集成入口、文档/资源交换、采集与设备流、活动文档权限；T00 随 R04，其余为后期范围，按启动条件展开。 |
+| system/M20 | 测试体系 Rust 化 | 主机测试、模拟／实机套件与记录校验器改写为 Rust，解释器内夹具保留并由 Rust 驱动，旧 Python 工具归档；不改变内核与审计结论。编号说明见 [ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md)（其中 M15–M19 不得复用的部分已由 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md) 取代）。 |
 
 ## 形式化验证里程碑序列
 
@@ -73,7 +73,7 @@ V 是形式化验证专用的独立编号，与功能路线 M00–M20 并行管�
 - 首要证明路径：`system/V00/T00` → 本地必需证明门与可复现提取 → Thread/身份/对象池 → 权限/共享等待/IPC/预算 → 内存/架构 → SMP 组合 → 二进制与发布声明。任务级依赖见下文各 V 任务表；各次构建只对登记的实际证明目标作声明，覆盖区域变更必须重验受影响证明。
 - 既有机制路径：诊断/地址空间 → 上下文/调度 → 有界 IPC → 等待组合验证与集成 → 同步预算转借、转授/撤权 → 共享缓冲、root/设备授权 → 隔离回归。具体实施顺序见下表，任务验收依赖保持有效。
 - 板级工作与通用 QEMU 工作分别推进。新硬件范围先完成适用模拟/制品审核，再独立验证精确 Pi 5 制品。
-- `system/M07/T00`、`system/M14/T00` 和 `system/M08/T00` 可从现有基线开始；真实依赖审计应在实现库、装载和等待接口前提供约束。
+- `system/M07/T00`、`system/M14/T00` 和 `system/M08/T00` 可从现有基线开始（前两项在 ADR-0013 决策 6 的暂停期间不推进）；真实依赖审计应在实现库、装载和等待接口前提供约束。
 - 最小原生应用路径：root → 常驻服务拓扑（`system/M15/T00`）→ 基础文件/流 → CRT/标准库切片 → Job/PAL → 串口 CAS（R03，`system/M09/T04`）→ 文档/GUI 与设备接入（`system/M09/T06`）→ std UI/CAS（`system/M07/T04`）。R02 的普通 Rust std CAS 主机开发独立推进。
 - SMP 独立形成通用并发回收和 Pi 5 四核门，再联合服务与真实负载关闭 `system/M08`；固定映射探针或四条上线日志不能关闭它。
 - 完整兼容环境按任务依赖并行建设。稳定 ABI 可先声明经过真实运行时验证的子范围；完整 CAP-22 仍须全部要求/测试矩阵通过。
@@ -97,9 +97,9 @@ V 是形式化验证专用的独立编号，与功能路线 M00–M20 并行管�
 
 ### 当前推进顺序
 
-本阶段保留两项完成目标，审计与实现并行推进。每个内核机制只以前置的直接依赖、接口语义和安全契约审阅作为开工条件；M07/T00、M14/T00 的完整清单仍是各自结案条件，不扩成每项内核实现的统一前置门。每批成果完成适用验证后按已有授权提交并推送，未完成验收继续明确保留：
+本阶段保留两项完成目标，审计与实现并行推进；ADR-0013 决策 6 的暂停期间，`system/M07/T00`、`system/M14/T00` 及有界冻结 `system/M07/T05`、`system/M14/T08` 不推进，暂停结束后恢复。每个内核机制只以前置的直接依赖、接口语义和安全契约审阅作为开工条件；M07/T00、M14/T00 的完整清单仍是各自结案条件，不扩成每项内核实现的统一前置门。每批成果完成适用验证后按已有授权提交并推送，未完成验收继续明确保留：
 
-1. **持续收敛审计与并发契约**：完成 `system/M07/T00`、`system/M14/T00` 的 E07 依赖、接口、许可、测试和缺口审计，补齐 `system/M08/T00` 的所有权、锁序、原子发布、内存属性、在线拓扑与跨核预算规则。未核实的接口或传递依赖保留明确缺口；清单生成不代替语义审查。
+1. **持续收敛审计与并发契约**：暂停结束后完成 `system/M07/T00`、`system/M14/T00` 的 E07 依赖、接口、许可、测试和缺口审计（暂停期间只推进 `system/M08/T00` 的增量复核），补齐 `system/M08/T00` 的所有权、锁序、原子发布、内存属性、在线拓扑与跨核预算规则。未核实的接口或传递依赖保留明确缺口；清单生成不代替语义审查。
 2. **按直接依赖推进运行时与多核实现**：按适用审计约束推进 `system/M07/T01–T02` 的 CRT/TLS、授权堆、固定 sysroot 和真实标准库切片，以及 `system/M08/T01–T04` 的通用次核、跨核调度、停止/失效/排空回收和 Pi 5 四核。各自遵守任务验收依赖，同时补 E01/E02/E04 的原生竞争、预算守恒与失败回收证据；Go 的最小机制前置见下节。
 
 E03 性能基线和 E05/E06 真实应用实验暂时移出本阶段，不阻塞上述两项的实现或阶段结案。已有测试结果、失败记录与未覆盖范围保留；正确性、权限、预算和回收的回归检查，以及适用的 Pi 5 实机验证继续执行。实际 std 消费者仍用于接口/依赖审计和标准库切片验收。
@@ -112,10 +112,10 @@ E03 性能基线和 E05/E06 真实应用实验暂时移出本阶段，不阻塞�
 
 1. **当前 checkpoint 合并与推送**：先将 `casxi-system` 与协调库的当前成果和 `main` 集成，复核合并差异、源范围及适用验证，再完成合并推送；保留原有 CAS 与 V 系列记录。合并不授予审计完成、形式化覆盖或目标运行验收，具体提交和验证事实只记录于项目页及历史收据。
 2. **持续审计并交接直接依赖**：M07/T00、M14/T00 的固定配置／传递依赖／许可／接口／全部测试对应仍须逐项完成。M08/T00 已启用本地源范围已关闭，合并新增或修改的实现须复核所有权、锁序、内存序及实际调用组合，不能继承旧输入结论。每条要求指向具体源输入、实现责任与验收；目标尚未实现的已知语义分配给后续 Task，未知来源／配置／接口仍是审计缺口。每个下列实现切片先核实自己的直接未知依赖，再按独立契约推进；其余生态审计并行保留，不用完整清单阻止已具备前置条件的实现，也不用静态／unsafe 清单自动授予并行准入。 每批新进展完成适用验证后先提交并推送，再推进其他目标；推送不改变未完成的验收状态。
-3. **应用入口收敛**：完成 M07/T01 的一般静态 ELF／SDK 入口及固定 sysroot 重建。普通独立消费者经相同权限和服务路径运行，不依赖内核诊断命令或专用测试控制器；入口、TLS、授权堆、I/O 和退出按任务表验收。
+3. **应用入口收敛**：完成 M07/T01 的一般静态 ELF／SDK 入口及固定 sysroot 重建。普通独立消费者经相同权限和服务路径运行，不依赖内核诊断命令或专用测试控制器；入口、TLS、授权堆、I/O 和退出按任务表验收；其验收另依赖受审计暂停约束的 `system/M07/T05` 与常驻拓扑 `system/M15/T00`。
 4. **共享运行时机制收敛**：先比较并复用已有共享组分支的激活准入修复与独立规格：owner 失败统一 InvalidState，保留原始 CPU 范围、两入口错误优先级与完整池帧要求；在接收分支重新验证，再分别推进每核激活表示的全域精化与旧／新兼容。全类型有效池／句柄量化域保留，不继承其他分支收据或以来源绑定替代证明。随后依据下节的 Go 前置，依照 [共享线程组停止提案](../docs/proposals/shared-group-stop.md) 及相应独立实际入口义务，补齐共享线程组故障／取消的实际停止与结算、运行中创建／退出／join、原子比较后等待以及受权 VM 生命周期。将 E01/E02/E04 的适用操作、交错边界、失败路径及源码映射固定为一个验收矩阵；新增诊断 profile 必须关闭其中明确缺口。每次解锁新并发路径前更新对应 T00 审查，完整运行时适配不得沿用固定诊断的隐含前提。
-5. **标准库切片收敛**：通过一般入口运行 M07/T02 的真实 Rust/C/C++ 切片与 M07/T06 的 Go 切片；Go 包含实际分配、集合、文件、时间、goroutine 与服务往返。仅提前实现支持该切片所需的线程／等待／VM／runtime 机制（由 M15/T02–T03 交付），M07/T07–T09 与 M07/T03 的全部语言语义和套件继续按自己的定义交付。
-6. **通用与板级并行收敛**：按 M08/T01–T03 的完整门核对调度、唤醒、预算、停止／撤权、失效确认、引用排空和复用，再将已验负载接到 Pi 5 四核完成 T04。固定映射启动仅覆盖平台前置，必须另有板级应用上下文、迁移／取消及回收负载证据；新共享路径先完成适用 QEMU 验证。
+5. **标准库切片收敛**：通过一般入口运行 M07/T02 的真实 Rust/C/C++ 切片与 M07/T06 的 Go 切片；Go 包含实际分配、集合、文件、时间、goroutine 与服务往返。所需的线程／等待／VM 机制由 M15/T02–T03 完整交付（含其前置 M15/T00–T01），不另设最小版本，M07/T07–T09 与 M07/T03 的全部语言语义和套件继续按自己的定义交付。
+6. **通用与板级并行收敛**：按 M08/T01–T03 的完整门核对调度、唤醒、预算、停止／撤权、失效确认、引用排空和复用，再将已验负载接到 Pi 5 四核完成 T04。固定映射启动仅覆盖平台前置，必须另有板级应用上下文、迁移／取消及回收负载证据；新共享路径先完成适用 QEMU 验证。T04 另依赖 `system/M16/T02` 的温控、复位与看门狗（其前置为 `system/M04/T07`、`system/M16/T07`）。
 
 审计完成不等于所有被审计能力已实现：本阶段需要形成完整、可追溯的要求／缺口关系，不要求提前实现 M10–M14 的全部兼容环境或设备本地 Lean/Lake。完整 E07 的目标执行门保持后续任务归属。本阶段 E01/E02/E04 补的是当前机制的竞争、预算与回收证据；每核额度包、分片锁等候选未采纳时，其性能对照另列 NOT RUN，不把优化变成首次正确实现的前置。E03、E05/E06 继续遵循上文暂缓边界。
 
@@ -160,7 +160,7 @@ M14/T00 按配置矩阵、全部适用模块与共享 PAL、提供库/数据/许
 
 #### Go 切片的最小机制前置
 
-[Go 固定配置审计](../progress/history/system/2026-10-12-go-configuration.md) 已确认，关闭 cgo 或限制 GOMAXPROCS 都不能消除 OS 线程、原子等待与虚拟内存语义。M07/T06 的 goroutine 切片（2026-10-31 从 M07/T02 拆出）因此需要先有 M15/T02–T03 交付的最小内核机制；不能等到全部语言语义完成才开始同进程线程工作。采用以下子顺序，不改变任务的完整关闭条件：
+[Go 固定配置审计](../progress/history/system/2026-10-12-go-configuration.md) 已确认，关闭 cgo 或限制 GOMAXPROCS 都不能消除 OS 线程、原子等待与虚拟内存语义。M07/T06 的 goroutine 切片（2026-10-31 从 M07/T02 拆出）因此依赖 M15/T02–T03 的完整交付（其前置为 M15/T00–T01），不在切片内另做最小机制；也不能等到全部语言语义完成才开始同进程线程工作。采用以下子顺序，不改变任务的完整关闭条件：
 
 1. M07/T01 的一般 ELF／SDK 入口与线程组契约：分开进程地址空间、线程上下文和资源寿命；线程共享受权映射及父账本，各自保留栈、TLS、完整上下文和退出身份。
 2. 由 M15/T02 在同一契约下实现动态线程创建／启动／退出／join、原子比较后登记等待及唤醒、截止／取消和代次保护；保留控制容量。先验证单核，再依 M08/T00–T03 开放跨核与回收，不以不同私有进程代替同地址空间线程。
@@ -182,15 +182,15 @@ Pi 5 测试可按软件门和精确制品自行安排；需要人工接线时先
 
 #### 2026-10-31 审阅补充的推进顺序
 
-依 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md) 补充。本节不改变 ADR-0013 决定的 system/M20 优先级与生态审计暂停范围，也不改变上文各项的关闭条件；它给出新增任务与已可开工任务的排期顺序：
+依 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md) 补充。本节不改变 ADR-0013 决定的 system/M20 优先级与生态审计暂停范围。上文第 3、6 项所涉任务的依赖已按任务表改接（`system/M07/T01` 改依赖 `system/M07/T05`、`system/M15/T00`，`system/M08/T04` 新增 `system/M16/T02`），关闭条件以任务表为准。下列第 4 项受审计暂停约束，其余不依赖 `system/M07/T05`、`system/M14/T08` 的任务不等待第 4 项：
 
 1. `system/V07/T00`–`system/V07/T03`：在 main 上恢复 required 与 feature 门，并建立合并纪律，避免已证明范围与源码继续漂移。
-2. `system/M15/T00` 常驻 root 与统一分派；`system/M09/T01` 与 `system/M09/T00` 并行推进。
+2. `system/M15/T00` 常驻 root 与统一分派；`system/M09/T01` 与 `system/M09/T00` 并行推进；`system/M04/T07` 结束 R01（前置均已完成）。
 3. `system/M15/T01`–`system/M15/T03`：可配置容量、原生等待与受权 VM。
-4. ADR-0013 决策 6 的暂停结束后（或负责人决定提前时），首先推进有界配置冻结 `system/M07/T05`、`system/M14/T08`，随后 `system/M07/T01` 一般应用入口与 `system/M09/T04` 串口 CAS，交付 R03 的 System 侧闭环。
-5. `system/M04/T07` 结束 R01；`system/M17/T00` CI 与 `system/M17/T03` 固定工具链，并恢复 Pi 5 实机回归。
+4. ADR-0013 决策 6 的暂停结束后（或负责人按新的 ADR 决定提前时），首先推进有界配置冻结 `system/M07/T05`、`system/M14/T08`，随后 `system/M07/T01` 一般应用入口与 `system/M09/T04` 串口 CAS，交付 R03 的 System 侧闭环。
+5. `system/M17/T00` CI 与 `system/M17/T03` 固定工具链，并恢复 Pi 5 实机回归。
 6. `system/M07/T06` Go 切片（需 `system/M07/T01` 与 `system/M15/T02`–`system/M15/T03`）；`system/M15/T04` 与 `system/M07/T07` 并行推进。
-7. `system/M16/T00` DMA 与 `system/M16/T07` RP1 总线管理域 → `system/M16/T03`–`system/M16/T04` → `system/M09/T06` 设备接入（R04 的 System 侧）；`system/M16/T02` 在 `system/M08/T04` 的板级负载之前完成，`system/M16/T08` 在其后。
+7. `system/M16/T00` DMA 与 `system/M16/T07` RP1 总线管理域 → `system/M16/T01` 固件 mailbox → `system/M16/T03`–`system/M16/T04` → `system/M09/T06` 设备接入（R04 的 System 侧）；`system/M16/T02` 在 `system/M08/T04` 的板级负载之前完成，`system/M16/T08` 在其后。
 
 排期变化不授予任何 PASS；各任务按自身依赖与验收条件关闭。
 
@@ -264,11 +264,11 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 | system/M07/T02 | 标准库可运行切片 | `system/M07/T01`、`system/M06/T01`、`system/M06/T02` | 真实 Rust std 集合/输出/文件/时间、C 分配/数学/格式化/文件、C++ 容器/析构可运行切片；真实服务往返，切片限制不关闭完整目标。Go 切片见 `system/M07/T06`。 |
 | system/M07/T03 | 完整常用语义与上游套件汇总门 | `system/M07/T00`、`system/M07/T06`、`system/M07/T07`、`system/M07/T08`、`system/M07/T09`、`system/M05/T05` | 汇总 T06–T09 的语言语义，交付 Rust/C/C++/Go 上游测试及实际第三方源码移植，FFI/OOM/权限/故障/重复回收；需要进程、信号、网络或 shell 的上游测试归 `system/M10/T03`，不在本任务重复。 |
 | system/M07/T04 | 真实 std UI/CAS 集成 | `system/M07/T07`、`system/M09/T03`、`system/M09/T04`、`system/M04/T05` | 同一普通 Rust std CAS/UI 在 QEMU 和 Pi 5 运行、版本化服务/取消/隔离/回收；数学组件自验，真实界面联合验收，主机预览不替代设备。CAS binary64 逐位夹具（IF-21 第 8 项）在 QEMU 与 Pi 5 分别运行并分列记录。 |
-| system/M07/T05 | 入口与初始 sysroot 配置冻结 | `system/M05/T09` | 只覆盖 CRT、静态入口、初始 newlib、`aarch64-casxi-initial` target 与 C/C++/Rust sysroot 构建链：版本、来源、许可、接口与正反测试全部对应，范围内无 AUDIT_OPEN，可按 SPECIFIED_NOT_RUN 交接；宿主工具与目标产物分开。结论计入 T00 的对应条目，不关闭 T00；是 T00 审计的有界子集，同受 ADR-0013 决策 6 的暂停约束，提前启动由负责人决定。 |
+| system/M07/T05 | 入口与初始 sysroot 配置冻结 | `system/M05/T09` | 只覆盖 CRT、静态入口、初始 newlib、`aarch64-casxi-initial` target 与 C/C++/Rust sysroot 构建链：版本、来源、许可、接口与正反测试全部对应，范围内无 AUDIT_OPEN，可按 SPECIFIED_NOT_RUN 交接；宿主工具与目标产物分开。结论计入 T00 的对应条目，不关闭 T00；是 T00 审计的有界子集，同受 ADR-0013 决策 6 的暂停约束，提前启动由负责人决定并记入新的 ADR。 |
 | system/M07/T06 | Go 原生目标与 goroutine 切片 | `system/M07/T01`、`system/M15/T02`、`system/M15/T03`、`system/M06/T01`、`system/M06/T02` | 固定 GOOS=casxi 首个配置（CGO_ENABLED=0）的入口、栈与 sysroot；真实分配、集合、文件、时间、goroutine 与服务往返；时间与熵按确定的可用或失败契约。切片不关闭 T09 或完整 Go 标准库。 |
 | system/M07/T07 | 原生多线程运行时 | `system/M07/T02`、`system/M15/T02` | C pthread、Rust `std::thread`、C++ `std::thread` 的创建/join/互斥/条件变量；原子后端（compiler-rt/libatomic 与 outline atomics）；每线程栈/静态 TLS 模型（local-exec、initial-exec）/errno/析构；新线程与 C11 线程的默认浮点环境，FFI 与运行时返回前恢复浮点环境（IF-21 第 2、4 项）；上游线程与原子子集测试，QEMU 与 Pi 5 分列。 |
 | system/M07/T08 | glibc 原生配置 | `system/M07/T07`、`system/M15/T03` | 按 [ADR-0009](../docs/decisions/0009-native-runtime-providers.md) 交付 glibc Casxi sysdeps、NPTL 与 rtld 的静态和动态 TLS 基础，含新线程上动态 TLS 模型（general/local-dynamic、TLSDESC）的分配与回收；规定与初始 newlib sysroot 并存和选择的规则；glibc 自带测试子集。不改动已验 newlib 切片的范围。 |
-| system/M07/T09 | C++ 异常与 I/O、Go 完整运行时 | `system/M07/T06`、`system/M07/T07`、`system/M15/T04` | libunwind/libc++abi 异常、RTTI 与展开表，C++ iostream/文件流 I/O；Go G/M/P、GC、栈增长、异步抢占、netpoll 与 cgo；各自上游套件子集。 |
+| system/M07/T09 | C++ 异常与 I/O、Go 完整运行时 | `system/M07/T06`、`system/M07/T07`、`system/M15/T04`、`system/M16/T05` | libunwind/libc++abi 异常、RTTI 与展开表，C++ iostream/文件流 I/O；Go G/M/P、GC、栈增长、异步抢占、netpoll 与 cgo，Go 运行时经 `system/M16/T05` 的统一熵与挂钟接口接入；各自上游套件子集。 |
 
 ### system/M08 多核系统与并行作业
 
@@ -278,7 +278,7 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 | --- | --- | --- | --- |
 | system/M08/T00 | 状态与同步契约 | — | 现有与新增状态逐项标注 per-CPU/线程/进程/共享、所有权/锁序/原子发布/内存属性/在线拓扑及预算；审计单核 unsafe 假设，本核关 IRQ 不代替跨核同步。 |
 | system/M08/T01 | 通用多核启动 | `system/M08/T00`、`system/M05/T02` | QEMU 1/2/4 vCPU，独立入口/启动栈、共享初始化仅一次、每核 IRQ/计时/当前任务/idle 与有界启动失败；开放共享访问前核实缓存契约。 |
-| system/M08/T02 | 跨核调度与总预算 | `system/M08/T01`、`system/M05/T08` | 线程唯一运行归属、分派/迁移/IPI/跨核唤醒、整数/TLS/FP/SIMD/地址空间（迁移中保存 FPCR/FPSR，IF-21 第 3 项）、IPC/取消竞争与累计总账；控制/后台有进展。 |
+| system/M08/T02 | 跨核调度与总预算 | `system/M08/T01`、`system/M05/T08` | 线程唯一运行归属、分派/迁移/IPI/跨核唤醒、整数/TLS/FP/SIMD/地址空间（迁移中保存 FPCR/FPSR，IF-21 第 3 项；变更合入后在 QEMU 与 Pi 5 重跑 CAS binary64 逐位夹具并分列记录，第 8 项，夹具未交付时记 NOT RUN）、IPC/取消竞争与累计总账；控制/后台有进展。 |
 | system/M08/T03 | 跨核失效与安全回收 | `system/M08/T02`、`system/M05/T07` | TLB shootdown/ASID 复用、撤权/退出及页/对象/栈回收等全部相关核确认和引用排空；失败/超时不冒充成功，此门前仅允许固定映射探针。 |
 | system/M08/T04 | Pi 5 四核平台 | `system/M08/T03`、`system/M04/T05`、`system/M16/T02` | 实际固件四核启动、共享缓存/内存属性、IPI/每核计时及负载回归；共享调度 profile 须能与 Pi 5 BSP 一同构建；板级启动协议独立核对，不继承单核探针或 QEMU 结果。 |
 | system/M08/T05 | 有界并行 Job 服务 | `system/M08/T03`、`system/M09/T01`、`system/M07/T07` | 输入快照、worker/队列/粒度/背压、父 Job 累计预算、嵌套库并行额度、跨核取消/超时/死亡/唯一合并提交与安全回收；不改变 worker 线程的浮点环境（IF-21 第 9 项）；主机/单核契约不代替真实并行。 |
@@ -295,7 +295,7 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 | system/M09/T01 | Job 与运行时 PAL | `system/M06/T01`、`system/M06/T02`、`system/M05/T08` | 源码/依赖快照、会话标准流、诊断/产物、唯一终态、停止与总预算；输出洪泛有界、确认/停算/回收分测，非协作 FFI/OOM 以进程故障域恢复，流式设备数据与普通结果分开。 |
 | system/M09/T02 | 图形与输入桥接 | `system/M09/T00`、`system/M09/T01`、`system/M07/T02` | 受限 surface/裁剪/提交/销毁、图片/字体、焦点代次/语义命令、分屏/撤销/剪贴板；版本化交互合并/批量结果/有界排版，视图关闭与 Job 生命周期解耦；真实显示与输入设备接入见 `system/M09/T06`。 |
 | system/M09/T03 | 真实服务与界面闭环 | `system/M09/T02`、`system/M09/T05`、`system/M09/T06` | EL0 客户经 SVC/IPC 文件→文档→Job→结果/视图→保存；主机契约、QEMU 边界、真实 UI/设备分列，长计算输入/呈现/取消时延共同验收。 |
-| system/M09/T04 | 串口 CAS 作业闭环（R03） | `system/M09/T01`、`system/M07/T01`、`system/M07/T02`、`system/M06/T02`、`system/M15/T00`、`system/M15/T03`、`system/M04/T05` | 按 [submodule 规则](../docs/governance/submodules.md) 锁定 casxi-cas 精确提交；同一组 R02 算例在主机、QEMU、Pi 5 上逐项一致并分列记录；串口经 EL0 会话流路由，不经内核诊断命令；Job 总预算、协作取消、超限强杀与重复 N 次求值后内存和句柄回到基线；按 R02 资源画像冻结堆、镜像与 bundle 容量，超出原生镜像窗口或 bundle 上限时在本任务内放宽并回归装载校验（与 `system/M15/T07` 的持久卷装载分开）；对 CAS 可执行文件反汇编，确认 `f64::mul_add` 降为融合乘加、无 `fma` 符号引用且可复现路径无 libm 调用（IF-21 第 5、6 项）；不要求 GUI。 |
+| system/M09/T04 | 串口 CAS 作业闭环（R03） | `system/M09/T01`、`system/M07/T01`、`system/M07/T02`、`system/M06/T02`、`system/M15/T00`、`system/M15/T03`、`system/M04/T05` | 按 [submodule 规则](../docs/governance/submodules.md) 锁定 casxi-cas 精确提交；同一组 R02 算例在主机、QEMU、Pi 5 上逐项一致并分列记录；串口经 EL0 会话流路由，不经内核诊断命令；Job 总预算、协作取消、超限强杀与重复 N 次求值后内存和句柄回到基线；按 R02 资源画像冻结堆、镜像与 bundle 容量，超出原生镜像窗口或 bundle 上限时在本任务内放宽并回归装载校验（与 `system/M15/T07` 的持久卷装载分开）；对 CAS 可执行文件反汇编，确认 `f64::mul_add` 降为融合乘加、`f64::sqrt` 降为 FSQRT、无 `fma`/`sqrt` 库符号引用且可复现路径无 libm 调用（IF-21 第 5、6 项）；不要求 GUI。 |
 | system/M09/T05 | 应用登记、服务发现与生命周期 | `system/M09/T01`、`system/M09/T02`、`system/M06/T00`、`system/M15/T00` | IF-11 的应用描述解析与拒绝（未知主版本、超出能力）、服务名册与 epoch、激活/失焦/暂停/恢复/关闭对 Job 和视图的处置；GUI 持有只能停止本会话的受限 capability，supervisor 控制端点有预留容量；输出洪泛与服务失效时的停止时延和终态；为 IF-17 预留统一的服务入口策略检查点。 |
 | system/M09/T06 | 显示与输入设备接入 | `system/M09/T02`、`system/M16/T03`、`system/M16/T04` | QEMU 显示/输入设备与 Pi 5 开发显示、USB HID 分别接入 surface、焦点与输入流；驱动死亡后 surface 与焦点代次重建，撤权后旧映射不可访问；产品屏幕和键盘按 IF-04/IF-05 选型后另验。 |
 
@@ -305,7 +305,7 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
-| system/M10/T00 | POSIX/GNU 进程与文件语义 | `system/M07/T08`、`system/M06/T01`、`system/M15/T03`、`system/M15/T04` | 按已冻结全量矩阵实现路径/链接/权限、创建/exec/wait/信号、mmap、线程/同步、locale/时间等；信号投递与返回保存 FP 状态（IF-21 第 3 项）；机制在 EL1、语义在受权 EL0 服务，标准/上游正反向测试。 |
+| system/M10/T00 | POSIX/GNU 进程与文件语义 | `system/M07/T08`、`system/M06/T01`、`system/M15/T03`、`system/M15/T04` | 按已冻结全量矩阵实现路径/链接/权限、创建/exec/wait/信号、mmap、线程/同步、locale/时间等；信号投递与返回保存 FP 状态（IF-21 第 3 项），变更合入后在 QEMU 与 Pi 5 重跑 CAS binary64 逐位夹具（第 8 项，夹具未交付时记 NOT RUN）；机制在 EL1、语义在受权 EL0 服务，标准/上游正反向测试。 |
 | system/M10/T01 | 终端、shell 与基础工具 | `system/M10/T00`、`system/M06/T02` | 真实终端/PTY、交互 shell、管道/重定向/环境/路径、退出码/信号/作业控制、脚本与构建命令，GNU 扩展按基线验证。 |
 | system/M10/T02 | Linux syscall 与二进制兼容 | `system/M10/T00`、`system/M11/T01`、`system/M12/T00` | AArch64 Linux UAPI/syscall 编号/参数/错误、ELF/libc/符号版本、futex/事件/内存/进程/信号/文件/网络；未经修改或重新编译的静态和动态程序、故障/权限/回收，原生移植另记。 |
 | system/M10/T03 | 完整 POSIX/GNU 兼容矩阵 | `system/M10/T01`、`system/M11/T01`、`system/M12/T02`、`system/M07/T09` | 包括网络与 dlfcn 接口的全部固定标准/扩展清单与上游测试逐项通过；含 `system/M07/T03` 中需要进程、信号、网络或 shell 的上游测试；差异和缺口公开，不以一个可运行程序代表完整兼容。 |
@@ -354,7 +354,7 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 | system/M14/T05 | Lean/Lake 完整工程 | `system/M14/T04`、`system/M10/T01`、`system/M10/T04`、`system/M11/T01`、`system/M12/T02`、`system/M15/T07` | 原生路径的固定本地工程构建、C 编译/链接、运行/检查、库导入/共享库/动态插件、shell/子进程、网络依赖/缓存/离线重建；未修改 Linux 路径见 `system/M14/T09`。 |
 | system/M14/T06 | 稳定 ABI 与服务基线 | `system/M14/T03`、`system/M14/T04`、`system/M07/T04`、`system/M07/T03` | 真实 Python 和 PF-C→PF-R 加 PF-K 至少各一组走 EL0/SVC/PAL，适用 std/源码移植/UI/CAS 路径通过且必需缺依赖落实；发布精确 ABI/协议/支持范围，窄声明不覆盖未验环境或 Pi 5。 |
 | system/M14/T07 | 完整平台联合验收 | `system/M14/T00`、`system/M14/T05`、`system/M14/T06`、`system/M14/T09`、`system/M07`、`system/M08`、`system/M09`、`system/M10`、`system/M11`、`system/M12`、`system/M13`、`system/M06`、`system/M15`、`system/M16`、`system/M18` | 真实 CAS/绘图/所选 FFI、完整兼容矩阵、Python/证明/Lean/桌面、故障恢复、持久化与版本组合全部适用门通过；热点优化按 Rust/内建函数/汇编差分+ABI+抢占/迁移+Pi 5 微基准及完整负载准入；整机热/电源/能耗与 R05/R06 联验。 |
-| system/M14/T08 | 首个目标垂直样例的引擎配置冻结 | `system/M07/T05` | 为 T01–T02 的首个 Python 与 Lean 垂直样例固定引擎、版本、配置、所需模块与 PAL 接口，范围内无 AUDIT_OPEN；结论计入 T00 的对应条目，不关闭 T00；是 T00 审计的有界子集，同受 ADR-0013 决策 6 的暂停约束，提前启动由负责人决定。 |
+| system/M14/T08 | 首个目标垂直样例的引擎配置冻结 | `system/M07/T05` | 为 T01–T02 的首个 Python 与 Lean 垂直样例固定引擎、版本、配置、所需模块与 PAL 接口，范围内无 AUDIT_OPEN；结论计入 T00 的对应条目，不关闭 T00；是 T00 审计的有界子集，同受 ADR-0013 决策 6 的暂停约束，提前启动由负责人决定并记入新的 ADR。 |
 | system/M14/T09 | Lean/Lake 未修改 Linux 路径 | `system/M14/T05`、`system/M10/T02` | 未修改的 Linux 版 Lean/Lake 工具链经兼容层构建、运行和检查同一工程，与原生路径分别验收。 |
 
 ### system/M15 通用内核机制与常驻系统
@@ -367,9 +367,9 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 | system/M15/T01 | 可配置容量与内核元数据配额 | `system/M15/T00` | 声明配置下至少 64 个进程、256 个线程及相应 endpoint/notification/authority；ASID 代次翻转或等效复用方案；创建对象时按调用域收取元数据、页与队列配额；每进程统一的 capability 命名空间；OOM 保留量回归，失败原子性保持。 |
 | system/M15/T02 | 动态线程与原生等待 | `system/M15/T01`、`system/M05/T05` | 运行中创建线程、用户提供或受权分配的栈、栈槽复用、单线程回收与 exit_group；原生 futex 式比较后登记等待与唤醒，多等待者与多对象等待（wait set）；不丢唤醒、迟到取消、代次竞争与控制容量；新线程默认浮点环境（IF-21 第 2、4 项）；本任务验收单核，跨核动态创建/退出/join 与栈槽回收在 `system/M08/T07` 验收。 |
 | system/M15/T03 | 受权虚拟内存与撤权联动 | `system/M15/T01`、`system/M05/T07` | EL0 可申请的内存对象与 reserve/commit/decommit/mprotect，任意 VA 范围、多线程地址空间与 MB 级堆；撤权分 pending/completed，解除映射、TLBI 与引用排空后才报告 completed；任意长度的 copyin/copyout 与字符串/iovec，启用 PAN；失败保留与重试；本任务验收单核，跨核 shootdown 下的 completed 语义在 `system/M08/T07` 验收。 |
-| system/M15/T04 | 用户异常投递与异步上调 | `system/M15/T02` | 可恢复的用户 fault handler、异步上调通道与线程中断，供信号、Go 异步抢占与运行时使用；投递与返回保存完整上下文，含 FPCR/FPSR 与向量寄存器（IF-21 第 3 项）；洪泛有界，故障进程仍可强杀。 |
+| system/M15/T04 | 用户异常投递与异步上调 | `system/M15/T02` | 可恢复的用户 fault handler、异步上调通道与线程中断，供信号、Go 异步抢占与运行时使用；投递与返回保存完整上下文，含 FPCR/FPSR 与向量寄存器（IF-21 第 3 项），变更合入后在 QEMU 与 Pi 5 重跑 CAS binary64 逐位夹具（第 8 项，夹具未交付时记 NOT RUN）；洪泛有界，故障进程仍可强杀。 |
 | system/M15/T05 | 应急栈与内核栈最坏界 | `system/M15/T00` | 对全部 EL1 入口（启动、SVC、IRQ、FIQ、SError）按实际调用图与间接调用目标集给出栈深度上界，与链接时栈尺寸断言绑定；不依赖损坏任务栈的应急诊断入口，故意溢出时进入应急栈并报告、隔离；栈界检查作为 `cargo xtask check` 的必经步骤。 |
-| system/M15/T06 | 集成产品镜像与发布 profile | `system/M15/T00`、`system/M08/T04`、`system/M16/T00` | 解除 SMP 与设备交接/DMA/存储 profile 的编译期互斥，形成单一 cache-on 镜像，在 QEMU 4 vCPU 与 Pi 5 四核上重跑 M05/M06 回归；发布 profile 剔除串口自测与故意故障探针，ELF 检查确认相应符号不存在；该 profile 作为 `system/V04/T03` 的发布声明配置，并在其上重跑 `system/V04/T04` 的特权可达清单检查。 |
+| system/M15/T06 | 集成产品镜像与发布 profile | `system/M15/T00`、`system/M08/T04`、`system/M16/T00`、`system/V04/T04` | 解除 SMP 与设备交接/DMA/存储 profile 的编译期互斥，形成单一 cache-on 镜像，在 QEMU 4 vCPU 与 Pi 5 四核上重跑 M05/M06 回归；发布 profile 剔除串口自测与故意故障探针，ELF 检查确认相应符号不存在；该 profile 作为 `system/V04/T03` 的发布声明配置，并在其上重跑 `system/V04/T04` 的特权可达清单检查。 |
 | system/M15/T07 | 从持久卷装载经校验的大型映像 | `system/M15/T00`、`system/M18/T00` | 突破内核内嵌镜像与只读 bundle 的容量上限，从持久卷装载由受信调用方给定摘要的静态 ELF；摘要不符、损坏与截断拒绝；W^X 与代码发布。签名、防回滚与 manifest 权限由 `system/M18/T02` 覆盖本路径。 |
 
 ### system/M16 Pi 5 设备平台与 DMA
@@ -383,8 +383,8 @@ Pi 5 产品外设与 DMA。按 [微内核契约](../docs/architecture/microkerne
 | system/M16/T02 | 温控安全、复位、关机与看门狗 | `system/M04/T07`、`system/M16/T07` | 温度来源与采样（经固件 mailbox 读取时另依赖 `system/M16/T01`）；风扇 PWM（写明占用的 RP1 PWM 通道，`system/M16/T06` 复用而不另建驱动）与转速驱动在 EL0，接管前与驱动死亡后保持安全转速；PSCI SYSTEM_RESET/SYSTEM_OFF 作为受权 EL1 调用，由 power-ready 协议触发；硬件看门狗由 supervisor 喂狗并在挂死时复位。 |
 | system/M16/T03 | USB host 与 HID | `system/M16/T00`、`system/M16/T07` | RP1 xHCI 驱动、USB 栈与 HID 类驱动在 EL0；枚举与热插拔、按下/释放/重复/修饰键/去抖（IF-04）；洪泛、驱动死亡与在途传输撤销。 |
 | system/M16/T04 | 开发显示输出与 QEMU 显示/输入设备 | `system/M16/T00`、`system/M16/T01` | Pi 5 开发显示（固件帧缓冲或 HDMI）与 QEMU 显示/输入设备驱动在 EL0；surface 分配、提交与 fence 完成寿命；驱动死亡后重建，撤权后旧映射不可访问；三次冷启动。产品显示控制器按 IF-05 选型后另立任务。 |
-| system/M16/T05 | 熵源与 RTC 挂钟服务 | `system/M06/T02`、`system/M16/T01` | 按实际 DTB 确认硬件 RNG 与 RTC 来源；熵源健康测试与不可用报告；为 Rust std 与 libc 替换现有失败补丁并提供统一的熵与挂钟接口，CPython 与 Go 在 `system/M14/T02`、`system/M07/T06` 中按同一接口接入并验收；挂钟写权限只给受信服务；无备用电源时状态明确为未知。 |
-| system/M16/T06 | RP1 外设总线与通用 GPIO 服务 | `system/M16/T07` | 通用 pinmux/GPIO 服务替换固定回环；I²C/SPI/PWM/RP1 UART 驱动在 EL0；逐设备授权与撤权、停止后引脚安全状态、总线挂死恢复。R04/R05 器件选型后启动。 |
+| system/M16/T05 | 熵源与 RTC 挂钟服务 | `system/M06/T02`、`system/M16/T01` | 按实际 DTB 确认硬件 RNG 与 RTC 来源；熵源健康测试与不可用报告；为 Rust std 与 libc 替换现有失败补丁并提供统一的熵与挂钟接口，CPython 与 Go 经同一接口的接入分别在 `system/M14/T03`、`system/M07/T09` 验收，`system/M07/T06`、`system/M14/T02` 可先按确定的失败契约运行；挂钟写权限只给受信服务；无备用电源时状态明确为未知。 |
+| system/M16/T06 | RP1 外设总线与通用 GPIO 服务 | `system/M16/T07`、`system/M16/T02` | 通用 pinmux/GPIO 服务替换固定回环；I²C/SPI/RP1 UART 驱动在 EL0，PWM 复用 `system/M16/T02` 的驱动并扩展到其余通道；逐设备授权与撤权、停止后引脚安全状态、总线挂死恢复。R04/R05 器件选型后启动。 |
 | system/M16/T07 | RP1/PCIe 总线管理域 | `system/M06/T03`、`system/M05/T10` | 受信 EL0 域解复用 RP1 共享中断（MSI-X 路径需 bus mastering 与入站窗口，归 `system/M16/T00` 授权后另验）、仲裁时钟与复位、管理 PCIe 父节点；子驱动只获得本设备的寄存器页与中断，高吞吐设备改为直接映射寄存器而不是逐次陷入的 IO 代理；记录同页多设备时的授权粒度与影响范围。 |
 | system/M16/T08 | 热与功耗策略 | `system/M16/T02`、`system/M08/T04`、`system/M08/T05`、`system/M09/T01` | 过热时拒绝新 Job 或降低并行度；CPU idle 进入（EL1）与经 mailbox 的频率策略，空闲功耗基线；四核持续负载下的温度与降频记录。 |
 
@@ -394,14 +394,14 @@ Pi 5 产品外设与 DMA。按 [微内核契约](../docs/architecture/microkerne
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
-| system/M17/T00 | CI 与远端保护 | — | 自托管 runner 运行 `cargo xtask check` 与形式化门；main 分支保护；精确候选的 CI 收据、远端拒绝样例与保护回读；`system/V07/T05` 复用这套设施。 |
-| system/M17/T01 | QEMU 全量回归与 feature 矩阵 | `system/M20/T02`、`system/M20/T03`、`system/M17/T00` | 聚合运行全部 QEMU 套件的入口与镜像矩阵；按构建 profile 的编译与 lint，feature 矩阵接入 `system/M17/T00` 的 CI；unsafe 与 kernel-state 清单漂移检查成为必经步骤，人为制造漂移时检查失败。 |
+| system/M17/T00 | CI 与远端保护 | — | 自托管 runner 运行 `cargo xtask check`，并提供形式化门可用的 runner；main 分支保护；普通检查的精确候选 CI 收据、远端拒绝样例与保护回读；形式化门的 CI 收据与远端准入由 `system/V07/T05` 验收。 |
+| system/M17/T01 | QEMU 全量回归与 feature 矩阵 | `system/M20/T02`、`system/M20/T03`、`system/M17/T00` | 聚合运行全部 QEMU 套件的入口与镜像矩阵；按构建 profile 的编译与 lint，feature 矩阵接入 `system/M17/T00` 的 CI；unsafe、kernel-state、栈与 ELF 清单检查改写为 Rust 并成为必经步骤，人为制造漂移时检查失败。 |
 | system/M17/T02 | Pi 5 HIL 自动化 | `system/M20/T04` | 继电器上电、TFTP 发布、串口采集、断电与收据全部入库；一次无人值守流程完成三次冷启动，失败时保证断电。 |
 | system/M17/T03 | 固定工具链与可复现内核镜像 | — | 工具链固定到精确版本与组件，与 CRT 构建和 `system/V04/T00` 的要求一致；构建不依赖 Git 忽略目录中的隐式状态；两个干净环境从同一提交构建出相同的 QEMU 与 Pi 5 镜像摘要；故意改动工具链时检查失败。 |
 | system/M17/T04 | 覆盖率、模糊与长时压力 | `system/M20/T02` | 主机测试的行与分支覆盖报告及按模块下限；EL1 不可信输入入口（ELF/段校验、bundle 目录、ABI 解码、FDT、VirtIO/SDHCI 守卫）的模糊或属性测试，语料入库；只编入固件二进制的 EL1 纯逻辑下沉到可主机测试的库；QEMU 1/2/4 核长时压力后资源计数归零；注入的越界缺陷能被发现。 |
 | system/M17/T05 | PERF-01 Pi 5 基线与版本化预算 | `system/M05/T11`、`system/M04/T05` | 按 [微内核契约](../docs/architecture/microkernel.md) 的测量字段实测同核 call/reply/往返及复制与共享两条路径；先测同一实现的自然波动，再冻结阈值并写入版本化预算；故意变慢的样例被检出。 |
-| system/M17/T06 | 已知失败基线恢复 | `system/V07/T01` | 查明 `system/M01` 宿主时间派生模式失败的根因并在原 TCG 配置下回归；完整主机测试（Python 或 `system/M20/T02` 改写后的 Rust 版本）恢复通过，其中 feature-gate 登记错误随 `system/V07/T01` 关闭，或改为经负责人批准的精确 fail-closed 断言；在此之前检查收据逐项列出已知失败，新失败不得被掩盖。 |
-| system/M17/T07 | 构建链 Rust 化（候选） | `system/M20/T01` | 是否执行由负责人按 ADR-0013 决策 1 另行评估；执行时把 `bootbundle.py`、镜像构建脚本与 `build.rs` 中的 Python 调用改为 Rust，用户映像与固件构建不调用 Python，与 Python 版本产出的 bundle 和布局逐字节一致。 |
+| system/M17/T06 | 已知失败基线恢复 | `system/V07/T02` | 查明 `system/M01` 宿主时间派生模式失败的根因并在原 TCG 配置下回归；完整主机测试（Python 或 `system/M20/T02` 改写后的 Rust 版本）恢复通过，其中 feature-gate 测试错误随 `system/V07/T02`（准入 adapter 与迁移基线）关闭，或改为经负责人批准的精确 fail-closed 断言；在此之前检查收据逐项列出已知失败，新失败不得被掩盖。 |
+| system/M17/T07 | 构建链 Rust 化（候选） | `system/M20/T01` | 是否执行由负责人按 ADR-0013 决策 1 另行评估；执行时把 `bootbundle.py`、镜像构建脚本与 `build.rs` 中的 Python 调用改为 Rust，用户映像与固件构建不调用 Python，与 Python 版本产出的 bundle 和布局逐字节一致。负责人决定不执行时，以记录该结论的 ADR 为依据从计划移除本任务并在迁移对照登记；M17 的关闭不等待未获执行决定的本任务。 |
 
 ### system/M18 持久化、包与更新安全
 
@@ -417,7 +417,7 @@ M06 已交付的有界快照与 A/B 映像选择之外的持久化与更新安�
 
 ### system/M19 主机集成、交换与采集
 
-CAP-15–17 与 CAP-20 的 System 侧后期责任。任务在对应组件或产品工作启动时按此处定义展开，不预建组件仓库或 Project。
+CAP-15–17 与 CAP-20 的 System 侧责任。T00 随 R04 推进；其余任务在对应组件或产品工作启动时按此处定义展开，不预建组件仓库或 Project。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
@@ -428,24 +428,24 @@ CAP-15–17 与 CAP-20 的 System 侧后期责任。任务在对应组件或产�
 
 ### system/M20 测试体系 Rust 化
 
-测试工具改写为 Rust，见 [ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md)：主机测试、QEMU／Pi 5 套件与记录校验器；在被测 CPython 内运行的夹具保留 Python 并由 Rust 驱动；每个替换先与 Python 版本双跑一致；旧工具归档。阶段 2–4 期间 M07/T00、M14/T00 的生态审计暂停，有界配置冻结任务 `system/M07/T05`、`system/M14/T08` 同受此暂停约束；2026-10-31 的删除顺序与白名单修订见 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md)。
+测试工具改写为 Rust，见 [ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md)：主机测试、QEMU／Pi 5 套件与记录校验器；在被测 CPython 内运行的夹具保留 Python 并由 Rust 驱动；每个替换先与 Python 版本双跑一致；旧工具归档。阶段 2–4 期间 M07/T00、M14/T00 的生态审计暂停，有界配置冻结任务 `system/M07/T05`、`system/M14/T08` 同受此暂停约束；2026-10-31 的删除顺序、T03 校验器数量表述与白名单修订见 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md)。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
 | system/M20/T00 | 决定与约定 | — | ADR 与编号落地；casxi-system 测试约定改为 Rust 布局、类别、依赖登记与 vendoring 规则；文档约定的 tests／suites／verifier 字段与 `xtask docs check` 接受 Rust 路径并标注过渡期 Python；迁移映射新增 `rewritten` 状态。 |
 | system/M20/T01 | 工具 crate 与 QEMU 核心试点 | `system/M20/T00` | 开发用库 crate（qemu／receipt／report／digest）与首批入库依赖；`uart_service` 套件与主机测试的 Rust 版本在同一 ELF 上与 Python 版本收据逐字段一致；`cargo xtask check` 运行 Rust 集成测试。 |
 | system/M20/T02 | 套件与主机测试替换 | `system/M20/T01` | 按导入链自底向上替换 QEMU 套件核心与全部主机测试；每批双跑一致后删除 Python 并记 `rewritten`；功能文档的 tests／suites 指向 Rust。仍被 Pi 5 运行器导入闭包使用的 Python 模块由 T04 完成后删除，其余全部删除即可关闭本任务。 |
-| system/M20/T03 | 归档与校验器 | `system/M20/T01` | archive（tar／gz／xz／bz2／zip）、toml、pyscan 模块；全部记录校验器（清单以 casxi-system 迁移映射为准）及 unsafe、kernel-state、栈与 ELF 清单检查按归档依赖顺序改写，每个在固定归档上与 Python 版本的摘要、分类、计数逐项一致；记录 README 的 verifier 指向 Rust。 |
+| system/M20/T03 | 归档与校验器 | `system/M20/T01` | archive（tar／gz／xz／bz2／zip）、toml、pyscan 模块；全部记录校验器（清单以 casxi-system 迁移映射为准）按归档依赖顺序改写，每个在固定归档上与 Python 版本的摘要、分类、计数逐项一致；记录 README 的 verifier 指向 Rust。 |
 | system/M20/T04 | Pi 5 与夹具驱动 | `system/M20/T01` | serial 模块与 pi5 套件；`tests/runtime` 的宿主侧驱动改 Rust，解释器内夹具保留；完成后删除 T02 留下的 Pi 5 导入闭包；实机结果分列记录。 |
 | system/M20/T05 | 归档与验收 | `system/M20/T02`、`system/M20/T03`、`system/M20/T04` | 剩余 Python 以注解标签固定并移出主线，`docs/archived-tools.md` 记标签与清单；按 ADR-0013 决策 1 明确列出不属本改写范围、继续在固定宿主运行的构建链脚本（`bootbundle.py` 等，候选去向见 `system/M17/T07`）与形式化门工具白名单及其测试去向；`cargo xtask check` 除解释器内夹具与白名单工具外不调用 Python。 |
 
 ## 形式化验证任务定义
 
-V00–V09 分别验收，每个里程碑的任务从 T00 编号；现有 52 项形式化任务。首批 27 项保留原编号，新增 V03/T06、V05/T00–T02 及 V06/T00–T03；2026-10-31 新增 V01/T06、V02/T05–T09、V04/T04–T05、V07/T00–T05、V08/T00–T01 与 V09/T00（见 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md)）；依赖保留具体源码与功能前提。临时合并历史中的 V00/T06–T26 不重新分配。
+V00–V09 分别验收，每个里程碑的任务从 T00 编号；现有 53 项形式化任务。首批 27 项保留原编号，新增 V03/T06、V05/T00–T02 及 V06/T00–T03；2026-10-31 新增 V01/T06、V02/T05–T10、V04/T04–T05、V07/T00–T05、V08/T00–T01 与 V09/T00（见 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md)）；依赖保留具体源码与功能前提。临时合并历史中的 V00/T06–T26 不重新分配。
 
 ### system/V00 形式化工程与对象生命周期
 
-先固定实际 Rust → 提取语义 → 抽象规范的关系，再证明持久对象表的初始化和闭包。源码提取通过、独立模型证明、生产源码精化和本地/CI 复现分别验收，不以文件数量或只读清单关闭任务。
+先固定实际 Rust → 提取语义 → 抽象规范的关系，再证明持久对象表的初始化和闭包。源码提取通过、独立模型证明、生产源码精化、本地门与干净 bootstrap 分别验收（CI 复现见 `system/V07/T05`），不以文件数量或只读清单关闭任务。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
@@ -498,7 +498,7 @@ V00 实施切片保持 T00–T05 的独立关闭条件。T01 以已有生产 wai
 | --- | --- | --- | --- |
 | system/V02/T00 | 分配器与资源区间精化 | `system/V00/T00`、`system/V05/T01` | `memory/types.rs`、`extents.rs`、`page.rs`、`heap.rs`：区间有效/不重叠、bank/对齐/容量保持，arena/owner/generation 精确释放，分裂合并守恒，零化失败不发布且重试仍需全零化；数组 bounds、算术溢出及错误状态变化均证明。 |
 | system/V02/T01 | ASID 与页表逻辑/后端义务 | `system/V02/T00`、`system/V00/T05` | `arch/aarch64/asid.rs`、`paging/`、`address.rs`、`cache_range.rs`：代次/lease、descriptor/权限/W^X、页表容量和地址算术；失效失败保留资源。针对实际后端证明或独立验证其既定架构契约，明确 DSB/TLBI/ISB、代码发布和先停止后释放的假设；描述符证明不扩大为缓存/硬件隔离。 |
-| system/V02/T02 | 用户边界与上下文对应 | `system/V02/T01`、`system/V00/T05`、`system/M07/T05` | `execution/`、usercopy、SVC/异常与 `arch/aarch64/context/`：用户地址/长度/权限、返回状态验证、GPR/TLS/FP/SIMD 布局对应（含 IF-21 第 10 项所需的 FPCR/FPSR 保存连接）、异常域与完整保存恢复；证明 Rust 前后条件与汇编/布局契约接合，支持 `system/M07/T05` 冻结范围内的 CRT/TLS/入口要求，原生线程与 FFI 的扩展要求在 `system/M07/T07` 落地后由后续切片承接；不以寄存器模型代替真实汇编执行。 |
+| system/V02/T02 | 用户边界与上下文对应 | `system/V02/T01`、`system/V00/T05`、`system/M07/T05` | `execution/`、usercopy、SVC/异常与 `arch/aarch64/context/`：用户地址/长度/权限、返回状态验证、GPR/TLS/FP/SIMD 布局对应（含 IF-21 第 10 项所需的 FPCR/FPSR 保存连接）、异常域与完整保存恢复；证明 Rust 前后条件与汇编/布局契约接合，支持 `system/M07/T05` 冻结范围内的 CRT/TLS/入口要求，原生线程与 FFI 的扩展上下文义务由 `system/V02/T10` 承接；不以寄存器模型代替真实汇编执行。 |
 | system/V02/T03 | 设备撤权与外部引用义务 | `system/V02/T01`、`system/V01/T01`、`system/M05/T10` | 实际设备 lease、IRQ epoch、共享 frame/queue 引用与撤权路径：停止读回失败即隔离，在途 IRQ/回调/设备/DMA 未排空不释放；CPU 访问控制与 DMA 隔离分别声明，所选设备后端契约必须落实，未支持 DMA 不宣称已证明任意 DMA。 |
 | system/V02/T04 | 顺序系统安全组合 | `system/V01/T05`、`system/V02/T02`、`system/V02/T03` | 把对象、权限、映射、执行和设备生命周期精化到统一系统规范；证明声明范围的权限完整性、空间隔离、资源守恒及回收安全；功能正确性、信息流/机密性和终止/时间界分别列义务，不以单组件定理或测试覆盖率代替系统定理。 |
 | system/V02/T05 | ABI 分派与装载校验精化 | `system/V02/T02`、`system/M15/T00` | `src/abi/` 与 `system/M15/T00` 单一分派表的 SVC 解码与分派、`loader::validate` 与段校验，以及 EL1 对 EL0 装载请求的复验：操作号/版本/参数拒绝、映射计划不重叠且满足 W^X，失败不改状态。 |
@@ -506,6 +506,7 @@ V00 实施切片保持 T00–T05 的独立关闭条件。T01 以已有生产 wai
 | system/V02/T07 | 私有 VM 与直接映射拆块 | `system/V02/T01`、`system/M15/T03` | `src/vm/` 与 `system/M15/T03` 的 reserve/commit/decommit/mprotect 及撤权 pending/completed、直接映射的 2MiB 块拆分与合并、共享帧映射与封存：区域代次、配额与重叠检查，拆块/合并保持映射等价，失效完成前不复用。 |
 | system/V02/T08 | EL1 设备守卫与中断控制器契约 | `system/V02/T03` | VirtIO/SDHCI/RP1 访问守卫、单槽 IRQ 路由状态机及 GIC/定时器驱动的读回契约：白名单外访问拒绝、epoch 与序列不回绕、撤权后不再投递；硬件寄存器语义作为显式假设。 |
 | system/V02/T09 | DMA 授权与在途排空义务 | `system/V02/T03`、`system/M16/T00` | 实际 DMA 锁页、封存、停止读回、排空后回收与无法确认时隔离；总线地址与 CPU 物理地址分离；未经验证 IOMMU 约束的 DMA 驱动列入可信基。 |
+| system/V02/T10 | 原生线程与 FFI 的用户边界与上下文对应 | `system/V02/T02`、`system/M07/T07` | 多线程进程的每线程上下文、TLS 与 FP/SIMD 状态，FFI 调用边界的用户地址与返回状态验证；连接实际汇编/布局契约，不以单线程证明覆盖。 |
 
 ### system/V03 SMP 并发与跨核回收
 
@@ -602,7 +603,7 @@ V03/T06 的探测已确认现有低层后端不能表达 DAIF 读写、acquire/r
 | 功能入口 | 对应证明门 | 联合关闭的边界 |
 | --- | --- | --- |
 | 功能 `system/M07/T01`、`system/M07/T02` | 证明 `system/V00/T03`、`system/V00/T04`；涉及映射/上下文时补 `system/V02/T01`、`system/V02/T02` | 可先探索和验证原生功能；正式验收新增或变化行为时，实际 CRT/TLS、装载和系统调用消费的内核前提必须与证明一致，用户 std 源码不因内核定理自动被证明。 |
-| 功能 `system/M07/T03`、`system/M07/T07` | 证明 `system/V01/T05`、`system/V02/T02` | 多线程/同步/FFI 的新等待、线程创建和 TLS 语义先登记义务，再按真实内核实现扩大证明；不得以旧单线程证明覆盖。 |
+| 功能 `system/M07/T03`、`system/M07/T07` | 证明 `system/V01/T05`、`system/V01/T06`、`system/V02/T10` | 多线程/同步/FFI 的新等待、线程创建和 TLS 语义先登记义务，再按真实内核实现扩大证明；不得以旧单线程证明覆盖。 |
 | 功能 `system/M15/T00`–`system/M15/T04` | 证明 `system/V01/T06`、`system/V02/T05`、`system/V02/T07` | M15 各任务验收时完成 V06 准入：新入口登记义务、受影响的既有证明重验；证明任务以对应 M15 任务为功能前提，功能侧不等待这些 V 任务关闭；诊断控制器的历史验收不代表新入口已证明。 |
 | 功能 `system/M15/T06` | 证明 `system/V04/T03` | 发布 profile 即发布声明配置；剔除的诊断入口不进入声明范围，保留的入口必须归属 V 任务或标为 OPEN。V04/T04 先以首个声明 profile 关闭，不等待 M15/T06。 |
 | 功能 `system/M16/T00` | 证明 `system/V02/T09`、`system/V02/T08` | DMA 授权、排空与隔离的软件义务与 CPU 侧撤权分别声明；功能侧与证明侧证据分别关闭；未验证 IOMMU 约束的 DMA 驱动保持在可信基内。 |
