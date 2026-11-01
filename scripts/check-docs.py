@@ -22,6 +22,8 @@ TASK = re.compile(r"system/[MV]\d{2}/T\d{2}")
 REFERENCE = re.compile(r"\bsystem/[MV]\d{2}(?:/T\d{2})?\b")
 WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
 RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
+# Status notes link to history instead of narrating it (task-scoping TS-19).
+STATUS_NOTE_LIMIT = 300
 
 
 def prose(text: str, path: Path, errors: list[str]) -> str:
@@ -202,6 +204,9 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
                 errors.append(f"progress/projects/system.md:{number}: invalid status row")
                 continue
             states[ident] = cells[1]
+            if len(cells[3]) > STATUS_NOTE_LIMIT:
+                errors.append(f"progress/projects/system.md:{number}: status note for {ident} has "
+                              f"{len(cells[3])} characters, limit {STATUS_NOTE_LIMIT}")
             if cells[1] == "COMPLETE" and cells[2] not in {"PASS", "QUALIFIED"}:
                 errors.append(f"{ident}: COMPLETE without a passing scoped result")
     for ident in milestone_ids - states.keys():

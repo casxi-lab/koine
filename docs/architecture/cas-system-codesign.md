@@ -69,7 +69,7 @@ casxi-cas 的机器浮点路径（cas/0.5/F06）以 IEEE 754 binary64 为模型�
 7. **能力记录**：目标契约记录实际启用的 CPU 浮点特性、新上下文的初始 FPCR 值、确切的工具链与 target 版本；HWCAP 如实，不宣告未支持的扩展。
 8. **联合一致性**：CAS 交付 binary64 逐位夹具（cas/0.5/F06/T07）后，System 在 QEMU 与 Pi 5 上运行它们，时间点为真实 CAS 集成（system/M07/T04）以及此后任何浮点上下文处理的变更之后；结果按平台分别记录，QEMU 不代替 Pi 5。
 9. **并行确定性**：作业授予的 worker 数可以变化；CAS 保证归约次序与 worker 数无关，System 不得改变 worker 线程的浮点环境。上文“FMA/并行归约改变结果时必须通过所声明的数学准则”对其他数值路径仍然适用；CAS 的 binary64 路径更严格：不做隐式合并，归约次序固定，结果逐位一致。
-10. **形式化联系**：CAS 的精化证明把原语的行为作为假设，而不是公理；在可检查的连接定理建立之前（[CAS 形式化验证契约](cas-formal-verification.md)），第 1–5 项是该假设在 System 一侧的前提，属于 cas/0.5/V07 的可信项；System 的 system/V02/T02（用户边界与上下文对应，含 FP/SIMD 布局）是将来建立这一联系的自然位置。
+10. **形式化联系**：CAS 的精化证明把原语的行为作为假设，而不是公理；在可检查的连接定理建立之前（[CAS 形式化验证契约](cas-formal-verification.md)），第 1–5 项是该假设在 System 一侧的前提，属于 cas/0.5/V07 的可信项；System 的 system/V02/T02（上下文对应，含 FP/SIMD 布局与 FPCR/FPSR 保存连接）是将来建立这一联系的自然位置；用户边界另归 system/V02/T11、system/V02/T12。
 
 System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项；验收位置以 [System 计划](../../plans/system.md) 中标注“IF-21 第 N 项”的任务为准，第 10 项的连接位置为 system/V02/T02。实际适配与测试仍按 [接口变更流程](interfaces.md#接口变更流程) 提交，写入验收条件本身不构成验收结果。
 

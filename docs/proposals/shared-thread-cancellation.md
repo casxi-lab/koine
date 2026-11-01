@@ -2,8 +2,8 @@
 
 - 稳定提案 ID / 规格版本：`SYS-GROUP-CANCEL-EXP-001` / 1；改变语义时递增规格版本并保留差异。
 - 责任仓库 / 支持配置：casxi-system；AArch64、`smp-scheduler-test`、QEMU 2 / 4 CPU、预创建的单进程四线程、固定共享地址空间；通过 `--threads-cancel` 显式启用。
-- 对应 CAP / 功能任务：CAP-23；`system/M08/T02`、`system/M08/T03`，并为 `system/M07/T03` 提供机制前置切片。
-- 证明责任：`system/V00/T05`、`system/V02/T02`、`system/V03/T00`–`system/V03/T06`；本实验不关闭这些完整任务。
+- 对应 CAP / 功能任务：CAP-23；`system/M08/T02`、`system/M08/T03`。
+- 证明责任：`system/V00/T28`、`system/V02/T02`、`system/V03/T00`–`system/V03/T04`、`system/V03/T07`、`system/V08/T01`；本实验不关闭这些完整任务。
 - 状态与证据：只维护在 [System 项目页](../../progress/projects/system.md)，关闭标准见 [System 计划](../../plans/system.md)，遵循 [证明驱动开发规范](../governance/proof-development.md)。
 - 需求依据：共享线程组必须在运行中兄弟实际停止并完成结算后才能回收。复用 system `docs/parallel-threads.md` 的整组关闭与退休契约，以及 `Manager::cancel_group_fixed`、精确停止邮箱和分阶段退休 API。
 
@@ -62,12 +62,12 @@ system 的增量技术登记路径为 `docs/concurrency-thread-cancel-review.jso
 
 | 独立义务 | 证明责任 | 必须补齐的证明 |
 | --- | --- | --- |
-| SGC-O01 | `system/V00/T05` | process / thread 关闭、首次退出原因、wait termination、active Dying 到 quiesce 的生命周期与完整 frame |
+| SGC-O01 | `system/V00/T28` | process / thread 关闭、首次退出原因、wait termination、active Dying 到 quiesce 的生命周期与完整 frame |
 | SGC-O02 | `system/V03/T00` | reserve/start/stop/capture/settle 的唯一 Owner 和 non-reused claim；请求不能证明停止 |
-| SGC-O03 | `system/V03/T01` | 实际 Reservations 与内部 Ledger 的父级总账、一次结算、overshoot/debt 保持和 grant 排空 |
-| SGC-O04 | `system/V03/T02` | 固定 cohort、精确 epoch、stop→invalidate→drain→reclaim；真实持有者集合完整性由组合层建立 |
-| SGC-O05 | `system/V03/T03`、`system/V03/T06`、`system/V02/T02` | guard / IRQ / 原子发布／内存序及真实 context / root / stack / maintenance 的对应 |
-| SGC-O06 | `system/V03/T04` | 控制器真实调用图、正常模式保持、全部 caller 前提、失败保留与跨核组合闭包 |
+| SGC-O03 | `system/V03/T01`、`system/V03/T04` | 实际 Reservations 与内部 Ledger 的父级总账、一次结算、overshoot/debt 保持和 grant 排空 |
+| SGC-O04 | `system/V03/T02`、`system/V03/T07` | 固定 cohort、精确 epoch、stop→invalidate→drain→reclaim；真实持有者集合完整性由组合层建立 |
+| SGC-O05 | `system/V03/T03`、`system/V08/T01`、`system/V02/T02` | guard / IRQ / 原子发布／内存序及真实 context / root / stack / maintenance 的对应 |
+| SGC-O06 | `system/V03/T04`、`system/V03/T07` | 控制器真实调用图、正常模式保持、全部 caller 前提、失败保留与跨核组合闭包 |
 | SGC-O07 | `system/V03/T05` | 有限平台观察与声明范围对应；串口解析通过不推出一般活性、时间界或形式化正确性 |
 
 以上义务保持 OPEN。现有 `wait-core`、`thread-references`、`object-waits` 以及 `SYS-WAIT-001` / `SYS-AUTH-001` 不覆盖该控制器、整组实际停止和跨核回收。完整 required gate 用于已登记范围的回归保护，保留其输入、工具、负例和收据有效性要求，不增加虚构定理映射、不减少旧目标、不刷新遗留哈希。

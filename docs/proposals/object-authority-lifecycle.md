@@ -25,7 +25,7 @@
 
 activate 仅记录执行/栈占用元数据，不执行上下文切换，不证明硬件已开始或停止运行。release_resource 的数学计数正确不证明 CPU/DMA/映射/等待实际已排空；调用者必须建立真实排空条件，后续 V02/V03 连接该责任。thread_process 反映实际所存 owner，owner 存在性和代次一致性需完整池不变量支持。
 
-本切片保留 [SYS-WAIT-001](object-wait.md) 的 Thread 初始化、adapter、core、等待外层及组合定理。T04 的新增通用权限结论成为等待依赖的更广输入域证据，不改变原 WAIT-R01–08。T05 仍须建立并保持跨表 owner/live/allocated/active/refs、代次不复用和保留容量不变量，并证明 create/stop/quiesce/finish/reap 的实际执行与有限生命周期轨迹；这些未证明实现保持 OPEN，不能列为 TCB 关闭。
+本切片保留 [SYS-WAIT-001](object-wait.md) 的 Thread 初始化、adapter、core、等待外层及组合定理。T04 的新增通用权限结论成为等待依赖的更广输入域证据，不改变原 WAIT-R01–08。T05 建立并保持跨表 owner/live/allocated/active/refs 与容量不变量（POOL-INV-01–06）；create 与代次不复用归 system/V00/T27，stop/quiesce/finish 归 system/V00/T28，reap 归 system/V00/T29，有限生命周期轨迹归 system/V00/T30；这些未证明实现保持 OPEN，不能列为 TCB 关闭。
 
 ## 提取、追踪与拒绝验证
 
@@ -37,6 +37,6 @@ activate 仅记录执行/栈占用元数据，不执行上下文切换，不证�
 
 ## 验收与结果引用
 
-按提案/语义审查、实际提取、Lean 核心检查及公理审计、组合与实际源码负例、required 和功能门分别给出精确输入收据。Rust、目标构建、QEMU 与真实 CI 独立记录；本轮没有生产行为修改时不继承或新造硬件验收。新工具必须通过 V00/T02 的干净安装资格，生成文件存在或安装成功不代表功能证明完成。
+按提案/语义审查、实际提取、Lean 核心检查及公理审计、组合与实际源码负例、required 和功能门分别给出精确输入收据。Rust、目标构建、QEMU 与真实 CI 独立记录；本轮没有生产行为修改时不继承或新造硬件验收。运行使用 system/V00/T04 D3 的封存安装，干净目录 bootstrap 由 system/V00/T02 另行验收；生成文件存在或安装成功不代表功能证明完成。
 
-安全要求为权限不放大、身份精确和状态更新原子性；本切片是有界串行操作，不承诺外部事件活性、公平性、实时上界、性能或 SMP。机器语义和编译对应继续由 V03/T06、V04/T00 及其后续任务承担。实施状态和新证据只维护在 [System 项目页](../../progress/projects/system.md)。
+安全要求为权限不放大、身份精确和状态更新原子性；本切片是有界串行操作，不承诺外部事件活性、公平性、实时上界、性能或 SMP。机器语义和编译对应由 system/V08/T01、system/V03/T03 及 system/V04 的后续任务承担。实施状态和新证据只维护在 [System 项目页](../../progress/projects/system.md)。
