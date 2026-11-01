@@ -89,15 +89,15 @@ V 是形式化验证专用的独立编号，与功能路线 M00–M20 并行管�
 | --- | --- | --- |
 | 1 | system/M20/T02 | 交付 `tests/` 移交清单并关闭（ADR-0013 改写优先） |
 | 2 | system/M20/T03 | 交付 `scripts/` 归属清单并关闭 |
-| 3 | system/V07/T00 | 冻结提取阻断清单，D2 待负责人决定 |
-| 4 | system/M04/T07 | 板级诊断收据，结束 R01 的 System 侧 |
-| 5 | system/M20/T06 | 不需 pyscan 的记录校验器 |
-| 6 | system/V00/T04 | 拆分 object-waits，并在 main 冻结提交上验证 |
-| 7 | system/V03/T06 | 以既有探测收据结案，缺口移交 system/V08/T01 |
-| 8 | system/M20/T07 | pyscan 与需要它的校验器 |
-| 9 | system/V07/T01 | 每核激活迁移，main 上 required 门恢复 |
-| 10 | system/M15/T00 | 常驻 root 启动与服务拓扑 |
-| 11 | system/M20/T04 | Pi 5 与 RP1 套件 |
+| 3 | system/M20/T04 | Pi 5 与 RP1 套件 |
+| 4 | system/V07/T00 | 冻结提取阻断清单，D2 待负责人决定 |
+| 5 | system/M04/T07 | 板级诊断收据，结束 R01 的 System 侧 |
+| 6 | system/M20/T06 | 不需 pyscan 的记录校验器 |
+| 7 | system/V00/T04 | 拆分 object-waits，并在 main 冻结提交上验证 |
+| 8 | system/V03/T06 | 以既有探测收据结案，缺口移交 system/V08/T01 |
+| 9 | system/M20/T07 | pyscan 与需要它的校验器 |
+| 10 | system/V07/T01 | 每核激活迁移，main 上 required 门恢复 |
+| 11 | system/M15/T00 | 常驻 root 启动与服务拓扑 |
 | 12 | system/V07/T02 | 准入 adapter 与迁移基线，feature 门恢复 |
 | 13 | system/V07/T03 | 合并门纪律接入日常检查 |
 | 14 | system/M20/T08 | `tests/runtime` 宿主驱动 |
