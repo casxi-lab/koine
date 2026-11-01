@@ -50,6 +50,8 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 
 负责人在 F01–F03 的会话中先后两次作答，两次都选了推荐方案：2026-10-28 回答线 3 与线 4 的四个问题，2026-10-29 回答本记录 [待负责人确认或回答](#待负责人确认或回答) 的第 1–4 项。原文都在 `artifacts/casxi-cas/handoff/2026-10-27-wave7/owner-decisions-2026-10-28.md`（本机项目组目录，不入库），2026-10-29 的答复是该文件的第二部分。
 
+2026-11-01 补注：此后负责人又在 2026-10-29 下午、晚上与 2026-10-31 作了几次决定，记在同一文件的后几部分，见 [2026-10-29 至 2026-10-31 的其余决定](#2026-10-29-至-2026-10-31-的其余决定)。
+
 ### 2026-10-28 的决定
 
 2026-10-28 约 19:45（America/Los_Angeles），负责人回答了线 3 与线 4 的四个问题。这些决定由线 3 与线 4 落实；本记录写作时两条线都没有合并，[0.5 阶段计划](../../../plans/cas-0.5.md) 的任务行没有因此改动：cas/0.5/V02/T01 与 cas/0.5/V02/T02 的计划行（决定 1 的切断点，以及改记到 V02/T02 的分解路径提取）随线 3 的合并一并修改，cas/0.5/F01/T06–T08 计划行的验收条款（决定 4）随线 4 修改。在此之前，分解路径的提取这项责任记在 [0.5 阶段状态](../../projects/cas-0.5.md) 中 cas/0.5/V02/T02 一行的未覆盖中。
@@ -83,6 +85,13 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
    - 2026-11-01 补注：线 5 随合并列车合并，按跟踪约定另建为 cas/0.5/V00/T07，不记在已结案的 cas/0.5/V00/T03 名下，见 [线 5：`formal impact` 的送审范围](#线-5formal-impact-的送审范围)。
 4. 确认 `used_by` 按常量可达登记。
    - 改变的：`903b127` 的文字与 `models.json` 的数据所用的口径不再待确认；仍没有命令按这条规则核对数据（见 [审查留下的细节意见](#审查留下的细节意见)）。
+
+### 2026-10-29 至 2026-10-31 的其余决定
+
+2026-11-01 补写。同一文件的后几部分记下负责人此后的决定，编号接续 2026-10-29 上午的答复：决定 6–7（2026-10-29 约 17:30）与 14–17（2026-10-31）答复线 4 的问题，包括上面 2026-10-28 一节的第 5–8 项默认；决定 8–13（2026-10-29 约 18:00 与 20:00）答复线 6 的方案。它们由线 4 与线 6 的记录写明，本记录不复述。下面只记与本批次序有关的一项，它是 [0.5 阶段状态](../../projects/cas-0.5.md#下一步) “下一步”第 1 项的依据：
+
+5. 2026-10-29 约 16:40（America/Los_Angeles）：同意由 F01–F03 的会话做功能域文档第二批，记为线 6：把系数域、函数注册表与数值求值器三份契约从 casxi-cas 的 `docs/conventions/` 迁到 `docs/domains/cross-cutting/<组件>/`（contract、requirements、specification 与 proof 四份，同第一批），处理第一批记录“待处理事项”第 3 项的清单，本仓库的 CAS-FIELD-001、CAS-FUNC-001 与 CAS-NUM-001 缩为记录。时间：线 1、线 2 的栈与线 4 合并之后、下一批功能之前；方案调研先只读地做。
+   - 改变的：同日约 20:00 的答复按这项决定写明，cas/0.5/F01/T06–T08、cas/0.5/V04/T02、cas/0.5/V02/T03 与下一批 F02、F03 任务在线 6 合并之前不开工；下一批 F02、F03 任务即计划中接着的 cas/0.5/F02/T04–T06 与 cas/0.5/F03/T03–T05。状态页的“下一步”第 1 项与里程碑 cas/0.5/F02 一行随合并列车的记录改写（见 [列车的状态改动](#列车的状态改动)）。
 
 ## 遗留函数与 xtask（合并 PR #63）
 
@@ -352,7 +361,7 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 
 次序：线 1 与线 2 叠成一条分支，只在顶端跑完整检查、从顶端开一个 PR；第二批已合并，完整检查在叠放变基到当前 `main` 之后的顶端上跑。之后按负责人 2026-10-28 的决定做线 3 与线 4，线 4 的第 5 至 8 项默认仍待负责人确认。
 
-2026-11-01：线 5 叠在线 2 之上，三条线一起变基到 `main@1cc5a95`，作为合并列车经一个 PR 合并，见 [合并列车](#合并列车线-1线-2-与线-5)；线 3、线 4 仍未合并，以实时 Git 为准。
+2026-11-01 补注：线 5 叠在线 2 之上，三条线于 2026-10-31 一起变基到 `main@1cc5a95`，作为合并列车经一个 PR 合并，见 [合并列车](#合并列车线-1线-2-与线-5)；线 3、线 4 仍未合并，以实时 Git 为准。
 
 ### 线 5：`formal impact` 的报告范围
 
@@ -370,6 +379,8 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 
 第 1–4 项负责人已于 2026-10-29 答复，答复见 [2026-10-29 的答复](#2026-10-29-的答复)，编号相同；第 5 项仍未答复。下面保留各项的问题，后附答复。
 
+2026-11-01 补注：第 5 项此后由负责人 2026-10-29 的决定 6–7 与 2026-10-31 的决定 14–17 答复（见 [2026-10-29 至 2026-10-31 的其余决定](#2026-10-29-至-2026-10-31-的其余决定)），由线 4 的记录写明；第 6 项是合并列车加入的，尚未答复。
+
 1. PR #63 已合并的 47 个 `legacy.json` 改动：`univariate-arithmetic` 的 41 个键（39 个 A 线函数与 `trim`、`zeros`）移入 `proves`，以及 6 个存储测试的键的删除。它们超出负责人明确列出的项，合并时本机的记录中没有负责人的批准（见 [移入 proves 的 45 个函数](#移入-proves-的-45-个函数) 中“所依据的授权”）。要负责人确认；不确认时撤回。
    - 已答复：负责人 2026-10-29 确认，不撤回。
 2. 遗留清单规则的文字：`903b127` 改写了 `verification/legacy.json` 的 `description`、`docs/formal-verification.md` 中的规则、`xtask/src/formal/legacy.rs` 的注释与 `legacy write` 的文字，写明条目也可以经审查、在函数已不是生产函数时离开清单（见 [文字的规则](#文字的规则)）。这是规则的陈述：`U-xtask` 的 U10 写明由负责人决定，`legacy.json` 的 `description` 只在负责人明确授权时才改；`U-legacy` 的第 2 个待问负责人的问题问的也是这一条；`U-xtask` 把这一条、5 个范围外的过时键与 6 个存储测试的键（U11）列为同一个待负责人决定的问题。负责人 2026-10-26 允许本会话处理 5 个范围外的过时键（[授权与联系](#授权与联系)），删去它们与改写后的规则一致，但授权没有写明改写规则的文字；合并时本机的记录中没有负责人对 U10 或 `U-legacy` 第 2 问的回答。要负责人确认；不同意时撤回这些文字，检查的行为不受影响。
@@ -380,6 +391,7 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 4. `used_by` 的口径（`U-xtask` 的 U2）：调研建议在改写文字之前请负责人确认 `used_by` 按常量可达登记；`903b127` 已按这一口径改写文字（见 [文字的规则](#文字的规则)），合并时本机没有负责人回答的记录。
    - 已答复：负责人 2026-10-29 确认按常量可达登记。
 5. 线 4 的第 5 至 8 项默认（见 [2026-10-28 的决定](#2026-10-28-的决定)）。尚未答复。
+6. `formal impact` 送审范围中超出负责人 2026-10-29 第 3 项的两类（2026-11-01 加入）：同名而改动文件、模式或替换的变异，以及 `fails` 增加定理的变异。负责人列出的是新的本地切断点、删除或改名的变异、删除或改写的义务、提取根的改动与受信公理理由的改动；这两类是线 5 按第一轮代码与范围视角的应修项加入的，没有问负责人（见 [线 5：`formal impact` 的送审范围](#线-5formal-impact-的送审范围)）。它们只增加送审行，不放宽任何检查。要负责人确认；不确认时由后续改动撤回这两类，并在 casxi-cas 文档的 impact 一段写明它们不报告。尚未答复。
 
 ### 精确的工作量计数
 
@@ -414,7 +426,7 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 
 ## 合并列车：线 1、线 2 与线 5
 
-本节写于 2026-11-01（America/Los_Angeles）。线 1（素域带余除法）、线 2（超几何级数求值器）与线 5（`formal impact` 的送审范围）依次叠成一条分支，只在顶端跑完整检查，从顶端开一个 casxi-cas PR。写作时顶端的完整检查正在运行，检查与合并的结果以 FULL_CHECK_SUMMARY、GATE_RUN、RECEIPT_SHA、PR_CAS_LINK 与 MERGE_CAS 占位，检查结束并合并之后补填；下文与状态页的改动以检查通过并合并为前提。各线的实现、修订、审查与变基报告在 `artifacts/casxi-cas/handoff/2026-10-27-wave7/`：线 1 为 `P-*`、`P2-*`、`P3-rebase` 与 `S2-*`，线 2 为 `H-*`、`H5-*`、`H6-rebase`、`S2-*` 与 `S3-*`，线 5 为 `I5-*`，列车的变基为 `T-rebase.json` 与 `T-rebase-verify.json`；日志与脚本在 `artifacts/casxi-cas/scratch/` 下的同名目录。都在本机项目组目录下，不入库。
+本节写于 2026-11-01（America/Los_Angeles）。线 1（素域带余除法）、线 2（超几何级数求值器）与线 5（`formal impact` 的送审范围）依次叠成一条分支，只在顶端跑完整检查，从顶端开一个 casxi-cas PR。写作时顶端的完整检查正在运行，检查与合并的结果以 FULL_CHECK_SUMMARY、GIT_DIRTY、GATE_RUN、RECEIPT_SHA、GATE_VERDICT、QUALIFICATION_RESULT、MUTANT_RESULT、PREMISE_RESULT、RECEIPT_CHECK、MAIN_AT_END、PR_CAS_LINK、MERGE_CAS 与 MERGE_TREE 占位，检查结束并合并之后按 [列车的完整检查](#列车的完整检查) 中的条件核对并补填；下文与状态页的改动以检查通过并合并为前提。各线的实现、修订、审查与变基报告在 `artifacts/casxi-cas/handoff/2026-10-27-wave7/`：线 1 为 `P-*`、`P2-*`、`P3-rebase` 与 `S2-*`，线 2 为 `H-*`、`H5-*`、`H6-rebase`、`S2-*` 与 `S3-*`，线 5 为 `I5-*`，列车的变基为 `T-rebase.json` 与 `T-rebase-verify.json`；日志与脚本在 `artifacts/casxi-cas/scratch/` 下的同名目录。都在本机项目组目录下，不入库。
 
 ### 列车的分支与提交
 
@@ -479,8 +491,9 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
   - 新目标的每个 `opaque` 条目。
 
   这些行使它报 `REVIEW_REQUIRED`；已有的行、它们的次序与退出码不变。
+- 超出负责人所列的部分：负责人 2026-10-29 第 3 项明确列出的是新的本地切断点、删除或改名的变异、删除或改写的义务、提取根的改动与受信公理理由的改动；新目标的每个 `opaque` 条目按“新的本地切断点”理解。同名而改动文件、模式或替换的变异与 `fails` 增加定理的变异不在其中：实现报告（`I5-impl`）把前者记为负责人决定之外的未覆盖项，范围视角第一轮的应修项建议报告它，或者在负责人不要它时在文档中写明排除；修订（`I5-fix-1`）按第一轮代码与范围视角的应修项把两类都加上，没有问负责人。这两类只增加送审行，不放宽任何检查；是否保留待负责人确认，见 [待负责人确认或回答](#待负责人确认或回答) 第 6 项。
 - 测试：每一类各有一个去掉改动即失败的测试；另有测试固定改名规则，以及不需送审的改动（重排的列表、收窄的 `fails`、新增的义务或变异、删除的切断点或受信公理）。修订轮对变异比较做了 22 个变异，全部被测试发现；第二轮代码视角另做的 51 个单分支变异中 48 个被发现，存活的 3 个是测试缺口，不是缺陷。
-- 在真实基线上：相对 `d8839e0` 与 `bac5410` 各多 5 行（四个陈述改写、定理只增不减的义务，以及新目标 `binary64-interval` 的切断点）；相对 `ebb18df`（第六批）多 34 行，包括第六批人工说明过的 `function-registry` 的根、变异与义务改动、`rewrite-matcher` 重定义的变异 `root-degree-ignored`、`univariate-arithmetic` 的五个新切断点与四个改写的受信理由，另有人工清单漏掉的 12 个 `start_from` 根；相对 `b40ca97`（PR #63 的基线）多 1 行：`monomial-orders` 的义务 `cmp-returns` 加了 3 个定理并改写陈述，PR #63 的正文在新定理一节人工说明过这一点，所以本记录 [变基到 b40ca97](#变基到-b40ca97) 中写的 `NO_SCOPE_REDUCTION` 在新规则下会是 `REVIEW_REQUIRED`。以 `HEAD` 与 `095ceee` 为基线时为 `NO_SCOPE_REDUCTION`。第二轮代码视角按文档的规则独立推导了改过 `targets.json` 的 94 个修订的新类行，共 4516 行，与 Rust 的输出没有不一致。
+- 在真实基线上：相对 `d8839e0` 与 `bac5410` 各多 5 行（四个陈述改写、定理只增不减的义务，以及新目标 `binary64-interval` 的切断点）；相对 `ebb18df`（第六批）多 34 行：上面的 5 行；第六批人工说明过的 `function-registry` 的根、变异与义务改动（7 行）、`rewrite-matcher` 重定义的变异 `root-degree-ignored`、`univariate-arithmetic` 的五个新切断点与一个改写的受信理由，以及 `interval-arithmetic` 的三个改写的受信理由；另有第六批的人工清单漏掉的 12 个 `univariate-arithmetic` 的 `start_from` 根；相对 `b40ca97`（PR #63 的基线）多 1 行：`monomial-orders` 的义务 `cmp-returns` 加了 3 个定理并改写陈述，PR #63 的正文在新定理一节人工说明过这一点，所以本记录 [变基到 b40ca97](#变基到-b40ca97) 中写的 `NO_SCOPE_REDUCTION` 在新规则下会是 `REVIEW_REQUIRED`。以 `HEAD` 与 `095ceee` 为基线时为 `NO_SCOPE_REDUCTION`。第二轮代码视角按文档的规则独立推导了改过 `targets.json` 的 94 个修订的新类行，共 4516 行，与 Rust 的输出没有不一致。
 
 ### 列车的审查
 
@@ -523,7 +536,7 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 ### 列车的变基
 
 - 2026-10-29 及之前的叠放与变基见上面的审查与 [其余四条线](#其余四条线) 末段：线 1 与线 2 在 2026-10-29 变基到 `main@095ceee`，线 5 自 `main@095ceee` 建立。
-- 2026-11-01，F04–F06 会话的 casxi-cas PR #65（`feat/rewrite-costs-builtin`）合并为 `main@1cc5a95`，列车依次变基到它之上（`T-rebase`）：线 1 以 `rebase --onto origin/main 095ceee` 移动；线 2 以 `rebase --onto 2cae29d cc1c4d2` 移动，分支此时在 `98a94fa`（接受的修订提交），共五个提交；线 5 以 `rebase --onto 71e8cc6 095ceee` 移动。
+- 2026-10-31 约 18:49（America/Los_Angeles；GitHub 记的合并时间为 2026-11-01T01:49:42Z），F04–F06 会话的 casxi-cas PR #65（`feat/rewrite-costs-builtin`）合并为 `main@1cc5a95`；同日 23:45:38 至 23:47:03（UTC 为 2026-11-01T06:45:38Z 至 06:47:03Z），列车依次变基到它之上（`T-rebase`）：线 1 以 `rebase --onto origin/main 095ceee` 移动；线 2 以 `rebase --onto 2cae29d cc1c4d2` 移动，分支此时在 `98a94fa`（接受的修订提交），共五个提交；线 5 以 `rebase --onto 71e8cc6 095ceee` 移动。
   - 都没有冲突；`git range-diff` 中 9 个提交都是 `=`：补丁、提交说明与作者不变，只有提交者日期改变。
   - `verification/targets.json`、`docs/features/README.md` 与 `docs/formal-verification.md` 由 git 自动合并。main 只给 `Casxi.Spec.Rewriting` 的定理表加 12 个定理，列车只改 `context-budget` 与 `univariate-arithmetic` 两个目标，按条目的三方合并与提交的文件相同（含次序），文件仍是规范的 ASCII 形式；`models.json` main 没有改。`docs/features/README.md` 中三方各改不同的表行；`docs/formal-verification.md` 中各改不相交的段落。`cargo xtask docs index` 在三个顶端都不留差异。
   - 变基后在 `a207ad4` 上：`cargo fmt --all -- --check` 与 `cargo xtask docs check` 通过；经 `heavy.sh --short`，`cargo clippy --locked --workspace --all-targets -- -D warnings`、`cargo test --locked -p xtask`（148 个）与 `cargo test --locked --lib numerical::hypergeometric`（71 个）通过；`formal check` 为 `METADATA_ONLY`（14 个规格模块、321 个已证明、2400 个遗留、689 个没有证明的新函数）。
@@ -560,32 +573,47 @@ error: 8 scope changes need review
 ### 列车的完整检查
 
 - 2026-11-01T07:05:34Z 通知检查加速会话之后，07:05:42Z 在工作树 `impact-scope` 中对 `a207ad4` 的干净工作树经 `heavy.sh --front cargo xtask check --slow` 取得槽位 3（租约 `L000001522`），日志 `worktrees/casxi-cas/impact-scope/artifacts/full-check.log`。
-- 检查摘要：FULL_CHECK_SUMMARY。
-- 门运行：GATE_RUN，收据 SHA-256 RECEIPT_SHA。这次运行要重证 `Field::begin_division`，把三个新前提的文本与展开项比较记为 `SAME`，并拒绝改动的变异 `prime-reserve-before-zero-check` 与 `univariate-arithmetic` 的五个新变异。
-- 合并：casxi-cas PR_CAS_LINK，合并提交 MERGE_CAS。
+- 检查摘要：FULL_CHECK_SUMMARY（路径与 SHA-256、结果、HEAD、各步的退出状态与用时、测试数）；摘要的 `git.dirty`：GIT_DIRTY。
+- 门运行：GATE_RUN，收据 SHA-256 RECEIPT_SHA：
+  - 结论：GATE_VERDICT（状态、`complete`、`failures`，以及结果是否都由本次运行产生、有没有复用）；
+  - 资格回归：QUALIFICATION_RESULT（登记 110 例）；
+  - 规格、目标与变异：MUTANT_RESULT（登记 14 个规格模块、13 个目标与 309 个变异，其中 `univariate-arithmetic` 67 个、`context-budget` 21 个、`prime-field` 9 个；改动的已证明函数 `Field::begin_division` 由 `univariate-arithmetic` 证明）；
+  - 前提：PREMISE_RESULT（`univariate-arithmetic` 的 `Charges.Laws`、`Charges.LimitsRefines` 与 `Charges.LimitError`，以及 `prime-field` 的 `Charges.Laws`，各自的文本比较与展开项比较）；
+  - `cargo xtask formal receipt`：RECEIPT_CHECK。
+- 检查结束时的 `origin/main`：MAIN_AT_END。
+- 合并：casxi-cas PR_CAS_LINK，合并提交 MERGE_CAS，其父提交与树：MERGE_TREE。
+- 合并的条件（按 [以证明约束 CAS 开发](../../../docs/governance/cas-proof-development.md#准入) 的准入与本记录 [合并依据的完整检查](#合并依据的完整检查) 的先例）。下面是要核对的条件，不是结果；补填时逐项核对，把上面的占位改写为实际结果，任何一项不成立都不合并，本节与状态页按实际结果改写：
+  1. 摘要的结果为 `pass`，HEAD 为 `a207ad4`，`git.dirty` 为 `false`，每一步的退出状态都是 0，没有失败或被取消的步骤；
+  2. 门为 `REQUIRED_TARGETS_VERIFIED`，`complete` 为 `true`，`failures` 为空，结果都由本次运行产生，没有复用；
+  3. 资格回归 110 例、0 例失败，为 `QUALIFIED`；14 个规格模块与 13 个目标都构建并通过公理审计，`univariate-arithmetic` 重证 `Field::begin_division`；
+  4. 309 个变异全部为 `REJECTED`，没有变异带未归属的错误，其中包括改动的 `prime-reserve-before-zero-check` 与 `univariate-arithmetic` 的五个新变异；
+  5. 上述四个前提的文本比较与展开项比较都是 `SAME`；
+  6. `cargo xtask formal receipt` 报 `CURRENT`；
+  7. 检查结束时 `origin/main` 仍为 `1cc5a95`，否则再变基并重跑完整检查；合并提交的父提交为 `1cc5a95` 与 `a207ad4`，树与 `a207ad4` 的树相同。
 - 之前的形式化证据（栈顶运行 `20261029T065039Z` 与之后的资格回归）都在变基之前的输入上；收据摘要 `src/` 与 `verification/` 的全部跟踪文件，不随变基延续，所以不是合并的证据。
 
 ### 与检查加速会话的协调
 
 - 2026-11-01T06:10Z，F01–F03 的会话按 2026-10-29 的约定向检查加速会话原来的地址 `uds:/tmp/cc-socks/60072.sock` 发出预先通知；该地址已失效，于是又向本机的三个会话询问。检查加速会话（现为 `calculator-6a`）06:11:03Z 回复：
   - 第三批离合并至少还有一天，列车先合并，第三批之后变基；A7 与 B2+B3 已完成并经审查接受，A8 的 A/B 运行正在进行，B4 未开始，之后在其顶端按规划跑四次完整检查。
-  - 第三批改动 `xtask/src/formal/` 的 `run.rs`、`process.rs`、`lean.rs`、`mod.rs` 与新的 `workers.rs`，`xtask/src/check.rs`、`xtask/src/main.rs`，`docs/formal-verification.md` 中 workers、pipeline 与 check lanes 的段落，`docs/conventions/testing.md` 与 `CONTRIBUTING.md`，B4 还会改 `qualify.rs`。列车不改这些文件，它在 `docs/formal-verification.md` 中只改代码形状表一行与 impact 一段。
+  - 第三批改动 `xtask/src/formal/` 的 `run.rs`、`process.rs`、`lean.rs`、`mod.rs` 与新的 `workers.rs`，`xtask/src/check.rs`、`xtask/src/main.rs`，`docs/formal-verification.md` 中 workers、pipeline 与 check lanes 的段落，`docs/conventions/testing.md` 与 `CONTRIBUTING.md`，B4 还会改 `qualify.rs`。列车不改这些文件。它在 `docs/formal-verification.md` 中改的是：证明目标一节中稠密形式的精化一段、计费定律一节（`univariate-arithmetic` 的三个前提）、可信边界表一行、代码形状表一行、impact 一段与 “Editing proofs” 中的一条，都不是 workers、pipeline 与 check lanes 的段落。`git diff 1cc5a95 a207ad4` 在这份文件中有 12 个改动块：线 1 的 `2cae29d` 10 个，线 2 的 `7347fe7` 与 `f3d945b` 在代码形状表的同一行，线 5 的 `a207ad4` 在 impact 一段。第三批变基时要越过这些改动块。
   - 列车的完整检查以 `--front` 运行，它在此期间不再提交新的重任务。合并之后要发给它：合并提交、检查摘要的路径与 SHA-256、门运行目录的路径与收据的 SHA-256，以及摘要的 `git.dirty`；门运行目录（含 LLBC 与生成文件）保留到它说克隆与核对完成，只删 `artifacts/formal/cargo-target`。这次检查是第三批的比较基线。
   - 它问 `main@1cc5a95`（PR #65）是否属于列车：不属于，是 F04–F06 会话的工作；列车变基到它之上，检查的树包含它。
 - 07:05:34Z 发出开跑通知：顶端、栈中三条线的提交、命令与日志位置。
-- 合并之后的发送：待补。
+- F01–F03 的会话 06:11:12Z 回复，确认上述安排并回答 PR #65 的问题；回复中说线 1、线 2 在 `docs/formal-verification.md` 中只改代码形状表一行，漏了线 1 的各改动块（见上），合并之后的消息中一并更正。
+- 合并之后的发送：待补。要发合并提交、检查摘要的路径与 SHA-256、门运行目录的路径与收据的 SHA-256、摘要的 `git.dirty`，以及对 `docs/formal-verification.md` 改动范围的更正。
 
 ### 列车的状态改动
 
 以检查通过并合并为前提：
 
-- [0.5 阶段计划](../../../plans/cas-0.5.md#cas05v00-形式化工程与准入流程)：新增 cas/0.5/V00/T07 一行与一段说明，写明负责人 2026-10-29 的决定、按跟踪约定另建任务的理由，以及 cas/0.5/V00/T03 的成果与验收不变。
+- [0.5 阶段计划](../../../plans/cas-0.5.md#cas05v00-形式化工程与准入流程)：新增 cas/0.5/V00/T07 一行与一段说明，写明负责人 2026-10-29 的决定、按跟踪约定另建任务的理由、实现另报的两类待负责人确认，以及 cas/0.5/V00/T03 的成果与验收不变；计划行只写负责人列出的范围。
 - [0.5 阶段状态](../../projects/cas-0.5.md)：
   - cas/0.5/V02/T02（IN PROGRESS / QUALIFIED，状态值不变）：加上线 1 的守卫、精化、前提与计数；未覆盖中去掉 `PrimeDivRemImplements`（连同守卫），保留其余运算的请求上下文义务、扩展 GCD 与映射等；里程碑 cas/0.5/V02 的说明随之更新。
   - cas/0.5/F03/T02：由 IN PROGRESS / QUALIFIED 改为 COMPLETE / QUALIFIED。计划行的全部条款（严格尾界与相消估计、损失位数随包络回显、有理与区间参数、第一步之前的极点与区域判定及其结局、都不是迭代上限、精度不足只由评估给出）与负责人 2026-10-22 的死代码预期都已满足，依赖 cas/0.5/F03/T01 已结案；未覆盖列出上面线 2 的各项。里程碑 cas/0.5/F03 的说明随之更新，里程碑仍为 IN PROGRESS / NOT RUN。
-  - 新增 cas/0.5/V00/T07（COMPLETE / QUALIFIED），未覆盖见 [列车留下的未覆盖与细节意见](#列车留下的未覆盖与细节意见)；cas/0.5/V00/T03 一行中“由线 5 实现，尚未合并”改为指向 T07，结果不变；里程碑 cas/0.5/V00 仍为 IN PROGRESS / QUALIFIED（T06 未开始），说明补上 T07。
+  - 新增 cas/0.5/V00/T07（COMPLETE / QUALIFIED），写明超出负责人所列的两类待确认，未覆盖见 [列车留下的未覆盖与细节意见](#列车留下的未覆盖与细节意见)；cas/0.5/V00/T03 一行中“由线 5 实现，尚未合并”改为指向 T07，结果不变；里程碑 cas/0.5/V00 仍为 IN PROGRESS / QUALIFIED（T06 未开始），说明补上 T07。
   - 里程碑 cas/0.5/V01 的说明补上第七批为 cas/0.5/V02/T02 在 `context-budget` 纯增量加入的 `limit_error`（同第六批的计费定律一句）。
-  - 页首概述与“下一步”第 1 项随之更新。
+  - 页首概述与“下一步”第 1 项随之更新。“下一步”第 1 项另按负责人 2026-10-29 的决定 5（见 [2026-10-29 至 2026-10-31 的其余决定](#2026-10-29-至-2026-10-31-的其余决定)）写明线 6 的次序，以及 cas/0.5/F01/T06–T08、cas/0.5/V04/T02、cas/0.5/V02/T03、cas/0.5/F02/T04–T06 与 cas/0.5/F03/T03–T05 在线 6 合并之前不开工，不再写 cas/0.5/F02/T04–T06 可以开始；里程碑 cas/0.5/F02 一行的“可以开始”同样改写。这两处不以列车的合并为前提。
 - [CAS 当前状态](../../projects/cas.md) 的 0.5 阶段一格：超几何级数求值器的实现已合并，素域带余除法的请求上下文精化，以及 cas/0.5/V00/T07。
 - [工作区](../../WORKSPACE.md)：第七批一行写明列车的分支、提交与合并，以及本仓库的工作树 `cas-wave-seven-train`。
 - [CAS-NUM-001](../../../docs/proposals/cas-numerical-evaluation.md) 的提案工作状态中“超几何级数求值器的实现与实现审查属于 cas/0.5/F03/T02，尚未开始”改为随合并列车合并并指向本节；[CAS-FIELD-001](../../../docs/proposals/cas-coefficient-fields.md) 的提案工作状态中长度守卫与 `PrimeDivRemImplements` 一句加上同样的指向。两份提案的版本与审查结论不变。
@@ -605,4 +633,4 @@ error: 8 scope changes need review
 
 ### 列车记录的检查
 
-本节与上面列出的改动经 `.venv/bin/python scripts/check-docs.py` 检查通过（以 `main@f149ac4` 为基础：430 份 Markdown、3896 个链接、1114 个锚点、6 份 CAS 提案记录）；经 `heavy.sh --short`（2026-11-01T07:29:33Z 取得短任务槽），`scripts/` 中 `test_cas_records`、`test_cas_tracks` 与 `test_check_math` 的 72 项测试与 `tests/test_check_docs.py` 的 13 项测试通过，`test_cas_stages` 仍是已知的 2 项失败（`test_completion_requires_all_tasks` 与 `test_invalid_status`），在 `main@f149ac4` 的副本上同样失败；`git diff --check` 没有报告。casxi-cas 只读，没有改动；本次写作的临时文件在 `artifacts/casxi-cas/scratch/R7T-write/`，PR 正文的草稿在 `artifacts/casxi-cas/scratch/train-pr/pr-body.md`。
+本节与上面列出的改动经 `.venv/bin/python scripts/check-docs.py` 检查通过（以 `main@f149ac4` 为基础，按事实与规则两个视角的审查（`R7T-review-facts-1`、`R7T-review-rules-1`）修订之后：430 份 Markdown、3910 个链接、1128 个锚点、6 份 CAS 提案记录）；经 `heavy.sh --short`（2026-11-01T07:29:33Z 取得短任务槽，修订之后 08:02:39Z 复跑），`scripts/` 中 `test_cas_records`、`test_cas_tracks` 与 `test_check_math` 的 72 项测试与 `tests/test_check_docs.py` 的 13 项测试通过，`test_cas_stages` 仍是已知的 2 项失败（`test_completion_requires_all_tasks` 与 `test_invalid_status`），在 `main@f149ac4` 的副本上同样失败；`git diff --check` 没有报告。casxi-cas 只读，没有改动；本次写作与修订的临时文件在 `artifacts/casxi-cas/scratch/R7T-write/` 与 `R7T-fix-1/`，PR 正文的草稿在 `artifacts/casxi-cas/scratch/train-pr/pr-body.md`。

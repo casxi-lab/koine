@@ -268,7 +268,7 @@ flowchart LR
 
 2026-10-27 负责人决定 9（检查加速）把证明门的跨运行结论复用列为本里程碑的新任务 cas/0.5/V00/T06，契约的修订见 [ADR-0014](../docs/decisions/0014-cas-proof-gate-result-reuse.md)；T00–T05 的成果与验收不变。同一轮的其余加速项（`declaration_at` 的归属修正、A3–A8 与 B1–B4）不改变证明门的含义（A4 按 2026-10-26 决定 1（检查加速）收窄一个资格用例的预期诊断，B1 按 2026-10-26 决定 4（检查加速）减少慢测试在 debug 下的覆盖，均由负责人接受），作为执行记录登记在 cas/0.5/V00/T03（B1–B3 另登记在 cas/0.5/F11/T01）之下，不另建任务，见 [第二轮规划记录](../progress/history/cas/2026-10-27-check-speed-round2-plan.md)。
 
-2026-10-29 负责人决定扩大 `cargo xtask formal impact` 的送审范围（[第七批记录的 2026-10-29 的答复](../progress/history/cas/2026-10-27-wave-seven.md#2026-10-29-的答复) 第 3 项）。这是已结案的 cas/0.5/V00/T03 之后才定下的新要求，按 [跟踪约定](../docs/governance/tracking.md#编号与变更) 不扩大 T03 的结果，列为新任务 cas/0.5/V00/T07；其余任务的定义与成果不变，见 [第七批记录的合并列车](../progress/history/cas/2026-10-27-wave-seven.md#线-5formal-impact-的送审范围)。
+2026-10-29 负责人决定扩大 `cargo xtask formal impact` 的送审范围（[第七批记录的 2026-10-29 的答复](../progress/history/cas/2026-10-27-wave-seven.md#2026-10-29-的答复) 第 3 项）。这是已结案的 cas/0.5/V00/T03 之后才定下的新要求，按 [跟踪约定](../docs/governance/tracking.md#编号与变更) 不扩大 T03 的结果，列为新任务 cas/0.5/V00/T07；其余任务的定义与成果不变，见 [第七批记录的合并列车](../progress/history/cas/2026-10-27-wave-seven.md#线-5formal-impact-的送审范围)。计划行只写负责人列出的范围；实现另报两类负责人没有列出的改动（同名而改动文件、模式或替换的变异，以及 `fails` 增加定理的变异），来自审查的应修项，只增加送审行、不放宽任何检查，待负责人确认（第七批记录的 [待负责人确认或回答](../progress/history/cas/2026-10-27-wave-seven.md#待负责人确认或回答) 第 6 项）。
 
 ### cas/0.5/V01 请求预算与接口一致性
 
