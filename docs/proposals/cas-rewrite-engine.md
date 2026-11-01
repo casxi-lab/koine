@@ -1,10 +1,10 @@
 # CAS-REWRITE-001：重写引擎的规格
 
-- 提案 ID / 当前版本：`CAS-REWRITE-001` / 2；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。
+- 提案 ID / 当前版本：`CAS-REWRITE-001` / 3（已按固定组件提交独审登记，待绑定合并提交）；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/rewriting/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Rewriting`；域索引 `docs/domains/cross-cutting/README.md`。
 - 功能 / CAP：`cas.symbolic.expressions` 与 `cas.symbolic.functions`（不单独对应 CAP）。
 - 功能任务 / 证明任务：cas/0.5/F04/T00–T08；cas/0.5/V05/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f04-重写引擎) 的 cas/0.5/F04 与 [cas/0.5/V05](../../plans/cas-0.5.md#cas05v05-重写引擎的可靠性与终止)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
-- 提案工作状态：IN PROGRESS。版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查与门见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证)；模式语言、匹配器、规则对象、规则集与策略、代价选优的实现属于 cas/0.5/F04，提取、精化与内置规则的逐条证明属于 cas/0.5/V05/T01–T03。语法匹配器（cas/0.5/F04/T01）与目标 `rewrite-matcher`（cas/0.5/V05/T01 的第一个目标）经 casxi-cas [PR #57](https://github.com/erthoaers/casxi-cas/pull/57) 合并（`35b91a5`），不改变规格版本；其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#重写引擎)。匹配器随 cas/0.5/F02/T03 的适配经 casxi-cas [PR #60](https://github.com/erthoaers/casxi-cas/pull/60) 合并（`bac5410`），不改变规格版本。因提案的负责会话（F04–F06）联系不上，本记录中随 PR #60 过时的事实（目标 `rewrite-matcher`、`matcher-steps` 与已登记变异三行，[版本](#版本) 一节的说明，S10 的差异一行与 S9、S10 的设计决定一行）由 F01–F03 的会话按负责人 2026-10-26 把第六批其余未决事项交由该会话处理的授权于 2026-10-27 代为更正；S10 已由负责人 2026-10-27 决定解除，见 [版本 2 的差异](#版本-2-的差异) 的 S10 一行；授权、联系与依据见 [第七批记录](../../progress/history/cas/2026-10-27-wave-seven.md#代为更正重写组件的状态行与提案记录)。
+- 提案工作状态：IN PROGRESS。版本 3 的 Fixpoint 语义与范围已通过非作者审查。固定提交与合并条件见[版本 3 的差异](#版本-3-的差异)。版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查与门见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证)；模式语言、匹配器、规则对象、规则集与策略、代价选优的实现属于 cas/0.5/F04，提取、精化与内置规则的逐条证明属于 cas/0.5/V05/T01–T03。语法匹配器（cas/0.5/F04/T01）与目标 `rewrite-matcher`（cas/0.5/V05/T01 的第一个目标）经 casxi-cas [PR #57](https://github.com/erthoaers/casxi-cas/pull/57) 合并（`35b91a5`），不改变规格版本；其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#重写引擎)。匹配器随 cas/0.5/F02/T03 的适配经 casxi-cas [PR #60](https://github.com/erthoaers/casxi-cas/pull/60) 合并（`bac5410`），不改变规格版本。因提案的负责会话（F04–F06）联系不上，本记录中随 PR #60 过时的事实（目标 `rewrite-matcher`、`matcher-steps` 与已登记变异三行，[版本](#版本) 一节的说明，S10 的差异一行与 S9、S10 的设计决定一行）由 F01–F03 的会话按负责人 2026-10-26 把第六批其余未决事项交由该会话处理的授权于 2026-10-27 代为更正；S10 已由负责人 2026-10-27 决定解除，见 [版本 2 的差异](#版本-2-的差异) 的 S10 一行；授权、联系与依据见 [第七批记录](../../progress/history/cas/2026-10-27-wave-seven.md#代为更正重写组件的状态行与提案记录)。
 - 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-rewrite-engine.md`；版本 1 的原文见 `e92160b`，版本 1 的最后全文（含 CAS-FUNC-001 版本 2 增加的“注册表的项”，即版本 1 部分的再审所审的 80 个定理）在提交 `3de36e5`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
 
@@ -68,8 +68,18 @@
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b` | 独立审查（规格忠实性与 Lean 严谨性两个视角）后修订并接受；版本 1 部分于 2026-10-19 另经再审，附修改接受（见 [版本 1 部分的再审](#版本-1-部分的再审)） | [CAS 地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md) |
 | 2 | 2026-10-19 | [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) / `17b4b19`；版本 1 部分的再审与迁移：[PR #54](https://github.com/erthoaers/casxi-cas/pull/54) / `f2450a6` | 第一次审查 REJECT；变更检查与最终核查 ACCEPT WITH CHANGES，所要求的修改并入后接受（见 [版本 2 的审查](#版本-2-的审查)） | [重写引擎、集合值与机器浮点的契约及规格版本 2](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md)；版本 1 部分的再审与迁移：[功能域文档第一批](../../progress/history/cas/2026-10-22-domain-docs-batch-1.md) |
+| 3 | 2026-10-31 | `__PR__` / `__MERGE__`（合并后回填，已审组件提交 `7b59da3e`） | Fixpoint 语义与范围独审 ACCEPT，登记 158 项规格声明 | [固定提交审查](../../progress/history/cas/2026-10-27-f04-f06-next.md#重写规格版本-3-的固定提交审查) |
 
 版本 1 由 casxi-build `e92160b` 记录。其后 CAS-FUNC-001 版本 2（casxi-build `3de36e5`，casxi-cas [PR #50](https://github.com/erthoaers/casxi-cas/pull/50) / `a45d9bc`）在本规格中只增加了“注册表的项”一节（11 个定理），没有改变本提案的版本（[CAS-FUNC-001 版本 2](../../progress/history/cas/2026-10-18-function-registry-spec-v2.md)）。迁移到 casxi-cas 与版本 1 部分的再审都不改变定义与陈述，不是新版本。2026-10-22 的负责人决定 31、32、35 与 cas/0.5/V05/T01 的目标登记同样不改变定义与陈述，不是新版本，见 [实现阶段的负责人决定](#实现阶段的负责人决定)。cas/0.5/F02/T03 的提交 `c63199a`（casxi-cas [PR #60](https://github.com/erthoaers/casxi-cas/pull/60) / `bac5410`）改写了 `Casxi.Spec.Rewriting` 的三处文档注释（删去 S10 的解除条件与次数不计节点的说法），去掉注释后模块不变，定义与陈述不变，不是新版本。
+
+## 版本 3 的差异
+
+| 条款 | 版本 2 | 版本 3 |
+| --- | --- | --- |
+| Fixpoint 的调用界 | 要求迭代到子策略不再产生改写，同时以初始度量 $m$ 作为总调用上界 | 完成且产生改写的子调用都须使度量严格下降，最多 $m$ 次。再计入一次无改写停止探测或一次失败尝试，总数最多 $m+1$。一次子调用可以产生多次改写 |
+| 停止与失败 | 成功停止与末次调用的收费没有区分到零度量和首次未匹配的边界 | 正常停止探测以正数收费开始。首次未改写返回 `NoMatch`，此前有有效改写则返回 `NormalForm`。上下文允许时，度量为零仍须尝试一次。发生改写而度量未下降时报 `InvalidBinding`。预算、取消及错误保留已收取的工作量，失败时保持调用者输入并丢弃临时结果和轨迹 |
+
+组件提交 `7b59da3e39420d43102cfc879bd1e63ecf9c696b` 保留父提交的 138 项规格声明，增加 20 项，合计 158 项。新增定理的公理审计只用既有标准公理。非作者于 2026-10-31 接受上述语义与范围。实际子策略调用、度量、计费和失败回滚到规格的完整精化归 cas/0.5/V05/T02。组件合并后还须回读最终 SHA 和整栈验证收据。[固定提交审查](../../progress/history/cas/2026-10-27-f04-f06-next.md#重写规格版本-3-的固定提交审查)
 
 ## 版本 2 的差异
 
@@ -273,7 +283,7 @@ cas/0.5/F04/T01 的契约修订（`70e936e`）还改正了原待处理事项“�
 
 ### Fixpoint 调用上界的修订
 
-负责人于 2026-10-31 选择允许最后一次计费的停止检查。初始自然数度量 $m$ 界定产生改写的子策略调用数，总调用数的上界为 $m+1$。这项语义变更涉及 cas/0.5/F04/T04 与 cas/0.5/V05/T02。待策略分支形成确定提交，对契约、独立规格与调用上界变化作语义及范围复核后登记下一规格版本，并绑定组件合并提交。决定、零度量边界与验证范围见[执行记录](../../progress/history/cas/2026-10-27-f04-f06-next.md#fixpoint-的末次停止检查)。
+负责人于 2026-10-31 选择允许最后一次计费的停止检查。初始自然数度量 $m$ 界定产生改写的子策略调用数，总调用数的上界为 $m+1$。这项语义变更涉及 cas/0.5/F04/T04 与 cas/0.5/V05/T02。版本 3 已按独审接受的 `7b59da3e` 登记，剩余条件为组件合并提交与整栈收据绑定。决定、零度量边界与验证范围见[执行记录](../../progress/history/cas/2026-10-27-f04-f06-next.md#fixpoint-的末次停止检查)。
 
 第一次审查已回答原来的四个问题（见 [第一次审查与修订](#第一次审查与修订)）：S3 保留宽松写法并另加纯增加的界；S1 的删除合理，记为范围变更，结果的检查写成 `Trace.CheckedLast`；S9、S10 的范围审查成立，序列通配只出现一次由用户决定 7 接受为 S12，每遍结束的存储检查只与 `TopDown` 的修正一起接受；`Arc` 的结构模型原则上接受，在 cas/0.5/V05/T01 按所列条件评审。
 
