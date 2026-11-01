@@ -118,7 +118,8 @@
 1. system/M20/T03（活动）：本批 D3–D6，交付 `scripts/` 归属清单并关闭；剩余 1 PR。
 2. system/V07/T00（活动，未开工）：先写开工记录，本批 D1 冻结提取阻断清单；D2 等负责人决定（OD-02）；预算 ≤4 PR、完整门 ≤2 次。
 3. system/M04/T07（活动，未开工）：先写开工记录，D1–D6；预算 ≤3 PR；需要 Pi 5 实机与继电器（TS-11）。
-4. system/M20/T06：在 system/M20/T03 关闭后开工，D1–D6；预算 ≤7 PR。
+4. system/M20/T04（system/M20/T03 关闭后进入活动位）：先写开工记录，D1 从 T02、T03 清单取本任务项；预算 ≤3 PR。
+5. system/M20/T06（依赖 system/M20/T03）：D1–D6；预算 ≤7 PR。
 
 ## 待负责人决定
 
@@ -178,7 +179,7 @@
 | DS-14 | 2026-11-01 | casxi-system docs/engine-pal.md 的“PAL”指引擎 OS 适配层，与改写前 system/M09/T01 的“运行时 PAL”同名；改写后 T01 交付 worker 接口表，引擎 PAL 归 system/M14/T02 起 | `system/M14/T02` |
 | DS-15 | 2026-11-01 | system/M20/T03 第二十二批记录的待用户决定项：系统临时目录中 107 个空的 casxi-foundations-tests-* 遗留目录，及 worktrees/casxi-system/concurrency-port 工作树是否删除 | 负责人 |
 | DS-16 | 2026-11-01 | main@bcdc1ac 的 `services/persistent` 一次启动中内核 panic：`src/user/services/lifecycle.rs:11` 的 `settle_budgets(..).unwrap()`（ELF `d616e0d8…`，同镜像另 4 次通过）；发现于 T04 开工前的 QEMU 对照，日志与身份见 [T02 关闭记录](../history/system/2026-11-01-m20-t02-close.md#发现) | 负责人 |
-| DS-17 | 2026-11-01 | system/M20/T04 开工前已在未推送分支 `work/m20-t04-board-transport`（`f66eaa6`，9 个提交，8 个晚于 TS-06 合入）上工作，依赖未 COMPLETE、无开工记录，不符合 TS-06；分支作为候选输入，见 [T02 开工记录](../history/system/2026-11-01-m20-t02-start.md#不含) | `system/M20/T04` |
+| DS-17 | 2026-11-01 | system/M20/T04 开工前已在未推送分支 `work/m20-t04-board-transport`（`f66eaa6`，9 个提交，8 个晚于 TS-06 合入）上工作，依赖未 COMPLETE、无开工记录，不符合 TS-06；分支作为候选输入，见 [T02 开工记录](../history/system/2026-11-01-m20-t02-start.md#不含)；负责人指令补登与队列调整见 [记录](../history/system/2026-11-01-m20-t04-queue.md) | `system/M20/T04` |
 | DS-18 | 2026-11-01 | 移交与归属清单的存放位置与格式无成文规则；T02 清单写成 casxi-build 下的 JSON（[清单](../history/system/2026-11-01-m20-t02-tests-handoff.json)），system/M20/T03 照此办理前待确认 | 负责人 |
 | DS-19 | 2026-11-01 | T02 清单中归 system/M20/T05 删除的共享 QEMU 库含 required 目标 wait-core 的输入 `tests/qemu_waits.py`（`verification/targets.json:49`）与 feature 门命令（`scripts/check-feature.py:395`），删除前须先迁移该门 | `system/M20/T05` |
 
