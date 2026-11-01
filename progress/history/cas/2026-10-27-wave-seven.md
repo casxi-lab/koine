@@ -747,7 +747,7 @@ error: 8 scope changes need review
 - [0.5 阶段状态](../../projects/cas-0.5.md)：
   - cas/0.5/V02/T01：由 IN PROGRESS / QUALIFIED 改为 COMPLETE / QUALIFIED。计划行的条款都已满足：私有域接口及其三份实现、数域元素的运算与重绑定、`FieldPolynomial` 的带余除法与 GCD 和映射对象（第六批），以及多元有序除法与首一 GCD（本线，按决定 1 在 `MultiPolynomial::factor` 处切断），连同它们所做的存储与变量名检查，照原样提取的诊断保留在系数域契约中；依赖都已结案。“通过”中加上线 3，“未覆盖”去掉尚未提取的多元除法与 GCD，加上本节下面所列的各项。
   - cas/0.5/V02/T02（状态值不变）：未覆盖中分解路径的提取一项写明线 3 已切断、计划行已修改；依赖的 cas/0.5/V02/T01 改为已结案。
-  - cas/0.5/V02/T04（状态值不变）：第二列车与合并，由线 4 的记录写明。
+  - cas/0.5/V02/T04：主线没有这一行，由线 4 的记录新增，为 IN PROGRESS / QUALIFIED（通过的部分与未覆盖项见该行），写明第二列车与合并。
   - 里程碑 cas/0.5/V02（IN PROGRESS / NOT RUN，不变）的说明：T01 结案，T04 的版本 4 合并。
   - 页首的记录链接、概述与“下一步”第 1、4 项：第二列车经 PR_CAS_LINK 合并；第 1 项删去已结案的 cas/0.5/V02/T01 一条，分解路径的提取写入 cas/0.5/V02/T02 一条，线 4 与 cas/0.5/F01/T06–T08 两条由线 4 的记录更新；按负责人 2026-10-29 的决定 5，接着在下一批功能之前做线 6。
 - [CAS 当前状态](../../projects/cas.md) 的 0.5 阶段一格：V02 的提取目标加上多元有序除法与首一 GCD，cas/0.5/V02/T01 结案，改列为已证明的遗留函数加上这 28 个；CAS-FIELD-001 已到版本 4（线 4 的记录）。
@@ -770,5 +770,7 @@ error: 8 scope changes need review
 
 ### 第二列车记录的检查
 
-- 本仓库的改动（本节、CAS-FIELD-001 的第二列车一节与改正、计划、状态页、CAS 当前状态与工作区）经 `.venv/bin/python scripts/check-docs.py` 检查通过（439 份 Markdown、4089 个链接、1250 个锚点、141 个阶段任务、6 份 CAS 提案记录）；经 `heavy.sh --short`（在最终的树上，2026-11-01T15:40:17Z 取得短任务槽），`scripts/` 中 `test_cas_records`、`test_cas_tracks` 与 `test_check_math` 的 72 项测试与 `tests/test_check_docs.py` 的 13 项测试通过，`test_cas_stages` 仍是已知的 2 项失败（`test_completion_requires_all_tasks` 与 `test_invalid_status`），在 `main@218b56d` 的副本上同样失败；`git diff --check` 没有报告；计划、状态页、本记录与 CAS-FIELD-001 的数学单位不变（54、31、100 与 1985）。
-- casxi-cas 只读，没有改动；临时文件与脚本在 `artifacts/casxi-cas/scratch/T2-records/`。
+- 初稿（`1443fe5` 与 `7e6ca1d`）：本仓库的改动（本节、CAS-FIELD-001 的第二列车一节与改正、计划、状态页、CAS 当前状态与工作区）经 `.venv/bin/python scripts/check-docs.py` 检查通过（439 份 Markdown、4089 个链接、1250 个锚点、141 个阶段任务、6 份 CAS 提案记录）；经 `heavy.sh --short`（2026-11-01T15:40:17Z 取得短任务槽，在与 `7e6ca1d` 只差这一句的树上），`scripts/` 中 `test_cas_records`、`test_cas_tracks` 与 `test_check_math` 的 72 项测试与 `tests/test_check_docs.py` 的 13 项测试通过，`test_cas_stages` 仍是已知的 2 项失败（`test_completion_requires_all_tasks` 与 `test_invalid_status`），在 `main@218b56d` 的副本上同样失败；`git diff --check` 没有报告；这两个提交不改计划、状态页、本记录与 CAS-FIELD-001 的数学单位（与线 4 变基之后的 `60e5745` 相同，为 54、31、100 与 1985；`main@218b56d` 上为 38、29、100 与 1530，差额来自线 4 此前的提交）。
+- 按记录的审查修订：事实视角（`T2-records-review-facts-1`）与规则视角（`T2-records-review-rules-1`）都接受，事实视角只有 5 个细项，规则视角有 2 个应修项与 6 个细项。按两个应修项修订：CAS-FIELD-001 中版本 4 新写的、以普通文本或代码格式书写的数学式改为 LaTeX，为留在 GitHub 每份文档 2000 的公式预算之内，同时去掉全文 `\sqrt` 与 `\mathbb` 单字符参数的花括号，渲染不变（见该提案 [第二列车](../../../docs/proposals/cas-coefficient-fields.md#第二列车) 一节的“记录的审查”）；状态页 cas/0.5/V02/T04 一行的验证结果由 NOT RUN 改为 QUALIFIED，列出通过的部分与未覆盖项。所改的句子中的三个细项一并处理：上一条的数学单位写明比较的基线，测试运行写明所在的树，[第二列车的状态改动](#第二列车的状态改动) 中 cas/0.5/V02/T04 一条不再说状态值不变。其余细项本轮没有改，见两份审查报告（在 `artifacts/casxi-cas/handoff/2026-10-27-wave7/`）。
+- 修订的检查：`.venv/bin/python scripts/check-docs.py` 通过（439 份 Markdown、4092 个链接、1253 个锚点、141 个阶段任务、6 份 CAS 提案记录）；经 `heavy.sh --short`（2026-11-01T16:14:47Z 取得短任务槽，在只差这一句的树上）上述 72 项与 13 项测试通过，`test_cas_stages` 仍是那 2 项失败；`git diff --check` 没有报告；CAS-FIELD-001 由 1985 个单位（1617 个公式）变为 1907 个（1683 个），计划、状态页与本记录仍为 54、31 与 100。
+- casxi-cas 只读，没有改动；临时文件与脚本在 `artifacts/casxi-cas/scratch/T2-records/` 与 `T2-records-2/`。
