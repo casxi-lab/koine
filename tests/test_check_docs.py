@@ -119,6 +119,16 @@ class PlanningChecks(unittest.TestCase):
                 self.state = state
                 self.rejects(message)
 
+    def test_status_note_length_is_limited(self):
+        original = self.state
+        self.state = original.replace("| system/V00 | IN PROGRESS | QUALIFIED | Scope |",
+                                      "| system/V00 | IN PROGRESS | QUALIFIED | " + "x" * 300 + " |")
+        errors, _ = self.validate()
+        self.assertEqual(errors, [])
+        self.state = original.replace("| system/V00 | IN PROGRESS | QUALIFIED | Scope |",
+                                      "| system/V00 | IN PROGRESS | QUALIFIED | " + "x" * 301 + " |")
+        self.rejects("status note for system/V00 has 301 characters, limit 300")
+
     def test_duplicate_verification_definition_is_rejected(self):
         self.plan += "| system/V00/T00 | Duplicate | — | Scope |\n"
         self.rejects("duplicate definition system/V00/T00")
