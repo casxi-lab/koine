@@ -2,8 +2,8 @@
 
 - 稳定提案 ID / 规格版本：`SYS-GROUP-FAULT-EXP-001` / 1。
 - 责任仓库与配置：casxi-system；AArch64、`smp-scheduler-test`、QEMU virt/Cortex-A76、2 / 4 CPU、预创建单进程四线程、固定共享映射，显式 `--threads-fault`。
-- CAP / 功能责任：CAP-23；`system/M08/T02`、`system/M08/T03`，提供 `system/M07/T03` 的机制前置；不关闭 T00。
-- 证明责任：`system/V00/T05`、`system/V02/T02`、`system/V03/T00`–`system/V03/T06`。实际入口登记与 SGF-O01–08 位于 system `docs/concurrency-thread-fault-review.json`。
+- CAP / 功能责任：CAP-23；`system/M08/T02`、`system/M08/T03`；不关闭 T00。
+- 证明责任：`system/V00/T28`、`system/V02/T02`、`system/V03/T00`–`system/V03/T04`、`system/V03/T07`、`system/V08/T01`。实际入口登记与 SGF-O01–08 位于 system `docs/concurrency-thread-fault-review.json`。
 - 当前状态只维护在 [System 项目页](../../progress/projects/system.md)，关闭条件见 [System 计划](../../plans/system.md)；遵循 [证明驱动开发规范](../governance/proof-development.md)。
 
 ## 需求与范围
@@ -64,4 +64,4 @@
 
 执行完整 required 门、feature 门和元数据检查；`METADATA_ONLY` 不叫 proof PASS，门拒绝不能叫正式功能验收。发现真实生产缺陷按契约修复并保留反例；工具问题在工具边界修复，不能收窄源码或降低业务要求。交付类型为实验实现及限定证据，`formal_acceptance=false`。提交/推送、合并、CI、Pi 5 和正式 M/V 验收分别记录。
 
-完整生态缺口继续在 M07/T00、M14/T00 收敛。当前切片审阅其直接依赖和实际安全/证明义务，不等待所有生态审计关闭才开始内核实现，也不把机制实验视作完整运行时实现。
+完整生态缺口不在本切片处理；既有记录由 system/M07/T00、system/M14/T00 登记簿汇总并 HANDOFF 给具名接收任务（二者按 ADR-0013 决策 6 暂停）。当前切片审阅其直接依赖和实际安全/证明义务，不等待所有生态审计关闭才开始内核实现，也不把机制实验视作完整运行时实现。

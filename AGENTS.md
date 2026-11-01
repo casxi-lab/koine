@@ -9,7 +9,7 @@
 - CAS 数学核心和 UI 按普通 Rust `std` 用户程序开发；内核 `no_std`。Rust/C/C++/Go 标准库与完整 POSIX/GNU/Linux 兼容、shell、动态库/插件、网络/TLS、桌面框架和 Lean/Lake 均属必需目标，具体约束见 [ADR-0007](docs/decisions/0007-userspace-standard-libraries.md)。
 - 完整 CPython 生态及本地形式化编译/运行/检查为必需功能；MicroPython 不能替代 CPython 生态，版本待定不表示目标可选，SDK/mock、主机预编译或 checker-only 不代替完整链路。稳定 ABI 需经过真实运行时门。
 - 内核形式化是主要工程目标，按独立编号的 V 系列与功能路线并行推进；按推进队列推进相关证明，持续性规则按 [触发检查](docs/governance/proof-development.md#触发检查) 执行，新的独立验收范围增加后续 V 里程碑，遵循 [形式化契约](docs/architecture/kernel-formal-verification.md) 与 [ADR-0008](docs/decisions/0008-kernel-formal-verification.md)。已覆盖实现变更需重验实际源码精化；模型、测试、并发与机器层结论分别记录，应用侧 Lean/Lake 运行能力另验。
-- 新增/修改内核行为按 [证明驱动开发规范](docs/governance/proof-development.md) 从提案与独立规格开始；使用 [功能提案模板](templates/feature-proposal.md)，将实际入口、required 义务与依赖绑定；M 任务按自身判据关闭，正式功能准入由交叉门表指定的 V 任务给出（TS-13）。Lean 4 + Charon/Aeneas 为实现精化主线，Verus 对照只保留历史证据。发现违反既定需求的实现缺陷应修复生产 Rust 并重证影响闭包；工具问题修工具但单个缺陷不超过 2 个 PR，超限按 TS-14 处置，不能弱化规格。遗留未证明范围、实验与正式验收分开，CI/远端门只记录实际部署结果。
+- 新增/修改内核行为按 [证明驱动开发规范](docs/governance/proof-development.md) 从提案与独立规格开始；使用 [功能提案模板](templates/feature-proposal.md)，将实际入口、required 义务与依赖绑定；M 任务按自身判据关闭，正式功能准入由交叉门表指定的 V 任务给出（TS-13）。Lean 4 + Charon/Aeneas 为实现精化主线，Verus 对照只保留历史证据。发现违反既定需求的实现缺陷按 TS-08 登记，由 M 侧任务修复生产 Rust 并重证影响闭包（V 任务不改功能行为，TS-13）；工具问题修工具但单个缺陷不超过 2 个 PR，超限按 TS-14 处置，不能弱化规格。遗留未证明范围、实验与正式验收分开，CI/远端门只记录实际部署结果。
 - CAS 地基组件的需求、规格设计、证明路径与契约以 casxi-cas 的 `docs/domains/` 为唯一来源；本仓库的 CAS 提案只作记录（ID、版本、差异、审查结论与任务映射），研究文档是背景，见 [CAS 证明驱动开发规范](docs/governance/cas-proof-development.md)。
 - SMP 与实际应用并行必须交付，见 [多核契约](docs/architecture/multicore.md)。新增状态声明并发所有权，跨核总预算、取消和回收不得沿用本核关 IRQ 假设；真实 1/2/4 核收益与满载交互共同验收。
 - 内核、标准库、CAS、服务、UI 与整机遵循 [协同设计](docs/architecture/cas-system-codesign.md)，核对总额度、嵌套并行、版本、所有权与取消；热点汇编以正确性和完整负载实测准入。
@@ -22,4 +22,4 @@
 - 当前 checkpoint 经适用集成验证后先合并并推送；此操作不表示审计结案。M07/T00、M14/T00 生态审计与有界配置冻结 M07/T05、M14/T08 在 ADR-0013 决策 6 的暂停期间记为 BLOCKED，提前启动须负责人决定并记入新的 ADR；改写后的有界范围见 [System 计划](plans/system.md)。执行顺序只以 [推进队列](plans/system.md#推进队列) 为准；M08/T00 并发契约的复核按触发检查执行。
 - 文档中的数学式用 LaTeX（行内 `$...$`、独立公式用 `math` 围栏），代码格式只留给输入语法、程序输出与代码项，规则见 [CONTRIBUTING](CONTRIBUTING.md#数学式)。
 - 文档变更运行 `.venv/bin/python scripts/check-docs.py` 与 `git diff --check`；变更提交钩子才重测其有效、非法和边界标题。
-- System 每批对应一个 Task ID 与一个 PR，记录第一行写明本批勾选的判据；完成适用验证后先提交并推送，再推进下一批。未完成的审计、形式化或目标运行范围须保留明确状态；预算用尽或连续 2 批未勾选判据即停止并上报。
+- System 每批对应一个 Task ID 与一个 PR，记录第一行写明本批勾选的判据；完成适用验证后先提交并推送，再推进下一批。未完成的审计、形式化或目标运行范围须保留明确状态；预算用尽，或连续 2 批既未勾选判据也未推进计数型判据，即停止并上报。

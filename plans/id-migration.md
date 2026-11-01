@@ -178,19 +178,19 @@ V00–V04 是首批范围，后续随着 System 的进展继续推进并增加 V
 
 ### 范围与依赖变化
 
-下列条目逐项记录原任务移出的范围及其承接任务、依赖改接和判据收窄；条目中的“原”指改写前的计划原文。
+下列条目逐项记录原任务移出的范围及其承接任务、依赖改接和判据收窄；条目中的“原”指改写前的计划原文。承接任务以现行计划任务行为准；验收依赖的逐项改接见本节末的依赖改接表。
 
-- system/M04/T07：改为有界板级诊断任务 D1–D6（固定两个故障的符号化、≤40 项勘误清单、板级说明、10 次冷启动、EEPROM 规则）（勘误规避与 EEPROM 升级复验改为需要时新建 S 级任务；温控归 system/M16/T02，复位/看门狗归 system/M16，HIL 自动化归 system/M17/T02，次核归 system/M08/T04）
-- system/M08/T01：改为当前 main 候选上 kernel/smp 与 --el2 的关闭收据 D1–D5（跨核分派归 system/M08/T02，回收归 system/M08/T03，SMP 与设备 profile 合并归 system/M15/T06，system/V03/T00、system/V03/T03 证明独立关闭）
-- system/M08/T02：改为 ≤12 行冻结矩阵与关闭收据 D1–D6（运行中动态创建与栈槽归 system/M15/T02、system/M08/T07；任意共享撤权归 system/M15/T03；SMP 下服务 teardown 归 system/M15/T06；CAS 夹具的 Pi 5 运行归 system/M08/T04；证明、门恢复与工具修复归 system/V03、system/V07；矩阵外竞争需负责人批准新增）
+- system/M04/T07：改为有界板级诊断任务 D1–D6（固定两个故障的符号化、≤40 项勘误清单、板级说明、10 次冷启动、当前 EEPROM 与已验负载所用固件的对照及不复验范围）（勘误规避与此后 EEPROM 升级的复验改为按触发检查新建 S 级任务；温控归 system/M16/T02，复位/看门狗归 system/M16，HIL 自动化归 system/M17/T02，次核归 system/M08/T04）
+- system/M08/T01：改为当前 main 候选上 kernel/smp 与 --el2 的关闭收据 D1–D5（跨核分派归 system/M08/T02，回收归 system/M08/T03，SMP 与设备 profile 合并归 system/M15/T13，system/V03/T00、system/V03/T03 证明独立关闭）
+- system/M08/T02：改为 ≤12 行冻结矩阵与关闭收据 D1–D6（运行中动态创建与栈槽归 system/M15/T02、system/M08/T07；任意共享撤权归 system/M15/T03；SMP 下服务 teardown 归 system/M15/T13；CAS 夹具的 Pi 5 运行归 system/M08/T04；证明、门恢复与工具修复归 system/V03、system/V07；矩阵外竞争需负责人批准新增）
 - system/M08/T03：改为 ≤10 行冻结回收矩阵与关闭收据 D1–D5（受权 VM 与任意撤权归 system/M15/T03、system/M08/T07；动态栈槽回收归 system/M08/T07；DMA 在途撤销归 system/M16/T00；弱内存归 system/M08/T08 与 system/V03；“此门前仅允许固定映射探针”改为本节约束）
-- system/M08/T04：改为 Pi 5 四核上运行 T02/T03 矩阵标注行（≤8 行）的三次冷启动收据 D1–D6，D1 由既有固定映射四核收据勾选（SMP 与设备 profile 合并归 system/M15/T06；动态负载归 system/M08/T07；litmus 归 system/M08/T08；复位/看门狗/降频归 system/M16）
+- system/M08/T04：改为 Pi 5 四核上运行 T02/T03 矩阵标注行（≤8 行）的三次冷启动收据 D1–D6，D1 由既有固定映射四核收据勾选（SMP 与设备 profile 合并归 system/M15/T13；动态负载归 system/M08/T07；litmus 归 system/M08/T08；复位/看门狗/降频归 system/M16）
 - system/M08/T05：改为纲要（收益归 system/M08/T06，时延归 system/M08/T09；其他库的嵌套并行额度列为负责人决策；过热降并行度归 system/M16/T08）
-- system/M08/T06：改为纲要，只保留 Pi 5 无界面 1/2/4 核收益报告，PASS 或 FAILED 均结案（满载 GUI/取消时延拆至 system/M08/T09；依赖 system/M07/T04 移至 system/M08/T09，新增依赖 system/M09/T04）
+- system/M08/T06：改为纲要，只保留 Pi 5 无界面 1/2/4 核收益报告，PASS 或 FAILED 均结案，system/M08 退出要求 PASS（FAILED 时里程碑保持未关闭，后续优化由负责人决定）（满载 GUI/取消时延拆至 system/M08/T09；依赖 system/M07/T04 移至 system/M08/T09，新增依赖 system/M09/T04）
 - system/M08/T07：改为纲要，只保留内核级多核负载，迁移/取消/ASID 复用专项引用 T02/T03 矩阵行（Pi 5 硬件 litmus 拆至 system/M08/T08）
 - system/M08/T08：新增，自 system/M08/T07 拆出 Pi 5 Transaction/Publication/停止邮箱 litmus；“去屏障版本须观察到重排”改为计数，NOT OBSERVED 时最多换一次备选布局
-- system/M08/T09：新增，自 system/M08/T06 拆出 Pi 5 四核满载下真实 GUI/取消 p50/p95/p99/max 时延测量（纲要）
-- system/M07/T00：改为“登记与分派”有界结案（单一登记簿、逐行 KNOWN/HANDOFF/UNKNOWN、负责人决策清单），保持暂停（POSIX/GNU/Linux、shell、动态库、网络/TLS、桌面与 Lean/Lake 行 HANDOFF 到 system/M10–system/M14 接收任务；各运行时配置冻结进入 system/M07/T06、system/M07/T07 的 D1 及 system/M07/T08、system/M07/T09、system/M07/T12 纲要；补丁与宿主执行归接收任务；选型进入决策清单）
+- system/M08/T09：新增，自 system/M08/T06 拆出 Pi 5 四核满载下真实 GUI/取消 p50/p95/p99/max 时延测量（纲要；与 system/M08/T06 同为 PASS 才满足 system/M08 退出条件）
+- system/M07/T00：改为“登记与分派”有界结案（单一登记簿 ≤300 行、逐行 KNOWN/HANDOFF/UNKNOWN、负责人决策清单；输入含开工时已 COMPLETE 的 system/M07/T05 清单；HANDOFF 到纲要行时写“纲要”），保持暂停（POSIX/GNU/Linux、shell、动态库、网络/TLS、桌面与 Lean/Lake 行 HANDOFF 到 system/M10–system/M14 接收任务；各运行时配置冻结进入 system/M07/T06、system/M07/T07 的 D1 及 system/M07/T08、system/M07/T09、system/M07/T12 纲要；补丁与宿主执行归接收任务；选型进入决策清单）
 - system/M07/T01：改为 SDK 清单与三个 sysroot 重建、经 root 运行三个既有消费者、Pi 5 三次冷启动、IF-21 第 1、2、4–7 项检查五条判据（Go 入口/runtime 契约移至 system/M07/T06；线程组契约与运行中线程归 system/M15/T02、system/M07/T07；ELF 格式扩展与动态链接归 system/M11/T00）
 - system/M07/T02：改为冻结 API 清单并经 system/M07/T01 入口在 QEMU 与 Pi 5 重跑既有三个切片（线程、C++ 异常/iostream、glibc、上游套件分别归 system/M07/T07、system/M07/T09、system/M07/T08、system/M07/T03）
 - system/M07/T03：缩为 Rust/C/C++ 上游汇总纲要，移除依赖 system/M07/T06（Go 上游拆至 system/M07/T14；第三方源码移植拆至 system/M07/T15；进程/信号/网络/shell 测试仍归 system/M10/T03）
@@ -206,16 +206,16 @@ V00–V04 是首批范围，后续随着 System 的进展继续推进并增加 V
 - system/M07/T13：新增纲要，承接原 system/M07/T09 的 Go netpoll 与 cgo，并显式依赖 system/M12/T00
 - system/M07/T14：新增纲要，承接原 system/M07/T03 的 Go 上游套件汇总
 - system/M07/T15：新增纲要，承接原 system/M07/T03 的实际第三方源码移植（名单 ≤3 个，经负责人确认）
-- system/M14/T00：改为“登记与分派”有界结案，保持暂停（模块深映射、补丁、宿主/guest 执行与源码自举归 system/M14/T03、system/M14/T11、system/M14/T12；引擎、Pygments、信任 backend、Lean 库集进入负责人决策清单）
+- system/M14/T00：改为“登记与分派”有界结案（登记簿 ≤300 行；输入含开工时已 COMPLETE 的 system/M14/T08 清单；HANDOFF 到纲要行时写“纲要”；不在冻结输入内的生态组件，其来源与许可由 system/M14/T03、system/M14/T05、system/M14/T12 细化时写入 D1），保持暂停（模块深映射、补丁、宿主/guest 执行与源码自举归 system/M14/T03、system/M14/T11、system/M14/T12；引擎、Pygments、信任 backend、Lean 库集进入负责人决策清单）
 - system/M14/T01：有界化为五条判据，可复用 2026-10-11 主机收据（完整库集与资源压力归 system/M14/T03、system/M14/T05；目标机运行归 system/M14/T02、system/M14/T10）
 - system/M14/T02：缩为 Python 垂直样例纲要（Lean 垂直样例拆至 system/M14/T10）
 - system/M14/T03：缩为 CPython 原生构建与标准库矩阵纲要，移除依赖 system/M09/T03、system/M11/T01、system/M12/T01、system/M10/T04，新增 system/M14/T00、system/M16/T05（venv/pip/隔离构建拆至 system/M14/T11；原生扩展与生态样例拆至 system/M14/T12；交互与 GUI 门拆至 system/M14/T13）
 - system/M14/T04：改为纲要，依赖 system/M14/T02 改为 system/M14/T10，冻结样例 ≤12 个（形式化系统选择列为负责人决策）
 - system/M14/T05：改为纲要，Lake 工程经负责人确认后冻结（库集扩展列为负责人决策）
 - system/M14/T06：改为纲要，新增依赖 system/M07/T14、system/M07/T15（原经 system/M07/T03 覆盖的 Go 与源码移植路径；“必需缺依赖落实”改为登记发现）
-- system/M14/T07：改为只重跑、不实现的纲要，新增依赖 system/M14/T12、system/M14/T13（热点优化准入拆至 system/M14/T14；整机热/电源/能耗与 R05/R06 联验拆至 system/M14/T15）
-- system/M14/T08：改为有界冻结（引擎由负责人 ADR 决定、闭包机械导出、逐行处置），保持暂停（闭包外模块归 system/M14/T03；pip 归 system/M14/T11；原生扩展归 system/M14/T12；Lake 与库集归 system/M14/T05）
-- system/M14/T09：改为纲要（兼容层修复归 system/M10/T02）
+- system/M14/T07：改为只重跑、不实现的纲要，出现失败行即停止上报，以 QUALIFIED 关闭须负责人 ADR，新增依赖 system/M14/T12、system/M14/T13（热点优化准入拆至 system/M14/T14；整机热/电源/能耗与 R05/R06 联验拆至 system/M14/T15）
+- system/M14/T08：改为有界冻结（引擎由负责人 ADR 决定、闭包从 2026-10-11 主机构建产物机械导出而不新做宿主构建、逐行处置），保持暂停（闭包外模块归 system/M14/T03；pip 归 system/M14/T11；原生扩展归 system/M14/T12；Lake 与库集归 system/M14/T05）
+- system/M14/T09：改为纲要（兼容层修复归 system/M10/T02、system/M10/T07）
 - system/M14/T10：新增纲要，承接原 system/M14/T02 的 Lean 垂直样例
 - system/M14/T11：新增纲要，承接原 system/M14/T03 的 venv、包安装与隔离构建
 - system/M14/T12：新增纲要，承接原 system/M14/T03 的原生扩展与真实生态样例
@@ -226,7 +226,7 @@ V00–V04 是首批范围，后续随着 System 的进展继续推进并增加 V
 - system/M09/T01：改为 Job 服务 v0 与 worker 接口表（≤10 个调用），判据 D1–D6，依赖加 system/M06/T00，预算 M；≤4 PR（语言引擎 PAL 归 system/M14/T02 起；流式设备数据归 system/M19/T02；视图订阅归 system/M09/T08；跨核 worker 池归 system/M08/T05）
 - system/M09/T02：收窄为离屏 surface 与位图/字形资源上传协议，改为纲要（焦点代次、语义命令、剪贴板、分屏区域、版本化交互合并与批量结果移至 system/M09/T08；排版、撤销与分屏布局归 casxi-ui）
 - system/M09/T03：收窄为 QEMU 协议闭环并改为纲要，依赖去掉 system/M09/T06、加 system/M09/T08（真实 UI 与设备、例 2 绘图、Pi 5 与时延阈值门移至 system/M09/T07）
-- system/M09/T04：判据改为 D1–D6，重复次数定为 100，容量放宽只限调整常量，预算 M；≤3 PR，保留 IF-21 第 5、6 项（装载结构改动与持久卷装载归 system/M15/T07）
+- system/M09/T04：判据改为 D1–D6，重复次数定为 100，容量放宽只限调整常量，预算 M；≤3 PR，保留 IF-21 第 5、6 项（装载结构改动按 TS-07 第 3 项上报负责人；持久卷装载归 system/M15/T07）
 - system/M09/T05：改为纲要，IF-17 检查点写成四类入口同一钩子、默认放行、注入拒绝策略时拒绝的测试；停止时延只记录（阈值门在 system/M09/T07；网络入口接入归 system/M12/T02）
 - system/M09/T06：改为纲要，依赖加 system/M09/T08（驱动缺陷归 system/M16/T03、system/M16/T04；产品屏与键盘在 IF-04/IF-05 选型后另立任务）
 - system/M09/T07：新增，从 system/M09/T03 拆出真实 UI 与设备闭环（R04 System 侧）与时延阈值门，纲要
@@ -237,11 +237,11 @@ V00–V04 是首批范围，后续随着 System 的进展继续推进并增加 V
 - system/M10/T02：收窄为 Linux ABI 入口与静态程序集并改为纲要，依赖去掉 system/M11/T01、system/M12/T00，加 system/M10/T06（动态程序移至 system/M10/T07；网络 syscall 移至 system/M10/T08）
 - system/M10/T03：改为只复跑的汇总门纲要，清单来源为 system/M10/T05，依赖加 system/M10/T04、system/M10/T07、system/M10/T08（实现与修复归各族任务；system/M07/T03 转入测试按 system/M10/T05 规则界定）
 - system/M10/T04：改为纲要，工具链单一选型改为负责人决策（pip、PF-C、Lake 消费验收归 system/M14/T03–system/M14/T05；Rust/Go 板上工具链列为负责人决策）
-- system/M10/T05：新增，POSIX/GNU/Linux 基线选型提案与冻结清单（来源、许可与接口审计仍归 system/M07/T00）
+- system/M10/T05：新增，POSIX/GNU/Linux 基线选型提案与冻结清单（选定组件的来源与许可登记归首个使用它的 system/M10 任务 D1；接口语义审计不做；暂停范围的这一延伸待负责人确认，见项目页 OD-08）
 - system/M10/T06：新增，从 system/M10/T00 拆出文件、mmap、locale 与时间族
 - system/M10/T07：新增，从 system/M10/T02 拆出未修改的动态 Linux 程序
 - system/M10/T08：新增，从 system/M10/T02 拆出 Linux 网络 syscall
-- system/M11/T00：改为纲要，采用 system/M07/T08 的 glibc ld.so，依赖显式加 system/M15/T03，auxv、搜索与重定位类型写成冻结清单（dlopen 归 system/M11/T01；动态 TLS 分配归 system/M07/T08；ld.so 扩展按 system/M10/T05 清单归属）
+- system/M11/T00：改为纲要，采用 system/M07/T08 的 glibc ld.so，依赖显式加 system/M15/T03，auxv、搜索与重定位类型写成冻结清单（dlopen 归 system/M11/T01；动态 TLS 分配归 system/M07/T10；ld.so 扩展按 system/M10/T05 清单归属）
 - system/M11/T01：改为纲要，卸载语义定为 glibc 引用计数，保留 IF-21 第 4 项（超越 glibc 的安全卸载列为负责人决策；Python/Lean 插件验收归 system/M14/T03、system/M14/T05）
 - system/M12/T00：收窄为 QEMU 网络 v0 并改为纲要，依赖去掉 system/M16/T00、system/M16/T07，加 system/M12/T06、system/M15/T00（IPv6 与 DNS 移至 system/M12/T03；Pi 5 RP1 以太网移至 system/M12/T04；协议栈选型移至 system/M12/T06）
 - system/M12/T01：改为纲要，依赖加 system/M12/T06（网络校时移至 system/M12/T05；TLS 库选型移至 system/M12/T06）
@@ -249,54 +249,56 @@ V00–V04 是首批范围，后续随着 System 的进展继续推进并增加 V
 - system/M12/T03：新增，从 system/M12/T00 拆出 IPv6 与 DNS
 - system/M12/T04：新增，从 system/M12/T00 拆出 Pi 5 RP1 以太网 EL0 驱动
 - system/M12/T05：新增，从 system/M12/T01 拆出网络校时
-- system/M12/T06：新增，网络协议栈与 TLS/密码库选型比较提案（结果为负责人决策）
+- system/M12/T06：新增，网络协议栈与 TLS/密码库选型比较提案（结果为负责人决策；选定库的来源与许可由 system/M12/T00、system/M12/T01 细化时写入 D1）
 - system/M13/T00：收窄为按 system/M13/T03 冻结接口清单的平台后端并改为纲要，依赖加 system/M13/T03、system/M10/T06（SDK 移至 system/M13/T04；延后项按 system/M13/T03 决策归属）
 - system/M13/T01：改为纲要，应用名单冻结为 2 个，依赖加 system/M13/T04、system/M09/T06（后端缺口归 system/M13/T00）
 - system/M13/T02：改为纲要，冻结程序集（≤3 个）与显示协议子集，依赖 system/M10/T02 改为 system/M10/T07（子集外协议与 dbus 等接口列为负责人决策）
-- system/M13/T03：新增，桌面框架、显示协议与渲染后端选型比较提案（结果为负责人决策）
+- system/M13/T03：新增，桌面框架、显示协议与渲染后端选型比较提案（结果为负责人决策；选定框架的来源与许可由 system/M13/T00 细化时写入 D1）
 - system/M13/T04：新增，从 system/M13/T00 拆出 SDK 打包
-- system/M15/T00：收窄为常驻启动与服务拓扑，依赖加 system/M20/T01（统一分派表与单一等待 owner 移至 system/M15/T08；EL0 endpoint/notification/进程创建授权移至 system/M15/T09；“现有 M05/M06 套件经常驻路径回归”改为冻结的 Rust 常驻套件，原诊断套件在 diag profile 保留，改写归 system/M20/T02；release ELF 检查归 system/M15/T06）
+- system/M15：退出条件的 3 项复核改为核对任务结果，不另行运行（合并镜像上的重跑由 system/M15/T13 承担）；新入口义务与受影响证明的重验按触发检查处理
+- system/M15/T00：收窄为常驻启动与服务拓扑，依赖加 system/M20/T01（统一分派表与单一等待 owner 移至 system/M15/T08；EL0 endpoint/notification/进程创建授权移至 system/M15/T09；“现有 M05/M06 套件经常驻路径回归”改为冻结的 Rust 常驻套件，M05/M06 诊断套件经常驻路径回归待负责人决定（项目页 OD-31），原诊断套件在 diag profile 保留，改写按 system/M20/T02 移交清单归 system/M20/T04–system/M20/T08；release ELF 检查归 system/M15/T06）
 - system/M15/T08：新增，统一 SVC 分派表 v1 与单一等待 owner（来自 system/M15/T00）
 - system/M15/T09：新增，EL0 endpoint、notification 与进程创建授权（来自 system/M15/T00）
 - system/M15/T01：收窄为编译期容量、ASID 代次翻转与元数据配额，依赖由 system/M15/T00 改为 system/M15/T09（统一 capability 命名空间移至 system/M15/T10；“或等效复用方案”定为代次翻转并交负责人确认；运行时调参不做）
 - system/M15/T10：新增纲要，每进程统一 capability 命名空间（来自 system/M15/T01）
-- system/M15/T02：收窄为动态线程生命周期，保留 IF-21 第 2、4 项（futex 式等待、多等待者与 wait set 及竞争负例移至 system/M15/T11；共享/PI futex 归 system/M10/T02；跨核归 system/M08/T07）
+- system/M15/T02：收窄为动态线程生命周期，保留 IF-21 第 2、4 项（futex 式等待、多等待者与 wait set 及竞争负例移至 system/M15/T11；共享/PI futex 的原生 ABI 归 system/M10/T00、Linux ABI 归 system/M10/T02；跨核归 system/M08/T07）
 - system/M15/T11：新增，单核私有 futex 与 wait set（来自 system/M15/T02）
-- system/M15/T03：收窄为受权 VM 对象与撤权两阶段报告，依赖加 system/M15/T02（任意长度 copyin/copyout、字符串/iovec 与 PAN 移至 system/M15/T12；文件映射与 MAP_SHARED 归 system/M10/T00；跨核 completed 归 system/M08/T07）
+- system/M15/T03：收窄为受权 VM 对象与撤权两阶段报告，依赖加 system/M15/T02（任意长度 copyin/copyout、字符串/iovec 与 PAN 移至 system/M15/T12；文件映射与 MAP_SHARED 归 system/M10/T06；跨核 completed 归 system/M08/T07）
 - system/M15/T12：新增，用户拷贝与 PAN（来自 system/M15/T03）
-- system/M15/T04：改为纲要，依赖加 system/M15/T11，保留 IF-21 第 3、8 项（POSIX 信号归 system/M10/T00；Go 异步抢占归 system/M07/T09）
-- system/M15/T05：改为纲要，限默认 profile（栈清单检查 Rust 改写归 system/M17/T01；栈界与 WCET 证明归 system/V09/T00；合并镜像上重跑归 system/M15/T13）
-- system/M15/T06：收窄为 release profile 与 ELF 符号检查并改为纲要，依赖去掉 system/M08/T04、system/M16/T00（SMP 与设备/DMA/存储 profile 合并及 4 核回归移至 system/M15/T13）
+- system/M15/T04：改为纲要，依赖加 system/M15/T11，保留 IF-21 第 3、8 项（POSIX 信号归 system/M10/T00；Go 异步抢占归 system/M07/T12）
+- system/M15/T05：改为纲要，限默认 profile（栈清单检查 Rust 改写归 system/M17/T08；栈界与 WCET 证明归 system/V09/T00；合并镜像上重跑归 system/M15/T13）
+- system/M15/T06：收窄为 release profile 与 ELF 符号检查并改为纲要，依赖去掉 system/M08/T04、system/M16/T00（SMP 与设备/DMA/存储 profile 合并及 4 核回归移至 system/M15/T13；合并镜像是否纳入 system/V04/T03 发布声明待负责人决定，见项目页 OD-16）
 - system/M15/T13：新增纲要，SMP 与设备 profile 合并的单一 cache-on 镜像（来自 system/M15/T06）
 - system/M15/T07：改为纲要，依赖加 system/M15/T03；映像上限交负责人决策（签名、防回滚与 manifest 仍归 system/M18/T02）
+- system/M16：退出条件中的收据汇总表删除（逐任务收据见项目页）；可信基标注移入 system/M16/T00、system/M16/T01、system/M16/T03、system/M16/T10 的判据（ADR-0015 决策 5）
 - system/M16/T00：收窄为 DMA 授权与回收内核机制及 QEMU VirtIO 块改接（首个用户 SDHCI ADMA 与 Pi 5 一致性结论移至 system/M16/T10；入站窗口与 bus master 授权移至 system/M16/T09）
 - system/M16/T09：新增纲要，PCIe/RP1 入站窗口与 bus master 授权（来自 system/M16/T00 与 system/M16/T07 中无归属的 MSI-X“另验”）
 - system/M16/T10：新增，Pi 5 SDHCI ADMA2 首个 DMA 用户（来自 system/M16/T00）
 - system/M16/T01：白名单改为按消费任务冻结（≤12 个标签），QEMU 标为不适用（白名单外标签须先在本行登记消费任务）
-- system/M16/T02：收窄为温控安全，删去“经 mailbox 读取时另依赖 system/M16/T01”的条件依赖（PSCI 复位/关机移至 system/M16/T11；硬件看门狗移至 system/M16/T12；mailbox 温度源不做；四核镜像中的温控归 system/M08/T04 并待负责人决策）
+- system/M16/T02：收窄为温控安全，删去“经 mailbox 读取时另依赖 system/M16/T01”的条件依赖（PSCI 复位/关机移至 system/M16/T11；硬件看门狗移至 system/M16/T12；mailbox 温度源不做；四核镜像中的温控运行方式待负责人决策，见 system/M08 本节约束与项目页 OD-09）
 - system/M16/T11：新增，PSCI SYSTEM_RESET/SYSTEM_OFF 受权调用（来自 system/M16/T02）
 - system/M16/T12：新增，硬件看门狗（来自 system/M16/T02）
 - system/M16/T03：改为纲要，依赖加 system/M16/T09，限根端口直连与 HID 启动协议键盘（去抖与矩阵键盘待 IF-04 选型后另立；hub 与其他设备类不在计划，见负责人决策；surface 接入归 system/M09/T06）
 - system/M16/T04：改为纲要，QEMU 固定为 virtio-gpu 2D 与 virtio-input，Pi 5 路线交负责人决策（合成与窗口归 system/M09/T02；产品显示归 IF-05 选型后另立）
-- system/M16/T05：改为纲要，QEMU 固定为 virtio-rng 与 PL031，输出方式与健康测试参数交负责人决策（CPython 与 Go 接入归 system/M14/T03、system/M07/T09；网络校时归 system/M12/T01）
+- system/M16/T05：改为纲要，QEMU 固定为 virtio-rng 与 PL031，输出方式与健康测试参数交负责人决策（CPython 与 Go 接入归 system/M14/T03、system/M07/T12；网络校时归 system/M12/T05）
 - system/M16/T06：改为纲要，启动条件为 R04/R05 器件选型 ADR，范围限选型冻结的控制器实例（风扇 PWM 仍归 system/M16/T02）
 - system/M16/T07：明确在 system/M06/T03 驱动上扩展，子设备冻结清单 ≤5 项（MSI-X、bus master 与入站窗口移至 system/M16/T09）
-- system/M16/T08：改为纲要，依赖加 system/M16/T01；阈值、过热动作二选一、idle 方式与频率档交负责人决策（CPU_SUSPEND 未选时不做；整机热验收归 system/M14/T07）
-- system/M17：新增本节约束（栈界必经步骤、长时压力负载与 PERF-01 的归属；runner、远端保护与继电器需负责人授权）；退出条件改为 T07 以外的任务 COMPLETE（T07 按负责人 ADR 处置）
+- system/M16/T08：改为纲要，依赖加 system/M16/T01；阈值、过热动作二选一、idle 方式与频率档交负责人决策（CPU_SUSPEND 未选时不做；整机热、电源与能耗联验归 system/M14/T15）
+- system/M17：新增本节约束（栈界必经步骤、长时压力负载与 PERF-01 的归属；runner、远端保护与继电器需负责人授权）；退出条件为本节任务全部 COMPLETE，system/M17/T07 经负责人决定不执行时按其粗略判据从计划移除后不再计入
 - system/M17/T00：改为六列完整行，限定 casxi-system 一个仓库；形式化门 runner 只做注册与资源登记（工具准备与门运行归 system/V00/T02、system/V07/T05；含 Python 步骤的检查入 CI 归 system/M17/T06；casxi-cas、casxi-build 的 CI 列入负责人决策）
 - system/M17/T01：拆分并改为纲要；本行保留 QEMU 回归矩阵入口与 profile／feature 矩阵接入 CI，删除对 system/M20/T03 的依赖（unsafe、kernel-state、栈与 ELF 清单检查器 Rust 化转 system/M17/T08；栈界必经步骤归 system/M15/T05）
 - system/M17/T08：新增，自 system/M17/T01 拆出，四个清单检查器 Rust 化并成为必经步骤（纲要）
-- system/M17/T02：改为纲要（多板调度、HIL 接入 CI、EEPROM／写卡、实机排查列入不含，分别归另立任务、负责人授权与 system/M04/T07）
+- system/M17/T02：改为纲要（多板与排队调度、HIL 接入 CI 与实机问题排查列入不含并另立任务；EEPROM、固件更新与写卡需负责人逐次授权）
 - system/M17/T03：改为六列完整行，冻结两个具名镜像与 Git 忽略路径清单（≤20 项）；与 system/V04/T00 的对照改为一致性核对，不一致即停止交负责人（sysroot、CPython、Lean 制品的可复现性归 M07、M14 对应任务；二进制对应归 system/V04/T02）
 - system/M17/T04：拆分并改为纲要；本行保留主机覆盖率报告与模块下限回退门（模糊与属性测试转 system/M17/T09；长时压力转 system/M17/T10；泛化的“EL1 纯逻辑下沉”收窄为 T09 目标所需模块，其余见负责人决策）
 - system/M17/T09：新增，自 system/M17/T04 拆出，EL1 不可信输入模糊／属性测试与越界缺陷注入（纲要）
 - system/M17/T10：新增，自 system/M17/T04 拆出，长时压力与资源归零门，依赖改为 system/M08/T07（纲要）
 - system/M17/T05：改为纲要，阈值规则改由负责人决策（ADR），启动条件为负责人恢复 E03 并排期（测量入口为已结案的 system/M05/T11）
 - system/M17/T06：拆分并改为纲要；本行保留已知失败台账与主机测试基线恢复，新增依赖 system/M17/T00 并把含 Python 步骤的检查接入 CI（M01 计时诊断转 system/M17/T11；feature-gate 修复仍归 system/V07/T02）
-- system/M17/T11：新增，自 system/M17/T06 拆出，system/M01 宿主计时失败诊断，预算内未定位以 QUALIFIED 关闭（纲要）
+- system/M17/T11：新增，自 system/M17/T06 拆出，system/M01 宿主计时失败诊断，预算内未定位以 QUALIFIED 关闭并在发现登记保留“M01 根因未定位”条目（纲要）
 - system/M17/T07：改为负责人决策纲要，删除执行时的行为清单（决定执行时由细化计划变更写入具名脚本清单与逐字节一致判据；原文见归档计划）
 - system/M18：段落改为纲要说明，新增本节约束（Pi 5 存储授权区与 EEPROM／固件逐次授权，TS-11）
-- system/M18/T00：改为纲要（后端与格式改为负责人 ADR；数值目标、断电点与配额在规格 ADR 冻结，细化时拆分；DMA 吞吐改为条件依赖 system/M16/T00，POSIX 语义归 system/M10/T00）
+- system/M18/T00：改为纲要（后端与格式改为负责人 ADR；数值目标、断电点与配额在规格 ADR 冻结，细化时拆分；DMA 吞吐改为条件依赖 system/M16/T00，POSIX 文件语义归 system/M10/T06）
 - system/M18/T01：改为纲要（契约经负责人批准；细化时拆为契约文档与服务实现；TLS 信任存储归 system/M12 对应任务）
 - system/M18/T02：改为纲要（细化时按包格式、权限、事务拆分，事务先做应用；包仓库、依赖解析、增量更新列入不含）
 - system/M18/T03：改为纲要，写明 EEPROM 或固件写入逐次授权、未授权时 Pi 5 部分 NOT RUN（网络 OTA 与硬件信任根列入不含）
@@ -306,15 +308,15 @@ V00–V04 是首批范围，后续随着 System 的进展继续推进并增加 V
 - system/M19/T01：改为纲要，启动条件增加 IF-16 规格 ADR（USB device 传输仍另立任务）
 - system/M19/T02：改为纲要，启动条件增加 IF-15 规格 ADR（器件选型归负责人，I²C／SPI 驱动归 system/M16/T06）
 - system/M19/T03：改为纲要，启动条件增加 CAP-20 产品规格 ADR 与电脑端组件立项（教师端应用、评分算法列入不含）
-- system/M20：新增本节约束（自 2026-11-01 起剩余预算 ≤20 PR、不重构已移植代码与 main@bcdc1ac 约定、双跑为必需证据、审计暂停覆盖 T06–T08）；退出条件改为任务 COMPLETE 加 xtask check 的 Python 调用集合
+- system/M20：新增本节约束（自 2026-11-01 起剩余预算 ≤20 PR、不重构已移植代码与 main@bcdc1ac 约定、双跑为必需证据、审计暂停的解除条件扩展到 T06–T08 COMPLETE，本节任务本身不受暂停约束）；退出条件改为任务 COMPLETE 加 xtask check 的 Python 调用集合
 - system/M20/T02：改为按 tests/ 移交清单关闭，“全部主机测试”与“其余全部删除”改为冻结清单（≤280 项）的逐项归属（剩余改写与删除转 system/M20/T04–T08 与 system/M17/T08）
-- system/M20/T03：拆分；本行保留已合入的归档／toml 模块与批 1–22，以 scripts/ 归属清单（≤140 项）关闭，“全部记录校验器（以迁移映射为准）”改为该清单（pyscan 与需 pyscan 的校验器转 system/M20/T07；其余校验器转 system/M20/T06；qualify.py 驱动的删除转 system/M20/T08；§7.6 后续项不排期，重开须负责人另立任务）
+- system/M20/T03：拆分；本行保留已合入的归档／toml 模块与批 1–22，以 scripts/ 归属清单（≤140 项，无归属类别的项记“待负责人裁定”）关闭，“全部记录校验器（以迁移映射为准）”改为该清单（pyscan 与需 pyscan 的校验器转 system/M20/T07；其余校验器转 system/M20/T06；qualify.py 驱动的删除转 system/M20/T08；§7.6 后续项不排期，重开须负责人另立任务）
 - system/M20/T06：新增，自 system/M20/T03 拆出，不需 pyscan 的剩余校验器移植
 - system/M20/T07：新增，自 system/M20/T03 拆出，pyscan 模块与需 pyscan 的校验器
 - system/M20/T04：拆分并限定为 Pi 5 与 RP1 套件，新增依赖 system/M20/T02、system/M20/T03；实机不可用时转录重放并记 NOT RUN（tests/runtime 宿主驱动转 system/M20/T08；共享 QEMU 运行器库删除转 system/M20/T05；HIL 自动化归 system/M17/T02）
 - system/M20/T08：新增，自 system/M20/T04 拆出，tests/runtime 下 qualify.py 宿主驱动
-- system/M20/T05：依赖增加 system/M20/T06–system/M20/T08；白名单冻结提前到 system/M20/T02、system/M20/T03 的归属清单，本行只做删除／标签归档与 xtask check 收口（清单检查器改写归 system/M17/T08，构建链候选归 system/M17/T07）
-- system/V00：引言改为按任务收据关闭；删除“同一任务内分段验收、不新增编号”及挂在已结案 T01 名下的“覆盖扩大后同步更新目标声明”（分段改为 system/V00/T27–system/V00/T30；目标声明同步转为 proof-development.md 触发检查）；新增最小私有源码改写规则、V00 剩余预算 ≤8 PR/≤6 次完整门与收据范围约束（原 T03/T04 后端评估与固定容量/单池说明并入本节约束）
+- system/M20/T05：依赖增加 system/M20/T06–system/M20/T08；白名单冻结提前到 system/M20/T02、system/M20/T03 的归属清单，本行只做删除／标签归档与 xtask check 收口，白名单候选与待裁定项按负责人决策（项目页 OD-01）处置（清单检查器改写归 system/M17/T08，构建链候选归 system/M17/T07）
+- system/V00：引言改为按任务收据关闭；删除“同一任务内分段验收、不新增编号”及挂在已结案 T01 名下的“覆盖扩大后同步更新目标声明”（分段改为 system/V00/T27–system/V00/T30；目标声明同步转为 proof-development.md 触发检查）；提取阻碍按 system/V07/T00 D2 的负责人决策（项目页 OD-02）处置、决策前遇阻即停止，V00 剩余预算 ≤8 PR/≤6 次完整门与收据范围约束（原 T03/T04 后端评估与固定容量/单池说明并入本节约束）
 - system/V00/T02：缩为空前缀干净目录 bootstrap 收据，目标限 wait-core 与 thread-references，负例固定 4 个（object-waits/pool-lifecycle 通过归 system/V00/T04、system/V00/T05；CI/runner/远端归 system/V07/T05；第二宿主归 system/V07/T04；编辑器隔离、工具改进与版本升级归 system/V07 触发检查任务）
 - system/V00/T04：改为拆出独立 object-waits（OW-01–OW-10、10 个负例）并在 main 冻结提交上单次运行 VERIFIED，去掉 system/V07/T01 依赖（OW-11–OW-13 与 OW-NEG-10–13 移入新 pool-lifecycle 目标，归 system/V00/T05；每核激活与规格重写归 system/V07/T01；Aeneas 修复归 system/V07/T00）
 - system/V00/T05：缩为 pool-lifecycle 切片 OW-11'、OW-12、OW-13' 与 POOL-INV-01–06，负例 ≤6（创建与代次段归 system/V00/T27；终止、静止与等待连接段归 system/V00/T28；关联表与回收段、算术界段、ghost ledger 段及外部责任段归 system/V00/T29 与其义务表；有限轨迹段归 system/V00/T30；下一次覆盖扩展前的准入迁移段归 system/V07/T02；prepare、quiesce 顺序与 execution 接合归 system/V02/T15；新旧类型空间兼容桥不再要求，既有记录保留）
@@ -323,52 +325,53 @@ V00–V04 是首批范围，后续随着 System 的进展继续推进并增加 V
 - system/V00/T29：新增纲要，承接原 system/V00/T05“关联表与回收”段、算术界段、ghost ledger 段与外部责任段；调用方协议的证明由其义务表指派给 V01/V02 任务（—）
 - system/V00/T30：新增纲要，承接原 system/V00/T05“有限轨迹闭包”段（—）
 - system/V01：引言删除“随后为 SMP 提供可线性化的操作规范”（由 system/V03/T03 的线性化点承接，见跨组请求）；本节改为纲要，细化前提为 system/V00/T02、system/V00/T04、system/V00/T05 与 system/V07/T02 COMPLETE
-- system/V01/T00：改为纲要，依赖增加 system/V00/T04（capabilities 下 authorities.rs、notifications.rs、publication.rs 在细化时登记为发现）
-- system/V01/T01：改为纲要，target 对象种类冻结 ≤5，依赖增加 system/V00/T29（mapping/IRQ/DMA 撤销仍归 system/V02/T03、system/V02/T09；跨核撤权归 system/V03/T02）
+- system/V01/T00：改为纲要，依赖增加 system/V00/T02、system/V00/T04（capabilities 下 authorities.rs、notifications.rs、publication.rs 在细化时登记为发现）
+- system/V01/T01：改为纲要，target 对象种类冻结 ≤5，依赖增加 system/V00/T29（mapping/IRQ/DMA 撤销仍归 system/V02/T03、system/V02/T09；跨核撤权与 shootdown 归 system/V03/T02、system/V03/T07）
 - system/V01/T02：改为纲要，“各登记源”冻结为 4 类，依赖 system/V00/T05 改为 system/V00/T29（waits/parallel 归 system/V03；transfers.rs 归 system/V01/T03；budgets.rs 归 system/V01/T04；设备 IRQ 等待归 system/V02/T08）
 - system/V01/T03：拆分，保留 IPC call/receive/reply 与 waits/transfers.rs（通知与 join 归 system/V01/T07；call/join 依赖图无环归 system/V01/T08）
 - system/V01/T04：改为纲要，依赖 system/V00/T05 改为 system/V00/T28（budget/admission.rs、run.rs 与调度入口归 system/V01/T05；时间界归 system/V09/T00）
 - system/V01/T05：改为纲要，组合入口冻结 ≤10 个，依赖增加 system/V01/T07、system/V01/T08（活性与时间界归 system/V09/T00；SMP 线性化归 system/V03/T03）
-- system/V01/T06：改为纲要，启动条件 system/V01/T05、system/M15/T02、system/M15/T04 COMPLETE（“完整上下文保持”归 system/V02/T02、system/V02/T10；futex 对象身份与解除映射后复用语义归 system/M15/T02 提案）
+- system/V01/T06：改为纲要，启动条件为依赖 COMPLETE（含 system/M15/T11；入口以 system/M15/T02、system/M15/T04、system/M15/T11 关闭记录中的错误码表与契约为准；“完整上下文保持”归 system/V02/T02、system/V02/T10；futex 对象身份与解除映射后复用语义归 system/M15/T11 D1 的契约）
 - system/V01/T07：新增纲要，承接原 system/V01/T03 的通知与 join 部分及原 system/V00/T05 外部责任段中 join 与共享 waits 控制器引用（—）
 - system/V01/T08：新增纲要，承接原 system/V01/T03 的 call/join 依赖图无环（—）
-- system/V02：引言删除“每个不能提取的后端需给出独立证明义务和对应方法”，改为登记显式假设或 OPEN（站点映射归 system/V04/T05）
+- system/V02：引言删除“每个不能提取的后端需给出独立证明义务和对应方法”，改为硬件指令与寄存器语义登记显式假设、其余实现义务登记 OPEN（站点映射归 system/V04/T05）
 - system/V02/T00：细化为完整行，依赖增加 system/V07/T02（memory/reservation.rs 登记为发现）
-- system/V02/T01：改为纲要，“针对实际后端证明或独立验证其既定架构契约”改为显式假设并对应调用点（指令级对应归 system/V04/T01；跨核 shootdown 归 system/V03/T02）
+- system/V02/T01：改为纲要，“针对实际后端证明或独立验证其既定架构契约”改为显式假设并对应调用点（指令级对应归 system/V04/T01；跨核 shootdown 归 system/V03/T02、system/V03/T07）
 - system/V02/T02：拆分，保留上下文布局与保存恢复汇编契约（含 IF-21 第 10 项），依赖改为 system/M07/T05、system/V08/T01（用户地址/长度/权限归 system/V02/T11；返回状态验证与异常域归 system/V02/T12；原生线程与 FFI 仍归 system/V02/T10）
 - system/V02/T03：改为纲要，设备冻结 ≤3 个（取自 system/M05/T10），消费 system/V00/T29 指派的义务（DMA 归 system/V02/T09；EL1 守卫归 system/V02/T08；共享帧封存归 system/V02/T14）
 - system/V02/T04：改为纲要，“统一系统规范”改为 ≤10 条冻结系统不变量，依赖改为 system/V01/T05、system/V02/T03、system/V02/T11、system/V02/T12、system/V02/T15、system/V00/T30（功能正确性、信息流/机密性、终止/时间界登记为 OPEN；时间界归 system/V09/T00；SMP 归 system/V03/T04）
-- system/V02/T05：拆分，保留 SVC 解码与分派，操作号表冻结为 system/M15/T00 结案版本（loader::validate、段校验与 EL1 复验归 system/V02/T13；后续新增操作号按触发检查登记）
+- system/V02/T05：拆分，保留 SVC 解码与分派，操作号表冻结为 system/M15/T08 结案版本（loader::validate、段校验与 EL1 复验归 system/V02/T13；后续新增操作号按触发检查登记）
 - system/V02/T06：细化为完整行，下游前提冻结为 5 条，依赖增加 system/V07/T02（overlay、其他板型不做；设备节点语义归 system/M16 各驱动任务）
-- system/V02/T07：拆分，保留私有 VM 区域与撤权状态机，增加 system/M15/T03 新增的 copyin/copyout/iovec 入口，依赖增加 system/V00/T29（直接映射 2MiB 拆块/合并与共享帧映射封存归 system/V02/T14；跨核失效归 system/V03/T02）
+- system/V02/T07：拆分，保留私有 VM 区域与撤权状态机，增加 system/M15/T12 新增的 copyin/copyout/iovec 入口，依赖增加 system/V00/T29（直接映射 2MiB 拆块/合并与共享帧映射封存归 system/V02/T14；跨核失效归 system/V03/T02、system/V03/T07）
 - system/V02/T08：细化为完整行，依赖 system/V02/T03 改为 system/V00/T00、system/V07/T02（设备撤权路径仍归 system/V02/T03；新设备归 system/M16 对应任务）
-- system/V02/T09：改为纲要，驱动冻结为 system/M16/T00 结案时的 DMA 驱动（IOMMU 不声明；之后新增驱动另立任务）
+- system/V02/T09：改为纲要，驱动冻结为 system/M16/T00 的 VirtIO 块与 system/M16/T10 的 SDHCI ADMA2（IOMMU 不声明；之后新增驱动另立任务）
 - system/V02/T10：改为纲要，FFI ABI 集合改为负责人 ADR 决定，依赖增加 system/V02/T11、system/V02/T12（决策外语言 FFI 另立任务）
 - system/V02/T11：新增纲要，承接原 system/V02/T02 的用户地址、长度与权限校验（—）
 - system/V02/T12：新增纲要，承接原 system/V02/T02 的 SVC/异常返回状态验证与异常域（—）
 - system/V02/T13：新增纲要，承接原 system/V02/T05 的 loader::validate、段校验与 EL1 复验（—）
 - system/V02/T14：新增纲要，承接原 system/V02/T07 的直接映射 2MiB 拆块/合并与共享帧映射封存（—）
 - system/V02/T15：新增纲要，承接原 system/V00/T05 外部责任段中 prepare、quiesce 顺序、execution::finish/suspend 与 CPU 切换结清（—）
+- system/V03：退出条件的“同一 SHA 收据”改为本节最后关闭的 required 目标任务的完整 required 收据（同次运行全部已登记目标）
 - system/V03/T00：交付物明确为 required 目标 smp-ownership（10 个冻结入口 refines、有限 trace 不变量、6 项源码负例）；依赖增 system/V07/T01（对象池/Thread 身份连接与共享组停止父义务留 system/V03/T04、system/V03/T07；工具修复归 system/V07）
 - system/V03/T01：收窄为 src/smp/budget.rs 中 Ledger 7 个入口的局部 required 目标 smp-budget；依赖删 system/V01/T04、增 system/V07/T01（全祖先预留与失败回滚、smp::budget::reservations 与转借组合转 system/V03/T04）
 - system/V03/T02：收窄为 src/smp/retirement.rs 7 个入口的协议本体 required 目标 smp-retirement，删除“生产路径若不调用 smp::Retirement”的条件分叉；依赖删 system/V02/T01、增 system/V07/T01（集合完整性、观察真实性与 execution/retirement 精化转 system/V03/T07；生产路径是否接入转 system/M08/T03，见跨组请求）
-- system/V03/T03：改为纲要，启动时冻结原语清单（≤6 项）并按原语拆为 required 目标；依赖删 system/V03/T06（经 system/V08/T01 传递）（KernelResources 与每核 SP/current/fixup/IRQ/栈的生产迁移归 system/M08/T01、system/M08/T02）
+- system/V03/T03：改为纲要，启动时冻结原语清单（≤6 项）并按原语拆为 required 目标；依赖删 system/V03/T06（经 system/V08/T01 传递）（KernelResources 与每核 SP/current/fixup/IRQ/栈的生产迁移归 system/M08/T02）
 - system/V03/T04：改为纲要并收窄为跨核调度与预算组合；依赖删 system/V03/T02、system/M08/T03，增 system/V01/T04（跨核回收组合拆至新 system/V03/T07；故障模式冻结为 6 类）
 - system/V03/T05：改为纲要，限定为联合审核记录（4 种配置 × 定理清单矩阵，不产生新运行或新证明）；依赖增 system/V03/T07、system/V09/T00（新运行归 system/M08/T07；多核进展证明登记为 system/V09/T00 的 OPEN 条目）
 - system/V03/T06：改为“低层可行性探测与缺口交接”，以 2026-10-12 探测收据关闭；依赖删 system/V08/T01（“至少一个真实共享 guard、原子发布或 IRQ 原语的可检查对应证明”转 system/V08/T01 D3；计划原注释段落并入本行 D1）
 - system/V03/T07：新增，自 system/V03/T04 拆出跨核回收组合（纲要）
 - system/V04/T01：改为纲要，范围限首个声明 profile 中已有源码级 required 定理的函数，启动时拆为编译对应、手写汇编契约、布局/链接三项；依赖删 system/V04/T00、增 system/V04/T06、system/V03/T07（方法选型与试点拆至新 system/V04/T06；第二个及以后 profile 归 system/V04/T03、system/M15/T06）
 - system/V04/T02：改为纲要，manifest 字段与 3 个负例固定，独立环境复用 system/M17/T03 的第二干净环境（签名与更新归 system/M18/T03；CI 归 system/V07/T05）
-- system/V04/T03：改为纲要，封闭全集为 system/V04/T04 函数清单与 system/V04/T05 站点表，关闭不要求 OPEN 清零（关闭 OPEN 义务归各 V 任务；侧信道与时间登记于 system/V09/T00）
+- system/V04/T03：改为纲要，封闭全集为 system/V04/T04 函数清单与 system/V04/T05 站点表，关闭不要求 OPEN 清零，独立复核覆盖 system/V04/T02 证明包（原退出条件项）（关闭 OPEN 义务归各 V 任务；侧信道与时间登记于 system/V09/T00）
 - system/V04/T04：改为有界行（M；≤3 PR），调用图工具固定、间接调用按签名过近似、按模块默认归属或标 OPEN（精确指针分析不做；发布 profile 重跑归 system/M15/T06、system/V04/T03）
 - system/V04/T05：改为有界行（M；≤2 PR），obligation 字段为文件级粒度（逐站点语义审查与证明归各 V 任务）
-- system/V04/T06：新增，自 system/V04/T01 拆出二进制对应方法比较提案与三函数试点，方法由负责人 ADR 决定
-- system/V05：已结案，三行原样保留；结案正文中“工具升级或 std/MIR/builtin 变化后重复资格检查”与 T01 工具维护验收细则不再列入计划（改由 proof-development.md 触发检查“固定工具版本变更或 required 目标提取失败”在 system/V07 新建 S 级任务承担）；T02 注释段落随旧计划归档
-- system/V06：已结案，四行原样保留；“规格充分性、依赖完整性与 TCB 增量必须持续独立审查”改为提案模板审查清单项（触发检查“新功能提案进入评审”）；准入迁移规则改为触发检查（system/V07 新建 S 级任务）；T02 结案文字中“后者仍由 V00/T02 验收”的 CI 部分已由 system/V07/T05 承接，原文不改
-- system/V07/T00：从工具能力清单改为冻结阻断清单（≤8 项）、负责人 ADR 定处置路线、逐项处置、按需封存新安装、OW 提取与类型检查 SUCCESS、wait-core/REF 重验（清单外函数项/闭包/captures 通用支持、来源审查器扩展与 Iterator 通用模型移出，需要时按触发检查新建 system/V07 S 级任务；OW 证明归 system/V07/T01）
-- system/V07/T01：只改 targets.json 与 OW 契约/证明，增加 10,800 秒预算判据（features.json 登记、基线迁移与 adapter 转 system/V07/T02；旧/新兼容定理、quiesce_on 与调用闭包归 system/V00/T05，见跨组请求）
-- system/V07/T02：吸收原 system/V00/T05 段落中的准入策略迁移要求，成为其唯一来源；基线差异按负责人 ADR 决定的类别规则处置（逐文件语义审查不做；遗留代码证明归各 V 任务；V00/T05 覆盖扩展本身仍归 system/V00/T05）
-- system/V07/T03：依赖由 system/V07/T00 改为 system/V06/T02，可与 T00–T02 并行；限定为本地 cargo xtask check 步骤（远端强制归 system/V07/T05）
+- system/V04/T06：新增，自 system/V04/T01 拆出二进制对应方法比较提案与三函数试点，两种候选方法冻结在任务行（每种 ≤1 PR），方法由负责人 ADR 决定
+- system/V05：已结案，三行原样保留；表后三段结案正文按 TS-05 原文保留并注明不形成开放义务；其中“工具升级或 std/MIR/builtin 变化后重复资格检查”与 T01 工具维护验收细则改由 proof-development.md 触发检查“固定工具版本变更或 required 目标提取失败”在 system/V07 新建 S 级任务承担
+- system/V06：已结案，四行与表后结案正文原样保留；“规格充分性、依赖完整性与 TCB 增量必须持续独立审查”改为提案模板审查清单项（触发检查“新功能提案进入评审”）；准入迁移规则改为触发检查（system/V07 新建 S 级任务）；T02 结案文字中“后者仍由 V00/T02 验收”的 CI 部分已由 system/V07/T05 承接，原文不改
+- system/V07/T00：从工具能力清单改为冻结阻断清单（≤8 项）、负责人 ADR 定处置路线、逐项处置、按需封存新安装、含 activation.rs 与 lifecycle.rs 根的已登记目标（拆分前 object-waits，拆分后 pool-lifecycle）提取与类型检查 SUCCESS（有 UNSUPPORTED 项时记 FAILED 并停止）、wait-core/REF 重验（清单外函数项/闭包/captures 通用支持、来源审查器扩展与 Iterator 通用模型移出，需要时按触发检查新建 system/V07 S 级任务；OW 证明归 system/V07/T01）
+- system/V07/T01：只改 targets.json 与 OW 契约/证明，增加 10,800 秒预算判据（features.json 登记、基线迁移与 adapter 转 system/V07/T02；旧/新兼容定理留在本任务 D4，调用闭包归 system/V00/T05，quiesce_on 总性归 system/V00/T28；收据身份写入入库的门状态文件）
+- system/V07/T02：吸收原 system/V00/T05 段落中的准入策略迁移要求，成为其唯一来源；基线差异按负责人 ADR 决定的类别规则处置；D5 改为本任务关闭 SHA 上 feature 与同次 required 均 VERIFIED（逐文件语义审查不做；遗留代码证明归各 V 任务；V00/T05 覆盖扩展本身仍归 system/V00/T05）
+- system/V07/T03：依赖由 system/V07/T00 改为 system/V06/T02，可与 T00–T02 并行；限定为本地 cargo xtask check 步骤，门状态读自 system/V07/T01、system/V07/T02 入库的门状态文件，豁免只收触发检查与门恢复期两类（远端强制归 system/V07/T05）
 - system/V07/T04：改为纲要，去掉“评估第二种宿主平台的资格”（转负责人决定是否立项）；负例切片重提取只在全量运行仍超预算时另行细化；预算数值由负责人决定
 - system/V07/T05：改为纲要，范围不变（runner 与普通检查 CI 归 system/M17/T00）
 - system/V08/T00：冻结候选 3 项（2 实做、1 文献对比）、3 个原语与每候选 ≤2 PR 的上限；依赖增 system/V03/T06（名单外候选与自建语义框架不做）
@@ -376,4 +379,80 @@ V00–V04 是首批范围，后续随着 System 的进展继续推进并增加 V
 - system/V09/T00：收窄为进展与时间义务登记（S；1 PR），依赖改为 system/V00/T00（单核有界等待转新 system/V09/T01；取消后最终排空转新 system/V09/T02；与栈最坏界的对接改为引用 system/M15/T05 的结论）
 - system/V09/T01：新增纲要，自 system/V09/T00 拆出单核控制线程有界等待
 - system/V09/T02：新增纲要，自 system/V09/T00 拆出取消后等待与回收的最终排空
-- 形式化主线与功能主线的交叉门：改为功能侧与证明侧分别关闭、联合审核只在 system/V03/T05 与 system/V04/T03；M08/T02–T03 行加入 system/V03/T07（原表其余边界保留）
+- 形式化主线与功能主线的交叉门：改为功能侧与证明侧分别关闭、联合审核只在 system/V03/T05 与 system/V04/T03；M08/T02–T03 行加入 system/V03/T07；M15 行的受影响证明重验改按触发检查（原表其余边界保留）
+
+**依赖改接**：下表由脚本逐项比较 [计划归档](../progress/history/system/2026-11-01-plan-archive.md) 与现行计划的“验收依赖”列生成，只列两版都有的任务；新增编号的依赖见现行计划任务行。
+
+| 任务 | 移除的依赖 | 新增的依赖 |
+| --- | --- | --- |
+| system/M07/T01 | — | system/M15/T09 |
+| system/M07/T03 | system/M07/T06 | — |
+| system/M07/T04 | system/M09/T03 | system/M09/T07 |
+| system/M07/T06 | — | system/M15/T11 |
+| system/M07/T07 | — | system/M15/T11 |
+| system/M07/T09 | system/M07/T06、system/M15/T04、system/M16/T05 | — |
+| system/M08/T06 | system/M07/T04 | system/M09/T04 |
+| system/M09/T01 | — | system/M06/T00 |
+| system/M09/T03 | system/M09/T06 | system/M09/T08 |
+| system/M09/T04 | — | system/M15/T09 |
+| system/M09/T06 | — | system/M09/T08 |
+| system/M10/T00 | — | system/M10/T05、system/M15/T12 |
+| system/M10/T01 | — | system/M10/T06 |
+| system/M10/T02 | system/M11/T01、system/M12/T00 | system/M10/T06 |
+| system/M10/T03 | — | system/M10/T04、system/M10/T07、system/M10/T08、system/M07/T13 |
+| system/M11/T00 | — | system/M07/T10、system/M15/T03 |
+| system/M12/T00 | system/M16/T00、system/M16/T07 | system/M12/T06、system/M15/T00 |
+| system/M12/T01 | — | system/M12/T06 |
+| system/M12/T02 | — | system/M12/T03、system/M12/T04、system/M12/T05、system/M09/T05 |
+| system/M13/T00 | — | system/M13/T03、system/M10/T06 |
+| system/M13/T01 | — | system/M13/T04、system/M09/T06 |
+| system/M13/T02 | system/M10/T02 | system/M10/T07 |
+| system/M14/T03 | system/M09/T03、system/M11/T01、system/M12/T01、system/M10/T04 | system/M14/T00、system/M10/T06、system/M16/T05 |
+| system/M14/T04 | system/M14/T02 | system/M14/T10、system/M10/T06 |
+| system/M14/T06 | — | system/M07/T14、system/M07/T15 |
+| system/M14/T07 | system/M16 | system/M14/T12、system/M14/T13、system/M16/T00、system/M16/T01、system/M16/T02、system/M16/T03、system/M16/T04、system/M16/T05、system/M16/T07、system/M16/T08、system/M16/T09、system/M16/T10、system/M16/T11、system/M16/T12 |
+| system/M14/T09 | system/M10/T02 | system/M10/T07 |
+| system/M15/T00 | — | system/M20/T01 |
+| system/M15/T01 | system/M15/T00 | system/M15/T09 |
+| system/M15/T03 | — | system/M15/T02 |
+| system/M15/T04 | — | system/M15/T11 |
+| system/M15/T05 | — | system/V04/T04 |
+| system/M15/T06 | system/M08/T04、system/M16/T00 | — |
+| system/M15/T07 | — | system/M15/T03 |
+| system/M16/T03 | — | system/M16/T09 |
+| system/M16/T08 | — | system/M16/T01 |
+| system/M17/T01 | system/M20/T03 | — |
+| system/M17/T06 | — | system/M17/T00 |
+| system/M19/T00 | — | system/M09/T08 |
+| system/M20/T04 | system/M20/T01 | system/M20/T02、system/M20/T03 |
+| system/M20/T05 | — | system/M20/T06、system/M20/T07、system/M20/T08 |
+| system/V00/T04 | system/V07/T01 | — |
+| system/V00/T05 | — | system/V07/T01 |
+| system/V01/T00 | — | system/V00/T02、system/V00/T04 |
+| system/V01/T01 | — | system/V00/T29 |
+| system/V01/T02 | system/V00/T05 | system/V00/T29 |
+| system/V01/T04 | system/V00/T05 | system/V00/T28 |
+| system/V01/T05 | — | system/V01/T07、system/V01/T08 |
+| system/V01/T06 | — | system/M15/T11 |
+| system/V02/T00 | — | system/V07/T02 |
+| system/V02/T02 | system/V02/T01、system/V00/T05 | system/V08/T01 |
+| system/V02/T04 | system/V02/T02 | system/V02/T11、system/V02/T12、system/V02/T15、system/V00/T30 |
+| system/V02/T05 | system/M15/T00 | system/M15/T08 |
+| system/V02/T06 | — | system/V07/T02 |
+| system/V02/T07 | — | system/M15/T12、system/V00/T29 |
+| system/V02/T08 | system/V02/T03 | system/V00/T00、system/V07/T02 |
+| system/V02/T09 | — | system/M16/T09、system/M16/T10 |
+| system/V02/T10 | — | system/V02/T11、system/V02/T12 |
+| system/V03/T00 | — | system/V07/T01 |
+| system/V03/T01 | system/V01/T04 | system/V07/T01 |
+| system/V03/T02 | system/V02/T01 | system/V07/T01 |
+| system/V03/T03 | system/V03/T06 | — |
+| system/V03/T04 | system/V03/T02、system/M08/T03 | system/V01/T04、system/V01/T05 |
+| system/V03/T05 | — | system/V03/T07、system/M08/T08、system/V09/T00 |
+| system/V03/T06 | system/V08/T01 | — |
+| system/V04/T01 | system/V04/T00 | system/V04/T06、system/V03/T07 |
+| system/V07/T01 | — | system/V00/T04 |
+| system/V07/T03 | system/V07/T00 | system/V06/T02 |
+| system/V08/T00 | — | system/V03/T06 |
+| system/V08/T01 | — | system/V07/T01 |
+| system/V09/T00 | system/V01/T05、system/M15/T05 | system/V00/T00 |

@@ -2,7 +2,7 @@
 
 - 稳定提案 ID / 规格版本：`SYS-GROUP-STOP-001` / 1。
 - 责任仓库：casxi-system；QEMU virt、Cortex-A76、固定拓扑 1/2/4 核、同地址空间线程。
-- 对应能力：CAP-23；功能 `system/M08/T00`、`system/M08/T02`、`system/M08/T03`；证明 `system/V00/T05`、`system/V03`、`system/V06/T01–T02`。
+- 对应能力：CAP-23；功能 `system/M08/T00`、`system/M08/T02`、`system/M08/T03`；证明 `system/V00/T05`、`system/V00/T28`、`system/V03`、`system/V07/T02`（准入；原 `system/V06/T01–T02` 已结案）。
 - 需求依据：进程隔离、整组终止、跨核累计预算与安全回收；普通兄弟线程退出仍保留其他线程运行。
 - 提案工作状态：IN PROGRESS；执行与验收事实只在项目页和证据记录维护。
 
@@ -14,7 +14,7 @@ system 的 `verification/group-stop/contract.md` 是本功能独立契约与实�
 
 ## 直接相关审计和实现边界
 
-只把线程生命周期、等待、共享 owner/锁序、原子发布、CONTROL 权限、预算和回收路径的审查作为前置。M07/T00、M14/T00 的完整生态审计在另一工作线继续保持未完成，不阻塞无关内核功能；完整生态最终范围不缩减。
+只把线程生命周期、等待、共享 owner/锁序、原子发布、CONTROL 权限、预算和回收路径的审查作为前置。完整生态的既有审计记录由 system/M07/T00、system/M14/T00 登记簿汇总并 HANDOFF 给具名接收任务（二者按 ADR-0013 决策 6 暂停），不阻塞无关内核功能；完整生态最终范围不缩减。
 
 实际入口包含 `Manager::cancel_group_fixed/complete_fixed/settle_fixed`、ObjectPool 终止/静止、原生 `parallel::complete`、停止邮箱、IRQ/context switch 和 staged retirement。状态变更由共享事务串行化；硬件执行与中断通知不持有 Manager 借用。请求不释放活跃 CPU/预算/栈；真实返回后才结算，最后全核失效和引用排空后 scrub/释放。
 

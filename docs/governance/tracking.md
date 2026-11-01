@@ -33,12 +33,12 @@ system/M00–M03 是已有结案里程碑，本次不追造 Task 成绩。其他
 
 | 维度 | 值 | 含义 |
 | --- | --- | --- |
-| 工作状态 | PLANNED / IN PROGRESS / BLOCKED / COMPLETE | 未开始 / 正在进行（位于推进队列活动位） / 有具体依赖阻塞、负责人暂停或不在活动位（[TS-18](task-scoping.md#排序与记录)） / 达到任务行的全部完成判据 |
+| 工作状态 | PLANNED / IN PROGRESS / BLOCKED / COMPLETE | 未开始 / 正在进行（Task 位于推进队列活动位；Milestone 指已有任务开工或结案、尚未全部完成） / 有具体依赖阻塞、负责人暂停或不在活动位（[TS-18](task-scoping.md#排序与记录)） / 达到任务行的全部完成判据 |
 | 验证结果 | NOT RUN / PASS / FAILED / QUALIFIED | 未运行 / 指定范围通过 / 失败 / 仅明确限定条件通过 |
 
 状态列只放单个标准值，限定范围单列说明。CAS 性能有限实验完成但未通过采用条件时，Task 可以是 COMPLETE / FAILED；这表示实验已结束，不表示候选获准。历史失败不得为满足表格约束改成 PASS。功能交付 COMPLETE 仍需在其声明范围内通过；版本发布、性能采用和设备资格分别记录。QUALIFIED 必须列出通过条件和未覆盖项。聚合的 QUALIFIED 可表示已验部分与未验部分并存，不能用来掩盖必须修复的失败。
 
-主机测试、交叉构建、通用模拟、真机、真实 GUI、PCB 规则、电气与装配分别记录；一种通过不替代另一种。Task 全部满足才能关闭 Milestone，Milestone 通过不自动关闭 Project、R 阶段或 CAP。既有 system/M01 的 COMPLETE / QUALIFIED 保留历史范围，宿主时间模式失败仍记录，不能推定根因已解决。
+主机测试、交叉构建、通用模拟、真机、真实 GUI、PCB 规则、电气与装配分别记录；一种通过不替代另一种。Milestone 按计划中该节的退出条件关闭（通常为其 Task 全部 COMPLETE），Milestone 通过不自动关闭 Project、R 阶段或 CAP。既有 system/M01 的 COMPLETE / QUALIFIED 保留历史范围，宿主时间模式失败仍记录，不能推定根因已解决。
 
 ## 功能与证明联合验收
 

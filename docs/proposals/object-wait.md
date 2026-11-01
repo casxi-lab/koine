@@ -28,7 +28,7 @@
 
 规范以 Thread 的状态、next generation、可选等待及结果表达等待行为，以完整池状态表达 frame、身份和计数。逐操作规格先对全部类型可表示输入给出结果，再单独证明可达执行场景；成功见证必须给出真实池/线程/句柄关系。假定独占 Rust 访问不等于已证明调度器或 SMP 锁提供独占。
 
-当前 core 的 complete 在匹配 pending 时设为 Ready。对人为构造的 terminal+pending 状态，本切片精确描述实际结果，不声称“任意池状态下终态永不复活”；生产生命周期必须保证进入 terminal 前先完成 pending，真实 terminate/quiesce/finish/reap 的完整不变量由 system/V00/T05 证明。不能把该前提默默加入逐操作精化以掩盖实际语义。
+当前 core 的 complete 在匹配 pending 时设为 Ready。对人为构造的 terminal+pending 状态，本切片精确描述实际结果，不声称“任意池状态下终态永不复活”；生产生命周期必须保证进入 terminal 前先完成 pending，真实 terminate/quiesce/finish/reap 的完整不变量由 system/V00/T28、system/V00/T29 证明。不能把该前提默默加入逐操作精化以掩盖实际语义。
 
 有限 wrapper 组合的结果保持、首次完成及一次消费属于本切片；外部事件最终到达、线程最终获调度、响应时间上界不在本提案。后续系统活性需明确公平性/设备假设，不由串行功能精化推出。
 
@@ -43,7 +43,7 @@ REF-01–07 引用操作以 `thread-references` 目标进入 required 门，定�
 ## 准入、依赖与外部任务
 
 - 本提案要求实际等待目标加入 required、全部相关义务通过、需求映射完整、源码变化使收据失效，以及本地功能准入的正/负例。独立本地验收不冒充远端 CI 或分支保护。
-- 真实 Thread 初态/适配、身份与 wrappers 在此连接；池分配、全局 key 非复用、rights 衰减、完整生命周期继续按 system/V00/T04–T05 验收。
+- 真实 Thread 初态/适配、身份与 wrappers 在此连接；池分配、全局 key 非复用、rights 衰减与生命周期按 system/V00/T04、system/V00/T05 与 system/V00/T27–system/V00/T30 验收。
 - 共用等待注册表、IPC/通知/join 的唤醒和容量/引用守恒由 system/V01；实际共享访问、原子/IRQ、弱内存和跨核调度由 system/V03；二进制与硬件边界由 system/V04 及相应功能门负责。
 - 不修改生产行为的证明接入不自动要求新板级验收；生产行为改变时按影响补齐 Rust/目标/QEMU/硬件门，并如实列出 NOT RUN。
 

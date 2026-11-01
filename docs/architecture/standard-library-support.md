@@ -42,13 +42,13 @@ libc++ 的 ABI 库、异常、RTTI、文件系统及线程后端需要成套配�
 
 | 部分 | Casxi 交付范围 | 归属与验收落点 |
 | --- | --- | --- |
-| Rust/C/C++/Go 标准库 | 前节定义的 Rust `std`、libc/libm、C++ 标准库及 Go 标准库/runtime；数学函数及浮点行为纳入 C/C++ 测试 | system 适配，system/M07/T02–T04、system/M07/T06–T09；`libm` 是基础数值函数，不能替代自研 CAS 的精确数与符号语义 |
-| 编译器辅助运行库 | 所选 Rust/C/C++ 工具链实际生成代码所需的 builtins；C/C++ 侧评估匹配的 compiler-rt 或 GCC runtime，不要求同时引入两套 | system/M07/T00 审计目标产物的辅助调用和符号，system/M07/T01–T02 交叉链接并实际执行，覆盖相关整数/浮点辅助运算 |
-| 原子操作后端 | 优先使用目标支持且语义正确的原子指令；若编译器生成辅助调用，提供配套 compiler-rt、libatomic 或经验证的等效实现 | system，system/M07/T00、system/M07/T07（上游套件汇总于 system/M07/T03）；核对类型宽度、对齐、内存序、锁自由声明与多线程/跨核行为，不能用空锁补符号 |
+| Rust/C/C++/Go 标准库 | 前节定义的 Rust `std`、libc/libm、C++ 标准库及 Go 标准库/runtime；数学函数及浮点行为纳入 C/C++ 测试 | system 适配，system/M07/T02–T04、system/M07/T06–T14；`libm` 是基础数值函数，不能替代自研 CAS 的精确数与符号语义 |
+| 编译器辅助运行库 | 所选 Rust/C/C++ 工具链实际生成代码所需的 builtins；C/C++ 侧评估匹配的 compiler-rt 或 GCC runtime，不要求同时引入两套 | system/M07/T05 清单登记初始 sysroot 的辅助运行库，system/M07/T01–T02 交叉链接并实际执行，覆盖相关整数/浮点辅助运算 |
+| 原子操作后端 | 优先使用目标支持且语义正确的原子指令；若编译器生成辅助调用，提供配套 compiler-rt、libatomic 或经验证的等效实现 | system，system/M07/T07（原子后端在其 D1 冻结；上游套件汇总于 system/M07/T03）；核对类型宽度、对齐、内存序、锁自由声明与多线程/跨核行为，不能用空锁补符号 |
 | C++ ABI 与栈展开 | 与 C++ 标准库配套的 ABI/异常运行时，例如 libc++abi 配合所选 unwinder，或 GCC 对应组合 | system，system/M07/T09（汇总于 system/M07/T03）；验证异常传播、析构、RTTI、TLS 及 FFI 边界，不按库名强制重复引入不同实现 |
 | CRT 与程序启停 | 入口、参数/环境、初始化/构造、TLS、正常退出/析构及异常退出；明确启动对象和链接布局 | system，system/M07/T01、system/M07/T07–T08；真实 EL0 程序启动/退出、线程局部状态与资源回收 |
 | 公共 OS 接口与兼容适配 | 四种语言共用授权文件/标准流、内存、线程/同步、时间和随机来源；初期提供 POSIX 样式 API 子集，最终补齐下述完整兼容目标，底层仍使用 Casxi capability/IPC | 内核机制与 EL0 服务 + system/M07/T02–T03、system/M07/T06–T09、system/M10；实际 I/O、错误码、短读写、超时、可靠等待和拒绝越权，不为每种语言复制一套服务语义 |
-| 静态装载与 SDK/sysroot | 受限静态 ELF 装载、SDK、头文件、启动对象、库、链接配置及固定编译器/补丁版本；区分开发机工具与目标产物 | system，system/M07/T00–T01、system/M07/T04；按固定版本从源码构建、装载运行并追溯产物，动态链接不作为初期前置条件 |
+| 静态装载与 SDK/sysroot | 受限静态 ELF 装载、SDK、头文件、启动对象、库、链接配置及固定编译器/补丁版本；区分开发机工具与目标产物 | system，system/M07/T05、system/M07/T01、system/M07/T04；按固定版本从源码构建、装载运行并追溯产物，动态链接不作为初期前置条件 |
 
 compiler runtime、原子库、C++ ABI 库与 unwinder 的组合需匹配实际工具链；这些层的职责和可选实现见 [Clang 工具链说明](https://clang.llvm.org/docs/Toolchain.html)。库的功能边界也不等于文件拆分：glibc 同时提供 ISO C、POSIX 和 GNU 扩展，且从 2.34 起将原 libpthread、libdl 等功能并入 libc。Casxi 记录线程或动态装载的 API/行为需求，不把这些历史名字逐个变成独立库交付项。[glibc 接口范围](https://sourceware.org/glibc/manual/latest/html_node/Introduction.html)、[glibc 2.34 合并说明](https://sourceware.org/pipermail/libc-announce/2021/000032.html)。
 
@@ -69,14 +69,14 @@ compiler runtime、原子库、C++ ABI 库与 unwinder 的组合需匹配实际�
 
 | 必需能力 | 交付与验收要求 | 工作包与归属 |
 | --- | --- | --- |
-| 完整 POSIX 与 GNU 扩展 | 固定 POSIX 版本/选项组及 GNU 扩展清单，完整追踪接口和语义；覆盖文件/链接/权限、进程创建与执行/等待、信号、线程/同步、终端/PTY、locale/时间及网络接口。运行标准/上游测试，未实现项保留缺口，不能仅以若干应用可运行为“完整” | system/M07/T00、system/M10；system 的 libc/PAL 与进程、文件、终端服务 |
-| Linux syscall 与二进制兼容 | 以 Pi 5 对应 AArch64 Linux 用户态 ABI 为首个目标，固定 Linux UAPI、ELF/装载器、libc/符号版本及依赖基线；真实实现 syscall 编号、参数布局、返回/错误、进程/线程/信号、内存映射、文件、futex/事件等待及基线所需系统接口。验收未经 Casxi 重新编译或修改的静态和动态 Linux 程序 | system/M07/T00、system/M10/T02，依赖 system/M10/T00、system/M11/T01 与 system/M12/T00，完整矩阵见 system/M10/T03；system，应用组件参与真实程序验收 |
+| 完整 POSIX 与 GNU 扩展 | 固定 POSIX 版本/选项组及 GNU 扩展清单，完整追踪接口和语义；覆盖文件/链接/权限、进程创建与执行/等待、信号、线程/同步、终端/PTY、locale/时间及网络接口。运行标准/上游测试，未实现项保留缺口，不能仅以若干应用可运行为“完整” | system/M10/T05（基线与冻结清单）、system/M10；system 的 libc/PAL 与进程、文件、终端服务 |
+| Linux syscall 与二进制兼容 | 以 Pi 5 对应 AArch64 Linux 用户态 ABI 为首个目标，固定 Linux UAPI、ELF/装载器、libc/符号版本及依赖基线；真实实现 syscall 编号、参数布局、返回/错误、进程/线程/信号、内存映射、文件、futex/事件等待及基线所需系统接口。验收未经 Casxi 重新编译或修改的静态和动态 Linux 程序 | system/M10/T05 清单，system/M10/T02（静态）、system/M10/T07（动态）、system/M10/T08（网络），矩阵汇总见 system/M10/T03；system，应用组件参与真实程序验收 |
 | 通用 shell 与基础命令环境 | 可交互且可运行构建脚本，具备管道/重定向、环境与路径、子进程/退出码、信号/作业控制、终端/PTY及配套命令；所选 shell 的 GNU 扩展按基线验收，GUI 外壳不代替命令 shell | system/M10；system 提供进程/终端环境，shell/工具复用上游并固定版本 |
 | 动态链接器、共享库与 `dlopen` 插件 | ELF 解释器启动、依赖搜索/符号解析、重定位与符号版本、线程本地存储、构造/析构、`dlopen`/`dlsym`/`dlclose` 和引用寿命；验证缺库/版本冲突、并发与重复装卸、卸载时仍在执行的代码/回调、W^X 和指令缓存同步 | system/M11；system 装载器/运行库，组件验证实际插件；Linux [ld.so](https://man7.org/linux/man-pages/man8/ld.so.8.html) 作行为参考 |
 | 完整网络与 TLS 库 | 网络设备/驱动、网络栈、IPv4/IPv6、TCP/UDP/socket、DNS、超时/异步等待，以及 TLS 协议库、密码依赖、熵源、时间和证书信任配置；按固定协议/库版本验证客户端与服务端通信、证书/主机名校验、失败与断连恢复。此处 TLS 指传输层安全，区别于线程本地存储 | system/M12；system/驱动与网络库适配，真实设备联网另验 |
 | 桌面应用框架 | 提供所选成熟框架的完整平台后端及 SDK，包括窗口/surface、事件循环、输入/文字/字体、剪贴板、文件与系统服务接入；框架、显示协议和渲染后端待选，必需的开发能力不待定。实际开发和移植桌面应用，验证多窗口交互、文件往返、后台任务、故障隔离与资源回收 | system/M13，依赖 system/M10–M12 中所需能力；system 提供平台/协议后端，ui/应用组件负责框架集成与产品行为 |
 
-system/M07/T00 固定可审计的标准版本、GNU 扩展目录、目标架构、Linux UAPI/libc/加载器组合、网络协议和框架版本，建立完整要求与测试的映射。版本/架构基线用于使兼容承诺可验证，不能把已确认的完整目标缩成“恰好够一个样例”；未完成项保持开放，任何范围收缩需重新记录产品决策。
+标准版本、GNU 扩展、Linux UAPI/glibc 组合、shell/工具与上游测试由 system/M10/T05 选型并冻结为清单，网络协议栈与 TLS 库由 system/M12/T06、桌面框架与显示协议由 system/M13/T03 提出比较，均由负责人决定；system/M07/T00 只把既有审计记录机械汇总为登记簿，这些兼容行 HANDOFF 到 system/M10–system/M14 的接收任务（TS-12）。版本/架构基线用于使兼容承诺可验证，不能把已确认的完整目标缩成“恰好够一个样例”；未完成项由冻结清单上的具名任务承接，任何范围收缩需重新记录产品决策。
 
 ### Lean 与桌面应用的联合验证
 
@@ -86,7 +86,7 @@ Lean/Lake 本地构建、运行、证明检查及依赖/插件联合流程统一
 
 桌面应用另需使用所选框架的真实程序验证开发工具链、动态依赖、GUI/文件/网络和生命周期；离屏演示或主机预览不能代替设备桌面应用支持。Linux 兼容测试与 Casxi 原生移植分别记录，重新编译成功不算未修改二进制通过。
 
-Go 标准库与配套 runtime 是必需交付；Java 等其他语言运行时仍按后续产品需求决定。system/M07/T00 对每项依赖记录消费者、版本/配置、所需 API、OS/ABI 依赖、维护归属、上游测试及已知缺口。库的并行、分配与取消策略同时遵循 [CAS 与系统协同设计](cas-system-codesign.md)。
+Go 标准库与配套 runtime 是必需交付；Java 等其他语言运行时仍按后续产品需求决定。各依赖的版本/配置、所需 API 与上游测试在接收实现任务的 D1 冻结（TS-12）；system/M07/T00 登记簿只汇总既有记录并逐行处置为 KNOWN、HANDOFF 或 UNKNOWN。库的并行、分配与取消策略同时遵循 [CAS 与系统协同设计](cas-system-codesign.md)。
 
 ### Go runtime 与系统边界
 

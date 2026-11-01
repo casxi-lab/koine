@@ -3,7 +3,7 @@
 - 日期：2026-11-01（America/Los_Angeles）。
 - 状态：已采纳；规则见 [任务边界与防扩张规则](../governance/task-scoping.md)，任务定义与推进队列以 [System 计划](../../plans/system.md) 为准，执行状态以 [System 状态](../../progress/projects/system.md) 为准。
 - 依据：负责人指出，推进某些目标时 agent 不断扩大任务范围，数周用量没有实质推进；要求检查每个 milestone 下的子任务是否有明确交付物和边界，必要时全面重写、组织并限定范围，并批准重写后直接创建、合并 PR。诊断与改写过程见 [任务边界改写记录](../../progress/history/system/2026-11-01-task-scoping.md)。
-- 关系：补充 [ADR-0013](0013-system-rust-test-tooling.md) 与 [ADR-0015](0015-system-plan-gap-closure.md)。取代 ADR-0015 决策 6 中“M07/T00、M14/T00 在暂停期间保持 IN PROGRESS”的状态表述；暂停本身、暂停范围与解除方式不变。[证明驱动开发规范](../governance/proof-development.md) 中“正式验收要求功能与证明两侧同时满足”改为分层记录（决策 5）。
+- 关系：补充 [ADR-0013](0013-system-rust-test-tooling.md) 与 [ADR-0015](0015-system-plan-gap-closure.md)。取代 ADR-0015 决策 6 中“M07/T00、M14/T00 在暂停期间保持 IN PROGRESS”的状态表述；暂停本身与解除方式不变，阶段 2–4 的任务编号随 M20 拆分扩为 M20/T02–T04、M20/T06–T08，M07/T00 中拆给 M10/T05 的矩阵选择随之同受暂停。[证明驱动开发规范](../governance/proof-development.md) 中“正式验收要求功能与证明两侧同时满足”改为分层记录（决策 5）。
 
 ## 背景
 
@@ -21,10 +21,10 @@
 
 1. **规则**：采用 TS-01–TS-19 与 [开工记录模板](../../templates/task-start.md)。任务行即全部范围；判据有限、编号、不超过 6 条；预算 S/M/L 分别为 1、4、8 个 PR，不设 XL；开工前冻结判据细化与分母，之后只减不增；出现停止条件即记 BLOCKED 并上报。
 2. **计划格式**：任务表统一为六列（交付物、验收依赖、完成判据、不含、预算）。开放任务按新格式重写，启动条件尚远的任务改为纲要，捆绑多个无关交付的任务拆分并取下一个未用编号。任务不跨里程碑移动，本次不新增里程碑。已结案任务保留原文。
-3. **排序与记录**：计划的推进队列是唯一排序来源，前 3 位为活动位。旧排序节与旧状态页原文分别归档到 [计划归档](../../progress/history/system/2026-11-01-plan-archive.md) 和 [状态页归档](../../progress/history/system/2026-11-01-status-archive.md)。状态页改为短行，第 4 列不超过 300 个字符，由 `scripts/check-docs.py` 检查。
-4. **状态**：受 ADR-0013 决策 6 暂停的 M07/T00、M14/T00 与有界冻结 M07/T05、M14/T08 记为 BLOCKED。依赖未全部 COMPLETE 的已开工任务，以及不在活动位的已开工任务，也记为 BLOCKED，并写明解除条件。已有证据与 PASS/QUALIFIED/FAILED 结论都不变。
+3. **排序与记录**：计划的推进队列是唯一排序来源，前 3 个可执行条目为活动位。旧排序节与旧状态页原文分别归档到 [计划归档](../../progress/history/system/2026-11-01-plan-archive.md) 和 [状态页归档](../../progress/history/system/2026-11-01-status-archive.md)。状态页改为短行，第 4 列不超过 300 个字符，由 `scripts/check-docs.py` 检查。
+4. **状态**：受 ADR-0013 决策 6 暂停的 M07/T00、M14/T00、有界冻结 M07/T05、M14/T08，以及承接 M07/T00 中 POSIX/GNU/Linux 矩阵选择的 M10/T05，记为 BLOCKED；解除条件是 ADR-0013 阶段 2–4 结束（M20/T02–T04、M20/T06–T08 COMPLETE），或负责人以新 ADR 提前解除。依赖未全部 COMPLETE 的已开工任务，以及不在活动位的已开工任务，也记为 BLOCKED，并写明解除条件。已有证据与 PASS/QUALIFIED/FAILED 结论都不变。
 5. **功能与证明分开关闭**：M 任务按自身判据关闭，只登记新入口义务并运行影响检查。“正式功能准入”是交叉门表指定的 V 任务给出的独立标记。已结案里程碑写下的持续性规则改为 [触发检查](../governance/proof-development.md#触发检查)。单个工具缺陷的修补不超过 2 个 PR。已验收代码不为统一风格而重构。
-6. **负责人决策项**：需要负责人选型或批准的事项列在 [System 状态](../../progress/projects/system.md#待负责人决定) 的决策表；对应任务在决定前停在该判据，agent 不调查替代方案。
+6. **负责人决策项**：需要负责人选型或批准的事项列在 [System 状态](../../progress/projects/system.md#待负责人决定) 的决策表；对应任务到达该判据时按 TS-07 第 8 项停止并记 BLOCKED（不依赖该决定的判据可以先完成），agent 不调查替代方案。
 
 ## 未改变的事项
 
