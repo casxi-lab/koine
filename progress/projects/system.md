@@ -29,7 +29,7 @@
 | system/M17 | PLANNED | NOT RUN | 工程质量门与验证基建；三仓无 CI 与远端保护，Pi 5 上电与发布为手工流程；T00、T03 为完整行，其余为纲要（T01、T04、T06 拆出 T08–T11），T07 待负责人决策 |
 | system/M18 | PLANNED | NOT RUN | 持久化、包与更新安全；现有持久化为 M06 的有界快照与 A/B 映像选择；本节均为纲要，启动前由规格 ADR 冻结数值、测试矩阵与 Pi 5 授权区 |
 | system/M19 | PLANNED | NOT RUN | 主机集成、交换与采集；后期范围，未启动；本节均为纲要，T00 随 R04 启动时细化，其余待对应规格 ADR 获批 |
-| system/M20 | IN PROGRESS | QUALIFIED | 测试体系 Rust 化（ADR-0013）：T00–T03 完成（T02、T03 分别以 `tests/` 移交清单与 `scripts/` 归属清单关闭）；剩余改写拆为 T04、T06–T08，T05 收口，剩余预算 ≤18 PR；阶段 2–4 期间 M07/T00、M14/T00、M07/T05、M14/T08、M10/T05 暂停 |
+| system/M20 | IN PROGRESS | QUALIFIED | 测试体系 Rust 化（ADR-0013）：T00–T03 完成（T02、T03 分别以 `tests/` 移交清单与 `scripts/` 归属清单关闭）；T04 批 1 已合入（casxi-system PR #53）；剩余改写拆为 T04、T06–T08，T05 收口，剩余预算 ≤17 PR；阶段 2–4 期间 M07/T00、M14/T00、M07/T05、M14/T08、M10/T05 暂停 |
 
 ## 形式化验证里程碑状态
 
@@ -94,6 +94,7 @@
 | system/M20/T01 | COMPLETE | PASS | 已结案，范围见计划任务行；证据 [工具 crate 骨架与 QEMU 核心试点](../history/system/2026-10-26-m20-t01-qemu-core.md)；原状态说明见 [状态页归档](../history/system/2026-11-01-status-archive.md) |
 | system/M20/T02 | COMPLETE | PASS | D1–D5 ✓；`tests/` 269 项移交清单（main@bcdc1ac），13 项待负责人裁定（OD-01）；[开工记录](../history/system/2026-11-01-m20-t02-start.md)，[关闭记录](../history/system/2026-11-01-m20-t02-close.md) |
 | system/M20/T03 | COMPLETE | PASS | D1–D6 ✓；`scripts/` 133 个文件归属清单 111 项（main@bcdc1ac），T06 记录 29、T07 记录 17，10 项待负责人裁定（OD-01）；[开工记录](../history/system/2026-11-01-m20-t03-start.md)，[关闭记录](../history/system/2026-11-01-m20-t03-close.md) |
+| system/M20/T04 | IN PROGRESS | NOT RUN | D1 ✓（49 项、3 个套件与抓取工具）；批 1（传输层与 Pi 5 检查，casxi-system PR #53）已合入，离线对照与 QEMU 回归通过，实机未运行；剩余 2 PR。[开工记录](../history/system/2026-11-01-m20-t04-start.md)，[批 1](../history/system/2026-11-01-m20-t04-board-transport.md) |
 | system/V00/T00 | COMPLETE | PASS | [形式化契约](../../docs/architecture/kernel-formal-verification.md)、独立 wait 规范/投影及实际源码边界已核对；安全/活性/硬件/二进制义务分别登记，证明外层仍开放 |
 | system/V00/T01 | COMPLETE | PASS | 原 wait core required 门已在最终三目标门中按自身工具身份重跑，13 项关键义务/36 个定理审计通过；新增 REF/OW 分别由 V05/V06 验收，CI/整核未验，见 [最终收据](../history/system/2026-10-11-proof-development.md)；历史门控/源变异证据保留 |
 | system/V00/T02 | BLOCKED | QUALIFIED | D1–D6 未勾选。hosted 冷构建/资格/seal 与叶子证据保留，但 e28c2c1 进入资格闭包后不能直接引用；2026-10-25 b71 安装待按 D2 核对。CI 已移至 V07/T05，见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md)；BLOCKED：不在推进队列活动位（ADR-0016）；解除：进入活动位 |
@@ -115,7 +116,7 @@
 
 按 [推进队列](../../plans/system.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. system/M20/T04（活动，未开工）：先写开工记录，D1 从 T02、T03 清单取本任务项；预算 ≤3 PR。
+1. system/M20/T04（活动）：本批为批 2，D2：板级套件与抓取工具，合入后实机双跑；剩余 2 PR。
 2. system/V07/T00（活动，未开工）：先写开工记录，本批 D1 冻结提取阻断清单；D2 等负责人决定（OD-02）；预算 ≤4 PR、完整门 ≤2 次。
 3. system/M04/T07（活动，未开工）：先写开工记录，D1–D6；预算 ≤3 PR；需要 Pi 5 实机与继电器（TS-11）。
 4. system/M20/T06：D1–D6；预算 ≤7 PR。
@@ -126,7 +127,7 @@
 
 | 编号 | 待决定事项 | 涉及任务 | 决定前的处理 |
 | --- | --- | --- | --- |
-| OD-01 | system/M20 白名单候选与预算：两次修复仍不一致的校验器、无实机且无串口转录的 Pi 5 套件、移交与归属清单中“待负责人裁定”项、找不到符合 ADR-0013 决策 3 的纯 Rust 解析依赖时，保留 Python 或继续改写；剩余 ≤18 PR 用尽后的后续 | `system/M20/T02`、`system/M20/T03`、`system/M20/T04`、`system/M20/T06`、`system/M20/T07`、`system/M20/T05` | 各项登记为白名单候选并附差异，计为已处置，任务继续其余清单项；预算用尽即停止并记 BLOCKED，等待按 ADR-0013 复核条件的新 ADR |
+| OD-01 | system/M20 白名单候选与预算：两次修复仍不一致的校验器、无实机且无串口转录的 Pi 5 套件、移交与归属清单中“待负责人裁定”项、找不到符合 ADR-0013 决策 3 的纯 Rust 解析依赖时，保留 Python 或继续改写；剩余 ≤17 PR 用尽后的后续 | `system/M20/T02`、`system/M20/T03`、`system/M20/T04`、`system/M20/T06`、`system/M20/T07`、`system/M20/T05` | 各项登记为白名单候选并附差异，计为已处置，任务继续其余清单项；预算用尽即停止并记 BLOCKED，等待按 ADR-0013 复核条件的新 ADR |
 | OD-02 | system/V07/T00 D2 阻断修复路线：A 按 TS-14 修工具（每项 ≤2 PR）；B 最小私有源码改写（契约不变、Rust 回归、一次独立复核）。同一 ADR 消除与 proof-development.md“修工具不改业务语义”的冲突；决定同样适用于 system/V00 任务遇到的提取阻断 | `system/V07/T00`、`system/V00/T04`、`system/V00/T05` | system/V07/T00 交付 D1 冻结阻断清单（≤8 项）后停在 D2；system/V00/T04 D2 提取失败时不做源码改写，按 TS-07 停止 |
 | OD-03 | 形式化目标时间预算：system/V07/T01 的 object-waits、pool-lifecycle 超出现有 10,800 秒时是否调整；system/V07/T04 各目标预算数值；第二宿主平台资格是否立项 | `system/V07/T01`、`system/V07/T04` | system/V07/T01 超时即按 D5 停止并记 BLOCKED，不提高上限；system/V07/T04 保持纲要；第二宿主平台资格不立项 |
 | OD-04 | system/V07/T02 D1：1,254 处基线差异（1,066 新增、188 修改）与 14 个过期语义审阅输入按类别处置，是否满足原“逐项绑定”要求 | `system/V07/T02`、`system/V00/T05`、`system/V02/T00`、`system/V02/T06`、`system/V02/T08` | system/V07/T02 停在 D1，不做基线重建与 adapter；不采纳时按 TS-07 第 3 项停止并改计划；依赖它的 V00、V02 任务不开工 |
@@ -167,7 +168,6 @@
 | --- | --- | --- | --- |
 | DS-02 | 2026-11-01 | 若 OW-01–OW-10 的根也触及 lifecycle.rs 的提取阻断，system/V00/T04 将按 TS-07 停止并需要 system/V07/T00 的新封存安装；依赖列未列出这一潜在前置（非循环） | `system/V00/T04` |
 | DS-04 | 2026-11-01 | system/V07/T01 D6 以 4 个 required 目标（wait-core、thread-references、object-waits、pool-lifecycle）代替“完整”；main 上经其他途径新增的 required 目标须先提交计划变更 | `system/V07/T01` |
-| DS-05 | 2026-11-01 | casxi-system tools/src/suites/kernel/parallel.rs 的 VALIDATORS 仍绑定 tests/qemu_smp.py 等 4 个 Python 运行器（注释写明保留到 Pi 5 批次）；改写可能与 system/M04/T07、system/M08/T04、system/M08/T08 的实机运行交叠，按 TS-10、TS-11 处理 | `system/M20/T04` |
 | DS-06 | 2026-11-01 | casxi-system docs/conventions/migration.md 正文的状态枚举只有 pending、moved、removed、kept，映射表已有 100 行 rewritten（main@bcdc1ac：140 moved、584 pending） | `system/M20/T05` |
 | DS-07 | 2026-11-01 | R03 容量风险：现有镜像窗口 512 KiB、bundle ≤1 MiB（2026-10-31 计划缺口审阅）；R02 资源画像若需改装载结构，system/M09/T04 按 D4 停止上报，由负责人以计划变更决定增加判据或另立任务 | `system/M09/T04` |
 | DS-08 | 2026-11-01 | 标准库计数单位不一致：历史记录写 56/289 模块与“233 行”或“233 个必需模块”未映射，system/M14/T00 引用的分区记录为 249 行；登记簿须写明行单位 | `system/M14/T00` |
@@ -177,12 +177,10 @@
 | DS-14 | 2026-11-01 | casxi-system docs/engine-pal.md 的“PAL”指引擎 OS 适配层，与改写前 system/M09/T01 的“运行时 PAL”同名；改写后 T01 交付 worker 接口表，引擎 PAL 归 system/M14/T02 起 | `system/M14/T02` |
 | DS-15 | 2026-11-01 | system/M20/T03 第二十二批记录的待用户决定项：系统临时目录中 107 个空的 casxi-foundations-tests-* 遗留目录，及 worktrees/casxi-system/concurrency-port 工作树是否删除 | 负责人 |
 | DS-16 | 2026-11-01 | main@bcdc1ac 的 `services/persistent` 一次启动中内核 panic：`src/user/services/lifecycle.rs:11` 的 `settle_budgets(..).unwrap()`（ELF `d616e0d8…`，同镜像另 4 次通过）；发现于 T04 开工前的 QEMU 对照，日志与身份见 [T02 关闭记录](../history/system/2026-11-01-m20-t02-close.md#发现) | 负责人 |
-| DS-17 | 2026-11-01 | system/M20/T04 开工前已在未推送分支 `work/m20-t04-board-transport`（`f66eaa6`，9 个提交，8 个晚于 TS-06 合入）上工作，依赖未 COMPLETE、无开工记录，不符合 TS-06；分支作为候选输入，见 [T02 开工记录](../history/system/2026-11-01-m20-t02-start.md#不含)；负责人指令补登与队列调整见 [记录](../history/system/2026-11-01-m20-t04-queue.md) | `system/M20/T04` |
 | DS-19 | 2026-11-01 | T02 清单中归 system/M20/T05 删除的共享 QEMU 库含 required 目标 wait-core 的输入 `tests/qemu_waits.py`（`verification/targets.json:49`）与 feature 门命令（`scripts/check-feature.py:395`），删除前须先迁移该门 | `system/M20/T05` |
 | DS-20 | 2026-11-01 | T02 清单把 `tests/test_engine_notices.py`、`tests/test_runtime_dependencies.py` 归 T05 白名单，而它们所测的 `scripts/runtime_dependencies/notices.py`、`rust.py` 在 T03 清单中是 T06 校验器的辅助模块，见 [T03 关闭记录](../history/system/2026-11-01-m20-t03-close.md#发现) | `system/M20/T06` |
 | DS-21 | 2026-11-01 | T06、T07 之间的删除顺序：T07 cpython-provider-audit exec 载入 T06 的 `native_ca_bundle.py`；qualify 保留的 python-stdlib-audit 绑定并导入 T07 ctypes-native-module；白名单 Rust sysroot 所读的 registry crate 与 backtrace 源在脚本中只由 T06 校验器的 `--fetch` 取得，见 [T03 关闭记录](../history/system/2026-11-01-m20-t03-close.md#发现) | `system/M20/T06` |
 | DS-22 | 2026-11-01 | T03 清单中的待负责人裁定项与 T06、T07 校验器互相引用（`python_source_bootstrap.py`、`rust_libc_native_target.py`、`engine_audit` 两个探针，及 rust-libc-abi 绑定的四个 rust_libc 运行器），OD-01 的裁定决定后者能否删除，见 [T03 关闭记录](../history/system/2026-11-01-m20-t03-close.md#发现) | 负责人 |
-| DS-23 | 2026-11-01 | 白名单 `pi5_kernel_bundle.py`、`pi5_smp.py` 的测试位于 T02 清单归 system/M20/T04 的测试文件中；归 system/M17/T08 的 `check-elf.py` 被白名单的 `check-pi5-kernel.py`、`smp_kernel.py` 载入，见 [T03 关闭记录](../history/system/2026-11-01-m20-t03-close.md#发现) | `system/M20/T04` |
 
 ## 协同实验状态
 
