@@ -78,7 +78,7 @@
 | system/M06/T04 | COMPLETE | PASS | [持久文件与块服务验收](../history/system/2026-10-11-persistent-files.md)：独立 EL0 文件/SD/VirtIO、15 次真实 QEMU 块启动、10 次 Pi 5 冷启动与 20 轮既有回归；六处断电、在途故障/取消/损坏及有界容量门通过。栈 QUALIFIED；不外推 Pi 5 DMA、缓存开启卡、SMP 或通用文件系统 |
 | system/M06/T05 | COMPLETE | PASS | [服务恢复验收](../history/system/2026-10-11-service-recovery.md)：版本化包/文档及权限分离，实际 ELF 健康确认/失败回退，五处断电后的字节恢复，保存→停算→排空→power-ready；26 次恢复模拟、八次新 Pi 5 冷启动。栈 QUALIFIED，不外推任意包安装或整机升级 |
 | system/M07/T00 | BLOCKED | QUALIFIED | ADR-0013 决策 6 暂停中；按新行改为登记与分派，D1–D6 未勾选。既有 70 批成果（Rust/glibc/Go/libffi 等配置与处置记录）作为登记簿输入保留，不再新增审计批次。[剩余审计收敛](../history/system/2026-10-15-audit-convergence.md)；BLOCKED：依 ADR-0013 决策 6 暂停；解除：M20/T02–T04、T06–T08 COMPLETE 或新 ADR |
-| system/M07/T01 | BLOCKED | QUALIFIED | D1–D5 未勾选。证据保留：初始 CRT/TLS、授权堆、C stdio 与退出（模拟与 Pi 5）、初始 C 与 C++ sysroot 重建一致；线程证据转作 system/M15/T02、system/M07/T07 输入。待 system/M07/T05、system/M15/T00。[C stdio](../history/system/2026-10-12-native-stdio.md)；BLOCKED：依赖 M07/T05、M15/T00、M15/T09 未 COMPLETE；解除：依赖关闭且进入活动位 |
+| system/M07/T01 | BLOCKED | QUALIFIED | D1–D5 未勾选。证据保留：初始 CRT/TLS、授权堆、C stdio 与退出（模拟与 Pi 5）、初始 C 与 C++ sysroot 重建一致；线程证据转作 system/M15/T02、system/M07/T07 输入。[C stdio](../history/system/2026-10-12-native-stdio.md)；BLOCKED：依赖 M07/T05、M15/T00、M15/T09 未 COMPLETE；解除：依赖关闭且进入活动位 |
 | system/M07/T02 | BLOCKED | QUALIFIED | D1–D4 未勾选。证据保留：newlib 分配、所选数学/浮点环境、C 格式化/文件/流、Rust std 初始线程、C++ 容器/析构已经诊断入口在 EL0 运行并回收。待 system/M07/T01 入口。[C++ 切片](../history/system/2026-10-12-native-cpp.md)；BLOCKED：依赖 M07/T01 未 COMPLETE；解除：依赖关闭且进入活动位 |
 | system/M07/T05 | BLOCKED | NOT RUN | 未开工，范围见计划任务行；BLOCKED：依 ADR-0013 决策 6 暂停；解除：M20/T02–T04、T06–T08 COMPLETE 或新 ADR |
 | system/M08/T00 | COMPLETE | PASS | 已结案，范围见计划任务行；证据 [当前本地并发审计关闭](../history/system/2026-10-13-concurrency-scope-closure.md)；原状态说明见 [状态页归档](../history/system/2026-11-01-status-archive.md) |
@@ -99,7 +99,7 @@
 | system/V00/T02 | BLOCKED | QUALIFIED | D1–D6 未勾选。hosted 冷构建/资格/seal 与叶子证据保留，但 e28c2c1 进入资格闭包后不能直接引用；2026-10-25 b71 安装待按 D2 核对。CI 已移至 V07/T05，见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md)；BLOCKED：不在推进队列活动位（ADR-0016）；解除：进入活动位 |
 | system/V00/T03 | COMPLETE | PASS | 实际私有 Thread 构造、snapshot/apply 与 wait core 在同一 ObjectWait 提取工程中证明初始投影、不变式、双向 roundtrip 和无关字段 frame；OW-02 正向及写回破坏负例通过，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
 | system/V00/T04 | BLOCKED | QUALIFIED | D1–D5 未勾选。OW-09/OW-10 定理与审查已完成并保留；hosted 14 个 OW 负例记录随完整门取消，dc 本地 13/14 后超时，均未构成验收。剩余：拆分目标并单次运行，见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md)；BLOCKED：不在推进队列活动位（ADR-0016）；解除：进入活动位 |
-| system/V00/T05 | BLOCKED | QUALIFIED | D1–D5 未勾选；依赖 system/V00/T04、system/V07/T02 未 COMPLETE。空池初始化、四类资源计数与 activate 叶子证据保留，扩展全门未验收；迁移检查器仅有 metadata 验证，见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md)；BLOCKED：依赖 V00/T04、V07/T01、V07/T02 未 COMPLETE；解除：依赖关闭且进入活动位 |
+| system/V00/T05 | BLOCKED | QUALIFIED | D1–D5 未勾选。空池初始化、四类资源计数与 activate 叶子证据保留，扩展全门未验收；迁移检查器仅有 metadata 验证，见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md)；BLOCKED：依赖 V00/T04、V07/T01、V07/T02 未 COMPLETE；解除：依赖关闭且进入活动位 |
 | system/V03/T00 | BLOCKED | QUALIFIED | D1–D6 未勾选。已有 20 条 Owner 辅助定理与 4 项真实源码负控（候选后端，未登记 required），可在 D1、D5 复用；required 登记待 system/V07/T01，见 [Owner 停止回执](../history/system/2026-10-22-owner-receipt-proofs.md)；BLOCKED：依赖 V07/T01 未 COMPLETE；解除：依赖关闭且进入活动位 |
 | system/V03/T06 | BLOCKED | QUALIFIED | D1 ✓（2026-10-12 探测收据、7 条寄存器块定理与源码负例）；剩 D2 缺口清单入库、D3 移交 system/V08/T01、D4 定义变更登记，1 PR，见 [低层证据](../history/system/2026-10-12-formal-continuation.md)；BLOCKED：不在推进队列活动位（ADR-0016）；解除：进入活动位 |
 | system/V04/T00 | COMPLETE | PASS | 已固定生产/探测配置差异、ABI/链接/unsafe/外部依赖和工具来源，并将未闭合对应逐项分配；实际探测与独立审查通过，仅关闭设计契约，见 [低层证据](../history/system/2026-10-12-formal-continuation.md) |
@@ -117,7 +117,7 @@
 
 1. system/M20/T02（活动）：本批 D2–D5，交付 `tests/` 移交清单并关闭；剩余 1 PR。
 2. system/M20/T03（活动）：本批 D3–D6，交付 `scripts/` 归属清单并关闭；剩余 1 PR。
-3. system/V07/T00（下一个活动位）：先写开工记录，本批 D1 冻结提取阻断清单；D2 等负责人决定（OD-02）；预算 ≤4 PR、完整门 ≤2 次。
+3. system/V07/T00（活动，未开工）：先写开工记录，本批 D1 冻结提取阻断清单；D2 等负责人决定（OD-02）；预算 ≤4 PR、完整门 ≤2 次。
 4. system/M04/T07：未开工，D1–D6；预算 ≤3 PR；需要 Pi 5 实机与继电器（TS-11）。
 5. system/M20/T06：在 system/M20/T02、system/M20/T03 关闭后开工，D1–D6；预算 ≤7 PR。
 
@@ -168,7 +168,6 @@
 | --- | --- | --- | --- |
 | DS-01 | 2026-11-01 | 剩余校验器计数在历史记录间漂移（45、56、41、38；2026-10-26 hub 记录写“其余 38 个”）；以 system/M20/T03 D4 的 scripts/ 归属清单为唯一计数 | `system/M20/T03` |
 | DS-02 | 2026-11-01 | 若 OW-01–OW-10 的根也触及 lifecycle.rs 的提取阻断，system/V00/T04 将按 TS-07 停止并需要 system/V07/T00 的新封存安装；依赖列未列出这一潜在前置（非循环） | `system/V00/T04` |
-| DS-03 | 2026-11-01 | SYS-AUTH-001 提案（docs/proposals/object-authority-lifecycle.md）写“新工具必须通过 V00/T02 的干净安装资格”，比 system/V00/T04 行的封存安装更严；按 TS-01 以任务行为准，提案措辞待同步 | `system/V00/T04` |
 | DS-04 | 2026-11-01 | system/V07/T01 D6 以 4 个 required 目标（wait-core、thread-references、object-waits、pool-lifecycle）代替“完整”；main 上经其他途径新增的 required 目标须先提交计划变更 | `system/V07/T01` |
 | DS-05 | 2026-11-01 | casxi-system tools/src/suites/kernel/parallel.rs 的 VALIDATORS 仍绑定 tests/qemu_smp.py 等 4 个 Python 运行器（注释写明保留到 Pi 5 批次）；改写可能与 system/M04/T07、system/M08/T04、system/M08/T08 的实机运行交叠，按 TS-10、TS-11 处理 | `system/M20/T04` |
 | DS-06 | 2026-11-01 | casxi-system docs/conventions/migration.md 正文的状态枚举只有 pending、moved、removed、kept，映射表已有 100 行 rewritten（main@bcdc1ac：140 moved、584 pending） | `system/M20/T05` |
@@ -176,8 +175,6 @@
 | DS-08 | 2026-11-01 | 标准库计数单位不一致：历史记录写 56/289 模块与“233 行”或“233 个必需模块”未映射，system/M14/T00 引用的分区记录为 249 行；登记簿须写明行单位 | `system/M14/T00` |
 | DS-09 | 2026-11-01 | capabilities/authorities.rs、notifications.rs、publication.rs 与 memory/reservation.rs 不在任何 V 任务行内；system/V01/T00、system/V02/T00 的不含列要求细化时登记为发现 | `system/V01/T00`、`system/V02/T00` |
 | DS-10 | 2026-11-01 | casxi-system src/board/mod.rs 的 compile_error! 禁止 smp-kernel 与 virtio-block、pi5-rp1-probe 同时启用，RP1 PWM 温控驱动进不了四核镜像；与 system/M08/T04 依赖的冲突见 OD-09 | `system/M15/T13` |
-| DS-11 | 2026-11-01 | docs/architecture/cas-system-codesign.md 第 10 项把 system/V02/T02 写作“用户边界与上下文对应”；拆分后 T02 只保留上下文与 FPCR/FPSR 连接，用户边界在 system/V02/T11、system/V02/T12 | `system/V02/T02` |
-| DS-12 | 2026-11-01 | docs/architecture/interfaces.md 仍按改写前分工：IF-22 把 POSIX/GNU 全量基线交给“system/M07/T00 审计”（现由 system/M10/T05 选型）；IF-13 写 system/M09/T02–T03 + ui（现另有 T07、T08），IF-12 只写 system/M09/T00（现另有 T09） | 负责人 |
 | DS-13 | 2026-11-01 | 已结案 system/V06/T02 行仍写 CI 与远端保护“后者仍由 V00/T02 验收”，2026-10-31 起归 system/V07/T05；按 TS-05 原文不改，只记漂移 | `system/V07/T05` |
 | DS-14 | 2026-11-01 | casxi-system docs/engine-pal.md 的“PAL”指引擎 OS 适配层，与改写前 system/M09/T01 的“运行时 PAL”同名；改写后 T01 交付 worker 接口表，引擎 PAL 归 system/M14/T02 起 | `system/M14/T02` |
 | DS-15 | 2026-11-01 | system/M20/T03 第二十二批记录的待用户决定项：系统临时目录中 107 个空的 casxi-foundations-tests-* 遗留目录，及 worktrees/casxi-system/concurrency-port 工作树是否删除 | 负责人 |
