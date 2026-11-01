@@ -1164,7 +1164,7 @@ if a.len() as u64 > u64::from(u32::MAX) + 1 || b.len() as u64 > u64::from(u32::M
 
 本节写于 2026-11-01（America/Los_Angeles），在第二列车的完整检查之前；顶端、检查与合并的结果留作占位（`L4_HEAD`、`L3_HEAD`、PR_CAS_LINK、`MERGE_CAS`、`FULL_CHECK_SUMMARY`、`GATE_RUN` 与 `RECEIPT_SHA`），合并之后补填。
 
-负责人 2026-11-01 的决定 19：合并列车（线 1、线 2 与线 5）合并之后，本线（版本 4，cas/0.5/V02/T04）与线 3（目标 `multivariate-division`，cas/0.5/V02/T01）叠成第二列车，本线在下、线 3 在上，从顶端开一个 PR、跑一次完整检查，代替原定的两次分别合并；两条线在本仓库的记录各自写明（见 [第七批记录](../../progress/history/cas/2026-10-27-wave-seven.md#2026-11-01-的决定)）。本线的记录是本提案，线 3 的记录在 [第七批记录](../../progress/history/cas/2026-10-27-wave-seven.md)。
+负责人 2026-11-01 的决定 19：合并列车（线 1、线 2 与线 5）合并之后，本线（版本 4，cas/0.5/V02/T04）与线 3（目标 `multivariate-division`，cas/0.5/V02/T01）叠成第二列车，本线在下、线 3 在上，从顶端开一个 PR、跑一次完整检查，代替原定的两次分别合并；两条线在本仓库的记录各自写明（见 [第七批记录](../../progress/history/cas/2026-10-27-wave-seven.md#2026-11-01-的决定)）。本线的记录是本提案，线 3 的记录在第七批记录的 [第二列车](../../progress/history/cas/2026-10-27-wave-seven.md#第二列车线-4-与线-3) 一节。
 
 - casxi-cas：合并列车经 [PR #67](https://github.com/erthoaers/casxi-cas/pull/67) 合并为 `c80f526`，父提交为 `9ad8a6c` 与 `12b279a`，树与 `12b279a` 的树相同。本线的 22 个提交已在 `12b279a` 之上（见上一节），`12b279a` 是 `c80f526` 的祖先，所以不再变基，上一节所引的变基之后的提交号（`cefb455` 至 `71d4670`，以及 `07d5aa3` 与 `d8cebf8`）都不变。叠放时在 `d8cebf8` 之上加一个提交（顶端 `L4_HEAD`），只改两段文档注释，处理第七轮修订之后独立核验的两个细项：`FieldExtensions` 中构造公共扩域的一节把 `θ` 的极小多项式在生成元减 `c x` 处的值写成该 GCD 另一运算对象的同位语，放在括号中，不再读作所列的第三步；`FiniteFields.CharRegion` 的文档把与固定界 `FiniteExtension.provenPrimes` 对照的“它陈述的界”改为点名 `FiniteExtension.testBound`。Lean 的定义与陈述不变，登记不变。线 3 的 7 个提交由 `12b279a` 移到 `L4_HEAD` 之上，顶端为 `L3_HEAD`。
 - 合并：线 3 的顶端 `L3_HEAD` 的完整检查（检查摘要 `FULL_CHECK_SUMMARY`，门运行 `GATE_RUN`，收据 SHA-256 `RECEIPT_SHA`）构建并审计 18 个规格模块（含本版本的四个），门运行重证全部目标，其中包括本线此前以单目标门复核的 `prime-field` 与 `monomial-orders`；之后从这一顶端开出的 casxi-cas PR_CAS_LINK 合并，合并提交 `MERGE_CAS`。
@@ -1174,6 +1174,7 @@ if a.len() as u64 > u64::from(u32::MAX) + 1 || b.len() as u64 > u64::from(u32::M
   - 计划自动合并。脚本核对每个提交的增删行与变基之前相同，只差上述两处合并。
 - 改正（第七轮修订之后独立核验的细项）：上一节变基一段与 [版本 4 的差异](#版本-4-的差异) 原把 `Polynomials` 两段文档注释的改动、契约 Size limits 一条末尾新增的半句，以及 `context-budget` 与 `univariate-arithmetic` 两个目标的改动记为主线的；它们都来自合并列车（线 1，文档注释与契约的半句在 `29ae6c5`），随列车经 PR #67 进入主线，本轮改正这几处的归属；`binary64-eft` 与 `Casxi.Spec.Rewriting` 的改动来自 `main@9ad8a6c`，原文不变。
 - 状态页：cas/0.5/V02/T04 一行与“下一步”中线 4 与 cas/0.5/F01/T06–T08 两条写明第二列车及其合并（核验的另一细项）；版本 4 合并之后，cas/0.5/F01/T06–T08 仍按负责人 2026-10-29 的决定 5 在线 6 合并之前不开工。[CAS 当前状态](../../progress/projects/cas.md) 的 0.5 阶段一格写明 CAS-FIELD-001 已到版本 4。本轮不改本提案、计划与状态页的数学单位（1985、54 与 31；状态页在变基时随主线由 27 变为 31）。
+- 核对：`check-docs.py` 在本节的提交与其后线 3 的记录提交上都通过；Python 主机测试与其余检查见第七批记录的 [第二列车记录的检查](../../progress/history/cas/2026-10-27-wave-seven.md#第二列车记录的检查)。
 
 ### 版本 4 的决定
 
