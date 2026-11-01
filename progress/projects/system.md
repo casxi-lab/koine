@@ -116,11 +116,62 @@
 
 ## 待负责人决定
 
-（待生成）
+下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。决定记入 ADR 或计划变更后，从本表删除该行并在历史记录中注明。
+
+| 编号 | 待决定事项 | 涉及任务 | 决定前的处理 |
+| --- | --- | --- | --- |
+| OD-01 | system/M20 白名单候选与预算：两次修复仍不一致的校验器、无实机且无串口转录的 Pi 5 套件、移交清单中“待负责人裁定”项、找不到符合 ADR-0013 决策 3 的纯 Rust 解析依赖时，保留 Python 或继续改写；剩余 ≤20 PR 用尽后的后续 | `system/M20/T02`、`system/M20/T04`、`system/M20/T06`、`system/M20/T07`、`system/M20/T05` | 各项登记为白名单候选并附差异，计为已处置，任务继续其余清单项；预算用尽即停止并记 BLOCKED，等待按 ADR-0013 复核条件的新 ADR |
+| OD-02 | system/V07/T00 D2 阻断修复路线：A 按 TS-14 修工具（每项 ≤2 PR）；B 最小私有源码改写（契约不变、Rust 回归、一次独立复核）。同一 ADR 消除与 proof-development.md“修工具不改业务语义”的冲突，并确认 system/V00 的改写规则 | `system/V07/T00`、`system/V00/T04`、`system/V00/T05` | system/V07/T00 交付 D1 冻结阻断清单（≤8 项）后停在 D2；system/V00/T04 D2 提取失败时不做源码改写，按 TS-07 停止 |
+| OD-03 | 形式化目标时间预算：system/V07/T01 的 object-waits、pool-lifecycle 超出现有 10,800 秒时是否调整；system/V07/T04 各目标预算数值；第二宿主平台资格是否立项 | `system/V07/T01`、`system/V07/T04` | system/V07/T01 超时即按 D5 停止并记 BLOCKED，不提高上限；system/V07/T04 保持纲要；第二宿主平台资格不立项 |
+| OD-04 | system/V07/T02 D1：1,254 处基线差异（1,066 新增、188 修改）与 14 个过期语义审阅输入按类别处置，是否满足原“逐项绑定”要求 | `system/V07/T02`、`system/V00/T05`、`system/V02/T00`、`system/V02/T06`、`system/V02/T08` | system/V07/T02 停在 D1，不做基线重建与 adapter；不采纳时按 TS-07 第 3 项停止并改计划；依赖它的 V00、V02 任务不开工 |
+| OD-05 | CI 与实机授权：system/M17/T00 自托管 runner 的主机、授权与启动时间及 main 分支保护设置；system/M17/T02 继电器与网络启动环境是否可用；casxi-cas、casxi-build 的 CI 是否立项 | `system/M17/T00`、`system/M17/T02`、`system/V07/T05` | system/M17/T00 缺授权的判据记 NOT RUN（TS-11）并停止该判据；system/M17/T02、system/V07/T05 保持纲要；另两仓库的 CI 不在 System 计划内 |
+| OD-06 | system/M17/T03：是否引入 Nix、Docker 等新构建系统或改变固定工具链版本；D5 固定版本与 system/V04/T00 记录的编译器与目标特性不一致时以哪方为准 | `system/M17/T03`、`system/V04/T02` | 沿用现有构建方式，不引入新构建系统；D5 不一致即停止并记 BLOCKED，已结案的 system/V04/T00 记录不改（TS-05） |
+| OD-07 | ADR-0013 决策 6 暂停的解除点：维持计划写法（system/M20/T02–T04 与 T06–T08 全部 COMPLETE）；T02–T04 关闭即解除；或只提前解除 system/M07/T05、system/M14/T08（R03 路径与 system/V02/T02 前置） | `system/M07/T05`、`system/M14/T08`、`system/M07/T00`、`system/M14/T00`、`system/M07/T01`、`system/M09/T04` | 四个暂停任务保持 BLOCKED、不入队列；依赖它们的 system/M07/T01、system/M07/T02、system/M09/T04（R03）、system/M14/T01 与 system/V02/T02 不开工 |
+| OD-08 | system/M10/T05 只做基线选型与冻结清单、不做来源/许可/接口审计，是否仍属 ADR-0013 决策 6 暂停范围（计划现按暂停写），或以新 ADR 单独解除 | `system/M10/T05`、`system/M10/T00`、`system/M14/T03`、`system/M14/T04`、`system/M13/T00` | system/M10/T05 记 BLOCKED 不开工；system/M10 各任务及经其依赖的 system/M14/T03、system/M14/T04、system/M13/T00 保持纲要 |
+| OD-09 | 四核温控：system/M08/T04 依赖 system/M16/T02，但 SMP 与 RP1 设备编译期互斥，解除者 system/M15/T13 又依赖它。选项：①先建 S 任务开放 SMP×RP1 PWM 窄切片（IRQ 归 CPU0、驱动绑核）；②四核负载按温度门限停止；③调整对 M16/T02 的依赖 | `system/M08/T04`、`system/M16/T02`、`system/M15/T13` | system/M08/T04 不开工；连带阻断 system/M08/T06、system/M08/T09、system/M15/T13、system/M16/T08、system/M14/T15、system/V03/T05、system/V04/T03、system/M14/T07 |
+| OD-10 | system/M16/T02 D2：温控采样周期与过热阈值动作表（风扇满速、通知降级、停机三级），依据该任务提交的 1 页提案 | `system/M16/T02` | system/M16/T02 交付 D1 与 1 页提案后停在 D2，记 BLOCKED；agent 不自行选定周期或阈值 |
+| OD-11 | system/M08/T03 D5：生产回收路径是否接入 smp::Retirement（现于 src/smp 外无生产调用者），不接入时 ADR 写明理由；结论供 system/V03/T07 引用 | `system/M08/T03`、`system/V03/T07` | system/M08/T03 完成 D1–D4 后停在 D5，不提交接入 PR；system/V03/T07 保持纲要 |
+| OD-12 | 排期与评估：system/M17/T04、T05（需先恢复 E03 性能基线）、T08、T09、T11 与 system/M18/T00 的启动条件含负责人排期；system/M17/T07 构建链 Rust 化是否评估（ADR-0013 决策 1） | `system/M17/T04`、`system/M17/T05`、`system/M17/T07`、`system/M17/T08`、`system/M17/T09`、`system/M17/T11`、`system/M18/T00` | 这些任务不入推进队列、不开工；归 system/M17/T08 的清单检查器暂留 Python，构建链由 system/M20/T05 列入白名单 |
+| OD-13 | Pi 5 设备路线：system/M16/T09 首个中断配置（INTA 或 MSI-X）；system/M16/T04 开发显示路线（固件帧缓冲或原生 HDMI/HVS，提案建议固件帧缓冲） | `system/M16/T09`、`system/M16/T04`、`system/M16/T03`、`system/M12/T04` | 两行保持纲要，细化后停在 ADR 判据；依赖 system/M16/T09 的 system/M16/T03、system/M12/T04 不开工 |
+| OD-14 | system/V08/T01 D1 并发与 AArch64 系统语义后端 ADR（A 扩展 LNSym；B Sail/Isla 加 Armv8 公理化内存模型；C Islaris 只作文献对比）；可在 system/V08/T00 开工前修改候选名单 | `system/V08/T00`、`system/V08/T01`、`system/V02/T02`、`system/V03/T03` | system/V08/T00 按冻结名单交付比较提案；system/V08/T01 停在 D1；system/V02/T02、system/V03/T03 不另行选型，保持纲要 |
+| OD-15 | 调用图工具：system/V04/T04 D2 需引入新外部工具时由负责人选定；确认 system/M15/T05、system/M15/T06 依赖 system/V04/T04 不违反交叉门“功能任务不等待证明任务”；M15/T05 注解站点超 50 个时的处置 | `system/V04/T04`、`system/M15/T05`、`system/M15/T06` | system/V04/T04 只用仓库现有工具链产物，需新工具即停在 D2；system/M15/T05、system/M15/T06 保持纲要、依赖列不改；注解站点超 50 个即停止 |
+| OD-16 | system/V04/T06 D5 二进制对应方法 ADR（逐函数翻译验证，或信任编译器并登记 OPEN）；system/V04/T03 首个发布声明是否覆盖 system/M15/T13 的 SMP 与设备合并镜像 | `system/V04/T06`、`system/V04/T01`、`system/V04/T03`、`system/M15/T13` | system/V04/T06 交付试点收据与比较提案后停在 D5；system/V04/T01 不细化；system/V04/T03 只按 system/M15/T06 发布 profile 声明，不加依赖 |
+| OD-17 | system/M14/T08 D1：首个样例的 Python 引擎与版本（CPython 3.14.8 最小静态配置或 MicroPython v1.27.0）及 Lean 版本（记录为 4.34.1）；MicroPython 是否保留为可选轻量环境 | `system/M14/T08`、`system/M14/T01`、`system/M14/T02`、`system/M14/T10` | 暂停解除后 system/M14/T08 只提交一页比较提案并停在 D1；system/M14/T01、system/M14/T02、system/M14/T10 不开工 |
+| OD-18 | 生态选型：Pygments 产品范围（pip 第 34 测试根，已裁剪 Terminal256Formatter）；truststore 自定义 CA 测试的隔离信任 backend；packaging AUDIT_OPEN 需选型行；Lean 库集（是否含 Mathlib）与 system/M14/T04 形式化系统 | `system/M14/T00`、`system/M14/T11`、`system/M14/T04`、`system/M14/T05` | system/M14/T00 的 D4 只把这些行列入决策清单（≤15 项），不比较候选；system/M14/T04、system/M14/T05、system/M14/T11 保持纲要 |
+| OD-19 | Linux 兼容基线：system/M10/T05 选型 ADR 与清单批准（POSIX 版本与选项组、GNU 扩展、AArch64 UAPI 与 glibc 版本、shell 与工具名单、上游套件、Linux 程序集）；system/M10/T04 本机工具链与 Rust/Go 板上工具链 | `system/M10/T05`、`system/M10/T04` | system/M10/T05 交付提案后停在 D2、D5；其余 system/M10 任务只按批准后的清单细化；system/M10/T04 停在工具链 ADR 判据 |
+| OD-20 | system/M12/T06 网络协议栈与 TLS/密码库选型（含是否允许自研协议栈）；system/M12/T05 网络校时是否需要认证协议（如 NTS） | `system/M12/T06`、`system/M12/T00`、`system/M12/T01`、`system/M12/T05` | system/M12/T06 交付比较提案后停在 D4；system/M12/T00、system/M12/T01 保持纲要；system/M12/T05 只做 SNTP，认证校时不立项 |
+| OD-21 | 桌面：system/M13/T03 框架、显示协议与渲染后端及延后项（GPU 加速、无障碍、复杂输入法、多显示器）归属；system/M13/T01 两个应用及版本；system/M13/T02 Linux 程序集（≤3）及 X11、dbus 是否纳入 | `system/M13/T03`、`system/M13/T00`、`system/M13/T01`、`system/M13/T02` | system/M13/T03 交付比较提案后停在 D4；system/M13 其余任务保持纲要，名单经负责人确认后才冻结 |
+| OD-22 | 真实 UI 与设备：system/M09/T07 的 casxi-ui 建仓与可锁定固定提交、输入与取消时延阈值；产品屏与键盘（IF-04/IF-05）选型；USB 外部 hub、SuperSpeed、批量/等时传输与其他设备类是否立任务 | `system/M09/T07`、`system/M07/T04`、`system/M16/T03` | system/M09/T07 保持纲要不开工，system/M07/T04 随之等待；system/M16/T03 只做根端口直连与 HID 启动协议键盘；产品设备不立任务 |
+| OD-23 | system/M16/T05 熵输出方式（直通或写定算法的 DRBG）与健康测试参数；system/M16/T08 热与功耗策略（过热阈值、拒绝新 Job 或降低并行度二选一、WFI 或 PSCI CPU_SUSPEND、≤3 个频率档） | `system/M16/T05`、`system/M16/T08`、`system/M07/T12`、`system/M12/T01` | 两行保持纲要，细化后停在 ADR 判据；依赖 system/M16/T05 的 system/M07/T12、system/M12/T01、system/M14/T03 不开工 |
+| OD-24 | 持久化与装载：system/M18/T00 文件系统后端与盘上格式（附比较提案）及 Pi 5 授权存储区大小；system/M15/T07 大映像上限（建议 256 MiB）；system/M18/T01 威胁模型与密钥契约批准 | `system/M18/T00`、`system/M15/T07`、`system/M18/T01` | 三行保持纲要；system/M15/T07 待 system/M18/T00 后端 ADR 记录后才细化；Pi 5 写入限于已登记的 64 MiB 测试区 |
+| OD-25 | 通过线与性能阈值：system/M07/T03、system/M07/T14、system/M14/T03 的上游测试通过线；system/M08/T06 收益与 system/M08/T09 时延阈值；system/M14/T14 热点优化与 system/M14/T15 热/电/能耗阈值 | `system/M07/T03`、`system/M07/T14`、`system/M14/T03`、`system/M08/T06`、`system/M08/T09`、`system/M14/T14`、`system/M14/T15` | 各行保持纲要；通过线确认前不开工；阈值在基线测量后、优化前预注册并经批准，agent 不选阈值 |
+| OD-26 | 质量门参数：system/M17/T04 覆盖率下限余量；system/M17/T05 PERF-01 采样次数与阈值规则；system/M17/T09 每个模糊目标的时间预算；system/M17/T10 每档压力时长 | `system/M17/T04`、`system/M17/T05`、`system/M17/T09`、`system/M17/T10` | 各行保持纲要；细化时只写首次测量值与参数提案，停在参数确认判据 |
+| OD-27 | 名单与归属：system/M07/T15 第三方移植项目（≤3 个及版本）；system/M14/T12 生态样例包（起点 NumPy、SymPy）；system/M14/T05 Lake 工程；system/M08/T05 其他库嵌套并行额度的归属 | `system/M07/T15`、`system/M14/T12`、`system/M14/T05`、`system/M08/T05` | 各行保持纲要；名单确认前不冻结、不开工；system/M08/T05 只覆盖一个声明的库内并行接口 |
+| OD-28 | 外部规格与器件：R04/R05 器件选型（system/M16/T06、system/M19/T02）；system/M14/T07 是否列入 system/M16/T06；system/M19/T00 主机 OS；IF-16、IF-15、CAP-20 规格 ADR 与电脑端组件立项 | `system/M16/T06`、`system/M14/T07`、`system/M19/T00`、`system/M19/T01`、`system/M19/T02`、`system/M19/T03` | system/M16/T06 与 system/M19 各行保持纲要不开工；system/M14/T07 依赖列暂不含 system/M16/T06 |
+| OD-29 | 远期证明范围：system/V02/T10 FFI ABI 集合（提案 AAPCS64 C ABI）；system/M08/T08 去屏障对照 NOT OBSERVED 能否作 system/V03/T05 的敏感性证据；多核进展/公平性证明是否另建 V09 任务 | `system/V02/T10`、`system/V03/T05`、`system/M08/T08`、`system/V09/T00` | system/V02/T10、system/V03/T05 保持纲要；system/M08/T08 按 D4 至多以备选布局重跑一次、不再调参；多核进展在 system/V09/T00 登记为 OPEN |
+| OD-30 | 里程碑调整：是否把 system/V00/T27–T30、system/V07/T04–T05、M08 阶段 B（T05、T06、T09）、system/M14/T07、system/M15/T13、system/M16/T06 移入新里程碑，并拆分 M16、按启动条件重组 V02、移出 system/V01/T06 | `system/V00/T27`–`system/V00/T30`、`system/V07/T04`、`system/V07/T05`、`system/M08/T05`、`system/M08/T06`、`system/M08/T09`、`system/M14/T07`、`system/M15/T13` | 不新建里程碑，任务留在原里程碑；V00、V07、M08、M14、M15、M16 按现行退出条件等待这些任务（如 V07 退出等 system/V07/T05） |
 
 ## 发现登记
 
-（待生成）
+执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。
+
+| 编号 | 日期 | 发现 | 建议归属 |
+| --- | --- | --- | --- |
+| DS-01 | 2026-11-01 | 剩余校验器计数在历史记录间漂移（45、56、41、38；2026-10-26 hub 记录写“其余 38 个”）；以 system/M20/T03 D4 的 scripts/ 归属清单为唯一计数 | `system/M20/T03` |
+| DS-02 | 2026-11-01 | 若 OW-01–OW-10 的根也触及 lifecycle.rs 的提取阻断，system/V00/T04 将按 TS-07 停止并需要 system/V07/T00 的新封存安装；依赖列未列出这一潜在前置（非循环） | `system/V00/T04` |
+| DS-03 | 2026-11-01 | SYS-AUTH-001 提案（docs/proposals/object-authority-lifecycle.md）写“新工具必须通过 V00/T02 的干净安装资格”，比 system/V00/T04 行的封存安装更严；按 TS-01 以任务行为准，提案措辞待同步 | `system/V00/T04` |
+| DS-04 | 2026-11-01 | system/V07/T01 D6 以 4 个 required 目标（wait-core、thread-references、object-waits、pool-lifecycle）代替“完整”；main 上经其他途径新增的 required 目标须先提交计划变更 | `system/V07/T01` |
+| DS-05 | 2026-11-01 | casxi-system tools/src/suites/kernel/parallel.rs 的 VALIDATORS 仍绑定 tests/qemu_smp.py 等 4 个 Python 运行器（注释写明保留到 Pi 5 批次）；改写可能与 system/M04/T07、system/M08/T04、system/M08/T08 的实机运行交叠，按 TS-10、TS-11 处理 | `system/M20/T04` |
+| DS-06 | 2026-11-01 | casxi-system docs/conventions/migration.md 正文的状态枚举只有 pending、moved、removed、kept，映射表已有 100 行 rewritten（main@bcdc1ac：140 moved、584 pending） | `system/M20/T05` |
+| DS-07 | 2026-11-01 | R03 容量风险：现有镜像窗口 512 KiB、bundle ≤1 MiB（2026-10-31 计划缺口审阅）；R02 资源画像若需改装载结构，system/M09/T04 按 D4 停止并转 system/M15/T07，后者等待 system/M18/T00 | `system/M09/T04` |
+| DS-08 | 2026-11-01 | 标准库计数单位不一致：历史记录写 56/289 模块与“233 行”或“233 个必需模块”未映射，system/M14/T00 引用的分区记录为 249 行；登记簿须写明行单位 | `system/M14/T00` |
+| DS-09 | 2026-11-01 | capabilities/authorities.rs、notifications.rs、publication.rs 与 memory/reservation.rs 不在任何 V 任务行内；system/V01/T00、system/V02/T00 的不含列要求细化时登记为发现 | `system/V01/T00`、`system/V02/T00` |
+| DS-10 | 2026-11-01 | casxi-system src/board/mod.rs 的 compile_error! 禁止 smp-kernel 与 virtio-block、pi5-rp1-probe 同时启用，RP1 PWM 温控驱动进不了四核镜像；与 system/M08/T04 依赖的冲突见 OD-09 | `system/M15/T13` |
+| DS-11 | 2026-11-01 | docs/architecture/cas-system-codesign.md 第 10 项把 system/V02/T02 写作“用户边界与上下文对应”；拆分后 T02 只保留上下文与 FPCR/FPSR 连接，用户边界在 system/V02/T11、system/V02/T12 | `system/V02/T02` |
+| DS-12 | 2026-11-01 | docs/architecture/interfaces.md 仍按改写前分工：IF-22 把 POSIX/GNU 全量基线交给“system/M07/T00 审计”（现由 system/M10/T05 选型）；IF-13 写 system/M09/T02–T03 + ui（现另有 T07、T08），IF-12 只写 system/M09/T00（现另有 T09） | 负责人 |
+| DS-13 | 2026-11-01 | 已结案 system/V06/T02 行仍写 CI 与远端保护“后者仍由 V00/T02 验收”，2026-10-31 起归 system/V07/T05；按 TS-05 原文不改，只记漂移 | `system/V07/T05` |
+| DS-14 | 2026-11-01 | casxi-system docs/engine-pal.md 的“PAL”指引擎 OS 适配层，与改写前 system/M09/T01 的“运行时 PAL”同名；改写后 T01 交付 worker 接口表，引擎 PAL 归 system/M14/T02 起 | `system/M14/T02` |
+| DS-15 | 2026-11-01 | system/M20/T03 第二十二批记录的待用户决定项：系统临时目录中 107 个空的 casxi-foundations-tests-* 遗留目录，及 worktrees/casxi-system/concurrency-port 工作树是否删除 | 负责人 |
 
 ## 协同实验状态
 
