@@ -30,28 +30,30 @@
 
 ## 证明目标映射
 
+当前 T02 的 EFT、区间与双双精度目标均已进入 required 门。具体输入、可信边界与源根见[V07/T02 合并记录](../../progress/history/cas/2026-11-02-foundation-continuation.md#v07t02-已合并)。其余基本函数、矩阵入口和后验桥的目标按 T03 单独登记。
+
 规格 `Casxi.Spec.Binary64` 由 cas/0.5/V07/T00 交付，登记在 casxi-cas `verification/targets.json` 的 `specifications` 中；它导入 `Casxi.Spec.Fields`（CAS-FIELD-001）与 `Casxi.Spec.Enclosures`（CAS-NUM-001），经它们使用 `Casxi.Spec.Context`（CAS-CTX-001），导入的定义改变时须重新构建并审计本规格。版本 2 只给出候选目标名 `binary64-eft` 与 `binary64-interval`；其余目标名与全部义务名在迁移时按 casxi-cas 的命名写出，承担任务按版本 2 的证明方案与计划行归属。两个候选目标由 cas/0.5/V07/T01 随提取资格新增（在 AArch64 主机上提取）：`binary64-eft` 已登记，`binary64-interval` 在 cas/0.5/F06/T02 之后登记（计划行 cas/0.5/V07/T01 的依赖按用户决定 29 补全）；义务由 cas/0.5/V07/T02 的精化证明闭合；基本函数、桥与入口的义务由 cas/0.5/V07/T03 完成。形式化验收要求各目标进入 required 门并取得收据，变异负例全部被拒绝，公理审计只含标准公理、登记的外部函数与经审查的可信项。
 
 | 目标或义务（casxi-cas 名称） | 状态 | 承担任务 | 备注 |
 | --- | --- | --- | --- |
-| 目标 `binary64-eft` | 已登记（在 required 门中） | cas/0.5/V07/T01–T02 | FP-R01–R03、FP-R07；cas/0.5/V07/T01 按 cas/0.5/F06/T01 的接口登记（casxi-cas `4883442`）：提取根为 `two_sum`、`two_product` 与位模式类型 `Binary64` 的 16 个函数，切掉原语模块，到达的 `add`、`sub`、`mul`、`fma` 是 `Binary64` 上的外部声明，以 `Primitives.Refines` 与逐原语的前提 `DeliversAdd`、`DeliversSub`、`DeliversMul`、`DeliversFma` 进入定理；没有无约束项、模型与受信公理；`proves` 只有 `two_sum` 与 `two_product`；`unclosed` 是 4 个被切的原语与 16 个位级函数，后者直到 `bit-patterns` 与 `neighbours` 得证 |
-| `bit-patterns` | 计划 | cas/0.5/V07/T02 | FP-R01；位级代码经 `ofBits` 精化；陈述按 cas/0.5/V07/T01 的证明审查扩充为另含绝对值、`identical` 以及 `from_bits` 与 `to_bits` 保持位模式（`d367077`），覆盖目标 `unclosed` 中的全部位级函数 |
-| `neighbours` | 计划 | cas/0.5/V07/T02 | FP-R03；随位级代码的精化 |
+| 目标 `binary64-eft` | 已登记（在 required 门中） | cas/0.5/V07/T01–T02 | FP-R01–R03、FP-R07。位级解码、邻值、两个变换的计算与原有量级条件下的精确性进入同一实际目标；浮点原语按登记模型处理。 |
+| `bit-patterns` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R01。分类、绝对值、位相同、from_bits 与 to_bits 保持位模式。 |
+| `neighbours` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R03；随位级代码的精化 |
 | `two-sum` | 已登记（在 required 门中） | cas/0.5/V07/T01 | FP-R07；`two_sum_refines`：`two_sum` 按规格的次序算出 TwoSum 的六次舍入；`delivers_witness`：原语的前提可以同时满足，并排除返回第一个操作数的加法 |
 | `two-product` | 已登记（在 required 门中） | cas/0.5/V07/T01 | FP-R07；`two_product_refines`：`two_product` 以融合乘加算出舍入的积及其误差；`negate_decodes`：`negate` 对解码后的数据取负 |
-| `two-sum-exact` | 计划 | cas/0.5/V07/T02 | FP-R07；闭合 `Format.TwoSumExact` |
-| `two-product-exact` | 计划 | cas/0.5/V07/T02 | FP-R07；闭合 `Format.TwoProductExact` |
-| `half-ulp-bound` | 计划 | cas/0.5/V07/T02 | FP-R02；闭合 `Format.HalfUlpBound`，从而 `Format.RelativeBound` |
-| 目标 `binary64-interval` | 计划 | cas/0.5/V07/T01–T02 | FP-R03、FP-R08、FP-R09；按 cas/0.5/F06/T02 的接口新增，计划行 cas/0.5/V07/T01 按用户决定 29 依赖 cas/0.5/F06/T02 |
-| `directed-rounding` | 计划 | cas/0.5/V07/T01–T02 | FP-R03；对应 `Format.round_down_of_sign` 一类定理，是 cas/0.5/V07/T01 新增该目标时的内容 |
-| `interval-operations` | 计划 | cas/0.5/V07/T02 | FP-R08；在 `Format.directed` 上精化：有限范围内端点等于 RD/RU，TwoSum 的一步角落只保证包含 |
-| `interval-overflow` | 计划 | cas/0.5/V07/T02 | FP-R08；溢出分支经 `XInterval`（含倒数与除法） |
-| `interval-outcomes` | 计划 | cas/0.5/V07/T02 | FP-R08；版本 2 没有单列，随区间的精化 |
-| `zero-test` | 计划 | cas/0.5/V07/T02 | FP-R09；版本 2 没有单列，随区间的精化 |
-| 目标 `binary64-double-double` | 计划 | cas/0.5/V07/T02 | FP-R10；误差界只在已发表证明的前提下要求（用户决定 11） |
-| `dd-normalized` | 计划 | cas/0.5/V07/T02 | FP-R10 |
-| `dd-add-bound` | 计划 | cas/0.5/V07/T02 | FP-R10；闭合 `Format.DDAddBound`，含完成性义务 |
-| `dd-mul-bound` | 计划 | cas/0.5/V07/T02 | FP-R10；闭合 `Format.DDMulBound`，含零积与完成性义务；量级条件先对照 cas/0.5/F06/T04 选定参考的不下溢前提核验 |
+| `two-sum-exact` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R07；闭合 `Format.TwoSumExact` |
+| `two-product-exact` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R07；闭合 `Format.TwoProductExact` |
+| `half-ulp-bound` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R02；闭合 `Format.HalfUlpBound`，从而 `Format.RelativeBound` |
+| 目标 `binary64-interval` | 已登记（在 required 门中） | cas/0.5/V07/T01–T02 | FP-R03、FP-R08、FP-R09。定向端点和区间运算在实际源码上精化，包含倒数与除法的零域、溢出结果和 TwoSum 的单步例外。 |
+| `directed-rounding` | 已登记（在 required 门中） | cas/0.5/V07/T01–T02 | FP-R03。非例外有限端点使用格式 RD/RU，TwoSum 的规定例外保证相邻端点包含。 |
+| `interval-operations` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R08；在 `Format.directed` 上精化：有限范围内端点等于 RD/RU，TwoSum 的一步角落只保证包含 |
+| `interval-overflow` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R08；溢出分支经 `XInterval`（含倒数与除法） |
+| `interval-outcomes` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R08；版本 2 没有单列，随区间的精化 |
+| `zero-test` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R09；版本 2 没有单列，随区间的精化 |
+| 目标 `binary64-double-double` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R10。标准双字输入的归一化、加减乘误差及完成条件已在规定的有限指数和渐进下溢域连接实际返回。 |
+| `dd-normalized` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R10 |
+| `dd-add-bound` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R10；闭合 `Format.DDAddBound`，含完成性义务 |
+| `dd-mul-bound` | 已登记（在 required 门中） | cas/0.5/V07/T02 | FP-R10；闭合 `Format.DDMulBound`，含零积与完成性义务；量级条件先对照 cas/0.5/F06/T04 选定参考的不下溢前提核验 |
 | 目标 `binary64-elementary` | 计划 | cas/0.5/V07/T03 | FP-R11 |
 | `elementary-bound` | 计划 | cas/0.5/V07/T03 | FP-R11；闭合 `Format.ElementaryBound` |
 | 目标 `binary64-entries` | 计划 | cas/0.5/V07/T03 | FP-R12、FP-R13 |
@@ -232,7 +234,7 @@
 - **完成性阈值的核验没有写入 casxi-cas（cas/0.5/F06/T04）。** 上文“双双精度的前提核验”一项只记在本记录中。乘法量级条件的核验写在 casxi-cas `docs/domains/cross-cutting/binary64/requirements.md` 的 FP-R10 与 Scope、`proof.md` 的 `dd-mul-bound` 以及 `specification.md` 的未覆盖条款中；完成性阈值 $2^{\mathit{emax} - 1}$ 在这些文档与 `contract.md` 中只作为有限性条款陈述，没有写明它须在选定算法时对照其中间量核验、不足时作为范围变更收紧，读 casxi-cas（唯一来源）的人因此不知道这一条款是暂定的。由负责人决定是否在 `proof.md` 的 `dd-add-bound` 与 `dd-mul-bound`（或其前提段落）中，与量级条件的核验并列写入“the finiteness threshold $2^{e_{\max} - 1}$ is checked against the intermediates of the chosen algorithm and narrowed as a change of scope if it does not suffice”，并可在 `requirements.md` Scope 的 Domain of the double-double bounds 中同样陈述；这只改 casxi-cas 文档的文字，不改规格。
 - **公开边界的精化（FP-R05，cas/0.5/V07/T03）。** 版本 2 为公开的 NaN/无穷策略新增 `Format.publicInput`、`PublicOutcome`、`Format.publicResult` 与 `Format.publicApply`，连同六个定理与见证 `public_witness`，但证明方案没有指派精化它们的义务。casxi-cas `docs/domains/cross-cutting/binary64/requirements.md` 的 FP-R05 证明路径与 `proof.md` 的 Not proved 因此把入口的公开边界归为只由测试约束，而原提案没有作这一归类。由下一个规格版本或负责人决定：由计划中的义务（例如目标 `binary64-entries` 中的一项）精化 `Format.publicApply` 及相关定义，还是公开边界保持只测试。决定之前 casxi-cas 的现有文字不变；决定之后使 `requirements.md` 的 FP-R05 与 `proof.md` 的 Not proved 与之一致，并更新上文 [需求索引](#需求索引) 中 FP-R05 一行。
 - **能拒绝原语内三项故障的义务（cas/0.5/F06/T02）。** 按用户决定 34，平局向奇数舍入、 $\infty \cdot 0$ 得无穷与 $(+0) + (-0)$ 得 $-0$ 由测试接受，没有变异代表它们。平局向奇数舍入也可能出现在有理数到 binary64 的精确转换中（契约 Conversions，翻译的整数代码）；写出该转换时，考虑以精化它的义务在那里拒绝这一故障，并相应修改 casxi-cas `docs/domains/cross-cutting/binary64/proof.md` 的 Mutants。
-- **`binary64-eft` 之外与之后的范围（cas/0.5/V07/T01–T02）。** 已登记的 `two-sum` 与 `two-product` 只陈述两个变换对解码后操作数算出规格的 TwoSum 与 TwoProduct，不陈述精确性；`two-sum-exact`、`two-product-exact` 与 `half-ulp-bound` 是模型中的事实，由 cas/0.5/V07/T02 证明后与之组合。到达的位级代码（分类、符号位、绝对值、邻值、比较与 `identical`，`negate` 也在其中）在 `bit-patterns` 与 `neighbours` 得证之前为 `unclosed`。浮点区间（cas/0.5/F06/T02）实现后登记 `binary64-interval`。
+- **EFT、区间与后续范围。** T02 已在原约定域内完成位运算、EFT 精确性、区间运算和双双精度的实际源码精化。基本函数、矩阵入口及后验桥的原语使用和端到端组合继续由 T03 承担。[V07/T02 合并记录](../../progress/history/cas/2026-11-02-foundation-continuation.md#v07t02-已合并)。
 
 ## 实施结果引用
 

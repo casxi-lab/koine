@@ -5,6 +5,7 @@
 | 用途 | 本地路径 | 分支与核对基线 |
 | --- | --- | --- |
 | CAS 重写、集合值与机器浮点续作 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/foundation-next` | `feat/foundation-next`；从远端 `main@bac5410` 建立，续作核对实时 Git，见 [记录](history/cas/2026-10-27-f04-f06-next.md) |
+| CAS 0.5 集合与浮点联合验证 | `/Volumes/Repository/projects/calculator/worktrees/casxi-cas/typed-tables-successor`、`/Volumes/Repository/projects/calculator/worktrees/casxi-cas/binary64-spectral`、`/Volumes/Repository/projects/calculator/worktrees/casxi-cas/binary64-total-release` | 依次对应列/表与完整值相等性、标量与矩阵、区间与双双精度。进入工作树后按[续作记录](history/cas/2026-11-02-foundation-continuation.md)中的 Git 树和回执核对。 |
 | CAS 对应协调记录 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-build/cas-foundation-next` | `docs/cas-foundation-next`；从远端 `main@25849b4` 建立，见 [记录](history/cas/2026-10-27-f04-f06-next.md) |
 | 共享组故障／取消协调 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-build/shared-group-stop` | `docs/shared-group-stop`；从 `754998c` 建立，续作见 [记录](history/system/2026-10-17-object-wait-source-closure.md)，实时核对 Git |
 | 共享组故障／取消实现 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-system/shared-group-stop` | `feat/shared-group-stop`；从 `d1e5898` 建立，续作先核对 Git 与 [证明/验证记录](history/system/2026-10-17-object-wait-source-closure.md)；与审计工作树隔离；工作树已于 2026-10-29 移除，本地分支已删除，见下文 casxi-system 工作树清理 |
