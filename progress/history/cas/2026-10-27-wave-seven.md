@@ -1,6 +1,6 @@
 # 2026-10-27 CAS 第七批：代为更正重写组件的状态行与提案记录、负责人的决定、遗留函数登记与 xtask 修正、素域带余除法、超几何级数求值器与 formal impact 送审范围的合并列车，以及系数域规格版本 4 与多元有序除法和首一 GCD 的提取的第二列车（cas/0.5/V05/T01、CAS-REWRITE-001、cas/0.5/V00/T03、cas/0.5/V00/T05、cas/0.5/V00/T07、cas/0.5/V02/T01、cas/0.5/V02/T02、cas/0.5/V02/T04、cas/0.5/V03/T02、cas/0.5/V04/T01、cas/0.5/V04/T02、cas/0.5/F03/T02）
 
-本记录是第七批的执行记录。第一节写于本仓库的分支 `docs/cas-wave-seven`（自 `main@25849b4`，其后合入 `main@ebeddaf`），在工作树 `worktrees/casxi-build/cas-foundation-groundwork` 中，经本仓库 PR #99 合并（`cc3f03f`）。其后至 [本次补写的检查](#本次补写的检查) 各节写于分支 `docs/cas-wave-seven-results`（自 `main@788e53f`，写作前变基到 `main@c26d5f8`，按审查意见修订时先后变基到 `main@8781166` 与 `main@130ffd3`），在工作树 `worktrees/casxi-build/cas-wave-seven-results` 中，经本仓库 PR #117 合并（`973af77`）。[合并列车](#合并列车线-1线-2-与线-5) 一节写于分支 `docs/cas-wave-seven-train`（自 `main@f149ac4`，casxi-cas 合并之后补填结果时变基到 `main@20591cf`），在工作树 `worktrees/casxi-build/cas-wave-seven-train` 中，经本仓库 PR 合并。[第二列车](#第二列车线-4-与线-3) 一节写于线 4 的提案记录所在的分支 `docs/field-spec-v4`（自 `main@6954105`，先后变基到 `main@20591cf` 与 `main@218b56d`），在工作树 `worktrees/casxi-build/field-spec-v4` 中，经本仓库 PR 合并。casxi-cas 的代码、证明与文档按其约定用英文，不含计划编号。
+本记录是第七批的执行记录。第一节写于本仓库的分支 `docs/cas-wave-seven`（自 `main@25849b4`，其后合入 `main@ebeddaf`），在工作树 `worktrees/casxi-build/cas-foundation-groundwork` 中，经本仓库 PR #99 合并（`cc3f03f`）。其后至 [本次补写的检查](#本次补写的检查) 各节写于分支 `docs/cas-wave-seven-results`（自 `main@788e53f`，写作前变基到 `main@c26d5f8`，按审查意见修订时先后变基到 `main@8781166` 与 `main@130ffd3`），在工作树 `worktrees/casxi-build/cas-wave-seven-results` 中，经本仓库 PR #117 合并（`973af77`）。[合并列车](#合并列车线-1线-2-与线-5) 一节写于分支 `docs/cas-wave-seven-train`（自 `main@f149ac4`，casxi-cas 合并之后补填结果时变基到 `main@20591cf`），在工作树 `worktrees/casxi-build/cas-wave-seven-train` 中，经本仓库 PR #133 合并（`218b56d`）。[第二列车](#第二列车线-4-与线-3) 一节写于线 4 的提案记录所在的分支 `docs/field-spec-v4`（自 `main@6954105`，先后变基到 `main@20591cf`、`main@218b56d` 与 `main@0eebf67`），在工作树 `worktrees/casxi-build/field-spec-v4` 中，经本仓库 PR 合并。casxi-cas 的代码、证明与文档按其约定用英文，不含计划编号。
 
 ## 代为更正重写组件的状态行与提案记录
 
@@ -101,6 +101,11 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
     - 改变的：[待负责人确认或回答](#待负责人确认或回答) 第 6 项已答复；[线 5](#线-5formal-impact-的送审范围) 一节、[0.5 阶段计划](../../../plans/cas-0.5.md#cas05v00-形式化工程与准入流程) 的 cas/0.5/V00/T07 一行与说明，以及 [0.5 阶段状态](../../projects/cas-0.5.md) 的 cas/0.5/V00/T07 一行改为已确认。
 19. 合并列车（线 1、线 2 与线 5）合并之后，线 4（CAS-FIELD-001 版本 4）与线 3（`multivariate-division`）叠成第二列车：线 4 在下、线 3 在上，从顶端开一个 PR、跑一次完整检查，代替原定的两次分别合并；两条线在本仓库的记录照常各自写明。
     - 改变的：状态页“下一步”第 1 项写明这一次序；按决定 5，线 6 仍在线 4 合并之后（现在即第二列车合并之后）、下一批功能之前进行。
+
+2026-11-01 补注（第二列车合并之后补填时）：同日负责人又作了一项决定，记在同一文件的末尾：
+
+20. 线 6 的检查点 K1：所提的 28 个问题（计划的目标名与变异名、执行中的各项决定、契约叙述的去向等）全部按推荐回答，名称自线 6 写入名称的第一步起冻结；线 6 的步骤 0 以第二列车的顶端 `954a343` 提前运行，合并之后的树若与之不同，先重跑步骤 0。
+    - 改变的：状态页“下一步”第 1 项写明检查点已答，线 6 在第二列车合并之后以 `main@9e4f430` 为基开工；合并提交的树 `e8e961e` 与 `954a343` 的相同，步骤 0 不必重跑。
 
 ## 遗留函数与 xtask（合并 PR #63）
 
@@ -370,7 +375,7 @@ casxi-cas 的事实都用 `git show bac5410:<路径>` 读取。`bac5410` 是 [PR
 
 次序：线 1 与线 2 叠成一条分支，只在顶端跑完整检查、从顶端开一个 PR；第二批已合并，完整检查在叠放变基到当前 `main` 之后的顶端上跑。之后按负责人 2026-10-28 的决定做线 3 与线 4，线 4 的第 5 至 8 项默认仍待负责人确认。
 
-2026-11-01 补注：线 5 叠在线 2 之上，三条线于 2026-10-31 一起变基到 `main@1cc5a95`，2026-11-01 再变基到 `main@9ad8a6c`，作为合并列车经 casxi-cas [PR #67](https://github.com/erthoaers/casxi-cas/pull/67) 合并（`c80f526`），见 [合并列车](#合并列车线-1线-2-与线-5)。线 3、线 4 仍未合并，以实时 Git 为准；按负责人 2026-11-01 的决定 19，两条线叠成第二列车（见 [2026-11-01 的决定](#2026-11-01-的决定)）。线 4 的第 5 至 8 项默认此后已由负责人答复（见 [待负责人确认或回答](#待负责人确认或回答) 第 5 项）。其后两条线随第二列车经 casxi-cas PR_CAS_LINK 合并，见 [第二列车](#第二列车线-4-与线-3)。
+2026-11-01 补注：线 5 叠在线 2 之上，三条线于 2026-10-31 一起变基到 `main@1cc5a95`，2026-11-01 再变基到 `main@9ad8a6c`，作为合并列车经 casxi-cas [PR #67](https://github.com/erthoaers/casxi-cas/pull/67) 合并（`c80f526`），见 [合并列车](#合并列车线-1线-2-与线-5)。线 3、线 4 仍未合并，以实时 Git 为准；按负责人 2026-11-01 的决定 19，两条线叠成第二列车（见 [2026-11-01 的决定](#2026-11-01-的决定)）。线 4 的第 5 至 8 项默认此后已由负责人答复（见 [待负责人确认或回答](#待负责人确认或回答) 第 5 项）。其后两条线随第二列车经 casxi-cas [PR #68](https://github.com/erthoaers/casxi-cas/pull/68) 合并（`9e4f430`），见 [第二列车](#第二列车线-4-与线-3)。
 
 ### 线 5：`formal impact` 的报告范围
 
@@ -663,18 +668,18 @@ error: 8 scope changes need review
 
 ## 第二列车：线 4 与线 3
 
-本节写于 2026-11-01（America/Los_Angeles），在第二列车的完整检查之前；顶端、检查与合并的结果留作占位（`L4_HEAD`、`L3_HEAD`、PR_CAS_LINK、`MERGE_CAS`、`FULL_CHECK_SUMMARY`、`GATE_RUN` 与 `RECEIPT_SHA`），合并之后补填。按负责人 2026-11-01 的决定 19（见 [2026-11-01 的决定](#2026-11-01-的决定)），合并列车合并之后，线 4（CAS-FIELD-001 版本 4）与线 3（目标 `multivariate-division`）叠成第二列车：线 4 在下、线 3 在上，从顶端开一个 casxi-cas PR、跑一次完整检查。两条线的记录各自写明：线 4 的记录是 [CAS-FIELD-001](../../../docs/proposals/cas-coefficient-fields.md) 本身（版本 4 的审查与各轮修订，叠放与合并见其 [第二列车](../../../docs/proposals/cas-coefficient-fields.md#第二列车) 一节），线 3 的记录是本节。线 3 的方案、实现、审查、修订与变基报告在 `artifacts/casxi-cas/handoff/2026-10-27-wave7/`：方案为证明与写法两种视角的 `D3-plan-proofs`、`D3-plan-shapes` 及合成的 `D3-plan`，实现为 `M3-rewrite`、`M3-proofs-1` 至 `M3-proofs-3` 与 `M3-docs`，审查为 `M3-review-*`，修订为 `M3-fix-1` 与 `M3-fix-2`，变基为 `M3-rebase` 与 `M3-rebase-verify`；其余日志与脚本在 `artifacts/casxi-cas/scratch/` 下的同名目录。都在本机项目组目录下，不入库。
+本节写于 2026-11-01（America/Los_Angeles），在第二列车的完整检查之前；顶端、检查与合并的结果在同日 casxi-cas 合并之后补填。按负责人 2026-11-01 的决定 19（见 [2026-11-01 的决定](#2026-11-01-的决定)），合并列车合并之后，线 4（CAS-FIELD-001 版本 4）与线 3（目标 `multivariate-division`）叠成第二列车：线 4 在下、线 3 在上，从顶端开一个 casxi-cas PR、跑一次完整检查。两条线的记录各自写明：线 4 的记录是 [CAS-FIELD-001](../../../docs/proposals/cas-coefficient-fields.md) 本身（版本 4 的审查与各轮修订，叠放与合并见其 [第二列车](../../../docs/proposals/cas-coefficient-fields.md#第二列车) 一节），线 3 的记录是本节。线 3 的方案、实现、审查、修订与变基报告在 `artifacts/casxi-cas/handoff/2026-10-27-wave7/`：方案为证明与写法两种视角的 `D3-plan-proofs`、`D3-plan-shapes` 及合成的 `D3-plan`，实现为 `M3-rewrite`、`M3-proofs-1` 至 `M3-proofs-3` 与 `M3-docs`，审查为 `M3-review-*`，修订为 `M3-fix-1` 与 `M3-fix-2`，变基为 `M3-rebase` 与 `M3-rebase-verify`，第二列车的叠放为 `T2-stack` 与其独立核验 `T2-stack-verify`，本仓库记录的写作与审查为 `T2-records` 开头的各份；其余日志与脚本在 `artifacts/casxi-cas/scratch/` 下的同名目录。都在本机项目组目录下，不入库。
 
 ### 第二列车的分支与提交
 
 | 线 | 任务 | 工作树与分支 | 叠放之前（`12b279a` 上）的提交 | 更早的顶端（本地备份分支） |
 | --- | --- | --- | --- | --- |
-| 4 | cas/0.5/V02/T04：CAS-FIELD-001 版本 4 | `worktrees/casxi-cas/field-spec-v4`，`verify/field-spec-v4` | 22 个，`cefb455` 至 `d8cebf8`；叠放时加一个只改两段文档注释的提交，顶端 `L4_HEAD` | `af3abda`（`verify/field-spec-v4-af3abda`，在 `245d8b0` 上） |
-| 3 | cas/0.5/V02/T01：多元有序除法与首一 GCD 的提取 | `worktrees/casxi-cas/multivariate-division`，`verify/multivariate-division`，叠在线 4 之上 | `f595bfe`、`1319e41`、`7f79b21`、`0661078`、`24be992`、`7b8c6ff`、`dbef6db`（`verify/multivariate-division-dbef6db`）；叠放之后顶端 `L3_HEAD` | `8203728`（`verify/multivariate-division-8203728`，在 `245d8b0` 上） |
+| 4 | cas/0.5/V02/T04：CAS-FIELD-001 版本 4 | `worktrees/casxi-cas/field-spec-v4`，`verify/field-spec-v4` | 22 个，`cefb455` 至 `d8cebf8`（其中 20 个由 `245d8b0` 上的提交变基而来，`07d5aa3` 与 `d8cebf8` 是其后加上的第七轮修订）；叠放时加一个只改两段文档注释的提交，顶端 `baf7689`（共 23 个） | `af3abda`（`verify/field-spec-v4-af3abda`，在 `245d8b0` 上） |
+| 3 | cas/0.5/V02/T01：多元有序除法与首一 GCD 的提取 | `worktrees/casxi-cas/multivariate-division`，`verify/multivariate-division`，叠在线 4 之上 | `f595bfe`、`1319e41`、`7f79b21`、`0661078`、`24be992`、`7b8c6ff`、`dbef6db`（`verify/multivariate-division-dbef6db`）；叠放之后依次为 `799f613`、`49a9fbc`、`12c7c29`、`fae883c`、`d5289d4`、`712e3ae` 与 `954a343` | `8203728`（`verify/multivariate-division-8203728`，在 `245d8b0` 上） |
 
-- 合并列车经 [PR #67](https://github.com/erthoaers/casxi-cas/pull/67) 合并为 `c80f526`，父提交为 `9ad8a6c` 与 `12b279a`，树与 `12b279a` 的树相同，所以两条线都留在 `12b279a` 上，不再变基。线 4 的提交号不变；线 3 的 7 个提交随叠放移到 `L4_HEAD` 之上，提交号改变，叠放之前的顶端保留为上表的本地分支。
+- 合并列车经 [PR #67](https://github.com/erthoaers/casxi-cas/pull/67) 合并为 `c80f526`，父提交为 `9ad8a6c` 与 `12b279a`，树与 `12b279a` 的树相同，所以两条线都留在 `12b279a` 上，不再变基。线 4 的提交号不变；线 3 的 7 个提交随叠放移到 `baf7689` 之上，提交号改变（各提交的增删行不变），叠放之前的顶端保留为上表的本地分支；本节下文所引的线 3 提交号都是叠放之前的，对应见上表。
 - 两条线都改的文件只有 `verification/targets.json`（线 4 追加四个规格条目，线 3 新增一个目标条目并改两个目标的说明）与 casxi-cas 的系数域契约 `docs/conventions/coefficient-fields.md`（线 4 写出后续系数域的条文，线 3 在 Extraction 一节与对应表中加上多元部分）。
-- casxi-cas：PR_CAS_LINK（`verify/multivariate-division`），合并提交 `MERGE_CAS`。
+- casxi-cas：[PR #68](https://github.com/erthoaers/casxi-cas/pull/68)（`verify/multivariate-division`），合并提交 `9e4f430`。
 - 本仓库：本节，以及 CAS-FIELD-001、[0.5 阶段计划](../../../plans/cas-0.5.md)、[0.5 阶段状态](../../projects/cas-0.5.md)、[CAS 当前状态](../../projects/cas.md) 与 [工作区](../../WORKSPACE.md) 的改动，在分支 `docs/field-spec-v4` 上，经本仓库 PR 合并。
 
 ### 线 3：多元有序除法与首一 GCD 的提取
@@ -685,7 +690,7 @@ error: 8 scope changes need review
   - 迁移测试 `src/algebra/multivariate/migration.rs` 经 `src/algebra/field/migration.rs` 的 `same_behaviour_at` 对照 12 个原函数体的逐字副本：直到 2000 的每个预算与其上的抽样、所读的每个限额逐一调低、已取消与已过期的上下文，按值、Debug 文本与工作量比较。
   - 在 `fixtures/advanced-profiles.tsv` 的 232 个多元与方程组用例上与 `245d8b0` 对比：答案与工作量相同，退休指令数的总中位数比为 0.9997，各组在 0.9925 与 1.0037 之间。
 - 见证（`1319e41`）：规格的见证 `Monomials.divide_ex2_witness`、`Polynomials.mvGcd_stated_witness` 与分解路径的 `Polynomials.mvGcd_factors_witness` 在真实库上按陈述的上限运行，分别自 3 位、5 位与 1039 位起返回陈述的值；规格说没有值的两处（前两者的 0 位与 1 位）库报错误。
-- 资格用例（`7f79b21`）：`division-walk` 固定除法遍历的写法（`while let` 复制其键、克隆其值），翻译没有诊断；资格回归随之由 109 例增为 110 例，变基到合并列车之后连同列车的 `series-parameters` 为 111 例。
+- 资格用例（`7f79b21`）：`division-walk` 固定除法遍历的写法（`while let` 复制其键、克隆其值），翻译没有诊断，形式化验证指南的代码形状表随之加一行；资格回归随之由 109 例增为 110 例，变基到合并列车之后连同列车的 `series-parameters` 为 111 例。
 - 目标（`0661078`、`24be992` 与 `7b8c6ff`）：登记目标与五个证明模块 `Casxi.Proofs.MultivariateDivision` 及其 `Terms`、`Arithmetic`、`Division` 与 `Gcd`。五项义务共 132 个登记的定理（存储 33 个、项 16 个、算术 31 个、有序除法 35 个、GCD 17 个），34 个变异；`proves` 48 个函数（28 个遗留键与 20 个新的辅助函数），`unclosed` 19 个，`derived` 12 个，92 个无约束外部项（82 个外部函数与 10 个外部类型），11 个受信的字符串长度模式（`decide +native`），没有模型与前提。
   - 定理是结构性的，同 `univariate-arithmetic`：每个函数一个等式，按次序列出它所做的调用（`?` 写作顺序组合子）以及它构造的错误（种类、位置与消息或限额名）；18 个循环各对循环体的每个分支有一个定理，包括计费量的溢出、指数和的溢出与指数差的下溢，以及 `Vec::push` 的失败。
   - 不需要假设的值事实：指数检查判断指数是否超过上限；指数向量的总次数是各指数之和；`MultiPolynomial::monomial` 构造的键以这个和为次数，带有环的序，指数的个数等于环的变量个数（`monomial_valid`）；项的乘积的指数在较短的长度内是各指数之和；整除检查判断第二个向量的每个指数是否都不超过第一个向量的同位指数，成立时两向量之差是各指数之差。另有变量名的字节数（由 `String::len` 的值给出），以及 GCD 的常数检查恰在 `MultiPolynomial::degree` 返回零次时为真。
@@ -693,7 +698,7 @@ error: 8 scope changes need review
   - 翻译而列为 `unclosed` 的：`monomial-orders` 证明的 `Monomial::cmp`、`partial_cmp` 与六个比较辅助函数，`univariate-arithmetic` 证明的 `number::binary` 与 `preflight`，以及 `context-budget` 证明的 `Error::new`，因为两个生成的目标不能导入同一个 Lean 模块，定理只把它们作为调用陈述；遗留的二进有理辅助函数 `number::dyadic`、`dyadic_exponent` 与 `dyadic_binary` 也列为 `unclosed`。`cost` 与 `leading_term` 不被提取根到达，仍是遗留函数。
   - 可信边界：切断的函数，映射、字符串、`Arc`、大整数与比例运算，其余外部函数（`core::slice::from_ref`、泛型的 `Borrow::borrow`、`bool::then_some`、`Option` 的 `?`、`u64::div_ceil` 与 `usize::saturating_mul`），以及其他目标的函数，都只作为调用或对其结果的假设进入定理，定理对它们的任何行为成立；向量、切片与其余机器整数运算是 Aeneas 库的定义，溢出分支与值事实依赖这些定义。登记表中新的无约束项有 4 个（`BTreeMap::is_empty`、`Arc` 的 `PartialEq`、`usize::saturating_mul` 与 `&Ratio` 的 `Neg`），各只作为一次调用或对一次调用结果的假设进入陈述。
   - 定理不陈述：结果在数学上正确、除法的遍历终止、存储的系数是规范的，以及检查与 `Casxi.Spec.Monomials`、`Casxi.Spec.Polynomials` 陈述的度量（`Monomials.divideCheck` 与 `Polynomials.mvGcdCheck`）对应；这些精化属于 cas/0.5/V02/T02。
-- 文档（`dbef6db`）：形式化验证指南新增本目标的一段与代码形状表一行；系数域契约的 Extraction 一节新增多元部分（照原样提取的诊断、12 处改写与其资格用例、切断点、未闭合与派生的条目、证明模块与受信公理），对应表新增多元 GCD 与有序除法照提取陈述的两行；多元多项式的功能文档登记全部 132 个定理（连同 `monomial-orders` 的 49 个共 181 个），写明迁移与见证测试；单变量多项式的功能文档改写 `number::validate` 一句；`src/algebra/field/migration.rs` 加上 `cas.algebra.multivariate` 的功能注记。
+- 文档（`dbef6db`）：形式化验证指南新增本目标的一段；系数域契约的 Extraction 一节新增多元部分（照原样提取的诊断、12 处改写与其资格用例、切断点、未闭合与派生的条目、证明模块与受信公理），对应表新增多元 GCD 与有序除法照提取陈述的两行；多元多项式的功能文档登记全部 132 个定理（连同 `monomial-orders` 的 49 个共 181 个），写明迁移与见证测试；单变量多项式的功能文档改写 `number::validate` 一句；`src/algebra/field/migration.rs` 加上 `cas.algebra.multivariate` 的功能注记。
 - 其他目标的说明：`interval-arithmetic` 的说明不再把 `number::validate` 与 `canonical` 列为未证明的辅助函数，改为写明 `multivariate-division` 证明它们；`univariate-arithmetic` 的说明把 `number::validate` 移出“留在遗留清单上”的一组，改为单独的一句（定理只经其结果取用它，`multivariate-division` 证明它）。两处都只改说明，登记的列表不变；合成方案的验收原写 `univariate-arithmetic` 一条不变，这一改动是审查的应修项（见 [线 3 的审查](#线-3-的审查)）。
 
 ### 离开遗留清单的 28 个键
@@ -731,27 +736,39 @@ error: 8 scope changes need review
   - 收据的 434 个输入与 `dbef6db` 的文件逐一相同，`cargo xtask formal receipt` 只因 `--target` 运行不验证全部目标而报 STALE；
   - 与 `20261030T050016Z` 逐字段比较，状态、各变异的结论与失败的定理、审计、分类、义务与生成文件的摘要都相同，只差运行的元数据、合并列车新增的资格用例、本目标的说明（免责声明）、种子清单的摘要（两个模块的文档注释，以及生成模块的 `.olean` 在两次运行之间的差异）、LLBC 的摘要与 Aeneas 的 `-sequential` 参数（来自主线的 PR #64）。
   - 这次运行之前，同一命令第一次排队时，等待它的后台命令在取得槽位之前因 2 小时的时限被停下，命令没有运行。
-- 在 `dbef6db` 上经 `heavy.sh --short`：两种配置的 `cargo clippy` 以警告为错误通过，`algebra::multivariate` 的 17 个测试与 `xtask` 的 148 个测试通过；`cargo xtask formal check` 为 METADATA_ONLY（14 个规格模块）；`cargo fmt --check` 与 `cargo xtask docs check` 通过。
+- 在 `dbef6db` 上经 `heavy.sh --short`：两种配置的 `cargo clippy` 以警告为错误通过，`algebra::multivariate` 的 17 个测试与 `xtask` 的 148 个测试通过；`cargo xtask formal check` 为 METADATA_ONLY（14 个规格模块）。另在锁外运行 `cargo fmt --check` 与 `cargo xtask docs check`，都通过。
 - `cargo xtask formal impact --base 12b279a` 报 REVIEW_REQUIRED，108 行都属本目标：92 个新的无约束外部项与 11 个新的受信公理（与第二轮审查时对 `245d8b0` 的 103 行逐字节相同），以及 5 个新的切断点 `Context::charge`、`limit`、`limits`、`bits` 与 `MultiPolynomial::factor`。后 5 行是因为 `12b279a` 上的 `formal impact` 报告新目标的每个 `opaque` 条目（cas/0.5/V00/T07），可信边界的两轮审查逐项看过这 5 个切断点。32 个函数行与 5 个证明源码行与对 `245d8b0` 的相同。
 - 独立核验（`M3-rebase-verify`）接受，没有阻塞项与应修项，只有 1 条关于报告措辞的细项（种子清单的差异也来自生成模块的 `.olean`，上面已照此写明）：`git range-diff` 中前两个提交相同，其余只差冲突的解决与所列的修订；`targets.json` 中线 3 不改的 11 个条目与 `12b279a` 逐字段相同，`legacy.json` 删去同样的 28 个键；在 `dbef6db` 上重跑 `formal check`、`formal impact` 与 `formal receipt`，结果与变基报告相同。
 
 ### 第二列车的合并
 
-- 叠放：线 3 的 7 个提交由 `12b279a` 移到线 4 的顶端 `L4_HEAD` 之上，顶端为 `L3_HEAD`（线 4 的一侧见 CAS-FIELD-001 的 [第二列车](../../../docs/proposals/cas-coefficient-fields.md#第二列车)）。
-- 合并依据：顶端 `L3_HEAD` 的完整检查（`cargo xtask check --slow`，检查摘要 `FULL_CHECK_SUMMARY`，门运行 `GATE_RUN`，收据 SHA-256 `RECEIPT_SHA`）覆盖两条线：18 个规格模块（含线 4 的四个）构建并审计，全部目标与变异、资格回归重跑。`targets.json` 是收据的输入，所以这次检查也覆盖线 3 改写的 `univariate-arithmetic` 的说明，此前线 3 的 `--target` 运行不覆盖它。准入同 [以证明约束 CAS 开发](../../../docs/governance/cas-proof-development.md#准入) 与 [列车的完整检查](#列车的完整检查) 的先例。
-- casxi-cas PR_CAS_LINK（`verify/multivariate-division`）在检查通过之后合并，合并提交 `MERGE_CAS`。
+- 叠放：线 4 的顶端 `d8cebf8` 之上加一个只改两段文档注释的提交 `baf7689`（线 4 共 23 个提交，`cefb455` 至 `baf7689`）；线 3 的 7 个提交由 `12b279a` 移到 `baf7689` 之上，依次为 `799f613` 至 `954a343`，各提交的增删行与叠放之前的相同（线 4 的一侧见 CAS-FIELD-001 的 [第二列车](../../../docs/proposals/cas-coefficient-fields.md#第二列车)）。叠放的独立核验（`T2-stack-verify`）没有发现问题。
+- 协调：开跑之前通知检查加速会话（`calculator-6a`），合并之后把合并提交、检查摘要与门运行的路径和 SHA-256 发给它；门运行目录完整保留到它确认克隆，只删了 `artifacts/formal/cargo-target`。
+- 合并依据的完整检查：在工作树 `multivariate-division` 中，对 `954a343` 的干净工作树经 `heavy.sh --front cargo xtask check --slow` 运行，2026-11-01T17:04:36Z 至 2026-11-02T00:30:39Z。它覆盖两条线；`targets.json` 是收据的输入，所以这次检查也覆盖线 3 改写的 `univariate-arithmetic` 的说明，此前线 3 的 `--target` 运行不覆盖它。
+- 检查摘要 `artifacts/validation/20261101T170436Z/summary.json`（SHA-256 `a3529aadd52646c09a150e56624540bb8979c481ed6bffd2be54207cc44f93de`）：结果为 `pass`，HEAD 为 `954a343`，`git.dirty` 为 `false`；十步（fmt、两种 clippy、debug 测试、debug 的栈深测试、文档测试、release 测试、bench 构建、文档检查与形式化）的退出状态都是 0，形式化一步用时 26,310.6 秒。
+- 门运行 `artifacts/formal/runs/20261101T171209Z`（17:12:09Z 至 00:30:39Z），收据 SHA-256 `72c0c130a90110428bb4c348d3610d95c1ad62773acdd445f0ee0604e9884204`：
+  - `REQUIRED_TARGETS_VERIFIED`，`complete` 为 `true`，`failures` 为空；
+  - 资格回归 111 例为 `QUALIFIED`；18 个登记的规格模块（含线 4 的四个）以 `lake build --no-cache --wfail` 构建，3100 条登记定理的公理审计只含标准公理；
+  - 14 个目标都构建并通过公理审计，351 个变异全部为 `REJECTED`，其中 `multivariate-division` 34 个；
+  - 四个前提的文本与展开项比较都是 `SAME`；收据有 438 个输入，`cargo xtask formal receipt` 报 `CURRENT`。
+- `cargo xtask formal impact` 对 `origin/main`（`c80f526`）报 REVIEW_REQUIRED，108 行都属 `multivariate-division`：92 个新的无约束外部项、11 个新的受信公理与 5 个新的切断点（`Context::bits`、`charge`、`limit`、`limits` 与 `MultiPolynomial::factor`），数目与线 3 变基之后对 `12b279a` 的相同，可信边界的两轮审查逐项看过；改动的证明源码是线 4 的 4 个规格模块与线 3 的 5 个证明模块，分别经版本 4 的审查与 [线 3 的审查](#线-3-的审查)。
+- casxi-cas [PR #68](https://github.com/erthoaers/casxi-cas/pull/68)（`verify/multivariate-division`）于 2026-11-01T16:34:07-08:00（UTC 为 2026-11-02T00:34:07Z）以合并提交合并为 `9e4f430`：父提交为 `c80f526` 与 `954a343`，树 `e8e961e` 与 `954a343` 的树相同，所以合并提交的树就是检查的树；检查结束时 `origin/main` 仍为 `c80f526`。
+- 合并的条件按 [以证明约束 CAS 开发](../../../docs/governance/cas-proof-development.md#准入) 的准入与 [列车的完整检查](#列车的完整检查) 的先例逐项成立：摘要为 `pass`，HEAD 为合并的顶端，工作树干净，十步都以 0 退出；门为 `REQUIRED_TARGETS_VERIFIED`，资格回归、规格模块与目标都通过，变异全部被拒绝，前提的两种比较都是 `SAME`，收据为 `CURRENT`；main 在检查期间没有前进，合并提交的树与顶端的相同。
 
 ### 第二列车的状态改动
 
-- [0.5 阶段计划](../../../plans/cas-0.5.md#cas05v02-系数域与同态)：按负责人 2026-10-28 的决定 1 改 cas/0.5/V02/T01 与 cas/0.5/V02/T02 两行。V02/T01 的多元有序除法与首一 GCD 写明提取在 `MultiPolynomial::factor` 处切断即可、切断点照常登记理由；V02/T02 加上多元因式分解路径（`MultiPolynomial::factor`：Kronecker 编码与解码、组合搜索与 `MultiFactorization`）的实际源码提取，它是 `Polynomials.mvFactorEstimate` 及其界的前置，路径中只有其调用的一元分解 `Polynomial::factor` 在 cas/0.5/V02/T05 证明之前列为未闭合依赖。
+检查通过并经 casxi-cas [PR #68](https://github.com/erthoaers/casxi-cas/pull/68) 合并（`9e4f430`）之后：
+
+- [0.5 阶段计划](../../../plans/cas-0.5.md#cas05v02-系数域与同态)：按负责人 2026-10-28 的决定 1 改 cas/0.5/V02/T01 与 cas/0.5/V02/T02 两行。V02/T01 的多元有序除法与首一 GCD 写明提取在 `MultiPolynomial::factor` 处切断即可、切断点照常登记理由；V02/T02 加上多元因式分解路径（`MultiPolynomial::factor`：Kronecker 编码与解码、组合搜索与 `MultiFactorization`）的实际源码提取，它是 `Polynomials.mvFactorEstimate` 及其界的前置，路径中只有其调用的一元分解 `Polynomial::factor` 在 cas/0.5/V02/T05 证明之前列为未闭合依赖。合并之后补填时另按第二轮记录审查的细项改三处：cas/0.5/V02/T05 一行点名一元分解 `Polynomial::factor`（cas/0.5/V02/T02 一行已写明它在 cas/0.5/V02/T05 证明之前保持未闭合），依赖列不变；cas/0.5/F01/T06 一行删去被取代的下限与回答的经过，只留绑定的判据，经过见 CAS-FIELD-001 决定表第 5 行；线 4 在 cas/0.5/F01/T06、cas/0.5/F01/T08 与 cas/0.5/V02/T04 三行写的公式恢复记号表的写法（带花括号）。
 - [0.5 阶段状态](../../projects/cas-0.5.md)：
   - cas/0.5/V02/T01：由 IN PROGRESS / QUALIFIED 改为 COMPLETE / QUALIFIED。计划行的条款都已满足：私有域接口及其三份实现、数域元素的运算与重绑定、`FieldPolynomial` 的带余除法与 GCD 和映射对象（第六批），以及多元有序除法与首一 GCD（本线，按决定 1 在 `MultiPolynomial::factor` 处切断），连同它们所做的存储与变量名检查，照原样提取的诊断保留在系数域契约中；依赖都已结案。“通过”中加上线 3，“未覆盖”去掉尚未提取的多元除法与 GCD，加上本节下面所列的各项。
   - cas/0.5/V02/T02（状态值不变）：未覆盖中分解路径的提取一项写明线 3 已切断、计划行已修改；依赖的 cas/0.5/V02/T01 改为已结案。
   - cas/0.5/V02/T04：主线没有这一行，由线 4 的记录新增，为 IN PROGRESS / QUALIFIED（通过的部分与未覆盖项见该行），写明第二列车与合并。
   - 里程碑 cas/0.5/V02（IN PROGRESS / NOT RUN，不变）的说明：T01 结案，T04 的版本 4 合并。
-  - 页首的记录链接、概述与“下一步”第 1、4 项：第二列车经 PR_CAS_LINK 合并；第 1 项删去已结案的 cas/0.5/V02/T01 一条，分解路径的提取写入 cas/0.5/V02/T02 一条，线 4 与 cas/0.5/F01/T06–T08 两条由线 4 的记录更新；按负责人 2026-10-29 的决定 5，接着在下一批功能之前做线 6。
-- [CAS 当前状态](../../projects/cas.md) 的 0.5 阶段一格：V02 的提取目标加上多元有序除法与首一 GCD，cas/0.5/V02/T01 结案，改列为已证明的遗留函数加上这 28 个；CAS-FIELD-001 已到版本 4（线 4 的记录）。
-- [工作区](../../WORKSPACE.md)：第七批一行写明第二列车的分支、叠放与备份分支、完整检查与合并，以及本仓库分支 `docs/field-spec-v4` 的两次变基。
+  - 里程碑 cas/0.5/F01（IN PROGRESS / NOT RUN，不变）的说明：T06–T08 所依赖的版本 4 已合并，按决定 5 仍在线 6 合并之前不开工。
+  - 页首的记录链接、概述与“下一步”第 1、4 项：第二列车经 [PR #68](https://github.com/erthoaers/casxi-cas/pull/68) 合并；第 1 项删去已结案的 cas/0.5/V02/T01 一条，分解路径的提取写入 cas/0.5/V02/T02 一条，线 4 与 cas/0.5/F01/T06–T08 两条由线 4 的记录更新；按负责人 2026-10-29 的决定 5，接着在下一批功能之前做线 6；第 1 项另写明负责人 2026-11-01 的决定 20（线 6 的检查点 K1 已答）与线 6 开工的基 `main@9e4f430`。
+- [CAS 当前状态](../../projects/cas.md) 的 0.5 阶段一格：V02 的提取目标加上多元有序除法与首一 GCD，cas/0.5/V02/T01 结案，改列为已证明的遗留函数加上这 28 个；CAS-FIELD-001 已到版本 4（线 4 的记录，随第二列车经 PR #68 合并）。
+- [工作区](../../WORKSPACE.md)：第七批一行写明第二列车的分支、叠放与备份分支、完整检查与合并，以及本仓库分支 `docs/field-spec-v4` 的三次变基；合并列车的记录一条补上经 PR #133 合并（`218b56d`），线 4 的提交数改为 20 个变基而来、2 个其后加上。
 - 没有同步 Linear。
 
 ### 第二列车留下的未覆盖与细节意见
@@ -767,10 +784,14 @@ error: 8 scope changes need review
   - `canonical_eq`、`is_constant_eq` 与 `monic_eq` 的文档注释（其中两处也在义务文字中）陈述了定理没有陈述的值事实；变异的 `fails` 只列出变异推翻其陈述的定理，是实际失败的定理的子集（形式化视角）。
   - 迁移对照看不到计费量为零的计费或时钟轮询时机的改变；除法与 GCD 的节点上限只调低到 40；基准是每个进程一次的计数，以启动与语料解析为主（改写视角）。
 - 第一轮可信边界视角指出 `formal impact` 不报告新的切断点：已由 cas/0.5/V00/T07 解决，见上面的送审行。
+- 记录的审查留下、本分支合并前没有改的细项：状态页 cas/0.5/V02/T04 一行仍逐轮列出版本 4 的审查与修订和变基之前的 casxi-cas 提交号（规则视角的可选细项；同样的经过在 CAS-FIELD-001 的 [版本 4 的审查](../../../docs/proposals/cas-coefficient-fields.md#版本-4-的审查) 各节中）；CAS-FIELD-001 正文为留在 GitHub 的公式预算之内去掉了单字符参数的花括号，与记号表（casxi-cas `docs/conventions/documentation.md`）的写法不同，现余 91 个单位，线 6 把它缩为记录时恢复记号表的写法，或保持在预算之内。
 
 ### 第二列车记录的检查
 
-- 初稿（`1443fe5` 与 `7e6ca1d`）：本仓库的改动（本节、CAS-FIELD-001 的第二列车一节与改正、计划、状态页、CAS 当前状态与工作区）经 `.venv/bin/python scripts/check-docs.py` 检查通过（439 份 Markdown、4089 个链接、1250 个锚点、141 个阶段任务、6 份 CAS 提案记录）；经 `heavy.sh --short`（2026-11-01T15:40:17Z 取得短任务槽，在与 `7e6ca1d` 只差这一句的树上），`scripts/` 中 `test_cas_records`、`test_cas_tracks` 与 `test_check_math` 的 72 项测试与 `tests/test_check_docs.py` 的 13 项测试通过，`test_cas_stages` 仍是已知的 2 项失败（`test_completion_requires_all_tasks` 与 `test_invalid_status`），在 `main@218b56d` 的副本上同样失败；`git diff --check` 没有报告；这两个提交不改计划、状态页、本记录与 CAS-FIELD-001 的数学单位（与线 4 变基之后的 `60e5745` 相同，为 54、31、100 与 1985；`main@218b56d` 上为 38、29、100 与 1530，差额来自线 4 此前的提交）。
-- 按记录的审查修订：事实视角（`T2-records-review-facts-1`）与规则视角（`T2-records-review-rules-1`）都接受，事实视角只有 5 个细项，规则视角有 2 个应修项与 6 个细项。按两个应修项修订：CAS-FIELD-001 中版本 4 新写的、以普通文本或代码格式书写的数学式改为 LaTeX，为留在 GitHub 每份文档 2000 的公式预算之内，同时去掉全文 `\sqrt` 与 `\mathbb` 单字符参数的花括号，渲染不变（见该提案 [第二列车](../../../docs/proposals/cas-coefficient-fields.md#第二列车) 一节的“记录的审查”）；状态页 cas/0.5/V02/T04 一行的验证结果由 NOT RUN 改为 QUALIFIED，列出通过的部分与未覆盖项。所改的句子中的三个细项一并处理：上一条的数学单位写明比较的基线，测试运行写明所在的树，[第二列车的状态改动](#第二列车的状态改动) 中 cas/0.5/V02/T04 一条不再说状态值不变。其余细项本轮没有改，见两份审查报告（在 `artifacts/casxi-cas/handoff/2026-10-27-wave7/`）。
+- 初稿（`1443fe5` 与 `7e6ca1d`）：本仓库的改动（本节、CAS-FIELD-001 的第二列车一节与改正、计划、状态页、CAS 当前状态与工作区）经 `.venv/bin/python scripts/check-docs.py` 检查通过（`7e6ca1d` 上为 439 份 Markdown、4089 个链接、1250 个锚点、141 个阶段任务、6 份 CAS 提案记录，`1443fe5` 上为 4062 个链接与 1230 个锚点）；经 `heavy.sh --short`（2026-11-01T15:40:17Z 取得短任务槽，在与 `7e6ca1d` 只差这一句的树上），`scripts/` 中 `test_cas_records`、`test_cas_tracks` 与 `test_check_math` 的 72 项测试与 `tests/test_check_docs.py` 的 13 项测试通过，`test_cas_stages` 仍是已知的 2 项失败（`test_completion_requires_all_tasks` 与 `test_invalid_status`），在 `main@218b56d` 的副本上同样失败；`git diff --check` 没有报告；这两个提交不改计划、状态页、本记录与 CAS-FIELD-001 的数学单位（与线 4 变基之后的 `60e5745` 相同，为 54、31、100 与 1985；`main@218b56d` 上为 38、29、100 与 1530，差额来自线 4 此前的提交）。
+- 按记录的审查修订：事实视角（`T2-records-review-facts-1`）与规则视角（`T2-records-review-rules-1`）都接受，事实视角只有 5 个细项，规则视角有 2 个应修项与 6 个细项。按两个应修项修订：CAS-FIELD-001 中版本 4 新写的、以普通文本或代码格式书写的数学式改为 LaTeX，为留在 GitHub 每份文档 2000 的公式预算之内，同时去掉全文 `\sqrt` 与 `\mathbb` 单字符参数的花括号，渲染不变（见该提案 [第二列车](../../../docs/proposals/cas-coefficient-fields.md#第二列车) 一节的“记录的审查”）；状态页 cas/0.5/V02/T04 一行的验证结果由 NOT RUN 改为 QUALIFIED，列出通过的部分与未覆盖项。所改的句子中的三个细项一并处理：上一条的数学单位写明比较的基线，测试运行写明所在的树，[第二列车的状态改动](#第二列车的状态改动) 中 cas/0.5/V02/T04 一条不再说状态值不变。其余细项本轮没有改，合并之后补填时处理，见下面两条。
 - 修订的检查：`.venv/bin/python scripts/check-docs.py` 通过（439 份 Markdown、4092 个链接、1253 个锚点、141 个阶段任务、6 份 CAS 提案记录）；经 `heavy.sh --short`（2026-11-01T16:14:47Z 取得短任务槽，在只差这一句的树上）上述 72 项与 13 项测试通过，`test_cas_stages` 仍是那 2 项失败；`git diff --check` 没有报告；CAS-FIELD-001 由 1985 个单位（1617 个公式）变为 1907 个（1683 个），计划、状态页与本记录仍为 54、31 与 100。
-- casxi-cas 只读，没有改动；临时文件与脚本在 `artifacts/casxi-cas/scratch/T2-records/` 与 `T2-records-2/`。
+- 第二轮记录审查（对象是 `f38cb28`）：事实视角（`T2-records-review-facts-2`）与规则视角（`T2-records-review-rules-2`）都接受。事实视角有 3 个细项：FLD-R01–R13“逐字不变”在源码一级不再成立；初稿一条的检查计数只属于 `7e6ca1d`；第一轮的 4 个细项仍在（工作区一行的“22 个提交变基”，工作区与本记录开头没有写合并列车的记录经 PR #133 合并，代码形状表一行的归属，以及锁外运行的两项被写在 `heavy.sh` 的作业中）。规则视角有 1 个应修项（CAS-FIELD-001 第二列车一节把本原元与所减的项写成代码格式）与 5 个细项：去掉花括号的写法与记号表不同、计划中两种写法并存；CAS-FIELD-001 的任务划分没有写 `multivariate-division` 与决定 1；没有计划行点名 `Polynomial::factor` 的证明；计划行 cas/0.5/F01/T06 与状态行 cas/0.5/V02/T04 留有被取代的数值与审查的经过；留下的细项只指向库外的报告。两个视角都核对了本分支与当时的 `main@47117b8` 可以无冲突合并，合并的树上 `check-docs.py` 通过。
+- 合并之后补填（2026-11-01）：本分支以备份分支 `docs/field-spec-v4-f38cb28` 保留原来的 12 个提交，变基到 `main@0eebf67`（冲突与提交号的对应见 CAS-FIELD-001 的 [第二列车](../../../docs/proposals/cas-coefficient-fields.md#第二列车)），再加一个补填的提交：七种占位按合并的结果补填，各处写明线 3 与线 4 已随第二列车合并；上述应修项与事实视角的细项都按其意见改正；规则视角的细项中，计划中线 4 写的公式恢复记号表的写法，CAS-FIELD-001 的任务划分补上 `multivariate-division` 与决定 1，计划行 cas/0.5/V02/T05 点名 `Polynomial::factor`，计划行 cas/0.5/F01/T06 只留绑定的判据，留下没有改的细项列在 [第二列车留下的未覆盖与细节意见](#第二列车留下的未覆盖与细节意见)；状态页“下一步”第 1 项记下负责人 2026-11-01 的决定 20（见 [2026-11-01 的决定](#2026-11-01-的决定)）。
+- 补填的检查：`.venv/bin/python scripts/check-docs.py`（含 CAS 提案记录的检查）通过（439 份 Markdown、4115 个链接、1275 个锚点、141 个阶段任务、6 份 CAS 提案记录）；经 `heavy.sh --short`（2026-11-02T00:49:45Z 取得短任务槽，在只差这一句的树上）上述 72 项与 13 项测试通过，`test_cas_stages` 仍是那 2 项失败，在 `main@0eebf67` 的副本上同样失败；`git diff --check` 没有报告；CAS-FIELD-001 由 1907 个单位（1683 个公式）变为 1909 个（1685 个），计划由 54 变为 64，状态页与本记录仍为 31 与 100，`check_math` 没有报告错误。
+- casxi-cas 只读，没有改动；临时文件与脚本在 `artifacts/casxi-cas/scratch/T2-records/`、`T2-records-2/` 与 `T2-records-final/`。本节所引的本仓库提交号（`1443fe5`、`7e6ca1d` 与 `f38cb28`）都是变基到 `main@0eebf67` 之前的，对应见 CAS-FIELD-001 的 [第二列车](../../../docs/proposals/cas-coefficient-fields.md#第二列车)。
