@@ -28,9 +28,14 @@
 
 名称是 casxi-cas `verification/targets.json` 中的目标与义务，义务所关联的需求与陈述见 casxi-cas `proof.md` 的 `context-budget` 与 `result-states` 两节。
 
+当前保留成本扩展：`Casxi.Spec.ContextReservations` 在原 `Casxi.Spec.Context` 版本 3 之外显式包装 `reserved_temporaries`，帧合计、临时量检查与帧成本连接完整保留成本状态，零预留退化为原行为。`reserve_temporaries`、重借用与 Drop 的源码范围及本批实际门见[本批合并与收据](../../progress/history/cas/2026-11-02-rewrite-collections-six-tasks.md)。原版本 3 的定义、审查与结案记录保持，完整解释器/环境事务组合仍归 V06；CTX-R09 其余方法循环的未闭合范围保持。
+
 | 目标或义务（casxi-cas 名称） | 状态 | 承担任务 | 备注 |
 | --- | --- | --- | --- |
 | 目标 `context-budget` | 已登记，在 required 门中 | cas/0.5/V01/T01（提取资格）、cas/0.5/V01/T02（精化证明） | CTX-R01 至 CTX-R08，以及 CTX-R09 中 `ErrorKind` 没有迭代上限种类与 `Error::new` 保持错误的种类和位置；经 PR #44 合并，规格版本 3 后随 PR #47 重证 |
+| `reservation-admission` | 已登记，本批收据见执行记录 | cas/0.5/V01/T02，集合组合归 cas/0.5/V06/T02–T03 | CTX-R06、CTX-R08；检查嵌套字大小加法、正预留的聚合准入、失败保持与零预留恒等；`Casxi.Spec.ContextReservations.reserve` |
+| `reservation-scope` | 已登记，本批收据见执行记录 | cas/0.5/V01/T02，集合组合归 cas/0.5/V06/T02–T03 | CTX-R06、CTX-R08；真实重借用、Drop 与后向延续恢复保存的预留，保留主体返回的其他上下文字段及返回值；嵌套按LIFO恢复 |
+| `reservation-invariants` | 已登记，本批收据见执行记录 | cas/0.5/V01/T02，集合组合归 cas/0.5/V06/T02–T03 | CTX-R06、CTX-R08；完整保留成本状态与聚合不变量，原核心及帧不变量仍保留 |
 | `constructors` | 已登记 | cas/0.5/V01/T02 | CTX-R03、CTX-R08 |
 | `readers` | 已登记 | cas/0.5/V01/T02 | CTX-R01、CTX-R06 |
 | `charge` | 已登记 | cas/0.5/V01/T02 | CTX-R01、CTX-R02、CTX-R03、CTX-R04 |
