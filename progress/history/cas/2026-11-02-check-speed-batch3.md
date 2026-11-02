@@ -8,7 +8,7 @@
 
 实现中发现 `formal run` 与 `check` 不处理信号：按 pid 发 TERM 时工具进程树成为孤儿，在锁外继续运行。经负责人批准，信号停止并入本批。改动登记在 cas/0.5/V00/T03 建立的 required 门之下，B2、B3 另登记在 cas/0.5/F11/T01 的检查编排之下（2026-10-27 决定 9（检查加速）），不新建任务，两项任务的状态不变。代码、测试与文档在 casxi-cas，用英文、不含计划编号。
 
-- 日期/时区：2026-11-02（America/Los_Angeles）；实现与审查自 2026-10-29 起，跨两个会话（2026-10-30 因额度中断，2026-10-31 由新会话接手）。
+- 日期/时区：2026-11-02（America/Los_Angeles）；实现与审查自 2026-10-29 起，跨两个会话，第一个会话因额度中断。
 - Task / Milestone：cas/0.5/V00/T03 的 required 门与 cas/0.5/F11/T01 的检查编排；不对应新的计划任务。
 - 工作状态：COMPLETE。已经 casxi-cas [PR #69](https://github.com/erthoaers/casxi-cas/pull/69) 合并（合并提交 `7ba5791`，父提交 `9e4f430` 与 `58d028e`，树与检查过的 `58d028e` 相同）。
 - 验证结果：QUALIFIED。顶端 `58d028e` 的完整检查十步通过，门为 `REQUIRED_TARGETS_VERIFIED`，与基线（PR #68 的完整检查）比较，判定字段逐项相同。按负责人 2026-11-01 与 2026-11-02 的决定，规划或审查要求的以下验证没有运行，见 [与规划的差异](#与规划的差异)：
@@ -92,11 +92,11 @@
   - cargo 各步都藏在门的时间之内。
   - 门为 `REQUIRED_TARGETS_VERIFIED`，`jobs` 2：14 个目标，351/351 个变异 REJECTED，111 个资格用例 QUALIFIED；新目标 multivariate-division 的 34 个变异与 4 个新规格都在收据中；`formal receipt` 为 CURRENT。
   - 检查摘要 `check-lanes/artifacts/validation/20261102T035356Z/summary.json`，SHA-256 `39e17c95…`；门运行 `…/artifacts/formal/runs/20261102T035358Z`，收据 SHA-256 `76825293…`。
-- **B2、B3 的故障注入、中断与内存**（`artifacts/casxi-cas/scratch/check-speed/batch3/b23/results.md` 与 `fault-logs/`；在信号停止的提交之前的 `d742528` 上运行，故障注入在其上加一个只在 debug 中失败的测试）：
+- **B2、B3 的故障注入、中断与内存**（`artifacts/casxi-cas/scratch/check-speed/batch3/b23/results.md` 与 `fault-logs/`）：这些运行在早期独立的 B2、B3 分支上，即 `095ceee` 之上两个提交的 `d742528`（r5–r7 在行为相同的 `e8fe47a` 与 `0900820` 上），不含 A7、A8、B4、信号停止与栈顶四项；故障注入 f1 在 `d742528` 上加一个只在 debug 中失败的测试。最终代码中没有门的检查不再给 release 线封顶。
   - 故障注入 f1（带门）：`test-debug` 在 +267.10 s 失败，`test-release` 与门在 0.06 s 与 0.12 s 后被取消（信号 9），没有写出 `receipt.json`，检查结果为 fail，644 个进程无一存活；峰值占用 3.56 GiB。
   - 终端 Ctrl-C c1（带门）：10 个进程在 0.29 s 内全部结束，退出状态 130。
   - 内存（整棵进程树的物理占用，`--skip-formal --slow`）：分线、K=4 峰值 3.00 / 2.98 GiB（debug 与 release 构建重叠时）；不封顶 3.79 GiB；依次运行 3.08 GiB。冷启动的 cargo 部分：依次 535 s，分线 461 s。
-  - B1 审查留下的测试缺口（第二批记录的后续问题）由 B2、B3 改写编排时的测试补上：`a_command_that_cannot_start_fails_its_step_and_cancels_the_others`、`a_command_that_a_signal_ends_fails_its_step` 与 `a_step_log_holds_both_output_streams_in_the_order_written`。
+  - B1 审查留下的测试缺口（第二批记录的后续问题）部分补上：不能启动的命令（R9）由 `a_command_that_cannot_start_fails_its_step_and_cancels_the_others`，被信号结束的步骤记为状态 −1 由 `a_command_that_a_signal_ends_fails_its_step`，标准错误写入步骤日志由 `a_step_log_holds_both_output_streams_in_the_order_written`，结果的映射由 `Ending::of` 的断言覆盖；`test-debug` 的完整参数列表（R10、R10b、R10c）与 `slow` 经 `run` 的传递仍没有测试，列在后续问题中。
 - **耗时**：基线检查墙钟 26,763 s，其中门 26,311 s。两次负载不同（本次检查期间 swap 一度到 42 GiB），不能直接相除。
 - **与基线的比较**（`compare_gate.py`，归一化运行路径与 `~/Documents/Repository` 别名）：
   - 相同的项：变异结论与 `failed_theorems` 351/351，生成文件摘要 370/370，审计公理 4,355/4,355，资格回归 111/111，命令状态与归一化参数 654/654；测试数除新增的 65 项 xtask 测试外不变，无失败。
@@ -106,14 +106,15 @@
 
 - **完整检查的次数**：规划为 3a、3b 各跑两次（组成列车时三次）；按负责人 2026-11-01 的决定计为四次（W=1、W=2、分线、`--sequential`），随即改为两次，2026-11-02 再改为一次（默认 W=2），因为本条线的验证已成为全机最大的负载：2026-11-01 一天 225 个重任务，18.6 个槽·小时。所以没有 `--sequential` 对照，也没有同树的 W=1 与 W=2 比较；它们的语义由单元测试覆盖。
 - **B4 的 A/B**：按负责人 2026-11-01 的决定撤掉，只跑完了故障注入一段与最终 A8 一段，B4 的效果由顶端检查体现。
-- **内存采样**：B4 的审查建议在 E6 采样器下跑顶端检查，按 2026-11-02 的决定没有做；各线的内存见下文 B2、B3 的验证。
-- **跨树比较**：生成定义的跨树比较没有做；变基后的基线与顶端同树，规划只在基线是别的树时才要求它。
+- **内存采样**：B4 的审查建议在 E6 采样器下跑顶端检查，按 2026-11-02 的决定没有做；各线的内存见上文 [验证](#验证) 中 B2、B3 一条。
+- **跨树比较**：生成定义的跨树比较没有做；变基后基线与本批的起点 `9e4f430` 同树，规划只在两者不同树时才要求它。
 - **栈中的过程**：A8 第一轮审查要求修改（借用的槽空占、默认 W 未改、Cargo 目录跨运行、安全接线无测试），修改后第二轮 ACCEPT。`058e4e0`（变基后 `d0bb6ae`）单独不能编译测试，由下一个提交补上导入，历史保留。
 
 ## 后续问题
 
 - **信号测试会漏掉子进程**：清理时发现 7 个父进程为 1 的孤儿 `sleep`（每个睡约 38 小时），来自信号修复阶段的测试运行，已结束。需要找出是哪个测试或哪次变异运行留下的。
 - **审查留下的次要意见**：A7 7 条，A8 5 条，默认 W=2 8 条，B4 6 条，B2/B3 10 条，信号停止 4 条，变基 3 条；原文在 `batch3/` 各审查目录与工作流日志中。
+- **B1 的测试缺口中仍开放的两项**：`test-debug` 的完整参数列表没有断言（只检查不含 `--` 与前三个参数），`slow` 经 `run` / `run_with` 的传递没有测试。
 - **第一批 A3 的手工故障注入**（负责人 2026-11-01 决定按规划补做）：本批合并后在一个小目标上做，之后第一批记录改为 COMPLETE。
 - **heavy.sh 2.0.1**：任务的子进程仍持有租约锁时继续占槽；脚本与配置收进本仓库 `tools/heavy/`；短任务槽对所有 `--short` 开放（修订 2026-10-27 决定 10）。
 - **比较脚本仍只在 scratch 中**，没有收进 Git。
