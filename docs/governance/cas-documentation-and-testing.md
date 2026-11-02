@@ -82,7 +82,7 @@
 
 - 测试一律使用 Rust 内置测试框架，入口是 `cargo test`。测试路径中不运行 Python 或其他外部解释器，也不调用外部计算机代数系统。
 - 开发依赖只引入少量经批准的 crate，并在 `Cargo.toml` 中写精确版本、由 `Cargo.lock` 锁定。首批候选：属性测试用 `proptest`，命令行用例用 `trycmd`，终端交互用 `rexpect`（只在类 Unix 平台编译）。新增开发依赖需要在约定中登记用途与版本；它们不进入生产依赖。
-- 总编排由仓库内的 Rust 工具 `xtask`（独立的 workspace 成员）承担，取代 `validate.py`：`cargo xtask check` 依次运行格式、Clippy、debug 与 release 测试、文档测试、文档校验，以及（cas/0.5/V00 建立后）形式化证明门，并在 `artifacts/validation/` 写出绑定源码与工具身份的收据。CI 调用同一入口。
+- 总编排由仓库内的 Rust 工具 `xtask`（独立的 workspace 成员）承担，取代 `validate.py`：`cargo xtask check` 先依次运行格式与两次 Clippy，之后（cas/0.5/V00 建立后的）形式化证明门与 debug、release 两条测试线并行：debug 线依次运行 debug 测试、`--slow` 的栈深测试、文档测试、基准构建与文档校验，release 线运行 release 测试；任一步失败即取消其余各步，`--sequential` 恢复依次运行的顺序。检查在 `artifacts/validation/` 写出绑定源码与工具身份的收据。CI 调用同一入口。
 
 ### 目录结构
 
