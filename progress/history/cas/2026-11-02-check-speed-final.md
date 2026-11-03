@@ -123,11 +123,9 @@ C5 是 cas/0.5/V00/T06（2026-10-27 决定 9（检查加速）），本栈合并
 
 ## 工作树
 
-- casxi-cas `worktrees/casxi-cas/check-speed-final`：`feat/formal-reuse-targets`，HEAD `746f8bf`，工作区干净，各分支已推送；完整检查在其中运行过，检查摘要与门运行目录在其 `artifacts/` 下。
-- 本仓库 `worktrees/casxi-build/check-speed-final`：`docs/cas-check-speed-final`（已经 PR #153 合并）与本记录的 `docs/cas-check-speed-final-record`。
-- scratch：`artifacts/casxi-cas/scratch/check-speed/final/`，含结果 JSON、各步日志、`inject/` 的脚本、日志、证据副本 `evidence/`（含清单）与临时复用库 `store/`（克隆已删除，`*.run` 中的路径指向它）、基线克隆 `base-860cff5/` 与 `heavy/` 的 2.0.1 材料。
-- 本记录合并后列清单请用户确认，再按磁盘清理规则先归档（检查摘要、门运行目录与注入证据）、后删除。复用库 `artifacts/casxi-cas/formal-cache` 不在清理之列，它存放影子期的条目。
-- 第三批的工作树已于 2026-11-02 归档并移除（`archives/disk-cleanup/20261102T101111Z-batch3-worktrees/README.md`）；casxi-cas 与本仓库的 `check-speed-plan`、本仓库的 `formal-declaration-ranges` 按用户选择保留。
+- 用户确认后，本线余下的工作树已于 2026-11-03 移除：casxi-cas `check-speed-final`（`feat/formal-reuse-targets`，`746f8bf`）与 `check-speed-plan`（游离在 `ebb18df`），本仓库 `check-speed-final`、`check-speed-plan` 与 `formal-declaration-ranges`。收尾栈的五条本地分支与本仓库的两条记录分支都已在 main 中，已删除；远端分支保留。移除前按磁盘清理规则核对并归档：最终完整检查的检查摘要 `20261103T041410Z` 与门运行 `20261103T041442Z`（收据、日志、种子清单与生成代码，5,848 个文件，附 SHA-256 清单；两份收据的摘要与上文相同）归档在 `projects/calculator/archives/disk-cleanup/20261103T062031Z-check-speed-final/`（相对 Repository 根），恢复步骤见其 `README.md`，实际结果以同目录的 `cleanup-result.json` 为准。
+- 未动：复用库 `artifacts/casxi-cas/formal-cache`（影子期的条目）；scratch `artifacts/casxi-cas/scratch/check-speed/final/`（结果 JSON、`inject/` 的证据副本与临时复用库、基线克隆 `base-860cff5/`、`heavy/` 的 2.0.1 材料）；不是本会话建的 `worktrees/casxi-cas/check-speed-foundation-rehearsal`。
+- 第三批的工作树已于 2026-11-02 归档并移除（`archives/disk-cleanup/20261102T101111Z-batch3-worktrees/README.md`）。
 
 ## 状态
 
