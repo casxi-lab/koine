@@ -4,13 +4,13 @@
 - 范围、依赖、完成判据与 [推进队列](../../plans/krepi-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/krepi-0.1.md)；编号规则、护栏与收据规则见 [krepi 交付计划](../../plans/krepi.md)；后续阶段的范围见 [目标全集](../../plans/krepi-target-scope.md)；旧编号见 [旧编号对照](../../plans/krepi-id-migration.md)；冻结的 System 状态见 [状态页归档](../archive/system.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。
 
-负责人于 2026-11-03 决定重新立项（[ADR-0017](../../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../history/krepi/2026-11-03-refoundation.md)），0.1 阶段从本日开始。krepi、kosmo、kalyx 的初始内容已在本地准备，`casxi-lab` 下的仓库尚未建立，因此还没有推送，也没有 CI 或实机收据。
+负责人于 2026-11-03 决定重新立项（[ADR-0017](../../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../history/krepi/2026-11-03-refoundation.md)），0.1 阶段从本日开始。krepi、kosmo、kalyx 已在 `casxi-lab` 下建立，`main` 是推送的初始提交（`krepi/0.1/F00/T00`）；三个仓库都还没有 CI，也没有实机收据。
 
 ## 里程碑
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00 进行中，T01–T05 未开工 |
+| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00 已关闭，T01–T05 未开工 |
 | krepi/0.1/F01 | PLANNED | NOT RUN | 架构与安全基线（决策）；T00–T06 未开工 |
 | krepi/0.1/F02 | PLANNED | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5） |
 | krepi/0.1/F03 | PLANNED | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计） |
@@ -23,8 +23,8 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN | 三仓初始提交在 casxi-build 临时分支 `staging/krepi`、`staging/kosmo`、`staging/kalyx`（`ac5b5f0`、`f123dcd`、`772b04f`）；D2–D5 已取得，见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md)；D1 待 `casxi-lab` 建库后推送 |
-| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 2 位；依赖 `krepi/0.1/F00/T00` |
+| krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 均已勾选；`casxi-lab` 三仓 `main`：krepi `ac5b5f0`、kosmo `f123dcd`、kalyx `772b04f`；D1、D6 见 [关闭记录](../history/krepi/2026-11-03-f00-t00-close.md)，D2–D5 见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md) |
+| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 2 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，在活动位，未写开工记录 |
 | krepi/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 6 位；runner 与分支保护待 OD-K01 |
 | krepi/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 7 位 |
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 13 位；需要 Pi 5、继电器与 TFTP 主机（TS-11） |
@@ -65,11 +65,10 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T00`（活动，进行中）：D1 待 `casxi-lab` 下建库后把三个临时分支原样推为各仓 `main`，并删除临时分支；D2–D5 的内容在三个初始提交中；预算 S，尚未使用。
+1. `krepi/0.1/F00/T01`（活动，未开工）：先写开工记录并划分批次（判据 D1–D6）；预算 M，≤4 PR，尚未使用。
 2. `krepi/0.1/F01/T00`（活动，未开工）：先写开工记录，本批 D1、D2（比较提案）；预算 S。
 3. `krepi/0.1/F01/T01`（活动，未开工）：先写开工记录，本批 D1–D3（比较提案）；预算 S。
-4. `krepi/0.1/F01/T06`（上面一项关闭或停止后进入活动位）：D1、D2 写入 krepi 仓库，需要 `casxi-lab/krepi` 已建立；预算 S。
-5. `krepi/0.1/F00/T01`：`krepi/0.1/F00/T00` COMPLETE 后可执行，按位次进入活动位；预算 M，≤4 PR。
+4. `krepi/0.1/F01/T06`（活动位上任一项关闭或停止后进入活动位）：D1、D2 写入 `casxi-lab/krepi`；预算 S。
 
 ## 待负责人决定
 
