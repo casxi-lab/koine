@@ -1,6 +1,6 @@
 # casxi · System：当前状态
 
-- 更新时间：2026-11-01（America/Los_Angeles）。
+- 更新时间：2026-11-03（America/Los_Angeles）。
 - 规则：任务定义、完成判据与 [推进队列](../../plans/system.md#推进队列) 见 [System 计划](../../plans/system.md)；开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)（[ADR-0016](../../docs/decisions/0016-system-task-scoping.md)）。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。
 - 2026-11-01 之前的状态叙述、检查点、续作约束与完整证据索引原文见 [状态页归档](../history/system/2026-11-01-status-archive.md)；本次改写见 [任务边界改写记录](../history/system/2026-11-01-task-scoping.md)。
 - 未列入下表的计划任务为 PLANNED / NOT RUN。已开工任务中，依赖未全部 COMPLETE 或不在推进队列活动位的记为 BLOCKED（TS-18），已有证据保留。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成，不表示其任务位于活动位。
@@ -29,7 +29,7 @@
 | system/M17 | PLANNED | NOT RUN | 工程质量门与验证基建；三仓无 CI 与远端保护，Pi 5 上电与发布为手工流程；T00、T03 为完整行，其余为纲要（T01、T04、T06 拆出 T08–T11），T07 待负责人决策 |
 | system/M18 | PLANNED | NOT RUN | 持久化、包与更新安全；现有持久化为 M06 的有界快照与 A/B 映像选择；本节均为纲要，启动前由规格 ADR 冻结数值、测试矩阵与 Pi 5 授权区 |
 | system/M19 | PLANNED | NOT RUN | 主机集成、交换与采集；后期范围，未启动；本节均为纲要，T00 随 R04 启动时细化，其余待对应规格 ADR 获批 |
-| system/M20 | IN PROGRESS | QUALIFIED | 测试体系 Rust 化（ADR-0013）：T00–T03 完成（T02、T03 分别以 `tests/` 移交清单与 `scripts/` 归属清单关闭）；T04 批 1、2 已合入（casxi-system PR #53、#54）；剩余改写拆为 T04、T06–T08，T05 收口，剩余预算 ≤16 PR；阶段 2–4 期间 M07/T00、M14/T00、M07/T05、M14/T08、M10/T05 暂停 |
+| system/M20 | IN PROGRESS | QUALIFIED | 测试体系 Rust 化（ADR-0013）：T00–T04 完成（T02、T03 分别以 `tests/` 移交清单与 `scripts/` 归属清单关闭，T04 经 casxi-system PR #53、#54、#55 关闭）；剩余改写拆为 T06–T08，T05 收口，剩余预算 ≤15 PR；阶段 2–4 期间 M07/T00、M14/T00、M07/T05、M14/T08、M10/T05 暂停 |
 
 ## 形式化验证里程碑状态
 
@@ -94,7 +94,7 @@
 | system/M20/T01 | COMPLETE | PASS | 已结案，范围见计划任务行；证据 [工具 crate 骨架与 QEMU 核心试点](../history/system/2026-10-26-m20-t01-qemu-core.md)；原状态说明见 [状态页归档](../history/system/2026-11-01-status-archive.md) |
 | system/M20/T02 | COMPLETE | PASS | D1–D5 ✓；`tests/` 269 项移交清单（main@bcdc1ac），13 项待负责人裁定（OD-01）；[开工记录](../history/system/2026-11-01-m20-t02-start.md)，[关闭记录](../history/system/2026-11-01-m20-t02-close.md) |
 | system/M20/T03 | COMPLETE | PASS | D1–D6 ✓；`scripts/` 133 个文件归属清单 111 项（main@bcdc1ac），T06 记录 29、T07 记录 17，10 项待负责人裁定（OD-01）；[开工记录](../history/system/2026-11-01-m20-t03-start.md)，[关闭记录](../history/system/2026-11-01-m20-t03-close.md) |
-| system/M20/T04 | IN PROGRESS | QUALIFIED | D1、D2 ✓：批 1（PR #53）离线对照；批 2（PR #54）两个套件与抓取工具 pty 双跑，实机 A/B（SMP 6 次、channel 4 次）一致；RP1 板级运行按负责人决定移除；D3–D6 未勾选，剩余 1 PR。[开工记录](../history/system/2026-11-01-m20-t04-start.md)，[批 1](../history/system/2026-11-01-m20-t04-board-transport.md)，[批 2](../history/system/2026-11-01-m20-t04-pi5-suites.md) |
+| system/M20/T04 | COMPLETE | QUALIFIED | D1–D6 ✓；批 3 删 45 项、删减 2 项，抓取一对移交 T05，DS-25 关闭；限定：RP1 板级流程未运行。[开工](../history/system/2026-11-01-m20-t04-start.md)，[批 1](../history/system/2026-11-01-m20-t04-board-transport.md)，[批 2](../history/system/2026-11-01-m20-t04-pi5-suites.md)，[批 3](../history/system/2026-11-03-m20-t04-pi5-delete.md) |
 | system/V00/T00 | COMPLETE | PASS | [形式化契约](../../docs/architecture/kernel-formal-verification.md)、独立 wait 规范/投影及实际源码边界已核对；安全/活性/硬件/二进制义务分别登记，证明外层仍开放 |
 | system/V00/T01 | COMPLETE | PASS | 原 wait core required 门已在最终三目标门中按自身工具身份重跑，13 项关键义务/36 个定理审计通过；新增 REF/OW 分别由 V05/V06 验收，CI/整核未验，见 [最终收据](../history/system/2026-10-11-proof-development.md)；历史门控/源变异证据保留 |
 | system/V00/T02 | BLOCKED | QUALIFIED | D1–D6 未勾选。hosted 冷构建/资格/seal 与叶子证据保留，但 e28c2c1 进入资格闭包后不能直接引用；2026-10-25 b71 安装待按 D2 核对。CI 已移至 V07/T05，见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md)；BLOCKED：不在推进队列活动位（ADR-0016）；解除：进入活动位 |
@@ -116,10 +116,10 @@
 
 按 [推进队列](../../plans/system.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. system/M20/T04（活动）：本批为批 3，D3–D6：删除 Python 与关闭检查；剩余 1 PR。
-2. system/V07/T00（活动，未开工）：先写开工记录，本批 D1 冻结提取阻断清单；D2 等负责人决定（OD-02）；预算 ≤4 PR、完整门 ≤2 次。
-3. system/M04/T07（活动，未开工）：先写开工记录，D1–D6；预算 ≤3 PR；需要 Pi 5 实机与继电器（TS-11）。
-4. system/M20/T06：D1–D6；预算 ≤7 PR。
+1. system/V07/T00（活动，未开工）：先写开工记录，本批 D1 冻结提取阻断清单；D2 等负责人决定（OD-02）；预算 ≤4 PR、完整门 ≤2 次。
+2. system/M04/T07（活动，未开工）：先写开工记录，D1–D6；预算 ≤3 PR；需要 Pi 5 实机与继电器（TS-11）。
+3. system/M20/T06（活动，未开工）：先写开工记录，D1 从 T03 清单列出本任务项；预算 ≤7 PR。
+4. system/V00/T04（活动任务之一关闭或停止后进入活动位）：D1–D5；预算 ≤2 PR、完整门 ≤2 次。
 
 ## 待负责人决定
 
@@ -127,7 +127,7 @@
 
 | 编号 | 待决定事项 | 涉及任务 | 决定前的处理 |
 | --- | --- | --- | --- |
-| OD-01 | system/M20 白名单候选与预算：两次修复仍不一致的校验器、无实机且无串口转录的 Pi 5 套件、移交与归属清单中“待负责人裁定”项、找不到符合 ADR-0013 决策 3 的纯 Rust 解析依赖时，保留 Python 或继续改写；剩余 ≤16 PR 用尽后的后续 | `system/M20/T02`、`system/M20/T03`、`system/M20/T04`、`system/M20/T06`、`system/M20/T07`、`system/M20/T05` | 各项登记为白名单候选并附差异，计为已处置，任务继续其余清单项；预算用尽即停止并记 BLOCKED，等待按 ADR-0013 复核条件的新 ADR |
+| OD-01 | system/M20 白名单候选与预算：两次修复仍不一致的校验器、无实机且无串口转录的 Pi 5 套件、移交与归属清单中“待负责人裁定”项、找不到符合 ADR-0013 决策 3 的纯 Rust 解析依赖时，保留 Python 或继续改写；剩余 ≤15 PR 用尽后的后续 | `system/M20/T02`、`system/M20/T03`、`system/M20/T04`、`system/M20/T06`、`system/M20/T07`、`system/M20/T05` | 各项登记为白名单候选并附差异，计为已处置，任务继续其余清单项；预算用尽即停止并记 BLOCKED，等待按 ADR-0013 复核条件的新 ADR |
 | OD-02 | system/V07/T00 D2 阻断修复路线：A 按 TS-14 修工具（每项 ≤2 PR）；B 最小私有源码改写（契约不变、Rust 回归、一次独立复核）。同一 ADR 消除与 proof-development.md“修工具不改业务语义”的冲突；决定同样适用于 system/V00 任务遇到的提取阻断 | `system/V07/T00`、`system/V00/T04`、`system/V00/T05` | system/V07/T00 交付 D1 冻结阻断清单（≤8 项）后停在 D2；system/V00/T04 D2 提取失败时不做源码改写，按 TS-07 停止 |
 | OD-03 | 形式化目标时间预算：system/V07/T01 的 object-waits、pool-lifecycle 超出现有 10,800 秒时是否调整；system/V07/T04 各目标预算数值；第二宿主平台资格是否立项 | `system/V07/T01`、`system/V07/T04` | system/V07/T01 超时即按 D5 停止并记 BLOCKED，不提高上限；system/V07/T04 保持纲要；第二宿主平台资格不立项 |
 | OD-04 | system/V07/T02 D1：1,254 处基线差异（1,066 新增、188 修改）与 14 个过期语义审阅输入按类别处置，是否满足原“逐项绑定”要求 | `system/V07/T02`、`system/V00/T05`、`system/V02/T00`、`system/V02/T06`、`system/V02/T08` | system/V07/T02 停在 D1，不做基线重建与 adapter；不采纳时按 TS-07 第 3 项停止并改计划；依赖它的 V00、V02 任务不开工 |
@@ -181,8 +181,15 @@
 | DS-20 | 2026-11-01 | T02 清单把 `tests/test_engine_notices.py`、`tests/test_runtime_dependencies.py` 归 T05 白名单，而它们所测的 `scripts/runtime_dependencies/notices.py`、`rust.py` 在 T03 清单中是 T06 校验器的辅助模块，见 [T03 关闭记录](../history/system/2026-11-01-m20-t03-close.md#发现) | `system/M20/T06` |
 | DS-21 | 2026-11-01 | T06、T07 之间的删除顺序：T07 cpython-provider-audit exec 载入 T06 的 `native_ca_bundle.py`；qualify 保留的 python-stdlib-audit 绑定并导入 T07 ctypes-native-module；白名单 Rust sysroot 所读的 registry crate 与 backtrace 源在脚本中只由 T06 校验器的 `--fetch` 取得，见 [T03 关闭记录](../history/system/2026-11-01-m20-t03-close.md#发现) | `system/M20/T06` |
 | DS-22 | 2026-11-01 | T03 清单中的待负责人裁定项与 T06、T07 校验器互相引用（`python_source_bootstrap.py`、`rust_libc_native_target.py`、`engine_audit` 两个探针，及 rust-libc-abi 绑定的四个 rust_libc 运行器），OD-01 的裁定决定后者能否删除，见 [T03 关闭记录](../history/system/2026-11-01-m20-t03-close.md#发现) | 负责人 |
-| DS-24 | 2026-11-01 | system/M20/T04 批 3 删除 `tests/rp1_service_protocol.py`、`rp1_irq_protocol.py`、`rp1_service_workload.py` 后，casxi-system 未入库的 `work/` 下 22 个私有脚本（板级运行器、工作负载与审计脚本，如 `audit-*`、`*-hardware-workload.py`、`hardware-rp1-el0.py`、`local-irq-stage/hardware-rp1.py`，main@154566a）因引用它们而失效。channel 与 SMP 板级运行可改用 `platform/pi5-kernel`、`platform/pi5-smp`；RP1 板级运行按负责人 2026-11-01 的决定没有 Rust 对应，重跑须另立任务，见 [批 2 记录](../history/system/2026-11-01-m20-t04-pi5-suites.md#范围变更) | 负责人 |
-| DS-25 | 2026-11-01 | system/M20/T04 的板级套件、抓取命令与板级传输模块文档写明的 50 条与 Python 的差异中，24 条只有部分测试、13 条没有测试（真实信号送达、tcgetattr 与解锁失败、Python 未捕获的异常改记失败、非 UTF-8 参数等），批 1 记录称已固定的挂断读取规则也在其中；负责人 2026-11-01 决定由 T04 批 3 补测试，见 [批 2 记录](../history/system/2026-11-01-m20-t04-pi5-suites.md#与-python-的差异) | `system/M20/T04` |
+| DS-24 | 2026-11-01 | system/M20/T04 批 3 删除的 Python 模块仍被 casxi-system 未入库的 `work/` 下私有脚本引用，导入被删模块的脚本因此失效。原登记 22 个引用 `tests/rp1_service_protocol.py`、`rp1_irq_protocol.py`、`rp1_service_workload.py` 的板级运行器、工作负载与审计脚本（如 `audit-*`、`*-hardware-workload.py`、`hardware-rp1-el0.py`、`local-irq-stage/hardware-rp1.py`，main@154566a）；2026-11-03 按字符串匹配扩大：88 个私有 `work/*.py` 含批 3 删除的 45 个文件之一的模块名（清单 `artifacts/casxi-cas/scratch/t04-parity/pr3/tools/private-work-refs.txt` 列 89 个，`work/pi5-echo.py` 只引用保留的 `serial_capture`）。字符串匹配只会多算，88 是上界：其中 `work/validate-services.py`、`validate-streams.py`、`validate-files.py`、`validate-channel.py` 只匹配 bootstrap、channel、files、streams 这类通用词（Rust 模块路径如 `user::channel::`、二进制名、输出目录名与 `git ls-files`），只导入标准库。channel 与 SMP 板级运行可改用 `platform/pi5-kernel`、`platform/pi5-smp`；RP1 板级运行按负责人 2026-11-01 的决定没有 Rust 对应，重跑须另立任务，见 [批 2 记录](../history/system/2026-11-01-m20-t04-pi5-suites.md#范围变更)、[批 3 记录](../history/system/2026-11-03-m20-t04-pi5-delete.md) | 负责人 |
+| DS-26 | 2026-11-03 | casxi-system `cargo xtask serial-capture` 不处理 SIGXFSZ：`raw.bin` 写过 `RLIMIT_FSIZE` 时默认动作结束进程，不写收据，端口留在 raw；Python 解释器忽略该信号，以 `UART capture failed: [Errno 27] File too large` 结束。负责人 2026-11-02 决定只写明并以测试固定，不改代码。`platform/pi5-kernel`、`platform/pi5-smp` 的 `raw.bin` 日志同样不处理该信号（读代码所得，未测，无测试），而 `physical-entry.md` 称日志写失败以 OSError 文本结束会话，见 [T04 批 3 记录](../history/system/2026-11-03-m20-t04-pi5-delete.md#固定差异时的文档更正只改注释与文档) | 负责人 |
+| DS-27 | 2026-11-03 | `FORCE_COLOR=1` 或 `PYTHON_COLORS=1` 使 `scripts/serial_capture.py`（CPython 3.14.8 的 argparse）的帮助与用法在管道上也着色；`tools/src/serial_capture.rs` 模块文档说帮助与用法总按 80 列、不着色，如 argparse 输出到非终端时那样，未提这一情形。Rust 命令从不着色，只作登记，见 [T04 批 3 记录](../history/system/2026-11-03-m20-t04-pi5-delete.md) | `system/M20/T05` |
+| DS-28 | 2026-11-03 | `cargo xtask serial-capture` 的 `raw.bin` 写入中途失败时，文件长于收据的 `bytes`（实测 `bytes` 3,166、文件 4,096 字节，`sha256` 只覆盖计数的部分）；没有文档承诺二者相等，只作登记，见 [T04 批 3 记录](../history/system/2026-11-03-m20-t04-pi5-delete.md) | 负责人 |
+| DS-29 | 2026-11-03 | T02 时期的过时文档行仍指已删除的 Python 文件，T04 批 3 未改：casxi-system@a39ad75 `README.md:154`、`docs/testing.md:128`、`:271`（`tests/test_qemu_profile.py`）、`:461`（`qemu_full_ram.py`）、`:652`、`:670`（`tests/host/services/` 下的存储与服务恢复测试，该目录已随批 3 删除）、`:701`（`tests/test_crt_protocol.py`）、`:740`（`tests/test_thread_api_protocol.py`）、`docs/pi5-kernel.md:143`（`qemu_kernel_serial.py`）。另：`docs/testing.md:618` 称 “The serial Pi 5 runner” 经同一链做冷启动校验并关闭仅 virt 的设备目录，原指已删的 `tests/pi5_kernel_hardware.py`，批 3 的 `7facf59` 只改写了该行开头；读代码核实，`platform/pi5-kernel` 在 `check_boot` 后以 `available: false` 运行 `channel::exercise`（casxi-system@a39ad75 `tools/src/suites/platform/pi5_kernel.rs:361-371`、`:538`），所述仍成立，只是没有写出 Rust 套件名 | 负责人 |
+| DS-30 | 2026-11-03 | 过渡规则仍把 `tests/simulation/<area>/` 与 `tests/board/` 写作 Python 套件的位置：casxi-system@a39ad75 `docs/conventions/testing.md:328-331`、`docs/conventions/documentation.md:60`、`:160-164`，`xtask/src/docs.rs:595-599`、`:897-899` 仍接受这两处。T04 批 3 后两处都没有文件；剩下的 18 个 Python QEMU 套件（`tests/qemu_*.py`）直接在 `tests/` 下，位置清单未列，基线已如此。替换 Python QEMU 库时一并修正 | `system/M20/T05` |
+| DS-31 | 2026-11-03 | 并发审阅记录只绑定薄的 Rust 入口：serial-ipc、supervisor 与 fdt 的部分引用指向 `exercise`、`RecordSpec` 静态量与 `run_case`，其描述的逻辑在不受任何记录绑定的 `tools/src/cycles.rs`、`tools/src/smp.rs` 与测试辅助 `tools/tests/support/cycles.rs` 中，改动这些文件不会使记录失效。沿用此前 Rust 移植的绑定做法，作为限定登记，见 [T04 批 3 记录](../history/system/2026-11-03-m20-t04-pi5-delete.md) | 负责人 |
+| DS-32 | 2026-11-03 | 既有抓取测试 `the_command_prints_the_preview_status_and_receipt`、`no_data_is_neither_boot_failure_nor_success`（`tools/tests/platform/physical_entry.rs`，`--seconds 0.05`）在后台优先级（`taskpolicy -c background`）下失败：板卡模拟每 5 ms 查一次端口是否进入 raw，而抓取只 raw 约 50 ms。基线 `154566a` 已如此，正常优先级下通过 | 负责人 |
+| DS-33 | 2026-11-03 | `xtask/tests/serial_capture.rs` 的非 UTF-8 参数测试每次中止 xtask 三次（SIGABRT），每次 `cargo test -p xtask`（含合并门）都会运行；macOS 可能在仓库外的 `~/Library/Logs/DiagnosticReports` 留下崩溃报告（按进程限流）。测试注释与 `docs/conventions/testing.md` 已写明 | 负责人 |
 
 ## 协同实验状态
 
