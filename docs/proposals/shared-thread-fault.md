@@ -4,7 +4,7 @@
 - 责任仓库与配置：casxi-system；AArch64、`smp-scheduler-test`、QEMU virt/Cortex-A76、2 / 4 CPU、预创建单进程四线程、固定共享映射，显式 `--threads-fault`。
 - CAP / 功能责任：CAP-23；`system/M08/T02`、`system/M08/T03`；不关闭 T00。
 - 证明责任：`system/V00/T28`、`system/V02/T02`、`system/V03/T00`–`system/V03/T04`、`system/V03/T07`、`system/V08/T01`。实际入口登记与 SGF-O01–08 位于 system `docs/concurrency-thread-fault-review.json`。
-- 当前状态只维护在 [System 项目页](../../progress/projects/system.md)，关闭条件见 [System 计划](../../plans/system.md)；遵循 [证明驱动开发规范](../governance/proof-development.md)。
+- 当前状态只维护在 [System 项目页](../../progress/archive/system.md)，关闭条件见 [System 计划](../../plans/archive/system.md)；遵循 [证明驱动开发规范](../governance/proof-development.md)。
 
 ## 需求与范围
 

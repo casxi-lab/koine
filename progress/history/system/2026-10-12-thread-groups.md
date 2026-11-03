@@ -1,6 +1,6 @@
 # 共享进程地址空间的实际线程执行
 
-日期：2026-10-12（America/Los_Angeles）。system/M07/T01 的线程组前置子范围，按 [Go 最小机制顺序](../../../plans/system.md#go-切片的最小机制前置) 推进。完整 M07/T01、M08/T00–T04 仍 IN PROGRESS / QUALIFIED。
+日期：2026-10-12（America/Los_Angeles）。system/M07/T01 的线程组前置子范围，按 [Go 最小机制顺序](../../../plans/archive/system.md#go-切片的最小机制前置) 推进。完整 M07/T01、M08/T00–T04 仍 IN PROGRESS / QUALIFIED。
 
 system 本地提交 `4a2e393cf9e368d24035ddfd224a119f759501d7`；1,017 个 Git 文件与最终验收输入逐字一致，提交后工作区干净。
 

@@ -1,6 +1,6 @@
 # 审计与运行时／多核阶段目标校准
 
-日期：2026-10-12（America/Los_Angeles）。按用户确认的两项目标复核：M07/T00、M14/T00、M08/T00（含 E07 审计），以及 M07/T01–T02、M08/T01–T04（补 E01/E02/E04）。E03、E05/E06 仍在本阶段之外；完整任务定义见 [System 计划](../../../plans/system.md)。
+日期：2026-10-12（America/Los_Angeles）。按用户确认的两项目标复核：M07/T00、M14/T00、M08/T00（含 E07 审计），以及 M07/T01–T02、M08/T01–T04（补 E01/E02/E04）。E03、E05/E06 仍在本阶段之外；完整任务定义见 [System 计划](../../../plans/archive/system.md)。
 
 ## 核对基线与方法
 
@@ -42,6 +42,6 @@
 - [Pi 5 固定映射四核](2026-10-12-pi5-smp.md)：直接读回 `artifacts/pi5-smp-hardware/20261013T045845Z-016fb09e/capture/summary.json`、`20261013T045933Z-5ed098a6/capture/summary.json`、`20261013T050017Z-197c92f5/capture/summary.json`，均 PASS，scope 均为固定映射与 IPI；共同 build-id `1222c7d7b54f441953e58e4676874d397636fe51`。本次没有查询或改变设备实时电源。
 - [Go 配置审计](2026-10-12-go-configuration.md)、[引擎接口审查](2026-10-12-engine-contracts.md)、[Rust 切片](2026-10-12-native-rust.md)、[C++ 切片与重建](2026-10-12-native-cpp.md) 保留各自完整审计／原生目标／重建边界。未将来源和上游测试入口存在记作这些测试已执行。
 
-本次将收敛顺序和关闭口径写入 [本阶段收敛与关闭检查](../../../plans/system.md#本阶段收敛与关闭检查)，项目页维护下一步，不修改既有 PASS 或 Task 状态。本批仅本地协调文档提交；system 源码保持原状，未合并、推送或同步 Linear。
+本次将收敛顺序和关闭口径写入 [本阶段收敛与关闭检查](../../../plans/archive/system.md#本阶段收敛与关闭检查)，项目页维护下一步，不修改既有 PASS 或 Task 状态。本批仅本地协调文档提交；system 源码保持原状，未合并、推送或同步 Linear。
 
 文档校验 PASS：156 个 Markdown、785 个链接、49 个锚点，15 个 Milestone／61 个 Task 的引用与依赖一致；空白检查 PASS。

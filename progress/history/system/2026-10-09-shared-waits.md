@@ -1,6 +1,6 @@
 # 共享等待所有者与 T05 单核验收
 
-日期：2026-10-09（America/Los_Angeles）。任务：`system/M05/T05`，对应研究执行切片 1b；实现提交 `4d9ac9f535c0465b21d1a9053061c6151aa95475`。本记录仅覆盖单核软件适用门；任务定义见 [System 计划](../../../plans/system.md)，当前状态见 [System 项目](../../projects/system.md)。
+日期：2026-10-09（America/Los_Angeles）。任务：`system/M05/T05`，对应研究执行切片 1b；实现提交 `4d9ac9f535c0465b21d1a9053061c6151aa95475`。本记录仅覆盖单核软件适用门；任务定义见 [System 计划](../../../plans/archive/system.md)，当前状态见 [System 项目](../../archive/system.md)。
 
 ## 实现范围
 

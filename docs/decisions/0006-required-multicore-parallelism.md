@@ -15,4 +15,4 @@
 
 ## 实施与验收
 
-共享状态、启动、同步、迁移和回收约束以及 1/2/4 核验收方法集中在 [多核设计](../architecture/multicore.md)。当前任务统一归 [System 计划](../../plans/system.md) 的 system/M08；原分散于 M04/M05-H/M06/M07 的责任全部迁入，见 [迁移对照](../../plans/id-migration.md)。已完成单核证据保留原范围，当前状态见 [System 项目](../../progress/projects/system.md)。
+共享状态、启动、同步、迁移和回收约束以及 1/2/4 核验收方法集中在 [多核设计](../architecture/multicore.md)。当前任务统一归 [System 计划](../../plans/archive/system.md) 的 system/M08；原分散于 M04/M05-H/M06/M07 的责任全部迁入，见 [迁移对照](../../plans/id-migration.md)。已完成单核证据保留原范围，当前状态见 [System 项目](../../progress/archive/system.md)。

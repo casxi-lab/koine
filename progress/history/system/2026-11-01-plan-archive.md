@@ -1,8 +1,8 @@
 # System 交付计划归档（2026-11-01 改写前）
 
-本文是 [ADR-0016](../../../docs/decisions/0016-system-task-scoping.md) 改写前的 `plans/system.md` 原文（casxi-build main@4c1508c），只供追溯旧任务定义、排序说明和关闭条件。当前任务定义、依赖与推进队列以 [System 计划](../../../plans/system.md) 为准，旧新对照见 [编号迁移](../../../plans/id-migration.md#2026-11-01-任务边界改写)。除标题、本段和相对链接路径外，正文未改。
+本文是 [ADR-0016](../../../docs/decisions/0016-system-task-scoping.md) 改写前的 `plans/system.md` 原文（casxi-build main@4c1508c），只供追溯旧任务定义、排序说明和关闭条件。当前任务定义、依赖与推进队列以 [System 计划](../../../plans/archive/system.md) 为准，旧新对照见 [编号迁移](../../../plans/id-migration.md#2026-11-01-任务边界改写)。除标题、本段和相对链接路径外，正文未改。
 
-本文是 System 里程碑、任务、依赖与关闭条件的唯一来源；[项目页](../../projects/system.md) 只维护执行状态与证据入口。
+本文是 System 里程碑、任务、依赖与关闭条件的唯一来源；[项目页](../../archive/system.md) 只维护执行状态与证据入口。
 编号、状态规则见 [跟踪约定](../../../docs/governance/tracking.md)，2026-10-09 的旧新映射见 [编号迁移](../../../plans/id-migration.md)。
 
 ## 项目边界
@@ -174,7 +174,7 @@ SMP 路径仍依次推进固定映射下的 IPC／取消／唤醒与总预算、
 
 #### 形式化并行约束
 
-1. 以 Lean+Aeneas 的 V05 required/状态连接和 V06 提案到验收流程作为新功能开发起点，实际通过范围以 [项目状态](../../projects/system.md) 和 [流程验收记录](2026-10-11-proof-development.md) 为准；原 V00/T00–T01 的契约与门、历史后端比较证据保留，活动 Verus 工程不再维护。required 与 feature 门须先由 `system/V07/T00`–`system/V07/T03` 在 main 上恢复并建立合并纪律，再扩展覆盖（当前门状态见 [项目状态](../../projects/system.md#形式化验证里程碑状态)）。`system/V00/T02` 只负责固定工具的干净 bootstrap；真实 CI/远端准入由 `system/V07/T05` 承接，依赖 `system/M17/T00` 的 runner 与保护，不作为当前合并前置。本机缓存与本地完整门成功不替代未来 CI 验收。
+1. 以 Lean+Aeneas 的 V05 required/状态连接和 V06 提案到验收流程作为新功能开发起点，实际通过范围以 [项目状态](../../archive/system.md) 和 [流程验收记录](2026-10-11-proof-development.md) 为准；原 V00/T00–T01 的契约与门、历史后端比较证据保留，活动 Verus 工程不再维护。required 与 feature 门须先由 `system/V07/T00`–`system/V07/T03` 在 main 上恢复并建立合并纪律，再扩展覆盖（当前门状态见 [项目状态](../../archive/system.md#形式化验证里程碑状态)）。`system/V00/T02` 只负责固定工具的干净 bootstrap；真实 CI/远端准入由 `system/V07/T05` 承接，依赖 `system/M17/T00` 的 runner 与保护，不作为当前合并前置。本机缓存与本地完整门成功不替代未来 CI 验收。
 2. 在 `system/V00/T03` 与 `system/V05/T02` 的实际 Thread/等待组合基础上，按 [SYS-AUTH-001](../../../docs/proposals/object-authority-lifecycle.md) 优先补齐 `system/V00/T04` 通用 requested-rights 参数与权限衰减，再以空池初始化、资源引用和 activate 元数据切入 `system/V00/T05`；分配/完整对象池生命周期保持完整关闭条件。仅在 CONTROL 调用下证明的辅助函数及尚无独立契约的共享计数 helper 保持冻结，扩大输入域后才能开放变更；已有等待 wrappers 通过不关闭上述剩余范围。权限/共享等待/预算按 V01 推进；提前开展 `system/V03/T06` 的真实低层原语可行性与 `system/V04/T00` 的机器语义探测，不能等顺序覆盖完成后才发现弱内存/架构方法缺口。
 3. 与上述审计顺序协同维护 `system/M07/T00`、`system/M14/T00` 和 `system/M08/T00`。后续 `system/M07/T01–T03` 的 CRT/TLS、授权堆、固定 sysroot 和标准库实现按审计约束推进；修改已覆盖内核路径时补齐证明与回归，不等待 V04 全部验收才运行首个应用。完整 std、POSIX/GNU/Linux、动态库、网络/TLS、桌面及完整 CPython/Lean 的最终范围不缩减。
 4. `system/M08/T01–T04` 的真实多核实现与V03 的对应协议/适配任务交叉验收：先每核状态与共享发布，再唯一分派和累计总账，再停止/失效/排空回收及 Pi 5 四核。顺序协议证明不能替代弱内存、真实 stop acknowledgment 或硬件缓存门；固定映射探针不准入一般共享调度/回收。
@@ -570,7 +570,7 @@ T03 仅关闭该有限对象等待功能的本地开发/证明验收流程，不
 
 ### system/V07 主线证明门恢复与工具再资格
 
-本里程碑在 main 上恢复 required 与 feature 门，起点状态与失败原因见 [项目状态](../../projects/system.md#形式化验证里程碑状态) 与 [main 集成记录](2026-10-25-runtime-checkpoint-integration.md)。V05、V06 已按历史候选关闭，它们写下的再资格与准入迁移规则由本里程碑执行；已有 PASS 只对原输入成立，不因本里程碑追认或扩大。
+本里程碑在 main 上恢复 required 与 feature 门，起点状态与失败原因见 [项目状态](../../archive/system.md#形式化验证里程碑状态) 与 [main 集成记录](2026-10-25-runtime-checkpoint-integration.md)。V05、V06 已按历史候选关闭，它们写下的再资格与准入迁移规则由本里程碑执行；已有 PASS 只对原输入成立，不因本里程碑追认或扩大。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |

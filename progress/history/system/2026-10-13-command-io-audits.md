@@ -1,6 +1,6 @@
 # System 构建链、Lake 命令与 Python I/O 审计
 
-日期：2026-10-13（America/Los_Angeles）。**M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 本批只补依赖、配置、许可、接口与测试对应，未恢复运行时或多核新功能。三个 T00 全部关闭后先复核并合并源码，再推进其他目标；[既定执行顺序](../../../plans/system.md#本阶段收敛与关闭检查) 不变。前批见 [上游源码契约](2026-10-13-upstream-source-contracts.md)。
+日期：2026-10-13（America/Los_Angeles）。**M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 本批只补依赖、配置、许可、接口与测试对应，未恢复运行时或多核新功能。三个 T00 全部关闭后先复核并合并源码，再推进其他目标；[既定执行顺序](../../../plans/archive/system.md#本阶段收敛与关闭检查) 不变。前批见 [上游源码契约](2026-10-13-upstream-source-contracts.md)。
 
 ## M07/T00：所选 Cargo 外部图
 

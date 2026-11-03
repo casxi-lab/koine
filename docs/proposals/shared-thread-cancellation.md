@@ -4,7 +4,7 @@
 - 责任仓库 / 支持配置：casxi-system；AArch64、`smp-scheduler-test`、QEMU 2 / 4 CPU、预创建的单进程四线程、固定共享地址空间；通过 `--threads-cancel` 显式启用。
 - 对应 CAP / 功能任务：CAP-23；`system/M08/T02`、`system/M08/T03`。
 - 证明责任：`system/V00/T28`、`system/V02/T02`、`system/V03/T00`–`system/V03/T04`、`system/V03/T07`、`system/V08/T01`；本实验不关闭这些完整任务。
-- 状态与证据：只维护在 [System 项目页](../../progress/projects/system.md)，关闭标准见 [System 计划](../../plans/system.md)，遵循 [证明驱动开发规范](../governance/proof-development.md)。
+- 状态与证据：只维护在 [System 项目页](../../progress/archive/system.md)，关闭标准见 [System 计划](../../plans/archive/system.md)，遵循 [证明驱动开发规范](../governance/proof-development.md)。
 - 需求依据：共享线程组必须在运行中兄弟实际停止并完成结算后才能回收。复用 system `docs/parallel-threads.md` 的整组关闭与退休契约，以及 `Manager::cancel_group_fixed`、精确停止邮箱和分阶段退休 API。
 
 ## 需求与非目标
@@ -87,4 +87,4 @@ system 的增量技术登记路径为 `docs/concurrency-thread-cancel-review.jso
 
 ## 实施结果引用
 
-实施状态与实际历史记录统一从 [System 项目页](../../progress/projects/system.md) 引用；任务关闭条件见 [System 计划](../../plans/system.md)。最终源码、镜像、配置、工具、proof 与收据身份由对应证据绑定，本提案不维护第二份任务状态。SGC-O01–07 未闭合时持续显式保留。
+实施状态与实际历史记录统一从 [System 项目页](../../progress/archive/system.md) 引用；任务关闭条件见 [System 计划](../../plans/archive/system.md)。最终源码、镜像、配置、工具、proof 与收据身份由对应证据绑定，本提案不维护第二份任务状态。SGC-O01–07 未闭合时持续显式保留。

@@ -1,6 +1,6 @@
 # GNU libc 原生配置交接
 
-日期：2026-10-13（America/Los_Angeles）。接续[Rust 原生目标与标准库配置交接](2026-10-13-rust-native-configuration.md)，补齐 M07/T00 "必需配置与依赖图"中的 glibc 配置图。保持[本阶段目标](../../../plans/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。本记录描述经独立复核修正后的最终状态（system `4c14fe6`）；首次提交 `5c86acf` 的差异见下文"独立复核与修正"。
+日期：2026-10-13（America/Los_Angeles）。接续[Rust 原生目标与标准库配置交接](2026-10-13-rust-native-configuration.md)，补齐 M07/T00 "必需配置与依赖图"中的 glibc 配置图。保持[本阶段目标](../../../plans/archive/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。本记录描述经独立复核修正后的最终状态（system `4c14fe6`）；首次提交 `5c86acf` 的差异见下文"独立复核与修正"。
 
 ## 本批关闭的接口问题
 

@@ -4,9 +4,9 @@
 
 ## M01：系统裸机基础
 
-> 2026-10-08 平台变更：以下为当时面向 Zero 2 WH 的历史执行记录，模拟证据保持原样。当前硬件目标已改为 Raspberry Pi 5，旧板“已准备”状态不适用于新板；当前计划/下一步以 [System 项目记录](../../projects/system.md) 和 [ADR-0004](../../../docs/decisions/0004-raspberry-pi-5-platform.md) 为准。
+> 2026-10-08 平台变更：以下为当时面向 Zero 2 WH 的历史执行记录，模拟证据保持原样。当前硬件目标已改为 Raspberry Pi 5，旧板“已准备”状态不适用于新板；当前计划/下一步以 [System 项目记录](../../archive/system.md) 和 [ADR-0004](../../../docs/decisions/0004-raspberry-pi-5-platform.md) 为准。
 
-本文件保留早期整体阶段 M01 的执行历史，对应当前路线图 R01，不是 Initiative Milestone。独立 Project 里程碑见 [casxi · System](../../projects/system.md)：下文旧 M01-01 对应 `system/M00`，旧 M01-02 对应 `system/M01`；原始证据编号和提交不变。新工作优先从项目记录接续。
+本文件保留早期整体阶段 M01 的执行历史，对应当前路线图 R01，不是 Initiative Milestone。独立 Project 里程碑见 [casxi · System](../../archive/system.md)：下文旧 M01-01 对应 `system/M00`，旧 M01-02 对应 `system/M01`；原始证据编号和提交不变。新工作优先从项目记录接续。
 
 - 日期：2026-10-08（America/Los_Angeles）
 - 工作状态：IN PROGRESS
@@ -67,10 +67,10 @@ Linear 项目按实际启动建立，ID 与回读结果见 [对应记录](../../
 
 - 沿用独立 Project 编号，本轮完成 system/M02 IRQ/返回帧和 system/M03 FDT/页堆/MMU 基础；不改写上方历史条件。
 - system M02 提交 `16ad592`，M03 提交 `8772c00da2da6c8398d1d9cc45671d7f3ba02862`。主机 55/55、ELF 12/12、最终 QEMU 14/14 PASS（smoke/runtime/IRQ 各三次，memory 五组）。
-- 完整来源：system `docs/validation.md`、`docs/interrupts.md`、`docs/memory.md`，原始结果留在 system `artifacts/`；当前权威结论见 [System 项目记录](../../projects/system.md)。
+- 完整来源：system `docs/validation.md`、`docs/interrupts.md`、`docs/memory.md`，原始结果留在 system `artifacts/`；当前权威结论见 [System 项目记录](../../archive/system.md)。
 - R01 仍需 Pi 5 真机验收，保持 IN PROGRESS；原宿主时间派生模式失败/根因待查保留，M04–M07 未开始。下一步以当前项目记录为准。
 
 
 ### 2026-10-08 M05-0 前置机制
 
-system 提交 `2b888ea2cd8b1324c503ba68a82b1d9f7541ae15` 完成内部对象/等待契约、持久固定对象池与构建标识/离线符号/有界回溯。Rust92、Python31、最终同构建QEMU19次启动 PASS，强制重链接一致；完整引用见 [当前 System 项目](../../projects/system.md)。M05整体仍 IN PROGRESS；EL0/抢占/capability/IPC、Pi5及应用运行时均未验收，R01仍需真机基础。M01原时间模式 FAILED 与历史收据保留。
+system 提交 `2b888ea2cd8b1324c503ba68a82b1d9f7541ae15` 完成内部对象/等待契约、持久固定对象池与构建标识/离线符号/有界回溯。Rust92、Python31、最终同构建QEMU19次启动 PASS，强制重链接一致；完整引用见 [当前 System 项目](../../archive/system.md)。M05整体仍 IN PROGRESS；EL0/抢占/capability/IPC、Pi5及应用运行时均未验收，R01仍需真机基础。M01原时间模式 FAILED 与历史收据保留。

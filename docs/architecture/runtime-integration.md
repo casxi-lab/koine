@@ -1,6 +1,6 @@
 # Python、形式化与本地工具链契约
 
-Python 以及本地形式化编译、运行、检查为必需交付；Lean/Lake 是明确的兼容目标。版本与引擎选择不改变要求，[System 计划](../../plans/system.md) 统一定义任务、依赖和稳定 ABI 门。
+Python 以及本地形式化编译、运行、检查为必需交付；Lean/Lake 是明确的兼容目标。版本与引擎选择不改变要求，[System 计划](../../plans/archive/system.md) 统一定义任务、依赖和稳定 ABI 门。
 
 ## Python 与形式化运行时准入
 

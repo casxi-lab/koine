@@ -1,6 +1,6 @@
 # GNU libc Linux 层头文件与线程库系统调用处置
 
-日期：2026-10-13（America/Los_Angeles）。接续[GNU libc 桩处置](2026-10-13-glibc-stub-dispositions.md)，处理 M07/T00 中[glibc 原生配置交接](2026-10-13-glibc-native-configuration.md)遗留的"内核 ABI 头／generic 占位处置"与"线程库 67 处系统调用站点映射"。保持[本阶段目标](../../../plans/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
+日期：2026-10-13（America/Los_Angeles）。接续[GNU libc 桩处置](2026-10-13-glibc-stub-dispositions.md)，处理 M07/T00 中[glibc 原生配置交接](2026-10-13-glibc-native-configuration.md)遗留的"内核 ABI 头／generic 占位处置"与"线程库 67 处系统调用站点映射"。保持[本阶段目标](../../../plans/archive/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
 
 ## 本批关闭的接口问题
 

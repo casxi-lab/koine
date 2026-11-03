@@ -28,4 +28,4 @@ CPU0 的唯一初始化工作包在共享事务外清零和建表，保持永久
 | 取消竞争回归 | `artifacts/qemu-parallel/20261013T001527.942698Z/summary.json` |
 | cached C++／CRT | `artifacts/qemu-cpp-std/20261013T001618.685262Z-physical-cached/summary.json` |
 
-SMP 源 ELF `0db0507d51acc4840ce3744080599d61bc06b19550c3dca39c2e52acc2845b11`；cached 源 ELF `ae4ffaa56a8567ac2219a0924542e022ef69982d39f2a44ec45c15e234b961ed`。仅本地提交，未合并或推送。后续按 [当前推进顺序](../../../plans/system.md#当前推进顺序) 聚焦审计／运行时／多核；E03 与 E05/E06 暂缓。
+SMP 源 ELF `0db0507d51acc4840ce3744080599d61bc06b19550c3dca39c2e52acc2845b11`；cached 源 ELF `ae4ffaa56a8567ac2219a0924542e022ef69982d39f2a44ec45c15e234b961ed`。仅本地提交，未合并或推送。后续按 [当前推进顺序](../../../plans/archive/system.md#当前推进顺序) 聚焦审计／运行时／多核；E03 与 E05/E06 暂缓。

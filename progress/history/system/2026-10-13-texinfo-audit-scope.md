@@ -1,6 +1,6 @@
 # Texinfo 测试提供库与平台审阅边界
 
-日期：2026-10-13（America/Los_Angeles）。接续[宿主 DBM 与编译参数](2026-10-13-host-dbm-compiler-flags.md)，按[有限交付](../../../plans/system.md#t00-审阅粒度与有限交付)补齐已选择的测试执行依赖，同时修正仍将通用算法或未选开发环境作为前置的审阅描述。M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED；M08/T00 已启用本地实现保持 COMPLETE / PASS；E03、E05/E06 暂缓。
+日期：2026-10-13（America/Los_Angeles）。接续[宿主 DBM 与编译参数](2026-10-13-host-dbm-compiler-flags.md)，按[有限交付](../../../plans/archive/system.md#t00-审阅粒度与有限交付)补齐已选择的测试执行依赖，同时修正仍将通用算法或未选开发环境作为前置的审阅描述。M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED；M08/T00 已启用本地实现保持 COMPLETE / PASS；E03、E05/E06 暂缓。
 
 ## 本批交付
 

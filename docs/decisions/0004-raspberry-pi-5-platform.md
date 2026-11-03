@@ -16,4 +16,4 @@ casxi 的开发板与首版整机原型以 **Raspberry Pi 5 整板**为基线。
 
 通用 QEMU 验证先于新硬件范围的实机验收，QEMU virt 不作为 Pi 5 模型。单核探针仅为阶段证据，最终多核范围由 [ADR-0006](0006-required-multicore-parallelism.md) 明确；普通驱动的 EL0 边界遵循 [ADR-0005](0005-rust-microkernel.md)。
 
-技术细节归 [平台契约](../architecture/hardware-platform.md)；到货澄清、旧排期和验收经过归 [Pi 5 历史证据](../../progress/history/system/pi5.md)；当前配置及结果归 [System 项目](../../progress/projects/system.md)。此 ADR 只记录平台选择，不维护测试状态或采购/写卡授权。
+技术细节归 [平台契约](../architecture/hardware-platform.md)；到货澄清、旧排期和验收经过归 [Pi 5 历史证据](../../progress/history/system/pi5.md)；当前配置及结果归 [System 项目](../../progress/archive/system.md)。此 ADR 只记录平台选择，不维护测试状态或采购/写卡授权。

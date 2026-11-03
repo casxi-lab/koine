@@ -1,6 +1,6 @@
 # Go 标准库目标、依赖参考与原生启动数据
 
-日期：2026-10-11（America/Los_Angeles）。续作基线为 system `feat/runtime-foundations@55be56b6e2fc1d34dd6346a574855e89f952b4e5`、build `docs/runtime-foundations@ad7fd2d05e29d35eeb257a3494aba524220556b9`。用户追加 Go 标准库为最终目标；CAP-22、ADR-0007、标准库设计、仓库规则和 M07 计划同步纳入 Go runtime，而非把 Go 作为另一个可选引擎。当前状态以 [System 项目页](../../projects/system.md) 为准。
+日期：2026-10-11（America/Los_Angeles）。续作基线为 system `feat/runtime-foundations@55be56b6e2fc1d34dd6346a574855e89f952b4e5`、build `docs/runtime-foundations@ad7fd2d05e29d35eeb257a3494aba524220556b9`。用户追加 Go 标准库为最终目标；CAP-22、ADR-0007、标准库设计、仓库规则和 M07 计划同步纳入 Go runtime，而非把 Go 作为另一个可选引擎。当前状态以 [System 项目页](../../archive/system.md) 为准。
 
 ## 依赖与验收边界
 

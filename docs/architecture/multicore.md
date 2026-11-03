@@ -1,6 +1,6 @@
 # 多核与并行执行契约
 
-[ADR-0006](../decisions/0006-required-multicore-parallelism.md) 确定 CAP-23 为必需目标。本文维护并发约束与测量方法，[system/M08](../../plans/system.md#systemm08-多核系统与并行作业) 统一负责从通用 SMP 到 Pi 5 和真实应用收益的交付。单核服务可以先验收，完整平台不得跳过该门。
+[ADR-0006](../decisions/0006-required-multicore-parallelism.md) 确定 CAP-23 为必需目标。本文维护并发约束与测量方法，[system/M08](../../plans/archive/system.md#systemm08-多核系统与并行作业) 统一负责从通用 SMP 到 Pi 5 和真实应用收益的交付。单核服务可以先验收，完整平台不得跳过该门。
 
 ## 从现在开始的实现约束
 
@@ -22,4 +22,4 @@
 
 - [Pi 5 官方规格](https://www.raspberrypi.com/products/raspberry-pi-5/) 确认 BCM2712 四核 Cortex-A76；规格不证明 Casxi 已使用全部核心。
 - [QEMU 多线程 TCG 文档](https://www.qemu.org/docs/master/devel/multi-thread-tcg.html) 区分每 vCPU 主机线程与单线程轮转，`icount` 会退回单线程模式；模拟速度不作为硬件性能结果。
-实际核数、配置与实现状态见 [System 项目](../../progress/projects/system.md)。
+实际核数、配置与实现状态见 [System 项目](../../progress/archive/system.md)。

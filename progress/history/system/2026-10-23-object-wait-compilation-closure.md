@@ -1,6 +1,6 @@
 # 对象等待编译闭包与来源身份修复
 
-日期：2026-10-23（America/Los_Angeles）。当前状态只维护在 [System 项目页](../../projects/system.md)。
+日期：2026-10-23（America/Los_Angeles）。当前状态只维护在 [System 项目页](../../archive/system.md)。
 
 system 从 `work/shared-thread-cancel@c5268598d079a03ff7b91c4c98df698d977a8646` 续作，最终提交为 `768429d2dcb9b65095894ec8d04ea9e5e2d26feb`。本批修复 OW 的提取编译及证据边界，未修改生产 Rust、冻结语义合同或 Lean 证明；不将工具修复视为 [SYS-ACT-001](../../../docs/proposals/activation-admission.md) 的形式化准入。
 

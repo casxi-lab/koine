@@ -11,7 +11,7 @@
 | 最终需求与范围 | `docs/product/capabilities.md` | 使用 CAP 编号与链接，不复制完整能力目录 |
 | 技术语义、约束与验收方法 | `docs/architecture/` 对应专题；CAS 组件语义以 casxi-cas `docs/domains/` 为准 | 接口页做索引，计划引用契约，不重复技术正文 |
 | 为什么采纳/替代一个方向 | `docs/decisions/` | ADR 保留日期和替代关系，当前执行结果另读项目页 |
-| System 功能提案与需求追踪 | `docs/proposals/`；执行登记在对应实现仓库 | 使用稳定提案/需求 ID，引用 M/V 与真实入口/义务，不复制项目状态 |
+| System 功能提案与需求追踪 | `docs/proposals/`；执行登记在对应实现仓库，krepi 组件的需求与契约在 krepi `docs/domains/` | 使用稳定提案/需求 ID，引用 krepi 阶段任务编号（2026-11-03 之前的提案为归档的 M/V 编号）与真实入口/义务，不复制项目状态 |
 | CAS 提案记录 | `docs/proposals/cas-*.md`；需求、规格、证明路径与契约在 casxi-cas `docs/domains/` | 只记提案 ID、版本、差异、审查结论与任务映射，不复制需求与规格正文 |
 | 仓库/版本/跟踪规则 | `docs/governance/` | AGENTS 只给约束摘要与入口 |
 | 做什么、依赖什么、何时算完成 | `plans/` | 不填写当前 PASS 数量或不断追加检查点 |
@@ -38,13 +38,13 @@
 
 ## 证明驱动的功能开发
 
-内核新增功能和语义变化遵循 [开发规范](docs/governance/proof-development.md)，先填写 [功能提案](templates/feature-proposal.md)，再建立独立规格、实际 Rust 精化及调用组合。代码、规格、证明、回归与固定输入收据共同构成正式功能准入；M 任务按任务行判据关闭，正式功能准入由交叉门表指定的 V 任务另行给出，见 [任务边界规则](docs/governance/task-scoping.md)。Lean 4 + Charon/Aeneas 为实现证明主线，历史双后端比较不再成为持续维护要求。
+内核新增功能和语义变化先写出需求与契约，再建立独立规格、实际 Rust 精化及调用组合：krepi 中写在组件的 `requirements.md` 与 `contract.md`，冻结的旧树按 [开发规范](docs/governance/proof-development.md) 填写 [功能提案](templates/feature-proposal.md)。代码、规格、证明、回归与固定输入收据共同构成正式功能准入；krepi 的 F 任务按任务行判据关闭，规格、证明与门由 V 任务交付，见 [任务边界规则](docs/governance/task-scoping.md) 与 [krepi 形式化验证的组织](plans/krepi.md#形式化验证的组织)。Lean 4 + Charon/Aeneas 为实现证明主线，历史双后端比较不再成为持续维护要求。
 
-build 维护规范、提案及 M/V 计划；system 维护可机器检查的需求/义务/依赖登记和所有证明实现。修改前审查影响闭包，未证明的新行为不能靠已有 required 全绿准入；规范弱化、输入缩域与 TCB 增量明确审查。真实实现违反既定需求时由 M 侧任务修复并保留反例回归（TS-08、TS-13）；工具失败不通过修改业务意图规避。严格门是否已经在本地/干净环境/真实 CI 部署分别记录，不以本规范代替执行证据。
+build 维护规范、提案及 krepi 阶段计划（归档的 M/V 计划已冻结）；krepi 维护可机器检查的需求/义务/依赖登记和所有证明实现。修改前审查影响闭包，未证明的新行为不能靠已有 required 全绿准入；规范弱化、输入缩域与 TCB 增量明确审查。真实实现违反既定需求时由 F 侧任务修复并保留反例回归（TS-08、TS-13）；工具失败不通过修改业务意图规避。严格门是否已经在本地/干净环境/真实 CI 部署分别记录，不以本规范代替执行证据。
 
 ## 实现仓库文档与初始化要求
 
-以下规则适用于 `casxi-system` 和今后建立的实现仓库，包括 `casxi-cas`、`casxi-ui`、`casxi-hardware`、`casxi-mechanical`，以及绘图、Python、形式化工具等组件。`casxi-build` 是协调仓库，继续使用现有中文规划、决策、里程碑和进度记录，不套用实现仓库的文档清理规则。
+以下规则适用于全部实现仓库：`krepi`、`kosmo`、`kalyx`、`casxi-cas`、冻结的 `casxi-system`，以及今后建立的 `casxi-hardware`、`casxi-mechanical` 与绘图、Python、形式化工具等组件（产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)）。`casxi-build` 是协调仓库，继续使用现有中文规划、决策、里程碑和进度记录，不套用实现仓库的文档清理规则。
 
 - **语言**：实现仓库的全部文档和注释采用英文，包括 README、`docs/`、`AGENTS.md`、`CONTRIBUTING.md`、代码注释、脚本注释和 docstring。提交信息沿用英文 Conventional Commits。产品本地化文本与测试输入是功能数据，不受文档语言规则限制。
 - **内容**：文档描述当前技术设计、架构、接口、数据模型、安全约束、支持范围、已知限制、构建使用方式和可复现测试方法。明确区分已实现能力与计划要求，保留理解实现所需的技术理由和取舍。
@@ -109,12 +109,12 @@ git config --local --get core.hooksPath
 - 新仓库以 `main` 为默认分支；初始化只在新仓建立时执行。
 - 后续按交付目标使用 `docs/`、`work/`、`fix/`、`refactor/` 等主题分支；一个里程碑可以包含多次提交。
 - 跨仓库改动各自提交；先提交和验证被依赖仓库，再更新直接父仓的 submodule 指针。
-- 建立远程协作后，System 任务的一个 PR 对应一个 Task ID 的一批，批次记录第一行写明本批勾选的判据（[TS-09](docs/governance/task-scoping.md#开工与执行)），并在进度记录交叉引用；提交、推送、合并、镜像生成和真机验收分别记录。
+- 建立远程协作后，krepi 任务的一个 PR 对应一个 Task ID 的一批，批次记录第一行写明本批勾选的判据（[TS-09](docs/governance/task-scoping.md#开工与执行)），并在进度记录交叉引用；提交、推送、合并、镜像生成和真机验收分别记录。
 - 不改写其他任务的工作，不默认创建远程仓库或推送。远程操作按实际任务授权范围执行。
 
 ## 提交前检查
 
-1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。
+1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改 krepi 阶段编号、状态或推进队列的校验逻辑时，另运行 `.venv/bin/python scripts/test_krepi_stages.py`。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。
 2. 在本仓库运行 `git diff --check`；暂存后运行 `git diff --cached --check`。
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。

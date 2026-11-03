@@ -1,7 +1,9 @@
 # casxi · System：当前状态
 
+> **已冻结（2026-11-03）。** 本页保留 System 计划冻结时的状态值与证据入口，不再更新；下文的“当前”“下一步”与活动位只描述冻结时的情况。冻结依据见 [ADR-0017](../../docs/decisions/0017-krepi-refoundation.md)，krepi 的当前状态见 [krepi 0.1 状态](../projects/krepi-0.1.md)，旧编号的去向见 [krepi 旧编号对照](../../plans/krepi-id-migration.md)。这里的 PASS、QUALIFIED 与 FAILED 只说明旧树 `erthoaers/casxi-system`（标签 `legacy/2026-11-03`），不计为 krepi 的验收。
+
 - 更新时间：2026-11-03（America/Los_Angeles）。
-- 规则：任务定义、完成判据与 [推进队列](../../plans/system.md#推进队列) 见 [System 计划](../../plans/system.md)；开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)（[ADR-0016](../../docs/decisions/0016-system-task-scoping.md)）。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。
+- 规则：任务定义、完成判据与 [推进队列](../../plans/archive/system.md#推进队列) 见 [System 计划](../../plans/archive/system.md)；开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)（[ADR-0016](../../docs/decisions/0016-system-task-scoping.md)）。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。
 - 2026-11-01 之前的状态叙述、检查点、续作约束与完整证据索引原文见 [状态页归档](../history/system/2026-11-01-status-archive.md)；本次改写见 [任务边界改写记录](../history/system/2026-11-01-task-scoping.md)。
 - 未列入下表的计划任务为 PLANNED / NOT RUN。已开工任务中，依赖未全部 COMPLETE 或不在推进队列活动位的记为 BLOCKED（TS-18），已有证据保留。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成，不表示其任务位于活动位。
 
@@ -114,7 +116,7 @@
 
 ## 下一步
 
-按 [推进队列](../../plans/system.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
+按 [推进队列](../../plans/archive/system.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
 1. system/V07/T00（活动，未开工）：先写开工记录，本批 D1 冻结提取阻断清单；D2 等负责人决定（OD-02）；预算 ≤4 PR、完整门 ≤2 次。
 2. system/M04/T07（活动，未开工）：先写开工记录，D1–D6；预算 ≤3 PR；需要 Pi 5 实机与继电器（TS-11）。

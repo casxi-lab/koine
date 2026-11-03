@@ -1,6 +1,6 @@
 # System 复制协议与原生提供库审计
 
-日期：2026-10-13（America/Los_Angeles）。继续按[审计关闭后先合并源码](../../../plans/system.md#本阶段收敛与关闭检查)执行。**M08/T00 当前已启用本地源码 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 完整 CPython 生态保持必需，E03、E05/E06 暂缓。前批见[依赖配置、所有权与测试来源审计](2026-10-13-provider-ownership-audits.md)。
+日期：2026-10-13（America/Los_Angeles）。继续按[审计关闭后先合并源码](../../../plans/archive/system.md#本阶段收敛与关闭检查)执行。**M08/T00 当前已启用本地源码 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 完整 CPython 生态保持必需，E03、E05/E06 暂缓。前批见[依赖配置、所有权与测试来源审计](2026-10-13-provider-ownership-audits.md)。
 
 ## 本批关闭的有限缺口
 

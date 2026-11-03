@@ -1,6 +1,6 @@
 # Rich 真实断管与独立子进程证据
 
-日期：2026-10-25（America/Los_Angeles；原始产物使用 UTC）。对应 `system/M07/T00`、`system/M14/T00`，均保持 IN PROGRESS / QUALIFIED。当前状态只维护在 [System 项目页](../../projects/system.md)。
+日期：2026-10-25（America/Los_Angeles；原始产物使用 UTC）。对应 `system/M07/T00`、`system/M14/T00`，均保持 IN PROGRESS / QUALIFIED。当前状态只维护在 [System 项目页](../../archive/system.md)。
 
 这是生态审计／执行交接第六十七批，从前批 `73501e38415e156a8b7f62d4ffe4b1b3dce4c62f` 继续，System 分支为 `work/vendor-rich-pipe`，最终提交 `d49b51a86b653cf9a7799af52e8f8647bf1b800c`。前次用户要求的 checkpoint 已通过 [system PR #4](https://github.com/erthoaers/casxi-system/pull/4) 与 [build PR #50](https://github.com/erthoaers/casxi-build/pull/50) 合入 main；本批为其后的继续工作，未另行合入 main。
 

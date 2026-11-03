@@ -1,6 +1,6 @@
 # 固定 Python provider 源码自举
 
-日期：2026-10-25（America/Los_Angeles；原始产物使用 UTC）。对应 `system/M07/T00`、`system/M14/T00`，均保持 IN PROGRESS / QUALIFIED。当前状态只维护在 [System 项目页](../../projects/system.md)。
+日期：2026-10-25（America/Los_Angeles；原始产物使用 UTC）。对应 `system/M07/T00`、`system/M14/T00`，均保持 IN PROGRESS / QUALIFIED。当前状态只维护在 [System 项目页](../../archive/system.md)。
 
 这是生态审计／执行交接第七十批，从 [truststore 系统 CA 批次](2026-10-25-truststore-system-ca.md) 的 `a6ca6e70a41e6eb933561baeac742d933210e2cc` 继续。System 分支 `work/python-source-bootstrap`，提交 `711bfb3361368370b7e12db78b25d23f63684833` 已推送并精确回读，工作区干净。本批未合入 main。用户此前要求的 checkpoint 合并已由 [system PR #4](https://github.com/erthoaers/casxi-system/pull/4) 和 [build PR #50](https://github.com/erthoaers/casxi-build/pull/50) 完成，见 [集成记录](2026-10-25-runtime-checkpoint-integration.md)。
 

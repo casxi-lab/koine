@@ -1,6 +1,6 @@
 # System 上游源码与测试契约审计
 
-日期：2026-10-13（America/Los_Angeles）。**M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 本批继续优先补依赖、配置、许可及接口／测试关系，没有恢复运行时或多核的新实现。三项审计全部关闭后先验证并合并源码，再推进其余目标；[执行顺序](../../../plans/system.md#本阶段收敛与关闭检查) 不变。前批见 [当前并发审计关闭](2026-10-13-concurrency-scope-closure.md)。
+日期：2026-10-13（America/Los_Angeles）。**M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 本批继续优先补依赖、配置、许可及接口／测试关系，没有恢复运行时或多核的新实现。三项审计全部关闭后先验证并合并源码，再推进其余目标；[执行顺序](../../../plans/archive/system.md#本阶段收敛与关闭检查) 不变。前批见 [当前并发审计关闭](2026-10-13-concurrency-scope-closure.md)。
 
 ## 关闭口径
 

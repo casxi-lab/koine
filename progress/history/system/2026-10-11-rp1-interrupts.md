@@ -1,6 +1,6 @@
 # RP1 legacy INTA 与 EL0 中断交接
 
-日期：2026-10-11（America/Los_Angeles）。范围为 `system/M04/T06` 的设备 IRQ 与 `system/M06/T03` 的普通驱动交接；前置轮询子范围见 [网络启动验收](2026-10-11-rp1-netboot.md)。验收门已提前固定在 [System 计划](../../../plans/system.md#systemm06-el0-基础服务与恢复)。三次独立冷启动、每轮两个正常 owner 各四个边沿及第三 owner 已捕获未消费时故障，全部通过后才结案；MSI/MSI-X、DMA 和 SMP 不在此范围。
+日期：2026-10-11（America/Los_Angeles）。范围为 `system/M04/T06` 的设备 IRQ 与 `system/M06/T03` 的普通驱动交接；前置轮询子范围见 [网络启动验收](2026-10-11-rp1-netboot.md)。验收门已提前固定在 [System 计划](../../../plans/archive/system.md#systemm06-el0-基础服务与恢复)。三次独立冷启动、每轮两个正常 owner 各四个边沿及第三 owner 已捕获未消费时故障，全部通过后才结案；MSI/MSI-X、DMA 和 SMP 不在此范围。
 
 ## 软件候选
 

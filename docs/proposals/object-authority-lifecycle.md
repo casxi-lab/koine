@@ -4,7 +4,7 @@
 - 需求依据：对象句柄只能衰减权限，观察接口不得授予进程控制；资源记账和执行占用必须保持精确错误与完整状态边界。沿用现有对象接口的既定语义，不修改生产行为以迁就提取器。
 - 实现仓库：casxi-system；证明主线：Lean 4 + Charon/Aeneas；支持 64 位、泛型 P/T 和独占串行访问。
 - 任务：system/V00/T04 的通用身份与权限范围，以及 system/V00/T05 的初始化、资源引用、activate 第一切片；V05/V06 的既有等待义务全部保留。
-- 状态只维护在 [System 项目页](../../progress/projects/system.md)，关闭标准见 [System 计划](../../plans/system.md)，遵循 [开发规范](../governance/proof-development.md)。
+- 状态只维护在 [System 项目页](../../progress/archive/system.md)，关闭标准见 [System 计划](../../plans/archive/system.md)，遵循 [开发规范](../governance/proof-development.md)。
 
 ## 需求与成功见证
 
@@ -39,4 +39,4 @@ activate 仅记录执行/栈占用元数据，不执行上下文切换，不证�
 
 按提案/语义审查、实际提取、Lean 核心检查及公理审计、组合与实际源码负例、required 和功能门分别给出精确输入收据。Rust、目标构建、QEMU 与真实 CI 独立记录；本轮没有生产行为修改时不继承或新造硬件验收。运行使用 system/V00/T04 D3 的封存安装，干净目录 bootstrap 由 system/V00/T02 另行验收；生成文件存在或安装成功不代表功能证明完成。
 
-安全要求为权限不放大、身份精确和状态更新原子性；本切片是有界串行操作，不承诺外部事件活性、公平性、实时上界、性能或 SMP。机器语义和编译对应由 system/V08/T01、system/V03/T03 及 system/V04 的后续任务承担。实施状态和新证据只维护在 [System 项目页](../../progress/projects/system.md)。
+安全要求为权限不放大、身份精确和状态更新原子性；本切片是有界串行操作，不承诺外部事件活性、公平性、实时上界、性能或 SMP。机器语义和编译对应由 system/V08/T01、system/V03/T03 及 system/V04 的后续任务承担。实施状态和新证据只维护在 [System 项目页](../../progress/archive/system.md)。

@@ -1,6 +1,6 @@
 # Go bootstrap 工具链选型
 
-日期：2026-10-13（America/Los_Angeles）。接续[Rust 原生目标与标准库配置交接](2026-10-13-rust-native-configuration.md)，关闭 M07/T00 "必需配置与依赖图"中 Go bootstrap 精确身份这条缺边。保持[本阶段目标](../../../plans/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
+日期：2026-10-13（America/Los_Angeles）。接续[Rust 原生目标与标准库配置交接](2026-10-13-rust-native-configuration.md)，关闭 M07/T00 "必需配置与依赖图"中 Go bootstrap 精确身份这条缺边。保持[本阶段目标](../../../plans/archive/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
 
 ## 本批关闭的接口问题
 

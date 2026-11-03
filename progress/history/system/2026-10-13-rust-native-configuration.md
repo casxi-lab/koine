@@ -1,6 +1,6 @@
 # Rust 原生目标与标准库配置交接
 
-日期：2026-10-13（America/Los_Angeles）。接续[Go 构建模式、原生提供者与 wheel tag 交接](2026-10-13-go-provider-tag-handoff.md)，补齐其列出的三条缺边之一：完整原生 profile 的 Rust 配置图。保持[本阶段目标](../../../plans/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
+日期：2026-10-13（America/Los_Angeles）。接续[Go 构建模式、原生提供者与 wheel tag 交接](2026-10-13-go-provider-tag-handoff.md)，补齐其列出的三条缺边之一：完整原生 profile 的 Rust 配置图。保持[本阶段目标](../../../plans/archive/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
 
 ## 本批关闭的接口问题
 

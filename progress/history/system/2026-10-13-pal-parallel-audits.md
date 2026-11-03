@@ -1,6 +1,6 @@
 # System Lean PAL 与并行控制器审查
 
-日期：2026-10-13（America/Los_Angeles）。M07/T00、M14/T00、M08/T00 均为 **IN PROGRESS / QUALIFIED**。当前仅优先完成这三项审计及其发现的实现错误；三项完整关闭后先验证并合并源码，再恢复其他目标。完整 CPython 生态保持必需，E03、E05/E06 继续暂缓。前批见 [存储恢复与 GNU 配置输入](2026-10-13-storage-replay-audit.md)，执行门见 [收敛与关闭检查](../../../plans/system.md#本阶段收敛与关闭检查)。
+日期：2026-10-13（America/Los_Angeles）。M07/T00、M14/T00、M08/T00 均为 **IN PROGRESS / QUALIFIED**。当前仅优先完成这三项审计及其发现的实现错误；三项完整关闭后先验证并合并源码，再恢复其他目标。完整 CPython 生态保持必需，E03、E05/E06 继续暂缓。前批见 [存储恢复与 GNU 配置输入](2026-10-13-storage-replay-audit.md)，执行门见 [收敛与关闭检查](../../../plans/archive/system.md#本阶段收敛与关闭检查)。
 
 ## 本批范围
 

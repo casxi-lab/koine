@@ -4,7 +4,7 @@
 
 ## 初始接口清单
 
-IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不维护运行进度。技术正文归各专题，任务归 [System 计划](../../plans/system.md)，当前实现/稳定性与硬件结果归 [项目页](../../progress/projects/system.md)。
+IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不维护运行进度。技术正文归各专题，任务归 [System 计划](../../plans/archive/system.md)，当前实现/稳定性与硬件结果归 [项目页](../../progress/archive/system.md)。
 
 | ID | 参与项目 | 需要明确的约定 | 最迟确定阶段 |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ IF-02/10/11/12/19/20/21 共同遵守 [CAS 与系统协同设计](cas-system-code
 | 第一版数学能力细节 | 有理数与有理系数多项式为起点，具体语法/边界待定 | R02 算例与语义说明 |
 | 基础库复用 | 自研 CAS 和裸机系统已定，分配器/大整数/绘图等库逐项决定 | 学习目标、可移植性、维护成本 |
 | 标准库与工具链选型 | Rust `std`、C/C++ 与 Go 标准库为必需；原生 libc／C++ runtime 提供者见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，语言版本、target 与配置在实现任务 D1 冻结，内核保持 `no_std` | system/M07/T05 初始 sysroot 清单与各实现任务 D1 的配置冻结、system/M07/T00 登记簿、真实 Rust/C/C++/Go 样例与后续移植测试；源码兼容不等于 Linux 二进制兼容 |
-| CAS binary64 浮点环境（IF-21） | [协同设计](cas-system-codesign.md#binary64-浮点环境if-21) 的第 1–9 项已由 System 按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受，验收位置为 [System 计划](../../plans/system.md) 中标注“IF-21 第 N 项”的任务；仍未决的是第 10 项的连接定理，建立前 System 浮点环境是 cas/0.5/V07 的可信项 | system/V02/T02 的 FP/SIMD 布局与 FPCR/FPSR 保存连接；CAS 侧连接定理 |
+| CAS binary64 浮点环境（IF-21） | [协同设计](cas-system-codesign.md#binary64-浮点环境if-21) 的第 1–9 项已由 System 按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受，验收位置为 [System 计划](../../plans/archive/system.md) 中标注“IF-21 第 N 项”的任务；仍未决的是第 10 项的连接定理，建立前 System 浮点环境是 cas/0.5/V07 的可信项 | system/V02/T02 的 FP/SIMD 布局与 FPCR/FPSR 保存连接；CAS 侧连接定理 |
 | 完整兼容环境选型 | 完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态库/插件、网络/TLS、桌面框架及 Lean 支持均必需；标准版本、实现及 ABI 组合待冻结 | IF-22 / system/M10/T05 冻结清单上的矩阵（system/M10/T03 汇总）、上游测试、未修改 Linux 程序与真实 Lean/桌面工作流；待选不等于可选 |
 | Pi 5 完整可用 RAM 与预算 | 实物配置已确认，见项目页；完整 RAM/缓存与应用保留量仍需实测 | 真实固件内存图、分配/持续负载及跨核验收，不从标称容量推定可用容量；首批容量由 system/M09/T04 按 CAS 画像冻结，可配置容量由 system/M15/T01 交付 |
 | 屏幕、键盘与形态 | 未选型，未规定键数或尺寸 | 交互原型、纸模、引脚与刷新预算 |

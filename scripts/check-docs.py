@@ -13,6 +13,7 @@ from urllib.parse import unquote, urlsplit
 from check_cas_records import validate_cas_records
 from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
+from check_krepi_stages import validate_krepi_stages
 from check_math import check_math
 
 
@@ -147,10 +148,10 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
     for path in docs.keys() - seen:
         errors.append(f"{path.relative_to(root)}: not reachable through links from README.md")
 
-    plan_path = (root / "plans/system.md").resolve()
-    state_path = (root / "progress/projects/system.md").resolve()
+    plan_path = (root / "plans/archive/system.md").resolve()
+    state_path = (root / "progress/archive/system.md").resolve()
     if plan_path not in docs or state_path not in docs:
-        errors.append("missing canonical System plan or state file")
+        errors.append("missing archived System plan or state file")
         return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count}
 
     definitions: dict[str, list[str]] = {}
@@ -158,7 +159,7 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
         if cells and (MILESTONE.fullmatch(cells[0]) or TASK.fullmatch(cells[0])):
             ident = cells[0]
             if ident in definitions:
-                errors.append(f"plans/system.md:{number}: duplicate definition {ident}")
+                errors.append(f"plans/archive/system.md:{number}: duplicate definition {ident}")
             definitions[ident] = REFERENCE.findall(cells[2]) if TASK.fullmatch(ident) else []
     milestone_ids = {ident for ident in definitions if MILESTONE.fullmatch(ident)}
     task_ids = set(definitions) - milestone_ids
@@ -197,15 +198,15 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
         if cells and REFERENCE.fullmatch(cells[0]):
             ident = cells[0]
             if ident in states:
-                errors.append(f"progress/projects/system.md:{number}: duplicate state {ident}")
+                errors.append(f"progress/archive/system.md:{number}: duplicate state {ident}")
             if ident not in definitions:
-                errors.append(f"progress/projects/system.md:{number}: undefined state ID {ident}")
+                errors.append(f"progress/archive/system.md:{number}: undefined state ID {ident}")
             if len(cells) != 4 or cells[1] not in WORK or cells[2] not in RESULT:
-                errors.append(f"progress/projects/system.md:{number}: invalid status row")
+                errors.append(f"progress/archive/system.md:{number}: invalid status row")
                 continue
             states[ident] = cells[1]
             if len(cells[3]) > STATUS_NOTE_LIMIT:
-                errors.append(f"progress/projects/system.md:{number}: status note for {ident} has "
+                errors.append(f"progress/archive/system.md:{number}: status note for {ident} has "
                               f"{len(cells[3])} characters, limit {STATUS_NOTE_LIMIT}")
             if cells[1] == "COMPLETE" and cells[2] not in {"PASS", "QUALIFIED"}:
                 errors.append(f"{ident}: COMPLETE without a passing scoped result")
@@ -254,12 +255,14 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
     errors.extend(cas_errors)
     stage_errors, stage_counts = validate_cas_stages(root, docs)
     errors.extend(stage_errors)
+    krepi_errors, krepi_counts = validate_krepi_stages(root, docs)
+    errors.extend(krepi_errors)
     record_errors, record_counts = validate_cas_records(root, docs)
     errors.extend(record_errors)
     return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count,
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
-                    **cas_counts, **stage_counts, **record_counts}
+                    **cas_counts, **stage_counts, **krepi_counts, **record_counts}
 
 
 def main() -> int:

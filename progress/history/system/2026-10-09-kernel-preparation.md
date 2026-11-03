@@ -1,6 +1,6 @@
 # System：设计约束审查与完整内核上板准备
 
-2026-10-09（America/Los_Angeles）。用户要求先审查新增 decision/docs 对正在实现内容的影响，再继续推进。当前状态唯一入口为 [System 项目页](../../projects/system.md)，任务定义见 [System 计划](../../../plans/system.md)。
+2026-10-09（America/Los_Angeles）。用户要求先审查新增 decision/docs 对正在实现内容的影响，再继续推进。当前状态唯一入口为 [System 项目页](../../archive/system.md)，任务定义见 [System 计划](../../../plans/archive/system.md)。
 
 ## 影响审查
 

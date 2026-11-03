@@ -1,6 +1,6 @@
 # System：独立内核物理内存映射
 
-2026-10-09（America/Los_Angeles），`system/M04/T05` 的完整 RAM 前置实现。当前状态见 [System 项目页](../../projects/system.md)，验收范围见 [System 计划](../../../plans/system.md)。软件 PASS；新镜像实机 NOT RUN；完整 RAM 分配仍未实现，任务保持 IN PROGRESS / QUALIFIED。
+2026-10-09（America/Los_Angeles），`system/M04/T05` 的完整 RAM 前置实现。当前状态见 [System 项目页](../../archive/system.md)，验收范围见 [System 计划](../../../plans/archive/system.md)。软件 PASS；新镜像实机 NOT RUN；完整 RAM 分配仍未实现，任务保持 IN PROGRESS / QUALIFIED。
 
 ## 实现与范围
 

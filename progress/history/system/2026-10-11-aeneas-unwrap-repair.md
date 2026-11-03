@@ -51,4 +51,4 @@ V05/T00 原 COMPLETE/PASS 来自允许另一后端 UNSUPPORTED 的历史局部�
 
 仍为 V00–V05 六个独立里程碑、31 项形式化任务；不重编号，不复用历史 V00/T06–T26，不改变 M 功能或应用目标。七项共同义务不能因两个后端各证一次而称为14种性质，四类源码变异与模型/runner 测试分别计数。没有固件、QEMU 或 Pi 5 新验收。
 
-最终 system 源冻结后，既有 wait required 门重跑为 `REQUIRED_TARGETS_VERIFIED`，单目标为 `VERIFIED_SCOPED_REFINEMENT`：13 项关键义务、36 个定理通过。新收据 `artifacts/formal/runs/20261012T042511Z-8a41a15b/receipt.json` 的 SHA-256 为 `b7531535b807edd0f05e94ca07d9a38cc1de679447c164021cd98a4f3709fecb`。旧 `20261012T034218Z-586179b9` 收据保留原输入范围；新引用实验、工具修复或比较负例不计入 wait required 覆盖。最终状态统一维护在 [项目页](../../projects/system.md)，规划/后端维护门见 [System 计划](../../../plans/system.md)。
+最终 system 源冻结后，既有 wait required 门重跑为 `REQUIRED_TARGETS_VERIFIED`，单目标为 `VERIFIED_SCOPED_REFINEMENT`：13 项关键义务、36 个定理通过。新收据 `artifacts/formal/runs/20261012T042511Z-8a41a15b/receipt.json` 的 SHA-256 为 `b7531535b807edd0f05e94ca07d9a38cc1de679447c164021cd98a4f3709fecb`。旧 `20261012T034218Z-586179b9` 收据保留原输入范围；新引用实验、工具修复或比较负例不计入 wait required 覆盖。最终状态统一维护在 [项目页](../../archive/system.md)，规划/后端维护门见 [System 计划](../../../plans/archive/system.md)。

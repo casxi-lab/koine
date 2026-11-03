@@ -1,6 +1,6 @@
 # 原生 CRT、静态 TLS 与 C 程序实机验证
 
-日期：2026-10-11（America/Los_Angeles）。system 本地提交 `23714d02a88f34addc157b4a82b0ad51c917bc68`，分支 `feat/runtime-foundations`。这是 system/M07/T01 的初始线程子范围，完整任务仍为 IN PROGRESS / QUALIFIED；没有合并、推送或更新 Linear。整体实施顺序继续按 [System 计划](../../../plans/system.md#当前推进顺序)，当前状态见 [项目页](../../projects/system.md)。
+日期：2026-10-11（America/Los_Angeles）。system 本地提交 `23714d02a88f34addc157b4a82b0ad51c917bc68`，分支 `feat/runtime-foundations`。这是 system/M07/T01 的初始线程子范围，完整任务仍为 IN PROGRESS / QUALIFIED；没有合并、推送或更新 Linear。整体实施顺序继续按 [System 计划](../../../plans/archive/system.md#当前推进顺序)，当前状态见 [项目页](../../archive/system.md)。
 
 ## 实现范围
 

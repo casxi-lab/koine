@@ -21,13 +21,13 @@
 ## 改写
 
 - 新增 [任务边界与防扩张规则](../../../docs/governance/task-scoping.md)（TS-01–TS-19）与 [开工记录模板](../../../templates/task-start.md)。
-- [System 计划](../../../plans/system.md) 的任务表统一为六列。226 项任务中：
+- [System 计划](../../../plans/archive/system.md) 的任务表统一为六列。226 项任务中：
   - 39 项已结案，保留原文；
   - 65 项为完整任务行（S 8、M 54、L 3）；
   - 122 项为纲要。
 - 拆分新增 59 个编号，对照见 [编号迁移](../../../plans/id-migration.md#2026-11-01-任务边界改写)。任务没有跨里程碑移动，也没有新增里程碑。
 - 计划新增“任务规则”和单一的“推进队列”（活动位 3 个）。旧的排序与收敛说明原文移入 [计划归档](2026-11-01-plan-archive.md)。
-- [System 状态](../../projects/system.md) 改为短行，旧页原文移入 [状态页归档](2026-11-01-status-archive.md)。
+- [System 状态](../../archive/system.md) 改为短行，旧页原文移入 [状态页归档](2026-11-01-status-archive.md)。
   - 受 ADR-0013 决策 6 暂停的 5 项任务记为 BLOCKED（含承接 M07/T00 矩阵选择的 M10/T05）。
   - 依赖未全部 COMPLETE 或不在活动位的已开工任务也记为 BLOCKED，并写明解除条件。
   - 新增“待负责人决定”与“发现登记”两节。

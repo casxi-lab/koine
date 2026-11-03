@@ -7,27 +7,33 @@
 | Initiative | casxi | 聚合最终目标与 Projects；不建立 Initiative Milestone | 产品目录与 Linear 登记 |
 | 产品能力 | CAP-01–23 | 用户可获得的最终能力，不等同于项目或仓库 | [能力目录](../product/capabilities.md) |
 | 跨项目阶段 | R00–R06 | 首版整机成果，由多个项目共同达成 | [路线图](../../plans/roadmap.md)，状态在 [进度总览](../../progress/README.md) |
-| Project | `system`；显示名 `casxi · System` | 持续交付领域，工作真正开始时建立 | [仓库责任](repositories.md)、`plans/<project>.md` |
-| Milestone | `system/M05`、`system/V00`；CAS 自 0.5 起为 `cas/0.5/F00` / `cas/0.5/V00`，0.4 及以前的 `cas/F10` / `cas/P04` 已归档 | 该 Project 内可独立验收的成果 | 对应项目计划，状态在 `progress/projects/<project>.md` |
-| Task | `system/M05/T05`、`system/V00/T03`；CAS 为 `cas/0.5/F00/T00` / `cas/0.5/V00/T03`，归档编号如 `cas/F10/T00` | 有明确输出、依赖和完成条件的执行单元 | 同一项目计划的任务表，状态在同一项目页 |
+| Project | `krepi`，显示名 `casξ · krepi`；`cas`，显示名 `casxi · CAS`；`system`（`casxi · System`）已于 2026-11-03 冻结归档 | 持续交付领域，工作真正开始时建立 | [仓库责任](repositories.md)、`plans/<project>.md` |
+| Milestone | krepi 为 `krepi/0.1/F00` / `krepi/0.1/V00`；CAS 自 0.5 起为 `cas/0.5/F00` / `cas/0.5/V00`；归档编号 `system/M05`、`system/V00` 与 CAS 0.4 及以前的 `cas/F10` / `cas/P04` 只用于引用历史 | 该 Project 内可独立验收的成果 | 阶段计划 `plans/<project>-<阶段>.md`，状态在 `progress/projects/<project>-<阶段>.md` |
+| Task | krepi 为 `krepi/0.1/F00/T02` / `krepi/0.1/V00/T05`；CAS 为 `cas/0.5/F00/T00` / `cas/0.5/V00/T03`；归档编号如 `system/M05/T05`、`cas/F10/T00` | 有明确输出、依赖和完成条件的执行单元 | 同一阶段计划的任务表，状态在同一阶段状态页 |
 | 验收门 | PY、PF-C/PF-R/PF-K、MK-01–04、PERF-01–03、KFV-01–06 | 可复用技术准则；不额外承担任务状态 | 对应架构契约 |
 | 历史证据 | 日期、提交、收据路径/摘要 | 某一次尝试的实际结果与限制 | `progress/history/`；原始输出在实现仓库 |
 
-Git 仓库继续使用 `casxi-system` 等名称；Project 显示名使用「casxi · 功能名称」。目录、包名、Project、CAP 和 R 阶段不强制一一对应。System 功能里程碑从 M00、独立验证里程碑从 V00 分别编号；CAS 保持一个 Project、一个实现仓库，不新建多个软件产品。自 0.5 起 CAS 里程碑按版本阶段编号，形式为 `cas/<阶段>/<主线><序号>`，功能 F、形式化验证 V、性能 P 在每个阶段各自从 00 编号；阶段的唯一任务定义与状态分别在 `plans/cas-<阶段>.md` 与 `progress/projects/cas-<阶段>.md`，规则见 [CAS 交付计划](../../plans/cas.md)。0.1–0.4 的 F/P 编号及其 [功能计划](../../plans/archive/cas-features.md)/[功能状态](../../progress/archive/cas-features.md) 与 [性能计划](../../plans/archive/cas-performance.md)/[性能状态](../../progress/archive/cas-performance.md) 已归档。每个 Milestone 内 Task 从 T00 编号；正文使用完整项目前缀。版本见 [版本计划](../../plans/cas-versions.md)。
+产品名、仓库名与 Project 的对应见 [仓库地图](repositories.md#产品名)；目录、包名、Project、CAP 和 R 阶段不强制一一对应。CAS 保持一个 Project，不新建多个软件产品；迁入 kalyx 之前在 `erthoaers/casxi-cas` 开发（[ADR-0017](../decisions/0017-krepi-refoundation.md)）。
+
+krepi 与 CAS（自 0.5 起）按版本阶段编号，两者规则相同：
+
+- **里程碑**写作 `<项目>/<阶段>/<主线><序号>`，阶段取 minor 版本，主线 F 为功能、V 为形式化验证、P 为性能，每个阶段各自从 00 编号；**任务**写作 `<项目>/<阶段>/<主线><序号>/T<序号>`，每个里程碑内从 T00 编号。正文使用完整项目前缀。
+- **文件**：阶段的唯一任务定义在 `plans/<项目>-<阶段>.md`，状态在 `progress/projects/<项目>-<阶段>.md`；项目总则见 [krepi 交付计划](../../plans/krepi.md) 与 [CAS 交付计划](../../plans/cas.md)。krepi 后续阶段的范围写在 [目标全集](../../plans/krepi-target-scope.md)，不分配编号，阶段开始时实例化；CAS 的版本见 [版本计划](../../plans/cas-versions.md)。
+- **依赖与编号**：依赖只指向同一阶段或更早阶段，功能与形式化验证任务不依赖性能任务；未完成的工作到下一阶段另建里程碑，不改原编号；编号不复用。
+
+归档编号只用于引用历史：System 的 system/M00–M20、system/V00–V09（226 个任务行）于 2026-11-03 冻结在 [System 计划归档](../../plans/archive/system.md) 与 [System 状态归档](../../progress/archive/system.md)，去向见 [krepi 旧编号对照](../../plans/krepi-id-migration.md)；CAS 0.1–0.4 的 F/P 编号及其 [功能计划](../../plans/archive/cas-features.md)/[功能状态](../../progress/archive/cas-features.md) 与 [性能计划](../../plans/archive/cas-performance.md)/[性能状态](../../progress/archive/cas-performance.md) 已归档。
 
 ## 编号与变更
 
-Milestone 显示名为 `M05 · 用户态与微内核机制`，Task 标题以 `M05/T05 · 通知与可靠等待` 开头；Linear Issue 标识与本地 Task ID 分开登记，不伪造 ERT 编号。一个 Task 可经历多次提交和验证，不把每次测试执行变成 Task。
+阶段里程碑的显示名带阶段，例如 krepi 的 `0.1/F00 · 仓库与工程基座`、CAS 的 `0.5/F00 · 公开接口的可扩展化与一致性清理`，任务标题相应以 `0.1/F00/T02`、`0.5/F00/T02` 开头；编号中的阶段标明里程碑所属的版本阶段，各阶段的计数器分别维护。归档编号的显示名沿用原写法，例如 `M05 · 用户态与微内核机制`、`F10 · 单变量微积分基础`、`P04 · 根算法受控优化`。Linear Issue 标识与本地 Task ID 分开登记，不伪造 ERT 编号；krepi 编号尚未登记到 Linear，恢复同步还是停用待 [OD-K05](../../progress/projects/krepi-0.1.md#待负责人决定)，决定前不向 Linear 写入 krepi 编号。一个 Task 可经历多次提交和验证，不把每次测试执行变成 Task。
 
-形式化验证采用独立编号序列 `system/V00`、`system/V01`……，与 M 功能路线并行；首批 V00–V04 分别管理五个证明范围，每个里程碑内 Task 从 T00 编号并独立验收。V 不表示排在 M 序列之后，跨线只引用真实需要的具体任务。随着 System 进展，先推进或补充已有范围的 V 任务；新的独立证明范围按后续 V 编号新增，不能把 V00–V04 当作固定上限。新增项必须具备明确成果、依赖、关闭条件和功能对应关系，计划/项目状态同步更新，已验范围和证据保持。规则见 [滚动扩展](../../plans/system.md#随-system-进展滚动扩展)，旧编排见 [编号迁移](../../plans/id-migration.md#内核形式化独立里程碑)。
-
-CAS 显示名带阶段，例如 `0.5/F00 · 公开接口的可扩展化与一致性清理`，任务标题相应使用 `0.5/F00/T02`；编号中的阶段标明里程碑所属的版本阶段，各阶段的计数器分别维护。归档编号的显示名沿用原写法，例如 `F10 · 单变量微积分基础`、`P04 · 根算法受控优化`。
+形式化验证是每个阶段的 V 主线，例如 `krepi/0.1/V00`，与同阶段的 F 主线并行，每个里程碑内 Task 从 T00 编号并独立验收。V 不表示排在 F 之后，跨线只引用真实需要的具体任务。krepi 新增的内核入口在同一阶段有对应的 V 任务，或在组件契约中登记为 OPEN；后续阶段的证明范围写在 [目标全集](../../plans/krepi-target-scope.md)，阶段开始时实例化为 V 里程碑。归档的 system/V00–V09 及其 [滚动扩展](../../plans/archive/system.md#随-system-进展滚动扩展) 规则只用于阅读历史，旧编排见 [编号迁移](../../plans/id-migration.md#内核形式化独立里程碑)。
 
 新增编号取所属前缀范围内下一个未使用值；不因排序或插入工作重复编号。编号不表示串行日期，依赖在计划中明确。跨领域联合任务由一方负责集成，其余项目交付各自成果并被引用，避免两边同时维护同一完成状态。
 
-改变交付范围时先修改计划和依赖，再迁移状态/证据入口，并记录旧新映射及尚未完成的责任。已结案成果、历史编号、提交和原始收据不改写；新要求另建任务，不把旧 PASS 扩大。2026-10-09 的一次性重排见 [迁移对照](../../plans/id-migration.md)；以后不得把这些旧编号分配给无关工作。唯一例外是 2026-10-11 改为 V00–V04 的原 system/M15–M19：按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 重新分配给功能里程碑；2026-10-31 之前的记录中，这些编号一律指已改为 V00–V04 的旧范围，见 [迁移对照](../../plans/id-migration.md#2026-10-31-计划缺口补充)。CAS 2026-10-10 的完整 F/P 迁移另见 [CAS 对照](../../plans/cas-id-migration.md)，历史版本也映射但不改写原制品身份；2026-10-13 起 CAS 按阶段重新编号，见 [按阶段重新编号](../../plans/cas-id-migration.md#2026-10-13-按阶段重新编号)。
+改变交付范围时先修改计划和依赖，再迁移状态/证据入口，并记录旧新映射及尚未完成的责任。已结案成果、历史编号、提交和原始收据不改写；新要求另建任务，不把旧 PASS 扩大。2026-10-09 的一次性重排见 [迁移对照](../../plans/id-migration.md)；以后不得把这些旧编号分配给无关工作。唯一例外是 2026-10-11 改为 V00–V04 的原 system/M15–M19：按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 重新分配给功能里程碑；2026-10-31 之前的记录中，这些编号一律指已改为 V00–V04 的旧范围，见 [迁移对照](../../plans/id-migration.md#2026-10-31-计划缺口补充)。CAS 2026-10-10 的完整 F/P 迁移另见 [CAS 对照](../../plans/cas-id-migration.md)，历史版本也映射但不改写原制品身份；2026-10-13 起 CAS 按阶段重新编号，见 [按阶段重新编号](../../plans/cas-id-migration.md#2026-10-13-按阶段重新编号)。2026-11-03 System 计划整体冻结，项目重新立项为 krepi（[ADR-0017](../decisions/0017-krepi-refoundation.md)）：旧 system/… 编号的去向见 [krepi 旧编号对照](../../plans/krepi-id-migration.md)，这些编号不分配给 krepi 或其他新工作。
 
-system/M00–M03 是已有结案里程碑，本次不追造 Task 成绩。其他未列入当前任务状态表的计划任务统一为 PLANNED / NOT RUN；开始执行后才增加其状态行和证据。不得为未来工作预建空历史记录。
+System 状态归档保留冻结时的状态值，不再更新；其中 system/M00–M03 是结案里程碑，没有追造 Task 成绩。当前阶段计划中未列入状态表的任务统一为 PLANNED / NOT RUN；开始执行后才增加其状态行和证据。不得为未来工作预建空历史记录。
 
 ## 工作状态与验证结果
 
@@ -38,13 +44,13 @@ system/M00–M03 是已有结案里程碑，本次不追造 Task 成绩。其他
 
 状态列只放单个标准值，限定范围单列说明。CAS 性能有限实验完成但未通过采用条件时，Task 可以是 COMPLETE / FAILED；这表示实验已结束，不表示候选获准。历史失败不得为满足表格约束改成 PASS。功能交付 COMPLETE 仍需在其声明范围内通过；版本发布、性能采用和设备资格分别记录。QUALIFIED 必须列出通过条件和未覆盖项。聚合的 QUALIFIED 可表示已验部分与未验部分并存，不能用来掩盖必须修复的失败。
 
-主机测试、交叉构建、通用模拟、真机、真实 GUI、PCB 规则、电气与装配分别记录；一种通过不替代另一种。Milestone 按计划中该节的退出条件关闭（通常为其 Task 全部 COMPLETE），Milestone 通过不自动关闭 Project、R 阶段或 CAP。既有 system/M01 的 COMPLETE / QUALIFIED 保留历史范围，宿主时间模式失败仍记录，不能推定根因已解决。
+主机测试、交叉构建、通用模拟、真机、真实 GUI、PCB 规则、电气与装配分别记录；一种通过不替代另一种。Milestone 按计划中该节的退出条件关闭（通常为其 Task 全部 COMPLETE），Milestone 通过不自动关闭 Project、R 阶段或 CAP；krepi 里程碑的退出门写明它关闭的需求编号（CAP、IF、DR），见 [krepi 护栏](../../plans/krepi.md#护栏)。既有 system/M01 的 COMPLETE / QUALIFIED 保留历史范围，宿主时间模式失败仍记录，不能推定根因已解决。
 
 ## 功能与证明联合验收
 
-新增或变化的内核行为遵循 [证明驱动开发规范](proof-development.md) 与 [提案模板](../../templates/feature-proposal.md)。每项提案从需求映射到实际入口、required 目标、义务和依赖；实现侧机器可读登记是证明执行的权威输入。M 与 V 独立编号、分别记录状态并分别关闭：M 任务按自身完成判据关闭，“正式功能准入”是交叉门表指定的 V 任务给出的独立标记，见 [任务边界规则 TS-13](task-scoping.md#范围归属)。实验可运行但不标记正式准入；既有 M 历史结果不追认已证明，也不因新规范重写当时记录。
+krepi 的规格、证明、模型与文档按 casxi-cas 的方式组织，见 [形式化验证的组织](../../plans/krepi.md#形式化验证的组织)。新增或变化的内核行为先在组件的 `requirements.md` 与 `contract.md` 登记入口、错误码与 OPEN 义务，V 任务据此写出 Lean 规格；证明目标登记在 krepi 的 `verification/targets.json`，其 `feature` 字段关联功能文档，无证明的生产函数登记在 `verification/legacy.json`，这些机器可读登记是证明执行的权威输入。F 与 V 分别记录状态并分别关闭：F 任务按自身完成判据关闭，规格、证明与门由 V 任务交付，见 [任务边界规则 TS-13](task-scoping.md#范围归属)。实验可运行但不计为证明；旧树的测试、证明与实机收据不计为 krepi 的证据，也不因新规范重写当时记录。
 
-V06 专门验收开发流程与功能准入基础设施，不替代 V00–V05 的技术证明；新证明范围按后续 V 编号滚动新增（已用编号见 [V 系列](../../plans/system.md#形式化验证里程碑序列)）。已关闭里程碑写下的持续性规则改为 [触发检查](proof-development.md#触发检查)，条件出现时新建任务行，不挂在任何既有任务名下。缺契约、依赖未闭合、收据失效或未证明行为必须保持 OPEN/未验；本地门、干净环境、真实 CI 与远端保护分别记录。
+归档计划的功能证明准入（system/V06）与交叉门表只用于阅读旧记录；krepi 的入口提案就是组件 `requirements.md` 与 `contract.md` 中的登记（[条文对应](../../plans/krepi.md#任务行与执行)）。持续性规则按 [触发检查](proof-development.md#触发检查) 的方式处理（TS-16）：条件出现时新建任务行，不挂在任何既有任务名下。缺契约、依赖未闭合、收据失效或未证明行为必须保持 OPEN/未验；本地门、干净环境、真实 CI 与远端保护分别记录。
 
 ## 一次工作的记录流程
 

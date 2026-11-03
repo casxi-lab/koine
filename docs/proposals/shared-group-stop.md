@@ -32,4 +32,4 @@ system 的 `verification/group-stop/obligations.json` 将上述依赖分解为�
 
 适用普通验证包括实际方法的线程状态/竞争/拒绝回归、全部 Rust library、目标构建、协议反例、原生 QEMU 1/2/4 核 single/multi TCG 故障/取消、普通共享线程退出与既有停止/回收回归。QEMU 必须保留缺少确认时拒绝回收及回收后 timer/idle/UART 检查。Pi 5、最坏时间界和弱内存证明独立列界，不从 QEMU 推定。
 
-发现生产错误按契约修复；工具错误在工具边界修复。原始日志属于 system `artifacts/`；当前状态见 [System 项目页](../../progress/projects/system.md)。
+发现生产错误按契约修复；工具错误在工具边界修复。原始日志属于 system `artifacts/`；当前状态见 [System 项目页](../../progress/archive/system.md)。

@@ -1,6 +1,6 @@
 # 同步预算转借与 T08 单核验收
 
-日期：2026-10-10（America/Los_Angeles）。任务：`system/M05/T08`，对应研究执行切片 2；实现提交 `78952a2ca0a56822a52189f2e2de4072a043b4df`，基于已合并并推送的 `main@4d9ac9f535c0465b21d1a9053061c6151aa95475`。任务定义见 [System 计划](../../../plans/system.md)，当前状态见 [System 项目](../../projects/system.md)，前置发布记录见 [T05 合并](2026-10-10-wait-integration.md)。
+日期：2026-10-10（America/Los_Angeles）。任务：`system/M05/T08`，对应研究执行切片 2；实现提交 `78952a2ca0a56822a52189f2e2de4072a043b4df`，基于已合并并推送的 `main@4d9ac9f535c0465b21d1a9053061c6151aa95475`。任务定义见 [System 计划](../../../plans/archive/system.md)，当前状态见 [System 项目](../../archive/system.md)，前置发布记录见 [T05 合并](2026-10-10-wait-integration.md)。
 
 ## 实现范围
 
@@ -54,6 +54,6 @@
 
 `system/M05/T08` 记为 COMPLETE / PASS，限单核同步服务软件门；M05 整体仍 IN PROGRESS。SMP 发布/锁序、跨核唯一执行者和总额度、每核额度包对照、异步 Job 记账与真实应用性能仍须分别实现和验证，E02 未整体关闭。
 
-按[执行切片](../../../plans/system.md#研究吸收后的执行切片)进入 `system/M05/T06` 的 copy/move 权限转授、衰减、失败原子回滚、撤权排空及每主体/控制 IPC 容量；T07 的共享缓冲继续依赖 T06。M08 的跨核同步/调度门与真实运行时门保留原依赖。
+按[执行切片](../../../plans/archive/system.md#研究吸收后的执行切片)进入 `system/M05/T06` 的 copy/move 权限转授、衰减、失败原子回滚、撤权排空及每主体/控制 IPC 容量；T07 的共享缓冲继续依赖 T06。M08 的跨核同步/调度门与真实运行时门保留原依赖。
 
 T05 已合并并推送：system main 为 `4d9ac9f535c0465b21d1a9053061c6151aa95475`，build main 的发布补记为 `1d30d6c4950723ec4e4f0250aedcefd018c0a08f`。本次 T08 提交及协调记录保留在 `feat/synchronous-budget` / `docs/system-synchronous-budget`，尚未推送或合入 main。未同步 Linear，未操作 SD 或串口；Pi 5 新镜像实机 NOT RUN，旧 BAR/SYSINFO 安装和 GPIO 独立冻结包保持各自验收身份。

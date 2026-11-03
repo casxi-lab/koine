@@ -1,6 +1,6 @@
 # GNU libc 桩处置
 
-日期：2026-10-13（America/Los_Angeles）。接续[Rust 标准库 unix 条件处置](2026-10-13-rust-unix-conditions.md)，处理 M07/T00 中[glibc 原生配置交接](2026-10-13-glibc-native-configuration.md)遗留的"359 个 ENOSYS 桩逐项处置"。保持[本阶段目标](../../../plans/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
+日期：2026-10-13（America/Los_Angeles）。接续[Rust 标准库 unix 条件处置](2026-10-13-rust-unix-conditions.md)，处理 M07/T00 中[glibc 原生配置交接](2026-10-13-glibc-native-configuration.md)遗留的"359 个 ENOSYS 桩逐项处置"。保持[本阶段目标](../../../plans/archive/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
 
 ## 本批关闭的接口问题
 

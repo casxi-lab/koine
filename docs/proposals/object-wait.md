@@ -5,7 +5,7 @@
 - 实现仓库：casxi-system；证明主线：Lean 4 + Charon/Aeneas。
 - 执行责任：system/V00/T03、system/V05/T02 和 system/V06/T03；身份/等待切片为 system/V00/T04 提供证据，但不代替其完整权限衰减义务。
 - 支持范围：64 位提取配置，任意可表示 P/T 容量（含零），合法 Rust 独占访问下的串行事务；固定工具与实际输入身份记录在 system 收据。
-- 流程依据：[功能证明开发规范](../governance/proof-development.md)。实际状态只读 [System 项目页](../../progress/projects/system.md)，任务关闭标准只读 [System 计划](../../plans/system.md)。
+- 流程依据：[功能证明开发规范](../governance/proof-development.md)。实际状态只读 [System 项目页](../../progress/archive/system.md)，任务关闭标准只读 [System 计划](../../plans/archive/system.md)。
 
 ## 用户可观察的需求
 
@@ -49,4 +49,4 @@ REF-01–07 引用操作以 `thread-references` 目标进入 required 门，定�
 
 ## 结果与后续维护
 
-本提案不是预先填写的 PASS。证明、门控、审查及普通回归的实际结果由 [System 项目页](../../progress/projects/system.md) 及其证据索引维护。之后修改这些入口、契约、生成配置或库模型时，需求—义务—依赖记录和新证明收据共同更新；未完成范围不能通过删除需求或放大 TCB 关闭。
+本提案不是预先填写的 PASS。证明、门控、审查及普通回归的实际结果由 [System 项目页](../../progress/archive/system.md) 及其证据索引维护。之后修改这些入口、契约、生成配置或库模型时，需求—义务—依赖记录和新证明收据共同更新；未完成范围不能通过删除需求或放大 TCB 关闭。

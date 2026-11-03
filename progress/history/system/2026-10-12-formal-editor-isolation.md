@@ -1,6 +1,6 @@
 # Lean 编辑器隔离与工具复核修复
 
-日期：2026-10-12（America/Los_Angeles）。本记录补充 [批准后推进](2026-10-12-formal-continuation.md) 中的工具工程工作，归属既有 `system/V00/T02`。当前任务状态仅见 [System 项目页](../../projects/system.md)，关闭条件仍按 [System 计划](../../../plans/system.md)；本记录不新增里程碑或扩大既有验收范围。
+日期：2026-10-12（America/Los_Angeles）。本记录补充 [批准后推进](2026-10-12-formal-continuation.md) 中的工具工程工作，归属既有 `system/V00/T02`。当前任务状态仅见 [System 项目页](../../archive/system.md)，关闭条件仍按 [System 计划](../../../plans/archive/system.md)；本记录不新增里程碑或扩大既有验收范围。
 
 ## 候选与改动边界
 

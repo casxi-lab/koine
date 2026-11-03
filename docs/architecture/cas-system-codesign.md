@@ -1,6 +1,6 @@
 # CAS 与系统组件协同设计
 
-本文件将 CAS 工作负载转成内核、标准库、系统服务、UI 和整机的共同设计要求，接入既有 [路线图](../../plans/roadmap.md)、[System 工作包](../../plans/system.md) 与 [性能门](microkernel.md)。这里定义计划和验收方法，实际状态只在 [System 项目记录](../../progress/projects/system.md) 维护；设计参考不构成本项目的性能证据。
+本文件将 CAS 工作负载转成内核、标准库、系统服务、UI 和整机的共同设计要求，接入既有 [路线图](../../plans/roadmap.md)、[System 工作包](../../plans/archive/system.md) 与 [性能门](microkernel.md)。这里定义计划和验收方法，实际状态只在 [System 项目记录](../../progress/archive/system.md) 维护；设计参考不构成本项目的性能证据。
 
 `casxi-cas` 按普通 Rust `std` 库和程序开发，主机数学验证可以独立推进。内核提供受保护的线程、页、等待、通信和资源计量；CAS 负责表达式、算法和数学语义；EL0 作业服务协调资源、生命周期与结果提交。Rust/C/C++ 标准库适配由 system 统一承担，遵循 [ADR-0007](../decisions/0007-userspace-standard-libraries.md)；多核与真实应用并行遵循 [ADR-0006](../decisions/0006-required-multicore-parallelism.md)。
 
@@ -71,7 +71,7 @@ casxi-cas 的机器浮点路径（cas/0.5/F06）以 IEEE 754 binary64 为模型�
 9. **并行确定性**：作业授予的 worker 数可以变化；CAS 保证归约次序与 worker 数无关，System 不得改变 worker 线程的浮点环境。上文“FMA/并行归约改变结果时必须通过所声明的数学准则”对其他数值路径仍然适用；CAS 的 binary64 路径更严格：不做隐式合并，归约次序固定，结果逐位一致。
 10. **形式化联系**：CAS 的精化证明把原语的行为作为假设，而不是公理；在可检查的连接定理建立之前（[CAS 形式化验证契约](cas-formal-verification.md)），第 1–5 项是该假设在 System 一侧的前提，属于 cas/0.5/V07 的可信项；System 的 system/V02/T02（上下文对应，含 FP/SIMD 布局与 FPCR/FPSR 保存连接）是将来建立这一联系的自然位置；用户边界另归 system/V02/T11、system/V02/T12。
 
-System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项；验收位置以 [System 计划](../../plans/system.md) 中标注“IF-21 第 N 项”的任务为准，第 10 项的连接位置为 system/V02/T02。实际适配与测试仍按 [接口变更流程](interfaces.md#接口变更流程) 提交，写入验收条件本身不构成验收结果。
+System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项；验收位置以 [System 计划](../../plans/archive/system.md) 中标注“IF-21 第 N 项”的任务为准，第 10 项的连接位置为 system/V02/T02。实际适配与测试仍按 [接口变更流程](interfaces.md#接口变更流程) 提交，写入验收条件本身不构成验收结果。
 
 ### 高频调用模块的汇编优化
 
@@ -121,7 +121,7 @@ R02 先在 CAS 仓库建立可复现输入、数学参考答案/误差准则与�
 
 ## 交付入口
 
-组件启动顺序见 [路线图](../../plans/roadmap.md)，系统任务与依赖见 [System 计划](../../plans/system.md)。R02 主机真实负载/参考实现可独立推进；系统实现从资源作用域、可靠等待和并发所有权开始满足本文契约。设计或微基准通过不代替真实 CAS、跨核及整机性能验收。
+组件启动顺序见 [路线图](../../plans/roadmap.md)，系统任务与依赖见 [System 计划](../../plans/archive/system.md)。R02 主机真实负载/参考实现可独立推进；系统实现从资源作用域、可靠等待和并发所有权开始满足本文契约。设计或微基准通过不代替真实 CAS、跨核及整机性能验收。
 
 ## 研究依据
 
