@@ -4,9 +4,9 @@
 
 | 用途 | 本地路径 | 分支与核对基线 |
 | --- | --- | --- |
-| krepi 重新立项协调 | 远端分支 `docs/krepi-refoundation`（2026-11-03 云端会话，不在项目组存储盘） | 从 `main@58fe415` 建立；见 [重新立项记录](history/krepi/2026-11-03-refoundation.md)，续作核对实时 Git |
-| krepi、kosmo、kalyx 初始提交 | casxi-build 临时分支 `staging/krepi`、`staging/kosmo`、`staging/kalyx` | 分别为 `ac5b5f0`、`f123dcd`、`772b04f`，各是对应仓库 `main` 的第一个提交；在 `casxi-lab` 建库后原样推为各自的 `main`，再删除临时分支；推送状态以 [krepi 0.1 状态](projects/krepi-0.1.md) 为准 |
-| casxi-system 冻结说明 | casxi-system 远端分支 `chore/legacy-freeze` | `100230f`，casxi-system PR #56；注释标签 `legacy/2026-11-03` 指向 `main@ec8305c`，需在本地 checkout 创建并推送；合并与标签推送情况见 [重新立项记录](history/krepi/2026-11-03-refoundation.md) |
+| krepi 重新立项协调 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-build/krepi-f00-t00-close` | `docs/krepi-f00-t00-close`，从 `main@115108a`（PR #162 合入 `docs/krepi-refoundation`）建立；见 [关闭记录](history/krepi/2026-11-03-f00-t00-close.md)，续作核对实时 Git |
+| krepi、kosmo、kalyx 主 checkout | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/krepi`、`/Users/erthoaers/Documents/Repository/projects/calculator/repos/kosmo`、`/Users/erthoaers/Documents/Repository/projects/calculator/repos/kalyx` | 均为 `main`，远端在 `casxi-lab`，HEAD 分别为初始提交 `ac5b5f0`、`f123dcd`、`772b04f`；已设 `core.hooksPath=.githooks`；续作核对实时 Git |
+| casxi-system 冻结说明 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-system` | `main@b832507`，PR #56 已合并（`chore/legacy-freeze@100230f`）；注释标签 `legacy/2026-11-03`（标签对象 `c64de41`）指向 `ec8305c`，已推送；见 [关闭记录](history/krepi/2026-11-03-f00-t00-close.md) |
 | CAS 重写、集合值与机器浮点续作 | `/Volumes/Repository/projects/calculator/worktrees/casxi-cas/formal-rewrite-admission`、`/Volumes/Repository/projects/calculator/worktrees/casxi-cas/typed-release-preparation`、`/Volumes/Repository/projects/calculator/worktrees/casxi-cas/matrix-release-preparation` | 重写合并树、类型化表和矩阵候选分别见[合并与续作记录](history/cas/2026-11-03-rewrite-admission-and-typed-boundary.md)。 |
 | CAS 0.5 集合与浮点联合验证 | `/Volumes/Repository/projects/calculator/worktrees/casxi-cas/typed-tables-successor`、`/Volumes/Repository/projects/calculator/worktrees/casxi-cas/binary64-spectral`、`/Volumes/Repository/projects/calculator/worktrees/casxi-cas/binary64-total-release` | 依次对应列/表与完整值相等性、标量与矩阵、区间与双双精度。进入工作树后按[续作记录](history/cas/2026-11-02-foundation-continuation.md)中的 Git 树和回执核对。 |
 | CAS 对应协调记录 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-build/cas-foundation-next` | `docs/cas-foundation-next`；从远端 `main@25849b4` 建立，见 [记录](history/cas/2026-10-27-f04-f06-next.md) |

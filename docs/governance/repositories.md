@@ -1,6 +1,6 @@
 # 仓库地图与测试归属
 
-`Calculator/` 是多个独立 Git 仓库的父目录。已建立的仓库为 `casxi-build`、`erthoaers/casxi-system`（2026-11-03 冻结）和 `erthoaers/casxi-cas`。2026-11-03 负责人决定在 GitHub 组织 `casxi-lab` 下初始化 krepi、kosmo、kalyx 三个仓库（[ADR-0017](../decisions/0017-krepi-refoundation.md)）；三个仓库的初始内容在本地准备，远程仓库与推送的状态以 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) 为准。其他实现仓库在对应工作实际启动时建立，不提前建立占位仓库。kosmo 与 kalyx 在各自的工作开始之前建立，是负责人对这条规则作出的例外，只限这两个仓库。
+`Calculator/` 是多个独立 Git 仓库的父目录。已建立的仓库为 `casxi-build`、`erthoaers/casxi-system`（2026-11-03 冻结）、`erthoaers/casxi-cas`，以及 GitHub 组织 `casxi-lab` 下的 krepi、kosmo、kalyx。后三个由负责人于 2026-11-03 决定初始化（[ADR-0017](../decisions/0017-krepi-refoundation.md)），同日建立并推送初始提交（[关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md)），此后的状态以 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) 为准。其他实现仓库在对应工作实际启动时建立，不提前建立占位仓库。kosmo 与 kalyx 在各自的工作开始之前建立，是负责人对这条规则作出的例外，只限这两个仓库。
 
 组织决定见 [ADR-0001](../decisions/0001-multi-repository.md)，ADR-0017 把多仓组织扩展到 `casxi-lab`；跨仓库实际消费遵循 [版本锁定规则](submodules.md)。
 
@@ -23,11 +23,11 @@
 | 仓库 | 职责 | 本仓测试/验证 | 创建触发点 | 创建状态 |
 | --- | --- | --- | --- | --- |
 | `casxi-build` | 整体施工图、接口协调、阶段计划、进度与版本引用 | 文档链接、状态一致性、提交钩子 | 规划初始化 | 已建立，本地 |
-| `casxi-lab/krepi` | ARM64 启动、内核/BSP、EL0 驱动与服务、syscall/SDK、用户态运行时平台适配与系统集成；固件和电脑端集成入口；内核的规格、证明与发布声明 | 启动/异常/隔离/驱动、协议/生命周期、应用集成与系统性能；`verification/` 下的 Lean 规格、Charon/Aeneas 精化证明、目标登记与收据 | 2026-11-03 重新立项（ADR-0017） | 初始内容在本地准备；远程与提交见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
-| `erthoaers/casxi-system` | 冻结的 System 原型树；注释标签 `legacy/2026-11-03`（main@ec8305c）是向 krepi 搬运代码的来源 | 不再接受改动；旧树的测试、证明与实机收据只说明旧树，不计为 krepi 的证据 | R01 开始 | 已冻结；标签与冻结说明的执行情况见 [重新立项记录](../../progress/history/krepi/2026-11-03-refoundation.md) |
+| `casxi-lab/krepi` | ARM64 启动、内核/BSP、EL0 驱动与服务、syscall/SDK、用户态运行时平台适配与系统集成；固件和电脑端集成入口；内核的规格、证明与发布声明 | 启动/异常/隔离/驱动、协议/生命周期、应用集成与系统性能；`verification/` 下的 Lean 规格、Charon/Aeneas 精化证明、目标登记与收据 | 2026-11-03 重新立项（ADR-0017） | 已建立，初始提交已推送；提交与状态见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
+| `erthoaers/casxi-system` | 冻结的 System 原型树；注释标签 `legacy/2026-11-03`（main@ec8305c）是向 krepi 搬运代码的来源 | 不再接受改动；旧树的测试、证明与实机收据只说明旧树，不计为 krepi 的证据 | R01 开始 | 已冻结；标签已推送，冻结说明经 PR #56 合并，见 [关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md) |
 | `erthoaers/casxi-cas` | 精确数、解析、符号表达式、规范化、多项式、求导、求值预算 | 数学算例、性质/边界测试、对照测试、性能测试；自 0.5.0 起另有 Lean 规格、Charon/Aeneas 精化证明、目标登记与收据 | R02 开始 | 已建立；迁入 kalyx 之前照常开发，状态见 [CAS 项目](../../progress/projects/cas.md) |
-| `casxi-lab/kalyx` | CAS 库的目标仓库；casxi-cas 的代码与完整 git 历史在 cas/0.5 阶段关闭或负责人另行决定时整体迁入，迁入后 casxi-cas 冻结（时点见 OD-K06） | 迁入前只有骨架，没有代码与测试；迁入前 CAS 的编号与计划不变 | 2026-11-03 先建骨架（ADR-0017） | 初始内容在本地准备；远程与提交见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
-| `casxi-lab/kosmo` | UI 与外壳：数学/代码编辑、公式排版、图形/终端视图、焦点/导航和交互状态 | 编辑、布局、命令/焦点、旧结果过滤及界面回归 | 2026-11-03 与 krepi 同时初始化（ADR-0017）；krepi 侧的交互闭环在目标全集 0.2「R04 交互闭环」 | 初始内容在本地准备；远程与提交见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
+| `casxi-lab/kalyx` | CAS 库的目标仓库；casxi-cas 的代码与完整 git 历史在 cas/0.5 阶段关闭或负责人另行决定时整体迁入，迁入后 casxi-cas 冻结（时点见 OD-K06） | 迁入前只有骨架，没有代码与测试；迁入前 CAS 的编号与计划不变 | 2026-11-03 先建骨架（ADR-0017） | 骨架已建立，初始提交已推送；提交见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
+| `casxi-lab/kosmo` | UI 与外壳：数学/代码编辑、公式排版、图形/终端视图、焦点/导航和交互状态 | 编辑、布局、命令/焦点、旧结果过滤及界面回归 | 2026-11-03 与 krepi 同时初始化（ADR-0017）；krepi 侧的交互闭环在目标全集 0.2「R04 交互闭环」 | 已建立，初始提交已推送；提交见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
 | `casxi-hardware` | 键盘、显示、电源、调试/扩展接口、外围承载 PCB、BOM | 电气规则、接线、信号、功耗、电源流程和板卡实测 | 外设选型/接线工作开始；时间随 R04、R05 器件选型决定（OD-K03） | 未创建 |
 | `casxi-mechanical` | 整机装配、外壳、键帽/按键机构、参数化设计与打印试件 | 尺寸、干涉、键程、试装与打印验证 | 形态草模/结构工作开始；时间随 R04、R05 器件选型决定（OD-K03） | 未创建 |
 
