@@ -6,7 +6,7 @@
 
 ## 说明
 
-- **冻结的内容。** System 计划的 31 个里程碑（已结案的 system/M00–M03，以及 system/M04–M20、system/V00–V09 共 27 个）和 226 个任务行整体冻结。计划与状态页已移到 [System 计划归档](archive/system.md) 与 [System 状态归档](../progress/archive/system.md)，不再新增或修改任务定义。旧仓库 `erthoaers/casxi-system` 按 ADR-0017 决策 2 冻结在 main@ec8305c（注释标签 `legacy/2026-11-03`，执行情况见重新立项记录）；krepi 只从这一提交搬运代码，每次搬运附移植记录。
+- **冻结的内容。** System 计划的 31 个里程碑（已结案的 system/M00–M03，以及 system/M04–M20、system/V00–V09 共 27 个）和 226 个任务行整体冻结。计划与状态页已移到 [System 计划归档](archive/system.md) 与 [System 状态归档](../progress/archive/system.md)，不再新增或修改任务定义。旧仓库 `erthoaers/casxi-system` 按 ADR-0017 决策 2 冻结在 main@ec8305c（注释标签 `legacy/2026-11-03`，执行情况见 [krepi/0.1/F00/T00 关闭记录](../progress/history/krepi/2026-11-03-f00-t00-close.md)）；krepi 只从这一提交搬运代码，每次搬运附移植记录。
 - **旧编号继续有效，不再分配。** 旧编号只用于引用历史。历史记录、提交、制品路径与原有的 PASS、QUALIFIED、FAILED、NOT RUN 结论原样保留；重新立项不撤销旧结论，也不产生新成绩。旧编号冻结为历史别名，不分配给任何新工作；krepi 的编号同样不复用。
 - **旧证据不转入 krepi。** 旧树的收据与证明只说明旧树。承接旧任务的 krepi 任务按自身判据重新取得结果，旧任务已勾选的判据与 QUALIFIED 证据不计入 krepi 任务。
 - **按日期读旧记录。** 2026-10-31 之前的记录中，system/M15–M19 指后来改为 system/V00–V04 的形式化范围，先按 [编号与范围迁移](id-migration.md#2026-10-31-计划缺口补充) 换算，再查本页。2026-11-03 之前的记录中的 system/… 编号，一律按本页对应到 krepi 编号或目标全集条目。
