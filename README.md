@@ -31,8 +31,11 @@ progress/projects/  项目聚合入口与各主线唯一的当前状态
 progress/history/   已发生的验证与管理记录
 templates/          实际执行时使用的记录模板
 scripts/            本仓文档一致性检查
+tools/heavy/        本机共用的重任务锁 heavy.sh、配置与部署说明
 ```
 
 产品方向以 Rust/AArch64 自研微内核和 Raspberry Pi 5 为基础；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
 
 首次运行先用 `python3 -m venv .venv` 创建本仓环境；文档维护后运行 `.venv/bin/python scripts/check-docs.py` 和 `git diff --check`。检查脚本仅使用 Python 标准库，不需要安装第三方依赖；不跨仓共享环境。
+
+三个仓库共用的重任务锁 `heavy.sh` 及其配置在 `tools/heavy/`，用法见 [README](tools/heavy/README.md)，部署与回退见 [DEPLOY](tools/heavy/DEPLOY.md)；本机安装在项目组的 `artifacts/casxi-cas/locks/`，与这里逐字节相同，更新时整体替换。
