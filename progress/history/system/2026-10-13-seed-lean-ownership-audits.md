@@ -1,6 +1,6 @@
 # System 种子输入、Lean PAL 与所有权审查
 
-日期：2026-10-13（America/Los_Angeles）。M07/T00、M14/T00、M08/T00 均仍为 **IN PROGRESS / QUALIFIED**，当前工作只优先收敛这三项。三项全部关闭后先合并源码，再恢复其他运行时和多核实现；E03、E05/E06 保持暂缓。完整 CPython 生态、本地 Lean/Lake 编译、运行与检查要求不变。关闭条件见 [System 计划](../../../plans/system.md#本阶段收敛与关闭检查)。
+日期：2026-10-13（America/Los_Angeles）。M07/T00、M14/T00、M08/T00 均仍为 **IN PROGRESS / QUALIFIED**，当前工作只优先收敛这三项。三项全部关闭后先合并源码，再恢复其他运行时和多核实现；E03、E05/E06 保持暂缓。完整 CPython 生态、本地 Lean/Lake 编译、运行与检查要求不变。关闭条件见 [System 计划](../../../plans/archive/system.md#本阶段收敛与关闭检查)。
 
 ## 本批已核实范围
 

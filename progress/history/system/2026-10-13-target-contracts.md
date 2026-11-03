@@ -1,6 +1,6 @@
 # System 目标配置、CPython 范围与架构审查
 
-日期：2026-10-13（America/Los_Angeles）。三项 T00 仍为 IN PROGRESS / QUALIFIED；本记录不关闭任务或授予一般并行准入。当前优先级为完成三项审计，全部关闭后先合并源码，再恢复其他目标，详见 [执行门槛](../../../plans/system.md#本阶段收敛与关闭检查)。E03、E05/E06 继续暂缓。
+日期：2026-10-13（America/Los_Angeles）。三项 T00 仍为 IN PROGRESS / QUALIFIED；本记录不关闭任务或授予一般并行准入。当前优先级为完成三项审计，全部关闭后先合并源码，再恢复其他目标，详见 [执行门槛](../../../plans/archive/system.md#本阶段收敛与关闭检查)。E03、E05/E06 继续暂缓。
 
 ## 范围与待关闭项
 

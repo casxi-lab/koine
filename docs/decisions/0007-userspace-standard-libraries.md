@@ -41,10 +41,10 @@ UI、CAS 和通用程序需要集合、分配、文件、标准流、时间、�
 
 ## 实施、验收与记录归属
 
-本决策落实到 CAP-22。标准库与原生应用、POSIX/GNU/Linux 兼容、动态装载、网络/TLS、桌面框架与运行时联合验收分别列入 [System 计划](../../plans/system.md) 的 system/M07、system/M10–M14；基础机制和服务由 system/M05–M06 提供。原 SL 工作包逐项迁移，见 [编号对照](../../plans/id-migration.md)，完整目标的每项责任保留；阶段闭环不代表最终完成。
+本决策落实到 CAP-22。标准库与原生应用、POSIX/GNU/Linux 兼容、动态装载、网络/TLS、桌面框架与运行时联合验收分别列入 [System 计划](../../plans/archive/system.md) 的 system/M07、system/M10–M14；基础机制和服务由 system/M05–M06 提供。原 SL 工作包逐项迁移，见 [编号对照](../../plans/id-migration.md)，完整目标的每项责任保留；阶段闭环不代表最终完成。
 
 [基础库清单](../architecture/standard-library-support.md#casxi-需要的基础库清单) 进一步列出平台库/编译器运行时、按组件需求选型的第三方依赖及最终必需的完整兼容环境。记录实际接口与运行语义，不将 Linux 的历史库名或可安装软件包清单直接作为 Casxi 交付要求。
 
 真实 Rust `std` 应用、C/C++ 和 Go 程序、选定上游测试和第三方移植需要覆盖正常功能、OOM/权限/服务故障、线程/TLS/同步以及重复退出后的资源回收。主机、交叉链接、QEMU 和 Pi 5 分别验收。标准库目标与 Python、形式化及多核目标分别满足，不能相互替代。
 
-本文保存架构决定、理由和边界；[标准库设计](../architecture/standard-library-support.md) 维护技术契约，[System 项目记录](../../progress/projects/system.md) 保存唯一实际进度与验收结论。采纳本 ADR 不产生新的实现、模拟或真机通过结论。
+本文保存架构决定、理由和边界；[标准库设计](../architecture/standard-library-support.md) 维护技术契约，[System 项目记录](../../progress/archive/system.md) 保存唯一实际进度与验收结论。采纳本 ADR 不产生新的实现、模拟或真机通过结论。

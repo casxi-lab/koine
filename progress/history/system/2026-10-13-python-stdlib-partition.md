@@ -1,6 +1,6 @@
 # CPython 标准库分层分区
 
-日期：2026-10-13（America/Los_Angeles）。接续[Go bootstrap 工具链选型](2026-10-13-go-bootstrap-selection.md)，按用户同日授权的分层提案，为 M14/T00 中 249 个未映射必需模块与 8 个外来 OS 模块建立分层处置记录。保持[本阶段目标](../../../plans/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
+日期：2026-10-13（America/Los_Angeles）。接续[Go bootstrap 工具链选型](2026-10-13-go-bootstrap-selection.md)，按用户同日授权的分层提案，为 M14/T00 中 249 个未映射必需模块与 8 个外来 OS 模块建立分层处置记录。保持[本阶段目标](../../../plans/archive/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
 
 ## 本批关闭的接口问题
 

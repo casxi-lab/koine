@@ -1,6 +1,6 @@
 # 完整 CPython 宿主线程运行时验证
 
-日期：2026-10-25（America/Los_Angeles；原始制品使用 UTC）。对应 `system/M07/T00`、`system/M14/T00`；两任务保持 IN PROGRESS / QUALIFIED。当前状态只维护在 [System 项目页](../../projects/system.md)。
+日期：2026-10-25（America/Los_Angeles；原始制品使用 UTC）。对应 `system/M07/T00`、`system/M14/T00`；两任务保持 IN PROGRESS / QUALIFIED。当前状态只维护在 [System 项目页](../../archive/system.md)。
 
 按用户要求，前一检查点已通过 [system PR #4](https://github.com/erthoaers/casxi-system/pull/4) 合入 `main@6d5674463b9d88c5f0d5fc14298024ea4714756f`，协调记录经 [build PR #50](https://github.com/erthoaers/casxi-build/pull/50) 合入 `main@c31e4e05835aaa26e48390a767eb08193a6c9b77`；两者精确远端 ref 均已回读。本批从该 System main 继续，最终提交为 `73501e38415e156a8b7f62d4ffe4b1b3dce4c62f`，分支 `work/cpython-thread-runtime`；发布状态见后文。
 

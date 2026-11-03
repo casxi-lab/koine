@@ -1,6 +1,6 @@
 # System 历史记录：需求与设计修订
 
-以下为 2026-10-08–09 的原始规划记录，旧编号及当时的状态按历史保留。当前定义见 [System 计划](../../../plans/system.md)，当前状态见 [System 项目](../../projects/system.md)。
+以下为 2026-10-08–09 的原始规划记录，旧编号及当时的状态按历史保留。当前定义见 [System 计划](../../../plans/archive/system.md)，当前状态见 [System 项目](../../archive/system.md)。
 
 2026-10-08（America/Los_Angeles）采纳 [ADR-0007](../../../docs/decisions/0007-userspace-standard-libraries.md)，详细设计见 [用户空间标准库](../../../docs/architecture/standard-library-support.md)。Rust `std`、C/C++ 标准库/CRT/工具链、常用线程/文件能力与源码移植列入 CAP-22；SL-00–04 实现 PLANNED / 验证 NOT RUN。此次只更新架构决策、设计和验收要求，现有内核能力与历史收据不扩展；未同步 Linear。
 
@@ -46,7 +46,7 @@ System 实现约束文档提交 `7c98d7af5a3442e3dbb86b288d704491e5a90dfc`（`do
 
 2026-10-08 已按用户扩展需求完成 [应用平台设计](../../../docs/architecture/application-platform.md) 和 [ADR-0003](../../../docs/decisions/0003-extensible-application-platform.md)。架构方向已采纳，接口为 v0 草案；实现、ABI 契约测试及新增平台验收均未执行。System 文档提交 `5cbec83aa3f61226d5e1295f5beda3d52c5149e2`；固件实现提交仍为 f61ffe0。
 
-当时下一步按 [底层实现计划](../../../plans/system.md) 的 M02-A/B 建立返回型异常帧与 QEMU 定时 IRQ，保持 FP/SIMD 不使用并显式验证 CPU 控制状态，为 M05 上下文切换准备。当前没有在本轮执行新的固件代码、IRQ、内存或真机测试。
+当时下一步按 [底层实现计划](../../../plans/archive/system.md) 的 M02-A/B 建立返回型异常帧与 QEMU 定时 IRQ，保持 FP/SIMD 不使用并显式验证 CPU 控制状态，为 M05 上下文切换准备。当前没有在本轮执行新的固件代码、IRQ、内存或真机测试。
 
 2026-10-08 进一步按 CAP-01–22 拆分底层工作包，明确 Python 与本机形式化编译/运行/检查为必需交付；System 对应约束提交 `bff7d8cb7e50bb89cee7be4c77a1703d7357b3f6`，仅更新文档，固件实现仍为 f61ffe0。新增实现与运行时准入均为 NOT RUN。
 

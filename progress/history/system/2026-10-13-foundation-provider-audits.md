@@ -1,6 +1,6 @@
 # System 构建令牌、基础模块与压缩封装审计
 
-日期：2026-10-13（America/Los_Angeles）。本批继续只处理三个 T00 的审计范围。**M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 三项全部关闭后先合并源码，再恢复后续实现，遵循[关闭条件与顺序](../../../plans/system.md#本阶段收敛与关闭检查)。完整 CPython 生态要求保持，MicroPython 不替代它；E03、E05/E06 继续暂缓。前批见[编译辅助与提供库审计](2026-10-13-build-helper-codec-audits.md)。
+日期：2026-10-13（America/Los_Angeles）。本批继续只处理三个 T00 的审计范围。**M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 三项全部关闭后先合并源码，再恢复后续实现，遵循[关闭条件与顺序](../../../plans/archive/system.md#本阶段收敛与关闭检查)。完整 CPython 生态要求保持，MicroPython 不替代它；E03、E05/E06 继续暂缓。前批见[编译辅助与提供库审计](2026-10-13-build-helper-codec-audits.md)。
 
 ## M07/T00：jobserver 与 cc 测试依赖选择
 

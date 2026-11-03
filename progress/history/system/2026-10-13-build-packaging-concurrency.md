@@ -1,6 +1,6 @@
 # System 构建工具、Python 包管理与并发审计
 
-日期：2026-10-13（America/Los_Angeles）。M07/T00、M14/T00、M08/T00 均保持 **IN PROGRESS / QUALIFIED**。当前只优先收敛这三项；全部关闭后先合并源码，再恢复运行时和多核实现。完整 CPython 生态为必需，MicroPython 不能替代。E03、E05/E06 继续暂缓。关闭条件见 [System 计划](../../../plans/system.md#本阶段收敛与关闭检查)。
+日期：2026-10-13（America/Los_Angeles）。M07/T00、M14/T00、M08/T00 均保持 **IN PROGRESS / QUALIFIED**。当前只优先收敛这三项；全部关闭后先合并源码，再恢复运行时和多核实现。完整 CPython 生态为必需，MicroPython 不能替代。E03、E05/E06 继续暂缓。关闭条件见 [System 计划](../../../plans/archive/system.md#本阶段收敛与关闭检查)。
 
 ## 本轮范围与剩余项
 

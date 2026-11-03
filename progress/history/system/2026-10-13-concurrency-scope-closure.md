@@ -1,6 +1,6 @@
 # System 当前本地并发审计关闭
 
-日期：2026-10-13（America/Los_Angeles）。**M08/T00 当前已启用的仓库自有源码与并发契约 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 继续优先完成两个依赖／引擎审计；三项全部关闭后先验证并合并源码，再恢复后续实现。前批见 [线程／策略／归档审计](2026-10-13-thread-policy-archive-audits.md)，完整关闭条件见 [实施顺序](../../../plans/system.md#本阶段收敛与关闭检查)。完整 CPython 生态仍必需；E03、E05/E06 继续暂缓。
+日期：2026-10-13（America/Los_Angeles）。**M08/T00 当前已启用的仓库自有源码与并发契约 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 继续优先完成两个依赖／引擎审计；三项全部关闭后先验证并合并源码，再恢复后续实现。前批见 [线程／策略／归档审计](2026-10-13-thread-policy-archive-audits.md)，完整关闭条件见 [实施顺序](../../../plans/archive/system.md#本阶段收敛与关闭检查)。完整 CPython 生态仍必需；E03、E05/E06 继续暂缓。
 
 ## 并发源码与实际调用组合
 

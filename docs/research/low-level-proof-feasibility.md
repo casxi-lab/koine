@@ -1,6 +1,6 @@
 # 真实低层原语与机器语义可行性
 
-本研究采用 [SYS-LOW-001](../proposals/low-level-proof-pilot.md) 的独立契约，服务 `system/V03/T06` 与 `system/V04/T00`。它提前暴露顺序 Rust 精化与 SMP/架构之间的断点；主线仍为 Lean+Aeneas。任务状态仅维护在 [system 项目页](../../progress/projects/system.md)。
+本研究采用 [SYS-LOW-001](../proposals/low-level-proof-pilot.md) 的独立契约，服务 `system/V03/T06` 与 `system/V04/T00`。它提前暴露顺序 Rust 精化与 SMP/架构之间的断点；主线仍为 Lean+Aeneas。任务状态仅维护在 [system 项目页](../../progress/archive/system.md)。
 
 ## 实际范围与证据层次
 

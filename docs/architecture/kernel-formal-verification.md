@@ -1,6 +1,6 @@
 # 内核形式化验证契约
 
-内核形式化是 casxi-system 后续设计、实现和构建验收的主要目标。采用 Lean 4 + Charon/Aeneas 作为 Rust 实现精化主线；不再维护活动 Verus 对照工程。已发生的同源对照及其失败/成功证据保留历史，不作为后续每次构建的双工具要求。提取配置与工具缺口先诊断修复，再按相同契约和源码负例验收；允许维护经固定与回归审查的窄工具适配，所有执行变换、builtin 编码和 sysroot 差异都须披露，不能由单次提取失败排除可变 Rust 路线。每次扩大范围，都补齐真实代码与规范之间的对应关系；方法扩展由实际模块证据约束，日常开发遵循 [证明驱动流程](../governance/proof-development.md)。决策理由见 [ADR-0008](../decisions/0008-kernel-formal-verification.md)，任务与依赖见 [System 计划](../../plans/system.md)，实际完成范围只读 [System 项目页](../../progress/projects/system.md)。
+内核形式化是 casxi-system 后续设计、实现和构建验收的主要目标。采用 Lean 4 + Charon/Aeneas 作为 Rust 实现精化主线；不再维护活动 Verus 对照工程。已发生的同源对照及其失败/成功证据保留历史，不作为后续每次构建的双工具要求。提取配置与工具缺口先诊断修复，再按相同契约和源码负例验收；允许维护经固定与回归审查的窄工具适配，所有执行变换、builtin 编码和 sysroot 差异都须披露，不能由单次提取失败排除可变 Rust 路线。每次扩大范围，都补齐真实代码与规范之间的对应关系；方法扩展由实际模块证据约束，日常开发遵循 [证明驱动流程](../governance/proof-development.md)。决策理由见 [ADR-0008](../decisions/0008-kernel-formal-verification.md)，任务与依赖见 [System 计划](../../plans/archive/system.md)，实际完成范围只读 [System 项目页](../../progress/archive/system.md)。
 
 ## 最终目标与范围
 

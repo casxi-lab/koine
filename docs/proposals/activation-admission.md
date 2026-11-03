@@ -2,9 +2,9 @@
 
 - 稳定提案 ID / 版本：`SYS-ACT-001` / 1。
 - 责任仓库与配置：casxi-system；64 位 `usize`、泛型 P/T、独占串行对象池访问；实际入口为 `src/objects/activation.rs` 的 `ObjectPool::activate` 与 `ObjectPool::activate_on`。
-- 功能责任：CAP-23、[system/M08/T02](../../plans/system.md#systemm08-多核系统与并行作业)；不改变 system/M07/T00、system/M14/T00 的关闭条件。
-- 证明责任：[system/V00/T05](../../plans/system.md#systemv00-形式化工程与对象生命周期)（激活调用闭包）、[system/V07/T01](../../plans/system.md#systemv07-主线证明门恢复与工具再资格)（每核激活与 SYS-ACT-001 兼容定理）、`system/V00/T28`（`quiesce_on` 总性）；准入经 `system/V07/T02` 通道登记（原 [system/V06/T01–T02](../../plans/system.md#systemv06-功能证明准入与开发流程) 已结案）；调用组合及架构连接分别由 `system/V03/T04`、`system/V02/T02` 承担。
-- 本提案规定修复及证明责任；当前实施及验收状态只维护在 [System 项目页](../../progress/projects/system.md)，遵循 [证明驱动开发规范](../governance/proof-development.md)。
+- 功能责任：CAP-23、[system/M08/T02](../../plans/archive/system.md#systemm08-多核系统与并行作业)；不改变 system/M07/T00、system/M14/T00 的关闭条件。
+- 证明责任：[system/V00/T05](../../plans/archive/system.md#systemv00-形式化工程与对象生命周期)（激活调用闭包）、[system/V07/T01](../../plans/archive/system.md#systemv07-主线证明门恢复与工具再资格)（每核激活与 SYS-ACT-001 兼容定理）、`system/V00/T28`（`quiesce_on` 总性）；准入经 `system/V07/T02` 通道登记（原 [system/V06/T01–T02](../../plans/archive/system.md#systemv06-功能证明准入与开发流程) 已结案）；调用组合及架构连接分别由 `system/V03/T04`、`system/V02/T02` 承担。
+- 本提案规定修复及证明责任；当前实施及验收状态只维护在 [System 项目页](../../progress/archive/system.md)，遵循 [证明驱动开发规范](../governance/proof-development.md)。
 
 ## 需求与采纳范围
 
@@ -44,4 +44,4 @@
 
 适用 Rust 回归、目标构建、QEMU 与 required／feature 门按最终输入分别记录；未执行项保持 NOT RUN，未证明项保持 OPEN。发现生产错误按采纳语义修复，提取问题在工具边界处理。有限运行、局部提取或本提案落盘均不授予正式功能、完整生命周期、全内核或 T00 验收。
 
-后续实施与证据仅链接至 [System 项目页](../../progress/projects/system.md) 和实际发生的历史记录；不在本提案维护第二份状态台账。
+后续实施与证据仅链接至 [System 项目页](../../progress/archive/system.md) 和实际发生的历史记录；不在本提案维护第二份状态台账。

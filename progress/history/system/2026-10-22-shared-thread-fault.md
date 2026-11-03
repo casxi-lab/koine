@@ -1,6 +1,6 @@
 # 固定共享线程组真实故障实验
 
-日期：2026-10-22（America/Los_Angeles）。独立提案 [SYS-GROUP-FAULT-EXP-001](../../../docs/proposals/shared-thread-fault.md)；当前状态只维护在 [System 项目页](../../projects/system.md)。
+日期：2026-10-22（America/Los_Angeles）。独立提案 [SYS-GROUP-FAULT-EXP-001](../../../docs/proposals/shared-thread-fault.md)；当前状态只维护在 [System 项目页](../../archive/system.md)。
 
 ## 源码与行为
 

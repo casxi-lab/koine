@@ -1,6 +1,6 @@
 # Pi 5 无卡网络启动
 
-本文定义开发环境的 EEPROM/TFTP 启动、镜像发布与恢复流程；配合 [LCUS-1 电源控制](pi5-relay-control.md) 可免去日常插拔 microSD 和手动上电。板级约束见 [Pi 5 平台](hardware-platform.md)，当前部署与验证结果见 [System 项目页](../../progress/projects/system.md#硬件基线)，精确制品与原始收据见 [无卡启动记录](../../progress/history/system/2026-10-11-network-boot.md)。
+本文定义开发环境的 EEPROM/TFTP 启动、镜像发布与恢复流程；配合 [LCUS-1 电源控制](pi5-relay-control.md) 可免去日常插拔 microSD 和手动上电。板级约束见 [Pi 5 平台](hardware-platform.md)，当前部署与验证结果见 [System 项目页](../../progress/archive/system.md#硬件基线)，精确制品与原始收据见 [无卡启动记录](../../progress/history/system/2026-10-11-network-boot.md)。
 
 ## 启动边界
 

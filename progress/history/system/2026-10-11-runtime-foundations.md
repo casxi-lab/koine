@@ -1,6 +1,6 @@
 # 运行时依赖、并发契约与通道测量
 
-日期：2026-10-11（America/Los_Angeles）。按既定实施顺序推进 `system/M07/T00`、`system/M14/T00`、`system/M08/T00`，同时补充 E03/E07 的可执行参考。当前工作状态统一见 [System 项目页](../../projects/system.md)；本记录不把主机样例或契约当作目标标准库、SMP 或完整性能验收。
+日期：2026-10-11（America/Los_Angeles）。按既定实施顺序推进 `system/M07/T00`、`system/M14/T00`、`system/M08/T00`，同时补充 E03/E07 的可执行参考。当前工作状态统一见 [System 项目页](../../archive/system.md)；本记录不把主机样例或契约当作目标标准库、SMP 或完整性能验收。
 
 ## 实现边界
 

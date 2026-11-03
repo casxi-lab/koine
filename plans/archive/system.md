@@ -1,7 +1,9 @@
 # System 交付计划
 
-本文是 System 里程碑、任务、依赖、关闭条件与推进顺序的唯一来源；[项目页](../progress/projects/system.md) 只维护执行状态与证据入口。
-编号、状态规则见 [跟踪约定](../docs/governance/tracking.md)，任务怎样定义、开工与停止见 [任务边界与防扩张规则](../docs/governance/task-scoping.md)；2026-10-09 的旧新映射见 [编号迁移](id-migration.md)，2026-11-01 改写前的原文见 [计划归档](../progress/history/system/2026-11-01-plan-archive.md)。
+> **已冻结（2026-11-03）。** 本计划随 [ADR-0017](../../docs/decisions/0017-krepi-refoundation.md) 整体冻结，不再新增或修改任务定义，下文的推进队列也不再执行；“唯一来源”等说法只描述冻结前的情况。System 重新立项为 krepi，现行规则见 [krepi 交付计划](../krepi.md)，当前任务与推进队列见 [krepi 0.1 计划](../krepi-0.1.md)，旧编号的去向见 [krepi 旧编号对照](../krepi-id-migration.md)。随重新立项取消的有 system/M20/T05–T08、ADR-0013 决策 6 的生态审计暂停，以及 system/M07/T00 与 system/M14/T00 的审计登记；system/M20/T04 已于 2026-11-03 关闭。
+
+本文是 System 里程碑、任务、依赖、关闭条件与推进顺序的唯一来源；[项目页](../../progress/archive/system.md) 只维护执行状态与证据入口。
+编号、状态规则见 [跟踪约定](../../docs/governance/tracking.md)，任务怎样定义、开工与停止见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)；2026-10-09 的旧新映射见 [编号迁移](../id-migration.md)，2026-11-01 改写前的原文见 [计划归档](../../progress/history/system/2026-11-01-plan-archive.md)。
 
 ## 项目边界
 
@@ -9,18 +11,18 @@
 
 CAP-22 的完整标准库、POSIX/GNU/Linux 兼容、shell、动态库/插件、网络/TLS、桌面框架与 Lean，以及 CAP-13/21 的 Python/本地形式化和 CAP-23 的多核并行均为必需目标。最小静态/单核闭环可以先交付，但不关闭这些后续门。M00–M03 已结案的限定范围保留，不因新目标追溯扩大。
 
-system/M15–M19 承接 2026-10-31 [计划缺口审阅](../progress/history/system/2026-10-31-plan-gap-review.md) 发现的平台责任：通用内核机制与常驻系统、Pi 5 设备平台与 DMA、工程质量门、持久化与更新安全，以及 CAP-15–17、CAP-19、CAP-20 的 System 侧后期责任。这些编号的复用依据见 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md)；后期范围在计划中可见，按各自启动条件展开，不表示可选。
+system/M15–M19 承接 2026-10-31 [计划缺口审阅](../../progress/history/system/2026-10-31-plan-gap-review.md) 发现的平台责任：通用内核机制与常驻系统、Pi 5 设备平台与 DMA、工程质量门、持久化与更新安全，以及 CAP-15–17、CAP-19、CAP-20 的 System 侧后期责任。这些编号的复用依据见 [ADR-0015](../../docs/decisions/0015-system-plan-gap-closure.md)；后期范围在计划中可见，按各自启动条件展开，不表示可选。
 
-内核形式化是未来构建与发布的主要工程目标，由独立编号序列 system/V00–V09 管理并随项目进展扩展，与 M00–M20 功能路线并行。技术范围与可信边界见 [内核形式化契约](../docs/architecture/kernel-formal-verification.md) 和 [ADR-0008](../docs/decisions/0008-kernel-formal-verification.md)。M14 在设备上运行形式化工具的产品能力分别验收；已有功能定义和历史结论不追溯扩大为证明成果。
+内核形式化是未来构建与发布的主要工程目标，由独立编号序列 system/V00–V09 管理并随项目进展扩展，与 M00–M20 功能路线并行。技术范围与可信边界见 [内核形式化契约](../../docs/architecture/kernel-formal-verification.md) 和 [ADR-0008](../../docs/decisions/0008-kernel-formal-verification.md)。M14 在设备上运行形式化工具的产品能力分别验收；已有功能定义和历史结论不追溯扩大为证明成果。
 
 ## 任务规则
 
-任务表统一为六列：Task ID、交付物、验收依赖、完成判据、不含、预算，写法见 [任务行规则](../docs/governance/task-scoping.md#任务行)。任务行就是该任务的全部范围；本页其他段落、状态页、提案与历史记录都不给任务增加交付物或判据（TS-01）。
+任务表统一为六列：Task ID、交付物、验收依赖、完成判据、不含、预算，写法见 [任务行规则](../../docs/governance/task-scoping.md#任务行)。任务行就是该任务的全部范围；本页其他段落、状态页、提案与历史记录都不给任务增加交付物或判据（TS-01）。
 
 - **判据**：按 D1–D6 编号，每条有限、可判定；需要集合时写冻结清单。开工记录冻结后分母只减不增，减少的每一项写明去向（HANDOFF 到具名任务或登记为发现）；判据不删、不放宽（TS-02、TS-06）。
 - **纲要**：预算列为“纲要”的任务只写粗略判据与启动条件，不得开工；启动条件满足后先提交一次计划变更，把该行细化为完整任务行（TS-04）。
-- **预算**：S 为 1 个 PR，M 不超过 4 个，L 不超过 8 个；形式化任务另限完整门运行次数。预算用尽、连续 2 批既未勾选判据也未推进计数型判据（TS-09），或出现其他 [停止条件](../docs/governance/task-scoping.md#开工与执行) 时，停止、记 BLOCKED 并上报（TS-03、TS-07）。
-- **功能与证明**：M 任务按自身判据关闭，只登记新入口义务并运行影响检查；改动已登记义务覆盖的源码时，重验或豁免按 [触发检查](../docs/governance/proof-development.md#触发检查) 处理；证明、门恢复与工具修补归 V 任务；正式功能准入只由 [交叉门](#形式化主线与功能主线的交叉门) 指定的 V 任务给出（TS-13）。
+- **预算**：S 为 1 个 PR，M 不超过 4 个，L 不超过 8 个；形式化任务另限完整门运行次数。预算用尽、连续 2 批既未勾选判据也未推进计数型判据（TS-09），或出现其他 [停止条件](../../docs/governance/task-scoping.md#开工与执行) 时，停止、记 BLOCKED 并上报（TS-03、TS-07）。
+- **功能与证明**：M 任务按自身判据关闭，只登记新入口义务并运行影响检查；改动已登记义务覆盖的源码时，重验或豁免按 [触发检查](../../docs/governance/proof-development.md#触发检查) 处理；证明、门恢复与工具修补归 V 任务；正式功能准入只由 [交叉门](#形式化主线与功能主线的交叉门) 指定的 V 任务给出（TS-13）。
 - **已结案任务**：保留原文，预算列记“已结案”，不重开、不承担后续义务；后续复核写进发起变更的任务（TS-05）。
 
 ## 功能里程碑目录
@@ -47,7 +49,7 @@ system/M15–M19 承接 2026-10-31 [计划缺口审阅](../progress/history/syst
 | system/M17 | 工程质量门与验证基建 | CI 与远端保护、QEMU 全量回归与 feature 矩阵、Pi 5 HIL 自动化、固定工具链与可复现镜像、覆盖率/模糊/长时压力、PERF-01 基线、已知失败基线恢复。 |
 | system/M18 | 持久化、包与更新安全 | 正式持久文件系统、威胁模型与密钥、签名包与应用安装、引导/固件更新与恢复介质、会话使用策略与受限模式。 |
 | system/M19 | 主机集成、交换与采集 | 电脑端集成入口、文档/资源交换、采集与设备流、活动文档权限；T00 随 R04，其余为后期范围，按启动条件展开。 |
-| system/M20 | 测试体系 Rust 化 | 主机测试、模拟／实机套件与记录校验器改写为 Rust，解释器内夹具保留并由 Rust 驱动，旧 Python 工具归档；不改变内核与审计结论。编号说明见 [ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md)（其中 M15–M19 不得复用的部分已由 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md) 取代）。 |
+| system/M20 | 测试体系 Rust 化 | 主机测试、模拟／实机套件与记录校验器改写为 Rust，解释器内夹具保留并由 Rust 驱动，旧 Python 工具归档；不改变内核与审计结论。编号说明见 [ADR-0013](../../docs/decisions/0013-system-rust-test-tooling.md)（其中 M15–M19 不得复用的部分已由 [ADR-0015](../../docs/decisions/0015-system-plan-gap-closure.md) 取代）。 |
 
 ## 形式化验证里程碑序列
 
@@ -68,22 +70,22 @@ V 是形式化验证专用的独立编号，与功能路线 M00–M20 并行管�
 
 ### 随 System 进展滚动扩展
 
-- 功能任务修改内核机制时，按 [触发检查](../docs/governance/proof-development.md#触发检查) 登记义务并运行影响检查；功能与证明的进度分别维护、分别关闭。
+- 功能任务修改内核机制时，按 [触发检查](../../docs/governance/proof-development.md#触发检查) 登记义务并运行影响检查；功能与证明的进度分别维护、分别关闭。
 - 工作属于已有未完成 V 里程碑的验收范围时，在该里程碑下新增六列任务行；形成可独立验收的新范围时，新增下一个 V 编号（V10、V11……），写明生产入口、证明目标、可信边界、前置依赖和关闭条件。没有具体 System 范围和验收目标时不登记，不提前建立空里程碑。新增条目在计划和项目状态页同步维护，由负责人排入推进队列，排入前不开工（TS-16、TS-17）；需要功能前提时引用具体任务，不把整条路线互设为前置。
 - 已关闭的 V 里程碑保留原版本/配置和证据；后续扩大范围建立新任务或新里程碑，不能把旧 PASS 扩大到新实现。V04 的发布论证也只覆盖当时声明范围。
 - 已关闭里程碑写下的持续性规则（工具升级后的再资格、扩展前的准入策略迁移、并发契约复核）改为触发检查：条件出现时先查是否已有同一触发的未关闭任务行，没有才新建 S 级任务行并登记发现，由负责人排入推进队列（TS-16），不挂在已关闭或进行中的任务名下。
 
-功能成绩不自动成为形式化成绩；旧编号与临时合并编号的映射见 [迁移记录](id-migration.md#内核形式化独立里程碑)。
+功能成绩不自动成为形式化成绩；旧编号与临时合并编号的映射见 [迁移记录](../id-migration.md#内核形式化独立里程碑)。
 
 ## 依赖与实施顺序
 
-任务表“验收依赖”是关闭该任务所需的前置成果；开工前这些依赖必须全部 COMPLETE（[TS-06](../docs/governance/task-scoping.md#开工与执行)）。开工前不做调查；需要的调查写成任务行（TS-12、TS-17）。编号用于稳定定位，不表示串行日期；引用整个 Milestone 表示其全部任务完成，引用具体任务只需要该切片。板级工作与通用 QEMU 工作分别推进，新硬件范围先完成适用模拟与制品审核，再独立验证精确 Pi 5 制品。
+任务表“验收依赖”是关闭该任务所需的前置成果；开工前这些依赖必须全部 COMPLETE（[TS-06](../../docs/governance/task-scoping.md#开工与执行)）。开工前不做调查；需要的调查写成任务行（TS-12、TS-17）。编号用于稳定定位，不表示串行日期；引用整个 Milestone 表示其全部任务完成，引用具体任务只需要该切片。板级工作与通用 QEMU 工作分别推进，新硬件范围先完成适用模拟与制品审核，再独立验证精确 Pi 5 制品。
 
-<a id="研究吸收后的执行切片"></a><a id="当前推进顺序"></a><a id="本阶段收敛与关闭检查"></a><a id="审计交叉范围与成果复用"></a><a id="t00-审阅粒度与有限交付"></a><a id="go-切片的最小机制前置"></a><a id="形式化并行约束"></a><a id="2026-10-31-审阅补充的推进顺序"></a>2026-11-01 之前的排序与收敛说明（研究吸收后的执行切片、当前推进顺序、本阶段收敛与关闭检查、审计交叉范围与成果复用、T00 审阅粒度与有限交付、Go 切片的最小机制前置、形式化并行约束、2026-10-31 审阅补充的推进顺序）已原文移入 [计划归档](../progress/history/system/2026-11-01-plan-archive.md#依赖与实施顺序)，不再约束执行；其中仍有效的约束已写进对应任务行。
+<a id="研究吸收后的执行切片"></a><a id="当前推进顺序"></a><a id="本阶段收敛与关闭检查"></a><a id="审计交叉范围与成果复用"></a><a id="t00-审阅粒度与有限交付"></a><a id="go-切片的最小机制前置"></a><a id="形式化并行约束"></a><a id="2026-10-31-审阅补充的推进顺序"></a>2026-11-01 之前的排序与收敛说明（研究吸收后的执行切片、当前推进顺序、本阶段收敛与关闭检查、审计交叉范围与成果复用、T00 审阅粒度与有限交付、Go 切片的最小机制前置、形式化并行约束、2026-10-31 审阅补充的推进顺序）已原文移入 [计划归档](../../progress/history/system/2026-11-01-plan-archive.md#依赖与实施顺序)，不再约束执行；其中仍有效的约束已写进对应任务行。
 
 ### 推进队列
 
-本表是唯一的排序来源（[TS-17](../docs/governance/task-scoping.md#排序与记录)）。活动位是自上而下前 3 个可执行条目：未 COMPLETE、未因停止条件（TS-07、TS-11）或负责人暂停记为 BLOCKED，且验收依赖已全部 COMPLETE（仅因不在活动位而记 BLOCKED 的已开工任务同样计入）；依赖未满足的条目不占活动位，依赖关闭后按位次进入。同时处于 IN PROGRESS 的任务只能在活动位上；每项的验收依赖都已 COMPLETE 或排在它前面。一次工作只处理一个活动任务，负责人另行指定的除外。表外任务不开工；调整顺序、插入或删除条目是计划变更，在同一 PR 中更新项目页的“下一步”。
+本表是唯一的排序来源（[TS-17](../../docs/governance/task-scoping.md#排序与记录)）。活动位是自上而下前 3 个可执行条目：未 COMPLETE、未因停止条件（TS-07、TS-11）或负责人暂停记为 BLOCKED，且验收依赖已全部 COMPLETE（仅因不在活动位而记 BLOCKED 的已开工任务同样计入）；依赖未满足的条目不占活动位，依赖关闭后按位次进入。同时处于 IN PROGRESS 的任务只能在活动位上；每项的验收依赖都已 COMPLETE 或排在它前面。一次工作只处理一个活动任务，负责人另行指定的除外。表外任务不开工；调整顺序、插入或删除条目是计划变更，在同一 PR 中更新项目页的“下一步”。
 
 | 位次 | Task ID | 目标 |
 | --- | --- | --- |
@@ -122,11 +124,11 @@ ADR-0013 决策 6 的暂停解除后，`system/M07/T05`、`system/M14/T08`、`sy
 
 system/M00–M03 不为此次文档整理补造新 Task 或测试成绩。原 M02-A–D 的返回帧、平台 IRQ 契约、有界 IRQ 工作和模拟反向验收仍属于 M02；GPR/栈/NZCV 恢复与 FP 禁用不代表完整用户 FP 切换。原 M03 的应用配额准备在 M05/M07 实现，cache-off 页/堆基线不等于应用隔离。
 
-历史记录见 [R01 基础](../progress/history/roadmap/R01-system-foundation.md) 与 [用户态/内存记录](../progress/history/system/userspace.md)。原宿主时间派生模式的计数倒退 FAILED、根因待查保持开放；固定 icount 不构成硬件时序承诺。
+历史记录见 [R01 基础](../../progress/history/roadmap/R01-system-foundation.md) 与 [用户态/内存记录](../../progress/history/system/userspace.md)。原宿主时间派生模式的计数倒退 FAILED、根因待查保持开放；固定 icount 不构成硬件时序承诺。
 
 ## 功能任务定义
 
-每个任务开工前按 [开工记录模板](../templates/task-start.md) 冻结判据细化、分母清单与预算；通过记录列出实际验证层次。下面均为交付要求，不是成绩。
+每个任务开工前按 [开工记录模板](../../templates/task-start.md) 冻结判据细化、分母清单与预算；通过记录列出实际验证层次。下面均为交付要求，不是成绩。
 
 ### system/M04 Pi 5 单核内核与基础 BSP
 
@@ -179,7 +181,7 @@ Pi 5 单核板级基础：有限探针、内核物理目标、RAM/缓存契约�
 | system/M06/T02 | 标准流、时间与随机 | `system/M06/T00`、`system/M05/T05` | 会话 stdin/out/err、EOF/背压/输入取消，单调时间/截止及挂钟不可用状态；真实熵依赖或明确失败，无假成功桩，等待不占 GUI。 | — | 已结案 |
 | system/M06/T03 | Pi 5 普通驱动交接 | `system/M06/T00`、`system/M05/T10`、`system/M04/T06` | 已支持 UART/RP1 等普通驱动迁入 EL0，证明旧驱动停止、新实例唯一拥有；MMIO/IRQ/复位/时钟权限，首次 DMA 前核实隔离/一致性/停止与排空。 | — | 已结案 |
 | system/M06/T04 | 持久存储与掉电恢复 | `system/M06/T01`、`system/M06/T03` | QEMU VirtIO 块与 Pi 5 存储分别实现，固定格式；写完成/原子可见/耐久、真实 flush/断电恢复、满盘/损坏/取消在途 I/O，服务/设备引用未排空不复用缓冲；关联 R06。 | — | 已结案 |
-| system/M06/T05 | 更新与系统恢复 | `system/M06/T04` | 按 [恢复契约](../docs/architecture/system-recovery.md) 校验版本化包/文档，更新权限与普通运行分开；更新中断/失败恢复、保存→停算→关机的服务协议，真实电源切断由 R05/R06 联合验收。 | — | 已结案 |
+| system/M06/T05 | 更新与系统恢复 | `system/M06/T04` | 按 [恢复契约](../../docs/architecture/system-recovery.md) 校验版本化包/文档，更新权限与普通运行分开；更新中断/失败恢复、保存→停算→关机的服务协议，真实电源切断由 R05/R06 联合验收。 | — | 已结案 |
 
 T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内部 PCIe legacy INTA（GIC INTID 261）交付原生通知。MSI/MSI-X、所有入站窗口及 bus mastering 保持禁用。软件门包含 GIC 字段/写失败、外来源拒绝、序列/代次、通知权限、停止读回失败与日志变异测试；QEMU 验证通用机制及 RP1 明确不可用，不能代替板级中断验收。实机门预先固定为同一精确镜像三次独立冷启动：每次两个正常 owner 各消费四个 GPIO 边沿，第三 owner 在已捕获未消费时故障；确认屏蔽/排空/通知回收/永久隔离、定时器与既有等待继续进展。新 owner 不继承旧序列，设备 IRQ 通过后才结案 T03 并进入 T04；首次 DMA 仍另设停止、一致性及引用排空门。
 
@@ -382,7 +384,7 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 
 ### system/M15 通用内核机制与常驻系统
 
-本里程碑把固定诊断剧本中的机制推广为常驻、可配置的通用系统机制：常驻 root 与服务拓扑、统一 SVC 分派、EL0 创建授权、容量与配额、动态线程与原生等待、受权 VM 与用户拷贝、用户上调、栈界、发布 profile、SMP 与设备合并镜像以及大映像装载。现有 M05/M06 的 PASS 是串口诊断命令触发的 EL1 控制器剧本在固定容量下取得的，本里程碑不追认它们为通用能力，也不改写其历史范围。新增 syscall 与权限种类同批登记 OPEN 义务（入口与错误码以各任务行入库的表为准，见 [交叉门](#形式化主线与功能主线的交叉门)）；改动已登记义务覆盖的源码时，受影响既有证明按 [触发检查](../docs/governance/proof-development.md#触发检查) 重验，或按触发检查写豁免记录（门恢复期之外另登记 `system/V07` 重验任务行），不在本节任务内修复证明、门或工具。
+本里程碑把固定诊断剧本中的机制推广为常驻、可配置的通用系统机制：常驻 root 与服务拓扑、统一 SVC 分派、EL0 创建授权、容量与配额、动态线程与原生等待、受权 VM 与用户拷贝、用户上调、栈界、发布 profile、SMP 与设备合并镜像以及大映像装载。现有 M05/M06 的 PASS 是串口诊断命令触发的 EL1 控制器剧本在固定容量下取得的，本里程碑不追认它们为通用能力，也不改写其历史范围。新增 syscall 与权限种类同批登记 OPEN 义务（入口与错误码以各任务行入库的表为准，见 [交叉门](#形式化主线与功能主线的交叉门)）；改动已登记义务覆盖的源码时，受影响既有证明按 [触发检查](../../docs/governance/proof-development.md#触发检查) 重验，或按触发检查写豁免记录（门恢复期之外另登记 `system/V07` 重验任务行），不在本节任务内修复证明、门或工具。
 
 **退出条件：** 本节任务全部 COMPLETE；核对 3 项已有任务结果，不另行运行：（1）`system/M15/T00` D1 收据显示 QEMU 与 Pi 5 默认 profile 镜像冷启动不读串口字节即进入常驻 root；（2）`system/M15/T08` D1 的分派表一致性检查在 `cargo xtask check` 中；（3）`system/M15/T00` D4 与 `system/M15/T06` 的诊断符号检查通过（合并镜像上的重跑由 `system/M15/T13` 承担）。
 
@@ -411,7 +413,7 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 
 ### system/M16 Pi 5 设备平台与 DMA
 
-本里程碑交付 Pi 5 产品外设与 DMA：DMA 授权与排空、RP1 总线管理域与 PCIe 授权、固件 mailbox、温控、复位/关机与看门狗、USB HID、开发显示、熵与挂钟、RP1 外设总线以及热与功耗策略。按 [微内核契约](../docs/architecture/microkernel.md) 与 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md) 决策 5，只有 DMA 授权与排空机制、PSCI 复位/关机调用和 CPU idle 进入属于 EL1，其余驱动与服务都在 EL0 驱动域，未经验证 IOMMU 约束的可编程 DMA 驱动与能构造固件 mailbox 请求的服务属于可信基。QEMU 对应设备固定为：块用 VirtIO 块，显示用 virtio-gpu 2D，输入用 virtio-input，USB 用 qemu-xhci，RNG 用 virtio-rng，RTC 用 PL031；固件 mailbox、温控与看门狗在 QEMU 上不适用，RP1 相关路径只在 Pi 5 验收。
+本里程碑交付 Pi 5 产品外设与 DMA：DMA 授权与排空、RP1 总线管理域与 PCIe 授权、固件 mailbox、温控、复位/关机与看门狗、USB HID、开发显示、熵与挂钟、RP1 外设总线以及热与功耗策略。按 [微内核契约](../../docs/architecture/microkernel.md) 与 [ADR-0015](../../docs/decisions/0015-system-plan-gap-closure.md) 决策 5，只有 DMA 授权与排空机制、PSCI 复位/关机调用和 CPU idle 进入属于 EL1，其余驱动与服务都在 EL0 驱动域，未经验证 IOMMU 约束的可编程 DMA 驱动与能构造固件 mailbox 请求的服务属于可信基。QEMU 对应设备固定为：块用 VirtIO 块，显示用 virtio-gpu 2D，输入用 virtio-input，USB 用 qemu-xhci，RNG 用 virtio-rng，RTC 用 PL031；固件 mailbox、温控与看门狗在 QEMU 上不适用，RP1 相关路径只在 Pi 5 验收。
 
 **退出条件：** 本节任务全部 COMPLETE；`system/M16/T00`、`system/M16/T01`、`system/M16/T03`、`system/M16/T10` 的收据按 ADR-0015 决策 5 标出本节的可编程 DMA 驱动与 mailbox 服务属于可信基。
 
@@ -440,7 +442,7 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 
 ### system/M17 工程质量门与验证基建
 
-System 的工程质量门与验证基础设施：CI 与远端保护、固定工具链与可复现镜像、QEMU 回归矩阵、清单检查器、Pi 5 HIL、覆盖率、模糊与长时压力、PERF-01 预算和已知失败台账。CI 只用自托管 runner，启动时间由负责人安排。本里程碑不改变 [ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md) 对 M20 的决定，T07 只是按其决策 1 待负责人评估的候选。
+System 的工程质量门与验证基础设施：CI 与远端保护、固定工具链与可复现镜像、QEMU 回归矩阵、清单检查器、Pi 5 HIL、覆盖率、模糊与长时压力、PERF-01 预算和已知失败台账。CI 只用自托管 runner，启动时间由负责人安排。本里程碑不改变 [ADR-0013](../../docs/decisions/0013-system-rust-test-tooling.md) 对 M20 的决定，T07 只是按其决策 1 待负责人评估的候选。
 
 **退出条件：** 本节任务全部 COMPLETE（system/M17/T07 经负责人决定不执行时，按其粗略判据从计划移除后不再计入）。
 
@@ -455,7 +457,7 @@ System 的工程质量门与验证基础设施：CI 与远端保护、固定工�
 | system/M17/T02 | Pi 5 无人值守 HIL 命令：继电器上电、TFTP 发布、串口采集、断电与收据 | `system/M20/T04` | 纲要。粗略判据：以按摘要指定的已验负载一次无人值守完成三次冷启动，收据含继电器日志、串口转录与镜像摘要并入库；注入超时或缺启动标记时流程报告失败并确认继电器 OFF；启动条件：system/M20/T04 COMPLETE，且负责人确认继电器与网络启动环境可用。 | 各任务自己的 Pi 5 验收负载；多板与排队调度；HIL 接入 CI（另立任务）；EEPROM、固件更新与写卡（负责人逐次授权）；实机问题排查（按 TS-11 另立任务） | 纲要 |
 | system/M17/T03 | 固定版本的工具链与两个可复现内核镜像（QEMU 与 Pi 5） | — | D1：`rust-toolchain.toml` 固定开工时使用的 Rust 精确版本与组件，另一固定文件写明 CRT 所用 clang／lld 精确版本，检查读取并核对实际版本；D2：故意改动工具链版本时检查失败，负例入库；D3：两个干净目录（无 `work/`、`artifacts/`、`target/` 与 `.venv`）从同一提交构建默认 QEMU 内核 ELF 与开工记录指定 profile 的 Pi 5 内核镜像，各自 SHA-256 相同，收据入库；D4：构建实际读取的 Git 忽略路径冻结清单（开工记录列出，≤20 项）每项已消除或声明为带摘要的输入；D5：固定版本与 system/V04/T00 记录的编译器与目标特性条目一致，不一致时停止并交负责人；D6：V：无（不新增内核入口）。 | 用户态 sysroot、CPython 与 Lean 制品的可复现性（M07、M14 对应任务）；二进制对应与机器语义（system/V04/T02 复用本任务镜像）；形式化工具固定（system/V00/T02）；从源码 bootstrap 编译器；引入新构建系统（需负责人决策） | M；≤4 PR |
 | system/M17/T04 | 主机测试的行与分支覆盖报告，以及按首次测量冻结的模块下限回退门 | `system/M20/T02` | 纲要。粗略判据：具名模块清单与下限文件入库，下限为首次测量值减负责人确认的余量；低于下限时检查失败（负例入库）；启动条件：system/M20/T02 COMPLETE 且负责人排期。 | 提高覆盖率本身；EL1 输入的模糊与属性测试（system/M17/T09）；长时压力（system/M17/T10） | 纲要 |
-| system/M17/T05 | PERF-01 Pi 5 基线（同核 call／reply／往返，复制与共享两条路径）与版本化预算 | `system/M05/T11`、`system/M04/T05` | 纲要。粗略判据：测量字段与[微内核契约](../docs/architecture/microkernel.md)逐项对应；先测同一实现的自然波动（独立启动次数细化时写定），阈值规则经负责人决策（ADR）后写入版本化预算；故意变慢的变体被检出；启动条件：负责人恢复 E03 性能基线并排期（依赖已 COMPLETE）。 | 性能优化；PERF-02／03、跨核与 DMA 路径；QEMU 计时；测量入口（system/M05/T11 已交付） | 纲要 |
+| system/M17/T05 | PERF-01 Pi 5 基线（同核 call／reply／往返，复制与共享两条路径）与版本化预算 | `system/M05/T11`、`system/M04/T05` | 纲要。粗略判据：测量字段与[微内核契约](../../docs/architecture/microkernel.md)逐项对应；先测同一实现的自然波动（独立启动次数细化时写定），阈值规则经负责人决策（ADR）后写入版本化预算；故意变慢的变体被检出；启动条件：负责人恢复 E03 性能基线并排期（依赖已 COMPLETE）。 | 性能优化；PERF-02／03、跨核与 DMA 路径；QEMU 计时；测量入口（system/M05/T11 已交付） | 纲要 |
 | system/M17/T06 | 版本化已知失败台账与主机测试基线恢复 | `system/V07/T02`、`system/M17/T00` | 纲要。粗略判据：`cargo xtask check` 读取版本化已知失败清单，清单内失败不使检查失败，清单外新失败使检查失败（负例）；清单项修复后检查要求删除该项；`test_feature_gate` 错误随 system/V07/T02 关闭后删除，或改为经负责人批准的精确 fail-closed 断言；清单为空时含 Python 步骤的检查通过，CI 改为运行该检查；启动条件：system/V07/T02 与 system/M17/T00 COMPLETE。 | feature-gate 修复本身（system/V07/T02）；system/M01 计时诊断（system/M17/T11）；放宽块 I/O 截止或改用单线程配置 | 纲要 |
 | system/M17/T07 | 构建链（`bootbundle.py`、镜像构建脚本与 `build.rs` 的 Python 调用）Rust 化的负责人决策 | `system/M20/T01` | 纲要。粗略判据：负责人决策已记录（ADR，按 ADR-0013 决策 1）；决定执行时先提交计划变更，把本行细化为具名脚本清单与判据；决定不执行时从计划移除本任务并在迁移对照登记；启动条件：负责人决定评估（无前置）。 | 决策之前的任何改写；在 M20 任务中改写构建链（system/M20/T05 只列白名单） | 纲要 |
 | system/M17/T08 | unsafe、kernel-state、ELF 与内核栈四个清单检查器的 Rust 版本，作为 `cargo xtask check` 必经步骤 | `system/M20/T01` | 纲要。粗略判据：四个检查器（`check-unsafe-inventory.py`、`check-kernel-state.py`、`check-elf.py`、`kernel_stack_inventory.py` 与 `review-kernel-stacks.py`）各在同一提交上与 Python 输出逐项一致；各有一个人为漂移样例被拒绝；`cargo xtask check` 包含这四步，对应 Python 删除并记 `rewritten`；启动条件：负责人排期（依赖已 COMPLETE），细化时冻结文件清单。 | 栈深度上界与栈界必经步骤（system/M15/T05）；扩展清单规则或修改清单内容；QEMU 矩阵（system/M17/T01） | 纲要 |
@@ -465,7 +467,7 @@ System 的工程质量门与验证基础设施：CI 与远端保护、固定工�
 
 ### system/M18 持久化、包与更新安全
 
-M06 已交付的有界快照与 A/B 映像选择之外的持久化与更新安全：正式文件系统、密钥能力、签名包与安装、引导与固件更新、会话使用策略；[恢复契约](../docs/architecture/system-recovery.md) 明确排除的签名、任意代码安装、引导与固件更新在此承接。本节任务均为纲要，启动前由对应规格 ADR 冻结数值目标、具名测试矩阵与 Pi 5 授权区。
+M06 已交付的有界快照与 A/B 映像选择之外的持久化与更新安全：正式文件系统、密钥能力、签名包与安装、引导与固件更新、会话使用策略；[恢复契约](../../docs/architecture/system-recovery.md) 明确排除的签名、任意代码安装、引导与固件更新在此承接。本节任务均为纲要，启动前由对应规格 ADR 冻结数值目标、具名测试矩阵与 Pi 5 授权区。
 
 **退出条件：** 本节任务全部 COMPLETE。
 
@@ -495,7 +497,7 @@ CAP-15–17 与 CAP-20 的 System 侧责任：主机平台适配、文档与资�
 
 ### system/M20 测试体系 Rust 化
 
-把 casxi-system 的主机测试、QEMU 与 Pi 5 套件及记录校验器改写为 Rust（[ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md)）：每个替换先与 Python 版本双跑一致，再删除 Python 并在迁移映射记 `rewritten`；在被测 CPython 内运行的夹具保留 Python 并由 Rust 驱动。剩余 Python 由 system/M20/T02（`tests/`）与 system/M20/T03（`scripts/`）的归属清单冻结，每个文件只归一个任务。`verification/` 下的 9 个形式化门 .py 不入两份清单，由 system/M20/T05 D3 直接列入白名单。构建与 sysroot 脚本、`bootbundle.py` 与形式化门工具按决策 1 不属本改写范围（另行评估），由 system/M20/T05 列入白名单。
+把 casxi-system 的主机测试、QEMU 与 Pi 5 套件及记录校验器改写为 Rust（[ADR-0013](../../docs/decisions/0013-system-rust-test-tooling.md)）：每个替换先与 Python 版本双跑一致，再删除 Python 并在迁移映射记 `rewritten`；在被测 CPython 内运行的夹具保留 Python 并由 Rust 驱动。剩余 Python 由 system/M20/T02（`tests/`）与 system/M20/T03（`scripts/`）的归属清单冻结，每个文件只归一个任务。`verification/` 下的 9 个形式化门 .py 不入两份清单，由 system/M20/T05 D3 直接列入白名单。构建与 sysroot 脚本、`bootbundle.py` 与形式化门工具按决策 1 不属本改写范围（另行评估），由 system/M20/T05 列入白名单。
 
 **退出条件：** 本节任务全部 COMPLETE；`cargo xtask check` 中调用 Python 的步骤只剩 system/M20/T05 记录的白名单与解释器内夹具。
 
@@ -509,17 +511,17 @@ CAP-15–17 与 CAP-20 的 System 侧责任：主机平台适配、文档与资�
 | --- | --- | --- | --- | --- | --- |
 | system/M20/T00 | 决定与约定 | — | ADR 与编号落地；casxi-system 测试约定改为 Rust 布局、类别、依赖登记与 vendoring 规则；文档约定的 tests／suites／verifier 字段与 `xtask docs check` 接受 Rust 路径并标注过渡期 Python；迁移映射新增 `rewritten` 状态。 | — | 已结案 |
 | system/M20/T01 | 工具 crate 与 QEMU 核心试点 | `system/M20/T00` | 开发用库 crate（qemu／receipt／report／digest）与首批入库依赖；`uart_service` 套件与主机测试的 Rust 版本在同一 ELF 上与 Python 版本收据逐字段一致；`cargo xtask check` 运行 Rust 集成测试。 | — | 已结案 |
-| system/M20/T02 | 已合入的套件与主机测试替换（PR #17–#29），及 `tests/` 剩余 Python 的移交清单 | `system/M20/T01` | D1：PR #17–#29 已合入，所列套件与主机测试有 Rust 版本，第十三批删除 60 个 Python 文件并在迁移映射记 `rewritten`；D2：已移植套件的功能文档 tests／suites 指向 Rust，`cargo xtask docs check` PASS；D3：`tests/` 下剩余 .py 冻结为移交清单（文件 @ 提交，≤280 项），每项恰一个归属：system/M20/T04–T08 之一（归 T05 的注明删除或白名单）、system/M17/T08、“随被测脚本”（写明 `scripts/` 路径）、解释器内夹具（保留）或待负责人裁定；D4：关闭提交上 `cargo xtask check --skip-python` PASS，且 `.venv/bin/python -B -m unittest discover -s tests -t tests -p 'test_*.py'` 只余 main 既有的 `test_feature_gate` 错误（见 [2026-10-26 记录](../progress/history/system/2026-10-26-main-drift-review.md)）；D5：V：无（不新增内核入口）。 | 清单中归其他任务的文件的改写与删除（各归属任务）；Pi 5 导入闭包（system/M20/T04）；形式化门与构建链工具的测试（system/M20/T05 白名单）；重构已移植套件 | S；剩余 1 PR（PR #17–#29 已用） |
+| system/M20/T02 | 已合入的套件与主机测试替换（PR #17–#29），及 `tests/` 剩余 Python 的移交清单 | `system/M20/T01` | D1：PR #17–#29 已合入，所列套件与主机测试有 Rust 版本，第十三批删除 60 个 Python 文件并在迁移映射记 `rewritten`；D2：已移植套件的功能文档 tests／suites 指向 Rust，`cargo xtask docs check` PASS；D3：`tests/` 下剩余 .py 冻结为移交清单（文件 @ 提交，≤280 项），每项恰一个归属：system/M20/T04–T08 之一（归 T05 的注明删除或白名单）、system/M17/T08、“随被测脚本”（写明 `scripts/` 路径）、解释器内夹具（保留）或待负责人裁定；D4：关闭提交上 `cargo xtask check --skip-python` PASS，且 `.venv/bin/python -B -m unittest discover -s tests -t tests -p 'test_*.py'` 只余 main 既有的 `test_feature_gate` 错误（见 [2026-10-26 记录](../../progress/history/system/2026-10-26-main-drift-review.md)）；D5：V：无（不新增内核入口）。 | 清单中归其他任务的文件的改写与删除（各归属任务）；Pi 5 导入闭包（system/M20/T04）；形式化门与构建链工具的测试（system/M20/T05 白名单）；重构已移植套件 | S；剩余 1 PR（PR #17–#29 已用） |
 | system/M20/T03 | 已合入的归档模块与首批校验器（PR #30–#52），及 `scripts/` 剩余 Python 的归属清单 | `system/M20/T01` | D1：archive（tar／gzip／xz／bzip2／zip）与 toml 已合入（PR #30、#34、#39、#40）；D2：批 1–11、16 改写的校验器与 22 份内核并发复核记录已迁入 `docs/records/`（PR #30–#32、#34–#41、#46）；D3：关闭记录登记批 12–15、17–22（PR #42–#45、#47–#52）为负责人 2026-10-28 指令下的计划外风格整理，设计 §7.6 后续项写明不排期；D4：`scripts/` 下剩余 .py 冻结为归属清单（文件 @ 提交，≤140 项），每项恰一个归属（system/M20/T04–T08 之一，归 T05 的注明删除或白名单；或 system/M17/T08；不属上列任一类的记“待负责人裁定”并附一句理由），校验器项另写记录 id、归档类型、是否需 pyscan、是否由 qualify.py 驱动；校验器项以记录计：同一记录的入口脚本与辅助模块合为一项并逐文件列出，归 T06、T07 的记录分别超过 30、20 个时超出部分记“待负责人裁定”；D5：关闭提交上 `cargo xtask check --skip-python` PASS；D6：V：无（不新增内核入口）。 | 不需 pyscan 的剩余校验器（system/M20/T06）；pyscan 与需 pyscan 的校验器（system/M20/T07）；qualify.py 驱动（system/M20/T08）；§7.6 后续项与已移植代码的重构（负责人另立任务） | S；剩余 1 PR（PR #30–#52 已用） |
 | system/M20/T04 | Pi 5 与 RP1 套件的 Rust 版本（按需扩展已有 serial 模块），删除清单中归本任务的 Python | `system/M20/T02`、`system/M20/T03` | D1：开工记录从 system/M20/T02、system/M20/T03 清单取本任务项（≤60 项），并列出 Pi 5 与 RP1 套件；D2：每个套件在同一 ELF 上与 Python 版本双跑一致，实机可用时比对实机收据，不可用时以已入库收据中的串口转录重放，实机一栏记 NOT RUN（TS-11），实机结果分列；D3：既无实机也无转录的套件保留 Python，登记为白名单候选交负责人；D4：本任务项删除 Python 并记 `rewritten`，功能文档 tests／suites 指向 Rust，`cargo xtask docs check` PASS；D5：关闭批 `cargo xtask check --skip-python` PASS；D6：V：无（不新增内核入口）。 | `tests/runtime` 宿主驱动（system/M20/T08）；共享 QEMU 运行器库的删除（system/M20/T05）；HIL 自动化（system/M17/T02）；Pi 5 固件与硬件回归（按触发检查在 system/M16 新建 S 级任务）；新增 Pi 5 验收负载；重构已移植代码 | M；≤3 PR |
 | system/M20/T05 | 剩余 Python 的删除、标签归档与白名单，`cargo xtask check` 的 Python 调用收口 | `system/M20/T02`、`system/M20/T03`、`system/M20/T04`、`system/M20/T06`、`system/M20/T07`、`system/M20/T08` | D1：两份清单中归本任务且注明删除的项已删除，或以注解标签固定后移出主线；D2：`docs/archived-tools.md` 记标签与清单；D3：白名单按清单列出 ADR-0013 决策 1 的构建与 sysroot 脚本、`bootbundle.py`、形式化门工具及其测试，以及尚未由 system/M17/T08 改写的清单检查器，每项写明去向（固定宿主继续运行；构建链候选见 system/M17/T07）；system/M20/T02、system/M20/T03 清单中待负责人裁定的项与 system/M20/T04 D3、system/M20/T06 D4、system/M20/T07 D5 登记的白名单候选，按负责人决策（项目页 OD-01）列入白名单或删除，决策未记录时停在本判据（TS-07 第 8 项）；D4：`cargo xtask check` 中调用 Python 的步骤只剩白名单与解释器内夹具，由一个 xtask 单元测试断言该集合；D5：`cargo xtask check`（含 Python 步骤）只余已登记的已知失败（按编号引用）；D6：V：无（不新增内核入口）。 | 改写白名单中的工具（构建链见 system/M17/T07，形式化门不在 M20）；修复白名单工具自身的缺陷；清单检查器改写（system/M17/T08） | S；1 PR |
-| system/M20/T06 | system/M20/T03 清单中不需 pyscan 的记录校验器的 Rust 版本 | `system/M20/T02`、`system/M20/T03` | D1：开工记录从 T03 清单列出本任务项（≤30 项），按无归档→gz→xz／bz2 分批；D2：每项默认模式与清单所列重模式（`--sources` 等）在固定归档上与 Python 版本的摘要、分类、计数逐项一致，README 的 verifier 指向 Rust；D3：每项删除 Python 及随其的测试并记 `rewritten`；清单标为 qualify.py 驱动的项保留 Python，记为待 system/M20/T08 删除；D4：同一校验器两次修复后仍不一致的，登记为白名单候选并附差异，交负责人按 ADR-0013 复核条件决定，计为已处置；D5：绑定链重固定按 [T03 第一批](../progress/history/system/2026-10-26-m20-t03-archive.md) 的方法沿链从叶到根逐个刷新（只用不入库的一次性脚本，不新增通用重固定工具），关闭批 `cargo xtask check --skip-python` PASS；D6：V：无（不新增内核入口）。 | pyscan 与需 pyscan 的校验器（system/M20/T07）；qualify.py 驱动（system/M20/T08）；重构已移植的校验器、注册表与测试支持层；设计 §7.6 后续项；性能优化；修改记录的审阅结论 | L；≤7 PR，每批至少关闭（剩余项数 ÷ 剩余 PR 数，向上取整）项，某批达不到时按 TS-07 第 1 项提前上报 |
+| system/M20/T06 | system/M20/T03 清单中不需 pyscan 的记录校验器的 Rust 版本 | `system/M20/T02`、`system/M20/T03` | D1：开工记录从 T03 清单列出本任务项（≤30 项），按无归档→gz→xz／bz2 分批；D2：每项默认模式与清单所列重模式（`--sources` 等）在固定归档上与 Python 版本的摘要、分类、计数逐项一致，README 的 verifier 指向 Rust；D3：每项删除 Python 及随其的测试并记 `rewritten`；清单标为 qualify.py 驱动的项保留 Python，记为待 system/M20/T08 删除；D4：同一校验器两次修复后仍不一致的，登记为白名单候选并附差异，交负责人按 ADR-0013 复核条件决定，计为已处置；D5：绑定链重固定按 [T03 第一批](../../progress/history/system/2026-10-26-m20-t03-archive.md) 的方法沿链从叶到根逐个刷新（只用不入库的一次性脚本，不新增通用重固定工具），关闭批 `cargo xtask check --skip-python` PASS；D6：V：无（不新增内核入口）。 | pyscan 与需 pyscan 的校验器（system/M20/T07）；qualify.py 驱动（system/M20/T08）；重构已移植的校验器、注册表与测试支持层；设计 §7.6 后续项；性能优化；修改记录的审阅结论 | L；≤7 PR，每批至少关闭（剩余项数 ÷ 剩余 PR 数，向上取整）项，某批达不到时按 TS-07 第 1 项提前上报 |
 | system/M20/T07 | pyscan 模块与 system/M20/T03 清单中需 pyscan 的校验器的 Rust 版本 | `system/M20/T02`、`system/M20/T03` | D1：开工记录从 T03 清单列出本任务项（≤20 个记录）与 pyscan 需解析的固定文件集合（文件 @ 提交）；D2：解析依赖按 ADR-0013 决策 3 入库并登记版本、用途与许可，不满足决策 3 时停止并交负责人；D3：pyscan 在固定文件集合上与 CPython `ast` 导出的导入、定义、调用表逐项一致；D4：每项双跑一致后删除 Python 并记 `rewritten`，qualify.py 驱动项保留 Python 待 system/M20/T08；D5：两次修复仍不一致的项登记为白名单候选交负责人，计为已处置；关闭批 `cargo xtask check --skip-python` PASS；D6：V：无（不新增内核入口）。 | 不需 pyscan 的校验器（system/M20/T06）；固定文件集合外的 Python 语法支持；qualify.py 驱动（system/M20/T08）；重构已移植代码；性能优化 | M；≤4 PR |
 | system/M20/T08 | `tests/runtime` 下 qualify.py 宿主驱动的 Rust 版本，解释器内夹具保留并由 Rust 启动 | `system/M20/T02`、`system/M20/T06`、`system/M20/T07` | D1：开工记录从 T02 清单列出 `tests/runtime` 下本任务的驱动与保留夹具（≤90 项），夹具逐文件标为保留；D2：每个驱动替换后夹具文件 diff 为 0，同一镜像上的夹具收据确定性字段与 Python 驱动一致；D3：本任务驱动的 Python 删除，system/M20/T06、system/M20/T07 记为待本任务删除的校验器 Python 删除，迁移映射记 `rewritten`；D4：关闭批 `cargo xtask check --skip-python` PASS；D5：V：无（不新增内核入口）。 | 修改解释器内夹具与 worker（ADR-0013 决策 1 保留 Python）；CPython 引擎移植与目标执行（system/M14 对应任务）；Pi 5 套件（system/M20/T04）；重构已移植代码 | M；≤3 PR，每批至少关闭（剩余驱动数 ÷ 剩余 PR 数，向上取整）个驱动，达不到时按 TS-07 第 1 项提前上报 |
 
 ## 形式化验证任务定义
 
-V00–V09 分别验收，每个里程碑的任务从 T00 编号，现有 68 项形式化任务；新增与拆分的编号见 [编号迁移](id-migration.md#2026-11-01-任务边界改写)。依赖保留具体源码与功能前提。临时合并历史中的 V00/T06–T26 不重新分配，V00 的新任务从 T27 起编号。
+V00–V09 分别验收，每个里程碑的任务从 T00 编号，现有 68 项形式化任务；新增与拆分的编号见 [编号迁移](../id-migration.md#2026-11-01-任务边界改写)。依赖保留具体源码与功能前提。临时合并历史中的 V00/T06–T26 不重新分配，V00 的新任务从 T27 起编号。
 
 ### system/V00 形式化工程与对象生命周期
 
@@ -645,7 +647,7 @@ V00–V09 分别验收，每个里程碑的任务从 T00 编号，现有 68 项�
 
 ### system/V05 Rust 验证后端资格与状态连接
 
-在实际 `ObjectPool` 引用操作上完成 Lean+Aeneas 的同源选型（T00）、REF required 门（T01）与实际等待状态连接（T02），三项分别验收。已结案，PASS 只对历史候选成立，当前门状态与工具再资格见 `system/V07`；原正文的再资格规则改为 [触发检查](../docs/governance/proof-development.md#触发检查)，不形成开放义务。
+在实际 `ObjectPool` 引用操作上完成 Lean+Aeneas 的同源选型（T00）、REF required 门（T01）与实际等待状态连接（T02），三项分别验收。已结案，PASS 只对历史候选成立，当前门状态与工具再资格见 `system/V07`；原正文的再资格规则改为 [触发检查](../../docs/governance/proof-development.md#触发检查)，不形成开放义务。
 
 **退出条件：** 本节任务全部 COMPLETE（已满足）。
 
@@ -655,7 +657,7 @@ V00–V09 分别验收，每个里程碑的任务从 T00 编号，现有 68 项�
 | system/V05/T01 | Lean+Aeneas 实现精化 required 门 | `system/V05/T00` | 将 Lean+Aeneas 的 REF-01–07 接入 `targets.json/check-formal.py`，保留旧目标及各自工具身份；实际提取必须对应生产函数与完整类型，拒绝执行体漂移、旧收据、缺工具、sysroot fallback、遗漏义务、sorry/admit/未知公理或前置条件缩域。固定补丁、stdlib/MIR、工具源码/二进制和 backend；分阶段校验生成、类型检查、全部证明/公理及前后输入稳定性。完成正向重建、门控负例和冻结规格的源码变异；独立比较 runner 不关闭本门。 | — | 已结案 |
 | system/V05/T02 | Lean 状态与实际操作组合 | `system/V05/T00`、`system/V05/T01`、`system/V00/T03` | 对实际 wait core、Thread adapter 与对象查找的组合固定共享状态关系、机器整数、错误/失败、frame 与前置条件；在一致的 Lean+Aeneas 提取工程中重证所需实际切片，并提供可检查的逐操作连接及组合定理。即使同用 Lean，不同生成 namespace/类型副本和原工具/修补工具的配置差异也必须连接；文字一致、同名定理、测试/哈希或可信假设不代替连接。证明真实 wrapper 调用的状态关系、frame 与前提保持，跨层结论所依赖的实际执行体保持一致。桥接未闭合时明确保持组合 OPEN。 | — | 已结案 |
 
-结案原文（[TS-05](../docs/governance/task-scoping.md#任务行)：只限定已结案范围，不形成开放义务；其中的再资格规则已改为触发检查，干净 bootstrap 与 CI 分别由 `system/V00/T02`、`system/V07/T05` 承接）：
+结案原文（[TS-05](../../docs/governance/task-scoping.md#任务行)：只限定已结案范围，不形成开放义务；其中的再资格规则已改为触发检查，干净 bootstrap 与 CI 分别由 `system/V00/T02`、`system/V07/T05` 承接）：
 
 T00 的局部选型不预判其它可变 Rust 模块或 unsafe、SMP、架构、二进制后端。提取配置或工具支持缺口先诊断，再以原契约和源码负例重验；工具升级或 std/MIR/builtin 变化后重复资格检查，不将一次适配推广为所有借用形状都受支持。V03/T06 和 V04/T00 提前提供低层范围的实际证据。V05 关闭要求三项分别完成，不由单模块证明关闭工程集成与状态连接。
 
@@ -665,7 +667,7 @@ T02 优先将实际 Thread ctor/snapshot/apply、wait core 和对象查找置于
 
 ### system/V06 功能证明准入与开发流程
 
-把提案、设计、实现和验证的约束落实为可复用的本地交付流程（[开发规范](../docs/governance/proof-development.md)、[提案模板](../templates/feature-proposal.md)），首个实例为 [SYS-WAIT-001](../docs/proposals/object-wait.md)。已结案，只验收既定本地流程；规格充分性、依赖完整性与 TCB 增量由每份提案按模板审查清单各审一次，准入迁移按 [触发检查](../docs/governance/proof-development.md#触发检查) 在 `system/V07` 新建任务，均不形成开放义务。
+把提案、设计、实现和验证的约束落实为可复用的本地交付流程（[开发规范](../../docs/governance/proof-development.md)、[提案模板](../../templates/feature-proposal.md)），首个实例为 [SYS-WAIT-001](../../docs/proposals/object-wait.md)。已结案，只验收既定本地流程；规格充分性、依赖完整性与 TCB 增量由每份提案按模板审查清单各审一次，准入迁移按 [触发检查](../../docs/governance/proof-development.md#触发检查) 在 `system/V07` 新建任务，均不形成开放义务。
 
 **退出条件：** 本节任务全部 COMPLETE（已满足）。
 
@@ -682,7 +684,7 @@ T03 仅关闭该有限对象等待功能的本地开发/证明验收流程，不
 
 ### system/V07 主线证明门恢复与工具再资格
 
-在 main 固定 SHA 上恢复 required 与 feature 门并建立本地合并纪律（T00–T03），起点状态与失败原因见 [项目状态](../progress/projects/system.md#形式化验证里程碑状态) 与 [main 集成记录](../progress/history/system/2026-10-25-runtime-checkpoint-integration.md)；证明门执行预算与 CI 准入（T04、T05）为纲要。已有 PASS 只对原输入成立，不因本里程碑追认或扩大。[触发检查](../docs/governance/proof-development.md#触发检查) 要求的再资格与准入迁移，在本节以下一个未用编号新建 S 级任务行。
+在 main 固定 SHA 上恢复 required 与 feature 门并建立本地合并纪律（T00–T03），起点状态与失败原因见 [项目状态](../../progress/archive/system.md#形式化验证里程碑状态) 与 [main 集成记录](../../progress/history/system/2026-10-25-runtime-checkpoint-integration.md)；证明门执行预算与 CI 准入（T04、T05）为纲要。已有 PASS 只对原输入成立，不因本里程碑追认或扩大。[触发检查](../../docs/governance/proof-development.md#触发检查) 要求的再资格与准入迁移，在本节以下一个未用编号新建 S 级任务行。
 
 **退出条件：** 本节任务全部 COMPLETE；核对 2 项已有结果：（1）`system/V07/T02` D5 的同一 main 固定 SHA 上 required 与 feature 收据均为 VERIFIED；（2）`system/V07/T03` D1 的 formal-merge 步骤由 `cargo xtask check` 运行。
 
@@ -721,7 +723,7 @@ T03 仅关闭该有限对象等待功能的本地开发/证明验收流程，不
 
 ### system/V09 时间界与进展
 
-登记调度公平性、等待与回收的最终排空、WCET/响应上界等进展与时间义务及其时钟、抢占与输入前提，并证明两项单核活性：控制线程有界等待与取消后的最终排空。安全性定理不推出这些性质（[形式化契约](../docs/architecture/kernel-formal-verification.md)）；WCET、多核进展与时序侧信道只登记为 OPEN。
+登记调度公平性、等待与回收的最终排空、WCET/响应上界等进展与时间义务及其时钟、抢占与输入前提，并证明两项单核活性：控制线程有界等待与取消后的最终排空。安全性定理不推出这些性质（[形式化契约](../../docs/architecture/kernel-formal-verification.md)）；WCET、多核进展与时序侧信道只登记为 OPEN。
 
 **退出条件：** 本节任务全部 COMPLETE；义务登记入库，`system/V09/T01`、`system/V09/T02` 各一个 required 定理 VERIFIED；WCET、多核进展与时序侧信道在登记中为 OPEN。
 
@@ -740,7 +742,7 @@ T03 仅关闭该有限对象等待功能的本地开发/证明验收流程，不
 | 功能 `system/M07/T01`、`system/M07/T02` | 证明 `system/V00/T03`、`system/V00/T04`；涉及映射/上下文时 `system/V02/T01`、`system/V02/T02` | 分别关闭，无联合审核。M 侧把 CRT/TLS、装载与系统调用消费的内核前提登记为 OPEN 义务；用户 std 源码不因内核定理被证明。 |
 | 功能 `system/M07/T03`、`system/M07/T07` | 证明 `system/V01/T05`、`system/V01/T06`、`system/V02/T10` | 分别关闭，无联合审核。新等待、线程创建与 TLS 语义先登记义务；旧单线程证明不覆盖它们。 |
 | 功能 `system/M10/T00`、`system/M10/T02`、`system/M10/T06`、`system/M10/T07`、`system/M10/T08`、`system/M11/T00` 的新 syscall/ABI 入口 | 无既有 V 任务 | 分别关闭，无联合审核。新入口义务登记为 OPEN；证明范围确定时按滚动扩展规则新增 V 任务，功能任务不等待。 |
-| 功能 `system/M15/T00`–`system/M15/T04`、`system/M15/T08`、`system/M15/T09`、`system/M15/T11`、`system/M15/T12` | 证明 `system/V01/T06`（T02、T04、T11）、`system/V02/T05`（T08）、`system/V02/T07`（T03、T12） | 分别关闭，无联合审核。M15 任务登记新入口义务并运行影响检查；受影响既有证明按 [触发检查](../docs/governance/proof-development.md#触发检查) 重验或写豁免记录，不在 M15 任务内修证明或门。T00、T01、T09 的新入口无既有 V 任务，义务保持 OPEN。证明任务以对应 M15 任务为功能前提，诊断控制器的历史验收不代表新入口已证明。 |
+| 功能 `system/M15/T00`–`system/M15/T04`、`system/M15/T08`、`system/M15/T09`、`system/M15/T11`、`system/M15/T12` | 证明 `system/V01/T06`（T02、T04、T11）、`system/V02/T05`（T08）、`system/V02/T07`（T03、T12） | 分别关闭，无联合审核。M15 任务登记新入口义务并运行影响检查；受影响既有证明按 [触发检查](../../docs/governance/proof-development.md#触发检查) 重验或写豁免记录，不在 M15 任务内修证明或门。T00、T01、T09 的新入口无既有 V 任务，义务保持 OPEN。证明任务以对应 M15 任务为功能前提，诊断控制器的历史验收不代表新入口已证明。 |
 | 功能 `system/M15/T06` | 证明 `system/V04/T03` | 联合审核只在 `system/V04/T03`：发布 profile 即发布声明配置，剔除的诊断入口不进入声明范围，保留的入口归属 V 任务或标 OPEN；`system/V04/T04` 先以首个声明 profile 关闭，不等待 `system/M15/T06`。SMP 与设备合并镜像由 `system/M15/T13` 交付，不在本行声明范围；是否纳入发布声明由负责人决定（项目页 OD-16）。 |
 | 功能 `system/M16/T00`、`system/M16/T09` | 证明 `system/V02/T09`、`system/V02/T08` | 分别关闭，无联合审核。DMA 授权与排空的软件义务与 CPU 侧撤权分别声明；PCIe 入站窗口与 bus master 授权（`system/M16/T09`）的义务归 `system/V02/T09`；未验证 IOMMU 约束的 DMA 驱动留在可信基内。 |
 | 功能 `system/M08/T00`、`system/M08/T01` | 证明 `system/V03/T00`、`system/V03/T03` | 分别关闭，无联合审核。协议可先证明；固定映射启动探针不代表共享应用准入。 |
@@ -752,11 +754,11 @@ T03 仅关闭该有限对象等待功能的本地开发/证明验收流程，不
 
 本节列出任务行引用的技术契约；契约条目只在任务行判据点名时才是该任务的验收要求（TS-01）。
 
-- [内核形式化](../docs/architecture/kernel-formal-verification.md)：实际源码精化、可信计算基、required 目标、负向敏感性、顺序/并发/架构/二进制及发布声明边界；采纳方向见 [ADR-0008](../docs/decisions/0008-kernel-formal-verification.md)。
-- [微内核](../docs/architecture/microkernel.md)：MK-01–04、PERF-01–03、授权/撤权、恢复和 Rust 可信边界。
-- [平台硬件](../docs/architecture/hardware-platform.md) 与 [多核](../docs/architecture/multicore.md)：缓存、地址/设备/DMA、1/2/4 vCPU 功能与无 icount 多线程 TCG 竞争、Pi 5 独立验收。
-- [应用服务](../docs/architecture/application-platform.md)、[标准库](../docs/architecture/standard-library-support.md) 与 [运行时](../docs/architecture/runtime-integration.md)：Job/文档/PAL、完整兼容矩阵、PY/PF-C/PF-R/PF-K 以及可信检查结果。
-- [CAS 协同设计](../docs/architecture/cas-system-codesign.md)：普通 Rust std、总预算、嵌套并行、数据/缓存/所有权、热点汇编、真实负载和持续能耗。数学语义不进入 EL1。
+- [内核形式化](../../docs/architecture/kernel-formal-verification.md)：实际源码精化、可信计算基、required 目标、负向敏感性、顺序/并发/架构/二进制及发布声明边界；采纳方向见 [ADR-0008](../../docs/decisions/0008-kernel-formal-verification.md)。
+- [微内核](../../docs/architecture/microkernel.md)：MK-01–04、PERF-01–03、授权/撤权、恢复和 Rust 可信边界。
+- [平台硬件](../../docs/architecture/hardware-platform.md) 与 [多核](../../docs/architecture/multicore.md)：缓存、地址/设备/DMA、1/2/4 vCPU 功能与无 icount 多线程 TCG 竞争、Pi 5 独立验收。
+- [应用服务](../../docs/architecture/application-platform.md)、[标准库](../../docs/architecture/standard-library-support.md) 与 [运行时](../../docs/architecture/runtime-integration.md)：Job/文档/PAL、完整兼容矩阵、PY/PF-C/PF-R/PF-K 以及可信检查结果。
+- [CAS 协同设计](../../docs/architecture/cas-system-codesign.md)：普通 Rust std、总预算、嵌套并行、数据/缓存/所有权、热点汇编、真实负载和持续能耗。数学语义不进入 EL1。
 
 证据适用时记录与任务判据相关的字段：平台/固件/工具链/引擎与 ABI/协议版本、源码/依赖/制品身份、RAM 限额及峰值堆/栈/存储、计时来源、退出/取消/回收；这些字段不给任务增加判据（TS-01）。主机、交叉链接、QEMU、Pi 5、真实 GUI 和整机热/电源结果分别记录；固定 icount 不换算为真机速度。
 
@@ -766,4 +768,4 @@ T03 仅关闭该有限对象等待功能的本地开发/证明验收流程，不
 
 完成后提供可复现的 QEMU/Pi 5 镜像及配方、BSP/诊断工具、版本化 syscall/SDK/权限资源契约与隔离测试、服务/应用登记与文档/Job/GUI 适配、真实后端样例/资源和兼容矩阵、各组件精确版本组合，以及构建/模拟/部署恢复/应用开发说明。形式化 V 系列另交付版本化抽象规范、实际源码提取与精化定理、必需证明构建门、工具 bootstrap/CI、二进制对应证据和绑定精确制品的证明包；声明明确未覆盖项及可信假设。
 
-System 集成验收不替代 CAS 算法、UI 产品交互、语言引擎移植或电气/机械各自验收。完整 CPython 生态与 Lean/Lake 属明确必需目标，按 [运行时契约](../docs/architecture/runtime-integration.md) 验收；其他可选引擎（如 Rocq）及具体包版本的已验证兼容范围单独声明，不削弱完整目标。
+System 集成验收不替代 CAS 算法、UI 产品交互、语言引擎移植或电气/机械各自验收。完整 CPython 生态与 Lean/Lake 属明确必需目标，按 [运行时契约](../../docs/architecture/runtime-integration.md) 验收；其他可选引擎（如 Rocq）及具体包版本的已验证兼容范围单独声明，不削弱完整目标。

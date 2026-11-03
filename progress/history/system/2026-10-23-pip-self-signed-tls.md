@@ -1,6 +1,6 @@
 # pip 自签名 TLS 选定测试与证书寿命修复
 
-日期：2026-10-23（America/Los_Angeles；原始制品目录使用 UTC）。对应 `system/M07/T00`、`system/M14/T00` 的选定上游测试执行与平台交接；两任务仍 IN PROGRESS / QUALIFIED。当前状态只维护在 [System 项目页](../../projects/system.md)。
+日期：2026-10-23（America/Los_Angeles；原始制品目录使用 UTC）。对应 `system/M07/T00`、`system/M14/T00` 的选定上游测试执行与平台交接；两任务仍 IN PROGRESS / QUALIFIED。当前状态只维护在 [System 项目页](../../archive/system.md)。
 
 本批从 system `work/shared-thread-cancel@768429d2dcb9b65095894ec8d04ea9e5e2d26feb` 准备隔离宿主快照，最终主库提交为 `1909414ed8e880b795e19285c9d36fa3f3e88869`；已推送至既有 origin/work/shared-thread-cancel，精确远端 ref 回读与此提交一致，本地工作区干净。这是生态审计第六十五批，关闭的是原 34 根清单中一个具名测试的宿主夹具／正反执行缺口，不关闭完整 TLS、包安装审计或原生运行时。此前 [命令错误与真实 TLS 夹具](2026-10-15-audit-convergence.md#python-命令错误与真实-tls-夹具) 的原件和失败边界保持。
 
@@ -52,4 +52,4 @@ v2 快照为 `/private/tmp/casxi-work/b70-pip-tls-draft-v2/runs/b70-pip-tls-v2-f
 
 选定原根清单仍为 34 项，本批有限宿主对应达到 28 项，其余 6 项保持未验；完整辅助库、依赖／复制来源与全部适用测试对应仍须独立收敛。Python 标准库仍为 56/289 已对应、233 行未映射；六组 packaging 审计保持 AUDIT_OPEN。完整上游套件、Casxi 原生构建／执行、TLS 信任服务及完整生态均未由此关闭。
 
-后续按 [T00 有限交付](../../../plans/system.md#t00-审阅粒度与有限交付) 处理仍未知的配置、依赖、许可、接口和测试对应，已明确的平台行为按 SPECIFIED_NOT_RUN 交接。此项宿主夹具成果不是线程／等待／VM 内核实现的统一前置门，也不授予 M07/T00、M14/T00 或完整形式化结案。
+后续按 [T00 有限交付](../../../plans/archive/system.md#t00-审阅粒度与有限交付) 处理仍未知的配置、依赖、许可、接口和测试对应，已明确的平台行为按 SPECIFIED_NOT_RUN 交接。此项宿主夹具成果不是线程／等待／VM 内核实现的统一前置门，也不授予 M07/T00、M14/T00 或完整形式化结案。

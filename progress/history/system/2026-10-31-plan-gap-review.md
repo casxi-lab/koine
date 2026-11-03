@@ -30,8 +30,8 @@
 
 本次修改（均在 casxi-build）：
 
-- [System 计划](../../../plans/system.md)：新增 M15–M19 与 V07–V09；新增 M07/T05–T09、M08/T07、M09/T04–T06、M10/T04、M13/T02、M14/T08–T09、M16/T08、M17/T07、V01/T06、V02/T05–T10、V04/T04–T05；修订 M04/T07、M07/T01–T04、M08/T02、M08/T04–T06、M09/T02–T03、M10/T00、M10/T02–T03、M11/T00–T01、M12/T00–T01、M13/T00–T01、M14/T01–T07、M20/T02–T05、V00/T02、V00/T04–T05、V02/T00、V02/T02、V03/T00、V03/T02–T03、V03/T05–T06、V04/T02–T03 的依赖或范围；补充交叉门与推进顺序。计划共 31 个里程碑、167 项任务（其中形式化 53 项）。
-- [System 状态](../../projects/system.md)：登记新里程碑为 PLANNED / NOT RUN；M07/T00、M14/T00 保持 IN PROGRESS 并注明暂停；V00/V05/V06 行注明历史候选范围并指向 V07 行；依 2026-10-22 既有证据补登 V03/T00 行（IN PROGRESS / QUALIFIED，属登记补正，不是新验收）；更新 M20 行与“下一步”。
+- [System 计划](../../../plans/archive/system.md)：新增 M15–M19 与 V07–V09；新增 M07/T05–T09、M08/T07、M09/T04–T06、M10/T04、M13/T02、M14/T08–T09、M16/T08、M17/T07、V01/T06、V02/T05–T10、V04/T04–T05；修订 M04/T07、M07/T01–T04、M08/T02、M08/T04–T06、M09/T02–T03、M10/T00、M10/T02–T03、M11/T00–T01、M12/T00–T01、M13/T00–T01、M14/T01–T07、M20/T02–T05、V00/T02、V00/T04–T05、V02/T00、V02/T02、V03/T00、V03/T02–T03、V03/T05–T06、V04/T02–T03 的依赖或范围；补充交叉门与推进顺序。计划共 31 个里程碑、167 项任务（其中形式化 53 项）。
+- [System 状态](../../archive/system.md)：登记新里程碑为 PLANNED / NOT RUN；M07/T00、M14/T00 保持 IN PROGRESS 并注明暂停；V00/V05/V06 行注明历史候选范围并指向 V07 行；依 2026-10-22 既有证据补登 V03/T00 行（IN PROGRESS / QUALIFIED，属登记补正，不是新验收）；更新 M20 行与“下一步”。
 - [迁移对照](../../../plans/id-migration.md#2026-10-31-计划缺口补充)、[跟踪约定](../../../docs/governance/tracking.md)、[接口清单](../../../docs/architecture/interfaces.md)、[协同设计](../../../docs/architecture/cas-system-codesign.md#binary64-浮点环境if-21)、[路线图](../../../plans/roadmap.md)、[Linear 登记](../../linear.md) 与 [工作约定](../../../AGENTS.md) 的对应条目。
 - 协调库文档检查：`.venv/bin/python scripts/check-docs.py` PASS，`git diff --check` 无输出。
 

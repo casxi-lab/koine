@@ -1,21 +1,22 @@
 # casxi-build
 
-Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计划、决策和经核对的证据引用。实现与原始测试结果属于各组件仓库；父目录 `Calculator/` 不是 monorepo。
+Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计划、决策和经核对的证据引用。整机与总品牌为 casξ；操作系统 krepi、UI 与外壳 kosmo、CAS 库 kalyx 等产品名与仓库的对应见 [仓库地图](docs/governance/repositories.md#产品名)。实现与原始测试结果属于各组件仓库；父目录 `Calculator/` 不是 monorepo。
 
 ## 从这里开始
 
 | 要做什么 | 入口 |
 | --- | --- |
-| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [System 当前状态](progress/projects/system.md) / [CAS 当前状态](progress/projects/cas.md) |
-| 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；CAS 的长期范围见 [目标功能全集](plans/cas-target-scope.md) |
-| 查看具体任务与依赖 | [System 计划](plans/system.md)、[CAS 0.5 阶段](plans/cas-0.5.md) / [版本计划](plans/cas-versions.md) / [CAS 归档里程碑](plans/archive/cas-features.md)；[System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
+| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/projects/krepi-0.1.md) / [CAS 当前状态](progress/projects/cas.md) |
+| 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；krepi 与 CAS 的长期范围分别见 [krepi 目标全集](plans/krepi-target-scope.md) 与 [CAS 目标功能全集](plans/cas-target-scope.md) |
+| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[CAS 0.5 阶段](plans/cas-0.5.md) / [版本计划](plans/cas-versions.md) / [CAS 归档里程碑](plans/archive/cas-features.md)；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
+| 查阅冻结的 System 计划 | [ADR-0017](docs/decisions/0017-krepi-refoundation.md) → [System 计划归档](plans/archive/system.md) / [System 状态归档](progress/archive/system.md)；过程见 [重新立项记录](progress/history/krepi/2026-11-03-refoundation.md) |
 | 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |
 | 开发 Pi 5：发布镜像与控制电源 | [无卡网络启动](docs/architecture/pi5-network-boot.md)、[LCUS-1 继电器控制](docs/architecture/pi5-relay-control.md) |
-| 推进内核形式化 | [分层精化与可信边界](docs/architecture/kernel-formal-verification.md) → [形式化 V 系列](plans/system.md#形式化验证里程碑序列)；与功能路线并行，应用侧 Lean/Lake 运行分别验收 |
+| 推进内核形式化 | [分层精化与可信边界](docs/architecture/kernel-formal-verification.md) → [krepi 形式化验证的组织](plans/krepi.md#形式化验证的组织) → [0.1 形式化验证里程碑](plans/krepi-0.1.md#形式化验证里程碑)；与功能路线并行，应用侧 Lean/Lake 运行分别验收 |
 | 提案、设计与功能证明验收 | [证明驱动开发规范](docs/governance/proof-development.md) → [功能提案模板](templates/feature-proposal.md) → [实际对象等待提案](docs/proposals/object-wait.md) |
 | 阅读内核研究与候选实验 | [2026-10 内核研究](docs/research/kernel-research-2026-10.md) → [实验矩阵](docs/research/kernel-experiments-2026-10.md)；研究不代表已采纳或验收 |
 | 确认责任与记录位置 | [工作约定](AGENTS.md)、[开发约定](CONTRIBUTING.md)、[仓库地图](docs/governance/repositories.md)、[跟踪规则](docs/governance/tracking.md) |
-| 查看进度与历史 | [阶段总览](progress/README.md)、[System 证据入口](progress/projects/system.md#证据索引)、[Linear 登记](progress/linear.md) |
+| 查看进度与历史 | [阶段总览](progress/README.md)、[System 证据入口（冻结）](progress/archive/system.md#证据索引)、[Linear 登记](progress/linear.md) |
 
 ## 目录职责
 
@@ -25,9 +26,9 @@ docs/architecture/  技术契约、接口与设计依据
 docs/decisions/     已采纳决策及其理由、替代关系
 docs/governance/    仓库、依赖、跟踪与同步规则
 docs/research/      有日期和边界的候选研究
-docs/proposals/     System 功能需求、规格设计及证明准入提案；CAS 提案记录
-plans/              交付范围、任务依赖、编号迁移
-progress/projects/  项目聚合入口与各主线唯一的当前状态
+docs/proposals/     System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；CAS 提案记录
+plans/              交付范围、任务依赖、编号迁移；plans/archive/ 为冻结的旧计划
+progress/projects/  项目聚合入口与各阶段唯一的当前状态
 progress/history/   已发生的验证与管理记录
 templates/          实际执行时使用的记录模板
 scripts/            本仓文档一致性检查

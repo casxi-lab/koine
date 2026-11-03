@@ -1,6 +1,6 @@
 # 激活 owner 与原始 CPU 准入修复
 
-日期：2026-10-23（America/Los_Angeles）。当前状态只维护在 [System 项目页](../../projects/system.md)。
+日期：2026-10-23（America/Los_Angeles）。当前状态只维护在 [System 项目页](../../archive/system.md)。
 
 system 从 `work/shared-thread-cancel@718aef2873f6d85905f3eea2afd687c2409955d3` 续作；最终提交为 `c5268598d079a03ff7b91c4c98df698d977a8646`。本批已完成实际生产修复、宿主回归及有限 QEMU 集成；完整形式化与发布身份分别见下文，不由运行通过推定。
 

@@ -7,7 +7,7 @@
 - CPU 利用：SMP 与应用并行是必需目标，按 [ADR-0006](../decisions/0006-required-multicore-parallelism.md) 实现全部核心的受控执行、跨核同步/回收及计算任务拆分；单核是阶段基线，满载吞吐与 GUI/停止响应共同验收。
 - 执行环境：裸机，自研 Rust 微内核与板级支持，不以 Linux 内核作为系统底座；Linux syscall/用户态二进制兼容另由兼容环境实现。EL1/EL0 的保护域、权限和恢复以 [ADR-0005](../decisions/0005-rust-microkernel.md) 与 [微内核架构](microkernel.md) 为准。
 - 内核形式化是主要工程目标：按 [ADR-0008](../decisions/0008-kernel-formal-verification.md) 采用实际 Rust 分层精化，采用 Lean 4 + Charon/Aeneas 实现证明主线，显式证明真实状态与调用连接，逐步覆盖组合、并发、架构与交付二进制；具体门见 [内核形式化契约](kernel-formal-verification.md)。
-- Python 与本地形式化编译/运行/检查为必需交付；引擎选择与功能要求分开。以 [底层实现计划](../../plans/system.md) 反向约束文件、内存、调度、装载与 ABI。
+- Python 与本地形式化编译/运行/检查为必需交付；引擎选择与功能要求分开。以 [底层实现计划](../../plans/archive/system.md) 反向约束文件、内存、调度、装载与 ABI。
 - 用户空间按 [ADR-0007](../decisions/0007-userspace-standard-libraries.md) 必需提供 Rust `std`、C/C++ 与 Go 标准库、完整 POSIX/GNU、Linux syscall/二进制兼容、通用 shell、动态链接/共享库/`dlopen`、完整网络/TLS 与桌面框架，支持 UI/CAS、Lean 及通用应用；完整环境后于最小闭环交付，内核保持 `no_std`。具体依赖、工具链与分期验收见 [标准库支持](standard-library-support.md)。
 - 数学系统：自研 CAS，平台需扩展到绘图、Python、形式化证明编译/运行及配套计算器应用；具体引擎与基础库逐项验证。
 - 应用平台方向与 v0 契约见 [ADR-0003](../decisions/0003-extensible-application-platform.md) 和 [应用平台设计](application-platform.md)。
@@ -93,4 +93,4 @@ BCM2712 内设备和经 PCIe 连接的 RP1 分开适配。先建立独立调试 
 | [CAS 协同](cas-system-codesign.md) | 总预算/嵌套并行、内存和增量结果、热点汇编、真实负载与能耗 |
 | [接口与未决项](interfaces.md) | IF 索引、跨组件边界、尚待冻结的选型 |
 
-技术设计不维护当前成绩；[System 项目](../../progress/projects/system.md) 提供执行结果，[System 计划](../../plans/system.md) 提供任务与依赖。
+技术设计不维护当前成绩；[System 项目](../../progress/archive/system.md) 提供执行结果，[System 计划](../../plans/archive/system.md) 提供任务与依赖。

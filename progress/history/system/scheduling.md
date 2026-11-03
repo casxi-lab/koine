@@ -1,6 +1,6 @@
 # System 历史证据：调度与生命周期
 
-归档于 2026-10-09（America/Los_Angeles）。以下保留原日期、编号、检查点措辞及限定结论；“当前”“下一步”均指记录当时。最新状态以 [System 项目](../../projects/system.md) 为准，编号迁移见 [对照表](../../../plans/id-migration.md)。
+归档于 2026-10-09（America/Los_Angeles）。以下保留原日期、编号、检查点措辞及限定结论；“当前”“下一步”均指记录当时。最新状态以 [System 项目](../../archive/system.md) 为准，编号迁移见 [对照表](../../../plans/id-migration.md)。
 
 ## 历史检查点 M05-B 调度与生命周期完成限定验收
 

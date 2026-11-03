@@ -1,6 +1,6 @@
 # System：缓存物理入口与代码发布验证
 
-2026-10-09（America/Los_Angeles），`system/M04/T05` 的单 CPU 缓存部分。当前状态以 [System 项目页](../../projects/system.md) 为准；完整 RAM 管理仍须满足 [任务定义](../../../plans/system.md)。本条不扩大 [cache-off 三轮实机验收](2026-10-09-kernel-hardware.md) 的范围。
+2026-10-09（America/Los_Angeles），`system/M04/T05` 的单 CPU 缓存部分。当前状态以 [System 项目页](../../archive/system.md) 为准；完整 RAM 管理仍须满足 [任务定义](../../../plans/archive/system.md)。本条不扩大 [cache-off 三轮实机验收](2026-10-09-kernel-hardware.md) 的范围。
 
 ## 实现与边界
 

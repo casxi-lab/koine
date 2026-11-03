@@ -1,6 +1,6 @@
 # System 运行库依赖与资源所有权审计
 
-日期：2026-10-13（America/Los_Angeles）。三项 T00 仍为 IN PROGRESS / QUALIFIED；当前只优先完成这三项，全部关闭后先合并源码，再恢复运行时和多核实现。关闭条件见 [System 计划](../../../plans/system.md#本阶段收敛与关闭检查)。E03、E05/E06 继续暂缓。
+日期：2026-10-13（America/Los_Angeles）。三项 T00 仍为 IN PROGRESS / QUALIFIED；当前只优先完成这三项，全部关闭后先合并源码，再恢复运行时和多核实现。关闭条件见 [System 计划](../../../plans/archive/system.md#本阶段收敛与关闭检查)。E03、E05/E06 继续暂缓。
 
 ## 审计范围与剩余项
 

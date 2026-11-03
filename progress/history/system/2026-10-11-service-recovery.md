@@ -1,6 +1,6 @@
 # 服务更新与关机恢复联合验收
 
-日期：2026-10-11（America/Los_Angeles）。归属 `system/M06/T05`，按 [恢复契约](../../../docs/architecture/system-recovery.md) 在 [持久文件与块服务](2026-10-11-persistent-files.md) 之后实施。有界单核范围 COMPLETE / PASS；T00–T05 已按既定顺序完成，M06 聚合为 COMPLETE / QUALIFIED，限定栈仍 QUALIFIED、最坏界 NOT_PROVEN。当前状态以 [System 项目页](../../projects/system.md) 为准。
+日期：2026-10-11（America/Los_Angeles）。归属 `system/M06/T05`，按 [恢复契约](../../../docs/architecture/system-recovery.md) 在 [持久文件与块服务](2026-10-11-persistent-files.md) 之后实施。有界单核范围 COMPLETE / PASS；T00–T05 已按既定顺序完成，M06 聚合为 COMPLETE / QUALIFIED，限定栈仍 QUALIFIED、最坏界 NOT_PROVEN。当前状态以 [System 项目页](../../archive/system.md) 为准。
 
 ## 实现与身份
 
@@ -61,4 +61,4 @@ TFTP 当前为 `releases/44c5ff158b3d5deebb4e6497486fefdb058e2efc-7781fdce9765`�
 
 M06 的六项既定单核基础服务门结案。本次批准包只选择不可变引导 catalog 中的两个真实 ELF，文档上限 128 字节；不是通用包管理器、任意新代码安装、签名分发、内核/EEPROM 更新或产品恢复介质。CAP-18、R05/R06 整机恢复与长期使用保持各自未验收范围。稳定通用应用服务协议、三语言标准库、完整文件系统/兼容环境、SMP、Pi 5 DMA、缓存开启 SD 卡、真实性能和 GUI/真实运行时不由本门推定完成。
 
-后续按 [既定顺序](../../../plans/system.md#依赖与实施顺序) 先做 `system/M07/T00` 工具链/完整依赖与 `system/M14/T00` 引擎审计，同时补齐 `system/M08/T00` 所有权/锁序/跨核发布契约，分别进入 CRT/标准库切片和通用 SMP；最终再联合真实 CAS/UI。M04/T07 板级诊断仍开放。实现与协调记录仅本地提交，没有合并、推送或同步 Linear。
+后续按 [既定顺序](../../../plans/archive/system.md#依赖与实施顺序) 先做 `system/M07/T00` 工具链/完整依赖与 `system/M14/T00` 引擎审计，同时补齐 `system/M08/T00` 所有权/锁序/跨核发布契约，分别进入 CRT/标准库切片和通用 SMP；最终再联合真实 CAS/UI。M04/T07 板级诊断仍开放。实现与协调记录仅本地提交，没有合并、推送或同步 Linear。

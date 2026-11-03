@@ -1,6 +1,6 @@
 # 线程引用证明的实际编译闭包修复
 
-日期：2026-10-23（America/Los_Angeles）。当前状态只维护在 [System 项目页](../../projects/system.md)。
+日期：2026-10-23（America/Los_Angeles）。当前状态只维护在 [System 项目页](../../archive/system.md)。
 
 源码已提交并推送为 `718aef2873f6d85905f3eea2afd687c2409955d3`，远端 `work/shared-thread-cancel` 精确回读一致。提交后独立重跑 REF 基线与四项真实源码负例，再调用正式 `validate_receipt`，返回 **VERIFIED_SCOPED_REFINEMENT**；24 项定理及 REF-01–07 通过，四项负例均为 EXPECTED_PROOF_REJECTION，1,623 个源码输入及 HEAD 在运行和验证期间保持一致。
 

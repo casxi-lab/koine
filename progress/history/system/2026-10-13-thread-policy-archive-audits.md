@@ -1,6 +1,6 @@
 # System 线程、策略与归档语义审计
 
-日期：2026-10-13（America/Los_Angeles）。M07/T00、M14/T00、M08/T00 均保持 **IN PROGRESS / QUALIFIED**。当前仅收敛这三项审计及相关修正；全部关闭后先验证并合并源码，再恢复其他实现。完整 CPython 生态仍是必需目标；E03、E05/E06 继续暂缓。前批见 [启动与串行审计](2026-10-13-boot-serial-engine-audits.md)，关闭条件见 [实施顺序](../../../plans/system.md#本阶段收敛与关闭检查)。
+日期：2026-10-13（America/Los_Angeles）。M07/T00、M14/T00、M08/T00 均保持 **IN PROGRESS / QUALIFIED**。当前仅收敛这三项审计及相关修正；全部关闭后先验证并合并源码，再恢复其他实现。完整 CPython 生态仍是必需目标；E03、E05/E06 继续暂缓。前批见 [启动与串行审计](2026-10-13-boot-serial-engine-audits.md)，关闭条件见 [实施顺序](../../../plans/archive/system.md#本阶段收敛与关闭检查)。
 
 ## 本批范围与剩余工作
 

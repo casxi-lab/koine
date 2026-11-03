@@ -1,6 +1,6 @@
 # 授权私有页面与 C 程序堆验证
 
-日期：2026-10-11（America/Los_Angeles）。system 本地提交 `4b3642b2aaea948835c97f62bf5d5b2f5adf0751`，分支 `feat/runtime-foundations`。这是 system/M07/T01 的页面机制子范围；完整任务仍为 IN PROGRESS / QUALIFIED，没有合并、推送或更新 Linear。延续 [原生 CRT](2026-10-11-native-crt.md)，实施顺序仍见 [System 计划](../../../plans/system.md#当前推进顺序)。
+日期：2026-10-11（America/Los_Angeles）。system 本地提交 `4b3642b2aaea948835c97f62bf5d5b2f5adf0751`，分支 `feat/runtime-foundations`。这是 system/M07/T01 的页面机制子范围；完整任务仍为 IN PROGRESS / QUALIFIED，没有合并、推送或更新 Linear。延续 [原生 CRT](2026-10-11-native-crt.md)，实施顺序仍见 [System 计划](../../../plans/archive/system.md#当前推进顺序)。
 
 ## 实现与边界
 

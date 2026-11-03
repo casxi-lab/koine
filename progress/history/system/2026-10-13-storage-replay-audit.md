@@ -1,6 +1,6 @@
 # System 存储恢复语义与 GNU 配置输入审查
 
-日期：2026-10-13（America/Los_Angeles）。M07/T00、M14/T00、M08/T00 均为 **IN PROGRESS / QUALIFIED**，当前仅优先收敛这三项及审查发现的实现错误。三项完整关闭后先验证并合并源码，再恢复其他运行时／多核实现；E03、E05/E06 暂缓。完整 CPython 生态要求保持不变。前批见 [种子、Lean 与所有权审查](2026-10-13-seed-lean-ownership-audits.md)，关闭标准见 [System 计划](../../../plans/system.md#本阶段收敛与关闭检查)。
+日期：2026-10-13（America/Los_Angeles）。M07/T00、M14/T00、M08/T00 均为 **IN PROGRESS / QUALIFIED**，当前仅优先收敛这三项及审查发现的实现错误。三项完整关闭后先验证并合并源码，再恢复其他运行时／多核实现；E03、E05/E06 暂缓。完整 CPython 生态要求保持不变。前批见 [种子、Lean 与所有权审查](2026-10-13-seed-lean-ownership-audits.md)，关闭标准见 [System 计划](../../../plans/archive/system.md#本阶段收敛与关闭检查)。
 
 ## 本批结果
 

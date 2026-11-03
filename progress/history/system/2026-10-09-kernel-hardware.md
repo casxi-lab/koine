@@ -1,6 +1,6 @@
 # System：完整内核实机故障与固定负载修正
 
-2026-10-09（America/Los_Angeles），`system/M04/T04`。当前状态以 [System 项目页](../../projects/system.md) 为准；延续 [上板准备](2026-10-09-kernel-preparation.md) 的精确候选。
+2026-10-09（America/Los_Angeles），`system/M04/T04`。当前状态以 [System 项目页](../../archive/system.md) 为准；延续 [上板准备](2026-10-09-kernel-preparation.md) 的精确候选。
 
 ## 首个候选的实机结果
 

@@ -91,7 +91,7 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 ### 2026-10-08：按子项目建立 Milestone
 
 - 用户明确要求 Milestone 按子项目分别管理，不能作为 Initiative 的全局 Milestone。创建前读取 `casxi · System` Project 详情与里程碑列表，均为 milestones=[]；没有待迁移的既有 Milestone。
-- 先记录 [System 项目里程碑](../projects/system.md)，再在同一个 P-ERT-25 下建立下表 5 项。整体路线图改用 R00–R06（旧 M00–M06）；既有执行文件、提交与原始证据编号保留。
+- 先记录 [System 项目里程碑](../archive/system.md)，再在同一个 P-ERT-25 下建立下表 5 项。整体路线图改用 R00–R06（旧 M00–M06）；既有执行文件、提交与原始证据编号保留。
 
 | 本项目引用 | Linear 名称 | Milestone UUID |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 
 ### 2026-10-08：可扩展应用平台规划
 
-- 按用户新增需求，先在仓库记录 [ADR-0003](../../docs/decisions/0003-extensible-application-platform.md)、[应用平台设计](../../docs/architecture/application-platform.md) 和 [System 交付计划](../projects/system.md)。系统目标加入 syscall/SDK、用户态隔离/抢占、应用服务、文档/GUI 桥接及运行时适配。
+- 按用户新增需求，先在仓库记录 [ADR-0003](../../docs/decisions/0003-extensible-application-platform.md)、[应用平台设计](../../docs/architecture/application-platform.md) 和 [System 交付计划](../archive/system.md)。系统目标加入 syscall/SDK、用户态隔离/抢占、应用服务、文档/GUI 桥接及运行时适配。
 - 保留 system/M00、M01 的 ID、名称和完整描述；沿用 M02–M04 的 ID 更新未来验收条件，在同一个 System Project 新增以下 3 项，均为 PLANNED / NOT RUN。
 
 | 本项目引用 | Linear 名称 | Milestone UUID |
@@ -138,7 +138,7 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 
 ### 2026-10-08：必需运行能力与底层实施计划
 
-- 用户再次明确 Python 支持与形式化编译、运行、检查都是必需能力。先在仓库建立 [底层实现计划](../../plans/system.md)，再同步既有 Initiative、System Project 和 M02/M03/M05/M06/M07 描述；未新增 Project、Milestone、Issue 或仓库。
+- 用户再次明确 Python 支持与形式化编译、运行、检查都是必需能力。先在仓库建立 [底层实现计划](../../plans/archive/system.md)，再同步既有 Initiative、System Project 和 M02/M03/M05/M06/M07 描述；未新增 Project、Milestone、Issue 或仓库。
 - 工作包按返回型 IRQ、内存/页权限、EL0/抢占/装载/ABI v0、文件/文档/作业/PAL/GUI、真实运行时推进。M07 依赖审计提前；Python 源码/模块与形式化 PF-C→PF-R 加 PF-K 经 EL0/SVC/PAL 验证后形成已验证范围的稳定接口。
 - M07 必须完成 PY、PF-C 本机编译、PF-R 产物运行、PF-K 真实检查及适用的 GUI/Zero 2 WH 联合验收。引擎选型待定不降低要求；SDK/mock/主机预编译/checker-only 不能关闭完整目标。
 - 回读两处完整描述、Project 摘要和全部 8 个里程碑；经 Markdown 列表/转义正常化后与提交文本一致。所有 Milestone ID/名称保留，M00/M01/M04 完整描述保持；M02–M07 仍 PLANNED / NOT RUN。
@@ -163,12 +163,12 @@ R00 规划基线已完成；已建立 casxi-build（创建时名为 calculator-b
 - 完整回读：以 Project P-ERT-25 / Initiative I-3 重新读取，Project 与 Initiative 描述、M02/M03 完整描述逐字一致；全部八个 Milestone 名称/ID 保持，其他六个描述未变。先前 UUID 查询曾返回旧内容，不能以写入成功代替回读；重新按标识查询与独立 milestone list 确认新状态。
 - Initiative 仍 Active，System 仍 In Progress；M04–M07 仍 PLANNED / NOT RUN。工程状态写在描述中，未建 Issues，Linear 自动 progress=0 不代表工程未实现。
 - Initiative 全量关联项目列表（含归档范围）仅 `casxi · System`，八个 Milestone，`hasNextPage=false`。无新增 Project、Issue、Milestone、子 Initiative 或仓库。
-- 管理同步验收 PASS；复现与下一步见 [当前工作区](../WORKSPACE.md) 与 [System 项目记录](../projects/system.md)。
+- 管理同步验收 PASS；复现与下一步见 [当前工作区](../WORKSPACE.md) 与 [System 项目记录](../archive/system.md)。
 
 
 ### 2026-10-08：Rust 微内核架构设计同步
 
-- 用户授权按研究结果完成架构设计；先提交仓库：build `54513c55d1f4f081c343c3534bb497910440184f`，System 约束文档 `7c98d7af5a3442e3dbb86b288d704491e5a90dfc`，两仓分支均为 `docs/microkernel-architecture`。依据 [ADR-0005](../../docs/decisions/0005-rust-microkernel.md)、[微内核架构](../../docs/architecture/microkernel.md) 和 [实施计划](../../plans/system.md)。
+- 用户授权按研究结果完成架构设计；先提交仓库：build `54513c55d1f4f081c343c3534bb497910440184f`，System 约束文档 `7c98d7af5a3442e3dbb86b288d704491e5a90dfc`，两仓分支均为 `docs/microkernel-architecture`。依据 [ADR-0005](../../docs/decisions/0005-rust-microkernel.md)、[微内核架构](../../docs/architecture/microkernel.md) 和 [实施计划](../../plans/archive/system.md)。
 - 更新既有 Initiative I-3、System Project P-ERT-25 的摘要/描述，以及既有 M04–M07 的描述；未创建 Project、Issue、Milestone、子 Initiative 或仓库。所有名称与 UUID 保持。
 - 设计明确 EL1 机制、EL0 root/装载/普通驱动/文件/文档作业/GUI 服务，保护域/生命周期、capability/IPC/共享缓冲、CPU 预算、设备撤权/DMA 排空、服务 epoch/恢复及性能门。M04 临时受信 EL1 bring-up 保留，Pi 5 用户态驱动迁移依赖 M04/M05；下一模拟切片为 M05-0/A。
 - 完整回读 Project、Initiative 与独立 Milestone 列表：两处完整描述/摘要与预期逐字一致，八项 Milestone 的 ID/名称/描述逐项一致；M00–M03 描述原样保留，M04–M07 仍 PLANNED / NOT RUN。名称、负责人、System In Progress、Initiative Active 均保持。

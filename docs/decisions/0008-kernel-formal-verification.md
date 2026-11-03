@@ -29,4 +29,4 @@ Atmosphere 提供操作规格、结构/功能不变量分离和权限建模的�
 
 ## 执行与证据
 
-[System 计划](../../plans/system.md) 定义依赖和关闭条件，[项目页](../../progress/projects/system.md) 维护唯一当前状态。主库集成、干净环境/CI、单核证明、SMP 和机器层分别验收；本 ADR 不授予未执行项 PASS，也不授权自动推送、发布或修改外部项目。
+[System 计划](../../plans/archive/system.md) 定义依赖和关闭条件，[项目页](../../progress/archive/system.md) 维护唯一当前状态。主库集成、干净环境/CI、单核证明、SMP 和机器层分别验收；本 ADR 不授予未执行项 PASS，也不授权自动推送、发布或修改外部项目。

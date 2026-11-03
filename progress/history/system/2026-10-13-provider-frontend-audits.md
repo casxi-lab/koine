@@ -1,6 +1,6 @@
 # System 生产依赖图、构建前端与提供库审计
 
-日期：2026-10-13（America/Los_Angeles）。**M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 本批继续仅处理三个 T00 的审计范围，未推进运行时或多核新功能。三个 T00 全部关闭后先合并源码，再恢复其他目标；[关闭条件与执行顺序](../../../plans/system.md#本阶段收敛与关闭检查)不变。前批见[构建链、Lake 命令与 Python I/O](2026-10-13-command-io-audits.md)。
+日期：2026-10-13（America/Los_Angeles）。**M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 本批继续仅处理三个 T00 的审计范围，未推进运行时或多核新功能。三个 T00 全部关闭后先合并源码，再恢复其他目标；[关闭条件与执行顺序](../../../plans/archive/system.md#本阶段收敛与关闭检查)不变。前批见[构建链、Lake 命令与 Python I/O](2026-10-13-command-io-audits.md)。
 
 ## M07/T00：Cargo 完整所选静态生产图
 

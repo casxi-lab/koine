@@ -1,6 +1,6 @@
 # System 编译辅助、Flit、归档与 CJK 提供库审计
 
-日期：2026-10-13（America/Los_Angeles）。**M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 本批继续集中三个 T00，没有推进其他实现。三项全部关闭后先合并源码，再恢复后续任务，遵循[关闭条件与执行顺序](../../../plans/system.md#本阶段收敛与关闭检查)。前批见[生产图、构建前端与提供库审计](2026-10-13-provider-frontend-audits.md)。
+日期：2026-10-13（America/Los_Angeles）。**M08/T00 当前已启用本地实现 COMPLETE / PASS；M07/T00、M14/T00 仍 IN PROGRESS / QUALIFIED。** 本批继续集中三个 T00，没有推进其他实现。三项全部关闭后先合并源码，再恢复后续任务，遵循[关闭条件与执行顺序](../../../plans/archive/system.md#本阶段收敛与关闭检查)。前批见[生产图、构建前端与提供库审计](2026-10-13-provider-frontend-audits.md)。
 
 ## M07/T00：cc 完整本地编译辅助契约
 

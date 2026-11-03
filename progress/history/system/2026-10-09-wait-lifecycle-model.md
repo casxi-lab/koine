@@ -1,6 +1,6 @@
 # 有界串行等待生命周期模型
 
-日期：2026-10-09（America/Los_Angeles）。对应 [执行切片 1a](../../../plans/system.md#研究吸收后的执行切片)，属于 `system/M05/T05` / E01 的主机串行基线。声明范围 PASS；任务仍 IN PROGRESS / QUALIFIED，E01 整体不关闭。
+日期：2026-10-09（America/Los_Angeles）。对应 [执行切片 1a](../../../plans/archive/system.md#研究吸收后的执行切片)，属于 `system/M05/T05` / E01 的主机串行基线。声明范围 PASS；任务仍 IN PROGRESS / QUALIFIED，E01 整体不关闭。
 
 ## 顺序与实现
 

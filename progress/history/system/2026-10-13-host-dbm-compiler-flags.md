@@ -1,6 +1,6 @@
 # 宿主 DBM 提供库与原生 C 编译参数
 
-日期：2026-10-13（America/Los_Angeles）。接续[宿主配置与 CA 数据](2026-10-13-tool-selection-ca-data.md)，按[有限审阅范围](../../../plans/system.md#t00-审阅粒度与有限交付)交付实际平台配置和接口责任。M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED；M08/T00 已启用本地实现范围保持 COMPLETE / PASS；E03、E05/E06 暂缓。
+日期：2026-10-13（America/Los_Angeles）。接续[宿主配置与 CA 数据](2026-10-13-tool-selection-ca-data.md)，按[有限审阅范围](../../../plans/archive/system.md#t00-审阅粒度与有限交付)交付实际平台配置和接口责任。M07/T00、M14/T00 保持 IN PROGRESS / QUALIFIED；M08/T00 已启用本地实现范围保持 COMPLETE / PASS；E03、E05/E06 暂缓。
 
 ## 已完成的交接
 

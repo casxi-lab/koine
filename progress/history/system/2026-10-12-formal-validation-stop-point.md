@@ -1,6 +1,6 @@
 # 形式化验证停止点与本地准入迁移
 
-日期：2026-10-12（America/Los_Angeles）；下列执行时间统一为 UTC。归属既有 `system/V00/T02`、`system/V00/T04`、`system/V00/T05` 与 `system/V06/T01`–`system/V06/T02`，不新增编号。当前状态见 [System 项目页](../../projects/system.md)，关闭条件仍见 [System 计划](../../../plans/system.md)。本条承接 [批准后推进](2026-10-12-formal-continuation.md) 与 [编辑器隔离修复](2026-10-12-formal-editor-isolation.md)，保留旧验收的精确输入与原结论。
+日期：2026-10-12（America/Los_Angeles）；下列执行时间统一为 UTC。归属既有 `system/V00/T02`、`system/V00/T04`、`system/V00/T05` 与 `system/V06/T01`–`system/V06/T02`，不新增编号。当前状态见 [System 项目页](../../archive/system.md)，关闭条件仍见 [System 计划](../../../plans/archive/system.md)。本条承接 [批准后推进](2026-10-12-formal-continuation.md) 与 [编辑器隔离修复](2026-10-12-formal-editor-isolation.md)，保留旧验收的精确输入与原结论。
 
 ## 用户指令与执行边界
 

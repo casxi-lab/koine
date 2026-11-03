@@ -1,6 +1,6 @@
 # 以证明约束 System 功能开发
 
-本规范适用于 casxi-system 的新增行为及对既有内核行为的修改。功能提案、独立规格、实际实现证明和适用运行验证共同构成正式功能准入；M 任务与 V 任务按各自任务行分别关闭（[TS-13](task-scoping.md#范围归属)）；Lean 4 + Charon/Aeneas 是 Rust 实现精化主线。技术证明边界见 [形式化契约](../architecture/kernel-formal-verification.md)，责任见 [仓库地图](repositories.md)，工程化任务由 [system/V06](../../plans/system.md#systemv06-功能证明准入与开发流程) 管理。本规范是版本化开发要求，不代表远端 CI、分支保护或全量覆盖已经部署；实际状态只读 [System 项目页](../../progress/projects/system.md)。
+本规范适用于 krepi 的新增行为及对既有内核行为的修改（2026-11-03 之前适用于已冻结的 casxi-system）；条文中点名的 system 任务按 [krepi 条文对应](../../plans/krepi.md#任务行与执行) 理解。功能提案、独立规格、实际实现证明和适用运行验证共同构成正式功能准入；M 任务与 V 任务按各自任务行分别关闭（[TS-13](task-scoping.md#范围归属)）；Lean 4 + Charon/Aeneas 是 Rust 实现精化主线。技术证明边界见 [形式化契约](../architecture/kernel-formal-verification.md)，责任见 [仓库地图](repositories.md)，工程化任务由 [system/V06](../../plans/archive/system.md#systemv06-功能证明准入与开发流程) 管理。本规范是版本化开发要求，不代表远端 CI、分支保护或全量覆盖已经部署；实际状态只读 [System 项目页](../../progress/archive/system.md)。
 
 ## 功能提案和设计
 

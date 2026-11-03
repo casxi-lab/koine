@@ -1,6 +1,6 @@
 # Rust 标准库 unix 条件处置
 
-日期：2026-10-13（America/Los_Angeles）。接续[CPython 标准库分层分区](2026-10-13-python-stdlib-partition.md)，处理 M07/T00 中[Rust 原生配置交接](2026-10-13-rust-native-configuration.md)遗留的"unix 实现内 1,725 处 OS 条件"逐项处置。保持[本阶段目标](../../../plans/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
+日期：2026-10-13（America/Los_Angeles）。接续[CPython 标准库分层分区](2026-10-13-python-stdlib-partition.md)，处理 M07/T00 中[Rust 原生配置交接](2026-10-13-rust-native-configuration.md)遗留的"unix 实现内 1,725 处 OS 条件"逐项处置。保持[本阶段目标](../../../plans/archive/system.md#本阶段收敛与关闭检查)：M07/T00、M14/T00 继续 IN PROGRESS / QUALIFIED；M08/T00 当前已启用本地源范围 COMPLETE / PASS；E03、E05/E06 暂缓。
 
 ## 本批关闭的接口问题
 
