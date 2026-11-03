@@ -1,15 +1,13 @@
 # 2026-10-27 CAS 完整检查加速第二轮第一批：按 Lean 的声明范围归属变异的错误，被杀与超时的工具判为工具失败（`declaration_at`、A3）
 
-<!-- 草稿说明（提交前删去本段）：完整检查与比较的结果已按检查摘要、门收据与比较输出填入；合并后只需替换 PR 编号与合并提交两处，并核对合并时 main 仍为 bac5410、合并提交的树为 1285aaa。其余数字取自各轮作者与审查者的结果和 artifacts/casxi-cas/scratch/check-speed/batch1/ 下的日志。 -->
-
 本批是完整检查加速第二轮（[规划记录](2026-10-27-check-speed-round2-plan.md)）的第一批，在 casxi-cas 的一条叠放分支上实现两项正确性修正：变异构建中的错误改按 Lean 自己记录的声明范围归属到定理（规划中的 `declaration_at` 一项），以及被信号杀掉、超时或中止的工具运行一律判为工具失败、中止时仍写出收据（A3）。两项都不提速：前者使每个目标多一次 `lake env lean`，后者是之后并行化（A7、A8、B2、B4）与结论复用（C5）的前提。
 
 改动的是 cas/0.5/V00/T03 建立的 required 门（[计划](../../../plans/cas-0.5.md#cas05v00-形式化工程与准入流程)），按 2026-10-27 决定 9（检查加速）作为执行记录登记，不新建任务，cas/0.5/V00/T03 的状态不变。代码、测试与 `docs/formal-verification.md` 的改动在 casxi-cas，按其约定用英文、不含计划编号。
 
 - 日期/时区：2026-10-27（America/Los_Angeles）。
 - Task / Milestone：cas/0.5/V00/T03 建立的 required 门；不对应新的计划任务。
-- 工作状态：IN PROGRESS。已经 casxi-cas PR #61 合并，第一段修复的复核已补做（ACCEPT）；未满足的是 A3 完成标准中的故障注入：合并前没有补做，负责人也没有接受以单元测试代替。
-- 验证结果：QUALIFIED（完整检查通过；A3 故障注入 NOT RUN）。顶端 `96acdc6` 的完整检查九步通过，门为 `REQUIRED_TARGETS_VERIFIED`，与基线的比较没有未解释的差异；规划要求的两次手工故障注入为 NOT RUN，见 [与规划的差异](#与规划的差异)。
+- 工作状态：COMPLETE（2026-11-02 补做 A3 的故障注入之后，按负责人 2026-11-01 的决定由 IN PROGRESS 改为 COMPLETE，见 [A3 的故障注入（2026-11-02 补做）](#a3-的故障注入2026-11-02-补做)）。原文：IN PROGRESS。已经 casxi-cas PR #61 合并，第一段修复的复核已补做（ACCEPT）；未满足的是 A3 完成标准中的故障注入：合并前没有补做，负责人也没有接受以单元测试代替。
+- 验证结果：QUALIFIED（完整检查通过；A3 的故障注入于 2026-11-02 在较新的 runner `746f8bf` 上补做，两次都符合通过标准）。原文：QUALIFIED（完整检查通过；A3 故障注入 NOT RUN）。顶端 `96acdc6` 的完整检查九步通过，门为 `REQUIRED_TARGETS_VERIFIED`，与基线的比较没有未解释的差异；规划要求的两次手工故障注入为 NOT RUN，见 [与规划的差异](#与规划的差异)。
 - 依据：规划记录中 [负责人决定](2026-10-27-check-speed-round2-plan.md#负责人决定)、`declaration_at` 与 A3 两节的改动范围、验证方法与通过标准，以及 [完整检查的策略](2026-10-27-check-speed-round2-plan.md#完整检查的策略)；第一轮 [执行记录](2026-10-26-formal-mutant-builds.md) 的 [已知后续问题](2026-10-26-formal-mutant-builds.md#已知后续问题)。
 
 ## 范围
@@ -310,9 +308,20 @@ python3 -I artifacts/casxi-cas/scratch/check-speed/compare/compare_gate.py \
 - **本仓库 `check-speed-plan`**：`docs/cas-check-speed-plan` 已经本仓库 PR #100 合并（`5d6fe4e`）；工作树目前保留。
 - **本仓库本记录的工作树**：`worktrees/casxi-build/formal-declaration-ranges`，分支 `docs/cas-formal-declaration-ranges`（自 `main@b672542`），在本记录合并后移除。
 
+## A3 的故障注入（2026-11-02 补做）
+
+2026-11-02（America/Los_Angeles；运行于 2026-11-03T03:13Z 至 04:12Z）。负责人 2026-11-01 决定按规划补做这两次手工故障注入（第三批合并之后，在一个小的 `--target` 运行上），之后本记录改为 COMPLETE。注入在完整检查加速收尾栈的顶端 `746f8bf` 的 scratch 克隆上进行，目标 `collection-costs`（3 个变异），每次占 1 个槽。A3 的判定此后经过第二、三批与收尾栈的改动，注入检验的是那时的 runner，不是本批的 `96acdc6`。
+
+- **`kill -9`**（运行 `20261103T033716Z`）：变异 `cost-structure-without-overhead` 构建中途杀掉它的 `lake`。该变异 INCONCLUSIVE，构建记录状态 −1、`signal` 9，失败为 `TOOL: collection-costs/cost-structure-without-overhead: inconclusive, lake-build was ended by signal 9`；其余两个变异 REJECTED；状态 `TOOL_FAILURE`，收据写出。
+- **强制超时**（运行 `20261103T040719Z`）：runner 没有时限覆盖的选项，只在克隆中把 Lake 构建的时限由 7,200 s 改为 5 s。资格回归、规格与目标的 5 次 Lake 构建都 `timed_out`，`timeout_seconds` 为 5；规格与目标的失败为 `… lake-build ran longer than its limit of 5 s and was stopped`，资格回归记为 `the tool qualification regression failed`；状态 `TOOL_FAILURE`，收据写出（`git.dirty` 为 true）。
+- **对照**：同一克隆上的干净运行 `20261103T031409Z` 为 `TARGET_VERIFIED`，3 个变异 REJECTED。
+
+两次都符合规划 A3 的通过标准（被杀得到写出的 `TOOL_FAILURE` 收据；强制超时得到带 `timed_out` 的 `TOOL_FAILURE` 收据），A3 的完成标准因此满足，本记录的工作状态由 IN PROGRESS 改为 COMPLETE。上文写于合并时的 NOT RUN、IN PROGRESS 与“未满足”各处保留原文，只指当时。证据在 `artifacts/casxi-cas/scratch/check-speed/final/inject/`：脚本 `inject.sh`、`inject.out` 与三份运行日志；`evidence/` 中有三次运行的收据与日志，清单 `evidence/manifest.json`（SHA-256 `919fb5d1d3f132c73ac5503c8defaa0082ff014278af968c1299b5972b52c2be`）。详见 [收尾记录](2026-11-02-check-speed-final.md#a3-的故障注入)。低优先级运行下的时限（规划未决事项 2）仍未核对。
+
 ## 状态
 
 - 不对应新的计划任务；cas/0.5/V00/T03 保持 COMPLETE / QUALIFIED，cas/0.5/V00 保持 IN PROGRESS / QUALIFIED，当前状态以 [0.5 阶段状态](../../projects/cas-0.5.md) 为准。
 - casxi-cas：`fix/formal-declaration-ranges` → `fix/formal-tool-failures` 经 [PR #61](https://github.com/erthoaers/casxi-cas/pull/61) 合并（`d8839e0`）；顶端 `96acdc6` 的完整检查九步通过，门为 `REQUIRED_TARGETS_VERIFIED`，与基线的比较 `NO PROBLEMS`，收据为 CURRENT。本记录为 IN PROGRESS / QUALIFIED，未完成的是 A3 的故障注入。
+- 2026-11-02：A3 的故障注入已补做（见 [上文](#a3-的故障注入2026-11-02-补做)），本记录改为 COMPLETE / QUALIFIED；上一条的 IN PROGRESS 是合并时的状态。
 - 通知：合并后把合并提交、改动的文件与收据上的变化（`failed_theorems` 只含错误真正落在其范围内的定理；新增 `declaration_ranges`、`unattributed_errors`、`timeout_seconds`、`signal`、`timed_out`、`aborted` 与模型核对的 `generator`；`fails` 必须是顶层定理；基础轮按位置与警告分类；各命令的时限）告知 F01–F03 会话。
 - 本记录经本仓库的 PR 合并。未同步 Linear。
