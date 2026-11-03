@@ -100,3 +100,25 @@ cas/0.5/V05/T02 的序列绑定候选复用已核对的正向提取与见证回�
 | `foundation-after-2159-20261102/correspondence/receipt.json` | `d1bed00e8b2fdbecfab2958274c6079165458ec39044ac2bda12eec844bec899` |
 | `foundation-after-2166-20261102/map-values-qualification-retry/receipt.json` | `72e0996c2510f38393271c17c72c41cb2f1d019881cb2044ba341475135aea81` |
 | `foundation-after-2169-20261102/endpoint-word/receipt.json` | `2785132296183e9e04dd188555b3036b0e60be4efbfcc60374a1f15a1e341004` |
+
+## 重写受审提交与两目标定向验证
+
+#2175 在树 `9238160d16e0715ce664d6f59b8ba4ba9973fc65` 上运行两个正式目标，返回 TARGET_VERIFIED。112 个资格用例和 81 个资格证明根通过，模型对照 14,833 项零差异。根缓存的 26 根、8 个源码变异及 AC 匹配分支的 29 根、3 个源码变异均通过定向门。独立审查提出的最后一项修改是明确资格证明可依赖本用例外部模板声明的注释，复核确认最终树仅该注释有变化。受审树提交为 `8bb1790ce3f2d5af5d985705ce409261b60728ef`，父提交为 `773f877`。功能/证明范围仍按各根登记。完整慢测使用单普通槽和单 formal 进程。合并以该提交整个慢测和实际远端回读为准。
+
+## 联合矩阵与类型化表的实际入口
+
+#2180 在树 `1ab57eeae02e65be27b17ce9e488179441a76573` 上联合测试主矩阵对数、复 LU 和 Hermitian Cholesky。两个复分解的 10 个独立数学规格根通过编译及公理审计。Cholesky 的 6 项测试在 ARM debug、ARM release 和 Rosetta x86-64/FMA release 各通过一次。8 组已知因子与多右端解在三种配置逐位相同，计费相同。其中含极量级、空矩阵、零列右端。另测了小于最小 subnormal 的正对角残差和最近偶数中点。此项是候选验证，尚未合并。复紧致 QR、复紧致 SVD 及其派生入口仍开。
+
+主对数的原近割线共轭对通过原容限。30 个独立输入中剩余一个真实误差，稠密高非正规缺陷矩阵的 Schur 读数没有恢复原特征值。后继候选直接在原矩阵上用向外区间幂确认幂零，再求有限公式。独立有理检查确认该例三次幂为零，九个复输出的实部和虚部均与参考一致，后继 Rust 的实际运行仍待执行。复 LU 的其余 9 项测试在三种配置各过，12 例独立参考测试遇到一项额外的前向断言失败。该断言把一般稠密系统某个零解分量要求到半个最小 subnormal。原契约的结构零、主元、因子/解残差和固定常数不变。后继采用原输入及预设解的分量残差预算，通过独立的精确逆矩阵传播前向界。保留原断言、失败日志和原十二组数据。
+
+类型化表在树 `96baa68f79ea3abdbc505ca413ff414b6b654114` 通过 3,591 个公共观察对照和 37 个受影响的 Rust 测试。既有 collection-values 目标的 12 个真实入口已通过 Charon。Aeneas 原有 8 个空洞降到 4 个，定位为比较尾循环、系数映射借用、Horner 合流与导数循环。后继树 `89eb3333e13c28d697672e12f0c8e99a15ba73ae` 仅改三个 Rust 文件，其结果待验证。既有 collection-costs 构建在 `costWalk_outcome` 首次遇到尚未覆盖的 Column 和 DataTable 分支。两目标继续保留原有 41 与 29 根及其变异。表的公开命令与真实终端将等这两处修复通过后在同一原生构建复验。
+
+检查加速分支已在 `755dffe` 纳入 CAS 主线 `773f877`。它与受审重写树试合无文本冲突，结果树为 `9f9448d`。同此前 `e1b73c8e` 试合树相比，加速分支唯一差异在 `xtask/src/check.rs` 的选项测试夹具。三个具名小栈用例的匹配计数仍检查。之前试合夹具还对这三条模拟命令检查标准输入。恢复该覆盖的精确补丁和范围说明在 `artifacts/casxi-cas/handoff/2026-11-02-parallel-compatibility/speed-755dffe-reviewed-rewrite.json`。领域文档迁移仍为 `f4323f3`。
+
+| 本机证据（相对 `artifacts/casxi-cas/scratch/`） | SHA-256 |
+| --- | --- |
+| `foundation-after-2171-20261102/rewrite-reviewed-targets/receipt.json` | `03d4cc7546d39f63f5a49e6021906011ff0f86fcdf78a6276e8e639779aa75ee` |
+| `rewrite-reviewed-full-20261102/matrix-joint/receipt.json` | `3e8b0e4143af82854285a2b4fc9facae92592157d532fec0e77004165299dede` |
+| `rewrite-reviewed-full-20261102/t06-native/receipt.json` | `386de1ba4cb63deae0094f5b85f70cd42c2482d3aa2261a62389255f0557e88d` |
+| `rewrite-reviewed-full-20261102/t06-values/receipt.json` | `4193f2bf780b77222b9371f243958585c651d44b85cf0593371de966946fafca` |
+| `rewrite-reviewed-full-20261102/t06-costs/receipt.json` | `e87ce3a65a267dca86be4bbd73002ee9e9055537f5301efe6789add3743ab4f1` |
