@@ -23,7 +23,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN | 三仓初始提交在 casxi-build 临时分支 `staging/krepi`、`staging/kosmo`、`staging/kalyx`（`ac5b5f0`、`f123dcd`、`772b04f`）；D3 钩子负例三仓各 1 例已取得；D1 待 `casxi-lab` 建库后推送 |
+| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN | 三仓初始提交在 casxi-build 临时分支 `staging/krepi`、`staging/kosmo`、`staging/kalyx`（`ac5b5f0`、`f123dcd`、`772b04f`）；D2–D5 已取得，见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md)；D1 待 `casxi-lab` 建库后推送 |
 | krepi/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 2 位；依赖 `krepi/0.1/F00/T00` |
 | krepi/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 6 位；runner 与分支保护待 OD-K01 |
 | krepi/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 7 位 |
