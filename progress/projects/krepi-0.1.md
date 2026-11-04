@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00、T07 已关闭，T01 进行中，T02–T06 未开工 |
+| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00、T01、T07 已关闭，T02–T06 未开工 |
 | krepi/0.1/F01 | PLANNED | NOT RUN | 架构与安全基线（决策）；T00–T07 未开工 |
 | krepi/0.1/F02 | PLANNED | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5） |
 | krepi/0.1/F03 | PLANNED | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计） |
@@ -35,8 +35,8 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 均已勾选；`casxi-lab` 三仓 `main`：krepi `ac5b5f0`、kosmo `f123dcd`、kalyx `772b04f`；D1、D6 见 [关闭记录](../history/krepi/2026-11-03-f00-t00-close.md)，D2–D5 见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md) |
-| krepi/0.1/F00/T01 | IN PROGRESS | NOT RUN | 批 1 的 D1–D6 已在 krepi、kosmo、kalyx 各自的 PR #2 取得（krepi head `48457f4`），待负责人审阅合并；含 2026-11-04 计划变更；见 [开工记录](../history/krepi/2026-11-04-f00-t01-start.md)、[批次记录](../history/krepi/2026-11-04-f00-t01-close.md) |
-| krepi/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 7 位；依赖 `krepi/0.1/F00/T01` 未关闭；只用 GitHub 托管 runner（ADR-0018） |
+| krepi/0.1/F00/T01 | COMPLETE | PASS | D1–D6 均已勾选；三仓 PR #2 已合并，main：krepi `786f3f4`、kosmo `d69db12`、kalyx `4bdc6db`；含 2026-11-04 计划变更；见 [关闭记录](../history/krepi/2026-11-04-f00-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t01-start.md) |
+| krepi/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 7 位；依赖均已 COMPLETE，不在活动位；只用 GitHub 托管 runner（ADR-0018）；`toolchains.toml` 的 linux-aarch64 一栏尚未在 runner 上核对 |
 | krepi/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位 |
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 22 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 24 位 |
@@ -48,7 +48,7 @@
 | krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 14 位 |
 | krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 81 位；器件参数待 OD-K03 |
 | krepi/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 82 位；器件参数待 OD-K03 |
-| krepi/0.1/F01/T06 | PLANNED | NOT RUN | 队列第 6 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，不在活动位；交付物写入 krepi 仓库 |
+| krepi/0.1/F01/T06 | PLANNED | NOT RUN | 队列第 6 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，在活动位，未写开工记录；交付物写入 krepi 仓库 |
 | krepi/0.1/F01/T07 | PLANNED | NOT RUN | 队列第 80 位 |
 | krepi/0.1/F02/T00 | PLANNED | NOT RUN | 队列第 12 位 |
 | krepi/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 26 位 |
@@ -133,11 +133,11 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T01`（活动，进行中）：krepi、kosmo、kalyx 的 PR #2 待负责人审阅合并；合并后改为 COMPLETE，见 [批次记录](../history/krepi/2026-11-04-f00-t01-close.md)。
-2. `krepi/0.1/F01/T00`（活动，未开工）：先写开工记录，本批 D1、D2（比较提案）；预算 M，≤2 PR（casxi-build 1 个、krepi 1 个）。
-3. `krepi/0.1/F01/T01`（活动，未开工）：先写开工记录，本批 D1–D3（比较提案，含内核执行模型）；预算 M，≤2 PR（casxi-build 1 个、krepi 1 个）。
-4. `krepi/0.1/F01/T06`（活动位上任一项关闭或停止后进入活动位）：D1、D2 写入 `casxi-lab/krepi`；预算 M，≤2 PR。
-5. `krepi/0.1/F00/T02`（`krepi/0.1/F00/T01` 关闭后可执行）：三仓 CI 与分支保护，D5 回读 `krepi/0.1/F00/T07` D4 的 Actions 设置；预算 M，≤4 PR。
+1. `krepi/0.1/F01/T00`（活动，未开工）：先写开工记录，本批 D1、D2（比较提案）；预算 M，≤2 PR（casxi-build 1 个、krepi 1 个）。
+2. `krepi/0.1/F01/T01`（活动，未开工）：先写开工记录，本批 D1–D3（比较提案，含内核执行模型）；预算 M，≤2 PR（casxi-build 1 个、krepi 1 个）。
+3. `krepi/0.1/F01/T06`（活动，未开工）：先写开工记录，D1、D2 写入 `casxi-lab/krepi`；预算 M，≤2 PR。
+4. `krepi/0.1/F00/T02`（活动位上任一项关闭或停止后进入活动位）：三仓 CI 与分支保护，D1 在托管 runner 上安装并核对 `toolchains.toml` 的 linux-aarch64 一栏，D5 回读 `krepi/0.1/F00/T07` D4 的 Actions 设置；预算 M，≤4 PR。
+5. `krepi/0.1/F00/T03`（其后进入活动位）：QEMU 运行器、串口采集与收据库。
 
 ## 待负责人决定
 
