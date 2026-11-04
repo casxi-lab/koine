@@ -41,7 +41,7 @@
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 22 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 24 位 |
 | krepi/0.1/F00/T06 | PLANNED | NOT RUN | 队列第 11 位 |
-| krepi/0.1/F00/T07 | PLANNED | NOT RUN | 队列第 2 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，在活动位，未写开工记录；转公开须负责人授权（TS-11） |
+| krepi/0.1/F00/T07 | IN PROGRESS | NOT RUN | 批 1（关闭批）进行中，见 [开工记录](../history/krepi/2026-11-04-f00-t07-start.md)；负责人决定强推改写三仓 main 为单个干净根提交，实现仓库不开 PR |
 | krepi/0.1/F01/T00 | PLANNED | NOT RUN | 队列第 4 位；无依赖，在活动位，未写开工记录 |
 | krepi/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 5 位；无依赖，不在活动位；ADR 选定内核执行模型，`krepi/0.1/F03` 的实现行开工前生效 |
 | krepi/0.1/F01/T02 | PLANNED | NOT RUN | 队列第 13 位；涉及 OD-K04 |
@@ -133,7 +133,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T07`（活动，未开工）：先写开工记录并划分批次（判据 D1–D6）；预算 M，≤4 PR（每个仓库 1 个），尚未使用。
+1. `krepi/0.1/F00/T07`（活动，进行中）：批 1（关闭批）D1–D6；实现仓库改写历史、不开 PR，只有 casxi-build 的 1 个记录 PR。
 2. `krepi/0.1/F00/T01`（活动，未开工）：ADR-0019 合并之后才写开工记录，按 ADR-0019 的布局划分批次（判据 D1–D6）；预算 M，≤4 PR，尚未使用。
 3. `krepi/0.1/F01/T00`（活动，未开工）：先写开工记录，本批 D1、D2（比较提案）；预算 M，≤2 PR（casxi-build 1 个、krepi 1 个）。
 4. `krepi/0.1/F01/T01`（活动位上任一项关闭或停止后进入活动位）：本批 D1–D3（比较提案，含内核执行模型）；预算 M，≤2 PR（casxi-build 1 个、krepi 1 个）。
