@@ -10,7 +10,7 @@
 - **CI 与实机**：CI 只用 GitHub 托管 runner，不用自托管 runner。公开仓库用标准 arm64 runner（krepi 为 `ubuntu-24.04-arm`）；更大的 runner 是计费的，只在实测并用 API 核查可用性之后作为后备。Pi 5 的 HIL 由负责人 Mac 上的本地脚本运行：脚本从私有库 `casxi-lab/krepi-hil`（`krepi/0.1/F00/T04` 开工时建立）取得实验台配置，按提交取 krepi，按 SHA-256 取 CI 制品镜像，收据提交到 krepi-hil。
 - **旧计划**：System 计划（system/M00–M20、system/V00–V09，226 个任务行）冻结在 [计划归档](archive/system.md) 与 [状态页归档](../progress/archive/system.md)，不再新增或修改定义。旧编号只用于引用历史，旧新对照见 [krepi 旧编号对照](krepi-id-migration.md)。
 - **随重新立项取消的工作**：`system/M20/T05`–`system/M20/T08`，[ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md) 决策 6 的生态审计暂停，`system/M07/T00` 与 `system/M14/T00` 的审计登记。审计记录留在旧树，实现任务开工时才按需查阅，只产出 KNOWN、HANDOFF、UNKNOWN 记录（TS-12）。`system/M20/T04` 已于 2026-11-03 关闭。
-- **文档语言与角度**：krepi、kosmo、kalyx 三个仓库的 README 与文档用英文，从使用者角度写：产品是什么、能做什么、当前状态（如实，不夸大）、怎样构建运行（只写真实可执行的命令）、文档入口。实现仓库文档不写 agent 过程、里程碑编号或历史台账；这些内容只写在本仓库。krepi、kosmo、kalyx 是公开仓库，不提私有仓库（casxi-system、casxi-cas、casxi-build、krepi-hil）的名称与链接：需要指向其内容时用中性说法（原型树、CAS 项目、协调记录），追溯所需的来源只写提交 SHA 与路径（移植记录的来源写作 `prototype@<完整 SHA>`，形式化工具为 `cas-project@<完整 SHA>`），中性说法与私有仓库的对应只记在本仓库；三个仓库的检查拒绝私有仓库名称（`krepi/0.1/F00/T07` 清理现有文字，`krepi/0.1/F00/T01`、`krepi/0.1/F00/T02` 加检查）。
+- **文档语言与角度**：krepi、kosmo、kalyx 三个仓库的 README 与文档用英文，从使用者角度写：产品是什么、能做什么、当前状态（如实，不夸大）、怎样构建运行（只写真实可执行的命令）、文档入口。实现仓库文档不写 agent 过程、里程碑编号或历史台账；这些内容只写在本仓库。krepi、kosmo、kalyx 是公开仓库，不提私有仓库（casxi-system、casxi-cas、casxi-build、krepi-hil）的名称与链接：需要指向其内容时用中性说法（原型树、CAS 项目、协调记录），追溯所需的来源只写提交 SHA 与路径（移植记录的来源写作 `prototype@<完整 SHA>`，形式化工具为 `cas-project@<完整 SHA>`），中性说法与私有仓库的对应只记在本仓库；这条规则与它的检索模式 `casxi-(system|cas|build)|krepi-h[i]l|erthoaers[/]`（不区分大小写）只写在本仓库，三个公开仓库中不写这条规则、检索模式或专门的检查，以免反而暴露私有仓库的存在（负责人 2026-11-04 决定）；向 `casxi-lab` 推送前，对要推送的每个提交的树（`git grep`）与提交说明执行这一检索，命中为 0 才推送。
 
 ## 仓库内部布局与拆仓触发
 
