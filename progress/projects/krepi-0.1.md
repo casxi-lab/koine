@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00、T07 已关闭，T01–T06 未开工 |
+| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00、T07 已关闭，T01 进行中，T02–T06 未开工 |
 | krepi/0.1/F01 | PLANNED | NOT RUN | 架构与安全基线（决策）；T00–T07 未开工 |
 | krepi/0.1/F02 | PLANNED | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5） |
 | krepi/0.1/F03 | PLANNED | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计） |
@@ -35,7 +35,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 均已勾选；`casxi-lab` 三仓 `main`：krepi `ac5b5f0`、kosmo `f123dcd`、kalyx `772b04f`；D1、D6 见 [关闭记录](../history/krepi/2026-11-03-f00-t00-close.md)，D2–D5 见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md) |
-| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 3 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，在活动位，未写开工记录；ADR-0019 合并之后才开工，布局按 ADR-0019；工具链版本见 OD-K02 |
+| krepi/0.1/F00/T01 | IN PROGRESS | NOT RUN | 批 1（D1–D6）进行中，见 [开工记录](../history/krepi/2026-11-04-f00-t01-start.md)；预计 1 个 krepi PR；工具链版本按开工时的版本，OD-K02 未决定 |
 | krepi/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 7 位；依赖 `krepi/0.1/F00/T01` 未关闭；只用 GitHub 托管 runner（ADR-0018） |
 | krepi/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位 |
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 22 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
@@ -133,7 +133,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T01`（活动，未开工）：ADR-0019 已合并，先写开工记录，按 ADR-0019 的布局划分批次（判据 D1–D6）；预算 M，≤4 PR，尚未使用。
+1. `krepi/0.1/F00/T01`（活动，进行中）：批 1 D1–D6，见 [开工记录](../history/krepi/2026-11-04-f00-t01-start.md)；预算 M，≤4 PR，预计用 1 个。
 2. `krepi/0.1/F01/T00`（活动，未开工）：先写开工记录，本批 D1、D2（比较提案）；预算 M，≤2 PR（casxi-build 1 个、krepi 1 个）。
 3. `krepi/0.1/F01/T01`（活动，未开工）：先写开工记录，本批 D1–D3（比较提案，含内核执行模型）；预算 M，≤2 PR（casxi-build 1 个、krepi 1 个）。
 4. `krepi/0.1/F01/T06`（活动位上任一项关闭或停止后进入活动位）：D1、D2 写入 `casxi-lab/krepi`；预算 M，≤2 PR。
