@@ -38,9 +38,9 @@
 
 ## 证明驱动的功能开发
 
-内核新增功能和语义变化先写出需求与契约，再建立独立规格、实际 Rust 精化及调用组合：krepi 中写在组件的 `requirements.md` 与 `contract.md`，冻结的旧树按 [开发规范](docs/governance/proof-development.md) 填写 [功能提案](templates/feature-proposal.md)。代码、规格、证明、回归与固定输入收据共同构成正式功能准入；krepi 的 F 任务按任务行判据关闭，规格、证明与门由 V 任务交付，见 [任务边界规则](docs/governance/task-scoping.md) 与 [krepi 形式化验证的组织](plans/krepi.md#形式化验证的组织)。Lean 4 + Charon/Aeneas 为实现证明主线，历史双后端比较不再成为持续维护要求。
+内核新增功能和语义变化先写出需求与契约，再建立独立规格、实际 Rust 精化及调用组合：krepi 中写在组件的 `requirements.md` 与 `contract.md`。冻结前的旧树曾按当时的开发规范填写 [功能提案](templates/feature-proposal.md)，由代码、规格、证明、回归与固定输入收据共同构成正式功能准入；旧树已不接受改动，这些记录只用于阅读历史。krepi 不设正式功能准入标记：有证明任务的组件依次交付契约、规格、实现与精化，F 任务按任务行判据关闭，规格、证明与门由 V 任务交付，声明只列出已 VERIFIED 的部分（[ADR-0018](docs/decisions/0018-krepi-0.1-plan-change.md)），见 [任务边界规则](docs/governance/task-scoping.md) 与 [krepi 形式化验证的组织](plans/krepi.md#形式化验证的组织)。Lean 4 + Charon/Aeneas 为实现证明主线，历史双后端比较不再成为持续维护要求。
 
-build 维护规范、提案及 krepi 阶段计划（归档的 M/V 计划已冻结）；krepi 维护可机器检查的需求/义务/依赖登记和所有证明实现。修改前审查影响闭包，未证明的新行为不能靠已有 required 全绿准入；规范弱化、输入缩域与 TCB 增量明确审查。真实实现违反既定需求时由 F 侧任务修复并保留反例回归（TS-08、TS-13）；工具失败不通过修改业务意图规避。严格门是否已经在本地/干净环境/真实 CI 部署分别记录，不以本规范代替执行证据。
+build 维护规范、提案及 krepi 阶段计划（归档的 M/V 计划已冻结）；krepi 维护可机器检查的需求/义务/依赖登记和所有证明实现。修改前审查影响闭包，未证明的新行为不能靠已有 required 全绿准入；规范弱化、输入缩域与 TCB 增量明确审查。真实实现违反既定需求时由 F 侧任务修复并保留反例回归（TS-08、TS-13；krepi 的缺陷与重设计通道见 ADR-0018）；工具失败不通过修改业务意图规避。严格门是否已经在本地/干净环境/真实 CI 部署分别记录，不以本规范代替执行证据。
 
 ## 实现仓库文档与初始化要求
 

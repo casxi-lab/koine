@@ -1,6 +1,6 @@
 # krepi 旧编号对照
 
-2026-11-03（America/Los_Angeles），负责人决定把 System 重新立项为 krepi（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../progress/history/krepi/2026-11-03-refoundation.md)）。本页列出冻结的 System 编号在 krepi 中的去向：每个旧里程碑（已结案的 system/M00–M03 合为一行）、每个旧任务行和每项旧待决定事项各占一行。编号规则见 [krepi 交付计划](krepi.md)，0.1 阶段的任务见 [0.1 阶段计划](krepi-0.1.md)，后续阶段的条目见 [目标全集](krepi-target-scope.md)。
+2026-11-03（America/Los_Angeles），负责人决定把 System 重新立项为 krepi（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../progress/history/krepi/2026-11-03-refoundation.md)）。本页列出冻结的 System 编号在 krepi 中的去向：每个旧里程碑（已结案的 system/M00–M03 合为一行）、每个旧任务行和每项旧待决定事项各占一行。编号规则见 [krepi 交付计划](krepi.md)，0.1 阶段的任务见 [0.1 阶段计划](krepi-0.1.md)，后续阶段的条目见 [目标全集](krepi-target-scope.md)。同日的 0.1 计划变更（[ADR-0018](../docs/decisions/0018-krepi-0.1-plan-change.md)）改写了部分旧编号的去向，并按 TS-06 登记了 krepi 编号的作废、新增与改动，见 [0.1 计划变更（2026-11-03）](#01-计划变更2026-11-03)。
 
 本页只维护对应关系，不维护状态。krepi 任务的状态只看 [0.1 阶段状态](../progress/projects/krepi-0.1.md)；旧任务的状态、判据勾选与证据只看 [System 状态归档](../progress/archive/system.md)。
 
@@ -10,6 +10,7 @@
 - **旧编号继续有效，不再分配。** 旧编号只用于引用历史。历史记录、提交、制品路径与原有的 PASS、QUALIFIED、FAILED、NOT RUN 结论原样保留；重新立项不撤销旧结论，也不产生新成绩。旧编号冻结为历史别名，不分配给任何新工作；krepi 的编号同样不复用。
 - **旧证据不转入 krepi。** 旧树的收据与证明只说明旧树。承接旧任务的 krepi 任务按自身判据重新取得结果，旧任务已勾选的判据与 QUALIFIED 证据不计入 krepi 任务。
 - **按日期读旧记录。** 2026-10-31 之前的记录中，system/M15–M19 指后来改为 system/V00–V04 的形式化范围，先按 [编号与范围迁移](id-migration.md#2026-10-31-计划缺口补充) 换算，再查本页。2026-11-03 之前的记录中的 system/… 编号，一律按本页对应到 krepi 编号或目标全集条目。
+- **krepi 编号的变更。** 2026-11-03 的 0.1 计划变更作废 3 个 krepi 编号，新增 11 个里程碑与 48 个任务行，改写 31 个任务行，并把一部分旧编号改接到新任务或新的目标全集条目，逐项见 [0.1 计划变更（2026-11-03）](#01-计划变更2026-11-03)。作废的编号只出现在该节的作废编号表与 0.1 阶段计划的“取消的任务”一节，不再分配。
 - **CAS 不在本页。** CAS 的编号（cas/0.5/…）与 [CAS 迁移表](cas-id-migration.md) 不受影响；CAS 迁入 kalyx 之前，编号与计划不变。
 
 去向有四种写法：
@@ -36,38 +37,38 @@
 | system/M07 | 用户态标准库与原生应用 | IN PROGRESS / QUALIFIED | T01、T05 并入 krepi/0.1/F05/T00；T02 并入 krepi/0.1/F05/T01；T04 进目标全集 0.2「R04 交互闭环」；T07 进目标全集 0.2「线程化运行时、熵与挂钟」；T03、T06、T09、T12–T15 进目标全集 0.4「完整 C++、Go 与上游门」；T08、T10、T11 进目标全集 0.4「glibc 与动态装载」；T00 取消 |
 | system/M08 | 多核系统与并行作业 | IN PROGRESS / QUALIFIED | T00 结案；T01–T04、T07、T08 进目标全集 0.2「SMP 内核与合并镜像」；T05 进目标全集 0.2「并行作业，Python 与 Lean 首样例」；T06、T09 进目标全集 0.3「多核收益与满载交互」 |
 | system/M09 | 文档、作业与 GUI 桥接 | PLANNED / NOT RUN | T01 并入 krepi/0.1/F06/T00；T04 并入 krepi/0.1/F06/T01；T00、T02、T03、T05、T06、T08、T09 进目标全集 0.2「文档与 GUI 桥接」；T07 进目标全集 0.2「R04 交互闭环」 |
-| system/M10 | POSIX/GNU、shell 与 Linux 兼容 | PLANNED / NOT RUN | T05 并入 krepi/0.1/F01/T02；T00、T03、T06 进目标全集 0.4「原生 POSIX/GNU」；T01、T04 进目标全集 0.4「终端、shell 与本机工具链」；T02、T07、T08 进目标全集 0.5「Linux 兼容」 |
+| system/M10 | POSIX/GNU、shell 与 Linux 兼容 | PLANNED / NOT RUN | T05 并入 krepi/0.1/F01/T02（机器可读冻结清单在 krepi/0.1/F01/T07）；T00、T03、T06 进目标全集 0.4「原生 POSIX/GNU」；T01、T04 进目标全集 0.4「终端、shell 与本机工具链」；T02、T07、T08 进目标全集 0.5「Linux 兼容」 |
 | system/M11 | 动态装载与插件 | PLANNED / NOT RUN | T00、T01 进目标全集 0.4「glibc 与动态装载」 |
 | system/M12 | 网络与 TLS | PLANNED / NOT RUN | T00–T06 进目标全集 0.4「网络与 TLS」 |
 | system/M13 | 桌面应用框架 | PLANNED / NOT RUN | T00–T04 进目标全集 0.5「桌面框架」 |
 | system/M14 | Python、Lean 与运行时联合验收 | IN PROGRESS / QUALIFIED | T01、T02、T08、T10 进目标全集 0.2「并行作业，Python 与 Lean 首样例」；T14 进目标全集 0.3「质量与性能」；T15 进目标全集 0.3「整机验收」；T03、T11–T13 进目标全集 0.4「完整 CPython 生态」；T04、T05 进目标全集 0.4「Lean 与形式化工作台」；T06 进目标全集 0.4「平台 ABI/SDK v1 稳定契约」；T07 进目标全集 0.5「1.0 联合验收与整机流程」；T09 进目标全集 0.5「Linux 兼容」；T00 取消 |
-| system/M15 | 通用内核机制与常驻系统 | PLANNED / NOT RUN | T00 并入 krepi/0.1/F04/T01；T01 并入 krepi/0.1/F03/T00；T03 并入 krepi/0.1/F04/T03；T05、T06 并入 krepi/0.1/F04/T04；T08 并入 krepi/0.1/F04/T00；T09 并入 krepi/0.1/F04/T02；T10 并入 krepi/0.1/F03/T01；T02、T04、T11、T12 进目标全集 0.2「线程、等待、上调与用户拷贝」；T13 进目标全集 0.2「SMP 内核与合并镜像」；T07 进目标全集 0.3「存储栈」 |
+| system/M15 | 通用内核机制与常驻系统 | PLANNED / NOT RUN | T00 并入 krepi/0.1/F04/T01；T01 并入 krepi/0.1/F03/T00；T03 并入 krepi/0.1/F04/T03；T05 并入 krepi/0.1/F04/T09；T06 并入 krepi/0.1/F04/T04；T08 并入 krepi/0.1/F04/T00；T09 并入 krepi/0.1/F04/T02；T10 并入 krepi/0.1/F03/T01；T02、T04、T11、T12 进目标全集 0.2「线程、等待、上调与用户拷贝」；T13 进目标全集 0.2「SMP 内核与合并镜像」；T07 进目标全集 0.3「存储栈」 |
 | system/M16 | Pi 5 设备平台与 DMA | PLANNED / NOT RUN | T00、T01、T03、T04、T07、T09 进目标全集 0.2「设备权限、输入与显示」；T02 进目标全集 0.2「SMP 内核与合并镜像」；T05 进目标全集 0.2「线程化运行时、熵与挂钟」；T06、T08、T11、T12 进目标全集 0.3「电源、热与生命周期设备」；T10 进目标全集 0.3「存储栈」 |
-| system/M17 | 工程质量门与验证基建 | PLANNED / NOT RUN | T00 并入 krepi/0.1/F00/T02；T02 并入 krepi/0.1/F00/T04；T03、T07 并入 krepi/0.1/F00/T01；T06 并入 krepi/0.1/F00/T05；T08 并入 krepi/0.1/F04/T04；T01 进目标全集 0.2「SMP 内核与合并镜像」；T04、T09–T11 进目标全集 0.3「质量与性能」；T05 进目标全集 0.3「多核收益与满载交互」 |
+| system/M17 | 工程质量门与验证基建 | PLANNED / NOT RUN | T00 并入 krepi/0.1/F00/T02；T02 并入 krepi/0.1/F00/T04；T03、T07 并入 krepi/0.1/F00/T01；T06 并入 krepi/0.1/F00/T05；T08 并入 krepi/0.1/F04/T04（ELF 检查；内核栈检查在 krepi/0.1/F04/T09）；T01 进目标全集 0.2「SMP 内核与合并镜像」；T04、T09–T11 进目标全集 0.3「质量与性能」；T05 进目标全集 0.3「多核收益与满载交互」 |
 | system/M18 | 持久化、包与更新安全 | PLANNED / NOT RUN | T01 并入 krepi/0.1/F01/T00；T00 进目标全集 0.3「存储栈」；T02–T04 进目标全集 0.3「安全生命周期」 |
 | system/M19 | 主机集成、交换与采集 | PLANNED / NOT RUN | T00 进目标全集 0.2「R04 交互闭环」；T01 进目标全集 0.5「电脑伴侣与交换」；T02 进目标全集 0.5「采集、外设控制与小组件」；T03 进目标全集 0.5「学习活动」 |
 | system/M20 | 测试体系 Rust 化 | IN PROGRESS / QUALIFIED | T00–T04 结案；T05–T08 取消；T04 于 2026-11-03 关闭 |
-| system/V00 | 形式化工程与对象生命周期 | IN PROGRESS / QUALIFIED | T00、T01、T03 结案；T02 并入 krepi/0.1/V00/T00；T04 并入 krepi/0.1/V00/T02；T05、T27 并入 krepi/0.1/V00/T01；T28–T30 进目标全集 0.2「证明：对象生命周期、等待与顺序组合」 |
-| system/V01 | 权限、IPC 与预算顺序精化 | PLANNED / NOT RUN | T00–T03 并入 krepi/0.1/V00/T02；T04–T08 进目标全集 0.2「证明：对象生命周期、等待与顺序组合」 |
-| system/V02 | 内存、架构与系统安全 | PLANNED / NOT RUN | T05、T13 并入 krepi/0.1/V00/T03；T02、T07、T10–T12 进目标全集 0.2「证明：上下文、用户拷贝与私有 VM」；T00、T01、T03、T04、T06、T08、T09、T14、T15 进目标全集 0.3「证明：内存、页表、设备与 DMA」 |
+| system/V00 | 形式化工程与对象生命周期 | IN PROGRESS / QUALIFIED | T00、T01、T03 结案；T02 并入 krepi/0.1/V00/T00；T04 并入 krepi/0.1/V07/T01；T05 并入 krepi/0.1/V02/T01；T27 并入 krepi/0.1/V02/T01（进程与 IPC 对象的创建在 krepi/0.1/V09/T01）；T28 并入 krepi/0.1/V11/T01（状态机部分）；T29、T30 进目标全集 0.2「证明：对象生命周期、等待与顺序组合」，T27、T28 的余下部分也在该条目 |
+| system/V01 | 权限、IPC 与预算顺序精化 | PLANNED / NOT RUN | T00、T01 并入 krepi/0.1/V05/T01；T02 并入 krepi/0.1/V07/T01；T03 并入 krepi/0.1/V06/T01；T04 并入 krepi/0.1/V04/T01（账本部分；转借总额不变在 krepi/0.1/V06/T02）；T05–T08 进目标全集 0.2「证明：对象生命周期、等待与顺序组合」，T04 的余下部分也在该条目 |
+| system/V02 | 内存、架构与系统安全 | PLANNED / NOT RUN | T01（ASID 代次除外）、T06 并入 krepi/0.1/V01/T01；T02 并入 krepi/0.1/V03/T01（`validate` 部分）；T05、T13 并入 krepi/0.1/V08/T01；T07 并入 krepi/0.1/V10/T01（单线程部分）；T03、T08 进目标全集 0.2「证明：设备授权与 IRQ 路由」；T10–T12 进目标全集 0.2「证明：上下文、用户拷贝与私有 VM」，T01、T02、T07 的余下部分也在该条目；T00、T04、T09、T14、T15 进目标全集 0.3「证明：内存、页表、设备与 DMA」 |
 | system/V03 | SMP 并发与跨核回收 | IN PROGRESS / QUALIFIED | T00–T03、T06 进目标全集 0.2「证明：SMP 原语与并发后端」；T04、T05、T07 进目标全集 0.3「证明：SMP 组合与进展」 |
-| system/V04 | 二进制对应与发布证明边界 | IN PROGRESS / QUALIFIED | T00 结案；T04 并入 krepi/0.1/V00/T04；T01–T03、T05、T06 进目标全集 0.3「证明：二进制对应与发布声明」 |
+| system/V04 | 二进制对应与发布证明边界 | IN PROGRESS / QUALIFIED | T00 结案；T04 并入 krepi/0.1/V00/T04；T05 并入 krepi/0.1/V00/T09（义务字段；拒绝未登记站点的检查在目标全集 0.2「证明：启动、板级汇编与 unsafe 站点」）；T01–T03、T06 进目标全集 0.3「证明：二进制对应与发布声明」 |
 | system/V05 | Rust 验证后端资格与状态连接 | COMPLETE / PASS | 全部任务（T00–T02）结案，证据保留；PASS 只对历史候选成立 |
 | system/V06 | 功能证明准入与开发流程 | COMPLETE / PASS | 全部任务（T00–T03）结案，证据保留 |
-| system/V07 | 主线证明门恢复与工具再资格 | PLANNED / NOT RUN | T00、T02 并入 krepi/0.1/V00/T00；T01 并入 krepi/0.1/V00/T01；T03、T05 并入 krepi/0.1/V00/T05；T04 进目标全集 0.2「证明门的预算、复用与进展登记」 |
+| system/V07 | 主线证明门恢复与工具再资格 | PLANNED / NOT RUN | T00 并入 krepi/0.1/V00/T00；T01 并入 krepi/0.1/V02/T01；T02 并入 krepi/0.1/V00/T09；T03、T05 并入 krepi/0.1/V00/T05；T04 并入 krepi/0.1/V00/T06（预算、时限与只写影子；余下部分在目标全集 0.2「证明门的预算、复用与进展登记」） |
 | system/V08 | 并发与 AArch64 系统语义后端资格 | PLANNED / NOT RUN | T00、T01 进目标全集 0.2「证明：SMP 原语与并发后端」 |
 | system/V09 | 时间界与进展 | PLANNED / NOT RUN | T00 进目标全集 0.2「证明门的预算、复用与进展登记」；T01、T02 进目标全集 0.3「证明：SMP 组合与进展」 |
 
 ## 任务对照
 
-下表由脚本从 System 计划归档的任务表生成，共 226 行，每个任务 ID 恰好出现一次。说明列先写原任务的交付物；有处置说明时写在交付物之后的句子里。
+下表由脚本从 System 计划归档的任务表生成，共 226 行，每个任务 ID 恰好出现一次；2026-11-03 计划变更改接的行在原位改写，改动逐项见 [旧编号去向的改动](#旧编号去向的改动)。说明列先写原任务的交付物；有处置说明时写在交付物之后的句子里。
 
 | 去向 | 任务数 |
 | --- | --- |
 | 结案，证据保留 | 42 |
-| 并入 krepi/0.1 | 38 |
-| 目标全集 0.2 | 58 |
-| 目标全集 0.3 | 38 |
+| 并入 krepi/0.1 | 46 |
+| 目标全集 0.2 | 55 |
+| 目标全集 0.3 | 33 |
 | 目标全集 0.4 | 31 |
 | 目标全集 0.5 | 13 |
 | 取消 | 6 |
@@ -131,7 +132,7 @@
 | system/M09/T01 | PLANNED / NOT RUN | 并入 krepi/0.1/F06/T00 | Job 服务 v0：EL0 Job 服务、Rust SDK 与 worker 接口表（Rust 与 C 头文件） |
 | system/M09/T02 | PLANNED / NOT RUN | 目标全集 0.2「文档与 GUI 桥接」 | 离屏 surface 服务与位图/字形资源上传接口及 SDK（EL0） |
 | system/M09/T03 | PLANNED / NOT RUN | 目标全集 0.2「文档与 GUI 桥接」 | QEMU 协议闭环：EL0 离屏或串口客户完成文件→文档→Job→结果→离屏视图→保存→重开 |
-| system/M09/T04 | PLANNED / NOT RUN | 并入 krepi/0.1/F06/T01 | R03 System 侧收据：锁定 casxi-cas 提交的 EL0 串口 CAS 程序经 Job 服务在主机、QEMU、Pi 5 逐项比对。kalyx 迁移前 CAS 提交取自 `erthoaers/casxi-cas`（OD-K06） |
+| system/M09/T04 | PLANNED / NOT RUN | 并入 krepi/0.1/F06/T01 | R03 System 侧收据：锁定 casxi-cas 提交的 EL0 串口 CAS 程序经 Job 服务在主机、QEMU、Pi 5 逐项比对。CAS 提交由 krepi/0.1/F04/T07 锁定，本任务沿用；kalyx 迁移前 CAS 提交取自 `erthoaers/casxi-cas`（OD-K06），进入公开 CI 的方式待 OD-K09 |
 | system/M09/T05 | PLANNED / NOT RUN | 目标全集 0.2「文档与 GUI 桥接」 | 静态应用登记 v0：描述格式与解析器、服务名册与 epoch、生命周期处置表与默认放行的统一策略检查点 |
 | system/M09/T06 | PLANNED / NOT RUN | 目标全集 0.2「文档与 GUI 桥接」 | 设备接入适配层：把 system/M16/T03、system/M16/T04 的驱动接到 surface、焦点与输入流 |
 | system/M09/T07 | PLANNED / NOT RUN | 目标全集 0.2「R04 交互闭环」 | 真实 UI 与设备闭环（R04 System 侧）：casxi-ui 固定提交在 Pi 5 开发显示与登记型号 USB 键盘上的收据。UI 仓库以 kosmo 建立（ADR-0017 决策 3） |
@@ -142,7 +143,7 @@
 | system/M10/T02 | PLANNED / NOT RUN | 目标全集 0.5「Linux 兼容」 | Linux ABI 入口与 T05 清单 linux-abi 族 syscall，用清单列出的未修改静态 AArch64 程序集验证 |
 | system/M10/T03 | PLANNED / NOT RUN | 目标全集 0.4「原生 POSIX/GNU」 | POSIX/GNU/Linux 兼容矩阵汇总门：在 T05 冻结清单上复跑选定测试并产出矩阵报告，不做实现。Linux 部分在 0.5「Linux 兼容」 |
 | system/M10/T04 | PLANNED / NOT RUN | 目标全集 0.4「终端、shell 与本机工具链」 | 设备本机编译工具链：单一选定工具链的交叉构建产物装在持久卷上，在 Casxi 上编译、链接并运行固定样例 |
-| system/M10/T05 | BLOCKED / NOT RUN | 并入 krepi/0.1/F01/T02 | POSIX/GNU/Linux 基线选型提案与机器可读冻结清单（casxi-build），清单经负责人批准。暂停随 ADR-0017 决策 7 取消 |
+| system/M10/T05 | BLOCKED / NOT RUN | 并入 krepi/0.1/F01/T02 | POSIX/GNU/Linux 基线选型提案与机器可读冻结清单（casxi-build），清单经负责人批准。选型提案与 ADR 在 krepi/0.1/F01/T02，机器可读冻结清单在 krepi/0.1/F01/T07；暂停随 ADR-0017 决策 7 取消 |
 | system/M10/T06 | PLANNED / NOT RUN | 目标全集 0.4「原生 POSIX/GNU」 | 文件、内存映射、locale 与时间语义：T05 清单 fs 与 locale-time 族映射到 system/M06/T01 文件服务与 glibc。MAP_SHARED 与文件映射的内核机制在 0.2「内存对象 v2」 |
 | system/M10/T07 | PLANNED / NOT RUN | 目标全集 0.5「Linux 兼容」 | 未修改的动态链接 AArch64 Linux 程序：经 glibc ld.so 运行 T05 清单列出的动态程序集 |
 | system/M10/T08 | PLANNED / NOT RUN | 目标全集 0.5「Linux 兼容」 | Linux 网络 syscall：T05 清单 linux-net 族与清单列出的网络程序 |
@@ -181,7 +182,7 @@
 | system/M15/T02 | PLANNED / NOT RUN | 目标全集 0.2「线程、等待、上调与用户拷贝」 | 单核常驻路径上的线程 create、start、exit、join、exit_group syscall 与栈槽复用，附 Rust QEMU 套件 |
 | system/M15/T03 | PLANNED / NOT RUN | 并入 krepi/0.1/F04/T03 | 单核受权 VM 对象 syscall（reserve、commit、decommit、mprotect、release）与撤权两阶段报告。承接单线程部分；两个线程交错操作同一区域与多线程 VM 在 0.2「内存对象 v2」 |
 | system/M15/T04 | PLANNED / NOT RUN | 目标全集 0.2「线程、等待、上调与用户拷贝」 | 单核用户 fault handler 注册、异步上调与线程中断 syscall，投递与返回逐位保存上下文 |
-| system/M15/T05 | PLANNED / NOT RUN | 并入 krepi/0.1/F04/T04 | 默认 profile ELF 的 5 类 EL1 入口栈上界报告、链接期断言与每 CPU 应急栈 |
+| system/M15/T05 | PLANNED / NOT RUN | 并入 krepi/0.1/F04/T09 | 默认 profile ELF 的 5 类 EL1 入口栈上界报告、链接期断言与每 CPU 应急栈。调用图工具的选型待 OD-K08；栈最坏界的证明在 0.2「证明门的预算、复用与进展登记」 |
 | system/M15/T06 | PLANNED / NOT RUN | 并入 krepi/0.1/F04/T04 | release profile（剔除串口自测与故意故障探针）与 xtask ELF 符号检查，作为 system/V04/T03 的发布声明配置 |
 | system/M15/T07 | PLANNED / NOT RUN | 目标全集 0.3「存储栈」 | root 从持久卷读取不超过写定上限的静态 ELF，按调用方给定的 SHA-256 校验后装载运行 |
 | system/M15/T08 | PLANNED / NOT RUN | 并入 krepi/0.1/F04/T00 | src/abi 单一 SVC 分派表与入库的 v1 操作号清单（op、版本、参数、错误码），常驻路径只经此表分派 |
@@ -203,7 +204,7 @@
 | system/M16/T10 | PLANNED / NOT RUN | 目标全集 0.3「存储栈」 | Pi 5 EL0 SDHCI ADMA2 驱动，经 system/M16/T00 的 DMA 授权在已登记的 64 MiB 区间读写 |
 | system/M16/T11 | PLANNED / NOT RUN | 目标全集 0.3「电源、热与生命周期设备」 | PSCI SYSTEM_RESET 与 SYSTEM_OFF 作为受权 EL1 调用，只在 power-ready 回执后执行 |
 | system/M16/T12 | PLANNED / NOT RUN | 目标全集 0.3「电源、热与生命周期设备」 | EL0 硬件看门狗驱动：supervisor 按写定周期喂狗，挂死时硬件复位 |
-| system/M17/T00 | PLANNED / NOT RUN | 并入 krepi/0.1/F00/T02 | casxi-system 的自托管 runner、CI workflow 与 main 分支保护。范围扩到 krepi、kosmo、kalyx；runner 待 OD-K01 |
+| system/M17/T00 | PLANNED / NOT RUN | 并入 krepi/0.1/F00/T02 | casxi-system 的自托管 runner、CI workflow 与 main 分支保护。范围扩到 krepi、kosmo、kalyx；runner 改为 GitHub 托管 runner，不用自托管 runner（ADR-0018） |
 | system/M17/T01 | PLANNED / NOT RUN | 目标全集 0.2「SMP 内核与合并镜像」 | `cargo xtask suite` 的 QEMU 回归矩阵入口（冻结的套件、profile 与 feature 组合），接入 CI。单镜像下不再有 feature 组合矩阵（护栏 5），冻结回归清单的 QEMU 入口在该条目接入 CI；QEMU 运行器由 krepi/0.1/F00/T03 交付 |
 | system/M17/T02 | PLANNED / NOT RUN | 并入 krepi/0.1/F00/T04 | Pi 5 无人值守 HIL 命令：继电器上电、TFTP 发布、串口采集、断电与收据 |
 | system/M17/T03 | PLANNED / NOT RUN | 并入 krepi/0.1/F00/T01 | 固定版本的工具链与两个可复现内核镜像（QEMU 与 Pi 5）。承接 D1、D2、D4；D3 的两个可复现内核镜像与 D5 的版本核对在 0.3「证明：二进制对应与发布声明」 |
@@ -211,7 +212,7 @@
 | system/M17/T05 | PLANNED / NOT RUN | 目标全集 0.3「多核收益与满载交互」 | PERF-01 Pi 5 基线（同核 call／reply／往返，复制与共享两条路径）与版本化预算 |
 | system/M17/T06 | PLANNED / NOT RUN | 并入 krepi/0.1/F00/T05 | 版本化已知失败台账与主机测试基线恢复。`test_feature_gate` 部分属于 legacy feature 门，不承接 |
 | system/M17/T07 | PLANNED / NOT RUN | 并入 krepi/0.1/F00/T01 | 构建链（`bootbundle.py`、镜像构建脚本与 `build.rs` 的 Python 调用）Rust 化的负责人决策。krepi 的构建用 Cargo 与 `cargo xtask`（OD-K02 决定前的做法），旧树的 Python 构建链按 ADR-0017 决策 13 退役，这项决策不再需要 |
-| system/M17/T08 | PLANNED / NOT RUN | 并入 krepi/0.1/F04/T04 | unsafe、kernel-state、ELF 与内核栈四个清单检查器的 Rust 版本，作为 `cargo xtask check` 必经步骤。承接 ELF 与内核栈两个检查；unsafe 与 kernel-state 清单检查在 0.2「SMP 内核与合并镜像」；旧树的 Python 检查器不搬运 |
+| system/M17/T08 | PLANNED / NOT RUN | 并入 krepi/0.1/F04/T04 | unsafe、kernel-state、ELF 与内核栈四个清单检查器的 Rust 版本，作为 `cargo xtask check` 必经步骤。承接 ELF 检查（krepi/0.1/F04/T04）与内核栈检查（krepi/0.1/F04/T09）；unsafe 与 kernel-state 清单检查在 0.2「SMP 内核与合并镜像」；旧树的 Python 检查器不搬运 |
 | system/M17/T09 | PLANNED / NOT RUN | 目标全集 0.3「质量与性能」 | EL1 不可信输入入口的模糊或属性测试与入库语料 |
 | system/M17/T10 | PLANNED / NOT RUN | 目标全集 0.3「质量与性能」 | 以 system/M08/T07 的合成负载在 QEMU 1/2/4 核按固定时长运行的长时压力与资源归零门 |
 | system/M17/T11 | PLANNED / NOT RUN | 目标全集 0.3「质量与性能」 | system/M01 宿主时间派生模式计数倒退失败的诊断构建、复现收据与根因记录。在 krepi 的计时代码上复现或排除；旧树不再改动，system/M01 的 FAILED 记录保留 |
@@ -237,35 +238,35 @@
 | system/V00/T01 | COMPLETE / PASS | 结案，证据保留 | 本地 required 目标与可信收据 |
 | system/V00/T02 | BLOCKED / QUALIFIED | 并入 krepi/0.1/V00/T00 | 干净目录 bootstrap 收据：空前缀冷构建、资格与封存，并用该安装运行 wait-core 与 thread-references。bootstrap、资格与封存由 `cargo xtask formal` 的 setup 与 qualify 承接；wait-core 与 thread-references 是 legacy 目标，不迁移 |
 | system/V00/T03 | COMPLETE / PASS | 结案，证据保留 | 真实 Thread 初始化与状态写回 |
-| system/V00/T04 | BLOCKED / QUALIFIED | 并入 krepi/0.1/V00/T02 | 独立 object-waits 目标（OW-01–OW-10）在 main 冻结提交上的 VERIFIED 收据。等待语义的证明归 krepi 的等待目标；legacy 定理不迁移，按 krepi 组件契约重新证明 |
-| system/V00/T05 | BLOCKED / QUALIFIED | 并入 krepi/0.1/V00/T01 | pool-lifecycle 目标收据：池不变量 POOL-INV-01–06 与 activate/activate_on 调用闭包义务。对象池生命周期的证明对象改为 krepi 的对象表；DR06 的四类缺陷作为源码变异（krepi/0.1/V00/T01 D4）；legacy 定理不迁移，按 krepi 组件契约重新证明 |
-| system/V00/T27 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T01 | 创建与代次精化目标：bootstrap_kernel、create_pair、create_process_with_thread、create_thread。创建与代次在重写后的对象表上证明；进程与线程创建入口在 0.1 没有证明目标（krepi/0.1/F04/T02 D5）；legacy 定理不迁移，按 krepi 组件契约重新证明 |
-| system/V00/T28 | PLANNED / NOT RUN | 目标全集 0.2「证明：对象生命周期、等待与顺序组合」 | 终止、静止与等待连接的精化目标：exit/terminate/fault/stop/finish/quiesce 入口 |
+| system/V00/T04 | BLOCKED / QUALIFIED | 并入 krepi/0.1/V07/T01 | 独立 object-waits 目标（OW-01–OW-10）在 main 冻结提交上的 VERIFIED 收据。等待语义的规格在 krepi/0.1/V07/T00，精化在 krepi/0.1/V07/T01；legacy 定理不迁移，按 krepi 组件契约重新证明 |
+| system/V00/T05 | BLOCKED / QUALIFIED | 并入 krepi/0.1/V02/T01 | pool-lifecycle 目标收据：池不变量 POOL-INV-01–06 与 activate/activate_on 调用闭包义务。对象池生命周期的证明对象改为 krepi 的对象表（规格 krepi/0.1/V02/T00，精化 krepi/0.1/V02/T01）；DR06 的四类缺陷进入 krepi/0.1/V02/T00 D4 的变异表，适用的类别在 krepi/0.1/V02/T01 D3 执行；legacy 定理不迁移，按 krepi 组件契约重新证明 |
+| system/V00/T27 | PLANNED / NOT RUN | 并入 krepi/0.1/V02/T01 | 创建与代次精化目标：bootstrap_kernel、create_pair、create_process_with_thread、create_thread。代次在重写后的对象表上证明（krepi/0.1/V02/T01）；endpoint、notification 与子进程的创建在 krepi/0.1/V09/T01 证明；线程创建随线程在 0.2，证明在 0.2「证明：对象生命周期、等待与顺序组合」；legacy 定理不迁移，按 krepi 组件契约重新证明 |
+| system/V00/T28 | PLANNED / NOT RUN | 并入 krepi/0.1/V11/T01 | 终止、静止与等待连接的精化目标：exit/terminate/fault/stop/finish/quiesce 入口。进程生命周期状态机（exit、强杀、故障终止、reap 与死亡通知）的规格在 krepi/0.1/V11/T00，精化在 krepi/0.1/V11/T01；跨对象的终止、静止与回收在 0.2「证明：对象生命周期、等待与顺序组合」 |
 | system/V00/T29 | PLANNED / NOT RUN | 目标全集 0.2「证明：对象生命周期、等待与顺序组合」 | 关联表、回收与引用账本的精化目标，以及调用方与外部义务表 |
 | system/V00/T30 | PLANNED / NOT RUN | 目标全集 0.2「证明：对象生命周期、等待与顺序组合」 | 对象池有限轨迹定理：步关系为 V00 已证生命周期转移与既有等待操作的并集 |
-| system/V01/T00 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T02 | capability-resolution 目标：capabilities/ 下 mod、types、grants、reservation 的解析与衰减。对应 krepi 的 capability 目标；legacy 定理不迁移，按 krepi 组件契约重新证明 |
-| system/V01/T01 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T02 | capability-revocation 目标：cleanup.rs、transfer.rs 与 target 引用后端的撤销/转授事务。对应 krepi 的 capability 目标中的撤权；legacy 定理不迁移，按 krepi 组件契约重新证明 |
-| system/V01/T02 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T02 | shared-waits 目标：waits/admission.rs、completion.rs 与冻结登记源的身份与容量精化。对应 krepi 的等待目标；legacy 定理不迁移，按 krepi 组件契约重新证明 |
-| system/V01/T03 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T02 | ipc-calls 目标：ipc/ 的 call/receive/reply 与 waits/transfers.rs 的转授结果。对应 krepi 的 IPC 目标；legacy 定理不迁移，按 krepi 组件契约重新证明 |
-| system/V01/T04 | PLANNED / NOT RUN | 目标全集 0.2「证明：对象生命周期、等待与顺序组合」 | budget-ledger 目标：credit.rs、scopes、loans.rs、waits/budgets.rs 的预算、作用域与借贷精化。0.1 中预算转借总额不变由 krepi/0.1/V00/T02 D3 的组合定理证明；调度预算在 0.1 没有证明目标（krepi/0.1/F03/T04 D5） |
+| system/V01/T00 | PLANNED / NOT RUN | 并入 krepi/0.1/V05/T01 | capability-resolution 目标：capabilities/ 下 mod、types、grants、reservation 的解析与衰减。对应 krepi 的 capability 组件（规格 krepi/0.1/V05/T00，精化 krepi/0.1/V05/T01）；legacy 定理不迁移，按 krepi 组件契约重新证明 |
+| system/V01/T01 | PLANNED / NOT RUN | 并入 krepi/0.1/V05/T01 | capability-revocation 目标：cleanup.rs、transfer.rs 与 target 引用后端的撤销/转授事务。对应 krepi 的 capability 组件中的两阶段撤权与级联（规格 krepi/0.1/V05/T00）；legacy 定理不迁移，按 krepi 组件契约重新证明 |
+| system/V01/T02 | PLANNED / NOT RUN | 并入 krepi/0.1/V07/T01 | shared-waits 目标：waits/admission.rs、completion.rs 与冻结登记源的身份与容量精化。对应 krepi 的等待组件（规格 krepi/0.1/V07/T00）；legacy 定理不迁移，按 krepi 组件契约重新证明 |
+| system/V01/T03 | PLANNED / NOT RUN | 并入 krepi/0.1/V06/T01 | ipc-calls 目标：ipc/ 的 call/receive/reply 与 waits/transfers.rs 的转授结果。对应 krepi 的 IPC 组件（规格 krepi/0.1/V06/T00）；legacy 定理不迁移，按 krepi 组件契约重新证明 |
+| system/V01/T04 | PLANNED / NOT RUN | 并入 krepi/0.1/V04/T01 | budget-ledger 目标：credit.rs、scopes、loans.rs、waits/budgets.rs 的预算、作用域与借贷精化。调度预算账本在 krepi/0.1/V04 证明（规格 krepi/0.1/V04/T00），转借期间预算总额不变由 krepi/0.1/V06/T02 的组合定理证明；预算作用域与其余借贷精化在 0.2「证明：对象生命周期、等待与顺序组合」 |
 | system/V01/T05 | PLANNED / NOT RUN | 目标全集 0.2「证明：对象生命周期、等待与顺序组合」 | 顺序组合定理：冻结的共享等待、调度与 execution 组合入口的 frame、失败原子性与有限 trace 安全 |
 | system/V01/T06 | PLANNED / NOT RUN | 目标全集 0.2「证明：对象生命周期、等待与顺序组合」 | native-waits 目标：futex 式比较后登记、wait set 与用户上调的投递和返回 |
-| system/V01/T07 | PLANNED / NOT RUN | 目标全集 0.2「证明：对象生命周期、等待与顺序组合」 | notification-join 目标：notifications/ 与 objects/joins/ 的一次消费与引用责任。通知的语义在 0.1 写进 krepi/0.1/V00/T02 D1 的规格；join 随线程在 0.2 |
+| system/V01/T07 | PLANNED / NOT RUN | 目标全集 0.2「证明：对象生命周期、等待与顺序组合」 | notification-join 目标：notifications/ 与 objects/joins/ 的一次消费与引用责任。通知的语义在 0.1 写进 krepi/0.1/V07/T00 的规格；join 随线程在 0.2 |
 | system/V01/T08 | PLANNED / NOT RUN | 目标全集 0.2「证明：对象生命周期、等待与顺序组合」 | call/join 依赖图无环定理：以 system/V01/T03、system/V01/T07 的转移为步关系 |
 | system/V02/T00 | PLANNED / NOT RUN | 目标全集 0.3「证明：内存、页表、设备与 DMA」 | memory-extents 目标：memory 的 types.rs、extents.rs、page.rs、heap.rs 分配器与区间精化收据 |
-| system/V02/T01 | PLANNED / NOT RUN | 目标全集 0.3「证明：内存、页表、设备与 DMA」 | 页表逻辑目标：arch/aarch64 的 asid.rs、paging/、address.rs、cache_range.rs 纯 Rust 逻辑精化 |
-| system/V02/T02 | PLANNED / NOT RUN | 目标全集 0.2「证明：上下文、用户拷贝与私有 VM」 | 上下文对应：arch/aarch64/context/ 的 GPR/TLS/FP/SIMD 布局与保存恢复汇编契约 |
-| system/V02/T03 | PLANNED / NOT RUN | 目标全集 0.3「证明：内存、页表、设备与 DMA」 | device-revocation 目标：设备 lease、IRQ epoch、共享 frame/queue 引用与撤权路径 |
+| system/V02/T01 | PLANNED / NOT RUN | 并入 krepi/0.1/V01/T01 | 页表逻辑目标：arch/aarch64 的 asid.rs、paging/、address.rs、cache_range.rs 纯 Rust 逻辑精化。描述符、权限与 W^X、地址算术在 krepi/0.1/V01 证明（规格 krepi/0.1/V01/T00）；ASID 代次在 0.2「证明：上下文、用户拷贝与私有 VM」；krepi 的入口缓存维护范围按 krepi/0.1/F04/T07 的 OPEN 登记处理；legacy 定理不迁移，按 krepi 组件契约重新证明 |
+| system/V02/T02 | PLANNED / NOT RUN | 并入 krepi/0.1/V03/T01 | 上下文对应：arch/aarch64/context/ 的 GPR/TLS/FP/SIMD 布局与保存恢复汇编契约。ERET 前的上下文校验（`validate`）在 krepi/0.1/V03 证明（规格 krepi/0.1/V03/T00）；布局、保存与恢复的汇编契约在 0.2「证明：上下文、用户拷贝与私有 VM」 |
+| system/V02/T03 | PLANNED / NOT RUN | 目标全集 0.2「证明：设备授权与 IRQ 路由」 | device-revocation 目标：设备 lease、IRQ epoch、共享 frame/queue 引用与撤权路径。从 0.3「证明：内存、页表、设备与 DMA」移来，与 krepi/0.1/F04/T06 登记的 Route 与授权 OPEN 一起承接 |
 | system/V02/T04 | PLANNED / NOT RUN | 目标全集 0.3「证明：内存、页表、设备与 DMA」 | 顺序系统安全组合定理：冻结的系统不变量在前置任务已证转移下保持 |
-| system/V02/T05 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T03 | abi-dispatch 目标：src/abi/ 与 system/M15/T08 单一分派表的 SVC 解码与分派 |
-| system/V02/T06 | PLANNED / NOT RUN | 目标全集 0.3「证明：内存、页表、设备与 DMA」 | fdt-parse 目标：src/fdt/ 对不可信 DTB 的有界解析与拒绝语义收据 |
-| system/V02/T07 | PLANNED / NOT RUN | 目标全集 0.2「证明：上下文、用户拷贝与私有 VM」 | private-vm 目标：src/vm/ 与 system/M15/T03 的 reserve/commit/decommit/mprotect 与撤权状态机 |
-| system/V02/T08 | PLANNED / NOT RUN | 目标全集 0.3「证明：内存、页表、设备与 DMA」 | el1-device-guards 目标：VirtIO/SDHCI/RP1 访问守卫与单槽 IRQ 路由状态机收据 |
+| system/V02/T05 | PLANNED / NOT RUN | 并入 krepi/0.1/V08/T01 | abi-dispatch 目标：src/abi/ 与 system/M15/T08 单一分派表的 SVC 解码与分派。规格在 krepi/0.1/V08/T00 |
+| system/V02/T06 | PLANNED / NOT RUN | 并入 krepi/0.1/V01/T01 | fdt-parse 目标：src/fdt/ 对不可信 DTB 的有界解析与拒绝语义收据。规格在 krepi/0.1/V01/T00，Pi 5 的解析上限作为冻结输入；legacy 定理不迁移，按 krepi 组件契约重新证明 |
+| system/V02/T07 | PLANNED / NOT RUN | 并入 krepi/0.1/V10/T01 | private-vm 目标：src/vm/ 与 system/M15/T03 的 reserve/commit/decommit/mprotect 与撤权状态机。单线程 VM 的五种操作与两阶段撤权在 krepi/0.1/V10 证明（规格 krepi/0.1/V10/T00）；多线程进程的 VM 在 0.2「证明：上下文、用户拷贝与私有 VM」 |
+| system/V02/T08 | PLANNED / NOT RUN | 目标全集 0.2「证明：设备授权与 IRQ 路由」 | el1-device-guards 目标：VirtIO/SDHCI/RP1 访问守卫与单槽 IRQ 路由状态机收据。从 0.3「证明：内存、页表、设备与 DMA」移来 |
 | system/V02/T09 | PLANNED / NOT RUN | 目标全集 0.3「证明：内存、页表、设备与 DMA」 | dma-authority 目标：DMA 锁页、封存、停止读回、排空后回收与无法确认时隔离 |
 | system/V02/T10 | PLANNED / NOT RUN | 目标全集 0.2「证明：上下文、用户拷贝与私有 VM」 | native-thread-context 目标：多线程进程的每线程上下文、TLS、FP/SIMD 与 FFI 边界 |
 | system/V02/T11 | PLANNED / NOT RUN | 目标全集 0.2「证明：上下文、用户拷贝与私有 VM」 | usercopy 目标：src/user/ 的用户地址、长度与权限校验 |
 | system/V02/T12 | PLANNED / NOT RUN | 目标全集 0.2「证明：上下文、用户拷贝与私有 VM」 | 返回状态目标：SVC/异常入口的返回状态验证与异常域 |
-| system/V02/T13 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T03 | loader-validate 目标：loader::validate、段校验与 EL1 对 EL0 装载请求的复验 |
+| system/V02/T13 | PLANNED / NOT RUN | 并入 krepi/0.1/V08/T01 | loader-validate 目标：loader::validate、段校验与 EL1 对 EL0 装载请求的复验。规格在 krepi/0.1/V08/T00，对装载上限的配置参数化 |
 | system/V02/T14 | PLANNED / NOT RUN | 目标全集 0.3「证明：内存、页表、设备与 DMA」 | 封存目标：mmu/direct.rs 的 2MiB 块拆分/合并与共享帧映射封存 |
 | system/V02/T15 | PLANNED / NOT RUN | 目标全集 0.3「证明：内存、页表、设备与 DMA」 | execution 接合目标：创建 prepare、finish/suspend、quiesce 顺序与 CPU 切换结清 |
 | system/V03/T00 | BLOCKED / QUALIFIED | 目标全集 0.2「证明：SMP 原语与并发后端」 | required 目标 smp-ownership：`src/smp/ownership.rs` 10 个入口的精化与有限 trace 不变量。20 条 Owner 辅助定理保留在归档，不迁移 |
@@ -281,7 +282,7 @@
 | system/V04/T02 | PLANNED / NOT RUN | 目标全集 0.3「证明：二进制对应与发布声明」 | 首个声明 profile 的可复现发布证明包（manifest 与归档）及独立环境复验命令 |
 | system/V04/T03 | PLANNED / NOT RUN | 目标全集 0.3「证明：二进制对应与发布声明」 | 首个发布 profile 的发布声明文档与义务闭包表，经一次独立复核 |
 | system/V04/T04 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T04 | 首个声明 profile 文件、特权可达函数清单（JSON）与拒绝未归属函数的元数据检查。承接声明 profile 部分；由调用图生成的特权可达函数清单与拒绝未归属函数的检查在 0.3「证明：二进制对应与发布声明」 |
-| system/V04/T05 | PLANNED / NOT RUN | 目标全集 0.3「证明：二进制对应与发布声明」 | `docs/kernel-unsafe-inventory.json` 的文件级义务字段与拒绝未登记站点的检查。该清单文件不迁移；krepi 新增的 `unsafe` 站点由 F 任务写进组件 `contract.md` 并标 OPEN（如 krepi/0.1/F02/T00 D6） |
+| system/V04/T05 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T09 | `docs/kernel-unsafe-inventory.json` 的文件级义务字段与拒绝未登记站点的检查。该清单文件不迁移；krepi 的 `unsafe` 站点由 F 任务写进组件 `contract.md` 并标 OPEN，`open.json` 由此生成，每个条目写承接者与“是否读写已验证状态”（krepi/0.1/V00/T09 D1）；拒绝未登记站点的检查在 0.2「证明：启动、板级汇编与 unsafe 站点」 |
 | system/V04/T06 | PLANNED / NOT RUN | 目标全集 0.3「证明：二进制对应与发布声明」 | 二进制对应方法比较提案与三函数试点收据，结论由负责人以 ADR 决定 |
 | system/V05/T00 | COMPLETE / PASS | 结案，证据保留 | 同源实际模块对照与选型 |
 | system/V05/T01 | COMPLETE / PASS | 结案，证据保留 | Lean+Aeneas 实现精化 required 门 |
@@ -291,38 +292,38 @@
 | system/V06/T02 | COMPLETE / PASS | 结案，证据保留 | 变化失效与功能准入拒绝 |
 | system/V06/T03 | COMPLETE / PASS | 结案，证据保留 | 真实等待端到端证明验收 |
 | system/V07/T00 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T00 | 封存的工具安装（ID 写入 targets.json），其上含 activation.rs、lifecycle.rs 根的已登记目标在 main 固定 SHA 完成提取与类型检查。承接工具部分；D1 阻断清单的结论进入 krepi/0.1/F01/T06 的可证明 Rust 子集规范；legacy 目标的提取不承接 |
-| system/V07/T01 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T01 | pool-lifecycle 上的 OW-11/OW-13 v2、每核激活两入口与 SYS-ACT-001 兼容定理，main 上 required 门 VERIFIED。SYS-ACT-001 的四类缺陷（DR06）作为源码变异（krepi/0.1/V00/T01 D4）；恢复 legacy main 的 required 门不承接，krepi 的注册表从空开始 |
-| system/V07/T02 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T00 | 经独立审阅的准入策略迁移：可重建基线、类别处置表与激活范围 adapter，main 上 feature 门 VERIFIED。`legacy.json` 的采纳基线（krepi/0.1/V00/T00 D4）取代旧树的准入基线迁移；legacy 基线差异（DR37）不承接 |
+| system/V07/T01 | PLANNED / NOT RUN | 并入 krepi/0.1/V02/T01 | pool-lifecycle 上的 OW-11/OW-13 v2、每核激活两入口与 SYS-ACT-001 兼容定理，main 上 required 门 VERIFIED。SYS-ACT-001 的四类缺陷（DR06）进入 krepi/0.1/V02/T00 D4 的变异表；恢复 legacy main 的 required 门不承接，krepi 的注册表从空开始 |
+| system/V07/T02 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T09 | 经独立审阅的准入策略迁移：可重建基线、类别处置表与激活范围 adapter，main 上 feature 门 VERIFIED。覆盖棘轮（krepi/0.1/V00/T09 D1）取代旧树的准入基线迁移：`legacy.json` 按设计为空，未证生产函数登记在 `open.json`；legacy 基线差异（DR37）不承接 |
 | system/V07/T03 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T05 | `cargo xtask check` 的 formal-merge 步骤、豁免记录格式与无影响通道规则 |
-| system/V07/T04 | PLANNED / NOT RUN | 目标全集 0.2「证明门的预算、复用与进展登记」 | targets.json 的目标时间预算、以输入摘要为键的目标级复用与发布候选全量重跑规则。krepi/0.1/V00/T00、krepi/0.1/V00/T05 把结论复用列为目标全集的形式化条目 |
-| system/V07/T05 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T05 | 在 `system/M17/T00` 的 runner 上复现 required 与 feature 门的 CI 收据与远端准入 |
+| system/V07/T04 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T06 | targets.json 的目标时间预算、以输入摘要为键的目标级复用与发布候选全量重跑规则。目标时间预算、每条命令的时限与只写影子结果库在 krepi/0.1/V00/T06；开启复用读取与发布候选全量重跑规则在 0.2「证明门的预算、复用与进展登记」 |
+| system/V07/T05 | PLANNED / NOT RUN | 并入 krepi/0.1/V00/T05 | 在 `system/M17/T00` 的 runner 上复现 required 与 feature 门的 CI 收据与远端准入。krepi 的门在 GitHub 托管 runner 上按目标分片运行，经 `formal merge` 合并出结论（ADR-0018） |
 | system/V08/T00 | PLANNED / NOT RUN | 目标全集 0.2「证明：SMP 原语与并发后端」 | 2 个实做候选 × 3 个原语的可行性矩阵、1 份文献对比与比较提案。并发与 AArch64 系统语义后端选型（krepi/0.1/F01/T06 的“不含”） |
 | system/V08/T01 | PLANNED / NOT RUN | 目标全集 0.2「证明：SMP 原语与并发后端」 | 负责人 ADR 选定的后端，及一个真实共享原语的 required 对应证明与缺口清单 |
-| system/V09/T00 | PLANNED / NOT RUN | 目标全集 0.2「证明门的预算、复用与进展登记」 | system 中版本化的进展与时间义务登记文件，及拒绝缺前提条目的元数据检查。0.1 中公平性、时间界与 WCET 没有证明目标（krepi/0.1/F03/T04、krepi/0.1/F04/T04 的“不含”） |
+| system/V09/T00 | PLANNED / NOT RUN | 目标全集 0.2「证明门的预算、复用与进展登记」 | system 中版本化的进展与时间义务登记文件，及拒绝缺前提条目的元数据检查。0.1 中调度公平性与时间界登记为进展义务（krepi/0.1/F03/T04），栈上界登记为 OPEN（krepi/0.1/F04/T09），都由本条目承接 |
 | system/V09/T01 | PLANNED / NOT RUN | 目标全集 0.3「证明：SMP 组合与进展」 | required 定理：单核调度在声明周期额度下控制线程的有界等待 |
 | system/V09/T02 | PLANNED / NOT RUN | 目标全集 0.3「证明：SMP 组合与进展」 | required 定理：取消后等待记录与引用在有限步内排空，reap 可执行 |
 
 ## 旧待决定事项对照
 
-OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待负责人决定)。下表给出每项的去向：转为 OD-K 事项（登记在 [0.1 阶段状态](../progress/projects/krepi-0.1.md#待负责人决定)），由 0.1 的决策任务处理，随目标全集条目在其阶段处理，或失效。OD-K04–OD-K07 是重新立项时新登记的事项，没有对应的旧编号。
+OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待负责人决定)。下表给出每项的去向：转为 OD-K 事项（登记在 [0.1 阶段状态](../progress/projects/krepi-0.1.md#待负责人决定)），由 0.1 的决策任务处理，随目标全集条目在其阶段处理，或失效。OD-K04–OD-K07 是重新立项时新登记的事项，没有对应的旧编号；OD-K01、OD-K07 已由 ADR-0018 作出结论；OD-K08、OD-K09、OD-K10 由 2026-11-03 的 0.1 计划变更登记，其中 OD-K08 承接 OD-15 的调用图工具部分。
 
 | 旧编号 | 原待决定事项 | 去向 | 说明 |
 | --- | --- | --- | --- |
 | OD-01 | system/M20 白名单候选与预算：保留 Python 还是继续改写，剩余 ≤15 PR 用尽后的后续 | 失效 | system/M20/T05–T08 随重新立项取消（ADR-0017 决策 7）；krepi 不搬运 Python 工具 |
 | OD-02 | system/V07/T00 D2 提取阻断的修复路线：按 TS-14 修工具，或做最小私有源码改写 | krepi/0.1/F01/T06 | 该任务 D3 的 ADR 决定证明目标内遇到工具不支持的写法时按规范改写源码还是按 TS-14 修工具，并消除与“修工具、不为工具改生产 Rust”的冲突；阻断清单的来源是 system/V07/T00 D1 |
-| OD-03 | 形式化目标时间预算：system/V07/T01 是否放宽 10,800 秒上限，system/V07/T04 各目标预算，第二宿主平台资格是否立项 | 目标全集 0.2「证明门的预算、复用与进展登记」 | 目标时间预算与第二宿主平台资格在该条目，数值由负责人决定；system/V07/T01 中恢复 legacy main 门的部分不承接 |
-| OD-04 | system/V07/T02 D1：1,254 处基线差异与 14 个过期审阅输入按类别处置是否满足“逐项绑定” | 失效 | 旧树的基线差异不迁移；DR37 由 krepi/0.1/V00/T00 关闭，注册表从空开始，`legacy.json` 按该任务 D4 的采纳基线写定 |
-| OD-05 | CI 与实机授权：system/M17/T00 runner 的主机、授权、启动时间与分支保护；继电器与网络启动环境；casxi-cas、casxi-build 的 CI 是否立项 | OD-K01 | runner 与分支保护的范围改为 krepi、kosmo、kalyx 三个仓库；继电器与网络启动环境不可用时，krepi/0.1/F00/T04 的相应判据按 TS-11 记 NOT RUN；casxi-cas、casxi-build 是否立 CI 这一问没有转入 OD-K01 |
+| OD-03 | 形式化目标时间预算：system/V07/T01 是否放宽 10,800 秒上限，system/V07/T04 各目标预算，第二宿主平台资格是否立项 | krepi/0.1/V00/T06；目标全集 0.2「证明门的预算、复用与进展登记」 | 目标时间预算的默认值（每个目标 1,800 s，W=1，登记时变异 ≤30）、每条命令的时限与只写影子结果库由 krepi/0.1/V00/T06 交付；开启复用读取与第二宿主平台资格在 0.2 条目；system/V07/T01 中恢复 legacy main 门的部分不承接 |
+| OD-04 | system/V07/T02 D1：1,254 处基线差异与 14 个过期审阅输入按类别处置是否满足“逐项绑定” | 失效 | 旧树的基线差异不迁移；DR37 由 krepi/0.1/V00/T09 关闭：注册表从空开始，`legacy.json` 按设计为空，未证生产函数登记在 `open.json` |
+| OD-05 | CI 与实机授权：system/M17/T00 runner 的主机、授权、启动时间与分支保护；继电器与网络启动环境；casxi-cas、casxi-build 的 CI 是否立项 | OD-K01（已由 ADR-0018 作出结论） | ADR-0018：CI 只用 GitHub 托管 runner，范围为 krepi、kosmo、kalyx 三个仓库，不用自托管 runner；Pi 5 HIL 由负责人 Mac 上的本地脚本经私有库 `casxi-lab/krepi-hil` 运行；继电器与网络启动环境不可用时，krepi/0.1/F00/T04 的相应判据按 TS-11 记 NOT RUN；casxi-cas、casxi-build 是否立 CI 这一问没有转入 OD-K01 |
 | OD-06 | system/M17/T03：是否引入 Nix、Docker 等新构建系统或改变固定工具链版本；D5 与 system/V04/T00 记录不一致时以哪方为准 | OD-K02 | D5 的版本核对随 system/M17/T03 的余下部分进 0.3「证明：二进制对应与发布声明」 |
 | OD-07 | ADR-0013 决策 6 暂停的解除点 | 失效 | 暂停随重新立项取消（ADR-0017 决策 7） |
 | OD-08 | system/M10/T05 是否属于 ADR-0013 决策 6 的暂停范围 | 失效 | 暂停已取消；基线选型与冻结清单由 krepi/0.1/F01/T02 交付 |
 | OD-09 | 四核温控：system/M08/T04、system/M16/T02 与 system/M15/T13 之间的依赖环 | 目标全集 0.2「SMP 内核与合并镜像」 | 环来自 SMP 与设备 profile 的编译期互斥，单镜像原则（护栏 5）不允许产品 profile 编译期互斥；Pi 5 四核所需的最小温控切片在该条目（krepi/0.1/F01/T05、krepi/0.1/F02/T02 的“不含”） |
 | OD-10 | system/M16/T02 D2：温控采样周期与过热阈值动作表 | 目标全集 0.2「SMP 内核与合并镜像」 | 该条目的待决定项；其余热策略与降级动作在 0.3「电源、热与生命周期设备」 |
 | OD-11 | system/M08/T03 D5：生产回收路径是否接入 smp::Retirement | 目标全集 0.2「SMP 内核与合并镜像」 | 该条目写明生产回收路径接入跨核退休；legacy `src/smp` 按 ADR-0017 决策 13 重新设计，“跨核回收只在确认后进行”写进 krepi/0.1/F01/T06 D1 的 SMP 设计规则 |
-| OD-12 | 排期与评估：system/M17/T04、T05、T08、T09、T11 与 system/M18/T00 的启动条件，system/M17/T07 是否评估 | 失效 | 排期改由阶段计划与推进队列决定：system/M17/T07 并入 krepi/0.1/F00/T01，system/M17/T08 并入 krepi/0.1/F04/T04；system/M17/T04、system/M17/T09、system/M17/T11 进 0.3「质量与性能」，system/M17/T05 进 0.3「多核收益与满载交互」，system/M18/T00 进 0.3「存储栈」 |
+| OD-12 | 排期与评估：system/M17/T04、T05、T08、T09、T11 与 system/M18/T00 的启动条件，system/M17/T07 是否评估 | 失效 | 排期改由阶段计划与推进队列决定：system/M17/T07 并入 krepi/0.1/F00/T01，system/M17/T08 并入 krepi/0.1/F04/T04 与 krepi/0.1/F04/T09；system/M17/T04、system/M17/T09、system/M17/T11 进 0.3「质量与性能」，system/M17/T05 进 0.3「多核收益与满载交互」，system/M18/T00 进 0.3「存储栈」 |
 | OD-13 | Pi 5 设备路线：system/M16/T09 首个中断配置（INTA 或 MSI-X），system/M16/T04 开发显示路线 | 目标全集 0.2「设备权限、输入与显示」 | 该条目的待决定项；开发显示路径也是 krepi/0.1/F01/T04 D1 GUI 提案的一项 |
 | OD-14 | system/V08/T01 D1 并发与 AArch64 系统语义后端 ADR | 目标全集 0.2「证明：SMP 原语与并发后端」 | 该条目的待决定项；krepi/0.1/F01/T06 的“不含”把后端选型列为目标全集 0.2 的形式化条目 |
-| OD-15 | 调用图工具：system/V04/T04 D2 的新外部工具，system/M15/T05、T06 对 system/V04/T04 的依赖，注解站点超过 50 个时的处置 | 失效 | 依赖问题随旧任务行冻结；krepi/0.1/F04/T04 D2 固定并登记调用图工具，需要新外部工具时按 TS-07 第 8 项停止，注解站点超过 50 个时停止并交负责人决定 |
+| OD-15 | 调用图工具：system/V04/T04 D2 的新外部工具，system/M15/T05、T06 对 system/V04/T04 的依赖，注解站点超过 50 个时的处置 | OD-K08 | 依赖问题随旧任务行冻结；EL1 调用图与栈上界工具的选型与固定方式登记为 OD-K08，涉及 krepi/0.1/F04/T09：决定之前该任务先做 D4、D5，在 D1 停止；注解站点超过 50 个时停止并交负责人决定 |
 | OD-16 | system/V04/T06 D5 二进制对应方法 ADR；system/V04/T03 首个发布声明是否覆盖 SMP 与设备合并镜像 | 目标全集 0.3「证明：二进制对应与发布声明」 | 两项都是该条目的待决定项；0.3 的阶段门要求首个发布声明写明 SMP 与设备合并镜像是否在范围内 |
 | OD-17 | system/M14/T08 D1：首个样例的 Python 引擎与版本、Lean 版本，MicroPython 是否保留 | 目标全集 0.2「并行作业，Python 与 Lean 首样例」 | 随 system/M14/T08 |
 | OD-18 | 生态选型：Pygments 产品范围、truststore 的隔离信任 backend、packaging 选型行、Lean 库集与 system/M14/T04 的形式化系统 | 目标全集 0.4「完整 CPython 生态」 | system/M14/T00 取消；Lean 库集与 PF 门的形式化系统随 0.4「Lean 与形式化工作台」 |
@@ -331,7 +332,7 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 | OD-21 | 桌面：system/M13/T03 框架、显示协议与渲染后端及延后项归属，system/M13/T01 两个应用，system/M13/T02 Linux 程序集 | 目标全集 0.5「桌面框架」 | 开发显示、输入栈与渲染路径的架构决定在 krepi/0.1/F01/T04 |
 | OD-22 | 真实 UI 与设备：casxi-ui 建仓与固定提交、时延阈值；产品屏与键盘选型；USB hub 与其他设备类是否立任务 | OD-K03 | 产品屏与键盘的器件选型时间并入 OD-K03；UI 仓库以 kosmo 建立（ADR-0017 决策 3）；时延阈值随 0.2「R04 交互闭环」，USB 范围随 0.2「设备权限、输入与显示」 |
 | OD-23 | system/M16/T05 熵输出方式与健康测试参数；system/M16/T08 热与功耗策略 | 目标全集 0.2「线程化运行时、熵与挂钟」 | 熵输出方式是该条目的待决定项；热与功耗策略随 system/M16/T08 进 0.3「电源、热与生命周期设备」 |
-| OD-24 | 持久化与装载：system/M18/T00 文件系统后端、盘上格式与 Pi 5 授权存储区，system/M15/T07 大映像上限，system/M18/T01 威胁模型与密钥契约批准 | krepi/0.1/F01/T03 | 存储架构与文件系统后端由该任务的提案与 ADR 决定；威胁模型在 krepi/0.1/F01/T00；大映像上限随 system/M15/T07 进 0.3「存储栈」 |
+| OD-24 | 持久化与装载：system/M18/T00 文件系统后端、盘上格式与 Pi 5 授权存储区，system/M15/T07 大映像上限，system/M18/T01 威胁模型与密钥契约批准 | krepi/0.1/F01/T03 | 存储架构与文件系统后端由该任务的提案与 ADR 决定；威胁模型在 krepi/0.1/F01/T00；大映像上限随 system/M15/T07 进 0.3「存储栈」；0.1 的启动包交付方式与 Pi 5 布局由 krepi/0.1/F01/T03 决定，启动包与大映像的容量由 krepi/0.1/F04/T07 实测并配置化 |
 | OD-25 | 通过线与性能阈值：上游测试通过线，1/2/4 核收益与满载时延阈值，热点优化与热、电、能耗阈值 | 目标全集 0.3「多核收益与满载交互」「质量与性能」「整机验收」；0.4「完整 C++、Go 与上游门」「完整 CPython 生态」 | 各阈值随所属任务：system/M08/T06、system/M08/T09 在 0.3「多核收益与满载交互」，system/M14/T14 在 0.3「质量与性能」，system/M14/T15 在 0.3「整机验收」，system/M07/T03、system/M07/T14 在 0.4「完整 C++、Go 与上游门」，system/M14/T03 在 0.4「完整 CPython 生态」 |
 | OD-26 | 质量门参数：覆盖率下限余量、PERF-01 采样与阈值规则、模糊测试时间预算、压力时长 | 目标全集 0.3「质量与性能」「多核收益与满载交互」 | system/M17/T04、system/M17/T09、system/M17/T10 在 0.3「质量与性能」；system/M17/T05 在 0.3「多核收益与满载交互」 |
 | OD-27 | 名单与归属：第三方移植项目、生态样例包、Lake 工程、其他库嵌套并行额度 | 目标全集 0.2「并行作业，Python 与 Lean 首样例」；0.4「完整 C++、Go 与上游门」「完整 CPython 生态」「Lean 与形式化工作台」 | system/M08/T05 在 0.2；system/M07/T15、system/M14/T12、system/M14/T05 分别在 0.4 的对应条目 |
@@ -340,3 +341,163 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 | OD-30 | 里程碑调整：是否把 system/V00/T27–T30 等任务移入新里程碑，拆分 system/M16，重组 system/V02 | 失效 | 旧计划冻结，krepi 按阶段编号；这些任务的去向见任务对照 |
 | OD-31 | system/M15/T00 是否保留现有 M05/M06 诊断套件经常驻路径的回归 | 失效 | 串口触发的诊断控制器与 Cargo feature profile 不搬运（ADR-0017 决策 13）；krepi/0.1/F04/T01 D2 在移植记录中列出不搬运的诊断控制器 |
 | OD-32 | system/M08/T06 或 system/M08/T09 以 FAILED 关闭时的后续 | 目标全集 0.3「多核收益与满载交互」 | 随 system/M08/T06、system/M08/T09 |
+
+## 0.1 计划变更（2026-11-03）
+
+2026-11-03（America/Los_Angeles）：按 [ADR-0018](../docs/decisions/0018-krepi-0.1-plan-change.md)（过程见 [计划变更记录](../progress/history/krepi/2026-11-03-plan-change.md)），[0.1 阶段计划](krepi-0.1.md) 改为规格先行，扩大证明覆盖，三个实现仓库公开，CI 改到 GitHub 托管 runner。本节按 TS-06 登记 krepi 编号的作废、新增与改动，以及旧编号去向的改接。变更时只有 krepi/0.1/F00/T00 为 COMPLETE（按 TS-05 不重开），其余任务都是 PLANNED / NOT RUN，没有开工记录，所以没有冻结的分母受影响；新编号从 PLANNED / NOT RUN 开始。变更后 0.1 有 19 个里程碑、82 个任务行（未完成 81 个），另有 3 个作废编号。
+
+### 作废编号
+
+作废编号不再分配，只出现在本表与 0.1 阶段计划的“取消的任务”一节：不作依赖，不进推进队列，也没有状态行。原来并入这些编号的旧任务行已在 [任务对照](#任务对照) 中改接，见“继任”列。
+
+| 取消的 ID | 取消日期 | 原范围 | 继任 |
+| --- | --- | --- | --- |
+| krepi/0.1/V00/T01 | 2026-11-03 | 对象核心证明目标 | krepi/0.1/V02/T00（规格与可证明设计）；krepi/0.1/V02/T01（精化，含 DR06 的变异）。原并入的 system/V00/T05、system/V07/T01 改并入 krepi/0.1/V02/T01；system/V00/T27 改并入 krepi/0.1/V02/T01，创建在 krepi/0.1/V09/T01 |
+| krepi/0.1/V00/T02 | 2026-11-03 | capability、IPC 与等待的证明目标 | krepi/0.1/V05/T00、krepi/0.1/V05/T01、krepi/0.1/V06/T00、krepi/0.1/V06/T01、krepi/0.1/V07/T00、krepi/0.1/V07/T01；组合定理在 krepi/0.1/V06/T02（另依赖 krepi/0.1/V04/T01 的账本与 krepi/0.1/V05/T01）。原并入的 system/V01/T00、system/V01/T01 改并入 krepi/0.1/V05/T01；system/V00/T04、system/V01/T02 改并入 krepi/0.1/V07/T01；system/V01/T03 改并入 krepi/0.1/V06/T01 |
+| krepi/0.1/V00/T03 | 2026-11-03 | SVC 分派与装载校验的证明目标 | krepi/0.1/V08/T00、krepi/0.1/V08/T01。原并入的 system/V02/T05、system/V02/T13 改并入 krepi/0.1/V08/T01 |
+
+没有取消其他任务。krepi/0.1/F01/T02、krepi/0.1/F04/T04、krepi/0.1/F05/T01 保留原编号，只缩小范围，拆出的部分另编号，见下节。
+
+### 新增编号
+
+新增 11 个里程碑与 48 个任务行。“来源”列写“拆出”的行承接原任务移出的范围；V 主线组件里程碑与作废编号的继任关系见上节。
+
+| 新编号 | 来源 | 交付物 |
+| --- | --- | --- |
+| krepi/0.1/V01 | 新增 | FDT 有界解析与页表逻辑的规格（可执行状态机、不变量、性质层）与精化 |
+| krepi/0.1/V02 | 新增（继任作废编号，见上表） | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核 |
+| krepi/0.1/V03 | 新增 | 上下文校验的规格与精化 |
+| krepi/0.1/V04 | 新增 | 调度预算账本的规格与精化 |
+| krepi/0.1/V05 | 新增（继任作废编号，见上表） | capability 的规格与精化 |
+| krepi/0.1/V06 | 新增（继任作废编号，见上表） | IPC 的规格与精化，以及预算转借与单一赢家的组合 |
+| krepi/0.1/V07 | 新增（继任作废编号，见上表） | 等待与通知的规格与精化 |
+| krepi/0.1/V08 | 新增（继任作废编号，见上表） | SVC 分派与装载复验的规格与精化 |
+| krepi/0.1/V09 | 新增 | 创建语义的规格与精化 |
+| krepi/0.1/V10 | 新增 | 单线程 VM 的规格与精化 |
+| krepi/0.1/V11 | 新增 | 进程生命周期状态机的规格与精化 |
+| krepi/0.1/F00/T06 | 新增 | CI 运行策略：check 分线、workflow 触发、时限、带摘要的镜像制品、保留期、缓存与月度用量汇总 |
+| krepi/0.1/F00/T07 | 新增 | 许可证与公开发布：krepi、kosmo、kalyx 的 MIT `LICENSE`（版权人 “The casξ Authors”）、`AUTHORS` 文件或 README 的 Authors 一节、公开前的暴露复核、转为 public 与 Actions 设置 |
+| krepi/0.1/F01/T07 | 从 krepi/0.1/F01/T02 拆出（原 D4、D5） | POSIX/GNU/Linux 基线机器可读冻结清单及负责人批准 |
+| krepi/0.1/F02/T04 | 新增 | `docs/domains/boot-platform` 下 fdt 与 `docs/domains/memory` 下 page-tables 两个组件的 `requirements.md` 与 `contract.md` |
+| krepi/0.1/F03/T05 | 新增 | 每进程地址空间与 EL0 入口（单核）：ASID、低 EL 异常分派、首个 EL0 进程、EL0 测试 harness 与 EL0 单调时钟 |
+| krepi/0.1/F03/T06 | 新增 | 上下文切换与 EL0 FP/SIMD（单核）：上下文布局与切换、默认 FPCR、ERET 前校验 |
+| krepi/0.1/F03/T07 | 从 krepi/0.1/F03/T00、krepi/0.1/F03/T01 拆出（原 D1） | `docs/domains/objects-capabilities` 的 README，对象表与 capability 两个组件的 `requirements.md` 与 `contract.md` |
+| krepi/0.1/F03/T08 | 从 krepi/0.1/F03/T02、krepi/0.1/F03/T03、krepi/0.1/F03/T04 拆出（原 D1） | ipc、waits、budget-ledger、scheduler 四个组件的 `requirements.md` 与 `contract.md` |
+| krepi/0.1/F03/T09 | 新增 | memory 域下 address-space 与 boot-platform 域下 context 两个组件的 `requirements.md` 与 `contract.md` |
+| krepi/0.1/F03/T10 | 新增（预留行） | 证明发现的实现缺陷修复：每个缺陷 1 个 PR，含最小反例、修复与回归，上限 4 个缺陷 |
+| krepi/0.1/F03/T11 | 新增（预留行） | 验证驱动的重设计：每个条目的重设计提案、负责人决定、需要时的规格新版本与实现改动，上限 2 个条目 |
+| krepi/0.1/F04/T05 | 新增 | 进程生命周期：退出、强杀、故障终止、死亡通知、回收与查询 |
+| krepi/0.1/F04/T06 | 新增 | 最小 EL0 设备授权：在 QEMU 上交付并验收 PL011 与 VirtIO-blk 的授权，Pi 5 UART10 只交付目录项与主机测试；组件契约在本行内 |
+| krepi/0.1/F04/T07 | 新增 | 启动包与大映像装载（DR02、DR05 的 0.1 切片）：实测容量、上限配置化、入口缓存维护与 Pi 5 布局 |
+| krepi/0.1/F04/T08 | 从 krepi/0.1/F04/T00 拆出（原 D5 的契约部分）并扩展 | 分派与装载复验、创建、VM、进程生命周期四个组件的 `requirements.md` 与 `contract.md` |
+| krepi/0.1/F04/T09 | 从 krepi/0.1/F04/T04 拆出（栈界） | EL1 栈上界与每 CPU 应急栈：调用图工具、栈上界报告与应急栈 |
+| krepi/0.1/F04/T10 | 新增 | 启动时不变量检查与验证边界测试：检查构建中的启动不变量检查、SVC ABI 模糊语料与运行器、寄存器清理与 EL0 指针注入用例 |
+| krepi/0.1/F05/T02 | 从 krepi/0.1/F05/T01 拆出（Pi 5 常驻 root 与内核机制） | 常驻 root 与内核机制的 Pi 5 HIL，含 UART10 的 EL0 驱动 |
+| krepi/0.1/V00/T06 | 新增 | 门的效率、时限、键、只写影子结果库与比较工具；结果库经 Actions 缓存持久化 |
+| krepi/0.1/V00/T07 | 新增 | overlay 验收、镜像许可声明检查、分片门、收据合并（`formal merge`）与托管 runner 上的可行性测量 |
+| krepi/0.1/V00/T08 | 新增（预留行） | 常设重验：接收触发检查第 3 行移交的重验，上限 8 个条目 |
+| krepi/0.1/V00/T09 | 从 krepi/0.1/V00/T00 拆出（原 D4 的 inventory 与覆盖棘轮）并扩展 | `open.json` 生成器与覆盖棘轮、`formal vectors`、变异存活分类记录、krepi/0.1/F01/T06 规则的机械检查、工具链金丝雀与升级手册、PR 模板字段 |
+| krepi/0.1/V00/T10 | 新增 | 可信基清单（`verification/tcb.json`，12 类）、可信模型的 QEMU 与 Pi 5 差分测试、MMU/TLB/cache 假设的负例测试与边界义务汇总 |
+| krepi/0.1/V01/T00 | 新增 | FDT 与页表逻辑：规格、不变量与可证明设计 |
+| krepi/0.1/V01/T01 | 新增 | FDT 与页表逻辑：提取与精化 |
+| krepi/0.1/V02/T00 | 新增（继任作废编号，见上表） | 对象表：规格、不变量与可证明设计 |
+| krepi/0.1/V02/T01 | 新增（继任作废编号，见上表） | 对象表：提取与精化 |
+| krepi/0.1/V02/T02 | 新增 | 对象表：差分随机测试试点 |
+| krepi/0.1/V02/T03 | 新增 | 工作量校准与计划复核（只改 casxi-build） |
+| krepi/0.1/V03/T00 | 新增 | 上下文校验：规格、不变量与可证明设计 |
+| krepi/0.1/V03/T01 | 新增 | 上下文校验：提取与精化 |
+| krepi/0.1/V04/T00 | 新增 | 调度预算账本：规格、不变量与可证明设计 |
+| krepi/0.1/V04/T01 | 新增 | 调度预算账本：提取与精化 |
+| krepi/0.1/V05/T00 | 新增（继任作废编号，见上表） | capability：规格、不变量与可证明设计 |
+| krepi/0.1/V05/T01 | 新增（继任作废编号，见上表） | capability：提取与精化 |
+| krepi/0.1/V06/T00 | 新增（继任作废编号，见上表） | IPC：规格、不变量与可证明设计 |
+| krepi/0.1/V06/T01 | 新增（继任作废编号，见上表） | IPC：提取与精化 |
+| krepi/0.1/V06/T02 | 新增（继任作废编号，见上表） | 预算转借与单一赢家的组合 |
+| krepi/0.1/V07/T00 | 新增（继任作废编号，见上表） | 等待与通知：规格、不变量与可证明设计 |
+| krepi/0.1/V07/T01 | 新增（继任作废编号，见上表） | 等待与通知：提取与精化 |
+| krepi/0.1/V08/T00 | 新增（继任作废编号，见上表） | SVC 分派与装载复验：规格、不变量与可证明设计 |
+| krepi/0.1/V08/T01 | 新增（继任作废编号，见上表） | SVC 分派与装载复验：提取与精化 |
+| krepi/0.1/V09/T00 | 新增 | 创建语义：规格、不变量与可证明设计 |
+| krepi/0.1/V09/T01 | 新增 | 创建语义：提取与精化 |
+| krepi/0.1/V10/T00 | 新增 | 单线程 VM：规格、不变量与可证明设计 |
+| krepi/0.1/V10/T01 | 新增 | 单线程 VM：提取与精化 |
+| krepi/0.1/V11/T00 | 新增 | 进程生命周期：规格、不变量与可证明设计 |
+| krepi/0.1/V11/T01 | 新增 | 进程生命周期：提取与精化 |
+
+### 改动的任务行
+
+下列 31 个任务行的交付物、判据、验收依赖、“不含”或预算有改动，逐项以 0.1 阶段计划的任务行为准；条目中的“原”指变更前的计划原文，Dn 指变更后的编号。krepi/0.1/F00/T00（COMPLETE）、krepi/0.1/F01/T04、krepi/0.1/F01/T05 不变。里程碑 krepi/0.1/F00–F06 与 krepi/0.1/V00 的成果、关闭条件与关闭的需求按新的任务集改写；krepi/0.1/V00 的名称由“证明工程与首批目标”改为“证明工程、CI 门与声明”。
+
+- krepi/0.1/F00/T01：D1 改为按宿主分两栏的工具链清单（CI 宿主 linux-aarch64 与本地 darwin-arm64，rustc 为同一精确版本，check 按当前宿主核对）；D4 增加工作区清单检查（每个 crate 写 `license = "MIT"`，`[profile.release]` 设 `overflow-checks = true`，各 1 个负例），子命令核对不计标为计划中的提及（过时的标记 1 个负例）；“不含”改指托管 runner 上的 CI（krepi/0.1/F00/T02）、QEMU 运行器（krepi/0.1/F00/T03）与形式化工具的固定版本（krepi/0.1/V00/T00），新构建系统改指发现登记（按 OD-K02 处理）。依赖与预算不变。
+- krepi/0.1/F00/T02：重写，自托管 runner 改为 GitHub 托管标准 runner（krepi 用 `ubuntu-24.04-arm`）。D1 在 PR 与 main 上对精确候选 SHA 运行检查，按 krepi/0.1/F00/T01 的 linux-aarch64 清单安装并核对工具，上传含 SHA 与干净树标记的结果制品，并在 kosmo、kalyx 各建一个检查入口；D2 新增 workflow 安全检查（出现 `pull_request_target` 即失败，每个作业显式写 `permissions` 且默认只读，`pull_request` 触发的作业不引用 secrets，各 1 个负例）；D3 为 main 保护；D4 为每个仓库 1 个被远端拒绝合并的 PR；D5 回读 krepi/0.1/F00/T07 D4 的 Actions 设置，并把 runner 镜像名与版本写入制品。依赖加 krepi/0.1/F00/T07；“不含”加 CI 运行策略（krepi/0.1/F00/T06）与公开及 Actions 设置（krepi/0.1/F00/T07）。预算不变。
+- krepi/0.1/F00/T03：只改依赖，加 krepi/0.1/F00/T02。
+- krepi/0.1/F00/T04：重写。公开的 krepi 只放 HIL 的 `cargo xtask` 命令、回归清单与只记版本的登记表；实验台配置、拉取脚本、夜间定时配置、实验台自检镜像与收据库放在私有库 `casxi-lab/krepi-hil`，经负责人授权在开工时建立（TS-11）。D1 的登记表首行按当前实验台填写（EEPROM `2026-09-25` / `1accd66`，BL31 `v2.6-241-g36761b276`），并以一次实机启动日志核对；D2 改为拉取与运行：按提交取 krepi，按 SHA-256 取 CI 制品镜像，收据提交到 krepi-hil，自检镜像连续 3 次冷启动 PASS；D4 另改写 krepi `docs/conventions/testing.md:48` 中“继电器状态回读”的说法（DR17）；D5 的夜间运行改为负责人 Mac 上的本地定时任务，至少 1 次夜间收据进入 krepi-hil，变红时登记发现。依赖加 krepi/0.1/F00/T06；“不含”改为 EEPROM 与固件写入（0.3「安全生命周期」）、各任务的 Pi 5 负载、多板（0.3「质量与性能」）与实机排查（发现登记）。预算不变。
+- krepi/0.1/F00/T05：D1 改写证据来源，只有托管 runner 上的 CI 运行（运行 ID、提交、制品摘要）与 krepi-hil 中的 HIL 收据（@ 提交，加登记表行）两种，Mac 本地运行只用于迭代与诊断；另改写 krepi `docs/conventions/testing.md:26–27` 中“证明门并入 check”的旧说法：check 的形式化步骤运行快速作业，required 完整门由单独的 CI 形式化作业运行。其余判据、依赖与预算不变。
+- krepi/0.1/F01/T00：D1 的信息流边界另写两项：内部选择（槽位、唤醒顺序、同时到期的结果）的确定性规则，与可观察输出的定义；规格允许非确定的地方逐项登记，供各组件契约引用。其余判据、依赖与预算不变。
+- krepi/0.1/F01/T01：标题改为“对象、ABI、VM 与内核执行模型 ADR”。D1 的比较加入内核执行模型，候选为 (a) 事件驱动、每 CPU 单内核栈，阻塞调用以重新执行或续作表示，与 (b) 每线程带 guard 的内核栈，写明各自的证明前后置条件成本、抢占点与长操作续作；对象身份模型与执行模型在本 ADR 一次定稿；D4 的 ADR 选定执行模型，在 krepi/0.1/F03 的实现行开工前生效；D5 改为列出 krepi/0.1/F03/T07、krepi/0.1/F03/T08、krepi/0.1/F03/T09、krepi/0.1/F04/T08 开工记录要引用的条目与状态分类规则，并在同一提交改写 `docs/architecture/microkernel.md` 的内核栈说明。“不含”改指组件需求与契约（krepi/0.1/F03/T07、krepi/0.1/F03/T08、krepi/0.1/F03/T09、krepi/0.1/F04/T08）、进程模型（krepi/0.1/F01/T02）与 SMP 及可证明设计规则（krepi/0.1/F01/T06）。依赖与预算不变。
+- krepi/0.1/F01/T02：拆分。原 D4、D5（基线机器可读冻结清单与负责人批准）移到 krepi/0.1/F01/T07；本行保留原 D1–D3，加 D4“V：无”。“不含”加基线冻结清单（krepi/0.1/F01/T07）与进程生命周期契约（krepi/0.1/F04/T08）。预算由 M ≤4 PR 改为 M ≤2 PR（casxi-build）。
+- krepi/0.1/F01/T03：D1 的比较加入启动包的交付方式（嵌入内核，或由固件或 QEMU loader 另行装载）与 Pi 5 的 DTB 放置；D2 写明 0.1 最小切片采用的设备授权方式（映射页，或逐寄存器中介）；D4 的可信基清单含 VirtIO 的 EL1 固定 DMA 区（DR22）。“不含”加 0.1 设备授权切片（krepi/0.1/F04/T06）、启动包装载实现（krepi/0.1/F04/T07）、可信基清单与声明（krepi/0.1/V00/T10、krepi/0.1/V00/T04）与完整设备授权（0.2「设备权限、输入与显示」）。依赖与预算不变。
+- krepi/0.1/F01/T06：标题改为“SMP 规则、可证明 Rust 子集与可证明设计规则”。D1 另含 `contract.md` 状态字段表的写法与页表、共享发布代码的 wDRF 式规则，并修订 krepi `docs/conventions/documentation.md` 中 `contract.md` 与 `proof.md` 的各节；D2 新增可证明设计规则（检查与执行两阶段、运行期不分配与配额、平坦关系与良构引理、有界工作与续作、可抽象性、编译期守卫、不改变代码形状的 `cfg`、证明目标模块无内部可变性、`unsafe` 站点的已验证状态字段），每条附违反示例与替代写法；D3 的 ADR 另规定 V 任务在冻结范围内做不改变行为的改写，以及缺陷与重设计通道；D4 的约束范围改为 `provable-subset.md` 的模块清单（与“功能与证明的对应”中有规格任务的 13 项一一对应），自该模块的第一个 F PR 起生效，改写 porting.md:113–115，并列出交给 krepi/0.1/V00/T09 D4 的机械检查项。“不含”加规则的机械检查（krepi/0.1/V00/T09）。预算由 S（1 PR）改为 M ≤2 PR（护栏 4 例外）。
+- krepi/0.1/F02/T00：交付物加 `boot-platform/boot` 组件的需求与契约；D5 的启动套件经 krepi/0.1/F00/T03 的运行器在 krepi/0.1/F00/T02 的 CI 中运行（默认镜像的上传在 krepi/0.1/F02/T01）；D6 改为建立该组件（域页面不存在时一并建立）并按 OPEN 登记规则处理：异常入口与返回的保存、恢复与清理规则冻结为清单，逐条登记为 OPEN 并各配 1 个 QEMU 测试，承接 0.2「证明：上下文、用户拷贝与私有 VM」；启动与异常向量汇编、`unsafe` 承接 0.2「证明：启动、板级汇编与 unsafe 站点」；cache/TLB 原语承接 0.2「证明：cache/TLB 原语与缓存维护范围」。依赖加 krepi/0.1/F00/T02。预算不变。
+- krepi/0.1/F02/T01：D5 把 krepi/0.1/F02/T00 与本任务的 QEMU 套件加入 krepi/0.1/F00/T06 的套件清单文件，并按其 D4 的机制上传 QEMU 默认镜像与 SHA-256；D6 改为可提取性判据与 OPEN 登记，证明归 krepi/0.1/V01/T01（取代原文“0.1 没有证明目标”）。依赖加 krepi/0.1/F02/T04、krepi/0.1/V01/T00、krepi/0.1/V00/T00、krepi/0.1/F01/T06、krepi/0.1/V00/T09、krepi/0.1/F00/T06；“不含”加每进程地址空间与 ASID（krepi/0.1/F03/T05）与规格、精化（krepi/0.1/V01/T00、krepi/0.1/V01/T01）。预算不变。
+- krepi/0.1/F02/T02：D1 改为 DTB 地址取固件传入的寄存器值，不写死 0x200000（DR08 的文字随之更正）；D2 的固件一致性依赖写进 krepi `docs/formal-verification.md` 的可信边界表（DR11）；D3 的故意故障在 CI 测试构建镜像上触发；D5 的 10 次冷启动用同一份按 SHA-256 取用的 CI 制品镜像，回归清单条目写明取用的构建；D6 另把板级汇编与 `unsafe` 登记在 `boot-platform/boot` 组件的 OPEN 表，承接 0.2「证明：启动、板级汇编与 unsafe 站点」；“不含”中的 EEPROM 与固件写入改指 0.3「安全生命周期」。依赖与预算不变。
+- krepi/0.1/F02/T03：交付物加 `boot-platform/pcie-rp1` 组件的需求与契约；D6 把 MMIO 站点与 INTA 解复用登记在该组件的 OPEN 表，承接 0.2「证明：设备授权与 IRQ 路由」；“不含”加 IRQ 路由证明（同一条目）。依赖与预算不变。
+- krepi/0.1/F03/T00：原 D1（需求与契约）移到 krepi/0.1/F03/T07；原 D2–D5 改为 D1–D4；D5 为原 D6 的测试向量部分（去掉其 V 子句；`src/objects/tests.rs` 只计与生命周期无关的 13 项，另 7 项归生命周期组件），并逐类写明 DR06 的四类缺陷是否适用；D6 为可提取性判据与 OPEN 登记，证明归 krepi/0.1/V02/T01。依赖加 krepi/0.1/F02/T01、krepi/0.1/F01/T06、krepi/0.1/V00/T00、krepi/0.1/F03/T07、krepi/0.1/V02/T00、krepi/0.1/V00/T09；“不含”加 EL0 地址空间（krepi/0.1/F03/T05）与精化（krepi/0.1/V02/T01）。预算不变（L；≤8 PR）。
+- krepi/0.1/F03/T01：原 D1 移到 krepi/0.1/F03/T07；D2 的级联撤权按 krepi/0.1/F01/T06 的有界工作规则分步续作（派生链深度 ≥8，被抢占后续作完成，1 例）；D4 去掉原 D5 中的 V 子句；D5 为可提取性判据；D6 为 OPEN 登记，证明归 krepi/0.1/V05/T01。依赖加 krepi/0.1/F03/T07、krepi/0.1/V05/T00、krepi/0.1/V00/T00、krepi/0.1/V00/T09、krepi/0.1/F01/T06；“不含”加精化（krepi/0.1/V05/T01）与跨核撤权（0.2「SMP 内核与合并镜像」）。预算不变。
+- krepi/0.1/F03/T02：原 D1 移到 krepi/0.1/F03/T08；调用超时后的预算归还移到 krepi/0.1/F03/T03；D4 新增内核分配的发送方 badge，不可伪造（1 个负例）；D6 为可提取性判据与 OPEN 登记，证明归 krepi/0.1/V06/T01、krepi/0.1/V06/T02。依赖加 krepi/0.1/F03/T04、krepi/0.1/F03/T08、krepi/0.1/V06/T00、krepi/0.1/V00/T00、krepi/0.1/F01/T06、krepi/0.1/V00/T09；“不含”加共享缓冲（0.2「内存对象 v2」）。预算不变。
+- krepi/0.1/F03/T03：原 D1 移到 krepi/0.1/F03/T08；D3 接收从 krepi/0.1/F03/T02 移来的调用超时归还用例；D4 用注入的时间源（DR45）；D6 为可提取性判据与 OPEN 登记，证明归 krepi/0.1/V07/T01。依赖加 krepi/0.1/F03/T08、krepi/0.1/V07/T00、krepi/0.1/V00/T00、krepi/0.1/F01/T06、krepi/0.1/V00/T09；“不含”加进程死亡通知（krepi/0.1/F04/T05）。预算不变。
+- krepi/0.1/F03/T04：原 D1 移到 krepi/0.1/F03/T08；D2 的用例改在 EL0 进程上于 QEMU 运行；D4 为原 D5 的测试向量部分；D5 为可提取性判据（budget-ledger 组件的扣减、补充、借出与归还入口）；D6 为 OPEN 登记：scheduler 组件的运行队列选择与抢占入口承接 0.2「证明：对象生命周期、等待与顺序组合」，调度的公平性与时间界登记为进展义务，承接 0.2「证明门的预算、复用与进展登记」，per-CPU 取址与 IRQ 屏蔽的适配层承接 0.2「证明：SMP 原语与并发后端」，账本的证明归 krepi/0.1/V04/T01。依赖加 krepi/0.1/F03/T06、krepi/0.1/F03/T08、krepi/0.1/V04/T00、krepi/0.1/V00/T00、krepi/0.1/F01/T06、krepi/0.1/V00/T09；“不含”的时间界证明改指 0.3「证明：SMP 组合与进展」，Pi 5 运行改指 krepi/0.1/F05/T02。预算不变。
+- krepi/0.1/F04/T00：原 D5 的契约部分移到 krepi/0.1/F04/T08；D3 的用例从 krepi/0.1/F03/T05 的 EL0 harness 发出；D4 的装载复验读取 krepi/0.1/F04/T08 的配置上限；D5 为可提取性判据（分派与 `validate`）；D6 为 OPEN 登记，证明归 krepi/0.1/V08/T01。依赖加 krepi/0.1/F03/T05、krepi/0.1/F04/T08、krepi/0.1/V08/T00、krepi/0.1/V00/T00、krepi/0.1/F01/T06、krepi/0.1/V00/T09；“不含”加生命周期（krepi/0.1/F04/T05）与精化（krepi/0.1/V08/T01）。预算不变。
+- krepi/0.1/F04/T01：D2 的 EL0 驱动经 krepi/0.1/F04/T06 授权，VirtIO 驱动库复用 krepi/0.1/F04/T06 的搬运；D3 的崩溃注入在 CI 测试构建镜像上进行，崩溃重启经 krepi/0.1/F04/T05 的死亡通知，退避计时用注入的时间源或平台参数（DR45）；D4 的 VirtIO-blk 经 krepi/0.1/F04/T06；D6 不新增操作号（IPC、通知与 wait set 的操作号在 krepi/0.1/F04/T05 D1 加入），做分派目标的试提取。依赖加 krepi/0.1/F04/T02、krepi/0.1/F04/T03、krepi/0.1/F04/T05、krepi/0.1/F04/T06、krepi/0.1/F03/T04、krepi/0.1/F01/T03；“不含”的 Pi 5 运行改指 krepi/0.1/F05/T02。预算不变。
+- krepi/0.1/F04/T02：子进程退出后的回收移到 krepi/0.1/F04/T05；D2 的用例经 krepi/0.1/F03/T05 的测试 root 在 QEMU 运行；D5 为可提取性判据；D6 为 OPEN 登记，证明归 krepi/0.1/V09/T01。依赖加 krepi/0.1/F03/T05、krepi/0.1/F04/T08、krepi/0.1/V09/T00、krepi/0.1/V00/T00、krepi/0.1/F01/T06、krepi/0.1/V00/T09；“不含”加子进程退出与回收（krepi/0.1/F04/T05）与精化（krepi/0.1/V09/T01）。预算不变。
+- krepi/0.1/F04/T03：D1 的每进程提交上限改为启动配置（默认值 ≥1 MiB 写入开工记录，实测值由 krepi/0.1/F04/T07 设定）；D5 为可提取性判据；D6 为 OPEN 登记，证明归 krepi/0.1/V10/T01。依赖加 krepi/0.1/F04/T08、krepi/0.1/V10/T00、krepi/0.1/V00/T00、krepi/0.1/F01/T06、krepi/0.1/V00/T09；“不含”加实测的提交上限（krepi/0.1/F04/T07）与精化（krepi/0.1/V10/T01）。预算不变。
+- krepi/0.1/F04/T04：拆分，EL1 栈上界与每 CPU 应急栈移到 krepi/0.1/F04/T09。D2 改为核对发布 profile 的 `overflow-checks = true`（自 krepi/0.1/F00/T01 起已设置），并把 krepi/0.1/V00/T00 冻结的提取配置与发布 profile 逐项对照，进入 check；D3 为原 D4（单镜像检查）；D4 新增每块板默认镜像的 SHA-256 记录，检查与摘要记录是可由专用镜像作业调用的入口，QEMU 套件按该摘要取镜像；D6 把发布 profile 的配置路径写进 krepi `docs/formal-verification.md`。依赖加 krepi/0.1/F00/T06；“不含”的栈界改指 krepi/0.1/F04/T09，二进制对应改指 0.3「证明：二进制对应与发布声明」。预算由 M ≤4 PR 改为 M ≤3 PR。
+- krepi/0.1/F05/T00：D3 的正常退出与立即退出经 krepi/0.1/F04/T05，资源回到基线，另有 Rust std abort 路径的 1 例；D4 的 IF-21 第 2 项只留 SDK 部分（EL0 读到的初始 FPCR 等于默认值），内核部分在 krepi/0.1/F03/T06；D5 加 SDK 包的许可声明（krepi 部分 MIT，第三方组件逐项写原许可，DR29）；D6 为 OPEN 登记，内核前提承接 0.2「证明：上下文、用户拷贝与私有 VM」。依赖加 krepi/0.1/F04/T05、krepi/0.1/F03/T06；“不含”加内核的默认 FPCR（krepi/0.1/F03/T06）。预算不变。
+- krepi/0.1/F05/T01：拆分，常驻 root 与内核机制的 Pi 5 HIL（含 UART10 的 EL0 驱动）移到 krepi/0.1/F05/T02，本行只保留切片程序。D1 冻结切片清单（3 个程序、≤40 个 API），开工时对照 casxi-cas main 核对一次；D3 用 D2 所用的同一份 CI 制品镜像经 HIL 在 Pi 5 冷启动 3 次；D5 为“V：无”。依赖加 krepi/0.1/F05/T02；“不含”加常驻 root 的 Pi 5 运行（krepi/0.1/F05/T02）与 CAS std 接口的最终核对（krepi/0.1/F06/T01）。预算由 M ≤4 PR 改为 M ≤3 PR。
+- krepi/0.1/F06/T00：D2 的请求字段加入截止时间，输入与结果经分块 IPC 传递；D4 改写取消与预算语义（排队中与运行中的取消、宽限期后经 krepi/0.1/F04/T05 强杀、截止时间与 CPU 预算超限，四个时刻分别上报，三类夹具各运行 20 次后资源回到基线，时间用注入的时间源）；D5 的 worker 接口表（≤10 个调用）逐项对照 IF-02、IF-11。依赖加 krepi/0.1/F04/T05、krepi/0.1/F03/T04；“不含”加求值中途的协作取消（0.2「线程、等待、上调与用户拷贝」）。预算不变。
+- krepi/0.1/F06/T01：D1 沿用 krepi/0.1/F04/T07 锁定的 CAS 提交，来源按 OD-K09，决定之前在取得 CAS 源码一步停止，worker crate 在默认工作区之外，CAS 作为 submodule；D2 的 QEMU 与 Pi 5 运行用同一按摘要取用的镜像，主机运行同一锁定提交的 worker crate 主机构建；D3 改为 4 个夹具与注入的时间源，串口经 krepi/0.1/F04/T06 授权的 UART 驱动；D4 从锁定提交机械导出 std API 清单（12 项）；D6 写明专用 CI 作业构建的是该板的默认镜像配置（启动包含 worker），经 krepi/0.1/F04/T04 D4 的入口检查并记录摘要，镜像与收据作为 release asset 保存，附 SHA-256。容量配置（DR02）移到 krepi/0.1/F04/T07。依赖加 krepi/0.1/F05/T02、krepi/0.1/F04/T07、krepi/0.1/F04/T04。预算不变。
+- krepi/0.1/V00/T00：标题改为“证明工程、工具搬运、Lean 升级、封存运行镜像与 CI 形式化作业”。D1 改为 Lean ≥4.32.2 与配套 Aeneas、Charon、Rust nightly 的双宿主清单（linux-aarch64 与 darwin-arm64），Aeneas 补丁移植到新提交，与 casxi-cas 的版本差异是对 DR40 的偏离；D2 改为整体搬运 casxi-cas `xtask/src/formal/`（33,042 行，含 `cache/`），附移植记录，逐文件标明许可；D3 的 112 个资格用例在新工具链的 linux-aarch64 封存安装上复核，另加 `cfg` 与 const generic 的用例，负例并入原 D5 的 `.py` 输入；D4 改为校验阶梯与证明 PR 护栏（含 `statements.json` 的计划态陈述规则），原 D4 的 inventory 与覆盖棘轮移到 krepi/0.1/V00/T09 D1，`legacy.json` 改为按设计为空；D5 改为 ghcr.io 上的封存运行镜像（需要更大的 runner 时，预计月费写入历史记录并登记发现）；D6 改为非 required 的 CI 形式化作业与心跳遥测，宿主写进文档（DR39）。依赖加 krepi/0.1/F00/T02；“不含”改指 krepi/0.1/V00/T05–T10 与各组件 V 里程碑。预算由 M ≤4 PR 改为 L ≤8 PR，完整门 ≤2 次不变。
+- krepi/0.1/V00/T04：D2 改为 v1 清单（@ 提交，共 K 项）中的每个操作号与每个异常入口标为语义已证、分派已证或 OPEN，有 V 任务的组件规格冻结入口等于冻结提交时的契约入口表、冻结入口的 OPEN 为 0，冻结后新增的入口按 OPEN 登记规则计入 OPEN，N 与 M 由 xtask 机械统计，每个 OPEN 写明承接条目且阶段不晚于 0.2（1 个负例）；D3 的可信基改取 krepi/0.1/V00/T10 冻结的 12 类 `tcb.json`；D4 改为“前提与 OPEN”一节（组合定理的前提、顺序证明的环境前提、DMA 与固件前提，启动与 root 初始化不在验证范围内），声明只按已 VERIFIED 的层级陈述，经一次独立复核；D5 改为绑定 krepi/0.1/F06/T01 的镜像摘要，阶段关闭提交即本任务的合并提交，镜像源码提交与待合并 head 的镜像与提取输入逐文件相同，计划态陈述为 0；D6 新增 comparator 加最新外部 checker 的一次复查与安全公告核对。依赖由原来的分派证明目标与 krepi/0.1/F04/T04 改为 krepi/0.1/V01/T01、krepi/0.1/V02/T01、krepi/0.1/V03/T01、krepi/0.1/V04/T01、krepi/0.1/V05/T01、krepi/0.1/V06/T01、krepi/0.1/V06/T02、krepi/0.1/V07/T01、krepi/0.1/V08/T01、krepi/0.1/V09/T01、krepi/0.1/V10/T01、krepi/0.1/V11/T01、krepi/0.1/F06/T01、krepi/0.1/F04/T04、krepi/0.1/F03/T10、krepi/0.1/F03/T11、krepi/0.1/V00/T08、krepi/0.1/V00/T10、krepi/0.1/F04/T10；“不含”改指 0.3「证明：二进制对应与发布声明」与 0.2「SMP 内核与合并镜像」。预算不变（S；1 PR；完整门 ≤2 次）。
+- krepi/0.1/V00/T05：D1 改为在已评审、下一个要合并的 head 上以 fresh 方式运行分片门，经 `formal merge` 得出结论，另有公理白名单报告、`lean4checker --fresh`、comparator（挑战文件只取已证的陈述）与 `formal guard` 四项 required 硬门，分片粒度按 krepi/0.1/V00/T07 D6 的实测写入开工记录；D2 改为 PR 分线（阻塞的快速作业、单独的 SCOPED 矩阵作业、只用于跳过 SCOPED 运行的保守预检，`--skip-formal` 记 NOT_RUN 且 CI 不接受）；D3 的豁免格式另要求阶段关闭提交不得有有效豁免；D4 改为合并后 `formal receipt` 为 CURRENT、main 每周一次 fresh 完整运行、`cache.shadow` 计数写入制品；D5 改为阶段关闭提交与发布候选经 `formal receipt --require-fresh` 核对，分支保护拒绝 `--reuse` 收据；D6 改写 krepi `docs/formal-verification.md` 的 CI 一节，并把 main 上 VERIFIED 收据的链接写入历史。依赖加 krepi/0.1/V00/T09、krepi/0.1/V00/T06、krepi/0.1/V00/T07、krepi/0.1/F00/T06；“不含”的复用改指 0.2「证明门的预算、复用与进展登记」。预算由 S（1 PR）改为 M ≤3 PR，完整门 ≤2 次不变。
+
+### 旧编号去向的改动
+
+下列旧编号的去向或说明随本次计划变更改写，[任务对照](#任务对照) 已在原位更新。按去向计数，并入 krepi/0.1 由 38 增至 46，目标全集 0.2 由 58 减至 55，目标全集 0.3 由 38 减至 33，其余不变。
+
+| 旧编号 | 新去向 | 原去向与说明 |
+| --- | --- | --- |
+| system/M09/T04 | 并入 krepi/0.1/F06/T01 | 去向不变；CAS 提交改由 krepi/0.1/F04/T07 锁定，进入公开 CI 的方式待 OD-K09 |
+| system/M10/T05 | 并入 krepi/0.1/F01/T02 | 去向不变；机器可读冻结清单改由 krepi/0.1/F01/T07 承接 |
+| system/M15/T05 | 并入 krepi/0.1/F04/T09 | 原并入 krepi/0.1/F04/T04；栈界从该任务拆出 |
+| system/M17/T00 | 并入 krepi/0.1/F00/T02 | 去向不变；runner 改为 GitHub 托管 runner（ADR-0018），删去“待 OD-K01” |
+| system/M17/T08 | 并入 krepi/0.1/F04/T04 | 去向不变；内核栈检查改由 krepi/0.1/F04/T09 承接 |
+| system/V00/T04 | 并入 krepi/0.1/V07/T01 | 原并入的编号已作废，见作废编号表 |
+| system/V00/T05 | 并入 krepi/0.1/V02/T01 | 原并入的编号已作废，见作废编号表 |
+| system/V00/T27 | 并入 krepi/0.1/V02/T01 | 原并入的编号已作废，见作废编号表；创建在 krepi/0.1/V09/T01，线程创建在 0.2「证明：对象生命周期、等待与顺序组合」 |
+| system/V00/T28 | 并入 krepi/0.1/V11/T01 | 原为目标全集 0.2「证明：对象生命周期、等待与顺序组合」；状态机部分移入 0.1，余下部分仍在该条目 |
+| system/V01/T00 | 并入 krepi/0.1/V05/T01 | 原并入的编号已作废，见作废编号表 |
+| system/V01/T01 | 并入 krepi/0.1/V05/T01 | 原并入的编号已作废，见作废编号表 |
+| system/V01/T02 | 并入 krepi/0.1/V07/T01 | 原并入的编号已作废，见作废编号表 |
+| system/V01/T03 | 并入 krepi/0.1/V06/T01 | 原并入的编号已作废，见作废编号表 |
+| system/V01/T04 | 并入 krepi/0.1/V04/T01 | 原为目标全集 0.2「证明：对象生命周期、等待与顺序组合」；账本部分移入 0.1，转借总额不变在 krepi/0.1/V06/T02，余下部分仍在该条目 |
+| system/V01/T07 | 目标全集 0.2「证明：对象生命周期、等待与顺序组合」 | 去向不变；通知语义改写进 krepi/0.1/V07/T00 的规格 |
+| system/V02/T01 | 并入 krepi/0.1/V01/T01 | 原为目标全集 0.3「证明：内存、页表、设备与 DMA」；ASID 代次的余下部分在 0.2「证明：上下文、用户拷贝与私有 VM」 |
+| system/V02/T02 | 并入 krepi/0.1/V03/T01 | 原为目标全集 0.2「证明：上下文、用户拷贝与私有 VM」；`validate` 部分移入 0.1，余下部分仍在该条目 |
+| system/V02/T03 | 目标全集 0.2「证明：设备授权与 IRQ 路由」 | 原为目标全集 0.3「证明：内存、页表、设备与 DMA」 |
+| system/V02/T05 | 并入 krepi/0.1/V08/T01 | 原并入的编号已作废，见作废编号表 |
+| system/V02/T06 | 并入 krepi/0.1/V01/T01 | 原为目标全集 0.3「证明：内存、页表、设备与 DMA」 |
+| system/V02/T07 | 并入 krepi/0.1/V10/T01 | 原为目标全集 0.2「证明：上下文、用户拷贝与私有 VM」；单线程部分移入 0.1，多线程部分仍在该条目 |
+| system/V02/T08 | 目标全集 0.2「证明：设备授权与 IRQ 路由」 | 原为目标全集 0.3「证明：内存、页表、设备与 DMA」 |
+| system/V02/T13 | 并入 krepi/0.1/V08/T01 | 原并入的编号已作废，见作废编号表 |
+| system/V04/T05 | 并入 krepi/0.1/V00/T09 | 原为目标全集 0.3「证明：二进制对应与发布声明」；义务字段移入 0.1，拒绝未登记站点的检查在 0.2「证明：启动、板级汇编与 unsafe 站点」 |
+| system/V07/T01 | 并入 krepi/0.1/V02/T01 | 原并入的编号已作废，见作废编号表 |
+| system/V07/T02 | 并入 krepi/0.1/V00/T09 | 原并入 krepi/0.1/V00/T00；`legacy.json` 的采纳基线改为覆盖棘轮与 `open.json` |
+| system/V07/T04 | 并入 krepi/0.1/V00/T06 | 原为目标全集 0.2「证明门的预算、复用与进展登记」；目标时间预算、时限与只写影子移入 0.1，余下部分仍在该条目 |
+| system/V07/T05 | 并入 krepi/0.1/V00/T05 | 去向不变；门改在 GitHub 托管 runner 上分片运行 |
+| system/V09/T00 | 目标全集 0.2「证明门的预算、复用与进展登记」 | 去向不变；说明改指 krepi/0.1/F03/T04 登记的进展义务与 krepi/0.1/F04/T09 登记的栈上界 OPEN |
+
+### 待负责人决定事项的变化
+
+- OD-K01（CI runner）与 OD-K07（许可证）已由 ADR-0018 作出结论：CI 只用 GitHub 托管 runner，Pi 5 HIL 经私有库 `casxi-lab/krepi-hil` 在负责人 Mac 上本地运行；三个仓库采用 MIT，版权人为 “The casξ Authors”。两项从 0.1 状态页的“待负责人决定”删去。
+- 新登记 OD-K08（EL1 调用图与栈上界工具，涉及 krepi/0.1/F04/T09）、OD-K09（锁定的 CAS 源码与含 CAS 的 R03 镜像怎样进入公开 CI 与 release asset，涉及 krepi/0.1/F04/T07、krepi/0.1/F06/T01）与 OD-K10（DR40 的工具版本何时恢复一致，涉及 krepi/0.1/V00/T00）。
+- 旧待决定事项的改接：OD-03 改为 krepi/0.1/V00/T06 加 0.2 条目；OD-05 的去向 OD-K01 已有结论；OD-15 由失效改为 OD-K08；OD-04、OD-12、OD-24 的说明随新任务改写，见 [旧待决定事项对照](#旧待决定事项对照)。
