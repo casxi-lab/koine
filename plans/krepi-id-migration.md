@@ -517,3 +517,14 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 ### 待负责人决定事项的变化
 
 - 新登记 OD-K11（拆仓复核，默认保持单仓）。
+
+## F01 决策结论写入 krepi 架构页（2026-11-04）
+
+2026-11-04（America/Los_Angeles）：按负责人的决定（过程见 [F01 决策结论落点记录](../progress/history/krepi/2026-11-04-f01-architecture-rules.md)），F01 各决策任务把 ADR 定下的规则写进 krepi `docs/architecture.md` 中对应的 Open design questions 条目，不新建文档。本节按 TS-06 登记改动的任务行。变更时只有 krepi/0.1/F00/T00 为 COMPLETE，其余任务都没有开工记录，没有冻结的分母受影响；没有作废或新增编号。
+
+### 改动的任务行
+
+- krepi/0.1/F01/T00、krepi/0.1/F01/T02、krepi/0.1/F01/T03、krepi/0.1/F01/T04、krepi/0.1/F01/T05：交付物加入 krepi 架构页的对应条目，新增一条判据（改写对应条目，不新建文件）；预算由 1 个 casxi-build PR 改为 M ≤2 PR（krepi/0.1/F01/T02 由 ≤2 改为 ≤3），多出的是 krepi 的 1 个 PR。
+- krepi/0.1/F01/T01：同上，判据并入 D6（原有 6 条，条数不变）；预算由 S 改为 M ≤2 PR。
+- krepi/0.1/F01/T06：交付物与新增的 D6，把架构页对应条目改为指向两份规范的链接；预算不变。
+- 护栏 4 的例外由 krepi/0.1/F01/T06 扩为 krepi/0.1/F01/T00–krepi/0.1/F01/T06：krepi/0.1/F00/T02 关闭之前结案时，同样以合并提交与历史记录关闭。
