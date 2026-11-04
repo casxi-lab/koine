@@ -536,3 +536,10 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 - krepi/0.1/F00/T07：交付物加入私有仓库提及的清理；D1 由“删去 25 行私有链接”改为按固定模式清理全部提及（预检 krepi 23 行、kosmo 5 行、kalyx 47 行），kalyx README 改写为不依赖私有仓库的说明，规则写入三个仓库的 CONTRIBUTING；D5 的移植许可规则改用中性说法，并规定移植记录的来源写法。
 - krepi/0.1/F00/T01：D4 的文档检查另拒绝私有仓库名称，1 个负例。
 - krepi/0.1/F00/T02：D1 中 kosmo、kalyx 的检查入口加入私有仓库名称检查，两仓各 1 个负例。
+
+## 改写三仓历史（2026-11-04）
+
+2026-11-04（America/Los_Angeles）：krepi/0.1/F00/T07 开工时，负责人按 D2 的“需要改写时交负责人决定”决定改写 krepi、kosmo、kalyx 的历史，过程见 [开工记录](../progress/history/krepi/2026-11-04-f00-t07-start.md) 与 [关闭记录](../progress/history/krepi/2026-11-04-f00-t07-close.md)。本节按 TS-06 登记改动的任务行；没有新增或作废编号，判据条数与冻结的分母不变。
+
+- krepi/0.1/F00/T07：交付物由“各 1 个 PR”改为每个仓库的 main 换成 1 个干净的根提交并强推，实现仓库不开 PR（PR 的 diff 会展示删去的私有仓库名称）；D2 的处置由“默认不改写历史”改为按负责人的决定改写，残留的 `refs/pull/1/head` 写入关闭记录；“不含”删去“历史改写”一项；预算 M 不变，实际用 0 个实现仓库 PR。
+- krepi/0.1/F00/T00：已 COMPLETE，任务行与状态行不改（TS-05）；其中的 main SHA 只代表历史。
