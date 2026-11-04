@@ -1,12 +1,12 @@
 # 以证明约束 CAS 开发
 
-本规范适用于 casxi-cas 自 0.5.0 起的新增行为及对既有行为的修改。它沿用 [System 的证明驱动开发规范](proof-development.md) 的阶段、审查与修复原则，并按 CAS 的特点作出调整。决策理由见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)，技术范围与可信边界见 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)，工程化任务由 [0.5 阶段计划](../../plans/cas-0.5.md) 的 cas/0.5/V00 管理。本规范是开发要求，不代表证明工程、required 门或 CI 已经部署；实际状态只读 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。地基组件的需求、规格设计、证明路径与契约以 casxi-cas 的 `docs/domains/` 为唯一来源（每个组件一个目录，含 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`）；本仓库的 CAS 提案是记录，研究文档是背景，理由见 [ADR-0012](../decisions/0012-cas-domain-documents.md)。
+本规范适用于 casxi-cas 自 0.5.0 起的新增行为及对既有行为的修改。它沿用 [内核的证明驱动开发规范](proof-development.md) 的阶段、审查与修复原则，并按 CAS 的特点作出调整。决策理由见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)，技术范围与可信边界见 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)，工程化任务由 [0.5 阶段计划](../../plans/cas-0.5.md) 的 cas/0.5/V00 管理。本规范是开发要求，不代表证明工程、required 门或 CI 已经部署；实际状态只读 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。地基组件的需求、规格设计、证明路径与契约以 casxi-cas 的 `docs/domains/` 为唯一来源（每个组件一个目录，含 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`）；本仓库的 CAS 提案是记录，研究文档是背景，理由见 [ADR-0012](../decisions/0012-cas-domain-documents.md)。
 
 ## 沿用的部分
 
-- **阶段与退出条件**：提案、独立规格、可证明设计、实现与证明、组合、审查与门控、联合验收七个阶段及其退出条件，与 [System 规范](proof-development.md#功能提案和设计) 相同。CAS 的“提案”阶段产出 casxi-cas 组件目录的 `requirements.md` 与本仓库的提案记录；“独立规格”与“可证明设计”阶段产出 `specification.md`、`proof.md` 与 Lean 规格模块。
+- **阶段与退出条件**：提案、独立规格、可证明设计、实现与证明、组合、审查与门控、联合验收七个阶段及其退出条件，与 [内核规范](proof-development.md#功能提案和设计) 在 2026-11-03 krepi 计划变更之前的写法相同（casxi-build main@a63d88b）；该变更为 krepi 加入的退出条件不适用于 CAS。CAS 的“提案”阶段产出 casxi-cas 组件目录的 `requirements.md` 与本仓库的提案记录；“独立规格”与“可证明设计”阶段产出 `specification.md`、`proof.md` 与 Lean 规格模块。
 - **规格审查与实现审查分开**：审查者核对正例、拒绝行为和反例，不能只读定理名称。新增前提、缩小输入域、减弱结论、删除义务或扩大可信边界，都必须展示语义差异和理由并独立复核。审查对象是 casxi-cas 的一个确定提交（组件目录与 Lean 模块）；审查细节写入历史记录，提案记录只写结论。
-- **证明驱动修复**：证明失败先分类，按 [System 规范](proof-development.md#证明驱动修复) 的次序处理：实现违反既定需求时修复生产代码并保留回归，工具问题修工具，规格错误显式修正规格。
+- **证明驱动修复**：证明失败先分类，按 [内核规范](proof-development.md#证明驱动修复) 的次序处理（同样取 main@a63d88b 的写法，krepi 的预留行与陈述 PR 通道不适用）：实现违反既定需求时修复生产代码并保留回归，工具问题修工具，规格错误显式修正规格。
 - **收据与失效**：已登记目标的生产实现、规格、工具、脚本或依赖变化后，必须取得绑定当前输入的新收据；旧收据不能整体复用；CAS 的调整见下文 [准入](#准入)。
 
 ## CAS 的调整
@@ -40,7 +40,7 @@
 
 - required 门与功能准入检查在 casxi-cas 中运行，由 cas/0.5/V00/T03 建立。本地门、干净 bootstrap 与 CI 分别记录；尚未配置 CI 不单独阻止合并，也不免除本地证明与审查。
 - 对文档、注释等不影响语义的变化，可以给出明确的无影响判定；不能泛化为跳过所有触及文件的证明。
-- **完整门与 System 的差别**：[System 规范](proof-development.md#功能准入与遗留范围) 要求完整 required 门“重证全部已登记目标”。CAS 的完整门覆盖全部已登记目标，其中键与当前输入逐项相同的结果可以按 [结论复用](../architecture/cas-formal-verification.md#结论复用) 逐项取用先前运行中已实际执行的输出，不在本次运行中重证；键的分量中含被改动文件的结果必须重跑（生产源码的改动只经本次重新提取的生成定义影响键），收据逐项标明来源。重跑哪些结果由键对内容的比较决定，不由作者选择或 `formal impact` 的词法结果决定。这是 CAS 对 System 规范的偏离（[ADR-0014](../decisions/0014-cas-proof-gate-result-reuse.md)），System 自身不变。
+- **完整门与内核的差别**：[内核规范](proof-development.md#功能准入与遗留范围) 要求完整 required 门“重证全部已登记目标”。CAS 的完整门覆盖全部已登记目标，其中键与当前输入逐项相同的结果可以按 [结论复用](../architecture/cas-formal-verification.md#结论复用) 逐项取用先前运行中已实际执行的输出，不在本次运行中重证；键的分量中含被改动文件的结果必须重跑（生产源码的改动只经本次重新提取的生成定义影响键），收据逐项标明来源。重跑哪些结果由键对内容的比较决定，不由作者选择或 `formal impact` 的词法结果决定。这是 CAS 对内核规范（当时称 System 规范）的偏离（[ADR-0014](../decisions/0014-cas-proof-gate-result-reuse.md)），内核规范自身不变。
 - **合并到 main 的证据**：已评审、即将合并的 head 上的一次完整检查（`cargo xtask check --slow`），合并提交的树与该 head 相同；完整检查只在这样的 head 上启动，迭代中的 `cargo xtask check --skip-formal`、`cargo xtask formal run --target` 与 `cargo xtask formal plan` 不是合并证据。门收据可以是全部结果由本次运行产生的完整运行（`REQUIRED_TARGETS_VERIFIED`），也可以是带复用的完整运行（`REQUIRED_TARGETS_PASSED_WITH_REUSE`），后者在执行记录中列出复用的单元与来源收据摘要。发布候选、复用暂停或作废之后的第一次合并、引入复用的合并及其后直到读取代码验证完毕（[ADR-0014](../decisions/0014-cas-proof-gate-result-reuse.md) 决策 13：这期间每次合并在合并的 head 上先带复用、再不复用各跑一次）的各次合并，以及改动 runner（契约 [结论复用](../architecture/cas-formal-verification.md#结论复用) 中资格回归的 runner 集合）、工具链、Lake 配置或依赖锁文件的合并，必须以不复用的完整运行为证据（`formal receipt --require-fresh` 通过）。检查的结果是各步的合取，有任何一步失败或被取消的检查，其门收据不是合并证据。
 - **合并列车**：两个以上已评审的 PR 同时就绪时，可以叠成一条分支，从顶端开一个 PR 合并，以顶端的完整检查作为这一次合并的证据；失败时二分定位，不部分合并。
 

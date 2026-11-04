@@ -1,88 +1,146 @@
 # krepi 0.1 阶段：当前状态
 
 - 更新时间：2026-11-03（America/Los_Angeles）。
-- 范围、依赖、完成判据与 [推进队列](../../plans/krepi-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/krepi-0.1.md)；编号规则、护栏与收据规则见 [krepi 交付计划](../../plans/krepi.md)；后续阶段的范围见 [目标全集](../../plans/krepi-target-scope.md)；旧编号见 [旧编号对照](../../plans/krepi-id-migration.md)；冻结的 System 状态见 [状态页归档](../archive/system.md)。
-- 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。
+- 范围、依赖、完成判据与 [推进队列](../../plans/krepi-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/krepi-0.1.md)；编号规则、护栏与收据规则见 [krepi 交付计划](../../plans/krepi.md)；后续阶段的范围见 [目标全集](../../plans/krepi-target-scope.md)；旧编号与作废编号见 [旧编号对照](../../plans/krepi-id-migration.md)；冻结的 System 状态见 [状态页归档](../archive/system.md)。
+- 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。预留行 `krepi/0.1/F03/T10`、`krepi/0.1/F03/T11`、`krepi/0.1/V00/T08` 在发现登记中有归属条目时才可执行，空闲时为 PLANNED，不占活动位（[ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 决策 6）。
 
-负责人于 2026-11-03 决定重新立项（[ADR-0017](../../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../history/krepi/2026-11-03-refoundation.md)），0.1 阶段从本日开始。krepi、kosmo、kalyx 已在 `casxi-lab` 下建立，`main` 是推送的初始提交（`krepi/0.1/F00/T00`）；三个仓库都还没有 CI，也没有实机收据。
+负责人于 2026-11-03 决定重新立项（[ADR-0017](../../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../history/krepi/2026-11-03-refoundation.md)），0.1 阶段从本日开始；同日决定 0.1 计划变更（[ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md)，过程见 [计划变更记录](../history/krepi/2026-11-03-plan-change.md)）：规格先行，形式化验证扩为证明工程 `krepi/0.1/V00` 与按组件的 `krepi/0.1/V01` 至 `krepi/0.1/V11`；三个仓库将经 `krepi/0.1/F00/T07` 公开（MIT，版权人 “The casξ Authors”）；CI 只用 GitHub 托管 runner，Pi 5 HIL 收据存私有库 `casxi-lab/krepi-hil`。krepi、kosmo、kalyx 已在 `casxi-lab` 下建立，目前为 private，`main` 是推送的初始提交（`krepi/0.1/F00/T00`）；三个仓库都还没有 CI，也没有实机收据。
 
 ## 里程碑
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00 已关闭，T01–T05 未开工 |
-| krepi/0.1/F01 | PLANNED | NOT RUN | 架构与安全基线（决策）；T00–T06 未开工 |
+| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00 已关闭，T01–T07 未开工 |
+| krepi/0.1/F01 | PLANNED | NOT RUN | 架构与安全基线（决策）；T00–T07 未开工 |
 | krepi/0.1/F02 | PLANNED | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5） |
 | krepi/0.1/F03 | PLANNED | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计） |
 | krepi/0.1/F04 | PLANNED | NOT RUN | 常驻 root 与 ABI v1 |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03 |
-| krepi/0.1/V00 | PLANNED | NOT RUN | 证明工程与首批目标 |
+| krepi/0.1/V00 | PLANNED | NOT RUN | 证明工程、CI 门与声明 |
+| krepi/0.1/V01 | PLANNED | NOT RUN | FDT 有界解析与页表逻辑的规格与精化 |
+| krepi/0.1/V02 | PLANNED | NOT RUN | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核 |
+| krepi/0.1/V03 | PLANNED | NOT RUN | 上下文校验的规格与精化 |
+| krepi/0.1/V04 | PLANNED | NOT RUN | 调度预算账本的规格与精化 |
+| krepi/0.1/V05 | PLANNED | NOT RUN | capability 的规格与精化 |
+| krepi/0.1/V06 | PLANNED | NOT RUN | IPC 的规格与精化，以及预算转借与单一赢家的组合 |
+| krepi/0.1/V07 | PLANNED | NOT RUN | 等待与通知的规格与精化 |
+| krepi/0.1/V08 | PLANNED | NOT RUN | SVC 分派与装载复验的规格与精化 |
+| krepi/0.1/V09 | PLANNED | NOT RUN | 创建语义的规格与精化 |
+| krepi/0.1/V10 | PLANNED | NOT RUN | 单线程 VM 的规格与精化 |
+| krepi/0.1/V11 | PLANNED | NOT RUN | 进程生命周期状态机的规格与精化 |
 
 ## 任务
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 均已勾选；`casxi-lab` 三仓 `main`：krepi `ac5b5f0`、kosmo `f123dcd`、kalyx `772b04f`；D1、D6 见 [关闭记录](../history/krepi/2026-11-03-f00-t00-close.md)，D2–D5 见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md) |
-| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 2 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，在活动位，未写开工记录 |
-| krepi/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 6 位；runner 与分支保护待 OD-K01 |
-| krepi/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 7 位 |
-| krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 13 位；需要 Pi 5、继电器与 TFTP 主机（TS-11） |
-| krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 15 位 |
-| krepi/0.1/F01/T00 | PLANNED | NOT RUN | 队列第 3 位；无依赖，在活动位，未写开工记录 |
-| krepi/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 4 位；无依赖，在活动位，未写开工记录 |
-| krepi/0.1/F01/T02 | PLANNED | NOT RUN | 队列第 10 位；涉及 OD-K04 |
-| krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 11 位 |
-| krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 36 位；器件参数待 OD-K03 |
-| krepi/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 37 位；器件参数待 OD-K03 |
-| krepi/0.1/F01/T06 | PLANNED | NOT RUN | 队列第 5 位；交付物写入 krepi 仓库 |
-| krepi/0.1/F02/T00 | PLANNED | NOT RUN | 队列第 9 位 |
-| krepi/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 12 位 |
-| krepi/0.1/F02/T02 | PLANNED | NOT RUN | 队列第 16 位；Pi 5 判据经 HIL |
-| krepi/0.1/F02/T03 | PLANNED | NOT RUN | 队列第 30 位；Pi 5 判据经 HIL |
-| krepi/0.1/F03/T00 | PLANNED | NOT RUN | 队列第 17 位 |
-| krepi/0.1/F03/T01 | PLANNED | NOT RUN | 队列第 18 位 |
-| krepi/0.1/F03/T02 | PLANNED | NOT RUN | 队列第 21 位 |
-| krepi/0.1/F03/T03 | PLANNED | NOT RUN | 队列第 22 位 |
-| krepi/0.1/F03/T04 | PLANNED | NOT RUN | 队列第 19 位 |
-| krepi/0.1/F04/T00 | PLANNED | NOT RUN | 队列第 23 位 |
-| krepi/0.1/F04/T01 | PLANNED | NOT RUN | 队列第 26 位 |
-| krepi/0.1/F04/T02 | PLANNED | NOT RUN | 队列第 24 位 |
-| krepi/0.1/F04/T03 | PLANNED | NOT RUN | 队列第 25 位 |
-| krepi/0.1/F04/T04 | PLANNED | NOT RUN | 队列第 31 位 |
-| krepi/0.1/F05/T00 | PLANNED | NOT RUN | 队列第 29 位；涉及 OD-K04、OD-K07 |
-| krepi/0.1/F05/T01 | PLANNED | NOT RUN | 队列第 32 位；Pi 5 判据经 HIL |
-| krepi/0.1/F06/T00 | PLANNED | NOT RUN | 队列第 33 位 |
-| krepi/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 34 位；CAS 来源仓库见 OD-K06 |
-| krepi/0.1/V00/T00 | PLANNED | NOT RUN | 队列第 8 位 |
-| krepi/0.1/V00/T01 | PLANNED | NOT RUN | 队列第 20 位 |
-| krepi/0.1/V00/T02 | PLANNED | NOT RUN | 队列第 27 位 |
-| krepi/0.1/V00/T03 | PLANNED | NOT RUN | 队列第 28 位 |
-| krepi/0.1/V00/T04 | PLANNED | NOT RUN | 队列第 35 位 |
-| krepi/0.1/V00/T05 | PLANNED | NOT RUN | 队列第 14 位；runner 待 OD-K01 |
+| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 3 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，在活动位，未写开工记录；工具链版本见 OD-K02 |
+| krepi/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 7 位；依赖 `krepi/0.1/F00/T01`、`krepi/0.1/F00/T07` 未关闭；只用 GitHub 托管 runner（ADR-0018） |
+| krepi/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位 |
+| krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 22 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
+| krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 24 位 |
+| krepi/0.1/F00/T06 | PLANNED | NOT RUN | 队列第 11 位 |
+| krepi/0.1/F00/T07 | PLANNED | NOT RUN | 队列第 2 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，在活动位，未写开工记录；转公开须负责人授权（TS-11） |
+| krepi/0.1/F01/T00 | PLANNED | NOT RUN | 队列第 4 位；无依赖，在活动位，未写开工记录 |
+| krepi/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 5 位；无依赖，不在活动位；ADR 选定内核执行模型，`krepi/0.1/F03` 的实现行开工前生效 |
+| krepi/0.1/F01/T02 | PLANNED | NOT RUN | 队列第 13 位；涉及 OD-K04 |
+| krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 14 位 |
+| krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 81 位；器件参数待 OD-K03 |
+| krepi/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 82 位；器件参数待 OD-K03 |
+| krepi/0.1/F01/T06 | PLANNED | NOT RUN | 队列第 6 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，不在活动位；交付物写入 krepi 仓库 |
+| krepi/0.1/F01/T07 | PLANNED | NOT RUN | 队列第 80 位 |
+| krepi/0.1/F02/T00 | PLANNED | NOT RUN | 队列第 12 位 |
+| krepi/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 26 位 |
+| krepi/0.1/F02/T02 | PLANNED | NOT RUN | 队列第 31 位；Pi 5 判据经 HIL |
+| krepi/0.1/F02/T03 | PLANNED | NOT RUN | 队列第 70 位；Pi 5 判据经 HIL |
+| krepi/0.1/F02/T04 | PLANNED | NOT RUN | 队列第 15 位 |
+| krepi/0.1/F03/T00 | PLANNED | NOT RUN | 队列第 33 位 |
+| krepi/0.1/F03/T01 | PLANNED | NOT RUN | 队列第 45 位 |
+| krepi/0.1/F03/T02 | PLANNED | NOT RUN | 队列第 47 位 |
+| krepi/0.1/F03/T03 | PLANNED | NOT RUN | 队列第 49 位 |
+| krepi/0.1/F03/T04 | PLANNED | NOT RUN | 队列第 42 位 |
+| krepi/0.1/F03/T05 | PLANNED | NOT RUN | 队列第 36 位 |
+| krepi/0.1/F03/T06 | PLANNED | NOT RUN | 队列第 39 位 |
+| krepi/0.1/F03/T07 | PLANNED | NOT RUN | 队列第 16 位 |
+| krepi/0.1/F03/T08 | PLANNED | NOT RUN | 队列第 17 位 |
+| krepi/0.1/F03/T09 | PLANNED | NOT RUN | 队列第 18 位 |
+| krepi/0.1/F03/T10 | PLANNED | NOT RUN | 队列第 28 位；预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018） |
+| krepi/0.1/F03/T11 | PLANNED | NOT RUN | 队列第 29 位；预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018） |
+| krepi/0.1/F04/T00 | PLANNED | NOT RUN | 队列第 55 位 |
+| krepi/0.1/F04/T01 | PLANNED | NOT RUN | 队列第 66 位 |
+| krepi/0.1/F04/T02 | PLANNED | NOT RUN | 队列第 57 位 |
+| krepi/0.1/F04/T03 | PLANNED | NOT RUN | 队列第 60 位 |
+| krepi/0.1/F04/T04 | PLANNED | NOT RUN | 队列第 71 位 |
+| krepi/0.1/F04/T05 | PLANNED | NOT RUN | 队列第 63 位 |
+| krepi/0.1/F04/T06 | PLANNED | NOT RUN | 队列第 65 位 |
+| krepi/0.1/F04/T07 | PLANNED | NOT RUN | 队列第 72 位；CAS 来源待 OD-K09，须在开工前决定；本计划变更不公开 CAS |
+| krepi/0.1/F04/T08 | PLANNED | NOT RUN | 队列第 19 位 |
+| krepi/0.1/F04/T09 | PLANNED | NOT RUN | 队列第 75 位；调用图与栈上界工具待 OD-K08 |
+| krepi/0.1/F04/T10 | PLANNED | NOT RUN | 队列第 68 位 |
+| krepi/0.1/F05/T00 | PLANNED | NOT RUN | 队列第 69 位；涉及 OD-K04 |
+| krepi/0.1/F05/T01 | PLANNED | NOT RUN | 队列第 74 位；Pi 5 判据经 HIL |
+| krepi/0.1/F05/T02 | PLANNED | NOT RUN | 队列第 73 位；Pi 5 判据经 HIL |
+| krepi/0.1/F06/T00 | PLANNED | NOT RUN | 队列第 76 位 |
+| krepi/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 77 位；CAS 来源待 OD-K09，来源仓库见 OD-K06；本计划变更不公开 CAS |
+| krepi/0.1/V00/T00 | PLANNED | NOT RUN | 队列第 9 位；Lean ≥4.32.2 与配套 Aeneas，与 casxi-cas 不同（DR40 偏离，OD-K10）；casxi-cas 来源的形式化工具以 MIT 发布（负责人已批准，ADR-0018） |
+| krepi/0.1/V00/T04 | PLANNED | NOT RUN | 队列第 79 位 |
+| krepi/0.1/V00/T05 | PLANNED | NOT RUN | 队列第 23 位 |
+| krepi/0.1/V00/T06 | PLANNED | NOT RUN | 队列第 20 位 |
+| krepi/0.1/V00/T07 | PLANNED | NOT RUN | 队列第 21 位 |
+| krepi/0.1/V00/T08 | PLANNED | NOT RUN | 队列第 30 位；预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018） |
+| krepi/0.1/V00/T09 | PLANNED | NOT RUN | 队列第 10 位 |
+| krepi/0.1/V00/T10 | PLANNED | NOT RUN | 队列第 78 位 |
+| krepi/0.1/V01/T00 | PLANNED | NOT RUN | 队列第 25 位 |
+| krepi/0.1/V01/T01 | PLANNED | NOT RUN | 队列第 27 位 |
+| krepi/0.1/V02/T00 | PLANNED | NOT RUN | 队列第 32 位 |
+| krepi/0.1/V02/T01 | PLANNED | NOT RUN | 队列第 34 位 |
+| krepi/0.1/V02/T02 | PLANNED | NOT RUN | 队列第 37 位；差分随机测试试点，是否推广由 0.2 决定 |
+| krepi/0.1/V02/T03 | PLANNED | NOT RUN | 队列第 35 位；须在 `krepi/0.1/V05/T00`、`krepi/0.1/V06/T00`、`krepi/0.1/V07/T00` 开工之前完成计划复核 |
+| krepi/0.1/V03/T00 | PLANNED | NOT RUN | 队列第 38 位 |
+| krepi/0.1/V03/T01 | PLANNED | NOT RUN | 队列第 40 位 |
+| krepi/0.1/V04/T00 | PLANNED | NOT RUN | 队列第 41 位 |
+| krepi/0.1/V04/T01 | PLANNED | NOT RUN | 队列第 43 位 |
+| krepi/0.1/V05/T00 | PLANNED | NOT RUN | 队列第 44 位 |
+| krepi/0.1/V05/T01 | PLANNED | NOT RUN | 队列第 50 位 |
+| krepi/0.1/V06/T00 | PLANNED | NOT RUN | 队列第 46 位 |
+| krepi/0.1/V06/T01 | PLANNED | NOT RUN | 队列第 51 位 |
+| krepi/0.1/V06/T02 | PLANNED | NOT RUN | 队列第 53 位 |
+| krepi/0.1/V07/T00 | PLANNED | NOT RUN | 队列第 48 位 |
+| krepi/0.1/V07/T01 | PLANNED | NOT RUN | 队列第 52 位 |
+| krepi/0.1/V08/T00 | PLANNED | NOT RUN | 队列第 54 位 |
+| krepi/0.1/V08/T01 | PLANNED | NOT RUN | 队列第 67 位 |
+| krepi/0.1/V09/T00 | PLANNED | NOT RUN | 队列第 56 位 |
+| krepi/0.1/V09/T01 | PLANNED | NOT RUN | 队列第 58 位 |
+| krepi/0.1/V10/T00 | PLANNED | NOT RUN | 队列第 59 位 |
+| krepi/0.1/V10/T01 | PLANNED | NOT RUN | 队列第 61 位 |
+| krepi/0.1/V11/T00 | PLANNED | NOT RUN | 队列第 62 位 |
+| krepi/0.1/V11/T01 | PLANNED | NOT RUN | 队列第 64 位 |
 
 ## 下一步
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T01`（活动，未开工）：先写开工记录并划分批次（判据 D1–D6）；预算 M，≤4 PR，尚未使用。
-2. `krepi/0.1/F01/T00`（活动，未开工）：先写开工记录，本批 D1、D2（比较提案）；预算 S。
-3. `krepi/0.1/F01/T01`（活动，未开工）：先写开工记录，本批 D1–D3（比较提案）；预算 S。
-4. `krepi/0.1/F01/T06`（活动位上任一项关闭或停止后进入活动位）：D1、D2 写入 `casxi-lab/krepi`；预算 S。
+1. `krepi/0.1/F00/T07`（活动，未开工）：先写开工记录并划分批次（判据 D1–D6）；预算 M，≤4 PR（每个仓库 1 个），尚未使用。
+2. `krepi/0.1/F00/T01`（活动，未开工）：先写开工记录并划分批次（判据 D1–D6）；预算 M，≤4 PR，尚未使用。
+3. `krepi/0.1/F01/T00`（活动，未开工）：先写开工记录，本批 D1、D2（比较提案）；预算 S。
+4. `krepi/0.1/F01/T01`（活动位上任一项关闭或停止后进入活动位）：本批 D1–D3（比较提案，含内核执行模型）；预算 S。
+5. `krepi/0.1/F01/T06`（其后进入活动位）：D1、D2 写入 `casxi-lab/krepi`；预算 M，≤2 PR。
 
 ## 待负责人决定
 
-下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。决定记入 ADR 或计划变更后，从本表删除该行并在历史记录中注明。
+下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。决定记入 ADR 或计划变更后，从本表删除该行并在历史记录中注明。OD-K01（CI runner 与分支保护）与 OD-K07（许可证）已由 [ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 作出结论，删除情况见 [计划变更记录](../history/krepi/2026-11-03-plan-change.md)。
 
 | 编号 | 待决定事项 | 涉及任务 | 决定前的处理 |
 | --- | --- | --- | --- |
-| OD-K01 | CI runner 的主机、授权与启动时间；krepi、kosmo、kalyx 三个仓库的分支保护设置（原 OD-05） | `krepi/0.1/F00/T02`、`krepi/0.1/F00/T05`、`krepi/0.1/V00/T05` | `krepi/0.1/F00/T02` 可先交付 workflow 文件；runner 注册与分支保护的判据记 NOT RUN 并停止（TS-11）；依赖它的 `krepi/0.1/F00/T05`、`krepi/0.1/V00/T05` 不开工 |
-| OD-K02 | 构建系统与固定工具链版本（原 OD-06）：是否引入 Nix、Docker 等新构建系统；rustc、Clang、lld 与 QEMU 固定的版本 | `krepi/0.1/F00/T01` | 用开工时使用的版本固定，沿用 Cargo 与 `cargo xtask`，不引入新构建系统；负责人决定的版本与之不同时以计划变更调整 |
+| OD-K02 | 构建系统与固定工具链版本（原 OD-06）：是否引入 Nix、Docker 等新构建系统；rustc、Clang、lld 与 QEMU 固定的版本 | `krepi/0.1/F00/T01` | 用开工时使用的版本固定，沿用 Cargo 与 `cargo xtask`，不引入新构建系统；清单按宿主分列（CI 为 linux-aarch64，本地为 darwin-arm64）；负责人决定的版本与之不同时以计划变更调整。形式化工具的版本不在本项，见 `krepi/0.1/V00/T00` 与 OD-K10 |
 | OD-K03 | R04、R05 器件选型的时间（原 OD-22、OD-28）：决定产品屏、键盘、电源管理任务何时实例化，以及 casxi-hardware、casxi-mechanical 何时建仓 | `krepi/0.1/F01/T04`、`krepi/0.1/F01/T05` | 两个任务按 Pi 5 与开发显示写提案，器件参数标为待选型；产品屏、键盘与电源管理的实现只在目标全集登记，不实例化；不建 casxi-hardware、casxi-mechanical |
 | OD-K04 | 0.2 的线程运行时继续建在 newlib 上，还是直接做静态 glibc | `krepi/0.1/F01/T02`、`krepi/0.1/F05/T00` | `krepi/0.1/F05/T00` 按 newlib 搬运静态运行时；`krepi/0.1/F01/T02` 把两种做法列入比较；0.2 的线程运行时里程碑在决定前不实例化 |
 | OD-K05 | Linear：恢复同步，还是在跟踪约定里明确停用 | — | 不向 Linear 写入 krepi 编号，状态只以本页为准 |
-| OD-K06 | kalyx 迁移时点（默认：cas/0.5 阶段关闭时） | `krepi/0.1/F00/T00`、`krepi/0.1/F06/T01` | 按默认处理：迁移前 CAS 代码与历史留在 `erthoaers/casxi-cas`，kalyx 只有骨架；`krepi/0.1/F06/T01` 从 casxi-cas 锁定提交 |
-| OD-K07 | krepi、kosmo、kalyx 三个新仓库的许可证 | `krepi/0.1/F00/T00`、`krepi/0.1/F05/T00` | 三个仓库的 README 写明尚未选定许可证，不添加 LICENSE 文件；`krepi/0.1/F05/T00` 的 SDK 许可声明只覆盖第三方组件 |
+| OD-K06 | kalyx 迁移时点（默认：cas/0.5 阶段关闭时） | `krepi/0.1/F00/T00`、`krepi/0.1/F06/T01` | 按默认处理：迁移前 CAS 代码与历史留在 `erthoaers/casxi-cas`，kalyx 只有骨架。迁入 kalyx 会以 MIT 公开 casxi-cas 的完整历史；迁移若发生在 0.1 期间，按触发检查新建 S 级任务行，升级 kalyx 的 CI 与证明门。与 OD-K09 的选项 (b) 联动 |
+| OD-K08 | EL1 调用图与栈上界工具的选型与固定方式 | `krepi/0.1/F04/T09` | `krepi/0.1/F04/T09` 先做 D4、D5（QEMU 与 Pi 5 的应急栈探针），在 D1 停止，D2、D3 不开工；栈最坏界仍为 0.2「证明门的预算、复用与进展登记」的 OPEN |
+| OD-K09 | 锁定的 CAS 源码与含 CAS 的 R03 镜像怎样进入公开 CI 与 release asset：(a) casxi-cas 以 MIT 公开；(b) 提前迁入 kalyx | `krepi/0.1/F04/T07`、`krepi/0.1/F06/T01`；阶段门第 1 项 | 两个任务在取得 CAS 源码一步停止（TS-07 第 8 项）；须在 `krepi/0.1/F04/T07` 开工之前决定。本计划变更不公开 CAS 的任何部分 |
+| OD-K10 | DR40 的工具版本何时恢复一致：krepi 已单独升级到 Lean ≥4.32.2 与配套 Aeneas，casxi-cas 仍为 Lean 4.31.0。选项：(a) casxi-cas 升级到 krepi 的版本（casxi-cas 的计划变更）；(b) 长期分开固定，改写 DR40 的期望结果 | `krepi/0.1/V00/T00`；触发检查第 8、11 行 | 保持偏离（ADR-0018）：资格用例与结论照常两边对照，触发检查第 8 行只比较门语义，不要求版本一致；须在 0.2 实例化之前决定 |
 
 ## 发现登记
 
