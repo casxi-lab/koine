@@ -528,3 +528,11 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 - krepi/0.1/F01/T01：同上，判据并入 D6（原有 6 条，条数不变）；预算由 S 改为 M ≤2 PR。
 - krepi/0.1/F01/T06：交付物与新增的 D6，把架构页对应条目改为指向两份规范的链接；预算不变。
 - 护栏 4 的例外由 krepi/0.1/F01/T06 扩为 krepi/0.1/F01/T00–krepi/0.1/F01/T06：krepi/0.1/F00/T02 关闭之前结案时，同样以合并提交与历史记录关闭。
+
+## 公开仓库不提私有仓库（2026-11-04）
+
+2026-11-04（America/Los_Angeles）：负责人要求 krepi、kosmo、kalyx 公开前不再提私有仓库（casxi-system、casxi-cas，以及同为私有的 casxi-build 与 krepi-hil），并把清理作为 krepi/0.1/F00/T07（许可证与公开发布）的一部分。规则写在 [krepi 交付计划](krepi.md) 的“文档语言与角度”。本节按 TS-06 登记改动的任务行；变更时只有 krepi/0.1/F00/T00 为 COMPLETE，其余任务都没有开工记录，没有冻结的分母受影响；没有新增或作废编号，判据条数与预算不变。中性说法与私有仓库的对应：原型树即 `erthoaers/casxi-system` 的 `legacy/2026-11-03`（`ec8305c618a8f4e84e0707fa56beac5673f4675e`），CAS 项目即 `erthoaers/casxi-cas`，协调记录即本仓库。
+
+- krepi/0.1/F00/T07：交付物加入私有仓库提及的清理；D1 由“删去 25 行私有链接”改为按固定模式清理全部提及（预检 krepi 23 行、kosmo 5 行、kalyx 47 行），kalyx README 改写为不依赖私有仓库的说明，规则写入三个仓库的 CONTRIBUTING；D5 的移植许可规则改用中性说法，并规定移植记录的来源写法。
+- krepi/0.1/F00/T01：D4 的文档检查另拒绝私有仓库名称，1 个负例。
+- krepi/0.1/F00/T02：D1 中 kosmo、kalyx 的检查入口加入私有仓库名称检查，两仓各 1 个负例。
