@@ -4,7 +4,7 @@
 - 范围、依赖、完成判据与 [推进队列](../../plans/krepi-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/krepi-0.1.md)；编号规则、护栏与收据规则见 [krepi 交付计划](../../plans/krepi.md)；后续阶段的范围见 [目标全集](../../plans/krepi-target-scope.md)；旧编号与作废编号见 [旧编号对照](../../plans/krepi-id-migration.md)；冻结的 System 状态见 [状态页归档](../archive/system.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。预留行 `krepi/0.1/F03/T10`、`krepi/0.1/F03/T11`、`krepi/0.1/V00/T08` 在发现登记中有归属条目时才可执行，空闲时为 PLANNED，不占活动位（[ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 决策 6）。
 
-负责人于 2026-11-03 决定重新立项（[ADR-0017](../../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../history/krepi/2026-11-03-refoundation.md)），0.1 阶段从本日开始；同日决定 0.1 计划变更（[ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md)，过程见 [计划变更记录](../history/krepi/2026-11-03-plan-change.md)）：规格先行，形式化验证扩为证明工程 `krepi/0.1/V00` 与按组件的 `krepi/0.1/V01` 至 `krepi/0.1/V11`；三个仓库将经 `krepi/0.1/F00/T07` 公开（MIT，版权人 “The casξ Authors”）；CI 只用 GitHub 托管 runner，Pi 5 HIL 收据存私有库 `casxi-lab/krepi-hil`。krepi、kosmo、kalyx 已在 `casxi-lab` 下建立，目前为 private，`main` 是推送的初始提交（`krepi/0.1/F00/T00`）；三个仓库都还没有 CI，也没有实机收据。
+负责人于 2026-11-03 决定重新立项（[ADR-0017](../../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../history/krepi/2026-11-03-refoundation.md)），0.1 阶段从本日开始；同日决定 0.1 计划变更（[ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md)，过程见 [计划变更记录](../history/krepi/2026-11-03-plan-change.md)）：规格先行，形式化验证扩为证明工程 `krepi/0.1/V00` 与按组件的 `krepi/0.1/V01` 至 `krepi/0.1/V11`；三个仓库将经 `krepi/0.1/F00/T07` 公开（MIT，版权人 “The casξ Authors”）；CI 只用 GitHub 托管 runner，Pi 5 HIL 收据存私有库 `casxi-lab/krepi-hil`。同日的 [ADR-0019](../../docs/decisions/0019-krepi-layout-tiers-checkpoints.md)（过程见 [布局、分级与检查点记录](../history/krepi/2026-11-03-layout-tiers-checkpoints.md)）确定 0.1 期间单仓可拆的内部布局、按角色的验证分级与 0.1 内的五个版本检查点，`krepi/0.1/F00/T01` 在它合并之后开工。krepi、kosmo、kalyx 已在 `casxi-lab` 下建立，目前为 private，`main` 是推送的初始提交（`krepi/0.1/F00/T00`）；三个仓库都还没有 CI，也没有实机收据。
 
 ## 里程碑
 
@@ -35,7 +35,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 均已勾选；`casxi-lab` 三仓 `main`：krepi `ac5b5f0`、kosmo `f123dcd`、kalyx `772b04f`；D1、D6 见 [关闭记录](../history/krepi/2026-11-03-f00-t00-close.md)，D2–D5 见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md) |
-| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 3 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，在活动位，未写开工记录；工具链版本见 OD-K02 |
+| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 3 位；依赖 `krepi/0.1/F00/T00` 已 COMPLETE，在活动位，未写开工记录；ADR-0019 合并之后才开工，布局按 ADR-0019；工具链版本见 OD-K02 |
 | krepi/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 7 位；依赖 `krepi/0.1/F00/T01`、`krepi/0.1/F00/T07` 未关闭；只用 GitHub 托管 runner（ADR-0018） |
 | krepi/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位 |
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 22 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
@@ -117,12 +117,24 @@
 | krepi/0.1/V11/T00 | PLANNED | NOT RUN | 队列第 62 位 |
 | krepi/0.1/V11/T01 | PLANNED | NOT RUN | 队列第 64 位 |
 
+## 版本检查点
+
+任务集、检查点门与标签规则见 [0.1 阶段计划](../../plans/krepi-0.1.md#版本检查点)；各任务的进度只看上文的任务状态行。检查点门满足并打标签后，标签列写标签与它指向的提交，收据列链接 casxi-build 的检查点记录。
+
+| 版本（标签） | 标签 | 收据 |
+| --- | --- | --- |
+| `v0.1.0-dev.1` | 未打 | — |
+| `v0.1.0-dev.2` | 未打 | — |
+| `v0.1.0-dev.3` | 未打 | — |
+| `v0.1.0-dev.4` | 未打 | — |
+| `v0.1.0` | 未打 | — |
+
 ## 下一步
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
 1. `krepi/0.1/F00/T07`（活动，未开工）：先写开工记录并划分批次（判据 D1–D6）；预算 M，≤4 PR（每个仓库 1 个），尚未使用。
-2. `krepi/0.1/F00/T01`（活动，未开工）：先写开工记录并划分批次（判据 D1–D6）；预算 M，≤4 PR，尚未使用。
+2. `krepi/0.1/F00/T01`（活动，未开工）：ADR-0019 合并之后才写开工记录，按 ADR-0019 的布局划分批次（判据 D1–D6）；预算 M，≤4 PR，尚未使用。
 3. `krepi/0.1/F01/T00`（活动，未开工）：先写开工记录，本批 D1、D2（比较提案）；预算 S。
 4. `krepi/0.1/F01/T01`（活动位上任一项关闭或停止后进入活动位）：本批 D1–D3（比较提案，含内核执行模型）；预算 S。
 5. `krepi/0.1/F01/T06`（其后进入活动位）：D1、D2 写入 `casxi-lab/krepi`；预算 M，≤2 PR。
@@ -141,6 +153,7 @@
 | OD-K08 | EL1 调用图与栈上界工具的选型与固定方式 | `krepi/0.1/F04/T09` | `krepi/0.1/F04/T09` 先做 D4、D5（QEMU 与 Pi 5 的应急栈探针），在 D1 停止，D2、D3 不开工；栈最坏界仍为 0.2「证明门的预算、复用与进展登记」的 OPEN |
 | OD-K09 | 锁定的 CAS 源码与含 CAS 的 R03 镜像怎样进入公开 CI 与 release asset：(a) casxi-cas 以 MIT 公开；(b) 提前迁入 kalyx | `krepi/0.1/F04/T07`、`krepi/0.1/F06/T01`；阶段门第 1 项 | 两个任务在取得 CAS 源码一步停止（TS-07 第 8 项）；须在 `krepi/0.1/F04/T07` 开工之前决定。本计划变更不公开 CAS 的任何部分 |
 | OD-K10 | DR40 的工具版本何时恢复一致：krepi 已单独升级到 Lean ≥4.32.2 与配套 Aeneas，casxi-cas 仍为 Lean 4.31.0。选项：(a) casxi-cas 升级到 krepi 的版本（casxi-cas 的计划变更）；(b) 长期分开固定，改写 DR40 的期望结果 | `krepi/0.1/V00/T00`；触发检查第 8、11 行 | 保持偏离（ADR-0018）：资格用例与结论照常两边对照，触发检查第 8 行只比较门语义，不要求版本一致；须在 0.2 实例化之前决定 |
+| OD-K11 | 拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库。触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)：交付目标全集 0.4「平台 ABI/SDK v1 稳定契约」；第三方移植准备入库；用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB；出现外部的 SDK 消费者或独立的贡献者；OD-K10 的结论为恢复一致且 kalyx 已迁入 | — | 保持单仓（ADR-0019）：内核工作区、`verification/` 与用户态工作区三块，两个工作区各有 `Cargo.lock`，依赖方向由 `cargo xtask check` 检查；任一触发条件成立时登记发现，在最近的阶段边界复核，结论写成新的 ADR；内核与它的规格、证明不拆 |
 
 ## 发现登记
 

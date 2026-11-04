@@ -119,6 +119,13 @@ class FixtureStages(unittest.TestCase):
         self.replace(PLAN, '| 3 | `krepi/0.1/V00/T00` | 证明工程 |\n| 4 | `krepi/0.1/F00/T02` | CI |',
                      '| 3 | `krepi/0.1/F00/T02` | CI |\n| 4 | `krepi/0.1/V00/T00` | 证明工程 |')
 
+    def add_checkpoints(self, rows):
+        """Add a version checkpoint table of (tag, tasks, positions) rows and mark krepi/0.1/F00/T02 as reserved."""
+        table = ''.join(f'| `{tag}` | 版本 | {tasks} | {places} | — |\n' for tag, tasks, places in rows)
+        self.replace(PLAN, '## 推进队列\n', '## 版本检查点\n\n| 版本（标签） | 标题 | 任务 | 队列位次 | 要求 |\n'
+                     '| --- | --- | --- | --- | --- |\n' + table + '\n**SR：预留任务的规则**（适用 `krepi/0.1/F00/T02`）\n\n'
+                     '## 推进队列\n')
+
     def result(self):
         return validate_krepi_stages(self.root, self.docs)
 
@@ -135,7 +142,7 @@ class FixtureStages(unittest.TestCase):
         self.assertEqual(counts, {'krepi_stages': 1, 'krepi_stage_milestones': 2,
                                   'krepi_stage_tasks': 4, 'krepi_stage_depth': 3,
                                   'krepi_stage_handoffs': 0, 'krepi_stage_blocked': 0,
-                                  'krepi_stage_cancelled': 1})
+                                  'krepi_stage_cancelled': 1, 'krepi_stage_checkpoints': 0})
 
     def test_completed_tasks_leave_the_dependency_chain(self):
         self.replace(STATE, '| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN |', '| krepi/0.1/F00/T00 | COMPLETE | PASS |')
@@ -409,6 +416,43 @@ class FixtureStages(unittest.TestCase):
     def test_range_members_must_exist(self):
         self.replace(OVERVIEW, 'krepi/0.1/F00/T00–T02', 'krepi/0.1/F00/T00–T03')
         self.assertError('range contains undefined krepi stage ID krepi/0.1/F00/T03')
+
+    CHECKPOINTS = [('v0.1.0-dev.1', '`krepi/0.1/F00/T00`–`krepi/0.1/F00/T01`', '#1–#2'),
+                   ('v0.1.0', '`krepi/0.1/V00`、`krepi/0.1/F00/T02`', '#3–#4')]
+
+    def test_version_checkpoints(self):
+        self.add_checkpoints(self.CHECKPOINTS)
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts['krepi_stage_checkpoints'], 2)
+
+    def test_checkpoints_partition_the_tasks(self):
+        self.add_checkpoints([('v0.1.0-dev.1', '`krepi/0.1/F00/T00`–`krepi/0.1/F00/T01`', '#1–#2'),
+                              ('v0.1.0', '`krepi/0.1/F00/T01`–`krepi/0.1/F00/T02`', '#2、#4')])
+        errors = self.errors()
+        self.assertTrue(any('krepi/0.1/F00/T01 belongs to checkpoints v0.1.0-dev.1 and v0.1.0' in error
+                            for error in errors), errors)
+        self.assertTrue(any('krepi/0.1/V00/T00: missing from the stage 0.1 version checkpoints' in error
+                            for error in errors), errors)
+
+    def test_checkpoint_depends_only_on_earlier_checkpoints(self):
+        self.add_checkpoints([('v0.1.0-dev.1', '`krepi/0.1/F00/T00`、`krepi/0.1/V00/T00`', '#1、#3'),
+                              ('v0.1.0', '`krepi/0.1/F00/T01`–`krepi/0.1/F00/T02`', '#2、#4')])
+        self.assertError('krepi/0.1/V00/T00: checkpoint v0.1.0-dev.1 depends on krepi/0.1/F00/T01 of the later '
+                         'checkpoint v0.1.0')
+
+    def test_checkpoint_positions_match_the_queue(self):
+        self.add_checkpoints([self.CHECKPOINTS[0], ('v0.1.0', '`krepi/0.1/V00/T00`、`krepi/0.1/F00/T02`', '#3')])
+        self.assertError('queue positions of checkpoint v0.1.0 do not match its tasks')
+
+    def test_checkpoint_tags_follow_the_stage_version(self):
+        self.add_checkpoints([('v0.1.0-dev.2',) + self.CHECKPOINTS[0][1:], ('v0.2.0',) + self.CHECKPOINTS[1][1:]])
+        self.assertError('version checkpoint tags are not v0.1.0-dev.1, v0.1.0 in this order')
+
+    def test_reserved_tasks_are_in_the_last_checkpoint(self):
+        self.add_checkpoints([('v0.1.0-dev.1', '`krepi/0.1/F00/T00`–`krepi/0.1/F00/T02`', '#1–#2、#4'),
+                              ('v0.1.0', '`krepi/0.1/V00/T00`', '#3')])
+        self.assertError('krepi/0.1/F00/T02: reserved task is not in the last version checkpoint')
 
     def test_other_plan_files_are_not_stages(self):
         self.write('plans/krepi-target-scope.md', '# 目标全集\n\n| krepi/0.1/F00/T00 | 承接 |\n')
