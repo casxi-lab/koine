@@ -22,6 +22,14 @@ A stage plan lists cancelled task IDs in its "## 取消的任务" section (four 
 original scope, successor). Those rows are not definitions. A cancelled ID is never defined again,
 used as a dependency, queued or given a status row, and outside history and decisions it appears
 only in that section and in the "### 作废编号" table of plans/krepi-id-migration.md.
+
+A stage plan may split its tasks into version checkpoints (ADR-0019) in a "## 版本检查点" table whose
+rows start with the tag, in order v<stage>.0-dev.1 … v<stage>.0-dev.<n-1> and then v<stage>.0, and
+name the tasks (column 3, milestone references standing for all their tasks) and their queue
+positions (column 4, "#a–#b" runs). Every task of the
+stage belongs to exactly one checkpoint, depends only on tasks of its own or an earlier checkpoint,
+and the listed positions are the queue positions of its tasks; the reserved tasks named by the
+plan's "**SR：" rule belong to the last checkpoint.
 """
 from __future__ import annotations
 
@@ -58,6 +66,12 @@ OVERVIEW = Path("plans/krepi.md")
 CANCELLED_HEADING = re.compile(r"(?m)^##[ \t]+取消的任务[ \t]*$")
 CANCELLED_TABLES = {Path("plans/krepi-id-migration.md"): re.compile(r"(?m)^###[ \t]+作废编号[ \t]*$")}
 CANCELLED_COLUMNS = 4
+# Version checkpoints (ADR-0019): tag, title, tasks, queue positions, further requirements.
+CHECKPOINT_HEADING = re.compile(r"(?m)^##[ \t]+版本检查点[ \t]*$")
+CHECKPOINT_TAG = re.compile(r"v\d+\.\d+\.\d+(?:-dev\.\d+)?")
+CHECKPOINT_COLUMNS = 5
+POSITIONS = re.compile(r"#(\d+)(?:–#(\d+))?")
+RESERVED_RULE = re.compile(r"(?m)^\*\*SR：.*$")
 
 
 def rows(text: str):
@@ -136,6 +150,8 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
     exclusions: dict[str, set[str]] = {}
     states: dict[str, str] = {}
     queues: dict[str, tuple[Path, list[tuple[int, str, str]]]] = {}
+    plans: dict[str, tuple[Path, str]] = {}
+    positions: dict[str, dict[str, int]] = {}
     cancelled: dict[str, str] = {}
     allowed: dict[Path, tuple[int, int] | None] = {}
     stages: list[str] = []
@@ -204,6 +220,7 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
                     if cells[1] == "COMPLETE" and cells[2] not in {"PASS", "QUALIFIED"} and not rejected:
                         errors.append(f"{ident}: COMPLETE without a scoped passing result")
             if kind == "plan":
+                plans[label] = (relative, docs[path])
                 entries = queue_entries(docs[path])
                 if entries is None:
                     errors.append(f"{relative}: missing krepi stage progress queue")
@@ -281,7 +298,7 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
 
     for label, (relative, entries) in queues.items():
         stage_tasks = {ident for ident in tasks if f"{stage_of(ident)[0]}.{stage_of(ident)[1]}" == label}
-        position: dict[str, int] = {}
+        position = positions.setdefault(label, {})
         for expected, (number, place, ident) in enumerate(entries, 1):
             if int(place) != expected:
                 errors.append(f"{relative}:{number}: queue position {place}, expected {expected}")
@@ -305,6 +322,46 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
                             errors.append(f"{ident}: queued before its dependency {needed}")
                     elif stage_of(needed) != stage_of(ident):
                         errors.append(f"{ident}: depends on {needed}, which is neither COMPLETE nor queued")
+
+    # Version checkpoints (ADR-0019): a partition of the stage's tasks, closed under dependencies.
+    checkpoint_count = 0
+    for label, (relative, text) in plans.items():
+        span = section_span(text, CHECKPOINT_HEADING)
+        if span is None:
+            continue
+        section = "\n".join(text.splitlines()[span[0] - 1:span[1]])
+        found = [(span[0] + number - 1, cells) for number, cells in rows(section)
+                 if cells and CHECKPOINT_TAG.fullmatch(cells[0])]
+        checkpoint_count += len(found)
+        tags = [f"v{label}.0-dev.{number}" for number in range(1, len(found))] + [f"v{label}.0"]
+        if found and [cells[0] for _, cells in found] != tags:
+            errors.append(f"{relative}: version checkpoint tags are not {', '.join(tags)} in this order")
+        stage_tasks = {ident for ident in tasks if f"{stage_of(ident)[0]}.{stage_of(ident)[1]}" == label}
+        owner: dict[str, int] = {}
+        for index, (number, cells) in enumerate(found):
+            if len(cells) != CHECKPOINT_COLUMNS:
+                errors.append(f"{relative}:{number}: invalid version checkpoint row")
+                continue
+            members = {task for ref in references(cells[2]) for task in task_closure(ref)} & stage_tasks
+            for ident in sorted(members & owner.keys()):
+                errors.append(f"{relative}:{number}: {ident} belongs to checkpoints "
+                              f"{found[owner[ident]][1][0]} and {cells[0]}")
+            owner.update({ident: index for ident in members - owner.keys()})
+            places = {place for start, end in POSITIONS.findall(cells[3])
+                      for place in range(int(start), int(end or start) + 1)}
+            if places != {positions.get(label, {}).get(ident) for ident in members}:
+                errors.append(f"{relative}:{number}: queue positions of checkpoint {cells[0]} do not match its tasks")
+        for ident in sorted(stage_tasks - owner.keys()):
+            errors.append(f"{ident}: missing from the stage {label} version checkpoints")
+        for ident, index in sorted(owner.items()):
+            for needed in sorted({task for dep in definitions[ident] for task in task_closure(dep)}):
+                if owner.get(needed, -1) > index:
+                    errors.append(f"{ident}: checkpoint {found[index][1][0]} depends on {needed} of the later "
+                                  f"checkpoint {found[owner[needed]][1][0]}")
+        rule = RESERVED_RULE.search(text)
+        for ident in sorted(references(rule[0]) & owner.keys() if rule else []):
+            if owner[ident] != len(found) - 1:
+                errors.append(f"{ident}: reserved task is not in the last version checkpoint")
 
     # Dependency depth counts unfinished tasks only, including the task itself (guardrail 9).
     depth: dict[str, int] = {}
@@ -376,6 +433,7 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
     counts = {"krepi_stages": len(stages), "krepi_stage_milestones": len(milestones),
               "krepi_stage_tasks": len(tasks), "krepi_stage_depth": longest,
               "krepi_stage_handoffs": max((len(sources) for sources in received.values()), default=0),
-              "krepi_stage_blocked": len(downstream), "krepi_stage_cancelled": len(cancelled)}
+              "krepi_stage_blocked": len(downstream), "krepi_stage_cancelled": len(cancelled),
+              "krepi_stage_checkpoints": checkpoint_count}
     counts.update({f"krepi_stage_downstream[{ident}]": number for ident, number in downstream.items()})
     return errors, counts

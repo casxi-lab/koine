@@ -23,7 +23,7 @@
 | 仓库 | 职责 | 本仓测试/验证 | 创建触发点 | 创建状态 |
 | --- | --- | --- | --- | --- |
 | `casxi-build` | 整体施工图、接口协调、阶段计划、进度与版本引用 | 文档链接、状态一致性、提交钩子 | 规划初始化 | 已建立，本地 |
-| `casxi-lab/krepi` | ARM64 启动、内核/BSP、EL0 驱动与服务、syscall/SDK、用户态运行时平台适配与系统集成；固件和电脑端集成入口；内核的规格、证明与发布声明 | 启动/异常/隔离/驱动、协议/生命周期、应用集成与系统性能；`verification/` 下的 Lean 规格、Charon/Aeneas 精化证明、目标登记与收据 | 2026-11-03 重新立项（ADR-0017） | 已建立，初始提交已推送；提交与状态见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
+| `casxi-lab/krepi` | ARM64 启动、内核/BSP、EL0 驱动与服务、syscall/SDK、用户态运行时平台适配与系统集成；固件和电脑端集成入口；内核的规格、证明与发布声明。0.1 期间单仓（[ADR-0019](../decisions/0019-krepi-layout-tiers-checkpoints.md)），内部分为内核工作区（EL1 内核、BSP、ABI crate 与 v1 清单）、`verification/` 与用户态工作区（root、服务、驱动、SDK、worker），两个工作区各有 `Cargo.lock`，用户态只经 ABI crate 依赖内核；内核与它的规格、证明不拆；拆仓触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)，复核登记为 OD-K11 | 启动/异常/隔离/驱动、协议/生命周期、应用集成与系统性能；`verification/` 下的 Lean 规格、Charon/Aeneas 精化证明、目标登记与收据 | 2026-11-03 重新立项（ADR-0017） | 已建立，初始提交已推送；提交与状态见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
 | `erthoaers/casxi-system` | 冻结的 System 原型树；注释标签 `legacy/2026-11-03`（main@ec8305c）是向 krepi 搬运代码的来源 | 不再接受改动；旧树的测试、证明与实机收据只说明旧树，不计为 krepi 的证据 | R01 开始 | 已冻结；标签已推送，冻结说明经 PR #56 合并，见 [关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md) |
 | `erthoaers/casxi-cas` | 精确数、解析、符号表达式、规范化、多项式、求导、求值预算 | 数学算例、性质/边界测试、对照测试、性能测试；自 0.5.0 起另有 Lean 规格、Charon/Aeneas 精化证明、目标登记与收据 | R02 开始 | 已建立，私有；迁入 kalyx 之前照常开发，状态见 [CAS 项目](../../progress/projects/cas.md)；来源于它的形式化工具在 krepi 中以 MIT 发布（ADR-0018），CAS 本身怎样进入 krepi 的公开 CI 待 OD-K09 |
 | `casxi-lab/kalyx` | CAS 库的目标仓库；casxi-cas 的代码与完整 git 历史在 cas/0.5 阶段关闭或负责人另行决定时整体迁入，迁入后 casxi-cas 冻结（时点见 OD-K06）；kalyx 公开，迁入会以 MIT 公开 CAS 的完整历史 | 迁入前只有骨架，没有代码与测试；迁入前 CAS 的编号与计划不变 | 2026-11-03 先建骨架（ADR-0017） | 骨架已建立，初始提交已推送；提交见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
@@ -32,7 +32,7 @@
 | `casxi-hardware` | 键盘、显示、电源、调试/扩展接口、外围承载 PCB、BOM | 电气规则、接线、信号、功耗、电源流程和板卡实测 | 外设选型/接线工作开始；时间随 R04、R05 器件选型决定（OD-K03） | 未创建 |
 | `casxi-mechanical` | 整机装配、外壳、键帽/按键机构、参数化设计与打印试件 | 尺寸、干涉、键程、试装与打印验证 | 形态草模/结构工作开始；时间随 R04、R05 器件选型决定（OD-K03） | 未创建 |
 
-OD-K03、OD-K06 与 OD-K09 登记在 [krepi 0.1 待负责人决定](../../progress/projects/krepi-0.1.md#待负责人决定)。
+OD-K03、OD-K06、OD-K09 与 OD-K11 登记在 [krepi 0.1 待负责人决定](../../progress/projects/krepi-0.1.md#待负责人决定)。
 
 绘图（kamp）、Python、形式化工作台（krino）、动态几何（kyklo）及其他应用在实际启动时各自划定独立仓库和 Project；候选仓库名为 `casxi-plot`、`casxi-python`、`casxi-proof`，动态几何的仓库未定，都并非已创建或已决定具体实现。其算法、移植源码与测试属于各自仓库，krepi 只维护平台适配和联合验收；不把这些实现混入内核。
 
@@ -42,7 +42,7 @@ OD-K03、OD-K06 与 OD-K09 登记在 [krepi 0.1 待负责人决定](../../progre
 
 内核本身的需求、契约、Lean 规格、生产 Rust 提取入口、证明、目标登记和回归测试属于 krepi，组织参照 casxi-cas（[形式化验证的组织](../../plans/krepi.md#形式化验证的组织)）：组件文档在 `docs/domains/<domain>/` 下，每个组件有 `requirements.md`、`contract.md`、`specification.md`、`proof.md`；功能文档为 `docs/features/<area>/<feature>.md`，总说明为 `docs/formal-verification.md`；证明工程在 `verification/` 下，含 `toolchain.json`、`tooling/`、Lake 工程（`Krepi/Spec`、`Krepi/SpecProperties`、`Krepi/SpecTests`、`Krepi/Proofs`、`Krepi/Models`、`Krepi/Qualification`）、`externals/<Module>/`、`targets.json`、`models.json`、`legacy.json`（按设计为空）、`open.json`、`statements.json`、`axioms.json`、`tcb.json` 与 `qualification/`，命令族为 `cargo xtask formal …`。不为内核证明新建应用侧 krino（`casxi-proof`）仓库。build 维护 [证明架构](../architecture/kernel-formal-verification.md)、计划、ADR 和证据引用；krepi 维护机器可读的需求—执行入口—义务—target—依赖关系及检查。应用语言引擎的移植责任保持下述边界。
 
-krepi 按 [微内核架构](../architecture/microkernel.md) 拆分 EL1 内核、架构/BSP 原语、ABI/SDK、EL0 root/装载/平台服务与设备驱动。crate 与模块布局在首批代码入库时确定，写进 krepi 的 `docs/architecture.md`；测试与工具只用 Rust，经 `cargo test` 与 `cargo xtask check` 运行（[功能验收的共同要求](../../plans/krepi.md#功能验收的共同要求)）。冻结的 casxi-system 采用单个内核 Cargo package 加 `xtask` 与测试工具库的 workspace（[ADR-0013](../decisions/0013-system-rust-test-tooling.md)），这只描述旧树。保护域是运行时边界，不要求每个服务另建 Git 仓库。内核/驱动库不依赖 CAS 或 UI；只有固件/桌面集成入口引用它们。SDK/底层 ABI 实现及平台服务契约测试归 krepi；服务语义协调在 build。GUI 交互和数学/语言算法分别留在各自仓库，新增服务不等于新增特权 syscall。
+krepi 按 [微内核架构](../architecture/microkernel.md) 拆分 EL1 内核、架构/BSP 原语、ABI/SDK、EL0 root/装载/平台服务与设备驱动。顶层按 [ADR-0019](../decisions/0019-krepi-layout-tiers-checkpoints.md) 分为内核工作区、`verification/` 与用户态工作区，依赖方向由 `cargo xtask check` 检查；工作区内的 crate 与模块布局在首批代码入库时确定（`krepi/0.1/F00/T01`），写进 krepi 的 `docs/architecture.md`；测试与工具只用 Rust，经 `cargo test` 与 `cargo xtask check` 运行（[功能验收的共同要求](../../plans/krepi.md#功能验收的共同要求)）。冻结的 casxi-system 采用单个内核 Cargo package 加 `xtask` 与测试工具库的 workspace（[ADR-0013](../decisions/0013-system-rust-test-tooling.md)），这只描述旧树。保护域是运行时边界，不要求每个服务另建 Git 仓库。内核/驱动库不依赖 CAS 或 UI；只有固件/桌面集成入口引用它们。SDK/底层 ABI 实现及平台服务契约测试归 krepi；服务语义协调在 build。GUI 交互和数学/语言算法分别留在各自仓库，新增服务不等于新增特权 syscall。
 
 CAS 的主机命令行入口与数学测试属于 casxi-cas，迁入后属于 kalyx；UI 的独立预览和交互测试属于 kosmo；连接真实 CAS 与 UI 的整机模拟入口、联合测试属于 krepi。CAS 启动时参考 [Embassy 运行时研究](../research/embassy-runtime.md)：数学核心保持运行时无关，显式设计预算、取消和结果提交；异步服务适配与内核抢占分层，候选依赖和实验尚未验收。
 
@@ -50,7 +50,7 @@ Rust `std`、C/C++ 与 Go 标准库的平台适配、用户态 target/CRT、sysr
 
 完整 POSIX/GNU、Linux syscall/二进制兼容、shell/终端、动态库/插件、网络/TLS 的系统适配及桌面框架平台后端同属 krepi 必需责任；kosmo 与应用组件负责框架集成和产品交互，Lean/语言引擎及其测试归对应组件。这些联合验收写在 [目标全集](../../plans/krepi-target-scope.md) 的 0.4、0.5 阶段，基础库与兼容服务可独立构建，不因此预建空仓库。
 
-如果以后应用装配具备独立发布生命周期，再记录拆仓决策。各组件的内部组织在实施时确定，不建立覆盖所有兄弟仓库的统一 workspace。
+如果以后应用装配具备独立发布生命周期，再记录拆仓决策；krepi 自身的拆仓触发条件与复核见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)。各组件的内部组织在实施时确定，不建立覆盖所有兄弟仓库的统一 workspace。
 
 ## 设计和证据归属
 
