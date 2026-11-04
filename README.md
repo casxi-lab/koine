@@ -32,7 +32,7 @@ progress/projects/  项目聚合入口与各阶段唯一的当前状态
 progress/history/   已发生的验证与管理记录
 templates/          实际执行时使用的记录模板
 scripts/            本仓文档一致性检查
-tools/heavy/        本机共用的重任务锁 heavy.sh、配置与部署说明
+tools/heavy/        本机共用的重任务锁 heavy.sh、配置、测试与部署说明
 ```
 
 产品方向以 Rust/AArch64 自研微内核和 Raspberry Pi 5 为基础；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
