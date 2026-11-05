@@ -133,7 +133,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F01/T00`（活动，进行中）：D1–D5 已勾选；下一批 D6（krepi PR：ADR-0020 的规则与允许的非确定登记表写入 krepi `docs/architecture.md`）；剩余预算 krepi 1 个 PR。
+1. `krepi/0.1/F01/T00`（活动，进行中）：D1–D5 已勾选；下一批 D6（krepi PR #4：ADR-0020 的规则与允许的非确定登记表写入 krepi 新页 `docs/security.md`）；剩余预算 krepi 1 个 PR。
 2. `krepi/0.1/F01/T01`（活动，进行中）：D1–D5 已勾选；下一批 D6（krepi PR：ADR-0021 的规则写入 krepi `docs/architecture.md` 的对应节，Open design questions 删去第二条）；剩余预算 krepi 1 个 PR。
 3. `krepi/0.1/F01/T06`（活动，进行中）：D3 已勾选；下一批为批 2，krepi PR #3（D1、D2、D4–D6；合并前按 ADR-0022 定稿 `provable-subset.md` 的处置一节，krepi `AGENTS.md:14` 与 `CONTRIBUTING.md:84–86` 各加一个分句）；剩余预算 krepi 1 个 PR。
 4. `krepi/0.1/F00/T02`（活动位上任一项关闭或停止后进入活动位）：三仓 CI 与分支保护，D1 在托管 runner 上安装并核对 `toolchains.toml` 的 linux-aarch64 一栏，D5 回读 `krepi/0.1/F00/T07` D4 的 Actions 设置；预算 M，≤4 PR。
@@ -175,7 +175,6 @@
 | KD-12 | 2026-11-04 | 没有任务行在 krepi 固定的工具链上为 `provable-subset.md` 的拒绝写法 R1–R7 及其替代写法建资格用例：`krepi/0.1/V00/T00` D3 只保留 CAS 项目的 112 个用例，另加 `cfg` 与 const generic 各 1 个及 3 个负例 | `krepi/0.1/V00/T00`（计划变更）或 `krepi/0.1/V00/T09` |
 | KD-13 | 2026-11-04 | `smp.md` 的“内核自身映射只写空项”、krepi `docs/architecture.md:160` 的“W^X 覆盖每个别名”与覆盖全部 RAM 的内核直接映射（`krepi/0.1/F02/T01` D4，`plans/krepi-0.1.md:263`）之间有张力：直接映射中的代码页别名怎样满足前两条没有写定 | `krepi/0.1/F02/T04`（页表契约），需要时交负责人决定 |
 | KD-14 | 2026-11-04 | `krepi/0.1/V00/T09` D1（`plans/krepi-0.1.md:378`）由组件 `contract.md` 的 OPEN 表生成 `open.json`，并要求每项写 V 任务或目标全集条目加阶段、阶段晚于 0.2 即失败；公开的 krepi 文档不能写这些编号，阶段上界怎样检查没有写定 | `krepi/0.1/V00/T09` 开工记录 |
-| KD-15 | 2026-11-04 | [krepi 交付计划](../../plans/krepi.md#任务行与执行)“预算”一条写决策类任务的规则写进 krepi `docs/architecture.md` 的 Open design questions 条目、不新建文件；`krepi/0.1/F01/T06` 的任务行另建两份 `docs/conventions/` 规范（按 TS-01 以任务行为准），两处文字不一致 | 下一次计划变更 |
 | KD-16 | 2026-11-04 | krepi `docs/conventions/documentation.md:173` 域页面 Engineering notes 的 “per-CPU and shared state” 与契约的状态字段表分工不清；krepi `AGENTS.md:9` 与 `docs/domains/README.md:52` 复述四类状态而没有链接 `docs/conventions/smp.md` | 下一个改动这几页的 krepi 任务（首个为 `krepi/0.1/F02/T04`） |
 | KD-17 | 2026-11-05 | `docs/architecture/application-platform.md:24`（“Thread 持有上下文/栈”，可读作线程持有内核栈）与 `:47`（“每线程独立带 guard 的内核栈”）与 [ADR-0021](../../docs/decisions/0021-krepi-object-abi-vm-execution.md) 选定的执行模型 (a)（每 CPU 内核栈，线程不拥有内核栈）不一致，不在 `krepi/0.1/F01/T01` D5 的改写范围 | 下一次改动该页的 casxi-build 变更 |
 | KD-18 | 2026-11-05 | `docs/architecture/kernel-formal-verification.md:90` 仍写执行模型“由 `krepi/0.1/F01/T01` 的 ADR 决定”，`:160` 的顺序证明环境前提写“按 `krepi/0.1/F01/T01` 选定的执行模型”，都没有写出 ADR-0021 选定的 (a) | 下一次改动该页的 casxi-build 变更 |
@@ -185,3 +184,4 @@
 | KD-22 | 2026-11-05 | `docs/architecture/multicore.md:10` 写“初期可用短持锁共享就绪队列建立正确性”，目标全集 0.2「共享结构的主机有界交错检查」（`plans/krepi-target-scope.md:298`）把运行队列列为共享结构；按 ADR-0021 的 SC-2 与 `krepi/0.1/F03/T04` D1，运行队列每 CPU，跨核唤醒经所属 CPU 的共享待处理队列 | multicore 一页：下一次改动该页的 casxi-build 变更；`:298`：实例化 0.2 时复核 |
 | KD-23 | 2026-11-05 | `krepi/0.1/F03/T09` D1（`plans/krepi-0.1.md:279`）按 [ADR-0020](../../docs/decisions/0020-krepi-threat-model-integrity.md) 决策 4 写入“EL0 访问 PMU 与调试通信寄存器时陷入”，该契约的实现行 `krepi/0.1/F03/T05` 的 D5（:281）只实现并测试计时器策略，0.1 没有任务行实现与测试这项陷入 | 下一次计划变更（`krepi/0.1/F03/T05` 开工之前） |
 | KD-24 | 2026-11-05 | `krepi/0.1/V03/T01` D6（`plans/krepi-0.1.md:425`）允许按 [ADR-0022](../../docs/decisions/0022-krepi-extraction-blockers.md) 的通道 (b) 单独开 1 个改写 PR，该行预算只有陈述 PR 1 个与证明与登记 PR 1 个（≤2 PR）；需要这个 PR 时预算用尽，任务按 TS-07 第 1 项停止 | 下一次计划变更（`krepi/0.1/V03/T01` 开工之前） |
+| KD-25 | 2026-11-05 | krepi #4 新建 `docs/security.md` 后，krepi 的文档约定与域索引都没有指向它：`docs/conventions/documentation.md:13–15` 列出既非功能文档也非域文档的页面（架构说明、形式化验证页与这些约定），没有新页；同页“Component documents”的一处归属表（:201–209）没有威胁模型、内部选择规则、可观察输出与允许的非确定登记的归属；`docs/domains/README.md:31` security-lifecycle 一行的范围写威胁模型，没有链接新页。不在 `krepi/0.1/F01/T00` D6 的改写位置内 | 下一个改动这两页的 krepi 任务（首个为 `krepi/0.1/F02/T04`） |

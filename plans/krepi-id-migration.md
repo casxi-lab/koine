@@ -584,3 +584,18 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 ### 待负责人决定事项的变化
 
 - OD-K12、OD-K13、OD-K14 已分别由 ADR-0020、ADR-0021、ADR-0022 作出结论，从 0.1 状态页的“待负责人决定”删去（OD-K14 即原 OD-02，[旧待决定事项对照](#旧待决定事项对照) 中 OD-02 的去向不变）。
+
+## F01/T00 的规则单独成页（2026-11-05）
+
+2026-11-05（America/Los_Angeles）：负责人决定 krepi/0.1/F01/T00 的规则单独写成 krepi 新页 `docs/security.md`，`docs/architecture.md` 留一段指向它的概述（过程见 [记录](../progress/history/krepi/2026-11-05-f01-t00-security-page.md)）。本节按 TS-06 登记改动的任务行；没有作废或新增编号，判据条数不变，D6 仍是 1 个 krepi PR（casxi-lab/krepi #4）。
+
+### 改动的任务行
+
+- krepi/0.1/F01/T00（已开工，D1–D5 已勾选）：交付物与 D6 的落点由 krepi `docs/architecture.md` 的对应条目改为新页 `docs/security.md`，架构页的对应条目改为指向它的概述；“不新建文件”改为“除这一页外不新建文件”。开工记录冻结的 D6 改写位置改为逐项列出：删去的 Open design questions 第一条、新页 `docs/security.md`、架构页指向新页的一节，以及随新页改动的过时文字（架构页 IPC 一节的 Calls 条与 krepi `README.md` 的文档表，TS-15）；其中新页与 README 的文档表是扩大的分母。停止条件第 3 项改为不含这一页；判据条数、不含、预算与批次不变，见开工记录的 [开工后的计划变更](../progress/history/krepi/2026-11-04-f01-t00-start.md#开工后的计划变更2026-11-05)。
+- 共用判据 CT 与 krepi/0.1/F02/T04、krepi/0.1/F03/T07、krepi/0.1/F03/T08、krepi/0.1/F03/T09：契约中允许的非确定逐项指向 krepi `docs/security.md` 的登记（原为 `docs/architecture.md`）。这些行都没有开工记录，没有冻结的分母受影响；CT 另适用的 krepi/0.1/F04/T08 与 krepi/0.1/F04/T06 只引用 CT，文字不改。
+
+### 任务行以外的文字
+
+- [krepi 交付计划](krepi.md#任务行与执行)“预算”一条：决策类任务的规则写进架构页的对应条目；任务行另行指定页面的写在该页（krepi/0.1/F01/T00 的 `docs/security.md`、krepi/0.1/F01/T06 的 `docs/conventions/` 两份规范），架构页的对应条目改为指向该页的链接（krepi/0.1/F01/T00 为一段概述），其余决策任务不新建文件。这处理了发现 KD-15，该行已从状态页的发现登记删去。
+- 内核形式化契约 `:84`、`:112` 的指向改为 `docs/security.md`。
+- ADR-0020 加一条“后续变更”，写明落点的变化，决策正文不改。
