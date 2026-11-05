@@ -2,6 +2,7 @@
 
 - 日期：2026-11-05（America/Los_Angeles）。
 - 状态：已采纳；规则以本 ADR 为准，D6 合并后对使用者以 krepi `docs/architecture.md` 为准，允许的非确定登记表只在该页维护。
+- 后续变更：2026-11-05 负责人决定把本 ADR 的规则单独写成 krepi 新页 `docs/security.md`，`docs/architecture.md` 留一段指向它的概述（[记录](../../progress/history/krepi/2026-11-05-f01-t00-security-page.md)）。本 ADR 中 D6 的落点，包括状态一条的“以 krepi `docs/architecture.md` 为准”“只在该页维护”与决策 5 的允许的非确定登记表，都读作 krepi `docs/security.md`；新页上的登记条目是三级标题（`### ND-01`），锚点 `#nd-01` 与按编号引用的方式不变。原文保留决策历史，决策内容不变。
 - 依据：负责人 2026-11-05 在会话中采纳 [比较提案](../proposals/krepi-threat-model-integrity.md)（下称提案）决策摘要的全部推荐（Q1–Q10、X1–X7）与第 5 节的随附改动；判据见 [开工记录](../../progress/history/krepi/2026-11-04-f01-t00-start.md)，改动见 [F01 决策记录](../../progress/history/krepi/2026-11-05-f01-decisions.md)。
 - 关系：交付 `krepi/0.1/F01/T00` D3–D5（D6 是 1 个 krepi PR）。补充 [ADR-0019](0019-krepi-layout-tiers-checkpoints.md) 决策 2 的 EL0 可信基名单（决策 9）。
 
