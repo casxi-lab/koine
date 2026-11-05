@@ -226,7 +226,7 @@
 
 ## 待处理事项
 
-- **函数登记表的 Binary64 entry 指针（流程决定 18）。** 第一次审查要求该槽指向 binary64 契约；casxi-cas `docs/conventions/function-registry.md` 仍写 Reserved，由函数登记表的维护者（cas/0.5/F02 线）整合，迁移后指向 `docs/domains/cross-cutting/binary64/contract.md#reproducible-elementary-functions`。契约的 Reproducible elementary functions 一节已陈述该槽的语义，不依赖这一行；建议的一行见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#待处理事项)。
+- **函数登记表的 Binary64 entry 指针（流程决定 18）：已关闭。** 第一次审查要求该槽指向 binary64 契约。casxi-cas `cb679af`（[PR #74](https://github.com/erthoaers/casxi-cas/pull/74)）在函数注册表契约中定义了这一槽，指向 `docs/domains/cross-cutting/binary64/contract.md#reproducible-elementary-functions`；功能域文档第二批迁移把它带到 `docs/domains/cross-cutting/function-registry/contract.md` 的 Enclosure-bearing numerical evaluation 一节。负责人 2026-11-03 的决定 24 以 `cb679af` 为依据关闭本项，见 [CAS-FUNC-001](cas-function-registry.md) 的迁移中的决定。
 - **IF-21。** CAS 的浮点环境需求列在 [CAS 与系统协同设计](../architecture/cas-system-codesign.md#binary64-浮点环境if-21)；System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项并写入 System 任务验收，第 10 项的连接位置为 system/V02/T02。连接定理建立之前，System 一侧的浮点环境是 cas/0.5/V07 的可信项。
 - **双双精度的前提核验（cas/0.5/F06/T04）。** 选定算法时对照其中间量核验完成性阈值，并对照参考的不下溢前提核验乘法误差界的量级条件；不足时作为范围变更收紧（见 [第一次审查与修订](#第一次审查与修订) 末尾须核对的判断点）。
 - **未指派的未闭合依赖。** `Rational::from_float` 的模型与 `Format.reprRat` 的连接，以及 `round_rational` 在 `bits` 位二进有理数上精确（`Format.fromF64Ball_point_of_le` 的前提），版本 2 的证明方案都没有为它们指派任务；后者也不在 CAS-NUM-001 交给 cas/0.5/V04/T02 的 `round_rational` 义务之内。在指派之前，FP-R06 只由测试约束。

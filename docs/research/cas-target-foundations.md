@@ -262,7 +262,6 @@ casxi-cas 的 `docs/domains/` 为每个研究文件建一个域目录，目录�
 | X7 | [稳定值编码](cas-target/x-cross-cutting.md#x7-稳定值编码) | `cross-cutting/stable-encoding/` | `cross-cutting/README.md#stable-encoding` | `interchange/README.md#stable-value-encoding` | [CAS-ENC-001](../proposals/cas-stable-encoding.md) |
 | X8 | [渐近快速算术](cas-target/x-cross-cutting.md#x8-渐近快速算术) | `cross-cutting/fast-arithmetic/` | `cross-cutting/README.md#fast-arithmetic` | `algebra-number-theory/README.md#polynomials-over-general-coefficient-domains` | [CAS-FAST-001](../proposals/cas-fast-arithmetic.md) |
 
-- **尚未建立的组件目录**：系数域、函数注册表与数值求值器的组件目录建立之前，它们的契约仍是 casxi-cas 的 `docs/conventions/coefficient-fields.md`、`docs/conventions/function-registry.md` 与 `docs/conventions/numerical-evaluators.md`。域页面在此期间链接这些页面，锚点不变；`cross-cutting/README.md` 的这三节也只链接契约。组件目录建立时统一改写这些链接。
 - **工程之间的依赖**：横切文档的[八项工程之间的依赖与建议顺序](cas-target/x-cross-cutting.md#八项工程之间的依赖与建议顺序)写进 `cross-cutting/README.md` 各节的 Prerequisites 与该页的 Dependencies，不写顺序。
 
 ## 归档里程碑与功能 ID
@@ -347,7 +346,7 @@ casxi-cas 的 `docs/domains/` 为每个研究文件建一个域目录，目录�
 | 4 | N 与 Q 域的数学内核在 casxi-cas | `finance-dates/README.md#overview`、`graphics-geometry/README.md#overview` | The domain is the mathematical kernel; interaction, rendering and the interface belong to the finance, graphing and geometry applications. |
 | 5 | 角度无量纲 | `units-constants/README.md#conventions` | Angles are dimensionless; the degree is an exact unit. |
 | 6 | 深度边界 | `special-functions/README.md#overview`、`equations/README.md#inequalities-and-quantifier-elimination`、`symbolic-calculus/README.md#indefinite-integration`、`differential-equations/README.md#higher-order-linear-equations` | 写出限定的方法族与“未判定”状态；首次交付的具体深度只写在本仓库的任务中 |
-| 7 | 割线上取逆时针连续的值 | `functions/README.md#conventions` | Values on a branch cut are counterclockwise-continuous；规则在函数注册表契约的 The six items（`docs/conventions/function-registry.md#the-six-items`，组件目录建立后为 `cross-cutting/function-registry/contract.md#the-six-items`） |
+| 7 | 割线上取逆时针连续的值 | `functions/README.md#conventions` | Values on a branch cut are counterclockwise-continuous；规则在函数注册表契约的 The six items（`cross-cutting/function-registry/contract.md#the-six-items`） |
 | 8 | 长期按月的金融计算走带包络的数值 | `finance-dates/README.md#conventions` | Long monthly computations use enclosed numerics with verified rounding; the default limits are not raised for them, and inputs within the limits still get exact results. |
 | 9 | 常数集的默认版次 | `units-constants/README.md#constant-library` | Without a pinned edition the library default is used and echoed in the result；文档保存版次属于 Casxi 系统的文档模型 |
 | 10 | 声明的重复上限是结果状态 | `simplification/README.md#conventions`、`language-workflow/README.md#conventions` | 达到声明的上限是结果状态，请求预算耗尽是错误；链接 `docs/conventions/public-api.md#errors-and-result-states` |
