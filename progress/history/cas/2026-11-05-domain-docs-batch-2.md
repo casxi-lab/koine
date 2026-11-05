@@ -5,17 +5,17 @@
 ## 范围
 
 - casxi-cas 第一个 PR：工作树 `worktrees/casxi-cas/domains-batch2`，分支 `docs/domains-batch2`，自 `main@9e4f430`（树 `e8e961e`，与步骤 0 的投影基准 `954a343` 同树），先后变基到 `main@773f877`（PR #71）、`main@29226d1`（PR #72）、`main@e367628`（PR #73）与 `main@bc5e9de`（PR #74），每次变基前的顶端保留为本地分支（`docs/domains-batch2-f4323f3`、`-0a34058`、`-e20f245`、`-f3c1e33`，清理后只留最后一个）；28 个提交，顶端 `a871916`，经 [PR #75](https://github.com/erthoaers/casxi-cas/pull/75) 以合并提交 `26b9eb2` 进入 `main`（2026-11-04T06:45:21Z，父提交 `bc5e9de` 与 `a871916`，树与检查过的 `a871916` 相同）。
-- casxi-cas 第二个 PR：同一工作树中的分支 `docs/domains-batch2-proofs`，自 `main@26b9eb2`。各单元在 `artifacts/casxi-cas/scratch/D6-units/<单元>` 的临时工作树中写成（分支 `d6u/<单元>`），分三次拣选集成（集成后的顶端依次为 `f1e34cd`、`4465ea4`、`1e8a842`），之后变基到 `main@813b296`（PR #76，检查加速的修复栈，与本线没有共同的文件）并并入集成审查要求的修改；评审与完整检查所在的头部为 `383712c`（树 `455ef5a`），9 个提交；经 PR `__PR2__` 以合并提交 `__MERGE2__` 进入 `main`（`__MERGE2_FACTS__`）。
+- casxi-cas 第二个 PR：同一工作树中的分支 `docs/domains-batch2-proofs`，自 `main@26b9eb2`。各单元在 `artifacts/casxi-cas/scratch/D6-units/<单元>` 的临时工作树中写成（分支 `d6u/<单元>`），分三次拣选集成（集成后的顶端依次为 `f1e34cd`、`4465ea4`、`1e8a842`），之后变基到 `main@813b296`（PR #76，检查加速的修复栈，与本线没有共同的文件）并并入集成审查要求的修改；评审与完整检查所在的头部为 `383712c`（树 `455ef5a`），9 个提交；经 [PR #77](https://github.com/erthoaers/casxi-cas/pull/77) 以合并提交 `e7ffc72` 进入 `main`（2026-11-05T18:37:32Z，父提交 `813b296` 与 `383712c`，树与检查过的 `383712c` 相同）。
 - 本仓库：工作树 `worktrees/casxi-build/domains-batch-2`，分支 `docs/cas-domains-batch-2`，自 `main@0581d0f`；B1–B5 在 `artifacts/casxi-cas/scratch/D6-build-units/` 的临时工作树中写成（分支 `d6b/B1`–`d6b/B5`），集成后变基到 `main@e222680`（变基前的顶端保留为本地分支 `docs/cas-domains-batch-2-f3c8e9b`，集成审查之后改写前的顶端保留为 `docs/cas-domains-batch-2-8321ef1`）。
 - 方式：按方案修订版 3 由作者代理分单元编写，审查者不参与所审单元的编写，修改由另一代理按意见进行，再由独立复核者复核，直到接受；纯移动、改写与新写分开提交，改写提交的句子映射逐条可重放。重任务经项目组 `artifacts/casxi-cas/locks/heavy.sh` 限流，完整检查用 `--front --need 2` 并设 `CASXI_CAS_FORMAL_CACHE`，不复用。方案、负责人决定的原文、检查点 K1 的简报、各单元与各轮审查的原始报告、映射与核验脚本都在本机项目组目录，不入库：方案 `artifacts/casxi-cas/scratch/D6-plan/PLAN-v3.md`，负责人决定 `artifacts/casxi-cas/handoff/2026-10-27-wave7/owner-decisions-2026-10-28.md`，K1 简报与各报告在 `artifacts/casxi-cas/handoff/2026-11-01-domains-batch2/`（第二个 PR 与本仓库各单元的在其 `next-pr/` 下，映射在其 `maps/` 下），进度在同一目录的 `STATUS.md`，脚本在 `artifacts/casxi-cas/scratch/D6-batch2/bin/`。
 
 ## 负责人的决定
 
-决定 1–7 与 14–19 属于第七批的其他线，见 [第七批记录](2026-10-27-wave-seven.md#负责人的决定)；本批依据的决定 5 与检查点 K1 的决定 20 也记在那里（[2026-10-29 至 2026-10-31 的其余决定](2026-10-27-wave-seven.md#2026-10-29-至-2026-10-31-的其余决定) 与 [2026-11-01 的决定](2026-10-27-wave-seven.md#2026-11-01-的决定)）。下面是第七批记录没有复述的决定 8–13 与 21–24，编号与原文件相同，时间为 America/Los_Angeles。
+决定 1–4、6、7 与 14–19 属于第七批的其他线，见 [第七批记录](2026-10-27-wave-seven.md#负责人的决定)；本批依据的决定 5 与检查点 K1 的决定 20 也记在那里（[2026-10-29 至 2026-10-31 的其余决定](2026-10-27-wave-seven.md#2026-10-29-至-2026-10-31-的其余决定) 与 [2026-11-01 的决定](2026-10-27-wave-seven.md#2026-11-01-的决定)）。下面是第七批记录没有复述的决定 8–13 与 21–24，编号与原文件相同，时间为 America/Los_Angeles。
 
 2026-10-29 约 18:00，对线 6 方案的待答问题：
 
-8. 三份契约 Specification correspondence 一节中的证明目标内容（`Casxi.Proofs` 的定理表、变异表、验证集合之外的槽）拆到 `proof.md`，不随整节留在 `specification.md`。
+8. 三份契约 Specification correspondence 一节中的证明目标内容（`Casxi.Proofs` 的定理表、变异表、验证集之外的槽）拆到 `proof.md`，不随整节留在 `specification.md`。
    - 执行：整块的目标内容以纯移动移到 `proof.md`（casxi-cas `97b17f6`、`43f32ca`、`339470c`），混合块按句、必要时按从句拆开（`c615e58`、`6aaf1a0`、`b019059`）；每块的归类与理由先由步骤 0 的归类表列出，经两路独立核对。
 9. 三份契约这次一并重排为 `contract.md` 的结构规则（含测试义务一节、Extraction 改为 Extractability 等），同步改源码注释、`targets.json` 说明与相关链接。
    - 执行：先按最终的次序与标题层级逐字节重排（`55d451b`、`c0af1c2`、`2856dc6`），再改标题，新增函数注册表的 Terms 与函数注册表、数值求值器的 Testing obligations，改引言，并逐处改写点名旧标题的链接文字、标签与注释（`52ba7c6`、`7a6e5e9`、`a51e9c9`）。
@@ -87,16 +87,16 @@
 ### 第二个 PR
 
 - 单元审查：C7e、A3-FR 与 A3-NE 由 L2b 逐项核对提案原文与 `proof.md` 的对应及 B5 清单的落点，由 L3 核对链接与规则（C7e 与 A3-FR 各三轮，A3-NE 两轮）；R4a、R4b 与 R4c 由 L4 逐行签字（82、24 与 13 行，每行是删去的句子、去处的引文、类别与缺失的词项），另有 L3（R4a 与 R4b 各三轮，R4c 两轮）；E1（L2 与 L3 各一轮）、S2（L2 与 L3 各两轮）与 X1（代码与 L3 各一轮）。每个单元最后一轮都接受，只留细项。
-- 集成：三次拣选的每个补丁都与其被接受的单元提交相同。集成审查 L7 第一轮（头部 `1e8a842`）不接受：`main` 已前进到 `813b296`（阻塞）；另有五项应改：FLD-R01 与 FLD-R12 的 Proof path 没有点名 `prime-field` 的义务，第一批两处 Dependencies 链接所指不对，两个提交的信息，全局映射不在 `maps/` 下，以及本仓库 CAS-FIELD-001 中两个计划变异的归属。修改轮变基到 `813b296`，改前三项（文件改动共 3 个文件，+10 −3）并补上全局映射；L7 第二、三轮在 `383712c` 上接受，只剩本仓库一侧的那一项（见下文“计划变异归属的两处偏离”）。三轮验收运行中，实质性的判据都在头部成立；标为阻塞的四项是验收命令按两个 PR 的拆分或冻结工具的已知限度写成，由 L7 认可的四条重述代替（见下文“PR 正文的四条重述”）。
+- 集成：三次拣选的每个补丁都与其被接受的单元提交相同。集成审查 L7 第一轮（头部 `1e8a842`）不接受：`main` 已前进到 `813b296`（阻塞）；另有五项应改：FLD-R01 与 FLD-R12 的 Proof path 没有点名 `prime-field` 的义务，第一批两处 Dependencies 链接所指不对，两个提交的信息，全局映射不在 `maps/` 下，以及本仓库 CAS-FIELD-001 中两个计划变异的归属。修改轮变基到 `813b296`，改前三项（文件改动共 3 个文件，+10 −3）并补上全局映射；L7 第二、三轮在 `383712c` 上接受，只剩本仓库一侧的那一项（见下文“计划变异归属的两处偏离”）。后两轮验收运行（`383712c`）中，实质性的判据都在头部成立；标为阻塞的四项是验收命令按两个 PR 的拆分或冻结工具的已知限度写成，由 L7 认可的四条重述代替（见下文“PR 正文的四条重述”）；第一轮（`1e8a842`）的四项阻塞中三项属同一类，另一项是 `main` 已前进，由变基解决。
 - 检查（头部 `383712c`）：`heavy.sh --short cargo test --locked -p xtask` 405 项通过；`cargo xtask docs check` 通过（50 份功能文档、19 个域、9 个组件；D9、D9b 与 D10 在其中运行，26 个规格模块与 20 个目标各恰被认领一次）；`cargo xtask formal check` 为 METADATA_ONLY；`git diff --check` 与 `cargo fmt --check` 干净；旧路径、提案 ID、规划编号、占位与新增汉字的搜索都为 0；三份契约的全局句子映射由 `bc5e9de` 合成到头部，2849 个基准单元各有一个去处，只有列明的 3 处上下文副本。
-- 完整检查：合并前在头部 `383712c` 上运行 `heavy.sh --front --need 2 cargo xtask check --slow`（设 `CASXI_CAS_FORMAL_CACHE`，不复用）：检查摘要 `__CHECK2_SUMMARY__`，门运行 `__CHECK2_GATE__`，收据 SHA-256 `__CHECK2_RECEIPT__`，结果库 `__CHECK2_CACHE__`；影子比对 `__CHECK2_SHADOW__`。
+- 完整检查：合并前在头部 `383712c` 上运行 `heavy.sh --front --need 2 cargo xtask check --slow`（设 `CASXI_CAS_FORMAL_CACHE`，不复用）：检查摘要为该工作树的 `artifacts/validation/20261105T164240Z/summary.json`（SHA-256 `d750c4e740c22ace518d29d0d61ad360cacb8d21b9441b1237156a4e0635c40e`，schema 2，十二步都通过，头部 `383712c`，`dirty` 为 false）；门运行 `20261105T164245Z`，fresh，`REQUIRED_TARGETS_VERIFIED`，`jobs` 2，20 个目标，418 个变异全部被拒绝，资格回归 112 例 QUALIFIED，收据 SHA-256 `3d0b83eaaef4ec22264c9f612ba4be2576807e33048b06e7fde2843cfc0412b6`，`formal receipt` 为 CURRENT (fresh)，收据所列的 722 个输入文件与合并提交 `e7ffc72` 中的逐个相同；结果库 `formal cache: 22 published, 0 held already, 0 withheld`；影子比对没有可比较的条目（影子计数都是 0）：`cache.shadow` 的 compared、agreed、base_rounds 与 mutants，`guard_shadow` 与 `line_shadow` 的 eligible 与 equal，`m1_shadow` 的 compared 与 equal 都为 0。原因是结果库中没有与这次同键的条目：PR #76 的检查（`00240ea`）在同一 runner 下发布了 22 个条目，但这次检查的工具路径经 `~/Documents/Repository` 的符号链接写出，那次写作 `/Volumes/Repository`（同一目录），每个键的 `PATH` 与 `RUSTUP_HOME` 分量作为字符串不同，全局键与 22 个单元的键和 pre-key 都与那次不同；E1（`1f559df`）改的 14 个 Lean 文件的文档注释另改变了规格键与 20 个目标中 13 个目标键的 Lean 输入；X1 改的 `xtask/src/domains.rs` 是收据的输入（见下文“文档检查是收据的输入”），不是复用键的输入。修复栈记录的 [影子期](2026-11-05-check-speed-fixes.md#影子期) 把这次检查列为 PR #76 之后下一次计入的检查；它没有增加比较过的变异结论与基础轮。
 
 ### 本仓库
 
 - B1–B3 由 L3（链接与规则）与 L5（记录缩写）审查：`record_keep.py` 核对保留节除列明修改外逐字节不变，审查者核对每个删去的章节都有去处、需求索引与证明目标映射与 casxi-cas 一致；B1 两种视角各三轮，B2 各两轮，B3 各三轮，最后一轮接受。B4 与 B5 的 L3 各一轮接受。
 - 集成与统一：变基到 `main@e222680`，统一三份记录的迁移说明、迁移中的决定、原提案的验收规则与原提案各节的去处，处理各轮细项；L3 与 L5 各两轮，修改轮处理 L5 第一轮的三项应改（CAS-FUNC-001 中改指验收规则的一处、CAS-NUM-001 决定表没有注明 casxi-cas 提交、CAS-FUNC-001 中 `items` 的需求编号）后接受。
-- 集成审查之后：按 L7 留给本仓库的应改项改 CAS-FIELD-001，按 casxi-cas `383712c` 重新核对并对齐三份记录的需求编号（见下文“需求编号的约定”），在三份记录与工作区页中写出第二个 PR 的提交与合并，写状态页与本记录。这一轮由 L5 与事实视角（提交、哈希、计数、路径与决定，对照两个仓库的 Git、原始报告与负责人决定）审查。第一轮两种视角都不接受，共 5 项应改，都在本记录中：没有列出不再合并的分支，CAS-FIELD-001 保留节中的旧路径命中只写了数目，PR #75 的影子比对写成了 `guard_shadow` 的计数，第二个 PR 没有留出合并证据的位置，两句把第二个 PR 尚未写出的正文说成已经写进。修改一轮后，事实视角第二轮接受；L5 第二轮另提出本记录没有写这一轮的审查。`__CHECK2_BUILD_REVIEWS__`。
-- 检查：`.venv/bin/python scripts/check-docs.py` 通过（`cas_records=9`），在本分支的每个提交上都通过；`heavy.sh --short .venv/bin/python scripts/test_cas_records.py` 48 项通过；`git diff --check` 干净；`record_keep.py`（`--old 0581d0f` 与 `--old e222680`）三份记录都为 0 错误，保留节 4、2、4 个，列明修改 4、2、1 处，入站片段链接共 26 个、指向 13 个锚点（方案所写的 15 个与 10 个是 `a46bfa8` 上的数）；`b5cover.py` 在 casxi-cas `383712c` 上核对 32 项都在 `proof.md` 中有去处，没有删去的项；旧路径的搜索（不含 `progress/history`）只命中三份记录的迁移说明（各在 L8）、CAS-FIELD-001 保留节中的 4 行（版本 2 的差异表之后一段 L160、版本 3 的差异表中契约与功能文档一行 L895、版本 3 的决定表中 `begin_division` 一行 L961、版本 4 的差异开头一段 L965）与 `cas-rewrite-engine.md` 变更检查与修订中的用户决定 16–18 一段（L218），都是固定到提交或写明当时的事实。
+- 集成审查之后：按 L7 留给本仓库的应改项改 CAS-FIELD-001，按 casxi-cas `383712c` 重新核对并对齐三份记录的需求编号（见下文“需求编号的约定”），在三份记录与工作区页中写出第二个 PR 的提交与合并，CAS-NUM-001 补上计划变异归属待确认一项，统一 CAS-FUNC-001 的几处形式（目标状态一格、Binary64 一行的位置、未闭合依赖一句的时态），写状态页与本记录。这一轮由 L5 与事实视角（提交、哈希、计数、路径与决定，对照两个仓库的 Git、原始报告与负责人决定）审查。第一轮两种视角都不接受，共 5 项应改，都在本记录中：没有列出不再合并的分支，CAS-FIELD-001 保留节中的旧路径命中只写了数目，PR #75 的影子比对写成了 `guard_shadow` 的计数，第二个 PR 没有留出合并证据的位置，两句把第二个 PR 尚未写出的正文说成已经写进。修改一轮后，事实视角第二轮接受；L5 第二轮另提出本记录没有写这一轮的审查。修改第二轮后，L5 与事实视角第三轮都接受，只留细项，其中可以直接改的随填入第二个 PR 合并与检查结果的提交改正。填入之后，事实视角审查这个提交，L3 核对整个分支相对 `main` 的链接与规则，即方案为状态页、工作区页与历史记录的可达性安排的一轮（B6a 此前经 L3 两轮）。第一轮中事实视角接受，只留细项；L3 不接受，提出 2 项应改：状态页阶段说明中第一批的执行记录链接紧接在“第二批”之后，本条原来写着 L3 这一轮没有单独运行。修改一轮把第一批的链接移回第一批一句的末尾，并按这次审查改写本条；第二轮两种视角都接受，只留细项。
+- 检查：`.venv/bin/python scripts/check-docs.py` 通过（`cas_records=9`），在本分支的每个提交上都通过；`heavy.sh --short .venv/bin/python scripts/test_cas_records.py` 48 项通过；`git diff --check` 干净；`record_keep.py`（`--old 0581d0f` 与 `--old e222680`）三份记录都为 0 错误，保留节 4、2、4 个，列明修改 4、2、1 处，入站片段链接共 26 个、指向 13 个锚点（方案所写的 15 个与 10 个是 `a46bfa8` 上的数）；`b5cover.py` 在 casxi-cas `383712c` 上核对 32 项都在 `proof.md` 中有去处，没有删去的项；旧路径的搜索（不含 `progress/history`）只命中三份记录的迁移说明（各在 L8）、CAS-FIELD-001 保留节中的 4 行（版本 2 的差异表之后一段 L160、版本 3 的差异表中契约与功能文档一行 L895、版本 3 的决定表中 `begin_division` 一行 L961、版本 4 的差异开头一段 L965）与 `cas-rewrite-engine.md` 变更检查与修订中的用户决定 16–18 一段（L218），都属 ADR-0012 所列的例外：三份迁移说明与 CAS-FIELD-001 L965 固定到提交，其余四行在原样保留的版本差异与决定小节中。
 
 ## 执行中的决定
 
@@ -122,8 +122,8 @@
 - 第一批待处理事项 5（默认 C1）：不并入本批，四部分列入本记录的待处理事项。
 - 版本 4 的问题 6 与 7（默认 C2）：方案原按“没有问过、按默认迁移”记录；负责人 2026-10-31 已确认两者（第七批记录中的决定 16、17），CAS-FIELD-001 按“已确认”写入待处理事项。
 - 保留节中指向已删章节的引用（默认 C4）按内容的去处改指，见下文。
-- 检查加速的分支（默认 C5）：与本线没有次序约束，后合并者变基；本线因此先后变基到 PR #71、#72、#73、#74 与 #76 合并后的 `main`。
-- 冻结（决定 5）：步骤 0 起写在协调说明与状态页“下一步”第 1 项，直到线 6 合并；本仓库合并时解除（见“状态”）。冻结期间 `main` 上没有被冻结任务的提交：`9e4f430` 与 `__MERGE2__` 之间合并的是 PR #69–#76 与第二个 PR，分属检查加速、重写、集合值与 binary64 各线和本线。
+- 检查加速的分支（默认 C5）：与本线没有次序约束，后合并者变基；本线先后变基到 PR #71–#74 与 #76 合并后的 `main`，其中 #72 与 #76 是检查加速的分支，其余是 binary64、重写与集合值各线的 PR，本线同样在它们之后变基。
+- 冻结（决定 5）：步骤 0 起写在协调说明与状态页“下一步”第 1 项，直到线 6 全部完成（决定 21），即本仓库合并时解除；状态页解除冻结的改写随这次合并进入 `main`（见“状态”）。冻结期间 casxi-cas `main` 上没有被冻结任务的提交：`9e4f430` 与 `e7ffc72` 之间合并的是 PR #69–#77，分属检查加速、重写、集合值与 binary64 各线和本线；2026-11-05 写本条时 casxi-cas `main` 仍在 `e7ffc72`。
 - 保留节中的英文标题名（D-kept-mentions，K1）：作为当时版本的事实原样保留，名单见下文。本仓库的编辑一律按文本定位（D-casxi-build-base）。地基组件表的覆盖检查作为 A3 的输入（D-B5-checklist）。工作区页加第二批一行，ADR-0012 与文档与测试约定写明 D9、D9b、D10（D-workspace）。线 3 在线 6 之前合并（D-G3，随第二列车满足）。
 
 ### 指代改写（用户决定 35）
@@ -160,11 +160,11 @@
 
 ### 需求编号的约定
 
-三份记录证明目标映射中目标与义务各行的需求编号，按 casxi-cas `383712c` 的 `proof.md` 目标表与各目标义务表的 Requirements 一栏对齐，并在各映射的引言写明一次这一约定。CAS-FIELD-001 原按 `26b9eb2` 时 `requirements.md` 的 Proof path 只写了部分编号，与 `proof.md` 有 2 个目标行、23 项义务不同；对齐后为 0，需求索引的 FLD-R01 与 FLD-R12 两行补上 `prime-field`（C7e 在 `requirements.md` 中补的两处）。CAS-NUM-001 的 `series-summation` 一行写出计划扩展的 NUM-R12–R17；CAS-FUNC-001 在此前的统一中已与 `proof.md` 一致。逐行比较的脚本与结果在本机 `artifacts/casxi-cas/scratch/B7-draft/`（`bin/idhand.py`、`out/idhand-*.txt`）。
+三份记录证明目标映射中目标与义务各行的需求编号，按 casxi-cas `383712c` 的 `proof.md` 目标表与各目标义务表的 Requirements 一栏对齐，并在各映射的引言写明一次这一约定。CAS-FIELD-001 原按 `26b9eb2` 时 `requirements.md` 的 Proof path 只写了部分编号，与 `proof.md` 有 2 个目标行、23 项义务不同；对齐后为 0，需求索引的 FLD-R01 与 FLD-R12 两行补上 `prime-field`（C7e 在 `requirements.md` 中补的两处）。CAS-NUM-001 的 `series-summation` 一行写出计划扩展的 NUM-R12–R17；CAS-FUNC-001 在此前的统一中已与 `proof.md` 一致。CAS-NUM-001 中上下文预算的目标 `result-states` 的义务 `numerical-evaluation` 一行例外：上下文预算的 `proof.md` 给它 CTX-R09，记录按本组件 `requirements.md` 中 NUM-R07 与 NUM-R08 的 Proof path 列出这两项，其映射的引言写明这一例外。合并提交 `e7ffc72` 与 `383712c` 同树，三份记录引言所说的“按合并提交核对”即这次比较。逐行比较的脚本与结果在本机 `artifacts/casxi-cas/scratch/B7-draft/`（`bin/idhand.py`、`out/idhand-*.txt`）。
 
 ### 计划变异归属的两处偏离
 
-- 系数域：确认的名单（决定 20）把计划变异 `partial-map-outside-zero` 与 `partial-map-outside-error` 记在 cas/0.5/V02/T02 名下，不点名目标。两者改的是 `src/linear_algebra/algebraic_matrix/maps.rs` 的部分映射对象 `Narrowing` 与 `RationalValues`，计划行 cas/0.5/V02/T05 列出这两个对象的提取与精化，casxi-cas `proof.md` 也把它们归入计划目标 `algebraic-numbers`；因此 ID 不变，归属改为 `algebraic-numbers` 中这两个映射对象的精化，承担任务为 cas/0.5/V02/T05。集成审查（L7 三轮）提出这一项；CAS-FIELD-001 的证明目标映射与迁移中的决定按此改写。
+- 系数域：确认的名单（决定 20）把计划变异 `partial-map-outside-zero` 与 `partial-map-outside-error` 记在 cas/0.5/V02/T02 名下，不点名目标。两者改的是 `src/linear_algebra/algebraic_matrix/maps.rs` 的部分映射对象 `Narrowing` 与 `RationalValues`，计划行 cas/0.5/V02/T05 列出这两个对象的提取与精化，casxi-cas `proof.md` 也把它们归入计划目标 `algebraic-numbers`；因此 ID 不变，归属改为 `algebraic-numbers` 中这两个映射对象的精化，承担任务为 cas/0.5/V02/T05。这一项由 C7e 的单元审查（L2b 第二轮）提出并转给集成审查与本仓库，集成审查第一轮列为应改项，第二、三轮保留；CAS-FIELD-001 的证明目标映射与迁移中的决定按此改写。
 - 数值求值器：确认的名单把 `insufficient-precision-as-error`、`negative-tolerance-accepted` 与 `guard-sequence-not-increasing` 归入 `series-summation`，但它们所改的评估、`Precision::with_tolerances` 与保护位循环不由该目标提取；ID 不变，归属改为所改代码的精化，承担任务仍是 cas/0.5/V04/T02（CAS-NUM-001 的迁移中的决定）。
 
 两处都是执行中的决定，尚未经负责人确认，见“待处理事项”。
@@ -175,7 +175,7 @@
 
 ### PR 正文的四条重述
 
-验收中四条命令按写法不能通过，原因是线 6 拆成两个 PR 或冻结工具的已知限度，不是头部的缺陷；L7 认可下面四条重述，并要求第二个 PR 的正文照写：
+验收中四条命令按写法不能通过，原因是线 6 拆成两个 PR 或冻结工具的已知限度，不是头部的缺陷；L7 认可下面四条重述，并要求第二个 PR 的正文照写；PR #77 的正文写了这四条的结论（第 3 条没有写整条线一次运行的两点，第 4 条没有写 `maptable.py` 的报告）：
 
 1. `git diff -M30% --name-status bc5e9de...H` 恰显示三份契约的改名（R048、R062、R066），`git log --follow` 能追到每份契约迁移前的历史；对 `origin/main` 这个 PR 没有改名，因为 PR #75 已合并它们。
 2. 整行的可达证据是 37 个提交逐个运行的 `reach.py` 链，列明的例外为 P3a、P3d、P3e 的所指移动，R1a 中 `univariate.rs:24` 的窗口，R1b 与 R3b 手工核对的所指行，E1 的两处只改链接，以及 X1 在 `binary64/specification.md` L548–L550 的交叉配对。
@@ -186,7 +186,7 @@
 
 - 地基组件表（B5）：V02–V04 三行的 32 项首要定理与主要提取风险都在 casxi-cas `proof.md` 中有去处（在各单元提交与 `383712c` 上核对），没有删去的项，三行改为指向各组件的 `proof.md`。方案所列行号之外另改三处：ADR-0012 “检查”一条加记录检查的收紧，地基组件表的表头去掉“现有路径或待建”，表后“地基组件的多项首要定理”一句；表前说明改写时删去关于已验证路径、“待建”与 cas/0.5/F00 签名变化的句子。入口一栏不是清单项：系数域的五个入口路径（`polynomial/algorithms.rs`、`number_field/polynomial.rs`、`multivariate/groebner.rs`、`linear_algebra/matrix/elimination.rs`、`linear_algebra/algebraic_matrix.rs`）在 `proof.md` 的 Targets 中只由 “with their modules” 与线性代数的消元整体覆盖。
 - ADR-0012 的“检查”一条与 [CAS 文档与测试约定](../../../docs/governance/cas-documentation-and-testing.md) 文档校验一段对 D9、D9b 与 D10 的描述写在 X1 之前；X1 写出之后对照其实现核对，范围一致（实现另不读隐藏目录与 `xtask/`），不必改。
-- 集成审查的其余细项，L7 的处置是：`targets.json` 中 `function-registry` 的说明不改（它列的是没有规格形式的标签，binary64 槽另由 `binary64-elementary` 证明）；R4 各视角接受时留下的八条细项留给以后的文字整理（待处理事项 7）。L7 要求第二个 PR 的正文写明这两项处置。映射的形式差别写进变基配方（待处理事项 9）。
+- 集成审查的其余细项，L7 的处置是：`targets.json` 中 `function-registry` 的说明不改（它列的是没有规格形式的标签，binary64 槽另由 `binary64-elementary` 证明）；R4 各视角接受时留下的八条细项（L7 的列法，四份报告中共九项）留给以后的文字整理（待处理事项 7）。L7 要求第二个 PR 的正文写明这两项处置；PR #77 的正文没有写，两项处置以本记录为准。映射的形式差别写进变基配方（待处理事项 9）。
 - 第二个 PR 的分支变基到 `813b296` 时，各单元提交的哈希由 `e3f5c46`–`1e8a842` 变为 `75598bf`–`383712c`；本仓库的记录只引用变基之后的提交。
 - 不再合并的分支（方案修订版 1 与 2 的门 G4 列出，不删除），2026-11-05 的现状：casxi-cas 的 `docs/feature-documents`（`1e22085`）与 `docs/feature-final`（`bb87849`）仍未合并，树中没有三份旧契约，也没有指向旧路径的文字；`verify/registry-items` 已不存在；`verify/legacy-tools` 只剩远端分支 `origin/verify/legacy-tools`（`245d8b0`），它已是 `main` 的祖先，顶端仍有三份旧契约；各线变基前保留的 `*-<哈希>` 备份分支同样不再合并；本仓库的 `docs/cas-foundation-progress`（`8f4035d`）仍未合并，它的改动不含旧路径。另有两条未合并、树中仍有三份旧契约的 casxi-cas 分支 `verify/rewrite-proof-train` 与 `verify/rewrite-selection-refinement`（都在 `8bb1790`，基于 `773f877`）：它们的改动不涉及旧路径，但与本线共有 5 个文件（重写组件的 `proof.md` 与 `specification.md`、`functions.md`、`docs/formal-verification.md` 与 `targets.json`），要继续时按变基配方处理（待处理事项 9）。本仓库另有三条未合并分支（`docs/shared-group-stop-followup`、`docs/system-rp1-bundle-correction` 与 `origin/docs/system-task-scoping`）的树中有旧路径，都来自它们的基线，它们自己的改动不含旧路径。这些分支再合并或变基时若带回旧路径，casxi-cas 的 `cargo xtask docs check` 拒绝指向不存在文件的链接，D9b 拒绝注释与 `targets.json` 说明中不存在的 `docs/...md` 路径；本仓库的记录检查拒绝把三份记录恢复为完整提案。
 
@@ -198,14 +198,14 @@
 4. 系数域常数映射 `MultiPolynomial::constant` 与多元有理函数 `MultiRationalFunction` 的精化尚无目标名，由 cas/0.5/V02/T02 登记时提出或由负责人决定（CAS-FIELD-001 待处理事项）；契约规则节中叙述证明目标的三句是否移到 `proof.md`，在下一次修订该组件的文档时决定（同上）。数值求值器与函数注册表的契约没有留下这类句子。
 5. binary64 组件：`binary64/proof.md` L454–L456 仍把 `complete-byte-slot-dispatch`、`complete-unary-dispatch` 与 `dispatch-result-effects` 记为 “candidate; fresh kernel pending”，而 PR #75 的新鲜收据已验证 `complete-byte-slot-dispatch`；由该组件的维护者按收据改写，不在线 6 的范围内。
 6. 集成审查转来的 casxi-cas 后续，都没有任务承担：(1) 函数注册表 `contract.md` L358–L359、`proof.md` L127、`Proofs/FunctionRegistry/Items.lean` 与 `builder/migration.rs` 中过时的 `Builder::point_value`、`Builder::remove_periods`，它们现在是 `builder/call.rs` 的自由函数与 Probe 方法，`formal check` 报 legacy function no longer present；(2) 第一批 `collections/contract.md` L22、L83、L351 的链接文字仍是 “specification correspondence”，验收运行中 `verify_refs.py` 的 R-FORBIDDEN 命中就是这三处；(3) S2 之后“that has a (component) directory”的限定语已不排除任何组件，出现在 `docs/conventions/documentation.md` L7–L8 与 L177–L178、`AGENTS.md` L8 与 L14、`CONTRIBUTING.md` L70–L72、`README.md` L105 六处，删去或保留为“有自己文档的组件”的定义；(4) `docs/formal-verification.md` 的 Specifications 一节没有写 D10 的认领规则；(5) D9b 只读单行的根相对路径，`src/numerical/binary64/primitive.rs:19` lint 理由字符串中的文档路径不读；(6) Lean 模块文档点名功能文档的写法不一致。
-7. 第二个 PR 的已知细项：R4 各视角接受时留下的八条，首先是 `EE:865:4` 中精度检查的一半只由定理 `from_bounds_eq` 与 `storage_cost_eq` 陈述、`proof.md` 正文没有写；改 `proof.md` 或功能文档须重新经 L4。
-8. 本仓库的形式细项（统一之后两轮审查的细项，没有改）：只有 CAS-FIELD-001 的版本行为两个 PR 标注“（契约、需求与规格设计）”“（证明路径）”；CAS-FUNC-001 需求索引的引言缺模板句；CAS-FUNC-001“原提案的验收规则”一段把“末尾核定”写作“末尾的‘次序’一段核定”，不是逐字；CAS-FLOAT-001 Binary64 一项的关闭句只链接文件；B4、B5 的提交信息引用方案的标签（“默认 Q7”“默认 Q3”“B4 的收紧”），其含义见本记录“执行中的决定”。
+7. 第二个 PR 的已知细项：R4 各视角接受时留下的八条（四份报告中共九项），首先是 `EE:865:4` 中精度检查的一半只由定理 `from_bounds_eq` 与 `storage_cost_eq` 陈述、`proof.md` 正文没有写；改 `proof.md` 或功能文档须重新经 L4。
+8. 本仓库的形式细项（统一之后两轮审查的细项，没有改）：只有 CAS-FIELD-001 的版本行为两个 PR 标注“（契约、需求与规格设计）”“（证明路径）”；CAS-FUNC-001 需求索引的引言缺模板句；CAS-FUNC-001“原提案的验收规则”一段把“末尾核定”写作“末尾的‘次序’一段核定”，不是逐字；CAS-FLOAT-001 Binary64 一项的关闭句只链接文件；CAS-FUNC-001 原提案各节的去处一段把现状句写在验收指针之后，CAS-NUM-001 写在“原提案各节的去处”之前；CAS-FUNC-001 的迁移中的决定没有 `zero-pow-neg-one-value` 与 `log-cut-larger` 的计划名一行（两者在其待处理事项中）；三份证明目标映射的引言写法不同，CAS-FUNC-001 的引言没有写计数所按的提交与检查点 K1 的确认；CAS-NUM-001 的 15 个义务行状态只写“已登记”（第一批 CAS-CTX-001 也这样写）；B4、B5 的提交信息引用方案的标签（“默认 Q7”“默认 Q3”“B4 的收紧”），其含义见本记录“执行中的决定”。
 9. 变基配方与新路径的交接（方案第 26 步，尚未做）：`artifacts/casxi-cas/scratch/D6-batch2/REBASE.md` 与 `maps/` 交给其他会话；映射的形式差别（`commit` 键的含义、“added”的写法、`maps/R4b.json` 没有内置排除项、PR #75 各提交的映射以 `rebase-bc5e9de/maps/` 为准）写进配方。F04–F06 的会话（cas/0.5/F04/T02、cas/0.5/F05/T02、cas/0.5/F06/T02）要知道：三份契约的路径为 `docs/domains/cross-cutting/<组件>/contract.md`，旧路径已不存在；新目标或新规格模块要由所属组件的 front matter 认领（D10），否则文档检查拒绝；仍在改旧契约或与本线共有文件的分支（见上文“其他”中关于分支的一条）按配方处理。
-10. 工具目录的写入：检查加速修复栈的第一次完整检查因共用工具目录 `formal-tools/20261014T120000Z` 中 `aeneas-source/.git/index` 的修改时间在 03:18:10Z（UTC）被改而失败，来源不明；后续由检查加速会话列出、负责人决定是否把工具目录设为只读，见 [修复栈记录](2026-11-05-check-speed-fixes.md)。
-11. 清理：本线的工作树（`casxi-cas/domains-batch2`、`casxi-build/domains-batch-2`）、`d6u/*` 与 `d6b/*` 分支、备份分支 `docs/domains-batch2-f3c1e33`、`docs/cas-domains-batch-2-f3c8e9b` 与 `docs/cas-domains-batch-2-8321ef1`，以及第二个 PR 的门运行目录，在本仓库合并之后按清理规则列清单、经负责人确认后移除。
+10. 工具目录的写入：检查加速修复栈的第一次完整检查因共用工具目录 `formal-tools/20261014T120000Z` 中 `aeneas-source/.git/index` 的修改时间在 03:18:10Z（UTC）被改而失败，来源不明；把 `formal-tools/` 下的安装设为只读，还是让安装复查忽略 `.git/index` 这类易变的文件，待负责人决定，见修复栈记录的 [后续](2026-11-05-check-speed-fixes.md#后续) 第 4 项。第二个 PR 的完整检查用同一工具目录，安装复查（`installation_check` 为 full）通过。
+11. 清理：本线的工作树（`casxi-cas/domains-batch2`、`casxi-build/domains-batch-2`）、`d6u/*` 与 `d6b/*` 分支、备份分支 `docs/domains-batch2-f3c1e33`、`docs/cas-domains-batch-2-f3c8e9b`、`docs/cas-domains-batch-2-8321ef1` 与 `docs/cas-domains-batch-2-efe7216`，以及第二个 PR 的门运行目录，在本仓库合并之后按清理规则列清单、经负责人确认后移除。
 
 ## 状态
 
-本批不对应计划中的任务。线 6 合并之后，负责人决定 5 的冻结解除：cas/0.5/F01/T06–T08、cas/0.5/V02/T03、cas/0.5/F02/T04–T06 与 cas/0.5/F03/T03–T05 可以开始；cas/0.5/V04/T02 由 BLOCKED 改回 IN PROGRESS，成果与验证结果不变。状态页“下一步”第 1、5 项，里程碑 cas/0.5/F01、F02、V04 三行与三个已结案的 T00 行按此修改（`d3573b1`）；函数注册表 Binary64 槽一项以 `cb679af` 为依据关闭。
+本批不对应计划中的任务。线 6 合并之后，负责人决定 5 的冻结解除：cas/0.5/F01/T06–T08、cas/0.5/V02/T03、cas/0.5/F02/T04–T06 与 cas/0.5/F03/T03–T05 可以开始；cas/0.5/V04/T02 由 BLOCKED 改回 IN PROGRESS，成果与验证结果不变。状态页“下一步”第 1、5 项与里程碑 cas/0.5/F01、F02、V04 三行按此修改，三个已结案的 T00 行只改契约路径（`d3573b1`）；函数注册表 Binary64 槽一项以 `cb679af` 为依据关闭。
 
 未同步 Linear。
