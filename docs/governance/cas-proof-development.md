@@ -15,7 +15,6 @@
 
 - 提案记录保存在 `docs/proposals/`，使用 [CAS 提案记录模板](../../templates/cas-proposal-record.md)，编号前缀为 `CAS-`，后接主题与序号，例如 `CAS-CTX-001`。需求、规格设计、证明路径与契约写在 casxi-cas 的 `docs/domains/<域>/<组件>/`；需求使用组件内的独立 R 编号（如 `RW-R01`），在 `requirements.md` 中定义，记录只做索引。规格版本号只出现在记录中，每个版本绑定 casxi-cas 的合并提交；版本差异按语义、范围、新增、文档分类。
 - 提案关联对应阶段的功能任务（`cas/<阶段>/F..`）与证明任务（`cas/<阶段>/V..`），不把需求编号变成新的里程碑。首个提案为 [CAS-CTX-001：请求预算的证明准入](../proposals/cas-context-budget.md)；各地基组件的提案记录为 [CAS-FIELD-001](../proposals/cas-coefficient-fields.md)（系数域、单项式序与同态）、[CAS-FUNC-001](../proposals/cas-function-registry.md)（函数注册表）、[CAS-NUM-001](../proposals/cas-numerical-evaluation.md)（数值求值框架）、[CAS-REWRITE-001](../proposals/cas-rewrite-engine.md)（重写引擎）、[CAS-COLL-001](../proposals/cas-collections.md)（集合值与受控迭代）、[CAS-FLOAT-001](../proposals/cas-binary64.md)（机器浮点路径）、[CAS-ENC-001](../proposals/cas-stable-encoding.md)（稳定值编码）与 [CAS-FAST-001](../proposals/cas-fast-arithmetic.md)（渐近快速算术）。
-- 过渡：CAS-FIELD-001、CAS-FUNC-001 与 CAS-NUM-001 在 casxi-cas 对应组件目录合并之前仍是完整提案并保持权威，合并后按记录模板收缩。迁移本身不是规格版本。
 - 每个地基组件在实现之前完成对应 V 里程碑的规格任务；阶段计划的任务依赖已经体现这一次序。
 
 ### 证明对象与语义

@@ -56,14 +56,14 @@ CFV 编号只是技术验收门，不承担工作状态；工作按 V 里程碑�
 
 ## 地基组件的证明对象
 
-以下路径均相对 casxi-cas，指当前源码中已核实存在的文件；"待建"表示该入口由对应功能里程碑新增，实际位置在规格与可证明设计任务中确定。表中是证明对象的定位，不是完成声明。cas/0.5/F00 会调整部分签名与参数名，提取前以当时的生产源码为准重新核对入口。已迁移到 casxi-cas `docs/domains/` 的组件只给出证明路径的位置，入口、首要定理与提取风险以该处为准。
+每个地基组件只给出证明路径在 casxi-cas 中的位置（`docs/domains/cross-cutting/<组件>/proof.md`），实际源码入口、首要定理与主要提取风险以该处为准。表中是证明对象的定位，不是完成声明。
 
-| 组件与里程碑 | 实际源码入口（现有路径或"待建"） | 首要定理 | 主要提取风险 |
+| 组件与里程碑 | 实际源码入口 | 首要定理 | 主要提取风险 |
 | --- | --- | --- | --- |
 | 请求预算与接口一致性，cas/0.5/V01（cas/0.5/F00） | 见 casxi-cas `docs/domains/cross-cutting/context-budget/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/context-budget/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/context-budget/proof.md` |
-| 系数域与同态，cas/0.5/V02（cas/0.5/F01） | 现有三份单变量实现：`src/algebra/polynomial.rs` 与 `src/algebra/polynomial/algorithms.rs`（有理数）、`src/algebra/number_field/polynomial.rs`（数域）、`src/algebra/factorization/finite.rs`（`u32` 机器字素域）；多元环 `src/algebra/multivariate.rs` 与 `src/algebra/multivariate/groebner.rs`；消元 `src/linear_algebra/matrix/elimination.rs` 与 `src/linear_algebra/algebraic_matrix.rs`；私有域上下文接口、同态框架、分式域、整数矩阵与微分域塔待建 | 各域运算精化到 Mathlib 结构（有理数域、素数模的 `ZMod`、不可约多项式的 `AdjoinRoot`、分式域）；规范形唯一；判零三值结果可靠；同态保持加法、乘法与单位元；带余除法与 GCD 的结果性质；单项式序（含块消元序）是与乘法相容的良序；多元除法的余数性质 | 泛型与 trait 在生成定义中的形态，以及是否只能得到单态化实例；`BTreeMap` 以自定义 `Ord` 的 `Monomial` 为键；`Arc` 父结构句柄与 `NumberField` 相容性检查中的 `Arc::ptr_eq` 快路径，它跳过的比较改变计费；`u64` 中间量、取模与 `as u32` 截断；素域求逆用 Fermat 小定理，要求调用者保证模数为素数；迭代器适配器与 `expect` |
-| 函数注册表，cas/0.5/V03（cas/0.5/F02） | 现有函数知识分散在 `src/symbolic/functions.rs`（私有枚举 `Function` 的十个变体与调用节点）、`src/symbolic/functions/parser.rs`（十一个函数名）、`src/symbolic/functions/builder.rs`（特殊值与定义域条件）、`src/symbolic/functions/calculus.rs` 与 `src/symbolic/functions/series.rs`；注册表本身待建 | 按标识与名称的查找是全函数且名称唯一；元数检查正确；每条登记事实（特殊值、导数、定义域与割线、恒等式）是关于 Mathlib 定义的已证命题；无法证明的条目列出并排除在已验证集合之外 | 静态记录数组、`&'static str` 名称与字符串比较；记录中的求值器入口若是函数指针，其提取方式须在 cas/0.5/V00 中验证；登记数据须从生产源码得到 Lean 命题，经脚本生成时脚本进入可信边界；Mathlib 全函数的约定值与 CAS 的定义域条件须逐条对齐 |
-| 数值求值框架，cas/0.5/V04（cas/0.5/F03） | `src/numerical/interval.rs`（`RealBall` 与 `ComplexBall`）、`src/numerical/elementary.rs`（现有初等函数内核）、`src/numerical.rs`（舍入方向与精度）、`src/numerical/result.rs`（结果状态）、`src/symbolic/functions/numerical.rs`（保护位自适应循环）；通用级数求和器、超几何、渐近、递推与连分式求值器、二进制分裂与分区调度待建 | 有理端点区间四则与幂的包含性；在调用方给出的项界与尾界前提下，求和器包络包含级数和；重写后的 `exp`、`log`、`atan` 内核结果包含 Mathlib 中的真值；二进制分裂的部分和与逐项求和精确相等；精度不足时返回状态而不是错误包络 | 由迭代上限与 `Context` 计费控制的循环，终止性须由度量或额度给出；全部大有理数运算经外部模型；`i64` 指数运算与 `ToPrimitive` 转换；二进有理数的向外舍入；内核依赖的现有舍入与比较函数属于遗留代码，须随组件纳入证明或登记为未闭合依赖；余项界的实分析证明工作量大 |
+| 系数域与同态，cas/0.5/V02（cas/0.5/F01） | 见 casxi-cas `docs/domains/cross-cutting/coefficient-fields/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/coefficient-fields/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/coefficient-fields/proof.md` |
+| 函数注册表，cas/0.5/V03（cas/0.5/F02） | 见 casxi-cas `docs/domains/cross-cutting/function-registry/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/function-registry/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/function-registry/proof.md` |
+| 数值求值框架，cas/0.5/V04（cas/0.5/F03） | 见 casxi-cas `docs/domains/cross-cutting/numerical-evaluators/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/numerical-evaluators/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/numerical-evaluators/proof.md` |
 | 重写引擎，cas/0.5/V05（cas/0.5/F04） | 见 casxi-cas `docs/domains/cross-cutting/rewriting/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/rewriting/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/rewriting/proof.md` |
 | 集合值与受控迭代，cas/0.5/V06（cas/0.5/F05） | 见 casxi-cas `docs/domains/cross-cutting/collections/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/collections/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/collections/proof.md` |
 | 机器浮点路径，cas/0.5/V07（cas/0.5/F06） | 见 casxi-cas `docs/domains/cross-cutting/binary64/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/binary64/proof.md` | 见 casxi-cas `docs/domains/cross-cutting/binary64/proof.md` |
@@ -72,7 +72,7 @@ CFV 编号只是技术验收门，不承担工作状态；工作按 V 里程碑�
 
 cas/0.5/V10 不对应新的源码入口。它在上述组件的精化闭合之后证明组合：同一 `Context` 贯穿各组件时总额度不超过上限、错误按规格传播、失败不改变输入与环境；各组件之间的前提由真实调用者建立，例如快速算术对域接口的要求、数值求值器对注册表槽位的要求、编码对集合值与父结构规范形的要求。随后审计全部公开定理的传递公理依赖与可信边界清单，并把发布声明与 0.5.0 候选的制品身份绑定。
 
-表中多项首要定理依赖既有函数：数值内核用到的区间舍入与比较、重写右端经过的构造器、解码器调用的受检构造器、快速算术在最终验证中使用的既有精确运算。目标登记逐项列出这些依赖；它们在被证明之前是未闭合义务，不是可信项。
+地基组件的多项首要定理依赖既有函数：数值内核用到的区间舍入与比较、重写右端经过的构造器、解码器调用的受检构造器、快速算术在最终验证中使用的既有精确运算。目标登记逐项列出这些依赖；它们在被证明之前是未闭合义务，不是可信项。
 
 ## 外部依赖与可信边界
 
