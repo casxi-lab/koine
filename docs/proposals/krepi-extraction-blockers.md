@@ -2,7 +2,7 @@
 
 - 性质：`krepi/0.1/F01/T06` D3（原 OD-02）的比较提案，交负责人决定；本文只比较，不作决定。
 - 基线：casxi-build main@`0581d0f`，文中 casxi-build 文件的行号都指这个提交；krepi main@`786f3f4`；legacy 树 `legacy/2026-11-03`（`ec8305c`）；CAS 项目 casxi-cas@`bc5e9de`。
-- 状态：待负责人决定；本提案所在的批 1 合入后，本任务停在 D3 等负责人决定（TS-07 第 8 项）。见 [开工记录][start] 与 [krepi 0.1 状态][status]。
+- 状态与记录：状态以 [krepi 0.1 状态][status] 为准；冻结判据与分母清单见 [开工记录][start]。
 
 ## 决策摘要
 
