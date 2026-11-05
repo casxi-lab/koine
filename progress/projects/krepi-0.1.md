@@ -43,7 +43,7 @@
 | krepi/0.1/F00/T06 | PLANNED | NOT RUN | 队列第 11 位 |
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t07-start.md) |
 | krepi/0.1/F01/T00 | IN PROGRESS | NOT RUN | 批 1（D1、D2 比较提案）已提交，PR 待合并；在 D3 等负责人决定（OD-K12）；见 [开工记录](../history/krepi/2026-11-04-f01-t00-start.md)、[批 1 记录](../history/krepi/2026-11-05-f01-t00-batch1.md) |
-| krepi/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 5 位；无依赖，在活动位，未写开工记录；ADR 选定内核执行模型，`krepi/0.1/F03` 的实现行开工前生效 |
+| krepi/0.1/F01/T01 | IN PROGRESS | NOT RUN | 批 1（D1–D3 比较提案）已提交，PR 待合并；在 D4 等负责人决定（OD-K13）；ADR 选定的执行模型在 `krepi/0.1/F03` 的实现行开工前生效；见 [开工记录](../history/krepi/2026-11-04-f01-t01-start.md)、[批 1 记录](../history/krepi/2026-11-05-f01-t01-batch1.md) |
 | krepi/0.1/F01/T02 | PLANNED | NOT RUN | 队列第 13 位；涉及 OD-K04 |
 | krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 14 位 |
 | krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 81 位；器件参数待 OD-K03 |
@@ -134,7 +134,7 @@
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
 1. `krepi/0.1/F01/T00`（活动，进行中）：批 1（D1、D2）的 casxi-build PR 待合并；在 D3 等负责人决定（OD-K12）；剩余预算 krepi 1 个 PR（D6）。
-2. `krepi/0.1/F01/T01`（活动，未开工）：先写开工记录，本批 D1–D3（比较提案，含内核执行模型）；预算 M，≤2 PR（casxi-build 1 个、krepi 1 个）。
+2. `krepi/0.1/F01/T01`（活动，进行中）：批 1（D1–D3）的 casxi-build PR 待合并；在 D4 等负责人决定（OD-K13）；剩余预算 krepi 1 个 PR（D6）。
 3. `krepi/0.1/F01/T06`（活动，未开工）：先写开工记录，D1、D2 写入 `casxi-lab/krepi`；预算 M，≤2 PR。
 4. `krepi/0.1/F00/T02`（活动位上任一项关闭或停止后进入活动位）：三仓 CI 与分支保护，D1 在托管 runner 上安装并核对 `toolchains.toml` 的 linux-aarch64 一栏，D5 回读 `krepi/0.1/F00/T07` D4 的 Actions 设置；预算 M，≤4 PR。
 5. `krepi/0.1/F00/T03`（其后进入活动位）：QEMU 运行器、串口采集与收据库。
@@ -155,6 +155,7 @@
 | OD-K10 | DR40 的工具版本何时恢复一致：krepi 已单独升级到 Lean ≥4.32.2 与配套 Aeneas，casxi-cas 仍为 Lean 4.31.0。选项：(a) casxi-cas 升级到 krepi 的版本（casxi-cas 的计划变更）；(b) 长期分开固定，改写 DR40 的期望结果 | `krepi/0.1/V00/T00`；触发检查第 8、11 行 | 保持偏离（ADR-0018）：资格用例与结论照常两边对照，触发检查第 8 行只比较门语义，不要求版本一致；须在 0.2 实例化之前决定 |
 | OD-K11 | 拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库。触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)：交付目标全集 0.4「平台 ABI/SDK v1 稳定契约」；第三方移植准备入库；用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB；出现外部的 SDK 消费者或独立的贡献者；OD-K10 的结论为恢复一致且 kalyx 已迁入 | — | 保持单仓（ADR-0019）：内核工作区、`verification/` 与用户态工作区三块，两个工作区各有 `Cargo.lock`，依赖方向由 `cargo xtask check` 检查；任一触发条件成立时登记发现，在最近的阶段边界复核，结论写成新的 ADR；内核与它的规格、证明不拆 |
 | OD-K12 | 威胁模型、信息流边界的确定性规则与完整性策略（装载、exec、包、更新）的选择，DR23 两条边界的处置，以及提案 §5 列出的范围问题；比较与推荐见 [提案](../../docs/proposals/krepi-threat-model-integrity.md) 的决策摘要 | `krepi/0.1/F01/T00` D3–D5 | 批 1 合入后在 D3 停住，不调查其他候选；以 `krepi/0.1/F01/T00` 为依赖的 5 个契约任务（`krepi/0.1/F02/T04`、`krepi/0.1/F03/T07`、`krepi/0.1/F03/T08`、`krepi/0.1/F03/T09`、`krepi/0.1/F04/T08`）按 TS-06 不开工 |
+| OD-K13 | 内核对象模型（存储与事务方式、身份与代次）、内核执行模型、状态分类规则、ABI 版本政策与 VM 对象模型的选择；比较与推荐见 [提案](../../docs/proposals/krepi-object-abi-vm-execution.md) 的决策摘要 | `krepi/0.1/F01/T01` D4–D5 | 批 1 合入后在 D4 停住，不调查其他候选；以 `krepi/0.1/F01/T01` 为依赖的 8 个任务（见开工记录）按 TS-06 不开工 |
 
 ## 发现登记
 
@@ -167,3 +168,5 @@
 | KD-03 | 2026-11-04 | F01 节导言（`plans/krepi-0.1.md:238`）把 DR23 归给 `krepi/0.1/F01/T00` 与 `krepi/0.1/F01/T03`，`krepi/0.1/F01/T03` 的任务行（:246）没有点名 DR23 | `krepi/0.1/F01/T03` 开工记录 |
 | KD-04 | 2026-11-04 | krepi `docs/architecture.md:65–66` 写固件把设备树放在 `0x200000`，与 DR08 的更正（`plans/krepi-target-scope.md:147`：DTB 地址由固件经寄存器传入）矛盾 | `krepi/0.1/F02/T02` |
 | KD-05 | 2026-11-04 | krepi `docs/formal-verification.md:221–234` 写 `legacy.json` 列出未证函数；计划写 `legacy.json` 按设计为空，未证生产函数登记在 `open.json`（[krepi 交付计划](../../plans/krepi.md#形式化验证的组织)，DR37） | `krepi/0.1/V00/T00` |
+| KD-06 | 2026-11-04 | 目标全集“架构决策在 0.1”（`plans/krepi-target-scope.md:361`）写 VM 模型、futex 身份与上调语义在 `krepi/0.1/F01` 决定，但 futex 身份与上调语义不在任何 F01 任务行中；`krepi/0.1/F01/T01` 开工时发现 | 负责人决定：归入某个 F01 任务（计划变更）或改写该句 |
+| KD-07 | 2026-11-04 | `krepi/0.1/F03/T09` D1（`plans/krepi-0.1.md:279`）把“内核栈与阻塞调用的表示”放进 memory 域的 address-space 契约，krepi `docs/domains/README.md:22–23` 的 memory 域范围不含内核栈与执行模型 | `krepi/0.1/F03/T09` 开工记录 |
