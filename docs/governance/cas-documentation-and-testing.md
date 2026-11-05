@@ -14,7 +14,7 @@
 
 ### 一个功能一份文档
 
-功能是可以独立说明、调用和验收的一组能力，例如"单变量多项式分解""稀疏迭代求解""请求预算"。每个功能恰好一份文档，位于 `docs/features/<area>/<feature>.md`；`area` 取少量稳定的大类，清单为 `core`、`symbolic`、`algebra`、`equations`、`linear-algebra`、`numerics`、`nonlinear`、`environment`、`interface`，以 casxi-cas 的 `docs/conventions/documentation.md` 为准，新增大类时同步修改该清单。架构、约定和跨功能的语义说明放在 `docs/architecture/` 与 `docs/conventions/`，不算功能文档。地基组件的契约位于 `docs/domains/cross-cutting/<组件>/contract.md`；`docs/conventions/` 只保留全仓约定（`documentation.md`、`public-api.md`、`testing.md`），系数域、函数注册表与数值求值器三份契约在第二批迁移之前仍在该目录。
+功能是可以独立说明、调用和验收的一组能力，例如"单变量多项式分解""稀疏迭代求解""请求预算"。每个功能恰好一份文档，位于 `docs/features/<area>/<feature>.md`；`area` 取少量稳定的大类，清单为 `core`、`symbolic`、`algebra`、`equations`、`linear-algebra`、`numerics`、`nonlinear`、`environment`、`interface`，以 casxi-cas 的 `docs/conventions/documentation.md` 为准，新增大类时同步修改该清单。架构、约定和跨功能的语义说明放在 `docs/architecture/` 与 `docs/conventions/`，不算功能文档。地基组件的契约位于 `docs/domains/cross-cutting/<组件>/contract.md`；`docs/conventions/` 只保留全仓约定（`documentation.md`、`public-api.md`、`testing.md`）。
 
 每份功能文档有稳定的功能 ID，形式为 `cas.<area>.<feature>`，全小写，用连字符分词。ID 一经发布不改不复用；功能拆分或合并时保留旧 ID 作为别名并写明去向。
 
@@ -74,7 +74,7 @@
 
 ### 文档校验
 
-`cargo xtask docs check` 是文档的唯一检查入口，并纳入总检查。它至少验证：元数据字段齐全且合法；元数据引用的路径、公开项、命令、测试与定理都存在；每个公开模块至少属于一个功能；每个文档用例都有同名测试；章节齐全且顺序正确；相对链接与锚点有效；生成的功能目录与当前文档一致。它同时检查 `docs/domains/` 的目录结构、组件元数据、需求编号以及每份功能文档都被某个域页面链接，并在它读取的全部 Markdown（仓库根与 `docs/`）中检查规划编号。检查失败阻止合并。
+`cargo xtask docs check` 是文档的唯一检查入口，并纳入总检查。它至少验证：元数据字段齐全且合法；元数据引用的路径、公开项、命令、测试与定理都存在；每个公开模块至少属于一个功能；每个文档用例都有同名测试；章节齐全且顺序正确；相对链接与锚点有效；生成的功能目录与当前文档一致。它同时检查 `docs/domains/` 的目录结构、组件元数据、需求编号以及每份功能文档都被某个域页面链接，并在它读取的全部 Markdown（仓库根与 `docs/`）中检查规划编号；规划编号的检查还覆盖 `src/`、`tests/` 与 `benches/` 中 Rust 源码的注释、`verification/` 中 Lean 文件的注释与 `verification/targets.json` 的 `description` 字段，这些注释与字段中写出的 `docs/` 下 Markdown 路径必须存在；`verification/targets.json` 登记的每个规格模块与每个目标都恰由一个组件的元数据列出（规格模块列在 `specification.md`，目标列在 `proof.md`）。检查失败阻止合并。
 
 ## 测试
 

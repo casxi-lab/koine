@@ -28,8 +28,8 @@
 - **提案记录**：记录使用 [CAS 提案记录模板](../../templates/cas-proposal-record.md)，保留原路径与原标题，所以历史记录中的链接继续有效；历史记录本身不修改。记录用“需求索引”与“证明目标映射”把需求 ID、目标与义务对应到任务，用“版本”表把每个规格版本绑定到 casxi-cas 的合并提交，用“迁移说明”固定最后保存全文的 casxi-build 提交。需求正文、契约对应、独立规格与设计、可证明设计、依赖与证明方案、验收与修复规则从记录中删除；版本差异、审查、决定与待处理事项原样保留。
 - **规格版本**：迁移本身不是规格版本。下一个规格版本先在 casxi-cas 的分支上修改组件目录、Lean 模块与目标登记，对确定的提交做独立审查，再在记录中递增版本并写出差异；casxi-cas 的文档只写当前状态，版本号只出现在记录中。
 - **治理与入口**：[CAS 证明驱动开发规范](../governance/cas-proof-development.md)、[CAS 形式化验证契约](../architecture/cas-formal-verification.md)、[CAS 功能文档与测试约定](../governance/cas-documentation-and-testing.md)、[工作约定](../../AGENTS.md)、[开发约定](../../CONTRIBUTING.md) 与 [README](../../README.md) 改为指向 casxi-cas 的组件目录；casxi-cas 的约定同时增加领域文档的规则。
-- **检查**：casxi-cas 的 `cargo xtask docs check` 检查 `docs/domains/` 的目录结构、组件元数据、需求编号与功能文档的覆盖，并在全部受检 Markdown 中检查规划编号；本仓库的 `scripts/check_cas_records.py` 检查记录的头部、编号、版本表与已删除的章节。两边都不检查对方仓库中的文件是否存在。
-- **不留重定向页**：迁出的 casxi-cas 契约路径不保留指向新位置的页面；本仓库更新自己的非历史引用，历史记录中的旧路径是当时提交的事实。
+- **检查**：casxi-cas 的 `cargo xtask docs check` 检查 `docs/domains/` 的目录结构、组件元数据、需求编号与功能文档的覆盖，并在全部受检 Markdown 中检查规划编号；规划编号的检查还覆盖 `src/`、`tests/` 与 `benches/` 中 Rust 源码的注释、`verification/` 中 Lean 文件的注释与 `verification/targets.json` 的 `description` 字段，这些注释与字段中写出的 `docs/` 下 Markdown 路径必须存在；`verification/targets.json` 登记的每个规格模块与每个目标都恰由一个组件的元数据列出（规格模块列在 `specification.md`，目标列在 `proof.md`）。本仓库的 `scripts/check_cas_records.py` 检查记录的头部、编号、版本表与已删除的章节，并要求直接位于 `docs/proposals/` 的每份 `cas-*.md` 都是记录。两边都不检查对方仓库中的文件是否存在。
+- **不留重定向页**：迁出的 casxi-cas 契约路径不保留指向新位置的页面；本仓库更新自己的非历史引用，历史记录中的旧路径、提案记录原样保留的版本差异、审查与决定小节中的旧路径，以及提案记录中固定到提交或写明“当时”的旧路径，是当时提交的事实。
 - **过渡**：第二批之前，CAS-FIELD-001、CAS-FUNC-001 与 CAS-NUM-001 仍是完整提案并保持权威，对应的三份契约仍在 casxi-cas 的 `docs/conventions/`。第二批迁移时删除各治理文件中的过渡说明。
 - **代价**：大量中文需求与规格设计要译成英文，可能遗漏或改变含义；第一批因此对每个组件做双语的忠实性审查，对每个域做范围审查，对三份新契约做语义审查。记录的需求索引与 casxi-cas 的需求标题需要人工保持一致，跨仓检查不覆盖这一点。
 
