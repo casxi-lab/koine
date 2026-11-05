@@ -42,13 +42,13 @@
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 24 位 |
 | krepi/0.1/F00/T06 | PLANNED | NOT RUN | 队列第 11 位 |
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t07-start.md) |
-| krepi/0.1/F01/T00 | IN PROGRESS | NOT RUN | 批 1（D1、D2 比较提案）已提交，PR 待合并；在 D3 等负责人决定（OD-K12）；见 [开工记录](../history/krepi/2026-11-04-f01-t00-start.md)、[批 1 记录](../history/krepi/2026-11-05-f01-t00-batch1.md) |
-| krepi/0.1/F01/T01 | IN PROGRESS | NOT RUN | 批 1（D1–D3 比较提案）已提交，PR 待合并；在 D4 等负责人决定（OD-K13）；ADR 选定的执行模型在 `krepi/0.1/F03` 的实现行开工前生效；见 [开工记录](../history/krepi/2026-11-04-f01-t01-start.md)、[批 1 记录](../history/krepi/2026-11-05-f01-t01-batch1.md) |
+| krepi/0.1/F01/T00 | IN PROGRESS | NOT RUN | D1–D5 已勾选：批 1（D1、D2）PR #175 已合并；D3–D5 由 ADR-0020 勾选，见 [F01 决策记录](../history/krepi/2026-11-05-f01-decisions.md)；剩 D6，1 个 krepi PR；见 [开工记录](../history/krepi/2026-11-04-f01-t00-start.md)、[批 1 记录](../history/krepi/2026-11-05-f01-t00-batch1.md) |
+| krepi/0.1/F01/T01 | IN PROGRESS | NOT RUN | D1–D5 已勾选：批 1（D1–D3）PR #176 已合并；D4、D5 由 ADR-0021 勾选，见 [F01 决策记录](../history/krepi/2026-11-05-f01-decisions.md)；执行模型 (a) 在 `krepi/0.1/F03` 的实现行开工前生效；剩 D6，1 个 krepi PR；见 [开工记录](../history/krepi/2026-11-04-f01-t01-start.md)、[批 1 记录](../history/krepi/2026-11-05-f01-t01-batch1.md) |
 | krepi/0.1/F01/T02 | PLANNED | NOT RUN | 队列第 13 位；涉及 OD-K04 |
 | krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 14 位 |
 | krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 81 位；器件参数待 OD-K03 |
 | krepi/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 82 位；器件参数待 OD-K03 |
-| krepi/0.1/F01/T06 | IN PROGRESS | NOT RUN | 批 1（D3 比较提案）已提交，本批未勾选（第 1 次）；D1、D2、D4–D6 在 krepi 分支 `docs/smp-provable-subset`，ADR 合并后合并；在 D3 等负责人决定（OD-K14）；见 [开工记录](../history/krepi/2026-11-04-f01-t06-start.md)、[批 1 记录](../history/krepi/2026-11-05-f01-t06-batch1.md) |
+| krepi/0.1/F01/T06 | IN PROGRESS | NOT RUN | D3 已勾选：批 1（比较提案，未勾选）PR #177 已合并；D3 由 ADR-0022 勾选，见 [F01 决策记录](../history/krepi/2026-11-05-f01-decisions.md)；剩批 2，krepi PR #3（D1、D2、D4–D6）；见 [开工记录](../history/krepi/2026-11-04-f01-t06-start.md)、[批 1 记录](../history/krepi/2026-11-05-f01-t06-batch1.md) |
 | krepi/0.1/F01/T07 | PLANNED | NOT RUN | 队列第 80 位 |
 | krepi/0.1/F02/T00 | PLANNED | NOT RUN | 队列第 12 位 |
 | krepi/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 26 位 |
@@ -133,15 +133,15 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F01/T00`（活动，进行中）：批 1（D1、D2）的 casxi-build PR 待合并；在 D3 等负责人决定（OD-K12）；剩余预算 krepi 1 个 PR（D6）。
-2. `krepi/0.1/F01/T01`（活动，进行中）：批 1（D1–D3）的 casxi-build PR 待合并；在 D4 等负责人决定（OD-K13）；剩余预算 krepi 1 个 PR（D6）。
-3. `krepi/0.1/F01/T06`（活动，进行中）：批 1（D3 提案）的 casxi-build PR 待合并；在 D3 等负责人决定（OD-K14）；批 2 为 krepi PR（D1、D2、D4–D6），剩余预算 1 个 PR。
+1. `krepi/0.1/F01/T00`（活动，进行中）：D1–D5 已勾选；下一批 D6（krepi PR：ADR-0020 的规则与允许的非确定登记表写入 krepi `docs/architecture.md`）；剩余预算 krepi 1 个 PR。
+2. `krepi/0.1/F01/T01`（活动，进行中）：D1–D5 已勾选；下一批 D6（krepi PR：ADR-0021 的规则写入 krepi `docs/architecture.md` 的对应节，Open design questions 删去第二条）；剩余预算 krepi 1 个 PR。
+3. `krepi/0.1/F01/T06`（活动，进行中）：D3 已勾选；下一批为批 2，krepi PR #3（D1、D2、D4–D6；合并前按 ADR-0022 定稿 `provable-subset.md` 的处置一节，krepi `AGENTS.md:14` 与 `CONTRIBUTING.md:84–86` 各加一个分句）；剩余预算 krepi 1 个 PR。
 4. `krepi/0.1/F00/T02`（活动位上任一项关闭或停止后进入活动位）：三仓 CI 与分支保护，D1 在托管 runner 上安装并核对 `toolchains.toml` 的 linux-aarch64 一栏，D5 回读 `krepi/0.1/F00/T07` D4 的 Actions 设置；预算 M，≤4 PR。
 5. `krepi/0.1/F00/T03`（其后进入活动位）：QEMU 运行器、串口采集与收据库。
 
 ## 待负责人决定
 
-下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。决定记入 ADR 或计划变更后，从本表删除该行并在历史记录中注明。OD-K01（CI runner 与分支保护）与 OD-K07（许可证）已由 [ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 作出结论，删除情况见 [计划变更记录](../history/krepi/2026-11-03-plan-change.md)。
+下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。决定记入 ADR 或计划变更后，从本表删除该行并在历史记录中注明。OD-K01（CI runner 与分支保护）与 OD-K07（许可证）已由 [ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 作出结论，删除情况见 [计划变更记录](../history/krepi/2026-11-03-plan-change.md)；OD-K12、OD-K13、OD-K14 分别已由 [ADR-0020](../../docs/decisions/0020-krepi-threat-model-integrity.md)、[ADR-0021](../../docs/decisions/0021-krepi-object-abi-vm-execution.md)、[ADR-0022](../../docs/decisions/0022-krepi-extraction-blockers.md) 作出结论，删除情况见 [F01 决策记录](../history/krepi/2026-11-05-f01-decisions.md)。
 
 | 编号 | 待决定事项 | 涉及任务 | 决定前的处理 |
 | --- | --- | --- | --- |
@@ -154,9 +154,6 @@
 | OD-K09 | 锁定的 CAS 源码与含 CAS 的 R03 镜像怎样进入公开 CI 与 release asset：(a) casxi-cas 以 MIT 公开；(b) 提前迁入 kalyx | `krepi/0.1/F04/T07`、`krepi/0.1/F06/T01`；阶段门第 1 项 | 两个任务在取得 CAS 源码一步停止（TS-07 第 8 项）；须在 `krepi/0.1/F04/T07` 开工之前决定。本计划变更不公开 CAS 的任何部分 |
 | OD-K10 | DR40 的工具版本何时恢复一致：krepi 已单独升级到 Lean ≥4.32.2 与配套 Aeneas，casxi-cas 仍为 Lean 4.31.0。选项：(a) casxi-cas 升级到 krepi 的版本（casxi-cas 的计划变更）；(b) 长期分开固定，改写 DR40 的期望结果 | `krepi/0.1/V00/T00`；触发检查第 8、11 行 | 保持偏离（ADR-0018）：资格用例与结论照常两边对照，触发检查第 8 行只比较门语义，不要求版本一致；须在 0.2 实例化之前决定 |
 | OD-K11 | 拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库。触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)：交付目标全集 0.4「平台 ABI/SDK v1 稳定契约」；第三方移植准备入库；用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB；出现外部的 SDK 消费者或独立的贡献者；OD-K10 的结论为恢复一致且 kalyx 已迁入 | — | 保持单仓（ADR-0019）：内核工作区、`verification/` 与用户态工作区三块，两个工作区各有 `Cargo.lock`，依赖方向由 `cargo xtask check` 检查；任一触发条件成立时登记发现，在最近的阶段边界复核，结论写成新的 ADR；内核与它的规格、证明不拆 |
-| OD-K12 | 威胁模型、信息流边界的确定性规则与完整性策略（装载、exec、包、更新）的选择，DR23 两条边界的处置，以及提案 §5 列出的范围问题；比较与推荐见 [提案](../../docs/proposals/krepi-threat-model-integrity.md) 的决策摘要 | `krepi/0.1/F01/T00` D3–D5 | 批 1 合入后在 D3 停住，不调查其他候选；以 `krepi/0.1/F01/T00` 为依赖的 5 个契约任务（`krepi/0.1/F02/T04`、`krepi/0.1/F03/T07`、`krepi/0.1/F03/T08`、`krepi/0.1/F03/T09`、`krepi/0.1/F04/T08`）按 TS-06 不开工 |
-| OD-K13 | 内核对象模型（存储与事务方式、身份与代次）、内核执行模型、状态分类规则、ABI 版本政策与 VM 对象模型的选择；比较与推荐见 [提案](../../docs/proposals/krepi-object-abi-vm-execution.md) 的决策摘要 | `krepi/0.1/F01/T01` D4–D5 | 批 1 合入后在 D4 停住，不调查其他候选；以 `krepi/0.1/F01/T01` 为依赖的 8 个任务（见开工记录）按 TS-06 不开工 |
-| OD-K14 | 证明目标内遇到工具不支持的写法时，按规范改写源码还是按 TS-14 修工具（原 OD-02），以及三条通道（不改变行为的改写、缺陷、重设计）；比较与推荐见 [提案](../../docs/proposals/krepi-extraction-blockers.md) 的决策摘要 | `krepi/0.1/F01/T06` D3 | 批 1 合入后在 D3 停住；krepi 分支 `docs/smp-provable-subset` 的 PR（D1、D2、D4–D6）在 ADR 合并、`provable-subset.md` 的处置一节按决定定稿之后才合并 |
 
 ## 发现登记
 
@@ -180,3 +177,11 @@
 | KD-14 | 2026-11-04 | `krepi/0.1/V00/T09` D1（`plans/krepi-0.1.md:378`）由组件 `contract.md` 的 OPEN 表生成 `open.json`，并要求每项写 V 任务或目标全集条目加阶段、阶段晚于 0.2 即失败；公开的 krepi 文档不能写这些编号，阶段上界怎样检查没有写定 | `krepi/0.1/V00/T09` 开工记录 |
 | KD-15 | 2026-11-04 | [krepi 交付计划](../../plans/krepi.md#任务行与执行)“预算”一条写决策类任务的规则写进 krepi `docs/architecture.md` 的 Open design questions 条目、不新建文件；`krepi/0.1/F01/T06` 的任务行另建两份 `docs/conventions/` 规范（按 TS-01 以任务行为准），两处文字不一致 | 下一次计划变更 |
 | KD-16 | 2026-11-04 | krepi `docs/conventions/documentation.md:173` 域页面 Engineering notes 的 “per-CPU and shared state” 与契约的状态字段表分工不清；krepi `AGENTS.md:9` 与 `docs/domains/README.md:52` 复述四类状态而没有链接 `docs/conventions/smp.md` | 下一个改动这几页的 krepi 任务（首个为 `krepi/0.1/F02/T04`） |
+| KD-17 | 2026-11-05 | `docs/architecture/application-platform.md:24`（“Thread 持有上下文/栈”，可读作线程持有内核栈）与 `:47`（“每线程独立带 guard 的内核栈”）与 [ADR-0021](../../docs/decisions/0021-krepi-object-abi-vm-execution.md) 选定的执行模型 (a)（每 CPU 内核栈，线程不拥有内核栈）不一致，不在 `krepi/0.1/F01/T01` D5 的改写范围 | 下一次改动该页的 casxi-build 变更 |
+| KD-18 | 2026-11-05 | `docs/architecture/kernel-formal-verification.md:90` 仍写执行模型“由 `krepi/0.1/F01/T01` 的 ADR 决定”，`:160` 的顺序证明环境前提写“按 `krepi/0.1/F01/T01` 选定的执行模型”，都没有写出 ADR-0021 选定的 (a) | 下一次改动该页的 casxi-build 变更 |
+| KD-19 | 2026-11-05 | `docs/architecture/microkernel.md:89` 与 `docs/architecture/application-platform.md:21`、`:33`、`:35` 把内核 ABI 称为 v0，ADR-0021 的 AB-2 定第一版内核 ABI 为 v1（x7 为 0 被拒，“v0”只指 legacy 的实验 ABI）；`application-platform.md:38` 的“次版本按声明的可选字段/能力扩展”没有写明内核 ABI 以新号与可扩展参数代替次版本 | `krepi/0.1/F01/T02` 的 ADR（它确认 `application-platform.md:35` 的 SVC 立即数），或下一次改动这两页的 casxi-build 变更 |
+| KD-20 | 2026-11-05 | `docs/architecture/cas-system-codesign.md:56` 把写时复制列为“仅在证明瓶颈和收益后提出单独变更”的优化，目标全集 0.2「内存对象 v2」（`plans/krepi-target-scope.md:282`）与 ADR-0021 的 VM-1 把 COW 列为 0.2 的内核机制 | 负责人决定：实例化 0.2「内存对象 v2」之前改写其中一处 |
+| KD-21 | 2026-11-05 | 内核形式化契约（`docs/architecture/kernel-formal-verification.md:118`）要求锁序在开通共享访问之前固定，开通跨核共享的是 0.2「SMP 内核与合并镜像」（`plans/krepi-target-scope.md:283`），而 0.2「证明：SMP 原语与并发后端」（`:291`）只比较锁的数目与粒度；目标全集与计划都没有条目承接锁序（ADR-0021 决策 5） | 负责人决定：实例化 0.2 时归入其中一个条目 |
+| KD-22 | 2026-11-05 | `docs/architecture/multicore.md:10` 写“初期可用短持锁共享就绪队列建立正确性”，目标全集 0.2「共享结构的主机有界交错检查」（`plans/krepi-target-scope.md:298`）把运行队列列为共享结构；按 ADR-0021 的 SC-2 与 `krepi/0.1/F03/T04` D1，运行队列每 CPU，跨核唤醒经所属 CPU 的共享待处理队列 | multicore 一页：下一次改动该页的 casxi-build 变更；`:298`：实例化 0.2 时复核 |
+| KD-23 | 2026-11-05 | `krepi/0.1/F03/T09` D1（`plans/krepi-0.1.md:279`）按 [ADR-0020](../../docs/decisions/0020-krepi-threat-model-integrity.md) 决策 4 写入“EL0 访问 PMU 与调试通信寄存器时陷入”，该契约的实现行 `krepi/0.1/F03/T05` 的 D5（:281）只实现并测试计时器策略，0.1 没有任务行实现与测试这项陷入 | 下一次计划变更（`krepi/0.1/F03/T05` 开工之前） |
+| KD-24 | 2026-11-05 | `krepi/0.1/V03/T01` D6（`plans/krepi-0.1.md:425`）允许按 [ADR-0022](../../docs/decisions/0022-krepi-extraction-blockers.md) 的通道 (b) 单独开 1 个改写 PR，该行预算只有陈述 PR 1 个与证明与登记 PR 1 个（≤2 PR）；需要这个 PR 时预算用尽，任务按 TS-07 第 1 项停止 | 下一次计划变更（`krepi/0.1/V03/T01` 开工之前） |

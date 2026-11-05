@@ -217,7 +217,7 @@
 | system/M17/T10 | PLANNED / NOT RUN | 目标全集 0.3「质量与性能」 | 以 system/M08/T07 的合成负载在 QEMU 1/2/4 核按固定时长运行的长时压力与资源归零门 |
 | system/M17/T11 | PLANNED / NOT RUN | 目标全集 0.3「质量与性能」 | system/M01 宿主时间派生模式计数倒退失败的诊断构建、复现收据与根因记录。在 krepi 的计时代码上复现或排除；旧树不再改动，system/M01 的 FAILED 记录保留 |
 | system/M18/T00 | PLANNED / NOT RUN | 目标全集 0.3「存储栈」 | 正式持久文件系统 EL0 服务：层级目录、同卷原子 rename、增量写与 fsync、断电恢复与配额，QEMU 与 Pi 5 分列。后端与盘上格式的架构决定在 krepi/0.1/F01/T03 |
-| system/M18/T01 | PLANNED / NOT RUN | 并入 krepi/0.1/F01/T00 | 威胁模型与密钥能力契约（研究实验 E08 转正式），及按契约实现的受信 EL0 密钥服务。承接威胁模型与契约的规格部分；受信 EL0 密钥服务的实现在 0.3「安全生命周期」 |
+| system/M18/T01 | PLANNED / NOT RUN | 并入 krepi/0.1/F01/T00 | 威胁模型与密钥能力契约（研究实验 E08 转正式），及按契约实现的受信 EL0 密钥服务。承接威胁模型的规格部分；密钥能力契约与受信 EL0 密钥服务的实现在 0.3「安全生命周期」（[ADR-0020](../docs/decisions/0020-krepi-threat-model-integrity.md) 决策 11） |
 | system/M18/T02 | PLANNED / NOT RUN | 目标全集 0.3「安全生命周期」 | 签名包格式与验证、防回滚、manifest 权限上限与授权分离、应用／库／小组件的安装卸载事务 |
 | system/M18/T03 | PLANNED / NOT RUN | 目标全集 0.3「安全生命周期」 | 签名的引导内核与固件更新、回退与恢复介质 |
 | system/M18/T04 | PLANNED / NOT RUN | 目标全集 0.3「安全生命周期」 | CAP-19 与 IF-17 的会话使用策略与受限模式：supervisor 持有的策略对象与统一检查点拒绝 |
@@ -551,3 +551,36 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 - krepi/0.1/F00/T01：交付物加入删去三个仓库 CONTRIBUTING 中关于私有仓库的一节与检索模式，以及 krepi、kalyx AGENTS.md 中指向它的一条（kosmo、kalyx 各 1 个 PR，预算仍为 M ≤4 PR）；D4 删去“文档检查拒绝私有仓库名称”及其负例，改为三个仓库 main 上的两项检索为 0 行；开工记录冻结的负例由 14 个减为 13 个。
 - krepi/0.1/F00/T02：D1 中 kosmo、kalyx 检查入口的私有仓库名称检查及两仓各 1 个负例删去。
 - 已发布的文字留在三个仓库的历史中（含 `refs/pull/1/head` 可达的旧提交），不改写历史。
+
+## F01 决策（2026-11-05）
+
+2026-11-05（America/Los_Angeles）：负责人在会话中采纳 F01 三个决策任务（krepi/0.1/F01/T00、krepi/0.1/F01/T01、krepi/0.1/F01/T06）比较提案的推荐，各写成一份 ADR，随附的计划行改动与 ADR 一起提交；过程见 [F01 决策记录](../progress/history/krepi/2026-11-05-f01-decisions.md)。本节按 TS-06 逐个 ADR 登记改动的任务行。变更时 krepi/0.1/F00/T00、krepi/0.1/F00/T01、krepi/0.1/F00/T07 为 COMPLETE，krepi/0.1/F01/T00、krepi/0.1/F01/T01、krepi/0.1/F01/T06 已开工。
+
+### 改动的任务行
+
+按 [ADR-0020](../docs/decisions/0020-krepi-threat-model-integrity.md)（krepi/0.1/F01/T00）改动的行都没有开工记录，没有冻结的分母受影响；没有作废或新增编号，判据条数、依赖与预算不变。
+
+- 共用判据 CT（适用 krepi/0.1/F02/T04、krepi/0.1/F03/T07、krepi/0.1/F03/T08、krepi/0.1/F03/T09、krepi/0.1/F04/T08 与 krepi/0.1/F04/T06 行内的设备授权契约）：确定性一节的内部选择由“同时到期的结果”改为“到期与事件同时发生、多个截止同时到期的结果”；规格允许的非确定由逐项指向本任务的威胁模型改为逐项指向 krepi `docs/architecture.md` 允许的非确定一节中的登记（按锚点）。
+- krepi/0.1/F02/T04 D3、krepi/0.1/F03/T07 D3：确定性一节的登记指向同 CT。
+- krepi/0.1/F03/T08：D1 的发送方 badge 由“内核分配”改为“授权者设定、由内核随 capability 交付”；D4 的确定性一节同 CT。
+- krepi/0.1/F03/T09：D1 在 CNTKCTL_EL1 策略之后新增一项“与 CNTKCTL_EL1 策略并列：EL0 访问 PMU 与调试通信寄存器时陷入”（ADR-0020 决策 4；提案 N2 写明这条规则进该行的 address-space 契约、须负责人确认，负责人采纳 Q4 的推荐即为确认；实现与测试没有任务行承接，登记为发现 KD-23）；D3 的确定性一节的登记指向同 CT。
+- krepi/0.1/F03/T02：交付物与 D4 的发送方 badge 同 krepi/0.1/F03/T08 D1。
+- krepi/0.1/V06/T00：D1 的发送方 badge 同 krepi/0.1/F03/T08 D1。
+- 不是任务行、一并登记的计划文字：krepi/0.1/F03 的里程碑行、节导言与“关闭的需求”中 IF-10 的 badge 写法同上；F01 节“关闭的需求”中 CAP-18 补本任务的更新完整性决定，新增 IF-17（执行权前提的决定）；[krepi 交付计划](krepi.md#验证分级) 的 EL0 可信基名单补包与更新共用的签名清单验证与批准记录组件，以及就代码与更新完整性受信的存储组件。
+
+按 [ADR-0021](../docs/decisions/0021-krepi-object-abi-vm-execution.md)（krepi/0.1/F01/T01）不改任务行：krepi/0.1/F03/T00 D2 的“回绕”读作代次到达上限、“按契约处理”读作该槽退役（ADR-0021 的 OM-3），krepi/0.1/V02/T00 D2 的“引用无悬空”按其 OM-4 的含义判定，判定方法由两行的开工记录细化（TS-06）；krepi/0.1/F03/T05 D2、krepi/0.1/F03/T06、krepi/0.1/F03/T09 已写好两种执行模型的分支，按选定的 (a) 读。
+
+按 [ADR-0022](../docs/decisions/0022-krepi-extraction-blockers.md)（krepi/0.1/F01/T06）改动的三行是没有开工记录的预留行，没有冻结的分母受影响；没有作废或新增编号，判据条数、依赖与预算不变。另扩大 krepi/0.1/F01/T06 开工记录冻结的一项分母。
+
+- krepi/0.1/V00/T08 D5：证明修复 PR 由“`src/` 只做 krepi/0.1/F01/T06 ADR 允许的、不改变行为的改写”改为不改 `src/`，需要的不改变行为的改写按 ADR-0022 的通道 (b) 另开 1 个 PR（不是证明 PR），与 krepi/0.1/V00/T00 D4 的护栏一致（ADR-0022 决策 7）。
+- krepi/0.1/F03/T10 D4、krepi/0.1/F03/T11 D5：补上受影响目标仍为计划态的情形：改为计划态目标的 SCOPED 提取达到 XG 的通过标准，目标在 V 任务的门中为 VERIFIED 后，条目记为已处置（ADR-0022 决策 5、6）。
+- krepi/0.1/F01/T06（已开工）：任务行不改；开工记录冻结的过时文字清单加入 krepi `AGENTS.md:14` 与 `CONTRIBUTING.md:84–86`，两处各加一个分句（ADR-0022 决策 9），见开工记录的 [开工后的计划变更](../progress/history/krepi/2026-11-04-f01-t06-start.md#开工后的计划变更2026-11-05)；判据、其余分母、预算与批次不变。
+- 不是任务行、一并登记的计划文字：[目标全集](krepi-target-scope.md#覆盖矩阵) 覆盖矩阵 DR34 行的“待决定”由“krepi/0.1/F01/T06 的 ADR（原 OD-02）”改为“—”。
+
+### 旧编号去向的改动
+
+- system/M18/T01：去向不变（并入 krepi/0.1/F01/T00），说明改为只承接威胁模型的规格部分，密钥能力契约与受信 EL0 密钥服务的实现都在目标全集 0.3「安全生命周期」（ADR-0020 决策 11 的 X1）；[任务对照](#任务对照) 已在原位更新。
+
+### 待负责人决定事项的变化
+
+- OD-K12、OD-K13、OD-K14 已分别由 ADR-0020、ADR-0021、ADR-0022 作出结论，从 0.1 状态页的“待负责人决定”删去（OD-K14 即原 OD-02，[旧待决定事项对照](#旧待决定事项对照) 中 OD-02 的去向不变）。
