@@ -16,8 +16,8 @@ Run the commands with `/bin/bash` or zsh as written (no backquotes anywhere).
 
 ```sh
 L=/Volumes/Repository/projects/calculator/artifacts/casxi-cas/locks
-S=<the directory holding the reviewed heavy.sh, heavy.conf and README.md>   # e.g. casxi-build tools/heavy at the reviewed commit
-D=/Volumes/Repository/projects/calculator/artifacts/casxi-cas/scratch/check-speed/final/heavy   # development copy with tests/ (step 0.3)
+S=<casxi-build tools/heavy at the reviewed commit>   # heavy.sh, heavy.conf, README.md, SHA256SUMS, tests/
+D=/Volumes/Repository/projects/calculator/artifacts/casxi-cas/scratch/check-speed/final/heavy   # scratch directory for the evidence
 E=$D/deploy-$(date -u +%Y%m%dT%H%M%SZ)     # evidence for this deployment (outside locks/)
 ```
 
@@ -33,26 +33,36 @@ E=$D/deploy-$(date -u +%Y%m%dT%H%M%SZ)     # evidence for this deployment (outsi
    `a566015fef175539626c578dff0a408b10750c8958b63985101d18f5a4f4efcf` (README.md).
    If `heavy.conf` differs, the policy was changed since: bring that change into casxi-build
    first, and do not replace it here.
-3. The files to install are the reviewed ones (compare
-   `shasum -a 256 "$S/heavy.sh" "$S/README.md"` with the review),
-   `cmp "$S/heavy.conf" "$L/heavy.conf"` reports no difference, and the suite passes on
-   exactly that script. The suite is a heavy job of about four minutes, so it runs through
-   the installed lock on the short lane:
-   `HEAVY_TEST_SRC="$S/heavy.sh" "$L/heavy.sh" --short /bin/bash "$D/tests/test_heavy.sh"`
+3. The files to install are the reviewed ones. `$S/SHA256SUMS`, committed and reviewed
+   with them, holds the SHA-256 of `heavy.sh`, `heavy.conf` and `README.md` (compare its
+   hashes with the review); check the files against it:
+
+   ```sh
+   (cd "$S" && shasum -a 256 -c SHA256SUMS)     # heavy.sh: OK, heavy.conf: OK, README.md: OK; exit 0
+   ```
+
+   Any other line or a nonzero exit stops the deployment. A change to any of the three files
+   regenerates the checksum file in the same commit
+   (`shasum -a 256 heavy.sh heavy.conf README.md > SHA256SUMS` in `tools/heavy/`).
+4. `cmp "$S/heavy.conf" "$L/heavy.conf"` reports no difference, and the suite passes on
+   exactly that script. The suite is in `$S/tests/` and tests `$S/heavy.sh`, the script
+   beside it. It is a heavy job of about four minutes, so it runs through the installed lock
+   on the short lane:
+   `"$L/heavy.sh" --short /bin/bash "$S/tests/test_heavy.sh"`
    ends with `passed N, failed 0`. Many checks measure timing, and under this machine's usual
    load a full run can fail a few of them; its last line then reads
    `rerun the groups that failed: …/test_heavy.sh t_a t_b`. Rerun those groups the same way
-   (`HEAVY_TEST_SRC="$S/heavy.sh" "$L/heavy.sh" --short /bin/bash "$D/tests/test_heavy.sh" t_a t_b`);
+   (`"$L/heavy.sh" --short /bin/bash "$S/tests/test_heavy.sh" t_a t_b`);
    every group must pass, in the full run or in the rerun. The suite runs fake jobs on
-   private lock roots under `$D/tests/run/` and never touches `$L`: it first clears
-   every `HEAVY_*` variable but `HEAVY_TEST_SRC` (the outer `heavy.sh` hands its job
-   `HEAVY_LEASE`, `HEAVY_LEASE_DIR` and `HEAVY_SLOTS_HELD`), so none of its calls joins or grows
-   the outer lease or takes an option from the caller's environment.
-4. The system perl has what heavy.sh needs: `/usr/bin/perl -MJSON::PP -MTime::HiRes -e 1`.
-5. None of the staging and rollback names exist yet (do not overwrite anything):
+   private lock roots under `$S/tests/run/` (ignored by Git) and never touches `$L`: it
+   first clears every `HEAVY_*` variable but `HEAVY_TEST_SRC` (the outer `heavy.sh` hands its
+   job `HEAVY_LEASE`, `HEAVY_LEASE_DIR` and `HEAVY_SLOTS_HELD`), so none of its calls joins or
+   grows the outer lease or takes an option from the caller's environment.
+5. The system perl has what heavy.sh needs: `/usr/bin/perl -MJSON::PP -MTime::HiRes -e 1`.
+6. None of the staging and rollback names exist yet (do not overwrite anything):
    `ls -ld "$L/heavy.sh.new" "$L/README.md.new" "$L/heavy-2.0.0.sh" "$L/heavy-2.0.1.sh" 2>&1`
    must report all four as missing.
-6. Record the state before the switch:
+7. Record the state before the switch:
 
    ```sh
    mkdir -p "$E"
@@ -67,7 +77,7 @@ E=$D/deploy-$(date -u +%Y%m%dT%H%M%SZ)     # evidence for this deployment (outsi
 ```sh
 cp "$S/README.md" "$L/README.md.new" && chmod 0644 "$L/README.md.new"
 cp "$S/heavy.sh"  "$L/heavy.sh.new"  && chmod 0755 "$L/heavy.sh.new"
-shasum -a 256 "$L/heavy.sh.new" "$L/README.md.new"      # = the reviewed hashes
+shasum -a 256 "$L/heavy.sh.new" "$L/README.md.new"      # = the hashes in $S/SHA256SUMS
 /usr/bin/perl -c "$L/heavy.sh.new"                       # "syntax OK"
 # validate the script with the live policy in a private copy (heavy.sh reads heavy.conf next to itself)
 mkdir -p "$E/check" && cp "$L/heavy.sh.new" "$E/check/heavy.sh" && cp "$L/heavy.conf" "$E/check/heavy.conf"
@@ -151,9 +161,9 @@ judge a lease by its lock. Leave `state.lock`, `seq`, `queue/`, `leases/`, `stat
 - Keep `heavy-2.0.0.sh` until the last 2.0.0 process has ended (step 4.4) and 2.0.1 has
   run for some days; then remove it (`rm "$L/heavy-2.0.0.sh"` removes a name, not a running
   script).
-- Commit the installed `heavy.sh`, `heavy.conf` and `README.md` (with this file) to
-  casxi-build `tools/heavy/`, if the review was not already of that commit, so that the
-  repository and the lock directory hold the same bytes.
+- Commit the installed `heavy.sh`, `heavy.conf` and `README.md` (with this file and their
+  `SHA256SUMS`) to casxi-build `tools/heavy/`, if the review was not already of that
+  commit, so that the repository and the lock directory hold the same bytes.
 - Update the lock rule in the project group's `AGENTS.md`
   (`/Volumes/Repository/projects/calculator/AGENTS.md`) in one change, three items: the
   queue-jumping item names `heavy.sh --front --need 2 cargo xtask check --slow` (the full

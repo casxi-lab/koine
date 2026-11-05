@@ -14,11 +14,11 @@ single Perl file (`/usr/bin/perl` 5.34 and core modules only) plus its policy fi
 ```
 
 The three files are kept under version control in casxi-build (`tools/heavy/`, with
-`DEPLOY.md`, the steps that replace the installed files). This file describes version 2.0.1
+`SHA256SUMS`, their checksums; `DEPLOY.md`, the steps that replace the installed files; and
+`tests/`, the test suite, see "Tests" below). This file describes version 2.0.1
 (`heavy.sh --version`). Development material (it may be removed by a later cleanup;
 nothing here depends on it): the design survey
-`artifacts/casxi-cas/scratch/check-speed/plan2/u5-heavy-lock.md`, and the test suite of this
-version in `artifacts/casxi-cas/scratch/check-speed/final/heavy/tests/`.
+`artifacts/casxi-cas/scratch/check-speed/plan2/u5-heavy-lock.md`.
 
 ## Changes in 2.0.1
 
@@ -500,15 +500,30 @@ has waited and is about to take a slot.
 
 ## Tests
 
-`tests/test_heavy.sh [t_name ...]` (development directory, next to a copy of `heavy.sh`)
-runs everything against private lock roots under `tests/run/` with fake jobs;
+The suite is in casxi-build `tools/heavy/tests/` and tests the `heavy.sh` beside that
+directory. It is a heavy job of about four minutes, so it runs through the installed lock on
+the short lane, from the root of a casxi-build checkout:
+
+```sh
+L=/Volumes/Repository/projects/calculator/artifacts/casxi-cas/locks
+"$L/heavy.sh" --short /bin/bash tools/heavy/tests/test_heavy.sh            # every group
+"$L/heavy.sh" --short /bin/bash tools/heavy/tests/test_heavy.sh t_a t_b    # only these groups
+```
+
+A passing run ends with `passed N, failed 0 in S s` and exits 0 (the groups are listed in
+`ALL` at the end of `tests/test_heavy.sh`). Everything runs against private lock roots
+under `tests/run/` (ignored by Git) with fake jobs; nothing touches the live lock directory,
+and the suite first clears every `HEAVY_` variable but `HEAVY_TEST_SRC`, so that none of its
+calls joins or grows the outer lease or takes an option from the caller's environment.
 `tests/v1-heavy.sh` is a byte copy of the v1 script and `tests/heavy-2.0.0.sh` one of
 heavy.sh 2.0.0 (both SHA-256 checked), which the interoperation and upgrade tests run beside
-this version on the same lock directory. Many checks measure timing, so on a heavily loaded
-machine one can fail now and then; the summary then names the groups to rerun
-(`rerun the groups that failed: …`). `HEAVY_TEST_SRC=<file>` runs the suite on another copy
-of the script (a reviewed one, to see that a regression test fails there).
-`tests/jobctl.pl` starts a waiter in a process group of its own inside a new session, so
-that TSTP acts on it without a terminal; `tests/detach.pl` runs a command with the
-inherited lease lock closed. `tests/bench_latency.sh [RUNS]` measures the added latency per
-phase.
+this version on the same lock directory; `tests/sample-load.sh` is a load sampler written
+for v1 that reads the slot directories, which one of them runs on a v2 slot. Many checks
+measure timing, so on a heavily loaded machine one can fail now and then; the last line then
+names the groups to rerun (`rerun the groups that failed: …/test_heavy.sh t_a t_b`), and
+every group must pass, in the full run or in a rerun. `HEAVY_TEST_SRC=<file>` runs the
+suite on another copy of the script (a reviewed one, to see that a regression test fails
+there). `tests/jobctl.pl` starts a waiter in a process group of its own inside a new
+session, so that TSTP acts on it without a terminal; `tests/detach.pl` runs a command with
+the inherited lease lock closed. `tests/bench_latency.sh [RUNS]` measures the added latency
+per phase (also under the lock, on a private root under `tests/run/bench/`).
