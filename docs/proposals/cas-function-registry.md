@@ -61,7 +61,7 @@
 | 版本 | 日期 | casxi-cas PR / 合并提交 | 审查结论 | 历史记录 |
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-15 | [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) / `b401d4b` | 与 [CAS-FIELD-001](cas-coefficient-fields.md) 版本 1 一起事后补做的独立审查（规格忠实性与 Lean 严谨性两种视角）不接受（两者共 3 个阻塞问题，属本提案的 2 个：事实形式取任意全函数而不绑定注册表的 `semantics`；`zero_cpow'` 对一切非零复指数成立，等于断言 $0^{-1} = 0$，与功能文档的 `DivisionByZero` 相反）；修订后随地基组件规格合并，登记 120 个定理，修订没有再审；2026-10-18 的独立再审 REJECT（主要 2 项：恒等式形式没有绑定注册表语义，割线形式把定义域外的点算作跳跃；次要 6 项） | [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md)、[V02、V03 与 V08 规格的独立再审](../../progress/history/cas/2026-10-18-component-spec-rereview.md#v03函数注册表) |
-| 2 | 2026-10-18 | [PR #50](https://github.com/erthoaers/casxi-cas/pull/50) / `a45d9bc`；迁移到 `docs/domains/`（不是新版本）：[PR #75](https://github.com/erthoaers/casxi-cas/pull/75) / `26b9eb2` 与 PR `__PR__` / `__MERGE__` | 版本 2 初稿的独立审查 ACCEPT WITH CHANGES（次要 8 项）；修改复核 ACCEPT WITH CHANGES（次要 3 项）；最终核查与改正后的再核 ACCEPT WITH CHANGES；所要求的修改都已并入；登记 187 个定理，`Casxi.Spec.Rewriting` 的登记定理由 69 个增至 80 个 | [CAS-FUNC-001 版本 2](../../progress/history/cas/2026-10-18-function-registry-spec-v2.md)；迁移：`__HISTORY__` |
+| 2 | 2026-10-18 | [PR #50](https://github.com/erthoaers/casxi-cas/pull/50) / `a45d9bc`；迁移到 `docs/domains/`（不是新版本）：[PR #75](https://github.com/erthoaers/casxi-cas/pull/75) / `26b9eb2` 与 PR `__PR__` / `__MERGE__` | 版本 2 初稿的独立审查 ACCEPT WITH CHANGES（次要 8 项）；修改复核 ACCEPT WITH CHANGES（次要 3 项）；最终核查与改正后的再核 ACCEPT WITH CHANGES；所要求的修改都已并入；登记 187 个定理，`Casxi.Spec.Rewriting` 的登记定理由 69 个增至 80 个 | [CAS-FUNC-001 版本 2](../../progress/history/cas/2026-10-18-function-registry-spec-v2.md)；迁移：[第二批记录](../../progress/history/cas/2026-11-05-domain-docs-batch-2.md) |
 
 原提案头部的版本摘要：版本 2（2026-10-18）回应版本 1 的独立再审（拒绝，[再审记录](../../progress/history/cas/2026-10-18-component-spec-rereview.md)）：恒等式改为在项上陈述，两端只经注册表的语义求值；连续性与割线改为相对记录的定义域，`tan`、`asin`、`acos`、`atan` 的“无割线”可以陈述，割线的跳跃部分恰为跳跃点之集，割线与跳跃部分都唯一；分析形式的位置固定在类型中，区域槽映射到固定的开集；补上割线上的值（在记录自己的割线上陈述）、根的主值范围、实路径导数（`sqrt` 单独陈述，`sin`、`cos`、`tan`、`exp` 由全纯事实限制得到）与 FUN-R04、FUN-R05 所述的拒绝；第三种幂的措辞改为“指数不是有理字面量”，并在 `Casxi.Spec.Rewriting` 中补上两种幂语义之间的桥接引理；写明恒等式中每个幂按构造器所选的情形写出、赋值集合由条目的条件决定，以及桥接引理只覆盖哪个规则实例。版本 2 的独立再审要求的八项次要修改已并入版本 2。
 
@@ -102,7 +102,7 @@
 
 ## 迁移中的决定
 
-本节记录功能域文档第二批迁移（本提案的需求、规格设计、证明路径与契约迁到 casxi-cas）中与本组件有关的决定（负责人决定的编号接第七批记录的 [负责人的决定](../../progress/history/cas/2026-10-27-wave-seven.md#负责人的决定)，第 20 项见其中的 [2026-11-01 的决定](../../progress/history/cas/2026-10-27-wave-seven.md#2026-11-01-的决定)，第 8–13 与 21–24 项的全文与执行见第二批的历史记录（`__HISTORY__`）；用户决定 35 是 2026-10-22 的决定，全文见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#负责人决定)）。它们不改变 `Casxi.Spec.Functions` 的定义与陈述，不是规格版本；本表只记录决定的来历。
+本节记录功能域文档第二批迁移（本提案的需求、规格设计、证明路径与契约迁到 casxi-cas）中与本组件有关的决定（负责人决定的编号接第七批记录的 [负责人的决定](../../progress/history/cas/2026-10-27-wave-seven.md#负责人的决定)，第 20 项见其中的 [2026-11-01 的决定](../../progress/history/cas/2026-10-27-wave-seven.md#2026-11-01-的决定)，第 8–13 与 21–24 项的全文与执行见 [第二批记录](../../progress/history/cas/2026-11-05-domain-docs-batch-2.md#负责人的决定)；用户决定 35 是 2026-10-22 的决定，全文见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#负责人决定)）。它们不改变 `Casxi.Spec.Functions` 的定义与陈述，不是规格版本；本表只记录决定的来历。
 
 | 决定 | 依据（用户决定 / 审查裁定） | casxi-cas 位置 |
 | --- | --- | --- |
