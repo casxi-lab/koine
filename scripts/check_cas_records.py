@@ -1,12 +1,16 @@
-"""Validate CAS proposal records (docs/proposals/cas-*.md) once their content lives in casxi-cas.
+"""Validate CAS proposal records (docs/proposals/cas-*.md), whose content lives in casxi-cas.
 
-A proposal becomes a record when a list item of its header (the lines between the H1 and the next
-heading) starts with the casxi-cas location label, whatever its marker, indentation or spacing, so
-that a record with a malformed bullet is still checked and fails R1. Full proposals without such an
-item are skipped, even when they mention the label elsewhere. Digits in IDs and versions are ASCII
+Every docs/proposals/cas-*.md is a record and is checked. R1 takes as the label of a header bullet
+(a line between the H1 and the next heading that starts with '- ') the text before its first '：',
+stripped. A file with a title and no header bullet labelled exactly 'casxi-cas 位置（唯一来源）' fails
+R1 with 'missing header bullet casxi-cas 位置（唯一来源）': a full proposal, a record whose location
+bullet was deleted or has a misspelled label, another list marker or another separator, and a file
+that names the label only outside such a bullet. A location bullet whose value is not a code span,
+such as a bare label without '：', fails R3, and a file without a title fails R2. Files not directly
+in docs/proposals/, or not named cas-*.md, are not checked. Digits in IDs and versions are ASCII
 only, and a version is written without a leading zero. Whether the casxi-cas files exist is a
-cross-repository question and is not checked; links, anchors, tables and task IDs are checked by
-the generic rules of check-docs.py.
+cross-repository question and is not checked; links, anchors, tables and task IDs are checked by the
+generic rules of check-docs.py.
 """
 from __future__ import annotations
 
@@ -28,8 +32,6 @@ VERSION = re.compile(r"[1-9][0-9]*")
 # The header version follows the row rule and ends there: '/ 2；' and '/ 2。' pass, '/ 2３', '/ 2x' and
 # '/ 2.1' do not (\w is Unicode-aware, so it also covers full-width digits and CJK characters).
 ID_BULLET = re.compile(r"`([^`]*)`\s*/\s*(" + VERSION.pattern + r")(?!\w|\.\w)")
-# Looser than the R1 parse on purpose, so that a near-miss location bullet makes the file a record.
-LOCATION_ITEM = re.compile(r"\s*(?:[-*+]|[0-9]+[.)])\s*" + re.escape(LOCATION_LABEL))
 LOCATION = re.compile(r"docs/domains/[a-z0-9-]+/[a-z0-9-]+/")
 COMMIT = re.compile(r"[0-9a-f]{7,40}|__MERGE__")
 REQUIREMENT = re.compile(r"([A-Z]{2,5})-R[0-9]{2}")
@@ -240,15 +242,9 @@ def validate_cas_records(root: Path, docs: dict[Path, str]) -> tuple[list[str], 
     for path in sorted(docs):
         if path.parent != proposals or not re.fullmatch(r"cas-.+\.md", path.name):
             continue
-        lines = docs[path].splitlines()
-        # The test is on the label, not on label + '：', and accepts any list marker, indentation or spacing, so
-        # a record whose location bullet is malformed is still checked and fails R1.
-        _, start, end = header(lines)
-        if not any(LOCATION_ITEM.match(line) for line in lines[start:end]):
-            continue
         count += 1
         label = path.relative_to(root)
-        facts = check_record(label, lines, errors)
+        facts = check_record(label, docs[path].splitlines(), errors)
         for kind in ("id", "location", "prefix"):
             if facts[kind]:
                 claim(kind, label, *facts[kind])

@@ -70,6 +70,10 @@ def record(ident="CAS-ALPHA-001", component="alpha", prefix="AL", title="甲组�
 """
 
 
+# A full proposal header, as the CAS proposals had before they shrank to records; {} is the rest of the header.
+FULL = "# CAS-FIELD-001：系数域的规格\n\n- 稳定提案 ID / 规格版本：`CAS-FIELD-001` / 2。\n{}\n## 契约对应\n\n## 契约对应\n"
+
+
 def edit(text, old, new):
     assert old in text, old
     return text.replace(old, new, 1)
@@ -109,30 +113,61 @@ class Records(unittest.TestCase):
                         f"no {rule} error containing {fragment!r} in {errors}")
         self.assertTrue(all(f": {rule} " in error for error in errors), f"errors beyond {rule}: {errors}")
 
+    def assertNotRecord(self, *names):
+        """Every docs/proposals/cas-*.md is checked; each of these lacks the location bullet and fails R1."""
+        errors, counts = self.check()
+        self.assertEqual(counts, {"cas_records": len(names)})
+        for name in names:
+            self.assertIn(f"docs/proposals/{name}: R1 missing header bullet casxi-cas 位置（唯一来源）", errors)
+        labels = tuple(f"docs/proposals/{name}:" for name in names)
+        self.assertTrue(all(error.startswith(labels) for error in errors), f"errors in other files: {errors}")
+
 
 class Scope(Records):
     def test_template_record_is_accepted(self):
         self.write(record())
         self.assertAccepted()
 
-    def test_full_proposals_and_other_files_are_skipped(self):
-        full = "# CAS-FIELD-001：系数域的规格\n\n- 稳定提案 ID / 规格版本：`CAS-FIELD-001` / 2。\n\n## 契约对应\n\n## 契约对应\n"
-        self.write(full, "cas-coefficient-fields.md")
-        self.write(full + "\n正文提到 casxi-cas 位置（唯一来源）不使它成为记录。\n", "cas-function-registry.md")
-        self.write(edit(record(), "## 待处理事项", "## 契约对应"), "object-wait.md")
-        self.write(edit(record(), "## 待处理事项", "## 契约对应"), "cas-alpha.md", "docs/architecture")
+    def test_full_proposals_are_rejected(self):
+        self.write(FULL.format(""), "cas-coefficient-fields.md")
+        self.write(FULL.format("") + "\n正文提到 casxi-cas 位置（唯一来源）不使它成为记录。\n", "cas-function-registry.md")
+        self.assertNotRecord("cas-coefficient-fields.md", "cas-function-registry.md")
+
+    def test_other_files_are_skipped(self):
+        broken = edit(record(), "## 待处理事项", "## 契约对应")
+        self.write(FULL.format(""), "object-wait.md")
+        self.write(broken, "shared-group-stop.md")
+        self.write(broken, "cas-alpha.md", "docs/architecture")
+        self.write(FULL.format(""), "cas-alpha.md", "docs/proposals/archive")
         self.assertAccepted(count=0)
 
-    def test_label_outside_a_header_bullet_is_skipped(self):
-        full = "# CAS-FIELD-001：系数域的规格\n\n- 稳定提案 ID / 规格版本：`CAS-FIELD-001` / 2。\n{}\n## 契约对应\n\n## 契约对应\n"
+    def test_label_outside_a_header_bullet_is_rejected(self):
         for place, text in (
-                ("another header bullet", full.format("- 迁移计划：合并后改为记录模板，写入 casxi-cas 位置（唯一来源）条目。\n")),
-                ("header prose", full.format("\n收缩后头部增加 casxi-cas 位置（唯一来源）。\n")),
-                ("title", full.replace("系数域的规格", "系数域的规格（casxi-cas 位置（唯一来源）待定）", 1).format("")),
-                ("bullet after a level-3 heading", full.format("\n### 迁移\n\n- casxi-cas 位置（唯一来源）：待定。\n"))):
+                ("another header bullet", FULL.format("- 迁移计划：合并后改为记录模板，写入 casxi-cas 位置（唯一来源）条目。\n")),
+                ("header prose", FULL.format("\n收缩后头部增加 casxi-cas 位置（唯一来源）。\n")),
+                ("title", FULL.replace("系数域的规格", "系数域的规格（casxi-cas 位置（唯一来源）待定）", 1).format("")),
+                ("bullet after a level-3 heading", FULL.format("\n### 迁移\n\n- casxi-cas 位置（唯一来源）：待定。\n"))):
             with self.subTest(place=place):
                 self.write(text, "cas-coefficient-fields.md")
-                self.assertAccepted(count=0)
+                self.assertNotRecord("cas-coefficient-fields.md")
+
+    def test_deleted_or_misspelled_location_bullet_is_rejected(self):
+        location = "- casxi-cas 位置（唯一来源）："
+        bullet = next(line for line in record().splitlines() if line.startswith(location))
+        for case, text in (
+                ("deleted", edit(record(), bullet + "\n", "")),
+                *((f"label {label!r}", edit(record(), location, f"- {label}："))
+                  for label in ("casxi-cas 位置(唯一来源)", "casxi-cas 位置（唯一来源)", "casxi-cas位置（唯一来源）",
+                                "Casxi-cas 位置（唯一来源）", "casxi-cas 位置"))):
+            with self.subTest(case=case):
+                self.write(text)
+                self.assertRejected("R1", "missing header bullet casxi-cas 位置（唯一来源）", count=1)
+
+    def test_file_without_title_or_location_bullet_is_rejected(self):
+        for case, text in (("empty", ""), ("prose only", "正文没有标题，也没有头部条目。\n")):
+            with self.subTest(case=case):
+                self.write(text)
+                self.assertRejected("R2", "record has no title", count=1)
 
     def test_record_with_a_wrong_separator_is_checked(self):
         self.write(edit(record(), "- casxi-cas 位置（唯一来源）：", "- casxi-cas 位置（唯一来源）: "))
@@ -160,7 +195,9 @@ class Scope(Records):
     def test_repository_records_are_valid(self):
         directory = ROOT / "docs/proposals"
         docs = {path.resolve(): prose(path.read_text(), path, []) for path in directory.glob("*.md")}
-        self.assertEqual(validate_cas_records(ROOT, docs)[0], [])
+        errors, counts = validate_cas_records(ROOT, docs)
+        self.assertEqual(errors, [])
+        self.assertEqual(counts, {"cas_records": len(list(directory.glob("cas-*.md")))})
 
 
 class HeaderOrder(Records):
