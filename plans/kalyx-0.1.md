@@ -14,7 +14,7 @@
 
 阶段门只核对已有收据，不另行运行。下列七项都满足时 0.1 关闭，可以打 `v0.1.0`：
 
-1. 本页 12 个任务全部 COMPLETE。
+1. 本页 13 个任务全部 COMPLETE。
 2. 标签所在的 main 合并提交上，托管 runner `ubuntu-24.04-arm` 的 `cargo xtask check` 通过，运行 ID 写入检查点记录。
 3. `vectors/r02.tsv` 的 58 条在 `cargo test --locked` 中重放通过（`kalyx/0.1/F02/T03` D1）；`krepi/0.1/F06/T01` D3 的 4 个夹具都有主机对应测试并通过（`kalyx/0.1/F02/T03` D2）。
 4. std 放行表以“文件 @ 提交与条数”冻结（`kalyx/0.1/F02/T03` D5）；输出字节格式以标签所在提交上的 `docs/semantics.md` 为准（`kalyx/0.1/F02/T01` D2）。
@@ -41,9 +41,9 @@
 
 | 版本（标签） | 标题 | 任务 | 队列位次 | 检查点门之外的要求 |
 | --- | --- | --- | --- | --- |
-| `v0.1.0` | 底层概念与 R02 切片；R02 锁定标签 | `kalyx/0.1/F00`–`kalyx/0.1/F02`（12 项） | #1–#12 | 上文 [阶段门](#阶段门) 第 1–7 项 |
+| `v0.1.0` | 底层概念与 R02 切片；R02 锁定标签 | `kalyx/0.1/F00`–`kalyx/0.1/F02`（13 项） | #1–#13 | 上文 [阶段门](#阶段门) 第 1–7 项 |
 
-核对与打标签不是任务，不占活动位，由负责人或当时不持有活动任务的会话进行。检查点记录不超过 8 KB，以单独的记录 PR 合入 `progress/history/kalyx/`，状态页的 [版本检查点](../progress/projects/kalyx-0.1.md#版本检查点) 链接它。记录写明：标签与它指向的提交；`vectors/r02.tsv @ <SHA>，58 条`；std 放行表的条数；主机资源画像的位置；各组件等级；PR 数与实例化预算（22 个）的对比。打标签由 ADR-0024 授权；标签之后的第一个合并把版本改为 `0.2.0-dev.1`。
+核对与打标签不是任务，不占活动位，由负责人或当时不持有活动任务的会话进行。检查点记录不超过 8 KB，以单独的记录 PR 合入 `progress/history/kalyx/`，状态页的 [版本检查点](../progress/projects/kalyx-0.1.md#版本检查点) 链接它。记录写明：标签与它指向的提交；`vectors/r02.tsv @ <SHA>，58 条`；std 放行表的条数；主机资源画像的位置；各组件等级；PR 数与实例化预算（23 个）的对比。打标签由 ADR-0024 授权；标签之后的第一个合并把版本改为 `0.2.0-dev.1`。
 
 ## 功能里程碑
 
@@ -93,6 +93,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- |
 | kalyx/0.1/F00/T00 | kalyx 仓库的改动：AGENTS.md、README.md、CONTRIBUTING.md 改写为接受库代码的规则；仓库根的库包 `kalyx`（lib 与 bin，附 `Cargo.lock`）；在 `krepi/0.1/F00/T02` 建的 xtask 上扩展 `cargo xtask check`：根包的 fmt、clippy 与 `cargo test --locked`，以及 guard（禁用接口、std 路径放行表、包名放行表与许可规则）；`PORTING.md` 移植记录表 | —（ADR-0024 与本计划变更合入后开工） | D1：三份文档删去“迁入前不接受库代码”与随历史迁入的句子，以及 README 中描述冻结树能力、“随迁入到来”的段落，改写为库的规则：进入证明目标的模块用可证明子集；guard；移植记录；需求编号可以出现，里程碑、任务、提案与决策编号不出现。README 的 Status 一节如实写“还没有可用能力”。相对链接失效为 0。<br>D2：根包的空实现可以构建，包版本为 `0.1.0-dev.1`（打 `v0.1.0` 的提交改为 `0.1.0`，见 `kalyx/0.1/F02/T03` D5）。check 在原有步骤之后对根包运行 fmt、clippy（警告即失败）与 `cargo test --locked`，三步各 1 个负例。clippy 对根包的非测试代码拒绝 `unwrap_used`、`expect_used`、`panic`、`unreachable`、`todo`、`unimplemented`，每处 `#[allow]` 写理由，不写理由的豁免 1 个负例。作业名 `cargo xtask check` 与规则集都不变。<br>D3：guard 扫描根包的非测试代码，出现以下任一项即失败，每项 1 个负例：`std::thread`、`HashMap`、`HashSet`、`RandomState`、`SystemTime`、`thread_local!`、`catch_unwind`、`static mut`、f32/f64 的 libm 超越函数方法（清单在开工记录中冻结），以及在命令入口与 bin 之外构造 `Context`。<br>D4：`lib.rs` 含 `#![forbid(unsafe_code)]`、`#![deny(clippy::float_arithmetic)]` 与 `usize::BITS == 64` 的 `const` 断言；根包的 `[profile.release]` 设 `overflow-checks = true`。`unsafe` 代码与 f64 算术各 1 个负例，不另设交叉编译负例。<br>D5：源码用到的 `std::` 路径都在入库的放行表中，初始内容为 `krepi/0.1/F05/T01` D1 列出的接口加 core/alloc 的基础类型（1 个负例）。`Cargo.lock` 只许包名放行表中的包，初始为 num-bigint、num-rational、num-traits 及其依赖；新增包即失败，getrandom、rand、rayon、crossbeam 照旧被拒（1 个负例）。根包的 license 字段不是 MIT 即失败（1 个负例）。<br>D6：`PORTING.md` 入库，列为模块、来源 `cas-project@<完整 SHA>:<路径>`、改动类别（含“修正偏差”）、不带入的测试（每项一行）。PR 与 main 上的 CI 运行通过，运行 ID 写入历史记录。V：无（A0）。 | 答案向量（`kalyx/0.1/F00/T01`）；库功能代码（`kalyx/0.1/F01/T01` 起）；Lean 工程与形式化作业（目标全集 0.2 的 ENG-FORMAL）；第三方许可与来源审计、安全公告检查（目标全集的依赖审计，首个 `num-*` 之外的第三方包触发）；从锁定提交机械导出 std 符号清单（`krepi/0.1/F06/T01`） | M；≤3 PR；用尽按 TS-07 停止 |
 | kalyx/0.1/F00/T01 | kalyx 的 `vectors/r02.tsv`：由冻结树的 `fixtures/workloads.tsv`（11 条）与 `fixtures/profiles.tsv`（47 条：38 条 ok、9 条 error）机械转换，不运行旧代码；错误种类映射表；`tests/` 下的向量格式校验测试 | `kalyx/0.1/F00/T00`、`kalyx/0.1/F01/T00` | D1：共 58 条，冻结为 `vectors/r02.tsv @ <提交>，58 条`。列只有 id、操作、变量、输入、结果（ok，或 ADR ④ 中的错误种类）、答案、显式限额，共 7 列；显示格式、工作量与画像列不进向量。<br>D2：4 条 ResourceLimit 例（degree_limit_1、bit_limit_1、depth_limit_1、right_depth_limit_1）按 ADR ③ 的字段名写明所用的限额值，不依赖默认值。<br>D3：文件头写出处 `cas-project@f2d2fba26cbf09474e6df8e59650014ae58dec78:<路径>`，并注明期望值由独立生成器得出、生成器不公开；`python-tools-v0.4` 字样 0 处。映射不了的条目登记为发现，不改向量。<br>D4：格式校验测试检查列数、id 唯一、结果种类属于冻结的种类表，2 个负例被拒。V：无（A0）。 | 重放与比较（`kalyx/0.1/F02/T03`）；全量向量导出与 CLI 用例（目标全集 0.2 的 ENG-VEC 全量导出） | S；1 PR；用尽按 TS-07 停止 |
+| kalyx/0.1/F00/T02 | kalyx 的 `vectors/r02.tsv` 改为纯 TSV：第 1 行是表头，没有注释行与空行；出处移到 `vectors/README.md` 的 Sources 一节；`tests/vectors.rs` 相应校验。负责人 2026-11-06 的临时指令，同日补登（TS-17） | `kalyx/0.1/F00/T01` | D1：`vectors/r02.tsv` 第 1 行是表头 `id`、`operation`、`variable`、`input`、`result`、`answer`、`limits`（以制表符分隔），其后 58 条用例与 `kalyx/0.1/F00/T01` 冻结的内容逐条相同；没有注释行与空行，GitHub 的文件视图不再报列数不一致。<br>D2：出处（两个夹具的 `cas-project@<完整 SHA>:<路径>`）与生成器说明写在 `vectors/README.md` 的 Sources 一节，取代 `kalyx/0.1/F00/T01` D3 所说的文件头位置。<br>D3：格式测试要求第 1 行是表头，拒绝缺失、注释掉或靠后的表头，以及表头之后的注释行与空行，各有负例。V：无（A0）。 | 重放与比较（`kalyx/0.1/F02/T03`） | S；1 PR；用尽按 TS-07 停止 |
 
 ### kalyx/0.1/F01 底层概念
 
@@ -132,7 +133,7 @@ flowchart LR
 
 - **一条线**：`v0.1.0` 之前 kalyx 只开 1 条线，取活动位中位次最靠前的条目，保证 R02 链优先；之后至多 2 条线，krepi 至少保留 1 条。
 - **排序**：工程基座与决策先行；`kalyx/0.1/F00/T01` 排在 `kalyx/0.1/F01/T00` 之后，因为向量要用 ADR 的限额字段名与错误种类；其余按依赖链。
-- **预算**：0.1 的实例化预算是 12 个任务行 PR 上限之和，共 22 个；PR 数超过 33 个（1.5 倍）即做计划变更。R02 止损见 [阶段门](#阶段门)。
+- **预算**：0.1 的实例化预算是任务行 PR 上限之和：原 12 行共 22 个，2026-11-06 补登 `kalyx/0.1/F00/T02`（S，1 个）后为 13 行 23 个；PR 数超过 34 个（1.5 倍）即做计划变更。R02 止损见 [阶段门](#阶段门)。
 - **krepi 到达预警**：kalyx 每个任务开工时，按 [krepi 推进队列](krepi-0.1.md#推进队列) 核对一次：`krepi/0.1/F04/T00`（第 56 位）开工即预警，`krepi/0.1/F05/T00`（第 70 位）开工即硬提醒。锁定 `v0.1.0` 的 `krepi/0.1/F04/T07` 在第 73 位，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 78 位。预警与硬提醒都写进状态页并告知负责人；是否提前启用 R02 止损的回退，由负责人决定。
 - **计划变更的检查**：由脚本检查无环、链深 ≤12（0.1 为 11）、每个任务的跨里程碑移交 ≤3。
 
@@ -151,3 +152,4 @@ flowchart LR
 | 10 | `kalyx/0.1/F02/T01` | 命令入口与库根（契约草案先发 krepi 会话） |
 | 11 | `kalyx/0.1/F02/T02` | 最小 CLI 与行协议 |
 | 12 | `kalyx/0.1/F02/T03` | R02 重放、资源与平台测试；关闭后核对阶段门，打 `v0.1.0` |
+| 13 | `kalyx/0.1/F00/T02` | 向量文件改为纯 TSV（负责人临时指令，同日补登，已完成） |
