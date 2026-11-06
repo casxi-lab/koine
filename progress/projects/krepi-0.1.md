@@ -37,7 +37,7 @@
 | krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 均已勾选；`casxi-lab` 三仓 `main`：krepi `ac5b5f0`、kosmo `f123dcd`、kalyx `772b04f`；D1、D6 见 [关闭记录](../history/krepi/2026-11-03-f00-t00-close.md)，D2–D5 见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md) |
 | krepi/0.1/F00/T01 | COMPLETE | PASS | D1–D6 均已勾选；三仓 PR #2 已合并，main：krepi `786f3f4`、kosmo `d69db12`、kalyx `4bdc6db`；含 2026-11-04 计划变更；见 [关闭记录](../history/krepi/2026-11-04-f00-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t01-start.md) |
 | krepi/0.1/F00/T02 | COMPLETE | PASS | D1–D6 均已勾选；krepi #6 `80b53df`、kosmo #3 `e603a8b`、kalyx #3 `28b6f50`；三仓规则集已建，探测 PR 被拒；见 [关闭记录](../history/krepi/2026-11-05-f00-t02-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t02-start.md) |
-| krepi/0.1/F00/T03 | IN PROGRESS | NOT RUN | 已开工：批 1 sha、elf 与 report，批 2 tty、serial 与 serial_capture，批 3 receipt、qemu 与 `cargo xtask qemu`；D1 分母 8 个文件与 22 个辅助条目，D2 134 项，D3 32 条；见 [开工记录](../history/krepi/2026-11-05-f00-t03-start.md) |
+| krepi/0.1/F00/T03 | IN PROGRESS | NOT RUN | 已开工：批 1 elf、report 与 crate 根，批 2 tty、serial 与 serial_capture，批 3 receipt、qemu 与 `cargo xtask qemu`；D1 分母 5 个文件与 22 个辅助条目（SHA 与 JSON 改用 crate），D2 128 项，D3 32 条；见 [开工记录](../history/krepi/2026-11-05-f00-t03-start.md) |
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 22 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 24 位 |
 | krepi/0.1/F00/T06 | PLANNED | NOT RUN | 队列第 11 位 |
@@ -133,7 +133,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T03`（活动，进行中）：批 1 为 sha1、sha256、sha512、elf 与 `report`、crate 根的辅助条目，`tools/` 工作区接入检查（推进 D1–D3）；预算 M，≤4 PR，用 0 个。
+1. `krepi/0.1/F00/T03`（活动，进行中）：批 1 为 elf、`report` 与 crate 根的辅助条目（SHA-256 取自 `sha2`，JSON 取自 `serde_json`），`tools/` 工作区接入检查（推进 D1–D3）；预算 M，≤4 PR，用 0 个。
 2. `krepi/0.1/V00/T00`（活动，未开工）：OD-K15 决定后写 ADR 与计划变更，再写开工记录；证明工程、Lean 升级、封存运行镜像与 CI 形式化作业；预算 L，≤8 PR，完整门 ≤2 次。
 3. `krepi/0.1/F01/T02`（活动，未开工）：先写开工记录，本批为比较提案（进程模型、POSIX 架构与基线选型）；涉及 OD-K04。
 4. `krepi/0.1/V00/T09`（`krepi/0.1/V00/T00` 关闭后可执行）：覆盖棘轮、向量对照、子集规则检查与金丝雀。
