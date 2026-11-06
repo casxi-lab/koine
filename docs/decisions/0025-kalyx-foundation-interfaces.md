@@ -2,7 +2,7 @@
 
 - 日期：2026-11-06（America/Los_Angeles）。
 - 编号：暂定 0025，合并时与 krepi 核对。
-- 状态：已选定（负责人 2026-11-06 选 ① A、② A、③ B、④ C），各项“随选定一并确认”的条目都已确认，其中 ③ 的第 (4)–(12) 项是选 B 后新出现的，负责人同日按推荐确认；待负责人审阅合并。四项决定的候选表照旧保留，“规则”小节与核对行按选定的候选写。合并后改为“已采纳”，对 kalyx 的使用者以 kalyx `docs/architecture.md` 与 `docs/conventions/public-api.md` 为准。
+- 状态：已采纳（负责人 2026-11-06 选 ① A、② A、③ B、④ C，确认各项“随选定一并确认”的条目，其中 ③ 的第 (4)–(12) 项是选 B 后新出现的，同日按推荐确认；同日批准合并）。四项决定的候选表照旧保留，“规则”小节与核对行按选定的候选写。对 kalyx 的使用者以 kalyx `docs/architecture.md` 与 `docs/conventions/public-api.md` 为准。
 - 依据：[0.1 计划](../../plans/kalyx-0.1.md) 中 `kalyx/0.1/F01/T00` 的 D2、D3；[开工记录](../../progress/history/kalyx/2026-11-06-f01-t00-start.md)；[ADR-0024](0024-kalyx-refoundation.md) 决策 5、6、8、9、15–19；`impl-reconcile-full.json` 的 `final.adjustments` 中经决定 8、9 批准的 0.1 增项（接口约定 12–15、两类结构化限额标识、`Error::new` 的限制、截止上界、有界输出、负指数规则）。原型在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/casxi-cas/scratch/kalyx-f01-t00/prototypes/`，不入库。
 - 关系：交付 `kalyx/0.1/F01/T00` D2、D3（批 1）；D1、D4 在批 2 的 kalyx PR。在 ADR-0024 决策 5–9 之内选择，不改它。等级按 [ADR-0019](0019-krepi-layout-tiers-checkpoints.md) 决策 2 的 A0–A4 与 ADR-0024 决策 6：四个组件在 0.1 为 A0/A1；项核心规范形与 X1 新接口在 0.2 为 A2，error 与 context 的核心是 0.2 的 A3 升级候选，所以 ①、③ 的原型与 ②、④ 的草图都按可证明子集核对。
 - 基线：kalyx@`182fa26`（guard 规则、`guard/std-paths.txt`、`guard/crates.txt`）；casxi-build@`6031596`；冻结树 casxi-cas@`f2d2fba26cbf09474e6df8e59650014ae58dec78`，引用写作 `cas-project@<完整 SHA>:<路径>:<行>`；krepi main 的 `docs/conventions/provable-subset.md`（下称可证明子集，R1–R7 与设计规则 1–9 按它编号）。

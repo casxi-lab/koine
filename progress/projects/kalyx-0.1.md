@@ -20,7 +20,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.1/F00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #5、#6，main `182fa26`，CI 42209986503；PR 用 2/3；[开工](../history/kalyx/2026-11-06-f00-t00-start.md)、[批 1](../history/kalyx/2026-11-06-f00-t00-batch1.md)、[批 2](../history/kalyx/2026-11-06-f00-t00-batch2.md) |
 | kalyx/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 3 位 |
-| kalyx/0.1/F01/T00 | IN PROGRESS | NOT RUN | 批 1：[ADR-0025](../../docs/decisions/0025-kalyx-foundation-interfaces.md) 草案，负责人已选 ① A、② A、③ B、④ C，待审阅合并；D1–D4 未勾选；[开工记录](../history/kalyx/2026-11-06-f01-t00-start.md) |
+| kalyx/0.1/F01/T00 | IN PROGRESS | NOT RUN | 批 1 已合入：[ADR-0025](../../docs/decisions/0025-kalyx-foundation-interfaces.md)（① A、② A、③ B、④ C），勾选 D2、D3；批 2 → D1、D4（kalyx 文档）；PR 用 1/2；[开工](../history/kalyx/2026-11-06-f01-t00-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t00-batch1.md) |
 | kalyx/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 4 位 |
 | kalyx/0.1/F01/T02 | PLANNED | NOT RUN | 队列第 5 位 |
 | kalyx/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 6 位 |
@@ -45,7 +45,7 @@ R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/k
 
 按 [推进队列](../../plans/kalyx-0.1.md#推进队列) 投影（TS-17）；标签 `v0.1.0` 之前只开 1 条线，取活动位中位次最靠前的条目。
 
-1. `kalyx/0.1/F01/T00`（活动，已开工）：批 1 → D2、D3（ADR 与候选表）；预算 M，≤2 PR，用 0 个。
+1. `kalyx/0.1/F01/T00`（活动，已开工）：批 2 → D1、D4（kalyx 的 `public-api.md` 与 `architecture.md`）；预算 M，≤2 PR，用 1 个。
 2. `kalyx/0.1/F00/T01`（`kalyx/0.1/F01/T00` 关闭后可执行）：R02 答案向量 58 条；预算 S，1 PR，用 0 个。
 3. `kalyx/0.1/F01/T01`（`kalyx/0.1/F01/T00` 关闭后可执行）：错误与结果状态；预算 S，1 PR，用 0 个。
 4. `kalyx/0.1/F01/T02`（`kalyx/0.1/F01/T01` 关闭后可执行）：上下文与预算；预算 M，≤2 PR，用 0 个。
