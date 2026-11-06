@@ -83,7 +83,7 @@
 | krepi/0.1/F05/T02 | PLANNED | NOT RUN | 队列第 74 位；Pi 5 判据经 HIL |
 | krepi/0.1/F06/T00 | PLANNED | NOT RUN | 队列第 77 位 |
 | krepi/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 78 位；锁定 kalyx `v0.3.0`（KD-33 取 (b)），开工时尚无该标签即停在 D1 |
-| krepi/0.1/V00/T00 | IN PROGRESS | NOT RUN | 批 1 已合并（krepi #10，`cc61130`），镜像已发布；推进 D1、D5，冻结句 9/93；下一批为进程、结果分类、收据与运行框架；见 [开工记录](../history/krepi/2026-11-05-v00-t00-start.md)、[批 1 记录](../history/krepi/2026-11-06-v00-t00-batch1.md) |
+| krepi/0.1/V00/T00 | IN PROGRESS | NOT RUN | 批 2 已合并（krepi #12，`6256d8b`）：`formal run` 框架，冻结句 21/93；下一批为提取、资格回归与照抄；见 [开工记录](../history/krepi/2026-11-05-v00-t00-start.md)、[批 2 记录](../history/krepi/2026-11-06-v00-t00-batch2.md) |
 | krepi/0.1/V00/T04 | PLANNED | NOT RUN | 队列第 80 位 |
 | krepi/0.1/V00/T05 | PLANNED | NOT RUN | 队列第 23 位 |
 | krepi/0.1/V00/T06 | PLANNED | NOT RUN | 队列第 20 位 |
@@ -134,7 +134,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/V00/T00`（活动，进行中）：批 2 为 `process.rs`、`outcome.rs`、`receipt.rs`、`paths.rs` 与 `run.rs` 的框架（G-07–G-11、G-13，推进 D2）；预算 L，≤8 PR，用 1 个；完整门 ≤2 次，用 0 次。
+1. `krepi/0.1/V00/T00`（活动，进行中）：批 3 为提取、资格回归、`registry.rs` 的 `declared_axioms`、资格 crate（103 + 9 例）、3 个证明与 3 例的外部声明，以及照抄的移植记录（推进 D1、D2、D3）；预算 L，≤8 PR，用 2 个；完整门 ≤2 次，用 0 次。
 2. `krepi/0.1/F00/T06`（活动，未开工）：先写开工记录，纳入 KD-26；CI 运行策略（check 与 workflow 的分线、时限、镜像制品与保留期、缓存、用量汇总）；预算 M，≤4 PR。
 3. `krepi/0.1/F02/T00`（活动，未开工）：先写开工记录；aarch64 原语与 QEMU virt 启动，`boot-platform/boot` 组件的 `requirements.md` 与 `contract.md`；预算 M，≤4 PR。
 4. `krepi/0.1/V00/T09`（`krepi/0.1/V00/T00` 关闭后可执行）：覆盖棘轮、向量对照、子集规则检查与金丝雀。
