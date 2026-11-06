@@ -37,7 +37,7 @@
 | krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 均已勾选；`casxi-lab` 三仓 `main`：krepi `ac5b5f0`、kosmo `f123dcd`、kalyx `772b04f`；D1、D6 见 [关闭记录](../history/krepi/2026-11-03-f00-t00-close.md)，D2–D5 见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md) |
 | krepi/0.1/F00/T01 | COMPLETE | PASS | D1–D6 均已勾选；三仓 PR #2 已合并，main：krepi `786f3f4`、kosmo `d69db12`、kalyx `4bdc6db`；含 2026-11-04 计划变更；见 [关闭记录](../history/krepi/2026-11-04-f00-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t01-start.md) |
 | krepi/0.1/F00/T02 | COMPLETE | PASS | D1–D6 均已勾选；krepi #6 `80b53df`、kosmo #3 `e603a8b`、kalyx #3 `28b6f50`；三仓规则集已建，探测 PR 被拒；见 [关闭记录](../history/krepi/2026-11-05-f00-t02-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t02-start.md) |
-| krepi/0.1/F00/T03 | IN PROGRESS | NOT RUN | 批 1 已合并（krepi #8，`02d9ef4`）：D1 文件 1/5、辅助条目 4/22、移植记录 3/8，D2 7/128，D3 0/32；下一批为 tty、serial 与 serial_capture；见 [开工记录](../history/krepi/2026-11-05-f00-t03-start.md)、[批 1 记录](../history/krepi/2026-11-05-f00-t03-batch1.md) |
+| krepi/0.1/F00/T03 | IN PROGRESS | NOT RUN | 批 2 已合并（krepi #9，`30ef0be`）：D1 文件 3/5、辅助条目 22/22、移植记录 7/8，D2 90/128，D3 29/32；下一批为 receipt、qemu 与 `cargo xtask qemu`；见 [开工记录](../history/krepi/2026-11-05-f00-t03-start.md)、[批 2 记录](../history/krepi/2026-11-06-f00-t03-batch2.md) |
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 22 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 24 位 |
 | krepi/0.1/F00/T06 | PLANNED | NOT RUN | 队列第 11 位 |
@@ -134,7 +134,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T03`（活动，进行中）：批 2 为 `tty`（含 `TtyPort`、`TtyWriter`）、serial 与 serial_capture、`cargo xtask serial-capture`（推进 D1–D4）；预算 M，≤4 PR，用 1 个。
+1. `krepi/0.1/F00/T03`（活动，进行中）：批 3 为 receipt、qemu 其余部分（含 `from_tty` 与 `board_serial` 两组）、`cargo xtask qemu`、测试 ELF 与收据格式（推进 D1–D5）；预算 M，≤4 PR，用 2 个。
 2. `krepi/0.1/V00/T00`（活动，进行中）：批 1 为工具链清单两栏、移植的 Aeneas 补丁、镜像配方与只由 main 的 push 触发的发布 workflow（推进 D1、D5）；预算 L，≤8 PR，用 0 个；完整门 ≤2 次，用 0 次。
 3. `krepi/0.1/F01/T02`（活动，未开工）：先写开工记录，本批为比较提案（进程模型、POSIX 架构与基线选型）；涉及 OD-K04。
 4. `krepi/0.1/V00/T09`（`krepi/0.1/V00/T00` 关闭后可执行）：覆盖棘轮、向量对照、子集规则检查与金丝雀。
