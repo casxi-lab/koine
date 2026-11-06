@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.1/F00 | IN PROGRESS | NOT RUN | 工程基座与 R02 向量；T00 已开工 |
+| kalyx/0.1/F00 | IN PROGRESS | NOT RUN | 工程基座与 R02 向量；T00 已关闭，T01 未开工 |
 | kalyx/0.1/F01 | PLANNED | NOT RUN | 底层概念：接口约定与地基核心设计、错误与结果状态、上下文与预算、精确数与 $\mathbb{Q}$、项核心与规范形、解析器 |
 | kalyx/0.1/F02 | PLANNED | NOT RUN | R02 切片： $\mathbb{Q}[x]$、展开与求导、命令入口与库根、最小 CLI、重放与资源测试 |
 
@@ -18,9 +18,9 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.1/F00/T00 | IN PROGRESS | NOT RUN | 批 1 已合入（kalyx #5），勾选 D1、D6；批 2 → D2–D5（xtask 根包步骤、guard、放行表）；PR 用 1/3；[开工](../history/kalyx/2026-11-06-f00-t00-start.md)、[批 1](../history/kalyx/2026-11-06-f00-t00-batch1.md) |
+| kalyx/0.1/F00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #5、#6，main `182fa26`，CI 42209986503；PR 用 2/3；[开工](../history/kalyx/2026-11-06-f00-t00-start.md)、[批 1](../history/kalyx/2026-11-06-f00-t00-batch1.md)、[批 2](../history/kalyx/2026-11-06-f00-t00-batch2.md) |
 | kalyx/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 3 位 |
-| kalyx/0.1/F01/T00 | PLANNED | NOT RUN | 队列第 2 位；决策任务 |
+| kalyx/0.1/F01/T00 | PLANNED | NOT RUN | 队列第 2 位；决策任务；依赖已 COMPLETE，在活动位，未写开工记录 |
 | kalyx/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 4 位 |
 | kalyx/0.1/F01/T02 | PLANNED | NOT RUN | 队列第 5 位 |
 | kalyx/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 6 位 |
@@ -39,17 +39,17 @@
 | --- | --- | --- |
 | `v0.1.0` | 未打 | — |
 
-R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/kalyx-0.1.md)。截至本页更新时都未触发：kalyx 0.1 只有 `kalyx/0.1/F00/T00` 开工；`krepi/0.1/F04/T00`（krepi 推进队列第 56 位）与 `krepi/0.1/F05/T00`（第 70 位）未开工。
+R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/kalyx-0.1.md)。截至本页更新时都未触发：kalyx 0.1 已关闭 `kalyx/0.1/F00/T00`；`krepi/0.1/F04/T00`（krepi 推进队列第 56 位）与 `krepi/0.1/F05/T00`（第 70 位）未开工。
 
 ## 下一步
 
 按 [推进队列](../../plans/kalyx-0.1.md#推进队列) 投影（TS-17）；标签 `v0.1.0` 之前只开 1 条线，取活动位中位次最靠前的条目。
 
-1. `kalyx/0.1/F00/T00`（活动，已开工）：批 2 → D2、D3、D4、D5；预算 M，≤3 PR，用 1 个。
-2. `kalyx/0.1/F01/T00`（`kalyx/0.1/F00/T00` 关闭后可执行）：决策任务，ADR 与 kalyx 接口约定；预算 M，≤2 PR，用 0 个。
-3. `kalyx/0.1/F00/T01`（`kalyx/0.1/F01/T00` 关闭后可执行）：R02 答案向量 58 条；预算 S，1 PR，用 0 个。
-4. `kalyx/0.1/F01/T01`（`kalyx/0.1/F01/T00` 关闭后可执行）：错误与结果状态；预算 S，1 PR，用 0 个。
-5. `kalyx/0.1/F01/T02`（`kalyx/0.1/F01/T01` 关闭后可执行）：上下文与预算；预算 M，≤2 PR，用 0 个。
+1. `kalyx/0.1/F01/T00`（活动，未开工）：先写开工记录；决策任务，ADR 与 kalyx 接口约定；预算 M，≤2 PR，用 0 个。
+2. `kalyx/0.1/F00/T01`（`kalyx/0.1/F01/T00` 关闭后可执行）：R02 答案向量 58 条；预算 S，1 PR，用 0 个。
+3. `kalyx/0.1/F01/T01`（`kalyx/0.1/F01/T00` 关闭后可执行）：错误与结果状态；预算 S，1 PR，用 0 个。
+4. `kalyx/0.1/F01/T02`（`kalyx/0.1/F01/T01` 关闭后可执行）：上下文与预算；预算 M，≤2 PR，用 0 个。
+5. `kalyx/0.1/F01/T03`（`kalyx/0.1/F01/T02` 关闭后可执行）：精确数与 $\mathbb{Q}$ 系数域；预算 S，1 PR，用 0 个。
 
 ## 待负责人决定
 
