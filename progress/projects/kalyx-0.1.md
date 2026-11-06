@@ -24,8 +24,8 @@
 | kalyx/0.1/F01/T00 | COMPLETE | PASS | D1–D4 勾选；[ADR-0025](../../docs/decisions/0025-kalyx-foundation-interfaces.md)（casxi-build #198）、kalyx #7（main `9e9d256`）；PR 用 2/2；[开工](../history/kalyx/2026-11-06-f01-t00-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t00-batch1.md)、[批 2](../history/kalyx/2026-11-06-f01-t00-batch2.md) |
 | kalyx/0.1/F01/T01 | COMPLETE | PASS | D1–D5 勾选；kalyx #9（main `fb09bdf`），CI 42288718165；PR 用 1/1；[开工](../history/kalyx/2026-11-06-f01-t01-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t01-batch1.md) |
 | kalyx/0.1/F01/T02 | COMPLETE | PASS | D1–D6 勾选；kalyx #11（main `148e2c4`），CI 42298350052；PR 用 1/2；[开工](../history/kalyx/2026-11-06-f01-t02-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t02-batch1.md) |
-| kalyx/0.1/F01/T03 | IN PROGRESS | NOT RUN | 已开工，D1–D4 均未勾选；批 1 即全部；见 [开工记录](../history/kalyx/2026-11-06-f01-t03-start.md) |
-| kalyx/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 7 位 |
+| kalyx/0.1/F01/T03 | COMPLETE | PASS | D1–D4 勾选；kalyx #12（main `296bf56`），CI 42313501870；PR 用 1/1；[开工](../history/kalyx/2026-11-06-f01-t03-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t03-batch1.md) |
+| kalyx/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 7 位；依赖已 COMPLETE，在活动位，未写开工记录 |
 | kalyx/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 8 位 |
 | kalyx/0.1/F02/T00 | PLANNED | NOT RUN | 队列第 9 位 |
 | kalyx/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 10 位；契约草案合并前发 krepi 会话审阅 |
@@ -46,11 +46,11 @@ R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/k
 
 按 [推进队列](../../plans/kalyx-0.1.md#推进队列) 投影（TS-17）；标签 `v0.1.0` 之前只开 1 条线，取活动位中位次最靠前的条目。
 
-1. `kalyx/0.1/F01/T03`（活动，已开工）：批 1 → D1–D4；预算 S，1 PR，用 0 个。
-2. `kalyx/0.1/F01/T04`（`kalyx/0.1/F01/T03` 关闭后可执行）：项核心与规范形，按 ADR-0025 ①；预算 M，≤3 PR，用 0 个。
-3. `kalyx/0.1/F01/T05`（`kalyx/0.1/F01/T04` 关闭后可执行）：单一解析器；预算 M，≤2 PR，用 0 个。
-4. `kalyx/0.1/F02/T00`（`kalyx/0.1/F01/T05` 关闭后可执行）： $\mathbb{Q}[x]$、展开与求导；预算 M，≤3 PR，用 0 个。
-5. `kalyx/0.1/F02/T01`（`kalyx/0.1/F02/T00` 关闭后可执行）：命令入口与库根，契约草案先发 krepi 会话；预算 S，1 PR，用 0 个。
+1. `kalyx/0.1/F01/T04`（活动，未开工）：先写开工记录；项核心与规范形，按 ADR-0025 ①；预算 M，≤3 PR，用 0 个。
+2. `kalyx/0.1/F01/T05`（`kalyx/0.1/F01/T04` 关闭后可执行）：单一解析器；预算 M，≤2 PR，用 0 个。
+3. `kalyx/0.1/F02/T00`（`kalyx/0.1/F01/T05` 关闭后可执行）： $\mathbb{Q}[x]$、展开与求导；预算 M，≤3 PR，用 0 个。
+4. `kalyx/0.1/F02/T01`（`kalyx/0.1/F02/T00` 关闭后可执行）：命令入口与库根，契约草案先发 krepi 会话；预算 S，1 PR，用 0 个。
+5. `kalyx/0.1/F02/T02`（`kalyx/0.1/F02/T01` 关闭后可执行）：最小 CLI；预算 S，1 PR，用 0 个。
 
 ## 待负责人决定
 
