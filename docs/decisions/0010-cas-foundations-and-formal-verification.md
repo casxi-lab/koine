@@ -1,9 +1,9 @@
 # ADR-0010：CAS 以地基与形式化推进 0.5
 
 - 日期：2026-10-13（America/Los_Angeles）。
-- 状态：已采纳；这是工程方向，实际实现与证明范围以 [CAS 功能状态](../../progress/archive/cas-features.md) 和 [CAS 验证状态](../../progress/projects/cas-0.5.md) 为准。
-- 依据：用户在审阅 [CAS 目标功能全集](../../plans/cas-target-scope.md) 及其横切前置工程后作出三项决定：0.5.0 专注于横切地基；把形式化证明引入 CAS，考虑以 Aeneas 与 Charon 把证明固化为开发流程的一部分；性能工作的里程碑暂时到 0.4.0 为止。随后在规划问答中选定独立的 `cas/V` 编号序列、保留 `num-bigint` 并列入可信边界、首批证明尽量覆盖全部地基组件。
-- 关系：把 [ADR-0008](0008-kernel-formal-verification.md) 在 System 中采用的 Lean 4 + Charon/Aeneas 路线推广到 CAS；修改 [版本计划](../../plans/cas-versions.md) 中按 minor 滚动的性能成熟度规则。
+- 状态：已采纳；这是工程方向，实际实现与证明范围以 [CAS 功能状态](../../progress/archive/cas-features.md) 和 [CAS 验证状态](../../progress/archive/cas-0.5.md) 为准。
+- 依据：用户在审阅 [CAS 目标功能全集](../../plans/archive/cas-target-scope.md) 及其横切前置工程后作出三项决定：0.5.0 专注于横切地基；把形式化证明引入 CAS，考虑以 Aeneas 与 Charon 把证明固化为开发流程的一部分；性能工作的里程碑暂时到 0.4.0 为止。随后在规划问答中选定独立的 `cas/V` 编号序列、保留 `num-bigint` 并列入可信边界、首批证明尽量覆盖全部地基组件。
+- 关系：把 [ADR-0008](0008-kernel-formal-verification.md) 在 System 中采用的 Lean 4 + Charon/Aeneas 路线推广到 CAS；修改 [版本计划](../../plans/archive/cas-versions.md) 中按 minor 滚动的性能成熟度规则。
 
 ## 决策
 
@@ -27,7 +27,7 @@
 
 ## 执行与证据
 
-功能任务见 [功能计划](../../plans/cas-0.5.md)，证明任务见 [形式化验证计划](../../plans/cas-0.5.md)，版本归属见 [版本计划](../../plans/cas-versions.md)。本 ADR 不授予任何未执行项 PASS，也不授权自动推送、发布或修改实现仓库之外的项目。
+功能任务见 [功能计划](../../plans/archive/cas-0.5.md)，证明任务见 [形式化验证计划](../../plans/archive/cas-0.5.md)，版本归属见 [版本计划](../../plans/archive/cas-versions.md)。本 ADR 不授予任何未执行项 PASS，也不授权自动推送、发布或修改实现仓库之外的项目。
 
 ## 后续变更
 

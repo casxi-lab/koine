@@ -1,7 +1,7 @@
 # 2026-10-09：CAS 多项式算法与有理函数验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M04/T00`–`cas/M04/T02`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M04/T00`–`cas/M04/T02`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现：`feat/rational-functions` / `7170563db449f9a221835b964c08661d5f24c55e`，父提交为 M03 验收版本 `28227f1`；仅本地提交，提交后源码逐文件复核且工作区干净。
 - 结论：cas/M04 与三个任务均为 COMPLETE / PASS，范围为普通 Rust std 主机功能。M05 尚未执行，包版本仍为 0.1.0；不表示 v0.2 发布或设备验收。
 

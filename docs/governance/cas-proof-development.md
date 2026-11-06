@@ -1,6 +1,8 @@
 # 以证明约束 CAS 开发
 
-本规范适用于 casxi-cas 自 0.5.0 起的新增行为及对既有行为的修改。它沿用 [内核的证明驱动开发规范](proof-development.md) 的阶段、审查与修复原则，并按 CAS 的特点作出调整。决策理由见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)，技术范围与可信边界见 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)，工程化任务由 [0.5 阶段计划](../../plans/cas-0.5.md) 的 cas/0.5/V00 管理。本规范是开发要求，不代表证明工程、required 门或 CI 已经部署；实际状态只读 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。地基组件的需求、规格设计、证明路径与契约以 casxi-cas 的 `docs/domains/` 为唯一来源（每个组件一个目录，含 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`）；本仓库的 CAS 提案是记录，研究文档是背景，理由见 [ADR-0012](../decisions/0012-cas-domain-documents.md)。
+> **只适用于冻结的 casxi-cas。** casxi-cas 于 2026-11-05 冻结在 `f2d2fba26cbf09474e6df8e59650014ae58dec78`，CAS 改在 kalyx 从地基重建（[ADR-0024](../decisions/0024-kalyx-refoundation.md)）；本页只用于阅读冻结前的记录，正文不再修改。kalyx 不沿用本页，以 [kalyx 交付计划](../../plans/kalyx.md) 与 ADR-0024 为准，ADR-0010 与 ADR-0012 对 kalyx 的适用见 ADR-0024 决策 14。
+
+本规范适用于 casxi-cas 自 0.5.0 起的新增行为及对既有行为的修改。它沿用 [内核的证明驱动开发规范](proof-development.md) 的阶段、审查与修复原则，并按 CAS 的特点作出调整。决策理由见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)，技术范围与可信边界见 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)，工程化任务由 [0.5 阶段计划](../../plans/archive/cas-0.5.md) 的 cas/0.5/V00 管理。本规范是开发要求，不代表证明工程、required 门或 CI 已经部署；实际状态只读 [0.5 阶段状态](../../progress/archive/cas-0.5.md)。地基组件的需求、规格设计、证明路径与契约以 casxi-cas 的 `docs/domains/` 为唯一来源（每个组件一个目录，含 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`）；本仓库的 CAS 提案是记录，研究文档是背景，理由见 [ADR-0012](../decisions/0012-cas-domain-documents.md)。
 
 ## 沿用的部分
 
@@ -25,7 +27,7 @@
 
 ### 功能验收与形式化验收
 
-- 两者分别记录。功能验收沿用 [CAS 交付计划](../../plans/cas.md#功能验收的共同要求) 的共同要求；形式化验收要求对应 V 任务的规格、精化证明、组合与准入登记全部完成。
+- 两者分别记录。功能验收沿用 [CAS 交付计划](../../plans/archive/cas.md#功能验收的共同要求) 的共同要求；形式化验收要求对应 V 任务的规格、精化证明、组合与准入登记全部完成。
 - 只有两者都完成的组件，发布声明才可以称为"已验证"。证明因工具限制或工作量没有闭合时，组件仍可按功能门验收，但发布声明必须把它列为未验证，并写明未闭合的义务。
 - 不设临时豁免把未验证改写为已验证；工具缺口不能通过改列可信项来关闭。
 

@@ -13,7 +13,7 @@
 | 仓库 | 分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | 工作树 `worktrees/casxi-cas/key-canonical-paths`，分支 `fix/formal-key-canonical-paths`，自 `main@e7ffc72`（PR #77 的合并），已推送 | 2 个；改 3 个文件：`xtask/src/formal/cache/key.rs`、`key/tests.rs` 与 `docs/formal-verification.md`，增 264 行、删 13 行 | [PR #78](https://github.com/erthoaers/casxi-cas/pull/78)，`f2d2fba` |
-| 本仓库 | 工作树 `worktrees/casxi-build/key-paths-record`：`docs/cas-key-canonical-paths`（自 `main@5fe751c`） | 本记录，[0.5 阶段状态](../../projects/cas-0.5.md) 的执行记录列表、cas/0.5/V00 与 cas/0.5/V00/T06 两行与“下一步”第 8 项，[工作区](../../WORKSPACE.md) 第二轮一行 | 经本仓库 PR 合并 |
+| 本仓库 | 工作树 `worktrees/casxi-build/key-paths-record`：`docs/cas-key-canonical-paths`（自 `main@5fe751c`） | 本记录，[0.5 阶段状态](../../archive/cas-0.5.md) 的执行记录列表、cas/0.5/V00 与 cas/0.5/V00/T06 两行与“下一步”第 8 项，[工作区](../../WORKSPACE.md) 第二轮一行 | 经本仓库 PR 合并 |
 
 ## 提交
 

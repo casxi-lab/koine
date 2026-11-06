@@ -74,6 +74,6 @@ v0.4 的 src/matrix.rs、src/matrix/、docs/matrices.md、fixtures/matrices.tsv 
 
 为避免重复占号，功能主线已有 M14–M27 的任务定义与原研究文档按固定提交同步到本计划分支，不改动其定义或功能工作树。新增 M28 负责本检测和后续根候选，M29 负责 v0.4 矩阵，M30 按批次负责 v0.5；后两者尚未执行性能测试。输入分层、参考映射和候选次序见 [后续性能计划](../../../plans/archive/cas-performance-next.md)。
 
-当前状态见 [CAS 项目](../../projects/cas.md)，任务定义见 [CAS 计划](../../../plans/cas.md)。本次只本地提交协调记录；无生产算法采用、推送、Linear 同步或系统/设备验收。
+当前状态见 [CAS 项目](../../archive/cas.md)，任务定义见 [CAS 计划](../../../plans/archive/cas.md)。本次只本地提交协调记录；无生产算法采用、推送、Linear 同步或系统/设备验收。
 
 源码依据：[Giac realroot / VAS](https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac/doc/en/cascmd_en/cascmd_en373.html)；实际 bisection/Newton 语义以原已绑定 1.9.0-21 的 csturm.cc 为准。

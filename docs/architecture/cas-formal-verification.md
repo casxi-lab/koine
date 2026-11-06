@@ -1,6 +1,8 @@
 # CAS 形式化验证契约
 
-本契约规定 casxi-cas 形式化验证的技术范围、证明层次、通用验收门与可信边界，是 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md) 中"CAS 引入形式化证明"这一决定的技术细化。里程碑、任务与依赖由 [0.5 阶段计划](../../plans/cas-0.5.md) 定义，提案、规格审查与准入流程由 [CAS 证明驱动开发规范](../governance/cas-proof-development.md) 规定，二者都以本契约作为判断证明是否成立、可信边界是否合规的技术标准。结构、术语与严格程度沿用 System 的 [内核形式化契约](kernel-formal-verification.md) 与 [System 证明驱动开发规范](../governance/proof-development.md)，内容只针对 CAS：casxi-cas 是普通 Rust `std` 库，没有特权路径、汇编、多核共享事务与硬件义务，System 契约中的这些部分不适用。本契约是版本化的技术要求，不表示证明工程、提取结果或任何定理已经存在；实际完成范围只读 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。组件的需求、规格设计与证明路径见 casxi-cas 的 `docs/domains/`。证明门的跨运行结论复用由 [ADR-0014](../decisions/0014-cas-proof-gate-result-reuse.md) 采纳，规则见下文 [结论复用](#结论复用)。
+> **只适用于冻结的 casxi-cas。** casxi-cas 于 2026-11-05 冻结在 `f2d2fba26cbf09474e6df8e59650014ae58dec78`，CAS 改在 kalyx 从地基重建（[ADR-0024](../decisions/0024-kalyx-refoundation.md)）；本页只用于阅读冻结前的记录，正文不再修改。kalyx 不沿用本页，以 [kalyx 交付计划](../../plans/kalyx.md) 与 ADR-0024 为准：验证分级见 [kalyx 验证分级](../../plans/kalyx.md#验证分级)，形式化工具经 krepi 取用（ADR-0024 决策 13）。
+
+本契约规定 casxi-cas 形式化验证的技术范围、证明层次、通用验收门与可信边界，是 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md) 中"CAS 引入形式化证明"这一决定的技术细化。里程碑、任务与依赖由 [0.5 阶段计划](../../plans/archive/cas-0.5.md) 定义，提案、规格审查与准入流程由 [CAS 证明驱动开发规范](../governance/cas-proof-development.md) 规定，二者都以本契约作为判断证明是否成立、可信边界是否合规的技术标准。结构、术语与严格程度沿用 System 的 [内核形式化契约](kernel-formal-verification.md) 与 [System 证明驱动开发规范](../governance/proof-development.md)，内容只针对 CAS：casxi-cas 是普通 Rust `std` 库，没有特权路径、汇编、多核共享事务与硬件义务，System 契约中的这些部分不适用。本契约是版本化的技术要求，不表示证明工程、提取结果或任何定理已经存在；实际完成范围只读 [0.5 阶段状态](../../progress/archive/cas-0.5.md)。组件的需求、规格设计与证明路径见 casxi-cas 的 `docs/domains/`。证明门的跨运行结论复用由 [ADR-0014](../decisions/0014-cas-proof-gate-result-reuse.md) 采纳，规则见下文 [结论复用](#结论复用)。
 
 ## 目标与范围
 

@@ -3,10 +3,10 @@
 - 提案 ID / 当前版本：`CAS-ENC-001` / 3；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。差异见 [版本 3 的差异](#版本-3-的差异) 与 [版本 2 的差异](#版本-2-的差异)；审查见 [版本 3 的审查](#版本-3-的审查) 与 [版本 2 的再审与修改](#版本-2-的再审与修改)，决定的来历见 [版本 3 的决定](#版本-3-的决定) 与 [版本 2 的决定](#版本-2-的决定)。
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/stable-encoding/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Encoding`；域索引 `docs/domains/cross-cutting/README.md`（使用者一侧见 `docs/domains/interchange/README.md` 的 Stable value encoding 一节）。
 - 功能 / CAP：`cas.environment.sessions`、`cas.core.exact-arithmetic`、`cas.algebra.polynomials` 与 `cas.linear-algebra.exact-matrices`；稳定编码本身由 cas/0.5/F07 新增，不单独对应 CAP。
-- 功能任务 / 证明任务：cas/0.5/F07/T00–T08；cas/0.5/V08/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f07-稳定值编码) 的 cas/0.5/F07 与 [cas/0.5/V08](../../plans/cas-0.5.md#cas05v08-稳定值编码)）；嵌套值的释放、复制与显示不依赖原生递归深度另属 cas/0.5/F05/T01。编码器、解码器、内容摘要与快照格式的实现属于 cas/0.5/F07，提取与精化证明属于 cas/0.5/V08/T01–T03（原子在 T01–T02，存储值的结果类别与快照在 T03）。验收依赖 cas/0.5/V02/T00（有理数、位宽与计费）与 cas/0.5/V06/T00（字符串、列表、成本与环境）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+- 功能任务 / 证明任务：cas/0.5/F07/T00–T08；cas/0.5/V08/T00–T03（[0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f07-稳定值编码) 的 cas/0.5/F07 与 [cas/0.5/V08](../../plans/archive/cas-0.5.md#cas05v08-稳定值编码)）；嵌套值的释放、复制与显示不依赖原生递归深度另属 cas/0.5/F05/T01。编码器、解码器、内容摘要与快照格式的实现属于 cas/0.5/F07，提取与精化证明属于 cas/0.5/V08/T01–T03（原子在 T01–T02，存储值的结果类别与快照在 T03）。验收依赖 cas/0.5/V02/T00（有理数、位宽与计费）与 cas/0.5/V06/T00（字符串、列表、成本与环境）。任务状态只维护在 [0.5 阶段状态](../../progress/archive/cas-0.5.md)。
 - 提案工作状态：IN PROGRESS（版本 3 已接受：按用户决定 8 修订原子成本，在 casxi-cas 分支 `verify/encoding-name-measure` 上提出并审查，与 cas/0.5/F05/T01 一起经 [PR #58](https://github.com/erthoaers/casxi-cas/pull/58) 合并（`e4449b6`），见 [版本 3 的差异](#版本-3-的差异)、[版本 3 的审查](#版本-3-的审查) 与 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#cas-enc-001-版本-3-的审查)；版本 2 经 [PR #51](https://github.com/erthoaers/casxi-cas/pull/51) 合并（`9c108ee`），审查见 [CAS-ENC-001 版本 2](../../progress/history/cas/2026-10-18-stable-encoding-spec-v2.md)）。
 - 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-stable-encoding.md`，为版本 2 的全文；版本 1 的最后全文在提交 `77efee0`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
-- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`。需求依据中留在本仓库的是 [0.5 阶段计划](../../plans/cas-0.5.md#cas05f07-稳定值编码) 对 cas/0.5/F07 与 cas/0.5/V08 的要求与 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；所依赖规格的记录为 [CAS-COLL-001](cas-collections.md)（`Casxi.Spec.Collections`）与 [CAS-FIELD-001](cas-coefficient-fields.md)（`Casxi.Spec.Fields`，只复用分数及其解释、`ratBits` 与 `chargeMany`）。
+- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`。需求依据中留在本仓库的是 [0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f07-稳定值编码) 对 cas/0.5/F07 与 cas/0.5/V08 的要求与 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；所依赖规格的记录为 [CAS-COLL-001](cas-collections.md)（`Casxi.Spec.Collections`）与 [CAS-FIELD-001](cas-coefficient-fields.md)（`Casxi.Spec.Fields`，只复用分数及其解释、`ratBits` 与 `chargeMany`）。
 
 ## 需求索引
 
@@ -42,7 +42,7 @@
 | `charge-linear-bound` | 计划 | cas/0.5/V08/T02（数据值解码器）；存储值与快照解码器见 [待处理事项](#待处理事项) | 义务 5；线性上界常数由 cas/0.5/F07/T04 写入模式文档。“在分配之前计费”由代码审查与测试检查，不由精化检查 |
 | `machine-word-arithmetic` | 计划 | cas/0.5/V08/T02 | 义务 7；以 `Limits.WordSized` 对应 |
 | `context-limits-abstraction` | 计划 | cas/0.5/V08/T02 | 义务 9 |
-| `field-polynomial-agreement` | 计划 | cas/0.5/V08/T02 或后续任务（原提案未逐项指派） | 义务 11；复用名称的复核已在 cas/0.5/V02/T00 结案后完成（见 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 的 cas/0.5/V08/T00 一行），`termsPoly` 与库多项式解释的一致仍待证明 |
+| `field-polynomial-agreement` | 计划 | cas/0.5/V08/T02 或后续任务（原提案未逐项指派） | 义务 11；复用名称的复核已在 cas/0.5/V02/T00 结案后完成（见 [0.5 阶段状态](../../progress/archive/cas-0.5.md) 的 cas/0.5/V08/T00 一行），`termsPoly` 与库多项式解释的一致仍待证明 |
 | `stable-snapshots` | 计划 | cas/0.5/V08/T03（在 cas/0.5/F07/T07 与 cas/0.5/F07/T08 之后） | 存储值与快照（含两阶段恢复）的精化，覆盖 ENC-R01 至 ENC-R03、ENC-R08、ENC-R10 至 ENC-R12 的相应部分；陈述见 casxi-cas `proof.md` |
 | 字符串与列表的编码、解码与精化 | 计划 | cas/0.5/F07/T05；cas/0.5/V08/T03 | 义务 12；库自 cas/0.5/F05/T01 起有集合值类型 `Text` 与 `List`，编码器、解码器与精化仍为计划；casxi-cas `proof.md` 写作 “The encoder and decoder of strings and lists follow the collection-value types `Text` and `List` of the library”（`efc4fc6`）与 “The encoder, decoder and refinement of strings and lists extend the obligations type by type, over the library's `Text` and `List`”（`6fc9df4`） |
 | `verifier-correctness` | 计划 | cas/0.5/V08/T03 | 义务 3；验证器随 cas/0.5/F07/T05 逐类加入，断言由各域的规格陈述 |
@@ -303,7 +303,7 @@
 
 ## 待处理事项
 
-- **原子成本的度量（用户决定 8），已结项。** 承担任务：cas/0.5/V08/T00（规格修订，曾是其结案前余下的条件，已随版本 3 满足，见 [0.5 阶段状态](../../progress/projects/cas-0.5.md)）与 cas/0.5/F05/T01（库的存储估计）。没有正次数项的多项式计入一次变量名：本规格修订 `opCost`/`atomCosting`、`Value.cost` 与 `Snapshot.cost`，cas/0.5/F05/T01 同时修改 `Environment::check` 所用的存储估计，使恢复与 `Environment::check` 在相同限额下判断一致。这一修订改变语义，递增规格版本，在 cas/0.5/V08/T00 结案之前进行；计划行 cas/0.5/F07/T08 的资源测试已改为“计入一次变量名”。它改变版本 2 按再审方案 (a) 只记录这一度量的做法（[版本 2 的再审与修改](#版本-2-的再审与修改) 第 1 项）。在此之前 casxi-cas 契约把现状列为当前偏差并写明上界（`docs/domains/cross-cutting/stable-encoding/contract.md#current-deviations`）；集合值计算所得的列表共用这一度量，原提案提请 cas/0.5/V06 与 cas/0.5/F05 的负责方注意。见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#待处理事项)。版本 3 即这一修订（见 [版本 3 的差异](#版本-3-的差异)），库的存储估计随 cas/0.5/F05/T01 修改（`261aba8`，范围按用户决定 28），两者经 PR #58 一起合并（`e4449b6`），本项结项。
+- **原子成本的度量（用户决定 8），已结项。** 承担任务：cas/0.5/V08/T00（规格修订，曾是其结案前余下的条件，已随版本 3 满足，见 [0.5 阶段状态](../../progress/archive/cas-0.5.md)）与 cas/0.5/F05/T01（库的存储估计）。没有正次数项的多项式计入一次变量名：本规格修订 `opCost`/`atomCosting`、`Value.cost` 与 `Snapshot.cost`，cas/0.5/F05/T01 同时修改 `Environment::check` 所用的存储估计，使恢复与 `Environment::check` 在相同限额下判断一致。这一修订改变语义，递增规格版本，在 cas/0.5/V08/T00 结案之前进行；计划行 cas/0.5/F07/T08 的资源测试已改为“计入一次变量名”。它改变版本 2 按再审方案 (a) 只记录这一度量的做法（[版本 2 的再审与修改](#版本-2-的再审与修改) 第 1 项）。在此之前 casxi-cas 契约把现状列为当前偏差并写明上界（`docs/domains/cross-cutting/stable-encoding/contract.md#current-deviations`）；集合值计算所得的列表共用这一度量，原提案提请 cas/0.5/V06 与 cas/0.5/F05 的负责方注意。见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#待处理事项)。版本 3 即这一修订（见 [版本 3 的差异](#版本-3-的差异)），库的存储估计随 cas/0.5/F05/T01 修改（`261aba8`，范围按用户决定 28），两者经 PR #58 一起合并（`e4449b6`），本项结项。
 - **实施任务的剩余范围（原义务 13）。** 承担任务见各条。规格已确定以下行为，实现与精化都还没有开始。括号中的“义务 N”“遗留依赖 N”与引号中的小节名指 `566c568` 全文，对应的 casxi-cas 名称见 [证明目标映射](#证明目标映射) 与 [版本](#版本) 一节末段。
   - F07/T02：模式文档，含错误种类映射（义务 1：新增公开错误种类 `InvalidEncoding` 与 `VerificationFailure`，三种拒绝映到三个互不相同的 `ErrorKind`，`resourceLimit` 映到 `ResourceLimit`）、版本规则（义务 6）与成本常数（义务 8）。
   - F07/T03：数据值与存储值的编码器与受检编码器（`encodeChecked`、`encodeStoredChecked`）：先规范化，再对接收方限额预检，超出为 `ResourceLimit` 且不产生字节；编码、规范化、成本与限额计算不依赖原生递归深度（义务 10）。
@@ -329,4 +329,4 @@
 
 ## 实施结果引用
 
-本提案不是预先填写的 PASS。规格、实现、证明与门控的实际结果只在 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 及其执行记录中维护；版本 1 的再审结论见 [规格再审](../../progress/history/cas/2026-10-18-component-spec-rereview.md)。
+本提案不是预先填写的 PASS。规格、实现、证明与门控的实际结果只在 [0.5 阶段状态](../../progress/archive/cas-0.5.md) 及其执行记录中维护；版本 1 的再审结论见 [规格再审](../../progress/history/cas/2026-10-18-component-spec-rereview.md)。

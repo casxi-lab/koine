@@ -3,10 +3,10 @@
 - 提案 ID / 当前版本：`CAS-FAST-001` / 1；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/fast-arithmetic/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.FastArithmetic`；域索引 `docs/domains/cross-cutting/README.md`。
 - 功能 / CAP：`cas.algebra.integers`、`cas.algebra.factorization` 与 `cas.algebra.polynomials` 的快速路径（不单独对应 CAP）；规格模块登记在 `cas.algebra.integers` 下。是否另列 `cas.linear-algebra.linear-systems` 见 [待处理事项](#待处理事项)。
-- 功能任务 / 证明任务：cas/0.5/F08/T00–T06；cas/0.5/V09/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f08-渐近快速算术) 的 cas/0.5/F08 与 [cas/0.5/V09](../../plans/cas-0.5.md#cas05v09-渐近快速算术)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+- 功能任务 / 证明任务：cas/0.5/F08/T00–T06；cas/0.5/V09/T00–T03（[0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f08-渐近快速算术) 的 cas/0.5/F08 与 [cas/0.5/V09](../../plans/archive/cas-0.5.md#cas05v09-渐近快速算术)）。任务状态只维护在 [0.5 阶段状态](../../progress/archive/cas-0.5.md)。
 - 提案工作状态：IN PROGRESS（版本 1 已接受，规格经 casxi-cas [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) 合并（`b401d4b`），审查见 [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md)；规格模块登记在 casxi-cas `verification/targets.json` 的 `specifications` 中，由门构建并审计；机器字素域、中国剩余、有理重建、多模方法与稠密/稀疏快速算法的实现属于 cas/0.5/F08，提取资格与精化证明属于 cas/0.5/V09/T01–T03）。
 - 迁移说明：版本 1 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-fast-arithmetic.md`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
-- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`。需求依据中留在本仓库的是 [0.5 阶段计划](../../plans/cas-0.5.md#cas05f08-渐近快速算术) 对 cas/0.5/F08 的要求、[横切前置工程](../research/cas-target/x-cross-cutting.md) 与 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；功能文档与既有代码的依据见 casxi-cas `requirements.md` 的 Sources。
+- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`。需求依据中留在本仓库的是 [0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f08-渐近快速算术) 对 cas/0.5/F08 的要求、[横切前置工程](../research/cas-target/x-cross-cutting.md) 与 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；功能文档与既有代码的依据见 casxi-cas `requirements.md` 的 Sources。
 
 ## 需求索引
 
@@ -61,7 +61,7 @@
 | 稀疏多项式堆算法 | 只有测试 | cas/0.5/F08/T04 | FA-R12；不在 cas/0.5/V09 的证明范围内 |
 | 阈值记录及其来源标注 | 只有测试 | cas/0.5/F08/T05 | FA-R11；不在 cas/0.5/V09 的证明范围内，由功能验收承担 |
 
-规格模块 `Casxi.Spec.FastArithmetic` 由 cas/0.5/V09/T00 交付（版本 1）；它导入 `Casxi.Spec.Fields` 与 `Casxi.Spec.Polynomials`（CAS-FIELD-001），经前者使用 `Casxi.Spec.Context`（CAS-CTX-001），导入的定义改变时须重新构建并审计本规格。cas/0.5/V09/T00 在其依赖 cas/0.5/V02/T00 按 CAS-FIELD-001 版本 2 结案时随之结案；复用的 `Fraction` 等定义在该版本中经核对未变，本提案没有因此产生新版本（见 [0.5 阶段状态](../../progress/projects/cas-0.5.md)）。
+规格模块 `Casxi.Spec.FastArithmetic` 由 cas/0.5/V09/T00 交付（版本 1）；它导入 `Casxi.Spec.Fields` 与 `Casxi.Spec.Polynomials`（CAS-FIELD-001），经前者使用 `Casxi.Spec.Context`（CAS-CTX-001），导入的定义改变时须重新构建并审计本规格。cas/0.5/V09/T00 在其依赖 cas/0.5/V02/T00 按 CAS-FIELD-001 版本 2 结案时随之结案；复用的 `Fraction` 等定义在该版本中经核对未变，本提案没有因此产生新版本（见 [0.5 阶段状态](../../progress/archive/cas-0.5.md)）。
 
 ## 版本
 
@@ -88,4 +88,4 @@
 
 ## 实施结果引用
 
-本提案不是预先填写的 PASS。规格、实现、证明与门控的实际结果只在 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 及其执行记录中维护。
+本提案不是预先填写的 PASS。规格、实现、证明与门控的实际结果只在 [0.5 阶段状态](../../progress/archive/cas-0.5.md) 及其执行记录中维护。

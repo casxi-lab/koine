@@ -2,7 +2,7 @@
 
 本批是完整检查加速第二轮（[规划记录](2026-10-27-check-speed-round2-plan.md)）的第二批，在 casxi-cas 的一条叠放分支上实现四项：资格回归的用例提取放到三个工作进程上并行，ill-typed 用例合为一次 Lake 构建（A5）；Charon 的提取关闭增量编译（A6）；`--slow` 的慢测试只在 release 中运行，8,191 层深的栈测试作为单独的一步在 debug 中按名运行（B1）；Aeneas 以顺序模式运行，资格用例 `registry-str-names` 的预期诊断随之改为顺序模式的输出（A4）。四项都不应改变任何目标、变异或资格用例的结论与生成定义，各段的验证与顶端完整检查的比较检验这一点；A4 收窄一个资格用例的预期诊断，B1 减少慢测试在 debug 下的覆盖，两者都由负责人决定。本批开始后 `main` 先因 PR #62 前进到 `b40ca97`，又因 F01–F03 会话 L 线的 PR #63 前进到 `ab003f6`；本批两次变基，比较的基线最终是 PR #63 的完整检查。
 
-A5、A6 与 A4 改动 cas/0.5/V00/T03 建立的 required 门，B1 改动 cas/0.5/F11/T01 交付的 `cargo xtask check` 编排，同时涉及 cas/0.5/V00/T03（[计划](../../../plans/cas-0.5.md#cas05v00-形式化工程与准入流程)）。按 2026-10-27 决定 9（检查加速）作为执行记录登记，不新建任务，cas/0.5/V00/T03 与 cas/0.5/F11/T01 的状态不变。代码、测试与文档的改动在 casxi-cas，按其约定用英文、不含计划编号。
+A5、A6 与 A4 改动 cas/0.5/V00/T03 建立的 required 门，B1 改动 cas/0.5/F11/T01 交付的 `cargo xtask check` 编排，同时涉及 cas/0.5/V00/T03（[计划](../../../plans/archive/cas-0.5.md#cas05v00-形式化工程与准入流程)）。按 2026-10-27 决定 9（检查加速）作为执行记录登记，不新建任务，cas/0.5/V00/T03 与 cas/0.5/F11/T01 的状态不变。代码、测试与文档的改动在 casxi-cas，按其约定用英文、不含计划编号。
 
 - 日期/时区：2026-10-29（America/Los_Angeles）；实现与审查自 2026-10-27 起，跨两个会话（上一会话的额度于 2026-10-28T06:05Z 用尽，见 [范围](#范围) 的“材料”）。
 - Task / Milestone：cas/0.5/V00/T03 建立的 required 门与 cas/0.5/F11/T01 的检查编排；不对应新的计划任务。
@@ -15,7 +15,7 @@ A5、A6 与 A4 改动 cas/0.5/V00/T03 建立的 required 门，B1 改动 cas/0.5
 | 仓库 | 工作树与分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | `worktrees/casxi-cas/formal-batch2`；叠放分支 `perf/formal-qualification-pool`（A5）→ `perf/charon-non-incremental`（A6）→ `test/slow-tests-in-release`（B1）→ `perf/aeneas-sequential`（A4），自 `96acdc6`（第一批顶端，`main@d8839e0` 的第二父提交）建立，合并前两次变基：先到 `main@b40ca97`（PR #62），再到 `main@ab003f6`（PR #63）；各分支顶端 `e64630d`、`fdcf452`、`637138d` 与 `63f58b1`（树 `29becb4`） | 15 个，见 [提交](#提交) | [PR #64](https://github.com/erthoaers/casxi-cas/pull/64)，合并提交 `095ceee` |
-| 本仓库 | `worktrees/casxi-build/check-speed-batch2`、`docs/cas-check-speed-batch2`（自 `main@8ace8dc`，提交前变基到 `main@58bc0be`） | 本记录；[工作区](../../WORKSPACE.md) 的更新时间、第二轮一行、System 两行注明工作树已移除、四行注明 `work/` 已删除，以及三段清理说明（第二轮第一批的工作树、casxi-system 的工作树与 `foundation-next` 的 Charon 构建缓存）；[0.5 阶段状态](../../projects/cas-0.5.md) 的更新时间与链接、本批 PR 的一句与“下一步”第 8 项 | 经本仓库 PR 合并 |
+| 本仓库 | `worktrees/casxi-build/check-speed-batch2`、`docs/cas-check-speed-batch2`（自 `main@8ace8dc`，提交前变基到 `main@58bc0be`） | 本记录；[工作区](../../WORKSPACE.md) 的更新时间、第二轮一行、System 两行注明工作树已移除、四行注明 `work/` 已删除，以及三段清理说明（第二轮第一批的工作树、casxi-system 的工作树与 `foundation-next` 的 Charon 构建缓存）；[0.5 阶段状态](../../archive/cas-0.5.md) 的更新时间与链接、本批 PR 的一句与“下一步”第 8 项 | 经本仓库 PR 合并 |
 
 其余说明：
 
@@ -41,7 +41,7 @@ B1 的作者另提出一处设计：输出核对失败的步骤在检查摘要�
 
 ### 第一次变基：PR #62
 
-- **`main` 的第一次前进。** `feat/foundation-next` 经 [PR #62](https://github.com/erthoaers/casxi-cas/pull/62) 于 2026-10-28T21:42:44Z 合并为 `b40ca97`（F04–F06 各线的整合交付，见 [0.5 阶段状态](../../projects/cas-0.5.md)）：门登记 13 个目标（新增 `binary64-interval`）、300 个变异、109 例资格用例（新增 `str_from`，ill-typed 仍为 10 例）与 1 项前提，门的输入 409 个文件，资格回归的输入 28 个。本批变基到 `b40ca97`，基线换成 PR #62 的完整检查。
+- **`main` 的第一次前进。** `feat/foundation-next` 经 [PR #62](https://github.com/erthoaers/casxi-cas/pull/62) 于 2026-10-28T21:42:44Z 合并为 `b40ca97`（F04–F06 各线的整合交付，见 [0.5 阶段状态](../../archive/cas-0.5.md)）：门登记 13 个目标（新增 `binary64-interval`）、300 个变异、109 例资格用例（新增 `str_from`，ill-typed 仍为 10 例）与 1 项前提，门的输入 409 个文件，资格回归的输入 28 个。本批变基到 `b40ca97`，基线换成 PR #62 的完整检查。
 - **PR #62 的检查。** 原件在 `worktrees/casxi-cas/foundation-next/artifacts/` 下（该工作树不属于本会话，有未提交的改动），已以 APFS 克隆存到 `artifacts/casxi-cas/scratch/check-speed/batch2/base62/`，附 `MANIFEST.sha256`：
 
 | 收据 | 路径（`batch2/base62/` 下） | SHA-256 | 开始 | 结束 |
@@ -400,7 +400,7 @@ A6 与 A4 要求变异的生成定义也不变，而收据中没有逐变异的�
 
 ## 状态
 
-- 不对应新的计划任务；cas/0.5/V00/T03 保持 COMPLETE / QUALIFIED，cas/0.5/F11/T01 保持 COMPLETE / PASS，cas/0.5/V00 保持 IN PROGRESS / QUALIFIED，当前状态以 [0.5 阶段状态](../../projects/cas-0.5.md) 为准。
+- 不对应新的计划任务；cas/0.5/V00/T03 保持 COMPLETE / QUALIFIED，cas/0.5/F11/T01 保持 COMPLETE / PASS，cas/0.5/V00 保持 IN PROGRESS / QUALIFIED，当前状态以 [0.5 阶段状态](../../archive/cas-0.5.md) 为准。
 - casxi-cas：`perf/formal-qualification-pool` → `perf/charon-non-incremental` → `test/slow-tests-in-release` → `perf/aeneas-sequential` 经 [PR #64](https://github.com/erthoaers/casxi-cas/pull/64) 合并（`095ceee`）；顶端 `63f58b1` 的完整检查十步通过，门为 `REQUIRED_TARGETS_VERIFIED`，与基线（PR #63 的检查）的比较 `NO PROBLEMS`，13 个目标、304 个变异与 109 例的生成定义与基线同树逐字节相同，与第一批保留副本的跨树比较全部豁免并逐个归到 PR #62 与 #63，收据为 CURRENT。本记录为 COMPLETE / QUALIFIED，限定条件是 A6 对新增与改动单元的单独开关提取由同树比较与预检 3 代替；第一批的 A3 故障注入仍是第一批记录的未完成项。
 - 通知：合并后已按 [与 F01–F03 会话的协调](#与-f01f03-会话的协调) 告知该会话（2026-10-29T17:34:38Z），并告知 L 的门运行目录可以清理。
 - 本记录经本仓库的 PR 合并。未同步 Linear。

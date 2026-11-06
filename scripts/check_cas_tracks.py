@@ -1,4 +1,4 @@
-"""Validate the archived CAS feature/performance plans (0.1-0.4) and historical aliases."""
+"""Validate the archived CAS feature/performance plans (0.1-0.4), version table and historical aliases."""
 from __future__ import annotations
 
 from collections import Counter
@@ -157,7 +157,9 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
                 if not known(ident):
                     errors.append(f"{relative}: range contains undefined CAS ID {ident}")
 
-    versions = docs.get((root / "plans/cas-versions.md").resolve(), "")
+    versions = docs.get((root / "plans/archive/cas-versions.md").resolve(), "")
+    if not versions:
+        errors.append("missing archived CAS version table: plans/archive/cas-versions.md")
     ownership: Counter[str] = Counter()
     version_numbers = []
     for _, cells in rows(versions):

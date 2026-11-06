@@ -1,7 +1,7 @@
 # 2026-10-09：CAS 系数与临时内存候选，性能回退门未通过
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M02/T01`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M02/T01`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现分支：`perf/coefficient-accumulation`；候选提交 `968815851c85d6b47eae038f81f9def536571685`，父提交 `76bcf6c14827a2a177cca6d41a13a128be1d3a8e`；提交后工作区干净。
 - 结论：IN PROGRESS / FAILED。数学、预算、内存及预选目标收益通过；全部 20 对进程合并后，32/256 位整数乘法的 p95 仍超冻结回退门。候选仅保存于本地主题分支，未作为完成的优化验收；最近已验收版本仍为 [T00](2026-10-09-integer-paths.md)。
 - cas/M02 保持 IN PROGRESS，验证结果记为 FAILED；T02 未执行。R02 的既有普通 Rust std 主机基础验收范围不变。

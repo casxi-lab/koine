@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | casxi-build | [8e12d9a](https://github.com/erthoaers/casxi-build/tree/8e12d9ad8c5b4c7bd0883bcf2b57f43123a958ae) | 核对需求、ADR、任务、协调记录；记录中的测试不视为本次重跑 |
 | casxi-system | [88eba41](https://github.com/erthoaers/casxi-system/tree/88eba41dcde9bd1d13f0f3796f2260e5faa0c184) | 针对资源所有权、IPC、notification 的源码阅读；不构成全仓安全审计 |
-| CAS 工作负载 | [CAS 项目记录](../../progress/projects/cas.md) 与 [CAS 计划](../../plans/cas.md) | 用已有数学范围选择候选实验；本次未检查 casxi-cas 源码或运行其基准 |
+| CAS 工作负载 | [CAS 项目记录](../../progress/archive/cas.md) 与 [CAS 计划](../../plans/archive/cas.md) | 用已有数学范围选择候选实验；本次未检查 casxi-cas 源码或运行其基准 |
 | 执行证据 | [System 项目记录](../../progress/archive/system.md) | 主机、QEMU、Pi 5、GUI 结论分别读取；本次没有新增这些层次的执行结果 |
 
 源码快照给出的三个切入点：

@@ -1,7 +1,7 @@
 # 2026-10-09：CAS 主机基础建仓与验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M00/T00`–`cas/M00/T04`；范围按 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M00/T00`–`cas/M00/T04`；范围按 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现仓库：`/Users/erthoaers/Documents/Calculator/casxi-cas`，新建独立 `main`；初始提交 `455ee2372d04468bd258598b5bdbe5f72492f0de`，提交后工作区干净。
 - 此次交付：普通 Rust std 库/CLI，精确数值/语法、Q[x] 展开与求导、错误/协作控制、固定负载及验证脚本；源码、测试、夹具及日志均留在 CAS 仓库。
 

@@ -58,10 +58,10 @@ python3 scripts/validate.py --functional-only
 | `tests/matrices.rs`、`tests/linear.rs`、`tests/matrix_environment.rs`、`tests/matrix_cli.rs` | 数学结果、资源/取消/回滚、类型与 CLI 语义 |
 | `scripts/verify_matrix_pty.py` | `--binary target/<profile>/casxi-cas` 复现真实主机终端会话 |
 
-消费方须另行设计具有规模/系数/秩/稀疏度分层的性能负载，为同一功能提交先建基线，再比较优化；这 332 个正确性案例不自动成为完整性能分布。未来矩阵画像/优化使用 [CAS 计划](../../../plans/cas.md) 的下一个未占用编号，与当期 cas/M10 的代数候选验收分开。没有向其他对话发消息、移动 checkout 或合入其性能候选；根 checkout 继续留在原工作线上。
+消费方须另行设计具有规模/系数/秩/稀疏度分层的性能负载，为同一功能提交先建基线，再比较优化；这 332 个正确性案例不自动成为完整性能分布。未来矩阵画像/优化使用 [CAS 计划](../../../plans/archive/cas.md) 的下一个未占用编号，与当期 cas/M10 的代数候选验收分开。没有向其他对话发消息、移动 checkout 或合入其性能候选；根 checkout 继续留在原工作线上。
 
 ## 尚未交付的范围
 
 有理数系数、单个右端列与主机环境是本次范围。符号/一般代数数矩阵、特征值、多右端求解、非线性方程组、磁盘持久化、嵌套矩阵命令、GUI/EL0/IPC/设备、硬内存或硬截止均未交付。REPL 对线性解集提供查询与整体复制，组件提取使用 Rust 访问器。没有新增 SymPy 矩阵对照或性能采用结论。
 
-前置证据见 [矩阵基础](2026-10-09-exact-matrices.md) 和 [精确消元](2026-10-09-exact-linear-systems.md)；当前状态统一维护于 [CAS 项目页](../../projects/cas.md)。
+前置证据见 [矩阵基础](2026-10-09-exact-matrices.md) 和 [精确消元](2026-10-09-exact-linear-systems.md)；当前状态统一维护于 [CAS 项目页](../../archive/cas.md)。

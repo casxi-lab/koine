@@ -1,27 +1,34 @@
-"""Validate stage-scoped krepi milestones (krepi/<stage>/<stream><nn>) and their progress queues.
+"""Validate stage-scoped milestones in the krepi stage format and their progress queues.
 
-The rules follow check_cas_stages.py: every stage has a plan (plans/krepi-<stage>.md) and a
-status page (progress/projects/krepi-<stage>.md); identifiers belong to the stage of their
+Two projects use the format, each with its own identifier prefix, files and counters (Project):
+krepi (krepi/<stage>/<stream><nn>) and kalyx (kalyx/<stage>/<stream><nn>). Below, <p> is the
+project name; the projects are checked independently, and a reference to the other project's IDs
+is checked by that project's run.
+
+The rules follow check_cas_stages.py: every stage has a plan (plans/<p>-<stage>.md) and a
+status page (progress/projects/<p>-<stage>.md); identifiers belong to the stage of their
 file, are defined once, depend only on defined work of the same or an earlier stage, never let
 feature or verification work wait for performance work, and have no dependency cycles.
-krepi task rows use the six task-scoping columns (docs/governance/task-scoping.md), status notes
+Task rows use the six task-scoping columns (docs/governance/task-scoping.md), status notes
 stay within the TS-19 length limit, and each stage's progress queue lists every task once, after
-the tasks it depends on (plans/krepi.md, TS-17).
+the tasks it depends on (TS-17).
 
-The dependency graph is also checked against the plan guardrails (plans/krepi.md):
-- guardrail 2: no task receives more than HANDOFF_LIMIT cross-milestone handoffs, that is task
-  rows of other milestones whose "不含" cell names it (directly or as a member of an ID range),
+The dependency graph is also checked against the plan guardrails of the project overview
+(plans/<p>.md):
+- no task receives more than HANDOFF_LIMIT cross-milestone handoffs (krepi guardrail 2), that is
+  task rows of other milestones whose "不含" cell names it (directly or as a member of an ID range),
   counted once per row;
-- guardrail 9: the dependency depth, counted over unfinished tasks including the task itself with
-  milestone references expanded to their tasks, does not exceed the limit that guardrail 9 of
-  plans/krepi.md states ("链深上限为 N"); for every BLOCKED task the number of unfinished tasks
+- the dependency depth, counted over unfinished tasks including the task itself with milestone
+  references expanded to their tasks, does not exceed the limit that the overview states
+  ("链深上限为 N"; krepi guardrail 9); for every BLOCKED task the number of unfinished tasks
   that wait on it, directly or transitively, is reported in the counts
-  (krepi_stage_downstream[<Task ID>]) without failing the check.
+  (<p>_stage_downstream[<Task ID>]) without failing the check.
 
 A stage plan lists cancelled task IDs in its "## 取消的任务" section (four columns: ID, date,
 original scope, successor). Those rows are not definitions. A cancelled ID is never defined again,
 used as a dependency, queued or given a status row, and outside history and decisions it appears
-only in that section and in the "### 作废编号" table of plans/krepi-id-migration.md.
+only in that section and in the project's cancelled-ID tables (for krepi the "### 作废编号" table of
+plans/krepi-id-migration.md; kalyx has none).
 
 A stage plan may split its tasks into version checkpoints (ADR-0019) in a "## 版本检查点" table whose
 rows start with the tag, in order v<stage>.0-dev.1 … v<stage>.0-dev.<n-1> and then v<stage>.0, and
@@ -36,15 +43,8 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
-STAGE_FILE = re.compile(r"krepi-(\d+)\.(\d+)\.md")
-IDENT = re.compile(r"krepi/(\d+)\.(\d+)/([FPV])(\d{2})(?:/T(\d{2}))?")
-# Identifiers are delimited by ASCII word characters only: Python's \b treats CJK characters as word
-# characters, so an identifier written next to Chinese text would otherwise be cut short or missed.
-REFERENCE = re.compile(r"(?<![0-9A-Za-z_])krepi/\d+\.\d+/[FPV]\d{2}(?:/T\d{2})?(?![0-9A-Za-z_])")
-# A range names its first member in full and its last member either by the last segment (T03, V11)
-# or in full with the same parent; either side may be in backticks.
-RANGE = re.compile(r"(?<![0-9A-Za-z_])(krepi/\d+\.\d+/[FPV]\d{2}(?:/T\d{2})?)`?–`?"
-                   r"((?:krepi/\d+\.\d+/(?:[FPV]\d{2}/)?)?[FPVT]\d{2})(?![0-9A-Za-z_])")
+# Identifiers of every project share one shape; the prefix is checked by the project's own patterns.
+IDENT = re.compile(r"[a-z]+/(\d+)\.(\d+)/([FPV])(\d{2})(?:/T(\d{2}))?")
 QUEUE_HEADING = re.compile(r"(?m)^##\s+推进队列\s*$")
 WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
 RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
@@ -55,16 +55,14 @@ MILESTONE_COLUMNS = 3
 STATUS_NOTE_LIMIT = 300
 # Guardrail 2: a task that receives more handoffs from other milestones must be split.
 HANDOFF_LIMIT = 3
-# Guardrail 9: the longest chain of unfinished tasks. plans/krepi.md states the limit; an
+# Guardrail 9: the longest chain of unfinished tasks. The project overview states the limit; an
 # owner-approved plan change may change it there and gives the reason in its history record
-# (ADR-0018). DEPTH_LIMIT is the 2026-11-03 value, used only when plans/krepi.md is not checked.
+# (ADR-0018). DEPTH_LIMIT is the 2026-11-03 krepi value, used only when plans/krepi.md is not checked.
 DEPTH_LIMIT = 19
 DEPTH_TEXT = re.compile(r"链深上限为\s*(\d+)")
-OVERVIEW = Path("plans/krepi.md")
 # Cancelled task IDs: the stage plan section that defines them, and the sections that may name them.
 # Heading patterns match within their own line, so the section span keeps the line after the heading.
 CANCELLED_HEADING = re.compile(r"(?m)^##[ \t]+取消的任务[ \t]*$")
-CANCELLED_TABLES = {Path("plans/krepi-id-migration.md"): re.compile(r"(?m)^###[ \t]+作废编号[ \t]*$")}
 CANCELLED_COLUMNS = 4
 # Version checkpoints (ADR-0019): tag, title, tasks, queue positions, further requirements.
 CHECKPOINT_HEADING = re.compile(r"(?m)^##[ \t]+版本检查点[ \t]*$")
@@ -72,6 +70,36 @@ CHECKPOINT_TAG = re.compile(r"v\d+\.\d+\.\d+(?:-dev\.\d+)?")
 CHECKPOINT_COLUMNS = 5
 POSITIONS = re.compile(r"#(\d+)(?:–#(\d+))?")
 RESERVED_RULE = re.compile(r"(?m)^\*\*SR：.*$")
+
+
+class Project:
+    """A project whose stages use this format: its identifier prefix, overview and cancelled-ID tables."""
+
+    def __init__(self, name: str, depth_limit: int, depth_rule: str,
+                 cancelled_tables: dict[Path, re.Pattern] | None = None):
+        self.name = name
+        self.overview = Path(f"plans/{name}.md")
+        # Used only when the overview is not among the checked documents.
+        self.depth_limit = depth_limit
+        # How messages name the overview's depth guardrail.
+        self.depth_rule = depth_rule
+        self.cancelled_tables = cancelled_tables or {}
+        self.stage_file = re.compile(rf"{name}-(\d+)\.(\d+)\.md")
+        # Identifiers are delimited by ASCII word characters only: Python's \b treats CJK characters as
+        # word characters, so an identifier written next to Chinese text would otherwise be cut short or
+        # missed.
+        self.reference = re.compile(rf"(?<![0-9A-Za-z_]){name}/\d+\.\d+/[FPV]\d{{2}}(?:/T\d{{2}})?"
+                                    r"(?![0-9A-Za-z_])")
+        # A range names its first member in full and its last member either by the last segment (T03,
+        # V11) or in full with the same parent; either side may be in backticks.
+        self.range = re.compile(rf"(?<![0-9A-Za-z_])({name}/\d+\.\d+/[FPV]\d{{2}}(?:/T\d{{2}})?)`?–`?"
+                                rf"((?:{name}/\d+\.\d+/(?:[FPV]\d{{2}}/)?)?[FPVT]\d{{2}})(?![0-9A-Za-z_])")
+
+
+KREPI = Project("krepi", DEPTH_LIMIT, "guardrail 9",
+                {Path("plans/krepi-id-migration.md"): re.compile(r"(?m)^###[ \t]+作废编号[ \t]*$")})
+# kalyx adopts the krepi task rules; plans/kalyx.md states its depth limit, 12 when kalyx was founded.
+KALYX = Project("kalyx", 12, "the depth guardrail")
 
 
 def rows(text: str):
@@ -92,10 +120,10 @@ def range_members(start: str, end: str) -> list[str] | None:
     return [f"{prefix}/{first[0]}{number:02}" for number in range(int(first[1:]), int(end[1:]) + 1)]
 
 
-def references(text: str) -> set[str]:
-    """Identifiers named in `text`, with the members of valid ranges expanded."""
-    named = set(REFERENCE.findall(text))
-    for start, end in RANGE.findall(text):
+def references(text: str, project: Project) -> set[str]:
+    """Identifiers of `project` named in `text`, with the members of valid ranges expanded."""
+    named = set(project.reference.findall(text))
+    for start, end in project.range.findall(text):
         named.update(range_members(start, end) or [])
     return named
 
@@ -144,7 +172,9 @@ def queue_entries(text: str) -> list[tuple[int, str, str]] | None:
             if len(cells) >= 2 and re.fullmatch(r"\d+", cells[0])]
 
 
-def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
+def validate_stages(root: Path, docs: dict[Path, str],
+                    project: Project) -> tuple[list[str], dict[str, int]]:
+    name = project.name
     errors: list[str] = []
     definitions: dict[str, list[str]] = {}
     exclusions: dict[str, set[str]] = {}
@@ -155,8 +185,8 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
     cancelled: dict[str, str] = {}
     allowed: dict[Path, tuple[int, int] | None] = {}
     stages: list[str] = []
-    for plan in sorted((root / "plans").glob("krepi-*.md")):
-        found = STAGE_FILE.fullmatch(plan.name)
+    for plan in sorted((root / "plans").glob(f"{name}-*.md")):
+        found = project.stage_file.fullmatch(plan.name)
         if not found:
             continue
         stage = (int(found[1]), int(found[2]))
@@ -165,28 +195,28 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
         for kind, path in (("plan", plan.resolve()), ("state", (root / "progress/projects" / plan.name).resolve())):
             relative = path.relative_to(root)
             if path not in docs:
-                errors.append(f"missing krepi stage {kind}: {relative}")
+                errors.append(f"missing {name} stage {kind}: {relative}")
                 continue
             span = section_span(docs[path], CANCELLED_HEADING) if kind == "plan" else None
             if kind == "plan":
                 allowed[path] = span
             for number, cells in rows(docs[path]):
-                if not cells or not cells[0].startswith("krepi/"):
+                if not cells or not cells[0].startswith(f"{name}/"):
                     continue
                 ident = cells[0]
                 if span and span[0] <= number <= span[1]:
                     match = IDENT.fullmatch(ident)
                     if (not match or match[5] is None or (int(match[1]), int(match[2])) != stage
                             or len(cells) != CANCELLED_COLUMNS):
-                        errors.append(f"{relative}:{number}: invalid krepi stage cancellation row")
+                        errors.append(f"{relative}:{number}: invalid {name} stage cancellation row")
                     elif ident in cancelled:
-                        errors.append(f"{relative}:{number}: duplicate krepi stage cancellation {ident}")
+                        errors.append(f"{relative}:{number}: duplicate {name} stage cancellation {ident}")
                     else:
                         cancelled[ident] = f"{relative}:{number}"
                     continue
                 match = IDENT.fullmatch(ident)
                 if not match:
-                    errors.append(f"{relative}:{number}: invalid krepi stage ID {ident}")
+                    errors.append(f"{relative}:{number}: invalid {name} stage ID {ident}")
                     continue
                 if (int(match[1]), int(match[2])) != stage:
                     errors.append(f"{relative}:{number}: {ident} does not belong to stage {label}")
@@ -194,22 +224,22 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
                 task = match[5] is not None
                 if kind == "plan":
                     if ident in definitions:
-                        errors.append(f"{relative}:{number}: duplicate krepi stage definition {ident}")
+                        errors.append(f"{relative}:{number}: duplicate {name} stage definition {ident}")
                     if len(cells) != (TASK_COLUMNS if task else MILESTONE_COLUMNS):
-                        errors.append(f"{relative}:{number}: invalid krepi stage definition row")
+                        errors.append(f"{relative}:{number}: invalid {name} stage definition row")
                         continue
-                    deps = REFERENCE.findall(cells[2]) if task else []
+                    deps = project.reference.findall(cells[2]) if task else []
                     definitions[ident] = deps
                     if task:
-                        exclusions[ident] = references(cells[4])
+                        exclusions[ident] = references(cells[4], project)
                     if match[3] in "FV" and any(IDENT.fullmatch(dep)[3] == "P" for dep in deps):
                         kind_name = "feature" if match[3] == "F" else "verification"
                         errors.append(f"{ident}: {kind_name} work depends on a performance task")
                 else:
                     if ident in states:
-                        errors.append(f"{relative}:{number}: duplicate krepi stage state {ident}")
+                        errors.append(f"{relative}:{number}: duplicate {name} stage state {ident}")
                     if len(cells) != 4 or cells[1] not in WORK or cells[2] not in RESULT:
-                        errors.append(f"{relative}:{number}: invalid krepi stage status row")
+                        errors.append(f"{relative}:{number}: invalid {name} stage status row")
                         continue
                     states[ident] = cells[1]
                     if len(cells[3]) > STATUS_NOTE_LIMIT:
@@ -223,40 +253,40 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
                 plans[label] = (relative, docs[path])
                 entries = queue_entries(docs[path])
                 if entries is None:
-                    errors.append(f"{relative}: missing krepi stage progress queue")
+                    errors.append(f"{relative}: missing {name} stage progress queue")
                 else:
                     queues[label] = (relative, entries)
 
     for ident in sorted(cancelled.keys() & definitions.keys()):
-        errors.append(f"{ident}: cancelled krepi stage ID is defined again ({cancelled[ident]})")
+        errors.append(f"{ident}: cancelled {name} stage ID is defined again ({cancelled[ident]})")
     milestones = {ident for ident in definitions if not is_task(ident)}
     tasks = set(definitions) - milestones
     for ident in tasks:
         parent = ident.rsplit("/", 1)[0]
         if parent not in milestones:
-            errors.append(f"{ident}: missing krepi stage parent milestone")
+            errors.append(f"{ident}: missing {name} stage parent milestone")
         else:
             definitions[parent].append(ident)
     for ident, deps in definitions.items():
         for dep in deps:
             if dep in cancelled:
-                errors.append(f"{ident}: depends on cancelled krepi stage ID {dep}")
+                errors.append(f"{ident}: depends on cancelled {name} stage ID {dep}")
             elif dep not in definitions:
-                errors.append(f"{ident}: undefined krepi stage dependency {dep}")
+                errors.append(f"{ident}: undefined {name} stage dependency {dep}")
             elif stage_of(dep) > stage_of(ident):
                 errors.append(f"{ident}: depends on later stage {dep}")
     for ident in sorted(states.keys() - definitions.keys()):
         if ident in cancelled:
-            errors.append(f"{ident}: cancelled krepi stage ID has a status row")
+            errors.append(f"{ident}: cancelled {name} stage ID has a status row")
         else:
-            errors.append(f"undefined krepi stage state ID {ident}")
+            errors.append(f"undefined {name} stage state ID {ident}")
     for ident in milestones - states.keys():
-        errors.append(f"{ident}: krepi stage milestone missing from current status")
+        errors.append(f"{ident}: {name} stage milestone missing from current status")
     for ident, state in states.items():
         if state == "COMPLETE":
             for dep in definitions.get(ident, []):
                 if states.get(dep, "PLANNED") != "COMPLETE":
-                    errors.append(f"{ident}: COMPLETE but krepi stage dependency {dep} is not COMPLETE")
+                    errors.append(f"{ident}: COMPLETE but {name} stage dependency {dep} is not COMPLETE")
 
     # Cross-milestone handoffs a task receives, one per naming row (guardrail 2).
     received: dict[str, set[str]] = {ident: set() for ident in tasks}
@@ -277,7 +307,7 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
         nonlocal cyclic
         if ident in active:
             cyclic = True
-            errors.append("krepi stage dependency cycle: " + " -> ".join(active[active.index(ident):] + [ident]))
+            errors.append(f"{name} stage dependency cycle: " + " -> ".join(active[active.index(ident):] + [ident]))
             return
         if ident in visited:
             return
@@ -342,7 +372,7 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
             if len(cells) != CHECKPOINT_COLUMNS:
                 errors.append(f"{relative}:{number}: invalid version checkpoint row")
                 continue
-            members = {task for ref in references(cells[2]) for task in task_closure(ref)} & stage_tasks
+            members = {task for ref in references(cells[2], project) for task in task_closure(ref)} & stage_tasks
             for ident in sorted(members & owner.keys()):
                 errors.append(f"{relative}:{number}: {ident} belongs to checkpoints "
                               f"{found[owner[ident]][1][0]} and {cells[0]}")
@@ -359,7 +389,7 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
                     errors.append(f"{ident}: checkpoint {found[index][1][0]} depends on {needed} of the later "
                                   f"checkpoint {found[owner[needed]][1][0]}")
         rule = RESERVED_RULE.search(text)
-        for ident in sorted(references(rule[0]) & owner.keys() if rule else []):
+        for ident in sorted(references(rule[0], project) & owner.keys() if rule else []):
             if owner[ident] != len(found) - 1:
                 errors.append(f"{ident}: reserved task is not in the last version checkpoint")
 
@@ -373,21 +403,22 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
             depth[ident] = 0 if states.get(ident) == "COMPLETE" else below + 1
         return depth[ident]
 
-    limit = DEPTH_LIMIT
-    overview = (root / OVERVIEW).resolve()
+    limit = project.depth_limit
+    overview = (root / project.overview).resolve()
     if overview in docs:
         stated = DEPTH_TEXT.search(docs[overview])
         if stated:
             limit = int(stated[1])
         else:
-            errors.append(f"{OVERVIEW}: guardrail 9 does not state the dependency depth limit (链深上限为 N)")
+            errors.append(f"{project.overview}: {project.depth_rule} does not state the dependency depth limit "
+                          "(链深上限为 N)")
     longest = 0 if cyclic else max((chain(ident) for ident in tasks), default=0)
     if longest > limit:
         critical = [max(sorted(tasks), key=chain)]
         while below := [needed for dep in definitions[critical[-1]] for needed in sorted(task_closure(dep))
                         if depth[needed] > 0]:
             critical.append(max(below, key=chain))
-        errors.append(f"krepi stage dependency depth {longest} exceeds the limit {limit}: "
+        errors.append(f"{name} stage dependency depth {longest} exceeds the limit {limit}: "
                       + " -> ".join(reversed(critical)))
 
     # Unfinished tasks that wait on each BLOCKED task, directly or transitively (guardrail 9).
@@ -406,7 +437,7 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
                 pending.append(child)
         downstream[ident] = len({child for child in waiting - {ident} if states.get(child) != "COMPLETE"})
 
-    for relative, heading in CANCELLED_TABLES.items():
+    for relative, heading in project.cancelled_tables.items():
         path = (root / relative).resolve()
         if path in docs:
             allowed[path] = section_span(docs[path], heading)
@@ -415,25 +446,34 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
         if "history" in relative.parts or "decisions" in relative.parts:
             continue
         rest = outside(body, allowed.get(path))
-        for ident in sorted(set(REFERENCE.findall(rest)) & cancelled.keys()):
-            errors.append(f"{relative}: cancelled krepi stage ID {ident} is named outside the cancelled-task tables")
-        for ident in set(REFERENCE.findall(body)):
+        for ident in sorted(set(project.reference.findall(rest)) & cancelled.keys()):
+            errors.append(f"{relative}: cancelled {name} stage ID {ident} is named outside the "
+                          "cancelled-task tables")
+        for ident in set(project.reference.findall(body)):
             if ident not in definitions and ident not in cancelled:
-                errors.append(f"{relative}: undefined krepi stage reference {ident}")
-        for start, end in RANGE.findall(body):
+                errors.append(f"{relative}: undefined {name} stage reference {ident}")
+        for start, end in project.range.findall(body):
             members = range_members(start, end)
             if members is None:
-                errors.append(f"{relative}: invalid krepi stage ID range {start}–{end}")
+                errors.append(f"{relative}: invalid {name} stage ID range {start}–{end}")
                 continue
             for ident in members:
                 if ident in cancelled:
-                    errors.append(f"{relative}: range contains cancelled krepi stage ID {ident}")
+                    errors.append(f"{relative}: range contains cancelled {name} stage ID {ident}")
                 elif ident not in definitions:
-                    errors.append(f"{relative}: range contains undefined krepi stage ID {ident}")
-    counts = {"krepi_stages": len(stages), "krepi_stage_milestones": len(milestones),
-              "krepi_stage_tasks": len(tasks), "krepi_stage_depth": longest,
-              "krepi_stage_handoffs": max((len(sources) for sources in received.values()), default=0),
-              "krepi_stage_blocked": len(downstream), "krepi_stage_cancelled": len(cancelled),
-              "krepi_stage_checkpoints": checkpoint_count}
-    counts.update({f"krepi_stage_downstream[{ident}]": number for ident, number in downstream.items()})
+                    errors.append(f"{relative}: range contains undefined {name} stage ID {ident}")
+    counts = {f"{name}_stages": len(stages), f"{name}_stage_milestones": len(milestones),
+              f"{name}_stage_tasks": len(tasks), f"{name}_stage_depth": longest,
+              f"{name}_stage_handoffs": max((len(sources) for sources in received.values()), default=0),
+              f"{name}_stage_blocked": len(downstream), f"{name}_stage_cancelled": len(cancelled),
+              f"{name}_stage_checkpoints": checkpoint_count}
+    counts.update({f"{name}_stage_downstream[{ident}]": number for ident, number in downstream.items()})
     return errors, counts
+
+
+def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
+    return validate_stages(root, docs, KREPI)
+
+
+def validate_kalyx_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
+    return validate_stages(root, docs, KALYX)

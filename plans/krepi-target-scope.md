@@ -2,7 +2,7 @@
 
 整理日期：2026-11-03（America/Los_Angeles）。本文定义 krepi 要承担的完整目标范围：[产品能力目录](../docs/product/capabilities.md) CAP-01–23 与内核形式化中归 krepi 的责任，[接口清单](../docs/architecture/interfaces.md) IF-01–22 的 krepi 侧约定，实现中发现的需求 DR01–DR48，以及 0.2–0.5 四个阶段计划承担的里程碑内容。依据是 [ADR-0017](../docs/decisions/0017-krepi-refoundation.md)、能力目录、接口清单、[System 计划归档](archive/system.md) 的 226 个任务行与 [System 状态归档](../progress/archive/system.md)，以及 2026-11-03 的 System 全计划复核报告。报告没有入库（过程见 [重新立项记录](../progress/history/krepi/2026-11-03-refoundation.md)），本文的 DR 表取自报告第 2 节，阶段内容取自第 4 节，覆盖矩阵以第 5 节为初稿。同日的 0.1 计划变更（[ADR-0018](../docs/decisions/0018-krepi-0.1-plan-change.md)，过程见 [计划变更记录](../progress/history/krepi/2026-11-03-plan-change.md)）把部分内核形式化范围移入 0.1，在 0.2 新增 6 个条目承接 0.1 登记的 OPEN 与调研规则，并相应改写了覆盖矩阵。随后的 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md)（过程见 [布局、分级与检查点记录](../progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md)）按角色确定验证分级，在 0.3 新增「EL0 可信基可执行规格」，把完整门的路径限定跳过移入 0.1（`krepi/0.1/V00/T05`），并改写了 0.2「证明门的预算、复用与进展登记」与覆盖矩阵的相应行。
 
-本文是范围定义，不分配里程碑编号，也不表示任何条目已经批准实施。0.1 阶段的里程碑、任务与推进队列以 [0.1 阶段计划](krepi-0.1.md) 为准，执行状态与待负责人决定事项 OD-K02–OD-K06、OD-K08–OD-K11 以 [0.1 阶段状态](../progress/projects/krepi-0.1.md) 为准（OD-K01、OD-K07 已由 ADR-0018 作出结论），编号规则与护栏以 [krepi 交付计划](krepi.md) 为准，旧 system/… 编号的逐项去向以 [krepi 旧编号对照](krepi-id-migration.md) 为准。krepi 仓库目前只有初始文件，没有可构建或运行的代码。本文提到旧树的结果时只说明旧树，不计为 krepi 的验收。
+本文是范围定义，不分配里程碑编号，也不表示任何条目已经批准实施。0.1 阶段的里程碑、任务与推进队列以 [0.1 阶段计划](krepi-0.1.md) 为准，执行状态与待负责人决定事项（OD-K）以 [0.1 阶段状态](../progress/projects/krepi-0.1.md) 为准（已作出结论的编号见该页），编号规则与护栏以 [krepi 交付计划](krepi.md) 为准，旧 system/… 编号的逐项去向以 [krepi 旧编号对照](krepi-id-migration.md) 为准。krepi 仓库目前只有初始文件，没有可构建或运行的代码。本文提到旧树的结果时只说明旧树，不计为 krepi 的验收。
 
 ## 用途与规则
 
@@ -26,7 +26,7 @@
 
 ### 产品能力
 
-能力目录定义产品层目标，本表只写 krepi 侧责任。CAP-01–08 的 krepi 侧有一组共同责任：CAS 作为 EL0 程序经 Job 服务运行，有预算、取消、强杀与回收；大结果缓冲；并行 worker；文档类型化值。下表各行只写在共同责任之外的部分。CAS 目前在 `erthoaers/casxi-cas` 开发，迁入 `casxi-lab/kalyx` 后由 kalyx 提供（迁移时点见 OD-K06）；能力目录中的 ui 由 kosmo 承担。
+能力目录定义产品层目标，本表只写 krepi 侧责任。CAP-01–08 的 krepi 侧有一组共同责任：CAS 作为 EL0 程序经 Job 服务运行，有预算、取消、强杀与回收；大结果缓冲；并行 worker；文档类型化值。下表各行只写在共同责任之外的部分。CAS 由 `casxi-lab/kalyx` 提供，在 kalyx 从地基重建（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)）；能力目录中的 ui 由 kosmo 承担。
 
 | 编号 | 能力 | krepi 侧责任 | 不归 krepi 的部分 |
 | --- | --- | --- | --- |
@@ -118,8 +118,8 @@ System 侧于 ADR-0015 接受了 [CAS 协同设计](../docs/architecture/cas-sys
 | 2 | 每个新进程和线程以默认 FPCR 启动：最近偶舍入、FZ=0、陷阱使能全 0，FEAT_AFP 的 AH、FIZ、NEP 为 0 | `krepi/0.1/F03/T06`（内核：新进程的默认 FPCR）、`krepi/0.1/F05/T00`（SDK：EL0 读到的初始 FPCR）；0.2「线程、等待、上调与用户拷贝」「线程化运行时、熵与挂钟」（线程） |
 | 3 | FPCR、FPSR 与 q0–q31 在抢占、yield、syscall/IPC、信号投递与返回、跨核迁移后保持不变 | `krepi/0.1/F03/T06`（单核进程切片：两个进程以 yield 与定时器 IRQ 交错运行，逐项比对寄存器）、`krepi/0.1/V03`（ERET 前的上下文校验）；0.2「线程、等待、上调与用户拷贝」（上调）、「线程化运行时、熵与挂钟」（线程切换）、「SMP 内核与合并镜像」（迁移）、「证明：上下文、用户拷贝与私有 VM」（保存与恢复的汇编义务）；0.4「原生 POSIX/GNU」（信号） |
 | 4 | 浮点环境按线程；C11 线程继承创建者的环境，所以创建路径要重置；FFI 与插件返回前恢复；不接受加载时开启 flush-to-zero 的对象 | `krepi/0.1/F05/T00`（装载拒绝）；0.2「线程化运行时、熵与挂钟」；0.4「glibc 与动态装载」（插件） |
-| 5 | 不用改变浮点代码生成的选项，CAS 路径的 C 代码用 `-ffp-contract=off`；反汇编确认 `mul_add` 为 FMADD、`sqrt` 为 FSQRT，库不提供 fma 或 sqrt 符号 | `krepi/0.1/F05/T00`（工具链与库）；`krepi/0.1/F06/T01`（反汇编检查） |
-| 6 | 可复现路径不调用 libm，也不用库 fma | `krepi/0.1/F05/T00`；`krepi/0.1/F06/T01` |
+| 5 | 不用改变浮点代码生成的选项，CAS 路径的 C 代码用 `-ffp-contract=off`；反汇编确认 `mul_add` 为 FMADD、`sqrt` 为 FSQRT，库不提供 fma 或 sqrt 符号 | `krepi/0.1/F05/T00`（工具链与库）；`krepi/0.1/F06/T01`（在 kalyx `v0.3.0` 上反汇编检查，worker 经 binary64 标量库入口执行第 8 项的标量夹具，使可重现路径进入可执行文件） |
+| 6 | 可复现路径不调用 libm，也不用库 fma | `krepi/0.1/F05/T00`；`krepi/0.1/F06/T01`（kalyx `v0.3.0` 的 X6 标量路径） |
 | 7 | 目标契约记录启用的浮点特性、初始 FPCR 与精确的工具链和目标；HWCAP 如实 | `krepi/0.1/F05/T00`；0.4「glibc 与动态装载」（auxv 中的 HWCAP） |
 | 8 | CAS 逐位夹具在 QEMU 与 Pi 5 分别运行，时间点是 CAS 集成时和每次改动浮点上下文处理之后 | 0.2「R04 交互闭环」；之后每个改动浮点上下文的条目重跑 |
 | 9 | 无论授予多少 worker，System 不改变 worker 线程的浮点环境 | 0.2「并行作业，Python 与 Lean 首样例」 |
@@ -196,7 +196,7 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 | DR37 | 功能准入本身受阻：1,254 处基线差异（1,066 个新增、188 个修改的生产文件）、14 个过期的语义审阅输入、`scope_admissions` 返回空表 | krepi 的注册表从空开始，不迁移旧树的准入基线；无证明的函数逐项登记承接者（登记在 `verification/open.json`，`legacy.json` 按设计为空，ADR-0018） | 覆盖 |
 | DR38 | 已登记证明约覆盖 0.5% 的特权代码；`capabilities/authorities.rs`、`notifications.rs`、`publication.rs`、`memory/reservation.rs` 不在任何 V 任务行里 | 每个特权入口与特权可达函数归属一个证明目标或标为 OPEN；未登记的 unsafe 站点被检查拒绝 | 部分 |
 | DR39 | 门资格只依赖一台 Darwin/arm64 主机；70 次 xcrun 缓存写拒绝使严格的输入稳定性检查失败；没有第二台合格主机 | 工具支持的宿主平台写进文档：CI 为 GitHub 托管的 linux-aarch64 runner，本地迭代为 darwin-arm64（ADR-0018）；第二宿主平台资格单独登记 | 部分 |
-| DR40 | CAS 走同一条 Lean + Charon/Aeneas 路线，工具再资格两边共享；CAS 的门结果复用是旧计划目标复用的模板 | 工具版本与资格用例与 casxi-cas 保持一致，结论两边对照；证明对象与收据各自保存 | 覆盖 |
+| DR40 | CAS 走同一条 Lean + Charon/Aeneas 路线，工具再资格两边共享；CAS 的门结果复用是旧计划目标复用的模板 | CAS 项目冻结后，kalyx 用 krepi 的工具与资格用例，不另做两边对照（ADR-0024，取用方式待 OD-C01）；证明对象与收据各自保存 | 覆盖 |
 
 #### 测试设施
 
@@ -241,7 +241,7 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 | `krepi/0.1/F05/T00` | `system/M07/T01`、`system/M07/T05` | 0.1 计划标注 | — |
 | `krepi/0.1/F05/T01` | `system/M07/T02` | 0.1 计划标注 | — |
 | `krepi/0.1/F06/T00` | `system/M09/T01` | 0.1 计划标注 | — |
-| `krepi/0.1/F06/T01` | `system/M09/T04` | 0.1 计划标注；计划变更：CAS 提交由 `krepi/0.1/F04/T07` 锁定，本任务沿用，来源待 OD-K09 | — |
+| `krepi/0.1/F06/T01` | `system/M09/T04` | 0.1 计划标注；计划变更：锁定 kalyx `v0.3.0`，按其 D1 重做 `krepi/0.1/F04/T07` D1 的测量（KD-33 取 (b)，ADR-0024） | — |
 | `krepi/0.1/V00/T00` | `system/V00/T02`、`system/V07/T00` | 0.1 计划标注：封存运行镜像与资格回归取代旧树的 bootstrap 收据与封存安装；`system/V07/T00` 的阻断清单是 `krepi/0.1/F01/T06` 的输入 | — |
 | `krepi/0.1/V00/T09` | `system/V07/T02` | 计划变更：覆盖棘轮取代旧树的准入基线迁移；`legacy.json` 按设计为空，未证生产函数登记在 `open.json` | — |
 | `krepi/0.1/V00/T09` | `system/V04/T05` | 计划变更：`open.json` 中 `unsafe` 条目的字段（承接者与“是否读写已验证状态”）取代旧清单的文件级义务字段；旧清单文件不迁移 | 拒绝未登记站点的检查：0.2「证明：启动、板级汇编与 unsafe 站点」 |
@@ -283,8 +283,8 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 | SMP 内核与合并镜像 | 通用 SMP 调度；跨核 IPC、等待、futex 与上调；带确认的 TLB shootdown 与回收，生产回收路径接入跨核退休；跨核容量与 ASID；SMP 与 UART、SD、RP1、VirtIO 设备路径在同一镜像（首个配置：设备 IRQ 只路由到 CPU0，驱动线程绑核）；Pi 5 四核启动与回归，含最小温控切片（SoC 温度与 RP1 PWM 风扇）；Pi 5 四核 litmus 计数；冻结回归清单的 QEMU 入口接入 CI（单镜像下不再有 feature 组合矩阵）；状态与 unsafe 清单由工具生成并经 CI 校验 | CAP-23、IF-01（次核）、IF-21 第 3 项、DR18、DR19、DR20、DR24、DR25、DR45 | `system/M08/T01`、`system/M08/T02`、`system/M08/T03`、`system/M08/T04`、`system/M08/T07`、`system/M08/T08`、`system/M15/T13`、`system/M16/T02`、`system/M17/T01`；余下部分：`system/M17/T08`（unsafe 与 kernel-state 清单检查） | `krepi/0.1/F01/T01` 的执行模型与状态分类（跨核唤醒与迁移，[ADR-0021](../docs/decisions/0021-krepi-object-abi-vm-execution.md)）；`krepi/0.1/F01/T06`；温控采样周期与过热阈值动作表的负责人 ADR | 未实例化 |
 | 线程化运行时、熵与挂钟 | pthread 库与 Rust、C++ 线程后端；原子后端与 outline-atomics；local-exec 与 initial-exec TLS；浮点环境按线程的规则；EL0 熵服务与挂钟服务（Pi 5 SoC RNG 与固件 RTC，QEMU virtio-rng 与 PL031），接入 Rust std 与 libc | CAP-07（熵）、CAP-22、IF-21 第 2–4 项、DR29（新增制品的许可）、DR33 | `system/M07/T07`、`system/M16/T05` | OD-K04（建在 newlib 上还是直接做静态 glibc；决定前不实例化）；熵输出方式与健康测试参数的负责人 ADR | 未实例化 |
 | 设备权限、输入与显示 | 建立在 0.1 的最小 EL0 设备授权切片（`krepi/0.1/F04/T06`：QEMU 的 PL011 与 VirtIO-blk、Pi 5 的 UART10）之上。内核 DMA 授权对象（锁页、封存、总线地址类型、缓存维护调用、停止读回排空与隔离）；RP1 总线管理域（时钟与复位请求、寄存器页分发），建立在 0.1 的 INTA 解复用之上；PCIe 入站窗口与 bus master 按设备授权，首个中断配置；受信 EL0 固件 mailbox 服务；xHCI 与 HID 启动协议键盘；开发显示（QEMU virtio-gpu 与 Pi 5 开发显示）；产品屏与产品键盘驱动（R04 器件选型后） | IF-01（DMA）、IF-04、IF-05、IF-08、IF-19、DR13、DR14、DR22 | `system/M16/T00`、`system/M16/T01`、`system/M16/T03`、`system/M16/T04`、`system/M16/T07`、`system/M16/T09`；产品屏与键盘为新增 | `krepi/0.1/F01/T03`、`krepi/0.1/F01/T04`、`krepi/0.1/F04/T06`；OD-K03（器件选型时间，决定产品屏与键盘何时实例化）；Pi 5 开发显示路线与首个中断配置的负责人 ADR | 未实例化 |
-| 文档与 GUI 桥接 | 文档服务与内部格式；IF-12 类型化共享值、受控重算与提交历史；离屏 surface 与位图、字形资源上传；焦点代次、语义命令、系统剪贴板与视图生命周期；静态应用登记、服务名册与 epoch、生命周期处置；默认放行的统一策略检查点；把输入与显示驱动接到 surface、焦点与输入流；QEMU 协议闭环（文件→文档→Job→结果→视图→保存→重开） | CAP-09–12 的 System 侧、CAP-19（检查点）、IF-11、IF-12、IF-13、IF-17、IF-18（文档恢复边界） | `system/M09/T00`、`system/M09/T02`、`system/M09/T03`、`system/M09/T05`、`system/M09/T06`、`system/M09/T08`、`system/M09/T09` | CAS 与 kosmo 的值表示需求以固定提交登记；文档格式携带常数集版次（[CAS 目标全集](cas-target-scope.md#决定引出的改动清单) 第 12 项） | 未实例化 |
-| R04 交互闭环 | kosmo 的固定提交在 Pi 5 开发显示与登记型号的 USB 键盘上跑通 [应用平台设计](../docs/architecture/application-platform.md) 的三个端到端例子，三次冷启动；输入与取消的时延阈值在测量前由负责人决定；普通 Rust `std` 的 CAS 与 kosmo 在 QEMU 与 Pi 5 的冻结场景，CAS binary64 逐位夹具分列记录；文档、Job、命令与焦点协议在一种主机 OS 上的后端，作为电脑端集成入口 | R04、CAP-09–12、IF-13、IF-21 第 8 项 | `system/M09/T07`、`system/M07/T04`、`system/M19/T00` | kosmo 有可锁定的固定提交；CAS 提交取自 casxi-cas 还是 kalyx（OD-K06）；主机 OS 的负责人 ADR | 未实例化 |
+| 文档与 GUI 桥接 | 文档服务与内部格式；IF-12 类型化共享值、受控重算与提交历史；离屏 surface 与位图、字形资源上传；焦点代次、语义命令、系统剪贴板与视图生命周期；静态应用登记、服务名册与 epoch、生命周期处置；默认放行的统一策略检查点；把输入与显示驱动接到 surface、焦点与输入流；QEMU 协议闭环（文件→文档→Job→结果→视图→保存→重开） | CAP-09–12 的 System 侧、CAP-19（检查点）、IF-11、IF-12、IF-13、IF-17、IF-18（文档恢复边界） | `system/M09/T00`、`system/M09/T02`、`system/M09/T03`、`system/M09/T05`、`system/M09/T06`、`system/M09/T08`、`system/M09/T09` | CAS 与 kosmo 的值表示需求以固定提交登记；文档格式携带常数集版次（[CAS 目标全集](archive/cas-target-scope.md#决定引出的改动清单) 第 12 项） | 未实例化 |
+| R04 交互闭环 | kosmo 的固定提交在 Pi 5 开发显示与登记型号的 USB 键盘上跑通 [应用平台设计](../docs/architecture/application-platform.md) 的三个端到端例子，三次冷启动；输入与取消的时延阈值在测量前由负责人决定；普通 Rust `std` 的 CAS 与 kosmo 在 QEMU 与 Pi 5 的冻结场景，CAS binary64 逐位夹具分列记录；文档、Job、命令与焦点协议在一种主机 OS 上的后端，作为电脑端集成入口 | R04、CAP-09–12、IF-13、IF-21 第 8 项 | `system/M09/T07`、`system/M07/T04`、`system/M19/T00` | kosmo 有可锁定的固定提交；CAS 为 kalyx 的固定提交（OD-K06 已由 ADR-0024 结案）；主机 OS 的负责人 ADR | 未实例化 |
 | 并行作业，Python 与 Lean 首样例 | 一个具名可拆分作业类型在 1/2/4 个 worker 下的有界并行 Job：输入快照、父 Job 预算语义、队列上限与背压、一个声明的库内并行接口的嵌套额度，不改变 worker 线程的浮点环境；首个 Python 与 Lean 垂直样例的引擎配置冻结、主机参考记录、Python 样例与主机 Lean→C 交叉编译的静态 ELF 样例在 QEMU 与 Pi 5 运行 | CAP-13、CAP-21 的起点、CAP-23、IF-11、IF-14、IF-21 第 9 项 | `system/M08/T05`、`system/M14/T01`、`system/M14/T02`、`system/M14/T08`、`system/M14/T10` | Python 引擎与版本、Lean 版本的负责人 ADR（旧记录中的候选：CPython 3.14.8 最小静态配置、MicroPython v1.27.0、Lean 4.34.1） | 未实例化 |
 | 证明：对象生命周期、等待与顺序组合 | 0.1 的对象表、capability、IPC、等待与进程生命周期状态机（`krepi/0.1/V02`、`krepi/0.1/V05`–`krepi/0.1/V07`、`krepi/0.1/V11`）之外的余下部分：跨对象的强杀与回收（`krepi/0.1/F04/T05` 登记的 OPEN）；调度策略组件的运行队列选择与抢占入口（`krepi/0.1/F03/T04` 登记的 OPEN）；0.1 对象表、capability、IPC 与等待组件冻结范围之外的入口；终止与静止、关联表、回收与引用账本、对象池有限轨迹定理；线程创建；预算作用域与其余借贷精化；顺序组合定理；原生等待（比较后登记、wait set、上调的投递与返回）；私有与共享 futex 的证明，与「线程、等待、上调与用户拷贝」配对；notification 与 join 的一次消费；call/join 依赖图无环 | 内核形式化 | `system/V00/T29`、`system/V00/T30`、`system/V01/T05`、`system/V01/T06`、`system/V01/T07`、`system/V01/T08`；余下部分：`system/V00/T27`（线程创建）、`system/V00/T28`（跨对象的终止、静止与回收）、`system/V01/T04`（预算作用域与其余借贷精化）；0.1 的 OPEN 登记（`krepi/0.1/F03/T00`、`krepi/0.1/F03/T01`、`krepi/0.1/F03/T02`、`krepi/0.1/F03/T03`、`krepi/0.1/F03/T04`、`krepi/0.1/F04/T05`） | 对应功能条目在组件契约中登记的 OPEN 义务 | 未实例化 |
 | 证明：上下文、用户拷贝与私有 VM | 上下文校验与单线程 private-vm 已在 0.1（`krepi/0.1/V03`、`krepi/0.1/V10`），本条目承接其余部分：上下文对应：GPR、TLS、FP/SIMD 布局与保存恢复汇编契约，FPCR/FPSR 保存；`krepi/0.1/F02/T00`、`krepi/0.1/F03/T05`、`krepi/0.1/F03/T06` 逐条登记的异常入口、返回与上下文切换的保存、恢复与清理义务（各带 0.1 的测试）；SVC 与异常入口的返回状态（含续作写回、重新执行与 usercopy 故障的返回状态，执行模型按 [ADR-0021](../docs/decisions/0021-krepi-object-abi-vm-execution.md)）；ASID 与地址空间切换，以及 `krepi/0.1/F03/T05` 新建、不在 `krepi/0.1/V01` 冻结范围内的页表入口；`krepi/0.1/F05/T00` 登记的 SDK 内核前提；usercopy 的地址、长度与权限校验；copyin/copyout/iovec 入口；多线程进程的 VM 与每线程上下文、TLS、FP/SIMD 与 FFI 边界；COW、共享 VM、文件后备映射与加执行权入口的证明，与「内存对象 v2」配对 | 内核形式化、IF-21 第 3 项 | `system/V02/T10`、`system/V02/T11`、`system/V02/T12`；余下部分：`system/V02/T01`（ASID 代次）、`system/V02/T02`（上下文布局、保存与恢复的汇编契约）、`system/V02/T07`（多线程进程的 VM）；0.1 的 OPEN 登记（`krepi/0.1/F02/T00`、`krepi/0.1/F02/T01`、`krepi/0.1/F03/T05`、`krepi/0.1/F03/T06`、`krepi/0.1/F03/T09`、`krepi/0.1/F05/T00`） | 汇编与系统指令依赖「证明：SMP 原语与并发后端」的选型；FFI 边界 ABI 集合的负责人 ADR | 未实例化 |
@@ -366,9 +366,9 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 
 | 需求 | 0.1 落点 | 0.2–0.5 落点 | 状态 | 待决定 |
 | --- | --- | --- | --- | --- |
-| CAP-01 | `krepi/0.1/F06/T00`、`krepi/0.1/F06/T01` | 0.2「文档与 GUI 桥接」「R04 交互闭环」「并行作业，Python 与 Lean 首样例」；0.3「多核收益与满载交互」；0.5「1.0 联合验收与整机流程」 | 0.1 已排、已规划 | OD-K06（CAS 来源仓库） |
-| CAP-02 | 同 CAP-01 | 同 CAP-01 | 0.1 已排、已规划 | OD-K06 |
-| CAP-03 | 同 CAP-01 | 同 CAP-01 | 0.1 已排、已规划 | OD-K06 |
+| CAP-01 | `krepi/0.1/F06/T00`、`krepi/0.1/F06/T01` | 0.2「文档与 GUI 桥接」「R04 交互闭环」「并行作业，Python 与 Lean 首样例」；0.3「多核收益与满载交互」；0.5「1.0 联合验收与整机流程」 | 0.1 已排、已规划 | — |
+| CAP-02 | 同 CAP-01 | 同 CAP-01 | 0.1 已排、已规划 | — |
+| CAP-03 | 同 CAP-01 | 同 CAP-01 | 0.1 已排、已规划 | — |
 | CAP-04 | 同 CAP-01；`krepi/0.1/F01/T04`（渲染路径） | 同 CAP-01 | 0.1 已排、已规划；绘图应用为跨项目 | `krepi/0.1/F01/T04` 的渲染路径 ADR |
 | CAP-05 | 同 CAP-04 | 同 CAP-01 | 0.1 已排、已规划；几何应用为跨项目 | `krepi/0.1/F01/T04`；kyklo 的仓库未定 |
 | CAP-06 | 同 CAP-01 | 同 CAP-01 | 0.1 已排、已规划；表格组件为跨项目 | 表格组件尚无仓库 |
@@ -389,7 +389,7 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 | CAP-21 | — | 0.2「并行作业，Python 与 Lean 首样例」；0.4「Lean 与形式化工作台」 | 已规划 | 形式化系统与版本 ADR |
 | CAP-22 | `krepi/0.1/F01/T01`、`krepi/0.1/F01/T02`、`krepi/0.1/F01/T07`、`krepi/0.1/F03`（含 `krepi/0.1/F03/T05`、`krepi/0.1/F03/T06`）、`krepi/0.1/F04`（含 `krepi/0.1/F04/T05`–`krepi/0.1/F04/T07`）、`krepi/0.1/F05`（含 `krepi/0.1/F05/T02`） | 0.2「线程、等待、上调与用户拷贝」「内存对象 v2」「线程化运行时、熵与挂钟」；0.3「安全生命周期」；0.4 全部功能条目；0.5「Linux 兼容」「桌面框架」 | 0.1 已排、已规划 | OD-K04 |
 | CAP-23 | `krepi/0.1/F01/T06`、`krepi/0.1/F03`（按多核设计） | 0.2「SMP 内核与合并镜像」「并行作业，Python 与 Lean 首样例」「共享结构的主机有界交错检查」；0.3「多核收益与满载交互」「证明：SMP 组合与进展」 | 0.1 已排、已规划 | — |
-| 内核形式化 | `krepi/0.1/V00`–`krepi/0.1/V11` | 0.2 的 9 个证明与验证条目（「证明：对象生命周期、等待与顺序组合」「证明：上下文、用户拷贝与私有 VM」「证明：SMP 原语与并发后端」「证明门的预算、复用与进展登记」「证明：设备授权与 IRQ 路由」「证明：启动、板级汇编与 unsafe 站点」「证明：cache/TLB 原语与缓存维护范围」「证明：规格测试与变异工具」「差分随机测试推广决定」）与「共享结构的主机有界交错检查」；0.3 三个证明条目与「EL0 可信基可执行规格」；0.4「证明：新内核入口」 | 0.1 已排、已规划 | 并发后端 ADR；启动汇编证明方法 ADR；二进制对应方法 ADR；OD-K10 |
+| 内核形式化 | `krepi/0.1/V00`–`krepi/0.1/V11` | 0.2 的 9 个证明与验证条目（「证明：对象生命周期、等待与顺序组合」「证明：上下文、用户拷贝与私有 VM」「证明：SMP 原语与并发后端」「证明门的预算、复用与进展登记」「证明：设备授权与 IRQ 路由」「证明：启动、板级汇编与 unsafe 站点」「证明：cache/TLB 原语与缓存维护范围」「证明：规格测试与变异工具」「差分随机测试推广决定」）与「共享结构的主机有界交错检查」；0.3 三个证明条目与「EL0 可信基可执行规格」；0.4「证明：新内核入口」 | 0.1 已排、已规划 | 并发后端 ADR；启动汇编证明方法 ADR；二进制对应方法 ADR |
 | 整机流程 1 交互数学文档 | — | 0.3「整机验收」；0.5「1.0 联合验收与整机流程」 | 已规划 | — |
 | 整机流程 2 几何探索 | — | 0.5「1.0 联合验收与整机流程」 | 已规划；几何应用为跨项目 | kyklo 的仓库未定 |
 | 整机流程 3 科学实验 | — | 0.5「1.0 联合验收与整机流程」 | 已规划 | 采集器件选型（OD-K03） |
@@ -455,7 +455,7 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 | DR37 | `krepi/0.1/V00/T09`（注册表从空开始，`legacy.json` 按设计为空，未证函数登记在 `open.json`） | — | 0.1 已排 | — |
 | DR38 | `krepi/0.1/V00/T04`、`krepi/0.1/V00/T09`、`krepi/0.1/V00/T10`、`krepi/0.1/V01`–`krepi/0.1/V11` | 0.2「证明：启动、板级汇编与 unsafe 站点」；0.3「证明：二进制对应与发布声明」 | 0.1 已排、已规划 | — |
 | DR39 | `krepi/0.1/V00/T00`、`krepi/0.1/V00/T07` | 0.2「证明门的预算、复用与进展登记」（第二宿主平台） | 0.1 已排、已规划 | ADR-0018（已决定：CI 为托管 linux-aarch64，本地迭代为 darwin-arm64） |
-| DR40 | `krepi/0.1/V00/T00`（资格用例与结论对照；工具版本与 casxi-cas 不同，是记入 ADR-0018 的偏离） | — | 0.1 已排 | OD-K10 |
+| DR40 | `krepi/0.1/V00/T00`（资格用例取自 CAS 项目，口径见 ADR-0023 决策 2；不另做两边对照） | — | 0.1 已排 | OD-C01（kalyx 的取用方式，ADR-0024） |
 | DR41 | `krepi/0.1/F00` | — | 0.1 已排 | — |
 | DR42 | `krepi/0.1/V00/T05` | — | 0.1 已排 | — |
 | DR43 | `krepi/0.1/V00/T00` | — | 0.1 已排 | — |
@@ -469,16 +469,16 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 
 ## 跨项目条目
 
-下表列出 krepi 依赖其他项目交付的内容。CAS 目前在 `erthoaers/casxi-cas`，迁入 kalyx 之前 CAS 的编号与计划不变；锁定的 CAS 源码与含 CAS 的 R03 镜像怎样进入公开 CI 与 release asset 待 OD-K09，0.1 计划变更不公开 CAS 的任何部分；casxi-hardware 与 casxi-mechanical 尚未建仓，建仓时间随 R04、R05 器件选型决定（OD-K03）。
+下表列出 krepi 依赖其他项目交付的内容。CAS 由 kalyx 提供（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)，计划见 [kalyx 交付计划](kalyx.md)）；锁定的 CAS 源码是 kalyx 的公开 MIT 提交，含它的 R03 镜像同其他镜像一样公开（OD-K09 取 (b)），casxi-cas 冻结并保持私有；casxi-hardware 与 casxi-mechanical 尚未建仓，建仓时间随 R04、R05 器件选型决定（OD-K03）。
 
 | 项目 | 条目 | krepi 需要的内容 | krepi 落点 | 时间与决定 |
 | --- | --- | --- | --- | --- |
-| CAS（casxi-cas，迁入后为 kalyx） | R03 的 CAS 程序 | 可锁定的精确提交、R02 算例冻结清单、可在 krepi 上作为 EL0 程序构建的串口 CAS 程序 | `krepi/0.1/F04/T07`（锁定提交与资源测量）、`krepi/0.1/F06/T01` | OD-K06、OD-K09 |
-| CAS | CAS 数学正确性 | 由 CAS 项目按自己的规格与证明门自验；krepi 只运行锁定提交的 CAS 程序并核对输出一致，不验证其数学结果 | `krepi/0.1/F06/T01` 的“不含”列 | — |
+| CAS（kalyx） | R03 的 CAS 程序 | 可锁定的标签提交（R02 锁定为 `v0.1.0`，R03 锁定为 `v0.3.0`）、R02 算例冻结清单、接受截止时间与取消的公开命令入口、可在 krepi 上作为 EL0 程序构建的串口 CAS 程序；`v0.3.0` 另有 IF-21 第 5、6 项检查所需的 binary64 标量库入口 | `krepi/0.1/F04/T07`（锁定 `v0.1.0` 与资源测量）、`krepi/0.1/F06/T01`（锁定 `v0.3.0`） | kalyx `v0.1.0`、`v0.3.0`（KD-33 取 (b)） |
+| CAS | CAS 数学正确性 | 由 kalyx 按自己的规格与证明门自验；krepi 只运行锁定提交的 CAS 程序并核对输出一致，不验证其数学结果 | `krepi/0.1/F06/T01` 的“不含”列 | — |
 | CAS | IF-02 求值 | 输入与上下文版本、结构化结果与错误、算法预算与取消检查点；数学核心不依赖特定执行器 | `krepi/0.1/F06/T00`；0.2「并行作业，Python 与 Lean 首样例」 | — |
 | CAS | IF-21 浮点环境 | CAS binary64 逐位夹具（第 8 项）；第 10 项的连接定理（未决） | 0.2「R04 交互闭环」 | — |
 | CAS | IF-12 值表示 | 值表示需求以固定提交登记 | 0.2「文档与 GUI 桥接」 | — |
-| CAS | 形式化工具 | 资格用例、`cargo xtask formal` 命令族与目录布局，作为参考与照抄来源（[ADR-0023](../docs/decisions/0023-krepi-proof-gate.md)），在 krepi 中以 MIT 发布（ADR-0018）；工具再资格的结论两边对照（DR40）；工具版本暂时不同（krepi 为 Lean ≥4.32.2 与配套 Aeneas，casxi-cas 为 Lean 4.31.0） | `krepi/0.1/V00/T00` | OD-K10 |
+| CAS | 形式化工具 | CAS 项目（冻结于 `f2d2fba`）的资格用例、`cargo xtask formal` 命令族与目录布局，作为参考与照抄来源（[ADR-0023](../docs/decisions/0023-krepi-proof-gate.md)），在 krepi 中以 MIT 发布（ADR-0018）；冻结后不再两边对照，kalyx 用 krepi 的工具与资格用例（DR40，ADR-0024） | `krepi/0.1/V00/T00` | OD-C01（kalyx 的取用方式） |
 | UI 与外壳（kosmo） | R04 | 可锁定的固定提交，在 krepi 上用 Rust `std` 构建，在 Pi 5 开发显示上跑应用平台设计的三个端到端例子 | 0.2「R04 交互闭环」 | — |
 | kosmo | IF-13 分工 | 撤销命令、分屏布局策略、编辑模型与排版归 kosmo；krepi 提供 surface、焦点、语义命令、剪贴板与系统外壳的全局停止与切换 | 0.2「文档与 GUI 桥接」 | — |
 | kosmo | IF-12 值表示 | 值表示需求以固定提交登记 | 0.2「文档与 GUI 桥接」 | — |
@@ -496,4 +496,4 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 | 其他组件 | 语言引擎（CPython、Lean） | 引擎源码与组件测试归各自组件；krepi 交付 PAL、平台适配、构建配方与联合验收 | 0.2「并行作业，Python 与 Lean 首样例」；0.4「完整 CPython 生态」「Lean 与形式化工作台」 | Python 引擎与版本 ADR |
 | 其他组件 | 电脑端组件 | CAP-17 的电脑端与 CAP-20 的教师端尚未立项 | 0.5「电脑伴侣与交换」「学习活动」 | 各自立项时 |
 
-其他项目也在等待 krepi 的两项决定：[CAS 目标全集](cas-target-scope.md#决定事项) 第 13 项把 Python 引擎的选型交给 System，由 0.2「并行作业，Python 与 Lean 首样例」的 ADR 作出；CAS 目标全集改动清单第 12 项要求文档保存并恢复常数集版次，由 0.2「文档与 GUI 桥接」的文档格式承担。
+其他项目也在等待 krepi 的两项决定：[CAS 目标全集](archive/cas-target-scope.md#决定事项) 第 13 项把 Python 引擎的选型交给 System，由 0.2「并行作业，Python 与 Lean 首样例」的 ADR 作出；CAS 目标全集改动清单第 12 项要求文档保存并恢复常数集版次，由 0.2「文档与 GUI 桥接」的文档格式承担。

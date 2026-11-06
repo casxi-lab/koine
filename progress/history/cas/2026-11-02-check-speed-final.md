@@ -15,7 +15,7 @@ C5 是 cas/0.5/V00/T06（2026-10-27 决定 9（检查加速）），本栈合并
 | 仓库 | 分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | 工作树 `worktrees/casxi-cas/check-speed-final`，一条线性栈，自 `main@7ba5791`：<br>`fix/check-speed-followups`（后续修正，`a8d613a`）→ `feat/formal-result-keys`（C5-1a 到 `2ce657d`；`755dffe` 合并 `main@773f877`；C5-1b 到 `6f0c5e6`）→ `feat/formal-result-store`（C5-2，`565b32c`）→ `feat/formal-reuse-qualification`（C5-3，`6bff9cc`）→ `feat/formal-reuse-targets`（C5-4，顶端 `746f8bf`，树 `22e4a67`）；各分支已推送 | 49 个，另有一个合并提交；相对 `773f877` 改 36 个文件（`xtask/src` 下 31 个，其中新增 19 个），增 15,099 行、删 607 行 | [PR #72](https://github.com/erthoaers/casxi-cas/pull/72)，`29226d1` |
-| 本仓库 | 工作树 `worktrees/casxi-build/check-speed-final`：`docs/cas-check-speed-final`（PR #153，`0185b40`：收录 `tools/heavy/`，增加 cas/0.5/V00/T06 的状态行）；`docs/cas-check-speed-final-record`（自 `main@0185b40`，快进到 `main@28a9f5b`） | 本记录；[第一批记录](2026-10-27-formal-declaration-ranges-and-tool-failures.md) 的状态与补做的故障注入，并删去其中遗留的草稿说明；[0.5 阶段状态](../../projects/cas-0.5.md) 的 cas/0.5/V00 里程碑一行、cas/0.5/V00/T06 一行、记录列表、“下一步”中随本仓库 PR #154 加入的合并条件一段与第 8 项；[工作区](../../WORKSPACE.md) 第二轮一行 | 经本仓库 PR 合并 |
+| 本仓库 | 工作树 `worktrees/casxi-build/check-speed-final`：`docs/cas-check-speed-final`（PR #153，`0185b40`：收录 `tools/heavy/`，增加 cas/0.5/V00/T06 的状态行）；`docs/cas-check-speed-final-record`（自 `main@0185b40`，快进到 `main@28a9f5b`） | 本记录；[第一批记录](2026-10-27-formal-declaration-ranges-and-tool-failures.md) 的状态与补做的故障注入，并删去其中遗留的草稿说明；[0.5 阶段状态](../../archive/cas-0.5.md) 的 cas/0.5/V00 里程碑一行、cas/0.5/V00/T06 一行、记录列表、“下一步”中随本仓库 PR #154 加入的合并条件一段与第 8 项；[工作区](../../WORKSPACE.md) 第二轮一行 | 经本仓库 PR 合并 |
 
 ## 负责人决定
 
@@ -130,6 +130,6 @@ C5 是 cas/0.5/V00/T06（2026-10-27 决定 9（检查加速）），本栈合并
 ## 状态
 
 - 本栈：COMPLETE / QUALIFIED，经 casxi-cas [PR #72](https://github.com/erthoaers/casxi-cas/pull/72) 合并（`29226d1`）。
-- cas/0.5/V00/T06：IN PROGRESS / QUALIFIED（由 NOT RUN 改来）；复用关闭；V3 自这次检查发布的 17 个条目开始，读取路径缺陷的修复改动 runner 后从修复后发布的条目开始；V4 在标记建立之后；已知缺陷 M2-FAILURE-ERASED 未修复，标记建立之前须修复。cas/0.5/V00/T03 与 cas/0.5/F11/T01 的状态不变。当前状态以 [0.5 阶段状态](../../projects/cas-0.5.md) 为准。
+- cas/0.5/V00/T06：IN PROGRESS / QUALIFIED（由 NOT RUN 改来）；复用关闭；V3 自这次检查发布的 17 个条目开始，读取路径缺陷的修复改动 runner 后从修复后发布的条目开始；V4 在标记建立之后；已知缺陷 M2-FAILURE-ERASED 未修复，标记建立之前须修复。cas/0.5/V00/T03 与 cas/0.5/F11/T01 的状态不变。当前状态以 [0.5 阶段状态](../../archive/cas-0.5.md) 为准。
 - 第一批记录改为 COMPLETE / QUALIFIED。
 - 未同步 Linear。

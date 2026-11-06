@@ -7,33 +7,33 @@
 | Initiative | casxi | 聚合最终目标与 Projects；不建立 Initiative Milestone | 产品目录与 Linear 登记 |
 | 产品能力 | CAP-01–23 | 用户可获得的最终能力，不等同于项目或仓库 | [能力目录](../product/capabilities.md) |
 | 跨项目阶段 | R00–R06 | 首版整机成果，由多个项目共同达成 | [路线图](../../plans/roadmap.md)，状态在 [进度总览](../../progress/README.md) |
-| Project | `krepi`，显示名 `casξ · krepi`；`cas`，显示名 `casxi · CAS`；`system`（`casxi · System`）已于 2026-11-03 冻结归档 | 持续交付领域，工作真正开始时建立 | [仓库责任](repositories.md)、`plans/<project>.md` |
-| Milestone | krepi 为 `krepi/0.1/F00` / `krepi/0.1/V00`；CAS 自 0.5 起为 `cas/0.5/F00` / `cas/0.5/V00`；归档编号 `system/M05`、`system/V00` 与 CAS 0.4 及以前的 `cas/F10` / `cas/P04` 只用于引用历史 | 该 Project 内可独立验收的成果 | 阶段计划 `plans/<project>-<阶段>.md`，状态在 `progress/projects/<project>-<阶段>.md` |
-| Task | krepi 为 `krepi/0.1/F00/T02` / `krepi/0.1/V00/T05`；CAS 为 `cas/0.5/F00/T00` / `cas/0.5/V00/T03`；归档编号如 `system/M05/T05`、`cas/F10/T00` | 有明确输出、依赖和完成条件的执行单元 | 同一阶段计划的任务表，状态在同一阶段状态页 |
+| Project | `krepi`，显示名 `casξ · krepi`；`kalyx`，显示名 `casξ · kalyx`；`system`（`casxi · System`）与 `cas`（`casxi · CAS`）已分别于 2026-11-03、2026-11-05 冻结归档 | 持续交付领域，工作真正开始时建立 | [仓库责任](repositories.md)、`plans/<project>.md` |
+| Milestone | krepi 为 `krepi/0.1/F00` / `krepi/0.1/V00`；kalyx 为 `kalyx/0.1/F00`；归档编号 `system/M05`、`system/V00`、`cas/0.5/F00` 与 CAS 0.4 及以前的 `cas/F10` / `cas/P04` 只用于引用历史 | 该 Project 内可独立验收的成果 | 阶段计划 `plans/<project>-<阶段>.md`，状态在 `progress/projects/<project>-<阶段>.md` |
+| Task | krepi 为 `krepi/0.1/F00/T02` / `krepi/0.1/V00/T05`；kalyx 为 `kalyx/0.1/F01/T02`；归档编号如 `system/M05/T05`、`cas/0.5/F00/T00`、`cas/F10/T00` | 有明确输出、依赖和完成条件的执行单元 | 同一阶段计划的任务表，状态在同一阶段状态页 |
 | 验收门 | PY、PF-C/PF-R/PF-K、MK-01–04、PERF-01–03、KFV-01–06 | 可复用技术准则；不额外承担任务状态 | 对应架构契约 |
 | 历史证据 | 日期、提交、收据路径/摘要 | 某一次尝试的实际结果与限制 | `progress/history/`；原始输出在实现仓库 |
 
-产品名、仓库名与 Project 的对应见 [仓库地图](repositories.md#产品名)；目录、包名、Project、CAP 和 R 阶段不强制一一对应。CAS 保持一个 Project，不新建多个软件产品；迁入 kalyx 之前在 `erthoaers/casxi-cas` 开发（[ADR-0017](../decisions/0017-krepi-refoundation.md)）。
+产品名、仓库名与 Project 的对应见 [仓库地图](repositories.md#产品名)；目录、包名、Project、CAP 和 R 阶段不强制一一对应。CAS 保持一个 Project，不新建多个软件产品；自 2026-11-06 起为 kalyx，在 `casxi-lab/kalyx` 从地基重建，冻结的 `erthoaers/casxi-cas` 只作参考（[ADR-0024](../decisions/0024-kalyx-refoundation.md)）。
 
-krepi 与 CAS（自 0.5 起）按版本阶段编号，两者规则相同：
+krepi 与 kalyx 按版本阶段编号，两者规则相同（kalyx 的阶段就是版本）：
 
 - **里程碑**写作 `<项目>/<阶段>/<主线><序号>`，阶段取 minor 版本，主线 F 为功能、V 为形式化验证、P 为性能，每个阶段各自从 00 编号；**任务**写作 `<项目>/<阶段>/<主线><序号>/T<序号>`，每个里程碑内从 T00 编号。正文使用完整项目前缀。
-- **文件**：阶段的唯一任务定义在 `plans/<项目>-<阶段>.md`，状态在 `progress/projects/<项目>-<阶段>.md`；项目总则见 [krepi 交付计划](../../plans/krepi.md) 与 [CAS 交付计划](../../plans/cas.md)。krepi 后续阶段的范围写在 [目标全集](../../plans/krepi-target-scope.md)，不分配编号，阶段开始时实例化；CAS 的版本见 [版本计划](../../plans/cas-versions.md)。
+- **文件**：阶段的唯一任务定义在 `plans/<项目>-<阶段>.md`，状态在 `progress/projects/<项目>-<阶段>.md`；项目总则见 [krepi 交付计划](../../plans/krepi.md) 与 [kalyx 交付计划](../../plans/kalyx.md)。后续阶段的范围写在各自的目标全集（[krepi](../../plans/krepi-target-scope.md)、[kalyx](../../plans/kalyx-target-scope.md)），不分配编号，阶段开始时实例化；kalyx 的版本见 [kalyx 交付计划](../../plans/kalyx.md#版本)。
 - **依赖与编号**：依赖只指向同一阶段或更早阶段，功能与形式化验证任务不依赖性能任务；未完成的工作到下一阶段另建里程碑，不改原编号；编号不复用。
 
-归档编号只用于引用历史：System 的 system/M00–M20、system/V00–V09（226 个任务行）于 2026-11-03 冻结在 [System 计划归档](../../plans/archive/system.md) 与 [System 状态归档](../../progress/archive/system.md)，去向见 [krepi 旧编号对照](../../plans/krepi-id-migration.md)；CAS 0.1–0.4 的 F/P 编号及其 [功能计划](../../plans/archive/cas-features.md)/[功能状态](../../progress/archive/cas-features.md) 与 [性能计划](../../plans/archive/cas-performance.md)/[性能状态](../../progress/archive/cas-performance.md) 已归档。
+归档编号只用于引用历史：System 的 system/M00–M20、system/V00–V09（226 个任务行）于 2026-11-03 冻结在 [System 计划归档](../../plans/archive/system.md) 与 [System 状态归档](../../progress/archive/system.md)，去向见 [krepi 旧编号对照](../../plans/krepi-id-migration.md)；CAS 0.1–0.4 的 F/P 编号及其 [功能计划](../../plans/archive/cas-features.md)/[功能状态](../../progress/archive/cas-features.md) 与 [性能计划](../../plans/archive/cas-performance.md)/[性能状态](../../progress/archive/cas-performance.md) 已归档；cas/0.5 的编号及 [CAS 交付计划](../../plans/archive/cas.md)、[0.5 阶段计划](../../plans/archive/cas-0.5.md)/[0.5 阶段状态](../../progress/archive/cas-0.5.md) 与 [版本计划](../../plans/archive/cas-versions.md) 于 2026-11-05 冻结归档，去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)。
 
 ## 编号与变更
 
-阶段里程碑的显示名带阶段，例如 krepi 的 `0.1/F00 · 仓库与工程基座`、CAS 的 `0.5/F00 · 公开接口的可扩展化与一致性清理`，任务标题相应以 `0.1/F00/T02`、`0.5/F00/T02` 开头；编号中的阶段标明里程碑所属的版本阶段，各阶段的计数器分别维护。归档编号的显示名沿用原写法，例如 `M05 · 用户态与微内核机制`、`F10 · 单变量微积分基础`、`P04 · 根算法受控优化`。Linear Issue 标识与本地 Task ID 分开登记，不伪造 ERT 编号；krepi 编号尚未登记到 Linear，恢复同步还是停用待 [OD-K05](../../progress/projects/krepi-0.1.md#待负责人决定)，决定前不向 Linear 写入 krepi 编号。一个 Task 可经历多次提交和验证，不把每次测试执行变成 Task。
+阶段里程碑的显示名带阶段，例如 krepi 的 `0.1/F00 · 仓库与工程基座`、kalyx 的 `0.1/F01 · 底层概念`，任务标题相应以 `0.1/F00/T02`、`0.1/F01/T02` 开头；编号中的阶段标明里程碑所属的版本阶段，各阶段的计数器分别维护。归档编号的显示名沿用原写法，例如 `M05 · 用户态与微内核机制`、`F10 · 单变量微积分基础`、`P04 · 根算法受控优化`、`0.5/F00 · 公开接口的可扩展化与一致性清理`。Linear Issue 标识与本地 Task ID 分开登记，不伪造 ERT 编号；krepi 编号尚未登记到 Linear，恢复同步还是停用待 [OD-K05](../../progress/projects/krepi-0.1.md#待负责人决定)，决定前不向 Linear 写入 krepi 编号。一个 Task 可经历多次提交和验证，不把每次测试执行变成 Task。
 
 形式化验证是每个阶段的 V 主线，例如 `krepi/0.1/V00`，与同阶段的 F 主线并行，每个里程碑内 Task 从 T00 编号并独立验收。V 不表示排在 F 之后，跨线只引用真实需要的具体任务。krepi 0.1 的 V 主线按组件编号：`krepi/0.1/V00` 是证明工程、CI 门与声明，`krepi/0.1/V01` 至 `krepi/0.1/V11` 各对应一个组件，T00 为规格任务、T01 为精化任务，个别组件另有组合、试点或校准任务。规格先行：有证明任务的组件，规格任务依赖契约行，首个实现任务依赖规格任务，精化任务依赖实现任务；V 与 F 之间的这些依赖是规格先行的做法，不改变编号的含义。krepi 新增的内核入口，以及汇编、`unsafe` 与 MMIO 站点，在同一阶段有对应的 V 任务，或在组件契约中登记为 OPEN 并写明承接者（本阶段的 V 任务，或目标全集条目加阶段）；承接阶段不晚于下一阶段，0.1 中即不晚于 0.2，不设延期清单。后续阶段的证明范围写在 [目标全集](../../plans/krepi-target-scope.md)，阶段开始时实例化为 V 里程碑。归档的 system/V00–V09 及其 [滚动扩展](../../plans/archive/system.md#随-system-进展滚动扩展) 规则只用于阅读历史，旧编排见 [编号迁移](../../plans/id-migration.md#内核形式化独立里程碑)。
 
 新增编号取所属前缀范围内下一个未使用值；不因排序或插入工作重复编号。编号不表示串行日期，依赖在计划中明确。跨领域联合任务由一方负责集成，其余项目交付各自成果并被引用，避免两边同时维护同一完成状态。
 
-改变交付范围时先修改计划和依赖，再迁移状态/证据入口，并记录旧新映射及尚未完成的责任。已结案成果、历史编号、提交和原始收据不改写；新要求另建任务，不把旧 PASS 扩大。2026-10-09 的一次性重排见 [迁移对照](../../plans/id-migration.md)；以后不得把这些旧编号分配给无关工作。唯一例外是 2026-10-11 改为 V00–V04 的原 system/M15–M19：按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 重新分配给功能里程碑；2026-10-31 之前的记录中，这些编号一律指已改为 V00–V04 的旧范围，见 [迁移对照](../../plans/id-migration.md#2026-10-31-计划缺口补充)。CAS 2026-10-10 的完整 F/P 迁移另见 [CAS 对照](../../plans/cas-id-migration.md)，历史版本也映射但不改写原制品身份；2026-10-13 起 CAS 按阶段重新编号，见 [按阶段重新编号](../../plans/cas-id-migration.md#2026-10-13-按阶段重新编号)。2026-11-03 System 计划整体冻结，项目重新立项为 krepi（[ADR-0017](../decisions/0017-krepi-refoundation.md)）：旧 system/… 编号的去向见 [krepi 旧编号对照](../../plans/krepi-id-migration.md)，这些编号不分配给 krepi 或其他新工作。
+改变交付范围时先修改计划和依赖，再迁移状态/证据入口，并记录旧新映射及尚未完成的责任。已结案成果、历史编号、提交和原始收据不改写；新要求另建任务，不把旧 PASS 扩大。2026-10-09 的一次性重排见 [迁移对照](../../plans/id-migration.md)；以后不得把这些旧编号分配给无关工作。唯一例外是 2026-10-11 改为 V00–V04 的原 system/M15–M19：按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 重新分配给功能里程碑；2026-10-31 之前的记录中，这些编号一律指已改为 V00–V04 的旧范围，见 [迁移对照](../../plans/id-migration.md#2026-10-31-计划缺口补充)。CAS 2026-10-10 的完整 F/P 迁移另见 [CAS 对照](../../plans/cas-id-migration.md)，历史版本也映射但不改写原制品身份；2026-10-13 起 CAS 按阶段重新编号，见 [按阶段重新编号](../../plans/cas-id-migration.md#2026-10-13-按阶段重新编号)。2026-11-03 System 计划整体冻结，项目重新立项为 krepi（[ADR-0017](../decisions/0017-krepi-refoundation.md)）：旧 system/… 编号的去向见 [krepi 旧编号对照](../../plans/krepi-id-migration.md)，这些编号不分配给 krepi 或其他新工作。2026-11-05 casxi-cas 冻结，CAS 在 kalyx 从地基重建（[ADR-0024](../decisions/0024-kalyx-refoundation.md)）：cas/… 编号的去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)，这些编号同样不再分配；kalyx 不设旧编号对照，计划变更登记在该次变更的历史记录。
 
-System 状态归档保留冻结时的状态值，不再更新；其中 system/M00–M03 是结案里程碑，没有追造 Task 成绩。当前阶段计划中未列入状态表的任务统一为 PLANNED / NOT RUN；开始执行后才增加其状态行和证据。取消的编号登记在阶段计划的“取消的任务”一节与旧编号对照，不再分配，不作依赖，不进推进队列，也不设状态行。不得为未来工作预建空历史记录。
+System 状态归档保留冻结时的状态值，不再更新；其中 system/M00–M03 是结案里程碑，没有追造 Task 成绩。当前阶段计划中未列入状态表的任务统一为 PLANNED / NOT RUN；开始执行后才增加其状态行和证据。取消的编号登记在阶段计划的“取消的任务”一节与旧编号对照，不再分配，不作依赖，不进推进队列，也不设状态行。例外是随冻结收尾的 cas/0.5：未结案的里程碑与任务在 [0.5 阶段状态归档](../../progress/archive/cas-0.5.md) 中记为 CANCELLED，作为冻结时的终态保留，不再变化（ADR-0024 决策 11）。不得为未来工作预建空历史记录。
 
 ## 工作状态与验证结果
 

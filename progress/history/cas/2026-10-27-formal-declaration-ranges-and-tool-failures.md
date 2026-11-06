@@ -2,7 +2,7 @@
 
 本批是完整检查加速第二轮（[规划记录](2026-10-27-check-speed-round2-plan.md)）的第一批，在 casxi-cas 的一条叠放分支上实现两项正确性修正：变异构建中的错误改按 Lean 自己记录的声明范围归属到定理（规划中的 `declaration_at` 一项），以及被信号杀掉、超时或中止的工具运行一律判为工具失败、中止时仍写出收据（A3）。两项都不提速：前者使每个目标多一次 `lake env lean`，后者是之后并行化（A7、A8、B2、B4）与结论复用（C5）的前提。
 
-改动的是 cas/0.5/V00/T03 建立的 required 门（[计划](../../../plans/cas-0.5.md#cas05v00-形式化工程与准入流程)），按 2026-10-27 决定 9（检查加速）作为执行记录登记，不新建任务，cas/0.5/V00/T03 的状态不变。代码、测试与 `docs/formal-verification.md` 的改动在 casxi-cas，按其约定用英文、不含计划编号。
+改动的是 cas/0.5/V00/T03 建立的 required 门（[计划](../../../plans/archive/cas-0.5.md#cas05v00-形式化工程与准入流程)），按 2026-10-27 决定 9（检查加速）作为执行记录登记，不新建任务，cas/0.5/V00/T03 的状态不变。代码、测试与 `docs/formal-verification.md` 的改动在 casxi-cas，按其约定用英文、不含计划编号。
 
 - 日期/时区：2026-10-27（America/Los_Angeles）。
 - Task / Milestone：cas/0.5/V00/T03 建立的 required 门；不对应新的计划任务。
@@ -15,7 +15,7 @@
 | 仓库 | 工作树与分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | `worktrees/casxi-cas/formal-declaration-ranges`；叠放分支 `fix/formal-declaration-ranges`（自 `main@bac5410`）→ `fix/formal-tool-failures`（叠在 `8a109ff` 上），顶端 `96acdc6` | 17 个，见 [提交](#提交) | [PR #61](https://github.com/erthoaers/casxi-cas/pull/61)，合并提交 `d8839e0` |
-| 本仓库 | `worktrees/casxi-build/formal-declaration-ranges`、`docs/cas-formal-declaration-ranges`（自 `main@b672542`） | 本记录、[工作区](../../WORKSPACE.md) 一行，以及 [0.5 阶段状态](../../projects/cas-0.5.md) 中的链接、本批 PR 的一句与“下一步”第 8 项 | 经本仓库 PR 合并 |
+| 本仓库 | `worktrees/casxi-build/formal-declaration-ranges`、`docs/cas-formal-declaration-ranges`（自 `main@b672542`） | 本记录、[工作区](../../WORKSPACE.md) 一行，以及 [0.5 阶段状态](../../archive/cas-0.5.md) 中的链接、本批 PR 的一句与“下一步”第 8 项 | 经本仓库 PR 合并 |
 
 其余说明：
 
@@ -320,7 +320,7 @@ python3 -I artifacts/casxi-cas/scratch/check-speed/compare/compare_gate.py \
 
 ## 状态
 
-- 不对应新的计划任务；cas/0.5/V00/T03 保持 COMPLETE / QUALIFIED，cas/0.5/V00 保持 IN PROGRESS / QUALIFIED，当前状态以 [0.5 阶段状态](../../projects/cas-0.5.md) 为准。
+- 不对应新的计划任务；cas/0.5/V00/T03 保持 COMPLETE / QUALIFIED，cas/0.5/V00 保持 IN PROGRESS / QUALIFIED，当前状态以 [0.5 阶段状态](../../archive/cas-0.5.md) 为准。
 - casxi-cas：`fix/formal-declaration-ranges` → `fix/formal-tool-failures` 经 [PR #61](https://github.com/erthoaers/casxi-cas/pull/61) 合并（`d8839e0`）；顶端 `96acdc6` 的完整检查九步通过，门为 `REQUIRED_TARGETS_VERIFIED`，与基线的比较 `NO PROBLEMS`，收据为 CURRENT。本记录为 IN PROGRESS / QUALIFIED，未完成的是 A3 的故障注入。
 - 2026-11-02：A3 的故障注入已补做（见 [上文](#a3-的故障注入2026-11-02-补做)），本记录改为 COMPLETE / QUALIFIED；上一条的 IN PROGRESS 是合并时的状态。
 - 通知：合并后把合并提交、改动的文件与收据上的变化（`failed_theorems` 只含错误真正落在其范围内的定理；新增 `declaration_ranges`、`unattributed_errors`、`timeout_seconds`、`signal`、`timed_out`、`aborted` 与模型核对的 `generator`；`fails` 必须是顶层定理；基础轮按位置与警告分类；各命令的时限）告知 F01–F03 会话。

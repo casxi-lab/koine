@@ -1,7 +1,7 @@
 # 2026-10-09：单变量精确因式分解验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M06/T00`–`cas/M06/T03`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M06/T00`–`cas/M06/T03`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现：`feat/polynomial-factorization` / `3a29984e912f975cd83bb5da77a83f72aa5d6a45`，父提交为 v0.2 主机验收版本 `e6a9d347f7713549b510d9a50350219061d53a13`。
 - 结论：cas/M06 与四个任务 COMPLETE / PASS，仅本地主机范围；v0.3 的 M07 实根与 M08 方程尚未执行，包版本仍为 0.2.0，未对外发布。
 

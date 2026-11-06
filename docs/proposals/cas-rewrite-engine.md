@@ -3,7 +3,7 @@
 - 提案 ID / 当前版本：`CAS-REWRITE-001` / 3（已按固定组件提交独审登记，合并绑定见版本表）；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/rewriting/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Rewriting`；域索引 `docs/domains/cross-cutting/README.md`。
 - 功能 / CAP：`cas.symbolic.expressions` 与 `cas.symbolic.functions`（不单独对应 CAP）。
-- 功能任务 / 证明任务：cas/0.5/F04/T00–T08；cas/0.5/V05/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f04-重写引擎) 的 cas/0.5/F04 与 [cas/0.5/V05](../../plans/cas-0.5.md#cas05v05-重写引擎的可靠性与终止)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+- 功能任务 / 证明任务：cas/0.5/F04/T00–T08；cas/0.5/V05/T00–T03（[0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f04-重写引擎) 的 cas/0.5/F04 与 [cas/0.5/V05](../../plans/archive/cas-0.5.md#cas05v05-重写引擎的可靠性与终止)）。任务状态只维护在 [0.5 阶段状态](../../progress/archive/cas-0.5.md)。
 - 提案工作状态：IN PROGRESS。版本 3 的 Fixpoint 语义与范围已通过非作者审查。固定提交与合并条件见[版本 3 的差异](#版本-3-的差异)。版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查与门见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证)；模式语言、匹配器、规则对象、规则集与策略、代价选优的实现属于 cas/0.5/F04，提取、精化与内置规则的逐条证明属于 cas/0.5/V05/T01–T03。语法匹配器（cas/0.5/F04/T01）与目标 `rewrite-matcher`（cas/0.5/V05/T01 的第一个目标）经 casxi-cas [PR #57](https://github.com/erthoaers/casxi-cas/pull/57) 合并（`35b91a5`），不改变规格版本；其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#重写引擎)。匹配器随 cas/0.5/F02/T03 的适配经 casxi-cas [PR #60](https://github.com/erthoaers/casxi-cas/pull/60) 合并（`bac5410`），不改变规格版本。因提案的负责会话（F04–F06）联系不上，本记录中随 PR #60 过时的事实（目标 `rewrite-matcher`、`matcher-steps` 与已登记变异三行，[版本](#版本) 一节的说明，S10 的差异一行与 S9、S10 的设计决定一行）由 F01–F03 的会话按负责人 2026-10-26 把第六批其余未决事项交由该会话处理的授权于 2026-10-27 代为更正；S10 已由负责人 2026-10-27 决定解除，见 [版本 2 的差异](#版本-2-的差异) 的 S10 一行；授权、联系与依据见 [第七批记录](../../progress/history/cas/2026-10-27-wave-seven.md#代为更正重写组件的状态行与提案记录)。
 - 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-rewrite-engine.md`；版本 1 的原文见 `e92160b`，版本 1 的最后全文（含 CAS-FUNC-001 版本 2 增加的“注册表的项”，即版本 1 部分的再审所审的 80 个定理）在提交 `3de36e5`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
 - 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。
@@ -302,4 +302,4 @@ cas/0.5/F04/T01 的契约修订（`70e936e`）还改正了原待处理事项“�
 
 ## 实施结果引用
 
-本提案不是预先填写的 PASS。规格、实现、证明与门控的实际结果只在 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 及其执行记录中维护。
+本提案不是预先填写的 PASS。规格、实现、证明与门控的实际结果只在 [0.5 阶段状态](../../progress/archive/cas-0.5.md) 及其执行记录中维护。

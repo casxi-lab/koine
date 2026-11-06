@@ -19,7 +19,9 @@ casxi-build/                     规划和联合基线
     └── mechanical/                   casxi-mechanical 的 submodule
 ```
 
-CAS/UI 初期独立开发，不必等待 system 或 build 引用。system 在 R03/R04 实际消费它们时添加依赖；build 在首次需要可复现联合基线时再加入相应顶层项目。
+上图写于 2026-11-03 之前：system、cas、ui 三项现分别由 krepi、kalyx、kosmo 接替，冻结的 casxi-system 与 casxi-cas 不再作为依赖（[ADR-0017](../decisions/0017-krepi-refoundation.md)、[ADR-0024](../decisions/0024-kalyx-refoundation.md)）。
+
+CAS/UI 初期独立开发，不必等待 system 或 build 引用。system 在 R03/R04 实际消费它们时添加依赖；build 在首次需要可复现联合基线时再加入相应顶层项目。CAS 的第一个消费方是 krepi：`krepi/0.1/F04/T07` 以 submodule 锁定 kalyx 标签 `v0.1.0` 所指的提交，`krepi/0.1/F06/T01` 锁定 `v0.3.0` 所指的提交（ADR-0024 决策 10）。
 
 system 的集成入口通过 `deps/` 内固定 checkout 的路径引用 Rust 包。CAS/UI 自己仍可独立构建测试；不依赖父目录中任意版本的兄弟 checkout，不用另一套 Cargo Git 引用绕过 submodule 锁定。
 

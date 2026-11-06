@@ -1,6 +1,6 @@
 # CAS 进阶能力的接口与算法参考
 
-核对日期：2026-10-09（America/Los_Angeles）。本文记录原 v0.5 规划的设计依据；2026-10-10 已按 [新版本计划](../../plans/cas-versions.md) 整体归入新 0.2 通用 CAS 阶段；任务和依赖在 [CAS 计划](../../plans/cas.md)，实现成绩在 [项目状态](../../progress/projects/cas.md)。参考库的能力不代表 Casxi 已实现，也不表示采用其运行时依赖。
+核对日期：2026-10-09（America/Los_Angeles）。本文记录原 v0.5 规划的设计依据；2026-10-10 已按 [新版本计划](../../plans/archive/cas-versions.md) 整体归入新 0.2 通用 CAS 阶段；任务和依赖在 [CAS 计划](../../plans/archive/cas.md)，实现成绩在 [项目状态](../../progress/archive/cas.md)。参考库的能力不代表 Casxi 已实现，也不表示采用其运行时依赖。
 
 ## 版本组织与覆盖映射
 

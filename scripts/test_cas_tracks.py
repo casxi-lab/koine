@@ -7,7 +7,7 @@ from check_cas_tracks import validate_cas_tracks
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ('plans/archive/cas-features.md', 'plans/archive/cas-performance.md',
          'progress/archive/cas-features.md', 'progress/archive/cas-performance.md',
-         'plans/cas-id-migration.md', 'plans/cas-versions.md')
+         'plans/cas-id-migration.md', 'plans/archive/cas-versions.md')
 
 
 class CasTracks(unittest.TestCase):
@@ -101,6 +101,11 @@ class CasTracks(unittest.TestCase):
         row = next(line for line in self.docs[path].splitlines() if line.startswith('| cas/F40 |'))
         self.docs[path] += '\n' + row.replace('cas/F40', 'cas/F41') + '\n'
         self.assertTrue(any('renumbered ID cas/F41 is still defined' in error for error in self.errors()))
+
+    def test_missing_version_table(self):
+        del self.docs[(ROOT / FILES[5]).resolve()]
+        self.assertTrue(any('missing archived CAS version table: plans/archive/cas-versions.md' in error
+                            for error in self.errors()))
 
     def test_invalid_status(self):
         self.replace(FILES[2], '| cas/F00 | COMPLETE | PASS |', '| cas/F00 | FINISHED | PASS |')

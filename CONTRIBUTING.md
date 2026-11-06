@@ -9,13 +9,13 @@
 | 信息 | 唯一维护位置 | 其他文件怎么引用 |
 | --- | --- | --- |
 | 最终需求与范围 | `docs/product/capabilities.md` | 使用 CAP 编号与链接，不复制完整能力目录 |
-| 技术语义、约束与验收方法 | `docs/architecture/` 对应专题；CAS 组件语义以 casxi-cas `docs/domains/` 为准 | 接口页做索引，计划引用契约，不重复技术正文 |
+| 技术语义、约束与验收方法 | `docs/architecture/` 对应专题；CAS 组件语义以 kalyx 各组件的 `contract.md` 为准，冻结的 casxi-cas `docs/domains/` 只作输入 | 接口页做索引，计划引用契约，不重复技术正文 |
 | 为什么采纳/替代一个方向 | `docs/decisions/` | ADR 保留日期和替代关系，当前执行结果另读项目页 |
 | System 功能提案与需求追踪 | `docs/proposals/`；执行登记在对应实现仓库，krepi 组件的需求与契约在 krepi `docs/domains/` | 使用稳定提案/需求 ID，引用 krepi 阶段任务编号（2026-11-03 之前的提案为归档的 M/V 编号）与真实入口/义务，不复制项目状态 |
-| CAS 提案记录 | `docs/proposals/cas-*.md`；需求、规格、证明路径与契约在 casxi-cas `docs/domains/` | 只记提案 ID、版本、差异、审查结论与任务映射，不复制需求与规格正文 |
+| CAS 提案记录（冻结前，只用于历史） | `docs/proposals/cas-*.md`；需求、规格、证明路径与契约在冻结的 casxi-cas `docs/domains/` | 只记提案 ID、版本、差异、审查结论与任务映射，不复制需求与规格正文；kalyx 不新写 CAS 提案记录 |
 | 仓库/版本/跟踪规则 | `docs/governance/` | AGENTS 只给约束摘要与入口 |
 | 做什么、依赖什么、何时算完成 | `plans/` | 不填写当前 PASS 数量或不断追加检查点 |
-| 现在完成到哪里 | `progress/projects/` 的项目或主线页 | CAS 的 F/P 各自维护，项目页仅聚合入口和版本位置；总览仅聚合项目/R 阶段，WORKSPACE 只定位本地 checkout |
+| 现在完成到哪里 | `progress/projects/` 的项目或主线页 | 每个阶段一页，如 `krepi-0.1.md`、`kalyx-0.1.md`；总览仅聚合项目/R 阶段，WORKSPACE 只定位本地 checkout |
 | 一次操作/验证的事实 | `progress/history/` | 项目页链接准确条目；原始测试工程与产物留在所属仓库 |
 | 外部 ID 与最近同步 | `progress/linear.md` | 旧同步回读归历史，未同步的本地安排明确标注 |
 
@@ -23,7 +23,7 @@
 
 ## 数学式
 
-本仓库和各实现仓库的 Markdown 文档用 LaTeX 书写数学式，由 GitHub 与编辑器渲染，不用普通文本或代码格式写公式。实现仓库在自己的英文约定中写明同一规则，casxi-cas 见其 `docs/conventions/documentation.md`，记号表以该文件为准。Rust 文档注释仍用普通文本，因为 rustdoc 不渲染 LaTeX。
+本仓库和各实现仓库的 Markdown 文档用 LaTeX 书写数学式，由 GitHub 与编辑器渲染，不用普通文本或代码格式写公式。实现仓库在自己的英文约定中写明同一规则，冻结的 casxi-cas 见其 `docs/conventions/documentation.md`，记号表以该文件为准。Rust 文档注释仍用普通文本，因为 rustdoc 不渲染 LaTeX。
 
 - **公式与代码的分界**：公式、恒等式、不等式与误差界、条件、集合与区间、复杂度，以及正文提到的变量、常数和数学对象用 LaTeX。用户输入的语法、命令行与交互环境的输入输出、程序输出、Rust 项、标识符、文件路径和选项值仍用代码格式。说明解析器接受什么时引用输入代码，说明数学值时用 LaTeX，例如 `solve(x^2 = 2, x)` 返回 $\pm\sqrt{2}$。会话记录等原样输入输出继续放在代码块中。
 - **行内公式**：写作 `$...$`，在同一行内写完。开头的 `$` 前是空格、半角 `(` 或行首；`$` 内侧不留空格；结尾的 `$` 后不紧跟字母、数字或 `_`；公式以 `)` 结尾时，后面也不紧跟 `)`。
@@ -44,7 +44,7 @@ build 维护规范、提案及 krepi 阶段计划（归档的 M/V 计划已冻�
 
 ## 实现仓库文档与初始化要求
 
-以下规则适用于全部实现仓库：`krepi`、`kosmo`、`kalyx`、`casxi-cas`、冻结的 `casxi-system`，以及今后建立的 `casxi-hardware`、`casxi-mechanical` 与绘图、Python、形式化工具等组件（产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)）。`casxi-build` 是协调仓库，继续使用现有中文规划、决策、里程碑和进度记录，不套用实现仓库的文档清理规则。
+以下规则适用于全部实现仓库：`krepi`、`kosmo`、`kalyx`、冻结的 `casxi-cas` 与 `casxi-system`，以及今后建立的 `casxi-hardware`、`casxi-mechanical` 与绘图、Python、形式化工具等组件（产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)）。`casxi-build` 是协调仓库，继续使用现有中文规划、决策、里程碑和进度记录，不套用实现仓库的文档清理规则。
 
 - **语言**：实现仓库的全部文档和注释采用英文，包括 README、`docs/`、`AGENTS.md`、`CONTRIBUTING.md`、代码注释、脚本注释和 docstring。提交信息沿用英文 Conventional Commits。产品本地化文本与测试输入是功能数据，不受文档语言规则限制。
 - **内容**：文档描述当前技术设计、架构、接口、数据模型、安全约束、支持范围、已知限制、构建使用方式和可复现测试方法。明确区分已实现能力与计划要求，保留理解实现所需的技术理由和取舍。
@@ -114,7 +114,7 @@ git config --local --get core.hooksPath
 
 ## 提交前检查
 
-1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改 krepi 阶段编号、状态或推进队列的校验逻辑时，另运行 `.venv/bin/python scripts/test_krepi_stages.py`。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。
+1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改 krepi 或 kalyx 阶段编号、状态或推进队列的校验逻辑时，另运行 `.venv/bin/python scripts/test_krepi_stages.py`。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。
 2. 在本仓库运行 `git diff --check`；暂存后运行 `git diff --cached --check`。
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。

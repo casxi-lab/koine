@@ -2,7 +2,7 @@
 
 casxi-cas 的完整检查（`cargo xtask check --slow`）近来一次要 5.0–6.5 h，绝大部分时间花在证明门逐个构建变异负例上。本批先分析时间花在哪里，再在 casxi-cas 实现两项不需要负责人决定的加速：每个变异只调用一次 Lake（报告中的 A2），变异的构建从同一次运行中目标自己的构建开始（A1）。审查中另发现并修正了一个原有隐患：Lake 默认读取本机共享的构件缓存，`--no-cache` 挡不住。
 
-改动的是 cas/0.5/V00/T03 建立的 required 门（[计划](../../../plans/cas-0.5.md#cas05v00-形式化工程与准入流程)），不对应新的计划任务，cas/0.5/V00/T03 的状态不变。本记录是执行记录；代码、测试与 `docs/formal-verification.md` 的改动在 casxi-cas，按其约定用英文、不含计划编号。
+改动的是 cas/0.5/V00/T03 建立的 required 门（[计划](../../../plans/archive/cas-0.5.md#cas05v00-形式化工程与准入流程)），不对应新的计划任务，cas/0.5/V00/T03 的状态不变。本记录是执行记录；代码、测试与 `docs/formal-verification.md` 的改动在 casxi-cas，按其约定用英文、不含计划编号。
 
 ## 范围
 
@@ -10,7 +10,7 @@ casxi-cas 的完整检查（`cargo xtask check --slow`）近来一次要 5.0–6
 | --- | --- | --- | --- |
 | casxi-cas | `worktrees/casxi-cas/formal-mutant-builds`、`perf/formal-mutant-builds`（自 `main@e4449b6`） | `4073c97`、`d4ee400`、`310138d`、`2901547`、`41f09db`、`64c7e1a`、`f83e1ae`，见 [七个提交](#七个提交) | [PR #59](https://github.com/erthoaers/casxi-cas/pull/59) / `ebb18df` |
 | casxi-cas（只读） | `worktrees/casxi-cas/check-speed-study`，游离在 `e4449b6` | 无 | 不适用 |
-| 本仓库 | `worktrees/casxi-build/formal-mutant-builds`、`docs/cas-formal-mutant-builds`（自 `main@abbcfb0`） | 本记录、[工作区](../../WORKSPACE.md) 一行，以及 [0.5 阶段状态](../../projects/cas-0.5.md) 中的链接、PR #59 的一句与“下一步”第 8 项 | 经本仓库 PR 合并 |
+| 本仓库 | `worktrees/casxi-build/formal-mutant-builds`、`docs/cas-formal-mutant-builds`（自 `main@abbcfb0`） | 本记录、[工作区](../../WORKSPACE.md) 一行，以及 [0.5 阶段状态](../../archive/cas-0.5.md) 中的链接、PR #59 的一句与“下一步”第 8 项 | 经本仓库 PR 合并 |
 
 其余说明：
 
@@ -290,6 +290,6 @@ A4 是限制工具内部的并行度，其中只测了 Aeneas 的 `-sequential`�
 
 ## 状态
 
-- 不对应新的计划任务；cas/0.5/V00/T03 保持 COMPLETE / QUALIFIED，当前状态以 [0.5 阶段状态](../../projects/cas-0.5.md) 为准。
+- 不对应新的计划任务；cas/0.5/V00/T03 保持 COMPLETE / QUALIFIED，当前状态以 [0.5 阶段状态](../../archive/cas-0.5.md) 为准。
 - casxi-cas：`perf/formal-mutant-builds` 经 [PR #59](https://github.com/erthoaers/casxi-cas/pull/59) 合并（`ebb18df`）；分支顶端 `f83e1ae` 的完整检查九步通过，门为 `REQUIRED_TARGETS_VERIFIED`，收据为 CURRENT。
 - 本记录经本仓库的 PR 合并。未同步 Linear。
