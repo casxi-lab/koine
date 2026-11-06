@@ -647,3 +647,9 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 ### 待负责人决定事项的变化
 
 - OD-K15（证明门按需求重新规划，随证明门提案登记）已由 ADR-0023 作出结论，从 0.1 状态页的“待负责人决定”删去。
+
+## 宿主工具用成熟 crate（2026-11-05）
+
+2026-11-05（America/Los_Angeles）：负责人审阅 krepi PR #8 时决定，宿主工具不手写成熟 crate 已提供的通用功能，用精确钉版本的 crate。本节按 TS-06 登记改动的任务行：
+
+- krepi/0.1/F00/T03：交付物与 D1 去掉 legacy 手写的 `sha1`、`sha256`、`sha512` 的搬运，SHA-256 用 `sha2`，JSON 用 `serde_json`（含 xtask 的收据）；D2 分母减少 6 项。已开工，开工记录追加 [开工后的计划变更](../progress/history/krepi/2026-11-05-f00-t03-start.md#开工后的计划变更2026-11-05)；判据条数、预算不变。

@@ -37,7 +37,7 @@
 | krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 均已勾选；`casxi-lab` 三仓 `main`：krepi `ac5b5f0`、kosmo `f123dcd`、kalyx `772b04f`；D1、D6 见 [关闭记录](../history/krepi/2026-11-03-f00-t00-close.md)，D2–D5 见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md) |
 | krepi/0.1/F00/T01 | COMPLETE | PASS | D1–D6 均已勾选；三仓 PR #2 已合并，main：krepi `786f3f4`、kosmo `d69db12`、kalyx `4bdc6db`；含 2026-11-04 计划变更；见 [关闭记录](../history/krepi/2026-11-04-f00-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t01-start.md) |
 | krepi/0.1/F00/T02 | COMPLETE | PASS | D1–D6 均已勾选；krepi #6 `80b53df`、kosmo #3 `e603a8b`、kalyx #3 `28b6f50`；三仓规则集已建，探测 PR 被拒；见 [关闭记录](../history/krepi/2026-11-05-f00-t02-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t02-start.md) |
-| krepi/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位；依赖均已 COMPLETE，在活动位，未写开工记录 |
+| krepi/0.1/F00/T03 | IN PROGRESS | NOT RUN | 批 1 已合并（krepi #8，`02d9ef4`）：D1 文件 1/5、辅助条目 4/22、移植记录 3/8，D2 7/128，D3 0/32；下一批为 tty、serial 与 serial_capture；见 [开工记录](../history/krepi/2026-11-05-f00-t03-start.md)、[批 1 记录](../history/krepi/2026-11-05-f00-t03-batch1.md) |
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 22 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 24 位 |
 | krepi/0.1/F00/T06 | PLANNED | NOT RUN | 队列第 11 位 |
@@ -134,7 +134,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T03`（活动，未开工）：先写开工记录；QEMU 运行器、串口采集与收据库；预算 M，≤4 PR。
+1. `krepi/0.1/F00/T03`（活动，进行中）：批 2 为 `tty`（含 `TtyPort`、`TtyWriter`）、serial 与 serial_capture、`cargo xtask serial-capture`（推进 D1–D4）；预算 M，≤4 PR，用 1 个。
 2. `krepi/0.1/V00/T00`（活动，未开工）：判据已由 [ADR-0023](../../docs/decisions/0023-krepi-proof-gate.md) 改写，先写开工记录；最小证明流水线、Lean 升级、封存运行镜像与 CI 形式化作业；预算 L，≤8 PR，完整门 ≤2 次。
 3. `krepi/0.1/F01/T02`（活动，未开工）：先写开工记录，本批为比较提案（进程模型、POSIX 架构与基线选型）；涉及 OD-K04。
 4. `krepi/0.1/V00/T09`（`krepi/0.1/V00/T00` 关闭后可执行）：覆盖棘轮、向量对照、子集规则检查与金丝雀。
@@ -187,3 +187,4 @@
 | KD-24 | 2026-11-05 | `krepi/0.1/V03/T01` D6（`plans/krepi-0.1.md:425`）允许按 [ADR-0022](../../docs/decisions/0022-krepi-extraction-blockers.md) 的通道 (b) 单独开 1 个改写 PR，该行预算只有陈述 PR 1 个与证明与登记 PR 1 个（≤2 PR）；需要这个 PR 时预算用尽，任务按 TS-07 第 1 项停止 | 下一次计划变更（`krepi/0.1/V03/T01` 开工之前） |
 | KD-25 | 2026-11-05 | krepi #4 新建 `docs/security.md` 后，krepi 的文档约定与域索引都没有指向它：`docs/conventions/documentation.md:13–15` 列出既非功能文档也非域文档的页面（架构说明、形式化验证页与这些约定），没有新页；同页“Component documents”的一处归属表（:201–209）没有威胁模型、内部选择规则、可观察输出与允许的非确定登记的归属；`docs/domains/README.md:31` security-lifecycle 一行的范围写威胁模型，没有链接新页。不在 `krepi/0.1/F01/T00` D6 的改写位置内 | 下一个改动这两页的 krepi 任务（首个为 `krepi/0.1/F02/T04`） |
 | KD-26 | 2026-11-05 | `krepi/0.1/F00/T02` 回读发现：三仓 `allowed_actions` 为 `all`、`sha_pinning_required` 为 false，组织的自托管 runner 策略对所有仓库开放（没有注册 runner）；krepi 的 CodeQL 默认设置是 `.github/workflows/` 之外的动态 workflow，不在 workflows 检查的覆盖范围内 | `krepi/0.1/F00/T06`（CI 运行策略）开工记录 |
+| KD-27 | 2026-11-05 | kosmo 与 kalyx 的 `xtask/src/receipt.rs`（`krepi/0.1/F00/T02` 建立）手写 JSON 写出；按 2026-11-05 的决定（宿主工具用成熟 crate），宜改用 `serde_json`，与 krepi 一致 | 下一个改动 kosmo 或 kalyx 仓库检查的任务（kalyx 为地基重建的第一批） |
