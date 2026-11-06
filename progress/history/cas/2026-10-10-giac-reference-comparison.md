@@ -107,6 +107,6 @@ Giac 114 项补充检查 PASS：22 项数学边界、4 项错误输入、88 个�
 
 复现入口为本轮 `giac_experiment.py check` / `measure`、`smoke_giac.py`、`analyze_giac.py`；使用上一轮 `venv/bin/python`。所有已存在收据/输出拒绝覆盖。新一轮必须建新目录、重新绑定构建与环境并先做检查；不能通过删除本轮样本继续采到期望结果。
 
-此次只更新协调仓库计划、状态与本报告，本地提交；未改生产数学代码，未推送、更新 Linear、发布或做设备验收。当前状态入口见 [CAS 项目](../../projects/cas.md)，任务定义见 [CAS 计划](../../../plans/cas.md)。
+此次只更新协调仓库计划、状态与本报告，本地提交；未改生产数学代码，未推送、更新 Linear、发布或做设备验收。当前状态入口见 [CAS 项目](../../archive/cas.md)，任务定义见 [CAS 计划](../../../plans/archive/cas.md)。
 
 接口参考：[官方 realroot/VAS 文档](https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac/doc/en/cascmd_en/cascmd_en373.html)、[官方 sturm/sturmab 文档](https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac/doc/en/cascmd_en/cascmd_en371.html)。实际端点与内部调用按绑定的 1.9.0-21 源码和边界检查确定，不依赖文档文字推定等价。

@@ -2,7 +2,7 @@
 
 本文件将 CAS 工作负载转成内核、标准库、系统服务、UI 和整机的共同设计要求，接入既有 [路线图](../../plans/roadmap.md)、[System 工作包](../../plans/archive/system.md) 与 [性能门](microkernel.md)。这里定义计划和验收方法，实际状态只在 [System 项目记录](../../progress/archive/system.md) 维护；设计参考不构成本项目的性能证据。
 
-`casxi-cas` 按普通 Rust `std` 库和程序开发，主机数学验证可以独立推进。内核提供受保护的线程、页、等待、通信和资源计量；CAS 负责表达式、算法和数学语义；EL0 作业服务协调资源、生命周期与结果提交。Rust/C/C++ 标准库适配由 system 统一承担，遵循 [ADR-0007](../decisions/0007-userspace-standard-libraries.md)；多核与真实应用并行遵循 [ADR-0006](../decisions/0006-required-multicore-parallelism.md)。
+CAS 库 `kalyx` 按普通 Rust `std` 库和程序开发，主机数学验证可以独立推进。内核提供受保护的线程、页、等待、通信和资源计量；CAS 负责表达式、算法和数学语义；EL0 作业服务协调资源、生命周期与结果提交。Rust/C/C++ 标准库适配由 system 统一承担，遵循 [ADR-0007](../decisions/0007-userspace-standard-libraries.md)；多核与真实应用并行遵循 [ADR-0006](../decisions/0006-required-multicore-parallelism.md)。
 
 ## 共同目标与分工
 

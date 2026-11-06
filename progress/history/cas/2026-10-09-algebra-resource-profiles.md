@@ -1,7 +1,7 @@
 # 2026-10-09：新增代数算法的内存与热点画像
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M09/T00`–`cas/M09/T02`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M09/T00`–`cas/M09/T02`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现：`perf/algebra-resource-profiles` / `edfed1ebbf5d5432f23406800947a5befb61b164`；父提交为 M08 的 `3fbeda1102bc2e192a3bdd1e335a685b9c5b6497`。
 - 结论：cas/M09 及三个任务 COMPLETE / PASS。新增可复现画像工具与基线，生产算法和锁定依赖不变，包版本保持 0.3.0；仅本地交付。
 

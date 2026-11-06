@@ -1,6 +1,6 @@
 # 成熟数值库与 CAS 的优化方法
 
-调研日期：2026-10-09。本文研究 GMP、FLINT、SymEngine 与 Symbolica 的实际算法、表示和内存策略，并给出 Casxi 的实验方向。上游设计和性能描述不构成 Casxi 的验收；当前实现和结果见 [CAS 项目页](../../progress/projects/cas.md)，系统责任见 [协同设计](../architecture/cas-system-codesign.md)。
+调研日期：2026-10-09。本文研究 GMP、FLINT、SymEngine 与 Symbolica 的实际算法、表示和内存策略，并给出 Casxi 的实验方向。上游设计和性能描述不构成 Casxi 的验收；当前实现和结果见 [CAS 项目页](../../progress/archive/cas.md)，系统责任见 [协同设计](../architecture/cas-system-codesign.md)。
 
 ## 值得迁移的机制
 

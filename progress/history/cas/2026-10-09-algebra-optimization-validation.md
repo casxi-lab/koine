@@ -1,7 +1,7 @@
 # 2026-10-09：有理数比较与有限域存储候选验证
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M10/T00`–`cas/M10/T02`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M10/T00`–`cas/M10/T02`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 本轮验证已结束；两个候选的数学/资源检查 PASS，完整性能门 FAILED，M10 尚未关闭。未把目标算例的收益当作整体通过。
 - 当前交付为对照工具：`perf/algebra-optimization-validation` / `68a754bfc2ed44d05e92db8ba3a764279702cc84`。其生产 `src/`、Cargo.toml/Cargo.lock、全部原有 benchmark/夹具/测试与 M09 的 `edfed1e` 一致，包版本仍为 0.3.0。
 - 实验源码已分别本地提交，可独立复查：比较 `perf/rational-comparison-candidate` / `b795a6f6799d90d943651c72252b002d4decf1ed`；存储 `perf/algebra-comparison-storage` / `37a4542a03febb7e41ce7c95acdec9867af35d4b`。两者均直接基于 M09，未合入当前分支。

@@ -1,7 +1,7 @@
 # 2026-10-09：CAS 整数路径与冗余约分优化验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M02/T00`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M02/T00`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现仓库分支：`perf/integer-rational-paths`；提交 `76bcf6c14827a2a177cca6d41a13a128be1d3a8e`，父提交 `9fbc6ddaa54ff9f3173e0d81c1f32e12b9798ebc`；提交后工作区干净。
 - 结论：T00 在普通 Rust std 主机范围 COMPLETE / PASS。整数路径、独立数学答案与冻结性能门通过；cas/M02 仍 IN PROGRESS / QUALIFIED，T01/T02 未执行。R02 保持原主机基础验收范围。
 

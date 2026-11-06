@@ -1,7 +1,7 @@
 # 2026-10-09：CAS 符号表达式与同时代入验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M03/T00`–`cas/M03/T03`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M03/T00`–`cas/M03/T03`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现：`feat/symbolic-expressions` / `28227f151c4506aedfa0688d999e85e99733bd19`，父提交为 M02 验收版本 `9239e80`；仅本地提交，核对时工作区干净。
 - 结论：cas/M03 与四个任务均为 COMPLETE / PASS，范围为普通 Rust std 主机功能。v0.2 的 M04/M05 已定义但尚未执行，包版本仍为 0.1.0；不是 v0.2 发布或设备验收。
 

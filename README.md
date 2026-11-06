@@ -6,10 +6,11 @@ Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计�
 
 | 要做什么 | 入口 |
 | --- | --- |
-| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/projects/krepi-0.1.md) / [CAS 当前状态](progress/projects/cas.md) |
-| 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；krepi 与 CAS 的长期范围分别见 [krepi 目标全集](plans/krepi-target-scope.md) 与 [CAS 目标功能全集](plans/cas-target-scope.md) |
-| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[CAS 0.5 阶段](plans/cas-0.5.md) / [版本计划](plans/cas-versions.md) / [CAS 归档里程碑](plans/archive/cas-features.md)；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
+| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/projects/krepi-0.1.md) / [kalyx 0.1 当前状态](progress/projects/kalyx-0.1.md) |
+| 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；krepi 与 kalyx 的长期范围分别见 [krepi 目标全集](plans/krepi-target-scope.md) 与 [kalyx 目标全集](plans/kalyx-target-scope.md) |
+| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[kalyx 交付计划](plans/kalyx.md) → [kalyx 0.1 阶段](plans/kalyx-0.1.md)；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
 | 查阅冻结的 System 计划 | [ADR-0017](docs/decisions/0017-krepi-refoundation.md) → [System 计划归档](plans/archive/system.md) / [System 状态归档](progress/archive/system.md)；过程见 [重新立项记录](progress/history/krepi/2026-11-03-refoundation.md) |
+| 查阅冻结的 CAS 计划 | [ADR-0024](docs/decisions/0024-kalyx-refoundation.md) → [CAS 计划归档](plans/archive/cas.md) / [0.5 阶段](plans/archive/cas-0.5.md) / [版本计划](plans/archive/cas-versions.md) / [目标功能全集](plans/archive/cas-target-scope.md) / [CAS 状态归档](progress/archive/cas.md)；过程见 [kalyx 立项记录](progress/history/kalyx/2026-11-06-refoundation.md) |
 | 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |
 | 开发 Pi 5：发布镜像与控制电源 | [无卡网络启动](docs/architecture/pi5-network-boot.md)、[LCUS-1 继电器控制](docs/architecture/pi5-relay-control.md) |
 | 推进内核形式化 | [分层精化与可信边界](docs/architecture/kernel-formal-verification.md) → [krepi 形式化验证的组织](plans/krepi.md#形式化验证的组织) → [0.1 形式化验证里程碑](plans/krepi-0.1.md#形式化验证里程碑)；规格先行，与功能路线交错推进，应用侧 Lean/Lake 运行分别验收 |
@@ -26,7 +27,7 @@ docs/architecture/  技术契约、接口与设计依据
 docs/decisions/     已采纳决策及其理由、替代关系
 docs/governance/    仓库、依赖、跟踪与同步规则
 docs/research/      有日期和边界的候选研究
-docs/proposals/     System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；CAS 提案记录
+docs/proposals/     System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；CAS 提案记录（冻结前）
 plans/              交付范围、任务依赖、编号迁移；plans/archive/ 为冻结的旧计划
 progress/projects/  项目聚合入口与各阶段唯一的当前状态
 progress/history/   已发生的验证与管理记录

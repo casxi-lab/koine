@@ -3,10 +3,10 @@
 - 提案 ID / 当前版本：`CAS-FLOAT-001` / 2；修改语义时递增版本，并在“版本 N 的差异”中描述。迁移到 casxi-cas 不是新版本。版本 2（2026-10-19）随 casxi-cas 的 binary64 契约（cas/0.5/F06/T00）一起提出，把规格与契约对齐；差异与理由见 [版本 2 的差异](#版本-2-的差异)，审查与合并见 [版本 2 的审查](#版本-2-的审查)，随契约作出、不改变规格的决定见 [版本 2 的设计决定](#版本-2-的设计决定)。
 - casxi-cas 位置（唯一来源）：`docs/domains/cross-cutting/binary64/` 的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`；Lean 规格 `Casxi.Spec.Binary64`；域索引 `docs/domains/cross-cutting/README.md`。
 - 功能 / CAP：`cas.numerics.binary64`（规格模块与目标 `binary64-eft` 登记在这一功能下，功能文档 `docs/features/numerics/binary64.md` 由 cas/0.5/F06/T01 建立，此前规格模块登记在 `cas.numerics.evaluation` 下）；`RealBall::from_f64` 与 FP-R06 仍在 `cas.numerics.evaluation` 下描述；机器浮点路径不单独对应 CAP。
-- 功能任务 / 证明任务：cas/0.5/F06/T00–T07；cas/0.5/V07/T00–T03（[0.5 阶段计划](../../plans/cas-0.5.md#cas05f06-机器浮点路径) 的 cas/0.5/F06 与 [cas/0.5/V07](../../plans/cas-0.5.md#cas05v07-机器浮点路径)）。任务状态只维护在 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。
+- 功能任务 / 证明任务：cas/0.5/F06/T00–T07；cas/0.5/V07/T00–T03（[0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f06-机器浮点路径) 的 cas/0.5/F06 与 [cas/0.5/V07](../../plans/archive/cas-0.5.md#cas05v07-机器浮点路径)）。任务状态只维护在 [0.5 阶段状态](../../progress/archive/cas-0.5.md)。
 - 提案工作状态：IN PROGRESS（版本 2 已接受，规格与契约经 casxi-cas [PR #52](https://github.com/erthoaers/casxi-cas/pull/52) 合并（`17b4b19`），审查见 [执行记录](../../progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md#审查与验证) 与 [版本 2 的审查](#版本-2-的审查)；无误差变换、浮点区间、双双精度、基本函数、binary64 线性代数入口与后验验证桥的实现属于 cas/0.5/F06，提取与精化证明属于 cas/0.5/V07/T01–T03；位模式、原语与无误差变换（cas/0.5/F06/T01）与目标 `binary64-eft`（cas/0.5/V07/T01 的第一个目标）经 casxi-cas [PR #56](https://github.com/erthoaers/casxi-cas/pull/56) 合并（`6537519`），不改变规格版本，其间的负责人决定见 [实现阶段的负责人决定](#实现阶段的负责人决定)，审查与门见 [执行记录](../../progress/history/cas/2026-10-25-f04-f06-t01.md#机器浮点)）。
 - 迁移说明：版本 1–2 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-binary64.md`，为版本 2 的全文；版本 1 的最后全文在提交 `06f2adc`；版本 2 的契约原文见 casxi-cas `17b4b19` 的 `docs/conventions/binary64.md`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
-- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；保证等级与“低等级不得在后续运算中升级”出自 [目标范围](../../plans/cas-target-scope.md)；System 一侧的浮点环境需求列在 [CAS 与系统协同设计](../architecture/cas-system-codesign.md#binary64-浮点环境if-21)（IF-21，见 [待处理事项](#待处理事项)）。
+- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)；保证等级与“低等级不得在后续运算中升级”出自 [目标范围](../../plans/archive/cas-target-scope.md)；System 一侧的浮点环境需求列在 [CAS 与系统协同设计](../architecture/cas-system-codesign.md#binary64-浮点环境if-21)（IF-21，见 [待处理事项](#待处理事项)）。
 
 ## 需求索引
 
@@ -238,4 +238,4 @@
 
 ## 实施结果引用
 
-本提案不是预先填写的 PASS。规格、实现、证明与门控的实际结果只在 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 及其执行记录中维护。
+本提案不是预先填写的 PASS。规格、实现、证明与门控的实际结果只在 [0.5 阶段状态](../../progress/archive/cas-0.5.md) 及其执行记录中维护。

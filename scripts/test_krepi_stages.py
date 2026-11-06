@@ -1,9 +1,9 @@
-"""Regression checks for stage-scoped krepi milestones (krepi/<stage>/<stream><nn>)."""
+"""Regression checks for stage-scoped milestones in the krepi stage format (krepi/… and kalyx/…)."""
 from pathlib import Path
 import tempfile
 import unittest
 
-from check_krepi_stages import DEPTH_LIMIT, HANDOFF_LIMIT, validate_krepi_stages
+from check_krepi_stages import DEPTH_LIMIT, HANDOFF_LIMIT, KALYX, validate_kalyx_stages, validate_krepi_stages
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = 'plans/krepi-0.1.md'
@@ -68,15 +68,63 @@ FIXTURE_MIGRATION = '''# 旧编号对照
 '''
 
 
-class FixtureStages(unittest.TestCase):
-    """Each rule against a small stage plan, independent of the live planning files."""
+KALYX_PLAN = 'plans/kalyx-0.1.md'
+KALYX_STATE = 'progress/projects/kalyx-0.1.md'
+KALYX_OVERVIEW = 'plans/kalyx.md'
+
+# The kalyx plan may name krepi tasks (here as a dependency); they are checked by the krepi run only.
+KALYX_FIXTURE_PLAN = '''# kalyx 0.1
+
+| ID | 成果 | 关闭条件 |
+| --- | --- | --- |
+| kalyx/0.1/F00 | 工程基座 | 本节任务全部 COMPLETE |
+| kalyx/0.1/F01 | 底层概念 | 本节任务全部 COMPLETE |
+
+| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
+| --- | --- | --- | --- | --- | --- |
+| kalyx/0.1/F00/T00 | 仓库规则 | `krepi/0.1/F00/T00` | D1：规则 | — | M |
+| kalyx/0.1/F00/T01 | 答案向量 | `kalyx/0.1/F00/T00` | D1：向量 | — | S |
+| kalyx/0.1/F01/T00 | 接口约定 | `kalyx/0.1/F00/T00` | D1：约定 | `kalyx/0.1/F00/T01` | M |
+
+## 推进队列
+
+| 位次 | Task ID | 目标 |
+| --- | --- | --- |
+| 1 | `kalyx/0.1/F00/T00` | 仓库规则 |
+| 2 | `kalyx/0.1/F01/T00` | 接口约定 |
+| 3 | `kalyx/0.1/F00/T01` | 答案向量 |
+
+## 取消的任务
+
+| 取消的 ID | 取消日期 | 原范围 | 继任 |
+| --- | --- | --- | --- |
+| kalyx/0.1/F01/T01 | 2026-11-06 | 旧接口 | `kalyx/0.1/F01/T00` |
+'''
+
+KALYX_FIXTURE_STATE = '''# kalyx 0.1 状态
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kalyx/0.1/F00 | IN PROGRESS | NOT RUN | 工程基座 |
+| kalyx/0.1/F01 | PLANNED | NOT RUN | 底层概念 |
+| kalyx/0.1/F00/T00 | IN PROGRESS | NOT RUN | 队列第 1 位 |
+'''
+
+KALYX_FIXTURE_OVERVIEW = ('# kalyx\n\n首个任务为 `kalyx/0.1/F00/T00`，基座为 kalyx/0.1/F00/T00–T01。\n\n'
+                          f'链深只计未完成任务、含自身，链深上限为 {KALYX.depth_limit}。\n')
+
+
+class Fixture:
+    """Fixture files written to a temporary root; FILES are (name, body) pairs, validate the checker."""
+
+    FILES: tuple = ()
+    validate = None
 
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.root = Path(self.directory.name).resolve()
         self.docs = {}
-        for name, body in ((PLAN, FIXTURE_PLAN), (STATE, FIXTURE_STATE), (OVERVIEW, FIXTURE_OVERVIEW),
-                           (MIGRATION, FIXTURE_MIGRATION)):
+        for name, body in self.FILES:
             self.write(name, body)
 
     def tearDown(self):
@@ -92,6 +140,24 @@ class FixtureStages(unittest.TestCase):
         path = (self.root / name).resolve()
         self.assertIn(old, self.docs[path])
         self.docs[path] = self.docs[path].replace(old, new, 1)
+
+    def result(self):
+        return self.validate(self.root, self.docs)
+
+    def errors(self):
+        return self.result()[0]
+
+    def assertError(self, text):
+        errors = self.errors()
+        self.assertTrue(any(text in error for error in errors), errors)
+
+
+class FixtureStages(Fixture, unittest.TestCase):
+    """Each rule against a small stage plan, independent of the live planning files."""
+
+    FILES = ((PLAN, FIXTURE_PLAN), (STATE, FIXTURE_STATE), (OVERVIEW, FIXTURE_OVERVIEW),
+             (MIGRATION, FIXTURE_MIGRATION))
+    validate = staticmethod(validate_krepi_stages)
 
     def add_milestone(self, milestone, tasks):
         """Add a milestone whose tasks are (dependencies, exclusions) cells, queued after the fixture tasks."""
@@ -125,16 +191,6 @@ class FixtureStages(unittest.TestCase):
         self.replace(PLAN, '## 推进队列\n', '## 版本检查点\n\n| 版本（标签） | 标题 | 任务 | 队列位次 | 要求 |\n'
                      '| --- | --- | --- | --- | --- |\n' + table + '\n**SR：预留任务的规则**（适用 `krepi/0.1/F00/T02`）\n\n'
                      '## 推进队列\n')
-
-    def result(self):
-        return validate_krepi_stages(self.root, self.docs)
-
-    def errors(self):
-        return self.result()[0]
-
-    def assertError(self, text):
-        errors = self.errors()
-        self.assertTrue(any(text in error for error in errors), errors)
 
     def test_fixture_is_valid(self):
         errors, counts = self.result()
@@ -459,17 +515,163 @@ class FixtureStages(unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
 
-class RepositoryStages(unittest.TestCase):
-    """The committed krepi stage plans and status pages satisfy the same rules."""
+class KalyxStages(Fixture, unittest.TestCase):
+    """kalyx stages follow the same rules under their own prefix, files, depth limit and counters."""
 
-    def test_current_stage_files_are_valid(self):
-        if not (ROOT / PLAN).exists():
-            self.skipTest(f'{PLAN} does not exist')
+    FILES = ((KALYX_PLAN, KALYX_FIXTURE_PLAN), (KALYX_STATE, KALYX_FIXTURE_STATE),
+             (KALYX_OVERVIEW, KALYX_FIXTURE_OVERVIEW))
+    validate = staticmethod(validate_kalyx_stages)
+
+    def add_milestone(self, tasks):
+        """Add kalyx/0.1/F02 whose tasks are (dependencies, exclusions) cells, queued after the fixture tasks."""
+        def after(name, line, added):
+            self.replace(name, line, line + added)
+
+        after(KALYX_PLAN, '| kalyx/0.1/F01 | 底层概念 | 本节任务全部 COMPLETE |\n',
+              '| kalyx/0.1/F02 | 切片 | 本节任务全部 COMPLETE |\n')
+        after(KALYX_PLAN, '| D1：约定 | `kalyx/0.1/F00/T01` | M |\n',
+              ''.join(f'| kalyx/0.1/F02/T{number:02} | 切片 | {deps} | D1：交付 | {excluded} | S |\n'
+                      for number, (deps, excluded) in enumerate(tasks)))
+        after(KALYX_PLAN, '| 3 | `kalyx/0.1/F00/T01` | 答案向量 |\n',
+              ''.join(f'| {4 + number} | `kalyx/0.1/F02/T{number:02}` | 切片 |\n' for number in range(len(tasks))))
+        after(KALYX_STATE, '| kalyx/0.1/F01 | PLANNED | NOT RUN | 底层概念 |\n',
+              '| kalyx/0.1/F02 | PLANNED | NOT RUN | 切片 |\n')
+
+    def add_chain(self, length):
+        """Add `length` tasks, each depending on the previous one, after kalyx/0.1/F00/T01 (depth 2)."""
+        previous = ['`kalyx/0.1/F00/T01`'] + [f'`kalyx/0.1/F02/T{number:02}`' for number in range(length - 1)]
+        self.add_milestone([(dep, '—') for dep in previous])
+
+    def add_krepi(self):
+        for name, body in ((PLAN, FIXTURE_PLAN), (STATE, FIXTURE_STATE), (OVERVIEW, FIXTURE_OVERVIEW),
+                           (MIGRATION, FIXTURE_MIGRATION)):
+            self.write(name, body)
+
+    def test_fixture_is_valid(self):
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts, {'kalyx_stages': 1, 'kalyx_stage_milestones': 2,
+                                  'kalyx_stage_tasks': 3, 'kalyx_stage_depth': 2,
+                                  'kalyx_stage_handoffs': 1, 'kalyx_stage_blocked': 0,
+                                  'kalyx_stage_cancelled': 1, 'kalyx_stage_checkpoints': 0})
+
+    def test_projects_are_checked_independently(self):
+        # Without krepi files the krepi run defines nothing and reports the krepi task the kalyx plan names.
+        errors, counts = validate_krepi_stages(self.root, self.docs)
+        self.assertEqual(counts['krepi_stage_tasks'], 0)
+        self.assertTrue(any('plans/kalyx-0.1.md: undefined krepi stage reference krepi/0.1/F00/T00' in error
+                            for error in errors), errors)
+        self.add_krepi()
+        self.assertEqual(validate_krepi_stages(self.root, self.docs)[0], [])
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts['kalyx_stage_tasks'], 3)
+        # A kalyx ID named in a krepi page is checked by the kalyx run.
+        self.replace(OVERVIEW, '首个任务为 `krepi/0.1/F00/T00`', '首个任务为 `kalyx/0.1/F00/T07`')
+        self.assertError('plans/krepi.md: undefined kalyx stage reference kalyx/0.1/F00/T07')
+
+    def test_dependency_depth_at_the_limit(self):
+        self.add_chain(KALYX.depth_limit - 2)
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts['kalyx_stage_depth'], 12)
+
+    def test_dependency_depth_over_the_limit(self):
+        self.add_chain(KALYX.depth_limit - 1)
+        chain = ['kalyx/0.1/F00/T00', 'kalyx/0.1/F00/T01']
+        chain += [f'kalyx/0.1/F02/T{number:02}' for number in range(KALYX.depth_limit - 1)]
+        self.assertError('kalyx stage dependency depth 13 exceeds the limit 12: ' + ' -> '.join(chain))
+
+    def test_depth_limit_is_read_from_the_overview(self):
+        self.add_chain(KALYX.depth_limit - 1)
+        self.replace(KALYX_OVERVIEW, '链深上限为 12', '链深上限为 13')
+        self.assertEqual(self.errors(), [])
+        self.replace(KALYX_OVERVIEW, '链深上限为 13', '链深没有上限')
+        self.assertError('plans/kalyx.md: the depth guardrail does not state the dependency depth limit')
+
+    def test_default_depth_limit_without_the_overview(self):
+        del self.docs[(self.root / KALYX_OVERVIEW).resolve()]
+        self.add_krepi()
+        # The krepi overview states a higher limit; it does not apply to kalyx.
+        self.add_chain(KALYX.depth_limit - 1)
+        self.assertError('kalyx stage dependency depth 13 exceeds the limit 12')
+
+    def test_task_rows_have_six_columns(self):
+        self.replace(KALYX_PLAN, '| D1：向量 | — | S |', '| D1：向量 |')
+        self.assertError('plans/kalyx-0.1.md:11: invalid kalyx stage definition row')
+
+    def test_status_note_limit(self):
+        self.replace(KALYX_STATE, '| 队列第 1 位 |', '| ' + '记' * 301 + ' |')
+        self.assertError('status note for kalyx/0.1/F00/T00 has 301 characters, limit 300')
+
+    def test_cancellation_is_not_a_work_state(self):
+        self.replace(KALYX_STATE, '| kalyx/0.1/F01 | PLANNED |', '| kalyx/0.1/F01 | CANCELLED |')
+        self.assertError('invalid kalyx stage status row')
+
+    def test_queue_lists_every_task(self):
+        self.replace(KALYX_PLAN, '| 3 | `kalyx/0.1/F00/T01` | 答案向量 |\n', '')
+        self.assertError('kalyx/0.1/F00/T01: missing from the stage 0.1 progress queue')
+
+    def test_queue_order_follows_dependencies(self):
+        self.replace(KALYX_PLAN, '| 1 | `kalyx/0.1/F00/T00` | 仓库规则 |\n| 2 | `kalyx/0.1/F01/T00` |',
+                     '| 1 | `kalyx/0.1/F01/T00` | 仓库规则 |\n| 2 | `kalyx/0.1/F00/T00` |')
+        self.assertError('kalyx/0.1/F01/T00: queued before its dependency kalyx/0.1/F00/T00')
+
+    def test_too_many_cross_milestone_handoffs(self):
+        self.add_milestone([('—', '`kalyx/0.1/F00/T01`')] * HANDOFF_LIMIT)
+        self.assertError(f'kalyx/0.1/F00/T01: receives {HANDOFF_LIMIT + 1} cross-milestone handoffs, '
+                         f'limit {HANDOFF_LIMIT}')
+
+    def test_cancelled_id_is_named_only_in_its_section(self):
+        self.replace(KALYX_OVERVIEW, '首个任务为 `kalyx/0.1/F00/T00`', '首个任务为kalyx/0.1/F01/T01作废')
+        self.assertError('plans/kalyx.md: cancelled kalyx stage ID kalyx/0.1/F01/T01 is named outside '
+                         'the cancelled-task tables')
+
+    def test_krepi_cancelled_tables_do_not_admit_kalyx_ids(self):
+        self.add_krepi()
+        self.replace(MIGRATION, '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | krepi/0.1/V00/T00 |\n',
+                     '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | krepi/0.1/V00/T00 |\n'
+                     '| kalyx/0.1/F01/T01 | 2026-11-06 | 旧接口 | kalyx/0.1/F01/T00 |\n')
+        self.assertError('plans/krepi-id-migration.md: cancelled kalyx stage ID kalyx/0.1/F01/T01 is named outside')
+
+    def test_cancelled_id_is_not_queued_or_given_a_status_row(self):
+        self.replace(KALYX_PLAN, '| 3 | `kalyx/0.1/F00/T01` | 答案向量 |\n',
+                     '| 3 | `kalyx/0.1/F00/T01` | 答案向量 |\n| 4 | `kalyx/0.1/F01/T01` | 旧接口 |\n')
+        self.replace(KALYX_STATE, '| 队列第 1 位 |\n',
+                     '| 队列第 1 位 |\n| kalyx/0.1/F01/T01 | BLOCKED | NOT RUN | 旧接口 |\n')
+        errors = self.errors()
+        self.assertTrue(any('queue entry kalyx/0.1/F01/T01 is cancelled' in error for error in errors), errors)
+        self.assertTrue(any('kalyx/0.1/F01/T01: cancelled kalyx stage ID has a status row' in error
+                            for error in errors), errors)
+
+    def test_later_stages_have_no_identifiers_yet(self):
+        # 0.2 and later are written into the target scope without milestone or task IDs.
+        self.write('plans/kalyx-target-scope.md',
+                   '# 目标全集\n\n| kalyx/0.1/F00/T00 | 承接 |\n\n0.2 的地基为kalyx/0.2/F00。\n')
+        self.assertError('plans/kalyx-target-scope.md: undefined kalyx stage reference kalyx/0.2/F00')
+
+    def test_missing_state_file(self):
+        del self.docs[(self.root / KALYX_STATE).resolve()]
+        self.assertError('missing kalyx stage state: progress/projects/kalyx-0.1.md')
+
+
+class RepositoryStages(unittest.TestCase):
+    """The committed krepi and kalyx stage plans and status pages satisfy the same rules."""
+
+    def check(self, plan, validate, key):
+        if not (ROOT / plan).exists():
+            self.skipTest(f'{plan} does not exist')
         files = sorted(ROOT.glob('plans/*.md')) + sorted(ROOT.glob('progress/projects/*.md'))
         docs = {path.resolve(): path.read_text() for path in files}
-        errors, counts = validate_krepi_stages(ROOT, docs)
+        errors, counts = validate(ROOT, docs)
         self.assertEqual(errors, [])
-        self.assertGreater(counts['krepi_stage_tasks'], 0)
+        self.assertGreater(counts[key], 0)
+
+    def test_current_stage_files_are_valid(self):
+        self.check(PLAN, validate_krepi_stages, 'krepi_stage_tasks')
+
+    def test_current_kalyx_stage_files_are_valid(self):
+        self.check(KALYX_PLAN, validate_kalyx_stages, 'kalyx_stage_tasks')
 
 
 if __name__ == '__main__':

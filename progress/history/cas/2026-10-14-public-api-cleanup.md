@@ -9,7 +9,7 @@
 - T00（约定与迁移说明）：`Context` 参数统一名为 `context` 并位于公开函数最后；迭代上限一律是结果状态，内层计算到达上限由外层结果以自身状态报告，`ErrorKind` 不再有迭代上限；除七个闭合枚举（`Truth`、`Relation`、`Endpoint`、`LimitDirection`、`OdeEventDirection`、`ActiveBound`、`MatrixOrder`，各附注释说明理由）外，公开枚举一律可扩展，库内匹配保持穷尽，仓库内其他 crate（二进制、测试、基准、示例）按外部调用者处理；带公开字段的记录类型可扩展，配置与请求记录提供构造函数与 `with_` 方法；`Limits` 以 `Limits::default().with_max_work(..)` 构造；`parse` 一律返回 `Result` 且 `context` 在最后，固定关键字改为 `FromStr`；存储成本是 crate 内部记账。迁移说明列出 0.5.0 的破坏性变更、改写示例，以及 CLI/REPL 不变的范围：唯一例外是原先以迭代上限错误退出（状态 1）的命令改为输出带状态的结果并以 0 退出。`CONTRIBUTING.md` 指向两页。
 - T02（公开类型可扩展）：99 个枚举新增 `#[non_exhaustive]`（宏生成的 5 个敏感度操作数枚举在宏内标注），七个闭合枚举加注释；13 个记录类型标注可扩展，其中 `Request`、`OdeRequest`、`SensitivityRequest`、`DynamicObservations` 新增构造函数，`OdeRequest` 与 `SensitivityRequest` 的可选字段新增 `with_` 方法。二进制、测试、基准、示例与环境文档测试中的 110 处结构体表达式改用构造函数，13 处函数式更新改为构造函数或先复制再赋值，2 处借用临时值的请求改为先绑定局部变量，`tests/certified_roots.rs` 的一处匹配补通配分支。
 - T04（`parse` 与成本定位）：`Rounding`、`Property`、`Relation` 改为实现 `FromStr`，错误为不带位置的 `Syntax`，消息与原调用方一致，删除原有的固有 `parse`；8 处调用方改写，3 个新单元测试覆盖往返与拒绝。105 个 `storage_cost` 统一为 `pub(crate) fn storage_cost(&self, ..) -> Result<(usize, usize)>`；环境把 `Value` 换算为自身记账结构的方法改名为 `Value::environment_cost`（`pub(super)`，24 处调用按编译器定位改写），存储成本不进入公开接口。
-- 计划同步：T02 的成果由"公开枚举可扩展"扩为"公开枚举与记录类型可扩展"，`Limits` 仍归 T01；本仓库的 [0.5 阶段计划](../../../plans/cas-0.5.md#cas05f00-公开接口的可扩展化与一致性清理) 已相应修改。
+- 计划同步：T02 的成果由"公开枚举可扩展"扩为"公开枚举与记录类型可扩展"，`Limits` 仍归 T01；本仓库的 [0.5 阶段计划](../../../plans/archive/cas-0.5.md#cas05f00-公开接口的可扩展化与一致性清理) 已相应修改。
 
 ## 结果
 

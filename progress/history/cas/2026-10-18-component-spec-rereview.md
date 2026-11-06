@@ -4,7 +4,7 @@ cas/0.5/V02/T00、cas/0.5/V03/T00 与 cas/0.5/V08/T00 的规格在 [地基组件
 
 ## 对象与方法
 
-- **对象**：casxi-cas `main@b3cb469` 上的 `verification/Casxi/Spec/Fields.lean`、`Monomials.lean`、`Polynomials.lean`（V02，90、41、49 个登记定理）、`Functions.lean`（V03，120 个）与 `Encoding.lean`（V08，97 个）；本仓库的提案 [CAS-FIELD-001](../../../docs/proposals/cas-coefficient-fields.md)、[CAS-FUNC-001](../../../docs/proposals/cas-function-registry.md)、[CAS-ENC-001](../../../docs/proposals/cas-stable-encoding.md) 与 [0.5 阶段计划](../../../plans/cas-0.5.md) 中三个 T00 的条件。修订前的版本没有单独保存，各模块在 `main` 上只有一个提交，所以再审针对当前规格整体，并逐条核对首次审查的意见。
+- **对象**：casxi-cas `main@b3cb469` 上的 `verification/Casxi/Spec/Fields.lean`、`Monomials.lean`、`Polynomials.lean`（V02，90、41、49 个登记定理）、`Functions.lean`（V03，120 个）与 `Encoding.lean`（V08，97 个）；本仓库的提案 [CAS-FIELD-001](../../../docs/proposals/cas-coefficient-fields.md)、[CAS-FUNC-001](../../../docs/proposals/cas-function-registry.md)、[CAS-ENC-001](../../../docs/proposals/cas-stable-encoding.md) 与 [0.5 阶段计划](../../../plans/archive/cas-0.5.md) 中三个 T00 的条件。修订前的版本没有单独保存，各模块在 `main` 上只有一个提交，所以再审针对当前规格整体，并逐条核对首次审查的意见。
 - **审查者**：每份规格两名审查代理，互不可见，都没有参与规格的编写或首次审查：甲对照提案需求、计划条件、代码与功能文档；乙检查 Lean 的严格性（空真与不可满足的前提、一律拒绝的变体、见证、公理与登记）。每份规格另有一名复核者逐条反驳两份报告，重编全部探针并补写自己的探针；只有复核者证实的意见保留。
 - **构建**：探针以只读方式对一次门运行中已构建的全部规格编译（该运行的规格与 `main` 逐字节一致），警告视为错误。
 - **另一会话**：V02–V04 与 F01–F03 的实现与证明由另一会话推进；再审开始时它的三个分支都没有改动这些规格模块，再审全程只读。

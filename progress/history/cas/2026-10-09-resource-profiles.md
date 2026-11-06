@@ -1,7 +1,7 @@
 # 2026-10-09：CAS 规模语料与主机资源画像验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M01/T00`–`cas/M01/T02`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M01/T00`–`cas/M01/T02`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现仓库分支：`perf/workload-resource-profiles`；提交 `9fbc6ddaa54ff9f3173e0d81c1f32e12b9798ebc`，父提交 `455ee2372d04468bd258598b5bdbe5f72492f0de`；提交后工作区干净。
 - 结论：普通 Rust std 主机的现有数学范围已具有规模/错误语料、分配与阶段寿命、观测取消延迟、函数热点和冻结优化门。R02 在此范围 COMPLETE / PASS；没有交付算法加速、系统接入、并行或汇编。
 

@@ -10,7 +10,7 @@
 
 ## 主线与编号
 
-功能与性能同属 `cas` Project，各自使用独立实现 checkout、验收与证据。历史编号和失败结论保留；新编号统一在 [CAS 计划](../../../plans/cas.md) 登记。编号大小不构成串行依赖：功能 cas/M11 依赖已验收的 cas/M08，不依赖性能 cas/M10 的优化采用。后续功能为 cas/M12 消元/线性系统和 cas/M13 环境/交互与版本验收；新一轮性能成果另建有限范围的 Milestone。
+功能与性能同属 `cas` Project，各自使用独立实现 checkout、验收与证据。历史编号和失败结论保留；新编号统一在 [CAS 计划](../../../plans/archive/cas.md) 登记。编号大小不构成串行依赖：功能 cas/M11 依赖已验收的 cas/M08，不依赖性能 cas/M10 的优化采用。后续功能为 cas/M12 消元/线性系统和 cas/M13 环境/交互与版本验收；新一轮性能成果另建有限范围的 Milestone。
 
 ## 交付范围
 
@@ -47,4 +47,4 @@ python3 scripts/validate.py --functional-only
 
 矩阵尚无环境绑定和 REPL；行最简形、秩、行列式、逆、零空间与线性系统按后续功能里程碑推进。符号/一般代数数系数、特征值、并行算法、设备集成与硬内存/时间隔离均未交付。本次没有新性能画像、参考 CAS/SymPy 矩阵验收、推送、发布、Linear 同步或 Pi 5 验收。
 
-接续以实现提交、`docs/matrices.md`、`fixtures/matrices.tsv`、生成脚本和上述验证入口为功能移交材料；性能主线消费时需为该功能提交独立建基线。当前工作状态与下一步仅维护于 [CAS 项目页](../../projects/cas.md)。
+接续以实现提交、`docs/matrices.md`、`fixtures/matrices.tsv`、生成脚本和上述验证入口为功能移交材料；性能主线消费时需为该功能提交独立建基线。当前工作状态与下一步仅维护于 [CAS 项目页](../../archive/cas.md)。

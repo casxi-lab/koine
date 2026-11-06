@@ -1,7 +1,7 @@
 # ADR-0012：CAS 组件文档以 casxi-cas 的领域目录为唯一来源
 
 - 日期：2026-10-19（America/Los_Angeles）。
-- 状态：已采纳；分两批落地，实际迁移与校验结果以历史记录和 [0.5 阶段状态](../../progress/projects/cas-0.5.md) 为准。
+- 状态：已采纳；分两批落地，实际迁移与校验结果以历史记录和 [0.5 阶段状态](../../progress/archive/cas-0.5.md) 为准。
 - 依据：用户于 2026-10-19 决定重新安排 CAS 的文档：每个组件的需求、规格、证明路径与契约放在 casxi-cas 中按研究域划分的目录，本仓库的 CAS 提案收缩为记录，研究文档保留为背景；随后回答了设计中的三个问题：保留组件内的需求编号，为没有约定页的三个组件写完整契约，把契约中的规格对应移入规格页。
 - 关系：[ADR-0010](0010-cas-foundations-and-formal-verification.md) 规定的“提案、独立规格、实现、证明”次序不变，本决策只改变各阶段产物的位置；[ADR-0011](0011-cas-documentation-and-testing-conventions.md) 规定的功能文档（`docs/features/`）不变，本决策在其旁增加 `docs/domains/`。规则见 [CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 功能文档与测试约定](../governance/cas-documentation-and-testing.md)。
 
@@ -48,4 +48,4 @@
 
 ## 执行与证据
 
-迁移的分工、次序与审查按批次记录在历史记录中，任务状态只读 [0.5 阶段状态](../../progress/projects/cas-0.5.md)。本 ADR 不授予任何未执行项 PASS，也不授权推送、合并或修改其他工作的分支。
+迁移的分工、次序与审查按批次记录在历史记录中，任务状态只读 [0.5 阶段状态](../../progress/archive/cas-0.5.md)。本 ADR 不授予任何未执行项 PASS，也不授权推送、合并或修改其他工作的分支。

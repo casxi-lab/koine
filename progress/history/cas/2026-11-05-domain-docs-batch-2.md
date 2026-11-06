@@ -71,7 +71,7 @@
 - 三份提案原地缩为记录，保留路径与一级标题，删去的各节都已在 casxi-cas 或记录中有去处；全文固定在 `0581d0f`：CAS-FIELD-001（`67f0c25`）、CAS-FUNC-001（`12b7983`）、CAS-NUM-001（`6dd1f16`）。
 - 记录检查要求每份 `docs/proposals/cas-*.md` 都是记录（`8d833af`，`scripts/check_cas_records.py` 与 `scripts/test_cas_records.py`）。
 - [ADR-0012](../../../docs/decisions/0012-cas-domain-documents.md)、[CAS 证明驱动开发规范](../../../docs/governance/cas-proof-development.md)、[CAS 文档与测试约定](../../../docs/governance/cas-documentation-and-testing.md) 与 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md) 的地基组件表（`4559e80`）。
-- 研究文档、0.5 阶段计划、CAS-FLOAT-001 与工作区页中的旧路径与已有定论的状态（`eaa8e46`）；[0.5 阶段状态](../../projects/cas-0.5.md) 的冻结解除与旧路径（`d3573b1`）；本记录与各处指向它的链接。
+- 研究文档、0.5 阶段计划、CAS-FLOAT-001 与工作区页中的旧路径与已有定论的状态（`eaa8e46`）；[0.5 阶段状态](../../archive/cas-0.5.md) 的冻结解除与旧路径（`d3573b1`）；本记录与各处指向它的链接。
 
 ## 审查与验证
 

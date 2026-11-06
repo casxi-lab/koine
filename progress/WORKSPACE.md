@@ -1,12 +1,13 @@
 # 当前工作区
 
-更新时间：2026-11-05（America/Los_Angeles）。本页只定位 checkout 和续作入口；开始工作仍须检查实时 Git 状态。存储遵循项目组新的目录约定：稳定入口 `~/Documents/Repository`，主 checkout 在 `projects/calculator/repos/`，worktree 在 `projects/calculator/worktrees/<repo>/<topic>/`；存储盘未挂载时停止，旧路径仅作兼容，历史收据路径保留。
+更新时间：2026-11-06（America/Los_Angeles）。本页只定位 checkout 和续作入口；开始工作仍须检查实时 Git 状态。存储遵循项目组新的目录约定：稳定入口 `~/Documents/Repository`，主 checkout 在 `projects/calculator/repos/`，worktree 在 `projects/calculator/worktrees/<repo>/<topic>/`；存储盘未挂载时停止，旧路径仅作兼容，历史收据路径保留。
 
 | 用途 | 本地路径 | 分支与核对基线 |
 | --- | --- | --- |
 | krepi 重新立项协调 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-build` | `main`；重新立项经 PR #162 合入（`115108a`），`krepi/0.1/F00/T00` 的关闭经 PR #164 合入（`c864a9a`），见 [关闭记录](history/krepi/2026-11-03-f00-t00-close.md)；关闭分支与其工作树已于 2026-11-03 删除；续作核对实时 Git |
 | krepi、kosmo、kalyx 主 checkout | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/krepi`、`/Users/erthoaers/Documents/Repository/projects/calculator/repos/kosmo`、`/Users/erthoaers/Documents/Repository/projects/calculator/repos/kalyx` | 均为 `main`，远端在 `casxi-lab`（public），HEAD 分别为 `80b53df`、`e603a8b`、`28b6f50`（`krepi/0.1/F00/T02` 的合并，见 [关闭记录](history/krepi/2026-11-05-f00-t02-close.md)；三仓 main 受规则集保护，要求 `cargo xtask check` 通过）；krepi 用 rustup 工具链 1.99.0，检查入口 `cargo xtask check`；已设 `core.hooksPath=.githooks`，提交身份为仓库内设置的 GitHub noreply 地址，合并在本机完成（经 API 合并的提交作者是账号主邮箱）；续作核对实时 Git |
 | casxi-system 冻结说明 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-system` | `main@b832507`，PR #56 已合并（`chore/legacy-freeze@100230f`）；注释标签 `legacy/2026-11-03`（标签对象 `c64de41`）指向 `ec8305c`，已推送；见 [关闭记录](history/krepi/2026-11-03-f00-t00-close.md) |
+| kalyx 立项协调 | `/Volumes/Repository/projects/calculator/worktrees/casxi-build/kalyx-refoundation` | 分支 `docs/kalyx-refoundation`，起点 main@`a2887f5`，见 [立项记录](history/kalyx/2026-11-06-refoundation.md)；续作核对实时 Git |
 | CAS 重写、集合值与机器浮点续作 | `/Volumes/Repository/projects/calculator/worktrees/casxi-cas/formal-rewrite-admission`、`/Volumes/Repository/projects/calculator/worktrees/casxi-cas/typed-release-preparation`、`/Volumes/Repository/projects/calculator/worktrees/casxi-cas/matrix-release-preparation` | 重写合并树、类型化表和矩阵候选分别见[合并与续作记录](history/cas/2026-11-03-rewrite-admission-and-typed-boundary.md)。 |
 | CAS 0.5 集合与浮点联合验证 | `/Volumes/Repository/projects/calculator/worktrees/casxi-cas/typed-tables-successor`、`/Volumes/Repository/projects/calculator/worktrees/casxi-cas/binary64-spectral`、`/Volumes/Repository/projects/calculator/worktrees/casxi-cas/binary64-total-release` | 依次对应列/表与完整值相等性、标量与矩阵、区间与双双精度。进入工作树后按[续作记录](history/cas/2026-11-02-foundation-continuation.md)中的 Git 树和回执核对。 |
 | CAS 对应协调记录 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-build/cas-foundation-next` | `docs/cas-foundation-next`；从远端 `main@25849b4` 建立，见 [记录](history/cas/2026-10-27-f04-f06-next.md) |
@@ -67,9 +68,9 @@
 | CAS 0.4 整合与画像采集 | `/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/advanced-optimization` 与 `.../casxi-cas/profile-collection` | 整合分支 `perf/v04-integration` / `2203c68`（已推送）检出在前者；后者为 `ci/profile-suite-collection`，自 `2203c68` 建立，用于套件画像采集的 runner 作业；远端另有实验分支 `ci/advanced-pair-study`。Homelab 原件下载在前者的 `artifacts/homelab-<运行号>/` |
 
 - [krepi 0.1 当前状态与下一步](projects/krepi-0.1.md)；[0.1 任务/依赖计划](../plans/krepi-0.1.md)；[阶段总览](README.md)。冻结的 System 状态与计划见 [状态归档](archive/system.md) 与 [计划归档](../plans/archive/system.md)。
-- [CAS 当前状态与下一步](projects/cas.md)；[CAS 0.5 阶段任务](../plans/cas-0.5.md) / [归档的功能与性能任务](../plans/archive/cas-features.md) / [版本计划](../plans/cas-versions.md)；构建/测试按 `casxi-cas/README.md`，其主机开发独立于系统接入。
+- [kalyx 0.1 当前状态与下一步](projects/kalyx-0.1.md)；[0.1 任务/依赖计划](../plans/kalyx-0.1.md)；主机开发独立于系统接入。CAS 已冻结（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)）：状态与计划见 [CAS 状态归档](archive/cas.md) 与 [计划归档](../plans/archive/cas.md)；casxi-cas 只在 `f2d2fba` 处查阅，不再在其中开发，上表 casxi-cas 工作树的在途工作只按 SHA 登记为 kalyx 的输入（[CAS 迁移表](../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)），不再续作。
 - krepi、kosmo、kalyx 的构建与测试入口以各自的 README 为准。冻结的旧树按 `casxi-system/README.md` 在标签 `legacy/2026-11-03` 处查阅，不再在其中开发；测试与原始输出留在各自仓库，使用其自己的环境。
-- 已建立 build、system（冻结）、cas 三个仓库，krepi、kosmo、kalyx 的初始内容在上表路径；远端与 submodule 以各仓实时 Git 配置为准，其他组件按 [仓库规则](../docs/governance/repositories.md) 在工作启动时建立。
+- 已建立 build、system（冻结）、cas（冻结）三个仓库，krepi、kosmo、kalyx 的初始内容在上表路径；远端与 submodule 以各仓实时 Git 配置为准，其他组件按 [仓库规则](../docs/governance/repositories.md) 在工作启动时建立。
 - 硬件配置、已装卡/验收制品和未验证范围统一见项目页；本文不推定实时电源、串口或存储卡状态。
 - 本次整理记录见 [维护收据](history/maintenance/2026-10-09-reorganization.md)，原编号见 [迁移表](../plans/id-migration.md)，外部登记见 [Linear](linear.md)。
 

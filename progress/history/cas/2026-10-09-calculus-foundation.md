@@ -1,7 +1,7 @@
 # 2026-10-09：v0.5 进阶规划与单变量微积分验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）；原始收据使用 UTC，目录日期为 2026-10-10。
-- 范围：登记 v0.5 的 cas/M14–M27，并完成 cas/M14/T00–T03；计划与覆盖映射见 [CAS 计划](../../../plans/cas.md) 和 [参考研究](../../../docs/research/cas-advanced-functions.md)。
+- 范围：登记 v0.5 的 cas/M14–M27，并完成 cas/M14/T00–T03；计划与覆盖映射见 [CAS 计划](../../../plans/archive/cas.md) 和 [参考研究](../../../docs/research/cas-advanced-functions.md)。
 - 实现 checkout：`casxi-cas/artifacts/worktrees/exact-matrices`；从已验收 v0.4 的 `69d7146` 新建 `feat/algebra-advancement`，原矩阵分支保留。
 - 功能提交：`9e9b161dcedac25a46da5b17b85a0b6439c5fb2d`；当前包仍是 0.4.0，v0.5 总体验收尚未完成。
 

@@ -16,7 +16,7 @@ cas/0.5/V02/T00 的规格在 [V02、V03 与 V08 规格的独立再审](2026-10-1
 | 第三轮（回应第二次再审） | 修正 `2e74e4f`、`445dfbc` → `0141757`、`d793df8`；代数数 `c3c44b3`、`f6df407` → `e08205e`、`4e596d2`；集成 `19fd41a`、`dc767b8`、`8d1941a` | 按负责人的决定为库检查的每个中间量陈述度量：存储与变量名、数域求逆的扩展 Euclid 步骤与未约化乘积的存储、`FieldPolynomial` 的带余除法与各 GCD、多元 GCD 的分解路径、分别构造的数域的嵌入比较、代数数的每个中间量（无理路径为粗界）；`compare` 与 `mathematically_equals` 的成功义务，精确的消元次数，细化的契约 | 679 / 1813 |
 | 第四轮（回应第三次再审） | `62755a3`、`5d17630`（在 `8d1941a` 之上，没有变基） | 分别构造的数域的义务 `Polynomials.SeparateImplements` 与和的见证；映射对象 `Narrowing`、`RationalValues`、`RationalCoefficients` 与 `from_rational` 的陈述检查、不拒绝定理与必须返回见证；无理部分上的复运算 $1/(\sqrt{2} + i)$ 与 $(\sqrt{2} + i) + (\sqrt{2} + i)$ 的见证；除法步骤项数的粗界与机器字区域的见证；契约记明高于默认上限的粗阈值与不能检出的跳过检查；没有改变任何已登记陈述的含义 | 705 / 1839 |
 
-全部规格的 1813 条中，`Functions` 与 `Rewriting` 的 78 条增量来自同期合并的 CAS-FUNC-001 版本 2。本仓库的提案随各轮更新：初稿与第二轮见提案的 [首次再审之后的修订](../../../docs/proposals/cas-coefficient-fields.md#首次再审之后的修订)，第三轮见 [第二次再审之后的修订](../../../docs/proposals/cas-coefficient-fields.md#第二次再审之后的修订)，第四轮见 [第三次再审之后的修订](../../../docs/proposals/cas-coefficient-fields.md#第三次再审之后的修订)；计划 [cas/0.5/V02](../../../plans/cas-0.5.md#cas05v02-系数域与同态) 的 T01、T02 与 T05 随之修订。
+全部规格的 1813 条中，`Functions` 与 `Rewriting` 的 78 条增量来自同期合并的 CAS-FUNC-001 版本 2。本仓库的提案随各轮更新：初稿与第二轮见提案的 [首次再审之后的修订](../../../docs/proposals/cas-coefficient-fields.md#首次再审之后的修订)，第三轮见 [第二次再审之后的修订](../../../docs/proposals/cas-coefficient-fields.md#第二次再审之后的修订)，第四轮见 [第三次再审之后的修订](../../../docs/proposals/cas-coefficient-fields.md#第三次再审之后的修订)；计划 [cas/0.5/V02](../../../plans/archive/cas-0.5.md#cas05v02-系数域与同态) 的 T01、T02 与 T05 随之修订。
 
 ## 版本 2 的首次独立再审
 

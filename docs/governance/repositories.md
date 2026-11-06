@@ -1,6 +1,6 @@
 # 仓库地图与测试归属
 
-`Calculator/` 是多个独立 Git 仓库的父目录。已建立的仓库为 `casxi-build`、`erthoaers/casxi-system`（2026-11-03 冻结）、`erthoaers/casxi-cas`，以及 GitHub 组织 `casxi-lab` 下的 krepi、kosmo、kalyx。后三个由负责人于 2026-11-03 决定初始化（[ADR-0017](../decisions/0017-krepi-refoundation.md)），同日建立并推送初始提交（[关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md)），此后的状态以 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) 为准。负责人于同日决定这三个仓库公开，许可证为 MIT，版权人为 “The casξ Authors”，作者在 `AUTHORS` 文件或 README 的 Authors 一节列出；许可文件与转公开由 `krepi/0.1/F00/T07` 交付（[ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)），已于 2026-11-04 完成（[关闭记录](../../progress/history/krepi/2026-11-04-f00-t07-close.md)）。其他实现仓库在对应工作实际启动时建立，不提前建立占位仓库；Pi 5 HIL 的私有库 `casxi-lab/krepi-hil` 也在 `krepi/0.1/F00/T04` 开工时才建立。kosmo 与 kalyx 在各自的工作开始之前建立，是负责人对这条规则作出的例外，只限这两个仓库。
+`Calculator/` 是多个独立 Git 仓库的父目录。已建立的仓库为 `casxi-build`、`erthoaers/casxi-system`（2026-11-03 冻结）、`erthoaers/casxi-cas`（2026-11-05 冻结），以及 GitHub 组织 `casxi-lab` 下的 krepi、kosmo、kalyx。后三个由负责人于 2026-11-03 决定初始化（[ADR-0017](../decisions/0017-krepi-refoundation.md)），同日建立并推送初始提交（[关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md)），此后的状态以 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) 为准。负责人于同日决定这三个仓库公开，许可证为 MIT，版权人为 “The casξ Authors”，作者在 `AUTHORS` 文件或 README 的 Authors 一节列出；许可文件与转公开由 `krepi/0.1/F00/T07` 交付（[ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)），已于 2026-11-04 完成（[关闭记录](../../progress/history/krepi/2026-11-04-f00-t07-close.md)）。其他实现仓库在对应工作实际启动时建立，不提前建立占位仓库；Pi 5 HIL 的私有库 `casxi-lab/krepi-hil` 也在 `krepi/0.1/F00/T04` 开工时才建立。kosmo 与 kalyx 在各自的工作开始之前建立，是负责人对这条规则作出的例外，只限这两个仓库。
 
 组织决定见 [ADR-0001](../decisions/0001-multi-repository.md)，ADR-0017 把多仓组织扩展到 `casxi-lab`，其下的仓库以产品名命名，`casxi-lab/krepi-hil` 是 ADR-0018 登记的例外；跨仓库实际消费遵循 [版本锁定规则](submodules.md)。
 
@@ -13,7 +13,7 @@
 | casξ | 整机与总品牌 | — | 品牌名 |
 | krepi | casξ 的操作系统，取自 κρηπίς（神庙台基）：微内核、板级支持、EL0 驱动与服务、用户态库与 SDK、内核形式化验证；项目键 `krepi`，显示名 `casξ · krepi` | `casxi-lab/krepi` | 建仓；接替冻结的 `erthoaers/casxi-system` |
 | kosmo | UI 与外壳，取自 κόσμος | `casxi-lab/kosmo` | 建仓；即本页原登记的 `casxi-ui` |
-| kalyx | CAS 库，取自 κάλυξ | `casxi-lab/kalyx` | 先建骨架；CAS 代码与完整 git 历史迁入前仍在 `erthoaers/casxi-cas` |
+| kalyx | CAS 库，取自 κάλυξ | `casxi-lab/kalyx` | 建仓；CAS 在此从地基重建，接替冻结的 `erthoaers/casxi-cas`（[ADR-0024](../decisions/0024-kalyx-refoundation.md)） |
 | kamp | 绘图 | `casxi-plot`（候选） | 只登记 |
 | krino | 形式化工作台 | `casxi-proof`（候选） | 只登记 |
 | kyklo | 动态几何 | 未定 | 只登记 |
@@ -25,18 +25,18 @@
 | `casxi-build` | 整体施工图、接口协调、阶段计划、进度与版本引用 | 文档链接、状态一致性、提交钩子 | 规划初始化 | 已建立，本地 |
 | `casxi-lab/krepi` | ARM64 启动、内核/BSP、EL0 驱动与服务、syscall/SDK、用户态运行时平台适配与系统集成；固件和电脑端集成入口；内核的规格、证明与发布声明。0.1 期间单仓（[ADR-0019](../decisions/0019-krepi-layout-tiers-checkpoints.md)），内部分为内核工作区（EL1 内核、BSP、ABI crate 与 v1 清单）、`verification/` 与用户态工作区（root、服务、驱动、SDK、worker），两个工作区各有 `Cargo.lock`，用户态只经 ABI crate 依赖内核；内核与它的规格、证明不拆；拆仓触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)，复核登记为 OD-K11 | 启动/异常/隔离/驱动、协议/生命周期、应用集成与系统性能；`verification/` 下的 Lean 规格、Charon/Aeneas 精化证明、目标登记与收据 | 2026-11-03 重新立项（ADR-0017） | 已建立，公开（MIT）；提交与状态见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
 | `erthoaers/casxi-system` | 冻结的 System 原型树；注释标签 `legacy/2026-11-03`（main@ec8305c）是向 krepi 搬运代码的来源 | 不再接受改动；旧树的测试、证明与实机收据只说明旧树，不计为 krepi 的证据 | R01 开始 | 已冻结；标签已推送，冻结说明经 PR #56 合并，见 [关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md) |
-| `erthoaers/casxi-cas` | 精确数、解析、符号表达式、规范化、多项式、求导、求值预算 | 数学算例、性质/边界测试、对照测试、性能测试；自 0.5.0 起另有 Lean 规格、Charon/Aeneas 精化证明、目标登记与收据 | R02 开始 | 已建立，私有；迁入 kalyx 之前照常开发，状态见 [CAS 项目](../../progress/projects/cas.md)；来源于它的形式化工具在 krepi 中以 MIT 发布（ADR-0018），CAS 本身怎样进入 krepi 的公开 CI 待 OD-K09 |
-| `casxi-lab/kalyx` | CAS 库的目标仓库；casxi-cas 的代码与完整 git 历史在 cas/0.5 阶段关闭或负责人另行决定时整体迁入，迁入后 casxi-cas 冻结（时点见 OD-K06）；kalyx 公开，迁入会以 MIT 公开 CAS 的完整历史 | 迁入前只有骨架，没有代码与测试；迁入前 CAS 的编号与计划不变 | 2026-11-03 先建骨架（ADR-0017） | 骨架已建立，公开（MIT）；提交见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
+| `erthoaers/casxi-cas` | 冻结的 CAS 原型树（精确数、解析、符号表达式、规范化、多项式、求导、求值预算等）；冻结点为 PR #78 的合并提交 `f2d2fba26cbf09474e6df8e59650014ae58dec78`，只作参考与答案向量来源 | 不再接受改动；旧树的测试、证明与收据只说明旧树，不计为 kalyx 的证据 | R02 开始 | 已冻结（2026-11-05，[ADR-0024](../decisions/0024-kalyx-refoundation.md)），私有；注释标签 `legacy/2026-11-05` 与冻结说明在 ADR-0024 合并后完成；计划与状态见 [CAS 状态归档](../../progress/archive/cas.md)；`xtask/src/formal` 以冻结提交为准，作 krepi 证明门的参考与照抄来源（[ADR-0023](../decisions/0023-krepi-proof-gate.md)） |
+| `casxi-lab/kalyx` | CAS 库：底层概念（表达式与项核心、解析器、上下文与预算、错误与结果状态）、地基 X1–X8 与归 CAS 的子功能，从地基重建，不带 casxi-cas 的历史；N（利率、日计数）、Q（可靠采样、精确几何）与 X6 的数学内核属于 kalyx；边界见 [kalyx 项目边界](../../plans/kalyx.md#项目边界) | 数学算例、性质/边界测试、以冻结树答案向量作差分；只认托管 CI 上 `cargo xtask check` 的收据；0.2 起另有 Lean 规格与精化证明，工具经 krepi 取用（OD-C01） | 2026-11-03 先建骨架（ADR-0017）；2026-11-06 立项重建（[ADR-0024](../decisions/0024-kalyx-refoundation.md)） | 已建立，公开（MIT）；ADR-0024 合并、`kalyx/0.1/F00/T00` 改写仓库规则后接受库代码；状态见 [kalyx 0.1 状态](../../progress/projects/kalyx-0.1.md) |
 | `casxi-lab/kosmo` | UI 与外壳：数学/代码编辑、公式排版、图形/终端视图、焦点/导航和交互状态 | 编辑、布局、命令/焦点、旧结果过滤及界面回归 | 2026-11-03 与 krepi 同时初始化（ADR-0017）；krepi 侧的交互闭环在目标全集 0.2「R04 交互闭环」 | 已建立，公开（MIT）；提交见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
 | `casxi-lab/krepi-hil` | Pi 5 HIL 的私有实验台仓库：实验台配置（TFTP 主机、地址、网络配置与继电器编号）、拉取脚本、夜间定时配置、实验台自检镜像与 HIL 收据库；在负责人的 Mac 上按提交取 krepi、按 SHA-256 取 CI 制品镜像并本地运行 | 实验台自检镜像只证明实验台可用，不作为 krepi 的证据；HIL 收据只说明 krepi 的 CI 制品镜像在 Pi 5 上的结果，引用 krepi 版本登记表的一行 | `krepi/0.1/F00/T04` 开工时建立，私有（ADR-0018）；不以产品名命名，是 casxi-lab 命名规则的例外 | 未创建 |
 | `casxi-hardware` | 键盘、显示、电源、调试/扩展接口、外围承载 PCB、BOM | 电气规则、接线、信号、功耗、电源流程和板卡实测 | 外设选型/接线工作开始；时间随 R04、R05 器件选型决定（OD-K03） | 未创建 |
 | `casxi-mechanical` | 整机装配、外壳、键帽/按键机构、参数化设计与打印试件 | 尺寸、干涉、键程、试装与打印验证 | 形态草模/结构工作开始；时间随 R04、R05 器件选型决定（OD-K03） | 未创建 |
 
-OD-K03、OD-K06、OD-K09 与 OD-K11 登记在 [krepi 0.1 待负责人决定](../../progress/projects/krepi-0.1.md#待负责人决定)。
+OD-K03 与 OD-K11 登记在 [krepi 0.1 待负责人决定](../../progress/projects/krepi-0.1.md#待负责人决定)，OD-K06 与 OD-K09 已由 [ADR-0024](../decisions/0024-kalyx-refoundation.md) 决策 14 结案；OD-C01 登记在 [kalyx 0.1 待负责人决定](../../progress/projects/kalyx-0.1.md#待负责人决定)。
 
-绘图（kamp）、Python、形式化工作台（krino）、动态几何（kyklo）及其他应用在实际启动时各自划定独立仓库和 Project；候选仓库名为 `casxi-plot`、`casxi-python`、`casxi-proof`，动态几何的仓库未定，都并非已创建或已决定具体实现。其算法、移植源码与测试属于各自仓库，krepi 只维护平台适配和联合验收；不把这些实现混入内核。
+绘图（kamp）、Python、形式化工作台（krino）、动态几何（kyklo）及其他应用在实际启动时各自划定独立仓库和 Project；候选仓库名为 `casxi-plot`、`casxi-python`、`casxi-proof`，动态几何的仓库未定，都并非已创建或已决定具体实现。其算法、移植源码与测试属于各自仓库，krepi 只维护平台适配和联合验收；不把这些实现混入内核。绘图、动态几何与金融应用只承担交互与渲染：N（利率、日计数）、Q（可靠采样、精确几何）与 X6 的数学内核属于 kalyx（[ADR-0024](../decisions/0024-kalyx-refoundation.md) 决策 19）。
 
-最终范围还包含 [产品能力目录](../product/capabilities.md) 中的几何、表格/统计、科学/金融、笔记/学习活动、采集与电脑伴侣。它们按实际开发责任独立建仓；一个能力编号不自动对应一个新仓库，具体名称和拆分在工作启动时确定。基础数值算法可在 cas 内复用，应用交互和设备适配不能都放进内核。
+最终范围还包含 [产品能力目录](../product/capabilities.md) 中的几何、表格/统计、科学/金融、笔记/学习活动、采集与电脑伴侣。它们按实际开发责任独立建仓；一个能力编号不自动对应一个新仓库，具体名称和拆分在工作启动时确定。基础数值算法可在 kalyx 内复用，应用交互和设备适配不能都放进内核。
 
 ## 系统仓库内的边界
 
@@ -44,7 +44,7 @@ OD-K03、OD-K06、OD-K09 与 OD-K11 登记在 [krepi 0.1 待负责人决定](../
 
 krepi 按 [微内核架构](../architecture/microkernel.md) 拆分 EL1 内核、架构/BSP 原语、ABI/SDK、EL0 root/装载/平台服务与设备驱动。顶层按 [ADR-0019](../decisions/0019-krepi-layout-tiers-checkpoints.md) 分为内核工作区、`verification/` 与用户态工作区，依赖方向由 `cargo xtask check` 检查；工作区内的 crate 与模块布局在首批代码入库时确定（`krepi/0.1/F00/T01`），写进 krepi 的 `docs/architecture.md`；测试与工具只用 Rust，经 `cargo test` 与 `cargo xtask check` 运行（[功能验收的共同要求](../../plans/krepi.md#功能验收的共同要求)）。冻结的 casxi-system 采用单个内核 Cargo package 加 `xtask` 与测试工具库的 workspace（[ADR-0013](../decisions/0013-system-rust-test-tooling.md)），这只描述旧树。保护域是运行时边界，不要求每个服务另建 Git 仓库。内核/驱动库不依赖 CAS 或 UI；只有固件/桌面集成入口引用它们。SDK/底层 ABI 实现及平台服务契约测试归 krepi；服务语义协调在 build。GUI 交互和数学/语言算法分别留在各自仓库，新增服务不等于新增特权 syscall。
 
-CAS 的主机命令行入口与数学测试属于 casxi-cas，迁入后属于 kalyx；UI 的独立预览和交互测试属于 kosmo；连接真实 CAS 与 UI 的整机模拟入口、联合测试属于 krepi。CAS 启动时参考 [Embassy 运行时研究](../research/embassy-runtime.md)：数学核心保持运行时无关，显式设计预算、取消和结果提交；异步服务适配与内核抢占分层，候选依赖和实验尚未验收。
+CAS 的主机命令行入口与数学测试属于 kalyx，冻结的 casxi-cas 只作参考与答案向量来源；UI 的独立预览和交互测试属于 kosmo；连接真实 CAS 与 UI 的整机模拟入口、联合测试属于 krepi。反应式依赖（O5）在 CAS 侧只做依赖提取、纯性检查与纯计算缓存键，依赖图、事务与撤销归 krepi 的文档服务；语言绑定（P5）在 kalyx 1.0 只交付不依赖引擎的语义规则与契约测试，绑定实现与引擎在 1.0 之后归 System 侧与候选的 Python 应用仓库（[ADR-0024](../decisions/0024-kalyx-refoundation.md) 决策 19）。CAS 启动时参考 [Embassy 运行时研究](../research/embassy-runtime.md)：数学核心保持运行时无关，显式设计预算、取消和结果提交；异步服务适配与内核抢占分层，候选依赖和实验尚未验收。
 
 Rust `std`、C/C++ 与 Go 标准库的平台适配、用户态 target/CRT、sysroot 构建与联合测试归 krepi，见 [标准库支持](../architecture/standard-library-support.md)。上游库与用户程序独立于内核目标构建；不将用户标准库链接进 EL1。CAS 按普通 Rust 库与程序开发，数学核心使用 `std`，不要求 `no_std`；主机数学测试不等待 krepi 标准库适配完成。UI 用户态程序也可以使用 `std`。
 

@@ -13,7 +13,7 @@
 | 仓库 | 分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | 工作树 `worktrees/casxi-cas/check-speed-fixes`，分支 `fix/formal-reuse-safety`，自 `main@26b9eb2`（PR #75 的合并），四段线性叠放，已推送 | 19 个；改 22 个文件：`xtask/src` 下 20 个（没有新增）与 `docs/formal-verification.md`、`docs/conventions/testing.md`，增 1,436 行、删 520 行 | [PR #76](https://github.com/erthoaers/casxi-cas/pull/76)，`813b296` |
-| 本仓库 | 工作树 `worktrees/casxi-build/heavy-tests`：`chore/heavy-tests`（`1659166`，自 `main@0581d0f`）；`worktrees/casxi-build/check-speed-fixes-record`：`docs/cas-check-speed-fixes`（自 `main@97b6bb7`） | 测试套件收进 [`tools/heavy/`](../../../tools/heavy/README.md) 的 `tests/`，新增 `SHA256SUMS`，`DEPLOY.md` 加核对一步；本记录，[0.5 阶段状态](../../projects/cas-0.5.md) 的更新时间与执行记录列表、cas/0.5/V00 与 cas/0.5/V00/T06 两行、“下一步”开头一段与第 8 项，[工作区](../../WORKSPACE.md) 第二轮一行 | [PR #173](https://github.com/erthoaers/casxi-build/pull/173)，`97b6bb7`；本记录经本仓库 PR 合并 |
+| 本仓库 | 工作树 `worktrees/casxi-build/heavy-tests`：`chore/heavy-tests`（`1659166`，自 `main@0581d0f`）；`worktrees/casxi-build/check-speed-fixes-record`：`docs/cas-check-speed-fixes`（自 `main@97b6bb7`） | 测试套件收进 [`tools/heavy/`](../../../tools/heavy/README.md) 的 `tests/`，新增 `SHA256SUMS`，`DEPLOY.md` 加核对一步；本记录，[0.5 阶段状态](../../archive/cas-0.5.md) 的更新时间与执行记录列表、cas/0.5/V00 与 cas/0.5/V00/T06 两行、“下一步”开头一段与第 8 项，[工作区](../../WORKSPACE.md) 第二轮一行 | [PR #173](https://github.com/erthoaers/casxi-build/pull/173)，`97b6bb7`；本记录经本仓库 PR 合并 |
 
 ## 提交
 

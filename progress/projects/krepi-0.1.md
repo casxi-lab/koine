@@ -74,7 +74,7 @@
 | krepi/0.1/F04/T04 | PLANNED | NOT RUN | 队列第 72 位 |
 | krepi/0.1/F04/T05 | PLANNED | NOT RUN | 队列第 64 位 |
 | krepi/0.1/F04/T06 | PLANNED | NOT RUN | 队列第 66 位 |
-| krepi/0.1/F04/T07 | PLANNED | NOT RUN | 队列第 73 位；CAS 来源待 OD-K09，须在开工前决定；本计划变更不公开 CAS |
+| krepi/0.1/F04/T07 | PLANNED | NOT RUN | 队列第 73 位；锁定 kalyx 的标签提交（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)） |
 | krepi/0.1/F04/T08 | PLANNED | NOT RUN | 队列第 19 位 |
 | krepi/0.1/F04/T09 | PLANNED | NOT RUN | 队列第 76 位；调用图与栈上界工具待 OD-K08 |
 | krepi/0.1/F04/T10 | PLANNED | NOT RUN | 队列第 69 位 |
@@ -82,7 +82,7 @@
 | krepi/0.1/F05/T01 | PLANNED | NOT RUN | 队列第 75 位；Pi 5 判据经 HIL |
 | krepi/0.1/F05/T02 | PLANNED | NOT RUN | 队列第 74 位；Pi 5 判据经 HIL |
 | krepi/0.1/F06/T00 | PLANNED | NOT RUN | 队列第 77 位 |
-| krepi/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 78 位；CAS 来源待 OD-K09，来源仓库见 OD-K06；本计划变更不公开 CAS |
+| krepi/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 78 位；锁定 kalyx `v0.3.0`（KD-33 取 (b)），开工时尚无该标签即停在 D1 |
 | krepi/0.1/V00/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选，尚无批次；批 1 为工具链清单、移植的补丁与镜像配方；见 [开工记录](../history/krepi/2026-11-05-v00-t00-start.md) |
 | krepi/0.1/V00/T04 | PLANNED | NOT RUN | 队列第 80 位 |
 | krepi/0.1/V00/T05 | PLANNED | NOT RUN | 队列第 23 位 |
@@ -142,19 +142,16 @@
 
 ## 待负责人决定
 
-下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。决定记入 ADR 或计划变更后，从本表删除该行并在历史记录中注明。OD-K01（CI runner 与分支保护）与 OD-K07（许可证）已由 [ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 作出结论，删除情况见 [计划变更记录](../history/krepi/2026-11-03-plan-change.md)；OD-K12、OD-K13、OD-K14 分别已由 [ADR-0020](../../docs/decisions/0020-krepi-threat-model-integrity.md)、[ADR-0021](../../docs/decisions/0021-krepi-object-abi-vm-execution.md)、[ADR-0022](../../docs/decisions/0022-krepi-extraction-blockers.md) 作出结论，删除情况见 [F01 决策记录](../history/krepi/2026-11-05-f01-decisions.md)；OD-K15 已由 [ADR-0023](../../docs/decisions/0023-krepi-proof-gate.md) 作出结论，删除情况见 [计划变更记录](../history/krepi/2026-11-05-proof-gate-plan-change.md)；OD-K16 由负责人 2026-11-06 决定取 (b)，删除情况见 `krepi/0.1/V00/T00` [开工记录](../history/krepi/2026-11-05-v00-t00-start.md#开工后的决定2026-11-06)。
+下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。决定记入 ADR 或计划变更后，从本表删除该行并在历史记录中注明。OD-K01（CI runner 与分支保护）与 OD-K07（许可证）已由 [ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 作出结论，删除情况见 [计划变更记录](../history/krepi/2026-11-03-plan-change.md)；OD-K12、OD-K13、OD-K14 分别已由 [ADR-0020](../../docs/decisions/0020-krepi-threat-model-integrity.md)、[ADR-0021](../../docs/decisions/0021-krepi-object-abi-vm-execution.md)、[ADR-0022](../../docs/decisions/0022-krepi-extraction-blockers.md) 作出结论，删除情况见 [F01 决策记录](../history/krepi/2026-11-05-f01-decisions.md)；OD-K15 已由 [ADR-0023](../../docs/decisions/0023-krepi-proof-gate.md) 作出结论，删除情况见 [计划变更记录](../history/krepi/2026-11-05-proof-gate-plan-change.md)；OD-K16 由负责人 2026-11-06 决定取 (b)，删除情况见 `krepi/0.1/V00/T00` [开工记录](../history/krepi/2026-11-05-v00-t00-start.md#开工后的决定2026-11-06)；OD-K06、OD-K09、OD-K10 已由 [ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md) 作出结论，删除情况见 [随附变更](../../plans/krepi-id-migration.md#2026-11-06-随-kalyx-立项的随附变更)。
 
 | 编号 | 待决定事项 | 涉及任务 | 决定前的处理 |
 | --- | --- | --- | --- |
-| OD-K02 | 构建系统与固定工具链版本（原 OD-06）：是否引入 Nix、Docker 等新构建系统；rustc、Clang、lld 与 QEMU 固定的版本 | `krepi/0.1/F00/T01` | 用开工时使用的版本固定，沿用 Cargo 与 `cargo xtask`，不引入新构建系统；清单按宿主分列（CI 为 linux-aarch64，本地为 darwin-arm64）；负责人决定的版本与之不同时以计划变更调整。形式化工具的版本不在本项，见 `krepi/0.1/V00/T00` 与 OD-K10 |
+| OD-K02 | 构建系统与固定工具链版本（原 OD-06）：是否引入 Nix、Docker 等新构建系统；rustc、Clang、lld 与 QEMU 固定的版本 | `krepi/0.1/F00/T01` | 用开工时使用的版本固定，沿用 Cargo 与 `cargo xtask`，不引入新构建系统；清单按宿主分列（CI 为 linux-aarch64，本地为 darwin-arm64）；负责人决定的版本与之不同时以计划变更调整。形式化工具的版本不在本项，见 `krepi/0.1/V00/T00` |
 | OD-K03 | R04、R05 器件选型的时间（原 OD-22、OD-28）：决定产品屏、键盘、电源管理任务何时实例化，以及 casxi-hardware、casxi-mechanical 何时建仓 | `krepi/0.1/F01/T04`、`krepi/0.1/F01/T05` | 两个任务按 Pi 5 与开发显示写提案，器件参数标为待选型；产品屏、键盘与电源管理的实现只在目标全集登记，不实例化；不建 casxi-hardware、casxi-mechanical |
 | OD-K04 | 0.2 的线程运行时继续建在 newlib 上，还是直接做静态 glibc | `krepi/0.1/F01/T02`、`krepi/0.1/F05/T00` | `krepi/0.1/F05/T00` 按 newlib 搬运静态运行时；`krepi/0.1/F01/T02` 把两种做法列入比较；0.2 的线程运行时里程碑在决定前不实例化 |
 | OD-K05 | Linear：恢复同步，还是在跟踪约定里明确停用 | — | 不向 Linear 写入 krepi 编号，状态只以本页为准 |
-| OD-K06 | kalyx 迁移时点（默认：cas/0.5 阶段关闭时） | `krepi/0.1/F00/T00`、`krepi/0.1/F06/T01` | 按默认处理：迁移前 CAS 代码与历史留在 `erthoaers/casxi-cas`，kalyx 只有骨架。迁入 kalyx 会以 MIT 公开 casxi-cas 的完整历史；迁移若发生在 0.1 期间，按触发检查新建 S 级任务行，升级 kalyx 的 CI 与证明门。与 OD-K09 的选项 (b) 联动 |
 | OD-K08 | EL1 调用图与栈上界工具的选型与固定方式 | `krepi/0.1/F04/T09` | `krepi/0.1/F04/T09` 先做 D4、D5（QEMU 与 Pi 5 的应急栈探针），在 D1 停止，D2、D3 不开工；栈最坏界仍为 0.2「证明门的预算、复用与进展登记」的 OPEN |
-| OD-K09 | 锁定的 CAS 源码与含 CAS 的 R03 镜像怎样进入公开 CI 与 release asset：(a) casxi-cas 以 MIT 公开；(b) 提前迁入 kalyx | `krepi/0.1/F04/T07`、`krepi/0.1/F06/T01`；阶段门第 1 项 | 两个任务在取得 CAS 源码一步停止（TS-07 第 8 项）；须在 `krepi/0.1/F04/T07` 开工之前决定。本计划变更不公开 CAS 的任何部分 |
-| OD-K10 | DR40 的工具版本何时恢复一致：krepi 已单独升级到 Lean ≥4.32.2 与配套 Aeneas，casxi-cas 仍为 Lean 4.31.0。选项：(a) casxi-cas 升级到 krepi 的版本（casxi-cas 的计划变更）；(b) 长期分开固定，改写 DR40 的期望结果 | `krepi/0.1/V00/T00`；触发检查第 8、11 行 | 保持偏离（ADR-0018）：资格用例与结论照常两边对照，触发检查第 8 行只比较门语义，不要求版本一致；须在 0.2 实例化之前决定 |
-| OD-K11 | 拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库。触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)：交付目标全集 0.4「平台 ABI/SDK v1 稳定契约」；第三方移植准备入库；用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB；出现外部的 SDK 消费者或独立的贡献者；OD-K10 的结论为恢复一致且 kalyx 已迁入 | — | 保持单仓（ADR-0019）：内核工作区、`verification/` 与用户态工作区三块，两个工作区各有 `Cargo.lock`，依赖方向由 `cargo xtask check` 检查；任一触发条件成立时登记发现，在最近的阶段边界复核，结论写成新的 ADR；内核与它的规格、证明不拆 |
+| OD-K11 | 拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库。触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)：交付目标全集 0.4「平台 ABI/SDK v1 稳定契约」；第三方移植准备入库；用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB；出现外部的 SDK 消费者或独立的贡献者；OD-C01 决定拆出共享形式化工具仓 | — | 保持单仓（ADR-0019）：内核工作区、`verification/` 与用户态工作区三块，两个工作区各有 `Cargo.lock`，依赖方向由 `cargo xtask check` 检查；任一触发条件成立时登记发现，在最近的阶段边界复核，结论写成新的 ADR；内核与它的规格、证明不拆 |
 
 ## 发现登记
 
@@ -192,3 +189,4 @@
 | KD-29 | 2026-11-05 | Lean v4.35.0 的 Lake 在 Lean 以 1 退出且已报告 error 时不再打印 `Lean exited with code 1`（lean4@v4.35.0 `src/lake/Lake/Build/Actions.lean:84–93`）；ADR-0023 G-37 的日志限定规则写“Lean 以 1 退出”，在 v4.35.0 的日志上要换读法；计划态的 `sorry` 警告原文用反引号（``declaration uses `sorry` ``） | `krepi/0.1/V00/T06` 开工记录 |
 | KD-31 | 2026-11-06 | ADR-0023 第 2.2 节 `lean.rs` 一行写照抄 `cas:lean.rs:262–350`（`check_file`、`parse_axioms`），第 2.3 节的照抄表只列 `:315–350`（`parse_axioms`）；`krepi/0.1/V00/T00` D1 引用第 2.3 节，开工记录按它冻结，`check_file` 与 `audit` 参照 CAS 重写（TS-01） | 下一次改写 ADR-0023 第 2 节的计划变更统一措辞；任务行与开工记录不变 |
 | KD-32 | 2026-11-06 | KD-12 要求为 `provable-subset.md` 的拒绝写法 R1–R7 “及其替代写法”建资格用例；ADR-0023 决策 2 与 G-19 只采纳 R1–R7 中保留用例没有覆盖的写法，`krepi/0.1/V00/T00` 不建替代写法的用例（[开工记录](../history/krepi/2026-11-05-v00-t00-start.md)），没有任务行承接；共用判据 XG 只为 `krepi/0.1/F01/T06` 清单里没有的代码形状新增用例 | 负责人决定是否经计划变更排入 |
+| KD-33 | 2026-11-06 | 随 kalyx 立项（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)），`krepi/0.1/F04/T07` 锁定 kalyx `v0.1.0`；kalyx 0.1 的 R02 切片只走精确计算、禁用 libm，没有 f64 路径，`krepi/0.1/F06/T01` D5 的 FMADD 与 FSQRT 确认（目标全集 IF-21 第 5 项）在该提交上无从执行。负责人 2026-11-06 选 (b)：`krepi/0.1/F06/T01` 改锁 kalyx `v0.3.0`，D1、D4、D5 按此改写，见 [随附变更](../../plans/krepi-id-migration.md#2026-11-06-随-kalyx-立项的随附变更) | 负责人（随 ADR-0024 审阅），在 `krepi/0.1/F06/T01` 开工之前；已决定，取 (b) |

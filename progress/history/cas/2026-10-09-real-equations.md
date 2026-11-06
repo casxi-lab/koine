@@ -1,7 +1,7 @@
 # 2026-10-09：实数方程与 v0.3 主机验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M08/T00`–`cas/M08/T02`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M08/T00`–`cas/M08/T02`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现：`feat/real-equation-solving` / `3fbeda1102bc2e192a3bdd1e335a685b9c5b6497`；父提交为 M07 的 `f5e714b7516d7ed8bca2c33445925c1e27870ec8`。
 - 结论：cas/M08 与三个任务 COMPLETE / PASS，M06–M08 的 v0.3 主机范围全部通过；Cargo 包版本更新为 0.3.0，仅本地交付，未对外发布。
 

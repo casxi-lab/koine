@@ -6,7 +6,7 @@
 
 - **交付范围**：EL1 内核机制、板级支持、EL0 驱动与服务、用户态标准库与 SDK、系统集成，以及内核的规格、证明与发布声明。CAS 数学、UI 交互、语言引擎源码及其组件测试归各自仓库。
 - **仓库**：`casxi-lab/krepi` 是实现仓库。旧仓库 `erthoaers/casxi-system` 冻结：在 main@ec8305c 打注释标签 `legacy/2026-11-03`，README 与 AGENTS.md 顶部加冻结说明（走 PR）。旧树只作参考与搬运来源，不再接受改动。搬运进 krepi 的代码在 krepi 重新测试，需要证明的部分重新证明；旧树的收据与证明只说明旧树，不作为 krepi 的证据。krepi 内部的布局与拆仓触发见 [仓库内部布局与拆仓触发](#仓库内部布局与拆仓触发)。
-- **公开与许可**：krepi、kosmo、kalyx 三个仓库公开，许可证为 MIT，版权人为 “The casξ Authors”，作者列在各仓库的 `AUTHORS` 文件或 README 的 Authors 一节（`krepi/0.1/F00/T07`）。从 legacy 搬运的代码以 MIT 发布。形式化工具按需求清单在 krepi 中实现（ADR-0023），其中照抄的 CAS 项目函数与保留的资格用例以 MIT 发布，负责人已批准（ADR-0018 的批准覆盖这部分），移植的 Aeneas 补丁保留 Apache-2.0。第三方代码保留原许可并附声明，legacy `vendor/` 不搬运。已推送的历史默认不改写。本计划不公开 CAS 的任何部分，CAS 的公开路径见 [跨项目关系](#跨项目关系)。
+- **公开与许可**：krepi、kosmo、kalyx 三个仓库公开，许可证为 MIT，版权人为 “The casξ Authors”，作者列在各仓库的 `AUTHORS` 文件或 README 的 Authors 一节（`krepi/0.1/F00/T07`）。从 legacy 搬运的代码以 MIT 发布。形式化工具按需求清单在 krepi 中实现（ADR-0023），其中照抄的 CAS 项目函数与保留的资格用例以 MIT 发布，负责人已批准（ADR-0018 的批准覆盖这部分），移植的 Aeneas 补丁保留 Apache-2.0。第三方代码保留原许可并附声明，legacy `vendor/` 不搬运。已推送的历史默认不改写。casxi-cas 保持私有，CAS 的公开路径见 [跨项目关系](#跨项目关系)。
 - **CI 与实机**：CI 只用 GitHub 托管 runner，不用自托管 runner。公开仓库用标准 arm64 runner（krepi 为 `ubuntu-24.04-arm`）；更大的 runner 是计费的，只在实测并用 API 核查可用性之后作为后备。Pi 5 的 HIL 由负责人 Mac 上的本地脚本运行：脚本从私有库 `casxi-lab/krepi-hil`（`krepi/0.1/F00/T04` 开工时建立）取得实验台配置，按提交取 krepi，按 SHA-256 取 CI 制品镜像，收据提交到 krepi-hil。
 - **旧计划**：System 计划（system/M00–M20、system/V00–V09，226 个任务行）冻结在 [计划归档](archive/system.md) 与 [状态页归档](../progress/archive/system.md)，不再新增或修改定义。旧编号只用于引用历史，旧新对照见 [krepi 旧编号对照](krepi-id-migration.md)。
 - **随重新立项取消的工作**：`system/M20/T05`–`system/M20/T08`，[ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md) 决策 6 的生态审计暂停，`system/M07/T00` 与 `system/M14/T00` 的审计登记。审计记录留在旧树，实现任务开工时才按需查阅，只产出 KNOWN、HANDOFF、UNKNOWN 记录（TS-12）。`system/M20/T04` 已于 2026-11-03 关闭。
@@ -34,7 +34,7 @@
   2. 第三方移植准备入库，此时先分出一个移植与配方仓库；
   3. 用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB（超过 `krepi/0.1/F00/T06` D5 开工记录写定的阈值）；
   4. 出现外部的 SDK 消费者或独立的贡献者；
-  5. OD-K10 的结论为恢复一致且 kalyx 已迁入，此时共享的形式化工具可以分出去。
+  5. OD-C01 决定拆出共享形式化工具仓时。
 - **等级不随仓库变化。** 组件的验证等级按角色定，见 [验证分级](#验证分级)。
 
 ## 里程碑编号
@@ -216,7 +216,7 @@
 | 工作进程与副本 | 每个目标与每个变异在运行目录的新 stage 中构建，镜像中的后端只读；工作进程默认 W=1。W=2、种子与两段流水等效率机制只在托管 runner 的实测超出界限时加入（`krepi/0.1/V00/T07` D6） | `krepi/0.1/V00/T00`、`krepi/0.1/V00/T07` |
 | 复用与结果库 | 0.1 不设结果库，`formal run` 不提供 `--reuse`；fresh 运行是在清单固定的镜像中从干净检出跑完的完整运行（`krepi/0.1/V00/T05` D5）。结果库、键、影子比对、`formal compare` 与开启复用读取在目标全集 0.2「证明门的预算、复用与进展登记」，须 ADR、影子期证据与负责人认可 | `krepi/0.1/V00/T05` |
 | 存储与磁盘 | 每个目标的 cargo 目录与资格用例的提取目录用完即删；运行目录在运行结束后删除，`--keep` 时保留，供本地迭代；可用磁盘小于 1.5 倍实测峰值时拒绝启动，记 NOT RUN | `krepi/0.1/V00/T07` |
-| 制品与缓存 | 制品只含收据、摘要与压缩日志，保留期 PR 30 天、main 90 天；关闭收据与其绑定的镜像以 release asset 长期保存，附 SHA-256，含 CAS 的镜像按 OD-K09 处理。cargo 缓存以锁文件加工具链为键，CI 工具以清单摘要为键，合计不超过 10 GB；镜像与缓存只从 main 发布或保存，PR 作业只恢复 | `krepi/0.1/F00/T06` |
+| 制品与缓存 | 制品只含收据、摘要与压缩日志，保留期 PR 30 天、main 90 天；关闭收据与其绑定的镜像以 release asset 长期保存，附 SHA-256，含 CAS 的镜像同样发布（CAS 来自公开的 kalyx）。cargo 缓存以锁文件加工具链为键，CI 工具以清单摘要为键，合计不超过 10 GB；镜像与缓存只从 main 发布或保存，PR 作业只恢复 | `krepi/0.1/F00/T06` |
 | 用量 | 每次运行记录作业分钟数；月度汇总列出标准与更大 runner 的分钟数、制品加 Packages 相对 50 GB 的用量、各仓库缓存相对 10 GB 的用量，超过开工记录写定的阈值时登记发现 | `krepi/0.1/F00/T06` |
 | 心跳遥测 | 收据记录每个目标的墙钟与每个声明的心跳数；新增调高 `maxHeartbeats` 而没有审查编号时 `formal guard` 失败。PR 摘要的心跳增量、心跳阈值与超阈拒绝在目标全集 0.2「证明门的预算、复用与进展登记」 | `krepi/0.1/V00/T00` |
 | 宿主 | 证据宿主是托管 linux-aarch64 runner 上的封存运行镜像；darwin-arm64 只用于本地迭代（DR39）。第二个合格宿主在目标全集 0.2「证明门的预算、复用与进展登记」 | `krepi/0.1/V00/T00`、`krepi/0.1/V00/T07` |
@@ -241,9 +241,9 @@
 
 ## 跨项目关系
 
-- **kalyx（`casxi-lab/kalyx`，κάλυξ，CAS 库）**：先建骨架，随三个仓库一起公开。CAS 代码与完整 git 历史仍在 `erthoaers/casxi-cas`，在 CAS 当前阶段（cas/0.5）关闭或负责人另行决定时整体迁入 kalyx，迁入后 casxi-cas 冻结（时点见 OD-K06）；迁入 kalyx 会以 MIT 公开 CAS 的完整历史。迁移前 CAS 的编号（cas/0.5/…）与 [CAS 交付计划](cas.md) 不变。`krepi/0.1/F04/T07` 按 [submodule 规则](../docs/governance/submodules.md) 锁定 CAS 的精确提交，`krepi/0.1/F06/T01` 沿用这一提交，让 CAS 作为普通 EL0 程序在 krepi 上运行。
-- **CAS 的公开路径**：锁定的 CAS 源码与含 CAS 的 R03 镜像怎样进入公开 CI 与 release asset，待 OD-K09（casxi-cas 以 MIT 公开，或提前迁入 kalyx）。决定之前，`krepi/0.1/F04/T07` 与 `krepi/0.1/F06/T01` 在取得 CAS 源码一步停止，须在 `krepi/0.1/F04/T07` 开工之前决定。本计划不公开 CAS 的任何部分。
-- **形式化工具**：krepi 的门按需求清单在 krepi 中实现，照抄的 CAS 项目函数以 MIT 发布（ADR-0018 的批准覆盖这部分）；kalyx 取用 krepi 的工具，方式待 OD-C01。
+- **kalyx（`casxi-lab/kalyx`，κάλυξ，CAS 库）**：随三个仓库一起公开。CAS 在 kalyx 从地基重建（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)，计划见 [kalyx 交付计划](kalyx.md)）；casxi-cas 冻结在 `f2d2fba`，不迁入 kalyx，只作参考与差分神谕（OD-K06 结案）。`krepi/0.1/F04/T07` 按 [submodule 规则](../docs/governance/submodules.md) 锁定 kalyx 的标签提交（R02 锁定为 `v0.1.0`），`krepi/0.1/F06/T01` 锁定 `v0.3.0`（KD-33 取 (b)），让 CAS 作为普通 EL0 程序在 krepi 上运行。
+- **CAS 的公开路径**：锁定的 CAS 源码是 kalyx 的公开 MIT 提交，含它的 R03 镜像与收据同其他镜像一样进入公开 CI 与 release asset（OD-K09 取 (b)，ADR-0024）。casxi-cas 保持私有，本计划不公开它的任何部分。
+- **形式化工具**：krepi 的门按需求清单在 krepi 中实现，照抄的 CAS 项目函数以 MIT 发布（ADR-0018 的批准覆盖这部分）；kalyx 取用 krepi 的工具，方式待 OD-C01（由 ADR-0024 登记，见 [kalyx 0.1 状态](../progress/projects/kalyx-0.1.md)）。
 - **kosmo（`casxi-lab/kosmo`，κόσμος，UI 与外壳）**：与 krepi 同时初始化，随三个仓库一起公开。R04 的交互闭环使用 kosmo，krepi 侧的落点在目标全集 0.2「R04 交互闭环」。
 - **跨项目阶段**：[路线图](roadmap.md) 的 R01 在 0.1 收尾，R03 在 0.1 交付 System 侧收据，R04 在 0.2，R05 与 R06 在 0.3；0.4、0.5 的开放平台没有对应的 R 阶段。
 - **只登记、不建仓的产品名**：整机与总品牌 casξ；绘图 kamp（casxi-plot）；形式化工作台 krino（casxi-proof）；动态几何 kyklo（仓库未定）。casxi-hardware、casxi-mechanical 的建仓时间随 R04、R05 器件选型决定（OD-K03）。HIL 私有库 `casxi-lab/krepi-hil` 不是产品仓库，在 `krepi/0.1/F00/T04` 开工时建立。

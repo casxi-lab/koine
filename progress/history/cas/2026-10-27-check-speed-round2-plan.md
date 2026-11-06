@@ -21,10 +21,10 @@
 - 新增 [ADR-0014](../../../docs/decisions/0014-cas-proof-gate-result-reuse.md) 与本记录。
 - [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md)：开头的关系句、CFV-03 一行、CFV-03 与 KFV-03 的同义说明、可信边界新增“证明门的结论复用”一行、构建与变更纪律中“runner 与收据”“源变化失效”“规格变化的语义审查”“工具失败与证明失败分开”“功能准入”“本地门、干净 bootstrap 与 CI 分别验收”“记录的归属”各一处，以及新的 [结论复用](../../../docs/architecture/cas-formal-verification.md#结论复用) 一节。
 - [CAS 证明驱动开发规范](../../../docs/governance/cas-proof-development.md)：“收据与失效”改写，“准入”新增三条（完整门与 System 的差别、合并到 main 的证据、合并列车），“记录的归属”补一句。[System 规范](../../../docs/governance/proof-development.md) 不变。
-- [CAS 交付计划](../../../plans/cas.md) 的“负例与收据”补一句。
-- [0.5 阶段计划](../../../plans/cas-0.5.md)：新增 cas/0.5/V00/T06 一行与其下的说明；cas/0.5/V10/T02（PLANNED）补充候选收据的运行方式，其下加带日期、保留原措辞的说明。
-- [0.5 阶段状态](../../projects/cas-0.5.md)：cas/0.5/V00 改为 IN PROGRESS / QUALIFIED 并写明原因，“下一步”第 8 项改写，开头链接本记录。
-- [CAS 当前状态](../../projects/cas.md)：更新时间改为 2026-10-27，阶段总览一行改写 cas/0.5/V00 的状态（[跟踪约定](../../../docs/governance/tracking.md) 要求阶段状态变化时更新总览）。
+- [CAS 交付计划](../../../plans/archive/cas.md) 的“负例与收据”补一句。
+- [0.5 阶段计划](../../../plans/archive/cas-0.5.md)：新增 cas/0.5/V00/T06 一行与其下的说明；cas/0.5/V10/T02（PLANNED）补充候选收据的运行方式，其下加带日期、保留原措辞的说明。
+- [0.5 阶段状态](../../archive/cas-0.5.md)：cas/0.5/V00 改为 IN PROGRESS / QUALIFIED 并写明原因，“下一步”第 8 项改写，开头链接本记录。
+- [CAS 当前状态](../../archive/cas.md)：更新时间改为 2026-10-27，阶段总览一行改写 cas/0.5/V00 的状态（[跟踪约定](../../../docs/governance/tracking.md) 要求阶段状态变化时更新总览）。
 - [CAS 功能文档与测试约定](../../../docs/governance/cas-documentation-and-testing.md) 的慢测试一条补充 B1 的规则。
 - [工作区](../../WORKSPACE.md) 新增第二轮一行。
 
@@ -90,7 +90,7 @@
 - 不另设定期的不复用运行：锚点过期时门自动不复用。
 - 引用方式：按日期限定，写作“2026-10-26 决定 N（检查加速）”与“2026-10-27 决定 N（检查加速）”，编号如上；不接续 F04–F06 会话的 1–36 号。英文原文在 `artifacts/casxi-cas/handoff/2026-10-27-check-speed-2/decisions.md`。
 
-决定的落点：2026-10-26 决定 1（检查加速）落在第二批的 A4。2026-10-26 决定 4 与 2026-10-27 决定 11（检查加速）落在第二批的 B1，并在 [测试约定](../../../docs/governance/cas-documentation-and-testing.md#确定性与资源) 的慢测试一条写明 release 与 debug 的分工。2026-10-26 决定 5（检查加速）是第一批。2026-10-26 决定 2 与 2026-10-27 决定 10（检查加速）落在 [`heavy.sh` 的改造](#heavysh-的改造)，其中重任务规则写进项目组 `AGENTS.md`（不在 Git 中，安装 v2 时写入）。2026-10-26 决定 3（检查加速）落在 [CAS 证明驱动开发规范](../../../docs/governance/cas-proof-development.md#准入) 的“合并到 main 的证据”“合并列车”两条与 ADR-0014 的决策 9、10，casxi-cas 的英文说明随第二批修改。2026-10-26 决定 6 与 2026-10-27 决定 8（检查加速）落在 ADR-0014、[契约](../../../docs/architecture/cas-formal-verification.md#结论复用)、规范的“收据与失效”与“准入”、[CAS 交付计划](../../../plans/cas.md#形式化验收的共同要求) 的“负例与收据”，以及 cas/0.5/V10/T02 的补充（其下保留原措辞）。2026-10-27 决定 9（检查加速）落在 [0.5 阶段计划](../../../plans/cas-0.5.md#cas05v00-形式化工程与准入流程) 新增的 cas/0.5/V00/T06 与其下的说明，以及 [0.5 阶段状态](../../projects/cas-0.5.md) 中 cas/0.5/V00 的状态行与 [CAS 当前状态](../../projects/cas.md) 的阶段总览。2026-10-26 决定 7（检查加速）是下文的 [批次与分支叠放](#批次与分支叠放)。默认采纳的参数写入 ADR-0014 的决策 2–7、11 与 13 和 cas/0.5/V00/T06 的计划行。第一轮记录对 CFV-03 的解释（不跨运行复用任何证明结果）是历史，不改写；对使用 `--reuse` 的运行，以 ADR-0014 为准。
+决定的落点：2026-10-26 决定 1（检查加速）落在第二批的 A4。2026-10-26 决定 4 与 2026-10-27 决定 11（检查加速）落在第二批的 B1，并在 [测试约定](../../../docs/governance/cas-documentation-and-testing.md#确定性与资源) 的慢测试一条写明 release 与 debug 的分工。2026-10-26 决定 5（检查加速）是第一批。2026-10-26 决定 2 与 2026-10-27 决定 10（检查加速）落在 [`heavy.sh` 的改造](#heavysh-的改造)，其中重任务规则写进项目组 `AGENTS.md`（不在 Git 中，安装 v2 时写入）。2026-10-26 决定 3（检查加速）落在 [CAS 证明驱动开发规范](../../../docs/governance/cas-proof-development.md#准入) 的“合并到 main 的证据”“合并列车”两条与 ADR-0014 的决策 9、10，casxi-cas 的英文说明随第二批修改。2026-10-26 决定 6 与 2026-10-27 决定 8（检查加速）落在 ADR-0014、[契约](../../../docs/architecture/cas-formal-verification.md#结论复用)、规范的“收据与失效”与“准入”、[CAS 交付计划](../../../plans/archive/cas.md#形式化验收的共同要求) 的“负例与收据”，以及 cas/0.5/V10/T02 的补充（其下保留原措辞）。2026-10-27 决定 9（检查加速）落在 [0.5 阶段计划](../../../plans/archive/cas-0.5.md#cas05v00-形式化工程与准入流程) 新增的 cas/0.5/V00/T06 与其下的说明，以及 [0.5 阶段状态](../../archive/cas-0.5.md) 中 cas/0.5/V00 的状态行与 [CAS 当前状态](../../archive/cas.md) 的阶段总览。2026-10-26 决定 7（检查加速）是下文的 [批次与分支叠放](#批次与分支叠放)。默认采纳的参数写入 ADR-0014 的决策 2–7、11 与 13 和 cas/0.5/V00/T06 的计划行。第一轮记录对 CFV-03 的解释（不跨运行复用任何证明结果）是历史，不改写；对使用 `--reuse` 的运行，以 ADR-0014 为准。
 
 ## 批次与分支叠放
 
@@ -874,6 +874,6 @@ C5-1a 至 C5-4 都已合并，第四批、第五批的执行记录齐全；V1、
 ## 状态
 
 - 本记录是规划，工作状态 PLANNED，验证结果 NOT RUN；不授予任何 PASS。
-- cas/0.5/V00 由 COMPLETE / QUALIFIED 改为 IN PROGRESS / QUALIFIED（新增 cas/0.5/V00/T06）；cas/0.5/V00/T00–T05、cas/0.5/V00/T03 与 cas/0.5/F11/T01 的状态不变；cas/0.5/V00/T06 尚未开始，开始执行时在状态页增加状态行。当前状态以 [0.5 阶段状态](../../projects/cas-0.5.md) 为准。
+- cas/0.5/V00 由 COMPLETE / QUALIFIED 改为 IN PROGRESS / QUALIFIED（新增 cas/0.5/V00/T06）；cas/0.5/V00/T00–T05、cas/0.5/V00/T03 与 cas/0.5/F11/T01 的状态不变；cas/0.5/V00/T06 尚未开始，开始执行时在状态页增加状态行。当前状态以 [0.5 阶段状态](../../archive/cas-0.5.md) 为准。
 - ADR-0014 与契约、规范、计划的修订随本记录经本仓库的 PR 合并；casxi-cas 尚未实现任何复用。
 - 未同步 Linear。

@@ -48,7 +48,7 @@ Lean 的检查分级执行，每一级覆盖上一级发现不了的问题：
 5. comparator：挑战取已证的陈述，`permitted_axioms` 等于白名单。它与公理报告、`leanchecker`、`cargo xtask formal guard` 一起是 required 硬门。
 6. 阶段声明之前，在声明任务的待合并 head 上用 comparator 加一个最新版本的外部 checker 复查声明的目标集一次，同日核对 Lean、Aeneas、Charon 的安全公告。
 
-**工具版本**：krepi 固定 Lean v4.35.0（下限 ≥4.32.2 不变；Aeneas 的 `lean-toolchain` 没有指向过 4.32.x–4.34.x），加开工当日 Aeneas 主线的提交。v4.32.2（2026-07-28）修复了 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用；此前的 4.32.1 修复了另一个 kernel 问题（#14484）。Aeneas 的 Lean 工程必须使用其 `backends/lean/lean-toolchain`，所以 krepi 同时换用与之一致的 Aeneas 提交，以及该提交钉住的 Charon 与 Rust nightly。casxi-cas 仍固定 Lean 4.31.0；两边工具版本不同是对 DR40 的偏离，记在 ADR-0018，恢复时点待 OD-K10。版本不同期间，资格用例与结论照常两边对照，[触发检查](../governance/proof-development.md#触发检查) 第 8 行只比较门语义；安全公告按第 11 行处理。
+**工具版本**：krepi 固定 Lean v4.35.0（下限 ≥4.32.2 不变；Aeneas 的 `lean-toolchain` 没有指向过 4.32.x–4.34.x），加开工当日 Aeneas 主线的提交。v4.32.2（2026-07-28）修复了 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用；此前的 4.32.1 修复了另一个 kernel 问题（#14484）。Aeneas 的 Lean 工程必须使用其 `backends/lean/lean-toolchain`，所以 krepi 同时换用与之一致的 Aeneas 提交，以及该提交钉住的 Charon 与 Rust nightly。CAS 项目冻结后不再两边对照：kalyx 用 krepi 的工具与资格用例（DR40，[ADR-0024](../decisions/0024-kalyx-refoundation.md)），[触发检查](../governance/proof-development.md#触发检查) 第 8 行不再触发；安全公告按第 11 行处理。
 
 **证明脆性**：从第一天起，收据记录每个目标的墙钟与每个声明的心跳数；新增调高 `maxHeartbeats` 而没有审查编号时 `cargo xtask formal guard` 失败。PR 摘要的心跳增量、心跳阈值与超阈拒绝在目标全集 0.2「证明门的预算、复用与进展登记」。
 

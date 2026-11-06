@@ -30,4 +30,4 @@
 | `handoff/2026-11-03-qualification-integration/joint-candidate/review.json` | `18ee1ef7ed69e8ce3f0237d88895dec194b987974c9d637bdba73b91e129d013` |
 | `handoff/2026-11-02-parallel-compatibility/domains-extraction-moves-20261103/steps/01-9915afd2/MANIFEST.json` | `2c5855593c345f449c0fb02aac5026994029929bbe0e4f9d812b3aa8198ac514` |
 
-任务的功能及证明确认范围见[阶段进度](../../projects/cas-0.5.md)。
+任务的功能及证明确认范围见[阶段进度](../../archive/cas-0.5.md)。

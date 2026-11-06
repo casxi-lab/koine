@@ -1,4 +1,13 @@
-"""Validate stage-scoped CAS milestones (cas/<stage>/<stream><nn>) used from 0.5 onward."""
+"""Validate the archived stage-scoped CAS milestones (cas/<stage>/<stream><nn>, stage 0.5).
+
+CAS stage work ended when the CAS was rebuilt in kalyx: the stage plans and status pages are frozen in
+plans/archive/cas-<stage>.md and progress/archive/cas-<stage>.md and are still checked so that every
+reference to a cas/<stage>/... ID stays defined. The close-out marks work that will not be done as
+CANCELLED, so a frozen stage has no open work: every task has a status row, and every status row is
+COMPLETE or CANCELLED. A CANCELLED task leaves its milestone, as a cancelled krepi task does, so a
+COMPLETE milestone needs each of its tasks COMPLETE or CANCELLED; a CANCELLED task never satisfies an
+explicit dependency, so a COMPLETE task still needs all of its dependencies COMPLETE.
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,7 +17,11 @@ STAGE_FILE = re.compile(r"cas-(\d+)\.(\d+)\.md")
 IDENT = re.compile(r"cas/(\d+)\.(\d+)/([FPV])(\d{2})(?:/T(\d{2}))?")
 REFERENCE = re.compile(r"\bcas/\d+\.\d+/[FPV]\d{2}(?:/T\d{2})?\b")
 RANGE = re.compile(r"\b(cas/\d+\.\d+/[FPV]\d{2}(?:/T\d{2})?)–([FPVT]\d{2})\b")
-WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
+WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE", "CANCELLED"}
+# Work states a frozen stage may keep.
+CLOSED = {"COMPLETE", "CANCELLED"}
+PLANS = Path("plans/archive")
+STATES = Path("progress/archive")
 RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
 
 
@@ -27,13 +40,15 @@ def validate_cas_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
     errors: list[str] = []
     definitions: dict[str, list[str]] = {}
     states: dict[str, str] = {}
-    for plan in sorted((root / "plans").glob("cas-*.md")):
+    stages = 0
+    for plan in sorted((root / PLANS).glob("cas-*.md")):
         found = STAGE_FILE.fullmatch(plan.name)
         if not found:
             continue
+        stages += 1
         stage = (int(found[1]), int(found[2]))
         label = f"{found[1]}.{found[2]}"
-        for kind, path in (("plan", plan.resolve()), ("state", (root / "progress/projects" / plan.name).resolve())):
+        for kind, path in (("plan", plan.resolve()), ("state", (root / STATES / plan.name).resolve())):
             relative = path.relative_to(root)
             if path not in docs:
                 errors.append(f"missing CAS stage {kind}: {relative}")
@@ -73,6 +88,8 @@ def validate_cas_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
                     if cells[1] == "COMPLETE" and cells[2] not in {"PASS", "QUALIFIED"} and not rejected:
                         errors.append(f"{ident}: COMPLETE without a scoped passing result")
 
+    if not stages:
+        errors.append(f"missing archived CAS stage plans: {PLANS}/cas-<stage>.md")
     milestones = {ident for ident in definitions if IDENT.fullmatch(ident)[5] is None}
     tasks = set(definitions) - milestones
     for ident in tasks:
@@ -93,9 +110,16 @@ def validate_cas_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
         errors.append(f"{ident}: CAS stage milestone missing from current status")
     for ident, state in states.items():
         if state == "COMPLETE":
+            # A milestone's only dependencies are its tasks.
+            closed = CLOSED if ident in milestones else {"COMPLETE"}
             for dep in definitions.get(ident, []):
-                if states.get(dep, "PLANNED") != "COMPLETE":
+                if states.get(dep, "PLANNED") not in closed:
                     errors.append(f"{ident}: COMPLETE but CAS stage dependency {dep} is not COMPLETE")
+    # A frozen stage keeps no open work (ADR close-out: unfinished work is CANCELLED).
+    for ident in sorted(tasks - states.keys()):
+        errors.append(f"{ident}: archived CAS stage task has no status row")
+    for ident in sorted(ident for ident, state in states.items() if state not in CLOSED):
+        errors.append(f"{ident}: archived CAS stage keeps {states[ident]} work; close it as COMPLETE or CANCELLED")
 
     visited: set[str] = set()
     active: list[str] = []

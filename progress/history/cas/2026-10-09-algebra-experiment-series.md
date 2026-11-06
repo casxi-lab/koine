@@ -1,7 +1,7 @@
 # 2026-10-09：七个独立代数优化实验
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M10/T03`–`cas/M10/T06`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M10/T03`–`cas/M10/T06`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 七个独立候选的完整功能/参考验证均 PASS，串行测量和证据汇总已完成。`finite-buffers` 的本系列完整门 PASS，其余六项 FAILED；同源码缓冲候选的历史十五对失败及本轮取消尾部仍保留。本轮不采用生产优化、不做组合，也不据此关闭 M10。
 - 主工作分支恢复为 `perf/algebra-experiment-series` / `f60c95b363be74f2c7f92a44e51c022ad23222dc`，只交付公共诊断工具；生产算法仍与 M09 基线一致。七项实现保留在各自本地候选分支。
 - 原始源码、测试、补丁、日志与收据均留在 `casxi-cas`；本页只记录本轮方法、事实与验收边界。下文产物路径均相对 `casxi-cas`。

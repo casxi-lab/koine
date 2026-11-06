@@ -1,7 +1,7 @@
 # 2026-10-09：精确实根与隔离区间验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M07/T00`–`cas/M07/T02`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M07/T00`–`cas/M07/T02`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现：`feat/real-root-isolation` / `f5e714b7516d7ed8bca2c33445925c1e27870ec8`；父提交为 M06 的 `3a29984e912f975cd83bb5da77a83f72aa5d6a45`。
 - 结论：cas/M07 与三个任务 COMPLETE / PASS，仅本地主机范围。M08 尚未执行，Cargo 包仍为 0.2.0，v0.3 尚未交付。
 

@@ -95,7 +95,7 @@ Sage 对比中 Casxi 各操作胜项为 factor 18/28、roots 24/24、count 11/16
 
 ## 证据与复现
 
-协调入口为 [CAS 当前状态](../../projects/cas.md) 和 [CAS 计划](../../../plans/cas.md)。实现工作树：`/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/performance-integration`。以下路径均相对该工作树的 `artifacts/reference-comparison/20261010/`，原始输出、脚本和隔离依赖仍按组件生成物规则保留，不是版本化备份。
+协调入口为 [CAS 当前状态](../../archive/cas.md) 和 [CAS 计划](../../../plans/archive/cas.md)。实现工作树：`/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/casxi-cas/performance-integration`。以下路径均相对该工作树的 `artifacts/reference-comparison/20261010/`，原始输出、脚本和隔离依赖仍按组件生成物规则保留，不是版本化备份。
 
 | 本地证据（相对本轮目录） | SHA-256 |
 | --- | --- |

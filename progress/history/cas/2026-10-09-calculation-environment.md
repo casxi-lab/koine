@@ -1,7 +1,7 @@
 # 2026-10-09：CAS 变量环境、交互入口与 v0.2 主机验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M05/T00`–`cas/M05/T02`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M05/T00`–`cas/M05/T02`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 实现：`feat/calculation-environment` / `e6a9d347f7713549b510d9a50350219061d53a13`，父提交为 M04 验收版本 `7170563`；CAS 提交后逐文件匹配验证收据，工作区干净。
 - 结论：cas/M05 与三个任务 COMPLETE / PASS；M03–M05 的 v0.2 主机功能闭环，Cargo 包版本 0.2.0。仅本地交付，未对外发布，不是完整 CAS、系统接入或设备验收。
 

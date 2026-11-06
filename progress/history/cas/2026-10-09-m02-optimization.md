@@ -1,7 +1,7 @@
 # 2026-10-09：CAS 数值与内存优化验收
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。
-- Task：`cas/M02/T01`、`cas/M02/T02`；定义见 [CAS 计划](../../../plans/cas.md)，当前状态见 [CAS 项目](../../projects/cas.md)。
+- Task：`cas/M02/T01`、`cas/M02/T02`；定义见 [CAS 计划](../../../plans/archive/cas.md)，当前状态见 [CAS 项目](../../archive/cas.md)。
 - 已验收实现：`perf/coefficient-accumulation` / `9239e80d477f8fd3b3521c7b181190154dee7b9f`，父提交为未验收候选 `9688158`；仅本地提交，提交后工作区干净。
 - 结论：cas/M02、T01 与 T02 的约定范围均为 COMPLETE / PASS。T01 通过冻结的完整请求、分配与峰值门；T02 完成相邻规模采样、最终代码检查和汇编准入评估。**尚无自定义汇编后端，Pi 5/系统 ABI/抢占/设备收益仍为 NOT RUN**。
 - [此前失败候选](2026-10-09-coefficient-memory.md) 原样保留；本次结论不改写旧失败，不扩大 R02 的普通 Rust std 主机范围。
