@@ -6,7 +6,7 @@
 
 - **交付范围**：EL1 内核机制、板级支持、EL0 驱动与服务、用户态标准库与 SDK、系统集成，以及内核的规格、证明与发布声明。CAS 数学、UI 交互、语言引擎源码及其组件测试归各自仓库。
 - **仓库**：`casxi-lab/krepi` 是实现仓库。旧仓库 `erthoaers/casxi-system` 冻结：在 main@ec8305c 打注释标签 `legacy/2026-11-03`，README 与 AGENTS.md 顶部加冻结说明（走 PR）。旧树只作参考与搬运来源，不再接受改动。搬运进 krepi 的代码在 krepi 重新测试，需要证明的部分重新证明；旧树的收据与证明只说明旧树，不作为 krepi 的证据。krepi 内部的布局与拆仓触发见 [仓库内部布局与拆仓触发](#仓库内部布局与拆仓触发)。
-- **公开与许可**：krepi、kosmo、kalyx 三个仓库公开，许可证为 MIT，版权人为 “The casξ Authors”，作者列在各仓库的 `AUTHORS` 文件或 README 的 Authors 一节（`krepi/0.1/F00/T07`）。从 legacy 搬运的代码以 MIT 发布。从 casxi-cas 搬运的形式化工具（`xtask/src/formal`，约 33,042 行，含 `cache/`；112 个资格用例；Aeneas 补丁）在 krepi 中以 MIT 发布，负责人已批准（ADR-0018），其中 Aeneas 补丁保留 Apache-2.0。第三方代码保留原许可并附声明，legacy `vendor/` 不搬运。已推送的历史默认不改写。本计划不公开 CAS 的任何部分，CAS 的公开路径见 [跨项目关系](#跨项目关系)。
+- **公开与许可**：krepi、kosmo、kalyx 三个仓库公开，许可证为 MIT，版权人为 “The casξ Authors”，作者列在各仓库的 `AUTHORS` 文件或 README 的 Authors 一节（`krepi/0.1/F00/T07`）。从 legacy 搬运的代码以 MIT 发布。形式化工具按需求清单在 krepi 中实现（ADR-0023），其中照抄的 CAS 项目函数与保留的资格用例以 MIT 发布，负责人已批准（ADR-0018 的批准覆盖这部分），移植的 Aeneas 补丁保留 Apache-2.0。第三方代码保留原许可并附声明，legacy `vendor/` 不搬运。已推送的历史默认不改写。本计划不公开 CAS 的任何部分，CAS 的公开路径见 [跨项目关系](#跨项目关系)。
 - **CI 与实机**：CI 只用 GitHub 托管 runner，不用自托管 runner。公开仓库用标准 arm64 runner（krepi 为 `ubuntu-24.04-arm`）；更大的 runner 是计费的，只在实测并用 API 核查可用性之后作为后备。Pi 5 的 HIL 由负责人 Mac 上的本地脚本运行：脚本从私有库 `casxi-lab/krepi-hil`（`krepi/0.1/F00/T04` 开工时建立）取得实验台配置，按提交取 krepi，按 SHA-256 取 CI 制品镜像，收据提交到 krepi-hil。
 - **旧计划**：System 计划（system/M00–M20、system/V00–V09，226 个任务行）冻结在 [计划归档](archive/system.md) 与 [状态页归档](../progress/archive/system.md)，不再新增或修改定义。旧编号只用于引用历史，旧新对照见 [krepi 旧编号对照](krepi-id-migration.md)。
 - **随重新立项取消的工作**：`system/M20/T05`–`system/M20/T08`，[ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md) 决策 6 的生态审计暂停，`system/M07/T00` 与 `system/M14/T00` 的审计登记。审计记录留在旧树，实现任务开工时才按需查阅，只产出 KNOWN、HANDOFF、UNKNOWN 记录（TS-12）。`system/M20/T04` 已于 2026-11-03 关闭。
@@ -89,7 +89,7 @@
 - **阶段内全为完整任务行**：当前阶段的任务行都按 TS 规则写完整判据，不设纲要行（TS-04 的纲要只在实例化之前存在于目标全集，不进任务表）。
 - **功能与证明分开关闭**：F 任务按自身判据关闭；规格、证明与门由 V 任务交付。新增内核入口时，契约行在组件的 `requirements.md` 与 `contract.md` 中登记入口、错误码与 OPEN 义务；没有 V 任务的组件，由实现行自身的契约判据登记。这就是 TS-13 所说的入口提案。
 - **规格先行**：有规格任务的组件按“契约行 → 规格行 → 实现行 → 精化行”推进（护栏 11）：契约行是规格行的验收依赖，规格行是首个实现行的验收依赖，精化行排在实现行之后。V 任务排在 F 任务之前只是排序做法，不改变编号的含义。
-- **陈述 PR 与证明 PR**：改动规格定义或公开定理陈述哈希的 PR 是陈述 PR。规格行、精化行与组合行的第一个 PR 就是陈述 PR，即检查点：交付规格、不变量清单与定理陈述骨架，证明为计划态（`statements.json` 中标为计划态，不进公理白名单报告与 comparator 挑战，只由 `formal guard` 比对哈希；阶段关闭时计划态为 0）。陈述 PR 由两名未参与编写的审查者（一人从需求与契约出发，一人从 Lean 严格性出发）加一名复核者审查，修订是同一个 PR 上的提交，审查轮次上限 3，结论经复核者确认、负责人批准之后才合并，记录按 casxi-build 的规格审查模板写入历史。只做到 A2 的组件（[验证分级](#验证分级)），规格 PR 同样是陈述 PR，带 `spec` 标签，由 `formal guard` 比对陈述哈希，但审查按 A2 的规则，不适用上述两名审查者、复核者与负责人逐个批准。只补证明的 PR 是证明 PR：不改规格、公开陈述、`externals/`、公理与 Rust 源码；证明作者与该组件规格的作者是不同的 agent 会话（护栏 13）。
+- **陈述 PR 与证明 PR**：改动陈述侧（定义见 [Lean 布局](#形式化验证的组织) 一条）的 PR 是陈述 PR。规格行、精化行与组合行的第一个 PR 就是陈述 PR，即检查点：交付规格、不变量清单与定理陈述骨架，证明为计划态（`statements.json` 中标为计划态，不进公理白名单报告与 comparator 挑战，只由 `formal guard` 比对陈述哈希；阶段关闭时计划态为 0）。陈述 PR 由两名未参与编写的审查者（一人从需求与契约出发，一人从 Lean 严格性出发）加一名复核者审查，修订是同一个 PR 上的提交，审查轮次上限 3，结论经复核者确认、负责人批准之后才合并，记录按 casxi-build 的规格审查模板写入历史。只做到 A2 的组件（[验证分级](#验证分级)），规格 PR 同样是陈述 PR，带 `spec` 标签，由 `formal guard` 比对陈述哈希，但审查按 A2 的规则，不适用上述两名审查者、复核者与负责人逐个批准。只补证明的 PR 是证明 PR：不改规格、公开陈述、`externals/`、公理与 Rust 源码；证明作者与该组件规格的作者是不同的 agent 会话（护栏 13）。
 - **缺陷与重设计通道**：V 任务发现的问题分三路处理，V 任务自己不改变功能行为：
   - (a) 会改变行为的实现缺陷登记为发现，由预留行 `krepi/0.1/F03/T10` 以最小反例、修复与回归处理；
   - (b) 冻结范围内、不改变行为的改写由 V 任务自己做，单独 1 个 PR，依据 `krepi/0.1/F01/T06` 的 ADR，以逐字副本差分对照返回值、错误码与状态改动；
@@ -104,7 +104,7 @@
   - TS-02：阶段计划的共用模板展开后，每行仍不超过 6 条判据；
   - TS-03、TS-10：完整门的计数见上文“完整门的计数”；
   - TS-06、TS-17、TS-18：预留行的分母按条目追加；空闲时为 PLANNED，不占活动位，不记 BLOCKED；
-  - TS-07 第 5 项中"以工具或后端为交付物的 V07、V08 任务"，指交付物是证明工具或门的 V 任务（0.1 为 `krepi/0.1/V00/T00`、`krepi/0.1/V00/T05`、`krepi/0.1/V00/T06`、`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`）；
+  - TS-07 第 5 项中"以工具或后端为交付物的 V07、V08 任务"，指交付物是证明工具或门的 V 任务（0.1 为 `krepi/0.1/V00/T00`、`krepi/0.1/V00/T05`、`krepi/0.1/V00/T06`、`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`、`krepi/0.1/V00/T11`）；
   - TS-11 中"Pi 5 特有问题转到 M04、M16 或 M17 的任务"，改为登记发现；TS-11 中的形式化宿主（Darwin/arm64 宿主、`work/formal-installations/` 下的封存安装与 `artifacts/` 下的本地收据）读作托管 arm64 runner 加封存运行镜像（`krepi/0.1/V00/T00`），计费的更大 runner 属于付费 CI；
   - TS-13：入口提案就是契约行，或没有 V 任务的组件在自身行内的契约判据；krepi 不设"交叉门表"，也不设"正式功能准入"标记，F 任务、精化 V 任务与声明（`krepi/0.1/V00/T04`）分别关闭；"登记 M 侧任务"读作缺陷与重设计通道 (a)、(c)，超出预留行上限时按触发检查第 10 行新建 S 级行；V 任务的证明 PR 不改 Rust 源码，不改变行为的改写按通道 (b) 单独提交；
   - 迁移对照指 [krepi 旧编号对照](krepi-id-migration.md)。
@@ -123,14 +123,14 @@
 9. 每次计划变更由脚本检查依赖图的环、链深与跨里程碑移交（每个任务不超过 3 项），并报告每个 BLOCKED 任务的传递下游数量。链深只计未完成任务、含自身，链深上限为 19；经负责人批准的计划变更可以调整这个数值，同一变更在历史记录中说明理由，不另写 ADR。
 10. 状态从收据派生：状态页只写判据勾选、批次与收据链接；计划只写范围与顺序，不写实时门状态。
 11. 规格先行：有规格任务的组件依次经过契约行（满足阶段计划的契约模板：入口表、检查与执行两阶段、工作量上界、确定性、状态字段表、OPEN 登记与冻结的 legacy 测试向量）、规格行（可执行状态机、不变量先行、声明式性质层、规格测试定理与向量重放、陈述检查点）、实现行（可提取性判据）与精化行。
-12. 门的成本与证据纪律：完整门只在已评审、下一个要合并的 head 上以 fresh 方式分片运行，经 `formal merge` 合并出结论；复用读取保持关闭，结果库只作只写影子比对，只由 CI 的 fresh 运行发布；每个目标登记时间预算，每条工具命令有时限，超出即失败；结果库、运行目录、CI 制品与缓存都有上限与保留期，数值见 [门的运行与成本](#门的运行与成本)；完整门次数按“完整门的计数”计。
-13. 证明的机械限权与校验阶梯：证明 PR 不改规格、公开陈述（比较陈述哈希）、`externals/`、公理与 Rust 源码；公理白名单、`lean4checker --fresh`、comparator 与 `formal guard` 是 required 硬门；`native_decide`、`decide +native`、`bv_decide` 默认禁止，使用时须登记为可信基项；含 AI 生成证明的 PR 带 `ai-proof` 标签。
+12. 门的成本与证据纪律：完整门只在已评审、下一个要合并的 head 上以 fresh 方式分片运行，经 `formal merge` 合并出结论；0.1 不设结果库，也不复用结论（结果库、影子比对与复用读取在目标全集 0.2「证明门的预算、复用与进展登记」）；每个目标登记时间预算，每条工具命令有时限，超出即失败；运行目录、CI 制品与缓存都有上限与保留期，数值见 [门的运行与成本](#门的运行与成本)；完整门次数按“完整门的计数”计。
+13. 证明的机械限权与校验阶梯：证明 PR 不改规格、公开陈述（比较陈述哈希）、`externals/`、公理与 Rust 源码；公理白名单、`leanchecker`（模式见 [证明的校验阶梯](#证明的校验阶梯)）、comparator 与 `formal guard` 是 required 硬门；`native_decide`、`decide +native`、`bv_decide` 默认禁止，使用时须登记为可信基项；含 AI 生成证明的 PR 带 `ai-proof` 标签。
 
 ## 依赖
 
 任务表的"验收依赖"列只列真实前置的完整 ID；开工前这些依赖必须全部 COMPLETE（TS-06）。引用整个里程碑表示其全部任务完成，引用具体任务只需要该切片。取消的编号不作依赖。阶段计划的"推进队列"是唯一的排序来源（TS-17），每一项的验收依赖都已 COMPLETE 或排在它前面；调整顺序、插入或删除条目是计划变更，同一 PR 更新状态页的"下一步"。
 
-工程基座（CI、QEMU 运行器、HIL、收据规则）与证明工程（工具搬运、CI 形式化作业、覆盖棘轮）在推进队列中排在实现任务之前。实现任务执行时发现依赖列之外的前置（例如所需的运行器尚未交付），按 TS-07 第 4 项停止上报，不在当前任务里补建。
+工程基座（CI、QEMU 运行器、HIL、收据规则）与证明工程（最小证明流水线、CI 形式化作业、覆盖棘轮）在推进队列中排在实现任务之前。实现任务执行时发现依赖列之外的前置（例如所需的运行器尚未交付），按 TS-07 第 4 项停止上报，不在当前任务里补建。
 
 ## 目标全集与里程碑实例化
 
@@ -151,7 +151,7 @@
 
 ## 形式化验证的组织
 
-形式化验证的规格、证明、模型与文档组织参照 casxi-cas（[CAS 形式化验证契约](../docs/architecture/cas-formal-verification.md)）；krepi 的补充与偏离记在 ADR-0018：
+形式化验证的规格、证明、模型与文档组织参照 casxi-cas（[CAS 形式化验证契约](../docs/architecture/cas-formal-verification.md)）；krepi 的补充与偏离记在 ADR-0018 与 ADR-0023：
 
 | 位置（krepi 仓库） | 内容 |
 | --- | --- |
@@ -160,13 +160,13 @@
 | `docs/features/<area>/<feature>.md` | 带元数据块的功能文档 |
 | `docs/formal-verification.md` | 布局、工具、命令、收据、宿主与可信边界 |
 | `verification/toolchain.json`、`verification/tooling/` | 固定工具版本（linux-aarch64 与 darwin-arm64 两份清单，同一组精确版本）与经审查的工具补丁 |
-| `verification/` 下的 Lake 工程 | `Krepi/Spec`（可执行状态机）、`Krepi/SpecProperties`（声明式性质）、`Krepi/SpecTests`（规格测试定理与向量重放）、`Krepi/Proofs`、`Krepi/Models`、`Krepi/Qualification` |
+| `verification/` 下的 Lake 工程 | `Krepi/Spec`（可执行状态机）、`Krepi/SpecProperties`（声明式性质）、`Krepi/SpecTests`（规格测试定理与向量重放）、`Krepi/Proofs`、`Krepi/Models`、`Krepi/Qualification`；陈述与证明的文件划分见下文 Lean 布局一条 |
 | `verification/externals/<Module>/` | 经审查的外部声明 |
 | `verification/targets.json`、`models.json`、`legacy.json`、`open.json`、`statements.json`、`axioms.json`、`tcb.json` | 证明目标与模型；`legacy.json` 按设计为空；`open.json` 登记未证生产函数及其承接者，`unsafe` 条目另写“是否读写已验证状态”；`statements.json` 登记公开陈述的哈希；`axioms.json` 登记 Aeneas 库公理；`tcb.json` 是分类冻结的可信基清单 |
 | `verification/vectors/`、`verification/mutants/`、`verification/drt/` | 冻结的 legacy 测试向量与对照结果、源码变异的存活分类、差分随机测试的最小化语料 |
 | `verification/qualification/` | 工具资格用例 |
-| 封存运行镜像 | 托管 runner 上构建、只从 main 发布到 ghcr.io 的运行时镜像（Lean、带 Mathlib 的 Aeneas 后端、Charon 的 Rust nightly、`lean4checker` 与 comparator），按摘要固定在清单中 |
-| `cargo xtask formal …` | 工具准备、资格回归、证明门、注册表检查、影响分析、计划与收据，以及守卫（`formal guard`）、向量对照（`formal vectors`）、收据比较（`formal compare`）与分片合并（`formal merge`） |
+| 封存运行镜像 | 托管 runner 上构建、只从 main 发布到 ghcr.io 的运行时镜像（Lean 工具链，自带 `leanchecker`、`lake comparator` 与外部 checker；带 Mathlib 的 Aeneas 后端；Charon 的 Rust nightly；bubblewrap），按摘要固定在清单中 |
+| `cargo xtask formal …` | 资格回归、证明门、注册表检查、范围守卫（`formal guard`）与影响分析（`formal impact`）、收据，以及向量对照（`formal vectors`）、源码变异（`formal mutants`）与分片合并（`formal merge`）；按需求清单渐进实现（[ADR-0023](../docs/decisions/0023-krepi-proof-gate.md)） |
 
 - **需求、契约与规格先行**：有证明任务的组件，契约行先入库，规格行由契约行已入库的 `requirements.md` 与 `contract.md` 写出 Lean 规格（`specification.md`），不由实现或生成定义反推；首个实现行依赖规格行，精化行在实现行之后。规格行先交付抽象状态机、不变量清单（每条写建立者、保持者、消费者）与不变量保持定理，然后才做逐入口精化；精化定理以这些不变量为前提，经表示关系连接。
 - **规格的形态**：
@@ -175,11 +175,11 @@
   - 规格测试：每条需求一条规格必须接受的正例定理与一条必须拒绝的反例定理；0.1 每个目标做 1–2 个人工规格变异，变异工具在目标全集 0.2「证明：规格测试与变异工具」；
   - 共享对象写成“持有令牌才能执行的事务”，0.1 单核时令牌由唯一的执行者平凡提供；
   - 差分随机测试只在对象表试点（`krepi/0.1/V02/T02`），是否推广由目标全集 0.2「差分随机测试推广决定」决定。
-- **Lean 布局**：按 Lean module system 组织，每个规格与每个目标一个 module；公开部分只放定义与定理陈述，证明体 private；`#print axioms` 在导入它们的非 module 审计文件中运行。
+- **Lean 布局**：按 Lean module system 组织，证明体 private。**陈述侧**是决定陈述含义的全部手写输入：规格定义、性质与规格测试的陈述、精化与组合定理的陈述、表示关系与不变量，以及 `externals/`、`axioms.json` 与 Lake 工程文件；陈述侧不依赖证明。**陈述哈希**是陈述侧的哈希，记在 `statements.json`；陈述与证明的文件划分与哈希的算法由 `krepi/0.1/V00/T00` D4 按 ADR-0023 决策 3 选定，写入 krepi `docs/formal-verification.md`。根模块由 xtask 生成，导入每个工程内模块；`#print axioms` 在导入根模块的非 module 审计文件中运行。
 - **同源输入**：证明对象是 krepi 的生产源码经 Charon 和 Aeneas 生成的定义；不手写镜像实现，不手改生成物。
 - **负例与收据**：每个入口有使定理失败的源码变异；全入口源码变异的存活者归入缺引理、无任何定理、语义等价三类，“无任何定理”的提取函数计入覆盖棘轮。源码、规格、工具或依赖变化后取得绑定当前输入的新收据。
 - **范围诚实**：新增的内核入口在同一阶段有 V 任务；本阶段不能证明的入口与汇编、`unsafe`、MMIO 站点登记为 OPEN，写明承接的 V 任务或目标全集条目加阶段，不晚于下一阶段，不设延期清单。每个阶段的声明写明已验证的特权入口、分类冻结的可信基与 OPEN 义务，并统计 OPEN 的比例，另逐组件写明 [验证等级](#验证分级)；不用“内核已验证”一类说法。工具缺口不转为可信项。
-- **与 CAS 共用工具**：工具与资格用例从 casxi-cas 整体搬运（`krepi/0.1/V00/T00` 冻结搬运来源的提交），资格用例与结论两边对照（DR40）。krepi 单独升级到 Lean ≥4.32.2 与配套的 Aeneas、Charon 与 Rust nightly，casxi-cas 仍固定 Lean 4.31.0；版本不同是对 DR40 的偏离，记入 ADR-0018，何时恢复一致待 OD-K10。版本不同期间，casxi-cas 合并改变门语义的工具修改时，按触发检查第 8 行只比较门语义，在当前阶段的证明工程里程碑（0.1 为 `krepi/0.1/V00`）新建 S 级移植行，或登记为偏离。证明对象、目标登记与收据分别保存在各自仓库。
+- **工具来源**：门按需求清单在 krepi 中实现（[ADR-0023](../docs/decisions/0023-krepi-proof-gate.md)）；CAS 项目（casxi-cas，冻结于 `f2d2fba`）的代码只作参考，其中由事故得来的检查是需求清单的核对项，读懂后照抄的函数在移植记录中逐项写明来源与测试（`krepi/0.1/V00/T00` 冻结来源提交）。资格用例取 CAS 项目中外部项不涉及 num-* 的 103 例的翻译结论与 3 个通用写法的证明（ADR-0023 决策 2）。证明对象、目标登记与收据分别保存在各自仓库。
 - **旧证明不迁移**：旧树的证明只说明旧树代码；搬进 krepi 的模块对照 krepi 组件契约重新证明。
 
 ### 验证分级
@@ -202,7 +202,7 @@
   - SDK、移植与工具：A0–A1。
 - **承接。** EL0 可信基与上述两类协议的 A2 由目标全集 0.3「EL0 可信基可执行规格」交付；0.3 之后新增的可信基组件在其实例化的阶段按同一规则定级。0.1 不为分级新增 V 任务。
 - **升级。** 从 A2 升到 A3 只对“纯核心”：不用内部可变性、不用 `unsafe`、不依赖 std 的状态机或计算。组件按“纯核心加外壳”编写。
-- **审查。** A2 的规格由一名未参与编写的审查者从需求出发审查，负责人抽查，先审性质层。A2 的规格 PR 仍是陈述 PR：带 `spec` 标签并链接 A2 审查记录，`formal guard` 照常比对陈述哈希，只是不适用陈述 PR 的两名审查者、复核者与负责人逐个批准。A3 与 A4 沿用 [陈述 PR 与证明 PR](#任务行与执行) 的规则。A2 的审查强度在 `v0.1.0-dev.2` 复核。
+- **审查。** A2 的规格由一名未参与编写的审查者从需求出发审查，负责人抽查，先审性质层。A2 的规格 PR 仍是陈述 PR：带 `spec` 标签，PR 描述写 A2 审查记录的编号，`formal guard` 照常比对陈述哈希，只是不适用陈述 PR 的两名审查者、复核者与负责人逐个批准。A3 与 A4 沿用 [陈述 PR 与证明 PR](#任务行与执行) 的规则。A2 的审查强度在 `v0.1.0-dev.2` 复核。
 - **声明。** 阶段声明逐组件写明等级（0.1 为 `krepi/0.1/V00/T04` D4）；EL0 可信基组件当期未达 A2 的，写明当前等级与承接条目。
 
 ### 门的运行与成本
@@ -211,21 +211,21 @@
 
 | 项 | 规则与默认数值 | 交付任务 |
 | --- | --- | --- |
-| 分层 | PR 每次推送跑阻塞的快速作业：`formal check`（含覆盖棘轮）、`formal guard`、`formal vectors` 与 `formal plan`，与非形式化快速线一起不超过 20 min。受影响目标的 `--target` 运行放在单独的 SCOPED 矩阵作业中，不作合并证据。完整门只在已评审、下一个要合并的 head 上以 fresh 方式分片运行，经 `formal merge` 合并；PR 不改动 [门输入](#仓库内部布局与拆仓触发) 时机械判定为不受影响，跳过完整门，这一判定不读结果库；main 每周定时跑一次 fresh 完整运行，阶段关闭的运行同样是 fresh 完整运行 | `krepi/0.1/F00/T06`、`krepi/0.1/V00/T05`、`krepi/0.1/V00/T07` |
-| 时限与预算 | 每条命令：Lake 7,200 s、`lake env lean` 1,800 s、Charon 1,800 s、Aeneas 3,600 s，超时判 TOOL_FAILURE。每个目标登记时间预算，默认 1,800 s（W=1），登记时变异 ≤30 个，超出判 BUDGET。完整门的墙钟上限为 3,600 s，分片上限等于它减去资格作业与合并的时间；合成墙钟（最慢分片、资格作业与合并之和）超过 2,880 s（上限的 80%）时按触发检查第 9 行新建 S 级行 | `krepi/0.1/V00/T06`、`krepi/0.1/V00/T07` |
-| 工作进程与副本 | 工作进程默认 W=2；每个工作进程的后端副本与每个变异 stage 在 Linux 上用 overlayfs 副本，下层为只读的封存后端 | `krepi/0.1/V00/T06`、`krepi/0.1/V00/T07` |
-| 复用与结果库 | 复用读取关闭：没有标记时 `--reuse` 报错，没有任何命令创建标记。结果库只作只写影子比对，只有 CI 的 fresh 运行发布；会话只以只读方式运行 `formal plan`。上限 2 GiB，在每次运行结束时执行；条目 7 天，8 天后回收，日志 366 天。经 Actions 缓存跨运行持久化，只由 main 上给出完整门结论的作业保存，PR 只恢复。开启复用读取在目标全集 0.2「证明门的预算、复用与进展登记」，须 ADR、影子期证据与负责人认可 | `krepi/0.1/V00/T06` |
-| 存储与磁盘 | 每个分片写出收据后把通过的结果裁剪为证据子集；可用磁盘小于 1.5 倍实测峰值时拒绝启动，记 NOT RUN。Mac 本地运行：通过的立即裁剪，失败的保留 3 天，运行目录 14 天后删除 | `krepi/0.1/V00/T07` |
-| 制品与缓存 | 制品只含收据、摘要与压缩日志，保留期 PR 30 天、main 90 天；关闭收据与其绑定的镜像以 release asset 长期保存，附 SHA-256，含 CAS 的镜像按 OD-K09 处理。cargo 缓存以锁文件加工具链为键，CI 工具以清单摘要为键，与结果库合计不超过 10 GB；镜像与缓存只从 main 发布或保存，PR 作业只恢复 | `krepi/0.1/F00/T06` |
+| 分层 | PR 每次推送跑阻塞的快速作业：`formal check`（含覆盖棘轮）、`formal guard`、`formal vectors` 与 `formal impact --base`，与非形式化快速线一起不超过 20 min。受影响目标的 `--target` 运行放在单独的 SCOPED 矩阵作业中，不作合并证据。完整门只在已评审、下一个要合并的 head 上以 fresh 方式分片运行，经 `formal merge` 合并；PR 不改动 [门输入](#仓库内部布局与拆仓触发) 时机械判定为不受影响，跳过完整门，这一判定不读结果库；main 每周定时跑一次 fresh 完整运行，阶段关闭的运行同样是 fresh 完整运行 | `krepi/0.1/F00/T06`、`krepi/0.1/V00/T05`、`krepi/0.1/V00/T07` |
+| 时限与预算 | 每条命令的时限取上限（Lake 7,200 s、`lake env lean` 1,800 s、Charon 1,800 s、Aeneas 3,600 s）与所在单元剩余预算中较小的，超时判 TOOL_FAILURE 或 BUDGET。每个目标登记时间预算，默认 1,800 s（W=1），登记时变异 ≤30 个，超出判 BUDGET。完整门的墙钟上限为 3,600 s，分片上限等于它减去合并的时间；资格作业与分片并行，合成墙钟取最慢分片与资格作业中较长者，加合并，超过 2,880 s（上限的 80%）时按触发检查第 9 行新建 S 级行 | `krepi/0.1/V00/T00`、`krepi/0.1/V00/T06`、`krepi/0.1/V00/T07` |
+| 工作进程与副本 | 每个目标与每个变异在运行目录的新 stage 中构建，镜像中的后端只读；工作进程默认 W=1。W=2、种子与两段流水等效率机制只在托管 runner 的实测超出界限时加入（`krepi/0.1/V00/T07` D6） | `krepi/0.1/V00/T00`、`krepi/0.1/V00/T07` |
+| 复用与结果库 | 0.1 不设结果库，`formal run` 不提供 `--reuse`；fresh 运行是在清单固定的镜像中从干净检出跑完的完整运行（`krepi/0.1/V00/T05` D5）。结果库、键、影子比对、`formal compare` 与开启复用读取在目标全集 0.2「证明门的预算、复用与进展登记」，须 ADR、影子期证据与负责人认可 | `krepi/0.1/V00/T05` |
+| 存储与磁盘 | 每个目标的 cargo 目录与资格用例的提取目录用完即删；运行目录在运行结束后删除，`--keep` 时保留，供本地迭代；可用磁盘小于 1.5 倍实测峰值时拒绝启动，记 NOT RUN | `krepi/0.1/V00/T07` |
+| 制品与缓存 | 制品只含收据、摘要与压缩日志，保留期 PR 30 天、main 90 天；关闭收据与其绑定的镜像以 release asset 长期保存，附 SHA-256，含 CAS 的镜像按 OD-K09 处理。cargo 缓存以锁文件加工具链为键，CI 工具以清单摘要为键，合计不超过 10 GB；镜像与缓存只从 main 发布或保存，PR 作业只恢复 | `krepi/0.1/F00/T06` |
 | 用量 | 每次运行记录作业分钟数；月度汇总列出标准与更大 runner 的分钟数、制品加 Packages 相对 50 GB 的用量、各仓库缓存相对 10 GB 的用量，超过开工记录写定的阈值时登记发现 | `krepi/0.1/F00/T06` |
-| 心跳遥测 | 收据记录每个目标的墙钟与每个声明的心跳数，PR 摘要显示心跳增量；新增调高 `maxHeartbeats` 而没有审查记录时 `formal guard` 失败。心跳阈值与超阈拒绝在目标全集 0.2「证明门的预算、复用与进展登记」 | `krepi/0.1/V00/T00` |
+| 心跳遥测 | 收据记录每个目标的墙钟与每个声明的心跳数；新增调高 `maxHeartbeats` 而没有审查编号时 `formal guard` 失败。PR 摘要的心跳增量、心跳阈值与超阈拒绝在目标全集 0.2「证明门的预算、复用与进展登记」 | `krepi/0.1/V00/T00` |
 | 宿主 | 证据宿主是托管 linux-aarch64 runner 上的封存运行镜像；darwin-arm64 只用于本地迭代（DR39）。第二个合格宿主在目标全集 0.2「证明门的预算、复用与进展登记」 | `krepi/0.1/V00/T00`、`krepi/0.1/V00/T07` |
 
 ### 证明的校验阶梯
 
-- **工具版本**：Lean ≥4.32.2。v4.32.2 于 2026-07-28 发布，修复 kernel soundness 问题 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用。Aeneas 取 `backends/lean/lean-toolchain` 与所选 Lean 一致的提交，从源码构建；Charon 与 Rust nightly 取该 Aeneas 提交钉住的版本（`krepi/0.1/V00/T00` D1）。
-- **每次门运行**：`lean4checker --fresh` 检查 krepi 的 Lean 模块，版本写入收据；公理白名单为 `propext`、`Classical.choice`、`Quot.sound`，加 `verification/axioms.json` 逐条登记的 Aeneas 库公理，其他公理与 `sorryAx` 使门失败（计划态陈述除外：它们不进公理白名单报告与 comparator 挑战，只由 `formal guard` 比对哈希，`krepi/0.1/V00/T00` D4）；`native_decide`、`decide +native`、`bv_decide` 出现即失败，除非在 `verification/tcb.json` 登记为可信基项。
-- **合并前的硬门**：公理白名单报告、`lean4checker --fresh`、comparator（挑战文件由 `statements.json` 中已证的陈述生成，`permitted_axioms` 等于白名单）与 `formal guard`，与分片门结论一起列为 required 检查（`krepi/0.1/V00/T05`）。
+- **工具版本**：Lean v4.35.0（下限 ≥4.32.2 不变；Aeneas 的 `lean-toolchain` 没有指向过 4.32.x–4.34.x），加开工当日 Aeneas 主线的提交。v4.32.2 于 2026-07-28 发布，修复 kernel soundness 问题 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用。Aeneas 取 `backends/lean/lean-toolchain` 与所选 Lean 一致的提交，从源码构建；Charon 与 Rust nightly 取该 Aeneas 提交钉住的版本（`krepi/0.1/V00/T00` D1）。
+- **每次门运行**：`leanchecker` 检查 krepi Lake 工程自己的全部模块（合并 head 与每周运行的模式按 [ADR-0023](../docs/decisions/0023-krepi-proof-gate.md) 决策 4），版本写入收据；公理白名单对 krepi 自写模块的全部公开定理运行，为 `propext`、`Classical.choice`、`Quot.sound`，加 `verification/axioms.json` 逐条登记的 Aeneas 库公理，目标定理另许本目标登记为 `unconstrained` 或 `opaque` 的生成声明，其他公理与 `sorryAx` 使门失败（计划态陈述除外：它们不进公理白名单报告与 comparator 挑战，只由 `formal guard` 比对哈希，`krepi/0.1/V00/T00` D4）；`native_decide`、`decide +native`、`bv_decide` 出现即失败，除非在 `verification/tcb.json` 登记为可信基项。
+- **合并前的硬门**：公理白名单报告、`leanchecker`、comparator（`lake comparator`：挑战取已证的陈述，布局见 [Lean 布局](#形式化验证的组织) 一条，`permitted_axioms` 等于白名单）与 `formal guard`，与分片门结论一起列为 required 检查（`krepi/0.1/V00/T05`）。
 - **阶段声明之前**：在 `krepi/0.1/V00/T04` 的待合并 head 上，用 comparator 加一个支持所固定 Lean 版本的最新外部 checker（开工记录在 nanoda、lean4lean 等中选定）复查声明的目标集一次，当日核对 Lean、Aeneas、Charon 的安全公告。
 - **安全公告**：Lean、Aeneas 或 Charon 发布安全公告或 kernel soundness 修复时，按触发检查第 11 行核对所固定的版本，受影响时在当前阶段的证明工程里程碑（0.1 为 `krepi/0.1/V00`）新建 S 级升级行。
 - **工具链金丝雀**：非 required 的每周作业用 Aeneas 的主线提交、其 `backends/lean/lean-toolchain` 指定的 Lean，以及该提交钉住的 Charon 与 Rust nightly 跑一次门，只记录破坏，不阻断合并；正式升级按触发检查第 1 行另立任务，按 krepi `docs/formal-upgrade.md` 的升级手册修复证明并记录修复成本（`krepi/0.1/V00/T09`）。
@@ -233,9 +233,9 @@
 ### AI agent 参与证明
 
 - **分工**：定理陈述、规格、公理选择、循环不变量与抽象设计由人负责，或经负责人审定；agent 负责证明修复与结构性引理。
-- **机械限权**：`cargo xtask formal guard` 在证明 PR 改动规格模块公开部分的哈希（`verification/statements.json`）、`externals/`、公理声明或 Rust 源码（`src/`，读法见 [仓库内部布局与拆仓触发](#仓库内部布局与拆仓触发)）时失败；陈述哈希的变化只允许出现在带 `spec` 标签、链接 casxi-build 审查记录与负责人批准的陈述 PR 中，只做到 A2 的组件改为链接 A2 审查记录，负责人抽查（[验证分级](#验证分级)）（护栏 13）。
+- **机械限权**：`cargo xtask formal guard` 在证明 PR 改动陈述侧（陈述哈希记在 `verification/statements.json`，定义见 [Lean 布局](#形式化验证的组织) 一条）、`externals/`、公理声明或 Rust 源码（`src/`，读法见 [仓库内部布局与拆仓触发](#仓库内部布局与拆仓触发)）时失败；陈述哈希的变化只允许出现在带 `spec` 标签、PR 描述写有审查记录与负责人批准的编号及所批准的陈述哈希的陈述 PR 中（编号与本仓库记录的对应只记在本仓库），只做到 A2 的组件写 A2 审查记录的编号，负责人抽查（[验证分级](#验证分级)）（护栏 13）。
 - **检查点**：规格行、精化行与组合行的第一个 PR 只交付规格或定理陈述骨架，陈述审查通过之后才开始证明；证明 PR 只能针对 `statements.json` 中已登记的陈述。
-- **作者分离**：规格作者与证明作者是不同的 agent 会话，会话编号写入 PR 描述（`krepi/0.1/V00/T09` D6 在 krepi 的 PR 模板中加入对应字段）；审查者先审性质层与规格测试定理，再审状态机，审查清单含活性与终止条目，审查者核对正例、拒绝行为与反例，不只读定理名。
+- **作者分离**：规格作者与证明作者是不同的 agent 会话，作者以不透明编号写入 PR 描述（编号与会话的对应只记在本仓库；`krepi/0.1/V00/T09` D6 在 krepi 的 PR 模板中加入对应字段）；审查者先审性质层与规格测试定理，再审状态机，审查清单含活性与终止条目，审查者核对正例、拒绝行为与反例，不只读定理名。
 - **标签**：含 AI 生成证明的 PR 带 `ai-proof` 标签，收据记录该标签。
 - **规划说明**：LLM 证明能力的公开数字只作预期参照，不作预算依据；V 侧预算以 `krepi/0.1/V02/T03` 的实测校准。
 
@@ -243,7 +243,7 @@
 
 - **kalyx（`casxi-lab/kalyx`，κάλυξ，CAS 库）**：先建骨架，随三个仓库一起公开。CAS 代码与完整 git 历史仍在 `erthoaers/casxi-cas`，在 CAS 当前阶段（cas/0.5）关闭或负责人另行决定时整体迁入 kalyx，迁入后 casxi-cas 冻结（时点见 OD-K06）；迁入 kalyx 会以 MIT 公开 CAS 的完整历史。迁移前 CAS 的编号（cas/0.5/…）与 [CAS 交付计划](cas.md) 不变。`krepi/0.1/F04/T07` 按 [submodule 规则](../docs/governance/submodules.md) 锁定 CAS 的精确提交，`krepi/0.1/F06/T01` 沿用这一提交，让 CAS 作为普通 EL0 程序在 krepi 上运行。
 - **CAS 的公开路径**：锁定的 CAS 源码与含 CAS 的 R03 镜像怎样进入公开 CI 与 release asset，待 OD-K09（casxi-cas 以 MIT 公开，或提前迁入 kalyx）。决定之前，`krepi/0.1/F04/T07` 与 `krepi/0.1/F06/T01` 在取得 CAS 源码一步停止，须在 `krepi/0.1/F04/T07` 开工之前决定。本计划不公开 CAS 的任何部分。
-- **形式化工具**：casxi-cas 来源的形式化工具在 krepi 中以 MIT 发布（ADR-0018，负责人已批准）。工具版本与 casxi-cas 暂时不同（DR40 偏离，OD-K10），见 [形式化验证的组织](#形式化验证的组织)。
+- **形式化工具**：krepi 的门按需求清单在 krepi 中实现，照抄的 CAS 项目函数以 MIT 发布（ADR-0018 的批准覆盖这部分）；kalyx 取用 krepi 的工具，方式待 OD-C01。
 - **kosmo（`casxi-lab/kosmo`，κόσμος，UI 与外壳）**：与 krepi 同时初始化，随三个仓库一起公开。R04 的交互闭环使用 kosmo，krepi 侧的落点在目标全集 0.2「R04 交互闭环」。
 - **跨项目阶段**：[路线图](roadmap.md) 的 R01 在 0.1 收尾，R03 在 0.1 交付 System 侧收据，R04 在 0.2，R05 与 R06 在 0.3；0.4、0.5 的开放平台没有对应的 R 阶段。
 - **只登记、不建仓的产品名**：整机与总品牌 casξ；绘图 kamp（casxi-plot）；形式化工作台 krino（casxi-proof）；动态几何 kyklo（仓库未定）。casxi-hardware、casxi-mechanical 的建仓时间随 R04、R05 器件选型决定（OD-K03）。HIL 私有库 `casxi-lab/krepi-hil` 不是产品仓库，在 `krepi/0.1/F00/T04` 开工时建立。
