@@ -18,7 +18,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.1/F00/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选，尚无批次；批 1 为三份文档、根包骨架与 `PORTING.md`；krepi 的 KD-27 不在任务行内；见 [开工记录](../history/kalyx/2026-11-06-f00-t00-start.md) |
+| kalyx/0.1/F00/T00 | IN PROGRESS | NOT RUN | 批 1 已合入（kalyx #5），勾选 D1、D6；批 2 → D2–D5（xtask 根包步骤、guard、放行表）；PR 用 1/3；[开工](../history/kalyx/2026-11-06-f00-t00-start.md)、[批 1](../history/kalyx/2026-11-06-f00-t00-batch1.md) |
 | kalyx/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 3 位 |
 | kalyx/0.1/F01/T00 | PLANNED | NOT RUN | 队列第 2 位；决策任务 |
 | kalyx/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 4 位 |
@@ -45,7 +45,7 @@ R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/k
 
 按 [推进队列](../../plans/kalyx-0.1.md#推进队列) 投影（TS-17）；标签 `v0.1.0` 之前只开 1 条线，取活动位中位次最靠前的条目。
 
-1. `kalyx/0.1/F00/T00`（活动，已开工）：批 1 → D1、D4、D6；预算 M，≤3 PR，用 0 个。
+1. `kalyx/0.1/F00/T00`（活动，已开工）：批 2 → D2、D3、D4、D5；预算 M，≤3 PR，用 1 个。
 2. `kalyx/0.1/F01/T00`（`kalyx/0.1/F00/T00` 关闭后可执行）：决策任务，ADR 与 kalyx 接口约定；预算 M，≤2 PR，用 0 个。
 3. `kalyx/0.1/F00/T01`（`kalyx/0.1/F01/T00` 关闭后可执行）：R02 答案向量 58 条；预算 S，1 PR，用 0 个。
 4. `kalyx/0.1/F01/T01`（`kalyx/0.1/F01/T00` 关闭后可执行）：错误与结果状态；预算 S，1 PR，用 0 个。
