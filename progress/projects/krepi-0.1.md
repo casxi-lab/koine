@@ -83,7 +83,7 @@
 | krepi/0.1/F05/T02 | PLANNED | NOT RUN | 队列第 74 位；Pi 5 判据经 HIL |
 | krepi/0.1/F06/T00 | PLANNED | NOT RUN | 队列第 77 位 |
 | krepi/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 78 位；锁定 kalyx `v0.3.0`（KD-33 取 (b)），开工时尚无该标签即停在 D1 |
-| krepi/0.1/V00/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选，尚无批次；批 1 为工具链清单、移植的补丁与镜像配方；见 [开工记录](../history/krepi/2026-11-05-v00-t00-start.md) |
+| krepi/0.1/V00/T00 | IN PROGRESS | NOT RUN | 批 1 已合并（krepi #10，`cc61130`），镜像已发布；推进 D1、D5，冻结句 9/93；下一批为进程、结果分类、收据与运行框架；见 [开工记录](../history/krepi/2026-11-05-v00-t00-start.md)、[批 1 记录](../history/krepi/2026-11-06-v00-t00-batch1.md) |
 | krepi/0.1/V00/T04 | PLANNED | NOT RUN | 队列第 80 位 |
 | krepi/0.1/V00/T05 | PLANNED | NOT RUN | 队列第 23 位 |
 | krepi/0.1/V00/T06 | PLANNED | NOT RUN | 队列第 20 位 |
@@ -135,7 +135,7 @@
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
 1. `krepi/0.1/F00/T03`（活动，进行中）：批 3 为 receipt、qemu 其余部分（含 `from_tty` 与 `board_serial` 两组）、`cargo xtask qemu`、测试 ELF 与收据格式（推进 D1–D5）；预算 M，≤4 PR，用 2 个。
-2. `krepi/0.1/V00/T00`（活动，进行中）：批 1 为工具链清单两栏、移植的 Aeneas 补丁、镜像配方与只由 main 的 push 触发的发布 workflow（推进 D1、D5）；预算 L，≤8 PR，用 0 个；完整门 ≤2 次，用 0 次。
+2. `krepi/0.1/V00/T00`（活动，进行中）：批 2 为 `process.rs`、`outcome.rs`、`receipt.rs`、`paths.rs` 与 `run.rs` 的框架（G-07–G-11、G-13，推进 D2）；预算 L，≤8 PR，用 1 个；完整门 ≤2 次，用 0 次。
 3. `krepi/0.1/F01/T02`（活动，未开工）：先写开工记录，本批为比较提案（进程模型、POSIX 架构与基线选型）；涉及 OD-K04。
 4. `krepi/0.1/V00/T09`（`krepi/0.1/V00/T00` 关闭后可执行）：覆盖棘轮、向量对照、子集规则检查与金丝雀。
 5. `krepi/0.1/F00/T06`（`krepi/0.1/F00/T03` 关闭后可执行）：CI 运行策略。
