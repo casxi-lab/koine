@@ -20,7 +20,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.1/F00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #5、#6，main `182fa26`，CI 42209986503；PR 用 2/3；[开工](../history/kalyx/2026-11-06-f00-t00-start.md)、[批 1](../history/kalyx/2026-11-06-f00-t00-batch1.md)、[批 2](../history/kalyx/2026-11-06-f00-t00-batch2.md) |
 | kalyx/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 3 位 |
-| kalyx/0.1/F01/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D4 均未勾选；批 1 为 ADR 与候选表，待负责人逐项选定；见 [开工记录](../history/kalyx/2026-11-06-f01-t00-start.md) |
+| kalyx/0.1/F01/T00 | IN PROGRESS | NOT RUN | 批 1：[ADR-0025](../../docs/decisions/0025-kalyx-foundation-interfaces.md) 草案，负责人已选 ① A、② A、③ B、④ C，待审阅合并；D1–D4 未勾选；[开工记录](../history/kalyx/2026-11-06-f01-t00-start.md) |
 | kalyx/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 4 位 |
 | kalyx/0.1/F01/T02 | PLANNED | NOT RUN | 队列第 5 位 |
 | kalyx/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 6 位 |
