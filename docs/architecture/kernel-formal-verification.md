@@ -30,7 +30,7 @@
 | --- | --- | --- |
 | KFV-01 目标契约 | 源码入口、抽象状态、不变量与性质清单、输入/配置、公开定理、归属模块、前提、TCB、排除项和相关集成测试 | 只有工具名、定理数量或覆盖率百分比，没有精确声明 |
 | KFV-02 同源验证输入 | 固定工具/依赖、生产调用连接、实际类型/函数体及哈希；Charon 的 LLBC、Aeneas 生成定义与原始生产输入对应 | 手写镜像实现、未匹配提取根、未审查执行语义改写、生成代码手工修改、未解释的 opaque/builtin/external_body |
-| KFV-03 证明检查 | 实际重新生成输入、干净的自有证明重建（每次门运行都是 fresh，结果库只写不读）、全量义务审计、源稳定性和有意义变异负例；通过 [校验阶梯](#证明的校验阶梯)，审计所有公开定理及传递公理依赖，检查前置条件与语义假设 | `sorry`、隐藏假设或前置条件缩域、白名单外的公理、未登记的 `native_decide` 类使用、`lean4checker` 或 comparator 失败、取用先前运行的结果、只抽取成功、旧生成物、工具失败冒充有效反例 |
+| KFV-03 证明检查 | 实际重新生成输入、干净的自有证明重建（每次门运行都是 fresh，0.1 不设结果库）、全量义务审计、源稳定性和有意义变异负例；通过 [校验阶梯](#证明的校验阶梯)，审计所有公开定理及传递公理依赖，检查前置条件与语义假设 | `sorry`、隐藏假设或前置条件缩域、白名单外的公理、未登记的 `native_decide` 类使用、`leanchecker` 或 comparator 失败、取用先前运行的结果、只抽取成功、旧生成物、工具失败冒充有效反例 |
 | KFV-04 组合闭包 | 真实初始化、身份/权限、成功与失败 frame、生命周期、引用/计数、调用前提与环境动作 | 忽略 wrapper、`unwrap/expect/debug_assert` 前提、外部动作破坏不变量 |
 | KFV-05 并发与架构 | 实际共享适配、弱内存/IRQ 条件、唯一执行与总预算、停止/失效/排空协议 | 把本核关 IRQ 当 SMP 锁、布尔确认桩、未接入次核的协议证明冒充多核 |
 | KFV-06 制品与声明 | 特定配置的证明/源码/工具/二进制身份关联、可复现收据、剩余边界与拒绝策略；提取配置（三元组、features、`cfg`）与发布 profile 逐项对照（`krepi/0.1/F04/T04` D2） | 提取主机目标等同裸机目标、提取配置与发布 profile 不一致、文档检查代替证明、改变配置后复用旧 PASS |
@@ -42,15 +42,15 @@ KFV 编号仅为技术验收门，不承担工作状态。形式化任务在每�
 Lean 的检查分级执行，每一级覆盖上一级发现不了的问题：
 
 1. `lake build`：生成定义与证明以“警告即错误”通过类型检查。它发现不了依赖中的 `sorry` 与自定义公理。
-2. 公理白名单：每个规格与目标是一个 Lean module，公开部分只放定义（`@[expose]`）与定理陈述，证明体 private。`#print axioms` 在 module 文件内不可用，所以在导入它们的非 module 审计文件中运行。只允许 `propext`、`Classical.choice`、`Quot.sound`，以及 `verification/axioms.json` 逐条登记（写来源与理由）的 Aeneas 库公理；其他公理与 `sorryAx` 使门失败。计划态陈述（检查点已合入、证明尚未合入）不进这一报告，只由 `cargo xtask formal guard` 比对哈希；阶段关闭时计划态为 0。
-3. `lean4checker --fresh` 在 CI 中对全部 krepi 模块运行，版本写入收据；失败即门失败。
+2. 公理白名单：按 Lean module system 组织，证明体 private；陈述与证明的文件划分由 `krepi/0.1/V00/T00` D4 按 [ADR-0023](../decisions/0023-krepi-proof-gate.md) 决策 3 选定，见 krepi 交付计划的 [Lean 布局](../../plans/krepi.md#形式化验证的组织) 一条。`#print axioms` 在 module 文件内不可用，所以在导入根模块（由 xtask 生成，导入每个工程内模块）的非 module 审计文件中运行，对象是 krepi 自写模块的全部公开定理。只允许 `propext`、`Classical.choice`、`Quot.sound`，以及 `verification/axioms.json` 逐条登记（写来源与理由）的 Aeneas 库公理，目标定理另许本目标登记为 `unconstrained` 或 `opaque` 的生成声明；其他公理与 `sorryAx` 使门失败。计划态陈述（检查点已合入、证明尚未合入）不进这一报告，只由 `cargo xtask formal guard` 比对哈希；阶段关闭时计划态为 0。
+3. `leanchecker`（模式按 [ADR-0023](../decisions/0023-krepi-proof-gate.md) 决策 4）在 CI 中对全部 krepi 模块运行，版本写入收据；失败即门失败。
 4. `native_decide`、`decide +native`、`bv_decide` 默认禁止，除非在 `verification/tcb.json` 登记为可信基项；预期为 0。
-5. comparator：挑战文件由 `verification/statements.json` 中已证的陈述生成，`permitted_axioms` 等于白名单。它与公理报告、`lean4checker`、`cargo xtask formal guard` 一起是 required 硬门。
+5. comparator：挑战取已证的陈述，`permitted_axioms` 等于白名单。它与公理报告、`leanchecker`、`cargo xtask formal guard` 一起是 required 硬门。
 6. 阶段声明之前，在声明任务的待合并 head 上用 comparator 加一个最新版本的外部 checker 复查声明的目标集一次，同日核对 Lean、Aeneas、Charon 的安全公告。
 
-**工具版本**：krepi 固定 Lean 4.32.2 或更新版本。v4.32.2（2026-07-28）修复了 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用；此前的 4.32.1 修复了另一个 kernel 问题（#14484）。Aeneas 的 Lean 工程必须使用其 `backends/lean/lean-toolchain`，所以 krepi 同时换用与之一致的 Aeneas 提交，以及该提交钉住的 Charon 与 Rust nightly。casxi-cas 仍固定 Lean 4.31.0；两边工具版本不同是对 DR40 的偏离，记在 ADR-0018，恢复时点待 OD-K10。版本不同期间，资格用例与结论照常两边对照，[触发检查](../governance/proof-development.md#触发检查) 第 8 行只比较门语义；安全公告按第 11 行处理。
+**工具版本**：krepi 固定 Lean v4.35.0（下限 ≥4.32.2 不变；Aeneas 的 `lean-toolchain` 没有指向过 4.32.x–4.34.x），加开工当日 Aeneas 主线的提交。v4.32.2（2026-07-28）修复了 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用；此前的 4.32.1 修复了另一个 kernel 问题（#14484）。Aeneas 的 Lean 工程必须使用其 `backends/lean/lean-toolchain`，所以 krepi 同时换用与之一致的 Aeneas 提交，以及该提交钉住的 Charon 与 Rust nightly。casxi-cas 仍固定 Lean 4.31.0；两边工具版本不同是对 DR40 的偏离，记在 ADR-0018，恢复时点待 OD-K10。版本不同期间，资格用例与结论照常两边对照，[触发检查](../governance/proof-development.md#触发检查) 第 8 行只比较门语义；安全公告按第 11 行处理。
 
-**证明脆性**：从第一天起，收据记录每个目标的墙钟与每个声明的心跳数，PR 摘要显示心跳增量；新增调高 `maxHeartbeats` 须有审查记录。心跳阈值与超阈拒绝在目标全集 0.2「证明门的预算、复用与进展登记」。
+**证明脆性**：从第一天起，收据记录每个目标的墙钟与每个声明的心跳数；新增调高 `maxHeartbeats` 而没有审查编号时 `cargo xtask formal guard` 失败。PR 摘要的心跳增量、心跳阈值与超阈拒绝在目标全集 0.2「证明门的预算、复用与进展登记」。
 
 ## 实际代码的推进顺序
 
@@ -127,10 +127,10 @@ Aeneas 的顺序值语义不能自动承担 atomics、unsafe 和汇编证明。�
 
 ## 构建与变更纪律
 
-每个实际证明目标在 krepi 的 `verification/targets.json` 登记生产输入、proof 输入、提取根、公开义务和可信边界；未证明的生产函数登记在 `verification/open.json`，每项写明承接者（`legacy.json` 按设计为空）；影响路径用于提醒配套验证，不能当作已证明源码。完整门由 `cargo xtask formal run` 执行：CI 上按目标分片，以 premises 相连的目标放在同一分片，各分片引用同一次资格作业，由 `cargo xtask formal merge` 合并；只有提交与树、镜像摘要、runner 摘要和资格作业都一致，且目标并集等于注册表时，才给出完整门结论。分片与合并是对 casxi-cas 的偏离，经一次独立审查；每个分片都是 fresh 运行，所以分片门满足 KFV-03。`cargo xtask formal check` 只返回 metadata 结果；`--target` 运行记为 SCOPED，不是合并证据。工具不受支持和实际证明失败必须分开呈现。
+每个实际证明目标在 krepi 的 `verification/targets.json` 登记生产输入、proof 输入、提取根、公开义务和可信边界；未证明的生产函数登记在 `verification/open.json`，每项写明承接者（`legacy.json` 按设计为空）；影响路径用于提醒配套验证，不能当作已证明源码。完整门由 `cargo xtask formal run` 执行：CI 上按目标分片，以 premises 相连的目标放在同一分片，资格作业与分片并行，由 `cargo xtask formal merge` 核对同一提交并合并；只有提交与树、镜像摘要和资格作业都一致，且目标并集等于注册表时，才给出完整门结论。分片与合并是对 casxi-cas 的偏离，经一次独立审查；每个分片都是 fresh 运行，所以分片门满足 KFV-03。`cargo xtask formal check` 只返回 metadata 结果；`--target` 运行记为 SCOPED，不是合并证据。工具不受支持和实际证明失败必须分开呈现。
 
-- **路径限定跳过**：PR 不改动门输入（内核工作区的提取输入、`verification/`、工具链清单、xtask 的目录树与 `.github/workflows/`，定义见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)）时，xtask 只比较路径（不做改名检测），机械判定为不受影响并跳过完整门，不读取结果库；改动任一类门输入的 PR 不被跳过（负例），阶段关闭的运行经强制完整运行的入口，阶段关闭与 main 每周的运行仍是 fresh 完整运行（`krepi/0.1/V00/T05` D2）。
-- **只写不读的结果库**：CI 的 fresh 运行把通过的结果发布到结果库，并与库中已有条目做影子比对，不取用任何结果；不一致时两侧作废。读取复用须 krepi 自己的 ADR 与影子期证据，在目标全集 0.2「证明门的预算、复用与进展登记」决定。
+- **路径限定跳过**：PR 不改动门输入（内核工作区的提取输入、`verification/`、工具链清单、xtask 的目录树与 `.github/workflows/`，定义见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)）时，xtask 只比较路径（不做改名检测），机械判定为不受影响并跳过完整门；改动任一类门输入的 PR 不被跳过（负例），阶段关闭的运行经强制完整运行的入口，阶段关闭与 main 每周的运行仍是 fresh 完整运行（`krepi/0.1/V00/T05` D2）。
+- 0.1 不设结果库，读取复用在目标全集 0.2「证明门的预算、复用与进展登记」决定。
 - 已登记 required 目标的生产实现、规范、投影、工具、脚本或公开义务变化，必须取得绑定当前输入的完整新收据。默认实际重跑；显式复核旧收据也必须核对文件集合和内容。阶段关闭提交与发布候选经 `formal receipt --require-fresh` 核对。
 - 规范或定理陈述改变走陈述 PR，做语义审查（[规格审查](../governance/proof-development.md#规格审查)）。仅检查定理名称存在不能发现 `True` 等弱化；删除义务、缩小输入范围、新增 TCB 或降级 required 目标必须作为范围变更显式评审。
 - 新机制先定义所有权、不变量、错误/frame 和证明入口，再实现生产路径。未提取/未证明的新增特权路径登记为 OPEN，写明承接者，阶段不晚于下一阶段，并计入声明的未证部分；探索仍可继续，遗留未覆盖代码不伪标为失败证明。准入还需检查契约、变化影响和依赖闭包，required 重证不能独自代替。
@@ -147,7 +147,7 @@ Aeneas 的顺序值语义不能自动承担 atomics、unsafe 和汇编证明。�
 | rustc/LLVM 与链接器 | 固定版本、目标三元组、优化与链接参数、发布 profile | 提取配置与发布 profile 对照；二进制对应在 0.3「证明：二进制对应与发布声明」 |
 | Charon | 固定提交；beta 状态；按该提交审查 limitations 文档列出的已知 unsoundness，逐项写结论 | 固定版本回归、资格用例、生产调用和源码对应审计、失败即停止 |
 | Aeneas 及其 Lean 库 | 固定提交与补丁、builtin 编码、`axioms.json` 中登记的库公理及理由 | 资格用例与局部生成 helper 的等价检查；提取/编码正确性不能由 kernel 检查推定 |
-| Lean kernel | 固定版本与已知安全公告 | 校验阶梯：`lean4checker --fresh`、comparator、阶段声明前的最新外部 checker 复查；公告按触发检查第 11 行处理 |
+| Lean kernel | 固定版本与已知安全公告 | 校验阶梯：`leanchecker`（模式按 ADR-0023 决策 4）、comparator、阶段声明前的最新外部 checker 复查；公告按触发检查第 11 行处理 |
 | `native_decide` 类 | 每次使用登记为可信基项，预期为 0 | 改写为由 kernel 检查的证明后移出 |
 | `externals/`、opaque 模型与 `trusted_axioms` | 每项的理由、建模对象与影响的目标 | 建模 MMIO、系统寄存器与屏障的项在 QEMU 与 Pi 5 上与真实行为做差分测试（`krepi/0.1/V00/T10` D3）；实际源码精化后逐项移出 |
 | 启动、异常向量与上下文切换汇编 | 逐文件行数；异常入口、返回与上下文保存、恢复、清理规则逐条登记为 OPEN 义务，每条配 1 个测试 | 异常返回时寄存器清理的测试；0.2「证明：启动、板级汇编与 unsafe 站点」「证明：上下文、用户拷贝与私有 VM」 |
