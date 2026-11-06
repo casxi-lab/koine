@@ -599,3 +599,9 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 - [krepi 交付计划](krepi.md#任务行与执行)“预算”一条：决策类任务的规则写进架构页的对应条目；任务行另行指定页面的写在该页（krepi/0.1/F01/T00 的 `docs/security.md`、krepi/0.1/F01/T06 的 `docs/conventions/` 两份规范），架构页的对应条目改为指向该页的链接（krepi/0.1/F01/T00 为一段概述），其余决策任务不新建文件。这处理了发现 KD-15，该行已从状态页的发现登记删去。
 - 内核形式化契约 `:84`、`:112` 的指向改为 `docs/security.md`。
 - ADR-0020 加一条“后续变更”，写明落点的变化，决策正文不改。
+
+## 宿主工具用成熟 crate（2026-11-05）
+
+2026-11-05（America/Los_Angeles）：负责人审阅 krepi PR #8 时决定，宿主工具不手写成熟 crate 已提供的通用功能，用精确钉版本的 crate。本节按 TS-06 登记改动的任务行：
+
+- krepi/0.1/F00/T03：交付物与 D1 去掉 legacy 手写的 `sha1`、`sha256`、`sha512` 的搬运，SHA-256 用 `sha2`，JSON 用 `serde_json`（含 xtask 的收据）；D2 分母减少 6 项。已开工，开工记录追加 [开工后的计划变更](../progress/history/krepi/2026-11-05-f00-t03-start.md#开工后的计划变更2026-11-05)；判据条数、预算不变。
