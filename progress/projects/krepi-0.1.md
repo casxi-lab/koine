@@ -83,7 +83,7 @@
 | krepi/0.1/F05/T02 | PLANNED | NOT RUN | 队列第 73 位；Pi 5 判据经 HIL |
 | krepi/0.1/F06/T00 | PLANNED | NOT RUN | 队列第 76 位 |
 | krepi/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 77 位；CAS 来源待 OD-K09，来源仓库见 OD-K06；本计划变更不公开 CAS |
-| krepi/0.1/V00/T00 | PLANNED | NOT RUN | 队列第 9 位；依赖均已 COMPLETE，在活动位，未写开工记录 |
+| krepi/0.1/V00/T00 | PLANNED | NOT RUN | 队列第 9 位；依赖均已 COMPLETE，在活动位，未写开工记录；开工前待 OD-K15 |
 | krepi/0.1/V00/T04 | PLANNED | NOT RUN | 队列第 79 位 |
 | krepi/0.1/V00/T05 | PLANNED | NOT RUN | 队列第 23 位 |
 | krepi/0.1/V00/T06 | PLANNED | NOT RUN | 队列第 20 位 |
@@ -134,7 +134,7 @@
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
 1. `krepi/0.1/F00/T03`（活动，未开工）：先写开工记录；QEMU 运行器、串口采集与收据库；预算 M，≤4 PR。
-2. `krepi/0.1/V00/T00`（活动，未开工）：先写开工记录；证明工程、Lean 升级、封存运行镜像与 CI 形式化作业；预算 L，≤8 PR，完整门 ≤2 次。
+2. `krepi/0.1/V00/T00`（活动，未开工）：OD-K15 决定后写 ADR 与计划变更，再写开工记录；证明工程、Lean 升级、封存运行镜像与 CI 形式化作业；预算 L，≤8 PR，完整门 ≤2 次。
 3. `krepi/0.1/F01/T02`（活动，未开工）：先写开工记录，本批为比较提案（进程模型、POSIX 架构与基线选型）；涉及 OD-K04。
 4. `krepi/0.1/V00/T09`（`krepi/0.1/V00/T00` 关闭后可执行）：覆盖棘轮、向量对照、子集规则检查与金丝雀。
 5. `krepi/0.1/F00/T06`（`krepi/0.1/F00/T03` 关闭后可执行）：CI 运行策略。
@@ -154,6 +154,7 @@
 | OD-K09 | 锁定的 CAS 源码与含 CAS 的 R03 镜像怎样进入公开 CI 与 release asset：(a) casxi-cas 以 MIT 公开；(b) 提前迁入 kalyx | `krepi/0.1/F04/T07`、`krepi/0.1/F06/T01`；阶段门第 1 项 | 两个任务在取得 CAS 源码一步停止（TS-07 第 8 项）；须在 `krepi/0.1/F04/T07` 开工之前决定。本计划变更不公开 CAS 的任何部分 |
 | OD-K10 | DR40 的工具版本何时恢复一致：krepi 已单独升级到 Lean ≥4.32.2 与配套 Aeneas，casxi-cas 仍为 Lean 4.31.0。选项：(a) casxi-cas 升级到 krepi 的版本（casxi-cas 的计划变更）；(b) 长期分开固定，改写 DR40 的期望结果 | `krepi/0.1/V00/T00`；触发检查第 8、11 行 | 保持偏离（ADR-0018）：资格用例与结论照常两边对照，触发检查第 8 行只比较门语义，不要求版本一致；须在 0.2 实例化之前决定 |
 | OD-K11 | 拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库。触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)：交付目标全集 0.4「平台 ABI/SDK v1 稳定契约」；第三方移植准备入库；用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB；出现外部的 SDK 消费者或独立的贡献者；OD-K10 的结论为恢复一致且 kalyx 已迁入 | — | 保持单仓（ADR-0019）：内核工作区、`verification/` 与用户态工作区三块，两个工作区各有 `Cargo.lock`，依赖方向由 `cargo xtask check` 检查；任一触发条件成立时登记发现，在最近的阶段边界复核，结论写成新的 ADR；内核与它的规格、证明不拆 |
+| OD-K15 | 证明门按需求重新规划：以 [证明门提案](../../docs/proposals/krepi-proof-gate.md) 的需求清单渐进实现，取代 ADR-0018 决策 8 的整体搬运；决策摘要 1–8 依次为实现方式、资格用例口径、陈述布局、`leanchecker` 模式、审查记录的中性编号、前提检查的落点（新增一个 V00 任务行）、效率机制与 CI 结构、ADR 与提交方式 | `krepi/0.1/V00/T00`、`krepi/0.1/V00/T05`、`krepi/0.1/V00/T06`、`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`、`krepi/0.1/V06/T02` | `krepi/0.1/V00/T00` 不写开工记录；其余活动位照常推进 |
 
 ## 发现登记
 
