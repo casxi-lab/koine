@@ -83,7 +83,7 @@
 | krepi/0.1/F05/T02 | PLANNED | NOT RUN | 队列第 74 位；Pi 5 判据经 HIL |
 | krepi/0.1/F06/T00 | PLANNED | NOT RUN | 队列第 77 位 |
 | krepi/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 78 位；锁定 kalyx `v0.3.0`（KD-33 取 (b)），开工时尚无该标签即停在 D1 |
-| krepi/0.1/V00/T00 | IN PROGRESS | NOT RUN | D1 已勾选；批 5 已合并（krepi #15，`08316d3`）：镜像改为非 root 可用，main 已发布新镜像；冻结句 88/93；预算 ≤9 PR（负责人例外）；下一批为钉住摘要与 CI 形式化作业；见 [开工记录](../history/krepi/2026-11-05-v00-t00-start.md)、[批 5 记录](../history/krepi/2026-11-07-v00-t00-batch5.md) |
+| krepi/0.1/V00/T00 | IN PROGRESS | NOT RUN | D1、D4、D5 已勾选；批 6 已合并（krepi #16，`dcb5f96`），冻结句 93/93；预算 ≤9 PR（负责人例外）；见 [开工记录](../history/krepi/2026-11-05-v00-t00-start.md)、[批 6 记录](../history/krepi/2026-11-07-v00-t00-batch6.md) |
 | krepi/0.1/V00/T04 | PLANNED | NOT RUN | 队列第 80 位 |
 | krepi/0.1/V00/T05 | PLANNED | NOT RUN | 队列第 23 位 |
 | krepi/0.1/V00/T06 | PLANNED | NOT RUN | 队列第 20 位 |
@@ -134,7 +134,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/V00/T00`（活动，进行中）：D1 已勾选；批 6 为钉住新镜像的摘要（单独文件）、D6 的 CI 形式化作业、收据字段、决策 4 与 comparator 的测量作业，以及镜像中的资格结果与后端只读（推进 D2–D6）；预算 L，≤9 PR（负责人例外，超出 TS-03 的 L 上限一个 PR），用 5 个；完整门 ≤2 次，用 0 次。
+1. `krepi/0.1/V00/T00`（活动，进行中）：D1、D4、D5 已勾选；批 7–9 为 27 个保留用例的逐例说明、独立审查与修订（D3），之后 PR 与 main 的 formal 运行为 `VERIFIED`，再核对 D2、D6；预算 L，≤9 PR（负责人例外，超出 TS-03 的 L 上限一个 PR），用 6 个；完整门 ≤2 次，用 0 次。
 2. `krepi/0.1/F00/T06`（活动，未开工）：先写开工记录，纳入 KD-26；CI 运行策略（check 与 workflow 的分线、时限、镜像制品与保留期、缓存、用量汇总）；预算 M，≤4 PR。
 3. `krepi/0.1/F02/T00`（活动，未开工）：先写开工记录；aarch64 原语与 QEMU virt 启动，`boot-platform/boot` 组件的 `requirements.md` 与 `contract.md`；预算 M，≤4 PR。
 4. `krepi/0.1/V00/T09`（`krepi/0.1/V00/T00` 关闭后可执行）：覆盖棘轮、向量对照、子集规则检查与金丝雀。
@@ -194,3 +194,4 @@
 | KD-36 | 2026-11-06 | krepi `docs/conventions/provable-subset.md:297–304`（@`c880c4c`）写 R5“Rejected by Aeneas”，而资格用例 `r5-stop-path-borrow-join` 的缩减形状在固定工具链上完整翻译并通过类型检查，在旧工具链（Charon 0.1.281、Aeneas `d119a47`）上同样完整翻译（只做了提取）；该文自己注明缩减形状不一定单独失败，这个用例不能复现停止路径上的拒绝（[批 3 记录](../history/krepi/2026-11-06-v00-t00-batch3.md)） | 同 KD-34；能复现拒绝的用例按共用判据 XG 在引入该形状的实现行新增 |
 | KD-37 | 2026-11-07 | krepi `verification/toolchain.json` 与 `verification/tooling/`（移植的 Aeneas 补丁）不在开工记录 D4 定义的陈述侧，guard 也没有针对它们的规则：只改这两处、不动 `verification/` 的 Lake 工程文件的 PR（例如换 Aeneas 提交或补丁而 Lean 与 Mathlib 不变）不需要 `spec` 标签与审查编号，而这类改动会改变生成代码与审计结果（[批 4 记录](../history/krepi/2026-11-07-v00-t00-batch4.md)） | 负责人决定是否经计划变更把它们并入陈述侧或加 guard 规则；`krepi/0.1/V00/T09` 写升级手册时核对 |
 | KD-38 | 2026-11-07 | Aeneas@`4acbb6d` 的 Lean 库声明 15 条公理，其中 6 条是原生判定公理（`bv_tac` 背后的 5 个 `bv_mod_size` 引理与 1 个测试）；目标证明用到 `bv_tac` 或这些引理时，基础轮的审计拒绝，直到 `tcb.json` 决定怎样分类库中的原生判定（[批 4 记录](../history/krepi/2026-11-07-v00-t00-batch4.md)） | `krepi/0.1/V00/T10`（`tcb.json` 的分类） |
+| KD-39 | 2026-11-07 | `lake comparator`（Lean v4.35.0）在托管 `ubuntu-24.04-arm` runner 上的镜像中不能运行：它用 `bwrap` 沙箱，参数为 `--ro-bind / /` 后再 `--tmpfs /run/user` 等（lean4@v4.35.0 `src/lake/Lake/CLI/Check.lean:170–177`）。Docker 默认设置下不能建用户命名空间；放开 seccomp 与 AppArmor 后写 uid 映射被拒；runner 上把 `kernel.apparmor_restrict_unprivileged_userns` 设为 0 后，命名空间建成，但镜像没有 `/run/user` 这个挂载点，`--ro-bind / /` 之后的根只读，建不出来；门的容器设置（默认 seccomp 与 AppArmor）在 sysctl 改为 0 后仍建不成命名空间。推断：在 runner 的 sysctl 为 0、comparator 的容器放开 seccomp 与 AppArmor 的前提下，给它加 `--tmpfs /run/user`（Docker 会建出挂载点，不必改镜像）可过这一步，`--proc /proc` 可能还需要 `--security-opt systempaths=unconfined`，都只放开 comparator 的容器（[批 6 记录](../history/krepi/2026-11-07-v00-t00-batch6.md)） | 负责人 2026-11-07 决定（D5）：交 `krepi/0.1/V00/T05` D1 验证并接入（与 KD-28 一并）；仍不能运行时交负责人在 runner 上直接运行与经 ADR 去掉 comparator 硬门之间决定 |
