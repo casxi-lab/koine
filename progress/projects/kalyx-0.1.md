@@ -25,8 +25,8 @@
 | kalyx/0.1/F01/T01 | COMPLETE | PASS | D1–D5 勾选；kalyx #9（main `fb09bdf`），CI 42288718165；PR 用 1/1；[开工](../history/kalyx/2026-11-06-f01-t01-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t01-batch1.md) |
 | kalyx/0.1/F01/T02 | COMPLETE | PASS | D1–D6 勾选；kalyx #11（main `148e2c4`），CI 42298350052；PR 用 1/2；[开工](../history/kalyx/2026-11-06-f01-t02-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t02-batch1.md) |
 | kalyx/0.1/F01/T03 | COMPLETE | PASS | D1–D4 勾选；kalyx #12（main `296bf56`），CI 42313501870；PR 用 1/1；[开工](../history/kalyx/2026-11-06-f01-t03-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t03-batch1.md) |
-| kalyx/0.1/F01/T04 | IN PROGRESS | NOT RUN | D1–D6 均未勾选；批 1 → D1–D6，按 [ADR-0026](../../docs/decisions/0026-kalyx-sum-rules.md) 继续；见 [开工](../history/kalyx/2026-11-06-f01-t04-start.md)、[停止记录](../history/kalyx/2026-11-06-f01-t04-stop.md) |
-| kalyx/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 8 位 |
+| kalyx/0.1/F01/T04 | COMPLETE | PASS | D1–D6 勾选；kalyx #13（main `0869cb7`），CI 42348138129；PR 用 1/3；[开工](../history/kalyx/2026-11-06-f01-t04-start.md)、[停止](../history/kalyx/2026-11-06-f01-t04-stop.md)、[批 1](../history/kalyx/2026-11-06-f01-t04-batch1.md) |
+| kalyx/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 8 位；依赖已 COMPLETE，在活动位，未写开工记录 |
 | kalyx/0.1/F02/T00 | PLANNED | NOT RUN | 队列第 9 位 |
 | kalyx/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 10 位；契约草案合并前发 krepi 会话审阅 |
 | kalyx/0.1/F02/T02 | PLANNED | NOT RUN | 队列第 11 位 |
@@ -46,11 +46,11 @@ R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/k
 
 按 [推进队列](../../plans/kalyx-0.1.md#推进队列) 投影（TS-17）；标签 `v0.1.0` 之前只开 1 条线，取活动位中位次最靠前的条目。
 
-1. `kalyx/0.1/F01/T04`（活动，已开工）：批 1 → D1–D6，按 ADR-0026；预算 M，≤3 PR，用 0 个。
-2. `kalyx/0.1/F01/T05`（`kalyx/0.1/F01/T04` 关闭后可执行）：单一解析器；预算 M，≤2 PR，用 0 个。
-3. `kalyx/0.1/F02/T00`（`kalyx/0.1/F01/T05` 关闭后可执行）： $\mathbb{Q}[x]$、展开与求导；预算 M，≤3 PR，用 0 个。
-4. `kalyx/0.1/F02/T01`（`kalyx/0.1/F02/T00` 关闭后可执行）：命令入口与库根，契约草案先发 krepi 会话；预算 S，1 PR，用 0 个。
-5. `kalyx/0.1/F02/T02`（`kalyx/0.1/F02/T01` 关闭后可执行）：最小 CLI；预算 S，1 PR，用 0 个。
+1. `kalyx/0.1/F01/T05`（活动，未开工）：先写开工记录；单一解析器，按 ADR-0025 ①；预算 M，≤2 PR，用 0 个。
+2. `kalyx/0.1/F02/T00`（`kalyx/0.1/F01/T05` 关闭后可执行）： $\mathbb{Q}[x]$、展开与求导；预算 M，≤3 PR，用 0 个。
+3. `kalyx/0.1/F02/T01`（`kalyx/0.1/F02/T00` 关闭后可执行）：命令入口与库根，契约草案先发 krepi 会话；预算 S，1 PR，用 0 个。
+4. `kalyx/0.1/F02/T02`（`kalyx/0.1/F02/T01` 关闭后可执行）：最小 CLI；预算 S，1 PR，用 0 个。
+5. `kalyx/0.1/F02/T03`（`kalyx/0.1/F02/T02` 关闭后可执行）：重放与资源测试，关闭后核对阶段门；预算 M，≤2 PR，用 0 个。
 
 ## 待负责人决定
 
@@ -73,7 +73,8 @@ R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/k
 
 ## 发现登记
 
-执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。编号从 CD-01 起，目前没有条目。
+执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。编号从 CD-01 起。
 
 | 编号 | 日期 | 发现 | 建议归属 |
 | --- | --- | --- | --- |
+| CD-01 | 2026-11-06 | 项核心中数值系数乘单个和（ $-s$、 $c \cdot s$、 $s/c$ ）时，先取本原部分再按系数放大，中间结果按数的保守位数上界与存储检查：`max_integer_bits` 为 64 时 $-(2^{63} y + z)$ 报 IntegerBits Required(65)，结果本身放得下；本原部分的字节数大于最终结果时，可能在 `max_storage_bytes` 等于结果字节数时报超限。不违反现行规则（`kalyx/0.1/F01/T04` 评审的核实者据此驳回），但在接近上限处比必要的更早拒绝。 | 0.2 项核心扩展（BC-TERMX）；若 0.1 的测试在接近上限处碰到，另立 S 级任务 |
