@@ -4,7 +4,7 @@
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kalyx-0.1.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.2 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；冻结的 CAS 状态见 [状态页归档](../archive/cas-0.5.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。标签 `v0.1.0` 之前 kalyx 只开 1 条线（见推进队列）。
 
-负责人于 2026-11-05 至 11-06 决定 CAS 在 kalyx 从地基重建（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)，过程见 [立项记录](../history/kalyx/2026-11-06-refoundation.md)）：casxi-cas 冻结在 `f2d2fba`，只作参考与答案向量来源；kalyx 的版本从 0.1 起算，0.1 交付底层概念与 R02 切片，阶段门即标签 `v0.1.0`（R02 锁定）。kalyx 的 `main` 为 `8296bf5`：工程基座与 R02 向量（F00）、底层概念（F01）已交付，R02 切片（F02）未开工。
+负责人于 2026-11-05 至 11-06 决定 CAS 在 kalyx 从地基重建（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)，过程见 [立项记录](../history/kalyx/2026-11-06-refoundation.md)）：casxi-cas 冻结在 `f2d2fba`，只作参考与答案向量来源；kalyx 的版本从 0.1 起算，0.1 交付底层概念与 R02 切片，阶段门即标签 `v0.1.0`（R02 锁定）。kalyx 的 `main` 为 `8296bf5`：工程基座与 R02 向量（F00）、底层概念（F01）已交付，R02 切片（F02）进行中。
 
 ## 里程碑
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.1/F00 | COMPLETE | PASS | 工程基座与 R02 向量；T00、T01、T02 已关闭 |
 | kalyx/0.1/F01 | COMPLETE | PASS | 底层概念：接口约定与地基核心设计、错误与结果状态、上下文与预算、精确数与 $\mathbb{Q}$、项核心与规范形、解析器；T00–T05 已关闭 |
-| kalyx/0.1/F02 | PLANNED | NOT RUN | R02 切片： $\mathbb{Q}[x]$、展开与求导、命令入口与库根、最小 CLI、重放与资源测试 |
+| kalyx/0.1/F02 | IN PROGRESS | NOT RUN | R02 切片： $\mathbb{Q}[x]$、展开与求导、命令入口与库根、最小 CLI、重放与资源测试 |
 
 ## 任务
 
@@ -27,7 +27,7 @@
 | kalyx/0.1/F01/T03 | COMPLETE | PASS | D1–D4 勾选；kalyx #12（main `296bf56`），CI 42313501870；PR 用 1/1；[开工](../history/kalyx/2026-11-06-f01-t03-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t03-batch1.md) |
 | kalyx/0.1/F01/T04 | COMPLETE | PASS | D1–D6 勾选；kalyx #13（main `0869cb7`），CI 42348138129；PR 用 1/3；[开工](../history/kalyx/2026-11-06-f01-t04-start.md)、[停止](../history/kalyx/2026-11-06-f01-t04-stop.md)、[批 1](../history/kalyx/2026-11-06-f01-t04-batch1.md) |
 | kalyx/0.1/F01/T05 | COMPLETE | PASS | D1–D5 勾选；kalyx #14（main `8296bf5`），CI 42360394021；PR 用 1/2；[开工](../history/kalyx/2026-11-06-f01-t05-start.md)、[批 1](../history/kalyx/2026-11-07-f01-t05-batch1.md) |
-| kalyx/0.1/F02/T00 | PLANNED | NOT RUN | 队列第 9 位；依赖已 COMPLETE，在活动位，未写开工记录 |
+| kalyx/0.1/F02/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D5 均未勾选；批 1 → D1–D5；见 [开工记录](../history/kalyx/2026-11-07-f02-t00-start.md) |
 | kalyx/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 10 位；契约草案合并前发 krepi 会话审阅 |
 | kalyx/0.1/F02/T02 | PLANNED | NOT RUN | 队列第 11 位 |
 | kalyx/0.1/F02/T03 | PLANNED | NOT RUN | 队列第 12 位；关闭后核对阶段门、打 `v0.1.0` |
@@ -46,7 +46,7 @@ R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/k
 
 按 [推进队列](../../plans/kalyx-0.1.md#推进队列) 投影（TS-17）；标签 `v0.1.0` 之前只开 1 条线，取活动位中位次最靠前的条目。
 
-1. `kalyx/0.1/F02/T00`（活动，未开工）：先写开工记录； $\mathbb{Q}[x]$、展开与求导，建在系数域 trait 上；预算 M，≤3 PR，用 0 个。
+1. `kalyx/0.1/F02/T00`（活动，已开工）：批 1 → D1–D5；预算 M，≤3 PR，用 0 个。
 2. `kalyx/0.1/F02/T01`（`kalyx/0.1/F02/T00` 关闭后可执行）：命令入口与库根，契约草案先发 krepi 会话；预算 S，1 PR，用 0 个。
 3. `kalyx/0.1/F02/T02`（`kalyx/0.1/F02/T01` 关闭后可执行）：最小 CLI；预算 S，1 PR，用 0 个。
 4. `kalyx/0.1/F02/T03`（`kalyx/0.1/F02/T02` 关闭后可执行）：重放与资源测试，关闭后核对阶段门；预算 M，≤2 PR，用 0 个。
