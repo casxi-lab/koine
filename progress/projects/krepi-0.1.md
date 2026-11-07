@@ -1,6 +1,6 @@
 # krepi 0.1 阶段：当前状态
 
-- 更新时间：2026-11-06（America/Los_Angeles）。
+- 更新时间：2026-11-07（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/krepi-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/krepi-0.1.md)；编号规则、护栏与收据规则见 [krepi 交付计划](../../plans/krepi.md)；后续阶段的范围见 [目标全集](../../plans/krepi-target-scope.md)；旧编号与作废编号见 [旧编号对照](../../plans/krepi-id-migration.md)；冻结的 System 状态见 [状态页归档](../archive/system.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。预留行 `krepi/0.1/F03/T10`、`krepi/0.1/F03/T11`、`krepi/0.1/V00/T08` 在发现登记中有归属条目时才可执行，空闲时为 PLANNED，不占活动位（[ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 决策 6）。
 
@@ -83,7 +83,7 @@
 | krepi/0.1/F05/T02 | PLANNED | NOT RUN | 队列第 74 位；Pi 5 判据经 HIL |
 | krepi/0.1/F06/T00 | PLANNED | NOT RUN | 队列第 77 位 |
 | krepi/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 78 位；锁定 kalyx `v0.3.0`（KD-33 取 (b)），开工时尚无该标签即停在 D1 |
-| krepi/0.1/V00/T00 | IN PROGRESS | NOT RUN | 批 3 已合并（krepi #13，`c880c4c`）：提取与资格回归，冻结句 48/93，照抄 29/31；下一批为 Lean 基础轮与 guard；见 [开工记录](../history/krepi/2026-11-05-v00-t00-start.md)、[批 3 记录](../history/krepi/2026-11-06-v00-t00-batch3.md) |
+| krepi/0.1/V00/T00 | IN PROGRESS | NOT RUN | D1 已勾选；批 4 已合并（krepi #14，`50a4e4a`）：基础轮、陈述注册表与 guard，冻结句 88/93；下一批为切换摘要与 CI 形式化作业；见 [开工记录](../history/krepi/2026-11-05-v00-t00-start.md)、[批 4 记录](../history/krepi/2026-11-07-v00-t00-batch4.md) |
 | krepi/0.1/V00/T04 | PLANNED | NOT RUN | 队列第 80 位 |
 | krepi/0.1/V00/T05 | PLANNED | NOT RUN | 队列第 23 位 |
 | krepi/0.1/V00/T06 | PLANNED | NOT RUN | 队列第 20 位 |
@@ -134,7 +134,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/V00/T00`（活动，进行中）：批 4 为 `lean.rs` 的基础轮与照抄的 `diagnostic`、`proof_messages`，`guard.rs`，`statements.json`、`axioms.json`、`tcb.json`，根模块、审计文件与 `leanchecker`，以及 krepi `docs/formal-verification.md` 的改写（推进 D4、D1、D2）；预算 L，≤8 PR，用 3 个；完整门 ≤2 次，用 0 次。
+1. `krepi/0.1/V00/T00`（活动，进行中）：D1 已勾选；批 5 为镜像摘要的切换（单独文件）、D6 的 CI 形式化作业与决策 4 的测量作业，镜像中的资格结果、后端只读与 comparator 的实测（推进 D2–D6）；预算 L，≤8 PR，用 4 个；完整门 ≤2 次，用 0 次。
 2. `krepi/0.1/F00/T06`（活动，未开工）：先写开工记录，纳入 KD-26；CI 运行策略（check 与 workflow 的分线、时限、镜像制品与保留期、缓存、用量汇总）；预算 M，≤4 PR。
 3. `krepi/0.1/F02/T00`（活动，未开工）：先写开工记录；aarch64 原语与 QEMU virt 启动，`boot-platform/boot` 组件的 `requirements.md` 与 `contract.md`；预算 M，≤4 PR。
 4. `krepi/0.1/V00/T09`（`krepi/0.1/V00/T00` 关闭后可执行）：覆盖棘轮、向量对照、子集规则检查与金丝雀。
@@ -163,7 +163,6 @@
 | KD-02 | 2026-11-04 | krepi `docs/conventions/porting.md:27` 把 legacy `src/services`（含 A/B 恢复 `src/services/recovery`）整体列为 Ported，目标全集 0.3「安全生命周期」（`plans/krepi-target-scope.md:310`）写旧树的 A/B 恢复只作参考 | 首次从 legacy `src/services` 搬运的任务（`krepi/0.1/F04/T01`） |
 | KD-03 | 2026-11-04 | F01 节导言（`plans/krepi-0.1.md:238`）把 DR23 归给 `krepi/0.1/F01/T00` 与 `krepi/0.1/F01/T03`，`krepi/0.1/F01/T03` 的任务行（:246）没有点名 DR23 | `krepi/0.1/F01/T03` 开工记录 |
 | KD-04 | 2026-11-04 | krepi `docs/architecture.md:65–66` 写固件把设备树放在 `0x200000`，与 DR08 的更正（`plans/krepi-target-scope.md:147`：DTB 地址由固件经寄存器传入）矛盾 | `krepi/0.1/F02/T02` |
-| KD-05 | 2026-11-04 | krepi `docs/formal-verification.md:221–234` 写 `legacy.json` 列出未证函数；计划写 `legacy.json` 按设计为空，未证生产函数登记在 `open.json`（[krepi 交付计划](../../plans/krepi.md#形式化验证的组织)，DR37） | `krepi/0.1/V00/T00` |
 | KD-06 | 2026-11-04 | 目标全集“架构决策在 0.1”（`plans/krepi-target-scope.md:361`）写 VM 模型、futex 身份与上调语义在 `krepi/0.1/F01` 决定，但 futex 身份与上调语义不在任何 F01 任务行中；`krepi/0.1/F01/T01` 开工时发现 | 负责人决定：归入某个 F01 任务（计划变更）或改写该句 |
 | KD-07 | 2026-11-04 | `krepi/0.1/F03/T09` D1（`plans/krepi-0.1.md:279`）把“内核栈与阻塞调用的表示”放进 memory 域的 address-space 契约，krepi `docs/domains/README.md:22–23` 的 memory 域范围不含内核栈与执行模型 | `krepi/0.1/F03/T09` 开工记录 |
 | KD-08 | 2026-11-04 | 共用判据 CT（`plans/krepi-0.1.md:134`）要求契约任务依赖 `krepi/0.1/F01/T06`，`krepi/0.1/F03/T08` 的依赖列（:278）没有它，只经 `krepi/0.1/F03/T07` 间接依赖；`krepi/0.1/F01/T06` 开工时发现 | 下一次计划变更 |
@@ -193,3 +192,5 @@
 | KD-34 | 2026-11-06 | krepi `docs/conventions/provable-subset.md:115–118`（@`c880c4c`）写 R1 的提取“generates no Lean”；资格用例 `r1-function-item-value` 在固定工具链与 CAS 的旧工具链（Charon 0.1.281、Aeneas `d119a47`）上都是 Aeneas 以 1 退出、仍写出部分 `Funs.lean`，其中 `any_active` 的函数体为 `sorry`（[批 3 记录](../history/krepi/2026-11-06-v00-t00-batch3.md)） | 负责人决定是否经计划变更改写该项（ADR-0022 决策 1；`krepi/0.1/F01/T06` 已结案，TS-05） |
 | KD-35 | 2026-11-06 | krepi `docs/conventions/provable-subset.md:243–264`（@`c880c4c`）把 `Result::map_err` 列为 R4 中接收闭包的组合子（:245–246）并以它为示例（:258–264），Outcome 写 R4“Translated with unproved external declarations”（:249）；Aeneas 库在 `d119a47` 与 `4acbb6d` 都已定义 `map_err`（`backends/lean/Aeneas/Std/Core/CoreResult.lean`），资格用例 `r4-closure-callback` 完整翻译、没有外部项；Outcome 所举的 `Option::filter` 仍是外部声明（[批 3 记录](../history/krepi/2026-11-06-v00-t00-batch3.md)） | 同 KD-34 |
 | KD-36 | 2026-11-06 | krepi `docs/conventions/provable-subset.md:297–304`（@`c880c4c`）写 R5“Rejected by Aeneas”，而资格用例 `r5-stop-path-borrow-join` 的缩减形状在固定工具链上完整翻译并通过类型检查，在旧工具链（Charon 0.1.281、Aeneas `d119a47`）上同样完整翻译（只做了提取）；该文自己注明缩减形状不一定单独失败，这个用例不能复现停止路径上的拒绝（[批 3 记录](../history/krepi/2026-11-06-v00-t00-batch3.md)） | 同 KD-34；能复现拒绝的用例按共用判据 XG 在引入该形状的实现行新增 |
+| KD-37 | 2026-11-07 | krepi `verification/toolchain.json` 与 `verification/tooling/`（移植的 Aeneas 补丁）不在开工记录 D4 定义的陈述侧，guard 也没有针对它们的规则：只改这两处、不动 `verification/` 的 Lake 工程文件的 PR（例如换 Aeneas 提交或补丁而 Lean 与 Mathlib 不变）不需要 `spec` 标签与审查编号，而这类改动会改变生成代码与审计结果（[批 4 记录](../history/krepi/2026-11-07-v00-t00-batch4.md)） | 负责人决定是否经计划变更把它们并入陈述侧或加 guard 规则；`krepi/0.1/V00/T09` 写升级手册时核对 |
+| KD-38 | 2026-11-07 | Aeneas@`4acbb6d` 的 Lean 库声明 15 条公理，其中 6 条是原生判定公理（`bv_tac` 背后的 5 个 `bv_mod_size` 引理与 1 个测试）；目标证明用到 `bv_tac` 或这些引理时，基础轮的审计拒绝，直到 `tcb.json` 决定怎样分类库中的原生判定（[批 4 记录](../history/krepi/2026-11-07-v00-t00-batch4.md)） | `krepi/0.1/V00/T10`（`tcb.json` 的分类） |
