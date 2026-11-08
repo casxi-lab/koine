@@ -85,7 +85,7 @@ flowchart LR
 
 在 `krepi/0.1/F00/T02` 为 kalyx 建的 xtask 工作区与规则集上放开库代码，加入根包的检查与 guard，并把冻结树的 58 条 R02 算例机械转换为答案向量。required 检查的作业名与规则集不变。
 
-**退出条件：** 本节 2 个任务全部 COMPLETE。
+**退出条件：** 本节 4 个任务全部 COMPLETE。
 
 **关闭的需求：** R02 的算例清单（`kalyx/0.1/F00/T01`）。部分关闭：IF-21 的 kalyx 侧，即 std 接口放行表与不用 libm 超越函数（`kalyx/0.1/F00/T00`；放行表在 `kalyx/0.1/F02/T03` 冻结）。
 
