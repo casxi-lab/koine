@@ -1,9 +1,9 @@
 """Validate stage-scoped milestones in the krepi stage format and their progress queues.
 
-Two projects use the format, each with its own identifier prefix, files and counters (Project):
-krepi (krepi/<stage>/<stream><nn>) and kalyx (kalyx/<stage>/<stream><nn>). Below, <p> is the
-project name; the projects are checked independently, and a reference to the other project's IDs
-is checked by that project's run.
+Three projects use the format, each with its own identifier prefix, files and counters (Project):
+krepi (krepi/<stage>/<stream><nn>), kalyx (kalyx/<stage>/<stream><nn>) and kosmo
+(kosmo/<stage>/<stream><nn>). Below, <p> is the project name; the projects are checked
+independently, and a reference to another project's IDs is checked by that project's run.
 
 The rules follow check_cas_stages.py: every stage has a plan (plans/<p>-<stage>.md) and a
 status page (progress/projects/<p>-<stage>.md); identifiers belong to the stage of their
@@ -28,7 +28,7 @@ A stage plan lists cancelled task IDs in its "## 取消的任务" section (four 
 original scope, successor). Those rows are not definitions. A cancelled ID is never defined again,
 used as a dependency, queued or given a status row, and outside history and decisions it appears
 only in that section and in the project's cancelled-ID tables (for krepi the "### 作废编号" table of
-plans/krepi-id-migration.md; kalyx has none).
+plans/krepi-id-migration.md; kalyx and kosmo have none).
 
 A stage plan may split its tasks into version checkpoints (ADR-0019) in a "## 版本检查点" table whose
 rows start with the tag, in order v<stage>.0-dev.1 … v<stage>.0-dev.<n-1> and then v<stage>.0, and
@@ -100,6 +100,8 @@ KREPI = Project("krepi", DEPTH_LIMIT, "guardrail 9",
                 {Path("plans/krepi-id-migration.md"): re.compile(r"(?m)^###[ \t]+作废编号[ \t]*$")})
 # kalyx adopts the krepi task rules; plans/kalyx.md states its depth limit, 12 when kalyx was founded.
 KALYX = Project("kalyx", 12, "the depth guardrail")
+# kosmo adopts the same rules (ADR-0030); plans/kosmo.md states its depth limit, 12 when kosmo was founded.
+KOSMO = Project("kosmo", 12, "the depth guardrail")
 
 
 def rows(text: str):
@@ -477,3 +479,7 @@ def validate_krepi_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
 
 def validate_kalyx_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
     return validate_stages(root, docs, KALYX)
+
+
+def validate_kosmo_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
+    return validate_stages(root, docs, KOSMO)

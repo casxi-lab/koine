@@ -1,9 +1,10 @@
-"""Regression checks for stage-scoped milestones in the krepi stage format (krepi/… and kalyx/…)."""
+"""Regression checks for stage-scoped milestones in the krepi stage format (krepi/…, kalyx/… and kosmo/…)."""
 from pathlib import Path
 import tempfile
 import unittest
 
-from check_krepi_stages import DEPTH_LIMIT, HANDOFF_LIMIT, KALYX, validate_kalyx_stages, validate_krepi_stages
+from check_krepi_stages import (DEPTH_LIMIT, HANDOFF_LIMIT, KALYX, KOSMO, validate_kalyx_stages,
+                                validate_kosmo_stages, validate_krepi_stages)
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = 'plans/krepi-0.1.md'
@@ -112,6 +113,51 @@ KALYX_FIXTURE_STATE = '''# kalyx 0.1 状态
 
 KALYX_FIXTURE_OVERVIEW = ('# kalyx\n\n首个任务为 `kalyx/0.1/F00/T00`，基座为 kalyx/0.1/F00/T00–T01。\n\n'
                           f'链深只计未完成任务、含自身，链深上限为 {KALYX.depth_limit}。\n')
+
+KOSMO_PLAN = 'plans/kosmo-0.1.md'
+KOSMO_STATE = 'progress/projects/kosmo-0.1.md'
+KOSMO_OVERVIEW = 'plans/kosmo.md'
+
+# The kosmo plan names kalyx and krepi tasks in its exclusions; those runs check them, the kosmo run does not.
+KOSMO_FIXTURE_PLAN = '''# kosmo 0.1
+
+| ID | 成果 | 关闭条件 |
+| --- | --- | --- |
+| kosmo/0.1/F00 | 基座与设计规则 | 本节任务全部 COMPLETE |
+| kosmo/0.1/F01 | 一行输入 | 本节任务全部 COMPLETE |
+
+| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
+| --- | --- | --- | --- | --- | --- |
+| kosmo/0.1/F00/T00 | 仓库规则 | — | D1：规则 | `kosmo/0.1/F01/T00` | M |
+| kosmo/0.1/F00/T01 | 设计规则 | — | D1：ADR | `krepi/0.1/F00/T00` | M |
+| kosmo/0.1/F01/T00 | 编辑结构 | `kosmo/0.1/F00/T00`、`kosmo/0.1/F00/T01` | D1：结构 | `kalyx/0.1/F00/T00` | M |
+
+## 版本检查点
+
+| 版本（标签） | 标题 | 任务 | 队列位次 | 检查点门之外的要求 |
+| --- | --- | --- | --- | --- |
+| `v0.1.0` | 主机上的一行输入 | `kosmo/0.1/F00`–`kosmo/0.1/F01`（3 项） | #1–#3 | 阶段门 |
+
+## 推进队列
+
+| 位次 | Task ID | 目标 |
+| --- | --- | --- |
+| 1 | `kosmo/0.1/F00/T00` | 仓库规则 |
+| 2 | `kosmo/0.1/F00/T01` | 设计规则 |
+| 3 | `kosmo/0.1/F01/T00` | 编辑结构 |
+'''
+
+KOSMO_FIXTURE_STATE = '''# kosmo 0.1 状态
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kosmo/0.1/F00 | PLANNED | NOT RUN | 基座与设计规则 |
+| kosmo/0.1/F01 | PLANNED | NOT RUN | 一行输入 |
+| kosmo/0.1/F00/T00 | PLANNED | NOT RUN | 队列第 1 位 |
+'''
+
+KOSMO_FIXTURE_OVERVIEW = ('# kosmo\n\n首个任务为 `kosmo/0.1/F00/T00`，基座为 kosmo/0.1/F00/T00–T01。\n\n'
+                          f'链深只计未完成任务、含自身，链深上限为 {KOSMO.depth_limit}。\n')
 
 
 class Fixture:
@@ -655,8 +701,114 @@ class KalyxStages(Fixture, unittest.TestCase):
         self.assertError('missing kalyx stage state: progress/projects/kalyx-0.1.md')
 
 
+class KosmoStages(Fixture, unittest.TestCase):
+    """kosmo stages follow the same rules under their own prefix, files, depth limit and counters."""
+
+    FILES = ((KOSMO_PLAN, KOSMO_FIXTURE_PLAN), (KOSMO_STATE, KOSMO_FIXTURE_STATE),
+             (KOSMO_OVERVIEW, KOSMO_FIXTURE_OVERVIEW))
+    validate = staticmethod(validate_kosmo_stages)
+
+    def add_milestone(self, tasks):
+        """Add kosmo/0.1/F02 whose tasks are (dependencies, exclusions) cells, queued after the fixture tasks."""
+        def after(name, line, added):
+            self.replace(name, line, line + added)
+
+        after(KOSMO_PLAN, '| kosmo/0.1/F01 | 一行输入 | 本节任务全部 COMPLETE |\n',
+              '| kosmo/0.1/F02 | 显示 | 本节任务全部 COMPLETE |\n')
+        after(KOSMO_PLAN, '| D1：结构 | `kalyx/0.1/F00/T00` | M |\n',
+              ''.join(f'| kosmo/0.1/F02/T{number:02} | 显示 | {deps} | D1：交付 | {excluded} | S |\n'
+                      for number, (deps, excluded) in enumerate(tasks)))
+        after(KOSMO_PLAN, '| 3 | `kosmo/0.1/F01/T00` | 编辑结构 |\n',
+              ''.join(f'| {4 + number} | `kosmo/0.1/F02/T{number:02}` | 显示 |\n' for number in range(len(tasks))))
+        self.replace(KOSMO_PLAN, '`kosmo/0.1/F00`–`kosmo/0.1/F01`（3 项） | #1–#3 |',
+                     f'`kosmo/0.1/F00`–`kosmo/0.1/F02`（{3 + len(tasks)} 项） | #1–#{3 + len(tasks)} |')
+        after(KOSMO_STATE, '| kosmo/0.1/F01 | PLANNED | NOT RUN | 一行输入 |\n',
+              '| kosmo/0.1/F02 | PLANNED | NOT RUN | 显示 |\n')
+
+    def add_chain(self, length):
+        """Add `length` tasks, each depending on the previous one, after kosmo/0.1/F01/T00 (depth 2)."""
+        previous = ['`kosmo/0.1/F01/T00`'] + [f'`kosmo/0.1/F02/T{number:02}`' for number in range(length - 1)]
+        self.add_milestone([(dep, '—') for dep in previous])
+
+    def test_fixture_is_valid(self):
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts, {'kosmo_stages': 1, 'kosmo_stage_milestones': 2,
+                                  'kosmo_stage_tasks': 3, 'kosmo_stage_depth': 2,
+                                  'kosmo_stage_handoffs': 1, 'kosmo_stage_blocked': 0,
+                                  'kosmo_stage_cancelled': 0, 'kosmo_stage_checkpoints': 1})
+
+    def test_projects_are_checked_independently(self):
+        # The kalyx and krepi runs report the IDs of their projects that the kosmo plan names.
+        errors = validate_kalyx_stages(self.root, self.docs)[0]
+        self.assertTrue(any('plans/kosmo-0.1.md: undefined kalyx stage reference kalyx/0.1/F00/T00' in error
+                            for error in errors), errors)
+        errors = validate_krepi_stages(self.root, self.docs)[0]
+        self.assertTrue(any('plans/kosmo-0.1.md: undefined krepi stage reference krepi/0.1/F00/T00' in error
+                            for error in errors), errors)
+        self.assertEqual(self.errors(), [])
+        # A kosmo ID named in a kalyx page is checked by the kosmo run.
+        self.write(KALYX_OVERVIEW, '# kalyx\n\nIF-03 的约定由kosmo/0.1/F04/T00起草。\n')
+        self.assertError('plans/kalyx.md: undefined kosmo stage reference kosmo/0.1/F04/T00')
+
+    def test_dependency_depth_at_the_limit(self):
+        self.add_chain(KOSMO.depth_limit - 2)
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts['kosmo_stage_depth'], 12)
+
+    def test_dependency_depth_over_the_limit(self):
+        self.add_chain(KOSMO.depth_limit - 1)
+        self.assertError('kosmo stage dependency depth 13 exceeds the limit 12: kosmo/0.1/F00/T00 -> '
+                         'kosmo/0.1/F01/T00 -> kosmo/0.1/F02/T00')
+
+    def test_depth_limit_is_read_from_the_overview(self):
+        self.add_chain(KOSMO.depth_limit - 1)
+        self.replace(KOSMO_OVERVIEW, '链深上限为 12', '链深上限为 13')
+        self.assertEqual(self.errors(), [])
+        self.replace(KOSMO_OVERVIEW, '链深上限为 13', '链深没有上限')
+        self.assertError('plans/kosmo.md: the depth guardrail does not state the dependency depth limit')
+
+    def test_queue_order_follows_dependencies(self):
+        self.replace(KOSMO_PLAN, '| 1 | `kosmo/0.1/F00/T00` | 仓库规则 |\n',
+                     '| 1 | `kosmo/0.1/F01/T00` | 仓库规则 |\n')
+        self.replace(KOSMO_PLAN, '| 3 | `kosmo/0.1/F01/T00` | 编辑结构 |\n',
+                     '| 3 | `kosmo/0.1/F00/T00` | 编辑结构 |\n')
+        self.assertError('kosmo/0.1/F01/T00: queued before its dependency kosmo/0.1/F00/T00')
+
+    def test_queue_lists_every_task(self):
+        self.replace(KOSMO_PLAN, '| 3 | `kosmo/0.1/F01/T00` | 编辑结构 |\n', '')
+        self.assertError('kosmo/0.1/F01/T00: missing from the stage 0.1 progress queue')
+
+    def test_checkpoint_covers_the_stage(self):
+        self.add_chain(1)
+        self.replace(KOSMO_PLAN, '`kosmo/0.1/F00`–`kosmo/0.1/F02`（4 项） | #1–#4 |',
+                     '`kosmo/0.1/F00`–`kosmo/0.1/F01`（3 项） | #1–#3 |')
+        self.assertError('kosmo/0.1/F02/T00: missing from the stage 0.1 version checkpoints')
+
+    def test_too_many_cross_milestone_handoffs(self):
+        # The fixture's kosmo/0.1/F00/T00 already hands kosmo/0.1/F01/T00 one item.
+        self.add_milestone([('—', '`kosmo/0.1/F01/T00`')] * HANDOFF_LIMIT)
+        self.assertError(f'kosmo/0.1/F01/T00: receives {HANDOFF_LIMIT + 1} cross-milestone handoffs, '
+                         f'limit {HANDOFF_LIMIT}')
+
+    def test_status_note_limit(self):
+        self.replace(KOSMO_STATE, '| 队列第 1 位 |', '| ' + '记' * 301 + ' |')
+        self.assertError('status note for kosmo/0.1/F00/T00 has 301 characters, limit 300')
+
+    def test_target_scope_is_not_a_stage(self):
+        # Later versions are written into the target scope without milestone or task IDs.
+        self.write('plans/kosmo-target-scope.md',
+                   '# kosmo 目标全集\n\n| kosmo/0.1/F01/T00 | 已实例化 |\n\n设备适配为kosmo/0.2/F00。\n')
+        self.assertError('plans/kosmo-target-scope.md: undefined kosmo stage reference kosmo/0.2/F00')
+
+    def test_missing_state_file(self):
+        del self.docs[(self.root / KOSMO_STATE).resolve()]
+        self.assertError('missing kosmo stage state: progress/projects/kosmo-0.1.md')
+
+
 class RepositoryStages(unittest.TestCase):
-    """The committed krepi and kalyx stage plans and status pages satisfy the same rules."""
+    """The committed krepi, kalyx and kosmo stage plans and status pages satisfy the same rules."""
 
     def check(self, plan, validate, key):
         if not (ROOT / plan).exists():
@@ -672,6 +824,9 @@ class RepositoryStages(unittest.TestCase):
 
     def test_current_kalyx_stage_files_are_valid(self):
         self.check(KALYX_PLAN, validate_kalyx_stages, 'kalyx_stage_tasks')
+
+    def test_current_kosmo_stage_files_are_valid(self):
+        self.check(KOSMO_PLAN, validate_kosmo_stages, 'kosmo_stage_tasks')
 
 
 if __name__ == '__main__':
