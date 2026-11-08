@@ -4,13 +4,13 @@
 
 ## 初始接口清单
 
-IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不维护运行进度。技术正文归各专题，任务归 [System 计划](../../plans/archive/system.md)，当前实现/稳定性与硬件结果归 [项目页](../../progress/archive/system.md)。
+IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不维护运行进度。技术正文归各专题。各接口的落点：krepi 侧见 [krepi 目标全集](../../plans/krepi-target-scope.md) 中各条目的 IF 编号，kalyx 侧见 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的“与 krepi 的接口”；本表“最迟确定阶段”一列与各格中的 system/…、cas/… 编号是归档编号，只说明来源（[System 计划归档](../../plans/archive/system.md)、[System 状态归档](../../progress/archive/system.md)）。
 
 | ID | 参与项目 | 需要明确的约定 | 最迟确定阶段 |
 | --- | --- | --- | --- |
 | IF-01 启动/内存 | system | 首步 QEMU 约定保持；Pi 5 EEPROM/固件/DTB、EL/次核、可用 RAM/保留区、高位物理地址、PCIe/RP1 窗口、缓存/DMA 分别核实 | system/M04；多核 system/M08 |
 | IF-02 求值 | cas / system | 输入/上下文版本、结构化结果/错误、算法预算与系统资源作用域、取消检查点、临时/结果内存所有权、代表负载 | R02–R03；system/M08、system/M09 |
-| IF-03 公式转换 | ui / cas / system | 编辑结构到语义表达式、结果视图、光标与未完成输入、精确/近似显示 | R04 |
+| IF-03 公式转换 | ui / cas | 编辑结构到语义表达式、结果视图、光标与未完成输入、精确/近似显示 | R04 |
 | IF-04 输入 | hardware / system / ui | 键位、矩阵、按下/释放/重复、修饰键、组合键、去抖、取消响应 | R04；System 驱动 system/M16/T03，接入 system/M09/T06 |
 | IF-05 显示 | hardware / system / ui | 分辨率、方向、像素格式、接口、更新范围、背光与刷新目标 | R04；开发显示 system/M16/T04，接入 system/M09/T06 |
 | IF-06 存储 | system / 应用 / ui | EL0 VFS/bundle/tmpfs、目录授权与真实短 I/O；写完成/原子可见/耐久分开，结果未知可查询；块驱动另域，真实介质恢复单验 | system/M06/T01、system/M06/T04；R06 |
@@ -52,7 +52,7 @@ IF-02/10/11/12/19/20/21 共同遵守 [CAS 与系统协同设计](cas-system-code
 | --- | --- | --- |
 | 第一版数学能力细节 | 有理数与有理系数多项式为起点，具体语法/边界待定 | R02 算例与语义说明 |
 | 基础库复用 | 自研 CAS 和裸机系统已定，分配器/大整数/绘图等库逐项决定 | 学习目标、可移植性、维护成本 |
-| 标准库与工具链选型 | Rust `std`、C/C++ 与 Go 标准库为必需；原生 libc／C++ runtime 提供者见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，语言版本、target 与配置在实现任务 D1 冻结，内核保持 `no_std` | system/M07/T05 初始 sysroot 清单与各实现任务 D1 的配置冻结、system/M07/T00 登记簿、真实 Rust/C/C++/Go 样例与后续移植测试；源码兼容不等于 Linux 二进制兼容 |
+| 标准库与工具链选型 | Rust `std`、C/C++ 与 Go 标准库为必需；原生 libc／C++ runtime 提供者见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，语言版本、target 与配置在实现任务 D1 冻结，内核保持 `no_std` | system/M07/T05 初始 sysroot 清单与各实现任务 D1 的配置冻结、真实 Rust/C/C++/Go 样例与后续移植测试；源码兼容不等于 Linux 二进制兼容 |
 | CAS binary64 浮点环境（IF-21） | [协同设计](cas-system-codesign.md#binary64-浮点环境if-21) 的第 1–9 项已由 System 按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受，验收位置为 [System 计划](../../plans/archive/system.md) 中标注“IF-21 第 N 项”的任务；仍未决的是第 10 项的连接定理，建立前 System 浮点环境是 cas/0.5/V07 的可信项 | system/V02/T02 的 FP/SIMD 布局与 FPCR/FPSR 保存连接；CAS 侧连接定理 |
 | 完整兼容环境选型 | 完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态库/插件、网络/TLS、桌面框架及 Lean 支持均必需；标准版本、实现及 ABI 组合待冻结 | IF-22 / system/M10/T05 冻结清单上的矩阵（system/M10/T03 汇总）、上游测试、未修改 Linux 程序与真实 Lean/桌面工作流；待选不等于可选 |
 | Pi 5 完整可用 RAM 与预算 | 实物配置已确认，见项目页；完整 RAM/缓存与应用保留量仍需实测 | 真实固件内存图、分配/持续负载及跨核验收，不从标称容量推定可用容量；首批容量由 system/M09/T04 按 CAS 画像冻结，可配置容量由 system/M15/T01 交付 |
