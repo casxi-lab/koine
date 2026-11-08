@@ -4,7 +4,7 @@
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kalyx-0.1.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.2 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；冻结的 CAS 状态见 [状态页归档](../archive/cas-0.5.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。标签 `v0.1.0` 之前 kalyx 只开 1 条线（见推进队列）。
 
-负责人于 2026-11-05 至 11-06 决定 CAS 在 kalyx 从地基重建（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)，过程见 [立项记录](../history/kalyx/2026-11-06-refoundation.md)）：casxi-cas 冻结在 `f2d2fba`，只作参考与答案向量来源；kalyx 的版本从 0.1 起算，0.1 交付底层概念与 R02 切片，阶段门即标签 `v0.1.0`（R02 锁定）。kalyx 的 `main` 为 `dd83fb1`：工程基座与 R02 向量（F00）、底层概念（F01）已交付，R02 切片（F02）进行中。
+负责人于 2026-11-05 至 11-06 决定 CAS 在 kalyx 从地基重建（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)，过程见 [立项记录](../history/kalyx/2026-11-06-refoundation.md)）：casxi-cas 冻结在 `f2d2fba`，只作参考与答案向量来源；kalyx 的版本从 0.1 起算，0.1 交付底层概念与 R02 切片，阶段门即标签 `v0.1.0`（R02 锁定）。kalyx 的 `main` 为 `b07e0c5`：F00–F02 全部交付，待核对阶段门。
 
 ## 里程碑
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.1/F00 | COMPLETE | PASS | 工程基座与 R02 向量；T00、T01、T02 已关闭 |
 | kalyx/0.1/F01 | COMPLETE | PASS | 底层概念：接口约定与地基核心设计、错误与结果状态、上下文与预算、精确数与 $\mathbb{Q}$、项核心与规范形、解析器；T00–T05 已关闭 |
-| kalyx/0.1/F02 | IN PROGRESS | NOT RUN | R02 切片： $\mathbb{Q}[x]$、展开与求导、命令入口与库根、最小 CLI、重放与资源测试 |
+| kalyx/0.1/F02 | COMPLETE | PASS | R02 切片： $\mathbb{Q}[x]$、展开与求导、命令入口与库根、最小 CLI、重放与资源测试；T00–T03 已关闭 |
 
 ## 任务
 
@@ -30,7 +30,7 @@
 | kalyx/0.1/F02/T00 | COMPLETE | PASS | D1–D5 勾选；kalyx #15（main `d6644c6`），CI 42380363128；PR 用 1/3；[开工](../history/kalyx/2026-11-07-f02-t00-start.md)、[停止](../history/kalyx/2026-11-07-f02-t00-stop.md)、[批 1](../history/kalyx/2026-11-07-f02-t00-batch1.md) |
 | kalyx/0.1/F02/T01 | COMPLETE | PASS | D1–D6 勾选；契约经 krepi 会签、负责人批准；kalyx #16（main `b11c6b9`），CI 42417750204；PR 用 1/1；[开工](../history/kalyx/2026-11-07-f02-t01-start.md)、[批 1](../history/kalyx/2026-11-07-f02-t01-batch1.md) |
 | kalyx/0.1/F02/T02 | COMPLETE | PASS | D1–D5 勾选；kalyx #17（main `dd83fb1`），CI 42428347217；PR 用 1/1；[开工](../history/kalyx/2026-11-07-f02-t02-start.md)、[批 1](../history/kalyx/2026-11-07-f02-t02-batch1.md) |
-| kalyx/0.1/F02/T03 | IN PROGRESS | NOT RUN | 已开工，D1–D5 均未勾选；批 1 → D1–D5；关闭后核对阶段门、打 `v0.1.0`；见 [开工记录](../history/kalyx/2026-11-07-f02-t03-start.md) |
+| kalyx/0.1/F02/T03 | COMPLETE | PASS | D1–D5 勾选；kalyx #18（main `b07e0c5`），CI 42436213385；PR 用 1/2；[开工](../history/kalyx/2026-11-07-f02-t03-start.md)、[批 1](../history/kalyx/2026-11-07-f02-t03-batch1.md) |
 
 ## 版本检查点
 
@@ -46,7 +46,7 @@ R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/k
 
 按 [推进队列](../../plans/kalyx-0.1.md#推进队列) 投影（TS-17）；标签 `v0.1.0` 之前只开 1 条线，取活动位中位次最靠前的条目。
 
-1. `kalyx/0.1/F02/T03`（活动，已开工）：批 1 → D1–D5；预算 M，≤2 PR，用 0 个。
+0.1 的 13 个任务全部 COMPLETE，没有活动任务。下一步是核对 [阶段门](../../plans/kalyx-0.1.md#阶段门)，写检查点记录，再打 `v0.1.0`；核对与打标签不是任务。
 
 ## 待负责人决定
 
@@ -75,3 +75,4 @@ R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/k
 | --- | --- | --- | --- |
 | CD-01 | 2026-11-06 | 项核心中数值系数乘单个和（ $-s$、 $c \cdot s$、 $s/c$ ）时，先取本原部分再按系数放大，中间结果按数的保守位数上界与存储检查：`max_integer_bits` 为 64 时 $-(2^{63} y + z)$ 报 IntegerBits Required(65)，结果本身放得下；本原部分的字节数大于最终结果时，可能在 `max_storage_bytes` 等于结果字节数时报超限。不违反现行规则（`kalyx/0.1/F01/T04` 评审的核实者据此驳回），但在接近上限处比必要的更早拒绝。 | 0.2 项核心扩展（BC-TERMX）；若 0.1 的测试在接近上限处碰到，另立 S 级任务 |
 | CD-02 | 2026-11-07 | `Rational::compare` 按减法的位数上界预检交叉乘积，两个分子、分母各约 `max_integer_bits` 一半位数的相等有理数在比较时报 ResourceLimit（默认限额下 `rational_sum_1024` 的答案与其输入比较需要 4098 位），而两数本身都在限额内。影响 `Term::equals` 与项的全序；接近上限时项的规范化也可能因比较而过早失败。`kalyx/0.1/F01/T05` 结案时发现。 | 新建 S 级任务：比较先做结构相等的判断，并按需收紧上界（负责人排入队列）；在此之前，`kalyx/0.1/F02/T03` 重放向量时按显示文本比较 |
+| CD-03 | 2026-11-07 | 幂的计费只按乘法次数计（ $1 + \lvert m \rvert + w(m)$ ），不随操作数位数增长。同时调大 `max_exponent` 与 `max_integer_bits` 时，单个幂（如 `3^4294967023`）可以运行数分钟，而只计约 50 个工作单位，`max_work` 因此约束不住这类请求的 CPU 时间。契约允许这样（原语不被打断，真实的 CPU 时间归 host 的资源作用域）；默认限额下位数上界约束了规模。`kalyx/0.1/F02/T03` 的随机请求测试发现。 | 0.2 的 X1 整数核：大数乘法按位数计费，或在计算前按 `max_storage_bytes` 核对幂的位数上界（负责人排入队列） |
