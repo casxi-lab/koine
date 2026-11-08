@@ -30,7 +30,7 @@
 | kalyx/0.1/F02/T00 | COMPLETE | PASS | D1–D5 勾选；kalyx #15（main `d6644c6`），CI 42380363128；PR 用 1/3；[开工](../history/kalyx/2026-11-07-f02-t00-start.md)、[停止](../history/kalyx/2026-11-07-f02-t00-stop.md)、[批 1](../history/kalyx/2026-11-07-f02-t00-batch1.md) |
 | kalyx/0.1/F02/T01 | COMPLETE | PASS | D1–D6 勾选；契约经 krepi 会签、负责人批准；kalyx #16（main `b11c6b9`），CI 42417750204；PR 用 1/1；[开工](../history/kalyx/2026-11-07-f02-t01-start.md)、[批 1](../history/kalyx/2026-11-07-f02-t01-batch1.md) |
 | kalyx/0.1/F02/T02 | COMPLETE | PASS | D1–D5 勾选；kalyx #17（main `dd83fb1`），CI 42428347217；PR 用 1/1；[开工](../history/kalyx/2026-11-07-f02-t02-start.md)、[批 1](../history/kalyx/2026-11-07-f02-t02-batch1.md) |
-| kalyx/0.1/F02/T03 | PLANNED | NOT RUN | 队列第 12 位；依赖已 COMPLETE，在活动位，未写开工记录；关闭后核对阶段门、打 `v0.1.0` |
+| kalyx/0.1/F02/T03 | IN PROGRESS | NOT RUN | 已开工，D1–D5 均未勾选；批 1 → D1–D5；关闭后核对阶段门、打 `v0.1.0`；见 [开工记录](../history/kalyx/2026-11-07-f02-t03-start.md) |
 
 ## 版本检查点
 
@@ -40,13 +40,13 @@
 | --- | --- | --- |
 | `v0.1.0` | 未打 | — |
 
-R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/kalyx-0.1.md)。截至本页更新时都未触发：kalyx 0.1 已关闭 `kalyx/0.1/F00/T00`；`krepi/0.1/F04/T00`（krepi 推进队列第 56 位）与 `krepi/0.1/F05/T00`（第 70 位）未开工。
+R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/kalyx-0.1.md)。截至本页更新时都未触发：kalyx 0.1 已关闭 12 个任务，只剩 `kalyx/0.1/F02/T03`；`krepi/0.1/F04/T00`（krepi 推进队列第 56 位）与 `krepi/0.1/F05/T00`（第 70 位）未开工。
 
 ## 下一步
 
 按 [推进队列](../../plans/kalyx-0.1.md#推进队列) 投影（TS-17）；标签 `v0.1.0` 之前只开 1 条线，取活动位中位次最靠前的条目。
 
-1. `kalyx/0.1/F02/T03`（活动，未开工）：先写开工记录；重放与资源测试，关闭后核对阶段门、打 `v0.1.0`；预算 M，≤2 PR，用 0 个。
+1. `kalyx/0.1/F02/T03`（活动，已开工）：批 1 → D1–D5；预算 M，≤2 PR，用 0 个。
 
 ## 待负责人决定
 
