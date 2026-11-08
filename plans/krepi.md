@@ -84,7 +84,7 @@
 [任务边界与防扩张规则](../docs/governance/task-scoping.md) 的 TS-01–TS-19 适用于 krepi 的全部任务。任务表为六列：Task ID、交付物、验收依赖、完成判据、不含、预算，写法见 [任务行](../docs/governance/task-scoping.md#任务行)。任务行就是该任务的全部范围；本页、阶段计划的其他段落、状态页、提案与历史记录都不给任务增加交付物或判据（TS-01）。
 
 - **判据**：按 D1–D6 编号，每条有限、可判定；需要集合时写冻结清单（清单文件 @ 提交，共 N 项）。开工记录冻结后分母只减不增，判据不删、不放宽（TS-02、TS-06）。阶段计划可以为契约行、规格行、精化行与预留行设共用模板，模板展开后每行仍不超过 6 条判据。
-- **预算**：S 为 1 个 PR，M 不超过 4 个，L 不超过 8 个；形式化任务另写完整门运行次数上限，默认 2 次；规格行、精化行与组合行另写陈述与规格审查的轮次上限（默认 3 轮），审查时长单列记录。预算用尽、连续 2 批没有勾选判据或出现其他停止条件时，停止、记 BLOCKED 并上报（TS-03、TS-07）。"决策"类任务交付比较提案（casxi-build `docs/proposals/`，每项 ≤3 个候选）与负责人 ADR，按 casxi-build 的 PR 计；ADR 定下的规则由同一任务写进 krepi `docs/architecture.md` 中对应的 Open design questions 条目（决策记录不进 krepi），这个 krepi PR 计入任务预算；任务行另行指定页面的写在该页（`krepi/0.1/F01/T00` 的 `docs/security.md`、`krepi/0.1/F01/T06` 的 `docs/conventions/` 两份规范），架构页的对应条目改为指向该页的链接（`krepi/0.1/F01/T00` 为一段指向它的概述），其余决策任务不新建文件；只记录负责人决定的 ADR PR 不计入预算。
+- **预算**：S 为 1 个 PR，M 不超过 4 个，L 不超过 8 个；形式化任务另写完整门运行次数上限，默认 2 次；规格行、精化行与组合行另写陈述与规格审查的轮次上限（默认 3 轮），审查时长单列记录。预算用尽、连续 2 批没有勾选判据或出现其他停止条件时，停止、记 BLOCKED 并上报（TS-03、TS-07；决策任务在 ADR 判据上等负责人决定时除外，见下文“条文对应”）。"决策"类任务交付比较提案（casxi-build `docs/proposals/`，每项 ≤3 个候选）与负责人 ADR，按 casxi-build 的 PR 计；ADR 定下的规则由同一任务写进 krepi `docs/architecture.md` 中对应的 Open design questions 条目（决策记录不进 krepi），这个 krepi PR 计入任务预算；任务行另行指定页面的写在该页（`krepi/0.1/F01/T00` 的 `docs/security.md`、`krepi/0.1/F01/T06` 的 `docs/conventions/` 两份规范），架构页的对应条目改为指向该页的链接（`krepi/0.1/F01/T00` 为一段指向它的概述），其余决策任务不新建文件；只记录负责人决定的 ADR PR 不计入预算。
 - **完整门的计数**：计入上限的只有 CI 在本任务下一个要合并的 head 上、为满足本任务某条判据而发起的完整运行（例如精化行与组合行 D5 的 VERIFIED 门、`krepi/0.1/V00/T04` D5 的 fresh 运行、`krepi/0.1/V00/T08` 每个条目的重验），包括 main 前进之后为同一判据在新 head 上的重跑；分片门在该 head 上经 `cargo xtask formal merge` 合并出结论后计 1 次。`krepi/0.1/V00/T05` 使分片完整门成为每个待合并 head 上的 required 检查之后，任务其余 PR 上的这类运行是合并证据，不计入上限。PR 快速作业、SCOPED 运行、`krepi/0.1/V00/T05` COMPLETE 之前的非 required 形式化作业、main 上的收据复核、每周定时的 fresh 运行与工具链金丝雀作业都不计。F 任务 PR 上的门运行是合并证据，不计入该任务的预算；门挡住合并时不重试，按 [触发检查](../docs/governance/proof-development.md#触发检查) 第 3 行写豁免，重验转交 `krepi/0.1/V00/T08`。
 - **阶段内全为完整任务行**：当前阶段的任务行都按 TS 规则写完整判据，不设纲要行（TS-04 的纲要只在实例化之前存在于目标全集，不进任务表）。
 - **功能与证明分开关闭**：F 任务按自身判据关闭；规格、证明与门由 V 任务交付。新增内核入口时，契约行在组件的 `requirements.md` 与 `contract.md` 中登记入口、错误码与 OPEN 义务；没有 V 任务的组件，由实现行自身的契约判据登记。这就是 TS-13 所说的入口提案。
@@ -97,14 +97,14 @@
   需要 (a) 或 (c) 的结果时，V 任务在受影响的判据处停止（TS-07 第 4 项）。
 - **预留行**：`krepi/0.1/F03/T10`、`krepi/0.1/F03/T11`、`krepi/0.1/V00/T08` 按阶段计划的预留行规则执行：发现登记中有归属该行、尚未处置的条目时才可执行；空闲时状态为 PLANNED，注明“预留，已处置 k 项”，不占活动位，也不记 BLOCKED；每个条目在开工记录中追加冻结，分母随之增加，直到行内写定的上限；超出上限的条目按触发检查新建 S 级行；`krepi/0.1/F06/T01` 与全部精化行、组合行 COMPLETE，且已追加的条目全部处置之后，预留行关闭。
 - **OPEN 的时限**：每个 OPEN 义务写明承接者：本阶段的某个 V 任务，或目标全集条目加阶段。承接阶段不晚于下一阶段，0.1 中即不晚于 0.2；不设延期清单，0.1 的 OPEN 不推迟到 0.2 之后（ADR-0018）。
-- **工作量校准**：`krepi/0.1/V02/T03` 用对象表与 FDT、页表两个组件的规格与精化记录（规格、证明与生成定义的规模，人与 agent 的工时，审查与门耗时）校准 V 侧预算；capability、IPC 与等待的规格行依赖它，计划需要调整时按 TS-06 做计划变更。内核对象核心另有重设计预留行 `krepi/0.1/F03/T11`。
+- **工作量校准**：`krepi/0.1/V02/T03` 用对象表与 FDT、页表两个组件的规格与精化记录（规格、证明与生成定义的规模，人与 agent 的工时，审查与门耗时）校准 V 侧预算；capability、IPC 与等待的规格行以及上下文校验的精化行 `krepi/0.1/V03/T01` 依赖它，计划需要调整时按 TS-06 做计划变更。内核对象核心另有重设计预留行 `krepi/0.1/F03/T11`。
 - **条文对应**：TS 规则中指向 System 的部分按以下对应理解：
   - "System 项目页"的发现登记与决策表，指当前阶段状态页的 [发现登记](../progress/projects/krepi-0.1.md#发现登记) 与 [待负责人决定](../progress/projects/krepi-0.1.md#待负责人决定)；
   - M 任务与 V 任务，指 F 任务与 V 任务；
   - TS-02：阶段计划的共用模板展开后，每行仍不超过 6 条判据；
   - TS-03、TS-10：完整门的计数见上文“完整门的计数”；
   - TS-06、TS-17、TS-18：预留行的分母按条目追加；空闲时为 PLANNED，不占活动位，不记 BLOCKED；
-  - TS-07 第 5 项中"以工具或后端为交付物的 V07、V08 任务"，指交付物是证明工具或门的 V 任务（0.1 为 `krepi/0.1/V00/T00`、`krepi/0.1/V00/T05`、`krepi/0.1/V00/T06`、`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`、`krepi/0.1/V00/T11`）；
+  - TS-07 第 5 项中"以工具或后端为交付物的 V07、V08 任务"，指交付物是证明工具或门的 V 任务（0.1 为 `krepi/0.1/V00/T00`、`krepi/0.1/V00/T05`、`krepi/0.1/V00/T06`、`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`、`krepi/0.1/V00/T11`）；第 8 项：决策任务交付比较提案之后、在 ADR 判据上等负责人决定时，不记 BLOCKED，仍为 IN PROGRESS 并占住活动位（负责人 2026-11-08 决定）。这与 [ADR-0016](../docs/decisions/0016-system-task-scoping.md) 决策 6 对 System 的读法（到达该判据时“按 TS-07 第 8 项停止并记 BLOCKED”）不同，krepi 以本条为准；这只是 krepi 对该项的读法，不改任何 ADR 的条文；
   - TS-11 中"Pi 5 特有问题转到 M04、M16 或 M17 的任务"，改为登记发现；TS-11 中的形式化宿主（Darwin/arm64 宿主、`work/formal-installations/` 下的封存安装与 `artifacts/` 下的本地收据）读作托管 arm64 runner 加封存运行镜像（`krepi/0.1/V00/T00`），计费的更大 runner 属于付费 CI；
   - TS-13：入口提案就是契约行，或没有 V 任务的组件在自身行内的契约判据；krepi 不设"交叉门表"，也不设"正式功能准入"标记，F 任务、精化 V 任务与声明（`krepi/0.1/V00/T04`）分别关闭；"登记 M 侧任务"读作缺陷与重设计通道 (a)、(c)，超出预留行上限时按触发检查第 10 行新建 S 级行；V 任务的证明 PR 不改 Rust 源码，不改变行为的改写按通道 (b) 单独提交；
   - 迁移对照指 [krepi 旧编号对照](krepi-id-migration.md)。
@@ -224,8 +224,8 @@
 ### 证明的校验阶梯
 
 - **工具版本**：Lean v4.35.0（下限 ≥4.32.2 不变；Aeneas 的 `lean-toolchain` 没有指向过 4.32.x–4.34.x），加开工当日 Aeneas 主线的提交。v4.32.2 于 2026-07-28 发布，修复 kernel soundness 问题 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用。Aeneas 取 `backends/lean/lean-toolchain` 与所选 Lean 一致的提交，从源码构建；Charon 与 Rust nightly 取该 Aeneas 提交钉住的版本（`krepi/0.1/V00/T00` D1）。
-- **每次门运行**：`leanchecker` 检查 krepi Lake 工程自己的全部模块（合并 head 与每周运行的模式按 [ADR-0023](../docs/decisions/0023-krepi-proof-gate.md) 决策 4），版本写入收据；公理白名单对 krepi 自写模块的全部公开定理运行，为 `propext`、`Classical.choice`、`Quot.sound`，加 `verification/axioms.json` 逐条登记的 Aeneas 库公理，目标定理另许本目标登记为 `unconstrained` 或 `opaque` 的生成声明，其他公理与 `sorryAx` 使门失败（计划态陈述除外：它们不进公理白名单报告与 comparator 挑战，只由 `formal guard` 比对哈希，`krepi/0.1/V00/T00` D4）；`native_decide`、`decide +native`、`bv_decide` 出现即失败，除非在 `verification/tcb.json` 登记为可信基项。
-- **合并前的硬门**：公理白名单报告、`leanchecker`、comparator（`lake comparator`：挑战取已证的陈述，布局见 [Lean 布局](#形式化验证的组织) 一条，`permitted_axioms` 等于白名单）与 `formal guard`，与分片门结论一起列为 required 检查（`krepi/0.1/V00/T05`）。
+- **每次门运行**：`leanchecker` 检查 krepi Lake 工程自己的全部模块（合并 head 与每周运行的模式按 [ADR-0023](../docs/decisions/0023-krepi-proof-gate.md) 决策 4），版本写入收据；公理白名单对 krepi 自写模块的全部公开定理运行，为 `propext`、`Classical.choice`、`Quot.sound`，加 `verification/axioms.json` 逐条登记的 Aeneas 库公理，目标定理另许本目标登记为 `unconstrained` 或 `opaque` 的生成声明，以及 `verification/tcb.json` 登记的项（[ADR-0023](../docs/decisions/0023-krepi-proof-gate.md) G-22），其他公理与 `sorryAx` 使门失败（计划态陈述除外：它们不进公理白名单报告与 comparator 挑战，只由 `formal guard` 比对哈希，`krepi/0.1/V00/T00` D4）；`native_decide`、`decide +native`、`bv_decide` 出现即失败，除非在 `verification/tcb.json` 登记为可信基项。
+- **合并前的硬门**：公理白名单报告、`leanchecker`、comparator（`lake comparator`：挑战取已证的陈述，布局见 [Lean 布局](#形式化验证的组织) 一条，`permitted_axioms` 等于上一条所列的该目标放行集合，`tcb.json` 登记的项在内，见 ADR-0023 G-25）与 `formal guard`，与分片门结论一起列为 required 检查（`krepi/0.1/V00/T05`）。
 - **阶段声明之前**：在 `krepi/0.1/V00/T04` 的待合并 head 上，用 comparator 加一个支持所固定 Lean 版本的最新外部 checker（开工记录在 nanoda、lean4lean 等中选定）复查声明的目标集一次，当日核对 Lean、Aeneas、Charon 的安全公告。
 - **安全公告**：Lean、Aeneas 或 Charon 发布安全公告或 kernel soundness 修复时，按触发检查第 11 行核对所固定的版本，受影响时在当前阶段的证明工程里程碑（0.1 为 `krepi/0.1/V00`）新建 S 级升级行。
 - **工具链金丝雀**：非 required 的每周作业用 Aeneas 的主线提交、其 `backends/lean/lean-toolchain` 指定的 Lean，以及该提交钉住的 Charon 与 Rust nightly 跑一次门，只记录破坏，不阻断合并；正式升级按触发检查第 1 行另立任务，按 krepi `docs/formal-upgrade.md` 的升级手册修复证明并记录修复成本（`krepi/0.1/V00/T09`）。
