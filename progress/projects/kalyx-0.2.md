@@ -4,13 +4,13 @@
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kalyx-0.2.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；0.1 的状态见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。kalyx 至多开 2 条线，krepi 至少保留 1 条（见推进队列）。
 
-负责人于 2026-11-07 至 11-08 决定实例化 0.2，并对 OD-C01 作出结论（[ADR-0028](../../docs/decisions/0028-kalyx-0.2-instantiation.md)，过程见 [实例化记录](../history/kalyx/2026-11-08-0.2-instantiation.md)）：形式化工具在照抄基线上照抄进 kalyx（基线是 `kalyx/0.2/V00/T00` 开工记录冻结的 krepi main 提交，不早于 `0abb7e3`，负责人决定 12；由该任务交付），0.2 内不再同步；0.2 关闭第一批共用地基并交付它们的用户面，只设检查点 `v0.2.0`。kalyx 的 `main` 为 `f9ca441`，即标签 `v0.1.0`；0.2 的任务都未开工，标签之后 kalyx 的第一个合并把包版本改为 `0.2.0-dev.1`（`kalyx/0.2/F00/T00` D1）。
+负责人于 2026-11-07 至 11-08 决定实例化 0.2，并对 OD-C01 作出结论（[ADR-0028](../../docs/decisions/0028-kalyx-0.2-instantiation.md)，过程见 [实例化记录](../history/kalyx/2026-11-08-0.2-instantiation.md)）：形式化工具在照抄基线上照抄进 kalyx（基线是 `kalyx/0.2/V00/T00` 开工记录冻结的 krepi main 提交，不早于 `0abb7e3`，负责人决定 12；由该任务交付），0.2 内不再同步；0.2 关闭第一批共用地基并交付它们的用户面，只设检查点 `v0.2.0`。kalyx 的 `main` 为 `f9ca441`，即标签 `v0.1.0`；负责人 2026-11-08 指定同时推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，两者已开工，照抄基线冻结为 `krepi@73b8aaa`；标签之后 kalyx 的第一个合并把包版本改为 `0.2.0-dev.1`（`kalyx/0.2/F00/T00` D1）。
 
 ## 里程碑
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.2/F00 | PLANNED | NOT RUN | 基座：全量向量、两项决策与输出规则；4 个任务 |
+| kalyx/0.2/F00 | IN PROGRESS | NOT RUN | 基座：全量向量、两项决策与输出规则；4 个任务；T00 已开工 |
 | kalyx/0.2/F01 | PLANNED | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务 |
 | kalyx/0.2/F02 | PLANNED | NOT RUN | 函数表达式；6 个任务 |
 | kalyx/0.2/F03 | PLANNED | NOT RUN | 系数域：整数、素域与多项式环；7 个任务 |
@@ -19,7 +19,7 @@
 | kalyx/0.2/F06 | PLANNED | NOT RUN | 实根与代数数；4 个任务 |
 | kalyx/0.2/F07 | PLANNED | NOT RUN | 不等式；1 个任务 |
 | kalyx/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾：差异接受、冻结清单与版本号；1 个任务 |
-| kalyx/0.2/V00 | PLANNED | NOT RUN | 证明工程：照抄的门、校准与 A3 结论；3 个任务 |
+| kalyx/0.2/V00 | IN PROGRESS | NOT RUN | 证明工程：照抄的门、校准与 A3 结论；3 个任务；T00 已开工 |
 | kalyx/0.2/V01 | PLANNED | NOT RUN | 项核心规范形的规格；1 个任务 |
 | kalyx/0.2/V02 | PLANNED | NOT RUN | 系数域与单变量多项式的规格；2 个任务 |
 | kalyx/0.2/V03 | PLANNED | NOT RUN | 多元多项式与单项式序的规格；1 个任务 |
@@ -28,7 +28,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.2/F00/T00 | PLANNED | NOT RUN | 队列第 1 位；本计划变更合并后可开工；首个 kalyx PR 只改包版本（D1） |
+| kalyx/0.2/F00/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → D1，只改包版本，合并前 0.2 其他任务的 kalyx PR 都不合并；见 [开工记录](../history/kalyx/2026-11-08-f00-t00-start.md) |
 | kalyx/0.2/F00/T01 | PLANNED | NOT RUN | 队列第 4 位；决策任务；命令入口契约草案在负责人批准之前发 krepi 会话会签（D4） |
 | kalyx/0.2/F00/T02 | PLANNED | NOT RUN | 队列第 3 位；决策任务 |
 | kalyx/0.2/F00/T03 | PLANNED | NOT RUN | 队列第 12 位；命令入口契约的修订由负责人批准（D5） |
@@ -61,7 +61,7 @@
 | kalyx/0.2/F06/T03 | PLANNED | NOT RUN | 队列第 37 位 |
 | kalyx/0.2/F07/T00 | PLANNED | NOT RUN | 队列第 38 位 |
 | kalyx/0.2/F08/T00 | PLANNED | NOT RUN | 队列第 40 位；关闭后核对阶段门、打 `v0.2.0` |
-| kalyx/0.2/V00/T00 | PLANNED | NOT RUN | 队列第 2 位；本计划变更合并后可开工；krepi [发现登记](krepi-0.1.md#发现登记) 的 KD-27 由 D5 处置，CD-05 见 D6 |
+| kalyx/0.2/V00/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → D4 的子集违例改正；照抄基线 `krepi@73b8aaa`；krepi [发现登记](krepi-0.1.md#发现登记) 的 KD-27 由 D5 处置，CD-05 见 D6；见 [开工记录](../history/kalyx/2026-11-08-v00-t00-start.md) |
 | kalyx/0.2/V00/T01 | PLANNED | NOT RUN | 队列第 5 位；本机核对，完整门上限 0 |
 | kalyx/0.2/V00/T02 | PLANNED | NOT RUN | 队列第 39 位 |
 | kalyx/0.2/V01/T00 | PLANNED | NOT RUN | 队列第 14 位；A2 规格行，按共用判据 SP |
@@ -77,14 +77,14 @@
 | --- | --- | --- |
 | `v0.2.0` | 未打 | — |
 
-krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 没有任务开工；`krepi/0.1/F04/T07`（krepi 推进队列第 73 位）与 `krepi/0.1/F06/T00`（第 77 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 78 位。
+krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 73 位）与 `krepi/0.1/F06/T00`（第 77 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 78 位。
 
 ## 下一步
 
-按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。下列各项在本计划变更合并后可执行，开工前先写开工记录。
+按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话推进前两项（TS-17 中负责人另行指定的例外）；其余各项开工前先写开工记录。
 
-1. `kalyx/0.2/F00/T00`（活动，未开工）：全量向量导出与切片重放框架；首批 → D1，即只把包版本改为 `0.2.0-dev.1` 的 kalyx PR，它合并之前 0.2 其他任务的 kalyx PR 都不合并；预算 M，≤4 PR，用 0 个。
-2. `kalyx/0.2/V00/T00`（活动，未开工）：照抄 krepi 的形式化工具；开工记录冻结照抄基线（开工当日的 krepi main，不早于 `0abb7e3`）、D1 的照抄清单与改写清单、D4 的子集违例清单，纳入 krepi 的 KD-27（D5）与 CD-05（D6）；D4 的 `spec`、`proof`、`ai-proof` 标签需负责人授权（TS-11）；预算 L，≤6 PR，用 0 个；完整门 ≤2 次，用 0 次。
+1. `kalyx/0.2/F00/T00`（活动，已开工）：批 1 → D1，即只把包版本改为 `0.2.0-dev.1` 的 kalyx PR，它合并之前 0.2 其他任务的 kalyx PR 都不合并；预算 M，≤4 PR，用 0 个。
+2. `kalyx/0.2/V00/T00`（活动，已开工）：批 1 → D4 的子集违例改正，在 `kalyx/0.2/F00/T00` 批 1 之后合并；三个标签已获负责人授权（TS-11）；预算 L，≤6 PR，用 0 个；完整门 ≤2 次，用 0 次。
 3. `kalyx/0.2/F00/T02`（活动，未开工）：决策任务，项核心扩展的规则边界与代数数的表示；开工记录冻结 D4 原型的输入清单，首批为附候选表的负责人 ADR（D1–D4）；预算 M，≤2 PR，用 0 个。
 4. `kalyx/0.2/F00/T01`（第 4 位，可执行，不在活动位）：决策任务，文法扩展、请求形状与输出行；命令入口契约草案在负责人批准之前发 krepi 会话会签（D4）；预算 M，≤2 PR，用 0 个。
 5. `kalyx/0.2/V00/T01`（第 5 位，可执行，不在活动位）：冻结树 Spec 的校准编译与项核心试提取，只做本机核对；预算 S，1 PR，用 0 个；完整门上限 0。

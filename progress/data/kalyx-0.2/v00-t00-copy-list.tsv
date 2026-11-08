@@ -1,0 +1,205 @@
+path	category	blob	lines	level	reason	kalyx_path
+.cargo/config.toml	排除	aa3e61645fbc9c32d63f092d4dd2dc564076f24e	2	-	kalyx 已有，blob 相同	-
+.gitattributes	运行闭包	18423fbac1c0200b1f8814e7f8e3a87096e03126	3	级 1 逐字	-	.gitattributes
+.githooks/commit-msg	排除	bd816bf4d546f5c78ca3f245e35b2c4c70fd5126	40	-	kalyx 已有，blob 相同	-
+.github/assets/icon.svg	排除	9f9af5adfcb50eae33a17cdc99ad689318802ed0	1	-	krepi 的图标	-
+.github/assets/logo-dark.svg	排除	02582b08b42594de663b3c646213a3f5c9b3dc59	1	-	krepi 的图标	-
+.github/assets/logo.svg	排除	badf3e08066e4819ef6372fa4f23025f765a319c	1	-	krepi 的图标	-
+.github/pull_request_template.md	运行闭包	296ab261761e78049949a6807a55b0efa655d07e	33	级 1 逐字	-	.github/pull_request_template.md
+.github/workflows/check.yml	排除	d708d31a451cfa563e998bd7e483a103851d9545	42	-	kalyx 保留自己的 check.yml（D3：作业 id、名字与规则集不变）	-
+.github/workflows/formal-canary.yml	排除	d7d342fbd6c3d892001397a0a29f295ab79b629a	485	-	工具链金丝雀（任务行排除项）	-
+.github/workflows/formal-image-build.yml	排除	4b684b9a9a66753f85b16305d4ecc03c09d61aa6	201	-	镜像 workflow（任务行排除项）	-
+.github/workflows/formal-image-publish.yml	排除	3e85ab9937858ea8c990617ad046b1d22963fe63	226	-	镜像 workflow（任务行排除项）	-
+.github/workflows/formal.yml	运行闭包	5a43a58370ac40c1f1650fa7c437e8ae235154a5	813	级 2 改写	-	.github/workflows/formal.yml
+.gitignore	排除	16c5bcbaa8658a0b0dfcace19d21756f6fe5bdcf	4	-	kalyx 已有等价规则（/artifacts、/verification/.lake/）	-
+AGENTS.md	排除	71df5ab7cf3580f4f9ca42681654d6c9fe01da0d	24	-	krepi 的仓库约定与说明；kalyx 改写自己的同名文件（D5，R30）	-
+AUTHORS	排除	adea5693fb508a8fd55460587f97290247c431dd	3	-	kalyx 已有，blob 相同（D5 的 MIT 许可检查）	-
+CONTRIBUTING.md	排除	7b4f6fe0ab95eff3924741a9c39a5223469d4495	195	-	krepi 的仓库约定与说明；kalyx 改写自己的同名文件（D5，R30）	-
+LICENSE	排除	bb5dd655dc6e98adc2c74e5f2838e3bbf149b260	21	-	kalyx 已有，blob 相同（D5 的 MIT 许可检查）	-
+README.md	排除	1121a3183a7ad6e1561632d8ee0d59be2e279641	142	-	krepi 的仓库约定与说明；kalyx 改写自己的同名文件（D5，R30）	-
+docs/architecture.md	排除	3899b9fdc0ec90f3334c69da411a490ecb58e97e	555	-	krepi 文档；kalyx 新写 docs/formal-verification.md（D5，R31）	-
+docs/conventions/documentation.md	排除	d22bf0cfe81d54aa3f913c7b91853cf76ad59c9d	368	-	krepi 文档；kalyx 新写 docs/formal-verification.md（D5，R31）	-
+docs/conventions/porting.md	排除	f36aef5b5bab5c29655c19e7b3ebc7394263cc4d	133	-	krepi 文档；kalyx 新写 docs/formal-verification.md（D5，R31）	-
+docs/conventions/provable-subset.md	排除	d949588177962f12b905b3e7792a4b7cc8a5fabd	1051	-	子集规则的约定文档，代码不读；kalyx 的契约以链接引用它	-
+docs/conventions/smp.md	排除	d02e21a7af8315b0e0a9c9d2c019432fb609d831	415	-	krepi 文档；kalyx 新写 docs/formal-verification.md（D5，R31）	-
+docs/conventions/testing.md	排除	123fd5fcdd53b719e322360b7c2f8d8f159d65dc	512	-	krepi 文档；kalyx 新写 docs/formal-verification.md（D5，R31）	-
+docs/domains/README.md	排除	3bc8e6bf2e1aa92758b9f37f443ed1874ca6b554	77	-	krepi 文档；kalyx 新写 docs/formal-verification.md（D5，R31）	-
+docs/features/README.md	排除	7bb328f6fc3e3c93f065fd184f10eb2ce3ee452d	11	-	krepi 文档；kalyx 新写 docs/formal-verification.md（D5，R31）	-
+docs/formal-upgrade.md	排除	890820881f3f1ebf2bc971a33078dfb15ff1db70	153	-	工具链金丝雀（任务行排除项）	-
+docs/formal-verification.md	排除	1256517a93b31c34114958178e2a4f8ce2780dbc	2163	-	krepi 文档；kalyx 新写 docs/formal-verification.md（D5，R31）	-
+docs/porting/tools-elf.md	排除	15506d639a2165395d7e74ab7845b833e58f4168	124	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/tools-lib.md	排除	0752aa5054d4a71a388b43e69eb0a7a4c5cf7944	178	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/tools-qemu.md	排除	59d80dfc33b68a60b6ef83443f8e24a716552170	314	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/tools-receipt.md	排除	25f2ac6b60a22fe9c4910d194da0736c8343af49	152	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/tools-report.md	排除	84e12805a68f714d20701dbe6157c31fa97170f5	95	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/tools-serial.md	排除	9a6e5cbf30a84417b9506e83d6a7372bd8b4e64c	88	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/tools-serial_capture.md	排除	0aaa6332a9f375fbd9f2a6d82d8d4438aa41b961	395	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/tools-tty.md	排除	cb2ab48015c9a694be2f1a82ee0565ac92c4fa42	213	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/verification-qualification.md	排除	1a2baafa050b129b9ad44ee50f274fe82e6a42a8	432	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/xtask-formal-extract.md	排除	69204b96f9b47038cf8a54a4d077aba02c0806c1	183	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/xtask-formal-inventory.md	排除	2d0353e0ed5c299ca7fb2bf3654a090b0cee8281	114	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/xtask-formal-lean.md	排除	a97ce04b49a414ec49ccc6f5af368f4d1dde116e	87	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/xtask-formal-outcome.md	排除	62d049235637bff5983279ce065da1cd50aac854	116	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/xtask-formal-qualify.md	排除	4d45f4dd342e4719c03113b4c4273776bf55887d	241	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/porting/xtask-formal-registry.md	排除	7381a9fdbc927fb15d61f620082e5df66d22d08a	73	-	krepi 的叙述性移植记录（任务行排除项 docs/porting/）	-
+docs/security.md	排除	045775321ec0e0a21f35bcd7006ca0f5d6d6ac2f	422	-	krepi 文档；kalyx 新写 docs/formal-verification.md（D5，R31）	-
+kernel/Cargo.lock	排除	1ce94e61fc6940cf5bc75031b58d25c8cb1e275b	7	-	krepi 的内核与用户态工作区	-
+kernel/Cargo.toml	排除	dd61b442d8cada627a095cb2642325c220049e7c	14	-	krepi 的内核与用户态工作区	-
+kernel/abi/Cargo.toml	排除	61b17f7ab27bde33cdb4d471f886739eddc66dc6	11	-	krepi 的内核与用户态工作区	-
+kernel/abi/src/lib.rs	排除	f275c65e8922b0782c362080588d73a47a803063	6	-	krepi 的内核与用户态工作区	-
+rust-toolchain.toml	排除	46bdfc7d056084e1a32cee73b61d5ff2530fb1d1	5	-	kalyx 已有同名文件（同为 1.99.0），门输入取 kalyx 的	-
+toolchains.toml	排除	b5cc98686da7db8992d9b6250c4e7aff81960310	16	-	krepi 主机工具的版本表，不是 kalyx 的门输入（D2）	-
+tools/Cargo.lock	排除	87402544ca6649a8aa0bf40e2a90a57abae0190b	269	-	主机工具 crate（任务行排除项 tools/）	-
+tools/Cargo.toml	排除	c857d53c3f8137309eb3cbd580e7aab957cf99f6	49	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/child.rs	排除	8e545e129faee79ae403193a06a60744d824dcba	250	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/console.rs	排除	b4a682e62e6cbd341daa2d3ff14e61e906a29834	107	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/elf.rs	排除	f8b987973ac6764823fbf87b2b1499421a9ebc51	1095	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/lib.rs	排除	abd74ba735d2595f7c7d453387d807a7bc0f867f	95	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/pty.rs	排除	f620fee0569cd700a7862517698d2c3bd7104961	484	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/qemu.rs	排除	6da0aad4876555a02bfbb46f86fe96c4baa4a203	800	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/qemu/tests.rs	排除	d7584bf5faf66dfe8162618c583ccec7660f0309	1210	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/qemu_run.rs	排除	45f3ea445128b1c20e40636c32d42934e93dcd6a	628	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/qemu_run/tests.rs	排除	0acc2db577cea7f886c03d88866e9f2b699f0042	857	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/receipt.rs	排除	3b408b3e84b28ed55fd5aedde3ba9633eb66f5c3	658	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/receipt/tests.rs	排除	ae818c57d20385db01f4a1795c73d2400b69ed3d	580	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/report.rs	排除	9ffb63790b2217fe6249f224373e2120d40f104e	135	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/scratch.rs	排除	b9daab22e03b4f63613f3e7273d2a5634ebf16fa	115	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/serial.rs	排除	7f643cca7f98a98fb5290a969de2ab16dce37d74	487	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/serial_capture.rs	排除	1d7e424ac6d0f689543b4b38367006bc42e4e93e	674	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/serial_capture/tests.rs	排除	1f78b1cca3b780ecabe6425ef4c2446c55c3d206	2584	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/test_elf.rs	排除	e0b92ac69f49327f34c07832b3e06edebf33170b	250	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/test_elf/tests.rs	排除	60f181ab9d23d455806b7f53682f2f90aebc2365	151	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/timing.rs	排除	cb909cb8115d07ad5cbeffb4ea91b79564e8748f	99	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/tty.rs	排除	d2ce52d324dff3a29347b650eefcc999a32fa43a	893	-	主机工具 crate（任务行排除项 tools/）	-
+tools/src/tty/tests.rs	排除	870249586b3713cd22414bddab98fa776bf99b9d	628	-	主机工具 crate（任务行排除项 tools/）	-
+user/Cargo.lock	排除	75c97e4231fc4517de2c41b43c7906fe17fb7c20	14	-	krepi 的内核与用户态工作区	-
+user/Cargo.toml	排除	8a8d5f02de644b70480143ff2454a374bf78ae4e	17	-	krepi 的内核与用户态工作区	-
+user/sdk/Cargo.toml	排除	1ce1b2860a062c834d3d742ad91fbd4415407b53	14	-	krepi 的内核与用户态工作区	-
+user/sdk/src/lib.rs	排除	1d3ec480aa945c037688c7dd909ec3437dd0033a	7	-	krepi 的内核与用户态工作区	-
+verification/Krepi/Qualification/Arithmetic.lean	运行闭包	c91367bafd98ef2ada12e5147d3783085a8e6d5e	34	级 1 改名	-	verification/Kalyx/Qualification/Arithmetic.lean
+verification/Krepi/Qualification/Checked.lean	运行闭包	a74c9db677608d75471b4ecfa622d900ccfdb8f0	25	级 1 改名	-	verification/Kalyx/Qualification/Checked.lean
+verification/Krepi/Qualification/Models/Arc.lean	运行闭包	0535539fc32107984c321cb83b8cc3954e2bd136	39	级 1 改名	-	verification/Kalyx/Qualification/Models/Arc.lean
+verification/Krepi/Qualification/Models/FromStr.lean	运行闭包	5c0f26af774a5959bcb96c005222a5a0d568c54e	44	级 1 改名	-	verification/Kalyx/Qualification/Models/FromStr.lean
+verification/Krepi/Qualification/SingleLoop.lean	运行闭包	a8becc6e50c330585f4e804eec2c08eabaaf1d1f	53	级 1 改名	-	verification/Kalyx/Qualification/SingleLoop.lean
+verification/axioms.json	运行闭包	429ee300143e913fc2920a5af4b435107a6209ea	4	级 1 逐字	-	verification/axioms.json
+verification/externals/Qual/MatchMachineArc/FunsExternal.lean	运行闭包	62ada4265893de5b8db9371ebb00e996de918b5a	47	级 1 改名	-	verification/externals/Qual/MatchMachineArc/FunsExternal.lean
+verification/externals/Qual/MatchMachineArc/TypesExternal.lean	运行闭包	5816ba86f7dfe75ca9a3f71a524497159c4db7fe	26	级 1 改名	-	verification/externals/Qual/MatchMachineArc/TypesExternal.lean
+verification/externals/Qual/R7PrivateEnum/TypesExternal.lean	运行闭包	7417f193496b6d56ce6ab282cd796239858ad98e	18	级 1 逐字	-	verification/externals/Qual/R7PrivateEnum/TypesExternal.lean
+verification/externals/Qual/StrFrom/FunsExternal.lean	运行闭包	936a5c58340e0db761b9aae681f0823cf290a45c	20	级 1 改名	-	verification/externals/Qual/StrFrom/FunsExternal.lean
+verification/externals/Qual/TermLayoutCut/FunsExternal.lean	运行闭包	df72c400d5f247019db05dd389829a01a6af7e17	47	级 1 改名	-	verification/externals/Qual/TermLayoutCut/FunsExternal.lean
+verification/externals/Qual/TermLayoutCut/TypesExternal.lean	运行闭包	798cabdcb21609bd280db316c5fea69cf7204e85	36	级 1 改名	-	verification/externals/Qual/TermLayoutCut/TypesExternal.lean
+verification/extraction.toml	运行闭包	026855b1b6f5309cf2adc903ffea1be97d5e69e2	26	级 2 改写	-	verification/extraction.toml
+verification/image-pin.json	运行闭包	072e3f9cce71dca3beebcd30bdcebd4d52b911c5	6	级 1 逐字	-	verification/image-pin.json
+verification/image/Dockerfile	排除	f957f379d28ee919c0a14e7062b5c9bd9d47d8be	380	-	镜像配方（任务行排除项 verification/image/）；镜像按摘要取自 krepi	-
+verification/image/non-root-check.sh	排除	7aba9ea87d15956fc6d5db77bcd5fbce8d105d3d	115	-	镜像配方（任务行排除项 verification/image/）；镜像按摘要取自 krepi	-
+verification/image/notices.txt	排除	c4bb6e058a53b5f5f19129f125f0449344de6214	41	-	镜像配方（任务行排除项 verification/image/）；镜像按摘要取自 krepi	-
+verification/image/recipe.sh	排除	8adaa6965d4bf461b91ee13512fc26e865f078ea	244	-	镜像配方（任务行排除项 verification/image/）；镜像按摘要取自 krepi	-
+verification/lake-manifest.json	运行闭包	a87b15536f6005a79fb73aa24d57630227ce5e0d	103	级 1 改名	-	verification/lake-manifest.json
+verification/lakefile.toml	运行闭包	d78f5e5095c865ff1f2add350bee748950c07f56	32	级 1 改名	-	verification/lakefile.toml
+verification/lean-toolchain	运行闭包	a6aff065db2882c535684f8c5bcd4f16e9a23915	1	级 1 逐字	-	verification/lean-toolchain
+verification/legacy.json	排除	fd7fc5289405775688d96d51be239df2377a9a05	6	-	门与 subset 步骤都不读的空登记，不在编译与运行闭包内（ADR-0028 决策 1 的拷贝集规则）	-
+verification/models.json	运行闭包	2ac2fb3ac9bba1cf8a9aa8e1723a85b5bf9295a5	5	级 1 逐字	-	verification/models.json
+verification/open.json	运行闭包	55d05f7ed9339e6d36d56b618b3d9812b27e1a3f	5	级 2 改写	-	verification/open.json
+verification/qualification/Cargo.lock	运行闭包	d013afb4730feb0b1d422f70f1cc8beee182cd32	7	级 1 逐字	-	verification/qualification/Cargo.lock
+verification/qualification/Cargo.toml	运行闭包	1795ef62fdb2654e4365a80a98a8c4853aec6a44	21	级 1 改名	-	verification/qualification/Cargo.toml
+verification/qualification/cases.json	运行闭包	5252ceacc6061dfa414940ebbeb4cb19fa113d8a	1779	级 1 改名	-	verification/qualification/cases.json
+verification/qualification/src/lib.rs	运行闭包	c4b8f78d288e9c46e7069888ccbb87a93ca26f08	8953	级 1 改名	-	verification/qualification/src/lib.rs
+verification/statements.json	运行闭包	7b63eaf1fb65a7dfdb3cd0ce90e6b1925e4ed206	5	级 2 改写	-	verification/statements.json
+verification/targets.json	运行闭包	cd097a4f5cedaaab16d2071937b6a236690d971a	5	级 1 逐字	-	verification/targets.json
+verification/tcb.json	运行闭包	1a5e50431a665ff488da8c5a4b894ee18576bb41	4	级 1 逐字	-	verification/tcb.json
+verification/toolchain.json	运行闭包	e8b9ce7a93b58f9f33b5a77ce3a4ab0b880f08c9	90	级 1 逐字	-	verification/toolchain.json
+verification/tooling/LICENSE-Apache-2.0	运行闭包	261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64	201	级 1 逐字	-	verification/tooling/LICENSE-Apache-2.0
+verification/tooling/aeneas-option-unwrap-mut-and-prefix.patch	运行闭包	14baa33905f16539908c6e52d24c2a034ae0e97c	156	级 1 逐字	-	verification/tooling/aeneas-option-unwrap-mut-and-prefix.patch
+xtask/Cargo.lock	编译闭包	c7463858b5845873e3aafc6a760a9b44bdfbe2c9	453	级 2 合并	-	xtask/Cargo.lock
+xtask/Cargo.toml	编译闭包	e9c98cc114a39f5794f51feac23e5cae91a457c9	116	级 2 合并	-	xtask/Cargo.toml
+xtask/src/check.rs	编译闭包	afc0c5892f176219646b67a0f9dfc559180b4fa4	596	级 2 合并	-	xtask/src/check.rs
+xtask/src/docs.rs	排除	d38d11baee28cccb5857159197d53479d09858d4	582	-	不在 formal 的编译闭包内；kalyx 保留自己的 docs 步骤	-
+xtask/src/formal/base.rs	门本体	1ef3d4b6532e71b7560564aba88820a63eb095d8	1685	级 1 改名	-	xtask/src/formal/base.rs
+xtask/src/formal/canary.rs	排除	ef6f49ca85e0c25d4a9e728c6161b36307d2b09d	1895	-	工具链金丝雀（任务行排除项）	-
+xtask/src/formal/extract.rs	门本体	348b8c838587af7bdcd2321f0b676faa6c8adfb1	1470	级 2 改写	-	xtask/src/formal/extract.rs
+xtask/src/formal/fixture.rs	门本体	a2d3ba3df468daadb87eae008d2647cd4d386606	462	级 2 改写	-	xtask/src/formal/fixture.rs
+xtask/src/formal/fixtures/base/audit/base.lean	门本体	18a600f09fbb82f201f1feea15a6b762d465fce8	26	级 1 改名	-	xtask/src/formal/fixtures/base/audit/base.lean
+xtask/src/formal/fixtures/base/audit/base.txt	门本体	c7a3770ba2c143adae2dbd440ce96da5001f549c	17	级 1 改名	-	xtask/src/formal/fixtures/base/audit/base.txt
+xtask/src/formal/fixtures/base/audit/counter.lean	门本体	1bb2d5f5d1956e5d56181b65b653b93f903be45e	30	级 1 改名	-	xtask/src/formal/fixtures/base/audit/counter.lean
+xtask/src/formal/fixtures/base/audit/counter.txt	门本体	8badf27e53e60b054e0e152d4b3933cff1a82de5	46	级 1 改名	-	xtask/src/formal/fixtures/base/audit/counter.txt
+xtask/src/formal/fixtures/base/audit/native.lean	门本体	c551042b21dd9ed8b1f2b7b02010bfe783640343	26	级 1 改名	-	xtask/src/formal/fixtures/base/audit/native.lean
+xtask/src/formal/fixtures/base/audit/native.txt	门本体	4429331a7532857e148d1ed70ca9a4c170392d8c	9	级 1 改名	-	xtask/src/formal/fixtures/base/audit/native.txt
+xtask/src/formal/fixtures/base/audit/pair.lean	门本体	a59f10bc2dd365fd134f49f244adfa8100c906cf	26	级 1 改名	-	xtask/src/formal/fixtures/base/audit/pair.lean
+xtask/src/formal/fixtures/base/audit/pair.txt	门本体	b46d9ba68e4b1c2ca2ad59628fd463152eba3391	6	级 1 改名	-	xtask/src/formal/fixtures/base/audit/pair.txt
+xtask/src/formal/fixtures/base/build.txt	门本体	cf6e47122e06d4ba0a3261023eae681454eee240	29	级 1 改名	-	xtask/src/formal/fixtures/base/build.txt
+xtask/src/formal/fixtures/base/build/Krepi/Proofs/Main.lean	门本体	5662d2097263c79d9ad459ed526fc759180f17e8	8	级 1 改名	-	xtask/src/formal/fixtures/base/build/Kalyx/Proofs/Main.lean
+xtask/src/formal/fixtures/base/build/Krepi/Statements/Warn.lean	门本体	e4c5a32b8cb1ad622f746399100a34b98801a5a9	7	级 1 改名	-	xtask/src/formal/fixtures/base/build/Kalyx/Statements/Warn.lean
+xtask/src/formal/fixtures/base/counter/Krepi/HB/Fixture.lean	门本体	bd133a89728f75979b1861e05be3a81e71608dc8	10	级 1 改名	-	xtask/src/formal/fixtures/base/counter/Kalyx/HB/Fixture.lean
+xtask/src/formal/fixtures/base/counter/Krepi/HB/Pair.lean	门本体	040cb40a5e61f93e2ec0409962f73b64f32c3c39	15	级 1 改名	-	xtask/src/formal/fixtures/base/counter/Kalyx/HB/Pair.lean
+xtask/src/formal/fixtures/base/counter/Krepi/Proofs/Coerced.lean	门本体	fab6dd8a099fe126ce30f56d24090605fb2d23aa	18	级 1 改名	-	xtask/src/formal/fixtures/base/counter/Kalyx/Proofs/Coerced.lean
+xtask/src/formal/fixtures/base/counter/Krepi/Proofs/Counter.lean	门本体	9a39c0e17dff05cb8e66e2c41f064969215861d7	22	级 1 改名	-	xtask/src/formal/fixtures/base/counter/Kalyx/Proofs/Counter.lean
+xtask/src/formal/fixtures/base/counter/Krepi/Proofs/Forged.lean	门本体	9662d568a3e83ce60caa00378e934c8a4e08c4bf	19	级 1 改名	-	xtask/src/formal/fixtures/base/counter/Kalyx/Proofs/Forged.lean
+xtask/src/formal/fixtures/base/counter/Krepi/Proofs/Native.lean	门本体	d071c4de6c11df05eee2877e15a6cbb3d62f9d58	8	级 1 改名	-	xtask/src/formal/fixtures/base/counter/Kalyx/Proofs/Native.lean
+xtask/src/formal/fixtures/base/counter/Krepi/Proofs/Other.lean	门本体	b10106763eec57dd007021227b7e5c159bde897b	17	级 1 改名	-	xtask/src/formal/fixtures/base/counter/Kalyx/Proofs/Other.lean
+xtask/src/formal/fixtures/base/counter/Krepi/Spec/Counter.lean	门本体	9bc3f82bb63f88fb5ecf6425459f2a8ae529cc5e	8	级 1 改名	-	xtask/src/formal/fixtures/base/counter/Kalyx/Spec/Counter.lean
+xtask/src/formal/fixtures/base/counter/Krepi/Statements/Counter.lean	门本体	81f6919599445f6319dc04cdfe1353cb9f8ce2f1	15	级 1 改名	-	xtask/src/formal/fixtures/base/counter/Kalyx/Statements/Counter.lean
+xtask/src/formal/fixtures/base/heartbeats/Krepi/HB/Fixture.json	门本体	555ec6da57e9321ec227deb8cae32027072b8572	2	级 1 改名	-	xtask/src/formal/fixtures/base/heartbeats/Kalyx/HB/Fixture.json
+xtask/src/formal/fixtures/base/heartbeats/Krepi/HB/Fixture.lean	门本体	836cc25bb3e47616f60923df39b7c24d6ed39b81	11	级 1 改名	-	xtask/src/formal/fixtures/base/heartbeats/Kalyx/HB/Fixture.lean
+xtask/src/formal/fixtures/base/heartbeats/Krepi/HB/Pair.json	门本体	db923e9ab2e0cf1d0e598819451f8ccde508bdca	3	级 1 改名	-	xtask/src/formal/fixtures/base/heartbeats/Kalyx/HB/Pair.json
+xtask/src/formal/fixtures/base/heartbeats/Krepi/HB/Pair.lean	门本体	8745a340ce8fde70fbb1eff88bc8d4139754ba79	17	级 1 改名	-	xtask/src/formal/fixtures/base/heartbeats/Kalyx/HB/Pair.lean
+xtask/src/formal/fixtures/base/heartbeats/Krepi/Qualification/Arithmetic.json	门本体	a3f49c84ec3dcd202f36c9b32584046dbe0d1fcc	2	级 1 改名	-	xtask/src/formal/fixtures/base/heartbeats/Kalyx/Qualification/Arithmetic.json
+xtask/src/formal/fixtures/base/heartbeats/Krepi/Qualification/Arithmetic.lean	门本体	d67757a08004077b0d4e1fa652755720ee3bd84f	35	级 1 改名	-	xtask/src/formal/fixtures/base/heartbeats/Kalyx/Qualification/Arithmetic.lean
+xtask/src/formal/fixtures/base/heartbeats/Krepi/Qualification/Checked.json	门本体	062f22df0e987234f5bcaf881cd5b07a704f92b1	2	级 1 改名	-	xtask/src/formal/fixtures/base/heartbeats/Kalyx/Qualification/Checked.json
+xtask/src/formal/fixtures/base/heartbeats/Krepi/Qualification/Checked.lean	门本体	c9909c5ac4d7b25a2ffd103cb6982583379a1a42	26	级 1 改名	-	xtask/src/formal/fixtures/base/heartbeats/Kalyx/Qualification/Checked.lean
+xtask/src/formal/fixtures/base/heartbeats/Krepi/Qualification/SingleLoop.json	门本体	40d6508216aaf57ce4e28a9b6c782f047fb9aadd	2	级 1 改名	-	xtask/src/formal/fixtures/base/heartbeats/Kalyx/Qualification/SingleLoop.json
+xtask/src/formal/fixtures/base/heartbeats/Krepi/Qualification/SingleLoop.lean	门本体	32a31c98a266cb827c3caee16cb107c4e991cc7f	54	级 1 改名	-	xtask/src/formal/fixtures/base/heartbeats/Kalyx/Qualification/SingleLoop.lean
+xtask/src/formal/fixtures/base/lean-version.txt	门本体	540ebc43f771cd46c99334facae4f2640b14695a	2	级 1 逐字	-	xtask/src/formal/fixtures/base/lean-version.txt
+xtask/src/formal/fixtures/base/root.lean	门本体	0049557b38fbbf2952400ee1b946ce1dcf99ce82	18	级 1 改名	-	xtask/src/formal/fixtures/base/root.lean
+xtask/src/formal/fixtures/canary/aeneas-lake-manifest.json	排除	890e701913eeceb79f8b0d86d0a9866867b2cb10	96	-	工具链金丝雀（任务行排除项）	-
+xtask/src/formal/fixtures/extraction/arithmetic/KrepiGen/Qual/Arithmetic/Funs.lean	门本体	e8d17b5e94caf57fe73bdca539ff811b31579623	92	级 1 改名	-	xtask/src/formal/fixtures/extraction/arithmetic/KalyxGen/Qual/Arithmetic/Funs.lean
+xtask/src/formal/fixtures/extraction/arithmetic/KrepiGen/Qual/Arithmetic/Types.lean	门本体	f8f6b5d9097de92b062f58f6ff315b2db88bf7dc	23	级 1 改名	-	xtask/src/formal/fixtures/extraction/arithmetic/KalyxGen/Qual/Arithmetic/Types.lean
+xtask/src/formal/fixtures/extraction/arithmetic/translation.json	门本体	07fb7899b48eb5645c17848d4efc6ae0e9249b50	80	级 1 改名	-	xtask/src/formal/fixtures/extraction/arithmetic/translation.json
+xtask/src/formal/fixtures/extraction/nested-loop/KrepiGen/Qual/NestedLoop/Funs.lean	门本体	dcf642b87f78aa525194342cfb4dd495be544c00	41	级 1 改名	-	xtask/src/formal/fixtures/extraction/nested-loop/KalyxGen/Qual/NestedLoop/Funs.lean
+xtask/src/formal/fixtures/extraction/nested-loop/KrepiGen/Qual/NestedLoop/FunsExternal_Template.lean	门本体	04df7f5cfcadc2b23c307d2169fc5da3ce05b888	30	级 1 改名	-	xtask/src/formal/fixtures/extraction/nested-loop/KalyxGen/Qual/NestedLoop/FunsExternal_Template.lean
+xtask/src/formal/fixtures/extraction/nested-loop/KrepiGen/Qual/NestedLoop/Types.lean	门本体	63737e48285a931fc265e1abd6aa339f3d260559	35	级 1 改名	-	xtask/src/formal/fixtures/extraction/nested-loop/KalyxGen/Qual/NestedLoop/Types.lean
+xtask/src/formal/fixtures/extraction/nested-loop/aeneas.log	门本体	cce9ea0501067f0cd31a35396cef6768693b5d32	11	级 1 改名	-	xtask/src/formal/fixtures/extraction/nested-loop/aeneas.log
+xtask/src/formal/fixtures/extraction/nested-loop/translation.json	门本体	1f4e43915c4087693936e510d73302a190e829de	54	级 1 改名	-	xtask/src/formal/fixtures/extraction/nested-loop/translation.json
+xtask/src/formal/fixtures/extraction/observations/KrepiGen/Qual/Observations/Funs.lean	门本体	e5cd151c6603d15b915b8c508736d768ee17dbff	39	级 1 改名	-	xtask/src/formal/fixtures/extraction/observations/KalyxGen/Qual/Observations/Funs.lean
+xtask/src/formal/fixtures/extraction/observations/KrepiGen/Qual/Observations/FunsExternal_Template.lean	门本体	421d7d37f8a41c1d5d00ceed50478a498326f72e	28	级 1 改名	-	xtask/src/formal/fixtures/extraction/observations/KalyxGen/Qual/Observations/FunsExternal_Template.lean
+xtask/src/formal/fixtures/extraction/observations/KrepiGen/Qual/Observations/Types.lean	门本体	bb90f4a6e764c86a65b49157c95756e217dba27d	24	级 1 改名	-	xtask/src/formal/fixtures/extraction/observations/KalyxGen/Qual/Observations/Types.lean
+xtask/src/formal/fixtures/extraction/observations/KrepiGen/Qual/Observations/TypesExternal_Template.lean	门本体	2f9ca7ba718226490e5fce8e953ddd1cd51fa4ba	25	级 1 改名	-	xtask/src/formal/fixtures/extraction/observations/KalyxGen/Qual/Observations/TypesExternal_Template.lean
+xtask/src/formal/fixtures/extraction/observations/translation.json	门本体	1c19e7169ff714923110d4452313912f1d6d39c1	46	级 1 改名	-	xtask/src/formal/fixtures/extraction/observations/translation.json
+xtask/src/formal/fixtures/extraction/shared-pointers/KrepiGen/Qual/SharedPointers/Funs.lean	门本体	9344f0697e7c0426415997740058588e7f9ddb9c	45	级 1 改名	-	xtask/src/formal/fixtures/extraction/shared-pointers/KalyxGen/Qual/SharedPointers/Funs.lean
+xtask/src/formal/fixtures/extraction/shared-pointers/KrepiGen/Qual/SharedPointers/FunsExternal_Template.lean	门本体	7a595b27bc8b32b4ab4f6b12667ed933aa61b177	40	级 1 改名	-	xtask/src/formal/fixtures/extraction/shared-pointers/KalyxGen/Qual/SharedPointers/FunsExternal_Template.lean
+xtask/src/formal/fixtures/extraction/shared-pointers/KrepiGen/Qual/SharedPointers/Types.lean	门本体	57b20c5882ea75887e05e93732b4b0599e2e2e9c	24	级 1 改名	-	xtask/src/formal/fixtures/extraction/shared-pointers/KalyxGen/Qual/SharedPointers/Types.lean
+xtask/src/formal/fixtures/extraction/shared-pointers/KrepiGen/Qual/SharedPointers/TypesExternal_Template.lean	门本体	89d36b29813ea6cd596d680c85418ab3da120eb6	27	级 1 改名	-	xtask/src/formal/fixtures/extraction/shared-pointers/KalyxGen/Qual/SharedPointers/TypesExternal_Template.lean
+xtask/src/formal/fixtures/extraction/shared-pointers/translation.json	门本体	21c1bd568aaa227f2e036406a086c524d77456ae	71	级 1 改名	-	xtask/src/formal/fixtures/extraction/shared-pointers/translation.json
+xtask/src/formal/fixtures/guard/pull_request.json	门本体	434b4a33675354c948efc11a507f7dad2291068b	67	级 1 改名	-	xtask/src/formal/fixtures/guard/pull_request.json
+xtask/src/formal/fixtures/guard/push.json	门本体	aebcb50d24fbb592ea9f0e5643b5e5929592d6d8	24	级 1 改名	-	xtask/src/formal/fixtures/guard/push.json
+xtask/src/formal/fixtures/image/versions.json	门本体	db4e3ce551cec857d6748009e8303b2376791d93	59	级 1 逐字	-	xtask/src/formal/fixtures/image/versions.json
+xtask/src/formal/fixtures/vectors/Sum.lean	门本体	1c60e6578f8d824be7691d8d842eaadb2ed2e69a	25	级 1 改名	-	xtask/src/formal/fixtures/vectors/Sum.lean
+xtask/src/formal/fixtures/vectors/sum.results	门本体	9637c63f0f97fc64492ef70a077db6a569c889c2	4	级 1 逐字	-	xtask/src/formal/fixtures/vectors/sum.results
+xtask/src/formal/fixtures/vectors/sum.vectors	门本体	fffa42015d11f7c64e005660c94908a254a4603f	6	级 1 逐字	-	xtask/src/formal/fixtures/vectors/sum.vectors
+xtask/src/formal/guard.rs	门本体	efa45267259de8f08862c33b9db7ccf926c9145f	1593	级 2 改写	-	xtask/src/formal/guard.rs
+xtask/src/formal/inventory.rs	门本体	3a234416c1d2ecebc2d074a0d442fb5bd7aeb4a1	1280	级 2 改写	-	xtask/src/formal/inventory.rs
+xtask/src/formal/lean.rs	门本体	c7c0ab8eed61ec09228be4e8d46265207feb9d2b	1693	级 1 改名	-	xtask/src/formal/lean.rs
+xtask/src/formal/mod.rs	门本体	2a024aa4b35ab67a3ffc11f41a406f918b374b1e	457	级 2 改写	-	xtask/src/formal/mod.rs
+xtask/src/formal/outcome.rs	门本体	f36c2ec67bbb5df95880f03c8b0cc412f0859897	1048	级 2 改写	-	xtask/src/formal/outcome.rs
+xtask/src/formal/paths.rs	门本体	00cba91736b51eb3a45528340b57012ab1245412	478	级 2 改写	-	xtask/src/formal/paths.rs
+xtask/src/formal/process.rs	门本体	a7a784a00333e89d94c017960f9d418b22dd48d7	666	级 1 改名	-	xtask/src/formal/process.rs
+xtask/src/formal/qualify.rs	门本体	bfd2c64bf6e7191e0971fc96edb00128bff52ffe	2252	级 1 改名	-	xtask/src/formal/qualify.rs
+xtask/src/formal/receipt.rs	门本体	aaaeea7057e2d4dfcd0556d2593d2186a22d3929	769	级 1 改名	-	xtask/src/formal/receipt.rs
+xtask/src/formal/registry.rs	门本体	5f5a6259db3d043b17ad019d6c9acb986af259d1	313	级 1 改名	-	xtask/src/formal/registry.rs
+xtask/src/formal/run.rs	门本体	7e4730026dc0a4f475e626b5280870a5e8d643e8	2070	级 2 改写	-	xtask/src/formal/run.rs
+xtask/src/formal/toolchain.rs	门本体	4338844a06c56ae452d9dcaf4fd4cbbdeed6c5bd	1786	级 2 改写	-	xtask/src/formal/toolchain.rs
+xtask/src/formal/vectors.rs	门本体	0260dd6624020f0568a63a9d56f6eef3d7472bc9	909	级 2 改写	-	xtask/src/formal/vectors.rs
+xtask/src/formal/vectors/Driver.lean	门本体	8d180cf37ee199bc90b7095ed3189ec3f21ffb02	21	级 1 改名	-	xtask/src/formal/vectors/Driver.lean
+xtask/src/main.rs	编译闭包	9b78d79d74139dd6756b5b0cdf6e2de4e51f83ef	96	级 2 合并	-	xtask/src/main.rs
+xtask/src/manifests.rs	排除	adefa5c940e227a496309fdd3bd8b9807c610ad2	1012	-	check 的 manifests 步骤：内核与用户态工作区的清单核对（决策 1 不搬）；formal 与 subset 用到的 KERNEL、USER 与 4 个 kernel_* 函数由改写 R01、R04、R08、R12 取代	-
+xtask/src/receipt.rs	排除	ac3da73929d98e0b238ce44c896c79a19a2fffc1	398	-	不在 formal 的编译闭包内（formal 用 formal/receipt.rs）；kalyx 保留自己的 receipt.rs，D5 改用 serde_json（R28）	-
+xtask/src/repo.rs	编译闭包	6075a88f4ee852a3cebad07b19334ccd353140b3	200	级 2 合并	-	xtask/src/repo.rs
+xtask/src/scratch.rs	编译闭包	8067d609c288382a78a94dbbad3615b91597929e	74	级 2 改写	-	xtask/src/scratch.rs
+xtask/src/subset.rs	subset 步骤	bd53d723e7112cde864873e0144f2d1c3505f745	694	级 2 改写	-	xtask/src/subset.rs
+xtask/src/toolchain.rs	排除	9581b30f6f1275630288ace0ff6013047fc5d775	366	-	check 的 toolchain 步骤：toolchains.toml 的 clang、lld、qemu（内核专属）；formal 只用其中两个路径常量，随门输入的改写 R06 去掉	-
+xtask/src/workflows.rs	编译闭包	3acea3fef2d2b4901ced59013c6af84575003754	1077	级 2 合并	-	xtask/src/workflows.rs
+xtask/tests/qemu.rs	排除	7a401ccb10ed5ee45b9706906ebf443d7b96e660	180	-	主机工具 crate 的命令测试（tools/ 排除）	-
+xtask/tests/serial_capture.rs	排除	b6c5b2623470e768682da93bf40ec4a51247a23b	289	-	主机工具 crate 的命令测试（tools/ 排除）	-
+.github/workflows/formal.yml:204-207	排除	5a43a58370ac40c1f1650fa7c437e8ae235154a5	4	-	gate 作业向量步骤中对内核与用户态工作区跑主机测试的一段（任务行排除项）	-
+.github/workflows/formal.yml:208-208	排除	5a43a58370ac40c1f1650fa7c437e8ae235154a5	1	-	gate 作业向量步骤中在镜像里运行 formal vectors 的一段（任务行排除项）	-
+.github/workflows/formal.yml:308-631	排除	5a43a58370ac40c1f1650fa7c437e8ae235154a5	324	-	测量作业 leanchecker（任务行排除项）	-
+.github/workflows/formal.yml:632-813	排除	5a43a58370ac40c1f1650fa7c437e8ae235154a5	182	-	测量作业 comparator（任务行排除项）	-
