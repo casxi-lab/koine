@@ -688,3 +688,26 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 ### 新登记的发现
 
 - KD-33：锁定的 kalyx `v0.1.0` 只走精确计算、禁用 libm，没有 f64 路径，krepi/0.1/F06/T01 D5 的 FMADD 与 FSQRT 确认无从执行。草案登记了两个候选：(a) 锁定提交没有 f64 路径时，D5 改为核对没有 f64 浮点符号与 libm 调用，FMADD 与 FSQRT 的检查移到目标全集 0.2「R04 交互闭环」；(b) krepi/0.1/F06/T01 改锁 kalyx `v0.3.0`（binary64 标量在 kalyx 0.3），按 D1 重做 krepi/0.1/F04/T07 D1 的测量。krepi 会话审阅时推荐 (a)，并把建议归属改为负责人；负责人 2026-11-06 选 (b)（ADR-0024 决策 20），上文 krepi/0.1/F06/T01 的判据改写即按 (b)。KD-33 留在 0.1 状态页的发现登记，写明已决定。
+
+## 2026-11-08 随 kalyx 0.2 实例化的随附变更
+
+2026-11-08（America/Los_Angeles）：kalyx 0.2 实例化（[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)，过程见 [kalyx 0.2 实例化记录](../progress/history/kalyx/2026-11-08-0.2-instantiation.md)）。负责人 2026-11-07 决定 OD-C01 取照抄，11-08 定照抄基线（决定 12）：kalyx 在固定的 krepi 提交上照抄 krepi 的形式化工具，0.2 的基线是 kalyx/0.2/V00/T00 开工记录冻结的 krepi main 提交（不早于 `0abb7e3`），此后每版实例化时对照 krepi main 同步一次，版本内不再同步，镜像按摘要取自 krepi；git 依赖与拆出共享工具仓都不取。随附的 krepi 改动与 ADR 在同一个 PR 中提交，只记录负责人决定，按 TS-03 不计入任何任务预算；草案送 krepi 会话审阅（会话不在线时由负责人审），结论见 kalyx 0.2 实例化记录。krepi 不为 kalyx 新增或前移任务：没有改动的任务行，没有新增或作废编号，旧编号的去向不变，没有冻结的分母受影响，判据、验收依赖、预算与推进队列不变。下面逐处写位置、原文要点与新文要点，依据都是 ADR-0028。
+
+### 任务行以外的文字
+
+- [krepi 交付计划](krepi.md#仓库内部布局与拆仓触发) 拆仓触发第 5 条：原为“OD-C01 决定拆出共享形式化工具仓时”；改为不再触发，编号保留，原条件写在条内，同 [触发检查](../docs/governance/proof-development.md#触发检查) 第 8 行的写法。
+- [krepi 交付计划](krepi.md#跨项目关系)“形式化工具”一条的后半：原为“kalyx 取用 krepi 的工具，方式待 OD-C01”，链接 kalyx 0.1 状态；改为 kalyx 在固定的 krepi 提交上照抄（0.2 的基线是 kalyx/0.2/V00/T00 开工记录冻结的 krepi main 提交，不早于 `0abb7e3`）、此后每版实例化时对照 krepi main 同步一次、版本内不再同步、镜像按摘要取自 krepi，做法链接 kalyx 交付计划，并写明 krepi 不为 kalyx 新增或前移任务：所同步的提交上尚未实现的门功能由 kalyx 记 OPEN，副本中的工具缺陷 kalyx 不修补，告知 krepi 会话，由 krepi 决定是否登记发现；krepi 的工具改动到 kalyx 下一版同步时才带入，krepi 不承担 kalyx 的兼容义务。前半（门按需求清单实现，照抄的 CAS 项目函数以 MIT 发布）不变。
+- [0.1 阶段计划](krepi-0.1.md#krepi01v00-证明工程ci-门与声明) krepi/0.1/V00 一节“关闭的需求”中 DR40 一项的末句：原为“kalyx 用 krepi 的工具与资格用例，取用方式待 OD-C01，见 ADR-0024”；改为不再两边对照（ADR-0024），kalyx 在固定的 krepi 提交上照抄 krepi 的工具与资格用例，OD-C01 取照抄，见 ADR-0028。
+- [目标全集](krepi-target-scope.md#形式化工具) DR40 的后果：原为“……不另做两边对照（ADR-0024，取用方式待 OD-C01）”；ADR-0024 之后改为“kalyx 在固定的 krepi 提交上照抄，0.3 起每版实例化时同步一次，版本内不再同步（OD-C01 取照抄，ADR-0028）”，其余不变。
+- [目标全集](krepi-target-scope.md#覆盖矩阵) 覆盖矩阵 DR40 行的“待决定”：原为“OD-C01（kalyx 的取用方式，ADR-0024）”；改为“—”。
+- [目标全集](krepi-target-scope.md#跨项目条目) CAS 形式化工具一行：“krepi 需要的内容”列在“kalyx 用 krepi 的工具与资格用例（DR40，ADR-0024）”之后加“在固定的 krepi 提交上照抄”；“时间与决定”列原为“OD-C01（kalyx 的取用方式）”，改为“OD-C01 取照抄（ADR-0028）”。ADR-0023 的“作为参考与照抄来源”不变。
+- 核对后不改：0.1 阶段计划“形式化验证里程碑”导言、[内核形式化契约](../docs/architecture/kernel-formal-verification.md)“工具版本”一段与触发检查第 8 行写的“kalyx 用 krepi 的工具与资格用例”，在照抄之下仍成立。
+
+### 待负责人决定事项的变化
+
+- OD-C01（kalyx 的待决定事项，ADR-0024 登记在 kalyx 0.1 状态）由 ADR-0028 作出结论，取照抄，从 kalyx 0.1 状态页删去。
+- OD-K11 不结案，决定前仍保持单仓：0.1 状态页 OD-K11 一行的触发条件去掉“OD-C01 决定拆出共享形式化工具仓”，写明第 5 条不再触发。
+
+### 发现登记的改动
+
+- KD-27 的建议归属：原为“下一个改动 kosmo 或 kalyx 仓库检查的任务（kalyx 为地基重建的第一批）”；改为 kalyx 部分已写进 kalyx/0.2/V00/T00 D5（`receipt.rs` 改用照抄带入的 `serde_json`），kosmo 部分仍为下一个改动 kosmo 仓库检查的任务。KD-27 留在 0.1 状态页的发现登记。

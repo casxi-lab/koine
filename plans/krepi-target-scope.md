@@ -196,7 +196,7 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 | DR37 | 功能准入本身受阻：1,254 处基线差异（1,066 个新增、188 个修改的生产文件）、14 个过期的语义审阅输入、`scope_admissions` 返回空表 | krepi 的注册表从空开始，不迁移旧树的准入基线；无证明的函数逐项登记承接者（登记在 `verification/open.json`，`legacy.json` 按设计为空，ADR-0018） | 覆盖 |
 | DR38 | 已登记证明约覆盖 0.5% 的特权代码；`capabilities/authorities.rs`、`notifications.rs`、`publication.rs`、`memory/reservation.rs` 不在任何 V 任务行里 | 每个特权入口与特权可达函数归属一个证明目标或标为 OPEN；未登记的 unsafe 站点被检查拒绝 | 部分 |
 | DR39 | 门资格只依赖一台 Darwin/arm64 主机；70 次 xcrun 缓存写拒绝使严格的输入稳定性检查失败；没有第二台合格主机 | 工具支持的宿主平台写进文档：CI 为 GitHub 托管的 linux-aarch64 runner，本地迭代为 darwin-arm64（ADR-0018）；第二宿主平台资格单独登记 | 部分 |
-| DR40 | CAS 走同一条 Lean + Charon/Aeneas 路线，工具再资格两边共享；CAS 的门结果复用是旧计划目标复用的模板 | CAS 项目冻结后，kalyx 用 krepi 的工具与资格用例，不另做两边对照（ADR-0024，取用方式待 OD-C01）；证明对象与收据各自保存 | 覆盖 |
+| DR40 | CAS 走同一条 Lean + Charon/Aeneas 路线，工具再资格两边共享；CAS 的门结果复用是旧计划目标复用的模板 | CAS 项目冻结后，kalyx 用 krepi 的工具与资格用例，不另做两边对照（ADR-0024）：kalyx 在固定的 krepi 提交上照抄，0.3 起每版实例化时同步一次，版本内不再同步（OD-C01 取照抄，[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)）；证明对象与收据各自保存 | 覆盖 |
 
 #### 测试设施
 
@@ -455,7 +455,7 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 | DR37 | `krepi/0.1/V00/T09`（注册表从空开始，`legacy.json` 按设计为空，未证函数登记在 `open.json`） | — | 0.1 已排 | — |
 | DR38 | `krepi/0.1/V00/T04`、`krepi/0.1/V00/T09`、`krepi/0.1/V00/T10`、`krepi/0.1/V01`–`krepi/0.1/V11` | 0.2「证明：启动、板级汇编与 unsafe 站点」；0.3「证明：二进制对应与发布声明」 | 0.1 已排、已规划 | — |
 | DR39 | `krepi/0.1/V00/T00`、`krepi/0.1/V00/T07` | 0.2「证明门的预算、复用与进展登记」（第二宿主平台） | 0.1 已排、已规划 | ADR-0018（已决定：CI 为托管 linux-aarch64，本地迭代为 darwin-arm64） |
-| DR40 | `krepi/0.1/V00/T00`（资格用例取自 CAS 项目，口径见 ADR-0023 决策 2；不另做两边对照） | — | 0.1 已排 | OD-C01（kalyx 的取用方式，ADR-0024） |
+| DR40 | `krepi/0.1/V00/T00`（资格用例取自 CAS 项目，口径见 ADR-0023 决策 2；不另做两边对照） | — | 0.1 已排 | — |
 | DR41 | `krepi/0.1/F00` | — | 0.1 已排 | — |
 | DR42 | `krepi/0.1/V00/T05` | — | 0.1 已排 | — |
 | DR43 | `krepi/0.1/V00/T00` | — | 0.1 已排 | — |
@@ -478,7 +478,7 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 | CAS | IF-02 求值 | 输入与上下文版本、结构化结果与错误、算法预算与取消检查点；数学核心不依赖特定执行器 | `krepi/0.1/F06/T00`；0.2「并行作业，Python 与 Lean 首样例」 | — |
 | CAS | IF-21 浮点环境 | CAS binary64 逐位夹具（第 8 项）；第 10 项的连接定理（未决） | 0.2「R04 交互闭环」 | — |
 | CAS | IF-12 值表示 | 值表示需求以固定提交登记 | 0.2「文档与 GUI 桥接」 | — |
-| CAS | 形式化工具 | CAS 项目（冻结于 `f2d2fba`）的资格用例、`cargo xtask formal` 命令族与目录布局，作为参考与照抄来源（[ADR-0023](../docs/decisions/0023-krepi-proof-gate.md)），在 krepi 中以 MIT 发布（ADR-0018）；冻结后不再两边对照，kalyx 用 krepi 的工具与资格用例（DR40，ADR-0024） | `krepi/0.1/V00/T00` | OD-C01（kalyx 的取用方式） |
+| CAS | 形式化工具 | CAS 项目（冻结于 `f2d2fba`）的资格用例、`cargo xtask formal` 命令族与目录布局，作为参考与照抄来源（[ADR-0023](../docs/decisions/0023-krepi-proof-gate.md)），在 krepi 中以 MIT 发布（ADR-0018）；冻结后不再两边对照，kalyx 用 krepi 的工具与资格用例（DR40，ADR-0024），在固定的 krepi 提交上照抄 | `krepi/0.1/V00/T00` | OD-C01 取照抄（[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)） |
 | UI 与外壳（kosmo） | R04 | 可锁定的固定提交，在 krepi 上用 Rust `std` 构建，在 Pi 5 开发显示上跑应用平台设计的三个端到端例子 | 0.2「R04 交互闭环」 | — |
 | kosmo | IF-13 分工 | 撤销命令、分屏布局策略、编辑模型与排版归 kosmo；krepi 提供 surface、焦点、语义命令、剪贴板与系统外壳的全局停止与切换 | 0.2「文档与 GUI 桥接」 | — |
 | kosmo | IF-12 值表示 | 值表示需求以固定提交登记 | 0.2「文档与 GUI 桥接」 | — |

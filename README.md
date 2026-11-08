@@ -6,9 +6,9 @@ Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计�
 
 | 要做什么 | 入口 |
 | --- | --- |
-| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/projects/krepi-0.1.md) / [kalyx 0.1 当前状态](progress/projects/kalyx-0.1.md) |
+| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/projects/krepi-0.1.md) / [kalyx 0.2 当前状态](progress/projects/kalyx-0.2.md) |
 | 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；krepi 与 kalyx 的长期范围分别见 [krepi 目标全集](plans/krepi-target-scope.md) 与 [kalyx 目标全集](plans/kalyx-target-scope.md) |
-| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[kalyx 交付计划](plans/kalyx.md) → [kalyx 0.1 阶段](plans/kalyx-0.1.md)；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
+| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[kalyx 交付计划](plans/kalyx.md) → [kalyx 0.2 阶段](plans/kalyx-0.2.md)（实例化决定见 [ADR-0028](docs/decisions/0028-kalyx-0.2-instantiation.md)，上一阶段见 [kalyx 0.1 阶段](plans/kalyx-0.1.md)）；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
 | 查阅冻结的 System 计划 | [ADR-0017](docs/decisions/0017-krepi-refoundation.md) → [System 计划归档](plans/archive/system.md) / [System 状态归档](progress/archive/system.md)；过程见 [重新立项记录](progress/history/krepi/2026-11-03-refoundation.md) |
 | 查阅冻结的 CAS 计划 | [ADR-0024](docs/decisions/0024-kalyx-refoundation.md) → [CAS 计划归档](plans/archive/cas.md) / [0.5 阶段](plans/archive/cas-0.5.md) / [版本计划](plans/archive/cas-versions.md) / [目标功能全集](plans/archive/cas-target-scope.md) / [CAS 状态归档](progress/archive/cas.md)；过程见 [kalyx 立项记录](progress/history/kalyx/2026-11-06-refoundation.md) |
 | 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |

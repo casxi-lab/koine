@@ -1,6 +1,6 @@
 # kalyx 0.1 阶段里程碑
 
-本页定义 kalyx 0.1 的全部里程碑与任务；0.1 只设一个检查点，即阶段门 `v0.1.0`（R02 锁定标签），见 [版本检查点](#版本检查点)。里程碑编号为 `kalyx/0.1/F00` 起，任务写作 `kalyx/0.1/F00/T00`；0.1 不设形式化验证里程碑，也不设预留行。编号、任务行规则、护栏、等级表与搬运分类见 [kalyx 交付计划](kalyx.md)，其中没有写到的按 [krepi 交付计划](krepi.md)；当前状态只读 [0.1 阶段状态](../progress/projects/kalyx-0.1.md)；0.2 起的范围见 [目标全集](kalyx-target-scope.md)。阶段范围的决定见 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)。下文“冻结树”指 casxi-cas 的提交 `f2d2fba26cbf09474e6df8e59650014ae58dec78`，在 kalyx 中写作 `cas-project@<完整 SHA>`；“ADR ①–④”指 `kalyx/0.1/F01/T00` 的 ADR 中的四项设计决定。
+本页定义 kalyx 0.1 的全部里程碑与任务；0.1 只设一个检查点，即阶段门 `v0.1.0`（R02 锁定标签），见 [版本检查点](#版本检查点)。里程碑编号为 `kalyx/0.1/F00` 起，任务写作 `kalyx/0.1/F00/T00`；0.1 不设形式化验证里程碑，也不设预留行。编号、任务行规则、护栏、等级表与搬运分类见 [kalyx 交付计划](kalyx.md)，其中没有写到的按 [krepi 交付计划](krepi.md)；当前状态只读 [0.1 阶段状态](../progress/projects/kalyx-0.1.md)；0.2 见 [0.2 阶段计划](kalyx-0.2.md)，0.3 起的范围见 [目标全集](kalyx-target-scope.md)。阶段范围的决定见 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)。下文“冻结树”指 casxi-cas 的提交 `f2d2fba26cbf09474e6df8e59650014ae58dec78`，在 kalyx 中写作 `cas-project@<完整 SHA>`；“ADR ①–④”指 `kalyx/0.1/F01/T00` 的 ADR 中的四项设计决定。
 
 ## 阶段目标
 

@@ -4,7 +4,7 @@ R00–R06 是首版可持续使用整机的跨项目阶段，不是 Initiative M
 
 System 侧自 2026-11-03 由 krepi 承担（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)），按版本阶段交付，阶段门见 [krepi 交付计划](krepi.md#阶段)：R01 在 0.1 收尾，R03 的 System 侧收据在 0.1，R04 在 0.2，R05 与 R06 在 0.3；0.4、0.5 的开放平台没有对应的 R 阶段。0.2–0.5 的内容写在 [目标全集](krepi-target-scope.md)，用条目名称引用，阶段开始时才有里程碑编号。
 
-CAS 侧自 2026-11-06 由 kalyx 承担（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)），casxi-cas 冻结：R02 由 [kalyx 0.1](kalyx-0.1.md) 在新地基上交付，标签 `v0.1.0` 即 R02 锁定；0.2–1.0 写在 [kalyx 目标全集](kalyx-target-scope.md)。
+CAS 侧自 2026-11-06 由 kalyx 承担（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)），casxi-cas 冻结：R02 由 [kalyx 0.1](kalyx-0.1.md) 在新地基上交付，标签 `v0.1.0` 即 R02 锁定；0.2 见 [kalyx 0.2](kalyx-0.2.md)，0.3–1.0 写在 [kalyx 目标全集](kalyx-target-scope.md)。
 
 | 阶段 | 交付目标 | 仓库启动/依赖 | 验收边界 |
 | --- | --- | --- | --- |
