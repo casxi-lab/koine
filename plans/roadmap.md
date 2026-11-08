@@ -39,4 +39,4 @@ CAS 侧自 2026-11-06 由 kalyx 承担（[ADR-0024](../docs/decisions/0024-kalyx
 - System 的依赖审计登记（system/M07/T00、system/M14/T00）与 [ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md) 决策 6 的暂停随重新立项取消；审计只在实现任务开工时按需做。krepi 的顺序只以各阶段的推进队列为准，0.1 见 [推进队列](krepi-0.1.md#推进队列)。首次静态应用或串口计算器不要求完整桌面环境先完成。
 - R04 的草图、R05 的纸模/尺寸研究可提前；真实硬件、设计规则、电气和试装分别验证。Pi 5 供电/散热/接口空间不能沿用旧板假设。
 - [CAS 协同设计](../docs/architecture/cas-system-codesign.md) 从 R02 负载画像与参考实现开始，随后验收系统总预算、标准同步/嵌套并行、数据生命周期、增量呈现及汇编后端；R05/R06 加入持续热/能耗对照。
-- 启动对应工作时再创建组件仓库和 Project，kosmo 与 kalyx 是 ADR-0017 批准的例外；不把 CAP 自动变成仓库，也不为每个提交/测试新建 Milestone。采购、制板、发布按实际任务范围执行。
+- 启动对应工作时再创建组件仓库和 Project，kosmo 与 kalyx 是 ADR-0017 批准的例外，kamp、krino 与 kyklo 是 ADR-0029 批准的例外（只建仓）；不把 CAP 自动变成仓库，也不为每个提交/测试新建 Milestone。采购、制板、发布按实际任务范围执行。

@@ -1,12 +1,12 @@
 # 仓库地图与测试归属
 
-`Calculator/` 是多个独立 Git 仓库的父目录。已建立的仓库为 `casxi-build`、`erthoaers/casxi-system`（2026-11-03 冻结）、`erthoaers/casxi-cas`（2026-11-05 冻结），以及 GitHub 组织 `casxi-lab` 下的 krepi、kosmo、kalyx。后三个由负责人于 2026-11-03 决定初始化（[ADR-0017](../decisions/0017-krepi-refoundation.md)），同日建立并推送初始提交（[关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md)），此后的状态以 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) 为准。负责人于同日决定这三个仓库公开，许可证为 MIT，版权人为 “The casξ Authors”，作者在 `AUTHORS` 文件或 README 的 Authors 一节列出；许可文件与转公开由 `krepi/0.1/F00/T07` 交付（[ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)），已于 2026-11-04 完成（[关闭记录](../../progress/history/krepi/2026-11-04-f00-t07-close.md)）。其他实现仓库在对应工作实际启动时建立，不提前建立占位仓库；Pi 5 HIL 的私有库 `casxi-lab/krepi-hil` 也在 `krepi/0.1/F00/T04` 开工时才建立。kosmo 与 kalyx 在各自的工作开始之前建立，是负责人对这条规则作出的例外，只限这两个仓库。
+`Calculator/` 是多个独立 Git 仓库的父目录。已建立的仓库为 `casxi-build`、`erthoaers/casxi-system`（2026-11-03 冻结）、`erthoaers/casxi-cas`（2026-11-05 冻结），以及 GitHub 组织 `casxi-lab` 下的 krepi、kosmo、kalyx、kamp、krino、kyklo。krepi、kosmo、kalyx 由负责人于 2026-11-03 决定初始化（[ADR-0017](../decisions/0017-krepi-refoundation.md)），同日建立并推送初始提交（[关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md)），此后的状态以 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) 为准。负责人于同日决定这三个仓库公开，许可证为 MIT，版权人为 “The casξ Authors”，作者在 `AUTHORS` 文件或 README 的 Authors 一节列出；许可文件与转公开由 `krepi/0.1/F00/T07` 交付（[ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)），已于 2026-11-04 完成（[关闭记录](../../progress/history/krepi/2026-11-04-f00-t07-close.md)）。kamp、krino、kyklo 由负责人于 2026-11-07 决定建仓（[ADR-0029](../decisions/0029-kamp-krino-kyklo-repositories.md)），2026-11-08 建立并推送初始提交（[建仓记录](../../progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md)）；三者先为 private，许可证 MIT，转公开须负责人另行授权。其他实现仓库在对应工作实际启动时建立，不提前建立占位仓库；Pi 5 HIL 的私有库 `casxi-lab/krepi-hil` 也在 `krepi/0.1/F00/T04` 开工时才建立。kosmo、kalyx、kamp、krino 与 kyklo 在各自的工作开始之前建立，是负责人对这条规则作出的例外，只限这五个仓库。
 
 组织决定见 [ADR-0001](../decisions/0001-multi-repository.md)，ADR-0017 把多仓组织扩展到 `casxi-lab`，其下的仓库以产品名命名，`casxi-lab/krepi-hil` 是 ADR-0018 登记的例外；跨仓库实际消费遵循 [版本锁定规则](submodules.md)。
 
 ## 产品名
 
-整机与总品牌为 casξ。下表登记各产品名及其仓库；只登记的名称不建仓，仓库在对应工作启动时按本页规则建立。
+整机与总品牌为 casξ。下表登记各产品名及其仓库；今后只登记的名称不建仓，仓库在对应工作启动时按本页规则建立。
 
 | 产品名 | 是什么 | 仓库 | 登记方式 |
 | --- | --- | --- | --- |
@@ -14,9 +14,9 @@
 | krepi | casξ 的操作系统，取自 κρηπίς（神庙台基）：微内核、板级支持、EL0 驱动与服务、用户态库与 SDK、内核形式化验证；项目键 `krepi`，显示名 `casξ · krepi` | `casxi-lab/krepi` | 建仓；接替冻结的 `erthoaers/casxi-system` |
 | kosmo | UI 与外壳，取自 κόσμος | `casxi-lab/kosmo` | 建仓；即本页原登记的 `casxi-ui` |
 | kalyx | CAS 库，取自 κάλυξ | `casxi-lab/kalyx` | 建仓；CAS 在此从地基重建，接替冻结的 `erthoaers/casxi-cas`（[ADR-0024](../decisions/0024-kalyx-refoundation.md)） |
-| kamp | 绘图 | `casxi-plot`（候选） | 只登记 |
-| krino | 形式化工作台 | `casxi-proof`（候选） | 只登记 |
-| kyklo | 动态几何 | 未定 | 只登记 |
+| kamp | 绘图，取自 καμπύλη（曲线） | `casxi-lab/kamp` | 建仓（[ADR-0029](../decisions/0029-kamp-krino-kyklo-repositories.md)）；原候选名 `casxi-plot` 作废 |
+| krino | 形式化工作台，取自 κρίνω（判断） | `casxi-lab/krino` | 建仓（ADR-0029）；原候选名 `casxi-proof` 作废 |
+| kyklo | 动态几何，取自 κύκλος（圆） | `casxi-lab/kyklo` | 建仓（ADR-0029） |
 
 ## 仓库
 
@@ -28,19 +28,22 @@
 | `erthoaers/casxi-cas` | 冻结的 CAS 原型树（精确数、解析、符号表达式、规范化、多项式、求导、求值预算等）；冻结点为 PR #78 的合并提交 `f2d2fba26cbf09474e6df8e59650014ae58dec78`，只作参考与答案向量来源 | 不再接受改动；旧树的测试、证明与收据只说明旧树，不计为 kalyx 的证据 | R02 开始 | 已冻结（2026-11-05，[ADR-0024](../decisions/0024-kalyx-refoundation.md)），私有；注释标签 `legacy/2026-11-05` 与冻结说明在 ADR-0024 合并后完成；计划与状态见 [CAS 状态归档](../../progress/archive/cas.md)；`xtask/src/formal` 以冻结提交为准，作 krepi 证明门的参考与照抄来源（[ADR-0023](../decisions/0023-krepi-proof-gate.md)） |
 | `casxi-lab/kalyx` | CAS 库：底层概念（表达式与项核心、解析器、上下文与预算、错误与结果状态）、地基 X1–X8 与归 CAS 的子功能，从地基重建，不带 casxi-cas 的历史；N（利率、日计数）、Q（可靠采样、精确几何）与 X6 的数学内核属于 kalyx；边界见 [kalyx 项目边界](../../plans/kalyx.md#项目边界) | 数学算例、性质/边界测试、以冻结树答案向量作差分；只认托管 CI 上 `cargo xtask check` 的收据；0.2 起另有 `verification/` 下的 Lean 规格与证明，形式化工具在固定的 krepi 提交上照抄（[ADR-0028](../decisions/0028-kalyx-0.2-instantiation.md)） | 2026-11-03 先建骨架（ADR-0017）；2026-11-06 立项重建（[ADR-0024](../decisions/0024-kalyx-refoundation.md)） | 已建立，公开（MIT）；ADR-0024 合并、`kalyx/0.1/F00/T00` 改写仓库规则后接受库代码；状态见 [kalyx 0.2 状态](../../progress/projects/kalyx-0.2.md) |
 | `casxi-lab/kosmo` | UI 与外壳：数学/代码编辑、公式排版、图形/终端视图、焦点/导航和交互状态 | 编辑、布局、命令/焦点、旧结果过滤及界面回归 | 2026-11-03 与 krepi 同时初始化（ADR-0017）；krepi 侧的交互闭环在目标全集 0.2「R04 交互闭环」 | 已建立，公开（MIT）；提交见 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) |
+| `casxi-lab/kamp` | 绘图应用：[CAP-04](../product/capabilities.md#数学与科学应用) 各绘图模式的交互与渲染（坐标映射、裁剪、光栅化、线型与颜色、方向场的箭头与流线布置、曲面的投影/消隐/光照）；可靠采样与绘图数值内核属于 kalyx，视图宿主是 kosmo 的文档区域；与 kosmo 的交互分工待定 | 各绘图模式的单独算例、间断与采样误差、取消与预算、旧版本结果过滤；与真实系统的联合测试属于 krepi | 2026-11-07 决定建仓（[ADR-0029](../decisions/0029-kamp-krino-kyklo-repositories.md)），在工作启动之前 | 已建立，private（MIT），转公开须负责人授权；没有产品代码、计划与 Project；初始提交与设置见 [建仓记录](../../progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md) |
+| `casxi-lab/krino` | 形式化工作台（应用侧）：设备上的源码编辑、目标与诊断、解析展开、证明对象检查、程序编译与运行分别接入，记录 checker、逻辑、公理/假设、库版本与资源结果（[CAP-21](../product/capabilities.md#casxi-自身的扩展目标)）；Lean/Lake 为必需目标，版本、库集与其他证明系统待定；内核的规格与证明属于 krepi（见 [系统仓库内的边界](#系统仓库内的边界)） | 展开、检查、编译、运行分别测试，错误证明被拒、公理与未完成项可见、旧版本诊断过滤；Lean/Lake 在 krepi 上的联合验收属于 krepi | 同 kamp | 已建立，private（MIT），转公开须负责人授权；没有产品代码、计划与 Project；初始提交与设置见 [建仓记录](../../progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md) |
+| `casxi-lab/kyklo` | 动态几何应用：[CAP-05](../product/capabilities.md#数学与科学应用) 的构造交互与渲染（构造内依赖图、命名、样式与拖动策略）；精确几何内核属于 kalyx，文档依赖、事务与撤销属于 krepi 文档服务，视图宿主是 kosmo 的文档区域 | 拖动保持构造关系、退化位置的诊断与恢复、语义编辑、旧版本结果过滤；与真实系统的联合测试属于 krepi | 同 kamp | 已建立，private（MIT），转公开须负责人授权；没有产品代码、计划与 Project；初始提交与设置见 [建仓记录](../../progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md) |
 | `casxi-lab/krepi-hil` | Pi 5 HIL 的私有实验台仓库：实验台配置（TFTP 主机、地址、网络配置与继电器编号）、拉取脚本、夜间定时配置、实验台自检镜像与 HIL 收据库；在负责人的 Mac 上按提交取 krepi、按 SHA-256 取 CI 制品镜像并本地运行 | 实验台自检镜像只证明实验台可用，不作为 krepi 的证据；HIL 收据只说明 krepi 的 CI 制品镜像在 Pi 5 上的结果，引用 krepi 版本登记表的一行 | `krepi/0.1/F00/T04` 开工时建立，私有（ADR-0018）；不以产品名命名，是 casxi-lab 命名规则的例外 | 未创建 |
 | `casxi-hardware` | 键盘、显示、电源、调试/扩展接口、外围承载 PCB、BOM | 电气规则、接线、信号、功耗、电源流程和板卡实测 | 外设选型/接线工作开始；时间随 R04、R05 器件选型决定（OD-K03） | 未创建 |
 | `casxi-mechanical` | 整机装配、外壳、键帽/按键机构、参数化设计与打印试件 | 尺寸、干涉、键程、试装与打印验证 | 形态草模/结构工作开始；时间随 R04、R05 器件选型决定（OD-K03） | 未创建 |
 
 OD-K03 与 OD-K11 登记在 [krepi 0.1 待负责人决定](../../progress/projects/krepi-0.1.md#待负责人决定)，OD-K06 与 OD-K09 已由 [ADR-0024](../decisions/0024-kalyx-refoundation.md) 决策 14 结案；OD-C01 已由 [ADR-0028](../decisions/0028-kalyx-0.2-instantiation.md) 结案：kalyx 在固定的 krepi 提交上照抄形式化工具，不拆出共享的形式化工具仓库。
 
-绘图（kamp）、Python、形式化工作台（krino）、动态几何（kyklo）及其他应用在实际启动时各自划定独立仓库和 Project；候选仓库名为 `casxi-plot`、`casxi-python`、`casxi-proof`，动态几何的仓库未定，都并非已创建或已决定具体实现。其算法、移植源码与测试属于各自仓库，krepi 只维护平台适配和联合验收；不把这些实现混入内核。绘图、动态几何与金融应用只承担交互与渲染：N（利率、日计数）、Q（可靠采样、精确几何）与 X6 的数学内核属于 kalyx（[ADR-0024](../decisions/0024-kalyx-refoundation.md) 决策 19）。
+绘图 kamp、形式化工作台 krino 与动态几何 kyklo 已按 [ADR-0029](../decisions/0029-kamp-krino-kyklo-repositories.md) 建仓，只有初始文件，没有产品代码、计划或 Project，具体实现在各自工作启动时决定。Python 及其他应用在实际启动时各自划定独立仓库和 Project；Python 的候选仓库名为 `casxi-python`，并非已创建或已决定具体实现。这些应用的算法、移植源码与测试属于各自仓库，krepi 只维护平台适配和联合验收；不把这些实现混入内核。绘图、动态几何与金融应用只承担交互与渲染：N（利率、日计数）、Q（可靠采样、精确几何）与 X6 的数学内核属于 kalyx（[ADR-0024](../decisions/0024-kalyx-refoundation.md) 决策 19）。
 
 最终范围还包含 [产品能力目录](../product/capabilities.md) 中的几何、表格/统计、科学/金融、笔记/学习活动、采集与电脑伴侣。它们按实际开发责任独立建仓；一个能力编号不自动对应一个新仓库，具体名称和拆分在工作启动时确定。基础数值算法可在 kalyx 内复用，应用交互和设备适配不能都放进内核。
 
 ## 系统仓库内的边界
 
-内核本身的需求、契约、Lean 规格、生产 Rust 提取入口、证明、目标登记和回归测试属于 krepi，组织参照 casxi-cas（[形式化验证的组织](../../plans/krepi.md#形式化验证的组织)）：组件文档在 `docs/domains/<domain>/` 下，每个组件有 `requirements.md`、`contract.md`、`specification.md`、`proof.md`；功能文档为 `docs/features/<area>/<feature>.md`，总说明为 `docs/formal-verification.md`；证明工程在 `verification/` 下，含 `toolchain.json`、`tooling/`、Lake 工程（`Krepi/Spec`、`Krepi/SpecProperties`、`Krepi/SpecTests`、`Krepi/Proofs`、`Krepi/Models`、`Krepi/Qualification`）、`externals/<Module>/`、`targets.json`、`models.json`、`legacy.json`（按设计为空）、`open.json`、`statements.json`、`axioms.json`、`tcb.json` 与 `qualification/`，命令族为 `cargo xtask formal …`。不为内核证明新建应用侧 krino（`casxi-proof`）仓库。build 维护 [证明架构](../architecture/kernel-formal-verification.md)、计划、ADR 和证据引用；krepi 维护机器可读的需求—执行入口—义务—target—依赖关系及检查。应用语言引擎的移植责任保持下述边界。
+内核本身的需求、契约、Lean 规格、生产 Rust 提取入口、证明、目标登记和回归测试属于 krepi，组织参照 casxi-cas（[形式化验证的组织](../../plans/krepi.md#形式化验证的组织)）：组件文档在 `docs/domains/<domain>/` 下，每个组件有 `requirements.md`、`contract.md`、`specification.md`、`proof.md`；功能文档为 `docs/features/<area>/<feature>.md`，总说明为 `docs/formal-verification.md`；证明工程在 `verification/` 下，含 `toolchain.json`、`tooling/`、Lake 工程（`Krepi/Spec`、`Krepi/SpecProperties`、`Krepi/SpecTests`、`Krepi/Proofs`、`Krepi/Models`、`Krepi/Qualification`）、`externals/<Module>/`、`targets.json`、`models.json`、`legacy.json`（按设计为空）、`open.json`、`statements.json`、`axioms.json`、`tcb.json` 与 `qualification/`，命令族为 `cargo xtask formal …`。内核证明不放进应用侧的 krino（`casxi-lab/krino`）。build 维护 [证明架构](../architecture/kernel-formal-verification.md)、计划、ADR 和证据引用；krepi 维护机器可读的需求—执行入口—义务—target—依赖关系及检查。应用语言引擎的移植责任保持下述边界。
 
 krepi 按 [微内核架构](../architecture/microkernel.md) 拆分 EL1 内核、架构/BSP 原语、ABI/SDK、EL0 root/装载/平台服务与设备驱动。顶层按 [ADR-0019](../decisions/0019-krepi-layout-tiers-checkpoints.md) 分为内核工作区、`verification/` 与用户态工作区，依赖方向由 `cargo xtask check` 检查；工作区内的 crate 与模块布局在首批代码入库时确定（`krepi/0.1/F00/T01`），写进 krepi 的 `docs/architecture.md`；测试与工具只用 Rust，经 `cargo test` 与 `cargo xtask check` 运行（[功能验收的共同要求](../../plans/krepi.md#功能验收的共同要求)）。冻结的 casxi-system 采用单个内核 Cargo package 加 `xtask` 与测试工具库的 workspace（[ADR-0013](../decisions/0013-system-rust-test-tooling.md)），这只描述旧树。保护域是运行时边界，不要求每个服务另建 Git 仓库。内核/驱动库不依赖 CAS 或 UI；只有固件/桌面集成入口引用它们。SDK/底层 ABI 实现及平台服务契约测试归 krepi；服务语义协调在 build。GUI 交互和数学/语言算法分别留在各自仓库，新增服务不等于新增特权 syscall。
 
@@ -62,7 +65,7 @@ Rust `std`、C/C++ 与 Go 标准库的平台适配、用户态 target/CRT、sysr
 
 ## 新仓库创建清单
 
-1. 对应工作已开始且具有明确交付目标，确认路径未占用。kosmo 与 kalyx 是负责人在 ADR-0017 中批准的例外。
+1. 对应工作已开始且具有明确交付目标，确认路径未占用。kosmo 与 kalyx 是负责人在 ADR-0017 中批准的例外，kamp、krino 与 kyklo 是 ADR-0029 批准的例外。
 2. 按 [开发约定](../../CONTRIBUTING.md) 的实现仓库要求，建立英文 README、`AGENTS.md`、`CONTRIBUTING.md` 和最小实现/测试结构；文档及注释全部英文，内容按技术主题组织，不加入 agent 工作过程、Milestone 编号、决策经过或历史证据台账。项目过程记录继续归本协调仓库。
 3. 以 `main` 初始化独立 Git 仓库，复制并启用提交钩子；检查文档、注释、相对链接和适用测试后，创建英文 Conventional Commit 初始提交。正常维护保留历史，不反复重新初始化。
 4. 在本表和 [当前工作区](../../progress/WORKSPACE.md) 更新实际路径/分支；项目页单独维护当前进度。

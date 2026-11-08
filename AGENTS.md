@@ -2,7 +2,7 @@
 
 - 开始/续作先读 [工作区](progress/WORKSPACE.md)、[仓库责任](docs/governance/repositories.md) 及相关项目页/计划；修改前核对 Git 根目录、分支、HEAD 和未提交改动，保留已有工作。
 - krepi 与 kalyx 任务遵循 [任务边界与防扩张规则](docs/governance/task-scoping.md)：只处理当前阶段推进队列（[krepi 0.1](plans/krepi-0.1.md#推进队列)、[kalyx 0.2](plans/kalyx-0.2.md#推进队列)）活动位上的任务；开工前按 [开工记录模板](templates/task-start.md) 冻结判据与分母；任务行即全部范围，新发现写进阶段状态页的发现登记（[krepi 0.1](progress/projects/krepi-0.1.md#发现登记)、[kalyx 0.2](progress/projects/kalyx-0.2.md#发现登记)）；出现 TS-07 的停止条件就记 BLOCKED、写记录并上报，不自行寻找替代工作或扩大清单。项目总则、护栏与收据规则见 [krepi 交付计划](plans/krepi.md)，kalyx 与它的差异见 [kalyx 交付计划](plans/kalyx.md)。
-- `Calculator/` 是独立仓库的父目录；build 只协调目标、架构、接口、计划与证据引用，实现/测试/夹具/原始产物留在组件仓库。不要预建未开始的空仓库或 Project；kosmo 与 kalyx 是 [ADR-0017](docs/decisions/0017-krepi-refoundation.md) 批准的例外。产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)。
+- `Calculator/` 是独立仓库的父目录；build 只协调目标、架构、接口、计划与证据引用，实现/测试/夹具/原始产物留在组件仓库。不要预建未开始的空仓库或 Project；kosmo 与 kalyx 是 [ADR-0017](docs/decisions/0017-krepi-refoundation.md) 批准的例外，kamp、krino 与 kyklo 是 [ADR-0029](docs/decisions/0029-kamp-krino-kyklo-repositories.md) 批准的例外（只建仓，不建 Project）。产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)。
 - System 计划（system/M00–M20、system/V00–V09）已冻结在 [计划归档](plans/archive/system.md) 与 [状态归档](progress/archive/system.md)，不再新增或修改；`erthoaers/casxi-system` 冻结在标签 `legacy/2026-11-03`，不再接受改动。向 krepi 搬运代码时按 krepi 的 `docs/conventions/porting.md` 写移植记录；旧树的测试、证明与实机收据不计为 krepi 的证据。
 - CAS 计划（cas/…）已冻结在 [计划归档](plans/archive/cas.md) 与 [状态归档](progress/archive/cas.md)，不再新增或修改；`erthoaers/casxi-cas` 冻结在 `f2d2fba`，标签 `legacy/2026-11-05` 在 [ADR-0024](docs/decisions/0024-kalyx-refoundation.md) 合并后打，只作参考与答案向量来源。CAS 在 kalyx 从地基重建，搬运按 kalyx 的 `PORTING.md` 逐文件记录；旧树的测试与证明不计为 kalyx 的证据。
 - 信息归属与提交规则以 [CONTRIBUTING](CONTRIBUTING.md) 为准；每类事实只维护一个权威位置。当前状态不复制进架构、ADR、README 或 WORKSPACE。
@@ -16,7 +16,7 @@
 - SMP 与实际应用并行必须交付，见 [多核契约](docs/architecture/multicore.md)。新增状态声明并发所有权，跨核总预算、取消和回收不得沿用本核关 IRQ 假设；真实 1/2/4 核收益与满载交互共同验收。
 - 内核、标准库、CAS、服务、UI 与整机遵循 [协同设计](docs/architecture/cas-system-codesign.md)，核对总额度、嵌套并行、版本、所有权与取消；热点汇编以正确性和完整负载实测准入。
 - 先模拟再验新硬件范围。主机、交叉构建、QEMU、真机、真实 GUI、电气/PCB 和装配结论独立；工作状态与 PASS/QUALIFIED/FAILED/NOT RUN 分开，保留失败与未覆盖范围。
-- 实现仓库的文档与注释使用英文，只描述技术设计、支持范围、限制与可复现操作；不写 agent 过程、Milestone 编号或历史台账。krepi、kosmo、kalyx 的 README 从使用者角度写：产品是什么、能做什么、当前状态（如实，不夸大）、怎样构建运行（只写真实可执行的命令）、文档入口。build 继续使用中文协调记录。完整适用范围和新仓规则见 CONTRIBUTING。
+- 实现仓库的文档与注释使用英文，只描述技术设计、支持范围、限制与可复现操作；不写 agent 过程、Milestone 编号或历史台账。`casxi-lab` 下各仓库（krepi、kosmo、kalyx、kamp、krino、kyklo）的 README 从使用者角度写：产品是什么、能做什么、当前状态（如实，不夸大）、怎样构建运行（只写真实可执行的命令）、文档入口。build 继续使用中文协调记录。完整适用范围和新仓规则见 CONTRIBUTING。
 - krepi 顶层按 [ADR-0019](docs/decisions/0019-krepi-layout-tiers-checkpoints.md) 分为内核工作区、`verification/` 与用户态工作区（两个工作区各有 `Cargo.lock`，用户态只经 ABI crate 依赖内核），见 [仓库内部布局与拆仓触发](plans/krepi.md#仓库内部布局与拆仓触发)；工作区内的 crate 与模块布局在首批代码入库时确定，写进其 `docs/architecture.md`；测试与工具只用 Rust，经 `cargo test` 与 `cargo xtask check` 运行。用户态 sysroot 独立构建。依赖按 [submodule 规则](docs/governance/submodules.md) 锁定，不依赖任意版本兄弟 checkout，不建循环依赖。
 - Python 工具使用所属仓库自己的 `.venv`，不依赖全局第三方包或跨仓环境。
 - 仓库记录先行；当前任务授权 Linear 同步时遵循 [同步规则](docs/governance/linear.md)，回读完整分页并登记，不把本地重排说成远程已同步。krepi 编号尚未登记到 Linear，恢复同步还是停用待 OD-K05，决定前不写入。
