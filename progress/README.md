@@ -13,7 +13,7 @@ casxi · System 于 2026-11-03 冻结，重新立项为 krepi（[ADR-0017](../do
 
 casxi · CAS 于 2026-11-05 冻结，CAS 在 kalyx 从地基重建（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)）。冻结时的状态与证据入口见 [CAS 状态归档](archive/cas.md) 与 [0.5 阶段状态归档](archive/cas-0.5.md)，任务定义见 [CAS 计划归档](../plans/archive/cas.md)，cas/… 编号的去向见 [CAS 迁移表](../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；归档中的结论只说明冻结树，不计为 kalyx 的验收。
 
-build 是协调仓库，没有为本次整理新建独立 Linear Project。其他组件在实际工作开始时建项目；计划出现名称不表示已经创建。kosmo 与 kalyx 按 ADR-0017 初始化仓库。kosmo 没有自己的计划与进度页，krepi 中使用 kosmo 的 R04 交互闭环写在 [krepi 目标全集](../plans/krepi-target-scope.md) 的 0.2；kalyx 自 ADR-0024 起有自己的计划与状态页（见上表）。最终 CAP 的已交付范围需按组件验收，本文不将规划完成记为产品完成。
+build 是协调仓库，没有为本次整理新建独立 Linear Project。其他组件在实际工作开始时建项目；计划出现名称不表示已经创建。kosmo 与 kalyx 按 ADR-0017 初始化仓库，kamp、krino 与 kyklo 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 建仓，三者没有计划与进度页。kosmo 没有自己的计划与进度页，krepi 中使用 kosmo 的 R04 交互闭环写在 [krepi 目标全集](../plans/krepi-target-scope.md) 的 0.2；kalyx 自 ADR-0024 起有自己的计划与状态页（见上表）。最终 CAP 的已交付范围需按组件验收，本文不将规划完成记为产品完成。
 
 ## 跨项目阶段
 
