@@ -8,8 +8,8 @@
 | 产品能力 | CAP-01–23 | 用户可获得的最终能力，不等同于项目或仓库 | [能力目录](../product/capabilities.md) |
 | 跨项目阶段 | R00–R06 | 首版整机成果，由多个项目共同达成 | [路线图](../../plans/roadmap.md)，状态在 [进度总览](../../progress/README.md) |
 | Project | `krepi`，显示名 `casξ · krepi`；`kalyx`，显示名 `casξ · kalyx`；`system`（`casxi · System`）与 `cas`（`casxi · CAS`）已分别于 2026-11-03、2026-11-05 冻结归档 | 持续交付领域，工作真正开始时建立 | [仓库责任](repositories.md)、`plans/<project>.md` |
-| Milestone | krepi 为 `krepi/0.1/F00` / `krepi/0.1/V00`；kalyx 为 `kalyx/0.1/F00`；归档编号 `system/M05`、`system/V00`、`cas/0.5/F00` 与 CAS 0.4 及以前的 `cas/F10` / `cas/P04` 只用于引用历史 | 该 Project 内可独立验收的成果 | 阶段计划 `plans/<project>-<阶段>.md`，状态在 `progress/projects/<project>-<阶段>.md` |
-| Task | krepi 为 `krepi/0.1/F00/T02` / `krepi/0.1/V00/T05`；kalyx 为 `kalyx/0.1/F01/T02`；归档编号如 `system/M05/T05`、`cas/0.5/F00/T00`、`cas/F10/T00` | 有明确输出、依赖和完成条件的执行单元 | 同一阶段计划的任务表，状态在同一阶段状态页 |
+| Milestone | krepi 为 `krepi/0.1/F00` / `krepi/0.1/V00`；kalyx 为 `kalyx/0.2/F00` / `kalyx/0.2/V00`（0.1 只有 F）；归档编号 `system/M05`、`system/V00`、`cas/0.5/F00` 与 CAS 0.4 及以前的 `cas/F10` / `cas/P04` 只用于引用历史 | 该 Project 内可独立验收的成果 | 阶段计划 `plans/<project>-<阶段>.md`，状态在 `progress/projects/<project>-<阶段>.md` |
+| Task | krepi 为 `krepi/0.1/F00/T02` / `krepi/0.1/V00/T05`；kalyx 为 `kalyx/0.2/F01/T02` / `kalyx/0.2/V00/T01`；归档编号如 `system/M05/T05`、`cas/0.5/F00/T00`、`cas/F10/T00` | 有明确输出、依赖和完成条件的执行单元 | 同一阶段计划的任务表，状态在同一阶段状态页 |
 | 验收门 | PY、PF-C/PF-R/PF-K、MK-01–04、PERF-01–03、KFV-01–06 | 可复用技术准则；不额外承担任务状态 | 对应架构契约 |
 | 历史证据 | 日期、提交、收据路径/摘要 | 某一次尝试的实际结果与限制 | `progress/history/`；原始输出在实现仓库 |
 

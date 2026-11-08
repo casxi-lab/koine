@@ -34,7 +34,7 @@
   2. 第三方移植准备入库，此时先分出一个移植与配方仓库；
   3. 用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB（超过 `krepi/0.1/F00/T06` D5 开工记录写定的阈值）；
   4. 出现外部的 SDK 消费者或独立的贡献者；
-  5. OD-C01 决定拆出共享形式化工具仓时。
+  5. 不再触发（[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)）。原条件：OD-C01 决定拆出共享形式化工具仓时；OD-C01 取照抄，这一条件不再出现。
 - **等级不随仓库变化。** 组件的验证等级按角色定，见 [验证分级](#验证分级)。
 
 ## 里程碑编号
@@ -243,7 +243,7 @@
 
 - **kalyx（`casxi-lab/kalyx`，κάλυξ，CAS 库）**：随三个仓库一起公开。CAS 在 kalyx 从地基重建（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)，计划见 [kalyx 交付计划](kalyx.md)）；casxi-cas 冻结在 `f2d2fba`，不迁入 kalyx，只作参考与差分神谕（OD-K06 结案）。`krepi/0.1/F04/T07` 按 [submodule 规则](../docs/governance/submodules.md) 锁定 kalyx 的标签提交（R02 锁定为 `v0.1.0`），`krepi/0.1/F06/T01` 锁定 `v0.3.0`（KD-33 取 (b)），让 CAS 作为普通 EL0 程序在 krepi 上运行。
 - **CAS 的公开路径**：锁定的 CAS 源码是 kalyx 的公开 MIT 提交，含它的 R03 镜像与收据同其他镜像一样进入公开 CI 与 release asset（OD-K09 取 (b)，ADR-0024）。casxi-cas 保持私有，本计划不公开它的任何部分。
-- **形式化工具**：krepi 的门按需求清单在 krepi 中实现，照抄的 CAS 项目函数以 MIT 发布（ADR-0018 的批准覆盖这部分）；kalyx 取用 krepi 的工具，方式待 OD-C01（由 ADR-0024 登记，见 [kalyx 0.1 状态](../progress/projects/kalyx-0.1.md)）。
+- **形式化工具**：krepi 的门按需求清单在 krepi 中实现，照抄的 CAS 项目函数以 MIT 发布（ADR-0018 的批准覆盖这部分）。kalyx 在固定的 krepi 提交上照抄 krepi 的形式化工具，首次照抄之后每版实例化时对照 krepi main 同步一次，版本内不再同步，镜像按摘要取自 krepi（OD-C01 取照抄，[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)；各版的基线与做法见 [kalyx 交付计划](kalyx.md#跨项目关系)）。照抄不给 krepi 增加义务：krepi 的任务行、判据、推进队列与预算不因 kalyx 改变，kalyx 不请 krepi 新增或前移任务，所同步的 krepi 提交上尚未实现的门功能由 kalyx 记 OPEN；kalyx 在副本中发现的工具缺陷告知 krepi 会话，由 krepi 决定是否登记发现；krepi 的工具与镜像改动到 kalyx 下一版同步时才带入，krepi 不承担 kalyx 的兼容义务，镜像的公开与保留也不是 krepi 对 kalyx 的义务。
 - **kosmo（`casxi-lab/kosmo`，κόσμος，UI 与外壳）**：与 krepi 同时初始化，随三个仓库一起公开。R04 的交互闭环使用 kosmo，krepi 侧的落点在目标全集 0.2「R04 交互闭环」。
 - **跨项目阶段**：[路线图](roadmap.md) 的 R01 在 0.1 收尾，R03 在 0.1 交付 System 侧收据，R04 在 0.2，R05 与 R06 在 0.3；0.4、0.5 的开放平台没有对应的 R 阶段。
 - **只登记、不建仓的产品名**：整机与总品牌 casξ；绘图 kamp（casxi-plot）；形式化工作台 krino（casxi-proof）；动态几何 kyklo（仓库未定）。casxi-hardware、casxi-mechanical 的建仓时间随 R04、R05 器件选型决定（OD-K03）。HIL 私有库 `casxi-lab/krepi-hil` 不是产品仓库，在 `krepi/0.1/F00/T04` 开工时建立。

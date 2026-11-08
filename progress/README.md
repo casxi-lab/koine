@@ -7,7 +7,7 @@
 | Project | 工作状态 | 当前权威记录 |
 | --- | --- | --- |
 | casξ · krepi | IN PROGRESS | [krepi 0.1 状态](projects/krepi-0.1.md)；任务定义见 [0.1 阶段计划](../plans/krepi-0.1.md)，总则见 [krepi 交付计划](../plans/krepi.md)；本地记录，Linear 尚未登记（OD-K05） |
-| casξ · kalyx | PLANNED | [kalyx 0.1 状态](projects/kalyx-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kalyx-0.1.md)，总则见 [kalyx 交付计划](../plans/kalyx.md)；本地记录，Linear 尚未登记 |
+| casξ · kalyx | IN PROGRESS | [kalyx 0.2 状态](projects/kalyx-0.2.md)；任务定义见 [0.2 阶段计划](../plans/kalyx-0.2.md)，总则见 [kalyx 交付计划](../plans/kalyx.md)；0.1 已以标签 `v0.1.0` 关闭，见 [kalyx 0.1 状态](projects/kalyx-0.1.md)；本地记录，Linear 尚未登记 |
 
 casxi · System 于 2026-11-03 冻结，重新立项为 krepi（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)）。冻结时的状态与证据入口见 [System 状态归档](archive/system.md)，任务定义见 [System 计划归档](../plans/archive/system.md)，旧编号的去向见 [krepi 旧编号对照](../plans/krepi-id-migration.md)；归档中的结论只说明旧树，不计为 krepi 的验收。
 
@@ -21,7 +21,7 @@ build 是协调仓库，没有为本次整理新建独立 Linear Project。其�
 | --- | --- | --- | --- |
 | R00 规划基线 | COMPLETE | PASS | 原文档/钩子/本地基线见 [历史](history/roadmap/R00-planning.md)；持续整理另记维护收据 |
 | R01 裸机基础 | IN PROGRESS | QUALIFIED | 旧树结果：Pi 5 单核完整 RAM/cache-on 固定负载三次冷启动通过；数据限 bank 边界采样，PCIe/RP1/GPIO 和设备 IRQ 已通过，完整板级诊断未完成，原宿主时钟失败保留，见 [System 状态归档](archive/system.md)。收尾在 krepi 0.1，须在 krepi 镜像上重新取得，见 [krepi 0.1 状态](projects/krepi-0.1.md) |
-| R02 CAS 基础 | COMPLETE | PASS | 旧树结果：[CAS 主机数学基础与资源画像](archive/cas.md) 已通过；范围为普通 Rust std 主机基础及合成规模负载，不含设备接入或完整 CAS。ADR-0024 起由 kalyx 0.1 在新地基上重新交付，标签 `v0.1.0` 即 R02 锁定，旧树结果不计为 kalyx 的证据，见 [kalyx 0.1 状态](projects/kalyx-0.1.md) |
+| R02 CAS 基础 | COMPLETE | PASS | 旧树结果：[CAS 主机数学基础与资源画像](archive/cas.md) 已通过；范围为普通 Rust std 主机基础及合成规模负载，不含设备接入或完整 CAS。ADR-0024 起由 kalyx 0.1 在新地基上重新交付，R02 锁定标签 `v0.1.0`（→ `f9ca441`）已打；旧树结果不计为 kalyx 的证据，见 [kalyx 0.1 状态](projects/kalyx-0.1.md) |
 | R03 串口计算器 | PLANNED | NOT RUN | System 侧收据由 krepi 0.1 取得；开始实际工作后登记联合证据 |
 | R04 输入显示与交互 | PLANNED | NOT RUN | 开始实际工作后建立所属项目记录 |
 | R05 供电与结构样机 | PLANNED | NOT RUN | 电气、PCB、试装与电源流程分别验收 |
