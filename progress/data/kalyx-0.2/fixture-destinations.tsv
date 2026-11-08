@@ -1,0 +1,32 @@
+fixture	rows	sha256	reader	group	destination
+fixtures/advanced-profiles.tsv	1436	30d6684f2e39ea227f41569dc31878c2079e2a9de5a334920dd31718050a3fff	-	target	-
+fixtures/advanced-stress.tsv	15	e9d8b1afc0409beda732a2a136db13aeca150ae33c200af1452cebe48fa69c48	-	target	-
+fixtures/advanced_algebra.tsv	99	2a1c568c22f662d16ed73b0182c7c279dd52a014209818c8281e2914bd83a9bb	tests/algebra/polynomials.rs	0.2	kalyx/0.2/F04/T00 D3
+fixtures/algebra-profiles.tsv	56	e35239070c1e18db855a6600cf232a60c2262e5ecf6b4d8269784ce72ce6bd12	tests/equations/real_roots.rs tests/support/algebra_profiles.rs	target	-
+fixtures/calculus_polynomial.tsv	128	1d3e14dfab29a6a35c0526796a6532cfb6326b8fc11053c1560c3b26522357b7	tests/algebra/polynomial_calculus.rs	target	-
+fixtures/calculus_rational.tsv	320	7355e65c305289f9d7710c0d01f62b6c36aab8e9fbcabd06fed15b9d5efed6ed	tests/algebra/polynomial_calculus.rs	0.2	kalyx/0.2/F02/T03 D2
+fixtures/coefficients.tsv	141	0ca0805841546b2cb8db0f11ca11d0e74de7d7e3c9bead9c431ae16511b23053	tests/algebra/polynomials.rs	0.2	kalyx/0.2/F03/T05 D3
+fixtures/complex_roots.tsv	32	b96130bfeb209977dd29583bb06084edfa4456c9d13418790a2dc13439d305bf	tests/algebra/complex_algebraic.rs	0.2	kalyx/0.2/F06/T02 D4
+fixtures/environment.tsv	320	6916bb2a37ccaf05f7eea9fe3727273bf0b09de2dcd1b613645b394a4d407acd	tests/environment/sessions.rs	target	-
+fixtures/equations.tsv	180	a07eccb69a38f7c67bf9618adefa09bd34e62386cf6fd6b2cde7be1ac52b5f7d	tests/equations/real_equations.rs	target	-
+fixtures/factorization.tsv	320	d863f82cc1fe42d39217ce913819b535a91d6782b9402a14a0c87b175a63c311	tests/algebra/factorization.rs	0.2	kalyx/0.2/F04/T01 D3
+fixtures/functions.tsv	96	9ad46d7f527259e6d23b71135f358e8d07c7167263d8ba6b3cefcad3c81ec50e	tests/symbolic/functions.rs	0.2	kalyx/0.2/F02/T03 D2
+fixtures/integer_paths.tsv	518	084342e54d87ae87149b3a5c52fb40a1bcd9a9545b7918e54fab2df2edc82356	tests/core/exact_arithmetic.rs	0.1	kalyx/0.1/F01/T03（kalyx@f9ca441:tests/fixtures/integer_paths.tsv，518 行原样）
+fixtures/linear.tsv	76	63a87ca3edf3d1cdeb361bd8319b1f2158e06f853635f6e0350f40b946006cfe	tests/linear_algebra/exact_matrices.rs tests/linear_algebra/linear_systems.rs	target	-
+fixtures/lu.tsv	101	7b50b493d98467fc70c0b09ae3dd06c9f6e95af31c2907f2c56fdbb81540b72a	tests/linear_algebra/lu.rs	target	-
+fixtures/matrices.tsv	256	3c2fd32fcd1cf47834cc309ff6b7fa6764bd2d6cecb0a62825709b90e1aa6b90	tests/linear_algebra/exact_matrices.rs	target	-
+fixtures/matrix-extension-profiles.tsv	757	fce57193606368f4e642a21a991cd38a25244e1cba6ad44e7750bfaa60fbc064	-	target	-
+fixtures/matrix-extension-stress.tsv	8	85c3301cd2c2ca30271a9b17de8e81d2e44faa4bfe1f8dbcf5b9e29d0bf075eb	-	target	-
+fixtures/matrix_tools.tsv	1188	2cf6ec14f508e77600eb73e75e4306917204e6218b1ddefb1a5f7f8079258ee7	tests/linear_algebra/exact_matrices.rs	target	-
+fixtures/multivariate.tsv	96	3e7b5e2b13f36ffd85a1423c31859f1ca621147f70f18c1d44e48f470ae99db5	tests/algebra/multivariate.rs	0.2	kalyx/0.2/F03/T06 D3
+fixtures/multivariate_factors.tsv	24	ea27fdcbf294ee324a802936d8845d9975567a0539922fbedd707c4f3d2dd995	tests/algebra/multivariate.rs	0.2	kalyx/0.2/F04/T02 D2
+fixtures/number_field_factors.tsv	16	c01babef65781939b2591be3b051a59a87a9ce7e45d5a22d605a5a434396b094	tests/algebra/number_fields.rs	target	-
+fixtures/partial_fractions.tsv	64	b891a7fd1d8c964de8fa7c4c09c1ac6c1a03e11a03af8d473e9aaff5593ba5df	tests/algebra/rational_functions.rs	0.2	kalyx/0.2/F04/T01 D3
+fixtures/performance-guard-vandermonde.txt	1	b5a8fa7fa6f73e837b35e577641dca3d3dd72a5cb23c6921dd2adc277e211d86	src/linear_algebra/matrix/elimination/guarded.rs xtask/src/formal/cache/key/guards.rs	target	-
+fixtures/polynomial_algorithms.tsv	320	83da30148f21cdb1bcdf4a76f556bdf43f3d2263be824999cd79207b37c0a2c8	tests/algebra/polynomials.rs	0.2	kalyx/0.2/F03/T05 D3
+fixtures/rational_functions.tsv	576	9e343fc1ed59348bd7d0ec764c9803fd8c259d042bedae992d6beadbacf60cbb	tests/algebra/rational_functions.rs	0.2	kalyx/0.2/F02/T02 D3（求值列；约分列属目标全集 0.4 的 B1）
+fixtures/real-roots.tsv	192	a3fdbf8a0e094ea6d91891f14c98eb0baefa1180ee85386273fe7dec1eeda93c	tests/equations/real_roots.rs	0.2	kalyx/0.2/F06/T00 D2
+fixtures/real_algebraic.tsv	128	e42d395eb058123cb934a3e2989475ab4aff3e41dea91e3da889cc2d1a4e9ab3	tests/algebra/real_algebraic.rs	0.2	kalyx/0.2/F06/T01 D1
+fixtures/real_relations.tsv	288	7fee3267ee0923742644e53a4efa6cf2de8ef180872ef3b296c1aa732f1102ac	tests/equations/real_sets.rs	0.2	kalyx/0.2/F07/T00 D3
+fixtures/root-count-work.tsv	2	0ebe788e073bf5392de15969fbbff876910ad9fd6dab755ff1101df5a8079d1b	tests/equations/real_roots.rs	0.2	kalyx/0.2/F06/T00 D2
+fixtures/symbolic.tsv	320	c0e16efce5c8a8447c3d0c22d7cf1e95fc633c197c0ff1aa0232c134e4d3d0e5	tests/symbolic/expressions.rs	0.2	kalyx/0.2/F02/T02 D3
