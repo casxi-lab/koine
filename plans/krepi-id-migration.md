@@ -761,3 +761,12 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 - KD-06、KD-08、KD-23、KD-24：随本节的任务行改写处置（KD-06 由 krepi/0.1/F01/T02 与目标全集“架构决策在 0.1”一句及 0.2 的两处前提，KD-08 由 krepi/0.1/F03/T08 的依赖列，KD-23 由 krepi/0.1/F03/T05，KD-24 由 krepi/0.1/V03/T01），从 0.1 状态页的发现登记删去，编号不复用。
 - KD-38 的建议归属：原为“krepi/0.1/V00/T10（`tcb.json` 的分类）”；改为负责人 2026-11-08 的决定（OD-K18）：0.1 的目标证明可以用 `bv_tac` 与 `bv_mod_size` 引理，第一个用到它们的目标在登记 PR 中把这 6 条写进 `tcb.json`（带 `spec` 标签，按 ADR-0023 G-47 审查），krepi/0.1/V00/T10 D1 只冻结它们的分类。发现一栏的“`bv_tac` 背后的 5 个 `bv_mod_size` 引理与 1 个测试”同时改为 5 个 `bv_mod_size` 引理各 1 条（`bv_tac` 经化简集合用到这些引理）、库内 1 个测试（`StepArraySpec` 的 `const_array_spec`）1 条：测试的那一条与 `bv_tac` 无关。KD-38 留在 0.1 状态页的发现登记。
 - KD-39 的建议归属：原为“负责人 2026-11-07 决定（D5）：交 krepi/0.1/V00/T05 D1 验证并接入（与 KD-28 一并）；仍不能运行时交负责人在 runner 上直接运行与经 ADR 去掉 comparator 硬门之间决定”；改为“负责人 2026-11-07 决定（D5）：交 krepi/0.1/V00/T05 D1 验证并接入（与 KD-28 一并）；回退由负责人 2026-11-08 决定（OD-K17）：自 krepi/0.1/V00/T05 起先按上述推断接入（只对 comparator 的容器放开 seccomp 与 AppArmor，加 `--tmpfs /run/user`，runner 的 `kernel.apparmor_restrict_unprivileged_userns` 设为 0），仍不成时用 `--solution-from-export` 把构建与判定分开”。KD-39 留在 0.1 状态页的发现登记。
+
+## 文字修正（2026-11-08）
+
+负责人 2026-11-08 批准按路线图复核第 7 节修正过时与矛盾的文字，不改任何任务行、判据、依赖或推进队列。
+
+- [CAS 与系统协同设计](../docs/architecture/cas-system-codesign.md#传输数值与增量计算) 把写时复制移出“仅在证明瓶颈和收益后提出单独变更”的清单，改为指向 ADR-0021 的 VM-1 与目标全集 0.2「内存对象 v2」。这处理了发现 KD-20，该行已从状态页的发现登记删去，编号不复用。
+- [接口清单](../docs/architecture/interfaces.md) 改为指向两份目标全集的接口落点，写明表中的 system/…、cas/… 编号是归档编号；IF-03 的参与方改为 ui / cas（krepi 侧没有独立责任）；“尚待决策”表删去已取消的 system/M07/T00 登记簿。
+- [krepi 0.1 状态](../progress/projects/krepi-0.1.md) 导言中“三个仓库都还没有 CI”一句改为 CI 与规则集自 `krepi/0.1/F00/T02` 起建立。
+- [路线图](roadmap.md) R04 行注明 CAS 锁定的 kalyx 标签不早于 `v0.3.0`；[kalyx 目标全集](kalyx-target-scope.md) 0.7 前提中的“金融应用”改为“金融交互的负责组件（在 0.7 实例化前确定）”，只改措辞，不改范围。
