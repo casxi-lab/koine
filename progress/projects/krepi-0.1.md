@@ -17,7 +17,7 @@
 | krepi/0.1/F04 | PLANNED | NOT RUN | 常驻 root 与 ABI v1 |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03 |
-| krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；T00 已关闭，T09 已开工，T04–T08、T10、T11 未开工 |
+| krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；T00、T09 已关闭，T04–T08、T10、T11 未开工 |
 | krepi/0.1/V01 | PLANNED | NOT RUN | FDT 有界解析与页表逻辑的规格与精化 |
 | krepi/0.1/V02 | PLANNED | NOT RUN | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核 |
 | krepi/0.1/V03 | PLANNED | NOT RUN | 上下文校验的规格与精化 |
@@ -40,11 +40,11 @@
 | krepi/0.1/F00/T03 | COMPLETE | PASS | D1–D6 均已勾选；krepi #8 `02d9ef4`、#9 `30ef0be`、#11 `93473d1`；QEMU 运行器在 CI 的 QEMU 8.2.2 上通过；见 [关闭记录](../history/krepi/2026-11-06-f00-t03-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t03-start.md) |
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 22 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 24 位 |
-| krepi/0.1/F00/T06 | PLANNED | NOT RUN | 队列第 11 位；依赖均已 COMPLETE，在活动位，未写开工记录；KD-26 待开工记录纳入 |
+| krepi/0.1/F00/T06 | PLANNED | NOT RUN | 队列第 11 位；依赖均已 COMPLETE，在活动位，未写开工记录；KD-26 待开工记录纳入，KD-43 待开工时纳入或拒绝 |
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t07-start.md) |
 | krepi/0.1/F01/T00 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0020；krepi PR #4 合并为 `2c8928a`（`docs/security.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t00-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t00-start.md) |
 | krepi/0.1/F01/T01 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0021，执行模型 (a) 在 `krepi/0.1/F03` 的实现行开工前生效；krepi PR #5 合并为 `a598edd`；见 [关闭记录](../history/krepi/2026-11-05-f01-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t01-start.md) |
-| krepi/0.1/F01/T02 | PLANNED | NOT RUN | 队列第 13 位；无依赖，不在活动位，未写开工记录；涉及 OD-K04 |
+| krepi/0.1/F01/T02 | PLANNED | NOT RUN | 队列第 13 位；无依赖，在活动位，未写开工记录；涉及 OD-K04 |
 | krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 14 位；无依赖，不在活动位 |
 | krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 82 位；器件参数待 OD-K03 |
 | krepi/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 83 位；器件参数待 OD-K03 |
@@ -89,7 +89,7 @@
 | krepi/0.1/V00/T06 | PLANNED | NOT RUN | 队列第 20 位 |
 | krepi/0.1/V00/T07 | PLANNED | NOT RUN | 队列第 21 位 |
 | krepi/0.1/V00/T08 | PLANNED | NOT RUN | 队列第 30 位；预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018） |
-| krepi/0.1/V00/T09 | IN PROGRESS | NOT RUN | D1、D3、D4 已勾选，D6 余冻结句；批 1、批 2 已合并（krepi #18 `71af8f7`、#19 `0abb7e3`），冻结句 20/22；见 [开工记录](../history/krepi/2026-11-07-v00-t09-start.md)、[批 1 记录](../history/krepi/2026-11-07-v00-t09-batch1.md)、[批 2 记录](../history/krepi/2026-11-08-v00-t09-batch2.md) |
+| krepi/0.1/V00/T09 | COMPLETE | PASS | D1–D6 均已勾选；krepi #18–#20，main `73b8aaa`；金丝雀第一次运行 42503814963 为 PASSED；见 [关闭记录](../history/krepi/2026-11-08-v00-t09-close.md)、[开工记录](../history/krepi/2026-11-07-v00-t09-start.md) |
 | krepi/0.1/V00/T10 | PLANNED | NOT RUN | 队列第 79 位 |
 | krepi/0.1/V00/T11 | PLANNED | NOT RUN | 队列第 53 位 |
 | krepi/0.1/V01/T00 | PLANNED | NOT RUN | 队列第 25 位 |
@@ -134,10 +134,10 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/V00/T09`（活动，进行中）：D1、D3、D4 已勾选；批 3 为向量对照（D2）与工具链金丝雀、升级手册（D5），并修复批 2 合并后复核的 8 条，合并后在 main 上以 `workflow_dispatch` 运行一次金丝雀（G-32.1，已授权），冻结句至 22/22 时勾选 D6；预算 M，≤4 PR，用 2 个；完整门 ≤2 次，用 0 次。
-2. `krepi/0.1/F00/T06`（活动，未开工）：先写开工记录，纳入 KD-26；CI 运行策略（check 与 workflow 的分线、时限、镜像制品与保留期、缓存、用量汇总）；预算 M，≤4 PR。
-3. `krepi/0.1/F02/T00`（活动，未开工）：先写开工记录；aarch64 原语与 QEMU virt 启动，`boot-platform/boot` 组件的 `requirements.md` 与 `contract.md`；预算 M，≤4 PR。
-4. `krepi/0.1/F01/T02`（第 13 位，可执行，不在活动位）：先写开工记录，本批为比较提案（进程模型、POSIX 架构与基线选型）；涉及 OD-K04。
+1. `krepi/0.1/F00/T06`（活动，未开工）：先写开工记录，纳入 KD-26，对 KD-43 纳入或拒绝；CI 运行策略（check 与 workflow 的分线、时限、镜像制品与保留期、缓存、用量汇总）；预算 M，≤4 PR。
+2. `krepi/0.1/F02/T00`（活动，未开工）：先写开工记录；aarch64 原语与 QEMU virt 启动，`boot-platform/boot` 组件的 `requirements.md` 与 `contract.md`；预算 M，≤4 PR。
+3. `krepi/0.1/F01/T02`（活动，未开工，第 13 位）：先写开工记录，本批为比较提案（进程模型、POSIX 架构与基线选型）；涉及 OD-K04；预算 M，≤3 PR（casxi-build ≤2 个、krepi 1 个）。
+4. `krepi/0.1/F01/T03`（第 14 位，可执行，不在活动位）：先写开工记录；存储架构与设备信任模型 ADR。
 
 ## 待负责人决定
 
@@ -188,8 +188,9 @@
 | KD-34 | 2026-11-06 | krepi `docs/conventions/provable-subset.md:115–118`（@`c880c4c`）写 R1 的提取“generates no Lean”；资格用例 `r1-function-item-value` 在固定工具链与 CAS 的旧工具链（Charon 0.1.281、Aeneas `d119a47`）上都是 Aeneas 以 1 退出、仍写出部分 `Funs.lean`，其中 `any_active` 的函数体为 `sorry`（[批 3 记录](../history/krepi/2026-11-06-v00-t00-batch3.md)） | 负责人决定是否经计划变更改写该项（ADR-0022 决策 1；`krepi/0.1/F01/T06` 已结案，TS-05） |
 | KD-35 | 2026-11-06 | krepi `docs/conventions/provable-subset.md:243–264`（@`c880c4c`）把 `Result::map_err` 列为 R4 中接收闭包的组合子（:245–246）并以它为示例（:258–264），Outcome 写 R4“Translated with unproved external declarations”（:249）；Aeneas 库在 `d119a47` 与 `4acbb6d` 都已定义 `map_err`（`backends/lean/Aeneas/Std/Core/CoreResult.lean`），资格用例 `r4-closure-callback` 完整翻译、没有外部项；Outcome 所举的 `Option::filter` 仍是外部声明（[批 3 记录](../history/krepi/2026-11-06-v00-t00-batch3.md)） | 同 KD-34 |
 | KD-36 | 2026-11-06 | krepi `docs/conventions/provable-subset.md:297–304`（@`c880c4c`）写 R5“Rejected by Aeneas”，而资格用例 `r5-stop-path-borrow-join` 的缩减形状在固定工具链上完整翻译并通过类型检查，在旧工具链（Charon 0.1.281、Aeneas `d119a47`）上同样完整翻译（只做了提取）；该文自己注明缩减形状不一定单独失败，这个用例不能复现停止路径上的拒绝（[批 3 记录](../history/krepi/2026-11-06-v00-t00-batch3.md)）。另：该文 R5 一节（:366–368，@`b7c2b5d`）把 CAS 资格用例 `moving-if-join` 写作被拒，它在固定工具链上已完整翻译并通过构建（[关闭记录](../history/krepi/2026-11-07-v00-t00-close.md)） | 同 KD-34；能复现拒绝的用例按共用判据 XG 在引入该形状的实现行新增 |
-| KD-37 | 2026-11-07 | krepi `verification/toolchain.json` 与 `verification/tooling/`（移植的 Aeneas 补丁）不在开工记录 D4 定义的陈述侧，guard 也没有针对它们的规则：只改这两处、不动 `verification/` 的 Lake 工程文件的 PR（例如换 Aeneas 提交或补丁而 Lean 与 Mathlib 不变）不需要 `spec` 标签与审查编号，而这类改动会改变生成代码与审计结果（[批 4 记录](../history/krepi/2026-11-07-v00-t00-batch4.md)） | 负责人决定是否经计划变更把它们并入陈述侧或加 guard 规则；`krepi/0.1/V00/T09` 写升级手册时核对 |
+| KD-37 | 2026-11-07 | krepi `verification/toolchain.json` 与 `verification/tooling/`（移植的 Aeneas 补丁）不在开工记录 D4 定义的陈述侧，guard 也没有针对它们的规则：只改这两处、不动 `verification/` 的 Lake 工程文件的 PR（例如换 Aeneas 提交或补丁而 Lean 与 Mathlib 不变）不需要 `spec` 标签与审查编号，而这类改动会改变生成代码与审计结果（[批 4 记录](../history/krepi/2026-11-07-v00-t00-batch4.md)） | 负责人决定是否经计划变更把它们并入陈述侧或加 guard 规则（现状与审查要求已由 `krepi/0.1/V00/T09` 写入 krepi `docs/formal-upgrade.md`，见 [关闭记录](../history/krepi/2026-11-08-v00-t09-close.md)） |
 | KD-38 | 2026-11-07 | Aeneas@`4acbb6d` 的 Lean 库声明 15 条公理，其中 6 条是原生判定公理（`bv_tac` 背后的 5 个 `bv_mod_size` 引理与 1 个测试）；目标证明用到 `bv_tac` 或这些引理时，基础轮的审计拒绝，直到 `tcb.json` 决定怎样分类库中的原生判定（[批 4 记录](../history/krepi/2026-11-07-v00-t00-batch4.md)） | `krepi/0.1/V00/T10`（`tcb.json` 的分类） |
 | KD-39 | 2026-11-07 | `lake comparator`（Lean v4.35.0）在托管 `ubuntu-24.04-arm` runner 上的镜像中不能运行：它用 `bwrap` 沙箱，参数为 `--ro-bind / /` 后再 `--tmpfs /run/user` 等（lean4@v4.35.0 `src/lake/Lake/CLI/Check.lean:170–177`）。Docker 默认设置下不能建用户命名空间；放开 seccomp 与 AppArmor 后写 uid 映射被拒；runner 上把 `kernel.apparmor_restrict_unprivileged_userns` 设为 0 后，命名空间建成，但镜像没有 `/run/user` 这个挂载点，`--ro-bind / /` 之后的根只读，建不出来；门的容器设置（默认 seccomp 与 AppArmor）在 sysctl 改为 0 后仍建不成命名空间。推断：在 runner 的 sysctl 为 0、comparator 的容器放开 seccomp 与 AppArmor 的前提下，给它加 `--tmpfs /run/user`（Docker 会建出挂载点，不必改镜像）可过这一步，`--proc /proc` 可能还需要 `--security-opt systempaths=unconfined`，都只放开 comparator 的容器（[批 6 记录](../history/krepi/2026-11-07-v00-t00-batch6.md)） | 负责人 2026-11-07 决定（D5）：交 `krepi/0.1/V00/T05` D1 验证并接入（与 KD-28 一并）；仍不能运行时交负责人在 runner 上直接运行与经 ADR 去掉 comparator 硬门之间决定 |
 | KD-40 | 2026-11-07 | krepi 没有 `spec`、`proof`、`ai-proof` 标签（`gh label list -R casxi-lab/krepi`：默认标签、`accessibility` 与 `formal-measure`）；guard 已有的规则（krepi `xtask/src/formal/guard.rs`@`b7c2b5d` :77–111）与 `krepi/0.1/V00/T09` D6 的两条新规则按这些标签判定，建立标签是远端操作（TS-11），没有任务行承接（[开工记录](../history/krepi/2026-11-07-v00-t09-start.md)） | 首个使用者 `krepi/0.1/V01/T00`（ADR-0023 G-33）开工时由负责人授权建立 |
 | KD-41 | 2026-11-07 | `krepi/0.1/V00/T09` D5 的金丝雀在该任务关闭后每周运行；[证明驱动开发规范](../../docs/governance/proof-development.md#常设重验豁免与金丝雀) 的“金丝雀”一条只写破坏时登记发现，没有任务行或规则写明由谁查看每周结果（[开工记录](../history/krepi/2026-11-07-v00-t09-start.md)） | 负责人决定是否经计划变更指定（例如在触发检查表追加一行，或交 `krepi/0.1/V00/T05`） |
+| KD-43 | 2026-11-08 | krepi 的金丝雀 workflow（`.github/workflows/formal-canary.yml`）与镜像构建、发布 workflow 把上游文本（镜像构建日志中 Aeneas、Charon 与编译器的输出，下载的 `lean --version`，git 与 curl 的输出）原样写入作业日志；其中以 `::` 开头的行会被 runner 当作 workflow 命令，可伪造注解或以 `::stop-commands::` 停止命令解析。金丝雀作业与 PR 的镜像构建作业只读、没有密钥；发布作业有 `packages: write`，并在打印构建日志之后的一步以 `github.token` 登录 ghcr.io 推送镜像，影响主要是注解与日志的可信度（推断）；只在 xtask 的记录中转义不能堵住，需要在打印上游文本的每一步外加 `::stop-commands::<令牌>` 或过滤日志（[关闭记录](../history/krepi/2026-11-08-v00-t09-close.md)） | `krepi/0.1/F00/T06`（CI 运行策略）开工时纳入或拒绝 |
