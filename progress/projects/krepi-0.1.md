@@ -89,7 +89,7 @@
 | krepi/0.1/V00/T06 | PLANNED | NOT RUN | 队列第 20 位 |
 | krepi/0.1/V00/T07 | PLANNED | NOT RUN | 队列第 21 位 |
 | krepi/0.1/V00/T08 | PLANNED | NOT RUN | 队列第 30 位；预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018） |
-| krepi/0.1/V00/T09 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选，尚无批次；批 1 为 inventory、覆盖棘轮、`open.json` 生成器与门尚不支持内容的拒绝（D1、D3）；KD-09、KD-14 已处置，KD-37 已纳入；见 [开工记录](../history/krepi/2026-11-07-v00-t09-start.md) |
+| krepi/0.1/V00/T09 | IN PROGRESS | NOT RUN | D1、D3 已勾选；批 1 已合并（krepi #18，`71af8f7`），冻结句 14/22；见 [开工记录](../history/krepi/2026-11-07-v00-t09-start.md)、[批 1 记录](../history/krepi/2026-11-07-v00-t09-batch1.md) |
 | krepi/0.1/V00/T10 | PLANNED | NOT RUN | 队列第 79 位 |
 | krepi/0.1/V00/T11 | PLANNED | NOT RUN | 队列第 53 位 |
 | krepi/0.1/V01/T00 | PLANNED | NOT RUN | 队列第 25 位 |
@@ -134,7 +134,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/V00/T09`（活动，进行中）：批 1 为 inventory、覆盖棘轮、`open.json` 生成器与门尚不支持内容的拒绝（推进 D1、D3）；预算 M，≤4 PR，用 0 个；完整门 ≤2 次，用 0 次。
+1. `krepi/0.1/V00/T09`（活动，进行中）：D1、D3 已勾选；批 2 为 `krepi/0.1/F01/T06` 规则的机械检查与编译失败测试（D4）、PR 模板字段与 guard 的两条规则（D6）；预算 M，≤4 PR，用 1 个；完整门 ≤2 次，用 0 次。
 2. `krepi/0.1/F00/T06`（活动，未开工）：先写开工记录，纳入 KD-26；CI 运行策略（check 与 workflow 的分线、时限、镜像制品与保留期、缓存、用量汇总）；预算 M，≤4 PR。
 3. `krepi/0.1/F02/T00`（活动，未开工）：先写开工记录；aarch64 原语与 QEMU virt 启动，`boot-platform/boot` 组件的 `requirements.md` 与 `contract.md`；预算 M，≤4 PR。
 4. `krepi/0.1/F01/T02`（第 13 位，可执行，不在活动位）：先写开工记录，本批为比较提案（进程模型、POSIX 架构与基线选型）；涉及 OD-K04。
