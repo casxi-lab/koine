@@ -4,13 +4,13 @@
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kalyx-0.1.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.2 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；冻结的 CAS 状态见 [状态页归档](../archive/cas-0.5.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。标签 `v0.1.0` 之前 kalyx 只开 1 条线（见推进队列）。
 
-负责人于 2026-11-05 至 11-06 决定 CAS 在 kalyx 从地基重建（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)，过程见 [立项记录](../history/kalyx/2026-11-06-refoundation.md)）：casxi-cas 冻结在 `f2d2fba`，只作参考与答案向量来源；kalyx 的版本从 0.1 起算，0.1 交付底层概念与 R02 切片，阶段门即标签 `v0.1.0`（R02 锁定）。kalyx 的 `main` 为 `b07e0c5`：F00–F02 已交付；首次打的 `v0.1.0` 已按负责人决定撤回，补登的 `kalyx/0.1/F00/T03` 关闭后重打。
+负责人于 2026-11-05 至 11-06 决定 CAS 在 kalyx 从地基重建（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)，过程见 [立项记录](../history/kalyx/2026-11-06-refoundation.md)）：casxi-cas 冻结在 `f2d2fba`，只作参考与答案向量来源；kalyx 的版本从 0.1 起算，0.1 交付底层概念与 R02 切片，阶段门即标签 `v0.1.0`（R02 锁定）。kalyx 的 `main` 为 `79cd855`：F00–F02 已交付，14 个任务都已关闭；首次打的 `v0.1.0` 已按负责人决定撤回，补登的 `kalyx/0.1/F00/T03` 已关闭，待重新核对阶段门后重打。
 
 ## 里程碑
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.1/F00 | IN PROGRESS | NOT RUN | 工程基座与 R02 向量；T00、T01、T02 已关闭，T03 进行中 |
+| kalyx/0.1/F00 | COMPLETE | PASS | 工程基座、R02 向量与发布元数据；T00–T03 已关闭 |
 | kalyx/0.1/F01 | COMPLETE | PASS | 底层概念：接口约定与地基核心设计、错误与结果状态、上下文与预算、精确数与 $\mathbb{Q}$、项核心与规范形、解析器；T00–T05 已关闭 |
 | kalyx/0.1/F02 | COMPLETE | PASS | R02 切片： $\mathbb{Q}[x]$、展开与求导、命令入口与库根、最小 CLI、重放与资源测试；T00–T03 已关闭 |
 
@@ -21,7 +21,7 @@
 | kalyx/0.1/F00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #5、#6，main `182fa26`，CI 42209986503；PR 用 2/3；[开工](../history/kalyx/2026-11-06-f00-t00-start.md)、[批 1](../history/kalyx/2026-11-06-f00-t00-batch1.md)、[批 2](../history/kalyx/2026-11-06-f00-t00-batch2.md) |
 | kalyx/0.1/F00/T01 | COMPLETE | PASS | D1–D4 勾选；`vectors/r02.tsv @ 89f0630`，58 条；kalyx #8，CI 42283780049；PR 用 1/1；[开工](../history/kalyx/2026-11-06-f00-t01-start.md)、[批 1](../history/kalyx/2026-11-06-f00-t01-batch1.md) |
 | kalyx/0.1/F00/T02 | COMPLETE | PASS | 负责人临时指令，同日补登；D1–D3 勾选；kalyx #10（main `a3bdbcd`），CI 42293461993；PR 用 1/1；[记录](../history/kalyx/2026-11-06-f00-t02.md) |
-| kalyx/0.1/F00/T03 | IN PROGRESS | NOT RUN | 负责人临时指令，同日补登；D1–D2 均未勾选；批 1 → D1–D2；见 [开工记录](../history/kalyx/2026-11-07-f00-t03-start.md) |
+| kalyx/0.1/F00/T03 | COMPLETE | PASS | 负责人临时指令，同日补登；D1–D2 勾选；kalyx #19（main `79cd855`），CI 42437904796（重跑通过，见 CD-04）；PR 用 1/1；[开工](../history/kalyx/2026-11-07-f00-t03-start.md)、[批 1](../history/kalyx/2026-11-07-f00-t03-batch1.md) |
 | kalyx/0.1/F01/T00 | COMPLETE | PASS | D1–D4 勾选；[ADR-0025](../../docs/decisions/0025-kalyx-foundation-interfaces.md)（casxi-build #198）、kalyx #7（main `9e9d256`）；PR 用 2/2；[开工](../history/kalyx/2026-11-06-f01-t00-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t00-batch1.md)、[批 2](../history/kalyx/2026-11-06-f01-t00-batch2.md) |
 | kalyx/0.1/F01/T01 | COMPLETE | PASS | D1–D5 勾选；kalyx #9（main `fb09bdf`），CI 42288718165；PR 用 1/1；[开工](../history/kalyx/2026-11-06-f01-t01-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t01-batch1.md) |
 | kalyx/0.1/F01/T02 | COMPLETE | PASS | D1–D6 勾选；kalyx #11（main `148e2c4`），CI 42298350052；PR 用 1/2；[开工](../history/kalyx/2026-11-06-f01-t02-start.md)、[批 1](../history/kalyx/2026-11-06-f01-t02-batch1.md) |
@@ -39,15 +39,15 @@
 
 | 版本（标签） | 标签 | 收据 |
 | --- | --- | --- |
-| `v0.1.0` | 首次打的 `v0.1.0` → `b07e0c5`（标签对象 `989293c`）已按负责人决定撤回，待 `kalyx/0.1/F00/T03` 关闭后重打 | [首次检查点记录](../history/kalyx/2026-11-07-checkpoint-v0.1.0.md) |
+| `v0.1.0` | 首次打的 `v0.1.0` → `b07e0c5`（标签对象 `989293c`）已按负责人决定撤回；`kalyx/0.1/F00/T03` 已关闭，待重新核对阶段门后重打 | [首次检查点记录](../history/kalyx/2026-11-07-checkpoint-v0.1.0.md) |
 
-R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/kalyx-0.1.md)。截至本页更新时都未触发：kalyx 0.1 已关闭 12 个任务，只剩 `kalyx/0.1/F02/T03`；`krepi/0.1/F04/T00`（krepi 推进队列第 56 位）与 `krepi/0.1/F05/T00`（第 70 位）未开工。
+R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/kalyx-0.1.md)。截至本页更新时都未触发：kalyx 0.1 的 14 个任务都已关闭；`krepi/0.1/F04/T00`（krepi 推进队列第 56 位）与 `krepi/0.1/F05/T00`（第 70 位）未开工。
 
 ## 下一步
 
 按 [推进队列](../../plans/kalyx-0.1.md#推进队列) 投影（TS-17）；标签 `v0.1.0` 之前只开 1 条线，取活动位中位次最靠前的条目。
 
-1. `kalyx/0.1/F00/T03`（活动，已开工，负责人临时指令）：批 1 → D1–D2；预算 S，1 PR，用 0 个。关闭后重新核对阶段门（14 个任务），重打 `v0.1.0`、重建 release，然后发布到 crates.io。
+1. 推进队列 14 项都已关闭。下一步重新核对阶段门（14 个任务），在 main 上重打 `v0.1.0`、重建 release，然后发布到 crates.io（都不是任务）。CD-04 是否在重打之前处理，由负责人决定。
 
 ## 待负责人决定
 
@@ -77,3 +77,4 @@ R02 止损线与 krepi 到达预警的条件见 [0.1 阶段计划](../../plans/k
 | CD-01 | 2026-11-06 | 项核心中数值系数乘单个和（ $-s$、 $c \cdot s$、 $s/c$ ）时，先取本原部分再按系数放大，中间结果按数的保守位数上界与存储检查：`max_integer_bits` 为 64 时 $-(2^{63} y + z)$ 报 IntegerBits Required(65)，结果本身放得下；本原部分的字节数大于最终结果时，可能在 `max_storage_bytes` 等于结果字节数时报超限。不违反现行规则（`kalyx/0.1/F01/T04` 评审的核实者据此驳回），但在接近上限处比必要的更早拒绝。 | 0.2 项核心扩展（BC-TERMX）；若 0.1 的测试在接近上限处碰到，另立 S 级任务 |
 | CD-02 | 2026-11-07 | `Rational::compare` 按减法的位数上界预检交叉乘积，两个分子、分母各约 `max_integer_bits` 一半位数的相等有理数在比较时报 ResourceLimit（默认限额下 `rational_sum_1024` 的答案与其输入比较需要 4098 位），而两数本身都在限额内。影响 `Term::equals` 与项的全序；接近上限时项的规范化也可能因比较而过早失败。`kalyx/0.1/F01/T05` 结案时发现。 | 新建 S 级任务：比较先做结构相等的判断，并按需收紧上界（负责人排入队列）；在此之前，`kalyx/0.1/F02/T03` 重放向量时按显示文本比较 |
 | CD-03 | 2026-11-07 | 幂的计费只按乘法次数计（ $1 + \lvert m \rvert + w(m)$ ），不随操作数位数增长。同时调大 `max_exponent` 与 `max_integer_bits` 时，单个幂（如 `3^4294967023`）可以运行数分钟，而只计约 50 个工作单位，`max_work` 因此约束不住这类请求的 CPU 时间。契约允许这样（原语不被打断，真实的 CPU 时间归 host 的资源作用域）；默认限额下位数上界约束了规模。`kalyx/0.1/F02/T03` 的随机请求测试发现。 | 0.2 的 X1 整数核：大数乘法按位数计费，或在计算前按 `max_storage_bytes` 核对幂的位数上界（负责人排入队列） |
+| CD-04 | 2026-11-07 | `tests/cli.rs` 中关闭标准输出的 3 个测试（`a_closed_standard_output_exits_with_3_without_a_panic`、`a_write_failure_stops_line_mode_at_once`、`version_and_help_to_a_closed_pipe_exit_with_3`）在 Linux 上可能偶发失败。测试线程并发启动子进程；Linux 上 `posix_spawn` 建出的子进程，在执行新程序之前持有父进程全部描述符的副本，已设 close-on-exec 的也在内。因此另一个测试正在启动的子进程可能暂时持有本测试已关闭的管道读端，kalyx 的写入随之成功，退出状态为 0。kalyx main `79cd855` 的 CI 运行 42437904796 第 1 次因此失败，重跑通过；本地未复现。程序本身的行为不受影响。`kalyx/0.1/F00/T03` 结案时发现。 | 新建 S 级任务：`tests/cli.rs` 中每处启动子进程都取同一把锁，关闭读端的测试持锁到读端关闭为止（负责人决定是否在重打 `v0.1.0` 之前处理） |
