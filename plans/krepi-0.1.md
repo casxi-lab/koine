@@ -48,11 +48,11 @@
 
 | 版本（标签） | 标题 | 任务 | 队列位次 | 检查点门之外的要求 |
 | --- | --- | --- | --- | --- |
-| `v0.1.0-dev.1` | 工程基座与三仓公开、证明门进入 CI、QEMU virt 与 Pi 5 启动、FDT 有界解析与页表逻辑的精化已证 | `krepi/0.1/F00/T00`–`krepi/0.1/F00/T07`；`krepi/0.1/F01/T00`–`krepi/0.1/F01/T03`、`krepi/0.1/F01/T06`；`krepi/0.1/V00/T00`、`krepi/0.1/V00/T05`–`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`；`krepi/0.1/F02/T00`–`krepi/0.1/F02/T02`、`krepi/0.1/F02/T04`；`krepi/0.1/V01/T00`、`krepi/0.1/V01/T01`（24 项，含已 COMPLETE 的 `krepi/0.1/F00/T00`） | #1–#15、#20–#27、#31 | `krepi/0.1/F00` 与 `krepi/0.1/V01` 满足退出条件；夜间 HIL 回归清单含 `krepi/0.1/F02/T02` 的负载 |
-| `v0.1.0-dev.2` | 对象表与写集事务、每进程地址空间与 EL0 入口、上下文切换与 EL0 浮点、预算调度；对象表、上下文校验与账本已证；工作量校准 | `krepi/0.1/F03/T07`–`krepi/0.1/F03/T09`、`krepi/0.1/F04/T08`（契约，队列中提前）；`krepi/0.1/V02/T00`–`krepi/0.1/V02/T03`；`krepi/0.1/F03/T00`、`krepi/0.1/F03/T04`–`krepi/0.1/F03/T06`；`krepi/0.1/V03/T00`、`krepi/0.1/V03/T01`；`krepi/0.1/V04/T00`、`krepi/0.1/V04/T01`（16 项） | #16–#19、#32–#43 | `krepi/0.1/V02`–`krepi/0.1/V04` 满足退出条件；`krepi/0.1/V02/T03` D3 的负责人决定已记入历史；负责人在同一时点复核检查点的切分与 A2 的审查强度，结论记入历史；负责人另按 kalyx 0.3 的进度与 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md#复核条件) 的复核条件，复核是否把 `krepi/0.1/F06/T01` 尚未完成的前置提到属于后续检查点、不是它祖先的 8 个精化与组合行（`krepi/0.1/V05/T01`、`krepi/0.1/V06/T01`、`krepi/0.1/V07/T01`、`krepi/0.1/V06/T02`、`krepi/0.1/V09/T01`、`krepi/0.1/V10/T01`、`krepi/0.1/V11/T01`、`krepi/0.1/V08/T01`）之前，写明取舍；复核在写本检查点的检查点记录时完成，结论记入该记录；改动队列另做计划变更 |
-| `v0.1.0-dev.3` | capability 与撤权、IPC 与预算转借、通知、超时与 wait set；精化与组合定理已证 | `krepi/0.1/V05/T00`、`krepi/0.1/V05/T01`；`krepi/0.1/V06/T00`–`krepi/0.1/V06/T02`；`krepi/0.1/V07/T00`、`krepi/0.1/V07/T01`；`krepi/0.1/F03/T01`–`krepi/0.1/F03/T03`；`krepi/0.1/V00/T11`（11 项） | #44–#54 | `krepi/0.1/V05`–`krepi/0.1/V07` 满足退出条件 |
-| `v0.1.0-dev.4` | 常驻 root 与四个服务、ABI v1、创建、单线程 VM、进程生命周期、最小 EL0 设备授权（QEMU）；四个组件已证；启动不变量检查与验证边界测试 | `krepi/0.1/V08/T00`、`krepi/0.1/V08/T01`、`krepi/0.1/V09/T00`、`krepi/0.1/V09/T01`、`krepi/0.1/V10/T00`、`krepi/0.1/V10/T01`、`krepi/0.1/V11/T00`、`krepi/0.1/V11/T01`；`krepi/0.1/F04/T00`–`krepi/0.1/F04/T03`、`krepi/0.1/F04/T05`、`krepi/0.1/F04/T06`、`krepi/0.1/F04/T10`（15 项） | #55–#69 | `krepi/0.1/V08`–`krepi/0.1/V11` 满足退出条件；`krepi/0.1/F04/T01` D1 的收据显示 QEMU 默认镜像冷启动全程无串口输入进入常驻 root；夜间 HIL 回归清单含 `krepi/0.1/F04/T10` 的负载 |
-| `v0.1.0` | SDK、PCIe/RP1、发布 profile 与栈界、启动包、UART10 与 Pi 5 HIL、Job 服务、R03、可信基与声明、余下三份决策 | `krepi/0.1/F05/T00`–`krepi/0.1/F05/T02`；`krepi/0.1/F02/T03`；`krepi/0.1/F04/T04`、`krepi/0.1/F04/T07`、`krepi/0.1/F04/T09`；`krepi/0.1/F06/T00`、`krepi/0.1/F06/T01`；`krepi/0.1/V00/T10`、`krepi/0.1/V00/T04`；`krepi/0.1/F01/T04`、`krepi/0.1/F01/T05`、`krepi/0.1/F01/T07`；预留行 `krepi/0.1/F03/T10`、`krepi/0.1/F03/T11`、`krepi/0.1/V00/T08`（17 项） | #28–#30、#70–#83 | 上文 [阶段门](#阶段门) 第 1–5 项，不改 |
+| `v0.1.0-dev.1` | 工程基座与三仓公开、证明门进入 CI、QEMU virt 与 Pi 5 启动、FDT 有界解析与页表逻辑的精化已证 | `krepi/0.1/F00/T00`–`krepi/0.1/F00/T08`；`krepi/0.1/F01/T00`–`krepi/0.1/F01/T03`、`krepi/0.1/F01/T06`；`krepi/0.1/V00/T00`、`krepi/0.1/V00/T05`–`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`；`krepi/0.1/F02/T00`–`krepi/0.1/F02/T02`、`krepi/0.1/F02/T04`；`krepi/0.1/V01/T00`、`krepi/0.1/V01/T01`（25 项，含已 COMPLETE 的 `krepi/0.1/F00/T00`） | #1–#16、#21–#28、#32 | `krepi/0.1/F00` 与 `krepi/0.1/V01` 满足退出条件；夜间 HIL 回归清单含 `krepi/0.1/F02/T02` 的负载 |
+| `v0.1.0-dev.2` | 对象表与写集事务、每进程地址空间与 EL0 入口、上下文切换与 EL0 浮点、预算调度；对象表、上下文校验与账本已证；工作量校准 | `krepi/0.1/F03/T07`–`krepi/0.1/F03/T09`、`krepi/0.1/F04/T08`（契约，队列中提前）；`krepi/0.1/V02/T00`–`krepi/0.1/V02/T03`；`krepi/0.1/F03/T00`、`krepi/0.1/F03/T04`–`krepi/0.1/F03/T06`；`krepi/0.1/V03/T00`、`krepi/0.1/V03/T01`；`krepi/0.1/V04/T00`、`krepi/0.1/V04/T01`（16 项） | #17–#20、#33–#44 | `krepi/0.1/V02`–`krepi/0.1/V04` 满足退出条件；`krepi/0.1/V02/T03` D3 的负责人决定已记入历史；负责人在同一时点复核检查点的切分与 A2 的审查强度，结论记入历史；负责人另按 kalyx 0.3 的进度与 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md#复核条件) 的复核条件，复核是否把 `krepi/0.1/F06/T01` 尚未完成的前置提到属于后续检查点、不是它祖先的 8 个精化与组合行（`krepi/0.1/V05/T01`、`krepi/0.1/V06/T01`、`krepi/0.1/V07/T01`、`krepi/0.1/V06/T02`、`krepi/0.1/V09/T01`、`krepi/0.1/V10/T01`、`krepi/0.1/V11/T01`、`krepi/0.1/V08/T01`）之前，写明取舍；复核在写本检查点的检查点记录时完成，结论记入该记录；改动队列另做计划变更 |
+| `v0.1.0-dev.3` | capability 与撤权、IPC 与预算转借、通知、超时与 wait set；精化与组合定理已证 | `krepi/0.1/V05/T00`、`krepi/0.1/V05/T01`；`krepi/0.1/V06/T00`–`krepi/0.1/V06/T02`；`krepi/0.1/V07/T00`、`krepi/0.1/V07/T01`；`krepi/0.1/F03/T01`–`krepi/0.1/F03/T03`；`krepi/0.1/V00/T11`（11 项） | #45–#55 | `krepi/0.1/V05`–`krepi/0.1/V07` 满足退出条件 |
+| `v0.1.0-dev.4` | 常驻 root 与四个服务、ABI v1、创建、单线程 VM、进程生命周期、最小 EL0 设备授权（QEMU）；四个组件已证；启动不变量检查与验证边界测试 | `krepi/0.1/V08/T00`、`krepi/0.1/V08/T01`、`krepi/0.1/V09/T00`、`krepi/0.1/V09/T01`、`krepi/0.1/V10/T00`、`krepi/0.1/V10/T01`、`krepi/0.1/V11/T00`、`krepi/0.1/V11/T01`；`krepi/0.1/F04/T00`–`krepi/0.1/F04/T03`、`krepi/0.1/F04/T05`、`krepi/0.1/F04/T06`、`krepi/0.1/F04/T10`（15 项） | #56–#70 | `krepi/0.1/V08`–`krepi/0.1/V11` 满足退出条件；`krepi/0.1/F04/T01` D1 的收据显示 QEMU 默认镜像冷启动全程无串口输入进入常驻 root；夜间 HIL 回归清单含 `krepi/0.1/F04/T10` 的负载 |
+| `v0.1.0` | SDK、PCIe/RP1、发布 profile 与栈界、启动包、UART10 与 Pi 5 HIL、Job 服务、R03、可信基与声明、余下三份决策 | `krepi/0.1/F05/T00`–`krepi/0.1/F05/T02`；`krepi/0.1/F02/T03`；`krepi/0.1/F04/T04`、`krepi/0.1/F04/T07`、`krepi/0.1/F04/T09`；`krepi/0.1/F06/T00`、`krepi/0.1/F06/T01`；`krepi/0.1/V00/T10`、`krepi/0.1/V00/T04`；`krepi/0.1/F01/T04`、`krepi/0.1/F01/T05`、`krepi/0.1/F01/T07`；预留行 `krepi/0.1/F03/T10`、`krepi/0.1/F03/T11`、`krepi/0.1/V00/T08`（17 项） | #29–#31、#71–#84 | 上文 [阶段门](#阶段门) 第 1–5 项，不改 |
 
 **检查点门。** 只核对已有收据，不另行运行。下列七项都满足时，检查点门满足，可以为该检查点打标签：
 
@@ -70,7 +70,7 @@
 
 | ID | 成果 | 关闭条件 |
 | --- | --- | --- |
-| krepi/0.1/F00 | 仓库与工程基座：krepi、kosmo、kalyx 三个仓库以 MIT 许可公开，版权人 “The casξ Authors”；固定工具链、两个工作区的源码树布局与 `cargo xtask check`，含 license、overflow-checks 与依赖方向的工作区清单检查；GitHub 托管 runner 上的三仓 CI 与分支保护；CI 运行策略；QEMU 运行器与收据库；Pi 5 HIL 与版本登记表，收据存私有库 `casxi-lab/krepi-hil`；已知失败台账与收据规则 | 8 个任务全部 COMPLETE；另核对 3 项已有任务结果，见该里程碑一节的退出条件 |
+| krepi/0.1/F00 | 仓库与工程基座：krepi、kosmo、kalyx 三个仓库以 MIT 许可公开，版权人 “The casξ Authors”；固定工具链、两个工作区的源码树布局与 `cargo xtask check`，含 license、overflow-checks 与依赖方向的工作区清单检查；GitHub 托管 runner 上的三仓 CI 与分支保护；CI 运行策略；三仓与组织的 Actions 设置收紧；QEMU 运行器与收据库；Pi 5 HIL 与版本登记表，收据存私有库 `casxi-lab/krepi-hil`；已知失败台账与收据规则 | 9 个任务全部 COMPLETE；另核对 3 项已有任务结果，见该里程碑一节的退出条件 |
 | krepi/0.1/F01 | 架构与安全基线（决策）：威胁模型与完整性策略、对象/ABI/VM 与内核执行模型、进程模型与 POSIX 基线选型、存储与设备信任模型（含启动包交付方式、Pi 5 装载布局与 0.1 设备授权方式）、GUI 与连接方式、电源管理、SMP 规则与可证明 Rust 子集及可证明设计规则，共 7 份 ADR；POSIX/GNU/Linux 基线的机器可读冻结清单 | 8 个任务全部 COMPLETE；7 份 ADR 已记录，各 ADR 在同一提交中更新目标全集与覆盖矩阵 |
 | krepi/0.1/F02 | 启动与平台搬运：aarch64 原语与 QEMU 启动；FDT 与页表（先交需求与契约，规格先行）；Pi 5 启动与板级诊断；PCIe/RP1 交接基线；各项在 krepi 镜像上重新取得，附移植记录 | 5 个任务全部 COMPLETE；另核对 1 项已有任务结果，见该里程碑一节的退出条件 |
 | krepi/0.1/F03 | 内核对象核心：组件需求与契约 3 份（对象表与 capability；IPC、等待与调度账本；地址空间与上下文）；对象表、容量、配额与写集事务；capability 与分步续作的撤权；IPC（含授权者设定、由内核随 capability 交付的发送方 badge）与同步预算转借；通知、超时与 wait set；预算调度；每进程地址空间与 EL0 入口；上下文切换与 EL0 浮点；两个预留任务：证明发现的缺陷修复与验证驱动的重设计 | 12 个任务全部 COMPLETE，两个预留任务按预留规则关闭 |
@@ -212,9 +212,9 @@ flowchart LR
 
 ### krepi/0.1/F00 仓库与工程基座
 
-在 `casxi-lab` 下建立 krepi、kosmo、kalyx 三个仓库，以 MIT 许可公开（版权人 “The casξ Authors”，AUTHORS 文件或 README 一节列出作者），交付源码树布局（[ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md)）、固定工具链、`cargo xtask check`、GitHub 托管 runner 上的三仓 CI 与分支保护、CI 运行策略、QEMU 运行器与收据库、Pi 5 HIL 与版本登记表、已知失败台账与收据规则。CI 只用 GitHub 托管 runner，krepi 用公开仓库的标准 arm64 runner `ubuntu-24.04-arm`；更大的 runner 只作经实测与核查的计费后备。HIL 由私有库 `casxi-lab/krepi-hil`（`krepi/0.1/F00/T04` 开工时建立）在负责人的 Mac 上拉取 CI 制品并本地运行，收据存入该库。本节关闭后，实现任务的证据只来自托管 runner 上的 CI 运行与 HIL 运行。
+在 `casxi-lab` 下建立 krepi、kosmo、kalyx 三个仓库，以 MIT 许可公开（版权人 “The casξ Authors”，AUTHORS 文件或 README 一节列出作者），交付源码树布局（[ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md)）、固定工具链、`cargo xtask check`、GitHub 托管 runner 上的三仓 CI 与分支保护、CI 运行策略、三仓与组织的 Actions 设置收紧、QEMU 运行器与收据库、Pi 5 HIL 与版本登记表、已知失败台账与收据规则。CI 只用 GitHub 托管 runner，krepi 用公开仓库的标准 arm64 runner `ubuntu-24.04-arm`；更大的 runner 只作经实测与核查的计费后备。HIL 由私有库 `casxi-lab/krepi-hil`（`krepi/0.1/F00/T04` 开工时建立）在负责人的 Mac 上拉取 CI 制品并本地运行，收据存入该库。本节关闭后，实现任务的证据只来自托管 runner 上的 CI 运行与 HIL 运行。
 
-**退出条件：** 本节 8 个任务全部 COMPLETE；核对 3 项已有任务结果，不另行运行：（1）`krepi/0.1/F00/T02` D4 中三个仓库各有 1 个被远端拒绝合并的 PR；（2）`krepi/0.1/F00/T04` D5 的夜间收据已入 `casxi-lab/krepi-hil`；（3）`krepi/0.1/F00/T07` D3 中三个仓库的可见性回读为 public。
+**退出条件：** 本节 9 个任务全部 COMPLETE；核对 3 项已有任务结果，不另行运行：（1）`krepi/0.1/F00/T02` D4 中三个仓库各有 1 个被远端拒绝合并的 PR；（2）`krepi/0.1/F00/T04` D5 的夜间收据已入 `casxi-lab/krepi-hil`；（3）`krepi/0.1/F00/T07` D3 中三个仓库的可见性回读为 public。
 
 **关闭的需求：** DR28（固定工具链，`krepi/0.1/F00/T01`）、DR48（搬运模块的行为差异测试，`krepi/0.1/F00/T03`）。部分关闭：DR16（固件、EEPROM 与 BL31 版本登记表，`krepi/0.1/F00/T04`；Pi 5 结果在登记的固件上重新取得归 `krepi/0.1/F02`）；IF-20（只交付收据入库与证据通道：托管 runner 上的 CI 制品，以及 `casxi-lab/krepi-hil` 中的 HIL 收据；余部在目标全集 0.3「多核收益与满载交互」「质量与性能」）；DR17（继电器的独立确认与网络启动生效确认，`krepi/0.1/F00/T04`；SD 卡写入与识别在目标全集 0.3「存储栈」）；DR41（工具从第一天只用 Rust，限于搬运的模块）；DR44（干净克隆中检查通过，`krepi/0.1/F00/T01`；可复现镜像在目标全集 0.3「证明：二进制对应与发布声明」）；DR45（搬运模块与 HIL 的测试不依赖 CPU 速度；注入的时间源由 `krepi/0.1/F03`、`krepi/0.1/F04`、`krepi/0.1/F06` 的相应判据交付，其余在目标全集 0.2「SMP 内核与合并镜像」、0.3「质量与性能」）；DR46（已知失败按台账登记，`krepi/0.1/F00/T05`；根因在目标全集 0.3「质量与性能」）。R01 的 System 侧与 `krepi/0.1/F02` 一起关闭。
 
@@ -226,6 +226,7 @@ flowchart LR
 | krepi/0.1/F00/T02 | krepi、kosmo、kalyx 的 CI workflow，运行在 GitHub 托管的标准 runner 上（krepi 用 `ubuntu-24.04-arm`）；main 分支保护；workflow 安全检查（承接 `system/M17/T00`） | `krepi/0.1/F00/T01`、`krepi/0.1/F00/T07` | D1：krepi 的 workflow 在 PR 与 main 上对精确候选 SHA 运行 `cargo xtask check`，按 `krepi/0.1/F00/T01` 清单的 linux-aarch64 一栏安装并核对工具，上传结果制品，制品中的提交 SHA 与工作树干净标记可核对。kosmo、kalyx 没有检查入口：本任务在两仓各建一个（形式与路径写入开工记录），运行文档链接、提交说明与 D2 的 workflow 安全检查，两仓的 workflow 同样在托管标准 runner 上运行它。<br>D2：workflow 安全检查读取 `.github/workflows/`，krepi 的在 `cargo xtask check` 中，kosmo、kalyx 的在 D1 建立的检查入口中：<br>• 出现 `pull_request_target` 即失败；<br>• 有作业没有显式写 `permissions` 即失败；<br>• `pull_request` 触发的作业申请写权限或引用 `secrets` 即失败；<br>• 每个仓库三项各 1 个负例。<br>D3：三个仓库的 main 分支保护要求 D1 的检查通过，禁止强推与删除；保护设置的回读结果写入历史记录。<br>D4：每个仓库一个故意使检查失败的 PR 被远端拒绝合并，记录写入历史记录。<br>D5：三个仓库各回读 1 次，确认 `krepi/0.1/F00/T07` D4 的 Actions 设置仍生效，结果写入历史记录；每次运行把 runner 镜像名与版本写入制品。<br>D6：V：无（不新增内核入口）。 | required 证明门（`krepi/0.1/V00/T05`）；CI 运行策略（`krepi/0.1/F00/T06`）；已知失败台账（`krepi/0.1/F00/T05`）；Pi 5 HIL（`krepi/0.1/F00/T04`）；公开与 Actions 设置（`krepi/0.1/F00/T07`） | M；≤4 PR |
 | krepi/0.1/F00/T03 | krepi 工具 crate 中由 legacy `tools/` 搬运的 qemu、serial、serial_capture、receipt 与 elf 模块及其测试，附移植记录；SHA-256 与 JSON 用精确钉版本的 crate（`sha2`、`serde_json`），不搬 legacy 的手写实现 | `krepi/0.1/F00/T01`、`krepi/0.1/F00/T02` | D1：legacy `tools/src/` 下的 `qemu.rs`、`serial.rs`、`serial_capture.rs`、`receipt.rs`、`elf.rs` 及它们引用的辅助模块（legacy 手写的 `sha1.rs`、`sha256.rs`、`sha512.rs` 不搬，SHA-256 由 `sha2` 提供）（开工记录按 `legacy/2026-11-03` 列出）搬入 krepi，每个模块一份移植记录；只为对照 Python 输出而存在的部分不搬，在移植记录中列出。D2：legacy 中这些模块的测试冻结为清单（开工记录列出测试名与条数），每项在 krepi 有对应测试并在 `cargo xtask check` 的主机测试中 PASS，或在移植记录写明不带过来的理由。D3：legacy 记录的、涉及这些模块的行为差异冻结为清单（来源为 legacy 模块文档与 legacy 发现登记，含 DS-26 的 SIGXFSZ 与 DS-28 的 `raw.bin` 长于收据 `bytes` 两项；开工记录列出条数），每项在 krepi 有一条测试固定 krepi 的行为，与 legacy 不同的写入移植记录。D4：搬运后的代码不调用 Python，不含 legacy feature profile 名称；超时与轮询间隔按平台参数给出，legacy DS-32 记录的抓取测试情形在后台优先级下通过（1 例）。D5：QEMU 运行器的 `cargo xtask` 入口（名称写入开工记录）能启动一个测试用 ELF，按收据格式写出串口转录、退出原因与制品摘要；收据格式写进 krepi `docs/conventions/testing.md`。D6：V：无（不新增内核入口）。 | 继电器、TFTP 与 HIL（`krepi/0.1/F00/T04`）；内核启动套件（`krepi/0.1/F02/T00`）；故障符号化命令（`krepi/0.1/F02/T02`）；已知失败台账（`krepi/0.1/F00/T05`） | M；≤4 PR |
 | krepi/0.1/F00/T06 | krepi 的 CI 运行策略：`cargo xtask check` 的分线与停止；workflow 的触发分线（PR 快速线、完整线、main、夜间与每周线）；`timeout-minutes` 时限；带 SHA-256 的镜像制品机制；制品保留期与 release asset；缓存；月度用量汇总 | `krepi/0.1/F00/T02`、`krepi/0.1/F00/T03` | D1：check 分线。<br>• fmt 与 Clippy 之后，debug、release 与形式化步骤的挂接点三线并行（形式化步骤由 `krepi/0.1/V00/T05` 接入，工具来自 `krepi/0.1/V00/T00`）；保留 `--sequential`。<br>• 一步失败即取消其余各步并杀掉其进程树（2 个负例：注入故障后其他线被取消，进程无残留）。<br>• 收到 TERM 或 INT 时写出标为 interrupted 的摘要，以 $128+n$ 退出（ $n$ 为信号编号，1 例）。<br>• 摘要记录每一步的秒数。<br>D2：触发，workflow 文件入库。<br>• PR 每次推送跑快速线：`cargo xtask check`，加受影响的 QEMU 套件与冒烟测试（路径到套件的映射写入开工记录）；按 PR 设 `concurrency` 与 `cancel-in-progress`，旧 head 的运行被取消（1 例）。<br>• 完整线只在已评审、下一个要合并的 head 上运行（由标签或手动触发，方式写入开工记录）；合并提交的树等于被检查的 head 的树（回读 1 例）。<br>• main、夜间与每周线运行 QEMU 套件清单文件（本任务入库）中的每个套件；慢测试只在夜间线与完整线运行。<br>• 以上分线用 `krepi/0.1/F00/T03` 的测试 ELF 套件验收；内核套件由 `krepi/0.1/F02/T01` 加入套件清单文件。<br>D3：时限写成 `timeout-minutes`。<br>• 快速线的阻塞作业 ≤20 min，完整线的非形式化作业 ≤3,600 s；超时记 TIMEOUT（各 1 例）。<br>• 每次运行的墙钟写入制品；超过上限的 80% 时，摘要标出触发检查第 9 行。<br>D4：制品与缓存。<br>• 镜像连同 SHA-256 上传、下游作业按摘要取用的机制，用 `krepi/0.1/F00/T03` 的测试 ELF 验收（1 次）。<br>• 除镜像外，制品只含收据、摘要与压缩日志；`retention-days` 为 PR 30 天、main 90 天。<br>• 关闭收据及其绑定的镜像以 release asset 长期保存，附 SHA-256；发布用的 workflow 入库，只在 main 上手动触发，创建 tag 与 release 须负责人另行授权（TS-11）。<br>• cargo 缓存以锁文件加工具链为键，CI 工具（QEMU、Clang、lld）以工具链清单摘要为键；各设上限，合计 ≤10 GB。<br>• 镜像与缓存只从 main 发布或保存，PR 作业只恢复（1 个负例）。<br>D5：用量。<br>• 每次运行记录作业分钟数。<br>• 月度汇总是定时 workflow，另设 `workflow_dispatch`，第一份手动触发；内容为标准与更大 runner 的分钟数、制品加 Packages 相对 50 GB 的用量、三个仓库各自的缓存相对 10 GB 的用量。<br>• 汇总作为制品上传，第一份的链接写入历史记录；超过开工记录写定的阈值时登记发现。<br>D6：V：无（不新增内核入口）。 | 形式化步骤的分线与 required 门（`krepi/0.1/V00/T05`）；形式化结果库（目标全集 0.2「证明门的预算、复用与进展登记」）；分片门（`krepi/0.1/V00/T07`）；Pi 5 HIL（`krepi/0.1/F00/T04`）；各板默认镜像（`krepi/0.1/F02/T01`、`krepi/0.1/F02/T02`）；镜像与 ELF 检查的绑定（`krepi/0.1/F04/T04`） | M；≤4 PR |
+| krepi/0.1/F00/T08 | krepi、kosmo、kalyx 与组织 `casxi-lab` 的 Actions 设置收紧（KD-26 的设置部分）：三仓只允许 GitHub 自有的 action 并要求按完整提交 SHA 钉住，组织的自托管 runner 策略设为 `enabled_repositories: none`；改前改后的回读与改后 CodeQL 默认设置运行的记录。负责人 2026-11-08 的临时指令，同日补登（TS-17） | `krepi/0.1/F00/T06` | D1：改前回读与清点。<br>• 三仓的 `actions/permissions`（`allowed_actions`、`sha_pinning_required`），组织的 `actions/permissions`、`actions/permissions/self-hosted-runners`、runner 组与已注册的自托管 runner 数，回读写入历史记录。<br>• 三仓 main 上 `.github/workflows/` 中的 `uses:` 冻结为清单（各仓的提交与条数写入历史记录，krepi 取 `krepi/0.1/F00/T06` 关闭后的 main），每项都是 GitHub 自有的 action 并按完整提交 SHA 钉住；有一项不满足时在本条停止并登记发现，不改设置。<br>D2：改动与回读。<br>• 三仓的 `sha_pinning_required` 设为 `true`，`allowed_actions` 设为 `selected`，`selected-actions` 为 `github_owned_allowed: true`、`verified_allowed: false`、`patterns_allowed` 为空；组织 `self-hosted-runners` 的 `enabled_repositories` 设为 `none`；改动与 D3 的恢复都是远端操作，经负责人授权（TS-11，负责人 2026-11-08 已授权，见 `krepi/0.1/F00/T06` 开工记录“开工时的决定”第 5 项）；授权不可用时本条记 NOT RUN。<br>• 每项改后回读写入历史记录，与目标值逐项一致；组织的 `allowed_actions`、`sha_pinning_required` 与其他仓库的设置不改。<br>D3：改后的 CodeQL 运行。<br>• 三仓各取改动之后的第一次 CodeQL 默认设置运行（定时或推送触发，本任务不另行触发），运行 ID 与结论写入历史记录。<br>• 某仓的这次运行失败时，把该仓的 `sha_pinning_required` 恢复为 `false` 并回读，登记一条发现（失败的作业、注解与运行 ID）；`allowed_actions` 不恢复；恢复之后该仓下一次 CodeQL 运行的结论同样写入历史记录，仍失败时按 TS-07 停止，交负责人。<br>• KD-26 的设置部分按结果改写，或从发现登记删去。<br>D4：V：无（不新增内核入口）。 | 三仓 workflow 与 CI 运行策略的改动（`krepi/0.1/F00/T06`；kosmo、kalyx 没有任务行）；CodeQL 默认设置的 runner、语言与触发（发现登记 KD-48）；组织级的 `allowed_actions` 与 `sha_pinning_required`，以及私有仓库的 Actions 设置；自托管 runner 用量的检测（`krepi/0.1/F00/T06` D5） | S；三仓与组织的设置改动合计按 1 个 PR 计，不开实现仓库 PR；casxi-build 的记录 PR 不另计（TS-03）；用尽按 TS-07 停止 |
 | krepi/0.1/F00/T04 | 公开的 krepi：Pi 5 HIL 的 `cargo xtask` 命令（继电器上电与独立确认、TFTP 发布、网络启动生效确认、串口采集、断电与收据）、HIL 回归清单与只记版本的固件/EEPROM/BL31 登记表。私有的 `casxi-lab/krepi-hil`（开工时建立）：实验台配置、拉取脚本、夜间定时配置、实验台自检镜像与收据库（承接 `system/M17/T02`） | `krepi/0.1/F00/T03`、`krepi/0.1/F00/T06` | D1：登记表与私有库。<br>• 公开登记表入库（路径写入开工记录），每行记板卡、EEPROM 版本与提交、BL31 版本、`config.txt` 摘要、继电器与串口适配器型号，以及私有配置在 krepi-hil 中的提交与摘要；TFTP 主机、地址、网络配置与继电器编号只放在 krepi-hil。<br>• krepi-hil 经负责人授权（TS-11，负责人 2026-11-08 已授权），在开工时按 casxi-build 的新仓库创建清单（`docs/governance/repositories.md`）建立，可见性为私有，回读写入历史；授权不可用时本条记 NOT RUN。<br>• 首行按当前实验台（EEPROM `2026-09-25` / `1accd66`，BL31 `v2.6-241-g36761b276`）填写，并以一次实机启动日志核对。<br>D2：拉取与运行。<br>• krepi-hil 的拉取脚本按提交取 krepi，按 SHA-256 取 CI 制品镜像并核对，摘要不符时拒绝运行（1 个负例）；随后在负责人的 Mac 上本地执行 HIL 命令，一次无人值守完成上电、TFTP 发布、串口采集、断电与收据写出。重的构建步骤经项目组的 `heavy.sh` 运行。<br>• 收据含继电器命令日志、串口转录、镜像摘要与登记表行，提交到 krepi-hil，满足护栏 4 的“入库可取”。<br>• 实验台自检镜像按 SHA-256 固定、存放在 krepi-hil，只证明实验台可用，不作为 krepi 的证据；以它连续 3 次冷启动 PASS。<br>D3：收据核对启动日志中的网络启动标记（`NETWORK (02)`、TFTP 地址与 `current/` 下的内核读取）；TFTP 服务停止时固件退回 SD 卡的启动判为失败（1 个负例）。<br>D4：上电与断电各有一个不依赖继电器回执的确认信号（方式写入开工记录，如串口心跳或供电侧测量）；注入启动超时与缺启动标记 2 个故障时，命令报告失败并确认已断电；D4 所需测量硬件的采购已由负责人 2026-11-08 授权（TS-11），不按 TS-07 第 8 项停止。同一 PR 改写 krepi `docs/conventions/testing.md:48` 中继电器状态可回读的说法，与 DR17（继电器只回 COMMAND_SENT）一致。<br>D5：启动日志中的 BL31 版本与所引用的登记表行不一致时收据判为失败（1 个负例）；HIL 回归清单文件入库 krepi，首项为按 SHA-256 引用的自检镜像，`cargo xtask` 提供按清单运行的入口。<br>• 夜间定时配置入库 krepi-hil，以负责人 Mac 上的本地定时任务运行，不用 GitHub runner；至少 1 次夜间运行收据提交到 krepi-hil。<br>• 夜间变红时登记发现。<br>D6：V：无（不新增内核入口）。 | EEPROM 与固件写入（目标全集 0.3「安全生命周期」，负责人逐次授权）；各任务的 Pi 5 负载（`krepi/0.1/F02/T02`、`krepi/0.1/F02/T03`、`krepi/0.1/F05/T02`、`krepi/0.1/F05/T01`、`krepi/0.1/F06/T01`，以及其他验收依赖含本任务的任务）；多板与排队调度（目标全集 0.3「质量与性能」）；实机问题排查（发现登记，TS-11） | M；≤4 PR |
 | krepi/0.1/F00/T05 | krepi 的版本化已知失败台账、`cargo xtask check` 的台账检查，以及收据来源规则（krepi `docs/conventions/testing.md`：证据只取托管 runner 上的 CI 运行与 `casxi-lab/krepi-hil` 中的 HIL 收据）（承接 `system/M17/T06`） | `krepi/0.1/F00/T02` | D1：krepi `docs/conventions/testing.md` 写明证据来源只有两种：GitHub 托管 runner 上的 CI 运行（记运行 ID、提交与制品摘要）；HIL 运行（记 `casxi-lab/krepi-hil` 中的收据 @ 提交，以及登记表行）。负责人 Mac 上的本地运行只用于迭代与诊断。同一 PR 改写 testing.md:26–27 中“证明门并入 `cargo xtask check`”的说法：check 的形式化步骤运行 `formal check`、`formal guard` 与 `formal vectors`（`krepi/0.1/V00/T05` D2），required 完整门由单独的 CI 形式化作业运行（`krepi/0.1/V00/T05` D1）。<br>D2：台账文件入库，每项含测试 ID、首次失败的提交与 casxi-build 发现登记编号；`cargo xtask check` 读取台账：台账内的失败不使检查失败，台账外的新失败使检查失败，台账内的测试已通过时检查要求删除该项（3 个样例）。<br>D3：台账由 `cargo xtask` 子命令从测试结果生成；手工改动后与生成结果不一致时检查失败（1 个负例）。<br>D4：CI 在 main 上运行 D2 的检查并把生成的台账作为制品上传，1 次 main 运行的链接写入历史记录。<br>D5：V：无（不新增内核入口）。 | 修复台账内的失败（发现登记，TS-08）；QEMU 运行器与 HIL（`krepi/0.1/F00/T03`、`krepi/0.1/F00/T04`）；形式化门结论（`krepi/0.1/V00/T05`） | S；1 PR |
 
@@ -599,75 +600,76 @@ flowchart LR
 | 9 | `krepi/0.1/V00/T00` | 最小证明流水线、Lean 升级、封存运行镜像与 CI 形式化作业 |
 | 10 | `krepi/0.1/V00/T09` | 覆盖棘轮、向量对照、子集规则检查与金丝雀 |
 | 11 | `krepi/0.1/F00/T06` | CI 运行策略 |
-| 12 | `krepi/0.1/F02/T00` | aarch64 原语与 QEMU virt 启动 |
-| 13 | `krepi/0.1/F01/T02` | 进程模型、POSIX 架构与基线选型 ADR |
-| 14 | `krepi/0.1/F01/T03` | 存储架构与设备信任模型 ADR |
-| 15 | `krepi/0.1/F02/T04` | FDT 与页表的需求与契约 |
-| 16 | `krepi/0.1/F03/T07` | 对象表与 capability 的需求与契约 |
-| 17 | `krepi/0.1/F03/T08` | IPC、等待与账本的需求与契约 |
-| 18 | `krepi/0.1/F03/T09` | 地址空间与上下文的需求与契约 |
-| 19 | `krepi/0.1/F04/T08` | F04 组件需求与契约 |
-| 20 | `krepi/0.1/V00/T06` | 注册表规则、精化检查、变异判定与每目标预算 |
-| 21 | `krepi/0.1/V00/T07` | 每目标分片、收据合并、测量与按实测的效率机制 |
-| 22 | `krepi/0.1/F00/T04` | Pi 5 HIL、私有收据库与版本登记表 |
-| 23 | `krepi/0.1/V00/T05` | required 证明门进入 CI |
-| 24 | `krepi/0.1/F00/T05` | 已知失败台账与收据规则 |
-| 25 | `krepi/0.1/V01/T00` | FDT 与页表的规格 |
-| 26 | `krepi/0.1/F02/T01` | FDT、物理内存与页表 |
-| 27 | `krepi/0.1/V01/T01` | FDT 与页表的精化（第一个精化任务） |
-| 28 | `krepi/0.1/F03/T10` | 证明发现缺陷的修复（预留） |
-| 29 | `krepi/0.1/F03/T11` | 验证驱动的重设计（预留） |
-| 30 | `krepi/0.1/V00/T08` | 常设重验（预留） |
-| 31 | `krepi/0.1/F02/T02` | Pi 5 启动与板级诊断 |
-| 32 | `krepi/0.1/V02/T00` | 对象表的规格 |
-| 33 | `krepi/0.1/F03/T00` | 对象表、容量、配额与写集事务 |
-| 34 | `krepi/0.1/V02/T01` | 对象表的精化 |
-| 35 | `krepi/0.1/V02/T03` | 工作量校准与计划复核 |
-| 36 | `krepi/0.1/F03/T05` | 每进程地址空间与 EL0 入口 |
-| 37 | `krepi/0.1/V02/T02` | 对象表的差分随机测试试点 |
-| 38 | `krepi/0.1/V03/T00` | 上下文校验的规格 |
-| 39 | `krepi/0.1/F03/T06` | 上下文切换与 EL0 浮点 |
-| 40 | `krepi/0.1/V03/T01` | 上下文校验的精化 |
-| 41 | `krepi/0.1/V04/T00` | 账本的规格 |
-| 42 | `krepi/0.1/F03/T04` | 预算调度 |
-| 43 | `krepi/0.1/V04/T01` | 账本的精化 |
-| 44 | `krepi/0.1/V05/T00` | capability 的规格 |
-| 45 | `krepi/0.1/F03/T01` | capability 表与撤权排空 |
-| 46 | `krepi/0.1/V06/T00` | IPC 的规格 |
-| 47 | `krepi/0.1/F03/T02` | IPC 与同步预算转借 |
-| 48 | `krepi/0.1/V07/T00` | 等待的规格 |
-| 49 | `krepi/0.1/F03/T03` | 通知、超时与 wait set |
-| 50 | `krepi/0.1/V05/T01` | capability 的精化 |
-| 51 | `krepi/0.1/V06/T01` | IPC 的精化 |
-| 52 | `krepi/0.1/V07/T01` | 等待的精化 |
-| 53 | `krepi/0.1/V00/T11` | 前提检查 |
-| 54 | `krepi/0.1/V06/T02` | 转借与单一赢家的组合 |
-| 55 | `krepi/0.1/V08/T00` | 分派与装载复验的规格 |
-| 56 | `krepi/0.1/F04/T00` | SVC 分派表与 v1 清单 |
-| 57 | `krepi/0.1/V09/T00` | 创建语义的规格 |
-| 58 | `krepi/0.1/F04/T02` | EL0 创建授权 |
-| 59 | `krepi/0.1/V09/T01` | 创建语义的精化 |
-| 60 | `krepi/0.1/V10/T00` | VM 的规格 |
-| 61 | `krepi/0.1/F04/T03` | 单线程 VM 对象 |
-| 62 | `krepi/0.1/V10/T01` | VM 的精化 |
-| 63 | `krepi/0.1/V11/T00` | 生命周期的规格 |
-| 64 | `krepi/0.1/F04/T05` | 进程生命周期 |
-| 65 | `krepi/0.1/V11/T01` | 生命周期的精化 |
-| 66 | `krepi/0.1/F04/T06` | 最小 EL0 设备授权 |
-| 67 | `krepi/0.1/F04/T01` | 常驻 root 与四个服务 |
-| 68 | `krepi/0.1/V08/T01` | 分派与装载复验的精化 |
-| 69 | `krepi/0.1/F04/T10` | 启动时不变量检查与验证边界测试 |
-| 70 | `krepi/0.1/F05/T00` | CRT、应用入口与 SDK |
-| 71 | `krepi/0.1/F02/T03` | PCIe/RP1 链路与交接基线 |
-| 72 | `krepi/0.1/F04/T04` | 发布 profile、ELF、单镜像与 overflow 核对 |
-| 73 | `krepi/0.1/F04/T07` | 启动包与大映像装载 |
-| 74 | `krepi/0.1/F05/T02` | 常驻 root 与内核机制的 Pi 5 HIL |
-| 75 | `krepi/0.1/F05/T01` | 切片程序在 QEMU 与 Pi 5 运行 |
-| 76 | `krepi/0.1/F04/T09` | EL1 栈上界与应急栈 |
-| 77 | `krepi/0.1/F06/T00` | Job 服务 v0 |
-| 78 | `krepi/0.1/F06/T01` | R03 System 侧收据 |
-| 79 | `krepi/0.1/V00/T10` | 可信基清单与可信模型差分测试 |
-| 80 | `krepi/0.1/V00/T04` | 首个声明 profile 与覆盖声明 |
-| 81 | `krepi/0.1/F01/T07` | POSIX/GNU/Linux 基线冻结清单 |
-| 82 | `krepi/0.1/F01/T04` | GUI、显示、输入与连接方式 ADR |
-| 83 | `krepi/0.1/F01/T05` | 电源管理架构 ADR |
+| 12 | `krepi/0.1/F00/T08` | Actions 设置收紧（负责人临时指令，同日补登） |
+| 13 | `krepi/0.1/F02/T00` | aarch64 原语与 QEMU virt 启动 |
+| 14 | `krepi/0.1/F01/T02` | 进程模型、POSIX 架构与基线选型 ADR |
+| 15 | `krepi/0.1/F01/T03` | 存储架构与设备信任模型 ADR |
+| 16 | `krepi/0.1/F02/T04` | FDT 与页表的需求与契约 |
+| 17 | `krepi/0.1/F03/T07` | 对象表与 capability 的需求与契约 |
+| 18 | `krepi/0.1/F03/T08` | IPC、等待与账本的需求与契约 |
+| 19 | `krepi/0.1/F03/T09` | 地址空间与上下文的需求与契约 |
+| 20 | `krepi/0.1/F04/T08` | F04 组件需求与契约 |
+| 21 | `krepi/0.1/V00/T06` | 注册表规则、精化检查、变异判定与每目标预算 |
+| 22 | `krepi/0.1/V00/T07` | 每目标分片、收据合并、测量与按实测的效率机制 |
+| 23 | `krepi/0.1/F00/T04` | Pi 5 HIL、私有收据库与版本登记表 |
+| 24 | `krepi/0.1/V00/T05` | required 证明门进入 CI |
+| 25 | `krepi/0.1/F00/T05` | 已知失败台账与收据规则 |
+| 26 | `krepi/0.1/V01/T00` | FDT 与页表的规格 |
+| 27 | `krepi/0.1/F02/T01` | FDT、物理内存与页表 |
+| 28 | `krepi/0.1/V01/T01` | FDT 与页表的精化（第一个精化任务） |
+| 29 | `krepi/0.1/F03/T10` | 证明发现缺陷的修复（预留） |
+| 30 | `krepi/0.1/F03/T11` | 验证驱动的重设计（预留） |
+| 31 | `krepi/0.1/V00/T08` | 常设重验（预留） |
+| 32 | `krepi/0.1/F02/T02` | Pi 5 启动与板级诊断 |
+| 33 | `krepi/0.1/V02/T00` | 对象表的规格 |
+| 34 | `krepi/0.1/F03/T00` | 对象表、容量、配额与写集事务 |
+| 35 | `krepi/0.1/V02/T01` | 对象表的精化 |
+| 36 | `krepi/0.1/V02/T03` | 工作量校准与计划复核 |
+| 37 | `krepi/0.1/F03/T05` | 每进程地址空间与 EL0 入口 |
+| 38 | `krepi/0.1/V02/T02` | 对象表的差分随机测试试点 |
+| 39 | `krepi/0.1/V03/T00` | 上下文校验的规格 |
+| 40 | `krepi/0.1/F03/T06` | 上下文切换与 EL0 浮点 |
+| 41 | `krepi/0.1/V03/T01` | 上下文校验的精化 |
+| 42 | `krepi/0.1/V04/T00` | 账本的规格 |
+| 43 | `krepi/0.1/F03/T04` | 预算调度 |
+| 44 | `krepi/0.1/V04/T01` | 账本的精化 |
+| 45 | `krepi/0.1/V05/T00` | capability 的规格 |
+| 46 | `krepi/0.1/F03/T01` | capability 表与撤权排空 |
+| 47 | `krepi/0.1/V06/T00` | IPC 的规格 |
+| 48 | `krepi/0.1/F03/T02` | IPC 与同步预算转借 |
+| 49 | `krepi/0.1/V07/T00` | 等待的规格 |
+| 50 | `krepi/0.1/F03/T03` | 通知、超时与 wait set |
+| 51 | `krepi/0.1/V05/T01` | capability 的精化 |
+| 52 | `krepi/0.1/V06/T01` | IPC 的精化 |
+| 53 | `krepi/0.1/V07/T01` | 等待的精化 |
+| 54 | `krepi/0.1/V00/T11` | 前提检查 |
+| 55 | `krepi/0.1/V06/T02` | 转借与单一赢家的组合 |
+| 56 | `krepi/0.1/V08/T00` | 分派与装载复验的规格 |
+| 57 | `krepi/0.1/F04/T00` | SVC 分派表与 v1 清单 |
+| 58 | `krepi/0.1/V09/T00` | 创建语义的规格 |
+| 59 | `krepi/0.1/F04/T02` | EL0 创建授权 |
+| 60 | `krepi/0.1/V09/T01` | 创建语义的精化 |
+| 61 | `krepi/0.1/V10/T00` | VM 的规格 |
+| 62 | `krepi/0.1/F04/T03` | 单线程 VM 对象 |
+| 63 | `krepi/0.1/V10/T01` | VM 的精化 |
+| 64 | `krepi/0.1/V11/T00` | 生命周期的规格 |
+| 65 | `krepi/0.1/F04/T05` | 进程生命周期 |
+| 66 | `krepi/0.1/V11/T01` | 生命周期的精化 |
+| 67 | `krepi/0.1/F04/T06` | 最小 EL0 设备授权 |
+| 68 | `krepi/0.1/F04/T01` | 常驻 root 与四个服务 |
+| 69 | `krepi/0.1/V08/T01` | 分派与装载复验的精化 |
+| 70 | `krepi/0.1/F04/T10` | 启动时不变量检查与验证边界测试 |
+| 71 | `krepi/0.1/F05/T00` | CRT、应用入口与 SDK |
+| 72 | `krepi/0.1/F02/T03` | PCIe/RP1 链路与交接基线 |
+| 73 | `krepi/0.1/F04/T04` | 发布 profile、ELF、单镜像与 overflow 核对 |
+| 74 | `krepi/0.1/F04/T07` | 启动包与大映像装载 |
+| 75 | `krepi/0.1/F05/T02` | 常驻 root 与内核机制的 Pi 5 HIL |
+| 76 | `krepi/0.1/F05/T01` | 切片程序在 QEMU 与 Pi 5 运行 |
+| 77 | `krepi/0.1/F04/T09` | EL1 栈上界与应急栈 |
+| 78 | `krepi/0.1/F06/T00` | Job 服务 v0 |
+| 79 | `krepi/0.1/F06/T01` | R03 System 侧收据 |
+| 80 | `krepi/0.1/V00/T10` | 可信基清单与可信模型差分测试 |
+| 81 | `krepi/0.1/V00/T04` | 首个声明 profile 与覆盖声明 |
+| 82 | `krepi/0.1/F01/T07` | POSIX/GNU/Linux 基线冻结清单 |
+| 83 | `krepi/0.1/F01/T04` | GUI、显示、输入与连接方式 ADR |
+| 84 | `krepi/0.1/F01/T05` | 电源管理架构 ADR |
