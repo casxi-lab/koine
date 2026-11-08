@@ -42,10 +42,10 @@ KFV 编号仅为技术验收门，不承担工作状态。形式化任务在每�
 Lean 的检查分级执行，每一级覆盖上一级发现不了的问题：
 
 1. `lake build`：生成定义与证明以“警告即错误”通过类型检查。它发现不了依赖中的 `sorry` 与自定义公理。
-2. 公理白名单：按 Lean module system 组织，证明体 private；陈述与证明的文件划分由 `krepi/0.1/V00/T00` D4 按 [ADR-0023](../decisions/0023-krepi-proof-gate.md) 决策 3 选定，见 krepi 交付计划的 [Lean 布局](../../plans/krepi.md#形式化验证的组织) 一条。`#print axioms` 在 module 文件内不可用，所以在导入根模块（由 xtask 生成，导入每个工程内模块）的非 module 审计文件中运行，对象是 krepi 自写模块的全部公开定理。只允许 `propext`、`Classical.choice`、`Quot.sound`，以及 `verification/axioms.json` 逐条登记（写来源与理由）的 Aeneas 库公理，目标定理另许本目标登记为 `unconstrained` 或 `opaque` 的生成声明；其他公理与 `sorryAx` 使门失败。计划态陈述（检查点已合入、证明尚未合入）不进这一报告，只由 `cargo xtask formal guard` 比对哈希；阶段关闭时计划态为 0。
+2. 公理白名单：按 Lean module system 组织，证明体 private；陈述与证明的文件划分由 `krepi/0.1/V00/T00` D4 按 [ADR-0023](../decisions/0023-krepi-proof-gate.md) 决策 3 选定，见 krepi 交付计划的 [Lean 布局](../../plans/krepi.md#形式化验证的组织) 一条。`#print axioms` 在 module 文件内不可用，所以在导入根模块（由 xtask 生成，导入每个工程内模块）的非 module 审计文件中运行，对象是 krepi 自写模块的全部公开定理。只允许 `propext`、`Classical.choice`、`Quot.sound`，以及 `verification/axioms.json` 逐条登记（写来源与理由）的 Aeneas 库公理，目标定理另许本目标登记为 `unconstrained` 或 `opaque` 的生成声明，以及 `verification/tcb.json` 登记的项（[ADR-0023](../decisions/0023-krepi-proof-gate.md) G-22）；其他公理与 `sorryAx` 使门失败。计划态陈述（检查点已合入、证明尚未合入）不进这一报告，只由 `cargo xtask formal guard` 比对哈希；阶段关闭时计划态为 0。
 3. `leanchecker`（模式按 [ADR-0023](../decisions/0023-krepi-proof-gate.md) 决策 4）在 CI 中对全部 krepi 模块运行，版本写入收据；失败即门失败。
-4. `native_decide`、`decide +native`、`bv_decide` 默认禁止，除非在 `verification/tcb.json` 登记为可信基项；预期为 0。
-5. comparator：挑战取已证的陈述，`permitted_axioms` 等于白名单。它与公理报告、`leanchecker`、`cargo xtask formal guard` 一起是 required 硬门。
+4. `native_decide`、`decide +native`、`bv_decide` 默认禁止，除非在 `verification/tcb.json` 登记为可信基项。0.1 的目标证明可以使用 `bv_tac` 与 `bv_mod_size` 引理（负责人 2026-11-08 决定）。Aeneas 库自带的 6 条原生判定公理（5 个 `bv_mod_size` 引理各 1 条，`bv_tac` 经化简集合用到这些引理；库内 1 个测试 1 条）由第一个用到 `bv_tac` 或 `bv_mod_size` 引理的目标在它的登记 PR 中登记为可信基项，该 PR 带 `spec` 标签，按 [ADR-0023](../decisions/0023-krepi-proof-gate.md) G-47 审查；`krepi/0.1/V00/T10` D1 冻结它们的分类。其余预期为 0。
+5. comparator：挑战取已证的陈述，`permitted_axioms` 等于该目标的放行集合（第 2 项，[ADR-0023](../decisions/0023-krepi-proof-gate.md) G-22）。它与公理报告、`leanchecker`、`cargo xtask formal guard` 一起是 required 硬门。
 6. 阶段声明之前，在声明任务的待合并 head 上用 comparator 加一个最新版本的外部 checker 复查声明的目标集一次，同日核对 Lean、Aeneas、Charon 的安全公告。
 
 **工具版本**：krepi 固定 Lean v4.35.0（下限 ≥4.32.2 不变；Aeneas 的 `lean-toolchain` 没有指向过 4.32.x–4.34.x），加开工当日 Aeneas 主线的提交。v4.32.2（2026-07-28）修复了 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用；此前的 4.32.1 修复了另一个 kernel 问题（#14484）。Aeneas 的 Lean 工程必须使用其 `backends/lean/lean-toolchain`，所以 krepi 同时换用与之一致的 Aeneas 提交，以及该提交钉住的 Charon 与 Rust nightly。CAS 项目冻结后不再两边对照：kalyx 用 krepi 的工具与资格用例（DR40，[ADR-0024](../decisions/0024-kalyx-refoundation.md)），[触发检查](../governance/proof-development.md#触发检查) 第 8 行不再触发；安全公告按第 11 行处理。
@@ -148,7 +148,7 @@ Aeneas 的顺序值语义不能自动承担 atomics、unsafe 和汇编证明。�
 | Charon | 固定提交；beta 状态；按该提交审查 limitations 文档列出的已知 unsoundness，逐项写结论 | 固定版本回归、资格用例、生产调用和源码对应审计、失败即停止 |
 | Aeneas 及其 Lean 库 | 固定提交与补丁、builtin 编码、`axioms.json` 中登记的库公理及理由 | 资格用例与局部生成 helper 的等价检查；提取/编码正确性不能由 kernel 检查推定 |
 | Lean kernel | 固定版本与已知安全公告 | 校验阶梯：`leanchecker`（模式按 ADR-0023 决策 4）、comparator、阶段声明前的最新外部 checker 复查；公告按触发检查第 11 行处理 |
-| `native_decide` 类 | 每次使用登记为可信基项，预期为 0 | 改写为由 kernel 检查的证明后移出 |
+| `native_decide` 类 | 每次使用登记为可信基项；Aeneas 库自带的 6 条原生判定公理由第一个用到 `bv_tac` 或 `bv_mod_size` 引理的目标登记（校验阶梯第 4 项），其余预期为 0 | 改写为由 kernel 检查的证明后移出 |
 | `externals/`、opaque 模型与 `trusted_axioms` | 每项的理由、建模对象与影响的目标 | 建模 MMIO、系统寄存器与屏障的项在 QEMU 与 Pi 5 上与真实行为做差分测试（`krepi/0.1/V00/T10` D3）；实际源码精化后逐项移出 |
 | 启动、异常向量与上下文切换汇编 | 逐文件行数；异常入口、返回与上下文保存、恢复、清理规则逐条登记为 OPEN 义务，每条配 1 个测试 | 异常返回时寄存器清理的测试；0.2「证明：启动、板级汇编与 unsafe 站点」「证明：上下文、用户拷贝与私有 VM」 |
 | 启动与内核初始化代码 | 行数；声明写明启动代码与 root 初始化不在验证范围内 | 第一个 EL0 之前的可执行不变量检查作为运行证据（`krepi/0.1/F04/T10` D1）；系统初始化的证明方法在 0.3「证明：二进制对应与发布声明」比较 |
