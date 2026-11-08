@@ -809,3 +809,24 @@ OD-01–OD-32 登记在 [System 状态归档](../progress/archive/system.md#待�
 ### 发现登记的改动
 
 - KD-53 新登记：0.1 其后提供功能的实现行的任务行仍没有功能文档，建议负责人在 krepi/0.1/F02/T01 开工之前经计划变更写明，或改写 krepi 约定中功能文档的起点。同一 PR 随开工记录登记的 KD-50–KD-52、KD-54、KD-55 与本节的任务行改动无关。
+
+## casxi-build 的 PR 不计预算（2026-11-08）
+
+2026-11-08（America/Los_Angeles）：负责人决定，krepi 任务的预算只计实现仓库的 PR，casxi-build 的 PR（比较提案、ADR、开工记录、批次与历史记录、状态行）都不计；只在 casxi-build 交付的任务改为在预算列写批次上限，每批对应一个 casxi-build PR，用尽按 TS-07 停止；“连续 2 批没有勾选判据”的停止条件不变。[krepi 交付计划](krepi.md#任务行与执行)“预算”一条与“条文对应”中 TS-03 一项随之改写（TS-03 的末句在 krepi 中不适用）；[任务边界与防扩张规则](../docs/governance/task-scoping.md) 首段照 TS-07 第 8 项的先例加一句：这一读法在 krepi 中优先于 TS-03 的末句。kalyx 交付计划的“预算”与“条文对应”两条另写，仍按 TS-03，不受影响。本节按 TS-06 登记改动的任务行。
+
+### 改动的任务行
+
+只改预算列，交付物、判据、验收依赖与推进队列不变；没有新增或作废编号。已 COMPLETE 的 krepi/0.1/F01/T00、krepi/0.1/F01/T01 与 krepi/0.1/F01/T06 按 TS-05 不改。
+
+- krepi/0.1/F01/T02：原为“M；≤4 PR（casxi-build ≤3 个、krepi 1 个）”，改为“S；krepi 1 个 PR（casxi-build 的提案、探测记录与 ADR 不计）”。开工记录尚未合并，按本节写预算。
+- krepi/0.1/F01/T03、krepi/0.1/F01/T04、krepi/0.1/F01/T05：原为“M；≤2 PR（casxi-build 1 个、krepi 1 个）”，改为“S；krepi 1 个 PR（casxi-build 的提案与 ADR 不计）”。
+- krepi/0.1/F01/T07：原为“M；≤3 PR（casxi-build）”，改为“M；≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）”。
+- krepi/0.1/V02/T03：原为“S；1 PR（casxi-build）”，改为“S；1 批（casxi-build，每批 1 个 PR，不计 PR 预算）”。
+- krepi/0.1/F03/T11：原为“L；≤8 PR（每个条目 ≤4）”，改为“L；≤8 个实现仓库 PR（每个条目 ≤4；casxi-build 的重设计提案不计）”。
+
+PR 预算上限合计（各任务行预算列的上限相加，算法同 [0.1 计划变更记录](../progress/history/krepi/2026-11-08-plan-change.md#前后对比)）由 300 减为 290：krepi/0.1/F01/T02 减 3，krepi/0.1/F01/T03、krepi/0.1/F01/T04、krepi/0.1/F01/T05 各减 1，krepi/0.1/F01/T07 的 3 与 krepi/0.1/V02/T03 的 1 改为批次，不再计入。
+
+### 任务行以外的文字
+
+- [0.1 状态页](../progress/projects/krepi-0.1.md#下一步)“下一步”中 krepi/0.1/F01/T02 与 krepi/0.1/F01/T03 两项的预算。
+- [任务边界与防扩张规则](../docs/governance/task-scoping.md) 首段：加 krepi 对 TS-03 末句的读法优先一句。
