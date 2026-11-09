@@ -24,7 +24,7 @@
    - **孤儿、僵尸与 wait。** POSIX 的孤儿在服务中把父进程改记为环境的收养者（POSIX `_exit` 所说的 implementation-defined system process），内核所有权不变。服务读出退出原因与退出码后即可 reap 内核对象；僵尸是服务中的记录，保留到父进程 `wait`，不占内核进程槽与配额；`waitid` 带 `WNOWAIT` 时服务只读不删。
    - **Job 的取消与故障。** 取消 Job 时，root 或 Job 服务销毁该环境的进程服务，环境中的全部进程按决策 7 连带终止；进程服务故障时同样只影响一个环境。进程服务对环境的进程关系受信，不在 ADR-0020 决策 9 的名单内，按普通服务（T3）看待。
    - **次序。** `fork`、`wait`、`kill`、`setpgid` 在服务中按收到请求的先后处理（P5）；进程模型在内核侧新增的规则只有决策 7 的级联次序。
-   - **浮点环境。** 内核以默认 FPCR 建立每个新进程与线程（IF-21 第 2 项）。POSIX 要求的继承由 EL0 在创建时设置：`fork` 的子进程取调用线程保存的上下文（含 FPCR、FPSR），`pthread_create` 的新线程由 pthread 库在开始前设为创建者的环境；exec 后的新映像取默认；CAS worker 的创建路径按 IF-21 第 4 项重置。IF-21 第 2 项按此读作内核建立时的初始状态，这一读法登记为 KD-NEW-6。
+   - **浮点环境。** 内核以默认 FPCR 建立每个新进程与线程（IF-21 第 2 项）。POSIX 要求的继承由 EL0 在创建时设置：`fork` 的子进程取调用线程保存的上下文（含 FPCR、FPSR），`pthread_create` 的新线程由 pthread 库在开始前设为创建者的环境；exec 后的新映像取默认；CAS worker 的创建路径按 IF-21 第 4 项重置。IF-21 第 2 项按此读作内核建立时的初始状态（负责人确认，见决策记录）；请下一次计划变更写明措辞的一条登记为 KD-NEW-6。
 2. **POSIX 层所在位置（PL-1：libc 持每进程状态，环境进程服务持进程关系）。**
    - glibc 的 Casxi sysdeps（ADR-0009）在进程内保存每进程的 POSIX 状态：描述符表（每项是文件、管道、PTY 或套接字会话的 capability 加偏移等库状态）、按进程的信号处置、按线程的信号掩码与挂起集合、cwd（目录会话的 capability）、umask 与环境变量。描述符号由 libc 分配，不是内核标识。
    - 进程关系与跨进程的 POSIX 操作（`fork`、`wait`、`kill`、`setpgid`、`setsid`、rlimit）在决策 1 的进程服务；文件、PTY 与网络服务是共用的普通服务。
