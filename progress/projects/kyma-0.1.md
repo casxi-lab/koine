@@ -4,7 +4,7 @@
 - 范围、依赖、完成判据与 [推进队列](../../plans/kyma-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kyma-0.1.md)；项目总则、护栏子集与评审分级见 [kyma 交付计划](../../plans/kyma.md)；0.1 之后的范围见 [目标全集](../../plans/kyma-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。硬件线 1 条，kyma 与 kyto 共用，先 kyma 后 kyto；在 ADR 判据上等负责人决定的任务占活动位、不占线（见推进队列）。
 
-负责人于 2026-11-08 决定启动硬件线，为电气 kyma 与结构 kyto 各立一个项目（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)，过程见 [立项记录](../history/kyma/2026-11-08-founding.md)）：两仓在 ADR-0031 合入之后于 `casxi-lab` 建立，先为 private，设计文件 CERN-OHL-P-2.0，脚本与工具 MIT；不设排期目标。kyma 0.1 只做产品屏与显示接口、键盘、电池充电与电源管理的比较与选型，不设计电路，不采购。`casxi-lab/kyma` 尚未建立；0.1 的任务都未开工，建仓记录合入之后开工。
+负责人于 2026-11-08 决定启动硬件线，为电气 kyma 与结构 kyto 各立一个项目（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)，过程见 [立项记录](../history/kyma/2026-11-08-founding.md)）：两仓在 ADR-0031 合入之后于 `casxi-lab` 建立，先为 private，设计文件 CERN-OHL-P-2.0，脚本与工具 MIT；不设排期目标。kyma 0.1 只做产品屏与显示接口、键盘、电池充电与电源管理的比较与选型，不设计电路，不采购。`casxi-lab/kyma` 已于 2026-11-08 建立，初始提交 `43d1d4b`（[建仓记录](../history/maintenance/2026-11-08-kyma-kyto-repositories.md)）；0.1 的任务都未开工。
 
 ## 里程碑
 
