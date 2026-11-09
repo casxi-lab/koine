@@ -40,18 +40,18 @@
 | krepi/0.1/F00/T03 | COMPLETE | PASS | D1–D6 均已勾选；krepi #8 `02d9ef4`、#9 `30ef0be`、#11 `93473d1`；QEMU 运行器在 CI 的 QEMU 8.2.2 上通过；见 [关闭记录](../history/krepi/2026-11-06-f00-t03-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t03-start.md) |
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 23 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立，建库与 D4 所需测量硬件的采购已由负责人 2026-11-08 授权（[计划变更](../../plans/krepi-id-migration.md#01-计划变更2026-11-08)）；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 26 位 |
-| krepi/0.1/F00/T06 | IN PROGRESS | NOT RUN | D1–D6 均未勾选；批 1（krepi #21，main `e88909c`）满足 D1 原有四点，计划变更加的内核目标 Clippy 与负例在批 2，届时勾选 D1；KD-26 已纳入（设置部分交 `krepi/0.1/F00/T08`），KD-43 已拒绝；见 [开工记录](../history/krepi/2026-11-08-f00-t06-start.md)、[批 1 记录](../history/krepi/2026-11-08-f00-t06-batch1.md) |
+| krepi/0.1/F00/T06 | IN PROGRESS | NOT RUN | D1 已勾选（批 2：krepi #23 → `558a730`）；D2–D6 未勾选，批 3 为 D4 第 2–5 点、D5 第 2、3 点与完整线验收；KD-69–KD-71 新登记；见 [开工记录](../history/krepi/2026-11-08-f00-t06-start.md)、[批 1 记录](../history/krepi/2026-11-08-f00-t06-batch1.md)、[批 2 记录](../history/krepi/2026-11-09-f00-t06-batch2.md) |
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t07-start.md) |
 | krepi/0.1/F00/T08 | PLANNED | NOT RUN | 队列第 12 位；负责人 2026-11-08 的临时指令，同日补登（[计划变更](../../plans/krepi-id-migration.md#补登-krepi01f00t08actions-设置收紧2026-11-08)）；处置 KD-26 的设置部分；依赖 `krepi/0.1/F00/T06`，未满足，不占活动位 |
 | krepi/0.1/F01/T00 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0020；krepi PR #4 合并为 `2c8928a`（`docs/security.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t00-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t00-start.md) |
 | krepi/0.1/F01/T01 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0021，执行模型 (a) 在 `krepi/0.1/F03` 的实现行开工前生效；krepi PR #5 合并为 `a598edd`；见 [关闭记录](../history/krepi/2026-11-05-f01-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t01-start.md) |
 | krepi/0.1/F01/T02 | IN PROGRESS | NOT RUN | D1、D2 已勾选（两份提案已合入）；决策摘要登记为 OD-K21、OD-K22；在 D3 等负责人决定；KD-17、KD-19 已纳入（ADR PR 的随附改动）；涉及 OD-K04；见 [开工记录](../history/krepi/2026-11-08-f01-t02-start.md)、[批 1 记录](../history/krepi/2026-11-08-f01-t02-batch1.md)、[批 2 记录](../history/krepi/2026-11-09-f01-t02-batch2.md) |
-| krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 15 位；无依赖，不在活动位；D2 的显示设备服务按负责人 2026-11-09 的已定输入（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)） |
+| krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 15 位；无依赖，因 `krepi/0.1/F02/T00` 暂停而在活动位，未开工；D2 的显示设备服务按负责人 2026-11-09 的已定输入（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)） |
 | krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 25 位；无依赖，可执行；D1 只比较 krepi 一侧，分界与停止键按已定输入（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)）；D3 只写产品屏与键盘的接口假设，供 kyma 选型（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)）；kosmo 显示栈提案已合入（[提案](../../docs/proposals/kosmo-display-stack.md)） |
 | krepi/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 84 位；器件参数取自 kyma 的电源选型 ADR（`kyma/0.1/F00/T02`，ADR-0031） |
 | krepi/0.1/F01/T06 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0022；krepi PR #3 合并为 `032ccbd`（`docs/conventions/smp.md`、`provable-subset.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t06-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t06-start.md) |
 | krepi/0.1/F01/T07 | PLANNED | NOT RUN | 队列第 83 位 |
-| krepi/0.1/F02/T00 | IN PROGRESS | NOT RUN | D2 已勾选（批 1：krepi #22 合并为 `a655ec6`，C1 在 CI 通过）；下一批为批 2（异常向量、帧与派发、GICv2 与计时器、C2–C6，推进 D3）；含开工时与批 1 期间的计划变更；KD-16、KD-25、KD-45 已处置；见 [开工记录](../history/krepi/2026-11-08-f02-t00-start.md)、[批 1 记录](../history/krepi/2026-11-08-f02-t00-batch1.md) |
+| krepi/0.1/F02/T00 | BLOCKED | NOT RUN | D2 已勾选（批 1）；负责人 2026-11-09 暂停（TS-18），解除条件为负责人恢复；批 2 的提交 1–3 在本地 `boot/exceptions`@`47c55ee`，未推送；见 [开工记录](../history/krepi/2026-11-08-f02-t00-start.md#开工后的决定2026-11-09)、[批 1 记录](../history/krepi/2026-11-08-f02-t00-batch1.md) |
 | krepi/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 28 位 |
 | krepi/0.1/F02/T02 | PLANNED | NOT RUN | 队列第 33 位；Pi 5 判据经 HIL |
 | krepi/0.1/F02/T03 | PLANNED | NOT RUN | 队列第 73 位；Pi 5 判据经 HIL |
@@ -135,11 +135,11 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T06`（活动，进行中）：批 1 已合并（krepi #21）；批 2 为 D1 的内核目标 Clippy 与负例（届时勾选 D1）、五条线的 workflow、套件清单与镜像作业、时限与运行记录（D2、D3、D4 第 1 点、D5 第 1 点）；预算 M，≤4 PR，用 1 个；探测 PR 不计。
+1. `krepi/0.1/F00/T06`（活动，进行中）：批 2 已合并（krepi #23 → `558a730`），勾选 D1；批 3 为 D4 第 2–5 点、D5 第 2、3 点，按 KD-69 定稿 TIMEOUT 判别，完整线在已批准 head 上验收；预算 M，≤4 PR，用 2 个；探测 PR 不计。
 2. `krepi/0.1/F00/T08`（第 12 位，依赖 `krepi/0.1/F00/T06`，未满足，不占活动位）：负责人临时指令，同日补登；三仓与组织的 Actions 设置收紧（KD-26 的设置部分）；预算 S。
-3. `krepi/0.1/F02/T00`（活动，进行中）：D2 已勾选（批 1，krepi #22 → `a655ec6`）；批 2 为异常向量、帧与派发、故障记录、GICv2 与虚拟计时器、FP 陷入与寄存器一致，先在 CI 的 QEMU 8.2.2 上实测 `HCR_EL2.VSE`，再加运行器的 EL2 机器变体与 C4（推进 D3）；预算 M，≤4 PR，用 1 个。
+3. `krepi/0.1/F02/T00`（BLOCKED，负责人 2026-11-09 暂停）：恢复后按第 13 位回到活动位，从本地 `47c55ee` 续作批 2 的提交 4、5（异常向量与 GICv2、计时器，推进 D3）；预算 M，≤4 PR，用 1 个。
 4. `krepi/0.1/F01/T02`（活动，进行中）：D1、D2 已勾选，两份提案都已合入，决策摘要登记为 OD-K21、OD-K22；在 D3 等负责人决定（停止条件第 1 项）；涉及 OD-K04；预算 S，krepi 1 个 PR，用 0 个（casxi-build 的 PR 不计）。
-5. `krepi/0.1/F01/T03`（第 15 位，可执行，不在活动位）：先写开工记录；存储架构与设备信任模型 ADR；预算 S，krepi 1 个 PR（casxi-build 的 PR 不计）。
+5. `krepi/0.1/F01/T03`（第 15 位，可执行，因 `krepi/0.1/F02/T00` 暂停而进入活动位，未开工）：先写开工记录；存储架构与设备信任模型 ADR；预算 S，krepi 1 个 PR（casxi-build 的 PR 不计）。
 
 ## 待负责人决定
 
@@ -215,3 +215,6 @@
 | KD-66 | 2026-11-09 | 2026-11-09 的计划变更（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)）之后，下列文字与 `krepi/0.1/F01/T04` 的任务行不一致，按 TS-01 以任务行为准：目标全集 IF-04 的 krepi 侧（`plans/krepi-target-scope.md:91`，按键重复与投递到焦点）与 0.5「桌面框架」（`:347`，显示协议的选型）；微内核架构“显示/input 服务及驱动”一域的 surface 合成（`docs/architecture/microkernel.md:45`），以及紧急停止只写 GUI 请求 supervisor 一条路径（`:50`）；kosmo 目标全集「设备平台适配」与接口表（`plans/kosmo-target-scope.md:29`、`:69`）、`plans/kosmo.md:96`、`plans/kosmo-0.1.md:9`、`:91`（kosmo 参与该任务的比较；kosmo 的 GUI 栈、显示与输入栈等该任务，`:91` 为 kosmo/0.1/F00/T01 的“不含”列） | kosmo 的新 ADR（同一提交改写）；在那之前开工的 `krepi/0.1/F01/T03`、`krepi/0.1/F01/T04` 的开工记录引用本条 |
 | KD-67 | 2026-11-09 | `krepi/0.1/F01/T02` 的主机链接面探测（[批 2 记录](../history/krepi/2026-11-09-f01-t02-batch2.md)）中，Lean 4.34.1 的 `libleanrt.a` 引用 libuv 的 65 个符号；发布包随带的 `libuv.a` 是 Linux 构建，引用 `epoll_*`、`eventfd` 与 `inotify_*`，前两者原生层按 2026-10-15 的决定不提供。目标全集没有交付 libuv 的条目，0.2「并行作业，Python 与 Lean 首样例」（`plans/krepi-target-scope.md:288`）只写 Lean 版本的负责人 ADR | 实例化目标全集 0.2「并行作业，Python 与 Lean 首样例」（`:288`）时写进条目，或在该条目 Lean 版本的负责人 ADR 中写明 libuv 的来源、构建方式与平台后端 |
 | KD-68 | 2026-11-09 | 同一探测中，`libleanrt.a` 引用 GMP 的 39 个符号（`__gmpz_*`，发布包随带 `libgmp.a`）；目标全集没有交付 GMP 的条目（`plans/krepi-target-scope.md:288` 同 KD-67） | 同 KD-67：实例化 0.2「并行作业，Python 与 Lean 首样例」时写进条目，或在 Lean 版本的负责人 ADR 中写明 GMP 的来源与许可 |
+| KD-69 | 2026-11-09 | krepi 的 `check.yml`、`full.yml`、`nightly.yml` 与 `weekly.yml` 以 `timeout --kill-after` 给主命令设比作业 `timeout-minutes` 早约 2 min 的期限；作业卡在主命令中时，命令以 124 退出，作业结论为 failure，按 `krepi/0.1/F00/T06` 开工记录的初始规则（作业时长达到 `timeout-minutes` 且结论不是 success）判不出 TIMEOUT。探测 PR #24 只取到作业级的超时（[批 2 记录](../history/krepi/2026-11-09-f00-t06-batch2.md)） | `krepi/0.1/F00/T06` 批 3（D3 第 1 点的判别写定） |
+| KD-70 | 2026-11-09 | `cargo xtask run-record` 按作业名对应 workflow 中的 `timeout-minutes`；`name` 含表达式的作业（formal workflow 的 `leanchecker ${{ matrix.mode }}`）运行时名字已求值，时限记为 null。只涉及 formal workflow，不在 D3 的五条线内 | 负责人决定：交下一个改动 `xtask/src/record.rs` 的 krepi 任务，或另立 S 级任务行 |
+| KD-71 | 2026-11-09 | 运行被取消时，runner 的停止信号到不了以 `timeout` 启动的主命令（它自成进程组），`if: always()` 的上传在取消后约 0.15 s 执行，所以被取消的 check 没有 `interrupted` 收据（check 42599108453 的作业 129098900416，日志 :337–:350）；开工记录 D2 的取消一条（:139）给 D1 的旁证写“若已上传”，不构成判据缺口 | 负责人决定：经计划变更并入 `krepi/0.1/F00/T06` 批 3（转发 TERM/INT 后等待主命令；实测取消路径所需的远端操作另行授权），或交下一个改动 workflow 主命令的 krepi 任务，或另立 S 级任务行 |
