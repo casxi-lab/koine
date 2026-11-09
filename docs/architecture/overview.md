@@ -10,7 +10,7 @@
 - Python 与本地形式化编译/运行/检查为必需交付；引擎选择与功能要求分开。以 [底层实现计划](../../plans/archive/system.md) 反向约束文件、内存、调度、装载与 ABI。
 - 用户空间按 [ADR-0007](../decisions/0007-userspace-standard-libraries.md) 必需提供 Rust `std`、C/C++ 与 Go 标准库、完整 POSIX/GNU、Linux syscall/二进制兼容、通用 shell、动态链接/共享库/`dlopen`、完整网络/TLS 与桌面应用框架（由 kosmo 交付；Qt、GTK 不作原生移植目标，其程序经 Linux 兼容以未修改的二进制运行，见 [ADR-0033](../decisions/0033-kosmo-long-term-plan.md)），支持 UI/CAS、Lean 及通用应用；完整环境后于最小闭环交付，内核保持 `no_std`。具体依赖、工具链与分期验收见 [标准库支持](standard-library-support.md)。
 - 数学系统：自研 CAS，平台需扩展到绘图、Python、形式化证明编译/运行及配套计算器应用；具体引擎与基础库逐项验证。
-- 应用平台方向与 v0 契约见 [ADR-0003](../decisions/0003-extensible-application-platform.md) 和 [应用平台设计](application-platform.md)。
+- 应用平台方向与接口契约见 [ADR-0003](../decisions/0003-extensible-application-platform.md) 和 [应用平台设计](application-platform.md)。
 - 项目组织：独立 Git 仓库，实际跨项目引用使用 Git submodule，按工作启动创建。
 - 测试与设计源文件随所属项目；本仓库协调施工和进度。
 - 最终功能按 [CAP-01–23](../product/capabilities.md) 追踪：高级数学/图形、几何、表格/统计、科学/金融、复合文档、编程、小组件和后期外设/电脑/学习生态均进入目标；首版整机不等于完整功能集完成。
