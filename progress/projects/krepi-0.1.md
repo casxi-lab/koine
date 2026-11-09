@@ -40,7 +40,7 @@
 | krepi/0.1/F00/T03 | COMPLETE | PASS | D1–D6 均已勾选；krepi #8 `02d9ef4`、#9 `30ef0be`、#11 `93473d1`；QEMU 运行器在 CI 的 QEMU 8.2.2 上通过；见 [关闭记录](../history/krepi/2026-11-06-f00-t03-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t03-start.md) |
 | krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 23 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立，建库与 D4 所需测量硬件的采购已由负责人 2026-11-08 授权（[计划变更](../../plans/krepi-id-migration.md#01-计划变更2026-11-08)）；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 26 位 |
-| krepi/0.1/F00/T06 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选，尚无批次；批 1 为 check 的段与线、取消与进程组、TERM/INT 的 interrupted 摘要与收据格式 2（D1）；KD-26 已纳入（设置部分交 `krepi/0.1/F00/T08`），KD-43 已拒绝；见 [开工记录](../history/krepi/2026-11-08-f00-t06-start.md) |
+| krepi/0.1/F00/T06 | IN PROGRESS | NOT RUN | D1–D6 均未勾选；批 1（krepi #21，main `e88909c`）满足 D1 原有四点，计划变更加的内核目标 Clippy 与负例在批 2，届时勾选 D1；KD-26 已纳入（设置部分交 `krepi/0.1/F00/T08`），KD-43 已拒绝；见 [开工记录](../history/krepi/2026-11-08-f00-t06-start.md)、[批 1 记录](../history/krepi/2026-11-08-f00-t06-batch1.md) |
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t07-start.md) |
 | krepi/0.1/F00/T08 | PLANNED | NOT RUN | 队列第 12 位；负责人 2026-11-08 的临时指令，同日补登（[计划变更](../../plans/krepi-id-migration.md#补登-krepi01f00t08actions-设置收紧2026-11-08)）；处置 KD-26 的设置部分；依赖 `krepi/0.1/F00/T06`，未满足，不占活动位 |
 | krepi/0.1/F01/T00 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0020；krepi PR #4 合并为 `2c8928a`（`docs/security.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t00-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t00-start.md) |
@@ -135,7 +135,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T06`（活动，进行中）：批 1 为 check 的段与线、取消与进程组、TERM/INT 的 interrupted 摘要与收据格式 2（推进 D1）；预算 M，≤4 PR，用 0 个；探测 PR 不计。
+1. `krepi/0.1/F00/T06`（活动，进行中）：批 1 已合并（krepi #21）；批 2 为 D1 的内核目标 Clippy 与负例（届时勾选 D1）、五条线的 workflow、套件清单与镜像作业、时限与运行记录（D2、D3、D4 第 1 点、D5 第 1 点）；预算 M，≤4 PR，用 1 个；探测 PR 不计。
 2. `krepi/0.1/F00/T08`（第 12 位，依赖 `krepi/0.1/F00/T06`，未满足，不占活动位）：负责人临时指令，同日补登；三仓与组织的 Actions 设置收紧（KD-26 的设置部分）；预算 S。
 3. `krepi/0.1/F02/T00`（活动，进行中）：D2 已勾选（批 1，krepi #22 → `a655ec6`）；批 2 为异常向量、帧与派发、故障记录、GICv2 与虚拟计时器、FP 陷入与寄存器一致，先在 CI 的 QEMU 8.2.2 上实测 `HCR_EL2.VSE`，再加运行器的 EL2 机器变体与 C4（推进 D3）；预算 M，≤4 PR，用 1 个。
 4. `krepi/0.1/F01/T02`（活动，进行中）：D1 已勾选（批 1 比较提案已合入），决策摘要登记为 OD-K21；下一批为批 2（主机链接面探测的历史记录与 D2 基线选型提案），两份提案合入后在 D3 等负责人决定；涉及 OD-K04；预算 S，krepi 1 个 PR，用 0 个（casxi-build 的 PR 不计）。
@@ -208,3 +208,4 @@
 | KD-60 | 2026-11-08 | [旧编号对照](../../plans/krepi-id-migration.md)“旧待决定事项对照”中 `:319`（OD-08 一行）写“基线选型与冻结清单由 krepi/0.1/F01/T02 交付”，`:330`（OD-19 一行）写“基线选型由该任务 D3 的 ADR 记录，清单由 D5 经负责人批准”；拆分后清单由 `krepi/0.1/F01/T07` 交付并经其 D2 由负责人批准，`krepi/0.1/F01/T02` 的 D5 是 krepi 架构页的改写；“里程碑对照”的 `:40` 与“任务对照”的 `:146` 已在拆分时（`341ef44`）改写，这两行（`a61bdbe`）没有改 | 下一次改动旧编号对照的计划变更 |
 | KD-61 | 2026-11-08 | krepi `docs/domains/README.md`@`73b8aaa` 的域表（:22–34）中，futex 式等待归 ipc-waits（:25），用户 fault handler、异步上调与线程中断没有归属：boot-platform（:22）只有异常向量与故障符号化，objects-capabilities（:24）只有进程与线程的生存期，runtime-sdk（:30）只有线程、TLS 与浮点环境；`krepi/0.1/F01/T02` D5 不改该页 | 此后第一个开工时改动该页的 krepi 任务（`krepi/0.1/F02/T00` 的开工记录已冻结，不承接），至迟实例化 0.2「线程、等待、上调与用户拷贝」时 |
 | KD-62 | 2026-11-08 | `docs/architecture/cas-system-codesign.md:45` 写“是否采用 futex 风格的地址等待或受权等待对象，在实现契约时决定”；2026-11-08 的计划变更已把 futex 身份（私有与共享 futex 的键）交 `krepi/0.1/F01/T02` 的 ADR 写定（`plans/krepi-target-scope.md:362`） | 下一次改动该页的 casxi-build 变更；`krepi/0.1/F01/T02` 的 ADR 合并时按其结论复核这一句 |
+| KD-63 | 2026-11-08 | krepi `cargo xtask check` 的 `test` 步骤被杀掉时（release 线失败或收到停止信号），只结束该步骤的进程组，测试在自建进程组中启动的进程留下：check 自身测试的 `sleep` 至多 600 s（`xtask/src/check/lanes.rs:373`@`e88909c`），`cargo xtask formal run` 的测试至多 86,400 s（`xtask/src/formal/process.rs:471`、`:481`，`run.rs:927`、`:1262`，`outcome.rs:393`、`:402`），`formal vectors` 的至多 100 s（`vectors.rs:729`）；CI 的 runner 用后即弃，不受影响，本机经 `heavy.sh` 运行时这些进程占住槽位直到结束。krepi #21 只在 `docs/conventions/testing.md` 的 Determinism and time 写明，缩短这些 `sleep` 不在 `krepi/0.1/F00/T06` 的冻结清单内（[批 1 记录](../history/krepi/2026-11-08-f00-t06-batch1.md)） | 负责人决定：下一个改动 `xtask/src/check/` 或 `xtask/src/formal/` 测试的 krepi 任务缩短其 `sleep`，或另立 S 级任务行 |
