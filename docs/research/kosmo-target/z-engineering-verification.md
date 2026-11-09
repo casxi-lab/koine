@@ -132,7 +132,7 @@ publish = false
 - 负责人已定的方向 5 与 A7 的 (b)、子项 (b)（见域概览）；工作区内的层、检查项与拆仓触发是推荐默认，设计定，随 ADR-0033 审阅（ADR-0033 决策 21）。
 - 依赖规则的改写：ADR-0030 的原文 `docs/decisions/0030-kosmo-project.md:57`「不用 git 与 path 依赖」中的 path 一项由 ADR-0033 取消，改为“仓库内 crate 之间按布局表用 path 依赖，外部只用 crates.io 上精确锁定的包，不用 git 依赖与仓库外的 path，不依赖 krepi 的 crate”。
 - 检查入口与规则集：`check.yml` 的作业名与规则集由 `krepi/0.1/F00/T02` 设定，kosmo 的任务可以加步骤，不改作业名与规则集。
-- xtask 的依赖：收据改用 `serde_json` 是 krepi 发现登记 KD-27 的 kosmo 一半（`progress/projects/krepi-0.1.md:177`「kosmo：`kosmo/0.1/F00/T04` D5」），由该判据承担；研究估计 layout 与 deps 两步另要 TOML 解析，纯核心扫描要语法树解析（版本取与 krepi 相同的精确版本），以开工记录为准。
+- xtask 的依赖：收据改用 `serde_json` 是 krepi 发现登记 KD-27 的 kosmo 一半（`progress/projects/krepi-0.1.md:178`「kosmo：由 `kosmo/0.1/F00/T04` D5 处置」），由该判据承担；研究估计 layout 与 deps 两步另要 TOML 解析，纯核心扫描要语法树解析（版本取与 krepi 相同的精确版本），以开工记录为准。
 - 没有跨项目阻挡项。
 
 **工程要点**

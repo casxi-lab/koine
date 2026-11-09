@@ -90,7 +90,7 @@ queued → running → completed / failed / cancelled / resource_exhausted
 
 ### 界面接入
 
-UI 绘制函数只消费视图模型。统一命令分系统级与应用级：系统级的全局停止与切换由 kosmo 的桌面环境提供（入口的呈现与停止键短按的截获在显示服务器），应用级命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof；焦点决定接收者，后台页面不能偷取当前输入。停止键短按经 kosmo 的显示服务器，取消焦点内的作业；强制停止经 supervisor 的控制端点执行（[微内核架构](microkernel.md#保护域与职责)）；输入设备服务的配置中登记的保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，外壳或显示服务器无响应时停止仍有效（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09) 第 3 条）；这一点的判据落在 krepi 0.2「设备权限、输入与显示」的驱动一段，与之配对的 kosmo 版本门只引用。
+UI 绘制函数只消费视图模型。统一命令分系统级与应用级：系统级的全局停止与切换由 kosmo 的桌面环境提供（入口的呈现与停止键短按的截获在显示服务器），应用级命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof；焦点决定接收者，后台页面不能偷取当前输入。停止键短按经 kosmo 的显示服务器，取消焦点内的作业；强制停止经 supervisor 的控制端点执行（[微内核架构](microkernel.md#保护域与职责)）；输入设备服务的配置中登记的保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，外壳或显示服务器无响应时停止仍有效（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09) 第 3 条）；这一点的判据按 [0.2 前复核的输入](../../plans/krepi-target-scope.md#02-前复核的输入kosmo-长期规划2026-11-09) 登记在 krepi 0.2「设备权限、输入与显示」的驱动一段（由复核的负责人 ADR 写进条目），与之配对的 kosmo 版本门只引用。
 
 后端返回类型化的数学结果、绘图数据、输出文本或诊断，交给对应视图展示；不能直接操作屏幕驱动。需要自定义图形的程序获得受限画布/绘制目标：它是 kosmo 显示协议中的对象，绘制命令由受信的一方光栅化，尺寸、命令数、缓冲大小及寿命受 kosmo 的画布宿主控制；小组件脚本与宿主之间的命令接口是 [IF-26](interfaces.md#初始接口清单)。
 

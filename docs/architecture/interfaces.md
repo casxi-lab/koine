@@ -24,7 +24,7 @@ IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不�
 | IF-14 运行时准入 | system / Python / 证明 / 绘图 | PAL 的 C ABI/GC/栈/标准流/文件/按需 TLS 与线程，产物装载、停止/隔离；PY 与 PF-C/PF-R/PF-K 必需闭环 | system/M14；审计登记 system/M14/T00 按 ADR-0013 决策 6 暂停 |
 | IF-15 采集/设备流 | system / hardware / 采集应用 | 设备/通道描述、采样时钟/单位/校准、丢样/断连/背压、受控输出 | system/M19/T02；CAP-15/16 实际设备 |
 | IF-16 电脑/资源交换 | system / companion / 各应用 | 文档/库/脚本/图片版本、传输/更新权限、断连恢复、往返一致性；USB host/device 分开 | system/M19/T01；文件模型提前 |
-| IF-17 使用策略 | system / ui / 各应用 | 文档/脚本/设备/通信限制、会话状态、统一服务授权与退出恢复；限制在 system 的服务入口执行，受限状态的可信标示与核对在 ui 的显示服务器；进出受限模式时剪贴板、通知与截屏的处理 | system/M09/T05 预留策略检查点、system/M18/T04；CAP-19 单验 |
+| IF-17 使用策略 | system / ui / 各应用 | 文档/脚本/设备/通信限制、会话状态、统一服务授权与退出恢复；限制在 system 的服务入口执行，受限状态的可信标示（附 system 给出的策略摘要短码，供核对）由 ui 的显示服务器绘制；进出受限模式时剪贴板、通知与截屏的处理 | system/M09/T05 预留策略检查点、system/M18/T04；CAP-19 单验 |
 | IF-18 启动与恢复 | system / 各服务 | BootInfo/root 授权、EL0 装载、服务依赖/epoch、死亡/重启、幂等及结果未知、Job/文档恢复边界 | system/M05/T09、system/M06/T00 |
 | IF-19 设备与共享缓冲 | system / hardware / ui / 各后端 | MMIO/IRQ 白名单、DMA/复位域、共享队列封存/消费/归还、缓存/TLB 与回收屏障；扫描缓冲由显示设备服务分配并授给它的持有者，不以持有者提供的页作扫描缓冲（IF-24） | system/M05/T07、system/M05/T10；system/M06/T03；Pi 5 DMA system/M16/T00 |
 | IF-20 性能证据 | system / ui / 各服务 / hardware / mechanical | 同核 call/reply/往返与异步送达/完成分开；输入→Job→呈现关联追踪（输入路由、合成提交与呈现反馈的时刻由 ui 的显示服务器记录）、取消各阶段、1/2/4 核、工作集/复制/锁等待、持续热/能耗及测量环境 | system/M05/T11、system/M17/T05、system/M08/T06、system/M08/T09、system/M14/T15；R05/R06 |

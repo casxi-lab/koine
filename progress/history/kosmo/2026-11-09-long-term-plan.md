@@ -3,7 +3,7 @@
 - 日期：2026-11-09（America/Los_Angeles）；负责人的指示与方向作于 2026-11-08，对研究与设计问题的回答作于 2026-11-09。
 - 性质：决策与规划记录。不开工任何任务，不打标签，不授予任何 PASS。[ADR-0033](../../../docs/decisions/0033-kosmo-long-term-plan.md) 与随附的计划、目标全集、研究文档、状态页与共享文件在同一个 PR 中提交（0.1 推进队列 P0），只记录负责人决定，按 TS-03 不计入任何任务预算与 0.1 的实例化预算。
 - 依据：研究、设计、问题清单与回答在工件目录 `kosmo-long-term-2026-11-08/`（`research/`、`design/`、`decisions.md`），没有入库。
-- 基线：casxi-build 分支 `docs/kosmo-long-term-plan`，研究按 main@`0771d08` 读取，写作时在 main@`960cc1a`（含 PR #263），整合时变基到 main@`e5d3ed6`（含 PR #264、#265）；kosmo main@`deecfee`；kalyx `v0.1.0`（`f9ca441`）；krepi main@`73b8aaa`（研究时的读数）。
+- 基线：casxi-build 分支 `docs/kosmo-long-term-plan`，研究按 main@`0771d08` 读取，写作时在 main@`960cc1a`（含 PR #263），整合时变基到 main@`e5d3ed6`（含 PR #264、#265），提交时变基到 main@`f46b7c3`（含 PR #266）；kosmo main@`deecfee`；kalyx `v0.1.0`（`f9ca441`）；krepi main@`73b8aaa`（研究时的读数）。
 
 ## 经过
 
@@ -39,7 +39,7 @@
 
 ## 送审
 
-- 改变 krepi 责任或交付内容的措辞（共享页中这类句子、krepi 页的随附措辞、新增的已定输入、旧编号对照的新一节，含 KD-27、KD-66 两行）按 A12 (a) 先送 krepi 会话审，提示词交负责人转发，会话不在线时交负责人审；KD-66 审完后从 krepi 发现登记删去。
+- 改变 krepi 责任或交付内容的措辞（共享页中这类句子、krepi 页的随附措辞、新增的已定输入、旧编号对照的新一节，含 KD-27、KD-66 两行）按 A12 (a) 先送 krepi 会话审，提示词交负责人转发，会话不在线时交负责人审；KD-66 随本 PR 的改写处置，已从 krepi 发现登记删去。
 - 给 `kalyx/0.2/F00/T01` 的三项非判据意见（矩阵与向量的线性写法、注册表的只读元数据、显示需求清单）随 P0 送审发出，提示词交负责人转发；同一提示词另附 B24 的请求（请 kalyx 考虑写明每个标签都发布到 crates.io，由 kalyx 一侧定，UD-14）；kalyx 的计划不改。
 - 设计定的各条（ADR-0033 决策 34 与各处标注）负责人可以随时否决；合并按决定 9 办，不另等批准。
 - 送审的轮数、意见与处理在合并前补记于本节。
@@ -50,9 +50,9 @@
 
 ## 检查
 
-评审修正后（基于 main@`e5d3ed6`；本机 origin/main 已到 `f46b7c3`，变基留给提交一步）：
+评审修正后（基于 main@`f46b7c3`）：
 
-- `.venv/bin/python scripts/check-docs.py` PASS：markdown 617 份、链接 7179、锚点 2466、接口 26；kosmo 1 个阶段、10 个里程碑、36 个任务、链深 10、移交最多 3、检查点 2 个；krepi 链深仍为 17、移交最多 3。`scripts/test_*.py` 5 个全部 OK。`git diff --check origin/main` 与 `git diff --check` 无输出。
+- `.venv/bin/python scripts/check-docs.py` PASS：markdown 618 份、链接 7190、锚点 2471、接口 26；kosmo 1 个阶段、10 个里程碑、36 个任务、链深 10、移交最多 3、检查点 2 个；krepi 链深仍为 17、移交最多 3。`scripts/test_*.py` 5 个全部 OK。`git diff --check origin/main` 与 `git diff --check` 无输出。
 - 引文（改写前的原文写作 `casxi-build@960cc1a:路径:行`）：本 PR 改动的 Markdown 文件全部 0 处不符，krepi 两页另有 3 处脚本误报（「」是条目名或 krepi 仓库内的路径），是 main 上已有的写法。
 - ADR 编号：本机各 worktree 与 origin 的各分支（未 fetch）中只有本分支用 0033。
 

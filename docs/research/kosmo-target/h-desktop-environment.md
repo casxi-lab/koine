@@ -817,7 +817,7 @@ pub enum RestrictedFlow { ChooseItems, ConfirmEnter /* 受信部分 */, Active, 
 - 性质测试：任意事件序列（含外壳重启、服务器重启的替身、策略服务失联）下，可信区标示的有无与策略状态一致（S15），详情页与之一致。
 - 伪造测试：测试应用尝试在系统层与可信层的矩形内绘制，被裁剪，金样中看不到；核对键显示的所有者等于焦点 surface 的所有者。
 - 旧代次测试：进入对话框出现前按下的键不被当作确认。
-- 0.5 门的覆盖型义务：受限模式下每个命令的禁用呈现与被拒原因；IF-17 的标示与核对（`docs/architecture/interfaces.md:27`「受限状态的可信标示与核对在 ui 的显示服务器」）。
+- 0.5 门的覆盖型义务：受限模式下每个命令的禁用呈现与被拒原因；IF-17 的标示与核对（`docs/architecture/interfaces.md:27`「受限状态的可信标示（附 system 给出的策略摘要短码，供核对）由 ui 的显示服务器绘制」）。
 - A2：受信界面状态的规格随“可信标示区与受信界面的状态”（Z07）；入口拒绝测试属于 krepi。
 - 用户层面：按 CAP-19 的核对程序做小规模的监考者测试（研究的判断，属 CAP-19 的产品规格）。
 
@@ -1327,7 +1327,7 @@ pub enum MultiWindowPolicy { ChildOfParent, SameTaskSwitchable }   // 全屏优�
 **前置条件**
 
 - kosmo 一侧：J07（Wayland 兼容服务）、J08（X11 桥）、J09（兼容路径的缓冲与渲染）、J10（输入与数据传输桥，含剪贴板）、J11（字体、主题、光标与设置）、J12（D-Bus 与 portal）、J13（兼容应用组）、J06（工具包原生后端）；K10（兼容路径的指点）、S11（光标）、S12（采集接口）、S14（替 Linux 程序重连）；H16 的角色表。
-- krepi 0.5「Linux 兼容」（`plans/krepi-target-scope.md:350`「使用固定版本的 Linux 用户态库」）与兼容所需的 AF_UNIX、描述符传递、memfd 与封存（UD-05）；Xwayland、D-Bus 守护进程等 Linux 用户态组件由 krepi 打包与审查许可（kosmo 的需求，待 krepi 0.5 实例化确认）；krepi 0.5「桌面框架」的联合验收（登记为 0.2 前复核的已定输入：`plans/krepi-target-scope.md:387`「经 Linux 兼容与 kosmo 兼容服务运行的未修改 Linux 桌面程序，在 QEMU 与 Pi 5 运行」）。
+- krepi 0.5「Linux 兼容」（`plans/krepi-target-scope.md:350`「使用固定版本的 Linux 用户态库」）与兼容所需的 AF_UNIX、描述符传递、memfd 与封存（UD-05）；Xwayland、D-Bus 守护进程等 Linux 用户态组件由 krepi 打包与审查许可（kosmo 的需求，待 krepi 0.5 实例化确认）；krepi 0.5「桌面框架」的联合验收（登记为 0.2 前复核的输入：`plans/krepi-target-scope.md:389`「经 Linux 兼容与 kosmo 兼容服务运行的未修改 Linux 桌面程序，在 QEMU 与 Pi 5 运行」）。
 - 兼容与移植仓库的负责人批准（A10 子项 (i)）；IF-22（`docs/architecture/interfaces.md:32` 的显示兼容一段）。
 - 受限模式下哪些 Linux 程序可用（依赖软件 GL 的程序要可执行内存，而受限模式撤回它），由 krepi 0.3「安全生命周期」的受限模式规格写明（UD-29）。
 
