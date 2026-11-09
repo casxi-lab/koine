@@ -4,7 +4,7 @@
 
 ## 初始接口清单
 
-IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不维护运行进度。技术正文归各专题。各接口的落点：krepi 侧见 [krepi 目标全集](../../plans/krepi-target-scope.md) 中各条目的 IF 编号，kalyx 侧见 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的“与 krepi 的接口”，kosmo 侧（ui）见 [kosmo 目标全集](../../plans/kosmo-target-scope.md) 的条目与“与 krepi、kalyx 的接口”；本表“最迟确定阶段”一列与各格中的 system/…、cas/… 编号是归档编号，只说明来源（[System 计划归档](../../plans/archive/system.md)、[System 状态归档](../../progress/archive/system.md)）。
+IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不维护运行进度。技术正文归各专题。各接口的落点：krepi 侧见 [krepi 目标全集](../../plans/krepi-target-scope.md) 中各条目的 IF 编号，kalyx 侧见 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的“与 krepi 的接口”，kosmo 侧（ui）见 [kosmo 目标全集](../../plans/kosmo-target-scope.md) 的条目与“与 krepi、kalyx 的接口”，kyma 侧（hardware）与 kyto 侧（mechanical）见 [kyma 目标全集](../../plans/kyma-target-scope.md) 与 [kyto 目标全集](../../plans/kyto-target-scope.md) 的覆盖核对；本表“最迟确定阶段”一列与各格中的 system/…、cas/… 编号是归档编号，只说明来源（[System 计划归档](../../plans/archive/system.md)、[System 状态归档](../../progress/archive/system.md)）。参与项目一列沿用角色名：system 由 krepi、cas 由 kalyx、ui 由 kosmo 承担；hardware 由 kyma、mechanical 由 kyto 承担（[ADR-0031](../decisions/0031-kyma-kyto-hardware-line.md)）。
 
 | ID | 参与项目 | 需要明确的约定 | 最迟确定阶段 |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不�
 | IF-21 用户态标准库/工具链 | system / cas / ui / 各应用 | Rust `std`、libc/libm、C++ 库/ABI runtime；target/CPU 特性/CRT/TLS、sysroot、文件/线程/可靠等待语义、FFI/汇编 ABI/所有权/OOM/浮点环境、后端分派与兼容矩阵；CAS binary64 浮点环境需求见 [协同设计](cas-system-codesign.md#binary64-浮点环境if-21)（System 已接受第 1–9 项，见 [ADR-0015](../decisions/0015-system-plan-gap-closure.md)） | system/M07；适用机制/服务见依赖 |
 | IF-22 完整兼容与桌面环境 | system / ui / proof / 各应用 | POSIX/GNU 全量版本基线、Linux syscall/ELF/libc ABI 与授权命名空间、进程/信号/PTY/shell、动态库/插件寿命、网络/TLS/证书、桌面框架后端与 Lean/Lake 工具链 | system/M10/T05 基线与冻结清单（网络/TLS 选型 system/M12/T06，桌面选型 system/M13/T03）；system/M10–M14 分验 |
 
-IF-09 的详细尺寸源由 mechanical 管理；PCB 和电气实现源由 hardware 管理。双方在定版前按同一版本基准核对，标称尺寸与实测值分别记录。
+IF-09 的详细尺寸源由 kyto（mechanical）管理；PCB 和电气实现源由 kyma（hardware）管理。双方在定版前按同一版本基准核对，标称尺寸与实测值分别记录。0.1 的标称输入来自 kyma 三份比较提案的配合项与 kyto 形态提案的尺寸表；纸模记录给出实测外廓，与标称值分列（ADR-0031）。
 
 IF-01 的计时契约必须按真实计数器频率换算单调时间，迟到合并和队列背压显式计数。固定 icount 用于可复现功能验证，不承诺真机实时性。CAS 算法检查点提供协作预算/取消，非协作计算由内核抢占和隔离保证受控停止；数学核心不依赖特定执行器。
 
@@ -56,11 +56,11 @@ IF-02/10/11/12/19/20/21 共同遵守 [CAS 与系统协同设计](cas-system-code
 | CAS binary64 浮点环境（IF-21） | [协同设计](cas-system-codesign.md#binary64-浮点环境if-21) 的第 1–9 项已由 System 按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受，验收位置为 [System 计划](../../plans/archive/system.md) 中标注“IF-21 第 N 项”的任务；仍未决的是第 10 项的连接定理，建立前 System 浮点环境是 cas/0.5/V07 的可信项 | system/V02/T02 的 FP/SIMD 布局与 FPCR/FPSR 保存连接；CAS 侧连接定理 |
 | 完整兼容环境选型 | 完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态库/插件、网络/TLS、桌面框架及 Lean 支持均必需；标准版本、实现及 ABI 组合待冻结 | IF-22 / system/M10/T05 冻结清单上的矩阵（system/M10/T03 汇总）、上游测试、未修改 Linux 程序与真实 Lean/桌面工作流；待选不等于可选 |
 | Pi 5 完整可用 RAM 与预算 | 实物配置已确认，见项目页；完整 RAM/缓存与应用保留量仍需实测 | 真实固件内存图、分配/持续负载及跨核验收，不从标称容量推定可用容量；首批容量由 system/M09/T04 按 CAS 画像冻结，可配置容量由 system/M15/T01 交付 |
-| 屏幕、键盘与形态 | 未选型，未规定键数或尺寸 | 交互原型、纸模、引脚与刷新预算 |
-| 电池和电源电路 | 开发阶段稳定外部供电；电池未选型 | 实测功耗、目标续航、关机行为 |
+| 屏幕、键盘与形态 | 未选型，未规定键数或尺寸；比较与选型在 `kyma/0.1/F00/T00`、`kyma/0.1/F00/T01`，形态在 `kyto/0.1/F00/T01`（ADR-0031） | 交互原型、纸模、引脚与刷新预算 |
+| 电池和电源电路 | 开发阶段稳定外部供电；电池未选型；比较与选型在 `kyma/0.1/F00/T02` | 实测功耗、目标续航、关机行为 |
 | 开机、取消和响应时间 | 未设数值承诺 | 原型测量后制定可验收目标 |
-| PCB/机械 CAD 工具 | 未选定 | 原生源可编辑、版本管理和制造导出需求 |
-| 远程托管与许可 | krepi、kosmo、kalyx 在 `casxi-lab` 公开，许可证 MIT；kamp、krino、kyklo 在 `casxi-lab` 先为私有，许可证 MIT，转公开须负责人授权；冻结的 casxi-cas 保持私有；各仓库见 [仓库地图](../governance/repositories.md) | 实际协作/发布需求 |
+| PCB/机械 CAD 工具 | 未选定；比较与选型在 `kyto/0.1/F00/T00`，对 kyma 与 kyto 都有约束 | 原生源可编辑、版本管理和制造导出需求 |
+| 远程托管与许可 | krepi、kosmo、kalyx 在 `casxi-lab` 公开，许可证 MIT；kamp、krino、kyklo 在 `casxi-lab` 先为私有，许可证 MIT，转公开须负责人授权；kyma、kyto 在 `casxi-lab` 先为私有，在 ADR-0031 合入之后建立，设计文件 CERN-OHL-P-2.0，脚本与工具 MIT，转公开须负责人授权；冻结的 casxi-cas 保持私有；各仓库见 [仓库地图](../governance/repositories.md) | 实际协作/发布需求 |
 | syscall 数字/装载格式/调度量子 | 微内核机制已定；初期受限静态 ELF 的布局/数值先冻结，后续 Linux ABI 与动态 ELF 契约分别维护 | system/M05、system/M11、system/M10/T02 契约与异常/隔离/兼容测试 |
 | 持久文件后端 | EL0 文件/块服务分域，bundle/tmpfs 先行；FAT32 仅可评估为介质原型，正式后端未选 | 真实 flush、满盘/损坏、原子可见及掉电恢复；选型与实现由 system/M18/T00 承担 |
 | DMA 隔离与设备复位域 | 逐 BCM2712/RP1 路径核验，未验证硬件限制时驱动仍属可信基 | 实际板图/设备/IOMMU/缓存与在途撤销证据；机制由 system/M16/T00 交付 |

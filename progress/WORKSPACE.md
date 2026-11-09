@@ -13,6 +13,7 @@
 - [krepi 0.1 当前状态与下一步](projects/krepi-0.1.md)；[0.1 任务/依赖计划](../plans/krepi-0.1.md)；[阶段总览](README.md)。冻结的 System 状态与计划见 [状态归档](archive/system.md) 与 [计划归档](../plans/archive/system.md)。
 - [kalyx 0.2 当前状态与下一步](projects/kalyx-0.2.md)；[0.2 任务/依赖计划](../plans/kalyx-0.2.md)；0.1 已关闭，见 [0.1 状态](projects/kalyx-0.1.md)；主机开发独立于系统接入。CAS 已冻结（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)）：状态与计划见 [CAS 状态归档](archive/cas.md) 与 [计划归档](../plans/archive/cas.md)；casxi-cas 只在 `f2d2fba` 处查阅，不再在其中开发，[工作区归档](archive/workspace.md) 中 casxi-cas 工作树的在途工作只按 SHA 登记为 kalyx 的输入（[CAS 迁移表](../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)），不再续作。
 - [kosmo 0.1 当前状态与下一步](projects/kosmo-0.1.md)；[0.1 任务/依赖计划](../plans/kosmo-0.1.md)；只在主机上开发，kalyx 取自 crates.io 的 `kalyx 0.1.0`（[ADR-0030](../docs/decisions/0030-kosmo-project.md)）。
+- [kyma 0.1 当前状态与下一步](projects/kyma-0.1.md)、[kyto 0.1 当前状态与下一步](projects/kyto-0.1.md)；[kyma 0.1 任务计划](../plans/kyma-0.1.md)、[kyto 0.1 任务计划](../plans/kyto-0.1.md)；两仓在 [ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md) 合入之后建立，建立后在上表加主 checkout 一行；纸模、样件开箱与测量由负责人或其指定的人动手（ADR-0031 决策 14）。
 - krepi、kosmo、kalyx、kamp、krino、kyklo 的构建与测试入口以各自的 README 为准。冻结的旧树按 `casxi-system/README.md` 在标签 `legacy/2026-11-03` 处查阅，不再在其中开发；测试与原始输出留在各自仓库，使用其自己的环境。
 - 仓库清单与创建状态以 [仓库地图](../docs/governance/repositories.md#仓库) 为准；远端与 submodule 以各仓实时 Git 配置为准，其他组件按 [仓库规则](../docs/governance/repositories.md) 在工作启动时建立。
 - 硬件配置、已装卡/验收制品和未验证范围统一见项目页；本文不推定实时电源、串口或存储卡状态。
