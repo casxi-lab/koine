@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | casξ · krepi | IN PROGRESS | [krepi 0.1 状态](projects/krepi-0.1.md)；任务定义见 [0.1 阶段计划](../plans/krepi-0.1.md)，总则见 [krepi 交付计划](../plans/krepi.md)；本地记录，Linear 尚未登记（OD-K05） |
 | casξ · kalyx | IN PROGRESS | [kalyx 0.2 状态](projects/kalyx-0.2.md)；任务定义见 [0.2 阶段计划](../plans/kalyx-0.2.md)，总则见 [kalyx 交付计划](../plans/kalyx.md)；0.1 已以标签 `v0.1.0` 关闭，见 [kalyx 0.1 状态](projects/kalyx-0.1.md)；本地记录，Linear 尚未登记 |
-| casξ · kosmo | PLANNED | [kosmo 0.1 状态](projects/kosmo-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kosmo-0.1.md)，总则见 [kosmo 交付计划](../plans/kosmo.md)；2026-11-08 立项（[ADR-0030](../docs/decisions/0030-kosmo-project.md)），任务尚未开工；本地记录，Linear 尚未登记 |
+| casξ · kosmo | PLANNED | [kosmo 0.1 状态](projects/kosmo-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kosmo-0.1.md)，总则见 [kosmo 交付计划](../plans/kosmo.md)，0.2–1.0 见 [目标全集](../plans/kosmo-target-scope.md)；2026-11-08 立项（[ADR-0030](../docs/decisions/0030-kosmo-project.md)），2026-11-08 定为 krepi 的桌面环境与桌面应用 GUI 开发框架，2026-11-09 由 [ADR-0033](../docs/decisions/0033-kosmo-long-term-plan.md) 记录并定下版本结构、重新实例化 0.1（0.1 共 36 个任务，检查点 `v0.1.0-dev.1` 与 `v0.1.0`）；任务尚未开工；本地记录，Linear 尚未登记 |
 | casξ · kyma | PLANNED | [kyma 0.1 状态](projects/kyma-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kyma-0.1.md)，总则见 [kyma 交付计划](../plans/kyma.md)；2026-11-08 立项（[ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md)），仓库已于 2026-11-08 建立（private），任务尚未开工；本地记录，Linear 尚未登记 |
 | casξ · kyto | PLANNED | [kyto 0.1 状态](projects/kyto-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kyto-0.1.md)，总则见 [kyto 交付计划](../plans/kyto.md)；2026-11-08 与 kyma 一起立项（ADR-0031），仓库已于 2026-11-08 建立（private），任务尚未开工；本地记录，Linear 尚未登记 |
 
@@ -16,7 +16,7 @@ casxi · System 于 2026-11-03 冻结，重新立项为 krepi（[ADR-0017](../do
 
 casxi · CAS 于 2026-11-05 冻结，CAS 在 kalyx 从地基重建（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)）。冻结时的状态与证据入口见 [CAS 状态归档](archive/cas.md) 与 [0.5 阶段状态归档](archive/cas-0.5.md)，任务定义见 [CAS 计划归档](../plans/archive/cas.md)，cas/… 编号的去向见 [CAS 迁移表](../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；归档中的结论只说明冻结树，不计为 kalyx 的验收。
 
-build 是协调仓库，没有为本次整理新建独立 Linear Project。其他组件在实际工作开始时建项目；计划出现名称不表示已经创建。kosmo 与 kalyx 按 ADR-0017 初始化仓库，kamp、krino 与 kyklo 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 建仓，三者没有计划与进度页。kalyx 自 ADR-0024 起、kosmo 自 ADR-0030 起有自己的计划与状态页（见上表）；电气 kyma 与结构 kyto 按 ADR-0031 立项，两仓在其合入之后建立，计划与状态页见上表；kosmo 0.1 只在主机上，交付 R04 例 1 的主机部分，krepi 中使用 kosmo 的 R04 交互闭环仍写在 [krepi 目标全集](../plans/krepi-target-scope.md) 的 0.2。最终 CAP 的已交付范围需按组件验收，本文不将规划完成记为产品完成。
+build 是协调仓库，没有为本次整理新建独立 Linear Project。其他组件在实际工作开始时建项目；计划出现名称不表示已经创建。kosmo 与 kalyx 按 ADR-0017 初始化仓库，kamp、krino 与 kyklo 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 建仓，三者没有计划与进度页。kalyx 自 ADR-0024 起、kosmo 自 ADR-0030 起有自己的计划与状态页（见上表）；电气 kyma 与结构 kyto 按 ADR-0031 立项，两仓在其合入之后建立，计划与状态页见上表；kosmo 0.1 只在主机上，交付 R04 例 1 的主机部分与 kosmo 显示服务器的主机骨架，kosmo 一侧的设备部分在 kosmo 目标全集的 0.4；krepi 中使用 kosmo 的 R04 交互闭环仍写在 [krepi 目标全集](../plans/krepi-target-scope.md) 的 0.2，R04 例 2 已移出 R04、例 3 只验机制（[0.2 前复核的已定输入](../plans/krepi-target-scope.md#02-前复核的已定输入负责人-2026-11-08)）。最终 CAP 的已交付范围需按组件验收，本文不将规划完成记为产品完成。
 
 ## 跨项目阶段
 
@@ -26,7 +26,7 @@ build 是协调仓库，没有为本次整理新建独立 Linear Project。其�
 | R01 裸机基础 | IN PROGRESS | QUALIFIED | 旧树结果：Pi 5 单核完整 RAM/cache-on 固定负载三次冷启动通过；数据限 bank 边界采样，PCIe/RP1/GPIO 和设备 IRQ 已通过，完整板级诊断未完成，原宿主时钟失败保留，见 [System 状态归档](archive/system.md)。收尾在 krepi 0.1，须在 krepi 镜像上重新取得，见 [krepi 0.1 状态](projects/krepi-0.1.md) |
 | R02 CAS 基础 | COMPLETE | PASS | 旧树结果：[CAS 主机数学基础与资源画像](archive/cas.md) 已通过；范围为普通 Rust std 主机基础及合成规模负载，不含设备接入或完整 CAS。ADR-0024 起由 kalyx 0.1 在新地基上重新交付，R02 锁定标签 `v0.1.0`（→ `f9ca441`）已打；旧树结果不计为 kalyx 的证据，见 [kalyx 0.1 状态](projects/kalyx-0.1.md) |
 | R03 串口计算器 | PLANNED | NOT RUN | System 侧收据由 krepi 0.1 取得；开始实际工作后登记联合证据 |
-| R04 输入显示与交互 | PLANNED | NOT RUN | kosmo 0.1 只在主机上交付三个端到端例子中例 1 的部分，见 [kosmo 0.1 状态](projects/kosmo-0.1.md)；硬件侧：产品屏与键盘的比较与选型见 [kyma 0.1 状态](projects/kyma-0.1.md)，屏幕与键盘模块原型另行记录、不是 R04 的关闭条件；System 侧收据在 krepi 0.2，开始实际工作后登记联合证据 |
+| R04 输入显示与交互 | PLANNED | NOT RUN | 例 2 已移出 R04，例 3 只验机制（[krepi 目标全集](../plans/krepi-target-scope.md#02-前复核的已定输入负责人-2026-11-08)）；kosmo 0.1 只在主机上交付例 1 的主机部分，设备部分在 kosmo 0.4，见 [kosmo 0.1 状态](projects/kosmo-0.1.md)；硬件侧：产品屏与键盘的比较与选型见 [kyma 0.1 状态](projects/kyma-0.1.md)，屏幕与键盘模块原型另行记录、不是 R04 的关闭条件；System 侧收据在 krepi 0.2，开始实际工作后登记联合证据 |
 | R05 供电与结构样机 | PLANNED | NOT RUN | 电气、PCB、试装与电源流程分别验收；电源选型见 [kyma 0.1 状态](projects/kyma-0.1.md)，CAD 工具与形态草模见 [kyto 0.1 状态](projects/kyto-0.1.md) |
 | R06 可持续使用 | PLANNED | NOT RUN | 保存/更新/恢复、长期使用与整机联合验收 |
 

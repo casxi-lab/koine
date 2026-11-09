@@ -1,6 +1,6 @@
 # kyma 0.1 阶段里程碑
 
-本页定义 kyma 0.1 的全部里程碑与任务。0.1 只设 1 个里程碑 `kyma/0.1/F00`，任务写作 `kyma/0.1/F00/T00`；不设检查点与预留行，不打标签。编号、任务行规则、护栏与评审分级见 [kyma 交付计划](kyma.md)，其中没有写到的按 [kosmo 交付计划](kosmo.md) 与 [krepi 交付计划](krepi.md)；当前状态只读 [0.1 阶段状态](../progress/projects/kyma-0.1.md)；0.1 之后的范围见 [目标全集](kyma-target-scope.md)。阶段范围的决定见 [ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md)。结构设计的 0.1 见 [kyto 0.1 阶段计划](kyto-0.1.md)，两页的共用判据各自独立。
+本页定义 kyma 0.1 的全部里程碑与任务。0.1 只设 1 个里程碑 `kyma/0.1/F00`，任务写作 `kyma/0.1/F00/T00`；不设检查点与预留行，不打标签。编号、任务行规则、护栏与评审分级见 [kyma 交付计划](kyma.md)，其中没有写到的按 kyma 交付计划页首的读法取 [krepi 交付计划](krepi.md)，写“同 kosmo”的条目取 [kosmo 交付计划](kosmo.md) 的同名条文；当前状态只读 [0.1 阶段状态](../progress/projects/kyma-0.1.md)；0.1 之后的范围见 [目标全集](kyma-target-scope.md)。阶段范围的决定见 [ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md)。结构设计的 0.1 见 [kyto 0.1 阶段计划](kyto-0.1.md)，两页的共用判据各自独立。
 
 ## 阶段目标
 

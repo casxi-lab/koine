@@ -8,7 +8,7 @@
 - 执行环境：裸机，自研 Rust 微内核与板级支持，不以 Linux 内核作为系统底座；Linux syscall/用户态二进制兼容另由兼容环境实现。EL1/EL0 的保护域、权限和恢复以 [ADR-0005](../decisions/0005-rust-microkernel.md) 与 [微内核架构](microkernel.md) 为准。
 - 内核形式化是主要工程目标：按 [ADR-0008](../decisions/0008-kernel-formal-verification.md) 采用实际 Rust 分层精化，采用 Lean 4 + Charon/Aeneas 实现证明主线，显式证明真实状态与调用连接，逐步覆盖组合、并发、架构与交付二进制；具体门见 [内核形式化契约](kernel-formal-verification.md)。
 - Python 与本地形式化编译/运行/检查为必需交付；引擎选择与功能要求分开。以 [底层实现计划](../../plans/archive/system.md) 反向约束文件、内存、调度、装载与 ABI。
-- 用户空间按 [ADR-0007](../decisions/0007-userspace-standard-libraries.md) 必需提供 Rust `std`、C/C++ 与 Go 标准库、完整 POSIX/GNU、Linux syscall/二进制兼容、通用 shell、动态链接/共享库/`dlopen`、完整网络/TLS 与桌面框架，支持 UI/CAS、Lean 及通用应用；完整环境后于最小闭环交付，内核保持 `no_std`。具体依赖、工具链与分期验收见 [标准库支持](standard-library-support.md)。
+- 用户空间按 [ADR-0007](../decisions/0007-userspace-standard-libraries.md) 必需提供 Rust `std`、C/C++ 与 Go 标准库、完整 POSIX/GNU、Linux syscall/二进制兼容、通用 shell、动态链接/共享库/`dlopen`、完整网络/TLS 与桌面应用框架（由 kosmo 交付；Qt、GTK 不作原生移植目标，其程序经 Linux 兼容以未修改的二进制运行，见 [ADR-0033](../decisions/0033-kosmo-long-term-plan.md)），支持 UI/CAS、Lean 及通用应用；完整环境后于最小闭环交付，内核保持 `no_std`。具体依赖、工具链与分期验收见 [标准库支持](standard-library-support.md)。
 - 数学系统：自研 CAS，平台需扩展到绘图、Python、形式化证明编译/运行及配套计算器应用；具体引擎与基础库逐项验证。
 - 应用平台方向与 v0 契约见 [ADR-0003](../decisions/0003-extensible-application-platform.md) 和 [应用平台设计](application-platform.md)。
 - 项目组织：独立 Git 仓库，实际跨项目引用使用 Git submodule，按工作启动创建。
@@ -22,12 +22,13 @@ R01 先用 QEMU virt 独立验证 AArch64 系统基础；实际 CPU/核数配置
 ```text
 Pi 5 Boot ROM / EEPROM 启动固件 / 已核验的 ARM 入口
                 ↓
-casxi-system EL1：自研入口、调度/地址空间/权限/IPC/IRQ
+krepi EL1：自研入口、调度/地址空间/权限/IPC/IRQ
                 ↓
-casxi-system EL0：root/装载、驱动、文件/文档/作业服务与 SDK
+krepi EL0：root/装载、驱动、文件/文档/作业服务与 SDK
              ↙                     ↘
-casxi-ui                    独立计算应用/运行时
-编辑、排版、图形、终端          CAS / 绘图 / Python / 证明工具
+kosmo                       独立计算应用/运行时
+显示服务器、GUI 框架、          CAS / 绘图 / Python / 证明工具
+桌面环境与第一方应用
 ```
 
 保留平台启动固件是初始方案：由它完成早期初始化并加载自研 ARM64 镜像。具体固件、配置、入口与内存布局随每个候选制品核实并锁定。Rust 支持相应 CPU 目标不代表已经具备 Raspberry Pi 5 板级支持。
@@ -40,11 +41,11 @@ BCM2712 内设备和经 PCIe 连接的 RP1 分开适配。先建立独立调试 
 | --- | --- | --- |
 | 启动/BSP | 链接脚本、栈、BSS、异常级别、其他核心处理、轮询 UART | 更多板级外设、启动恢复工具 |
 | 微内核 | 既有 IRQ/MMU 基础；后续线程/地址空间、capability、IPC/通知、预算和 IRQ 投递 | 单核基线后必需交付 SMP；跨核调度/总预算、同步/回收与缓存/ASID 分项验收 |
-| EL0 系统服务 | root/进程管理、受控装载、普通驱动、文件与资源服务 | 文档/作业/GUI、完整兼容环境、shell/终端、动态装载、网络及桌面框架后端；按故障边界拆域并验证恢复 |
-| EL0 标准库/SDK | 用户态 target、CRT、平台适配与可复现 sysroot | Rust `std`、libc/libm、C++ 标准库/ABI runtime；完整 POSIX/GNU、Linux ABI 配套库、网络/TLS 与原生/桌面应用 SDK |
+| EL0 系统服务 | root/进程管理、受控装载、普通驱动、文件与资源服务 | 文档/作业、显示与输入设备服务、共享缓冲协议（IF-19）、完整兼容环境、shell/终端、动态装载与网络；按故障边界拆域并验证恢复 |
+| EL0 标准库/SDK | 用户态 target、CRT、平台适配与可复现 sysroot | Rust `std`、libc/libm、C++ 标准库/ABI runtime；完整 POSIX/GNU、Linux ABI 配套库、网络/TLS 与原生应用的平台 SDK（krepi）；桌面应用的框架 SDK 由 kosmo 交付 |
 | CAS | 有理数、解析、语义表达式、有理系数单变量多项式、展开和求导 | 大整数深化、因式分解、求解、积分等 |
-| UI | 文本输入、光标、结果、历史、取消/错误反馈 | 二维公式编辑、根号/分式/上下标、绘图 |
-| 集成入口 | 应用登记、生命周期、输入分发、文档/作业协议与平台适配 | 版本化服务、资源配额、更新/恢复、多应用集成 |
+| 显示服务器、GUI 框架与桌面环境（kosmo） | 主机上的框架核心、布局、文字与软件渲染；框架上的一行计算器（文本输入、光标、结果、历史、取消/错误反馈）；显示协议 v0（暂定）、无头与嵌套的显示服务器骨架、客户端库与桌面环境策略核心 | 设备上的显示服务器与外壳、二维公式编辑与排版、视图族与第一方应用、系统界面、框架 SDK 与 Linux 桌面程序的显示兼容；版本见 [kosmo 目标全集](../../plans/kosmo-target-scope.md) |
+| 集成入口 | 应用登记、生命周期、文档/作业协议与平台适配；kosmo 定义的设备端口与传输端口在设备上的实现（输入分发在 kosmo 显示服务器） | 版本化服务、资源配额、更新/恢复、多应用集成 |
 | 扩展运行时 | 定义绘图、Python、证明/编译的统一接入要求 | 独立组件移植和准入验收，不由内核直接实现语言 |
 
 算法模块先作为 CAS 仓库内部模块。界面的可编辑结构与 CAS 的语义结构分开，允许 `1/□` 等未完成输入，避免化简改变正在编辑的结构和光标。

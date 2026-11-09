@@ -1,69 +1,135 @@
 # kosmo 0.1 阶段：当前状态
 
 - 更新时间：2026-11-09（America/Los_Angeles）。
-- 范围、依赖、完成判据与 [推进队列](../../plans/kosmo-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kosmo-0.1.md)；项目总则、护栏子集与评审分级见 [kosmo 交付计划](../../plans/kosmo.md)；0.1 之后的范围见 [目标全集](../../plans/kosmo-target-scope.md)。
-- 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。kosmo 至多开 1 条线，kalyx 至多 2 条、krepi 至少 1 条不变（见推进队列）。
+- 范围、依赖、完成判据、版本检查点与 [推进队列](../../plans/kosmo-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kosmo-0.1.md)；项目总则、护栏子集与评审分级见 [kosmo 交付计划](../../plans/kosmo.md)；0.2–1.0 的版本与子功能见 [目标全集](../../plans/kosmo-target-scope.md)。
+- 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写队列位次、判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
 
-负责人于 2026-11-08 决定在现有公开仓库 `casxi-lab/kosmo` 中为 kosmo 立项（[ADR-0030](../../docs/decisions/0030-kosmo-project.md)，过程见 [立项记录](../history/kosmo/2026-11-08-founding.md)）：kosmo 开第四条工作线；0.1 只在主机上，交付一行输入、精确结果显示、Scratchpad、带版本的主机作业层与只用 `std` 的行模式终端前端，跑通 R04 例 1 的主机部分，并会签 IF-03 约定、登记 IF-12 需求；阶段门是托管 CI 通过与可锁定的标签 `v0.1.0`（ADR-0030 不预先授权，阶段门第 1–6 项满足之后由负责人授权）。kosmo 的 `main` 为 `deecfee`，还没有程序代码；依赖的 kalyx 为 crates.io 上的 `kalyx 0.1.0`（标签 `v0.1.0` → `f9ca441`）。0.1 的任务都未开工。显示栈提案（[立场清单](../../docs/proposals/kosmo-display-stack.md)）以只记录负责人决定的计划变更在 kosmo 的新 ADR（重新实例化 0.1，尚未入库）之前合入（[记录](../history/kosmo/2026-11-09-display-stack-proposal.md)）。
+负责人于 2026-11-08 决定在现有公开仓库 `casxi-lab/kosmo` 中为 kosmo 立项（[ADR-0030](../../docs/decisions/0030-kosmo-project.md)，过程见 [立项记录](../history/kosmo/2026-11-08-founding.md)）。2026-11-09 负责人回答长期规划的研究与设计问题之后，kosmo 的定位、版本结构与 0.1 的重新实例化由 [ADR-0033](../../docs/decisions/0033-kosmo-long-term-plan.md) 记录（过程见 [长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md)）：kosmo 是 krepi 的桌面环境与桌面应用 GUI 开发框架，承接显示协议与显示服务器、GUI 框架与 SDK、桌面环境与系统界面；版本为 0.1–0.8 与 1.0。显示栈提案（[立场清单](../../docs/proposals/kosmo-display-stack.md)）已以只记录负责人决定的计划变更在 ADR-0033 之前合入（[记录](../history/kosmo/2026-11-09-display-stack-proposal.md)）。
+
+0.1 仍只在主机上。检查点 `v0.1.0-dev.1` 交付框架上的一行计算器与只用 `std` 的行模式终端（一行输入、精确显示、带版本的主机作业层、Scratchpad、R04 例 1 的主机部分），会签 IF-03 约定，以固定提交登记 IF-12 v1；`v0.1.0`（阶段门）交付显示协议 v0（暂定）、可信核心纯核心、无头与嵌套的显示服务器骨架、客户端库与桌面环境策略核心，并以固定提交登记协议 v0、设备端口的 kosmo 一侧假设与对 krepi 的需求 v1。规模：10 个里程碑、36 个任务（S 9、M 27），实例化预算 77 个 PR，止损线 115，链深 10；立项的 12 个编号全部沿用（保留 1、改写 11），新增 24 个，取消 0 个。kosmo 的 `main` 仍为 `deecfee`，还没有程序代码；依赖的 kalyx 为 crates.io 上的 `kalyx 0.1.0`（标签 `v0.1.0` → `f9ca441`）。0.1 的任务都未开工。
 
 ## 里程碑
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.1/F00 | PLANNED | NOT RUN | 基座与设计规则；2 个任务 |
+| kosmo/0.1/F00 | PLANNED | NOT RUN | 基座与设计决策：仓库规则、布局与供应链检查；编辑结构、版本、作业层与事件记录；框架；显示栈（v0 暂定）；5 个任务（T03 属 `v0.1.0`，其余属 dev.1） |
 | kosmo/0.1/F01 | PLANNED | NOT RUN | 一行输入与公式转换；2 个任务 |
 | kosmo/0.1/F02 | PLANNED | NOT RUN | 精确显示与主机作业层；2 个任务 |
-| kosmo/0.1/F03 | PLANNED | NOT RUN | Scratchpad、R04 例 1 的主机部分与终端前端；3 个任务 |
-| kosmo/0.1/F04 | PLANNED | NOT RUN | 跨项目接口：IF-03 约定与 IF-12 需求；2 个任务 |
+| kosmo/0.1/F03 | PLANNED | NOT RUN | Scratchpad、R04 例 1 的主机部分与行模式终端；3 个任务 |
+| kosmo/0.1/F04 | PLANNED | NOT RUN | 跨项目接口：IF-03 约定、IF-12 v1、显示栈与 GUI 需求提案、协议 v0 与设备端口 v0 的登记、对 krepi 的显示与设备需求 v1；5 个任务（T03、T04 属 `v0.1.0`） |
 | kosmo/0.1/F05 | PLANNED | NOT RUN | 0.1 收尾；1 个任务 |
+| kosmo/0.1/F06 | PLANNED | NOT RUN | 框架核心：共享类型、运行时、渲染、文字、布局、平台接口与无头后端、无障碍、基础与数学控件；7 个任务 |
+| kosmo/0.1/F07 | PLANNED | NOT RUN | 第一个消费者：框架上的一行计算器，先经无头后端，再作为显示服务器的第一个客户端；2 个任务（T01 属 `v0.1.0`） |
+| kosmo/0.1/F08 | PLANNED | NOT RUN | 显示协议 v0（暂定）、可信核心纯核心、无头与嵌套的服务器骨架、客户端库；6 个任务 |
+| kosmo/0.1/F09 | PLANNED | NOT RUN | 桌面环境策略核心：外壳骨架、窗口策略、切换与停止入口的模型、状态区与通知；3 个任务 |
 
 ## 任务
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.1/F00/T00 | PLANNED | NOT RUN | 队列第 1 位；含 krepi [发现登记](krepi-0.1.md#发现登记) KD-27 的 kosmo 一半（D5） |
-| kosmo/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 2 位；决策任务；D4 写定无头前端与行模式终端前端（OD-U01 已定） |
-| kosmo/0.1/F01/T00 | PLANNED | NOT RUN | 队列第 4 位 |
-| kosmo/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 5 位 |
-| kosmo/0.1/F02/T00 | PLANNED | NOT RUN | 队列第 6 位 |
-| kosmo/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 7 位 |
-| kosmo/0.1/F03/T00 | PLANNED | NOT RUN | 队列第 8 位 |
-| kosmo/0.1/F03/T01 | PLANNED | NOT RUN | 队列第 9 位 |
-| kosmo/0.1/F03/T02 | PLANNED | NOT RUN | 队列第 11 位；只用 `std` 的行模式终端前端（OD-U01 的决定） |
-| kosmo/0.1/F04/T00 | PLANNED | NOT RUN | 队列第 3 位；约定草案在负责人批准之前发 kalyx 会话会签，没有在线的 kalyx 会话时由负责人代审（D3，OD-U05） |
-| kosmo/0.1/F04/T01 | PLANNED | NOT RUN | 队列第 10 位 |
-| kosmo/0.1/F05/T00 | PLANNED | NOT RUN | 队列第 12 位；关闭后核对阶段门，经负责人授权打 `v0.1.0` |
+| kosmo/0.1/F00/T00 | PLANNED | NOT RUN | 队列第 3 位；dev.1；建议归本任务的发现：UD-02、UD-08–UD-11 |
+| kosmo/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 2 位；dev.1 |
+| kosmo/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 4 位；dev.1 |
+| kosmo/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位；`v0.1.0` |
+| kosmo/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 5 位；dev.1；含 krepi [发现登记](krepi-0.1.md#发现登记) KD-27 的 kosmo 一半（D5）；建议归本任务的发现：UD-12 |
+| kosmo/0.1/F01/T00 | PLANNED | NOT RUN | 队列第 7 位；dev.1 |
+| kosmo/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 10 位；dev.1；建议归本任务的发现：UD-19 |
+| kosmo/0.1/F02/T00 | PLANNED | NOT RUN | 队列第 11 位；dev.1 |
+| kosmo/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 12 位；dev.1 |
+| kosmo/0.1/F03/T00 | PLANNED | NOT RUN | 队列第 13 位；dev.1 |
+| kosmo/0.1/F03/T01 | PLANNED | NOT RUN | 队列第 16 位；dev.1 |
+| kosmo/0.1/F03/T02 | PLANNED | NOT RUN | 队列第 14 位；dev.1 |
+| kosmo/0.1/F04/T00 | PLANNED | NOT RUN | 队列第 6 位；dev.1；建议归本任务的发现：UD-04、UD-18 |
+| kosmo/0.1/F04/T01 | PLANNED | NOT RUN | 队列第 15 位；dev.1；建议归本任务的发现：UD-13 |
+| kosmo/0.1/F04/T02 | PLANNED | NOT RUN | 队列第 1 位；dev.1；建议归本任务的发现：UD-07 |
+| kosmo/0.1/F04/T03 | PLANNED | NOT RUN | 队列第 35 位；`v0.1.0` |
+| kosmo/0.1/F04/T04 | PLANNED | NOT RUN | 队列第 9 位；`v0.1.0`；建议归本任务的发现：UD-03、UD-05、UD-30–UD-32 |
+| kosmo/0.1/F05/T00 | PLANNED | NOT RUN | 队列第 36 位；`v0.1.0` |
+| kosmo/0.1/F06/T00 | PLANNED | NOT RUN | 队列第 17 位；dev.1 |
+| kosmo/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 18 位；dev.1 |
+| kosmo/0.1/F06/T02 | PLANNED | NOT RUN | 队列第 20 位；dev.1 |
+| kosmo/0.1/F06/T03 | PLANNED | NOT RUN | 队列第 21 位；dev.1 |
+| kosmo/0.1/F06/T04 | PLANNED | NOT RUN | 队列第 19 位；dev.1 |
+| kosmo/0.1/F06/T05 | PLANNED | NOT RUN | 队列第 22 位；dev.1 |
+| kosmo/0.1/F06/T06 | PLANNED | NOT RUN | 队列第 23 位；dev.1 |
+| kosmo/0.1/F07/T00 | PLANNED | NOT RUN | 队列第 24 位；dev.1 |
+| kosmo/0.1/F07/T01 | PLANNED | NOT RUN | 队列第 31 位；`v0.1.0` |
+| kosmo/0.1/F08/T00 | PLANNED | NOT RUN | 队列第 27 位；`v0.1.0` |
+| kosmo/0.1/F08/T01 | PLANNED | NOT RUN | 队列第 25 位；`v0.1.0` |
+| kosmo/0.1/F08/T02 | PLANNED | NOT RUN | 队列第 26 位；`v0.1.0` |
+| kosmo/0.1/F08/T03 | PLANNED | NOT RUN | 队列第 28 位；`v0.1.0` |
+| kosmo/0.1/F08/T04 | PLANNED | NOT RUN | 队列第 29 位；`v0.1.0` |
+| kosmo/0.1/F08/T05 | PLANNED | NOT RUN | 队列第 30 位；`v0.1.0` |
+| kosmo/0.1/F09/T00 | PLANNED | NOT RUN | 队列第 32 位；`v0.1.0` |
+| kosmo/0.1/F09/T01 | PLANNED | NOT RUN | 队列第 33 位；`v0.1.0` |
+| kosmo/0.1/F09/T02 | PLANNED | NOT RUN | 队列第 34 位；`v0.1.0` |
 
 ## 版本检查点
 
-0.1 只有一个检查点，即阶段门 `v0.1.0`，条件见 [0.1 阶段计划](../../plans/kosmo-0.1.md#阶段门)；各任务的进度只看上文的状态行。阶段门满足并打标签后，标签列写标签与它指向的提交，收据列链接 casxi-build 的检查点记录。
+0.1 设两个检查点：`v0.1.0-dev.1`（22 个任务，队列第 1–7、10–24 位）与 `v0.1.0`（14 个任务，第 8、9、25–36 位，即阶段门）。任务集、检查点门与标签规则见 [0.1 阶段计划](../../plans/kosmo-0.1.md#版本检查点)；各任务的进度只看上文的状态行。每个标签在其门满足之后由负责人逐个授权（TS-11），ADR-0030 与 ADR-0033 都不预先授权。门满足并打标签后，标签列写标签与它指向的提交，收据列链接 casxi-build 的检查点记录（不超过 8 KB，以单独的记录 PR 合入）。
 
 | 版本（标签） | 标签 | 收据 |
 | --- | --- | --- |
+| `v0.1.0-dev.1` | 未打 | — |
 | `v0.1.0` | 未打 | — |
 
 ## 下一步
 
-按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kosmo 至多开 1 条线。各项开工前先写开工记录。
+按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。P0（本次计划变更）不是任务，不占活动位。各项开工前先写开工记录。
 
-1. `kosmo/0.1/F00/T00`（活动，未开工）：首批建议 D2–D4，即根包、依赖 kalyx 0.1.0 与检查扩展；预算 M，≤3 PR，用 0 个。
-2. `kosmo/0.1/F00/T01`（活动，未开工）：决策任务，由同一条线在 `kosmo/0.1/F00/T00` 的批次之间另持有；开工记录冻结候选表的各项，首批为附候选表的负责人 ADR（D1–D4），D4 写定无头前端与行模式终端前端；预算 M，≤2 PR，用 0 个。
-3. `kosmo/0.1/F04/T00`（第 3 位，依赖 `kosmo/0.1/F00/T01` 未完成，不在活动位）：IF-03 约定，草案发 kalyx 会话会签，没有在线的 kalyx 会话时由负责人代审；预算 M，≤2 PR，用 0 个。
+1. `kosmo/0.1/F04/T02`（活动，未开工）：唯一一批 D1–D4；预算 S，1 批（只改 casxi-build），用 0。
+2. `kosmo/0.1/F00/T01`（活动，未开工）：首批建议 D1–D5（附候选表的 ADR 草案），D6 在负责人批准之后；预算 M，≤2 PR，用 0。
+3. `kosmo/0.1/F00/T00`（活动，未开工）：首批建议 D2–D4；预算 M，≤3 PR，用 0。
+4. `kosmo/0.1/F00/T02`（第 4 位，可执行，不在活动位）：首批建议 D1、D2、D4、D5（ADR 草案），D3 的命令与接线开工时先交负责人确认；预算 M，≤2 PR，用 0。
+
+活动位与另持有任务的走法见推进队列的“走法”一条。
 
 ## 待负责人决定
 
-下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。每项附推荐默认值与受影响的判据（[精简规则](../../plans/kosmo.md#精简规则)）；决定记入 ADR 或计划变更后，从本表删除该行并在历史记录中注明。编号从 OD-U01 起。OD-U02（`krepi/0.1/F01/T04` 是否前移）登记时即由负责人决定：前移，属于负责人 2026-11-08 选定的硬件线方案 B，位置在 dev.1 的 `krepi/0.1/V00/T06`、`krepi/0.1/V00/T07`、`krepi/0.1/V00/T05` 之后；不进本表。它已由 [ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md) 随附的 krepi 计划变更执行：`krepi/0.1/F01/T04` 在 krepi 推进队列中紧接 `krepi/0.1/V00/T05`（[计划变更](../../plans/krepi-id-migration.md#随硬件线启动的计划变更2026-11-08)）。OD-U01、OD-U04、OD-U05 由负责人 2026-11-08 审阅 ADR-0030 草案时决定（ADR-0030 决定 5，见 [立项记录](../history/kosmo/2026-11-08-founding.md)），已从本表删除：OD-U01 取 (b)，0.1 另加只用 `std` 的行模式终端前端 `kosmo/0.1/F03/T02`，GUI 工具包仍在 `krepi/0.1/F01/T04` 的 ADR 之后以 ≤3 个候选的决策任务决定；OD-U04 不预先授权 `v0.1.0`，阶段门第 1–6 项满足之后由负责人授权；OD-U05：本机没有在线的 kalyx 会话会签 IF-03 时由负责人代审，答复写入历史记录。表中只余按设计推迟的 OD-U03。
+下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。每项附推荐默认值与受影响的判据（[精简规则](../../plans/kosmo.md#精简规则)）；决定记入 ADR 或计划变更后，从本表删除该行并在历史记录中注明。编号从 OD-U01 起。OD-U01、OD-U02、OD-U04、OD-U05 在登记时或负责人审阅 ADR-0030 草案时即已决定，见 [立项记录](../history/kosmo/2026-11-08-founding.md)。OD-U03（kosmo 0.2 起的版本划分）由负责人 2026-11-09 决定：结构甲的 9 个版本（0.1–0.8 与 1.0，0.6、0.7 次序浮动），记入 [ADR-0033](../../docs/decisions/0033-kosmo-long-term-plan.md)，已从本表删除（[长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md)）。下表四项是长期规划的研究中交负责人、至今仍未定的事项；kosmo 与 kamp、kyklo 的交互分界 ADR 已是 kalyx 0.7 实例化的前提，kosmo 在其中的立场已定，不另登记。
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-U03 | kosmo 0.2 起的版本划分 | 目标全集各条目的版本；kosmo 交付计划“版本”一节 | 推荐在 0.1 阶段门满足之后、与 krepi 0.2 的实例化一起定；在此之前目标全集只写前提与承接时点 |
+| OD-U06 | 界面语言的范围：只用英文到 1.0，或自首个设备版本起加简体中文（决定字体体积与是否要中文输入法） | 目标全集 0.4 的 W09（界面语言部分）与 0.4 的前提；`kosmo/0.1/F06/T02` 的两款字体 | 负责人 2026-11-09 接受的推荐默认（B59）：在首个设备版本（0.4）实例化之前另定；研究建议在设备内存预算有实测之后定，没有推荐语言本身。决定前不带中日韩字体，本地化与字体覆盖检查的机制照做（`kosmo/0.1/F06/T02`、目标全集 0.2 的 W09） |
+| OD-U07 | 数据应用（数据表与统计）与金融界面的归属：kosmo 仓库内的数据应用，或另立组件 | 目标全集的 U09、U10 与 0.8 的 U21（都写“归属待定”），以及它们所在版本的前提 | 负责人 2026-11-09 接受的推荐默认（B69）：现在不定，在 kalyx 0.6 实例化或与 krepi 0.5 配对的 kosmo 版本（0.8）实例化之前定；届时若归 kosmo，金融并入数据应用或计算器，统计图由数据应用用坐标平面画，函数与拟合曲线由 kamp 画。0.1 不受影响 |
+| OD-U08 | 打印（CAP-17“截图、打印或报告导出”中的打印）归 kosmo 还是电脑端组件 | 目标全集的覆盖核对（CAP-17 一行）；0.8 的 Y12、H13 与 S12 的导出部分 | 研究与设计都没有覆盖；评审后补的推荐默认（尚未交负责人）：设备端只交 CAP-17 中截屏的采集与导出（目标全集 0.8 的 Y12 与 S12 的导出部分），打印归电脑端组件，在 0.8 实例化之前复核。决定前打印不进任何版本。0.1 不受影响 |
+| OD-U09 | 检查脚本是否校验目标全集代码的引用（拆分或改名代码时，非历史文件中写作“目标全集 0.x 的代码”的引用现在要人工核对） | `scripts/check-docs.py`；不涉及 kosmo 的任务 | 候选：(a) 校验被引用的代码在目标全集的代码表中，且所写版本是它的落点之一（次序浮动的两版只写代码，不校验版本）；(b) 只校验代码存在；(c) 不加，人工核对。研究没有推荐；本次推荐 (a)：版本落点在各版实例化时会变，(a) 能同时查出过时的版本。决定前，拆分或改名代码的变更人工核对非历史引用 |
 
 ## 发现登记
 
-执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。编号从 UD-01 起。下表三项是立项时发现的。
+执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。编号从 UD-01 起。UD-01–UD-03 是立项时发现的；UD-04–UD-32 是长期规划的研究中发现、处置为登记的条目（2026-11-09），其余发现随本次计划变更改正或交负责人，见 [长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md#研究发现的处置)。
 
 | 编号 | 日期 | 发现 | 建议归属 |
 | --- | --- | --- | --- |
-| UD-01 | 2026-11-08 | 路线图复核 4.9 第 1、2 项原定随 ADR-0028 的 PR 审阅：kalyx 0.2 计划 F00 的“关闭的需求”加“部分关闭 IF-03：P0 的输出与显示规则”，kalyx 目标全集“决定与边界”写一句 IF-03 的 CAS 侧落点（BC-PARSE 0.1、P0 0.2、A0 的 `approx` 0.3、P1 与 P2 0.7；编辑结构、光标与未完成输入归 kosmo）。ADR-0028 合入时这两处都没有写；第 3 项（接口清单 IF-03 的参与方为 ui / cas）已在 main 上。 | kalyx 会话以 kalyx 的计划变更补写（kalyx 的文字，负责人批准），不晚于 `kosmo/0.1/F04/T00` 送会签；kosmo 的任务不改 kalyx 的计划 |
-| UD-02 | 2026-11-08 | kosmo `docs/scope.md`@`deecfee` 的能力表没有设备管理一行（CAP-18：文件组织、容量、电量与充电、背光与自动休眠），路线图复核 6.1 要求立项时写进 kosmo 的范围；CAP-19 已有 Usage restrictions 一行。 | 下一个改动 kosmo `docs/scope.md` 的任务开工时纳入（只加一行 `planned`，不实现）或拒绝；范围的落点已在目标全集「设备管理界面」 |
-| UD-03 | 2026-11-08 | kosmo 经 crates.io 锁 `kalyx 0.1.0`，krepi 以 submodule 锁 kalyx 的标签提交，R04 的 CAS 不早于 `v0.3.0`（路线图 R04 一行）。krepi 集成 kosmo 时，kosmo 的注册表依赖与 krepi 锁定的 kalyx 若不是同一版本，镜像里就有两份 kalyx；[submodule 规则](../../docs/governance/submodules.md) 只写了 Cargo Git 引用，没有写注册表依赖。 | 目标全集「设备平台适配」与「kalyx 升级与文法扩展」实例化时、与 krepi 0.2「R04 交互闭环」的实例化一起定（负责人） |
+| UD-01 | 2026-11-08 | 路线图复核 4.9 第 1、2 项原定随 ADR-0028 的 PR 审阅：kalyx 0.2 计划 F00 的“关闭的需求”加“部分关闭 IF-03：P0 的输出与显示规则”，kalyx 目标全集“决定与边界”写一句 IF-03 的 CAS 侧落点（BC-PARSE 0.1、P0 0.2、A0 的 `approx` 0.3、P1 与 P2 0.7；编辑结构、光标与未完成输入归 kosmo）。ADR-0028 合入时这两处都没有写；第 3 项（接口清单 IF-03 的参与方为 ui / cas）已在 main 上。 | 已处置：kalyx 会话的计划变更经负责人 2026-11-08 同意，由 casxi-build PR #254 落地（[记录](../history/kalyx/2026-11-08-if-03-plan-change.md)）；`kosmo/0.1/F04/T00` D5 按事实改字 |
+| UD-02 | 2026-11-08 | kosmo `docs/scope.md`@`deecfee` 的能力表没有设备管理一行（CAP-18：文件组织、容量、电量与充电、背光与自动休眠），路线图复核 6.1 要求立项时写进 kosmo 的范围；CAP-19 已有 Usage restrictions 一行。 | `kosmo/0.1/F00/T00`：D1 把能力表按新定位改写，含设备管理一行（`planned`，不实现）；范围的落点是目标全集 0.5 的 H09 |
+| UD-03 | 2026-11-08 | kosmo 经 crates.io 锁 `kalyx 0.1.0`，krepi 以 submodule 锁 kalyx 的标签提交，R04 的 CAS 不早于 `v0.3.0`（路线图 R04 一行）。krepi 集成 kosmo 时，kosmo 的注册表依赖与 krepi 锁定的 kalyx 若不是同一版本，镜像里就有两份 kalyx；[submodule 规则](../../docs/governance/submodules.md) 只写了 Cargo Git 引用，没有写注册表依赖。 | 并入依赖集对齐（ADR-0033，设计定，随本 ADR 审阅）：krepi 的集成入口构建 kosmo 的 crate 时，外部包版本与 kosmo 所锁标签上的 `Cargo.lock` 一致，kalyx 是其中一项；`kosmo/0.1/F04/T04` D1 写进对 krepi 的需求 v1，目标全集 0.4 的前提核对；krepi 一侧随 krepi 0.2「R04 交互闭环」的实例化由负责人定 |
+| UD-04 | 2026-11-09 | kalyx 目标全集的文法扩展清单（0.7 加 L2 的单位字面量、O2、O3、P2 的语法与数字字面量）没有矩阵与向量的线性写法；kosmo 的矩阵输入在 kalyx 的结构化输入之前转换不出去 | `kosmo/0.1/F04/T00` D3 随 IF-03 草案向 kalyx 询问（答复不作判据），给 `kalyx/0.2/F00/T01` 的非判据意见随 P0 送审发出；kalyx 的文字由 kalyx 的计划变更处理；答复之前矩阵输入只做编辑模型（目标全集 0.3 的 E10） |
+| UD-05 | 2026-11-09 | krepi 目标全集的 Linux 兼容（0.4「原生 POSIX/GNU」、0.5「Linux 兼容」）没有写 AF_UNIX、描述符传递、memfd 与文件封存，也没有与显示有关的授权命名空间路径（`$XDG_RUNTIME_DIR`、X11 套接字、字体与 fontconfig）；原生层不提供 epoll。kosmo 的 Wayland 兼容服务与 X11 桥（目标全集 0.8 的 J07、J08）以这些为前提 | 兼容所需的 krepi 0.5 内容由 P0 登记为 krepi 目标全集“0.2 前复核的已定输入”，`kosmo/0.1/F04/T04` D1 写进对 krepi 的需求 v1；条目的改写与 AF_UNIX、描述符传递是否进 0.4 的冻结清单交 krepi 会话，在 krepi 0.4、0.5 实例化时处理 |
+| UD-06 | 2026-11-09 | krepi 0.3「EL0 可信基可执行规格」的对象清单（root 的服务清单校验与初始授权等）没有会话策略与受限模式的检查点组件；CAP-19 的可信链中只有 kosmo 呈现的一端（目标全集 0.5 的 Z07、H10）做到 A2 | krepi 会话：krepi 0.2 前复核或 0.3 实例化的输入，root 的服务清单对两项设备服务的授予（持有者按 PR #263 的已定输入）一并写明；kosmo 不改 krepi 的条目 |
+| UD-07 | 2026-11-09 | kyma 的屏幕比较没有触摸项，键盘比较没有代码编辑与终端所需的文本输入判据；按键重复由 kosmo 服务器产生、保留停止键的位置由输入设备服务配置，键盘固件的选型与此相关 | `kosmo/0.1/F04/T02` D3 的评审意见（键盘固件关闭按键重复、保留停止键的位置、带触摸的候选记下触摸参数），交 `kyma/0.1/F00/T00`、`kyma/0.1/F00/T01`，不作 kyma 的判据；1.0 只用按键，原生应用的触摸在目标全集 1.0 之后的 K10 |
+| UD-08 | 2026-11-09 | kosmo `docs/scope.md` 与 `README.md`@`deecfee` 与新定位不符：没有显示协议与服务器、框架与 SDK、桌面环境与 Linux 程序兼容的能力行；`kosmo:docs/scope.md:53`「kosmo draws into surfaces that the display service owns and composes」与显示服务器归 kosmo 相反；Keyboard and display 一行把去抖、背光等驱动层事项写成 kosmo 提供；计算器、图形、Notes 都写成 kosmo 本身的能力；首个集成目标仍写三个完整的端到端例子，而 R04 例 2 已移出 R04、例 3 只验机制 | `kosmo/0.1/F00/T00` D1（能力表按新定位改写，与 UD-02 一并）；README 的产品描述与相关仓库由同一任务纳入或拒绝；只写技术内容，不写计划编号与私有仓库名 |
+| UD-09 | 2026-11-09 | kosmo `CONTRIBUTING.md`@`deecfee` 把连接真实 CAS 与 kosmo 的联合测试归 krepi（`kosmo:CONTRIBUTING.md:114`「on krepi, and the joint tests that connect the real CAS and kosmo belong to」），而 0.1 的主机集成测试正是连 crates.io 上真实 kalyx 的测试 | `kosmo/0.1/F00/T00` D1：主机上与锁定的 kalyx 一起跑的集成测试属于 kosmo，连 krepi 服务或设备的联合测试属于 krepi；仓库地图的同一句随 P0 改写 |
+| UD-10 | 2026-11-09 | kosmo `CONTRIBUTING.md`@`deecfee` 要求实现能力的同一变更改范围页的状态（`kosmo:CONTRIBUTING.md:89`「interface, examples, limitations and tests, and the same change links that」），立项的 0.1 却留到收尾任务统一改 | `kosmo/0.1/F00/T00` D1 写进规则：交付 feature 文档的任务在同一 PR 把 `docs/scope.md` 的对应行改为 `partial` 并链接，收尾任务只核对 |
+| UD-11 | 2026-11-09 | kosmo `CONTRIBUTING.md`@`deecfee` 没有数学式的写法规则，而 `CONTRIBUTING.md:26`「本仓库和各实现仓库的 Markdown 文档用 LaTeX 书写数学式」 | `kosmo/0.1/F00/T00` D1：CONTRIBUTING 写进数学式的 LaTeX 写法 |
+| UD-12 | 2026-11-09 | ADR-0029 的复核条件 `docs/decisions/0029-kamp-krino-kyklo-repositories.md:48`「kosmo 与 kalyx 修复 KD-27 时，复核 kosmo、kalyx、kamp、krino、kyklo 的 xtask 是否重新对齐」没有进入 0.1 的判据；KD-27 的 kosmo 一半在 `kosmo/0.1/F00/T04` D5 | `kosmo/0.1/F00/T04` 开工时纳入（复核结果写入历史记录）或拒绝 |
+| UD-13 | 2026-11-09 | IF-12 需求的“以后”清单漏了复数、几何对象与证明对象；精确结果登记为 kalyx 显示文本只是过渡（kalyx 0.3 的 P3 是类型化值的编码入口）；几何对象、表格列等值种类在 kosmo 之外没有提出方 | `kosmo/0.1/F04/T01` D2 的“以后”各行；kalyx 0.3 之后的更新在目标全集 0.3 的 N17 |
+| UD-14 | 2026-11-09 | kalyx 只对 0.2 写明发布到 crates.io（`plans/kalyx-0.2.md:46`「之后同 0.1 建 GitHub release 并发布到 crates.io」），0.3 起是否每版发布没有写；kosmo 只经 crates.io 取用 kalyx | 请 kalyx 会话考虑以 kalyx 的计划变更写明每个标签都发布到 crates.io（B24 的请求，负责人 2026-11-09 接受的推荐默认；是否写明、怎样写由 kalyx 一侧定），请求随给 kalyx 的送审提示词发出（[长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md#送审)）；kosmo 一侧写在目标全集 0.3 的前提，届时未发布的按 TS-07 第 8 项交负责人，不改依赖政策 |
+| UD-15 | 2026-11-09 | krepi 0.2「R04 交互闭环」的 CAS 前提仍写“CAS 为 kalyx 的固定提交（OD-K06 已由 ADR-0024 结案）”，已定输入是标签提交、不早于 `v0.3.0` | krepi 会话：krepi 0.2 前复核时按“0.2 前复核的已定输入”改写；kosmo 不改 krepi 的条目 |
+| UD-16 | 2026-11-09 | 低电保存关机与关机准备没有 kosmo 一侧的接口：`krepi/0.1/F01/T05` D2 要写文档保存边界，IF-07 的参与方不含 ui；自动休眠的“用户活动”信号由输入设备服务直接报告还是经 kosmo 服务器，也没有写 | `krepi/0.1/F01/T05` 开工时把外壳与服务器的需求作为输入，不改其判据；用户活动信号的路径未定、由 krepi 定，`kosmo/0.1/F04/T02` D1 的立场清单把它列为未定项；kosmo 一侧在目标全集 0.5 的 H11 与 S10 |
+| UD-17 | 2026-11-09 | krepi 0.2「R04 交互闭环」的主机 OS 后端何时到没有定，kosmo 主机作业桩的替换时点随之不定 | krepi 会话：krepi 0.2 实例化时定；kosmo 的作业层按 `kosmo/0.1/F00/T01` D3 写成换后端时不改，kosmo 一侧在目标全集 0.4 的 W14 |
+| UD-18 | 2026-11-09 | kalyx 目标全集写请求的 `settings` 与 `settings_version` 在 0.2–0.6 以显式字段使用、0.7 由 O8 正式启用，位数与记数法由 0.7 的 P1 生成；kosmo 的显示设置要知道 0.2–0.6 中哪些设置字段有效，研究的读法不一 | `kosmo/0.1/F04/T00` 送会签时一并向 kalyx 确认（不作判据）；未确认的，由目标全集 0.3 的 Y08 的承接任务开工时确认 |
+| UD-19 | 2026-11-09 | `kosmo/0.1/F01/T01` D4 要读 kalyx 0.1.0 包内的 `vectors/r02.tsv`；按 kalyx `f9ca441` 的 `Cargo.toml`，`vectors/` 不在 exclude 之列，但 crates.io 上的包内是否有该文件、kosmo 的测试怎样取到它，没有核实 | `kosmo/0.1/F01/T01` 开工时核实，在“经 `cargo metadata` 定位包内文件”与“带出处的副本入库”之间选定，写入开工记录 |
+| UD-20 | 2026-11-09 | 诊断位置的单位不一：kosmo 用 UTF-8 字节的半开区间（`kosmo:docs/scope.md:68`「version and a half-open range of UTF-8 bytes; the math editor uses stable node」），LSP 与 Lean 对外用 UTF-16，换算由谁做没有定 | kosmo 与 krino 的接口约定（krino 立项时），推荐由 krino 给 UTF-8 字节区间；kosmo 一侧在目标全集的 C08、C12 |
+| UD-21 | 2026-11-09 | kalyx 0.7 的 Q1 分块流式产出只在库层（`plans/kalyx-target-scope.md:257`「只在库层，1.0 由 O7 提升为跨进程作业」），0.7 到 1.0 之间设备上分块的绘图数据由谁包装没有写 | kamp 与 kalyx 的分界约定（kalyx 0.7 实例化之前的分界 ADR），推荐由 kamp 的绘图 worker 包装；kosmo 一侧在目标全集的 U02 |
+| UD-22 | 2026-11-09 | Python 值与文档值的映射在 kalyx 1.0 才有语义规则（P5），绑定实现与引擎在 1.0 之后（仓库地图），早期只能是窄子集；文档中 Python 输出的保存范围也没写 | 目标全集 U11 所在版本的设计：早期导入导出的类型子集，推荐默认只存摘要与终态 |
+| UD-23 | 2026-11-09 | 应用平台设计写跨文档复用走显式库导入，krepi 目标全集中没有跨文档库的落点；kosmo 的库引用（目标全集的 N13 的库引用部分）以它为前提 | krepi 会话：krepi 0.2 前复核的输入；kosmo 不改 krepi 的条目 |
+| UD-24 | 2026-11-09 | 架构文档中与 kosmo 无关的旧仓库名与归档计划的指针（例如接口清单落点列中的 system/M 编号）本次没有改 | 下一次整理 casxi-build 架构文档的维护变更 |
+| UD-25 | 2026-11-09 | krepi 的公开文字仍把显示与输入栈、GUI 栈与桌面框架写在 krepi：`krepi@73b8aaa:docs/domains/README.md:33`「GUI, display and input stacks, networking and TLS, CPython, Lean and Lake, desktop frameworks」，README 称 kosmo 为 user interface and graphical shell，EL0 服务清单写 display and input services；保护域图没有 GUI 外壳一项 | 已在 [krepi 发现登记](krepi-0.1.md#发现登记) 登记为 KD-72，建议归属 `krepi/0.1/F01/T04` D6 与下一个改动 krepi README 的任务；kosmo 的任务不改 krepi 的仓库 |
+| UD-26 | 2026-11-09 | kamp、kyklo、krino 的 README 与范围页把 kosmo 称为 user interface and shell，并以 krepi 的显示服务、GUI 桥接与渲染路径为前提（`kyklo:docs/scope.md:55`「to kosmo; focus, semantic commands and the clipboard belong to krepi.」） | 三仓有工作时由其首个改动 README 或范围页的任务纳入；公开文字不写私有仓库名与计划编号 |
+| UD-27 | 2026-11-09 | 设备上的时间来源（Pi 5 固件 RTC 断电后是否保时未核实，网络校时在 krepi 0.4）与状态区“时间未设定”的处理没有落点；krepi 0.2「线程化运行时、熵与挂钟」只写 EL0 挂钟服务 | krepi 会话：krepi 0.2「线程化运行时、熵与挂钟」实例化时；kosmo 一侧在目标全集 0.4 的 H06 |
+| UD-28 | 2026-11-09 | Pi 5 的 HVS 可能支持多个硬件平面（BCM2712 的平面能力未核实）；若 krepi 的显示驱动能把保留区做成独立平面，受限模式标示可以不依赖 kosmo 的合成 | `krepi/0.1/F01/T04` 的比较输入，不作判据；与已定分界不合时按 PR #263 第 4 条登记发现、交负责人复核；kosmo 一侧在目标全集 0.2 的 S15 |
+| UD-29 | 2026-11-09 | 依赖 llvmpipe 的 Linux 程序要可执行内存，而受限模式撤回可执行内存 capability（krepi 0.3「安全生命周期」）；CAP-19 的产品规格要写明受限模式下哪些程序可用 | krepi 会话：krepi 0.3「安全生命周期」实例化时写进受限模式规格；kosmo 一侧在目标全集 0.8 的 J07 |
+| UD-30 | 2026-11-09 | 受限模式标示所附的“策略摘要短码”由 krepi 给出，尚无设计 | `kosmo/0.1/F04/T04` D1 写进对 krepi 的需求 v1，krepi 0.3「安全生命周期」实例化时承接；kosmo 一侧在目标全集 0.5 的 S15、H10 与 W16 |
+| UD-31 | 2026-11-09 | krepi 的内存压力通知协议未定，而 kosmo 要接内存压力信号（目标全集 0.4 的 W17） | `kosmo/0.1/F04/T04` D1 写进对 krepi 的需求 v1，krepi 0.2「文档与 GUI 桥接」实例化时承接 |
+| UD-32 | 2026-11-09 | 停止键短按经 kosmo 服务器、保留键长按经 krepi 驱动直通 supervisor（PR #263 第 3 条）之后，“前台会话”在显示服务器与 supervisor 之间怎样登记没有设计 | `kosmo/0.1/F04/T04` D1 写进对 krepi 的需求 v1，krepi 0.2「文档与 GUI 桥接」实例化时承接；`krepi/0.1/F01/T04` 开工时可作比较输入，不作判据；kosmo 一侧在目标全集 0.4 的 K05 与 S14 |

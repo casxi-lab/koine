@@ -1,6 +1,6 @@
 # casxi-build
 
-Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计划、决策和经核对的证据引用。整机与总品牌为 casξ；操作系统 krepi、UI 与外壳 kosmo、CAS 库 kalyx、绘图 kamp、形式化工作台 krino、动态几何 kyklo、电气 kyma、结构 kyto 等产品名与仓库的对应见 [仓库地图](docs/governance/repositories.md#产品名)。实现与原始测试结果属于各组件仓库；父目录 `Calculator/` 不是 monorepo。
+Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计划、决策和经核对的证据引用。整机与总品牌为 casξ；操作系统 krepi、桌面环境与桌面应用 GUI 开发框架 kosmo、CAS 库 kalyx、绘图 kamp、形式化工作台 krino、动态几何 kyklo、电气 kyma、结构 kyto 等产品名与仓库的对应见 [仓库地图](docs/governance/repositories.md#产品名)。实现与原始测试结果属于各组件仓库；父目录 `Calculator/` 不是 monorepo。
 
 ## 从这里开始
 
