@@ -46,12 +46,12 @@
 | krepi/0.1/F01/T00 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0020；krepi PR #4 合并为 `2c8928a`（`docs/security.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t00-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t00-start.md) |
 | krepi/0.1/F01/T01 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0021，执行模型 (a) 在 `krepi/0.1/F03` 的实现行开工前生效；krepi PR #5 合并为 `a598edd`；见 [关闭记录](../history/krepi/2026-11-05-f01-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t01-start.md) |
 | krepi/0.1/F01/T02 | IN PROGRESS | NOT RUN | D1、D2 已勾选（两份提案已合入）；决策摘要登记为 OD-K21、OD-K22；在 D3 等负责人决定；KD-17、KD-19 已纳入（ADR PR 的随附改动）；涉及 OD-K04；见 [开工记录](../history/krepi/2026-11-08-f01-t02-start.md)、[批 1 记录](../history/krepi/2026-11-08-f01-t02-batch1.md)、[批 2 记录](../history/krepi/2026-11-09-f01-t02-batch2.md) |
-| krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 15 位；无依赖，因 `krepi/0.1/F02/T00` 暂停而在活动位，未开工；D2 的显示设备服务按负责人 2026-11-09 的已定输入（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)） |
+| krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 15 位；无依赖，不在活动位；D2 的显示设备服务按负责人 2026-11-09 的已定输入（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)） |
 | krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 25 位；无依赖，可执行；D1 只比较 krepi 一侧，分界与停止键按已定输入（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)）；D3 只写产品屏与键盘的接口假设，供 kyma 选型（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)）；kosmo 显示栈提案已合入（[提案](../../docs/proposals/kosmo-display-stack.md)） |
 | krepi/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 84 位；器件参数取自 kyma 的电源选型 ADR（`kyma/0.1/F00/T02`，ADR-0031） |
 | krepi/0.1/F01/T06 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0022；krepi PR #3 合并为 `032ccbd`（`docs/conventions/smp.md`、`provable-subset.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t06-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t06-start.md) |
 | krepi/0.1/F01/T07 | PLANNED | NOT RUN | 队列第 83 位 |
-| krepi/0.1/F02/T00 | BLOCKED | NOT RUN | D2 已勾选（批 1）；负责人 2026-11-09 暂停（TS-18），解除条件为负责人恢复；批 2 的提交 1–3 在本地 `boot/exceptions`@`47c55ee`，未推送；见 [开工记录](../history/krepi/2026-11-08-f02-t00-start.md#开工后的决定2026-11-09)、[批 1 记录](../history/krepi/2026-11-08-f02-t00-batch1.md) |
+| krepi/0.1/F02/T00 | IN PROGRESS | NOT RUN | D2、D3 已勾选（批 1：krepi #22；批 2：krepi #25 → `ae3debf`）；批 3 为 cache/TLB 原语与关闭（D1、D4–D6）；KD-73、KD-74 新登记；见 [开工记录](../history/krepi/2026-11-08-f02-t00-start.md)、[批 1 记录](../history/krepi/2026-11-08-f02-t00-batch1.md)、[批 2 记录](../history/krepi/2026-11-09-f02-t00-batch2.md) |
 | krepi/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 28 位 |
 | krepi/0.1/F02/T02 | PLANNED | NOT RUN | 队列第 33 位；Pi 5 判据经 HIL |
 | krepi/0.1/F02/T03 | PLANNED | NOT RUN | 队列第 73 位；Pi 5 判据经 HIL |
@@ -137,9 +137,9 @@
 
 1. `krepi/0.1/F00/T06`（活动，进行中）：批 2 已合并（krepi #23 → `558a730`），勾选 D1；批 3 为 D4 第 2–5 点、D5 第 2、3 点，按 KD-69 定稿 TIMEOUT 判别，完整线在已批准 head 上验收；预算 M，≤4 PR，用 2 个；探测 PR 不计。
 2. `krepi/0.1/F00/T08`（第 12 位，依赖 `krepi/0.1/F00/T06`，未满足，不占活动位）：负责人临时指令，同日补登；三仓与组织的 Actions 设置收紧（KD-26 的设置部分）；预算 S。
-3. `krepi/0.1/F02/T00`（BLOCKED，负责人 2026-11-09 暂停）：恢复后按第 13 位回到活动位，从本地 `47c55ee` 续作批 2 的提交 4、5（异常向量与 GICv2、计时器，推进 D3）；预算 M，≤4 PR，用 1 个。
+3. `krepi/0.1/F02/T00`（活动，进行中）：D2、D3 已勾选（批 2：krepi #25 → `ae3debf`）；批 3 为 cache/TLB 原语 P1–P4 与 C7–C10、`cache_range`、其余移植记录与关闭（D1、D4–D6）；预算 M，≤4 PR，用 2 个。
 4. `krepi/0.1/F01/T02`（活动，进行中）：D1、D2 已勾选，两份提案都已合入，决策摘要登记为 OD-K21、OD-K22；在 D3 等负责人决定（停止条件第 1 项）；涉及 OD-K04；预算 S，krepi 1 个 PR，用 0 个（casxi-build 的 PR 不计）。
-5. `krepi/0.1/F01/T03`（第 15 位，可执行，因 `krepi/0.1/F02/T00` 暂停而进入活动位，未开工）：先写开工记录；存储架构与设备信任模型 ADR；预算 S，krepi 1 个 PR（casxi-build 的 PR 不计）。
+5. `krepi/0.1/F01/T03`（第 15 位，可执行，不在活动位）：先写开工记录；存储架构与设备信任模型 ADR；预算 S，krepi 1 个 PR（casxi-build 的 PR 不计）。
 
 ## 待负责人决定
 
@@ -218,3 +218,5 @@
 | KD-70 | 2026-11-09 | `cargo xtask run-record` 按作业名对应 workflow 中的 `timeout-minutes`；`name` 含表达式的作业（formal workflow 的 `leanchecker ${{ matrix.mode }}`）运行时名字已求值，时限记为 null。只涉及 formal workflow，不在 D3 的五条线内 | 负责人决定：交下一个改动 `xtask/src/record.rs` 的 krepi 任务，或另立 S 级任务行 |
 | KD-71 | 2026-11-09 | 运行被取消时，runner 的停止信号到不了以 `timeout` 启动的主命令（它自成进程组），`if: always()` 的上传在取消后约 0.15 s 执行，所以被取消的 check 没有 `interrupted` 收据（check 42599108453 的作业 129098900416，日志 :337–:350）；开工记录 D2 的取消一条（:139）给 D1 的旁证写“若已上传”，不构成判据缺口 | 负责人决定：经计划变更并入 `krepi/0.1/F00/T06` 批 3（转发 TERM/INT 后等待主命令；实测取消路径所需的远端操作另行授权），或交下一个改动 workflow 主命令的 krepi 任务，或另立 S 级任务行 |
 | KD-72 | 2026-11-09 | kosmo 的长期规划（[ADR-0033](../../docs/decisions/0033-kosmo-long-term-plan.md)）之后，krepi 仓库的公开文字仍把 GUI、显示与输入栈写在 krepi，把 kosmo 写成 UI 与外壳：`docs/domains/README.md:34`@`e88909c` 的 application-services 域含 “GUI, display and input stacks, networking and TLS, CPython, Lean and Lake, desktop frameworks”，`:67` 写 “reusable UI components and the graphical shell, which belong to kosmo”；`docs/architecture.md:18` 的 EL0 服务清单写 “job service, display and input services, device drivers”，`:520` 的待决问题写 “the GUI, display and input stack with its rendering path, and the”；`README.md:134` 写 “The user interface and graphical shell”，`AGENTS.md:4` 写 “reusable UI and the graphical shell to kosmo”；kosmo 一侧登记为 [kosmo 发现登记](kosmo-0.1.md#发现登记) 的 UD-25 | `docs/architecture.md:520` 一条：`krepi/0.1/F01/T04` D6（按其 ADR 改写，D6 的范围不变）；其余由下一个开工时改动这几页的 krepi 任务在开工记录中纳入或拒绝（进行中的 `krepi/0.1/F02/T00` 的批 2 改动 `README.md`、`AGENTS.md` 与 `docs/architecture.md`，不纳入本条，TS-06）：application-services 域不再含 GUI、显示与输入栈与桌面框架，EL0 服务清单写显示与输入设备服务，kosmo 的称呼改为 desktop environment and GUI framework |
+| KD-73 | 2026-11-09 | krepi `kernel/arch/src/gic.rs`@`ae3debf` 的 `Gic::init` 按没有安全扩展的 GICv2 写：把 INTID 0–31（SGI 与 PPI）放在 group 0 并打开 group 0，只经 `GICD_ICENABLER0` 关闭 SGI 与 PPI，SPI 的使能与各中断的 active 状态保留复位时的值。QEMU virt（`secure=off`）满足这一假设；Pi 5 的 GIC-400 上 EL1 是非安全态，`GICD_IGROUPR0` 为 RAZ/WI，非安全的 `GICD_CTLR`、`GICC_CTLR` 第 0 位打开的是 group 1（[批 2 记录](../history/krepi/2026-11-09-f02-t00-batch2.md)） | `krepi/0.1/F02/T02`（D1 的 GIC-400 一项，开工记录纳入或拒绝：核对固件把所用中断放在 group 1，或改写 `init`，并决定是否清除 SPI 与 active 状态） |
+| KD-74 | 2026-11-09 | `krepi/0.1/F02/T00` 开工记录附录 D 的 X4 写“异常不嵌套”，而派发中的同步异常（BRK、abort、未定义指令、FP 陷入）不受 DAIF 屏蔽，经向量 4 嵌套；krepi 契约（`docs/domains/boot-platform/boot/contract.md`@`ae3debf` 的 `mask` 规则）已收窄为 SError、IRQ、FIQ 与由 D 屏蔽的调试异常，并写明派发返回后重新屏蔽 | 负责人决定：0.2「证明：上下文、用户拷贝与私有 VM」的规格任务按契约的 `mask` 规则取读法；开工记录是快照，不改 |
