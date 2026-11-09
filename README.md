@@ -1,14 +1,14 @@
 # casxi-build
 
-Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计划、决策和经核对的证据引用。整机与总品牌为 casξ；操作系统 krepi、UI 与外壳 kosmo、CAS 库 kalyx、绘图 kamp、形式化工作台 krino、动态几何 kyklo 等产品名与仓库的对应见 [仓库地图](docs/governance/repositories.md#产品名)。实现与原始测试结果属于各组件仓库；父目录 `Calculator/` 不是 monorepo。
+Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计划、决策和经核对的证据引用。整机与总品牌为 casξ；操作系统 krepi、UI 与外壳 kosmo、CAS 库 kalyx、绘图 kamp、形式化工作台 krino、动态几何 kyklo、电气 kyma、结构 kyto 等产品名与仓库的对应见 [仓库地图](docs/governance/repositories.md#产品名)。实现与原始测试结果属于各组件仓库；父目录 `Calculator/` 不是 monorepo。
 
 ## 从这里开始
 
 | 要做什么 | 入口 |
 | --- | --- |
-| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/projects/krepi-0.1.md) / [kalyx 0.2 当前状态](progress/projects/kalyx-0.2.md) / [kosmo 0.1 当前状态](progress/projects/kosmo-0.1.md) |
-| 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；krepi、kalyx 与 kosmo 的长期范围分别见 [krepi 目标全集](plans/krepi-target-scope.md)、[kalyx 目标全集](plans/kalyx-target-scope.md) 与 [kosmo 目标全集](plans/kosmo-target-scope.md) |
-| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[kalyx 交付计划](plans/kalyx.md) → [kalyx 0.2 阶段](plans/kalyx-0.2.md)（实例化决定见 [ADR-0028](docs/decisions/0028-kalyx-0.2-instantiation.md)，上一阶段见 [kalyx 0.1 阶段](plans/kalyx-0.1.md)）；[kosmo 交付计划](plans/kosmo.md) → [kosmo 0.1 阶段](plans/kosmo-0.1.md)（立项决定见 [ADR-0030](docs/decisions/0030-kosmo-project.md)）；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
+| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/projects/krepi-0.1.md) / [kalyx 0.2 当前状态](progress/projects/kalyx-0.2.md) / [kosmo 0.1 当前状态](progress/projects/kosmo-0.1.md) / [kyma 0.1 当前状态](progress/projects/kyma-0.1.md) / [kyto 0.1 当前状态](progress/projects/kyto-0.1.md) |
+| 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；krepi、kalyx、kosmo、kyma 与 kyto 的长期范围分别见 [krepi 目标全集](plans/krepi-target-scope.md)、[kalyx 目标全集](plans/kalyx-target-scope.md)、[kosmo 目标全集](plans/kosmo-target-scope.md)、[kyma 目标全集](plans/kyma-target-scope.md) 与 [kyto 目标全集](plans/kyto-target-scope.md) |
+| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[kalyx 交付计划](plans/kalyx.md) → [kalyx 0.2 阶段](plans/kalyx-0.2.md)（实例化决定见 [ADR-0028](docs/decisions/0028-kalyx-0.2-instantiation.md)，上一阶段见 [kalyx 0.1 阶段](plans/kalyx-0.1.md)）；[kosmo 交付计划](plans/kosmo.md) → [kosmo 0.1 阶段](plans/kosmo-0.1.md)（立项决定见 [ADR-0030](docs/decisions/0030-kosmo-project.md)）；[kyma 交付计划](plans/kyma.md) → [kyma 0.1 阶段](plans/kyma-0.1.md)，[kyto 交付计划](plans/kyto.md) → [kyto 0.1 阶段](plans/kyto-0.1.md)（立项决定见 [ADR-0031](docs/decisions/0031-kyma-kyto-hardware-line.md)）；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
 | 查阅冻结的 System 计划 | [ADR-0017](docs/decisions/0017-krepi-refoundation.md) → [System 计划归档](plans/archive/system.md) / [System 状态归档](progress/archive/system.md)；过程见 [重新立项记录](progress/history/krepi/2026-11-03-refoundation.md) |
 | 查阅冻结的 CAS 计划 | [ADR-0024](docs/decisions/0024-kalyx-refoundation.md) → [CAS 计划归档](plans/archive/cas.md) / [0.5 阶段](plans/archive/cas-0.5.md) / [版本计划](plans/archive/cas-versions.md) / [目标功能全集](plans/archive/cas-target-scope.md) / [CAS 状态归档](progress/archive/cas.md)；过程见 [kalyx 立项记录](progress/history/kalyx/2026-11-06-refoundation.md) |
 | 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |

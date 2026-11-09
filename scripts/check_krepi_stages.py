@@ -1,8 +1,9 @@
 """Validate stage-scoped milestones in the krepi stage format and their progress queues.
 
-Three projects use the format, each with its own identifier prefix, files and counters (Project):
-krepi (krepi/<stage>/<stream><nn>), kalyx (kalyx/<stage>/<stream><nn>) and kosmo
-(kosmo/<stage>/<stream><nn>). Below, <p> is the project name; the projects are checked
+Five projects use the format, each with its own identifier prefix, files and counters (Project):
+krepi (krepi/<stage>/<stream><nn>), kalyx (kalyx/<stage>/<stream><nn>), kosmo
+(kosmo/<stage>/<stream><nn>), kyma (kyma/<stage>/<stream><nn>) and kyto
+(kyto/<stage>/<stream><nn>). Below, <p> is the project name; the projects are checked
 independently, and a reference to another project's IDs is checked by that project's run.
 
 The rules follow check_cas_stages.py: every stage has a plan (plans/<p>-<stage>.md) and a
@@ -11,7 +12,9 @@ file, are defined once, depend only on defined work of the same or an earlier st
 feature or verification work wait for performance work, and have no dependency cycles.
 Task rows use the six task-scoping columns (docs/governance/task-scoping.md), status notes
 stay within the TS-19 length limit, and each stage's progress queue lists every task once, after
-the tasks it depends on (TS-17).
+the tasks it depends on (TS-17). Another project's IDs in a dependency cell are not dependencies;
+kyma and kyto write cross-project prerequisites in the criteria (ADR-0031), so for them such an ID
+in a dependency cell is an error.
 
 The dependency graph is also checked against the plan guardrails of the project overview
 (plans/<p>.md):
@@ -28,7 +31,7 @@ A stage plan lists cancelled task IDs in its "## 取消的任务" section (four 
 original scope, successor). Those rows are not definitions. A cancelled ID is never defined again,
 used as a dependency, queued or given a status row, and outside history and decisions it appears
 only in that section and in the project's cancelled-ID tables (for krepi the "### 作废编号" table of
-plans/krepi-id-migration.md; kalyx and kosmo have none).
+plans/krepi-id-migration.md; kalyx, kosmo, kyma and kyto have none).
 
 A stage plan may split its tasks into version checkpoints (ADR-0019) in a "## 版本检查点" table whose
 rows start with the tag, in order v<stage>.0-dev.1 … v<stage>.0-dev.<n-1> and then v<stage>.0, and
@@ -45,6 +48,8 @@ import re
 
 # Identifiers of every project share one shape; the prefix is checked by the project's own patterns.
 IDENT = re.compile(r"[a-z]+/(\d+)\.(\d+)/([FPV])(\d{2})(?:/T(\d{2}))?")
+# An identifier of any project in running text, delimited as in Project.reference; group 1 is the prefix.
+ANY_REFERENCE = re.compile(r"(?<![0-9A-Za-z_])([a-z]+)/\d+\.\d+/[FPV]\d{2}(?:/T\d{2})?(?![0-9A-Za-z_])")
 QUEUE_HEADING = re.compile(r"(?m)^##\s+推进队列\s*$")
 WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
 RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
@@ -76,7 +81,7 @@ class Project:
     """A project whose stages use this format: its identifier prefix, overview and cancelled-ID tables."""
 
     def __init__(self, name: str, depth_limit: int, depth_rule: str,
-                 cancelled_tables: dict[Path, re.Pattern] | None = None):
+                 cancelled_tables: dict[Path, re.Pattern] | None = None, own_dependencies_only: bool = False):
         self.name = name
         self.overview = Path(f"plans/{name}.md")
         # Used only when the overview is not among the checked documents.
@@ -84,6 +89,8 @@ class Project:
         # How messages name the overview's depth guardrail.
         self.depth_rule = depth_rule
         self.cancelled_tables = cancelled_tables or {}
+        # Whether a dependency cell may name only this project's IDs.
+        self.own_dependencies_only = own_dependencies_only
         self.stage_file = re.compile(rf"{name}-(\d+)\.(\d+)\.md")
         # Identifiers are delimited by ASCII word characters only: Python's \b treats CJK characters as
         # word characters, so an identifier written next to Chinese text would otherwise be cut short or
@@ -102,6 +109,10 @@ KREPI = Project("krepi", DEPTH_LIMIT, "guardrail 9",
 KALYX = Project("kalyx", 12, "the depth guardrail")
 # kosmo adopts the same rules (ADR-0030); plans/kosmo.md states its depth limit, 12 when kosmo was founded.
 KOSMO = Project("kosmo", 12, "the depth guardrail")
+# kyma and kyto adopt the same rules (ADR-0031); plans/kyma.md and plans/kyto.md state their depth limits, 3 when
+# they were founded. Their cross-project prerequisites are written in the criteria, not the dependency cell.
+KYMA = Project("kyma", 3, "the depth guardrail", own_dependencies_only=True)
+KYTO = Project("kyto", 3, "the depth guardrail", own_dependencies_only=True)
 
 
 def rows(text: str):
@@ -232,6 +243,11 @@ def validate_stages(root: Path, docs: dict[Path, str],
                         continue
                     deps = project.reference.findall(cells[2]) if task else []
                     definitions[ident] = deps
+                    if task and project.own_dependencies_only:
+                        for other in sorted({found[0] for found in ANY_REFERENCE.finditer(cells[2])
+                                             if found[1] != name}):
+                            errors.append(f"{relative}:{number}: {ident} names {other} in its dependency cell; "
+                                          "cross-project prerequisites belong in the criteria")
                     if task:
                         exclusions[ident] = references(cells[4], project)
                     if match[3] in "FV" and any(IDENT.fullmatch(dep)[3] == "P" for dep in deps):
@@ -483,3 +499,11 @@ def validate_kalyx_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
 
 def validate_kosmo_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
     return validate_stages(root, docs, KOSMO)
+
+
+def validate_kyma_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
+    return validate_stages(root, docs, KYMA)
+
+
+def validate_kyto_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
+    return validate_stages(root, docs, KYTO)

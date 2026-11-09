@@ -1,6 +1,6 @@
 # 仓库地图与测试归属
 
-`Calculator/` 是多个独立 Git 仓库的父目录。已建立的仓库为 `casxi-build`、`erthoaers/casxi-system`（2026-11-03 冻结）、`erthoaers/casxi-cas`（2026-11-05 冻结），以及 GitHub 组织 `casxi-lab` 下的 krepi、kosmo、kalyx、kamp、krino、kyklo。krepi、kosmo、kalyx 由负责人于 2026-11-03 决定初始化（[ADR-0017](../decisions/0017-krepi-refoundation.md)），同日建立并推送初始提交（[关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md)），此后的状态以 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) 为准。负责人于同日决定这三个仓库公开，许可证为 MIT，版权人为 “The casξ Authors”，作者在 `AUTHORS` 文件或 README 的 Authors 一节列出；许可文件与转公开由 `krepi/0.1/F00/T07` 交付（[ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)），已于 2026-11-04 完成（[关闭记录](../../progress/history/krepi/2026-11-04-f00-t07-close.md)）。kamp、krino、kyklo 由负责人于 2026-11-07 决定建仓（[ADR-0029](../decisions/0029-kamp-krino-kyklo-repositories.md)），2026-11-08 建立并推送初始提交（[建仓记录](../../progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md)）；三者先为 private，许可证 MIT，转公开须负责人另行授权。kosmo 的工作于 2026-11-08 开始，在现有仓库中立项（[ADR-0030](../decisions/0030-kosmo-project.md)），状态以 [kosmo 0.1 状态](../../progress/projects/kosmo-0.1.md) 为准。其他实现仓库在对应工作实际启动时建立，不提前建立占位仓库；Pi 5 HIL 的私有库 `casxi-lab/krepi-hil` 也在 `krepi/0.1/F00/T04` 开工时才建立。kosmo、kalyx、kamp、krino 与 kyklo 在各自的工作开始之前建立，是负责人对这条规则作出的例外，只限这五个仓库。
+`Calculator/` 是多个独立 Git 仓库的父目录。已建立的仓库为 `casxi-build`、`erthoaers/casxi-system`（2026-11-03 冻结）、`erthoaers/casxi-cas`（2026-11-05 冻结），以及 GitHub 组织 `casxi-lab` 下的 krepi、kosmo、kalyx、kamp、krino、kyklo。krepi、kosmo、kalyx 由负责人于 2026-11-03 决定初始化（[ADR-0017](../decisions/0017-krepi-refoundation.md)），同日建立并推送初始提交（[关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md)），此后的状态以 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) 为准。负责人于同日决定这三个仓库公开，许可证为 MIT，版权人为 “The casξ Authors”，作者在 `AUTHORS` 文件或 README 的 Authors 一节列出；许可文件与转公开由 `krepi/0.1/F00/T07` 交付（[ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)），已于 2026-11-04 完成（[关闭记录](../../progress/history/krepi/2026-11-04-f00-t07-close.md)）。kamp、krino、kyklo 由负责人于 2026-11-07 决定建仓（[ADR-0029](../decisions/0029-kamp-krino-kyklo-repositories.md)），2026-11-08 建立并推送初始提交（[建仓记录](../../progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md)）；三者先为 private，许可证 MIT，转公开须负责人另行授权。kosmo 的工作于 2026-11-08 开始，在现有仓库中立项（[ADR-0030](../decisions/0030-kosmo-project.md)），状态以 [kosmo 0.1 状态](../../progress/projects/kosmo-0.1.md) 为准。电气 kyma 与结构 kyto 由负责人于 2026-11-08 决定立项与建仓（[ADR-0031](../decisions/0031-kyma-kyto-hardware-line.md)），在 ADR-0031 合入之后按负责人确认的命令建立；两者先为 private，设计文件以 CERN-OHL-P-2.0、脚本与工具以 MIT 发布，转公开须负责人另行授权。它们随硬件线的工作启动而建立，不属于下文的例外。其他实现仓库在对应工作实际启动时建立，不提前建立占位仓库；Pi 5 HIL 的私有库 `casxi-lab/krepi-hil` 也在 `krepi/0.1/F00/T04` 开工时才建立。kosmo、kalyx、kamp、krino 与 kyklo 在各自的工作开始之前建立，是负责人对这条规则作出的例外，只限这五个仓库。
 
 组织决定见 [ADR-0001](../decisions/0001-multi-repository.md)，ADR-0017 把多仓组织扩展到 `casxi-lab`，其下的仓库以产品名命名，`casxi-lab/krepi-hil` 是 ADR-0018 登记的例外；跨仓库实际消费遵循 [版本锁定规则](submodules.md)。
 
@@ -17,6 +17,8 @@
 | kamp | 绘图，取自 καμπύλη（曲线） | `casxi-lab/kamp` | 建仓（[ADR-0029](../decisions/0029-kamp-krino-kyklo-repositories.md)）；原候选名 `casxi-plot` 作废 |
 | krino | 形式化工作台，取自 κρίνω（判断） | `casxi-lab/krino` | 建仓（ADR-0029）；原候选名 `casxi-proof` 作废 |
 | kyklo | 动态几何，取自 κύκλος（圆） | `casxi-lab/kyklo` | 建仓（ADR-0029） |
+| kyma | 电气设计，取自 κῦμα（波）：产品屏、键盘、电源、调试与扩展接口、外围承载 PCB 与 BOM；项目键 `kyma`，显示名 `casξ · kyma` | `casxi-lab/kyma` | 2026-11-08 立项（ADR-0031），合入后建仓；原登记的 `casxi-hardware` 作废 |
+| kyto | 结构设计，取自 κύτος（容器、躯体）：整机装配、外壳、键帽与按键机构、打印试件与试装；项目键 `kyto`，显示名 `casξ · kyto` | `casxi-lab/kyto` | 2026-11-08 立项（ADR-0031），合入后建仓；原登记的 `casxi-mechanical` 作废 |
 
 ## 仓库
 
@@ -31,11 +33,11 @@
 | `casxi-lab/kamp` | 绘图应用：[CAP-04](../product/capabilities.md#数学与科学应用) 各绘图模式的交互与渲染（坐标映射、裁剪、光栅化、线型与颜色、方向场的箭头与流线布置、曲面的投影/消隐/光照）；可靠采样与绘图数值内核属于 kalyx，视图宿主是 kosmo 的文档区域；与 kosmo 的交互分工待定 | 各绘图模式的单独算例、间断与采样误差、取消与预算、旧版本结果过滤；与真实系统的联合测试属于 krepi | 2026-11-07 决定建仓（[ADR-0029](../decisions/0029-kamp-krino-kyklo-repositories.md)），在工作启动之前 | 已建立，private（MIT），转公开须负责人授权；没有产品代码、计划与 Project；初始提交与设置见 [建仓记录](../../progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md) |
 | `casxi-lab/krino` | 形式化工作台（应用侧）：设备上的源码编辑、目标与诊断、解析展开、证明对象检查、程序编译与运行分别接入，记录 checker、逻辑、公理/假设、库版本与资源结果（[CAP-21](../product/capabilities.md#casxi-自身的扩展目标)）；Lean/Lake 为必需目标，版本、库集与其他证明系统待定；内核的规格与证明属于 krepi（见 [系统仓库内的边界](#系统仓库内的边界)） | 展开、检查、编译、运行分别测试，错误证明被拒、公理与未完成项可见、旧版本诊断过滤；Lean/Lake 在 krepi 上的联合验收属于 krepi | 同 kamp | 已建立，private（MIT），转公开须负责人授权；没有产品代码、计划与 Project；初始提交与设置见 [建仓记录](../../progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md) |
 | `casxi-lab/kyklo` | 动态几何应用：[CAP-05](../product/capabilities.md#数学与科学应用) 的构造交互与渲染（构造内依赖图、命名、样式与拖动策略）；精确几何内核属于 kalyx，文档依赖、事务与撤销属于 krepi 文档服务，视图宿主是 kosmo 的文档区域 | 拖动保持构造关系、退化位置的诊断与恢复、语义编辑、旧版本结果过滤；与真实系统的联合测试属于 krepi | 同 kamp | 已建立，private（MIT），转公开须负责人授权；没有产品代码、计划与 Project；初始提交与设置见 [建仓记录](../../progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md) |
-| `casxi-lab/krepi-hil` | Pi 5 HIL 的私有实验台仓库：实验台配置（TFTP 主机、地址、网络配置与继电器编号）、拉取脚本、夜间定时配置、实验台自检镜像与 HIL 收据库；在负责人的 Mac 上按提交取 krepi、按 SHA-256 取 CI 制品镜像并本地运行 | 实验台自检镜像只证明实验台可用，不作为 krepi 的证据；HIL 收据只说明 krepi 的 CI 制品镜像在 Pi 5 上的结果，引用 krepi 版本登记表的一行 | `krepi/0.1/F00/T04` 开工时建立，私有（ADR-0018）；不以产品名命名，是 casxi-lab 命名规则的例外 | 未创建 |
-| `casxi-hardware` | 键盘、显示、电源、调试/扩展接口、外围承载 PCB、BOM | 电气规则、接线、信号、功耗、电源流程和板卡实测 | 外设选型/接线工作开始；时间随 R04、R05 器件选型决定（OD-K03） | 未创建 |
-| `casxi-mechanical` | 整机装配、外壳、键帽/按键机构、参数化设计与打印试件 | 尺寸、干涉、键程、试装与打印验证 | 形态草模/结构工作开始；时间随 R04、R05 器件选型决定（OD-K03） | 未创建 |
+| `casxi-lab/krepi-hil` | Pi 5 HIL 的私有实验台仓库：实验台配置（TFTP 主机、地址、网络配置与继电器编号）、拉取脚本、夜间定时配置、实验台自检镜像与 HIL 收据库；在负责人的 Mac 上按提交取 krepi、按 SHA-256 取 CI 制品镜像并本地运行；R04 起另有 USB HID 注入器与显示采集设备的配置（ADR-0031 决策 11） | 实验台自检镜像只证明实验台可用，不作为 krepi 的证据；HIL 收据只说明 krepi 的 CI 制品镜像在 Pi 5 上的结果，引用 krepi 版本登记表的一行 | `krepi/0.1/F00/T04` 开工时建立，私有（ADR-0018）；不以产品名命名，是 casxi-lab 命名规则的例外 | 未创建 |
+| `casxi-lab/kyma` | 键盘、显示、电源、调试/扩展接口、外围承载 PCB、BOM | 电气规则、接线、信号、功耗、电源流程和板卡实测 | 2026-11-08 硬件线启动（ADR-0031） | 待建：ADR-0031 合入后按负责人确认的命令建立（private；设计文件 CERN-OHL-P-2.0，脚本与工具 MIT）；计划见 [kyma 交付计划](../../plans/kyma.md)，状态见 [kyma 0.1 状态](../../progress/projects/kyma-0.1.md) |
+| `casxi-lab/kyto` | 整机装配、外壳、键帽/按键机构、参数化设计与打印试件 | 尺寸、干涉、键程、试装与打印验证 | 2026-11-08 硬件线启动（ADR-0031） | 待建：ADR-0031 合入后按负责人确认的命令建立（private；设计文件 CERN-OHL-P-2.0，脚本与工具 MIT）；计划见 [kyto 交付计划](../../plans/kyto.md)，状态见 [kyto 0.1 状态](../../progress/projects/kyto-0.1.md) |
 
-OD-K03 与 OD-K11 登记在 [krepi 0.1 待负责人决定](../../progress/projects/krepi-0.1.md#待负责人决定)，OD-K06 与 OD-K09 已由 [ADR-0024](../decisions/0024-kalyx-refoundation.md) 决策 14 结案；OD-C01 已由 [ADR-0028](../decisions/0028-kalyx-0.2-instantiation.md) 结案：kalyx 在固定的 krepi 提交上照抄形式化工具，不拆出共享的形式化工具仓库。
+OD-K11 登记在 [krepi 0.1 待负责人决定](../../progress/projects/krepi-0.1.md#待负责人决定)；OD-K03 已由 [ADR-0031](../decisions/0031-kyma-kyto-hardware-line.md) 结案；OD-K06 与 OD-K09 已由 [ADR-0024](../decisions/0024-kalyx-refoundation.md) 决策 14 结案；OD-C01 已由 [ADR-0028](../decisions/0028-kalyx-0.2-instantiation.md) 结案：kalyx 在固定的 krepi 提交上照抄形式化工具，不拆出共享的形式化工具仓库。
 
 绘图 kamp、形式化工作台 krino 与动态几何 kyklo 已按 [ADR-0029](../decisions/0029-kamp-krino-kyklo-repositories.md) 建仓，只有初始文件，没有产品代码、计划或 Project，具体实现在各自工作启动时决定。Python 及其他应用在实际启动时各自划定独立仓库和 Project；Python 的候选仓库名为 `casxi-python`，并非已创建或已决定具体实现。这些应用的算法、移植源码与测试属于各自仓库，krepi 只维护平台适配和联合验收；不把这些实现混入内核。绘图、动态几何与金融应用只承担交互与渲染：N（利率、日计数）、Q（可靠采样、精确几何）与 X6 的数学内核属于 kalyx（[ADR-0024](../decisions/0024-kalyx-refoundation.md) 决策 19）。
 
@@ -57,8 +59,9 @@ Rust `std`、C/C++ 与 Go 标准库的平台适配、用户态 target/CRT、sysr
 
 ## 设计和证据归属
 
-- 电子工程原文件、BOM、制造导出、接线/功耗测量归 `casxi-hardware`。
-- 可编辑机械模型、装配源文件、STEP、打印模型和试装记录归 `casxi-mechanical`。
+- 电子工程原文件、BOM、制造导出、接线/功耗测量归 `casxi-lab/kyma`。
+- 可编辑机械模型、装配源文件、STEP、打印模型和试装记录归 `casxi-lab/kyto`。
+- kyma 的测量记录与 kyto 的草模、试装记录写明所用的设计提交与板卡或打印件编号，标称值与实测值分列；选定器件的型号写在实现仓库，候选、价格与交期只写在本仓库的提案中；形态候选的尺寸表、布局图与纸模记录在本仓库，选定形态的布局图与纸模记录在 kyto（ADR-0031 决策 7、13）。
 - 单元测试、夹具、测试脚本、原始输出和验证方法与各自实现一起版本化或按该仓库的产物规则保存。
 - `casxi-build` 记录联合验收范围、所用提交/板卡版本、结论和证据引用，不集中复制一套测试工程。
 - 跨仓库软件接口语义、电气/尺寸配合要求在本仓库统一协调；具体 API 定义、电路与 CAD 是实现仓库中的版本化交付物。
