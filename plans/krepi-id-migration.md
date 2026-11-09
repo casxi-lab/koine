@@ -872,3 +872,12 @@ PR 预算上限合计（各任务行预算列的上限相加，算法同 [0.1 �
 - KD-42 的发现加入将照抄 kamp 钩子的 kyma、kyto，建议归属由“七个仓库的钩子一起改”改为“九个仓库的钩子一起改”；两仓建仓时不单独修。KD-42 留在 0.1 状态页的发现登记。
 - KD-53 中“按队列首个为第 27 位的 krepi/0.1/F02/T01”随顺延改为第 28 位，其余不变。
 - 目标全集 0.3 新增的一行使其后各行下移 1 行，发现登记中指向这些行的行号随之加 1：KD-02 的 `:310` 改为 `:311`，KD-57 的 `:323`、`:328`、`:429` 改为 `:324`、`:329`、`:430`，KD-58 的 `:328`、`:345` 改为 `:329`、`:346`，KD-62 的 `:361` 改为 `:362`；所指的内容与各条的其余文字不变。
+
+## krepi/0.1/F00/T06 与 krepi/0.1/F02/T00 批 1 期间的计划变更（2026-11-08）
+
+2026-11-08（America/Los_Angeles）：负责人审阅两个任务批 1 的 krepi PR（#21、#22）时提出的事项中，有两项超出任务行，负责人决定以计划变更纳入。本节按 TS-06 登记改动的任务行。两个任务都已开工，冻结的分母随之扩大（TS-06）：krepi/0.1/F00/T06 D1 加检查项 1 个与负例 1 个（负例由 2 个变为 3 个），krepi/0.1/F02/T00 要改的 krepi 已有文字加 3 处。判据条数（各 6 条，TS-02）、验收依赖、预算与推进队列不变；没有新增或作废编号。
+
+### 改动的任务行
+
+- krepi/0.1/F00/T06：交付物的“`cargo xtask check` 的分线与停止”后加“（含内核目标的 Clippy）”；D1 加一点：Clippy 另对内核工作区按 `aarch64-unknown-none-softfloat` 目标运行（`-D warnings`），覆盖只为该目标编译的模块，1 个负例。起因是 krepi/0.1/F02/T00 批 1：只为裸机目标编译的模块（含该批全部 12 个 `unsafe` 块）不被 `cargo xtask check` 的 clippy 与 test 覆盖，该批两个内核 crate（`kernel/arch`、`kernel/qemu-virt`）的清单设的 `clippy::undocumented_unsafe_blocks = "deny"` 在 CI 中对它们不生效。负责人选择交给本任务，而不是登记为发现留给下一个改动 `xtask/src/check.rs` 的任务。开工记录追加[开工后的计划变更](../progress/history/krepi/2026-11-08-f00-t06-start.md#开工后的计划变更2026-11-08)。
+- krepi/0.1/F02/T00：交付物加“证明门文档中提取三元组的说法”；D6 加一点：同一 PR 把 krepi `verification/extraction.toml` 与 `docs/formal-verification.md` 中把 `aarch64-unknown-none` 称作生产内核三元组的说法改写为证明门的提取三元组，（`xtask/src/formal/extract.rs` 中 `Kernel` 的文档注释同改）写明与镜像构建目标 `aarch64-unknown-none-softfloat` 不同的理由，门的判定不改。负责人选择在本任务批 1 的 PR 中改写，不另登记发现。开工记录追加[开工后的计划变更](../progress/history/krepi/2026-11-08-f02-t00-start.md#开工后的计划变更2026-11-08)。
