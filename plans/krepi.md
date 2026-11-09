@@ -23,11 +23,12 @@
 
   两个工作区的根目录互不包含，也都不是仓库根；xtask 与主机工具 crate 在两个工作区目录树之外。两个工作区的目录名、ABI crate 名，以及 xtask 与主机工具 crate 的位置，由 `krepi/0.1/F00/T01` D5 写定并写进 krepi `docs/architecture.md`。
 - **依赖方向。** 内核工作区的 crate 不依赖内核工作区目录树之外的 crate，所以也不依赖用户态工作区的 crate；用户态工作区的 crate 只经 ABI crate 依赖内核工作区。`cargo xtask check` 机械检查这两条（`krepi/0.1/F00/T01` D4）。
+- **内核工作区的 crate 划分。** 决定见 [ADR-0032](../docs/decisions/0032-krepi-kernel-crate-layout.md)。可证明核心 `krepi-kernel` 是 `kernel/` 的根包，源码在 `kernel/src/`：不依赖任何 crate，禁止 `unsafe`，除 `#[cfg(test)]` 外不写 `cfg`，每个组件一个模块。`kernel/arch`（`krepi-arch`）放汇编、系统寄存器、cache/TLB 原语、适配层与各板共用的 GICv2 和通用计时器，只依赖核心；每块板一个 crate `kernel/boards/<板>`（`krepi-<板>`），只依赖 arch 与核心；`kernel/abi`（`krepi-abi`）是叶子，核心也不依赖它。依赖边与根清单的形状由 manifests 步骤与门机械核对。作用于内核工作区的 cargo 命令写 `-p` 或 `--workspace`（`cargo fmt` 写 `--all`，门的 Charon 调用除外）：`cargo xtask check` 的命令步骤与默认镜像的构建命令由测试核对，CI 与文档中的命令由审查核对。规则写进 krepi `docs/architecture.md`。用户态工作区的布局在首批代码入库时确定。
 - **三组输入。**
   - 提取输入：内核工作区目录树下的全部已跟踪文件，加仓库根的 `rust-toolchain.toml` 与 `.cargo/`。
   - 镜像构建输入：提取输入，加用户态工作区目录树下的全部已跟踪文件（含 worker crate 与锁定 CAS 提交的 submodule 指针）。阶段门第 1 项与 `krepi/0.1/V00/T04` D5 按这组输入逐文件绑定镜像与阶段关闭提交，所以用户态代码同样受绑定。两个工作区目录树之外的 `verification/`、`docs/`、xtask、主机工具 crate 与 CI 配置不属于镜像构建输入。
   - 门输入：提取输入、`verification/`、工具链清单（`rust-toolchain.toml` 与 `krepi/0.1/F00/T01` 的按宿主工具链清单文件）、`xtask formal` 与 `.github/workflows/`。`xtask formal` 读作 xtask 的整个目录树（清单、`Cargo.lock` 与源码，含路径限定跳过的分类代码），因为 `formal` 与 xtask 的其他模块共用清单、锁文件与公共模块；`.github/workflows/` 定义形式化作业与 required 检查。PR 不改动门输入时判定为“不受影响”，跳过完整门；比较不做改名检测，改名与删除的两侧路径都计入（`krepi/0.1/V00/T05` D2）。
-- **`src/` 的读法。** 计划、任务行与 `formal guard` 中指 krepi 生产源码的 `src/`，读作两个工作区目录树下的 Rust 源码（含 `build.rs`）。
+- **`src/` 的读法。** 计划、任务行与 `formal guard` 中指 krepi 生产源码的 `src/`，读作两个工作区目录树下的 Rust 源码（含 `build.rs`）。可证明核心的源码目录也叫 `src/`（`kernel/src/`，ADR-0032），计划文字指核心时写全 `kernel/src/`，不简写为 `src/`。
 - **内核与它的规格、证明不拆。** 同源提取、`formal guard` 与提取输入的逐文件绑定要求它们在同一个仓库，任何时候都不分仓。
 - **拆仓触发条件。** 下列任一条成立时登记一条发现，在最近的阶段边界复核拆仓，结论写成新的 ADR。复核登记为 OD-K11，决定之前保持单仓。
   1. 交付目标全集 0.4「平台 ABI/SDK v1 稳定契约」；
