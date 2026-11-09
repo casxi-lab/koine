@@ -881,3 +881,37 @@ PR 预算上限合计（各任务行预算列的上限相加，算法同 [0.1 �
 
 - krepi/0.1/F00/T06：交付物的“`cargo xtask check` 的分线与停止”后加“（含内核目标的 Clippy）”；D1 加一点：Clippy 另对内核工作区按 `aarch64-unknown-none-softfloat` 目标运行（`-D warnings`），覆盖只为该目标编译的模块，1 个负例。起因是 krepi/0.1/F02/T00 批 1：只为裸机目标编译的模块（含该批全部 12 个 `unsafe` 块）不被 `cargo xtask check` 的 clippy 与 test 覆盖，该批两个内核 crate（`kernel/arch`、`kernel/qemu-virt`）的清单设的 `clippy::undocumented_unsafe_blocks = "deny"` 在 CI 中对它们不生效。负责人选择交给本任务，而不是登记为发现留给下一个改动 `xtask/src/check.rs` 的任务。开工记录追加[开工后的计划变更](../progress/history/krepi/2026-11-08-f00-t06-start.md#开工后的计划变更2026-11-08)。
 - krepi/0.1/F02/T00：交付物加“证明门文档中提取三元组的说法”；D6 加一点：同一 PR 把 krepi `verification/extraction.toml` 与 `docs/formal-verification.md` 中把 `aarch64-unknown-none` 称作生产内核三元组的说法改写为证明门的提取三元组，（`xtask/src/formal/extract.rs` 中 `Kernel` 的文档注释同改）写明与镜像构建目标 `aarch64-unknown-none-softfloat` 不同的理由，门的判定不改。负责人选择在本任务批 1 的 PR 中改写，不另登记发现。开工记录追加[开工后的计划变更](../progress/history/krepi/2026-11-08-f02-t00-start.md#开工后的计划变更2026-11-08)。
+
+## 内核工作区 crate 布局的计划变更（2026-11-08）
+
+2026-11-08（America/Los_Angeles）：负责人在 crate 布局的调研之后决定内核工作区的划分（[ADR-0032](../docs/decisions/0032-krepi-kernel-crate-layout.md) 决定 1–7）：可证明核心 `krepi-kernel` 是 `kernel/` 的根包（`kernel/src/`），板放在 `kernel/boards/<板>`，`kernel/arch` 保持一级并放各板共用的 GICv2 与通用计时器，核心不依赖 `krepi-abi`；krepi 的布局文档 PR 作为 krepi/0.1/F02/T04 的新判据 D5。变更与 ADR-0032 在同一个 PR 中提交，只记录负责人决定，按 TS-03 不计入任何任务预算。本节按 TS-06 登记改动的任务行与一处冻结分母的扩大。改动的 7 个任务行都没有开工记录；没有新增或作废编号，旧编号的去向、验收依赖与推进队列的位次不变；判据条数只有 krepi/0.1/F02/T04 由 4 条增为 5 条，其余各行不变（都 ≤6 条，TS-02）；预算只有 krepi/0.1/F02/T04 改变。进行中的 krepi/0.1/F00/T06、krepi/0.1/F02/T00、krepi/0.1/F01/T02 的任务行不改；krepi/0.1/F02/T00 D1 的冻结分母扩大，见下文“冻结分母的扩大”。
+
+### 改动的任务行
+
+- krepi/0.1/F02/T04（决定 7）：交付物末尾加“krepi 中内核工作区 crate 布局的文档（D5）”。新增 D5：内核工作区布局的 krepi 文档 PR，先于 D1–D3 的契约 PR 合入，改写 krepi `docs/architecture.md` 的 Source layout 一节、`docs/conventions/provable-subset.md` 的 Scope 一节与 OPEN 示例的路径、`docs/conventions/porting.md` 的 crate 根记录规则与 `docs/conventions/testing.md` 的测试布局，只写规则本身；Source layout 一节另写核心的可见性（默认 `pub(crate)`，`pub` 只给 arch 与板调用的入口与值类型，不为硬件动作定义回调）；核心内的模块顺序以 krepi `provable-subset.md` @ `e88909c` Scope 表的 13 个角色加内核根（共 14 项）为单位；crate 表只加核心一行，arch 与 qemu-virt 两行归 krepi/0.1/F02/T00 批 2；尚未入库的 crate 与目录、尚未实现的检查写作计划中；D1–D3 的计划路径按这一布局写。预算由“S；1 PR”改为“M；krepi ≤2 个 PR（布局文档 PR 先合）”。依赖与“不含”不变。
+- krepi/0.1/V00/T06（ADR-0032 决策 7、8）：交付物末尾加“内核根清单的形状检查与虚拟工作区时的拒绝提取（ADR-0032）”。D1 加一点：内核目标从 `kernel/` 的根包提取，不传 `-p`，Charon 的参数除提取三元组外与资格夹具相同，不加 `[kernel] package` 键，`Kernel` 结构与 `verification/extraction.toml` 的形状不变；根清单的形状检查写在 `xtask/src/manifests.rs`，在 `check_kernel_metadata` 中调用（没有 `[package]` 的清单通过），12 类被拒写法与 2 项必备各 1 个负例；`xtask/src/formal/run.rs` 的 `check_kernel` 在本次运行要提取内核目标而 `kernel/` 没有根包 `krepi-kernel` 时拒绝（1 个负例，另 1 例为不提取内核目标的运行不受影响）；固定的 Charon 在 `aarch64-unknown-none` 上对根包报告的源路径实测 1 次，`kernel/` 尚无根包时用同形的夹具工作区；同一 PR 改 krepi 文档中形状检查的“计划中”。起因：本任务（第 21 位）排在加入根包的 krepi/0.1/F02/T01（第 28 位）之前，虚拟工作区中 `--lib` 会选中全部成员。判据条数、依赖与预算不变。
+- krepi/0.1/V00/T07（决策 10 的 A-R7）：D6 加一点：开工记录冻结时 `kernel/Cargo.toml` 已有 `krepi-kernel` 的，对它运行 3 次 Charon，记墙钟与峰值内存，取墙钟的中位数，超过 A-R7 的阈值时登记发现，交负责人在 krepi/0.1/V01/T01 正式登记之前决定；尚没有的，由 krepi/0.1/F02/T01 D6 测量，开工记录写明。按推进队列，本任务（第 22 位）开工时核心还不存在，这一测量通常落在 krepi/0.1/F02/T01。判据条数、依赖与预算不变。
+- krepi/0.1/F02/T01（决策 2、6、7、9、10）：交付物末尾加“可证明核心的根包 `krepi-kernel` 及其三项清单与命令检查（ADR-0032）”。D1 加落点（解析、内存范围与页表逻辑在 `kernel/src/`，硬件动作在 `kernel/arch`，板级连线在 `kernel/boards/qemu-virt`）与第一个 PR 的内容：给 `kernel/Cargo.toml` 加 `[package]`，根清单通过 krepi/0.1/V00/T06 交付的形状检查；同一 PR 在 `check_kernel_metadata` 中加按目录的依赖边核对（非法边每个种类 1 个负例），在 check 的单元测试中核对其命令步骤写 `-p` 或 `--workspace`（`cargo fmt` 写 `--all`，另加 1 个违例命令的测试用例），在 manifests 步骤中加 A-R5 的覆盖检查（`kernel/src/` 下有契约 `paths` 未列出、又不是只作为测试到达的 `.rs` 时失败，写在 `xtask/src/manifests.rs`，1 个负例），并改 krepi 文档中这三项检查的“计划中”。D6 的可提取性一点在日志摘要中加各次 Charon 运行的墙钟与峰值内存；krepi/0.1/V00/T07 D6 没有测到 `krepi-kernel` 时同一运行共做 3 次，取中位数按 A-R7 的阈值判断，超过时登记发现，交负责人在 krepi/0.1/V01/T01 正式登记之前决定。判据条数、依赖与预算（M，≤4 PR）不变，这些检查并入第一个 PR。
+- krepi/0.1/F02/T02（决定 4、6，决策 9、11）：交付物加“Pi 5 板 crate `kernel/boards/pi5`（`krepi-pi5`）与 `kernel/arch` 中的物理计时器”；D1 末尾加布局：镜像的构建命令写 `-p krepi-pi5`；GIC-400 用 arch 中的 GICv2 驱动，物理计时器加入 arch，板只给地址、INTID 与所用的计时器；与 `krepi-qemu-virt` 同名或同角色的模块（开工记录列出）两块板共用的移入 arch，其余在 `krepi-pi5` 中取与其他内核 crate 不同的模块名，去向与名字写入开工记录。判据条数、依赖与预算不变。
+- krepi/0.1/F04/T00（决定 5）：D2 原为“`cargo xtask check` 校验清单与分派表代码一致，人为漂移时失败（1 个负例）”；改为操作号与错误码在 `krepi-kernel` 的分派表与 `krepi-abi` 中各定义一份，校验清单、分派表代码与 `krepi-abi` 三者一致（分派表与清单、`krepi-abi` 与清单各 1 个负例）。判据条数、依赖与预算不变。
+- krepi/0.1/V02/T02（决策 10 的 A-R8）：D6 的“主机测试接口放在主机测试 crate 中”改为放在 `kernel/src/` 内的 `#[cfg(test)]` 模块中，JSON 行的读写在 xtask 一侧，该模块与 xtask 跨进程交换的逐行格式只用 `std` 读写，写入开工记录；“`src/` 的行为不变”改为“两个工作区目录树下生产代码的行为不变（`kernel/src/` 中只加 `#[cfg(test)]` 模块）”，范围不变。依据：集成测试只看得到 `pub` 项，而对象表的主机测试接口按可见性规则是 `pub(crate)`；带 lib 的测试 crate 会进入覆盖棘轮；核心不依赖任何 crate，读写 JSON 的 crate 只能在 xtask 一侧。判据条数、依赖与预算不变。
+- 核对后不改：krepi/0.1/F03/T05、krepi/0.1/F03/T06 的任务行不写 crate 路径或 `context::Frame` 的位置，krepi/0.1/F03/T06 D1 的“汇编中的偏移由编译期断言核对”与 ADR-0032 决策 12 一致；krepi/0.1/V00/T11、krepi/0.1/V01/T00、krepi/0.1/V01/T01、krepi/0.1/V06/T01 与 krepi/0.1/F04/T04 的任务行不写路径。
+
+### 冻结分母的扩大
+
+- krepi/0.1/F02/T00 D1（决定 6，ADR-0032 决策 5）：开工记录冻结“目的模块 10 个”，一份记录对应一个目的模块。附录 A 第 10 项（legacy `src/board/qemu/irq.rs`）中 GICv2 与虚拟计时器的驱动改入 arch 新建的 `gic` 与 `timer` 两个模块，板级 `irq` 只留连线，所以目的模块与移植记录由 10 个增为 12 个，第 10 项的 legacy 路径写入它的每个目的模块的记录。附录 A 的 12 项 1,142 行、带来的 legacy 主机测试 3 项与 D1 的其余分母不变；判据、预算与任务行不变。开工记录追加 [开工后的决定（2026-11-08，ADR-0032）](../progress/history/krepi/2026-11-08-f02-t00-start.md#开工后的决定2026-11-08adr-0032)，目的路径的变化写入批 2 的批记录。
+
+### 任务行以外的文字
+
+- [0.1 阶段计划](krepi-0.1.md#推进队列) 推进队列第 16 位的目标加“内核工作区布局文档”，位次不变。
+- [krepi 交付计划](krepi.md#仓库内部布局与拆仓触发)：加“内核工作区的 crate 划分”一条（依赖边与根清单的形状由 manifests 步骤与门核对；作用于内核工作区的 cargo 命令由测试或审查核对）；“`src/` 的读法”一条加一句：计划文字指可证明核心时写全 `kernel/src/`。
+- 本仓库 `AGENTS.md` 与 [仓库地图](../docs/governance/repositories.md) 的 krepi 一段：“工作区内的 crate 与模块布局在首批代码入库时确定”改为内核工作区由 ADR-0032 确定、用户态工作区仍在首批代码入库时确定。[内核形式化验证](../docs/architecture/kernel-formal-verification.md)“实际代码的推进顺序”一节的“源码路径在首批代码入库时确定”加一句：内核工作区的 crate 划分见 ADR-0032。
+- 开工记录的追加：krepi/0.1/F02/T00 的 [开工后的决定（2026-11-08，ADR-0032）](../progress/history/krepi/2026-11-08-f02-t00-start.md#开工后的决定2026-11-08adr-0032)（板 crate 的移动作为批 2 的第一个提交，以批 2 基点上的 `git grep` 定范围并在移动提交上核对为 0 行；GICv2 与计时器放 arch，取代原记录第 25 行的计划；目的模块数的扩大；crate 表中 arch 与 qemu-virt 两行归批 2）与 krepi/0.1/F00/T06 的 [开工后的决定（2026-11-08，ADR-0032）](../progress/history/krepi/2026-11-08-f00-t06-start.md#开工后的决定2026-11-08adr-0032)（批 2 作用于内核工作区的 cargo 命令写 `-p` 或 `--workspace`；与 krepi/0.1/F02/T04 D5 同改 `testing.md` 时的合并约定），后者的判据、分母与预算不变。
+- [0.1 状态](../progress/projects/krepi-0.1.md)：状态行与“下一步”不记 krepi/0.1/F02/T04 的预算，不改。
+- 依赖与预算：验收依赖不变；PR 预算上限合计由 290 加到 291（krepi/0.1/F02/T04 加 1，算法同 [0.1 计划变更记录](../progress/history/krepi/2026-11-08-plan-change.md#前后对比)）。
+
+### 发现登记的改动
+
+- KD-64 新登记：Charon 按 dev profile 构建，而 krepi `verification/extraction.toml` 写的是 release profile 的设置，提取与镜像的 `debug_assertions` 不同；子集步骤拒绝 `#[cfg(debug_assertions)]`，看不到 `debug_assert!`，`cfg!` 只由审查把关；建议归属 krepi/0.1/V00/T06。
+- KD-65 新登记：docs 步骤不核对过时的 crate 路径，`formal check` 只间接报出过时的 OPEN 行，且不属于 `cargo xtask check`、现行 CI 也不运行它（krepi/0.1/V00/T05 D2 起进 PR 的快速作业）；负责人 2026-11-08 决定暂时接受现状、不另立任务行，移动 crate 或模块的 PR 在本机运行 `formal check` 与 `qemu-boot` 并以 `git grep` 核对旧路径。
+- KD-51、KD-52 的条文与建议归属不改；落点写在 ADR-0032 决策 5、13（KD-52 的 `src/cpu_local.rs` 由其接收任务分类），接收任务的开工记录按它列搬运清单。

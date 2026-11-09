@@ -17,7 +17,7 @@
 - 内核、标准库、CAS、服务、UI 与整机遵循 [协同设计](docs/architecture/cas-system-codesign.md)，核对总额度、嵌套并行、版本、所有权与取消；热点汇编以正确性和完整负载实测准入。
 - 先模拟再验新硬件范围。主机、交叉构建、QEMU、真机、真实 GUI、电气/PCB 和装配结论独立；工作状态与 PASS/QUALIFIED/FAILED/NOT RUN 分开，保留失败与未覆盖范围。
 - 实现仓库的文档与注释使用英文，只描述技术设计、支持范围、限制与可复现操作；不写 agent 过程、Milestone 编号或历史台账。`casxi-lab` 下各仓库（krepi、kosmo、kalyx、kamp、krino、kyklo、kyma、kyto）的 README 从使用者角度写：产品是什么、能做什么、当前状态（如实，不夸大）、怎样构建运行（只写真实可执行的命令）、文档入口。build 继续使用中文协调记录。完整适用范围和新仓规则见 CONTRIBUTING。
-- krepi 顶层按 [ADR-0019](docs/decisions/0019-krepi-layout-tiers-checkpoints.md) 分为内核工作区、`verification/` 与用户态工作区（两个工作区各有 `Cargo.lock`，用户态只经 ABI crate 依赖内核），见 [仓库内部布局与拆仓触发](plans/krepi.md#仓库内部布局与拆仓触发)；工作区内的 crate 与模块布局在首批代码入库时确定，写进其 `docs/architecture.md`；测试与工具只用 Rust，经 `cargo test` 与 `cargo xtask check` 运行。用户态 sysroot 独立构建。依赖按 [submodule 规则](docs/governance/submodules.md) 锁定，不依赖任意版本兄弟 checkout，不建循环依赖。
+- krepi 顶层按 [ADR-0019](docs/decisions/0019-krepi-layout-tiers-checkpoints.md) 分为内核工作区、`verification/` 与用户态工作区（两个工作区各有 `Cargo.lock`，用户态只经 ABI crate 依赖内核），见 [仓库内部布局与拆仓触发](plans/krepi.md#仓库内部布局与拆仓触发)；内核工作区的 crate 布局由 [ADR-0032](docs/decisions/0032-krepi-kernel-crate-layout.md) 确定，用户态工作区的 crate 与模块布局仍在首批代码入库时确定，都写进 krepi `docs/architecture.md`；测试与工具只用 Rust，经 `cargo test` 与 `cargo xtask check` 运行。用户态 sysroot 独立构建。依赖按 [submodule 规则](docs/governance/submodules.md) 锁定，不依赖任意版本兄弟 checkout，不建循环依赖。
 - Python 工具使用所属仓库自己的 `.venv`，不依赖全局第三方包或跨仓环境。
 - 仓库记录先行；当前任务授权 Linear 同步时遵循 [同步规则](docs/governance/linear.md)，回读完整分页并登记，不把本地重排说成远程已同步。krepi 编号尚未登记到 Linear，恢复同步还是停用待 OD-K05，决定前不写入。
 - 新仓以 `main` 初始化，采用英文 Conventional Commits、72 字符标题及本地提交钩子，不改全局配置，不重写正常历史。不由规划自动触发采购、远程创建、发布或写卡。
