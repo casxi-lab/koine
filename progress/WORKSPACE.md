@@ -1,6 +1,6 @@
 # 当前工作区
 
-更新时间：2026-11-08（America/Los_Angeles）。本页只定位 checkout 和续作入口；开始工作仍须检查实时 Git 状态。存储遵循项目组新的目录约定：稳定入口 `~/Documents/Repository`，主 checkout 在 `projects/calculator/repos/`，worktree 在 `projects/calculator/worktrees/<repo>/<topic>/`；存储盘未挂载时停止，旧路径仅作兼容，历史收据路径保留。2026-11-08 之前登记的工作树行与清理记录已移到 [工作区归档](archive/workspace.md)，只供查阅。
+更新时间：2026-11-09（America/Los_Angeles）。本页只定位 checkout 和续作入口；开始工作仍须检查实时 Git 状态。存储遵循项目组新的目录约定：稳定入口 `~/Documents/Repository`，主 checkout 在 `projects/calculator/repos/`，worktree 在 `projects/calculator/worktrees/<repo>/<topic>/`；存储盘未挂载时停止，旧路径仅作兼容，历史收据路径保留。2026-11-08 之前登记的工作树行与清理记录已移到 [工作区归档](archive/workspace.md)，只供查阅。
 
 | 用途 | 本地路径 | 分支与核对基线 |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 
 - [krepi 0.1 当前状态与下一步](projects/krepi-0.1.md)；[0.1 任务/依赖计划](../plans/krepi-0.1.md)；[阶段总览](README.md)。冻结的 System 状态与计划见 [状态归档](archive/system.md) 与 [计划归档](../plans/archive/system.md)。
 - [kalyx 0.2 当前状态与下一步](projects/kalyx-0.2.md)；[0.2 任务/依赖计划](../plans/kalyx-0.2.md)；0.1 已关闭，见 [0.1 状态](projects/kalyx-0.1.md)；主机开发独立于系统接入。CAS 已冻结（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)）：状态与计划见 [CAS 状态归档](archive/cas.md) 与 [计划归档](../plans/archive/cas.md)；casxi-cas 只在 `f2d2fba` 处查阅，不再在其中开发，[工作区归档](archive/workspace.md) 中 casxi-cas 工作树的在途工作只按 SHA 登记为 kalyx 的输入（[CAS 迁移表](../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)），不再续作。
-- [kosmo 0.1 当前状态与下一步](projects/kosmo-0.1.md)；[0.1 任务/依赖计划](../plans/kosmo-0.1.md)；只在主机上开发，kalyx 取自 crates.io 的 `kalyx 0.1.0`（[ADR-0030](../docs/decisions/0030-kosmo-project.md)）。
+- [kosmo 0.1 当前状态与下一步](projects/kosmo-0.1.md)；[0.1 任务/依赖计划](../plans/kosmo-0.1.md)；0.1 只在主机上开发（[ADR-0030](../docs/decisions/0030-kosmo-project.md)，按 [ADR-0033](../docs/decisions/0033-kosmo-long-term-plan.md) 重新实例化），`main` 上目前只有 `xtask/`，仓库布局见 [仓库内部布局与拆仓触发](../plans/kosmo.md#仓库内部布局与拆仓触发)；kalyx 取自 crates.io 的 `kalyx 0.1.0`。
 - [kyma 0.1 当前状态与下一步](projects/kyma-0.1.md)、[kyto 0.1 当前状态与下一步](projects/kyto-0.1.md)；[kyma 0.1 任务计划](../plans/kyma-0.1.md)、[kyto 0.1 任务计划](../plans/kyto-0.1.md)；两仓已按 [ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md) 于 2026-11-08 建立，主 checkout 见上表；纸模、样件开箱与测量由负责人或其指定的人动手（ADR-0031 决策 14）。
 - krepi、kosmo、kalyx、kamp、krino、kyklo 的构建与测试入口以各自的 README 为准。冻结的旧树按 `casxi-system/README.md` 在标签 `legacy/2026-11-03` 处查阅，不再在其中开发；测试与原始输出留在各自仓库，使用其自己的环境。
 - 仓库清单与创建状态以 [仓库地图](../docs/governance/repositories.md#仓库) 为准；远端与 submodule 以各仓实时 Git 配置为准，其他组件按 [仓库规则](../docs/governance/repositories.md) 在工作启动时建立。
