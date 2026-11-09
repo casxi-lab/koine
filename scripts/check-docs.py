@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlsplit
 from check_cas_records import validate_cas_records
 from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
-from check_krepi_stages import validate_kalyx_stages, validate_krepi_stages
+from check_krepi_stages import validate_kalyx_stages, validate_kosmo_stages, validate_krepi_stages
 from check_math import check_math
 
 
@@ -259,12 +259,15 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
     errors.extend(krepi_errors)
     kalyx_errors, kalyx_counts = validate_kalyx_stages(root, docs)
     errors.extend(kalyx_errors)
+    kosmo_errors, kosmo_counts = validate_kosmo_stages(root, docs)
+    errors.extend(kosmo_errors)
     record_errors, record_counts = validate_cas_records(root, docs)
     errors.extend(record_errors)
     return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count,
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
-                    **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **record_counts}
+                    **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **kosmo_counts,
+                    **record_counts}
 
 
 def main() -> int:

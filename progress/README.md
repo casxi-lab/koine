@@ -8,12 +8,13 @@
 | --- | --- | --- |
 | casξ · krepi | IN PROGRESS | [krepi 0.1 状态](projects/krepi-0.1.md)；任务定义见 [0.1 阶段计划](../plans/krepi-0.1.md)，总则见 [krepi 交付计划](../plans/krepi.md)；本地记录，Linear 尚未登记（OD-K05） |
 | casξ · kalyx | IN PROGRESS | [kalyx 0.2 状态](projects/kalyx-0.2.md)；任务定义见 [0.2 阶段计划](../plans/kalyx-0.2.md)，总则见 [kalyx 交付计划](../plans/kalyx.md)；0.1 已以标签 `v0.1.0` 关闭，见 [kalyx 0.1 状态](projects/kalyx-0.1.md)；本地记录，Linear 尚未登记 |
+| casξ · kosmo | PLANNED | [kosmo 0.1 状态](projects/kosmo-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kosmo-0.1.md)，总则见 [kosmo 交付计划](../plans/kosmo.md)；2026-11-08 立项（[ADR-0030](../docs/decisions/0030-kosmo-project.md)），任务尚未开工；本地记录，Linear 尚未登记 |
 
 casxi · System 于 2026-11-03 冻结，重新立项为 krepi（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)）。冻结时的状态与证据入口见 [System 状态归档](archive/system.md)，任务定义见 [System 计划归档](../plans/archive/system.md)，旧编号的去向见 [krepi 旧编号对照](../plans/krepi-id-migration.md)；归档中的结论只说明旧树，不计为 krepi 的验收。
 
 casxi · CAS 于 2026-11-05 冻结，CAS 在 kalyx 从地基重建（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)）。冻结时的状态与证据入口见 [CAS 状态归档](archive/cas.md) 与 [0.5 阶段状态归档](archive/cas-0.5.md)，任务定义见 [CAS 计划归档](../plans/archive/cas.md)，cas/… 编号的去向见 [CAS 迁移表](../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；归档中的结论只说明冻结树，不计为 kalyx 的验收。
 
-build 是协调仓库，没有为本次整理新建独立 Linear Project。其他组件在实际工作开始时建项目；计划出现名称不表示已经创建。kosmo 与 kalyx 按 ADR-0017 初始化仓库，kamp、krino 与 kyklo 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 建仓，三者没有计划与进度页。kosmo 没有自己的计划与进度页，krepi 中使用 kosmo 的 R04 交互闭环写在 [krepi 目标全集](../plans/krepi-target-scope.md) 的 0.2；kalyx 自 ADR-0024 起有自己的计划与状态页（见上表）。最终 CAP 的已交付范围需按组件验收，本文不将规划完成记为产品完成。
+build 是协调仓库，没有为本次整理新建独立 Linear Project。其他组件在实际工作开始时建项目；计划出现名称不表示已经创建。kosmo 与 kalyx 按 ADR-0017 初始化仓库，kamp、krino 与 kyklo 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 建仓，三者没有计划与进度页。kalyx 自 ADR-0024 起、kosmo 自 ADR-0030 起有自己的计划与状态页（见上表）；kosmo 0.1 只在主机上，交付 R04 例 1 的主机部分，krepi 中使用 kosmo 的 R04 交互闭环仍写在 [krepi 目标全集](../plans/krepi-target-scope.md) 的 0.2。最终 CAP 的已交付范围需按组件验收，本文不将规划完成记为产品完成。
 
 ## 跨项目阶段
 
@@ -23,8 +24,8 @@ build 是协调仓库，没有为本次整理新建独立 Linear Project。其�
 | R01 裸机基础 | IN PROGRESS | QUALIFIED | 旧树结果：Pi 5 单核完整 RAM/cache-on 固定负载三次冷启动通过；数据限 bank 边界采样，PCIe/RP1/GPIO 和设备 IRQ 已通过，完整板级诊断未完成，原宿主时钟失败保留，见 [System 状态归档](archive/system.md)。收尾在 krepi 0.1，须在 krepi 镜像上重新取得，见 [krepi 0.1 状态](projects/krepi-0.1.md) |
 | R02 CAS 基础 | COMPLETE | PASS | 旧树结果：[CAS 主机数学基础与资源画像](archive/cas.md) 已通过；范围为普通 Rust std 主机基础及合成规模负载，不含设备接入或完整 CAS。ADR-0024 起由 kalyx 0.1 在新地基上重新交付，R02 锁定标签 `v0.1.0`（→ `f9ca441`）已打；旧树结果不计为 kalyx 的证据，见 [kalyx 0.1 状态](projects/kalyx-0.1.md) |
 | R03 串口计算器 | PLANNED | NOT RUN | System 侧收据由 krepi 0.1 取得；开始实际工作后登记联合证据 |
-| R04 输入显示与交互 | PLANNED | NOT RUN | 开始实际工作后建立所属项目记录 |
+| R04 输入显示与交互 | PLANNED | NOT RUN | kosmo 0.1 只在主机上交付三个端到端例子中例 1 的部分，见 [kosmo 0.1 状态](projects/kosmo-0.1.md)；System 侧收据在 krepi 0.2，开始实际工作后登记联合证据 |
 | R05 供电与结构样机 | PLANNED | NOT RUN | 电气、PCB、试装与电源流程分别验收 |
 | R06 可持续使用 | PLANNED | NOT RUN | 保存/更新/恢复、长期使用与整机联合验收 |
 
-R00–R06 是首版整机路径，不能替代完整 CAP-01–23。历史整体 M 编号已经归 R；项目 Milestone 保持独立编号，见 [编号对照](../plans/id-migration.md)。R 阶段与 krepi、kalyx 版本阶段的对应见 [路线图](../plans/roadmap.md)。
+R00–R06 是首版整机路径，不能替代完整 CAP-01–23。历史整体 M 编号已经归 R；项目 Milestone 保持独立编号，见 [编号对照](../plans/id-migration.md)。R 阶段与 krepi、kalyx、kosmo 版本阶段的对应见 [路线图](../plans/roadmap.md)。

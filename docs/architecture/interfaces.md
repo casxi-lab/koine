@@ -4,7 +4,7 @@
 
 ## 初始接口清单
 
-IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不维护运行进度。技术正文归各专题。各接口的落点：krepi 侧见 [krepi 目标全集](../../plans/krepi-target-scope.md) 中各条目的 IF 编号，kalyx 侧见 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的“与 krepi 的接口”；本表“最迟确定阶段”一列与各格中的 system/…、cas/… 编号是归档编号，只说明来源（[System 计划归档](../../plans/archive/system.md)、[System 状态归档](../../progress/archive/system.md)）。
+IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不维护运行进度。技术正文归各专题。各接口的落点：krepi 侧见 [krepi 目标全集](../../plans/krepi-target-scope.md) 中各条目的 IF 编号，kalyx 侧见 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的“与 krepi 的接口”，kosmo 侧（ui）见 [kosmo 目标全集](../../plans/kosmo-target-scope.md) 的条目与“与 krepi、kalyx 的接口”；本表“最迟确定阶段”一列与各格中的 system/…、cas/… 编号是归档编号，只说明来源（[System 计划归档](../../plans/archive/system.md)、[System 状态归档](../../progress/archive/system.md)）。
 
 | ID | 参与项目 | 需要明确的约定 | 最迟确定阶段 |
 | --- | --- | --- | --- |
