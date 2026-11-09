@@ -47,7 +47,7 @@
 | krepi/0.1/F01/T01 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0021，执行模型 (a) 在 `krepi/0.1/F03` 的实现行开工前生效；krepi PR #5 合并为 `a598edd`；见 [关闭记录](../history/krepi/2026-11-05-f01-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t01-start.md) |
 | krepi/0.1/F01/T02 | IN PROGRESS | NOT RUN | D1、D2 已勾选（两份提案已合入）；决策摘要登记为 OD-K21、OD-K22；在 D3 等负责人决定；KD-17、KD-19 已纳入（ADR PR 的随附改动）；涉及 OD-K04；见 [开工记录](../history/krepi/2026-11-08-f01-t02-start.md)、[批 1 记录](../history/krepi/2026-11-08-f01-t02-batch1.md)、[批 2 记录](../history/krepi/2026-11-09-f01-t02-batch2.md) |
 | krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 15 位；无依赖，不在活动位；D2 的显示设备服务按负责人 2026-11-09 的已定输入（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)） |
-| krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 25 位；无依赖，可执行；D1 只比较 krepi 一侧，分界与停止键按已定输入（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)）；D3 只写产品屏与键盘的接口假设，供 kyma 选型（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)） |
+| krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 25 位；无依赖，可执行；D1 只比较 krepi 一侧，分界与停止键按已定输入（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)）；D3 只写产品屏与键盘的接口假设，供 kyma 选型（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)）；kosmo 显示栈提案已合入（[提案](../../docs/proposals/kosmo-display-stack.md)） |
 | krepi/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 84 位；器件参数取自 kyma 的电源选型 ADR（`kyma/0.1/F00/T02`，ADR-0031） |
 | krepi/0.1/F01/T06 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0022；krepi PR #3 合并为 `032ccbd`（`docs/conventions/smp.md`、`provable-subset.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t06-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t06-start.md) |
 | krepi/0.1/F01/T07 | PLANNED | NOT RUN | 队列第 83 位 |
