@@ -1,10 +1,10 @@
 # kosmo 0.1 阶段：当前状态
 
-- 更新时间：2026-11-08（America/Los_Angeles）。
+- 更新时间：2026-11-09（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kosmo-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kosmo-0.1.md)；项目总则、护栏子集与评审分级见 [kosmo 交付计划](../../plans/kosmo.md)；0.1 之后的范围见 [目标全集](../../plans/kosmo-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。kosmo 至多开 1 条线，kalyx 至多 2 条、krepi 至少 1 条不变（见推进队列）。
 
-负责人于 2026-11-08 决定在现有公开仓库 `casxi-lab/kosmo` 中为 kosmo 立项（[ADR-0030](../../docs/decisions/0030-kosmo-project.md)，过程见 [立项记录](../history/kosmo/2026-11-08-founding.md)）：kosmo 开第四条工作线；0.1 只在主机上，交付一行输入、精确结果显示、Scratchpad、带版本的主机作业层与只用 `std` 的行模式终端前端，跑通 R04 例 1 的主机部分，并会签 IF-03 约定、登记 IF-12 需求；阶段门是托管 CI 通过与可锁定的标签 `v0.1.0`（ADR-0030 不预先授权，阶段门第 1–6 项满足之后由负责人授权）。kosmo 的 `main` 为 `deecfee`，还没有程序代码；依赖的 kalyx 为 crates.io 上的 `kalyx 0.1.0`（标签 `v0.1.0` → `f9ca441`）。0.1 的任务都未开工。
+负责人于 2026-11-08 决定在现有公开仓库 `casxi-lab/kosmo` 中为 kosmo 立项（[ADR-0030](../../docs/decisions/0030-kosmo-project.md)，过程见 [立项记录](../history/kosmo/2026-11-08-founding.md)）：kosmo 开第四条工作线；0.1 只在主机上，交付一行输入、精确结果显示、Scratchpad、带版本的主机作业层与只用 `std` 的行模式终端前端，跑通 R04 例 1 的主机部分，并会签 IF-03 约定、登记 IF-12 需求；阶段门是托管 CI 通过与可锁定的标签 `v0.1.0`（ADR-0030 不预先授权，阶段门第 1–6 项满足之后由负责人授权）。kosmo 的 `main` 为 `deecfee`，还没有程序代码；依赖的 kalyx 为 crates.io 上的 `kalyx 0.1.0`（标签 `v0.1.0` → `f9ca441`）。0.1 的任务都未开工。显示栈提案（[立场清单](../../docs/proposals/kosmo-display-stack.md)）以只记录负责人决定的计划变更在 kosmo 的新 ADR（重新实例化 0.1，尚未入库）之前合入（[记录](../history/kosmo/2026-11-09-display-stack-proposal.md)）。
 
 ## 里程碑
 
