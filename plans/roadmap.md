@@ -6,7 +6,7 @@ System 侧自 2026-11-03 由 krepi 承担（[ADR-0017](../docs/decisions/0017-kr
 
 CAS 侧自 2026-11-06 由 kalyx 承担（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)），casxi-cas 冻结：R02 由 [kalyx 0.1](kalyx-0.1.md) 在新地基上交付，标签 `v0.1.0` 即 R02 锁定；0.2 见 [kalyx 0.2](kalyx-0.2.md)，0.3–1.0 写在 [kalyx 目标全集](kalyx-target-scope.md)。
 
-UI 侧自 2026-11-08 由 kosmo 立项承担（[ADR-0030](../docs/decisions/0030-kosmo-project.md)）：[kosmo 0.1](kosmo-0.1.md) 只在主机上交付一行输入、精确结果显示、Scratchpad 与带版本的作业层，跑通 R04 例 1 的主机部分；设备上的 R04 仍是 krepi 0.2 的收据，kosmo 0.1 之后的范围写在 [kosmo 目标全集](kosmo-target-scope.md)。
+UI 侧自 2026-11-08 由 kosmo 立项承担（[ADR-0030](../docs/decisions/0030-kosmo-project.md)）：[kosmo 0.1](kosmo-0.1.md) 只在主机上交付一行输入、精确结果显示、Scratchpad、带版本的作业层与行模式终端前端，跑通 R04 例 1 的主机部分；设备上的 R04 仍是 krepi 0.2 的收据，kosmo 0.1 之后的范围写在 [kosmo 目标全集](kosmo-target-scope.md)。
 
 | 阶段 | 交付目标 | 仓库启动/依赖 | 验收边界 |
 | --- | --- | --- | --- |
