@@ -45,7 +45,7 @@
 | krepi/0.1/F00/T08 | PLANNED | NOT RUN | 队列第 12 位；负责人 2026-11-08 的临时指令，同日补登（[计划变更](../../plans/krepi-id-migration.md#补登-krepi01f00t08actions-设置收紧2026-11-08)）；处置 KD-26 的设置部分；依赖 `krepi/0.1/F00/T06`，未满足，不占活动位 |
 | krepi/0.1/F01/T00 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0020；krepi PR #4 合并为 `2c8928a`（`docs/security.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t00-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t00-start.md) |
 | krepi/0.1/F01/T01 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0021，执行模型 (a) 在 `krepi/0.1/F03` 的实现行开工前生效；krepi PR #5 合并为 `a598edd`；见 [关闭记录](../history/krepi/2026-11-05-f01-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t01-start.md) |
-| krepi/0.1/F01/T02 | IN PROGRESS | NOT RUN | 已开工，D1–D5 均未勾选，尚无批次；批 1 为进程模型、POSIX 层、Linux 兼容、futex 身份与上调语义的比较提案（D1）；KD-17、KD-19 已纳入（ADR PR 的随附改动）；涉及 OD-K04；见 [开工记录](../history/krepi/2026-11-08-f01-t02-start.md) |
+| krepi/0.1/F01/T02 | IN PROGRESS | NOT RUN | D1 已勾选（批 1 比较提案已合入）；决策摘要 7 项登记为 OD-K21；下一批为批 2（主机链接面探测与 D2 基线选型提案）；KD-17、KD-19 已纳入（ADR PR 的随附改动）；涉及 OD-K04；见 [开工记录](../history/krepi/2026-11-08-f01-t02-start.md)、[批 1 记录](../history/krepi/2026-11-08-f01-t02-batch1.md) |
 | krepi/0.1/F01/T03 | PLANNED | NOT RUN | 队列第 15 位；无依赖，不在活动位 |
 | krepi/0.1/F01/T04 | PLANNED | NOT RUN | 队列第 25 位；无依赖，可执行；D3 只写产品屏与键盘的接口假设，供 kyma 选型（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)） |
 | krepi/0.1/F01/T05 | PLANNED | NOT RUN | 队列第 84 位；器件参数取自 kyma 的电源选型 ADR（`kyma/0.1/F00/T02`，ADR-0031） |
@@ -138,7 +138,7 @@
 1. `krepi/0.1/F00/T06`（活动，进行中）：批 1 为 check 的段与线、取消与进程组、TERM/INT 的 interrupted 摘要与收据格式 2（推进 D1）；预算 M，≤4 PR，用 0 个；探测 PR 不计。
 2. `krepi/0.1/F00/T08`（第 12 位，依赖 `krepi/0.1/F00/T06`，未满足，不占活动位）：负责人临时指令，同日补登；三仓与组织的 Actions 设置收紧（KD-26 的设置部分）；预算 S。
 3. `krepi/0.1/F02/T00`（活动，进行中）：批 1 为内核工作区首批 crate、默认镜像冷启动与回显、QEMU 启动套件与 C1、域页面、`boot` 组件的 `requirements.md` 与 `contract.md`、功能文档（推进 D2）；预算 M，≤4 PR，用 0 个。
-4. `krepi/0.1/F01/T02`（活动，进行中）：批 1 为进程模型、POSIX 层所在位置、Linux 兼容方式、futex 身份与上调语义的比较提案（推进 D1）；涉及 OD-K04；预算 S，krepi 1 个 PR，用 0 个（casxi-build 的 PR 不计）。
+4. `krepi/0.1/F01/T02`（活动，进行中）：D1 已勾选（批 1 比较提案已合入），决策摘要登记为 OD-K21；下一批为批 2（主机链接面探测的历史记录与 D2 基线选型提案），两份提案合入后在 D3 等负责人决定；涉及 OD-K04；预算 S，krepi 1 个 PR，用 0 个（casxi-build 的 PR 不计）。
 5. `krepi/0.1/F01/T03`（第 15 位，可执行，不在活动位）：先写开工记录；存储架构与设备信任模型 ADR；预算 S，krepi 1 个 PR（casxi-build 的 PR 不计）。
 
 ## 待负责人决定
@@ -152,6 +152,7 @@
 | OD-K05 | Linear：恢复同步，还是在跟踪约定里明确停用 | — | 不向 Linear 写入 krepi 编号，状态只以本页为准 |
 | OD-K08 | EL1 调用图与栈上界工具的选型与固定方式；最迟在 `krepi/0.1/F04/T04`（队列第 74 位）开工之前决定 | `krepi/0.1/F04/T09` | `krepi/0.1/F04/T09` 先做 D4、D5（QEMU 与 Pi 5 的应急栈探针），在 D1 停止，D2、D3 不开工；栈最坏界仍为 0.2「证明门的预算、复用与进展登记」的 OPEN |
 | OD-K11 | 拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库。触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)：交付目标全集 0.4「平台 ABI/SDK v1 稳定契约」；第三方移植准备入库；用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB；出现外部的 SDK 消费者或独立的贡献者。第 5 条“OD-C01 决定拆出共享形式化工具仓”不再触发（OD-C01 取照抄，[ADR-0028](../../docs/decisions/0028-kalyx-0.2-instantiation.md)） | — | 保持单仓（ADR-0019）：内核工作区、`verification/` 与用户态工作区三块，两个工作区各有 `Cargo.lock`，依赖方向由 `cargo xtask check` 检查；任一触发条件成立时登记发现，在最近的阶段边界复核，结论写成新的 ADR；内核与它的规格、证明不拆 |
+| OD-K21 | 进程模型（含子进程的去向与 reap 的门控）、POSIX 层所在位置、Linux 兼容方式（含 SVC 立即数与 Linux 调用的分派）、futex 身份与上调语义的选择，共 7 项；比较与推荐见 [提案](../../docs/proposals/krepi-process-posix-linux.md) 的决策摘要 | `krepi/0.1/F01/T02` D3–D5 | 批 2（D2）照常推进；两份提案都合入后在 D3 停住，不调查其他候选；以本任务为验收依赖的 `krepi/0.1/F04/T08`、`krepi/0.1/F01/T07` 按 TS-06 不开工；引用 AB-5 的任务按 ADR-0021 的暂取值 (i) |
 
 ## 发现登记
 
