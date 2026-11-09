@@ -4,7 +4,7 @@
 - 范围、依赖、完成判据与 [推进队列](../../plans/kyto-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kyto-0.1.md)；项目总则见 [kyto 交付计划](../../plans/kyto.md)，其中没有写到的同 [kyma 交付计划](../../plans/kyma.md)；0.1 之后的范围见 [目标全集](../../plans/kyto-target-scope.md)。
 - 规则：同 [kyma 0.1 状态](kyma-0.1.md) 的导言；硬件线由 kyma 与 kyto 共用，kyma 没有可执行条目时才取 kyto 的。
 
-负责人于 2026-11-08 决定与电气 kyma 一起为结构 kyto 立项（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)，过程见两个项目共用的 [立项记录](../history/kyma/2026-11-08-founding.md)）。kyto 0.1 定下两仓共用的 PCB 与机械 CAD 工具，并以纸模与尺寸草模比较形态，以形态 ADR 结束；不画外壳模型，不打印，不采购。`casxi-lab/kyto` 尚未建立；0.1 的任务都未开工，建仓记录合入之后开工。
+负责人于 2026-11-08 决定与电气 kyma 一起为结构 kyto 立项（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)，过程见两个项目共用的 [立项记录](../history/kyma/2026-11-08-founding.md)）。kyto 0.1 定下两仓共用的 PCB 与机械 CAD 工具，并以纸模与尺寸草模比较形态，以形态 ADR 结束；不画外壳模型，不打印，不采购。`casxi-lab/kyto` 已于 2026-11-08 建立，初始提交 `c2a2c7d`（[建仓记录](../history/maintenance/2026-11-08-kyma-kyto-repositories.md)）；0.1 的任务都未开工。
 
 ## 里程碑
 

@@ -9,8 +9,8 @@
 | casξ · krepi | IN PROGRESS | [krepi 0.1 状态](projects/krepi-0.1.md)；任务定义见 [0.1 阶段计划](../plans/krepi-0.1.md)，总则见 [krepi 交付计划](../plans/krepi.md)；本地记录，Linear 尚未登记（OD-K05） |
 | casξ · kalyx | IN PROGRESS | [kalyx 0.2 状态](projects/kalyx-0.2.md)；任务定义见 [0.2 阶段计划](../plans/kalyx-0.2.md)，总则见 [kalyx 交付计划](../plans/kalyx.md)；0.1 已以标签 `v0.1.0` 关闭，见 [kalyx 0.1 状态](projects/kalyx-0.1.md)；本地记录，Linear 尚未登记 |
 | casξ · kosmo | PLANNED | [kosmo 0.1 状态](projects/kosmo-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kosmo-0.1.md)，总则见 [kosmo 交付计划](../plans/kosmo.md)；2026-11-08 立项（[ADR-0030](../docs/decisions/0030-kosmo-project.md)），任务尚未开工；本地记录，Linear 尚未登记 |
-| casξ · kyma | PLANNED | [kyma 0.1 状态](projects/kyma-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kyma-0.1.md)，总则见 [kyma 交付计划](../plans/kyma.md)；2026-11-08 立项（[ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md)），仓库在 ADR-0031 合入之后建立，任务尚未开工；本地记录，Linear 尚未登记 |
-| casξ · kyto | PLANNED | [kyto 0.1 状态](projects/kyto-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kyto-0.1.md)，总则见 [kyto 交付计划](../plans/kyto.md)；2026-11-08 与 kyma 一起立项（ADR-0031），仓库在 ADR-0031 合入之后建立，任务尚未开工；本地记录，Linear 尚未登记 |
+| casξ · kyma | PLANNED | [kyma 0.1 状态](projects/kyma-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kyma-0.1.md)，总则见 [kyma 交付计划](../plans/kyma.md)；2026-11-08 立项（[ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md)），仓库已于 2026-11-08 建立（private），任务尚未开工；本地记录，Linear 尚未登记 |
+| casξ · kyto | PLANNED | [kyto 0.1 状态](projects/kyto-0.1.md)；任务定义见 [0.1 阶段计划](../plans/kyto-0.1.md)，总则见 [kyto 交付计划](../plans/kyto.md)；2026-11-08 与 kyma 一起立项（ADR-0031），仓库已于 2026-11-08 建立（private），任务尚未开工；本地记录，Linear 尚未登记 |
 
 casxi · System 于 2026-11-03 冻结，重新立项为 krepi（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)）。冻结时的状态与证据入口见 [System 状态归档](archive/system.md)，任务定义见 [System 计划归档](../plans/archive/system.md)，旧编号的去向见 [krepi 旧编号对照](../plans/krepi-id-migration.md)；归档中的结论只说明旧树，不计为 krepi 的验收。
 
