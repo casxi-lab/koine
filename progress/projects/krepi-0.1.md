@@ -42,7 +42,7 @@
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 26 位 |
 | krepi/0.1/F00/T06 | COMPLETE | PASS | D1–D6 均已勾选；krepi #21 `e88909c`、#23 `558a730`、#26 `cbcb10e`、#30 `3d3c62c`；见 [关闭记录](../history/krepi/2026-11-09-f00-t06-close.md)、[批 3 记录](../history/krepi/2026-11-09-f00-t06-batch3.md)、[开工记录](../history/krepi/2026-11-08-f00-t06-start.md) |
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t07-start.md) |
-| krepi/0.1/F00/T08 | IN PROGRESS | NOT RUN | D1、D2 已勾选（批 1：7 次写调用，改后回读一致，2026-11-10T03:04Z）；等三仓改动后的第一次 CodeQL 运行（D3）；KD-26 已纳入；见 [开工记录](../history/krepi/2026-11-09-f00-t08-start.md)、[批 1 记录](../history/krepi/2026-11-09-f00-t08-batch1.md) |
+| krepi/0.1/F00/T08 | IN PROGRESS | NOT RUN | D1、D2 已勾选（批 1：7 次写调用，改后回读一致，2026-11-10T03:04Z）；D3：krepi 为 success，kosmo、kalyx 按 2026-11-10 的[计划变更](../../plans/krepi-id-migration.md#krepi01f00t08-d3-的计划变更2026-11-10)各开 1 个探测 PR；KD-26 已纳入；见 [开工记录](../history/krepi/2026-11-09-f00-t08-start.md)、[批 1 记录](../history/krepi/2026-11-09-f00-t08-batch1.md) |
 | krepi/0.1/F01/T00 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0020；krepi PR #4 合并为 `2c8928a`（`docs/security.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t00-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t00-start.md) |
 | krepi/0.1/F01/T01 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0021，执行模型 (a) 在 `krepi/0.1/F03` 的实现行开工前生效；krepi PR #5 合并为 `a598edd`；见 [关闭记录](../history/krepi/2026-11-05-f01-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t01-start.md) |
 | krepi/0.1/F01/T02 | COMPLETE | PASS | D1–D5 均已勾选；ADR-0034；krepi PR #28 合并为 `c3a40c7`（`docs/architecture.md`）；见 [关闭记录](../history/krepi/2026-11-09-f01-t02-close.md)、[开工记录](../history/krepi/2026-11-08-f01-t02-start.md)、[决策记录](../history/krepi/2026-11-09-f01-t02-decisions.md) |
@@ -135,7 +135,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F00/T08`（第 12 位，活动，进行中）：D1、D2 已勾选，三仓与组织的设置已在 2026-11-10T03:03–03:04Z 改完并回读一致（[批 1 记录](../history/krepi/2026-11-09-f00-t08-batch1.md)）；等三仓改动后的第一次 CodeQL 运行（D3），失败（含 6 h 未结束与缺失）即恢复该仓的 SHA 钉住；预算 S，设置改动按 1 个 PR 计，用 1 个。
+1. `krepi/0.1/F00/T08`（第 12 位，活动，进行中）：D1、D2 已勾选，三仓与组织的设置已在 2026-11-10T03:03–03:04Z 改完并回读一致（[批 1 记录](../history/krepi/2026-11-09-f00-t08-batch1.md)）；D3：krepi 的运行（42753020304）已为 success；kosmo、kalyx 改动后没有运行，按 2026-11-10 的计划变更各开 1 个探测 PR 取得，失败（含 6 h 未结束与缺失）即恢复该仓的 SHA 钉住；预算 S，设置改动按 1 个 PR 计，用 1 个，探测 PR 不计。
 2. `krepi/0.1/F03/T07`（第 17 位，依赖均已 COMPLETE，在活动位，未开工）：先写开工记录；对象表与 capability 的需求与契约；预算 M，≤2 PR。
 3. `krepi/0.1/F03/T08`（第 18 位，依赖 `krepi/0.1/F03/T07`，未满足，不占活动位）：IPC、等待与账本的需求与契约；预算 M，≤2 PR。
 4. `krepi/0.1/F03/T09`（第 19 位，依赖均已 COMPLETE，在活动位，未开工）：先写开工记录；地址空间与上下文的需求与契约；预算 M，≤2 PR。
