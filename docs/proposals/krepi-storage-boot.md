@@ -23,13 +23,13 @@
 
 | # | 决定项 | 候选 | 推荐 | 主要理由 | 选其他候选时 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 只读系统映像卷（卷格式、校验粒度、卷布局、校验组件与执行权来源） | S1-1 卷级哈希树；S1-2 逐文件哈希树加清单；S1-3 逐文件整体摘要加清单 | S1-2 | 清单的根摘要绑定在内核映像中，每个 A/B 槽一个卷槽（[`a20:39`][a20]）；只读映像服务在块层、块驱动之上，读入每个 4 KiB 块（含重新读入）都按所在文件的树校验，文件服务不进可信基；完整性与执行权都到文件一级，0.3 的已安装包可用同一格式在读取时校验 | S1-1：校验组件最小，但文件到块的对应由不受信的文件服务解释，执行权只能到块一级（被攻破的文件服务能把已批准的块拼成可执行对象，推断），这一弱化要负责人认可；S1-3：格式最简单，但第一次使用前读完整个文件，页面常驻内存，可装载的最大文件受 RAM 限制 |
+| 1 | 只读系统映像卷（卷格式、校验粒度、卷布局、校验组件与执行权来源） | S1-1 卷级哈希树，只读文件系统由只读映像服务解释；S1-2 逐文件哈希树加清单；S1-3 逐文件整体摘要加清单 | S1-2 | 清单的根摘要绑定在内核映像中，每个 A/B 槽一个卷槽（[`a20:39`][a20]）；只读映像服务在块层、块驱动之上，读入每个 4 KiB 块（含重新读入）都按所在文件的树校验，文件服务不进可信基；完整性与执行权都到文件一级，可信基中只解析有界的清单；0.3 的已安装包可用同一格式在读取时校验，决策 9 的“保证已安装包不可变的存储组件”由只读映像服务承担（读法第 6 条，负责人随本项确认） | S1-1：校验只看块，卷可以用现成的只读文件系统格式，但只读映像服务要在 A2 规格中解析整个只读文件系统的元数据；卷级树不能用于已安装包，它们的不可变要由 S3 的文件系统服务保证（它因此进可信基、至少 A2）；S1-3：格式最简单，但第一次使用前读完整个文件，页面常驻内存，可装载的最大文件受 RAM 限制 |
 | 2 | VFS 与命名空间服务（所在域、命名空间的授权、挂载） | S2-1 单一文件服务；S2-2 文件服务持命名空间，持久后端各成一域；S2-3 命名空间服务转交后端会话 | S2-2 | 客户只与文件服务通信，命名空间与挂载都经文件服务（[`a34:38`][a34]）；只读映像与可写文件系统各在自己的域，可写卷的断电恢复缺陷不影响只读映像（[`scope:364`][ts]）；0.1 的文件服务不经手 worker 映像，不就完整性受信 | S2-1：往返最少，但可写文件系统的故障使全部挂载与只读映像一起失效；S2-3：打开之后直接与后端通信，但跨挂载点的路径要回到命名空间服务重新解析，撤销挂载要撤回已交出的后端会话，配额分散在各后端 |
-| 3 | 可写文件系统后端与盘上格式（原 OD-24，DR23 第三项） | S3-1 FAT32 加服务层提交协议；S3-2 littlefs v2 的盘上格式；S3-3 krepi 的写时复制格式（双超级块） | S3-3 | 提交是写新块、写屏障、写另一个超级块槽，同卷 rename 与 fsync 都是一次提交，断电恢复只读两个超级块，扫描量固定（[`mk:153–155`][mk]）；每次提交 2 个写屏障，在 DR21 的写入方式下代价最小；硬链接与权限元数据由格式承载；纯核心可按可证明设计规则写，存储组件的规格做到 A2 | S3-1：介质在 PC 上可读写，但格式不能断电恢复，原子替换与耐久要由服务层的提交记录补足，断电后要扫描整个 FAT，DR23 写明的“FAT32 只是介质原型”改为正式格式；S3-2：已有的断电安全设计、BSD-3-Clause，rename 原子，但参考实现是 C，块分配要扫描整个文件系统（完整扫描 O(n²)），没有硬链接与 POSIX 权限位 |
+| 3 | 可写文件系统后端与盘上格式（原 OD-24，DR23 第三项） | S3-1 FAT32 加服务层提交协议；S3-2 littlefs v2 的盘上格式；S3-3 krepi 的写时复制格式（双超级块） | S3-3 | 提交是写新块、写屏障、写另一个超级块槽，同卷 rename 与 fsync 都是一次提交，断电恢复只读两个超级块，扫描量固定（[`mk:153–155`][mk]）；每次提交 2 个写屏障，在 DR21 的写入方式下代价最小；硬链接与权限元数据由格式承载；纯核心可按可证明设计规则写；与 S1-2 配合时文件系统服务把已安装包标为不可变，但决策 9 的这一类由只读映像服务以读取时校验承担，文件系统服务不进可信基（读法第 6 条，负责人随第 1 项确认）；启动分区与按分区切换的 A/B 槽在三个候选下都仍是 FAT | S3-1：介质在 PC 上可读写，但格式不能断电恢复，原子替换与耐久要由服务层的提交记录补足，断电后要扫描整个 FAT，DR23 写明的“FAT32 只是介质原型”改为正式格式；S3-2：已有的断电安全设计、BSD-3-Clause，rename 原子，但参考实现是 C，块分配要扫描整个文件系统（完整扫描 O(n²)），没有硬链接与 POSIX 权限位 |
 | 4 | 启动包的交付方式 | S4-1 嵌入内核映像；S4-2 单独文件，位置经设备树 `/chosen`；S4-3 单独文件，装在板常量地址 | S4-1 | ADR-0020 决策 6 写明嵌入且 root 直接读取时 0.1 不新增工作（[`a20:39`][a20]）；镜像摘要覆盖启动包，阶段门第 1 项与各任务行不变；入口缓存维护是映像一段，固件一致性约定的范围不扩大 | S4-2、S4-3：都要先做计划变更（[`a20:39`][a20]，开工记录停止条件第 3 项），镜像变为两个文件，root 在运行时比较摘要，固件一致性约定要扩到启动包；S4-2 还要把 QEMU 改为 Linux Image 引导（QEMU 只为 Linux 映像装入 `-initrd`），改变已结案的 QEMU 交接；S4-3 的入口缓存维护是两段 |
 | 5 | Pi 5 的装载布局（DTB 的放置与留给内核加启动包的最大尺寸） | S5-1 DTB 固定在 `0x0100_0000`；S5-2 DTB 固定在 `0x1000_0000`；S5-3 不设地址，由固件选择 | S5-2 | 映像在 `0x80000`，五种 RAM 型号上都留出 255.5 MiB（8 GB 之外的型号为推断），远大于 $B$；0.2 的首个 Python 与 Lean 样例在只读卷（0.3）之前只能放进启动包（推断），避免重演 DR05 的固定小上限；构建期可以检查映像与 DTB 不重叠 | S5-1：原型的产品配置，留出 15.5 MiB，0.1 的实测只要不超过它即满足 $B$，0.2 的样例可能超出（推断）；S5-3：位置与最大尺寸只能在实机上测得，只有 8 GB 板可测，`krepi/0.1/F04/T07` D4 的构建期重叠检查做不到，要先改写判据 |
 
-第 4 项与第 5 项相互依赖：S4-1 下窗口要容纳内核加启动包；S4-2、S4-3 下窗口只容纳内核，启动包另占一段，两段与 DTB 都要在 bank 0 中互不重叠。第 1 项与第 3 项相互依赖：S1-1 的卷级树不能用于可写卷上的已安装包，S1-1 下“已安装包不可变”要由 S3 的文件系统服务保证（它因此进可信基）；S1-2、S1-3 下已安装包可以在读取时按批准记录中的摘要校验，文件系统服务不就完整性受信。第 1 项与第 2 项：S1-1 下解释只读文件系统元数据的是文件服务（S2-1）或只读映像后端（S2-2、S2-3），都不受信。
+第 4 项与第 5 项相互依赖：S4-1 下窗口要容纳内核加启动包；S4-2、S4-3 下窗口只容纳内核，启动包另占一段，两段与 DTB 都要在 bank 0 中互不重叠。第 1 项与第 3 项相互依赖：S1-1 的卷级树不能用于可写卷上的已安装包，S1-1 下“已安装包不可变”要由 S3 的文件系统服务保证（它因此进可信基）；S1-2、S1-3 下已安装包可以在读取时按批准记录中的摘要校验，文件系统服务不就完整性受信（决策 9 四类存储组件的对应见读法第 6 条）。第 1 项与第 2 项：三个 S1 候选下解释只读卷的都是只读映像服务，S2 的三个候选都只转交它的对象。
 
 ## 已定约束
 
@@ -38,7 +38,7 @@
 | # | 已定规则 | 来源 | 本提案怎样对待 |
 | --- | --- | --- | --- |
 | 1 | EL1 只实现机制，文件系统与普通驱动在 EL0；VFS 与初期文件后端可以在一个文件服务内，存储驱动另成域；一般存储服务不长期进入内核 | ADR-0005 决策 1、2 [`a05:11`][a05]、[`a05:12`][a05]、[`a05:24`][a05]；`KA:38–40` | 校验组件、文件服务与文件系统后端都在 EL0；内核不解析卷与文件系统 |
-| 2 | ADR-0020：B7 只信经校验或认证的字节；决策 6 L-A（卷给出根摘要，与内核映像成对更新，A/B 各一份卷槽；读取时的校验放在能做到 A2 的组件（如块层），文件服务不进可信基；卷格式、粒度与布局由本任务定；启动包嵌入且 root 直接读取时 0.1 不新增工作，单独装载先做计划变更）；决策 7 E-B（已校验只读来源由提供者给执行权）；决策 9（就代码与更新完整性受信的存储组件由本任务点名，至少 A2）；决策 10（DR23 的两条边界） | [`a20:18`][a20]、[`a20:39`][a20]、[`a20:40`][a20]、[`a20:44`][a20]、[`a20:46–47`][a20]；`KS:340–354`、`KS:407–417` | S1 写根摘要、卷槽、校验组件与执行权来源；S3 写不可变与独占写；S4 写是否先做计划变更 |
+| 2 | ADR-0020：B7 只信经校验或认证的字节；决策 6 L-A（卷给出根摘要，与内核映像成对更新，A/B 各一份卷槽；读取时的校验放在能做到 A2 的组件（如块层），文件服务不进可信基；卷格式、粒度与布局由本任务定；启动包嵌入且 root 直接读取时 0.1 不新增工作，单独装载先做计划变更）；决策 7 E-B（已校验只读来源由提供者给执行权）；决策 9（就代码与更新完整性受信的存储组件由本任务点名，至少 A2）；决策 10（DR23 的两条边界） | [`a20:18`][a20]、[`a20:39`][a20]、[`a20:40`][a20]、[`a20:44`][a20]、[`a20:46–47`][a20]；`KS:340–354`、`KS:407–417` | S1 写根摘要、卷槽、校验组件与执行权来源；S3 写不可变与独占写；决策 9 的四类存储组件按读法第 6 条逐类点名；S4 写是否先做计划变更 |
 | 3 | ADR-0021：OM-5 容量记录在启动包目录中；VM-3 启动包的 RX、RO 与 BootInfo 页由内核按目录项直接安装；SC-2 容量配置与启动包目录启动后只读 | [`a21:33`][a21]、[`a21:69`][a21]、[`a21:46–58`][a21] | S4 的三个候选都保持目录、容量记录与它们的只读 |
 | 4 | EL0 可信基至少 A2，名单含就代码与更新完整性受信的存储组件，在 0.3「EL0 可信基可执行规格」交付 | [`a19:42`][a19]、[`krepi-plan:200`][kp]、[`scope:322`][ts] | 各候选点名的组件都按 A2 写 |
 | 5 | ADR-0034 决策 3：挂载与 mount 命名空间经文件服务映射到环境的授权 VFS 命名空间，命名空间随环境而不随内核进程 | [`a34:38`][a34]；`KA:574–576` | S2 的三个候选都经文件服务挂载 |
@@ -50,6 +50,7 @@
 
 - 只在挂载时整卷校验一次、之后信任介质：第 2 项（“读取时按它校验”，[`a20:39`][a20]；B7 只信经校验的字节）。
 - 由文件服务校验只读卷，或由文件服务给执行权：第 2 项（文件服务不进可信基）。
+- 卷级哈希树而只读文件系统的元数据由不受信的文件服务解释：校验服务只能证明每一页属于已批准的卷，执行权或者只到块一级（被攻破的文件服务能把已批准的块拼成一个可执行对象，推断），或者要由文件服务给出：第 2 项（决策 7 E-B 由提供已校验对象的组件给执行权，`KS:357–359`；决策 6 文件服务不进可信基）。
 - 内核校验卷或解析文件系统：第 1 项。
 - 以 CRC 或其他非密码学校验和作为接受条件：第 2 项的决策 10（[`a20:46`][a20]）。
 - 块驱动与文件服务合为一域：第 1 项（存储驱动另成域）。
@@ -65,6 +66,16 @@
 3. **DR21 与 DR05**（读法第 8 条）只对 S1–S3 的候选逐格写；与某个候选无关时写“不涉及”与理由。
 4. **DR23**（读法第 2 条）：前两项（CRC 不是认证；A/B 只在预先批准的映像间选择）已由 ADR-0020 决策 10 处置，S1 与 S3 的比较表各有一行写候选与这两条边界的关系；第三项“正式文件系统与盘上格式经存储架构决定”就是第 3 项。
 5. **“0.1 中经手 worker 映像的文件服务（若有）”**（[`a20:44`][a20]）按 S2 写：0.1 的 root 从只读启动包读服务清单与映像并请求内核装载（`KA:54–58`，VM-3），文件服务不在这条路径上（推断：三个候选相同）；以后改由文件服务把映像交给装载器时，它按决策 9 进可信基、至少 A2。
+6. **决策 9 的存储组件**（[`a20:44`][a20]；`KS:407–413` 的名单，它在开工记录分母清单 D6 中 KS 的“其余 66 行”内，D6 不改）分四类，各候选按下表点名；D4 预览的 :322、:79 与 D6 预览的 K5、新一节的 Integrity roles 一条都按同一对应逐类写。本文的“块层”指块驱动与其上的只读映像服务，块的写入授予都在块驱动。
+
+   | 决策 9 的类别 | S1-2 或 S1-3（S3 任一） | S1-1（S3 任一） |
+   | --- | --- | --- |
+   | 只读系统映像的校验组件 | 只读映像服务 | 只读映像服务 |
+   | 保证已安装包不可变的存储组件 | 只读映像服务：每次读取都按批准记录中的摘要（安装时记下）校验已安装包的内容（推断，见下） | 文件系统服务（进可信基、至少 A2） |
+   | 独占写 A/B 槽与批准记录的存储路径 | 块驱动：只把这些分区的写入授给更新者 | 同左 |
+   | 0.1 中经手 worker 映像的文件服务（若有） | 无（第 5 条；S4-1 下 root 直接从内核映像读，S4-2、S4-3 下 root 也直接读单独文件） | 同左 |
+
+   第二类按决策 8 的“已安装内容存为不可变、核对过摘要的文件”（[`a20:43`][a20]）读作完整性性质：交给任何客户的已安装包内容都等于安装时核对过的内容。S1-2、S1-3 下只读映像服务在每次读取时按批准记录中的摘要校验，改过的块从不交出；文件系统服务仍按格式把这些文件存为不可变（S3-3 的不可变标记），但不就这一点受信，它改动或删去这些文件只表现为读取失败（推断）。决策 9 写这些组件“只就这两项性质受信”（代码与更新完整性），所以由校验承担这一类在其内（推断）；这是负责人的判断，在 D3 随第 1、3 项确认。负责人认为“不可变”要求存储本身拒绝写入时，文件系统服务也进可信基、至少 A2，D4 的 :322 与 K5 照表中 S1-1 一列写，三个 S3 候选都能这样做（S3-3 用格式的不可变标记，S3-1、S3-2 由服务层另存）。
 
 现行的阶段划分（不是约束；改变它的候选要写明要改的目标全集条目）：
 
@@ -80,41 +91,41 @@
 
 ### 三个候选
 
-- **S1-1 卷级哈希树**。卷是一个只读文件系统映像（例如 EROFS 一类为只读介质设计的格式 [EROFS]），后接覆盖整卷 4 KiB 数据块的 SHA-256 哈希树：叶是数据块的摘要，中间节点是一个 4 KiB 哈希块中 128 个子节点摘要的摘要，读取时逐块校验到根，“If they cannot be verified up to the root node of the tree, the root hash, then the I/O will fail” [dm-verity]。校验组件只看块，不解析文件系统。
+- **S1-1 卷级哈希树，只读文件系统由只读映像服务解释**。卷是一个只读文件系统映像（例如 EROFS 一类为只读介质设计的格式 [EROFS]），后接覆盖整卷 4 KiB 数据块的 SHA-256 哈希树：叶是数据块的摘要，中间节点是一个 4 KiB 哈希块中 128 个子节点摘要的摘要，读取时逐块校验到根，“If they cannot be verified up to the root node of the tree, the root hash, then the I/O will fail” [dm-verity]。块的校验与只读文件系统元数据（超级块、inode、目录与区段映射）的解释在同一个只读映像服务中，它只解释已校验的块，按 inode 给出文件对象；文件服务不解释卷。
 - **S1-2 逐文件哈希树加清单**。卷由清单与文件内容组成。清单逐个文件列出路径、大小、类型、可执行标记与该文件 4 KiB 块上 SHA-256 哈希树的根（同 fs-verity 的“file digest”，它是一个包含 Merkle 树根哈希的哈希 [fs-verity]）；清单本身按 4 KiB 块组织并有自己的树，它的根就是卷的根摘要。内容可以按树根去重（blobfs 以 Merkle 根为文件名、写入后不可修改 [Blobfs]，推断）。
 - **S1-3 逐文件整体摘要加清单**。清单逐个文件列出路径、大小、类型、可执行标记与整个文件的 SHA-256，没有哈希树；第一次读一个文件时读完并校验整个文件，通过后才交出任何一页。
 
 ### 只读系统映像卷的比较
 
-| 方面 | S1-1 卷级哈希树 | S1-2 逐文件哈希树加清单 | S1-3 逐文件整体摘要加清单 |
+| 方面 | S1-1 卷级哈希树，只读映像服务解释文件系统 | S1-2 逐文件哈希树加清单 | S1-3 逐文件整体摘要加清单 |
 | --- | --- | --- | --- |
-| 卷格式与校验粒度 | 只读文件系统映像加整卷的哈希树；粒度是卷的 4 KiB 块。哈希块“stored a depth at a time (starting from the root)” [dm-verity]；1 GiB 卷有 262,144 个数据块，树深 3（推断） | 清单加文件内容，每个文件一棵 4 KiB 块的树；粒度是文件的 4 KiB 块；清单的格式（目录项、路径编码、上限）由 0.3「存储栈」按本项写定 | 清单加文件内容，没有树；粒度是整个文件 |
+| 卷格式与校验粒度 | 只读文件系统映像加整卷的哈希树；粒度是卷的 4 KiB 块。哈希块“stored a depth at a time (starting from the root)” [dm-verity]；1 GiB 卷有 262,144 个数据块，树深 3（推断）；所用只读文件系统格式与特性的子集（例如不用压缩）由 0.3「存储栈」按本项写定 | 清单加文件内容，每个文件一棵 4 KiB 块的树；粒度是文件的 4 KiB 块；清单的格式（目录项、路径编码、上限）由 0.3「存储栈」按本项写定 | 清单加文件内容，没有树；粒度是整个文件 |
 | 卷布局（含 A/B 各一份卷槽） | GPT 中每个卷槽一个分区：数据区、哈希区与卷头；卷槽 A、B 分别与内核映像的槽 A、B 配对，一起批准、一起切换（[`a20:39`][a20]）。卷头不作接受条件：树的参数随根哈希一起绑定（dm-verity 的内核代码也不读卷头，由用户态工具校验它 [dm-verity]） | 每个卷槽一个分区：头、清单与清单的树、各文件的内容与树；A/B 配对同 S1-1 | 每个卷槽一个分区：头、清单、文件内容；A/B 配对同 S1-1 |
 | 根摘要怎样随内核映像发布与绑定 | 构建算出根哈希（连同块大小与算法）写进内核映像受信的一段，与启动包的绑定同处（[`a20:39`][a20]、`KS:347–352`）；内核映像与卷成对发布，配错的一对读任何块都失败 | 清单树的根写进内核映像受信的一段；成对发布同 S1-1 | 清单的 SHA-256 写进内核映像受信的一段；成对发布同 S1-1 |
-| 校验组件的位置与它的可信基地位（文件服务不进可信基） | 块层中、块驱动之上的卷校验服务（EL0）：读每个块时校验，缓存已校验的哈希块；只就“返回的块是已批准卷中该位置的块”受信，按 [`a20:44`][a20] 至少 A2。文件服务解释只读文件系统的元数据，不受信 | 块层中、块驱动之上的只读映像服务（EL0）：校验清单，按路径查清单，向客户提供每个文件的只读对象，每次读入一页（含重新读入）都按该文件的树校验（“fs-verity also re-verifies data each time it's paged in” [fs-verity]）；就“对象的内容与路径等于已批准卷中该路径的文件”受信，至少 A2。文件服务从清单构造目录树并转交对象，不受信：它可以谎报目录列表，但改不了对象的内容与它所带的路径（推断） | 位置同 S1-2；读完整个文件、比较摘要之后才交出对象；受信的性质同 S1-2，至少 A2 |
-| 作为执行权来源 | 校验服务只能证明每一页属于已批准的卷，不能证明它属于哪个文件：文件到块的对应由不受信的文件服务解释。执行权由校验服务按页给出时，被攻破的文件服务能把卷中已批准的块拼成一个可执行对象（推断）；由文件服务给出时，它就要就执行权受信，与第 2 项冲突。所以执行权只到块一级，这一弱化要负责人认可 | 只读映像服务按清单的可执行标记给文件对象加执行权，是 E-B 的“提供者”（[`a20:40`][a20]）；装载器按路径向它取对象，或核对对象所带的路径（推断）；完整性与执行权都到文件一级 | 同 S1-2，对象在整文件校验之后才有执行权 |
+| 校验组件的位置与它的可信基地位（文件服务不进可信基） | 块层中、块驱动之上的只读映像服务（EL0）：读每个块时校验，缓存已校验的哈希块，并解释已校验的只读文件系统元数据，向客户提供每个文件的只读对象；就“对象的内容与路径等于已批准卷中该路径的文件”受信，是决策 9 的“只读系统映像的校验组件”（读法第 6 条），按 [`a20:44`][a20] 至少 A2，规格含块的校验与只读文件系统的解析两部分。文件服务只转交对象，不受信 | 块层中、块驱动之上的只读映像服务（EL0）：校验清单，按路径查清单，向客户提供每个文件的只读对象，每次读入一页（含重新读入）都按该文件的树校验（“fs-verity also re-verifies data each time it's paged in” [fs-verity]）；就“对象的内容与路径等于已批准卷中该路径的文件”受信，是决策 9 的“只读系统映像的校验组件”，在 S1-2 下也是“保证已安装包不可变的存储组件”（读法第 6 条），至少 A2。文件服务从清单构造目录树并转交对象，不受信：它可以谎报目录列表，但改不了对象的内容与它所带的路径（推断） | 位置同 S1-2；读完整个文件、比较摘要之后才交出对象；受信的性质与决策 9 的类别同 S1-2，至少 A2 |
+| 作为执行权来源 | 只读映像服务按已校验的 inode 的类型与可执行权限位给文件对象加执行权，是 E-B 的“提供者”（[`a20:40`][a20]，`KS:357–359`）；完整性与执行权都到文件一级（推断）。元数据若留给不受信的文件服务解释，执行权只能到块一级或要由文件服务给出，与第 2 项冲突，不列为候选（见“已定约束”） | 只读映像服务按清单的可执行标记给文件对象加执行权，是 E-B 的“提供者”（[`a20:40`][a20]）；装载器按路径向它取对象，或核对对象所带的路径（推断）；完整性与执行权都到文件一级 | 同 S1-2，对象在整文件校验之后才有执行权 |
 | 与 DR23 两条边界的关系 | 接受条件只有摘要校验，期望值是内核映像中的根哈希；卷头与原型格式中的 CRC 只检测意外损坏（[`a20:46`][a20]）。卷槽随内核映像槽一起批准，启动选择与回退只在有批准记录的一对之间（[`a20:47`][a20]）；卷槽只由更新者写入（见 S3 的完整性一行） | 同 S1-1；另外 0.3 的已安装包可以用同一格式存放：包清单的签名在安装时验证并记入批准记录，读取时由同一组件按记录中的摘要校验（推断） | 同 S1-2，已安装包用整文件摘要 |
-| DR21 的处置 | 设备只读这一卷。0.3 验收之前卷由主机写入介质，设备的 SD 写入路径不写它（同原型测试介质由主机写入、设备只读的做法，`legacy@ec8305c docs/storage-media.md:26–33`）。更新者在设备上写非活动卷槽（0.3「安全生命周期」）时按 S3 定的写入方式；整个卷槽大于登记的 64 MiB 窗口，所以设备写卷槽要在可写文件系统验收、窗口按 DR21 的处置解除之后（[`scope:169`][ts]）。读取：PIO（1 bit、25 MHz，原始上限约 3 MB/s，推断）只够小卷，大容量卷要 0.3 的 ADMA2（[`scope:312`][ts]）；哈希块的额外读取约为数据的 1/128（推断） | 同 S1-1；按需读块，大文件不必读完 | 同 S1-1 的写入；读取要在第一次使用前读完整个文件，PIO 下 100 MB 的文件要半分钟以上（推断），比 S1-1、S1-2 更依赖 ADMA2 |
+| DR21 的处置 | 设备只读这一卷。0.3 验收之前卷由主机写入介质，设备的 SD 写入路径不写它（同原型测试介质的做法：介质由主机写入，`legacy@ec8305c docs/storage-media.md:26–33`；设备上 GPT、身份块与读探针都不能经普通的测试 I/O 写入，只有 64 MiB 的 scratch 区可写，同文件 :67–71）。更新者在设备上写非活动卷槽（0.3「安全生命周期」）时按 S3 定的写入方式；整个卷槽大于登记的 64 MiB 窗口，所以设备写卷槽要在可写文件系统验收、窗口按 DR21 的处置解除之后（[`scope:169`][ts]）。读取：PIO（1 bit、25 MHz，原始上限约 3 MB/s，推断）只够小卷，大容量卷要 0.3 的 ADMA2（[`scope:312`][ts]）；哈希块的额外读取约为数据的 1/128（推断） | 同 S1-1；按需读块，大文件不必读完 | 同 S1-1 的写入；读取要在第一次使用前读完整个文件，PIO 下 100 MB 的文件要半分钟以上（推断），比 S1-1、S1-2 更依赖 ADMA2 |
 | DR05 的处置 | 大映像按页从已校验的块装载，内核在页变为可执行前做指令缓存维护（VM-4，[`a21:70`][a21]），与入口缓存维护和映像大小无关；这就是 DR05 的处置“大映像从只读系统映像装载，不依赖可写文件系统”（[`scope:143`][ts]）。可装载的大小只受 VM 的启动配置限制（DR02） | 同 S1-1，按页装载 | 大映像整文件读入并常驻，可装载的最大文件受可用 RAM 限制，1 GB 型号上最紧（推断）；仍与入口缓存维护无关 |
-| 读取的代价与实现（推断） | 校验组件最小：块号到树节点的算术与 SHA-256；文件系统的解释在不受信的一侧 | 只读映像服务要解析清单（有界格式），规格比 S1-1 大；读取代价与 S1-1 相近 | 格式与校验最简单；首次读的延迟与常驻内存随文件大小增长 |
-| 先例 | Linux dm-verity：“This target is read-only”，按块校验，“lightweight hash computation on first read into the page cache” [dm-verity] | fs-verity [fs-verity]；Fuchsia blobfs [Blobfs] | fs-verity 文档把整文件摘要作为对照：对只读其中一小部分的大文件，“It would be slow and wasteful to read and hash the entire file” [fs-verity] |
-| 与其他各项的配合 | 第 2 项：只读文件系统的元数据由文件服务（S2-1）或只读映像后端（S2-2、S2-3）解释；第 3 项：可写卷没有静态的树，已安装包的不可变要由文件系统服务保证 | 第 2 项任一；第 3 项：已安装包可以按同一格式在读取时校验，S3-3 的格式可以原样存放每文件的树 | 同 S1-2 |
+| 读取的代价与实现（推断） | 块的校验最简单：块号到树节点的算术与 SHA-256；但只读映像服务要解析通用只读文件系统的元数据（inode、目录、区段映射），A2 规格在三者中最大；主机一侧可以用现成的格式工具生成卷 | 只读映像服务要解析清单（为本项设计的有界格式），规格比 S1-1 小；读取代价与 S1-1 相近 | 格式与校验最简单；首次读的延迟与常驻内存随文件大小增长 |
+| 先例 | Linux dm-verity：“This target is read-only”，按块校验，“lightweight hash computation on first read into the page cache” [dm-verity]；Linux 中解释其上文件系统的是同在可信基内的内核（推断） | fs-verity [fs-verity]；Fuchsia blobfs [Blobfs] | fs-verity 文档把整文件摘要作为对照：对只读其中一小部分的大文件，“It would be slow and wasteful to read and hash the entire file” [fs-verity] |
+| 与其他各项的配合 | 第 2 项任一：只读映像后端（S2-2、S2-3）或文件服务转交的对象（S2-1）都来自只读映像服务；第 3 项：可写卷没有静态的树，已安装包的不可变要由文件系统服务保证（读法第 6 条） | 第 2 项任一；第 3 项：已安装包可以按同一格式在读取时校验，S3-3 的格式可以原样存放每文件的树 | 同 S1-2 |
 
 **推荐 S1-2**，理由：
 
-1. **文件服务不进可信基，执行权仍到文件一级**：只读映像服务按清单把路径、内容与可执行标记绑在一起，文件服务只转交对象。
+1. **可信基中要解析的最少**：只读映像服务只解析为本项设计的有界清单，按清单把路径、内容与可执行标记绑在一起；S1-1 要在同一个 A2 组件中解析通用只读文件系统的元数据。
 2. **读取时校验且按需**：每次读入都校验，大文件不必读完，内存不必常驻。
-3. **一个格式兼顾系统映像与已安装包**：0.3 的包内容可以在读取时按批准记录校验，减少需要就“不可变”受信的组件。
+3. **一个格式兼顾系统映像与已安装包**：0.3 的包内容可以在读取时按批准记录校验，决策 9 的四类存储组件只点名只读映像服务与块驱动（读法第 6 条），文件系统服务不进可信基。
 
-代价：只读映像服务要解析清单，A2 规格比卷级树大；清单格式由 0.3「存储栈」写定。
+代价：清单是 krepi 自定的格式，主机一侧的生成工具要自写；清单格式由 0.3「存储栈」写定；“保证已安装包不可变”由读取时校验承担是否在决策 9 之内，由负责人在 D3 确认（读法第 6 条）。
 
 ## S2 VFS 与命名空间服务（D1）
 
 ### 三个候选
 
-- **S2-1 单一文件服务**（现行写法，[`mk:147`][mk]、`KA:32`）。一个 EL0 域持 VFS、路径解析、各环境的命名空间与挂载、启动包、有配额的 tmpfs、只读卷对象的转交（S1-1 下还有只读文件系统的解释）与可写文件系统的盘上格式实现；块驱动另成域。
-- **S2-2 文件服务持命名空间，持久后端各成一域**。文件服务持 VFS、路径解析、命名空间与挂载表、启动包与 tmpfs；每个持久后端一个 EL0 域：只读映像后端（S1-2、S1-3 下就是只读映像服务；S1-1 下是解释只读文件系统的服务）与每个可写卷一个的文件系统服务；客户只与文件服务通信，文件服务以自己的会话访问后端。
-- **S2-3 命名空间服务转交后端会话**。命名空间服务只持各环境的挂载表与跨挂载点的路径解析；启动包、tmpfs、只读映像后端与文件系统服务各成一域。客户解析到挂载点之后得到后端的会话（目录或文件 capability），之后直接与后端通信。
+- **S2-1 单一文件服务**（现行写法，[`mk:147`][mk]、`KA:32`）。一个 EL0 域持 VFS、路径解析、各环境的命名空间与挂载、启动包、有配额的 tmpfs、只读映像服务所给对象的转交与可写文件系统的盘上格式实现；块驱动与其上的只读映像服务另成域（第 1、2 项）。
+- **S2-2 文件服务持命名空间，持久后端各成一域**。文件服务持 VFS、路径解析、命名空间与挂载表、启动包与 tmpfs；每个持久后端一个 EL0 域：只读映像后端（即 S1 的只读映像服务）与每个可写卷一个的文件系统服务；客户只与文件服务通信，文件服务以自己的会话访问后端。
+- **S2-3 命名空间服务转交后端会话**。命名空间服务只持各环境的挂载表与跨挂载点的路径解析；启动包、tmpfs、只读映像后端与文件系统服务各成一域。客户解析到挂载点之后得到后端的会话（目录或文件 capability），之后直接与后端通信。命名空间服务就是第 5 项所说的文件服务（持环境的授权 VFS 命名空间、挂载经它的服务），只是文件内容的操作不再经它；krepi 的文字仍称它 file service（推断，论证见比较表“已定约束的符合”一行）。
 
 ### VFS 与命名空间服务的比较
 
@@ -125,10 +136,10 @@
 | 挂载 | 文件服务把一个后端卷或目录绑定到某环境命名空间中的一条路径，要求该命名空间的挂载权（由进程管理器授给环境的管理者，推断）；Linux 的 mount 与 mount 命名空间映射到这一操作（[`a34:38`][a34]）；跨卷的 rename 与替换拒绝（[`mk:149`][mk]） | 同 S2-1，挂载对象是后端的 endpoint 与卷 | 经命名空间服务（第 5 项所说的“文件服务”即它）；卸载要撤回已交给客户的后端会话（两阶段撤权，推断） |
 | 层级、链接、权限元数据与多客户 | 目录层级、硬链接、符号链接与 POSIX 权限元数据由所在后端的格式承载（第 3 项），格式不能承载的由文件服务另存（推断）；多客户由文件服务按会话与配额串行化（字节、文件数、句柄与在途请求，[`mk:149`][mk]） | 层级、链接与元数据由后端实现、文件服务转发；多客户与配额在文件服务，后端按文件服务给出的主体记账（推断） | 由各后端实现；多客户由各后端各自处理，跨后端的配额要汇总到命名空间服务（推断） |
 | 0.1 中提供启动包的文件服务是否就完整性受信（[`a20:44`][a20]） | 否：0.1 的 root 直接从启动包读清单与映像（`KA:54–58`，VM-3），文件服务只把启动包作为只读文件交给客户（`KA:32`），不经手 worker 映像；改由它交映像时进可信基、至少 A2 | 同 S2-1 | 同 S2-1；启动包服务是一个后端 |
-| DR21 的处置 | 持有可写块会话的是文件服务；可写文件系统验收前，块层只把登记的 64 MiB 窗口授给这一会话；写入方式按第 3 项 | 持有可写块会话的只有文件系统服务；文件服务与只读映像后端不能写介质 | 同 S2-2 |
-| DR05 的处置 | 不涉及入口缓存维护：0.3 的装载器经文件服务取得只读映像服务的对象（S1-2、S1-3）或文件服务按块拼成的对象（S1-1） | 同 S2-1，只读映像服务的对象经文件服务转交 | 装载器直接从只读映像后端取对象 |
+| DR21 的处置 | 持有可写块会话的是文件服务；可写文件系统验收前，块驱动只把登记的 64 MiB 窗口授给这一会话；写入方式按第 3 项 | 持有可写块会话的只有文件系统服务；文件服务与只读映像后端不能写介质 | 同 S2-2 |
+| DR05 的处置 | 不涉及入口缓存维护：0.3 的装载器经文件服务取得只读映像服务的对象（S1 的三个候选相同） | 同 S2-1，只读映像服务的对象经文件服务转交 | 装载器直接从只读映像后端取对象 |
 | 往返与转发（推断） | 客户到文件服务一次 | 持久文件的每次操作多一次文件服务到后端的往返；大块数据经授权共享缓冲（[`a05:13`][a05]） | 打开时一次命名空间服务往返，之后直接到后端，转发最少 |
-| 已定约束的符合 | 第 1 项（VFS 与初期后端在一个文件服务内）、第 5 项 | 第 1 项（“可在一个文件服务内”不排除把后端分开；存储驱动另成域）、第 5 项 | 第 1 项、第 5 项（挂载经命名空间服务） |
+| 已定约束的符合 | 第 1 项（VFS 与初期后端在一个文件服务内）、第 5 项 | 第 1 项（“可在一个文件服务内”不排除把后端分开；存储驱动另成域）、第 5 项 | 第 1 项同 S2-2；第 5 项：ADR-0034 决策 3 写定的是挂载与 mount 命名空间经文件服务映射到环境的授权 VFS 命名空间、命名空间随环境（[`a34:38`][a34]），没有写定文件内容的读写也经这一服务，第 1 项又只说 VFS 与初期后端“可以”在一个文件服务内（推断）；所以持命名空间与挂载的命名空间服务即第 5 项的文件服务，挂载仍只经它，`KA:574–576` 的措辞不改（D6 第 16 处） |
 | 先例 | 原型的文件服务与另一个 EL0 块 owner 之间的持久文件交换（`legacy@ec8305c docs/features/services/persistent-files.md:26–31`） | 同左，持久部分已在另一个域 | 无直接先例（推断） |
 | 与其他各项的配合 | 第 1 项任一；第 3 项的格式实现在文件服务内 | 第 1 项任一；第 3 项的格式实现在文件系统服务内 | 同 S2-2 |
 
@@ -136,7 +147,7 @@
 
 1. **客户只见一个服务**：命名空间、挂载与配额都在文件服务，符合第 5 项，撤销挂载不必追回已交出的后端会话。
 2. **故障边界按后端划分**：可写卷的断电恢复单独验收、不挡运行时（[`scope:364`][ts]），它的缺陷也不使只读映像失效。
-3. **写介质的只有文件系统服务**：块层的写入授予只有一个持有者，便于 S3 的独占写规则。
+3. **写介质的只有文件系统服务**：块驱动的写入授予只有一个持有者，便于 S3 的独占写规则。
 
 代价：持久文件的每次操作多一次跨域往返，由 0.3「存储栈」实测。
 
@@ -160,12 +171,12 @@
 | 写入、flush 与耐久的语义 | 一次文件更新按次序写数据簇、两份 FAT 表项与目录项；FAT[1] 的 ClnShutBitMask 只标出上次没有正常卸载，“The volume contents should be scanned for any damage to file system metadata”（§4.2）。写完成、原子可见与耐久分开（[`mk:153`][mk]）：写入改工作视图，耐久只在服务层提交记录写入并经写屏障之后报告 | 写时复制；“if power is lost the filesystem will fall back to the last known good state”；“file updates are not actually committed to the filesystem until sync or close is called on the file” [littlefs]；耐久在 sync 的元数据提交经写屏障之后报告 | 写入改工作视图；提交 = 写新块 → 写屏障 → 写另一个超级块槽（更高代次、提交标识）→ 写屏障；第二个屏障之后报告耐久 |
 | 同卷原子 rename、fsync、断电恢复与恢复扫描的上界、配额 | rename：跨目录要写两个目录项，格式中不是原子的（推断），由提交记录实现原子；fsync = 一次服务层提交；断电恢复：按提交记录回到最近的提交，并扫描 FAT 回收丢失的簇，扫描量与 FAT 大小成正比（1 GiB 卷、4 KiB 簇约 262,144 项、1 MiB，推断）；配额在服务层 | rename：“All POSIX operations, such as remove and rename, are atomic, even in event of power-loss” [littlefs]，跨目录的移动经全局状态完成 [littlefs-DESIGN]；fsync = 文件的 sync；恢复：挂载读超级块与元数据对，块分配器的 lookahead 扫描整个文件系统，设计说明给出完整扫描的复杂度为 O(n²) [littlefs-DESIGN]，上界随文件系统大小增长（推断）；RAM 有界、可静态提供 [littlefs]；配额在服务层 | rename 与 fsync 都是一次提交，原子；恢复读两个超级块，取代次较新且有效的一个，扫描量固定（空闲空间图随提交保存，不必重建，推断）；提交结果可按提交标识查询，证据不足时为 outcome_unknown（[`mk:155`][mk]）；字节与文件数的配额记在元数据中 |
 | 层级、链接与权限元数据 | 层级目录；没有硬链接、符号链接与 POSIX 权限位，要由服务层另存（推断） | 层级目录（元数据对的链表，目录项按字母序 [littlefs-SPEC]）；没有硬链接（推断）；权限等可以存为“user attributes”，规范说它们可以存“timestamps, hashes, permissions”，但“There are currently no standard user attributes” [littlefs-SPEC] | 层级目录、硬链接、符号链接与 POSIX 权限元数据由格式承载 |
-| 存储组件的完整性角色（已安装包不可变、独占写 A/B 槽与批准记录） | 格式没有不可变标记与逐文件摘要：已安装包的不可变靠 S1-2、S1-3 的读取时校验（摘要另存为旁文件），或由文件系统服务保证（后者因此进可信基、至少 A2）。A/B 槽与批准记录不在 FAT 卷内，各在自己的分区；块层只把这些分区的写入授给更新者，块驱动就“只有更新者能写”受信（推断：块驱动在 Pi 5 上做 DMA，已在可信基内，见批 2） | 同 S3-1；每文件的摘要可以存为 user attribute | 格式可以存每文件的树与不可变标记：已安装包按 S1-2 的同一格式存放，读取时由只读映像服务按批准记录中的摘要校验，文件系统服务不就不可变受信（推断）；A/B 槽与批准记录同 S3-1 |
-| DR23 第三项的处置 | ADR 把 FAT32 由“只是介质原型”（[`scope:171`][ts]）定为正式格式，并写定服务层提交协议 | ADR 选定 littlefs v2 的盘上格式与所用的规范版本 | ADR 选定 krepi 的写时复制格式；FAT32 只留在原型路径与主机交换中（推断） |
+| 存储组件的完整性角色（已安装包不可变、独占写 A/B 槽与批准记录） | 格式没有不可变标记与逐文件摘要：已安装包的不可变靠 S1-2、S1-3 的读取时校验（摘要另存为旁文件），这时决策 9 的“保证已安装包不可变的存储组件”是只读映像服务；第 1 项取 S1-1 时由文件系统服务保证，它因此进可信基、至少 A2（读法第 6 条）。A/B 槽与批准记录不在 FAT 卷内，各在自己的分区；块驱动只把这些分区的写入授给更新者，是决策 9 的“独占写 A/B 槽与批准记录的存储路径”，就“只有更新者能写”受信（推断：块驱动在 Pi 5 上做 DMA，已在可信基内，见批 2） | 同 S3-1；每文件的摘要可以存为 user attribute | 格式可以存每文件的树与不可变标记：已安装包按 S1-2 的同一格式存放，文件系统服务按格式把它们标为不可变，但不就这一点受信；读取时由只读映像服务按批准记录中的摘要校验，决策 9 的这一类由它承担（读法第 6 条，推断）；第 1 项取 S1-1 时同 S3-1；A/B 槽与批准记录同 S3-1 |
+| DR23 第三项的处置 | ADR 把 FAT32 由“只是介质原型”（[`scope:171`][ts]）定为正式格式，并写定服务层提交协议；启动分区同 S3-3 | ADR 选定 littlefs v2 的盘上格式与所用的规范版本；启动分区同 S3-3 | ADR 选定 krepi 的写时复制格式；FAT32 留在原型路径与主机交换中，另留在固件读取的启动分区：Pi 5 的固件从启动分区读 `config.txt`、设备树与内核，文档把这一分区写作 FAT（[RPi-dt] `:6–8`、`:841`），所以启动分区与按分区切换的 A/B 槽仍是 FAT，由更新者整体写入，不经可写文件系统服务（推断） |
 | DR21 的处置 | 写入只在卡的写缓存不存在或已关闭时进行：写屏障即传输完成、DAT0 就绪与 CMD13 TRAN/READY_FOR_DATA，缓存开启的卡不用于写入，CMD49 的缓存 flush 不实现（同原型，`legacy@ec8305c docs/features/services/storage-service.md:81–86`）；每次提交至少 4 个写屏障（数据、FAT、目录项、提交记录），PIO 下延迟最大（推断）；0.3 起写入经 ADMA2 与 DMA 授权（[`scope:312`][ts]）；可写文件系统验收前写入限于登记的 64 MiB 窗口，窗口内可以建一个最小的 FAT32 卷 | 写缓存与屏障的规则同 S3-1；每次提交为数据块与元数据对各一次写屏障（推断）；窗口内可以建卷 | 写缓存与屏障的规则同 S3-1；每次提交 2 个写屏障；窗口内可以建卷 |
 | DR05 的处置 | 不涉及：大映像只从只读卷装载（[`scope:143`][ts]），可写卷上的可执行内容只经可执行内存 capability（[`a20:40`][a20]，0.3 起），都不经入口缓存维护 | 不涉及，理由同 S3-1 | 不涉及，理由同 S3-1；已安装包的可执行内容按页装载，与映像大小无关 |
 | 与 PC 的互通 | 介质在 PC 上可直接读写：littlefs 的说明把 FAT 写作“it can't provide power-loss resilience, but it does allow easy interop with PCs” [littlefs] | 要用工具（推断） | 要用主机工具（推断） |
-| 实现与证明的成本（推断） | 格式实现中等；提交协议、FAT 扫描与断电注入点最多 | 格式已有设计与参考实现；C 实现要按 C 的规则审查，Rust 重写要逐项对照规范；GB 级卷的分配扫描要实测 | 最高：格式、断电点清单与恢复上界都由 krepi 定（[`sa:479`][sa] 的粗略判据本来就要这些）；纯核心按可证明设计规则写，存储组件的 A2 规格直接对应格式 |
+| 实现与证明的成本（推断） | 格式实现中等；提交协议、FAT 扫描与断电注入点最多 | 格式已有设计与参考实现；C 实现要按 C 的规则审查，Rust 重写要逐项对照规范；GB 级卷的分配扫描要实测 | 最高：格式、断电点清单与恢复上界都由 krepi 定（[`sa:479`][sa] 的粗略判据本来就要这些）；纯核心按可证明设计规则写；第 1 项取 S1-1、文件系统服务进可信基时，它的 A2 规格直接对应格式 |
 | 先例 | 原型的介质原型评估（[`mk:151`][mk]） | littlefs 的设计说明 [littlefs-DESIGN] | 原型的两槽快照与 `CASXIFS1` 命名空间格式（`legacy@ec8305c docs/features/services/persistent-files.md:53–59`） |
 | 与其他各项的配合 | 第 1 项取 S1-1 时，已安装包的不可变要由文件系统服务保证 | 同 S3-1 | 第 1 项取 S1-2 时，已安装包的树原样存放 |
 
@@ -214,7 +225,7 @@ S4-2、S4-3 下 root 仍嵌在内核映像中：root 要在装载前校验其余
 
 ### 三个候选
 
-三个候选的映像都在 `0x80000`，由 `kernel_address=0x80000` 设定（Raspberry Pi 文档写 64 位内核默认装在 `0x200000` [RPi-legacy-boot]，原型的两份配置都显式设为 `0x80000`，`legacy@ec8305c boot/pi5-kernel/config.txt:4`、`boot/pi5-probe/config.txt:4`），内核从 `x0` 取 DTB 地址（DR08）。
+三个候选的映像都在 `0x80000`，由 `kernel_address=0x80000` 设定（这一项与“64 位内核默认装在 `0x200000`”出自 Raspberry Pi 文档的旧版启动选项页“Legacy boot options”，该页没有写它们适用于哪些型号 [RPi-legacy-boot]，现行的启动选项页没有这一项 [RPi-boot]；Pi 5 上这一项的效力以原型为证：两份配置都显式设为 `0x80000`，`legacy@ec8305c boot/pi5-kernel/config.txt:4`、`boot/pi5-probe/config.txt:4`，由 `krepi/0.1/F04/T07` D4 的 HIL 重新确认），内核从 `x0` 取 DTB 地址（DR08）。
 
 - **S5-1 DTB 固定在 `0x0100_0000`**。原型的产品配置（`legacy@ec8305c boot/pi5-kernel/config.txt:6`）；另加 `device_tree_end=0x1200000` 给 DTB 一个 2 MiB 的上界。
 - **S5-2 DTB 固定在 `0x1000_0000`**。`device_tree_address=0x10000000`，`device_tree_end=0x10200000`。
@@ -267,8 +278,8 @@ S4-2、S4-3 下 root 仍嵌在内核映像中：root 要在装载前校验其余
 
 | 组 | 行 | 推荐组合下的改法或结论 | 其他候选下要改的 |
 | --- | --- | --- | --- |
-| 须更新（3，另 2 行在批 2） | [`scope:308`][ts]、[`scope:312`][ts]、[`scope:322`][ts] | :308 的“`krepi/0.1/F01/T03`（存储架构）”加 ADR 的编号与链接，写法同该行的 `krepi/0.1/F01/T00`；:312 的“校验粒度与卷布局由 `krepi/0.1/F01/T03` 定”改为“校验粒度为文件的 4 KiB 块，清单的根摘要绑定在内核映像中，每个 A/B 槽一个卷槽，由块层中的只读映像服务校验”，“VFS 与命名空间服务”补“文件服务持各环境的命名空间与挂载，持久后端各成一域”，“可写持久文件系统”补“krepi 的写时复制格式（双超级块）”，前提列的“后端选型，原 OD-24”写 ADR；:322 的“具体组件由 `krepi/0.1/F01/T03` 的存储架构决定”改为点名“只读映像服务（只读系统映像与已安装包内容的读取时校验）与块层对 A/B 槽和批准记录的写入授予” | S1-1：:312 写“卷的 4 KiB 块”与卷校验服务，:322 加“保证已安装包不可变的文件系统服务”；S1-3：:312 写“整个文件”；S2-1：:312 写“同一文件服务”；S3-1、S3-2：:312 写所选格式，:322 视第 1 项加文件系统服务 |
-| 视决定而改（11） | [`scope:79`][ts]、[`scope:267`][ts]、[`scope:299`][ts]、[`scope:315`][ts]、[`scope:364`][ts]、[`scope:417`][ts]、[`scope:433`][ts]、[`scope:455`][ts]、[`scope:458`][ts]、[`scope:474`][ts]、[`scope:476`][ts] | :79 随 :322 改写存储组件的名字；:267 的“`system/M18/T00` 的后端选型（原 OD-24）在 `krepi/0.1/F01/T03`”补“已由该任务的 ADR 选定”；:315 补“槽与批准记录各在自己的分区，块层只把写入授给更新者”；:299、:364、:417、:433、:455、:458、:474、:476 确认不变（:458 的“启动包与 Pi 5 布局的决定”、:476 的 DR23 落点已写；DR23 第三项的处置写进 ADR 的一段） | S4-3：:299 写“两段的入口缓存维护范围”；S4-2、S4-3：:455 补“单独文件的启动包上限”；S1-1：:315 补“文件系统服务保证已安装包不可变” |
+| 须更新（3，另 2 行在批 2） | [`scope:308`][ts]、[`scope:312`][ts]、[`scope:322`][ts] | :308 的“`krepi/0.1/F01/T03`（存储架构）”加 ADR 的编号与链接，写法同该行的 `krepi/0.1/F01/T00`；:312 的“校验粒度与卷布局由 `krepi/0.1/F01/T03` 定”改为“校验粒度为文件的 4 KiB 块，清单的根摘要绑定在内核映像中，每个 A/B 槽一个卷槽，由块层中的只读映像服务校验”，“VFS 与命名空间服务”补“文件服务持各环境的命名空间与挂载，持久后端各成一域”，“可写持久文件系统”补“krepi 的写时复制格式（双超级块）”，前提列的“后端选型，原 OD-24”写 ADR；:322 的“具体组件由 `krepi/0.1/F01/T03` 的存储架构决定”改为按读法第 6 条逐类点名：只读系统映像的校验组件是只读映像服务；保证已安装包不可变的存储组件也是只读映像服务（读取时按批准记录中的摘要校验）；独占写 A/B 槽与批准记录的存储组件是块驱动（只把这些分区的写入授给更新者） | S1-1：:312 写“卷的 4 KiB 块”与只读映像服务对只读文件系统的解释，:322 的第二类写“文件系统服务”；S1-3：:312 写“整个文件”；S2-1：:312 写“同一文件服务”；S3-1、S3-2：:312 写所选格式，:322 视第 1 项（读法第 6 条） |
+| 视决定而改（11） | [`scope:79`][ts]、[`scope:267`][ts]、[`scope:299`][ts]、[`scope:315`][ts]、[`scope:364`][ts]、[`scope:417`][ts]、[`scope:433`][ts]、[`scope:455`][ts]、[`scope:458`][ts]、[`scope:474`][ts]、[`scope:476`][ts] | :79 随 :322 改写存储组件的名字；:267 的“`system/M18/T00` 的后端选型（原 OD-24）在 `krepi/0.1/F01/T03`”补“已由该任务的 ADR 选定”；:315 补“槽与批准记录各在自己的分区，块驱动只把写入授给更新者”；:299、:364、:417、:433、:455、:458、:474、:476 确认不变（:458 的“启动包与 Pi 5 布局的决定”、:476 的 DR23 落点已写；DR23 第三项的处置写进 ADR 的一段） | S4-3：:299 写“两段的入口缓存维护范围”；S4-2、S4-3：:455 补“单独文件的启动包上限”；S1-1：:315 补“文件系统服务保证已安装包不可变” |
 | 只核对（23） | :3、:50、:64、:65、:72、:77、:88、:93、:140、:143、:151、:152、:160、:165、:169、:171、:306、:333、:334、:337、:461、:462、:470 | 确认不变：DR 表的行（:140–171）是需求定义，编号是键、含义不改（[`scope:10`][ts]）；:93 是接口清单 IF-06 的镜像，与 [`ifc:16`][ifc] 同提交改动，负责人不批准改 IFC 时两处都不改，登记为发现（开工记录“ADR 提交”）；:151、:152、:461、:462 是 S5 的输入，S5 的候选都在其内；:333、:334、:337 的“经 VFS”“从只读系统映像装载”与推荐一致 | S5-3 不改 DR08、DR09 的行，但改 `krepi/0.1/F04/T07` D4（任务行，计划变更） |
 
 79 行中其余的 42 行按批 2 的提案核对：须更新 :280、:289；视决定而改 :297、:313、:319、:321、:335、:446、:451、:464、:475；只核对 :91、:92、:100、:106、:110、:111、:154、:156、:170、:291、:314、:316、:381、:383、:384、:387、:391、:423、:428、:431、:432、:435、:438、:445、:447、:450、:466、:467、:518、:520、:522。其中 :381–391 按开工记录读法第 3 条不改。本表 37 行加这 42 行共 79 行。
@@ -284,18 +295,18 @@ D6 在 ADR 合并后改写 krepi 架构页与 `docs/security.md` 的 K1–K5（1
 | 8 | `KA:74–76` | 固件在 EL2 进入、“MMU and caches off”、映像在 `0x80000`、设备树在 `0x200000` | 拟文 8：设备树地址按 S5-2、由 `x0` 取得，缓存的措辞按 `BP:81–84` 改正 | S5-1：写 `0x0100_0000`；S5-3：写“at a place that the firmware chooses” |
 | 9 | `KA:50–58` | 启动第 2、3 步 | 拟文 9：第 3 步补“which is part of the kernel image”；第 2 步与“从只读启动包启动文件服务”确认不变 | S4-2、S4-3：写启动包是单独装载的文件、root 在装载前比较摘要 |
 | 10 | `KA:131–144` | Capacities：容量记录在启动包目录中，内核映像、启动包与页表之后的内存 | 确认不变 | 同 |
-| 11 | `KA:17` | 保护域图 EL0 的服务一行 | 拟文 11：加只读映像服务与文件系统服务 | S2-1：不加；S1-1：写“volume verification service” |
-| 12 | `KA:32` | 域表 File service 一行 | 拟文 12：改写该行，加 Read-only image service 与 File system service 两行 | S2-1：只改 File service 一行；S2-3：File service 改为 Namespace service |
+| 11 | `KA:17` | 保护域图 EL0 的服务一行 | 拟文 11：加只读映像服务与文件系统服务 | S2-1：只加只读映像服务（可写文件系统在文件服务内）；S1 的三个候选都是 read-only image service |
+| 12 | `KA:32` | 域表 File service 一行 | 拟文 12：改写该行，加 Read-only image service 与 File system service 两行 | S2-1：File service 一行含可写卷，只加 Read-only image service 一行；S2-3：File service 一行只写各环境的命名空间、挂载与签发后端会话（名称不变，见 S2 比较表“已定约束的符合”一行），启动包与 tmpfs 另加一行；S1-1：Read-only image service 一行写块级的树与只读文件系统的解释 |
 | 13 | `KA:33` | 域表 Block driver 一行 | 拟文 13（本提案的部分）：块区间按客户授予；DMA 与可信基的部分见批 2 | 同 |
 | 14 | `KA:38–43` | 内核不解析文件系统 | 确认不变 | 同 |
 | 15 | `KA:68–70` | 首个服务拓扑：root 与文件、块、流、UART 服务 | 确认不变（持久后端在 0.3） | 同 |
-| 16 | `KA:574–576` | 挂载与 mount 命名空间经文件服务 | 确认不变 | S2-3：“through the file service”改为“through the namespace service” |
+| 16 | `KA:574–576` | 挂载与 mount 命名空间经文件服务 | 确认不变 | 同（S2-3 下持命名空间的服务在 krepi 文字中仍称 file service） |
 | 19 | `KA:784` | 共享状态含启动包目录，启动后只读 | 确认不变（启动包目录的部分） | 同 |
 | 20 | `KA:606–609` | Not covered here 指向 EL0 services and storage 等域 | 确认不变 | 同 |
 | 22 | `KA:435–437` | exec 执行权的授予与撤回仍称 open design question 并链接该节 | 拟文 22：改为链接 `security.md` 的 integrity policy，其余文字不变（与选择无关） | 同 |
 | 23 | `KA:79–83` | Pi 5 设备树的旧事实：32-character vendor names、640 MiB placeholder、8 GiB 三个 bank | 拟文 23：按 `BP:264–270`、`BP:296–300` 改正措辞，bank 按五种型号的读法，动态保留区只核对并记录 | S5-3：删去“the image, the boot bundle and the device tree lie in the first bank” |
-| K4 | `KS:340–354` | Loading：单独装载与嵌入两种启动包；只读系统映像的根摘要、读取时的校验组件“such as one in the block layer”与卷槽 | 拟文 K4：写定嵌入，删去单独装载的一句；点名只读映像服务 | S4-2、S4-3：保留单独装载的一句并删去嵌入的一句；S1-1：校验组件写“the volume verification service of the block layer” |
-| K5 | `KS:415–417` | Trusted base for integrity 末句：存储架构是待决问题，由它点名组件 | 拟文 K5：改为链接架构页的 Storage 一节并点名组件 | S1-1 或 S3-1、S3-2 而不配 S1-2、S1-3 时：加“the file system service that keeps installed packages immutable” |
+| K4 | `KS:340–354` | Loading：单独装载与嵌入两种启动包；只读系统映像的根摘要、读取时的校验组件“such as one in the block layer”与卷槽 | 拟文 K4：写定嵌入，删去单独装载的一句；点名只读映像服务 | S4-2、S4-3：保留单独装载的一句并删去嵌入的一句；S1-1：写只读映像服务按整卷的树校验每个块并解释其上的只读文件系统 |
+| K5 | `KS:415–417` | Trusted base for integrity 末句：存储架构是待决问题，由它点名组件 | 拟文 K5：改为链接架构页的 Storage 一节，按读法第 6 条把 `KS:407–413` 名单中的各类存储组件逐类对应到点名的组件 | S1-1 时（或负责人不认可读法第 6 条时）：保证已安装包不可变的一类写“the file system service” |
 
 拟文 8（替换 `KA:74–76`）：
 
@@ -329,7 +340,7 @@ D6 在 ADR 合并后改写 krepi 架构页与 `docs/security.md` 的 K1–K5（1
 
 ```markdown
 | File service | The authorized namespace of each environment with its mounts, path resolution, files and directories, the read-only boot bundle and tmpfs; sessions with the storage back ends | Open file sessions fail and tmpfs contents are lost; the back ends keep their committed state |
-| Read-only image service | The read-only system image: its manifest and the files that it lists, checked block by block against the hash tree of each file whenever they are read, and the execute right of the files that the manifest marks executable | Reads of the image fail until it restarts; it holds no state beyond its caches |
+| Read-only image service | The read-only system image: its manifest and the files that it lists, checked block by block against the hash tree of each file whenever they are read, and the execute right of the files that the manifest marks executable; the contents of installed packages, checked in the same way against the digests recorded when they were installed | Reads of the image fail until it restarts; it holds no state beyond its caches |
 | File system service | One writable volume, its commits and its quotas | Writes that were not committed are lost; recovery returns the last commit |
 ```
 
@@ -402,12 +413,19 @@ Which processes may add the right, and how it is withdrawn, belong to the
   Quotas cover bytes, files, handles and requests in flight. On an SD card a
   write barrier is the completion of the write while the card's write cache is
   absent or off; a card whose cache is on is not written.
-- **Integrity roles.** Besides the kernel and the root, the read-only image
-  service is trusted to verify the system image and, against their approval
-  records, the contents of installed packages, and the block driver is trusted
-  to grant writes to the A/B slots and the approval records only to the
-  updater. The file service and the file system services are not trusted for
-  integrity ([integrity policy](security.md#integrity-policy)).
+- **Integrity roles.** Of the storage components that code and update
+  integrity rely on ([integrity policy](security.md#integrity-policy)), the
+  read-only image service is the component that verifies the read-only system
+  image. It is also the storage component that keeps installed packages
+  immutable: whenever it reads them, it checks their contents against the
+  digests recorded when they were installed and never returns a changed
+  block, so a file system service that changes or removes them only makes
+  reads fail.
+  The block driver is the storage path that alone writes the A/B slots and
+  the approval records, because it grants those writes only to the updater.
+  No file service passes worker images from the boot bundle to the loader,
+  since the root reads them from the kernel image. The file service and the
+  file system services are not trusted for integrity.
 - **Boot bundle and load layout.** The boot bundle is a read-only segment of
   the kernel image, page aligned and holding nothing else. On QEMU virt it is
   loaded with the ELF image. On the Pi 5 the configuration loads the image at
@@ -445,10 +463,12 @@ Which processes may add the right, and how it is withdrawn, belong to the
 ```markdown
   ... Each is held at least to an executable specification of its own. The
   [storage rules](architecture.md#storage) name the storage components among
-  them: the read-only image service, which verifies the read-only system
-  image and the contents of installed packages, and the block driver, which
-  grants writes to the A/B slots and the approval records only to the
-  updater.
+  them. The read-only image service is the component that verifies the
+  read-only system image, and also the storage component that keeps installed
+  packages immutable, since it checks their contents whenever it reads them.
+  The block driver is the storage path that alone writes the A/B slots and
+  approval records, since it grants those writes only to the updater. No file
+  service passes worker images from the boot bundle to the loader.
 ```
 
 D6 判据的“链接已有的约定或域页面”由新一节对 `domains/README.md` 与 `security.md` 的链接、拟文 23 对 boot-platform 域页面的链接满足；EL0 services and storage 域还没有域页面，新一节只链接域索引。
@@ -458,7 +478,7 @@ D6 判据的“链接已有的约定或域页面”由新一节对 `domains/READ
 按开工记录“ADR 提交”一条，下列改动随批 3 的 ADR 提交进行，不是判据。
 
 - **目标全集**：按 [D4 预览](#d4-预览)，与 ADR 文件同一提交（D4）。
-- **DR23 的处置一段**（ADR 中写，拟文）：“DR23 的三项后果中，CRC 不是认证与 A/B 只在预先批准的映像之间选择已由 ADR-0020 决策 10 处置；本 ADR 的只读系统映像与可写文件系统在这两条边界之内：接受条件只有对内核映像中根摘要的校验，卷槽随内核映像槽一起批准，A/B 槽与批准记录只由更新者经块层写入。第三项“正式文件系统与盘上格式经存储架构决定”由本 ADR 第 3 项（所选格式）处置。”同一提交从发现登记删去 KD-03（开工记录读法第 2 条）。
+- **DR23 的处置一段**（ADR 中写，拟文）：“DR23 的三项后果中，CRC 不是认证与 A/B 只在预先批准的映像之间选择已由 ADR-0020 决策 10 处置；本 ADR 的只读系统映像与可写文件系统在这两条边界之内：接受条件只有对内核映像中根摘要的校验，卷槽随内核映像槽一起批准，A/B 槽与批准记录只由更新者经块驱动写入。第三项“正式文件系统与盘上格式经存储架构决定”由本 ADR 第 3 项（所选格式）处置。”同一提交从发现登记删去 KD-03（开工记录读法第 2 条）。
 - **状态页**：删去本批登记的“待负责人决定”一行（它在合并时取得的编号），改写本任务的状态行与“下一步”；按停止条件第 7 项推迟的项只在批 2 的一行中出现，本行的 5 项都不可推迟（冻结判据 D3）。
 - **有条件的随附改写**：负责人在 D3 批准一并改写 [`mk:50`][mk]、[`mk:56`][mk]、[`mk:147`][mk]、[`mk:151`][mk] 或 [`ifc:16`][ifc] 时，改写与 ADR 同一提交，并按开工记录“发现登记的对照”同时处置 KD-78、KD-79（改 MK 时）或 KD-76、KD-77（改 IFC 时）；改 IFC 时同改 [`scope:93`][ts]。
 - **选 S4-2、S4-3 或 S5-3 时**：先做计划变更（停止条件第 3 项；S4-2、S4-3 另按 ADR-0020 决策 6），在旧编号对照登记，并按开工记录处置 KD-47、KD-59、KD-60、KD-80、KD-81；计划变更是否与 ADR PR 同一 PR 由负责人决定。
@@ -492,8 +512,8 @@ D6 判据的“链接已有的约定或域页面”由新一节对 `domains/READ
 本次打开并核对过原文的来源（核对日期 2026-11-09）：
 
 - [RPi-boot] Raspberry Pi documentation，raspberrypi/documentation@`21d772e`（2026-11-05），`documentation/asciidoc/computers/config_txt/boot.adoc`：`arm_64bit`（:26–55，Pi 5 忽略此项见 :55）、`ramfsfile`（:63–67）、`ramfsaddr`（:69–71）、`initramfs`（:73–80，`followkernel` 见 :78）、`auto_initramfs`（:82–85）。https://github.com/raspberrypi/documentation/blob/21d772e7ee022e36a8f43c3ee75e20ca359fb832/documentation/asciidoc/computers/config_txt/boot.adoc
-- [RPi-legacy-boot] 同一提交，`documentation/asciidoc/computers/legacy_config_txt/boot.adoc:38–40`（`kernel_address`：“64-bit kernels to address `0x200000`”）。https://github.com/raspberrypi/documentation/blob/21d772e7ee022e36a8f43c3ee75e20ca359fb832/documentation/asciidoc/computers/legacy_config_txt/boot.adoc
-- [RPi-dt] 同一提交，`documentation/asciidoc/computers/configuration/reference.adoc:1402–1404`（`device_tree_address`、`device_tree_end`）。https://github.com/raspberrypi/documentation/blob/21d772e7ee022e36a8f43c3ee75e20ca359fb832/documentation/asciidoc/computers/configuration/reference.adoc
+- [RPi-legacy-boot] 同一提交，`documentation/asciidoc/computers/legacy_config_txt/boot.adoc`：页面标题“Legacy boot options”（:1）；`kernel_address`（:38–40：“64-bit kernels to address `0x200000`”）；该页没有写所列各项适用的型号。https://github.com/raspberrypi/documentation/blob/21d772e7ee022e36a8f43c3ee75e20ca359fb832/documentation/asciidoc/computers/legacy_config_txt/boot.adoc
+- [RPi-dt] 同一提交，`documentation/asciidoc/computers/configuration/reference.adoc`：启动文件在 FAT 格式的第一个分区、各型号启动时从启动分区装入文件（:6–8），基础设备树在 FAT 分区中（:841），`device_tree_address`、`device_tree_end`（:1402–1404）。https://github.com/raspberrypi/documentation/blob/21d772e7ee022e36a8f43c3ee75e20ca359fb832/documentation/asciidoc/computers/configuration/reference.adoc
 - [RPi5-DTS] Raspberry Pi 的 Linux 设备树，raspberrypi/linux@`ef71464`（rpi-6.18.y）`arch/arm64/boot/dts/broadcom/bcm2712.dtsi:175–186`（`atf@0`、`linux,cma`）、`bcm2712-rpi-5-b.dts:17–21`（占位内存节点）。https://github.com/raspberrypi/linux/blob/ef71464298cd2dd89f6d190c08e812296240281e/arch/arm64/boot/dts/broadcom/bcm2712.dtsi
 - [Linux-booting] Linux, “Booting AArch64 Linux”，torvalds/linux@`7475ea8` `Documentation/arch/arm64/booting.rst`：DTB 的放置（:53–56）、映像的放置与 initrd（:138–150）、`x0`（:165）、缓存与 MMU（:177–186）。https://github.com/torvalds/linux/blob/7475ea8b58616b33c04afb976cf0fbaad9dd63fb/Documentation/arch/arm64/booting.rst
 - [QEMU-boot] QEMU v8.2.2（CI 所用版本）`hw/arm/boot.c`：AArch64 引导桩在 `x0` 交 DTB（:63–75）、`/chosen` 的 `linux,initrd-start` 与 `linux,initrd-end`（:640–653）、“Assume that raw images are linux kernels, and ELF images are not”（:952）、DTB 放在 RAM 起点（:960–971）、initrd 只在 `is_linux` 时装入（:1038–1070）。https://gitlab.com/qemu-project/qemu/-/blob/v8.2.2/hw/arm/boot.c
