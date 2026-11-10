@@ -55,7 +55,7 @@
 | krepi/0.1/F02/T01 | PLANNED | NOT RUN | 队列第 28 位 |
 | krepi/0.1/F02/T02 | PLANNED | NOT RUN | 队列第 33 位；Pi 5 判据经 HIL |
 | krepi/0.1/F02/T03 | PLANNED | NOT RUN | 队列第 73 位；Pi 5 判据经 HIL |
-| krepi/0.1/F02/T04 | IN PROGRESS | NOT RUN | 已开工，D1–D5 均未勾选，尚无批次；批 1 为内核工作区布局文档（D5）；含开工时的[计划变更](../../plans/krepi-id-migration.md#krepi01f02t04-开工时的计划变更2026-11-09)；KD-13 已处置，KD-10 已纳入，KD-50、KD-72 部分纳入，KD-61 已拒绝；见 [开工记录](../history/krepi/2026-11-09-f02-t04-start.md) |
+| krepi/0.1/F02/T04 | IN PROGRESS | NOT RUN | D5 已勾选（批 1 内核工作区布局文档，krepi #31 合并为 `271f80a`）；批 2 写 fdt 与 page-tables 两份契约（D1–D4）；含开工时的[计划变更](../../plans/krepi-id-migration.md#krepi01f02t04-开工时的计划变更2026-11-09)；KD-10 已纳入，KD-50、KD-72 部分纳入；见 [开工记录](../history/krepi/2026-11-09-f02-t04-start.md)、[批 1](../history/krepi/2026-11-09-f02-t04-batch1.md) |
 | krepi/0.1/F03/T00 | PLANNED | NOT RUN | 队列第 35 位 |
 | krepi/0.1/F03/T01 | PLANNED | NOT RUN | 队列第 47 位 |
 | krepi/0.1/F03/T02 | PLANNED | NOT RUN | 队列第 49 位 |
@@ -137,7 +137,7 @@
 
 1. `krepi/0.1/F00/T08`（第 12 位，活动，进行中）：D1、D2 已勾选，三仓与组织的设置已在 2026-11-10T03:03–03:04Z 改完并回读一致（[批 1 记录](../history/krepi/2026-11-09-f00-t08-batch1.md)）；等三仓改动后的第一次 CodeQL 运行（D3），失败（含 6 h 未结束与缺失）即恢复该仓的 SHA 钉住；预算 S，设置改动按 1 个 PR 计，用 1 个。
 2. `krepi/0.1/F01/T03`（第 15 位，活动，进行中）：D1、D2 已勾选，两份比较提案都已合入，决策摘要登记为 OD-K23、OD-K24；在 D3 等负责人决定（停止条件第 1 项）；预算 S，krepi 1 个 PR，用 0 个（casxi-build 的 PR 不计）。
-3. `krepi/0.1/F02/T04`（第 16 位，活动，进行中）：批 1 为内核工作区布局文档（推进 D5）；预算 M，krepi ≤2 个 PR（布局文档 PR 先合），用 0 个。
+3. `krepi/0.1/F02/T04`（第 16 位，活动，进行中）：D5 已勾选（[批 1 记录](../history/krepi/2026-11-09-f02-t04-batch1.md)）；批 2 为 fdt 与 page-tables 两份契约（推进 D1–D4），批记录同时是关闭记录；预算 M，krepi ≤2 个 PR，用 1 个。
 4. `krepi/0.1/F03/T07`（第 17 位，依赖均已 COMPLETE，不在活动位）：对象表与 capability 的需求与契约；预算 M，≤2 PR。
 5. `krepi/0.1/F03/T08`（第 18 位，依赖 `krepi/0.1/F03/T07`，未满足，不占活动位）：IPC、等待与账本的需求与契约；预算 M，≤2 PR。
 
@@ -235,3 +235,5 @@
 | KD-97 | 2026-11-09 | 目标全集 DR08（`plans/krepi-target-scope.md:151`）与 `krepi/0.1/F02/T02` D1（`plans/krepi-0.1.md:265`）把“映像加载在 0x80000”写成 Pi 5 固件的入口契约；`0x80000` 由 `config.txt` 的 `kernel_address` 设定；这一项与“64 位内核默认装在 `0x200000`”出自 Raspberry Pi 文档的旧版启动选项页“Legacy boot options”（raspberrypi/documentation@`21d772e` `documentation/asciidoc/computers/legacy_config_txt/boot.adoc:1`、:38–40），该页没有写适用的型号，Pi 5 上这一项的效力以原型的两份配置为证（`legacy/2026-11-03` 的 `boot/pi5-kernel/config.txt:4`、`boot/pi5-probe/config.txt:4`）；krepi `docs/architecture.md`@`3d3c62c` :74–75 的同一说法由 `krepi/0.1/F01/T03` D6 第 8 处改写，不在本条（[F01/T03 批 1 记录](../history/krepi/2026-11-09-f01-t03-batch1.md)） | `krepi/0.1/F02/T02` 开工记录纳入或拒绝（其 D1、D6 写 `config.txt` 与板级说明）；目标全集 DR08 的措辞随下一次改动该行的计划变更 |
 | KD-98 | 2026-11-09 | Pi 5 的 BCM2712 有三个 IOMMU（Raspberry Pi 内核树 `rpi-6.18.y`@`ef71464` 的 `bcm2712-ds.dtsi:275–305`）：IOMMU4 接 HVS（`bcm2712.dtsi:607–613`），IOMMU5 接 RP1 的 CSI、DSI、DPI 与 VEC（`bcm2712-rpi-5-b.dts:241–265`），所引 DTS 没有把 SD 卡（`sdio1`）与 RP1 的以太网、USB 配为 IOMMU 客户（没有 `iommus`）；除 Linux 驱动外没有找到文档，该驱动写明一个 IOMMU 上的模块只有一部分是它的客户，令 aperture（默认 40 GB 起）以下的地址直通内存（`drivers/iommu/bcm2712-iommu.c:97–99`）。计划与目标全集只写“无 IOMMU”，没有写 krepi 对这些 IOMMU 的处置（保持固件留下的状态、关闭或只作地址翻译）；显示的扫描路径经过 IOMMU4，krepi 不编程它时 HVS 按物理地址扫描、扫描缓冲需要物理连续（推断）。`krepi/0.1/F01/T03` 的设备信任提案不把它当作约束，只列为以后缩小可信基的途径（[批 2 记录](../history/krepi/2026-11-09-f01-t03-batch2.md)） | 0.2「设备权限、输入与显示」实例化时写进 DMA 授权与显示驱动的条目；`krepi/0.1/F01/T04` 开工记录在 Pi 5 开发显示路径的比较中引用 |
 | KD-99 | 2026-11-09 | Pi 5 固件在接了显示器时显示彩虹启动画面（`config.txt` 的 `disable_splash` 默认为 0），交接给内核时 HVS 是否仍在扫描固件的帧缓冲、该缓冲在哪段内存（DTB 的保留区之内或之外）没有任务行核对；仍在扫描时，它是交接后仍在读内存的主控，与固件一致性约定（DR11）和未排空 DMA 所及内存的隔离（ADR-0020 的 R3）相关。`krepi/0.1/F01/T03` 的设备信任提案在 T5 的三个候选中都把“交接时仍在进行的扫描只读固件保留区”写进约定（推断）（[批 2 记录](../history/krepi/2026-11-09-f01-t03-batch2.md)） | `krepi/0.1/F01/T04` 开工记录纳入或拒绝（Pi 5 开发显示路径）；实机核对随 0.2「设备权限、输入与显示」实例化 |
+| KD-100 | 2026-11-09 | krepi `docs/architecture.md`@`271f80a` 的 Module order in the core 一节（:1068–1109）只为可证明子集 Scope 表的 13 个角色加内核根排了层次；表外的模块没有层次，怎样取得层次也没有写，例如 0.1 的 scheduler 组件（契约在 `krepi/0.1/F03/T08`，实现在 `krepi/0.1/F03/T04`；若按“每个组件一个模块”落在核心，推断）与 0.2 以后的 futex、用户拷贝、内存区间（`krepi/0.1/F02/T04` 批 1，[批记录](../history/krepi/2026-11-09-f02-t04-batch1.md)） | 第一个向核心加入表外模块的任务在开工记录中定层并改该节，可能最先是 `krepi/0.1/F03/T08` 的开工记录 |
+| KD-101 | 2026-11-09 | krepi `docs/conventions/testing.md`@`271f80a` 的 Layout 一节（:930–957）要求集成测试按功能文档分组（每份功能文档一个模块），而内核工作区的 `kernel/tests/` 只看得到 `pub` 项；经 `pub(crate)` 入口的功能级测试放在 `kernel/src/` 中的 `#[cfg(test)]` 模块，这些模块按什么分组没有写（`krepi/0.1/F02/T04` 批 1，[批记录](../history/krepi/2026-11-09-f02-t04-batch1.md)） | `krepi/0.1/F02/T01` 开工记录（第一批核心测试） |
