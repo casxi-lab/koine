@@ -197,7 +197,7 @@
 
 - **按角色定级：**
   - 特权内核入口：A3，或登记为 OPEN 并写明承接者，承接阶段不晚于下一阶段（规则不变，见上文“范围诚实”）；
-  - EL0 可信基至少 A2：root 的服务清单校验与初始授权（对应 seL4 的 capDL 初始化器）、没有 IOMMU 时做 DMA 的驱动、以后的密钥服务，以及包与更新共用的签名清单验证与批准记录组件、就代码与更新完整性受信的存储组件（如只读系统映像的校验组件，[ADR-0020](../docs/decisions/0020-krepi-threat-model-integrity.md)）；
+  - EL0 可信基至少 A2：root 的服务清单校验与初始授权（对应 seL4 的 capDL 初始化器）、没有 IOMMU 时做 DMA 的驱动、受信 EL0 固件 mailbox 服务（[ADR-0035](../docs/decisions/0035-krepi-storage-boot-device-trust.md) 决策 11）、以后的密钥服务，以及包与更新共用的签名清单验证与批准记录组件、就代码与更新完整性受信的存储组件（如只读系统映像的校验组件，[ADR-0020](../docs/decisions/0020-krepi-threat-model-integrity.md)）；
   - Job 服务的取消与回收状态机、驱动的共享队列协议：A2；
   - 其他服务与驱动：A1；
   - SDK、移植与工具：A0–A1。
