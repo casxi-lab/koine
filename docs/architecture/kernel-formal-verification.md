@@ -136,7 +136,7 @@ Aeneas 的顺序值语义不能自动承担 atomics、unsafe 和汇编证明。�
 - 新机制先定义所有权、不变量、错误/frame 和证明入口，再实现生产路径。未提取/未证明的新增特权路径登记为 OPEN，写明承接者，阶段不晚于下一阶段，并计入声明的未证部分；探索仍可继续，遗留未覆盖代码不伪标为失败证明。准入还需检查契约、变化影响和依赖闭包，required 重证不能独自代替。
 - 工具准备与验证分开，版本、下载摘要与依赖固定。CI 宿主为 GitHub 托管的 linux-aarch64 runner，运行时取自只从 main 发布、按摘要固定的封存镜像；本地迭代宿主为 darwin-arm64；两份清单用同一组精确版本。第二个合格的证据宿主在 0.2。分片粒度在托管 runner 上实测单个目标的时间、内存与磁盘之后才写定。没有实际 runner 的 CI 保持 NOT RUN，不虚构作业已可用。工具链金丝雀作业不是 required，只记录破坏。
 - required proof、本地测试、目标构建和相关 QEMU 都是发布候选的必要证据；快速编译仍可单独运行，但不是完整验收。硬件相关改动继续遵循先模拟后真机的精确制品门。
-- 源码、规格、证明、runner 和测试保存在 krepi；计划、决策、当前状态与证据引用保存在 build；Pi 5 的 HIL 收据保存在私有库 `casxi-lab/krepi-hil`。原始日志及生成模型放各自 artifacts，不能用跨仓任意 checkout 作为隐式依赖。
+- 源码、规格、证明、runner 和测试保存在 krepi；计划、决策、当前状态与证据引用保存在 build；Pi 5 的 HIL 收据由固定提交的 kyto HIL 工具运行得到，保存在私有实验室实例库 `casxi-lab/ktema`（[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md)）。原始日志及生成模型放各自 artifacts，不能用跨仓任意 checkout 作为隐式依赖。
 
 ## 可信边界与关闭条件
 

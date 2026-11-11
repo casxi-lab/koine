@@ -1,20 +1,21 @@
 """Validate stage-scoped milestones in the krepi stage format and their progress queues.
 
-Five projects use the format, each with its own identifier prefix, files and counters (Project):
-krepi (krepi/<stage>/<stream><nn>), kalyx (kalyx/<stage>/<stream><nn>), kosmo
-(kosmo/<stage>/<stream><nn>), kyma (kyma/<stage>/<stream><nn>) and kyto
-(kyto/<stage>/<stream><nn>). Below, <p> is the project name; the projects are checked
-independently, and a reference to another project's IDs is checked by that project's run.
+Four projects use the format, each with its own identifier prefix, streams, files and counters
+(Project): krepi (krepi/<stage>/<stream><nn>), kalyx (kalyx/<stage>/<stream><nn>), kosmo
+(kosmo/<stage>/<stream><nn>) and kyto (kyto/<stage>/<stream><nn>). The stream letters are
+registered per project (STREAMS): krepi, kalyx and kosmo use F, P and V; kyto uses E, M and H.
+Below, <p> is the project name; the projects are checked independently, and a reference to
+another project's IDs is checked by that project's run.
 
 The rules follow check_cas_stages.py: every stage has a plan (plans/<p>-<stage>.md) and a
 status page (progress/projects/<p>-<stage>.md); identifiers belong to the stage of their
 file, are defined once, depend only on defined work of the same or an earlier stage, never let
-feature or verification work wait for performance work, and have no dependency cycles.
-Task rows use the six task-scoping columns (docs/governance/task-scoping.md), status notes
-stay within the TS-19 length limit, and each stage's progress queue lists every task once, after
-the tasks it depends on (TS-17). Another project's IDs in a dependency cell are not dependencies;
-kyma and kyto write cross-project prerequisites in the criteria (ADR-0031), so for them such an ID
-in a dependency cell is an error.
+feature or verification work wait for performance work (in projects with a P stream), and have no
+dependency cycles. Task rows use the six task-scoping columns (docs/governance/task-scoping.md),
+status notes stay within the TS-19 length limit, and each stage's progress queue lists every task
+once, after the tasks it depends on (TS-17). Another project's IDs in a dependency cell are not
+dependencies; kyto writes cross-project prerequisites in the criteria (ADR-0031, ADR-0036), so for
+it such an ID in a dependency cell is an error, reported as retired when the project retires it.
 
 The dependency graph is also checked against the plan guardrails of the project overview
 (plans/<p>.md):
@@ -31,7 +32,13 @@ A stage plan lists cancelled task IDs in its "## 取消的任务" section (four 
 original scope, successor). Those rows are not definitions. A cancelled ID is never defined again,
 used as a dependency, queued or given a status row, and outside history and decisions it appears
 only in that section and in the project's cancelled-ID tables (for krepi the "### 作废编号" table of
-plans/krepi-id-migration.md; kalyx, kosmo, kyma and kyto have none).
+plans/krepi-id-migration.md; kalyx, kosmo and kyto have none).
+
+A project may retire identifiers that no stage plan defines (Project.retired): for kyto, the IDs of
+kyma, which was merged into kyto (ADR-0036), and kyto IDs of any stream other than E, M and H. A
+retired ID is named only in the history, decisions, archive, research and proposals directories,
+except the kyto proposals there (RETIRED_CURRENT), and in files whose name contains "id-migration"
+(RETIRED_EXEMPT, RETIRED_LEDGER); elsewhere it is reported once for each line that names it.
 
 A stage plan may split its tasks into version checkpoints (ADR-0019) in a "## 版本检查点" table whose
 rows start with the tag, in order v<stage>.0-dev.1 … v<stage>.0-dev.<n-1> and then v<stage>.0, and
@@ -46,10 +53,14 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
-# Identifiers of every project share one shape; the prefix is checked by the project's own patterns.
-IDENT = re.compile(r"[a-z]+/(\d+)\.(\d+)/([FPV])(\d{2})(?:/T(\d{2}))?")
+# Milestone streams of each project: F feature, P performance and V verification work; kyto has E electrical
+# design, M mechanical design and H HIL work instead (owner decision of 2026-11-10, plans/kyto.md).
+STREAMS = {"krepi": "FPV", "kalyx": "FPV", "kosmo": "FPV", "kyto": "EMH"}
+LETTERS = "".join(sorted(set("".join(STREAMS.values()))))
+# Identifiers of every project share one shape; the prefix and stream are checked by the project's own patterns.
+IDENT = re.compile(rf"[a-z]+/(\d+)\.(\d+)/([{LETTERS}])(\d{{2}})(?:/T(\d{{2}}))?")
 # An identifier of any project in running text, delimited as in Project.reference; group 1 is the prefix.
-ANY_REFERENCE = re.compile(r"(?<![0-9A-Za-z_])([a-z]+)/\d+\.\d+/[FPV]\d{2}(?:/T\d{2})?(?![0-9A-Za-z_])")
+ANY_REFERENCE = re.compile(rf"(?<![0-9A-Za-z_])([a-z]+)/\d+\.\d+/[{LETTERS}]\d{{2}}(?:/T\d{{2}})?(?![0-9A-Za-z_])")
 QUEUE_HEADING = re.compile(r"(?m)^##\s+推进队列\s*$")
 WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
 RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
@@ -75,14 +86,22 @@ CHECKPOINT_TAG = re.compile(r"v\d+\.\d+\.\d+(?:-dev\.\d+)?")
 CHECKPOINT_COLUMNS = 5
 POSITIONS = re.compile(r"#(\d+)(?:–#(\d+))?")
 RESERVED_RULE = re.compile(r"(?m)^\*\*SR：.*$")
+# Retired IDs stay only where earlier plans are kept, changes are recorded, or dated research and proposals quote
+# them: these directories and the files whose name contains RETIRED_LEDGER (the ID migration ledgers).
+RETIRED_EXEMPT = {"history", "decisions", "archive", "research", "proposals"}
+RETIRED_LEDGER = "id-migration"
+# The proposals whose name starts with RETIRED_CURRENT are the current kyto proposals (plans/kyto.md), not exempt.
+RETIRED_CURRENT = "kyto-"
 
 
 class Project:
-    """A project whose stages use this format: its identifier prefix, overview and cancelled-ID tables."""
+    """A project whose stages use this format: its identifier prefix, streams, overview and cancelled-ID tables."""
 
     def __init__(self, name: str, depth_limit: int, depth_rule: str,
-                 cancelled_tables: dict[Path, re.Pattern] | None = None, own_dependencies_only: bool = False):
+                 cancelled_tables: dict[Path, re.Pattern] | None = None, own_dependencies_only: bool = False,
+                 retired: tuple[tuple[re.Pattern, str], ...] = ()):
         self.name = name
+        self.streams = STREAMS[name]
         self.overview = Path(f"plans/{name}.md")
         # Used only when the overview is not among the checked documents.
         self.depth_limit = depth_limit
@@ -91,16 +110,21 @@ class Project:
         self.cancelled_tables = cancelled_tables or {}
         # Whether a dependency cell may name only this project's IDs.
         self.own_dependencies_only = own_dependencies_only
+        # Patterns of retired IDs and the reason each is retired.
+        self.retired = retired
         self.stage_file = re.compile(rf"{name}-(\d+)\.(\d+)\.md")
+        # The groups of IDENT, for this project's prefix and streams only.
+        self.ident = re.compile(rf"{name}/(\d+)\.(\d+)/([{self.streams}])(\d{{2}})(?:/T(\d{{2}}))?")
         # Identifiers are delimited by ASCII word characters only: Python's \b treats CJK characters as
         # word characters, so an identifier written next to Chinese text would otherwise be cut short or
         # missed.
-        self.reference = re.compile(rf"(?<![0-9A-Za-z_]){name}/\d+\.\d+/[FPV]\d{{2}}(?:/T\d{{2}})?"
+        self.reference = re.compile(rf"(?<![0-9A-Za-z_]){name}/\d+\.\d+/[{self.streams}]\d{{2}}(?:/T\d{{2}})?"
                                     r"(?![0-9A-Za-z_])")
         # A range names its first member in full and its last member either by the last segment (T03,
         # V11) or in full with the same parent; either side may be in backticks.
-        self.range = re.compile(rf"(?<![0-9A-Za-z_])({name}/\d+\.\d+/[FPV]\d{{2}}(?:/T\d{{2}})?)`?–`?"
-                                rf"((?:{name}/\d+\.\d+/(?:[FPV]\d{{2}}/)?)?[FPVT]\d{{2}})(?![0-9A-Za-z_])")
+        self.range = re.compile(rf"(?<![0-9A-Za-z_])({name}/\d+\.\d+/[{self.streams}]\d{{2}}(?:/T\d{{2}})?)`?–`?"
+                                rf"((?:{name}/\d+\.\d+/(?:[{self.streams}]\d{{2}}/)?)?[{self.streams}T]\d{{2}})"
+                                r"(?![0-9A-Za-z_])")
 
 
 KREPI = Project("krepi", DEPTH_LIMIT, "guardrail 9",
@@ -109,10 +133,16 @@ KREPI = Project("krepi", DEPTH_LIMIT, "guardrail 9",
 KALYX = Project("kalyx", 12, "the depth guardrail")
 # kosmo adopts the same rules (ADR-0030); plans/kosmo.md states its depth limit, 12 when kosmo was founded.
 KOSMO = Project("kosmo", 12, "the depth guardrail")
-# kyma and kyto adopt the same rules (ADR-0031); plans/kyma.md and plans/kyto.md state their depth limits, 3 when
-# they were founded. Their cross-project prerequisites are written in the criteria, not the dependency cell.
-KYMA = Project("kyma", 3, "the depth guardrail", own_dependencies_only=True)
-KYTO = Project("kyto", 3, "the depth guardrail", own_dependencies_only=True)
+# kyto adopts the same rules (ADR-0031); plans/kyto.md states its depth limit, 4 since the owner-approved plan change
+# of the 2026-11-10 reinstantiation (reason in progress/history/kyto/2026-11-10-reinstantiation.md; 3 when kyto was
+# founded). Its cross-project prerequisites are written in the criteria, not the dependency cell. kyma was merged
+# into kyto, and its IDs and the kyto IDs of any stream other than E, M and H are void.
+KYTO = Project("kyto", 4, "the depth guardrail", own_dependencies_only=True, retired=(
+    (re.compile(r"(?<![0-9A-Za-z_])kyma/\d+\.\d+/[A-Z]\d{2}(?:/T\d{2})?(?![0-9A-Za-z_])"),
+     "kyma IDs are void since kyma was merged into kyto (ADR-0036); new IDs: "
+     "progress/history/kyto/2026-11-10-reinstantiation.md"),
+    (re.compile(rf"(?<![0-9A-Za-z_])kyto/\d+\.\d+/(?![{STREAMS['kyto']}])[A-Z]\d{{2}}(?:/T\d{{2}})?(?![0-9A-Za-z_])"),
+     "kyto uses only the E, M and H streams (plans/kyto.md)")))
 
 
 def rows(text: str):
@@ -139,6 +169,19 @@ def references(text: str, project: Project) -> set[str]:
     for start, end in project.range.findall(text):
         named.update(range_members(start, end) or [])
     return named
+
+
+def retired(ident: str, project: Project) -> bool:
+    """Whether `ident` is an ID that `project` retires."""
+    return any(pattern.fullmatch(ident) for pattern, _ in project.retired)
+
+
+def retired_exempt(relative: Path) -> bool:
+    """Whether the file at `relative` may name retired IDs."""
+    exempt = RETIRED_EXEMPT.intersection(relative.parts)
+    if relative.name.startswith(RETIRED_CURRENT):
+        exempt.discard("proposals")
+    return bool(exempt) or RETIRED_LEDGER in relative.name
 
 
 def stage_of(ident: str) -> tuple[int, int]:
@@ -218,7 +261,7 @@ def validate_stages(root: Path, docs: dict[Path, str],
                     continue
                 ident = cells[0]
                 if span and span[0] <= number <= span[1]:
-                    match = IDENT.fullmatch(ident)
+                    match = project.ident.fullmatch(ident)
                     if (not match or match[5] is None or (int(match[1]), int(match[2])) != stage
                             or len(cells) != CANCELLED_COLUMNS):
                         errors.append(f"{relative}:{number}: invalid {name} stage cancellation row")
@@ -227,7 +270,7 @@ def validate_stages(root: Path, docs: dict[Path, str],
                     else:
                         cancelled[ident] = f"{relative}:{number}"
                     continue
-                match = IDENT.fullmatch(ident)
+                match = project.ident.fullmatch(ident)
                 if not match:
                     errors.append(f"{relative}:{number}: invalid {name} stage ID {ident}")
                     continue
@@ -244,13 +287,18 @@ def validate_stages(root: Path, docs: dict[Path, str],
                     deps = project.reference.findall(cells[2]) if task else []
                     definitions[ident] = deps
                     if task and project.own_dependencies_only:
+                        # A retired ID is reported by the retired-ID check instead: its successor is an ID of
+                        # this project, which belongs in the dependency cell.
                         for other in sorted({found[0] for found in ANY_REFERENCE.finditer(cells[2])
-                                             if found[1] != name}):
+                                             if found[1] != name and not retired(found[0], project)}):
                             errors.append(f"{relative}:{number}: {ident} names {other} in its dependency cell; "
                                           "cross-project prerequisites belong in the criteria")
                     if task:
                         exclusions[ident] = references(cells[4], project)
-                    if match[3] in "FV" and any(IDENT.fullmatch(dep)[3] == "P" for dep in deps):
+                    # Defensive under the current STREAMS: the one project without a P stream (kyto) has no F or
+                    # V stream either, so match[3] in "FV" already fails there.
+                    if ("P" in project.streams and match[3] in "FV"
+                            and any(IDENT.fullmatch(dep)[3] == "P" for dep in deps)):
                         kind_name = "feature" if match[3] == "F" else "verification"
                         errors.append(f"{ident}: {kind_name} work depends on a performance task")
                 else:
@@ -461,6 +509,11 @@ def validate_stages(root: Path, docs: dict[Path, str],
             allowed[path] = section_span(docs[path], heading)
     for path, body in docs.items():
         relative = path.relative_to(root)
+        if project.retired and not retired_exempt(relative):
+            for number, line in enumerate(body.splitlines(), 1):
+                for pattern, reason in project.retired:
+                    for ident in sorted(set(pattern.findall(line))):
+                        errors.append(f"{relative}:{number}: retired ID {ident}; {reason}")
         if "history" in relative.parts or "decisions" in relative.parts:
             continue
         rest = outside(body, allowed.get(path))
@@ -499,10 +552,6 @@ def validate_kalyx_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
 
 def validate_kosmo_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
     return validate_stages(root, docs, KOSMO)
-
-
-def validate_kyma_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
-    return validate_stages(root, docs, KYMA)
 
 
 def validate_kyto_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
