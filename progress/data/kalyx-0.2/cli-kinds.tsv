@@ -1,0 +1,403 @@
+id	status	message	outcome	frozen_kind	rule	sites
+algebra/alg-at-rejects-excluded-point	1	algebraic evaluation point is excluded by the source domain	OutsideDomain	OutsideDomain	R5	src/algebra/real_algebraic.rs:212
+algebra/alg-at-with-named-variable	0	-	ok	-	R1	-
+algebra/alg-compare-orders-roots	0	-	ok	-	R1	-
+algebra/alg-rejects-division-by-zero	1	division by zero	DivisionByZero	DivisionByZero	R5	src/algebra/polynomial.rs:144 src/algebra/real_algebraic/arithmetic/operations.rs:40 src/number.rs:322
+algebra/alg-root-rejects-missing-real-root	1	real-root index is outside the distinct root list	InvalidBinding	InvalidBinding	R5	src/algebra/real_algebraic.rs:37 src/environment/algebraic.rs:126
+algebra/alg-root-rejects-negative-index	1	root index or degree must be a nonnegative u32	Syntax	Syntax	R6	src/command/algebraic.rs:40
+algebra/alg-root-selects-by-index	0	-	ok	-	R1	-
+algebra/alg-squares-real-root	0	-	ok	-	R1	-
+algebra/apart-rejects-zero-divisor	1	identically zero rational-function divisor	DivisionByZero	DivisionByZero	R5	src/algebra/rational_function.rs:277
+algebra/apart-separates-polynomial-part	0	-	ok	-	R1	-
+algebra/at-evaluates-cancelled-function	0	-	ok	-	R1	-
+algebra/at-evaluates-expression-point-with-named-variable	0	-	ok	-	R1	-
+algebra/at-missing-point-is-a-usage-error	2	-	usage	-	R2	-
+algebra/at-missing-variable-name-is-a-usage-error	2	-	usage	-	R2	-
+algebra/at-rejects-division-by-zero-point	1	division by zero	DivisionByZero	DivisionByZero	R5	src/algebra/polynomial.rs:144 src/algebra/real_algebraic/arithmetic/operations.rs:40 src/number.rs:322
+algebra/at-rejects-point-in-removed-factor	1	evaluation point is excluded by the source domain	OutsideDomain	OutsideDomain	R5	src/algebra/rational_function.rs:211
+algebra/at-rejects-pole-under-zero-factor	1	evaluation point is excluded by the source domain	OutsideDomain	OutsideDomain	R5	src/algebra/rational_function.rs:211
+algebra/at-rejects-pole-under-zero-power	1	evaluation point is excluded by the source domain	OutsideDomain	OutsideDomain	R5	src/algebra/rational_function.rs:211
+algebra/at-rejects-symbolic-point	1	no value supplied for symbol 'x'	UnknownSymbol	UnknownSymbol	R5	src/number.rs:249
+algebra/binomial-coefficient	0	-	ok	-	R1	-
+algebra/calculus-repl-session-keeps-types-and-domains	1	-	-	-	R0	-
+algebra/cancel-extra-operand-is-a-usage-error	2	-	usage	-	R2	-
+algebra/cancel-keeps-removed-factor-in-domain	0	-	ok	-	R1	-
+algebra/cancel-rejects-invalid-variable	1	invalid rational-function variable	Syntax	Syntax	R5	src/algebra/rational_function.rs:97
+algebra/cancel-rejects-symbolic-exponent	1	rational-function exponent must be constant	NonIntegerExponent	NonConstantExponent	R5	src/algebra/rational_function.rs:371
+algebra/cancel-rejects-zero-divisor	1	identically zero rational-function divisor	DivisionByZero	DivisionByZero	R5	src/algebra/rational_function.rs:277
+algebra/cancel-self-quotient-with-named-variable	0	-	ok	-	R1	-
+algebra/cancel-without-expression-is-a-usage-error	2	-	usage	-	R2	-
+algebra/cancel-zero-keeps-denominator-domain	0	-	ok	-	R1	-
+algebra/cancel-zero-to-the-zero-is-one	0	-	ok	-	R1	-
+algebra/complex-at-rejects-excluded-point	1	complex evaluation point is excluded by the source domain	OutsideDomain	OutsideDomain	R5	src/algebra/complex_algebraic.rs:287
+algebra/complex-at-with-named-variable	0	-	ok	-	R1	-
+algebra/complex-divides-gaussian-rationals	0	-	ok	-	R1	-
+algebra/complex-equal-principal-square-root	0	-	ok	-	R1	-
+algebra/complex-imaginary-part	0	-	ok	-	R1	-
+algebra/complex-minpoly-of-gaussian-integer	0	-	ok	-	R1	-
+algebra/complex-real-part	0	-	ok	-	R1	-
+algebra/complex-rejects-division-by-zero	1	division by zero complex scalar	DivisionByZero	DivisionByZero	R5	src/algebra/complex_algebraic/operations.rs:105
+algebra/complex-rejects-empty-work	2	-	usage	-	R2	-
+algebra/complex-rejects-negative-work	2	-	usage	-	R2	-
+algebra/complex-root-rejects-index-past-the-roots	1	complex-root index is outside the distinct root list	InvalidBinding	InvalidBinding	R5	src/algebra/complex_algebraic/syntax.rs:235 src/environment/complex.rs:223
+algebra/complex-root-selects-by-index	0	-	ok	-	R1	-
+algebra/complex-roots-rejects-zero-polynomial	1	zero polynomial has infinitely many complex roots	OutsideDomain	InfiniteRoots	R5	src/algebra/complex_algebraic/roots.rs:140
+algebra/complex-roots-with-multiplicity	0	-	ok	-	R1	-
+algebra/complex-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+algebra/compose-substitutes-inner-polynomial	0	-	ok	-	R1	-
+algebra/conjugate-negates-imaginary-part	0	-	ok	-	R1	-
+algebra/crt-of-no-congruences	0	-	ok	-	R1	-
+algebra/crt-rejects-unpaired-residue	1	wrong integer operand count; separate REPL operands with ;	Syntax	Syntax	R6	src/command/integer.rs:42
+algebra/crt-with-non-coprime-moduli	0	-	ok	-	R1	-
+algebra/defint-empty-interval	0	-	ok	-	R1	-
+algebra/defint-missing-bound-is-a-usage-error	2	-	usage	-	R2	-
+algebra/defint-rejects-division-by-zero-bound	1	division by zero	DivisionByZero	DivisionByZero	R5	src/algebra/polynomial.rs:144 src/algebra/real_algebraic/arithmetic/operations.rs:40 src/number.rs:322
+algebra/defint-rejects-infinite-bounds	1	no value supplied for symbol 'inf'	UnknownSymbol	UnknownSymbol	R5	src/number.rs:249
+algebra/defint-rejects-rational-function	1	division by a nonconstant polynomial is unsupported	NotPolynomial	NotPolynomial	R5	src/algebra/polynomial.rs:137
+algebra/defint-reversed-bounds	0	-	ok	-	R1	-
+algebra/defint-with-named-variable	0	-	ok	-	R1	-
+algebra/diff-rejects-invalid-variable	1	invalid polynomial variable	Syntax	Syntax	R5	src/algebra/polynomial.rs:88
+algebra/diff-with-named-variable	0	-	ok	-	R1	-
+algebra/discriminant-with-named-variable	0	-	ok	-	R1	-
+algebra/divrem-exact-division	0	-	ok	-	R1	-
+algebra/divrem-missing-divisor-is-a-usage-error	2	-	usage	-	R2	-
+algebra/divrem-rejects-zero-divisor	1	division by zero polynomial	DivisionByZero	DivisionByZero	R5	src/algebra/polynomial/interface.rs:228 src/algebra/rational_function.rs:327
+algebra/divrem-with-remainder-and-named-variable	0	-	ok	-	R1	-
+algebra/expand-binomial-cube	0	-	ok	-	R1	-
+algebra/expand-rejects-foreign-symbol	1	symbol 'y' is outside Q[x]	UnknownSymbol	UnknownSymbol	R5	src/algebra/polynomial.rs:111
+algebra/expand-rejects-polynomial-division	1	division by a nonconstant polynomial is unsupported	NotPolynomial	NotPolynomial	R5	src/algebra/polynomial.rs:137
+algebra/factor-difference-of-fourth-powers	0	-	ok	-	R1	-
+algebra/factor-keeps-content-and-repeated-linear-factors	0	-	ok	-	R1	-
+algebra/factor-missing-variable-name-is-a-usage-error	2	-	usage	-	R2	-
+algebra/factor-rejects-invalid-variable	1	invalid polynomial variable	Syntax	Syntax	R5	src/algebra/polynomial.rs:88
+algebra/factor-rejects-polynomial-division	1	division by a nonconstant polynomial is unsupported	NotPolynomial	NotPolynomial	R5	src/algebra/polynomial.rs:137
+algebra/factor-repl-session-recovers-from-rejected-input	1	-	-	-	R0	-
+algebra/factorial-rejects-negative-argument	1	combinatorial arguments must be nonnegative integers	OutsideDomain	OutsideDomain	R5	src/algebra/integer.rs:335
+algebra/factorial-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+algebra/field-element-inverts-the-generator	0	-	ok	-	R1	-
+algebra/field-element-rejects-division-by-zero	1	division by zero field element	DivisionByZero	DivisionByZero	R5	src/algebra/number_field.rs:141
+algebra/field-factor-lists-x-minus-a	0	-	ok	-	R1	-
+algebra/field-factor-lists-x-plus-a	0	-	ok	-	R1	-
+algebra/field-factor-prints-five-lines	0	-	ok	-	R1	-
+algebra/field-factor-reports-unit-coefficient	0	-	ok	-	R1	-
+algebra/field-factor-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+algebra/field-poly-expands-over-the-field	0	-	ok	-	R1	-
+algebra/field-poly-rejects-polynomial-division	1	field polynomial division requires a constant divisor	NotPolynomial	NotPolynomial	R5	src/algebra/number_field/polynomial.rs:148
+algebra/field-value-with-named-variable	0	-	ok	-	R1	-
+algebra/gcd-extra-operand-is-a-usage-error	2	-	usage	-	R2	-
+algebra/gcd-is-monic-common-factor	0	-	ok	-	R1	-
+algebra/gcd-of-zeros-is-zero	0	-	ok	-	R1	-
+algebra/gcd-rejects-foreign-symbol	1	symbol 'y' is outside Q[x]	UnknownSymbol	UnknownSymbol	R5	src/algebra/polynomial.rs:111
+algebra/gcdex-reports-bezout-coefficients	0	-	ok	-	R1	-
+algebra/ifact-without-rho-leaves-a-probable-prime-unresolved	0	-	ok	-	R1	-
+algebra/igcd-rejects-fraction	1	integer operation requires exact integral operands	Unsupported	UnsupportedValue	R5	src/environment/integer.rs:83
+algebra/integrate-extra-operand-is-a-usage-error	2	-	usage	-	R2	-
+algebra/integrate-polynomial	0	-	ok	-	R1	-
+algebra/integrate-rejects-foreign-symbol	1	symbol 'y' is outside Q[x]	UnknownSymbol	UnknownSymbol	R5	src/algebra/polynomial.rs:111
+algebra/integrate-rejects-invalid-variable	1	invalid polynomial variable	Syntax	Syntax	R5	src/algebra/polynomial.rs:88
+algebra/integrate-rejects-rational-function	1	division by a nonconstant polynomial is unsupported	NotPolynomial	NotPolynomial	R5	src/algebra/polynomial.rs:137
+algebra/integrate-with-named-variable	0	-	ok	-	R1	-
+algebra/integrate-zero	0	-	ok	-	R1	-
+algebra/mcancel-keeps-domain	0	-	ok	-	R1	-
+algebra/mdiff-partial-derivative	0	-	ok	-	R1	-
+algebra/mdiv-ordered-division	0	-	ok	-	R1	-
+algebra/mdiv-rejects-zero-divisor	1	zero multivariate divisor	DivisionByZero	DivisionByZero	R5	src/algebra/multivariate.rs:653
+algebra/mfactor-lists-difference	0	-	ok	-	R1	-
+algebra/mfactor-lists-squared-sum	0	-	ok	-	R1	-
+algebra/mfactor-prints-five-lines	0	-	ok	-	R1	-
+algebra/mfactor-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+algebra/mgcd-common-factor	0	-	ok	-	R1	-
+algebra/minpoly-of-sum-of-roots	0	-	ok	-	R1	-
+algebra/minpoly-without-expression-fails	1	wrong algebraic operand count; use ; between REPL operands	Syntax	Syntax	R6	src/command/algebraic.rs:29
+algebra/mint-partial-antiderivative	0	-	ok	-	R1	-
+algebra/modinv-reports-missing-inverse	0	-	ok	-	R1	-
+algebra/modinv-returns-the-inverse	0	-	ok	-	R1	-
+algebra/modpow-rejects-zero-modulus	1	modulus must be positive	OutsideDomain	OutsideDomain	R5	src/algebra/integer.rs:73
+algebra/modpow-with-negative-exponent	0	-	ok	-	R1	-
+algebra/mp-at-in-ring-without-variables	0	-	ok	-	R1	-
+algebra/mp-at-rational-point	0	-	ok	-	R1	-
+algebra/mp-at-rejects-missing-value	1	evaluation needs one value per ring variable	DimensionMismatch	DimensionMismatch	R5	src/algebra/multivariate.rs:561 src/environment/multivariate.rs:253
+algebra/mpoly-expands-square	0	-	ok	-	R1	-
+algebra/mpoly-rejects-unknown-order	1	unknown monomial order	Syntax	Syntax	R5	src/environment/multivariate.rs:156
+algebra/mrat-at-cancelled-function	0	-	ok	-	R1	-
+algebra/mrat-at-rejects-excluded-point	1	point is excluded by the original multivariate domain	OutsideDomain	OutsideDomain	R5	src/algebra/multivariate/rational.rs:278
+algebra/mrat-diff-keeps-domain	0	-	ok	-	R1	-
+algebra/mrat-subs-swaps-variables	0	-	ok	-	R1	-
+algebra/msubs-is-simultaneous	0	-	ok	-	R1	-
+algebra/msubs-rejects-duplicate-binding	1	duplicate multivariate substitution	InvalidBinding	InvalidBinding	R5	src/environment/multivariate.rs:396 src/environment/multivariate.rs:439
+algebra/norm2-of-gaussian-integer	0	-	ok	-	R1	-
+algebra/number-field-gaussian-rationals	0	-	ok	-	R1	-
+algebra/number-field-rejects-embedding-that-is-not-a-root	1	number field embedding is not a root of its polynomial	OutsideDomain	OutsideDomain	R5	src/algebra/number_field.rs:64
+algebra/number-field-rejects-reducible-polynomial	1	number field needs an irreducible polynomial of positive degree	OutsideDomain	OutsideDomain	R5	src/algebra/number_field.rs:50
+algebra/permute-counts-arrangements	0	-	ok	-	R1	-
+algebra/poly-ring-rejects-repeated-variable	1	polynomial variables must be distinct valid identifiers	Syntax	Syntax	R5	src/algebra/multivariate.rs:90
+algebra/poly-ring-with-grevlex-order	0	-	ok	-	R1	-
+algebra/primality-reports-the-bases-used	0	-	ok	-	R1	-
+algebra/principal-root-of-minus-one	0	-	ok	-	R1	-
+algebra/principal-root-rejects-zero-degree	1	complex root degree must be positive	OutsideDomain	OutsideDomain	R5	src/algebra/complex_algebraic.rs:144
+algebra/radical-odd-root-of-negative	0	-	ok	-	R1	-
+algebra/radical-rejects-even-root-of-negative	1	even real root requires a nonnegative value	OutsideDomain	OutsideDomain	R5	src/algebra/real_algebraic/arithmetic.rs:331
+algebra/rat-compose-keeps-both-domains	0	-	ok	-	R1	-
+algebra/rat-diff-keeps-domain	0	-	ok	-	R1	-
+algebra/rat-diff-of-self-quotient	0	-	ok	-	R1	-
+algebra/rat-diff-polynomial-with-named-variable	0	-	ok	-	R1	-
+algebra/rat-diff-rejects-zero-divisor	1	identically zero rational-function divisor	DivisionByZero	DivisionByZero	R5	src/algebra/rational_function.rs:277
+algebra/rat-diff-without-expression-is-a-usage-error	2	-	usage	-	R2	-
+algebra/resultant-missing-operand-fails	2	-	usage	-	R2	-
+algebra/resultant-of-quadratic-and-linear	0	-	ok	-	R1	-
+algebra/squarefree-groups-factors-by-multiplicity	0	-	ok	-	R1	-
+algebra/squarefree-rejects-foreign-symbol	1	symbol 'y' is outside Q[x]	UnknownSymbol	UnknownSymbol	R5	src/algebra/polynomial.rs:111
+algebra/squarefree-rejects-negative-power	1	negative powers of nonconstant polynomials are unsupported	NotPolynomial	NotPolynomial	R5	src/algebra/polynomial.rs:332
+core/eval-adds-fractions	0	-	ok	-	R1	-
+core/eval-applies-power-before-negation	0	-	ok	-	R1	-
+core/eval-carries-past-u64	0	-	ok	-	R1	-
+core/eval-divides-negative-big-integers	0	-	ok	-	R1	-
+core/eval-rejects-division-by-zero	1	division by zero	DivisionByZero	DivisionByZero	R5	src/algebra/polynomial.rs:144 src/algebra/real_algebraic/arithmetic/operations.rs:40 src/number.rs:322
+core/eval-rejects-incomplete-expression	1	expected a number, symbol, sign, or '('	Syntax	Syntax	R5+shadowed:Unsupported	src/expression.rs:245
+core/eval-rejects-matrix-literal	1	unexpected character '['	Syntax	Syntax	R5	src/expression.rs:164
+core/eval-variable-option-is-a-usage-error	2	-	usage	-	R2	-
+core/eval-without-expression-is-a-usage-error	2	-	usage	-	R2	-
+environment/collections-concat-joins-strings	0	-	ok	-	R1	-
+environment/collections-concat-type-mismatch-fails	1	concatenation: type mismatch: list and tuple	Unsupported	UnsupportedValue	R5	src/environment/collection/operation.rs:518
+environment/collections-element-counts-from-zero	0	-	ok	-	R1	-
+environment/collections-element-out-of-range-fails	1	element access: position 3 is out of range for length 3	Unsupported	UnsupportedValue	R5	src/environment/collection/operation.rs:431
+environment/collections-equal-list-and-tuple-is-false	0	-	ok	-	R1	-
+environment/collections-invalid-work-is-a-usage-error	2	-	usage	-	R2	-
+environment/collections-keyed-repl	0	-	-	-	R0	-
+environment/collections-length-counts-characters	0	-	ok	-	R1	-
+environment/collections-malformed-literal-fails	1	invalid escape in a string literal	Syntax	Syntax	R5	src/environment/collection/literal.rs:104
+environment/collections-map-contains	0	-	ok	-	R1	-
+environment/collections-map-lookup	0	-	ok	-	R1	-
+environment/collections-program-keeps-string-text	0	-	ok	-	R1	-
+environment/collections-record-field	0	-	ok	-	R1	-
+environment/collections-repl-session	0	-	-	-	R0	-
+environment/collections-slice-excludes-its-end	0	-	ok	-	R1	-
+environment/collections-slice-start-after-end-fails	1	slice: start 2 is after end 1	InvalidInterval	InvalidInterval	R5	src/environment/collection/operation.rs:190 src/environment/collection/operation.rs:477
+environment/collections-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+environment/collections-wrong-operand-count-fails	1	wrong collection operand count; use ; between operands	Syntax	Syntax	R6	src/command/collections.rs:67
+environment/program-calls-user-function	0	-	ok	-	R1	-
+environment/program-extra-operand-is-a-usage-error	2	-	usage	-	R2	-
+environment/program-invalid-work-is-a-usage-error	2	-	usage	-	R2	-
+environment/program-rejects-missing-argument	1	function argument count does not match its parameters	InvalidBinding	InvalidBinding	R5	src/environment/user/machine.rs:346 src/environment/user/machine.rs:706
+environment/program-without-body-is-a-usage-error	2	-	usage	-	R2	-
+environment/program-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+equations/contains-closed-algebraic-endpoint	0	-	ok	-	R1	-
+equations/contains-excludes-open-endpoint	0	-	ok	-	R1	-
+equations/contains-interior-point	0	-	ok	-	R1	-
+equations/contains-open-algebraic-endpoint	0	-	ok	-	R1	-
+equations/count-roots-in-closed-interval	0	-	ok	-	R1	-
+equations/count-roots-missing-bound-is-a-usage-error	2	-	usage	-	R2	-
+equations/count-roots-rejects-reversed-bounds	1	lower endpoint exceeds upper endpoint	InvalidInterval	InvalidInterval	R5	src/equations/real_roots.rs:276 src/equations/real_set.rs:121
+equations/count-roots-unbounded-succeeds	0	-	ok	-	R1	-
+equations/f-solve-complex-exponential-family	0	-	ok	-	R1	-
+equations/f-solve-rejects-unknown-domain	1	solution domain must be real or complex	Syntax	Syntax	R6	src/command/functions.rs:84 src/command/multivariate.rs:99
+equations/f-solve-specialized-parameters	0	-	ok	-	R1	-
+equations/f-solve-transcendental-condition-set	0	-	ok	-	R1	-
+equations/f-solve-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+equations/groebner-lex-basis	0	-	ok	-	R1	-
+equations/ineq-missing-operands-fails	1	wrong real-set operand count; use ; between REPL operands	Syntax	Syntax	R6	src/command/relations.rs:52
+equations/ineq-reciprocal-is-positive	0	-	ok	-	R1	-
+equations/ineq-rejects-zero-divisor	1	identically zero rational-function divisor	DivisionByZero	DivisionByZero	R5	src/algebra/rational_function.rs:277
+equations/ineq-square-is-nonpositive-with-named-variable	0	-	ok	-	R1	-
+equations/interval-real-line	0	-	ok	-	R1	-
+equations/interval-rejects-closed-infinite-endpoint	1	infinity is only an open outer boundary	InvalidInterval	InvalidInterval	R5	src/equations/real_set.rs:113
+equations/m-eliminate-first-variable	0	-	ok	-	R1	-
+equations/m-eliminate-requires-lex-order	1	elimination requires lexicographic order	Unsupported	UnsupportedValue	R5	src/algebra/multivariate/groebner.rs:162
+equations/mreduce-modulo-basis	0	-	ok	-	R1	-
+equations/msolve-real-points	0	-	ok	-	R1	-
+equations/msolve-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+equations/ode-constant-forced-oscillator-succeeds	0	-	ok	-	R1	-
+equations/ode-constant-missing-operand-fails	1	wrong ODE operand count; separate REPL operands with ;	Syntax	Syntax	R6	src/command/ode.rs:46
+equations/ode-linear-first-order-succeeds	0	-	ok	-	R1	-
+equations/ode-linear-rejects-equal-variable-names	1	ODE independent and dependent names must differ	Unsupported	UnsupportedValue	R5	src/symbolic/functions/ode.rs:49
+equations/ode-linear-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+equations/ode-separable-succeeds	0	-	ok	-	R1	-
+equations/ode-value-rejects-unknown-result	1	unknown ODE result	UnknownSymbol	UnknownSymbol	R5	src/environment/ode.rs:63
+equations/refine-rejects-zero-width	1	maximum root interval width must be positive	InvalidInterval	InvalidInterval	R5	src/equations/real_roots.rs:403
+equations/refine-roots-succeeds	0	-	ok	-	R1	-
+equations/rel-and-intersects-solutions	0	-	ok	-	R1	-
+equations/rel-not-keeps-domain	0	-	ok	-	R1	-
+equations/rel-or-rejects-foreign-symbol	1	symbol 'y' is outside Q(x)	UnknownSymbol	UnknownSymbol	R5	src/algebra/rational_function.rs:128
+equations/rel-or-with-named-variable	0	-	ok	-	R1	-
+equations/roots-lists-simple-rational-root	0	-	ok	-	R1	-
+equations/roots-names-irrational-roots-by-polynomial	0	-	ok	-	R1	-
+equations/roots-of-polynomial-without-real-roots	0	-	ok	-	R1	-
+equations/roots-prints-three-roots	0	-	ok	-	R1	-
+equations/roots-rejects-polynomial-division	1	division by a nonconstant polynomial is unsupported	NotPolynomial	NotPolynomial	R5	src/algebra/polynomial.rs:137
+equations/roots-rejects-zero-polynomial	1	zero polynomial has infinitely many roots; finite multiplicities are undefined	OutsideDomain	InfiniteRoots	R5	src/equations/real_roots.rs:368
+equations/set-complement-of-point	0	-	ok	-	R1	-
+equations/set-difference-removes-point	0	-	ok	-	R1	-
+equations/set-empty	0	-	ok	-	R1	-
+equations/set-intersect-single-point	0	-	ok	-	R1	-
+equations/set-union-joins-adjacent-intervals	0	-	ok	-	R1	-
+equations/solve-excludes-solution-outside-domain	0	-	ok	-	R1	-
+equations/solve-extra-operand-is-a-usage-error	2	-	usage	-	R2	-
+equations/solve-missing-variable-name-is-a-usage-error	2	-	usage	-	R2	-
+equations/solve-rejects-equals-sign	1	unexpected character '='	Syntax	Syntax	R5	src/expression.rs:164
+equations/solve-rejects-foreign-symbol	1	symbol 'y' is outside Q(x)	UnknownSymbol	UnknownSymbol	R5	src/algebra/rational_function.rs:128
+equations/solve-rejects-zero-divisor	1	identically zero rational-function divisor	DivisionByZero	DivisionByZero	R5	src/algebra/rational_function.rs:277
+equations/solve-repl-rejects-malformed-operands	1	-	-	-	R0	-
+equations/solve-with-named-variable	0	-	ok	-	R1	-
+equations/solve-without-expression-is-a-usage-error	2	-	usage	-	R2	-
+interface/help-lists-mat-add	0	-	ok	-	R1	-
+interface/help-lists-mat-mul	0	-	ok	-	R1	-
+interface/help-lists-mat-scale	0	-	ok	-	R1	-
+interface/help-lists-mat-sub	0	-	ok	-	R1	-
+interface/help-lists-matrix	0	-	ok	-	R1	-
+interface/help-lists-transpose	0	-	ok	-	R1	-
+interface/missing-command-is-a-usage-error	2	-	usage	-	R2	-
+interface/repl-arguments-are-a-usage-error	2	-	usage	-	R2	-
+interface/repl-assignment-session-succeeds	0	-	-	-	R0	-
+interface/repl-blank-lines-and-unterminated-quit-succeed	0	-	-	-	R0	-
+interface/repl-commands-share-one-environment	0	-	-	-	R0	-
+interface/repl-empty-input-succeeds	0	-	-	-	R0	-
+interface/repl-evaluation-limit-session-succeeds	0	-	-	-	R0	-
+interface/repl-help-lists-clear	0	-	-	-	R0	-
+interface/repl-starts-without-earlier-bindings	1	-	-	-	R0	-
+interface/repl-unterminated-failing-line-fails	1	-	-	-	R0	-
+interface/unknown-command-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/amatrix-real-rejects-imaginary-entry	1	nonreal coefficient in a real matrix domain	OutsideDomain	OutsideDomain	R5	src/linear_algebra/algebraic_matrix/maps.rs:42
+linear-algebra/amatrix-without-matrix-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/basis-change-between-bases	0	-	ok	-	R1	-
+linear-algebra/det-of-empty-matrix-is-one	0	-	ok	-	R1	-
+linear-algebra/det-rejects-nonsquare-matrix	1	operation requires a square matrix	DimensionMismatch	DimensionMismatch	R5	src/linear_algebra/matrix/elimination.rs:243
+linear-algebra/det-with-row-swap	0	-	ok	-	R1	-
+linear-algebra/dmat-det-with-algebraic-entries	0	-	ok	-	R1	-
+linear-algebra/dmat-det-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+linear-algebra/inverse-rejects-singular-matrix	1	singular matrix has no inverse	SingularMatrix	SingularMatrix	R5	src/linear_algebra/matrix/elimination.rs:154
+linear-algebra/inverse-with-row-swap	0	-	ok	-	R1	-
+linear-algebra/linsolve-affine-solution	0	-	ok	-	R1	-
+linear-algebra/linsolve-empty-system	0	-	ok	-	R1	-
+linear-algebra/linsolve-inconsistent-system	0	-	ok	-	R1	-
+linear-algebra/linsolve-missing-right-side-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/linsolve-rejects-wide-right-side	1	linear solve requires an m-by-1 right-hand side	DimensionMismatch	DimensionMismatch	R5	src/linear_algebra/matrix/elimination.rs:167
+linear-algebra/linsolve-repl-copies-affine-solution	0	-	-	-	R0	-
+linear-algebra/linsolve-unique-solution	0	-	ok	-	R1	-
+linear-algebra/lu-det-of-pivoted-matrix	0	-	ok	-	R1	-
+linear-algebra/lu-det-rejects-nonsquare-matrix	1	LU operation requires a square matrix	DimensionMismatch	DimensionMismatch	R5	src/linear_algebra/matrix/lu.rs:318
+linear-algebra/lu-det-variable-option-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/lu-extra-operand-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/lu-inverse-of-invertible-matrix	0	-	ok	-	R1	-
+linear-algebra/lu-pivots-rows	0	-	ok	-	R1	-
+linear-algebra/lu-rejects-symbolic-entry	1	no value supplied for symbol 'x'	UnknownSymbol	UnknownSymbol	R5	src/number.rs:249
+linear-algebra/lu-solve-empty-system	0	-	ok	-	R1	-
+linear-algebra/lu-solve-matrix-right-side	0	-	ok	-	R1	-
+linear-algebra/lu-solve-missing-right-side-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/lu-solve-rejects-singular-matrix	1	LU solve requires a nonsingular matrix	SingularMatrix	SingularMatrix	R5	src/linear_algebra/matrix/lu.rs:242
+linear-algebra/lu-without-matrix-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/mat-add-rejects-shape-mismatch	1	elementwise matrix operation requires equal shapes	DimensionMismatch	DimensionMismatch	R5	src/linear_algebra/matrix.rs:123
+linear-algebra/mat-add-same-shape	0	-	ok	-	R1	-
+linear-algebra/mat-mul-by-column	0	-	ok	-	R1	-
+linear-algebra/mat-mul-empty-inner-dimension	0	-	ok	-	R1	-
+linear-algebra/mat-mul-missing-operand-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/mat-mul-rejects-inner-dimension-mismatch	1	matrix multiplication requires matching inner dimensions	DimensionMismatch	DimensionMismatch	R5	src/linear_algebra/matrix.rs:138
+linear-algebra/mat-power-rejects-negative-power-of-singular-matrix	1	singular matrix has no inverse	SingularMatrix	SingularMatrix	R5	src/linear_algebra/matrix/elimination.rs:154
+linear-algebra/mat-scale-by-fraction	0	-	ok	-	R1	-
+linear-algebra/mat-scale-extra-operand-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/mat-scale-rejects-division-by-zero	1	division by zero	DivisionByZero	DivisionByZero	R5	src/algebra/polynomial.rs:144 src/algebra/real_algebraic/arithmetic/operations.rs:40 src/number.rs:322
+linear-algebra/mat-scale-rejects-symbolic-scalar	1	no value supplied for symbol 'x'	UnknownSymbol	UnknownSymbol	R5	src/number.rs:249
+linear-algebra/mat-select-repeats-rows	0	-	ok	-	R1	-
+linear-algebra/mat-sub-rejects-shape-mismatch	1	elementwise matrix operation requires equal shapes	DimensionMismatch	DimensionMismatch	R5	src/linear_algebra/matrix.rs:123
+linear-algebra/mat-sub-same-shape	0	-	ok	-	R1	-
+linear-algebra/matrix-dimension-limit	1	resource limit exceeded: matrix dimension	ResourceLimit	ResourceLimit	R5	src/linear_algebra/matrix.rs:234 src/linear_algebra/matrix/text.rs:180 src/linear_algebra/matrix/text.rs:45 src/linear_algebra/matrix/text.rs:53 src/linear_algebra/matrix_literal.rs:125 src/linear_algebra/matrix_literal.rs:69
+linear-algebra/matrix-empty-literal	0	-	ok	-	R1	-
+linear-algebra/matrix-evaluates-entries	0	-	ok	-	R1	-
+linear-algebra/matrix-rejects-division-by-zero	1	division by zero	DivisionByZero	DivisionByZero	R5	src/algebra/polynomial.rs:144 src/algebra/real_algebraic/arithmetic/operations.rs:40 src/number.rs:322
+linear-algebra/matrix-rejects-ragged-rows	1	matrix rows must have equal lengths	InvalidMatrix	InvalidMatrix	R5	src/linear_algebra/matrix/text.rs:67 src/linear_algebra/matrix_literal.rs:189
+linear-algebra/matrix-rejects-symbolic-entry	1	no value supplied for symbol 'x'	UnknownSymbol	UnknownSymbol	R5	src/number.rs:249
+linear-algebra/matrix-variable-option-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/matrix-without-literal-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/nmat-exp-scaling-iteration-limit	0	-	ok	-	R1	-
+linear-algebra/nmat-log-series-iteration-limit	0	-	ok	-	R1	-
+linear-algebra/nmat-minimum-norm-capped-pseudoinverse-iteration-limit	0	-	ok	-	R1	-
+linear-algebra/nullspace-basis	0	-	ok	-	R1	-
+linear-algebra/rank-of-dependent-rows	0	-	ok	-	R1	-
+linear-algebra/rank-without-matrix-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/reshape-in-column-order	0	-	ok	-	R1	-
+linear-algebra/reshape-missing-shape-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/reshape-unknown-order-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/rref-extra-operand-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/rref-with-zero-column	0	-	ok	-	R1	-
+linear-algebra/smat-eye-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+linear-algebra/smatrix-csr-rejects-malformed-arrays	1	malformed compressed sparse arrays	InvalidMatrix	InvalidMatrix	R5	src/linear_algebra/sparse_matrix.rs:424
+linear-algebra/smatrix-rejects-index-outside-shape	1	sparse index is outside matrix shape	InvalidMatrix	InvalidMatrix	R5	src/linear_algebra/sparse_matrix.rs:290 src/linear_algebra/sparse_matrix.rs:514
+linear-algebra/smatrix-sums-duplicate-entries	0	-	ok	-	R1	-
+linear-algebra/sparse-lu-solve-in-program	0	-	ok	-	R1	-
+linear-algebra/trace-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+linear-algebra/transpose-empty-shape	0	-	ok	-	R1	-
+linear-algebra/transpose-extra-operand-is-a-usage-error	2	-	usage	-	R2	-
+linear-algebra/transpose-row-to-column	0	-	ok	-	R1	-
+nonlinear/dynamic-fit-evaluation-limit-keeps-the-rank	0	-	ok	-	R1	-
+nonlinear/dynamic-fit-inner-rejection-limit-is-an-integration-limit	0	-	ok	-	R1	-
+nonlinear/dynamic-fit-inner-step-limit-is-an-integration-limit	0	-	ok	-	R1	-
+nonlinear/dynamic-predict-evaluation-limit	0	-	ok	-	R1	-
+nonlinear/equilibrium-sensitivity-iteration-limit	0	-	ok	-	R1	-
+nonlinear/fit-predict-iteration-limit	0	-	ok	-	R1	-
+nonlinear/fit-solve-evaluation-limit	0	-	ok	-	R1	-
+nonlinear/ivp-continue-evaluation-limit-at-the-start	0	-	ok	-	R1	-
+nonlinear/ivp-evaluation-limit-keeps-the-accepted-steps	0	-	ok	-	R1	-
+nonlinear/minimize-box-evaluation-limit	0	-	ok	-	R1	-
+nonlinear/minimize-evaluation-limit	0	-	ok	-	R1	-
+nonlinear/minimize-value-iteration-limit	0	-	ok	-	R1	-
+nonlinear/model-at-iteration-limit	0	-	ok	-	R1	-
+nonlinear/model-box-iteration-limit	0	-	ok	-	R1	-
+nonlinear/model-jac-at-iteration-limit	0	-	ok	-	R1	-
+nonlinear/model-sparse-jac-iteration-limit	0	-	ok	-	R1	-
+nonlinear/nl-refine-evaluation-limit	0	-	ok	-	R1	-
+nonlinear/nl-residual-iteration-limit	0	-	ok	-	R1	-
+nonlinear/nl-root-evaluation-limit-at-the-start-omits-the-residual	0	-	ok	-	R1	-
+nonlinear/nl-root-evaluation-limit-keeps-the-accepted-point	0	-	ok	-	R1	-
+nonlinear/root-box-evaluation-limit-prints-the-reason	0	-	ok	-	R1	-
+nonlinear/root-box-evaluation-limit	0	-	ok	-	R1	-
+nonlinear/root-replay-evaluation-limit	0	-	ok	-	R1	-
+nonlinear/root-search-evaluation-limited	0	-	ok	-	R1	-
+nonlinear/sensitivity-solve-evaluation-limit-without-a-trajectory	0	-	ok	-	R1	-
+nonlinear/sensitivity-solve-invalid-output-times-after-a-capped-initial-value	1	ODE output times must be ordered within the integration interval	Unsupported	UnsupportedValue	R5	src/nonlinear/ivp.rs:367
+nonlinear/sensitivity-solve-zero-tolerance-after-a-capped-initial-value	1	each ODE component needs a nonzero tolerance	Unsupported	UnsupportedValue	R5	src/nonlinear/ivp.rs:232
+numerics/approx-pi-converges	0	-	ok	-	R1	-
+numerics/approx-rejects-a-point-outside-the-assumptions	1	function expression is outside its domain	OutsideDomain	OutsideDomain	R5	src/symbolic/functions/validation.rs:197
+numerics/approx-reports-the-iteration-limit	0	-	ok	-	R1	-
+numerics/approx-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+numerics/nquad-exponential-converges	0	-	ok	-	R1	-
+numerics/nquad-reports-pole-in-interval	0	-	ok	-	R1	-
+numerics/nquad-reports-the-iteration-limit	0	-	ok	-	R1	-
+numerics/nroot-bracketed-root-converges	0	-	ok	-	R1	-
+numerics/nroot-midpoint-iteration-limit-keeps-the-bracket	0	-	ok	-	R1	-
+numerics/nroot-reports-missing-bracket	0	-	ok	-	R1	-
+numerics/round-to-nearest-reports-relation	0	-	ok	-	R1	-
+symbolic/ask-unknown-property	0	-	ok	-	R1	-
+symbolic/assume-adds-property	0	-	ok	-	R1	-
+symbolic/assume-rejects-contradiction	1	contradictory assumptions for 'x'	ContradictoryAssumptions	ContradictoryAssumptions	R5	src/symbolic/functions/assumptions.rs:162 src/symbolic/functions/assumptions.rs:240 src/symbolic/functions/assumptions.rs:269
+symbolic/assumptions-parses-scope	0	-	ok	-	R1	-
+symbolic/assumptions-rejects-unknown-property	1	unknown assumption property	Syntax	Syntax	R5	src/symbolic/functions/assumptions.rs:67
+symbolic/f-ask-exponential-is-nonzero	0	-	ok	-	R1	-
+symbolic/f-defint-improper-integral-succeeds	0	-	ok	-	R1	-
+symbolic/f-defint-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+symbolic/f-diff-fourth-derivative	0	-	ok	-	R1	-
+symbolic/f-integrate-rational-function-succeeds	0	-	ok	-	R1	-
+symbolic/f-integrate-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+symbolic/f-limit-removable-singularity-succeeds	0	-	ok	-	R1	-
+symbolic/f-limit-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+symbolic/f-refine-uses-positivity	0	-	ok	-	R1	-
+symbolic/f-series-laurent-expansion-succeeds	0	-	ok	-	R1	-
+symbolic/f-series-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+symbolic/f-subs-evaluates-under-assumption	0	-	ok	-	R1	-
+symbolic/f-subs-rejects-duplicate-binding	1	duplicate function substitution	InvalidBinding	InvalidBinding	R5	src/environment/functions.rs:332
+symbolic/f-subs-rejects-pole	1	function expression is outside its domain	OutsideDomain	OutsideDomain	R5	src/symbolic/functions/validation.rs:197
+symbolic/f-sum-geometric-series-succeeds	0	-	ok	-	R1	-
+symbolic/f-sum-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+symbolic/fexpr-rejects-log-of-zero	1	function expression is outside its domain	OutsideDomain	OutsideDomain	R5	src/symbolic/functions/validation.rs:197
+symbolic/fexpr-simplifies-under-real-assumption	0	-	ok	-	R1	-
+symbolic/fexpr-work-limit	1	resource limit exceeded: work units	ResourceLimit	ResourceLimit	R5	src/context.rs:426
+symbolic/simplify-collects-like-terms	0	-	ok	-	R1	-
+symbolic/simplify-rejects-symbolic-denominator	1	symbolic denominators are unsupported	Unsupported	UnsupportedSymbolic	R5	src/symbolic/normalize.rs:65
+symbolic/simplify-rejects-zero-times-division-by-zero	1	division by zero	DivisionByZero	DivisionByZero	R5	src/algebra/polynomial.rs:144 src/algebra/real_algebraic/arithmetic/operations.rs:40 src/number.rs:322
+symbolic/simplify-variable-option-is-a-usage-error	2	-	usage	-	R2	-
+symbolic/subs-duplicate-binding-is-a-usage-error	2	-	usage	-	R2	-
+symbolic/subs-empty-value-is-a-usage-error	2	-	usage	-	R2	-
+symbolic/subs-is-simultaneous	0	-	ok	-	R1	-
+symbolic/subs-rejects-division-by-zero-value	1	division by zero	DivisionByZero	DivisionByZero	R5	src/algebra/polynomial.rs:144 src/algebra/real_algebraic/arithmetic/operations.rs:40 src/number.rs:322
+symbolic/subs-rejects-invalid-binding-name	1	invalid binding name '2x'	InvalidBinding	InvalidBinding	R5	src/symbolic.rs:285
+symbolic/subs-replaces-once	0	-	ok	-	R1	-
+symbolic/subs-replaces-symbol	0	-	ok	-	R1	-
+symbolic/subs-without-binding-is-a-usage-error	2	-	usage	-	R2	-

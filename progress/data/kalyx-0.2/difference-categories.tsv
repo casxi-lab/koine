@@ -1,0 +1,10 @@
+category	name
+c1	文法或值域限制使 Syntax、NonIntegerExponent、UnsupportedSymbolic 变为值
+c2	错误种类按映射表改变
+c3	见证项使拒绝变为值
+c4	一般幂推迟
+c5	限额映射
+c6	新能力使未求值变为值
+c7	用法错误（退出码 2）
+c8	复代数数的新表示
+c9	作用域不再自动改写
