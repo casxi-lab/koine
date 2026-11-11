@@ -22,7 +22,7 @@
 - `annotations.tsv` 的 `file` 是 kalyx 的 `vectors/<文件名>`，`id` 是该文件的 `id` 列，两列合为连接键，每条向量恰好一行；`feature` 取冻结树 `docs/features/**/*.md` 的 50 个 `id` 之一；`commands` 列出该行运行的冻结命令：CLI 用例与终端会话的行由参数与输入推出、按首次运行的次序去重，集成测试的行取 `integration_tests.tsv` 的 `commands`，库观察与 `root_calls.tsv` 的行只有该运算或请求对应的冻结命令（如 `fexpr`、`f-diff`），这些行不经冻结二进制执行。
 - 0.1 的多项式展开与求导写代码 `X1`（0.1 阶段计划称 $\mathbb{Q}[x]$ 类型为“X1 的第一个切片”）：库观察中输入在 0.1 文法下表示 $\mathbb{Q}[x]$ 多项式的 `expand` 行（8 个输入），以及 0.1 命令 `expand`、`diff` 的 CLI 用例；库观察其余的 `expand` 行写 `B1`。0.1 已交付的其余行保留各自的 `BC-*` 代码。这些行在 `slices.tsv` 中 `task` 写 `-`。
 - `slices.tsv` 中 `task` 不为 `-` 的行就是 0.2 切片清单；`task` 为 `-` 的是依赖会话的行、后续版本代码的行、0.1 已交付的行与库观察的 `expand` 行。
-- `cli-kinds.tsv` 每个 CLI 用例一行，`outcome` 与 kalyx `cli_cases.tsv` 的 `kind` 相同；`rule` 取 `R0`–`R7`；`frozen_kind` 是冻结树的种类，没有的写 `-`；`sites` 是决定种类的消息模板的位置 `src/<路径>:<行>`，没有的写 `-`。
+- `cli-kinds.tsv` 每个 CLI 用例一行，`outcome` 与 kalyx `cli_cases.tsv` 的 `kind` 相同；`rule` 是导出工具的规则编号 `R0`–`R7`，对应 kalyx `vectors/README.md` 的规则 1–6（R0→1，R1→2，R2→3，R3→4，R4、R5→5，R6、R7→6），`R5` 可带 `+shadowed:<种类>`（被更具体的模板盖过的种类）；`frozen_kind` 是冻结树的种类，没有的写 `-`；`sites` 是决定种类的消息模板的位置 `src/<路径>:<行>`，多个位置以空格分隔，没有的写 `-`。
 - `annotations.tsv` 中 `session` 为 `yes` 的行依赖会话，不进 0.2 切片（共用判据 CS）。
 - `differences.tsv` 的 `category` 取 `difference-categories.tsv` 的编号；映射不了的条目写 `-`，`finding` 写发现编号。
 - 按规则定为 `c5` 的行不逐行写入 `differences.tsv`：库观察中未取消、预算既不是 0 也不是全额的行，`--work N` 的 N 不为 0 的 CLI 用例，以及正预算内的终端会话行。它们的结果依赖冻结树的工作量计数，按规则归 `c5`，以条数预登记在 [`kalyx/0.2/F00/T00` 批 2 的记录](../../history/kalyx/2026-11-10-f00-t00-batch2.md) 中。
