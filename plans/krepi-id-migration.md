@@ -1092,3 +1092,33 @@ PR 预算上限合计（各任务行预算列的上限相加，算法同 [0.1 �
 - KD-42：发现中的仓库列举“以及将照抄 kamp 的 kyma、kyto”改为“以及照抄 kamp 的 kyto”；建议归属由“九个仓库的钩子一起改（kyma、kyto 照抄 kamp 的钩子，建仓时不单独修，ADR-0031 决策 4）”改为“八个仓库的钩子一起改（kyto 照抄 kamp 的钩子，建仓时不单独修，ADR-0031 决策 4；kyma 已按 ADR-0036 归档为只读，不再改）”。KD-42 留在 0.1 状态页的发现登记。
 - KD-49：私有仓库用量中的“以后的 `casxi-lab/krepi-hil`”改为“以后的 `casxi-lab/ktema`”；其余不变。
 - 没有新增或删去的条目。改动都在原行内；目标全集跨项目条目表新增的两行与 krepi 交付计划新增的 kyto 一条（K8，`plans/krepi.md:249`）都在发现登记所引的行之后（所引的目标全集行号最大为 `:350`（KD-58），krepi 交付计划行号最大为 `:229`），这些行号不变；KD-48、KD-49、KD-86、KD-88 所引的 `plans/krepi.md:10`、`:13`、`:117` 与 `plans/krepi-0.1.md:105`、`:229` 仍指原来的内容（`:10` 与 `:105` 中 runner 的句子不改）。
+
+## krepi/0.1/F03/T08 开工时的计划变更（2026-11-10）
+
+2026-11-10（America/Los_Angeles）：负责人在 krepi/0.1/F03/T08 开工前以结构化问题对开工记录草稿所留的 8 个问题作出决定（[开工记录](../progress/history/krepi/2026-11-10-f03-t08-start.md#开工时的决定2026-11-10)），其中 Q4（额外的 legacy 向量）与 Q6（调用环与自调用）都未取执行者推荐的选项：Q4 取计划变更，扩大冻结的向量；Q6 恢复 endpoint 的绑定接收线程并在 call 时检测调用环，绑定所需的权利要写进已合入的 capabilities 契约，这一部分按开工记录的停止条件 9 经同一次计划变更加进本任务行（同 krepi/0.1/F03/T09 开工时的 Q3）。按 TS-06 登记于此。变更与开工记录在同一个 PR 中提交，只记录负责人决定，按 TS-03 不计入任何任务预算，不另写 ADR。改 4 个任务行（`plans/krepi-0.1.md:279`、`:284`、`:287`、`:452`，行数都不变）；其中只有 krepi/0.1/F03/T08 由本次开工，它的分母按改写后的任务行冻结（冻结的向量由 214 项增为 272 项）；krepi/0.1/F03/T03、krepi/0.1/F03/T04 与 krepi/0.1/V05/T00 都没有开工记录，没有冻结的分母受影响。四行的判据条数（krepi/0.1/F03/T08 5 条，另三行各 6 条，TS-02）、依赖列与验收依赖、不含列、预算与推进队列的位次都不变；没有新增或作废编号，旧编号的去向不变；`scripts/check_krepi_stages.py` 报告的依赖链深仍为 16，跨里程碑移交最多仍为 3。
+
+### 改动的任务行
+
+- krepi/0.1/F03/T08 D4（Q4）：冻结的 legacy 测试向量清单的来源加 waits 的 `src/objects/tests/wait_contract.rs`、`src/objects/tests/wait_resources.rs`、`src/execution/tests/waits.rs`、`src/execution/tests/wait_capacity.rs`、`src/abi/notification`、`src/abi/waits` 与 `src/verification/waits`（41 项），scheduler 的 `src/objects/tests/activations.rs` 中 DR06 之外、开工记录列出的激活 7 项（激活序号与激活的 claims、stops、receipts，其中 3 项是多核的激活测试，按 CPU 的部分在 0.2）与 `src/abi/clock`（17 项），写明四份合计 272 项。依据：KD-105 把等待记录的 4 项与串行激活的部分、KD-113 把执行管理器的等待测试 8 项交给本任务，其中 KD-105 写“读法不允许时走计划变更”；另有 39 项（`src/abi/notification` 16、`src/abi/waits` 7、`src/abi/clock` 10、`src/verification/waits` 6）没有任何任务行冻结。负责人选择两部分都纳入；未选的做法是不纳入（推荐项），或只纳入 KD-105、KD-113 交来的 19 项（分母 233）。新增的 58 项由开工记录的附录 A5 冻结（`activations.rs` 的取法与条数的实测都写在那里）；它们多数断言 krepi 中没有的机制，“对应入口”写不适用及理由，`src/abi/clock` 的 10 项在 krepi 中没有对应的操作（EL0 直接读计数器）。
+- krepi/0.1/F03/T08 交付物与 D1（Q6）：交付物加“另改 `docs/domains/objects-capabilities` 下 capabilities 组件 `contract.md` Rights 一节的线程 CONTROL 一格，加上 endpoint 创建时绑定接收线程”；D1 第一点之后加一点：endpoint 在创建时绑定一个接收线程，RECEIVE 只对它有效；call 检测自调用与调用环，以固定错误拒绝、不写状态，检测的工作量上界写入契约；capabilities 契约的这一格随之改写，复核它与该契约其余各节一致，结果写入批记录。依据：新设计中接收方原本由 RECEIVE 权决定，call 入队时不知道谁会接收，只有恢复绑定才能检测调用环（legacy 的绑定见 `docs/features/kernel/ipc.md:86–98` 与 `src/objects/endpoints.rs:76–77`，原型树）；绑定以持 CONTROL 的线程 capability 在创建时给出，而 capabilities 契约 Rights 一节的线程 CONTROL 一格（krepi `docs/domains/objects-capabilities/capabilities/contract.md`@`8af7f86` :184）只写生命周期与调度组件改变其执行的操作。同一契约的 Endpoint 一行（“RECEIVE: `receive`”，:185）与错误表的 `PermissionDenied`（只指 entry 缺少所需权利，:629）不改：“调用者是绑定线程”读的是 endpoint 的状态，不是权利，开工记录把非绑定线程的拒绝写成 ipc 自己的对象状态错误。capabilities 契约由已结案的 krepi/0.1/F03/T07 交付，TS-05 不重开它，改动与复核由发起变更的本任务承担。负责人未选的做法是不检测（推荐项），契约写出经嵌套调用回到上游或自调用时的后果与 EL0 的责任。
+- krepi/0.1/V05/T00 D1（Q6）：规格来源的括注由“`krepi/0.1/F03/T07` 入库，@ 提交”改为加上“Rights 一节的线程 CONTROL 一格经 `krepi/0.1/F03/T08` 改写”，判据的其余文字不变。依据：D1 含“CONTROL 权利的定义”，而 krepi/0.1/F03/T07 的关闭记录已把这一行的“@ 提交”写定为 `5e3c8d8`（TS-05 不改那份记录）；krepi/0.1/F03/T08 的关闭记录把 PR 2 的合并提交与 capabilities 两份文件在该提交上的 SHA-256 写为这一行的“@ 提交”，取代 `5e3c8d8`（krepi/0.1/V02/T00 D1 仍为 `5e3c8d8`，objects 契约不改）。依赖列不改：它的验收依赖 krepi/0.1/V02/T03（`plans/krepi-0.1.md:414`）以 krepi/0.1/F03/T08 为验收依赖，所以它不能在后者的 PR 2 合并之前开工，不需要 krepi/0.1/F03/T09 为 krepi/0.1/V01/T00 设的那种停止条件。
+- krepi/0.1/F03/T03 D5、krepi/0.1/F03/T04 D4（Q4）：向量来源的括注由“legacy `src/waits` 与 `src/notifications` 的主机测试”“legacy `src/scheduler` 的主机测试”分别改为加上“`krepi/0.1/F03/T08` D4 另列的来源”，使两行的“契约冻结的测试向量”包含附录 A5 的 41 项与 17 项；判据的其余文字不变。
+- 核对后不改：
+  - krepi/0.1/F04/T08（`plans/krepi-0.1.md:322`）：D2 的“endpoint、notification 与子进程 3 组调用，所需权利、配额与回滚”没有列举参数，多出的接收线程参数与它所需的 CONTROL 由它的开工记录按 ipc 契约写进创建契约；绑定线程所在进程销毁时结算其 endpoint 上排队的 call，属 D4、D5 的“进程销毁与回收按续作点分步，每步的工作量上界写入契约”。
+  - krepi/0.1/F04/T00（`plans/krepi-0.1.md:314`）：v1 清单多出的 `DEADLOCK` 状态按 D1 的“每项记 op、版本、参数、所需权利与错误码”收入，清单上限（≤40 项）计的是调用，不受影响。
+  - krepi/0.1/F03/T02（`plans/krepi-0.1.md:286`）：D5 的 ipc 向量来源（`src/ipc` 与 `src/abi/ipc`）不变；绑定与调用环检测按契约实现，D1 的用例不增加。
+  - krepi/0.1/F04/T05（`plans/krepi-0.1.md:319`）：D1 的 v1 调用清单不变，D3 的强杀用例照旧。
+  - krepi/0.1/V06/T00、krepi/0.1/V07/T00、krepi/0.1/V04/T00（`plans/krepi-0.1.md:465`、`:479`、`:439`）：D3 的“冻结的 legacy 测试向量（文件 @ `legacy/2026-11-03`，N 条）”按契约 @ 提交的条数，N 随之为 48、93 与 45。
+  - krepi/0.1/F03/T01（`plans/krepi-0.1.md:285`）：capability 表只按位核对权利，不受线程 CONTROL 一格的文字影响。
+  - krepi/0.1/F03/T07（`plans/krepi-0.1.md:278`，已结案，TS-05）：任务行不改，见上。
+
+### 任务行以外的文字
+
+- 核对后不改：[0.1 阶段计划](krepi-0.1.md) F03 节导言中的 legacy 来源清单（“`src/objects`、`src/capabilities`、`src/ipc`、`src/waits`、`src/notifications`、`src/scheduler` 只提供规则与主机测试”）本来就不是全集（`src/abi/ipc`、`src/execution` 已是其中任务的向量来源），退出条件与“关闭的需求”不受影响；[目标全集](krepi-target-scope.md) 与 [krepi 交付计划](krepi.md) 没有写这些向量与 endpoint 的接收方；[0.1 状态](../progress/projects/krepi-0.1.md) 中 krepi/0.1/F03/T03、krepi/0.1/F03/T04、krepi/0.1/F04/T08、krepi/0.1/V05/T00 四行不改。
+- 依赖与预算：验收依赖不变；PR 预算上限合计不变。
+
+### 发现登记的改动
+
+- KD-105、KD-113：本任务的部分由 Q4 的改写纳入（等待记录 4 项与激活序号及 claims、stops、receipts 的 7 项，`waits.rs` 7 项与 `wait_capacity.rs` 1 项），两条的建议归属一栏注明，其余部分仍在，不删。
+- 开工记录草稿所记“39 个 legacy 测试没有任务行冻结”一条（占位 KD-NEW-F03T08-5）由 Q4 的改写处置，不登记。
+- 同一 PR 新登记的 KD-134（调用环错误的输出来源与信息流边界 F2）由 Q6 引出，交实例化 0.2 之前的保密性复核，与本节的任务行改动无关；同一 PR 随开工记录做的其他改动（KD-52、KD-61、KD-100、KD-106、KD-125 的注明，新登记的 KD-131–KD-133）也与本节无关。
