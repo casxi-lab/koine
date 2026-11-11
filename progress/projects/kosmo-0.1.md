@@ -1,10 +1,10 @@
 # kosmo 0.1 阶段：当前状态
 
-- 更新时间：2026-11-09（America/Los_Angeles）。
+- 更新时间：2026-11-11（America/Los_Angeles）。
 - 范围、依赖、完成判据、版本检查点与 [推进队列](../../plans/kosmo-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kosmo-0.1.md)；项目总则、护栏子集与评审分级见 [kosmo 交付计划](../../plans/kosmo.md)；0.2–1.0 的版本与子功能见 [目标全集](../../plans/kosmo-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写队列位次、判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
 
-负责人于 2026-11-08 决定在现有公开仓库 `casxi-lab/kosmo` 中为 kosmo 立项（[ADR-0030](../../docs/decisions/0030-kosmo-project.md)，过程见 [立项记录](../history/kosmo/2026-11-08-founding.md)）。2026-11-09 负责人回答长期规划的研究与设计问题之后，kosmo 的定位、版本结构与 0.1 的重新实例化由 [ADR-0033](../../docs/decisions/0033-kosmo-long-term-plan.md) 记录（过程见 [长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md)）：kosmo 是 krepi 的桌面环境与桌面应用 GUI 开发框架，承接显示协议与显示服务器、GUI 框架与 SDK、桌面环境与系统界面；版本为 0.1–0.8 与 1.0。显示栈提案（[立场清单](../../docs/proposals/kosmo-display-stack.md)）已以只记录负责人决定的计划变更在 ADR-0033 之前合入（[记录](../history/kosmo/2026-11-09-display-stack-proposal.md)）。同日 `kosmo/0.1/F00/T03` 中停止键的措辞按 ADR-0033 决策 20 改写（[记录](../history/kosmo/2026-11-09-f00-t03-wording.md)）。
+负责人于 2026-11-08 决定在现有公开仓库 `casxi-lab/kosmo` 中为 kosmo 立项（[ADR-0030](../../docs/decisions/0030-kosmo-project.md)，过程见 [立项记录](../history/kosmo/2026-11-08-founding.md)）。2026-11-09 负责人回答长期规划的研究与设计问题之后，kosmo 的定位、版本结构与 0.1 的重新实例化由 [ADR-0033](../../docs/decisions/0033-kosmo-long-term-plan.md) 记录（过程见 [长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md)）：kosmo 是 krepi 的桌面环境与桌面应用 GUI 开发框架，承接显示协议与显示服务器、GUI 框架与 SDK、桌面环境与系统界面；版本为 0.1–0.8 与 1.0。显示栈提案（[立场清单](../../docs/proposals/kosmo-display-stack.md)）已以只记录负责人决定的计划变更在 ADR-0033 之前合入（[记录](../history/kosmo/2026-11-09-display-stack-proposal.md)）。同日 `kosmo/0.1/F00/T03` 中停止键的措辞按 ADR-0033 决策 20 改写（[记录](../history/kosmo/2026-11-09-f00-t03-wording.md)）。2026-11-11 给 kyto 两族选型的评审意见改交两族的任务（[记录](../history/kosmo/2026-11-11-kyto-two-families.md)）。
 
 0.1 仍只在主机上。检查点 `v0.1.0-dev.1` 交付框架上的一行计算器与只用 `std` 的行模式终端（一行输入、精确显示、带版本的主机作业层、Scratchpad、R04 例 1 的主机部分），会签 IF-03 约定，以固定提交登记 IF-12 v1；`v0.1.0`（阶段门）交付显示协议 v0（暂定）、可信核心纯核心、无头与嵌套的显示服务器骨架、客户端库与桌面环境策略核心，并以固定提交登记协议 v0、设备端口的 kosmo 一侧假设与对 krepi 的需求 v1。规模：10 个里程碑、36 个任务（S 9、M 27），实例化预算 77 个 PR，止损线 115，链深 10；立项的 12 个编号全部沿用（保留 1、改写 11），新增 24 个，取消 0 个。kosmo 的 `main` 仍为 `deecfee`，还没有程序代码；依赖的 kalyx 为 crates.io 上的 `kalyx 0.1.0`（标签 `v0.1.0` → `f9ca441`）。0.1 的任务都未开工。
 
@@ -30,7 +30,7 @@
 | kosmo/0.1/F00/T00 | PLANNED | NOT RUN | 队列第 3 位；dev.1；建议归本任务的发现：UD-02、UD-08–UD-11 |
 | kosmo/0.1/F00/T01 | PLANNED | NOT RUN | 队列第 2 位；dev.1 |
 | kosmo/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 4 位；dev.1 |
-| kosmo/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位；`v0.1.0` |
+| kosmo/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位；`v0.1.0`；建议归本任务的发现：UD-33 |
 | kosmo/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 5 位；dev.1；含 krepi [发现登记](krepi-0.1.md#发现登记) KD-27 的 kosmo 一半（D5）；建议归本任务的发现：UD-12 |
 | kosmo/0.1/F01/T00 | PLANNED | NOT RUN | 队列第 7 位；dev.1 |
 | kosmo/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 10 位；dev.1；建议归本任务的发现：UD-19 |
@@ -41,7 +41,7 @@
 | kosmo/0.1/F03/T02 | PLANNED | NOT RUN | 队列第 14 位；dev.1 |
 | kosmo/0.1/F04/T00 | PLANNED | NOT RUN | 队列第 6 位；dev.1；建议归本任务的发现：UD-04、UD-18；开工输入另有 kalyx 对三项非判据意见的答复（[记录](../history/kosmo/2026-11-09-kalyx-reply.md)） |
 | kosmo/0.1/F04/T01 | PLANNED | NOT RUN | 队列第 15 位；dev.1；建议归本任务的发现：UD-13 |
-| kosmo/0.1/F04/T02 | PLANNED | NOT RUN | 队列第 1 位；dev.1；建议归本任务的发现：UD-07 |
+| kosmo/0.1/F04/T02 | PLANNED | NOT RUN | 队列第 1 位；dev.1；建议归本任务的发现：UD-07、UD-35 |
 | kosmo/0.1/F04/T03 | PLANNED | NOT RUN | 队列第 35 位；`v0.1.0` |
 | kosmo/0.1/F04/T04 | PLANNED | NOT RUN | 队列第 9 位；`v0.1.0`；建议归本任务的发现：UD-03、UD-05、UD-30–UD-32 |
 | kosmo/0.1/F05/T00 | PLANNED | NOT RUN | 队列第 36 位；`v0.1.0` |
@@ -97,7 +97,7 @@
 
 ## 发现登记
 
-执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。编号从 UD-01 起。UD-01–UD-03 是立项时发现的；UD-04–UD-32 是长期规划的研究中发现、处置为登记的条目（2026-11-09），其余发现随本次计划变更改正或交负责人，见 [长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md#研究发现的处置)。
+执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。编号从 UD-01 起。UD-01–UD-03 是立项时发现的；UD-04–UD-32 是长期规划的研究中发现、处置为登记的条目（2026-11-09），其余发现随本次计划变更改正或交负责人，见 [长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md#研究发现的处置)；UD-33–UD-35 是 2026-11-11 评审 kyto 的 ADR-0039 时发现的（[记录](../history/kosmo/2026-11-11-kyto-two-families.md)）。
 
 | 编号 | 日期 | 发现 | 建议归属 |
 | --- | --- | --- | --- |
@@ -107,7 +107,7 @@
 | UD-04 | 2026-11-09 | kalyx 目标全集的文法扩展清单（0.7 加 L2 的单位字面量、O2、O3、P2 的语法与数字字面量）没有矩阵与向量的线性写法；kosmo 的矩阵输入在 kalyx 的结构化输入之前转换不出去 | 给 `kalyx/0.2/F00/T01` 的非判据意见已随 P0 送审发出，kalyx 会话 2026-11-09 答复（[记录](../history/kosmo/2026-11-09-kalyx-reply.md)）：写法留到 kalyx 0.4 实例化时定（首个消费者是 0.4 的 G0a），`kalyx/0.2/F00/T01` 的 ADR 把“不占用将来矩阵与向量写法的括号”列为区间与集合写法的一条考量（不作判据）。`kosmo/0.1/F04/T00` 开工时把该答复纳入开工记录，D3 的 IF-03 草案照附询问与答复（答复不作判据）；答复之前矩阵输入只做编辑模型（目标全集 0.3 的 E10） |
 | UD-05 | 2026-11-09 | krepi 目标全集的 Linux 兼容（0.4「原生 POSIX/GNU」、0.5「Linux 兼容」）没有写 AF_UNIX、描述符传递、memfd 与文件封存，也没有与显示有关的授权命名空间路径（`$XDG_RUNTIME_DIR`、X11 套接字、字体与 fontconfig）；原生层不提供 epoll。kosmo 的 Wayland 兼容服务与 X11 桥（目标全集 0.8 的 J07、J08）以这些为前提 | 兼容所需的 krepi 0.5 内容由 P0 登记为 krepi 目标全集“0.2 前复核的已定输入”，`kosmo/0.1/F04/T04` D1 写进对 krepi 的需求 v1；条目的改写与 AF_UNIX、描述符传递是否进 0.4 的冻结清单交 krepi 会话，在 krepi 0.4、0.5 实例化时处理 |
 | UD-06 | 2026-11-09 | krepi 0.3「EL0 可信基可执行规格」的对象清单（root 的服务清单校验与初始授权等）没有会话策略与受限模式的检查点组件；CAP-19 的可信链中只有 kosmo 呈现的一端（目标全集 0.5 的 Z07、H10）做到 A2 | krepi 会话：krepi 0.2 前复核或 0.3 实例化的输入，root 的服务清单对两项设备服务的授予（持有者按 PR #263 的已定输入）一并写明；kosmo 不改 krepi 的条目 |
-| UD-07 | 2026-11-09 | kyma 的屏幕比较没有触摸项，键盘比较没有代码编辑与终端所需的文本输入判据；按键重复由 kosmo 服务器产生、保留停止键的位置由输入设备服务配置，键盘固件的选型与此相关 | `kosmo/0.1/F04/T02` D3 的评审意见（键盘固件关闭按键重复、保留停止键的位置、带触摸的候选记下触摸参数），交 kyto 的产品屏与键盘选型任务（`kyto/0.1/E00/T00`、`kyto/0.1/E00/T01`；原 kyma 0.1 的两个任务，ADR-0036），不作 kyto 的判据；1.0 只用按键，原生应用的触摸在目标全集 1.0 之后的 K10 |
+| UD-07 | 2026-11-09 | kyma 的屏幕比较没有触摸项，键盘比较没有代码编辑与终端所需的文本输入判据；按键重复由 kosmo 服务器产生、保留停止键的位置由输入设备服务配置，键盘固件的选型与此相关 | `kosmo/0.1/F04/T02` D3 的评审意见（键盘固件关闭按键重复、保留停止键的位置、带触摸的候选记下触摸参数），交 kyto 两族的产品屏与键盘选型任务（横握 `kyto/0.1/E00/T00`、`kyto/0.1/E00/T01`，原 kyma 0.1 的两个任务，ADR-0036；翻盖 `kyto/0.1/E00/T03`、`kyto/0.1/E00/T04`，ADR-0039），不作 kyto 的判据；kosmo 会话 2026-11-11 已随 ADR-0039 的评审答复把这三条发给 kyto 会话（[记录](../history/kosmo/2026-11-11-kyto-two-families.md)）；1.0 只用按键，原生应用的触摸在目标全集 1.0 之后的 K10 |
 | UD-08 | 2026-11-09 | kosmo `docs/scope.md` 与 `README.md`@`deecfee` 与新定位不符：没有显示协议与服务器、框架与 SDK、桌面环境与 Linux 程序兼容的能力行；`kosmo:docs/scope.md:53`「kosmo draws into surfaces that the display service owns and composes」与显示服务器归 kosmo 相反；Keyboard and display 一行把去抖、背光等驱动层事项写成 kosmo 提供；计算器、图形、Notes 都写成 kosmo 本身的能力；首个集成目标仍写三个完整的端到端例子，而 R04 例 2 已移出 R04、例 3 只验机制 | `kosmo/0.1/F00/T00` D1（能力表按新定位改写，与 UD-02 一并）；README 的产品描述与相关仓库由同一任务纳入或拒绝；只写技术内容，不写计划编号与私有仓库名 |
 | UD-09 | 2026-11-09 | kosmo `CONTRIBUTING.md`@`deecfee` 把连接真实 CAS 与 kosmo 的联合测试归 krepi（`kosmo:CONTRIBUTING.md:114`「on krepi, and the joint tests that connect the real CAS and kosmo belong to」），而 0.1 的主机集成测试正是连 crates.io 上真实 kalyx 的测试 | `kosmo/0.1/F00/T00` D1：主机上与锁定的 kalyx 一起跑的集成测试属于 kosmo，连 krepi 服务或设备的联合测试属于 krepi；仓库地图的同一句随 P0 改写 |
 | UD-10 | 2026-11-09 | kosmo `CONTRIBUTING.md`@`deecfee` 要求实现能力的同一变更改范围页的状态（`kosmo:CONTRIBUTING.md:89`「interface, examples, limitations and tests, and the same change links that」），立项的 0.1 却留到收尾任务统一改 | `kosmo/0.1/F00/T00` D1 写进规则：交付 feature 文档的任务在同一 PR 把 `docs/scope.md` 的对应行改为 `partial` 并链接，收尾任务只核对 |
@@ -133,3 +133,6 @@
 | UD-30 | 2026-11-09 | 受限模式标示所附的“策略摘要短码”由 krepi 给出，尚无设计 | `kosmo/0.1/F04/T04` D1 写进对 krepi 的需求 v1，krepi 0.3「安全生命周期」实例化时承接；kosmo 一侧在目标全集 0.5 的 S15、H10 与 W16 |
 | UD-31 | 2026-11-09 | krepi 的内存压力通知协议未定，而 kosmo 要接内存压力信号（目标全集 0.4 的 W17） | `kosmo/0.1/F04/T04` D1 写进对 krepi 的需求 v1，krepi 0.2「文档与 GUI 桥接」实例化时承接 |
 | UD-32 | 2026-11-09 | 停止键短按经 kosmo 服务器、保留键长按经 krepi 驱动直通 supervisor（PR #263 第 3 条）之后，“前台会话”在显示服务器与 supervisor 之间怎样登记没有设计 | `kosmo/0.1/F04/T04` D1 写进对 krepi 的需求 v1，krepi 0.2「文档与 GUI 桥接」实例化时承接；`krepi/0.1/F01/T04` 开工时可作比较输入，不作判据；kosmo 一侧在目标全集 0.4 的 K05 与 S14 |
+| UD-33 | 2026-11-11 | kosmo 研究中键位表的层状态草图只有 Shift、Alpha 与 PC 修饰键，没有 Fn 层（`docs/research/kosmo-target/k-input-focus.md:248`）；kyto 的 ADR-0039 定翻盖的数学键在 Fn 层，kosmo 的评审答复建议 Fn 作为有自己物理码的键上报、在 kosmo 解析 | `kosmo/0.1/F00/T03` D3（键位表引擎的形状）的候选包含 Fn 层；Fn 是按住、锁存还是锁定，由该 ADR 定 |
+| UD-34 | 2026-11-11 | 目标全集的锚 HW 与产品屏、产品键盘的部分（S07、S08、S10、K02、K05、K08、I08 的产品部分；`plans/kosmo-target-scope.md:41`）按一种产品写；kyto 的 ADR-0039 定了两个形态族，横握领先一版，kosmo 的第一台整机是横握 | kosmo 0.5 实例化时（或更早改动这些条目的计划变更）写明 0.5 的产品屏与产品键盘指横握，翻盖随 kyto 的翻盖线另定；两个设备配置的检查尺寸由 kosmo 按 kyto 屏提案的物理量推导（[评审答复](../history/kosmo/2026-11-11-kyto-two-families.md#给-kyto-的评审答复2026-11-11)） |
+| UD-35 | 2026-11-11 | 已合入的 [显示栈提案](../../docs/proposals/kosmo-display-stack.md) 仍写 kyma 与 kyma 的键盘选型任务编号（`:73`、`:77`、`:80`、`:103`、`:153`、`:157`）；PR #304 只改了 kosmo 的计划页，ADR-0039 又把选型分给两族 | `kosmo/0.1/F04/T02` 逐项核对提案时随修订改写（kyto 两族的任务编号按 ADR-0039） |
