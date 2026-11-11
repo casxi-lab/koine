@@ -68,7 +68,7 @@ IF-02/10/11/12/19/20/21 共同遵守 [CAS 与系统协同设计](cas-system-code
 | 电池和电源电路 | 开发阶段稳定外部供电；电池未选型；比较与选型在 `kyto/0.1/E00/T02` | 实测功耗、目标续航、关机行为 |
 | 开机、取消和响应时间 | 未设数值承诺 | 原型测量后制定可验收目标 |
 | PCB/机械 CAD 工具 | 未选定；比较与选型在 `kyto/0.1/M00/T00`，约束 kyto 的电气与结构设计文件；HIL 软件用 Rust，不随它定（ADR-0036 决策 10） | 原生源可编辑、版本管理和制造导出需求 |
-| 远程托管与许可 | krepi、kosmo、kalyx 在 `casxi-lab` 公开，许可证 MIT；kamp、krino、kyklo 在 `casxi-lab` 先为私有，许可证 MIT，转公开须负责人授权；kyto 在 `casxi-lab` 先为私有，设计文件 CERN-OHL-P-2.0，脚本与工具 MIT，转公开已由负责人授权、按负责人的指示执行（ADR-0036 决策 12）；kyma 已并入 kyto 并归档（私有、只读）；私有实验室实例库 ktema 保持私有（见仓库地图）；冻结的 casxi-cas 保持私有；各仓库见 [仓库地图](../governance/repositories.md) | 实际协作/发布需求 |
+| 远程托管与许可 | krepi、kosmo、kalyx 在 `casxi-lab` 公开，许可证 MIT；kamp、krino、kyklo 在 `casxi-lab` 先为私有，许可证 MIT，转公开须负责人授权；kyto 在 `casxi-lab` 公开（2026-11-10 转公开，ADR-0036 决策 12），设计文件 CERN-OHL-P-2.0，脚本与工具 MIT；kyma 已并入 kyto 并归档（私有、只读）；私有实验室实例库 ktema 保持私有（见仓库地图）；冻结的 casxi-cas 保持私有；各仓库见 [仓库地图](../governance/repositories.md) | 实际协作/发布需求 |
 | syscall 数字/装载格式/调度量子 | 微内核机制已定；初期受限静态 ELF 的布局/数值先冻结；Linux 调用的识别与分派已由 [ADR-0034](../decisions/0034-krepi-process-posix-linux-baseline.md) 决策 3、6 写定（Linux 进程中登记区间外的 SVC 作为同步上调交给兼容运行时，区间内按原生规则分派，`svc #0` 进原生表），动态 ELF 契约另行维护 | system/M05、system/M11、system/M10/T02 契约与异常/隔离/兼容测试；Linux ABI 的落点为 ADR-0034 与 krepi 0.5「Linux 兼容」 |
 | 持久文件后端 | 已由 [ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md) 决策 2、3 选定：文件服务持命名空间，持久后端各成一 EL0 域（块层的只读映像服务，每个可写卷一个文件系统服务），可写卷用 krepi 的写时复制格式（双超级块），FAT32 只留在原型路径、主机交换与固件读取的启动分区；0.1 只有文件与块服务，持久命名空间按原型的两槽快照经块服务提交；格式的字段、上限与断电点清单待定 | 真实 flush、满盘/损坏、原子可见及掉电恢复；格式的字段与实现由 krepi 0.3「存储栈」承担（原 system/M18/T00） |
 | DMA 隔离与设备复位域 | 逐 BCM2712/RP1 路径核验，未验证硬件限制时驱动仍属可信基 | 实际板图/设备/IOMMU/缓存与在途撤销证据；机制由 system/M16/T00 交付 |

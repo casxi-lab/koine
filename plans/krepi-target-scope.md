@@ -504,7 +504,7 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 
 ## 跨项目条目
 
-下表列出 krepi 依赖其他项目交付的内容。CAS 由 kalyx 提供（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)，计划见 [kalyx 交付计划](kalyx.md)）；锁定的 CAS 源码是 kalyx 的公开 MIT 提交，含它的 R03 镜像同其他镜像一样公开（OD-K09 取 (b)），casxi-cas 冻结并保持私有；硬件由 kyto（电气、结构与 HIL；原 kyma 按 [ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md) 并入并归档）承担，仓库在 ADR-0031 合入之后建立（private，按 ADR-0036 决策 12 转公开），kyto 0.1 做比较与选型（[ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md)），并交付 HIL 工具首版（kyto 0.1「HIL 首版」`kyto/0.1/H00`，ADR-0036 决策 4–9）。
+下表列出 krepi 依赖其他项目交付的内容。CAS 由 kalyx 提供（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)，计划见 [kalyx 交付计划](kalyx.md)）；锁定的 CAS 源码是 kalyx 的公开 MIT 提交，含它的 R03 镜像同其他镜像一样公开（OD-K09 取 (b)），casxi-cas 冻结并保持私有；硬件由 kyto（电气、结构与 HIL；原 kyma 按 [ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md) 并入并归档）承担，仓库在 ADR-0031 合入之后建立（2026-11-10 按 ADR-0036 决策 12 转公开），kyto 0.1 做比较与选型（[ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md)），并交付 HIL 工具首版（kyto 0.1「HIL 首版」`kyto/0.1/H00`，ADR-0036 决策 4–9）。
 
 | 项目 | 条目 | krepi 需要的内容 | krepi 落点 | 时间与决定 |
 | --- | --- | --- | --- | --- |
