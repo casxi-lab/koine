@@ -1,6 +1,6 @@
 # kalyx 0.2 阶段：当前状态
 
-- 更新时间：2026-11-10（America/Los_Angeles）。
+- 更新时间：2026-11-11（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kalyx-0.2.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；0.1 的状态见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。kalyx 至多开 2 条线，krepi 至少保留 1 条（见推进队列）。
 
@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kalyx/0.2/F00 | IN PROGRESS | NOT RUN | 基座：全量向量、两项决策与输出规则；4 个任务；T00、T02 COMPLETE |
-| kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00 已开工 |
+| kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00 COMPLETE |
 | kalyx/0.2/F02 | PLANNED | NOT RUN | 函数表达式；6 个任务 |
 | kalyx/0.2/F03 | PLANNED | NOT RUN | 系数域：整数、素域与多项式环；7 个任务 |
 | kalyx/0.2/F04 | PLANNED | NOT RUN | 有理数域上的精确代数；3 个任务 |
@@ -19,7 +19,7 @@
 | kalyx/0.2/F06 | PLANNED | NOT RUN | 实根与代数数；4 个任务 |
 | kalyx/0.2/F07 | PLANNED | NOT RUN | 不等式；1 个任务 |
 | kalyx/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾：差异接受、冻结清单与版本号；1 个任务 |
-| kalyx/0.2/V00 | IN PROGRESS | NOT RUN | 证明工程：照抄的门、校准与 A3 结论；3 个任务；T00 COMPLETE，T01 已开工 |
+| kalyx/0.2/V00 | IN PROGRESS | NOT RUN | 证明工程：照抄的门、校准与 A3 结论；3 个任务；T00、T01 COMPLETE |
 | kalyx/0.2/V01 | PLANNED | NOT RUN | 项核心规范形的规格；1 个任务 |
 | kalyx/0.2/V02 | PLANNED | NOT RUN | 系数域与单变量多项式的规格；2 个任务 |
 | kalyx/0.2/V03 | PLANNED | NOT RUN | 多元多项式与单项式序的规格；1 个任务 |
@@ -32,7 +32,7 @@
 | kalyx/0.2/F00/T01 | IN PROGRESS | NOT RUN | 已开工，D1–D5 均未勾选；批 1 → D1–D4：ADR 草案、krepi 会签与负责人决定；见 [开工记录](../history/kalyx/2026-11-10-f00-t01-start.md) |
 | kalyx/0.2/F00/T02 | COMPLETE | PASS | D1–D5 勾选；[ADR-0037](../../docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md)、kalyx #27（main `0e54a1b`）；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t02-start.md)、[结案](../history/kalyx/2026-11-10-f00-t02-close.md) |
 | kalyx/0.2/F00/T03 | PLANNED | NOT RUN | 队列第 12 位；命令入口契约的修订由负责人批准（D5） |
-| kalyx/0.2/F01/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D4 均未勾选；批 1 → D1–D3，合并后 D4；见 [开工记录](../history/kalyx/2026-11-10-f01-t00-start.md) |
+| kalyx/0.2/F01/T00 | COMPLETE | PASS | D1–D4 勾选；kalyx #29（main `fcda051`），CI 42993859154；PR 用 1/1；[开工](../history/kalyx/2026-11-10-f01-t00-start.md)、[结案](../history/kalyx/2026-11-11-f01-t00-close.md) |
 | kalyx/0.2/F01/T01 | PLANNED | NOT RUN | 队列第 9 位 |
 | kalyx/0.2/F01/T02 | PLANNED | NOT RUN | 队列第 10 位 |
 | kalyx/0.2/F01/T03 | PLANNED | NOT RUN | 队列第 19 位；含 0.1 的 [CD-01](kalyx-0.1.md#发现登记)（D4） |
@@ -62,7 +62,7 @@
 | kalyx/0.2/F07/T00 | PLANNED | NOT RUN | 队列第 38 位 |
 | kalyx/0.2/F08/T00 | PLANNED | NOT RUN | 队列第 40 位；关闭后核对阶段门、打 `v0.2.0` |
 | kalyx/0.2/V00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #23、#24、#26（main `a9e8382`），形式化收口运行 42959307789 `VERIFIED`；PR 用 3/6，完整门 1/2；[开工](../history/kalyx/2026-11-08-v00-t00-start.md)、[结案](../history/kalyx/2026-11-10-v00-t00-close.md) |
-| kalyx/0.2/V00/T01 | IN PROGRESS | NOT RUN | 已开工，D1–D4 均未勾选；批 1 → D1–D4（本机核对，完整门 0）；见 [开工记录](../history/kalyx/2026-11-10-v00-t01-start.md) |
+| kalyx/0.2/V00/T01 | COMPLETE | PASS | D1–D4 勾选（本机核对，D3 经负责人认可）；完整门 0；PR 用 1/1（casxi-build）；发现 CD-10、CD-11；[开工](../history/kalyx/2026-11-10-v00-t01-start.md)、[结案](../history/kalyx/2026-11-11-v00-t01-close.md) |
 | kalyx/0.2/V00/T02 | PLANNED | NOT RUN | 队列第 39 位 |
 | kalyx/0.2/V01/T00 | PLANNED | NOT RUN | 队列第 14 位；A2 规格行，按共用判据 SP |
 | kalyx/0.2/V02/T00 | PLANNED | NOT RUN | 队列第 13 位；A2 规格行，按共用判据 SP |
@@ -84,10 +84,10 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务）；其余各项开工前先写开工记录。
 
 1. `kalyx/0.2/F00/T01`（活动，已开工）：批 1 → D1–D4，即附候选表的 ADR 草案，命令入口契约草案先发 krepi 会话会签，再交负责人决定；预算 M，≤2 PR，用 0 个。
-2. `kalyx/0.2/V00/T01`（活动，已开工）：批 1 → D1–D4，冻结树 Spec 的校准编译与项核心试提取，只做本机核对；预算 S，1 PR，用 0 个；完整门上限 0。
-3. `kalyx/0.2/F01/T00`（活动，已开工）：批 1 → D1–D3，`Rational::compare` 的修正；预算 S，1 PR，用 0 个。
-4. `kalyx/0.2/F03/T00`（第 7 位，可执行，不在活动位）：整数核与整数算术（含 CD-03）；预算 M，≤3 PR，用 0 个。
-5. `kalyx/0.2/F03/T01`（第 8 位，可执行，不在活动位）：系数域性质测试工具；预算 M，≤2 PR，用 0 个。
+2. `kalyx/0.2/F03/T00`（活动，未开工）：整数核与整数算术（含 CD-03）；预算 M，≤3 PR，用 0 个。
+3. `kalyx/0.2/F03/T01`（活动，未开工）：系数域性质测试工具；预算 M，≤2 PR，用 0 个。
+4. `kalyx/0.2/F01/T01`（第 9 位，可执行，不在活动位）：函数注册表的记录模式与 11 条记录（一次定下全部槽）；预算 M，≤3 PR，用 0 个。
+5. `kalyx/0.2/F01/T02`（第 10 位，可执行，不在活动位）：共享结果类型（一）：`Evidence`、`Truth` 与统一约定；预算 S，1 PR，用 0 个。
 
 ## 待负责人决定
 
@@ -107,3 +107,5 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | CD-07 | 2026-11-10 | 照抄的 `inventory::resolve`（krepi `xtask/src/formal/inventory.rs` @ `73b8aaa`）把子模块路径拼成 `目录/名字`，文件在仓库根目录时目录为空串，得到 `/name.rs`，根目录的 `.rs`（如根包的 `build.rs`）声明的模块找不到；kalyx 目前没有根目录的 `.rs`，现状不受影响。`kalyx/0.2/V00/T00` 批 3 实现中的发现。 | 副本不修补；告知 krepi 会话，krepi 2026-11-10 登记为 KD-139；kalyx 加入根目录的 `.rs` 之前或 0.3 实例化同步时核对 |
 | CD-08 | 2026-11-10 | 照抄文件的注释引用 krepi 的 `docs/conventions/provable-subset.md`（`xtask/src/subset.rs` 的模块说明、`verification/qualification/src/lib.rs`），kalyx 没有这份文档；kalyx 的 `docs/formal-verification.md` 以带提交的链接指向 krepi 的这份文档。`kalyx/0.2/V00/T00` 批 3 实现中的发现。 | 照抄文件不改；0.3 实例化同步时一并处理（目标全集 0.3 的 ENG-FORMAL A3 承接部分） |
 | CD-09 | 2026-11-10 | kalyx PR #26 的 CodeQL 代码扫描报 1 条新告警 `rust/cleartext-logging`（high），位置是照抄的 `xtask/src/formal/base.rs:758` 的测试断言（打印收据单元），由函数名 `account` 触发，是误报；krepi 同一处（`base.rs:806`）有同一条未处理的告警。它不是 required 检查。`kalyx/0.2/V00/T00` 批 3 中的发现。 | 副本不改；负责人 2026-11-10 决定标为误报，告警 #1 已于 05:54Z（UTC）以 false positive 关闭 |
+| CD-10 | 2026-11-11 | 项核心的 4 个函数 `power::power_of_product`、`product::collect`、`sort::unique_sorted`、`sum::collect`（kalyx@`2e3b859`）在试提取中被 Aeneas 拒绝，诊断与被拒的资格用例 `owned-before-loop`（`verification/qualification/cases.json`）相同（“Early returns inside of loops are not supported yet”），形状也相同：循环前有 `?`，跨循环持有需要 drop 的值（`scaled` 与 `parts`，`positions` 与 `entries`、`unique`、`monomials`），循环里有两个以上的 `?`。原因不是循环中有多个 `?`：资格用例 `series-summer`（`verification/qualification/src/lib.rs:1607-1631`）的索引循环含 4 个 `?` 与循环内的 `return`，不持有需要 drop 的值，被翻译。kalyx `docs/components/terms/contract.md:926-930` 的循环形状规则（“owns no value that needs dropping at such a `?` when its loop holds two or more”）中的 such a `?` 读作循环中的 `?` 时，这 4 个函数违反它；读作循环前的 `?` 时，规则没有覆盖这一被拒的形状。两种读法下，契约称项核心按可证明子集写成、Current deviations 为 None，都与试提取不符；`src/term` 在该契约的模块清单中（`:1006-1008`），`subset` 步骤只做机械检查，不查循环形状。改法是资格用例 `owned-then-helper` 的形状：循环前的 `?` 留在无循环的函数中，循环移入辅助函数。`kalyx/0.2/V00/T01` 试提取中的发现（[批 1](../history/kalyx/2026-11-11-v00-t01-close.md)）。 | 实现偏差与契约漂移，本任务不改 kalyx。建议归属 `kalyx/0.2/F01/T03`：它的 D5 要求项核心契约 Current deviations 0 处，D6 要求项核心模块按可证明子集写成，已覆盖这一条件，开工时纳入开工记录（含循环形状规则的措辞）；因此不按 TS-13 另建 S 级 F 侧任务行（TS-16 先查已有的未关闭任务行，kalyx 计划“不设预留行”）。负责人要求在该任务之前修正时，按 TS-16 新建 S 级行，由负责人排入推进队列 |
+| CD-11 | 2026-11-11 | 项核心试提取（`kalyx/0.2/V00/T01` D3）中要截断、但不属于契约偏差的项：`term/display.rs:194` 的 `str::strip_prefix(char)` 经 `Pattern` 使 Aeneas 致命退出，`Debug for Term` 的 `fmt`（`term.rs:603`）报 Unimplemented；项核心契约的 Extractability 节写明 display 与 `Debug` 不属于规范形，但没有写提取时要把它们切为不透明。另有库模型缺口：num-bigint `U64Digits` 的 `Iterator` 实现生成 `rev` 字段，安装的 Aeneas Lean 库的 `Iterator` 结构没有该字段（由 `number::power::leading_word` 引入），生成的 `Funs.lean` 因此有 1 个错误。8 个切点见 [批 1](../history/kalyx/2026-11-11-v00-t01-close.md)。 | 本版不处理：以后提取项核心的任务按批 1 记录的切点取用；`rev` 的库模型缺口归目标全集 0.3 的 ENG-FORMAL A3 承接部分的库模型差分（`kalyx/0.2/V00/T01` 的“不含”列） |

@@ -17,6 +17,7 @@
 | [v00-t00-copy-list.tsv](v00-t00-copy-list.tsv) | 照抄清单：照抄基线的每个文件，以及 `formal.yml` 中不搬的段 | `path`、`category`、`blob`、`lines`、`level`、`reason`、`kalyx_path` | `kalyx/0.2/V00/T00` 的开工记录冻结（D1），此后只减不增 |
 | [v00-t00-rewrites.tsv](v00-t00-rewrites.tsv) | 改写清单：照抄时的每处改写与合并 | `id`、`file`、`location`、`change`、`criterion`、`level` | `kalyx/0.2/V00/T00` 的开工记录冻结（D1），清单之外的改动按 TS-07 停止 |
 | [v00-t01-spec-files.tsv](v00-t01-spec-files.tsv) | `kalyx/0.2/V00/T01` 的分母：冻结树 `verification/Casxi/Spec` @ `f2d2fba` 的 49 个文件 | `path`、`lines`、`blob`、`compile_order`、`spec_imports` | `kalyx/0.2/V00/T01` 的开工记录冻结（D1 的分母），此后只减不增 |
+| [v00-t01-calibration.tsv](v00-t01-calibration.tsv) | `kalyx/0.2/V00/T01` D1 的逐文件校准结果：分母的 49 个文件各自的错误数、弃用警告数与消错改行数 | `path`、`lines`、`compile_order`、`blocked_runs`、`counted_run`、`errors`、`deprecated`、`fix_hunks`、`fix_lines` | `kalyx/0.2/V00/T01` D1 |
 | [f00-t02-prototype-inputs.tsv](f00-t02-prototype-inputs.tsv) | `kalyx/0.2/F00/T02` D4 原型的输入清单 | `id`、`class`、`input`、`question` | `kalyx/0.2/F00/T02` 的开工记录冻结（D4 的分母），此后只减不增 |
 
 - `fixture-destinations.tsv` 的 `group`：`0.2` 写取用它的 0.2 任务，`0.1` 写 0.1 已随精确数搬运，`target` 写目标全集的版本与代码。`rows` 是冻结树上的数据行数，不计 `#` 开头的行，也不计不以 `#` 开头的表头行（只有 `functions.tsv` 有）；`sha256` 是 `git show f2d2fba:<路径>` 输出的 SHA-256；`reader` 是冻结树的 `src`、`tests`、`benches`、`xtask` 中写出路径 `fixtures/<文件名>` 的文件（`git grep -l -F`），没有的写 `-`（基准测试经命令行参数读取的不在其中）。
@@ -29,3 +30,4 @@
 - 按规则定为 `c5` 的行不逐行写入 `differences.tsv`：库观察中未取消、预算既不是 0 也不是全额的行，`--work N` 的 N 不为 0 的 CLI 用例，以及正预算内的终端会话行。它们的结果依赖冻结树的工作量计数，按规则归 `c5`，以条数预登记在 [`kalyx/0.2/F00/T00` 批 2 的记录](../../history/kalyx/2026-11-10-f00-t00-batch2.md) 中。
 - `difference-categories.tsv` 的 `name` 是任务行 D3 所列类别的简写，次序与编号 `c1`–`c9` 由开工记录 D3 冻结；`c1` 即负责人决定 8 中批量接受的一类。
 - `v00-t00-copy-list.tsv` 的 `category` 取门本体、编译闭包、运行闭包、`subset` 步骤或排除，`level` 取级 1 逐字、级 1 改名、级 2 改写或级 2 合并（排除项写 `-`）；不搬的段在 `path` 中写作 `<文件>:<起行>-<止行>`。改写清单的行号以照抄基线计，kalyx 的文件以 `f9ca441` 计。
+- `v00-t01-calibration.tsv` 的 `path`、`lines` 与 `compile_order` 同 `v00-t01-spec-files.tsv`；`blocked_runs` 是该文件导入受阻的轮数，`counted_run` 是计数所取的一轮（`p1`–`p4`，即第一次未受阻的一轮），`errors`、`deprecated` 是该轮中该文件自身的错误数与弃用警告数；`fix_hunks`、`fix_lines` 按 `git diff -U0` 比较冻结的文件与消错后的副本，每个 hunk 取删行数与增行数的较大者相加。
