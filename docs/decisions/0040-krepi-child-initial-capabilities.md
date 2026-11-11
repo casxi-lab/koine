@@ -2,7 +2,7 @@
 
 - 日期：2026-11-11（America/Los_Angeles）；负责人的决定作于 2026-11-11。
 - 编号：0040。写作时 main（`7ed97f3`，#324 的合并提交）上最大的编号是 0039（[ADR-0039](0039-kyto-form-families-and-cm5-platform.md)），本机 casxi-build 的各 worktree、本地分支与 origin 的分支中都没有占用 0040 的草稿；检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。
-- 状态：待负责人批准。本 ADR 与 `krepi/0.1/F04/T08` 的开工记录及其计划变更在同一个 PR 中提交，负责人批准后合并，合并时本条改为“已采纳”。标“负责人已定”的各条直接来自下列决定，写明题号；标“规则推出”的各条由决定按规则或先例推出；标“读法”的各条随本 ADR 请负责人批准。规则以本 ADR 与 ADR-0020 的其余部分为准；`krepi/0.1/F04/T08` 的 krepi PR 2 合并后，对使用者以 krepi `docs/security.md` Internal choices 一节的 Slots 一条为准。
+- 状态：已采纳（负责人 2026-11-11 以结构化问题批准，连同下文标“读法”的各条与 `krepi/0.1/F04/T08` 开工记录停止条件第 11 项；经批准后合并）。本 ADR 与 `krepi/0.1/F04/T08` 的开工记录及其计划变更在同一个 PR 中提交。标“负责人已定”的各条直接来自下列决定，写明题号；标“规则推出”的各条由决定按规则或先例推出；标“读法”的各条随本 ADR 请负责人批准。规则以本 ADR 与 ADR-0020 的其余部分为准；`krepi/0.1/F04/T08` 的 krepi PR 2 合并后，对使用者以 krepi `docs/security.md` Internal choices 一节的 Slots 一条为准。
 - 后续变更：暂无。
 - 依据：负责人 2026-11-11 在协调会话中以结构化问题作出的两项决定，原文在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/krepi/f04-t08/start-answers.md`（不入库），问题、选项与所选见 [开工记录](../../progress/history/krepi/2026-11-11-f04-t08-start.md#开工时的决定2026-11-11)：
   1. Q2（子进程的初始 capability）：“(a) 派生项加播种（推荐）：固定槽放创建者条目的派生项（权利由掩码给出），至多播种 4 项，都可撤；启动信息逐次 call 每次 16 字节；需要计划变更：capabilities 契约两处（CC:92–93 等）、objects 需求一处（OR:438–439）、P:322（F04/T08）与 P:452（V05/T00）。”
