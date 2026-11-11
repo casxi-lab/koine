@@ -1,0 +1,31 @@
+id	witness	source	call	expected	frozen_bits	frozen_nodes	frozen_bytes	counted	bits	nodes	bytes	other_limits	no_value	task
+W01	gcd_must_return 第 1 部分	verification/Casxi/Spec/IntegerRings.lean:909	gcd(−12, 18)	6	5	2	18	−12(4)、18(5)；k = 2，B = 9	5	2	17	-	4 位得 IntegerBits；第 3 合取项（IntegerRings.lean:919）中 1 个节点或 17 字节的部分按 kalyx 只核返回值的规则（变化表 C4）重算：返回值 6 为 (1, 7)，所以 `max_nodes` = 0 时得 ResourceLimit（`LimitField::Nodes`），`max_storage_bytes` = 6 时得 ResourceLimit（`LimitField::StorageBytes`）；这是登记的行为变化，不是改陈述	kalyx/0.2/F03/T00
+W02	gcd_must_return 第 2 部分	verification/Casxi/Spec/IntegerRings.lean:909	gcd(0, 0)	0	任意	2	16	0(0)、0(0)；k = 2，B = 0	任意	2	8	-	-	kalyx/0.2/F03/T00
+W03	gcd_context_witness	verification/Casxi/Spec/IntegerRings.lean:948	gcd(−12, 18)	已取消得 Cancelled；截止已过得 DeadlineExceeded；`max_work` 低于首次计费得 ResourceLimit（Work）；取消与预算不足时不记工作量	5	2	18	同 W01	5	2	17	取消、截止已过、`max_work` = 0 各一次	-	kalyx/0.2/F03/T00
+W04	gcd_budget_witness	verification/Casxi/Spec/IntegerRings.lean:968	gcd(−12, 18)	`max_work` 恰为所需与 10^9 都得 6、工作量相同	5	2	18	同 W01	5	2	17	`max_work` 取实测所需与 10^9	-	kalyx/0.2/F03/T00
+W05	lcm_must_return	verification/Casxi/Spec/IntegerRings.lean:1013	lcm(4, 6)	12	5	2	18	4(3)、6(3)；k = 2，B = 6	5	2	14	-	2 位	kalyx/0.2/F03/T00
+W06	intResidues_must_return	verification/Casxi/Spec/IntegerRings.lean:1263	Congruence::new(−3, 5)	2 mod 5	3	2	18	模数 5(3) 计两次；k = 2，B = 6	3	2	14	-	2 位	kalyx/0.2/F03/T00
+W07	residueInverse_must_return	verification/Casxi/Spec/IntegerRings.lean:2074	modular_inverse(3, 7)	Inverse(5)	5	6	54	逆的估计：6 个活值各取 |7| = 3 位；k = 6，B = 18	5	6	42	-	2 位	kalyx/0.2/F03/T00
+W08	residueInverse_nonUnit_must_return 的 ℤ/6 部分	verification/Casxi/Spec/IntegerRings.lean:2100	modular_inverse(4, 6)	NonUnit(2)	5	6	54	6 个活值各取 |6| = 3 位；k = 6，B = 18	5	6	42	-	-	kalyx/0.2/F03/T00
+W09	residueInverse_nonUnit_must_return 的 ℤ/9 部分	verification/Casxi/Spec/IntegerRings.lean:2100	modular_inverse(6, 9)	NonUnit(3)	6	6	54	6 个活值各取 |9| = 4 位；k = 6，B = 24	6	6	48	-	-	kalyx/0.2/F03/T00
+W10	residueInverse_zero_witness 的 ℤ/1 部分	verification/Casxi/Spec/IntegerRings.lean:2144	modular_inverse(0, 1)	Inverse(0)	1	2	17	0(0)、1(1)；k = 2，B = 1	1	2	9	-	-	kalyx/0.2/F03/T00
+W11	residuePow_must_return 的 ℤ/11 部分	verification/Casxi/Spec/IntegerRings.lean:2441	modular_power(3, −2, 11)	5	8	6	54	操作数 3(2)、−2(2)、11(4) 为 20 字节；逆的估计 6 个活值各取 4 位：k = 6，B = 24	8	6	48	-	7 位得 IntegerBits（陈述的检查在 7 位拒绝）	kalyx/0.2/F03/T00
+W12	residuePow_must_return 的 ℤ/9 部分	verification/Casxi/Spec/IntegerRings.lean:2441	modular_power(0, 0, 9)	1	4	3	25	0(0)、0(0)、9(4)；k = 3，B = 4	4	3	16	-	-	kalyx/0.2/F03/T00
+W13	residuePow_exponent_bits_witness	verification/Casxi/Spec/IntegerRings.lean:2515	modular_power(2, 100000, 1000003)	491079	40	3	31	2(2)、100000(17)、1000003(20)；k = 3，B = 39	40	3	51	`max_exponent` = 0	-	kalyx/0.2/F03/T00
+W14	intOp_must_return 的加	verification/Casxi/Spec/IntegerRings.lean:435	Integer::add(−12, 18)	6	7	2	18	同 W01	7	2	17	-	4 位	kalyx/0.2/F03/T00
+W15	intOp_must_return 的减	verification/Casxi/Spec/IntegerRings.lean:435	Integer::subtract(−12, 18)	−30	7	2	18	同 W01	7	2	17	-	4 位	kalyx/0.2/F03/T00
+W16	intOp_must_return 的乘	verification/Casxi/Spec/IntegerRings.lean:435	Integer::multiply(−12, 18)	−216	9	2	18	同 W01	9	2	17	-	4 位	kalyx/0.2/F03/T00
+W17	intNeg_must_return	verification/Casxi/Spec/IntegerRings.lean:538	Integer::negate(−12)	12	4	1	9	−12(4)；k = 1，B = 4	4	1	8	-	3 位	kalyx/0.2/F03/T00
+W18	exactDiv_must_return	verification/Casxi/Spec/IntegerRings.lean:693	精确商 12/(−4)；7/2	−3；“不整除”	5；4	2	18	12(4)、−4(3)：k = 2，B = 7；7(3)、2(2)：k = 2，B = 5；两例共用一个字节数，取大者	5；4	2	15	-	3 位（12/(−4)）	kalyx/0.2/F03/T00
+W19	exactDiv_zero_witness	verification/Casxi/Spec/IntegerRings.lean:735	精确商 5/0；0/0	Fault(DivisionByZero)；Fault(DivisionByZero)	3；任意	2	17；16	5(3)、0(0)：k = 2，B = 3；0(0)、0(0)：k = 2，B = 0	3；任意	2	11；8	-	第 3 部分（`max_work` 低于首次计费时得 ResourceLimit）不适用：零除数先于计费（变化表 C5）	kalyx/0.2/F03/T00
+W20	intRationals_must_return	verification/Casxi/Spec/IntegerRings.lean:1133	ℤ → ℚ 的映射作用于 −12	−12	4	1	9	−12(4)；k = 1，B = 4	4	1	8	-	3 位	kalyx/0.2/F03/T04
+H01	residueModulus_must_return	verification/Casxi/Spec/IntegerRings.lean:1359	由模数 −3、7 构造 ℤ/n	拒绝；ℤ/7	2；3	1	9	−3(2)：B = 2；7(3)：B = 3；k = 1，两例共用取大者	2；3	1	7	-	-	kalyx/0.2/F03/T04
+H02	residueOp_must_return	verification/Casxi/Spec/IntegerRings.lean:1871	ℤ/7 中 5 + 4、5 − 4、3·5	2、1、1	3、3、5	3	27	5(3)、4(3)、7(3)：k = 3，B = 9；3(2)、5(3)、7(3)：B = 8；共用取大者	3、3、5	3	21	-	-	kalyx/0.2/F03/T04
+H03	residueNeg_must_return	verification/Casxi/Spec/IntegerRings.lean:1986	ℤ/7 中 −3	4	3	2	18	3(2)、7(3)；k = 2，B = 5	3	2	13	-	2 位	kalyx/0.2/F03/T04
+H04	residueDiv_must_return	verification/Casxi/Spec/IntegerRings.lean:2263	ℤ/7 中 1/3；3/0	5；Fault(DivisionByZero)	5；3	6；3	54；26	逆的估计 6 个活值各取 3 位：k = 6，B = 18；3(2)、0(0)、7(3)：k = 3，B = 5	5；3	6；3	42；17	-	-	kalyx/0.2/F03/T04
+H05	residueInverse_zero_witness 的 ℤ/9 部分	verification/Casxi/Spec/IntegerRings.lean:2144	ℤ/9 中 0 的逆	Fault(DivisionByZero)	4	2	17	0(0)、9(4)；k = 2，B = 4	4	2	12	-	-	kalyx/0.2/F03/T04
+H06	residueTagged_witness	verification/Casxi/Spec/IntegerRings.lean:1785	模数不同的 ⟨5, 3⟩ 除以 ⟨7, 0⟩；⟨7, 1⟩ 除以 ⟨7, 3⟩	VariableMismatch；5 mod 7	-	-	-	不陈述上限	-	-	-	-	-	kalyx/0.2/F03/T04
+H07	residueTagged_mismatch_must_report	verification/Casxi/Spec/IntegerRings.lean:2362	⟨5, 3⟩ 除以 ⟨7, 0⟩	VariableMismatch	3	4	35	3(2)、5(3)、0(0)、7(3)；k = 4，B = 8	3	4	24	-	-	kalyx/0.2/F03/T04
+L01	intOp_limit_witness	verification/Casxi/Spec/IntegerRings.lean:481	Integer::add(−12, 18)，6 位	6 与 ResourceLimit 都容许（运算表 O01 需 6 位，预计得 6）	6	2	18	同 W01	6	2	17	-	-	kalyx/0.2/F03/T00
+L02	exactDiv_limit_witness	verification/Casxi/Spec/IntegerRings.lean:781	精确商 12/(−4)，4 位	−3 与 ResourceLimit 都容许（O07 需 4 位，预计得 −3）	4	2	18	12(4)、−4(3)；k = 2，B = 7	4	2	15	-	-	kalyx/0.2/F03/T00
+L03	residueInverse_limit_witness	verification/Casxi/Spec/IntegerRings.lean:2182	modular_inverse(3, 7)，4 位	Inverse(5) 与 ResourceLimit 都容许（O11 需 |7| + 2 = 5 位，预计得 IntegerBits）	4	6	54	同 W07	4	6	42	-	-	kalyx/0.2/F03/T00

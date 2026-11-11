@@ -1,0 +1,49 @@
+id	kind	source	test	kalyx_file	criterion	note
+F01	carried	tests/algebra/integers.rs:307	examples::ex1_gcd_lcm_and_bezout_coefficients	tests/integers.rs	D1	去掉命令行一段（:326–331，`igcdex` 属目标全集 0.4 的 F5）；显示串照旧
+F02	carried	tests/algebra/integers.rs:335	examples::ex2_modular_powers_and_inverses	tests/integers.rs	D1、D2	`modular_inverse(6, 9)` 的 None 改为 NonUnit(3)；错误种类改为 Fault(OutsideDomain)
+F03	carried	tests/algebra/integers.rs:379	examples::ex3_chinese_remaindering_accepts_non_coprime_moduli	tests/integers.rs	D1、D2	solution 为 None 改为“不相容”值；显示串照旧
+F04	carried	tests/algebra/integers.rs:525	properties::bezout_and_lcm_all_signs_and_zeros	src/number/integer_tests.rs	D1	1,000 位的一对以 BigInt 为模型（冻结测试的神谕，按共用判据 MV 原样搬运；D2 的 i128 对照另由 N02–N04 承担），公开接口没有 BigInt，所以放在 crate 内
+F05	carried	tests/algebra/integers.rs:543	properties::modular_operations_match_exhaustive_residues	tests/integers.rs	D1、D2	8 位限额一例（:572–579）断言的正是偏差，移入 N01；`is_err()` 改为断言种类
+F06	carried	tests/algebra/integers.rs:660	properties::gcd_lcm_and_bezout_hold_for_seeded_150_bit_operands	src/number/integer_tests.rs	D1	冻结的线性同余 `Sequence`（tests/support/mod.rs:42–83，含报告种子的 `Drop`）随测试搬入本文件，种子 150 照旧；`PORTING.md` 的整数核一行在来源中加记 `cas-project@f2d2fba26cbf09474e6df8e59650014ae58dec78:tests/support/mod.rs`（:42–83）；模型照冻结测试（MV）
+F07	carried	tests/algebra/integers.rs:696	properties::modular_powers_and_inverses_match_repeated_multiplication	src/number/integer_tests.rs	D1、D2	种子 80；无逆时负幂断言 Fault(OutsideDomain)；BigInt 重复乘法的模型照冻结测试（MV）
+F08	carried	tests/algebra/integers.rs:776	properties::crt_systems_of_up_to_four_congruences_match_brute_force	src/number/integer_tests.rs	D1、D2	种子 16；solution 改为结果状态；暴力搜索的模型照冻结测试（MV）
+F09	carried	tests/algebra/integers.rs:951	boundaries::crt_general_moduli_empty_duplicates_and_inconsistency	tests/integers.rs	D1、D2	solution 改为结果状态
+F10	mixed	tests/algebra/integers.rs:1054	resources::request_budget_receiving_limits_preflight_and_cancellation	tests/integers.rs	D1、D5	分解载体（a、d、e 段）换为代表输入 R3 的模幂；组合的尺寸预检（b 段，:1070–1080）不带入；c 段断言 IntegerBits，f 段断言 Nodes；截止经假时钟
+F11	not-carried	tests/algebra/integers.rs:409	examples::ex4_primality_evidence_and_its_proof_range	PORTING.md	D1	素性（目标全集 0.4 的 F6）
+F12	not-carried	tests/algebra/integers.rs:810	properties::primality_of_seeded_integers_below_two_to_the_78	PORTING.md	D1	素性（F6）
+F13	not-carried	tests/algebra/integers.rs:886	constructions::primality_of_constructed_primes_and_composites	PORTING.md	D1	素性（F6）
+F14	not-carried	tests/algebra/integers.rs:979	boundaries::primality_labels_and_adversarial_fixed_base_boundary	PORTING.md	D1	素性（F6）
+F15	not-carried	tests/algebra/integers.rs:448	examples::ex5_bounded_factorization_reports_unresolved_cofactors	PORTING.md	D1	分解（F6），另含会话一段
+F16	not-carried	tests/algebra/integers.rs:583	properties::factorization_exact_recomposition_and_proof_labels	PORTING.md	D1	分解（F6）
+F17	not-carried	tests/algebra/integers.rs:838	constructions::products_of_seeded_primes_factor_completely	PORTING.md	D1	分解（F6）
+F18	not-carried	tests/algebra/integers.rs:1033	boundaries::disabled_rho_leaves_large_cofactors_unresolved	PORTING.md	D1	分解（F6）
+F19	not-carried	tests/algebra/integers.rs:484	examples::ex6_combinatorial_conventions_and_rejected_arguments	PORTING.md	D1	组合（目标全集 0.4 的 F7）
+F20	not-carried	tests/algebra/integers.rs:616	properties::combinatorics_match_independent_pascal_and_falling_products	PORTING.md	D1	组合（F7）
+F21	not-carried	tests/algebra/integers.rs:740	properties::combinatorics_match_factorial_quotients_for_seeded_arguments	PORTING.md	D1	组合（F7）
+F22	not-carried	tests/algebra/integers.rs:1115	resources::cancellation_during_computation_is_not_partial_success	PORTING.md	D1	组合（F7）；整数核的取消由 N12 覆盖
+F23	not-carried	tests/algebra/integers.rs:1135	resources::typed_integer_results_capture_reuse_and_atomic_failure	PORTING.md	D1	计算环境（目标全集 0.3 的 O-ENV）
+N01	new	-	a_modular_power_takes_one_path_under_every_bit_limit	tests/integers.rs	D1	负例：`modular_power(250, 231, 251)` 在默认限额与 `max_integer_bits` = 16 下得 250、工作量相同；15 与 8 下得 IntegerBits、Required(16)、`work_used()` 为 0；名字写进 numbers 契约
+N02	new	-	bezout_identity_holds_for_seeded_operands	tests/integers.rs	D2	1,000 组，|a|、|b| < 2^62，SplitMix64 固定种子：g ≥ 0、g 整除 a 与 b、sa + tb = g，与 i128 的 Euclid 模型对照
+N03	new	-	lcm_times_gcd_is_the_absolute_product	tests/integers.rs	D2	1,000 组，范围同 N02：lcm·gcd = |ab|、lcm ≥ 0，与 i128 模型对照
+N04	new	-	crt_solutions_satisfy_every_congruence_and_are_unique_modulo_the_lcm	tests/integers.rs	D2	1,000 组 1–4 个同余式，模数 1..2^20、剩余 −2^20..2^20：解满足每个同余式、0 ≤ r < lcm、模数等于 lcm、与 i128 模型的解相同；模型判为不相容时得“不相容”值
+N05	new	-	integer_operations_check_bits_before_charging	tests/integers.rs	D2、D3	运算表 O01–O07：位数界恰够得值、少 1 得 IntegerBits 且不计费；零除数先于位数检查与计费；带余除法 a ∈ −20..20、b ∈ ±1..±7 对 i64 的 div_euclid 与 rem_euclid；单字与多字操作数的计费等于运算表
+N06	new	-	non_positive_moduli_and_negative_powers_of_non_units_are_outside_the_domain	tests/integers.rs	D2	模数 0 与 −5 的 `modular_inverse`、`modular_power`、`Congruence::new` 得 Fault(OutsideDomain) 且不计费；`modular_power(6, −1, 9)` 在计费之后得 Fault(OutsideDomain)；其 `class()` 为 Input
+N07	new	-	a_huge_power_is_refused_for_work_before_it_runs	tests/numbers.rs	D3	`Rational::power(3, 4294967023)`：`max_exponent` = 2^32、`max_integer_bits` = 2^33、其余默认（`max_work` 100,000）；得 ResourceLimit、`LimitId::Field(LimitField::Work)`，`work_used()` 为 0
+N08	new	-	rational_products_quotients_and_powers_charge_word_products	tests/numbers.rs	D3	多字操作数的 `Rational::multiply`、`Rational::divide`、`Rational::power` 与 `modular_power` 的计费等于运算表 O17、O18、O15、O12；各步不超过一个机器字时等于 0.1 的数额
+N09	new	-	integer_results_are_measured_by_their_bits	tests/integers.rs	D4	运算表的存储一列：整数、商与余数、Bézout 三元组、`Congruence`、模逆的两种结果、“不相容”与“不整除”各 1 例
+N10	new	-	the_stated_bounds_of_the_integer_witnesses_admit_their_results	tests/integers.rs	D4	见证表中 `task` 为本任务的 22 项：位数、节点、字节取重算的上限，其余字段先取默认、再取 0（`max_work` 取实测所需）；断言 `expected` 列与 `no_value` 列（W01 的不返回项按 C4 重算）；L01–L03 断言结果为陈述的值或 ResourceLimit，得值时核对其正确；级 2 评审中需求视角的审查者重跑本测试（CAS-FIELD-001 问题 3 的类 (i)）
+N11	new	-	representative_operations_succeed_at_exact_limits_and_fail_one_below	tests/integers.rs	D5	代表输入表 7 项：`max_work`、`max_nodes`、`max_storage_bytes` 恰为所需时得值，少 1 时得 ResourceLimit 并核对 `LimitId`；失败后输入与 `Context::retained()` 不变
+N12	new	-	cancellation_at_every_charge_point_of_the_representative_operations	tests/integers.rs	D5	每项先以不取消的探针测出计费次数 K，再在第 1..K 次计费处各注入一次取消（`tests/command.rs` 的 CountingProbe 做法），得 Cancelled，输入与 `Context::retained()` 不变
+N13	new	-	seeded_random_calls_of_the_representative_operations_do_not_panic	tests/integers.rs	D5	4,000 次，固定种子：大整数乘法、带余除法、模幂与 `crt` 各 1,000；操作数 0–4,096 位带符号；模幂的模数含 0 与负数；`crt` 的输入经 `Congruence::new` 以正模数构造，`crt` 实际调用 1,000 次（非正模数只经 `Congruence::new`，由 N06 覆盖）；限额取默认，或把 `max_work`、`max_integer_bits`、`max_nodes`、`max_storage_bytes` 之一设为不超过默认的随机值；只许得值或 ResourceLimit、DivisionByZero、OutsideDomain，输入与 `Context::retained()` 不变
+A01	affected	kalyx@0cd7971:src/number/power.rs:266	binary_powering_matches_repeated_products：`power_charge(0)` 为 1	src/number/power.rs	D3	计费函数改为取底的位数后改写本断言，数额不变（单字）
+A02	affected	kalyx@0cd7971:src/number/power.rs:267	同上：`power_charge(1)` 为 3	src/number/power.rs	D3	同 A01
+A03	affected	kalyx@0cd7971:src/number/power.rs:268	同上：`power_charge(5)` 为 6	src/number/power.rs	D3	同 A01
+A04	affected	kalyx@0cd7971:src/number/power.rs:269	同上：`power_charge(4096)` 为 15	src/number/power.rs	D3	同 A01
+A05	affected	kalyx@0cd7971:tests/numbers.rs:588	operations_charge_one_unit_and_powers_by_their_exponent：(1/3)^(−5) 计 6	tests/numbers.rs	D3	单字，预计不变
+A06	affected	kalyx@0cd7971:tests/numbers.rs:591	同上：`power(0)` 计 1	tests/numbers.rs	D3	预计不变
+A07	affected	kalyx@0cd7971:tests/terms.rs:902	construction_steps_charge_the_amounts_of_the_charge_table：`power(xy, 2)` 计 30	tests/terms.rs	D3	含 `Rational::power` 4，单字，预计不变
+A08	affected	kalyx@0cd7971:tests/terms.rs:981	scaling_and_primitive_parts_charge_the_amounts_of_the_charge_table：`power(doubled, 2)` 计 19	tests/terms.rs	D3	含 2^2 的 `Rational::power` 4，预计不变
+A09	affected	kalyx@0cd7971:tests/terms.rs:989	同上：`pair.divide(two)` 计 20	tests/terms.rs	D3	含 2^(−1) 的 `Rational::power` 3，预计不变
+A10	affected	kalyx@0cd7971:tests/terms.rs:1010	同上：`power(z_pair, 2)` 计 28	tests/terms.rs	D3	含 `Rational::power` 4，预计不变
+A11	affected	kalyx@0cd7971:src/number/dyadic_tests.rs:134	ring_operations_match_the_general_reduction：二进分母的加、减、乘各计 1（4,000 轮）	src/number/dyadic_tests.rs	D3	乘法分支的操作数多字（分子至约 197 位、分母至 2^130），改为断言 O17 的数额；加减分支不变
+A12	affected	kalyx@0cd7971:src/number/dyadic_tests.rs:179	division_by_a_signed_power_of_two_matches_the_general_quotient：除以 ±2^s/2^e 计 1（3,000 轮）	src/number/dyadic_tests.rs	D3	s ≤ 70、e ≤ 66 时多字，改为断言 O18 的数额
