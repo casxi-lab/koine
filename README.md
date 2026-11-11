@@ -37,7 +37,7 @@ scripts/            本仓文档一致性检查
 tools/heavy/        本机共用的重任务锁 heavy.sh、配置、测试与部署说明
 ```
 
-产品方向以 Rust/AArch64 自研微内核和 Raspberry Pi 5 为基础；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
+产品方向以 Rust/AArch64 自研微内核与 BCM2712 平台为基础：开发板为 Raspberry Pi 5 整板与 CM5（Raspberry Pi Compute Module 5），首个产品有横握手持直板与翻盖小本两个形态族，整机都用 CM5 加 kyto 自研载板（[ADR-0039](docs/decisions/0039-kyto-form-families-and-cm5-platform.md)）；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
 
 首次运行先用 `python3 -m venv .venv` 创建本仓环境；文档维护后运行 `.venv/bin/python scripts/check-docs.py` 和 `git diff --check`。检查脚本仅使用 Python 标准库，不需要安装第三方依赖；不跨仓共享环境。
 

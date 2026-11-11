@@ -3,6 +3,7 @@
 - 日期：2026-10-08（America/Los_Angeles）。
 - 状态：已采纳。
 - 替代范围：原 Zero 2 WH 目标及 ADR-0003 第 1 项的板型；其余产品方向保留。
+- 后续变更：2026-11-11 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md) 按负责人 2026-11-11 的决定修订本 ADR：首版整机原型的基线由 Raspberry Pi 5 整板改为 CM5 加 kyto 自研载板，首个产品的两个形态族（横握手持直板与翻盖小本）都如此；开发板为 Raspberry Pi 5 整板与 CM5 加官方 CM5 IO Board 并用；krepi 0.1 与 kyto 0.1「HIL 首版」只用 Pi 5，CM5 从 krepi 与 kyto 的 0.2 起进入。BCM2712/RP1、自研 ARM64 微内核、不运行 Linux、保留平台固件加载与先模拟再真机的顺序不变。原文保留决策历史，正文不改。
 
 ## 决策与原因
 

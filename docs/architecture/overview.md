@@ -2,7 +2,7 @@
 
 ## 已确认方向
 
-- 原型开发板：Raspberry Pi 5 整板，实物配置以 System 项目页为准；变更与约束见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md)。
+- 开发板：Raspberry Pi 5 整板（实物配置以 System 项目页为准），以及 Raspberry Pi Compute Module 5（CM5）加官方 CM5 IO Board；kyto 0.1「HIL 首版」与 krepi 0.1 只用 Pi 5，CM5 从 kyto 0.2 进 HIL、从 krepi 0.2 起进 krepi 的范围。首个产品有横握手持直板（简称横握：5–6.9″ 横屏、拇指 QWERTY）与翻盖小本（简称翻盖：7–8.8″ 屏、紧凑 QWERTY、数学键在 Fn 层）两个形态族，横握领先一版；两族的首版整机样机都用 CM5 加 kyto 自研载板。变更与约束见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md) 与 [ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)。
 - 主要语言：Rust；启动与必要 CPU 操作可用少量 AArch64 汇编。
 - CPU 利用：SMP 与应用并行是必需目标，按 [ADR-0006](../decisions/0006-required-multicore-parallelism.md) 实现全部核心的受控执行、跨核同步/回收及计算任务拆分；单核是阶段基线，满载吞吐与 GUI/停止响应共同验收。
 - 执行环境：裸机，自研 Rust 微内核与板级支持，不以 Linux 内核作为系统底座；Linux syscall/用户态二进制兼容另由兼容环境实现。EL1/EL0 的保护域、权限和恢复以 [ADR-0005](../decisions/0005-rust-microkernel.md) 与 [微内核架构](microkernel.md) 为准。
@@ -65,9 +65,9 @@ BCM2712 内设备和经 PCIe 连接的 RP1 分开适配。先建立独立调试 
 
 ## 电子与机械边界
 
-初期保留 Raspberry Pi 5 整板，外围承载板连接输入、显示、电源和调试接口。当前不包含重新设计处理器核心板。电气设计、结构设计与 HIL（实验台工具与实验台硬件）都由 kyto 承担（[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md)），见 [仓库地图](../governance/repositories.md#仓库)。
+开发板为 Raspberry Pi 5 整板与 CM5 加官方 CM5 IO Board；两族的首版整机样机用 CM5 加 kyto 自研载板，载板连接输入、显示、电源和调试接口。两族的载板共用核心块（电源与时序、引导与存储、调试、RTC、风扇驱动、服务口、USB 规则与 DSI 座是同一设计），各有一块主板，屏的转接、键盘矩阵、分板、电池仓与外壳按族；共用的物理形式由 kyto 0.2 的载板架构定（[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)）。不重新设计处理器模块（CM5 本身）与 Pi 5 整板。电气设计、结构设计与 HIL（实验台工具与实验台硬件）都由 kyto 承担（[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md)），见 [仓库地图](../governance/repositories.md#仓库)。
 
-按 Pi 5 重新确定供电、散热、接口位置与线缆空间；机壳需要容纳选定散热方案。稳定外部供电先行，电池/续航按持续编译及外设负载实测，不沿用 Zero 2 WH 的尺寸和功耗假设。
+按 CM5 与 kyto 载板重新确定供电、散热、接口位置与线缆空间；翻盖的铰链、穿过铰链的线缆与合盖检测，横握的单壳、屏幕外露的护盖与握持区，在结构与载板上一并考虑；机壳需要容纳选定散热方案。稳定外部供电先行，电池/续航按持续编译及外设负载实测，不沿用 Pi 5 整板或 Zero 2 WH 的尺寸和功耗假设。
 
 硬件与机械共享 [接口清单](interfaces.md) 中的尺寸基准、安装点和连接器约定。纸模/局部打印先验证布局，PCB 定版前检查三维配合，外壳定版依据实际器件试装。
 
@@ -85,7 +85,7 @@ BCM2712 内设备和经 PCIe 连接的 RP1 分开适配。先建立独立调试 
 | --- | --- |
 | [内核形式化](kernel-formal-verification.md) | 实际 Rust 精化、全局不变量、SMP/架构义务、构建验收与可信边界 |
 | [微内核](microkernel.md) | 保护域、对象/权限、IPC、预算、设备与恢复、故障/性能准则 |
-| [Pi 5 平台](hardware-platform.md) | 启动/固件、地址、BCM2712/RP1、DMA、供电散热 |
+| [Pi 5 与 CM5 平台](hardware-platform.md) | 启动/固件、地址、BCM2712/RP1、DMA、供电散热；CM5 的已核对事实 |
 | [无卡网络启动](pi5-network-boot.md) / [继电器控制](pi5-relay-control.md) | 开发镜像发布、EEPROM/TFTP、维护恢复与 UART 先行的冷启动流程 |
 | [多核与并行](multicore.md) | per-CPU/共享所有权、启动/迁移/回收、功能竞争和 1/2/4 核测量 |
 | [应用平台](application-platform.md) | ABI/服务分层、App/Job、文档版本与 GUI 接入 |
