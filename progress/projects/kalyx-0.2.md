@@ -30,7 +30,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.2/F00/T00 | IN PROGRESS | NOT RUN | D1 已勾选（[批 1](../history/kalyx/2026-11-10-f00-t00-batch1.md)）；D2–D4 已勾选（[批 2](../history/kalyx/2026-11-10-f00-t00-batch2.md)，PR #25）；批 3 → D5、D6；见 [开工记录](../history/kalyx/2026-11-08-f00-t00-start.md) |
 | kalyx/0.2/F00/T01 | PLANNED | NOT RUN | 队列第 4 位；决策任务；命令入口契约草案在负责人批准之前发 krepi 会话会签（D4） |
-| kalyx/0.2/F00/T02 | IN PROGRESS | NOT RUN | D1–D4 已勾选（[批 1](../history/kalyx/2026-11-10-f00-t02-batch1.md)，[ADR-0038](../../docs/decisions/0038-kalyx-term-core-extension-and-algebraic-numbers.md)，待负责人批准合并）；批 2 → D5 的 kalyx 文档；见 [开工记录](../history/kalyx/2026-11-10-f00-t02-start.md) |
+| kalyx/0.2/F00/T02 | IN PROGRESS | NOT RUN | D1–D4 已勾选（[批 1](../history/kalyx/2026-11-10-f00-t02-batch1.md)，[ADR-0037](../../docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md)，负责人批准）；批 2 → D5 的 kalyx 文档；见 [开工记录](../history/kalyx/2026-11-10-f00-t02-start.md) |
 | kalyx/0.2/F00/T03 | PLANNED | NOT RUN | 队列第 12 位；命令入口契约的修订由负责人批准（D5） |
 | kalyx/0.2/F01/T00 | PLANNED | NOT RUN | 队列第 6 位；处置 0.1 的 [CD-02](kalyx-0.1.md#发现登记) |
 | kalyx/0.2/F01/T01 | PLANNED | NOT RUN | 队列第 9 位 |
@@ -84,7 +84,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`（TS-17 中负责人另行指定的例外，后者已 COMPLETE），2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`；其余各项开工前先写开工记录。
 
 1. `kalyx/0.2/F00/T00`（活动，已开工）：批 3 → D5、D6，即切片重放框架与新文件的格式测试；预算 M，≤4 PR，用 2 个。
-2. `kalyx/0.2/F00/T02`（活动，已开工）：ADR-0038 待负责人批准合并；批 2 → D5，把 ADR 定下的规则写进 kalyx `docs/architecture.md`；预算 M，≤2 PR，用 1 个。
+2. `kalyx/0.2/F00/T02`（活动，已开工）：ADR-0037 已经负责人批准；批 2 → D5，把 ADR 定下的规则写进 kalyx `docs/architecture.md`；预算 M，≤2 PR，用 1 个。
 3. `kalyx/0.2/F00/T01`（活动，未开工）：决策任务，文法扩展、请求形状与输出行；命令入口契约草案在负责人批准之前发 krepi 会话会签（D4）；预算 M，≤2 PR，用 0 个。
 4. `kalyx/0.2/V00/T01`（第 5 位，可执行，不在活动位）：冻结树 Spec 的校准编译与项核心试提取，只做本机核对；预算 S，1 PR，用 0 个；完整门上限 0。
 5. `kalyx/0.2/F01/T00`（第 6 位，可执行，不在活动位）：CD-02，相等的大有理数比较不报 ResourceLimit；预算 S，1 PR，用 0 个。
