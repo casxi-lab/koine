@@ -30,7 +30,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.2/F00/T00 | IN PROGRESS | NOT RUN | D1 已勾选（[批 1](../history/kalyx/2026-11-10-f00-t00-batch1.md)）；D2–D4 已勾选（[批 2](../history/kalyx/2026-11-10-f00-t00-batch2.md)，PR #25）；批 3 → D5、D6；见 [开工记录](../history/kalyx/2026-11-08-f00-t00-start.md) |
 | kalyx/0.2/F00/T01 | PLANNED | NOT RUN | 队列第 4 位；决策任务；命令入口契约草案在负责人批准之前发 krepi 会话会签（D4） |
-| kalyx/0.2/F00/T02 | IN PROGRESS | NOT RUN | 已开工，D1–D5 均未勾选；批 1 → D1–D4，附候选表的 ADR-0038 草案；见 [开工记录](../history/kalyx/2026-11-10-f00-t02-start.md) |
+| kalyx/0.2/F00/T02 | IN PROGRESS | NOT RUN | D1–D4 已勾选（[批 1](../history/kalyx/2026-11-10-f00-t02-batch1.md)，[ADR-0038](../../docs/decisions/0038-kalyx-term-core-extension-and-algebraic-numbers.md)，待负责人批准合并）；批 2 → D5 的 kalyx 文档；见 [开工记录](../history/kalyx/2026-11-10-f00-t02-start.md) |
 | kalyx/0.2/F00/T03 | PLANNED | NOT RUN | 队列第 12 位；命令入口契约的修订由负责人批准（D5） |
 | kalyx/0.2/F01/T00 | PLANNED | NOT RUN | 队列第 6 位；处置 0.1 的 [CD-02](kalyx-0.1.md#发现登记) |
 | kalyx/0.2/F01/T01 | PLANNED | NOT RUN | 队列第 9 位 |
@@ -84,7 +84,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`（TS-17 中负责人另行指定的例外，后者已 COMPLETE），2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`；其余各项开工前先写开工记录。
 
 1. `kalyx/0.2/F00/T00`（活动，已开工）：批 3 → D5、D6，即切片重放框架与新文件的格式测试；预算 M，≤4 PR，用 2 个。
-2. `kalyx/0.2/F00/T02`（活动，已开工）：批 1 → D1–D4，即附候选表的 ADR-0038 草案与 D4 原型，交负责人决定；预算 M，≤2 PR，用 0 个。
+2. `kalyx/0.2/F00/T02`（活动，已开工）：ADR-0038 待负责人批准合并；批 2 → D5，把 ADR 定下的规则写进 kalyx `docs/architecture.md`；预算 M，≤2 PR，用 1 个。
 3. `kalyx/0.2/F00/T01`（活动，未开工）：决策任务，文法扩展、请求形状与输出行；命令入口契约草案在负责人批准之前发 krepi 会话会签（D4）；预算 M，≤2 PR，用 0 个。
 4. `kalyx/0.2/V00/T01`（第 5 位，可执行，不在活动位）：冻结树 Spec 的校准编译与项核心试提取，只做本机核对；预算 S，1 PR，用 0 个；完整门上限 0。
 5. `kalyx/0.2/F01/T00`（第 6 位，可执行，不在活动位）：CD-02，相等的大有理数比较不报 ResourceLimit；预算 S，1 PR，用 0 个。
@@ -103,7 +103,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | 编号 | 日期 | 发现 | 建议归属 |
 | --- | --- | --- | --- |
 | CD-05 | 2026-11-08 | 照抄基线上的 `formal guard`（krepi `xtask/src/formal/guard.rs` 的规则 spec-approval，`b7c2b5d`、`0abb7e3` 与 `73b8aaa` 上相同）对带 `spec` 标签的 PR 一律要求描述写 `Review`、`Approval` 与 `Approved-Statement-Hash`，缺一项即失败；krepi 的 `docs/formal-verification.md` 与 `0abb7e3` 起的 PR 模板（`.github/pull_request_template.md`，guard 的测试经 `include_str!` 读它）把 `Approval` 写作负责人对改动的批准编号，而 [krepi 交付计划](../../plans/krepi.md#验证分级) 的 A2 只写 A2 审查记录的编号、负责人抽查。guard、krepi 的工具文档与 PR 模板都没有区分只做到 A2 的组件；按 ADR-0028 副本不修补，PR 模板逐字照抄。实例化时的设计评审发现。 | 按负责人决定 9、12（ADR-0028）：不改副本；`kalyx/0.2/V01/T00`、`kalyx/0.2/V02/T00`、`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00` 的规格 PR 按 [共用判据 SP](../../plans/kalyx-0.2.md#共用判据) 写齐照抄的 guard 要求的字段，`Approval` 填同一份 A2 审查记录的编号，负责人只抽查；`kalyx/0.2/V00/T00` D6 引用本条；告知 krepi 会话，由 krepi 决定是否登记与修改，kalyx 在下一次同步时核对；krepi 会话 2026-11-08 答复不登记（krepi 0.1 没有 A2 组件；规则 phase-and-author 与 A2 不冲突，A2 不免 `Phase`、`Author`），并提醒 krepi 到 0.3 改 guard 的 A2 规则后，同步带回的规则可能与本条的读法不同（ADR-0028 复核条件） |
-| CD-06 | 2026-11-10 | 照抄的 `toolchain::check_targets`（krepi `xtask/src/formal/toolchain.rs` @ `73b8aaa`）要求工具清单的 Rust 目标含 `Layout` 的提取三元组，假定提取用交叉目标；kalyx 的根包按镜像宿主三元组 `aarch64-unknown-linux-gnu` 提取，而 `verification/toolchain.json` 与 krepi 逐字节相同、只列 `aarch64-unknown-none`，照抄后 `formal::toolchain` 有 14 个测试失败。`kalyx/0.2/V00/T00` 批 3 的停止项 S1。 | 按负责人 2026-11-10 的决定以 R32 在 kalyx 中处理（[计划变更](../history/kalyx/2026-11-10-v00-t00-plan-change.md)）；告知 krepi 会话，由 krepi 决定是否支持宿主三元组；0.3 实例化同步时核对 R32 是否仍需要 |
-| CD-07 | 2026-11-10 | 照抄的 `inventory::resolve`（krepi `xtask/src/formal/inventory.rs` @ `73b8aaa`）把子模块路径拼成 `目录/名字`，文件在仓库根目录时目录为空串，得到 `/name.rs`，根目录的 `.rs`（如根包的 `build.rs`）声明的模块找不到；kalyx 目前没有根目录的 `.rs`，现状不受影响。`kalyx/0.2/V00/T00` 批 3 实现中的发现。 | 副本不修补；告知 krepi 会话；kalyx 加入根目录的 `.rs` 之前或 0.3 实例化同步时核对 |
+| CD-06 | 2026-11-10 | 照抄的 `toolchain::check_targets`（krepi `xtask/src/formal/toolchain.rs` @ `73b8aaa`）要求工具清单的 Rust 目标含 `Layout` 的提取三元组，假定提取用交叉目标；kalyx 的根包按镜像宿主三元组 `aarch64-unknown-linux-gnu` 提取，而 `verification/toolchain.json` 与 krepi 逐字节相同、只列 `aarch64-unknown-none`，照抄后 `formal::toolchain` 有 14 个测试失败。`kalyx/0.2/V00/T00` 批 3 的停止项 S1。 | 按负责人 2026-11-10 的决定以 R32 在 kalyx 中处理（[计划变更](../history/kalyx/2026-11-10-v00-t00-plan-change.md)）；告知 krepi 会话，krepi 2026-11-10 答复不适用（krepi 的提取一律用交叉目标）；0.3 实例化同步时核对 R32 是否仍需要 |
+| CD-07 | 2026-11-10 | 照抄的 `inventory::resolve`（krepi `xtask/src/formal/inventory.rs` @ `73b8aaa`）把子模块路径拼成 `目录/名字`，文件在仓库根目录时目录为空串，得到 `/name.rs`，根目录的 `.rs`（如根包的 `build.rs`）声明的模块找不到；kalyx 目前没有根目录的 `.rs`，现状不受影响。`kalyx/0.2/V00/T00` 批 3 实现中的发现。 | 副本不修补；告知 krepi 会话，krepi 2026-11-10 登记为 KD-139；kalyx 加入根目录的 `.rs` 之前或 0.3 实例化同步时核对 |
 | CD-08 | 2026-11-10 | 照抄文件的注释引用 krepi 的 `docs/conventions/provable-subset.md`（`xtask/src/subset.rs` 的模块说明、`verification/qualification/src/lib.rs`），kalyx 没有这份文档；kalyx 的 `docs/formal-verification.md` 以带提交的链接指向 krepi 的这份文档。`kalyx/0.2/V00/T00` 批 3 实现中的发现。 | 照抄文件不改；0.3 实例化同步时一并处理（目标全集 0.3 的 ENG-FORMAL A3 承接部分） |
-| CD-09 | 2026-11-10 | kalyx PR #26 的 CodeQL 代码扫描报 1 条新告警 `rust/cleartext-logging`（high），位置是照抄的 `xtask/src/formal/base.rs:758` 的测试断言（打印收据单元），由函数名 `account` 触发，是误报；krepi 同一处（`base.rs:806`）有同一条未处理的告警。它不是 required 检查。`kalyx/0.2/V00/T00` 批 3 中的发现。 | 副本不改；在 kalyx 中把该告警标为误报，或保持打开，由负责人决定；告知 krepi 会话 |
+| CD-09 | 2026-11-10 | kalyx PR #26 的 CodeQL 代码扫描报 1 条新告警 `rust/cleartext-logging`（high），位置是照抄的 `xtask/src/formal/base.rs:758` 的测试断言（打印收据单元），由函数名 `account` 触发，是误报；krepi 同一处（`base.rs:806`）有同一条未处理的告警。它不是 required 检查。`kalyx/0.2/V00/T00` 批 3 中的发现。 | 副本不改；负责人 2026-11-10 决定标为误报，告警 #1 已于 05:54Z（UTC）以 false positive 关闭 |
