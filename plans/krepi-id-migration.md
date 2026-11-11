@@ -1303,7 +1303,7 @@ ADR-0039 之后，kyto 0.1 的 kyto/0.1/E00/T00 是横握产品屏，kyto/0.1/E0
   - krepi/0.1/F04/T03（`plans/krepi-0.1.md:317`，Q6、Q8）：D1 原文“每进程提交上限为启动配置，默认值 ≥1 MiB 写入开工记录”，负责人取每进程的提交封顶字段（推荐项），它在容量记录自字节 48 起的 VM 与装载部分，krepi `docs/domains/objects-capabilities/objects/contract.md`@`7b131a5` :316–321 把这一部分交给 VM 与装载组件，字段由本任务的 VM 契约写定，不改已合入文字，这一句按字面成立；D3 的“1 个在途引用推迟 completed 的确定性用例”在主机测试中持住一个未确认的计划（Q6）。
   - krepi/0.1/F04/T07（`:321`，Q8）：D1 原文“配置值取实测值乘以开工记录写定的余量，包括 VM 提交上限”，读作每进程封顶与 root 的已提交页上限两个字段；与 krepi `docs/architecture.md`@`7b131a5` :194–196 的 “a commit limit of at least 1 MiB for each process” 一样按字面成立（两者的默认值都不小于 256 页，开工记录第 13 条）。
   - krepi/0.1/F04/T00（`plans/krepi-0.1.md:314`，Q1）：D1 的“装载请求调用”由它的开工记录读作 `spawn_begin`、`spawn_segment`、`spawn_abort` 三个暂存调用，`spawn_commit` 归 krepi/0.1/F04/T02；读法不被接受时另行计划变更（开工记录 Q1）。
-  - krepi/0.1/F04/T02（`:316`，Q1、Q2）：D1 的“参数、所需权利与错误码”含暂存调用与播种，D2 的用例不增加。
+  - krepi/0.1/F04/T02（`:316`，Q1、Q2）：D1 的“参数、所需权利与错误码”含 `spawn_grant` 与播种（三个暂存调用按 Q1 归 `krepi/0.1/F04/T00`），D2 的用例不增加。
   - krepi/0.1/F04/T05（`:319`，Q3、Q7）：D1 的五个操作与 query 的结果不变，故障记录另以选择参数读出；D2 的“阻塞中的对端得到 PEER_CLOSED”与“计数回到基线”在 owner 调 kill 再 reap 之后成立，用例按此写。
   - krepi/0.1/F04/T06（`:320`，Q2、Q3）：销毁中设备授权的排空是销毁的阶段 1，只由 kill 推进，D3 的“被强杀时丢弃待投递事件”按强杀用例写；驱动拿到的授权由 root 签发后经播种或 IPC 交付，D1 的“授权只能由 root 持有的目录 capability 签发”不变。
   - krepi/0.1/F04/T01（`:315`，Q3、Q4）：D3 的重启由 owner 在收到死亡通知后先 kill 再 reap，owner 要自己 watch，并在 reap 前一直持有带 CONTROL 的 capability；持有 root 进程的 CONTROL 即持有停机权，交不交出由它的服务拓扑决定。
