@@ -1,12 +1,11 @@
-"""Regression checks for stage-scoped milestones in the krepi stage format (krepi/…, kalyx/…, kosmo/…, kyma/…
-and kyto/…)."""
+"""Regression checks for stage-scoped milestones in the krepi stage format (krepi/…, kalyx/…, kosmo/… and
+kyto/…)."""
 from pathlib import Path
 import tempfile
 import unittest
 
-from check_krepi_stages import (DEPTH_LIMIT, HANDOFF_LIMIT, KALYX, KOSMO, KYMA, KYTO, validate_kalyx_stages,
-                                validate_kosmo_stages, validate_krepi_stages, validate_kyma_stages,
-                                validate_kyto_stages)
+from check_krepi_stages import (DEPTH_LIMIT, HANDOFF_LIMIT, KALYX, KOSMO, KYTO, validate_kalyx_stages,
+                                validate_kosmo_stages, validate_krepi_stages, validate_kyto_stages)
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = 'plans/krepi-0.1.md'
@@ -162,79 +161,59 @@ KOSMO_FIXTURE_OVERVIEW = ('# kosmo\n\n首个任务为 `kosmo/0.1/F00/T00`，基�
                           f'链深只计未完成任务、含自身，链深上限为 {KOSMO.depth_limit}。\n')
 
 
-KYMA_PLAN = 'plans/kyma-0.1.md'
-KYMA_STATE = 'progress/projects/kyma-0.1.md'
-KYMA_OVERVIEW = 'plans/kyma.md'
-
-# The kyma plan names krepi and kyto tasks in its criteria (cross-project prerequisites, ADR-0031); those runs
-# check them, the kyma run does not, and they are not dependencies.
-KYMA_FIXTURE_PLAN = '''# kyma 0.1
-
-| ID | 成果 | 关闭条件 |
-| --- | --- | --- |
-| kyma/0.1/F00 | 选型 | 本节任务全部 COMPLETE |
-| kyma/0.1/F01 | 原型 | 本节任务全部 COMPLETE |
-
-| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
-| --- | --- | --- | --- | --- | --- |
-| kyma/0.1/F00/T00 | 产品屏 | —（跨项目前提见 D5） | D5：等 `krepi/0.1/F00/T00` 与 `kyto/0.1/F00/T00` 的 ADR | `kyma/0.1/F01/T00` | M |
-| kyma/0.1/F00/T01 | 键盘 | — | D1：提案 | — | M |
-| kyma/0.1/F01/T00 | 模块原型 | `kyma/0.1/F00/T00` | D1：原型 | — | M |
-
-## 推进队列
-
-| 位次 | Task ID | 目标 |
-| --- | --- | --- |
-| P0 | — | 立项计划变更 |
-| 1 | `kyma/0.1/F00/T00` | 产品屏 |
-| 2 | `kyma/0.1/F00/T01` | 键盘 |
-| 3 | `kyma/0.1/F01/T00` | 模块原型 |
-'''
-
-KYMA_FIXTURE_STATE = '''# kyma 0.1 状态
-
-| ID | 工作状态 | 验证结果 | 说明 |
-| --- | --- | --- | --- |
-| kyma/0.1/F00 | PLANNED | NOT RUN | 选型 |
-| kyma/0.1/F01 | PLANNED | NOT RUN | 原型 |
-| kyma/0.1/F00/T00 | PLANNED | NOT RUN | 队列第 1 位 |
-'''
-
-KYMA_FIXTURE_OVERVIEW = ('# kyma\n\n首个任务为 `kyma/0.1/F00/T00`。\n\n'
-                         f'链深只计未完成任务、含自身，链深上限为 {KYMA.depth_limit}。\n')
-
 KYTO_PLAN = 'plans/kyto-0.1.md'
 KYTO_STATE = 'progress/projects/kyto-0.1.md'
 KYTO_OVERVIEW = 'plans/kyto.md'
 
-# The kyto plan names a range of kyma tasks in a criterion; the kyma run checks the range, the kyto run does not.
+# The kyto plan writes a krepi task and the prerequisites between electrical selection and the form, which wait on
+# each other, in the criteria (ADR-0036); they are not dependencies, and the krepi run checks the krepi ID.
 KYTO_FIXTURE_PLAN = '''# kyto 0.1
 
 | ID | 成果 | 关闭条件 |
 | --- | --- | --- |
-| kyto/0.1/F00 | 工具与草模 | 本节任务全部 COMPLETE |
+| kyto/0.1/H00 | HIL 首版 | 本节任务全部 COMPLETE |
+| kyto/0.1/E00 | 选型 | 本节任务全部 COMPLETE |
+| kyto/0.1/M00 | 工具与草模 | 本节任务全部 COMPLETE |
 
 | Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
 | --- | --- | --- | --- | --- | --- |
-| kyto/0.1/F00/T00 | 工具链 | — | D1：提案 | — | M |
-| kyto/0.1/F00/T01 | 形态 | —（跨项目前提见 D1） | D1：尺寸取自 `kyma/0.1/F00/T00`–`kyma/0.1/F00/T02` | — | M |
+| kyto/0.1/H00/T00 | 工具基座 | — | D1：工作区 | `kyto/0.1/H00/T01`–`kyto/0.1/H00/T03` | M |
+| kyto/0.1/H00/T01 | 判定规则 | `kyto/0.1/H00/T00` | D1：契约 | — | M |
+| kyto/0.1/H00/T02 | 实物驱动 | `kyto/0.1/H00/T01` | D1：驱动 | — | M |
+| kyto/0.1/H00/T03 | 自检 | `kyto/0.1/H00/T02` | D1：自检 | — | M |
+| kyto/0.1/E00/T00 | 产品屏 | — | D1：提案 | — | M |
+| kyto/0.1/E00/T01 | 键盘 | — | D1：提案 | — | M |
+| kyto/0.1/E00/T02 | 电源 | — | D1：提案；D5：等 `kyto/0.1/M00/T01` 的形态 ADR | — | M |
+| kyto/0.1/M00/T00 | 工具链 | — | D1：提案 | — | M |
+| kyto/0.1/M00/T01 | 形态 | — | D1：尺寸取自 `kyto/0.1/E00/T00`–`kyto/0.1/E00/T02`；D3：对照 `krepi/0.1/F01/T04` | — | M |
 
 ## 推进队列
 
 | 位次 | Task ID | 目标 |
 | --- | --- | --- |
-| 1 | `kyto/0.1/F00/T00` | 工具链 |
-| 2 | `kyto/0.1/F00/T01` | 形态 |
+| P0 | — | 本计划变更 |
+| 1 | `kyto/0.1/H00/T00` | 工具基座 |
+| 2 | `kyto/0.1/H00/T01` | 判定规则 |
+| 3 | `kyto/0.1/H00/T02` | 实物驱动 |
+| 4 | `kyto/0.1/H00/T03` | 自检 |
+| 5 | `kyto/0.1/E00/T00` | 产品屏 |
+| 6 | `kyto/0.1/E00/T01` | 键盘 |
+| 7 | `kyto/0.1/E00/T02` | 电源 |
+| 8 | `kyto/0.1/M00/T00` | 工具链 |
+| 9 | `kyto/0.1/M00/T01` | 形态 |
 '''
 
 KYTO_FIXTURE_STATE = '''# kyto 0.1 状态
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyto/0.1/F00 | PLANNED | NOT RUN | 工具与草模 |
+| kyto/0.1/H00 | PLANNED | NOT RUN | HIL 首版 |
+| kyto/0.1/E00 | PLANNED | NOT RUN | 选型 |
+| kyto/0.1/M00 | PLANNED | NOT RUN | 工具与草模 |
+| kyto/0.1/H00/T00 | PLANNED | NOT RUN | 队列第 1 位 |
 '''
 
-KYTO_FIXTURE_OVERVIEW = ('# kyto\n\n本页只写与 kyma 不同的规则。\n\n'
+KYTO_FIXTURE_OVERVIEW = ('# kyto\n\n主线 E 为电气设计、M 为结构设计、H 为 HIL。\n\n'
                          f'链深只计未完成任务、含自身，链深上限为 {KYTO.depth_limit}。\n')
 
 
@@ -484,8 +463,11 @@ class FixtureStages(Fixture, unittest.TestCase):
         self.assertError('does not belong to stage 0.1')
 
     def test_invalid_identifier(self):
+        # krepi, kalyx and kosmo use the F, P and V streams; E, M and H are kyto's.
         self.replace(PLAN, '| krepi/0.1/F00/T02 | CI', '| krepi/0.1/M00/T02 | CI')
-        self.assertError('invalid krepi stage ID krepi/0.1/M00/T02')
+        self.replace(PLAN, '| krepi/0.1/V00/T00 | 证明工程', '| krepi/0.1/E00/T00 | 证明工程')
+        self.assertError('plans/krepi-0.1.md:12: invalid krepi stage ID krepi/0.1/M00/T02')
+        self.assertError('plans/krepi-0.1.md:13: invalid krepi stage ID krepi/0.1/E00/T00')
 
     def test_duplicate_definition(self):
         self.replace(PLAN, '| krepi/0.1/F00/T02 | CI', '| krepi/0.1/F00/T01 | CI')
@@ -724,6 +706,16 @@ class KalyxStages(Fixture, unittest.TestCase):
         self.replace(KALYX_PLAN, '| D1：向量 | — | S |', '| D1：向量 |')
         self.assertError('plans/kalyx-0.1.md:11: invalid kalyx stage definition row')
 
+    def test_streams_are_f_p_and_v(self):
+        # The E, M and H streams are kyto's, not kalyx's.
+        self.replace(KALYX_PLAN, '| kalyx/0.1/F01 | 底层概念', '| kalyx/0.1/E01 | 底层概念')
+        self.replace(KALYX_PLAN, '| kalyx/0.1/F00/T01 | 答案向量', '| kalyx/0.1/M00/T01 | 答案向量')
+        self.replace(KALYX_PLAN, '| kalyx/0.1/F01/T00 | 接口约定', '| kalyx/0.1/H01/T00 | 接口约定')
+        errors = self.errors()
+        for number, ident in ((6, 'kalyx/0.1/E01'), (11, 'kalyx/0.1/M00/T01'), (12, 'kalyx/0.1/H01/T00')):
+            self.assertTrue(any(f'plans/kalyx-0.1.md:{number}: invalid kalyx stage ID {ident}' in error
+                                for error in errors), errors)
+
     def test_status_note_limit(self):
         self.replace(KALYX_STATE, '| 队列第 1 位 |', '| ' + '记' * 301 + ' |')
         self.assertError('status note for kalyx/0.1/F00/T00 has 301 characters, limit 300')
@@ -885,161 +877,189 @@ class KosmoStages(Fixture, unittest.TestCase):
         self.assertError('missing kosmo stage state: progress/projects/kosmo-0.1.md')
 
 
-class KymaStages(Fixture, unittest.TestCase):
-    """kyma stages follow the same rules under their own prefix, files, depth limit and counters."""
-
-    FILES = ((KYMA_PLAN, KYMA_FIXTURE_PLAN), (KYMA_STATE, KYMA_FIXTURE_STATE), (KYMA_OVERVIEW, KYMA_FIXTURE_OVERVIEW))
-    validate = staticmethod(validate_kyma_stages)
-
-    def add_chain(self, length):
-        """Add kyma/0.1/F02 with `length` tasks, each depending on the previous one, after kyma/0.1/F01/T00."""
-        def after(name, line, added):
-            self.replace(name, line, line + added)
-
-        previous = ['`kyma/0.1/F01/T00`'] + [f'`kyma/0.1/F02/T{number:02}`' for number in range(length - 1)]
-        after(KYMA_PLAN, '| kyma/0.1/F01 | 原型 | 本节任务全部 COMPLETE |\n',
-              '| kyma/0.1/F02 | 承载板 | 本节任务全部 COMPLETE |\n')
-        after(KYMA_PLAN, '| D1：原型 | — | M |\n',
-              ''.join(f'| kyma/0.1/F02/T{number:02} | 承载板 | {dep} | D1：交付 | — | S |\n'
-                      for number, dep in enumerate(previous)))
-        after(KYMA_PLAN, '| 3 | `kyma/0.1/F01/T00` | 模块原型 |\n',
-              ''.join(f'| {4 + number} | `kyma/0.1/F02/T{number:02}` | 承载板 |\n' for number in range(length)))
-        after(KYMA_STATE, '| kyma/0.1/F01 | PLANNED | NOT RUN | 原型 |\n', '| kyma/0.1/F02 | PLANNED | NOT RUN | 承载板 |\n')
-
-    def test_fixture_is_valid(self):
-        errors, counts = self.result()
-        self.assertEqual(errors, [])
-        self.assertEqual(counts, {'kyma_stages': 1, 'kyma_stage_milestones': 2,
-                                  'kyma_stage_tasks': 3, 'kyma_stage_depth': 2,
-                                  'kyma_stage_handoffs': 1, 'kyma_stage_blocked': 0,
-                                  'kyma_stage_cancelled': 0, 'kyma_stage_checkpoints': 0})
-
-    def test_projects_are_checked_independently(self):
-        # The krepi and kyto runs report the IDs of their projects that the kyma plan names.
-        errors = validate_krepi_stages(self.root, self.docs)[0]
-        self.assertTrue(any('plans/kyma-0.1.md: undefined krepi stage reference krepi/0.1/F00/T00' in error
-                            for error in errors), errors)
-        errors = validate_kyto_stages(self.root, self.docs)[0]
-        self.assertTrue(any('plans/kyma-0.1.md: undefined kyto stage reference kyto/0.1/F00/T00' in error
-                            for error in errors), errors)
-        self.assertEqual(self.errors(), [])
-        # A kyma ID named in a kyto page is checked by the kyma run.
-        self.write(KYTO_OVERVIEW, '# kyto\n\n形态提案用kyma/0.1/F00/T02的候选尺寸。\n')
-        self.assertError('plans/kyto.md: undefined kyma stage reference kyma/0.1/F00/T02')
-
-    def test_cross_project_prerequisites_are_not_dependencies(self):
-        # Cross-project prerequisites belong in the criteria (ADR-0031): another project's ID in the dependency
-        # cell is reported and not counted as a dependency.
-        self.replace(KYMA_PLAN, '| kyma/0.1/F00/T01 | 键盘 | — |', '| kyma/0.1/F00/T01 | 键盘 | `kyto/0.1/F00/T01` |')
-        errors, counts = self.result()
-        self.assertEqual(errors, ['plans/kyma-0.1.md:11: kyma/0.1/F00/T01 names kyto/0.1/F00/T01 in its dependency '
-                                  'cell; cross-project prerequisites belong in the criteria'])
-        self.assertEqual(counts['kyma_stage_depth'], 2)
-
-    def test_dependency_depth_at_the_limit(self):
-        self.add_chain(KYMA.depth_limit - 2)
-        errors, counts = self.result()
-        self.assertEqual(errors, [])
-        self.assertEqual(counts['kyma_stage_depth'], 3)
-
-    def test_dependency_depth_over_the_limit(self):
-        self.add_chain(KYMA.depth_limit - 1)
-        self.assertError('kyma stage dependency depth 4 exceeds the limit 3: kyma/0.1/F00/T00 -> '
-                         'kyma/0.1/F01/T00 -> kyma/0.1/F02/T00')
-
-    def test_depth_limit_is_read_from_the_overview(self):
-        self.add_chain(KYMA.depth_limit - 1)
-        self.replace(KYMA_OVERVIEW, '链深上限为 3', '链深上限为 4')
-        self.assertEqual(self.errors(), [])
-        self.replace(KYMA_OVERVIEW, '链深上限为 4', '链深没有上限')
-        self.assertError('plans/kyma.md: the depth guardrail does not state the dependency depth limit')
-
-    def test_queue_lists_every_task(self):
-        self.replace(KYMA_PLAN, '| 3 | `kyma/0.1/F01/T00` | 模块原型 |\n', '')
-        self.assertError('kyma/0.1/F01/T00: missing from the stage 0.1 progress queue')
-
-    def test_task_rows_in_other_tables_are_definitions(self):
-        # A table row that starts with a kyma ID in a stage plan is read as a definition.
-        self.replace(KYMA_PLAN, '## 推进队列', '| `kyma/0.1/F00/T00` | D5 | 前提 |\n\n## 推进队列')
-        self.assertError('invalid kyma stage definition row')
-
-    def test_missing_state_file(self):
-        del self.docs[(self.root / KYMA_STATE).resolve()]
-        self.assertError('missing kyma stage state: progress/projects/kyma-0.1.md')
-
-
 class KytoStages(Fixture, unittest.TestCase):
-    """kyto stages follow the same rules under their own prefix, files, depth limit and counters."""
+    """kyto stages follow the same rules under their own prefix, streams, files, depth limit and counters."""
 
     FILES = ((KYTO_PLAN, KYTO_FIXTURE_PLAN), (KYTO_STATE, KYTO_FIXTURE_STATE), (KYTO_OVERVIEW, KYTO_FIXTURE_OVERVIEW))
     validate = staticmethod(validate_kyto_stages)
+    # Retired IDs next to Chinese text and in a range.
+    RETIRED_TEXT = '# 说明\n\n产品屏原为kyma/0.1/F00/T00–T02之一，形态原为 `kyto/0.1/F00/T01`。\n'
 
     def add_chain(self, length):
-        """Add `length` tasks to kyto/0.1/F00, each depending on the previous one, after kyto/0.1/F00/T01."""
-        previous = ['`kyto/0.1/F00/T01`'] + [f'`kyto/0.1/F00/T{number:02}`' for number in range(2, length + 1)]
+        """Add `length` tasks to kyto/0.1/H00, each depending on the previous one, after kyto/0.1/H00/T03 (depth 4)."""
+        previous = ['`kyto/0.1/H00/T03`'] + [f'`kyto/0.1/H00/T{number:02}`' for number in range(4, length + 3)]
         self.replace(KYTO_PLAN, '| — | M |\n\n## 推进队列', '| — | M |\n' + ''.join(
-            f'| kyto/0.1/F00/T{number + 2:02} | 试件 | {dep} | D1：交付 | — | S |\n'
+            f'| kyto/0.1/H00/T{number + 4:02} | 试运行 | {dep} | D1：交付 | — | S |\n'
             for number, dep in enumerate(previous)) + '\n## 推进队列')
-        self.replace(KYTO_PLAN, '| 2 | `kyto/0.1/F00/T01` | 形态 |\n', '| 2 | `kyto/0.1/F00/T01` | 形态 |\n' + ''.join(
-            f'| {3 + number} | `kyto/0.1/F00/T{number + 2:02}` | 试件 |\n' for number in range(length)))
+        self.replace(KYTO_PLAN, '| 9 | `kyto/0.1/M00/T01` | 形态 |\n', '| 9 | `kyto/0.1/M00/T01` | 形态 |\n' + ''.join(
+            f'| {10 + number} | `kyto/0.1/H00/T{number + 4:02}` | 试运行 |\n' for number in range(length)))
 
     def test_fixture_is_valid(self):
         errors, counts = self.result()
         self.assertEqual(errors, [])
-        self.assertEqual(counts, {'kyto_stages': 1, 'kyto_stage_milestones': 1,
-                                  'kyto_stage_tasks': 2, 'kyto_stage_depth': 1,
+        self.assertEqual(counts, {'kyto_stages': 1, 'kyto_stage_milestones': 3,
+                                  'kyto_stage_tasks': 9, 'kyto_stage_depth': 4,
                                   'kyto_stage_handoffs': 0, 'kyto_stage_blocked': 0,
                                   'kyto_stage_cancelled': 0, 'kyto_stage_checkpoints': 0})
 
     def test_projects_are_checked_independently(self):
-        # The kyma run reports the members of the kyma range that the kyto plan names.
-        errors = validate_kyma_stages(self.root, self.docs)[0]
-        self.assertTrue(any('plans/kyto-0.1.md: range contains undefined kyma stage ID kyma/0.1/F00/T01' in error
+        # The krepi run reports the krepi task that a kyto criterion names.
+        errors = validate_krepi_stages(self.root, self.docs)[0]
+        self.assertTrue(any('plans/kyto-0.1.md: undefined krepi stage reference krepi/0.1/F01/T04' in error
                             for error in errors), errors)
         self.assertEqual(self.errors(), [])
+        # A kyto ID named in a krepi page is checked by the kyto run.
+        self.write(OVERVIEW, '# krepi\n\nPi 5 的实验台工具由kyto/0.1/H00/T07交付。\n')
+        self.assertError('plans/krepi.md: undefined kyto stage reference kyto/0.1/H00/T07')
 
     def test_cross_project_prerequisites_are_not_dependencies(self):
-        # As for kyma; a range of kyma tasks in the dependency cell is reported once per named ID.
-        self.replace(KYTO_PLAN, '| 形态 | —（跨项目前提见 D1） |', '| 形态 | `kyma/0.1/F00/T00`–`kyma/0.1/F00/T02` |')
-        self.assertError('plans/kyto-0.1.md:10: kyto/0.1/F00/T01 names kyma/0.1/F00/T00 in its dependency cell; '
+        # Cross-project prerequisites belong in the criteria (ADR-0031, ADR-0036): another project's ID in the
+        # dependency cell is reported and not counted as a dependency.
+        self.replace(KYTO_PLAN, '| kyto/0.1/E00/T01 | 键盘 | — |', '| kyto/0.1/E00/T01 | 键盘 | `krepi/0.1/F01/T04` |')
+        errors, counts = self.result()
+        self.assertEqual(errors, ['plans/kyto-0.1.md:16: kyto/0.1/E00/T01 names krepi/0.1/F01/T04 in its dependency '
+                                  'cell; cross-project prerequisites belong in the criteria'])
+        self.assertEqual(counts['kyto_stage_depth'], 4)
+
+    def test_cross_project_range_in_the_dependency_cell(self):
+        # A range of another project's tasks in the dependency cell is reported once per named ID.
+        self.replace(KYTO_PLAN, '| kyto/0.1/M00/T01 | 形态 | — |',
+                     '| kyto/0.1/M00/T01 | 形态 | `krepi/0.1/F01/T04`–`krepi/0.1/F01/T05` |')
+        self.assertError('plans/kyto-0.1.md:19: kyto/0.1/M00/T01 names krepi/0.1/F01/T04 in its dependency cell; '
                          'cross-project prerequisites belong in the criteria')
-        self.assertError('kyto/0.1/F00/T01 names kyma/0.1/F00/T02 in its dependency cell')
+        self.assertError('kyto/0.1/M00/T01 names krepi/0.1/F01/T05 in its dependency cell')
+
+    def test_prerequisites_that_wait_on_each_other_belong_in_the_criteria(self):
+        # Electrical selection and the form wait on each other (ADR-0036): in the criteria they do not order the
+        # queue; written into the dependency cells they form a cycle.
+        self.replace(KYTO_PLAN, '| 7 | `kyto/0.1/E00/T02` | 电源 |\n| 8 | `kyto/0.1/M00/T00` | 工具链 |\n'
+                     '| 9 | `kyto/0.1/M00/T01` | 形态 |\n', '| 7 | `kyto/0.1/M00/T01` | 形态 |\n'
+                     '| 8 | `kyto/0.1/M00/T00` | 工具链 |\n| 9 | `kyto/0.1/E00/T02` | 电源 |\n')
+        self.assertEqual(self.errors(), [])
+        self.replace(KYTO_PLAN, '| kyto/0.1/E00/T02 | 电源 | — |', '| kyto/0.1/E00/T02 | 电源 | `kyto/0.1/M00/T01` |')
+        self.replace(KYTO_PLAN, '| kyto/0.1/M00/T01 | 形态 | — |', '| kyto/0.1/M00/T01 | 形态 | `kyto/0.1/E00/T02` |')
+        self.assertError('kyto stage dependency cycle: kyto/0.1/E00/T02 -> kyto/0.1/M00/T01 -> kyto/0.1/E00/T02')
 
     def test_dependency_depth_at_the_limit(self):
-        self.add_chain(KYTO.depth_limit - 1)
+        # The four HIL tasks form one chain.
         errors, counts = self.result()
         self.assertEqual(errors, [])
-        self.assertEqual(counts['kyto_stage_depth'], 3)
+        self.assertEqual(counts['kyto_stage_depth'], 4)
 
     def test_dependency_depth_over_the_limit(self):
-        self.add_chain(KYTO.depth_limit)
-        self.assertError('kyto stage dependency depth 4 exceeds the limit 3: kyto/0.1/F00/T01 -> '
-                         'kyto/0.1/F00/T02 -> kyto/0.1/F00/T03 -> kyto/0.1/F00/T04')
+        self.add_chain(1)
+        self.assertError('kyto stage dependency depth 5 exceeds the limit 4: kyto/0.1/H00/T00 -> kyto/0.1/H00/T01 -> '
+                         'kyto/0.1/H00/T02 -> kyto/0.1/H00/T03 -> kyto/0.1/H00/T04')
 
     def test_depth_limit_is_read_from_the_overview(self):
-        self.add_chain(KYTO.depth_limit)
-        self.replace(KYTO_OVERVIEW, '链深上限为 3', '链深上限为 4')
+        self.add_chain(1)
+        self.replace(KYTO_OVERVIEW, '链深上限为 4', '链深上限为 5')
         self.assertEqual(self.errors(), [])
-        self.replace(KYTO_OVERVIEW, '链深上限为 4', '链深没有上限')
+        self.replace(KYTO_OVERVIEW, '链深上限为 5', '链深没有上限')
         self.assertError('plans/kyto.md: the depth guardrail does not state the dependency depth limit')
 
-    def test_queue_order_follows_dependencies(self):
+    def test_default_depth_limit_without_the_overview(self):
+        # The fallback is the limit plans/kyto.md states since the 2026-11-10 reinstantiation.
+        del self.docs[(self.root / KYTO_OVERVIEW).resolve()]
+        self.assertEqual(self.errors(), [])
         self.add_chain(1)
-        self.replace(KYTO_PLAN, '| 2 | `kyto/0.1/F00/T01` | 形态 |\n| 3 | `kyto/0.1/F00/T02` | 试件 |\n',
-                     '| 2 | `kyto/0.1/F00/T02` | 试件 |\n| 3 | `kyto/0.1/F00/T01` | 形态 |\n')
-        self.assertError('kyto/0.1/F00/T02: queued before its dependency kyto/0.1/F00/T01')
+        self.assertError('kyto stage dependency depth 5 exceeds the limit 4')
+
+    def test_queue_order_follows_dependencies(self):
+        self.replace(KYTO_PLAN, '| 1 | `kyto/0.1/H00/T00` | 工具基座 |\n| 2 | `kyto/0.1/H00/T01` | 判定规则 |\n',
+                     '| 1 | `kyto/0.1/H00/T01` | 判定规则 |\n| 2 | `kyto/0.1/H00/T00` | 工具基座 |\n')
+        self.assertError('kyto/0.1/H00/T01: queued before its dependency kyto/0.1/H00/T00')
+
+    def test_queue_lists_every_task(self):
+        self.replace(KYTO_PLAN, '| 9 | `kyto/0.1/M00/T01` | 形态 |\n', '')
+        self.assertError('kyto/0.1/M00/T01: missing from the stage 0.1 progress queue')
+
+    def test_task_rows_in_other_tables_are_definitions(self):
+        # A table row that starts with a kyto ID in a stage plan is read as a definition, so prerequisite tables
+        # start their rows with text.
+        self.replace(KYTO_PLAN, '## 推进队列', '| `kyto/0.1/M00/T01` | D1 | 前提 |\n\n## 推进队列')
+        self.assertError('invalid kyto stage definition row')
 
     def test_milestone_needs_a_status_row(self):
-        self.replace(KYTO_STATE, '| kyto/0.1/F00 | PLANNED | NOT RUN | 工具与草模 |\n', '')
-        self.assertError('kyto/0.1/F00: kyto stage milestone missing from current status')
+        self.replace(KYTO_STATE, '| kyto/0.1/E00 | PLANNED | NOT RUN | 选型 |\n', '')
+        self.assertError('kyto/0.1/E00: kyto stage milestone missing from current status')
 
     def test_missing_state_file(self):
         del self.docs[(self.root / KYTO_STATE).resolve()]
         self.assertError('missing kyto stage state: progress/projects/kyto-0.1.md')
 
+    def test_streams_are_e_m_and_h(self):
+        # An F, P or V ID in a dependency cell is no kyto dependency; it is reported as retired.
+        self.replace(KYTO_PLAN, '| kyto/0.1/E00/T01 | 键盘 | — |', '| kyto/0.1/E00/T01 | 键盘 | `kyto/0.1/F00/T01` |')
+        self.assertEqual(self.errors(), ['plans/kyto-0.1.md:16: retired ID kyto/0.1/F00/T01; kyto uses only the E, '
+                                         'M and H streams (plans/kyto.md)'])
+        # An F, P or V ID is no kyto stage ID.
+        self.replace(KYTO_PLAN, '| kyto/0.1/M00/T00 | 工具链', '| kyto/0.1/F00/T00 | 工具链')
+        self.assertError('plans/kyto-0.1.md:18: invalid kyto stage ID kyto/0.1/F00/T00')
+        self.assertError('plans/kyto-0.1.md:18: retired ID kyto/0.1/F00/T00; kyto uses only the E, M and H streams')
+
+    def test_other_stream_letters_are_retired(self):
+        # A letter outside E, M and H, such as the S of the stream set the owner did not choose, is no kyto stream
+        # either: the dependency is not counted and the ID is reported.
+        self.replace(KYTO_PLAN, '| kyto/0.1/E00/T01 | 键盘 | — |', '| kyto/0.1/E00/T01 | 键盘 | `kyto/0.1/S00/T00` |')
+        errors, counts = self.result()
+        self.assertEqual(errors, ['plans/kyto-0.1.md:16: retired ID kyto/0.1/S00/T00; kyto uses only the E, M and H '
+                                  'streams (plans/kyto.md)'])
+        self.assertEqual(counts['kyto_stage_depth'], 4)
+
+    def test_retired_ids_outside_the_kept_plans_and_records(self):
+        # kyma IDs are void (ADR-0036) and kyto has no F, P or V streams. A file named history is not a history
+        # directory.
+        self.write('docs/governance/tracking.md', self.RETIRED_TEXT)
+        self.write('docs/history.md', self.RETIRED_TEXT)
+        self.assertEqual(self.errors(), [
+            f'{name}:3: {message}' for name in ('docs/governance/tracking.md', 'docs/history.md') for message in (
+                'retired ID kyma/0.1/F00/T00; kyma IDs are void since kyma was merged into kyto (ADR-0036); new IDs: '
+                'progress/history/kyto/2026-11-10-reinstantiation.md',
+                'retired ID kyto/0.1/F00/T01; kyto uses only the E, M and H streams (plans/kyto.md)')])
+
+    def test_retired_ids_of_each_stream_and_level(self):
+        # Milestone and task IDs of the P, V and F streams, and kyma IDs of any stream, each reported once.
+        self.write('docs/governance/tracking.md', '# 说明\n\n性能原为kyto/0.1/P00。\n验证原为 `kyto/0.1/V01/T02`、'
+                   '`kyto/0.1/V01/T02`。\n基座原为kyto/0.1/F00。\n键盘误写为 kyma/0.1/E00/T01。\n')
+        streams = 'kyto uses only the E, M and H streams (plans/kyto.md)'
+        self.assertEqual(self.errors(), [
+            f'docs/governance/tracking.md:3: retired ID kyto/0.1/P00; {streams}',
+            f'docs/governance/tracking.md:4: retired ID kyto/0.1/V01/T02; {streams}',
+            f'docs/governance/tracking.md:5: retired ID kyto/0.1/F00; {streams}',
+            'docs/governance/tracking.md:6: retired ID kyma/0.1/E00/T01; kyma IDs are void since kyma was merged into '
+            'kyto (ADR-0036); new IDs: progress/history/kyto/2026-11-10-reinstantiation.md'])
+
+    def test_retired_ids_in_the_kept_plans_and_records(self):
+        # Archived plans, history, decisions, dated research and proposals, and the ID migration ledgers keep the old
+        # IDs.
+        for name in ('plans/archive/kyma-0.1.md', 'progress/archive/kyma-0.1.md',
+                     'progress/history/kyto/2026-11-10-reinstantiation.md', 'docs/decisions/0036-kyma-into-kyto.md',
+                     'docs/research/kosmo-target/display.md', 'docs/proposals/kosmo-display-stack.md',
+                     'plans/krepi-id-migration.md'):
+            self.write(name, self.RETIRED_TEXT)
+        self.assertEqual(self.errors(), [])
+
+    def test_current_kyto_proposals_name_no_retired_ids(self):
+        # kyto 0.1 writes its current proposals as docs/proposals/kyto-<topic>.md (plans/kyto.md).
+        self.write('docs/proposals/kyto-keyboard.md', self.RETIRED_TEXT)
+        self.assertEqual(self.errors(), [
+            'docs/proposals/kyto-keyboard.md:3: retired ID kyma/0.1/F00/T00; kyma IDs are void since kyma was merged '
+            'into kyto (ADR-0036); new IDs: progress/history/kyto/2026-11-10-reinstantiation.md',
+            'docs/proposals/kyto-keyboard.md:3: retired ID kyto/0.1/F00/T01; kyto uses only the E, M and H streams '
+            '(plans/kyto.md)'])
+
+    def test_retired_kyma_id_in_the_dependency_cell(self):
+        # The successor of a kyma task is a kyto task, written in the dependency cell: the ID is reported as retired,
+        # not as a cross-project prerequisite.
+        self.replace(KYTO_PLAN, '| kyto/0.1/E00/T01 | 键盘 | — |', '| kyto/0.1/E00/T01 | 键盘 | `kyma/0.1/F00/T01` |')
+        self.assertEqual(self.errors(), [
+            'plans/kyto-0.1.md:16: retired ID kyma/0.1/F00/T01; kyma IDs are void since kyma was merged into kyto '
+            '(ADR-0036); new IDs: progress/history/kyto/2026-11-10-reinstantiation.md'])
+
 
 class RepositoryStages(unittest.TestCase):
-    """The committed krepi, kalyx, kosmo, kyma and kyto stage plans and status pages satisfy the same rules."""
+    """The committed krepi, kalyx, kosmo and kyto stage plans and status pages satisfy the same rules."""
 
     def check(self, plan, validate, key):
         if not (ROOT / plan).exists():
@@ -1058,9 +1078,6 @@ class RepositoryStages(unittest.TestCase):
 
     def test_current_kosmo_stage_files_are_valid(self):
         self.check(KOSMO_PLAN, validate_kosmo_stages, 'kosmo_stage_tasks')
-
-    def test_current_kyma_stage_files_are_valid(self):
-        self.check(KYMA_PLAN, validate_kyma_stages, 'kyma_stage_tasks')
 
     def test_current_kyto_stage_files_are_valid(self):
         self.check(KYTO_PLAN, validate_kyto_stages, 'kyto_stage_tasks')

@@ -44,7 +44,7 @@ build 维护规范、提案及 krepi 阶段计划（归档的 M/V 计划已冻�
 
 ## 实现仓库文档与初始化要求
 
-以下规则适用于全部实现仓库：`krepi`、`kosmo`、`kalyx`、`kamp`、`krino`、`kyklo`、`kyma`、`kyto`、冻结的 `casxi-cas` 与 `casxi-system`，以及今后建立的 Python 等组件（产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)）。`casxi-build` 是协调仓库，继续使用现有中文规划、决策、里程碑和进度记录，不套用实现仓库的文档清理规则。
+以下规则适用于全部实现仓库：`krepi`、`kosmo`、`kalyx`、`kamp`、`krino`、`kyklo`、`kyto`、冻结的 `casxi-cas` 与 `casxi-system`、已归档的 `kyma`，以及今后建立的 Python 等组件（产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)）。`casxi-build` 是协调仓库，继续使用现有中文规划、决策、里程碑和进度记录，不套用实现仓库的文档清理规则。
 
 - **语言**：实现仓库的全部文档和注释采用英文，包括 README、`docs/`、`AGENTS.md`、`CONTRIBUTING.md`、代码注释、脚本注释和 docstring。提交信息沿用英文 Conventional Commits。产品本地化文本与测试输入是功能数据，不受文档语言规则限制。
 - **内容**：文档描述当前技术设计、架构、接口、数据模型、安全约束、支持范围、已知限制、构建使用方式和可复现测试方法。明确区分已实现能力与计划要求，保留理解实现所需的技术理由和取舍。
@@ -114,7 +114,7 @@ git config --local --get core.hooksPath
 
 ## 提交前检查
 
-1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改 krepi、kalyx、kosmo、kyma 或 kyto 阶段编号、状态或推进队列的校验逻辑时，另运行 `.venv/bin/python scripts/test_krepi_stages.py`。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。
+1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，脚本没有第三方依赖。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改 krepi、kalyx、kosmo 或 kyto 阶段编号、状态或推进队列的校验逻辑时，另运行 `.venv/bin/python scripts/test_krepi_stages.py`。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。
 2. 在本仓库运行 `git diff --check`；暂存后运行 `git diff --cached --check`。
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。

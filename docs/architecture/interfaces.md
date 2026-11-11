@@ -4,7 +4,7 @@
 
 ## 初始接口清单
 
-IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不维护运行进度。技术正文归各专题。各接口的落点：krepi 侧见 [krepi 目标全集](../../plans/krepi-target-scope.md) 中各条目的 IF 编号，kalyx 侧见 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的“与 krepi 的接口”与“决定与边界”中的 [IF-03 一条](../../plans/kalyx-target-scope.md#if-03-公式转换的分界)，kosmo 侧（ui）见 [kosmo 目标全集](../../plans/kosmo-target-scope.md) 的代码与接口表，kyma 侧（hardware）与 kyto 侧（mechanical）见 [kyma 目标全集](../../plans/kyma-target-scope.md) 与 [kyto 目标全集](../../plans/kyto-target-scope.md) 的覆盖核对；本表“最迟确定阶段”一列与各格中的 system/…、cas/… 编号是归档编号，只说明来源（[System 计划归档](../../plans/archive/system.md)、[System 状态归档](../../progress/archive/system.md)），IF-23 起的各行写现行的版本、任务与目标全集条目。参与项目一列沿用角色名：system 由 krepi、cas 由 kalyx、ui 由 kosmo 承担；ui 指 kosmo 的显示服务器、GUI 框架与桌面环境，Linux 桌面程序的兼容服务也属于 ui（[ADR-0033](../decisions/0033-kosmo-long-term-plan.md)）；hardware 由 kyma、mechanical 由 kyto 承担（[ADR-0031](../decisions/0031-kyma-kyto-hardware-line.md)）。一个接口由一方规定时，约定一格以“由 ui 规定”或“由 system 规定”开头。IF-13 已停用，编号保留不复用。
+IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不维护运行进度。技术正文归各专题。各接口的落点：krepi 侧见 [krepi 目标全集](../../plans/krepi-target-scope.md) 中各条目的 IF 编号，kalyx 侧见 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的“与 krepi 的接口”与“决定与边界”中的 [IF-03 一条](../../plans/kalyx-target-scope.md#if-03-公式转换的分界)，kosmo 侧（ui）见 [kosmo 目标全集](../../plans/kosmo-target-scope.md) 的代码与接口表，kyto 侧（hardware 与 mechanical）见 [kyto 目标全集](../../plans/kyto-target-scope.md) 的覆盖核对；本表“最迟确定阶段”一列与各格中的 system/…、cas/… 编号是归档编号，只说明来源（[System 计划归档](../../plans/archive/system.md)、[System 状态归档](../../progress/archive/system.md)），IF-23 起的各行写现行的版本、任务与目标全集条目。参与项目一列沿用角色名：system 由 krepi、cas 由 kalyx、ui 由 kosmo 承担；ui 指 kosmo 的显示服务器、GUI 框架与桌面环境，Linux 桌面程序的兼容服务也属于 ui（[ADR-0033](../decisions/0033-kosmo-long-term-plan.md)）；hardware 与 mechanical 都由 kyto 承担（[ADR-0031](../decisions/0031-kyma-kyto-hardware-line.md)，经 [ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md) 合并），两个角色名照旧分开：hardware 指电气设计与 HIL（实验台工具与实验台硬件），mechanical 指结构设计。一个接口由一方规定时，约定一格以“由 ui 规定”或“由 system 规定”开头。IF-13 已停用，编号保留不复用。
 
 | ID | 参与项目 | 需要明确的约定 | 最迟确定阶段 |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不�
 
 IF-13 停用后，原约定逐项的承接：语义命令中的命令与动作在 kosmo 的 GUI 框架内，落到 system 的是作业取消（IF-11）与文档的语义编辑（IF-12），紧急停止经 supervisor 的控制端点（[微内核架构](microkernel.md#保护域与职责)）；分屏区域与焦点是 IF-23 的视图、嵌入插槽与焦点代次；受限绘制目标是 IF-23 的协议对象，小组件脚本与其宿主之间的命令接口是 IF-26；结果与诊断经 IF-11、IF-12 交付；撤销命令在 kosmo，提交历史在 IF-12；剪贴板中介在 IF-23，受限模式下的限制在 IF-17；关闭回收由 IF-11 的应用生命周期与 IF-23 会话的关闭承担。IF-04、IF-05 保留 hardware、system、ui 三方对物理与语义性质的约定，设备服务的软件契约只写在 IF-24。变更原因、受影响的仓库与兼容策略见 [ADR-0033](../decisions/0033-kosmo-long-term-plan.md)；IF-23 在 kosmo 中版本化，IF-24 在 krepi 中版本化，两边各自提交接口与测试。
 
-IF-09 的详细尺寸源由 kyto（mechanical）管理；PCB 和电气实现源由 kyma（hardware）管理。双方在定版前按同一版本基准核对，标称尺寸与实测值分别记录。0.1 的标称输入来自 kyma 三份比较提案的配合项与 kyto 形态提案的尺寸表；纸模记录给出实测外廓，与标称值分列（ADR-0031）。
+IF-09 的详细尺寸源（mechanical）与 PCB 和电气实现源（hardware）同属 kyto，两类源文件仍分别记录；定版前在 kyto 的同一提交上核对，标称尺寸与实测值分别记录（ADR-0036）。0.1 的标称输入来自产品屏、键盘与电源三份比较提案的配合项与形态提案的尺寸表；纸模记录给出实测外廓，与标称值分列（ADR-0031）。
 
 IF-01 的计时契约必须按真实计数器频率换算单调时间，迟到合并和队列背压显式计数。固定 icount 用于可复现功能验证，不承诺真机实时性。CAS 算法检查点提供协作预算/取消，非协作计算由内核抢占和隔离保证受控停止；数学核心不依赖特定执行器。
 
@@ -64,11 +64,11 @@ IF-02/10/11/12/19/20/21 共同遵守 [CAS 与系统协同设计](cas-system-code
 | 显示栈的协议对象与分界细节 | 已定：显示协议由 kosmo 规定，基于 krepi 的 capability 与 IPC，附与 Wayland 的对照表；驱动与显示服务器的分界、停止键的两条路径与 `krepi/0.1/F01/T04` 的范围见 [计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)。未定：协议的对象模型与线格式（kosmo 0.1 的 v0 为暂定）；驱动的形态与渲染路径的硬件一侧；保留停止键的长按时长与紧急动作 | [显示栈提案](../proposals/kosmo-display-stack.md) 与 kosmo 的显示栈设计 ADR；`krepi/0.1/F01/T04` 的比较，其中发现硬件事实与分界不合（例如 HVS 的平面能力）时按 TS-08 登记、交负责人复核；长按时长与紧急动作在测量之前由负责人定 |
 | 视图数据契约与小组件脚本接口 | IF-25 的规定者由分界 ADR 定（ui 的立场：由数据的提供方规定，绘图、几何与证明各自成约）；IF-26 的规定者未定 | kalyx 0.7 实例化之前的内核与交互分界 ADR（kalyx、kosmo、kamp、kyklo）；krepi 0.5「采集、外设控制与小组件」实例化与小组件脚本语言的选型 |
 | Pi 5 完整可用 RAM 与预算 | 实物配置已确认，见项目页；完整 RAM/缓存与应用保留量仍需实测 | 真实固件内存图、分配/持续负载及跨核验收，不从标称容量推定可用容量；首批容量由 system/M09/T04 按 CAS 画像冻结，可配置容量由 system/M15/T01 交付 |
-| 屏幕、键盘与形态 | 未选型，未规定键数或尺寸；比较与选型在 `kyma/0.1/F00/T00`、`kyma/0.1/F00/T01`，形态在 `kyto/0.1/F00/T01`（ADR-0031） | 交互原型、纸模、引脚与刷新预算 |
-| 电池和电源电路 | 开发阶段稳定外部供电；电池未选型；比较与选型在 `kyma/0.1/F00/T02` | 实测功耗、目标续航、关机行为 |
+| 屏幕、键盘与形态 | 未选型，未规定键数或尺寸；比较与选型在 `kyto/0.1/E00/T00`、`kyto/0.1/E00/T01`，形态在 `kyto/0.1/M00/T01`（ADR-0031；ADR-0036 在 kyto 0.1 重新实例化） | 交互原型、纸模、引脚与刷新预算 |
+| 电池和电源电路 | 开发阶段稳定外部供电；电池未选型；比较与选型在 `kyto/0.1/E00/T02` | 实测功耗、目标续航、关机行为 |
 | 开机、取消和响应时间 | 未设数值承诺 | 原型测量后制定可验收目标 |
-| PCB/机械 CAD 工具 | 未选定；比较与选型在 `kyto/0.1/F00/T00`，对 kyma 与 kyto 都有约束 | 原生源可编辑、版本管理和制造导出需求 |
-| 远程托管与许可 | krepi、kosmo、kalyx 在 `casxi-lab` 公开，许可证 MIT；kamp、krino、kyklo 在 `casxi-lab` 先为私有，许可证 MIT，转公开须负责人授权；kyma、kyto 在 `casxi-lab` 先为私有，在 ADR-0031 合入之后建立，设计文件 CERN-OHL-P-2.0，脚本与工具 MIT，转公开须负责人授权；冻结的 casxi-cas 保持私有；各仓库见 [仓库地图](../governance/repositories.md) | 实际协作/发布需求 |
+| PCB/机械 CAD 工具 | 未选定；比较与选型在 `kyto/0.1/M00/T00`，约束 kyto 的电气与结构设计文件；HIL 软件用 Rust，不随它定（ADR-0036 决策 10） | 原生源可编辑、版本管理和制造导出需求 |
+| 远程托管与许可 | krepi、kosmo、kalyx 在 `casxi-lab` 公开，许可证 MIT；kamp、krino、kyklo 在 `casxi-lab` 先为私有，许可证 MIT，转公开须负责人授权；kyto 在 `casxi-lab` 先为私有，设计文件 CERN-OHL-P-2.0，脚本与工具 MIT，转公开已由负责人授权、按负责人的指示执行（ADR-0036 决策 12）；kyma 已并入 kyto 并归档（私有、只读）；私有实验室实例库 ktema 保持私有（见仓库地图）；冻结的 casxi-cas 保持私有；各仓库见 [仓库地图](../governance/repositories.md) | 实际协作/发布需求 |
 | syscall 数字/装载格式/调度量子 | 微内核机制已定；初期受限静态 ELF 的布局/数值先冻结；Linux 调用的识别与分派已由 [ADR-0034](../decisions/0034-krepi-process-posix-linux-baseline.md) 决策 3、6 写定（Linux 进程中登记区间外的 SVC 作为同步上调交给兼容运行时，区间内按原生规则分派，`svc #0` 进原生表），动态 ELF 契约另行维护 | system/M05、system/M11、system/M10/T02 契约与异常/隔离/兼容测试；Linux ABI 的落点为 ADR-0034 与 krepi 0.5「Linux 兼容」 |
 | 持久文件后端 | 已由 [ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md) 决策 2、3 选定：文件服务持命名空间，持久后端各成一 EL0 域（块层的只读映像服务，每个可写卷一个文件系统服务），可写卷用 krepi 的写时复制格式（双超级块），FAT32 只留在原型路径、主机交换与固件读取的启动分区；0.1 只有文件与块服务，持久命名空间按原型的两槽快照经块服务提交；格式的字段、上限与断电点清单待定 | 真实 flush、满盘/损坏、原子可见及掉电恢复；格式的字段与实现由 krepi 0.3「存储栈」承担（原 system/M18/T00） |
 | DMA 隔离与设备复位域 | 逐 BCM2712/RP1 路径核验，未验证硬件限制时驱动仍属可信基 | 实际板图/设备/IOMMU/缓存与在途撤销证据；机制由 system/M16/T00 交付 |

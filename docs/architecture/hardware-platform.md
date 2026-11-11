@@ -1,6 +1,6 @@
 # Raspberry Pi 5 平台契约
 
-板型决策见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md)，当前实物配置和已验证范围只在 [System 项目](../../progress/archive/system.md) 维护。本文定义约束，板级工作原由 [System 计划](../../plans/archive/system.md) 分项验收，现由 krepi 的阶段计划承担，外围电气与结构由 kyma、kyto 承担（[仓库地图](../governance/repositories.md#仓库)）。开发夹具的 [无卡网络启动](pi5-network-boot.md) 与 [LCUS-1 电源控制](pi5-relay-control.md) 分别规定镜像发布、维护恢复和冷启动操作。
+板型决策见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md)，当前实物配置和已验证范围只在 [System 项目](../../progress/archive/system.md) 维护。本文定义约束，板级工作原由 [System 计划](../../plans/archive/system.md) 分项验收，现由 krepi 的阶段计划承担，外围电气设计、结构设计与 HIL（实验台工具与实验台硬件）由 kyto 承担（[仓库地图](../governance/repositories.md#仓库)，[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md)）。开发夹具的 [无卡网络启动](pi5-network-boot.md) 与 [LCUS-1 电源控制](pi5-relay-control.md) 分别规定镜像发布、维护恢复和冷启动操作。
 
 ## 启动、地址与设备契约
 
