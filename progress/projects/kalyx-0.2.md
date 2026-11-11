@@ -30,7 +30,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.2/F00/T00 | IN PROGRESS | NOT RUN | D1 已勾选（[批 1](../history/kalyx/2026-11-10-f00-t00-batch1.md)）；D2–D4 已勾选（[批 2](../history/kalyx/2026-11-10-f00-t00-batch2.md)，PR #25）；批 3 → D5、D6；见 [开工记录](../history/kalyx/2026-11-08-f00-t00-start.md) |
 | kalyx/0.2/F00/T01 | PLANNED | NOT RUN | 队列第 4 位；决策任务；命令入口契约草案在负责人批准之前发 krepi 会话会签（D4） |
-| kalyx/0.2/F00/T02 | COMPLETE | PASS | D1–D5 勾选；[ADR-0037](../../docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md)（build #311）、kalyx #27（main `0e54a1b`），CI 42975714105；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t02-start.md)、[批 1](../history/kalyx/2026-11-10-f00-t02-batch1.md)、[结案](../history/kalyx/2026-11-10-f00-t02-close.md) |
+| kalyx/0.2/F00/T02 | COMPLETE | PASS | D1–D5 勾选；[ADR-0037](../../docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md)、kalyx #27（main `0e54a1b`）；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t02-start.md)、[结案](../history/kalyx/2026-11-10-f00-t02-close.md) |
 | kalyx/0.2/F00/T03 | PLANNED | NOT RUN | 队列第 12 位；命令入口契约的修订由负责人批准（D5） |
 | kalyx/0.2/F01/T00 | PLANNED | NOT RUN | 队列第 6 位；处置 0.1 的 [CD-02](kalyx-0.1.md#发现登记) |
 | kalyx/0.2/F01/T01 | PLANNED | NOT RUN | 队列第 9 位 |
