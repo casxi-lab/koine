@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.2/F00 | IN PROGRESS | NOT RUN | 基座：全量向量、两项决策与输出规则；4 个任务；T00、T02 COMPLETE |
+| kalyx/0.2/F00 | IN PROGRESS | NOT RUN | 基座：全量向量、两项决策与输出规则；4 个任务；T00、T01、T02 COMPLETE |
 | kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00 COMPLETE |
 | kalyx/0.2/F02 | PLANNED | NOT RUN | 函数表达式；6 个任务 |
 | kalyx/0.2/F03 | PLANNED | NOT RUN | 系数域：整数、素域与多项式环；7 个任务 |
@@ -29,7 +29,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kalyx/0.2/F00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #22、#25、#28（main `2e3b859`），CI 42977286607；PR 用 3/4；切片已启用 2、待启用 13；[开工](../history/kalyx/2026-11-08-f00-t00-start.md)、[结案](../history/kalyx/2026-11-10-f00-t00-close.md) |
-| kalyx/0.2/F00/T01 | IN PROGRESS | NOT RUN | D1–D4 已勾选（[批 1](../history/kalyx/2026-11-11-f00-t01-batch1.md)，[ADR-0038](../../docs/decisions/0038-kalyx-grammar-requests-and-output-lines.md)，krepi 会签成立，负责人批准）；批 2 → D5 的 kalyx 文档；见 [开工记录](../history/kalyx/2026-11-10-f00-t01-start.md) |
+| kalyx/0.2/F00/T01 | COMPLETE | PASS | D1–D5 勾选；[ADR-0038](../../docs/decisions/0038-kalyx-grammar-requests-and-output-lines.md)（krepi 会签成立）、kalyx #30（main `0cd7971`）；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t01-start.md)、[批 1](../history/kalyx/2026-11-11-f00-t01-batch1.md)、[结案](../history/kalyx/2026-11-11-f00-t01-close.md) |
 | kalyx/0.2/F00/T02 | COMPLETE | PASS | D1–D5 勾选；[ADR-0037](../../docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md)、kalyx #27（main `0e54a1b`）；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t02-start.md)、[结案](../history/kalyx/2026-11-10-f00-t02-close.md) |
 | kalyx/0.2/F00/T03 | PLANNED | NOT RUN | 队列第 12 位；命令入口契约的修订由负责人批准（D5） |
 | kalyx/0.2/F01/T00 | COMPLETE | PASS | D1–D4 勾选；kalyx #29（main `fcda051`），CI 42993859154；PR 用 1/1；[开工](../history/kalyx/2026-11-10-f01-t00-start.md)、[结案](../history/kalyx/2026-11-11-f01-t00-close.md) |
@@ -77,17 +77,17 @@
 | --- | --- | --- |
 | `v0.2.0` | 未打 | — |
 
-krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00` 与 `kalyx/0.2/F00/T02`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 75 位）与 `krepi/0.1/F06/T00`（第 79 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 80 位。
+krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 75 位）与 `krepi/0.1/F06/T00`（第 79 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 80 位。
 
 ## 下一步
 
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务）；其余各项开工前先写开工记录。
 
-1. `kalyx/0.2/F00/T01`（活动，已开工）：ADR-0038 已合并；批 2 → D5，把 ADR 定下的规则写进 kalyx `docs/architecture.md`；预算 M，≤2 PR，用 1 个。
-2. `kalyx/0.2/F03/T00`（活动，未开工）：整数核与整数算术（含 CD-03）；预算 M，≤3 PR，用 0 个。
-3. `kalyx/0.2/F03/T01`（活动，未开工）：系数域性质测试工具；预算 M，≤2 PR，用 0 个。
-4. `kalyx/0.2/F01/T01`（第 9 位，可执行，不在活动位）：函数注册表的记录模式与 11 条记录（一次定下全部槽）；预算 M，≤3 PR，用 0 个。
-5. `kalyx/0.2/F01/T02`（第 10 位，可执行，不在活动位）：共享结果类型（一）：`Evidence`、`Truth` 与统一约定；预算 S，1 PR，用 0 个。
+1. `kalyx/0.2/F03/T00`（活动，未开工）：整数核与整数算术（含 CD-03）；预算 M，≤3 PR，用 0 个。
+2. `kalyx/0.2/F03/T01`（活动，未开工）：系数域性质测试工具；预算 M，≤2 PR，用 0 个。
+3. `kalyx/0.2/F01/T01`（活动，未开工）：函数注册表的记录模式与 11 条记录（一次定下全部槽）；预算 M，≤3 PR，用 0 个。
+4. `kalyx/0.2/F01/T02`（第 10 位，可执行，不在活动位）：共享结果类型（一）：`Evidence`、`Truth` 与统一约定；预算 S，1 PR，用 0 个。
+5. `kalyx/0.2/F00/T03`（第 12 位，`kalyx/0.2/F00/T01` 关闭后可执行，不在活动位）：P0 输出规则与公共部件，按 ADR-0038 与会签稿修订命令入口契约；预算 M，≤3 PR，评审按级 2，用 0 个。
 
 ## 待负责人决定
 
