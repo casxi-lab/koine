@@ -109,7 +109,7 @@
   - TS-11 中"Pi 5 特有问题转到 M04、M16 或 M17 的任务"，改为登记发现；TS-11 中的形式化宿主（Darwin/arm64 宿主、`work/formal-installations/` 下的封存安装与 `artifacts/` 下的本地收据）读作托管 arm64 runner 加封存运行镜像（`krepi/0.1/V00/T00`），计费的更大 runner 属于付费 CI；
   - TS-13：入口提案就是契约行，或没有 V 任务的组件在自身行内的契约判据；krepi 不设"交叉门表"，也不设"正式功能准入"标记，F 任务、精化 V 任务与声明（`krepi/0.1/V00/T04`）分别关闭；"登记 M 侧任务"读作缺陷与重设计通道 (a)、(c)，超出预留行上限时按触发检查第 10 行新建 S 级行；V 任务的证明 PR 不改 Rust 源码，不改变行为的改写按通道 (b) 单独提交；
   - 迁移对照指 [krepi 旧编号对照](krepi-id-migration.md)。
-  - [以证明约束功能开发](../docs/governance/proof-development.md) 的条文与 [触发检查](../docs/governance/proof-development.md#触发检查) 中点名的 system 任务：新建的 S 级重验或再资格任务行建在当前阶段的 V 里程碑；操作号登记的检查指 `krepi/0.1/F04/T00` D2 的清单一致性检查；`unsafe` 站点与未证生产函数的登记缺失由 `krepi/0.1/V00/T09` D1 的覆盖棘轮（`verification/open.json`）拒绝，`system/V04/T05` 的义务字段读作 `open.json` 的条目字段，拒绝未登记 `unsafe` 站点的独立检查在目标全集 0.2「证明：启动、板级汇编与 unsafe 站点」交付，交付前由 PR 审查核对；门状态文件读作 `krepi/0.1/V00/T05` D3 的豁免记录加 `krepi/0.1/V00/T08` 的常设重验；并发契约指 `krepi/0.1/F01/T06` 的 SMP 设计规则；Pi 5 固件升级后的复验按护栏 7 以 `krepi/0.1/F00/T04` 的版本登记表为准，新任务行建在当前阶段的 F 里程碑。触发检查第 8–11 行由 0.1 计划变更新增，直接写 krepi 任务。
+  - [以证明约束功能开发](../docs/governance/proof-development.md) 的条文与 [触发检查](../docs/governance/proof-development.md#触发检查) 中点名的 system 任务：新建的 S 级重验或再资格任务行建在当前阶段的 V 里程碑；操作号登记的检查指 `krepi/0.1/F04/T00` D2 的清单一致性检查；`unsafe` 站点与未证生产函数的登记缺失由 `krepi/0.1/V00/T09` D1 的覆盖棘轮（`verification/open.json`）拒绝，`system/V04/T05` 的义务字段读作 `open.json` 的条目字段，拒绝未登记 `unsafe` 站点的独立检查在目标全集 0.2「证明：启动、板级汇编与 unsafe 站点」交付，交付前由 PR 审查核对；门状态文件读作 `krepi/0.1/V00/T05` D3 的豁免记录加 `krepi/0.1/V00/T08` 的常设重验；并发契约指 `krepi/0.1/F01/T06` 的 SMP 设计规则；Pi 5 固件升级后的复验按护栏 7 以 `krepi/0.1/F00/T04` 的版本登记表为准，新任务行建在当前阶段的 F 里程碑。触发检查第 8–12 行直接写 krepi 任务（第 12 行由拆分 `krepi/0.1/F00/T04` 的计划变更新增，其余由 0.1 计划变更新增）。
 
 ### 护栏
 
