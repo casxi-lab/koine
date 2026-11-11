@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kalyx/0.2/F00 | IN PROGRESS | NOT RUN | 基座：全量向量、两项决策与输出规则；4 个任务；T00、T02 COMPLETE |
-| kalyx/0.2/F01 | PLANNED | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务 |
+| kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00 已开工 |
 | kalyx/0.2/F02 | PLANNED | NOT RUN | 函数表达式；6 个任务 |
 | kalyx/0.2/F03 | PLANNED | NOT RUN | 系数域：整数、素域与多项式环；7 个任务 |
 | kalyx/0.2/F04 | PLANNED | NOT RUN | 有理数域上的精确代数；3 个任务 |
@@ -19,7 +19,7 @@
 | kalyx/0.2/F06 | PLANNED | NOT RUN | 实根与代数数；4 个任务 |
 | kalyx/0.2/F07 | PLANNED | NOT RUN | 不等式；1 个任务 |
 | kalyx/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾：差异接受、冻结清单与版本号；1 个任务 |
-| kalyx/0.2/V00 | IN PROGRESS | NOT RUN | 证明工程：照抄的门、校准与 A3 结论；3 个任务；T00 COMPLETE |
+| kalyx/0.2/V00 | IN PROGRESS | NOT RUN | 证明工程：照抄的门、校准与 A3 结论；3 个任务；T00 COMPLETE，T01 已开工 |
 | kalyx/0.2/V01 | PLANNED | NOT RUN | 项核心规范形的规格；1 个任务 |
 | kalyx/0.2/V02 | PLANNED | NOT RUN | 系数域与单变量多项式的规格；2 个任务 |
 | kalyx/0.2/V03 | PLANNED | NOT RUN | 多元多项式与单项式序的规格；1 个任务 |
@@ -29,10 +29,10 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kalyx/0.2/F00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #22、#25、#28（main `2e3b859`），CI 42977286607；PR 用 3/4；切片已启用 2、待启用 13；[开工](../history/kalyx/2026-11-08-f00-t00-start.md)、[结案](../history/kalyx/2026-11-10-f00-t00-close.md) |
-| kalyx/0.2/F00/T01 | PLANNED | NOT RUN | 队列第 4 位；决策任务；命令入口契约草案在负责人批准之前发 krepi 会话会签（D4） |
+| kalyx/0.2/F00/T01 | IN PROGRESS | NOT RUN | 已开工，D1–D5 均未勾选；批 1 → D1–D4：ADR 草案、krepi 会签与负责人决定；见 [开工记录](../history/kalyx/2026-11-10-f00-t01-start.md) |
 | kalyx/0.2/F00/T02 | COMPLETE | PASS | D1–D5 勾选；[ADR-0037](../../docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md)、kalyx #27（main `0e54a1b`）；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t02-start.md)、[结案](../history/kalyx/2026-11-10-f00-t02-close.md) |
 | kalyx/0.2/F00/T03 | PLANNED | NOT RUN | 队列第 12 位；命令入口契约的修订由负责人批准（D5） |
-| kalyx/0.2/F01/T00 | PLANNED | NOT RUN | 队列第 6 位；处置 0.1 的 [CD-02](kalyx-0.1.md#发现登记) |
+| kalyx/0.2/F01/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D4 均未勾选；批 1 → D1–D3，合并后 D4；见 [开工记录](../history/kalyx/2026-11-10-f01-t00-start.md) |
 | kalyx/0.2/F01/T01 | PLANNED | NOT RUN | 队列第 9 位 |
 | kalyx/0.2/F01/T02 | PLANNED | NOT RUN | 队列第 10 位 |
 | kalyx/0.2/F01/T03 | PLANNED | NOT RUN | 队列第 19 位；含 0.1 的 [CD-01](kalyx-0.1.md#发现登记)（D4） |
@@ -62,7 +62,7 @@
 | kalyx/0.2/F07/T00 | PLANNED | NOT RUN | 队列第 38 位 |
 | kalyx/0.2/F08/T00 | PLANNED | NOT RUN | 队列第 40 位；关闭后核对阶段门、打 `v0.2.0` |
 | kalyx/0.2/V00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #23、#24、#26（main `a9e8382`），形式化收口运行 42959307789 `VERIFIED`；PR 用 3/6，完整门 1/2；[开工](../history/kalyx/2026-11-08-v00-t00-start.md)、[结案](../history/kalyx/2026-11-10-v00-t00-close.md) |
-| kalyx/0.2/V00/T01 | PLANNED | NOT RUN | 队列第 5 位；本机核对，完整门上限 0 |
+| kalyx/0.2/V00/T01 | IN PROGRESS | NOT RUN | 已开工，D1–D4 均未勾选；批 1 → D1–D4（本机核对，完整门 0）；见 [开工记录](../history/kalyx/2026-11-10-v00-t01-start.md) |
 | kalyx/0.2/V00/T02 | PLANNED | NOT RUN | 队列第 39 位 |
 | kalyx/0.2/V01/T00 | PLANNED | NOT RUN | 队列第 14 位；A2 规格行，按共用判据 SP |
 | kalyx/0.2/V02/T00 | PLANNED | NOT RUN | 队列第 13 位；A2 规格行，按共用判据 SP |
@@ -81,11 +81,11 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 ## 下一步
 
-按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`（TS-17 中负责人另行指定的例外，后者已 COMPLETE），2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`；其余各项开工前先写开工记录。
+按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务）；其余各项开工前先写开工记录。
 
-1. `kalyx/0.2/F00/T01`（活动，未开工）：决策任务，文法扩展、请求形状与输出行；命令入口契约草案在负责人批准之前发 krepi 会话会签（D4）；预算 M，≤2 PR，用 0 个。
-2. `kalyx/0.2/V00/T01`（活动，未开工）：冻结树 Spec 的校准编译与项核心试提取，只做本机核对；预算 S，1 PR，用 0 个；完整门上限 0。
-3. `kalyx/0.2/F01/T00`（活动，未开工）：CD-02，相等的大有理数比较不报 ResourceLimit；预算 S，1 PR，用 0 个。
+1. `kalyx/0.2/F00/T01`（活动，已开工）：批 1 → D1–D4，即附候选表的 ADR 草案，命令入口契约草案先发 krepi 会话会签，再交负责人决定；预算 M，≤2 PR，用 0 个。
+2. `kalyx/0.2/V00/T01`（活动，已开工）：批 1 → D1–D4，冻结树 Spec 的校准编译与项核心试提取，只做本机核对；预算 S，1 PR，用 0 个；完整门上限 0。
+3. `kalyx/0.2/F01/T00`（活动，已开工）：批 1 → D1–D3，`Rational::compare` 的修正；预算 S，1 PR，用 0 个。
 4. `kalyx/0.2/F03/T00`（第 7 位，可执行，不在活动位）：整数核与整数算术（含 CD-03）；预算 M，≤3 PR，用 0 个。
 5. `kalyx/0.2/F03/T01`（第 8 位，可执行，不在活动位）：系数域性质测试工具；预算 M，≤2 PR，用 0 个。
 
