@@ -38,7 +38,7 @@
 | krepi/0.1/F00/T01 | COMPLETE | PASS | D1–D6 均已勾选；三仓 PR #2 已合并，main：krepi `786f3f4`、kosmo `d69db12`、kalyx `4bdc6db`；含 2026-11-04 计划变更；见 [关闭记录](../history/krepi/2026-11-04-f00-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t01-start.md) |
 | krepi/0.1/F00/T02 | COMPLETE | PASS | D1–D6 均已勾选；krepi #6 `80b53df`、kosmo #3 `e603a8b`、kalyx #3 `28b6f50`；三仓规则集已建，探测 PR 被拒；见 [关闭记录](../history/krepi/2026-11-05-f00-t02-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t02-start.md) |
 | krepi/0.1/F00/T03 | COMPLETE | PASS | D1–D6 均已勾选；krepi #8 `02d9ef4`、#9 `30ef0be`、#11 `93473d1`；QEMU 运行器在 CI 的 QEMU 8.2.2 上通过；见 [关闭记录](../history/krepi/2026-11-06-f00-t03-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t03-start.md) |
-| krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 23 位；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立，建库与 D4 所需测量硬件的采购已由负责人 2026-11-08 授权（[计划变更](../../plans/krepi-id-migration.md#01-计划变更2026-11-08)）；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
+| krepi/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 23 位；ADR-0036 与拆分本任务的计划变更合入之前不开工（OD-K26）；需要 Pi 5、继电器与 TFTP 主机（TS-11）；私有库 `casxi-lab/krepi-hil` 在开工时建立，建库与 D4 所需测量硬件的采购已由负责人 2026-11-08 授权（[计划变更](../../plans/krepi-id-migration.md#01-计划变更2026-11-08)）；夜间 HIL 的固定维护人是负责人，夜间变红时登记发现，在下一个工作会话内分派 |
 | krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 26 位 |
 | krepi/0.1/F00/T06 | COMPLETE | PASS | D1–D6 均已勾选；krepi #21 `e88909c`、#23 `558a730`、#26 `cbcb10e`、#30 `3d3c62c`；见 [关闭记录](../history/krepi/2026-11-09-f00-t06-close.md)、[批 3 记录](../history/krepi/2026-11-09-f00-t06-batch3.md)、[开工记录](../history/krepi/2026-11-08-f00-t06-start.md) |
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t07-start.md) |
@@ -151,6 +151,7 @@
 | OD-K05 | Linear：恢复同步，还是在跟踪约定里明确停用 | — | 不向 Linear 写入 krepi 编号，状态只以本页为准 |
 | OD-K08 | EL1 调用图与栈上界工具的选型与固定方式；最迟在 `krepi/0.1/F04/T04`（队列第 74 位）开工之前决定 | `krepi/0.1/F04/T09` | `krepi/0.1/F04/T09` 先做 D4、D5（QEMU 与 Pi 5 的应急栈探针），在 D1 停止，D2、D3 不开工；栈最坏界仍为 0.2「证明门的预算、复用与进展登记」的 OPEN |
 | OD-K11 | 拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库。触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)：交付目标全集 0.4「平台 ABI/SDK v1 稳定契约」；第三方移植准备入库；用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB；出现外部的 SDK 消费者或独立的贡献者。第 5 条“OD-C01 决定拆出共享形式化工具仓”不再触发（OD-C01 取照抄，[ADR-0028](../../docs/decisions/0028-kalyx-0.2-instantiation.md)） | — | 保持单仓（ADR-0019）：内核工作区、`verification/` 与用户态工作区三块，两个工作区各有 `Cargo.lock`，依赖方向由 `cargo xtask check` 检查；任一触发条件成立时登记发现，在最近的阶段边界复核，结论写成新的 ADR；内核与它的规格、证明不拆 |
+| OD-K26 | [ADR-0036](../../docs/decisions/0036-kyma-into-kyto-and-hil.md)（HIL 归入 kyto）的合并，以及随之拆分 `krepi/0.1/F00/T04` 的 krepi 计划变更（工具部分移到 kyto「HIL 首版」，本任务保留版本登记表、回归清单、实例配置、自检与夜间运行；收据库改为 ktema） | `krepi/0.1/F00/T04` | 负责人 2026-11-10 决定：ADR-0036 与该计划变更都合入之前，本任务不开工，不按现行任务行在 krepi 中交付 HIL 命令（ADR-0036 决策 7） |
 
 ## 发现登记
 
