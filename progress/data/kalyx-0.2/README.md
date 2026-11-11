@@ -15,6 +15,7 @@
 | `differences.tsv` | 差异清单 | `file`、`id`、`task`、`category`、`expected`、`observed`、`finding`、`acceptance` | 表头由 `kalyx/0.2/F00/T00` D3 写定；各能力任务按共用判据 CS 加行；`kalyx/0.2/F08/T00` D1 汇总并填 `acceptance` |
 | [v00-t00-copy-list.tsv](v00-t00-copy-list.tsv) | 照抄清单：照抄基线的每个文件，以及 `formal.yml` 中不搬的段 | `path`、`category`、`blob`、`lines`、`level`、`reason`、`kalyx_path` | `kalyx/0.2/V00/T00` 的开工记录冻结（D1），此后只减不增 |
 | [v00-t00-rewrites.tsv](v00-t00-rewrites.tsv) | 改写清单：照抄时的每处改写与合并 | `id`、`file`、`location`、`change`、`criterion`、`level` | `kalyx/0.2/V00/T00` 的开工记录冻结（D1），清单之外的改动按 TS-07 停止 |
+| [f00-t02-prototype-inputs.tsv](f00-t02-prototype-inputs.tsv) | `kalyx/0.2/F00/T02` D4 原型的输入清单 | `id`、`class`、`input`、`question` | `kalyx/0.2/F00/T02` 的开工记录冻结（D4 的分母），此后只减不增 |
 
 - `fixture-destinations.tsv` 的 `group`：`0.2` 写取用它的 0.2 任务，`0.1` 写 0.1 已随精确数搬运，`target` 写目标全集的版本与代码。`rows` 是冻结树上的数据行数，不计 `#` 开头的行，也不计不以 `#` 开头的表头行（只有 `functions.tsv` 有）；`sha256` 是 `git show f2d2fba:<路径>` 输出的 SHA-256；`reader` 是冻结树的 `src`、`tests`、`benches`、`xtask` 中写出路径 `fixtures/<文件名>` 的文件（`git grep -l -F`），没有的写 `-`（基准测试经命令行参数读取的不在其中）。
 - `annotations.tsv` 中 `session` 为 `yes` 的行依赖会话，不进 0.2 切片（共用判据 CS）。
