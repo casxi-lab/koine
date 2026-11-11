@@ -1,0 +1,37 @@
+id	criterion	group	bound	check	oracle	cases	source	test
+R1	D2	环公理	环层	a + 0 = a、0 + a = a、a·1 = a、1·a = a、a·0 = 0、0 ≠ 1	两侧的存储表示相等	定值 10 个与生成 64 个值，逐个	冻结 elements.rs:22–123 的环部分	rationals_satisfy_the_ring_axioms
+R2	D2	环公理	环层	a + (−a) = 0、a − a = 0、−(−a) = a	两侧的存储表示相等	定值 10 个与生成 64 个值，逐个	冻结 elements.rs:22–123 的环部分	rationals_satisfy_the_ring_axioms
+R3	D2	环公理	环层	a + b = b + a、a·b = b·a	两侧的存储表示相等	三元组 2,000 个	冻结 elements.rs:22–123 的环部分	rationals_satisfy_the_ring_axioms
+R4	D2	环公理	环层	(a + b) + c = a + (b + c)、(a·b)·c = a·(b·c)	两侧的存储表示相等	三元组 2,000 个	冻结 elements.rs:22–123 的环部分	rationals_satisfy_the_ring_axioms
+R5	D2	环公理	环层	a·(b + c) = a·b + a·c、a − b = a + (−b)	两侧的存储表示相等	三元组 2,000 个	冻结 elements.rs:22–123 的环部分	rationals_satisfy_the_ring_axioms
+R6	D2	环公理	环层	整数像、和、差、取负、积与模型一致	i128 最简分数模型，gcd 由测试自写	小值：定值 5 个与生成 40 个（分子分母的绝对值不超过 2^24），对 2,025 个，整数像 9 个	冻结 elements.rs:125–220 的环部分	rationals_agree_with_the_small_model
+R7	D2、D3	环公理	环层	0.1 结合族：(a + b) + c、a + (b + c)、(ab)c、a(bc) 与模型一致；大操作数两种结合相等且存储表示相同	0.1 的 i128 分数模型；大操作数只用恒等式	种子 0x0A55_0C1A，1,000 例与大操作数 50 例；样本值同 0.1，元素与大操作数由适配器构造（不经 divide）	kalyx tests/coefficient.rs:347–388、:588–591 @ 0cd7971	rationals_are_associative
+R8	D2、D3	环公理	环层	0.1 交换族：a + b、b + a、ab、ba、a − b 与模型一致；大操作数存储表示相同	同 R7	种子 0xC033_07A7，1,000 例与大操作数 50 例；样本值同 0.1，元素与大操作数由适配器构造（不经 divide）	kalyx tests/coefficient.rs:391–421、:593–596 @ 0cd7971	rationals_are_commutative
+R9	D2、D3	环公理	环层	0.1 分配族：a(b + c) = ab + ac、(a − b)c = ac − bc	同 R7	种子 0xD157_7B07，1,000 例与大操作数 50 例；样本值同 0.1，元素与大操作数由适配器构造（不经 divide）	kalyx tests/coefficient.rs:424–466、:598–601 @ 0cd7971	rationals_are_distributive
+F1	D2	域公理	域层	a 非零时 a·a⁻¹ = 1、(a⁻¹)⁻¹ = a、a / a = 1、1 / a = a⁻¹	两侧的存储表示相等	定值 10 个与生成 64 个值，逐个	冻结 elements.rs:22–123 的域部分	rationals_satisfy_the_field_axioms
+F2	D2	域公理	域层	b 非零时 (a / b)·b = a、a / b = a·b⁻¹	两侧的存储表示相等	三元组 2,000 个	冻结 elements.rs:22–123 的域部分	rationals_satisfy_the_field_axioms
+F3	D2	域公理	域层	商、逆与模型一致	同 R6	小值：定值 5 个与生成 40 个（分子分母的绝对值不超过 2^24），对 2,025 个，整数像 9 个	冻结 elements.rs:125–220 的域部分	rationals_agree_with_the_small_model
+F4	D2、D3	域公理	域层	0.1 逆元族：−a、a + (−a) = 0、−(−a)、判零、1 / a、a·(1 / a) = 1 与模型一致；零的逆与除以零得 Fault(DivisionByZero) 且 work_used 不变；a / b 与 a·b⁻¹ 存储表示相同；样本含零	同 R7	种子 0x1A7E_25E5，1,000 例与大操作数 50 例	kalyx tests/coefficient.rs:471–529、:603–606 @ 0cd7971	rationals_have_inverses_and_zero_has_none
+Z1	D2	判零	环层	判零得 Zero 当且仅当存储形式为零，与模型一致；Undecided 为 Infallible 的环从不得 Undecided	存储表示；R6 的模型	R1 与 R6 的值	冻结 field_properties.rs:579–596，冻结 elements.rs:157–166	rationals_satisfy_the_ring_axioms、rationals_agree_with_the_small_model
+N1	D2	规范形	环层	各检查中每个运算结果都是规范形；有理数：分母为正，分子分母的 Integer::bits() 都不超过 126 时另判互素，更长的只判分母为正	适配器的规范判定：十进制文本转为 i128，以测试自带的 gcd 判互素；更长的值不另判：Rational 没有不检查的构造器（kalyx src/number.rs:124–130），其约分由 N3 与 R7–R9 大操作数的存储表示恒等式间接核对	随各检查	冻结 field_properties.rs:449–458、:501–529	（随各检查）
+N2	D2	规范形	环层	结果池中存储表示相等当且仅当模型值相等	同 R6	池 160 个	冻结 elements.rs:222–246	rationals_agree_with_the_small_model
+N3	D2、D3	规范形	域层	0.1 规范形唯一族：(nk)/(dk)、n·d⁻¹、−((−nk)/(dk))、(x + w) − w 与模型一致，存储表示与显示相同；大操作数 (ab)/b 与 a 相同	同 R7	种子 0xCA10_0CA1，1,000 例与大操作数 50 例	kalyx tests/coefficient.rs:534–583、:608–611 @ 0cd7971	rationals_have_unique_canonical_forms
+E1	D2	错误	域层	inverse(0) 与 a / 0 得 Fault(DivisionByZero)，work_used 不变；max_integer_bits 为 1 时仍得此种类	numbers 契约写定的种类与次序	定值 10 个与生成 64 个值，逐个	冻结 elements.rs:519–549 的元素部分	rationals_satisfy_the_field_axioms
+P1	D2	多项式	PolynomialRing<K>	每个结果规范：次数严格递增、系数判为非零、degree() 为末项次数、is_zero() 恰在无项时成立；只有零多项式没有次数	读 degrees() 与 coefficients()，系数经判零	多项式 41 个（含零多项式，次数不超过 8）	冻结 univariate.rs:306–548	rational_polynomials_satisfy_the_polynomial_laws
+P2	D2	多项式	PolynomialRing<K>	p − p = 0、a + b = b + a、(a + b) − b = a	degrees() 相等，系数经系数环的 subtract 与 zero_test 逐个比较（kalyx polynomials 契约测试义务 7）	对 600 个	冻结 univariate.rs:306–548	rational_polynomials_satisfy_the_polynomial_laws
+P3	D2	多项式	PolynomialRing<K>	a·b = b·a、(a·b)·c = a·(b·c)、a·(b + c) = a·b + a·c	degrees() 相等，系数经系数环的 subtract 与 zero_test 逐个比较（kalyx polynomials 契约测试义务 7）	对 600 个、三元组 120 个	冻结 univariate.rs:306–548	rational_polynomials_satisfy_the_polynomial_laws
+P4	D2	多项式	PolynomialRing<K>	p^0 至 p^4 等于重复乘积	degrees() 相等，系数经系数环的 subtract 与 zero_test 逐个比较（kalyx polynomials 契约测试义务 7）	多项式 41 个（含零多项式，次数不超过 8）	冻结 univariate.rs:306–548	rational_polynomials_satisfy_the_polynomial_laws
+P5	D2	多项式	PolynomialRing<K>	常数的导数为零；非常数时导数次数小于原次数；(a·b)′ = a′·b + a·b′	degrees() 相等，系数经系数环的 subtract 与 zero_test 逐个比较（kalyx polynomials 契约测试义务 7）	多项式 41 个（含零多项式，次数不超过 8）、对 600 个	冻结 univariate.rs:306–548	rational_polynomials_satisfy_the_polynomial_laws
+P6	D2	多项式	PolynomialRing<K>	和、差、积、导数与逐系数模型一致	系数表的 i128 模型（系数的二进幂分母不超过 2^20）	对 600 个	冻结 univariate.rs:132–304	rational_polynomials_agree_with_the_coefficient_model
+P7	D2	多项式	PolynomialRing<K>	结果池中存储表示相等当且仅当系数值相等	同 P6	随 P6	冻结 univariate.rs:132–304	rational_polynomials_agree_with_the_coefficient_model
+M1	D2	映射	模型到父结构	Z → Q（from_integer，源为 i128 整数模型）保 0、1、和、差、取负、积；i128 值的 Integer 经 Rational::parse_decimal（绝对值的十进制文本）、负值再 negate、取 numerator() 得到（0cd7971 的 Integer 只有 From<i64>、From<u64>）	目标的存储表示相等	INTEGERS 的 9 个值及其 81 对	冻结 elements.rs:248–289	integers_map_into_the_rationals
+M2	D2	映射	模型到父结构	Z → Q 的四条平行路径一致：from_integer(Integer::from(n))、Rational::from(Integer)、Rational::new(n, 1)、Rational::parse_decimal（绝对值的十进制文本，负值再 negate；只这条多经 negate）	目标的存储表示相等	9 个值，每值 4 条路径	冻结 elements.rs:386–413	integers_map_into_the_rationals
+K1	D2	特征	环层	特征 0：非零整数 n 的像判为非零，且与模型一致	同 R6	INTEGERS 中 8 个非零值	新增：任务行 D2 的“特征”在 Q 上以特征 0 落实（冻结 characteristic 只适用于素域，elements.rs:432）	rationals_have_characteristic_zero
+W1	D2	计费	运行	测量运行（max_work 为 MEASURE_WORK，不得耗尽）得结果与工作量 w；budgets(w) 的每个预算 b：work_used ≤ b；b ≥ w 时结果与工作量同测量；b < w 时得 ResourceLimit 且超限为 LimitField::Work，停止时的工作量随 b 单调不减，以该量为预算时重现	测量运行；元素按存储表示、错误按种类与超限标识比较	运行 68 次	冻结 accounting.rs:59–175	rationals_are_charged_exactly_and_roll_back
+W2	D2	计费	运行	先计 EARLIER_WORK：成功时结果同测量、工作量为 5 + w；失败时保留这 5 单位与停止量	同 W1	运行 68 次	冻结 accounting.rs:59–175	rationals_are_charged_exactly_and_roll_back
+W3	D2	计费	运行	除 max_work 外 8 个限额字段加倍：未因限额失败的运行结果与工作量不变	同 W1	运行 68 次	冻结 accounting.rs:44–57、:59–175	rationals_are_charged_exactly_and_roll_back
+W4	D2	计费	运行	每次失败后输入的存储表示与运行前相同	运行前的快照	运行 68 次	新增	rationals_are_charged_exactly_and_roll_back
+W5	D2	计费	运行	运行前预留一个非零成本；失败与取消之后 Context::retained() 等于运行前	运行前的取值	运行 68 次	新增	rationals_are_charged_exactly_and_roll_back
+W6	D1	计费	运行	假时钟上已过的截止：计费的运行首次计费即得 DeadlineExceeded、工作量 0；不计费的运行原样重复结果	同 W1	运行 68 次	冻结 accounting.rs:145–172（改写）；固定读数时钟新写在 tests/field_properties/accounting.rs，仿 kalyx tests/context.rs:31–91 @ 0cd7971	rationals_are_charged_exactly_and_roll_back
+C1	D2	取消	运行	K 为 CountingProbe::never() 下的轮询次数；k = 1 至 K 各以 after(k - 1) 运行：得 Cancelled、polls() = k、输入与 retained() 不变；K = 0 的运行在 after(0) 下原样重复结果	同 W1	68 次运行的全部 K	冻结 accounting.rs:145–172；CountingProbe 新写在 tests/field_properties/accounting.rs，仿 kalyx tests/command.rs:89–125 @ 0cd7971	rationals_are_cancelled_at_every_charge_point
+G1	D3	交换律负例	环层	有理系数四元数父结构（元素为 4 个 Rational，运算经 Rationals 的 trait 方法，i·j = k、j·i = −k）只实现环层；环公理检查在乘法交换律处失败	#[should_panic(expected = …)] 核对失败的是交换律	1 次	-	the_tool_rejects_a_noncommutative_parent

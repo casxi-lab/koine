@@ -1,0 +1,20 @@
+id	operation	domain	bits	charge	result	storage	criterion
+O00	通则（公开的 `Integer` 运算与整数核函数）	定义域检查最先，先于位数检查与计费	位数界先于计费与 `max_integer_bits` 比较，超出得 ResourceLimit（`LimitField::IntegerBits`，Required 为界）；计算后复核结果位数	只依赖操作数（R-X4）；W(x) = max(1, ⌈|x|/64⌉)，|x| 为位长；有理数 a/b 的 W 取 max(W(a), W(b))，所以整数（b = 1）与单字操作数的数额不变（D3 的读法，负责人 2026-11-11 认可）	-	返回前以 `check_storage(cost, LimitScope::Value)` 核对返回值；中间值只核位数；不调用 `reserve`、`enter_frame`	D2、D3、D4
+O01	加 `add`	-	max(|a|, |b|) + 1	1	a + b	(1, |r| + 4)	D2
+O02	减 `subtract`	-	max(|a|, |b|) + 1	1	a − b	(1, |r| + 4)	D2
+O03	乘 `multiply`	-	|a| + |b|	W(a)·W(b)	ab	(1, |r| + 4)	D2、D3
+O04	取负 `negate`	-	|a|	1	−a	(1, |r| + 4)	D2
+O05	绝对值（名称由批 1 写定）	-	|a|	1	|a| 的值	(1, |r| + 4)	D2
+O06	带余除法（名称由批 1 写定）	b = 0 得 Fault(DivisionByZero)	max(|a|, |b|)	W(a)·W(b)	(q, r)，a = qb + r，0 ≤ r < |b|：Euclid 除法，q = sign(b)·⌊a/|b|⌋（b > 0 时向下取整，b < 0 时向上取整）	(2, |q| + |r| + 8)	D2、D3
+O07	精确商（名称由批 1 写定）	b = 0 得 Fault(DivisionByZero)	max(|a|, |b|)	W(a)·W(b)	b 整除 a 时得商；否则得“不整除”值，不是错误（Inexact 状态归 `kalyx/0.2/F03/T04`）	商 (1, |q| + 4)；“不整除” (1, 4)	D2、D3
+O08	`gcd`	-	入口 max(|a|, |b|)	每个 Euclid 步一次带余除法	非负；gcd(0, 0) = 0	(1, |g| + 4)	D2、D3
+O09	`lcm`	-	入口 max(|a|, |b|)；积 |a/g| + |b|	gcd、一次精确商与一次乘法	非负；有一个操作数为 0 时为 0	(1, |l| + 4)	D2、D3
+O10	`extended_gcd`	-	入口 max(|a|, |b|) + 2（系数的积与差）	每轮一次带余除法、两次乘法与两次减法	(g, s, t)，g = sa + tb，g ≥ 0；系数的取法同冻结树（240 与 46 得 2、−9、47；0 与 0 得 0、0、0）	(3, |g| + |s| + |t| + 12)	D2、D3
+O11	`modular_inverse`	m ≤ 0 得 Fault(OutsideDomain)	入口 max(|a|, |m|)；m > 1 时在入口另取 |m| + 2，不论剩余是否为零（只用操作数即可判定，先于计费）；冻结估计 residueInverseEstimate 对零剩余不陈述（IntegerRings.lean:2027–2036），所以这里更严，只影响整数函数（ℤ/n 中零的逆先报 DivisionByZero，归 `kalyx/0.2/F03/T04` D1）	一次取余、扩展 Euclid 与一次取余	m = 1 得 Inverse(0)；g = gcd(a mod m, m) = 1 得 Inverse(v)，0 ≤ v < m；否则得 NonUnit(g)，零剩余时 g = m	所带整数的 (1, |x| + 4)	D2
+O12	`modular_power`	m ≤ 0 得 Fault(OutsideDomain)；负指数而底的模逆为 NonUnit 时，在求逆之后得 Fault(OutsideDomain)	入口 max(|a|, |e|, |m|)；e ≠ 0 时另取 2|m|；负指数时求逆所需的 |m| + 2 被 2|m| 覆盖（m > 1 时 2|m| ≥ |m| + 2），不单独检查；指数只按位数与 `max_integer_bits` 比较，不与 `max_exponent` 比较	负指数时先求逆；每次平方与每次乘法为一次乘法加一次取余，只走整积后取余一条路径	[0, m) 中的值；模 1 为 0；e = 0 时为 1 mod m	(1, |r| + 4)	D1、D2、D3
+O13	`Congruence::new`	m ≤ 0 得 Fault(OutsideDomain)	max(|r|, |m|)	一次取余	r mod m，余数在 [0, m)	(2, |r| + |m| + 8)	D2
+O14	`crt`	输入为 `Congruence`，模数已为正	入口为全部剩余与模数；合并步由各整数运算自查	每次合并：扩展 Euclid、取余、精确商、模乘与乘加，各按上列	空系统为 0 mod 1；有解得 r mod lcm；否则得“不相容”值，在首个不相容的同余式处返回	解按 `Congruence`；“不相容” (1, 4)	D2
+O15	`Rational::power`（CD-03）	照旧：`max_exponent`，零底负指数	照旧：`power_bits`	计算前一次计费：1，m ≥ 1 时加 1，再对每次平方与每次乘法加 W·W，W 取该步操作数的位数上界（`power_bits`），按 O00 取分子、分母中较大的一方：一次有理数平方（分子、分母各平方一次）计一次，实际代价不超过所计的 2 倍（D3 的读法，负责人 2026-11-11 认可）；各步操作数都不超过一个机器字时等于 0.1 的 1 + |m| + w(m)，w(m) 为 m 的 1 的个数	照旧	照旧（有理数公式）	D3
+O16	数域元素（`kalyx/0.2/F05/T00` 的 `measure`）	-	-	-	-	按代表多项式计：以生成元为变量、系数在 ℚ、次数低于最小多项式次数的单变量多项式，用 `docs/architecture.md` 中单变量多项式的公式；最小多项式属父结构，不计入	D4
+O17	`Rational::multiply`（D3 的“乘法”）	照旧	照旧	W(x)·W(y)，W 按 O00；单字时为 1，与 0.1 相同	照旧	照旧（有理数公式）	D3
+O18	`Rational::divide`（D3 的“除法”）	照旧：除数为零最先	照旧	W(x)·W(y)，W 按 O00；单字时为 1，与 0.1 相同	照旧	照旧（有理数公式）	D3

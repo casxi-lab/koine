@@ -1,0 +1,108 @@
+source	lines	item	disposition	kalyx	note
+src/algebra/field_properties.rs	1–27	模块文档	改写	tests/field_properties/mod.rs	按 kalyx 的形状重写（见开工记录“形状”）
+src/algebra/field_properties.rs	41–55	子模块声明与再导出	改写	tests/field_properties/mod.rs	`tests/` 下不加 `#[cfg(test)]`
+src/algebra/field_properties.rs	57–61	`PROPERTY_WORK`	带入	tests/field_properties/mod.rs	10,000,000
+src/algebra/field_properties.rs	63–69	`ZeroTest`	不带入	-	已由库类型 `kalyx::coefficient::ZeroTest` 取代（D1 规则）
+src/algebra/field_properties.rs	71–106	`trait Field`	改写	tests/field_properties/mod.rs	测试侧的环层与域层 trait；库的父结构只经一个以 `CoefficientRing`、`CoefficientField` 为界的泛型包装实现，运算取自库 trait
+src/algebra/field_properties.rs	108–113	`Sign`	不带入	-	`add_shifted` 不在 kalyx 公开 API（D1 规则）
+src/algebra/field_properties.rs	115–123	`Bezout` 的可缺右余因子，连同 univariate.rs:481–489 中只追踪左余因子的分支	不带入（行）	PORTING.md	针对稠密素域多项式：冻结树素域的共享接口实现只追踪左余因子
+src/algebra/field_properties.rs	125–197	`trait Univariate` 中 kalyx 已有的运算：零多项式、次数、首项系数、积、幂、导数	改写	tests/field_properties/mod.rs	直接用 `PolynomialRing<K>` 的公开方法与 `Polynomial` 的 `degree()`、`degrees()`、`coefficients()`
+src/algebra/field_properties.rs	125–197	`trait Univariate` 的 set_coefficient、add_shifted、div_rem、remainder、monic、gcd、extended_gcd、evaluate	不带入	-	kalyx@0cd7971 没有这些运算（D1 规则）；用到它们的检查按各检查行处置
+src/algebra/field_properties.rs	199–229	`interface_bezout`	不带入	-	依赖冻结树 crate 私有的共享接口（D1 规则）
+src/algebra/field_properties.rs	231–236、244	`Operation` 与 `Inspect::provides`	不带入	-	只为缺运算的适配器而设；kalyx 中缺的运算不能编译（D1 规则）
+src/algebra/field_properties.rs	238–251	`trait Inspect` 的其余方法	改写	tests/field_properties/mod.rs	适配器 trait：标签、特征、存储表示、规范判定、存储零；系数改读 `coefficients()`
+src/algebra/field_properties.rs	253–265	`trait Ring`	改写	tests/field_properties/mod.rs	模型 trait，与 0.1 `tests/coefficient.rs` 的 `Model` 合并，分环层（无 `inverse`、`fraction`）与域层两部分
+src/algebra/field_properties.rs	267–294	`Elements`	改写	tests/field_properties/mod.rs	元素不要求 `PartialEq`，按适配器的存储表示比较
+src/algebra/field_properties.rs	296–334	`Polynomials`	改写	tests/field_properties/mod.rs	经 `PolynomialRing` 的 add、subtract、negate、multiply
+src/algebra/field_properties.rs	336–363	`Integers`	改写	tests/field_properties/mod.rs	`i128` 模型；`Integer` 在 `0cd7971` 只能从 `i64`、`u64` 建（src/number.rs:105–115），`i128` 值经 `Rational::parse_decimal`（绝对值的十进制文本）、负值再 `negate`、取 `numerator()` 构造
+src/algebra/field_properties.rs	365–402	`Reals`	不带入	-	kalyx 没有代数数（D1 规则）
+src/algebra/field_properties.rs	404–447	`Complexes`	不带入	-	kalyx 没有代数数（D1 规则）
+src/algebra/field_properties.rs	449–458	`canonical_fraction`	改写	tests/field_properties/rationals.rs	分母为正；分子分母的 `Integer::bits()` 都不超过 126 时把十进制文本转为 `i128`、以测试自带的 gcd 判互素，更长的只判分母为正（`Rational` 没有不检查的构造器，src/number.rs:124–130）
+src/algebra/field_properties.rs	460–467	`Lazy`	带入	tests/field_properties/mod.rs	-
+src/algebra/field_properties.rs	469–483	`roomy`	改写	tests/field_properties/mod.rs	`with_max_work(PROPERTY_WORK)`、`with_max_integer_bits(1 << 16)`、`with_max_nodes(1 << 20)`、`with_max_storage_bytes(1 << 26)`
+src/algebra/field_properties.rs	485–499	`ok`、`failure`	带入	tests/field_properties/mod.rs	-
+src/algebra/field_properties.rs	501–529	`checked`、`checked_polynomial`	带入	tests/field_properties/mod.rs	规范判定取自适配器
+src/algebra/field_properties.rs	531–555	`polynomial`、`constant`	改写	tests/field_properties/mod.rs	用 constant、generator、power、multiply、add 组装
+src/algebra/field_properties.rs	557–577	`combine`	不带入	-	经 `add_shifted` 求和差（D1 规则）
+src/algebra/field_properties.rs	579–596	`exact_zero_test`	带入	tests/field_properties/mod.rs	-
+src/algebra/field_properties.rs	598–618	`element_power`	移交	-	`kalyx/0.2/F03/T02` D3：$(a+b)^p = a^p + b^p$ 要用元素的幂
+src/algebra/field_properties.rs	620–654	`pairs`、`triples`	带入	tests/field_properties/mod.rs	-
+src/algebra/field_properties.rs	656–692	`polynomials`	改写	tests/field_properties/mod.rs	先放零多项式再生成 count 个（count 为 40 时共 41 个）；支撑形状不变，按 `polynomial` 的组装方式构造
+src/algebra/field_properties/accounting.rs	1–6	模块文档	改写	tests/field_properties/accounting.rs	-
+src/algebra/field_properties/accounting.rs	15–19、22–26	`MEASURE_WORK`、`FULL_SWEEP`、`EARLIER_WORK`	带入	tests/field_properties/accounting.rs	1,000,000、400、5
+src/algebra/field_properties/accounting.rs	20–21	`WORK_EXHAUSTED`	不带入	-	已由超限标识取代（D1 规则）：测试不比消息（numbers 契约 “No message text” 一条），改判 `LimitId::Field(LimitField::Work)`
+src/algebra/field_properties/accounting.rs	28–42	`budgets`	带入	tests/field_properties/accounting.rs	-
+src/algebra/field_properties/accounting.rs	44–57	`raised`	改写	tests/field_properties/accounting.rs	kalyx `Limits` 的 9 个字段中除 `max_work` 外的 8 个加倍
+src/algebra/field_properties/accounting.rs	59–175	`work_accounting`	改写	tests/field_properties/accounting.rs	结果按存储表示、错误按种类与超限标识比较；增输入不变与 `retained()` 不变；取消改为在第 1 至第 K 次计费处逐次注入（`CountingProbe`）；截止改用固定读数时钟；探针与时钟由 kalyx 新写在本文件
+src/algebra/field_properties/accounting.rs	177–259	`interface_accounting` 的元素部分与 kalyx 已有的多项式运算	改写	tests/field_properties/accounting.rs	元素：zero、one、整数像 −7、0、12，每对判零、加、减、乘、除、取负、求逆 7 种；多项式：zero、one、generator、constant，每对 add、subtract、multiply、立方、derivative、negate 6 种
+src/algebra/field_properties/accounting.rs	177–259	`interface_accounting` 的 set coefficient、add shifted	不带入	-	kalyx 的多项式没有这两个运算（D1 规则）
+src/algebra/field_properties/accounting.rs	177–259	`interface_accounting` 的 div_rem、gcd	移交	-	`kalyx/0.2/F03/T05` D5：共用判据 RB 的代表操作含带余除法与 Euclid GCD
+src/algebra/field_properties/accounting.rs	177–259	`interface_accounting` 的 remainder、monic、bezout、evaluate	发现	-	CD-13：`kalyx/0.2/F03/T05` 的判据没有这四种运算的计费检查
+src/algebra/field_properties/elements.rs	1–10	模块文档	改写	tests/field_properties/elements.rs	-
+src/algebra/field_properties/elements.rs	22–123	`field_axioms`	改写	tests/field_properties/elements.rs	拆为环层与域层两个检查，环只跑前者
+src/algebra/field_properties/elements.rs	125–220	`model_agreement`	改写	tests/field_properties/elements.rs	拆为环层与域层（商、逆）两部分
+src/algebra/field_properties/elements.rs	222–246	`canonical_values`	带入	tests/field_properties/elements.rs	-
+src/algebra/field_properties/elements.rs	248–289	`homomorphism`	带入	tests/field_properties/elements.rs	-
+src/algebra/field_properties/elements.rs	291–384	`Apply` 与 `partial_map`	移交	-	`kalyx/0.2/F03/T04` D2、D3：映射的结果状态 NotInDomain 由该行交付，四条映射接入工具
+src/algebra/field_properties/elements.rs	386–413	`Path` 与 `commuting_paths`	带入	tests/field_properties/elements.rs	-
+src/algebra/field_properties/elements.rs	415–501	`characteristic` 中的 $(a+b)^p = a^p + b^p$	移交	-	`kalyx/0.2/F03/T02` D3
+src/algebra/field_properties/elements.rs	415–501	`characteristic` 的其余 6 项：$p \cdot 1 = 0$、$-1 = p - 1$、$a^p = a$、$(f+g)^p = f^p + g^p$、$(x^p)' = 0$、$(x^{p+1})' = x^p$，与 `SMALL_CHARACTERISTIC`	发现	-	CD-13：冻结函数只适用于素域（:432），T02 D3 只写 $(a+b)^p$；特征 0 的检查是新增（检查清单 K1）
+src/algebra/field_properties/elements.rs	503–517	`Expected` 与 `assert_error`	改写	tests/field_properties/elements.rs	只比种类，不比消息
+src/algebra/field_properties/elements.rs	519–549	`zero_divisors` 的元素部分	带入	tests/field_properties/elements.rs	-
+src/algebra/field_properties/elements.rs	519–549	`zero_divisors` 的多项式部分	移交	-	`kalyx/0.2/F03/T05` D2：零除数报 DivisionByZero 且不计费
+src/algebra/field_properties/univariate.rs	1–8	模块文档	改写	tests/field_properties/univariate.rs	-
+src/algebra/field_properties/univariate.rs	16–17	`SHIFTS`	不带入	-	kalyx 的多项式没有 add_shifted（D1 规则）
+src/algebra/field_properties/univariate.rs	19–33	`interpret`	改写	tests/field_properties/univariate.rs	经 `degrees()`、`coefficients()`
+src/algebra/field_properties/univariate.rs	35–67、96–123	`same_polynomial`、`model_sum`、`model_degree`、`model_product`	带入	tests/field_properties/univariate.rs	-
+src/algebra/field_properties/univariate.rs	69–94	`model_shifted`	不带入	-	kalyx 的多项式没有 add_shifted（D1 规则）
+src/algebra/field_properties/univariate.rs	125–304	`polynomial_model_agreement` 的和、积、导数与“存储相等即值相等”	改写	tests/field_properties/univariate.rs	另加差
+src/algebra/field_properties/univariate.rs	125–304	`polynomial_model_agreement` 的设系数与 add_shifted	不带入	-	kalyx 的多项式没有这两个运算（D1 规则）
+src/algebra/field_properties/univariate.rs	125–304	`polynomial_model_agreement` 的带余除法重组	移交	-	`kalyx/0.2/F03/T05` D1：$a = qb + r$ 且 $\deg r \lt \deg b$
+src/algebra/field_properties/univariate.rs	125–304	`polynomial_model_agreement` 的求值与逐系数模型一致	发现	-	CD-13：T05 D1 只写“求值是同态”
+src/algebra/field_properties/univariate.rs	306–548	`polynomial_laws` 的规范形、只有零无次数、p − p、导数次数、幂、交换、结合、分配与 Leibniz	改写	tests/field_properties/univariate.rs	比较按 `degrees()` 与适配器的逐系数存储表示
+src/algebra/field_properties/univariate.rs	306–548	`polynomial_laws` 的首项置零	不带入	-	`set_coefficient`：kalyx 没有，T05 也不交付（D1 规则）
+src/algebra/field_properties/univariate.rs	306–548	`polynomial_laws` 的带余除法、GCD 首一、扩展 GCD（$sa + tb = g$）与求值是同态	移交	-	`kalyx/0.2/F03/T05` D1
+src/algebra/field_properties/univariate.rs	306–548	`polynomial_laws` 的首一化（$\mathrm{lc}(p)\,\mathrm{monic}(p) = p$、次数、monic(0) = 0）、GCD 约定（gcd(0, 0)、gcd(p, 0)、gcd(p, c)）、GCD 对称与整除两者、gcd(ac, bc) = monic(c)·gcd(a, b)、只求余式	发现	-	CD-13：T05 D1 的性质清单没有这些项
+src/test_support.rs	1–16	模块文档	改写	tests/support/mod.rs	-
+src/test_support.rs	20–21	`binary64` 子模块	未取用	-	只服务 binary64 的测试
+src/test_support.rs	23–52	`Sequence` 的 `new`、`next_in`	改写	tests/support/mod.rs	生成器改为 0.1 `tests/coefficient.rs` 的 SplitMix64，另有原始 u64 的 `next()`；`next_in(low, high)` = `low + next() % (high − low + 1)`，与 0.1 的 `between` 逐值相同，所以 0.1 的种子给出原样本
+src/test_support.rs	54–57	`index`	带入	tests/support/mod.rs	`index(n)` 与 0.1 的 `below(n)` 逐值相同
+src/test_support.rs	59–62	`pick`	带入	tests/support/mod.rs	由 ℚ 的生成器取用
+src/test_support.rs	64–79	`integer_bits`	改写	tests/support/mod.rs	返回 `Integer`：由 31 位抽取经 `Rational` 的 multiply、add 组装，`exact` 时加 $2^{b-1}$（`Rational::power`）后取 `numerator()`；只作输入，不作神谕
+src/test_support.rs	82–91	`Drop for Sequence`	带入	tests/support/mod.rs	失败时报告种子与抽取数
+src/test_support.rs	93–106	`case`	带入	tests/support/mod.rs	-
+src/algebra/polynomial/field_properties.rs	1–11	模块文档	改写	tests/field_properties/rationals.rs	-
+src/algebra/polynomial/field_properties.rs	29–38、47	`Entry` 与 `ENTRIES`	不带入	-	kalyx 的有理数域只有 `Rationals` 一个入口（D1 规则）
+src/algebra/polynomial/field_properties.rs	40–45	子模块声明 `mod interface;`、`pub(crate) mod maps;`	不带入	-	两个子模块不搬，见下列两个文件
+src/algebra/polynomial/field_properties.rs	49–50	`VARIABLE`	改写	tests/field_properties/rationals.rs	`PolynomialRing::new` 的变量名
+src/algebra/polynomial/field_properties.rs	53–275	`Rationals` 及其 `Field`、`Univariate`、`Inspect` 实现	改写	tests/field_properties/rationals.rs	只留检视：标签、特征 0、存储表示、规范判定；运算经泛型包装取自 `kalyx::coefficient::Rationals`
+src/algebra/polynomial/field_properties.rs	277–325	`Fractions` 与 `fraction`	不带入	-	交叉相乘的大整数模型；工具的神谕取 0.1 的 `i128` 最简分数模型，大操作数只用恒等式（D3 五族不变）
+src/algebra/polynomial/field_properties.rs	327–393	`Words`、`reduced`、`checked`、`word`	改写	tests/field_properties/rationals.rs	即 0.1 的 `Fraction` 与 `RationalModel`，随之移入
+src/algebra/polynomial/field_properties.rs	395–514	生成器 `rational`、`q`、`fixed`、`rationals`、`small_rationals`、`coefficient`、`polynomial_inputs`	改写	tests/field_properties/rationals.rs	经 `Sequence`；超过 64 位的整数经 `integer_bits`，$2^{64}$、$2^k$ 与 $3 \cdot 2^k$ 的分母经 `Rational::power` 与 multiply 构造，只作输入；模型检查所用系数的二进幂分母不超过 2^20（冻结为 2^70），使 `i128` 模型不溢出
+src/algebra/polynomial/field_properties.rs	516	`INTEGERS`	带入	tests/field_properties/rationals.rs	9 个整数像
+src/algebra/polynomial/field_properties.rs	665–667	`roomy_with`	不带入	-	随 `results_near_the_bit_limit_are_exact_or_rejected`
+src/algebra/polynomial/field_properties.rs	819–846	计费输入：元素对 5 个、多项式对 4 个	带入	tests/field_properties/rationals.rs	$2^{90}/7$ 经 `Rational::power` 与 divide 构造
+src/algebra/polynomial/field_properties.rs	519	测试 `field_axioms_hold_through_every_entry`	不带入（行）	PORTING.md	三个入口上的域公理；kalyx 只有一个入口，工具的环层与域层公理检查在 `Rationals` 上重述
+src/algebra/polynomial/field_properties.rs	529	测试 `arithmetic_agrees_with_cross_multiplied_fractions`	不带入（行）	PORTING.md	交叉相乘分数模型；由 `i128` 模型的比较与大操作数的恒等式代替
+src/algebra/polynomial/field_properties.rs	547	测试 `small_arithmetic_agrees_with_machine_integers`	不带入（行）	PORTING.md	由工具的模型一致检查在 `Rationals` 上重述
+src/algebra/polynomial/field_properties.rs	565	测试 `results_near_the_bit_limit_are_exact_or_rejected`	不带入（行）	PORTING.md	照旧由 `tests/numbers.rs` 的位数检查代替
+src/algebra/polynomial/field_properties.rs	670	测试 `polynomial_laws_hold`	不带入（行）	PORTING.md	kalyx 已有运算的规律由工具在 `PolynomialRing<Rationals>` 上重述，其余随多项式算法
+src/algebra/polynomial/field_properties.rs	682	测试 `polynomial_arithmetic_agrees_with_cross_multiplied_fractions`	不带入（行）	PORTING.md	由工具的逐系数模型检查代替
+src/algebra/polynomial/field_properties.rs	700	测试 `division_by_zero_reports_the_contract_errors_first`	不带入（行）	PORTING.md	测冻结树先计费后判零的次序，kalyx 相反；新次序由工具的零除数检查与 `rationals_have_inverses_and_zero_has_none` 测
+src/algebra/polynomial/field_properties.rs	817	测试 `work_accounting_is_exact_and_deterministic`	不带入（行）	PORTING.md	由工具的计费与取消检查重述，输入取自该测试
+src/algebra/polynomial/field_properties.rs	856	测试 `larger_generated_samples_satisfy_every_law`（ignored）	不带入（行）	PORTING.md	四倍样本的慢测试；由 0.1 五族的 50 例大操作数代替
+src/algebra/polynomial/field_properties/interface.rs	1–193	`Interface` 适配器（经共享接口的 `Field`、`Univariate`、`Inspect` 实现）	不带入	-	依赖冻结树 crate 私有的共享接口（D1 规则）
+src/algebra/polynomial/field_properties/interface.rs	194–291	6 个测试（名字见 kalyx `PORTING.md:65`）	留第 65 行	PORTING.md	名字与理由照旧：共享接口不搬
+src/algebra/polynomial/field_properties/maps.rs	1–281	映射的源与目标模型（`MultiPolynomials`、`RestrictedFractions`、`FunctionValues` 等）	不带入	-	映射到代数数、多元多项式、受限分式与函数表达式，kalyx 没有（D1 规则）
+src/algebra/polynomial/field_properties/maps.rs	282–656	6 个测试（名字见 kalyx `PORTING.md:65`）	留第 65 行	PORTING.md	理由照旧，只改 `integers_and_rationals_map_into_algebraic_numbers`（:283）：其中 $\mathbb{Z} \to \mathbb{Q}$ 一段由工具的 M1 重述
+src/algebra/polynomial/migration.rs	210	测试 `degrees_and_leading_coefficients_match_the_previous_bodies`	不带入（行）	PORTING.md	迁移证据，退役
+src/algebra/polynomial/migration.rs	222	测试 `input_checks_match_the_previous_body`	不带入（行）	PORTING.md	迁移证据，退役
+src/algebra/polynomial/migration.rs	240	测试 `storage_costs_match_the_previous_body`	不带入（行）	PORTING.md	迁移证据，退役
+src/algebra/polynomial/migration.rs	272	测试 `bezout_storage_and_accounting_match_the_previous_bodies`	不带入（行）	PORTING.md	迁移证据，退役
+src/algebra/polynomial/interface/migration.rs	390	测试 `products_match_the_previous_body`	不带入（行）	PORTING.md	迁移证据，退役
+src/algebra/polynomial/interface/migration.rs	409	测试 `powers_match_the_previous_body`	不带入（行）	PORTING.md	迁移证据，退役
+src/algebra/polynomial/interface/migration.rs	437	测试 `divisions_match_the_previous_body`	不带入（行）	PORTING.md	迁移证据，退役
+src/algebra/polynomial/interface/migration.rs	456	测试 `gcds_match_the_previous_body`	不带入（行）	PORTING.md	迁移证据，退役
+src/algebra/polynomial/interface/migration.rs	475	测试 `monic_forms_and_scaling_match_the_previous_bodies`	不带入（行）	PORTING.md	迁移证据，退役
+src/algebra/polynomial/interface/migration.rs	511	测试 `extended_gcds_match_the_previous_body`	不带入（行）	PORTING.md	迁移证据，退役
+src/algebra/field/migration.rs	1–228	`same_behaviour` 等迁移设施（0 个测试）	不带入	-	迁移证据，退役；没有测试，`PORTING.md` 不写行
