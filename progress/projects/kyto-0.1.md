@@ -45,7 +45,7 @@
 
 | 样件（型号） | 依据 | 数量 | 状态 | 记录 |
 | --- | --- | --- | --- | --- |
-| Raspberry Pi Compute Module 5（CM5，带板载 eMMC；内存容量、eMMC 容量与是否带无线未说明）与官方 CM5 IO Board | 负责人自备，[ADR-0039](../../docs/decisions/0039-kyto-form-families-and-cm5-platform.md) 决策 4、13；用途：开发板 | 未说明 | 已下单 | 负责人自备，2026-11-11 告知已采购；到货与开箱记录待写 |
+| Raspberry Pi Compute Module 5（CM5，8 GB 内存、32 GB 板载 eMMC、带无线）与官方 CM5 IO Board | 负责人自备，[ADR-0039](../../docs/decisions/0039-kyto-form-families-and-cm5-platform.md) 决策 4、13；用途：开发板 | 未说明 | 已下单 | 负责人自备，2026-11-11 告知已采购；到货与开箱记录待写 |
 
 ## 待负责人决定
 
