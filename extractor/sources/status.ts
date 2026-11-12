@@ -705,14 +705,44 @@ function parseNext(ctx: PageCtx): NextItem[] {
 
 // ---- owner decisions
 
-function odTitle(question: string): string {
+const OD_TITLE_MAX = 60;
+
+/**
+ * Title of an owner decision: the first clause of the question (up to the first "；" or "。"), at
+ * most 60 characters. A topic before "：" stays with what it asks — "Linear：恢复同步，还是在跟踪约定里
+ * 明确停用", not "Linear". Parenthetical asides are dropped: one right before "：" ("构建系统与固定工具链
+ * 版本（原 OD-06）：…") and a trailing one ("…加简体中文（决定字体体积与…）"); other parentheticals only
+ * when the clause is still too long. A clause that is still too long is cut at the last "，", "、" or
+ * "：" that keeps at least 16 characters, else truncated with "…".
+ */
+export function odTitle(question: string): string {
   let head = question.replace(/\s+/g, ' ').trim();
-  const cut = head.search(/[：；。]/);
-  if (cut >= 4) head = head.slice(0, cut);
-  // A trailing parenthetical is an aside ("构建系统与固定工具链版本（原 OD-06）").
-  const open = head.indexOf('（');
-  if (open >= 4 && closingParen(head, open) === head.length) head = head.slice(0, open);
-  return truncate(head, 60);
+  const cut = head.search(/[；;。]/);
+  if (cut >= 4) head = head.slice(0, cut).trim();
+  head = dropParens(head, (s, close) => close === s.length || s[close] === '：' || s[close] === ':');
+  if (head.length > OD_TITLE_MAX) head = dropParens(head, () => true);
+  if (head.length <= OD_TITLE_MAX) return head;
+  const window = head.slice(0, OD_TITLE_MAX);
+  const at = Math.max(window.lastIndexOf('，'), window.lastIndexOf('、'), window.lastIndexOf('：'));
+  return at >= 16 ? head.slice(0, at) : truncate(head, OD_TITLE_MAX);
+}
+
+/** Remove full-width parenthetical groups `（…）` (never at the very start) for which `drop(text, end)` holds. */
+function dropParens(text: string, drop: (s: string, close: number) => boolean): string {
+  let out = text;
+  let from = 0;
+  for (;;) {
+    const open = out.indexOf('（', from);
+    if (open === -1) return out;
+    const close = closingParen(out, open);
+    if (close === -1) return out;
+    if (open >= 2 && drop(out, close)) {
+      out = (out.slice(0, open).trimEnd() + out.slice(close)).trim();
+      from = open;
+    } else {
+      from = close;
+    }
+  }
 }
 
 function parseOwnerDecisions(ctx: PageCtx): OwnerDecisionX[] {

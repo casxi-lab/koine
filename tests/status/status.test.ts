@@ -12,7 +12,7 @@ import { createContext, Snapshot, sourceRef, type ExtractCtx } from '../../extra
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import {
-  extractStatus, pageMeta, parseProgressReadme, parseStatusPage, resolveLink, targetId,
+  extractStatus, odTitle, pageMeta, parseProgressReadme, parseStatusPage, resolveLink, targetId,
   type FindingX, type OwnerDecisionX, type StatusPage, type StatusPart,
 } from '../../extractor/sources/status.ts';
 
@@ -43,6 +43,29 @@ describe('helpers', () => {
     expect(pageMeta('progress/projects/system.md')).toEqual({ project: 'system', archived: false });
     expect(pageMeta('progress/archive/workspace.md')).toBeUndefined();
     expect(pageMeta('progress/README.md')).toBeUndefined();
+  });
+
+  it('titles an owner decision with the first clause of its question, at most 60 characters', () => {
+    // A topic before "：" keeps what it asks.
+    expect(odTitle('Linear：恢复同步，还是在跟踪约定里明确停用')).toBe('Linear：恢复同步，还是在跟踪约定里明确停用');
+    // The first clause ends at "；" or "。"; an aside before "：" and a trailing aside are dropped.
+    expect(odTitle('构建系统与固定工具链版本（原 OD-06）：是否引入 Nix、Docker 等新构建系统；rustc、Clang、lld 与 QEMU 固定的版本'))
+      .toBe('构建系统与固定工具链版本：是否引入 Nix、Docker 等新构建系统');
+    expect(odTitle('检查脚本是否校验目标全集代码的引用（拆分或改名代码时，非历史文件中的引用现在要人工核对）')).toBe('检查脚本是否校验目标全集代码的引用');
+    expect(odTitle('拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库。触发条件见下')).toBe('拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库');
+    // Asides inside the clause stay when it fits.
+    expect(odTitle('数据应用（数据表与统计）与金融界面的归属：kosmo 仓库内的数据应用，或另立组件'))
+      .toBe('数据应用（数据表与统计）与金融界面的归属：kosmo 仓库内的数据应用，或另立组件');
+    // Too long: inner asides go first, then the clause is cut at the last comma that fits.
+    const long = '启动包（含固件、设备树与内核镜像）的签名方式，签名密钥放在哪台机器上，轮换周期多长，'
+      + '丢失时怎样吊销，以及谁有权在实验台上安装未签名的镜像用于调试，调试镜像是否也要进入收据库并在夜间回归中复核';
+    const t = odTitle(long);
+    expect(t.length).toBeLessThanOrEqual(60);
+    expect(t).toBe('启动包的签名方式，签名密钥放在哪台机器上，轮换周期多长，丢失时怎样吊销，以及谁有权在实验台上安装未签名的镜像用于调试');
+    // No break opportunity: truncated with an ellipsis.
+    const word = 'A'.repeat(80);
+    expect(odTitle(word)).toBe(`${'A'.repeat(59)}…`);
+    expect(odTitle('')).toBe('');
   });
 });
 
@@ -190,7 +213,7 @@ describe('kosmo 0.1 status page (excerpt)', () => {
     const open = p.ownerDecisions.filter(o => o.state === 'open');
     expect(open.map(o => o.id)).toEqual(['OD-U06', 'OD-U07', 'OD-U08', 'OD-U09']);
     expect(od(p, 'OD-U06')).toEqual(expect.objectContaining({
-      title: '界面语言的范围', tasks: ['kosmo/0.1/F06/T02'], present: true, stateSource: 'table',
+      title: '界面语言的范围：只用英文到 1.0，或自首个设备版本起加简体中文', tasks: ['kosmo/0.1/F06/T02'], present: true, stateSource: 'table',
     }));
     expect(od(p, 'OD-U06').recommendation?.startsWith('负责人 2026-11-09 接受的推荐默认（B59）')).toBe(true);
     expect(od(p, 'OD-U09').title).toBe('检查脚本是否校验目标全集代码的引用');
@@ -249,8 +272,11 @@ describe('krepi 0.1 status page (excerpt)', () => {
   it('reads 4 open and 21 decided owner decisions', () => {
     const open = p.ownerDecisions.filter(o => o.state === 'open');
     expect(open.map(o => o.id)).toEqual(['OD-K02', 'OD-K05', 'OD-K08', 'OD-K11']);
-    expect(od(p, 'OD-K02')).toEqual(expect.objectContaining({ title: '构建系统与固定工具链版本', tasks: ['krepi/0.1/F00/T01'] }));
-    expect(od(p, 'OD-K05')).toEqual(expect.objectContaining({ concerns: '—', tasks: [] }));
+    expect(od(p, 'OD-K02')).toEqual(expect.objectContaining({ title: '构建系统与固定工具链版本：是否引入 Nix、Docker 等新构建系统', tasks: ['krepi/0.1/F00/T01'] }));
+    // The topic before "：" alone ("Linear") does not say what is to be decided.
+    expect(od(p, 'OD-K05')).toEqual(expect.objectContaining({ title: 'Linear：恢复同步，还是在跟踪约定里明确停用', concerns: '—', tasks: [] }));
+    expect(od(p, 'OD-K08').title).toBe('EL1 调用图与栈上界工具的选型与固定方式');
+    expect(od(p, 'OD-K11').title).toBe('拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库');
     const decided = p.ownerDecisions.filter(o => o.state === 'decided').map(o => o.id).sort();
     expect(decided).toEqual([
       'OD-K01', 'OD-K03', 'OD-K04', 'OD-K06', 'OD-K07', 'OD-K09', 'OD-K10', 'OD-K12', 'OD-K13', 'OD-K14', 'OD-K15', 'OD-K16',
