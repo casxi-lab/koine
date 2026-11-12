@@ -11,5 +11,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     environment: 'node',
     testTimeout: 60000,
+    // Real-repository suites read git in beforeAll; under a full parallel run that can exceed 10 s.
+    hookTimeout: 120000,
   },
 });

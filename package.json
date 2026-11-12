@@ -11,7 +11,8 @@
     "preview": "vite preview --host",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "fixture": "tsx scripts/write-fixture-bundle.ts"
   },
   "engines": {
     "node": ">=24"
