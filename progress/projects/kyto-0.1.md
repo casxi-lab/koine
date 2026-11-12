@@ -4,15 +4,16 @@
 - 范围、依赖、完成判据与 [推进队列](../../plans/kyto-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kyto-0.1.md)；项目总则、护栏子集与评审分级见 [kyto 交付计划](../../plans/kyto.md)；0.1 之后的范围见 [目标全集](../../plans/kyto-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。硬件线 1 条，只属 kyto；在 ADR 判据上等负责人决定的任务占活动位、不占线（见推进队列）。
 
-负责人于 2026-11-08 决定启动硬件线，为电气 kyma 与结构 kyto 各立一个项目（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)，过程见 [立项记录](../history/kyma/2026-11-08-founding.md)）；2026-11-10 决定 kyma 并入 kyto、HIL 归入 kyto、kyma 归档（[ADR-0036](../../docs/decisions/0036-kyma-into-kyto-and-hil.md)）。kyto 0.1 重新实例化时由「HIL 首版」与原 kyma、kyto 的五个决策任务组成，旧编号与新编号的对照见 [重新实例化记录](../history/kyto/2026-11-10-reinstantiation.md)；2026-11-11 负责人定下首个产品的两个形态族与计算平台：横握手持直板（简称横握）与翻盖小本（简称翻盖）两条线同时推进，横握领先一版，两族的首版整机样机都是 CM5 加 kyto 自研载板（[ADR-0039](../../docs/decisions/0039-kyto-form-families-and-cm5-platform.md)），原产品屏、键盘与形态三个任务随之改给横握，另设翻盖的三个任务，0.1 随 ADR-0039 增为 12 个任务（[计划变更记录](../history/kyto/2026-11-11-form-platform-plan-change.md)）；同日另一次计划变更改写「HIL 首版」的收据、板型身份与子命令（[收据与身份的计划变更记录](../history/kyto/2026-11-11-hil-receipt-plan-change.md)）。0.1 不设计电路，不制板，不画外壳模型，不打印，不采购（「HIL 首版」的测量硬件采购已授权，见 `kyto/0.1/H00/T02` D2；开发板 CM5 与官方 CM5 IO Board 由负责人自备，见 [样件登记](#样件登记)）。`casxi-lab/kyto` 于 2026-11-08 建立，初始提交 `c2a2c7d`（[建仓记录](../history/maintenance/2026-11-08-kyma-kyto-repositories.md)），2026-11-10 并入电气与 HIL 的文档（main@`5c3a799`）；`casxi-lab/kyma` 已归档（main@`3dd6dd9`，[归档记录](../history/maintenance/2026-11-10-kyma-archive.md)），原 kyma 0.1 状态页冻结在 [progress/archive/kyma-0.1.md](../archive/kyma-0.1.md)。0.1 的任务都未开工。
+负责人于 2026-11-08 决定启动硬件线，为电气 kyma 与结构 kyto 各立一个项目（[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)，过程见 [立项记录](../history/kyma/2026-11-08-founding.md)）；2026-11-10 决定 kyma 并入 kyto、HIL 归入 kyto、kyma 归档（[ADR-0036](../../docs/decisions/0036-kyma-into-kyto-and-hil.md)）。kyto 0.1 重新实例化时由「HIL 首版」与原 kyma、kyto 的五个决策任务组成，旧编号与新编号的对照见 [重新实例化记录](../history/kyto/2026-11-10-reinstantiation.md)；2026-11-11 负责人定下首个产品的两个形态族与计算平台：横握手持直板（简称横握）与翻盖小本（简称翻盖）两条线同时推进，横握领先一版，两族的首版整机样机都是 CM5 加 kyto 自研载板（[ADR-0039](../../docs/decisions/0039-kyto-form-families-and-cm5-platform.md)），原产品屏、键盘与形态三个任务随之改给横握，另设翻盖的三个任务，0.1 随 ADR-0039 增为 12 个任务（[计划变更记录](../history/kyto/2026-11-11-form-platform-plan-change.md)）；同日另一次计划变更改写「HIL 首版」的收据、板型身份与子命令（[收据与身份的计划变更记录](../history/kyto/2026-11-11-hil-receipt-plan-change.md)），再一次插入「HIL 输入注入与显示采集」的第一段 `kyto/0.1/H01`，0.1 增为 4 个里程碑、14 个任务（[H01 的计划变更记录](../history/kyto/2026-11-11-h01-first-segment-plan-change.md)）。0.1 不设计电路，不制板，不画外壳模型，不打印，不采购（「HIL 首版」的测量硬件采购已授权，见 `kyto/0.1/H00/T02` D2；注入器与采集设备由 `kyto/0.1/H01/T00` 的设备选型 ADR 另行授权；开发板 CM5 与官方 CM5 IO Board 由负责人自备，见 [样件登记](#样件登记)）。`casxi-lab/kyto` 于 2026-11-08 建立，初始提交 `c2a2c7d`（[建仓记录](../history/maintenance/2026-11-08-kyma-kyto-repositories.md)），2026-11-10 并入电气与 HIL 的文档（main@`5c3a799`）；`casxi-lab/kyma` 已归档（main@`3dd6dd9`，[归档记录](../history/maintenance/2026-11-10-kyma-archive.md)），原 kyma 0.1 状态页冻结在 [progress/archive/kyma-0.1.md](../archive/kyma-0.1.md)。0.1 的任务都未开工。
 
 ## 里程碑
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kyto/0.1/H00 | PLANNED | NOT RUN | HIL 首版；4 个任务，成链（链深 4）；队列第 1–4 位 |
-| kyto/0.1/E00 | PLANNED | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；队列第 5–7、9、10 位 |
-| kyto/0.1/M00 | PLANNED | NOT RUN | 工具与结构草模；3 个任务；队列第 8、11、12 位 |
+| kyto/0.1/H01 | PLANNED | NOT RUN | HIL 输入注入与显示采集（第一段）；2 个任务，成链，首个任务依赖 `kyto/0.1/H00/T00`（链深 3）；队列第 9、10 位 |
+| kyto/0.1/E00 | PLANNED | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；队列第 5–7、11、12 位 |
+| kyto/0.1/M00 | PLANNED | NOT RUN | 工具与结构草模；3 个任务；队列第 8、13、14 位 |
 
 ## 任务
 
@@ -22,14 +23,16 @@
 | kyto/0.1/H00/T01 | PLANNED | NOT RUN | 队列第 2 位；判定、摘要核对与失败时断电的契约与模糊测试（A1）；验收依赖 `kyto/0.1/H00/T00` |
 | kyto/0.1/H00/T02 | PLANNED | NOT RUN | 队列第 3 位；实物驱动与独立确认；判据经 2026-11-11 [计划变更](../history/kyto/2026-11-11-hil-receipt-plan-change.md) 改写；开工时建立 ktema（若尚未建立）；D2 测量硬件采购已授权；验收依赖 `kyto/0.1/H00/T01` |
 | kyto/0.1/H00/T03 | PLANNED | NOT RUN | 队列第 4 位；实验台自检与实机鉴定，收据提交到 ktema；验收依赖 `kyto/0.1/H00/T02` |
+| kyto/0.1/H01/T00 | PLANNED | NOT RUN | 队列第 9 位；注入器与采集设备的比较与选型（两种板型通用）；验收依赖 `kyto/0.1/H00/T00`；设备采购由选型 ADR 写明是否授权 |
+| kyto/0.1/H01/T01 | PLANNED | NOT RUN | 队列第 10 位；注入与采集的设备抽象与模拟设备（A0）；验收依赖 `kyto/0.1/H01/T00` |
 | kyto/0.1/E00/T00 | PLANNED | NOT RUN | 队列第 5 位；横握产品屏；D5 等 `krepi/0.1/F01/T04` 的 ADR 与横握形态 ADR（`kyto/0.1/M00/T01` D4）合入 |
 | kyto/0.1/E00/T01 | PLANNED | NOT RUN | 队列第 6 位；横握键盘；D5 等 `krepi/0.1/F01/T04` 的 ADR 与横握形态 ADR 合入 |
 | kyto/0.1/E00/T02 | PLANNED | NOT RUN | 队列第 7 位；电源，覆盖两族；D5 等横握与翻盖两份形态 ADR（`kyto/0.1/M00/T01`、`kyto/0.1/M00/T02` D4）合入，不等 `krepi/0.1/F01/T05` |
-| kyto/0.1/E00/T03 | PLANNED | NOT RUN | 队列第 9 位；翻盖产品屏；D5 等 `krepi/0.1/F01/T04` 的 ADR 与翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入 |
-| kyto/0.1/E00/T04 | PLANNED | NOT RUN | 队列第 10 位；翻盖键盘；D5 等 `krepi/0.1/F01/T04` 的 ADR 与翻盖形态 ADR 合入 |
+| kyto/0.1/E00/T03 | PLANNED | NOT RUN | 队列第 11 位；翻盖产品屏；D5 等 `krepi/0.1/F01/T04` 的 ADR 与翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入 |
+| kyto/0.1/E00/T04 | PLANNED | NOT RUN | 队列第 12 位；翻盖键盘；D5 等 `krepi/0.1/F01/T04` 的 ADR 与翻盖形态 ADR 合入 |
 | kyto/0.1/M00/T00 | PLANNED | NOT RUN | 队列第 8 位；工具链；ADR 定下的规则由 D6 的 1 个 kyto PR 写入 |
-| kyto/0.1/M00/T01 | PLANNED | NOT RUN | 队列第 11 位；横握形态；D1 等横握产品屏、横握键盘与电源三份提案合入；D3 的纸模由负责人或其指定的人制作 |
-| kyto/0.1/M00/T02 | PLANNED | NOT RUN | 队列第 12 位；翻盖形态；D1 等翻盖产品屏、翻盖键盘与电源三份提案合入；D3 的纸模由负责人或其指定的人制作 |
+| kyto/0.1/M00/T01 | PLANNED | NOT RUN | 队列第 13 位；横握形态；D1 等横握产品屏、横握键盘与电源三份提案合入；D3 的纸模由负责人或其指定的人制作 |
+| kyto/0.1/M00/T02 | PLANNED | NOT RUN | 队列第 14 位；翻盖形态；D1 等翻盖产品屏、翻盖键盘与电源三份提案合入；D3 的纸模由负责人或其指定的人制作 |
 
 ## 下一步
 
