@@ -1,17 +1,42 @@
-// Search documents (data/search.json): one per entity, with its title, id and key text fields, and
-// one per document with its plain text (from sources/docs.ts). An entity that is also a document
-// (record, ADR, proposal) gets one SearchDoc whose text is its fields followed by the document
-// text. The site builds the MiniSearch index from these (src/data/search.ts).
+// Search documents (data/search.json): one per entity that has text to search beyond its id and
+// title. The site indexes every entity's id, title, kind and project from core.json itself, so a
+// SearchDoc holds only what those do not: the entity's key text fields and, for an entity that is
+// also a document (record, ADR, proposal, any other Markdown file), the document's plain text
+// (sources/docs.ts). `project` is left out (core.json has it).
+//
+// A task's criteria are searched as part of the task (criteria have no SearchDoc; their ids and
+// titles are indexed from core.json), so a criterion's words find its task; an ADR's decisions
+// have their own SearchDocs and are left out of the ADR's text.
+//
+// The text is compacted (lib/search-terms.ts): Markdown markup dropped, every term once in order of
+// first appearance, and the terms of the id and title left out. A text over its cap (UTF-8 bytes,
+// looser for tasks with their criteria; history records share what the other documents leave of
+// SEARCH_BUDGET, so the file stays within it as records accumulate) keeps its beginning and then
+// its rarest terms across all search documents (`selectPieces`). The site builds the MiniSearch
+// index from these in a Web Worker (src/data/search.ts).
 
-import type { Entity, EntityId, SearchDoc } from '../shared/model.ts';
-import { truncateUtf8 } from './sources/docs.ts';
+import type { Entity, EntityId, EntityKind, SearchDoc } from '../shared/model.ts';
+import { selectPieces, termPieces, tokenize } from './lib/search-terms.ts';
 
-/** Upper bound of the field text of one entity (UTF-8 bytes). */
-export const ENTITY_TEXT_LIMIT = 3 * 1024;
-/** Upper bound of one search document in total (fields plus document text). */
-export const SEARCH_DOC_LIMIT = 6 * 1024;
+/**
+ * Upper bound of the compacted text of one search document (UTF-8 bytes), by kind. History records
+ * have no fixed bound: they share what the other documents leave of SEARCH_BUDGET (see RECORD_TEXT).
+ */
+export const SEARCH_TEXT_LIMITS: Partial<Record<EntityKind, number>> & { default: number } = {
+  default: 2048,
+  task: 4096,
+};
 
-/** Markdown source to search text: links to their text, no code ticks, emphasis, `<br>` or math delimiters. */
+/** Upper bound of search.json (UTF-8 bytes of the JSON array). */
+export const SEARCH_BUDGET = 2_450_000;
+
+/** Bounds of the per-record text cap that keeps search.json within SEARCH_BUDGET. */
+export const RECORD_TEXT = { min: 1024, max: 4096 } as const;
+
+/** Kinds searched as part of their parent (no SearchDoc of their own). */
+const FOLDED: ReadonlySet<EntityKind> = new Set(['criterion']);
+
+/** Markdown source to search text: links to their text, no code ticks, emphasis, `<br>`, HTML or math delimiters. */
 export function searchPlain(md: string): string {
   return md
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -24,16 +49,16 @@ export function searchPlain(md: string): string {
 
 type Fields = (string | undefined)[];
 
-/** Key text fields of an entity, by kind. `textOf` resolves other entities' text (criteria of a task). */
-export function entityFields(e: Entity, textOf: (id: EntityId) => string | undefined): Fields {
+/** Key text fields of an entity, by kind (`textOf` gives the text of a folded child, a task's criteria). */
+export function entityFields(e: Entity, textOf: (id: EntityId) => string | undefined = () => undefined): Fields {
   const f: Fields = [e.summary];
   switch (e.kind) {
     case 'project': f.push(e.displayName, e.role); break;
     case 'version': f.push(e.version, e.theme, e.contents, e.gate); break;
     case 'checkpoint': f.push(e.tag, e.content, e.receipt); break;
     case 'milestone': f.push(e.outcome, e.closeCondition, e.exitCondition, e.closesRequirements, e.intro, e.note); break;
-    case 'task': f.push(e.queueLabel, e.deliverable, e.excludes, e.note, ...e.criteria.map(textOf)); break;
-    case 'criterion': f.push(e.text); break;
+    case 'task': f.push(e.queueLabel, e.deliverable, e.criteriaLead, ...e.criteria.map(textOf), e.excludes, e.note); break;
+    case 'criterion': f.push(e.key, e.text); break;
     case 'adr': if ('statusText' in e) f.push(e.statusText, e.laterChanges); break;
     case 'decision': f.push(e.group, e.tag, e.text); break;
     case 'finding': f.push(e.text, e.owner, e.sourceText); break;
@@ -52,23 +77,72 @@ export function entityFields(e: Entity, textOf: (id: EntityId) => string | undef
 }
 
 /**
- * One SearchDoc per entity (title, id and capped field text) merged with the document search docs
- * of the same id (`docs`, already plain text). Documents without an entity are kept as they are.
+ * Search documents: per entity its compacted fields and document text (`docs`, plain text by
+ * document id), without the terms of its id and title and of the decisions of an ADR; entities left
+ * with no text get none (the site indexes their id and title). Documents without an entity are kept.
+ * History records get the largest common cap that keeps the whole within `budget` bytes (never
+ * below RECORD_TEXT.min, so a budget too small for that is exceeded).
  */
-export function buildSearchDocs(entities: readonly Entity[], docs: readonly SearchDoc[]): SearchDoc[] {
+export function buildSearchDocs(entities: readonly Entity[], docs: readonly SearchDoc[], budget = SEARCH_BUDGET): SearchDoc[] {
+  return buildSearch(entities, docs, budget).docs;
+}
+
+/** buildSearchDocs plus the record cap it chose and the bytes of the result. */
+export function buildSearch(entities: readonly Entity[], docs: readonly SearchDoc[], budget = SEARCH_BUDGET): { docs: SearchDoc[]; recordCap: number; bytes: number } {
   const byId = new Map(entities.map(e => [e.id, e]));
+  const docText = new Map(docs.map(d => [d.id, d.text]));
   const textOf = (id: EntityId) => {
     const e = byId.get(id);
-    return e && e.kind === 'criterion' ? `${e.key} ${e.text}` : undefined;
+    return e?.kind === 'criterion' ? `${e.key} ${e.text}` : undefined;
   };
-  const docText = new Map(docs.map(d => [d.id, d.text]));
-  const out: SearchDoc[] = [];
+  // Texts an ADR's decisions index themselves.
+  const childText = new Map<EntityId, string[]>();
   for (const e of entities) {
-    const fields = truncateUtf8(searchPlain(entityFields(e, textOf).filter(Boolean).join(' ')), ENTITY_TEXT_LIMIT);
-    const doc = docText.get(e.id);
-    const text = doc ? truncateUtf8(fields ? `${fields} ${doc}` : doc, SEARCH_DOC_LIMIT) : fields;
-    out.push({ id: e.id, kind: e.kind, title: e.title, ...(e.project ? { project: e.project } : {}), text });
+    if (e.kind !== 'decision' || !byId.has(e.adr)) continue;
+    (childText.get(e.adr) ?? childText.set(e.adr, []).get(e.adr)!).push(searchPlain([e.group, e.tag, e.text].filter(Boolean).join(' ')));
   }
-  for (const d of docs) if (!byId.has(d.id)) out.push({ ...d, text: truncateUtf8(d.text, SEARCH_DOC_LIMIT) });
-  return out;
+  // Every document's pieces, then the document frequency of every term over all of them.
+  const drafts: { doc: Omit<SearchDoc, 'text'>; pieces: string[]; limit: number }[] = [];
+  for (const e of entities) {
+    if (FOLDED.has(e.kind)) continue;
+    const fields = searchPlain(entityFields(e, textOf).filter(Boolean).join(' '));
+    const doc = docText.get(e.id);
+    const pieces = termPieces(doc ? `${fields} ${doc}` : fields, [e.id, e.title, ...(childText.get(e.id) ?? [])]);
+    if (pieces.length === 0) continue;
+    drafts.push({ doc: { id: e.id, kind: e.kind, title: e.title }, pieces, limit: SEARCH_TEXT_LIMITS[e.kind] ?? SEARCH_TEXT_LIMITS.default });
+  }
+  for (const d of docs) {
+    if (byId.has(d.id)) continue;
+    const { text, ...rest } = d;
+    drafts.push({ doc: rest, pieces: termPieces(text, [d.id, d.title]), limit: SEARCH_TEXT_LIMITS.doc ?? SEARCH_TEXT_LIMITS.default });
+  }
+  const df = new Map<string, number>();
+  for (const d of drafts) for (const t of new Set(d.pieces.flatMap(tokenize))) df.set(t, (df.get(t) ?? 0) + 1);
+  const freq = (t: string) => df.get(t) ?? 0;
+  const done = (d: (typeof drafts)[number], limit: number): SearchDoc => ({ ...d.doc, text: selectPieces(d.pieces, limit, freq).join(' ') });
+  const bytes = (d: SearchDoc) => Buffer.byteLength(JSON.stringify(d), 'utf8') + 1;   // with its comma
+
+  const out = new Map<(typeof drafts)[number], SearchDoc>();
+  let used = 2;
+  for (const d of drafts) {
+    if (d.doc.kind === 'record') continue;
+    const sd = done(d, d.limit);
+    out.set(d, sd);
+    used += bytes(sd);
+  }
+  // The largest record cap (to 64 bytes) whose records fit in what is left.
+  const records = drafts.filter(d => d.doc.kind === 'record');
+  const at = (cap: number) => records.map(d => done(d, cap));
+  const fits = (cap: number) => at(cap).reduce((n, sd) => n + bytes(sd), used) <= budget;
+  let lo: number = RECORD_TEXT.min, hi: number = RECORD_TEXT.max;
+  if (fits(hi)) lo = hi;
+  else while (hi - lo > 64) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (fits(mid)) lo = mid;
+    else hi = mid;
+  }
+  const fitted = at(lo);
+  records.forEach((d, i) => out.set(d, fitted[i]));
+  const all = drafts.map(d => out.get(d)!);
+  return { docs: all, recordCap: lo, bytes: all.reduce((n, sd) => n + bytes(sd), 1) };
 }

@@ -230,7 +230,18 @@ export interface Criterion extends EntityBase {
   key: string;                 // "D3"
   text: Md;
   denominator?: { total?: number; text?: Md; record?: EntityId };  // from the start record (分母清单)
-  checked?: { batch?: number; record: EntityId; day?: Day; prs: EntityId[] };
+  /**
+   * The first tick. Batch criteria lines carry no `via`; ticks stated elsewhere say how they were read
+   * (`section-line`: a per-section criteria line; `start-results`: results the start record already
+   * obtained; `line-note`: a note on another record's criteria line; `close-summary`: the close
+   * record's summary), with a confidence and, when the stating record is not `record`, `statedIn`.
+   */
+  checked?: {
+    batch?: number; record: EntityId; day?: Day; prs: EntityId[];
+    via?: 'record-line' | 'section-line' | 'start-results' | 'line-note' | 'close-summary';
+    confidence?: 'high' | 'medium' | 'low';
+    statedIn?: EntityId;
+  };
   /** Counter progress per batch. When a record writes several counters for one criterion
    *  ("3/5、22/22、7/8"), done/total are their sums and `text` keeps the value as written. */
   progress: { record: EntityId; batch?: number; done: number; total: number; day?: Day; text?: string }[];
@@ -443,6 +454,14 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   fromFrontMatter: boolean;
   confidence: 'front-matter' | 'high' | 'medium' | 'low';
   fieldConfidence?: Partial<Record<RecordField, 'front-matter' | 'high' | 'medium' | 'low'>>;
+  /** Criteria ticks this record states outside its TS-09 criteria line (see Criterion.checked.via). */
+  ticks?: {
+    task: EntityId; keys: string[]; line: number; in: 'this' | 'start';
+    from: 'section-line' | 'start-results' | 'line-note' | 'close-summary';
+    confidence: 'high' | 'medium' | 'low';
+  }[];
+  /** Finding → task, when the record registers findings in per-task sections. */
+  findingTasks?: Record<EntityId, EntityId>;
   fileDay?: Day;                  // date in the file name
   slug?: string;                  // file name without the date and .md
   nature?: string;                // first clause of 性质 / 类型
@@ -602,6 +621,8 @@ export interface ChangeEvent {
   day: Day;
   commit: string;
   pr?: EntityId;
+  /** The original id when `entity` is a stand-in (an archived-namespace id shown as its frozen version or project). */
+  subject?: EntityId;
   project?: ProjectId;
   kind:
     | 'task-status' | 'milestone-status' | 'task-added' | 'task-removed'
@@ -663,5 +684,9 @@ export interface Timeline {
 /** data/docs/<shard>.json: document text, keyed by doc id. */
 export interface DocShard { [docId: EntityId]: string }
 
-/** data/search.json: prebuilt search documents (the site builds the index). */
+/**
+ * data/search.json: prebuilt search documents (the site builds the index in a worker). Criteria have no
+ * document of their own (their text is folded into their task's); `project` is omitted for entities
+ * (the site reads it from core.json); entity fields and document text share one document.
+ */
 export interface SearchDoc { id: EntityId; kind: EntityKind; title: string; project?: ProjectId; text: string }

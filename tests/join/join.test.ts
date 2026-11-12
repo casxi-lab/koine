@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from 'vitest';
 import type {
-  Adr, Checkpoint, Criterion, Diagnostic, Doc, Edge, Entity, Milestone, Project, PullRequest,
+  Adr, ChangeEvent, Checkpoint, Criterion, Diagnostic, Doc, Edge, Entity, Finding, Milestone, Project, PullRequest,
   SourceRef, Stage, Tag, Task, Version,
 } from '../../shared/model.ts';
 import {
-  cleanEdges, computeActiveSlots, countTasks, diagnosticSummary, join, mergeDiagnostics, noteOwners, parseCounter,
-  prOwners, versionPhase, type JoinInput,
+  checkReferences, cleanEdges, computeActiveSlots, countTasks, diagnosticSummary, join, mergeDiagnostics, missingReason, noteOwners,
+  parseCounter, prOwners, retargetEvent, standIn, versionPhase, type ChangeEventX, type CriterionCheck, type JoinInput,
 } from '../../extractor/join.ts';
 import { buildSearchDocs, searchPlain } from '../../extractor/search.ts';
 import type { FindingX, NextItem, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
@@ -212,7 +212,9 @@ describe('small rules', () => {
       { id: 'progress/history/krepi/r.md', kind: 'record', title: 'r', text: '记录正文' },
       { id: 'plans/x.md', kind: 'doc', title: 'x', text: '计划正文' },
     ]);
-    expect(docs.find(d => d.id === t.id)!.text).toContain('criterion D1');
+    // A criterion is searched as part of its task.
+    expect(docs.find(d => d.id === t.id)!.text.split(' ')).toEqual(expect.arrayContaining(['criterion', 'd1']));
+    expect(docs.some(d => d.kind === 'criterion')).toBe(false);
     expect(docs.find(d => d.id === 'progress/history/krepi/r.md')!.text).toContain('记录正文');
     expect(docs.map(d => d.id)).toContain('plans/x.md');
   });
@@ -341,7 +343,7 @@ describe('join', () => {
     expect(d2.progress).toEqual([{ record: BATCH1, batch: 1, done: 8, total: 16, day: '2026-11-02' }]);
     expect(d2.denominator).toEqual({ total: 16, text: '16 项', record: START });
     // A criterion ticked outside a numbered batch (directive record): checked without a batch number.
-    expect((e.get(`${T3}#D1`) as Criterion).checked).toEqual({ record: 'progress/history/krepi/2026-11-04-f00-t03-directive.md', day: '2026-11-04', prs: [] });
+    expect((e.get(`${T3}#D1`) as Criterion).checked).toEqual({ record: 'progress/history/krepi/2026-11-04-f00-t03-directive.md', day: '2026-11-04', prs: [], via: 'record-line', confidence: 'high' });
     expect((e.get(T3) as Task).batches).toEqual([]);
     // started/closed from the status history when there are no records.
     expect(e.get(T0)).toMatchObject({ started: '2026-10-31', closed: '2026-11-01' });
@@ -433,5 +435,131 @@ describe('join', () => {
     expect(out.searchDocs.find(d => d.id === 'ADR-0042')).toBeDefined();
     const ids = out.core.entities.map(x => x.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('ticks outside criteria lines, findings by section, frozen versions', () => {
+  const T0 = 'krepi/0.1/F00/T00', T1 = 'krepi/0.1/F00/T01';
+  const START = 'progress/history/krepi/2026-11-03-f00-t00-start.md';
+  const CLOSE = 'progress/history/krepi/2026-11-03-f00-t00-close.md';
+  const DECIDE = 'progress/history/krepi/2026-11-05-f00-decisions.md';
+  const tick = (task: string, keys: string[], from: 'section-line' | 'start-results' | 'line-note' | 'close-summary', inStart = false) => ({
+    task, keys, line: 3, in: inStart ? 'start' as const : 'this' as const, from,
+    confidence: from === 'section-line' ? 'high' as const : from === 'close-summary' ? 'low' as const : 'medium' as const,
+  });
+  const make = () => {
+    const tasks = [
+      task(0, { work: 'COMPLETE', criteria: [`${T0}#D1`, `${T0}#D2`, `${T0}#D3`, `${T0}#D4`] }),
+      task(1, { work: 'COMPLETE', criteria: [`${T1}#D1`, `${T1}#D2`] }),
+    ];
+    return input({
+      plans: [
+        project({ versions: ['krepi@0.1'] }), version(), milestone({ tasks: tasks.map(t => t.id) }), ...tasks,
+        ...tasks.flatMap(t => t.criteria.map(c => criterion(t.id, c.split('#')[1]))),
+        // A frozen version (an archived stage plan) and its task.
+        version({ id: 'cas@0.5', project: 'cas', version: '0.5', phase: 'frozen', milestones: ['cas/0.5/F00'], plan: 'plans/archive/cas-0.5.md' }),
+        milestone({ id: 'cas/0.5/F00', project: 'cas', version: 'cas@0.5', tasks: ['cas/0.5/F00/T00'] }),
+        task(0, { id: 'cas/0.5/F00/T00', project: 'cas', version: 'cas@0.5', milestone: 'cas/0.5/F00', criteria: [], queue: 1 }),
+        project({ id: 'cas', project: 'cas', title: 'cas', state: 'frozen', versions: [] }),
+        project({ id: 'system', project: 'system', title: 'system', state: 'archived', versions: [] }),
+      ],
+      status: {
+        [T0]: status(T0, { work: 'COMPLETE', result: 'PASS' }), [T1]: status(T1, { work: 'COMPLETE', result: 'PASS' }),
+        'krepi/0.1/F00': status('krepi/0.1/F00', { work: 'COMPLETE', result: 'PASS' }),
+      },
+      statusEntities: [finding('KD-17'), finding('KD-23'), finding('KD-30')],
+      records: [
+        record(START, { recordKind: 'start', task: T0, tasks: [T0], day: '2026-11-03', addedBy: 'casxi-build#162', extra: { ticks: [tick(T0, ['D2', 'D3'], 'start-results')] } }),
+        record(CLOSE, {
+          recordKind: 'close', task: T0, tasks: [T0], day: '2026-11-03', batch: 1, checked: ['D1'], closes: true, addedBy: 'casxi-build#163',
+          extra: { ticks: [tick(T0, ['D2', 'D3', 'D4'], 'line-note', true), tick(T0, ['D1', 'D2', 'D3', 'D4'], 'close-summary')] },
+        }),
+        record(DECIDE, {
+          recordKind: 'decision', task: 'krepi/0.1/F00', tasks: ['krepi/0.1/F00', T0, T1], day: '2026-11-05', addedBy: 'casxi-build#179',
+          findings: ['KD-17', 'KD-23', 'KD-30'], extra: { ticks: [tick(T1, ['D1', 'D2'], 'section-line')], findingTasks: { 'KD-17': T1, 'KD-23': T0 } },
+        }),
+      ],
+      timelineEntities: [pr('casxi-build#179', { mergedAt: '2026-11-05T10:00:00-08:00' })],
+    });
+  };
+
+  it('ticks criteria from start results, line notes and task sections, with how they were read', () => {
+    const e = byId(join(make()));
+    const check = (id: string) => (e.get(id) as Criterion).checked as CriterionCheck | undefined;
+    expect(check(`${T0}#D1`)).toEqual({ batch: 1, record: CLOSE, day: '2026-11-03', prs: [] });
+    expect(check(`${T0}#D2`)).toEqual({ record: START, day: '2026-11-03', prs: ['casxi-build#162'], via: 'start-results', confidence: 'medium' });
+    // Only the close record says D4 was ticked at start: the start record, stated in the close record.
+    expect(check(`${T0}#D4`)).toEqual({ record: START, day: '2026-11-03', prs: ['casxi-build#162'], via: 'line-note', confidence: 'medium', statedIn: CLOSE });
+    expect(check(`${T1}#D1`)).toEqual({ record: DECIDE, day: '2026-11-05', prs: ['casxi-build#179'], via: 'section-line', confidence: 'high' });
+    expect(check(`${T1}#D2`)?.via).toBe('section-line');
+  });
+
+  it('falls back to a closing record\'s summary last, with low confidence', () => {
+    const inp = make();
+    const close = inp.records.entities.find(r => r.id === CLOSE) as ParsedRecord;
+    close.extra.ticks = [tick(T0, ['D1', 'D2', 'D3', 'D4'], 'close-summary')];
+    inp.records.entities = inp.records.entities.filter(r => r.id !== START);
+    const c = byId(join(inp)).get(`${T0}#D3`) as Criterion;
+    expect(c.checked).toEqual({ record: CLOSE, day: '2026-11-03', prs: [], via: 'close-summary', confidence: 'low' });
+  });
+
+  it('attributes findings to the task of the section that registers them, and keeps the record', () => {
+    const e = byId(join(make()));
+    expect(e.get('KD-17')).toMatchObject({ sourceTask: T1, sourceFrom: 'record', sourceRecord: DECIDE });
+    expect(e.get('KD-23')).toMatchObject({ sourceTask: T0, sourceRecord: DECIDE });
+    // No section and a milestone as the record's task: no source task, but the record.
+    expect((e.get('KD-30') as Finding).sourceTask).toBeUndefined();
+    expect(e.get('KD-30')).toMatchObject({ sourceRecord: DECIDE });
+    expect((e.get(T1) as Task).findings).toEqual(['KD-17']);
+  });
+
+  it('gives frozen versions the archived status, without active slots or missing-status warnings', () => {
+    const inp = make();
+    inp.status.archived['cas/0.5/F00/T00'] = status('cas/0.5/F00/T00', { work: 'COMPLETE', result: 'PASS', page: 'progress/archive/cas-0.5.md' });
+    const out = join(inp);
+    const e = byId(out);
+    expect(e.get('cas/0.5/F00/T00')).toMatchObject({ work: 'COMPLETE', result: 'PASS' });
+    expect((e.get('cas/0.5/F00/T00') as Task).active).toBeUndefined();
+    expect(e.get('cas@0.5')).toMatchObject({ phase: 'frozen', counts: { total: 1, complete: 1 } });
+    expect(e.get('cas')).toMatchObject({ versions: ['cas@0.5'] });
+    expect(out.core.diagnostics.filter(d => d.code === 'join-status-missing')).toEqual([]);
+    expect(out.core.diagnostics.find(d => d.code === 'join-status-missing-archived')?.message).toMatch(/^1 tasks and milestones of frozen versions/);
+  });
+
+  it('points events about ids that are not entities at a stand-in, keeping the id', () => {
+    const exists = (id: string) => ['cas@0.5', 'cas', 'system', 'kyto@0.1', 'kyto'].includes(id);
+    expect(standIn('cas/0.5/F04/T09', exists)).toBe('cas@0.5');
+    expect(standIn('cas/M00', exists)).toBe('cas');
+    expect(standIn('system/M04/T00', exists)).toBe('system');
+    expect(standIn('kyto/0.1/F00/T01', exists)).toBe('kyto@0.1');
+    expect(standIn('kyma@0.1', exists)).toBeUndefined();
+    expect(standIn('DS-01', exists, 'system')).toBe('system');
+    const ev: ChangeEvent = { id: 'x', t: '2026-10-09T01:11:42-07:00', day: '2026-10-09', commit: SHA, kind: 'task-added', entity: 'system/M04/T00', title: '新增任务 system/M04/T00', project: 'system' };
+    expect(retargetEvent(ev, exists)).toEqual({ ...ev, entity: 'system', subject: 'system/M04/T00' } satisfies ChangeEventX);
+    expect(retargetEvent({ ...ev, entity: 'cas@0.5' }, exists)).toEqual({ ...ev, entity: 'cas@0.5' });
+    // In the join: every event ends on an entity.
+    const inp = make();
+    inp.timeline.timeline.events = [ev, { ...ev, id: 'y', kind: 'version-instantiated', entity: 'cas@0.5', project: 'cas' }];
+    const out = join(inp);
+    expect(out.timeline.events.map(x => x.entity)).toEqual(['system', 'cas@0.5']);
+    expect(out.core.diagnostics.find(d => d.code === 'join-event-stand-in')?.message).toMatch(/^1 change events are about 1 ids/);
+  });
+
+  it('reports dangling references by place and reason', () => {
+    const exists = (id: string) => id === 'kyto@0.1';
+    expect(['krepi#0', 'system/M17/T03', 'DS-01', 'kyto/0.1/F00/T01', 'KD-82', 'nothing'].map(id => missingReason(id, exists)))
+      .toEqual(['pr', 'archived', 'archived', 'retired', 'unregistered', 'unknown']);
+    const t = task(1, { deps: ['system/M17/T03'], prs: ['krepi#7'], findings: ['KD-99'], criteria: [] });
+    const ds = checkReferences([project(), version({ milestones: [] }), t], [{ from: t.id, to: 'krepi/0.1/F09/T09', kind: 'depends', structured: true }],
+      { commits: [], events: [{ id: 'e', t: '', day: '', commit: SHA, kind: 'task-status', entity: 'krepi/0.1/F00/T07', title: '' }], burnup: {} }, {});
+    const lines = ds.map(d => `${d.level} ${d.message.replace(/, e\.g\. .*$/, '')}`);
+    expect(lines).toEqual([
+      'warning edge.depends: 1 retired ids of a version that exists (renumbered or never instantiated)',
+      'warning event.task-status: 1 retired ids of a version that exists (renumbered or never instantiated)',
+      'info task.deps: 1 ids of archived namespaces (system/…, cas/… before 0.5, DS-, OD-NN)',
+      'info task.findings: 1 finding ids that never reached a status page register (registered and resolved in one PR)',
+      'warning task.milestone: 1 retired ids of a version that exists (renumbered or never instantiated)',
+      'info task.prs: 1 PRs that are not merged PR entities (closed probes, other repositories)',
+    ]);
   });
 });

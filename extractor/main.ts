@@ -12,7 +12,8 @@
 // summary by level and code. Exit code 1 when casxi-build cannot be read or any error diagnostic
 // remains.
 //
-// Options: `--out <dir>` writes elsewhere (the directory must be named `data`).
+// Output: public/data/, or the directory given by `--out <dir>` or the ATLAS_DATA_OUT environment
+// variable (`--out` wins). The directory must be named `data`: the writer clears it first.
 
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -116,10 +117,17 @@ function countsByStage(entities: Entity[]): string[] {
 
 const kb = (n: number) => `${(n / 1024).toFixed(0).padStart(6)} KB`;
 
+/** Bundle directory: `--out <dir>`, else ATLAS_DATA_OUT, else public/data (relative paths from the cwd). */
+export function outputDir(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): string {
+  const i = argv.indexOf('--out');
+  if (i >= 0 && argv[i + 1]) return resolve(argv[i + 1]);
+  if (env.ATLAS_DATA_OUT) return resolve(env.ATLAS_DATA_OUT);
+  return resolve(ROOT, 'public/data');
+}
+
 async function main(argv: string[]): Promise<number> {
   const started = performance.now();
-  const outArg = argv.indexOf('--out');
-  const outDir = outArg >= 0 && argv[outArg + 1] ? resolve(argv[outArg + 1]) : resolve(ROOT, 'public/data');
+  const outDir = outputDir(argv, process.env);
   const timings: Timing[] = [];
   const opened = await timed(timings, 'open repositories', () => createContext());
   const { ctx, close } = opened;

@@ -8,14 +8,14 @@
 // as diagnostics; a bad row never stops the parse.
 
 import type {
-  Checkpoint, Criterion, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task,
+  Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task,
 } from '../../shared/model.ts';
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../lib/md.ts';
 import {
-  ACTIVE, NONE, STAGE_FILE, cell, labelAround, negatedBefore, oneLine, parseBudget, parsePositions, plain, splitCriteria,
-  splitTop, stripTicks, uniq,
+  ACTIVE, ARCHIVED_STAGE_FILE, NONE, STAGE_FILE, cell, labelAround, negatedBefore, oneLine, parseBudget, parsePositions, plain,
+  resolvePath, splitCriteria, splitTop, stripTicks, uniq,
 } from './plans-util.ts';
 
 export const TASK_HEADERS = ['Task ID', '交付物', '验收依赖', '完成判据', '不含', '预算'] as const;
@@ -40,6 +40,17 @@ export interface StagePlan {
   checkpoints: Checkpoint[];
   edges: Edge[];
   diagnostics: Diagnostic[];
+  /** Archived with its project (plans/archive/<p>-<stage>.md): a frozen version. */
+  archived?: {
+    /** Day of the `> **已冻结（YYYY-MM-DD）。**` banner. */
+    day?: Day;
+    /** The banner paragraph as written. */
+    banner?: Md;
+    /** First paragraph of `## 阶段目标`. */
+    goal?: Md;
+    /** The archived status page the plan links (progress/archive/<p>-<stage>.md). */
+    statusPage?: string;
+  };
 }
 
 interface Row {
@@ -59,13 +70,59 @@ function headerMismatch(t: MdTable, want: readonly string[]): string[] {
   return want.filter(h => t.col(h) === -1);
 }
 
-/** Parse one stage plan. `path` must match plans/<p>-<stage>.md. */
+/**
+ * Parse one stage plan. `path` must match plans/<p>-<stage>.md, or plans/archive/<p>-<stage>.md for
+ * a plan archived with its project: then the result carries `archived` and its diagnostics are
+ * summarised per code as 'info' (a frozen page is never edited again, so the older formats it was
+ * written in are expected).
+ */
 export function parseStagePlan(text: string, path: string, ctx: ParseCtx): StagePlan | undefined {
-  const fm = STAGE_FILE.exec(path);
+  const live = STAGE_FILE.exec(path);
+  const fm = live ?? ARCHIVED_STAGE_FILE.exec(path);
   if (!fm) return undefined;
-  const project = fm[1] as ProjectId, stage = fm[2];
-  const version = `${project}@${stage}`;
   const doc = parseMd(text);
+  const out = parseStage(doc, path, fm[1] as ProjectId, fm[2], ctx);
+  if (live) return out;
+  out.archived = archiveFacts(doc, path, out.project, out.stage);
+  out.diagnostics = summarizeArchived(out.diagnostics);
+  return out;
+}
+
+/** Diagnostics of an archived plan: one 'info' per code, with the count and the first message. */
+function summarizeArchived(list: Diagnostic[]): Diagnostic[] {
+  const by = new Map<string, Diagnostic[]>();
+  for (const d of list) (by.get(d.code) ?? by.set(d.code, []).get(d.code)!).push(d);
+  return [...by.values()].map(ds => ds.length === 1
+    ? { ...ds[0], level: 'info' as const }
+    : { ...ds[0], level: 'info' as const, message: `${ds.length} × ${ds[0].code} in a frozen plan, e.g. ${ds[0].message}` });
+}
+
+/** Banner, goal and status page of an archived stage plan. */
+function archiveFacts(doc: MdDoc, path: string, project: string, stage: string): NonNullable<StagePlan['archived']> {
+  const out: NonNullable<StagePlan['archived']> = {};
+  const quote = doc.root.children.find(n => n.type === 'blockquote');
+  const banner = quote ? doc.rawOf(quote).replace(/^>\s?/gm, '').trim() : undefined;
+  const day = banner ? /已(?:冻结|归档)（(\d{4}-\d{2}-\d{2})）/.exec(banner)?.[1] : undefined;
+  if (banner && day) out.banner = banner;
+  if (day) out.day = day;
+  const goalSec = doc.section('阶段目标', 2);
+  if (goalSec) {
+    const para = doc.root.children.find(n => n.type === 'paragraph' && n.position && n.position.start.line > goalSec.line && n.position.start.line <= goalSec.endLine);
+    if (para) out.goal = doc.rawOf(para).trim();
+  }
+  const want = new RegExp(`^progress\\/(?:archive|projects)\\/${project}-${stage.replace('.', '\\.')}\\.md$`);
+  for (const l of doc.links()) {
+    const target = resolvePath(path, l.url);
+    if (target && want.test(target)) {
+      out.statusPage = target;
+      break;
+    }
+  }
+  return out;
+}
+
+function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string, ctx: ParseCtx): StagePlan {
+  const version = `${project}@${stage}`;
   const out: StagePlan = {
     project, stage, version, path, title: doc.title,
     milestones: [], tasks: [], cancelled: [], criteria: [], checkpoints: [], edges: [], diagnostics: [],

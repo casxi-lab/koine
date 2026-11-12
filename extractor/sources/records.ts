@@ -53,6 +53,30 @@ export interface RecordExtra {
   event?: 'ordered' | 'arrived' | 'unboxed';
   /** casxi-build commit that added the file (full SHA; also set for direct commits without a PR). */
   addedCommit?: string;
+  /** Criteria ticks the record states outside its TS-09 criteria line (see `StatedTick`). */
+  ticks?: StatedTick[];
+  /** Records about several tasks: the task of the section that registers each finding. */
+  findingTasks?: Record<EntityId, EntityId>;
+}
+
+/**
+ * A criteria tick stated outside the TS-09 criteria line:
+ * - 'section-line': a tick line under a task's heading of a record about several tasks
+ *   ("## krepi/0.1/F01/T00" … "ADR PR 勾选：D3、D4、D5。"), or another tick line of the record (high);
+ * - 'start-results': a start record's "开工时已取得的结果" items ("- **D2**：…") (medium);
+ * - 'line-note': "（D2–D5 已在开工记录中取得）", "D2–D5 在开工时已取得": ticked in the task's start
+ *   record, as this record says (`in: 'start'`) (medium);
+ * - 'close-summary': a closing record's "（D1–D6 均已勾选）", "D1–D4 至此全部勾选" (low; the join uses
+ *   it only for criteria no other record ticks).
+ */
+export interface StatedTick {
+  task: EntityId;
+  keys: string[];
+  line: number;
+  /** Where the tick was made: in this record, or in the task's start record (as this record says). */
+  in: 'this' | 'start';
+  from: 'section-line' | 'start-results' | 'line-note' | 'close-summary';
+  confidence: Confidence;
 }
 
 export interface ParsedRecord extends HistoryRecord {
@@ -182,15 +206,21 @@ function stripParens(s: string): string {
   return out;
 }
 
-const REPO_WORD = /(?<![0-9A-Za-z_/@.-])(casxi-build|casxi-cas|casxi-system|krepi|kalyx|kosmo|kyto|kyma|kamp|krino|kyklo|ktema)(?![0-9A-Za-z_/@-])/g;
+const REPO_WORD = /(?<![0-9A-Za-z_/@.-])(casxi-build|casxi-cas|casxi-system|krepi|kalyx|kosmo|kyto|kyma|kamp|krino|kyklo|ktema)(?![0-9A-Za-z_/@-])|本仓库/g;
 
-/** Last repository named in the clause of `text` that ends at `at` (clauses end at `。`/`；`). */
+/**
+ * Last repository named in the clause of `text` that ends at `at` (clauses end at `。`/`；`).
+ * "本仓库" (this repository) in a record is casxi-build, where the records live.
+ */
 function clauseRepo(text: string, at: number): string | undefined {
   const start = Math.max(text.lastIndexOf('。', at - 1), text.lastIndexOf('；', at - 1)) + 1;
   let found: string | undefined;
-  for (const m of text.slice(start, at).matchAll(REPO_WORD)) found = m[1];
+  for (const m of text.slice(start, at).matchAll(REPO_WORD)) found = m[1] ?? BUILD;
   return found;
 }
+
+/** Text right before a bare `#N` that makes it a queue position: "位次为 #50", "队列 #8", "`…/F03/T07`（#16）". */
+const QUEUE_BEFORE = /(?:位次|队列)(?:为|是|中)?(?:第)?\s*$|[A-Z]\d{2}\/T\d{2}`?\s*（\s*$/;
 
 const LIST_ITEM = /^(\s*)(?:[-*+]|\d{1,3}[.)])\s+(.*)$/;
 /** Label of a list item's first line (`- 基线：…`, `- **性质**：…`), plain, or undefined. */
@@ -264,6 +294,30 @@ export function findCriteriaLine(lines: readonly string[], bodyLine = 1): Criter
     return { line: n, text: t, atTop, checked, unchecked, uncounted, closes: /任务\s*COMPLETE/.test(t), prose, parsed };
   }
   return undefined;
+}
+
+// ---- criteria ticks outside the criteria line ----
+
+const D_LIST = '(?<![0-9A-Za-z_])(D\\d+(?:\\s*[–-]\\s*D?\\d+)?(?:\\s*[、,，]\\s*D\\d+(?:\\s*[–-]\\s*D?\\d+)?)*)';
+/** "D2–D5 已在开工记录中取得", "D2–D5 在开工时已取得". */
+const START_TICKS = new RegExp(`${D_LIST}\\s*(?:已|均已|都已)?\\s*(?:在|于)\\s*开工(?:记录中?|时)\\s*(?:已)?(?:取得|勾选)`, 'g');
+/** "ADR PR 勾选：D3、D4、D5。" at the start of a paragraph line (not a list item; no 未 before 勾选). */
+const TICK_LINE = new RegExp(`^(?:\\*\\*)?((?:[^：:|>#*\\s-][^：:]{0,15}?)?)(?:\\*\\*)?勾选(?:\\*\\*)?[：:]\\s*${D_LIST}`);
+/** "（D1–D6 均已勾选）", "D1–D4 至此全部勾选". */
+const ALL_TICKED = /(?<![0-9A-Za-z_])(D\d+\s*[–-]\s*D\d+)\s*(?:至此)?(?:均|全部|都)(?:已)?勾选/;
+const START_RESULTS = /^开工时(?:已)?取得/;
+const TASK_ID = /\/T\d{2}$/;
+
+/** Ticks of the same task, place and kind merged (keys in order, first line kept). */
+export function mergeTicks(ticks: StatedTick[]): StatedTick[] {
+  const out = new Map<string, StatedTick>();
+  for (const t of ticks) {
+    const k = `${t.task}\u0000${t.in}\u0000${t.from}`;
+    const prev = out.get(k);
+    if (prev) prev.keys = uniq([...prev.keys, ...t.keys]);
+    else out.set(k, { ...t, keys: [...t.keys] });
+  }
+  return [...out.values()].filter(t => t.keys.length > 0);
 }
 
 const PROGRESS_TOKEN = new RegExp(`${NB}D(\\d+)(?:\\s*–\\s*D\\d+)?${NA}|(?<![0-9A-Za-z_./:-])(\\d+)\\/(\\d+)(?![0-9A-Za-z_/]|[.,]\\d)|增至`, 'g');
@@ -488,6 +542,8 @@ class RecordReader {
   readonly repo?: string;
   readonly fc: Partial<Record<RecordField, Confidence>> = {};
   private prHits?: PrHit[];
+  /** PR-like numbers that are not PRs (queue positions, instruction operands, other projects' PRs). */
+  private readonly implausible: { text: string; line: number; why: string }[] = [];
   private headerCache?: ReturnType<MdDoc['headerBullets']>;
   private itemCache?: { line: number; endLine: number; depth: number; raw: string; label?: string; rest: string }[];
 
@@ -720,15 +776,17 @@ class RecordReader {
         const m = /^(.+)#(\d+)$/.exec(g.id);
         if (m && KNOWN_REPOS.has(m[1])) explicit.push({ id: g.id, repo: m[1], n: Number(m[2]), line: n, col: g.index, inferred: false });
       }
-      const lineBare: { n: number; start: number; end: number; pr: boolean }[] = [];
+      const lineBare: { n: number; start: number; end: number; pr: boolean; queue: boolean }[] = [];
       for (const r of scanRefs(masked, { bareNumbers: true })) {
         if (r.kind !== 'pr') continue;
         const num = Number(r.id.slice(r.id.indexOf('#') + 1));
+        const before = masked.slice(Math.max(0, r.start - 40), r.start);
         if (!r.inferredRepo) explicit.push({ id: r.id, repo: r.id.slice(0, r.id.indexOf('#')), n: num, line: n, col: r.start, inferred: false });
-        else if (!this.legacy || /^PR /.test(r.raw)) lineBare.push({ n: num, start: r.start, end: r.end, pr: /^PR /.test(r.raw) });
+        else if (!this.legacy || /^PR /.test(r.raw)) lineBare.push({ n: num, start: r.start, end: r.end, pr: /^PR /.test(r.raw), queue: !/^PR /.test(r.raw) && QUEUE_BEFORE.test(before) });
       }
       // Runs of bare numbers ("#41、#42", "#1–#16、#21–#24"): a run with an en-dash range is a list
-      // of queue positions unless it is introduced by "PR" ("PR #248、#251–#253").
+      // of queue positions unless it is introduced by "PR" ("PR #248、#251–#253"); so is a run after
+      // "位次为" / "队列" or in parentheses right after a task id ("`krepi/0.1/F03/T07`（#16）").
       for (let i = 0; i < lineBare.length;) {
         let j = i + 1;
         let ranged = false;
@@ -739,7 +797,9 @@ class RecordReader {
           j++;
         }
         const run = lineBare.slice(i, j);
-        if (!ranged) {
+        if (run[0].queue) {
+          for (const b of run) this.implausible.push({ text: `#${b.n}`, line: n, why: 'a queue position' });
+        } else if (!ranged) {
           for (const b of run) bare.push({ n: b.n, line: n, col: b.start, inferred: true });
         } else if (run[0].pr) {
           for (let k = 0; k < run.length; k++) {
@@ -777,6 +837,13 @@ class RecordReader {
     const hits: PrHit[] = [];
     const corrected = new Set<string>();
     const push = (h: PrHit) => {
+      // No PR is numbered 0 ("svc #0" is an instruction); a number far beyond the repository's
+      // merged PRs (more than twice + 10) is another project's ("Update charon (#1538)").
+      const max = hints.maxMerged?.[h.repo];
+      if (h.n === 0 || (h.repo === BUILD && max !== undefined && h.n > 2 * max + 10) || (h.repo !== BUILD && beyond(h.repo, h.n) && maxBuild !== undefined && h.n > 2 * maxBuild + 10)) {
+        this.implausible.push({ text: `${h.repo} #${h.n}`, line: h.line, why: h.n === 0 ? 'no PR is numbered 0' : `${h.repo} has merged PRs only up to #${max}` });
+        return;
+      }
       if (h.repo !== BUILD && beyond(h.repo, h.n)) {
         if (!h.inferred && !corrected.has(h.id) && corrected.add(h.id)) {
           this.warn('info', 'record-pr-repo-corrected', `"${h.repo} #${h.n}" read as casxi-build#${h.n} (${h.repo} has merged PRs only up to #${hints.maxMerged![h.repo]})`, h.line);
@@ -794,6 +861,10 @@ class RecordReader {
     }
     hits.sort((a, b) => a.line - b.line || a.col - b.col);
     this.prHits = hits;
+    if (this.implausible.length > 0) {
+      const shown = uniq(this.implausible.map(x => `${x.text} (${x.why}, line ${x.line})`));
+      this.warn('info', 'record-pr-implausible', `${shown.length} PR-like number(s) not read as PRs: ${shown.slice(0, 4).join('; ')}${shown.length > 4 ? '; …' : ''}`, this.implausible[0].line);
+    }
     if (hits.length > 0) this.fc.prs = hits.some(h => h.inferred && !clauseRepo(this.masked[h.line - 1], h.col) && !byNumber.has(h.n)) ? 'medium' : 'high';
     return hits;
   }
@@ -964,19 +1035,29 @@ class RecordReader {
     return undefined;
   }
 
-  findings(kind: RecordKind): { findings: EntityId[]; resolves: EntityId[] } {
+  findings(kind: RecordKind, tasks: EntityId[] = []): { findings: EntityId[]; resolves: EntityId[]; findingTasks?: Record<EntityId, EntityId> } {
     const summary = kind === 'founding' || kind === 'instantiation';
     const registered: string[] = [];
     const resolved: string[] = [];
+    // A record about several tasks registers a finding for the task whose section names it.
+    const several = tasks.filter(t => TASK_ID.test(t)).length > 1;
+    const sectionOf: Record<EntityId, EntityId> = {};
+    let line = 0;
     const take = (acts: FindingActs) => {
-      registered.push(...acts.registered.filter(id => FINDINGS_ONLY.test(id)));
+      const ids = acts.registered.filter(id => FINDINGS_ONLY.test(id));
+      registered.push(...ids);
       resolved.push(...acts.resolved);
+      if (several && ids.length > 0) {
+        const task = this.sectionTask(line);
+        if (task) for (const id of ids) sectionOf[id] ??= task;
+      }
     };
     const stack: { indent: number; region: boolean; registerCtx: boolean }[] = [];
     const DEF = new RegExp(`^(?:\\*\\*)?(${FINDING_ID})(?:\\*\\*)?\\s*(（[^）]*）)?\\s*[：:]`);
     for (const n of this.body()) {
       const raw = this.masked[n - 1];
       const t = raw.trim();
+      line = n;
       if (t === '') continue;
       if (t.startsWith('#')) {
         stack.length = 0;
@@ -1024,7 +1105,53 @@ class RecordReader {
     const resolves = uniq(resolved).sort(byFindingId);
     if (findings.length > 0) this.fc.findings = 'medium';
     if (resolves.length > 0) this.fc.resolves = 'medium';
-    return { findings, resolves };
+    const findingTasks = Object.fromEntries(findings.filter(id => sectionOf[id]).map(id => [id, sectionOf[id]]));
+    return { findings, resolves, ...(Object.keys(findingTasks).length > 0 ? { findingTasks } : {}) };
+  }
+
+  // -- sections about one task --
+
+  /** Task named by the innermost heading (depth ≥ 2) around `line` that names exactly one task. */
+  sectionTask(line: number): EntityId | undefined {
+    for (let s = this.md.sectionAt(line); s && s.depth >= 2; s = s.parent) {
+      const ids = workIdsIn(this.prefixShort(maskUrls(s.title), false)).filter(id => TASK_ID.test(id));
+      if (ids.length === 1) return ids[0];
+      if (ids.length > 1) return undefined;
+    }
+    return undefined;
+  }
+
+  // -- criteria ticks outside the criteria line --
+
+  statedTicks(kind: RecordKind, task: EntityId | undefined, crit: CriteriaLine | undefined, closes: boolean): StatedTick[] {
+    if (this.legacy) return [];
+    const own = task && TASK_ID.test(task) ? task : undefined;
+    const out: StatedTick[] = [];
+    const keysOf = (list: string) => expandCriteria(list.replace(/\s+/g, ''));
+    for (const n of this.body()) {
+      const t = this.masked[n - 1].trim();
+      if (t === '' || t.startsWith('#') || t.startsWith('|')) continue;
+      if (own) {
+        for (const m of t.matchAll(START_TICKS)) out.push({ task: own, keys: keysOf(m[1]), line: n, in: 'start', from: 'line-note', confidence: 'medium' });
+      }
+      if (crit && n === crit.line) continue;
+      const tick = TICK_LINE.exec(t);
+      if (tick && !/未/.test(tick[1])) {
+        const target = this.sectionTask(n) ?? own;
+        if (target) out.push({ task: target, keys: keysOf(tick[2]), line: n, in: 'this', from: 'section-line', confidence: 'high' });
+      }
+      const all = (kind === 'close' || closes) && own ? ALL_TICKED.exec(t) : null;
+      if (all) out.push({ task: own!, keys: keysOf(all[1]), line: n, in: 'this', from: 'close-summary', confidence: 'low' });
+    }
+    const results = kind === 'start' && own ? this.md.section(START_RESULTS) : undefined;
+    if (results) {
+      for (const it of this.md.listItems(results)) {
+        if (it.depth !== 0) continue;
+        const m = /^(?:\*\*)?(D\d+)(?:\*\*)?\s*[：:]/.exec(it.raw.split('\n')[0]);
+        if (m) out.push({ task: own!, keys: [m[1]], line: it.line, in: 'this', from: 'start-results', confidence: 'medium' });
+      }
+    }
+    return mergeTicks(out);
   }
 
   // -- denominators (start records) --
@@ -1192,7 +1319,8 @@ class RecordReader {
     }
     const hits = this.prs();
     const prs = uniq(hits.map(h => h.id));
-    const { findings, resolves } = this.findings(kind);
+    const { findings, resolves, findingTasks } = this.findings(kind, tasks);
+    const ticks = this.statedTicks(kind, task, crit, closes);
     const denominators = kind === 'start' ? this.denominators() : undefined;
     const record: ParsedRecord = {
       id: this.path,
@@ -1227,6 +1355,8 @@ class RecordReader {
         ...(this.info.slug ? { slug: this.info.slug } : {}),
         ...(nature ? { nature } : {}),
         ...(crit ? { criteriaLine: crit.line, criteriaState: crit.checked.length > 0 ? 'checked' : crit.uncounted ? 'unchecked-uncounted' : 'unchecked' } : {}),
+        ...(ticks.length > 0 ? { ticks } : {}),
+        ...(findingTasks ? { findingTasks } : {}),
         ...this.extras(kind),
       },
       fieldConfidence: this.fc,

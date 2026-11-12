@@ -131,4 +131,49 @@ describe.skipIf(!available)('the joined bundle at casxi-build f0b5f3e', () => {
     expect(get<OwnerDecision>('OD-K03')).toMatchObject({ state: 'decided', present: false, removedIn: { pr: 'casxi-build#256' } });
     expect(get<OwnerDecision>('OD-K03').decidedBy).toContain('ADR-0031');
   });
+
+  it('every criterion of a COMPLETE task is ticked, also when a start or decision record ticks it', () => {
+    const unticked = out.core.entities
+      .filter((e): e is Task => e.kind === 'task' && e.work === 'COMPLETE')
+      .flatMap(t => t.criteria.filter(c => !get<Criterion>(c)?.checked));
+    expect(unticked).toEqual([]);
+    // "本批勾选：D1、D6（D2–D5 已在开工记录中取得）": the start record's 开工时已取得的结果.
+    expect(get<Criterion>('krepi/0.1/F00/T00#D3').checked).toEqual({
+      record: 'progress/history/krepi/2026-11-03-f00-t00-start.md', day: '2026-11-03', prs: ['casxi-build#162'], via: 'start-results', confidence: 'medium',
+    });
+    // "## krepi/0.1/F01/T00 … ADR PR 勾选：D3、D4、D5" in the F01 decision record.
+    expect(get<Criterion>('krepi/0.1/F01/T00#D4').checked).toMatchObject({ record: 'progress/history/krepi/2026-11-05-f01-decisions.md', prs: ['casxi-build#179'], via: 'section-line' });
+    expect(get<Criterion>('krepi/0.1/F01/T06#D3').checked).toMatchObject({ record: 'progress/history/krepi/2026-11-05-f01-decisions.md', via: 'section-line' });
+    // The decision record registers KD-17–KD-22 in the T01 section, KD-23 in T00's, KD-24 in T06's.
+    expect(get<Finding>('KD-17')).toMatchObject({ sourceTask: 'krepi/0.1/F01/T01', sourceFrom: 'record' });
+    expect(get<Finding>('KD-23')).toMatchObject({ sourceTask: 'krepi/0.1/F01/T00' });
+  });
+
+  it('PR lists hold only plausible PRs', () => {
+    const lists = out.core.entities.flatMap(e => e.kind === 'task' ? [...e.prs, ...e.batches.flatMap(b => b.prs)] : e.kind === 'record' && 'prs' in e ? e.prs : []);
+    expect(lists.filter(id => /#0$/.test(id))).toEqual([]);
+    expect(lists.filter(id => /^casxi-build#(?:1326|1412|1538)$/.test(id))).toEqual([]);
+    expect(get<Task>('krepi/0.1/F03/T09').prs).not.toContain('krepi#0');
+    // "位次为 #50、#51 …" in the 2026-11-08 plan change are queue positions.
+    expect((get('progress/history/krepi/2026-11-08-plan-change.md') as { prs: string[] }).prs.filter(id => /^krepi#(?:5\d|6\d)$/.test(id))).toEqual([]);
+  });
+
+  it('frozen versions for archived stage plans; no event, edge or containment field points at a missing entity', () => {
+    expect(get<Version>('cas@0.5')).toMatchObject({ phase: 'frozen', plan: 'plans/archive/cas-0.5.md', statusPage: 'progress/archive/cas-0.5.md', counts: { total: 81, complete: 81 } });
+    expect(get<Version>('kyma@0.1')).toMatchObject({ phase: 'frozen', plan: 'plans/archive/kyma-0.1.md', statusPage: 'progress/archive/kyma-0.1.md' });
+    expect(get<Task>('cas/0.5/F00/T00')).toMatchObject({ work: 'COMPLETE', result: 'PASS' });
+    expect(get<Task>('kyma/0.1/F00/T00').active).toBeUndefined();
+    for (const ev of out.timeline.events) expect(byId.has(ev.entity), ev.id).toBe(true);
+    expect(out.timeline.events.find(e => e.kind === 'version-instantiated' && e.entity === 'kyma@0.1')).toBeDefined();
+    const archived = out.timeline.events.find(e => (e as { subject?: string }).subject === 'system/M04/T00');
+    expect(archived).toMatchObject({ entity: 'system' });
+    expect(out.core.diagnostics.filter(d => d.code === 'join-dangling-ref' && d.level !== 'info')).toEqual([]);
+  });
+
+  it('search.json stays within its budget', () => {
+    const bytes = Buffer.byteLength(JSON.stringify(out.searchDocs));
+    expect(bytes).toBeLessThanOrEqual(2_450_000);
+    expect(out.searchDocs.some(d => d.kind === 'criterion')).toBe(false);
+    expect(out.core.diagnostics.find(d => d.code === 'search-budget')?.level).toBe('info');
+  });
 });

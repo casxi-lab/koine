@@ -2,6 +2,8 @@
 // stages, capabilities and interfaces, with the dependency graph and the cross-project relations.
 //
 // Sources (casxi-build): plans/<p>.md (version tables), plans/<p>-<stage>.md (stage plans),
+// plans/archive/<p>-<stage>.md (stage plans archived with their project: frozen versions such as
+// cas@0.5 and kyma@0.1, with their milestones and tasks; the join gives them the archived status),
 // plans/<p>-target-scope.md, plans/roadmap.md, plans/archive/cas-target-scope.md (kalyx code
 // names), docs/product/capabilities.md, docs/architecture/interfaces.md, progress/README.md and
 // docs/governance/repositories.md. Work state and results come from the status pages (another
@@ -17,7 +19,7 @@ import { parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalo
 import { parseProjectPlan, parseProjects, type PlanVersion, type ProjectPlan } from './plans-projects.ts';
 import { parseKalyxScope, parseKosmoScope, parseKrepiScope, parseKytoScope, type PlanScopeItem } from './plans-scope.ts';
 import { dedupeEdges, parseStagePlan, type StagePlan } from './plans-stage.ts';
-import { ACTIVE, STAGED, STAGE_FILE, projectOf, versionOfAny } from './plans-util.ts';
+import { ACTIVE, ARCHIVED_STAGE_FILE, STAGED, STAGE_FILE, projectOf, versionOfAny } from './plans-util.ts';
 
 export type { PlanVersion } from './plans-projects.ts';
 export type { PlanScopeItem } from './plans-scope.ts';
@@ -42,7 +44,7 @@ export const PLAN_SOURCES = {
 export function planPaths(all: readonly string[]): string[] {
   const fixed = new Set<string>(Object.values(PLAN_SOURCES));
   return all.filter(p =>
-    fixed.has(p) || STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|kyma)(-target-scope)?\.md$/.test(p)).sort();
+    fixed.has(p) || STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|kyma)(-target-scope)?\.md$/.test(p)).sort();
 }
 
 export interface PlansOptions {
@@ -67,7 +69,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
 
   // Stage plans and project plans.
   const stages: StagePlan[] = [];
-  for (const path of Object.keys(files).filter(p => STAGE_FILE.test(p)).sort()) {
+  for (const path of Object.keys(files).filter(p => STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p)).sort()) {
     const s = parseStagePlan(files[path], path, ctx);
     if (s) stages.push(s);
   }
@@ -88,7 +90,10 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   for (const plan of plans) for (const v of plan.versions) versions.set(v.id, v);
   for (const s of stages) {
     let v = versions.get(s.version);
-    if (!v) {
+    if (!v && s.archived) {
+      v = frozenVersion(s, ctx);
+      versions.set(v.id, v);
+    } else if (!v) {
       d.push(diag('warning', 'plan-version-row-missing', `${s.path} has no row in plans/${s.project}.md`, ctx.src(s.path)));
       v = {
         id: s.version, kind: 'version', title: `${s.project} ${s.stage}`, project: s.project, version: s.stage, order: 99,
@@ -173,11 +178,13 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   const checkpointIds = new Set(stages.flatMap(s => s.checkpoints.map(c => c.id)));
   let edges: Edge[] = [...stages.flatMap(s => s.edges), ...plans.flatMap(p => p.edges)];
   edges = edges.map(e => ({ ...e, to: resolveTag(e.to, checkpointIds, versions) }));
+  const archivedPlan = new Set(stages.filter(s => s.archived).map(s => s.path));
   for (const e of edges) {
     for (const end of [e.from, e.to]) {
       if (ids.has(end) || ids.has(end.split('#')[0])) continue;
       if (/^(system|cas)\//.test(end)) continue;      // archived namespaces: entities of other parsers, if any
-      d.push(diag(end.startsWith('scope:') ? 'info' : 'warning', 'plan-ref-unresolved', `${e.kind} edge ${e.from} → ${e.to}: ${end} is not defined`, e.src));
+      const quiet = end.startsWith('scope:') || (e.src && archivedPlan.has(e.src.path));
+      d.push(diag(quiet ? 'info' : 'warning', 'plan-ref-unresolved', `${e.kind} edge ${e.from} → ${e.to}: ${end} is not defined`, e.src));
     }
   }
   for (const plan of plans) {
@@ -197,9 +204,26 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   }
   // Aggregates are deduplicated apart from the direct edges: a direct version relation (pairs,
   // version-prereq from the version table) and the summary of the same kind are both kept.
-  part.edges = [...dedupeEdges(edges), ...dedupeEdges(aggregate(edges, checkpointIds))];
+  // Archived plans name ids that were retired with them (kyma 0.1's kyto/0.1/F00/… prerequisites):
+  // their task-level edges stay (the join drops those to retired ids), without version summaries.
+  const live = edges.filter(e => !(e.src && archivedPlan.has(e.src.path)));
+  part.edges = [...dedupeEdges(edges), ...dedupeEdges(aggregate(live, checkpointIds))];
   part.entities = entities;
   return part;
+}
+
+/**
+ * The version of a stage plan archived with its project: phase 'frozen', instantiated, the archived
+ * status page as `statusPage`, the plan's 阶段目标 as theme and the freeze banner as summary.
+ */
+export function frozenVersion(s: StagePlan, ctx: ParseCtx): PlanVersion {
+  const a = s.archived ?? {};
+  return {
+    id: s.version, kind: 'version', title: `${s.project} ${s.stage}`, project: s.project, version: s.stage, order: 0,
+    ...(a.goal ? { theme: a.goal } : {}), ...(a.banner ? { summary: a.banner } : {}),
+    phase: 'frozen', instantiated: true, plan: s.path, ...(a.statusPage ? { statusPage: a.statusPage } : {}),
+    checkpoints: [], milestones: [], scopeItems: [], stages: [], src: ctx.src(s.path, 1),
+  };
 }
 
 /** A tag target `<p>@vX.Y.Z` stays a checkpoint when one exists, else becomes the version `<p>@X.Y`. */

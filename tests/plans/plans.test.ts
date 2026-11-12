@@ -12,6 +12,7 @@
 // - kalyx-target-scope-excerpt.md: plans/kalyx-target-scope.md lines 1–4, 49–99 and 319–359
 // - cas-target-scope-excerpt.md: plans/archive/cas-target-scope.md lines 1–2, 75–89 and 142–173
 // - kosmo-target-scope-excerpt.md: plans/kosmo-target-scope.md lines 1–4, 74–119 and 687–700
+// - kyma-0.1-archived.md: plans/archive/kyma-0.1.md (whole file)
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -234,6 +235,10 @@ describe('project plans: version tables', () => {
     expect(ver(k.versions, 'kalyx@1.0+')).toMatchObject({ version: '1.0 之后', instantiated: false, phase: 'future' });
     expect(ver(k.versions, 'kalyx@0.2')).toMatchObject({ instantiated: true, plan: 'plans/kalyx-0.2.md' });
     expect(ver(k.versions, 'kalyx@0.4').instantiated).toBe(false);
+    // "同上" in 计划与状态 reads as the cell of the row above.
+    expect(ver(k.versions, 'kalyx@0.3').planCell).toBe('[目标全集](kalyx-target-scope.md)，未实例化');
+    expect(ver(k.versions, 'kalyx@0.6').planCell).toBe('[目标全集](kalyx-target-scope.md)，未实例化');
+    expect(ver(k.versions, 'kalyx@1.0+').planCell).toBe('[目标全集](kalyx-target-scope.md)，未实例化');
     expect(ver(k.versions, 'kalyx@0.1').stages).toEqual(['R02']);
     expect(ver(k.versions, 'kalyx@0.3').stages).toEqual(['R03']);
   });
@@ -427,8 +432,43 @@ describe('parsePlans on fixtures', () => {
 
   it('chooses its source paths from a file list', () => {
     expect(planPaths(['plans/krepi.md', 'plans/krepi-0.1.md', 'plans/krepi-id-migration.md', 'plans/archive/kyma.md',
+      'plans/archive/kyma-0.1.md', 'plans/archive/cas-0.5.md', 'plans/archive/cas-features.md',
       'plans/archive/cas-target-scope.md', 'plans/kyto-target-scope.md', 'progress/README.md', 'docs/x.md'])).toEqual([
-      'plans/archive/cas-target-scope.md', 'plans/krepi-0.1.md', 'plans/krepi.md', 'plans/kyto-target-scope.md', 'progress/README.md',
+      'plans/archive/cas-0.5.md', 'plans/archive/cas-target-scope.md', 'plans/archive/kyma-0.1.md', 'plans/krepi-0.1.md', 'plans/krepi.md',
+      'plans/kyto-target-scope.md', 'progress/README.md',
     ]);
+  });
+});
+
+describe('stage plans archived with their project', () => {
+  const PATH = 'plans/archive/kyma-0.1.md';
+
+  it('parses as a frozen stage plan: banner, goal, archived status page, diagnostics summarised as info', () => {
+    const s = parseStagePlan(fixture('kyma-0.1-archived.md'), PATH, ctx)!;
+    expect(s).toMatchObject({ project: 'kyma', stage: '0.1', version: 'kyma@0.1', path: PATH });
+    expect(s.milestones.map(m => m.id)).toEqual(['kyma/0.1/F00']);
+    expect(s.tasks.map(t => t.id)).toEqual(['kyma/0.1/F00/T00', 'kyma/0.1/F00/T01', 'kyma/0.1/F00/T02']);
+    expect(s.archived).toMatchObject({ day: '2026-11-10', statusPage: 'progress/archive/kyma-0.1.md' });
+    expect(s.archived!.banner).toMatch(/^\*\*已冻结（2026-11-10）。\*\* 本页随 \[ADR-0036\]/);
+    expect(s.archived!.goal).toMatch(/^0\.1 只做比较与选型/);
+    expect(s.diagnostics.every(d => d.level === 'info')).toBe(true);
+    // The same text at a live path is an ordinary stage plan.
+    expect(parseStagePlan(fixture('kyma-0.1-archived.md'), 'plans/kyma-0.1.md', ctx)!.archived).toBeUndefined();
+  });
+
+  it('becomes a frozen version without version summaries of its retired cross-project ids', () => {
+    const part = parsePlans({
+      [PATH]: fixture('kyma-0.1-archived.md'), 'plans/kyto.md': fixture('kyto.md'), 'plans/kyto-0.1.md': fixture('kyto-0.1.md'),
+      'progress/README.md': fixture('progress-README.md'), 'docs/governance/repositories.md': fixture('repositories-excerpt.md'),
+    }, ctx);
+    const v = part.entities.find(e => e.id === 'kyma@0.1') as PlanVersion;
+    expect(v).toMatchObject({ kind: 'version', project: 'kyma', version: '0.1', phase: 'frozen', instantiated: true, plan: PATH, statusPage: 'progress/archive/kyma-0.1.md', milestones: ['kyma/0.1/F00'] });
+    expect(v.theme).toMatch(/^0\.1 只做比较与选型/);
+    expect(part.entities.find(e => e.id === 'kyma/0.1/F00/T01')).toMatchObject({ kind: 'task', version: 'kyma@0.1' });
+    // Task-level edges to the retired kyto/0.1/F00/… ids stay (the join drops them); no aggregates from them.
+    expect(part.edges.some(e => e.from.startsWith('kyma/0.1/') && e.to.startsWith('kyto/0.1/F00/'))).toBe(true);
+    expect(part.edges.some(e => e.aggregate && e.from === 'kyma@0.1')).toBe(false);
+    expect(part.diagnostics.filter(d => d.code === 'plan-ref-unresolved' && d.src?.path === PATH).every(d => d.level === 'info')).toBe(true);
+    expect(part.diagnostics.some(d => d.code === 'plan-version-row-missing')).toBe(false);
   });
 });

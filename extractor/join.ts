@@ -13,7 +13,11 @@
 // - findings and owner decisions: register times, rows that exist only in git history, sources;
 // - version phases and counts, checkpoint and milestone counts, version tags from component tags;
 // - edges deduplicated, edges to undefined entities dropped (counted per kind), ADR edges for
-//   delivers / concludes / basis; diagnostics merged and deduplicated.
+//   delivers / concludes / basis; diagnostics merged and deduplicated;
+// - change events about ids that are not entities (archived namespaces, retired ids) point at the
+//   entity that stands for them (the frozen version or project), the id kept as `subject`;
+// - a final check reports every reference to a missing entity in fields, edges, events and
+//   backlinks (`checkReferences`).
 
 import type {
   Adr, Artifact, Backlinks, Batch, ChangeEvent, Checkpoint, Commit, Core, Criterion, Day, Diagnostic, Doc,
@@ -21,16 +25,16 @@ import type {
   Phase, Project, PullRequest, RepoInfo, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
   Version, Work,
 } from '../shared/model.ts';
-import { scanRefs } from '../shared/ids.ts';
+import { parseWorkId, scanRefs } from '../shared/ids.ts';
 import { diag } from './lib/context.ts';
 import type { AdrsPart } from './sources/adrs.ts';
 import type { ComponentsResult } from './sources/components.ts';
 import type { DocsExtract } from './sources/docs.ts';
-import type { ParsedRecord } from './sources/records.ts';
+import type { Confidence, ParsedRecord, RecordExtra, StatedTick } from './sources/records.ts';
 import type { CheckpointStatus, FindingX, NextItem, OwnerDecisionX, StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
-import { buildSearchDocs } from './search.ts';
+import { buildSearch, SEARCH_BUDGET } from './search.ts';
 
 // ---------------------------------------------------------------------------------------------
 // Input and output
@@ -70,6 +74,28 @@ const FINDING_ID = /^(KD|CD|UD|MD)-\d{2,3}$/;
 const OD_ID = /^OD-[KCUM]\d{2}$/;
 
 const uniq = <T>(xs: Iterable<T>): T[] => [...new Set(xs)];
+
+/** A flattened record with the facts of RecordExtra that HistoryRecord has no field for yet. */
+type RecordX = HistoryRecord & Pick<RecordExtra, 'ticks' | 'findingTasks'>;
+
+/**
+ * How a criterion tick was read when it is not a numbered batch's criteria line: 'record-line'
+ * (the criteria line of another record of the task) or a StatedTick kind (records.ts).
+ */
+export type TickVia = 'record-line' | StatedTick['from'];
+
+/** Criterion.checked plus how it was read (not in shared/model.ts yet; see the report). */
+export type CriterionCheck = NonNullable<Criterion['checked']> & {
+  via?: TickVia;
+  confidence?: Confidence;
+  /** The record whose text states the tick, when it is not `record` ("D2–D5 已在开工记录中取得"). */
+  statedIn?: EntityId;
+};
+
+/** Change event plus the id it is about when that id is not an entity (not in shared/model.ts yet). */
+export type ChangeEventX = ChangeEvent & { subject?: EntityId };
+
+const TICK_RANK: Record<StatedTick['from'], number> = { 'section-line': 0, 'start-results': 1, 'line-note': 2, 'close-summary': 3 };
 const dayOf = (t: Time | undefined): Day | undefined => (t ? t.slice(0, 10) : undefined);
 
 // ---------------------------------------------------------------------------------------------
@@ -277,11 +303,15 @@ export function join(input: JoinInput): JoinOutput {
 
   // ---- 2. status onto tasks, milestones, stages -------------------------------------------
   const st = input.status.status;
+  // Frozen versions (stage plans archived with their project) take the archived status pages.
+  const frozen = new Set(versions.filter(v => v.phase === 'frozen').map(v => v.id));
+  const archivedMissing: EntityId[] = [];
   for (const w of [...tasks, ...milestones]) {
-    const s = st[w.id];
+    const s = st[w.id] ?? (frozen.has(w.version) ? input.status.archived[w.id] : undefined);
     if (!s) {
       if (w.kind === 'task' && w.work === 'CANCELLED') continue;
-      note('warning', 'join-status-missing', `${w.id} has no row on its status page`, w.src);
+      if (frozen.has(w.version)) archivedMissing.push(w.id);
+      else note('warning', 'join-status-missing', `${w.id} has no row on its status page`, w.src);
       continue;
     }
     if (!WORKS.includes(s.work)) continue;
@@ -289,6 +319,9 @@ export function join(input: JoinInput): JoinOutput {
     w.result = s.result;
     if (s.note) w.note = s.note;
     if (w.kind === 'task' && s.findingEvents?.length) w.findingEvents = s.findingEvents;
+  }
+  if (archivedMissing.length > 0) {
+    note('info', 'join-status-missing-archived', `${archivedMissing.length} tasks and milestones of frozen versions have no row on the archived status pages, e.g. ${archivedMissing[0]}`);
   }
   for (const id of Object.keys(st)) {
     if (!byId.has(id)) note('warning', 'join-status-unknown', `status row ${id} names no task or milestone of the plans`, st[id].src);
@@ -397,15 +430,32 @@ export function join(input: JoinInput): JoinOutput {
     t.batches = batches;
     // Criteria: first tick, counter progress, denominators.
     const starts = primary.filter(r => r.recordKind === 'start');
+    // Ticks stated outside a criteria line, by any record that names the task (records.ts StatedTick).
+    const stated = rs.flatMap(r => ((r as RecordX).ticks ?? []).filter(k => k.task === t.id).map(k => ({ r, k })))
+      .sort((a, b) => TICK_RANK[a.k.from] - TICK_RANK[b.k.from]);
     for (const cid of t.criteria) {
       const c = criteria.get(cid);
       if (!c) continue;
       const first = batches.find(b => b.checked.includes(c.key));
       if (first) c.checked = { batch: first.n, record: first.record, ...(first.day ? { day: first.day } : {}), prs: first.prs };
       else {
-        // Ticked outside a numbered batch (a directive or decision record of the task).
+        // Ticked outside a numbered batch: the criteria line of another record of the task (a
+        // directive or decision record), else a stated tick.
         const other = primary.find(r => r.checked.includes(c.key));
-        if (other) c.checked = { record: other.id, ...(other.day ? { day: other.day } : {}), prs: ownPrs(t.id, other.prs) };
+        const hit = other ? undefined : stated.find(x => x.k.keys.includes(c.key));
+        let check: CriterionCheck | undefined;
+        if (other) {
+          check = { record: other.id, ...(other.day ? { day: other.day } : {}), prs: ownPrs(t.id, other.prs), via: 'record-line', confidence: 'high' };
+        } else if (hit) {
+          // "已在开工记录中取得": the tick is the start record's; the stating record is kept apart.
+          const at = hit.k.in === 'start' ? (starts[0] ?? hit.r) : hit.r;
+          check = {
+            record: at.id, ...(at.day ? { day: at.day } : {}),
+            prs: hit.k.from === 'close-summary' || !at.addedBy ? [] : [at.addedBy],
+            via: hit.k.from, confidence: hit.k.confidence, ...(at !== hit.r ? { statedIn: hit.r.id } : {}),
+          };
+        }
+        if (check) c.checked = check;
       }
       c.progress = batches.flatMap(b => {
         const v = b.progress[c.key];
@@ -505,9 +555,12 @@ export function join(input: JoinInput): JoinOutput {
       if (!f.sourceRecord && rec) f.sourceRecord = rec.id;
       continue;
     }
-    if (rec?.task && get(rec.task, 'task')) {
-      f.sourceTask = rec.task;
-      f.sourceRecord ??= rec.id;
+    // A record about several tasks: the task whose section registers it; else the record's task.
+    const section = rec ? (rec as RecordX).findingTasks?.[f.id] : undefined;
+    const fromRecord = section && get(section, 'task') ? section : rec?.task && get(rec.task, 'task') ? rec.task : undefined;
+    if (rec) f.sourceRecord ??= rec.id;
+    if (fromRecord) {
+      f.sourceTask = fromRecord;
       f.sourceFrom = 'record';
       continue;
     }
@@ -616,7 +669,7 @@ export function join(input: JoinInput): JoinOutput {
   const openOwned = (id: EntityId) => findings.some(f => f.present && f.state === 'open' && f.ownerTasks.includes(id));
   for (const v of versions) {
     const vt = tasks.filter(t => t.version === v.id && t.work !== 'CANCELLED');
-    if (vt.length === 0) continue;
+    if (vt.length === 0 || frozen.has(v.id)) continue;
     const computed = new Set(computeActiveSlots(vt, workOf, { reservedRunnable: openOwned }));
     for (const t of vt) {
       const n = nextOf.get(t.id);
@@ -718,20 +771,28 @@ export function join(input: JoinInput): JoinOutput {
   if (droppedTargets > 0) note('info', 'join-backlink-unresolved', `${droppedTargets} mentioned ids are not entities (backlinks dropped)`);
 
   const adrProject = new Map(adrs.map(a => [a.id, a.projects[0] ?? a.project]));
-  const events: ChangeEvent[] = mergeTimelineEvents(input.timeline.timeline.events, input.components.events).map(ev => {
+  const exists = (id: EntityId) => byId.has(id);
+  const events: ChangeEventX[] = mergeTimelineEvents(input.timeline.timeline.events, input.components.events).map(ev => {
     if ((ev.kind === 'adr-added' || ev.kind === 'adr-amended') && adrProject.get(ev.entity)) return { ...ev, project: adrProject.get(ev.entity)! };
     return ev;
-  });
+  }).map(ev => retargetEvent(ev, exists));
   const timeline: Timeline = { commits: input.timeline.timeline.commits, events, burnup: input.timeline.timeline.burnup };
+  const subjects = events.filter(e => e.subject);
+  if (subjects.length > 0) {
+    note('info', 'join-event-stand-in', `${subjects.length} change events are about ${new Set(subjects.map(e => e.subject)).size} ids that are not entities (archived namespaces, retired ids); they point at the frozen version or project that stands for them, e.g. ${subjects[0].subject} → ${subjects[0].entity}`);
+  }
 
   // ---- 10. core -----------------------------------------------------------------------------
   const entities = orderEntities([...byId.values()]);
-  const searchDocs = buildSearchDocs(entities, input.docs.searchDocs.map(d => ({ ...d, id: rekey.get(d.id) ?? d.id })));
+  const search = buildSearch(entities, input.docs.searchDocs.map(d => ({ ...d, id: rekey.get(d.id) ?? d.id })));
+  const searchDocs = search.docs;
+  note(search.bytes > SEARCH_BUDGET ? 'warning' : 'info', 'search-budget', `search.json ${search.bytes} bytes of ${SEARCH_BUDGET}; history records capped at ${search.recordCap} bytes of compacted text each`);
   const allDiagnostics = mergeDiagnostics([
     input.diagnostics ?? [], input.plans.diagnostics, input.status.diagnostics, input.adrs.diagnostics,
     input.records.diagnostics, input.docs.part.diagnostics, input.components.part.diagnostics,
     input.timeline.part.diagnostics, diagnostics,
   ]);
+  allDiagnostics.push(...checkReferences(entities, edges, timeline, outBacklinks));
   const core: Core = {
     schema: 1,
     generatedAt: input.generatedAt,
@@ -741,6 +802,134 @@ export function join(input: JoinInput): JoinOutput {
     diagnostics: allDiagnostics,
   };
   return { core, timeline, backlinks: outBacklinks, searchDocs, shards };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ids that are not entities
+
+/**
+ * The entity that stands for an id that is not one: a work id's version, else its project
+ * (system/M04/T00 → system, cas/M00 → cas, kyto/0.1/F00/T01 → kyto@0.1); a version id's project;
+ * any other id (DS-01, OD-01 of archived pages) the event's project.
+ */
+export function standIn(id: EntityId, exists: (id: EntityId) => boolean, project?: string): EntityId | undefined {
+  const w = parseWorkId(id);
+  if (w) {
+    if (w.stage && exists(`${w.project}@${w.stage}`)) return `${w.project}@${w.stage}`;
+    if (exists(w.project)) return w.project;
+  }
+  const v = /^([a-z]+)@/.exec(id);
+  if (v && exists(v[1])) return v[1];
+  return project && exists(project) ? project : undefined;
+}
+
+/** An event about a missing entity points at its stand-in, keeping the id as `subject`. */
+export function retargetEvent(ev: ChangeEvent, exists: (id: EntityId) => boolean): ChangeEventX {
+  if (exists(ev.entity)) return ev;
+  const to = standIn(ev.entity, exists, ev.project);
+  return to ? { ...ev, entity: to, subject: ev.entity } : ev;
+}
+
+/** Why a reference names no entity (decides the diagnostic's level). */
+export function missingReason(id: EntityId, exists: (id: EntityId) => boolean): 'pr' | 'archived' | 'retired' | 'unregistered' | 'unknown' {
+  if (/^[a-z-]+#\d+$/.test(id)) return 'pr';                   // not merged, or a repository not read
+  const w = parseWorkId(id.replace(/#D\d+$/, ''));              // a criterion by its task
+  if (w) return w.stage && exists(`${w.project}@${w.stage}`) ? 'retired' : 'archived';
+  if (/^(?:DS-\d+|OD-\d{2})$/.test(id)) return 'archived';      // System registers (progress/archive/system.md)
+  if (/^(?:KD|CD|UD|MD)-\d{2,3}$/.test(id)) return 'unregistered';
+  return 'unknown';
+}
+
+const REASON_TEXT = {
+  pr: 'PRs that are not merged PR entities (closed probes, other repositories)',
+  archived: 'ids of archived namespaces (system/…, cas/… before 0.5, DS-, OD-NN)',
+  retired: 'retired ids of a version that exists (renumbered or never instantiated)',
+  unregistered: 'finding ids that never reached a status page register (registered and resolved in one PR)',
+  unknown: 'ids that are not entities',
+} as const;
+
+type Refs = [field: string, ids: (EntityId | undefined)[]][];
+
+/** Containment fields: the plans define both ends, so a miss is a join error (warning). */
+const STRICT_FIELDS = new Set([
+  'project.versions', 'version.checkpoints', 'version.milestones', 'checkpoint.version', 'checkpoint.tasks', 'milestone.version',
+  'milestone.tasks', 'task.version', 'task.milestone', 'task.criteria', 'task.checkpoint', 'criterion.task', 'decision.adr', 'adr.decisions',
+]);
+
+/** The entity-id fields of an entity, by field path. */
+function refsOf(e: Entity): Refs {
+  switch (e.kind) {
+    case 'project': return [['currentVersion', [e.currentVersion]], ['versions', e.versions]];
+    case 'version': return [['plan', [e.plan]], ['statusPage', [e.statusPage]], ['checkpoints', e.checkpoints], ['milestones', e.milestones], ['scopeItems', e.scopeItems], ['tag', [e.tag]]];
+    case 'checkpoint': return [['version', [e.version]], ['tasks', e.tasks], ['receiptRecords', e.receiptRecords ?? []], ['tagged.entity', [e.tagged?.entity]]];
+    case 'milestone': return [['version', [e.version]], ['tasks', e.tasks], ['records', e.records ?? []]];
+    case 'task': return [
+      ['version', [e.version]], ['milestone', [e.milestone]], ['deps', e.deps], ['criteria', e.criteria], ['checkpoint', [e.checkpoint]],
+      ['records', e.records], ['adrs', e.adrs], ['findings', e.findings], ['prs', e.prs],
+      ['batches.record', e.batches.map(b => b.record)], ['batches.findings', e.batches.flatMap(b => b.findings)], ['batches.prs', e.batches.flatMap(b => b.prs)],
+      ['findingEvents', (e.findingEvents ?? []).map(x => x.finding)],
+    ];
+    case 'criterion': return [['task', [e.task]], ['checked.record', [e.checked?.record]], ['checked.prs', e.checked?.prs ?? []], ['denominator.record', [e.denominator?.record]], ['progress.record', e.progress.map(p => p.record)]];
+    case 'adr': return !('statusText' in e) ? [] : [
+      ['decisions', e.decisions], ['delivers', e.delivers], ['concludes', e.concludes], ['basis', e.basis], ['pr', [e.pr]], ['amendedBy', e.amendedBy],
+      ['relations.to', e.relations.map(r => r.to)], ['inbound.from', e.inbound.map(r => r.from)], ['processRecords', e.processRecords ?? []], ['basisAdrs', e.basisAdrs ?? []],
+    ];
+    case 'decision': return [['adr', [e.adr]]];
+    case 'finding': return [
+      ['version', [e.version]], ['ownerTasks', e.ownerTasks], ['sourceTask', [e.sourceTask]], ['sourceRecord', [e.sourceRecord]], ['sourcePr', [e.sourcePr]],
+      ['sameAs', e.sameAs ?? []], ['transferredTo', [e.transferredTo]],
+    ];
+    case 'owner-decision': return [['tasks', e.tasks], ['decidedBy', e.decidedBy ?? []]];
+    case 'record': return 'recordKind' in e ? [
+      ['task', [e.task]], ['tasks', e.tasks], ['prs', e.prs], ['adrs', e.adrs], ['findings', e.findings], ['resolves', e.resolves],
+      ['addedBy', [e.addedBy]], ['amendedBy', e.amendedBy], ['commit', [e.commit]],
+    ] : [];
+    case 'doc': return 'proposal' in e && e.proposal ? [['proposal.task', [e.proposal.task]], ['proposal.tasks', e.proposal.tasks], ['proposal.decidedBy', e.proposal.decidedBy ?? []]] : [];
+    case 'pr': return [['tasks', e.tasks], ['records', e.records]];
+    case 'commit': return [['pr', [e.pr]]];
+    case 'stage': return [['versions', e.versions]];
+    case 'scope-item': return [['version', [e.version]], ['versions', e.versions ?? []], ['instantiatedAs', e.instantiatedAs ?? []]];
+    case 'sample': return [['records', e.records]];
+    default: return [];
+  }
+}
+
+/**
+ * Every reference to a missing entity, one diagnostic per place and reason: entity fields
+ * (`task.deps`, `record.tasks`, …), edges, change events and backlinks. References that are
+ * expected to miss (unmerged PRs, archived namespaces, retired ids in fields that keep ids as
+ * written) are 'info'; a missing endpoint of an edge or event, a containment field (STRICT_FIELDS)
+ * or any id of no known shape is a 'warning'.
+ */
+export function checkReferences(entities: readonly Entity[], edges: readonly Edge[], timeline: Timeline, backlinks: Backlinks): Diagnostic[] {
+  const ids = new Set(entities.map(e => e.id));
+  const exists = (id: EntityId) => ids.has(id);
+  const found = new Map<string, { where: string; reason: ReturnType<typeof missingReason>; ids: Set<EntityId>; strict: boolean }>();
+  const check = (where: string, list: (EntityId | undefined)[], strict = false) => {
+    for (const id of list) {
+      if (!id || ids.has(id)) continue;
+      const reason = missingReason(id, exists);
+      const k = `${where}\u0000${reason}`;
+      const f = found.get(k) ?? found.set(k, { where, reason, ids: new Set(), strict }).get(k)!;
+      f.ids.add(id);
+    }
+  };
+  for (const e of entities) for (const [field, list] of refsOf(e)) check(`${e.kind}.${field}`, list, STRICT_FIELDS.has(`${e.kind}.${field}`));
+  for (const e of edges) check(`edge.${e.kind}`, [e.from, e.to], true);
+  for (const ev of timeline.events) {
+    check(`event.${ev.kind}`, [ev.entity], true);
+    check('event.pr', [ev.pr]);
+  }
+  check('timeline.commits.pr', timeline.commits.map(c => c.pr));
+  check('timeline.burnup', Object.keys(timeline.burnup), true);
+  for (const [target, list] of Object.entries(backlinks)) check('backlinks', [target, ...list.map(b => b.from)], true);
+  const out: Diagnostic[] = [];
+  for (const f of [...found.values()].sort((a, b) => a.where.localeCompare(b.where) || a.reason.localeCompare(b.reason))) {
+    const level = f.strict || f.reason === 'unknown' ? 'warning' : 'info';
+    const sample = [...f.ids].slice(0, 3).join(', ');
+    out.push(diag(level, 'join-dangling-ref', `${f.where}: ${f.ids.size} ${REASON_TEXT[f.reason]}, e.g. ${sample}`));
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -42,7 +42,10 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
     const part = parsePlans(files, parseCtx(PINNED), { known: all });
     const es = part.entities;
 
-    const tasks = of<Task>(es, 'task');
+    // Stage plans archived with their project are frozen versions (cas 0.5, kyma 0.1), counted apart.
+    const frozenVersions = ['cas@0.5', 'kyma@0.1'];
+    const allTasks = of<Task>(es, 'task');
+    const tasks = allTasks.filter(t => !frozenVersions.includes(t.version));
     const live = tasks.filter(t => t.work !== 'CANCELLED');
     const milestones = of<Milestone>(es, 'milestone');
     const checkpoints = of<Checkpoint>(es, 'checkpoint');
@@ -57,6 +60,10 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
     expect(per('kalyx@0.2')).toEqual([13, 40, 1, 0]);
     expect(per('kosmo@0.1')).toEqual([10, 36, 2, 0]);
     expect(per('kyto@0.1')).toEqual([4, 14, 0, 0]);
+    // Frozen: 23 milestones and 141 task rows of cas 0.5 (status from the archived page), 1 and 3 of kyma 0.1.
+    const frozen = (v: string) => [milestones.filter(m => m.version === v).length, allTasks.filter(t => t.version === v).length];
+    expect(frozen('cas@0.5')).toEqual([23, 141]);
+    expect(frozen('kyma@0.1')).toEqual([1, 3]);
     expect(checkpoints.filter(c => c.version === 'krepi@0.1').map(c => c.tasks.length)).toEqual([25, 16, 11, 15, 17]);
     expect(checkpoints.filter(c => c.version === 'kosmo@0.1').map(c => c.tasks.length)).toEqual([22, 14]);
     expect(tasks.filter(t => t.work === 'CANCELLED').map(t => t.id)).toEqual(['krepi/0.1/V00/T01', 'krepi/0.1/V00/T02', 'krepi/0.1/V00/T03']);
@@ -75,8 +82,12 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
     expect(of(es, 'stage').map(s => s.id)).toEqual(['R00', 'R01', 'R02', 'R03', 'R04', 'R05', 'R06']);
     expect(of<Project>(es, 'project').map(p => p.id)).toEqual(['krepi', 'kalyx', 'kosmo', 'kyto', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build']);
     const versions = of<PlanVersion>(es, 'version');
-    expect(versions.filter(v => v.instantiated).map(v => v.id)).toEqual(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'kyto@0.1']);
-    expect(versions).toHaveLength(25);
+    expect(versions.filter(v => v.instantiated).map(v => v.id)).toEqual(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'kyto@0.1', 'cas@0.5', 'kyma@0.1']);
+    expect(versions.filter(v => v.phase === 'frozen').map(v => [v.id, v.plan, v.statusPage])).toEqual([
+      ['cas@0.5', 'plans/archive/cas-0.5.md', 'progress/archive/cas-0.5.md'],
+      ['kyma@0.1', 'plans/archive/kyma-0.1.md', 'progress/archive/kyma-0.1.md'],
+    ]);
+    expect(versions).toHaveLength(27);
     const scope = of<ScopeItem>(es, 'scope-item');
     expect(['krepi', 'kalyx', 'kosmo', 'kyto'].map(p => scope.filter(s => s.project === p).length)).toEqual([45, 172, 197, 16]);
 
@@ -97,7 +108,9 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
     expect(has('krepi/0.1/F00/T04#D4', 'kyto/0.1/H00', 'criterion-prereq')).toBe(true);
     expect(has('kyto/0.1/E00/T00#D5', 'krepi/0.1/F01/T04#D4', 'criterion-prereq')).toBe(true);
     expect(has('krepi/0.1/F01/T04', 'kosmo/0.1/F04/T02', 'criterion-prereq')).toBe(true);
-    expect(part.edges.filter(e => e.kind === 'criterion-prereq' && e.structured)).toHaveLength(30);
+    expect(part.edges.filter(e => e.kind === 'criterion-prereq' && e.structured && !e.src?.path.startsWith('plans/archive/'))).toHaveLength(30);
+    // kyma 0.1's own table (archived): 5 rows into ids retired with it.
+    expect(part.edges.filter(e => e.kind === 'criterion-prereq' && e.structured && e.src?.path === 'plans/archive/kyma-0.1.md')).toHaveLength(5);
     for (const e of part.edges) {
       expect(e.src?.sha).toBe(PINNED);
       if (e.label) expect(e.label.length).toBeLessThanOrEqual(160);

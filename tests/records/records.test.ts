@@ -4,6 +4,8 @@
 // - kyma__2026-11-08-founding.head.md: lines 1–10 and 50–56
 // - cas__2026-10-22-domain-docs-batch-1.head.md: lines 1–12
 // - krepi__2026-11-05-f00-t03-start.head.md: lines 1–12 and the 分母清单 section
+// - krepi__2026-11-03-f00-t00-close.head.md: lines 1–8
+// - krepi__2026-11-03-f00-t00-start.head.md: lines 1–8 and 30–40 (开工时已取得的结果)
 // Front matter cases are built in the tests by prepending a block to a fixture.
 
 import { readFileSync } from 'node:fs';
@@ -251,6 +253,56 @@ describe('records (fixtures at c7bdb98)', () => {
     expect(c).toMatchObject({ recordKind: 'evidence', batch: 1, closes: false });
     expect(c.prs).toContain('casxi-cas#54');          // a GitHub URL
     expect(c.prs).toContain('casxi-cas#53');          // "PR #53" in a cas record, within casxi-cas's merged range
+  });
+
+  it('ticks under a task heading of a record about several tasks; findings registered per section', () => {
+    const { r } = record('krepi__2026-11-05-f01-decisions.md');
+    expect(r).toMatchObject({ recordKind: 'decision', task: 'krepi/0.1/F01', checked: [] });
+    expect(r.extra.ticks).toEqual([
+      { task: 'krepi/0.1/F01/T00', keys: ['D3', 'D4', 'D5'], line: 11, in: 'this', from: 'section-line', confidence: 'high' },
+      { task: 'krepi/0.1/F01/T01', keys: ['D4', 'D5'], line: 25, in: 'this', from: 'section-line', confidence: 'high' },
+      { task: 'krepi/0.1/F01/T06', keys: ['D3'], line: 40, in: 'this', from: 'section-line', confidence: 'high' },
+    ]);
+    expect(r.findings).toEqual(['KD-17', 'KD-18', 'KD-19', 'KD-20', 'KD-21', 'KD-22', 'KD-23', 'KD-24']);
+    expect(r.extra.findingTasks).toMatchObject({ 'KD-17': 'krepi/0.1/F01/T01', 'KD-22': 'krepi/0.1/F01/T01', 'KD-23': 'krepi/0.1/F01/T00', 'KD-24': 'krepi/0.1/F01/T06' });
+  });
+
+  it('ticks made at start: the close record says so, the start record lists them', () => {
+    const close = record('krepi__2026-11-03-f00-t00-close.head.md').r;
+    expect(close.checked).toEqual(['D1', 'D6']);
+    expect(close.extra.ticks).toEqual([
+      { task: 'krepi/0.1/F00/T00', keys: ['D2', 'D3', 'D4', 'D5'], line: 1, in: 'start', from: 'line-note', confidence: 'medium' },
+      { task: 'krepi/0.1/F00/T00', keys: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'], line: 7, in: 'this', from: 'close-summary', confidence: 'low' },
+    ]);
+    const start = record('krepi__2026-11-03-f00-t00-start.head.md').r;
+    expect(start.checked).toEqual([]);
+    expect(start.extra.ticks).toEqual([
+      { task: 'krepi/0.1/F00/T00', keys: ['D2', 'D3', 'D4', 'D5'], line: 13, in: 'this', from: 'start-results', confidence: 'medium' },
+    ]);
+  });
+
+  it('reads no ticks from list items, 未勾选 lines or another record\'s plan', () => {
+    const text = '# 批次记录：kalyx/0.1/F00/T00 批 1\n\n本批勾选：D1。\n\n- D4 勾选：负例随批 2。\n\nD5 未勾选：随批 2。\n\n本批未勾选：D2\n';
+    const { record: r } = parseRecord('progress/history/kalyx/2026-11-06-f00-t00-batch1.md', text, ctx, HINTS);
+    expect(r?.checked).toEqual(['D1']);
+    expect(r?.extra.ticks).toBeUndefined();
+  });
+
+  it('numbers that are not PRs: #0, queue positions, other projects\' PRs; 本仓库 is casxi-build', () => {
+    const text = [
+      '# 开工记录：krepi/0.1/F01/T01', '',
+      '- 基线：krepi main@`786f3f4`',
+      '- 依赖：`krepi/0.1/F03/T07`（#16）、`krepi/0.1/F03/T08`（#17）；位次为 #50、#51、#52。',
+      '- 读法：原生 svc #0 不变；上游的 PR #1326 仍未合并，#1412 改了上下文。',
+      '- 合并：krepi #34，本仓库 PR #133 与 #180。',
+    ].join('\n');
+    const { record: r, diagnostics } = parseRecord('progress/history/krepi/2026-11-04-f01-t01-start.md', text, ctx, HINTS);
+    expect(r?.prs).toEqual(['krepi#34', 'casxi-build#133', 'casxi-build#180']);
+    const d = diagnostics.find(x => x.code === 'record-pr-implausible')!;
+    expect(d.level).toBe('info');
+    expect(d.message).toMatch(/^progress\/history\/krepi\/2026-11-04-f01-t01-start\.md: 8 PR-like number\(s\) not read as PRs: #16 \(a queue position, line 4\)/);
+    // #16, #17, #50–#52 (queue positions), krepi #0, casxi-build #1326 and #1412 (beyond its merged PRs).
+    expect(d.src?.line).toBe(4);
   });
 
   it('a session-named casxi-build PR is corrected', () => {

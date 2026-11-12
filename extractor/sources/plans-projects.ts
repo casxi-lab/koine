@@ -14,7 +14,7 @@ import { cell, NONE, plain, resolvePath, splitTop, STAGE_FILE, stripTicks } from
 export interface PlanVersion extends Version {
   /** 阶段门 of the krepi 阶段 table. */
   gate?: Md;
-  /** 计划与状态 cell as written. */
+  /** 计划与状态 cell as written; "同上" is replaced by the cell of the row above. */
   planCell?: Md;
   /** Whether the order of the version is not fixed (kosmo 编程与证明版, 结构化数学版). */
   floating?: boolean;
@@ -78,11 +78,12 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
       d('warning', 'plan-version-label', `version cell ${JSON.stringify(label)} is not a version`, row.line);
       return;
     }
-    const planCell = cell(row, c.plan);
+    let planCell = cell(row, c.plan);
     let planPath: string | undefined, statusPath: string | undefined;
     if (plain(planCell) === '同上' && prevPlan) {
       planPath = prevPlan.plan;
       statusPath = prevPlan.status;
+      planCell = prevPlan.cell;
     } else {
       for (const l of row.links.filter(x => x.cell === c.plan)) {
         const p = resolvePath(path, l.url);
