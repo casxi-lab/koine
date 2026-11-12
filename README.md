@@ -39,6 +39,6 @@ tools/heavy/        本机共用的重任务锁 heavy.sh、配置、测试与部
 
 产品方向以 Rust/AArch64 自研微内核与 BCM2712 平台为基础：开发板为 Raspberry Pi 5 整板与 CM5（Raspberry Pi Compute Module 5），首个产品有横握手持直板与翻盖小本两个形态族，整机都用 CM5 加 kyto 自研载板（[ADR-0039](docs/decisions/0039-kyto-form-families-and-cm5-platform.md)）；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
 
-首次运行先用 `python3 -m venv .venv` 创建本仓环境；文档维护后运行 `.venv/bin/python scripts/check-docs.py` 和 `git diff --check`。检查脚本仅使用 Python 标准库，不需要安装第三方依赖；不跨仓共享环境。
+首次运行先用 `python3 -m venv .venv` 创建本仓环境，再用 `.venv/bin/python -m pip install --require-hashes -r requirements.txt` 装入锁定版本与哈希的 PyYAML；文档维护后运行 `.venv/bin/python scripts/check-docs.py` 和 `git diff --check`。只有 YAML 头的检查用 PyYAML（[文档元数据](docs/governance/metadata.md)），其余检查只用 Python 标准库；不跨仓共享环境，每个 worktree 各建一个。
 
 三个仓库共用的重任务锁 `heavy.sh` 及其配置在 `tools/heavy/`，用法见 [README](tools/heavy/README.md)，部署与回退见 [DEPLOY](tools/heavy/DEPLOY.md)；本机安装在项目组的 `artifacts/casxi-cas/locks/`，与这里逐字节相同，更新时整体替换。

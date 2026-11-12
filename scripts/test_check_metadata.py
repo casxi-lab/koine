@@ -1,0 +1,376 @@
+"""Regression checks for the YAML front matter of casxi-build documents (ADR-0042): accepted and
+rejected blocks, kinds, keys, references, the TS-09 criteria line, where front matter is required, and
+the check-docs integration."""
+from __future__ import annotations
+
+import datetime
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+import check_metadata
+from check_metadata import blank_front_matter, split_front_matter, validate_metadata
+
+_spec = importlib.util.spec_from_file_location("check_docs", Path(__file__).with_name("check-docs.py"))
+_check_docs = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_check_docs)
+prose = _check_docs.prose
+validate_decisions = _check_docs.validate_decisions
+DECISION_ALIAS_BODY = _check_docs.DECISION_ALIAS_BODY
+
+PLAN = """# krepi 0.1
+
+| ID | 名称 | 退出 |
+| --- | --- | --- |
+| krepi/0.1/F00 | 基座 | 全部 COMPLETE |
+
+| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
+| --- | --- | --- | --- | --- | --- |
+| krepi/0.1/F00/T00 | 甲 | — | D1 | — | S |
+| krepi/0.1/F00/T01 | 乙 | krepi/0.1/F00/T00 | D1–D4 | — | S |
+
+## 取消的任务
+
+| Task ID | 原交付物 | 取消原因 | 去向 |
+| --- | --- | --- | --- |
+| krepi/0.1/F00/T02 | 丙 | 合并 | krepi/0.1/F00/T01 |
+"""
+
+SYSTEM = """# System 计划归档
+
+| ID | 名称 | 依赖 | 契约 |
+| --- | --- | --- | --- |
+| system/M05/T05 | 等待 | — | 契约 |
+"""
+
+
+def adr(front: str | None, number: int = 2, date: str = "2026-11-20", later: str = "暂无。") -> str:
+    head = f"---\n{front}---\n\n" if front is not None else ""
+    return (f"{head}# ADR-{number:04}：第 {number} 份\n\n- 日期：{date}（America/Los_Angeles）。\n"
+            f"- 后续变更：{later}\n\n## 决策\n\n1. **甲。** 乙。\n")
+
+
+def record(front: str | None, line: str | None = "本批勾选：D1", title: str = "# 批次记录：krepi/0.1/F00/T01 批 1") -> str:
+    head = f"---\n{front}---\n\n" if front is not None else ""
+    criteria = f"{line}\n\n" if line is not None else ""
+    return f"{head}{criteria}{title}\n\n- 日期：2026-11-20。\n"
+
+
+BATCH = "kind: batch\ndate: 2026-11-20\ntask: krepi/0.1/F00/T01\nbatch: 1\ncriteria_checked: [D1]\n"
+ADR_FRONT = "kind: adr\ndate: 2026-11-20\nstatus: accepted\nprojects: [build]\n"
+RECORD = "progress/history/krepi/2026-11-20-f00-t01-batch1.md"
+
+
+class MetadataChecks(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.write("plans/krepi-0.1.md", PLAN)
+        self.write("plans/archive/system.md", SYSTEM)
+        self.write("docs/decisions/0001-first.md", adr(None, 1))
+        for patch in (mock.patch.object(check_metadata, "ADR_REQUIRED_FROM", 2),
+                      mock.patch.object(check_metadata, "REQUIRED_FROM", datetime.date(2026, 11, 15)),
+                      mock.patch.object(check_metadata, "PROPOSALS_WITHOUT_METADATA", frozenset({"old.md"}))):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def write(self, relative: str, text: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def run_check(self) -> tuple[list[str], list[str]]:
+        texts = {path.resolve(): path.read_text() for path in sorted(self.root.rglob("*.md"))}
+        docs = {path: prose(text, path.relative_to(self.root), []) for path, text in texts.items()}
+        errors, warnings, _ = validate_metadata(self.root, texts, docs)
+        return errors, warnings
+
+    def assertAccepted(self):
+        errors, _ = self.run_check()
+        self.assertEqual(errors, [])
+
+    def assertRejected(self, fragment: str):
+        errors, _ = self.run_check()
+        self.assertTrue(any(fragment in error for error in errors), errors)
+
+    # The block and check-docs.
+
+    def test_split_and_blank_keep_line_numbers(self):
+        text = "---\nkind: adr\nstatus: accepted\n---\n\n# 标题\n"
+        self.assertEqual(split_front_matter(text), (["kind: adr", "status: accepted"], 4))
+        self.assertEqual(split_front_matter("# 标题\n---\n"), (None, 0))
+        self.assertEqual(split_front_matter("---\nkind: adr\n"), (None, 0))
+        blanked = blank_front_matter(text)
+        self.assertEqual(blanked.splitlines()[5], "# 标题")
+        self.assertEqual(blanked.count("\n"), text.count("\n"))
+        body = prose(text + "```\n# 例\n```\n", Path("x.md"), [])
+        self.assertEqual(body.splitlines()[:6], ["", "", "", "", "", "# 标题"])
+        self.assertNotIn("# 例", body)
+
+    def test_canonical_adrs_may_carry_front_matter_but_not_the_alias(self):
+        decisions = {f"{n:04}-d.md": f"# ADR-{n:04}：甲\n" for n in range(1, 8)}
+        decisions["0008-kernel-formal-verification.md"] = "---\nkind: adr\n---\n\n# ADR-0008：内核\n"
+        decisions["0009-native-runtime-providers.md"] = "---\nkind: adr\n---\n\n# ADR-0009：运行时\n"
+        decisions["0008-native-runtime-providers.md"] = DECISION_ALIAS_BODY
+        for name, text in decisions.items():
+            self.write(f"docs/decisions/{name}", text)
+        (self.root / "docs/decisions/0001-first.md").unlink()
+        docs = {path.resolve(): prose(path.read_text(), path, []) for path in (self.root / "docs/decisions").glob("*.md")}
+        self.assertEqual(validate_decisions(self.root, docs), [])
+        alias = (self.root / "docs/decisions/0008-native-runtime-providers.md").resolve()
+        docs[alias] = prose("---\nkind: adr\n---\n" + DECISION_ALIAS_BODY, alias, [])
+        self.assertEqual(len(validate_decisions(self.root, docs)), 1)
+
+    def test_block_position(self):
+        for text, fragment in (("---\nkind: adr\n", "unclosed front matter"),
+                               ("﻿---\nkind: adr\n---\n\n# 甲\n", "byte-order mark"),
+                               ("\n---\nkind: adr\n---\n\n# 甲\n", "nothing precedes it")):
+            with self.subTest(fragment=fragment):
+                self.write("docs/decisions/0002-second.md", text)
+                self.assertRejected(fragment)
+
+    def test_layout_after_the_block(self):
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT).replace("---\n\n# ADR", "---\n# ADR"))
+        self.assertRejected("followed by an empty line and the title")
+
+    def test_restricted_syntax(self):
+        cases = (
+            ("# 注释\n", "YAML comment"),
+            ("note: \"$x$\"\n", "dollar sign"),
+            ("note: \"`x`\"\n", "backtick"),
+            ("note: \"[a](b.md)\"\n", "Markdown link"),
+            ("note: 'x'\n", "double quotes"),
+            ("note: |\n  x\n", "block scalars"),
+            ("a: &x y\nb: *x\n", "YAML anchor"),
+            ("nested:\n  a: b\n", "nested block mappings"),
+            ("note: 中文\n", "not an ASCII token"),
+            ("note: two words\n", "not an ASCII token"),
+            ("status: accepted\n", "duplicate key"),
+            ("Bad-Key: x\n", "snake_case"),
+            ("note: [a\n", "not valid YAML"),
+        )
+        for extra, fragment in cases:
+            with self.subTest(fragment=fragment):
+                self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + extra))
+                self.assertRejected(fragment)
+        self.write("docs/decisions/0002-second.md", "---\n- a\n- b\n---\n\n# ADR-0002：乙\n")
+        self.assertRejected("must be a mapping")
+
+    def test_error_lines_are_file_lines(self):
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "# 注释\n"))
+        errors, _ = self.run_check()
+        self.assertIn("docs/decisions/0002-second.md:6: front matter contains a YAML comment", errors)
+
+    def test_missing_pyyaml_names_the_install_command(self):
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT))
+        with mock.patch.object(check_metadata, "yaml", None):
+            self.assertRejected(check_metadata.INSTALL)
+
+    # ADRs.
+
+    def test_valid_adr(self):
+        self.write("docs/decisions/0002-second.md", adr(
+            ADR_FRONT + "relations:\n  - {type: supplements, adr: ADR-0001, part: \"决策 1\"}\n"
+            "delivers: [krepi/0.1/F00/T01#D2]\nconcludes: [OD-K03]\nbasis: [plans/krepi-0.1.md]\n"))
+        self.assertAccepted()
+
+    def test_adr_required_from_its_number(self):
+        self.write("docs/decisions/0002-second.md", adr(None))
+        self.assertRejected("docs/decisions/0002-second.md:1: missing front matter")
+        (self.root / "docs/decisions/0002-second.md").unlink()
+        self.assertAccepted()
+
+    def test_adr_fields(self):
+        cases = (
+            (ADR_FRONT.replace("2026-11-20", "2026-11-21"), "differs from the 日期 bullet"),
+            (ADR_FRONT.replace("2026-11-20", "\"2026-11-20\""), "unquoted date"),
+            (ADR_FRONT.replace("accepted", "adopted"), "'adopted' is not one of"),
+            (ADR_FRONT.replace("[build]", "[krepi, gui]"), "'gui' is not one of"),
+            (ADR_FRONT.replace("status: accepted\n", ""), "missing keys for kind adr: status"),
+            (ADR_FRONT + "title: \"甲\"\n", "unknown keys for kind adr: title"),
+            (ADR_FRONT.replace("kind: adr\n", ""), "front matter has no kind"),
+            (ADR_FRONT.replace("kind: adr", "kind: batch"), "kind 'batch' is not used here"),
+            (ADR_FRONT + "relations:\n  - {type: revises, adr: ADR-0009}\n", "ADR-0009 does not exist"),
+            (ADR_FRONT + "relations:\n  - {type: revises, adr: ADR-0002}\n", "does not relate to itself"),
+            (ADR_FRONT + "relations:\n  - {type: amends, adr: ADR-0001}\n", "'amends' is not a relation type"),
+            (ADR_FRONT + "relations:\n  - {type: revises, adr: ADR-0001, what: x}\n", "unknown keys what"),
+            (ADR_FRONT + "relations:\n  - {type: revises}\n", "each entry has type and adr"),
+            (ADR_FRONT + "delivers: [krepi/0.1/F00#D1]\n", "is a milestone, not a task"),
+            (ADR_FRONT + "delivers: [krepi/0.1/F00/T01#X1]\n", "is not a criterion reference"),
+            (ADR_FRONT + "concludes: [OD-1]\n", "not an owner-decision ID"),
+            (ADR_FRONT + "basis: [plans/missing.md]\n", "is not an existing file"),
+            (ADR_FRONT + "basis: []\n", "basis is empty"),
+            (ADR_FRONT + "projects: [krepi]\n", "duplicate key"),
+        )
+        for front, fragment in cases:
+            with self.subTest(fragment=fragment):
+                self.write("docs/decisions/0002-second.md", adr(front))
+                self.assertRejected(fragment)
+
+    def test_later_change_note(self):
+        self.write("docs/decisions/0002-second.md", adr(
+            ADR_FRONT + "relations:\n  - {type: revises, adr: ADR-0001, part: \"决策 1\"}\n"))
+        errors, warnings = self.run_check()
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("ADR-0001 has no 后续变更 note naming ADR-0002", warnings[0])
+        with mock.patch.object(check_metadata, "LATER_CHANGE_ERRORS", True):
+            self.assertRejected("ADR-0001 has no 后续变更 note naming ADR-0002")
+        self.write("docs/decisions/0001-first.md", adr(None, 1, later="2026-11-20 ADR-0002 修订决策 1。"))
+        self.assertEqual(self.run_check(), ([], []))
+
+    # History records.
+
+    def test_valid_batch_record(self):
+        self.write(RECORD, record(BATCH.replace("[D1]", "[D1, D2, D4]") +
+                                  "criteria_progress: {D3: \"8/16\"}\nprs: [krepi#43, casxi-build#319]\n"
+                                  "merges: [krepi@7b131a5]\nartifacts: [krepi@7b131a5:docs/security.md, "
+                                  "plans/krepi-0.1.md]\nadrs: [ADR-0001]\nfindings: [KD-65]\nresolves: [KD-60, OD-K03]\n",
+                                  line="本批勾选：D1–D2、D4（另见下文）"))
+        self.assertAccepted()
+
+    def test_criteria_line(self):
+        cases = (
+            (record(BATCH, line="本批勾选：D2"), "the criteria line ticks D2 but criteria_checked is ['D1']"),
+            (record(BATCH, line=None), "an empty line, the criteria line, an empty line and the title"),
+            (record(BATCH, line="本批完成 D1"), "the first line after the front matter is the criteria line"),
+            (record(BATCH, line="本批勾选：D3–D1"), "invalid criteria range D3–D1"),
+            (record(BATCH + "criteria_unchecked: 1\n"), "exactly one of criteria_checked and criteria_unchecked"),
+            (record(BATCH.replace("criteria_checked: [D1]\n", "criteria_unchecked: 3\n"), line="本批未勾选（第 2 次）"),
+             "criteria_unchecked is 3"),
+            (record(BATCH.replace("criteria_checked: [D1]\n", "")), "exactly one of criteria_checked"),
+            (record(BATCH.replace("[D1]", "[1]")), "criteria_checked: 1 is not a criterion key"),
+        )
+        for text, fragment in cases:
+            with self.subTest(fragment=fragment):
+                self.write(RECORD, text)
+                self.assertRejected(fragment)
+        self.write(RECORD, record(BATCH.replace("criteria_checked: [D1]\n", "criteria_unchecked: 2\n"),
+                                  line="本批未勾选（第 2 次）"))
+        self.assertAccepted()
+
+    def test_record_fields(self):
+        cases = (
+            (BATCH.replace("date: 2026-11-20", "date: 2026-11-19"), "date must be the file name's date 2026-11-20"),
+            (BATCH + "date_end: 2026-11-20\n", "date_end is later than date"),
+            (BATCH.replace("batch: 1", "batch: 0"), "batch must be a positive integer"),
+            (BATCH.replace("krepi/0.1/F00/T01", "krepi/0.1/F09/T00"), "undefined krepi stage ID krepi/0.1/F09/T00"),
+            (BATCH + "prs: [\"#43\"]\n", "not a PR reference"),
+            (BATCH + "prs: [krepi#43, krepi#43]\n", "lists 'krepi#43' twice"),
+            (BATCH + "merges: [build@7b131a5]\n", "not a commit reference"),
+            (BATCH + "artifacts: [plans/missing.md]\n", "neither repo@sha:path"),
+            (BATCH + "artifacts: [casxi-build:plans/krepi-0.1.md]\n", "write casxi-build files as repository paths"),
+            (BATCH + "findings: [KD-1]\n", "not a finding ID"),
+            (BATCH + "resolves: [X-01]\n", "neither a finding nor an owner-decision ID"),
+            (BATCH + "criteria_progress: {D3: \"9/8\"}\n", "k at most n"),
+            (BATCH + "denominators: {D3: 8}\n", "unknown keys for kind batch: denominators"),
+            (BATCH.replace("kind: batch", "kind: maintenance"), "kind 'maintenance' is not used here"),
+        )
+        for front, fragment in cases:
+            with self.subTest(fragment=fragment):
+                self.write(RECORD, record(front))
+                self.assertRejected(fragment)
+
+    def test_history_references(self):
+        front = "kind: plan-change\ndate: 2026-11-20\ntasks: [krepi/0.1/F00/T02, krepi/0.1/F00, system/M05/T05, cas/0.5/F00/T00, kyma/0.1/E00/T00]\n"
+        self.write("progress/history/krepi/2026-11-20-plan-change.md", record(front, line=None, title="# 计划变更"))
+        self.assertAccepted()
+        self.write("progress/history/krepi/2026-11-20-plan-change.md",
+                   record(front.replace("system/M05/T05", "system/M05/T09"), line=None, title="# 计划变更"))
+        self.assertRejected("undefined archived System ID system/M05/T09")
+
+    def test_other_kinds(self):
+        cases = (
+            ("progress/history/krepi/2026-11-20-f00-t01-start.md",
+             "kind: start\ndate: 2026-11-20\ntask: krepi/0.1/F00/T01\nbaseline: [krepi@7b131a5, casxi-build@c7bdb98]\n"
+             "denominators: {D3: 16}\n", None),
+            ("progress/history/krepi/2026-11-20-f00-t01-close.md", BATCH + "closes: true\n", "本批勾选：D1"),
+            ("progress/history/kyto/2026-11-20-e00-owner-pause.md",
+             "kind: owner-pause\ndate: 2026-11-20\ntasks: [krepi/0.1/F00/T01]\n", None),
+            ("progress/history/kalyx/2026-11-20-v0.1.0-checkpoint.md",
+             "kind: checkpoint\ndate: 2026-11-20\ntag: kalyx@v0.1.0\ncommit: kalyx@0cd7971\n", None),
+            ("progress/history/kyto/2026-11-20-cm5-arrival.md",
+             "kind: sample\ndate: 2026-11-20\nsample: \"CM5 8GB\"\nevent: arrived\n", None),
+            ("progress/history/maintenance/2026-11-20-x.md", "kind: maintenance\ndate: 2026-11-20\nadrs: [ADR-0001]\n", None),
+            ("progress/history/kosmo/2026-11-20-founding.md", "kind: founding\ndate: 2026-11-20\nprojects: [kosmo]\n", None),
+        )
+        for relative, front, line in cases:
+            with self.subTest(relative=relative):
+                if "close" in relative:
+                    front = front.replace("kind: batch", "kind: close")
+                self.write(relative, record(front, line=line, title="# 记录"))
+                self.assertAccepted()
+                (self.root / relative).unlink()
+        self.write("progress/history/krepi/2026-11-20-f00-t01-close.md", record(BATCH.replace("kind: batch", "kind: close")))
+        self.assertRejected("missing keys for kind close: closes")
+
+    def test_records_required_from_the_date(self):
+        self.write("progress/history/krepi/2026-11-15-new.md", record(None, line=None, title="# 新"))
+        self.assertRejected("progress/history/krepi/2026-11-15-new.md:1: missing front matter")
+        (self.root / "progress/history/krepi/2026-11-15-new.md").unlink()
+        self.write("progress/history/krepi/2026-11-14-old.md", record(None, line=None, title="# 旧"))
+        self.write("progress/history/kyma/2026-11-20-late.md", record(None, line=None, title="# 旧"))
+        self.write("progress/history/krepi/ledger.md", "# 台账\n")
+        self.assertAccepted()
+
+    def test_legacy_unchecked_line_only_in_backfilled_records(self):
+        front = "kind: batch\ndate: 2026-11-10\ntask: krepi/0.1/F00/T01\nbatch: 2\ncriteria_unchecked: 1\n"
+        self.write("progress/history/krepi/2026-11-10-f00-t01-batch2.md", record(front, line="本批未勾选判据。"))
+        self.assertAccepted()
+        self.write(RECORD, record(front.replace("2026-11-10", "2026-11-20"), line="本批未勾选判据。"))
+        self.assertRejected("the first line after the front matter is the criteria line")
+
+    # Places, proposals and templates.
+
+    def test_front_matter_only_where_allowed(self):
+        for relative in ("plans/kyto.md", "progress/projects/krepi-0.1.md", "docs/research/x.md",
+                         "docs/proposals/cas-x.md", "progress/history/system/2026-11-20-x.md",
+                         "templates/cas-proposal-record.md", "docs/decisions/0008-native-runtime-providers.md"):
+            with self.subTest(relative=relative):
+                self.write(relative, "---\nkind: maintenance\ndate: 2026-11-20\n---\n\n# 甲\n")
+                self.assertRejected(f"{relative}:1:")
+                (self.root / relative).unlink()
+
+    def test_proposals(self):
+        self.write("docs/proposals/old.md", "# 旧提案\n")
+        self.write("docs/proposals/cas-x.md", "# CAS 提案记录\n")
+        self.assertAccepted()
+        self.write("docs/proposals/new.md", "# 新提案\n")
+        self.assertRejected("docs/proposals/new.md:1: missing front matter")
+        good = "kind: proposal\nid: SYS-WAIT-001\ntask: krepi/0.1/F00/T01\nbatch: 1\ncriteria: [D1, D2]\nstatus: decided\ndecided_by: [ADR-0001]\n"
+        self.write("docs/proposals/new.md", f"---\n{good}---\n\n# 新提案\n")
+        self.assertAccepted()
+        for front, fragment in ((good.replace("decided_by: [ADR-0001]\n", ""), "names the ADRs in decided_by"),
+                                (good.replace("status: decided", "status: open"), "only for decided or superseded"),
+                                (good.replace("task: krepi/0.1/F00/T01\n", ""), "only with task"),
+                                (good.replace("SYS-WAIT-001", "WAIT-1"), "not a stable proposal ID")):
+            with self.subTest(fragment=fragment):
+                self.write("docs/proposals/new.md", f"---\n{front}---\n\n# 新提案\n")
+                self.assertRejected(fragment)
+
+    def test_templates(self):
+        self.write("templates/cas-proposal-record.md", "# CAS 提案记录模板\n")
+        self.write("templates/step-record.md", "# 步骤记录\n")
+        self.assertRejected("templates/step-record.md:1: missing front matter")
+        placeholder = "kind: batch\ndate: \"待填写\"\ntask: \"待填写\"\nbatch: \"待填写\"\ncriteria_checked: [\"待填写\"]\ncriteria_unchecked: \"待填写\"\nprs: []\n"
+        self.write("templates/step-record.md", record(placeholder, line="本批勾选：待填写", title="# 批次记录"))
+        self.assertAccepted()
+        for front, fragment in ((placeholder.replace("\"待填写\"\nbatch", "krepi/0.1/F00/T01\nbatch"), "krepi/0.1/F00/T01"),
+                                (placeholder.replace("date: \"待填写\"", "date: 2026-11-20"), "'2026-11-20'"),
+                                (placeholder + "adrs: [ADR-0001]\n", "'ADR-0001'"),
+                                (placeholder.replace("prs: []", "prs: [krepi#4]"), "'krepi#4'"),
+                                (placeholder + "findings: [KD-65]\n", "'KD-65'"),
+                                (placeholder.replace("task: \"待填写\"\n", ""), "missing keys for kind batch: task"),
+                                (placeholder.replace("kind: batch", "kind: memo"), "kind 'memo' is not used here")):
+            with self.subTest(fragment=fragment):
+                self.write("templates/step-record.md", record(front, line="本批勾选：待填写", title="# 批次记录"))
+                self.assertRejected(fragment)
+        self.write("templates/step-record.md", record(placeholder, line="判据：待填写", title="# 批次记录"))
+        self.assertRejected("the criteria line starts with 本批勾选： or 本批未勾选")
+
+
+if __name__ == "__main__":
+    unittest.main()

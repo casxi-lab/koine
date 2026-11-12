@@ -1,0 +1,46 @@
+---
+kind: batch
+date: "待填写"
+task: "待填写"
+batch: "待填写"
+criteria_checked: ["待填写"]
+criteria_unchecked: "待填写"
+criteria_progress: {Dk: "待填写"}
+prs: ["待填写"]
+merges: ["待填写"]
+artifacts: []
+adrs: []
+findings: []
+resolves: []
+---
+
+本批勾选：待填写
+
+# 批次记录：待填写 Task ID 批 n
+
+批次、关闭、停止与决策记录都用本模板，放在 `progress/history/<project>/`，从阶段状态页对应任务行链接；本模板的链接相对 `templates/`，复制后改为相对历史目录。一批是一个 PR，对应一个 Task ID（[TS-09](../docs/governance/task-scoping.md#开工与执行)）。YAML 头按 [文档元数据](../docs/governance/metadata.md#批次记录) 填写：
+
+- **判据行。** YAML 头之后空一行，第一行写“本批勾选：Dk”（多条用“、”分隔，连续的可写作“D1–D3”），或“本批未勾选（第 n 次）”；YAML 头中 `criteria_checked` 列出同样的判据键，或 `criteria_unchecked` 写同一个 n，两个键只留一个。判据行之后空一行，再写标题。检查脚本核对判据行与 YAML 头一致。
+- **其余的键。** `batch` 是批次号（从 1 起的整数）；`criteria_progress` 写本批推进的计数型判据，如“已处置数/开工记录冻结的分母”，没有时删去；`prs` 与 `merges` 是实现仓库的 PR 与合并提交，加上本记录所在 PR 以外的 casxi-build PR；`artifacts` 是本批产生或冻结的文件；`adrs` 是本批引入或采纳的 ADR，只引用的不列；`findings` 是本批登记的发现，`resolves` 是本批解决的发现与负责人决定项。没有内容的键删去。
+
+| 记录 | `kind` | 文件名结尾 | 标题 | 另加的键 |
+| --- | --- | --- | --- | --- |
+| 批次记录 | `batch` | `-batch<n>.md` | 批次记录：Task ID 批 n | 无 |
+| 关闭记录（关闭任务的那一批） | `close` | `-close.md` | 关闭记录：Task ID | `closes: true` |
+| 停止记录（TS-07） | `stop` | `-stop.md` | 停止记录：Task ID 批 n | 无 |
+| 决策记录（任务内的负责人决定） | `decision` | `-decision.md` | 决策记录：Task ID 批 n | `adrs` 写这次决定的 ADR |
+
+- 日期：待填写（America/Los_Angeles）；开工记录的链接
+- 交付：实现仓库 PR（分支，基点提交），合并为 main 的提交；与 YAML 头的 `prs`、`merges` 一致
+- 判据：本批处置的判据与计数型判据的进度，与判据行和 `criteria_progress` 一致
+- 检查：本批运行的检查与结果（[TS-10](../docs/governance/task-scoping.md#开工与执行)）
+- 审查：审查者、结论与处置
+- 发现：本批登记的发现编号，与 `findings` 一致；没有时写“无”
+
+## 本批的改动
+
+逐项写本批交付了什么、对应哪条判据；原始输出留在实现仓库，这里写提交与路径。
+
+## 剩余判据与下一批
+
+未勾选的判据、下一批的计划与剩余预算。关闭记录写任务 COMPLETE 的依据与验证结果；停止记录按 [TS-07](../docs/governance/task-scoping.md#开工与执行) 写已勾选判据、剩余判据、阻断原因与不超过 3 个处置选项。
