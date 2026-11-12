@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 // Smoke tests and screenshots of every route at phone and desktop sizes, light and dark
 // (`npm run e2e`). The dev server serves public/data/; e2e/global-setup.ts writes the fixture
 // bundle there when no real bundle exists (it never overwrites one).
-const PORT = 5179;
+// ATLAS_E2E_PORT lets several runs (e.g. parallel agents) use their own dev server.
+const PORT = Number(process.env.ATLAS_E2E_PORT ?? 5179);
 
 export default defineConfig({
   testDir: 'e2e',
