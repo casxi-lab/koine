@@ -1,6 +1,6 @@
 # kalyx 0.2 阶段：当前状态
 
-- 更新时间：2026-11-11（America/Los_Angeles）。
+- 更新时间：2026-11-12（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kalyx-0.2.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；0.1 的状态见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。kalyx 至多开 2 条线，krepi 至少保留 1 条（见推进队列）。
 
@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kalyx/0.2/F00 | IN PROGRESS | NOT RUN | 基座：全量向量、两项决策与输出规则；4 个任务；T00、T01、T02 COMPLETE |
-| kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00 COMPLETE |
+| kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00 COMPLETE，T01、T02 已开工 |
 | kalyx/0.2/F02 | PLANNED | NOT RUN | 函数表达式；6 个任务 |
 | kalyx/0.2/F03 | IN PROGRESS | NOT RUN | 系数域：整数、素域与多项式环；7 个任务；T00、T01 COMPLETE |
 | kalyx/0.2/F04 | PLANNED | NOT RUN | 有理数域上的精确代数；3 个任务 |
@@ -33,8 +33,8 @@
 | kalyx/0.2/F00/T02 | COMPLETE | PASS | D1–D5 勾选；[ADR-0037](../../docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md)、kalyx #27（main `0e54a1b`）；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t02-start.md)、[结案](../history/kalyx/2026-11-10-f00-t02-close.md) |
 | kalyx/0.2/F00/T03 | PLANNED | NOT RUN | 队列第 12 位；命令入口契约的修订由负责人批准（D5） |
 | kalyx/0.2/F01/T00 | COMPLETE | PASS | D1–D4 勾选；kalyx #29（main `fcda051`），CI 42993859154；PR 用 1/1；[开工](../history/kalyx/2026-11-10-f01-t00-start.md)、[结案](../history/kalyx/2026-11-11-f01-t00-close.md) |
-| kalyx/0.2/F01/T01 | PLANNED | NOT RUN | 队列第 9 位 |
-| kalyx/0.2/F01/T02 | PLANNED | NOT RUN | 队列第 10 位 |
+| kalyx/0.2/F01/T01 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → D1–D5 及 D6 的清单与核对表，合并后 D6；见 [开工记录](../history/kalyx/2026-11-12-f01-t01-start.md) |
+| kalyx/0.2/F01/T02 | IN PROGRESS | NOT RUN | 已开工，D1–D4 均未勾选；批 1 → D1–D3 与 D4 行文，合并后 D4；见 [开工记录](../history/kalyx/2026-11-12-f01-t02-start.md) |
 | kalyx/0.2/F01/T03 | PLANNED | NOT RUN | 队列第 19 位；含 0.1 的 [CD-01](kalyx-0.1.md#发现登记)（D4） |
 | kalyx/0.2/F01/T04 | PLANNED | NOT RUN | 队列第 21 位 |
 | kalyx/0.2/F02/T00 | PLANNED | NOT RUN | 队列第 24 位 |
@@ -77,14 +77,14 @@
 | --- | --- | --- |
 | `v0.2.0` | 未打 | — |
 
-krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01`、`kalyx/0.2/F01/T00`、`kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 75 位）与 `krepi/0.1/F06/T00`（第 79 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 80 位。
+krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01`、`kalyx/0.2/F01/T00`、`kalyx/0.2/F03/T00`、`kalyx/0.2/F03/T01`、`kalyx/0.2/F01/T01` 与 `kalyx/0.2/F01/T02`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 75 位）与 `krepi/0.1/F06/T00`（第 79 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 80 位。
 
 ## 下一步
 
-按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务），三者也都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`（同一例外，两条线），两者都已 COMPLETE；其余各项开工前先写开工记录。
+按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务），三者也都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`（同一例外，两条线），两者都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F01/T01` 与 `kalyx/0.2/F01/T02`（同一例外，两条线）；其余各项开工前先写开工记录。
 
-1. `kalyx/0.2/F01/T01`（活动，未开工）：函数注册表的记录模式与 11 条记录（一次定下全部槽）；预算 M，≤3 PR，用 0 个。
-2. `kalyx/0.2/F01/T02`（活动，未开工）：共享结果类型（一）：`Evidence`、`Truth` 与统一约定；预算 S，1 PR，用 0 个。
+1. `kalyx/0.2/F01/T01`（活动，已开工）：批 1 → D1–D5 及 D6 的清单与核对表，记录模式、11 条记录、豁免清单与查找；预算 M，≤3 PR，用 0 个。
+2. `kalyx/0.2/F01/T02`（活动，已开工）：批 1 → D1–D3 与 D4 行文，`Evidence`、`Truth` 与两条新约定；预算 S，1 PR，用 0 个。
 3. `kalyx/0.2/F03/T02`（活动，未开工）：机器字素域 $\mathbb F_p$（搬运）；预算 M，≤2 PR，用 0 个。
 4. `kalyx/0.2/F00/T03`（第 12 位，可执行，不在活动位）：P0 输出规则与公共部件，按 ADR-0038 与会签稿修订命令入口契约；预算 M，≤3 PR，评审按级 2，用 0 个。
 5. `kalyx/0.2/V02/T00`（第 13 位，可执行，不在活动位）：系数域接口与域的 A2 规格；预算 M，≤3 PR，完整门 ≤2 次，用 0 个。
@@ -112,3 +112,4 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | CD-12 | 2026-11-11 | CAS-FIELD-001 版本 4 问题 3 所列的见证中，冻结规格 `verification/Casxi/Spec/IntegerRings.lean`（冻结树）的 8 项要由 $\mathbb{Z}$ 与 $\mathbb{Z}/n$ 的父结构运行：`intRationals_must_return` 与剩余类环的 `residueModulus_must_return`、`residueOp_must_return`、`residueNeg_must_return`、`residueDiv_must_return`、`residueInverse_zero_witness` 的 $\mathbb{Z}/9$ 部分、`residueTagged_witness`、`residueTagged_mismatch_must_report`（[见证表](../data/kalyx-0.2/f03-t00-witnesses.tsv) 的 W20、H01–H07）；`kalyx/0.2/F03/T04` 的任务行没有写运行它们。上限已按 kalyx 的存储公式重算，写在该表。`kalyx/0.2/F03/T00` 开工时的发现。 | `kalyx/0.2/F03/T04` 开工时纳入（超出任务行，须经计划变更）或拒绝；`kalyx/0.2/F03/T00` 只运行归它的 22 项 |
 | CD-13 | 2026-11-11 | 冻结树性质测试工具（`src/algebra/field_properties.rs` 及子模块）中有 4 组检查在 0.2 没有接收判据：素数特征的 $p \cdot 1 = 0$、 $-1 = p - 1$、 $a^p = a$、 $(f+g)^p = f^p + g^p$、 $(x^p)' = 0$、 $(x^{p+1})' = x^p$（`kalyx/0.2/F03/T02` D3 只写 $(a+b)^p$）；remainder、monic、扩展 GCD 与求值的计费；求值与逐系数模型一致；首一化、GCD 约定、GCD 的对称与整除、 $\gcd(ac, bc)$ 与只求余式（`kalyx/0.2/F03/T05` D1 的性质清单没有这些项）。见 [搬运清单](../data/kalyx-0.2/f03-t01-porting.tsv) 中标“发现”的 4 项。`kalyx/0.2/F03/T01` 开工时的发现。 | `kalyx/0.2/F03/T02`（素数特征）与 `kalyx/0.2/F03/T05`（其余 3 组）开工时纳入或拒绝 |
 | CD-14 | 2026-11-11 | 有理数的加、减、比较的交叉乘积与 num-rational 内部的约分在 0.2 仍各计 1（kalyx numbers 契约 `docs/components/numbers/contract.md:153–154`、`:244–247` @ `0cd7971`），不随字数增长；同时调大 `max_integer_bits` 时，`max_work` 约束不住这些运算的 CPU 时间，与 0.1 的 CD-03 同类。`kalyx/0.2/F03/T00` D3 只列乘法、除法、GCD 步与幂的平方（乘除含 `Rational`，负责人 2026-11-11 认可这一读法）。`kalyx/0.2/F03/T00` 开工时的发现。 | 0.2 不处理：默认限额下由位数上界约束规模。建议归目标全集 0.4 的 X8（渐近快速算术重写这些运算时一并改为按字计费） |
+| CD-15 | 2026-11-12 | kalyx 已有的 `Integer::divide_with_remainder`（欧几里得余数，`src/number/integer.rs:245–248` @ `28738af`）与 `extended_gcd`（Bézout 系数的取法，`:492–497`）的约定只写在入口文档中；按 `kalyx/0.2/F01/T02` D3 新写的接口约定第 17 条“无隐含约定”（负责人 2026-11-12 认可照字面读：只写在入口文档中的定义不算显式选择），二者不合规。`kalyx/0.2/F01/T02` 开工时的发现。 | 本任务不改代码（停止条件只许改 `src/shared.rs`、`src/lib.rs`）；建议在这两个入口首次有用户面时（目标全集 0.4 的 F5 整数命令）以显式参数选择或在结果中回显取整与系数的取法，0.2 内的库调用者（GCD、CRT）不受影响 |

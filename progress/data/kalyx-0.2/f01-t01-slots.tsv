@@ -1,0 +1,44 @@
+id	item	slot	frozen	fill	reader	criterion	note
+I01	身份字段	标识	src/symbolic/functions/registry.rs:64 id	11	kalyx/0.2/F01/T03	D1、D4	无字段枚举，11 个变体按记录次序；kalyx 的调用节点存头名，不存标识（kalyx docs/architecture.md:365–368），冻结树的 root_record 不搬
+I02	身份字段	名字	src/symbolic/functions/registry.rs:66–67 name、length	11	kalyx/0.2/F02/T00	D1、D4	[u8; 8] 零填充加长度，写作字节串 *b"…"（资格用例 registry-records，kalyx verification/qualification/cases.json:608）；字母开头，只含字母、数字与 _；无别名（目标全集 0.7 的 O4）
+I03	身份字段	元数	src/symbolic/functions/registry.rs:69 arity	11	kalyx/0.2/F01/T03	D4	rootn 为 2，其余为 1
+I04	身份字段	参数角色	src/symbolic/functions/registry.rs:72 roles	11	kalyx/0.2/F01/T03	D4	操作数与次数；次数是普通参数（值参数），冻结树“只作整数字面量”的文档（src/symbolic/functions/registry.rs:53–57）不带入（偏差 2 归 kalyx/0.2/F01/T03 D3）
+S01	节点、定义域与割线	定义域标签	src/symbolic/functions/registry.rs:588 domain	11	kalyx/0.2/F02/T00	D1	6 个无字段的标签；语义以 kalyx docs/architecture.md:483–530 的条件写法写进契约，只用比较、defined 与实、整数两个性质（kalyx/0.2/F01/T04 D1 的性质清单含二者）
+S02	节点、定义域与割线	支撑	src/symbolic/functions/registry.rs:590 support	11	kalyx/0.2/F02/T03	D1	复，或只在实数上取实值
+S03	节点、定义域与割线	割线及其跳跃部分	src/symbolic/functions/registry.rs:592 cut	11	kalyx/0.2/F02/T03、kalyx/0.2/F02/T04	D1	rootn 用次数模板，次数 1 无割线；无割线的填“无割线”
+S04	节点、定义域与割线	闭合侧	docs/domains/cross-cutting/function-registry/contract.md:268（新增）	11	kalyx/0.2/F02/T05	D1、D3	按逆时针连续填写：负实轴割线（log、sqrt、rootn）取上方；无割线的填“无割线”；偏差 1
+S05	节点、定义域与割线	割线上的值	docs/domains/cross-cutting/function-registry/contract.md:268、:296–297（新增）	11	kalyx/0.2/F02/T05	D1、D3	取值模板：u 为负实数时 log 为 ln|u| + πi，sqrt 为 i√|u|，rootn 为 |u|^{1/n}·e^{iπ/n}（次数 ≥ 2）；无割线的填“无割线”；偏差 1，负例 N01
+S06	节点、定义域与割线	主值范围	docs/domains/cross-cutting/function-registry/contract.md:269、:296–297（新增）	11	kalyx/0.2/F02/T05	D1、D3	偏差 1；单值函数填“单值”
+S07	特殊值与对称	在 0 处的值	src/symbolic/functions/registry.rs:600 at_zero	11	kalyx/0.2/F01/T03	D1	点值表 R3（ADR-0037 :43）；无值的填“无”（普通值），与空变体不同（kalyx/0.2/F02/T05 D2 逐槽清空的负例要能区分）
+S08	特殊值与对称	在 1 处的值	src/symbolic/functions/registry.rs:602 at_one	11	kalyx/0.2/F01/T03	D1	同 S07
+S09	特殊值与对称	在 −1 处的值	src/symbolic/functions/registry.rs:604 at_minus_one	11	kalyx/0.2/F01/T03	D1	同 S07
+S10	特殊值与对称	在 i 处的值	src/symbolic/functions/registry.rs:606 at_unit	11	kalyx/0.2/F01/T03	D1	同 S07
+S11	特殊值与对称	值族	src/symbolic/functions/registry.rs:608 family	11	kalyx/0.2/F01/T03	D1	四分之一圈、主值根，新增模一族（ADR-0037 R6，:46）
+S12	特殊值与对称	四分之一圈表	src/symbolic/functions/registry.rs:611 quarter_turns	11	kalyx/0.2/F01/T03	D1	R4（ADR-0037 :44）
+S13	特殊值与对称	未定义点	docs/domains/cross-cutting/function-registry/contract.md:338（新增）	11	kalyx/0.2/F01/T03	D1	C3、C4 所列实例（ADR-0037 :38–39）；无的填“无”
+S14	特殊值与对称	周期	src/symbolic/functions/registry.rs:594 period	11	kalyx/0.2/F02/T01	D1	F1（ADR-0037 :52）
+S15	特殊值与对称	奇偶	src/symbolic/functions/registry.rs:596 parity	11	kalyx/0.2/F01/T03	D1、D3	奇、偶、反射、无；asin、atan 为奇，abs 为偶，acos 为反射，按 ADR-0037 D1-c（:114–118）填写（D1）；冻结树的“未实现”标记不带入；偏差 4 的去向照 D3 原文
+S16	特殊值与对称	符号规则	src/symbolic/functions/registry.rs:598 sign_rule	11	kalyx/0.2/F02/T01	D1	F7（ADR-0037 :58）
+S17	特殊值与对称	共轭对称	docs/domains/cross-cutting/function-registry/contract.md:342（新增）	11	kalyx/0.2/F02/T05	D1	冻结契约为保留
+S18	特殊值与对称	零点与极点	docs/domains/cross-cutting/function-registry/contract.md:343（新增）	11	kalyx/0.2/F02/T04	D1	冻结契约为保留；极点供 kalyx/0.2/F02/T04 D2 的 Laurent 展开
+S19	导数	导数公式	src/symbolic/functions/registry.rs:613 derivative	11	kalyx/0.2/F02/T03	D1	-
+S20	导数	区域	src/symbolic/functions/registry.rs:615 region	11	kalyx/0.2/F02/T03	D1	一槽写全纯与实路径两区域（同冻结树，冻结契约 :373–374）；asin、acos、atan、abs 的全纯区域为空集（填值，不是空变体），不写标记；形式导数是 kalyx/0.2/F02/T03 的行为，不设槽
+S21	级数	正则点方法	src/symbolic/functions/registry.rs:617 expansion	8	kalyx/0.2/F02/T04	D1、D3	适用条件并入（同冻结树，冻结契约 :429）；asin、acos、atan 三格本任务取空变体，不进豁免清单，由 kalyx/0.2/F02/T04 D2 填（偏差 4）
+S22	级数	极点处的展开	src/symbolic/functions/registry.rs:619 singular（拆出）	11	kalyx/0.2/F02/T04	D1	tan 经正弦、余弦级数之商；无极点的填“无极点”
+S23	级数	分支点处的展开	src/symbolic/functions/registry.rs:619 singular（拆出）	豁免 E11	-	D2	冻结树的分支点数据（Singular::LogarithmAtZero，src/symbolic/functions/registry.rs:479–489）按 D2 不带入，PORTING.md 写明
+S24	级数	趋于 +∞ 的行为	src/symbolic/functions/registry.rs:622 at_plus_infinity	豁免 E12	-	D2	冻结树数据（11 条记录各 1 项）按 D2 不带入，PORTING.md 写明
+S25	级数	趋于 −∞ 的行为	src/symbolic/functions/registry.rs:625 at_minus_infinity	豁免 E13	-	D2	冻结树数据（11 条记录各 1 项）按 D2 不带入，PORTING.md 写明
+S26	数值	包络内核	src/symbolic/functions/registry.rs:627 kernel	豁免 E01	-	D2	冻结树数据（11 条记录各 1 项）按 D2 不带入，PORTING.md 写明；分支一致是内核的性质，不设槽（冻结契约 :483）
+S27	数值	参数要求	src/symbolic/functions/registry.rs:644 requirement	豁免 E02	-	D2	冻结树数据（11 条记录各 1 项）按 D2 不带入，PORTING.md 写明
+S28	数值	Taylor 模型资格	src/symbolic/functions/registry.rs:646 taylor_model	豁免 E03	-	D2	冻结树数据（11 条记录各 1 项）按 D2 不带入，PORTING.md 写明
+S29	数值	binary64 入口	src/symbolic/functions/registry.rs:642 binary64	豁免 E04	-	D2、D3	冻结树 11 条数据、Binary64Kernel 与 binary64_kernel（src/symbolic/functions/registry.rs:512–527、:1013–1023）按 D2、D3 不带入，PORTING.md 写明
+S30	连接规则	原函数	docs/domains/cross-cutting/function-registry/contract.md:504（新增）	豁免 E05	-	D2	-
+S31	连接规则	积分结果	docs/domains/cross-cutting/function-registry/contract.md:505（新增）	豁免 E06	-	D2	-
+S32	连接规则	导数封闭族	docs/domains/cross-cutting/function-registry/contract.md:506（新增）	豁免 E07	-	D2	-
+S33	连接规则	求和	docs/domains/cross-cutting/function-registry/contract.md:507（新增）	豁免 E08	-	D2	-
+S34	连接规则	方程反演	docs/domains/cross-cutting/function-registry/contract.md:508（新增）	豁免 E09	-	D2	-
+S35	连接规则	极限规则	docs/domains/cross-cutting/function-registry/contract.md:509（新增）	豁免 E10	-	D2	-
+S36	其他字段	输出名	docs/domains/cross-cutting/function-registry/contract.md:626（新增）	豁免 E14	-	D2	-
+S37	其他字段	量纲与角度	docs/domains/cross-cutting/function-registry/contract.md:627（新增）	豁免 E15	-	D2	-
+S38	其他字段	解析性	docs/domains/cross-cutting/function-registry/contract.md:628（新增）	11	kalyx/0.2/F02/T05	D1、D3	偏差 6，负例 N03
+S39	其他字段	性质推断	src/symbolic/functions/registry.rs:648 inference	11	kalyx/0.2/F01/T04	D1	-

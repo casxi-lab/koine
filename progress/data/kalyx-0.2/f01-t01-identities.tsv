@@ -1,0 +1,11 @@
+id	entry	statement	class	records	reader	source	note
+Q01	sqrt_eq_rootn	rootn(u, 2) = sqrt(u)，次数为字面量	无条件	sqrt、rootn	kalyx/0.2/F01/T03	docs/domains/cross-cutting/function-registry/contract.md:539；ADR-0037 R1（:41）	取代冻结树的 root_record
+Q02	rootn_one	rootn(u, 1) = u，次数为字面量	无条件	rootn	kalyx/0.2/F01/T03	ADR-0037 R2（:42）	冻结树无此项
+Q03	abs_abs	abs(abs(u)) = abs(u)	无条件	abs	kalyx/0.2/F01/T03	docs/domains/cross-cutting/function-registry/contract.md:538；ADR-0037 R8（:48）	-
+Q04	root_pow	k ≥ 1 时 rootn(u, n)^k = u^⌊k/n⌋ · rootn(u, n)^(k mod n)，n 为字面量	无条件	sqrt、rootn	kalyx/0.2/F01/T03	docs/domains/cross-cutting/function-registry/contract.md:538；ADR-0037 R9（:49）	冻结树只有 k = n；项核心以头名触发，读本项（kalyx docs/architecture.md:446–449）
+Q05	sqrt_sq	sqrt(u^2) = abs(u)	需假设：u 为实	sqrt、abs	kalyx/0.2/F02/T01	docs/domains/cross-cutting/function-registry/contract.md:537；ADR-0037 F2（:53）	-
+Q06	log_exp	log(exp(u)) = u	需假设：−π < Im u ≤ π	log、exp	kalyx/0.2/F02/T01	docs/domains/cross-cutting/function-registry/contract.md:535–536；ADR-0037 F3（:54）	冻结树的假设为“u 为实”
+Q07	exp_log	exp(log(u)) = u	保留左侧定义域：u ≠ 0	exp、log	kalyx/0.2/F02/T01	docs/domains/cross-cutting/function-registry/contract.md:535；ADR-0037 F4（:55）	偏差 3，负例 N02
+Q08	sin_asin	sin(asin(u)) = u	保留左侧定义域：u 为实且 −1 ≤ u ≤ 1	sin、asin	kalyx/0.2/F02/T01	docs/domains/cross-cutting/function-registry/contract.md:533–534；ADR-0037 F5（:56）	-
+Q09	cos_acos	cos(acos(u)) = u	保留左侧定义域：u 为实且 −1 ≤ u ≤ 1	cos、acos	kalyx/0.2/F02/T01	docs/domains/cross-cutting/function-registry/contract.md:533–534；ADR-0037 F5（:56）	-
+Q10	tan_atan	tan(atan(u)) = u	保留左侧定义域：u 为实	tan、atan	kalyx/0.2/F02/T01	docs/domains/cross-cutting/function-registry/contract.md:533–534；ADR-0037 F6（:57）	-
