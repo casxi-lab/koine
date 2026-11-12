@@ -1,0 +1,298 @@
+"""The pusher: change detection, mirror isolation, the volume check, the token, the
+deterministic tarball and refusal to upload an invalid bundle, against a local server."""
+
+import gzip
+import io
+import json
+import os
+import re
+import subprocess
+import tarfile
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from atlas_pusher import pusher
+from atlas_pusher.pusher import Pusher, PushError, check_bundle, pack, read_token, volume_mounted
+from atlas_server.server import Site, make_servers
+from atlas_server.store import Store
+
+from .helpers import BUILD_HEAD, COMMIT, ROOT, TOKEN, commit, contents, git, make_remote, manifest_for, write_bundle
+
+OTHER = "2" * 40
+
+
+class PackTest(unittest.TestCase):
+    def test_tarball_is_deterministic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "data"
+            write_bundle(root)
+            manifest = check_bundle(root)
+            one, two = Path(tmp) / "one.tar.gz", Path(tmp) / "two.tar.gz"
+            size, sha = pack(root, manifest, one)
+            os.utime(root / "core.json", (1, 1))
+            os.chmod(root / "search.json", 0o600)
+            self.assertEqual(pack(root, manifest, two), (size, sha))
+            data = one.read_bytes()
+            self.assertEqual(data[4:8], b"\0\0\0\0")  # gzip mtime 0
+            self.assertEqual(data[3] & 0x08, 0)  # no file name in the gzip header
+            with tarfile.open(one, "r:gz") as tf:
+                members = tf.getmembers()
+            self.assertEqual([m.name for m in members],
+                             ["manifest.json", "backlinks.json", "core.json", "docs/plans-0.json", "search.json",
+                              "timeline.json"])
+            for m in members:
+                self.assertEqual((m.mtime, m.mode, m.uid, m.gid, m.uname, m.gname, m.type),
+                                 (0, 0o644, 0, 0, "", "", tarfile.REGTYPE))
+
+
+class CheckBundleTest(unittest.TestCase):
+    def check(self, mutate, pattern, heads=None, **kw):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "data"
+            files = mutate(contents()) if mutate else contents()
+            write_bundle(root, files, **kw)
+            with self.assertRaisesRegex(PushError, pattern):
+                check_bundle(root, heads=heads)
+
+    def test_refusals(self):
+        self.check(None, "fixture", fixture=True)
+        self.check(None, "no casxi-build commit", build_head="")
+        self.check(None, "schema 2", schema=2)
+        self.check(None, "not generated from the mirrored casxi-build head", heads={"casxi-build": OTHER})
+        self.check(None, "read kalyx", heads={"casxi-build": BUILD_HEAD},
+                   repos=[{"key": "casxi-build", "ref": "origin/main", "head": BUILD_HEAD},
+                          {"key": "kalyx", "ref": "origin/main", "head": OTHER}])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "data"
+            write_bundle(root)
+            (root / "docs" / "stale-0.json").write_text("{}")
+            with self.assertRaisesRegex(PushError, "stale-0.json is not in the manifest"):
+                check_bundle(root)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "data"
+            files = {**contents(), "search.json": b"[1, 2"}
+            write_bundle(root, files)
+            with self.assertRaisesRegex(PushError, "search.json is not JSON"):
+                check_bundle(root)
+
+
+class EnvironmentTest(unittest.TestCase):
+    def test_sources_are_the_extractor_repositories(self):
+        text = (ROOT / "extractor" / "lib" / "repos.ts").read_text()
+        keys = re.findall(r"'([a-z-]+)'", re.search(r"REPO_KEYS = \[(.*?)\]", text, re.S).group(1))
+        self.assertEqual(list(pusher.SOURCES), keys)
+
+    def test_volume_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(volume_mounted(Path(tmp) / "missing"))
+            link = Path(tmp) / "Repository"
+            link.symlink_to(Path(tmp) / "unmounted-volume")
+            self.assertFalse(volume_mounted(link))  # a dangling link: the volume is not mounted
+            real = os.path.realpath(tmp)
+            with mock.patch("os.path.ismount", side_effect=lambda p: str(p) == "/"):
+                self.assertFalse(volume_mounted(tmp))  # on the system disk
+            with mock.patch("os.path.ismount", side_effect=lambda p: str(p) in ("/", real)):
+                self.assertTrue(volume_mounted(tmp))
+
+    def test_unmounted_volume_is_a_quiet_no_op(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            p = Pusher(root=Path(tmp) / "Repository", out=out, env={})
+            self.assertEqual(p.run(), 0)
+            self.assertEqual(out.getvalue(), "")
+            self.assertFalse((Path(tmp) / "Repository").exists())
+
+    def test_token_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "token"
+            f.write_text(TOKEN + "\n")
+            self.assertEqual(read_token({"CASXI_ATLAS_TOKEN_FILE": str(f)}), TOKEN)
+        calls = []
+
+        def keychain(args, **kw):
+            calls.append(args)
+            return subprocess.CompletedProcess(args, 0, stdout=TOKEN + "\n", stderr="")
+
+        self.assertEqual(read_token({}, keychain, "darwin"), TOKEN)
+        self.assertEqual(calls, [["security", "find-generic-password", "-s", "casxi-atlas-upload", "-w"]])
+        missing = lambda args, **kw: subprocess.CompletedProcess(args, 44, stdout="", stderr="not found")  # noqa: E731
+        with self.assertRaisesRegex(PushError, "casxi-atlas-upload"):
+            read_token({}, missing, "darwin")
+        with self.assertRaisesRegex(PushError, "CASXI_ATLAS_TOKEN_FILE"):
+            read_token({}, keychain, "linux")
+
+    def test_up_to_date(self):
+        served = {"current": {"generator": COMMIT, "repos": [{"key": "casxi-build", "head": BUILD_HEAD}]}}
+        self.assertTrue(Pusher.up_to_date(served, {"casxi-build": BUILD_HEAD, "kyto": None}, COMMIT))
+        self.assertFalse(Pusher.up_to_date(served, {"casxi-build": OTHER}, COMMIT))
+        self.assertFalse(Pusher.up_to_date(served, {"casxi-build": BUILD_HEAD}, OTHER))
+        self.assertFalse(Pusher.up_to_date({"current": None}, {"casxi-build": BUILD_HEAD}, COMMIT))
+        both = {"current": {"generator": COMMIT, "repos": [{"key": "casxi-build", "head": BUILD_HEAD},
+                                                           {"key": "kyto", "head": BUILD_HEAD}]}}
+        self.assertFalse(Pusher.up_to_date(both, {"casxi-build": BUILD_HEAD, "kyto": OTHER}, COMMIT))
+        self.assertFalse(Pusher.up_to_date(both, {"casxi-build": BUILD_HEAD, "kyto": None}, COMMIT))  # deleted
+        # A repository the served bundle did not read does not count.
+        self.assertTrue(Pusher.up_to_date(served, {"casxi-build": BUILD_HEAD, "kyto": OTHER}, COMMIT))
+
+
+class FakeGenerator(Pusher):
+    """Stands in for the casxi-atlas checkout and its extractor: writes a small bundle that
+    names the mirrored heads, as the extractor does."""
+
+    def __init__(self, *args, corrupt=False, **kw):
+        super().__init__(*args, **kw)
+        self.generated, self.prepared, self.corrupt = [], [], corrupt
+
+    def volume_mounted(self):
+        return True
+
+    def prepare_generator(self, commit):
+        self.prepared.append(commit)
+        return self.state / "atlas"
+
+    def generate(self, atlas_dir, out_dir):
+        repos = self.state / "repos"
+        heads = {d.name: git("rev-parse", "refs/remotes/origin/main", cwd=d) for d in sorted(repos.iterdir())}
+        self.generated.append(heads)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for old in out_dir.rglob("*.json"):
+            old.unlink()
+        files = contents(heads["casxi-build"][:8])
+        manifest = manifest_for(files, build_head=heads["casxi-build"],
+                                repos=[{"key": k, "ref": "origin/main", "head": h} for k, h in heads.items()])
+        if self.corrupt:
+            files = {**files, "core.json": files["core.json"] + b" "}
+        write_bundle(out_dir, files, manifest)
+
+
+class EndToEndTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.build_url, self.build_work = make_remote(base, "casxi-build", "build one")
+        self.krepi_url, _ = make_remote(base, "krepi", "krepi one")
+        # The owner's shared checkout, with work in progress: the pusher must never touch it.
+        self.shared = base / "shared" / "casxi-build"
+        git("clone", "--quiet", self.build_url, str(self.shared))
+        (self.shared / "draft.md").write_text("unsaved work\n")
+        self.shared_before = self.snapshot(self.shared)
+        site = base / "site"
+        site.mkdir()
+        (site / "index.html").write_text("<!doctype html><title>t</title>")
+        self.store = Store(base / "volume")
+        self.logs = []
+        self.servers = make_servers(Site(site), self.store, TOKEN, COMMIT, port=0, upload_port=0, log=self.logs.append)
+        for s in self.servers:
+            threading.Thread(target=s.serve_forever, daemon=True).start()
+        token = base / "token"
+        token.write_text(TOKEN)
+        self.env = {"PATH": os.environ.get("PATH", ""), "HOME": str(base), "CASXI_ATLAS_TOKEN_FILE": str(token),
+                    "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+        self.state = base / "state"
+
+    def tearDown(self):
+        for s in self.servers:
+            s.shutdown()
+            s.server_close()
+        self.tmp.cleanup()
+
+    @staticmethod
+    def snapshot(repo):
+        return (git("rev-parse", "HEAD", cwd=repo), git("for-each-ref", cwd=repo),
+                git("status", "--porcelain", "--untracked-files=all", cwd=repo))
+
+    def pusher(self, **kw):
+        out = io.StringIO()
+        p = FakeGenerator(server=f"http://127.0.0.1:{self.servers[1].server_port}", state=self.state,
+                          root=self.tmp.name, sources={"casxi-build": self.build_url, "krepi": self.krepi_url},
+                          out=out, env=self.env, **kw)
+        return p, out
+
+    def test_change_detection_and_mirror_isolation(self):
+        p, out = self.pusher()
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual(p.prepared, [COMMIT])  # the server's commit is the generator
+        cur = self.store.current()
+        build_head = git("rev-parse", "HEAD", cwd=self.build_work)
+        self.assertEqual((cur.meta["buildHead"], cur.meta["generator"]), (build_head, COMMIT))
+        self.assertTrue((self.state / "repos" / "casxi-build" / ".git").is_dir())
+        self.assertTrue((self.state / "repos" / "krepi" / ".git").is_dir())
+        self.assertEqual(len(list((self.state / "bundles").glob("*.tar.gz"))), 1)
+        self.assertEqual(json.loads((self.state / "last-push.json").read_text())["bundle"], cur.id)
+        self.assertEqual(self.snapshot(self.shared), self.shared_before)
+
+        # Nothing changed: no fetch, no generation, no upload, nothing logged.
+        p, out = self.pusher()
+        uploads = len([line for line in self.logs if line.startswith("upload")])
+        self.assertEqual((p.run(), p.generated, out.getvalue()), (0, [], ""))
+        self.assertEqual(len([line for line in self.logs if line.startswith("upload")]), uploads)
+
+        # casxi-build main moves: the next run regenerates from the new head.
+        new_head = commit(self.build_work, "build two")
+        git("push", "--quiet", "origin", "main", cwd=self.build_work)
+        p, out = self.pusher()
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual(p.generated[0]["casxi-build"], new_head)
+        self.assertEqual(self.store.current().meta["buildHead"], new_head)
+        self.assertEqual(self.snapshot(self.shared), self.shared_before)
+
+        # A different generator commit (the server's image changed) also regenerates.
+        p, out = self.pusher()
+        self.assertEqual(p.run(generator=OTHER), 0, out.getvalue())
+        self.assertEqual((p.prepared, self.store.current().meta["generator"]), ([OTHER], OTHER))
+
+    def test_invalid_bundle_is_never_uploaded(self):
+        p, out = self.pusher(corrupt=True)
+        self.assertEqual(p.run(), 1)
+        self.assertIn("FAILED invalid bundle", out.getvalue())
+        self.assertIsNone(self.store.current())
+        self.assertEqual([line for line in self.logs if line.startswith("upload")], [])
+
+    def test_dry_run_needs_no_token_or_server(self):
+        env = {k: v for k, v in self.env.items() if k != "CASXI_ATLAS_TOKEN_FILE"}
+        out = io.StringIO()
+        p = FakeGenerator(server="http://127.0.0.1:9", state=self.state, root=self.tmp.name,
+                          sources={"casxi-build": self.build_url}, out=out, env=env)
+        target = Path(self.tmp.name) / "dry.tar.gz"
+        self.assertEqual(p.run(dry_run=str(target), generator=COMMIT), 0, out.getvalue())
+        with tarfile.open(target, "r:gz") as tf:
+            self.assertEqual(tf.getnames()[0], "manifest.json")
+        self.assertIsNone(self.store.current())
+        bundle = Path(self.tmp.name) / "manual" / "data"
+        write_bundle(bundle)
+        self.assertEqual(p.run(dry_run=str(target), bundle=str(bundle)), 0, out.getvalue())
+        with gzip.open(target) as f:
+            self.assertGreater(len(f.read()), 1024)
+
+    def test_manual_bundle_upload_names_no_generator(self):
+        bundle = Path(self.tmp.name) / "manual" / "data"
+        write_bundle(bundle)
+        p, out = self.pusher()
+        self.assertEqual(p.run(bundle=str(bundle)), 0, out.getvalue())
+        self.assertIsNone(self.store.current().meta["generator"])
+        self.assertEqual(p.generated, [])
+
+    def test_lock_allows_one_run(self):
+        p, out = self.pusher()
+        held = p.lock()
+        try:
+            self.assertEqual(p.run(), 0)
+            self.assertIn("holds the lock", out.getvalue())
+            self.assertEqual(p.generated, [])
+        finally:
+            held.close()
+
+    def test_unreachable_server_fails_without_change(self):
+        out = io.StringIO()
+        p = FakeGenerator(server="http://127.0.0.1:9", state=self.state, root=self.tmp.name,
+                          sources={"casxi-build": self.build_url}, out=out, env=self.env)
+        self.assertEqual(p.run(), 1)
+        self.assertIn("cannot reach", out.getvalue())
+        self.assertEqual(p.generated, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

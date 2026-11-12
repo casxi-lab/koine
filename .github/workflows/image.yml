@@ -1,0 +1,113 @@
+name: Test, build and publish the server image
+
+# Runs once erthoaers/casxi-atlas exists on GitHub. Publication needs the repository variables of
+# the homelab-build casxi-atlas Step 3 bootstrap (GAR repository, keyless publisher bound to main
+# and this workflow); pull requests only test and build.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.ACTIONS_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GAR_LOCATION: ${{ vars.GAR_LOCATION }}
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GAR_REPOSITORY: ${{ vars.GAR_REPOSITORY }}
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Server, store and pusher tests
+        working-directory: deploy
+        run: python3 -m unittest discover -s tests -t . -v
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install from the lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Typecheck
+        run: |
+          npx tsc -p tsconfig.app.json --noEmit
+          npx tsc -p tsconfig.node.json --noEmit
+      - name: Extractor and site unit tests
+        run: npx vitest run
+      - name: Build the site (no data bundle)
+        run: |
+          npx vite build
+          test -f dist/index.html
+          test ! -e dist/data
+      - name: Smoke-test the server on the built site
+        working-directory: deploy
+        run: python3 smoke-container.py --local --site ../dist
+      - uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+      - name: Require configured publication inputs
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          PUBLISHER: ${{ vars.GCP_IMAGE_PUBLISHER }}
+        run: |
+          set -euo pipefail
+          test -n "$GAR_LOCATION" && test -n "$GCP_PROJECT_ID" && test -n "$GAR_REPOSITORY"
+          test -n "$WIF_PROVIDER" && test -n "$PUBLISHER"
+      - name: Build a single-platform image
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          file: deploy/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: localhost/casxi-atlas:ci
+          build-args: ATLAS_COMMIT=${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/erthoaers/casxi-atlas
+            org.opencontainers.image.revision=${{ github.sha }}
+          provenance: false
+          sbom: false
+      - name: Smoke-test the exact image with restricted runtime settings
+        run: python3 deploy/smoke-container.py --engine docker --commit "$GITHUB_SHA" localhost/casxi-atlas:ci
+      - name: Exchange the main-branch identity for a short-lived Google token
+        id: google-auth
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_IMAGE_PUBLISHER }}
+          token_format: access_token
+          create_credentials_file: false
+      - name: Log in to private Artifact Registry
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ${{ vars.GAR_LOCATION }}-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.google-auth.outputs.access_token }}
+      - name: Publish the tested image and record its digest
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          IMAGE="$GAR_LOCATION-docker.pkg.dev/$GCP_PROJECT_ID/$GAR_REPOSITORY/casxi-atlas"
+          docker tag localhost/casxi-atlas:ci "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:$GITHUB_SHA"
+          digest_ref=$(docker image inspect "$IMAGE:$GITHUB_SHA" --format '{{index .RepoDigests 0}}')
+          test "${digest_ref%@*}" = "$IMAGE"
+          printf '%s\n' "${digest_ref#*@}" | grep -Eq '^sha256:[a-f0-9]{64}$'
+          printf 'Source: `%s`\n\nImage: `%s`\n' "$GITHUB_SHA" "$digest_ref" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,278 @@
+"""The data bundle's rules, shared by the server and the pusher.
+
+A bundle is what the extractor writes (`npm run sync`, extractor/write.ts):
+
+    manifest.json        schema, generation time, repository heads, and the size and SHA-256
+                         of every other file
+    core.json, timeline.json, backlinks.json, search.json
+    docs/<shard>.json    document text in shards
+
+An upload carries it as a gzip tar of regular files at exactly these paths, at most
+MAX_COMPRESSED bytes on the wire and MAX_UNPACKED bytes of files. Every file must match its
+size and SHA-256 in the manifest, and the manifest's schema must equal SCHEMA.
+
+The tar is read as a stream through byte budgets: a member is checked when its header arrives,
+before its data is read, and every decompressed byte (headers included) counts, so neither a
+gzip bomb nor an oversized pax header can grow past the limits.
+"""
+
+import gzip
+import hashlib
+import json
+import os
+import re
+import tarfile
+import zlib
+from pathlib import Path
+
+# shared/model.ts `Core.schema` and extractor/write.ts `Manifest.schema`; tests/test_bundle.py
+# checks that they agree.
+SCHEMA = 1
+MAX_COMPRESSED = 64 << 20
+MAX_UNPACKED = 256 << 20
+MAX_FILES = 4096
+MAX_MANIFEST = 1 << 20
+MANIFEST = "manifest.json"
+REQUIRED = ("core.json", "timeline.json", "backlinks.json", "search.json")
+# Shard names are `<group>-<n>`, lower case (extractor/sources/docs.ts shardGroupOf).
+PATH = re.compile(r"(?:core|timeline|backlinks|search)\.json|docs/[a-z0-9][a-z0-9-]{0,127}\.json")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+HEAD = re.compile(r"[0-9a-f]{0,64}")
+REPO_KEY = re.compile(r"[A-Za-z0-9._-]{1,64}")
+CHUNK = 1 << 20
+# Tar framing per member (header, pax header, padding) allowed on top of the file bytes.
+OVERHEAD_PER_FILE = 4096
+
+
+class Refused(Exception):
+    """A bundle or request the server will not accept; status is the HTTP code to answer with."""
+
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def is_data_path(name):
+    """Whether `name` is a file of a bundle other than the manifest."""
+    return isinstance(name, str) and PATH.fullmatch(name) is not None
+
+
+def parse_manifest(data, schema=SCHEMA, max_files=MAX_FILES, max_unpacked=MAX_UNPACKED):
+    """Check manifest.json and return it as a dict with `files` mapping name -> (bytes, sha256).
+
+    The schema is checked first, so a manifest of another schema is a 409 whatever its shape.
+    """
+    if len(data) > MAX_MANIFEST:
+        raise Refused(413, f"manifest.json is larger than {MAX_MANIFEST >> 20} MiB")
+    try:
+        m = json.loads(data)
+    except (ValueError, UnicodeDecodeError):
+        raise Refused(400, "manifest.json is not JSON") from None
+    if not isinstance(m, dict):
+        raise Refused(400, "manifest.json is not an object")
+    found = m.get("schema")
+    if type(found) is not int:
+        raise Refused(400, "manifest.json has no integer schema")
+    if found != schema:
+        raise Refused(409, f"bundle schema {found} does not match the server's schema {schema}")
+    if m.get("fixture"):
+        raise Refused(400, "a fixture bundle is never served")
+    files = m.get("files")
+    if not isinstance(files, list):
+        raise Refused(400, "manifest.json has no file list")
+    if len(files) > max_files:
+        raise Refused(413, f"the manifest lists more than {max_files} files")
+    listed = {}
+    for f in files:
+        if not isinstance(f, dict):
+            raise Refused(400, "a manifest entry is not an object")
+        name, size, sha = f.get("file"), f.get("bytes"), f.get("sha256")
+        if not is_data_path(name):
+            raise Refused(400, f"the manifest lists {name!r}, which is not a bundle path")
+        if type(size) is not int or size < 0 or not isinstance(sha, str) or not SHA256.fullmatch(sha):
+            raise Refused(400, f"the manifest entry for {name} needs integer bytes and a SHA-256")
+        if name in listed:
+            raise Refused(400, f"the manifest lists {name} twice")
+        listed[name] = (size, sha)
+    missing = [n for n in REQUIRED if n not in listed]
+    if missing:
+        raise Refused(400, f"the manifest does not list {', '.join(missing)}")
+    if sum(size for size, _ in listed.values()) > max_unpacked:
+        raise Refused(413, f"the bundle is larger than {max_unpacked >> 20} MiB unpacked")
+    out = {"schema": found, "files": listed}
+    generated = m.get("generatedAt")
+    if generated is not None:
+        if not isinstance(generated, str) or len(generated) > 64:
+            raise Refused(400, "generatedAt is not a time")
+        out["generatedAt"] = generated
+    head = m.get("buildHead")
+    if head is not None:
+        if not isinstance(head, str) or not HEAD.fullmatch(head):
+            raise Refused(400, "buildHead is not a commit")
+        out["buildHead"] = head
+    repos = m.get("repos")
+    if repos is not None:
+        if not isinstance(repos, list) or len(repos) > 64:
+            raise Refused(400, "repos is not a short list")
+        out["repos"] = []
+        for r in repos:
+            if not (isinstance(r, dict) and isinstance(r.get("key"), str) and REPO_KEY.fullmatch(r["key"])
+                    and isinstance(r.get("head"), str) and HEAD.fullmatch(r["head"])
+                    and isinstance(r.get("ref", ""), str) and len(r.get("ref", "")) <= 128):
+                raise Refused(400, "a repos entry needs a key, a ref and a head")
+            out["repos"].append({"key": r["key"], "ref": r.get("ref", ""), "head": r["head"]})
+    return out
+
+
+class _Body:
+    """Exactly `length` bytes of a request body; a short body is a 400."""
+
+    def __init__(self, raw, length):
+        self.raw, self.remaining = raw, length
+
+    def read(self, n=-1):
+        if self.remaining <= 0:
+            return b""
+        n = self.remaining if n is None or n < 0 else min(n, self.remaining)
+        data = self.raw.read(n)
+        if not data:
+            raise Refused(400, "the body ended before Content-Length")
+        self.remaining -= len(data)
+        return data
+
+
+class _Budget:
+    """A reader that refuses to deliver more than `limit` bytes in total (a 413)."""
+
+    def __init__(self, raw, limit):
+        self.raw, self.left = raw, limit
+
+    def read(self, n=-1):
+        data = self.raw.read(n if n is not None and n >= 0 else CHUNK)
+        self.left -= len(data)
+        if self.left < 0:
+            raise Refused(413, "the bundle unpacks to more than the limit")
+        return data
+
+
+def _is_json_start(byte):
+    return len(byte) == 1 and byte in b"{["
+
+
+def unpack(stream, length, dest, schema=SCHEMA, max_compressed=MAX_COMPRESSED,
+           max_unpacked=MAX_UNPACKED, max_files=MAX_FILES):
+    """Unpack a gzip tar bundle of `length` bytes from `stream` into the empty directory `dest`.
+
+    Returns (manifest, manifest SHA-256). Raises Refused; on failure `dest` may hold a part of
+    the bundle, which the caller removes. OSError (a full volume) passes through.
+    """
+    if length > max_compressed:
+        raise Refused(413, f"the upload is larger than {max_compressed >> 20} MiB compressed")
+    if length <= 0:
+        raise Refused(400, "the upload is empty")
+    dest = Path(dest)
+    body = _Body(stream, length)
+    raw_tar = _Budget(gzip.GzipFile(fileobj=body, mode="rb"), max_unpacked + OVERHEAD_PER_FILE * (max_files + 2))
+    seen, total, manifest = {}, 0, None
+    try:
+        with tarfile.open(fileobj=raw_tar, mode="r|") as tf:
+            for member in tf:
+                name = member.name
+                if len(seen) >= max_files + 1:
+                    raise Refused(413, f"the upload has more than {max_files} files")
+                if not member.isreg() or member.issparse():
+                    raise Refused(400, f"{name!r} is not a regular file")
+                if name != MANIFEST and not is_data_path(name):
+                    raise Refused(400, f"{name!r} is not a bundle path")
+                if name in seen:
+                    raise Refused(400, f"{name} appears twice")
+                if name == MANIFEST and member.size > MAX_MANIFEST:
+                    raise Refused(413, f"manifest.json is larger than {MAX_MANIFEST >> 20} MiB")
+                if total + member.size > max_unpacked:
+                    raise Refused(413, f"the bundle is larger than {max_unpacked >> 20} MiB unpacked")
+                if manifest is not None and name != MANIFEST:
+                    _check_listed(manifest, name, member.size)
+                seen[name] = _write_member(tf.extractfile(member), member.size, dest / name)
+                total += member.size
+                if name == MANIFEST:
+                    manifest = parse_manifest((dest / name).read_bytes(), schema, max_files, max_unpacked)
+                    for early in seen:
+                        if early != MANIFEST:
+                            _check_listed(manifest, early, seen[early][0])
+            # Read to the end of the gzip stream: this checks its CRC and frames the request.
+            while raw_tar.read(CHUNK):
+                pass
+    except (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile) as e:
+        raise Refused(400, f"the upload is not a gzip tar ({e})") from None
+    if body.remaining:
+        raise Refused(400, "the upload has data after the gzip stream")
+    if manifest is None:
+        raise Refused(400, "the upload has no manifest.json")
+    for name, (size, sha) in manifest["files"].items():
+        if name not in seen:
+            raise Refused(422, f"{name} is in the manifest but not in the upload")
+        got_size, got_sha, first = seen[name]
+        if got_size != size or got_sha != sha:
+            raise Refused(422, f"{name} does not match its size and SHA-256 in the manifest")
+        if not _is_json_start(first):
+            raise Refused(400, f"{name} is not JSON")
+    return manifest, seen[MANIFEST][1]
+
+
+def _check_listed(manifest, name, size):
+    entry = manifest["files"].get(name)
+    if entry is None:
+        raise Refused(422, f"{name} is not in the manifest")
+    if entry[0] != size:
+        raise Refused(422, f"{name} does not match its size in the manifest")
+
+
+def _write_member(src, size, path):
+    """Copy one member to `path` (a new file); return (bytes, sha256, first non-blank byte)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    digest, n, first = hashlib.sha256(), 0, b""
+    with open(path, "xb") as out:
+        while True:
+            chunk = src.read(CHUNK)
+            if not chunk:
+                break
+            if not first:
+                stripped = chunk.lstrip(b" \t\r\n")
+                first = stripped[:1]
+            digest.update(chunk)
+            out.write(chunk)
+            n += len(chunk)
+        out.flush()
+        os.fsync(out.fileno())
+    if n != size:
+        raise Refused(400, f"{path.name} is truncated")
+    return n, digest.hexdigest(), first
+
+
+def read_dir(root, schema=SCHEMA, max_files=MAX_FILES, max_unpacked=MAX_UNPACKED):
+    """Check a bundle directory as an upload would be checked; return (manifest, manifest SHA-256).
+
+    Every file under `root` must be listed (a stale shard is refused) and match the manifest.
+    """
+    root = Path(root)
+    try:
+        data = (root / MANIFEST).read_bytes()
+    except FileNotFoundError:
+        raise Refused(400, f"{root} has no manifest.json") from None
+    manifest = parse_manifest(data, schema, max_files, max_unpacked)
+    present = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_symlink() or not p.is_dir())
+    for name in present:
+        if name != MANIFEST and name not in manifest["files"]:
+            raise Refused(422, f"{name} is not in the manifest")
+    for name, (size, sha) in manifest["files"].items():
+        path = root / name
+        if path.is_symlink() or not path.is_file():
+            raise Refused(422, f"{name} is in the manifest but not a regular file in {root}")
+        digest, n = hashlib.sha256(), 0
+        with open(path, "rb") as f:
+            while chunk := f.read(CHUNK):
+                digest.update(chunk)
+                n += len(chunk)
+        if n != size or digest.hexdigest() != sha:
+            raise Refused(422, f"{name} does not match its size and SHA-256 in the manifest")
+    return manifest, hashlib.sha256(data).hexdigest()

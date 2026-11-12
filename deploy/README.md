@@ -1,0 +1,155 @@
+# Deployment
+
+casxi-atlas runs as a private internal service on `casxi-atlas.lab.erthoaers.com`, behind authentik
+login. The image holds the built site and a small server; the data bundle is generated on a Mac and
+uploaded with a token, so the token can change data but never code. The plan, approvals and records
+are the homelab-build workstream `casxi-atlas` (M01).
+
+```text
+Mac pusher (launchd) ── Gateway ── PUT /api/bundle (Exact route, token) ──▶ server :8081
+browser ── Gateway ── authentik embedded outpost (login) ──────────────────▶ server :8080
+```
+
+Python 3.11+ standard library only, for both the server and the pusher.
+
+| Path | What |
+|---|---|
+| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `server.py` (both listeners) |
+| `atlas_pusher/` | the pusher; not in the image |
+| `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/` and `atlas_server/` on `python:3.13-slim` pinned by digest |
+| `smoke-container.py` | the image's smoke test (also `--local` against a process) |
+| `launchd/casxi-atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
+| `tests/` | unit tests for both, run on a Mac or in CI without containers |
+| `../.github/workflows/image.yml` | tests, the site from the lockfile, the image, its smoke test, and publication of `main` to GAR by digest |
+
+## Server
+
+```sh
+cd deploy
+python3 -m atlas_server serve --site ../dist --data /data --bind 0.0.0.0 \
+  --port 8080 --upload-port 8081 --token-file /run/secrets/casxi-atlas/upload-token
+```
+
+`--commit` (default `$CASXI_ATLAS_COMMIT`, set by the image from the build) is the commit the server
+reports. The token must have at least 32 characters. Uploads, activations and refusals are logged to
+standard error; page requests are not. SIGTERM stops both listeners.
+
+**Pages (8080).** Every request except `GET /api/health` needs the outpost's `X-authentik-username`
+header, else `401`; only the authentik server may reach this port (network policy), so the header
+means a login. `GET` and `HEAD` only.
+
+- The built site from `--site`, with history-routing fallback to `index.html`; a missing `/assets/…`
+  file is `404`. A `data/` directory in the site is never served.
+- `/data/<file>`: the current bundle's files only (`manifest.json`, `core.json`, `timeline.json`,
+  `backlinks.json`, `search.json`, `docs/<shard>.json`), `404` before the first upload; gzip when
+  accepted (precompressed at upload), weak ETag from the manifest's SHA-256, `private, no-cache`.
+- Headers on every answer: a same-origin `Content-Security-Policy` (`frame-ancestors 'none'`, inline
+  scripts of `index.html` allowed by hash, no `unsafe-eval`), `Referrer-Policy: no-referrer`,
+  `X-Content-Type-Options: nosniff`, and `Cache-Control: private, …` (hashed assets
+  `max-age=31536000, immutable`).
+
+**Upload (8081).** Only `PUT /api/bundle` with `Authorization: Bearer <token>` (constant-time
+comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `405`, other paths
+`404`. Every answer to a valid token is JSON naming `commit`, `schema`, `current` and `previous`
+(id, upload time, generator, casxi-build head, repository heads, sizes).
+
+| Request | Answer |
+|---|---|
+| empty body | `200`: the state only (the pusher's probe) |
+| empty body, `X-Atlas-Activate: <id>` | `200`: a kept bundle is current again; unknown id `404` |
+| gzip tar of the bundle, optional `X-Atlas-Generator: <casxi-atlas commit>` | `201` stored and current; `200` unchanged if the manifest and generator equal the current ones |
+| missing or wrong token | `401` |
+| no `Content-Length` or chunked | `411` |
+| over 64 MiB compressed, 256 MiB unpacked or 4096 files | `413` |
+| not a gzip tar, a member that is not a regular file at a bundle path, a duplicate, no manifest, a file that is not JSON | `400` |
+| a file not matching its size and SHA-256 in the manifest, unlisted or missing | `422` |
+| manifest schema other than the server's (`1`, `shared/model.ts`) | `409` |
+| another upload in progress | `503` |
+| the volume cannot store it | `507` |
+
+A refused upload changes nothing that is served. The tar is read as a stream through byte budgets
+(compressed, decompressed including headers, per file), so a gzip bomb or a large pax header stops at
+the limit.
+
+**Volume (`--data`).** `bundles/<id>/` (complete, immutable; `<file>.gz` beside larger files and
+`.atlas-meta.json`), `state.json` (`{"current": id, "previous": [two newest first]}`, replaced by one
+atomic rename) and `staging/` (the upload being unpacked; cleared at start). An upload is unpacked and
+checked in `staging/`, renamed into `bundles/`, then made current by replacing `state.json`; bundles
+beyond the two previous ones are deleted after the switch. One replica, one upload at a time. All of
+it is generated, so a lost volume is a re-push.
+
+## Image
+
+`.github/workflows/image.yml` runs the server and pusher tests, `npm ci`, both typechecks, `vitest`,
+`vite build` (asserting no `dist/data`), the smoke test against a local process, then builds the
+`linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`, smoke-tests it read-only as uid 10001 with all
+capabilities dropped, and on `main` publishes it to the GAR repository `casxi-atlas` by digest. It
+runs once the GitHub repository exists and needs the repository variables of the GCP bootstrap for
+publication. There is no local container build; to try the image's checks on a process:
+
+```sh
+npx vite build && cd deploy && python3 smoke-container.py --local --site ../dist
+```
+
+The base image is `python:3.13-slim` at the digest the homelab delivery gate already pins; change it
+deliberately. The image reads the token from `/run/secrets/casxi-atlas/upload-token` and writes only
+to `/data` (and nothing to `/tmp`).
+
+## Pusher
+
+```sh
+cd deploy
+python3 -m atlas_pusher                                 # one run, as the launchd agent does
+python3 -m atlas_pusher --dry-run /path/out.tar.gz      # generate and pack; no token, no server
+python3 -m atlas_pusher --bundle ../public/data --dry-run /path/out.tar.gz   # pack an existing bundle
+python3 -m atlas_pusher --bundle ../public/data         # upload an existing bundle (no generator named)
+python3 -m atlas_pusher --status                        # the server's commit, schema and bundles
+python3 -m atlas_pusher --activate <id>                 # make a kept bundle current again
+python3 -m atlas_pusher --force                         # regenerate even if nothing changed
+```
+
+A run exits quietly unless the Repository volume is mounted (`REPOSITORY_ROOT`, default
+`~/Documents/Repository`, must resolve onto a mounted volume rather than the system disk) and only one
+run holds the lock. It asks the server for its commit, schema and current bundle; compares
+`git ls-remote` of `main` of casxi-build and every repository the extractor reads with the heads the
+served bundle was generated from, and the server's commit with the bundle's generator; and stops if
+nothing changed. Otherwise it fetches into its own mirror clones, checks out the server's commit in
+its own casxi-atlas clone (running `npm ci` when the lockfile changes), runs the extractor there with
+`CASXI_REPOS` set to the mirrors, checks the bundle as the server will plus a full JSON parse and the
+mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes
+fixed) and uploads it. A failure changes nothing on the server and is retried by the next run.
+
+- State (`--state`, default `<repository root>/projects/calculator/artifacts/casxi-atlas-pusher`):
+  `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle,
+  `bundles/*.tar.gz` the last three uploads, `last-push.json`, `lock`. The source repositories are
+  read only through these mirrors; their shared checkouts and worktrees are never fetched into or read.
+- Token: `CASXI_ATLAS_TOKEN_FILE`, else the Keychain item `casxi-atlas-upload`
+  (`security add-generic-password -s casxi-atlas-upload -a "$USER" -w`).
+- Server: `--server`, else `$CASXI_ATLAS_SERVER`, else `https://casxi-atlas.lab.erthoaers.com`.
+- The generator checkout clones from `--atlas-source`, else this checkout's `origin`, else this
+  checkout itself.
+
+**launchd.** `launchd/casxi-atlas-pusher.plist` is a template: replace `@REPO@`, `@PYTHON@`, `@PATH@`
+(git, node and npm must be on it), `@HOME@` and `@SERVER@`, copy it to `~/Library/LaunchAgents/` and
+`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/casxi-atlas-pusher.plist`. It runs every
+10 minutes at background priority and logs to `~/Library/Logs/casxi-atlas-pusher.log`; pause it with
+`launchctl bootout gui/$(id -u)/casxi-atlas-pusher`.
+
+## Tests
+
+```sh
+cd deploy && python3 -m unittest discover -s tests -t . -v
+```
+
+Bundle rules (member types and paths, manifest hashes, limits, the schema and its agreement with the
+TypeScript contract), both listeners (outpost header, headers, gzip, ETag, history fallback, token
+checks, refusals that keep the served bundle, atomic switching under concurrent reads, retention,
+re-activation, restart), and the pusher (deterministic tarball, refusal of invalid bundles, the
+volume check, the token sources, change detection and mirror isolation against local git remotes and
+a local server, dry runs, the lock). On the shared Mac, run them through the heavy-jobs lock.
+
+## The site's side
+
+The outpost answers a request from an expired session with a redirect to the login. Data requests
+are `fetch` calls, so the site has to notice that (for example with `redirect: 'manual'` and an
+`opaqueredirect` response) and reload the page into the login instead of reporting a missing bundle.

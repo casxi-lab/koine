@@ -1,0 +1,376 @@
+"""casxi-atlas's two listeners: the pages (8080) and the bundle upload (8081).
+
+Pages: the built site with history-routing fallback to index.html, and the current bundle under
+/data/. Every request except GET /api/health must carry the authentik outpost's user header
+(X-authentik-username); the network policy lets only the authentik server reach this port, so
+the header is what the outpost adds after a login. Data files are served gzip-compressed when
+the client accepts it and revalidated by ETag; hashed assets are cached as immutable.
+
+Upload: only PUT /api/bundle, with a bearer token compared in constant time. The body is a gzip
+tar of the bundle (bundle.py); an empty body only asks for the server's state, and an empty body
+with X-Atlas-Activate: <id> makes a kept bundle current again. Every answer to a valid token
+names the server's build commit and schema, the current bundle and the kept ones.
+"""
+
+import base64
+import gzip
+import hashlib
+import hmac
+import json
+import os
+import re
+import shutil
+import signal
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from .bundle import CHUNK, MANIFEST, Refused, is_data_path
+from .store import Store
+
+AUTH_HEADER = "X-authentik-username"
+MIN_TOKEN = 32
+COMMIT = re.compile(r"[0-9a-f]{40}")
+TYPES = {
+    ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8", ".map": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webp": "image/webp",
+    ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".txt": "text/plain; charset=utf-8",
+    ".webmanifest": "application/manifest+json",
+}
+COMPRESSIBLE = {".html", ".js", ".mjs", ".css", ".json", ".map", ".svg", ".ttf", ".txt", ".webmanifest"}
+INLINE_SCRIPT = re.compile(r"<script\b(?![^>]*\bsrc\s*=)[^>]*>(.*?)</script\s*>", re.S | re.I)
+DATA_PREFIX = "/data/"
+ASSETS_PREFIX = "/assets/"
+
+
+def log_line(message):
+    print(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} {message}", file=sys.stderr, flush=True)
+
+
+def page_csp(index_html):
+    """Same-origin policy; the inline scripts of index.html are allowed by their hashes."""
+    hashes = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() + "'"
+                      for s in INLINE_SCRIPT.findall(index_html))
+    return "; ".join([
+        "default-src 'self'",
+        f"script-src 'self' {hashes}".rstrip(),
+        # React, Radix and the drawer insert style elements and attributes at run time.
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:",
+        "font-src 'self' data:",
+        "connect-src 'self'",
+        "worker-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ])
+
+
+class SiteFile:
+    def __init__(self, body, ctype, immutable):
+        self.body = body
+        self.ctype = ctype
+        self.immutable = immutable
+        self.etag = 'W/"' + hashlib.sha256(body).hexdigest()[:32] + '"'
+        self.gz = None
+
+
+class Site:
+    """The built site (dist/), read once into memory. A data/ directory in it is never served."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+        if not (self.root / "index.html").is_file():
+            raise SystemExit(f"{self.root} has no index.html: build the site first (npx vite build)")
+        self.files = {}
+        for p in sorted(self.root.rglob("*")):
+            rel = p.relative_to(self.root)
+            if not p.is_file() or rel.parts[0] == "data" or any(part.startswith(".") for part in rel.parts):
+                continue
+            url = "/" + rel.as_posix()
+            f = SiteFile(p.read_bytes(), TYPES.get(p.suffix.lower(), "application/octet-stream"),
+                         url.startswith(ASSETS_PREFIX))
+            if p.suffix.lower() in COMPRESSIBLE and len(f.body) > 1024:
+                gz = gzip.compress(f.body, 9, mtime=0)
+                if len(gz) < len(f.body):
+                    f.gz = gz
+            self.files[url] = f
+        self.index = self.files["/index.html"]
+        self.csp = page_csp(self.index.body.decode("utf-8"))
+
+
+def accepts_gzip(header):
+    for part in (header or "").split(","):
+        token, _, params = part.partition(";")
+        if token.strip().lower() in ("gzip", "*"):
+            q = params.strip().lower()
+            return not re.fullmatch(r"q\s*=\s*0(\.0*)?", q)
+    return False
+
+
+def etag_matches(header, etag):
+    if not header:
+        return False
+    if header.strip() == "*":
+        return True
+    bare = etag.removeprefix("W/")
+    return any(t.strip().removeprefix("W/") == bare for t in header.split(","))
+
+
+class _Base(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version = "casxi-atlas"
+    sys_version = ""
+
+    def log_message(self, *args):
+        pass
+
+    def extra_headers(self):
+        return {}
+
+    def send_response(self, code, message=None):
+        self._connection_sent = False
+        super().send_response(code, message)
+
+    def send_header(self, keyword, value):
+        if keyword.lower() == "connection":
+            self._connection_sent = True
+        super().send_header(keyword, value)
+
+    def end_headers(self):
+        if self.close_connection and not getattr(self, "_connection_sent", False):
+            self.send_header("Connection", "close")
+        super().end_headers()
+
+    def ignore_body(self):
+        """A request whose body is not read must not share its connection with the next one."""
+        if self.headers.get("Transfer-Encoding") or self.headers.get("Content-Length", "0").strip() not in ("", "0"):
+            self.close_connection = True
+
+    def send(self, code, body=b"", ctype="application/json; charset=utf-8", headers=None, close=False):
+        if isinstance(body, str):
+            body = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        for k, v in {**self.extra_headers(), **(headers or {})}.items():
+            self.send_header(k, v)
+        if close:
+            self.close_connection = True
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def json(self, code, value, headers=None, close=False):
+        self.send(code, json.dumps(value, ensure_ascii=False).encode(), headers={"Cache-Control": "no-store",
+                                                                                 **(headers or {})}, close=close)
+
+
+def make_pages_handler(site, store, auth_header=AUTH_HEADER):
+    common = {"Content-Security-Policy": site.csp, "Referrer-Policy": "no-referrer",
+              "X-Content-Type-Options": "nosniff"}
+
+    class Pages(_Base):
+        timeout = 60
+
+        def extra_headers(self):
+            return common
+
+        def json(self, code, value, headers=None, close=False):
+            super().json(code, value, {"Cache-Control": "private, no-store", **(headers or {})}, close)
+
+        def do_HEAD(self):
+            self.do_GET()
+
+        def do_GET(self):
+            self.ignore_body()
+            path = urlsplit(self.path).path
+            if path == "/api/health":
+                return self.json(200, {"ok": True})
+            if not self.headers.get(auth_header):
+                return self.json(401, {"error": "login required"})
+            path = unquote(path)
+            if "\x00" in path or not path.startswith("/"):
+                return self.json(400, {"error": "bad path"})
+            if path.startswith(DATA_PREFIX):
+                return self.data(path[len(DATA_PREFIX):])
+            if path.startswith("/api/"):
+                return self.json(404, {"error": "not found"})
+            f = site.files.get(path)
+            if f is None:
+                if path.startswith(ASSETS_PREFIX) or path in ("/favicon.ico", "/robots.txt"):
+                    return self.json(404, {"error": "not found"})
+                f = site.index  # history routing: the site resolves the route itself
+            return self.site_file(f)
+
+        def refuse(self):
+            # The body (if any) is not read, so the connection cannot be reused.
+            if not self.headers.get(auth_header):
+                return self.json(401, {"error": "login required"}, close=True)
+            self.json(405, {"error": "method not allowed"}, {"Allow": "GET, HEAD"}, close=True)
+
+        do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = refuse
+
+        def revalidate(self, etag, headers):
+            if etag_matches(self.headers.get("If-None-Match"), etag):
+                self.send_response(304)
+                for k, v in {**common, **headers}.items():
+                    self.send_header(k, v)
+                self.end_headers()
+                return True
+            return False
+
+        def site_file(self, f):
+            headers = {"ETag": f.etag, "Vary": "Accept-Encoding",
+                       "Cache-Control": "private, max-age=31536000, immutable" if f.immutable else "private, no-cache"}
+            if self.revalidate(f.etag, headers):
+                return
+            body = f.body
+            if f.gz is not None and accepts_gzip(self.headers.get("Accept-Encoding")):
+                body, headers["Content-Encoding"] = f.gz, "gzip"
+            self.send(200, body, f.ctype, headers)
+
+        def data(self, name):
+            bundle = store.current()
+            entry = bundle.files.get(name) if bundle and (name == MANIFEST or is_data_path(name)) else None
+            if entry is None:
+                return self.json(404, {"error": "no such data file" if bundle else "no data bundle yet"})
+            etag = f'W/"{entry[1]}"'
+            headers = {"ETag": etag, "Vary": "Accept-Encoding", "Cache-Control": "private, no-cache"}
+            if self.revalidate(etag, headers):
+                return
+            gz = name in bundle.gzipped and accepts_gzip(self.headers.get("Accept-Encoding"))
+            try:
+                f = open(bundle.path / (name + ".gz" if gz else name), "rb")
+            except FileNotFoundError:  # removed by retention after this request read the state
+                return self.json(503, {"error": "the data changed; reload"}, {"Retry-After": "1"})
+            with f:
+                size = os.fstat(f.fileno()).st_size
+                if gz:
+                    headers["Content-Encoding"] = "gzip"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(size))
+                for k, v in {**common, **headers}.items():
+                    self.send_header(k, v)
+                self.end_headers()
+                if self.command != "HEAD":
+                    shutil.copyfileobj(f, self.wfile, CHUNK)
+
+    return Pages
+
+
+def make_upload_handler(store, token, commit, log=log_line):
+    expected = f"Bearer {token}".encode()
+
+    class Upload(_Base):
+        timeout = 120
+
+        def answer(self, code, value, close=False):
+            self.json(code, {"commit": commit, "schema": store.schema, **value, **store.info()}, close=close)
+
+        def do_GET(self):
+            self.ignore_body()
+            if urlsplit(self.path).path == "/api/health":
+                return self.json(200, {"ok": True})
+            self.refuse()
+
+        def refuse(self):
+            if urlsplit(self.path).path == "/api/bundle":
+                return self.json(405, {"error": "method not allowed"}, {"Allow": "PUT"}, close=True)
+            self.json(404, {"error": "not found"}, close=True)
+
+        do_HEAD = do_POST = do_DELETE = do_PATCH = do_OPTIONS = refuse
+
+        def do_PUT(self):
+            if urlsplit(self.path).path != "/api/bundle":
+                return self.json(404, {"error": "not found"}, close=True)
+            sent = self.headers.get("Authorization", "").encode("utf-8", "surrogateescape")
+            if not hmac.compare_digest(sent, expected):
+                return self.json(401, {"error": "a valid bearer token is required"},
+                                 {"WWW-Authenticate": "Bearer"}, close=True)
+            try:
+                code, result = self.handle_put()
+            except Refused as e:
+                log(f"refused {e.status} {e}")
+                return self.answer(e.status, {"error": str(e)}, close=True)
+            except OSError as e:
+                log(f"refused 507 {e}")
+                return self.answer(507, {"error": f"could not store the bundle: {e.strerror or e}"}, close=True)
+            self.answer(code, result)
+
+        def handle_put(self):
+            if "chunked" in self.headers.get("Transfer-Encoding", "").lower():
+                raise Refused(411, "Content-Length is required")
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+                if length < 0:
+                    raise ValueError
+            except ValueError:
+                raise Refused(411, "Content-Length is required") from None
+            activate = self.headers.get("X-Atlas-Activate")
+            if activate is not None:
+                if length:
+                    raise Refused(400, "an activation has no body")
+                result = store.activate(activate.strip())
+                log(f"activate {activate.strip()} {'unchanged' if 'unchanged' in result else 'done'}")
+                return 200, result
+            if length == 0:
+                return 200, {}
+            generator = self.headers.get("X-Atlas-Generator", "").strip() or None
+            if generator is not None and not COMMIT.fullmatch(generator):
+                raise Refused(400, "X-Atlas-Generator is not a full commit")
+            stored, result = store.receive(self.rfile, length, generator)
+            cur = store.current()
+            log(f"upload {'stored ' + cur.id if stored else 'unchanged ' + cur.id} build={cur.meta.get('buildHead', '')[:12]} "
+                f"files={len(cur.meta['files'])} compressed={length} generator={(generator or '-')[:12]}")
+            return (201 if stored else 200), result
+
+    return Upload
+
+
+def read_token(path):
+    token = Path(path).read_text().strip()
+    if len(token) < MIN_TOKEN:
+        raise SystemExit(f"the token in {path} is shorter than {MIN_TOKEN} characters")
+    return token
+
+
+def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload_port=8081,
+                 auth_header=AUTH_HEADER, log=log_line):
+    """The two bound servers (not yet serving); port 0 picks a free port."""
+    servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header)),
+               ThreadingHTTPServer((bind, upload_port), make_upload_handler(store, token, commit, log)))
+    for s in servers:
+        s.daemon_threads = True
+    return servers
+
+
+def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, token_file=None,
+          commit=None, auth_header=AUTH_HEADER):
+    if not auth_header:
+        raise SystemExit("--auth-header must name the login proxy's user header")
+    commit = commit or os.environ.get("CASXI_ATLAS_COMMIT") or "unknown"
+    site, store, token = Site(site_dir), Store(data_dir), read_token(token_file)
+    servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header)
+    stop = threading.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda *_: stop.set())
+    for s in servers:
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+    cur = store.current()
+    log_line(f"casxi-atlas {commit[:12]} schema {store.schema}: pages on {bind}:{servers[0].server_port}, "
+             f"upload on {bind}:{servers[1].server_port}, data {data_dir}, site {len(site.files)} files, "
+             f"bundle {cur.id if cur else 'none'}")
+    while not stop.wait(1):
+        pass
+    for s in servers:
+        s.shutdown()
+        s.server_close()
+    log_line("stopped")

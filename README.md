@@ -22,3 +22,12 @@ npm run build     # static build in dist/
 
 Repositories are read from `$REPOSITORY_ROOT/projects/calculator/repos/` (default
 `REPOSITORY_ROOT=$HOME/Documents/Repository`), at `origin/main`, without touching their working trees.
+
+## Deployment
+
+The site runs as a private internal service behind authentik login; see [deploy/README.md](deploy/README.md).
+The image (`deploy/Dockerfile`, built by `.github/workflows/image.yml`) holds the built site and a
+Python standard-library server, never data. A Mac regenerates the bundle from its own mirror clones
+whenever casxi-build `main` or a component repository changes and uploads it with a token
+(`python3 -m atlas_pusher` in `deploy/`, a launchd agent). Server and pusher tests:
+`cd deploy && python3 -m unittest discover -s tests -t .`.

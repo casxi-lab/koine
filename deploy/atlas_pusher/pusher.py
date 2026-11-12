@@ -1,0 +1,390 @@
+"""Regenerate the casxi-atlas data bundle on a Mac and upload it to the server.
+
+One run (the launchd agent starts one every 10 minutes):
+
+1. Exit quietly unless the Repository volume is mounted: REPOSITORY_ROOT (default
+   ~/Documents/Repository) must resolve onto a mounted volume, not the system disk.
+2. Ask the server for its build commit, schema and current bundle (an empty PUT with the token).
+3. `git ls-remote` casxi-build and the component repositories. If every `main` head and the
+   server's commit equal what the served bundle was generated from, stop.
+4. Fetch into the pusher's own mirror clones (<state>/repos/<key>), never the shared checkouts or
+   worktrees; check out the server's commit in the pusher's own casxi-atlas clone (<state>/atlas)
+   and run its extractor there with CASXI_REPOS=<state>/repos.
+5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
+   compare its repository heads with the mirrors. A bundle that fails is never uploaded.
+6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
+   from CASXI_ATLAS_TOKEN_FILE or the Keychain item `casxi-atlas-upload`.
+
+A failed run changes nothing on the server; the next run tries again.
+"""
+
+import concurrent.futures
+import fcntl
+import gzip
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+DEPLOY_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(DEPLOY_DIR))  # atlas_server.bundle holds the rules both sides apply
+
+from atlas_server.bundle import MANIFEST, SCHEMA, Refused, read_dir  # noqa: E402
+
+CHECKOUT = DEPLOY_DIR.parent
+TOKEN_ITEM = "casxi-atlas-upload"  # Keychain generic password holding the upload token
+DEFAULT_SERVER = "https://casxi-atlas.lab.erthoaers.com"
+# extractor/lib/repos.ts REPO_KEYS with their GitHub remotes (tests/test_pusher.py checks the keys).
+SOURCES = {
+    "casxi-build": "https://github.com/erthoaers/casxi-build.git",
+    "krepi": "https://github.com/casxi-lab/krepi.git",
+    "kalyx": "https://github.com/casxi-lab/kalyx.git",
+    "kosmo": "https://github.com/casxi-lab/kosmo.git",
+    "kyto": "https://github.com/casxi-lab/kyto.git",
+    "kamp": "https://github.com/casxi-lab/kamp.git",
+    "krino": "https://github.com/casxi-lab/krino.git",
+    "kyklo": "https://github.com/casxi-lab/kyklo.git",
+    "kyma": "https://github.com/casxi-lab/kyma.git",
+    "casxi-cas": "https://github.com/erthoaers/casxi-cas.git",
+    "casxi-system": "https://github.com/erthoaers/casxi-system.git",
+}
+COMMIT = re.compile(r"[0-9a-f]{40}")
+KEEP_TARBALLS = 3
+GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+
+
+class PushError(Exception):
+    pass
+
+
+def repository_root(env=os.environ):
+    return Path(env.get("REPOSITORY_ROOT") or Path(env.get("HOME") or Path.home()) / "Documents" / "Repository")
+
+
+def volume_mounted(root):
+    """Whether `root` resolves to an existing directory on a mounted volume other than the system disk."""
+    real = Path(os.path.realpath(root))
+    if not real.is_dir():
+        return False
+    p = real
+    while not os.path.ismount(p) and p != p.parent:
+        p = p.parent
+    return str(p) not in ("/", "/System/Volumes/Data")
+
+
+def read_token(env=os.environ, run=subprocess.run, platform=sys.platform):
+    path = env.get("CASXI_ATLAS_TOKEN_FILE")
+    if path:
+        return Path(path).read_text().strip()
+    if platform == "darwin":
+        out = run(["security", "find-generic-password", "-s", TOKEN_ITEM, "-w"],
+                  capture_output=True, text=True, timeout=30)
+        if out.returncode == 0 and out.stdout.strip():
+            return out.stdout.strip()
+    raise PushError(f"no upload token: set CASXI_ATLAS_TOKEN_FILE or add the Keychain item {TOKEN_ITEM!r}")
+
+
+def pack(root, manifest, out):
+    """Write the bundle under `root` as a deterministic gzip tar to `out`; return (bytes, sha256).
+
+    manifest.json comes first so the server checks the schema before anything else.
+    """
+    root, out = Path(root), Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.name + ".part")
+    with open(tmp, "wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as gz:
+            with tarfile.open(fileobj=gz, mode="w|", format=tarfile.USTAR_FORMAT) as tf:
+                for name in [MANIFEST, *sorted(manifest["files"])]:
+                    info = tarfile.TarInfo(name)
+                    info.size = (root / name).stat().st_size
+                    info.mtime, info.mode, info.uid, info.gid, info.uname, info.gname = 0, 0o644, 0, 0, "", ""
+                    with open(root / name, "rb") as f:
+                        tf.addfile(info, f)
+        raw.flush()
+        os.fsync(raw.fileno())
+    os.replace(tmp, out)
+    digest = hashlib.sha256()
+    with open(out, "rb") as f:
+        while chunk := f.read(1 << 20):
+            digest.update(chunk)
+    return out.stat().st_size, digest.hexdigest()
+
+
+def check_bundle(root, schema=SCHEMA, heads=None):
+    """Refuse a bundle the server would refuse, or one that is not what the mirrors hold.
+
+    Returns the manifest. `heads` (key -> commit) are the mirrors that were read.
+    """
+    try:
+        manifest, _ = read_dir(root, schema)
+    except Refused as e:
+        raise PushError(f"invalid bundle in {root}: {e}") from None
+    if not COMMIT.fullmatch(manifest.get("buildHead", "")):
+        raise PushError("the bundle names no casxi-build commit")
+    for name in [MANIFEST, *manifest["files"]]:
+        try:
+            with open(Path(root) / name, "rb") as f:
+                json.load(f)
+        except ValueError as e:
+            raise PushError(f"{name} is not JSON: {e}") from None
+    if heads is not None:
+        read = {r["key"]: r["head"] for r in manifest.get("repos", [])}
+        if read.get("casxi-build") != heads.get("casxi-build") or manifest["buildHead"] != heads.get("casxi-build"):
+            raise PushError("the bundle was not generated from the mirrored casxi-build head")
+        for key, head in read.items():
+            if heads.get(key) != head:
+                raise PushError(f"the bundle read {key} at {head[:12]}, the mirror holds {str(heads.get(key))[:12]}")
+    return manifest
+
+
+class Pusher:
+    def __init__(self, server=None, state=None, root=None, sources=None, atlas_source=None,
+                 verbose=False, out=sys.stdout, env=os.environ):
+        self.root = Path(root) if root else repository_root(env)
+        self.server = (server or env.get("CASXI_ATLAS_SERVER") or DEFAULT_SERVER).rstrip("/")
+        self.state = Path(state) if state else self.root / "projects" / "calculator" / "artifacts" / "casxi-atlas-pusher"
+        self.sources = dict(sources or SOURCES)
+        self.atlas_source = atlas_source
+        self.verbose, self.out, self.env = verbose, out, env
+
+    # Plumbing -----------------------------------------------------------------------------
+
+    def log(self, message):
+        print(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} {message}", file=self.out, flush=True)
+
+    def run_cmd(self, args, cwd=None, timeout=900, env=None):
+        try:
+            p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                               env={**self.env, **GIT_ENV, **(env or {})})
+        except (OSError, subprocess.TimeoutExpired) as e:
+            raise PushError(f"{args[0]} failed: {e}") from None
+        if p.returncode != 0:
+            tail = (p.stderr or p.stdout).strip().splitlines()[-5:]
+            raise PushError(f"{' '.join(str(a) for a in args[:3])} exited {p.returncode}: {' / '.join(tail)}")
+        return p.stdout
+
+    def git(self, *args, cwd=None, timeout=900):
+        return self.run_cmd(["git", *args], cwd=cwd, timeout=timeout)
+
+    def volume_mounted(self):
+        return volume_mounted(self.root)
+
+    def request(self, token, data=b"", headers=None, length=None):
+        """PUT /api/bundle; returns (status, JSON answer or None)."""
+        h = {"Authorization": f"Bearer {token}", "User-Agent": "casxi-atlas-pusher", **(headers or {})}
+        if length is not None:
+            h["Content-Length"] = str(length)
+        req = urllib.request.Request(self.server + "/api/bundle", data=data, headers=h, method="PUT")
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                return r.status, json.loads(r.read() or b"null")
+        except urllib.error.HTTPError as e:
+            with e:
+                body = e.read()
+            try:
+                return e.code, json.loads(body or b"null")
+            except ValueError:
+                return e.code, None
+        except (OSError, ValueError) as e:
+            raise PushError(f"cannot reach {self.server}: {e}") from None
+
+    def probe(self, token):
+        status, info = self.request(token)
+        if status != 200 or not isinstance(info, dict):
+            raise PushError(f"{self.server} answered {status} {(info or {}).get('error', '') if isinstance(info, dict) else ''}")
+        return info
+
+    # Sources ------------------------------------------------------------------------------
+
+    def ls_remote(self, url):
+        out = self.git("ls-remote", "--heads", url, "refs/heads/main", timeout=120)
+        for line in out.splitlines():
+            sha, _, ref = line.partition("\t")
+            if ref == "refs/heads/main" and COMMIT.fullmatch(sha):
+                return sha
+        return None
+
+    def remote_heads(self):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+            futures = {key: ex.submit(self.ls_remote, url) for key, url in self.sources.items()}
+            return {key: f.result() for key, f in futures.items()}
+
+    def sync_mirrors(self, heads):
+        """Clone or fetch every source that has a main into <state>/repos; return their heads."""
+        repos = self.state / "repos"
+        repos.mkdir(parents=True, exist_ok=True)
+        mirrored = {}
+        for key, url in self.sources.items():
+            d = repos / key
+            if heads.get(key) is None:
+                if d.exists():
+                    shutil.rmtree(d)  # gone upstream: the extractor must not read a stale copy
+                continue
+            if not (d / ".git").is_dir():
+                shutil.rmtree(d, ignore_errors=True)
+                self.git("clone", "--quiet", "--no-checkout", url, str(d), timeout=1800)
+            else:
+                if self.git("config", "--get", "remote.origin.url", cwd=d).strip() != url:
+                    self.git("remote", "set-url", "origin", url, cwd=d)
+                self.git("fetch", "--quiet", "--prune", "--tags", "origin", cwd=d, timeout=1800)
+            mirrored[key] = self.git("rev-parse", "refs/remotes/origin/main", cwd=d).strip()
+        return mirrored
+
+    def default_atlas_source(self):
+        try:
+            url = self.git("config", "--get", "remote.origin.url", cwd=CHECKOUT).strip()
+        except PushError:
+            url = ""
+        return url or str(CHECKOUT)
+
+    # Generation ---------------------------------------------------------------------------
+
+    def prepare_generator(self, commit):
+        """The pusher's own casxi-atlas checkout at `commit`, with its locked dependencies."""
+        d = self.state / "atlas"
+        source = self.atlas_source or self.default_atlas_source()
+        if not (d / ".git").is_dir():
+            shutil.rmtree(d, ignore_errors=True)
+            self.git("clone", "--quiet", "--no-checkout", source, str(d), timeout=1800)
+        else:
+            self.git("remote", "set-url", "origin", source, cwd=d)
+            self.git("fetch", "--quiet", "--prune", "origin", cwd=d, timeout=1800)
+        try:
+            self.git("cat-file", "-e", f"{commit}^{{commit}}", cwd=d)
+        except PushError:
+            try:
+                self.git("fetch", "--quiet", "origin", commit, cwd=d, timeout=600)
+            except PushError:
+                raise PushError(f"casxi-atlas {commit[:12]} is not in {source}") from None
+        self.git("checkout", "--quiet", "--force", "--detach", commit, cwd=d)
+        self.git("clean", "-ffdxq", "-e", "node_modules", "-e", ".cache", cwd=d)
+        lock = hashlib.sha256((d / "package-lock.json").read_bytes()).hexdigest()
+        marker = d / "node_modules" / ".atlas-pusher-lock"
+        if not marker.is_file() or marker.read_text().strip() != lock:
+            self.log(f"npm ci for casxi-atlas {commit[:12]}")
+            self.run_cmd(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=d, timeout=1800)
+            marker.write_text(lock + "\n")
+        return d
+
+    def generate(self, atlas_dir, out_dir):
+        """Run the extractor of `atlas_dir` on the mirrors; the bundle lands in `out_dir` (named data)."""
+        out_dir.parent.mkdir(parents=True, exist_ok=True)
+        self.run_cmd([str(atlas_dir / "node_modules" / ".bin" / "tsx"), "extractor/main.ts", "--out", str(out_dir)],
+                     cwd=atlas_dir, timeout=3600, env={"CASXI_REPOS": str(self.state / "repos")})
+
+    # Runs ---------------------------------------------------------------------------------
+
+    def lock(self):
+        self.state.mkdir(parents=True, exist_ok=True)
+        f = open(self.state / "lock", "w")
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            f.close()
+            return None
+        return f
+
+    @staticmethod
+    def up_to_date(info, heads, generator):
+        """Whether the served bundle came from `generator` and the current heads of every tracked
+        repository it read. A repository the generator did not read cannot change its output, so
+        it is not compared (otherwise one it ignores would regenerate on every run)."""
+        cur = info.get("current")
+        if not cur or cur.get("generator") != generator:
+            return False
+        served = {r["key"]: r["head"] for r in cur.get("repos") or []}
+        if served.get("casxi-build") is None:
+            return False
+        return all(heads.get(key) == head for key, head in served.items() if key in heads)
+
+    def run(self, dry_run=None, bundle=None, generator=None, force=False):
+        """One run; returns the exit code. `dry_run` is the tarball path ('' for the default)."""
+        if not self.volume_mounted():
+            return 0
+        held = self.lock()
+        if held is None:
+            self.log("another pusher run holds the lock")
+            return 0
+        try:
+            return self._run(dry_run, bundle, generator, force)
+        except (PushError, OSError) as e:
+            self.log(f"FAILED {e}")
+            return 1
+        finally:
+            held.close()
+
+    def _run(self, dry_run, bundle, generator, force):
+        token = info = None
+        schema = SCHEMA
+        if dry_run is None:
+            token = read_token(self.env)
+            info = self.probe(token)
+            schema = info.get("schema")
+        if bundle is not None:
+            # A bundle made elsewhere: its generator is unknown unless given, so the next
+            # automatic run regenerates with the server's commit.
+            root, heads = Path(bundle), None
+        else:
+            if info is not None:
+                generator = generator or info.get("commit")
+            else:
+                generator = generator or self.git("rev-parse", "HEAD", cwd=CHECKOUT).strip()
+            if not COMMIT.fullmatch(generator or ""):
+                raise PushError(f"the generator {generator!r} is not a casxi-atlas commit; give --generator")
+            remote = self.remote_heads()
+            if remote.get("casxi-build") is None:
+                raise PushError("casxi-build has no main")
+            if info is not None and not force and self.up_to_date(info, remote, generator):
+                if self.verbose:
+                    self.log(f"up to date: casxi-build {remote['casxi-build'][:12]}, generator {generator[:12]}")
+                return 0
+            heads = self.sync_mirrors(remote)
+            atlas = self.prepare_generator(generator)
+            root = self.state / "work" / "data"
+            self.log(f"generating with casxi-atlas {generator[:12]} from casxi-build {heads['casxi-build'][:12]}")
+            self.generate(atlas, root)
+        manifest = check_bundle(root, schema, heads)
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        name = f"{stamp}-{manifest['buildHead'][:12]}.tar.gz"
+        target = Path(dry_run) if dry_run else (self.state / ("dry-run" if dry_run is not None else "bundles") / name)
+        size, sha = pack(root, manifest, target)
+        unpacked = sum(s for s, _ in manifest["files"].values())
+        summary = (f"casxi-build {manifest['buildHead'][:12]}, {len(manifest['files'])} files, "
+                   f"{unpacked} bytes, tarball {size} bytes sha256 {sha[:16]}")
+        if dry_run is not None:
+            self.log(f"dry run: wrote {target} ({summary})")
+            return 0
+        headers = {"Content-Type": "application/gzip"}
+        if generator and COMMIT.fullmatch(generator):
+            headers["X-Atlas-Generator"] = generator
+        with open(target, "rb") as f:
+            status, reply = self.request(token, f, headers, size)
+        if status not in (200, 201) or not isinstance(reply, dict):
+            raise PushError(f"upload refused: {status} {(reply or {}).get('error', '') if isinstance(reply, dict) else ''}")
+        current = (reply.get("current") or {}).get("id")
+        self.log(f"uploaded: {'stored' if status == 201 else 'unchanged'} {current} ({summary})")
+        record = {"time": stamp, "server": self.server, "bundle": current, "generator": generator,
+                  "buildHead": manifest["buildHead"], "repos": manifest.get("repos", []),
+                  "tarball": str(target), "bytes": size, "sha256": sha}
+        (self.state / "last-push.json").write_text(json.dumps(record, indent=1) + "\n")
+        for old in sorted((self.state / "bundles").glob("*.tar.gz"))[:-KEEP_TARBALLS]:
+            old.unlink()
+        return 0
+
+    def status(self):
+        print(json.dumps(self.probe(read_token(self.env)), indent=1, ensure_ascii=False), file=self.out)
+        return 0
+
+    def activate(self, bundle_id):
+        status, reply = self.request(read_token(self.env), b"", {"X-Atlas-Activate": bundle_id})
+        print(json.dumps(reply, indent=1, ensure_ascii=False), file=self.out)
+        return 0 if status == 200 else 1
