@@ -1,0 +1,1286 @@
+// Status pages (progress/projects/<p>-<x.y>.md), the progress overview (progress/README.md) and
+// the registers the status pages hold.
+//
+// From a status page: milestone and task status rows (any table with an ID column, 工作状态 and a
+// 验证结果… column, so the historical headers `| 引用 | Linear 显示名 | 工作状态 | 验证结果与验收条件 |`,
+// `| Task ID | 工作状态 | 验证结果 | 证据与边界 |`, `| ID | … | 当前范围与缺口 |` and `| ID | … | 判据与证据 |`
+// read too), version checkpoint receipts, the 下一步 list, owner decisions (open rows of both header
+// variants, the `### 已决定` sub-table of docs/metadata-schema.md §6, and decided items that survive
+// only in the section's intro prose), findings (the current 4-column and the future 6-column
+// format with 状态 and 来源, plus a `### 已处置` sub-table), the kyto sample register and the page's
+// 更新时间. From progress/README.md: the project overview rows, the frozen/archived/repo-only
+// paragraphs and the R-stage table.
+//
+// All parsers are pure (text + a SourceRef for the file at its commit in, model objects out), so
+// they work on any commit's version of a page. Columns are chosen by header text; a free-text
+// verification cell (`PASS，仅模拟：…`) contributes its leading vocabulary token. Drift is reported
+// as Diagnostics, never thrown. Survey: casxi-atlas-survey/status.md and git.md §3.
+
+import { posix } from 'node:path';
+import type { Nodes } from 'mdast';
+import { parseWorkId, scanRefs } from '../../shared/ids.ts';
+import type {
+  Budget, Day, Diagnostic, EntityId, Finding, FindingState, Md, OwnerDecision, Project, ProjectId, Result, Sample,
+  SourceRef, Work,
+} from '../../shared/model.ts';
+import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
+import { parseMd, plainOf, type MdDoc, type MdLink, type MdRow, type MdSection, type MdTable } from '../lib/md.ts';
+
+/** Bump when the parse result changes shape or meaning (cache keys, consumers). */
+export const STATUS_PARSER_VERSION = 1;
+
+// ---------------------------------------------------------------------------------------------
+// Result types (local extensions of the model are listed in the module report)
+
+export interface FindingEvent {
+  finding: EntityId;
+  /** krepi notes: `KD-121 新登记`, `KD-26 已删去`, `KD-108 改写`; kosmo: `建议归本任务的发现：UD-02`. */
+  event: 'registered' | 'deleted' | 'rewritten' | 'suggested';
+}
+
+/** One milestone or task status row. */
+export interface StatusInfo {
+  id: EntityId;
+  kind: 'milestone' | 'task';
+  work: Work;
+  result: Result;
+  /** 说明 (or the historical 当前范围与缺口 / 证据与边界 / 判据与证据 cell), raw Markdown. */
+  note?: Md;
+  /** `Linear 显示名` of early system.md versions. */
+  name?: string;
+  /** The work cell as written, when it held more than the vocabulary token. */
+  workText?: Md;
+  /** The verification cell as written, when it held more than the vocabulary token. */
+  resultText?: Md;
+  /** `队列第 N 位` in the note (single positions only). */
+  queue?: number;
+  findingEvents?: FindingEvent[];
+  /** Path of the status page the row is on. */
+  page: string;
+  src: SourceRef;
+}
+
+/** A 版本检查点 row of a status page (the plan holds membership and gates). */
+export interface CheckpointStatus {
+  id: EntityId;                  // "krepi@v0.1.0-dev.1"
+  project: ProjectId;
+  version?: EntityId;            // "krepi@0.1"
+  tag: string;                   // "v0.1.0-dev.1"
+  order: number;                 // row order on the page, from 0
+  tagged: boolean;
+  /** 标签 cell as written ("未打", or "`v0.1.0` → `f9ca441`（标签对象 `f86d501`）；…"). */
+  tagCell: Md;
+  /** 收据 cell as written; undefined for "—". */
+  receipt?: Md;
+  sha?: string;                  // commit the tag points to, as written (short)
+  tagObject?: string;
+  /** Earlier tags of the same name that were withdrawn (`首次打的 → … 已按负责人决定撤回`). */
+  retracted: { sha?: string; tagObject?: string; text: Md }[];
+  /** Receipt records (casxi-build paths), in cell order; the first is current. */
+  records: EntityId[];
+  /** Day of the first receipt record (from its file name). */
+  day?: Day;
+  src: SourceRef;
+}
+
+/** One `下一步` item: `N. \`ID\`（tags）：body`. */
+export interface NextItem {
+  task: EntityId;
+  ordinal: number;
+  /** The item without its list marker. */
+  raw: Md;
+  tags: string[];
+  tagsRaw: Md;
+  body: Md;
+  /**
+   * In an active slot, from the tags: `活动`, `在活动位`, `进入活动位` → true; `不在活动位`, `不占活动位`,
+   * `离开活动位`, `未满足`, `…后进入活动位`, `…后可执行`, `BLOCKED` → false; otherwise undefined.
+   */
+  active?: boolean;
+  /** `进行中` → true, `未开工` → false. */
+  started?: boolean;
+  queue?: number;                // `第 N 位`
+  budget?: Budget;
+  /** PRs used so far (`用 N`), when written. */
+  used?: number;
+  src: SourceRef;
+}
+
+export interface FindingX extends Finding {
+  /** `同 KD-34` in 建议归属. */
+  sameAs?: EntityId[];
+  /** `已在 [...] 登记为 KD-72`. */
+  transferredTo?: EntityId;
+  /** PR named as the source (`PR #314 评审`, or the 来源 column). */
+  sourcePr?: EntityId;
+  sourceBatch?: number;
+  /** 来源 cell as written (6-column format). */
+  sourceText?: Md;
+  /** Row is in the `### 已处置` sub-table. */
+  resolvedTable?: boolean;
+}
+
+export interface OwnerDecisionX extends OwnerDecision {
+  /** Where the state comes from: an open row, a `### 已决定` row, or the section intro prose. */
+  stateSource: 'table' | 'decided-table' | 'prose';
+  decidedDay?: Day;
+  /** The prose clause or the 结论 cell that records the decision. */
+  decidedText?: Md;
+}
+
+export interface StatusPageInfo {
+  path: string;
+  project: ProjectId;
+  stage?: string;
+  version?: EntityId;
+  title?: string;
+  updated?: Day;
+  updatedLine?: number;
+  /** Page lives under progress/archive/. */
+  archived: boolean;
+  /** Banner `> **已冻结（YYYY-MM-DD）。**` / `> **已归档（YYYY-MM-DD）**`. */
+  frozen?: Day;
+  sections: { title: string; anchor: string; line: number }[];
+}
+
+export interface StatusPage {
+  page: StatusPageInfo;
+  status: Map<EntityId, StatusInfo>;
+  checkpoints: CheckpointStatus[];
+  next: NextItem[];
+  ownerDecisions: OwnerDecisionX[];
+  findings: FindingX[];
+  samples: Sample[];
+  updated?: Day;
+  diagnostics: Diagnostic[];
+}
+
+export interface ProjectOverview {
+  project: ProjectId;
+  displayName: string;
+  /** 工作状态 column of the 已启动项目 table (absent for paragraph-only projects). */
+  work?: Work;
+  state: Project['state'];
+  /** 当前权威记录 cell, raw. */
+  record?: Md;
+  /** First progress/projects/*.md link of the record cell. */
+  statusPage?: EntityId;
+  /** Resolved link targets (casxi-build paths, ADR ids). */
+  links: EntityId[];
+  frozen?: { day: Day; adr?: EntityId; successor?: ProjectId };
+  src: SourceRef;
+}
+
+export interface StageStatus {
+  key: string;                   // "R03"
+  /** `M03` on the earliest README versions (R00–R06 were M00–M06). */
+  legacyKey?: string;
+  name: string;
+  work: Work;
+  result: Result;
+  resultText?: Md;
+  /** 范围与证据入口 (or the earlier 实际记录) cell, raw. */
+  evidence: Md;
+  links: EntityId[];
+  src: SourceRef;
+}
+
+export interface ProgressReadme {
+  projects: ProjectOverview[];
+  stages: StageStatus[];
+  /** README has no 更新时间 line today; read when present. */
+  updated?: Day;
+  diagnostics: Diagnostic[];
+}
+
+export interface StatusPart extends Part {
+  /** Live status pages (progress/projects/): milestone and task id → status. */
+  status: Record<EntityId, StatusInfo>;
+  /** Archived pages (progress/archive/): status rows of system/…, cas/…, kyma/… ids. */
+  archived: Record<EntityId, StatusInfo>;
+  /** Task id → 下一步 item text, for every item. */
+  next: Record<EntityId, Md>;
+  nextItems: NextItem[];
+  /** Tasks whose 下一步 item says they are in an active slot. */
+  active: EntityId[];
+  checkpoints: Record<EntityId, CheckpointStatus>;
+  pages: StatusPageInfo[];
+  projects: ProjectOverview[];
+  stages: StageStatus[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vocabulary and identifiers
+
+const WORK_TOKEN = /^(PLANNED|IN PROGRESS|BLOCKED|COMPLETE|CANCELLED)(?![A-Za-z_])/;
+const RESULT_TOKEN = /^(NOT RUN|PASS|FAILED|QUALIFIED)(?![A-Za-z_])/;
+const ID_HEADERS = new Set(['ID', 'Task ID', '引用']);
+const PROJECT_IDS = new Set<ProjectId>(['krepi', 'kalyx', 'kosmo', 'kyto', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build']);
+const FINDING_PROJECT: Record<string, ProjectId> = { KD: 'krepi', CD: 'kalyx', UD: 'kosmo', MD: 'kyto', ED: 'kyma', DS: 'system' };
+const SAMPLE_STATES = new Set(['已授权未下单', '已下单', '已到货', '已开箱']);
+const FINDING_STATES: Record<string, FindingState> = {
+  OPEN: 'open', ABSORBED: 'absorbed', RESOLVED: 'resolved', TRANSFERRED: 'transferred', DEFERRED: 'deferred',
+  'AWAITING-OWNER': 'awaiting-owner', AWAITING_OWNER: 'awaiting-owner', 'AWAITING OWNER': 'awaiting-owner',
+};
+
+const FINDING_ID = /^[A-Z]{2}-\d{2,3}$/;
+const OD_ID = /^OD-[A-Z]?\d{2}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const NB = '(?<![0-9A-Za-z_])';
+const NA = '(?![0-9A-Za-z_])';
+/** Finding ids and en-dash ranges (`KD-142–KD-144`, `UD-08–UD-11`). */
+const FINDING_REFS = new RegExp(`${NB}(KD|CD|UD|MD|ED|DS)-(\\d{2,3})(?:–(?:(KD|CD|UD|MD|ED|DS)-)?(\\d{2,3}))?${NA}`, 'g');
+/** Owner decision ids and ranges (`OD-K17–OD-K20`). */
+const OD_REFS = new RegExp(`${NB}OD-([A-Z]?)(\\d{2})(?:–OD-([A-Z]?)(\\d{2}))?${NA}`, 'g');
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const findingId = (prefix: string, n: number) => `${prefix}-${pad2(n)}`;
+
+interface Occurrence { ids: string[]; start: number; end: number }
+
+/** Members of `from`–`to` (inclusive), or just `from` when the range is reversed or implausibly long. */
+function members(from: number, to: number | undefined, make: (n: number) => string): string[] {
+  if (to === undefined || to < from || to - from > 200) return [make(from)];
+  const out: string[] = [];
+  for (let n = from; n <= to; n++) out.push(make(n));
+  return out;
+}
+
+function findingRefs(text: string): Occurrence[] {
+  const out: Occurrence[] = [];
+  for (const m of text.matchAll(FINDING_REFS)) {
+    const prefix = m[1];
+    const to = m[4] !== undefined && (m[3] === undefined || m[3] === prefix) ? Number(m[4]) : undefined;
+    out.push({ ids: members(Number(m[2]), to, n => findingId(prefix, n)), start: m.index!, end: m.index! + m[0].length });
+  }
+  return out;
+}
+
+function odRefs(text: string): Occurrence[] {
+  const out: Occurrence[] = [];
+  for (const m of text.matchAll(OD_REFS)) {
+    const letter = m[1];
+    const to = m[4] !== undefined && m[3] === letter ? Number(m[4]) : undefined;
+    out.push({ ids: members(Number(m[2]), to, n => `OD-${letter}${pad2(n)}`), start: m.index!, end: m.index! + m[0].length });
+  }
+  return out;
+}
+
+/** Leading vocabulary token of a cell (plain text, backticks dropped). */
+function leadingToken<T extends string>(plain: string, re: RegExp): { value: T; exact: boolean } | undefined {
+  const s = plain.replace(/`/g, '').trim();
+  const m = re.exec(s);
+  if (!m) return undefined;
+  return { value: m[1] as T, exact: s === m[1] };
+}
+
+const uniq = <T>(xs: T[]): T[] => [...new Set(xs)];
+
+function truncate(s: string, n: number): string {
+  const one = s.replace(/\s+/g, ' ').trim();
+  return one.length <= n ? one : `${one.slice(0, n - 1)}…`;
+}
+
+/** Work ids named in `text` (ranges expanded), plus `、`-chained shorthand (`` `kyto/0.1/E00/T00`、`T01` ``). */
+function workIds(text: string): string[] {
+  const out: string[] = [];
+  const refs = scanRefs(text, { bareNumbers: false }).filter(r => r.kind === 'work');
+  for (const r of refs) {
+    out.push(r.id);
+    if (r.range) continue;
+    const w = parseWorkId(r.id);
+    if (!w?.isTask) continue;
+    // Shorthand task numbers chained after a full task id: `、`T01``、`T03``.
+    let rest = text.slice(r.end);
+    for (;;) {
+      const m = /^`?(?:、|，|和|与| 与 |、 )`(T\d{2})`(?![0-9A-Za-z_–])/.exec(rest);
+      if (!m) break;
+      out.push(`${w.milestone}/${m[1]}`);
+      rest = rest.slice(m[0].length);
+    }
+  }
+  return uniq(out);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Links and paths
+
+/** Repository path a relative link in `fromPath` points to (anchor and query dropped), or undefined. */
+export function resolveLink(fromPath: string, url: string): { path: string; anchor?: string } | undefined {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//')) return undefined;
+  const hash = url.indexOf('#');
+  const anchor = hash === -1 ? undefined : url.slice(hash + 1);
+  let rel = hash === -1 ? url : url.slice(0, hash);
+  const q = rel.indexOf('?');
+  if (q !== -1) rel = rel.slice(0, q);
+  if (rel === '') return { path: fromPath, ...(anchor ? { anchor } : {}) };
+  try {
+    rel = decodeURI(rel);
+  } catch {
+    // keep as written
+  }
+  const joined = posix.normalize(posix.join(posix.dirname(fromPath), rel));
+  if (joined.startsWith('..') || posix.isAbsolute(joined)) return undefined;
+  return { path: joined, ...(anchor ? { anchor } : {}) };
+}
+
+/** Entity id of a casxi-build path: `ADR-NNNN` for decision files, else the path. */
+export function targetId(path: string): EntityId {
+  const m = /^docs\/decisions\/(\d{4})-[^/]*\.md$/.exec(path);
+  return m ? `ADR-${m[1]}` : path;
+}
+
+const dayOfRecord = (path: string): Day | undefined => /\/(\d{4}-\d{2}-\d{2})-[^/]*$/.exec(path)?.[1];
+
+/** Project and stage of a status page path (progress/projects or progress/archive). */
+export function pageMeta(path: string): { project: ProjectId; stage?: string; archived: boolean } | undefined {
+  const m = /^progress\/(projects|archive)\/(krepi|kalyx|kosmo|kyto|kyma|system|cas)(?:-(\d+\.\d+)|-[a-z]+)?\.md$/.exec(path);
+  if (!m) return undefined;
+  return { project: m[2] as ProjectId, ...(m[3] ? { stage: m[3] } : {}), archived: m[1] === 'archive' };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Prose helpers: paragraphs of a section, clauses, links inside them
+
+interface Para {
+  raw: string;
+  line: number;
+  endLine: number;
+  /** Links with their offsets in `raw`. */
+  links: (MdLink & { start: number; end: number })[];
+}
+
+/** Paragraphs directly in `section` (not in its sub-sections). */
+function paragraphs(doc: MdDoc, section: MdSection): Para[] {
+  const stop = section.children[0]?.line ?? section.endLine + 1;
+  const out: Para[] = [];
+  for (const n of doc.root.children) {
+    if (n.type !== 'paragraph' || !n.position) continue;
+    const line = n.position.start.line, endLine = n.position.end.line;
+    if (line <= section.line || line >= stop || line > section.endLine) continue;
+    const raw = doc.rawOf(n);
+    const links: Para['links'] = [];
+    let cursor = 0;
+    for (const l of doc.links({ line, endLine })) {
+      const at = raw.indexOf(l.raw, cursor);
+      if (at === -1) continue;
+      links.push({ ...l, start: at, end: at + l.raw.length });
+      cursor = at + l.raw.length;
+    }
+    out.push({ raw, line, endLine, links });
+  }
+  return out;
+}
+
+/** Split at `；` and `。` outside parentheses. Returns [start, end) spans. */
+function clauseSpans(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  let depth = 0, start = 0, tick = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '`') tick = !tick;
+    if (tick) continue;
+    if (c === '（' || c === '(') depth++;
+    else if ((c === '）' || c === ')') && depth > 0) depth--;
+    else if ((c === '；' || c === '。') && depth === 0) {
+      out.push([start, i]);
+      start = i + 1;
+    }
+  }
+  if (start < text.length) out.push([start, text.length]);
+  return out.filter(([a, b]) => text.slice(a, b).trim() !== '');
+}
+
+/** End (exclusive) of the full-width parenthetical opening at `open`, or -1. */
+function closingParen(text: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '（') depth++;
+    else if (text[i] === '）') {
+      depth--;
+      if (depth === 0) return i + 1;
+    }
+  }
+  return -1;
+}
+
+/** Text with link destinations removed (`[t](u)` → `[t]`), for keyword tests. */
+const withoutUrls = (s: string) => s.replace(/\]\([^)]*\)/g, ']');
+
+// ---------------------------------------------------------------------------------------------
+// Status page
+
+export interface StatusPageOptions {
+  project?: ProjectId;
+  stage?: string;
+  /** Parse the registers (checkpoints, 下一步, owner decisions, findings, samples). Default true. */
+  registers?: boolean;
+}
+
+/**
+ * Parse one status page. `src` names the file at its commit (repo, path, sha); its path resolves
+ * relative links and, when `opts` omits them, gives the project and stage.
+ */
+export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOptions = {}): StatusPage {
+  const doc = parseMd(text);
+  const at = (line?: number, endLine?: number, anchor?: string) => sourceRef(src.repo, src.sha, src.path, line, endLine, anchor);
+  const diagnostics: Diagnostic[] = [];
+  const meta = pageMeta(src.path);
+  const project = opts.project ?? meta?.project;
+  const stage = opts.stage ?? meta?.stage;
+  if (!project) diagnostics.push(diag('warning', 'status-page-unknown', `cannot tell the project of ${src.path}`, at()));
+  const proj = (project ?? 'build') as ProjectId;
+  const version = stage ? `${proj}@${stage}` : undefined;
+
+  // 更新时间 (bullet on project pages; a plain paragraph on WORKSPACE.md) and the frozen banner.
+  let updated: Day | undefined, updatedLine: number | undefined, frozen: Day | undefined;
+  for (let n = 1; n <= Math.min(doc.lines.length, 30); n++) {
+    const l = doc.textOfLine(n);
+    const u = /^(?:[-*]\s+)?更新时间：\s*(\d{4}-\d{2}-\d{2})/.exec(l);
+    if (u && !updated) {
+      updated = u[1];
+      updatedLine = n;
+    }
+    const f = /^>\s*\*\*已(?:冻结|归档)（(\d{4}-\d{2}-\d{2})）/.exec(l);
+    if (f && !frozen) frozen = f[1];
+  }
+
+  const page: StatusPageInfo = {
+    path: src.path,
+    project: proj,
+    ...(stage ? { stage } : {}),
+    ...(version ? { version } : {}),
+    ...(doc.title ? { title: doc.title } : {}),
+    ...(updated ? { updated, updatedLine } : {}),
+    archived: meta?.archived ?? false,
+    ...(frozen ? { frozen } : {}),
+    sections: doc.headings.filter(h => h.depth === 2).map(h => ({ title: h.text, anchor: h.anchor, line: h.line })),
+  };
+
+  const ctx: PageCtx = { doc, src, at, diagnostics, project: proj, stage, version };
+  const status = parseStatusTables(ctx);
+  const result: StatusPage = {
+    page, status, checkpoints: [], next: [], ownerDecisions: [], findings: [], samples: [],
+    ...(updated ? { updated } : {}), diagnostics,
+  };
+  if (opts.registers === false) return result;
+  result.checkpoints = parseCheckpoints(ctx);
+  result.next = parseNext(ctx);
+  result.ownerDecisions = parseOwnerDecisions(ctx);
+  result.findings = parseFindings(ctx);
+  result.samples = parseSamples(ctx);
+  return result;
+}
+
+interface PageCtx {
+  doc: MdDoc;
+  src: SourceRef;
+  at: (line?: number, endLine?: number, anchor?: string) => SourceRef;
+  diagnostics: Diagnostic[];
+  project: ProjectId;
+  stage?: string;
+  version?: string;
+}
+
+function rowWidth(ctx: PageCtx, t: MdTable, row: MdRow, what: string): boolean {
+  if (row.cells.length === t.headers.length) return true;
+  ctx.diagnostics.push(diag('warning', 'table-row-width',
+    `${what} row has ${row.cells.length} cells, header has ${t.headers.length}`, ctx.at(row.line)));
+  return row.cells.length >= t.headers.length;
+}
+
+function linkTargets(ctx: PageCtx, links: { url: string }[]): EntityId[] {
+  const out: EntityId[] = [];
+  for (const l of links) {
+    const r = resolveLink(ctx.src.path, l.url);
+    if (r) out.push(targetId(r.path));
+  }
+  return uniq(out);
+}
+
+function parseStatusTables(ctx: PageCtx): Map<EntityId, StatusInfo> {
+  const { doc, at, diagnostics } = ctx;
+  const out = new Map<EntityId, StatusInfo>();
+  for (const t of doc.tables()) {
+    const id = t.headers.findIndex(h => ID_HEADERS.has(h.trim()));
+    const work = t.col('工作状态');
+    const result = t.col(/^验证结果/);
+    if (id === -1 || work === -1 || result === -1) continue;
+    const name = t.col('Linear 显示名');
+    const note = t.headers.findIndex((_, i) => i !== id && i !== work && i !== result && i !== name);
+    const anchor = t.section?.anchor;
+    const header = t.headers.join(' | ');
+    if (header !== 'ID | 工作状态 | 验证结果 | 说明') {
+      diagnostics.push(diag('info', 'status-header-variant', `status table header "${header}"`, at(t.line, undefined, anchor)));
+    }
+    for (const row of t.rows) {
+      if (!rowWidth(ctx, t, row, 'status')) continue;
+      const ident = row.plain[id].replace(/`/g, '').trim();
+      const w = parseWorkId(ident);
+      if (!w) {
+        diagnostics.push(diag('warning', 'status-bad-id', `status row id "${ident}" is not a milestone or task id`, at(row.line, undefined, anchor)));
+        continue;
+      }
+      if ((w.project !== ctx.project || w.stage !== ctx.stage) && ctx.project !== 'build') {
+        diagnostics.push(diag('warning', 'status-foreign-id', `${ident} does not belong to ${ctx.version ?? ctx.project}`, at(row.line, undefined, anchor)));
+      }
+      const wt = leadingToken<Work>(row.plain[work], WORK_TOKEN);
+      const rt = leadingToken<Result>(row.plain[result], RESULT_TOKEN);
+      if (!wt) {
+        diagnostics.push(diag('error', 'status-vocabulary', `${ident}: work state "${truncate(row.plain[work], 40)}" is not in the vocabulary`, at(row.line, undefined, anchor)));
+        continue;
+      }
+      const info: StatusInfo = { id: ident, kind: w.isTask ? 'task' : 'milestone', work: wt.value, result: rt?.value ?? 'NOT RUN', page: ctx.src.path, src: at(row.line, undefined, anchor) };
+      if (!wt.exact) info.workText = row.cells[work];
+      if (!rt) {
+        diagnostics.push(diag('warning', 'status-result-unparsed', `${ident}: verification cell "${truncate(row.plain[result], 40)}" has no leading vocabulary token; read as NOT RUN`, info.src));
+        info.resultText = row.cells[result];
+      } else if (!rt.exact) {
+        info.resultText = row.cells[result];
+        diagnostics.push(diag('info', 'status-free-text', `${ident}: verification cell read as its leading token ${rt.value}`, info.src));
+      }
+      if (name !== -1 && row.plain[name]) info.name = row.plain[name];
+      let noteRaw = note !== -1 ? row.cells[note] : undefined;
+      if (noteRaw === undefined && info.resultText !== undefined && rt) {
+        // `验证结果与验收条件`: the rest of the cell after the token is the note.
+        noteRaw = info.resultText.replace(/^`?(?:NOT RUN|PASS|FAILED|QUALIFIED)`?/, '').replace(/^[\s，：；,:]+/, '') || undefined;
+      }
+      if (noteRaw) {
+        info.note = noteRaw;
+        const q = /队列第 ?(\d+) ?位/.exec(noteRaw);
+        if (q) info.queue = Number(q[1]);
+        const events = findingEventsOf(noteRaw);
+        if (events.length > 0) info.findingEvents = events;
+      }
+      if (out.has(ident)) {
+        diagnostics.push(diag('warning', 'status-duplicate', `${ident} has more than one status row; the first is kept`, info.src));
+        continue;
+      }
+      out.set(ident, info);
+    }
+  }
+  return out;
+}
+
+/** Finding events in a status note. */
+function findingEventsOf(note: string): FindingEvent[] {
+  const out: FindingEvent[] = [];
+  for (const [a, b] of clauseSpans(note)) {
+    const clause = note.slice(a, b);
+    const suggested = /建议归本任务的发现：/.exec(clause);
+    if (suggested) {
+      for (const o of findingRefs(clause.slice(suggested.index))) for (const finding of o.ids) out.push({ finding, event: 'suggested' });
+      continue;
+    }
+    for (const part of clause.split('，')) {
+      const ev = /(新登记|已删去|改写)\s*$/.exec(part.trim());
+      if (!ev) continue;
+      const event = ev[1] === '新登记' ? 'registered' : ev[1] === '已删去' ? 'deleted' : 'rewritten';
+      for (const o of findingRefs(part)) for (const finding of o.ids) out.push({ finding, event });
+    }
+  }
+  return out;
+}
+
+function parseCheckpoints(ctx: PageCtx): CheckpointStatus[] {
+  const { doc, at, diagnostics } = ctx;
+  const out: CheckpointStatus[] = [];
+  for (const t of doc.findTables({ headers: ['版本（标签）', '标签', '收据'] })) {
+    const anchor = t.section?.anchor;
+    for (const row of t.rows) {
+      if (!rowWidth(ctx, t, row, 'checkpoint')) continue;
+      const tag = (t.getPlain(row, '版本（标签）') ?? '').replace(/`/g, '').trim();
+      if (!/^v\d+\.\d+\.\d+(?:-dev\.\d+)?$/.test(tag)) {
+        diagnostics.push(diag('warning', 'checkpoint-bad-tag', `checkpoint "${tag}" is not a version tag`, at(row.line, undefined, anchor)));
+        continue;
+      }
+      const tagCell = t.get(row, '标签') ?? '';
+      const receiptCell = t.get(row, '收据') ?? '';
+      const tagPlain = (t.getPlain(row, '标签') ?? '').trim();
+      const cp: CheckpointStatus = {
+        id: `${ctx.project}@${tag}`, project: ctx.project, ...(ctx.version ? { version: ctx.version } : {}), tag, order: out.length,
+        tagged: false, tagCell, retracted: [], records: [], src: at(row.line, undefined, anchor),
+      };
+      if (tagPlain !== '未打' && tagPlain !== '' && tagPlain !== '—') {
+        const segments = tagCell.split('；');
+        segments.forEach((seg, i) => {
+          const sha = /→\s*`?([0-9a-f]{7,40})`?/.exec(seg)?.[1];
+          const tagObject = /标签对象\s*`?([0-9a-f]{7,40})`?/.exec(seg)?.[1];
+          if (i === 0 || !/撤回|撤销|作废/.test(seg)) {
+            if (cp.sha === undefined && sha) {
+              cp.sha = sha;
+              if (tagObject) cp.tagObject = tagObject;
+            }
+          } else {
+            cp.retracted.push({ ...(sha ? { sha } : {}), ...(tagObject ? { tagObject } : {}), text: seg.trim() });
+          }
+        });
+        cp.tagged = cp.sha !== undefined;
+        if (!cp.tagged) diagnostics.push(diag('warning', 'checkpoint-tag-unparsed', `${cp.id}: tag cell names no commit`, cp.src));
+      }
+      const receiptPlain = (t.getPlain(row, '收据') ?? '').trim();
+      if (receiptPlain !== '' && receiptPlain !== '—' && receiptPlain !== '-') {
+        cp.receipt = receiptCell;
+        const col = t.col('收据');
+        cp.records = linkTargets(ctx, row.links.filter(l => l.cell === col));
+        const day = cp.records.length > 0 ? dayOfRecord(cp.records[0]) : undefined;
+        if (day) cp.day = day;
+      }
+      out.push(cp);
+    }
+  }
+  return out;
+}
+
+function parseBudget(body: string): { budget?: Budget; used?: number } {
+  const m = /预算\s*(XL|[SML])(?![A-Za-z])([^\n]*)$/.exec(body);
+  if (!m) return {};
+  const raw = `${m[1]}${m[2]}`.replace(/[。.]\s*$/, '').trim();
+  const budget: Budget = { raw, size: m[1] as Budget['size'] };
+  const le = /≤\s*(\d+)\s*(?:个\s*)?PR(?:（[^）]*）)?/.exec(raw);
+  const plain = le ? undefined : /(?:^|[，\s])(\d+)\s*(?:个\s*)?PR/.exec(raw);
+  if (le) {
+    budget.prLimit = Number(le[1]);
+    budget.prLimitText = le[0];
+  } else if (plain) {
+    budget.prLimit = Number(plain[1]);
+    budget.prLimitText = plain[0].replace(/^[，\s]+/, '');
+  }
+  const used = /用\s*(\d+)/.exec(raw);
+  return { budget, ...(used ? { used: Number(used[1]) } : {}) };
+}
+
+function classifyActive(tags: string): boolean | undefined {
+  const t = tags.replace(/`[^`]*`/g, 'X');
+  if (/不在活动位|不占活动位|离开活动位|未满足|后进入活动位|后可执行|BLOCKED/.test(t)) return false;
+  if (/(?:^|[，；])\s*活动\s*(?:[，；]|$)|在活动位|进入活动位/.test(t)) return true;
+  return undefined;
+}
+
+function splitTags(tags: string): string[] {
+  return clauseSpans(tags.replace(/，/g, '；')).map(([a, b]) => tags.slice(a, b).trim()).filter(s => s !== '');
+}
+
+function parseNext(ctx: PageCtx): NextItem[] {
+  const { doc, at, diagnostics } = ctx;
+  const section = doc.allSections().find(s => s.depth === 2 && /^(?:当前)?下一步$/.test(s.title));
+  if (!section) return [];
+  const out: NextItem[] = [];
+  for (const item of doc.listItems(section)) {
+    if (!item.ordered || item.depth !== 0) continue;
+    const raw = item.raw;
+    const m = /^`([^`]+)`/.exec(raw);
+    const w = m ? parseWorkId(m[1]) : undefined;
+    if (!m || !w || !w.isTask) {
+      diagnostics.push(diag('info', 'next-item-unparsed', `下一步 item ${item.number ?? ''} does not start with a task id`, at(item.line, item.endLine, section.anchor)));
+      continue;
+    }
+    let rest = raw.slice(m[0].length);
+    let tagsRaw = '';
+    if (rest.startsWith('（')) {
+      const close = closingParen(rest, 0);
+      if (close !== -1) {
+        tagsRaw = rest.slice(1, close - 1);
+        rest = rest.slice(close);
+      }
+    }
+    const body = rest.replace(/^\s*[：:]\s*/, '');
+    const tags = splitTags(tagsRaw);
+    const q = /第 ?(\d+) ?位/.exec(tagsRaw);
+    const active = classifyActive(tagsRaw);
+    const started = /进行中/.test(tagsRaw) ? true : /未开工/.test(tagsRaw) ? false : undefined;
+    const { budget, used } = parseBudget(body);
+    out.push({
+      task: w.id, ordinal: item.number ?? out.length + 1, raw, tags, tagsRaw, body,
+      ...(active !== undefined ? { active } : {}),
+      ...(started !== undefined ? { started } : {}),
+      ...(q ? { queue: Number(q[1]) } : {}),
+      ...(budget ? { budget } : {}),
+      ...(used !== undefined ? { used } : {}),
+      src: at(item.line, item.endLine, section.anchor),
+    });
+  }
+  return out;
+}
+
+// ---- owner decisions
+
+function odTitle(question: string): string {
+  let head = question.replace(/\s+/g, ' ').trim();
+  const cut = head.search(/[：；。]/);
+  if (cut >= 4) head = head.slice(0, cut);
+  // A trailing parenthetical is an aside ("构建系统与固定工具链版本（原 OD-06）").
+  const open = head.indexOf('（');
+  if (open >= 4 && closingParen(head, open) === head.length) head = head.slice(0, open);
+  return truncate(head, 60);
+}
+
+function parseOwnerDecisions(ctx: PageCtx): OwnerDecisionX[] {
+  const { doc, at, diagnostics } = ctx;
+  const out = new Map<string, OwnerDecisionX>();
+  const add = (od: OwnerDecisionX) => {
+    const prev = out.get(od.id);
+    if (!prev) {
+      out.set(od.id, od);
+      return;
+    }
+    if (prev.stateSource === 'prose' && od.stateSource !== 'prose') {
+      out.set(od.id, od);
+    } else if (od.stateSource === 'prose' && prev.stateSource === 'prose') {
+      prev.decidedBy = uniq([...(prev.decidedBy ?? []), ...(od.decidedBy ?? [])]);
+    } else if (od.stateSource !== 'prose') {
+      diagnostics.push(diag('warning', 'od-duplicate', `${od.id} has more than one row; the first is kept`, od.src));
+    }
+  };
+  const base = (number: string, src: SourceRef): Pick<OwnerDecisionX, 'id' | 'kind' | 'project' | 'number' | 'src'> =>
+    ({ id: number, kind: 'owner-decision', project: ctx.project, number, src });
+
+  // Open rows (both header variants).
+  for (const t of doc.findTables({ headers: ['编号', '待决定事项'] })) {
+    const anchor = t.section?.anchor;
+    const concernsCol = t.col(/^涉及/);
+    const recCol = t.col(/决定前的处理$/);
+    const header = t.headers.join(' | ');
+    if (concernsCol === -1 || recCol === -1) {
+      diagnostics.push(diag('warning', 'table-header-drift', `owner decision table header "${header}"`, at(t.line, undefined, anchor)));
+    }
+    for (const row of t.rows) {
+      if (!rowWidth(ctx, t, row, 'owner decision')) continue;
+      const number = (t.getPlain(row, '编号') ?? '').replace(/`/g, '').trim();
+      if (!OD_ID.test(number)) {
+        diagnostics.push(diag('warning', 'od-bad-id', `owner decision id "${number}"`, at(row.line, undefined, anchor)));
+        continue;
+      }
+      const question = t.get(row, '待决定事项') ?? '';
+      const concerns = concernsCol !== -1 ? row.cells[concernsCol] : '';
+      const recommendation = recCol !== -1 ? row.cells[recCol] : undefined;
+      add({
+        ...base(number, at(row.line, undefined, anchor)),
+        title: odTitle(t.getPlain(row, '待决定事项') ?? number),
+        question, concerns, tasks: workIds(concerns),
+        ...(recommendation !== undefined ? { recommendation } : {}),
+        state: 'open', present: true, stateSource: 'table',
+      });
+    }
+  }
+
+  // `### 已决定` rows (docs/metadata-schema.md §6).
+  for (const t of doc.findTables({ headers: ['编号', '决定日期'] })) {
+    const anchor = t.section?.anchor;
+    for (const row of t.rows) {
+      if (!rowWidth(ctx, t, row, 'decided owner decision')) continue;
+      const number = (t.getPlain(row, '编号') ?? '').replace(/`/g, '').trim();
+      if (!OD_ID.test(number)) {
+        diagnostics.push(diag('warning', 'od-bad-id', `owner decision id "${number}"`, at(row.line, undefined, anchor)));
+        continue;
+      }
+      const day = (t.getPlain(row, '决定日期') ?? '').trim();
+      const conclusion = t.get(row, '结论') ?? '';
+      const recordCol = t.col('记入');
+      const decidedBy = uniq([
+        ...scanRefs(conclusion, { bareNumbers: false }).filter(r => r.kind === 'adr').map(r => r.id),
+        ...linkTargets(ctx, row.links.filter(l => recordCol === -1 || l.cell === recordCol)),
+        ...(recordCol !== -1 ? scanRefs(row.cells[recordCol], { bareNumbers: false }).filter(r => r.kind === 'adr').map(r => r.id) : []),
+      ]);
+      if (!DAY.test(day)) diagnostics.push(diag('warning', 'od-bad-day', `${number}: 决定日期 "${day}"`, at(row.line, undefined, anchor)));
+      add({
+        ...base(number, at(row.line, undefined, anchor)),
+        title: odTitle(t.getPlain(row, '结论') ?? number),
+        question: '', concerns: '', tasks: workIds(conclusion),
+        state: 'decided', decidedBy, present: true, stateSource: 'decided-table',
+        ...(DAY.test(day) ? { decidedDay: day } : {}),
+        decidedText: conclusion,
+      });
+    }
+  }
+
+  // Decided items named only in the intro prose of 待负责人决定.
+  const section = doc.allSections().find(s => s.depth === 2 && s.title === '待负责人决定');
+  if (section) {
+    for (const p of paragraphs(doc, section)) {
+      for (const [a, b] of clauseSpans(p.raw)) {
+        for (const od of decidedInClause(ctx, p, a, b, section.anchor)) add(od);
+      }
+    }
+  }
+  return [...out.values()];
+}
+
+/** Decided owner decisions in one clause [a, b) of a paragraph. */
+function decidedInClause(ctx: PageCtx, p: Para, a: number, b: number, anchor: string): OwnerDecisionX[] {
+  const clause = p.raw.slice(a, b);
+  const occ = odRefs(clause);
+  if (occ.length === 0) return [];
+  // "待负责人决定", "尚未决定", "决定前" are not decisions.
+  const keywordText = withoutUrls(clause).replace(/待(?:负责人)?决定|(?:尚)?未(?:作出)?(?:决定|定)|决定前/g, '');
+  if (!/作出结论|决定|办完|已用|不进本表|删除|结案/.test(keywordText)) return [];
+
+  // Titles: the parenthetical right after an id ("OD-K01（CI runner 与分支保护）").
+  const titleSpans: [number, number][] = [];
+  const decided: { id: string; title?: string }[] = [];
+  for (const o of occ) {
+    const before = clause.slice(0, o.start), after = clause.slice(o.end);
+    if (/从\s*$/.test(before) && /^\s*起/.test(after)) continue;          // "编号从 OD-C02 起"
+    let title: string | undefined;
+    if (after.startsWith('（')) {
+      const close = closingParen(clause, o.end);
+      if (close !== -1) {
+        titleSpans.push([o.end, close]);
+        if (o.ids.length === 1) title = clause.slice(o.end + 1, close - 1);
+      }
+    }
+    for (const id of o.ids) decided.push(title !== undefined ? { id, title } : { id });
+  }
+  if (decided.length === 0) return [];
+  const inTitle = (s: number) => titleSpans.some(([x, y]) => s >= x && s < y);
+
+  // ADRs (text and decision-file links) and other link targets outside the titles, in order.
+  const adrs: { id: string; at: number }[] = [];
+  for (const r of scanRefs(clause, { bareNumbers: false })) if (r.kind === 'adr' && !inTitle(r.start)) adrs.push({ id: r.id, at: r.start });
+  const others: string[] = [];
+  for (const l of p.links) {
+    if (l.start < a || l.end > b || inTitle(l.start - a)) continue;
+    const r = resolveLink(ctx.src.path, l.url);
+    if (!r) continue;
+    const id = targetId(r.path);
+    if (id.startsWith('ADR-')) adrs.push({ id, at: l.start - a });
+    else if (!id.startsWith('progress/projects/')) others.push(id);
+  }
+  const adrIds = uniq(adrs.sort((x, y) => x.at - y.at).map(x => x.id));
+  const ids = uniq(decided.map(d => d.id));
+  const paired = /分别/.test(clause) && adrIds.length === ids.length && ids.length > 1;
+  const day = /(\d{4}-\d{2}-\d{2})/.exec(withoutUrls(clause).replace(/（[^）]*）/g, ''))?.[1];
+  const seen = new Set<string>();
+  const out: OwnerDecisionX[] = [];
+  for (const d of decided) {
+    if (seen.has(d.id)) continue;
+    seen.add(d.id);
+    const i = ids.indexOf(d.id);
+    const decidedBy = uniq([...(paired ? [adrIds[i]] : adrIds), ...others]);
+    out.push({
+      id: d.id, kind: 'owner-decision', project: ctx.project, number: d.id,
+      title: d.title ? truncate(d.title.replace(/`/g, ''), 60) : d.id,
+      question: d.title ?? '', concerns: '', tasks: d.title ? workIds(d.title) : [],
+      state: 'decided', decidedBy, present: false, stateSource: 'prose',
+      ...(day ? { decidedDay: day } : {}),
+      decidedText: clause.trim(),
+      src: ctx.at(p.line, p.endLine, anchor),
+    });
+  }
+  return out;
+}
+
+// ---- findings
+
+function proseState(owner: string): FindingState | undefined {
+  const s = owner.trim();
+  if (/^已处置/.test(s)) return 'resolved';
+  if (/^已纳入/.test(s)) return 'absorbed';
+  if (/^已在.{0,120}?登记为\s*[A-Z]{2}-\d{2,3}/.test(s) || /^(?:已)?改归/.test(s)) return 'transferred';
+  if (/^(?:本版|\d+\.\d+\s*)?不处理/.test(s)) return 'deferred';
+  if (/^负责人(?:决定|（|；|在)/.test(s)) return 'awaiting-owner';
+  return undefined;
+}
+
+interface SourceHint { task?: string; record?: string }
+
+/** Intro clauses that map finding ranges to their source ("UD-36–UD-41 是 `kosmo/0.1/F04/T02` 批 1 发现的（[记录](…)）"). */
+function introSources(ctx: PageCtx, section: MdSection): Map<string, SourceHint> {
+  const out = new Map<string, SourceHint>();
+  for (const p of paragraphs(ctx.doc, section)) {
+    for (const [a, b] of clauseSpans(p.raw)) {
+      const clause = p.raw.slice(a, b);
+      if (!/发现/.test(withoutUrls(clause))) continue;
+      const occ = findingRefs(withoutUrls(clause));
+      if (occ.length === 0) continue;
+      const task = scanRefs(withoutUrls(clause), { bareNumbers: false }).find(r => r.kind === 'work' && parseWorkId(r.id)?.isTask)?.id;
+      const record = p.links
+        .filter(l => l.start >= a && l.end <= b)
+        .map(l => resolveLink(ctx.src.path, l.url)?.path)
+        .find(x => x?.startsWith('progress/history/'));
+      if (!task && !record) continue;
+      for (const o of occ) for (const id of o.ids) out.set(id, { ...(task ? { task } : {}), ...(record ? { record } : {}) });
+    }
+  }
+  return out;
+}
+
+const ACTIVE_DIRS = /^progress\/history\/(krepi|kalyx|kosmo|kyto)\//;
+
+function parseFindings(ctx: PageCtx): FindingX[] {
+  const { doc, at, diagnostics } = ctx;
+  const out: FindingX[] = [];
+  const seen = new Set<string>();
+  const section = doc.allSections().find(s => s.depth === 2 && s.title === '发现登记');
+  const hints = section ? introSources(ctx, section) : new Map<string, SourceHint>();
+  for (const t of doc.findTables({ headers: ['编号', '发现', '建议归属'] })) {
+    const anchor = (section && section.contains(t.line) ? section.anchor : t.section?.anchor) ?? '';
+    const resolvedTable = t.sectionPath.some(s => s === '已处置');
+    const stateCol = t.col('状态');
+    const sourceCol = t.col('来源');
+    const textCol = t.col('发现');
+    const header = t.headers.join(' | ');
+    if (header !== '编号 | 日期 | 发现 | 建议归属' && header !== '编号 | 日期 | 状态 | 来源 | 发现 | 建议归属') {
+      diagnostics.push(diag('info', 'table-header-variant', `findings table header "${header}"`, at(t.line, undefined, anchor)));
+    }
+    for (const row of t.rows) {
+      if (!rowWidth(ctx, t, row, 'finding')) continue;
+      const number = (t.getPlain(row, '编号') ?? '').replace(/`/g, '').trim();
+      if (!FINDING_ID.test(number)) {
+        diagnostics.push(diag('warning', 'finding-bad-id', `finding id "${number}"`, at(row.line, undefined, anchor)));
+        continue;
+      }
+      const src = at(row.line, undefined, anchor);
+      if (seen.has(number)) {
+        diagnostics.push(diag('warning', 'finding-duplicate', `${number} has more than one row; the first is kept`, src));
+        continue;
+      }
+      seen.add(number);
+      const prefixProject = FINDING_PROJECT[number.slice(0, 2)];
+      if (prefixProject && prefixProject !== ctx.project) {
+        diagnostics.push(diag('warning', 'finding-prefix-project', `${number} is registered on a ${ctx.project} page`, src));
+      }
+      const day = (t.getPlain(row, '日期') ?? '').trim();
+      if (t.col('日期') !== -1 && !DAY.test(day)) diagnostics.push(diag('warning', 'finding-bad-day', `${number}: 日期 "${day}"`, src));
+      const text = textCol !== -1 ? row.cells[textCol] : '';
+      const owner = t.get(row, '建议归属') ?? '';
+      const ownerPlain = t.getPlain(row, '建议归属') ?? '';
+
+      let state: FindingState = 'open';
+      let stateSource: Finding['stateSource'] = 'none';
+      if (stateCol !== -1) {
+        stateSource = 'column';
+        const v = row.plain[stateCol].replace(/`/g, '').trim().toUpperCase();
+        const mapped = FINDING_STATES[v];
+        if (mapped) state = mapped;
+        else {
+          state = 'unknown';
+          diagnostics.push(diag('warning', 'finding-state-vocabulary', `${number}: 状态 "${row.plain[stateCol]}" is not in the vocabulary`, src));
+        }
+      } else {
+        const p = proseState(ownerPlain);
+        if (p) {
+          state = p;
+          stateSource = 'prose';
+        }
+      }
+
+      const f: FindingX = {
+        id: number, kind: 'finding', title: truncate(textCol !== -1 ? row.plain[textCol] : '', 60) || number,
+        project: ctx.project, ...(ctx.version ? { version: ctx.version } : {}), number,
+        ...(DAY.test(day) ? { day } : {}),
+        text, owner, state, stateSource, ownerTasks: workIds(owner), present: true, src,
+      };
+      if (resolvedTable) f.resolvedTable = true;
+      const same = [...ownerPlain.matchAll(/(?:^|[；，\s])同 ([A-Z]{2}-\d{2,3})/g)].map(m => m[1]);
+      if (same.length > 0) f.sameAs = uniq(same);
+      const moved = /登记为\s*([A-Z]{2}-\d{2,3})/.exec(ownerPlain);
+      if (moved && state === 'transferred') f.transferredTo = moved[1];
+
+      // Source: the 来源 column, else prose in 发现, else the section intro.
+      const sourceRaw = sourceCol !== -1 ? row.cells[sourceCol] : undefined;
+      if (sourceRaw !== undefined) {
+        f.sourceText = sourceRaw;
+        const task = scanRefs(sourceRaw, { bareNumbers: false }).find(r => r.kind === 'work')?.id;
+        if (task) f.sourceTask = task;
+        const pr = scanRefs(sourceRaw).find(r => r.kind === 'pr')?.id;
+        if (pr) f.sourcePr = pr;
+        const batch = /批\s*(\d+)/.exec(sourceRaw);
+        if (batch) f.sourceBatch = Number(batch[1]);
+      } else {
+        const proseSrc = proseSource(text);
+        if (proseSrc.task) f.sourceTask = proseSrc.task;
+        if (proseSrc.batch !== undefined) f.sourceBatch = proseSrc.batch;
+        if (proseSrc.pr) f.sourcePr = proseSrc.pr;
+      }
+      // Record: a link in the row whose slug names the source task, else the intro's record, else the
+      // first link to an active project's history that is not dated after the finding (later links
+      // are follow-ups added when the row was rewritten).
+      const hint = hints.get(number);
+      if (!f.sourceTask && hint?.task) f.sourceTask = hint.task;
+      const linkCells = new Set([textCol, sourceCol].filter(i => i !== -1));
+      const records = uniq(row.links.filter(l => linkCells.has(l.cell))
+        .map(l => resolveLink(ctx.src.path, l.url)?.path)
+        .filter((x): x is string => x !== undefined && ACTIVE_DIRS.test(x)));
+      const slug = f.sourceTask ? taskSlug(f.sourceTask) : undefined;
+      const bySlug = slug ? records.find(r => r.includes(`-${slug}-`) || r.endsWith(`-${slug}.md`)) : undefined;
+      const dated = records.find(r => !f.day || (dayOfRecord(r) ?? '') <= f.day);
+      const record = bySlug ?? hint?.record ?? dated;
+      if (record) f.sourceRecord = record;
+      out.push(f);
+    }
+  }
+  return out;
+}
+
+/** `f03-t00` for `kalyx/0.2/F03/T00` (history record slugs omit the stage). */
+function taskSlug(id: string): string | undefined {
+  const w = parseWorkId(id);
+  return w?.isTask ? `${w.stream.toLowerCase()}${w.ms}-t${w.task}` : undefined;
+}
+
+/** Source task, batch and PR from the 发现 prose ("`kalyx/0.2/F03/T00` 开工时的发现", "PR #314 评审"). */
+function proseSource(text: string): { task?: string; batch?: number; pr?: string } {
+  const out: { task?: string; batch?: number; pr?: string } = {};
+  const re = /`((?:krepi|kalyx|kosmo|kyto|kyma)\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2})`\s*([^`。；（）]{0,16}?)的?发现/g;
+  let last: RegExpMatchArray | undefined;
+  for (const m of text.matchAll(re)) last = m;
+  if (last) {
+    out.task = last[1];
+    const b = /批\s*(\d+)/.exec(last[2]);
+    if (b) out.batch = Number(b[1]);
+  }
+  const pr = /(?:(krepi|kalyx|kosmo|kyto|casxi-build)\s*)?PR\s*#(\d+)\s*(?:的)?评审/.exec(text);
+  if (pr) out.pr = `${pr[1] ?? 'casxi-build'}#${pr[2]}`;
+  return out;
+}
+
+// ---- samples
+
+function parseSamples(ctx: PageCtx): Sample[] {
+  const { doc, at, diagnostics } = ctx;
+  const out: Sample[] = [];
+  for (const t of doc.findTables({ headers: ['样件（型号）', '依据', '数量', '状态', '记录'] })) {
+    const anchor = t.section?.anchor;
+    const recordCol = t.col('记录');
+    for (const row of t.rows) {
+      if (!rowWidth(ctx, t, row, 'sample')) continue;
+      const state = (t.getPlain(row, '状态') ?? '').trim();
+      const src = at(row.line, undefined, anchor);
+      if (!SAMPLE_STATES.has(state)) diagnostics.push(diag('warning', 'sample-state-vocabulary', `sample state "${state}" is not in the vocabulary`, src));
+      out.push({
+        id: `sample:${ctx.project}:${out.length + 1}`, kind: 'sample', project: ctx.project,
+        title: truncate(t.getPlain(row, '样件（型号）') ?? '', 120),
+        basis: t.get(row, '依据') ?? '', quantity: t.get(row, '数量') ?? '', state: t.get(row, '状态') ?? '',
+        records: linkTargets(ctx, row.links.filter(l => l.cell === recordCol)),
+        src,
+      });
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// progress/README.md
+
+function projectKey(displayName: string): ProjectId | undefined {
+  const m = /·\s*(\S+)\s*$/.exec(displayName) ?? /^(\S+)$/.exec(displayName.trim());
+  const key = m?.[1].toLowerCase();
+  return key && PROJECT_IDS.has(key as ProjectId) ? (key as ProjectId) : undefined;
+}
+
+/** Parse progress/README.md (any version): project overview rows, frozen/archived paragraphs, R stages. */
+export function parseProgressReadme(text: string, src: SourceRef): ProgressReadme {
+  const doc = parseMd(text);
+  const at = (line?: number, endLine?: number, anchor?: string) => sourceRef(src.repo, src.sha, src.path, line, endLine, anchor);
+  const diagnostics: Diagnostic[] = [];
+  const pctx: PageCtx = { doc, src, at, diagnostics, project: 'build' };
+  const projects = new Map<ProjectId, ProjectOverview>();
+
+  const projectTable = doc.findTable({ headers: h => h[0]?.trim() === 'Project' && h.includes('工作状态') });
+  if (projectTable) {
+    const anchor = projectTable.section?.anchor;
+    const recordCol = projectTable.col(/权威记录/);
+    for (const row of projectTable.rows) {
+      if (!rowWidth(pctx, projectTable, row, 'project')) continue;
+      const displayName = row.plain[0].trim();
+      const key = projectKey(displayName);
+      const rsrc = at(row.line, undefined, anchor);
+      if (!key) {
+        diagnostics.push(diag('warning', 'readme-unknown-project', `project "${displayName}" is not a known project key`, rsrc));
+        continue;
+      }
+      const wt = leadingToken<Work>(projectTable.getPlain(row, '工作状态') ?? '', WORK_TOKEN);
+      if (!wt) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: work state "${projectTable.getPlain(row, '工作状态')}" is not in the vocabulary`, rsrc));
+      const links = linkTargets(pctx, row.links.filter(l => recordCol === -1 || l.cell === recordCol));
+      const statusPage = links.find(l => l.startsWith('progress/projects/'));
+      projects.set(key, {
+        project: key, displayName, ...(wt ? { work: wt.value } : {}),
+        state: wt?.value === 'PLANNED' ? 'planned' : 'active',
+        ...(recordCol !== -1 ? { record: row.cells[recordCol] } : {}),
+        ...(statusPage ? { statusPage } : {}),
+        links, src: rsrc,
+      });
+    }
+  } else {
+    diagnostics.push(diag('info', 'readme-no-project-table', 'progress/README.md has no project table', at()));
+  }
+
+  // Paragraphs: "casxi · System 于 2026-11-03 冻结，重新立项为 krepi（[ADR-0017](…)）…",
+  // "casξ · kyma 于 2026-11-10 并入 kyto 并归档（[ADR-0036](…)）…", "kamp、krino 与 kyklo 按 [ADR-0029](…) 建仓，三者没有计划与进度页".
+  for (const n of doc.root.children) {
+    if (n.type !== 'paragraph' || !n.position) continue;
+    const plain = plainOf(n as Nodes).replace(/\s+/g, ' ').trim();
+    const line = n.position.start.line, endLine = n.position.end.line;
+    const psrc = at(line, endLine, doc.sectionAt(line)?.anchor);
+    const links = linkTargets(pctx, doc.links({ line, endLine }));
+    const fm = /^(?:casξ|casxi) · (\S+) 于 (\d{4}-\d{2}-\d{2}) (冻结|并入 ([a-z]+) 并归档)/.exec(plain);
+    if (fm) {
+      const key = projectKey(fm[1]);
+      if (!key) {
+        diagnostics.push(diag('warning', 'readme-unknown-project', `project "${fm[1]}" is not a known project key`, psrc));
+        continue;
+      }
+      const archived = fm[3] !== '冻结';
+      const successorText = archived ? fm[4] : (/重新立项为 ([a-z]+)/.exec(plain)?.[1] ?? /在 ([a-z]+) 从地基重建/.exec(plain)?.[1]);
+      const successor = successorText && PROJECT_IDS.has(successorText as ProjectId) ? (successorText as ProjectId) : undefined;
+      const adr = /ADR-(\d{4})/.exec(plain)?.[1];
+      const frozen = { day: fm[2], ...(adr ? { adr: `ADR-${adr}` } : {}), ...(successor ? { successor } : {}) };
+      const prev = projects.get(key);
+      const displayName = `${plain.startsWith('casξ') ? 'casξ' : 'casxi'} · ${fm[1]}`;
+      projects.set(key, {
+        ...(prev ?? { project: key, displayName, links: [], src: psrc }),
+        state: archived ? 'archived' : 'frozen',
+        frozen,
+        links: uniq([...(prev?.links ?? []), ...links]),
+      });
+      continue;
+    }
+    const ro = /((?:[a-z]+、)*[a-z]+(?: 与 [a-z]+)?) 按 ADR-(\d{4}) 建仓[^。]*没有计划与进度页/.exec(plain);
+    if (ro) {
+      for (const name of ro[1].split(/、| 与 /)) {
+        const key = projectKey(name);
+        if (!key || projects.has(key)) continue;
+        projects.set(key, { project: key, displayName: name, state: 'repo-only', links: [`ADR-${ro[2]}`], src: psrc });
+      }
+    }
+  }
+
+  const stages: StageStatus[] = [];
+  const stageTable = doc.findTable({ headers: h => h[0]?.trim() === '阶段' && h.includes('工作状态') && h.some(x => /^验证结果/.test(x)) });
+  if (stageTable) {
+    const anchor = stageTable.section?.anchor;
+    const resultCol = stageTable.col(/^验证结果/);
+    const evidenceCol = stageTable.headers.findIndex((h, i) => i !== 0 && h !== '工作状态' && i !== resultCol);
+    for (const row of stageTable.rows) {
+      if (!rowWidth(pctx, stageTable, row, 'stage')) continue;
+      const rsrc = at(row.line, undefined, anchor);
+      const m = /^([RM])(\d{2})\s*(.*)$/.exec(row.plain[0].trim());
+      if (!m) {
+        diagnostics.push(diag('warning', 'readme-bad-stage', `stage "${row.plain[0]}" is not R\\d{2}`, rsrc));
+        continue;
+      }
+      const wt = leadingToken<Work>(stageTable.getPlain(row, '工作状态') ?? '', WORK_TOKEN);
+      const rt = leadingToken<Result>(row.plain[resultCol] ?? '', RESULT_TOKEN);
+      if (!wt) {
+        diagnostics.push(diag('error', 'status-vocabulary', `R${m[2]}: work state "${stageTable.getPlain(row, '工作状态')}" is not in the vocabulary`, rsrc));
+        continue;
+      }
+      if (!rt) diagnostics.push(diag('warning', 'status-result-unparsed', `R${m[2]}: verification cell has no leading vocabulary token; read as NOT RUN`, rsrc));
+      const s: StageStatus = {
+        key: `R${m[2]}`, name: m[3].trim(), work: wt.value, result: rt?.value ?? 'NOT RUN',
+        evidence: evidenceCol !== -1 ? row.cells[evidenceCol] : '',
+        links: linkTargets(pctx, row.links.filter(l => l.cell === evidenceCol)),
+        src: rsrc,
+      };
+      if (m[1] === 'M') s.legacyKey = `M${m[2]}`;
+      if (!rt || !rt.exact) s.resultText = row.cells[resultCol];
+      stages.push(s);
+    }
+  } else {
+    diagnostics.push(diag('warning', 'readme-no-stage-table', 'progress/README.md has no R-stage table', at()));
+  }
+
+  let updated: Day | undefined;
+  for (let n = 1; n <= Math.min(doc.lines.length, 30) && !updated; n++) {
+    updated = /^(?:[-*]\s+)?更新时间：\s*(\d{4}-\d{2}-\d{2})/.exec(doc.textOfLine(n))?.[1];
+  }
+  return { projects: [...projects.values()], stages, ...(updated ? { updated } : {}), diagnostics };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Extraction at casxi-build's head
+
+/** Read every status page, archived status page and progress/README.md at `ctx.buildHead`. */
+export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
+  const part = emptyPart();
+  const out: StatusPart = {
+    ...part, status: {}, archived: {}, next: {}, nextItems: [], active: [], checkpoints: {}, pages: [], projects: [], stages: [],
+  };
+  const entityIds = new Set<string>();
+  const addEntity = (e: OwnerDecisionX | FindingX | Sample, which: string) => {
+    if (entityIds.has(e.id)) {
+      // The same decided OD can be named on two pages of a project (kalyx 0.1 and 0.2).
+      const prev = out.entities.find(x => x.id === e.id) as OwnerDecisionX | undefined;
+      if (prev?.kind === 'owner-decision' && e.kind === 'owner-decision') {
+        if (prev.stateSource === 'prose' && e.stateSource !== 'prose') out.entities[out.entities.indexOf(prev)] = e;
+        else if (e.stateSource === 'prose') prev.decidedBy = uniq([...(prev.decidedBy ?? []), ...(e.decidedBy ?? [])]);
+        return;
+      }
+      out.diagnostics.push(diag('warning', `${which}-duplicate`, `${e.id} appears on more than one status page; the first is kept`, e.src));
+      return;
+    }
+    entityIds.add(e.id);
+    out.entities.push(e);
+  };
+
+  for (const path of await ctx.snap.listMarkdown('progress/projects/')) {
+    const meta = pageMeta(path);
+    if (!meta) {
+      out.diagnostics.push(diag('info', 'status-page-skipped', `${path} is not a <project>-<x.y>.md status page`, ctx.src(path)));
+      continue;
+    }
+    const text = await ctx.snap.readText(path);
+    if (text === undefined) continue;
+    const res = parseStatusPage(text, ctx.src(path), meta);
+    out.pages.push(res.page);
+    out.diagnostics.push(...res.diagnostics);
+    for (const [id, s] of res.status) {
+      if (out.status[id]) {
+        out.diagnostics.push(diag('warning', 'status-duplicate', `${id} has status rows on two pages; the first is kept`, s.src));
+        continue;
+      }
+      out.status[id] = s;
+    }
+    for (const c of res.checkpoints) {
+      if (out.checkpoints[c.id]) out.diagnostics.push(diag('warning', 'checkpoint-duplicate', `${c.id} is listed on two pages`, c.src));
+      else out.checkpoints[c.id] = c;
+    }
+    for (const n of res.next) {
+      out.nextItems.push(n);
+      out.next[n.task] = n.raw;
+      if (n.active) out.active.push(n.task);
+      if (!out.status[n.task]) out.diagnostics.push(diag('warning', 'next-unknown-task', `下一步 names ${n.task}, which has no status row`, n.src));
+    }
+    for (const od of res.ownerDecisions) addEntity(od, 'od');
+    for (const f of res.findings) addEntity(f, 'finding');
+    for (const s of res.samples) addEntity(s, 'sample');
+  }
+
+  for (const path of await ctx.snap.listMarkdown('progress/archive/')) {
+    const meta = pageMeta(path);
+    if (!meta) continue;
+    const text = await ctx.snap.readText(path);
+    if (text === undefined) continue;
+    const res = parseStatusPage(text, ctx.src(path), { ...meta, registers: false });
+    out.pages.push(res.page);
+    // Archived pages are frozen: header variants and free-text cells there are expected.
+    out.diagnostics.push(...res.diagnostics.map(d => (d.level === 'error' ? d : { ...d, level: 'info' as const })));
+    for (const [id, s] of res.status) if (!out.archived[id]) out.archived[id] = s;
+  }
+
+  const readmePath = 'progress/README.md';
+  const readme = await ctx.snap.readText(readmePath);
+  if (readme === undefined) {
+    out.diagnostics.push(diag('warning', 'readme-missing', `${readmePath} does not exist`, ctx.src(readmePath)));
+  } else {
+    const r = parseProgressReadme(readme, ctx.src(readmePath));
+    out.projects = r.projects;
+    out.stages = r.stages;
+    out.diagnostics.push(...r.diagnostics);
+    for (const p of r.projects) {
+      if (!p.statusPage || !p.work) continue;
+      const rows = Object.values(out.status).filter(s => s.page === p.statusPage);
+      if (rows.length === 0) continue;
+      const started = rows.some(s => s.work !== 'PLANNED');
+      if (p.work === 'PLANNED' && started) {
+        out.diagnostics.push(diag('warning', 'readme-state-stale',
+          `${readmePath} shows ${p.project} as PLANNED, but ${p.statusPage} has started work`, p.src));
+      } else if (p.work === 'IN PROGRESS' && !started) {
+        out.diagnostics.push(diag('warning', 'readme-state-stale',
+          `${readmePath} shows ${p.project} as IN PROGRESS, but every row of ${p.statusPage} is PLANNED`, p.src));
+      }
+    }
+  }
+  return out;
+}

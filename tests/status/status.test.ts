@@ -1,0 +1,509 @@
+// Fixtures (tests/fixtures/status/) are copied from casxi-build:
+// - kyto-0.1.md, kalyx-0.1.md: progress/projects/<same> at c7bdb98 (whole files)
+// - kosmo-0.1-excerpt.md: progress/projects/kosmo-0.1.md at c7bdb98, lines 1–7, 11–14, 24–34, 42–46, 65–104, 110, 128, 139–141, 144
+// - krepi-0.1-excerpt.md: progress/projects/krepi-0.1.md at c7bdb98, lines 1–14, 17, 31–37, 41–42, 66–67, 79, 120–161, 165, 171–173, 178, 209, 259
+// - progress-README.md: progress/README.md at c7bdb98; progress-README-0164816.md: the same file at 0164816 (first version)
+// - system-0c4b2f1.md: progress/projects/system.md at 0c4b2f1 (the `| 引用 | Linear 显示名 | … |` header)
+// - future-format.md: SYNTHETIC page in the register format of docs/metadata-schema.md §6 (not a casxi-build file)
+
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createContext, Snapshot, sourceRef, type ExtractCtx } from '../../extractor/lib/context.ts';
+import { GitRepo } from '../../extractor/lib/git.ts';
+import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
+import {
+  extractStatus, pageMeta, parseProgressReadme, parseStatusPage, resolveLink, targetId,
+  type FindingX, type OwnerDecisionX, type StatusPage, type StatusPart,
+} from '../../extractor/sources/status.ts';
+
+const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
+const fixture = (name: string) => readFileSync(new URL(`../fixtures/status/${name}`, import.meta.url), 'utf8');
+const page = (name: string, path: string): StatusPage => parseStatusPage(fixture(name), sourceRef('casxi-build', SHA, path));
+const notInfo = (p: { diagnostics: { level: string }[] }) => p.diagnostics.filter(d => d.level !== 'info');
+const od = (p: StatusPage, id: string) => p.ownerDecisions.find(o => o.id === id) as OwnerDecisionX;
+const finding = (p: StatusPage, id: string) => p.findings.find(f => f.id === id) as FindingX;
+
+describe('helpers', () => {
+  it('resolves relative links to repository paths and ADR ids', () => {
+    const from = 'progress/projects/kyto-0.1.md';
+    expect(resolveLink(from, '../history/kyto/2026-11-11-cm5-arrival.md')).toEqual({ path: 'progress/history/kyto/2026-11-11-cm5-arrival.md' });
+    expect(resolveLink(from, '../../plans/kyto-0.1.md#推进队列')).toEqual({ path: 'plans/kyto-0.1.md', anchor: '推进队列' });
+    expect(resolveLink(from, '#样件登记')).toEqual({ path: from, anchor: '样件登记' });
+    expect(resolveLink(from, 'krepi-0.1.md#发现登记')).toEqual({ path: 'progress/projects/krepi-0.1.md', anchor: '发现登记' });
+    expect(resolveLink(from, 'https://github.com/casxi-lab/kyto')).toBeUndefined();
+    expect(resolveLink(from, '../../../../outside.md')).toBeUndefined();
+    expect(targetId('docs/decisions/0039-kyto-form-families-and-cm5-platform.md')).toBe('ADR-0039');
+    expect(targetId('progress/history/kyto/2026-11-11-cm5-arrival.md')).toBe('progress/history/kyto/2026-11-11-cm5-arrival.md');
+  });
+
+  it('derives project and stage from a page path', () => {
+    expect(pageMeta('progress/projects/krepi-0.1.md')).toEqual({ project: 'krepi', stage: '0.1', archived: false });
+    expect(pageMeta('progress/archive/cas-0.5.md')).toEqual({ project: 'cas', stage: '0.5', archived: true });
+    expect(pageMeta('progress/archive/cas-features.md')).toEqual({ project: 'cas', archived: true });
+    expect(pageMeta('progress/projects/system.md')).toEqual({ project: 'system', archived: false });
+    expect(pageMeta('progress/archive/workspace.md')).toBeUndefined();
+    expect(pageMeta('progress/README.md')).toBeUndefined();
+  });
+});
+
+describe('kyto 0.1 status page', () => {
+  const p = page('kyto-0.1.md', 'progress/projects/kyto-0.1.md');
+
+  it('reads the page header', () => {
+    expect(p.page).toEqual(expect.objectContaining({
+      path: 'progress/projects/kyto-0.1.md', project: 'kyto', stage: '0.1', version: 'kyto@0.1',
+      title: 'kyto 0.1 阶段：当前状态', updated: '2026-11-11', updatedLine: 3, archived: false,
+    }));
+    expect(p.updated).toBe('2026-11-11');
+    expect(p.page.sections.map(s => s.title)).toEqual(['里程碑', '任务', '下一步', '样件登记', '待负责人决定', '发现登记']);
+    expect(notInfo(p)).toEqual([]);
+  });
+
+  it('reads milestone and task status rows with their source lines', () => {
+    expect(p.status.size).toBe(18);
+    const rows = [...p.status.values()];
+    expect(rows.filter(s => s.kind === 'milestone').map(s => s.id)).toEqual(['kyto/0.1/H00', 'kyto/0.1/H01', 'kyto/0.1/E00', 'kyto/0.1/M00']);
+    expect(rows.every(s => s.work === 'PLANNED' && s.result === 'NOT RUN')).toBe(true);
+    const t = p.status.get('kyto/0.1/H00/T00')!;
+    expect(t).toEqual(expect.objectContaining({ kind: 'task', queue: 1, page: 'progress/projects/kyto-0.1.md' }));
+    expect(t.src).toEqual({ repo: 'casxi-build', path: 'progress/projects/kyto-0.1.md', sha: SHA, line: 22, anchor: '任务' });
+    expect(t.note).toContain('[计划变更](../history/kyto/2026-11-11-hil-receipt-plan-change.md)');
+    expect(p.status.get('kyto/0.1/M00/T02')?.queue).toBe(14);
+    expect(p.status.get('kyto/0.1/H00')?.queue).toBeUndefined();     // "队列第 1–4 位" is a range
+  });
+
+  it('has no checkpoint section and three active 下一步 items', () => {
+    expect(p.checkpoints).toEqual([]);
+    expect(p.next.map(n => [n.ordinal, n.task, n.active, n.started])).toEqual([
+      [1, 'kyto/0.1/H00/T00', true, false],
+      [2, 'kyto/0.1/E00/T00', true, false],
+      [3, 'kyto/0.1/E00/T01', true, false],
+    ]);
+    expect(p.next[0].tags).toEqual(['活动', '未开工']);
+    expect(p.next[0].budget).toEqual({ raw: 'M，≤4 PR，用 0 个', size: 'M', prLimit: 4, prLimitText: '≤4 PR' });
+    expect(p.next[0].used).toBe(0);
+    expect(p.next[0].raw.startsWith('`kyto/0.1/H00/T00`（活动，未开工）：首批为 Cargo 工作区')).toBe(true);
+    expect(p.next[0].src.line).toBe(41);
+  });
+
+  it('reads the sample register', () => {
+    expect(p.samples).toEqual([expect.objectContaining({
+      id: 'sample:kyto:1', kind: 'sample', project: 'kyto', state: '已开箱', quantity: '各 1',
+      records: ['progress/history/kyto/2026-11-11-cm5-arrival.md', 'progress/history/kyto/2026-11-11-cm5-unboxing.md'],
+    })]);
+    expect(p.samples[0].title.startsWith('Raspberry Pi Compute Module 5（CM5')).toBe(true);
+    expect(p.samples[0].basis).toContain('[ADR-0039](../../docs/decisions/0039-kyto-form-families-and-cm5-platform.md) 决策 4、13');
+    expect(p.samples[0].src?.line).toBe(51);
+  });
+
+  it('reads the decided OD-M01 from the intro prose (the register itself says 暂无)', () => {
+    expect(p.ownerDecisions.map(o => o.id)).toEqual(['OD-M01']);
+    expect(od(p, 'OD-M01')).toEqual(expect.objectContaining({
+      state: 'decided', present: false, stateSource: 'prose', decidedBy: ['ADR-0036'], project: 'kyto',
+    }));
+    expect(od(p, 'OD-M01').src?.line).toBe(55);
+  });
+
+  it('reads findings, prose states, sources and owner tasks', () => {
+    expect(p.findings.map(f => f.id)).toEqual(['MD-01', 'MD-02', 'MD-03', 'MD-04', 'MD-05', 'MD-06']);
+    expect(p.findings.map(f => [f.id, f.state, f.stateSource])).toEqual([
+      ['MD-01', 'open', 'none'], ['MD-02', 'open', 'none'], ['MD-03', 'resolved', 'prose'],
+      ['MD-04', 'resolved', 'prose'], ['MD-05', 'open', 'none'], ['MD-06', 'open', 'none'],
+    ]);
+    const md01 = finding(p, 'MD-01');
+    expect(md01).toEqual(expect.objectContaining({
+      day: '2026-11-10', project: 'kyto', version: 'kyto@0.1', present: true,
+      ownerTasks: ['kyto/0.1/H00/T02', 'krepi/0.1/F02/T03'],
+      sourcePr: 'casxi-build#314', sourceRecord: 'progress/history/krepi/2026-11-10-f00-t04-split.md',
+    }));
+    expect(md01.src).toEqual({ repo: 'casxi-build', path: 'progress/projects/kyto-0.1.md', sha: SHA, line: 65, anchor: '发现登记' });
+    // "`kyto/0.1/E00/T00`、`T01`、`T03`、`T04`" expands the shorthand after a full id.
+    expect(finding(p, 'MD-05').ownerTasks).toEqual([
+      'kyto/0.1/E00/T00', 'kyto/0.1/E00/T01', 'kyto/0.1/E00/T03', 'kyto/0.1/E00/T04', 'kyto/0.1/M00/T01', 'kyto/0.1/M00/T02',
+    ]);
+    expect(finding(p, 'MD-03').title.startsWith('收据的公开版本或去敏：')).toBe(true);
+  });
+});
+
+describe('kalyx 0.1 status page (closed stage)', () => {
+  const p = page('kalyx-0.1.md', 'progress/projects/kalyx-0.1.md');
+
+  it('reads statuses and the retagged checkpoint', () => {
+    expect(notInfo(p)).toEqual([]);
+    expect(p.updated).toBe('2026-11-08');
+    expect([...p.status.values()].filter(s => s.kind === 'task').length).toBe(15);
+    expect([...p.status.values()].every(s => s.work === 'COMPLETE' && s.result === 'PASS')).toBe(true);
+    expect(p.checkpoints).toEqual([expect.objectContaining({
+      id: 'kalyx@v0.1.0', project: 'kalyx', version: 'kalyx@0.1', tag: 'v0.1.0', order: 0, tagged: true,
+      sha: 'f9ca441', tagObject: 'f86d501',
+      retracted: [{ sha: 'b07e0c5', tagObject: '989293c', text: '首次打的 → `b07e0c5`（标签对象 `989293c`）已按负责人决定撤回' }],
+      records: ['progress/history/kalyx/2026-11-07-checkpoint-v0.1.0-retag.md', 'progress/history/kalyx/2026-11-07-checkpoint-v0.1.0.md'],
+      day: '2026-11-07',
+    })]);
+    expect(p.checkpoints[0].src.line).toBe(43);
+  });
+
+  it('has no 下一步 items (prose only)', () => {
+    expect(p.next).toEqual([]);
+  });
+
+  it('reads OD-C01 as decided and ignores "编号从 OD-C02 起"', () => {
+    expect(p.ownerDecisions).toHaveLength(1);
+    expect(od(p, 'OD-C01')).toEqual(expect.objectContaining({
+      state: 'decided', present: false, title: 'kalyx 怎样取用 krepi 的形式化工具',
+      decidedBy: ['ADR-0028', 'progress/history/kalyx/2026-11-08-0.2-instantiation.md'],
+    }));
+  });
+
+  it('reads CD-01–CD-03 as absorbed (已纳入)', () => {
+    expect(p.findings.map(f => [f.id, f.state, f.version])).toEqual([
+      ['CD-01', 'absorbed', 'kalyx@0.1'], ['CD-02', 'absorbed', 'kalyx@0.1'], ['CD-03', 'absorbed', 'kalyx@0.1'],
+    ]);
+    expect(finding(p, 'CD-01').ownerTasks).toEqual(['kalyx/0.2/F01/T03']);
+    expect(finding(p, 'CD-02').sourceTask).toBe('kalyx/0.1/F01/T05');
+    expect(finding(p, 'CD-03').sourceTask).toBe('kalyx/0.1/F02/T03');
+  });
+});
+
+describe('kosmo 0.1 status page (excerpt)', () => {
+  const p = page('kosmo-0.1-excerpt.md', 'progress/projects/kosmo-0.1.md');
+
+  it('reads the reverse finding index in task notes', () => {
+    expect(notInfo(p)).toEqual([]);
+    expect(p.status.get('kosmo/0.1/F00/T00')?.findingEvents).toEqual(
+      ['UD-02', 'UD-08', 'UD-09', 'UD-10', 'UD-11'].map(finding => ({ finding, event: 'suggested' })));
+    expect(p.status.get('kosmo/0.1/F04/T04')?.findingEvents?.map(e => e.finding)).toEqual(['UD-03', 'UD-05', 'UD-30', 'UD-31', 'UD-32', 'UD-39']);
+    expect(p.status.get('kosmo/0.1/F04/T02')).toEqual(expect.objectContaining({ work: 'COMPLETE', result: 'PASS' }));
+  });
+
+  it('reads both checkpoints and the 下一步 items', () => {
+    expect(p.checkpoints.map(c => [c.id, c.order, c.tagged])).toEqual([['kosmo@v0.1.0-dev.1', 0, false], ['kosmo@v0.1.0', 1, false]]);
+    expect(p.next.map(n => [n.task, n.active, n.queue])).toEqual([
+      ['kosmo/0.1/F00/T01', true, undefined], ['kosmo/0.1/F00/T00', true, undefined],
+      ['kosmo/0.1/F00/T02', true, undefined], ['kosmo/0.1/F00/T03', false, 8],
+    ]);
+    expect(p.next[3].tags).toEqual(['第 8 位', '可执行', '不在活动位']);
+    expect(p.next[0].budget?.raw).toBe('M，≤2 PR，用 0');
+  });
+
+  it('reads the open owner decisions (kosmo header variant) and the decided ones in the intro', () => {
+    const open = p.ownerDecisions.filter(o => o.state === 'open');
+    expect(open.map(o => o.id)).toEqual(['OD-U06', 'OD-U07', 'OD-U08', 'OD-U09']);
+    expect(od(p, 'OD-U06')).toEqual(expect.objectContaining({
+      title: '界面语言的范围', tasks: ['kosmo/0.1/F06/T02'], present: true, stateSource: 'table',
+    }));
+    expect(od(p, 'OD-U06').recommendation?.startsWith('负责人 2026-11-09 接受的推荐默认（B59）')).toBe(true);
+    expect(od(p, 'OD-U09').title).toBe('检查脚本是否校验目标全集代码的引用');
+    const decided = p.ownerDecisions.filter(o => o.state === 'decided');
+    expect(decided.map(o => o.id)).toEqual(['OD-U01', 'OD-U02', 'OD-U04', 'OD-U05', 'OD-U03']);
+    expect(od(p, 'OD-U03')).toEqual(expect.objectContaining({
+      title: 'kosmo 0.2 起的版本划分', decidedDay: '2026-11-09',
+      decidedBy: ['ADR-0033', 'progress/history/kosmo/2026-11-09-long-term-plan.md'],
+    }));
+    expect(od(p, 'OD-U01').decidedBy).toEqual(['ADR-0030', 'progress/history/kosmo/2026-11-08-founding.md']);
+  });
+
+  it('maps intro ranges to sources and reads prose states', () => {
+    expect(finding(p, 'UD-01')).toEqual(expect.objectContaining({ state: 'resolved', stateSource: 'prose', ownerTasks: ['kosmo/0.1/F04/T00'] }));
+    expect(finding(p, 'UD-25')).toEqual(expect.objectContaining({ state: 'transferred', transferredTo: 'KD-72', ownerTasks: ['krepi/0.1/F01/T04'] }));
+    expect(finding(p, 'UD-37')).toEqual(expect.objectContaining({
+      state: 'awaiting-owner', sourceTask: 'kosmo/0.1/F04/T02', sourceRecord: 'progress/history/kosmo/2026-11-11-f04-t02-batch1.md',
+    }));
+    // UD-36 cites another record; the intro's record wins because it names the source task's batch.
+    expect(finding(p, 'UD-36').sourceRecord).toBe('progress/history/kosmo/2026-11-11-f04-t02-batch1.md');
+    expect(finding(p, 'UD-07').sourceRecord).toBe('progress/history/kosmo/2026-11-09-long-term-plan.md');
+  });
+});
+
+describe('krepi 0.1 status page (excerpt)', () => {
+  const p = page('krepi-0.1-excerpt.md', 'progress/projects/krepi-0.1.md');
+
+  it('reads BLOCKED and IN PROGRESS rows and finding events in notes', () => {
+    expect(notInfo(p)).toEqual([]);
+    expect(p.status.get('krepi/0.1/F00/T04')).toEqual(expect.objectContaining({ work: 'BLOCKED', result: 'NOT RUN', queue: 23 }));
+    expect(p.status.get('krepi/0.1/F04/T08')).toEqual(expect.objectContaining({ work: 'IN PROGRESS', queue: 20 }));
+    expect(p.status.get('krepi/0.1/F04/T08')?.findingEvents).toEqual(
+      ['KD-161', 'KD-162', 'KD-163'].map(finding => ({ finding, event: 'registered' })));
+    expect(p.status.get('krepi/0.1/F03/T08')?.findingEvents).toEqual([
+      { finding: 'KD-142', event: 'registered' }, { finding: 'KD-143', event: 'registered' }, { finding: 'KD-144', event: 'registered' },
+      { finding: 'KD-106', event: 'deleted' }, { finding: 'KD-125', event: 'deleted' },
+    ]);
+    expect(p.status.get('krepi/0.1/F03/T07')?.findingEvents?.at(-1)).toEqual({ finding: 'KD-108', event: 'rewritten' });
+  });
+
+  it('classifies the active slots of 下一步', () => {
+    expect(p.checkpoints.map(c => c.tag)).toEqual(['v0.1.0-dev.1', 'v0.1.0-dev.2', 'v0.1.0-dev.3', 'v0.1.0-dev.4', 'v0.1.0']);
+    expect(p.next.map(n => [n.task, n.queue, n.active, n.started ?? null])).toEqual([
+      ['krepi/0.1/F04/T08', 20, true, true],
+      ['krepi/0.1/V00/T07', 22, true, false],        // "随 … 关闭进入活动位"
+      ['krepi/0.1/F00/T04', 23, false, null],        // "负责人暂停记 BLOCKED … 不占活动位"
+      ['krepi/0.1/F01/T04', 25, true, false],        // "在活动位"
+      ['krepi/0.1/F00/T05', 26, false, false],       // "离开活动位"
+    ]);
+    expect(p.next[0].budget).toEqual({ raw: 'M，krepi ≤3 个 PR，用 1 个', size: 'M', prLimit: 3, prLimitText: '≤3 个 PR' });
+    expect(p.next[2].budget).toEqual({ raw: 'M，≤4 PR（krepi 与 ktema 合计）', size: 'M', prLimit: 4, prLimitText: '≤4 PR（krepi 与 ktema 合计）' });
+    expect(p.next[3].budget).toEqual({ raw: 'S，krepi 1 个 PR', size: 'S', prLimit: 1, prLimitText: '1 个 PR' });
+    expect(p.next[3].used).toBeUndefined();
+  });
+
+  it('reads 4 open and 21 decided owner decisions', () => {
+    const open = p.ownerDecisions.filter(o => o.state === 'open');
+    expect(open.map(o => o.id)).toEqual(['OD-K02', 'OD-K05', 'OD-K08', 'OD-K11']);
+    expect(od(p, 'OD-K02')).toEqual(expect.objectContaining({ title: '构建系统与固定工具链版本', tasks: ['krepi/0.1/F00/T01'] }));
+    expect(od(p, 'OD-K05')).toEqual(expect.objectContaining({ concerns: '—', tasks: [] }));
+    const decided = p.ownerDecisions.filter(o => o.state === 'decided').map(o => o.id).sort();
+    expect(decided).toEqual([
+      'OD-K01', 'OD-K03', 'OD-K04', 'OD-K06', 'OD-K07', 'OD-K09', 'OD-K10', 'OD-K12', 'OD-K13', 'OD-K14', 'OD-K15', 'OD-K16',
+      'OD-K17', 'OD-K18', 'OD-K19', 'OD-K20', 'OD-K21', 'OD-K22', 'OD-K23', 'OD-K24', 'OD-K26',
+    ]);
+    expect(od(p, 'OD-K01')).toEqual(expect.objectContaining({ title: 'CI runner 与分支保护', decidedBy: ['ADR-0018', 'progress/history/krepi/2026-11-03-plan-change.md'] }));
+    // "分别已由 ADR-0020、ADR-0021、ADR-0022" pairs positionally.
+    expect(['OD-K12', 'OD-K13', 'OD-K14'].map(id => od(p, id).decidedBy?.[0])).toEqual(['ADR-0020', 'ADR-0021', 'ADR-0022']);
+    expect(od(p, 'OD-K16')).toEqual(expect.objectContaining({ decidedDay: '2026-11-06', decidedBy: ['progress/history/krepi/2026-11-05-v00-t00-start.md'] }));
+    expect(['OD-K17', 'OD-K18', 'OD-K19', 'OD-K20'].map(id => od(p, id).decidedDay)).toEqual(['2026-11-08', '2026-11-08', '2026-11-08', '2026-11-08']);
+    // ADR-0036 is named only inside OD-K26's title parenthetical, so it is not what decided it.
+    expect(od(p, 'OD-K26').decidedBy).toEqual(['plans/krepi-id-migration.md', 'progress/history/krepi/2026-11-10-f00-t04-split.md']);
+    expect(od(p, 'OD-K26').tasks).toEqual(['krepi/0.1/F00/T04']);
+    expect(od(p, 'OD-K03').decidedBy).toEqual(['ADR-0031']);
+  });
+
+  it('reads finding states, sameAs and sources', () => {
+    expect(p.findings.map(f => [f.id, f.state])).toEqual([
+      ['KD-01', 'open'], ['KD-21', 'awaiting-owner'], ['KD-33', 'awaiting-owner'], ['KD-34', 'awaiting-owner'],
+      ['KD-35', 'open'], ['KD-40', 'open'], ['KD-87', 'awaiting-owner'], ['KD-140', 'open'],
+    ]);
+    expect(finding(p, 'KD-35').sameAs).toEqual(['KD-34']);
+    expect(finding(p, 'KD-01').sourceTask).toBe('krepi/0.1/F01/T00');
+    // KD-40 cites a later batch record first; the source is the record not dated after the finding.
+    expect(finding(p, 'KD-40').sourceRecord).toBe('progress/history/krepi/2026-11-07-v00-t09-start.md');
+    expect(finding(p, 'KD-140').ownerTasks).toContain('krepi/0.1/F06/T01');
+  });
+});
+
+describe('historical and future formats', () => {
+  it('reads the early system.md header and free-text verification cells', () => {
+    const p = page('system-0c4b2f1.md', 'progress/projects/system.md');
+    expect(p.page).toEqual(expect.objectContaining({ project: 'system', archived: false }));
+    expect(p.page.stage).toBeUndefined();
+    const m00 = p.status.get('system/M00')!;
+    expect(m00).toEqual(expect.objectContaining({
+      kind: 'milestone', work: 'COMPLETE', result: 'PASS', name: 'M00 · QEMU 启动基线',
+      resultText: 'PASS，仅模拟：固定 Rust 工具链、交叉构建、ELF/EL1 启动、串口回显和致命 BRK 诊断',
+      note: '仅模拟：固定 Rust 工具链、交叉构建、ELF/EL1 启动、串口回显和致命 BRK 诊断',
+    }));
+    expect(p.status.get('system/M01')?.result).toBe('QUALIFIED');
+    expect(p.status.get('system/M02')).toEqual(expect.objectContaining({ work: 'PLANNED', result: 'NOT RUN' }));
+    expect([...p.status.keys()].slice(0, 8)).toEqual(['M00', 'M01', 'M02', 'M03', 'M04', 'M05', 'M06', 'M07'].map(m => `system/${m}`));
+    expect(p.diagnostics.some(d => d.code === 'status-header-variant')).toBe(true);
+    expect(p.diagnostics.filter(d => d.level === 'error')).toEqual([]);
+  });
+
+  it('reads the metadata-schema §6 registers (synthetic page)', () => {
+    const p = page('future-format.md', 'progress/projects/kyto-0.2.md');
+    expect(p.status.get('kyto/0.2/H00/T00')).toEqual(expect.objectContaining({
+      work: 'COMPLETE', findingEvents: [{ finding: 'MD-21', event: 'registered' }, { finding: 'MD-22', event: 'registered' }],
+    }));
+    expect(p.status.get('kyto/0.2/H00/T02')).toEqual(expect.objectContaining({ result: 'NOT RUN', resultText: 'DONE' }));
+    expect(p.diagnostics.map(d => [d.level, d.code])).toEqual([
+      ['warning', 'status-result-unparsed'], ['info', 'next-item-unparsed'], ['warning', 'finding-state-vocabulary'],
+    ]);
+
+    expect(p.next.map(n => [n.task, n.active, n.body])).toEqual([
+      ['kyto/0.2/H00/T01', true, '批 2 为 D2；预算 M，≤3 PR，用 1 个。'],
+      ['kyto/0.2/H00/T02', false, ''],
+    ]);
+
+    expect(p.findings.map(f => [f.id, f.state, f.stateSource, f.resolvedTable ?? false])).toEqual([
+      ['MD-21', 'open', 'column', false], ['MD-22', 'absorbed', 'column', false],
+      ['MD-23', 'unknown', 'column', false], ['MD-20', 'resolved', 'column', true],
+    ]);
+    expect(finding(p, 'MD-21')).toEqual(expect.objectContaining({
+      sourceTask: 'kyto/0.2/H00/T00', sourceBatch: 2, sourceText: '`kyto/0.2/H00/T00` 批 2',
+      sourceRecord: 'progress/history/kyto/2026-11-21-h00-t00-batch2.md',
+      ownerTasks: ['kyto/0.2/H00/T01', 'kyto/0.2/H00/T02'],
+    }));
+    expect(finding(p, 'MD-22').sourcePr).toBe('casxi-build#401');
+    expect(finding(p, 'MD-20').sourcePr).toBe('kyto#12');
+
+    expect(p.ownerDecisions.map(o => [o.id, o.state, o.stateSource, o.present])).toEqual([
+      ['OD-M03', 'open', 'table', true], ['OD-M02', 'decided', 'decided-table', true],
+    ]);
+    expect(od(p, 'OD-M02')).toEqual(expect.objectContaining({
+      decidedDay: '2026-11-20', decidedBy: ['ADR-0041', 'progress/history/kyto/2026-11-20-plan-change.md'], tasks: ['kyto/0.2/H00/T00'],
+    }));
+    expect(od(p, 'OD-M03')).toEqual(expect.objectContaining({ tasks: ['kyto/0.2/H00/T01'], recommendation: '推荐沿用继电器；决定前 D2 只记录现状' }));
+  });
+
+  it('does not read numbering notes, open items or cross-page pointers in the intro as decisions', () => {
+    const text = [
+      '# kyma 0.1 阶段：当前状态',
+      '',
+      '## 待负责人决定',
+      '',
+      '编号从 OD-E01 起。OD-E02 尚未决定，决定前按推荐默认处理。',
+      '',
+      '暂无。kyma 并入 kyto 的 ADR 草案登记在 [kyto 0.1 状态](../projects/kyto-0.1.md#待负责人决定) 的 OD-M01。',
+      '',
+    ].join('\n');
+    const p = parseStatusPage(text, sourceRef('casxi-build', SHA, 'progress/archive/kyma-0.1.md'));
+    expect(p.ownerDecisions).toEqual([]);
+    expect(p.diagnostics).toEqual([]);
+  });
+
+  it('takes project and stage from the options over the path', () => {
+    const p = parseStatusPage(fixture('kyto-0.1.md'), sourceRef('casxi-build', SHA, 'snapshot.md'), { project: 'kyto', stage: '0.1', registers: false });
+    expect(p.page.version).toBe('kyto@0.1');
+    expect(p.status.size).toBe(18);
+    expect(p.findings).toEqual([]);
+    expect(p.next).toEqual([]);
+  });
+});
+
+describe('progress/README.md', () => {
+  it('reads project rows, frozen and repo-only paragraphs, and R stages', () => {
+    const r = parseProgressReadme(fixture('progress-README.md'), sourceRef('casxi-build', SHA, 'progress/README.md'));
+    expect(r.diagnostics).toEqual([]);
+    expect(r.updated).toBeUndefined();
+    expect(r.projects.map(p => [p.project, p.work ?? null, p.state])).toEqual([
+      ['krepi', 'IN PROGRESS', 'active'], ['kalyx', 'IN PROGRESS', 'active'], ['kosmo', 'PLANNED', 'planned'], ['kyto', 'PLANNED', 'planned'],
+      ['system', null, 'frozen'], ['cas', null, 'frozen'], ['kyma', null, 'archived'],
+      ['kamp', null, 'repo-only'], ['krino', null, 'repo-only'], ['kyklo', null, 'repo-only'],
+    ]);
+    const krepi = r.projects[0];
+    expect(krepi).toEqual(expect.objectContaining({
+      displayName: 'casξ · krepi', statusPage: 'progress/projects/krepi-0.1.md',
+      links: ['progress/projects/krepi-0.1.md', 'plans/krepi-0.1.md', 'plans/krepi.md'],
+    }));
+    expect(krepi.src.line).toBe(9);
+    expect(r.projects.find(p => p.project === 'kalyx')?.statusPage).toBe('progress/projects/kalyx-0.2.md');
+    expect(r.projects.find(p => p.project === 'system')?.frozen).toEqual({ day: '2026-11-03', adr: 'ADR-0017', successor: 'krepi' });
+    expect(r.projects.find(p => p.project === 'cas')?.frozen).toEqual({ day: '2026-11-05', adr: 'ADR-0024', successor: 'kalyx' });
+    expect(r.projects.find(p => p.project === 'kyma')?.frozen).toEqual({ day: '2026-11-10', adr: 'ADR-0036', successor: 'kyto' });
+    expect(r.projects.find(p => p.project === 'kyklo')?.links).toEqual(['ADR-0029']);
+
+    expect(r.stages.map(s => [s.key, s.name, s.work, s.result])).toEqual([
+      ['R00', '规划基线', 'COMPLETE', 'PASS'], ['R01', '裸机基础', 'IN PROGRESS', 'QUALIFIED'], ['R02', 'CAS 基础', 'COMPLETE', 'PASS'],
+      ['R03', '串口计算器', 'PLANNED', 'NOT RUN'], ['R04', '输入显示与交互', 'PLANNED', 'NOT RUN'],
+      ['R05', '供电与结构样机', 'PLANNED', 'NOT RUN'], ['R06', '可持续使用', 'PLANNED', 'NOT RUN'],
+    ]);
+    expect(r.stages[2].links).toEqual(['progress/archive/cas.md', 'progress/projects/kalyx-0.1.md']);
+    expect(r.stages[1].evidence.startsWith('旧树结果：Pi 5 单核')).toBe(true);
+    expect(r.stages[0].src).toEqual({ repo: 'casxi-build', path: 'progress/README.md', sha: SHA, line: 26, anchor: '跨项目阶段' });
+  });
+
+  it('reads the first README version (M00–M06, 实际记录, free-text results)', () => {
+    const r = parseProgressReadme(fixture('progress-README-0164816.md'), sourceRef('casxi-build', SHA, 'progress/README.md'));
+    expect(r.projects).toEqual([]);
+    expect(r.diagnostics.map(d => d.code)).toEqual(['readme-no-project-table']);
+    expect(r.stages.map(s => [s.key, s.legacyKey, s.work, s.result])).toEqual([
+      ['R00', 'M00', 'IN PROGRESS', 'PASS'], ['R01', 'M01', 'PLANNED', 'NOT RUN'], ['R02', 'M02', 'PLANNED', 'NOT RUN'],
+      ['R03', 'M03', 'PLANNED', 'NOT RUN'], ['R04', 'M04', 'PLANNED', 'NOT RUN'], ['R05', 'M05', 'PLANNED', 'NOT RUN'],
+      ['R06', 'M06', 'PLANNED', 'NOT RUN'],
+    ]);
+    expect(r.stages[0]).toEqual(expect.objectContaining({ resultText: 'PASS（文档与钩子）', links: ['progress/milestones/M00-planning.md'] }));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Real repository. Counts are those of casxi-build's checker (`scripts/check-docs.py`) and the
+// survey at c7bdb98, so this block reads that commit, not the moving head.
+
+const BUILD_DIR = repoDir('casxi-build');
+
+const countBy = <T>(xs: T[], key: (x: T) => string) =>
+  xs.reduce<Record<string, number>>((m, x) => ((m[key(x)] = (m[key(x)] ?? 0) + 1), m), {});
+
+describe.skipIf(!isRepo(BUILD_DIR))('extractStatus on casxi-build at c7bdb98', () => {
+  const build = new GitRepo(BUILD_DIR, 'casxi-build');
+  let r: StatusPart;
+  let ms = 0;
+  beforeAll(async () => {
+    const snap = new Snapshot(build, SHA);
+    const ctx: ExtractCtx = {
+      build, buildHead: SHA, repos: { 'casxi-build': build }, infos: [], snap,
+      src: (path, line, endLine, anchor) => snap.src(path, line, endLine, anchor),
+    };
+    const started = performance.now();
+    r = await extractStatus(ctx);
+    ms = performance.now() - started;
+  });
+  afterAll(() => build.close());
+
+  it('matches the checker counts of milestones, tasks and checkpoints per stage', () => {
+    expect(ms).toBeLessThan(5000);
+    const rows = Object.values(r.status);
+    const per = (version: string, kind: string) => rows.filter(s => s.kind === kind && s.id.startsWith(version.replace('@', '/') + '/')).length;
+    expect([per('krepi@0.1', 'milestone'), per('krepi@0.1', 'task')]).toEqual([19, 84]);     // krepi_stage_milestones/tasks
+    expect([per('kalyx@0.1', 'milestone'), per('kalyx@0.1', 'task')]).toEqual([3, 15]);
+    expect([per('kalyx@0.2', 'milestone'), per('kalyx@0.2', 'task')]).toEqual([13, 40]);    // kalyx_stage_*: 16 / 55 in total
+    expect([per('kosmo@0.1', 'milestone'), per('kosmo@0.1', 'task')]).toEqual([10, 36]);
+    expect([per('kyto@0.1', 'milestone'), per('kyto@0.1', 'task')]).toEqual([4, 14]);
+    expect(rows.filter(s => s.work === 'BLOCKED').map(s => s.id)).toEqual(['krepi/0.1/F00/T04']);   // krepi_stage_blocked=1
+    expect(countBy(Object.values(r.checkpoints), c => c.project)).toEqual({ kalyx: 2, kosmo: 2, krepi: 5 });
+    expect(Object.values(r.checkpoints).filter(c => c.tagged).map(c => c.id)).toEqual(['kalyx@v0.1.0']);
+    expect(r.pages.filter(p => !p.archived).map(p => [p.path, p.updated])).toEqual([
+      ['progress/projects/kalyx-0.1.md', '2026-11-08'], ['progress/projects/kalyx-0.2.md', '2026-11-11'],
+      ['progress/projects/kosmo-0.1.md', '2026-11-11'], ['progress/projects/krepi-0.1.md', '2026-11-11'],
+      ['progress/projects/kyto-0.1.md', '2026-11-11'],
+    ]);
+  });
+
+  it('matches the survey state distribution', () => {
+    const tasks = (prefix: string) => countBy(Object.values(r.status).filter(s => s.kind === 'task' && s.id.startsWith(prefix)), s => `${s.work}/${s.result}`);
+    expect(tasks('krepi/0.1/')).toEqual({ 'COMPLETE/PASS': 20, 'IN PROGRESS/NOT RUN': 1, 'BLOCKED/NOT RUN': 1, 'PLANNED/NOT RUN': 62 });
+    expect(tasks('kalyx/0.2/')).toEqual({ 'COMPLETE/PASS': 8, 'PLANNED/NOT RUN': 32 });
+    expect(tasks('kosmo/0.1/')).toEqual({ 'COMPLETE/PASS': 1, 'PLANNED/NOT RUN': 35 });
+    const milestones = countBy(Object.values(r.status).filter(s => s.kind === 'milestone' && s.work === 'IN PROGRESS'), s => s.id.split('/').slice(0, 2).join('/'));
+    expect(milestones).toEqual({ 'krepi/0.1': 6, 'kalyx/0.2': 4, 'kosmo/0.1': 1 });
+  });
+
+  it('reads the registers', () => {
+    const findings = r.entities.filter(e => e.kind === 'finding') as FindingX[];
+    expect(countBy(findings, f => f.number.slice(0, 2))).toEqual({ CD: 13, UD: 41, KD: 122, MD: 6 });
+    expect(countBy(findings.filter(f => f.state !== 'open'), f => f.state)).toEqual({
+      absorbed: 3, deferred: 2, resolved: 6, transferred: 1, 'awaiting-owner': 15,
+    });
+    expect(findings.every(f => f.present && f.src?.line !== undefined && f.day !== undefined)).toBe(true);
+
+    const ods = r.entities.filter(e => e.kind === 'owner-decision') as OwnerDecisionX[];
+    expect(ods.filter(o => o.state === 'open').map(o => o.id)).toEqual(['OD-U06', 'OD-U07', 'OD-U08', 'OD-U09', 'OD-K02', 'OD-K05', 'OD-K08', 'OD-K11']);
+    expect(countBy(ods.filter(o => o.state === 'decided'), o => o.project)).toEqual({ kalyx: 1, kosmo: 5, krepi: 21, kyto: 1 });
+    expect(ods.filter(o => o.state === 'decided').every(o => !o.present && (o.decidedBy ?? []).length > 0)).toBe(true);
+
+    expect(r.entities.filter(e => e.kind === 'sample').map(e => e.id)).toEqual(['sample:kyto:1']);
+
+    expect(countBy(r.nextItems, n => n.task.split('/').slice(0, 2).join('/'))).toEqual({ 'kalyx/0.2': 5, 'kosmo/0.1': 4, 'krepi/0.1': 5, 'kyto/0.1': 3 });
+    expect(r.active).toHaveLength(12);
+    expect(r.next['krepi/0.1/F04/T08'].startsWith('`krepi/0.1/F04/T08`（第 20 位，活动，进行中')).toBe(true);
+    expect(r.nextItems.every(n => r.status[n.task] !== undefined)).toBe(true);
+  });
+
+  it('reads archived pages, the README, and reports only warnings', () => {
+    const archived = Object.values(r.archived);
+    const count = (prefix: string, kind: string) => archived.filter(s => s.kind === kind && s.page === prefix).length;
+    expect([count('progress/archive/system.md', 'milestone'), count('progress/archive/system.md', 'task')]).toEqual([31, 59]);
+    expect([count('progress/archive/cas-0.5.md', 'milestone'), count('progress/archive/cas-0.5.md', 'task')]).toEqual([23, 141]);
+    expect([count('progress/archive/kyma-0.1.md', 'milestone'), count('progress/archive/kyma-0.1.md', 'task')]).toEqual([1, 3]);
+    expect(archived.filter(s => s.work === 'CANCELLED').length).toBe(76);
+    expect(r.stages.map(s => s.key)).toEqual(['R00', 'R01', 'R02', 'R03', 'R04', 'R05', 'R06']);
+    expect(r.projects.map(p => p.project)).toEqual(['krepi', 'kalyx', 'kosmo', 'kyto', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo']);
+    expect(r.diagnostics.filter(d => d.level === 'error')).toEqual([]);
+    // README shows kosmo as PLANNED although kosmo/0.1/F04/T02 is COMPLETE (survey §8).
+    expect(r.diagnostics.filter(d => d.level === 'warning').map(d => d.code)).toEqual(['readme-state-stale']);
+  });
+});
+
+describe.skipIf(!isRepo(BUILD_DIR))('extractStatus on casxi-build at its head', () => {
+  it('extracts without errors', async () => {
+    const opened = await createContext({ keys: ['casxi-build'] });
+    try {
+      const r = await extractStatus(opened.ctx!);
+      expect(r.diagnostics.filter(d => d.level === 'error')).toEqual([]);
+      expect(Object.keys(r.status).length).toBeGreaterThan(200);
+      expect(r.pages.filter(p => !p.archived).every(p => p.updated !== undefined && p.version !== undefined)).toBe(true);
+      for (const e of r.entities) expect(e.id).toMatch(/^(?:[A-Z]{2}-\d{2,3}|OD-[A-Z]?\d{2}|sample:[a-z]+:\d+)$/);
+    } finally {
+      opened.close();
+    }
+  });
+});

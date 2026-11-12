@@ -1,0 +1,241 @@
+// Fixtures: tests/fixtures/records/maintenance__2026-11-10-kyto-public.md is
+// progress/history/maintenance/2026-11-10-kyto-public.md at casxi-build c7bdb98 (whole file); the
+// other documents are written inline.
+
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Doc, Entity } from '../../shared/model.ts';
+import { createContext, parseCtx, Snapshot } from '../../extractor/lib/context.ts';
+import type { GitCommit } from '../../extractor/lib/git.ts';
+import { parseMd } from '../../extractor/lib/md.ts';
+import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
+import {
+  buildShards, docHistory, docKindOf, docProjectOf, docRefs, extractDocs, mainRepoOf, maskUrls, mergeDocEntities,
+  parseDoc, resolveDocLink, searchTextOf, shardGroupOf, truncateUtf8, type DocsExtract,
+} from '../../extractor/sources/docs.ts';
+
+const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
+const ctx = parseCtx(SHA);
+const fixture = (name: string) => readFileSync(new URL(`../fixtures/records/${name}`, import.meta.url), 'utf8');
+
+describe('kinds and projects by path', () => {
+  it('classifies every directory of casxi-build', () => {
+    const cases: [string, string][] = [
+      ['plans/krepi-0.1.md', 'stage-plan'], ['plans/krepi.md', 'project-plan'], ['plans/krepi-target-scope.md', 'target-scope'],
+      ['plans/roadmap.md', 'roadmap'], ['plans/krepi-id-migration.md', 'migration'], ['plans/id-migration.md', 'migration'],
+      ['plans/archive/cas-0.5.md', 'archive'], ['progress/archive/system.md', 'archive'], ['progress/projects/kyto-0.1.md', 'status'],
+      ['progress/README.md', 'progress'], ['progress/WORKSPACE.md', 'progress'], ['progress/history/linear.md', 'record'],
+      ['progress/history/krepi/2026-11-11-f04-t08-start.md', 'record'], ['progress/data/kalyx-0.2/README.md', 'data'],
+      ['docs/decisions/0036-kyma-into-kyto-and-hil.md', 'adr'], ['docs/proposals/cas-binary64.md', 'proposal'],
+      ['docs/research/kosmo-target/a-shell.md', 'research'], ['docs/architecture/overview.md', 'architecture'],
+      ['docs/governance/task-scoping.md', 'governance'], ['docs/product/capabilities.md', 'product'],
+      ['templates/task-start.md', 'template'], ['AGENTS.md', 'governance'], ['CONTRIBUTING.md', 'governance'],
+      ['README.md', 'readme'], ['tools/heavy/README.md', 'readme'], ['tools/heavy/DEPLOY.md', 'other'],
+    ];
+    for (const [path, kind] of cases) expect(docKindOf(path), path).toBe(kind);
+  });
+
+  it('derives the project where the path names one', () => {
+    expect(docProjectOf('plans/kyto-0.1.md')).toBe('kyto');
+    expect(docProjectOf('plans/archive/cas-0.5.md')).toBe('cas');
+    expect(docProjectOf('progress/archive/system.md')).toBe('system');
+    expect(docProjectOf('progress/projects/kalyx-0.2.md')).toBe('kalyx');
+    expect(docProjectOf('progress/data/kalyx-0.2/README.md')).toBe('kalyx');
+    expect(docProjectOf('docs/research/kosmo-target/a-shell.md')).toBe('kosmo');
+    expect(docProjectOf('docs/proposals/krepi-device-trust.md')).toBe('krepi');
+    expect(docProjectOf('progress/history/maintenance/2026-11-10-kyto-public.md')).toBe('build');
+    expect(docProjectOf('progress/history/linear.md')).toBe('build');
+    expect(docProjectOf('docs/proposals/object-wait.md')).toBeUndefined();
+    expect(docProjectOf('docs/decisions/0036-kyma-into-kyto-and-hil.md')).toBeUndefined();
+    expect(docProjectOf('plans/roadmap.md')).toBeUndefined();
+    expect([mainRepoOf('progress/history/krepi/x.md'), mainRepoOf('progress/history/system/x.md')]).toEqual(['krepi', undefined]);
+  });
+});
+
+describe('one document', () => {
+  it('reads title, headings with anchors, size and kind', () => {
+    const text = fixture('maintenance__2026-11-10-kyto-public.md');
+    const { doc, diagnostics } = parseDoc('progress/history/maintenance/2026-11-10-kyto-public.md', text, ctx);
+    expect(diagnostics).toEqual([]);
+    expect(doc).toMatchObject({
+      id: 'progress/history/maintenance/2026-11-10-kyto-public.md', kind: 'record', docKind: 'record', project: 'build',
+      title: '2026-11-10：kyto 转公开', bytes: Buffer.byteLength(text), contentShard: '',
+      src: { repo: 'casxi-build', path: 'progress/history/maintenance/2026-11-10-kyto-public.md', sha: SHA },
+    });
+    expect(doc.headings[0]).toEqual({ depth: 1, text: '2026-11-10：kyto 转公开', anchor: '2026-11-10kyto-转公开', line: 1 });
+    expect(doc.headings.length).toBeGreaterThan(2);
+    expect(doc.frontMatter).toBeUndefined();
+  });
+
+  it('keeps front matter and reports a broken block', () => {
+    const ok = parseDoc('docs/decisions/0041-x.md', '---\nkind: adr\ndate: 2026-11-12\nprojects: [build]\n---\n\n# ADR-0041：x\n', ctx);
+    expect(ok.doc.frontMatter).toEqual({ kind: 'adr', date: '2026-11-12', projects: ['build'] });
+    expect(ok.doc.kind).toBe('adr');
+    expect(ok.doc.headings).toEqual([{ depth: 1, text: 'ADR-0041：x', anchor: 'adr-0041x', line: 7 }]);
+    const bad = parseDoc('docs/decisions/0041-x.md', '---\nkind: [adr\n---\n\n# ADR-0041：x\n', ctx);
+    expect(bad.doc.frontMatter).toBeUndefined();
+    expect(bad.diagnostics.map(d => d.code)).toEqual(['front-matter-invalid']);
+    expect(parseDoc('plans/x.md', 'no title\n', ctx).diagnostics.map(d => d.code)).toEqual(['doc-title-count']);
+  });
+
+  it('search text has no Markdown syntax and is capped by bytes at a code point', () => {
+    const md = parseMd('# 标题\n\n**粗体** 与 [链接](../x.md#a) 和 `code`，$x^2$。\n\n| a | b |\n| --- | --- |\n| 一 | 二 |\n');
+    const text = searchTextOf(md);
+    expect(text).toContain('粗体 与 链接 和 code，$x^2$。');
+    expect(text).not.toMatch(/\*\*|\]\(|\|/);
+    expect(truncateUtf8('abc中文', 5)).toBe('abc');
+    expect(truncateUtf8('abc中文', 6)).toBe('abc中');
+    expect(Buffer.byteLength(searchTextOf(parseMd(`# t\n\n${'中'.repeat(10000)}\n`), 20 * 1024))).toBeLessThanOrEqual(20 * 1024);
+  });
+});
+
+describe('references', () => {
+  it('masks link destinations and bare URLs, keeping offsets', () => {
+    const line = '见 [决策 3](../decisions/0024-x.md#02-前) 与 https://github.com/erthoaers/casxi-cas/pull/52。';
+    const masked = maskUrls(line);
+    expect(masked).toHaveLength(line.length);
+    expect(masked).not.toContain('#02');
+    expect(masked).not.toContain('github');
+    expect(resolveDocLink('progress/history/krepi/a.md', '../../../docs/decisions/0036-x.md#决策')).toBe('docs/decisions/0036-x.md');
+    expect(resolveDocLink('progress/history/krepi/a.md', '2026-11-10-f03-t09-start.md')).toBe('progress/history/krepi/2026-11-10-f03-t09-start.md');
+    expect(resolveDocLink('a.md', '#local')).toBeUndefined();
+    expect(resolveDocLink('a.md', 'https://example.org/x.md')).toBeUndefined();
+  });
+
+  it('collects ids, document links (ADR files also as ADR ids) and GitHub URLs, one entry per target and line', () => {
+    const path = 'progress/history/krepi/2026-11-11-x.md';
+    const text = [
+      '# 批次记录：krepi/0.1/F04/T08 批 1',
+      '',
+      '- 依据：[ADR-0040](../../../docs/decisions/0040-x.md)；[本记录](2026-11-11-x.md)；KD-140 与 KD-140。',
+      '- 交付：krepi PR #43，合并为 main@`540baf6`；见 [锚点](#02-前复核)。',
+      '- 链接：https://github.com/erthoaers/casxi-cas/pull/52 与 [开工](2026-11-11-y.md)、[缺失](missing.md)。',
+    ].join('\n');
+    const refs = docRefs(path, parseMd(text), { paths: new Set([path, 'docs/decisions/0040-x.md', 'progress/history/krepi/2026-11-11-y.md']), mainRepo: 'krepi' });
+    expect(refs).toEqual([
+      { target: 'krepi/0.1/F04/T08', line: 1 },
+      { target: 'ADR-0040', line: 3 },
+      { target: 'KD-140', line: 3 },
+      { target: 'docs/decisions/0040-x.md', line: 3 },
+      { target: 'krepi#43', line: 4 },
+      { target: 'krepi@540baf6', line: 4 },
+      { target: 'casxi-cas#52', line: 5 },
+      { target: 'progress/history/krepi/2026-11-11-y.md', line: 5 },
+    ]);
+  });
+
+  it('reads a real record', () => {
+    const path = 'progress/history/maintenance/2026-11-10-kyto-public.md';
+    const refs = docRefs(path, parseMd(fixture('maintenance__2026-11-10-kyto-public.md')));
+    const targets = new Set(refs.map(r => r.target));
+    for (const t of ['ADR-0036', 'docs/decisions/0036-kyma-into-kyto-and-hil.md', 'ADR-0031', 'krepi/0.1/F00/T07']) expect(targets.has(t), t).toBe(true);
+    expect(refs.every(r => r.target !== path)).toBe(true);
+  });
+});
+
+describe('shards', () => {
+  it('groups by area, packs within the limit, keeps an oversized document alone', () => {
+    expect(shardGroupOf('progress/history/krepi/a.md')).toBe('history-krepi');
+    expect(shardGroupOf('progress/history/linear.md')).toBe('history');
+    expect(shardGroupOf('docs/decisions/0001-x.md')).toBe('docs-decisions');
+    expect(shardGroupOf('plans/archive/x.md')).toBe('plans-archive');
+    expect(shardGroupOf('progress/projects/krepi-0.1.md')).toBe('status');
+    expect(shardGroupOf('README.md')).toBe('misc');
+    const docs = [
+      { id: 'plans/a.md', text: 'a'.repeat(400) },
+      { id: 'plans/b.md', text: 'b'.repeat(400) },
+      { id: 'plans/c.md', text: 'c'.repeat(2000) },
+      { id: 'docs/decisions/0001-x.md', text: '决'.repeat(10) },
+    ];
+    const { shards, shardOf, oversized } = buildShards(docs, 700);
+    expect(Object.keys(shards).sort()).toEqual(['docs-decisions-0', 'plans-0', 'plans-1', 'plans-2']);
+    expect(shards['plans-0']).toEqual({ 'plans/a.md': 'a'.repeat(400) });
+    expect(shardOf.get('plans/b.md')).toBe('plans-1');
+    expect(oversized).toEqual(['plans/c.md']);
+    for (const [name, s] of Object.entries(shards)) {
+      if (name !== 'plans-2') expect(Buffer.byteLength(JSON.stringify(s))).toBeLessThanOrEqual(700);
+    }
+  });
+});
+
+describe('git history of documents', () => {
+  const commit = (n: number, pr: number | undefined, changes: GitCommit['changes']): GitCommit => ({
+    sha: String(n).repeat(40), parents: [], t: `2026-11-0${n}T10:00:00-08:00`, ct: n, author: '', authorEmail: '', subject: '', body: '',
+    ...(pr ? { pr: { number: pr } } : {}), changes,
+  });
+  const ch = (status: 'A' | 'M' | 'R' | 'D', path: string, oldPath?: string) => ({ status, path, ...(oldPath ? { oldPath } : {}), blob: 'b'.repeat(40), oldBlob: 'a'.repeat(40), mode: '100644', oldMode: '100644' });
+
+  it('follows renames and drops deleted paths', () => {
+    const h = docHistory([
+      commit(1, 10, [ch('A', 'a.md'), ch('A', 'gone.md')]),
+      commit(2, undefined, [ch('M', 'a.md')]),
+      commit(3, 12, [ch('R', 'b.md', 'a.md'), ch('D', 'gone.md')]),
+    ]);
+    expect([...h.keys()]).toEqual(['b.md']);
+    expect(h.get('b.md')).toEqual({
+      created: { t: '2026-11-01T10:00:00-08:00', commit: '1'.repeat(40), pr: 'casxi-build#10' },
+      lastChanged: { t: '2026-11-03T10:00:00-08:00', commit: '3'.repeat(40), pr: 'casxi-build#12' },
+    });
+  });
+
+  it('merges a Doc into the entity with the same id', () => {
+    const doc = { id: 'p.md', kind: 'record', title: 'T', path: 'p.md', docKind: 'record', headings: [], bytes: 3, contentShard: 'history-0' } as Doc;
+    const rec = { id: 'p.md', kind: 'record', title: 'T', recordKind: 'batch', prs: ['krepi#1'], contentShard: '' } as unknown as Entity;
+    const merged = mergeDocEntities([doc, { id: 'q.md' } as Entity, rec]);
+    expect(merged.map(e => e.id)).toEqual(['p.md', 'q.md']);
+    expect(merged[0]).toMatchObject({ docKind: 'record', contentShard: 'history-0', recordKind: 'batch', prs: ['krepi#1'] });
+  });
+});
+
+const BUILD_DIR = repoDir('casxi-build');
+
+describe.skipIf(!isRepo(BUILD_DIR))('casxi-build at c7bdb98', () => {
+  let out: DocsExtract;
+  let close = () => {};
+  beforeAll(async () => {
+    const opened = await createContext({ keys: ['casxi-build'] });
+    close = opened.close;
+    const base = opened.ctx!;
+    const snap = new Snapshot(base.build, SHA);
+    out = await extractDocs({ ...base, buildHead: SHA, snap, src: (p, l, e, a) => snap.src(p, l, e, a) });
+  });
+  afterAll(() => close());
+
+  it('indexes all 699 Markdown files', () => {
+    const docs = out.part.entities as Doc[];
+    expect(docs).toHaveLength(699);
+    expect(out.part.diagnostics).toEqual([]);
+    const kinds: Record<string, number> = {};
+    for (const d of docs) kinds[d.docKind] = (kinds[d.docKind] ?? 0) + 1;
+    expect(kinds).toEqual({
+      adr: 41, architecture: 14, archive: 18, data: 1, governance: 10, migration: 3, other: 1, product: 1, progress: 3,
+      'project-plan': 4, proposal: 25, readme: 2, record: 514, research: 41, roadmap: 1, 'stage-plan': 5, status: 5,
+      'target-scope': 4, template: 6,
+    });
+    expect(docs.every(d => d.created && d.lastChanged && d.title && d.headings.length > 0)).toBe(true);
+    const close336 = docs.find(d => d.id === 'progress/history/kalyx/2026-11-11-f03-t00-close.md')!;
+    expect(close336.created?.pr).toBe('casxi-build#336');
+  });
+
+  it('shards every document within 512 KB', () => {
+    const docs = out.part.entities as Doc[];
+    for (const d of docs) expect(out.shards[d.contentShard]?.[d.id], d.id).toBeDefined();
+    for (const [name, s] of Object.entries(out.shards)) expect(Buffer.byteLength(JSON.stringify(s)), name).toBeLessThanOrEqual(512 * 1024);
+    expect(Object.values(out.shards).reduce((n, s) => n + Object.keys(s).length, 0)).toBe(699);
+  });
+
+  it('builds search documents and backlinks', () => {
+    expect(out.searchDocs).toHaveLength(699);
+    expect(out.searchDocs.every(s => Buffer.byteLength(s.text) <= 20 * 1024 && s.title)).toBe(true);
+    const from = (target: string) => new Set((out.backlinks[target] ?? []).map(b => b.from));
+    expect(from('ADR-0036').has('progress/history/maintenance/2026-11-10-kyto-public.md')).toBe(true);
+    expect(from('docs/decisions/0036-kyma-into-kyto-and-hil.md').has('progress/history/kyto/2026-11-10-reinstantiation.md')).toBe(true);
+    expect(from('krepi/0.1/F04/T08').has('progress/projects/krepi-0.1.md')).toBe(true);
+    expect(from('progress/history/krepi/2026-11-11-f04-t08-start.md').has('progress/projects/krepi-0.1.md')).toBe(true);
+    // One entry per (target, line).
+    for (const list of Object.values(out.backlinks)) {
+      const keys = list.map(b => `${b.from}:${b.line}`);
+      expect(new Set(keys).size).toBe(keys.length);
+    }
+  });
+});

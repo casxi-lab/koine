@@ -1,0 +1,308 @@
+// Projects and versions: the version tables of plans/<p>.md (krepi 阶段; kalyx, kosmo, kyto 版本),
+// the project header sentence of each plan, progress/README.md (启动状态, current pages, frozen
+// predecessors) and docs/governance/repositories.md (product names, repositories, frozen commits).
+
+import type {
+  Diagnostic, Edge, EdgeKind, EntityId, Md, Project, ProjectId, RepoInfo, Version,
+} from '../../shared/model.ts';
+import { scanRefs } from '../../shared/ids.ts';
+import { diag, type ParseCtx } from '../lib/context.ts';
+import { parseMd } from '../lib/md.ts';
+import { cell, NONE, plain, resolvePath, splitTop, STAGE_FILE, stripTicks } from './plans-util.ts';
+
+/** A version with the fields the model does not have yet (see model_requests). */
+export interface PlanVersion extends Version {
+  /** 阶段门 of the krepi 阶段 table. */
+  gate?: Md;
+  /** 计划与状态 cell as written. */
+  planCell?: Md;
+  /** Whether the order of the version is not fixed (kosmo 编程与证明版, 结构化数学版). */
+  floating?: boolean;
+}
+
+export interface ProjectPlan {
+  project: ProjectId;
+  displayName?: string;
+  repo?: { owner: string; name: string };
+  versions: PlanVersion[];
+  edges: Edge[];
+  diagnostics: Diagnostic[];
+}
+
+const P = '(krepi|kalyx|kosmo|kyto|kyma)';
+
+/** Version id and label of a version-table cell: "0.1", "0.2 起", "1.0 之后", "编程与证明版（暂记 0.6，次序浮动）". */
+export function versionLabel(project: string, cellPlain: string): { id: EntityId; version: string; floating: boolean } | undefined {
+  const s = cellPlain.trim();
+  const plainVer = /^(\d+\.\d+)$/.exec(s);
+  if (plainVer) return { id: `${project}@${plainVer[1]}`, version: plainVer[1], floating: false };
+  const open = /^(\d+\.\d+)\s*(起|之后)$/.exec(s);
+  if (open) return { id: `${project}@${open[1]}+`, version: s, floating: false };
+  const named = /^(.+?)（暂记 (\d+\.\d+)(.*)）$/.exec(s);
+  if (named) return { id: `${project}@${named[2]}`, version: named[1].trim(), floating: /浮动/.test(named[3]) };
+  return undefined;
+}
+
+/** Parse plans/<p>.md: header sentence and version table. `known` holds the paths that exist. */
+export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, known?: ReadonlySet<string>): ProjectPlan | undefined {
+  const pm = /^plans\/(krepi|kalyx|kosmo|kyto|kyma)\.md$/.exec(path);
+  if (!pm) return undefined;
+  const project = pm[1] as ProjectId;
+  const doc = parseMd(text);
+  const out: ProjectPlan = { project, versions: [], edges: [], diagnostics: [] };
+  const d = (level: Diagnostic['level'], code: string, message: string, line?: number) =>
+    out.diagnostics.push(diag(level, code, `${path}: ${message}`, ctx.src(path, line)));
+
+  const head = /项目键 `([a-z]+)`，显示名 `([^`]+)`，实现仓库 `([^`/]+)\/([^`]+)`/.exec(text);
+  if (head) {
+    if (head[1] !== project) d('warning', 'plan-project-key', `project key ${head[1]} in plans/${project}.md`);
+    out.displayName = head[2];
+    out.repo = { owner: head[3], name: head[4] };
+  } else d('info', 'plan-project-header', 'no "项目键 …，显示名 …，实现仓库 …" sentence');
+
+  const tables = doc.findTables({ headers: h => (h[0] === '版本' || h[0] === '阶段') && h.includes('主题') && h.includes('计划与状态') });
+  const t = tables[0];
+  if (!t) {
+    d('error', 'plan-no-version-table', 'no version table (| 版本 | 主题 | … | 计划与状态 |)');
+    return out;
+  }
+  const c = {
+    v: 0, theme: t.col('主题'), contents: t.col(/^(内容|要点)$/), stages: t.col('对应跨项目阶段'),
+    gate: t.col('阶段门'), rel: t.col('配对与外部前提'), plan: t.col('计划与状态'),
+  };
+  let prevPlan: { plan?: string; status?: string; cell: string } | undefined;
+  t.rows.forEach((row, order) => {
+    const label = row.plain[0] ?? '';
+    const v = versionLabel(project, label);
+    if (!v) {
+      d('warning', 'plan-version-label', `version cell ${JSON.stringify(label)} is not a version`, row.line);
+      return;
+    }
+    const planCell = cell(row, c.plan);
+    let planPath: string | undefined, statusPath: string | undefined;
+    if (plain(planCell) === '同上' && prevPlan) {
+      planPath = prevPlan.plan;
+      statusPath = prevPlan.status;
+    } else {
+      for (const l of row.links.filter(x => x.cell === c.plan)) {
+        const p = resolvePath(path, l.url);
+        if (!p) continue;
+        if (STAGE_FILE.test(p)) planPath = p;
+        else if (/^progress\/projects\/[a-z]+-\d+\.\d+\.md$/.test(p)) statusPath = p;
+      }
+      prevPlan = { plan: planPath, status: statusPath, cell: planCell };
+    }
+    if (planPath && known && !known.has(planPath)) d('warning', 'plan-version-missing-plan', `${v.id}: links ${planPath}, which does not exist`, row.line);
+    const instantiated = planPath !== undefined && !/未实例化/.test(plain(planCell));
+    if (planPath && !instantiated) d('warning', 'plan-version-state', `${v.id}: plan linked but marked 未实例化`, row.line);
+    const theme = cell(row, c.theme), contents = cell(row, c.contents), gate = cell(row, c.gate);
+    const stageCell = cell(row, c.stages);
+    const stageText = c.stages >= 0 ? stageCell : `${theme} ${contents}`;
+    const stages = [...new Set(scanRefs(stageText, { bareNumbers: false }).filter(r => r.kind === 'stage').map(r => r.id))];
+    const relations = cell(row, c.rel);
+    const version: PlanVersion = {
+      id: v.id, kind: 'version', title: `${project} ${v.version}`, project, version: v.version, order,
+      ...(theme ? { theme, summary: theme } : {}), ...(contents ? { contents } : {}),
+      phase: instantiated ? 'planned' : 'future', instantiated,
+      ...(instantiated ? { plan: planPath } : {}), ...(instantiated && statusPath ? { statusPage: statusPath } : {}),
+      checkpoints: [], milestones: [], scopeItems: [], stages,
+      ...(relations && !NONE.test(relations) ? { relationsCell: relations } : {}),
+      ...(gate ? { gate } : {}), planCell, ...(v.floating ? { floating: true } : {}),
+      src: ctx.src(path, row.line),
+    };
+    out.versions.push(version);
+    if (relations && !NONE.test(relations)) out.edges.push(...parseRelations(relations, v.id, project, path, row.line, ctx, out.diagnostics));
+  });
+  return out;
+}
+
+/**
+ * The 配对与外部前提 grammar (docs/metadata-schema.md §6): clauses separated by "；", each naming one
+ * other-project version (`kosmo 0.4`), tag (kalyx `v0.3.0`) or target-scope item (kyto「…」),
+ * introduced by 与 … 配对 (pairs), 锁定 … (locks), 前提：…, 门在 … 之后, … 期间 (version-prereq).
+ * Negated clauses ("不以 … 为前提") are not relations. Tags point at `<p>@<tag>` (the caller maps a
+ * tag without a checkpoint to its version).
+ */
+export function parseRelations(raw: Md, from: EntityId, project: ProjectId, path: string, line: number, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
+  const out: Edge[] = [];
+  for (const clause of splitTop(raw, '；')) {
+    const text = plain(clause);
+    if (/^不|不以|不等|不依赖/.test(text)) continue;
+    const add = (to: EntityId, kind: EdgeKind) => out.push({ from, to, kind, structured: true, label: text, src: ctx.src(path, line) });
+    const kindOf = (fallback: EdgeKind): EdgeKind => (/^锁定/.test(text) ? 'locks' : fallback);
+    const pair = new RegExp(`与 ${P} (\\d+\\.\\d+) 配对`).exec(text);
+    const tag = new RegExp(`${P} \`?(v\\d+\\.\\d+\\.\\d+(?:-dev\\.\\d+)?)\`?`).exec(text);
+    const item = new RegExp(`${P}(?: (\\d+\\.\\d+))?(?: 目标全集)?「([^」]+)」`).exec(text);
+    const ver = new RegExp(`(?<![0-9A-Za-z_/])${P} (\\d+\\.\\d+)(?![0-9.])`).exec(text);
+    const work = scanRefs(clause, { bareNumbers: false }).filter(r => r.kind === 'work');
+    if (pair && pair[1] !== project) add(`${pair[1]}@${pair[2]}`, 'pairs');
+    else if (tag && tag[1] !== project) add(`${tag[1]}@${tag[2]}`, kindOf('version-prereq'));
+    else if (item && item[1] !== project) add(`scope:${item[1]}:${item[3]}`, kindOf('version-prereq'));
+    else if (work.length > 0) for (const w of work) add(w.id, kindOf('version-prereq'));
+    else if (ver && ver[1] !== project) add(`${ver[1]}@${ver[2]}`, kindOf('version-prereq'));
+    else diags.push(diag('info', 'plan-relation-unparsed', `${path}: ${from}: relation clause ${JSON.stringify(text)} names no version, tag or item`, ctx.src(path, line)));
+  }
+  return out;
+}
+
+// ---- projects ----
+
+const NAME_TO_PROJECT: Record<string, ProjectId> = {
+  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', kyma: 'kyma', kamp: 'kamp', krino: 'krino', kyklo: 'kyklo',
+  'casxi-build': 'build', 'casxi-system': 'system', 'casxi-cas': 'cas', system: 'system', cas: 'cas',
+};
+export const PROJECT_ORDER: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build'];
+
+export interface ProjectFacts {
+  projects: Project[];
+  /** Frozen predecessor → successor (from 接替/并入 statements). */
+  successors: { from: ProjectId; to: ProjectId; src?: ReturnType<ParseCtx['src']>; label: string }[];
+  diagnostics: Diagnostic[];
+}
+
+/**
+ * Project entities from progress/README.md and docs/governance/repositories.md, completed with the
+ * plan headers. `repos` (RepoInfo of the run) fills in owners the documents leave out (casxi-build).
+ */
+export function parseProjects(
+  readme: string | undefined, repositories: string | undefined, plans: ProjectPlan[], ctx: ParseCtx, repos: readonly RepoInfo[] = [],
+): ProjectFacts {
+  const diags: Diagnostic[] = [];
+  const README = 'progress/README.md', REPOS = 'docs/governance/repositories.md';
+  const acc = new Map<ProjectId, Partial<Project> & { id: ProjectId; duty?: string }>();
+  const get = (p: ProjectId) => {
+    let x = acc.get(p);
+    if (!x) acc.set(p, (x = { id: p }));
+    return x;
+  };
+  const successors: ProjectFacts['successors'] = [];
+
+  // Product names and repositories.
+  if (repositories) {
+    const doc = parseMd(repositories);
+    const names = doc.findTable({ headers: ['产品名', '是什么', '仓库'] });
+    if (!names) diags.push(diag('warning', 'table-header-drift', `${REPOS}: no 产品名 table`, ctx.src(REPOS)));
+    for (const row of names?.rows ?? []) {
+      const key = NAME_TO_PROJECT[plain(names!.get(row, '产品名') ?? '')];
+      if (!key) continue;
+      const p = get(key);
+      const what = names!.get(row, '是什么') ?? '';
+      p.role = roleOf(plain(what).replace(/（[^）]*）/g, ''));
+      p.summary = what;
+      p.src ??= ctx.src(REPOS, row.line);
+      const reg = plain(names!.get(row, '登记方式') ?? '');
+      const succ = /接替冻结的 ([\w/-]+)/.exec(reg);
+      if (succ) {
+        const from = NAME_TO_PROJECT[succ[1].split('/').pop()!];
+        if (from) successors.push({ from, to: key, label: `接替冻结的 ${succ[1]}`, src: ctx.src(REPOS, row.line) });
+      }
+    }
+    const repoTable = doc.findTable({ headers: ['仓库', '职责', '创建状态'] });
+    if (!repoTable) diags.push(diag('warning', 'table-header-drift', `${REPOS}: no 仓库 table`, ctx.src(REPOS)));
+    for (const row of repoTable?.rows ?? []) {
+      const full = stripTicks(repoTable!.get(row, '仓库') ?? '');
+      const [owner, name] = full.includes('/') ? full.split('/') : ['', full];
+      const key = NAME_TO_PROJECT[name];
+      if (!key) continue;
+      const p = get(key);
+      const state = plain(repoTable!.get(row, '创建状态') ?? '');
+      const duty = repoTable!.get(row, '职责') ?? '';
+      // "private（MIT），转公开须负责人授权": the first clause decides; private before public.
+      const head = state.split(/[；，]转公开/)[0];
+      const visibility = /私有|private/.test(head) ? 'private' : /公开|public/.test(head) ? 'public' : undefined;
+      const archived = /^已归档/.test(state);
+      p.repo = { owner, name, ...(visibility ? { visibility } : {}), ...(archived ? { archived: true } : {}) };
+      p.duty = plain(duty);
+      if (/^已冻结/.test(state)) p.state = 'frozen';
+      else if (archived) p.state = 'archived';
+      else if (/没有产品代码、计划/.test(state)) p.state ??= 'repo-only';
+      if (p.state === 'frozen' || p.state === 'archived') {
+        const sha = /main@`?([0-9a-f]{7,40})`?/.exec(`${duty} ${repoTable!.get(row, '创建状态')}`)?.[1]
+          ?? /`([0-9a-f]{40})`/.exec(duty)?.[1];
+        if (sha) p.frozenAt = { ...(p.frozenAt ?? { day: '' }), ref: sha.slice(0, 7) };
+      }
+      p.src ??= ctx.src(REPOS, row.line);
+    }
+  }
+
+  // Launch states, current pages and frozen predecessors.
+  if (readme) {
+    const doc = parseMd(readme);
+    const t = doc.findTable({ headers: ['Project', '工作状态', '当前权威记录'] });
+    if (!t) diags.push(diag('warning', 'table-header-drift', `${README}: no 已启动项目 table`, ctx.src(README)));
+    for (const row of t?.rows ?? []) {
+      const name = plain(t!.get(row, 'Project') ?? '');
+      const key = NAME_TO_PROJECT[name.split(/\s+/).pop() ?? ''];
+      if (!key) continue;
+      const p = get(key);
+      p.displayName = name;
+      const work = plain(t!.get(row, '工作状态') ?? '');
+      p.state = work === 'PLANNED' ? 'planned' : 'active';
+      const rec = row.links.find(l => l.cell === t!.col('当前权威记录'));
+      const page = rec ? resolvePath(README, rec.url) : undefined;
+      const m = page ? /^progress\/projects\/([a-z]+)-(\d+\.\d+)\.md$/.exec(page) : null;
+      if (m) p.currentVersion = `${m[1]}@${m[2]}`;
+      p.src = ctx.src(README, row.line);
+    }
+    doc.lines.forEach((line, i) => {
+      const m = /^(casxi|casξ) · (\S+) 于 (\d{4}-\d{2}-\d{2}) (冻结|并入)/.exec(line);
+      if (!m) return;
+      const key = NAME_TO_PROJECT[m[2].toLowerCase()];
+      if (!key) return;
+      const p = get(key);
+      const sentence = line.slice(0, line.indexOf('。') === -1 ? undefined : line.indexOf('。'));
+      const adr = /ADR-(\d{4})/.exec(sentence);
+      p.displayName ??= `${m[1]} · ${m[2]}`;
+      p.frozenAt = { ...(p.frozenAt ?? {}), day: m[3], ...(adr ? { adr: `ADR-${adr[1]}` } : {}) };
+      const succ = new RegExp(`(?<![0-9A-Za-z_/])${P}(?![0-9A-Za-z_/])`).exec(sentence.slice(m[0].length - m[4].length));
+      if (succ) {
+        p.successor = succ[1] as ProjectId;
+        if (!successors.some(s => s.from === key)) successors.push({ from: key, to: succ[1] as ProjectId, label: plain(sentence).slice(0, 160), src: ctx.src(README, i + 1) });
+      }
+      p.state ??= m[4] === '冻结' ? 'frozen' : 'archived';
+    });
+    const build = /build 是(协调仓库)/.exec(readme);
+    if (build) get('build').role ??= build[1];
+  }
+  for (const s of successors) get(s.from).successor ??= s.to;
+
+  // Plans: display names, implementation repositories, versions.
+  for (const plan of plans) {
+    const p = get(plan.project);
+    if (plan.displayName) p.displayName = plan.displayName;
+    if (plan.repo && !p.repo) p.repo = plan.repo;
+    p.versions = plan.versions.map(v => v.id);
+    p.state ??= 'planned';
+  }
+
+  const projects: Project[] = [];
+  for (const id of PROJECT_ORDER) {
+    const x = acc.get(id);
+    if (!x) continue;
+    const info = repos.find(r => r.key === (x.repo?.name ?? '') || (id === 'build' && r.key === 'casxi-build'));
+    const repo = x.repo ? { ...x.repo, owner: x.repo.owner || info?.owner || '' } : undefined;
+    const displayName = x.displayName ?? (id === 'build' ? 'casxi-build' : x.repo?.name ?? id);
+    const state = x.state ?? (id === 'build' ? 'active' : 'repo-only');
+    // Frozen trees have no product-name row: their role is the 职责 cell of the repository table.
+    if (!x.role && x.duty) x.role = roleOf(x.duty.replace(/（[^）]*）/g, ''));
+    if (!x.role) diags.push(diag('info', 'project-no-role', `project ${id}: no role stated`, x.src));
+    if ((state === 'frozen' || state === 'archived') && !x.frozenAt?.day) diags.push(diag('warning', 'project-frozen-day', `project ${id}: frozen without a date`, x.src));
+    projects.push({
+      id, kind: 'project', title: displayName, project: id, displayName, role: x.role ?? '', state,
+      ...(x.summary ? { summary: x.summary } : {}), ...(repo ? { repo } : {}),
+      ...(x.currentVersion ? { currentVersion: x.currentVersion } : {}),
+      versions: x.versions ?? [],
+      ...(x.frozenAt?.day ? { frozenAt: x.frozenAt as Project['frozenAt'] } : {}),
+      ...(x.successor ? { successor: x.successor } : {}),
+      ...(x.src ? { src: x.src } : {}),
+    });
+  }
+  return { projects, successors, diagnostics: diags };
+}
+
+/** Short role from a 是什么 cell: the part before "，取自", "：" or "；". */
+function roleOf(what: string): string {
+  const cut = what.search(/，取自|：|；/);
+  return (cut === -1 ? what : what.slice(0, cut)).trim();
+}
+
