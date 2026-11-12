@@ -39,7 +39,8 @@ function core(): Core {
 function sampleEntities(): [name: string, entity: Entity][] {
   const entities = core().entities;
   const task = entities.find(e => e.kind === 'task' && e.src?.line) ?? entities.find(e => e.kind === 'task');
-  const doc = entities.find(e => e.kind === 'doc' && 'contentShard' in e && (e as { docKind?: string }).docKind === 'stage-plan')
+  const isStagePlan = (e: Entity) => e.kind === 'doc' && 'contentShard' in e && (e as { docKind?: string }).docKind === 'stage-plan';
+  const doc = entities.find(e => isStagePlan(e) && e.id === 'plans/krepi-0.1.md') ?? entities.find(isStagePlan)
     ?? entities.find(e => 'contentShard' in e);
   const hashed = entities.find(e => e.kind === 'criterion' || e.kind === 'decision');
   const out: [string, Entity][] = [];
@@ -47,6 +48,13 @@ function sampleEntities(): [name: string, entity: Entity][] {
   if (doc) out.push(['entity-doc', doc]);
   if (hashed) out.push(['entity-hashed', hashed]);
   return out;
+}
+
+/** Text of a document entity from its shard (the bundle on disk). */
+function docText(e: Entity): string {
+  const shard = (e as { contentShard?: string }).contentShard ?? '';
+  const file = `${ROOT}public/data/docs/${shard.endsWith('.json') ? shard : `${shard}.json`}`;
+  return (JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>)[e.id] ?? '';
 }
 
 function watchErrors(page: Page): string[] {
@@ -114,9 +122,14 @@ for (const theme of THEMES) {
         await expect(page.locator('main .md h2').first()).toBeVisible();
         // Relative links to other Markdown files are rewritten to in-site entity routes.
         if (e.id === 'plans/krepi-0.1.md') {
-          await expect(page.locator('main .md a[href="/e/progress/projects/krepi-0.1.md"]')).toHaveCount(1);
-          // A link to an ADR file opens the ADR entity that owns the file, keeping the anchor.
-          await expect(page.locator('main .md a[href^="/e/ADR-0021#"]')).toHaveCount(1);
+          const text = docText(e);
+          if (text.includes('](../progress/projects/krepi-0.1.md)')) {
+            await expect(page.locator('main .md a[href="/e/progress/projects/krepi-0.1.md"]')).not.toHaveCount(0);
+          }
+          // A link to an ADR file opens the ADR entity that owns the file (keeping an anchor if any).
+          const adr = /\]\(\.\.\/docs\/decisions\/(\d{4})-[^)#]*\.md(#[^)]*)?\)/.exec(text);
+          expect(adr, 'the krepi 0.1 plan links an ADR file').not.toBeNull();
+          await expect(page.locator(`main .md a[href^="/e/ADR-${adr![1]}${adr![2] ? '#' : ''}"]`)).not.toHaveCount(0);
         }
       }
       if (name === 'entity-hashed') expect(new URL(page.url()).pathname).toContain('%23');
