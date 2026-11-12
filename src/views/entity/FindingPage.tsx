@@ -10,10 +10,11 @@ import { EntityChip } from '@/components/EntityChip';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { workOf } from '@/lib/entity';
 import { FINDING_STATE_LABEL } from '@/lib/labels';
 import { FindingStateBadge } from '@/views/task/ui';
+import { AsOfStamp, StateChip } from '@/views/asof-ui';
 import { SOURCE_FROM_LABEL, STATE_SOURCE_LABEL } from './labels';
 import { Lifecycle, type LifeStep } from './Lifecycle';
 import { MentionsSection } from './Mentions';
@@ -54,6 +55,7 @@ export function registerSteps(
 }
 
 export function FindingPage({ finding: f }: { finding: Finding }) {
+  const atlas = useAtlasAt();
   const steps = useMemo(() => registerSteps(f, stateLabel, FINDING_STATE_LABEL[f.state]), [f]);
   const sections: NavSection[] = [
     { id: 'finding', label: '发现' },
@@ -67,6 +69,7 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
   return (
     <EntityShell
       sections={sections}
+      asOfNote="状态、生命周期与归属任务的状态按当日；发现文本与来源取最新数据。"
       header={<FindingHeader f={f} />}
       aside={
         <AsideCard>
@@ -99,7 +102,7 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
         )}
       </PageSection>
 
-      <PageSection id="owner" title="建议归属" count={f.ownerTasks.length || undefined} description="“建议归属”一栏原文，以及其中点名的任务的当前状态">
+      <PageSection id="owner" title="建议归属" count={f.ownerTasks.length || undefined} description={`“建议归属”一栏原文，以及其中点名的任务${atlas.asOf ? '当日' : '当前'}的状态`}>
         <div className="flex min-w-0 flex-col gap-3">
           {f.owner ? (
             <Panel className="px-4 py-3 md:px-5">
@@ -121,10 +124,15 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
         </div>
       </PageSection>
 
-      <PageSection id="lifecycle" title="生命周期" count={steps.length} description="登记、状态变化与删除各由哪次 casxi-build 合并写入（按首父提交重建）">
+      <PageSection
+        id="lifecycle"
+        title="生命周期"
+        count={steps.length}
+        description={`登记、状态变化与删除各由哪次 casxi-build 合并写入（按首父提交重建）${atlas.asOf ? `；截至 ${atlas.asOf}` : ''}`}
+      >
         {steps.length > 0 ? (
           <Panel className="px-4 py-4 md:px-5">
-            <Lifecycle steps={steps} />
+            <Lifecycle steps={steps} docPath={f.src?.path} />
           </Panel>
         ) : (
           <Muted>没有读到这一行的历史。</Muted>
@@ -139,7 +147,8 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
 }
 
 function FindingHeader({ f }: { f: Finding }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
+  const now = atlas.asOf ? atlas.latest.getAs(f.id, 'finding') : undefined;
   return (
     <EntityHeader
       entity={f}
@@ -149,6 +158,7 @@ function FindingHeader({ f }: { f: Finding }) {
       badges={
         <>
           <FindingStateBadge finding={f} className="h-6 px-2 text-xs" />
+          <AsOfStamp now={now && (now.state !== f.state || now.present !== f.present) ? <FindingStateBadge finding={now} /> : undefined} />
           <Badge variant="muted" title="状态从哪里读出">
             {STATE_SOURCE_LABEL[f.stateSource] ?? f.stateSource}
           </Badge>
@@ -175,7 +185,7 @@ function FindingHeader({ f }: { f: Finding }) {
         )}
         {f.sourceTask && (
           <Fact label="来源任务">
-            <EntityChip id={f.sourceTask} size="sm" statusIcon />
+            <StateChip id={f.sourceTask} size="sm" statusIcon />
           </Fact>
         )}
       </div>
@@ -189,7 +199,7 @@ function OriginSection({ f }: { f: Finding }) {
       key: 'task', label: '来源任务',
       value: f.sourceTask && (
         <span className="inline-flex flex-wrap items-center gap-1.5">
-          <EntityChip id={f.sourceTask} size="sm" statusIcon />
+          <StateChip id={f.sourceTask} size="sm" statusIcon />
           {f.sourceBatch !== undefined && <Badge size="sm" variant="muted">批 {f.sourceBatch}</Badge>}
         </span>
       ),

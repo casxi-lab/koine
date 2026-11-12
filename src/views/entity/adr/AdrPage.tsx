@@ -17,6 +17,8 @@ import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
 import { ADR_STATUS_LABEL } from '@/lib/labels';
 import { commitUrl, pathUrl } from '@/lib/github';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
 import { DocBody, docHeadings } from '../DocBody';
 import { Lifecycle, type LifeStep } from '../Lifecycle';
 import { MentionsSection } from '../Mentions';
@@ -207,7 +209,7 @@ function LinksSection({ adr }: { adr: Adr }) {
         <ul className="flex flex-col gap-1.5">
           {byTask.map(([t, cs]) => (
             <li key={t} className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <EntityChip id={t} size="sm" statusIcon />
+              <StateChip id={t} size="sm" statusIcon />
               <ArrowRight className="size-3 text-ink-3" aria-hidden />
               {cs.map(c => {
                 const crit = atlas.getAs(c, 'criterion');
@@ -266,7 +268,7 @@ function LinksSection({ adr }: { adr: Adr }) {
             const d = atlas.docByPath.get(a.path);
             return d ? (
               <EntityLink key={i} id={d.id} href={a.anchor ? { anchor: a.anchor } : undefined} className="text-[13px]">
-                {d.title}
+                <RichTitle text={d.title} />
                 {a.anchor ? ` § ${a.anchor}` : ''}
               </EntityLink>
             ) : (
@@ -412,7 +414,7 @@ function HistorySection({ adr }: { adr: Adr }) {
         <Muted>没有读到这份文件的历史。</Muted>
       ) : (
         <Panel className="px-4 py-4">
-          <Lifecycle steps={steps} label="ADR 文件历史" />
+          <Lifecycle steps={steps} label="ADR 文件历史" docPath={adr.path ?? adr.src?.path} docLabel="当时的文件" />
         </Panel>
       )}
     </PageSection>

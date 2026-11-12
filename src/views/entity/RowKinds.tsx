@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn';
 import { phaseOf, workOf } from '@/lib/entity';
 import { KIND_LABEL } from '@/lib/labels';
 import { StatusHistorySection } from '@/views/task/StatusHistory';
+import { RichTitle } from '@/components/RichTitle';
 import { SAMPLE_EVENT_LABEL } from './labels';
 import { MentionsSection } from './Mentions';
 import type { NavSection } from './nav';
@@ -69,7 +70,7 @@ function Siblings({ list, id, label }: { list: Entity[]; id: EntityId; label: (e
         {dir === 'prev' ? '上一条' : '下一条'} · {label(e)}
         {dir === 'next' && <ArrowRight className="size-3" aria-hidden />}
       </span>
-      <span className="w-full truncate text-[13px] text-ink-1">{e.title}</span>
+      <span className="w-full truncate text-[13px] text-ink-1"><RichTitle text={e.title} /></span>
     </Link>
   );
   return (

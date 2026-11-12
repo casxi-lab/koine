@@ -3,14 +3,15 @@
 import { ExternalLink } from 'lucide-react';
 import { Link } from 'react-router';
 import type { EntityId } from '@shared/model';
-import { RepoTag } from './RepoTag';
-import { entityHref, useAtlas } from '@/data';
+import { entityHref } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { shortSha } from '@/lib/format';
 import { pathUrl } from '@/lib/github';
 import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { KindIcon } from '@/components/KindIcon';
+import { RepoTag } from './RepoTag';
 import { recordShortLabel } from './model';
 
 /** A path with break opportunities after each "/" (long paths wrap at segments, not mid-name). */
@@ -34,7 +35,7 @@ export function BreakPath({ path }: { path: string }) {
 
 /** Chip of a history record with a short label ("开工记录", "批 2 记录"). */
 export function RecordChip({ id, className }: { id: EntityId; className?: string }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const label = recordShortLabel(atlas.getAs(id, 'record'));
   if (!label) return <EntityChip id={id} size="sm" showTitle={false} className={className} />;
   return (
@@ -58,7 +59,7 @@ export function RecordChip({ id, className }: { id: EntityId; className?: string
 export function ArtifactLink({
   repo, path, sha, pin, entity, className, showRepo = true,
 }: { repo: string; path: string; sha?: string; pin?: string; entity?: EntityId; className?: string; showRepo?: boolean }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const at = sha ?? pin;
   const url = pathUrl(repo, at, path, atlas.repos);
   const head = atlas.repos.get(repo)?.head;

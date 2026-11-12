@@ -13,6 +13,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { entityHref, isDoc, useAtlas } from '@/data';
 import { displayId, workOf } from '@/lib/entity';
 import { KIND_LABEL } from '@/lib/labels';
+import { RichTitle } from '@/components/RichTitle';
 import { EntityTimeline } from './EntityTimeline';
 
 export function HistorySheet({ id, onClose }: { id?: EntityId; onClose: () => void }) {
@@ -28,7 +29,7 @@ export function HistorySheet({ id, onClose }: { id?: EntityId; onClose: () => vo
         e ? (
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="break-all font-mono text-xs font-normal text-ink-3">{displayId(e.id, e)}</span>
-            <span className="[overflow-wrap:anywhere]">{e.title}</span>
+            <span className="[overflow-wrap:anywhere]"><RichTitle text={e.title} /></span>
           </span>
         ) : (
           '历史'

@@ -8,7 +8,9 @@ import { EntityLink } from '@/components/EntityLink';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Sheet } from '@/components/ui/sheet';
-import { entityHref, useAtlas } from '@/data';
+import { entityHref } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
+import { AsOfNote } from '@/views/asof-ui';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
 import { CHAIN_PREFIX, DetailPanel, useWidePanel } from '@/views/graph/DetailPanel';
@@ -42,7 +44,7 @@ export default function GraphPage() {
 }
 
 function GraphView() {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const [scope, update] = useGraphScope();
   const desktop = useIsDesktop();
   const wide = useWidePanel();
@@ -73,6 +75,17 @@ function GraphView() {
     update({ collapsed: scope.collapsed.includes(ms) ? scope.collapsed.filter(x => x !== ms) : [...scope.collapsed, ms], sel: undefined });
 
   const st = model.stats;
+  // As of a past day: tasks of the versions in scope that were not on a status page yet.
+  const notYet = useMemo(() => {
+    if (!atlas.asOf) return 0;
+    const vs = new Set(st.versions.map(v => v.id));
+    let n = 0;
+    for (const id of atlas.absent) {
+      const t = atlas.latest.getAs(id, 'task');
+      if (t && vs.has(t.version)) n++;
+    }
+    return n;
+  }, [atlas, st.versions]);
   const versionsLabel = st.versions.map(v => v.title).join('、');
   const chains = scope.chain ? model.chains : [];
 
@@ -138,7 +151,9 @@ function GraphView() {
   } else if (!model.nodes.length) {
     body = (
       <EmptyState icon={Network} title="这个范围内没有可显示的节点" className="m-4">
-        {scope.done ? '所选版本中没有任务。' : '所选版本的任务都已完成或取消。'}
+        {atlas.asOf && notYet > 0
+          ? `截至 ${atlas.asOf}，所选版本的任务尚未列入状态页。`
+          : scope.done ? '所选版本中没有任务。' : '所选版本的任务都已完成或取消。'}
         {!scope.done && (
           <div className="mt-3">
             <Button size="sm" onClick={() => update({ done: true })}>显示已完成</Button>
@@ -211,7 +226,7 @@ function GraphView() {
             )}
             {model.focusMissing && (
               <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-[12px] text-ink-2 shadow-pop" role="status">
-                焦点不在当前视图中（可能已完成且被隐藏）。
+                {scope.focus && atlas.absent.has(scope.focus) ? `截至 ${atlas.asOf}，焦点尚未列入状态页。` : '焦点不在当前视图中（可能已完成且被隐藏）。'}
                 {!scope.done && <Button size="sm" variant="secondary" onClick={() => update({ done: true })}>显示已完成</Button>}
               </div>
             )}
@@ -249,6 +264,15 @@ function GraphView() {
           )}
         </div>
         {summary}
+        <AsOfNote testId="graph-asof">
+          <span className="max-md:hidden">
+            节点状态、进度与关键链按当日的状态史，依赖关系取最新数据；活动位无法回溯，不显示。
+            {notYet > 0 && `当日尚未列入的 ${notYet} 个任务不显示。`}
+          </span>
+          <span className="md:hidden">
+            状态与关键链按当日，依赖取最新；不显示活动位{notYet > 0 && `与当日未列入的 ${notYet} 个任务`}。
+          </span>
+        </AsOfNote>
       </header>
       {desktop ? <DesktopToolbar scope={scope} update={update} /> : null}
       <FocusBar scope={scope} update={update} />

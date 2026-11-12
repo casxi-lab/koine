@@ -12,7 +12,8 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Tooltip } from '@/components/ui/tooltip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
+import { StateChip } from '@/views/asof-ui';
 import { RecordChip } from './links';
 import { criteriaSummary, sortedBatches, type CriterionCell, type CriterionRow } from './model';
 import { Clamp, Meter, PageSection } from './ui';
@@ -326,7 +327,7 @@ function CriterionItem({ row: r, emphasise }: { row: CriterionRow; emphasise: bo
   const c = r.c;
   const checked = c.checked;
   const history = [...c.progress].sort((a, b) => (a.batch ?? 0) - (b.batch ?? 0));
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const prereqs = (atlas.edgesFrom.get(c.id) ?? []).filter(e => e.kind === 'criterion-prereq');
   const deliveredBy = (atlas.edgesTo.get(c.id) ?? []).filter(e => e.kind === 'delivers').map(e => e.from);
   return (
@@ -381,7 +382,7 @@ function CriterionItem({ row: r, emphasise }: { row: CriterionRow; emphasise: bo
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
             {prereqs.length > 0 && <span className="text-ink-3">判据级前提</span>}
             {prereqs.map(e => (
-              <EntityChip key={e.to} id={e.to} size="sm" statusIcon />
+              <StateChip key={e.to} id={e.to} size="sm" statusIcon />
             ))}
             {deliveredBy.length > 0 && <span className="text-ink-3">由 ADR 交付</span>}
             {deliveredBy.map(a => (

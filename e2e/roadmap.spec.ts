@@ -1,11 +1,9 @@
 // Roadmap (版本路线图): canvas and list render without console errors at desktop and phone sizes,
 // light and dark; the ranks honour the dependency semantics; hover, selection, edge list,
-// search, toggles and "as of" work. Screenshots: test-results/screens/roadmap-<name>-<project>-<theme>.png.
+// search, toggles and "as of" work. Screenshots: <output folder>/screens/roadmap-<name>-<project>-<theme>.png.
 
-import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const THEMES = ['light', 'dark'] as const;
 
 function watchErrors(page: Page): string[] {
@@ -39,7 +37,7 @@ async function noSidewaysScroll(page: Page) {
 
 async function shot(page: Page, name: string, theme: string, fullPage = false) {
   const project = test.info().project.name;
-  await page.screenshot({ path: `${ROOT}test-results/screens/roadmap-${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
+  await page.screenshot({ path: `${test.info().project.outputDir}/screens/roadmap-${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
 }
 
 const rankOf = async (page: Page, sel: string) => Number(await page.locator(sel).first().getAttribute('data-rank'));
@@ -87,7 +85,8 @@ for (const theme of THEMES) {
     await expect(summary).toBeVisible();
     await expect(summary.getByText('前提（它等）')).toBeVisible();
     await expect(summary.getByTestId('summary-open-version')).toHaveAttribute('href', '/e/krepi%400.1');
-    await expect(summary.getByTestId('summary-open-graph')).toHaveAttribute('href', '/graph?version=krepi%400.1');
+    // krepi@0.1 is the graph's default scope, so its link carries no `v`.
+    await expect(summary.getByTestId('summary-open-graph')).toHaveAttribute('href', '/graph');
     await page.waitForTimeout(400);
     await shot(page, 'panel', theme);
     await noSidewaysScroll(page);

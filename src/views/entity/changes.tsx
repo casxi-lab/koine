@@ -5,7 +5,6 @@
 
 import { useMemo } from 'react';
 import type { ChangeEvent } from '@shared/model';
-import { EntityChip } from '@/components/EntityChip';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { useAtlas, useTimeline } from '@/data';
 import { parseWorkResult } from '@/data/asof';
@@ -14,6 +13,7 @@ import { eventDetail, groupOf, KIND_META, KIND_ORDER, STATUS_KINDS, type FeedEve
 import { Transition } from '@/views/timeline/Transition';
 import { useParamState } from '@/views/task/url-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { StateChip } from '@/views/asof-ui';
 import { Muted, PageSection } from './ui';
 import { VirtualRows } from './VirtualRows';
 
@@ -139,7 +139,7 @@ export function ChangeRow({ e, showProject }: { e: FeedEvent; showProject?: bool
     <div className="flex min-h-11 min-w-0 flex-col gap-1 border-b border-line px-3.5 py-2 last:border-b-0 md:flex-row md:items-center md:gap-3 md:px-4" data-testid="change-row" data-kind={e.kind}>
       <span className="flex min-w-0 flex-1 items-center gap-2">
         {showProject && e.project && <ProjectBadge project={e.project} size="sm" className="shrink-0" />}
-        <EntityChip id={e.entity} size="sm" showTitle={false} statusIcon className="shrink-0" />
+        <StateChip id={e.entity} size="sm" showTitle={false} statusIcon className="shrink-0" />
         <span className="min-w-0 truncate text-[13px] text-ink-1" title={detail}>
           {detail}
         </span>

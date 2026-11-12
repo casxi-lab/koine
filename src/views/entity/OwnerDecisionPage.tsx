@@ -12,10 +12,12 @@ import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { SourceLink } from '@/components/SourceLink';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
-import { useAtlas, useTimeline } from '@/data';
+import { useTimeline } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { dayOf } from '@/lib/format';
 import { workOf } from '@/lib/entity';
+import { AsOfStamp } from '@/views/asof-ui';
 import { registerSteps } from './FindingPage';
 import { STATE_SOURCE_LABEL } from './labels';
 import { Lifecycle } from './Lifecycle';
@@ -68,11 +70,16 @@ function odTitle(od: OwnerDecision, added?: string): string | undefined {
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
 
 export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const added = useAddedQuestion(od);
-  const concluders = useMemo(() => (atlas.edgesTo.get(od.id) ?? []).filter(e => e.kind === 'concludes').map(e => e.from), [atlas, od.id]);
+  // As of a day before the decision, the concluding ADRs are not part of the picture yet.
+  const concluders = useMemo(
+    () => (atlas.asOf && od.state === 'open' ? [] : (atlas.edgesTo.get(od.id) ?? []).filter(e => e.kind === 'concludes').map(e => e.from)),
+    [atlas, od.id, od.state],
+  );
+  const now = atlas.asOf ? atlas.latest.getAs(od.id, 'owner-decision') : undefined;
   const steps = useMemo(() => registerSteps(od, s => OD_STATE_LABEL[s] ?? s, OD_STATE_LABEL[od.state]), [od]);
-  const today = dayOf(atlas.core.generatedAt);
+  const today = atlas.asOf ?? dayOf(atlas.core.generatedAt);
   const addedDay = od.addedIn ? dayOf(od.addedIn.t) : undefined;
   const waited = addedDay ? daysBetween(addedDay, od.decidedDay ?? (od.removedIn ? dayOf(od.removedIn.t) : today)) : undefined;
   const title = odTitle(od, added);
@@ -89,6 +96,7 @@ export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
   return (
     <EntityShell
       sections={sections}
+      asOfNote="状态、决定与生命周期按当日；问题与推荐取最新数据。"
       header={
         <EntityHeader
           entity={od}
@@ -99,6 +107,7 @@ export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
           badges={
             <>
               <OdStateBadge od={od} />
+              <AsOfStamp now={now && now.state !== od.state ? <OdStateBadge od={now} size="sm" /> : undefined} />
               <Badge variant="muted" title="状态从哪里读出">{STATE_SOURCE_LABEL[od.stateSource ?? 'none'] ?? od.stateSource}</Badge>
               {!od.present && <Badge variant="dashed">已不在状态页的表中</Badge>}
               {od.decidedDay && (
@@ -203,7 +212,7 @@ export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
       <PageSection id="lifecycle" title="生命周期" count={steps.length} description="加入待决定表、状态变化与移出各由哪次 casxi-build 合并写入">
         {steps.length > 0 ? (
           <Panel className="px-4 py-4 md:px-5">
-            <Lifecycle steps={steps} />
+            <Lifecycle steps={steps} docPath={od.src?.path} />
           </Panel>
         ) : (
           <Muted>没有读到这一行的历史。</Muted>

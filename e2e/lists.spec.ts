@@ -2,9 +2,9 @@
 // errors and without sideways scroll at desktop (1440×900) and phone (390×844) sizes, light and
 // dark; filters, sort and grouping write the URL and survive a reload; lists are virtualized;
 // charts have tooltips and table views; the ADR network selects and opens ADRs.
-// Screenshots: test-results/screens/lists-<name>-<project>-<theme>.png.
+// Screenshots: <output folder>/screens/lists-<name>-<project>-<theme>.png.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import type { Core } from '../shared/model.ts';
@@ -48,17 +48,10 @@ async function noSidewaysScroll(page: Page) {
   expect(overflow.doc, 'page scrolls sideways').toBeLessThanOrEqual(1);
 }
 
-// Other suites may clear test-results/ while this one runs; ATLAS_E2E_SHOTS_COPY keeps a second copy.
-const SHOTS_COPY = process.env.ATLAS_E2E_SHOTS_COPY;
-
 async function shot(page: Page, name: string, theme: string, fullPage = false) {
   const project = test.info().project.name;
   const file = `lists-${name}-${project}-${theme}.png`;
-  const buf = await page.screenshot({ path: `${ROOT}test-results/screens/${file}`, fullPage, animations: 'disabled' });
-  if (SHOTS_COPY) {
-    mkdirSync(SHOTS_COPY, { recursive: true });
-    writeFileSync(`${SHOTS_COPY}/${file}`, buf);
-  }
+  await page.screenshot({ path: `${test.info().project.outputDir}/screens/${file}`, fullPage, animations: 'disabled' });
 }
 
 const isMobile = () => test.info().project.name === 'mobile';

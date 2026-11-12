@@ -18,11 +18,14 @@ import { StatusIcon } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
-import { entityHref, useAtlas } from '@/data';
+import { entityHref } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
-import { shortSha } from '@/lib/format';
+import { plainTitle, shortSha } from '@/lib/format';
 import { commitUrl } from '@/lib/github';
 import { BacklinksSection } from '@/entities/GenericEntityView';
+import { RichTitle } from '@/components/RichTitle';
+import { AsOfNote } from '@/views/asof-ui';
 import { SourceExcerpt } from './SourceExcerpt';
 import { TaskTable } from './TaskTable';
 import { Muted, PageSection } from './ui';
@@ -38,7 +41,7 @@ const CELL_COLOR: Record<Task['work'], string> = {
 };
 
 export function CheckpointPage({ checkpoint: c }: { checkpoint: Checkpoint }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const tasks = useMemo(() => c.tasks.map(id => atlas.getAs(id, 'task')).filter((t): t is Task => !!t), [atlas, c.tasks]);
   const versionTasks = useMemo(
     () => atlas.ofKind('task').filter(t => t.version === c.version && t.queue !== undefined).sort((a, b) => (a.queue ?? 0) - (b.queue ?? 0)),
@@ -95,7 +98,7 @@ export function CheckpointPage({ checkpoint: c }: { checkpoint: Checkpoint }) {
                 <span className="font-mono">{c.tag}</span>
               </span>
               {c.title !== c.tag && (
-                <span className="max-w-3xl text-[13px] font-normal leading-relaxed tracking-normal text-ink-2 [overflow-wrap:anywhere]">{c.title}</span>
+                <span className="max-w-3xl text-[13px] font-normal leading-relaxed tracking-normal text-ink-2 [overflow-wrap:anywhere]"><RichTitle text={c.title} /></span>
               )}
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -128,6 +131,7 @@ export function CheckpointPage({ checkpoint: c }: { checkpoint: Checkpoint }) {
           <SourceLink src={c.src} variant="button" label="GitHub" className="max-md:h-11 max-md:px-3" />
         </div>
       </header>
+      <AsOfNote>标签、进度与任务按当日；当日尚未列入的任务不在表中，队列位置取最新数据。</AsOfNote>
 
       <PageSection id="info" title="内容与收据">
         <div className="rounded-xl border border-line bg-surface px-4 py-1 md:px-5">
@@ -158,7 +162,7 @@ export function CheckpointPage({ checkpoint: c }: { checkpoint: Checkpoint }) {
               {versionTasks.map(t => {
                 const inCp = mine.has(t.id);
                 return (
-                  <Tooltip key={t.id} content={`#${t.queue} ${t.id}${inCp ? '' : '（其他检查点）'} · ${t.title}`} delay={100}>
+                  <Tooltip key={t.id} content={`#${t.queue} ${t.id}${inCp ? '' : '（其他检查点）'} · ${plainTitle(t.title)}`} delay={100}>
                     <Link
                       to={entityHref(t.id)}
                       tabIndex={-1}

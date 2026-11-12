@@ -12,7 +12,8 @@ import { SourceLink } from '@/components/SourceLink';
 import { buttonVariants } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
-import { entityHref, sectionRange, sliceLines, useAtlas, useDocText } from '@/data';
+import { entityHref, sectionRange, sliceLines, useDocText } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { splitRow, tableHeaderOf } from './model';
 import { Clamp } from './ui';
@@ -30,7 +31,7 @@ export interface SourceExcerptProps {
 }
 
 export function SourceExcerpt({ docId, line, endLine = line, label, defaultMode, className, maxHeight = '30rem' }: SourceExcerptProps) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const doc = atlas.docs.get(docId) ?? atlas.docFor(docId);
   const text = useDocText(doc?.id ?? docId);
   const lines = { start: line, end: endLine };

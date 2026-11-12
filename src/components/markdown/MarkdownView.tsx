@@ -11,7 +11,8 @@
 // - Tables size their columns to the content, scroll sideways in their own box, pin a narrow
 //   first column on wide screens and clamp very long cells (展开本行 / 全部展开); see table.tsx.
 // - `inline` renders a table cell or short snippet without block wrappers, in the surrounding type.
-// - Size, leading and ink utilities in `className` apply (see typeStyle).
+// - Size, leading and ink utilities in `className` win over the `.md` rules (they sit in the
+//   components cascade layer, src/index.css and markdown.css).
 
 import 'katex/dist/katex.min.css';
 import './markdown.css';
@@ -22,7 +23,7 @@ import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import type { Doc } from '@shared/model';
-import { entityHref, stripFrontMatter, useAtlas, type Atlas } from '@/data';
+import { entityHref, statusAt, stripFrontMatter, useAtlas, useUi, type Atlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { pathUrl } from '@/lib/github';
 import { EntityChip } from '../EntityChip';
@@ -160,7 +161,23 @@ function EntityRef(props: Record<string, unknown>) {
   const id = String(props['data-id'] ?? '');
   const label = String(props['data-label'] ?? id);
   const code = props['data-code'] === '1';
-  return <EntityChip id={id} label={code ? undefined : label} showTitle={false} statusIcon size="sm" className={code ? '' : 'font-normal'} />;
+  // Under a past as-of day the state icon is that day's (when the entity has a status history).
+  const atlas = useAtlas();
+  const asOf = useUi(s => s.asOf);
+  const at = asOf ? statusAt(atlas.get(id), asOf) : undefined;
+  const work = at?.exists ? at.work : undefined;
+  return (
+    <EntityChip
+      id={id}
+      label={code ? undefined : label}
+      showTitle={false}
+      statusIcon={!at || !!work}
+      work={work}
+      result={work ? at?.result : undefined}
+      size="sm"
+      className={code ? '' : 'font-normal'}
+    />
+  );
 }
 
 const REF_COMPONENTS = { 'entity-ref': EntityRef } as unknown as Components;
@@ -222,41 +239,19 @@ export const MarkdownView = memo(function MarkdownView({
       {body}
     </Markdown>
   );
-  const style = useMemo(() => typeStyle(className, !!inline), [className, inline]);
   if (inline) {
     return (
-      <span ref={ref as unknown as React.Ref<HTMLSpanElement>} className={cn('md md-inline', className)} style={style}>
+      <span ref={ref as unknown as React.Ref<HTMLSpanElement>} className={cn('md md-inline', className)}>
         {md}
       </span>
     );
   }
   return (
-    <div ref={ref} className={cn('md', className)} style={style}>
+    <div ref={ref} className={cn('md', className)}>
       {md}
     </div>
   );
 });
-
-const LEADING: Record<string, number> = { 'leading-tight': 1.25, 'leading-snug': 1.375, 'leading-normal': 1.5, 'leading-relaxed': 1.625, 'leading-loose': 2 };
-const TEXT_SIZE: Record<string, string> = { 'text-xs': '12px', 'text-sm': '14px', 'text-base': '16px' };
-
-/**
- * The `.md` rules (src/index.css) set size, leading and colour outside any cascade layer, so
- * Tailwind utilities passed in `className` (text-[13px], leading-relaxed, text-ink-2) would lose to
- * them. Those utilities become inline styles here. Inline Markdown (cells, snippets) inherits the
- * surrounding type unless the class says otherwise.
- */
-function typeStyle(className: string | undefined, inline: boolean): React.CSSProperties | undefined {
-  const out: React.CSSProperties = inline ? { fontSize: 'inherit', lineHeight: 'inherit', color: 'inherit' } : {};
-  for (const c of (className ?? '').split(/\s+/)) {
-    const px = /^text-\[(\d+(?:\.\d+)?px)\]$/.exec(c);
-    if (px) out.fontSize = px[1];
-    else if (TEXT_SIZE[c]) out.fontSize = TEXT_SIZE[c];
-    else if (LEADING[c]) out.lineHeight = LEADING[c];
-    else if (/^text-ink-[123]$/.test(c)) out.color = `var(--ink-${c.slice(-1)})`;
-  }
-  return Object.keys(out).length ? out : undefined;
-}
 
 /** Scroll the nearest scrollable ancestor (or the window) so `el` sits in the upper third. */
 function scrollIntoNearest(el: HTMLElement) {

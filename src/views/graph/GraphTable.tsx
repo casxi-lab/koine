@@ -5,13 +5,14 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { Network } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import type { Entity } from '@shared/model';
-import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { StatusBadge, StatusIcon } from '@/components/StatusBadge';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
 import { shortId, type GNode, type GraphModel } from './model';
 
 type Sort = 'plan' | 'queue' | 'chain' | 'up' | 'down';
@@ -27,7 +28,7 @@ interface Row {
 export function GraphTable({
   model, selected, onSelect, onShow,
 }: { model: GraphModel; selected?: string; onSelect: (id?: string) => void; onShow: (id: string) => void }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const desktop = useIsDesktop();
   const [sort, setSort] = useState<Sort>('plan');
   const rows = useMemo(() => {
@@ -117,7 +118,7 @@ export function GraphTable({
                     <span className="flex min-w-0 items-center gap-2" role="cell">
                       <StatusIcon work={e.work} size={13} />
                       <span className="shrink-0 font-mono text-[12px] text-ink-2">{r.node.external ? e.id : shortId(e.id)}</span>
-                      <EntityLink id={e.id} className="min-w-0 truncate text-[13px] no-underline hover:underline">{e.title}</EntityLink>
+                      <EntityLink id={e.id} className="min-w-0 truncate text-[13px] no-underline hover:underline"><RichTitle text={e.title} /></EntityLink>
                     </span>
                     <span role="cell"><StatusBadge work={e.work} size="sm" /></span>
                     <span role="cell" className="tabular text-right font-mono text-[12px] text-ink-2">{queue !== undefined ? `#${queue}` : '—'}</span>
@@ -134,7 +135,7 @@ export function GraphTable({
                       <span className="flex min-w-0 items-center gap-1.5">
                         <StatusIcon work={e.work} size={13} />
                         <span className="shrink-0 font-mono text-[12px] text-ink-2">{shortId(e.id)}</span>
-                        <span className="min-w-0 truncate text-[13px] text-ink-1">{e.title}</span>
+                        <span className="min-w-0 truncate text-[13px] text-ink-1"><RichTitle text={e.title} /></span>
                       </span>
                       <span className="tabular flex flex-wrap items-center gap-x-2 text-[11px] text-ink-3">
                         {queue !== undefined && <span>队列 #{queue}</span>}
@@ -156,7 +157,7 @@ export function GraphTable({
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-t border-line px-4 py-2 text-[11px] text-ink-3">
           <span>另有 <span className="tabular text-ink-1">{external.length}</span> 个范围外任务经跨项目连线相连：</span>
           {external.slice(0, desktop ? 8 : 3).map(id => (
-            <EntityChip key={id} id={id} size="sm" showTitle={false} statusIcon />
+            <StateChip key={id} id={id} size="sm" showTitle={false} statusIcon />
           ))}
           {external.length > (desktop ? 8 : 3) && <span>等</span>}
         </div>

@@ -8,7 +8,6 @@ import { ArrowRight, ChevronRight, FileText, GitFork } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import type { Edge, EdgeKind, EntityId } from '@shared/model';
-import { EntityChip } from '@/components/EntityChip';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { SourceLink } from '@/components/SourceLink';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
@@ -17,6 +16,7 @@ import { cn } from '@/lib/cn';
 import { EDGE_LABEL } from '@/lib/labels';
 import { graphHref } from '@/views/graph/scope';
 import { Clamp, Muted } from '@/views/task/ui';
+import { StateChip } from '@/views/asof-ui';
 
 const ORDER: EdgeKind[] = ['sequence', 'pairs', 'version-prereq', 'locks', 'criterion-prereq', 'handoff', 'takes-over', 'cross-ref', 'depends'];
 
@@ -160,7 +160,7 @@ function RelationItem({ self, row: r }: { self: EntityId; row: RelationRow }) {
       <div className="grid min-w-0 gap-x-3 gap-y-1 px-3.5 py-2 md:grid-cols-[6.5rem_minmax(0,1fr)_auto] md:items-center md:px-4">
         <span className="text-[12px] text-ink-3">{words}</span>
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <EntityChip id={r.other} size="sm" statusIcon />
+          <StateChip id={r.other} size="sm" statusIcon />
           {other?.project && other.kind !== 'project' && other.project !== selfV?.project && <ProjectBadge project={other.project} size="sm" />}
           {e.aggregate && (
             <button
@@ -206,9 +206,9 @@ function RelationItem({ self, row: r }: { self: EntityId; row: RelationRow }) {
           {details.map((d, i) => (
             <li key={i} className="flex min-w-0 flex-col gap-0.5 border-b border-line py-1.5 last:border-b-0 md:flex-row md:items-center md:gap-2">
               <span className="flex min-w-0 flex-wrap items-center gap-1">
-                <EntityChip id={d.from} size="sm" statusIcon showTitle={false} />
+                <StateChip id={d.from} size="sm" statusIcon showTitle={false} />
                 <ArrowRight className="size-3 text-ink-3" aria-label={EDGE_LABEL[d.kind]?.out} />
-                <EntityChip id={d.to} size="sm" statusIcon showTitle={false} />
+                <StateChip id={d.to} size="sm" statusIcon showTitle={false} />
                 {!d.structured && <span className="text-[11px] text-ink-3">文中提及</span>}
               </span>
               {d.label && (

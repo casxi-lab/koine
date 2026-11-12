@@ -21,6 +21,8 @@ import { RECORD_KIND_LABEL } from '@/lib/labels';
 import { ArtifactLink } from '@/views/task/links';
 import { parseFraction, recordShortLabel } from '@/views/task/model';
 import { Meter } from '@/views/task/ui';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
 import { DocBody, docHeadings } from './DocBody';
 import { CONFIDENCE_LABEL, RECORD_FIELD_LABEL, SAMPLE_EVENT_LABEL } from './labels';
 import { MentionsSection } from './Mentions';
@@ -174,7 +176,7 @@ function MetaSection({ r, task }: { r: HistoryRecord; task?: Task }) {
     },
     {
       key: 'task', label: label('task'),
-      value: r.task && <EntityChip id={r.task} size="sm" statusIcon />,
+      value: r.task && <StateChip id={r.task} size="sm" statusIcon />,
     },
     { key: 'tasks', label: label('tasks'), wide: true, value: r.tasks.filter(t => t !== r.task).length > 0 && <ChipRow ids={r.tasks.filter(t => t !== r.task)} /> },
     { key: 'batch', label: label('batch'), value: r.batch !== undefined && `第 ${r.batch} 批` },
@@ -219,7 +221,7 @@ function MetaSection({ r, task }: { r: HistoryRecord; task?: Task }) {
             const f = parseFraction(v);
             return (
               <li key={k} className="flex min-w-0 flex-wrap items-center gap-2">
-                <EntityChip id={critId(k)} size="sm" showTitle={false} label={k} />
+                <EntityChip mono id={critId(k)} size="sm" showTitle={false} label={k} />
                 {f && f.total > 0 ? (
                   <Meter ratio={f.done / f.total} tone={f.done >= f.total ? 'good' : 'active'} label={v} width="w-28" />
                 ) : (
@@ -257,7 +259,7 @@ function MetaSection({ r, task }: { r: HistoryRecord; task?: Task }) {
         <ul className="flex min-w-0 flex-col gap-1.5">
           {denominators.map(([k, d]) => (
             <li key={k} className="flex min-w-0 items-start gap-2">
-              <EntityChip id={critId(k)} size="sm" showTitle={false} label={k} />
+              <EntityChip mono id={critId(k)} size="sm" showTitle={false} label={k} />
               <span className="min-w-0 flex-1 text-ink-2">
                 {d.total !== undefined && <span className="tabular mr-1.5 font-medium text-ink-1">{d.total} 项</span>}
                 {d.text && <MarkdownView text={d.text} inline docPath={r.path} />}
@@ -346,7 +348,7 @@ function TaskContext({ r, task }: { r: HistoryRecord; task: Task }) {
                     <span className={cn('text-[12.5px] max-md:hidden', here ? 'font-semibold text-ink-1' : 'text-ink-2')}>
                       {recordShortLabel(x) ?? RECORD_KIND_LABEL[x.recordKind]}
                     </span>
-                    <span className={cn('min-w-0 truncate text-[13px]', here ? 'font-semibold text-ink-1' : 'text-ink-1')}>{x.title}</span>
+                    <span className={cn('min-w-0 truncate text-[13px]', here ? 'font-semibold text-ink-1' : 'text-ink-1')}><RichTitle text={x.title} /></span>
                   </Link>
                 </li>
               );

@@ -8,7 +8,9 @@ import { ProjectBadge } from '@/components/ProjectBadge';
 import { useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { commitUrl } from '@/lib/github';
-import { shortSha } from '@/lib/format';
+import { plainTitle, shortSha } from '@/lib/format';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
 import { md, timeOfDay } from './dates';
 import { KIND_META, eventDetail, type FeedEvent } from './events';
 import { Transition } from './Transition';
@@ -72,9 +74,9 @@ export const EventRow = memo(function EventRow({
           <span className="truncate">{meta.label}</span>
         </span>
         <span className="flex min-w-0 items-center gap-2">
-          <EntityChip id={e.entity} size="sm" showTitle={false} statusIcon className="shrink-0" />
-          <span className="min-w-0 truncate text-[13px] text-ink-1" title={detail}>
-            {detail}
+          <StateChip id={e.entity} size="sm" showTitle={false} statusIcon className="shrink-0" />
+          <span className="min-w-0 truncate text-[13px] text-ink-1" title={plainTitle(detail)}>
+            <RichTitle text={detail} />
           </span>
         </span>
         <span className="flex shrink-0 items-center justify-end gap-2">
@@ -106,8 +108,8 @@ export const EventRow = memo(function EventRow({
         </span>
       </div>
       <p className="line-clamp-2 min-w-0 text-[13px] leading-[1.6] text-ink-1 [overflow-wrap:anywhere]">
-        <EntityChip id={e.entity} showTitle={false} statusIcon size="sm" className="mr-1.5 align-[1px]" />
-        {detail}
+        <StateChip id={e.entity} showTitle={false} statusIcon size="sm" className="mr-1.5 align-[1px]" />
+        <RichTitle text={detail} />
       </p>
       {(prChip || (TRANSITION_KINDS.has(e.kind) && (e.from || e.to))) && (
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">

@@ -1,12 +1,10 @@
 // /graph — the dependency graph: milestone and task levels, critical chain, details (side panel /
 // bottom sheet), hover, focus, keyboard, scope controls, table view, grouping, and the embeddable
 // NeighborhoodGraph (dev harness /graph?preview=hood). No console errors, no sideways scroll, at
-// 1440×900 and 390×844, light and dark. Screenshots: test-results/screens/graph-<name>-<project>-<theme>.png.
+// 1440×900 and 390×844, light and dark. Screenshots: <output folder>/screens/graph-<name>-<project>-<theme>.png.
 
-import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const THEMES = ['light', 'dark'] as const;
 
 function watchErrors(page: Page): string[] {
@@ -49,9 +47,7 @@ async function noSidewaysScroll(page: Page) {
 async function shot(page: Page, name: string, theme: string) {
   const project = test.info().project.name;
   const file = `graph-${name}-${project}-${theme}.png`;
-  await page.screenshot({ path: `${ROOT}test-results/screens/${file}`, animations: 'disabled' });
-  // Parallel runs of other specs clean test-results/; GRAPH_SHOTS_DIR keeps a copy for review.
-  if (process.env.GRAPH_SHOTS_DIR) await page.screenshot({ path: `${process.env.GRAPH_SHOTS_DIR}/${file}`, animations: 'disabled' });
+  await page.screenshot({ path: `${test.info().project.outputDir}/screens/${file}`, animations: 'disabled' });
 }
 
 const searchParam = (page: Page, key: string) => new URL(page.url()).searchParams.get(key);
@@ -255,5 +251,37 @@ test('collapse a milestone at task level', async ({ page, isMobile }) => {
   await expect(page.locator('[data-testid="graph-milestone"][data-entity="krepi/0.1/F05"]')).toBeVisible();
   await page.getByRole('button', { name: /^展开 F05$/ }).click();
   await expect.poll(() => searchParam(page, 'c')).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('as of a past day: node states and the critical chain of that day', async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page, '/graph?asof=2026-11-08', 'light');
+  await ready(page);
+  await expect(page.getByTestId('graph-asof')).toContainText('2026-11-08');
+  // On 11-08 the chain still started at F02/T04 (17 levels, as the plan says); today it is shorter.
+  await expect(page.getByTestId('graph-chain-chip').first()).toContainText('17');
+  await open(page, '/graph?level=task&asof=2026-11-08&focus=krepi/0.1/F03/T09', 'light');
+  await ready(page);
+  await expect(page.locator('[data-testid="graph-task"][data-entity="krepi/0.1/F03/T09"]')).toHaveAttribute('data-work', 'PLANNED');
+  await noSidewaysScroll(page);
+  await shot(page, 'asof', 'light');
+  expect(errors).toEqual([]);
+});
+
+test('entity pages embed the neighbourhood (collapsed on phones)', async ({ page, isMobile }) => {
+  const errors = watchErrors(page);
+  for (const [path, section] of [['/e/krepi/0.1/F04/T08', '#deps'], ['/e/krepi/0.1/F03', '#deps'], ['/e/kalyx%400.2', '#graph']] as const) {
+    await open(page, path, 'light');
+    const box = page.locator(`main ${section}`);
+    if (isMobile) {
+      await box.getByTestId('neighborhood-expand').click();
+    }
+    await expect(box.getByTestId('neighborhood-graph')).toBeVisible();
+    await ready(page);
+    expect(await box.locator('.react-flow__node').count()).toBeGreaterThan(2);
+    await expect(box.getByTestId('neighborhood-open-graph')).toHaveAttribute('href', /^\/graph\?/);
+    await noSidewaysScroll(page);
+  }
   expect(errors).toEqual([]);
 });

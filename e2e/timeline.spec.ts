@@ -3,7 +3,7 @@
 // charts (tooltip, table view), compare A → B, the PR range, the entity history sheet, and as-of
 // time travel (URL ?asof=, banner, reset, survives navigation). No console errors; no sideways
 // scroll; screenshots at desktop and phone sizes in light and dark:
-// test-results/screens/timeline-<name>-<project>-<theme>.png.
+// <output folder>/screens/timeline-<name>-<project>-<theme>.png.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -48,7 +48,7 @@ async function noSidewaysScroll(page: Page) {
 
 async function shot(page: Page, name: string, theme: string, fullPage = true) {
   const project = test.info().project.name;
-  await page.screenshot({ path: `${ROOT}test-results/screens/timeline-${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
+  await page.screenshot({ path: `${test.info().project.outputDir}/screens/timeline-${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
 }
 
 const search = (page: Page) => new URL(page.url()).searchParams;

@@ -2,16 +2,14 @@
 // (entity references become chips), its tags, and the PR budget as a small meter with a text
 // label ("PR 2/3"). Used by the overview cards and the project and version pages.
 
-import { WORK_STYLE } from '@shared/config';
 import type { Budget, EntityId, Work } from '@shared/model';
-import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
-import { StatusBadge, StatusIcon } from '@/components/StatusBadge';
-import { useAtlas } from '@/data';
-import { workOf } from '@/lib/entity';
+import { RichTitle } from '@/components/RichTitle';
+import { StatusBadge } from '@/components/StatusBadge';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
+import { StateChip } from '@/views/asof-ui';
 import type { SlotTask } from './model';
 
 /** "krepi/0.1/F04/T08" → "F04/T08" (the card already names project and version). */
@@ -58,20 +56,11 @@ export function PrMeter({ budget, used, className }: { budget?: Budget; used?: n
 }
 
 /**
- * A task chip with the work-state icon of the shown point in time. EntityChip's status icon is the
- * task's current state; when an as-of day shows another state, that state's icon stands before a
- * plain chip instead.
+ * A task chip with the work-state icon of the shown point in time (`work`: the state on the as-of
+ * day; without it, the state of the global as-of day or the current one). Short ids stay mono.
  */
 export function AtChip({ id, work, label, className }: { id: EntityId; work?: Work; label?: string; className?: string }) {
-  const atlas = useAtlas();
-  const current = workOf(atlas.get(id));
-  if (!work || work === current) return <EntityChip id={id} label={label} statusIcon size="sm" className={className} />;
-  return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1', className)} title={`当日：${WORK_STYLE[work]?.label ?? work}`}>
-      <StatusIcon work={work} size={11} />
-      <EntityChip id={id} label={label} size="sm" />
-    </span>
-  );
+  return <StateChip id={id} label={label} mono={label !== undefined} work={work} size="sm" className={className} />;
 }
 
 export function SlotRow({ slot, className, showStatus }: { slot: SlotTask; className?: string; showStatus?: boolean }) {
@@ -81,7 +70,7 @@ export function SlotRow({ slot, className, showStatus }: { slot: SlotTask; class
       <div className="flex min-w-0 items-center gap-2 max-md:min-h-9">
         <AtChip id={t.id} work={slot.work} label={shortWorkId(t.id)} className="shrink-0" />
         <EntityLink id={t.id} preview={false} className="min-w-0 flex-1 truncate text-[13px] no-underline hover:underline">
-          {t.title.includes('$') ? <MarkdownView text={t.title} inline linkRefs={false} /> : t.title}
+          <RichTitle text={t.title} />
         </EntityLink>
         {showStatus && <StatusBadge work={slot.work} size="sm" className="max-sm:hidden" />}
         <PrMeter budget={slot.budget} used={slot.used} className="max-sm:hidden" />

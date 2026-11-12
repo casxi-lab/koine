@@ -7,7 +7,6 @@ import { BookOpenText, ChevronRight, ExternalLink, FileText, Folder, FolderOpen,
 import { useCallback, useMemo, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
 import type { DocKind, RecordKind } from '@shared/model';
-import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { PageHeader } from '@/components/Layout';
 import { ProjectBadge } from '@/components/ProjectBadge';
@@ -19,11 +18,14 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { entityHref, useAtlas } from '@/data';
 import { dayOfTime } from '@/data/asof';
 import { cn } from '@/lib/cn';
-import { formatBytes, formatTime } from '@/lib/format';
+import { formatBytes, formatTime, plainTitle } from '@/lib/format';
 import { pathUrl } from '@/lib/github';
 import { DOC_KIND_LABEL, RECORD_KIND_LABEL } from '@/lib/labels';
 import { useIsDesktop } from '@/lib/media';
 import { fmtInt } from '@/views/timeline/dates';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
+import { AsOfNote } from '@/views/asof-ui';
 import { projectOptions, ShortDay } from '../bits';
 import { FilterBar, SearchField, type Facet } from '../filters';
 import { useListParam, useResetParams, useStringParam, useUrlUpdate } from '../url';
@@ -59,6 +61,7 @@ export default function DocsView() {
         }
         className="pb-1"
       />
+      <AsOfNote>文档目录与历史记录按最新数据显示，不随日期回溯。</AsOfNote>
       <SegmentedControl
         aria-label="视图"
         value={tab}
@@ -487,13 +490,13 @@ function useRecordColumns(): Column<RecordRow>[] {
         id: 'title', header: '标题', width: 'minmax(260px,1fr)', min: 260,
         cell: x => (
           <EntityLink id={x.id} className="min-w-0 truncate text-ink-1 no-underline hover:underline">
-            <span data-row-link title={x.r.title}>{x.title}</span>
+            <span data-row-link title={plainTitle(x.r.title)}>{x.title}</span>
           </EntityLink>
         ),
       },
       {
         id: 'task', header: '任务', width: '196px', min: 170,
-        cell: x => (x.r.task ? <EntityChip id={x.r.task} size="sm" statusIcon showTitle={false} /> : <span className="text-ink-3">—</span>),
+        cell: x => (x.r.task ? <StateChip id={x.r.task} size="sm" statusIcon showTitle={false} /> : <span className="text-ink-3">—</span>),
       },
       {
         id: 'batch', header: '批', title: '批次', width: '44px', min: 44, align: 'right',
@@ -533,10 +536,10 @@ function RecordRowPhone({ x, onOpen }: { x: RecordRow; onOpen: () => void }) {
         <RecordKindBadge kind={x.r.recordKind} />
         <ShortDay day={x.day} className="text-xs" />
         {x.r.batch !== undefined && <span className="text-xs text-ink-3">批 {x.r.batch}</span>}
-        {x.r.task && <EntityChip id={x.r.task} size="sm" statusIcon showTitle={false} className="ml-auto min-w-0" />}
+        {x.r.task && <StateChip id={x.r.task} size="sm" statusIcon showTitle={false} className="ml-auto min-w-0" />}
       </div>
       <EntityLink id={x.id} preview={false} className="line-clamp-2 text-[13.5px] leading-snug text-ink-1 no-underline">
-        <span data-row-link>{x.title}</span>
+        <span data-row-link><RichTitle text={x.title} /></span>
       </EntityLink>
     </div>
   );

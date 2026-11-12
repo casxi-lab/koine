@@ -1,11 +1,14 @@
 // Lifecycle of a register row (finding, owner decision) or a file (ADR, record): steps from first
 // appearance through state changes to removal, each with its time, PR and commit, and the time
-// between steps. Horizontal on wide screens (steps evenly spaced; the gap label carries the
-// duration), vertical on phones.
+// between steps, and (with `docPath`) a link to the document as it was at that commit. Horizontal
+// on wide screens (steps evenly spaced; the gap label carries the duration), vertical on phones.
 
+import { ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { EntityId, Time } from '@shared/model';
+import { useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
+import { pathUrl } from '@/lib/github';
 import { CommitLink, Stamp } from './ui';
 
 export interface LifeStep {
@@ -31,7 +34,17 @@ export function gapLabel(a?: Time, b?: Time): string | undefined {
   return `${Math.round(ms / DAY_MS)} 天后`;
 }
 
-export function Lifecycle({ steps, className, label = '生命周期' }: { steps: LifeStep[]; className?: string; label?: string }) {
+export function Lifecycle({
+  steps, className, label = '生命周期', docPath, docLabel = '当时的状态页',
+}: {
+  steps: LifeStep[];
+  className?: string;
+  label?: string;
+  /** casxi-build path of the page the row lives on: each step links it at the step's commit. */
+  docPath?: string;
+  docLabel?: string;
+}) {
+  const atlas = useAtlas();
   if (steps.length === 0) return null;
   return (
     <ol aria-label={label} className={cn('relative grid min-w-0 grid-cols-1 gap-0 md:auto-cols-fr md:grid-flow-col', className)}>
@@ -66,6 +79,18 @@ export function Lifecycle({ steps, className, label = '生命周期' }: { steps:
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                   <Stamp t={s.t} pr={s.pr} />
                   {s.commit && <CommitLink repo={s.repo ?? 'casxi-build'} sha={s.commit} />}
+                  {s.commit && docPath && (s.repo ?? 'casxi-build') === 'casxi-build' && (
+                    <a
+                      href={pathUrl('casxi-build', s.commit, docPath, atlas.repos)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-5 items-center gap-1 rounded px-1 text-[11px] text-ink-3 no-underline hover:bg-wash hover:text-ink-1 max-md:h-8"
+                      title={`${docPath} 在这次提交时的内容`}
+                    >
+                      <ExternalLink className="size-3" aria-hidden />
+                      {docLabel}
+                    </a>
+                  )}
                 </span>
               )}
               {s.note && <div className="text-xs leading-relaxed text-ink-2">{s.note}</div>}

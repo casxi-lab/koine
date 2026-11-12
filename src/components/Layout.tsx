@@ -42,7 +42,8 @@ export function Section({
   return (
     <section id={id} className={cn('min-w-0 scroll-mt-20', className)}>
       {(title || actions) && (
-        <div className="mb-3 flex min-w-0 items-end justify-between gap-3">
+        // Phones: the actions drop below the title instead of squeezing it.
+        <div className="mb-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
           <div className="min-w-0">
             {title && (
               <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink-1">
@@ -50,9 +51,9 @@ export function Section({
                 {count !== undefined && <span className="tabular text-xs font-normal text-ink-3">{count}</span>}
               </h2>
             )}
-            {description && <p className="mt-0.5 text-[13px] text-ink-2">{description}</p>}
+            {description && <div className="mt-0.5 text-[13px] text-ink-2">{description}</div>}
           </div>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
         </div>
       )}
       {children}

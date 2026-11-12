@@ -17,9 +17,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAtlas, useTimeline, type Atlas } from '@/data';
 import { atOrBefore, dayOfTime, parseWorkResult, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
-import { shortSha } from '@/lib/format';
+import { plainTitle, shortSha } from '@/lib/format';
 import { commitUrl, pathUrl } from '@/lib/github';
 import { FINDING_STATE_LABEL } from '@/lib/labels';
+import { StateChip } from '@/views/asof-ui';
 import { md, relDay, timeOfDay } from './dates';
 import { KIND_META, type FeedKind } from './events';
 import { WorkBadge } from './Transition';
@@ -154,7 +155,7 @@ function buildItems(atlas: Atlas, e: Entity, events: ChangeEvent[], related: boo
     for (const id of e.prs) {
       const pr = atlas.getAs(id, 'pr') as PullRequest | undefined;
       if (!pr?.mergedAt || pr.repo === 'casxi-build') continue;
-      add({ key: `pr:${pr.id}`, t: pr.mergedAt, commit: pr.mergeCommit, repo: pr.repo, pr: pr.id, kind: 'component-pr', title: `合并 ${pr.id}：${pr.title}` });
+      add({ key: `pr:${pr.id}`, t: pr.mergedAt, commit: pr.mergeCommit, repo: pr.repo, pr: pr.id, kind: 'component-pr', title: `合并 ${pr.id}：${plainTitle(pr.title)}` });
     }
   }
   return items.sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
@@ -280,7 +281,7 @@ function TimelineItem({ item: it, entity: e, future }: { item: Item; entity: Ent
           {future && <span className="text-[11px] text-ink-3">晚于截至日</span>}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {about && <EntityChip id={about} size="sm" statusIcon showTitle={it.kind !== 'record-added'} />}
+          {about && <StateChip id={about} size="sm" statusIcon showTitle={it.kind !== 'record-added'} />}
           <Pair it={it} />
           {it.pr && atlas.get(it.pr) && <EntityChip id={it.pr} size="sm" showTitle={false} />}
           {it.commit && (

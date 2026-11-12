@@ -3,7 +3,7 @@
 // render without console errors or sideways scroll (desktop 1440×900, phone 390×844, light and
 // dark), show the facts the owner asked for, keep view state in the URL, and keep wide document
 // tables inside their own scroll box.
-// Screenshots: test-results/screens/entity-<name>[-<section>]-<project>-<theme>.png — the top of
+// Screenshots: <output folder>/screens/entity-<name>[-<section>]-<project>-<theme>.png — the top of
 // the page (viewport) and, for long pages, each listed section scrolled to the top.
 
 import { readFileSync } from 'node:fs';
@@ -96,10 +96,8 @@ async function noSidewaysScroll(page: Page) {
   expect(overflow.doc, 'page scrolls sideways').toBeLessThanOrEqual(1);
 }
 
-// ENTITY_SCREENS_DIR redirects the screenshots (Playwright empties test-results/ at the start of
-// every run, so parallel runs in one tree can delete each other's files).
-const SCREENS = process.env.ENTITY_SCREENS_DIR ?? `${ROOT}test-results/screens`;
-const screenPath = (name: string, theme: string) => `${SCREENS}/entity-${name}-${test.info().project.name}-${theme}.png`;
+// Screenshots go to <output folder>/screens (ATLAS_E2E_OUT, see playwright.config.ts).
+const screenPath = (name: string, theme: string) => `${test.info().project.outputDir}/screens/entity-${name}-${test.info().project.name}-${theme}.png`;
 
 async function shot(page: Page, name: string, theme: string) {
   await page.screenshot({ path: screenPath(name, theme), animations: 'disabled' });
@@ -217,4 +215,25 @@ test('PR page lists its files and the changes it made', async ({ page }) => {
   await settle(page);
   await expect(page.locator('[id="files"]')).toContainText('0036-kyma-into-kyto-and-hil.md');
   await expect(page.locator('[id="events"] [data-entity="ADR-0036"]').first()).toBeVisible();
+});
+
+test('finding and owner-decision pages as of a past day', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', m => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+  });
+  page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+  // CD-01 was registered on 11-06 and absorbed on 11-08: on 11-07 it was still open.
+  await page.goto('/e/CD-01?theme=light&asof=2026-11-07');
+  await expect(page.locator('main h1').first()).toBeVisible();
+  const stamp = page.getByTestId('asof-stamp');
+  await expect(stamp).toContainText('2026-11-07');
+  await expect(stamp).toContainText('现在');
+  await expect(page.locator('main #lifecycle')).toContainText('仍在状态页');
+  await expect(page.locator('main #lifecycle')).not.toContainText('改为');
+  // Before it was registered, the page says so.
+  await page.goto('/e/CD-01?theme=light&asof=2026-11-05');
+  await expect(page.getByTestId('asof-absent')).toContainText('尚未登记');
+  await noSidewaysScroll(page);
+  expect(errors).toEqual([]);
 });

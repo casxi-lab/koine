@@ -15,9 +15,11 @@ import { ProjectBadge } from '@/components/ProjectBadge';
 import { StatusIcon } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { KindIcon } from '@/components/KindIcon';
-import { useAtlas } from '@/data';
+import { type Atlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { projectColor } from '@/lib/tokens';
+import { RichTitle } from '@/components/RichTitle';
 import { shortId, type GNode } from './model';
 import { useGraphDisplay, useNodeEmphasis } from './store';
 
@@ -72,14 +74,14 @@ export function ChainPill({ pos }: { pos: number[] }) {
   );
 }
 
-function criteriaDone(atlas: ReturnType<typeof useAtlas>, t: Task) {
+function criteriaDone(atlas: Atlas, t: Task) {
   let done = 0;
   for (const c of t.criteria) if (atlas.getAs(c, 'criterion')?.checked) done++;
   return done;
 }
 
 export const TaskNode = memo(function TaskNode({ id, data }: NodeProps<TaskFlowNode>) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const d = useGraphDisplay();
   const emphasis = useNodeEmphasis(id);
   const g = data.g;
@@ -116,7 +118,7 @@ export const TaskNode = memo(function TaskNode({ id, data }: NodeProps<TaskFlowN
               <Pill className="bg-wash-strong text-ink-2" title={`推进队列第 ${t.queue} 位`}>#{t.queue}</Pill>
             )}
           </div>
-          <div className={cn('truncate text-[12px] leading-tight', finished ? 'text-ink-2' : 'text-ink-1')}>{t.title}</div>
+          <div className={cn('truncate text-[12px] leading-tight', finished ? 'text-ink-2' : 'text-ink-1')}><RichTitle text={t.title} /></div>
         </div>
         <div className="g-far absolute inset-0 hidden items-center gap-2 pl-4 pr-2">
           <StatusIcon work={t.work} size={26} />
@@ -152,12 +154,12 @@ export const TaskNode = memo(function TaskNode({ id, data }: NodeProps<TaskFlowN
   );
 });
 
-function milestoneActive(atlas: ReturnType<typeof useAtlas>, m: Milestone) {
+function milestoneActive(atlas: Atlas, m: Milestone) {
   return m.tasks.filter(id => atlas.getAs(id, 'task')?.active).length;
 }
 
 export const MilestoneNode = memo(function MilestoneNode({ id, data }: NodeProps<MilestoneFlowNode>) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const d = useGraphDisplay();
   const emphasis = useNodeEmphasis(id);
   const g = data.g;
@@ -192,7 +194,7 @@ export const MilestoneNode = memo(function MilestoneNode({ id, data }: NodeProps
             <span className="flex-1" />
             {d.chain && g.chain && <ChainPill pos={g.chain.length > 2 ? [g.chain[0], g.chain[g.chain.length - 1]] : g.chain} />}
           </div>
-          <div className={cn('line-clamp-2 text-[12px] leading-snug', finished ? 'text-ink-2' : 'text-ink-1')}>{m.title}</div>
+          <div className={cn('line-clamp-2 text-[12px] leading-snug', finished ? 'text-ink-2' : 'text-ink-1')}><RichTitle text={m.title} /></div>
           <div className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-ink-3">
             <span className="tabular">{m.counts?.total ?? m.tasks.length} 任务</span>
             {blocked > 0 && <span className="tabular">· {blocked} 阻塞</span>}
@@ -260,7 +262,7 @@ function GroupFrame({ className, children, header, testId }: { className?: strin
 }
 
 function MilestoneGroup({ g, narrow }: { g: GNode; narrow?: boolean }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const d = useGraphDisplay();
   const emphasis = useNodeEmphasis(g.id);
   const m = atlas.getAs(g.entity, 'milestone');
@@ -281,7 +283,7 @@ function MilestoneGroup({ g, narrow }: { g: GNode; narrow?: boolean }) {
           <span className="g-label flex min-w-0 items-center gap-1.5">
             <StatusIcon work={m.work} size={12} />
             <span className="shrink-0 font-mono text-[12px] font-semibold text-ink-1">{shortId(m.id)}</span>
-            <span className="truncate text-[12.5px] font-medium text-ink-1">{m.title}</span>
+            <span className="truncate text-[12.5px] font-medium text-ink-1"><RichTitle text={m.title} /></span>
           </span>
           <span className="flex-1" />
           {narrow ? (
@@ -312,7 +314,7 @@ function MilestoneGroup({ g, narrow }: { g: GNode; narrow?: boolean }) {
 }
 
 function VersionGroup({ g }: { g: GNode }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const v = atlas.getAs(g.entity, 'version');
   return (
     <GroupFrame
@@ -346,7 +348,7 @@ function StreamGroup({ g }: { g: GNode }) {
 }
 
 function CheckpointGroup({ g }: { g: GNode }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const cp = atlas.getAs(g.entity, 'checkpoint');
   return (
     <GroupFrame
@@ -373,7 +375,7 @@ export type StubFlowNode = Node<GraphNodeData, 'stub'>;
 
 /** Stand-in for out-of-scope tasks or milestones of one version: the other project's stripe and label. */
 export const StubNode = memo(function StubNode({ id, data }: NodeProps<StubFlowNode>) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const d = useGraphDisplay();
   const emphasis = useNodeEmphasis(id);
   const g = data.g;

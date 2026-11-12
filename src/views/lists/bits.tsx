@@ -9,7 +9,6 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { PROJECT } from '@shared/config';
 import type { Day, EntityId, FindingState, SourceRef } from '@shared/model';
-import { EntityChip } from '@/components/EntityChip';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -19,6 +18,7 @@ import { relativeDay } from '@/lib/format';
 import { sourceUrl } from '@/lib/github';
 import { FINDING_STATE_LABEL } from '@/lib/labels';
 import { projectColor } from '@/lib/tokens';
+import { StateChip } from '@/views/asof-ui';
 import type { FacetOption } from './filters';
 
 // ------------------------------------------------------------------------------------------------
@@ -265,7 +265,7 @@ export function ChipList({
   return (
     <span className={cn('flex min-w-0 items-center gap-1', wrap ? 'flex-wrap' : 'overflow-hidden', className)}>
       {shown.map(id => (
-        <EntityChip key={id} id={id} size={size} statusIcon={statusIcon} showTitle={showTitle} className={wrap ? 'min-w-0' : 'shrink-0'} />
+        <StateChip key={id} id={id} size={size} statusIcon={statusIcon} showTitle={showTitle} className={wrap ? 'min-w-0' : 'shrink-0'} />
       ))}
       {rest.length > 0 && <MoreChips ids={rest} statusIcon={statusIcon} />}
     </span>
@@ -287,7 +287,7 @@ function MoreChips({ ids, statusIcon }: { ids: EntityId[]; statusIcon?: boolean 
       <PopoverContent align="start" className="w-auto max-w-80 p-2">
         <div className="flex max-h-72 flex-col items-start gap-1 overflow-y-auto">
           {ids.map(id => (
-            <EntityChip key={id} id={id} size="sm" statusIcon={statusIcon} />
+            <StateChip key={id} id={id} size="sm" statusIcon={statusIcon} />
           ))}
         </div>
       </PopoverContent>

@@ -13,8 +13,10 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { Badge } from '@/components/ui/badge';
 import { useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
-import { formatBytes, formatTime } from '@/lib/format';
+import { formatBytes, formatTime, plainTitle } from '@/lib/format';
 import { DOC_KIND_LABEL, FINDING_STATE_LABEL, KIND_LABEL, KIND_ORDER } from '@/lib/labels';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
 import { DocBody, docHeadings } from './DocBody';
 import { indexes } from './indexes';
 import { PROPOSAL_FAMILY_LABEL } from './labels';
@@ -114,9 +116,9 @@ function DocHeader({ doc, versions }: { doc: Doc; versions: Version[] }) {
       {versions.length > 0 && (
         <div className="flex min-w-0 flex-wrap gap-2">
           {versions.map(v => (
-            <Panel key={v.id} className="flex min-w-0 items-center gap-3 px-3 py-2">
-              <span className="text-xs text-ink-3">{v.plan === doc.id ? '阶段计划' : '状态页'}</span>
-              <EntityChip id={v.id} size="sm" />
+            <Panel key={v.id} className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
+              <span className="shrink-0 whitespace-nowrap text-xs text-ink-3">{v.plan === doc.id ? '阶段计划' : '状态页'}</span>
+              <EntityChip id={v.id} size="sm" className="shrink-0" />
               <PhaseBadge phase={v.phase} size="sm" />
               {v.counts && <ProgressBar counts={v.counts} size="sm" className="w-32" />}
             </Panel>
@@ -195,7 +197,7 @@ function DefinesSection({ doc, entities }: { doc: Doc; entities: Entity[] }) {
 function DefBadges({ e }: { e: Entity }) {
   if (e.kind === 'finding') return <Badge size="sm" variant={e.present ? 'outline' : 'dashed'}>{FINDING_STATE_LABEL[e.state]}</Badge>;
   if (e.kind === 'owner-decision') return <Badge size="sm" variant={e.state === 'open' ? 'outline' : 'muted'}>{e.state === 'open' ? '待决定' : '已决定'}</Badge>;
-  if (e.kind === 'criterion') return <EntityChip id={e.task} size="sm" showTitle={false} statusIcon />;
+  if (e.kind === 'criterion') return <StateChip id={e.task} size="sm" showTitle={false} statusIcon />;
   if (e.kind === 'task') return <span className="font-mono text-[11px] text-ink-3">{e.budget.size ?? ''}</span>;
   if (e.kind === 'version') return <PhaseBadge phase={e.phase} size="sm" />;
   return null;
@@ -221,7 +223,7 @@ function ChangesSection({ prs }: { prs: PullRequest[] }) {
             <div className="flex min-h-11 min-w-0 items-center gap-3 px-3.5 py-2 md:px-4">
               <span className="tabular w-[8.5rem] shrink-0 text-xs text-ink-3 max-sm:w-[5.5rem]">{p.mergedAt ? formatTime(p.mergedAt) : '—'}</span>
               <EntityChip id={p.id} size="sm" showTitle={false} />
-              <span className="min-w-0 flex-1 truncate text-[13px] text-ink-1" title={p.title}>{p.title}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] text-ink-1" title={plainTitle(p.title)}><RichTitle text={p.title} /></span>
             </div>
           )}
         />

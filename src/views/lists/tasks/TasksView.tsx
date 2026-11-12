@@ -22,6 +22,9 @@ import { entityHref, useAtlas } from '@/data';
 import { useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
+import { plainTitle } from '@/lib/format';
 import { Count, CriteriaMeter, projectOptions, ShortDay } from '../bits';
 import { ChoiceMenu, FilterBar, SearchField, type Choice, type Facet, type Flag } from '../filters';
 import { cycleSort, useFlagParam, useListParam, useResetParams, useSortParam, useStringParam, type SortState } from '../url';
@@ -307,8 +310,8 @@ function GroupHeader({ group, id }: { group: TaskGroup; id: string }) {
   if (group === 'milestone' && e?.kind === 'milestone') {
     return (
       <>
-        <EntityChip id={id} size="sm" showTitle={false} statusIcon />
-        <span className="min-w-0 truncate font-normal text-ink-1">{e.title}</span>
+        <StateChip id={id} size="sm" showTitle={false} statusIcon />
+        <span className="min-w-0 truncate font-normal text-ink-1"><RichTitle text={e.title} /></span>
       </>
     );
   }
@@ -327,8 +330,8 @@ function useTaskColumns(): Column<TaskRow>[] {
         id: 'title', header: '标题', width: 'minmax(160px,1fr)', min: 160, sortKey: 'title',
         cell: r => (
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className={cn('min-w-0 truncate', r.work === 'CANCELLED' ? 'text-ink-3 line-through decoration-line-strong' : 'text-ink-1')} title={r.t.title}>
-              {r.t.title}
+            <span className={cn('min-w-0 truncate', r.work === 'CANCELLED' ? 'text-ink-3 line-through decoration-line-strong' : 'text-ink-1')} title={plainTitle(r.t.title)}>
+              <RichTitle text={r.t.title} />
             </span>
             {r.differs && <span className="shrink-0 rounded bg-wash px-1 text-[10px] text-ink-2" title="此时的状态与当前不同">变</span>}
           </span>
@@ -490,7 +493,7 @@ function TaskCard({ row: r, onOpen }: { row: TaskRow; onOpen: () => void }) {
           {t.active && <ActivePill task={t} label />}
         </span>
       </div>
-      <div className={cn('line-clamp-2 text-[14px] font-medium leading-snug', r.work === 'CANCELLED' ? 'text-ink-3 line-through' : 'text-ink-1')}>{t.title}</div>
+      <div className={cn('line-clamp-2 text-[14px] font-medium leading-snug', r.work === 'CANCELLED' ? 'text-ink-3 line-through' : 'text-ink-1')}><RichTitle text={t.title} /></div>
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <ProjectBadge project={t.project} size="sm" />
         <StatusBadge work={r.work} size="sm" />

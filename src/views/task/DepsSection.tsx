@@ -6,16 +6,19 @@ import { ArrowDown, GitFork } from 'lucide-react';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { EntityId, Task, Work } from '@shared/model';
-import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { StatusIcon } from '@/components/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { workOf } from '@/lib/entity';
 import { EDGE_LABEL } from '@/lib/labels';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
+import { graphHref } from '@/views/graph/scope';
+import { NeighborhoodEmbed } from '@/views/graph/NeighborhoodEmbed';
 import { depGroups, groupByLabel, shortWorkId, type EdgeRow } from './model';
 import { HIT, Meter, Muted, PageSection } from './ui';
 
@@ -32,7 +35,7 @@ const FRAME: Record<Work, string> = {
 };
 
 export function DepsSection({ task }: { task: Task }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const g = useMemo(() => depGroups(atlas, task), [atlas, task]);
   const upDone = g.upstream.filter(id => workOf(atlas.get(id)) === 'COMPLETE').length;
   const typed: { key: string; title: string; rows: EdgeRow[] }[] = [
@@ -60,7 +63,7 @@ export function DepsSection({ task }: { task: Task }) {
         </span>
       }
       actions={
-        <Link to={`/graph?focus=${encodeURIComponent(task.id)}`} className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11')}>
+        <Link to={graphHref({ versions: [task.version], level: 'task', focus: task.id, sel: task.id })} className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11')}>
           <GitFork />
           在依赖图中查看
         </Link>
@@ -81,6 +84,12 @@ export function DepsSection({ task }: { task: Task }) {
             ))}
           </div>
         )}
+        {total > 0 && (
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="text-xs text-ink-3">上下游各两级（含判据级前提与跨项目任务）</div>
+            <NeighborhoodEmbed id={task.id} depth={2} height={380} />
+          </div>
+        )}
       </div>
     </PageSection>
   );
@@ -90,7 +99,7 @@ export function DepsSection({ task }: { task: Task }) {
 // Bow-tie
 
 function DepNode({ id, relativeTo, center, onHover, active }: { id: EntityId; relativeTo: EntityId; center?: boolean; onHover?: (on: boolean) => void; active?: boolean }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const e = atlas.get(id);
   const work = workOf(e);
   const cross = e?.project && relativeTo.split('/')[0] !== e.project;
@@ -106,6 +115,8 @@ function DepNode({ id, relativeTo, center, onHover, active }: { id: EntityId; re
     >
       <span
         className="flex min-w-0 flex-1 items-center gap-2"
+        data-dep={id}
+        data-work={work}
         style={{ height: NODE_H - 2 }}
         onPointerEnter={() => onHover?.(true)}
         onPointerLeave={() => onHover?.(false)}
@@ -114,7 +125,7 @@ function DepNode({ id, relativeTo, center, onHover, active }: { id: EntityId; re
       >
         {work && <StatusIcon work={work} size={12} />}
         <span className="shrink-0 font-mono text-[11.5px]">{shortWorkId(id, relativeTo)}</span>
-        {e && <span className={cn('min-w-0 truncate', center ? 'font-medium text-ink-1' : 'text-ink-2')}>{e.title}</span>}
+        {e && <span className={cn('min-w-0 truncate', center ? 'font-medium text-ink-1' : 'text-ink-2')}><RichTitle text={e.title} /></span>}
         {cross && e?.project && <ProjectBadge project={e.project} size="sm" className="ml-auto shrink-0" />}
       </span>
     </EntityLink>
@@ -262,7 +273,7 @@ function TypedGroup({ title, rows, project, relativeTo }: { title: string; rows:
               {gr.rows.map(r => (
                 <span key={`${r.other}-${r.via ?? ''}`} className="inline-flex items-center gap-1">
                   {r.via && <span className="font-mono text-[11px] text-ink-3">{r.via} →</span>}
-                  <EntityChip id={r.other} size="sm" statusIcon showTitle={gr.rows.length === 1} label={gr.rows.length > 1 ? shortWorkId(r.other, relativeTo) : undefined} />
+                  <StateChip mono id={r.other} size="sm" statusIcon showTitle={gr.rows.length === 1} label={gr.rows.length > 1 ? shortWorkId(r.other, relativeTo) : undefined} />
                 </span>
               ))}
               {gr.rows.some(r => r.other.split('/')[0] !== project) && <CrossTag rows={gr.rows} project={project} />}

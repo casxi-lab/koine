@@ -233,8 +233,6 @@ function TimelineView({ timeline }: { timeline: Timeline }) {
         </AnimatePresence>
       </Tabs>
       <HistorySheet id={params.focus} onClose={() => params.update({ focus: undefined })} />
-      {/* Room for the floating as-of banner so it never covers the end of the page. */}
-      {asOf && <div aria-hidden className="h-12" />}
     </>
   );
 }

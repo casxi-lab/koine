@@ -15,6 +15,8 @@ import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
 import { RepoTag } from '@/views/task/RepoTag';
 import { Clamp } from '@/views/task/ui';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
 import { TimelineLink } from './events';
 import { findingState, projectOrder, relativeTime } from './model';
 import { CountUp } from './motion';
@@ -59,7 +61,7 @@ export function OwnerDecisionsPanel({ items, className }: { items: OwnerDecision
               <div className="flex min-w-0 items-start gap-2">
                 <EntityChip id={o.id} showTitle={false} size="sm" className="shrink-0" />
                 <EntityLink id={o.id} preview={false} className="line-clamp-2 min-w-0 flex-1 text-[13px] font-medium no-underline hover:underline">
-                  {o.title}
+                  <RichTitle text={o.title} />
                 </EntityLink>
                 <ProjectBadge project={o.project} size="sm" className="shrink-0" />
               </div>
@@ -82,7 +84,7 @@ export function OwnerDecisionsPanel({ items, className }: { items: OwnerDecision
                     <span className="inline-flex min-w-0 flex-wrap items-center gap-1">
                       涉及
                       {o.tasks.slice(0, 3).map(t => (
-                        <EntityChip key={t} id={t} size="sm" statusIcon showTitle={false} />
+                        <StateChip key={t} id={t} size="sm" statusIcon showTitle={false} />
                       ))}
                       {o.tasks.length > 3 && <span>等 {o.tasks.length} 项</span>}
                     </span>
@@ -188,13 +190,13 @@ export function PrPanel({ prs, className, title = '最近合并的 PR', descript
             <li key={p.id} className="flex min-w-0 flex-col gap-1 px-4 py-2 max-md:py-2.5" data-pr={p.id}>
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <RepoTag repo={p.repo} />
-                <EntityChip id={p.id} label={`#${p.number}`} showTitle={false} size="sm" className="shrink-0" />
+                <EntityChip mono id={p.id} label={`#${p.number}`} showTitle={false} size="sm" className="shrink-0" />
                 <EntityLink
                   id={p.id}
                   preview={false}
                   className="min-w-0 flex-1 truncate text-[13px] no-underline hover:underline max-sm:order-last max-sm:line-clamp-2 max-sm:basis-full max-sm:whitespace-normal"
                 >
-                  {p.title}
+                  <RichTitle text={p.title} />
                 </EntityLink>
                 {p.mergedAt && (
                   <time dateTime={p.mergedAt} title={formatTime(p.mergedAt)} className="tabular ml-auto shrink-0 text-[11px] text-ink-3">
@@ -206,7 +208,7 @@ export function PrPanel({ prs, className, title = '最近合并的 PR', descript
                 <div className="flex min-w-0 flex-wrap items-center gap-1 pl-0.5 text-[11px] text-ink-3">
                   <ArrowRight className="size-3" aria-hidden />
                   {p.tasks.slice(0, 3).map(t => (
-                    <EntityChip key={t} id={t} size="sm" statusIcon showTitle={false} />
+                    <StateChip key={t} id={t} size="sm" statusIcon showTitle={false} />
                   ))}
                   {p.tasks.length > 3 && <span>等 {p.tasks.length} 项</span>}
                 </div>

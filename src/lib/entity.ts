@@ -23,6 +23,14 @@ export function displayId(id: EntityId, e?: Entity): string {
   return id;
 }
 
+/** CJK ideographs, kana, full-width forms and CJK punctuation (text set in the UI font). */
+const CJK = /[\u2E80-\u9FFF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]/;
+
+/** True when a display id reads as an identifier (no CJK text): it is set in the mono face. */
+export function looksLikeId(text: string): boolean {
+  return !CJK.test(text);
+}
+
 /** True when the chip should not repeat the title (the id already says it, or it is a path). */
 export function idIsTitle(id: EntityId, e?: Entity): boolean {
   if (!e) return false;

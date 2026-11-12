@@ -31,6 +31,9 @@ import { graphHref } from '@/views/graph/scope';
 import { SourceExcerpt } from '@/views/task/SourceExcerpt';
 import { Muted, PageSection } from '@/views/task/ui';
 import { useParamState } from '@/views/task/url-state';
+import { RichTitle } from '@/components/RichTitle';
+import { timelineHref } from '@/views/timeline/params';
+import { AsOfNote } from '@/views/asof-ui';
 import { EventLine, TimelineLink } from './events';
 import { KpiRow, type Kpi } from './Kpis';
 import { MilestoneGrid, useMilestoneStates } from './MilestoneCard';
@@ -123,7 +126,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
     { key: 'adrs', label: '相关 ADR', icon: Scale, value: adrs.length, to: '/adrs', note: adrs[0] ? `最新 ${adrs[0].id}` : '没有' },
     { key: 'findings', label: '未处置的发现', icon: Lightbulb, value: openFindings, to: `/findings?p=${p.id}&s=open,awaiting-owner`, note: `共登记 ${findings.length}` },
     { key: 'ods', label: '待负责人决定', icon: MessageCircleQuestionMark, value: openOds.length, to: '/decisions', note: `已决定 ${decidedOds.length}` },
-    { key: 'week', label: '7 天内变化', icon: CalendarClock, value: week, to: `/timeline?p=7d&proj=${p.id}`, note: events[0] ? `最近 ${events[0].day}` : '没有记录' },
+    { key: 'week', label: '7 天内变化', icon: CalendarClock, value: week, to: timelineHref({ preset: '7d', projects: [p.id] }), note: events[0] ? `最近 ${events[0].day}` : '没有记录' },
   ];
 
   const sections = [
@@ -239,7 +242,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
             依赖图
           </Link>
         )}
-        <Link to={`/timeline?p=30d&proj=${PROJECT[p.id] && ['krepi', 'kosmo', 'kalyx', 'kyto'].includes(p.id) ? p.id : 'other'}`} className={actionBtn}>
+        <Link to={timelineHref({ preset: '30d', projects: [p.id] })} className={actionBtn}>
           <CalendarClock />
           时间线
         </Link>
@@ -252,6 +255,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
         <SourceLink src={p.src} variant="button" label="GitHub" className={cn('max-md:h-11 max-md:px-3', p.src?.line && 'max-md:hidden')} />
       </div>
       <KpiRow items={kpis} />
+      <AsOfNote>版本进度、活动与登记按当日；版本列表与关系取最新数据。</AsOfNote>
     </header>
   );
 
@@ -328,7 +332,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
         title="最近变化"
         count={events.length}
         description={`7 天内 ${week} 项`}
-        actions={<TimelineLink to={`/timeline?p=30d&proj=${['krepi', 'kosmo', 'kalyx', 'kyto'].includes(p.id) ? p.id : 'other'}`}>时间线</TimelineLink>}
+        actions={<TimelineLink to={timelineHref({ preset: '30d', projects: [p.id] })}>时间线</TimelineLink>}
       >
         {tl.status === 'loading' ? (
           <Skeleton className="h-40 rounded-xl" />
@@ -382,7 +386,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
                   {openOds.sort((a, b) => projectOrder(a.project) - projectOrder(b.project) || a.number.localeCompare(b.number, 'en', { numeric: true })).map(o => (
                     <li key={o.id} className="flex min-w-0 items-center gap-2 px-4 py-2 max-md:py-2.5">
                       <EntityChip id={o.id} size="sm" showTitle={false} className="shrink-0" />
-                      <EntityLink id={o.id} className="min-w-0 truncate text-[13px] no-underline hover:underline">{o.title}</EntityLink>
+                      <EntityLink id={o.id} className="min-w-0 truncate text-[13px] no-underline hover:underline"><RichTitle text={o.title} /></EntityLink>
                     </li>
                   ))}
                 </ul>
@@ -418,7 +422,7 @@ function AdrRows({ adrs, project: p }: { adrs: Adr[]; project: string }) {
           <li key={a.id} className="flex min-w-0 flex-col gap-1 border-b border-line px-3.5 py-2.5 last:border-b-0 md:flex-row md:items-center md:gap-3 md:px-4">
             <span className="flex min-w-0 items-center gap-2 md:contents">
               <EntityChip id={a.id} size="sm" showTitle={false} className="shrink-0" />
-              <EntityLink id={a.id} className="min-w-0 flex-1 truncate text-[13px] no-underline hover:underline">{a.title}</EntityLink>
+              <EntityLink id={a.id} className="min-w-0 flex-1 truncate text-[13px] no-underline hover:underline"><RichTitle text={a.title} /></EntityLink>
             </span>
             <span className="flex shrink-0 items-center gap-2 text-[11px] text-ink-3">
               <Badge size="sm" variant={a.status === 'accepted' ? 'outline' : 'dashed'}>{ADR_STATUS_LABEL[a.status]}</Badge>

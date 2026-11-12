@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { entityIdFromSplat, useAtlas, useUi } from '@/data';
 import { KIND_LABEL } from '@/lib/labels';
 import { PageSkeleton } from '@/shell/DataGate';
+import { plainTitle } from '@/lib/format';
 import { ENTITY_VIEWS } from './views';
 
 export default function EntityPage() {
@@ -27,7 +28,7 @@ export default function EntityPage() {
 
   useEffect(() => {
     const prev = document.title;
-    document.title = entity ? `${entity.title} · casξ atlas` : 'casξ atlas';
+    document.title = entity ? `${plainTitle(entity.title)} · casξ atlas` : 'casξ atlas';
     return () => {
       document.title = prev;
     };

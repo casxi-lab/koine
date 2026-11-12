@@ -8,7 +8,7 @@ import type { Day, PullRequest } from '@shared/model';
 import type { Atlas } from '@/data';
 import { dayOfTime, isDay } from '@/data/asof';
 import { addDays, clampDay, maxDay, minDay, weekStart } from './dates';
-import { GROUPS, KIND_ORDER, isMetric, type FeedEvent, type FeedKind, type MetricKey, type ProjectGroup } from './events';
+import { GROUPS, KIND_ORDER, groupOf, isMetric, type FeedEvent, type FeedKind, type MetricKey, type ProjectGroup } from './events';
 
 export type PresetKey = 'today' | '7d' | '30d' | 'week' | 'all';
 export const PRESETS: { key: PresetKey; label: string; short: string }[] = [
@@ -80,6 +80,43 @@ function resolvePrRange(prs: PullRequest[], a: number, b: number): Period['prs']
 }
 
 const list = (v: string | null) => (v ? v.split(',').map(s => s.trim()).filter(Boolean) : []);
+
+/** Anchor id of a version's instantiation (for `since`). */
+export const instantiationAnchor = (version: string) => `inst:${version}`;
+
+export interface TimelineLink {
+  /** Period preset (default 最近 7 天). With `since`, the fallback when the anchor is unknown. */
+  preset?: PresetKey;
+  /** Anchor id: a tag or checkpoint id, or instantiationAnchor(version). */
+  since?: string;
+  from?: Day;
+  to?: Day;
+  /** Projects to show; any project outside the four active ones selects 其他. */
+  projects?: string[];
+  tab?: Tab;
+  metric?: MetricKey;
+  /** Entity whose history opens in the side panel. */
+  focus?: string;
+  burnupTable?: boolean;
+}
+
+/** In-site link to the timeline, written with the parameters useTimelineParams reads. */
+export function timelineHref(o: TimelineLink = {}): string {
+  const p = new URLSearchParams();
+  if (o.since) p.set('since', o.since);
+  if (o.from) p.set('from', o.from);
+  if (o.to) p.set('to', o.to);
+  // Written even when it is the default, so a link says the period it means.
+  if (o.preset) p.set('p', o.preset);
+  const groups = [...new Set((o.projects ?? []).map(groupOf))];
+  if (groups.length) p.set('proj', GROUPS.filter(g => groups.includes(g)).join(','));
+  if (o.tab && o.tab !== 'feed') p.set('tab', o.tab);
+  if (o.metric) p.set('m', o.metric);
+  if (o.burnupTable) p.set('bv', 'table');
+  if (o.focus) p.set('focus', o.focus);
+  const q = p.toString();
+  return q ? `/timeline?${q}` : '/timeline';
+}
 
 export interface TimelineParams {
   period: Period;

@@ -25,6 +25,8 @@ import { FIELD_LABEL, KIND_LABEL, RECORD_KIND_LABEL } from '@/lib/labels';
 import { useIsDesktop } from '@/lib/media';
 import { RECORD_FIELD_LABEL } from '@/views/entity/labels';
 import { fmtInt } from '@/views/timeline/dates';
+import { RichTitle } from '@/components/RichTitle';
+import { AsOfNote } from '@/views/asof-ui';
 import { byProject, ChipList, projectOptions, ShortDay, SourceLinks, StatTile } from '../bits';
 import { ChartCard, DataTable, LegendKey } from '../charts/ChartCard';
 import { FilterBar, SearchField, type Facet } from '../filters';
@@ -75,6 +77,7 @@ export default function QualityView() {
         }
         className="pb-1"
       />
+      <AsOfNote>诊断与置信度来自最新一次提取，不随日期回溯。</AsOfNote>
       <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4" role="tablist" aria-label="数据质量分区">
         <StatTile
           label="提取诊断"
@@ -498,7 +501,7 @@ function RecordsSection({ records }: { records: HistoryRecord[] }) {
                 <ShortDay day={r.day} className="ml-auto text-xs" />
               </div>
               <EntityLink id={r.id} preview={false} className="line-clamp-2 text-[13.5px] leading-snug text-ink-1 no-underline">
-                <span data-row-link>{r.title}</span>
+                <span data-row-link><RichTitle text={r.title} /></span>
               </EntityLink>
               <WeakFields r={r} wrap />
             </div>

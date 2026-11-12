@@ -14,7 +14,7 @@ import { EntityLink } from '@/components/EntityLink';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { SourceLink } from '@/components/SourceLink';
 import { EmptyState } from '@/components/ui/empty-state';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { RECORD_KIND_LABEL } from '@/lib/labels';
 import { batchLabel } from './CriteriaSection';
@@ -126,7 +126,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function TimelineItem({
   anchor, taskId, node: n, index, last, selected, onSelect,
 }: { anchor: string; taskId: string; node: TimelineNode; index: number; last: boolean; selected: boolean; onSelect?: () => void }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const rec = n.record;
   const b = n.batch;
   const checked = [...(b?.checked ?? rec?.checked ?? [])].sort(byCriterionKey);

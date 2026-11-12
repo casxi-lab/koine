@@ -18,12 +18,13 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { entityHref, useAtlas } from '@/data';
 import { dayOfTime, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
-import { dayOf, formatTime } from '@/lib/format';
+import { dayOf, formatTime, plainTitle } from '@/lib/format';
 import { useIsDesktop } from '@/lib/media';
 import { RepoTag, repoProject } from '@/views/task/RepoTag';
 import { ActivityHistogram } from '@/views/timeline/ActivityHistogram';
 import { dayRange, fmtInt, mdw, rangeLabel } from '@/views/timeline/dates';
 import { GROUP_COLOR, GROUP_HINT, GROUP_LABEL, groupOf, STACK, type ProjectGroup } from '@/views/timeline/events';
+import { RichTitle } from '@/components/RichTitle';
 import { ChipList, projectOptions, ShortDay } from '../bits';
 import { ChartCard, DataTable, LegendKey } from '../charts/ChartCard';
 import { DateRangeChips, DateRangeMenu, inRange, rangeText, type DayRange } from '../DateRange';
@@ -359,8 +360,8 @@ function usePrColumns(): Column<Row>[] {
       {
         id: 'title', header: '标题', width: 'minmax(220px,1fr)', min: 220,
         cell: x => (
-          <span className="min-w-0 truncate text-ink-1" title={x.pr.title}>
-            {x.pr.title}
+          <span className="min-w-0 truncate text-ink-1" title={plainTitle(x.pr.title)}>
+            <RichTitle text={x.pr.title} />
           </span>
         ),
       },
@@ -404,7 +405,7 @@ function PrCard({ row: x, onOpen }: { row: Row; onOpen: () => void }) {
           <GithubLink pr={pr} className="-mr-2" />
         </span>
       </div>
-      <div className="line-clamp-2 text-[14px] font-medium leading-snug text-ink-1">{pr.title}</div>
+      <div className="line-clamp-2 text-[14px] font-medium leading-snug text-ink-1"><RichTitle text={pr.title} /></div>
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <RepoTag repo={pr.repo} />
         {pr.project && pr.project !== repoProject(pr.repo) && <ProjectBadge project={pr.project} size="sm" />}

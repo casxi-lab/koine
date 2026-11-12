@@ -5,26 +5,37 @@ import { ChevronRight, FileText } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Entity, EntityId, EntityKind, ProjectId } from '@shared/model';
-import { EntityChip } from '@/components/EntityChip';
 import { KindIcon } from '@/components/KindIcon';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { SourceLink } from '@/components/SourceLink';
-import { MarkdownView } from '@/components/markdown/MarkdownView';
+import { RichTitle } from '@/components/RichTitle';
 import { buttonVariants } from '@/components/ui/button';
 import { entityHref, useAtlas, type Atlas, type HrefOptions } from '@/data';
 import { cn } from '@/lib/cn';
 import { KIND_LABEL } from '@/lib/labels';
+import { AsOfNote, StateChip } from '@/views/asof-ui';
 import { SectionRail, SectionStrip, useJump, useScrollSpy, type NavSection } from './nav';
 
+/** What most entity pages show under a past as-of day: documents and git facts do not change. */
+const LATEST_NOTE = '这一页按最新数据显示（文档、合并与登记行不随日期回溯）；其中任务与里程碑的状态图标按当日。';
+
 export function EntityShell({
-  header, sections, aside, children,
-}: { header: ReactNode; sections: NavSection[]; aside?: ReactNode; children: ReactNode }) {
+  header, sections, aside, children, asOfNote = LATEST_NOTE,
+}: {
+  header: ReactNode;
+  sections: NavSection[];
+  aside?: ReactNode;
+  children: ReactNode;
+  /** What the page shows under a past as-of day (a small note under the header). */
+  asOfNote?: ReactNode;
+}) {
   const ids = useMemo(() => sections.flatMap(s => [s.id, ...(s.children ?? []).map(c => c.id)]), [sections]);
   const active = useScrollSpy(ids);
   const jump = useJump();
   return (
     <div className="flex min-w-0 flex-col gap-5">
       {header}
+      <AsOfNote>{asOfNote}</AsOfNote>
       {sections.length > 1 && <SectionStrip sections={sections} active={active} onJump={jump} className="lg:hidden" />}
       <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_13.5rem] xl:gap-12">
         <div className="flex min-w-0 flex-col gap-12">{children}</div>
@@ -91,7 +102,7 @@ export function EntityHeader({
         {links.map(id => (
           <span key={id} className="inline-flex min-w-0 items-center gap-1.5">
             <ChevronRight className="size-3 text-ink-3" aria-hidden />
-            <EntityChip id={id} size="sm" statusIcon />
+            <StateChip id={id} size="sm" statusIcon />
           </span>
         ))}
       </div>
@@ -123,17 +134,6 @@ export function EntityHeader({
       {children}
     </header>
   );
-}
-
-/**
- * A title as written: inline math and code render (finding titles quote formulas); a title cut in
- * the middle of a formula (odd number of "$") is shown without the dollar signs.
- */
-export function RichTitle({ text }: { text: string }) {
-  const dollars = text.match(/(?<!\\)\$/g)?.length ?? 0;
-  const t = dollars % 2 === 0 ? text : text.replace(/\$/g, '');
-  if (!/[$`]/.test(t)) return <>{t}</>;
-  return <MarkdownView text={t} inline linkRefs={false} className="md-title" />;
 }
 
 /** Header button that jumps to a section of the same page (the document, usually). */

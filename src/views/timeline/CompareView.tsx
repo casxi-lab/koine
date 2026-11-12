@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { useAtlas } from '@/data';
 import { atOrBefore, countsAt, statusAt, type StatusAt } from '@/data/asof';
 import { cn } from '@/lib/cn';
+import { StateChip } from '@/views/asof-ui';
 import { addDays, mdw } from './dates';
 import { ChipButton } from './PeriodBar';
 import { WorkBadge } from './Transition';
@@ -226,7 +227,7 @@ function CompareRow({ row: r, desktop, atlasHasPr }: { row: Row; desktop: boolea
     return (
       <div className="grid min-h-11 min-w-0 grid-cols-[minmax(0,1fr)_7.5rem_0.75rem_7.5rem_6.5rem_8.5rem] items-center gap-x-3 px-4 py-1.5" data-testid="compare-row">
         <span className="flex min-w-0">
-          <EntityChip id={r.task.id} size="sm" statusIcon />
+          <StateChip id={r.task.id} size="sm" statusIcon />
         </span>
         <span className="flex min-w-0">
           <StateCell s={r.a} />
@@ -257,7 +258,7 @@ function CompareRow({ row: r, desktop, atlasHasPr }: { row: Row; desktop: boolea
         {r.between.length > 1 && <span className="text-ink-3">{r.between.length} 次变化</span>}
       </div>
       <span className="flex min-w-0">
-        <EntityChip id={r.task.id} statusIcon />
+        <StateChip id={r.task.id} statusIcon />
       </span>
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <span className="text-[11px] font-semibold text-ink-3">A</span>

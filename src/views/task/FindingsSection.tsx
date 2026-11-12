@@ -9,6 +9,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { EmptyState } from '@/components/ui/empty-state';
 import { dayOf } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { StateChip } from '@/views/asof-ui';
 import { RecordChip } from './links';
 import { OPEN_FINDING, shortWorkId, type FindingRelation, type FindingRow } from './model';
 import { Clamp, FindingStateBadge, PageSection } from './ui';
@@ -121,14 +122,14 @@ function FindingLine({ row: r, taskId }: { row: FindingRow; taskId: string }) {
         )}
         {f.sourceTask && f.sourceTask !== taskId && (
           <span className="inline-flex items-center gap-1">
-            来源 <EntityChip id={f.sourceTask} size="sm" showTitle={false} statusIcon label={shortWorkId(f.sourceTask, taskId)} />
+            来源 <StateChip mono id={f.sourceTask} size="sm" showTitle={false} statusIcon label={shortWorkId(f.sourceTask, taskId)} />
           </span>
         )}
         {otherOwners.length > 0 && (
           <span className="inline-flex flex-wrap items-center gap-1">
             {r.relations.includes('owned') ? '同归' : '归属'}
             {otherOwners.slice(0, 4).map(t => (
-              <EntityChip key={t} id={t} size="sm" showTitle={false} statusIcon label={shortWorkId(t, taskId)} />
+              <StateChip mono key={t} id={t} size="sm" showTitle={false} statusIcon label={shortWorkId(t, taskId)} />
             ))}
             {otherOwners.length > 4 && <span>等 {otherOwners.length} 个</span>}
           </span>

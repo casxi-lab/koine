@@ -14,6 +14,9 @@ import { ProjectStripe } from '@/components/ProjectBadge';
 import { Card } from '@/components/ui/card';
 import { entityHref } from '@/data';
 import { cn } from '@/lib/cn';
+import { RichTitle } from '@/components/RichTitle';
+import { graphHref } from '@/views/graph/scope';
+import { timelineHref } from '@/views/timeline/params';
 import { LastChange } from './events';
 import type { ProjectSummary } from './model';
 import { CountUp } from './motion';
@@ -79,7 +82,7 @@ export function ProjectCard({ summary: s, asOf }: { summary: ProjectSummary; asO
           <div className="mt-0.5 truncate text-[12px] text-ink-3">{p.role}</div>
           {v && (
             <div className="mt-2.5 flex min-w-0 items-center gap-2">
-              <EntityChip id={v.id} showTitle={false} />
+              <EntityChip id={v.id} showTitle={false} className="shrink-0" />
               <span className="min-w-0 truncate text-[13px] text-ink-2">{v.summary ?? v.theme}</span>
             </div>
           )}
@@ -120,9 +123,9 @@ export function ProjectCard({ summary: s, asOf }: { summary: ProjectSummary; asO
           {s.next ? (
             <div className="mt-1.5 flex min-w-0 flex-col gap-1.5">
               <div className="flex min-w-0 items-center gap-1.5">
-                <EntityChip id={s.next.checkpoint.id} label={s.next.checkpoint.tag} size="sm" />
+                <EntityChip id={s.next.checkpoint.id} label={s.next.checkpoint.tag} mono size="sm" />
               </div>
-              <div className="line-clamp-2 text-[12px] leading-snug text-ink-2">{s.next.checkpoint.title}</div>
+              <div className="line-clamp-2 text-[12px] leading-snug text-ink-2"><RichTitle text={s.next.checkpoint.title} /></div>
               <ProgressBar counts={s.next.counts} size="sm" />
             </div>
           ) : s.checkpoints.length > 0 ? (
@@ -144,7 +147,7 @@ export function ProjectCard({ summary: s, asOf }: { summary: ProjectSummary; asO
             <div className="mt-1.5 flex min-w-0 flex-col gap-1">
               <LastChange event={s.lastEvent} />
               <Link
-                to={`/timeline?p=7d&proj=${p.id}`}
+                to={timelineHref({ preset: '7d', projects: [p.id] })}
                 className="w-fit text-[11px] text-ink-3 underline decoration-line-strong underline-offset-2 hover:text-ink-1"
               >
                 7 天内 {s.recent} 项变化
@@ -159,8 +162,8 @@ export function ProjectCard({ summary: s, asOf }: { summary: ProjectSummary; asO
       <div className="flex flex-wrap items-center gap-0.5 border-t border-line px-3 py-1.5">
         {s.plan && <FooterLink to={entityHref(s.plan.id)} icon={FileText}>阶段计划</FooterLink>}
         {s.status && <FooterLink to={entityHref(s.status.id, { anchor: nextStepAnchor })} icon={ListChecks}>状态页</FooterLink>}
-        {v && <FooterLink to={`/graph?v=${encodeURIComponent(v.id)}`} icon={Network}>依赖图</FooterLink>}
-        <FooterLink to={`/timeline?p=7d&proj=${p.id}`} icon={CalendarClock}>时间线</FooterLink>
+        {v && <FooterLink to={graphHref({ versions: [v.id] })} icon={Network}>依赖图</FooterLink>}
+        <FooterLink to={timelineHref({ preset: '7d', projects: [p.id] })} icon={CalendarClock}>时间线</FooterLink>
       </div>
     </Card>
   );

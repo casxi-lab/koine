@@ -11,6 +11,7 @@ import type { ChangeEvent, Day, PullRequest, Result, Timeline, Work } from '@sha
 import type { Atlas } from '@/data';
 import { dayOfTime, parseWorkResult } from '@/data/asof';
 import { EVENT_KIND_LABEL } from '@/lib/labels';
+import { plainTitle } from '@/lib/format';
 
 export type FeedKind = ChangeEvent['kind'] | 'build-pr';
 
@@ -131,7 +132,7 @@ export function buildFeed(timeline: Timeline, atlas: Atlas): FeedEvent[] {
       project: pr.project,
       kind: 'build-pr',
       entity: pr.id,
-      title: `${pr.id}：${pr.title}`,
+      title: `${pr.id}：${plainTitle(pr.title)}`,
       ms: Date.parse(pr.mergedAt),
       group: groupOf(pr.project),
       hay: `${pr.id} ${pr.title} ${pr.branch ?? ''} ${pr.tasks.join(' ')} ${pr.project ?? ''}`.toLowerCase(),

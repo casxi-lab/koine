@@ -28,6 +28,10 @@ import { graphHref } from '@/views/graph/scope';
 import { SourceExcerpt } from '@/views/task/SourceExcerpt';
 import { Clamp, FindingStateBadge, Muted, PageSection } from '@/views/task/ui';
 import { useParamState } from '@/views/task/url-state';
+import { AsOfNote, StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
+import { instantiationAnchor, timelineHref } from '@/views/timeline/params';
+import { NeighborhoodEmbed } from '@/views/graph/NeighborhoodEmbed';
 import { BurnupSpark, BurnupTable } from './BurnupSpark';
 import { ViewToggle, type ChartView } from './chart';
 import { EventLine, TimelineLink } from './events';
@@ -98,7 +102,7 @@ export function VersionPage({ version: v }: { version: Version }) {
     ...(v.relationsCell ? [{ key: 'rel', label: '配对与外部前提', value: <MarkdownView text={v.relationsCell} inline docPath={v.src?.path} /> }] : []),
     ...(v.stages.length ? [{
       key: 'stages', label: '承载的阶段',
-      value: <span className="flex flex-wrap gap-1">{v.stages.map(s => <EntityChip key={s} id={s} size="sm" statusIcon />)}</span>,
+      value: <span className="flex flex-wrap gap-1">{v.stages.map(s => <StateChip key={s} id={s} size="sm" statusIcon />)}</span>,
     }] : []),
     ...(v.planCell ? [{ key: 'plan', label: '计划与状态', value: <MarkdownView text={v.planCell} inline docPath={v.src?.path} /> }] : []),
   ];
@@ -118,7 +122,7 @@ export function VersionPage({ version: v }: { version: Version }) {
       { key: 'slots', label: asOf ? '当日进行中' : '活动位', icon: Workflow, value: tasks.slots.length, to: `/tasks?v=${encodeURIComponent(v.id)}&active=1`, note: tasks.blocked.length ? `另有阻塞 ${tasks.blocked.length}` : '没有阻塞' },
       v.scopeItems.length
         ? { key: 'scope', label: '目标全集条目', icon: Target, value: v.scopeItems.length, note: '分到本版的' }
-        : { key: 'week', label: '7 天内变化', icon: CalendarClock, value: week, to: `/timeline?p=7d&proj=${v.project}`, note: `共 ${events.length} 项` },
+        : { key: 'week', label: '7 天内变化', icon: CalendarClock, value: week, to: timelineHref({ preset: '7d', projects: [v.project] }), note: `共 ${events.length} 项` },
       { key: 'findings', label: '未处置的发现', icon: Lightbulb, value: open.length, to: `/findings?p=${v.project}&s=open,awaiting-owner`, note: `本版登记 ${findings.length}` },
     ]
     : [
@@ -139,6 +143,7 @@ export function VersionPage({ version: v }: { version: Version }) {
     ...(series?.length ? [{ id: 'burnup', label: '燃起' }] : []),
     ...(cps.length ? [{ id: 'checkpoints', label: '检查点', count: cps.length }] : []),
     ...(milestones.length ? [{ id: 'milestones', label: '里程碑', count: milestones.length }] : []),
+    ...(v.instantiated && milestones.length ? [{ id: 'graph', label: '依赖图' }] : []),
     ...(v.instantiated ? [{ id: 'slots', label: '活动位', count: tasks.slots.length + tasks.blocked.length }] : []),
     ...(v.scopeItems.length ? [{ id: 'scope', label: '目标全集', count: v.scopeItems.length }] : []),
     { id: 'relations', label: '关系', count: relations.reduce((n, g) => n + g.rows.length, 0) },
@@ -168,7 +173,7 @@ export function VersionPage({ version: v }: { version: Version }) {
             {v.floating && <span className="inline-flex h-6 items-center rounded-md border border-dashed border-line-strong px-2 text-xs text-ink-2">次序浮动</span>}
             {!v.instantiated && <span className="inline-flex h-6 items-center rounded-md border border-dashed border-line-strong px-2 text-xs text-ink-2">未实例化</span>}
             {v.tag && atlas.get(v.tag) && <EntityChip id={v.tag} />}
-            {v.stages.map(s => <EntityChip key={s} id={s} statusIcon />)}
+            {v.stages.map(s => <StateChip key={s} id={s} statusIcon />)}
           </div>
         </div>
         {state.counts && state.counts.total > 0 && <ProgressRing counts={state.counts} size={72} stroke={6} className="shrink-0" />}
@@ -198,7 +203,7 @@ export function VersionPage({ version: v }: { version: Version }) {
             依赖图
           </Link>
         )}
-        <Link to={`/timeline?p=all&proj=${v.project}${v.instantiated ? '&tab=burnup' : ''}`} className={actionBtn}>
+        <Link to={timelineHref({ since: v.instantiated ? instantiationAnchor(v.id) : undefined, preset: 'all', projects: [v.project], tab: v.instantiated ? 'burnup' : undefined })} className={actionBtn}>
           <CalendarClock />
           时间线
         </Link>
@@ -211,6 +216,7 @@ export function VersionPage({ version: v }: { version: Version }) {
         <SourceLink src={v.src} variant="button" label="GitHub" className={cn('max-md:h-11 max-md:px-3', v.src?.line && 'max-md:hidden')} />
       </div>
       <KpiRow items={kpis} className={v.instantiated ? undefined : 'sm:grid-cols-2 xl:grid-cols-4'} />
+      <AsOfNote>进度、里程碑、检查点与发现按当日；活动位改为当日进行中的任务；版本结构与关系取最新数据。</AsOfNote>
     </header>
   );
 
@@ -266,13 +272,24 @@ export function VersionPage({ version: v }: { version: Version }) {
                 aria-label="主线"
                 value={stream}
                 onChange={setStream}
-                className="max-w-full overflow-x-auto max-md:[&>button]:h-11 max-md:[&>button]:min-w-11"
+                className="max-w-full overflow-x-auto"
                 options={[{ value: 'all', label: '全部' }, ...streams.map(s => ({ value: s, label: s, title: STREAM_LABEL[s] ?? s }))]}
               />
             ) : undefined
           }
         >
           <MilestoneGrid states={shownMs} />
+        </PageSection>
+      )}
+
+      {v.instantiated && milestones.length > 0 && (
+        <PageSection
+          id="graph"
+          title="依赖图"
+          description={`里程碑之间由任务验收依赖汇总的依赖，粗细表示条数；${asOf ? `节点状态截至 ${asOf}；` : ''}单击节点打开里程碑`}
+          actions={<TimelineLink to={graphHref({ versions: [v.id] })}>完整依赖图</TimelineLink>}
+        >
+          <NeighborhoodEmbed id={v.id} height={420} label="显示里程碑依赖图" />
         </PageSection>
       )}
 
@@ -324,7 +341,7 @@ export function VersionPage({ version: v }: { version: Version }) {
         </PageSection>
       )}
 
-      <PageSection id="events" title="最近变化" count={events.length} description={`版本、它的里程碑、任务与检查点的变化，以及关联的 casxi-build PR；7 天内 ${week} 项`} actions={<TimelineLink to={`/timeline?p=all&proj=${v.project}`}>时间线</TimelineLink>}>
+      <PageSection id="events" title="最近变化" count={events.length} description={`版本、它的里程碑、任务与检查点的变化，以及关联的 casxi-build PR；7 天内 ${week} 项`} actions={<TimelineLink to={timelineHref({ since: v.instantiated ? instantiationAnchor(v.id) : undefined, preset: 'all', projects: [v.project] })}>时间线</TimelineLink>}>
         {tl.status === 'loading' ? (
           <Skeleton className="h-40 rounded-xl" />
         ) : events.length === 0 ? (
@@ -371,7 +388,7 @@ function CheckpointRow({ state: s, next }: { state: CheckpointState; next: boole
       data-checkpoint={c.id}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <EntityChip id={c.id} label={c.tag} showTitle={false} />
+        <EntityChip mono id={c.id} label={c.tag} showTitle={false} />
         {s.tagged ? (
           <span className="inline-flex h-5 items-center gap-1 rounded-md border border-good/40 px-1.5 text-[11px] font-medium text-ink-1">
             已打标签{c.tagged?.day && <span className="tabular font-normal text-ink-3">{c.tagged.day}</span>}
@@ -387,7 +404,7 @@ function CheckpointRow({ state: s, next }: { state: CheckpointState; next: boole
           </span>
         )}
       </div>
-      <EntityLink id={c.id} className="text-[13px] leading-snug no-underline hover:underline">{c.title}</EntityLink>
+      <EntityLink id={c.id} className="text-[13px] leading-snug no-underline hover:underline"><RichTitle text={c.title} /></EntityLink>
       {c.content && (
         <div className="text-[12px] leading-relaxed text-ink-3">
           门：<MarkdownView text={c.content} inline docPath={c.src?.path} />
@@ -416,7 +433,7 @@ function FindingRows({ items, more, project }: { items: Finding[]; more: number;
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <EntityChip id={f.id} size="sm" showTitle={false} />
               <FindingStateBadge finding={f} />
-              {f.sourceTask && <EntityChip id={f.sourceTask} size="sm" statusIcon showTitle={false} />}
+              {f.sourceTask && <StateChip id={f.sourceTask} size="sm" statusIcon showTitle={false} />}
               {f.day && <span className="tabular ml-auto text-[11px] text-ink-3">{f.day}</span>}
             </div>
             <Clamp lines={2} contentClassName="text-[12.5px] leading-relaxed text-ink-2">

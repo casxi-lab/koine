@@ -4,7 +4,8 @@
 
 import { useMemo } from 'react';
 import type { Doc, Task } from '@shared/model';
-import { useAtlas, useDocText } from '@/data';
+import { useDocText } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { findIdRow, findNextItem, findQueueRow } from './model';
 
 export interface RowRef {
@@ -21,7 +22,7 @@ export interface TaskSources {
 }
 
 export function useTaskSources(task: Task): TaskSources {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const version = atlas.getAs(task.version, 'version');
   const planDoc = atlas.docFor(task.id);
   const statusDoc = version?.statusPage ? atlas.docs.get(version.statusPage) : undefined;

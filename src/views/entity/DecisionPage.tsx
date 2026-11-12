@@ -15,6 +15,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { entityHref, useAtlas, useBacklinks } from '@/data';
 import { cn } from '@/lib/cn';
+import { RichTitle } from '@/components/RichTitle';
 import { adrNumber, AdrStatusBadge } from './adr/AdrPage';
 import { DecisionTag } from './adr/Decisions';
 import { decisionsOf, relationsOfDecision } from './adr/model';
@@ -159,7 +160,7 @@ function ContextSection({ d, adr, all, prev, next }: { d: Decision; adr?: Adr; a
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <EntityLink id={adr.id} className="min-w-0 text-[14px] font-medium no-underline hover:underline">
               <span className="font-mono">{adrNumber(adr)}</span>
-              <span className="ml-2">{adr.title}</span>
+              <span className="ml-2"><RichTitle text={adr.title} /></span>
             </EntityLink>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -200,7 +201,7 @@ function ContextSection({ d, adr, all, prev, next }: { d: Decision; adr?: Adr; a
                       <span className={cn('inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border px-1.5 font-mono text-[11px]', here ? 'border-ink-1 font-semibold text-ink-1' : 'border-line text-ink-2')}>
                         {x.key}
                       </span>
-                      <span className={cn('min-w-0 flex-1 truncate text-[13px]', here ? 'font-semibold text-ink-1' : 'text-ink-1')}>{x.title}</span>
+                      <span className={cn('min-w-0 flex-1 truncate text-[13px]', here ? 'font-semibold text-ink-1' : 'text-ink-1')}><RichTitle text={x.title} /></span>
                       {x.tag && <span className="max-sm:hidden"><DecisionTag tag={x.tag} /></span>}
                     </Link>
                   </li>
@@ -232,7 +233,7 @@ function StepLink({ d, dir }: { d: Decision; dir: 'prev' | 'next' }) {
         {dir === 'prev' ? '上一条' : '下一条'} · 决策 {d.key}
         {dir === 'next' && <ArrowRight className="size-3" aria-hidden />}
       </span>
-      <span className="w-full truncate text-[13px] text-ink-1">{d.title}</span>
+      <span className="w-full truncate text-[13px] text-ink-1"><RichTitle text={d.title} /></span>
     </Link>
   );
 }

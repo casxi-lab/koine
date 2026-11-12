@@ -1,9 +1,10 @@
 // Application shell: desktop sidebar + top bar, phone top bar + bottom navigation with a "更多"
-// sheet, the data gate around the routed page, the command palette and keyboard shortcuts.
+// sheet, the data gate around the routed page, the command palette and keyboard shortcuts. While a
+// past day is selected, the as-of strip sits in the sticky top bar (inline, never over the page).
 
 import { Ellipsis, Search } from 'lucide-react';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
-import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Kbd, MOD_KEY } from '@/components/ui/kbd';
@@ -12,7 +13,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useAtlasState, useUi } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatTime, shortSha } from '@/lib/format';
-import { AsOfControl } from './AsOfControl';
+import { AsOfBanner, AsOfControl } from './AsOfControl';
 import { DataGate, PageSkeleton } from './DataGate';
 import { NAV, NAV_GROUP_LABEL, navItemFor, type NavItem } from './nav';
 import { ThemeCycleButton, ThemeSegmented } from './ThemeToggle';
@@ -31,6 +32,7 @@ export function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const reduce = useReducedMotion();
   usePaletteShortcuts();
+  useAsOfRootFlag();
 
   // Close the "更多" sheet on navigation.
   useEffect(() => setMoreOpen(false), [location.pathname]);
@@ -115,7 +117,7 @@ function Sidebar() {
   const groups = (['views', 'lists', 'meta'] as const).map(g => ({ g, items: NAV.filter(n => n.group === g) }));
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface md:flex" aria-label="主导航">
-      <div className="flex h-[var(--nav-h)] shrink-0 items-center px-4">
+      <div className="flex h-[var(--bar-h)] shrink-0 items-center px-4">
         <Brand />
       </div>
       <nav className="scrollbar-thin flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
@@ -174,7 +176,7 @@ function TopBar() {
   const here = navItemFor(pathname);
   return (
     <header className="safe-top safe-x sticky top-0 z-20 border-b border-line bg-plane/85 backdrop-blur-md supports-[backdrop-filter]:bg-plane/70">
-      <div className="flex h-[var(--nav-h)] items-center gap-2 px-2 md:gap-3 md:px-8">
+      <div className="flex h-[var(--bar-h)] items-center gap-2 px-2 md:gap-3 md:px-8">
         {/* Phone: brand + icon buttons (≥44 px). */}
         <div className="flex min-w-0 flex-1 items-center gap-2 pl-2 md:hidden">
           <Brand compact />
@@ -206,6 +208,7 @@ function TopBar() {
           <ThemeSegmented />
         </div>
       </div>
+      <AsOfBanner />
     </header>
   );
 }
@@ -288,6 +291,19 @@ function MoreSheetBody() {
 }
 
 // ------------------------------------------------------------------------------------------------
+
+/**
+ * <html data-asof> while a past day is selected: index.css then adds the as-of strip to --nav-h, so
+ * sticky page parts, anchors, full-height pages and side panels (portals included) clear it.
+ */
+function useAsOfRootFlag() {
+  const active = useUi(s => s.asOf !== undefined);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute('data-asof', active);
+    return () => root.removeAttribute('data-asof');
+  }, [active]);
+}
 
 /** ⌘K / Ctrl-K toggles the palette anywhere; "/" opens it outside text fields. */
 function usePaletteShortcuts() {

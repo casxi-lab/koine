@@ -9,10 +9,11 @@ import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { Badge } from '@/components/ui/badge';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { dayOf } from '@/lib/format';
 import { ADR_STATUS_LABEL, RECORD_KIND_LABEL } from '@/lib/labels';
+import { RichTitle } from '@/components/RichTitle';
 import { ArtifactLink, RecordChip } from './links';
 import { adrRows, artifactRows, mentionedPrs, proposalsOf, prRows, type PrRow } from './model';
 import { RepoTag } from './RepoTag';
@@ -33,7 +34,7 @@ export const PROPOSAL_FAMILY_LABEL: Record<string, string> = {
 };
 
 export function OutputsSection({ task }: { task: Task }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const prs = useMemo(() => prRows(atlas, task), [atlas, task]);
   const adrs = useMemo(() => adrRows(atlas, task), [atlas, task]);
   const artifacts = useMemo(() => artifactRows(atlas, task), [atlas, task]);
@@ -54,7 +55,7 @@ export function OutputsSection({ task }: { task: Task }) {
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <EntityChip id={r.adr.id} showTitle={false} />
                     <EntityLink id={r.adr.id} className="min-w-0 text-[13px] font-medium [overflow-wrap:anywhere]">
-                      {r.adr.title}
+                      <RichTitle text={r.adr.title} />
                     </EntityLink>
                   </div>
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-ink-3">
@@ -68,7 +69,7 @@ export function OutputsSection({ task }: { task: Task }) {
                       <span className="inline-flex flex-wrap items-center gap-1">
                         · 交付
                         {r.delivers.map(k => (
-                          <EntityChip key={k} id={`${task.id}#${k}`} label={k} size="sm" />
+                          <EntityChip mono key={k} id={`${task.id}#${k}`} label={k} size="sm" />
                         ))}
                       </span>
                     )}
@@ -91,14 +92,14 @@ export function OutputsSection({ task }: { task: Task }) {
               {proposals.map(d => (
                 <li key={d.id} className="flex min-w-0 flex-col gap-1 border-b border-line px-3.5 py-2.5 last:border-b-0 md:px-4">
                   <EntityLink id={d.id} className="text-[13px] font-medium [overflow-wrap:anywhere]">
-                    {d.title}
+                    <RichTitle text={d.title} />
                   </EntityLink>
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-ink-3">
                     <span className="break-all font-mono">{d.path}</span>
                     {d.proposal && <Badge size="sm" variant="muted">{PROPOSAL_FAMILY_LABEL[d.proposal.family] ?? '提案'}</Badge>}
                     {d.proposal?.batch !== undefined && <span>批 {d.proposal.batch}</span>}
                     {d.proposal?.criteria.map(k => (
-                      <EntityChip key={k} id={`${task.id}#${k}`} label={k} size="sm" />
+                      <EntityChip mono key={k} id={`${task.id}#${k}`} label={k} size="sm" />
                     ))}
                     {d.proposal?.decidedBy?.map(a => (
                       <span key={a} className="inline-flex items-center gap-1">
@@ -213,7 +214,7 @@ function PrLine({ row: r }: { row: PrRow }) {
           <RepoTag repo={r.repo} />
         </span>
         <span>
-          <EntityChip id={r.id} label={`#${r.number}`} size="sm" />
+          <EntityChip mono id={r.id} label={`#${r.number}`} size="sm" />
         </span>
         <span className="tabular ml-auto text-xs text-ink-3 md:hidden">{pr?.mergedAt ? dayOf(pr.mergedAt) : '未合并'}</span>
       </span>

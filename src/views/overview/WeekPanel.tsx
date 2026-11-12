@@ -15,12 +15,12 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
 import { md, mdw, rangeLabel } from '@/views/timeline/dates';
 import { useParamState } from '@/views/task/url-state';
+import { timelineHref } from '@/views/timeline/params';
 import { ChartTip, columnPath, Legend, niceTicks, useWidth, ViewToggle, type ChartView } from './chart';
 import { EventLine, TimelineLink } from './events';
 import { GROUP_COLOR, GROUP_LABEL, STACK, type RecentWindow } from './model';
 import { CountUp } from './motion';
 
-const timelineHref = (extra = '') => `/timeline?p=7d${extra}`;
 
 export function WeekPanel({ week, className }: { week: RecentWindow; className?: string }) {
   const [view, setView] = useParamState<ChartView>('wk', 'chart', ['chart', 'table']);
@@ -32,7 +32,7 @@ export function WeekPanel({ week, className }: { week: RecentWindow; className?:
           <h2 className="text-[15px] font-semibold text-ink-1">最近 7 天</h2>
           <span className="tabular text-[12px] text-ink-3">{rangeLabel(week.from, week.to)}</span>
         </div>
-        <TimelineLink to={timelineHref()}>
+        <TimelineLink to={timelineHref({ preset: '7d' })}>
           在时间线中查看 <span className="tabular">{total}</span> 项变化
         </TimelineLink>
       </div>
@@ -41,7 +41,7 @@ export function WeekPanel({ week, className }: { week: RecentWindow; className?:
         {week.metrics.map(m => (
           <li key={m.key} className="min-w-0 bg-surface">
             <Link
-              to={timelineHref(`&m=${m.key}`)}
+              to={timelineHref({ preset: '7d', metric: m.key })}
               className={cn(
                 'flex min-h-[3.75rem] min-w-0 flex-col justify-center gap-0.5 px-4 py-2 no-underline transition-colors hover:bg-wash',
                 m.value === 0 && 'text-ink-3',
@@ -113,7 +113,7 @@ function WeekChart({ week }: { week: RecentWindow }) {
 
   const open = (i: number) => {
     const d = week.days[i];
-    if (d) navigate(`/timeline?from=${d.day}&to=${d.day}`);
+    if (d) navigate(timelineHref({ from: d.day, to: d.day }));
   };
   const onKey = (e: KeyboardEvent<SVGGElement>, i: number) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -228,7 +228,7 @@ function WeekTable({ week }: { week: RecentWindow }) {
           {week.days.slice().reverse().map(d => (
             <tr key={d.day} className="border-t border-line">
               <th scope="row" className="px-2.5 py-1.5 text-left font-normal">
-                <Link to={`/timeline?from=${d.day}&to=${d.day}`} className="text-ink-1 underline decoration-line-strong underline-offset-2">
+                <Link to={timelineHref({ from: d.day, to: d.day })} className="text-ink-1 underline decoration-line-strong underline-offset-2">
                   {mdw(d.day)}
                 </Link>
               </th>

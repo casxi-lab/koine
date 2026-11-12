@@ -3,12 +3,11 @@
 // Pages read it with useAsOf() / statusAt / countsAt / phaseAt from src/data/asof.ts.
 //
 // The shell mounts several AsOfControl instances (phone and desktop top bars, the "更多" sheet);
-// exactly one of them owns the URL sync and the floating "正在查看 … 的状态" banner.
+// exactly one of them owns the URL sync. The "正在查看 … 的状态" strip (AsOfBanner) sits in the
+// shell's sticky top bar, under its row.
 
 import { CalendarClock, ChevronLeft, ChevronRight, History, RotateCcw } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Checkpoint, Day, Doc, Tag, Version } from '@shared/model';
 import { Button } from '@/components/ui/button';
@@ -25,8 +24,7 @@ const shiftDay = (day: string, days: number) => {
 };
 
 // ------------------------------------------------------------------------------------------------
-// Ownership: the first mounted instance syncs the URL and renders the banner; when it unmounts the
-// next instance takes over.
+// Ownership: the first mounted instance syncs the URL; when it unmounts the next instance takes over.
 
 const owners: object[] = [];
 const ownerListeners = new Set<() => void>();
@@ -233,41 +231,15 @@ export function AsOfControl({ compact, className }: { compact?: boolean; classNa
           </div>
         </PopoverContent>
       </Popover>
-      {owner && <FloatingAsOfBanner />}
     </>
   );
 }
 
-/** The floating pill while a past day is selected (portal; bottom centre, above the phone nav). */
-function FloatingAsOfBanner() {
-  const asOf = useUi(s => s.asOf);
-  const reduce = useReducedMotion();
-  if (typeof document === 'undefined') return null;
-  return createPortal(
-    <AnimatePresence>
-      {asOf && (
-        <motion.div
-          key="asof-banner"
-          initial={reduce ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
-          transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
-          className={cn(
-            'pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3',
-            'bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] md:bottom-5 md:pl-60',
-          )}
-        >
-          <AsOfBanner className="pointer-events-auto" />
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body,
-  );
-}
-
 /**
- * "正在查看 <date> 的状态" with day steps and a reset. Rendered floating by the shell; pages may
- * also place it inline (it renders nothing while no as-of day is set).
+ * "正在查看 <date> 的状态" with day steps and a reset, as a strip of height --asof-h. AppShell puts it
+ * in the sticky top bar under the bar's row and sets <html data-asof>, which adds the strip to
+ * --nav-h, so sticky page parts, anchors and full-height pages clear it. Renders nothing while no
+ * as-of day is set.
  */
 export function AsOfBanner({ className }: { className?: string }) {
   const asOf = useUi(s => s.asOf);
@@ -278,38 +250,47 @@ export function AsOfBanner({ className }: { className?: string }) {
   return (
     <div
       role="status"
-      className={cn('flex max-w-full items-center gap-1 rounded-full bg-ink-1 py-1 pl-3.5 pr-1 text-[13px] text-surface shadow-pop max-md:gap-2', className)}
+      className={cn(
+        'flex h-[var(--asof-h)] min-w-0 items-stretch gap-2 bg-wash-strong pl-4 pr-3.5 text-[13px] text-ink-1 shadow-[inset_0_1px_0_var(--line)] md:pl-8 md:pr-6',
+        className,
+      )}
       data-testid="as-of-banner"
     >
-      <CalendarClock className="size-4 shrink-0 opacity-80" aria-hidden />
-      <span className="min-w-0 truncate px-1">
-        正在查看 <span className="tabular font-semibold">{asOf}</span> 的状态
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <CalendarClock className="size-4 shrink-0 text-ink-2" aria-hidden />
+        <span className="min-w-0 truncate">
+          正在查看 <span className="tabular font-semibold">{asOf}</span> 的状态
+          <span className="text-ink-3 max-lg:hidden"> · 按那天结束时的状态显示</span>
+        </span>
       </span>
-      <button
-        type="button"
-        aria-label="前一天"
-        onClick={() => setAsOf(shiftDay(asOf, -1))}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-surface/80 hover:bg-surface/15 hover:text-surface max-md:hidden"
-      >
+      <StripButton aria-label="前一天" onClick={() => setAsOf(shiftDay(asOf, -1))} className="max-md:hidden">
         <ChevronLeft className="size-4" />
-      </button>
-      <button
-        type="button"
-        aria-label="后一天"
-        onClick={() => setAsOf(next >= today ? undefined : next)}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-surface/80 hover:bg-surface/15 hover:text-surface max-md:hidden"
-      >
+      </StripButton>
+      <StripButton aria-label="后一天" onClick={() => setAsOf(next >= today ? undefined : next)} className="max-md:hidden">
         <ChevronRight className="size-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => setAsOf(undefined)}
-        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-surface px-3 text-[13px] font-medium text-ink-1 hover:bg-surface/90 max-md:h-11 max-md:px-3.5"
-        data-testid="as-of-reset"
-      >
+      </StripButton>
+      <StripButton onClick={() => setAsOf(undefined)} data-testid="as-of-reset" pill>
         <RotateCcw className="size-3.5" />
         回到最新
-      </button>
+      </StripButton>
     </div>
+  );
+}
+
+/** A strip button: the whole strip height is the hit area (44 px on phones); the visible part is smaller. */
+function StripButton({ pill, className, children, ...props }: ComponentProps<'button'> & { pill?: boolean }) {
+  return (
+    <button type="button" className={cn('group flex shrink-0 items-center px-0.5', className)} {...props}>
+      <span
+        className={cn(
+          'inline-flex h-7 items-center justify-center gap-1 rounded-md transition-colors',
+          pill
+            ? 'border border-line-strong bg-surface px-2.5 font-medium text-ink-1 group-hover:bg-wash'
+            : 'w-7 text-ink-2 group-hover:bg-surface group-hover:text-ink-1',
+        )}
+      >
+        {children}
+      </span>
+    </button>
   );
 }

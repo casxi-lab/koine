@@ -18,22 +18,28 @@ import { SourceLink } from '@/components/SourceLink';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { entityHref, useAtlas } from '@/data';
+import { entityHref } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { countsOf } from '@/lib/entity';
 import { EDGE_LABEL, RECORD_KIND_LABEL } from '@/lib/labels';
 import { BacklinksSection } from '@/entities/GenericEntityView';
+import { AsOfNote, AsOfStamp, StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
+import { graphHref } from '@/views/graph/scope';
+import { NeighborhoodEmbed } from '@/views/graph/NeighborhoodEmbed';
+import { EntityTimeline } from '@/views/timeline/EntityTimeline';
 import { crossProjectEdges, milestoneLinks, ownedFindingIndex, shortWorkId, taskSummary, type MilestoneLink } from './model';
 import { SectionRail, SectionStrip, useInitialHashScroll, useJump, useScrollSpy, type NavSection } from './SectionNav';
 import { SourceExcerpt } from './SourceExcerpt';
-import { StatusHistorySection } from './StatusHistory';
 import { TaskTable } from './TaskTable';
 import { Clamp, HIT, Muted, PageSection } from './ui';
 
 const actionBtn = cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11 max-md:px-3');
 
 export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
+  const now = atlas.asOf ? atlas.latest.getAs(m.id, 'milestone') : undefined;
   const jump = useJump();
   useInitialHashScroll(true);
   const tasks = useMemo(() => m.tasks.map(id => atlas.getAs(id, 'task')).filter((t): t is Task => !!t), [atlas, m.tasks]);
@@ -54,7 +60,6 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
     const day = (id: string) => atlas.getAs(id, 'record')?.addedAt ?? atlas.getAs(id, 'record')?.day ?? '';
     return ids.sort((a, b) => (day(a) < day(b) ? 1 : day(a) > day(b) ? -1 : 0));
   }, [atlas, tasks, m.records]);
-  const statusPath = atlas.getAs(m.version, 'version')?.statusPage;
 
   const sections: NavSection[] = [
     { id: 'summary', label: '概要' },
@@ -62,7 +67,7 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
     { id: 'deps', label: '依赖', count: links.upstream.length + links.downstream.length },
     ...(cross.length ? [{ id: 'cross', label: '跨项目', count: cross.length }] : []),
     { id: 'records', label: '记录', count: (m.records?.length ?? 0) + taskRecords.length },
-    { id: 'history', label: '状态史', count: m.statusHistory.length },
+    { id: 'history', label: '变化' },
     { id: 'source', label: '原文' },
     { id: 'mentions', label: '被提及' },
   ];
@@ -93,13 +98,14 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
         </div>
         <div className="flex min-w-0 items-start gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 [overflow-wrap:anywhere] md:text-2xl">{m.title}</h1>
+            <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 [overflow-wrap:anywhere] md:text-2xl"><RichTitle text={m.title} /></h1>
             <div className="mt-1 font-mono text-xs text-ink-3">{m.id}</div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <StatusBadge work={m.work} result={m.result} showResult />
+              <AsOfStamp now={now && (now.work !== m.work || now.result !== m.result) ? <StatusBadge work={now.work} result={now.result} size="sm" /> : undefined} />
               {active.map(t => (
                 <span key={t.id} className="inline-flex items-center gap-1 text-xs text-ink-2">
-                  活动位 <EntityChip id={t.id} size="sm" statusIcon showTitle={false} />
+                  活动位 <StateChip id={t.id} size="sm" statusIcon showTitle={false} />
                 </span>
               ))}
             </div>
@@ -113,7 +119,7 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
               计划节
             </Link>
           )}
-          <Link to={`/graph?focus=${encodeURIComponent(m.id)}`} className={actionBtn}>
+          <Link to={graphHref({ versions: [m.version], level: 'task', focus: m.id, up: 1, down: 1 })} className={actionBtn}>
             <GitFork />
             依赖图
           </Link>
@@ -126,6 +132,7 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
           <Figure label="发现" value={findings} sub={<span className="text-[11px] text-ink-3">任务登记的</span>} />
         </div>
       </header>
+      <AsOfNote>状态、进度与任务表按当日的状态史；当日尚未列入的任务不在表中；活动位无法回溯，不显示。</AsOfNote>
       <SectionStrip sections={sections} active={activeSection} onJump={jump} className="lg:hidden" />
       <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_12.5rem] xl:gap-12">
         <div className="flex min-w-0 flex-col gap-12">
@@ -142,15 +149,18 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
             title="里程碑依赖"
             description={`由任务的验收依赖汇总；里程碑内部依赖 ${links.internal} 条`}
             actions={
-              <Link to={`/graph?focus=${encodeURIComponent(m.id)}`} className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11')}>
+              <Link to={graphHref({ versions: [m.version], level: 'task', focus: m.id, up: 1, down: 1 })} className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11')}>
                 <GitFork />
                 在依赖图中查看
               </Link>
             }
           >
-            <div className="grid min-w-0 gap-3 md:grid-cols-2">
-              <LinkList title="依赖的里程碑（它等）" links={links.upstream} relativeTo={m.id} />
-              <LinkList title="依赖它的里程碑（等它）" links={links.downstream} relativeTo={m.id} />
+            <div className="flex min-w-0 flex-col gap-3">
+              <div className="grid min-w-0 gap-3 md:grid-cols-2">
+                <LinkList title="依赖的里程碑（它等）" links={links.upstream} relativeTo={m.id} />
+                <LinkList title="依赖它的里程碑（等它）" links={links.downstream} relativeTo={m.id} />
+              </div>
+              <NeighborhoodEmbed id={m.id} height={400} label="显示任务依赖图" />
             </div>
           </PageSection>
           {cross.length > 0 && (
@@ -159,9 +169,9 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
                 {cross.map((c, i) => (
                   <li key={i} className="flex min-w-0 flex-col gap-1 border-b border-line px-3.5 py-2.5 last:border-b-0 md:px-4">
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-                      <EntityChip id={c.local} size="sm" statusIcon showTitle={false} />
+                      <StateChip id={c.local} size="sm" statusIcon showTitle={false} />
                       <span className="text-ink-3">{c.edge.from.split('#')[0] === c.local ? EDGE_LABEL[c.edge.kind]?.out : EDGE_LABEL[c.edge.kind]?.in}</span>
-                      <EntityChip id={c.other} size="sm" statusIcon showTitle={false} />
+                      <StateChip id={c.other} size="sm" statusIcon showTitle={false} />
                       {atlas.get(c.other)?.project && <ProjectBadge project={atlas.get(c.other)!.project} size="sm" />}
                       {!c.edge.structured && <span className="text-[11px] text-ink-3">（文中提及）</span>}
                     </div>
@@ -185,7 +195,13 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
               )}
             </div>
           </PageSection>
-          <StatusHistorySection history={m.statusHistory} notePath={statusPath ? atlas.docs.get(statusPath)?.path : undefined} />
+          <PageSection
+            id="history"
+            title="变化"
+            description="里程碑的状态变化与它的任务的状态变化，新的在上；每项可看当时的状态页"
+          >
+            <EntityTimeline id={m.id} limit={10} />
+          </PageSection>
           <PageSection id="source" title="原文" description="阶段计划中的这一节">
             {m.src?.line ? (
               <SourceExcerpt docId={atlas.docFor(m.id)?.id ?? m.src.path} line={m.src.line} label="计划节" defaultMode="section" />
@@ -208,7 +224,7 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
 }
 
 function RecordRows({ ids, withTask, limit }: { ids: string[]; withTask?: boolean; limit?: number }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const [all, setAll] = useState(false);
   const shown = limit && !all ? ids.slice(0, limit) : ids;
   return (
@@ -219,7 +235,7 @@ function RecordRows({ ids, withTask, limit }: { ids: string[]; withTask?: boolea
           return (
             <li key={id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-3.5 py-2.5 last:border-b-0 md:px-4">
               {r && <Badge size="sm" variant="muted">{RECORD_KIND_LABEL[r.recordKind]}{r.batch !== undefined && r.recordKind === 'batch' ? ` ${r.batch}` : ''}</Badge>}
-              {withTask && r?.task && <EntityChip id={r.task} size="sm" statusIcon showTitle={false} label={shortWorkId(r.task, r.task.split('/').slice(0, 3).join('/'))} />}
+              {withTask && r?.task && <StateChip mono id={r.task} size="sm" statusIcon showTitle={false} label={shortWorkId(r.task, r.task.split('/').slice(0, 3).join('/'))} />}
               <EntityLink id={id} className="min-w-0 flex-1 text-[13px] [overflow-wrap:anywhere]">
                 {r?.title ?? id}
               </EntityLink>
@@ -248,7 +264,7 @@ function Figure({ label, value, sub }: { label: string; value: ReactNode; sub?: 
 }
 
 function LinkList({ title, links, relativeTo }: { title: string; links: MilestoneLink[]; relativeTo: string }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   return (
     <div className="min-w-0 rounded-xl border border-line bg-surface">
       <div className="flex items-center justify-between border-b border-line px-3.5 py-2 text-xs">
@@ -265,8 +281,8 @@ function LinkList({ title, links, relativeTo }: { title: string; links: Mileston
             return (
               <li key={l.milestone} className="flex min-w-0 flex-col gap-1.5 border-b border-line px-3.5 py-2.5 last:border-b-0">
                 <div className="flex min-w-0 items-center gap-2">
-                  <EntityChip id={l.milestone} size="sm" statusIcon showTitle={false} label={shortWorkId(l.milestone, relativeTo)} />
-                  <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink-2">{ms?.title}</span>
+                  <StateChip mono id={l.milestone} size="sm" statusIcon showTitle={false} label={shortWorkId(l.milestone, relativeTo)} />
+                  <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink-2">{<RichTitle text={ms?.title ?? ''} />}</span>
                   {ms?.project && ms.project !== relativeTo.split('/')[0] && <ProjectBadge project={ms.project} size="sm" />}
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-3">

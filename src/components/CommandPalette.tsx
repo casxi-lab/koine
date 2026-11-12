@@ -1,14 +1,16 @@
 // Command palette (⌘K / Ctrl-K, "/"): full-text search over every entity and document, grouped by
 // kind; with an empty query it lists recently opened entities and the site's pages. Loaded lazily
-// by the shell on first open, so cmdk and MiniSearch stay out of the entry chunk.
+// by the shell on first open, so cmdk and MiniSearch stay out of the entry chunk; the index is
+// built then, in a Web Worker (src/data/search.ts), and queries are answered there, so typing never
+// waits for the index or a search on the main thread.
 
 import { Command } from 'cmdk';
 import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { EntityKind } from '@shared/model';
-import { entityHref, useAtlas, useSearchDocs, useUi, type Atlas } from '@/data';
-import { buildSearchIndex, type SearchHit, type SearchIndex } from '@/data/search';
+import { DATA_BASE, entityHref, useAtlas, useUi, type Atlas } from '@/data';
+import { openSearch, type SearchHit, type SearchIndex } from '@/data/search';
 import { cn } from '@/lib/cn';
 import { displayId } from '@/lib/entity';
 import { KIND_LABEL, KIND_ORDER } from '@/lib/labels';
@@ -19,27 +21,42 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dial
 import { Kbd } from './ui/kbd';
 
 // One index per loaded atlas (reopening the palette does not rebuild it).
-let cached: { atlas: Atlas; withDocs: boolean; index: Promise<SearchIndex> } | undefined;
+let cached: { atlas: Atlas; index: Promise<SearchIndex> } | undefined;
 
 function useSearchIndex(): SearchIndex | undefined {
   const atlas = useAtlas();
-  const docs = useSearchDocs();
   const [index, setIndex] = useState<SearchIndex>();
-  // Without search.json (still loading, or missing) the index covers ids and titles only.
-  const withDocs = docs.status === 'ready';
-  const settled = docs.status !== 'loading';
   useEffect(() => {
-    if (!settled) return;
-    if (!cached || cached.atlas !== atlas || (withDocs && !cached.withDocs)) {
-      cached = { atlas, withDocs, index: buildSearchIndex(atlas, withDocs ? docs.value : []) };
+    if (!cached || cached.atlas !== atlas) {
+      void cached?.index.then(i => i.dispose());
+      // Absolute, so the worker resolves it the same way under any base path.
+      cached = { atlas, index: openSearch(atlas, new URL(`${DATA_BASE}search.json`, window.location.href).href) };
     }
     let live = true;
     void cached.index.then(i => live && setIndex(i));
     return () => {
       live = false;
     };
-  }, [atlas, docs.value, withDocs, settled]);
+  }, [atlas]);
   return index;
+}
+
+/**
+ * Hits of the latest query; results of superseded queries are dropped, and the previous hits stay
+ * on screen until the new ones arrive (`settled` is false meanwhile).
+ */
+function useHits(index: SearchIndex | undefined, query: string): { hits: SearchHit[]; settled: boolean } {
+  const [result, setResult] = useState<{ query: string; hits: SearchHit[] }>({ query: '', hits: [] });
+  const q = query.trim();
+  useEffect(() => {
+    if (!index || !q) return;
+    let live = true;
+    void index.search(q, 80).then(hits => live && setResult({ query: q, hits }));
+    return () => {
+      live = false;
+    };
+  }, [index, q]);
+  return { hits: q ? result.hits : [], settled: !q || result.query === q };
 }
 
 const PER_GROUP = 8;
@@ -80,7 +97,7 @@ export default function CommandPalette() {
     if (!open) setQuery('');
   }, [open]);
 
-  const hits = useMemo(() => (index && query.trim() ? index.search(query, 80) : []), [index, query]);
+  const { hits, settled } = useHits(index, query);
   const groups = useMemo(() => groupHits(hits), [hits]);
 
   const go = (to: string, id?: string) => {
@@ -113,7 +130,7 @@ export default function CommandPalette() {
             <Kbd className="max-md:hidden">Esc</Kbd>
           </div>
           <Command.List className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
-            {q && index && (
+            {q && index && settled && (
               <Command.Empty className="px-3 py-8 text-center text-sm text-ink-3">没有找到“{q}”</Command.Empty>
             )}
             {q && !index && <div className="px-3 py-8 text-center text-sm text-ink-3">正在建立索引…</div>}

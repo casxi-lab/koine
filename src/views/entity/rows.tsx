@@ -11,6 +11,8 @@ import { StatusIcon } from '@/components/StatusBadge';
 import { entityHref } from '@/data';
 import { cn } from '@/lib/cn';
 import { displayId, workOf } from '@/lib/entity';
+import { plainTitle } from '@/lib/format';
+import { RichTitle } from '@/components/RichTitle';
 
 export function EntityLine({
   entity: e, badges, meta, lineDoc, className, indent,
@@ -27,7 +29,7 @@ export function EntityLine({
       </span>
       <EntityLink id={e.id} className="flex min-w-0 flex-1 items-baseline gap-2 no-underline hover:underline">
         {id && <span className="shrink-0 font-mono text-[12px] text-ink-2">{id}</span>}
-        {e.title !== id && <span className="min-w-0 truncate text-[13px] text-ink-1">{named ? `「${e.title}」` : e.title}</span>}
+        {e.title !== id && <span className="min-w-0 truncate text-[13px] text-ink-1">{named ? `「${plainTitle(e.title)}」` : <RichTitle text={e.title} />}</span>}
       </EntityLink>
       {badges && <span className="flex shrink-0 items-center gap-1.5 max-sm:hidden">{badges}</span>}
       {meta !== undefined && meta !== null && <span className="tabular shrink-0 text-xs text-ink-3">{meta}</span>}

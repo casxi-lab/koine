@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn';
 import { mdToPlain } from '@/lib/format';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
+import { RichTitle } from '@/components/RichTitle';
 import { AtChip, shortWorkId } from './SlotList';
 
 export interface MilestoneState {
@@ -50,20 +51,9 @@ export function milestoneState(atlas: Atlas, m: Milestone, asOf: Day | undefined
   };
 }
 
-const BB: Record<string, string> = { Q: 'ℚ', Z: 'ℤ', R: 'ℝ', C: 'ℂ', N: 'ℕ', F: '𝔽', P: 'ℙ', K: '𝕂' };
-
-/** Plain text of inline TeX for previews: \mathbb{Q} → ℚ, other commands lose their backslash. */
-export function texPlain(s: string): string {
-  return s
-    .replace(/\\mathbb\s*\{?([A-Z])\}?/g, (_, c: string) => BB[c] ?? c)
-    .replace(/\\(?:operatorname|mathrm|text|mathit)\{([^}]*)\}/g, '$1')
-    .replace(/\\([a-zA-Z]+)/g, '$1')
-    .replace(/_\{?p\}?(?![A-Za-z])/g, 'ₚ');
-}
-
 /** 成果 without the title it usually starts with ("对象表的规格与精化；…" → "…"). */
 function outcomeRest(m: Milestone): string {
-  let t = texPlain(mdToPlain(m.outcome));
+  let t = mdToPlain(m.outcome);
   const colon = t.search(/[：:]/);
   if (t.startsWith(m.title)) t = t.slice(m.title.length).replace(/^[\s：:；;，,。]+/, '');
   else if (colon > 0 && colon <= 40 && m.title.startsWith(t.slice(0, colon).trim())) t = t.slice(colon + 1).trim();
@@ -91,7 +81,7 @@ export function MilestoneCard({ state: s, className }: { state: MilestoneState; 
         >
           <span className="block font-mono text-[11px] text-ink-3">{label}</span>
           <span className="mt-0.5 line-clamp-2 text-[13.5px] font-medium leading-snug text-ink-1 group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-2">
-            {m.title}
+            <RichTitle text={m.title} />
           </span>
         </Link>
         <StatusBadge work={s.work} size="sm" className="shrink-0" />

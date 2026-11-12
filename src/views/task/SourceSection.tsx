@@ -6,7 +6,7 @@ import type { Task } from '@shared/model';
 import { KeyValue, type KeyValueItem } from '@/components/Layout';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { SourceExcerpt } from './SourceExcerpt';
 import type { RowRef, TaskSources } from './sources';
 import { Clamp, PageSection } from './ui';
@@ -15,7 +15,7 @@ type Which = 'plan' | 'status' | 'queue' | 'next';
 const WHICH_LABEL: Record<Which, string> = { plan: '计划行', status: '状态行', queue: '队列行', next: '下一步' };
 
 export function SourceSection({ task, sources }: { task: Task; sources: TaskSources }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const version = atlas.getAs(task.version, 'version');
   const statusPath = version?.statusPage ? atlas.docs.get(version.statusPage)?.path : undefined;
   const planPath = sources.plan?.doc.path ?? task.src?.path;

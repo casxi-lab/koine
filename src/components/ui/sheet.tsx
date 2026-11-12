@@ -1,5 +1,6 @@
 // Sheet: a bottom drawer on phones (vaul, swipe to dismiss) and a side panel on desktop (radix
-// Dialog). Use it for details that open from a list or graph instead of navigating away.
+// Dialog). Use it for details that open from a list or graph instead of navigating away. The desktop
+// panel is modal by default (overlay, focus trap); `modal={false}` keeps the page usable beside it.
 
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
@@ -16,20 +17,33 @@ export interface SheetProps {
   children: ReactNode;
   /** Force the presentation (default: drawer below 768 px, side panel above). */
   mode?: 'auto' | 'drawer' | 'panel';
+  /**
+   * Side panel only. `false`: no overlay and no focus trap; the panel sits under the top bar and
+   * the page beside it (a canvas, a list) stays usable. Clicks outside do not close it and opening
+   * it does not move focus; Escape and the close button do close it. The phone drawer is always
+   * modal. Default true.
+   */
+  modal?: boolean;
   className?: string;
 }
 
-export function Sheet({ open, onOpenChange, title, description, children, mode = 'auto', className }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, description, children, mode = 'auto', modal = true, className }: SheetProps) {
   const desktop = useIsDesktop();
   const panel = mode === 'panel' || (mode === 'auto' && desktop);
   if (panel) {
+    const keep = (e: Event) => e.preventDefault();
     return (
-      <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={modal}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 animate-fade-in bg-black/20 dark:bg-black/50" />
+          {modal && <DialogPrimitive.Overlay className="fixed inset-0 z-50 animate-fade-in bg-black/20 dark:bg-black/50" />}
           <DialogPrimitive.Content
+            onInteractOutside={modal ? undefined : keep}
+            onOpenAutoFocus={modal ? undefined : keep}
+            onCloseAutoFocus={modal ? undefined : keep}
+            data-modal={modal ? undefined : 'false'}
             className={cn(
-              'fixed inset-y-0 right-0 z-50 flex w-[min(30rem,100vw)] flex-col border-l border-line bg-surface shadow-pop outline-none',
+              'fixed right-0 flex w-[min(30rem,100vw)] flex-col border-l border-line bg-surface shadow-pop outline-none',
+              modal ? 'inset-y-0 z-50' : 'bottom-0 top-[calc(var(--nav-h)+env(safe-area-inset-top))] z-30',
               'animate-slide-in',
               className,
             )}

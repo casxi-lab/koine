@@ -1,6 +1,7 @@
 // Smoke test: every route renders without console errors, nothing scrolls the page sideways, in
 // light and dark, at desktop (1440×900) and phone (390×844) sizes. Screenshots go to
-// test-results/screens/<name>-<project>-<theme>.png for review.
+// <output folder>/screens/<name>-<project>-<theme>.png for review (test-results/ unless
+// ATLAS_E2E_OUT names another folder, see playwright.config.ts).
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -90,8 +91,15 @@ async function noSidewaysScroll(page: Page) {
 
 /** Full-page screenshot; overlays (palette, hover card, sheet) are taken at viewport size. */
 async function shot(page: Page, name: string, theme: string, fullPage = true) {
-  const project = test.info().project.name;
-  await page.screenshot({ path: `${ROOT}test-results/screens/${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
+  const { name: project, outputDir } = test.info().project;
+  await page.screenshot({ path: `${outputDir}/screens/${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
+}
+
+/** The entity id of the chip the page hit-tests at (x, y): what a tap there would open. */
+async function chipAt(page: Page, x: number, y: number): Promise<string | null> {
+  return (await page.evaluate(
+    `document.elementFromPoint(${x}, ${y})?.closest('a[data-entity]')?.getAttribute('data-entity') ?? null`,
+  )) as string | null;
 }
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
@@ -168,18 +176,77 @@ test('entity chip previews on hover and opens on tap', async ({ page, isMobile }
   const errors = watchErrors(page);
   await page.goto('/tasks?theme=light');
   await settle(page);
-  await page.locator('[data-entity]').first().click();
-  await expect(page).toHaveURL(/\/e\//);
-  await settle(page);
-  const chip = page.locator('main a[data-entity]').first();
+  // Task ids are entity chips: the id column of the table (desktop), the head of each card (phone).
+  const chip = page.locator(isMobile ? '[data-testid="task-card"] a[data-entity]' : '[data-testid="task-table"] [role="cell"] a[data-entity]').first();
   await expect(chip).toBeVisible();
+  const id = (await chip.getAttribute('data-entity'))!;
+  expect(id).toBeTruthy();
   if (!isMobile) {
     await chip.hover();
     const preview = page.getByTestId('entity-preview');
     await expect(preview).toBeVisible();
-    await expect(preview.getByRole('link', { name: '打开' })).toBeVisible();
+    await expect(preview).toContainText(id);
+    const open = preview.getByRole('link', { name: '打开' });
+    await expect(open).toBeVisible();
     await shot(page, 'hovercard', 'light', false);
+    await open.click();
+  } else {
+    // Touch: no hover card. The chip stays small but its hit area is at least 44 px tall.
+    const box = (await chip.boundingBox())!;
+    expect(box.height).toBeLessThan(30);
+    const x = box.x + box.width / 2;
+    const top = box.y + box.height / 2 - 21;
+    const bottom = box.y + box.height / 2 + 21;
+    expect(await chipAt(page, x, top), 'tap just above the chip').toBe(id);
+    expect(await chipAt(page, x, bottom), 'tap just below the chip').toBe(id);
+    await page.touchscreen.tap(x, top);
   }
+  // The chip's own entity page opened (URL objects keep the path encoded as entityPath does).
+  await expect(page).toHaveURL(url => url.pathname === entityPath(id));
+  await settle(page);
+  await expect(page.locator('main h1').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('as-of strip sits in the top bar, not over the page', async ({ page, isMobile }) => {
+  const errors = watchErrors(page);
+  await page.goto('/tasks?theme=light&asof=2026-11-08');
+  await settle(page);
+  const strip = page.getByTestId('as-of-banner');
+  await expect(strip).toBeVisible();
+  await expect(strip).toContainText('2026-11-08');
+  // Inside the sticky header, and the page starts below it.
+  await expect(page.locator('header [data-testid="as-of-banner"]')).toHaveCount(1);
+  const s = (await strip.boundingBox())!;
+  const main = (await page.locator('main').boundingBox())!;
+  expect(main.y).toBeGreaterThanOrEqual(s.y + s.height - 1);
+  const reset = page.getByTestId('as-of-reset');
+  if (isMobile) expect((await reset.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await noSidewaysScroll(page);
+  await shot(page, 'asof-strip', 'light', false);
+  await reset.click();
+  await expect(strip).toHaveCount(0);
+  await expect(page).not.toHaveURL(/asof=/);
+  expect(errors).toEqual([]);
+});
+
+test('segmented control: names and phone size', async ({ page, isMobile }) => {
+  const errors = watchErrors(page);
+  await page.goto('/?theme=light');
+  await settle(page);
+  if (!isMobile) {
+    // Icon-only segments take their title as the accessible name.
+    await expect(page.getByRole('radiogroup', { name: '主题' }).getByRole('radio', { name: '浅色' })).toHaveAttribute('aria-checked', 'true');
+    expect(errors).toEqual([]);
+    return;
+  }
+  await page.getByRole('button', { name: '更多' }).tap();
+  const group = page.getByRole('dialog').getByRole('radiogroup', { name: '主题' });
+  // Text segments keep their visible text as the name (no aria-label from the title).
+  const light = group.getByRole('radio', { name: '浅色' });
+  await expect(light).toBeVisible();
+  await expect(light).not.toHaveAttribute('aria-label', /.*/);
+  expect((await light.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(errors).toEqual([]);
 });
 

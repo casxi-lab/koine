@@ -19,6 +19,8 @@ import { cn } from '@/lib/cn';
 import { formatTime, mdToPlain } from '@/lib/format';
 import { EVENT_KIND_LABEL, FINDING_STATE_LABEL } from '@/lib/labels';
 import type { FeedKind } from '@/views/timeline/events';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
 import { relativeTime } from './model';
 
 /** A bundle change event, or a timeline feed event (which adds casxi-build PR merges). */
@@ -80,9 +82,9 @@ export function EventPhrase({ event: e }: { event: AnyEvent }) {
       const t = parseWorkResult(e.to).work;
       return (
         <>
-          <EntityChip id={e.entity} statusIcon size="sm" showTitle={false} className="shrink-0" />
+          <StateChip id={e.entity} statusIcon size="sm" showTitle={false} className="shrink-0" />
           {e.kind === 'milestone-status' && !e.from ? <span className="text-ink-2">新增里程碑</span> : <Transition from={f} to={t} />}
-          {ent && <span className="min-w-0 truncate text-ink-2 max-sm:hidden">{ent.title}</span>}
+          {ent && <span className="min-w-0 truncate text-ink-2 max-sm:hidden"><RichTitle text={ent.title} /></span>}
         </>
       );
     }
@@ -93,7 +95,7 @@ export function EventPhrase({ event: e }: { event: AnyEvent }) {
           <span className="shrink-0 text-ink-2">
             {FINDING_STATE_LABEL[e.from as keyof typeof FINDING_STATE_LABEL] ?? e.from} → {FINDING_STATE_LABEL[e.to as keyof typeof FINDING_STATE_LABEL] ?? e.to}
           </span>
-          {ent && <span className="min-w-0 truncate text-ink-3">{ent.title}</span>}
+          {ent && <span className="min-w-0 truncate text-ink-3"><RichTitle text={ent.title} /></span>}
         </>
       );
     case 'record-added':

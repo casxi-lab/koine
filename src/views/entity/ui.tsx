@@ -8,11 +8,12 @@ import { useLocation } from 'react-router';
 import type { EntityId, Time } from '@shared/model';
 import { EntityChip } from '@/components/EntityChip';
 import { Tooltip } from '@/components/ui/tooltip';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { formatTime, shortSha } from '@/lib/format';
 import { commitUrl } from '@/lib/github';
 import { projectColor } from '@/lib/tokens';
+import { StateChip } from '@/views/asof-ui';
 
 /** Expands a small text control's hit area to ≥44 px tall without changing its layout. */
 export const HIT = "relative after:absolute after:-inset-x-1.5 after:-inset-y-3 after:content-['']";
@@ -122,7 +123,7 @@ export function FactGrid({ items, className, columns = 2 }: { items: FactItem[];
           <dt className="text-xs text-ink-3" title={it.hint}>
             {it.label}
           </dt>
-          <dd className="min-w-0 text-[13px] leading-relaxed text-ink-1 [overflow-wrap:anywhere]">{it.value}</dd>
+          <dd className="min-w-0 text-[13px] leading-relaxed text-ink-1 [overflow-wrap:anywhere] [&>*]:max-w-full">{it.value}</dd>
         </div>
       ))}
     </dl>
@@ -149,7 +150,7 @@ export function ChipRow({
   return (
     <span className={cn('flex min-w-0 flex-wrap gap-1', className)}>
       {shown.map(id => (
-        <EntityChip key={id} id={id} size="sm" statusIcon={statusIcon} showTitle={showTitle} />
+        <StateChip key={id} id={id} size="sm" statusIcon={statusIcon} showTitle={showTitle} />
       ))}
       {uniq.length > shown.length && <span className="text-xs text-ink-3">等 {uniq.length} 项</span>}
     </span>
@@ -258,7 +259,7 @@ export function Stamp({
 }
 
 export function CommitLink({ repo, sha, className }: { repo: string; sha: string; className?: string }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const full = /^[0-9a-f]{40}$/.test(sha);
   return (
     <a

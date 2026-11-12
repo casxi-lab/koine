@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { entityHref, useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
+import { RichTitle } from '@/components/RichTitle';
 import { RELATION, RELATION_SOURCE_LABEL } from '../labels';
 import { ChipRow, Clamp, HIT, Muted, PageSection, SubHead } from '../ui';
 import { bucketRelations, neighbourhood, partDecisions } from './model';
@@ -128,7 +129,7 @@ function RelationRow({ r, dir, adr }: { r: AdrRelation; dir: 'out' | 'in'; adr: 
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <EntityLink id={other} className="min-w-0 text-[13px] font-medium no-underline hover:underline">
           <span className="font-mono">{o ? `ADR-${String(o.number).padStart(4, '0')}` : other}</span>
-          {o && <span className="ml-1.5 font-sans text-ink-2">{o.title}</span>}
+          {o && <span className="ml-1.5 font-sans text-ink-2"><RichTitle text={o.title} /></span>}
         </EntityLink>
         {r.noted && (
           <Badge size="sm" variant="muted" title={dir === 'out' ? '对方 ADR 的“后续变更”注记了这条关系' : '本 ADR 的“后续变更”注记了这条关系'}>

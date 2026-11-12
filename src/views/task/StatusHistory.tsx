@@ -7,14 +7,14 @@ import { EntityChip } from '@/components/EntityChip';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { formatTime, shortSha } from '@/lib/format';
 import { commitUrl } from '@/lib/github';
 import { Clamp, Muted, PageSection } from './ui';
 
 export function StatusHistorySection({ history, notePath, id = 'history' }: { history: StatusChange[]; notePath?: string; id?: string }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const items = history.map((h, i) => ({ h, prev: i > 0 ? history[i - 1] : undefined, first: i === 0 })).reverse();
   return (
     <PageSection id={id} title="状态史" count={history.length} description={history.length ? '状态页这一行的每次变化（新的在上）' : undefined}>

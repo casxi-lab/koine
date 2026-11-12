@@ -23,10 +23,11 @@ import { Sheet } from '@/components/ui/sheet';
 import { entityHref, useAtlas } from '@/data';
 import { useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
-import { mdToPlain } from '@/lib/format';
+import { mdToPlain, plainTitle } from '@/lib/format';
 import { ADR_STATUS_LABEL } from '@/lib/labels';
 import { useIsDesktop } from '@/lib/media';
 import { RELATION, RELATION_SOURCE_LABEL, WEIGHT_LABEL, type RelationWeight } from '@/views/entity/labels';
+import { RichTitle } from '@/components/RichTitle';
 import { Count, projectOptions, ShortDay, SourceLinks } from '../bits';
 import { ChoiceMenu, FilterBar, SearchField, type Choice, type Facet } from '../filters';
 import { cycleSort, useFlagParam, useListParam, useResetParams, useSortParam, useStringParam, useUrlUpdate, writeParam, type SortState } from '../url';
@@ -181,7 +182,7 @@ export default function AdrsView() {
               value={layout}
               onChange={setLayout}
               className="self-start"
-              options={LAYOUTS.map(l => ({ value: l, label: LAYOUT_LABEL[l] }))}
+              options={LAYOUTS.map(l => ({ value: l, label: LAYOUT_LABEL[l], title: LAYOUT_HINT[l] }))}
             />
           )}
           <WeightLegend counts={weightCounts} hidden={hidden} onToggle={w => setHiddenW(hidden.has(w) ? hiddenW.filter(x => x !== w) : [...hiddenW, w])} />
@@ -332,7 +333,7 @@ function AdrDetail({ a, visible, hidden, focus, onFocus }: { a: Adr; visible: Se
   return (
     <div className="flex min-w-0 flex-col gap-4 pb-2 text-[13px]" data-testid="adr-detail">
       <div className="flex min-w-0 flex-col gap-2">
-        <div className="text-[15px] font-semibold leading-snug text-ink-1">{a.title}</div>
+        <div className="text-[15px] font-semibold leading-snug text-ink-1"><RichTitle text={a.title} /></div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
           <Badge size="sm" variant={a.status === 'accepted' ? 'outline' : 'dashed'}>{ADR_STATUS_LABEL[a.status]}</Badge>
           {a.day && <span className="tabular">{a.day}</span>}
@@ -387,8 +388,8 @@ function AdrList({
       {
         id: 'title', header: '标题', width: 'minmax(240px,1fr)', min: 240,
         cell: r => (
-          <span className={cn('min-w-0 truncate', r.a.status === 'redirect' ? 'text-ink-3' : 'text-ink-1')} title={r.a.title}>
-            {r.a.title}
+          <span className={cn('min-w-0 truncate', r.a.status === 'redirect' ? 'text-ink-3' : 'text-ink-1')} title={plainTitle(r.a.title)}>
+            <RichTitle text={r.a.title} />
           </span>
         ),
       },
@@ -475,7 +476,7 @@ function AdrList({
             {r.a.status !== 'accepted' && <Badge size="sm" variant="dashed">{ADR_STATUS_LABEL[r.a.status]}</Badge>}
             <ShortDay day={r.a.day} className="ml-auto text-xs" />
           </div>
-          <div className="line-clamp-2 text-[14px] font-medium leading-snug text-ink-1">{r.a.title}</div>
+          <div className="line-clamp-2 text-[14px] font-medium leading-snug text-ink-1"><RichTitle text={r.a.title} /></div>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-ink-2">
             {r.a.projects.map(p => (
               <ProjectBadge key={p} project={p} size="sm" />

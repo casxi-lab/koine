@@ -9,8 +9,10 @@ import { WORK_STYLE } from '@shared/config';
 import type { EntityId, Task, Work } from '@shared/model';
 import { StatusIcon } from '@/components/StatusBadge';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { entityHref, useAtlas } from '@/data';
+import { entityHref } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
+import { RichTitle } from '@/components/RichTitle';
 import { ownedFindingIndex, shortWorkId, taskSummary, type TaskSummary } from './model';
 import { PipMeter } from './ui';
 import { useParamState } from './url-state';
@@ -23,7 +25,7 @@ const WORK_ORDER: Record<Work, number> = { 'IN PROGRESS': 0, BLOCKED: 1, PLANNED
 const GRID = 'md:grid md:grid-cols-[1rem_4.75rem_minmax(0,1fr)_2.75rem_6.5rem_6rem_2.5rem_6.25rem_1rem] md:items-center md:gap-2.5';
 
 export function TaskTable({ tasks, relativeTo, groupable }: { tasks: EntityId[]; relativeTo: EntityId; groupable?: boolean }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const [sort, setSort] = useParamState<Sort>('sort', 'plan', SORTS);
   const [group, setGroup] = useParamState<'none' | 'milestone'>('group', 'none', ['none', 'milestone'] as const);
   const rows = useMemo(() => {
@@ -144,7 +146,7 @@ function TaskRow({ row: r, relativeTo }: { row: TaskSummary; relativeTo: EntityI
         </span>
         <span className="shrink-0 font-mono text-[12px] text-ink-2">{shortWorkId(t.id, relativeTo)}</span>
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="min-w-0 truncate text-[13px]">{t.title}</span>
+          <span className="min-w-0 truncate text-[13px]"><RichTitle text={t.title} /></span>
           {t.active && <span className="shrink-0 rounded border border-good/40 bg-active/14 px-1 text-[10px] font-medium text-ink-1">活动位</span>}
         </span>
       </span>

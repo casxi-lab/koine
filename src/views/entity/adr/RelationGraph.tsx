@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn';
 import { useCanHover } from '@/lib/media';
 import { projectColor } from '@/lib/tokens';
 import { projectLabel } from '@/components/ProjectBadge';
+import { RichTitle } from '@/components/RichTitle';
 import { RELATION, WEIGHT_LABEL, type RelationWeight } from '../labels';
 import { neighbourhood, relationsAmong, strongest, verbs, type Neighbour } from './model';
 
@@ -310,7 +311,7 @@ function GraphNode({ placed: p, center, dim, onHover, index }: { placed: PlacedN
             {e?.project && <span className="truncate text-ink-3">{projectLabel(e.project)}</span>}
             {superseded && <Replace aria-hidden className="ml-auto size-3 shrink-0 text-ink-3" />}
           </span>
-          <span className={cn('line-clamp-1 text-[12px] leading-[18px] text-ink-2', center && 'font-medium text-ink-1')}>{e?.title}</span>
+          <span className={cn('line-clamp-1 text-[12px] leading-[18px] text-ink-2', center && 'font-medium text-ink-1')}>{<RichTitle text={e?.title ?? ''} />}</span>
         </span>
       </Link>
     </motion.div>

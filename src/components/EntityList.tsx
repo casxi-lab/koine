@@ -7,10 +7,11 @@ import { Link } from 'react-router';
 import type { Entity } from '@shared/model';
 import { entityHref } from '@/data';
 import { cn } from '@/lib/cn';
-import { displayId, phaseOf, workOf } from '@/lib/entity';
+import { displayId, looksLikeId, phaseOf, workOf } from '@/lib/entity';
 import { KindIcon } from './KindIcon';
 import { PhaseBadge } from './PhaseBadge';
 import { ProjectBadge } from './ProjectBadge';
+import { RichTitle } from './RichTitle';
 import { StatusBadge, StatusIcon } from './StatusBadge';
 import { EmptyState } from './ui/empty-state';
 
@@ -62,10 +63,10 @@ export function EntityRow({ entity: e, meta, badges }: { entity: Entity; meta?: 
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 md:flex-row md:items-center md:gap-3">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-mono text-[12px] text-ink-2 md:max-w-[22rem]">{id}</span>
+          <span className={cn('truncate text-[12px] text-ink-2 md:max-w-[22rem]', looksLikeId(id) && 'font-mono')}>{id}</span>
           {e.project && <ProjectBadge project={e.project} size="sm" className="md:hidden" />}
         </span>
-        {e.title !== id && <span className="min-w-0 flex-1 truncate text-[13px] text-ink-1">{e.title}</span>}
+        {e.title !== id && <RichTitle text={e.title} className="min-w-0 flex-1 truncate text-[13px] text-ink-1" />}
       </span>
       <span className="hidden shrink-0 items-center gap-2 md:flex">
         {badges}

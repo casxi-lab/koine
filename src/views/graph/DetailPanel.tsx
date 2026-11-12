@@ -17,17 +17,19 @@ import { SourceLink } from '@/components/SourceLink';
 import { StatusBadge } from '@/components/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
-import { entityHref, useAtlas, type Atlas } from '@/data';
+import { entityHref, type Atlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { mdToPlain } from '@/lib/format';
 import { useMediaQuery } from '@/lib/media';
 
 /** Wide enough for a side panel beside a usable canvas; narrower screens get a bottom sheet. */
 export const useWidePanel = () => useMediaQuery('(min-width: 1180px)');
+import { StateChip } from '@/views/asof-ui';
 import { EDGE_PREFIX } from './GraphCanvas';
 import { LINK_LABEL, REL_LABEL } from './legend-data';
 import { shortId, type GEdge, type GraphModel, type Rel } from './model';
-import type { GraphScope } from './scope';
+import { graphHref, type GraphScope } from './scope';
 
 export const CHAIN_PREFIX = 'chain:';
 
@@ -113,7 +115,7 @@ export function DetailPanel(props: DetailProps) {
 }
 
 function useDetailHead({ model, selected }: DetailProps): { title: ReactNode; description?: ReactNode } | undefined {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   if (!selected) return undefined;
   if (selected.startsWith(CHAIN_PREFIX)) {
     const c = model.chains.find(x => x.version === selected.slice(CHAIN_PREFIX.length));
@@ -137,7 +139,7 @@ function useDetailHead({ model, selected }: DetailProps): { title: ReactNode; de
 }
 
 function DetailBody(props: DetailProps) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const { model, selected } = props;
   if (!selected) return null;
   if (selected.startsWith(CHAIN_PREFIX)) return <ChainDetail {...props} version={selected.slice(CHAIN_PREFIX.length)} />;
@@ -186,7 +188,7 @@ function Actions({ children }: { children: ReactNode }) {
 }
 
 function SourceActions({ src }: { src?: SourceRef }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const href = sourceHref(atlas, src);
   return (
     <>
@@ -209,7 +211,7 @@ function Links({ model, nodeId, onSelect }: { model: GraphModel; nodeId: string;
     const id = n?.entity ?? other;
     return (
       <li key={e.id} className="flex min-w-0 items-center gap-1.5">
-        <span className="flex min-w-0 shrink"><EntityChip id={id} size="sm" statusIcon /></span>
+        <span className="flex min-w-0 shrink"><StateChip id={id} size="sm" statusIcon /></span>
         {e.count > 1 && <span className="tabular text-[11px] text-ink-3">×{e.count}</span>}
         {e.kind !== 'depends' && <span className="shrink-0 text-[11px] text-ink-3">{LINK_LABEL[e.kind]}</span>}
         {e.chain && <span className="shrink-0 text-[11px] font-medium text-ink-1">关键链</span>}
@@ -242,7 +244,7 @@ function Links({ model, nodeId, onSelect }: { model: GraphModel; nodeId: string;
 }
 
 function CriteriaList({ task }: { task: Task }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const crits = task.criteria.map(id => atlas.getAs(id, 'criterion')).filter((c): c is Criterion => !!c);
   if (!crits.length) return null;
   const done = crits.filter(c => c.checked).length;
@@ -281,7 +283,7 @@ function CriteriaList({ task }: { task: Task }) {
 }
 
 function TaskDetail({ task: t, nodeId, model, scope, onFocus, onSelect }: DetailProps & { task: Task; nodeId: string }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const node = model.byId.get(nodeId);
   const statusPath = atlas.docFor(atlas.getAs(t.version, 'version')?.statusPage ?? '')?.path;
   const chainLen = model.chains.find(c => c.version === t.version)?.tasks.length;
@@ -372,7 +374,7 @@ function TaskDetail({ task: t, nodeId, model, scope, onFocus, onSelect }: Detail
 }
 
 function MilestoneDetail({ milestone: m, nodeId, model, scope, onFocus, onSelect, onToggleCollapse, onShowTasks }: DetailProps & { milestone: Milestone; nodeId: string }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const tasks = m.tasks.map(id => atlas.getAs(id, 'task')).filter((t): t is Task => !!t);
   const collapsed = scope.collapsed.includes(m.id);
   const inScope = scope.versions.includes(m.version) || model.stats.versions.some(v => v.id === m.version);
@@ -421,7 +423,7 @@ function MilestoneDetail({ milestone: m, nodeId, model, scope, onFocus, onSelect
         <ul className="flex flex-col gap-1">
           {tasks.map(t => (
             <li key={t.id} className="flex min-w-0 items-center gap-1.5">
-              <span className="flex min-w-0 shrink"><EntityChip id={t.id} size="sm" statusIcon /></span>
+              <span className="flex min-w-0 shrink"><StateChip id={t.id} size="sm" statusIcon /></span>
               {t.queue !== undefined && <span className="tabular ml-auto shrink-0 font-mono text-[11px] text-ink-3">#{t.queue}</span>}
             </li>
           ))}
@@ -445,14 +447,14 @@ function StubDetail({ model, nodeId, onSelect, scope }: DetailProps & { nodeId: 
         <ul className="flex flex-col gap-1">
           {n.members!.map(id => (
             <li key={id} className="flex min-w-0 items-center gap-1.5">
-              <EntityChip id={id} size="sm" statusIcon />
+              <StateChip id={id} size="sm" statusIcon />
             </li>
           ))}
         </ul>
       </Section>
       {v && !scope.versions.includes(v) && (
         <Actions>
-          <Link to={`/graph?${new URLSearchParams({ v: [...scope.versions, v].join(','), ...(scope.level === 'task' ? { level: 'task' } : {}) })}`} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+          <Link to={graphHref({ ...scope, versions: [...scope.versions, v], sel: undefined })} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
             把 {v.replace('@', ' ')} 加入范围
           </Link>
         </Actions>
@@ -463,15 +465,15 @@ function StubDetail({ model, nodeId, onSelect, scope }: DetailProps & { nodeId: 
 }
 
 function RelRow({ r }: { r: Rel }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const href = sourceHref(atlas, r.src);
   return (
     <li className="flex min-w-0 flex-col gap-1 border-b border-line py-2 last:border-0">
       <div className="flex min-w-0 flex-wrap items-center gap-1">
-        <EntityChip id={r.from} size="sm" statusIcon showTitle={false} />
+        <StateChip id={r.from} size="sm" statusIcon showTitle={false} />
         {r.keys?.on && <span className="font-mono text-[11px] text-ink-2">{r.keys.on}</span>}
         <ArrowRight className="size-3 shrink-0 text-ink-3" aria-label="之后" />
-        <EntityChip id={r.to} size="sm" statusIcon showTitle={false} />
+        <StateChip id={r.to} size="sm" statusIcon showTitle={false} />
         {r.keys?.waiting && <span className="font-mono text-[11px] text-ink-2">{r.keys.waiting}</span>}
         {r.redundant && <span className="text-[11px] text-ink-3">· 可由其他路径推出</span>}
       </div>
@@ -506,7 +508,7 @@ function EdgeDetail({ edge }: { edge: GEdge }) {
 }
 
 function ChainDetail({ model, version, onSelect }: DetailProps & { version: EntityId }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const c = model.chains.find(x => x.version === version);
   const v = atlas.getAs(version, 'version');
   if (!c) return null;
@@ -533,7 +535,7 @@ function ChainDetail({ model, version, onSelect }: DetailProps & { version: Enti
               <span className="tabular absolute left-0 flex size-[19px] items-center justify-center rounded-full border border-ink-1/60 bg-surface text-[10px] font-semibold text-ink-1">
                 {i + 1}
               </span>
-              <span className="flex min-w-0 shrink"><EntityChip id={tid} size="sm" statusIcon /></span>
+              <span className="flex min-w-0 shrink"><StateChip id={tid} size="sm" statusIcon /></span>
               {n && (
                 <button
                   type="button"

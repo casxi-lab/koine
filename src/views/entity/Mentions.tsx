@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip } from '@/components/ui/tooltip';
 import { entityHref, useAtlas, useBacklinks, type Atlas } from '@/data';
 import { cn } from '@/lib/cn';
+import { RichTitle } from '@/components/RichTitle';
 import { groupMentions, useMentionText, useNearViewport, type MentionGroup } from './citations';
 import { Muted, PageSection } from './ui';
 import { VirtualRows } from './VirtualRows';
@@ -266,7 +267,7 @@ function DecisionBars({ bars, loading, selected, onSelect }: { bars: { d: Entity
                 >
                   <span className="flex min-w-0 items-baseline gap-1.5 text-xs">
                     <span className="shrink-0 font-mono text-ink-1">{dec ? dec.key : b.d}</span>
-                    <span className="truncate text-ink-2">{dec?.title}</span>
+                    <span className="truncate text-ink-2">{<RichTitle text={dec?.title ?? ''} />}</span>
                   </span>
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="h-2 rounded-r-[4px]" style={{ width: `${(b.n / max) * 100}%`, minWidth: 4, background: 'var(--ink-2)' }} aria-hidden />

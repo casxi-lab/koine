@@ -26,10 +26,11 @@ import {
 } from '@/data';
 import { cn } from '@/lib/cn';
 import { countsOf, displayId, phaseOf, workOf } from '@/lib/entity';
-import { formatBytes, formatTime, shortSha } from '@/lib/format';
+import { formatBytes, formatTime, plainTitle, shortSha } from '@/lib/format';
 import {
   ADR_STATUS_LABEL, DOC_KIND_LABEL, EDGE_LABEL, FIELD_LABEL, FINDING_STATE_LABEL, KIND_LABEL, RECORD_KIND_LABEL,
 } from '@/lib/labels';
+import { StateChip } from '@/views/asof-ui';
 
 /** The whole generic page. `children` are extra sections placed above the fields. */
 export function GenericEntityView({ entity: e, children }: { entity: Entity; children?: ReactNode }) {
@@ -94,7 +95,7 @@ export function EntityHeader({ entity: e, actions }: { entity: Entity; actions?:
           ))}
         </>
       }
-      title={e.title}
+      title={plainTitle(e.title)}
       description={
         <span className="flex flex-col gap-2.5">
           {id !== e.title && <span className="break-all font-mono text-xs text-ink-3">{e.id}</span>}
@@ -193,7 +194,7 @@ export function FieldValue({ name, value, self }: { name: string; value: unknown
         return (
           <span className="flex flex-wrap gap-1">
             {strs.map(s => (
-              <EntityChip key={s} id={s} size="sm" statusIcon />
+              <StateChip key={s} id={s} size="sm" statusIcon />
             ))}
           </span>
         );
@@ -317,7 +318,7 @@ function StringValue({ name, value, self, atlas }: { name: string; value: string
   }
   if (SHA.test(value)) return <span className="font-mono text-[12px]" title={value}>{shortSha(value)}</span>;
   if (TIME.test(value)) return <span className="tabular">{formatTime(value)}</span>;
-  if (value !== self?.id && atlas.get(value)) return <EntityChip id={value} size="sm" statusIcon />;
+  if (value !== self?.id && atlas.get(value)) return <StateChip id={value} size="sm" statusIcon />;
   if (value === self?.id || /^[A-Za-z0-9_.:/@#-]+$/.test(value)) return <span className="font-mono text-[12px]">{value}</span>;
   return <MarkdownView text={value} inline />;
 }
@@ -333,7 +334,7 @@ export function ContainmentSection({ entity: e }: { entity: Entity }) {
     <Section title="包含" count={children.length}>
       <div className="flex flex-wrap gap-1.5">
         {children.slice(0, 120).map(c => (
-          <EntityChip key={c} id={c} size="sm" statusIcon />
+          <StateChip key={c} id={c} size="sm" statusIcon />
         ))}
         {children.length > 120 && <span className="text-xs text-ink-3">等 {children.length} 项</span>}
       </div>
@@ -373,7 +374,7 @@ export function RelationsSection({ entity: e }: { entity: Entity }) {
                 const other = g.dir === 'out' ? ed.to : ed.from;
                 return (
                   <li key={`${other}-${i}`} className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-                    <EntityChip id={other} size="sm" statusIcon />
+                    <StateChip id={other} size="sm" statusIcon />
                     {ed.label && <MarkdownView text={ed.label} inline linkRefs={false} className="text-[12px] text-ink-3" />}
                     {!ed.structured && <span className="text-[11px] text-ink-3">（文中提及）</span>}
                   </li>

@@ -8,7 +8,8 @@ import { Link } from 'react-router';
 import type { Entity, EntityId } from '@shared/model';
 import { SourceLink } from '@/components/SourceLink';
 import { buttonVariants } from '@/components/ui/button';
-import { entityHref, useAtlas, type Atlas } from '@/data';
+import { entityHref, type Atlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { shortSha } from '@/lib/format';
 import { SourceExcerpt } from '@/views/task/SourceExcerpt';
@@ -39,7 +40,7 @@ export function headerDoc(atlas: Atlas, e: Entity): { id: EntityId; href?: { lin
 export function SourceRowSection({
   entity: e, id = 'source', title = '原文', description, label,
 }: { entity: Entity; id?: string; title?: string; description?: ReactNode; label?: ReactNode }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const doc = atlas.docFor(e.id);
   if (!e.src) return null;
   const current = srcIsCurrent(atlas, e);
@@ -84,10 +85,12 @@ export function EntityRows({
   lineDoc?: (e: Entity) => EntityId | undefined;
   maxHeight?: string;
 }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const items = [...new Set(ids)].map(id => atlas.get(id)).filter((e): e is Entity => !!e);
-  const missing = [...new Set(ids)].filter(id => !atlas.get(id));
-  if (items.length === 0 && missing.length === 0) return empty ? <Muted>{empty}</Muted> : null;
+  // Not in the data at all, or (as of a past day) not listed yet on that day.
+  const missing = [...new Set(ids)].filter(id => !atlas.get(id) && !atlas.absent.has(id));
+  const notYet = [...new Set(ids)].filter(id => atlas.absent.has(id));
+  if (items.length === 0 && missing.length === 0 && notYet.length === 0) return empty ? <Muted>{empty}</Muted> : null;
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface">
       <VirtualRows
@@ -100,8 +103,13 @@ export function EntityRows({
         className="divide-y divide-line"
         render={e => <EntityLine entity={e} badges={badges?.(e)} meta={meta?.(e)} lineDoc={lineDoc?.(e)} />}
       />
+      {notYet.length > 0 && (
+        <div className="border-t border-line px-4 py-2 text-xs text-ink-3 first:border-t-0">
+          截至 {atlas.asOf} 尚未列入：<span className="font-mono">{notYet.join('、')}</span>
+        </div>
+      )}
       {missing.length > 0 && (
-        <div className="border-t border-line px-4 py-2 text-xs text-ink-3">
+        <div className="border-t border-line px-4 py-2 text-xs text-ink-3 first:border-t-0">
           数据中没有：<span className="font-mono">{missing.join('、')}</span>
         </div>
       )}

@@ -2,12 +2,10 @@
 // or sideways scroll (desktop 1440×900, phone 390×844, light and dark), show the facts the brief
 // asks for (freshness, project cards with slots, R stages, the 7-day window, registers; version
 // tracks, milestones, checkpoints, relations, burn-up, scope items), link through to the entity
-// pages and keep view state in the URL. Screenshots: test-results/screens/overview-<name>-<project>-<theme>.png.
+// pages and keep view state in the URL. Screenshots: <output folder>/screens/overview-<name>-<project>-<theme>.png.
 
-import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const THEMES = ['light', 'dark'] as const;
 
 const entityPath = (id: string) => `/e/${id.split('/').map(encodeURIComponent).join('/')}`;
@@ -60,7 +58,7 @@ async function noSidewaysScroll(page: Page) {
 
 async function shot(page: Page, name: string, theme: string, fullPage = true) {
   const project = test.info().project.name;
-  await page.screenshot({ path: `${ROOT}test-results/screens/overview-${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
+  await page.screenshot({ path: `${test.info().project.outputDir}/screens/overview-${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
 }
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });

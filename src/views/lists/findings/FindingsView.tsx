@@ -16,11 +16,13 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Sheet } from '@/components/ui/sheet';
 import { entityHref, useAtlas } from '@/data';
 import { useAsOf } from '@/data/asof';
-import { findingAt } from '../asof';
 import { cn } from '@/lib/cn';
-import { dayOf, formatTime } from '@/lib/format';
+import { dayOf, formatTime, plainTitle } from '@/lib/format';
 import { FINDING_STATE_LABEL } from '@/lib/labels';
 import { useIsDesktop } from '@/lib/media';
+import { StateChip } from '@/views/asof-ui';
+import { useAtlasAt } from '@/views/atlasAt';
+import { findingAt } from '../asof';
 import { ChipList, FINDING_STATE_ICON, FINDING_STATE_ORDER, FindingStateBadge, projectOptions, ShortDay, SourceLinks } from '../bits';
 import { FilterBar, SearchField, type Choice, type Facet, type FacetOption } from '../filters';
 import { cycleSort, useListParam, useResetParams, useSortParam, useStringParam, useUrlUpdate, writeParam, type SortState } from '../url';
@@ -91,7 +93,7 @@ export default function FindingsView() {
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
         .map(id => {
           const t = atlas.get(id);
-          return { value: id, text: id, label: <span className="font-mono text-[12px]" title={t?.title}>{id}</span>, count: counts.get(id) ?? 0 };
+          return { value: id, text: id, label: <span className="font-mono text-[12px]" title={t ? plainTitle(t.title) : undefined}>{id}</span>, count: counts.get(id) ?? 0 };
         });
     return [
       { key: 'p', label: '项目', value: projects, onChange: setProjects, options: projectOptions(all.map(r => r.f.project), pc) },
@@ -130,7 +132,9 @@ export default function FindingsView() {
   const trend = useMemo(() => findingTrend(filtered.map(r => r.f), lastDay), [filtered, lastDay]);
   const items = useMemo<ListItem<FindingRow>[]>(() => filtered.map(r => ({ type: 'row', key: r.id, row: r })), [filtered]);
   const columns = useFindingColumns();
-  const selected = sel ? atlas.getAs(sel, 'finding') : undefined;
+  // The sheet shows the row as of the as-of day (state, history and removal cut there).
+  const atlasAtDay = useAtlasAt();
+  const selected = sel ? atlasAtDay.getAs(sel, 'finding') ?? atlas.getAs(sel, 'finding') : undefined;
   const openCount = filtered.filter(r => r.f.present && (r.f.state === 'open' || r.f.state === 'awaiting-owner')).length;
 
   const empty = (
@@ -222,7 +226,7 @@ function useFindingColumns(): Column<FindingRow>[] {
       { id: 'project', header: '项目', width: '80px', min: 80, cell: r => <ProjectBadge project={r.f.project} size="sm" /> },
       {
         id: 'source', header: '来源', title: '来源任务', width: '156px', min: 156, sortKey: 'source',
-        cell: r => (r.f.sourceTask ? <EntityChip id={r.f.sourceTask} size="sm" showTitle={false} statusIcon /> : <span className="text-ink-3">{r.f.sourceText ? r.f.sourceText.slice(0, 16) : '—'}</span>),
+        cell: r => (r.f.sourceTask ? <StateChip id={r.f.sourceTask} size="sm" showTitle={false} statusIcon /> : <span className="text-ink-3">{r.f.sourceText ? r.f.sourceText.slice(0, 16) : '—'}</span>),
       },
       {
         id: 'text', header: '发现', width: 'minmax(220px,1fr)', min: 220,
@@ -266,7 +270,7 @@ function FindingCard({ row: r, onOpen }: { row: FindingRow; onOpen: () => void }
       <p className={cn('line-clamp-3 text-[13px] leading-relaxed', f.present ? 'text-ink-1' : 'text-ink-2')}>{r.excerpt}</p>
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <ProjectBadge project={f.project} size="sm" />
-        {f.sourceTask && <EntityChip id={f.sourceTask} size="sm" showTitle={false} statusIcon />}
+        {f.sourceTask && <StateChip id={f.sourceTask} size="sm" showTitle={false} statusIcon />}
         {f.ownerTasks.length > 0 && <span className="text-xs text-ink-3">→</span>}
         <ChipList ids={f.ownerTasks} max={2} statusIcon emptyText="" wrap />
       </div>
@@ -277,6 +281,7 @@ function FindingCard({ row: r, onOpen }: { row: FindingRow; onOpen: () => void }
 // ------------------------------------------------------------------------------------------------
 
 export function FindingSheet({ finding: f, onClose }: { finding?: Finding; onClose: () => void }) {
+  const { asOf } = useAtlasAt();
   return (
     <Sheet
       open={!!f}
@@ -291,7 +296,7 @@ export function FindingSheet({ finding: f, onClose }: { finding?: Finding; onClo
           '发现'
         )
       }
-      description={f ? `${f.project} · ${f.day ?? '日期未知'}${f.version ? ` · ${f.version}` : ''}` : undefined}
+      description={f ? `${f.project} · ${f.day ?? '日期未知'}${f.version ? ` · ${f.version}` : ''}${asOf ? ` · 截至 ${asOf} 的状态` : ''}` : undefined}
     >
       {f && <FindingDetail f={f} />}
     </Sheet>
@@ -301,7 +306,7 @@ export function FindingSheet({ finding: f, onClose }: { finding?: Finding; onClo
 function FindingDetail({ f }: { f: Finding }) {
   const atlas = useAtlas();
   const items = [
-    f.sourceTask && { key: 'src', label: '来源任务', value: <EntityChip id={f.sourceTask} statusIcon /> },
+    f.sourceTask && { key: 'src', label: '来源任务', value: <StateChip id={f.sourceTask} statusIcon /> },
     f.sourceRecord && { key: 'rec', label: '来源记录', value: <EntityChip id={f.sourceRecord} /> },
     f.sourcePr && { key: 'spr', label: '来源 PR', value: <EntityChip id={f.sourcePr} /> },
     f.ownerTasks.length > 0 && { key: 'own', label: '归属任务', value: <ChipList ids={f.ownerTasks} max={8} statusIcon showTitle wrap /> },

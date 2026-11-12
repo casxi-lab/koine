@@ -17,10 +17,12 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { entityHref, useAtlas } from '@/data';
 import { dayOfTime, useAsOf } from '@/data/asof';
-import { odAt } from '../asof';
 import { cn } from '@/lib/cn';
 import { mdToPlain } from '@/lib/format';
 import { Clamp } from '@/views/task/ui';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
+import { useAtlasAt } from '@/views/atlasAt';
 import { byProject, OdStateBadge, projectOptions, ShortDay, SourceLinks } from '../bits';
 import { FilterBar, SearchField, type Choice, type Facet } from '../filters';
 import { useListParam, useResetParams, useStringParam, useUrlUpdate, writeParam } from '../url';
@@ -52,7 +54,6 @@ interface Row {
 }
 
 export default function DecisionsView() {
-  const atlas = useAtlas();
   const update = useUrlUpdate();
   const [q, setQ] = useStringParam<string>('q', '');
   const [st, setSt] = useStringParam<StateFilter>('st', 'all', ['all', 'open', 'decided']);
@@ -62,18 +63,18 @@ export default function DecisionsView() {
   const reset = useResetParams(FILTER_KEYS);
 
   const { asOf } = useAsOf();
+  // As of a past day: rows on the page by then, decided only once decided (deciding ADRs, the
+  // conclusion and the removal from the table are left out before that).
+  const atDay = useAtlasAt();
   const all = useMemo<Row[]>(
     () =>
-      atlas.ofKind('owner-decision').flatMap(o0 => {
-        const o = odAt(o0, asOf);
-        return o ? [o] : [];
-      }).map(o => ({
+      atDay.ofKind('owner-decision').map(o => ({
         o,
         by: byKind(o),
         firstAdr: (o.decidedBy ?? []).find(id => id.startsWith('ADR-')),
         hay: `${o.id} ${o.title} ${mdToPlain(o.question)} ${mdToPlain(o.concerns)} ${mdToPlain(o.recommendation)} ${mdToPlain(o.decidedText)} ${o.tasks.join(' ')} ${(o.decidedBy ?? []).join(' ')}`.toLowerCase(),
       })),
-    [atlas, asOf],
+    [atDay],
   );
 
   const needle = q.trim().toLowerCase();
@@ -258,7 +259,7 @@ function GroupTitle({ group, k }: { group: GroupBy; k: string }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
       <EntityChip id={k} showTitle={false} />
-      <span className="min-w-0 truncate font-normal text-ink-2">{a?.title}</span>
+      <span className="min-w-0 truncate font-normal text-ink-2">{<RichTitle text={a?.title ?? ''} />}</span>
     </span>
   );
 }
@@ -363,7 +364,7 @@ function OdCard({ o }: { o: OwnerDecision }) {
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="w-14 shrink-0 text-ink-3">任务</span>
             {o.tasks.map(t => (
-              <EntityChip key={t} id={t} size="sm" statusIcon showTitle={false} />
+              <StateChip key={t} id={t} size="sm" statusIcon showTitle={false} />
             ))}
           </div>
         )}

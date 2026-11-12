@@ -3,6 +3,10 @@
 export type { Atlas, EntityOfKind } from './atlas';
 export { isDoc } from './atlas';
 export {
+  ASOF_PARAM, atOrBefore, countsAt, countsOfTasksAt, dayOfTime, isDay, parseWorkResult, phaseAt, stateAt, statusAt,
+  useAsOf, useCountsAt, usePhaseAt, useStatusAt, type AsOf, type StatusAt,
+} from './asof';
+export {
   atlasResource, backlinksResource, BundleMissingError, DATA_BASE, fetchJson, searchResource, shardResource,
   timelineResource, useResource, type Resource, type ResourceState,
 } from './bundle';

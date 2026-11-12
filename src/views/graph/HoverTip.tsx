@@ -5,8 +5,9 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Entity } from '@shared/model';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { StatusBadge } from '@/components/StatusBadge';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { mdToPlain } from '@/lib/format';
+import { RichTitle } from '@/components/RichTitle';
 import { KIND_LINE, LINK_LABEL } from './legend-data';
 import { shortId, type GEdge, type GNode, type GraphModel } from './model';
 import { useGraphUi } from './store';
@@ -60,7 +61,7 @@ function degree(model: GraphModel, id: string) {
 }
 
 function NodeTip({ model, node }: { model: GraphModel; node: GNode }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   if (node.stub && (node.members?.length ?? 0) > 1) {
     const v = atlas.getAs(node.version, 'version');
     return (
@@ -93,7 +94,7 @@ function NodeTip({ model, node }: { model: GraphModel; node: GNode }) {
         {e.kind === 'task' && e.active && <span className="text-[11px] font-medium text-ink-1">· 活动位</span>}
       </div>
       <div className="leading-snug">
-        <div className="font-medium">{e.title}</div>
+        <div className="font-medium"><RichTitle text={e.title} /></div>
         <div className="font-mono text-[11px] text-ink-3">{e.id}</div>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink-2">

@@ -6,15 +6,15 @@ import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Crosshair, Layers, 
 import type { ReactNode } from 'react';
 import { PROJECT } from '@shared/config';
 import type { EntityId, Version } from '@shared/model';
-import { EntityChip } from '@/components/EntityChip';
 import { PhaseBadge } from '@/components/PhaseBadge';
 import { ProgressBar } from '@/components/ProgressBar';
 import { ProjectStripe } from '@/components/ProjectBadge';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
+import { StateChip } from '@/views/asof-ui';
 import { KIND_LINE, LINK_HINT, LINK_LABEL } from './legend-data';
 import { isFinished, scopeVersions } from './model';
 import { ALL_KINDS, depthLabel, type DirPref, type GraphScope, type Grouping, type Level, type LinkKind, type ViewMode } from './scope';
@@ -26,7 +26,7 @@ export interface ToolbarProps {
 
 /** Versions that have a stage plan with milestones (the graph can show them). */
 export function useGraphVersions(): Version[] {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   return scopeVersions(atlas, atlas.ofKind('version').filter(v => v.instantiated && v.milestones.length > 0).map(v => v.id));
 }
 
@@ -110,7 +110,7 @@ function VersionList({ scope, update }: ToolbarProps) {
 }
 
 function VersionPicker(p: ToolbarProps) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const vs = p.scope.versions.map(id => atlas.getAs(id, 'version')).filter((v): v is Version => !!v);
   const first = vs[0];
   return (
@@ -154,7 +154,7 @@ function KindToggles({ scope, update, stacked }: ToolbarProps & { stacked?: bool
 }
 
 function CollapseActions({ scope, update }: ToolbarProps) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   if (scope.level !== 'task') return null;
   const ms = scopeVersions(atlas, scope.versions, scope.focus).flatMap(v => v.milestones);
   const finished = ms.filter(id => {
@@ -230,7 +230,7 @@ function DepthSelect({ label, value, onChange }: { label: string; value: number;
 }
 
 export function FocusBar({ scope, update, className }: ToolbarProps & { className?: string }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const desktop = useIsDesktop();
   if (!scope.focus || atlas.get(scope.focus)?.kind === 'version') return null;
   const exit = (
@@ -247,7 +247,7 @@ export function FocusBar({ scope, update, className }: ToolbarProps & { classNam
     <span className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-ink-2">
       <Crosshair className="size-3.5 shrink-0 text-ink-1" />
       <span className="shrink-0">聚焦</span>
-      <span className="flex min-w-0"><EntityChip id={scope.focus} size="sm" statusIcon /></span>
+      <span className="flex min-w-0"><StateChip id={scope.focus} size="sm" statusIcon /></span>
     </span>
   );
   if (!desktop) {

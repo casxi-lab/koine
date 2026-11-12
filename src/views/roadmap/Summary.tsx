@@ -18,6 +18,9 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { entityHref } from '@/data';
 import { cn } from '@/lib/cn';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
+import { graphHref } from '@/views/graph/scope';
 import { checkpointPhase } from './asOf';
 import { EdgeNumber, Marker, SourceRefLinks } from './bits';
 import { cardPhase } from './cards';
@@ -97,7 +100,7 @@ function VersionSummary({ card }: { card: RoadCard }) {
             版本页
           </Link>
           {instantiated && (
-            <Link to={`/graph?version=${encodeURIComponent(v.id)}`} className={buttonVariants({ variant: 'secondary', size: 'sm' })} data-testid="summary-open-graph">
+            <Link to={graphHref({ versions: [v.id] })} className={buttonVariants({ variant: 'secondary', size: 'sm' })} data-testid="summary-open-graph">
               <Network />
               依赖图
             </Link>
@@ -152,7 +155,7 @@ function VersionSummary({ card }: { card: RoadCard }) {
                     {i === checkpoints.length - 1 && <span className="text-[11px] text-ink-3">阶段门</span>}
                     <span className="ml-auto shrink-0 text-[11px] text-ink-3">{tagged ? `已打标签 ${cp.tagged?.day ?? ''}` : '未打标签'}</span>
                   </div>
-                  <p className="text-xs leading-relaxed text-ink-2">{cp.title}</p>
+                  <p className="text-xs leading-relaxed text-ink-2"><RichTitle text={cp.title} /></p>
                   {c && <ProgressBar counts={c} size="sm" />}
                   {cp.queueRange && <p className="text-[11px] text-ink-3">队列位次 {cp.queueRange}</p>}
                 </li>
@@ -171,7 +174,7 @@ function VersionSummary({ card }: { card: RoadCard }) {
                 <li key={m.id} className="flex min-w-0 flex-col gap-1.5 px-3 py-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <EntityLink id={m.id} className="min-w-0 truncate text-[13px] no-underline hover:underline">
-                      <span className="font-mono text-[12px] text-ink-2">{m.stream}{m.number}</span> {m.title}
+                      <span className="font-mono text-[12px] text-ink-2">{m.stream}{m.number}</span> <RichTitle text={m.title} />
                     </EntityLink>
                     {work && <StatusBadge work={work} size="sm" className="ml-auto" />}
                   </div>
@@ -241,7 +244,7 @@ function TaskChips({ label, tasks }: { label: string; tasks: Task[] }) {
     <div className="flex min-w-0 flex-wrap items-center gap-1">
       <span className="mr-1 text-[11px] text-ink-3">{label}</span>
       {tasks.map(t => (
-        <EntityChip key={t.id} id={t.id} size="sm" statusIcon />
+        <StateChip key={t.id} id={t.id} size="sm" statusIcon />
       ))}
     </div>
   );
@@ -330,9 +333,9 @@ export function EdgeItems({ edge: e }: { edge: RoadEdge }) {
           {e.items.map((it, i) => (
             <li key={`${it.from}>${it.to}#${i}`} className="flex min-w-0 flex-col gap-1">
               <div className="flex min-w-0 flex-wrap items-center gap-1">
-                <EntityChip id={it.from} size="sm" showTitle={false} statusIcon />
+                <StateChip id={it.from} size="sm" showTitle={false} statusIcon />
                 <span className="text-[11px] text-ink-3">{it.kind === 'handoff' ? '移交给' : it.kind === 'takes-over' ? '承接' : it.kind === 'cross-ref' ? '引用' : '等'}</span>
-                <EntityChip id={it.to} size="sm" showTitle={false} statusIcon />
+                <StateChip id={it.to} size="sm" showTitle={false} statusIcon />
                 <span className="text-[10.5px] text-ink-3">{it.structured ? '表格' : '正文'}</span>
               </div>
               {it.label && <p className="line-clamp-3 text-[11px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">{it.label}</p>}

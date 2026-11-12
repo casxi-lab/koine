@@ -2,7 +2,7 @@
 // pairings and cross-project prerequisites, checkpoint segments, frozen predecessors and R-stage
 // tracks. Canvas (desktop default) or rank list (phone default); all view state is in the URL.
 
-import { Info, List, Network, RotateCcw, Search, Settings2, Spline, TriangleAlert, X } from 'lucide-react';
+import { Info, List, Network, Search, Settings2, Spline, TriangleAlert, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '@/components/Layout';
@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Sheet } from '@/components/ui/sheet';
-import { useAtlas, useUi } from '@/data';
+import { useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { useIsDesktop, useMediaQuery } from '@/lib/media';
 import { useStateView } from '@/views/roadmap/asOf';
@@ -24,6 +24,7 @@ import { Legend, RoadmapCanvas } from '@/views/roadmap/RoadmapCanvas';
 import { RoadmapList } from '@/views/roadmap/RoadmapList';
 import { computeFocus, groupsParam, searchCards, useFocusStore, useRoadmapParams, type RoadmapParams } from '@/views/roadmap/state';
 import { SelectionSummary, summaryTitle } from '@/views/roadmap/Summary';
+import { AsOfNote } from '@/views/asof-ui';
 
 const PANEL_W = 400;
 
@@ -107,7 +108,7 @@ export default function RoadmapPage() {
           }
         />
         <Toolbar model={model} matches={matches} onSubmitSearch={() => setFitKey(k => `${(Number(k) || 0) + 1}`)} />
-        <AsOfBanner />
+        <AsOfNote testId="roadmap-asof">状态与进度按当日的状态史；版本结构与依赖关系取最新数据；活动位无法回溯，不显示。</AsOfNote>
         {graph ? (
           <div className="relative min-h-0 flex-1">
             <RoadmapCanvas rightInset={rightInset} fitKey={fitKey} />
@@ -316,22 +317,5 @@ function Options() {
         </div>
       </PopoverContent>
     </Popover>
-  );
-}
-
-function AsOfBanner() {
-  const asOf = useUi(s => s.asOf);
-  const setAsOf = useUi(s => s.setAsOf);
-  if (!asOf) return null;
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-line-strong bg-wash px-3 py-1.5 text-xs text-ink-1" data-testid="roadmap-asof">
-      <span className="min-w-0 flex-1">
-        截至 <span className="font-semibold tabular">{asOf}</span> 的状态与进度；版本结构与依赖关系取最新数据。
-      </span>
-      <Button size="sm" variant="ghost" onClick={() => setAsOf(undefined)}>
-        <RotateCcw />
-        回到最新
-      </Button>
-    </div>
   );
 }

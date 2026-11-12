@@ -13,9 +13,10 @@ import { Maximize, Minus, Plus } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { EntityId } from '@shared/model';
-import { useAtlas } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { useCanHover } from '@/lib/media';
+import { plainTitle } from '@/lib/format';
 import { EDGE_TYPES, type DepFlowEdge } from './edges';
 import { HoverTip } from './HoverTip';
 import type { Box, Direction, LayoutResult } from './layout';
@@ -98,7 +99,7 @@ const serialOf = (l: LayoutResult) => {
 
 function CanvasInner(p: GraphCanvasProps) {
   const { model, layout, dir, selected, onSelect, onFocus, onOpen, embedded = false, compact = false } = p;
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const rf = useReactFlow();
   const canHover = useCanHover();
   const reduce = useReducedMotion();
@@ -130,7 +131,7 @@ function CanvasInner(p: GraphCanvasProps) {
           selectable: false,
           connectable: false,
           focusable: n.type !== 'group',
-          ariaLabel: e ? `${e.id} ${e.title}` : n.label,
+          ariaLabel: e ? `${e.id} ${plainTitle(e.title)}` : n.label,
         } satisfies Node];
       }),
     [model, layout, atlas],

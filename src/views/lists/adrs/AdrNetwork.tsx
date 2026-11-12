@@ -17,10 +17,11 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardE
 import type { Adr } from '@shared/model';
 import { projectLabel } from '@/components/ProjectBadge';
 import { cn } from '@/lib/cn';
-import { mdToPlain } from '@/lib/format';
+import { mdToPlain, plainTitle } from '@/lib/format';
 import { useCanHover } from '@/lib/media';
 import { projectColor } from '@/lib/tokens';
 import { RELATION, type RelationWeight } from '@/views/entity/labels';
+import { RichTitle } from '@/components/RichTitle';
 import { layoutNetwork, neighboursOf, primaryProject, verbsOf, type AxisTick, type Band, type LayoutMode, type NetEdge, type NetLayout, type Placed } from './model';
 
 export const WEIGHT_STROKE: Record<RelationWeight, { w: number; dash?: string }> = {
@@ -101,7 +102,7 @@ const AdrNode = memo(function AdrNode({ data }: NodeProps<AdrFlowNode>) {
           a.status !== 'accepted' && 'border-dashed',
           dim && 'opacity-30',
         )}
-        title={compact || far ? `${a.id}：${a.title}` : undefined}
+        title={compact || far ? `${a.id}：${plainTitle(a.title)}` : undefined}
       >
         <span aria-hidden className="absolute inset-y-1.5 left-1 w-[3px] rounded-full" style={{ background: projectColor(p) }} />
         {compact || far ? (
@@ -118,7 +119,7 @@ const AdrNode = memo(function AdrNode({ data }: NodeProps<AdrFlowNode>) {
               <span className="tabular">{a.day?.slice(5)}</span>
               <span className="ml-auto truncate">{projectLabel(p)}</span>
             </span>
-            <span className="truncate text-[12px] leading-snug text-ink-1">{a.title}</span>
+            <span className="truncate text-[12px] leading-snug text-ink-1"><RichTitle text={a.title} /></span>
           </>
         )}
       </div>
@@ -342,7 +343,7 @@ function Inner({ adrs, edges, mode, selected, onSelect, onOpen, className, right
         width: p.w,
         height: p.h,
         data: { adr: a, compact: layout.compact, dim: !!lit && !lit.has(a.id), hl: !!lit && lit.has(a.id) && a.id !== selected, sel: a.id === selected },
-        ariaLabel: `${a.id}：${a.title}`,
+        ariaLabel: `${a.id}：${plainTitle(a.title)}`,
         draggable: false,
         selectable: false,
       });
@@ -513,7 +514,7 @@ function NodeTip({ a, edges }: { a: Adr; edges: NetEdge[] }) {
         <span className="font-mono font-semibold text-ink-1">{a.id}</span>
         <span className="tabular text-ink-3">{a.day}</span>
       </div>
-      <div className="mt-0.5 font-medium leading-snug text-ink-1">{a.title}</div>
+      <div className="mt-0.5 font-medium leading-snug text-ink-1"><RichTitle text={a.title} /></div>
       <div className="mt-1.5 flex gap-3 text-ink-2">
         <span>
           <span className="tabular font-semibold text-ink-1">{out.length}</span> 个指向

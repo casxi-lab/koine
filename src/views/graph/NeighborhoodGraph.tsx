@@ -13,8 +13,10 @@ import { Link, useNavigate } from 'react-router';
 import type { EntityId } from '@shared/model';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { entityHref, useAtlas } from '@/data';
+import { entityHref } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
+import { plainTitle } from '@/lib/format';
 import { useIsDesktop } from '@/lib/media';
 import { GraphCanvas } from './GraphCanvas';
 import { GraphSkeleton } from './GraphSkeleton';
@@ -32,7 +34,7 @@ export interface NeighborhoodGraphProps {
 }
 
 export function NeighborhoodGraph({ id, depth = 1, height = 320, className }: NeighborhoodGraphProps) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const navigate = useNavigate();
   const desktop = useIsDesktop();
   const e = atlas.get(id);
@@ -51,7 +53,11 @@ export function NeighborhoodGraph({ id, depth = 1, height = 320, className }: Ne
   const lay = useLayout(model?.nodes.length ? model : undefined, dir, COMPACT_SIZES, true);
 
   if (!e || !scope || !model) {
-    return <EmptyState icon={Network} title="没有依赖图" className={className}>只有任务、里程碑和已实例化的版本有依赖图。</EmptyState>;
+    return (
+      <EmptyState icon={Network} title="没有依赖图" className={className}>
+        {atlas.asOf && atlas.absent.has(id) ? `截至 ${atlas.asOf}，它尚未列入状态页。` : '只有任务、里程碑和已实例化的版本有依赖图。'}
+      </EmptyState>
+    );
   }
   const href = graphHref({
     versions: scope.versions,
@@ -88,7 +94,7 @@ export function NeighborhoodGraph({ id, depth = 1, height = 320, className }: Ne
             selected={selected}
             onOpen={target => navigate(entityHref(target))}
             fitKey={`${id}|${depth}|${dir}`}
-            ariaLabel={`${e.title} 的依赖邻域`}
+            ariaLabel={`${plainTitle(e.title)} 的依赖邻域`}
           />
         ) : lay.error ? (
           <div className="flex h-full items-center justify-center p-4 text-[12px] text-ink-3">布局失败：{lay.error.message}</div>

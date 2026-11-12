@@ -19,6 +19,7 @@ import { pathUrl } from '@/lib/github';
 import { workOf } from '@/lib/entity';
 import { RecordChip } from '@/views/task/links';
 import { useParamState } from '@/views/task/url-state';
+import { StateChip } from '@/views/asof-ui';
 import { ChangesSection, useEvents } from './changes';
 import { MentionsSection } from './Mentions';
 import type { NavSection } from './nav';
@@ -157,7 +158,7 @@ export function PrPage({ pr }: { pr: PullRequest }) {
           <ul className="overflow-hidden rounded-xl border border-line bg-surface">
             {batches.map(b => (
               <li key={`${b.task}-${b.n}`} className="flex min-h-11 min-w-0 flex-wrap items-center gap-2 border-b border-line px-3.5 py-2 last:border-b-0 md:px-4">
-                <EntityChip id={b.task} size="sm" statusIcon />
+                <StateChip id={b.task} size="sm" statusIcon />
                 <Badge size="sm" variant="muted">{b.kind === 'close' ? '关闭批' : `批 ${b.n}`}</Badge>
                 {b.checked.length > 0 && <span className="text-xs text-ink-2">勾选 {b.checked.join('、')}</span>}
                 <span className="ml-auto flex items-center gap-2">

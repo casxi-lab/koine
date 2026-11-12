@@ -470,8 +470,9 @@ export function durationDays(start?: Day, end?: Day): number | undefined {
   return n >= 0 ? n + 1 : undefined;
 }
 
+/** The day the page reads the data at: the as-of day of an as-of atlas, else the bundle's day. */
 export function dataDay(atlas: Atlas): Day {
-  return dayOf(atlas.core.generatedAt);
+  return (atlas as { asOf?: Day }).asOf ?? dayOf(atlas.core.generatedAt);
 }
 
 /** State of a status history at the end of `day` (undefined before the row existed). */

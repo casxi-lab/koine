@@ -15,10 +15,14 @@ import { StatusBadge, StatusIcon } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
-import { entityHref, useAtlas, useUi } from '@/data';
+import { entityHref } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { relativeDay } from '@/lib/format';
-import { dataDay, durationDays, statusAt, type BudgetUse, type CriterionRow } from './model';
+import { StateChip } from '@/views/asof-ui';
+import { RichTitle } from '@/components/RichTitle';
+import { graphHref } from '@/views/graph/scope';
+import { dataDay, durationDays, type BudgetUse, type CriterionRow } from './model';
 import type { TaskSources } from './sources';
 import { Clamp, PipMeter } from './ui';
 
@@ -36,12 +40,13 @@ export interface HeaderFigures {
 const actionBtn = cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11 max-md:min-w-0 max-md:gap-1 max-md:px-1.5 max-md:text-xs');
 
 export function TaskHeader({ task, sources, figures, onJump }: { task: Task; sources: TaskSources; figures: HeaderFigures; onJump: (id: string) => void }) {
-  const atlas = useAtlas();
-  const asOf = useUi(s => s.asOf);
+  const atlas = useAtlasAt();
+  const asOf = atlas.asOf;
   const today = dataDay(atlas);
   const dur = durationDays(task.started, task.closed ?? (task.work === 'IN PROGRESS' || task.work === 'BLOCKED' ? today : undefined));
-  const past = asOf ? statusAt(task.statusHistory, asOf) : undefined;
-  const pastDiffers = asOf && (!past || past.work !== task.work || past.result !== task.result);
+  // As of a past day the page shows that day's state; the badge names the current one.
+  const now = asOf ? atlas.latest.getAs(task.id, 'task') : undefined;
+  const nowDiffers = !!now && (now.work !== task.work || now.result !== task.result);
 
   return (
     <header className="flex min-w-0 flex-col gap-4">
@@ -55,7 +60,7 @@ export function TaskHeader({ task, sources, figures, onJump }: { task: Task; sou
         {[task.version, task.milestone].map(id => (
           <span key={id} className="inline-flex min-w-0 items-center gap-1.5">
             <ChevronRight className="size-3 text-ink-3" aria-hidden />
-            <EntityChip id={id} size="sm" showTitle={id === task.milestone} statusIcon />
+            <StateChip id={id} size="sm" showTitle={id === task.milestone} statusIcon />
           </span>
         ))}
         {task.checkpoint && (
@@ -71,7 +76,7 @@ export function TaskHeader({ task, sources, figures, onJump }: { task: Task; sou
 
       <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 [overflow-wrap:anywhere] md:text-2xl">{task.title}</h1>
+          <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 [overflow-wrap:anywhere] md:text-2xl"><RichTitle text={task.title} /></h1>
           <div className="mt-1 break-all font-mono text-xs text-ink-3">{task.id}</div>
           {task.deliverable && (
             <Clamp lines={2} className="mt-2 max-w-3xl" contentClassName="text-[13px] leading-relaxed text-ink-2">
@@ -93,7 +98,7 @@ export function TaskHeader({ task, sources, figures, onJump }: { task: Task; sou
               状态行
             </Link>
           )}
-          <Link to={`/graph?focus=${encodeURIComponent(task.id)}`} className={actionBtn}>
+          <Link to={graphHref({ versions: [task.version], level: 'task', focus: task.id, sel: task.id })} className={actionBtn}>
             <GitFork />
             依赖图
           </Link>
@@ -141,10 +146,16 @@ export function TaskHeader({ task, sources, figures, onJump }: { task: Task; sou
           </span>
         )}
         {!task.started && task.work === 'PLANNED' && <span className="text-xs text-ink-3">尚未开工</span>}
-        {pastDiffers && (
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-xs text-ink-2">
+        {asOf && (
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-xs text-ink-2" data-testid="task-asof">
             截至 <span className="tabular">{asOf}</span>
-            {past?.work ? <StatusBadge work={past.work} result={past.result} size="sm" /> : <span className="text-ink-3">尚未列入</span>}
+            {now && nowDiffers ? (
+              <>
+                · 现在 <StatusBadge work={now.work} result={now.result} size="sm" showResult />
+              </>
+            ) : (
+              <span className="text-ink-3">· 与现在相同</span>
+            )}
           </span>
         )}
       </div>

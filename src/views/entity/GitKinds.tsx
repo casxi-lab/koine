@@ -14,6 +14,7 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { useAtlas } from '@/data';
 import { formatTime } from '@/lib/format';
 import { RecordChip } from '@/views/task/links';
+import { StateChip } from '@/views/asof-ui';
 import { ChangesSection, useEvents } from './changes';
 import { indexes } from './indexes';
 import { MentionsSection } from './Mentions';
@@ -261,7 +262,7 @@ export function CommitPage({ commit: c }: { commit: Commit }) {
           <ul className="overflow-hidden rounded-xl border border-line bg-surface">
             {batches.map(b => (
               <li key={`${b.task}-${b.n}`} className="flex min-h-11 min-w-0 flex-wrap items-center gap-2 border-b border-line px-3.5 py-2 last:border-b-0 md:px-4">
-                <EntityChip id={b.task} size="sm" statusIcon />
+                <StateChip id={b.task} size="sm" statusIcon />
                 <Badge size="sm" variant="muted">{b.kind === 'close' ? '关闭批' : `批 ${b.n}`}</Badge>
                 <span className="ml-auto flex items-center gap-2">
                   {b.day && <span className="tabular text-xs text-ink-3">{b.day}</span>}

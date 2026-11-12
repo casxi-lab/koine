@@ -5,9 +5,11 @@
 import { useCallback, useMemo } from 'react';
 import type { Task } from '@shared/model';
 import { StatusBadge } from '@/components/StatusBadge';
-import { useAtlas, useBacklinks } from '@/data';
+import { useBacklinks } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { BacklinksSection } from '@/entities/GenericEntityView';
 import { useReducedMotion } from 'motion/react';
+import { AsOfNote } from '@/views/asof-ui';
 import { BatchTimeline } from './BatchTimeline';
 import { CriteriaSection } from './CriteriaSection';
 import { DepsSection } from './DepsSection';
@@ -25,7 +27,7 @@ import { Meter, PipMeter } from './ui';
 import { useNumberParam } from './url-state';
 
 export function TaskPage({ task }: { task: Task }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const reduce = useReducedMotion();
   const rows = useMemo(() => criterionRows(atlas, task), [atlas, task]);
   const nodes = useMemo(() => timelineOf(atlas, task), [atlas, task]);
@@ -93,6 +95,7 @@ export function TaskPage({ task }: { task: Task }) {
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <TaskHeader task={task} sources={sources} figures={figures} onJump={jump} />
+      <AsOfNote testId="task-asof-note">判据、批次、产出与发现只计当日已有的记录，依赖节点按当日状态；活动位与下一步无法回溯，不显示。</AsOfNote>
       <SectionStrip sections={sections} active={active} onJump={jump} className="lg:hidden" />
       <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_12.5rem] xl:gap-12">
         <div className="flex min-w-0 flex-col gap-12">

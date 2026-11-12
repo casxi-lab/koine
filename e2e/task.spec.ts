@@ -2,12 +2,10 @@
 // sideways scroll (desktop 1440×900, phone 390×844, light and dark), show the facts the owner asked
 // for (which PRs/ADRs/artifacts a task produced, which findings it registered, which criteria each
 // batch ticked), and keep their view state in the URL. Screenshots go to
-// test-results/screens/task-<name>-<project>-<theme>.png.
+// <output folder>/screens/task-<name>-<project>-<theme>.png.
 
-import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const THEMES = ['light', 'dark'] as const;
 
 const entityPath = (id: string) => `/e/${id.split('/').map(encodeURIComponent).join('/')}`;
@@ -58,7 +56,7 @@ async function noSidewaysScroll(page: Page) {
 
 async function shot(page: Page, name: string, theme: string, fullPage = true) {
   const project = test.info().project.name;
-  await page.screenshot({ path: `${ROOT}test-results/screens/task-${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
+  await page.screenshot({ path: `${test.info().project.outputDir}/screens/task-${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
 }
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
@@ -105,7 +103,11 @@ test('task page answers what a task produced, registered and ticked', async ({ p
   // 原文: the plan row is highlighted in its section.
   await expect(main.locator('#source .md-hl').first()).toBeVisible();
   // 依赖: the graph link focuses the task.
-  await expect(main.locator('#deps a[href^="/graph?focus="]')).toHaveAttribute('href', `/graph?focus=${encodeURIComponent('krepi/0.1/F03/T09')}`);
+  // The graph link opens the task level focused on (and selecting) this task.
+  const graphLink = new URL((await main.locator('#deps a[href^="/graph?"]').first().getAttribute('href'))!, 'http://x');
+  expect(graphLink.searchParams.get('focus')).toBe('krepi/0.1/F03/T09');
+  expect(graphLink.searchParams.get('sel')).toBe('krepi/0.1/F03/T09');
+  expect(graphLink.searchParams.get('level')).toBe('task');
   expect(errors).toEqual([]);
 });
 
@@ -203,5 +205,33 @@ test('milestone, criterion and checkpoint pages link back to tasks', async ({ pa
   await page.goto(`${entityPath('krepi@v0.1.0-dev.1')}?theme=light`);
   await settle(page);
   await expect(page.locator('main a[data-entity="krepi/0.1/F00/T03"]').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('as of a past day the task and milestone pages show that day', async ({ page }) => {
+  const errors = watchErrors(page);
+  // T09 started on 11-10 and closed on 11-11: on 11-09 it was planned, with nothing ticked.
+  await page.goto(`${entityPath('krepi/0.1/F03/T09')}?theme=light&asof=2026-11-09`);
+  await settle(page);
+  const header = page.locator('main header').first();
+  await expect(header.getByTestId('task-asof')).toContainText('2026-11-09');
+  await expect(header.getByTestId('task-asof')).toContainText('现在');
+  await expect(header).toContainText('未开工');
+  await expect(page.getByTestId('task-asof-note')).toBeVisible();
+  await expect(page.locator('main #criteria')).toContainText('0/4');
+  await expect(page.locator('main #batches')).not.toContainText('批 1');
+  // Dependencies show their state of that day (F01/T03 was in progress).
+  await expect(page.locator('main #deps [data-dep="krepi/0.1/F01/T03"]')).toHaveAttribute('data-work', 'IN PROGRESS');
+  await noSidewaysScroll(page);
+  await shot(page, 'asof-t09', 'light', false);
+  // F04/T08 was not on the status page before 11-03: the page says so and shows the latest data.
+  await page.goto(`${entityPath('krepi/0.1/F04/T08')}?theme=light&asof=2026-11-02`);
+  await settle(page);
+  await expect(page.getByTestId('asof-absent')).toContainText('尚未列入状态页');
+  // The milestone page counts the tasks of that day.
+  await page.goto(`${entityPath('krepi/0.1/F03')}?theme=light&asof=2026-11-09`);
+  await settle(page);
+  await expect(page.getByTestId('asof-stamp')).toContainText('现在');
+  await expect(page.getByTestId('entity-timeline')).toContainText('截至 2026-11-09');
   expect(errors).toEqual([]);
 });

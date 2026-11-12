@@ -2,7 +2,7 @@
 // (record, day, PRs), counter progress per batch, the denominator from the start record, ADRs that
 // deliver it and prerequisites, backlinks, and the plan row it is written in.
 
-import { Check, ChevronRight, Circle, CircleDot } from 'lucide-react';
+import { Check, ChevronRight, Circle, CircleDot, FileText } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import type { Criterion } from '@shared/model';
@@ -11,10 +11,15 @@ import { EntityLink } from '@/components/EntityLink';
 import { KindIcon } from '@/components/KindIcon';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { ProjectBadge } from '@/components/ProjectBadge';
+import { SourceLink } from '@/components/SourceLink';
 import { StatusBadge } from '@/components/StatusBadge';
-import { entityHref, useAtlas, useBacklinks } from '@/data';
+import { buttonVariants } from '@/components/ui/button';
+import { entityHref, useBacklinks } from '@/data';
+import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { BacklinksSection, RelationsSection } from '@/entities/GenericEntityView';
+import { RichTitle } from '@/components/RichTitle';
+import { AsOfNote, StateChip } from '@/views/asof-ui';
 import { batchLabel } from './CriteriaSection';
 import { RecordChip } from './links';
 import { criterionRows, sortedBatches } from './model';
@@ -22,8 +27,9 @@ import { SourceExcerpt } from './SourceExcerpt';
 import { Meter, Muted, PageSection } from './ui';
 
 export function CriterionPage({ criterion: c }: { criterion: Criterion }) {
-  const atlas = useAtlas();
+  const atlas = useAtlasAt();
   const task = atlas.getAs(c.task, 'task');
+  const planDoc = atlas.docFor(c.id);
   const rows = useMemo(() => (task ? criterionRows(atlas, task) : []), [atlas, task]);
   const row = rows.find(r => r.c.id === c.id);
   const batches = task ? sortedBatches(task) : [];
@@ -47,9 +53,9 @@ export function CriterionPage({ criterion: c }: { criterion: Criterion }) {
           {task && (
             <>
               <ChevronRight className="size-3" aria-hidden />
-              <EntityChip id={task.milestone} size="sm" showTitle={false} statusIcon />
+              <StateChip id={task.milestone} size="sm" showTitle={false} statusIcon />
               <ChevronRight className="size-3" aria-hidden />
-              <EntityChip id={task.id} size="sm" statusIcon />
+              <StateChip id={task.id} size="sm" statusIcon />
             </>
           )}
         </div>
@@ -66,8 +72,21 @@ export function CriterionPage({ criterion: c }: { criterion: Criterion }) {
           </h1>
           <p className="mt-1.5 text-[13px] text-ink-2">
             判据 <span className="font-mono">{c.key}</span>
-            {task && <> · {task.title}</>}
+            {task && <> · <RichTitle text={task.title} /></>}
           </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {c.src?.line && planDoc && (
+            <Link
+              to={entityHref(planDoc.id, { lines: { start: c.src.line, end: c.src.endLine } })}
+              className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11 max-md:px-3')}
+              title={`${planDoc.path} 第 ${c.src.line} 行`}
+            >
+              <FileText />
+              计划行
+            </Link>
+          )}
+          <SourceLink src={c.src} variant="button" label="GitHub" className="max-md:h-11 max-md:px-3" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {c.checked ? (
@@ -115,6 +134,7 @@ export function CriterionPage({ criterion: c }: { criterion: Criterion }) {
           </nav>
         )}
       </header>
+      <AsOfNote>勾选与计数只计当日已有的记录。</AsOfNote>
 
       <div className={cn('grid min-w-0 gap-8', aside && 'lg:grid-cols-[minmax(0,1fr)_19rem]')}>
         <div className="flex min-w-0 flex-col gap-10">

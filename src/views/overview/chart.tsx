@@ -107,8 +107,7 @@ export function ViewToggle({ value, onChange, className }: { value: ChartView; o
       aria-label="图表或表格"
       value={value}
       onChange={onChange}
-      // ≥44 px targets on phones (the control's own sizes stop at 40 px).
-      className={cn('max-md:[&>button]:h-11 max-md:[&>button]:min-w-11', className)}
+      className={className}
       options={[
         { value: 'chart', label: <BarChart3 />, title: '图表' },
         { value: 'table', label: <Table2 />, title: '表格' },

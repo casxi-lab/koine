@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // Smoke tests and screenshots of every route at phone and desktop sizes, light and dark
@@ -5,10 +6,14 @@ import { defineConfig, devices } from '@playwright/test';
 // bundle there when no real bundle exists (it never overwrites one).
 // ATLAS_E2E_PORT lets several runs (e.g. parallel agents) use their own dev server.
 const PORT = Number(process.env.ATLAS_E2E_PORT ?? 5179);
+// ATLAS_E2E_OUT selects the output folder (default test-results/, relative paths from the current
+// directory). Playwright empties it at the start of every run, so parallel runs need one each.
+// Specs write screenshots to <output folder>/screens: `${test.info().project.outputDir}/screens`.
+const OUT = process.env.ATLAS_E2E_OUT ? resolve(process.env.ATLAS_E2E_OUT) : 'test-results';
 
 export default defineConfig({
   testDir: 'e2e',
-  outputDir: 'test-results',
+  outputDir: OUT,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,

@@ -17,6 +17,7 @@ import { mdToPlain } from '@/lib/format';
 import { useParamState } from '@/views/task/url-state';
 import { Clamp, Muted } from '@/views/task/ui';
 import { VirtualList } from '@/views/task/VirtualList';
+import { StateChip } from '@/views/asof-ui';
 
 type Row = { type: 'head'; key: string; label: string; n: number } | { type: 'item'; key: string; item: ScopeItem };
 
@@ -155,7 +156,7 @@ function ScopeRow({ item: s, version }: { item: ScopeItem; version: EntityId }) 
         <div className="flex min-w-0 flex-wrap items-center gap-1 text-[11px] text-ink-3">
           已实例化为
           {s.instantiatedAs.map(id => (
-            <EntityChip key={id} id={id} size="sm" statusIcon showTitle={false} />
+            <StateChip key={id} id={id} size="sm" statusIcon showTitle={false} />
           ))}
         </div>
       )}
