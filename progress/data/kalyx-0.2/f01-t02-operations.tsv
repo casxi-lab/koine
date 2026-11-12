@@ -1,0 +1,4 @@
+id	type	operation	rule	criterion	source
+O1	Evidence	and	有 Refuted 得 Refuted；否则有 Unknown 得 Unknown；否则有 NumericEvidence 得 NumericEvidence；否则 Proved	D1、D2	任务行 D2“组合不升级证据等级”（ADR-0025 R-E6 原文为“组合不升级保证等级”）；Refuted 单独决定合取，同 O3，读法见开工记录 D2
+O2	Evidence	truth	Proved 得 True，Refuted 得 False，NumericEvidence（命题在数值上成立的证据，不是证明）与 Unknown 得 Unknown	D1、D2	ADR-0025 R-E6“数值证据不升级为 Proved 或 True”
+O3	Truth	and	强 Kleene：有 False 得 False；否则有 Unknown 得 Unknown；否则 True	D1、D2	冻结树 `src/symbolic/functions/rewrite/rule/guard.rs:346–354`；kalyx `docs/architecture.md:499–505` 的强 Kleene 联结词规则

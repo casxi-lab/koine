@@ -1,0 +1,46 @@
+id	kind	source	test	kalyx_file	criterion	note
+F01	carried	src/symbolic/functions/registry/tests.rs:124	records_follow_the_keys_of_the_contract	src/registry/tests.rs	D1、D4	改名（冻结名 records_follow_the_keys_of_the_specification 引冻结树的规格，kalyx 0.2 没有注册表规格），PORTING.md 记 adapted；KEYS 表照搬；注释不引冻结树的 Lean 规格名
+F02	carried	src/symbolic/functions/registry/tests.rs:140	names_are_unique_padded_identifiers	src/registry/tests.rs	D4	D4 名字唯一的正例（FUN-R01）
+F03	carried	src/symbolic/functions/registry/tests.rs:164	lookup_finds_exactly_the_registered_names	src/registry/tests.rs	D4	D4 查找为全函数：11 个名字为正例，NON_NAMES 52 项（tests.rs:55–108）为负例；另经查找入口各查一次 11 个名字，为入口的正例（负例为 N04）
+F04	carried	src/symbolic/functions/registry/tests.rs:174	only_rootn_takes_a_degree	src/registry/tests.rs	D4	D4 元数与参数角色：rootn 有次数角色为正例，其余 10 个无次数角色为负例
+F05	not-carried-other	src/symbolic/functions/registry/tests.rs:193	roots_of_degree_two_are_calls_of_sqrt	PORTING.md	D3	所测为不搬的代码：冻结树的解析器、builder 与 root_record（kalyx 的调用节点存头名，见 I01）；去向：R1 经 Q01 由 kalyx/0.2/F01/T03 D2 施加
+F06	not-carried-other	src/symbolic/functions/registry/tests.rs:271	calls_of_rootn_of_degree_two_are_normalized_as_sqrt	PORTING.md	D3	所测为不搬的 builder 的规范形、定义域与计费；去向：R1 归 kalyx/0.2/F01/T03 D2，参数个数（ADR-0037 C2）归 kalyx/0.2/F01/T03 D3
+F07	not-carried-other	src/symbolic/functions/registry/tests.rs:330	calls_on_degrees_that_are_not_literals_fail_as_their_normalization	PORTING.md	D3	所测为不搬的 builder，断言偏差 2 的现状（符号次数报 UnsupportedSymbolic）；去向：kalyx/0.2/F01/T03 D3 取 ADR-0037 C3 的相反行为（偏差 2 照 D3 原文）
+F08	carried	src/symbolic/functions/registry/tests.rs:369	registered_names_are_not_reserved	src/registry/tests.rs	D4	保留名换为 kalyx 的逐词表（kalyx docs/architecture.md:588–597）；没有名字以 is_ 开头；D4 名字唯一的负例（不与保留名相撞）
+F09	not-carried-other	src/symbolic/functions/registry/tests.rs:380	lookup_charges_no_work	PORTING.md	D3、D4	所测为不搬的冻结树解析器的计费；查找与记录访问不计费由 N07 在类型上核对（D4）；去向：解析调用的计费归 kalyx/0.2/F02/T00 D6（共用判据 RB）
+F10	carried	src/symbolic/functions/registry/tests.rs:586	items::items_follow_the_records	src/registry/tests.rs	D1	随槽清单改写
+F11	not-carried-f64	src/symbolic/functions/registry/tests.rs:618	items::domains_are_those_of_the_specification	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；标签表断言由 N05 取代
+F12	not-carried-f64	src/symbolic/functions/registry/tests.rs:638	items::only_the_inverse_functions_are_real_only	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）
+F13	not-carried-f64	src/symbolic/functions/registry/tests.rs:687	items::cuts_are_those_of_the_specification	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；标签表断言由 N05 取代
+F14	not-carried-f64	src/symbolic/functions/registry/tests.rs:833	items::special_values_are_those_of_the_specification	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；标签表断言由 N05 取代
+F15	carried	src/symbolic/functions/registry/tests.rs:882	items::values_are_built_in_the_form_of_their_record	src/registry/tests.rs	D1	点值的构造形式
+F16	not-carried-f64	src/symbolic/functions/registry/tests.rs:922	items::quarter_turns_are_the_values_at_multiples_of_half_pi	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；标签表断言由 N05 取代
+F17	not-carried-f64	src/symbolic/functions/registry/tests.rs:953	items::root_values_are_the_principal_roots	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；标签表断言由 N05 取代
+F18	not-carried-f64	src/symbolic/functions/registry/tests.rs:996	items::periods_are_those_of_the_specification	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；标签表断言由 N05 取代
+F19	not-carried-f64	src/symbolic/functions/registry/tests.rs:1036	items::parities_are_those_of_the_specification	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；奇偶表随 ADR-0037 D1-c 改变，由 N05 取代
+F20	not-carried-f64	src/symbolic/functions/registry/tests.rs:1067	items::only_abs_has_sign_rules	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；标签表断言由 N05 取代
+F21	carried	src/symbolic/functions/registry/tests.rs:1080	items::sqrt_has_the_items_of_rootn_of_degree_two	src/registry/tests.rs	D1	f64 样本上的 admits 改为标签比较（Total 与 PositiveDegree 不调用平台数学库）；断言随槽清单改写
+F22	not-carried-f64	src/symbolic/functions/registry/tests.rs:1240	items::derivatives_are_those_of_the_specification	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；标签表断言由 N05 取代
+F23	not-carried-f64	src/symbolic/functions/registry/tests.rs:1284	items::regions_hold_exactly_where_the_records_are_differentiable	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）
+F24	carried	src/symbolic/functions/registry/tests.rs:1313	items::only_the_sign_formula_has_the_real_nonzero_region	src/registry/tests.rs	D1	-
+F25	not-carried-f64	src/symbolic/functions/registry/tests.rs:1344	items::expansions_are_those_of_the_baseline	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；标签表断言由 N05 取代
+F26	not-carried-f64	src/symbolic/functions/registry/tests.rs:1451	items::singular_points_are_those_of_the_baseline	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；该槽拆为 S22、S23
+F27	not-carried-f64	src/symbolic/functions/registry/tests.rs:1578	items::limits_at_infinity_are_those_of_the_baseline	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；槽为豁免 E12、E13
+F28	not-carried-other	src/symbolic/functions/registry/tests.rs:1629	items::kernels_and_requirements_are_those_of_the_baseline	PORTING.md	D3	所测为数值槽与 binary64 入口槽的数据（豁免 E01、E02、E04），按 D2、D3 不带入；去向：目标全集 0.3 的 X3-ENTRY、X6（豁免表）
+F29	not-carried-f64	src/symbolic/functions/registry/tests.rs:1676	items::real_kernels_run_exactly_on_real_enclosures	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；数值槽豁免
+F30	not-carried-other	src/symbolic/functions/registry/tests.rs:1706	items::only_the_root_heads_have_the_root_kernel	PORTING.md	D3	所测为已退役的 heads.rs 的 Function（plans/kalyx.md 地基搬运分类“退役”）与豁免 E01 的数据；去向：目标全集 0.3 的 X3-ENTRY（豁免表）
+F31	not-carried-other	src/symbolic/functions/registry/tests.rs:1731	items::only_sin_cos_exp_and_log_are_taylor_eligible	PORTING.md	D3	所测为 Taylor 模型资格槽的数据（豁免 E03），按 D2 不带入；去向：目标全集 0.3 的 X3-ENTRY（豁免表）
+F32	not-carried-f64	src/symbolic/functions/registry/tests.rs:1794	items::kernels_enclose_the_values_of_the_specification	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）；经数值框架（目标全集 0.3 的 X3）
+F33	not-carried-other	src/symbolic/functions/registry/tests.rs:1886	items::inference_decides_the_properties_of_the_functions	PORTING.md	D3	所测为不搬的冻结树 builder 与假设查询；去向：推断表归 kalyx/0.2/F01/T04 D2，本任务由 N05 核对 S39 的标签
+F34	not-carried-f64	src/symbolic/functions/registry/tests.rs:1906	items::inferred_properties_hold_at_samples_of_every_class	PORTING.md	D3	以 f64 与平台数学库为预言机（tests.rs:413–540）
+F35	carried	src/symbolic/functions/registry/tests.rs:2079	lookup_agrees_with_the_keys_on_a_name_corpus	src/registry/tests.rs	D4	改名、改写，PORTING.md 记 adapted：神谕由迁移比较的旧代码 old_head（tests.rs:1976–1991，不搬）换为 KEYS；语料照旧（KEYS、NON_NAMES、SPECIAL_FORMS、保留名、400 个编辑名与 400 个随机名，种子 0x5eed_f00d_0001），保留名换为 kalyx 的逐词表（kalyx docs/architecture.md:588–597）；生成器 Sequence 与 case（冻结树 src/test_support.rs:28、:95）随测试搬入，PORTING.md 的来源加记；D4 查找为全函数的正例与负例
+F36	not-carried-other	src/symbolic/functions/registry/tests.rs:2098	migration::parsed_calls_agree_with_the_old_name_match	PORTING.md	D3	迁移证据，所测为不搬的冻结树解析器与旧代码的一致；去向：调用的读入与未知头报 Syntax 归 kalyx/0.2/F02/T00 D1（ADR-0038 S2）
+F37	not-carried-other	src/symbolic/functions/registry/tests.rs:2228	migration::parse_work_agrees_with_the_old_code	PORTING.md	D3	迁移证据，所测为不搬的冻结树解析器的计费与旧代码的实测（OLD_WORK，tests.rs:2151–2208）；去向：解析调用的计费归 kalyx/0.2/F02/T00 D6（共用判据 RB）
+F38	not-carried-other	src/symbolic/functions/registry/tests.rs:2253	migration::display_agrees_with_the_old_call_arms	PORTING.md	D3	迁移证据，所测为不搬的冻结树显示与旧代码的调用分支；去向：函数值的显示归 kalyx/0.2/F02/T00 D5（共用判据 CS 的 P0 显示）
+N01	new	-	log_value_on_the_cut_is_not_from_below	src/registry/tests.rs	D1、D3	偏差 1（S05）：log 的割线上的值为 ln|u| + πi（log(−1) 的虚部为 π），不为 ln|u| − πi
+N02	new	-	exp_log_keeps_the_domain_of_its_left_side	src/registry/tests.rs	D1、D3	偏差 3：Q07 的类别是保留左侧定义域，不是无条件
+N03	new	-	abs_is_not_analytic	src/registry/tests.rs	D1、D3	偏差 6：解析性对 11 个函数都已填，abs 为非解析
+N04	new	-	unregistered_names_are_not_resolved	src/registry/tests.rs	D3、D4	偏差 7，D4 未登记报 Syntax 的负例：f、g、foo、sinh、Sin、空名与超过 8 字节的名字经查找入口报 Fault(Syntax)，带调用者给的 span；不退回声明表
+N05	new	-	items_are_those_of_the_contract	src/registry/tests.rs	D1	填写的 24 槽与契约的表一致：23 槽各 11 条，S21 为 8 条；S21 中 asin、acos、atan 三格为空变体
+N06	new	-	identities_are_those_of_the_contract	src/registry/tests.rs	D1	恒等式 10 项的记录与类别与契约一致；11 个函数各在 ≥1 项中（槽清单的恒等式部分）
+N07	new	-	lookup_and_record_access_take_no_context	src/registry/tests.rs	D4	D4 不计费的类型层见证：查找、记录访问与查找入口各绑定到不含 Context 的函数类型，经它们查 1 个登记名（正例）与 1 个未登记名（负例）；契约写明不计费（阶段门第 17 项：查找与记录访问没有计费点，写契约出处）

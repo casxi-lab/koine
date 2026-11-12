@@ -1,0 +1,16 @@
+id	group	slot	version	name	code
+E01	1	S26 包络内核	0.3	numerical evaluation entries	X3-ENTRY
+E02	1	S27 参数要求	0.3	numerical evaluation entries	X3-ENTRY
+E03	1	S28 Taylor 模型资格	0.3	numerical evaluation entries	X3-ENTRY
+E04	1	S29 binary64 入口	0.3	binary64 scalars	X6
+E05	2	S30 原函数	0.5	indefinite integration	C1
+E06	2	S31 积分结果	0.5	indefinite and definite integration	C1、C2
+E07	2	S32 导数封闭族	0.5	indefinite integration	C1
+E08	2	S33 求和	0.5	sums and products	C5
+E09	2	S34 方程反演	0.5	transcendental equations	D1
+E10	2	S35 极限规则	0.5	limits	C3
+E11	3	S23 分支点处的展开	0.5	series beyond Taylor and Laurent	C4 的其余部分
+E12	3	S24 趋于 +∞ 的行为	0.5	series beyond Taylor and Laurent	C4 的其余部分
+E13	3	S25 趋于 −∞ 的行为	0.5	series beyond Taylor and Laurent	C4 的其余部分
+E14	4	S36 输出名	0.7	structured output	P1
+E15	4	S37 量纲与角度	0.7	quantity arithmetic and the settings context	L3、O8

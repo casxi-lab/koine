@@ -1,0 +1,8 @@
+id	criterion	kind	test	place	check
+P1	D1	unit	each_evidence_comes_out_of_a_conjunction	`src/shared.rs` 的 `#[cfg(test)] mod tests`	O1 得四个变体：Proved 与 Proved、Refuted 与 Proved、Proved 与 Unknown、Proved 与 NumericEvidence；NumericEvidence 在 0.2 没有公开产生者，同 `MathState` 由 crate 内单元测试产生（kalyx `src/error.rs:848`）
+P2	D1	unit	each_truth_comes_out_of_evidence	`src/shared.rs` 的 `#[cfg(test)] mod tests`	O2 得三个变体：Proved 得 True、Refuted 得 False、NumericEvidence 与 Unknown 得 Unknown
+C1	D1	compile_fail	-	`Evidence` 的文档注释	`compile_fail,E0004`：crate 外列出四个变体、没有通配分支的 `match` 编译失败
+C2	D1	compile_fail	-	`Truth` 的文档注释	`compile_fail,E0004`：crate 外列出三个变体、没有通配分支的 `match` 编译失败
+N1	D2	negative	combining_evidence_never_raises_its_level	`tests/shared_results.rs`	16 对穷举：O1 得 Proved 当且仅当两边都是 Proved，得 Refuted 当且仅当有一边是 Refuted；每对的 O1 再取 O2 等于两边先取 O2 再取 O3
+N2	D2	negative	numerical_evidence_never_becomes_proved_or_true	`tests/shared_results.rs`	NumericEvidence 取 O2 得 Unknown；NumericEvidence 与四个变体各取 O1，都不是 Proved，再取 O2 都不是 True
+N3	D2	negative	an_unknown_from_three_valued_equality_is_never_promoted	`tests/shared_results.rs`	契约写明逐分量的三值相等以 O3 折叠，以后的相等实现在各自组件中引用这一规则，本例是它的负例（0.2 没有三值相等运算）：True、Unknown、True 以 O3 折叠得 Unknown（同冻结树 `src/environment/collection/tree.rs:345–380` 的折叠）；Unknown 与 True、Unknown 各取 O3 仍得 Unknown
