@@ -135,7 +135,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F04/T08`（第 20 位，D3 已勾选；负责人 2026-11-11 暂停后恢复）：批 2 为 creation 与 lifecycle 组件（`docs/domains/objects-capabilities/` 下）的需求与契约（勾选 D2、D4，推进 D5 到 21/28 与规则来源 3/4）；预算 M，krepi ≤3 个 PR，用 1 个。
+1. `krepi/0.1/F04/T08`（第 20 位，活动，进行中；D3 已勾选；负责人 2026-11-11 暂停后恢复）：批 2 为 creation 与 lifecycle 组件（`docs/domains/objects-capabilities/` 下）的需求与契约（勾选 D2、D4，推进 D5 到 21/28 与规则来源 3/4）；预算 M，krepi ≤3 个 PR，用 1 个。
 2. `krepi/0.1/V00/T07`（第 22 位，依赖均已 COMPLETE，随 `krepi/0.1/V00/T06` 关闭进入活动位，未开工）：开工前写开工记录；每目标分片、收据合并、测量与按实测的效率机制，D6 的校准分片用 `krepi/0.1/V00/T06` 的校准目标；预算 L，krepi ≤6 个 PR；完整门 ≤2 次。
 3. `krepi/0.1/F00/T04`（第 23 位，依赖均已 COMPLETE，负责人暂停记 BLOCKED，`kyto/0.1/H00` 的关闭记录合入前不开工、不占活动位）：Pi 5 HIL 的版本登记表、回归清单与夜间运行，以「HIL 首版」的固定提交可用为判据级前提；预算 M，≤4 PR（krepi 与 ktema 合计）。
 4. `krepi/0.1/F01/T04`（第 25 位，无依赖，在活动位，未开工）：开工前问负责人，再写开工记录；显示与输入（krepi 一侧）与连接方式的比较提案与 ADR；预算 S，krepi 1 个 PR。
