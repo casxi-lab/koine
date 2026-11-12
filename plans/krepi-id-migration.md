@@ -1329,3 +1329,57 @@ ADR-0039 之后，kyto 0.1 的 kyto/0.1/E00/T00 是横握产品屏，kyto/0.1/E0
 - 开工记录草稿的占位发现 KD-NEW-F04T08-16（CC:184 的线程 OBSERVE 在 0.1 没有操作）由 D4 的改写处置，不登记。
 - 定稿时拟登记的 ADR-0020 决策 3 的 P2 一条（字面不含子进程的初始 capability）不登记：负责人取问题 A 的同时修订 P2，由 ADR-0040 处置。
 - 同一 PR 新登记的其余发现 KD-145–KD-160（开工记录“新登记的发现”）与随开工记录做的其他注明（KD-61、KD-104、KD-105、KD-108、KD-113、KD-114、KD-115、KD-129、KD-141）与本节的任务行改动无关，其中由 Q2 (a) 引出的启动信息带宽与启动 endpoint 的槽一条（KD-160）交 krepi/0.1/F05/T00 的开工记录，不改任务行。
+
+## krepi/0.1/F04/T08 批 3 中的计划变更（2026-11-12）
+
+2026-11-12（America/Los_Angeles）：负责人审阅 krepi/0.1/F04/T08 批 3 的 krepi PR #45（分支 `docs/dispatch-contract`，head `c3d90c7`，基点 main@`b336dc3`）时，以结构化问题（两问同时）对返回前挂起的中断作出决定。PR 3 的分派契约写：核心不读中断控制器（只有架构 crate 读），选定线程之后，架构 crate 发现中断挂起时不返回 EL0，带着该中断再进入核心，中断按 `Irq` 在一次单独的转换中处理，所以没有线程在中断挂起时返回 EL0；已合入的 address-space 契约写返回的组合者在同一次转换中先处理挂起的中断、再选择线程。问 1 负责人选第二项“计划变更，本 PR 一并改 address-space 契约”，不是推荐项（推荐的是按分派契约写、把与 address-space 契约的不同登记为一条发现）；问 2（批准 #45 的 head `c3d90c7` 并认可批 3 与开工记录不同的 16 组写法）按问题中写明的规则随问 1 的选择作废，address-space 契约改完后重新请负责人批准新的 head，16 组的认可除第 1 组（即本项）随改动变化外，作为负责人的意见保留。回答原文在项目组工件目录 `artifacts/krepi/f04-t08/batch3-answers.md`，不入库。按开工记录的停止条件 9 与 TS-06 登记于此：本变更经负责人批准合入之前，PR 3 不改 address-space 契约，合入后在 #45 上改写、重新评审。本变更是单独的 casxi-build PR，不计入预算（[casxi-build 的 PR 不计预算](#casxi-build-的-pr-不计预算2026-11-08)）。只改 1 个任务行（`plans/krepi-0.1.md:322`，行数不变）；本任务已开工，冻结的分母随之扩大（TS-06）：D1 加要改的已合入文字 5 处。判据条数（6 条，TS-02）、依赖列与验收依赖、不含列、预算（M，≤3 PR，已用 2 个：#43、#44，#45 是第 3 个）与推进队列的位次（第 20 位）都不变；没有新增或作废编号，旧编号的去向不变；`scripts/check_krepi_stages.py` 报告的依赖链深仍为 16，跨里程碑移交最多仍为 3。
+
+### 改动的任务行
+
+下文 AS:n 指 krepi `docs/domains/memory/address-space/contract.md`@`b336dc3`（krepi #44 的合并）第 n 行，PR 3 的 head `c3d90c7` 上该页 :304 之后的行号各加 2；DQ:n 指 head `c3d90c7` 上 `docs/domains/runtime-sdk/dispatch/contract.md`（未合入）第 n 行。
+
+- krepi/0.1/F04/T08 交付物：原文末句“……以及 `docs/security.md` Internal choices 一节 Slots 一条的一句，加上子进程的初始 capability 与故障记录的读出，并标明线程一行的原例属目标全集 0.2”，其后加“；另改 `docs/domains/memory` 下 address-space 组件 `contract.md` 的 Composer of the return 一条术语、The return 的第 1 步与四步之后的一段、`__el0_return` 各步之前的一句，以及 Kernel stacks and blocking 一节 Execution again 一项的一句，使返回前挂起的中断在单独的转换中处理”。依据：要改的 5 处都是已合入文字，按 TS-01 只能经任务行改：
+  - AS:86–89，Terms 中的 Composer of the return：“which handles the pending interrupts, chooses the thread that is to run, …”；
+  - AS:448–451，The return 的第 1 步：“handles every interrupt that is pending, as for the class `Irq`, and then chooses the thread that is to run”；
+  - AS:464–469，四步之后一段的首句：“The composer handles the pending interrupts itself, with every exception masked, and does not leave them to be taken at EL0 after the `ERET`”；它的理由（`ERET` 后首条指令的同步异常如 `SVC` 与挂起的 IRQ 谁先，架构没有规定，安全页的 internal choices 让同步异常在先）与其后讲抢占点的一句（AS:469–472）在改写中保留；
+  - AS:474–476，`__el0_return` 各步之前的一句：`el0_dispatch` 或 root 首次返回时的启动接线 “then calls `__el0_return` with the plan”，没有挂起中断的条件；
+  - AS:870–872，Kernel stacks and blocking 一节的 Execution again 一项：“The composer of the return handles the pending interrupt before it chooses a thread”。
+
+  address-space 契约由已结案的 krepi/0.1/F03/T09 交付（krepi #39 `8af7f86`），此后只有本任务批 1（krepi #43）在 AS:304–307 补过 VM 窗口的链接；TS-05 不重开 krepi/0.1/F03/T09，改动与复核由发起变更的本任务承担。
+- krepi/0.1/F04/T08 D1：原文末句“……映像窗口、段数、私有页数、初始栈与启动包上限都是启动配置（DR02）。”，其后加“address-space 组件 `contract.md` 的 Composer of the return 一条术语、The return 的第 1 步与四步之后的一段、`__el0_return` 各步之前的一句与 Execution again 一项的一句随之按分派组件的规则改写：核心不读中断控制器，中断挂起时 `el0_dispatch` 与 root 首次返回时的启动接线不返回 EL0，带着该中断再进入核心，它在单独的转换中按 `Irq` 类别处理；复核它们与该契约其余各节一致，结果写入批记录。”，D1 其余文字不变。依据：
+  - 分派契约（DQ:604，The round trip of plans 一表的返回一行；DQ:703–709，The return 一节的 Interrupts before the return 一项）写：只有架构 crate 读中断控制器（与 krepi `docs/domains/boot-platform/boot/contract.md`@`b336dc3` :77、:232–238、:513 一致：GIC 的寄存器只由板的 `irq::init` 与 `irq::handle` 访问），核心读不到挂起的中断，组合者不能在选择之前处理它；`el0_dispatch` 为返回计划装好计时器后，没有中断挂起时调用 `__el0_return`，有中断挂起时确认它，为计划中的线程带着该 IRQ 调用 `dispatch::entry`，中断在它自己的转换中以那次转换的时间处理，那次转换的返回重新选择。两种写法都不让中断留到 `ERET` 之后在 EL0 被取，差别在于中断在哪一次转换中、在选择之前还是之后处理；已合入的 address-space 契约按前者写，PR 3 的分派契约按后者写，并在 DQ:710–714 写明两者的不同。
+  - 负责人的选择：改 address-space 契约，使两页写同一条规则。未选的推荐项：按分派契约写，把不同登记为一条发现，address-space 契约留给下一个改动它的任务。
+  - root 的首次返回（执行者的读法，随本变更由负责人批准）：AS:474–476 的主语是 `__el0_return` 的两个调用者（AS:131 的 Called by 同），root 启动的第 8 步（AS:640–643）写启动接线 “composes the first return as the composer of the return does, and calls `__el0_return`”，旧文字由此也覆盖 root 的首次返回；所以改写后的条件对两个调用者都成立：启动接线在 root 首次 `ERET` 之前发现中断挂起（例如计时器的截止时间已过）时，同样带着该中断进入核心，D1 写明这一点。另一种做法是只写 `el0_dispatch`、论证启动时没有中断挂起，会在旧文字覆盖过的地方留下缺口，不取。分派契约（未合入，属 D1）随之在 `dispatch::entry` 的 Called by 一格（DQ:139）加上启动接线。
+  - 判断：PR 3 改写这 5 处，复核它们与 address-space 契约其余各节（含下文核对后不改的各处）和分派契约一致，结果写入批 3 的批记录（同时是关闭记录）；改动行数与其他已合入文字一起写入批记录（TS-15）。
+- 核对后不改的任务行：
+  - krepi/0.1/F03/T05（`plans/krepi-0.1.md:282`，PLANNED，没有开工记录）：address-space 组件与 EL0 入口的实现，任务行没有写返回前中断的次序，按改写后的契约实现；返回时确认中断给 `irq::handle` 多出的调用者仍按 KD-110 归它（见“发现登记的改动”）。
+  - krepi/0.1/F03/T06（`:283`）：D2 的 SVC yield 与定时器 IRQ 交错运行、交付物的 “ERET 前的 `validate`”（返回的第 2 步）按字面成立。
+  - krepi/0.1/F03/T04（`:284`）：D2 的“更高优先级就绪时由定时器 IRQ 抢占较低优先级”在该 IRQ 自己的转换中完成，按字面成立。
+  - krepi/0.1/F04/T00（`:314`）：按分派契约实现，任务行没有写返回的次序。
+  - krepi/0.1/V08/T00（`:492`）：输入是分派契约 @ 提交；D4 的冻结入口仍是分派函数与 `validate` 两项，`entry` 与 `compose_return` 的跨组件效果登记为 OPEN，不变。
+  - krepi/0.1/V03/T00（`:426`）：context 契约不改，D1 的“@ 提交”仍为 `8af7f86`（krepi/0.1/F03/T09 的关闭记录）。address-space 在 0.1 没有规格行（`:280` D4），没有“@ 提交”要改写，本任务 D6 的 SHA-256 不含它。
+  - krepi/0.1/F03/T09、krepi/0.1/F03/T08（`:280`、`:279`，已结案，TS-05）：任务行不改。
+  - 计划中其余写到挂起的中断、中断或 IRQ 的各处都没有引用旧的规则。
+- 核对后不改的已合入文字（都在 krepi@`b336dc3`）：
+  - address-space 契约：AS:124、:131 的 Called by（`join`、`ttbr0` 由组合者与启动接线调用；`__el0_return` 由 `el0_dispatch` 与启动接线以组合者的返回计划调用）；AS:527 的 `Irq` 一行与 AS:534–536、:993–1001（Determinism）：同步异常在先，中断只在执行模型取它们的地方取；AS:640–643 root 启动的第 8 步，按改写后的 AS:474–476 读（见上）；AS:1023 当前线程一行。
+  - address-space 需求 ASP-R12（`requirements.md` :329–334，“the kernel handles the pending interrupt before any return to EL0”：内核含核心与架构 crate，按字面成立），ASP-R06、ASP-R07。
+  - context 契约 :69（`validate` 由 address-space 契约所称的组合者调用）、:315–318 与 :324 的状态行；context 需求。
+  - boot 契约 :232–238（`irq::handle`）与 :513 的 GIC 状态行：对测试镜像成立；返回时确认中断是 KD-110 中已交 krepi/0.1/F03/T05 的一项。
+  - scheduler 契约 :251–275、:297–333（Preemption：“the composer of its return calls `preempt` and then `choose`”）与 :752–758，SCHED-R05（需求 :167–171），scheduling 域页面 :244–258：做那次返回的是 IRQ 自己的转换。
+  - waits 契约 :323–331（每次转换先结算到期）、:892–895 与 :1421；ipc 契约 :1070–1072。
+  - `docs/architecture.md` :363–370（“handles interrupts and scheduling only before it returns to EL0 …”）与 :401–405；`docs/security.md` :249–253（Exceptions）与 :312–324（ND-01、ND-02）。
+  - 写长操作在抢占点停下的各处（AS:864–865，`docs/architecture.md` :384–393，capabilities 契约 :478–486 与 :879–881，objects-capabilities 域页面 :477–481，vm 契约 :529–534 与 :982–988，lifecycle 契约 :341–346、:460–465 与 :987–993，creation 契约 :1116–1121 与 :1167–1168）：说的是抢占点，不是返回，本变更不改。其中写成“中断挂起时停下”的几处与分派组件“每一步都以 `Again` 结束”的写法不同，这一点按批 3 的做法另行登记为发现（批记录），不在本变更。
+  - memory、boot-platform（:384–400）与 objects-capabilities 的域页面；page-tables、fdt、objects 契约，`docs/conventions/` 与 `docs/porting/`；`verification/open.json`：Open obligations 没有行要改，不重新生成。
+
+### 任务行以外的文字
+
+- 开工记录追加 [开工后的计划变更（2026-11-12）](../progress/history/krepi/2026-11-11-f04-t08-start.md#开工后的计划变更2026-11-12)：D1 的分母加 5 处；取代第 11 条中返回的组合一句（“先处理挂起的中断，再按调度规则选择，最后 `validate`”）、“交付位置”与第 3 条的“只改”范围、分母清单 D5 一行中计划变更各处的归属与批 3 的 PR 3 内容；并记停止条件第 9 项由本变更满足。
+- 已结案任务的记录不改（TS-05）：krepi/0.1/F03/T09 的 [关闭记录](../progress/history/krepi/2026-11-10-f03-t09-close.md) “与开工记录的不同”第 1 条（返回前先处理挂起的中断，A:447–450、:463–471@`8af7f86`）记的是该任务当时的写法，它的理由（`ERET` 后首条指令的同步异常与挂起的中断谁先）在改写中保留，该任务不重开；krepi/0.1/F03/T08 的 [开工记录](../progress/history/krepi/2026-11-10-f03-t08-start.md) 中“返回前先处理挂起的中断（:447–450、:463–471，scheduler 的选择在这之后）”一句同样不改，scheduler 契约的文字不受影响（见上）。
+- 同一 PR 中分派契约随之的改动是未合入文字，属 D1，不在本变更：删去 DQ:710–714 写两者不同的一句，`dispatch::entry` 的 Called by（DQ:139）加上启动接线。
+- 核对后不改：[0.1 阶段计划](krepi-0.1.md) F04 节导言、[目标全集](krepi-target-scope.md) 与 [krepi 交付计划](krepi.md) 都没有写返回前中断的次序；[ADR-0021](../docs/decisions/0021-krepi-object-abi-vm-execution.md) 的 EX-1、EX-3（:37、:39）与 [提案](../docs/proposals/krepi-object-abi-vm-execution.md) 的重新执行一条（:205）与改写后的规则一致；[0.1 状态](../progress/projects/krepi-0.1.md) 本变更不改（状态行与 KD-110 随批 3 的关闭记录改写，见下节）。
+- 依赖与预算：验收依赖不变；PR 预算上限合计不变。
+
+### 发现登记的改动
+
+- KD-110：“返回前处理挂起的中断（同页 :447–450、:463–471）使 `irq::handle` 多了一个调用者”一句的前提随本变更改变：返回前确认挂起中断的是架构 crate 的 `el0_dispatch`（以及 root 首次返回时的启动接线），不再是核心的组合者；它的后果（boot 契约 `boot/contract.md:232`、:513 只写 `irq::handle` 在 IRQ 的分派中运行）与建议归属（krepi/0.1/F03/T05 改写 `irq::handle` 的调用者）都不变。本变更不改状态页；这一句的前提与所引行号由本任务批 3 的关闭记录在发现登记中改写。
+- 没有新增或删去的条目；上文所说批 3 另行登记的长操作写法一条与本节无关。
