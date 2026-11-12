@@ -1,0 +1,136 @@
+// Types every parser returns and consumes, and the context main.ts builds.
+//
+// Parsers are pure: `parseX(text, ctx) → Part`. They need only a ParseCtx (the casxi-build commit
+// and a SourceRef factory), so tests and historical snapshots (timeline) can call them with
+// `parseCtx(sha)`. ExtractCtx adds the repositories for the few modules that read git themselves.
+
+import type { Diagnostic, Edge, Entity, RepoInfo, SourceRef } from '../../shared/model.ts';
+import type { GitRepo, GitTreeEntry } from './git.ts';
+import { openRepos, REPO_KEYS } from './repos.ts';
+
+export const BUILD = 'casxi-build';
+
+/** What a pure parser needs: the casxi-build commit it reads and a SourceRef factory for it. */
+export interface ParseCtx {
+  buildHead: string;
+  /** SourceRef into casxi-build at `buildHead`. Lines are 1-based. */
+  src(path: string, line?: number, endLine?: number, anchor?: string): SourceRef;
+}
+
+export interface ExtractCtx extends ParseCtx {
+  build: GitRepo;
+  repos: Record<string, GitRepo | undefined>;
+  infos: RepoInfo[];
+  /** casxi-build at `buildHead`. */
+  snap: Snapshot;
+}
+
+/** What every parser returns. */
+export interface Part {
+  entities: Entity[];
+  edges: Edge[];
+  diagnostics: Diagnostic[];
+}
+
+export function emptyPart(): Part {
+  return { entities: [], edges: [], diagnostics: [] };
+}
+
+export function mergeParts(...parts: Part[]): Part {
+  const out = emptyPart();
+  for (const p of parts) {
+    out.entities.push(...p.entities);
+    out.edges.push(...p.edges);
+    out.diagnostics.push(...p.diagnostics);
+  }
+  return out;
+}
+
+export function diag(level: Diagnostic['level'], code: string, message: string, src?: SourceRef): Diagnostic {
+  return src ? { level, code, message, src } : { level, code, message };
+}
+
+/** SourceRef with only the fields that are set. */
+export function sourceRef(repo: string, sha: string, path: string, line?: number, endLine?: number, anchor?: string): SourceRef {
+  const ref: SourceRef = { repo, path, sha };
+  if (line !== undefined) ref.line = line;
+  if (endLine !== undefined && endLine !== line) ref.endLine = endLine;
+  if (anchor) ref.anchor = anchor;
+  return ref;
+}
+
+/** ParseCtx for casxi-build (or `repo`) at `sha`; for fixtures use any 40-hex string. */
+export function parseCtx(sha: string, repo: string = BUILD): ParseCtx {
+  return { buildHead: sha, src: (path, line, endLine, anchor) => sourceRef(repo, sha, path, line, endLine, anchor) };
+}
+
+/** Path segments casxi-build's check-docs.py ignores (`IGNORED`). */
+const IGNORED = new Set(['.git', '.venv', 'artifacts', 'work', '__pycache__']);
+
+/** One repository at one commit: committed files only. */
+export class Snapshot {
+  private tree?: Promise<GitTreeEntry[]>;
+  private byPath?: Map<string, GitTreeEntry>;
+
+  constructor(readonly repo: GitRepo, readonly sha: string) {}
+
+  /** Every blob of the commit (one `git ls-tree` call, memoised). */
+  async entries(): Promise<GitTreeEntry[]> {
+    this.tree ??= this.repo.lsTree(this.sha);
+    return this.tree;
+  }
+
+  /** Tree entry (blob SHA, mode) of `path`, or undefined. Use the blob SHA as the `cached` key. */
+  async entry(path: string): Promise<GitTreeEntry | undefined> {
+    if (!this.byPath) this.byPath = new Map((await this.entries()).map(e => [e.path, e]));
+    return this.byPath.get(path);
+  }
+
+  /** Paths starting with `prefix`, sorted. */
+  async list(prefix = ''): Promise<string[]> {
+    return (await this.entries()).filter(e => e.path.startsWith(prefix)).map(e => e.path).sort();
+  }
+
+  /** `*.md` paths starting with `prefix`, sorted, without artifacts/, work/, .venv/ (as check-docs.py). */
+  async listMarkdown(prefix = ''): Promise<string[]> {
+    return (await this.list(prefix)).filter(p => p.endsWith('.md') && !p.split('/').some(s => IGNORED.has(s)));
+  }
+
+  /** Text of `path` at the commit, or undefined when it does not exist. */
+  async readText(path: string): Promise<string | undefined> {
+    const e = await this.entry(path);
+    return e ? this.repo.readBlob(e.blob) : undefined;
+  }
+
+  src(path: string, line?: number, endLine?: number, anchor?: string): SourceRef {
+    return sourceRef(this.repo.key, this.sha, path, line, endLine, anchor);
+  }
+}
+
+export interface OpenedContext {
+  /** Undefined when casxi-build cannot be read (the diagnostics say why). */
+  ctx?: ExtractCtx;
+  diagnostics: Diagnostic[];
+  /** Stop every repository's cat-file child. */
+  close(): void;
+}
+
+/** Open the repositories (REPO_KEYS by default) and build the ExtractCtx at casxi-build's head. */
+export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv } = {}): Promise<OpenedContext> {
+  const keys = opts.keys ?? REPO_KEYS;
+  const { repos, infos, diagnostics } = await openRepos(keys.includes(BUILD) ? keys : [BUILD, ...keys], opts.env);
+  const close = () => { for (const r of Object.values(repos)) r?.close(); };
+  const build = repos[BUILD];
+  const info = infos.find(i => i.key === BUILD);
+  if (!build || !info) return { diagnostics, close };
+  const snap = new Snapshot(build, info.head);
+  const ctx: ExtractCtx = {
+    build,
+    buildHead: info.head,
+    repos,
+    infos,
+    snap,
+    src: (path, line, endLine, anchor) => snap.src(path, line, endLine, anchor),
+  };
+  return { ctx, diagnostics, close };
+}

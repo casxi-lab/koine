@@ -2,7 +2,7 @@
 // how projects are drawn, never what they contain. Facts (versions, tasks, states, dependencies)
 // all come from the extracted bundle.
 
-import type { ProjectId, Work } from './model';
+import type { ProjectId, Work } from './model.ts';
 
 export interface ProjectStyle {
   id: ProjectId;

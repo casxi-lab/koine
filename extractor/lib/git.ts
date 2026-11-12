@@ -1,0 +1,430 @@
+// Read-only git access. This module and main.ts are the only places that start processes.
+//
+// - `GitRepo.firstParentLog` runs ONE `git log --first-parent -m --raw --no-abbrev -M` per call and
+//   returns commits oldest first, each with the files it changed against its first parent (blob
+//   SHAs included), so callers can read exactly the blobs that changed.
+// - `readBlob` / `readFile` go through one persistent `git cat-file --batch` child per repository
+//   with a FIFO request queue; thousands of reads cost a fraction of a second. The child holds the
+//   event loop only while requests are pending, so a forgotten `close()` never hangs the process.
+// - Only committed objects are read; nothing here writes, fetches or touches a working tree
+//   (`GIT_OPTIONAL_LOCKS=0`).
+
+import { spawn, type ChildProcess } from 'node:child_process';
+import { basename } from 'node:path';
+import type { Readable, Writable } from 'node:stream';
+
+export { cached } from './cache.ts';
+
+export const ZERO_SHA = '0000000000000000000000000000000000000000';
+
+/** One file changed by a commit against its first parent (`git log --raw`). */
+export interface GitChange {
+  /** A added, M modified, D deleted, R renamed, C copied, T type change, U unmerged, X unknown. */
+  status: 'A' | 'M' | 'D' | 'R' | 'C' | 'T' | 'U' | 'X';
+  /** Similarity score of R/C (0–100). */
+  score?: number;
+  /** Path after the change (the new path of a rename). */
+  path: string;
+  /** Path before a rename or copy. */
+  oldPath?: string;
+  /** Blob after the change (ZERO_SHA for D). */
+  blob: string;
+  /** Blob before the change (ZERO_SHA for A). */
+  oldBlob: string;
+  mode: string;
+  oldMode: string;
+}
+
+export interface GitPr {
+  number: number;
+  /** Head branch from `Merge pull request #N from <owner>/<branch>` (absent for `(#N)` subjects). */
+  branch?: string;
+  /** Head owner from the merge subject. */
+  owner?: string;
+  /** PR title: first body line of a merge commit, or the subject without the `(#N)` suffix. */
+  title?: string;
+}
+
+export interface GitCommit {
+  sha: string;
+  parents: string[];
+  /** Committer time, ISO 8601 with the committer's offset (display only: offsets are unreliable). */
+  t: string;
+  /** Committer time in seconds since the epoch (monotonic on first-parent history; sort by this). */
+  ct: number;
+  author: string;
+  authorEmail: string;
+  subject: string;
+  /** Message body after the subject, trailing whitespace trimmed. */
+  body: string;
+  pr?: GitPr;
+  /** Changes against the first parent (empty when `changes: false`). */
+  changes: GitChange[];
+}
+
+export interface GitTreeEntry {
+  path: string;
+  blob: string;
+  mode: string;
+}
+
+export interface GitTag {
+  name: string;
+  /** Peeled commit SHA. */
+  sha: string;
+  /** Tag object SHA for annotated tags (equals `sha` for lightweight tags). */
+  object: string;
+  annotated: boolean;
+  /** Tagger date of annotated tags, else the commit's committer date (ISO 8601). */
+  t?: string;
+  /** First line of the tag message (annotated) or of the commit (lightweight). */
+  subject?: string;
+}
+
+export class GitError extends Error {
+  constructor(readonly args: string[], readonly code: number | null, readonly stderr: string, readonly dir: string) {
+    super(`git ${args.join(' ')} failed in ${dir} (exit ${code}): ${stderr.trim().split('\n')[0] ?? ''}`);
+  }
+}
+
+const ENV = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' };
+const BASE = ['-c', 'core.quotePath=false', '--no-pager'];
+
+const MERGE_PR = /^Merge pull request #(\d+) from ([^/\s]+)\/(\S+)$/;
+const SUFFIX_PR = /\s*\(#(\d+)\)$/;
+
+/**
+ * PR of a merge or squash commit: `Merge pull request #N from <owner>/<branch>` (title = first
+ * non-empty body line) or a subject ending in `(#N)`. Undefined for other commits.
+ */
+export function parsePr(subject: string, body = ''): GitPr | undefined {
+  const m = MERGE_PR.exec(subject);
+  if (m) {
+    const title = body.split('\n').find(l => l.trim() !== '')?.trim();
+    return { number: Number(m[1]), owner: m[2], branch: m[3], ...(title ? { title } : {}) };
+  }
+  const s = SUFFIX_PR.exec(subject);
+  if (s) return { number: Number(s[1]), title: subject.slice(0, s.index).trim() };
+  return undefined;
+}
+
+/** Undo git's C-style path quoting (`"a\tb"`, octal UTF-8 bytes). */
+export function unquotePath(p: string): string {
+  if (!(p.startsWith('"') && p.endsWith('"'))) return p;
+  const bytes: number[] = [];
+  const s = p.slice(1, -1);
+  const esc: Record<string, number> = { a: 7, b: 8, f: 12, n: 10, r: 13, t: 9, v: 11, '"': 34, '\\': 92 };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c !== '\\') {
+      bytes.push(...Buffer.from(c, 'utf8'));
+      continue;
+    }
+    const n = s[i + 1];
+    if (/[0-7]/.test(n)) {
+      bytes.push(parseInt(s.slice(i + 1, i + 4), 8));
+      i += 3;
+    } else {
+      bytes.push(esc[n] ?? n.charCodeAt(0));
+      i += 1;
+    }
+  }
+  return Buffer.from(bytes).toString('utf8');
+}
+
+const RAW_LINE = /^:(\d{6}) (\d{6}) ([0-9a-f]{40,64}) ([0-9a-f]{40,64}) ([ACDMRTUX])(\d*)$/;
+
+function parseRawLine(line: string): GitChange | undefined {
+  const [head, ...paths] = line.split('\t');
+  const m = RAW_LINE.exec(head);
+  if (!m || paths.length === 0) return undefined;
+  const status = m[5] as GitChange['status'];
+  const two = (status === 'R' || status === 'C') && paths.length >= 2;
+  return {
+    status,
+    ...(m[6] ? { score: Number(m[6]) } : {}),
+    path: unquotePath(two ? paths[1] : paths[0]),
+    ...(two ? { oldPath: unquotePath(paths[0]) } : {}),
+    blob: m[4],
+    oldBlob: m[3],
+    mode: m[2],
+    oldMode: m[1],
+  };
+}
+
+const LOG_FORMAT = '%x1e%H%x1f%P%x1f%ct%x1f%cI%x1f%an%x1f%ae%x1f%s%x1f%b%x1d';
+
+/** Parse the output of `git log --format=LOG_FORMAT [--raw]`. */
+export function parseLog(out: string): GitCommit[] {
+  const commits: GitCommit[] = [];
+  for (const chunk of out.split('\x1e')) {
+    if (chunk === '') continue;
+    const end = chunk.indexOf('\x1d');
+    if (end === -1) continue;
+    const [sha, parents, ct, t, author, authorEmail, subject, ...rest] = chunk.slice(0, end).split('\x1f');
+    const body = rest.join('\x1f').replace(/\s+$/, '');
+    const changes: GitChange[] = [];
+    for (const line of chunk.slice(end + 1).split('\n')) {
+      if (!line.startsWith(':')) continue;
+      const c = parseRawLine(line);
+      if (c) changes.push(c);
+    }
+    const pr = parsePr(subject, body);
+    commits.push({
+      sha,
+      parents: parents ? parents.split(' ') : [],
+      t,
+      ct: Number(ct),
+      author,
+      authorEmail,
+      subject,
+      body,
+      ...(pr ? { pr } : {}),
+      changes,
+    });
+  }
+  return commits;
+}
+
+interface Pending {
+  spec: string;
+  resolve: (v: { type: string; data: Buffer } | undefined) => void;
+  reject: (e: Error) => void;
+}
+
+/** One persistent `git cat-file --batch` child with a FIFO queue. */
+class CatFileBatch {
+  private child?: ChildProcess;
+  private queue: Pending[] = [];
+  private pending: Buffer = Buffer.alloc(0);
+  private header?: { type: string; size: number };
+  private stderr = '';
+
+  constructor(private readonly dir: string) {}
+
+  request(spec: string): Promise<{ type: string; data: Buffer } | undefined> {
+    if (spec.includes('\n')) return Promise.reject(new Error(`object name contains a newline: ${JSON.stringify(spec)}`));
+    const child = this.child ?? this.start();
+    return new Promise((resolve, reject) => {
+      if (this.queue.length === 0) this.setActive(true);
+      this.queue.push({ spec, resolve, reject });
+      (child.stdin as Writable).write(`${spec}\n`);
+    });
+  }
+
+  /** End the child's input; requests already queued are still answered. */
+  close(): void {
+    const child = this.child;
+    if (!child) return;
+    if (this.queue.length === 0) this.setActive(false);
+    (child.stdin as Writable).end();
+    this.child = undefined;
+  }
+
+  private start(): ChildProcess {
+    const child = spawn('git', [...BASE, 'cat-file', '--batch'], { cwd: this.dir, env: ENV, stdio: ['pipe', 'pipe', 'pipe'] });
+    this.child = child;
+    this.pending = Buffer.alloc(0);
+    this.header = undefined;
+    this.stderr = '';
+    (child.stdout as Readable).on('data', (chunk: Buffer) => this.onData(chunk));
+    (child.stderr as Readable).on('data', (chunk: Buffer) => { this.stderr += chunk.toString('utf8'); });
+    const fail = (why: string) => {
+      if (this.child === child) this.child = undefined;
+      const queued = this.queue.splice(0);
+      for (const p of queued) p.reject(new Error(`git cat-file --batch in ${this.dir} ${why} with ${p.spec} pending: ${this.stderr.trim()}`));
+    };
+    (child.stdin as Writable).on('error', () => { /* reported through 'exit' */ });
+    child.on('error', e => fail(`failed (${e.message})`));
+    child.on('exit', code => {
+      if (this.queue.length > 0) fail(`exited (${code})`);
+      else if (this.child === child) this.child = undefined;
+    });
+    this.setActive(false);
+    return child;
+  }
+
+  /** Keep the event loop alive only while requests are pending. */
+  private setActive(active: boolean): void {
+    const c = this.child;
+    if (!c) return;
+    const streams = [c.stdin, c.stdout, c.stderr] as unknown as ({ ref?: () => void; unref?: () => void } | null)[];
+    if (active) {
+      c.ref();
+      for (const s of streams) s?.ref?.();
+    } else {
+      c.unref();
+      for (const s of streams) s?.unref?.();
+    }
+  }
+
+  private onData(chunk: Buffer): void {
+    this.pending = this.pending.length === 0 ? chunk : Buffer.concat([this.pending, chunk]);
+    for (;;) {
+      if (!this.header) {
+        const nl = this.pending.indexOf(10);
+        if (nl === -1) return;
+        const line = this.pending.subarray(0, nl).toString('utf8');
+        this.pending = this.pending.subarray(nl + 1);
+        const m = /^([0-9a-f]{40,64}) (\S+) (\d+)$/.exec(line);
+        if (!m) {
+          // "<spec> missing", "<spec> ambiguous", …
+          this.next()?.resolve(undefined);
+          continue;
+        }
+        this.header = { type: m[2], size: Number(m[3]) };
+      }
+      const { type, size } = this.header;
+      if (this.pending.length < size + 1) return;
+      const data = Buffer.from(this.pending.subarray(0, size));
+      this.pending = this.pending.subarray(size + 1);
+      this.header = undefined;
+      this.next()?.resolve({ type, data });
+    }
+  }
+
+  private next(): Pending | undefined {
+    const p = this.queue.shift();
+    if (this.queue.length === 0) this.setActive(false);
+    return p;
+  }
+}
+
+export interface LogOptions {
+  /** Limit to commits touching these paths (changes then list only those paths unless `fullDiff`). */
+  paths?: string[];
+  /** List every changed file of the selected commits, not only those under `paths`. */
+  fullDiff?: boolean;
+  /** Read the changed files (default true). */
+  changes?: boolean;
+  /** Only the last `maxCount` commits (still returned oldest first). */
+  maxCount?: number;
+}
+
+export class GitRepo {
+  private batch?: CatFileBatch;
+
+  /** `key` is the repository key (casxi-build, krepi, …); defaults to the directory name. */
+  constructor(readonly dir: string, readonly key: string = basename(dir)) {}
+
+  /** Run a read-only git command and return its stdout. Rejects with GitError on a non-zero exit. */
+  run(args: string[]): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const child = spawn('git', [...BASE, ...args], { cwd: this.dir, env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
+      const out: Buffer[] = [], err: Buffer[] = [];
+      child.stdout.on('data', (b: Buffer) => out.push(b));
+      child.stderr.on('data', (b: Buffer) => err.push(b));
+      child.on('error', e => reject(new GitError(args, null, e.message, this.dir)));
+      child.on('close', code => {
+        if (code === 0) resolve(Buffer.concat(out).toString('utf8'));
+        else reject(new GitError(args, code, Buffer.concat(err).toString('utf8'), this.dir));
+      });
+    });
+  }
+
+  /** Like `run`, but undefined instead of an error. */
+  async tryRun(args: string[]): Promise<string | undefined> {
+    try {
+      return await this.run(args);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Full commit SHA of `ref`, or undefined when it does not resolve to a commit. */
+  async resolveRef(ref: string): Promise<string | undefined> {
+    const out = await this.tryRun(['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`]);
+    const sha = out?.trim();
+    return sha && /^[0-9a-f]{40,64}$/.test(sha) ? sha : undefined;
+  }
+
+  /** The first of `refs` that resolves (default `origin/main`, then `main`). */
+  async resolveHead(refs: string[] = ['origin/main', 'main']): Promise<{ ref: string; sha: string } | undefined> {
+    for (const ref of refs) {
+      const sha = await this.resolveRef(ref);
+      if (sha) return { ref, sha };
+    }
+    return undefined;
+  }
+
+  /** Metadata of one commit (no changes). */
+  async commit(ref: string): Promise<GitCommit | undefined> {
+    const out = await this.tryRun(['log', '-1', '--no-walk', `--format=${LOG_FORMAT}`, '--end-of-options', ref]);
+    return out ? parseLog(out)[0] : undefined;
+  }
+
+  /**
+   * First-parent history of `ref`, oldest first, in one `git log` call. Each merge lists its
+   * changes against the first parent; renames are detected (`-M`) unless `paths` limits the log.
+   */
+  async firstParentLog(ref: string, opts: LogOptions = {}): Promise<GitCommit[]> {
+    const args = ['log', '--first-parent', '--reverse', `--format=${LOG_FORMAT}`];
+    if (opts.changes !== false) args.push('-m', '--raw', '--no-abbrev', '-M');
+    if (opts.fullDiff) args.push('--full-diff');
+    if (opts.maxCount !== undefined) args.push(`--max-count=${opts.maxCount}`);
+    args.push('--end-of-options', ref);
+    if (opts.paths && opts.paths.length > 0) args.push('--', ...opts.paths);
+    return parseLog(await this.run(args));
+  }
+
+  /** Raw object bytes and type (`blob`, `tree`, `commit`, `tag`), or undefined when missing. */
+  async readObject(spec: string): Promise<{ type: string; data: Buffer } | undefined> {
+    this.batch ??= new CatFileBatch(this.dir);
+    return this.batch.request(spec);
+  }
+
+  /** Blob content as UTF-8 text, or undefined when the object is missing or not a blob. */
+  async readBlob(sha: string): Promise<string | undefined> {
+    const o = await this.readObject(sha);
+    return o && o.type === 'blob' ? o.data.toString('utf8') : undefined;
+  }
+
+  /** File content at `commitish` (`<sha>:<path>`), or undefined when the path does not exist there. */
+  async readFile(commitish: string, path: string): Promise<string | undefined> {
+    return this.readBlob(`${commitish}:${path}`);
+  }
+
+  /**
+   * Blobs (recursive, files only) of `commit` whose path starts with `prefix` (a plain string
+   * prefix: "plans/", "progress/history/krepi/", "docs/decisions/00").
+   */
+  async lsTree(commit: string, prefix = ''): Promise<GitTreeEntry[]> {
+    const dir = prefix.includes('/') ? prefix.slice(0, prefix.lastIndexOf('/')) : '';
+    const args = ['ls-tree', '-r', '-z', '--full-tree', '--end-of-options', commit];
+    if (dir) args.push('--', dir);
+    const out = await this.run(args);
+    const entries: GitTreeEntry[] = [];
+    for (const rec of out.split('\0')) {
+      if (rec === '') continue;
+      const tab = rec.indexOf('\t');
+      const [mode, type, blob] = rec.slice(0, tab).split(' ');
+      const path = rec.slice(tab + 1);
+      if (type === 'blob' && path.startsWith(prefix)) entries.push({ path, blob, mode });
+    }
+    return entries;
+  }
+
+  /** Local tags (`refs/tags/*`), peeled to commits. Local tags may differ from the remote's. */
+  async tags(): Promise<GitTag[]> {
+    const fields = ['%(refname:strip=2)', '%(objecttype)', '%(objectname)', '%(*objectname)', '%(*objecttype)',
+      '%(taggerdate:iso-strict)', '%(committerdate:iso-strict)', '%(*committerdate:iso-strict)', '%(contents:subject)'];
+    const out = await this.run(['for-each-ref', `--format=${fields.join('%00')}`, 'refs/tags']);
+    const tags: GitTag[] = [];
+    for (const line of out.split('\n')) {
+      if (line === '') continue;
+      const [name, type, object, peeled, peeledType, taggerDate, commitDate, peeledDate, subject] = line.split('\0');
+      const annotated = type === 'tag';
+      if (annotated && peeledType !== 'commit') continue;     // tags of trees/blobs or nested tags
+      if (!annotated && type !== 'commit') continue;
+      const t = (annotated ? taggerDate : commitDate) || peeledDate || undefined;
+      tags.push({ name, sha: annotated ? peeled : object, object, annotated, ...(t ? { t } : {}), ...(subject ? { subject } : {}) });
+    }
+    return tags;
+  }
+
+  /** Stop the cat-file child (it restarts on the next read). */
+  close(): void {
+    this.batch?.close();
+    this.batch = undefined;
+  }
+}
