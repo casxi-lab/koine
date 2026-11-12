@@ -65,7 +65,7 @@ BCM2712 内设备和经 PCIe 连接的 RP1 分开适配。先建立独立调试 
 
 ## 电子与机械边界
 
-开发板为 Raspberry Pi 5 整板与 CM5 加官方 CM5 IO Board；两族的首版整机样机用 CM5 加 kyto 自研载板，载板连接输入、显示、电源和调试接口。两族的载板共用核心块（电源与时序、引导与存储、调试、RTC、风扇驱动、服务口、USB 规则与 DSI 座是同一设计），各有一块主板，屏的转接、键盘矩阵、分板、电池仓与外壳按族；共用的物理形式由 kyto 0.2 的载板架构定（[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)）。不重新设计处理器模块（CM5 本身）与 Pi 5 整板。电气设计、结构设计与 HIL（实验台工具与实验台硬件）都由 kyto 承担（[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md)），见 [仓库地图](../governance/repositories.md#仓库)。
+开发板为 Raspberry Pi 5 整板与 CM5 加官方 CM5 IO Board；两族的首版整机样机用 CM5 加 kyto 自研载板，载板连接输入、显示、电源和调试接口。两族的载板共用核心块（电源与时序、引导与存储、调试、RTC、风扇驱动、服务口、USB 规则与 DSI 座是同一设计），各有一块主板，屏的转接、键盘矩阵、分板、电池仓与外壳按族；共用的物理形式由 kyto 0.2 的载板架构定（[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)）；kyto 0.2 先做不按外形、只含共用核心块的起步载板，作核心的参考实现，横握主板 v1 在 0.3，翻盖主板 v1 在 0.4（[ADR-0041](../decisions/0041-kyto-long-term-plan.md) 决策 16）。不重新设计处理器模块（CM5 本身）与 Pi 5 整板；在开发用 CM5 的模块顶面焊装未装的调试座不算重新设计，是动手步骤（ADR-0041 决策 22）。电气设计、结构设计与 HIL（实验台工具与实验台硬件）都由 kyto 承担（[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md)），见 [仓库地图](../governance/repositories.md#仓库)。
 
 按 CM5 与 kyto 载板重新确定供电、散热、接口位置与线缆空间；翻盖的铰链、穿过铰链的线缆与合盖检测，横握的单壳、屏幕外露的护盖与握持区，在结构与载板上一并考虑；机壳需要容纳选定散热方案。稳定外部供电先行，电池/续航按持续编译及外设负载实测，不沿用 Pi 5 整板或 Zero 2 WH 的尺寸和功耗假设。
 
