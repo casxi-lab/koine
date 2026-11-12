@@ -39,7 +39,7 @@
 | krepi/0.1/F00/T02 | COMPLETE | PASS | D1–D6 均已勾选；krepi #6 `80b53df`、kosmo #3 `e603a8b`、kalyx #3 `28b6f50`；三仓规则集已建，探测 PR 被拒；见 [关闭记录](../history/krepi/2026-11-05-f00-t02-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t02-start.md) |
 | krepi/0.1/F00/T03 | COMPLETE | PASS | D1–D6 均已勾选；krepi #8 `02d9ef4`、#9 `30ef0be`、#11 `93473d1`；QEMU 运行器在 CI 的 QEMU 8.2.2 上通过；见 [关闭记录](../history/krepi/2026-11-06-f00-t03-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t03-start.md) |
 | krepi/0.1/F00/T04 | BLOCKED | NOT RUN | 队列第 23 位；负责人暂停（2026-11-10）：`kyto/0.1/H00` 的关闭记录合入前不开工、不占活动位；解除条件：该记录合入（[计划变更](../../plans/krepi-id-migration.md#拆分-krepi01f00t04-的计划变更2026-11-10)）；需要 Pi 5、继电器与 TFTP 主机（TS-11）；夜间 HIL 的固定维护人是负责人，夜间 FAIL、实验台故障、拒绝运行或收据不作证据时登记发现，在下一个工作会话内分派 |
-| krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 26 位；依赖均已 COMPLETE，随 `krepi/0.1/F04/T08` 暂停进入活动位，未写开工记录 |
+| krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 26 位；依赖均已 COMPLETE，随 `krepi/0.1/F04/T08` 恢复离开活动位（2026-11-11），未写开工记录 |
 | krepi/0.1/F00/T06 | COMPLETE | PASS | D1–D6 均已勾选；krepi #21 `e88909c`、#23 `558a730`、#26 `cbcb10e`、#30 `3d3c62c`；见 [关闭记录](../history/krepi/2026-11-09-f00-t06-close.md)、[批 3 记录](../history/krepi/2026-11-09-f00-t06-batch3.md)、[开工记录](../history/krepi/2026-11-08-f00-t06-start.md) |
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t07-start.md) |
 | krepi/0.1/F00/T08 | COMPLETE | PASS | D1–D4 均已勾选；批 1 收紧三仓与组织的设置，改后 CodeQL krepi 42753020304、kosmo 42790738978、kalyx 42790749758 都为 success，未恢复；KD-26 已删去；见 [关闭记录](../history/krepi/2026-11-10-f00-t08-close.md)、[批 1 记录](../history/krepi/2026-11-09-f00-t08-batch1.md)、[开工记录](../history/krepi/2026-11-09-f00-t08-start.md) |
@@ -76,7 +76,7 @@
 | krepi/0.1/F04/T05 | PLANNED | NOT RUN | 队列第 66 位 |
 | krepi/0.1/F04/T06 | PLANNED | NOT RUN | 队列第 68 位 |
 | krepi/0.1/F04/T07 | PLANNED | NOT RUN | 队列第 75 位；锁定 kalyx 的标签提交（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)） |
-| krepi/0.1/F04/T08 | BLOCKED | NOT RUN | 队列第 20 位；D3 已勾选（批 1：vm，krepi #43 `540baf6`），D5 推进 7/28 与规则来源 1/4；[负责人暂停](../history/krepi/2026-11-11-f04-t08-batch1.md#暂停)（2026-11-11），解除条件为负责人恢复；含开工时的[计划变更](../../plans/krepi-id-migration.md#krepi01f04t08-开工时的计划变更2026-11-11)；KD-161–KD-163 新登记；见 [开工记录](../history/krepi/2026-11-11-f04-t08-start.md) |
+| krepi/0.1/F04/T08 | IN PROGRESS | NOT RUN | 队列第 20 位；D3 已勾选（批 1：vm，krepi #43 `540baf6`），D5 推进 7/28 与规则来源 1/4；批 1 后负责人暂停，2026-11-11 [恢复](../history/krepi/2026-11-11-f04-t08-batch1.md#恢复)；含开工时的[计划变更](../../plans/krepi-id-migration.md#krepi01f04t08-开工时的计划变更2026-11-11)；KD-161–KD-163 新登记；见 [开工记录](../history/krepi/2026-11-11-f04-t08-start.md) |
 | krepi/0.1/F04/T09 | PLANNED | NOT RUN | 队列第 78 位；调用图与栈上界工具待 OD-K08 |
 | krepi/0.1/F04/T10 | PLANNED | NOT RUN | 队列第 71 位 |
 | krepi/0.1/F05/T00 | PLANNED | NOT RUN | 队列第 72 位；OD-K04 已由 [ADR-0034](../../docs/decisions/0034-krepi-process-posix-linux-baseline.md) 决策 13 决定（0.2 的线程运行时建在 newlib 上），本任务不变 |
@@ -135,11 +135,11 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/F04/T08`（第 20 位，D3 已勾选；负责人 2026-11-11 暂停记 BLOCKED，负责人恢复前不推进、不占活动位）：恢复后批 2 为 creation 与 lifecycle 组件（`docs/domains/objects-capabilities/` 下）的需求与契约（勾选 D2、D4，推进 D5）；预算 M，krepi ≤3 个 PR，用 1 个。
+1. `krepi/0.1/F04/T08`（第 20 位，D3 已勾选；负责人 2026-11-11 暂停后恢复）：批 2 为 creation 与 lifecycle 组件（`docs/domains/objects-capabilities/` 下）的需求与契约（勾选 D2、D4，推进 D5 到 21/28 与规则来源 3/4）；预算 M，krepi ≤3 个 PR，用 1 个。
 2. `krepi/0.1/V00/T07`（第 22 位，依赖均已 COMPLETE，随 `krepi/0.1/V00/T06` 关闭进入活动位，未开工）：开工前写开工记录；每目标分片、收据合并、测量与按实测的效率机制，D6 的校准分片用 `krepi/0.1/V00/T06` 的校准目标；预算 L，krepi ≤6 个 PR；完整门 ≤2 次。
 3. `krepi/0.1/F00/T04`（第 23 位，依赖均已 COMPLETE，负责人暂停记 BLOCKED，`kyto/0.1/H00` 的关闭记录合入前不开工、不占活动位）：Pi 5 HIL 的版本登记表、回归清单与夜间运行，以「HIL 首版」的固定提交可用为判据级前提；预算 M，≤4 PR（krepi 与 ktema 合计）。
 4. `krepi/0.1/F01/T04`（第 25 位，无依赖，在活动位，未开工）：开工前问负责人，再写开工记录；显示与输入（krepi 一侧）与连接方式的比较提案与 ADR；预算 S，krepi 1 个 PR。
-5. `krepi/0.1/F00/T05`（第 26 位，依赖均已 COMPLETE，随 `krepi/0.1/F04/T08` 暂停进入活动位，未开工）：开工前写开工记录；已知失败台账、`cargo xtask check` 的台账检查与收据来源规则；预算 S，krepi 1 个 PR。
+5. `krepi/0.1/F00/T05`（第 26 位，依赖均已 COMPLETE，随 `krepi/0.1/F04/T08` 恢复离开活动位，未开工）：开工前写开工记录；已知失败台账、`cargo xtask check` 的台账检查与收据来源规则；预算 S，krepi 1 个 PR。
 
 ## 待负责人决定
 
