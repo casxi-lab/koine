@@ -195,8 +195,9 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
     if (!first) continue;
     edges.push({ from: s.from, to: first.id, kind: 'sequence', structured: true, label: s.label, ...(s.src ? { src: s.src } : {}) });
   }
-  edges.push(...aggregate(edges, checkpointIds));
-  part.edges = dedupeEdges(edges);
+  // Aggregates are deduplicated apart from the direct edges: a direct version relation (pairs,
+  // version-prereq from the version table) and the summary of the same kind are both kept.
+  part.edges = [...dedupeEdges(edges), ...dedupeEdges(aggregate(edges, checkpointIds))];
   part.entities = entities;
   return part;
 }
@@ -232,7 +233,7 @@ function aggregate(edges: Edge[], checkpoints: ReadonlySet<string>): Edge[] {
     const structured = g.filter(e => e.structured).length;
     const pairs = new Set(g.map(e => `${e.from}→${e.to}`)).size;
     const label = `${KIND_LABEL[kind] ?? kind} ×${pairs}${structured > 0 && structured < g.length ? `（表格 ${structured}）` : ''}`;
-    out.push({ from, to, kind, structured: structured > 0, label, ...(g[0].src ? { src: g[0].src } : {}) });
+    out.push({ from, to, kind, structured: structured > 0, label, aggregate: { count: pairs, structured }, ...(g[0].src ? { src: g[0].src } : {}) });
   }
   return out;
 }

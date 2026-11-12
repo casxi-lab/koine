@@ -4,6 +4,18 @@
 // bundle of JSON files (see Bundle). Every fact carries the source it was read from, so the site
 // can link to the exact document, line and commit. Nothing in the bundle is hand-curated: the only
 // configuration is presentation (project colours and order) in shared/config.ts.
+//
+// Conventions (the integrator's join, extractor/join.ts, guarantees them in the bundle):
+// - One entity per id. A history record is one HistoryRecord whose id is its repository path; an
+//   ADR is one Adr whose id is `ADR-NNNN`. Both carry the Doc fields of their file (DocFields:
+//   path, docKind, headings, bytes, created, lastChanged, frontMatter, contentShard), so the site
+//   treats them as documents too and links an ADR's file path to /e/ADR-NNNN. The ADR-0008 alias
+//   stub (docs/decisions/0008-native-runtime-providers.md, status 'redirect', redirectTo ADR-0009)
+//   keeps its path as its id. Doc entities proper (kind 'doc') are every other Markdown file,
+//   proposals included (with `proposal`).
+// - `contentShard` is the shard name WITHOUT ".json"; the text is in data/docs/<shard>.json under
+//   the entity id (so an ADR's text is keyed `ADR-NNNN`, a record's by its path).
+// - Optional fields are left out when unknown (never null); lists are present and may be empty.
 
 /** Project keys. Frozen and archived predecessors are projects too, shown as frozen lanes or nodes. */
 export type ProjectId =
@@ -51,11 +63,17 @@ export type EntityKind =
 /**
  * Entity identifiers (also the URL key after /e/):
  * - project `krepi`; version `krepi@0.1`; checkpoint `krepi@v0.1.0-dev.1`
+ *   - open-ended version rows: `kyto@0.2+` (version "0.2 起"), `kalyx@1.0+` (version "1.0 之后");
+ *   - floating kosmo versions keep their tentative number: `kosmo@0.6` (编程与证明版) and
+ *     `kosmo@0.7` (结构化数学版), with `floating: true`;
+ *   - frozen predecessors are projects without versions (`system`, `cas`, `kyma`).
  * - milestone `krepi/0.1/F00`; task `krepi/0.1/F00/T02`; criterion `krepi/0.1/F00/T02#D3`
- * - ADR `ADR-0036`; decision `ADR-0036#15` (decision numbers, or `ADR-0037#D1-a` for lettered items)
+ * - ADR `ADR-0036`; decision `ADR-0036#15` (decision numbers, or `ADR-0037#D1-a` for lettered items,
+ *   `ADR-0025#①` for circled items); the ADR-0008 alias stub keeps its path as id
  * - finding `KD-72`; owner decision `OD-K05`
  * - record and doc: repository path in casxi-build, e.g. `progress/history/krepi/2026-11-11-f04-t08-start.md`
- * - pr `casxi-build#336`, `krepi#43`; commit `krepi@540baf6` (short SHA, 7); tag `tag:kalyx/v0.1.0`
+ * - pr `casxi-build#336`, `krepi#43`; commit `krepi@540baf6` (short SHA, 7; casxi-build commits
+ *   without a PR are `casxi-build@<sha7>`); tag `tag:kalyx/v0.1.0` (`tag:<repo>/<name>`)
  * - stage `R03`; capability `CAP-13`; interface `IF-12`
  * - scope item `scope:krepi:CM5 板级支持`; sample `sample:<project>:<n>`
  */
@@ -102,6 +120,12 @@ export interface Version extends EntityBase {
   /** Raw pairing/prerequisite cell of the version table, if any (kosmo 配对与外部前提, and the new column). */
   relationsCell?: Md;
   counts?: StatusCounts;     // tasks by state (instantiated versions)
+  /** 阶段门 of the krepi 阶段 table. */
+  gate?: Md;
+  /** Order not fixed (kosmo 编程与证明版 / 结构化数学版; their sequence edges are labelled 次序浮动). */
+  floating?: boolean;
+  /** 计划与状态 cell as written. */
+  planCell?: Md;
 }
 
 export interface StatusCounts {
@@ -122,7 +146,13 @@ export interface Checkpoint extends EntityBase {
   queueRange?: string;        // as written, e.g. "#1–#25"
   content?: Md;
   receipt?: Md;               // 收据 cell on the status page when tagged
-  tagged?: { sha?: string; day?: Day };
+  /** Set when the status page says the tag exists. `sha` is the full SHA when the component tag
+   *  resolves, else as written; `entity` is the Tag entity (`tag:<repo>/<tag>`) when it exists. */
+  tagged?: { sha?: string; day?: Day; tagObject?: string; entity?: EntityId };
+  /** Earlier tags of the same name that were retracted (status page tag cell). */
+  retracted?: { sha?: string; tagObject?: string; text: Md }[];
+  /** Records the 收据 cell links. */
+  receiptRecords?: EntityId[];
   counts?: StatusCounts;
 }
 
@@ -143,6 +173,7 @@ export interface Milestone extends EntityBase {
   note?: Md;                   // status page 说明
   counts?: StatusCounts;
   statusHistory: StatusChange[];
+  records?: EntityId[];        // history records naming the milestone (start, plan change, close), chronological
 }
 
 export interface Budget {
@@ -180,9 +211,17 @@ export interface Task extends EntityBase {
   adrs: EntityId[];            // ADRs introduced or decided by the task's records
   findings: EntityId[];        // findings registered by the task's records or attributed to it as source
   artifacts: Artifact[];
-  active?: boolean;            // currently in an active slot (下一步)
+  active?: boolean;            // currently in an active slot (下一步; computed per TS-17 when 下一步 is silent)
   activeLabel?: Md;            // the 下一步 item text
+  /** Active slot computed per TS-17 from queue order, status and deps (cross-check of `active`). */
+  activeComputed?: boolean;
+  /** The 下一步 item that names this task. */
+  next?: { ordinal: number; tags: string[]; budget?: Budget; used?: number };
   cancelled?: { day?: Day; successor?: Md };
+  /** Text written before D1 in 完成判据 (krepi/0.1/V00/T08 reserved-row preamble). */
+  criteriaLead?: Md;
+  /** Finding events stated in the status note ("KD-129 新登记", "KD-103 改写", kosmo "建议归本任务的发现"). */
+  findingEvents?: { finding: EntityId; event: 'registered' | 'deleted' | 'rewritten' | 'suggested' }[];
 }
 
 export interface Criterion extends EntityBase {
@@ -192,7 +231,9 @@ export interface Criterion extends EntityBase {
   text: Md;
   denominator?: { total?: number; text?: Md; record?: EntityId };  // from the start record (分母清单)
   checked?: { batch?: number; record: EntityId; day?: Day; prs: EntityId[] };
-  progress: { record: EntityId; batch?: number; done: number; total: number; day?: Day }[];
+  /** Counter progress per batch. When a record writes several counters for one criterion
+   *  ("3/5、22/22、7/8"), done/total are their sums and `text` keeps the value as written. */
+  progress: { record: EntityId; batch?: number; done: number; total: number; day?: Day; text?: string }[];
 }
 
 export interface Batch {
@@ -224,9 +265,23 @@ export interface StatusChange {
   work?: Work;
   result?: Result;
   note?: Md;
+  /** The row vanished from every tracked page at this commit. */
+  removed?: true;
 }
 
-export interface Adr extends EntityBase {
+/** The fields every document entity carries (Doc, and HistoryRecord / Adr in the bundle). */
+export interface DocFields {
+  path: string;
+  docKind: DocKind;
+  headings: { depth: number; text: string; anchor: string; line: number }[];
+  bytes: number;
+  lastChanged?: { t: Time; commit: string; pr?: EntityId };
+  created?: { t: Time; commit: string; pr?: EntityId };
+  frontMatter?: Record<string, unknown>;
+  contentShard: string;           // shard name under data/docs/, without ".json"
+}
+
+export interface Adr extends EntityBase, Partial<DocFields> {
   kind: 'adr';
   number: number;
   day?: Day;
@@ -245,6 +300,22 @@ export interface Adr extends EntityBase {
   pr?: EntityId;                 // PR that added it
   amendedBy: EntityId[];         // later PRs that changed the file
   fromFrontMatter: boolean;
+  // Parser details (sources/adrs.ts):
+  scheme?: 'prose' | 'numbered' | 'bold' | 'grouped' | 'circled' | 'd-items' | 'redirect';
+  decisionCount?: number;        // top-level decisions
+  statusHead?: string;           // status head as written ("已采纳")
+  dateText?: Md;                 // 日期 bullet as written
+  redirectTo?: EntityId;         // the alias stub's target (ADR-0009)
+  publicWording?: boolean;       // 公开性 bullet present
+  projectsFrom?: 'front-matter' | 'curated' | 'title' | 'title+body';
+  baselines?: { repo: string; ref?: string; sha: string; primary: boolean; line: number }[];
+  /** Plans and status pages the 状态 bullet names as authoritative ("以 [X] 为准"). */
+  authorities?: { path: string; anchor?: string; line: number }[];
+  basisDocs?: string[];          // other documents linked in 依据
+  basisAdrs?: EntityId[];        // ADRs cited in 依据 (inputs, not relations)
+  processRecords?: EntityId[];   // records the 状态 bullet names ("过程见 [记录]")
+  ownerDecisions?: { n: number; text: Md; line: number }[];   // numbered 决定 n under 依据
+  laterChangeEntries?: { day?: Day; adrs: EntityId[]; text: Md; line: number; from: 'bullet' | 'section' | 'paragraph' | 'refines-bullet' }[];
 }
 
 export type AdrRelationType =
@@ -259,6 +330,13 @@ export interface AdrRelation {
   to: EntityId;                  // ADR id
   part?: string;                 // "决策 3 P2"
   text?: Md;                     // the clause
+  parts?: string[];              // every part phrase (part = them joined by "；")
+  decisions?: string[];          // keys of the source ADR's own decisions that carry it
+  source?: 'front-matter' | 'relations' | 'header' | 'title' | 'decision-title' | 'later-changes';
+  structured?: boolean;          // read from front matter
+  line?: number;                 // line of the clause (in notedIn's file for 'later-changes')
+  noted?: boolean;               // the target's 后续变更 names the source
+  notedIn?: EntityId;            // ADR whose note states it (source 'later-changes')
 }
 
 export interface Decision extends EntityBase {
@@ -269,6 +347,13 @@ export interface Decision extends EntityBase {
   tag?: string;                  // 负责人已定 / 推荐默认 / 规则推出 / 读法 …
   text: Md;
   anchor?: string;
+  scheme?: 'prose' | 'numbered' | 'bold' | 'grouped' | 'circled' | 'd-items';
+  number?: number;
+  parent?: string;               // "D1" for "D1-a"
+  aliases?: string[];            // "G5、G6" → G5, G6
+  note?: string;                 // title parenthetical as written
+  steps?: { n: number; line: number; anchor: string }[];
+  truncated?: boolean;           // text cut at 6000 characters (full text in the document)
 }
 
 export type FindingState = 'open' | 'absorbed' | 'resolved' | 'transferred' | 'deferred' | 'awaiting-owner' | 'unknown';
@@ -289,6 +374,16 @@ export interface Finding extends EntityBase {
   addedIn?: { t: Time; commit: string; pr?: EntityId };
   removedIn?: { t: Time; commit: string; pr?: EntityId };   // row deleted from the page
   present: boolean;              // still on the status page at HEAD
+  sameAs?: EntityId[];           // 同 KD-34
+  transferredTo?: EntityId;      // 登记为 KD-72
+  sourcePr?: EntityId;
+  sourceBatch?: number;
+  sourceText?: Md;               // 来源 cell as written
+  resolvedTable?: boolean;       // row in `### 已处置`
+  /** How sourceTask was found: 'status' (来源 column or prose), 'note' (a task's status note
+   *  registers it), 'record' (the record that registered it), 'pr' (the PR that added the row). */
+  sourceFrom?: 'status' | 'note' | 'record' | 'pr';
+  stateHistory?: { t: Time; commit: string; pr?: EntityId; state: string }[];
 }
 
 export interface OwnerDecision extends EntityBase {
@@ -302,8 +397,12 @@ export interface OwnerDecision extends EntityBase {
   state: 'open' | 'decided';
   decidedBy?: EntityId[];        // ADRs or records
   addedIn?: { t: Time; commit: string; pr?: EntityId };
-  removedIn?: { t: Time; commit: string; pr?: EntityId };
-  present: boolean;
+  removedIn?: { t: Time; commit: string; pr?: EntityId };   // left the open table
+  present: boolean;              // row in a register table at HEAD (open or 已决定)
+  stateSource?: 'table' | 'decided-table' | 'prose' | 'history';
+  decidedDay?: Day;
+  decidedText?: Md;
+  stateHistory?: { t: Time; commit: string; pr?: EntityId; state: string }[];
 }
 
 export type RecordKind =
@@ -311,7 +410,12 @@ export type RecordKind =
   | 'instantiation' | 'checkpoint' | 'sample' | 'maintenance' | 'review' | 'reply' | 'directive'
   | 'ledger' | 'evidence';
 
-export interface HistoryRecord extends EntityBase {
+export type RecordField =
+  | 'kind' | 'date' | 'task' | 'tasks' | 'batch' | 'criteria' | 'progress' | 'closes' | 'prs' | 'merges'
+  | 'artifacts' | 'adrs' | 'findings' | 'resolves' | 'baseline' | 'denominators'
+  | 'projects' | 'tag' | 'commit' | 'sample' | 'event';
+
+export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   kind: 'record';
   project?: ProjectId;
   dir: string;                    // directory under progress/history
@@ -338,6 +442,18 @@ export interface HistoryRecord extends EntityBase {
   amendedBy: EntityId[];
   fromFrontMatter: boolean;
   confidence: 'front-matter' | 'high' | 'medium' | 'low';
+  fieldConfidence?: Partial<Record<RecordField, 'front-matter' | 'high' | 'medium' | 'low'>>;
+  fileDay?: Day;                  // date in the file name
+  slug?: string;                  // file name without the date and .md
+  nature?: string;                // first clause of 性质 / 类型
+  criteriaLine?: number;          // line of the TS-09 criteria line
+  criteriaState?: 'checked' | 'unchecked' | 'unchecked-uncounted';
+  projects?: ProjectId[];         // founding / instantiation
+  tag?: string;                   // checkpoint: `<repo>@<tag>`
+  commit?: EntityId;              // checkpoint: tagged commit
+  sample?: string;                // sample: model as written
+  event?: 'ordered' | 'arrived' | 'unboxed';
+  addedCommit?: string;           // casxi-build commit that added the file (full SHA)
 }
 
 export type DocKind =
@@ -345,16 +461,26 @@ export type DocKind =
   | 'record' | 'proposal' | 'research' | 'architecture' | 'governance' | 'product' | 'template'
   | 'migration' | 'archive' | 'data' | 'readme' | 'other';
 
-export interface Doc extends EntityBase {
+/** docs/proposals/* metadata (sources/records.ts). */
+export interface ProposalInfo {
+  id?: string;                    // CAS-CTX-001, SYS-WAIT-001
+  version?: string;
+  family: 'cas-record' | 'sys-feature' | 'comparison' | 'selection' | 'position' | 'plan-change' | 'other';
+  task?: EntityId;
+  tasks: EntityId[];
+  batch?: number;
+  criteria: string[];
+  decidedBy?: EntityId[];         // ADRs that cite it in 依据
+}
+
+/**
+ * Any Markdown document. In the bundle every Doc has kind 'doc': history records and ADR files are
+ * HistoryRecord / Adr entities carrying DocFields ('record' and 'adr' stay in the union for parser
+ * output before the join).
+ */
+export interface Doc extends EntityBase, DocFields {
   kind: 'doc' | 'record' | 'adr';
-  path: string;
-  docKind: DocKind;
-  headings: { depth: number; text: string; anchor: string; line: number }[];
-  bytes: number;
-  lastChanged?: { t: Time; commit: string; pr?: EntityId };
-  created?: { t: Time; commit: string; pr?: EntityId };
-  frontMatter?: Record<string, unknown>;
-  contentShard: string;           // file name under data/docs/ holding the text
+  proposal?: ProposalInfo;
 }
 
 export interface PullRequest extends EntityBase {
@@ -366,12 +492,19 @@ export interface PullRequest extends EntityBase {
   mergeCommit?: string;
   files?: string[];               // casxi-build: changed paths
   tasks: EntityId[];              // tasks inferred from branch, title, records
-  records: EntityId[];            // history records added
+  records: EntityId[];            // casxi-build: history records added; components: records naming the PR
   url: string;
+  /** Where the title came from: first merge-body line, squash subject, oldest branch commit (empty body). */
+  titleFrom?: 'body' | 'subject' | 'branch-commit' | 'branch';
 }
 
-export interface Commit extends EntityBase { kind: 'commit'; repo: string; sha: string; t?: Time; url: string }
-export interface Tag extends EntityBase { kind: 'tag'; repo: string; name: string; sha: string; t?: Time; url: string }
+export interface Commit extends EntityBase { kind: 'commit'; repo: string; sha: string; t?: Time; url: string; pr?: EntityId }
+export interface Tag extends EntityBase {
+  kind: 'tag'; repo: string; name: string; sha: string; t?: Time; url: string;
+  annotated?: boolean;
+  object?: string;                // tag object SHA (annotated tags)
+  onMain?: boolean;               // tagged commit reachable from the head that was read
+}
 
 export interface Stage extends EntityBase {
   kind: 'stage';
@@ -383,17 +516,31 @@ export interface Stage extends EntityBase {
   result: Result;
   evidence: Md;
   versions: EntityId[];           // versions that carry it
+  legacyKey?: string;             // M00–M06 on the earliest progress/README.md versions
+  resultText?: Md;
+  statusHistory?: StatusChange[];
 }
 
-export interface Capability extends EntityBase { kind: 'capability' | 'interface'; key: string; text: Md; group?: string }
+export interface Capability extends EntityBase {
+  kind: 'capability' | 'interface'; key: string; text: Md; group?: string;
+  /** Capabilities: 验收落点与归属 / 依赖与验收落点; interfaces: 最迟确定阶段. */
+  acceptance?: Md;
+}
 
 export interface ScopeItem extends EntityBase {
   kind: 'scope-item';
   project: ProjectId;
   name: string;                    // 「名称」
-  version?: EntityId;              // assigned version
+  version?: EntityId;              // assigned version (only when exactly one)
   text: Md;
   prerequisites: Md[];
+  versions?: EntityId[];           // every version it lands in
+  code?: string;                   // kalyx, kosmo codes
+  landing?: Md;                    // 落点 as written
+  status?: Md;                     // 状态 as written (krepi, kyto)
+  covers?: Md;                     // requirements covered
+  domain?: string;                 // kosmo code domain
+  instantiatedAs?: EntityId[];     // milestones/tasks that instantiate it
 }
 
 export interface Sample extends EntityBase {
@@ -407,7 +554,17 @@ export type Entity =
   | OwnerDecision | HistoryRecord | Doc | PullRequest | Commit | Tag | Stage | Capability | ScopeItem | Sample;
 
 /**
- * Typed relation. `structured` is true when read from a table cell, a dependency column, front
+ * Typed relation. Directions:
+ * - `sequence` runs from the earlier version (or frozen predecessor project, e.g. `system`) to the later one;
+ * - `depends`, `criterion-prereq`, `version-prereq` and `locks` run from the waiting or locking side
+ *   to its prerequisite (`criterion-prereq` starts at a criterion id or a task id);
+ * - `handoff` runs from the task whose 不含 names `to`; `takes-over` from the task that 承接 `to`;
+ * - `adr` runs from the ADR that states the relation (label = AdrRelationType) to its target;
+ * - `delivers` ADR → criterion, `concludes` ADR → owner decision, `basis` ADR → record/proposal.
+ * Edges are deduplicated on (from, to, kind, label for `adr`, aggregate); edges whose endpoints
+ * are not entities (archived namespaces such as system/M17/T03) are dropped by the join.
+ *
+ * `structured` is true when read from a table cell, a dependency column, front
  * matter or git; false when derived from prose (a mention of an ID in running text).
  */
 export interface Edge {
@@ -417,6 +574,9 @@ export interface Edge {
   label?: Md;
   structured: boolean;
   src?: SourceRef;
+  /** Derived version-level summary of `count` task/criterion-level edges of this kind between two
+   *  versions of different projects (`structured` of them from tables); label "判据级前提 ×15（表格 4）". */
+  aggregate?: { count: number; structured: number };
 }
 
 export type EdgeKind =
@@ -430,6 +590,9 @@ export type EdgeKind =
   | 'locks'            // krepi locks a kalyx tag
   | 'sequence'         // successive versions of one project / frozen predecessor
   | 'adr'              // ADR relation; label holds the AdrRelationType
+  | 'delivers'         // ADR delivers a task criterion (交付 … D3–D5)
+  | 'concludes'        // ADR concludes an owner decision (结案 OD-K03)
+  | 'basis'            // ADR cites a record or proposal in 依据
   | 'mentions';        // document mentions an entity (only the backlink index uses these)
 
 /** One change event on the time axis. All are derived from git; none is hand-written. */
@@ -452,6 +615,8 @@ export interface ChangeEvent {
   from?: string;
   to?: string;
   title: string;
+  /** Why a row vanished (renumbering hint, id-migration plan), or other context. */
+  note?: Md;
 }
 
 export interface Diagnostic {

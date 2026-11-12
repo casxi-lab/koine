@@ -43,6 +43,9 @@ export const EDGE_LABEL: Record<EdgeKind, { out: string; in: string }> = {
   locks: { out: '锁定', in: '被锁定' },
   sequence: { out: '后继', in: '前序' },
   adr: { out: 'ADR 关系', in: '被 ADR 关系指向' },
+  delivers: { out: '交付判据', in: '由 ADR 交付' },
+  concludes: { out: '结案', in: '由 ADR 结案' },
+  basis: { out: '依据', in: '是 ADR 的依据' },
   mentions: { out: '提及', in: '被提及' },
 };
 
