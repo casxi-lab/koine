@@ -1,9 +1,9 @@
-// Entity page for kind 'criterion' (判据). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'criterion' (判据): text, task context, the batch that ticked it, progress
+// per batch, denominator, relations and backlinks (src/views/task/CriterionPage.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { CriterionPage } from '@/views/task/CriterionPage';
 import type { EntityViewProps } from './types';
 
 export default function CriterionView({ entity }: EntityViewProps<'criterion'>) {
-  return <GenericEntityView entity={entity} />;
+  return <CriterionPage criterion={entity} />;
 }

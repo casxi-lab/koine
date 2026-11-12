@@ -1,0 +1,143 @@
+// The task page (/e/<task id>): header with state, 活动位, queue, budget and figures; then 判据,
+// 批次, 产出, 发现, 依赖, 状态史, 原文 and 被提及, with a sticky section nav (rail on wide screens,
+// strip on narrow ones). Filter and selection state lives in the URL (?crit=, ?batch=, ?prs=, ?find=).
+
+import { useCallback, useMemo } from 'react';
+import type { Task } from '@shared/model';
+import { StatusBadge } from '@/components/StatusBadge';
+import { useAtlas, useBacklinks } from '@/data';
+import { BacklinksSection } from '@/entities/GenericEntityView';
+import { useReducedMotion } from 'motion/react';
+import { BatchTimeline } from './BatchTimeline';
+import { CriteriaSection } from './CriteriaSection';
+import { DepsSection } from './DepsSection';
+import { FindingsSection } from './FindingsSection';
+import {
+  adrRows, artifactRows, budgetUse, criterionRows, depGroups, findingRows, OPEN_FINDING, sortedBatches, timelineOf,
+} from './model';
+import { OutputsSection } from './OutputsSection';
+import { SectionRail, SectionStrip, useInitialHashScroll, useJump, useScrollSpy, type NavSection } from './SectionNav';
+import { SourceSection } from './SourceSection';
+import { useTaskSources } from './sources';
+import { StatusHistorySection } from './StatusHistory';
+import { TaskHeader, type HeaderFigures } from './TaskHeader';
+import { Meter, PipMeter } from './ui';
+import { useNumberParam } from './url-state';
+
+export function TaskPage({ task }: { task: Task }) {
+  const atlas = useAtlas();
+  const reduce = useReducedMotion();
+  const rows = useMemo(() => criterionRows(atlas, task), [atlas, task]);
+  const nodes = useMemo(() => timelineOf(atlas, task), [atlas, task]);
+  const findings = useMemo(() => findingRows(atlas, task), [atlas, task]);
+  const adrs = useMemo(() => adrRows(atlas, task), [atlas, task]);
+  const artifacts = useMemo(() => artifactRows(atlas, task), [atlas, task]);
+  const deps = useMemo(() => depGroups(atlas, task), [atlas, task]);
+  const budget = budgetUse(atlas, task);
+  const sources = useTaskSources(task);
+  const backlinks = useBacklinks(task.id);
+  const mentionCount = useMemo(() => new Set(backlinks.value.filter(b => b.from !== task.id).map(b => b.from)).size, [backlinks.value, task.id]);
+  const [batch, setBatch] = useNumberParam('batch');
+  const jump = useJump();
+  useInitialHashScroll(true);
+
+  const statusDoc = atlas.getAs(task.version, 'version')?.statusPage;
+  const live = task.work === 'IN PROGRESS' || task.active === true;
+  const unchecked = rows.filter(r => !r.checked).length;
+  const batches = sortedBatches(task);
+  const depCount =
+    deps.upstream.length + deps.downstream.length + deps.handoffIn.length + deps.handoffOut.length + deps.prereqIn.length + deps.prereqOut.length
+    + deps.crossRefIn.length + deps.crossRefOut.length + deps.takesOverIn.length + deps.takesOverOut.length;
+  const outputs = task.prs.length + adrs.length + artifacts.length;
+
+  const sections: NavSection[] = [
+    { id: 'criteria', label: '判据', count: rows.length, flag: live && unchecked > 0 },
+    { id: 'batches', label: '批次', count: batches.length },
+    { id: 'outputs', label: '产出', count: outputs },
+    { id: 'findings', label: '发现', count: findings.length },
+    { id: 'deps', label: '依赖', count: depCount },
+    { id: 'history', label: '状态史', count: task.statusHistory.length },
+    { id: 'source', label: '原文' },
+    ...(mentionCount > 0 ? [{ id: 'mentions', label: '被提及', count: mentionCount }] : []),
+  ];
+  const active = useScrollSpy(sections.map(s => s.id));
+
+  const figures: HeaderFigures = {
+    rows,
+    batches: batches.length,
+    lastBatchDay: batches[batches.length - 1]?.day,
+    budget,
+    findings: {
+      total: findings.length,
+      registered: findings.filter(f => f.relations.includes('registered')).length,
+      owned: findings.filter(f => f.relations.includes('owned')).length,
+      open: findings.filter(f => f.f.present && OPEN_FINDING.has(f.f.state)).length,
+    },
+    adrs: adrs.length,
+    artifacts: artifacts.length,
+    prs: task.prs.length,
+  };
+
+  const selectBatch = useCallback(
+    (n: number | undefined, scroll = false) => {
+      setBatch(n);
+      if (scroll && n !== undefined) {
+        requestAnimationFrame(() =>
+          document.getElementById(`batch-${n}`)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }),
+        );
+      }
+    },
+    [setBatch, reduce],
+  );
+
+  return (
+    <div className="flex min-w-0 flex-col gap-5">
+      <TaskHeader task={task} sources={sources} figures={figures} onJump={jump} />
+      <SectionStrip sections={sections} active={active} onJump={jump} className="lg:hidden" />
+      <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_12.5rem] xl:gap-12">
+        <div className="flex min-w-0 flex-col gap-12">
+          <CriteriaSection task={task} rows={rows} selectedBatch={batch} onSelectBatch={n => selectBatch(n === batch ? undefined : n, n !== batch)} />
+          <BatchTimeline task={task} nodes={nodes} selectedBatch={batch} onSelectBatch={n => selectBatch(n)} />
+          <OutputsSection task={task} />
+          <FindingsSection task={task} rows={findings} />
+          <DepsSection task={task} />
+          <StatusHistorySection history={task.statusHistory} notePath={statusDoc ? atlas.docs.get(statusDoc)?.path : undefined} />
+          <SourceSection task={task} sources={sources} />
+          {mentionCount > 0 && (
+            <div id="mentions" className="scroll-mt-[calc(var(--nav-h)+4rem)] lg:scroll-mt-[calc(var(--nav-h)+1.25rem)]">
+              <BacklinksSection id={task.id} />
+            </div>
+          )}
+        </div>
+        <aside className="max-lg:hidden" aria-label="本页导航">
+          <div className="sticky top-[calc(var(--nav-h)+1.5rem)] flex flex-col gap-5">
+            <SectionRail sections={sections} active={active} onJump={jump} />
+            <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface px-3 py-3 text-xs">
+              <StatusBadge work={task.work} result={task.result} size="sm" showResult />
+              <div className="flex items-center justify-between gap-2 text-ink-3">
+                <span>判据</span>
+                <Meter ratio={rows.length ? (rows.length - unchecked) / rows.length : 0} tone="good" width="w-14" label={`${rows.length - unchecked}/${rows.length}`} />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-ink-3">
+                <span>实现 PR</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <PipMeter used={budget.used} cap={budget.cap} done={task.work === 'COMPLETE'} compact={(budget.cap ?? 0) > 5} />
+                  <span className="tabular text-ink-2">
+                    {budget.used}
+                    {budget.cap !== undefined ? `/≤${budget.cap}` : ''}
+                  </span>
+                </span>
+              </div>
+              {task.queue !== undefined && (
+                <div className="flex items-center justify-between gap-2 text-ink-3">
+                  <span>队列</span>
+                  <span className="tabular text-ink-2">第 {task.queue} 位</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

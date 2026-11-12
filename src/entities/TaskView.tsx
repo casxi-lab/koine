@@ -1,9 +1,9 @@
-// Entity page for kind 'task' (任务). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'task' (任务): criteria matrix, batches, outputs, findings, dependencies,
+// status history and the source rows (src/views/task/TaskPage.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { TaskPage } from '@/views/task/TaskPage';
 import type { EntityViewProps } from './types';
 
 export default function TaskView({ entity }: EntityViewProps<'task'>) {
-  return <GenericEntityView entity={entity} />;
+  return <TaskPage task={entity} />;
 }

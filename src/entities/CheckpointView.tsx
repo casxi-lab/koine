@@ -1,9 +1,9 @@
-// Entity page for kind 'checkpoint' (检查点). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'checkpoint' (检查点): tag state, content and receipt, queue positions and
+// tasks (src/views/task/CheckpointPage.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { CheckpointPage } from '@/views/task/CheckpointPage';
 import type { EntityViewProps } from './types';
 
 export default function CheckpointView({ entity }: EntityViewProps<'checkpoint'>) {
-  return <GenericEntityView entity={entity} />;
+  return <CheckpointPage checkpoint={entity} />;
 }

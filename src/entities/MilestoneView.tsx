@@ -1,9 +1,9 @@
-// Entity page for kind 'milestone' (里程碑). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'milestone' (里程碑): counts, conditions, task table, milestone-level
+// dependencies, records, status history and the plan section (src/views/task/MilestonePage.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { MilestonePage } from '@/views/task/MilestonePage';
 import type { EntityViewProps } from './types';
 
 export default function MilestoneView({ entity }: EntityViewProps<'milestone'>) {
-  return <GenericEntityView entity={entity} />;
+  return <MilestonePage milestone={entity} />;
 }

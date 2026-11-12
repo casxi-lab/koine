@@ -1,0 +1,630 @@
+// Roadmap model: which cards (versions, frozen predecessors, repository-only projects) are drawn,
+// how they are split into rank units (checkpoint segments), which relations become edges, and
+// the rank of every unit. Pure functions over the Atlas; the layout is deterministic.
+//
+// Rank semantics (docs/design.md §4, oldviz §5): vertical position is dependency order, never a
+// schedule. Constraints:
+// - frozen predecessors sit on rank 0; everything else starts at rank 1;
+// - `pairs` endpoints share a rank (union-find);
+// - rank(prerequisite) < rank(dependent) for `version-prereq`, `locks`, task-level aggregates
+//   with at least one structured (table-read) member, and `sequence` (earlier < later);
+// - checkpoint segments of one version are in tag order;
+// - floating versions (kosmo 编程与证明版 / 结构化数学版) are not ordered against each other, only
+//   against the fixed versions around them;
+// - longest-path layering; a cycle drops its weakest constraint and is reported.
+//
+// Endpoint resolution into checkpoint segments: a task or criterion attaches to its task's
+// checkpoint; a checkpoint to itself. A version- or milestone-level endpoint uses the minimal
+// reading — the dependent's latest segment and the prerequisite's earliest segment — because
+// version-level cells say "期间", "后段", "main 为绿" rather than "after the release".
+
+import { ACTIVE_PROJECTS, PROJECT } from '@shared/config';
+import type { Edge, EdgeKind, Entity, EntityId, Project, ProjectId, SourceRef, Stage, Version } from '@shared/model';
+import type { Atlas } from '@/data';
+
+export type EdgeGroup = 'seq' | 'pair' | 'prereq' | 'lock' | 'crit' | 'handoff' | 'ref';
+
+export const EDGE_GROUPS: EdgeGroup[] = ['seq', 'pair', 'prereq', 'lock', 'crit', 'handoff', 'ref'];
+export const DEFAULT_GROUPS: EdgeGroup[] = ['seq', 'pair', 'prereq', 'lock', 'crit'];
+
+export const GROUP_LABEL: Record<EdgeGroup, string> = {
+  seq: '同项目先后',
+  pair: '配对',
+  prereq: '版本前提',
+  lock: '锁定',
+  crit: '判据级前提',
+  handoff: '移交与承接',
+  ref: '引用',
+};
+
+export const GROUP_HINT: Record<EdgeGroup, string> = {
+  seq: '版本表的行序；冻结项目接到后继的首个版本',
+  pair: '版本表写明配对，两端同层',
+  prereq: '版本表或跨项目时点表写明的前提，箭头指向等待的一方',
+  lock: 'krepi 以 submodule 锁定 kalyx 的标签',
+  crit: '任务判据等另一项目的任务，按检查点汇总，线宽表示条数',
+  handoff: '不含列交给另一项目的工作（承接同理），箭头指向接手的一方',
+  ref: '任务行中对另一项目的其他提及',
+};
+
+const GROUP_OF: Partial<Record<EdgeKind, EdgeGroup>> = {
+  sequence: 'seq',
+  pairs: 'pair',
+  'version-prereq': 'prereq',
+  locks: 'lock',
+  'criterion-prereq': 'crit',
+  handoff: 'handoff',
+  'takes-over': 'handoff',
+  'cross-ref': 'ref',
+};
+
+const KIND_WORD: Partial<Record<EdgeKind, string>> = {
+  'version-prereq': '版本前提',
+  locks: '锁定',
+  'criterion-prereq': '判据级前提',
+  handoff: '移交',
+  'takes-over': '承接',
+  'cross-ref': '引用',
+};
+
+export interface RoadmapOptions {
+  /** Show versions without a stage plan. */
+  future: boolean;
+  /** Show frozen / archived predecessor projects. */
+  frozen: boolean;
+  /** Show repository-only projects (ADR-0029). */
+  repos: boolean;
+  /** Split instantiated versions into checkpoint segments. */
+  segments: boolean;
+}
+
+export const DEFAULT_OPTIONS: RoadmapOptions = { future: true, frozen: true, repos: false, segments: true };
+
+export type CardKind = 'version' | 'frozen' | 'repo';
+
+export interface RoadCard {
+  id: string;                 // version id, or project id for frozen / repo-only cards
+  kind: CardKind;
+  project: ProjectId;
+  /** Lane key (shared/config lane: frozen predecessors share their successor's lane). */
+  lane: number;
+  order: number;
+  units: string[];            // rank units, top to bottom
+  version?: Version;
+  projectEntity?: Project;
+  floating: boolean;
+  /** No cross-project constraint touches the card: its rank is illustrative (示意). */
+  illustrative: boolean;
+  firstRank: number;
+  lastRank: number;
+}
+
+export interface Unit {
+  id: string;                 // checkpoint id for segments, else the card id
+  card: string;
+  index: number;              // position within the card
+  checkpoint?: EntityId;
+  rank: number;
+}
+
+export interface RoadEdge {
+  id: string;
+  group: EdgeGroup;
+  kind: EdgeKind;
+  /** Tail: prerequisite, earlier version, or the side that hands work over. */
+  from: string;
+  /** Head: dependent, later version, or the side that receives. */
+  to: string;
+  fromCard: string;
+  toCard: string;
+  items: Edge[];
+  count: number;
+  structured: number;
+  /** Short display label ("判据级前提 ×13（表格 4）", "配对", the cell text for single edges). */
+  label: string;
+  /** Underlying label when all items share one (the table cell / prose clause). */
+  text?: string;
+  /** Takes part in ranking (before cycle breaking). */
+  constrains: boolean;
+  /** Set when the constraint was dropped to break a cycle. */
+  dropped?: string;
+  /** Sequence edge between two floating versions (次序浮动). */
+  floating?: boolean;
+  cross: boolean;
+  /** Display number of cross-project edges (1-based). */
+  number?: number;
+  src?: SourceRef;
+}
+
+export interface DroppedConstraint {
+  key: string;
+  edge?: RoadEdge;
+  from: string;
+  to: string;
+  reason: string;
+  /** The other constraints of the cycle (edges when they are drawn relations). */
+  cycle: { key: string; edge?: RoadEdge; from: string; to: string }[];
+}
+
+export interface StageTrack {
+  stage: Stage;
+  cards: string[];
+  /** Rank ranges [first, last] of each member card. */
+  spans: [number, number][];
+  min: number;
+  max: number;
+}
+
+export interface LaneInfo {
+  lane: number;
+  /** Project that names the lane (the active project, or "repo" for the repository-only lane). */
+  project?: ProjectId;
+  label: string;
+  role: string;
+}
+
+export interface RoadmapModel {
+  options: RoadmapOptions;
+  cards: RoadCard[];
+  cardById: Map<string, RoadCard>;
+  units: Map<string, Unit>;
+  edges: RoadEdge[];
+  edgeById: Map<string, RoadEdge>;
+  lanes: LaneInfo[];
+  rankCount: number;
+  dropped: DroppedConstraint[];
+  stages: StageTrack[];
+  /** Cards by id of the entity a bundle edge may name (version, checkpoint, project). */
+  cardOfEntity: Map<EntityId, string>;
+}
+
+// ------------------------------------------------------------------------------------------------
+
+const isFrozenProject = (p: Project) => p.state === 'frozen' || p.state === 'archived';
+const REPO_LANE = 4;
+
+function laneOf(project: ProjectId): number {
+  return PROJECT[project]?.lane ?? REPO_LANE;
+}
+
+function cmp(a: string, b: string) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Build the roadmap model for the given options. */
+export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapModel {
+  // ---- cards and units -------------------------------------------------------------------------
+  const cards: RoadCard[] = [];
+  const units = new Map<string, Unit>();
+  const cardOfEntity = new Map<EntityId, string>();
+
+  const projects = atlas.ofKind('project');
+  for (const p of projects) {
+    if (isFrozenProject(p)) {
+      if (!options.frozen) continue;
+      cards.push(newCard(p.id, 'frozen', p.project, laneOf(p.successor ?? p.project), -1, { projectEntity: p }));
+    } else if (p.state === 'repo-only') {
+      if (!options.repos) continue;
+      cards.push(newCard(p.id, 'repo', p.project, REPO_LANE, 0, { projectEntity: p }));
+    }
+  }
+  for (const v of atlas.ofKind('version')) {
+    if (!ACTIVE_PROJECTS.includes(v.project)) continue;
+    if (!v.instantiated && !options.future) continue;
+    cards.push(newCard(v.id, 'version', v.project, laneOf(v.project), v.order, { version: v, floating: !!v.floating }));
+  }
+  cards.sort((a, b) => a.lane - b.lane || a.order - b.order || cmp(a.id, b.id));
+
+  for (const c of cards) {
+    const v = c.version;
+    const segmented = !!v && options.segments && v.checkpoints.length >= 2;
+    if (segmented) {
+      v!.checkpoints.forEach((cp, i) => {
+        units.set(cp, { id: cp, card: c.id, index: i, checkpoint: cp, rank: 0 });
+        c.units.push(cp);
+        cardOfEntity.set(cp, c.id);
+      });
+    } else {
+      units.set(c.id, { id: c.id, card: c.id, index: 0, checkpoint: v?.checkpoints.length === 1 ? v.checkpoints[0] : undefined, rank: 0 });
+      c.units.push(c.id);
+      for (const cp of v?.checkpoints ?? []) cardOfEntity.set(cp, c.id);
+    }
+    cardOfEntity.set(c.id, c.id);
+  }
+  const cardById = new Map(cards.map(c => [c.id, c]));
+
+  // ---- endpoint resolution ---------------------------------------------------------------------
+  type Role = 'first' | 'last';
+  const unitOfCard = (cardId: string, role: Role) => {
+    const c = cardById.get(cardId);
+    if (!c) return undefined;
+    return role === 'first' ? c.units[0] : c.units[c.units.length - 1];
+  };
+  const resolve = (id: EntityId, role: Role): string | undefined => {
+    const e: Entity | undefined = atlas.get(id);
+    if (!e) return undefined;
+    switch (e.kind) {
+      case 'project':
+        return cardById.has(e.id) ? e.id : undefined;
+      case 'version':
+        return unitOfCard(e.id, role);
+      case 'checkpoint':
+        if (units.has(e.id)) return e.id;
+        return cardById.has(e.version) ? e.version : undefined;
+      case 'task':
+      case 'criterion': {
+        const task = e.kind === 'task' ? e : atlas.getAs(e.task, 'task');
+        if (!task) return undefined;
+        if (task.checkpoint && units.has(task.checkpoint)) return task.checkpoint;
+        return unitOfCard(task.version, role);
+      }
+      case 'milestone': {
+        const c = cardById.get(e.version);
+        if (!c) return undefined;
+        if (c.units.length < 2) return c.units[0];
+        const idx = e.tasks
+          .map(t => atlas.getAs(t, 'task')?.checkpoint)
+          .map(cp => (cp ? c.units.indexOf(cp) : -1))
+          .filter(i => i >= 0);
+        if (!idx.length) return unitOfCard(c.id, role);
+        return c.units[role === 'first' ? Math.min(...idx) : Math.max(...idx)];
+      }
+      default:
+        return undefined;
+    }
+  };
+
+  // ---- edges -----------------------------------------------------------------------------------
+  interface Acc { group: EdgeGroup; kind: EdgeKind; from: string; to: string; items: Edge[] }
+  const acc = new Map<string, Acc>();
+  for (const e of atlas.core.edges) {
+    if (e.aggregate) continue; // re-aggregated below at segment level
+    const group = GROUP_OF[e.kind];
+    if (!group) continue;
+    let tail: string | undefined;
+    let head: string | undefined;
+    switch (e.kind) {
+      case 'sequence':
+        tail = resolve(e.from, 'last');
+        head = resolve(e.to, 'first');
+        break;
+      case 'pairs':
+        tail = resolve(e.to, 'first');
+        head = resolve(e.from, 'first');
+        break;
+      case 'handoff':
+        tail = resolve(e.from, 'first');
+        head = resolve(e.to, 'last');
+        break;
+      case 'takes-over':
+        tail = resolve(e.to, 'first');
+        head = resolve(e.from, 'last');
+        break;
+      default:
+        // version-prereq, locks, criterion-prereq, cross-ref: `from` waits on (or names) `to`.
+        tail = resolve(e.to, 'first');
+        head = resolve(e.from, 'last');
+    }
+    if (!tail || !head) continue;
+    const tc = units.get(tail)!.card;
+    const hc = units.get(head)!.card;
+    if (tc === hc) continue;
+    const crossProject = cardById.get(tc)!.project !== cardById.get(hc)!.project;
+    // Same-project relations other than the version sequence belong to the dependency graph.
+    if (!crossProject && group !== 'seq') continue;
+    const key = `${e.kind}:${tail}>${head}`;
+    let a = acc.get(key);
+    if (!a) acc.set(key, (a = { group, kind: e.kind, from: tail, to: head, items: [] }));
+    a.items.push(e);
+  }
+
+  const edges: RoadEdge[] = [];
+  for (const [key, a] of acc) {
+    const count = a.items.length;
+    const structured = a.items.filter(i => i.structured).length;
+    const texts = [...new Set(a.items.map(i => i.label).filter((l): l is string => !!l))];
+    const fromCard = units.get(a.from)!.card;
+    const toCard = units.get(a.to)!.card;
+    const fc = cardById.get(fromCard)!;
+    const tc = cardById.get(toCard)!;
+    const cross = fc.project !== tc.project && fc.kind !== 'frozen' && tc.kind !== 'frozen';
+    const floating = a.group === 'seq' && fc.floating && tc.floating;
+    let label: string;
+    if (a.group === 'seq') label = floating ? '次序浮动' : texts[0] ?? '后继';
+    else if (a.group === 'pair') label = '配对';
+    else if (a.group === 'prereq' || a.group === 'lock') label = count === 1 && texts[0] ? texts[0] : `${KIND_WORD[a.kind]} ×${count}`;
+    else {
+      label = `${KIND_WORD[a.kind]} ×${count}`;
+      if (structured > 0 && structured < count) label += `（表格 ${structured}）`;
+    }
+    const constrains =
+      a.group === 'seq' ? !floating : a.group === 'prereq' || a.group === 'lock' ? true : a.group === 'crit' ? structured > 0 : false;
+    edges.push({
+      id: key, group: a.group, kind: a.kind, from: a.from, to: a.to, fromCard, toCard, items: a.items, count, structured,
+      label, text: texts.length === 1 ? texts[0] : undefined, constrains, cross, floating, src: a.items[0].src,
+    });
+  }
+  edges.sort((x, y) => cmp(x.id, y.id));
+
+  // ---- constraints -----------------------------------------------------------------------------
+  interface Constraint { key: string; a: string; b: string; weight: number; edge?: RoadEdge }
+  const constraints: Constraint[] = [];
+  for (const c of cards) {
+    for (let i = 1; i < c.units.length; i++) {
+      constraints.push({ key: `cp:${c.units[i - 1]}>${c.units[i]}`, a: c.units[i - 1], b: c.units[i], weight: 1000 });
+    }
+  }
+  // Floating versions: ordered only against the fixed versions around them.
+  const byProject = new Map<ProjectId, RoadCard[]>();
+  for (const c of cards) if (c.kind === 'version') (byProject.get(c.project) ?? byProject.set(c.project, []).get(c.project)!).push(c);
+  for (const list of byProject.values()) {
+    list.sort((a, b) => a.order - b.order);
+    let lastFixed: RoadCard | undefined;
+    let run: RoadCard[] = [];
+    for (const c of list) {
+      if (c.floating) {
+        if (lastFixed) constraints.push({ key: `float:${lastFixed.id}>${c.id}`, a: last(lastFixed), b: c.units[0], weight: 900 });
+        run.push(c);
+      } else {
+        for (const f of run) constraints.push({ key: `float:${f.id}>${c.id}`, a: last(f), b: c.units[0], weight: 900 });
+        run = [];
+        lastFixed = c;
+      }
+    }
+  }
+  const pairs: RoadEdge[] = [];
+  for (const e of edges) {
+    if (e.group === 'pair') {
+      pairs.push(e);
+      continue;
+    }
+    if (!e.constrains) continue;
+    const weight =
+      e.group === 'seq' ? 1000 : e.group === 'lock' ? 300 : e.group === 'prereq' ? 200 : 100 + Math.min(e.structured, 50);
+    constraints.push({ key: e.id, a: e.from, b: e.to, weight, edge: e });
+  }
+
+  // Union-find over pairs.
+  const parent = new Map<string, string>();
+  const find = (x: string): string => {
+    let r = x;
+    while (parent.has(r) && parent.get(r) !== r) r = parent.get(r)!;
+    let y = x;
+    while (parent.has(y) && parent.get(y) !== r) {
+      const n = parent.get(y)!;
+      parent.set(y, r);
+      y = n;
+    }
+    return r;
+  };
+  for (const u of units.keys()) parent.set(u, u);
+  for (const p of pairs) {
+    const ra = find(p.from);
+    const rb = find(p.to);
+    if (ra !== rb) parent.set(ra < rb ? rb : ra, ra < rb ? ra : rb);
+  }
+
+  const dropped: DroppedConstraint[] = [];
+  let active = constraints.filter(c => {
+    if (find(c.a) === find(c.b)) {
+      dropped.push({ key: c.key, edge: c.edge, from: c.a, to: c.b, reason: '两端经配对同层，不能再分先后', cycle: [] });
+      return false;
+    }
+    return true;
+  });
+
+  // Break cycles: repeatedly find one and drop its weakest constraint.
+  for (let guard = 0; guard < 200; guard++) {
+    const cycle = findCycle(active, find);
+    if (!cycle) break;
+    let weakest = cycle[0];
+    for (const c of cycle) if (c.weight < weakest.weight || (c.weight === weakest.weight && c.key > weakest.key)) weakest = c;
+    active = active.filter(c => c !== weakest);
+    const others = cycle.filter(c => c !== weakest);
+    dropped.push({
+      key: weakest.key,
+      edge: weakest.edge,
+      from: weakest.a,
+      to: weakest.b,
+      reason: `与另外 ${others.length} 条约束成环，忽略其中最弱的这一条`,
+      cycle: others.map(c => ({ key: c.key, edge: c.edge, from: c.a, to: c.b })),
+    });
+  }
+  for (const d of dropped) if (d.edge) d.edge.dropped = d.reason;
+
+  // Longest-path layering on the representatives.
+  const reps = new Set([...units.keys()].map(find));
+  const base = new Map<string, number>();
+  for (const u of units.values()) {
+    const c = cardById.get(u.card)!;
+    const r = find(u.id);
+    const b = c.kind === 'frozen' ? 0 : 1;
+    base.set(r, Math.max(base.get(r) ?? 0, b));
+  }
+  const succ = new Map<string, string[]>();
+  const indeg = new Map<string, number>([...reps].map(r => [r, 0]));
+  for (const c of active) {
+    const a = find(c.a);
+    const b = find(c.b);
+    (succ.get(a) ?? succ.set(a, []).get(a)!).push(b);
+    indeg.set(b, (indeg.get(b) ?? 0) + 1);
+  }
+  const rank = new Map<string, number>([...reps].map(r => [r, base.get(r) ?? 1]));
+  const queue = [...reps].filter(r => (indeg.get(r) ?? 0) === 0).sort(cmp);
+  while (queue.length) {
+    const r = queue.shift()!;
+    for (const s of succ.get(r) ?? []) {
+      rank.set(s, Math.max(rank.get(s)!, rank.get(r)! + 1));
+      indeg.set(s, indeg.get(s)! - 1);
+      if (indeg.get(s) === 0) {
+        queue.push(s);
+        queue.sort(cmp);
+      }
+    }
+  }
+  let rankCount = 0;
+  for (const u of units.values()) {
+    u.rank = rank.get(find(u.id)) ?? 1;
+    rankCount = Math.max(rankCount, u.rank + 1);
+  }
+  for (const c of cards) {
+    c.firstRank = units.get(c.units[0])!.rank;
+    c.lastRank = units.get(c.units[c.units.length - 1])!.rank;
+  }
+
+  // Illustrative: no active cross-project constraint (or pairing) touches any unit of the card.
+  const constrained = new Set<string>();
+  for (const c of active) {
+    const ca = units.get(c.a)!.card;
+    const cb = units.get(c.b)!.card;
+    if (cardById.get(ca)!.project === cardById.get(cb)!.project) continue;
+    if (cardById.get(ca)!.kind === 'frozen' || cardById.get(cb)!.kind === 'frozen') continue;
+    constrained.add(ca);
+    constrained.add(cb);
+  }
+  for (const p of pairs) {
+    constrained.add(p.fromCard);
+    constrained.add(p.toCard);
+  }
+  for (const c of cards) c.illustrative = c.kind !== 'frozen' && !constrained.has(c.id);
+
+  // Numbering: cross-project edges in reading order (dependent's rank, then lane); the groups
+  // hidden by default come after the others, so the default view is numbered 1…n.
+  const groupOrder = (g: EdgeGroup) => EDGE_GROUPS.indexOf(g);
+  const hiddenByDefault = (g: EdgeGroup) => (DEFAULT_GROUPS.includes(g) ? 0 : 1);
+  const numbered = edges
+    .filter(e => e.cross)
+    .sort((x, y) => {
+      const ux = units.get(x.to)!;
+      const uy = units.get(y.to)!;
+      return (
+        hiddenByDefault(x.group) - hiddenByDefault(y.group) ||
+        ux.rank - uy.rank ||
+        cardById.get(x.toCard)!.lane - cardById.get(y.toCard)!.lane ||
+        units.get(x.from)!.rank - units.get(y.from)!.rank ||
+        groupOrder(x.group) - groupOrder(y.group) ||
+        cmp(x.id, y.id)
+      );
+    });
+  numbered.forEach((e, i) => (e.number = i + 1));
+
+  // ---- lanes -----------------------------------------------------------------------------------
+  const laneKeys = [...new Set(cards.map(c => c.lane))].sort((a, b) => a - b);
+  const lanes: LaneInfo[] = laneKeys.map(lane => {
+    const active = ACTIVE_PROJECTS.find(p => PROJECT[p]?.lane === lane);
+    if (active) return { lane, project: active, label: PROJECT[active].label, role: PROJECT[active].role };
+    return { lane, label: '只建仓', role: '没有计划的仓库（ADR-0029）' };
+  });
+
+  // ---- R-stage tracks --------------------------------------------------------------------------
+  const stages: StageTrack[] = [];
+  for (const s of atlas.ofKind('stage').sort((a, b) => cmp(a.key, b.key))) {
+    const members = s.versions.map(v => cardById.get(v)).filter((c): c is RoadCard => !!c);
+    if (!members.length) continue;
+    const spans = members.map(c => [c.firstRank, c.lastRank] as [number, number]);
+    stages.push({
+      stage: s,
+      cards: members.map(c => c.id),
+      spans,
+      min: Math.min(...spans.map(x => x[0])),
+      max: Math.max(...spans.map(x => x[1])),
+    });
+  }
+
+  return {
+    options, cards, cardById, units, edges, edgeById: new Map(edges.map(e => [e.id, e])), lanes, rankCount,
+    dropped, stages, cardOfEntity,
+  };
+
+  function last(c: RoadCard) {
+    return c.units[c.units.length - 1];
+  }
+}
+
+function newCard(
+  id: string, kind: CardKind, project: ProjectId, lane: number, order: number,
+  extra: { version?: Version; projectEntity?: Project; floating?: boolean },
+): RoadCard {
+  return {
+    id, kind, project, lane, order, units: [], version: extra.version, projectEntity: extra.projectEntity,
+    floating: !!extra.floating, illustrative: false, firstRank: 0, lastRank: 0,
+  };
+}
+
+/** One cycle of the constraint graph on union-find representatives, or undefined. Deterministic. */
+function findCycle<C extends { a: string; b: string; key: string }>(cs: C[], find: (x: string) => string): C[] | undefined {
+  const out = new Map<string, C[]>();
+  for (const c of cs) {
+    const a = find(c.a);
+    (out.get(a) ?? out.set(a, []).get(a)!).push(c);
+  }
+  for (const list of out.values()) list.sort((x, y) => cmp(x.key, y.key));
+  const state = new Map<string, 1 | 2>(); // 1 on stack, 2 done
+  const stack: C[] = [];
+  const nodes = [...out.keys()].sort(cmp);
+  let found: C[] | undefined;
+  const visit = (n: string): boolean => {
+    state.set(n, 1);
+    for (const c of out.get(n) ?? []) {
+      const m = find(c.b);
+      stack.push(c);
+      if (state.get(m) === 1) {
+        const start = stack.findIndex(s => find(s.a) === m);
+        found = stack.slice(start);
+        return true;
+      }
+      if (!state.has(m) && visit(m)) return true;
+      stack.pop();
+    }
+    state.set(n, 2);
+    return false;
+  };
+  for (const n of nodes) if (!state.has(n) && visit(n)) return found;
+  return undefined;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Text helpers shared by the views.
+
+/** Display name of a unit: "krepi 0.1", "krepi 0.1 · v0.1.0-dev.2", "casxi-system". */
+export function unitName(model: RoadmapModel, unitId: string, atlas: Atlas): string {
+  const u = model.units.get(unitId);
+  if (!u) return unitId;
+  const c = model.cardById.get(u.card)!;
+  const base = cardName(c);
+  if (c.units.length > 1 && u.checkpoint) {
+    const cp = atlas.getAs(u.checkpoint, 'checkpoint');
+    return `${base} · ${cp?.tag ?? u.checkpoint}`;
+  }
+  return base;
+}
+
+export function cardName(c: RoadCard): string {
+  if (c.version) return c.version.title;
+  return PROJECT[c.project]?.label ?? c.projectEntity?.title ?? c.id;
+}
+
+/** Entity id the unit stands for (checkpoint for segments, else the card's version / project). */
+export function unitEntity(model: RoadmapModel, unitId: string): EntityId {
+  const u = model.units.get(unitId);
+  if (!u) return unitId;
+  return model.cardById.get(u.card)!.units.length > 1 && u.checkpoint ? u.checkpoint : u.card;
+}
+
+/** Cross-project edges touching a card, split by direction (prerequisites in, dependents out). */
+export function cardRelations(model: RoadmapModel, cardId: string) {
+  const incoming: RoadEdge[] = [];
+  const outgoing: RoadEdge[] = [];
+  const pairs: RoadEdge[] = [];
+  for (const e of model.edges) {
+    if (!e.cross) continue;
+    if (e.group === 'pair') {
+      if (e.fromCard === cardId || e.toCard === cardId) pairs.push(e);
+      continue;
+    }
+    if (e.toCard === cardId) incoming.push(e);
+    else if (e.fromCard === cardId) outgoing.push(e);
+  }
+  const byNumber = (a: RoadEdge, b: RoadEdge) => (a.number ?? 0) - (b.number ?? 0);
+  return { incoming: incoming.sort(byNumber), outgoing: outgoing.sort(byNumber), pairs: pairs.sort(byNumber) };
+}
