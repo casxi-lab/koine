@@ -16,7 +16,9 @@ export function EntityLine({
   entity: e, badges, meta, lineDoc, className, indent,
 }: { entity: Entity; badges?: ReactNode; meta?: ReactNode; lineDoc?: EntityId; className?: string; indent?: boolean }) {
   const work = workOf(e);
-  const id = displayId(e.id, e);
+  // Scope items are named, not numbered: their display id is the 「name」 the title repeats.
+  const named = e.kind === 'scope-item' && !(e as { code?: string }).code;
+  const id = named ? '' : displayId(e.id, e);
   const line = e.src?.line;
   return (
     <div className={cn('flex min-h-11 min-w-0 items-center gap-2.5 px-3.5 py-2 md:min-h-10 md:px-4', indent && 'pl-8 md:pl-10', className)}>
@@ -24,8 +26,8 @@ export function EntityLine({
         {work ? <StatusIcon work={work} size={13} /> : <KindIcon kind={e.kind} className="size-3.5 text-ink-3" />}
       </span>
       <EntityLink id={e.id} className="flex min-w-0 flex-1 items-baseline gap-2 no-underline hover:underline">
-        <span className="shrink-0 font-mono text-[12px] text-ink-2">{id}</span>
-        {e.title !== id && <span className="min-w-0 truncate text-[13px] text-ink-1">{e.title}</span>}
+        {id && <span className="shrink-0 font-mono text-[12px] text-ink-2">{id}</span>}
+        {e.title !== id && <span className="min-w-0 truncate text-[13px] text-ink-1">{named ? `「${e.title}」` : e.title}</span>}
       </EntityLink>
       {badges && <span className="flex shrink-0 items-center gap-1.5 max-sm:hidden">{badges}</span>}
       {meta !== undefined && meta !== null && <span className="tabular shrink-0 text-xs text-ink-3">{meta}</span>}

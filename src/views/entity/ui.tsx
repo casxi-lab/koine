@@ -87,16 +87,36 @@ export interface FactItem {
  * labels stay in muted ink, values in primary ink.
  */
 export function FactGrid({ items, className, columns = 2 }: { items: FactItem[]; className?: string; columns?: 1 | 2 }) {
-  const shown = items.filter(i => i.value !== null && i.value !== undefined && i.value !== false);
+  const shown = items.filter(i => i.value !== null && i.value !== undefined && i.value !== false && i.value !== '');
   if (shown.length === 0) return null;
+  // Rows of the two-column layout (a wide item takes a row of its own), so the last row drops its rule.
+  const rowOf: number[] = [];
+  let row = 0;
+  let col = 0;
+  for (const it of shown) {
+    if (it.wide && col > 0) {
+      row++;
+      col = 0;
+    }
+    rowOf.push(row);
+    if (it.wide || col === 1) {
+      row++;
+      col = 0;
+    } else {
+      col = 1;
+    }
+  }
+  const lastRow = rowOf[rowOf.length - 1];
   return (
     <dl className={cn('grid min-w-0 grid-cols-1 gap-x-6', columns === 2 && 'md:grid-cols-2', className)}>
-      {shown.map(it => (
+      {shown.map((it, i) => (
         <div
           key={it.key}
           className={cn(
-            'flex min-w-0 flex-col gap-1 border-b border-line py-2.5 sm:grid sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-baseline sm:gap-3',
+            'grid min-w-0 grid-cols-[5.25rem_minmax(0,1fr)] items-baseline gap-2.5 border-b border-line py-2.5 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-3',
             it.wide && 'md:col-span-2',
+            i === shown.length - 1 && 'border-b-0',
+            columns === 2 && rowOf[i] === lastRow && 'md:border-b-0',
           )}
         >
           <dt className="text-xs text-ink-3" title={it.hint}>

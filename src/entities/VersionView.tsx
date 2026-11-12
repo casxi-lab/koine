@@ -1,9 +1,10 @@
-// Entity page for kind 'version' (版本). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'version' (版本): phase, theme, contents, gate, burn-up, checkpoints,
+// milestones, active and blocked tasks, target-scope items, relations, findings and recent changes
+// (src/views/overview/VersionPage.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { VersionPage } from '@/views/overview/VersionPage';
 import type { EntityViewProps } from './types';
 
 export default function VersionView({ entity }: EntityViewProps<'version'>) {
-  return <GenericEntityView entity={entity} />;
+  return <VersionPage version={entity} />;
 }

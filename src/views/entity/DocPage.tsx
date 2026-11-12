@@ -21,14 +21,20 @@ import { PROPOSAL_FAMILY_LABEL } from './labels';
 import { MentionsSection } from './Mentions';
 import type { NavSection } from './nav';
 import { EntityLine } from './rows';
-import { AsideCard, AsideRow, EntityHeader, EntityShell, JumpButton } from './Shell';
+import { AsideBadges, AsideCard, AsideRow, EntityHeader, EntityShell, JumpButton } from './Shell';
 import { BreakPath, ChipRow, Fact, Muted, PageSection, Panel, Stamp } from './ui';
 import { VirtualRows } from './VirtualRows';
 
 export function DocPage({ doc }: { doc: Doc }) {
   const atlas = useAtlas();
   const ix = indexes(atlas);
-  const defined = ix.definedIn.get(doc.path) ?? [];
+  // Rows read at the document's current commit first (their lines point into the text below), then
+  // rows that have since left the document (read at an older commit; no line link).
+  const defined = useMemo(() => {
+    const all = ix.definedIn.get(doc.path) ?? [];
+    const current = (e: Entity) => !doc.src?.sha || e.src?.sha === doc.src.sha;
+    return [...all.filter(current), ...all.filter(e => !current(e)).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }))];
+  }, [ix, doc]);
   const prs = ix.prsByPath.get(doc.path) ?? [];
   const versions = ix.versionsByDoc.get(doc.id) ?? [];
   const sections: NavSection[] = [
@@ -43,7 +49,9 @@ export function DocPage({ doc }: { doc: Doc }) {
       header={<DocHeader doc={doc} versions={versions} />}
       aside={
         <AsideCard>
-          <Badge size="sm" variant="muted">{DOC_KIND_LABEL[doc.docKind] ?? doc.docKind}</Badge>
+          <AsideBadges>
+            <Badge size="sm" variant="muted">{DOC_KIND_LABEL[doc.docKind] ?? doc.docKind}</Badge>
+          </AsideBadges>
           <AsideRow label="大小">{formatBytes(doc.bytes)}</AsideRow>
           <AsideRow label="标题">{doc.headings.length}</AsideRow>
           {prs.length > 0 && <AsideRow label="修改">{prs.length} 个 PR</AsideRow>}
@@ -166,7 +174,18 @@ function DefinesSection({ doc, entities }: { doc: Doc; entities: Entity[] }) {
           threshold={30}
           label={`${KIND_LABEL[kind]}列表`}
           className="divide-y divide-line"
-          render={e => <EntityLine entity={e} lineDoc={doc.id} badges={<DefBadges e={e} />} />}
+          render={e => {
+            const gone = !!doc.src?.sha && e.src?.sha !== doc.src.sha;
+            return (
+              <EntityLine
+                entity={e}
+                lineDoc={gone ? undefined : doc.id}
+                badges={<DefBadges e={e} />}
+                meta={gone ? <span title={`最后读到于 ${e.src?.sha.slice(0, 7)}`}>已不在文中</span> : undefined}
+                className={gone ? 'opacity-75' : undefined}
+              />
+            );
+          }}
         />
       </div>
     </PageSection>

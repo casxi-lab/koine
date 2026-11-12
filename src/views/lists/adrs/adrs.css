@@ -1,0 +1,37 @@
+/* ADR relation network (React Flow) in the site's tokens. Loaded with /adrs only. */
+
+.adr-net {
+  --xy-background-color: transparent;
+  color: var(--ink-1);
+}
+.adr-net .react-flow__node { cursor: pointer; }
+.adr-net .react-flow__node-band,
+.adr-net .react-flow__node-tick { cursor: default; pointer-events: none; }
+.adr-net .react-flow__node:focus-visible { outline: none; }
+.adr-net .react-flow__node:focus-visible > .adr-node {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink-1);
+}
+.adr-net .react-flow__edge { cursor: pointer; }
+.adr-net .react-flow__pane { cursor: grab; }
+.adr-net .react-flow__pane.dragging { cursor: grabbing; }
+.adr-net .react-flow__attribution {
+  background: transparent;
+  font-size: 9px;
+  opacity: 0.55;
+  padding: 2px 6px;
+}
+.adr-net .react-flow__attribution a { color: var(--ink-3); }
+.adr-net .adr-handle {
+  opacity: 0;
+  pointer-events: none;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.adr-net .adr-edge path { transition: opacity 160ms ease, stroke 160ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .adr-net .adr-edge path { transition: none; }
+}

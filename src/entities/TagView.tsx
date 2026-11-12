@@ -1,9 +1,9 @@
-// Entity page for kind 'tag' (标签). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'tag' (标签): the commit it points at, what it releases, the records naming
+// it, other tags of the repository and mentions (src/views/entity/GitKinds.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { TagPage } from '@/views/entity/GitKinds';
 import type { EntityViewProps } from './types';
 
 export default function TagView({ entity }: EntityViewProps<'tag'>) {
-  return <GenericEntityView entity={entity} />;
+  return <TagPage tag={entity} />;
 }

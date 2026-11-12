@@ -1,9 +1,9 @@
-// Entity page for kind 'decision' (ADR 决策). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'decision' (ADR 决策): the text, its place in the ADR, relations, the
+// documents that cite it and the ADR lines (src/views/entity/DecisionPage.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { DecisionPage } from '@/views/entity/DecisionPage';
 import type { EntityViewProps } from './types';
 
 export default function DecisionView({ entity }: EntityViewProps<'decision'>) {
-  return <GenericEntityView entity={entity} />;
+  return <DecisionPage decision={entity} />;
 }

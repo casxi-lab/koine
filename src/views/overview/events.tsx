@@ -18,9 +18,13 @@ import { parseWorkResult } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { formatTime, mdToPlain } from '@/lib/format';
 import { EVENT_KIND_LABEL, FINDING_STATE_LABEL } from '@/lib/labels';
+import type { FeedKind } from '@/views/timeline/events';
 import { relativeTime } from './model';
 
-export const EVENT_ICON: Record<ChangeEvent['kind'], LucideIcon> = {
+/** A bundle change event, or a timeline feed event (which adds casxi-build PR merges). */
+export type AnyEvent = Omit<ChangeEvent, 'kind'> & { kind: FeedKind };
+
+export const EVENT_ICON: Record<FeedKind, LucideIcon> = {
   'task-status': ArrowRight,
   'milestone-status': ArrowRight,
   'task-added': CirclePlus,
@@ -37,8 +41,11 @@ export const EVENT_ICON: Record<ChangeEvent['kind'], LucideIcon> = {
   'version-instantiated': GitBranchPlus,
   'checkpoint-tagged': Milestone,
   'component-pr': GitPullRequest,
+  'build-pr': GitMerge,
   tag: Tag,
 };
+
+export const eventKindLabel = (k: FeedKind) => (k === 'build-pr' ? '合并 casxi-build PR' : EVENT_KIND_LABEL[k]);
 
 function Transition({ from, to }: { from?: Work; to?: Work }) {
   if (!to) return null;
@@ -63,7 +70,7 @@ function detail(title: string): string {
   return i >= 0 ? title.slice(i + 1) : title;
 }
 
-export function EventPhrase({ event: e }: { event: ChangeEvent }) {
+export function EventPhrase({ event: e }: { event: AnyEvent }) {
   const atlas = useAtlas();
   const ent = atlas.get(e.entity);
   switch (e.kind) {
@@ -73,7 +80,7 @@ export function EventPhrase({ event: e }: { event: ChangeEvent }) {
       const t = parseWorkResult(e.to).work;
       return (
         <>
-          <EntityChip id={e.entity} statusIcon size="sm" showTitle={false} />
+          <EntityChip id={e.entity} statusIcon size="sm" showTitle={false} className="shrink-0" />
           {e.kind === 'milestone-status' && !e.from ? <span className="text-ink-2">新增里程碑</span> : <Transition from={f} to={t} />}
           {ent && <span className="min-w-0 truncate text-ink-2 max-sm:hidden">{ent.title}</span>}
         </>
@@ -82,7 +89,7 @@ export function EventPhrase({ event: e }: { event: ChangeEvent }) {
     case 'finding-state':
       return (
         <>
-          <EntityChip id={e.entity} size="sm" showTitle={false} />
+          <EntityChip id={e.entity} size="sm" showTitle={false} className="shrink-0" />
           <span className="shrink-0 text-ink-2">
             {FINDING_STATE_LABEL[e.from as keyof typeof FINDING_STATE_LABEL] ?? e.from} → {FINDING_STATE_LABEL[e.to as keyof typeof FINDING_STATE_LABEL] ?? e.to}
           </span>
@@ -102,7 +109,7 @@ export function EventPhrase({ event: e }: { event: ChangeEvent }) {
     case 'version-instantiated':
       return (
         <>
-          <EntityChip id={e.entity} size="sm" showTitle={false} />
+          <EntityChip id={e.entity} size="sm" showTitle={false} className="shrink-0" />
           <span className="min-w-0 truncate text-ink-2">{e.kind === 'version-instantiated' ? '实例化' : `计划变更：${detail(e.title)}`}</span>
         </>
       );
@@ -110,15 +117,15 @@ export function EventPhrase({ event: e }: { event: ChangeEvent }) {
     case 'tag':
       return (
         <>
-          <EntityChip id={e.entity} size="sm" showTitle={false} />
+          <EntityChip id={e.entity} size="sm" showTitle={false} className="shrink-0" />
           <span className="shrink-0 text-ink-2">打标签</span>
-          {e.to && <span className="shrink-0 font-mono text-[11px] text-ink-3">{e.to}</span>}
+          {e.to && <span className="shrink-0 font-mono text-[11px] text-ink-3 max-sm:hidden">{e.to}</span>}
         </>
       );
     default:
       return (
         <>
-          <EntityChip id={e.entity} size="sm" showTitle={false} />
+          <EntityChip id={e.entity} size="sm" showTitle={false} className="shrink-0" />
           <span className="min-w-0 truncate text-ink-2">{ent && ent.kind !== 'pr' ? ent.title : mdToPlain(detail(e.title), 120)}</span>
         </>
       );
@@ -127,16 +134,16 @@ export function EventPhrase({ event: e }: { event: ChangeEvent }) {
 
 export function EventLine({
   event: e, showProject, time = 'relative', className,
-}: { event: ChangeEvent; showProject?: boolean; time?: 'relative' | 'clock' | 'none'; className?: string }) {
+}: { event: AnyEvent; showProject?: boolean; time?: 'relative' | 'clock' | 'none'; className?: string }) {
   const Icon = EVENT_ICON[e.kind] ?? ArrowRight;
   return (
     <div className={cn('flex min-w-0 items-center gap-2 text-[13px]', className)} data-event={e.id}>
-      <Icon aria-label={EVENT_KIND_LABEL[e.kind]} role="img" className="size-3.5 shrink-0 text-ink-3" />
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+      <Icon aria-label={eventKindLabel(e.kind)} role="img" className="size-3.5 shrink-0 text-ink-3" />
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 max-sm:flex-wrap max-sm:gap-y-1">
         <EventPhrase event={e} />
       </span>
       {showProject && e.project && <ProjectBadge project={e.project} size="sm" className="shrink-0 max-sm:hidden" />}
-      {e.pr && (
+      {e.pr && e.pr !== e.entity && (
         <span className="shrink-0 max-md:hidden">
           <EntityChip id={e.pr} size="sm" showTitle={false} preview={false} className="text-ink-3" />
         </span>
@@ -159,4 +166,24 @@ export function TimelineLink({ to, children, className }: { to: string; children
   );
 }
 
-export const COMPONENT_PR_ICON = GitMerge;
+/**
+ * A single event as a compact two-line block for narrow places (project cards): the kind icon and
+ * the phrase (wrapping), then the time and the PR.
+ */
+export function LastChange({ event: e, className }: { event: AnyEvent; className?: string }) {
+  const Icon = EVENT_ICON[e.kind] ?? ArrowRight;
+  return (
+    <div className={cn('flex min-w-0 flex-col gap-1', className)} data-event={e.id}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] [&>*:last-child]:max-w-full">
+        <Icon aria-label={eventKindLabel(e.kind)} role="img" className="size-3.5 shrink-0 text-ink-3" />
+        <EventPhrase event={e} />
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-3">
+        <time dateTime={e.t} title={formatTime(e.t)} className="tabular">
+          {relativeTime(e.t)}
+        </time>
+        {e.pr && e.pr !== e.entity && <EntityChip id={e.pr} size="sm" showTitle={false} preview={false} />}
+      </div>
+    </div>
+  );
+}

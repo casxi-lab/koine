@@ -259,8 +259,9 @@ export function ChipList({
   emptyText?: string;
 }) {
   if (ids.length === 0) return <span className="text-ink-3">{emptyText}</span>;
-  const shown = ids.slice(0, max);
-  const rest = ids.slice(max);
+  const unique = ids.length > 1 ? [...new Set(ids)] : ids;
+  const shown = unique.slice(0, max);
+  const rest = unique.slice(max);
   return (
     <span className={cn('flex min-w-0 items-center gap-1', wrap ? 'flex-wrap' : 'overflow-hidden', className)}>
       {shown.map(id => (

@@ -1,9 +1,9 @@
-// Entity page for kind 'sample' (样件). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'sample' (样件): the register row, its records, the source row and mentions
+// (src/views/entity/RowKinds.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { SamplePage } from '@/views/entity/RowKinds';
 import type { EntityViewProps } from './types';
 
 export default function SampleView({ entity }: EntityViewProps<'sample'>) {
-  return <GenericEntityView entity={entity} />;
+  return <SamplePage sample={entity} />;
 }

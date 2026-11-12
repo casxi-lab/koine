@@ -38,26 +38,26 @@ export function ChartCard({
   const [mode, setMode] = useState<'chart' | 'table'>('chart');
   return (
     <section className={cn('flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4', className)} data-testid={testId}>
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[14px] font-semibold text-ink-1">{title}</h2>
-          {description && <p className="mt-0.5 text-xs leading-relaxed text-ink-2">{description}</p>}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <h2 className="min-w-0 pt-1 text-[14px] font-semibold text-ink-1">{title}</h2>
+          <div className="flex shrink-0 items-center gap-2">
+            {actions}
+            {table && (
+              <SegmentedControl
+                size="sm"
+                aria-label="图或表"
+                value={mode}
+                onChange={setMode}
+                options={[
+                  { value: 'chart', label: <ChartNoAxesColumn />, title: '图' },
+                  { value: 'table', label: <Table2 />, title: '表' },
+                ]}
+              />
+            )}
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {actions}
-          {table && (
-            <SegmentedControl
-              size="sm"
-              aria-label="图或表"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: 'chart', label: <ChartNoAxesColumn />, title: '图' },
-                { value: 'table', label: <Table2 />, title: '表' },
-              ]}
-            />
-          )}
-        </div>
+        {description && <p className="max-w-3xl text-xs leading-relaxed text-ink-2">{description}</p>}
       </div>
       {legend && mode === 'chart' && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">{legend}</div>}
       {mode === 'chart' || !table ? children : <div className="scrollbar-thin max-h-72 overflow-auto">{table}</div>}

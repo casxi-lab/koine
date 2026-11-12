@@ -10,8 +10,11 @@ import type {
   PullRequest, Stage, StatusCounts, Task, Timeline, Version, Work,
 } from '@shared/model';
 import type { Atlas } from '@/data';
-import { countsAt, countsOfTasksAt, dayOfTime, parseWorkResult, phaseAt, stateAt, statusAt } from '@/data/asof';
+import { countsAt, countsOfTasksAt, dayOfTime, phaseAt, stateAt, statusAt } from '@/data/asof';
 import { dayOf } from '@/lib/format';
+import {
+  buildFeed, GROUP_COLOR, GROUP_LABEL, METRICS, STACK, type FeedEvent, type MetricKey, type ProjectGroup,
+} from '@/views/timeline/events';
 
 // ------------------------------------------------------------------------------------------------
 // Days
@@ -210,8 +213,9 @@ export interface ProjectSummary {
   next?: CheckpointState;
   plan?: Doc;
   status?: Doc;
-  lastEvent?: ChangeEvent;
-  /** Change events of the project in the 7-day window. */
+  /** The newest feed event of the project at or before the window's end. */
+  lastEvent?: FeedEvent;
+  /** Feed events of the project in the 7-day window (the timeline's count for ?proj=<project>). */
   recent: number;
 }
 
@@ -220,10 +224,11 @@ export function projectSummary(
 ): ProjectSummary {
   const v = atlas.getAs(p.currentVersion, 'version');
   const checkpoints = checkpointStates(atlas, v, asOf);
-  let lastEvent: ChangeEvent | undefined;
+  const feed = feedOf(timeline, atlas);
+  let lastEvent: FeedEvent | undefined;
   let recent = 0;
-  for (let i = timeline.events.length - 1; i >= 0; i--) {
-    const e = timeline.events[i];
+  for (let i = feed.length - 1; i >= 0; i--) {
+    const e = feed[i];
     if (e.project !== p.id) continue;
     if (e.day > window.to) continue;
     if (!lastEvent) lastEvent = e;
@@ -262,16 +267,25 @@ export function predecessorsOf(atlas: Atlas, project: ProjectId): Project[] {
 
 // ------------------------------------------------------------------------------------------------
 // The 7-day window
+//
+// Built on the timeline page's feed (bundle events plus casxi-build PR merges) and its metric
+// predicates, so every count here equals the count the timeline shows for the same 7-day period.
 
-export type Group = 'krepi' | 'kosmo' | 'kalyx' | 'kyto' | 'other';
-/** Stack order bottom → top (de-emphasis grey first), the same as the timeline histogram. */
-export const STACK: Group[] = ['other', 'krepi', 'kosmo', 'kalyx', 'kyto'];
-export const GROUP_LABEL: Record<Group, string> = { krepi: 'krepi', kosmo: 'kosmo', kalyx: 'kalyx', kyto: 'kyto', other: '其他' };
-export const GROUP_COLOR: Record<Group, string> = {
-  krepi: 'var(--p-krepi)', kosmo: 'var(--p-kosmo)', kalyx: 'var(--p-kalyx)', kyto: 'var(--p-kyto)', other: 'var(--ink-3)',
-};
+export type Group = ProjectGroup;
+export { GROUP_COLOR, GROUP_LABEL, STACK };
 export const groupOf = (p?: string): Group =>
   p && (ACTIVE_PROJECTS as string[]).includes(p) ? (p as Group) : 'other';
+
+const feedCache = new WeakMap<Timeline, { atlas: Atlas; feed: FeedEvent[] }>();
+
+/** The timeline feed of a loaded timeline (cached per timeline and atlas). */
+export function feedOf(timeline: Timeline, atlas: Atlas): FeedEvent[] {
+  const c = feedCache.get(timeline);
+  if (c && c.atlas === atlas) return c.feed;
+  const feed = buildFeed(timeline, atlas);
+  feedCache.set(timeline, { atlas, feed });
+  return feed;
+}
 
 export interface DayActivity {
   day: Day;
@@ -280,38 +294,33 @@ export interface DayActivity {
 }
 
 export interface WindowMetric {
-  key: string;
+  key: MetricKey;
   label: string;
   value: number;
-  /** Timeline link with the matching kinds filter. */
-  kinds?: string;
 }
 
 export interface RecentWindow {
   from: Day;
   to: Day;
   days: DayActivity[];
-  events: ChangeEvent[];        // newest first
+  events: FeedEvent[];          // newest first
   metrics: WindowMetric[];
-  highlights: ChangeEvent[];    // newest first
+  highlights: FeedEvent[];      // newest first
   prs: PullRequest[];           // merged in the window, newest first
+  byProject: Record<Group, number>;
 }
 
-const toWork = (e: ChangeEvent) => parseWorkResult(e.to).work;
-const fromWork = (e: ChangeEvent) => parseWorkResult(e.from).work;
-
 /** How much an event says about the week (0 = never a highlight). */
-export function eventWeight(e: ChangeEvent): number {
+export function eventWeight(e: FeedEvent): number {
   switch (e.kind) {
     case 'checkpoint-tagged': return 10;
     case 'version-instantiated': return 9;
     case 'tag': return 8;
-    case 'milestone-status': return toWork(e) === 'COMPLETE' ? 8 : toWork(e) === 'BLOCKED' ? 5 : 0;
+    case 'milestone-status': return e.toWork === 'COMPLETE' ? 8 : e.toWork === 'BLOCKED' ? 5 : 0;
     case 'task-status': {
-      const w = toWork(e);
-      if (w === 'COMPLETE') return 7;
-      if (w === 'BLOCKED') return 5;
-      if (w === 'IN PROGRESS' && fromWork(e) === 'PLANNED') return 4;
+      if (e.toWork === 'COMPLETE' && e.fromWork !== 'COMPLETE') return 7;
+      if (e.toWork === 'BLOCKED') return 5;
+      if (e.toWork === 'IN PROGRESS' && e.fromWork === 'PLANNED') return 4;
       return 0;
     }
     case 'adr-added': return 6;
@@ -321,55 +330,70 @@ export function eventWeight(e: ChangeEvent): number {
   }
 }
 
+/** Overview metrics, in display order (labels as on the timeline's summary cards). */
+const WINDOW_METRICS: { key: MetricKey; label: string }[] = [
+  { key: 'task-started', label: '任务开工' },
+  { key: 'task-closed', label: '任务关闭' },
+  { key: 'adr-added', label: '新增 ADR' },
+  { key: 'finding-added', label: '登记发现' },
+  { key: 'od-removed', label: '待决结案' },
+  { key: 'records', label: '历史记录' },
+  { key: 'pr-build', label: 'casxi-build PR' },
+  { key: 'pr-component', label: '组件 PR' },
+];
+
 export function recentWindow(atlas: Atlas, timeline: Timeline, to: Day, days = 7): RecentWindow {
   const from = addDays(to, -(days - 1));
-  const events: ChangeEvent[] = [];
-  for (let i = timeline.events.length - 1; i >= 0; i--) {
-    const e = timeline.events[i];
+  const feed = feedOf(timeline, atlas);
+  const events: FeedEvent[] = [];
+  for (let i = feed.length - 1; i >= 0; i--) {
+    const e = feed[i];
     if (e.day > to) continue;
     if (e.day < from) break;
     events.push(e);
   }
   const zero = (): Record<Group, number> => ({ other: 0, krepi: 0, kosmo: 0, kalyx: 0, kyto: 0 });
   const byDay = new Map<Day, DayActivity>(dayRange(from, to).map(d => [d, { day: d, counts: zero(), total: 0 }]));
+  const byProject = zero();
   for (const e of events) {
     const a = byDay.get(e.day);
     if (!a) continue;
-    a.counts[groupOf(e.project)]++;
+    a.counts[e.group]++;
     a.total++;
+    byProject[e.group]++;
   }
 
-  const uniq = (pred: (e: ChangeEvent) => boolean) => new Set(events.filter(pred).map(e => e.entity)).size;
-  const prs = (atlas.ofKind('pr') as PullRequest[])
-    .filter(p => p.mergedAt && dayOfTime(p.mergedAt) >= from && dayOfTime(p.mergedAt) <= to)
-    .sort((a, b) => Date.parse(b.mergedAt!) - Date.parse(a.mergedAt!));
-  const metrics: WindowMetric[] = [
-    { key: 'closed', label: '任务关闭', value: uniq(e => e.kind === 'task-status' && toWork(e) === 'COMPLETE'), kinds: 'task-status' },
-    { key: 'started', label: '任务开工', value: uniq(e => e.kind === 'task-status' && toWork(e) === 'IN PROGRESS' && fromWork(e) === 'PLANNED'), kinds: 'task-status' },
-    { key: 'adrs', label: '新增 ADR', value: uniq(e => e.kind === 'adr-added'), kinds: 'adr-added' },
-    { key: 'findings', label: '登记发现', value: uniq(e => e.kind === 'finding-added'), kinds: 'finding-added' },
-    { key: 'records', label: '历史记录', value: uniq(e => e.kind === 'record-added'), kinds: 'record-added' },
-    { key: 'prs', label: '合并 PR', value: prs.length },
-  ];
+  const metrics: WindowMetric[] = WINDOW_METRICS.map(m => ({
+    key: m.key, label: m.label, value: events.reduce((n, e) => n + (METRICS[m.key].test(e) ? 1 : 0), 0),
+  }));
+  const prs = events
+    .filter(e => e.kind === 'build-pr' || e.kind === 'component-pr')
+    .map(e => (e.pr ? atlas.getAs(e.pr, 'pr') : undefined))
+    .filter((p): p is PullRequest => !!p);
 
-  // Highlights: the weightiest events, one per entity, a tag only when no checkpoint names it.
+  // Highlights: the weightiest events, one per entity and kind, a tag only when no checkpoint names it.
   const taggedShas = new Set(events.filter(e => e.kind === 'checkpoint-tagged').map(e => e.to));
   const seen = new Set<string>();
   const ranked = events
     .map((e, i) => ({ e, w: eventWeight(e), i }))
     .filter(x => x.w > 0 && !(x.e.kind === 'tag' && x.e.to && taggedShas.has(x.e.to)))
     .sort((a, b) => b.w - a.w || a.i - b.i);
-  const highlights: { e: ChangeEvent; i: number }[] = [];
+  // At most 3 per kind (and per task/milestone transition target), so one busy kind (e.g. a day of
+  // instantiations) does not crowd out closes and blocks.
+  const perKind = new Map<string, number>();
+  const highlights: { e: FeedEvent; i: number }[] = [];
   for (const x of ranked) {
     const key = `${x.e.entity}:${x.e.kind}`;
-    if (seen.has(key)) continue;
+    const kindKey = `${x.e.kind}:${x.e.toWork ?? ''}`;
+    if (seen.has(key) || (perKind.get(kindKey) ?? 0) >= 3) continue;
     seen.add(key);
+    perKind.set(kindKey, (perKind.get(kindKey) ?? 0) + 1);
     highlights.push(x);
     if (highlights.length >= 10) break;
   }
   highlights.sort((a, b) => a.i - b.i);
 
-  return { from, to, days: [...byDay.values()], events, metrics, highlights: highlights.map(x => x.e), prs };
+  return { from, to, days: [...byDay.values()], events, metrics, highlights: highlights.map(x => x.e), prs, byProject };
 }
 
 // ------------------------------------------------------------------------------------------------

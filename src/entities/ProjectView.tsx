@@ -1,9 +1,10 @@
-// Entity page for kind 'project' (项目). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'project' (项目): role, state, repository, freeze point and successor,
+// version track, current milestones, active and blocked tasks, recent changes, ADRs, findings,
+// owner decisions and PRs (src/views/overview/ProjectPage.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { ProjectPage } from '@/views/overview/ProjectPage';
 import type { EntityViewProps } from './types';
 
 export default function ProjectView({ entity }: EntityViewProps<'project'>) {
-  return <GenericEntityView entity={entity} />;
+  return <ProjectPage project={entity} />;
 }

@@ -15,6 +15,8 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Sheet } from '@/components/ui/sheet';
 import { entityHref, useAtlas } from '@/data';
+import { useAsOf } from '@/data/asof';
+import { findingAt } from '../asof';
 import { cn } from '@/lib/cn';
 import { dayOf, formatTime } from '@/lib/format';
 import { FINDING_STATE_LABEL } from '@/lib/labels';
@@ -45,7 +47,11 @@ export default function FindingsView() {
   const [sel, setSel] = useStringParam<string>('sel', '');
   const reset = useResetParams(FILTER_KEYS);
 
-  const all = useMemo(() => buildFindingRows(atlas.ofKind('finding')), [atlas]);
+  const { asOf } = useAsOf();
+  const all = useMemo(
+    () => buildFindingRows(atlas.ofKind('finding').flatMap(f => (findingAt(f, asOf) ? [findingAt(f, asOf)!] : []))),
+    [atlas, asOf],
+  );
   const needle = q.trim().toLowerCase();
 
   const preds = useMemo(() => {
@@ -120,7 +126,7 @@ export default function FindingsView() {
   };
 
   const matrix = useMemo(() => stateMatrix(filtered), [filtered]);
-  const lastDay = useMemo(() => dayOf(atlas.core.generatedAt), [atlas]);
+  const lastDay = useMemo(() => asOf ?? dayOf(atlas.core.generatedAt), [atlas, asOf]);
   const trend = useMemo(() => findingTrend(filtered.map(r => r.f), lastDay), [filtered, lastDay]);
   const items = useMemo<ListItem<FindingRow>[]>(() => filtered.map(r => ({ type: 'row', key: r.id, row: r })), [filtered]);
   const columns = useFindingColumns();
@@ -141,6 +147,7 @@ export default function FindingsView() {
         eyebrow={
           <span className="tabular" data-testid="finding-count">
             显示 {filtered.length} / {all.length} 项 · 仍待处理 {openCount}
+            {asOf && <span className="ml-1.5 rounded bg-wash px-1.5 py-0.5 text-ink-2">截至 {asOf}</span>}
           </span>
         }
         className="pb-1"

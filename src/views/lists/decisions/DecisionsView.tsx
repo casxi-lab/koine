@@ -1,0 +1,401 @@
+// /decisions: owner decisions (待负责人决定, OD-…) of every project — open first, then decided,
+// with what concluded each one (ADRs and records), the tasks it holds back, and the recommendation
+// on the table. Filters (state, project, how it was decided, text) and grouping live in the URL.
+// Few rows (tens), long Chinese text: cards on every screen size, grouped, no virtualization.
+
+import { ArrowUpRight, CircleCheck, Group, Hourglass, MessageCircleQuestionMark } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useMemo } from 'react';
+import { Link } from 'react-router';
+import type { OwnerDecision } from '@shared/model';
+import { EntityChip } from '@/components/EntityChip';
+import { PageHeader } from '@/components/Layout';
+import { MarkdownView } from '@/components/markdown/MarkdownView';
+import { ProjectBadge, ProjectStripe } from '@/components/ProjectBadge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { entityHref, useAtlas } from '@/data';
+import { dayOfTime, useAsOf } from '@/data/asof';
+import { odAt } from '../asof';
+import { cn } from '@/lib/cn';
+import { mdToPlain } from '@/lib/format';
+import { Clamp } from '@/views/task/ui';
+import { byProject, OdStateBadge, projectOptions, ShortDay, SourceLinks } from '../bits';
+import { FilterBar, SearchField, type Choice, type Facet } from '../filters';
+import { useListParam, useResetParams, useStringParam, useUrlUpdate, writeParam } from '../url';
+
+type StateFilter = 'all' | 'open' | 'decided';
+type GroupBy = 'state' | 'project' | 'by';
+const GROUPS: GroupBy[] = ['state', 'project', 'by'];
+const GROUP_LABEL: Record<GroupBy, string> = { state: '状态', project: '项目', by: '决定依据' };
+const FILTER_KEYS = ['q', 'st', 'p', 'by'] as const;
+
+/** How an owner decision was concluded: by an ADR, only by a record or plan, or not yet. */
+type ByKind = 'adr' | 'record' | 'none';
+const BY_LABEL: Record<ByKind, string> = { adr: '由 ADR 决定', record: '由记录或计划决定', none: '尚未决定' };
+
+const byKind = (o: OwnerDecision): ByKind =>
+  o.state !== 'decided' ? 'none' : (o.decidedBy ?? []).some(id => id.startsWith('ADR-')) ? 'adr' : 'record';
+
+const numOf = (o: OwnerDecision) => Number(/(\d+)$/.exec(o.number)?.[1] ?? 0);
+
+/** Day the decision was taken: as written, else the day the row left the open table. */
+const decidedDay = (o: OwnerDecision) => o.decidedDay ?? (o.removedIn ? dayOfTime(o.removedIn.t) : undefined);
+const addedDay = (o: OwnerDecision) => (o.addedIn ? dayOfTime(o.addedIn.t) : undefined);
+
+interface Row {
+  o: OwnerDecision;
+  hay: string;
+  by: ByKind;
+  firstAdr?: string;
+}
+
+export default function DecisionsView() {
+  const atlas = useAtlas();
+  const update = useUrlUpdate();
+  const [q, setQ] = useStringParam<string>('q', '');
+  const [st, setSt] = useStringParam<StateFilter>('st', 'all', ['all', 'open', 'decided']);
+  const [projects, setProjects] = useListParam('p');
+  const [bys, setBys] = useListParam('by');
+  const [group, setGroup] = useStringParam<GroupBy>('group', 'state', GROUPS);
+  const reset = useResetParams(FILTER_KEYS);
+
+  const { asOf } = useAsOf();
+  const all = useMemo<Row[]>(
+    () =>
+      atlas.ofKind('owner-decision').flatMap(o0 => {
+        const o = odAt(o0, asOf);
+        return o ? [o] : [];
+      }).map(o => ({
+        o,
+        by: byKind(o),
+        firstAdr: (o.decidedBy ?? []).find(id => id.startsWith('ADR-')),
+        hay: `${o.id} ${o.title} ${mdToPlain(o.question)} ${mdToPlain(o.concerns)} ${mdToPlain(o.recommendation)} ${mdToPlain(o.decidedText)} ${o.tasks.join(' ')} ${(o.decidedBy ?? []).join(' ')}`.toLowerCase(),
+      })),
+    [atlas, asOf],
+  );
+
+  const needle = q.trim().toLowerCase();
+  const preds = useMemo(() => {
+    const p = new Set(projects), b = new Set(bys);
+    return {
+      q: (r: Row) => !needle || needle.split(/\s+/).every(n => r.hay.includes(n)),
+      st: (r: Row) => st === 'all' || r.o.state === st,
+      p: (r: Row) => !p.size || p.has(r.o.project),
+      by: (r: Row) => !b.size || b.has(r.by),
+    };
+  }, [needle, st, projects, bys]);
+  type K = keyof typeof preds;
+  const passes = (r: Row, except?: K) => (Object.keys(preds) as K[]).every(k => k === except || preds[k](r));
+  const filtered = useMemo(() => all.filter(r => passes(r)), [all, preds]);
+
+  const counts = useMemo(() => {
+    const open = all.filter(r => r.o.state === 'open').length;
+    return { open, decided: all.length - open };
+  }, [all]);
+
+  const facets: Facet[] = useMemo(() => {
+    const count = (except: K, key: (r: Row) => string) => {
+      const m = new Map<string, number>();
+      for (const r of all) if (passes(r, except)) m.set(key(r), (m.get(key(r)) ?? 0) + 1);
+      return m;
+    };
+    const pc = count('p', r => r.o.project);
+    const bc = count('by', r => r.by);
+    return [
+      { key: 'p', label: '项目', value: projects, onChange: setProjects, options: projectOptions(all.map(r => r.o.project), pc) },
+      {
+        key: 'by', label: '决定依据', value: bys, onChange: setBys,
+        options: (['adr', 'record', 'none'] as ByKind[]).map(b => ({ value: b, text: BY_LABEL[b], label: BY_LABEL[b], count: bc.get(b) ?? 0 })),
+      },
+    ];
+  }, [all, preds, projects, bys]);
+
+  const groupChoice: Choice<string> = {
+    key: 'group', label: '分组', icon: Group, value: group,
+    options: GROUPS.map(g => ({ value: g, label: GROUP_LABEL[g] })),
+    onChange: v => setGroup(v as GroupBy),
+  };
+
+  // Groups: open before decided (newest decision first), projects in lane order, ADRs by number.
+  const groups = useMemo(() => {
+    const key = (r: Row) => (group === 'state' ? r.o.state : group === 'project' ? r.o.project : r.firstAdr ?? `~${r.by}`);
+    const m = new Map<string, Row[]>();
+    for (const r of filtered) {
+      const k = key(r);
+      (m.get(k) ?? m.set(k, []).get(k)!).push(r);
+    }
+    const rowCmp = (a: Row, b: Row) =>
+      Number(a.o.state === 'decided') - Number(b.o.state === 'decided') ||
+      (decidedDay(b.o) ?? '').localeCompare(decidedDay(a.o) ?? '') ||
+      byProject(a.o.project, b.o.project) ||
+      numOf(a.o) - numOf(b.o);
+    for (const rows of m.values()) rows.sort(rowCmp);
+    const order = (k: string) =>
+      group === 'state' ? (k === 'open' ? 0 : 1) : group === 'project' ? 0 : k.startsWith('ADR-') ? Number(k.slice(4)) : 1e4;
+    return [...m].sort((a, b) => order(a[0]) - order(b[0]) || (group === 'project' ? byProject(a[0], b[0]) : a[0].localeCompare(b[0])));
+  }, [filtered, group]);
+
+  const byProjectSummary = useMemo(() => {
+    const m = new Map<string, { open: number; decided: number }>();
+    for (const r of all) {
+      const s = m.get(r.o.project) ?? { open: 0, decided: 0 };
+      s[r.o.state]++;
+      m.set(r.o.project, s);
+    }
+    return [...m].sort((a, b) => byProject(a[0], b[0]));
+  }, [all]);
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <PageHeader
+        title="待决事项"
+        description="各状态页「待负责人决定」表中的事项：仍待决定的排在前面，已决定的列出作出决定的 ADR 或记录。“涉及”与“推荐默认与决定前的处理”取自原表。"
+        eyebrow={
+          <span className="tabular" data-testid="od-count">
+            显示 {filtered.length} / {all.length} 项 · 待决定 {counts.open} · 已决定 {counts.decided}
+            {asOf && <span className="ml-1.5 rounded bg-wash px-1.5 py-0.5 text-ink-2">截至 {asOf}</span>}
+          </span>
+        }
+        className="pb-1"
+      />
+
+      <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" data-testid="od-projects">
+        {byProjectSummary.map(([p, s]) => {
+          const on = projects.length === 1 && projects[0] === p;
+          return (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={on}
+              onClick={() => update(prm => writeParam(prm, 'p', on ? undefined : p))}
+              className={cn(
+                'flex min-h-11 min-w-0 flex-col gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-colors hover:border-line-strong',
+                on ? 'border-ink-1/40 shadow-[0_0_0_1px_var(--line-strong)]' : 'border-line',
+              )}
+            >
+              <ProjectBadge project={p} size="sm" className="self-start" />
+              <span className="flex items-baseline gap-3 text-xs text-ink-2">
+                <span className="inline-flex items-baseline gap-1">
+                  <span className={cn('text-[18px] font-semibold leading-none', s.open ? 'text-ink-1' : 'text-ink-3')}>{s.open}</span>待决定
+                </span>
+                <span className="inline-flex items-baseline gap-1">
+                  <span className="text-[18px] font-semibold leading-none text-ink-2">{s.decided}</span>已决定
+                </span>
+              </span>
+              <SplitMeter open={s.open} decided={s.decided} />
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-2 md:flex-row md:items-center">
+        <SegmentedControl
+          aria-label="状态"
+          value={st}
+          onChange={setSt}
+          className="self-start"
+          options={[
+            { value: 'all', label: <>全部 <span className="tabular text-ink-3">{all.length}</span></> },
+            { value: 'open', label: <><Hourglass />待决定 <span className="tabular text-ink-3">{counts.open}</span></> },
+            { value: 'decided', label: <><CircleCheck />已决定 <span className="tabular text-ink-3">{counts.decided}</span></> },
+          ]}
+        />
+        <FilterBar
+          className="min-w-0 flex-1"
+          search={<SearchField value={q} onChange={setQ} placeholder="搜索编号、问题、任务、ADR" testId="od-search" />}
+          facets={facets}
+          choices={[groupChoice]}
+          onReset={reset}
+          resultCount={filtered.length}
+        />
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={MessageCircleQuestionMark}
+          title="没有符合条件的待决事项"
+          action={<Button variant="secondary" onClick={reset}>清除筛选</Button>}
+        >
+          放宽状态、项目或决定依据，或换一个关键词。
+        </EmptyState>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-6" data-testid="od-list">
+          {groups.map(([k, rows]) => (
+            <section key={k} className="flex min-w-0 flex-col gap-2.5" aria-label={groupTitleText(group, k)}>
+              <h2 className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-ink-1">
+                <GroupTitle group={group} k={k} />
+                <span className="tabular text-xs font-normal text-ink-3">{rows.length}</span>
+              </h2>
+              <div className="grid min-w-0 gap-2.5 lg:grid-cols-2">
+                <AnimatePresence initial={false}>
+                  {rows.map(r => (
+                    <OdCard key={r.o.id} o={r.o} />
+                  ))}
+                </AnimatePresence>
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function groupTitleText(group: GroupBy, k: string) {
+  if (group === 'state') return k === 'open' ? '待决定' : '已决定';
+  if (group === 'project') return k;
+  return k.startsWith('~') ? BY_LABEL[k.slice(1) as ByKind] : k;
+}
+
+function GroupTitle({ group, k }: { group: GroupBy; k: string }) {
+  const atlas = useAtlas();
+  if (group === 'state') return <OdStateBadge state={k as 'open' | 'decided'} size="md" />;
+  if (group === 'project') return <ProjectBadge project={k} />;
+  if (k.startsWith('~')) return <span>{BY_LABEL[k.slice(1) as ByKind]}</span>;
+  const a = atlas.getAs(k, 'adr');
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <EntityChip id={k} showTitle={false} />
+      <span className="min-w-0 truncate font-normal text-ink-2">{a?.title}</span>
+    </span>
+  );
+}
+
+/** Open vs decided of one project: two thin segments with a 2 px surface gap; numbers printed beside. */
+function SplitMeter({ open, decided }: { open: number; decided: number }) {
+  const total = open + decided || 1;
+  return (
+    <span className="flex h-1.5 w-full gap-[2px]" aria-hidden>
+      {open > 0 && <span className="h-full rounded-l-full bg-ink-1" style={{ width: `${(open / total) * 100}%` }} />}
+      {decided > 0 && <span className={cn('h-full rounded-r-full bg-track', !open && 'rounded-l-full')} style={{ width: `${(decided / total) * 100}%` }} />}
+    </span>
+  );
+}
+
+/** True when a cell says nothing beyond the task chips shown in the footer ("—", or only those ids). */
+function onlyTasks(md: string, tasks: string[]): boolean {
+  let s = mdToPlain(md);
+  for (const t of tasks) s = s.split(t).join('');
+  return !/[\p{L}\p{N}]/u.test(s);
+}
+
+function OdCard({ o }: { o: OwnerDecision }) {
+  const reduce = useReducedMotion();
+  const concerns = o.concerns && !onlyTasks(o.concerns, o.tasks) ? o.concerns : undefined;
+  const decided = o.state === 'decided';
+  const dd = decidedDay(o);
+  const ad = addedDay(o);
+  return (
+    <motion.article
+      layout={reduce ? false : 'position'}
+      initial={reduce ? false : { opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduce ? undefined : { opacity: 0 }}
+      transition={{ duration: 0.16 }}
+      className="relative flex min-w-0 flex-col gap-3 overflow-hidden rounded-xl border border-line bg-surface p-4 pl-5"
+      data-testid="od-card"
+    >
+      <ProjectStripe project={o.project} className="absolute inset-y-3 left-0 w-[3px] rounded-l-none" />
+      <header className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+        <Link to={entityHref(o.id)} className="font-mono text-[12.5px] font-semibold text-ink-1 no-underline hover:underline">
+          {o.id}
+        </Link>
+        <OdStateBadge state={o.state} />
+        <ProjectBadge project={o.project} size="sm" />
+        <span className="ml-auto flex items-center gap-1.5 text-xs text-ink-3">
+          {ad && (
+            <span className="inline-flex items-center gap-1" title={`登记于 ${ad}`}>
+              登记 <ShortDay day={ad} className="text-xs" />
+            </span>
+          )}
+          {decided && dd && (
+            <span className="inline-flex items-center gap-1" title={`决定于 ${dd}`}>
+              · 决定 <ShortDay day={dd} className="text-xs" />
+            </span>
+          )}
+        </span>
+      </header>
+
+      <div className="min-w-0">
+        <Clamp lines={3} contentClassName="text-[14px] font-medium leading-relaxed text-ink-1">
+          <MarkdownView text={o.question || o.title} docPath={o.src?.path} sha={o.src?.sha} inline />
+        </Clamp>
+      </div>
+
+      {(concerns || o.recommendation) && (
+        <dl className="grid min-w-0 gap-2 text-[13px]">
+          {concerns && (
+            <div className="min-w-0">
+              <dt className="mb-0.5 text-xs text-ink-3">涉及的任务与判据</dt>
+              <dd className="min-w-0 text-ink-2">
+                <Clamp lines={2}>
+                  <MarkdownView text={concerns} docPath={o.src?.path} sha={o.src?.sha} inline />
+                </Clamp>
+              </dd>
+            </div>
+          )}
+          {o.recommendation && (
+            <div className="min-w-0">
+              <dt className="mb-0.5 text-xs text-ink-3">推荐默认与决定前的处理</dt>
+              <dd className="min-w-0 text-ink-2">
+                <Clamp lines={2}>
+                  <MarkdownView text={o.recommendation} docPath={o.src?.path} sha={o.src?.sha} inline />
+                </Clamp>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+
+      {decided && o.decidedText && (
+        <div className="min-w-0 rounded-lg bg-wash px-3 py-2 text-[13px] text-ink-2">
+          <div className="mb-0.5 text-xs text-ink-3">结论（原文）</div>
+          <Clamp lines={2}>
+            <MarkdownView text={o.decidedText} docPath={o.src?.path} sha={o.src?.sha} inline />
+          </Clamp>
+        </div>
+      )}
+
+      <footer className="flex min-w-0 flex-col gap-2 border-t border-line pt-2.5 text-xs">
+        {o.tasks.length > 0 && (
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="w-14 shrink-0 text-ink-3">任务</span>
+            {o.tasks.map(t => (
+              <EntityChip key={t} id={t} size="sm" statusIcon showTitle={false} />
+            ))}
+          </div>
+        )}
+        {(o.decidedBy ?? []).length > 0 && (
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="w-14 shrink-0 text-ink-3">决定于</span>
+            {(o.decidedBy ?? []).map(id => (
+              <EntityChip key={id} id={id} size="sm" showTitle={id.startsWith('ADR-') ? false : undefined} className="min-w-0" />
+            ))}
+          </div>
+        )}
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="w-14 shrink-0 text-ink-3">PR</span>
+          {o.addedIn?.pr ? <EntityChip id={o.addedIn.pr} size="sm" showTitle={false} /> : <span className="text-ink-3">—</span>}
+          {o.removedIn?.pr && (
+            <>
+              <span className="text-ink-3">→ 移出待决表</span>
+              <EntityChip id={o.removedIn.pr} size="sm" showTitle={false} />
+            </>
+          )}
+          <span className="ml-auto flex items-center gap-0.5">
+            <SourceLinks src={o.src} compact />
+            <Link
+              to={entityHref(o.id)}
+              className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'max-md:h-10')}
+              aria-label={`打开 ${o.id}`}
+            >
+              打开 <ArrowUpRight />
+            </Link>
+          </span>
+        </div>
+      </footer>
+    </motion.article>
+  );
+}

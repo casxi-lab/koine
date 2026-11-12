@@ -1,9 +1,9 @@
-// Entity page for kind 'owner-decision' (待负责人决定). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'owner-decision' (待负责人决定): question, recommendation, tasks, state and
+// what decided it, lifecycle, source row and mentions (src/views/entity/OwnerDecisionPage.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { OwnerDecisionPage } from '@/views/entity/OwnerDecisionPage';
 import type { EntityViewProps } from './types';
 
 export default function OwnerDecisionView({ entity }: EntityViewProps<'owner-decision'>) {
-  return <GenericEntityView entity={entity} />;
+  return <OwnerDecisionPage od={entity} />;
 }

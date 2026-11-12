@@ -9,6 +9,7 @@ import { EntityChip } from '@/components/EntityChip';
 import { KindIcon } from '@/components/KindIcon';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { SourceLink } from '@/components/SourceLink';
+import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { buttonVariants } from '@/components/ui/button';
 import { entityHref, useAtlas, type Atlas, type HrefOptions } from '@/data';
 import { cn } from '@/lib/cn';
@@ -71,6 +72,7 @@ export function EntityHeader({
 }) {
   const atlas = useAtlas();
   const k = kind ?? e.kind;
+  const long = (typeof title === 'string' ? title : e.title).length > 44;
   const ps = projects ?? (e.project ? [e.project] : []);
   const links = chain ?? ancestors(atlas, e.id).map(a => a.id);
   const docLink = doc === false ? undefined : doc ?? (e.src && atlas.docFor(e.id) && atlas.docFor(e.id)!.id !== e.id
@@ -96,7 +98,14 @@ export function EntityHeader({
       <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           {kicker && <div className="mb-1 font-mono text-[13px] font-medium text-ink-2">{kicker}</div>}
-          <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 [overflow-wrap:anywhere] md:text-2xl">{title ?? e.title}</h1>
+          <h1
+            className={cn(
+              'font-semibold leading-tight tracking-[-0.01em] text-ink-1 [overflow-wrap:anywhere]',
+              long ? 'text-lg leading-snug md:text-xl' : 'text-xl md:text-2xl',
+            )}
+          >
+            {title ?? <RichTitle text={e.title} />}
+          </h1>
           {lead && <div className="mt-2 max-w-3xl text-[13px] leading-relaxed text-ink-2">{lead}</div>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -114,6 +123,17 @@ export function EntityHeader({
       {children}
     </header>
   );
+}
+
+/**
+ * A title as written: inline math and code render (finding titles quote formulas); a title cut in
+ * the middle of a formula (odd number of "$") is shown without the dollar signs.
+ */
+export function RichTitle({ text }: { text: string }) {
+  const dollars = text.match(/(?<!\\)\$/g)?.length ?? 0;
+  const t = dollars % 2 === 0 ? text : text.replace(/\$/g, '');
+  if (!/[$`]/.test(t)) return <>{t}</>;
+  return <MarkdownView text={t} inline linkRefs={false} className="md-title" />;
 }
 
 /** Header button that jumps to a section of the same page (the document, usually). */
@@ -137,6 +157,11 @@ export function JumpButton({ to, label }: { to: string; label: string }) {
 /** Compact summary card under the rail (wide screens). */
 export function AsideCard({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('flex flex-col gap-2.5 rounded-xl border border-line bg-surface px-3 py-3 text-xs', className)}>{children}</div>;
+}
+
+/** Badges at the top of the summary card (natural width, wrapping). */
+export function AsideBadges({ children }: { children: ReactNode }) {
+  return <div className="flex min-w-0 flex-wrap items-center gap-1.5">{children}</div>;
 }
 
 export function AsideRow({ label, children }: { label: ReactNode; children: ReactNode }) {

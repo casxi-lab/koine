@@ -320,12 +320,8 @@ function useTaskColumns(): Column<TaskRow>[] {
   return useMemo<Column<TaskRow>[]>(
     () => [
       {
-        id: 'id', header: '编号', width: '150px', min: 150, sortKey: 'id', sticky: true,
-        cell: r => (
-          <EntityLink id={r.id} className="truncate font-mono text-[12px] text-ink-1 no-underline hover:underline" >
-            <span data-row-link>{r.id}</span>
-          </EntityLink>
-        ),
+        id: 'id', header: '编号', width: '168px', min: 168, sortKey: 'id', sticky: true,
+        cell: r => <EntityChip id={r.id} size="sm" showTitle={false} className="max-w-full" />,
       },
       {
         id: 'title', header: '标题', width: 'minmax(160px,1fr)', min: 160, sortKey: 'title',
@@ -488,9 +484,7 @@ function TaskCard({ row: r, onOpen }: { row: TaskRow; onOpen: () => void }) {
     >
       <div className="flex min-w-0 items-center gap-2">
         <StatusIcon work={r.work} size={14} />
-        <Link to={entityHref(t.id)} className="min-w-0 truncate font-mono text-[12px] text-ink-2 no-underline" data-row-link>
-          {t.id}
-        </Link>
+        <EntityChip id={t.id} size="sm" showTitle={false} className="min-w-0" />
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {t.queue !== undefined && <span className="tabular text-xs text-ink-3">#{t.queue}</span>}
           {t.active && <ActivePill task={t} label />}

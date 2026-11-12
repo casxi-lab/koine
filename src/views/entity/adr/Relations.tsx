@@ -38,7 +38,14 @@ export function RelationsSection({ adr }: { adr: Adr }) {
       id="relations"
       title="关系"
       count={total}
-      description={neighbours > 0 ? `与 ${neighbours} 份 ADR 相关：左侧指向本 ADR，右侧是本 ADR 指向的` : undefined}
+      description={
+        neighbours > 0 ? (
+          <>
+            与 {neighbours} 份 ADR 相关：<span className="max-sm:hidden">左侧指向本 ADR，右侧是本 ADR 指向的</span>
+            <span className="sm:hidden">上方指向本 ADR，下方是本 ADR 指向的</span>
+          </>
+        ) : undefined
+      }
       actions={
         neighbours > 1 && (
           <button
@@ -46,7 +53,7 @@ export function RelationsSection({ adr }: { adr: Adr }) {
             role="switch"
             aria-checked={second}
             onClick={toggle}
-            className="inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink-2 hover:text-ink-1 max-md:h-11"
+            className="inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink-2 hover:text-ink-1 max-md:h-11 max-sm:hidden"
           >
             <span aria-hidden className={cn('relative h-4 w-7 rounded-full transition-colors', second ? 'bg-ink-1' : 'bg-wash-strong')}>
               <span className={cn('absolute top-0.5 size-3 rounded-full bg-surface shadow transition-transform', second ? 'translate-x-3.5' : 'translate-x-0.5')} />

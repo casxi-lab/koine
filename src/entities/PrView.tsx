@@ -1,9 +1,9 @@
-// Entity page for kind 'pr' (PR). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'pr' (PR): repository, branch, merge, files changed (casxi-build), what the
+// merge changed, tasks, batches, records and mentions (src/views/entity/PrPage.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { PrPage } from '@/views/entity/PrPage';
 import type { EntityViewProps } from './types';
 
 export default function PrView({ entity }: EntityViewProps<'pr'>) {
-  return <GenericEntityView entity={entity} />;
+  return <PrPage pr={entity} />;
 }

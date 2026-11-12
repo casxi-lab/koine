@@ -1,9 +1,9 @@
-// Entity page for kinds 'capability' and 'interface' (能力与接口). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kinds 'capability' and 'interface' (能力与接口): the row, scope items covering it,
+// its group, the source row and mentions (src/views/entity/RowKinds.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { CapabilityPage } from '@/views/entity/RowKinds';
 import type { EntityViewProps } from './types';
 
 export default function CapabilityView({ entity }: EntityViewProps<'capability' | 'interface'>) {
-  return <GenericEntityView entity={entity} />;
+  return <CapabilityPage cap={entity} />;
 }

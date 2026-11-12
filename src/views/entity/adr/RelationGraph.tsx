@@ -1,8 +1,9 @@
 // Relation neighbourhood of one ADR as a bow-tie: ADRs that point at it on the left, the ADR in
-// the middle, the ADRs it points at on the right (stacked top / middle / bottom on phones).
+// the middle, the ADRs it points at on the right (one column, top / middle / bottom, on phones).
 // Edges are neutral ink; the line style carries how strongly the relation changes its target
 // (solid heavy = 改变, solid thin = 补充, dashed = 背景), arrows point at the ADR acted on, and
-// each edge is direct-labelled with its verbs next to the neighbour. Hover or focus a node to
+// each edge is direct-labelled with its verbs next to the neighbour (on phones: one column with a
+// spine and elbows, the verbs inside the nodes). Hover or focus a node to
 // isolate its edges and read the clauses; click opens that ADR. The relation list below the graph
 // is its table view.
 
@@ -27,7 +28,8 @@ const ROW_GAP = 14;
 const PAD = 14;
 
 interface Box { x: number; y: number; w: number; h: number }
-interface PlacedNode { id: EntityId; box: Box; side: 'left' | 'right' | 'center'; n?: Neighbour }
+interface PlacedNode { id: EntityId; box: Box; side: 'left' | 'right' | 'center'; n?: Neighbour; caption?: string }
+interface PlacedHead { text: string; x: number; y: number }
 interface PlacedEdge { key: string; d: string; weight: RelationWeight; neighbour: EntityId; arrowStart: boolean; arrowEnd: boolean; label: string; lx: number; ly: number; anchor: 'start' | 'middle' | 'end'; second?: boolean }
 
 const STROKE: Record<RelationWeight, { w: number; dash?: string; color: string }> = {
@@ -40,7 +42,7 @@ function shortLabel(vs: string[]): string {
   return vs.length <= 2 ? vs.join(' · ') : `${vs.slice(0, 2).join(' · ')} +${vs.length - 2}`;
 }
 
-function layout(width: number, center: Adr, ns: Neighbour[], among: AdrRelation[]): { nodes: PlacedNode[]; edges: PlacedEdge[]; height: number; vertical: boolean } {
+function layout(width: number, center: Adr, ns: Neighbour[], among: AdrRelation[]): { nodes: PlacedNode[]; edges: PlacedEdge[]; height: number; vertical: boolean; heads?: PlacedHead[] } {
   const right = ns.filter(n => n.out.length > 0);
   const left = ns.filter(n => n.out.length === 0);
   const vertical = width < 640;
@@ -117,59 +119,59 @@ function layout(width: number, center: Adr, ns: Neighbour[], among: AdrRelation[
     return { nodes, edges, height, vertical };
   }
 
-  // Phones: inbound-only on top, the ADR, then the ADRs it points at; two nodes per row.
-  const colW = (width - 2 * PAD - 12) / 2;
-  const LABEL_GAP = 26;
-  const rows = (k: number) => Math.ceil(k / 2);
-  const block = (k: number) => (k === 0 ? 0 : rows(k) * NODE_H + (rows(k) - 1) * ROW_GAP);
+  // Phones: one column. ADRs pointing at this one on top, joined by a spine that ends in an arrow
+  // on the ADR; the ADR; then the ADRs it points at, each reached by an elbow from the spine with
+  // the arrow on the neighbour. Verbs ride inside the nodes (no room for edge labels).
+  const SPINE = PAD + 14;
+  const NX = PAD + 34;
+  const nw = width - NX - PAD;
+  const HEAD = 22;
   let y = PAD;
-  const place = (list: Neighbour[], side: 'left' | 'right') => {
-    list.forEach((n, i) => {
-      const r = Math.floor(i / 2);
-      const c = i % 2;
-      const lastOdd = list.length % 2 === 1 && i === list.length - 1;
-      const x = lastOdd ? PAD + (width - 2 * PAD - colW) / 2 : PAD + c * (colW + 12);
-      nodes.push({ id: n.id, box: { x, y: y + r * (NODE_H + ROW_GAP), w: colW, h: NODE_H }, side, n });
+  const heads: PlacedHead[] = [];
+  const column = (list: Neighbour[], side: 'left' | 'right') => {
+    const out: PlacedNode[] = [];
+    list.forEach(n => {
+      const verbsOf = side === 'left' ? verbs(n.in, 'out') : [...verbs(n.out, 'out'), ...(n.in.length ? verbs(n.in, 'in') : [])];
+      out.push({ id: n.id, box: { x: NX, y, w: nw, h: NODE_H }, side, n, caption: shortLabel(verbsOf) });
+      y += NODE_H + ROW_GAP;
     });
-    y += block(list.length);
+    return out;
   };
-  place(left, 'left');
-  if (left.length) y += LABEL_GAP + 22;
-  const cw = Math.min(width - 2 * PAD, 300);
-  const cBox = { x: (width - cw) / 2, y, w: cw, h: NODE_H };
-  nodes.push({ id: center.id, box: cBox, side: 'center' });
-  y += NODE_H;
-  if (right.length) y += LABEL_GAP + 22;
-  place(right, 'right');
-  const height = y + PAD;
-  const spread = (i: number, k: number) => cBox.x + 16 + ((cBox.w - 32) * (i + 0.5)) / Math.max(k, 1);
-  for (const p of nodes) {
-    if (!p.n) continue;
-    const list = p.side === 'left' ? left : right;
-    const i = list.findIndex(n => n.id === p.id);
-    const xC = spread(i, list.length);
-    const xN = p.box.x + p.box.w / 2;
-    const weight = strongest([...p.n.out, ...p.n.in]);
-    if (p.side === 'right') {
-      const y1 = cBox.y + NODE_H;
-      const y2 = p.box.y;
-      const dy = (y2 - y1) / 2;
-      edges.push({
-        key: `e-${p.id}`, d: `M${xC},${y1} C${xC},${y1 + dy} ${xN},${y2 - dy} ${xN},${y2 - 2}`, weight, neighbour: p.id,
-        arrowEnd: true, arrowStart: p.n.in.length > 0, label: shortLabel([...verbs(p.n.out, 'out'), ...(p.n.in.length ? verbs(p.n.in, 'in') : [])]),
-        lx: xN + 7, ly: y2 - 12, anchor: 'start',
-      });
-    } else {
-      const y1 = p.box.y + NODE_H;
-      const y2 = cBox.y;
-      const dy = (y2 - y1) / 2;
-      edges.push({
-        key: `e-${p.id}`, d: `M${xN},${y1} C${xN},${y1 + dy} ${xC},${y2 - dy} ${xC},${y2 - 2}`, weight, neighbour: p.id,
-        arrowEnd: true, arrowStart: false, label: shortLabel(verbs(p.n.in, 'out')), lx: xN + 7, ly: y1 + 12, anchor: 'start',
-      });
-    }
+  let inbound: PlacedNode[] = [];
+  if (left.length) {
+    heads.push({ text: '指向本 ADR', x: NX, y });
+    y += HEAD;
+    inbound = column(left, 'left');
+    y += 8;
   }
-  return { nodes, edges, height, vertical };
+  const cBox = { x: PAD, y, w: width - 2 * PAD, h: NODE_H };
+  y += NODE_H + ROW_GAP + 8;
+  let outbound: PlacedNode[] = [];
+  if (right.length) {
+    heads.push({ text: '本 ADR 指向', x: NX, y });
+    y += HEAD;
+    outbound = column(right, 'right');
+  }
+  nodes.push(...inbound, { id: center.id, box: cBox, side: 'center' }, ...outbound);
+  const height = y - ROW_GAP + PAD;
+  const mid = (p: PlacedNode) => p.box.y + NODE_H / 2;
+  const R = 8;
+  for (const p of inbound) {
+    // Elbow from the node's left edge down the spine to the ADR's top edge.
+    const ym = mid(p);
+    edges.push({
+      key: `e-${p.id}`, d: `M${p.box.x},${ym} L${SPINE + R},${ym} Q${SPINE},${ym} ${SPINE},${ym + R} L${SPINE},${cBox.y - 2}`,
+      weight: strongest([...p.n!.out, ...p.n!.in]), neighbour: p.id, arrowEnd: true, arrowStart: false, label: '', lx: 0, ly: 0, anchor: 'start',
+    });
+  }
+  for (const p of outbound) {
+    const ym = mid(p);
+    edges.push({
+      key: `e-${p.id}`, d: `M${SPINE},${cBox.y + NODE_H} L${SPINE},${ym - R} Q${SPINE},${ym} ${SPINE + R},${ym} L${p.box.x - 2},${ym}`,
+      weight: strongest([...p.n!.out, ...p.n!.in]), neighbour: p.id, arrowEnd: true, arrowStart: p.n!.in.length > 0, label: '', lx: 0, ly: 0, anchor: 'start',
+    });
+  }
+  return { nodes, edges, height, vertical, heads };
 }
 
 export function RelationGraph({ adr, second }: { adr: Adr; second: boolean }) {
@@ -245,6 +247,11 @@ export function RelationGraph({ adr, second }: { adr: Adr; second: boolean }) {
                 {e.label}
               </span>
             ))}
+          {g.heads?.map(h => (
+            <span key={h.text} className="absolute text-[11px] font-medium leading-4 text-ink-3" style={{ left: h.x, top: h.y }}>
+              {h.text}
+            </span>
+          ))}
           {g.nodes.map((p, i) => (
             <GraphNode
               key={p.id}
@@ -299,6 +306,7 @@ function GraphNode({ placed: p, center, dim, onHover, index }: { placed: PlacedN
         <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-2.5">
           <span className="flex min-w-0 items-center gap-1.5 text-[11px] leading-4">
             <span className="shrink-0 font-mono font-medium text-ink-1">{label}</span>
+            {p.caption && <span className="shrink-0 font-medium text-ink-2">{p.caption}</span>}
             {e?.project && <span className="truncate text-ink-3">{projectLabel(e.project)}</span>}
             {superseded && <Replace aria-hidden className="ml-auto size-3 shrink-0 text-ink-3" />}
           </span>

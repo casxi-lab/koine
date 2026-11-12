@@ -378,8 +378,18 @@ export function ChoiceChips<T extends string>({ choice: c }: { choice: Choice<T>
 // ------------------------------------------------------------------------------------------------
 // The bar
 
+export interface ExtraChip {
+  key: string;
+  label: string;
+  remove: () => void;
+}
+
 export interface FilterBarProps {
   search?: ReactNode;
+  /** Controls right after the search field on desktop (e.g. a date range menu). */
+  leading?: ReactNode;
+  /** Active filters that are not facets or flags (e.g. a date range): counted, and removable chips on phones. */
+  extraChips?: ExtraChip[];
   facets?: Facet[];
   flags?: Flag[];
   /** Single-select menus at the right (sort, group, layout). */
@@ -388,6 +398,8 @@ export interface FilterBarProps {
   extra?: ReactNode;
   /** Extra content of the phone sheet (below the chips). */
   sheetExtra?: ReactNode;
+  /** Content at the top of the phone sheet (e.g. the date range, which comes first). */
+  sheetLead?: ReactNode;
   onReset?: () => void;
   /** Number of matching items (phone sheet button). */
   resultCount?: number;
@@ -398,15 +410,16 @@ export function activeFilterCount(facets: Facet[] = [], flags: Flag[] = []) {
   return facets.reduce((n, f) => n + (f.value.length ? 1 : 0), 0) + flags.reduce((n, f) => n + (f.value ? 1 : 0), 0);
 }
 
-export function FilterBar({ search, facets = [], flags = [], choices = [], extra, sheetExtra, onReset, resultCount, className }: FilterBarProps) {
+export function FilterBar({ search, leading, extraChips = [], facets = [], flags = [], choices = [], extra, sheetExtra, sheetLead, onReset, resultCount, className }: FilterBarProps) {
   const desktop = useIsDesktop();
   const [open, setOpen] = useState(false);
-  const active = activeFilterCount(facets, flags);
+  const active = activeFilterCount(facets, flags) + extraChips.length;
 
   if (desktop) {
     return (
       <div className={cn('flex min-w-0 flex-wrap items-center gap-2', className)} data-testid="filter-bar">
         {search && <div className="w-64 shrink-0 lg:w-72">{search}</div>}
+        {leading}
         {facets.map(f => (
           <FacetMenu key={f.key} facet={f} />
         ))}
@@ -436,7 +449,7 @@ export function FilterBar({ search, facets = [], flags = [], choices = [], extra
     <div className={cn('flex min-w-0 flex-col gap-2', className)} data-testid="filter-bar">
       <div className="flex min-w-0 items-center gap-2">
         {search && <div className="min-w-0 flex-1">{search}</div>}
-        {(facets.length > 0 || flags.length > 0 || choices.length > 0 || sheetExtra) && (
+        {(facets.length > 0 || flags.length > 0 || choices.length > 0 || sheetExtra || sheetLead) && (
           <Button
             variant="secondary"
             size="lg"
@@ -455,9 +468,10 @@ export function FilterBar({ search, facets = [], flags = [], choices = [], extra
           </Button>
         )}
       </div>
-      {active > 0 && <ActiveChips facets={facets} flags={flags} onReset={onReset} />}
+      {active > 0 && <ActiveChips facets={facets} flags={flags} extra={extraChips} onReset={onReset} />}
       <Sheet open={open} onOpenChange={setOpen} title="筛选与排序" mode="drawer">
         <div className="flex flex-col gap-5 pb-2">
+          {sheetLead}
           {flags.length > 0 && (
             <SheetGroup label="条件">
               {flags.map(f => (
@@ -476,7 +490,7 @@ export function FilterBar({ search, facets = [], flags = [], choices = [], extra
             <ChoiceChips key={c.key} choice={c} />
           ))}
           {sheetExtra}
-          <div className="sticky bottom-0 -mx-5 flex gap-2 border-t border-line bg-surface px-5 pt-3">
+          <div className="sticky -bottom-5 -mx-5 -mb-5 flex gap-2 border-t border-line bg-surface px-5 pb-5 pt-3">
             {active > 0 && onReset && (
               <Button variant="secondary" size="lg" onClick={onReset}>
                 清除
@@ -493,8 +507,8 @@ export function FilterBar({ search, facets = [], flags = [], choices = [], extra
 }
 
 /** Removable chips of the active filters (phones, below the search field). */
-export function ActiveChips({ facets = [], flags = [], onReset }: { facets?: Facet[]; flags?: Flag[]; onReset?: () => void }) {
-  const chips: { key: string; label: string; remove: () => void }[] = [];
+export function ActiveChips({ facets = [], flags = [], extra = [], onReset }: { facets?: Facet[]; flags?: Flag[]; extra?: ExtraChip[]; onReset?: () => void }) {
+  const chips: ExtraChip[] = [...extra];
   for (const f of facets) {
     for (const v of f.value) {
       const o = f.options.find(x => x.value === v);

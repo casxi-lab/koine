@@ -1,9 +1,9 @@
-// Entity page for kind 'stage' (跨项目阶段). Placeholder: the generic view (header, fields,
-// relations, backlinks, source excerpt). Replace with a kind-specific layout.
+// Entity page for kind 'stage' (R stage): goal and boundaries, carrying versions, status history,
+// the roadmap row and mentions (src/views/entity/RowKinds.tsx).
 
-import { GenericEntityView } from './GenericEntityView';
+import { StagePage } from '@/views/entity/RowKinds';
 import type { EntityViewProps } from './types';
 
 export default function StageView({ entity }: EntityViewProps<'stage'>) {
-  return <GenericEntityView entity={entity} />;
+  return <StagePage stage={entity} />;
 }

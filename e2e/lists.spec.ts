@@ -4,7 +4,7 @@
 // charts have tooltips and table views; the ADR network selects and opens ADRs.
 // Screenshots: test-results/screens/lists-<name>-<project>-<theme>.png.
 
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import type { Core } from '../shared/model.ts';
@@ -48,9 +48,17 @@ async function noSidewaysScroll(page: Page) {
   expect(overflow.doc, 'page scrolls sideways').toBeLessThanOrEqual(1);
 }
 
+// Other suites may clear test-results/ while this one runs; ATLAS_E2E_SHOTS_COPY keeps a second copy.
+const SHOTS_COPY = process.env.ATLAS_E2E_SHOTS_COPY;
+
 async function shot(page: Page, name: string, theme: string, fullPage = false) {
   const project = test.info().project.name;
-  await page.screenshot({ path: `${ROOT}test-results/screens/lists-${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
+  const file = `lists-${name}-${project}-${theme}.png`;
+  const buf = await page.screenshot({ path: `${ROOT}test-results/screens/${file}`, fullPage, animations: 'disabled' });
+  if (SHOTS_COPY) {
+    mkdirSync(SHOTS_COPY, { recursive: true });
+    writeFileSync(`${SHOTS_COPY}/${file}`, buf);
+  }
 }
 
 const isMobile = () => test.info().project.name === 'mobile';
@@ -134,3 +142,278 @@ for (const theme of THEMES) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const theme of THEMES) {
+  test(`decisions: cards, state and project filters (${theme})`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(`/decisions?theme=${theme}`);
+    await settle(page);
+    const ods = core().entities.filter(e => e.kind === 'owner-decision') as { state: string; project: string }[];
+    await expect(page.getByTestId('od-count')).toContainText(`/ ${ods.length}`);
+    await expect(page.getByTestId('od-card')).toHaveCount(ods.length);
+    await noSidewaysScroll(page);
+    await shot(page, 'decisions', theme);
+    // State filter → URL; open ones only.
+    await page.getByRole('radio', { name: /待决定/ }).click();
+    await expect.poll(() => search(page).get('st')).toBe('open');
+    await expect(page.getByTestId('od-card')).toHaveCount(ods.filter(o => o.state === 'open').length);
+    // Project tile toggles the project filter.
+    await page.getByTestId('od-projects').getByRole('button').first().click();
+    await expect.poll(() => search(page).get('p')).not.toBeNull();
+    await page.reload();
+    await settle(page);
+    const p = search(page).get('p')!;
+    await expect(page.getByTestId('od-card')).toHaveCount(ods.filter(o => o.state === 'open' && o.project === p).length);
+    // Group by decided-by.
+    await page.goto(`/decisions?theme=${theme}&group=by&st=decided`);
+    await settle(page);
+    await expect(page.getByTestId('od-card').first()).toBeVisible();
+    await noSidewaysScroll(page);
+    await shot(page, 'decisions-by', theme, true);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const theme of THEMES) {
+  test(`prs: table, filters, activity brush (${theme})`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(`/prs?theme=${theme}`);
+    await settle(page);
+    const prs = core().entities.filter(e => e.kind === 'pr') as { repo: string; mergedAt?: string; project?: string }[];
+    await expect(page.getByTestId('pr-count')).toContainText(`/ ${prs.length}`);
+    const list = page.getByTestId(isMobile() ? 'pr-cards' : 'pr-table');
+    await expect(list).toBeVisible();
+    const rendered = await list.locator(isMobile() ? '[data-testid="pr-card"]' : '[role="row"][data-index]').count();
+    expect(rendered).toBeGreaterThan(5);
+    expect(rendered).toBeLessThan(prs.length);
+    await expect(page.getByTestId('pr-activity')).toBeVisible();
+    await noSidewaysScroll(page);
+    await shot(page, 'prs', theme);
+
+    // URL state: repo filter + date range survive a reload and match the bundle.
+    await page.goto(`/prs?theme=${theme}&r=krepi&from=2026-11-05&to=2026-11-09`);
+    await settle(page);
+    const day = (t?: string) => (t ? new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) : '');
+    const expected = prs.filter(p => p.repo === 'krepi' && day(p.mergedAt) >= '2026-11-05' && day(p.mergedAt) <= '2026-11-09').length;
+    await expect(page.getByTestId('pr-count')).toContainText(`显示 ${expected} /`);
+    await noSidewaysScroll(page);
+    // A click on the histogram selects one day.
+    const slider = page.getByTestId('pr-activity').getByRole('slider');
+    await slider.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const box = await slider.boundingBox();
+    if (box) {
+      // Outside the current selection (11-05 … 11-09): a click selects that one day.
+      await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.6);
+      await expect.poll(() => {
+        const s = search(page);
+        return s.get('from') !== '2026-11-05' && s.get('from') === s.get('to');
+      }).toBe(true);
+    }
+    // Table view of the chart.
+    await page.getByTestId('pr-activity').getByRole('radio', { name: '表' }).click();
+    await expect(page.getByTestId('pr-activity').locator('table')).toBeVisible();
+    if (isMobile()) {
+      await page.getByTestId('filter-open').click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await shot(page, 'prs-sheet', theme);
+      await page.keyboard.press('Escape');
+    } else {
+      await page.getByRole('button', { name: '合并时间筛选' }).click();
+      await expect(page.getByRole('option', { name: '最近 7 天' })).toBeVisible();
+      await shot(page, 'prs-range', theme);
+      await page.getByRole('option', { name: '最近 7 天' }).click();
+      await expect.poll(() => search(page).get('to')).toBeNull();
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const theme of THEMES) {
+  test(`docs: tree, filter, records grouped (${theme})`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(`/docs?theme=${theme}`);
+    await settle(page);
+    await expect(page.getByTestId('doc-count')).toContainText('份历史记录');
+    const tree = page.getByTestId('doc-tree');
+    await expect(tree).toBeVisible();
+    await expect(tree.getByText('docs/', { exact: true })).toBeVisible();
+    await noSidewaysScroll(page);
+    await shot(page, 'docs', theme);
+    // Fold a directory (URL state).
+    await tree.getByRole('button', { name: '折叠 docs', exact: true }).click();
+    await expect.poll(() => search(page).get('fold')).toBe('docs');
+    // Text filter: matching files with their directories, opened.
+    await page.getByTestId('doc-search').fill('krepi-0.1');
+    await expect.poll(() => search(page).get('q')).toBe('krepi-0.1');
+    await expect(tree.getByText('krepi 0.1 阶段里程碑')).toBeVisible();
+    await tree.getByText('krepi 0.1 阶段里程碑').click();
+    await expect(page).toHaveURL(/\/e\/plans\/krepi-0\.1\.md/);
+    // Records tab, filtered by project and kind.
+    await page.goto(`/docs?theme=${theme}&tab=records&p=krepi&rk=close`);
+    await settle(page);
+    const recs = core().entities.filter(e => e.kind === 'record') as { project?: string; recordKind: string }[];
+    const n = recs.filter(r => r.project === 'krepi' && r.recordKind === 'close').length;
+    await expect(page.getByTestId('record-count')).toContainText(`显示 ${n} / ${recs.length}`);
+    await noSidewaysScroll(page);
+    await page.goto(`/docs?theme=${theme}&tab=records`);
+    await settle(page);
+    await noSidewaysScroll(page);
+    await shot(page, 'docs-records', theme);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const theme of THEMES) {
+  test(`quality: diagnostics, record confidence, unresolved refs (${theme})`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(`/quality?theme=${theme}`);
+    await settle(page);
+    const diags = core().diagnostics;
+    await expect(page.getByTestId('quality-summary')).toContainText(`诊断 ${diags.length}`);
+    await expect(page.getByTestId('diag-group').first()).toBeVisible();
+    const codes = new Set(diags.map(d => `${d.level}|${d.code}`)).size;
+    await expect(page.getByTestId('diag-group')).toHaveCount(codes);
+    await noSidewaysScroll(page);
+    await shot(page, 'quality', theme);
+    // Expand an info group: its messages carry source links.
+    const g = page.locator('[data-testid="diag-group"][data-code="record-finding-repeated"]');
+    await g.getByRole('button').first().click();
+    await expect(g.locator('li').first()).toBeVisible();
+    await expect(g.getByRole('link', { name: /在 GitHub 打开/ }).first()).toBeVisible();
+    // Records section through the tile; low-confidence tile sets the filter.
+    await page.getByTestId('tile-low').click();
+    await expect.poll(() => search(page).get('conf')).toBe('low');
+    const low = core().entities.filter(e => e.kind === 'record' && (e as { confidence: string }).confidence === 'low').length;
+    await expect(page.getByTestId('conf-count')).toContainText(`显示 ${low} /`);
+    await expect(page.getByTestId('conf-matrix')).toBeVisible();
+    await noSidewaysScroll(page);
+    await shot(page, 'quality-records', theme);
+    // Unresolved references.
+    await page.getByTestId('tile-refs').click();
+    await expect.poll(() => search(page).get('sec')).toBe('refs');
+    await expect(page.getByTestId('ns-summary')).toBeVisible();
+    await page.getByTestId('ns-summary').locator('tbody tr').first().click();
+    await expect.poll(() => search(page).get('ns')).not.toBeNull();
+    await noSidewaysScroll(page);
+    await shot(page, 'quality-refs', theme);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const theme of THEMES) {
+  test(`adrs: list, relation network, relation table (${theme})`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(`/adrs?theme=${theme}`);
+    await settle(page);
+    const adrs = core().entities.filter(e => e.kind === 'adr') as { id: string; status: string; projects: string[]; relations: unknown[] }[];
+    await expect(page.getByTestId('adr-count')).toContainText(`/ ${adrs.length}`);
+    await expect(page.getByTestId(isMobile() ? 'adr-cards' : 'adr-table')).toBeVisible();
+    await noSidewaysScroll(page);
+    await shot(page, 'adrs', theme);
+    // Project filter through the URL.
+    await page.goto(`/adrs?theme=${theme}&p=kalyx`);
+    await settle(page);
+    await expect(page.getByTestId('adr-count')).toContainText(`显示 ${adrs.filter(a => a.projects.includes('kalyx')).length} /`);
+
+    // Network: every non-alias ADR is a node; edges are drawn.
+    await page.goto(`/adrs?theme=${theme}&view=graph`);
+    await settle(page);
+    const net = page.getByTestId('adr-network');
+    await expect(net).toBeVisible();
+    const nodes = adrs.filter(a => a.status !== 'redirect').length;
+    await expect(net.locator('.react-flow__node-adr')).toHaveCount(nodes);
+    await expect.poll(() => net.locator('.adr-edge').count()).toBeGreaterThan(50);
+    await page.waitForTimeout(600);
+    await noSidewaysScroll(page);
+    await shot(page, 'adrs-graph', theme);
+    // Select an ADR: URL, detail panel (sheet on phones), its relations are labelled.
+    await net.locator('.react-flow__node[data-id="ADR-0036"]').click();
+    await expect.poll(() => search(page).get('sel')).toBe('ADR-0036');
+    const detail = page.getByTestId('adr-detail');
+    await expect(detail).toBeVisible();
+    await page.waitForTimeout(500);
+    await shot(page, 'adrs-graph-selected', theme);
+    // "Only its relations" from the detail.
+    await page.getByTestId('adr-focus').click();
+    await expect.poll(() => search(page).get('focus')).toBe('1');
+    await expect.poll(() => net.locator('.react-flow__node-adr').count()).toBeLessThan(nodes);
+    if (isMobile()) await page.keyboard.press('Escape');
+    // Layout switch and focus.
+    await page.goto(`/adrs?theme=${theme}&view=graph&lay=time&sel=ADR-0036&focus=1`);
+    await settle(page);
+    await expect(net.locator('.react-flow__node-band').first()).toBeAttached();
+    const focusN = await net.locator('.react-flow__node-adr').count();
+    expect(focusN).toBeLessThan(nodes);
+    expect(focusN).toBeGreaterThan(1);
+    if (isMobile()) await page.keyboard.press('Escape');
+    await page.goto(`/adrs?theme=${theme}&view=graph&lay=time`);
+    await settle(page);
+    await page.waitForTimeout(600);
+    await shot(page, 'adrs-time', theme);
+    await page.goto(`/adrs?theme=${theme}&view=graph&lay=layers`);
+    await settle(page);
+    await page.waitForTimeout(600);
+    await shot(page, 'adrs-layers', theme);
+    // Switching layout in place morphs the same nodes.
+    await page.getByRole('radio', { name: '环形' }).click();
+    await expect.poll(() => search(page).get('lay')).toBe('circle');
+    await expect(net.locator('.react-flow__node-adr')).toHaveCount(nodes);
+    await page.waitForTimeout(700);
+    await shot(page, 'adrs-circle', theme);
+    // Legend toggles a relation class.
+    await page.getByTestId('weight-legend').getByRole('button').nth(2).click();
+    await expect.poll(() => search(page).get('hw')).toBe('context');
+    // Keyboard: focus a node, Enter selects it, Escape clears.
+    if (!isMobile()) {
+      await page.goto(`/adrs?theme=${theme}&view=graph`);
+      await settle(page);
+      await net.locator('.react-flow__node[data-id="ADR-0030"]').focus();
+      await page.keyboard.press('Enter');
+      await expect.poll(() => search(page).get('sel')).toBe('ADR-0030');
+      await page.keyboard.press('Escape');
+      await expect.poll(() => search(page).get('sel')).toBeNull();
+      // Hover: tooltip and the node's relations isolated and labelled.
+      await net.locator('.react-flow__node[data-id="ADR-0024"]').hover();
+      await expect(net.getByRole('status')).toContainText('ADR-0024');
+      await shot(page, 'adrs-hover', theme);
+    }
+    // Double-click opens the ADR page.
+    if (!isMobile()) {
+      await page.goto(`/adrs?theme=${theme}&view=graph`);
+      await settle(page);
+      await net.locator('.react-flow__node[data-id="ADR-0024"]').dblclick();
+      await expect(page).toHaveURL(/\/e\/ADR-0024/);
+    }
+    // Relation table (table view of the network).
+    await page.goto(`/adrs?theme=${theme}&view=relations`);
+    await settle(page);
+    await expect(page.getByTestId('relations-count')).toContainText(`${adrs.reduce((s, a) => s + a.relations.length, 0)} 条关系`);
+    await noSidewaysScroll(page);
+    await shot(page, 'adrs-relations', theme);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('as-of day scopes the registers', async ({ page }) => {
+  const errors = watchErrors(page);
+  const asof = '2026-11-06';
+  const day = (t?: string) => (t ? new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) : '');
+  const ents = core().entities as unknown as { kind: string; mergedAt?: string; addedIn?: { t: string }; day?: string; status?: string }[];
+  await page.goto(`/prs?asof=${asof}`);
+  await settle(page);
+  const prs = ents.filter(e => e.kind === 'pr' && e.mergedAt && day(e.mergedAt) <= asof).length;
+  await expect(page.getByTestId('pr-count')).toContainText(`/ ${prs} 项`);
+  await expect(page.getByTestId('pr-count')).toContainText(`截至 ${asof}`);
+  await page.goto(`/decisions?asof=${asof}`);
+  await settle(page);
+  const ods = ents.filter(e => e.kind === 'owner-decision' && (!e.addedIn || day(e.addedIn.t) <= asof)).length;
+  await expect(page.getByTestId('od-count')).toContainText(`/ ${ods} 项`);
+  await page.goto(`/adrs?asof=${asof}`);
+  await settle(page);
+  const adrs = ents.filter(e => e.kind === 'adr' && e.day && e.day <= asof).length;
+  await expect(page.getByTestId('adr-count')).toContainText(`/ ${adrs} 份`);
+  await page.goto(`/findings?asof=${asof}`);
+  await settle(page);
+  await expect(page.getByTestId('finding-count')).toContainText(`截至 ${asof}`);
+  expect(errors).toEqual([]);
+});

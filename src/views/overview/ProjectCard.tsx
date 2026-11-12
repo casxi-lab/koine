@@ -14,7 +14,7 @@ import { ProjectStripe } from '@/components/ProjectBadge';
 import { Card } from '@/components/ui/card';
 import { entityHref } from '@/data';
 import { cn } from '@/lib/cn';
-import { EventLine } from './events';
+import { LastChange } from './events';
 import type { ProjectSummary } from './model';
 import { CountUp } from './motion';
 import { SlotList } from './SlotList';
@@ -97,7 +97,7 @@ export function ProjectCard({ summary: s, asOf }: { summary: ProjectSummary; asO
       </div>
 
       <div className="flex flex-col gap-1.5 pl-5 pr-4 pt-3">
-        {counts ? <ProgressBar counts={counts} /> : <p className="text-[12px] text-ink-3">当前版本还没有任务。</p>}
+        {counts ? <ProgressBar counts={counts} showLabel={false} /> : <p className="text-[12px] text-ink-3">当前版本还没有任务。</p>}
         <CountsLine counts={counts} />
       </div>
 
@@ -141,8 +141,8 @@ export function ProjectCard({ summary: s, asOf }: { summary: ProjectSummary; asO
         <div className="min-w-0">
           <SubHead icon={CalendarClock} label="最近变化" count={undefined} />
           {s.lastEvent ? (
-            <div className="mt-1.5 flex flex-col gap-1">
-              <EventLine event={s.lastEvent} className="text-[12px]" />
+            <div className="mt-1.5 flex min-w-0 flex-col gap-1">
+              <LastChange event={s.lastEvent} />
               <Link
                 to={`/timeline?p=7d&proj=${p.id}`}
                 className="w-fit text-[11px] text-ink-3 underline decoration-line-strong underline-offset-2 hover:text-ink-1"

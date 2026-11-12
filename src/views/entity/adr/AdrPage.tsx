@@ -22,7 +22,7 @@ import { Lifecycle, type LifeStep } from '../Lifecycle';
 import { MentionsSection } from '../Mentions';
 import type { MentionGroup } from '../citations';
 import type { NavSection } from '../nav';
-import { AsideCard, AsideRow, EntityShell, EntityHeader, JumpButton } from '../Shell';
+import { AsideBadges, AsideCard, AsideRow, EntityShell, EntityHeader, JumpButton } from '../Shell';
 import { ChipRow, Clamp, Fact, FactGrid, Muted, PageSection, Panel, RepoTag, SubHead, type FactItem } from '../ui';
 import { DecisionsSection, type CiteCounts } from './Decisions';
 import { RelationsSection } from './Relations';
@@ -42,12 +42,19 @@ export function AdrStatusBadge({ adr, size = 'md' }: { adr: Adr; size?: 'sm' | '
       size={size}
       variant={adr.status === 'accepted' ? 'outline' : 'dashed'}
       className={cn('text-ink-1', adr.status === 'accepted' && 'border-good/40')}
-      title={adr.statusHead ? `状态：${adr.statusHead}` : undefined}
+      title={`${ADR_STATUS_LABEL[adr.status]}${adr.statusHead ? `（状态写作“${adr.statusHead}”）` : ''}`}
     >
       <Icon aria-hidden style={{ color: adr.status === 'accepted' ? 'var(--st-good)' : 'var(--ink-3)' }} strokeWidth={2.5} />
-      {ADR_STATUS_LABEL[adr.status]}
+      {adrStatusText(adr)}
     </Badge>
   );
+}
+
+/** The status as casxi-build writes it ("已采纳", "采纳设计"); English or long heads fall back to the label. */
+export function adrStatusText(adr: Adr): string {
+  const head = adr.statusHead?.trim();
+  if (head && /[\u4e00-\u9fff]/.test(head) && head.length <= 6 && adr.status !== 'redirect') return head;
+  return adr.status === 'accepted' ? '已采纳' : ADR_STATUS_LABEL[adr.status];
 }
 
 export const adrNumber = (a: Adr) => `ADR-${String(a.number).padStart(4, '0')}`;
@@ -83,7 +90,9 @@ export function AdrPage({ adr }: { adr: Adr }) {
       header={<AdrHeader adr={adr} />}
       aside={
         <AsideCard>
-          <AdrStatusBadge adr={adr} size="sm" />
+          <AsideBadges>
+            <AdrStatusBadge adr={adr} size="sm" />
+          </AsideBadges>
           {adr.day && <AsideRow label="日期">{adr.day}</AsideRow>}
           <AsideRow label="决策">{adr.decisions.length}</AsideRow>
           <AsideRow label="关系">

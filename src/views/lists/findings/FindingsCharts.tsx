@@ -68,7 +68,7 @@ export function FindingsMatrix({
                       title={c.key === 'other' ? c.states.map(s => FINDING_STATE_LABEL[s]).join('、') : undefined}
                     >
                       <span className={cn('inline-flex items-center gap-1 whitespace-nowrap', c.emph && 'text-ink-1')}>
-                        {Icon && <Icon className="size-3" />}
+                        {Icon && <Icon className="size-3 max-md:hidden" />}
                         {c.label}
                       </span>
                     </th>
@@ -108,7 +108,7 @@ export function FindingsMatrix({
                             on && 'shadow-[inset_0_0_0_1px_var(--line-strong)]',
                           )}
                         >
-                          <span className="tabular w-7 shrink-0 text-right font-semibold text-ink-1">{n || <span className="font-normal text-ink-3">·</span>}</span>
+                          <span className="tabular w-7 shrink-0 text-right font-semibold text-ink-1 max-md:w-6">{n || <span className="font-normal text-ink-3">·</span>}</span>
                           <span className="relative h-1.5 min-w-0 flex-1">
                             {n > 0 && (
                               <span

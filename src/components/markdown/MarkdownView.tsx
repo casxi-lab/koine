@@ -8,9 +8,13 @@
 // - Entity references in text (and inline code that is exactly an ID) become EntityChips.
 // - Block elements carry data-line / data-line-end (source lines); `highlight` marks a line range
 //   and scrolls it into view.
-// - `inline` renders a table cell or short snippet without block wrappers.
+// - Tables size their columns to the content, scroll sideways in their own box, pin a narrow
+//   first column on wide screens and clamp very long cells (展开本行 / 全部展开); see table.tsx.
+// - `inline` renders a table cell or short snippet without block wrappers, in the surrounding type.
+// - Size, leading and ink utilities in `className` apply (see typeStyle).
 
 import 'katex/dist/katex.min.css';
+import './markdown.css';
 import { memo, useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import { Link, useLocation } from 'react-router';
@@ -23,6 +27,7 @@ import { cn } from '@/lib/cn';
 import { pathUrl } from '@/lib/github';
 import { EntityChip } from '../EntityChip';
 import { rehypeLines, remarkBr, remarkEntityRefs, remarkHeadingIds, remarkLinks, type LinkTarget } from './plugins';
+import { MdTable, MdTd, MdTr } from './table';
 
 export interface MarkdownViewProps {
   text: string;
@@ -137,13 +142,9 @@ const BLOCK_COMPONENTS: Components = {
       </a>
     );
   },
-  table({ node: _node, ...props }) {
-    return (
-      <div className="md-table-wrap scrollbar-thin" data-line={(props as Record<string, unknown>)['data-line'] as number | undefined}>
-        <table {...props} />
-      </div>
-    );
-  },
+  table: MdTable as Components['table'],
+  tr: MdTr as Components['tr'],
+  td: MdTd as Components['td'],
   input({ node: _node, ...props }) {
     return <input {...props} disabled />;
   },
@@ -221,19 +222,41 @@ export const MarkdownView = memo(function MarkdownView({
       {body}
     </Markdown>
   );
+  const style = useMemo(() => typeStyle(className, !!inline), [className, inline]);
   if (inline) {
     return (
-      <span ref={ref as unknown as React.Ref<HTMLSpanElement>} className={cn('md md-inline', className)}>
+      <span ref={ref as unknown as React.Ref<HTMLSpanElement>} className={cn('md md-inline', className)} style={style}>
         {md}
       </span>
     );
   }
   return (
-    <div ref={ref} className={cn('md', className)}>
+    <div ref={ref} className={cn('md', className)} style={style}>
       {md}
     </div>
   );
 });
+
+const LEADING: Record<string, number> = { 'leading-tight': 1.25, 'leading-snug': 1.375, 'leading-normal': 1.5, 'leading-relaxed': 1.625, 'leading-loose': 2 };
+const TEXT_SIZE: Record<string, string> = { 'text-xs': '12px', 'text-sm': '14px', 'text-base': '16px' };
+
+/**
+ * The `.md` rules (src/index.css) set size, leading and colour outside any cascade layer, so
+ * Tailwind utilities passed in `className` (text-[13px], leading-relaxed, text-ink-2) would lose to
+ * them. Those utilities become inline styles here. Inline Markdown (cells, snippets) inherits the
+ * surrounding type unless the class says otherwise.
+ */
+function typeStyle(className: string | undefined, inline: boolean): React.CSSProperties | undefined {
+  const out: React.CSSProperties = inline ? { fontSize: 'inherit', lineHeight: 'inherit', color: 'inherit' } : {};
+  for (const c of (className ?? '').split(/\s+/)) {
+    const px = /^text-\[(\d+(?:\.\d+)?px)\]$/.exec(c);
+    if (px) out.fontSize = px[1];
+    else if (TEXT_SIZE[c]) out.fontSize = TEXT_SIZE[c];
+    else if (LEADING[c]) out.lineHeight = LEADING[c];
+    else if (/^text-ink-[123]$/.test(c)) out.color = `var(--ink-${c.slice(-1)})`;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 
 /** Scroll the nearest scrollable ancestor (or the window) so `el` sits in the upper third. */
 function scrollIntoNearest(el: HTMLElement) {
