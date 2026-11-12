@@ -1361,7 +1361,7 @@ ADR-0039 之后，kyto 0.1 的 kyto/0.1/E00/T00 是横握产品屏，kyto/0.1/E0
   - krepi/0.1/F03/T09、krepi/0.1/F03/T08（`:280`、`:279`，已结案，TS-05）：任务行不改。
   - 计划中其余写到挂起的中断、中断或 IRQ 的各处都没有引用旧的规则。
 - 核对后不改的已合入文字（都在 krepi@`b336dc3`）：
-  - address-space 契约：AS:124、:131 的 Called by（`join`、`ttbr0` 由组合者与启动接线调用；`__el0_return` 由 `el0_dispatch` 与启动接线以组合者的返回计划调用）；AS:527 的 `Irq` 一行与 AS:534–536、:993–1001（Determinism）：同步异常在先，中断只在执行模型取它们的地方取；AS:640–643 root 启动的第 8 步，按改写后的 AS:474–476 读（见上）；AS:1023 当前线程一行。
+  - address-space 契约：AS:124、:131 的 Called by（`join`、`ttbr0` 由组合者与启动接线调用；`__el0_return` 由 `el0_dispatch` 与启动接线以组合者的返回计划调用）；AS:527 的 `Irq` 一行与 AS:535–537、:993–1002（Determinism）：同步异常在先，中断只在执行模型取它们的地方取；AS:640–643 root 启动的第 8 步，按改写后的 AS:474–476 读（见上）；AS:1023 当前线程一行。
   - address-space 需求 ASP-R12（`requirements.md` :329–334，“the kernel handles the pending interrupt before any return to EL0”：内核含核心与架构 crate，按字面成立），ASP-R06、ASP-R07。
   - context 契约 :69（`validate` 由 address-space 契约所称的组合者调用）、:315–318 与 :324 的状态行；context 需求。
   - boot 契约 :232–238（`irq::handle`）与 :513 的 GIC 状态行：对测试镜像成立；返回时确认中断是 KD-110 中已交 krepi/0.1/F03/T05 的一项。
