@@ -5,7 +5,7 @@ date_end: 2026-11-12
 tasks: [kyto/0.1/E00/T00, kyto/0.1/E00/T01, kyto/0.1/E00/T02, kyto/0.1/E00/T03, kyto/0.1/E00/T04, kyto/0.1/M00/T00, kyto/0.1/M00/T01, kyto/0.1/M00/T02, kyto/0.1/H00/T00, kyto/0.1/H00/T03, kyto/0.1/H01/T00]
 prs: ["kyto#4"]
 merges: [kyto@e372a4f]
-artifacts: [docs/proposals/kyto-prototype-budget.md]
+artifacts: [docs/proposals/kyto-prototype-budget.md, "kyto@e372a4f:docs/scope.md", "kyto@e372a4f:CONTRIBUTING.md", "kyto@e372a4f:README.md"]
 adrs: [ADR-0041]
 findings: [MD-07, MD-08, MD-09, MD-10]
 ---

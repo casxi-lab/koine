@@ -1,6 +1,7 @@
 ---
 kind: maintenance
 date: 2026-11-08
+artifacts: ["kyma@43d1d4b:README.md", "kyma@43d1d4b:AGENTS.md", "kyma@43d1d4b:CONTRIBUTING.md", "kyma@43d1d4b:docs/scope.md", "kyma@43d1d4b:AUTHORS", "kyma@43d1d4b:LICENSE-MIT", "kyma@43d1d4b:LICENSE-CERN-OHL-P-2.0", "kyma@43d1d4b:.gitignore", "kyma@43d1d4b:.cargo/config.toml", "kyma@43d1d4b:rust-toolchain.toml", "kyma@43d1d4b:.github/workflows/check.yml", "kyma@43d1d4b:.githooks/commit-msg", "kyma@43d1d4b:xtask/", "kyto@c2a2c7d:README.md", "kyto@c2a2c7d:AGENTS.md", "kyto@c2a2c7d:CONTRIBUTING.md", "kyto@c2a2c7d:docs/scope.md", "kyto@c2a2c7d:AUTHORS", "kyto@c2a2c7d:LICENSE-MIT", "kyto@c2a2c7d:LICENSE-CERN-OHL-P-2.0", "kyto@c2a2c7d:.gitignore", "kyto@c2a2c7d:.cargo/config.toml", "kyto@c2a2c7d:rust-toolchain.toml", "kyto@c2a2c7d:.github/workflows/check.yml", "kyto@c2a2c7d:.githooks/commit-msg", "kyto@c2a2c7d:xtask/"]
 ---
 
 # 2026-11-08：kyma、kyto 建仓

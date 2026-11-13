@@ -4,6 +4,7 @@ date: 2026-11-11
 tasks: [kyto/0.1/E00, kyto/0.1/E00/T00, kyto/0.1/E00/T01, kyto/0.1/E00/T02, kyto/0.1/E00/T03, kyto/0.1/E00/T04, kyto/0.1/M00, kyto/0.1/M00/T01, kyto/0.1/M00/T02]
 prs: ["kyto#3"]
 merges: [kyto@69c5268]
+artifacts: ["kyto@69c5268:README.md", "kyto@69c5268:CONTRIBUTING.md", "kyto@69c5268:AGENTS.md", "kyto@69c5268:docs/scope.md"]
 adrs: [ADR-0039]
 findings: [MD-05, MD-06]
 ---
