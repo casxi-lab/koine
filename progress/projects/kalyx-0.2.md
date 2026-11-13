@@ -1,6 +1,6 @@
 # kalyx 0.2 阶段：当前状态
 
-- 更新时间：2026-11-12（America/Los_Angeles）。
+- 更新时间：2026-11-13（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kalyx-0.2.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；0.1 的状态见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。kalyx 至多开 2 条线，krepi 至少保留 1 条（见推进队列）。
 
@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.2/F00 | IN PROGRESS | NOT RUN | 基座：全量向量、两项决策与输出规则；4 个任务；T00、T01、T02 COMPLETE，T03 已开工 |
+| kalyx/0.2/F00 | COMPLETE | PASS | 基座：全量向量、两项决策与输出规则；4 个任务；T00–T03 COMPLETE |
 | kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00、T01、T02 COMPLETE |
 | kalyx/0.2/F02 | PLANNED | NOT RUN | 函数表达式；6 个任务 |
 | kalyx/0.2/F03 | IN PROGRESS | NOT RUN | 系数域：整数、素域与多项式环；7 个任务；T00、T01、T02 COMPLETE |
@@ -31,7 +31,7 @@
 | kalyx/0.2/F00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #22、#25、#28（main `2e3b859`），CI 42977286607；PR 用 3/4；切片已启用 2、待启用 13；[开工](../history/kalyx/2026-11-08-f00-t00-start.md)、[结案](../history/kalyx/2026-11-10-f00-t00-close.md) |
 | kalyx/0.2/F00/T01 | COMPLETE | PASS | D1–D5 勾选；[ADR-0038](../../docs/decisions/0038-kalyx-grammar-requests-and-output-lines.md)（krepi 会签成立）、kalyx #30（main `0cd7971`）；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t01-start.md)、[批 1](../history/kalyx/2026-11-11-f00-t01-batch1.md)、[结案](../history/kalyx/2026-11-11-f00-t01-close.md) |
 | kalyx/0.2/F00/T02 | COMPLETE | PASS | D1–D5 勾选；[ADR-0037](../../docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md)、kalyx #27（main `0e54a1b`）；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t02-start.md)、[结案](../history/kalyx/2026-11-10-f00-t02-close.md) |
-| kalyx/0.2/F00/T03 | IN PROGRESS | NOT RUN | D1–D6 均未勾选；批 1 已合并（kalyx #39，main `aac1f78`，D4 计 16/23），批 2 → 其余与契约修订（负责人批准后合并）；PR 用 1/3；[开工](../history/kalyx/2026-11-13-f00-t03-start.md)、[批 1](../history/kalyx/2026-11-13-f00-t03-batch1.md) |
+| kalyx/0.2/F00/T03 | COMPLETE | PASS | D1–D6 勾选；kalyx #39、#40（main `40eeafa`），CI 43515774602；PR 用 2/3；登记 CD-17；[开工](../history/kalyx/2026-11-13-f00-t03-start.md)、[批 1](../history/kalyx/2026-11-13-f00-t03-batch1.md)、[结案](../history/kalyx/2026-11-13-f00-t03-close.md) |
 | kalyx/0.2/F01/T00 | COMPLETE | PASS | D1–D4 勾选；kalyx #29（main `fcda051`），CI 42993859154；PR 用 1/1；[开工](../history/kalyx/2026-11-10-f01-t00-start.md)、[结案](../history/kalyx/2026-11-11-f01-t00-close.md) |
 | kalyx/0.2/F01/T01 | COMPLETE | PASS | D1–D6 勾选；kalyx #35（main `40e8716`），CI 43355763926；PR 用 1/3；[开工](../history/kalyx/2026-11-12-f01-t01-start.md)、[结案](../history/kalyx/2026-11-12-f01-t01-close.md) |
 | kalyx/0.2/F01/T02 | COMPLETE | PASS | D1–D4 勾选；kalyx #36（main `414dfaf`），CI 43362745103；PR 用 1/1；CD-15 扩为 28 项、CD-16；[开工](../history/kalyx/2026-11-12-f01-t02-start.md)、[结案](../history/kalyx/2026-11-12-f01-t02-close.md) |
@@ -81,13 +81,12 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 ## 下一步
 
-按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务），三者也都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`（同一例外，两条线），两者都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F01/T01` 与 `kalyx/0.2/F01/T02`（同一例外，两条线），两者都已 COMPLETE；2026-11-12 负责人指示推进 `kalyx/0.2/F03/T02`（活动位第 1 位），已 COMPLETE；2026-11-13 负责人指示推进 `kalyx/0.2/F00/T03`（活动位第 1 位）；其余各项开工前先写开工记录。
+按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务），三者也都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`（同一例外，两条线），两者都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F01/T01` 与 `kalyx/0.2/F01/T02`（同一例外，两条线），两者都已 COMPLETE；2026-11-12 负责人指示推进 `kalyx/0.2/F03/T02`（活动位第 1 位），已 COMPLETE；2026-11-13 负责人指示推进 `kalyx/0.2/F00/T03`（活动位第 1 位），已 COMPLETE；其余各项开工前先写开工记录。
 
-1. `kalyx/0.2/F00/T03`（活动，已开工）：批 1（帧结构、根名与枚举清单）已合并；批 2 → 请求、结果与输出行、序列化计费与契约修订（负责人批准后合并）；预算 M，≤3 PR，评审按级 2，用 1 个。
-2. `kalyx/0.2/V02/T00`（活动，未开工）：系数域接口与域的 A2 规格；预算 M，≤3 PR，完整门 ≤2 次，用 0 个。
-3. `kalyx/0.2/V01/T00`（活动，未开工）：项核心规范形的 A2 规格（含常量与调用）；预算 M，≤3 PR，完整门 ≤2 次，用 0 个。
-4. `kalyx/0.2/F03/T03`（第 15 位，可执行，不在活动位）：消元骨架（搬运）；预算 S，1 PR，用 0 个。
-5. `kalyx/0.2/F05/T01`（第 26 位，可执行，不在活动位）：共享结果类型（二）：`Completeness`；预算 S，1 PR，用 0 个。
+1. `kalyx/0.2/V02/T00`（活动，未开工）：系数域接口与域的 A2 规格；预算 M，≤3 PR，完整门 ≤2 次，用 0 个。
+2. `kalyx/0.2/V01/T00`（活动，未开工）：项核心规范形的 A2 规格（含常量与调用）；预算 M，≤3 PR，完整门 ≤2 次，用 0 个。
+3. `kalyx/0.2/F03/T03`（活动，未开工）：消元骨架（搬运）；预算 S，1 PR，用 0 个。
+4. `kalyx/0.2/F05/T01`（第 26 位，可执行，不在活动位）：共享结果类型（二）：`Completeness`；预算 S，1 PR，用 0 个。
 
 ## 待负责人决定
 
@@ -116,7 +115,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | CD-13 | 2026-11-11 | OPEN | `kalyx/0.2/F03/T01` | 冻结树性质测试工具（`src/algebra/field_properties.rs` 及子模块）中有 4 组检查在 0.2 没有接收判据：素数特征的 $p \cdot 1 = 0$、 $-1 = p - 1$、 $a^p = a$、 $(f+g)^p = f^p + g^p$、 $(x^p)' = 0$、 $(x^{p+1})' = x^p$（`kalyx/0.2/F03/T02` D3 只写 $(a+b)^p$）；remainder、monic、扩展 GCD 与求值的计费；求值与逐系数模型一致；首一化、GCD 约定、GCD 的对称与整除、 $\gcd(ac, bc)$ 与只求余式（`kalyx/0.2/F03/T05` D1 的性质清单没有这些项）。见 [搬运清单](../data/kalyx-0.2/f03-t01-porting.tsv) 中标“发现”的 4 项。`kalyx/0.2/F03/T01` 开工时的发现。 | 素数特征一组由 `kalyx/0.2/F03/T02` 开工记录处置（负责人 2026-11-12 认可）： $p \cdot 1 = 0$、 $-1 = p - 1$ 纳入其 D3（[检查清单](../data/kalyx-0.2/f03-t02-checks.tsv) K2）， $a^p = a$、 $(f+g)^p = f^p + g^p$、 $(x^p)' = 0$、 $(x^{p+1})' = x^p$ 拒绝，去向目标全集 0.4 的 X1-EXT（[搬运清单](../data/kalyx-0.2/f03-t02-porting.tsv) P16–P19）；其余 3 组由 `kalyx/0.2/F03/T05` 开工时纳入或拒绝 |
 | CD-15 | 2026-11-12 | OPEN | `kalyx/0.2/F01/T02` | 按 `kalyx/0.2/F01/T02` D3 新写的接口约定第 17 条“无隐含约定”（负责人 2026-11-12 认可照字面读：只写在入口文档中的定义不算显式选择），kalyx 已有的公开入口中有 34 项不合规：多义的量只写在文档中、结果不回显，如 `Integer::divide_with_remainder` 的欧几里得余数、`extended_gcd` 的 Bézout 系数、模运算取最小非负代表元、各处的 $0^0 = 1$、`Integer::bits`、`gcd`/`lcm` 的符号、限额位数的计量、`Span` 与时钟读数的单位、项的全序与 `equals`、语法的优先级，以及本任务新增的 `Evidence::and`、`Truth::and`；逐项见 [CD-15 清单](../data/kalyx-0.2/f01-t02-cd15.tsv) @ 本 PR 的提交，共 34 项（E29、E30 是 `kalyx/0.2/F03/T02` 开工时加入的素域入口；E31–E34 是 `kalyx/0.2/F00/T03` 开工时加入的命令入口与输出行的量，E14、E28 保留）。负责人 2026-11-12 决定“严格到底，全部登记”：kalyx 第 17 条按组件列出这些入口，八个契约在各自规则处写明不遵循，不改代码。`kalyx/0.2/F01/T02` 开工与执行中的发现。 | 各入口首次有用户面或被改写的任务开工时纳入：以显式参数选择或在结果中回显所用的定义（如目标全集 0.4 的 F5 整数命令对 E01–E11），或在开工记录中说明保留；0.2 内以后交付的同型入口（如 `kalyx/0.2/F03/T05` 的 GCD 首一、`kalyx/0.2/F04/T00` 的 `gcd`、`gcdex`）在各自开工时回显，或在清单中加行 |
 | CD-16 | 2026-11-12 | OPEN | `kalyx/0.2/F01/T02` 批 1 | kalyx context 契约 CTX-R07 的首句（“An integer of $b$ bits is admitted when $b$ is at most `max_integer_bits`”，@ `414dfaf`）与实现不符：各入口比较的是由操作数算出的结果位数上界，不是所建整数的实际位数，实际位数在限额内而上界超出时请求被拒；同一契约的 Current deviations 仍为 None。`kalyx/0.2/F01/T02` 的普查（CD-15 清单 E12）与结案核对中的发现，本任务不改规则。 | `kalyx/0.2/F03/T05`（改 context 契约的 `mark`/`restore`）开工时纳入：把 CTX-R07 首句改为“入口的结果位数上界不超过 `max_integer_bits` 时通过”，或在 Current deviations 登记 |
-| CD-17 | 2026-11-13 | OPEN | `kalyx/0.2/F00/T03` | 会签稿第 7 项第 5 条要写进命令入口契约的证据中，有 12 项要等所属操作或条件文法交付，`kalyx/0.2/F00/T03` 交付不了：最深的链恰为 $d$ 个嵌套帧；嵌套类别 N1–N4 各 1 个经请求的例子；随机请求测试的生成器加 `rel-and`、`rel-or`、`rel-not`、`alg-at`、`field-value`、`contains`；1,000 层条件（[测试表](../data/kalyx-0.2/f00-t03-tests.tsv) T37–T48）。该任务把它们列入命令入口契约的 Current deviations。`kalyx/0.2/F00/T03` 开工时的发现。 | 各项由测试表 `delivery` 所写的任务补上，并删去契约中的对应偏差：`kalyx/0.2/F06/T01`（T37、T39、T45）、`kalyx/0.2/F06/T03`（T40、T46）、`kalyx/0.2/F07/T00`（T38、T41–T44、T47）、`kalyx/0.2/F02/T00`（T48）；`v0.3.0` 打出之前清空，打出时仍未清空的在通知中告知 krepi 会话（会签稿第 7 项第 5 条） |
+| CD-17 | 2026-11-13 | OPEN | `kalyx/0.2/F00/T03` | 会签稿第 7 项第 5 条要写进命令入口契约的证据中，有 12 项要等所属操作或条件文法交付，`kalyx/0.2/F00/T03` 交付不了：最深的链恰为 $d$ 个嵌套帧；嵌套类别 N1–N4 各 1 个经请求的例子；随机请求测试的生成器加 `rel-and`、`rel-or`、`rel-not`、`alg-at`、`field-value`、`contains`；1,000 层条件（[测试表](../data/kalyx-0.2/f00-t03-tests.tsv) T37–T48）。该任务已把它们列入命令入口契约的 Current deviations（`kalyx@40eeafa:docs/components/command/contract.md:1571–1605`，共 12 项）。`kalyx/0.2/F00/T03` 开工时的发现。 | 各项由测试表 `delivery` 所写的任务补上，并删去契约中的对应偏差：`kalyx/0.2/F06/T01`（T37、T39、T45）、`kalyx/0.2/F06/T03`（T40、T46）、`kalyx/0.2/F07/T00`（T38、T41–T44、T47）、`kalyx/0.2/F02/T00`（T48）；`v0.3.0` 打出之前清空，打出时仍未清空的在通知中告知 krepi 会话（会签稿第 7 项第 5 条） |
 
 ### 已处置
 
