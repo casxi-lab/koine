@@ -8,7 +8,7 @@ date: 2026-11-12
 - 日期/时区：2026-11-12（America/Los_Angeles）。
 - 依据：[ADR-0042](../../../docs/decisions/0042-document-metadata.md) 决策 13、14 的 ADR 一项：ADR-0001–ADR-0041，41 份，不含 0008 的历史入口，1 个 PR；不对应任何任务行，不计入任何预算。
 - 执行：代理在负责人本机的 worktree `worktrees/casxi-build/adr-metadata-backfill`（分支 `docs/adr-metadata-backfill`，基点 main@`1c11e76`）中执行。值由 casxi-atlas 的抽取器生成（本地 main@`17042c1`，只读，不改），代理再逐条对照 ADR 正文审阅；抽取器不能确定、审阅后仍有疑问的值列在下文“待负责人确认”，由负责人在 PR 中审阅。
-- 工作状态：COMPLETE：本分支的改动与检查已完成。PR 须负责人批准后合并，不由会话自行合并；合并之前变基到当时的 main 并重跑检查，因为其他会话也改 ADR 页首的“后续变更”。
+- 工作状态：COMPLETE：本分支的改动与检查已完成。负责人 2026-11-12 批准合并 PR #351，待确认的 10 项都取推荐读法（所选“按推荐批准合并 (Recommended)”）；合并前已对照当时的 main@`1c11e76` 重跑检查。
 
 ## 改动
 
