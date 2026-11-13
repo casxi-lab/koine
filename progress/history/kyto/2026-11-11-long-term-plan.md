@@ -112,7 +112,13 @@ ADR-0039 的依据（A29 横握领先、A01 与两线并行、A08、A23、A45 �
 
 ## 未做
 
-- 没有改动任何实现仓库。kyto 公开文档（`docs/scope.md` 的五行与 `CONTRIBUTING.md:126`）的跟进在本 ADR 合入后单独一个 kyto PR，由负责人指示执行。
+- 没有改动任何实现仓库。kyto 公开文档（`docs/scope.md` 的五行与 `CONTRIBUTING.md:126`）的跟进在本 ADR 合入后单独一个 kyto PR，由负责人指示执行（已办，见“合入之后”）。
 - 没有建 `plans/kyto-0.2.md` 与 0.2 的状态页（0.2 在 0.1 阶段门之后实例化）；没有改检查脚本与 Linear。
 - kosmo 交付计划的 kyto 一段与 kosmo 目标全集“未覆盖与归属待定”中音频的一项已按 kosmo 会话同意的文字改（2026-11-12）；kosmo 0.1 状态页（UD-34）与 kosmo 会话列出的自查项不在本 PR，由 kosmo 自己的计划变更处理。
 - PR 描述（“负责人批准本 PR 即接受”的清单）、内部评审、第二次送 krepi 与送 kosmo，在整合之后进行；合并前按 ADR-0041 页首的编号一条再查一次。
+
+## 合入之后
+
+- 2026-11-12，负责人批准后 PR #339 合入 casxi-build main@`833f55d`；krepi 会话随后在 #343 登记 KD-178（krepi 自身的两处缺口），并把旧编号对照中 kyto 一节的末句改为指向它；kosmo 会话在其下一份记录中把 UD-34 记为已处置。
+- 2026-11-12，负责人指示“继续 kyto 公开文档跟进 PR”：kyto PR #4（分支 `docs/long-term-decisions`）改写 `docs/scope.md` 的调试与扩展连接、测量、采集与扩展硬件、连接方式硬件四行与 Open questions 的计算模块变体、测量数据与二进制文件两条，以及 `CONTRIBUTING.md` 中原始测量文件的一句（ADR-0041 决策 21–24、29–32、37）；README 中调试与扩展连接的概述同步改写，以免与收窄后的说法矛盾（不在 ADR-0041 列出的范围内，一致性改动）。英文，不写编号、代码、版本落点与过程，不提私有仓库；推送前对提交的树与提交说明做私有名称检索，0 命中。级 0 评审 1 轮、1 个视角：无阻断，7 项应改与 9 项小处已采纳（出处写 CM5 数据手册 release 3 的 §2.8、§4.1）。PR 上托管 runner 的 `cargo xtask check` 通过（运行 43353987256）；本地以 noreply 身份 `--no-ff` 合并，kyto main@`e372a4f`，main 上的 `cargo xtask check` 通过（运行 43354350493）。
+- 2026-11-12，负责人同意清理本线已合并、闲置的三个 casxi-build worktree（`kyto-hil-receipt-plan-change`、`kyto-h01-first-segment`、`kyto-long-term-plan`）：HEAD 都在 origin/main、工作区干净、无进程、不占重任务锁，没有产物要存证；本地分支一并删除，远端分支保留。
