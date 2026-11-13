@@ -1,18 +1,18 @@
 # kosmo 0.1 阶段：当前状态
 
-- 更新时间：2026-11-12（America/Los_Angeles）。
+- 更新时间：2026-11-13（America/Los_Angeles）。
 - 范围、依赖、完成判据、版本检查点与 [推进队列](../../plans/kosmo-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kosmo-0.1.md)；项目总则、护栏子集与评审分级见 [kosmo 交付计划](../../plans/kosmo.md)；0.2–1.0 的版本与子功能见 [目标全集](../../plans/kosmo-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写队列位次、判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
 
 负责人于 2026-11-08 决定在现有公开仓库 `casxi-lab/kosmo` 中为 kosmo 立项（[ADR-0030](../../docs/decisions/0030-kosmo-project.md)，过程见 [立项记录](../history/kosmo/2026-11-08-founding.md)）。2026-11-09 负责人回答长期规划的研究与设计问题之后，kosmo 的定位、版本结构与 0.1 的重新实例化由 [ADR-0033](../../docs/decisions/0033-kosmo-long-term-plan.md) 记录（过程见 [长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md)）：kosmo 是 krepi 的桌面环境与桌面应用 GUI 开发框架，承接显示协议与显示服务器、GUI 框架与 SDK、桌面环境与系统界面；版本为 0.1–0.8 与 1.0。显示栈提案（[立场清单](../../docs/proposals/kosmo-display-stack.md)）已以只记录负责人决定的计划变更在 ADR-0033 之前合入（[记录](../history/kosmo/2026-11-09-display-stack-proposal.md)）。同日 `kosmo/0.1/F00/T03` 中停止键的措辞按 ADR-0033 决策 20 改写（[记录](../history/kosmo/2026-11-09-f00-t03-wording.md)）。2026-11-11 给 kyto 两族选型的评审意见改交两族的任务（[记录](../history/kosmo/2026-11-11-kyto-two-families.md)）。2026-11-12 kosmo 会话评审 kyto 的长期版本 ADR（ADR-0041，casxi-build PR #339，负责人批准后合入 `833f55d`）；按负责人的回答，翻盖的产品部分与合盖部分写进目标全集的编程与证明版（可移 0.8），0.1 不受影响（[记录](../history/kosmo/2026-11-12-kyto-adr0041-review.md)）。
 
-0.1 仍只在主机上。检查点 `v0.1.0-dev.1` 交付框架上的一行计算器与只用 `std` 的行模式终端（一行输入、精确显示、带版本的主机作业层、Scratchpad、R04 例 1 的主机部分），会签 IF-03 约定，以固定提交登记 IF-12 v1；`v0.1.0`（阶段门）交付显示协议 v0（暂定）、可信核心纯核心、无头与嵌套的显示服务器骨架、客户端库与桌面环境策略核心，并以固定提交登记协议 v0、设备端口的 kosmo 一侧假设与对 krepi 的需求 v1。规模：10 个里程碑、36 个任务（S 9、M 27），实例化预算 77 个 PR，止损线 115，链深 10；立项的 12 个编号全部沿用（保留 1、改写 11），新增 24 个，取消 0 个。kosmo 的 `main` 仍为 `deecfee`，还没有程序代码；依赖的 kalyx 为 crates.io 上的 `kalyx 0.1.0`（标签 `v0.1.0` → `f9ca441`）。`kosmo/0.1/F04/T02` 于 2026-11-11 开工并关闭（[关闭记录](../history/kosmo/2026-11-11-f04-t02-close.md)）；`kosmo/0.1/F00/T01` 于 2026-11-12 开工（[开工记录](../history/kosmo/2026-11-12-f00-t01-start.md)）；其余任务都未开工。
+0.1 仍只在主机上。检查点 `v0.1.0-dev.1` 交付框架上的一行计算器与只用 `std` 的行模式终端（一行输入、精确显示、带版本的主机作业层、Scratchpad、R04 例 1 的主机部分），会签 IF-03 约定，以固定提交登记 IF-12 v1；`v0.1.0`（阶段门）交付显示协议 v0（暂定）、可信核心纯核心、无头与嵌套的显示服务器骨架、客户端库与桌面环境策略核心，并以固定提交登记协议 v0、设备端口的 kosmo 一侧假设与对 krepi 的需求 v1。规模：10 个里程碑、36 个任务（S 9、M 27），实例化预算 77 个 PR，止损线 115，链深 10；立项的 12 个编号全部沿用（保留 1、改写 11），新增 24 个，取消 0 个。kosmo 的 `main` 为 `97503c0`（加了 `docs/architecture.md`），还没有程序代码；依赖的 kalyx 为 crates.io 上的 `kalyx 0.1.0`（标签 `v0.1.0` → `f9ca441`）。`kosmo/0.1/F04/T02` 于 2026-11-11 开工并关闭（[关闭记录](../history/kosmo/2026-11-11-f04-t02-close.md)）；`kosmo/0.1/F00/T01` 于 2026-11-12 开工、2026-11-13 关闭（[关闭记录](../history/kosmo/2026-11-13-f00-t01-close.md)）；其余任务都未开工。
 
 ## 里程碑
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.1/F00 | IN PROGRESS | NOT RUN | 基座与设计决策：仓库规则、布局与供应链检查；编辑结构、版本、作业层与事件记录；框架；显示栈（v0 暂定）；5 个任务（T03 属 `v0.1.0`，其余属 dev.1） |
+| kosmo/0.1/F00 | IN PROGRESS | NOT RUN | 基座与设计决策：仓库规则、布局与供应链检查；编辑结构、版本、作业层与事件记录；框架；显示栈（v0 暂定）；5 个任务（T03 属 `v0.1.0`，其余属 dev.1）；T01 COMPLETE |
 | kosmo/0.1/F01 | PLANNED | NOT RUN | 一行输入与公式转换；2 个任务 |
 | kosmo/0.1/F02 | PLANNED | NOT RUN | 精确显示与主机作业层；2 个任务 |
 | kosmo/0.1/F03 | PLANNED | NOT RUN | Scratchpad、R04 例 1 的主机部分与行模式终端；3 个任务 |
@@ -28,7 +28,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kosmo/0.1/F00/T00 | PLANNED | NOT RUN | 队列第 3 位；dev.1；建议归本任务的发现：UD-02、UD-08–UD-11 |
-| kosmo/0.1/F00/T01 | IN PROGRESS | NOT RUN | 队列第 2 位；dev.1；批 1 D1–D5（ADR-0043）；批 2 Q7 改选 J1-a（ADR-0044）；批 3 D6 待做；纳入 UD-38；[开工](../history/kosmo/2026-11-12-f00-t01-start.md)、[批 1](../history/kosmo/2026-11-12-f00-t01-batch1.md)、[批 2](../history/kosmo/2026-11-12-f00-t01-decision.md) |
+| kosmo/0.1/F00/T01 | COMPLETE | PASS | D1–D6 勾选；ADR-0043（#350）、ADR-0044（#358）；kosmo #7 → main `97503c0`；PR 用 2/2；[开工](../history/kosmo/2026-11-12-f00-t01-start.md)、[批 1](../history/kosmo/2026-11-12-f00-t01-batch1.md)、[批 2](../history/kosmo/2026-11-12-f00-t01-decision.md)、[结案](../history/kosmo/2026-11-13-f00-t01-close.md) |
 | kosmo/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 4 位；dev.1；建议归本任务的发现：UD-38 |
 | kosmo/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位；`v0.1.0`；建议归本任务的发现：UD-33、UD-37 |
 | kosmo/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 5 位；dev.1；含 krepi [发现登记](krepi-0.1.md#发现登记) KD-27 的 kosmo 一半（D5）；建议归本任务的发现：UD-12 |
@@ -77,9 +77,9 @@
 
 按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。P0（本次计划变更）不是任务，不占活动位。各项开工前先写开工记录。
 
-1. `kosmo/0.1/F00/T01`（活动，IN PROGRESS）：批 1 D1–D5 已勾选（ADR-0043）；批 2 Q7 改选 J1-a（ADR-0044，负责人 2026-11-12 批准）；批 3 → D6（kosmo `docs/architecture.md`）；预算 M，≤2 PR，用 1。
-2. `kosmo/0.1/F00/T00`（活动，未开工）：首批建议 D2–D4；预算 M，≤3 PR，用 0。
-3. `kosmo/0.1/F00/T02`（活动，未开工）：首批建议 D1、D2、D4、D5（ADR 草案），D3 的命令与接线开工时先交负责人确认；预算 M，≤2 PR，用 0。
+1. `kosmo/0.1/F00/T00`（活动，未开工）：首批建议 D2–D4；预算 M，≤3 PR，用 0。
+2. `kosmo/0.1/F00/T02`（活动，未开工）：首批建议 D1、D2、D4、D5（ADR 草案），D3 的命令与接线开工时先交负责人确认；预算 M，≤2 PR，用 0。
+3. `kosmo/0.1/F04/T00`（活动，未开工）：首批建议 D1–D3（约定页草案，附显示需求清单与两项询问），D4 发 kalyx 会签后由负责人批准；预算 M，≤2 PR，用 0。
 4. `kosmo/0.1/F00/T03`（第 8 位，可执行，不在活动位）：首批建议 D1–D5（附候选表的 ADR 草案），D6 在负责人批准之后；预算 M，≤2 PR，用 0。
 
 活动位与另持有任务的走法见推进队列的“走法”一条。
@@ -138,7 +138,7 @@
 | UD-35 | 2026-11-11 | 已合入的 [显示栈提案](../../docs/proposals/kosmo-display-stack.md) 仍写 kyma 与 kyma 的键盘选型任务编号（`:73`、`:77`、`:80`、`:103`、`:153`、`:157`）；PR #304 只改了 kosmo 的计划页，ADR-0039 又把选型分给两族 | 已处置：提案修订中 6 处都改为 kyto 两族的任务编号（横握 `kyto/0.1/E00/T00`、`kyto/0.1/E00/T01`，翻盖 `kyto/0.1/E00/T03`、`kyto/0.1/E00/T04`），kyma 只在说明更名的两句中出现（`kosmo/0.1/F04/T02` 批 1，[记录](../history/kosmo/2026-11-11-f04-t02-batch1.md)） |
 | UD-36 | 2026-11-11 | casxi-build 根 `README.md:31` 与 `CONTRIBUTING.md:14`–`:15` 对 `docs/proposals/` 的说明只写 System、krepi 与 CAS 的提案，没有 kosmo 的显示栈提案；P1 的记录把这处留给 ADR-0033 同一提交（[记录](../history/kosmo/2026-11-09-display-stack-proposal.md)），ADR-0033 没有改 | 下一次改动 casxi-build 根 `README.md` 或 `CONTRIBUTING.md` 的维护变更 |
 | UD-37 | 2026-11-11 | ADR-0033 决策 12 的触发条件写法不一：`docs/decisions/0033-kosmo-long-term-plan.md:218`「负责人的复核与该 ADR 同等触发决策 12」，而决策 12 本身（`:113`）、复核条件（`:429`）与 0.1 计划（`plans/kosmo-0.1.md:116`）写负责人按登记的发现“改动 A5、A8 的分界”；负责人复核后不改分界时是否触发，两种读法不同。提案修订取“改动”的写法 | 负责人；`kosmo/0.1/F00/T03` 开工时 D5 的读法写入开工记录，或由下一次 kosmo 计划变更统一 |
-| UD-38 | 2026-11-11 | ADR-0033 锁定面表中 L4（`docs/decisions/0033-kosmo-long-term-plan.md:241`「锚 T04 改变事件形态时」）与 L7（`:244`「锚 T04 的渲染路径硬件一侧不取 CPU 软件渲染时」）的复核条件在 0.1 计划中没有执行者：`kosmo/0.1/F00/T03` D5 与复核行的判据模板只复核 L8、L10 与受影响的 `kosmo/0.1/F08` 任务（`plans/kosmo-0.1.md:209`、`:118`） | 下一次 kosmo 计划变更（改判据须经负责人批准，TS-06）；在那之前 `kosmo/0.1/F00/T01`、`kosmo/0.1/F00/T02` 开工时把 L4、L7 的复核条件写进各自 ADR 的风险一节 |
+| UD-38 | 2026-11-11 | ADR-0033 锁定面表中 L4（`docs/decisions/0033-kosmo-long-term-plan.md:241`「锚 T04 改变事件形态时」）与 L7（`:244`「锚 T04 的渲染路径硬件一侧不取 CPU 软件渲染时」）的复核条件在 0.1 计划中没有执行者：`kosmo/0.1/F00/T03` D5 与复核行的判据模板只复核 L8、L10 与受影响的 `kosmo/0.1/F08` 任务（`plans/kosmo-0.1.md:209`、`:118`） | 部分处置：L4 的复核条件已写进 ADR-0043 复核条件第 4 条（`kosmo/0.1/F00/T01`，[结案](../history/kosmo/2026-11-13-f00-t01-close.md)），执行者仍未定；L7 的一半在 `kosmo/0.1/F00/T02` 开工时写进其 ADR；执行者由下一次 kosmo 计划变更定（改判据须经负责人批准，TS-06） |
 | UD-39 | 2026-11-11 | `kosmo/0.1/F04/T04` D1 的“至少含”清单（`plans/kosmo-0.1.md:266`）没有显示协议在 krepi 上的传输需求（会话的建立、队列与通知的用法）；提案第 1 项写明 kosmo 对它的需求以需求文档登记 | `kosmo/0.1/F04/T04` 开工时纳入冻结清单或拒绝 |
 | UD-40 | 2026-11-11 | `docs/research/kosmo-target/` 的 12 份研究文档共 63 行仍写 kyma（2026-11-12 PR #339 改掉 `k-input-focus.md` 的 1 处，余 62 行），其中 6 处引 `plans/kyma-0.1.md`（该文件已移到 `plans/archive/kyma-0.1.md`，如 `k-input-focus.md:155`、`h-desktop-environment.md:426`）。研究文档的引文按入库的提交核对（`docs/research/kosmo-target-foundations.md:5`），在 P0 的合并提交 `51cefbd` 上全部成立；所引的页之后有改动，在 main 上按行号查会对不上，例如 `s-display-server.md:864` 所引的 `plans/krepi-target-scope.md:313` 在 `7ed97f3` 上是 `:314` | 下一次改动这些研究文档的计划变更，或第一个引用它们的 kosmo 任务的开工记录 |
 | UD-41 | 2026-11-11 | kosmo 计划页的细小漂移：`plans/kosmo-target-scope.md:544` 把“熄屏的策略在 kosmo”也记在 PR #263 第 2 条名下（第 2 条只有亮度策略，熄屏出自 B56）；kosmo 页称 krepi 目标全集的“0.2 前复核的已定输入”（`plans/kosmo-target-scope.md:491`、`:625`、`:946`、`:963`，`plans/kosmo.md:238`），而 krepi 一侧有两节（`plans/krepi-target-scope.md:369` 的已定输入与 `:380` 的“0.2 前复核的输入：kosmo 长期规划”），所指要逐处核对；`plans/kosmo-0.1.md:97` 的 L10 一行少了 ADR 中“supervisor 控制端点的 IPC 接口与受限 capability 由 krepi 规定”的括注；`kosmo/0.1/F08/T03` D2 写“时间戳”，L4 写“IRQ 时间戳” | 下一次 kosmo 计划变更；最后一处由 `kosmo/0.1/F08/T03` 开工时写入开工记录 |
