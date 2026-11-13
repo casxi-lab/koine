@@ -6,11 +6,11 @@ tools/kyto-bench-core/clippy.toml	检查配置	kyto-bench-core	重复工作区�
 tools/kyto-bench-core/src/digest.rs、names.rs	模块	kyto-bench-core	Sha256（64 位小写十六进制）、PayloadName、GenerationName	A0	1
 tools/kyto-bench-core/src/lines.rs、pattern.rs	模块	kyto-bench-core	按原始字节分行并记偏移；LinePattern：regex::bytes、unicode(false)、大小上限、命名组核对、必带 example	A0	1
 tools/kyto-bench-core/src/write.rs	模块	kyto-bench-core	WriteClass 仅 Firmware、Eeprom、Storage；WriteEnables；触发文件与拒绝属性的匹配	A0	1
-tools/kyto-bench-core/src/board.rs、identity.rs、bootloader.rs	模块	kyto-bench-core	板型描述的严格解析与校验、内嵌描述；身份记录（十个字段）；最低引导程序版本规则	A0	1
-tools/kyto-bench-core/src/instance.rs	模块	kyto-bench-core	实例配置 v1：[devices]（每角色 kind、model 与 connections）、[local]；实验台硬件版本与去敏取值	A0	1
+tools/kyto-bench-core/src/board.rs、identity.rs、bootloader.rs	模块	kyto-bench-core	板型描述的严格解析与校验、内嵌描述；身份记录的十个字段：revision_code、pcb_version、soc_stepping、memory、ethernet_phy、spi_flash、eeprom_version、manufacturing_version、min_boot_version、boot_files；最低引导程序版本规则	A0	1
+tools/kyto-bench-core/src/instance.rs	模块	kyto-bench-core	实例配置 v1：[tftp]、[confirmation]、[console]、[identity]（一块板的身份记录）、[[pins]]、[devices]（每角色 kind、model 与 connections）、[local]；实验台硬件版本与去敏取值	A0	1
 tools/kyto-bench-core/src/plan.rs、receipt.rs、public.rs	模块	kyto-bench-core	运行计划、收据（严格解析、逐字节重渲染）与公开版本（去敏、泄漏核对）	A0，级 3	2
 tools/kyto-bench-core/src/observe.rs、payload.rs	模块	kyto-bench-core	增量匹配器与一次性观察（模糊测试目标）；载荷摘要核对、写入闸门、变体规则	A1 边界	2
-tools/kyto-bench-core/src/power.rs、verdict.rs、evidence.rs、rejudge.rs	模块	kyto-bench-core	确认的判断与冷启动次序；冷启动、条目与整次运行的判定；证据资格；只读收据重算判定	A1（规则体），级 3	3
+tools/kyto-bench-core/src/power.rs、verdict.rs、evidence.rs、rejudge.rs	模块	kyto-bench-core	确认的判断与冷启动次序；冷启动、条目与整次运行的判定；只读收据重算判定；evidence.rs 为收据的 evidence 字段（规则由 kyto/0.1/H00/T01 D2 写定，本任务只写模拟设备一条）	A1（规则体），级 3	3
 tools/kyto-bench/build.rs	构建脚本	kyto-bench	嵌入工具提交与工作树是否干净	A0	1
 tools/kyto-bench/src/device.rs、gate.rs、provenance.rs	模块	kyto-bench	设备特征（供电命令与独立确认分开、串口控制台、镜像投递、测量）、注入的时间源；WritePermit；构建来源	A0	1
 tools/kyto-bench/src/sim/	模块	kyto-bench	每类 1 个模拟设备，同一离散事件时钟	A0	1

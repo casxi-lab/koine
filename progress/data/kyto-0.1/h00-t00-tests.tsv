@@ -10,3 +10,4 @@ T08	D4	负例	public_version_is_refused_when_an_instance_value_remains	tools/kyt
 T09	D4	例	rejudging_a_written_receipt_gives_the_recorded_verdicts	tools/kyto-bench/tests/run.rs	3
 T10	D5	例	a_two_entry_plan_runs_to_pass_on_simulated_devices	tools/kyto-bench/tests/run.rs	3
 T11	D2	负例	a_payload_that_writes_the_eeprom_is_refused_unless_the_plan_enables_it（运行级，补 T03）	tools/kyto-bench/tests/run.rs	3
+T12	D4	例	the_relay_number_is_replaced_in_power_events	tools/kyto-bench-core/src/public.rs	2
