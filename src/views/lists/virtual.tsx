@@ -254,7 +254,9 @@ export function VirtualTable<T>({
                     role="cell"
                     className={cn(
                       'flex h-full min-w-0 items-center px-2.5 first:pl-4 last:pr-4',
-                      c.sticky && 'sticky left-0 z-[1]',
+                      // The sticky cell paints its own background (the scrolled columns pass under it),
+                      // so it fades with the row's transition-colors, never ahead of the other cells.
+                      c.sticky && 'sticky left-0 z-[1] transition-colors',
                       c.sticky && (selectedKey === it.key ? 'bg-wash-strong' : 'bg-surface group-hover/row:bg-wash'),
                       alignCls(c.align),
                       c.className,
