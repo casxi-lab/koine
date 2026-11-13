@@ -1,0 +1,13 @@
+# kyto 0.1 的数据文件
+
+本目录放 [kyto 0.1 计划](../../../plans/kyto-0.1.md) 中各开工记录冻结的长清单。它是数据文件目录，不是历史记录：文件不受 TS-19 的 8 KB 限制，随所属记录 PR 合入，按 TS-03 不计入任务预算；开工记录与批次记录以“文件 @ 提交，共 N 项”引用它们。写法同 [kalyx 0.2 的数据文件](../kalyx-0.2/README.md)：UTF-8 的 TSV，制表符分列，第 1 行是表头，没有注释行与空行，空值写 `-`。目录位置由 `kyto/0.1/H00/T00` 的 [开工记录](../../history/kyto/2026-11-12-h00-t00-start.md) 写定。
+
+| 文件 | 内容 | 列 | 维护 |
+| --- | --- | --- | --- |
+| [h00-t00-layout.tsv](h00-t00-layout.tsv) | `kyto/0.1/H00/T00` D1 的工作区与 crate 布局：路径、所属 crate、职责、验证等级与所在批次 | `path`、`kind`、`crate`、`role`、`level`、`pr` | 开工记录冻结，此后只减不增 |
+| [h00-t00-dependencies.tsv](h00-t00-dependencies.tsv) | 同一任务的外部依赖：精确版本、特性、使用者、首次引入的批次、发布日、最低 Rust 版本与许可证（2026-11-12 查 crates.io） | `crate`、`version`、`features`、`used_by`、`first_pr`、`published`、`msrv`、`license` | 开工记录冻结，此后只减不增 |
+| [h00-t00-sources.tsv](h00-t00-sources.tsv) | D3 的出处：官方资料（kyto 只引用这些）的版本与 SHA-256，实机观察与本仓库记录（只在本清单） | `id`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增 |
+| [h00-t00-bounds.tsv](h00-t00-bounds.tsv) | D3 按板给出最低引导程序版本的各个下限与依据 | `id`、`field`、`values`、`at_least`、`source`、`note` | 开工记录冻结，此后只减不增 |
+| [h00-t00-readings.tsv](h00-t00-readings.tsv) | D1–D6 的细化与读法 | `id`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
+| [h00-t00-tests.tsv](h00-t00-tests.tsv) | 判据中写定个数的负例与例对应的测试及所在批次 | `id`、`criterion`、`kind`、`test`、`place`、`pr` | 开工记录冻结，此后只减不增 |
+| [h00-t00-doc-locations.tsv](h00-t00-doc-locations.tsv) | D6 要改写的 kyto 文档位置（kyto@`e372a4f` 的行号）与所在批次 | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增 |

@@ -1,0 +1,26 @@
+path	kind	crate	role	level	pr
+tools/Cargo.toml	工作区	-	成员 kyto-bench-core、kyto-bench；[workspace.package]；[workspace.dependencies] 逐项精确锁定并带注释；[workspace.lints]	A0	1
+tools/Cargo.lock	锁文件	-	工作区自带，check 以 --locked 使用	A0	1
+tools/clippy.toml	检查配置	-	disallowed-methods：睡眠与墙钟（护栏 8）；disallowed-types：std::process::Command（只有 build.rs 例外）	A0	1
+tools/kyto-bench-core/clippy.toml	检查配置	kyto-bench-core	重复工作区的禁用项，另禁文件、网络、环境变量、线程与时钟入口：核心无 I/O	A0	1
+tools/kyto-bench-core/src/digest.rs、names.rs	模块	kyto-bench-core	Sha256（64 位小写十六进制）、PayloadName、GenerationName	A0	1
+tools/kyto-bench-core/src/lines.rs、pattern.rs	模块	kyto-bench-core	按原始字节分行并记偏移；LinePattern：regex::bytes、unicode(false)、大小上限、命名组核对、必带 example	A0	1
+tools/kyto-bench-core/src/write.rs	模块	kyto-bench-core	WriteClass 仅 Firmware、Eeprom、Storage；WriteEnables；触发文件与拒绝属性的匹配	A0	1
+tools/kyto-bench-core/src/board.rs、identity.rs、bootloader.rs	模块	kyto-bench-core	板型描述的严格解析与校验、内嵌描述；身份记录的十个字段：revision_code、pcb_version、soc_stepping、memory、ethernet_phy、spi_flash、eeprom_version、manufacturing_version、min_boot_version、boot_files；最低引导程序版本规则	A0	1
+tools/kyto-bench-core/src/instance.rs	模块	kyto-bench-core	实例配置 v1：[tftp]、[confirmation]、[console]、[identity]（一块板的身份记录）、[[pins]]、[devices]（每角色 kind、model 与 connections）、[local]；实验台硬件版本与去敏取值	A0	1
+tools/kyto-bench-core/src/plan.rs、receipt.rs、public.rs	模块	kyto-bench-core	运行计划、收据（严格解析、逐字节重渲染）与公开版本（去敏、泄漏核对）	A0，级 3	2
+tools/kyto-bench-core/src/observe.rs、payload.rs	模块	kyto-bench-core	增量匹配器与一次性观察（模糊测试目标）；载荷摘要核对、写入闸门、变体规则	A1 边界	2
+tools/kyto-bench-core/src/power.rs、verdict.rs、evidence.rs、rejudge.rs	模块	kyto-bench-core	确认的判断与冷启动次序；冷启动、条目与整次运行的判定；只读收据重算判定；evidence.rs 为收据的 evidence 字段（规则由 kyto/0.1/H00/T01 D2 写定，本任务只写模拟设备一条）	A1（规则体），级 3	3
+tools/kyto-bench/build.rs	构建脚本	kyto-bench	嵌入工具提交与工作树是否干净	A0	1
+tools/kyto-bench/src/device.rs、gate.rs、provenance.rs	模块	kyto-bench	设备特征（供电命令与独立确认分开、串口控制台、镜像投递、测量）、注入的时间源；WritePermit；构建来源	A0	1
+tools/kyto-bench/src/sim/	模块	kyto-bench	每类 1 个模拟设备，同一离散事件时钟	A0	1
+tools/kyto-bench/src/record.rs、inputs.rs、env.rs、run.rs、assemble.rs、output.rs、cli.rs、main.rs	模块	kyto-bench	记录层、输入读取、运行环境、运行流程、收据组装与写出、命令行（只有 run）	A0（调用 A1），级 3	3
+tools/kyto-bench/tests/manifest.rs	测试	kyto-bench	依赖精确锁定且带注释、锁文件只含 crates.io 与成员	A0	1
+tools/kyto-bench/tests/run.rs、release.rs	测试	kyto-bench	D5 端到端运行；发布构建在示例上运行	A0	3
+tools/kyto-bench/tests/data/synthetic-board.toml	测试数据	kyto-bench	合成板型，证明板型行为是数据	A0	1
+tools/boards/raspberry-pi-5.toml	数据	-	Pi 5 板型描述，以 include_str! 内嵌	A0	1
+tools/templates/identity.toml	数据	-	一块板的身份记录模板	A0	1
+tools/examples/run-plan.toml、payload/	数据	-	两条目的示例运行计划与替代载荷	A0	2
+tools/examples/instance.toml、captures/	数据	-	模拟设备的示例实例配置与构造的串口夹具	A0	3
+docs/bench/formats.md	文档	-	全部格式的唯一位置（CERN-OHL-P）：common-rules、board-descriptions、identity-records、instance-configurations（PR 1）；run-plans、receipts、public-versions、re-deriving-verdicts（PR 2）	级 2／级 3	1、2
+xtask/src/check.rs	修改	xtask	WORKSPACES 加 tools；command_steps_cover_every_workspace 断言两个清单	A0	1

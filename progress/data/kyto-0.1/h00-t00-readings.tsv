@@ -1,0 +1,20 @@
+id	criterion	reading	basis
+R01	D1	批 1 合并后，托管 runner 上 kyto main 的 cargo xtask check（含 tools 工作区的格式、Clippy 与测试）通过 1 次，运行 ID 写入批 1 的历史记录；布局见 h00-t00-layout.tsv，依赖见 h00-t00-dependencies.tsv	任务行 D1
+R02	D2	写入闸门按条目：运行计划的 [entries.writes] 逐类开启（默认全关）；板型描述列出触发文件，载荷含触发文件而该类未开启时拒绝执行，不发布、不上电；拒绝属性（OTP、安全启动、启动介质的一次性设置）即使开启也拒绝；开启是必要条件而非充分条件，负责人的逐次授权或一次授权的 EEPROM 清单在工具之外	任务行 D2；kyto 交付计划 TS-11 的读法
+R03	D2	MD-09 纳入：不设不可逆写入一类（OTP、安全启动配置、eMMC 一次性设置），WriteClass 只有 Firmware、Eeprom、Storage；本任务没有 usbboot 或 RPIBOOT 路径；D2 不改	MD-09；ADR-0041 决策 25
+R04	D2	供电控制的命令与确认是两个接口；断电确认只取供电侧的正向测量，串口静默不算；每类模拟设备 1 个，共用注入的时钟	任务行 D2；T02 D1、D2
+R05	D3	最低引导程序版本取 h00-t00-bounds.tsv 中适用于该板的各下限中较晚者；rpi-min-boot-ver 是整数制造版本，经 versions.txt 换成发布日；某个适用下限所需的值未知时，结果写已知下限中较晚者并标为未定，列出未定的下限	任务行 D3；h00-t00-sources.tsv 的 eeprom-update、versions、pcn-*
+R06	D3	身份两层：板型描述写每个字段的读法（固件日志的哪一行，或目视、软件读出）；一块板的取值在实例配置的 [identity]，不在 [devices] 内（位置由 T02 确认）；读不出时写未知；同一冷启动中多次命中的值须一致	任务行 D3
+R07	D3	变体：C1 用 bcm2712-rpi-5-b.dtb；D0 另加 overlays/bcm2712d0.dtbo；板型描述按这些属性的默认值写，formats.md 写明 upstream_kernel、os_prefix、overlay_prefix 与 device_tree 改变固件所请求的文件（是否据此拒绝运行登记为 MD-11，交 T01）	release-notes :66-71、:775、:1078；overlays-readme
+R08	D3	kyto 只写官方出处的版本与链接；实机观察的出处只在本清单（kind 为实机与记录的行）；TFTP 地址与路径前缀是实例配置的参数	任务行 D3
+R09	D4	格式文档只在 kyto docs/bench/formats.md：common-rules、board-descriptions、identity-records、instance-configurations、run-plans、receipts、public-versions、re-deriving-verdicts 八节；输出文件 receipt.json 与 receipt.public.json	任务行 D4
+R10	D4	编码按负责人 2026-11-11 的选择：收据与公开版本各为一个缩进的 JSON 文件，串口原始字节按冷启动 base64，时间戳索引为数组；运行计划、板型描述、实例配置与身份记录用 TOML，收据按原文保存	TS-07 第 8 项，负责人 2026-11-11 经提问选定
+R11	D4	判定所用的数据：运行计划与板型描述的原文，以及判定与运行前核对读取的实例配置参数（TFTP 地址与路径前缀、确认阈值、控制台超时、身份记录、固定的载荷摘要）	任务行 D4
+R12	D4	实验台硬件版本是 [devices]（每个角色的 kind、model 与 connections）规范 JSON 的 SHA-256；地址、继电器编号与本机路径在 [local]，不进摘要；规范形式写进 formats.md	任务行 D4；krepi 旧编号对照 :1200
+R13	D4	判定：整次运行为 PASS、FAIL 或实验台故障；第一个电源命令之前的拒绝写 refusal（规则与原因），整次运行判定为空、各条目记 NOT RUN，这一取值由 kyto/0.1/H00/T01 D1 的判定聚合需求确认或改定；冷启动 FAIL 即结束该条目；NOT RUN 只用于条目	任务行 D4；T01 D2、D4
+R14	D4	去敏集：D3 中序列号、MAC 与地址所在行的形式，加实例配置的地址、路径前缀与继电器编号。地址与路径前缀按字面在全部字节流与字符串中查找；继电器编号的匹配形式是收据中记录它的位置，即每个电源事件的 relay 字段（取自 [local] 的继电器编号，模拟设备为 null），公开版本中替换为等长占位并记位置、长度与规则名，核对断言公开版本中这些位置不含原值；短整数不在字节流中按字面查找（会命中固件行）。随机值总是替换	任务行 D4
+R15	D5	替换记录 3 条读作规则命中的替换（序列号、MAC、TFTP 地址；同一字节区段被两条规则命中时合为 1 条并记两个规则名）；随机值、实例的 TFTP 地址与路径前缀另列在 withheld，同样替换为等长占位并记位置（字段路径）、长度与规则名；D5 的转录不含 NET、ARP 与 TFTP_GET 行，实例的路径前缀为空，所以没有前缀命中	任务行 D4、D5
+R16	D5	时间只来自模拟实验台时钟；睡眠与墙钟由 Clippy 在全部目标中禁用	任务行 D5；护栏 8
+R17	D6	改写位置见 h00-t00-doc-locations.tsv；英文，只写真实可执行的命令，不写编号、过程、私有仓库名、子功能代码与版本落点	任务行 D6；kyto 交付计划 :19
+R18	全部	夹具与示例只用文档取值（序列号 1234abcd，MAC 00:00:5e:00:53:01–03，IPv4 192.0.2.0/24，IPv6 2001:db8::/32）与固件行；examples/captures 是按实机行形构造的，不是原始测量文件；原始日志留在项目组工件目录	kyto 交付计划 :19（公开文本的写法）；任务行 D4 的去敏与 T01 D3、D6 的入库前去敏；原始测量文件不入 kyto（ADR-0041 决策 37）
+R19	全部	本任务不从 krepi 照抄代码	本记录的选择：kyto 交付计划“代码来源”允许按固定提交照抄 krepi，本任务用不到（照抄 tty 传输在 kyto/0.1/H00/T02）
