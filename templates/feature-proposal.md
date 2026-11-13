@@ -1,4 +1,14 @@
+---
+kind: proposal
+id: "待填写"
+task: "待填写"
+status: open
+decided_by: []
+---
+
 # 功能提案：待填写
+
+YAML 头按 [文档元数据](../docs/governance/metadata.md#提案) 填写：`id` 是稳定提案 ID，没有时删去；`task` 是提交本提案的任务；`status` 取 `open`，负责人决定后改为 `decided` 并在 `decided_by` 写采纳它的 ADR。
 
 - 稳定提案 ID / 规格版本：待填写；修改语义时递增版本并描述差异
 - 责任仓库 / 支持配置：待填写

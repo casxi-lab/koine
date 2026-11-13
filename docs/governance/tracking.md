@@ -63,3 +63,7 @@ krepi 的规格、证明、模型与文档按 casxi-cas 的方式组织，见 [�
 历史结果按主题追加带日期的条目；纠正旧结论时保留原文并说明新依据。历史正文中的“当前/下一步”和旧编号只指当时，当前结论必须从项目页读取。
 
 模板见 [步骤记录](../../templates/step-record.md) 与 [联合验收](../../templates/integration-record.md)；krepi 的陈述审查记录用 [规格审查模板](../../templates/krepi-spec-review.md)。本机日志/私有产物用行内路径；可分享的证据优先固定提交与所属仓库路径。不保存凭据，不把 Git 忽略目录当备份。本地提交、推送、发布及设备验收分别记录。
+
+## 文档元数据
+
+ADR、提案、历史记录与模板开头的 YAML 头，以及计划与状态页中供工具解析的表，按 [文档元数据](metadata.md) 写，决策见 [ADR-0042](../decisions/0042-document-metadata.md)。新 ADR 用 [ADR 模板](../../templates/adr.md)，批次、关闭、停止与决策记录用 [批次记录模板](../../templates/batch-record.md)，计划变更与负责人暂停用 [计划变更记录模板](../../templates/plan-change-record.md)。
