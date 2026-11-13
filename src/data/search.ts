@@ -70,8 +70,16 @@ export interface Engine {
   size: number;
 }
 
-/** Build the index over `rows` (every entity) and `docs` (search.json); `chunked` yields to the event loop. */
-export async function createEngine(docs: readonly SearchDoc[], rows: readonly EntityRow[], chunked = false): Promise<Engine> {
+/**
+ * Build the index over `rows` (every entity) and `docs` (search.json); `chunked` yields to the event
+ * loop between chunks, and `signal` stops a chunked build there.
+ */
+export async function createEngine(
+  docs: readonly SearchDoc[],
+  rows: readonly EntityRow[],
+  chunked = false,
+  signal?: AbortSignal,
+): Promise<Engine> {
   const ms = new MiniSearch<IndexedDoc>({
     idField: 'id',
     fields: ['id', 'title', 'text'],
@@ -95,8 +103,13 @@ export async function createEngine(docs: readonly SearchDoc[], rows: readonly En
     else byId.set(d.id, { id: d.id, kind: d.kind, title: d.title, ...(d.project ? { project: d.project } : {}), text: d.text });
   }
   const all = [...byId.values()];
-  if (chunked) await ms.addAllAsync(all, { chunkSize: 400 });
-  else ms.addAll(all);
+  if (chunked) {
+    for (let i = 0; i < all.length; i += 400) {
+      signal?.throwIfAborted();
+      ms.addAll(all.slice(i, i + 400));
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+  } else ms.addAll(all);
   const hit = (r: SearchResult): SearchHit => ({
     id: r.id as EntityId, kind: r.kind as EntityKind, title: r.title as string, project: r.project as ProjectId | undefined, score: r.score,
   });
@@ -120,15 +133,19 @@ export async function createEngine(docs: readonly SearchDoc[], rows: readonly En
   };
 }
 
-/** search.json, or undefined when it is missing (404, HTML fallback of a dev server, bad JSON). */
-async function fetchDocs(url: string): Promise<SearchDoc[] | undefined> {
+/**
+ * search.json, or undefined when it is missing (404, HTML fallback of a dev server, bad JSON);
+ * rejects when `signal` aborts.
+ */
+async function fetchDocs(url: string, signal?: AbortSignal): Promise<SearchDoc[] | undefined> {
   try {
-    const res = await fetch(url, { headers: { accept: 'application/json' }, redirect: 'manual' });
+    const res = await fetch(url, { headers: { accept: 'application/json' }, redirect: 'manual', signal });
     if (!res.ok) return undefined;
     const text = await res.text();
     if (/^\s*</.test(text)) return undefined;
     return JSON.parse(text) as SearchDoc[];
-  } catch {
+  } catch (err) {
+    if (signal?.aborted) throw err;
     return undefined;
   }
 }
@@ -412,19 +429,24 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
   });
 }
 
-/** The index on the main thread, built in chunks (fallback when no worker can run). */
+/**
+ * The index on the main thread, built in chunks (fallback when no worker can run). `signal` stops
+ * the fetch or the build; dispose drops the engine, so a released index holds no memory.
+ */
 async function mainThreadIndex(atlas: Atlas, url: string, started: number, signal?: AbortSignal): Promise<SearchIndex> {
-  const docs = await fetchDocs(url);
+  const docs = await fetchDocs(url, signal);
   signal?.throwIfAborted();
-  const engine = await createEngine(docs ?? [], entityRows(atlas), true);
-  signal?.throwIfAborted();
+  let engine: Engine | undefined = await createEngine(docs ?? [], entityRows(atlas), true, signal);
+  const size = engine.size;
   return {
-    size: engine.size,
+    size,
     buildMs: performance.now() - started,
     offMainThread: false,
     textMissing: !docs,
-    search: async (query, limit = 60) => rankHits(atlas, query, engine.search(query, limit)),
-    dispose: () => {},
+    search: async (query, limit = 60) => (engine ? rankHits(atlas, query, engine.search(query, limit)) : []),
+    dispose: () => {
+      engine = undefined;
+    },
   };
 }
 

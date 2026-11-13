@@ -2,7 +2,7 @@
 // 375 MB, which on a phone, added to a canvas page, exceeds what iOS allows a tab. Nothing fetches
 // search.json before the first open, a search works once the palette is open (with hits of the new
 // index, never the last session's), closing it ends the search worker, also in the middle of a
-// build, and the next open builds the index again.
+// build and without a main-thread build after it, and the next open builds the index again.
 
 import { expect, test, type Page } from '@playwright/test';
 
@@ -13,7 +13,9 @@ test('touch: the search index is built only while the palette is open', async ({
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   const fetched: string[] = [];
+  let last = Date.now();
   page.on('request', r => {
+    last = Date.now();
     if (/\/data\/search\.json/.test(r.url())) fetched.push(r.url());
   });
   let chunk = false;
@@ -23,9 +25,10 @@ test('touch: the search index is built only while the palette is open', async ({
 
   await page.goto('/roadmap?view=graph');
   await expect(page.locator('.react-flow__node').first()).toBeVisible();
-  // The idle warm-up still loads the palette module, but builds no index.
+  // The idle warm-up still loads the palette module, but builds no index: once the network has been
+  // quiet for 2 s (a warm-up would request the worker and search.json right after the module).
   await expect.poll(() => chunk, { timeout: 15_000 }).toBe(true);
-  await page.waitForTimeout(1500);
+  await expect.poll(() => Date.now() - last, { timeout: 20_000 }).toBeGreaterThan(2000);
   expect(fetched).toEqual([]);
   expect(searchWorkers(page)).toBe(0);
 
@@ -47,7 +50,8 @@ test('touch: the search index is built only while the palette is open', async ({
     await expect.poll(() => searchWorkers(page), { message: `closed ${round}` }).toBe(0);
   }
 
-  // Closing in the middle of a build ends it at once.
+  // Closing in the middle of a build ends it at once, and never falls back to a build on the main
+  // thread (which would fetch search.json again).
   await page.route(/\/data\/search\.json/, async route => {
     await new Promise(r => setTimeout(r, 1500));
     await route.continue().catch(() => {});
@@ -55,10 +59,14 @@ test('touch: the search index is built only while the palette is open', async ({
   await page.getByTestId('search-button-mobile').click();
   await expect(input).toBeVisible();
   await expect.poll(() => searchWorkers(page)).toBe(1);
+  await expect.poll(() => fetched.length).toBeGreaterThan(before);
+  await page.waitForTimeout(200);
+  const issued = fetched.length;
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('palette')).toBeHidden();
   await expect.poll(() => searchWorkers(page), { timeout: 1000, message: 'aborted build' }).toBe(0);
   await page.waitForTimeout(2000);
   expect(searchWorkers(page)).toBe(0);
+  expect(fetched.length, 'no main-thread build after the abort').toBe(issued);
   expect(errors).toEqual([]);
 });
