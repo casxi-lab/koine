@@ -57,6 +57,8 @@ export interface RecordExtra {
   ticks?: StatedTick[];
   /** Records about several tasks: the task of the section that registers each finding. */
   findingTasks?: Record<EntityId, EntityId>;
+  /** The casxi-build PR that adds the record carries its work ("本 PR 中的 ADR-0038"); see `attachRecordGit`. */
+  selfPr?: true;
 }
 
 /**
@@ -163,6 +165,26 @@ function workIdsIn(text: string): EntityId[] {
   return uniq(scanRefs(text, { bareNumbers: false }).filter(r => r.kind === 'work').map(r => r.id));
 }
 
+/**
+ * A clause saying the record leaves a named task alone: "不开工任何任务（`kyto/0.1/H00/T00` …也不开工",
+ * "`krepi/0.1/F00/T00` 的 COMPLETE 不重开", "不改任何任务行". A planning record names such tasks
+ * only to exclude them; they are not the record's tasks.
+ */
+const LEAVES_ALONE = /不开工|不重开|不重新开|不关闭|不改动?|不涉及|不属于?|不影响|无关/;
+
+/** 性质 "规划记录" / "决策与规划记录": a record about the plan, not about one task's execution. */
+export const isPlanning = (nature: string | undefined): boolean => /规划记录/.test(nature ?? '');
+
+/** Work ids in `text` (in order) outside the clauses (`。；，`) that say the record leaves them alone. */
+export function affirmedWorkIds(text: string): EntityId[] {
+  const out: EntityId[] = [];
+  for (const clause of text.split(/[。；;，,]/)) {
+    if (LEAVES_ALONE.test(clause)) continue;
+    out.push(...workIdsIn(clause));
+  }
+  return uniq(out);
+}
+
 /** "D1–D4、D6" → ["D1", "D2", "D3", "D4", "D6"]. */
 export function expandCriteria(list: string): string[] {
   const out: string[] = [];
@@ -223,6 +245,66 @@ function clauseRepo(text: string, at: number): string | undefined {
 const QUEUE_BEFORE = /(?:位次|队列)(?:为|是|中)?(?:第)?\s*$|[A-Z]\d{2}\/T\d{2}`?\s*（\s*$/;
 
 const LIST_ITEM = /^(\s*)(?:[-*+]|\d{1,3}[.)])\s+(.*)$/;
+
+/** Kinds that are a numbered batch of their task (Batch.kind). */
+const BATCH_KINDS = new Set<RecordKind>(['batch', 'close', 'stop', 'decision']);
+
+/**
+ * Labels of the items that state what a batch delivered: "交付", "交付（批 1）", "合并", "仓库/提交",
+ * "批 2", "D6（批 2）", "D5 的后半", "实现 PR", "krepi PR".
+ */
+const DELIVERY_LABEL = /^(?:交付(?:物|位置)?|合并|仓库\s*\/\s*提交|提交|(?:实现|[a-z-]+)\s*PR|批\s*\d+|D\d+(?:\s*[–、]\s*D\d+)*(?:\s*的[前后]半)?)(?:\s*（[^）]*）)?$/;
+
+/**
+ * End of the sentence that starts at `from`: the first `。` (or `；`) outside parentheses and
+ * backticks, else the end of the line.
+ */
+function sentenceEnd(text: string, from: number): number {
+  let depth = 0;
+  let code = false;
+  for (let i = from; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '`') code = !code;
+    if (code) continue;
+    if (ch === '（' || ch === '(') depth++;
+    else if ((ch === '）' || ch === ')') && depth > 0) depth--;
+    else if (depth === 0 && (ch === '。' || ch === '；')) return i;
+  }
+  return text.length;
+}
+
+/**
+ * Words that make a PR in a delivery sentence a mention rather than the batch's PR: "#320 的合并"
+ * (a baseline), "基于 …", "变基到 …", "在 … 合并后", "期间合入", "见 …", "依据 …", "同 …".
+ */
+const MENTION_BEFORE = /(?:基于|变基|期间|依据|参照|对照|沿用|同期|同(?=\s*(?:[a-z-]+\s*)?(?:PR\s*)?#)|见|在)[^，,；。]*$/;
+const MENTION_AFTER = /^[^，,；。（(]*?(?:的合并|合并后|合入后|之后|以后|之前|中的|所在|的批|的开工)/;
+
+/**
+ * Whether the PR at [col, end) of `text` sits in a clause that only mentions it (see the words
+ * above), explains a commit ("合入 main `08f863e`（krepi #27）") or is another task's ("krepi #21
+ * （`krepi/0.1/F00/T06` 批 1）"). `own` is the record's task.
+ */
+function mentionClause(text: string, col: number, end: number, own?: EntityId): boolean {
+  const after = text.slice(end);
+  const paren = /^\s*（([^（）]*)）/.exec(after);
+  if (paren && workIdsIn(paren[1]).some(id => id !== own)) return true;
+  if (/`[0-9a-f]{7,40}`\s*[（(]\s*$/.test(text.slice(0, col).replace(/(?:[a-z-]+\s*)?(?:PR\s*)?$/, ''))) return true;
+  const start = Math.max(text.lastIndexOf('，', col - 1), text.lastIndexOf(',', col - 1), text.lastIndexOf('；', col - 1), text.lastIndexOf('。', col - 1), text.lastIndexOf('：', col - 1)) + 1;
+  // "（期间合入了 #325、#326）", "（开工记录随 #315 合入）": a parenthetical that names a PR after some
+  // words explains the text before it; "（#36、#37）" lists the PRs themselves.
+  const open = Math.max(text.lastIndexOf('（', col - 1), text.lastIndexOf('(', col - 1));
+  const shut = Math.max(text.lastIndexOf('）', col - 1), text.lastIndexOf(')', col - 1));
+  if (open > shut && /[一-鿿]/.test(text.slice(open + 1, col))) return true;
+  return MENTION_BEFORE.test(text.slice(start, col)) || MENTION_AFTER.test(paren ? after.slice(paren[0].length) : after);
+}
+
+/**
+ * The record says the PR that adds it carries its work: "本 PR 中的 ADR-0038", "随本 PR 办理",
+ * "随本记录在同一个 PR 中合入", "也在这个 PR 中提交", "本记录所在的 casxi-build PR", "PR 1 个（本记录…）".
+ */
+const SELF_PR = /本\s*PR\s*(?:中|内|的|提交|合入|交付|办理)|随本\s*(?:PR|记录)|与本记录在同一个\s*PR|(?:在|也在)这个\s*PR\s*中(?:提交|合入)|本记录所在的\s*(?:casxi-build\s*)?PR/;
+
 /** Label of a list item's first line (`- 基线：…`, `- **性质**：…`), plain, or undefined. */
 function itemLabel(content: string): { label: string; rest: string } | undefined {
   const m = /^(?:\*\*)?([^：*`[\]]{1,24}?)(?:\*\*)?：(?:\*\*)?\s*(.*)$/.exec(content);
@@ -322,29 +404,89 @@ export function mergeTicks(ticks: StatedTick[]): StatedTick[] {
 
 const PROGRESS_TOKEN = new RegExp(`${NB}D(\\d+)(?:\\s*–\\s*D\\d+)?${NA}|(?<![0-9A-Za-z_./:-])(\\d+)\\/(\\d+)(?![0-9A-Za-z_/]|[.,]\\d)|增至`, 'g');
 
+/** Split at `，`/`,` outside parentheses. */
+function topClauses(text: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '（' || ch === '(') depth++;
+    else if ((ch === '）' || ch === ')') && depth > 0) depth--;
+    else if (depth === 0 && (ch === '，' || ch === ',')) {
+      out.push(text.slice(from, i));
+      from = i + 1;
+    }
+  }
+  out.push(text.slice(from));
+  return out;
+}
+
 /**
- * Counter progress of counted criteria in the criteria-line prose: every `n/m` after a `Dk` in the
- * same `；`/`。` clause belongs to that Dk (several counters are joined with `、`; after `增至` the
- * new counter replaces the previous one). Low confidence: the prose is not structured.
+ * Counter progress of counted criteria in the criteria-line prose. A `Dk` governs the counters of
+ * its `，`-clause (commas inside parentheses do not split), and the next clause when it ends the
+ * clause bare ("推进 D2，冻结句清单由 9/93 增至 21/93"). Keys named together ("D2 与 D4（…48/93 增至
+ * 88/93，D4 的 guard 情形 9/9）") take the counters in turn, an explicit "Dk 的 …" its own; after
+ * `增至` the new counter replaces the previous one. Counters no key governs ("…（配方…），冻结句清单
+ * 完成 9/93") are pushed to `loose` (the join ties them by the denominators). Low confidence: the
+ * prose is not structured.
  */
-export function parseProgress(prose: string): Record<string, string> {
+export function parseProgress(prose: string, loose?: string[]): Record<string, string> {
   const out: Record<string, string[]> = {};
   for (const seg of prose.split(/[；。\n]/)) {
-    let current: string | undefined;
-    let replace = false;
-    for (const m of seg.matchAll(PROGRESS_TOKEN)) {
-      if (m[0] === '增至') {
-        replace = true;
-      } else if (m[1] !== undefined) {
-        current = m[0].includes('–') ? undefined : `D${m[1]}`;
-        replace = false;
-      } else if (current) {
+    let carry: string[] = [];
+    for (const clause of topClauses(seg)) {
+      let group = carry;
+      let filled = 0;
+      let replace = false;
+      let keyEnd = -1;
+      let lastWasKey = false;
+      let looseLast = -1;
+      let lastTarget: string | undefined;
+      for (const m of clause.matchAll(PROGRESS_TOKEN)) {
+        if (m[0] === '增至') {
+          replace = true;
+          continue;
+        }
+        if (m[1] !== undefined) {
+          const key = m[0].includes('–') ? undefined : `D${m[1]}`;
+          const joined = lastWasKey && /^\s*(?:与|和|、|及)\s*$/.test(clause.slice(keyEnd, m.index));
+          if (!key) group = [];
+          else if (joined) group = [...group, key];
+          else {
+            group = [key];
+            filled = 0;
+          }
+          keyEnd = m.index! + m[0].length;
+          lastWasKey = true;
+          replace = false;
+          lastTarget = undefined;
+          looseLast = -1;
+          continue;
+        }
+        lastWasKey = false;
         const counter = `${m[2]}/${m[3]}`;
-        const list = (out[current] ??= []);
-        if (replace && list.length > 0) list[list.length - 1] = counter;
-        else list.push(counter);
+        if (replace && lastTarget) {
+          // "由 48/93 增至 88/93": the new value replaces the counter just read.
+          const list = out[lastTarget]!;
+          list[list.length - 1] = counter;
+        } else if (replace && looseLast >= 0 && loose) {
+          loose[looseLast] = counter;
+        } else {
+          const target = group.length > 0 ? group[Math.min(filled, group.length - 1)] : undefined;
+          lastTarget = target;
+          looseLast = -1;
+          if (target) {
+            (out[target] ??= []).push(counter);
+            if (group.length > 1) filled++;
+          } else if (loose) {
+            looseLast = loose.push(counter) - 1;
+          }
+        }
         replace = false;
       }
+      // "推进 D2，…": a key that ends its clause governs the next one.
+      carry = keyEnd >= 0 && /^[\s*`]*$/.test(clause.slice(keyEnd)) ? group : [];
     }
   }
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, uniq(v).join('、')]));
@@ -443,7 +585,7 @@ function idRuns(s: string): IdTok[] {
 }
 
 /** Verbs about findings and owner decisions, longest alternatives first. */
-const VERB = /注明|补记|补入|不变|仍在|仍留|留在|仍未|仍由|不纳入|未代为决定|待负责人|删去|删除|已处置|处置|结案|作出结论|移出|办完|没有新增|无新增|不登记|没有新登记|未登记|不新增|没有登记|新登记|新发现(?:为)?|新增|编为|追加|发现登记(?:列出)?(?=\s*(?:KD|CD|UD|MD)-)|(?<!发现)登记(?!的对照)/g;
+const VERB = /注明|补记|补入|不变|保留|仍在|仍留|留在|仍未|仍由|不纳入|未代为决定|待负责人|删去|删除|已处置|处置|结案|作出结论|移出|办完|没有新增|无新增|不登记|没有新登记|未登记|不新增|没有登记|新登记|新发现(?:为)?|新增|编为|追加|发现登记(?:列出)?(?=\s*(?:KD|CD|UD|MD)-)|(?<!发现)登记(?!的对照)/g;
 const RESOLVE_VERBS = new Set(['删去', '删除', '已处置', '处置', '结案', '作出结论', '移出', '办完']);
 const REGISTER_VERBS = new Set(['新登记', '新发现', '新发现为', '新增', '编为', '追加', '登记']);
 /** "发现登记 UD-01–UD-03": what the register holds; a registration only where the register is founded. */
@@ -457,6 +599,13 @@ const ELSEWHERE = /在批\s*\d+\s*(?:时)?(?:已)?(?:登记|处置)(?:并删去)
 const REGISTER_PAREN = /(?:登记为发现|登记为|新登记|新增|编为)\s*（([^（）]*)）|（\s*(?:新登记|登记为?|新增|发现)\s*[：:]?\s*([^（）]*)）/g;
 
 interface FindingActs { registered: string[]; resolved: string[]; sawRegister: boolean }
+
+/**
+ * Clause text before a resolving verb that puts the act in the future or in another record: "合入后
+ * 删去", "到第 4 步…合入后删去", "批 1 合并后从发现登记删去", "由关闭记录删去" ("由本记录删去" is this
+ * record's act).
+ */
+const FUTURE_BEFORE = /(?:合并|合入|关闭|完成|开工|结案|批准|之|以)后|(?<!随)后\s*$|届时|由(?!本)[^，,；。]{0,12}?(?:记录|批\s*\d+|任务)\s*$/;
 
 /**
  * Classify the clauses of one unit of text (a list item's own text, a paragraph line or a table
@@ -499,15 +648,17 @@ function classifyFindingText(text: string, pure?: 'register' | 'resolve', summar
         const after = runs.find(r => !used.has(r) && r.start >= v.end && /^[\s：:*[为]*$/.test(clause.slice(v.end, r.start)) && clause[r.end] !== '的');
         let ids = after?.ids;
         if (after) used.add(after);
-        if (!ids && i === leadVerb && leadOk && lead && !used.has(lead)) {
+        // "KD-104 删去表池一句": the verb has an object of its own, the finding is rewritten.
+        const ownObject = !after && RESOLVE_VERBS.has(v.word) && /^[\s*]*[^\s，,、：:*\x00-\x2f]/.test(clause.slice(v.end)) && !/^[\s*]*(?:并|且|了|掉|完)/.test(clause.slice(v.end));
+        if (!ids && i === leadVerb && leadOk && lead && !used.has(lead) && !ownObject) {
           ids = lead.ids;
           used.add(lead);
         }
-        if (!ids && i === 0 && carried) ids = carried;
+        if (!ids && i === 0 && carried && !ownObject) ids = carried;
         if (REGISTER_VERBS.has(v.word) || (summaryRegisters && SUMMARY_VERBS.has(v.word))) {
           acts.sawRegister = true;
           if (ids) acts.registered.push(...ids);
-        } else if (RESOLVE_VERBS.has(v.word) && ids) {
+        } else if (RESOLVE_VERBS.has(v.word) && ids && !FUTURE_BEFORE.test(clause.slice(0, v.start))) {
           acts.resolved.push(...ids);
         }
       });
@@ -529,7 +680,7 @@ function byFindingId(a: string, b: string): number {
 
 // ---- the reader ----
 
-interface PrHit { id: EntityId; repo: string; n: number; line: number; col: number; inferred: boolean }
+interface PrHit { id: EntityId; repo: string; n: number; line: number; col: number; end: number; inferred: boolean }
 
 class RecordReader {
   readonly lines: string[];
@@ -683,19 +834,23 @@ class RecordReader {
       h1Ids = workIdsIn(this.prefixShort(this.h1Text, true));
       h1Short = h1Ids.length > 0;
     }
+    // Header ids in a clause that leaves the task alone ("`…/F00/T00` 的 COMPLETE 不重开") are mentions.
     const nature = this.bullet(/^(?:性质|类型)$/);
-    const natureIds = nature ? workIdsIn(this.prefixShort(maskUrls(nature.value), false)) : [];
+    const natureIds = nature ? affirmedWorkIds(this.prefixShort(maskUrls(nature.value), false)) : [];
     const extra: EntityId[] = [];
     if (kind === 'owner-pause') {
       const basis = this.bullet(/^依据$/);
-      if (basis) extra.push(...workIdsIn(maskUrls(basis.value)));
+      if (basis) extra.push(...affirmedWorkIds(maskUrls(basis.value)));
     }
     let task: EntityId | undefined = h1Ids[0];
+    // A planning record ("决策与规划记录", "规划记录") is about the plan: its task is the one its H1
+    // names, never one found in the header (those are baselines, examples or tasks left alone).
+    const planning = isPlanning(this.nature());
     if (task) {
       this.fc.task = h1Short ? 'medium' : 'high';
-    } else if (TASK_KINDS.has(kind)) {
+    } else if (TASK_KINDS.has(kind) && !planning) {
       const own = (id: string) => id.startsWith(`${this.info.dir}/`);
-      task = natureIds.find(own) ?? this.bullets().flatMap(b => workIdsIn(this.prefixShort(maskUrls(b.value), false))).find(own);
+      task = natureIds.find(own) ?? this.bullets().flatMap(b => affirmedWorkIds(this.prefixShort(maskUrls(b.value), false))).find(own);
       if (task) this.fc.task = 'medium';
       else this.warn('info', 'record-no-task', `no task id in the H1 or header of a ${kind} record`, this.h1?.line);
     }
@@ -774,14 +929,16 @@ class RecordReader {
       const masked = this.masked[n - 1];
       for (const g of githubRefs(this.lines[n - 1])) {
         const m = /^(.+)#(\d+)$/.exec(g.id);
-        if (m && KNOWN_REPOS.has(m[1])) explicit.push({ id: g.id, repo: m[1], n: Number(m[2]), line: n, col: g.index, inferred: false });
+        // The text after a link's URL is the PR's context: end after the closing parenthesis.
+        const close = this.lines[n - 1].indexOf(')', g.index);
+        if (m && KNOWN_REPOS.has(m[1])) explicit.push({ id: g.id, repo: m[1], n: Number(m[2]), line: n, col: g.index, end: close >= 0 ? close + 1 : g.index, inferred: false });
       }
       const lineBare: { n: number; start: number; end: number; pr: boolean; queue: boolean }[] = [];
       for (const r of scanRefs(masked, { bareNumbers: true })) {
         if (r.kind !== 'pr') continue;
         const num = Number(r.id.slice(r.id.indexOf('#') + 1));
         const before = masked.slice(Math.max(0, r.start - 40), r.start);
-        if (!r.inferredRepo) explicit.push({ id: r.id, repo: r.id.slice(0, r.id.indexOf('#')), n: num, line: n, col: r.start, inferred: false });
+        if (!r.inferredRepo) explicit.push({ id: r.id, repo: r.id.slice(0, r.id.indexOf('#')), n: num, line: n, col: r.start, end: r.end, inferred: false });
         else if (!this.legacy || /^PR /.test(r.raw)) lineBare.push({ n: num, start: r.start, end: r.end, pr: /^PR /.test(r.raw), queue: !/^PR /.test(r.raw) && QUEUE_BEFORE.test(before) });
       }
       // Runs of bare numbers ("#41、#42", "#1–#16、#21–#24"): a run with an en-dash range is a list
@@ -800,15 +957,15 @@ class RecordReader {
         if (run[0].queue) {
           for (const b of run) this.implausible.push({ text: `#${b.n}`, line: n, why: 'a queue position' });
         } else if (!ranged) {
-          for (const b of run) bare.push({ n: b.n, line: n, col: b.start, inferred: true });
+          for (const b of run) bare.push({ n: b.n, line: n, col: b.start, end: b.end, inferred: true });
         } else if (run[0].pr) {
           for (let k = 0; k < run.length; k++) {
             const b = run[k];
             const next = run[k + 1];
             if (next && /^\s*–\s*$/.test(masked.slice(b.end, next.start)) && next.n > b.n && next.n - b.n <= 20) {
-              for (let x = b.n; x < next.n; x++) bare.push({ n: x, line: n, col: b.start, inferred: true });
+              for (let x = b.n; x < next.n; x++) bare.push({ n: x, line: n, col: b.start, end: next.end, inferred: true });
             } else {
-              bare.push({ n: b.n, line: n, col: b.start, inferred: true });
+              bare.push({ n: b.n, line: n, col: b.start, end: b.end, inferred: true });
             }
           }
         }
@@ -869,6 +1026,109 @@ class RecordReader {
     return hits;
   }
 
+  // -- the record's own PRs and the PRs it only mentions --
+
+  /** List items holding `line`, innermost first. */
+  itemChain(line: number) {
+    return this.items().filter(it => it.line <= line && line <= it.endLine).sort((a, b) => b.depth - a.depth);
+  }
+
+  /** Batch number of the innermost section (depth ≥ 2) titled "批 n" around `line`. */
+  sectionBatch(line: number): number | undefined {
+    for (let s = this.md.sectionAt(line); s && s.depth >= 2; s = s.parent) {
+      const m = /^批\s*(\d+)(?![\d–-])/.exec(s.title);
+      if (m) return Number(m[1]);
+    }
+    return undefined;
+  }
+
+  /**
+   * Whether a PR hit is the record's own (what its batch delivered) or a mention (baseline,
+   * rebase, citation, another batch). Own: the first sentence of a delivery item ("交付：kalyx PR
+   * #5，…合并为 main …", "合并：…", "仓库/提交：", "D6（批 2）：", "批 2：", and their sub-items), a
+   * "## 批 n — 交付：…" heading of the record's batch, or the PR column of a table in a batch-kind
+   * record (only the row of the record's batch when the table has a 批 column). Everything else is
+   * a mention, and so is a delivery hit in a mention clause ("#320 的合并", "基于 …", "（见批 1）").
+   */
+  prRole(h: PrHit, kind: RecordKind, batch: number | undefined, task?: EntityId): 'own' | 'mention' {
+    const n = h.line;
+    const raw = this.masked[n - 1];
+    const t = raw.trim();
+    const otherBatch = (k: string | undefined) => k !== undefined && batch !== undefined && Number(k) !== batch;
+    if (/^#{1,6}\s/.test(t)) {
+      const k = /批\s*(\d+)/.exec(t);
+      return k && /交付/.test(t) && !otherBatch(k[1]) ? 'own' : 'mention';
+    }
+    const sb = this.sectionBatch(n);
+    if (sb !== undefined && otherBatch(String(sb))) return 'mention';
+    if (t.startsWith('|')) return BATCH_KINDS.has(kind) ? this.tablePrRole(h, batch) : 'mention';
+    const chain = this.itemChain(n);
+    const at = chain.findIndex(it => !!it.label && DELIVERY_LABEL.test(it.label));
+    if (at < 0) return 'mention';
+    if (chain.slice(0, at + 1).some(it => otherBatch(it.label ? /批\s*(\d+)/.exec(it.label)?.[1] : undefined))) return 'mention';
+    const unit = chain[0];
+    if (unit.line !== n) return 'mention';
+    const m = LIST_ITEM.exec(raw);
+    if (!m) return 'mention';
+    let from = m[0].length - m[2].length;
+    if (unit.label) from = raw.indexOf('：', from) + 1;
+    const end = sentenceEnd(raw, from);
+    if (h.col < from) return 'mention';
+    if (h.col >= end) {
+      // A later sentence of the item that merges another PR of the batch ("结案核对后另有 kalyx PR #34
+      // （…），基于 main `8b44dd5`，同样合并为 main `28738af`，是第 3 个 PR。").
+      const start = Math.max(raw.lastIndexOf('。', h.col - 1), raw.lastIndexOf('；', h.col - 1)) + 1;
+      const sentence = raw.slice(start, sentenceEnd(raw, h.col));
+      if (!/合并为\s*(?:main\s*)?`[0-9a-f]{7,40}`/.test(sentence) || /合并为[^。；]*$/.test(raw.slice(start, h.col))) return 'mention';
+    } else if (otherBatch(/见批\s*(\d+)/.exec(raw.slice(from, end))?.[1])) return 'mention';
+    return mentionClause(raw, h.col, h.end, task) ? 'mention' : 'own';
+  }
+
+  tablePrRole(h: PrHit, batch: number | undefined): 'own' | 'mention' {
+    const table = this.md.tables().find(tb => tb.line <= h.line && h.line <= tb.endLine);
+    const row = table?.rows.find(r => r.line === h.line);
+    if (!table || !row) return 'mention';
+    const prCol = table.headers.findIndex(x => /^(?:[a-z-]+\s*)?PR$/.test(x.trim()));
+    if (prCol < 0) return 'mention';
+    const cell = (this.masked[h.line - 1].slice(0, h.col).match(/(?<!\\)\|/g)?.length ?? 0) - 1;
+    if (cell !== prCol) return 'mention';
+    const batchCol = table.headers.findIndex(x => /^批(?:次)?$/.test(x.trim()));
+    if (batchCol >= 0 && batch !== undefined && Number(row.plain[batchCol]?.trim()) !== batch) return 'mention';
+    return 'own';
+  }
+
+  /** PR ids by role (a PR with any own hit is own), and whether the record's adding PR carries its work. */
+  prSplit(kind: RecordKind, batch: number | undefined, crit: CriteriaLine | undefined, task?: EntityId): { own: EntityId[]; mentioned: EntityId[]; self: boolean } {
+    const hits = this.prs();
+    if (this.legacy) return { own: uniq(hits.map(h => h.id)), mentioned: [], self: false };
+    const own = uniq(hits.filter(h => this.prRole(h, kind, batch, task) === 'own').map(h => h.id));
+    const mentioned = uniq(hits.map(h => h.id)).filter(id => !own.includes(id));
+    // The adding PR carries the work when no implementation PR does and the record says so ("本 PR
+    // 中的 ADR-0038", "随本 PR 办理", "随本记录在同一个 PR 中合入", "本记录所在的 casxi-build PR"), or
+    // when a delivery item names no PR at all ("交付：[显示栈提案] 原位修订。").
+    const impl = own.some(id => !id.startsWith(`${BUILD}#`));
+    let self = false;
+    if (!impl) {
+      for (const n of this.body()) {
+        if (SELF_PR.test(this.masked[n - 1])) { self = true; break; }
+      }
+      if (!self && crit && SELF_PR.test(crit.prose)) self = true;
+      if (!self) {
+        for (const it of this.items()) {
+          if (it.depth > 0 || !it.label || !/^交付$/.test(it.label)) continue;
+          const raw = this.masked[it.line - 1];
+          const from = raw.indexOf('：') + 1;
+          const sentence = raw.slice(from, sentenceEnd(raw, from));
+          if (sentence.trim() !== '' && !/#\d/.test(sentence)) { self = true; break; }
+        }
+      }
+      // A batch, close or decision record that names no PR of its own was delivered by the PR that
+      // adds it (TS-03: casxi-build work goes with its record; an ADR with its decision record).
+      if (!self && own.length === 0 && kind !== 'stop' && BATCH_KINDS.has(kind)) self = true;
+    }
+    return { own, mentioned, self };
+  }
+
   /** Repository of a merge commit at (line, col): the PR named just before it, else the record's component. */
   mergeRepo(line: number, col: number): string | undefined {
     const before = this.prs().filter(h => h.line < line || (h.line === line && h.col < col));
@@ -911,11 +1171,17 @@ class RecordReader {
       // main@`7ed97f3`") names the repository of every `main@` on that line.
       for (const line of maskUrls(it.rest).split('\n')) {
         const subject = new RegExp(`^\\s*(?:[-*]\\s+)?(?:照抄基线\\s*|冻结树\\s*)?${REPO}(?=[\\s@])`).exec(line)?.[1];
+        // The subject of the `；`-clause holding the commit ("；`casxi-lab/kyma` 已归档，main@`3dd6dd9`").
+        const clauseSubject = (at: number) => {
+          const start = Math.max(line.lastIndexOf('；', at - 1), line.lastIndexOf('。', at - 1)) + 1;
+          if (start === 0) return undefined;
+          return new RegExp(`^\\s*\`?(?:(?:casxi-lab|erthoaers)\\/)?${REPO}(?=[\\s@\`])`).exec(line.slice(start, at))?.[1];
+        };
         for (const r of scanRefs(line, { bareNumbers: false })) {
           if (r.kind !== 'commit') continue;
           let id = r.id;
           if (r.inferredRepo) {
-            const before = new RegExp(`${REPO}\\s+(?:origin\\/)?$`).exec(line.slice(0, r.start))?.[1] ?? subject;
+            const before = new RegExp(`${REPO}\\s+(?:origin\\/)?$`).exec(line.slice(0, r.start))?.[1] ?? clauseSubject(r.start) ?? subject;
             id = `${before ? norm(before) : this.repo ?? BUILD}@${id.slice(id.indexOf('@') + 1)}`;
           }
           out.push(id);
@@ -935,18 +1201,52 @@ class RecordReader {
   artifactRepo(path: string, text: string, at: number): string | undefined {
     const named = clauseRepo(text, at);
     if (named) return named;
-    if (this.opts.paths?.has(path) || /^(?:progress|plans|templates|docs\/(?:decisions|proposals|governance|research|architecture|product))\//.test(path)) {
-      if (this.opts.paths === undefined || this.opts.paths.has(path)) return BUILD;
-    }
-    return this.repo && this.repo !== BUILD ? this.repo : undefined;
+    const component = this.repo && this.repo !== BUILD ? this.repo : undefined;
+    if (BUILD_DIRS.test(path) && (this.opts.paths === undefined || this.opts.paths.has(path))) return BUILD;
+    // A component record's top-level files (`AGENTS.md`, `README.md`) are the component's.
+    if (component) return component;
+    if (this.opts.paths?.has(path)) return BUILD;
+    return undefined;
   }
 
-  artifacts(): Artifact[] {
+  /**
+   * Files the record says its work produced or changed, with the repository and, when the record
+   * merged exactly one PR into that repository, the merge commit:
+   * - casxi-build data files and proposals it links;
+   * - backticked paths in labelled items (交付 / 交付位置 / 交付物 / 产出 / 位置 / 内容 / 新建 / 新增 /
+   *   改动 / 文件 / 仓库/提交, nested items included), negated clauses ("不改 `Cargo.toml`") left out;
+   * - in a batch or closing record, the criterion sections ("## D1：工具链"): a path that opens a
+   *   sentence ("`rust-toolchain.toml` 固定 …") or that a change verb governs ("写入 krepi
+   *   `CONTRIBUTING.md`", "`AGENTS.md:5` 改写为现状");
+   * - tables `| 文件 @ `sha` |`, `| 文件（`docs/domains/` 下） | SHA-256 |` and `| 仓库 | 提交 | 文件 |`
+   *   (the initial commits of a repository-creation task).
+   */
+  artifacts(kind: RecordKind): Artifact[] {
     const out = new Map<string, Artifact>();
     const add = (a: Artifact) => {
       const key = `${a.repo}:${a.path}`;
       const prev = out.get(key);
       if (!prev || (!prev.sha && a.sha)) out.set(key, { ...a, record: this.path });
+    };
+    // The record's merges per implementation repository (a single one gives the files their commit).
+    const mergeOf = new Map<string, string[]>();
+    for (const id of this.merges()) {
+      const [repo, sha] = id.split('@');
+      mergeOf.set(repo, [...(mergeOf.get(repo) ?? []), sha]);
+    }
+    const recordSha = (repo: string) => (repo !== BUILD && mergeOf.get(repo)?.length === 1 ? mergeOf.get(repo)![0] : undefined);
+    const addPaths = (raw: string, text: string, at: number, sha?: string) => {
+      // "`vectors/r02.tsv @ 89f0630，58 条`": a path frozen at a commit.
+      const pinned = /^(\S+)\s*@\s*([0-9a-f]{7,40})(?![0-9a-f])/.exec(raw);
+      const token = pinned ? pinned[1] : raw;
+      if (!pinned && /\s/.test(raw)) return;
+      if (pinned) sha = pinned[2].slice(0, 7);
+      for (const path of fileTokenPaths(token)) {
+        const repo = this.artifactRepo(path, text, at);
+        if (!repo) continue;
+        const commit = repo !== BUILD ? (sha ?? recordSha(repo)) : undefined;
+        add({ repo, path, ...(commit ? { sha: commit } : {}), ...roleOf(path) });
+      }
     };
     // casxi-build data files and proposals linked from the record.
     for (const link of this.md.links()) {
@@ -955,9 +1255,9 @@ class RecordReader {
       if (!target) continue;
       if (target.startsWith('progress/data/')) add({ repo: BUILD, path: target, role: 'data' });
     }
-    // Labelled bullets: 交付 / 交付位置 / 交付物 / 产出 / 位置.
+    // Labelled items.
     for (const it of this.items()) {
-      if (!it.label || !/^(?:交付|交付位置|交付物|产出|位置)(?:（[^）]*）)?$/.test(it.label)) continue;
+      if (!it.label || !ARTIFACT_LABEL.test(it.label)) continue;
       for (const link of this.md.links({ line: it.line, endLine: it.endLine })) {
         const target = resolveDocLink(this.path, link.url);
         if (target && (target.startsWith('docs/proposals/') || target.startsWith('progress/data/'))) {
@@ -967,61 +1267,107 @@ class RecordReader {
       const text = maskUrls(it.raw);
       const merges = [...text.matchAll(/合并为\s*(?:main\s*)?`([0-9a-f]{7,40})`/g)].map(m => m[1]);
       const sha = merges.length === 1 ? merges[0] : undefined;
-      for (const m of text.matchAll(/`([^`\s]+)`/g)) {
-        if (/分支\s*$/.test(text.slice(0, m.index))) continue;
+      for (const m of text.matchAll(/`([^`\n]+)`/g)) {
+        if (/(?:分支|基于|基点)\s*$/.test(text.slice(0, m.index))) continue;
         if (NEGATED.test(clauseAround(text, m.index!))) continue;
-        for (const path of artifactPaths(m[1])) {
-          const repo = this.artifactRepo(path, text, m.index!);
-          if (!repo) continue;
-          add({ repo, path, ...(sha && repo !== BUILD ? { sha } : {}), ...roleOf(path) });
+        addPaths(m[1], text, m.index!, sha);
+      }
+    }
+    // Criterion sections and the 判据 item of a record that did the work.
+    if (!this.legacy && (BATCH_KINDS.has(kind) || kind === 'directive')) {
+      const critItems = this.items().filter(it => it.depth === 0 && it.label && /^(?:判据|D\d+(?:\s*[–、]\s*D\d+)*(?:（[^）]*）)?$)/.test(it.label));
+      for (const n of this.body()) {
+        const sec = this.md.sectionAt(n);
+        const inSection = !!sec && sec.depth >= 2 && sec.path.slice(1).some(t => /^(?:D\d+(?:\s*[–、]\s*D\d+)*\s*[：:（]|判据)/.test(t));
+        if (!inSection && !critItems.some(it => it.line <= n && n <= it.endLine)) continue;
+        const text = this.masked[n - 1];
+        if (/^\s*(?:#|\|)/.test(text)) continue;
+        for (const m of text.matchAll(/`([^`\n]+)`/g)) {
+          const at = m.index!;
+          const before = text.slice(0, at);
+          const clause = clauseAround(text, at);
+          if (NEGATED.test(clause)) continue;
+          const subject = /(?:^\s*(?:[-*+]|\d+\.)?\s*(?:(?:\*\*)?D\d+(?:\*\*)?\s*：)?\s*|[。；]\s*)$/.test(before);
+          const governed = CHANGE_BEFORE.test(before) || CHANGE_AFTER.test(text.slice(at + m[0].length));
+          if (subject || governed) addPaths(m[1], text, at);
         }
       }
     }
     // Tables `| 文件 @ `sha` | … |` and `| 文件（`docs/domains/` 下） | SHA-256 |`.
     for (const t of this.md.tables()) {
-      if (!/^文件/.test(t.headers[0] ?? '')) continue;
-      const head = t.headersRaw[0];
-      const sha = /`([0-9a-f]{7,40})`/.exec(head)?.[1];
-      const prefix = /（`([^`]+)`\s*下）/.exec(head)?.[1] ?? '';
+      if (/^文件/.test(t.headers[0] ?? '')) {
+        const head = t.headersRaw[0];
+        const sha = /`([0-9a-f]{7,40})`/.exec(head)?.[1];
+        const prefix = /（`([^`]+)`\s*下）/.exec(head)?.[1] ?? '';
+        for (const row of t.rows) {
+          const cell = /`([^`]+)`/.exec(row.cells[0] ?? '')?.[1];
+          if (!cell) continue;
+          for (const p of artifactPaths(posix.join(prefix, cell))) {
+            const repo = this.opts.paths?.has(p) ? BUILD : this.repo;
+            if (repo) add({ repo, path: p, ...(sha && repo !== BUILD ? { sha } : {}), ...roleOf(p) });
+          }
+        }
+        continue;
+      }
+      // `| 仓库 | 提交 | 文件 |`: the files of each repository's commit (initial commits).
+      const repoCol = t.headers.findIndex(h => /^仓库$/.test(h.trim()));
+      const shaCol = t.headers.findIndex(h => /^(?:提交|SHA|commit)$/i.test(h.trim()));
+      const fileCol = t.headers.findIndex(h => /^文件/.test(h.trim()));
+      if (repoCol < 0 || shaCol < 0 || fileCol < 0) continue;
       for (const row of t.rows) {
-        const cell = /`([^`]+)`/.exec(row.cells[0] ?? '')?.[1];
-        if (!cell) continue;
-        for (const p of artifactPaths(posix.join(prefix, cell))) {
-          const repo = this.opts.paths?.has(p) ? BUILD : this.repo;
-          if (repo) add({ repo, path: p, ...(sha && repo !== BUILD ? { sha } : {}), ...roleOf(p) });
+        const name = plainText(row.cells[repoCol] ?? '').trim().replace(/^(?:casxi-lab|erthoaers)\//, '');
+        const repo = KNOWN_REPOS.has(name) ? name : PROJECT_REPO[name];
+        const sha = /([0-9a-f]{7,40})/.exec(row.cells[shaCol] ?? '')?.[1];
+        if (!repo || repo === BUILD) continue;
+        for (const m of (row.cells[fileCol] ?? '').matchAll(/`([^`\s]+)`/g)) {
+          for (const p of fileTokenPaths(m[1])) add({ repo, path: p, ...(sha ? { sha: sha.slice(0, 7) } : {}), ...roleOf(p) });
         }
       }
     }
-    const artifacts = [...out.values()];
+    // "`boot/requirements.md`" written relative to a directory named before: the full path wins.
+    const all = [...out.values()];
+    const artifacts = all.filter(a => !all.some(b => b !== a && b.repo === a.repo && b.path.endsWith(`/${a.path}`)));
     if (artifacts.length > 0) this.fc.artifacts = 'medium';
     return artifacts;
   }
 
   // -- ADRs --
 
-  adrs(kind: RecordKind): EntityId[] {
+  /**
+   * ADRs the record introduces or decides (`adrs`): a decision record's "（ADR-NNNN）" H1, and ADRs
+   * the text says the record's decisions went into or came with it ("新增 ADR-x", "采纳 ADR-x",
+   * "记入 ADR-x", "ADR-x 也在这个 PR 中提交", "本 PR 中的 ADR-x"). Every other ADR the record names
+   * (header bullets, links, running text) is `cited`; the join moves a cited ADR to `adrs` when the
+   * same casxi-build commit added both files. "不另写 ADR" and other negated clauses name none.
+   */
+  adrs(kind: RecordKind): { adrs: EntityId[]; cited: EntityId[] } {
     const out: EntityId[] = [];
+    const cited: EntityId[] = [];
     if (kind === 'decision') {
       const m = /（(ADR-\d{4})）/.exec(this.h1Text);
       if (m) out.push(m[1]);
     }
-    for (const b of this.bullets()) {
-      if (!/^(?:性质|依据|ADR|类型)$/.test(b.label)) continue;
-      out.push(...scanRefs(maskUrls(b.value), { bareNumbers: false }).filter(r => r.kind === 'adr').map(r => r.id));
-      for (const link of this.md.links({ line: b.line, endLine: b.endLine })) {
-        const t = resolveDocLink(this.path, link.url);
-        const m = t ? /^docs\/decisions\/(\d{4})-/.exec(t) : undefined;
-        if (m) out.push(`ADR-${m[1]}`);
-      }
+    // Linked ADRs: "[ADR-0040](../../../docs/decisions/0040-….md)", "[决策 3](…/0036-….md#…)".
+    for (const link of this.md.links()) {
+      if (link.line < this.bodyLine) continue;
+      const t = resolveDocLink(this.path, link.url);
+      const m = t ? /^docs\/decisions\/(\d{4})-/.exec(t) : undefined;
+      if (m) cited.push(`ADR-${m[1]}`);
     }
     for (const n of this.body()) {
-      for (const m of this.masked[n - 1].matchAll(/(?:新增|采纳|记入)\s*[:：]?\s*\[?(ADR-\d{4})|(ADR-\d{4})\]?(?:\(\s*\))?\s*已(?:经)?负责人批准合并/g)) {
-        out.push(m[1] ?? m[2]);
+      const masked = this.masked[n - 1];
+      for (const r of scanRefs(masked, { bareNumbers: false })) {
+        if (r.kind !== 'adr') continue;
+        if (/不(?:另)?(?:写|新增|立|开)\s*(?:新的?)?\s*$/.test(masked.slice(Math.max(0, r.start - 8), r.start))) continue;
+        cited.push(r.id);
+      }
+      for (const m of masked.matchAll(/(?<!不)(?:新增|采纳|记入)\s*[:：]?\s*\[?(ADR-\d{4})|本\s*PR\s*中的\s*\[?(ADR-\d{4})|(ADR-\d{4})\]?(?:\(\s*\))?\s*(?:也|同时)?(?:在这个|在本|随本)\s*(?:PR|记录)\s*中?(?:提交|合入)/g)) {
+        out.push(m[1] ?? m[2] ?? m[3]);
       }
     }
     const adrs = uniq(out);
     if (adrs.length > 0) this.fc.adrs = 'medium';
-    return adrs;
+    return { adrs, cited: uniq(cited).filter(a => !adrs.includes(a)) };
   }
 
   // -- findings and resolutions --
@@ -1156,26 +1502,49 @@ class RecordReader {
 
   // -- denominators (start records) --
 
-  denominators(): Record<string, { total?: number; text?: Md }> | undefined {
+  /**
+   * The 分母清单 of a start record: per criterion key the first line of its item (several keys on one
+   * line, "- D2：5 例。D3：2 例。", are split at each `Dn：`), the counts it names (`counts`, outside
+   * parentheses, "其中 …" breakdowns left out) and its `total`: the "共 N 项" figure, else the only
+   * count, else the count of the first `；`-clause when it is alone there and the largest.
+   */
+  denominators(): Record<string, { total?: number; text?: Md; counts?: number[] }> | undefined {
     const s = this.md.section(/^分母清单/, 2);
     if (!s) return undefined;
-    const out: Record<string, { total?: number; text?: Md }> = {};
-    const COUNT = /(\d[\d,]*)\s*(?:个|项|条|处|例|行|段|份)/g;
+    const out: Record<string, { total?: number; text?: Md; counts?: number[] }> = {};
+    // "在 93 项内" refers to another list; it is not a count of this one.
+    const COUNT = /(?<!在\s*)(?<![\d,])(\d[\d,]*)\s*(?:个|项|条|处|例|行|段|份|组|次)(?!内)/g;
     const counts = (x: string) => [...x.matchAll(COUNT)].map(m => Number(m[1].replace(/,/g, '')));
     const put = (key: string, first: string, bold?: string) => {
       if (out[key]) return;
-      const sum = /共\s*(\d[\d,]*)\s*(?:个|项|条|处|例|行|段|份)/.exec(first);
+      const plain = stripParens(plainText(first)).replace(/^D\d+\s*[：，,]?\s*/, '');
+      const clauses = plain.split(/[；;]/).filter(c => !/^\s*其中/.test(c));
+      const all = counts(clauses.join('；'));
+      const sum = /共\s*(\d[\d,]*)\s*(?:个|项|条|处|例|行|段|份|组)/.exec(plain);
       const b = bold ? counts(bold) : [];
-      const f = counts(first);
-      const total = sum ? Number(sum[1].replace(/,/g, '')) : b.length === 1 ? b[0] : f.length === 1 ? f[0] : undefined;
+      const head = counts(clauses[0] ?? '');
+      const total = sum ? Number(sum[1].replace(/,/g, ''))
+        : b.length === 1 ? b[0]
+        : all.length === 1 ? all[0]
+        : head.length === 1 && head[0] === Math.max(...all) ? head[0] : undefined;
       const text = plainText(first).replace(/^D\d+\s*[：，,]?\s*/, '').slice(0, 240);
-      out[key] = { ...(total !== undefined ? { total } : {}), ...(text ? { text } : {}) };
+      out[key] = { ...(total !== undefined ? { total } : {}), ...(text ? { text } : {}), ...(all.length > 0 ? { counts: uniq(all) } : {}) };
+    };
+    /** "D2：5 例。D3：2 例。" → [D2, "D2：5 例。"], [D3, "D3：2 例。"]. */
+    const keyed = (line: string): [string, string][] => {
+      const at = [...line.matchAll(/(?<=^|[。；;]\s*)(?:\*\*)?(D\d+)(?:\*\*)?\s*：/g)].map(m => ({ key: m[1], i: m.index! }));
+      return at.map((x, k) => [x.key, line.slice(x.i, at[k + 1]?.i ?? line.length).replace(/[；;]\s*$/, '')]);
     };
     for (const it of this.md.listItems(s)) {
       if (it.depth !== 0) continue;
       const first = it.raw.split('\n')[0];
       const m = /^(\*\*)?(D\d+)(?:\*\*)?\s*(?:[：，,]|（)/.exec(first);
       if (!m) continue;
+      const parts = keyed(first);
+      if (parts.length > 1) {
+        for (const [key, text] of parts) put(key, text);
+        continue;
+      }
       const bold = m[1] ? /^\*\*([^*]+)\*\*/.exec(first)?.[1] : undefined;
       put(m[2], first, bold);
     }
@@ -1190,6 +1559,41 @@ class RecordReader {
     if (Object.keys(out).length === 0) return undefined;
     this.fc.denominators = Object.values(out).every(v => v.total !== undefined) ? 'high' : 'medium';
     return out;
+  }
+
+  // -- budget use as stated --
+
+  /**
+   * The record's own statement of PR budget use (records of the task's work only): "这是预算 3 个 PR
+   * 中的第 2 个", "PR 共用 3 个（…），预算 4 个", "预算：M（≤2 PR），用 2 个", "预算：S，1 批，用 1",
+   * "合计按 1 个 PR 计，已用完", "实现仓库 0 个 PR", "PR 1 个（本记录所在的 casxi-build PR…）".
+   * The last statement of the record wins.
+   */
+  budgetStated(kind: RecordKind): { used: number; limit?: number; text: Md } | undefined {
+    if (this.legacy || !(BATCH_KINDS.has(kind) || kind === 'directive')) return undefined;
+    let found: { used: number; limit?: number; text: Md } | undefined;
+    const sentence = (t: string, at: number) => {
+      const start = Math.max(t.lastIndexOf('。', at - 1), t.lastIndexOf('；', at - 1)) + 1;
+      return plainText(t.slice(start, sentenceEnd(t, at))).replace(/^\s*[-*]\s+/, '').trim().slice(0, 160);
+    };
+    for (const n of this.body()) {
+      const t = this.masked[n - 1];
+      if (!/预算|PR\s*共用/.test(t)) continue;
+      const nth = /预算\s*(\d+)\s*个\s*PR\s*中的第\s*(\d+)\s*个/.exec(t);
+      const shared = /PR\s*共用\s*(\d+)\s*个[^。；]*?预算\s*(\d+)\s*个/.exec(t);
+      if (nth) found = { used: Number(nth[2]), limit: Number(nth[1]), text: sentence(t, nth.index) };
+      else if (shared) found = { used: Number(shared[1]), limit: Number(shared[2]), text: sentence(t, shared.index) };
+      const at = t.search(/预算/);
+      if (at < 0) continue;
+      const rest = t.slice(at, sentenceEnd(t, at));
+      const limit = /≤\s*(\d+)/.exec(rest)?.[1];
+      const used = /(?:，|,|\s)用\s*(\d+)\s*(?:个|批)?/.exec(rest)?.[1]
+        ?? /合计按\s*(\d+)\s*个\s*PR\s*计[^。；]*已用完/.exec(rest)?.[1]
+        ?? /实现仓库\s*(\d+)\s*个\s*PR/.exec(rest)?.[1]
+        ?? /(?:，|,)\s*PR\s*(\d+)\s*个[（(]本记录所在/.exec(rest)?.[1];
+      if (used !== undefined) found = { used: Number(used), ...(limit ? { limit: Number(limit) } : {}), text: sentence(t, at) };
+    }
+    return found;
   }
 
   // -- kind-specific extras --
@@ -1308,20 +1712,22 @@ class RecordReader {
     let checked: string[] = [];
     let unchecked: number | undefined;
     let progress: Record<string, string> = {};
+    const looseProgress: string[] = [];
     if (crit) {
       if (!crit.parsed) this.warn('warning', 'record-criteria-unparsed', `criteria line not in the TS-09 grammar: ${crit.text.slice(0, 60)}`, crit.line);
       checked = crit.checked;
       unchecked = crit.unchecked;
       this.extraCriteria = checked;
       this.fc.criteria = 'high';
-      progress = parseProgress(crit.prose);
-      if (Object.keys(progress).length > 0) this.fc.progress = 'low';
+      progress = parseProgress(crit.prose, looseProgress);
+      if (Object.keys(progress).length > 0 || looseProgress.length > 0) this.fc.progress = 'low';
     }
-    const hits = this.prs();
-    const prs = uniq(hits.map(h => h.id));
+    const { own: prs, mentioned: mentionedPrs, self: selfPr } = this.prSplit(kind, batch, crit, task);
     const { findings, resolves, findingTasks } = this.findings(kind, tasks);
     const ticks = this.statedTicks(kind, task, crit, closes);
     const denominators = kind === 'start' ? this.denominators() : undefined;
+    const { adrs, cited: citedAdrs } = this.adrs(kind);
+    const budgetStated = this.budgetStated(kind);
     const record: ParsedRecord = {
       id: this.path,
       kind: 'record',
@@ -1338,15 +1744,19 @@ class RecordReader {
       checked,
       ...(unchecked !== undefined ? { unchecked } : {}),
       progress,
+      ...(looseProgress.length > 0 ? { looseProgress: uniq(looseProgress) } : {}),
       closes,
       prs,
+      ...(mentionedPrs.length > 0 ? { mentionedPrs } : {}),
       merges: this.merges(),
       baseline: this.baseline(),
-      artifacts: this.artifacts(),
-      adrs: this.adrs(kind),
+      artifacts: this.artifacts(kind),
+      adrs,
+      ...(citedAdrs.length > 0 ? { citedAdrs } : {}),
       findings,
       resolves,
       ...(denominators ? { denominators } : {}),
+      ...(budgetStated ? { budgetStated } : {}),
       amendedBy: [],
       fromFrontMatter: false,
       confidence: 'high',
@@ -1357,6 +1767,7 @@ class RecordReader {
         ...(crit ? { criteriaLine: crit.line, criteriaState: crit.checked.length > 0 ? 'checked' : crit.uncounted ? 'unchecked-uncounted' : 'unchecked' } : {}),
         ...(ticks.length > 0 ? { ticks } : {}),
         ...(findingTasks ? { findingTasks } : {}),
+        ...(selfPr ? { selfPr: true as const } : {}),
         ...this.extras(kind),
       },
       fieldConfidence: this.fc,
@@ -1372,13 +1783,37 @@ function overallConfidence(r: ParsedRecord, kind: KindResult, legacy: boolean): 
   if (r.fromFrontMatter) return 'front-matter';
   if (r.recordKind === 'ledger') return 'medium';
   if (legacy) return r.task && r.fieldConfidence.task !== 'low' ? 'medium' : 'low';
-  if (TASK_KINDS.has(r.recordKind) && !r.task) return 'low';
+  if (TASK_KINDS.has(r.recordKind) && !r.task && !isPlanning(r.extra.nature)) return 'low';
   if (kind.confidence !== 'high' || r.fieldConfidence.task === 'medium') return 'medium';
   return 'high';
 }
 
 /** "不变", "不改", "没有改": the clause names files that were not produced. */
-const NEGATED = /不变|不改|未改|没有改|不新增|不动/;
+const NEGATED = /不变(?![式量性])|不改|未改|没有改|不新增|不动|无需改动|没有改动|不涉及/;
+
+/** casxi-build directories (a path there is casxi-build's unless the clause names a repository). */
+const BUILD_DIRS = /^(?:progress|plans|templates|docs\/(?:decisions|proposals|governance|research|architecture|product))\//;
+
+/** Labels of the items that list what a batch produced. */
+const ARTIFACT_LABEL = /^(?:交付|交付位置|交付物|产出|位置|内容|新建|新增|改动(?:文件)?|文件|仓库\s*\/\s*提交)(?:（[^）]*）)?$/;
+
+/** A change verb right before a path ("写入 krepi `CONTRIBUTING.md`") or after it in its clause ("`AGENTS.md:5` 改写为现状"). */
+const CHANGE_BEFORE = /(?:写入|写在|写进|放在|冻结为|改写|新建|新增|加入|加上|改|删去|删除|生成|更新|修订|补入)\s*(?:(?:casxi-build|krepi|kalyx|kosmo|kyto|kyma)\s*)?(?:的\s*)?$/;
+const CHANGE_AFTER = /^[^，。；`]{0,24}?(?:改写|写入|新建|新增|加入|加上|删去|去掉|固定|改为|生成|更新|修订|补上|增加|替换|加标记)/;
+
+/**
+ * Top-level files of a repository (`AGENTS.md`, `rust-toolchain.toml`, `Cargo.toml`, `.gitignore`).
+ * Other bare names (`lib.rs`, `contract.md`, `cases.json`) are basenames under a directory the
+ * text names elsewhere, or scratch files; they are not listed.
+ */
+const TOP_FILE = /^(?:[A-Z][A-Z0-9_-]*\.md|LICENSE(?:-[A-Z0-9]+)?|Cargo\.(?:toml|lock)|[a-z-]*toolchains?\.toml|(?:clippy|rustfmt|deny)\.toml|lean-toolchain|lakefile\.(?:lean|toml)|\.gitignore|\.gitattributes)$/;
+
+/** Paths of a backticked token: `artifactPaths`, plus top-level files and `path:line` references. */
+function fileTokenPaths(token: string): string[] {
+  const t = token.replace(/:\d+(?:[–-]\d+)?$/, '');
+  if (!t.includes('/')) return TOP_FILE.test(t) ? [t] : [];
+  return artifactPaths(t);
+}
 
 /** The `。`/`；`/`，`-clause of `text` around offset `at`. */
 function clauseAround(text: string, at: number): string {
@@ -1504,7 +1939,9 @@ export function dedupeFindingActs(records: ParsedRecord[], ctx?: ParseCtx): Diag
 /**
  * Join casxi-build's first-parent log (oldest first, changes under progress/history): the PR and
  * time that added each record and the PRs (or direct commits) that amended it later. The adding
- * PR is removed from `prs` (it is not named in the record; metadata-schema §4 does not store it).
+ * PR is removed from `prs` and `mentionedPrs` (it is not named in the record; metadata-schema §4
+ * does not store it), except that a record whose adding PR carries its work (`selfPr`: "本 PR 中的
+ * ADR-0038", a delivery item without a PR number) lists it first in `prs`.
  */
 export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): void {
   const byPath = new Map(records.map(r => [r.id, r]));
@@ -1524,7 +1961,15 @@ export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): 
       }
     }
   }
-  for (const r of records) if (r.addedBy) r.prs = r.prs.filter(p => p !== r.addedBy);
+  for (const r of records) {
+    if (!r.addedBy) continue;
+    r.prs = r.prs.filter(p => p !== r.addedBy);
+    if (r.extra.selfPr) r.prs.unshift(r.addedBy);
+    if (r.mentionedPrs) {
+      r.mentionedPrs = r.mentionedPrs.filter(p => p !== r.addedBy);
+      if (r.mentionedPrs.length === 0) delete r.mentionedPrs;
+    }
+  }
 }
 
 // ---- front matter (metadata-schema §4) ----

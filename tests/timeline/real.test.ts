@@ -98,7 +98,31 @@ describe.skipIf(!isRepo(repoDir('casxi-build')))('buildTimeline on casxi-build c
     expect(last('kalyx@0.2')).toEqual({ day: '2026-11-11', total: 40, complete: 8, inProgress: 0, blocked: 0 });
     expect(last('kosmo@0.1')).toEqual({ day: '2026-11-11', total: 36, complete: 1, inProgress: 0, blocked: 0 });
     expect(last('kyto@0.1')).toEqual({ day: '2026-11-11', total: 14, complete: 0, inProgress: 0, blocked: 0 });
-    expect(Object.keys(r.timeline.burnup).sort()).toEqual(['kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'krepi@0.1', 'kyto@0.1']);
+    expect(Object.keys(r.timeline.burnup).sort()).toEqual(['cas@0.5', 'kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'krepi@0.1', 'kyma@0.1', 'kyto@0.1']);
+  });
+
+  it('keeps day-by-day counts of the frozen versions, without cancelled tasks (data-timeline-3)', () => {
+    const at = (v: string, day: string) => r.timeline.burnup[v].find(p => p.day === day);
+    // progress/projects/cas-0.5.md at 8a909e3, the last commit of 11-04: 94 rows, 81 COMPLETE,
+    // 12 IN PROGRESS, 1 BLOCKED. 6494d74 (11-06) cancelled 13 of them and added 47 CANCELLED rows.
+    expect(at('cas@0.5', '2026-11-04')).toEqual({ day: '2026-11-04', total: 94, complete: 81, inProgress: 12, blocked: 1 });
+    expect(r.timeline.burnup['cas@0.5'].at(-1)).toEqual({ day: '2026-11-11', total: 81, complete: 81, inProgress: 0, blocked: 0 });
+    // kyma-0.1.md lists 3 PLANNED tasks from 11-08 (founding) until it was archived.
+    expect(r.timeline.burnup['kyma@0.1'][0]).toEqual({ day: '2026-11-08', total: 3, complete: 0, inProgress: 0, blocked: 0 });
+    expect(at('kyma@0.1', '2026-11-09')).toEqual({ day: '2026-11-09', total: 3, complete: 0, inProgress: 0, blocked: 0 });
+  });
+
+  it('keeps the last open row of decided owner decisions (data-registers-6)', () => {
+    // OD-K04 left the open table in casxi-build#273 (bf2106d); the row before read
+    // "| OD-K04 | 0.2 的线程运行时继续建在 newlib 上，还是直接做静态 glibc | krepi/0.1/F01/T02、krepi/0.1/F05/T00 | …".
+    const row = r.registerTimes['OD-K04'].lastRow!;
+    expect(row).toMatchObject({ question: '0.2 的线程运行时继续建在 newlib 上，还是直接做静态 glibc', page: 'progress/projects/krepi-0.1.md' });
+    expect(row.concerns).toContain('`krepi/0.1/F01/T02`');
+    expect(row.concerns).toContain('`krepi/0.1/F05/T00`');
+    expect(row.recommendation).toMatch(/^`krepi\/0\.1\/F05\/T00` 按 newlib 搬运/);
+    expect(row.title).toBe('0.2 的线程运行时继续建在 newlib 上，还是直接做静态 glibc');
+    // Open at c7bdb98: the row is the current one.
+    expect(r.registerTimes['OD-K05'].lastRow?.title).toBe('Linear：恢复同步，还是在跟踪约定里明确停用');
   });
 
   it('has sane burn-up series: daily, contiguous, monotonic completion, parts within the total', () => {

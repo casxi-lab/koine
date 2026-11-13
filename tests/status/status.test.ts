@@ -294,11 +294,13 @@ describe('krepi 0.1 status page (excerpt)', () => {
   });
 
   it('reads finding states, sameAs and sources', () => {
+    // KD-33 "…；已决定，取 (b)" is decided (open until its task); KD-35 "同 KD-34" repeats KD-34's state.
     expect(p.findings.map(f => [f.id, f.state])).toEqual([
-      ['KD-01', 'open'], ['KD-21', 'awaiting-owner'], ['KD-33', 'awaiting-owner'], ['KD-34', 'awaiting-owner'],
-      ['KD-35', 'open'], ['KD-40', 'open'], ['KD-87', 'awaiting-owner'], ['KD-140', 'open'],
+      ['KD-01', 'open'], ['KD-21', 'awaiting-owner'], ['KD-33', 'open'], ['KD-34', 'awaiting-owner'],
+      ['KD-35', 'awaiting-owner'], ['KD-40', 'open'], ['KD-87', 'awaiting-owner'], ['KD-140', 'open'],
     ]);
     expect(finding(p, 'KD-35').sameAs).toEqual(['KD-34']);
+    expect(finding(p, 'KD-35').stateFrom).toBe('KD-34');
     expect(finding(p, 'KD-01').sourceTask).toBe('krepi/0.1/F01/T00');
     // KD-40 cites a later batch record first; the source is the record not dated after the finding.
     expect(finding(p, 'KD-40').sourceRecord).toBe('progress/history/krepi/2026-11-07-v00-t09-start.md');
@@ -486,9 +488,14 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractStatus on casxi-build at c7bdb98', (
   it('reads the registers', () => {
     const findings = r.entities.filter(e => e.kind === 'finding') as FindingX[];
     expect(countBy(findings, f => f.number.slice(0, 2))).toEqual({ CD: 13, UD: 41, KD: 122, MD: 6 });
+    // awaiting-owner: KD-33 (已决定) left, KD-35 and KD-36 (同 KD-34) came in.
     expect(countBy(findings.filter(f => f.state !== 'open'), f => f.state)).toEqual({
-      absorbed: 3, deferred: 2, resolved: 6, transferred: 1, 'awaiting-owner': 15,
+      absorbed: 3, deferred: 2, resolved: 6, transferred: 1, 'awaiting-owner': 16,
     });
+    // Tasks a cell names only to say they rejected the finding are not its owners (KD-61 at c7bdb98).
+    const kd61 = findings.find(f => f.id === 'KD-61')!;
+    expect(kd61.ownerTasks.some(t => kd61.rejectedBy?.includes(t))).toBe(false);
+    expect(kd61.rejectedBy).toEqual(expect.arrayContaining(['krepi/0.1/F02/T00', 'krepi/0.1/F02/T04', 'krepi/0.1/F03/T07']));
     expect(findings.every(f => f.present && f.src?.line !== undefined && f.day !== undefined)).toBe(true);
 
     const ods = r.entities.filter(e => e.kind === 'owner-decision') as OwnerDecisionX[];

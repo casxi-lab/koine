@@ -281,25 +281,90 @@ function truncate(s: string, n: number): string {
   return one.length <= n ? one : `${one.slice(0, n - 1)}…`;
 }
 
-/** Work ids named in `text` (ranges expanded), plus `、`-chained shorthand (`` `kyto/0.1/E00/T00`、`T01` ``). */
-function workIds(text: string): string[] {
-  const out: string[] = [];
-  const refs = scanRefs(text, { bareNumbers: false }).filter(r => r.kind === 'work');
-  for (const r of refs) {
-    out.push(r.id);
-    if (r.range) continue;
-    const w = parseWorkId(r.id);
-    if (!w?.isTask) continue;
-    // Shorthand task numbers chained after a full task id: `、`T01``、`T03``.
-    let rest = text.slice(r.end);
-    for (;;) {
-      const m = /^`?(?:、|，|和|与| 与 |、 )`(T\d{2})`(?![0-9A-Za-z_–])/.exec(rest);
-      if (!m) break;
-      out.push(`${w.milestone}/${m[1]}`);
-      rest = rest.slice(m[0].length);
+/** Shorthand task number chained after a full task id: `、`T01``、`T03``. */
+const CHAINED_TASK = /^`?(?:、|，|和|与| 与 |、 )`(T\d{2})`(?![0-9A-Za-z_–])/;
+
+/** One mention of work ids in a text: a full id (or a range) and the shorthand numbers chained after it. */
+interface WorkMention { ids: string[]; start: number; end: number }
+
+function workMentions(text: string): WorkMention[] {
+  const out: WorkMention[] = [];
+  for (const r of scanRefs(text, { bareNumbers: false }).filter(x => x.kind === 'work')) {
+    const prev = out.at(-1);
+    if (prev && prev.start === r.start && r.range) { prev.ids.push(r.id); continue; }   // members of one range
+    const m: WorkMention = { ids: [r.id], start: r.start, end: r.end };
+    const w = r.range ? undefined : parseWorkId(r.id);
+    if (w?.isTask) {
+      for (;;) {
+        const c = CHAINED_TASK.exec(text.slice(m.end));
+        if (!c) break;
+        m.ids.push(`${w.milestone}/${c[1]}`);
+        m.end += c[0].length;
+      }
     }
+    out.push(m);
   }
-  return uniq(out);
+  return out;
+}
+
+/** Work ids named in `text` (ranges expanded), plus `、`-chained shorthand (`` `kyto/0.1/E00/T00`、`T01` ``). */
+export function workIds(text: string): string[] {
+  return uniq(workMentions(text).flatMap(m => m.ids));
+}
+
+/** A rejection right after a task id: `开工时拒绝`, `开工时（同样）不纳入`, `不承接` (not `纳入或拒绝`, `拒绝时`, `拒绝方式`). */
+const DECLINED = /(?<!或)(?:拒绝|不纳入|不承接)(?![时方的])/;
+/** `不改` as the task's own predicate: `` `X` 不改 CodeQL 的配置 ``, `` `X` 的任务行不改架构页 ``. */
+const DECLINED_LEAD = /^\s*(?:D\d+(?:[、，]\s*D\d+)*\s*)?(?:的任务行)?\s*不改/;
+/** Pure separators between two mentions that share one predicate (`` `A`、`B` 开工时拒绝 ``). */
+const MENTION_SEPARATOR = /^[\s`]*(?:、|，|,|和|与)[\s`]*$/;
+
+/**
+ * What the text says about the mention that ends at `from`: the text up to the next `；` or `。`,
+ * the end of the parenthetical the mention sits in, or `to` (the next mention), with the
+ * parentheticals that open after the mention left out (their asides are about something else:
+ * "开工记录（D2 … 写定单个目标的拒绝方式）").
+ */
+function predicateAfter(text: string, from: number, to: number): string {
+  let out = '', depth = 0, tick = false;
+  for (let i = from; i < to; i++) {
+    const c = text[i];
+    if (c === '`') tick = !tick;
+    else if (!tick) {
+      if (c === '（' || c === '(') { depth++; continue; }
+      if (c === '）' || c === ')') {
+        if (depth === 0) break;
+        depth--;
+        continue;
+      }
+      if (depth === 0 && (c === '；' || c === '。' || c === ';')) break;
+    }
+    if (depth === 0) out += c;
+  }
+  return out;
+}
+
+/**
+ * The tasks a 建议归属 cell assigns the finding to (`owners`, the work ids it names) and those it
+ * names only to say they did not take it (`rejected`): a task "开工时拒绝" (KD-61, KD-43, KD-114),
+ * "开工时不纳入" (KD-72, KD-84), "不承接" (KD-61), "不改 …" / "的任务行不改架构页" (KD-48, KD-109),
+ * and a superseded "原建议 X" (KD-04). "纳入或拒绝" is an open choice, not a rejection. A task
+ * named several times is rejected only when every mention rejects.
+ */
+export function ownerTaskSplit(owner: string): { owners: EntityId[]; rejected: EntityId[] } {
+  const text = withoutUrls(owner);
+  const mentions = workMentions(text);
+  const declined: boolean[] = new Array(mentions.length).fill(false);
+  for (let i = mentions.length - 1; i >= 0; i--) {
+    const m = mentions[i], next = mentions[i + 1];
+    const to = next?.start ?? text.length;
+    if (next && MENTION_SEPARATOR.test(text.slice(m.end, to))) { declined[i] = declined[i + 1]; continue; }
+    const pred = predicateAfter(text, m.end, to).replace(/`/g, '');
+    declined[i] = /原建议\s*`?$/.test(text.slice(Math.max(0, m.start - 8), m.start)) || DECLINED_LEAD.test(pred) || DECLINED.test(pred);
+  }
+  const all = workIds(owner);
+  const rejected = all.filter(id => mentions.some(m => m.ids.includes(id)) && mentions.every((m, i) => !m.ids.includes(id) || declined[i]));
+  return { owners: all.filter(id => !rejected.includes(id)), rejected };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -902,14 +967,47 @@ function decidedInClause(ctx: PageCtx, p: Para, a: number, b: number, anchor: st
 
 // ---- findings
 
-function proseState(owner: string): FindingState | undefined {
+/**
+ * Finding state written in prose at the start of 建议归属 (status.md §6; timeline.ts
+ * proseFindingState applies the same rules to every page version). A cell that hands the finding
+ * to the owner is awaiting-owner until it says the owner decided: "负责人（随 ADR-0024 审阅），…；
+ * 已决定，取 (b)" (KD-33) is open, decided and waiting for its task.
+ */
+export function proseState(owner: string): FindingState | undefined {
   const s = owner.trim();
   if (/^已处置/.test(s)) return 'resolved';
   if (/^已纳入/.test(s)) return 'absorbed';
   if (/^已在.{0,120}?登记为\s*[A-Z]{2}-\d{2,3}/.test(s) || /^(?:已)?改归/.test(s)) return 'transferred';
   if (/^(?:本版|\d+\.\d+\s*)?不处理/.test(s)) return 'deferred';
-  if (/^负责人(?:决定|（|；|在)/.test(s)) return 'awaiting-owner';
+  if (/^负责人(?:决定|（|；|在)/.test(s)) return /已决定|已由负责人决定/.test(s) ? 'open' : 'awaiting-owner';
   return undefined;
+}
+
+/** `同 KD-34` in 建议归属: the findings whose owner cell this one repeats. */
+export function sameAsOf(ownerPlain: string): EntityId[] {
+  return uniq([...ownerPlain.matchAll(/(?:^|[；，\s])同 ([A-Z]{2}-\d{2,3})/g)].map(m => m[1]));
+}
+
+/**
+ * A finding whose 建议归属 is only "同 KD-34" (no state of its own: no 状态 column, no prose
+ * state) has the state of the finding it repeats, when that one is on the same register and has
+ * a state of its own (KD-35, KD-36 → KD-34's awaiting-owner). Mutates `findings`.
+ */
+export function inheritSameAs<F extends { id: string; state: FindingState; stateSource: string; sameAs?: string[]; stateFrom?: string }>(findings: F[]): void {
+  const byId = new Map(findings.map(f => [f.id, f]));
+  for (const f of findings) {
+    if (f.stateSource !== 'none' || !f.sameAs?.length) continue;
+    const seen = new Set([f.id]);
+    let ref = byId.get(f.sameAs[0]);
+    while (ref && ref.stateSource === 'none' && ref.sameAs?.length && !seen.has(ref.id)) {
+      seen.add(ref.id);
+      ref = byId.get(ref.sameAs[0]);
+    }
+    if (!ref || ref.stateSource === 'none' || ref.state === 'unknown' || seen.has(ref.id)) continue;
+    f.state = ref.state;
+    f.stateSource = 'prose';
+    f.stateFrom = ref.id;
+  }
 }
 
 interface SourceHint { task?: string; record?: string }
@@ -988,22 +1086,25 @@ function parseFindings(ctx: PageCtx): FindingX[] {
           diagnostics.push(diag('warning', 'finding-state-vocabulary', `${number}: 状态 "${row.plain[stateCol]}" is not in the vocabulary`, src));
         }
       } else {
-        const p = proseState(ownerPlain);
+        // A row of `### 已处置` without a 状态 column is resolved (as timeline.ts reads it).
+        const p = proseState(ownerPlain) ?? (resolvedTable ? 'resolved' : undefined);
         if (p) {
           state = p;
           stateSource = 'prose';
         }
       }
 
+      const { owners, rejected } = ownerTaskSplit(owner);
       const f: FindingX = {
         id: number, kind: 'finding', title: truncate(textCol !== -1 ? row.plain[textCol] : '', 60) || number,
         project: ctx.project, ...(ctx.version ? { version: ctx.version } : {}), number,
         ...(DAY.test(day) ? { day } : {}),
-        text, owner, state, stateSource, ownerTasks: workIds(owner), present: true, src,
+        text, owner, state, stateSource, ownerTasks: owners, present: true, src,
       };
+      if (rejected.length > 0) f.rejectedBy = rejected;
       if (resolvedTable) f.resolvedTable = true;
-      const same = [...ownerPlain.matchAll(/(?:^|[；，\s])同 ([A-Z]{2}-\d{2,3})/g)].map(m => m[1]);
-      if (same.length > 0) f.sameAs = uniq(same);
+      const same = sameAsOf(ownerPlain);
+      if (same.length > 0) f.sameAs = same;
       const moved = /登记为\s*([A-Z]{2}-\d{2,3})/.exec(ownerPlain);
       if (moved && state === 'transferred') f.transferredTo = moved[1];
 
@@ -1040,6 +1141,7 @@ function parseFindings(ctx: PageCtx): FindingX[] {
       out.push(f);
     }
   }
+  inheritSameAs(out);
   return out;
 }
 

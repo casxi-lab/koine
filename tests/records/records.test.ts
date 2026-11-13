@@ -16,13 +16,15 @@ import { createContext, parseCtx, Snapshot, type ExtractCtx } from '../../extrac
 import { splitFrontMatter } from '../../extractor/lib/frontmatter.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import {
-  artifactPaths, attachRecordGit, cjkNumber, dedupeFindingActs, deriveRecordFrontMatter, detectKind, expandCriteria,
+  affirmedWorkIds, artifactPaths, attachRecordGit, isPlanning, cjkNumber, dedupeFindingActs, deriveRecordFrontMatter, detectKind, expandCriteria,
   expandFindingRange, extractRecords, findCriteriaLine, formatArtifactRef, inferRecordSeries, parseArtifactRef,
   parseDayValue, parseProgress, parseProposal, parseRecord, recordPathInfo, renderRecordFrontMatter,
   RECORD_FM_KEYS, type ParsedRecord, type ProposalDoc, type RecordOptions,
 } from '../../extractor/sources/records.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
+/** Records of the new projects with a task at c7bdb98 (141 when the planning record krepi/2026-11-03-layout-tiers-checkpoints took the F00/T00 it leaves alone). */
+const TASKED = 140;
 const ctx = parseCtx(SHA);
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/records/${name}`, import.meta.url), 'utf8');
 /** Hints as extractRecords computes them at c7bdb98 (lowest record PR of krepi/kalyx/kosmo/kyto ≥ 160). */
@@ -120,7 +122,9 @@ describe('records (fixtures at c7bdb98)', () => {
     });
     expect(r.title).toBe('2026-11-11：krepi/0.1/F03/T08 IPC、等待与账本的需求与契约');
     expect(r.src).toEqual({ repo: 'casxi-build', path: r.id, sha: SHA, line: 3 });
-    expect(r.prs).toEqual(['krepi#41', 'krepi#42', 'casxi-build#307', 'casxi-build#317']);
+    // The close delivered PR 2 ("交付：krepi PR #42"); #41 (batch 1) and the record PRs are mentions.
+    expect(r.prs).toEqual(['krepi#42']);
+    expect(r.mentionedPrs).toEqual(['krepi#41', 'casxi-build#307', 'casxi-build#317']);
     expect(r.merges).toEqual(['krepi@7c1d4bf', 'krepi@7b131a5']);
     expect(r.findings).toEqual(['KD-142', 'KD-143', 'KD-144']);
     expect(r.resolves).toEqual(['KD-106', 'KD-125']);
@@ -135,15 +139,19 @@ describe('records (fixtures at c7bdb98)', () => {
   it('kalyx close: batch and 结案 in the H1, 交付 bullet PRs and merges, data files', () => {
     const { r } = record('kalyx__2026-11-11-f03-t00-close.md');
     expect(r).toMatchObject({ recordKind: 'close', task: 'kalyx/0.2/F03/T00', batch: 2, checked: ['D3', 'D5', 'D6'], closes: true });
-    // "PR #32、#33 的正文" names kalyx PR #32 without the repository: below the casxi-build floor.
-    expect(r.prs).toEqual(['kalyx#33', 'kalyx#34', 'kalyx#32']);
+    // The 交付 item: PR #33, and "结案核对后另有 kalyx PR #34（…），同样合并为 main `28738af`" in a later
+    // sentence. "PR #32、#33 的正文" names batch 1's kalyx PR #32 (below the casxi-build floor): a mention.
+    expect(r.prs).toEqual(['kalyx#33', 'kalyx#34']);
+    expect(r.mentionedPrs).toEqual(['kalyx#32']);
     expect(r.merges).toEqual(['kalyx@8b44dd5', 'kalyx@28738af']);
     expect(r.artifacts.filter(a => a.role === 'data').map(a => a.path)).toEqual([
       'progress/data/kalyx-0.2/f03-t00-operations.tsv', 'progress/data/kalyx-0.2/f03-t00-tests.tsv',
       'progress/data/kalyx-0.2/f03-t00-changes.tsv', 'progress/data/kalyx-0.2/f03-t00-rb-inputs.tsv',
       'progress/data/kalyx-0.2/f03-t00-witnesses.tsv',
     ]);
-    expect(r.artifacts.filter(a => a.repo === 'kalyx').map(a => a.path)).toEqual(['src/number.rs', 'src/number/power.rs', 'src/number/integer.rs', 'tests/integers.rs']);
+    expect(r.artifacts.filter(a => a.repo === 'kalyx').map(a => a.path)).toEqual(['src/number.rs', 'src/number/power.rs', 'src/number/integer.rs', 'tests/integers.rs', 'PORTING.md']);
+    // Two merges (#33, #34): no single commit to pin the files to.
+    expect(r.artifacts.filter(a => a.repo === 'kalyx').every(a => !a.sha)).toBe(true);
     expect(r.findings).toEqual([]);   // "无新增；开工时登记的 CD-12、CD-14 不变"
   });
 
@@ -174,7 +182,7 @@ describe('records (fixtures at c7bdb98)', () => {
 
     const k = record('krepi__2026-11-05-f00-t03-start.head.md').r;
     expect(k.baseline).toEqual(['krepi@80b53df', 'casxi-build@498c8ad']);
-    expect(k.denominators?.D2).toEqual({ total: 134, text: '134 项：' });
+    expect(k.denominators?.D2).toEqual({ total: 134, text: '134 项：', counts: [134] });
     expect(k.denominators?.D3?.total).toBe(32);
     expect(k.denominators?.D1?.total).toBeUndefined();   // "8 个文件、22 个辅助条目": no single total
     expect(k.fieldConfidence.denominators).toBe('medium');
@@ -191,7 +199,9 @@ describe('records (fixtures at c7bdb98)', () => {
 
   it('krepi batch: probe PR below the casxi-build floor, nested finding bullets', () => {
     const { r } = record('krepi__2026-11-09-f00-t06-batch3.md');
-    expect(r.prs).toEqual(['casxi-build#272', 'krepi#26', 'krepi#29', 'krepi#27']);
+    // "交付：krepi PR #26"; the plan change #272, the probe PR #29 and krepi #27's run are mentions.
+    expect(r.prs).toEqual(['krepi#26']);
+    expect(r.mentionedPrs).toEqual(['casxi-build#272', 'krepi#29', 'krepi#27']);
     expect(r.findings).toEqual(['KD-82', 'KD-84', 'KD-85']);
     expect(r.resolves).toEqual(['KD-69']);
   });
@@ -224,7 +234,9 @@ describe('records (fixtures at c7bdb98)', () => {
     const { r } = record('krepi__2026-11-05-f01-t00-security-page.md');
     expect(r).toMatchObject({ recordKind: 'plan-change', task: 'krepi/0.1/F01/T00', confidence: 'medium' });
     expect(r.fieldConfidence.task).toBe('medium');
-    expect(r.prs).toEqual(['casxi-build#175', 'krepi#4']);
+    // A plan change delivers nothing of its own: the batch PRs it names are mentions.
+    expect(r.prs).toEqual([]);
+    expect(r.mentionedPrs).toEqual(['casxi-build#175', 'krepi#4']);
     expect(r.resolves).toEqual(['KD-15']);
   });
 
@@ -232,16 +244,19 @@ describe('records (fixtures at c7bdb98)', () => {
     const pause = record('kyto__2026-11-11-e00-owner-pause.md').r;
     expect(pause).toMatchObject({ recordKind: 'owner-pause', task: 'kyto/0.1/E00', tasks: ['kyto/0.1/E00', 'kyto/0.1/E00/T00', 'kyto/0.1/E00/T01'] });
     const sample = record('kyto__2026-11-11-cm5-arrival.md').r;
-    expect(sample).toMatchObject({ recordKind: 'sample', adrs: ['ADR-0039'], extra: { sample: 'CM5 与官方 CM5 IO Board', event: 'arrived' } });
+    // ADR-0039 is named only (the join makes it introduced: the same PR #323 added both files).
+    expect(sample).toMatchObject({ recordKind: 'sample', adrs: [], citedAdrs: ['ADR-0039'], extra: { sample: 'CM5 与官方 CM5 IO Board', event: 'arrived' } });
     expect(sample.task).toBeUndefined();
     const cp = record('kalyx__2026-11-07-checkpoint-v0.1.0.md').r;
     expect(cp).toMatchObject({ recordKind: 'checkpoint', extra: { tag: 'kalyx@v0.1.0', commit: 'kalyx@b07e0c5' }, findings: [] });
     const m = record('maintenance__2026-11-10-kyto-public.md').r;
-    expect(m).toMatchObject({ recordKind: 'maintenance', project: 'build', adrs: ['ADR-0036', 'ADR-0031', 'ADR-0029'], prs: [] });
+    // Citations, not ADRs the maintenance introduced (data-adrs-records-11).
+    expect(m).toMatchObject({ recordKind: 'maintenance', project: 'build', adrs: [], citedAdrs: ['ADR-0036', 'ADR-0031', 'ADR-0029'], prs: [] });
     const f = record('kyma__2026-11-08-founding.head.md').r;
-    expect(f).toMatchObject({ recordKind: 'founding', adrs: ['ADR-0031'], extra: { projects: ['kyma', 'kyto'] } });
-    // "PR #248、#251–#253" are PRs; the queue positions "#1–#16、#21–#24 …" are not.
-    expect(f.prs).toEqual(['casxi-build#250', 'casxi-build#248', 'casxi-build#251', 'casxi-build#252', 'casxi-build#253', 'casxi-build#254', 'casxi-build#255']);
+    expect(f).toMatchObject({ recordKind: 'founding', adrs: [], citedAdrs: ['ADR-0031'], extra: { projects: ['kyma', 'kyto'] } });
+    // "PR #248、#251–#253" are PRs (mentioned); the queue positions "#1–#16、#21–#24 …" are not.
+    expect(f.mentionedPrs).toEqual(['casxi-build#250', 'casxi-build#248', 'casxi-build#251', 'casxi-build#252', 'casxi-build#253', 'casxi-build#254', 'casxi-build#255']);
+    expect(f.prs).toEqual([]);
     expect(f.baseline).toEqual(['casxi-build@864a4a6', 'casxi-build@92a4736']);
   });
 
@@ -297,7 +312,7 @@ describe('records (fixtures at c7bdb98)', () => {
       '- 合并：krepi #34，本仓库 PR #133 与 #180。',
     ].join('\n');
     const { record: r, diagnostics } = parseRecord('progress/history/krepi/2026-11-04-f01-t01-start.md', text, ctx, HINTS);
-    expect(r?.prs).toEqual(['krepi#34', 'casxi-build#133', 'casxi-build#180']);
+    expect(r?.prs).toEqual(['krepi#34', 'casxi-build#133', 'casxi-build#180']);   // a 合并 item
     const d = diagnostics.find(x => x.code === 'record-pr-implausible')!;
     expect(d.level).toBe('info');
     expect(d.message).toMatch(/^progress\/history\/krepi\/2026-11-04-f01-t01-start\.md: 8 PR-like number\(s\) not read as PRs: #16 \(a queue position, line 4\)/);
@@ -308,7 +323,9 @@ describe('records (fixtures at c7bdb98)', () => {
   it('a session-named casxi-build PR is corrected', () => {
     const text = '# 开工记录：krepi/0.1/F04/T08\n\n- 基线：其间合入的 #321–#324（kalyx #321、kyto #322）\n';
     const { record: r, diagnostics } = parseRecord('progress/history/krepi/2026-11-11-f04-t08-start.md', text, ctx, HINTS);
-    expect(r?.prs).toEqual(['casxi-build#321', 'casxi-build#322']);
+    // Named in the 基线: mentions.
+    expect(r?.prs).toEqual([]);
+    expect(r?.mentionedPrs).toEqual(['casxi-build#321', 'casxi-build#322']);
     expect(diagnostics.map(d => d.code)).toEqual(['record-pr-repo-corrected', 'record-pr-repo-corrected']);
   });
 });
@@ -362,7 +379,8 @@ describe('front matter', () => {
     expect(data).toEqual({
       kind: 'batch', date: '2026-11-11', task: 'krepi/0.1/F04/T08', batch: 1, criteria_checked: ['D3'],
       criteria_progress: { D5: '7/28、1/4', D6: '1/3' }, prs: ['krepi#43'], merges: ['krepi@540baf6'],
-      artifacts: ['krepi:verification/open.json', 'krepi@540baf6:docs/domains/memory/vm/requirements.md', 'krepi@540baf6:docs/domains/memory/vm/contract.md'],
+      // The batch merged one krepi PR, so the generated `verification/open.json` is pinned to its merge too.
+      artifacts: ['krepi@540baf6:verification/open.json', 'krepi@540baf6:docs/domains/memory/vm/requirements.md', 'krepi@540baf6:docs/domains/memory/vm/contract.md'],
       findings: ['KD-161', 'KD-162', 'KD-163'],
     });
     expect(confidence).toMatchObject({ kind: 'high', task: 'high', criteria_progress: 'low', findings: 'medium' });
@@ -377,7 +395,7 @@ describe('front matter', () => {
       'criteria_progress: {D5: "7/28、1/4", D6: "1/3"}',
       'prs: ["krepi#43"]',
       'merges: [krepi@540baf6]',
-      'artifacts: ["krepi:verification/open.json", "krepi@540baf6:docs/domains/memory/vm/requirements.md", "krepi@540baf6:docs/domains/memory/vm/contract.md"]',
+      'artifacts: ["krepi@540baf6:verification/open.json", "krepi@540baf6:docs/domains/memory/vm/requirements.md", "krepi@540baf6:docs/domains/memory/vm/contract.md"]',
       'findings: [KD-161, KD-162, KD-163]',
       '---',
       '',
@@ -505,8 +523,15 @@ describe.skipIf(!isRepo(BUILD_DIR))('casxi-build at c7bdb98', () => {
       const s = r.extra.slug!;
       expect(r.task, r.id).toMatch(new RegExp(`/${s[0].toUpperCase()}${s.slice(1, 3)}/T${s.slice(5, 7)}$`));
     }
-    expect(nonLegacy.filter(r => ['start', 'batch', 'close', 'stop', 'decision', 'directive'].includes(r.recordKind)).every(r => r.task)).toBe(true);
-    expect(nonLegacy.filter(r => r.task)).toHaveLength(141);
+    // Planning records ("规划记录", "决策与规划记录") have a task only when their H1 names one: the
+    // tasks in their header are left alone ("`krepi/0.1/F00/T00` 的 COMPLETE 不重开") or examples.
+    const taskKinds = nonLegacy.filter(r => ['start', 'batch', 'close', 'stop', 'decision', 'directive'].includes(r.recordKind));
+    expect(taskKinds.filter(r => !r.task).map(r => r.id)).toEqual(taskKinds.filter(r => /规划记录/.test(r.extra.nature ?? '')).map(r => r.id));
+    expect(nonLegacy.filter(r => r.task)).toHaveLength(TASKED);
+    const layout = records.find(r => r.id === 'progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md')!;
+    expect([layout.task, layout.tasks]).toEqual([undefined, []]);
+    const change = records.find(r => r.id === 'progress/history/krepi/2026-11-03-plan-change.md')!;
+    expect(change.tasks).toEqual([]);
     // kalyx 0.1 and 0.2 share file slugs; the stage comes from the H1.
     expect(records.find(r => r.id === 'progress/history/kalyx/2026-11-06-f00-t00-start.md')?.task).toBe('kalyx/0.1/F00/T00');
     expect(records.find(r => r.id === 'progress/history/kalyx/2026-11-08-f00-t00-start.md')?.task).toBe('kalyx/0.2/F00/T00');
@@ -515,10 +540,15 @@ describe.skipIf(!isRepo(BUILD_DIR))('casxi-build at c7bdb98', () => {
   it('joins git and attributes PRs', () => {
     expect(records.filter(r => r.addedAt)).toHaveLength(514);
     expect(records.filter(r => r.addedBy)).toHaveLength(429);
-    expect(records.every(r => !r.addedBy || !r.prs.includes(r.addedBy))).toBe(true);
+    // The adding PR is one of `prs` exactly when the record says it carries its work (selfPr).
+    expect(records.every(r => !r.addedBy || r.prs.includes(r.addedBy) === !!r.extra.selfPr)).toBe(true);
+    expect(records.every(r => !r.addedBy || !(r.mentionedPrs ?? []).includes(r.addedBy))).toBe(true);
     const f4t8 = records.find(r => r.id === 'progress/history/krepi/2026-11-11-f04-t08-start.md')!;
-    expect(f4t8.prs).toEqual(expect.arrayContaining(['casxi-build#321', 'casxi-build#324', 'krepi#42']));
-    expect(f4t8.prs.some(p => /^(kosmo|kalyx|kyto)#32\d$/.test(p))).toBe(false);
+    // "ADR-0040 也在这个 PR 中提交": the start PR is the record's; the 基线 PRs are mentions (coverage-2).
+    expect(f4t8.prs).toEqual(['casxi-build#326']);
+    expect(f4t8.mentionedPrs).toEqual(expect.arrayContaining(['casxi-build#320', 'casxi-build#321', 'casxi-build#324', 'krepi#42']));
+    expect(f4t8.adrs).toEqual(['ADR-0040']);
+    expect([...f4t8.prs, ...f4t8.mentionedPrs!].some(p => /^(kosmo|kalyx|kyto)#32\d$/.test(p))).toBe(false);
     expect(f4t8.baseline).toEqual(['casxi-build@f478324', 'casxi-build@7ed97f3', 'krepi@7b131a5']);
   });
 
@@ -538,5 +568,178 @@ describe.skipIf(!isRepo(BUILD_DIR))('casxi-build at c7bdb98', () => {
     expect(count(proposals, p => p.proposal.family)).toEqual({ 'cas-record': 9, 'sys-feature': 7, comparison: 6, selection: 1, position: 1, 'plan-change': 1 });
     const krepi = proposals.filter(p => p.path.startsWith('docs/proposals/krepi-'));
     expect(krepi.filter(p => p.proposal.task)).toHaveLength(7);   // all but krepi-proof-gate.md
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// What a record attributes to its task (the review's attribution findings). Texts follow the
+// wording of the cited records at casxi-build 45d77a8, shortened.
+
+describe('attribution', () => {
+  const parse = (path: string, lines: string[]) => {
+    const { record: r, diagnostics } = parseRecord(`progress/history/${path}`, lines.join('\n'), ctx, HINTS);
+    return { r: r!, codes: diagnostics.map(d => d.code) };
+  };
+
+  it('a planning record has no task from its header; tasks it leaves alone are not its tasks (data-adrs-records-1)', () => {
+    // krepi/2026-11-03-layout-tiers-checkpoints.md:6
+    const { r, codes } = parse('krepi/2026-11-03-layout-tiers-checkpoints.md', [
+      '# krepi 仓库内部布局（2026-11-03）', '',
+      '- 日期：2026-11-03（America/Los_Angeles）。',
+      '- 性质：规划记录。不开工任何任务，不授予任何 PASS；`krepi/0.1/F00/T00` 的 COMPLETE 不重开（TS-05）。',
+      '- 依据：[ADR-0019](../../../docs/decisions/0019-krepi-layout.md)。',
+    ]);
+    expect(r).toMatchObject({ recordKind: 'decision', tasks: [], adrs: [], citedAdrs: ['ADR-0019'] });
+    expect(r.task).toBeUndefined();
+    expect(codes).not.toContain('record-no-task');
+    expect(r.confidence).not.toBe('low');
+    // kyto/2026-11-11-long-term-plan.md:4: a baseline id is no task of a planning record either.
+    const k = parse('kyto/2026-11-11-long-term-plan.md', [
+      '# kyto 长期规划与版本结构（2026-11-11）', '',
+      '- 性质：决策与规划记录。不开工任何任务（`kyto/0.1/H00/T00` 的架构设计完成后也不开工）。',
+      '- 基线：其前 #335 插入 `kyto/0.1/H01` 第一段。',
+    ]).r;
+    expect([k.task, k.tasks]).toEqual([undefined, []]);
+    expect(affirmedWorkIds('不开工任何任务；`krepi/0.1/F00/T00` 的 COMPLETE 不重开，`krepi/0.1/F02/T02` D6 改写')).toEqual(['krepi/0.1/F02/T02']);
+    expect([isPlanning('决策与规划记录'), isPlanning('负责人决定的记录')]).toEqual([true, false]);
+  });
+
+  it('own PRs: delivery items and their merges; baselines, rebases, other batches and explained commits are mentions (data-adrs-records-3, coverage-2)', () => {
+    const { r } = parse('kalyx/2026-11-10-f00-t00-batch2.md', [
+      '# 批次记录：kalyx/0.2/F00/T00 批 2', '',
+      '本批勾选：D3。', '',
+      '- 日期：2026-11-10（America/Los_Angeles）。',
+      '- 基线：casxi-build main@`f478324`（#320 的合并）；其间合入的 PR #321、#322。',
+      '- 交付：kalyx PR #25，分支 `test/full-vectors`，在 `kalyx/0.2/V00/T00` 的 PR #26 合并后变基到 main `a9e8382`，CI 通过后由会话合并为 main `04a6ddd`。结案核对后另有 kalyx PR #27（分支 `test/w`），基于 main `04a6ddd`，同样合并为 main `0e54a1b`，是第 3 个 PR。',
+      '  - 同期的 kalyx #21（`kalyx/0.2/V00/T00` 批 1）在本 PR 之后合并为 main `e88909c`。',
+      '  - `82c2fb6` 合入 main `08f863e`（kalyx #19）。',
+      '- 审查：PR #25 按级 1，1 轮。',
+    ]);
+    expect(r.prs).toEqual(['kalyx#25', 'kalyx#27']);
+    expect(r.mentionedPrs).toEqual(['casxi-build#320', 'casxi-build#321', 'casxi-build#322', 'kalyx#26', 'kalyx#21', 'kalyx#19']);
+    expect(r.extra.selfPr).toBeUndefined();
+    // A closing record: only the PRs of its own "## 批 n — 交付" section.
+    const close = parse('krepi/2026-11-10-f03-t09-close.md', [
+      '本批勾选：D1、D3', '', '# 2026-11-10：krepi/0.1/F03/T09 关闭', '',
+      '- 日期/时区：2026-11-10（America/Los_Angeles）；同时是批 2 的批次记录。', '',
+      '## 批 1 — 交付：krepi PR #34', '', '- 合并：main `dc973a0`。', '',
+      '## 批 2 — 交付：krepi PR #39', '', '- 合并：main `8af7f86`。',
+    ]).r;
+    expect(close).toMatchObject({ batch: 2, prs: ['krepi#39'], mentionedPrs: ['krepi#34'] });
+  });
+
+  it('本 PR: the adding PR carries the batch, and is the record\'s PR once git says which (data-adrs-records-3 b)', () => {
+    const { r } = parse('kalyx/2026-11-11-f00-t01-batch1.md', [
+      '# 批次记录：kalyx/0.2/F00/T01 批 1', '', '本批勾选：D1–D4。', '',
+      '- 交付：本 PR 中的 [ADR-0038](../../../docs/decisions/0038-kalyx-grammar.md)。这是预算 2 个 PR 中的第 1 个。',
+    ]);
+    expect(r).toMatchObject({ prs: [], adrs: ['ADR-0038'], extra: { selfPr: true }, budgetStated: { used: 1, limit: 2, text: '这是预算 2 个 PR 中的第 1 个' } });
+    attachRecordGit([r], [{ sha: 'e'.repeat(40), t: '2026-11-11T12:00:00-08:00', title: 'Merge', pr: { number: 319 }, changes: [{ status: 'A', path: r.id }] } as never]);
+    expect(r.prs).toEqual(['casxi-build#319']);
+    // A close or decision record that names no PR of its own came with its record PR.
+    const d = parse('kosmo/2026-11-11-f04-t02-close.md', ['# 批次记录：kosmo/0.1/F04/T02 批 2（结案）', '', '本批勾选：D4，任务 COMPLETE。', '', '- 预算：S，1 批，用 1。']).r;
+    expect(d).toMatchObject({ extra: { selfPr: true }, budgetStated: { used: 1 } });
+  });
+
+  it('ADRs: what the record decided or committed with it; citations apart; "不另写 ADR" names none (data-adrs-records-2, -11)', () => {
+    const start = parse('krepi/2026-11-11-f04-t08-start.md', [
+      '# 开工记录：krepi/0.1/F04/T08', '',
+      '问题 A 所要的修订 ADR-0020 P2 的 [ADR-0040](../../../docs/decisions/0040-krepi-child.md) 也在这个 PR 中提交。',
+    ]).r;
+    expect(start).toMatchObject({ adrs: ['ADR-0040'], citedAdrs: ['ADR-0020'], extra: { selfPr: true } });
+    const stop = parse('kalyx/2026-11-06-f01-t04-stop.md', ['# 停止记录：kalyx/0.1/F01/T04', '', '负责人同日选定 A，本原形取首项系数，记入 ADR-0026。']).r;
+    expect(stop.adrs).toEqual(['ADR-0026']);
+    const change = parse('krepi/2026-11-08-plan-change.md', ['# krepi 0.1 计划变更（2026-11-08）', '', '- 性质：计划变更。不另写 ADR，只说明 OD-K20 与 ADR-0016 的关系。']).r;
+    expect(change).toMatchObject({ adrs: [], citedAdrs: ['ADR-0016'] });
+  });
+
+  it('future, elsewhere and rewrite statements are not resolutions (data-adrs-records-11)', () => {
+    const { r } = parse('kyto/2026-11-10-reinstantiation.md', [
+      '# kyto 0.1 重新实例化（2026-11-10）', '',
+      '- 性质：负责人批准的计划变更（TS-06）。',
+      '- **状态页**：样件登记从 kyma 状态页移来；OD-M01 删除（见下）。',
+      '- krepi 0.1 状态的 OD-K26 保留，到第 4 步的 krepi 计划变更合入后删去。',
+      '- 第 4 步：`krepi/0.1/F00/T04` 的拆分，经负责人批准；合入后删去 OD-K26。',
+      '- KD-104 删去表池一句（A:359–365），只留指向 KD-129 的一句。',
+      '- KD-143 已由 CC:185 标明，按开工记录由关闭记录删去。',
+      '- KD-140 写明 MD-03 处置后的处理。',
+      '- 发现：KD-16、KD-25 已处置，从发现登记删去；KD-12 由本记录删去。',
+    ]);
+    expect(r.resolves).toEqual(['KD-12', 'KD-16', 'KD-25', 'OD-M01']);
+  });
+
+  it('a baseline commit takes the repository of its 基线 clause, `owner/repo` in backticks included', () => {
+    const { r } = parse('kyto/2026-11-10-reinstantiation.md', [
+      '# kyto 0.1 重新实例化（2026-11-10）', '',
+      '- 基线：casxi-build 分支 `docs/kyto-reinstantiation`，起点 main@`d3f6c5a`；kyto main@`5c3a799`；`casxi-lab/kyma` 已归档，main@`3dd6dd9`；krepi main@`8af7f86`。',
+    ]);
+    expect(r.baseline).toEqual(['casxi-build@d3f6c5a', 'kyto@5c3a799', 'kyma@3dd6dd9', 'krepi@8af7f86']);
+  });
+
+  it('denominators: one line with several keys is split; totals come from the item, not its breakdowns (data-adrs-records-9)', () => {
+    const { r } = parse('kalyx/2026-11-06-f01-t04-start.md', [
+      '# 开工记录：kalyx/0.1/F01/T04', '', '## 分母清单', '',
+      '- D2：5 例。D3：2 例。D4：2 例。',
+      '- D1：文法总表 9 项，兼容核对 4 行；D6：11 项，分派表命令清单 @ `cee291c` 共 65 行；D7：契约 4 项与分工 1 条，会签稿 8 项。',
+      '- D5：冻结句 93 项（附录 B）；其中环境变量 14 项、分类约定 12 项；提取参数 Charon 7 项、Aeneas 9 项。D5 原文点名的负例都在 93 项内。',
+      '- D8：guard 情形 9 项；决策 4 的测量 2 次；原文点名的负例都在 93 项内。',
+    ]);
+    const d = r.denominators!;
+    expect([d.D2, d.D3, d.D4]).toEqual([{ total: 5, text: '5 例。', counts: [5] }, { total: 2, text: '2 例。', counts: [2] }, { total: 2, text: '2 例。', counts: [2] }]);
+    expect(d.D1).toEqual({ text: '文法总表 9 项，兼容核对 4 行', counts: [9, 4] });
+    expect(d.D6).toMatchObject({ total: 65 });
+    expect(d.D7).toEqual({ text: '契约 4 项与分工 1 条，会签稿 8 项。', counts: [4, 1, 8] });
+    expect(d.D5).toMatchObject({ total: 93, counts: [93, 7, 9] });
+    expect(d.D8).toMatchObject({ total: 9, counts: [9, 2] });
+  });
+
+  it('counters: keys named together take them in turn; "Dk 的" its own; a counter no key governs is loose (data-adrs-records-7)', () => {
+    // krepi/2026-11-07-v00-t00-batch4.md:3, batch1.md:3, batch6.md:3; krepi/2026-11-11-f04-t08-batch1.md:5
+    expect(parseProgress('。推进计数型判据 D2 与 D4（冻结句清单由 48/93 增至 88/93，D4 的 guard 情形 9/9）；D4 的决策 4 实测在批 5。')).toEqual({ D2: '88/93', D4: '9/9' });
+    const loose: string[] = [];
+    expect(parseProgress('。推进 D1（两栏清单、三条一致性）与 D5（配方、发布 workflow），冻结句清单完成 9/93。', loose)).toEqual({});
+    expect(loose).toEqual(['9/93']);
+    const loose6: string[] = [];
+    expect(parseProgress('冻结句清单由 88/93 增至 93/93；D2、D3、D6 余下的部分要等批 7。', loose6)).toEqual({});
+    expect(loose6).toEqual(['93/93']);
+    expect(parseProgress('\nD5 推进 7/28（vm 的 7 项）与规则来源 1/4；D6 完成 PR 1 的改动范围核对（1/3）；D1、D2、D4 未推进。')).toEqual({ D5: '7/28、1/4', D6: '1/3' });
+  });
+
+  it('artifacts: files of the delivery and criterion items with the batch\'s merge commit; no basenames, no negated files (data-adrs-records-4)', () => {
+    const { r } = parse('kalyx/2026-11-06-f01-t04-batch1.md', [
+      '# 批次记录：kalyx/0.1/F01/T04 批 1（结案）', '', '本批勾选：D1–D2，任务 COMPLETE。', '',
+      '- 交付：kalyx PR #13，分支 `feat/terms`，基于 main `296bf56`。CI 通过后由会话合并为 main `0869cb7`。',
+      '- 内容：',
+      '  - `src/term.rs` 与 `src/term/` 下 11 个子模块：',
+      '    - `lib.rs` 的导出；',
+      '  - `docs/components/terms/contract.md`：',
+      '    - 规范形不变式，每条都附证据。',
+      '- 判据：',
+      '  - D1：`tests/term_properties.rs` 有 7 组性质测试。',
+      '  - D2：映射表写在 `vectors/README.md`；冻结为 `vectors/r02.tsv @ 89f0630，58 条`；不改 `Cargo.toml`；按 `docs/conventions/testing.md` 的规则。',
+    ]);
+    expect(r.artifacts.map(a => `${a.repo}@${a.sha}:${a.path}`)).toEqual([
+      'kalyx@0869cb7:src/term.rs', 'kalyx@0869cb7:src/term/', 'kalyx@0869cb7:docs/components/terms/contract.md',
+      'kalyx@0869cb7:tests/term_properties.rs', 'kalyx@0869cb7:vectors/README.md', 'kalyx@89f0630:vectors/r02.tsv',
+    ]);
+    // A repository-creation start record: the files of each initial commit (krepi/2026-11-03-f00-t00-start.md:24–28).
+    const s = parse('krepi/2026-11-03-f00-t00-start.md', [
+      '# 开工记录：krepi/0.1/F00/T00', '', '| 仓库 | 提交 | 文件 |', '| --- | --- | --- |',
+      '| krepi | `ac5b5f0add47c32069315d5404f93a46ad94d352` | `.gitignore`、`AGENTS.md`、`docs/architecture.md`（3） |',
+      '| kalyx | `772b04f485c4768e31a7a5ee7418908cff89005b` | `README.md`（1） |',
+    ]).r;
+    expect(s.artifacts.map(a => `${a.repo}@${a.sha}:${a.path}`)).toEqual(['krepi@ac5b5f0:.gitignore', 'krepi@ac5b5f0:AGENTS.md', 'krepi@ac5b5f0:docs/architecture.md', 'kalyx@772b04f:README.md']);
+    // Top-level files only by name: `rust-toolchain.toml` opens a sentence of a criterion section.
+    const t = parse('krepi/2026-11-04-f00-t01-close.md', ['本批勾选：D1', '', '# 2026-11-04：krepi/0.1/F00/T01', '', '## D1：工具链', '', '`rust-toolchain.toml` 固定 `channel = "1.99.0"`。`mod.rs` 不变。']).r;
+    expect(t.artifacts.map(a => a.path)).toEqual(['rust-toolchain.toml']);
+  });
+
+  it('budget statements of a record', () => {
+    const b = (line: string) => parse('krepi/2026-11-09-f01-t02-close.md', ['# 关闭记录：krepi/0.1/F01/T02', '', line]).r.budgetStated;
+    expect(b('- 预算：M（≤2 PR），用 2 个（casxi-build PR #175、krepi PR #4）；ADR 与记录 PR 不计（TS-03）。')).toMatchObject({ used: 2, limit: 2 });
+    expect(b('- 执行：代理执行。预算 S：每仓 1 次初始推送，合计按 1 个 PR 计，已用完；本记录所在的 PR 不另计（TS-03）。')).toMatchObject({ used: 1 });
+    expect(b('- 预算 M：实现仓库 0 个 PR；本记录所在的 PR 不另计（TS-03）。')).toMatchObject({ used: 0 });
+    expect(b('- 交付：kalyx PR #28。PR 共用 3 个（#22、#25、#28），预算 4 个。')).toMatchObject({ used: 3, limit: 4 });
+    expect(b('- 预算：S，PR 1 个（本记录所在的 casxi-build PR；开工记录随 #315 合入），完整门 0 次。')).toMatchObject({ used: 1 });
   });
 });

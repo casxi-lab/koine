@@ -30,9 +30,10 @@ import { splitFrontMatter } from './lib/frontmatter.ts';
 import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
 import { parseMd, plainText, type MdRow, type MdTable } from './lib/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
+import { inheritSameAs, odTitle, proseState, sameAsOf } from './sources/status.ts';
 
 /** Bump when a cached parse result (page snapshot, record head) changes shape or meaning. */
-export const TIMELINE_PARSER_VERSION = 1;
+export const TIMELINE_PARSER_VERSION = 2;
 
 // ---------------------------------------------------------------------------------------------
 // Result types (local extensions of the model are listed in the module report)
@@ -77,6 +78,9 @@ export interface RegisterTimes {
   page?: string;
   /** State after each change, oldest first (findings: FindingState; owner decisions: open/decided). */
   states: (When & { state: string })[];
+  /** Owner decisions: the row as it last stood in an open table (`commit`: the last commit that
+   *  changed the page while the row was there, so `line` is its line at that commit). */
+  lastRow?: { question: Md; concerns: Md; recommendation?: Md; title: string; commit: string; page: string; line: number };
 }
 
 /** PullRequest plus where its title came from (local extension). */
@@ -152,6 +156,9 @@ export interface SnapFinding {
   id: EntityId;
   state: FindingState;
   stateSource: 'column' | 'prose' | 'none';
+  /** `同 KD-34`, and the finding whose state a row without its own state repeats (sources/status.ts inheritSameAs). */
+  sameAs?: EntityId[];
+  stateFrom?: EntityId;
   day?: Day;
   /** Plain text of 发现 (short excerpt for event titles). */
   text: string;
@@ -164,6 +171,11 @@ export interface SnapOd {
   /** Plain text of 待决定事项 (or 结论 in a decided table), short excerpt. */
   text: string;
   line: number;
+  /** Open rows: the cells as written (待决定事项, 涉及…, …决定前的处理) and the title (status.ts odTitle). */
+  question?: Md;
+  concerns?: Md;
+  recommendation?: Md;
+  title?: string;
 }
 
 export interface SnapCheckpoint {
@@ -213,15 +225,9 @@ function excerpt(s: string, n = 60): string {
   return one.length <= n ? one : `${one.slice(0, n - 1)}…`;
 }
 
-/** Finding state written in prose at the start of 建议归属 (status.md §6; same rules as sources/status.ts). */
+/** Finding state written in prose at the start of 建议归属 (status.md §6; the rules of sources/status.ts proseState). */
 export function proseFindingState(owner: string): FindingState | undefined {
-  const s = owner.trim();
-  if (/^已处置/.test(s)) return 'resolved';
-  if (/^已纳入/.test(s)) return 'absorbed';
-  if (/^已在.{0,120}?登记为\s*[A-Z]{2}-\d{2,3}/.test(s) || /^(?:已)?改归/.test(s)) return 'transferred';
-  if (/^(?:本版|\d+\.\d+\s*)?不处理/.test(s)) return 'deferred';
-  if (/^负责人(?:决定|（|；|在)/.test(s)) return 'awaiting-owner';
-  return undefined;
+  return proseState(owner);
 }
 
 function headerIndex(t: MdTable, names: string[]): number {
@@ -328,6 +334,8 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
         }
         const day = (t.getPlain(row, '日期') ?? '').trim();
         const f: SnapFinding = { id, state, stateSource, text: excerpt(t.getPlain(row, '发现') ?? ''), line: row.line };
+        const same = sameAsOf(t.getPlain(row, '建议归属') ?? '');
+        if (same.length > 0) f.sameAs = same;
         if (DAY_RE.test(day)) f.day = day;
         snap.findings.push(f);
       }
@@ -349,7 +357,15 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
         }
         seenOds.add(id);
         const text = t.getPlain(row, '待决定事项') ?? t.getPlain(row, '结论') ?? '';
-        snap.ods.push({ id, state: decidedTable ? 'decided' : 'open', text: excerpt(text), line: row.line });
+        const od: SnapOd = { id, state: decidedTable ? 'decided' : 'open', text: excerpt(text), line: row.line };
+        if (!decidedTable && hs.includes('待决定事项')) {
+          const concernsCol = hs.findIndex(h => /^涉及/.test(h)), recCol = hs.findIndex(h => /决定前的处理$/.test(h));
+          od.question = t.get(row, '待决定事项') ?? '';
+          od.concerns = concernsCol !== -1 ? row.cells[concernsCol] ?? '' : '';
+          if (recCol !== -1 && row.cells[recCol] !== undefined) od.recommendation = row.cells[recCol];
+          od.title = odTitle(text || id);
+        }
+        snap.ods.push(od);
       }
       continue;
     }
@@ -376,6 +392,7 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
       }
     }
   }
+  inheritSameAs(snap.findings);
   return snap;
 }
 
@@ -554,7 +571,8 @@ export interface ReplayIO {
 
 export interface ReplayOptions {
   repo?: string;
-  /** Versions whose burn-up is computed: projects whose task ids carry a stage (default krepi, kalyx, kosmo, kyto). */
+  /** Versions whose burn-up is computed: projects whose task ids carry a stage (default krepi, kalyx,
+   *  kosmo, kyto and the frozen cas 0.5 and kyma 0.1, so as-of reads their counts on past days too). */
   burnupProjects?: readonly string[];
   /** Last day of the burn-up series (default: the day of the last commit). */
   lastDay?: Day;
@@ -675,7 +693,7 @@ class Union {
  */
 export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: ReplayOptions = {}): Promise<Replay> {
   const repo = opts.repo ?? BUILD;
-  const burnupProjects = new Set(opts.burnupProjects ?? ['krepi', 'kalyx', 'kosmo', 'kyto']);
+  const burnupProjects = new Set(opts.burnupProjects ?? ['krepi', 'kalyx', 'kosmo', 'kyto', 'cas', 'kyma']);
   const union = new Union();
   const out: Replay = {
     commits: [], events: [], statusHistory: {}, pathTimes: {}, registerTimes: {}, burnup: {},
@@ -691,8 +709,9 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
   const blobOfPage = new Map<string, string>();      // tracked page → blob at the current commit
   const reportedBlobs = new Set<string>();            // page blobs whose diagnostics were collected
 
+  // CANCELLED tasks are not counted (as join.ts countTasks): cas 0.5 cancelled 60 rows on 2026-11-06.
   const bump = (version: string | undefined, r: Eff | undefined, sign: 1 | -1) => {
-    if (!version || !r || r.kind !== 'task') return;
+    if (!version || !r || r.kind !== 'task' || r.work === 'CANCELLED') return;
     let c = counts.get(version);
     if (!c) counts.set(version, (c = { total: 0, complete: 0, inProgress: 0, blocked: 0 }));
     c.total += sign;
@@ -935,6 +954,13 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
         const project = pageProj ?? OD_PROJECT[/^OD-([A-Z]?)/.exec(id)?.[1] ?? ''];
         const reg = (out.registerTimes[id] ??= { kind: 'owner-decision', states: [] });
         if (a) reg.page = a.page;
+        if (a && a.item.state === 'open' && a.item.question !== undefined) {
+          const it = a.item;
+          reg.lastRow = {
+            question: it.question!, concerns: it.concerns ?? '', ...(it.recommendation !== undefined ? { recommendation: it.recommendation } : {}),
+            title: it.title ?? id, commit: c.sha, page: a.page, line: it.line,
+          };
+        }
         const wasOpen = b?.item.state === 'open', isOpen = a?.item.state === 'open';
         const before_ = b?.item.state ?? 'absent', after_ = a?.item.state ?? 'absent';
         if (before_ !== after_) reg.states.push({ ...when, state: a ? a.item.state : 'deleted' });

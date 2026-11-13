@@ -3,12 +3,13 @@
 
 import { describe, expect, it } from 'vitest';
 import type {
-  Adr, ChangeEvent, Checkpoint, Criterion, Diagnostic, Doc, Edge, Entity, Finding, Milestone, Project, PullRequest,
+  Adr, Batch, ChangeEvent, Checkpoint, Criterion, Diagnostic, Doc, Edge, Entity, Finding, HistoryRecord, Milestone, Project, PullRequest,
   SourceRef, Stage, Tag, Task, Version,
 } from '../../shared/model.ts';
 import {
-  checkReferences, cleanEdges, computeActiveSlots, countTasks, diagnosticSummary, join, mergeDiagnostics, missingReason, noteOwners,
-  parseCounter, prOwners, retargetEvent, standIn, versionPhase, type ChangeEventX, type CriterionCheck, type JoinInput,
+  addedAfter, adrNamesTask, assignCounters, budgetUse, checkReferences, cleanEdges, computeActiveSlots, countTasks, dedupeArtifacts,
+  diagnosticSummary, join, mergeDiagnostics, missingReason, noteOwners, parseCounter, prOwners, registrar, retargetEvent, standIn,
+  versionPhase, type ChangeEventX, type CriterionCheck, type JoinInput,
 } from '../../extractor/join.ts';
 import { buildSearchDocs, searchPlain } from '../../extractor/search.ts';
 import type { FindingX, NextItem, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
@@ -128,9 +129,12 @@ describe('small rules', () => {
       .toEqual({ total: 4, complete: 1, inProgress: 1, blocked: 1, planned: 1 });
   });
 
-  it('reads counters, summing several', () => {
+  it('reads counters, never summing several (data-adrs-records-7)', () => {
     expect(parseCounter('8/16')).toEqual({ done: 8, total: 16 });
-    expect(parseCounter('3/5、22/22、7/8')).toEqual({ done: 32, total: 35, text: '3/5、22/22、7/8' });
+    // The first, or the one whose total is the denominator's; the text keeps all of them.
+    expect(parseCounter('3/5、22/22、7/8')).toEqual({ done: 3, total: 5, text: '3/5、22/22、7/8' });
+    expect(parseCounter('7/28、1/4', 28)).toEqual({ done: 7, total: 28, text: '7/28、1/4' });
+    expect(parseCounter('1/4、7/28', 28)).toEqual({ done: 7, total: 28, text: '1/4、7/28' });
     expect(parseCounter('全部')).toBeUndefined();
   });
 
@@ -561,5 +565,154 @@ describe('ticks outside criteria lines, findings by section, frozen versions', (
       'warning task.milestone: 1 retired ids of a version that exists (renumbered or never instantiated)',
       'info task.prs: 1 PRs that are not merged PR entities (closed probes, other repositories)',
     ]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// What each task produced: PRs per batch, ADRs, counters, budget, finding sources (the review's
+// attribution findings: coverage-1/2, data-adrs-records-1–4, -6–9, -12, data-registers-8/9).
+
+describe('attribution', () => {
+  const T0 = 'krepi/0.1/F00/T00', T1 = 'krepi/0.1/F00/T01';
+  const H = 'progress/history/krepi';
+  const START = `${H}/2026-11-01-f00-t01-start.md`, B1 = `${H}/2026-11-02-f00-t01-batch1.md`, STOP = `${H}/2026-11-02-f00-t01-stop.md`;
+  const CLOSE = `${H}/2026-11-03-f00-t01-close.md`, PLANNING = `${H}/2026-11-03-layout.md`, LATER = `${H}/2026-11-05-f00-t00-batch1.md`;
+  const A40 = 'docs/decisions/0040-demo.md', A19 = 'docs/decisions/0019-demo.md', A36 = 'docs/decisions/0036-demo.md';
+
+  const scenario = () => {
+    const tasks = [task(0, { work: 'COMPLETE' }), task(1, { work: 'COMPLETE', budget: { raw: 'M；≤2 PR（ADR 与 krepi 文档各 1 个）', prLimit: 2 }, criteria: [`${T1}#D1`, `${T1}#D2`, `${T1}#D3`] })];
+    const crit = [criterion(T0, 'D1'), criterion(T0, 'D2'), criterion(T1, 'D1'), criterion(T1, 'D2'), criterion(T1, 'D3')];
+    return input({
+      plans: [project({ versions: ['krepi@0.1'] }), version(), milestone({ tasks: tasks.map(t => t.id) }), ...tasks, ...crit],
+      status: { [T0]: status(T0, { work: 'COMPLETE', result: 'PASS' }), [T1]: status(T1, { work: 'COMPLETE', result: 'PASS' }) },
+      statusEntities: [
+        // KD-25: the row came with #180; a later record of another task lists it while resolving it.
+        finding('KD-25', { present: false }),
+        // KD-71: the 来源 cell links another record first; the record of the adding PR registers it.
+        finding('KD-71', { sourceRecord: PLANNING }),
+      ],
+      registerTimes: {
+        'KD-25': { kind: 'finding', addedIn: when('2026-11-01T13:00:00-07:00', SHA, 'casxi-build#110'), states: [] },
+        'KD-71': { kind: 'finding', addedIn: when('2026-11-03T12:00:00-08:00', SHA, 'casxi-build#112'), states: [] },
+      },
+      records: [
+        record(START, {
+          recordKind: 'start', task: T1, tasks: [T1], day: '2026-11-01', prs: ['casxi-build#110'], mentionedPrs: ['casxi-build#99', 'krepi#3'],
+          extra: { selfPr: true }, citedAdrs: ['ADR-0040', 'ADR-0036'], addedBy: 'casxi-build#110', addedAt: '2026-11-01T13:00:00-07:00',
+          denominators: { D1: { total: 93, counts: [93, 7] }, D2: { total: 9, counts: [9, 2] }, D3: { total: 28, counts: [28, 22] } },
+        }),
+        // Batch 1 is delivered by its own casxi-build PR ("本 PR 中的 ADR"); its counters: one keyed to
+        // the wrong criterion, one loose, two on one criterion.
+        record(B1, {
+          task: T1, tasks: [T1], day: '2026-11-02', batch: 1, checked: ['D1'], prs: ['casxi-build#111'], extra: { selfPr: true },
+          progress: { D2: '9/93', D3: '7/28、1/4' }, looseProgress: ['9/9'], addedBy: 'casxi-build#111', addedAt: '2026-11-02T12:00:00-08:00',
+        }),
+        // The stop of batch 2 came before the close numbered 2 on the same day.
+        record(CLOSE, {
+          recordKind: 'close', task: T1, tasks: [T1], day: '2026-11-03', batch: 2, checked: ['D2', 'D3'], closes: true, prs: ['krepi#5'], mentionedPrs: ['casxi-build#111'],
+          findings: ['KD-71'], addedBy: 'casxi-build#112', addedAt: '2026-11-03T12:00:00-08:00',
+          budgetStated: { used: 2, limit: 2, text: '这是预算 2 个 PR 中的第 2 个' },
+        }),
+        record(STOP, { recordKind: 'stop', task: T1, tasks: [T1], day: '2026-11-03', batch: 2, addedBy: 'casxi-build#113', addedAt: '2026-11-03T08:00:00-08:00', adrs: ['ADR-0036'] }),
+        // A planning record that leaves T0 alone has no task; its ADR is its own.
+        record(PLANNING, { recordKind: 'decision', tasks: [], day: '2026-11-03', citedAdrs: ['ADR-0019'], addedBy: 'casxi-build#114', addedAt: '2026-11-03T13:00:00-08:00' }),
+        record(LATER, { task: T0, tasks: [T0], day: '2026-11-05', batch: 1, checked: ['D1', 'D2'], findings: ['KD-25'], resolves: ['KD-25'], addedBy: 'casxi-build#115', addedAt: '2026-11-05T12:00:00-08:00' }),
+        record(`${H}/2026-11-01-security-page.md`, { recordKind: 'plan-change', task: T1, tasks: [T1], day: '2026-11-01', addedBy: 'casxi-build#110', addedAt: '2026-11-01T13:00:00-07:00' }),
+      ],
+      backlinks: { 'KD-25': [{ from: `${H}/2026-11-01-security-page.md`, line: 5 }] },
+      adrs: [
+        adr(40, { path: A40, pr: 'casxi-build#110', statusText: `已采纳。本 ADR 与 \`${T1}\` 的开工记录在同一个 PR 中提交。` }),
+        adr(19, { path: A19, pr: 'casxi-build#114' }),
+        adr(36, { path: A36, pr: 'casxi-build#90', basisDocs: ['docs/decisions/', 'docs/proposals/demo.md'] }),
+        adr(38, { pr: 'casxi-build#111', delivers: [`${T1}#D1`] }),
+      ],
+      components: [pr('krepi#5', { mergedAt: '2026-11-03T10:00:00-08:00' }), pr('krepi#3', { mergedAt: '2026-10-30T10:00:00-08:00' })],
+      timelineEntities: ['casxi-build#110', 'casxi-build#111', 'casxi-build#112', 'casxi-build#113', 'casxi-build#114', 'casxi-build#115'].map((id, i) => pr(id, { mergedAt: `2026-11-0${i + 1}T12:00:00-08:00` })),
+    });
+  };
+
+  it('takes batch PRs from the records\' own PRs (本 PR included), keeps mentions apart and orders a stop before its close', () => {
+    const e = byId(join(scenario()));
+    const t = e.get(T1) as Task;
+    expect(t.batches.map(b => [b.n, b.kind, b.prs])).toEqual([[1, 'batch', ['casxi-build#111']], [2, 'stop', []], [2, 'close', ['krepi#5']]]);
+    expect((e.get(`${T1}#D1`) as Criterion).checked).toMatchObject({ batch: 1, prs: ['casxi-build#111'] });
+    expect((e.get(`${T1}#D2`) as Criterion).checked).toMatchObject({ batch: 2, prs: ['krepi#5'] });
+    // A component PR still lists the records that only mention it.
+    expect((e.get('krepi#3') as PullRequest).records).toEqual([START]);
+  });
+
+  it('credits a task with the ADRs its records introduce, deliver or share a PR with when they name it; not citations', () => {
+    const out = join(scenario());
+    const e = byId(out);
+    const t = e.get(T1) as Task;
+    expect(t.adrs).toEqual(['ADR-0036', 'ADR-0038', 'ADR-0040']);
+    expect(t.adrLinks).toEqual([
+      { adr: 'ADR-0036', via: ['record'], record: STOP },
+      // Added with batch 1 but naming no task: credited by its 交付 only.
+      { adr: 'ADR-0038', via: ['delivers'] },
+      { adr: 'ADR-0040', via: ['record', 'same-pr'], record: START },
+    ]);
+    // ADR-0040 is cited by the start record and added by the same PR: introduced there. ADR-0036 stays a citation.
+    expect(e.get(START)).toMatchObject({ adrs: ['ADR-0040'], citedAdrs: ['ADR-0036'] });
+    expect(e.get(PLANNING)).toMatchObject({ adrs: ['ADR-0019'], tasks: [] });
+    expect((e.get(T0) as Task).adrs).toEqual([]);
+    // An in-page anchor of the 依据 is not a basis document.
+    expect((e.get('ADR-0036') as Adr).basisDocs).toEqual(['docs/proposals/demo.md']);
+    expect(out.core.diagnostics.some(d => d.code === 'join-adr-basis-anchor')).toBe(true);
+  });
+
+  it('puts counters on the criterion whose denominator they count, never sums, and rewrites the batch', () => {
+    const e = byId(join(scenario()));
+    const p = (k: string) => (e.get(`${T1}#${k}`) as Criterion).progress.map(x => [x.done, x.total, x.text, x.confidence]);
+    // "9/93" written after D2 is D1's (93 is D1's total), the loose "9/9" is D2's, D3 keeps 7/28.
+    expect(p('D1')).toEqual([[9, 93, undefined, undefined]]);
+    expect(p('D2')).toEqual([[9, 9, undefined, undefined]]);
+    expect(p('D3')).toEqual([[7, 28, '7/28、1/4', undefined]]);
+    expect((e.get(T1) as Task).batches[0].progress).toEqual({ D1: '9/93', D2: '9/9', D3: '7/28、1/4' });
+    expect(e.get(B1)).toMatchObject({ progress: { D1: '9/93', D2: '9/9', D3: '7/28、1/4' } });
+    expect((e.get(B1) as HistoryRecord).looseProgress).toBeUndefined();
+  });
+
+  it('flags a counter that fits no figure of its denominator as low confidence', () => {
+    const den = new Map([['D1', { total: 28, counts: [28], record: 's' }]]);
+    const b: Batch = { n: 1, record: 'r', kind: 'batch', checked: [], progress: { D1: '3/4、1/2' }, prs: [], merges: [], closes: false, findings: [] };
+    expect(assignCounters(['D1'], [b], [], den).get('D1')).toEqual([{ record: 'r', batch: 1, done: 3, total: 4, text: '3/4、1/2', confidence: 'low' }]);
+  });
+
+  it('reads the budget scope and keeps the records\' own figure', () => {
+    const t = byId(join(scenario())).get(T1) as Task;
+    expect(t.budgetUse).toEqual({ scope: 'with-build', used: 2, prs: ['casxi-build#111', 'krepi#5'], stated: { used: 2, limit: 2, text: '这是预算 2 个 PR 中的第 2 个', record: CLOSE } });
+    const b = (raw: string) => budgetUse({ budget: { raw } }, [{ n: 1, record: 'r', kind: 'batch', checked: [], progress: {}, prs: ['casxi-build#1', 'krepi#2'], merges: [], closes: false, findings: [] }], [], () => ({ mergedAt: 'x' }) as PullRequest);
+    expect(b('S；1 批（只改 casxi-build）')).toMatchObject({ scope: 'build', used: 1 });
+    expect(b('M；≤2 PR（casxi-build 1 个、krepi 1 个）')).toMatchObject({ scope: 'with-build', used: 2 });
+    expect(b('M；≤4 PR')).toMatchObject({ scope: 'components', used: 1 });
+  });
+
+  it('finds the record that registered a finding: never one added after the row, the adding PR\'s first', () => {
+    const out = join(scenario());
+    const e = byId(out);
+    // KD-25: the later batch of T0 resolved it; the record added with the row (#110) names it.
+    expect(e.get('KD-25')).toMatchObject({ sourceTask: T1, sourceRecord: `${H}/2026-11-01-security-page.md`, sourceFrom: 'record' });
+    expect((e.get(LATER) as HistoryRecord).findings).toEqual([]);
+    expect((e.get(T0) as Task).findings).toEqual([]);
+    expect(out.core.diagnostics.some(d => d.code === 'join-finding-late-claim')).toBe(true);
+    // KD-71: the close record (added by #112, with the row) wins over the 来源 cell's first link.
+    expect(e.get('KD-71')).toMatchObject({ sourceTask: T1, sourceRecord: CLOSE });
+    // The rule on its own.
+    const rec = (id: string, addedBy: string, addedAt: string) => ({ ...record(id, { addedBy, addedAt }) });
+    const f = { id: 'KD-9', addedIn: when('2026-11-02T00:00:00Z', 'c', 'casxi-build#2') };
+    expect(addedAfter(rec('a', 'casxi-build#3', '2026-11-03T00:00:00Z'), f)).toBe(true);
+    expect(addedAfter(rec('a', 'casxi-build#2', '2026-11-03T00:00:00Z'), f)).toBe(false);
+    expect(registrar(f, [rec('x', 'casxi-build#1', '2026-11-01T00:00:00Z'), rec('y', 'casxi-build#2', '2026-11-02T00:00:00Z')], [], [])?.record.id).toBe('y');
+  });
+
+  it('names the task in an ADR\'s 状态 or header', () => {
+    expect(adrNamesTask({ statusText: '本 ADR 与 `krepi/0.1/F04/T08` 的开工记录在同一个 PR 中提交', header: [] }, 'krepi/0.1/F04/T08')).toBe(true);
+    expect(adrNamesTask({ statusText: '', header: [{ label: '关系', value: '交付 `krepi/0.1/F04/T08` D2' }] }, 'krepi/0.1/F04/T0')).toBe(false);
+  });
+
+  it('drops an unpinned artifact where a record gives the same file its commit', () => {
+    expect(dedupeArtifacts([{ repo: 'krepi', path: 'a.md' }, { repo: 'krepi', path: 'a.md', sha: '1234567' }, { repo: 'krepi', path: 'b.md' }]))
+      .toEqual([{ repo: 'krepi', path: 'a.md', sha: '1234567' }, { repo: 'krepi', path: 'b.md' }]);
   });
 });

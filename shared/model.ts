@@ -126,6 +126,16 @@ export interface Version extends EntityBase {
   floating?: boolean;
   /** 计划与状态 cell as written. */
   planCell?: Md;
+  /** CANCELLED tasks (not in `counts`; frozen cas 0.5: 81 complete of 81 counted, 60 cancelled). */
+  cancelled?: number;
+  /**
+   * Frozen and archived versions: the phase from the day its tasks were first listed, one entry per
+   * change, oldest first (cas 0.5: 'active' from 2026-10-14, 'frozen' from 2026-11-05; kyma 0.1:
+   * 'planned' from 2026-11-08, 'frozen' from 2026-11-10). Derived from the daily task counts
+   * (Timeline.burnup) as for live versions, until the project's freeze day (Project.frozenAt).
+   * Before the first entry the version had no status rows (did not exist yet).
+   */
+  phaseHistory?: { day: Day; phase: Phase }[];
 }
 
 export interface StatusCounts {
@@ -208,7 +218,26 @@ export interface Task extends EntityBase {
   records: EntityId[];         // history records about this task, chronological
   batches: Batch[];
   prs: EntityId[];             // implementation and casxi-build PRs, chronological
-  adrs: EntityId[];            // ADRs introduced or decided by the task's records
+  adrs: EntityId[];            // ADRs the task introduced or decided (see adrLinks); not ADRs it only cites
+  /**
+   * How each of `adrs` is the task's: 'record' (one of its own records introduces it: a decision
+   * record's ADR, "记入 ADR-0026", an ADR named by the record and added in the same PR),
+   * 'delivers' (the ADR's 交付 names the task's criteria), 'same-pr' (added in the same casxi-build
+   * PR as one of the task's own records, and the ADR names the task). `record`: the record.
+   */
+  adrLinks?: { adr: EntityId; via: ('record' | 'delivers' | 'same-pr')[]; record?: EntityId }[];
+  /**
+   * PR budget use. `scope`: which PRs the budget counts, read from `budget.raw` ('components': only
+   * implementation-repository PRs, casxi-build record PRs not counted (TS-03); 'with-build':
+   * casxi-build PRs too, "ADR 与 kalyx 文档各 1 个", "casxi-build 1 个、krepi 1 个"; 'build': only
+   * casxi-build, "只改 casxi-build"). `used`/`prs`: the merged batch PRs in that scope (a casxi-build
+   * PR counts when it carries a batch, HistoryRecord.selfPr). `stated`: the latest figure a record
+   * of the task writes ("用 2 个", "预算 3 个 PR 中的第 2 个"), which wins where it is present.
+   */
+  budgetUse?: {
+    scope: 'components' | 'with-build' | 'build'; used: number; prs: EntityId[];
+    stated?: { used: number; limit?: number; text: Md; record: EntityId };
+  };
   findings: EntityId[];        // findings registered by the task's records or attributed to it as source
   artifacts: Artifact[];
   active?: boolean;            // currently in an active slot (下一步; computed per TS-17 when 下一步 is silent)
@@ -242,9 +271,14 @@ export interface Criterion extends EntityBase {
     confidence?: 'high' | 'medium' | 'low';
     statedIn?: EntityId;
   };
-  /** Counter progress per batch. When a record writes several counters for one criterion
-   *  ("3/5、22/22、7/8"), done/total are their sums and `text` keeps the value as written. */
-  progress: { record: EntityId; batch?: number; done: number; total: number; day?: Day; text?: string }[];
+  /**
+   * Counter progress per batch, on the criterion whose 分母清单 names the counter's total (a counter
+   * the text ties to another criterion, or to none, moves when exactly one denominator total fits).
+   * When a record writes several counters for one criterion ("7/28、1/4"), done/total are the one
+   * whose total is the denominator's (else the first; never a sum) and `text` keeps them all as
+   * written; `confidence` 'low' when the value fits no figure of the denominator (show the text, no meter).
+   */
+  progress: { record: EntityId; batch?: number; done: number; total: number; day?: Day; text?: string; confidence?: 'low' }[];
 }
 
 export interface Batch {
@@ -379,7 +413,12 @@ export interface Finding extends EntityBase {
   owner: Md;                     // 建议归属
   state: FindingState;
   stateSource: 'column' | 'prose' | 'deleted' | 'none';
-  ownerTasks: EntityId[];        // tasks named in 建议归属 (or 归属任务 column)
+  ownerTasks: EntityId[];        // tasks named in 建议归属 (or 归属任务 column), except `rejectedBy`
+  /** Tasks 建议归属 names only to say they did not take it: "开工时拒绝", "开工时不纳入", "不承接",
+   *  "`X` 不改 …", a superseded "原建议 X" (KD-61: F02/T00, F02/T04, F03/T07, F03/T08, F03/T09, F04/T08). */
+  rejectedBy?: EntityId[];
+  /** `stateSource` 'prose' read from "同 KD-34": the finding whose state this one repeats. */
+  stateFrom?: EntityId;
   sourceTask?: EntityId;         // task whose record registered it (来源 column, record front matter, or PR branch)
   sourceRecord?: EntityId;
   addedIn?: { t: Time; commit: string; pr?: EntityId };
@@ -414,6 +453,9 @@ export interface OwnerDecision extends EntityBase {
   decidedDay?: Day;
   decidedText?: Md;
   stateHistory?: { t: Time; commit: string; pr?: EntityId; state: string }[];
+  /** Decided ODs: the last version of the row in the open table (git history), where `question`,
+   *  `concerns`, `tasks` and `recommendation` were read when the current page no longer has them. */
+  fromRow?: SourceRef;
 }
 
 export type RecordKind =
@@ -440,14 +482,39 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   unchecked?: number;
   progress: Record<string, string>;
   closes: boolean;
-  prs: EntityId[];                // implementation PRs named in the record
+  /**
+   * The record's own PRs: what its batch delivered (the first sentence of a 交付 / 合并 / 批 n item,
+   * a "## 批 n — 交付：…" heading of its batch, the PR column of its batch's row), plus the PR that
+   * added it when `selfPr`. Legacy records (system, cas) keep every PR they name.
+   */
+  prs: EntityId[];
+  /** PRs the record names only in passing: baselines, rebases, citations, other batches' PRs. */
+  mentionedPrs?: EntityId[];
+  /** The casxi-build PR that added the record (`addedBy`) carries its work ("本 PR 中的 ADR-0038",
+   *  "交付：[显示栈提案] 原位修订"); it is then the first of `prs`. */
+  selfPr?: true;
   merges: EntityId[];
   baseline: EntityId[];           // commits named as the baseline (start records)
   artifacts: Artifact[];
-  adrs: EntityId[];               // ADRs introduced/decided here
+  /**
+   * ADRs introduced or decided here: a decision record's "（ADR-NNNN）" H1, an ADR the text says the
+   * record's decisions went into ("记入 ADR-0026", "采纳", "新增", "ADR-0040 也在这个 PR 中提交"),
+   * and every ADR it names that the same casxi-build commit added (the join). Not plain citations.
+   */
+  adrs: EntityId[];
+  /** Other ADRs the record names (citations: 依据, 性质, running text). */
+  citedAdrs?: EntityId[];
   findings: EntityId[];           // findings registered here
   resolves: EntityId[];           // findings/owner decisions resolved here
-  denominators?: Record<string, { total?: number; text?: Md }>;
+  /** 分母清单 (start records): `counts` are the figures the item names outside parentheses ("冻结句
+   *  93 项；…Charon 7 项" → 93, 7); the join ties a counter to the criterion whose counts hold its total. */
+  denominators?: Record<string, { total?: number; text?: Md; counts?: number[] }>;
+  /** Counters of the criteria line that the text ties to no criterion ("…，冻结句清单完成 9/93");
+   *  the join moves those whose total is exactly one criterion's denominator into `progress`. */
+  looseProgress?: string[];
+  /** The record's own statement of PR budget use: "预算：M（≤2 PR），用 2 个", "这是预算 3 个 PR 中的
+   *  第 2 个", "合计按 1 个 PR 计，已用完" (see Task.budgetUse). */
+  budgetStated?: { used: number; limit?: number; text: Md };
   addedBy?: EntityId;             // casxi-build PR that added the file
   addedAt?: Time;
   amendedBy: EntityId[];
@@ -578,13 +645,25 @@ export type Entity =
  * - `depends`, `criterion-prereq`, `version-prereq` and `locks` run from the waiting or locking side
  *   to its prerequisite (`criterion-prereq` starts at a criterion id or a task id);
  * - `handoff` runs from the task whose 不含 names `to`; `takes-over` from the task that 承接 `to`;
+ * - `cross-ref` runs from the mentioning task (or scope item) to the mentioned id; with `supplies`
+ *   from the supplier to the consumer;
+ * - `targetScope` `version-prereq` runs from the waiting scope item to its prerequisite (scope item,
+ *   task or milestone); its version summary goes from the waiting item's last version to the
+ *   prerequisite's first (an item may land in several versions);
  * - `adr` runs from the ADR that states the relation (label = AdrRelationType) to its target;
  * - `delivers` ADR → criterion, `concludes` ADR → owner decision, `basis` ADR → record/proposal.
  * Edges are deduplicated on (from, to, kind, label for `adr`, aggregate); edges whose endpoints
  * are not entities (archived namespaces such as system/M17/T03) are dropped by the join.
  *
  * `structured` is true when read from a table cell, a dependency column, front
- * matter or git; false when derived from prose (a mention of an ID in running text).
+ * matter or git, or from a clause written in a fixed grammar (the 配对与外部前提 cell; a 完成判据
+ * clause labelled "前提：…", see `declared`); false when derived from prose (a mention of an ID in
+ * running text). Prose `criterion-prereq` edges need an explicit prerequisite marker in their clause
+ * ("以 X 为前提", "等 X", "X 已合入（跨项目）"); every other prose mention is `cross-ref`. Prose and
+ * declared ones are dropped where a table states the same relation, where the row says "不等 X", or
+ * (prose only; it becomes a `cross-ref`) where a table or declared edge runs the other way.
+ * Cross-project edges of plans archived with their project (kyma 0.1) into live projects are not
+ * emitted: the archived ids are void.
  */
 export interface Edge {
   from: EntityId;
@@ -596,6 +675,20 @@ export interface Edge {
   /** Derived version-level summary of `count` task/criterion-level edges of this kind between two
    *  versions of different projects (`structured` of them from tables); label "判据级前提 ×15（表格 4）". */
   aggregate?: { count: number; structured: number };
+  /** `criterion-prereq` read from a 完成判据 clause that labels itself a prerequisite ("前提：…",
+   *  "前提（判据级的跨项目前提…）：…"); `structured` is true, though no table holds it. */
+  declared?: true;
+  /** `version-prereq` from a timing clause of the 配对与外部前提 cell: `X 期间` ('during'), `X 后段`
+   *  ('late': the later part of X, i.e. its last checkpoint), `X 门前后` ('around': around X's gate).
+   *  They say when the version runs, not what it waits for (concurrency, not a prerequisite). */
+  timing?: 'during' | 'late' | 'around';
+  /** `cross-ref` read from a 消费方 table (kosmo 0.1 跨项目时点): `from` (the table's own landing task,
+   *  criterion or version) supplies `to` (the consumer); the label says what and by when. Not a
+   *  prerequisite of the consumer. */
+  supplies?: true;
+  /** Read from a target-scope document (plans/<p>-target-scope.md: 前提 cells, the krepi 跨项目条目
+   *  table), or a version summary of such edges: planned intent for versions not yet instantiated. */
+  targetScope?: true;
 }
 
 export type EdgeKind =
@@ -605,7 +698,8 @@ export type EdgeKind =
   | 'takes-over'       // `from` 承接 part of `to`
   | 'cross-ref'        // other cross-project mention in a task row cell
   | 'pairs'            // version pairing (配对)
-  | 'version-prereq'   // version-level prerequisite (前提, 锁定, 门在…之后)
+  | 'version-prereq'   // version-level prerequisite (前提, 锁定, 门在…之后); with `timing` a timing clause
+                       // (期间, 后段, 门前后); with `targetScope` a target-scope 前提 between scope items
   | 'locks'            // krepi locks a kalyx tag
   | 'sequence'         // successive versions of one project / frozen predecessor
   | 'adr'              // ADR relation; label holds the AdrRelationType
@@ -638,6 +732,15 @@ export interface ChangeEvent {
   title: string;
   /** Why a row vanished (renumbering hint, id-migration plan), or other context. */
   note?: Md;
+  /**
+   * Task events that are the task's start or close (the 开工 / 关闭 counts): 'task-started' on the
+   * first change to IN PROGRESS or COMPLETE (to BLOCKED when a start record of the task was added by
+   * then; an owner pause of a task that never started is not a start), 'task-closed' on the first
+   * change to COMPLETE. A row first listed already IN PROGRESS or COMPLETE (同日补登) counts when a
+   * record of the task was added in the same commit; rows listed without one (history imports,
+   * renumberings) do not.
+   */
+  marks?: ('task-started' | 'task-closed')[];
 }
 
 export interface Diagnostic {

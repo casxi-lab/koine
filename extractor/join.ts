@@ -8,10 +8,15 @@
 //   timeline; started/closed from start/close records, else from the status history;
 // - active slots per TS-17 (first 3 runnable queue items per stage), cross-checked against the
 //   下一步 flags, which win;
-// - records onto tasks (records, batches, criteria ticks, counter progress, denominators, PRs,
-//   ADRs, findings, artifacts) and onto PRs (component PRs get their tasks from records);
+// - records onto tasks (records, batches, criteria ticks, counter progress tied to denominators,
+//   PRs per batch, ADRs with how each is the task's, findings, artifacts, budget use) and onto PRs
+//   (component PRs get their tasks from records);
 // - findings and owner decisions: register times, rows that exist only in git history, sources;
-// - version phases and counts, checkpoint and milestone counts, version tags from component tags;
+//   decided owner decisions filled from their last open row, decided only by what names them
+//   (the status page's pairing, an ADR's 结案 or text), and the inverse onto ADR.concludes;
+// - version phases and counts (cancelled tasks apart), the phase history of frozen versions,
+//   project state from the versions, checkpoint and milestone counts, version tags from component tags;
+// - start and close marks on task events (ChangeEvent.marks, the 开工 / 关闭 counts);
 // - edges deduplicated, edges to undefined entities dropped (counted per kind), ADR edges for
 //   delivers / concludes / basis; diagnostics merged and deduplicated;
 // - change events about ids that are not entities (archived namespaces, retired ids) point at the
@@ -31,7 +36,7 @@ import type { AdrsPart } from './sources/adrs.ts';
 import type { ComponentsResult } from './sources/components.ts';
 import type { DocsExtract } from './sources/docs.ts';
 import type { Confidence, ParsedRecord, RecordExtra, StatedTick } from './sources/records.ts';
-import type { CheckpointStatus, FindingX, NextItem, OwnerDecisionX, StatusPart } from './sources/status.ts';
+import { workIds, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
 import { buildSearch, SEARCH_BUDGET } from './search.ts';
@@ -96,6 +101,12 @@ export type CriterionCheck = NonNullable<Criterion['checked']> & {
 export type ChangeEventX = ChangeEvent & { subject?: EntityId };
 
 const TICK_RANK: Record<StatedTick['from'], number> = { 'section-line': 0, 'start-results': 1, 'line-note': 2, 'close-summary': 3 };
+/** Order of batches with the same number: a stop or decision, then the batch, the close last. */
+const BATCH_RANK: Record<Batch['kind'], number> = { stop: 0, decision: 1, batch: 2, close: 3 };
+/** Records about one task's own work (the PR that adds them is the task's). */
+const TASK_RECORD_KINDS = new Set(['start', 'batch', 'close', 'stop', 'decision', 'directive', 'review', 'plan-change']);
+/** How an ADR is the task's (Task.adrLinks). */
+type AdrVia = NonNullable<Task['adrLinks']>[number]['via'][number];
 const dayOf = (t: Time | undefined): Day | undefined => (t ? t.slice(0, 10) : undefined);
 
 // ---------------------------------------------------------------------------------------------
@@ -115,12 +126,145 @@ export function countTasks(tasks: readonly Pick<Task, 'work'>[]): StatusCounts {
   return c;
 }
 
-/** Counter value "8/16" or "3/5、22/22、7/8" → sums (and the raw text when there are several). */
-export function parseCounter(value: string): { done: number; total: number; text?: string } | undefined {
+/**
+ * Counter value "8/16" or "7/28、1/4" → one counter, never a sum of several: the one whose total
+ * is `total` (the criterion's denominator), else the first; the raw text is kept when there are
+ * several.
+ */
+export function parseCounter(value: string, total?: number): { done: number; total: number; text?: string } | undefined {
   const pairs = [...value.matchAll(/(\d+)\s*\/\s*(\d+)/g)].map(m => [Number(m[1]), Number(m[2])] as const);
   if (pairs.length === 0) return undefined;
-  const done = pairs.reduce((s, p) => s + p[0], 0), total = pairs.reduce((s, p) => s + p[1], 0);
-  return pairs.length === 1 ? { done, total } : { done, total, text: value };
+  const pick = pairs.find(p => p[1] === total) ?? pairs[0];
+  return pairs.length === 1 ? { done: pick[0], total: pick[1] } : { done: pick[0], total: pick[1], text: value };
+}
+
+type Denominators = Map<string, { total?: number; counts?: number[]; record: EntityId }>;
+
+/**
+ * Counter progress per criterion key, from the batches' counters (records.ts `progress`, keyed by
+ * the criterion the text names) and the counters the text ties to none (`looseProgress`). A counter
+ * goes to the criterion it names when that criterion's 分母清单 names its total; else to the one
+ * criterion whose denominator total it is ("冻结句清单完成 9/93" → the criterion of "冻结句 93 项");
+ * else it stays where the text put it, or is dropped when it was loose. Several counters of one
+ * criterion are never summed: the one with the denominator's total is the value, `text` keeps them
+ * all, and `confidence` is 'low' when none fits the denominator. Each batch's `progress` (and its
+ * record's) is rewritten to the result, so the matrix, the timeline and the record page agree.
+ */
+export function assignCounters(
+  keys: string[], batches: Batch[], records: readonly HistoryRecord[], denominators: Denominators,
+): Map<string, Criterion['progress']> {
+  const out = new Map<string, Criterion['progress']>();
+  const totalOf = (k: string) => denominators.get(k)?.total;
+  const fits = (k: string, m: number) => { const d = denominators.get(k); return !!d && (d.total === m || (d.counts ?? []).includes(m)); };
+  const byKey = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1)) || a.localeCompare(b);
+  for (const b of batches) {
+    const r = records.find(x => x.id === b.record);
+    const entries: { key?: string; done: number; total: number; text: string; loose: boolean }[] = [];
+    for (const [k, v] of Object.entries(b.progress)) {
+      for (const m of v.matchAll(/(\d+)\s*\/\s*(\d+)/g)) entries.push({ key: k, done: Number(m[1]), total: Number(m[2]), text: m[0], loose: false });
+    }
+    for (const v of r?.looseProgress ?? []) {
+      const m = /(\d+)\s*\/\s*(\d+)/.exec(v);
+      if (m) entries.push({ done: Number(m[1]), total: Number(m[2]), text: m[0], loose: true });
+    }
+    if (entries.length === 0) continue;
+    for (const e of entries) {
+      if (e.key && denominators.has(e.key) && !fits(e.key, e.total)) {
+        const alt = keys.filter(x => x !== e.key && totalOf(x) === e.total);
+        if (alt.length === 1) e.key = alt[0];
+      }
+      if (!e.key) {
+        const alt = keys.filter(x => totalOf(x) === e.total);
+        if (alt.length === 1) e.key = alt[0];
+      }
+    }
+    const groups = new Map<string, typeof entries>();
+    for (const e of entries) if (e.key) (groups.get(e.key) ?? groups.set(e.key, []).get(e.key)!).push(e);
+    const progress: Record<string, string> = {};
+    for (const key of [...groups.keys()].sort(byKey)) {
+      const g = groups.get(key)!;
+      const total = totalOf(key);
+      const pick = g.find(e => e.total === total) ?? g.find(e => fits(key, e.total)) ?? g[0];
+      const text = uniq(g.map(e => e.text)).join('、');
+      progress[key] = text;
+      const unsure = denominators.has(key) && !fits(key, pick.total);
+      const list = out.get(key) ?? out.set(key, []).get(key)!;
+      list.push({
+        record: b.record, batch: b.n, done: pick.done, total: pick.total, ...(b.day ? { day: b.day } : {}),
+        ...(g.length > 1 ? { text } : {}), ...(unsure ? { confidence: 'low' as const } : {}),
+      });
+    }
+    b.progress = progress;
+    if (r) {
+      r.progress = { ...progress };
+      const left = (r.looseProgress ?? []).filter(v => !entries.some(e => e.loose && e.key && e.text === v.replace(/\s+/g, '')));
+      if (left.length > 0) r.looseProgress = left;
+      else delete r.looseProgress;
+    }
+  }
+  return out;
+}
+
+/** Whether the ADR's 状态 or header bullets name the task id. */
+export function adrNamesTask(a: Pick<Adr, 'statusText' | 'header'>, task: EntityId): boolean {
+  const re = new RegExp(`(?<![0-9A-Za-z_/])${task.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![0-9A-Za-z_/])`);
+  return re.test(a.statusText) || a.header.some(h => re.test(h.value));
+}
+
+/**
+ * What the budget counts and what the task used: the scope read from Budget.raw ('build': "只改
+ * casxi-build", "1 PR（casxi-build）"; 'with-build': "ADR 与 kalyx 文档各 1 个", "casxi-build 1 个、
+ * krepi 1 个"; else 'components', the TS-03 default where casxi-build record PRs are not counted),
+ * the merged batch PRs in that scope, and the latest figure a record of the task states ("用 2 个",
+ * "预算 3 个 PR 中的第 2 个").
+ */
+export function budgetUse(
+  t: Pick<Task, 'budget'>, batches: readonly Batch[], records: readonly HistoryRecord[], prOf: (id: EntityId) => PullRequest | undefined,
+): Task['budgetUse'] | undefined {
+  const raw = t.budget.raw ?? '';
+  const scope: NonNullable<Task['budgetUse']>['scope'] = /只改\s*casxi-build|[（(]\s*casxi-build\s*[）)]/.test(raw) ? 'build'
+    : /ADR\s*与[^；;]*各\s*1\s*个|casxi-build\s*\d+\s*个/.test(raw) ? 'with-build' : 'components';
+  const inScope = uniq(batches.flatMap(b => b.prs)).filter(id => {
+    if (/#0$/.test(id)) return false;
+    const build = id.startsWith('casxi-build#');
+    return scope === 'components' ? !build : scope === 'build' ? build : true;
+  });
+  const used = inScope.filter(id => !!prOf(id)?.mergedAt);
+  const statedBy = [...records].reverse().find(r => r.budgetStated);
+  if (batches.length === 0 && !statedBy) return undefined;
+  return {
+    scope, used: used.length, prs: used,
+    ...(statedBy ? { stated: { ...statedBy.budgetStated!, record: statedBy.id } } : {}),
+  };
+}
+
+/**
+ * State of a live project from its versions: 'active' once any version is active or done, else
+ * 'planned'. Frozen, archived and repo-only projects, and projects without versions, keep `state`.
+ */
+export function projectStateOf(state: Project['state'], versions: readonly Pick<Version, 'phase'>[]): Project['state'] {
+  if ((state !== 'active' && state !== 'planned') || versions.length === 0) return state;
+  return versions.some(v => v.phase === 'active' || v.phase === 'done') ? 'active' : 'planned';
+}
+
+/**
+ * Phase history of a frozen version (Version.phaseHistory): the phase of each day of its burn-up
+ * series before the project's freeze day, by the rule of versionPhase for an instantiated version,
+ * then 'frozen' from the freeze day; one entry per change. Empty without a series.
+ */
+export function frozenPhaseHistory(
+  series: readonly { day: Day; total: number; complete: number; inProgress: number; blocked: number }[],
+  frozenDay: Day | undefined, gateTagged: boolean,
+): { day: Day; phase: Phase }[] {
+  const out: { day: Day; phase: Phase }[] = [];
+  const push = (day: Day, phase: Phase) => { if (out.at(-1)?.phase !== phase) out.push({ day, phase }); };
+  for (const p of series) {
+    if (frozenDay && p.day >= frozenDay) break;
+    const counts: StatusCounts = { ...p, planned: Math.max(0, p.total - p.complete - p.inProgress - p.blocked) };
+    push(p.day, versionPhase({ instantiated: true, counts, gateTagged }));
+  }
+  if (series.length > 0 && frozenDay) push(frozenDay < series[0].day ? series[0].day : frozenDay, 'frozen');
+  return out;
 }
 
 /**
@@ -301,6 +445,75 @@ export function join(input: JoinInput): JoinOutput {
   const findings = all<Finding>('finding') as FindingX[];
   const ods = all<OwnerDecision>('owner-decision') as OwnerDecisionX[];
 
+  // ---- 1b. ADRs, records, documents: git times (the attribution below compares adding commits)
+  const times = input.timeline.pathTimes;
+  for (const a of adrs) {
+    const pt = a.path ? times[a.path] : undefined;
+    if (!pt) continue;
+    if (!a.pr && pt.created.pr) a.pr = pt.created.pr;
+    if (a.amendedBy.length === 0) a.amendedBy = pt.prs.filter(p => p !== a.pr);
+    a.created ??= pt.created;
+    a.lastChanged ??= pt.lastChanged;
+  }
+  for (const r of records) {
+    const pt = times[r.id];
+    if (!pt) continue;
+    r.addedAt ??= pt.created.t;
+    if (!r.addedBy && pt.created.pr) r.addedBy = pt.created.pr;
+    if (r.amendedBy.length === 0) r.amendedBy = pt.prs.filter(p => p !== r.addedBy);
+    r.created ??= pt.created;
+    r.lastChanged ??= pt.lastChanged;
+  }
+  for (const d of all<Doc>('doc')) {
+    const pt = times[d.path];
+    if (!pt) continue;
+    d.created ??= pt.created;
+    d.lastChanged ??= pt.lastChanged;
+  }
+  // Proposals: the ADRs that cite them in 依据.
+  for (const a of adrs) {
+    for (const b of a.basis) {
+      const p = get<Doc>(b, 'doc');
+      if (p?.proposal) p.proposal.decidedBy = uniq([...(p.proposal.decidedBy ?? []), a.id]);
+    }
+  }
+  // An in-page link of the 依据 ("[不采纳的方案](#不采纳的方案)") is no other document; adrs.ts
+  // resolves it to the ADR's own directory.
+  for (const a of adrs) {
+    if (!a.basisDocs || !a.path) continue;
+    const dir = `${a.path.slice(0, a.path.lastIndexOf('/') + 1)}`;
+    const kept = a.basisDocs.filter(p => p !== dir && p !== a.path);
+    if (kept.length !== a.basisDocs.length) {
+      note('info', 'join-adr-basis-anchor', `${a.id}: ${a.basisDocs.length - kept.length} 依据 link(s) point into the ADR itself, not at another document`, a.src);
+      if (kept.length > 0) a.basisDocs = kept;
+      else delete a.basisDocs;
+    }
+  }
+  // A record cannot register a finding whose register row was added before the record was
+  // (krepi/2026-11-08-f02-t00-batch1 lists KD-25 in a 发现 bullet that resolves it; the row came
+  // with casxi-build#180 three days earlier).
+  let lateClaims = 0;
+  for (const r of records) {
+    const kept = r.findings.filter(id => { const added = input.timeline.registerTimes[id]?.addedIn; return !added || !addedAfter(r, { addedIn: added }); });
+    lateClaims += r.findings.length - kept.length;
+    r.findings = kept;
+  }
+  if (lateClaims > 0) note('info', 'join-finding-late-claim', `${lateClaims} finding(s) listed as registered by a record added after their register row; not counted as registered there`);
+  // ADRs a record introduced: besides those its text says it decided, every ADR it names that the
+  // same casxi-build commit (PR) added ("ADR-0040 也在这个 PR 中提交"; a decision record and its ADR).
+  const adrById = new Map(adrs.map(a => [a.id, a]));
+  const addedTogether = (a: Adr, r: HistoryRecord) =>
+    (!!a.pr && !!r.addedBy && a.pr === r.addedBy) || (!!a.created?.commit && !!r.addedCommit && a.created.commit === r.addedCommit);
+  for (const r of records) {
+    if (!r.citedAdrs?.length) continue;
+    const together = r.citedAdrs.filter(id => { const a = adrById.get(id); return !!a && addedTogether(a, r); });
+    if (together.length === 0) continue;
+    r.adrs = uniq([...r.adrs, ...together]).sort();
+    const rest = r.citedAdrs.filter(id => !together.includes(id));
+    if (rest.length > 0) r.citedAdrs = rest;
+    else delete r.citedAdrs;
+  }
+
   // ---- 2. status onto tasks, milestones, stages -------------------------------------------
   const st = input.status.status;
   // Frozen versions (stage plans archived with their project) take the archived status pages.
@@ -368,7 +581,7 @@ export function join(input: JoinInput): JoinOutput {
   const owners = prOwners(records, id => prById.get(id), noteOwners(tasks, id => prById.get(id), repoOfProject));
   for (const r of records) {
     const task = r.task && get<Task>(r.task, 'task') ? r.task : undefined;
-    for (const id of r.prs) {
+    for (const id of [...r.prs, ...(r.mentionedPrs ?? [])]) {
       const pr = prById.get(id);
       if (pr && pr.repo !== 'casxi-build' && !pr.records.includes(r.id)) pr.records.push(r.id);
     }
@@ -412,8 +625,10 @@ export function join(input: JoinInput): JoinOutput {
     const rs = recordsOf.get(t.id) ?? [];
     const primary = primaryOf.get(t.id) ?? [];
     t.records = rs.map(r => r.id);
-    // Batches.
+    // Batches, in order: number, then day, the time the record was added, and kind (a stop or a
+    // decision before the batch it interrupts, the close last: kalyx/0.1/F01/T04 批 1 停止 → 结案).
     const batches: Batch[] = [];
+    const addedAtOf = new Map(primary.map(r => [r.id, r.addedAt ?? '']));
     for (const r of primary) {
       if (!BATCH_KINDS.has(r.recordKind)) continue;
       if (r.batch === undefined) {
@@ -423,13 +638,19 @@ export function join(input: JoinInput): JoinOutput {
       batches.push({
         n: r.batch, record: r.id, ...(r.day ? { day: r.day } : {}), kind: r.recordKind as Batch['kind'],
         checked: r.checked, ...(r.unchecked !== undefined ? { unchecked: r.unchecked } : {}),
-        progress: r.progress, prs: ownPrs(t.id, r.prs), merges: r.merges, closes: r.closes, findings: r.findings,
+        progress: { ...r.progress }, prs: ownPrs(t.id, r.prs), merges: r.merges, closes: r.closes, findings: r.findings,
       });
     }
-    batches.sort((a, b) => a.n - b.n || (a.day ?? '').localeCompare(b.day ?? '') || a.record.localeCompare(b.record));
+    const addedTime = (id: EntityId) => { const v = addedAtOf.get(id); return v ? Date.parse(v) : Number.MAX_SAFE_INTEGER; };
+    batches.sort((a, b) => a.n - b.n || (a.day ?? '').localeCompare(b.day ?? '') || addedTime(a.record) - addedTime(b.record)
+      || BATCH_RANK[a.kind] - BATCH_RANK[b.kind] || a.record.localeCompare(b.record));
     t.batches = batches;
     // Criteria: first tick, counter progress, denominators.
     const starts = primary.filter(r => r.recordKind === 'start');
+    // Denominators from the latest start record that states them.
+    const denominators = new Map<string, { total?: number; text?: string; counts?: number[]; record: EntityId }>();
+    for (const s of starts) for (const [k, d] of Object.entries(s.denominators ?? {})) denominators.set(k, { ...d, record: s.id });
+    const counters = assignCounters(t.criteria.map(id => criteria.get(id)?.key).filter((k): k is string => !!k), batches, primary, denominators);
     // Ticks stated outside a criteria line, by any record that names the task (records.ts StatedTick).
     const stated = rs.flatMap(r => ((r as RecordX).ticks ?? []).filter(k => k.task === t.id).map(k => ({ r, k })))
       .sort((a, b) => TICK_RANK[a.k.from] - TICK_RANK[b.k.from]);
@@ -457,17 +678,9 @@ export function join(input: JoinInput): JoinOutput {
         }
         if (check) c.checked = check;
       }
-      c.progress = batches.flatMap(b => {
-        const v = b.progress[c.key];
-        const n = v ? parseCounter(v) : undefined;
-        return n ? [{ record: b.record, batch: b.n, ...n, ...(b.day ? { day: b.day } : {}) }] : [];
-      });
-      for (const s of [...starts].reverse()) {
-        const d = s.denominators?.[c.key];
-        if (!d) continue;
-        c.denominator = { ...(d.total !== undefined ? { total: d.total } : {}), ...(d.text ? { text: d.text } : {}), record: s.id };
-        break;
-      }
+      c.progress = counters.get(c.key) ?? [];
+      const d = denominators.get(c.key);
+      if (d) c.denominator = { ...(d.total !== undefined ? { total: d.total } : {}), ...(d.text ? { text: d.text } : {}), record: d.record };
     }
     // PRs: implementation PRs of the task's own records, the casxi-build PRs that added any of its
     // records, and PRs whose branch, title or records map to the task.
@@ -476,8 +689,31 @@ export function join(input: JoinInput): JoinOutput {
       ...rs.flatMap(r => (r.addedBy ? [r.addedBy] : [])),
       ...(prsOfTask.get(t.id) ?? []),
     ]).sort(byPrTime);
-    t.adrs = uniq([...primary.flatMap(r => r.adrs), ...(adrsOfTask.get(t.id) ?? [])]).sort();
+    // ADRs the task introduced or decided: those its own records introduce (records.ts, plus the
+    // ones added in the same PR as the record that names them), those whose 交付 names its criteria,
+    // and those added in the same PR as one of its own records whose text names the task ("本 ADR
+    // 与 `krepi/0.1/F04/T08` 的开工记录…在同一个 PR 中提交"). An ADR a record only cites is not one.
+    const links = new Map<EntityId, { via: Set<AdrVia>; record?: EntityId }>();
+    const link = (adr: EntityId, via: AdrVia, record?: EntityId) => {
+      const l = links.get(adr) ?? { via: new Set<AdrVia>() };
+      l.via.add(via);
+      if (record && !l.record) l.record = record;
+      links.set(adr, l);
+    };
+    for (const r of primary) for (const a of r.adrs) if (adrById.has(a)) link(a, 'record', r.id);
+    for (const a of adrsOfTask.get(t.id) ?? []) link(a, 'delivers');
+    const ownAdded = primary.filter(r => TASK_RECORD_KINDS.has(r.recordKind));
+    for (const a of adrs) {
+      const r = ownAdded.find(x => addedTogether(a, x));
+      if (r && adrNamesTask(a, t.id)) link(a.id, 'same-pr', r.id);
+    }
+    t.adrs = [...links.keys()].sort();
+    if (links.size > 0) {
+      t.adrLinks = t.adrs.map(id => ({ adr: id, via: [...links.get(id)!.via].sort(), ...(links.get(id)!.record ? { record: links.get(id)!.record! } : {}) }));
+    }
     t.artifacts = dedupeArtifacts(primary.flatMap(r => r.artifacts));
+    const use = budgetUse(t, batches, primary, id => prById.get(id));
+    if (use) t.budgetUse = use;
     // started / closed.
     const startRec = starts[0];
     const firstIn = t.statusHistory.find(h => h.work === 'IN PROGRESS');
@@ -488,9 +724,11 @@ export function join(input: JoinInput): JoinOutput {
       const lastComplete = [...t.statusHistory].reverse().find(h => h.work === 'COMPLETE');
       if (closeRec?.day) t.closed = closeRec.day;
       else if (lastComplete) t.closed = dayOf(lastComplete.t);
+      // No start record and never IN PROGRESS: it started when it was first COMPLETE (an owner
+      // pause to BLOCKED before that is not a start).
       if (!t.started) {
-        const firstMoved = t.statusHistory.find(h => h.work && h.work !== 'PLANNED');
-        if (firstMoved) t.started = dayOf(firstMoved.t);
+        const firstComplete = t.statusHistory.find(h => h.work === 'COMPLETE');
+        if (firstComplete) t.started = dayOf(firstComplete.t);
       }
     }
   }
@@ -503,10 +741,13 @@ export function join(input: JoinInput): JoinOutput {
     if (byId.has(f.id)) continue;
     if (!FINDING_ID.test(f.id)) { skippedArchived++; continue; }
     const r = reg[f.id];
+    // A deleted row is resolved, unless it last said where it went (absorbed, transferred) or that
+    // it is deferred; one that waited for the owner was settled by the deletion (KD-30, removed by
+    // the OD-K16 decision PR).
     const last = r?.states.filter(s => s.state !== 'deleted').at(-1)?.state as FindingState | undefined;
     const e: FindingX = {
       ...f, present: false, stateSource: 'deleted',
-      state: last && last !== 'open' && last !== 'unknown' ? last : 'resolved',
+      state: last && last !== 'open' && last !== 'unknown' && last !== 'awaiting-owner' ? last : 'resolved',
     };
     byId.set(e.id, e);
     findings.push(e);
@@ -539,26 +780,32 @@ export function join(input: JoinInput): JoinOutput {
   }
 
   // Finding sources: the status page, else a task's status note, else the record that registered
-  // it, else the PR that added the row.
+  // it, else the PR that added the row. The registering record (`registrar`) is never one added
+  // after the row (KD-25: the record that resolved it three days later); the record added in the
+  // same PR as the row wins over the first link of the 来源 cell (KD-171: the kyto plan change it
+  // cites before "[批 2 记录]"; KD-80: the close record, not the 决策记录 that registered it).
   const noteRegistered = new Map<EntityId, EntityId>();
   for (const t of tasks) for (const ev of t.findingEvents ?? []) if (ev.event === 'registered' && !noteRegistered.has(ev.finding)) noteRegistered.set(ev.finding, t.id);
-  const registeredBy = new Map<EntityId, HistoryRecord>();
-  for (const r of records) for (const id of r.findings) if (!registeredBy.has(id)) registeredBy.set(id, r);
+  const listing = new Map<EntityId, HistoryRecord[]>();
+  for (const r of records) for (const id of r.findings) (listing.get(id) ?? listing.set(id, []).get(id)!).push(r);
+  const recordById = new Map(records.map(r => [r.id, r]));
   for (const f of findings) {
+    const reg = registrar(f, listing.get(f.id) ?? [], records, input.docs.backlinks[f.id] ?? []);
+    const statusRec = f.sourceRecord ? recordById.get(f.sourceRecord) : undefined;
+    if (statusRec && addedAfter(statusRec, f)) delete f.sourceRecord;
+    if (reg && (reg.samePr || !f.sourceRecord)) f.sourceRecord = reg.record.id;
     if (f.sourceTask && get(f.sourceTask, 'task')) { f.sourceFrom = 'status'; continue; }
     if (f.sourceTask) delete f.sourceTask;
     const fromNote = noteRegistered.get(f.id);
-    const rec = registeredBy.get(f.id);
     if (fromNote) {
       f.sourceTask = fromNote;
       f.sourceFrom = 'note';
-      if (!f.sourceRecord && rec) f.sourceRecord = rec.id;
       continue;
     }
     // A record about several tasks: the task whose section registers it; else the record's task.
+    const rec = reg?.record;
     const section = rec ? (rec as RecordX).findingTasks?.[f.id] : undefined;
     const fromRecord = section && get(section, 'task') ? section : rec?.task && get(rec.task, 'task') ? rec.task : undefined;
-    if (rec) f.sourceRecord ??= rec.id;
     if (fromRecord) {
       f.sourceTask = fromRecord;
       f.sourceFrom = 'record';
@@ -579,17 +826,27 @@ export function join(input: JoinInput): JoinOutput {
     t.findings = uniq([...(findingsOf.get(t.id) ?? []), ...primary.flatMap(r => r.findings).filter(id => byId.has(id))]).sort(byNumber);
   }
 
-  // Owner decisions: decided by the ADRs that conclude them and by the ADRs/records added by the
-  // PR that took the row out of the open table.
+  // Owner decisions: the question, involved tasks and recommendation of a decided OD come from the
+  // last version of its open-table row when the current page no longer has them (the intro prose
+  // keeps at most a title).
+  for (const od of ods) {
+    const row = reg[od.id]?.lastRow;
+    if (row) fillFromRow(od, row, input.repos.find(r => r.key === 'casxi-build')?.key ?? 'casxi-build');
+  }
+  // Decided by: what the status page says decided it (sources/status.ts: the 分别 pairing, the
+  // 记入 column), the ADRs whose 结案 names it, the records the removing PR added that resolve or
+  // name it, and an ADR the removing PR added only when the ADR names the OD and the page names
+  // no ADR (casxi-build#179 added ADR-0020/21/22 and removed OD-K12/13/14, one ADR each).
   const concludedBy = new Map<EntityId, EntityId[]>();
   for (const a of adrs) for (const od of a.concludes) (concludedBy.get(od) ?? concludedBy.set(od, []).get(od)!).push(a.id);
   const backlinks = input.docs.backlinks;
   const mentions = (target: EntityId, from: EntityId) => (backlinks[target] ?? []).some(b => b.from === from);
+  const isAdrId = (id: EntityId) => /^ADR-\d{4}$/.test(id);
   for (const od of ods) {
     const extra: EntityId[] = [...(concludedBy.get(od.id) ?? [])];
     const pr = od.removedIn?.pr;
     if (pr) {
-      extra.push(...adrs.filter(a => a.pr === pr).map(a => a.id));
+      if (!(od.decidedBy ?? []).some(isAdrId) && extra.length === 0) extra.push(...adrs.filter(a => a.pr === pr && mentions(od.id, a.id)).map(a => a.id));
       extra.push(...records.filter(r => r.addedBy === pr && (r.resolves.includes(od.id) || mentions(od.id, r.id))).map(r => r.id));
     }
     if (extra.length > 0 || od.decidedBy) {
@@ -597,37 +854,15 @@ export function join(input: JoinInput): JoinOutput {
       if (od.decidedBy.length > 0 && od.state === 'open' && !od.present) od.state = 'decided';
     }
   }
-
-  // ---- 5. ADRs, records, documents: git times ----------------------------------------------
-  const times = input.timeline.pathTimes;
-  for (const a of adrs) {
-    const pt = a.path ? times[a.path] : undefined;
-    if (!pt) continue;
-    if (!a.pr && pt.created.pr) a.pr = pt.created.pr;
-    if (a.amendedBy.length === 0) a.amendedBy = pt.prs.filter(p => p !== a.pr);
-    a.created ??= pt.created;
-    a.lastChanged ??= pt.lastChanged;
-  }
-  for (const r of records) {
-    const pt = times[r.id];
-    if (!pt) continue;
-    r.addedAt ??= pt.created.t;
-    if (!r.addedBy && pt.created.pr) r.addedBy = pt.created.pr;
-    if (r.amendedBy.length === 0) r.amendedBy = pt.prs.filter(p => p !== r.addedBy);
-    r.created ??= pt.created;
-    r.lastChanged ??= pt.lastChanged;
-  }
-  for (const d of all<Doc>('doc')) {
-    const pt = times[d.path];
-    if (!pt) continue;
-    d.created ??= pt.created;
-    d.lastChanged ??= pt.lastChanged;
-  }
-  // Proposals: the ADRs that cite them in 依据.
-  for (const a of adrs) {
-    for (const b of a.basis) {
-      const p = get<Doc>(b, 'doc');
-      if (p?.proposal) p.proposal.decidedBy = uniq([...(p.proposal.decidedBy ?? []), a.id]);
+  // The inverse onto the ADRs: an ADR concludes the ODs the status page says it decided (OD-K12 →
+  // ADR-0020); these `concludes` edges are prose (not structured).
+  const proseConcludes = new Set<string>();
+  for (const od of ods) {
+    for (const id of od.decidedBy ?? []) {
+      const a = adrById.get(id);
+      if (!a || a.concludes.includes(od.id)) continue;
+      a.concludes = [...a.concludes, od.id].sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
+      proseConcludes.add(`${a.id}\u0000${od.id}`);
     }
   }
 
@@ -694,16 +929,30 @@ export function join(input: JoinInput): JoinOutput {
     const vt = tasks.filter(t => t.version === v.id);
     const project = get<Project>(v.project, 'project');
     if (v.instantiated && vt.length > 0) v.counts = countTasks(vt);
+    const cancelled = vt.filter(t => t.work === 'CANCELLED').length;
+    if (cancelled > 0) v.cancelled = cancelled;
     const cps = v.checkpoints.map(id => get<Checkpoint>(id, 'checkpoint')).filter((c): c is Checkpoint => !!c).sort((a, b) => a.order - b.order);
     const last = cps.at(-1);
     const gateTagged = last ? !!last.tagged : true;
     v.phase = versionPhase({ projectState: project?.state, instantiated: v.instantiated, counts: v.counts, gateTagged });
+    if (v.phase === 'frozen') {
+      const history = frozenPhaseHistory(input.timeline.timeline.burnup[v.id] ?? [], project?.frozenAt?.day, gateTagged);
+      if (history.length > 0) v.phaseHistory = history;
+    }
     const releaseTag = last && /^v\d+\.\d+\.\d+$/.test(last.tag) ? `tag:${projectRepo(v.project)}/${last.tag}` : undefined;
     if (releaseTag && tagById.has(releaseTag)) v.tag = releaseTag;
   }
   for (const p of projects) {
     const own = versions.filter(v => v.project === p.id).sort((a, b) => a.order - b.order);
     if (own.length > 0) p.versions = own.map(v => v.id);
+    // A live project's state follows its versions (the overview card shows the current version's
+    // phase); progress/README.md's 工作状态 can lag behind (kosmo PLANNED while kosmo/0.1/F04/T02 is
+    // COMPLETE), which sources/status.ts reports as readme-state-stale.
+    const derived = projectStateOf(p.state, own);
+    if (derived !== p.state) {
+      note('info', 'join-project-state-derived', `${p.id}: progress/README.md gives ${p.state}, its versions give ${derived} (${own.filter(v => v.phase === 'active' || v.phase === 'done').map(v => `${v.id} ${v.phase}`).join(', ') || 'none started'}); the versions win`, p.src);
+      p.state = derived;
+    }
     if (!p.currentVersion) {
       const cur = own.find(v => v.phase === 'active') ?? own.find(v => v.phase === 'planned');
       if (cur) p.currentVersion = cur.id;
@@ -743,7 +992,11 @@ export function join(input: JoinInput): JoinOutput {
   for (const a of adrs) {
     const structured = a.fromFrontMatter;
     for (const c of a.delivers) extraEdges.push({ from: a.id, to: c, kind: 'delivers', structured, ...(a.src ? { src: a.src } : {}) });
-    for (const od of a.concludes) extraEdges.push({ from: a.id, to: od, kind: 'concludes', structured, ...(a.src ? { src: a.src } : {}) });
+    for (const od of a.concludes) {
+      const prose = proseConcludes.has(`${a.id}\u0000${od}`);
+      const src = prose ? get<OwnerDecision>(od, 'owner-decision')?.src : a.src;
+      extraEdges.push({ from: a.id, to: od, kind: 'concludes', structured: structured && !prose, ...(src ? { src } : {}) });
+    }
     for (const b of a.basis) extraEdges.push({ from: a.id, to: b, kind: 'basis', structured, ...(a.src ? { src: a.src } : {}) });
   }
   const { edges, dropped } = cleanEdges([...input.plans.edges, ...input.adrs.edges, ...extraEdges], id => byId.has(id));
@@ -776,6 +1029,7 @@ export function join(input: JoinInput): JoinOutput {
     if ((ev.kind === 'adr-added' || ev.kind === 'adr-amended') && adrProject.get(ev.entity)) return { ...ev, project: adrProject.get(ev.entity)! };
     return ev;
   }).map(ev => retargetEvent(ev, exists));
+  markTaskEvents(events, records);
   const timeline: Timeline = { commits: input.timeline.timeline.commits, events, burnup: input.timeline.timeline.burnup };
   const subjects = events.filter(e => e.subject);
   if (subjects.length > 0) {
@@ -877,7 +1131,7 @@ function refsOf(e: Entity): Refs {
     case 'decision': return [['adr', [e.adr]]];
     case 'finding': return [
       ['version', [e.version]], ['ownerTasks', e.ownerTasks], ['sourceTask', [e.sourceTask]], ['sourceRecord', [e.sourceRecord]], ['sourcePr', [e.sourcePr]],
-      ['sameAs', e.sameAs ?? []], ['transferredTo', [e.transferredTo]],
+      ['sameAs', e.sameAs ?? []], ['transferredTo', [e.transferredTo]], ['rejectedBy', e.rejectedBy ?? []], ['stateFrom', [e.stateFrom]],
     ];
     case 'owner-decision': return [['tasks', e.tasks], ['decidedBy', e.decidedBy ?? []]];
     case 'record': return 'recordKind' in e ? [
@@ -988,6 +1242,35 @@ export function prOwners(
   return new Map([...owners].map(([id, o]) => [id, o.task]));
 }
 
+/** Whether the record was added after the finding's row (a later commit than `addedIn`). */
+export function addedAfter(r: Pick<HistoryRecord, 'addedAt' | 'addedBy' | 'addedCommit'>, f: Pick<Finding, 'addedIn'>): boolean {
+  const added = f.addedIn;
+  if (!added || !r.addedAt) return false;
+  if ((added.pr && r.addedBy === added.pr) || r.addedCommit === added.commit) return false;
+  return Date.parse(r.addedAt) > Date.parse(added.t);
+}
+
+/**
+ * The record that registered a finding: among the records that list it (`findings`) and were not
+ * added after its row, the one added in the same PR as the row, else the earliest; failing that, a
+ * record added in that PR that names the finding (a backlink) without resolving it.
+ */
+export function registrar(
+  f: Pick<Finding, 'id' | 'addedIn'>, listing: readonly HistoryRecord[], records: readonly HistoryRecord[],
+  mentions: readonly { from: EntityId }[],
+): { record: HistoryRecord; samePr: boolean } | undefined {
+  const added = f.addedIn;
+  const same = (r: HistoryRecord) => !!added && ((!!added.pr && r.addedBy === added.pr) || (!!r.addedCommit && r.addedCommit === added.commit));
+  const ok = listing.filter(r => !addedAfter(r, f));
+  const hit = ok.find(same);
+  if (hit) return { record: hit, samePr: true };
+  if (ok[0]) return { record: ok[0], samePr: false };
+  if (!added) return undefined;
+  const named = new Set(mentions.map(m => m.from));
+  const r = records.find(x => same(x) && named.has(x.id) && !x.resolves.includes(f.id));
+  return r ? { record: r, samePr: true } : undefined;
+}
+
 /**
  * Component PRs named in the tasks' status notes ("krepi #34 `dc973a0`、#39 `8af7f86`"); bare
  * numbers are read as PRs of the task's own repository. A PR named by exactly one task's note is
@@ -1011,16 +1294,112 @@ export function noteOwners(
   return new Map([...named].filter(([, ts]) => ts.size === 1).map(([id, ts]) => [id, [...ts][0]]));
 }
 
-function dedupeArtifacts(list: Artifact[]): Artifact[] {
+/** One artifact per repository, path and commit; a path without a commit is dropped where a record gives its commit. */
+export function dedupeArtifacts(list: Artifact[]): Artifact[] {
   const seen = new Set<string>();
+  const pinned = new Set(list.filter(a => a.sha).map(a => `${a.repo}\u0000${a.path}`));
   const out: Artifact[] = [];
   for (const a of list) {
     const k = `${a.repo}\u0000${a.path}\u0000${a.sha ?? ''}`;
-    if (seen.has(k)) continue;
+    if (seen.has(k) || (!a.sha && pinned.has(`${a.repo}\u0000${a.path}`))) continue;
     seen.add(k);
     out.push(a);
   }
   return out;
+}
+
+/**
+ * Fill a decided owner decision from the last version of its open-table row (RegisterTimes.lastRow)
+ * where the current page has less: a decided OD survives only as a clause of the intro prose
+ * ("OD-K04、OD-K21、OD-K22 已由 ADR-0034 作出结论"), at most with a title in parentheses, or as a
+ * `### 已决定` row without the question. The question becomes the row's (a prose title is kept as
+ * the title), the involved tasks gain those of its 涉及 cell, and `fromRow` names the row. An OD
+ * still in an open table at HEAD is left as it is. Returns whether anything was filled.
+ */
+export function fillFromRow(od: OwnerDecision, row: NonNullable<RegisterTimes['lastRow']>, repo: string): boolean {
+  if (od.stateSource === 'table') return false;
+  let filled = false;
+  if (row.question && (od.question === '' || od.stateSource === 'prose') && od.question !== row.question) {
+    od.question = row.question;
+    filled = true;
+  }
+  if (od.concerns === '' && row.concerns) {
+    od.concerns = row.concerns;
+    filled = true;
+  }
+  const tasks = uniq([...od.tasks, ...workIds(row.concerns)]);
+  if (tasks.length > od.tasks.length) {
+    od.tasks = tasks;
+    filled = true;
+  }
+  if (od.recommendation === undefined && row.recommendation) {
+    od.recommendation = row.recommendation;
+    filled = true;
+  }
+  if ((od.title === od.id || od.title === '') && row.title && row.title !== od.id) {
+    od.title = row.title;
+    filled = true;
+  }
+  if (filled) od.fromRow = { repo, path: row.page, sha: row.commit, line: row.line };
+  return filled;
+}
+
+const workOfCell = (cell: string | undefined): Work | undefined => WORKS.find(w => cell?.split('/')[0].trim() === w);
+
+/**
+ * Mark the task events that are a task's start and close (ChangeEvent.marks; the timeline's and the
+ * overview's 开工 / 关闭 counts). Per task (events of archived-namespace tasks by `subject`), in
+ * order:
+ * - started: the first event to IN PROGRESS or COMPLETE, or to BLOCKED when a start record of the
+ *   task was added by then. A PLANNED → BLOCKED owner pause of a task that never started is not a
+ *   start (kyto/0.1/E00/T00–T02, reverted to PLANNED a day later).
+ * - closed: the first event to COMPLETE.
+ * A row first listed already IN PROGRESS or COMPLETE is marked when a record about the task's own
+ * work (a start, batch, close, decision, directive … record; TASK_RECORD_KINDS) was added in the same
+ * commit (同日补登: kalyx/0.1/F00/T03 listed IN PROGRESS together with its start record,
+ * kalyx/0.1/F00/T02 listed COMPLETE with its directive record). Rows listed without one (the
+ * 2026-10-09 history import with its legacy evidence records, renumberings) started before the
+ * history the timeline sees and get no start mark; their later COMPLETE still closes.
+ * Mutates the events.
+ */
+export function markTaskEvents(
+  events: ChangeEvent[],
+  records: readonly Pick<HistoryRecord, 'task' | 'tasks' | 'recordKind' | 'addedCommit' | 'addedAt'>[],
+): void {
+  const recordsOf = new Map<EntityId, typeof records[number][]>();
+  for (const r of records) {
+    for (const id of new Set([r.task, ...r.tasks].filter((x): x is string => !!x))) (recordsOf.get(id) ?? recordsOf.set(id, []).get(id)!).push(r);
+  }
+  const byTask = new Map<EntityId, ChangeEvent[]>();
+  for (const e of events) {
+    if (e.kind !== 'task-added' && e.kind !== 'task-status') continue;
+    const id = e.subject ?? e.entity;
+    (byTask.get(id) ?? byTask.set(id, []).get(id)!).push(e);
+  }
+  for (const [id, list] of byTask) {
+    const rs = recordsOf.get(id) ?? [];
+    const withRecord = (e: ChangeEvent) => rs.some(r => r.addedCommit === e.commit && TASK_RECORD_KINDS.has(r.recordKind));
+    const startRecordBy = (e: ChangeEvent) => rs.some(r => r.recordKind === 'start' && r.task === id
+      && (r.addedCommit === e.commit || (!!r.addedAt && Date.parse(r.addedAt) <= Date.parse(e.t))));
+    const ordered = list.map((e, i) => ({ e, i })).sort((x, y) => Date.parse(x.e.t) - Date.parse(y.e.t) || x.i - y.i).map(x => x.e);
+    let started = false, closed = false;
+    ordered.forEach((e, i) => {
+      const to = workOfCell(e.to);
+      const firstListing = i === 0 && e.kind === 'task-added';
+      const counts = !firstListing || withRecord(e);
+      const marks: NonNullable<ChangeEvent['marks']> = [];
+      if (!started && (to === 'IN PROGRESS' || to === 'COMPLETE' || (to === 'BLOCKED' && startRecordBy(e)))) {
+        started = true;
+        if (counts) marks.push('task-started');
+      }
+      if (!closed && to === 'COMPLETE') {
+        closed = true;
+        if (counts) marks.push('task-closed');
+      }
+      if (marks.length > 0) e.marks = marks;
+      else delete e.marks;
+    });
+  }
 }
 
 /** Register times onto a finding or owner decision. A row present at HEAD has no removal. */
