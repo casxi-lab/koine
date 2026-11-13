@@ -28,7 +28,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kosmo/0.1/F00/T00 | PLANNED | NOT RUN | 队列第 3 位；dev.1；建议归本任务的发现：UD-02、UD-08–UD-11 |
-| kosmo/0.1/F00/T01 | IN PROGRESS | NOT RUN | 队列第 2 位；dev.1；批 1：[ADR-0043](../../docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md)（D1–D5）：负责人 2026-11-12 答 Q1–Q17（Q7 取非推荐项），当日批准合并；纳入 UD-38；[批 1](../history/kosmo/2026-11-12-f00-t01-batch1.md)；[开工记录](../history/kosmo/2026-11-12-f00-t01-start.md) |
+| kosmo/0.1/F00/T01 | IN PROGRESS | NOT RUN | 队列第 2 位；dev.1；批 1 D1–D5（ADR-0043）；批 2 Q7 改选 J1-a（ADR-0044）；批 3 D6 待做；纳入 UD-38；[开工](../history/kosmo/2026-11-12-f00-t01-start.md)、[批 1](../history/kosmo/2026-11-12-f00-t01-batch1.md)、[批 2](../history/kosmo/2026-11-12-f00-t01-decision.md) |
 | kosmo/0.1/F00/T02 | PLANNED | NOT RUN | 队列第 4 位；dev.1；建议归本任务的发现：UD-38 |
 | kosmo/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位；`v0.1.0`；建议归本任务的发现：UD-33、UD-37 |
 | kosmo/0.1/F00/T04 | PLANNED | NOT RUN | 队列第 5 位；dev.1；含 krepi [发现登记](krepi-0.1.md#发现登记) KD-27 的 kosmo 一半（D5）；建议归本任务的发现：UD-12 |
@@ -77,7 +77,7 @@
 
 按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。P0（本次计划变更）不是任务，不占活动位。各项开工前先写开工记录。
 
-1. `kosmo/0.1/F00/T01`（活动，IN PROGRESS）：批 1 D1–D5 已勾选（ADR-0043，负责人 2026-11-12 批准合并）；批 2 → D6（kosmo `docs/architecture.md`）；预算 M，≤2 PR，用 1。
+1. `kosmo/0.1/F00/T01`（活动，IN PROGRESS）：批 1 D1–D5 已勾选（ADR-0043）；批 2 Q7 改选 J1-a（ADR-0044，负责人 2026-11-12 批准）；批 3 → D6（kosmo `docs/architecture.md`）；预算 M，≤2 PR，用 1。
 2. `kosmo/0.1/F00/T00`（活动，未开工）：首批建议 D2–D4；预算 M，≤3 PR，用 0。
 3. `kosmo/0.1/F00/T02`（活动，未开工）：首批建议 D1、D2、D4、D5（ADR 草案），D3 的命令与接线开工时先交负责人确认；预算 M，≤2 PR，用 0。
 4. `kosmo/0.1/F00/T03`（第 8 位，可执行，不在活动位）：首批建议 D1–D5（附候选表的 ADR 草案），D6 在负责人批准之后；预算 M，≤2 PR，用 0。
