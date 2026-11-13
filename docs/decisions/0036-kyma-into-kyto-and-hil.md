@@ -1,3 +1,15 @@
+---
+kind: adr
+date: 2026-11-10
+status: partially-superseded
+projects: [kyto, kyma, krepi]
+relations:
+  - {type: revises, adr: ADR-0031, part: "决策 1；决策 3；决策 6；决策 7；决策 8；决策 9；决策 11；决策 12；决策 13；决策 15"}
+  - {type: revises, adr: ADR-0018, part: "决策 9；页首登记的命名例外 casxi-lab/krepi-hil"}
+  - {type: revises, adr: ADR-0002, part: "仓库对应表"}
+  - {type: supplements, adr: ADR-0016}
+---
+
 # ADR-0036：kyma 并入 kyto，HIL 归入 kyto
 
 - 日期：2026-11-10（America/Los_Angeles）；负责人的决定作于 2026-11-10。

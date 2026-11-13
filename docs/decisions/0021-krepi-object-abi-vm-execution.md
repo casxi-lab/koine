@@ -1,7 +1,21 @@
+---
+kind: adr
+date: 2026-11-05
+status: accepted
+projects: [krepi]
+relations:
+  - {type: within, adr: ADR-0017, part: "决策 11"}
+  - {type: within, adr: ADR-0018, part: "决策 3"}
+  - {type: consistent-with, adr: ADR-0020, part: "P19；X7"}
+delivers: ["krepi/0.1/F01/T01#D4", "krepi/0.1/F01/T01#D5"]
+basis: [docs/proposals/krepi-object-abi-vm-execution.md, progress/history/krepi/2026-11-04-f01-t01-start.md, progress/history/krepi/2026-11-05-f01-decisions.md]
+---
+
 # ADR-0021：krepi 对象模型、内核执行模型、ABI 版本政策与 VM 对象模型
 
 - 日期：2026-11-05（America/Los_Angeles）。
 - 状态：已采纳；字段、宽度与错误码由契约任务按本 ADR 写定，D6 合并后对使用者以 krepi `docs/architecture.md` 为准。
+- 后续变更：2026-11-09 [ADR-0034](0034-krepi-process-posix-linux-baseline.md) 改变 VM-1 的读法：“致命缺页异常”读作内核不能解决的缺页，0.2 起先投给已登记的处理函数，没有时进程终止为 Faulted（ADR-0034 决策 5）；原文保留决策历史，正文不改。
 - 依据：负责人 2026-11-05 在会话中采纳 [比较提案](../proposals/krepi-object-abi-vm-execution.md) 决策摘要第 1–11 项的全部推荐与随附改动；判据见 [开工记录](../../progress/history/krepi/2026-11-04-f01-t01-start.md)，改动见 [F01 决策记录](../../progress/history/krepi/2026-11-05-f01-decisions.md)。
 - 关系：交付 `krepi/0.1/F01/T01` D4、D5（D6 是 1 个 krepi PR）；在 [ADR-0017](0017-krepi-refoundation.md) 决策 11 与 [ADR-0018](0018-krepi-0.1-plan-change.md) 决策 3 之内选择。与 [ADR-0020](0020-krepi-threat-model-integrity.md) 一致：其 P19 的句柄按 OM-2、OM-3，执行权按 VM-4，其 X7 与 VM-2 同一回答。
 

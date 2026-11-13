@@ -1,3 +1,12 @@
+---
+kind: adr
+date: 2026-10-14
+status: accepted
+projects: [cas, kalyx]
+relations:
+  - {type: supplements, adr: ADR-0010}
+---
+
 # ADR-0011：统一 CAS 的功能文档与测试约定
 
 - 日期：2026-10-14（America/Los_Angeles）。

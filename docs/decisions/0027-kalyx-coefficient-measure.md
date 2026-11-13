@@ -1,3 +1,14 @@
+---
+kind: adr
+date: 2026-11-07
+status: accepted
+projects: [kalyx]
+relations:
+  - {type: revises, adr: ADR-0025, part: "② 的 trait 草图与 R-C6；确认 (1)、(5) 中“0.2、0.3 加必备方法（如 measure）”的时间"}
+  - {type: applies, adr: ADR-0025, part: "复核条件"}
+basis: [progress/history/kalyx/2026-11-07-f02-t00-stop.md, progress/history/kalyx/2026-11-07-f02-t00-start.md]
+---
+
 # ADR-0027：kalyx 系数域 trait 提前加入必备方法 measure
 
 - 日期：2026-11-07（America/Los_Angeles）。

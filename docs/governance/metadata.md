@@ -63,7 +63,7 @@ check-docs 在标题计数、数学式、链接、表宽与编号引用的检查
 | `overlaps` | 交叠 | 否 |
 | `related` | 关联 | 否 |
 
-“不修订”“不变”“正文不改”一类否定的说法不是关系。要加注记的四种关系，被关系的 ADR 的“后续变更”一条（或“后续变更”一节）须写出关系方的编号；回填之前缺少注记只给警告，ADR 回填之后是错误。
+“不修订”“不变”“正文不改”一类否定的说法不是关系。要加注记的四种关系，被关系的 ADR 的“后续变更”一条（或“后续变更”一节）须写出关系方的编号，缺少注记是错误（ADR 回填之前只给警告）。
 
 ```yaml
 ---
@@ -194,14 +194,14 @@ merges: [krepi@7b131a5]
 
 | 位置 | YAML 头 |
 | --- | --- |
-| `docs/decisions/` 中编号开头的文件（不含 0008 的历史入口） | 编号不小于 `ADR_REQUIRED_FROM`（0042）的必需；其余可以有，ADR 回填后全部必需 |
+| `docs/decisions/` 中编号开头的文件（不含 0008 的历史入口） | 必需（`ADR_REQUIRED_FROM` 为 1；ADR 回填之前为 0042，只要求编号不小于它的） |
 | `docs/proposals/` 中 `cas-*.md` 以外的文件 | `PROPOSALS_WITHOUT_METADATA` 所列的提案可以有，其余必需；提案回填后全部必需 |
 | `progress/history/` 下 krepi、kalyx、kosmo、kyto 与 maintenance 目录中以日期开头的记录 | 文件名日期不早于 `REQUIRED_FROM` 的必需；其余可以有，回填后全部必需 |
 | `progress/history/kyma/` 中以日期开头的记录 | 可以有 |
 | `templates/`（不含 `cas-proposal-record.md`） | 必需 |
 | 其他 Markdown 文件，包括计划、状态页、研究、架构、冻结的归档与 System、CAS 的历史记录 | 不用 |
 
-`ADR_REQUIRED_FROM` 是 ADR-0042 的编号；`REQUIRED_FROM` 是 ADR-0042 合并日的次日；`PROPOSALS_WITHOUT_METADATA` 是该 ADR 合并时 main 上已有的提案。三者都是 `scripts/check_metadata.py` 中的常量，回填 PR 按 ADR-0042 决策 14 修改它们；`LATER_CHANGE_ERRORS` 在 ADR 回填时改为真，缺少“后续变更”注记从警告变为错误。
+`ADR_REQUIRED_FROM` 原为 ADR-0042 的编号，ADR 回填后为 1；`REQUIRED_FROM` 是 ADR-0042 合并日的次日；`PROPOSALS_WITHOUT_METADATA` 是该 ADR 合并时 main 上已有的提案。三者都是 `scripts/check_metadata.py` 中的常量，回填 PR 按 ADR-0042 决策 14 修改它们；`LATER_CHANGE_ERRORS` 自 ADR 回填起为真，缺少“后续变更”注记是错误。
 
 ## 模板与检查
 

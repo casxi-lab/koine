@@ -1,7 +1,19 @@
+---
+kind: adr
+date: 2026-11-03
+status: accepted
+projects: [krepi]
+relations:
+  - {type: supplements, adr: ADR-0017, part: "决策 2"}
+  - {type: revises, adr: ADR-0018, part: "决策 14 阶段门第 1 项中“提取输入”的含义；复核条件中的“完整门的预检跳过”"}
+  - {type: supplements, adr: ADR-0018, part: "决策 13"}
+---
+
 # ADR-0019：krepi 仓库内部布局、验证分级与 0.1 版本检查点
 
 - 日期：2026-11-03（America/Los_Angeles）。
 - 状态：已采纳；规则以 [krepi 交付计划](../../plans/krepi.md) 的 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)、[版本检查点](../../plans/krepi.md#版本检查点) 与 [验证分级](../../plans/krepi.md#验证分级) 为准；0.1 的检查点表、检查点门与改动的任务行以 [krepi 0.1 计划](../../plans/krepi-0.1.md#版本检查点) 为准；执行状态与 OD-K11 以 [krepi 0.1 状态](../../progress/projects/krepi-0.1.md) 为准；0.3 的新条目以 [目标全集](../../plans/krepi-target-scope.md) 为准。过程见 [布局、分级与检查点记录](../../progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md)。
+- 后续变更：2026-11-06 [ADR-0024](0024-kalyx-refoundation.md) 修订决策 1 的拆仓触发第 5 条，改为“OD-C01 决定拆出共享形式化工具仓时”；原文保留决策历史，正文不改。
 - 依据：负责人审阅仓库拆分与版本拆分的两份分析及其决策备忘（材料位置见过程记录）后，于 2026-11-03 采纳备忘推荐的“组合 1”（单仓可拆、验证分级、0.1 内的版本检查点），作出七项决定，均有约束力，落地为下文决策 1–7。
 - 关系：
   - 补充 [ADR-0017](0017-krepi-refoundation.md) 决策 2 的仓库组织：krepi 在 0.1 期间是一个仓库，内部可拆（决策 1）。决策 10 的阶段划分不变：检查点不是阶段（决策 3）。

@@ -1,8 +1,19 @@
+---
+kind: adr
+date: 2026-11-05
+status: accepted
+projects: [krepi]
+relations:
+  - {type: supplements, adr: ADR-0019, part: "决策 2"}
+delivers: ["krepi/0.1/F01/T00#D3", "krepi/0.1/F01/T00#D4", "krepi/0.1/F01/T00#D5"]
+basis: [docs/proposals/krepi-threat-model-integrity.md, progress/history/krepi/2026-11-04-f01-t00-start.md, progress/history/krepi/2026-11-05-f01-decisions.md]
+---
+
 # ADR-0020：krepi 威胁模型、安全性质与完整性策略
 
 - 日期：2026-11-05（America/Los_Angeles）。
 - 状态：已采纳；规则以本 ADR 为准，D6 合并后对使用者以 krepi `docs/architecture.md` 为准，允许的非确定登记表只在该页维护。
-- 后续变更：2026-11-05 负责人决定把本 ADR 的规则单独写成 krepi 新页 `docs/security.md`，`docs/architecture.md` 留一段指向它的概述（[记录](../../progress/history/krepi/2026-11-05-f01-t00-security-page.md)）。本 ADR 中 D6 的落点，包括状态一条的“以 krepi `docs/architecture.md` 为准”“只在该页维护”与决策 5 的允许的非确定登记表，都读作 krepi `docs/security.md`；新页上的登记条目是三级标题（`### ND-01`），锚点 `#nd-01` 与按编号引用的方式不变；这一项不改决策内容。2026-11-11 [ADR-0040](0040-krepi-child-initial-capabilities.md) 按负责人的决定修订决策 3 的 P2：在“创建、复制、派生、接收由调用者给出自己表中的目标槽”之外加上子进程的初始 capability，由创建组件在子进程第一次运行之前的提交中放进子进程的表，只落在创建规则固定的槽（放创建者表中子进程与子线程新条目的派生项，权利等于创建者给出的掩码）或创建者命名的至多 4 个播种槽，内核只查槽在范围内且空闲；它们都是创建者所持条目的后代，持有其源或源的祖先且带 REVOKE 者撤权时一并撤回。root 的首批 capability 由 root 的启动放进固定槽，不是 EL0 发起的操作，ADR-0040 不改；除这两种情形外，放入的槽仍由该表所属的进程给出，决策 3 的其余各条与其他决策不变。原文保留决策历史，正文不改。
+- 后续变更：2026-11-05 负责人决定把本 ADR 的规则单独写成 krepi 新页 `docs/security.md`，`docs/architecture.md` 留一段指向它的概述（[记录](../../progress/history/krepi/2026-11-05-f01-t00-security-page.md)）。本 ADR 中 D6 的落点，包括状态一条的“以 krepi `docs/architecture.md` 为准”“只在该页维护”与决策 5 的允许的非确定登记表，都读作 krepi `docs/security.md`；新页上的登记条目是三级标题（`### ND-01`），锚点 `#nd-01` 与按编号引用的方式不变；这一项不改决策内容。2026-11-09 [ADR-0034](0034-krepi-process-posix-linux-baseline.md) 改变 I3 的读法：“同步故障只终止所属进程”读作不终止其他进程（ADR-0034 决策 5）。2026-11-11 [ADR-0040](0040-krepi-child-initial-capabilities.md) 按负责人的决定修订决策 3 的 P2：在“创建、复制、派生、接收由调用者给出自己表中的目标槽”之外加上子进程的初始 capability，由创建组件在子进程第一次运行之前的提交中放进子进程的表，只落在创建规则固定的槽（放创建者表中子进程与子线程新条目的派生项，权利等于创建者给出的掩码）或创建者命名的至多 4 个播种槽，内核只查槽在范围内且空闲；它们都是创建者所持条目的后代，持有其源或源的祖先且带 REVOKE 者撤权时一并撤回。root 的首批 capability 由 root 的启动放进固定槽，不是 EL0 发起的操作，ADR-0040 不改；除这两种情形外，放入的槽仍由该表所属的进程给出，决策 3 的其余各条与其他决策不变。原文保留决策历史，正文不改。
 - 依据：负责人 2026-11-05 在会话中采纳 [比较提案](../proposals/krepi-threat-model-integrity.md)（下称提案）决策摘要的全部推荐（Q1–Q10、X1–X7）与第 5 节的随附改动；判据见 [开工记录](../../progress/history/krepi/2026-11-04-f01-t00-start.md)，改动见 [F01 决策记录](../../progress/history/krepi/2026-11-05-f01-decisions.md)。
 - 关系：交付 `krepi/0.1/F01/T00` D3–D5（D6 是 1 个 krepi PR）。补充 [ADR-0019](0019-krepi-layout-tiers-checkpoints.md) 决策 2 的 EL0 可信基名单（决策 9）。
 

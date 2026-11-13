@@ -1,8 +1,28 @@
+---
+kind: adr
+date: 2026-11-06
+status: accepted
+projects: [kalyx, cas, krepi]
+relations:
+  - {type: revises, adr: ADR-0017, part: "决策 3 中 CAS 迁入 kalyx 的安排"}
+  - {type: revises, adr: ADR-0018, part: "决策 8 中 OD-K09 的选项与“kalyx 公开后，CAS 迁入会以 MIT 公开其完整历史”一句；决策 11 记录的“对 DR40 的偏离”"}
+  - {type: revises, adr: ADR-0019, part: "决策 1 的拆仓触发第 5 条"}
+  - {type: applies, adr: ADR-0010}
+  - {type: applies, adr: ADR-0011}
+  - {type: applies, adr: ADR-0012, part: "决策 4"}
+  - {type: applies, adr: ADR-0014}
+  - {type: supplements, adr: ADR-0016}
+  - {type: overlaps, adr: ADR-0023}
+  - {type: applies, adr: ADR-0023, part: "决策 8"}
+concludes: [OD-K06, OD-K09, OD-K10]
+---
+
 # ADR-0024：CAS 在 kalyx 从地基重建
 
 - 日期：2026-11-06（America/Los_Angeles）；负责人的决定作于 2026-11-05 至 11-06。
 - 编号：暂定 0024。0023 已是 krepi 的 [ADR-0023](0023-krepi-proof-gate.md)；合并时再与 krepi 核对一次编号。
 - 状态：已采纳，“默认”一节可在 PR 审阅时逐条否决（决定 7）。编号、版本索引、等级表、护栏子集与搬运分类详表以 [kalyx 项目总则](../../plans/kalyx.md) 为准；0.1 的里程碑、任务与推进队列以 [kalyx 0.1 计划](../../plans/kalyx-0.1.md) 为准；0.2–1.0 的条目以 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 为准；执行状态、发现登记与待负责人决定以 [kalyx 0.1 状态](../../progress/projects/kalyx-0.1.md) 为准；cas/… 编号的去向以 [CAS 迁移表](../../plans/cas-id-migration.md) 为准。过程见 [立项记录](../../progress/history/kalyx/2026-11-06-refoundation.md)。
+- 后续变更：2026-11-08 [ADR-0028](0028-kalyx-0.2-instantiation.md) 对决策 13 登记的 OD-C01 作出结论，修订决策 13 第 3 小点的读法与决策 8 的分类，决策 13 第 1 小点中的分片门在 0.2 记 OPEN、承接 0.3，见 ADR-0028 的关系一节；原文保留决策历史，正文不改。
 - 依据：负责人审阅 CAS 全面复核（下称复核）后，在复核比较的做法之外选择做法 D：只搬地基，功能在新地基上重建；随后答复设计摘要、12 项问题与按地基和功能域重排的版本结构，共 21 项决定；krepi 会话审阅随附变更草案、答复四项询问之后，又作决定 22–24。下文“决定 n”指其第 n 项。材料在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/casxi-cas/handoff/2026-11-05-kalyx-refoundation/`（不入库）：
   - `CAS-review-2026-11-05.md`：复核，基线 casxi-cas `e7ffc72`、casxi-build `5fe751c`；“Qn”指其第 12 节的待负责人决定事项；
   - `owner-decisions.md`：决定 1–24；

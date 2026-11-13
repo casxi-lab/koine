@@ -1,3 +1,14 @@
+---
+kind: adr
+date: 2026-10-08
+status: accepted
+projects: [system, krepi, kosmo]
+relations:
+  - {type: refines, adr: ADR-0003}
+  - {type: consistent-with, adr: ADR-0005}
+  - {type: consistent-with, adr: ADR-0006}
+---
+
 # ADR-0007：用户空间标准库与原生应用平台
 
 - 日期：2026-10-08（America/Los_Angeles）。

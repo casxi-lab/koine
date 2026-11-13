@@ -1,7 +1,19 @@
+---
+kind: adr
+date: 2026-10-31
+status: partially-superseded
+projects: [system]
+relations:
+  - {type: partially-supersedes, adr: ADR-0013, part: "决策 7 中“system/M15–M19 不得复用”的部分"}
+  - {type: consistent-with, adr: ADR-0005}
+basis: [progress/history/system/2026-10-31-plan-gap-review.md]
+---
+
 # ADR-0015：System 计划缺口补充与 M15–M19 编号复用
 
 - 日期：2026-10-31（America/Los_Angeles）。
 - 状态：已采纳；落地范围以 [System 计划](../../plans/archive/system.md) 与 [System 状态](../../progress/archive/system.md) 为准。
+- 后续变更：2026-11-01 [ADR-0016](0016-system-task-scoping.md) 取代决策 6 中“M07/T00、M14/T00 在暂停期间保持 IN PROGRESS”的状态表述，暂停本身与解除方式不变；原文保留决策历史，正文不改。
 - 依据：用户审阅 2026-10-31 的 casxi-system 实现审计（[计划缺口审阅记录](../../progress/history/system/2026-10-31-plan-gap-review.md)），选择新增功能里程碑接在 M14 之后编号，并批准“根据审阅结果更新实施计划相关文档”及自行创建、合并 PR。
 - 关系：取代 [ADR-0013](0013-system-rust-test-tooling.md) 决策 7 中“system/M15–M19 不得复用”的部分。ADR-0013 的决策 1（构建、sysroot、`bootbundle.py` 与形式化门工具另行评估）、决策 6（阶段 2–4 期间生态审计暂停）与改写优先的顺序不变；本 ADR 只按决策 1 修正 M20/T05 的验收文字，修正 M20/T02 与 T04 的删除顺序，并把 M20/T03 的校验器数量改为以迁移映射为准（原文的 45 与项目页记录不一致），不扩大 M20 的范围；M07/T00、M14/T00 的状态不因暂停而改变。驱动层级延续 [ADR-0005](0005-rust-microkernel.md) 与 [微内核契约](../architecture/microkernel.md)。
 

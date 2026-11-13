@@ -1,3 +1,12 @@
+---
+kind: adr
+date: 2026-10-13
+status: accepted
+projects: [system, krepi]
+relations:
+  - {type: related, adr: ADR-0007}
+---
+
 # ADR-0009：原生运行时提供者与兼容配置分离
 
 - 日期：2026-10-13

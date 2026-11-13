@@ -1,3 +1,11 @@
+---
+kind: adr
+date: 2026-10-27
+status: accepted
+projects: [cas]
+basis: [progress/history/cas/2026-10-26-formal-mutant-builds.md, progress/history/cas/2026-10-27-check-speed-round2-plan.md]
+---
+
 # ADR-0014：CAS 证明门的跨运行结论复用与合并的证据
 
 - 日期：2026-10-27（America/Los_Angeles）。

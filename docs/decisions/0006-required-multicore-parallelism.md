@@ -1,3 +1,13 @@
+---
+kind: adr
+date: 2026-10-08
+status: accepted
+projects: [system]
+relations:
+  - {type: supplements, adr: ADR-0005}
+  - {type: supplements, adr: ADR-0003, part: "第 3 项"}
+---
+
 # ADR-0006：多核支持与并行计算为必需目标
 
 - 日期：2026-10-08（America/Los_Angeles）。

@@ -1,3 +1,16 @@
+---
+kind: adr
+date: 2026-11-05
+status: accepted
+projects: [krepi]
+relations:
+  - {type: supplements, adr: ADR-0018, part: "决策 5(b)；决策 15"}
+  - {type: reinterprets, adr: ADR-0008, part: "决策 1、3"}
+delivers: ["krepi/0.1/F01/T06#D3"]
+concludes: [OD-K14]
+basis: [docs/proposals/krepi-extraction-blockers.md, progress/history/krepi/2026-11-04-f01-t06-start.md, progress/history/krepi/2026-11-05-f01-decisions.md]
+---
+
 # ADR-0022：krepi 提取阻断的处置与三条通道
 
 - 日期：2026-11-05（America/Los_Angeles）。

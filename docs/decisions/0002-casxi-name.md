@@ -1,7 +1,17 @@
+---
+kind: adr
+date: 2026-10-08
+status: accepted
+projects: [build]
+relations:
+  - {type: supplements, adr: ADR-0001}
+---
+
 # ADR-0002：casxi 名称与标志
 
 - 日期：2026-10-08（America/Los_Angeles）
 - 状态：ACCEPTED，依据用户明确选择。
+- 后续变更：2026-11-03 [ADR-0017](0017-krepi-refoundation.md) 修订仓库前缀规则：`casxi-lab` 下的仓库以产品名命名（ADR-0017 决策 3）。2026-11-08 [ADR-0031](0031-kyma-kyto-hardware-line.md) 修订仓库对应表中 `casxi-hardware`、`casxi-mechanical` 两项的采用名称，改为 `casxi-lab/kyma`、`casxi-lab/kyto`。2026-11-10 [ADR-0036](0036-kyma-into-kyto-and-hil.md) 修订仓库对应表：`casxi-hardware` 一项改为 `casxi-lab/kyto`，`casxi-mechanical` 仍为 `casxi-lab/kyto`。原文保留决策历史，正文不改。
 
 ## 命名
 

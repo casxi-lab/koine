@@ -1,3 +1,18 @@
+---
+kind: adr
+date: 2026-11-08
+status: accepted
+projects: [kyto, kyma, krepi]
+relations:
+  - {type: applies, adr: ADR-0017, part: "复核条件第 3 条；决策 3"}
+  - {type: revises, adr: ADR-0002, part: "仓库对应表中 casxi-hardware、casxi-mechanical 两项的采用名称"}
+  - {type: related, adr: ADR-0029, part: "决策 1"}
+  - {type: supplements, adr: ADR-0018, part: "决策 8；决策 9"}
+  - {type: supplements, adr: ADR-0016}
+  - {type: implements, adr: ADR-0030, part: "决策 10"}
+concludes: [OD-K03]
+---
+
 # ADR-0031：硬件线启动：kyma 与 kyto
 
 - 日期：2026-11-08（America/Los_Angeles）；负责人的决定作于 2026-11-08。

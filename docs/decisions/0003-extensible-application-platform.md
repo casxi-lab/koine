@@ -1,8 +1,15 @@
+---
+kind: adr
+date: 2026-10-08
+status: partially-superseded
+projects: [system, krepi, kosmo]
+---
+
 # ADR-0003：可扩展计算器应用平台
 
 - 日期：2026-10-08。
 - 状态：架构方向已采纳；执行状态在项目记录维护。
-- 后续变更：第 1 项中的 Zero 2 WH 板型已由 [ADR-0004](0004-raspberry-pi-5-platform.md) 替换为 Raspberry Pi 5；原文保留决策历史。第 3 项的单核阶段由 ADR-0006 补充为最终必需 SMP/并行，第 7 项的旧排期由当前计划取代；用户空间标准库及完整兼容环境见 ADR-0007。
+- 后续变更：第 1 项中的 Zero 2 WH 板型已由 [ADR-0004](0004-raspberry-pi-5-platform.md) 替换为 Raspberry Pi 5；原文保留决策历史。第 3 项的单核阶段由 ADR-0006 补充为最终必需 SMP/并行，第 7 项的旧排期由当前计划取代；用户空间标准库及完整兼容环境见 ADR-0007。2026-11-09 [ADR-0033](0033-kosmo-long-term-plan.md) 改变第 5 项的读法：“输入焦点和停止操作由系统外壳统一管理”中的“系统外壳”读作 kosmo 的显示服务器与桌面环境加 krepi 的机制；原文保留决策历史，正文不改。
 - 后续细化：[ADR-0005](0005-rust-microkernel.md) 明确采用硬件隔离的自研 Rust 微内核，规定 EL1/EL0、驱动迁移与研究原型边界；本 ADR 的应用能力和服务语义继续适用。
 - 背景：用户要求在自研 CAS 之外支持绘图、Python、形式化证明的编译与运行，并在 System 设计时准备系统调用与 GUI 集成。
 

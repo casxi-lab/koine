@@ -58,6 +58,10 @@ def record(front: str | None, line: str | None = "本批勾选：D1", title: str
     return f"{head}{criteria}{title}\n\n- 日期：2026-11-20。\n"
 
 
+# The value after the ADR backfill (ADR-0042 decision 14); setUp patches it to 2 so that the fixture
+# ADR-0001 may stay without front matter.
+BACKFILLED_ADR_REQUIRED_FROM = check_metadata.ADR_REQUIRED_FROM
+
 BATCH = "kind: batch\ndate: 2026-11-20\ntask: krepi/0.1/F00/T01\nbatch: 1\ncriteria_checked: [D1]\n"
 ADR_FRONT = "kind: adr\ndate: 2026-11-20\nstatus: accepted\nprojects: [build]\n"
 RECORD = "progress/history/krepi/2026-11-20-f00-t01-batch1.md"
@@ -183,6 +187,13 @@ class MetadataChecks(unittest.TestCase):
         (self.root / "docs/decisions/0002-second.md").unlink()
         self.assertAccepted()
 
+    def test_every_numbered_adr_requires_front_matter_after_the_backfill(self):
+        self.write("docs/decisions/0008-native-runtime-providers.md", DECISION_ALIAS_BODY)
+        with mock.patch.object(check_metadata, "ADR_REQUIRED_FROM", BACKFILLED_ADR_REQUIRED_FROM):
+            self.assertRejected("docs/decisions/0001-first.md:1: missing front matter")
+            self.write("docs/decisions/0001-first.md", adr(ADR_FRONT, 1))
+            self.assertAccepted()
+
     def test_adr_fields(self):
         cases = (
             (ADR_FRONT.replace("2026-11-20", "2026-11-21"), "differs from the 日期 bullet"),
@@ -211,14 +222,25 @@ class MetadataChecks(unittest.TestCase):
                 self.assertRejected(fragment)
 
     def test_later_change_note(self):
+        # An error since the ADR backfill; a warning before it.
         self.write("docs/decisions/0002-second.md", adr(
             ADR_FRONT + "relations:\n  - {type: revises, adr: ADR-0001, part: \"决策 1\"}\n"))
-        errors, warnings = self.run_check()
-        self.assertEqual(errors, [])
-        self.assertEqual(len(warnings), 1)
-        self.assertIn("ADR-0001 has no 后续变更 note naming ADR-0002", warnings[0])
-        with mock.patch.object(check_metadata, "LATER_CHANGE_ERRORS", True):
-            self.assertRejected("ADR-0001 has no 后续变更 note naming ADR-0002")
+        self.assertRejected("ADR-0001 has no 后续变更 note naming ADR-0002 (revises); add the note")
+        with mock.patch.object(check_metadata, "LATER_CHANGE_ERRORS", False):
+            errors, warnings = self.run_check()
+            self.assertEqual(errors, [])
+            self.assertEqual(len(warnings), 1)
+            self.assertIn("ADR-0001 has no 后续变更 note naming ADR-0002", warnings[0])
+        for kind in ("reinterprets", "supersedes", "partially-supersedes"):
+            with self.subTest(kind=kind):
+                self.write("docs/decisions/0002-second.md", adr(
+                    ADR_FRONT + f"relations:\n  - {{type: {kind}, adr: ADR-0001}}\n"))
+                self.assertRejected(f"ADR-0001 has no 后续变更 note naming ADR-0002 ({kind})")
+        self.write("docs/decisions/0002-second.md", adr(
+            ADR_FRONT + "relations:\n  - {type: supplements, adr: ADR-0001}\n"))
+        self.assertAccepted()
+        self.write("docs/decisions/0002-second.md", adr(
+            ADR_FRONT + "relations:\n  - {type: revises, adr: ADR-0001, part: \"决策 1\"}\n"))
         self.write("docs/decisions/0001-first.md", adr(None, 1, later="2026-11-20 ADR-0002 修订决策 1。"))
         self.assertEqual(self.run_check(), ([], []))
 

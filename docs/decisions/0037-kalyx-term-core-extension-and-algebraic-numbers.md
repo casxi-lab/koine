@@ -1,3 +1,16 @@
+---
+kind: adr
+date: 2026-11-10
+status: accepted
+projects: [kalyx]
+relations:
+  - {type: within, adr: ADR-0025, part: "①"}
+  - {type: reinterprets, adr: ADR-0025, part: "① 的 R-T3、R-T6、R-T9 与确认 (3)"}
+  - {type: implements, adr: ADR-0028, part: "决策 19"}
+delivers: ["kalyx/0.2/F00/T02#D1", "kalyx/0.2/F00/T02#D2", "kalyx/0.2/F00/T02#D3", "kalyx/0.2/F00/T02#D4"]
+basis: [progress/history/kalyx/2026-11-10-f00-t02-start.md]
+---
+
 # ADR-0037：kalyx 项核心扩展的规则边界与代数数的表示
 
 - 日期：2026-11-10（America/Los_Angeles）；负责人的决定作于同日。
