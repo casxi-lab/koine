@@ -1,0 +1,11 @@
+id	line	operation	input	expected	limits	work	storage	charges	note
+B01	value	eval	`x`、`1/3 + 1/6`（R02 `rational_sum`）	`value` 行，TEXT `1/2`	`max_output_bytes`、`max_work` 两侧	实测，写入批次记录	不适用：序列化不计存储；核对 `Context::retained()` 不变	实测，写入批次记录	端到端；项的形状“数”
+B02	value	expand	`x`、`(x+1)^5`（R02 `binomial`）	`value` 行，TEXT `1 + 5*x + 10*x^2 + 10*x^3 + 5*x^4 + x^5`（kalyx 的升幂显示，tests/command.rs:244、docs/semantics.md:324；规范形同 R02 answer 栏）	同 B01	实测，写入批次记录	同 B01	实测，写入批次记录	端到端；和、积、幂与符号
+B03	value	diff	`x`、`(x+1)^5`（R02 `derivative`）	`value` 行，TEXT 按规范形等于 R02 `derivative` 的 answer，字节以 kalyx 显示为准（按 B02 的升幂次序应为 `5 + 20*x + 30*x^2 + 20*x^3 + 5*x^4`，T17 核对行字节）	同 B01	实测，写入批次记录	同 B01	实测，写入批次记录	端到端
+B04	error	eval	`x`、`0*(1/0)`（R02 `zero_division_1`）	`DivisionByZero` 的 `error` 行，入口帧 `(eval, 0)`	同 B01	实测，写入批次记录	同 B01	行 12 个计费点，请求另计	端到端；R02 的行字节不变
+B05	error	expand	`x`、`x^257`，`max_exponent=256`（R02 `degree_limit_1`）	`ResourceLimit` 的 `error` 行，限额栏 `Field(max_exponent)`	同 B01	实测，写入批次记录	同 B01	行 12 个计费点，请求另计	端到端；限额、允许值、数量三栏有值，范围栏 `-`（docs/semantics.md:328；只有 Value、Frame、Temporary 写范围，src/command/line.rs:220-228）
+B06	error-at	eval	`x`、`1`，表项（`scope`、`x: real`）	`Unsupported` 的 `error-at` 行，span `-`，LOCATION `1`	同 B01	实测，写入批次记录	同 B01	行 13 个计费点，请求另计	端到端；本任务唯一经请求到达的 `error-at`；在表项的计费处注入取消得带帧 `(eval, 1)` 的 `Cancelled`，回退写 `error-at`（T21）
+B07	error-at	-	构造的 `Error`：`Fault(OutsideDomain)`，帧 `(rel-and, 0)`、`(ineq, 0)`，span `3..5`	`error-at` 行，LOCATION `0>ineq#0`（会签稿 :118）	同 B01	实测，写入批次记录	同 B01	13	单元；带嵌套帧的操作晚于本任务交付
+B08	answer	-	构造的答案行：KIND `function-value`（会签稿 :113，只作示意），TEXT `log(x)`，CONDITION `x != 0`，ASSUMPTIONS `-`	`answer` 行 8 栏（会签稿 :113）	同 B01	实测，写入批次记录	同 B01	9	单元；`Answer` 只有 `Term`，没有项以外的值种类可经请求产生
+B09	state	-	构造的 `Settled::State(MathState::IterationLimit)`	`state` 行，状态名 `IterationLimit`	同 B01	实测，写入批次记录	同 B01	6	单元；0.1 的操作没有结束于状态的
+B10	error-at	-	构造的最长 `error-at` 行：各栏取上界，1 个嵌套帧取最长帧名 `algebraic-evaluation`	在 `Context::new(Limits::new(), CancelFlag::new())` 下写得出，长度不超过契约所写的当前 B（基线 f715039 上为 371），且 ≤ 65,536	同 B01	实测，写入批次记录	同 B01	13	单元；回退行的字节上界的实例（T25）
