@@ -88,7 +88,7 @@
 | krepi/0.1/V00/T04 | PLANNED | NOT RUN | 队列第 82 位 |
 | krepi/0.1/V00/T05 | PLANNED | NOT RUN | 队列第 24 位；D6 承接 KD-41（[计划变更](../../plans/krepi-id-migration.md#金丝雀每周结果交-krepi01v00t052026-11-08)） |
 | krepi/0.1/V00/T06 | COMPLETE | PASS | D1–D6 均已勾选；krepi #36 `9cc19e6`、#37 `d6eedb7`、#40 `e823ddc`；校准运行 42958986004 VERIFIED；见 [关闭记录](../history/krepi/2026-11-10-v00-t06-close.md)、[开工记录](../history/krepi/2026-11-10-v00-t06-start.md)、[批 1](../history/krepi/2026-11-10-v00-t06-batch1.md)、[批 2](../history/krepi/2026-11-10-v00-t06-batch2.md) |
-| krepi/0.1/V00/T07 | IN PROGRESS | NOT RUN | 批 1 已合并（krepi #46 `c63f9fd`）；D1–D6 均未勾选，冻结清单 3/16；收据升为 schema 4；KD-127 已删去，KD-180 新登记；见 [批 1](../history/krepi/2026-11-13-v00-t07-batch1.md)、[开工记录](../history/krepi/2026-11-12-v00-t07-start.md) |
+| krepi/0.1/V00/T07 | IN PROGRESS | NOT RUN | 批 1、2 已合并（krepi #46 `c63f9fd`、#47 `865f0d3`）；D4 已勾选，冻结清单 11/16；收据为 schema 5；`merge.rs` 上限经负责人提到 310；KD-181 新登记；见 [批 2](../history/krepi/2026-11-13-v00-t07-batch2.md)、[批 1](../history/krepi/2026-11-13-v00-t07-batch1.md)、[开工记录](../history/krepi/2026-11-12-v00-t07-start.md) |
 | krepi/0.1/V00/T08 | PLANNED | NOT RUN | 队列第 32 位；预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018） |
 | krepi/0.1/V00/T09 | COMPLETE | PASS | D1–D6 均已勾选；krepi #18–#20，main `73b8aaa`；金丝雀第一次运行 42503814963 为 PASSED；见 [关闭记录](../history/krepi/2026-11-08-v00-t09-close.md)、[开工记录](../history/krepi/2026-11-07-v00-t09-start.md) |
 | krepi/0.1/V00/T10 | PLANNED | NOT RUN | 队列第 81 位 |
@@ -135,7 +135,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/V00/T07`（第 22 位，IN PROGRESS）：批 2 → D4 与 D3 的代码部分（`--shard`、`formal merge`），推进 D6（冻结清单 11/16）；剩余预算 krepi 5 个 PR，完整门 2 次。
+1. `krepi/0.1/V00/T07`（第 22 位，IN PROGRESS）：批 3 → D3、D5 与 D6 的 CI 部分（资格作业、分片矩阵与合并作业，托管 runner 上的测量）；剩余预算 krepi 4 个 PR，完整门 2 次。
 2. `krepi/0.1/F00/T04`（第 23 位，依赖均已 COMPLETE，负责人暂停记 BLOCKED，`kyto/0.1/H00` 的关闭记录合入前不开工、不占活动位）：Pi 5 HIL 的版本登记表、回归清单与夜间运行，以「HIL 首版」的固定提交可用为判据级前提；预算 M，≤4 PR（krepi 与 ktema 合计）。
 3. `krepi/0.1/V00/T05`（第 24 位，依赖 `krepi/0.1/V00/T07`，未满足，不占活动位）：required 证明门进入 krepi CI；预算 M，≤4 PR，完整门 ≤2 次。
 4. `krepi/0.1/F01/T04`（第 25 位，无依赖，在活动位，未开工）：开工前问负责人，再写开工记录；显示与输入（krepi 一侧）与连接方式的比较提案与 ADR；预算 S，krepi 1 个 PR。
@@ -293,6 +293,7 @@
 | KD-178 | 2026-11-12 | OPEN | `krepi/0.1/F04/T08` 批 3 | kyto 长期版本的 [ADR-0041](../../docs/decisions/0041-kyto-long-term-plan.md)（casxi-build #339，main@`833f55d`）的 krepi 评审意见指出 krepi 自身的两处缺口：`krepi/0.1/F00/T04` D5（`plans/krepi-0.1.md:230`）的夜间运行“绑定到该提交中登记表的最后一行”，在有两块板之后要改为每个实验台各取最后一行；该行“不含”列把“多板与排队调度”指向目标全集 0.3「质量与性能」（`plans/krepi-target-scope.md:319`），而该条目没有这一项（[旧编号对照](../../plans/krepi-id-migration.md#kyto-长期版本-adr-的随附变更2026-11-11) 的“发现登记的改动”；kyto 会话 2026-11-12 告知，`krepi/0.1/F04/T08` 的[关闭记录](../history/krepi/2026-11-12-f04-t08-close.md)登记） | 0.2 实例化的计划变更（krepi 会话第二轮答复） |
 | KD-179 | 2026-11-12 | OPEN | `krepi/0.1/V00/T07` | `krepi/0.1/V00/T07` 的资格作业为基础轮提取全部正式目标，并构建与以 `leanchecker` 重放全部目标的生成与证明模块（krepi `xtask/src/formal/base.rs:229–257`@`f6cfca2`），秒数与内存随登记增加（开工时资格作业的内存余量约 2.3 GB）；精化行 D1 只实测“目标所在分片”（`plans/krepi-0.1.md:399`），分片计划的 `qualification` 条目来自 `krepi/0.1/V00/T07` D6（0 个正式目标），不随登记更新（[开工记录](../history/krepi/2026-11-12-v00-t07-start.md)） | 负责人决定：计划变更为各精化行 D1 加测资格作业，或交 `krepi/0.1/V00/T05` |
 | KD-180 | 2026-11-13 | OPEN | `krepi/0.1/V00/T07` 批 1 | kosmo 的设计 ADR（`kosmo/0.1/F00/T01`，起草中）按 B38（[ADR-0033](../../docs/decisions/0033-kosmo-long-term-plan.md)）写定主机作业层的完成与取消竞态，供 `krepi/0.1/F06/T00` 写 Job 契约时参考、不作其判据：状态机按事件到达的次序逐个处理，先受理者胜；取消先被受理的作业终于 cancelled（排队中的直接取消；运行中的进入 cancel_requested，此后到达的完成报告、DeadlineExceeded 或强杀报告都使它 cancelled，结果丢弃）；完成先被受理的作业的终态按 kalyx 0.1.0 命令入口契约的表 1 与多请求规则，之后的取消为“已是终态”；没有已受理取消的作业，截止使它终于 resource_exhausted。krepi 会话 2026-11-12 答复：这与 `krepi/0.1/F06/T00` 的 D1、D4、[ADR-0038](../../docs/decisions/0038-kalyx-grammar-requests-and-output-lines.md) 表 1 及 kalyx 契约的 “Cancellation first” 一致；D4 的 DeadlineExceeded → resource_exhausted 对 cancel_requested 例外，取 cancelled。答复另请 Job 契约写明四点：cancel_requested 下 CPU 预算的强杀终于 cancelled；“被强杀”标注；取消受理之前已发布的行不撤回；排队期间截止是否计时（[批 1 记录](../history/krepi/2026-11-13-v00-t07-batch1.md)，答复全文在项目组工件目录 `artifacts/krepi/notices/`） | `krepi/0.1/F06/T00` 开工记录纳入或拒绝：竞态规则与终态映射写进 Job 契约（负责人 2026-11-12 同意登记） |
+| KD-181 | 2026-11-13 | OPEN | `krepi/0.1/V00/T07` 批 2 | krepi `xtask/src/formal/run.rs`@`865f0d3` 的 `target_phases` 以不防溢出的 `u64` 求和计算登记预算，登记的预算之和超过 `u64` 时进程 panic；`formal merge` 也调用它（`merge.rs`），因此退出而不写合并记录。结果是失败闭合的，`formal check` 也以分片上限拒绝这样的注册表；`krepi/0.1/V00/T07` 批 2 的 `run.rs` 规模上限只剩 1 行，未修（[批 2](../history/krepi/2026-11-13-v00-t07-batch2.md)） | 下一个改动 `xtask/src/formal/run.rs` 的 krepi 任务在开工记录中纳入或拒绝：改用饱和加法，并加 1 个回归 |
 
 ### 已处置
 
