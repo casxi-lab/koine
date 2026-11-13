@@ -1,3 +1,13 @@
+---
+kind: founding
+date: 2026-11-06
+tasks: [krepi/0.1/F04/T07, krepi/0.1/F05/T01, krepi/0.1/F06/T01]
+projects: [kalyx]
+adrs: [ADR-0024]
+findings: [KD-33]
+resolves: [OD-K06, OD-K09, OD-K10]
+---
+
 # kalyx 立项（2026-11-06）
 
 - 日期：2026-11-06（America/Los_Angeles）；负责人决定作于 2026-11-05 至 11-06。
