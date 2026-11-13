@@ -19,7 +19,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyto/0.1/H00/T00 | IN PROGRESS | NOT RUN | D1 勾选；批 1 kyto #5（main `30b6e1e`）、批 2 kyto #6（main `84c59cb`，未勾选第 1 次）；批 3 → D3；PR 用 2/4；[开工](../history/kyto/2026-11-12-h00-t00-start.md)、[批 1](../history/kyto/2026-11-13-h00-t00-batch1.md)、[批 2](../history/kyto/2026-11-13-h00-t00-batch2.md) |
+| kyto/0.1/H00/T00 | IN PROGRESS | NOT RUN | D1、D3 勾选；批 1–3 kyto #5、#6、#7（main `fdabb09`）；批 4 → D2、D4–D6；PR 用 3/4；[开工](../history/kyto/2026-11-12-h00-t00-start.md)、[批 1](../history/kyto/2026-11-13-h00-t00-batch1.md)、[批 2](../history/kyto/2026-11-13-h00-t00-batch2.md)、[批 3](../history/kyto/2026-11-13-h00-t00-batch3.md) |
 | kyto/0.1/H00/T01 | PLANNED | NOT RUN | 队列第 2 位；判定、摘要核对与失败时断电的契约与模糊测试（A1）；验收依赖 `kyto/0.1/H00/T00` |
 | kyto/0.1/H00/T02 | PLANNED | NOT RUN | 队列第 3 位；实物驱动与独立确认；判据经 2026-11-11 [计划变更](../history/kyto/2026-11-11-hil-receipt-plan-change.md) 改写；开工时建立 ktema（若尚未建立）；D2 测量硬件采购已授权；验收依赖 `kyto/0.1/H00/T01` |
 | kyto/0.1/H00/T03 | PLANNED | NOT RUN | 队列第 4 位；实验台自检与实机鉴定，收据提交到 ktema；验收依赖 `kyto/0.1/H00/T02` |
@@ -38,7 +38,7 @@
 
 按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，硬件线取其中位次最靠前的一项。kyma 并入后硬件只有 kyto 的 3 个活动位（原为 kyma 3 个、kyto 3 个）；`kyto/0.1/H00/T01`–`T03` 在验收依赖完成前不可执行，所以活动位落在「HIL 首版」的首个任务与前两个选型任务（横握的产品屏与键盘）上。各项开工前先写开工记录；开工以重新实例化与 ADR-0039 的计划变更合入为前提（推进队列 P0）。ADR-0036 决策 15 第 5 步（kyto 转公开，负责人 2026-11-10 决定提前到第 4 步之前）已于 2026-11-10 完成（[转公开记录](../history/maintenance/2026-11-10-kyto-public.md)），「HIL 首版」的 kyto 代码从一开始就在公开仓库；第 4 步（`krepi/0.1/F00/T04` 的计划变更）随 [拆分记录](../history/krepi/2026-11-10-f00-t04-split.md) 合入：krepi 一侧在「HIL 首版」关闭前不开工（负责人 2026-11-10）。2026-11-11 `kyto/0.1/E00/T00`–`T02` 与 `kyto/0.1/M00/T01` 的负责人暂停（[E00 的暂停记录](../history/kyto/2026-11-11-e00-owner-pause.md)、[M00/T01 的暂停记录](../history/kyto/2026-11-11-m00-t01-owner-pause.md)）已于 ADR-0039 合入时解除，四行改回 PLANNED，活动位按 ADR-0039 之后的推进队列重算（[计划变更记录](../history/kyto/2026-11-11-form-platform-plan-change.md)）；`kyto/0.1/M00/T00`（第 8 位）未开工，为 PLANNED，不在活动位，开工等负责人指示（ADR-0039 决策 14）。
 
-1. `kyto/0.1/H00/T00`（活动，已开工）：批 3 → D3；预算 M，≤4 PR，用 2 个。
+1. `kyto/0.1/H00/T00`（活动，已开工）：批 4 → D2、D4–D6；预算 M，≤4 PR，用 3 个。
 2. `kyto/0.1/E00/T00`（活动，未开工）：首批为横握产品屏的比较提案（D1–D4）；预算 M，≤2 PR，用 0 个。
 3. `kyto/0.1/E00/T01`（活动，未开工）：首批为横握键盘的比较提案（D1–D4）；预算 M，≤2 PR，用 0 个。
 
