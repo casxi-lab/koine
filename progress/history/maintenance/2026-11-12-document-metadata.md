@@ -10,7 +10,7 @@ artifacts: [docs/governance/metadata.md, requirements.txt, scripts/check_metadat
 - 日期/时区：2026-11-12（America/Los_Angeles）。
 - 依据：[ADR-0042](../../../docs/decisions/0042-document-metadata.md) 决策 1–12；不对应任何任务行，不计入任何预算。
 - 执行：代理在负责人本机的 worktree `worktrees/casxi-build/document-metadata`（分支 `docs/document-metadata`，基点 main@`c7bdb98`，开 PR 前变基到 main@`6e086b3`）中执行；负责人的要求与决定见 ADR-0042 的依据。本记录只写本分支的改动与检查；推送、PR 与合并等负责人批准，另行记录。
-- 工作状态：IN PROGRESS：本分支的改动与检查已完成，0041 已于 2026-11-12 经 #339 合入；合并等负责人批准。ADR-0042 决策 13 的四个回填 PR 与 casxi-atlas 的登记未开始。
+- 工作状态：COMPLETE：本分支的改动与检查已完成，0041 已于 2026-11-12 经 #339 合入；负责人 2026-11-12 批准合并 PR #342（“批准合并 (Recommended)”，ADR-0042 依据第 4 批），合并即完成。ADR-0042 决策 13 的四个回填 PR 与 casxi-atlas 的登记未开始。
 
 ## 改动
 
