@@ -8,7 +8,7 @@ date: 2026-11-12
 - 日期/时区：2026-11-12（America/Los_Angeles）。
 - 依据：[ADR-0042](../../../docs/decisions/0042-document-metadata.md) 决策 13、14 的“现行项目的历史记录与提案”一项：`progress/history/` 下 krepi、kalyx、kosmo、kyto、kyma 与 maintenance 目录中文件名日期早于 `REQUIRED_FROM` 的记录，以及 `docs/proposals/` 中 `cas-*.md` 以外的提案，不超过 3 个 PR（TS-15 的具名清单）。本 PR 是其中之一，回填 kosmo、kyto、kyma 与 maintenance 目录的记录和全部提案；krepi 与 kalyx 目录的记录由另两个 PR 回填。不对应任何任务行，不计入任何预算。
 - 执行：代理在负责人本机的 worktree `worktrees/casxi-build/record-metadata-others`（分支 `docs/record-metadata-others`，基点 main@`e4f4c4f`）中执行。值由 casxi-atlas 的抽取器生成（本地 main@`17042c1`，只读，不改），代理再逐份对照正文审阅；抽取器不能确定、审阅后仍有疑问的值列在下文“待负责人确认”，由负责人在 PR 中审阅。
-- 工作状态：本分支的改动与检查已完成；合并须负责人批准。
+- 工作状态：COMPLETE：本分支的改动与检查已完成。负责人 2026-11-12 批准合并 PR #352，待确认的 8 项都取推荐读法（所选“按推荐批准合并 (Recommended)”）；`artifacts` 经负责人选“产生或改动的文件 (Recommended)”统一为 krepi 回填（#354）的取法，见下文“制品的统一”。合并前已变基到当时的 main@`a668ede`（含 #353、#354、#355）并重跑检查：check-docs PASS（`markdown=737`、`metadata=256`），没有警告；239 个测试 OK；正文差异核对同下文；变基后这些目录中新加的 5 份（kosmo/0.1/F00/T01 的开工与批 1 记录，krepi、kalyx 回填与检查放宽的维护记录）已带 YAML 头，不改。
 
 ## 改动
 
