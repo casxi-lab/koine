@@ -1,0 +1,18 @@
+id	enum	path	source	non_exhaustive	batch	note
+P01	TermKind	kalyx::term::TermKind	src/term.rs:146	yes	1	-
+P02	ErrorKind	kalyx::ErrorKind	src/error.rs:69	yes	1	错误种类
+P03	FaultKind	kalyx::FaultKind	src/error.rs:108	yes	1	错误种类
+P04	ErrorClass	kalyx::ErrorClass	src/error.rs:161	yes	1	-
+P05	LimitId	kalyx::LimitId	src/error.rs:390	yes	1	-
+P06	LimitField	kalyx::LimitField	src/error.rs:413	yes	1	-
+P07	LimitScope	kalyx::LimitScope	src/error.rs:480	yes	1	-
+P08	LimitAmount	kalyx::LimitAmount	src/error.rs:492	yes	1	-
+P09	MathState	kalyx::MathState	src/error.rs:516	yes	1	状态枚举
+P10	Settled	kalyx::Settled	src/error.rs:548	yes	1	结果的类别结构
+P11	Evidence	kalyx::Evidence	src/shared.rs:44	yes	1	共享结果类型
+P12	Truth	kalyx::Truth	src/shared.rs:119	yes	1	共享结果类型
+P13	ExactQuotient	kalyx::number::ExactQuotient	src/number/integer.rs:355	yes	1	-
+P14	ModularInverse	kalyx::number::ModularInverse	src/number/integer.rs:569	yes	1	-
+P15	CrtResult	kalyx::number::CrtResult	src/number/integer.rs:854	yes	1	-
+P16	ZeroTest	kalyx::coefficient::ZeroTest	src/coefficient.rs:71	no	1	接口约定第 3 条登记的唯一例外（docs/conventions/public-api.md:113-116）
+P17	Answer	kalyx::command::Answer	src/command.rs（新）	yes	2	结果枚举，唯一变体 `Term`

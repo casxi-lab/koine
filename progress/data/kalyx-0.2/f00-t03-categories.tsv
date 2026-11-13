@@ -1,0 +1,7 @@
+id	category	frame_name	name_source	operand_index	entered_from	example	task	note
+N1	`rel-and`、`rel-or`、`rel-not` 的关系经 `ineq` 判定	ineq	分派表的操作名	`ineq` 签名的下标，0 为其 `input`	`rel-and`、`rel-or`、`rel-not`	本任务 T23 的单元例；经请求：`rel-and` 的左关系在 `ineq` 中出错，LOCATION `0>ineq#0`（会签稿 :118，T38）	kalyx/0.2/F07/T00	帧名 4 字节
+N2	`alg-at` 经代数数求值	algebraic-evaluation	类别名	该步骤的操作数表，0 起，由交付任务写进其组件契约	`alg-at`	本任务 T23 的单元例（只核对次序与写法）；经请求的例子与下标的正确性由交付任务补（T39）	kalyx/0.2/F06/T01	帧名 20 字节，是 N 的当前值；不与 65 个命令名、19 个角色名重名
+N3	`field-value` 经复嵌入	complex-embedding	类别名	同 N2	`field-value`	本任务 T23 的单元例（只核对次序与写法）；经请求的例子与下标的正确性由交付任务补（T40）	kalyx/0.2/F06/T03	帧名 17 字节；不同于角色名 `embedding`
+N4	`contains` 经成员判定	membership	类别名	同 N2	`contains`	本任务 T23 的单元例（只核对次序与写法）；经请求的例子与下标的正确性由交付任务补（T41）	kalyx/0.2/F07/T00	帧名 10 字节
+X1	读第 k 个操作数出错	-	不成类别	入口帧 `frames()[0]` 的下标 k	-	即入口帧（T21）	-	再设类别会使同一操作数记两次；不计入 D3 的分母
+X2	绑定值出错（`subs`、`f-subs`、`msubs`）	-	不成类别	绑定是 `binding` 角色的表项，由入口帧下标加 span 指出	-	-	kalyx/0.2/F02/T02、kalyx/0.2/F04/T02	值内部的错误按值自身报（ADR-0038 G4）；`substitute(…)` 在操作数内部，按条件 (ii) 只由 span 指出；不计入 D3 的分母

@@ -1,0 +1,51 @@
+id	criterion	kind	test	place	check	delivery	note
+T01	D1	new	an_unknown_role_is_unsupported_at_its_index	tests/command.rs	`eval`、`x`、`1` 加表项（`scope`、`x: real`）：先计 1 单位，得 `Fault(Unsupported)`，无 span，`frames()` 为 `[(eval, 1)]`，写 `error-at` 行，LOCATION `1`	本任务	D1 分母 1/6（未知角色）；会签稿第 1 项第 3 步
+T02	D1	new	a_missing_required_role_is_a_syntax_error_without_a_location	src/command/tests.rs	测试签名（1 个必需表角色）、表为空：第 4 步先计 1 单位再报 `Fault(Syntax)`，无 span、无帧，写 `error` 行，消息写签名中的角色名；取消已置时得 `Cancelled`	本任务	D1 分母 2/6（缺操作数）；0.1 的三个操作没有表角色，经请求到不了；测试签名不登记进分派表（同 `a_settings_record_other_than_its_default_is_unsupported` 的先例，src/command/tests.rs:82），读法经负责人 2026-11-13 认可（开工记录 D1）；只在测试签名中出现的角色种类按 `Cap` 的先例（src/error.rs:600-607）以 `expect(dead_code, reason)` 标注，交付首个带表角色的操作的任务删去标注
+T03	D1	new	a_role_that_cannot_repeat_is_a_syntax_error_at_its_second_index	src/command/tests.rs	测试签名中不可重复的角色出现两次：第二项先计 1 单位，得 `Fault(Syntax)`，无 span，LOCATION 为第二项的下标	本任务	D1 分母 3/6（重复角色）；同 T02 的读法与标注
+T04	D1	existing	an_operation_without_an_operand_never_falls_back_to_a_result	tests/command.rs:320	`eval` 的空 `input` 得 `Fault(Syntax)` 与输入末尾的空 span，不回退到其他操作	本任务	D1 分母 4/6；同一测试对三个操作各跑 1 例
+T05	D1	existing	an_operation_without_an_operand_never_falls_back_to_a_result	tests/command.rs:320	`expand` 的同一例	本任务	D1 分母 5/6
+T06	D1	existing	an_operation_without_an_operand_never_falls_back_to_a_result	tests/command.rs:320	`diff` 的同一例	本任务	D1 分母 6/6
+T07	D1	new	the_byte_sum_of_the_operands_is_checked_against_max_input_bytes	src/command/tests.rs	测试签名、表非空：字节和恰为 `max_input_bytes` 时通过，多 1 得 `ResourceLimit`（`Field(max_input_bytes)`、`Required(字节和)`、span `-`、无位置）；不是计费点；表为空时由解析器照 0.1 核对	本任务	不计入分母；会签稿第 1 项第 6 步；字节和的分支同 T02 的标注
+T08	D1	new	an_overflowing_byte_sum_is_reported_as_the_u64_bound	src/command/tests.rs	以长度序列直接测检查加法：溢出时数量写 `Bound(u64::MAX)`，`max_input_bytes = u64::MAX` 也失败	本任务	不计入分母；不用饱和加法（ADR-0038 不采纳的方案）
+T09	D1	new	operands_are_read_in_the_order_of_the_signature	src/command/tests.rs	测试签名的必需、可选（缺省）与可重复角色：按签名次序读入，错误带该操作数的下标，可重复角色保持表序	本任务	不计入分母；会签稿第 1 项第 7 步与确定性加句；第 4、6、7 步对表项的处理同 T02 的标注
+T10	D1	existing	every_vector_of_r02_replays_through_the_command_entry	tests/command.rs:1679	R02 58 条经库入口的结果不变（比规范形、错误种类与限额字段）	本任务	`vectors/r02.tsv` 不改（会签 B4）
+T11	D1	existing	every_vector_of_r02_replays_through_line_mode_byte_for_byte	tests/cli.rs:410	R02 58 条经命令行重放，与同一提交的库入口逐字节相同	本任务	`src/main.rs` 不改
+T12	D2	extended	the_same_outcome_is_written_as_the_same_bytes	tests/command.rs:870	1,000 组、种子 `0x5EED_0000_0000_0201` 不变；生成器加“不同构造次序”（交换和与积的操作数得同一规范项）与带表项的请求（`error-at` 行）；两次序列化、克隆与重跑的字节相同	本任务	任务行 D2 的性质测试
+T13	D2	new	a_cancellation_at_any_charge_point_writes_a_whole_line_or_nothing	src/command/tests.rs	假时钟与注入的取消探针：`value`、`state`、`error`、`error-at`、`answer` 行各 1 行，在第 1 至第 K 个计费点各注入一次，只得整行或 `Err(Cancelled)` 且无字节	本任务	任务行 D2 的单元测试；每栏连同前面的制表符是一个计费点，换行最后计
+T14	D2	new	an_answer_line_has_its_eight_fields	src/command/tests.rs	构造的 KIND、TEXT、CONDITION、ASSUMPTIONS（含 `-`）写成 8 栏，按栏计费，三栏可打印 ASCII	本任务	`answer` 行在本任务没有生产者（`Answer` 只有 `Term`）；写行函数按 `Cap` 的先例以 `expect(dead_code, reason)` 标注
+T15	D2	new	an_error_at_line_has_its_twelve_fields	src/command/tests.rs	第 2–11 栏与同一错误的 `error` 行逐字节相同，第 12 栏为 LOCATION；位置为下标 0 且没有嵌套帧时写 `error` 行	本任务	会签稿第 3 项
+T16	D2	extended	a_line_over_max_output_bytes_fails_with_a_resource_limit_and_no_output	tests/command.rs:674	加 `error-at` 行：恰为行长、少 1 字节、一半与零	本任务	-
+T17	D2	new	representative_lines_pass_at_their_exact_limits_and_fail_one_below	tests/command.rs、src/command/tests.rs	RB 两侧：`f00-t03-rb-inputs.tsv` B01–B10 在 `max_output_bytes`、`max_work` 恰为所需时通过，少 1 得 `ResourceLimit` 并核对 `LimitId`；失败后不返回字节，`Context::retained()` 不变	本任务	共用判据 RB；归阶段门第 17 项“命令入口与输出序列化”
+T18	D2	new	representative_lines_cancelled_at_every_charge_point_leave_nothing	tests/command.rs、src/command/tests.rs	RB 取消：B01–B10 在第 1 至第 K 次计费各注入一次得 `Cancelled`，不写半行，`Context::retained()` 不变	本任务	K 写入批次记录；归“命令入口与输出序列化”；B06 在表项计费处得带帧的 `Cancelled`，回退写 `error-at`（T21）
+T19	D2	extended	ten_thousand_random_requests_never_panic	tests/random_requests.rs:494	10,000 条、种子 `0x5EED_0000_0000_0203`、四类 4,000、2,000、2,000、2,000 不变；General 类加带表项的请求；每个 `Err` 在 `Context::new(Limits::new(), CancelFlag::new())` 下写得出一行，嵌套帧不超过 d	本任务	共用判据 RB 的随机请求；会签稿第 7 项第 5 条的断言
+T20	D2	extended	cancellation_is_observed_at_the_next_charge_point	tests/command.rs:939	照旧逐次注入；加 `error-at` 行（12 栏加换行，13 个计费点）	本任务	-
+T21	D3	new	the_entry_frame_names_the_operation_and_the_operand	tests/command.rs	`eval` `1/0` 得 `frames()` 为 `[(eval, 0)]`、写 `error` 行（字节同 0.1）；未知角色得 `[(eval, 1)]`；取消已置、表非空时，第 3 步表项计费处得 `Cancelled` 带 `[(eval, 1)]`，回退写 `error-at`，LOCATION `1`；第 7 步读入 `input` 时的计费失败带 `[(eval, 0)]`，回退写 `error` 行（字节同 0.1）	本任务	入口帧加在第 3 步表项、第 7 步读入与第 8 步的错误上；计费处的请求失败（`Cancelled`、`DeadlineExceeded`、`max_work` 的 `ResourceLimit`）随所在的步：表项与读入带帧，同会签稿 :62 的“表项检查、读入操作数”；第 4 步与变量的计费失败不带帧（T22）
+T22	D3	new	errors_outside_the_operands_have_no_frame	tests/command.rs、src/command/tests.rs	settings、操作名、缺失角色、字节和与变量的错误，`frames()` 为空；测试签名第 4 步计费处的 `Cancelled` 也没有帧，回退写 `error` 行	本任务	会签稿第 2 项；与 T21 的计费失败一并定下帧的有无
+T23	D3	new	every_nested_category_writes_its_frame_in_the_location	src/command/tests.rs	`f00-t03-categories.tsv` N1–N4 各 1 例：构造入口帧加 1 个嵌套帧的 `Error`，核对 `frames()` 外层在前、帧名、下标的写法、LOCATION（如 `0>ineq#0`）与 span 的基准	本任务	D3 分母 4（每类 1 例）；构造的例子只核对次序与写法，N2–N4 的下标是否正确随经请求的 T39–T41，读法经负责人 2026-11-13 认可（开工记录 D3）；加帧的函数按 T02 的标注
+T24	D3	new	causal_frames_are_records_without_charges	src/error.rs（测试模块）	加帧不计费、不占 `max_frames`；`span()` 相对最内层帧所指的操作数；`CauseFrame` 只有构造与访问器	本任务	批 1；`src/error.rs` 的子集核对表
+T25	D5	new	a_fallback_line_with_d_nested_frames_fits_its_bound	src/command/tests.rs	最长的 `error-at` 行（各栏取上界、d 个最长帧名 `algebraic-evaluation`）在 `Context::new(Limits::new(), CancelFlag::new())` 下写得出，长度不超过契约所写的当前 B，且 B ≤ 65,536	本任务	会签稿第 7 项第 4 条；式子、d = 1 与 N = 20 由开工记录冻结，K、Q、M 与 B 按批 2 head 上库内消息实测，写入契约与批次记录（基线 f715039 上 18、24、86，B = 371），测试中的值随契约同改
+T26	D4	new	the_table_of_value_kinds_has_a_row_for_every_answer_variant_and_term_shape	src/command/tests.rs	以 `include_str!` 读 `docs/semantics.md` 的值种类表：每个 `Answer` 变体恰 1 行，项的 5 种形状各 1 行，各行写显示测试名、往返测试名与“值模型与编码在 0.3”；再以 `include_str!` 读各行所写的测试文件，按名找到每个 `fn <名>(`	本任务	读源文件的先例 tests/coefficient.rs:1103-1104
+T27	D4	new	every_public_enum_is_listed_and_non_exhaustive_but_the_exceptions	tests/root_names.rs	复用该文件的记号扫描，逐个读 `src/` 下的源文件：全部 `pub enum`（不含 `pub(crate)` 等受限可见性）的（名字、声明文件）等于 `api/public-enums.txt`，各带 `#[non_exhaustive]`，例外只有 `ZeroTest`；另 1 个负例（未列入的枚举使扫描失败）	本任务	批 1 为 16 项，批 2 加 `Answer`；比较名字与声明文件，不比公开路径（如 `ExactQuotient` 声明在私有模块 src/number/integer.rs:355，经 src/number.rs:66 的 `pub use` 公开）；公开路径只写在 `f00-t03-enums.tsv`
+T28	D4	existing	the_crate_root_has_exactly_the_listed_public_names	tests/root_names.rs:505	名字数 28 → 29（`CauseFrame`）	本任务	批 1
+T29	D4	new	compile_fail,E0639 文档测试	src/command.rs	库外不能以结构表达式构造 `Request` 与 `Operand`	本任务	-
+T30	D4	extended	the_dispatch_table_holds_eval_expand_and_diff	src/command/tests.rs:47	另以 `include_str!` 读命令入口契约，操作名索引的 3 个名字等于 `OPERATIONS`	本任务	同 T26 的读法
+T31	D5	extended	a_request_that_fails_before_its_first_charge_reports_its_own_error	tests/command.rs:1404	加 2 例：表非空、操作未知仍报 `Unsupported`；表非空、变量不合法、取消已置报 `Cancelled`	本任务	会签稿第 6 项证据（:179）
+T32	D5	new	a_deep_input_has_no_more_than_d_nested_frames	tests/command.rs	1,000 层括号、`max_depth` 调大：嵌套帧 0，不超过 d	本任务	会签稿第 7 项第 5 条
+T33	D5	review	-	src/	库内构造 `LimitId::Parameter` 的每一处只用参数名清单中的名字：@ `f715039` 库内非测试代码无构造处，清单为空	本任务	审阅核对，结论写入 PR
+T34	D5	existing	`execute` 的文档测试（`publish`、`run_job`）	src/command.rs	写法不变，照旧通过	本任务	会签 B2 组
+T35	D5	extended	分配检查	checks/allocation/src/main.rs	加 1 例表非空的请求（`eval`、`x`、`1` 加 `scope`，得 `error-at` 行与入口帧），重复 100 次存活字节回到基线	本任务	任务行 D5 的 1 例
+T36	D5	extended	an_observation_that_a_request_cannot_express_is_a_difference	tests/slices.rs:973	改为核对重放框架所建的请求与所记的差异	本任务	见 `f00-t03-changes.tsv` X01、X04、X05；X03、X06 的拆分见 T49
+T37	D5	deviation	-	tests/command.rs	最深的链恰为 d（= 1）个嵌套帧，经请求	Current deviations → 首个交付嵌套类别的任务（`kalyx/0.2/F06/T01`，队列第 33 位）	会签稿第 7 项第 5 条；CD-17
+T38	D5	deviation	-	tests/command.rs	N1 经请求的例子：`rel-and` 的左关系在 `ineq` 中出错，LOCATION `0>ineq#0`	Current deviations → `kalyx/0.2/F07/T00`	CD-17
+T39	D5	deviation	-	tests/command.rs	N2 经请求的例子（`alg-at`）	Current deviations → `kalyx/0.2/F06/T01`	CD-17
+T40	D5	deviation	-	tests/command.rs	N3 经请求的例子（`field-value`）	Current deviations → `kalyx/0.2/F06/T03`	CD-17
+T41	D5	deviation	-	tests/command.rs	N4 经请求的例子（`contains`）	Current deviations → `kalyx/0.2/F07/T00`	CD-17
+T42	D5	deviation	-	tests/random_requests.rs	生成器加 `rel-and`	Current deviations → `kalyx/0.2/F07/T00`	CD-17
+T43	D5	deviation	-	tests/random_requests.rs	生成器加 `rel-or`	Current deviations → `kalyx/0.2/F07/T00`	CD-17
+T44	D5	deviation	-	tests/random_requests.rs	生成器加 `rel-not`	Current deviations → `kalyx/0.2/F07/T00`	CD-17
+T45	D5	deviation	-	tests/random_requests.rs	生成器加 `alg-at`	Current deviations → `kalyx/0.2/F06/T01`	CD-17
+T46	D5	deviation	-	tests/random_requests.rs	生成器加 `field-value`	Current deviations → `kalyx/0.2/F06/T03`	CD-17
+T47	D5	deviation	-	tests/random_requests.rs	生成器加 `contains`	Current deviations → `kalyx/0.2/F07/T00`	CD-17
+T48	D5	deviation	-	tests/command.rs	1,000 层条件（`max_depth` 调大），嵌套帧不超过 d	Current deviations → `kalyx/0.2/F02/T00`	不属嵌套类别；CD-17
+T49	D5	new	frozen_conditions_scopes_and_rings_become_fields_and_roles	tests/slices.rs	`algebra/mpoly-expands-square`（`Q[x,y]:lex`、`(x+y)^2`）建成 `mpoly` 的请求，`input` `(x+y)^2`，表项 `variables` `x, y` 与 `monomial_order` `lex`；`symbolic/f-refine-uses-positivity`（`{x:positive}`、`sqrt(x^2)`）建成 `f-refine` 的请求加表项 `scope` `x: positive`；`algebra/mdiff-partial-derivative` 去掉环后仍有 2 个操作数，记差异；冻结答案的 ` where COND` 与 ` assuming {…}` 各拆 1 例	本任务	X03、X06；两切片待启用，replay 不走这些行（tests/slices.rs:903-906），所以另设本例
+T50	D4	extended	a_display_beyond_max_output_bytes_returns_no_text	tests/terms.rs:1334	加数、符号、幂、积、和各 1 例：`max_output_bytes` 恰为显示的字节数时通过，计入的输出等于字节数；少 1 字节得 ResourceLimit（`LimitField::OutputBytes`）且没有文本	本任务	值种类表 5 种形状的 P0 显示测试（共用判据 CS）：现有按字节计费只测符号（tests/terms.rs:1309-1313）与数（tests/command.rs:1443），超限只测和（:1334）
