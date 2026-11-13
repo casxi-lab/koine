@@ -11,10 +11,11 @@ is an error.
 Where front matter may appear: ADRs (docs/decisions/NNNN-*.md, not the historical alias), proposals
 (docs/proposals/*.md except the frozen cas-*.md records), dated history records in the directories
 of RECORD_DIRS and the templates (except the frozen cas-proposal-record.md). Anywhere else it is an
-error. Front matter is validated wherever it is present; it is required for ADRs numbered
-ADR_REQUIRED_FROM or higher, for records in REQUIRED_DIRS dated REQUIRED_FROM or later, for proposals
-that are not in PROPOSALS_WITHOUT_METADATA and for the templates (ADR-0042 decision 11). The backfill
-PRs of ADR-0042 decisions 13 and 14 extend the requirement to the backfilled files.
+error. Front matter is validated wherever it is present; since the backfill of ADR-0042 decisions 13
+and 14 it is required in all of these places: for ADRs numbered ADR_REQUIRED_FROM or higher (every
+numbered ADR), for every dated record in RECORD_DIRS, for every proposal and for the templates.
+Records dated before REQUIRED_FROM were written before ADR-0042 and keep two legacy shapes that the
+backfill did not rewrite (LEGACY_UNCHECKED and LEGACY_STOP_BULLET).
 
 check-docs.py replaces the block by empty lines before its body checks (title count, math, links,
 tables and identifier references), so those checks do not see the front matter and their line
@@ -42,22 +43,14 @@ DELIMITER = "---"
 # carried it) until the ADR backfill of ADR-0042 decisions 13 and 14 added front matter to ADR-0001–0041;
 # since then every numbered ADR needs it. The historical alias DECISION_ALIAS never carries any.
 ADR_REQUIRED_FROM = 1
-# Front matter is required for records dated on or after this day in REQUIRED_DIRS: the day after
-# the merge of ADR-0042, so that records other sessions write on the merge day or have in flight do
-# not fail after a rebase (ADR-0042 decision 11). Set it to the day after the merge before merging.
+# The day after the merge of ADR-0042 (ADR-0042 decision 11). Until the record backfill it was the
+# first file-name date for which records needed front matter; since the backfill every dated record
+# needs it, and records dated before this day were written before ADR-0042: only they may keep a
+# legacy criteria line (LEGACY_UNCHECKED) or the 已勾选判据：无 bullet (LEGACY_STOP_BULLET).
 REQUIRED_FROM = datetime.date(2026, 11, 13)
-# Proposals on main when ADR-0042 merges (refresh the list before merging); they need front matter
-# only after the proposal backfill, which removes this list.
-PROPOSALS_WITHOUT_METADATA = frozenset({
-    "activation-admission.md", "kosmo-display-stack.md", "krepi-device-trust.md",
-    "krepi-extraction-blockers.md", "krepi-object-abi-vm-execution.md", "krepi-posix-baseline.md",
-    "krepi-process-posix-linux.md", "krepi-proof-gate.md", "krepi-storage-boot.md",
-    "krepi-threat-model-integrity.md", "kyto-prototype-budget.md", "low-level-proof-pilot.md",
-    "object-authority-lifecycle.md", "object-wait.md", "shared-group-stop.md", "shared-thread-cancellation.md",
-    "shared-thread-fault.md"})
-# History directories whose dated records may carry front matter, and those where new records must.
+# History directories whose dated records carry front matter (all of them since the record backfill;
+# the list of proposals without front matter went with the proposal backfill, ADR-0042 decision 14).
 RECORD_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "kyma", "maintenance")
-REQUIRED_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "maintenance")
 # Missing "后续变更" notes on revised ADRs were warnings until the ADR backfill added them; since then
 # they are errors (ADR-0042 decisions 10 and 14).
 LATER_CHANGE_ERRORS = True
@@ -523,13 +516,7 @@ def required(relative: Path, place: str) -> bool:
     """Whether the document at `relative` must carry front matter."""
     if place == "adr":
         return int(relative.name[:4]) >= ADR_REQUIRED_FROM
-    if place == "proposal":
-        return relative.name not in PROPOSALS_WITHOUT_METADATA
-    if place == "record":
-        found = DATED_FILE.fullmatch(relative.name)
-        day = datetime.date(int(found[1]), int(found[2]), int(found[3]))
-        return relative.parts[2] in REQUIRED_DIRS and day >= REQUIRED_FROM
-    return place == "template"
+    return place in {"proposal", "record", "template"}
 
 
 def header_bullet(text: str, label: str) -> str | None:
@@ -623,7 +610,7 @@ def check_layout(doc: Document, text: str, size: int) -> None:
             doc.error(f"the criteria line says 本批未勾选（第 {found[1]} 次） but criteria_unchecked is {unchecked}",
                       number)
         return
-    if line.startswith(LEGACY_UNCHECKED) and not required(doc.relative, "record") and unchecked is not None:
+    if line.startswith(LEGACY_UNCHECKED) and written_before_metadata(doc.relative) and unchecked is not None:
         return
     doc.error("the first line after the front matter is the criteria line: 本批勾选：Dk… or 本批未勾选（第 n 次）"
               " (TS-09)", number)
