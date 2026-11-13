@@ -9,7 +9,7 @@ adrs: [ADR-0042]
 - 日期/时区：2026-11-13（America/Los_Angeles）。
 - 依据：[ADR-0042](../../../docs/decisions/0042-document-metadata.md) 决策 15，以及负责人 2026-11-13 经提问工具的回答：对“0.2、0.3 的‘krepi 0.1 后段’与 1.0 的‘krepi 0.5 门前后’不在五种引出语之内，怎样处理？”选「规则页加两种引出语 (Recommended)」（另一选项为「改为‘期间’」）。原文在项目组工件目录 `kosmo/version-column-2026-11-13/decisions.md`，不入库；同一组回答中 kosmo 一侧的两处改写见 [计划变更记录](../kosmo/2026-11-13-version-column.md)（PR #364）。不对应任何任务行，不计入任何预算。
 - 执行：代理在负责人本机的 worktree `worktrees/casxi-build/version-column-timing`（分支 `docs/version-column-timing`，基点 main@`ff9fc01`）中执行。
-- 工作状态：COMPLETE：本分支的改动与检查已完成，合并待负责人批准。
+- 工作状态：COMPLETE：本分支的改动与检查已完成。负责人 2026-11-13 批准合并 PR #365（所选“批准，现在合并 (Recommended)”）。
 
 ## 改动
 
