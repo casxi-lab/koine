@@ -1,3 +1,10 @@
+---
+kind: plan-change
+date: 2026-11-11
+tasks: [kosmo/0.1/F04/T02]
+findings: [UD-33, UD-34, UD-35]
+---
+
 # 计划变更：给 kyto 两族选型的评审意见
 
 - 日期：2026-11-11（America/Los_Angeles）。

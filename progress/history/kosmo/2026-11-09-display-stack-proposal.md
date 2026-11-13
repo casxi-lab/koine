@@ -1,3 +1,10 @@
+---
+kind: plan-change
+date: 2026-11-09
+tasks: [krepi/0.1/F01/T04]
+artifacts: [docs/proposals/kosmo-display-stack.md]
+---
+
 # kosmo 显示栈提案先行合入（2026-11-09）
 
 - 日期：2026-11-09（America/Los_Angeles）；负责人决定作于 2026-11-08（定位）与 2026-11-09（A 组、B 组与设计阶段的回答）。

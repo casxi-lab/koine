@@ -1,3 +1,10 @@
+---
+kind: maintenance
+date: 2026-11-08
+adrs: [ADR-0029]
+findings: [KD-42]
+---
+
 # 2026-11-08：kamp、krino、kyklo 建仓
 
 - 日期/时区：2026-11-07 至 2026-11-08（America/Los_Angeles）；下文的 UTC 时间取自命令输出。

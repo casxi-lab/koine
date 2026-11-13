@@ -1,3 +1,12 @@
+---
+kind: proposal
+task: krepi/0.1/F01/T02
+batch: 1
+criteria: [D1]
+status: decided
+decided_by: [ADR-0034]
+---
+
 # krepi 进程模型、POSIX 层、Linux 兼容方式、futex 身份与上调语义：比较提案
 
 - **性质**：`krepi/0.1/F01/T02` 批 1 的比较提案，覆盖判据 D1，交负责人决定。每项不超过 3 个候选；标“推荐”的是起草建议，不是决定。负责人决定后由 ADR 记录（D3、D4），规则再写进 krepi 的架构页（D5）。本提案不增加任何任务的交付物或判据（TS-01）。

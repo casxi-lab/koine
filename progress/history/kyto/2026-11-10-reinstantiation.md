@@ -1,3 +1,10 @@
+---
+kind: plan-change
+date: 2026-11-10
+tasks: [kyto/0.1/E00, kyto/0.1/E00/T00, kyto/0.1/E00/T01, kyto/0.1/E00/T02, kyto/0.1/M00, kyto/0.1/M00/T00, kyto/0.1/M00/T01, kyto/0.1/H00, kyto/0.1/H00/T00, kyto/0.1/H00/T01, kyto/0.1/H00/T02, kyto/0.1/H00/T03, kosmo/0.1/F04/T02, krepi/0.1/F00/T04, krepi/0.1/F00/T05, krepi/0.1/F01/T04, krepi/0.1/F01/T05]
+resolves: [OD-M01]
+---
+
 # kyto 0.1 重新实例化（2026-11-10）
 
 - 日期：2026-11-10（America/Los_Angeles）；负责人对设计草案的回答作于同日。

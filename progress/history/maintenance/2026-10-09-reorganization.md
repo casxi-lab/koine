@@ -1,3 +1,8 @@
+---
+kind: maintenance
+date: 2026-10-09
+---
+
 # 2026-10-09：casxi-build 系统整理
 
 - 日期/时区：2026-10-09（America/Los_Angeles）。

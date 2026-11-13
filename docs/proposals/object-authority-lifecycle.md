@@ -1,3 +1,10 @@
+---
+kind: proposal
+id: SYS-AUTH-001
+status: superseded
+decided_by: [ADR-0017]
+---
+
 # SYS-AUTH-001：对象权限、观察与生命周期基础切片
 
 - 提案 ID：`SYS-AUTH-001`；规格版本：1。

@@ -1,3 +1,10 @@
+---
+kind: reply
+date: 2026-11-09
+tasks: [kosmo/0.1/F04/T00]
+resolves: [UD-14]
+---
+
 # kalyx 会话对 kosmo 非判据意见的答复
 
 - 日期：2026-11-09（America/Los_Angeles）。

@@ -1,3 +1,8 @@
+---
+kind: maintenance
+date: 2026-11-10
+---
+
 # 2026-11-10：kyto 转公开
 
 - 日期/时区：2026-11-10（America/Los_Angeles）；下文的 UTC 时间取自命令输出。

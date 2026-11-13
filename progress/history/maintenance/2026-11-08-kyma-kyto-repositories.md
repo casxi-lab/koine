@@ -1,3 +1,8 @@
+---
+kind: maintenance
+date: 2026-11-08
+---
+
 # 2026-11-08：kyma、kyto 建仓
 
 - 日期/时区：2026-11-08（America/Los_Angeles）；下文的 UTC 时间取自命令输出。

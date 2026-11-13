@@ -1,3 +1,10 @@
+---
+kind: proposal
+id: SYS-GROUP-STOP-001
+status: superseded
+decided_by: [ADR-0017]
+---
+
 # SYS-GROUP-STOP-001：共享线程组故障与整组取消
 
 - 稳定提案 ID / 规格版本：`SYS-GROUP-STOP-001` / 1。

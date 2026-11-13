@@ -1,3 +1,13 @@
+---
+kind: plan-change
+date: 2026-11-11
+tasks: [kyto/0.1/E00, kyto/0.1/E00/T00, kyto/0.1/E00/T01, kyto/0.1/E00/T02, kyto/0.1/E00/T03, kyto/0.1/E00/T04, kyto/0.1/M00, kyto/0.1/M00/T01, kyto/0.1/M00/T02]
+prs: ["kyto#3"]
+merges: [kyto@69c5268]
+adrs: [ADR-0039]
+findings: [MD-05, MD-06]
+---
+
 # kyto 0.1 计划变更：两个形态族与计算平台（2026-11-11）
 
 - 日期：2026-11-11（America/Los_Angeles）；负责人的决定作于同日。

@@ -1,3 +1,9 @@
+---
+kind: proposal
+status: decided
+decided_by: [ADR-0023]
+---
+
 # krepi 证明门：按需求重新规划与渐进实现
 
 - 性质：计划变更提案，交负责人决定。本文提出需求清单、最小架构、分阶段交付与计划改写，不作决定，不授予任何 PASS。

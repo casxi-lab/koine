@@ -1,3 +1,12 @@
+---
+kind: instantiation
+date: 2026-11-09
+projects: [kosmo]
+adrs: [ADR-0033]
+findings: [KD-72, UD-04, UD-05, UD-06, UD-07, UD-08, UD-09, UD-10, UD-11, UD-12, UD-13, UD-14, UD-15, UD-16, UD-17, UD-18, UD-19, UD-20, UD-21, UD-22, UD-23, UD-24, UD-25, UD-26, UD-27, UD-28, UD-29, UD-30, UD-31, UD-32]
+resolves: [KD-66, UD-01, OD-U03]
+---
+
 # kosmo 长期规划与 0.1 的重新实例化（2026-11-09）
 
 - 日期：2026-11-09（America/Los_Angeles）；负责人的指示与方向作于 2026-11-08，对研究与设计问题的回答作于 2026-11-09。

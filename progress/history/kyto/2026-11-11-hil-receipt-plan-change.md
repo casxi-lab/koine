@@ -1,3 +1,10 @@
+---
+kind: plan-change
+date: 2026-11-11
+tasks: [kyto/0.1/H00/T00, kyto/0.1/H00/T02]
+resolves: [MD-03, MD-04]
+---
+
 # kyto 0.1 计划变更：「HIL 首版」的收据、板型身份与子命令（2026-11-11）
 
 - 日期：2026-11-11（America/Los_Angeles）；负责人的决定作于同日。
