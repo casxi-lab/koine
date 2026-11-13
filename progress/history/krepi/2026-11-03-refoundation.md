@@ -1,3 +1,10 @@
+---
+kind: founding
+date: 2026-11-03
+projects: [krepi]
+adrs: [ADR-0017]
+---
+
 # krepi 重新立项（2026-11-03）
 
 - 日期：2026-11-03（America/Los_Angeles）。

@@ -1,3 +1,9 @@
+---
+kind: plan-change
+date: 2026-11-04
+tasks: [krepi/0.1/F01/T00, krepi/0.1/F01/T01, krepi/0.1/F01/T02, krepi/0.1/F01/T03, krepi/0.1/F01/T04, krepi/0.1/F01/T05, krepi/0.1/F01/T06]
+---
+
 # F01 决策结论在 krepi 中的落点（2026-11-04）
 
 - 日期：2026-11-04（America/Los_Angeles）。

@@ -1,3 +1,11 @@
+---
+kind: plan-change
+date: 2026-11-05
+tasks: [krepi/0.1/F00/T06, krepi/0.1/F02/T01, krepi/0.1/F03/T00, krepi/0.1/F03/T04, krepi/0.1/F03/T05, krepi/0.1/F03/T06, krepi/0.1/V00/T00, krepi/0.1/V00/T05, krepi/0.1/V00/T06, krepi/0.1/V00/T07, krepi/0.1/V00/T08, krepi/0.1/V00/T09, krepi/0.1/V00/T11, krepi/0.1/V06/T02]
+adrs: [ADR-0023]
+resolves: [OD-K15]
+---
+
 # krepi 证明门计划变更（2026-11-05）
 
 - 日期：2026-11-05（America/Los_Angeles）。

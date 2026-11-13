@@ -1,3 +1,10 @@
+---
+kind: plan-change
+date: 2026-11-03
+tasks: [krepi/0.1/F00, krepi/0.1/F00/T01, krepi/0.1/V00/T04, krepi/0.1/V00/T05]
+adrs: [ADR-0019]
+---
+
 # krepi 仓库内部布局、验证分级与版本检查点（2026-11-03）
 
 - 日期：2026-11-03（America/Los_Angeles）。

@@ -1,3 +1,11 @@
+---
+kind: plan-change
+date: 2026-11-03
+tasks: [krepi/0.1/F00/T06, krepi/0.1/F00/T07, krepi/0.1/F01/T07, krepi/0.1/F02/T04, krepi/0.1/F03/T05, krepi/0.1/F03/T06, krepi/0.1/F03/T07, krepi/0.1/F03/T08, krepi/0.1/F03/T09, krepi/0.1/F03/T10, krepi/0.1/F03/T11, krepi/0.1/F04/T05, krepi/0.1/F04/T06, krepi/0.1/F04/T07, krepi/0.1/F04/T08, krepi/0.1/F04/T09, krepi/0.1/F04/T10, krepi/0.1/F05/T02, krepi/0.1/V00/T06, krepi/0.1/V00/T07, krepi/0.1/V00/T08, krepi/0.1/V00/T09, krepi/0.1/V00/T10, krepi/0.1/V01, krepi/0.1/V02, krepi/0.1/V03, krepi/0.1/V04, krepi/0.1/V05, krepi/0.1/V06, krepi/0.1/V07, krepi/0.1/V08, krepi/0.1/V09, krepi/0.1/V10, krepi/0.1/V11, krepi/0.1/V00/T01, krepi/0.1/V00/T02, krepi/0.1/V00/T03]
+adrs: [ADR-0018]
+resolves: [OD-K01, OD-K07]
+---
+
 # krepi 0.1 计划变更（2026-11-03）
 
 - 日期：2026-11-03（America/Los_Angeles）。
