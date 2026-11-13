@@ -126,6 +126,23 @@ export interface OwnerDecisionX extends OwnerDecision {
   decidedDay?: Day;
   /** The prose clause or the 结论 cell that records the decision. */
   decidedText?: Md;
+  /**
+   * ADRs of `decidedBy` that the page names for this OD only in a list of several ADRs for several
+   * ODs without "分别", so the page does not say which decided which. The join keeps such an ADR
+   * only when other evidence names the pair, and removes this field (not in the bundle).
+   */
+  listedAdrs?: EntityId[];
+}
+
+/** Merge a prose mention of a decided OD into an earlier one: deciders add up; an ADR stays
+ *  "listed" (ambiguous) only when no mention names it unambiguously. */
+export function mergeProseDecision(prev: OwnerDecisionX, od: OwnerDecisionX): void {
+  const clear = (o: OwnerDecisionX) => (o.decidedBy ?? []).filter(id => !(o.listedAdrs ?? []).includes(id));
+  const sure = new Set([...clear(prev), ...clear(od)]);
+  prev.decidedBy = uniq([...(prev.decidedBy ?? []), ...(od.decidedBy ?? [])]);
+  const listed = uniq([...(prev.listedAdrs ?? []), ...(od.listedAdrs ?? [])]).filter(id => !sure.has(id));
+  if (listed.length > 0) prev.listedAdrs = listed;
+  else delete prev.listedAdrs;
 }
 
 export interface StatusPageInfo {
@@ -697,13 +714,21 @@ function parseCheckpoints(ctx: PageCtx): CheckpointStatus[] {
   return out;
 }
 
-function parseBudget(body: string): { budget?: Budget; used?: number } {
+/**
+ * The budget of a 下一步 item ("预算 M，≤3 PR，用 0 个", "预算 S，krepi 1 个 PR"): the size, the first
+ * "≤N PR" figure, else a plain "N 个 PR" outside parentheses, and "用 n". A batch budget
+ * ("≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）", "1 批（只改 casxi-build）") sets no PR cap, as in
+ * the plans (plans-util PR_CAP): its "每批 1 个 PR" is the size of a batch.
+ */
+export function parseNextBudget(body: string): { budget?: Budget; used?: number } {
   const m = /预算\s*(XL|[SML])(?![A-Za-z])([^\n]*)$/.exec(body);
   if (!m) return {};
   const raw = `${m[1]}${m[2]}`.replace(/[。.]\s*$/, '').trim();
   const budget: Budget = { raw, size: m[1] as Budget['size'] };
-  const le = /≤\s*(\d+)\s*(?:个\s*)?PR(?:（[^）]*）)?/.exec(raw);
-  const plain = le ? undefined : /(?:^|[，\s])(\d+)\s*(?:个\s*)?PR/.exec(raw);
+  const batches = /^[，；\s]*(?:krepi |casxi-build )?≤?\s*\d+\s*批/.test(m[2]);
+  const le = batches ? null : /≤\s*(\d+)\s*(?:个\s*)?PR(?:（[^）]*）)?/.exec(raw);
+  const outside = raw.replace(/（[^（）]*）/g, x => ' '.repeat(x.length));
+  const plain = le || batches ? undefined : /(?:^|[，\s])(?<!每批\s*)(\d+)\s*(?:个\s*)?PR/.exec(outside);
   if (le) {
     budget.prLimit = Number(le[1]);
     budget.prLimitText = le[0];
@@ -754,7 +779,7 @@ function parseNext(ctx: PageCtx): NextItem[] {
     const q = /第 ?(\d+) ?位/.exec(tagsRaw);
     const active = classifyActive(tagsRaw);
     const started = /进行中/.test(tagsRaw) ? true : /未开工/.test(tagsRaw) ? false : undefined;
-    const { budget, used } = parseBudget(body);
+    const { budget, used } = parseNextBudget(body);
     out.push({
       task: w.id, ordinal: item.number ?? out.length + 1, raw, tags, tagsRaw, body,
       ...(active !== undefined ? { active } : {}),
@@ -822,7 +847,7 @@ function parseOwnerDecisions(ctx: PageCtx): OwnerDecisionX[] {
     if (prev.stateSource === 'prose' && od.stateSource !== 'prose') {
       out.set(od.id, od);
     } else if (od.stateSource === 'prose' && prev.stateSource === 'prose') {
-      prev.decidedBy = uniq([...(prev.decidedBy ?? []), ...(od.decidedBy ?? [])]);
+      mergeProseDecision(prev, od);
     } else if (od.stateSource !== 'prose') {
       diagnostics.push(diag('warning', 'od-duplicate', `${od.id} has more than one row; the first is kept`, od.src));
     }
@@ -944,6 +969,8 @@ function decidedInClause(ctx: PageCtx, p: Para, a: number, b: number, anchor: st
   const adrIds = uniq(adrs.sort((x, y) => x.at - y.at).map(x => x.id));
   const ids = uniq(decided.map(d => d.id));
   const paired = /分别/.test(clause) && adrIds.length === ids.length && ids.length > 1;
+  // Several ADRs for several ODs, not paired: the page does not say which decided which.
+  const listed = !paired && adrIds.length > 1 && ids.length > 1;
   const day = /(\d{4}-\d{2}-\d{2})/.exec(withoutUrls(clause).replace(/（[^）]*）/g, ''))?.[1];
   const seen = new Set<string>();
   const out: OwnerDecisionX[] = [];
@@ -957,6 +984,7 @@ function decidedInClause(ctx: PageCtx, p: Para, a: number, b: number, anchor: st
       title: d.title ? truncate(d.title.replace(/`/g, ''), 60) : d.id,
       question: d.title ?? '', concerns: '', tasks: d.title ? workIds(d.title) : [],
       state: 'decided', decidedBy, present: false, stateSource: 'prose',
+      ...(listed ? { listedAdrs: [...adrIds] } : {}),
       ...(day ? { decidedDay: day } : {}),
       decidedText: clause.trim(),
       src: ctx.at(p.line, p.endLine, anchor),
@@ -1336,7 +1364,7 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
       const prev = out.entities.find(x => x.id === e.id) as OwnerDecisionX | undefined;
       if (prev?.kind === 'owner-decision' && e.kind === 'owner-decision') {
         if (prev.stateSource === 'prose' && e.stateSource !== 'prose') out.entities[out.entities.indexOf(prev)] = e;
-        else if (e.stateSource === 'prose') prev.decidedBy = uniq([...(prev.decidedBy ?? []), ...(e.decidedBy ?? [])]);
+        else if (e.stateSource === 'prose') mergeProseDecision(prev, e as OwnerDecisionX);
         return;
       }
       out.diagnostics.push(diag('warning', `${which}-duplicate`, `${e.id} appears on more than one status page; the first is kept`, e.src));

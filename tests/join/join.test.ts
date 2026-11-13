@@ -8,7 +8,7 @@ import type {
 } from '../../shared/model.ts';
 import {
   addedAfter, adrNamesTask, assignCounters, budgetUse, checkReferences, cleanEdges, computeActiveSlots, countTasks, dedupeArtifacts,
-  diagnosticSummary, join, mergeDiagnostics, missingReason, noteOwners, parseCounter, prOwners, registrar, retargetEvent, standIn,
+  diagnosticSummary, edgeKey, join, scopeNameMentions, mergeDiagnostics, missingReason, noteOwners, parseCounter, prOwners, registrar, retargetEvent, standIn,
   versionPhase, type ChangeEventX, type CriterionCheck, type JoinInput,
 } from '../../extractor/join.ts';
 import { buildSearchDocs, searchPlain } from '../../extractor/search.ts';
@@ -183,6 +183,33 @@ describe('small rules', () => {
     expect(edges.filter(x => x.kind === 'adr').map(x => x.label)).toEqual(['revises', 'supplements']);
     expect(edges.filter(x => x.kind === 'version-prereq')).toHaveLength(2);
     expect(dropped.get('takes-over')!.count).toBe(2);
+  });
+
+  it('keeps target-scope summaries apart from task-level ones of the same kind and versions', () => {
+    const agg = (structured: number, over: Partial<Edge> = {}): Edge => ({
+      from: 'krepi@0.3', to: 'kyto@0.2', kind: 'version-prereq', structured: structured > 0, aggregate: { count: 2, structured }, ...over,
+    });
+    const { edges } = cleanEdges([
+      agg(2, { label: '版本前提 ×2' }), agg(2, { label: '目标全集前提 ×2', targetScope: true }), agg(0, { label: '目标全集前提 ×2', targetScope: true }),
+    ], () => true);
+    expect(edges.map(e => [e.label, !!e.targetScope])).toEqual([['版本前提 ×2', false], ['目标全集前提 ×2', true]]);
+    expect(edgeKey(agg(1))).not.toBe(edgeKey(agg(1, { targetScope: true })));
+  });
+
+  it('reads 「名称」 mentions of scope items as backlinks, not their own row', () => {
+    // Lines as in casxi-build 6ee2e93: plans/kyto-target-scope.md (the row and a 前提 cell) and an ADR.
+    const SCOPE = 'plans/kyto-target-scope.md', ADR = 'docs/decisions/0039-kyto-form-families-and-cm5-platform.md';
+    const items = [
+      { id: 'scope:kyto:HIL 的 CM5 板型', name: 'HIL 的 CM5 板型', src: at(SCOPE, 2) },
+      { id: 'scope:kyto:CM5 载板首版', name: 'CM5 载板首版', src: at(SCOPE, 3) },
+    ];
+    const shards = {
+      'plans-0': { [SCOPE]: ['| 条目 | 内容 |', '| HIL 的 CM5 板型 | CM5 上的 HIL |', '| CM5 载板首版 | 以「HIL 的 CM5 板型」为前提；「CM5 载板首版」另测 |'].join('\n') },
+      'adr-0': { [ADR]: '- 关系：「HIL 的 CM5 板型」与「HIL 的 CM5 板型」同在一行；「不存在的条目」不是条目。' },
+    };
+    expect(scopeNameMentions(shards, items)).toEqual({
+      'scope:kyto:HIL 的 CM5 板型': [{ from: ADR, line: 1 }, { from: SCOPE, line: 3 }],
+    });
   });
 
   it('merges and summarises diagnostics', () => {

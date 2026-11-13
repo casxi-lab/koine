@@ -30,6 +30,13 @@ export type Result = 'NOT RUN' | 'PASS' | 'FAILED' | 'QUALIFIED';
 /** Derived display state of a version or other aggregate. */
 export type Phase = 'done' | 'active' | 'planned' | 'future' | 'frozen';
 
+/** How sure a derived link is: 'high' (a structured source or two independent ones agree),
+ *  'medium' (one prose source states it), 'low' (inferred; show it as such). */
+export type Confidence = 'high' | 'medium' | 'low';
+
+/** State of a project (Project.state). */
+export type ProjectState = 'active' | 'planned' | 'frozen' | 'archived' | 'repo-only';
+
 /** Markdown source text of a cell or section (inline or block). `<br>` is kept as written. */
 export type Md = string;
 
@@ -93,7 +100,16 @@ export interface Project extends EntityBase {
   project: ProjectId;
   displayName: string;      // e.g. "casξ · krepi"
   role: string;             // e.g. "内核与系统"
-  state: 'active' | 'planned' | 'frozen' | 'archived' | 'repo-only';
+  /** Projects of progress/README.md's 已启动项目 table: from their versions, 'active' once one is
+   *  active or done (the join); frozen, archived and repo-only ones from docs/governance/repositories.md
+   *  and the README's freeze lines. */
+  state: ProjectState;
+  /**
+   * The state progress/README.md's 工作状态 gives when it differs from `state` (kosmo: 'planned'
+   * there, 'active' from its versions). The project's `src` is that README row; the drift is also
+   * reported as the warning readme-state-stale. Absent when the two agree.
+   */
+  readmeState?: ProjectState;
   repo?: { owner: string; name: string; visibility?: 'public' | 'private'; archived?: boolean };
   currentVersion?: EntityId;
   versions: EntityId[];     // in order
@@ -268,7 +284,7 @@ export interface Criterion extends EntityBase {
   checked?: {
     batch?: number; record: EntityId; day?: Day; prs: EntityId[];
     via?: 'record-line' | 'section-line' | 'start-results' | 'line-note' | 'close-summary';
-    confidence?: 'high' | 'medium' | 'low';
+    confidence?: Confidence;
     statedIn?: EntityId;
   };
   /**
@@ -330,6 +346,8 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   kind: 'adr';
   number: number;
   day?: Day;
+  /** Days the owner decided, from the 日期 bullet: "负责人的(要求与)决定作于 2026-11-05 至 11-06",
+   *  "…作于同日", and the span of every later "…同日回答" / "…2026-11-12 回答" clause (ADR-0041). */
   decidedDays?: { from: Day; to: Day };
   statusText: Md;                // 状态 bullet as written
   status: 'accepted' | 'proposed' | 'superseded' | 'partially-superseded' | 'redirect';
@@ -340,7 +358,12 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   laterChanges?: Md;             // 后续变更 bullet
   decisions: EntityId[];
   delivers: EntityId[];          // task criteria ids
-  concludes: EntityId[];         // owner decisions concluded
+  /** Owner decisions concluded; the inverse of OwnerDecision.decidedBy (the join keeps both sides
+   *  equal), how each was read in `concludesLinks`. */
+  concludes: EntityId[];
+  /** One per `concludes` entry, in the same order: the evidence for the pair, shared with the
+   *  OD's decidedByLinks entry for this ADR. */
+  concludesLinks?: { od: EntityId; via: DeciderVia[]; confidence: Confidence }[];
   basis: EntityId[];             // records and proposals cited in 依据
   pr?: EntityId;                 // PR that added it
   amendedBy: EntityId[];         // later PRs that changed the file
@@ -356,7 +379,7 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   baselines?: { repo: string; ref?: string; sha: string; primary: boolean; line: number }[];
   /** Plans and status pages the 状态 bullet names as authoritative ("以 [X] 为准"). */
   authorities?: { path: string; anchor?: string; line: number }[];
-  basisDocs?: string[];          // other documents linked in 依据
+  basisDocs?: string[];          // other documents linked in 依据 (in-page "#anchor" links are not documents)
   basisAdrs?: EntityId[];        // ADRs cited in 依据 (inputs, not relations)
   processRecords?: EntityId[];   // records the 状态 bullet names ("过程见 [记录]")
   ownerDecisions?: { n: number; text: Md; line: number }[];   // numbered 决定 n under 依据
@@ -445,7 +468,11 @@ export interface OwnerDecision extends EntityBase {
   tasks: EntityId[];
   recommendation?: Md;
   state: 'open' | 'decided';
-  decidedBy?: EntityId[];        // ADRs or records
+  /** ADRs, records and documents that decided it. An ADR is here exactly when the OD is in its
+   *  Adr.concludes; how each entry was read is in `decidedByLinks`. */
+  decidedBy?: EntityId[];
+  /** One per `decidedBy` entry, in the same order (see DeciderVia). */
+  decidedByLinks?: { id: EntityId; via: DeciderVia[]; confidence: Confidence }[];
   addedIn?: { t: Time; commit: string; pr?: EntityId };
   removedIn?: { t: Time; commit: string; pr?: EntityId };   // left the open table
   present: boolean;              // row in a register table at HEAD (open or 已决定)
@@ -457,6 +484,28 @@ export interface OwnerDecision extends EntityBase {
    *  `concerns`, `tasks` and `recommendation` were read when the current page no longer has them. */
   fromRow?: SourceRef;
 }
+
+/**
+ * Evidence that an ADR, record or document decided an owner decision (OwnerDecision.decidedByLinks,
+ * Adr.concludesLinks):
+ * - 'front-matter': the ADR's YAML `concludes` lists it;
+ * - 'adr-text': the ADR's own text concludes it ("对 OD-K14 作出结论", "结案 OD-K03",
+ *   "OD-K06、OD-K09、OD-K10 按决策 14 结案", "OD-U01、OD-U04、OD-U05 由决定 5 回答");
+ * - 'adr-mentions': the ADR names the OD elsewhere, with no phrase read as concluding it;
+ * - 'register': the status page says so: a `### 已决定` row (结论, 记入), or the 待负责人决定
+ *   intro clause naming one ADR, pairing them "分别", or linking where the deletion is noted;
+ * - 'record': a record the PR that removed the row added says so: for an ADR, one clause names
+ *   both with 作出结论 / 结案 / 决定 / 回答 ("OD-K12 已由 ADR-0020 作出结论"); a record that resolves the OD;
+ * - 'same-pr': added by the PR that removed the row (with 'adr-mentions', or a record that only
+ *   names the OD).
+ * An ADR is a decider only with one of 'front-matter', 'adr-text', 'register', 'record', or with
+ * 'adr-mentions' + 'same-pr' when nothing else names an ADR; an ADR the page names only in a list
+ * of several ADRs for several ODs (no "分别") needs 'adr-mentions' or 'record' too. Confidence:
+ * 'high' for 'front-matter', 'adr-text', a `### 已决定` row, or two of 'register', 'record' and
+ * 'adr-mentions' (such a listed clause does not count as 'register' here); 'medium' for one of
+ * 'register' or 'record'; 'low' otherwise (the 'same-pr' fallback, a record that only names the OD).
+ */
+export type DeciderVia = 'front-matter' | 'adr-text' | 'adr-mentions' | 'register' | 'record' | 'same-pr';
 
 export type RecordKind =
   | 'start' | 'batch' | 'close' | 'stop' | 'decision' | 'plan-change' | 'owner-pause' | 'founding'
@@ -525,7 +574,7 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   ticks?: {
     task: EntityId; keys: string[]; line: number; in: 'this' | 'start';
     from: 'section-line' | 'start-results' | 'line-note' | 'close-summary';
-    confidence: 'high' | 'medium' | 'low';
+    confidence: Confidence;
   }[];
   /** Finding → task, when the record registers findings in per-task sections. */
   findingTasks?: Record<EntityId, EntityId>;
@@ -652,8 +701,11 @@ export type Entity =
  *   prerequisite's first (an item may land in several versions);
  * - `adr` runs from the ADR that states the relation (label = AdrRelationType) to its target;
  * - `delivers` ADR → criterion, `concludes` ADR → owner decision, `basis` ADR → record/proposal.
- * Edges are deduplicated on (from, to, kind, label for `adr`, aggregate); edges whose endpoints
- * are not entities (archived namespaces such as system/M17/T03) are dropped by the join.
+ * Edges are deduplicated on (from, to, kind, label for `adr`, aggregate, targetScope), so a target-scope
+ * version summary never merges with a task-level one; edges whose endpoints are not entities
+ * (archived namespaces such as system/M17/T03) are dropped by the join. `concludes` edges follow
+ * Adr.concludes (structured only from front matter or a `### 已决定` row; how each was read in
+ * Adr.concludesLinks).
  *
  * `structured` is true when read from a table cell, a dependency column, front
  * matter or git, or from a clause written in a fixed grammar (the 配对与外部前提 cell; a 完成判据
@@ -771,7 +823,8 @@ export interface Core {
   diagnostics: Diagnostic[];
 }
 
-/** data/backlinks.json: entity → documents/entities mentioning it (with line numbers). */
+/** data/backlinks.json: entity → documents/entities mentioning it (with line numbers). Scope items,
+ *  which have no id in prose, are mentioned by their 「名称」 (not on their own row). */
 export interface Backlinks {
   [target: EntityId]: { from: EntityId; line?: number }[];
 }

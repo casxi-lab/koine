@@ -290,6 +290,42 @@ describe.skipIf(!available)('the joined bundle at casxi-build f0b5f3e', () => {
 
   it('ADR-0036 has no in-page anchor as a basis document (data-adrs-records-12)', () => {
     expect(get<Adr>('ADR-0036').basisDocs ?? []).not.toContain('docs/decisions/');
+    // adrs.ts no longer produces one, so the join's guard has nothing to drop.
+    expect(get<Adr>('ADR-0036').basisDocs).toEqual([]);
+    expect(out.core.diagnostics.filter(d => d.code === 'join-adr-basis-anchor')).toEqual([]);
+  });
+
+  it('owner decisions and ADRs list the same pairs, each with its evidence (data-adrs-records-10, data-registers-1)', () => {
+    const ods = out.core.entities.filter((e): e is OwnerDecision => e.kind === 'owner-decision');
+    const adrs = out.core.entities.filter((e): e is Adr => e.kind === 'adr' && 'concludes' in e);
+    const pairs = (xs: string[]) => xs.sort();
+    expect(pairs(ods.flatMap(o => (o.decidedBy ?? []).filter(id => id.startsWith('ADR-')).map(id => `${id}→${o.id}`))))
+      .toEqual(pairs(adrs.flatMap(a => a.concludes.map(od => `${a.id}→${od}`))));
+    const link = (od: string, id: string) => get<OwnerDecision>(od).decidedByLinks?.find(l => l.id === id);
+    // The status page pairs them (分别) and the F01 decision record says "OD-K12 已由 ADR-0020 作出结论";
+    // ADR-0020 and ADR-0021 do not name the OD themselves. ADR-0022 does ("对 OD-K14 … 作出结论").
+    expect(link('OD-K12', 'ADR-0020')).toEqual({ id: 'ADR-0020', via: ['register', 'record'], confidence: 'high' });
+    expect(link('OD-K13', 'ADR-0021')).toEqual({ id: 'ADR-0021', via: ['register', 'record'], confidence: 'high' });
+    expect(link('OD-K14', 'ADR-0022')).toMatchObject({ via: expect.arrayContaining(['adr-text', 'register', 'record', 'adr-mentions']), confidence: 'high' });
+    expect(['OD-K12', 'OD-K13', 'OD-K14'].map(id => get<OwnerDecision>(id).decidedBy!.filter(x => x.startsWith('ADR-')))).toEqual([['ADR-0020'], ['ADR-0021'], ['ADR-0022']]);
+    // ADR-0024 决策 14 and ADR-0030's 状态 conclude them in their own text.
+    expect(get<Adr>('ADR-0024').concludesLinks!.map(l => [l.od, l.via.includes('adr-text'), l.confidence])).toEqual([
+      ['OD-K06', true, 'high'], ['OD-K09', true, 'high'], ['OD-K10', true, 'high'],
+    ]);
+    expect(get<Adr>('ADR-0030').concludes).toEqual(['OD-U01', 'OD-U02', 'OD-U04', 'OD-U05']);
+    expect(link('OD-U02', 'ADR-0030')!.via).toEqual(['register', 'adr-mentions']);
+    for (const o of ods) expect((o.decidedByLinks ?? []).map(l => l.id)).toEqual(o.decidedBy ?? []);
+  });
+
+  it('kosmo keeps the state progress/README.md gives as readmeState (data-registers-11)', () => {
+    expect(get<Entity & { state: string; readmeState?: string }>('kosmo')).toMatchObject({ state: 'active', readmeState: 'planned' });
+    expect(get<Entity & { readmeState?: string }>('krepi').readmeState).toBeUndefined();
+  });
+
+  it('scope items are mentioned by their 「名称」', () => {
+    const from = (id: string) => (out.backlinks[id] ?? []).map(b => b.from);
+    expect(from('scope:kyto:HIL 的 CM5 板型')).toEqual(expect.arrayContaining(['ADR-0036', 'ADR-0039', 'plans/kyto.md']));
+    expect((out.backlinks['scope:kyto:HIL 的 CM5 板型'] ?? []).some(b => b.from === get<Entity>('scope:kyto:HIL 的 CM5 板型').src?.path && b.line === get<Entity>('scope:kyto:HIL 的 CM5 板型').src?.line)).toBe(false);
   });
 
   it('search.json stays within its budget', () => {

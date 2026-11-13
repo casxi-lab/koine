@@ -217,7 +217,11 @@ export function expandNumberList(s: string): string[] {
   return [...new Set(out)];
 }
 
-/** Resolve a link URL found in a decision file to a casxi-build path (and anchor). */
+/**
+ * Resolve a link URL found in a decision file to a casxi-build path (and anchor). `from` is the
+ * file (an in-page "#anchor" link then resolves to it) or its directory (default; an in-page link
+ * then names no path and resolves to undefined, never to the directory).
+ */
 export function resolveAdrLink(url: string, from = DECISIONS_DIR): { path: string; anchor?: string } | undefined {
   if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//')) return undefined;
   const hash = url.indexOf('#');
@@ -226,6 +230,7 @@ export function resolveAdrLink(url: string, from = DECISIONS_DIR): { path: strin
   if (anchor) {
     try { anchor = decodeURIComponent(anchor); } catch { /* keep as written */ }
   }
+  if (file === '' && from.endsWith('/')) return undefined;
   const base = from.endsWith('/') ? from : posix.dirname(from) + '/';
   let path: string;
   try {
@@ -257,7 +262,16 @@ function cap(text: string): { text: string; truncated: boolean } {
 // ---------------------------------------------------------------------------------------------
 // 日期 and 状态
 
-const DATE_RE = /^(\d{4}-\d{2}-\d{2})(?:（America\/Los_Angeles）)?(?:；负责人的决定(?:与 krepi 的会签都)?作于(?:(同日)|\s*(\d{4}-\d{2}-\d{2})(?:\s*至\s*(\d{4}-)?(\d{2}-\d{2}))?))?。?$/;
+// The head: the ADR's day, optionally the time zone.
+const DATE_HEAD = /^(\d{4}-\d{2}-\d{2})(?:（America\/Los_Angeles）)?/;
+// When a decision clause says it happened: 同日 (the date stated last), a day, or a day range whose
+// end may leave out the year ("2026-11-05 至 11-06").
+const WHEN = String.raw`(?:(同日)|\s*(\d{4}-\d{2}-\d{2})(?:\s*至\s*(\d{4}-)?(\d{2}-\d{2}))?)`;
+// "负责人的决定作于 …", "负责人的要求与决定作于 …" (ADR-0042), "负责人的决定与 krepi 的会签都作于 …" (ADR-0038).
+const DECIDED_CLAUSE = new RegExp(String.raw`^负责人的(?:要求与)?决定(?:与 krepi 的会签都)?作于${WHEN}$`);
+// A further group of answers and its day: "起草前另问的五题、…待负责人定的四项同日回答",
+// "krepi、kosmo 第二轮评审中交负责人的六项 2026-11-12 回答" (ADR-0041).
+const ANSWERED_CLAUSE = new RegExp(String.raw`^[^\d，；。]*?\S${WHEN}\s*(?:回答|作答)$`);
 
 export interface AdrDate {
   day?: Day;
@@ -266,22 +280,50 @@ export interface AdrDate {
   exact: boolean;
 }
 
-/** Parse a 日期 value (survey §1 "Date grammar"). */
+/**
+ * Parse a 日期 value (survey §1 "Date grammar", extended):
+ *
+ *   DAY[（America/Los_Angeles）][；DECIDED[（，|；）ANSWERED]*][。]
+ *   DECIDED  = 负责人的[要求与]决定[与 krepi 的会签都]作于 WHEN
+ *   ANSWERED = <who or what, no digits> WHEN 回答
+ *   WHEN     = 同日 | YYYY-MM-DD [至 [YYYY-]MM-DD]
+ *
+ * 同日 is the day stated last (the ADR's day in DECIDED). `decidedDays` spans every day the
+ * clauses name. Anything else is drift (`exact` false, day = the first date written), and so is a
+ * decision day after the ADR's day or a range that ends before it starts.
+ */
 export function parseAdrDate(value: string): AdrDate {
-  const v = plainText(value).trim();
-  const m = DATE_RE.exec(v);
-  if (m) {
-    const day = m[1];
-    if (m[2]) return { day, decidedDays: { from: day, to: day }, exact: true };
-    if (m[3]) {
-      const from = m[3];
-      const to = m[5] ? `${m[4] ? m[4].slice(0, 4) : from.slice(0, 4)}-${m[5]}` : from;
-      return { day, decidedDays: { from, to }, exact: true };
+  const v = plainText(value).trim().replace(/。$/, '');
+  const head = DATE_HEAD.exec(v);
+  const drift = (): AdrDate => {
+    const any = /\d{4}-\d{2}-\d{2}/.exec(v);
+    return any ? { day: any[0], exact: false } : { exact: false };
+  };
+  if (!head) return drift();
+  const day = head[1];
+  const rest = v.slice(head[0].length);
+  if (rest === '') return { day, exact: true };
+  if (!rest.startsWith('；')) return drift();
+  const parts = rest.slice(1).split(/[，；]/);
+  const days: Day[] = [];
+  let last = day;
+  for (let i = 0; i < parts.length; i++) {
+    const m = (i === 0 ? DECIDED_CLAUSE : ANSWERED_CLAUSE).exec(parts[i].trim());
+    if (!m) return drift();
+    if (m[1]) {
+      days.push(last);
+      continue;
     }
-    return { day, exact: true };
+    const from = m[2];
+    const to = m[4] ? `${m[3] ? m[3].slice(0, 4) : from.slice(0, 4)}-${m[4]}` : from;
+    if (to < from) return drift();
+    days.push(from, to);
+    last = to;
   }
-  const any = /\d{4}-\d{2}-\d{2}/.exec(v);
-  return any ? { day: any[0], exact: false } : { exact: false };
+  const sorted = [...days].sort();
+  const decidedDays = { from: sorted[0], to: sorted.at(-1)! };
+  if (decidedDays.to > day) return { day, decidedDays, exact: false };
+  return { day, decidedDays, exact: true };
 }
 
 const STATUS_HEADS: [RegExp, Adr['status']][] = [
@@ -822,7 +864,20 @@ export function parseDelivers(raw: string): EntityId[] {
 
 const OD_RE = /OD-[A-Z]?\d{2}(?![0-9A-Za-z_])/g;
 
-/** Owner decisions concluded in a piece of prose: 对 … 作出结论, 结案 OD-…, OD-… 由本 ADR 结案/作出结论. */
+// A verdict that follows the owner decisions it concludes: "OD-U03 由本 ADR 结案", "OD-K03 由此结案",
+// "OD-K06、OD-K09、OD-K10 按决策 14 结案", "OD-K10 随冻结结案", "…一次结案", "OD-K06 结案：…",
+// "OD-U01、OD-U04、OD-U05 由决定 5 回答" (ADR-0030). Not "…结案前/后/时", not "已结案" (an earlier
+// ADR's), and not after 待/等/未/须 ("待 OD-K05 结案").
+const NUMS = String.raw`\d+(?:\s*[、–]\s*\d+)*`;
+const TRAILING_VERDICT = new RegExp(
+  String.raw`(?:由本 ADR|由此|按决[策定]\s*${NUMS}|随[^\s、，；。：]{1,6}?|一次)?\s*(?:结案|作出结论)(?!前|之前|后|以后|时)` +
+  String.raw`|由(?:本 ADR|决[策定]\s*${NUMS})\s*(?:回答|作答)`, 'g');
+const NOT_YET = /(?:待|等|等到|直到|未|尚未|须|需|在)\s*$/;
+
+/**
+ * Owner decisions concluded in a piece of prose: 对 … 作出结论, 结案 OD-…, and ODs followed by a
+ * verdict (TRAILING_VERDICT). IDs in quotes are not read; parentheticals are read on their own.
+ */
 export function parseConcludes(raw: string): string[] {
   const out: string[] = [];
   const visit = (text: string) => {
@@ -846,7 +901,7 @@ export function parseConcludes(raw: string): string[] {
           at = o.end;
         }
       }
-      for (const m of s.matchAll(/由本 ADR\s*(?:结案|作出结论)/g)) {
+      for (const m of s.matchAll(TRAILING_VERDICT)) {
         let at = cl.start + m.index!;
         const chain: string[] = [];
         for (const o of [...inCl].reverse().filter(x => x.end <= at)) {
@@ -854,7 +909,7 @@ export function parseConcludes(raw: string): string[] {
           chain.unshift(o.id);
           at = o.start;
         }
-        out.push(...chain);
+        if (chain.length > 0 && !NOT_YET.test(mask.slice(cl.start, at))) out.push(...chain);
       }
     }
     for (const p of parens) visit(text.slice(p.start + 1, p.end - 1));
@@ -1274,23 +1329,26 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx): 
   raws.push(...dec.relations);
   const prose = mergeRelations(id, raws, false);
 
-  // Delivers, concludes (关系, 状态, title, decision titles), basis (依据).
+  // Delivers, concludes (关系, 状态, title, decision titles and texts), basis (依据).
   const relB = byLabel('关系');
   const relText = relB.map(b => b.value).join('\n');
   const deliversProse = parseDelivers(relText);
   const concludesProse = [...new Set([
     ...parseConcludes(relText), ...(statusB ? parseConcludes(statusB.value) : []), ...parseConcludes(title), ...dec.concludes,
-  ])];
+    ...dec.decisions.flatMap(d => parseConcludes(d.text)),
+  ])].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   const basisB = one('依据');
   const basisLinks = basisB ? md.links({ line: basisB.line, endLine: basisB.endLine }) : [];
   const basis: EntityId[] = [], basisDocs: string[] = [], basisAdrs: EntityId[] = [];
   for (const l of basisLinks) {
-    const t = resolveAdrLink(l.url);
-    if (!t) continue;
+    // Resolved against the file: an in-page link ("[不采纳的方案](#不采纳的方案)", ADR-0036) is the
+    // ADR itself, not another document.
+    const t = resolveAdrLink(l.url, path);
+    if (!t || t.path === path) continue;
     const a = adrOfPath(t.path);
     if (a) { if (a !== id && !basisAdrs.includes(a)) basisAdrs.push(a); continue; }
     if (t.path.startsWith('progress/history/') || t.path.startsWith('docs/proposals/')) { if (!basis.includes(t.path)) basis.push(t.path); }
-    else if (t.path !== path && !basisDocs.includes(t.path)) basisDocs.push(t.path);
+    else if (!basisDocs.includes(t.path)) basisDocs.push(t.path);
   }
   const ownerDecisions: OwnerDecisionItem[] = basisB
     ? md.listItems(undefined, { nested: true })

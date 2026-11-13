@@ -21,16 +21,17 @@ export interface AtlasLike {
 // The parts of the site modules' types the tests use.
 export interface RoadEdgeLike {
   id: string; group: string; from: string; to: string; fromCard: string; toCard: string; items: Edge[];
-  constrains: boolean; prose?: boolean; timing?: string; label: string;
+  constrains: boolean; prose?: boolean; timing?: string; label: string; scope?: boolean; supplies?: boolean;
+  against?: boolean; dropped?: string; cross: boolean; number?: number;
 }
 export interface RoadmapModelLike {
-  units: Map<string, { rank: number; card: string }>;
-  cardById: Map<string, { units: string[] }>;
+  units: Map<string, { rank: number; card: string; heldBy?: RoadEdgeLike[]; milestones?: string[] }>;
+  cardById: Map<string, { units: string[]; twoWay?: string[]; firstRank: number; lastRank: number }>;
   edges: RoadEdgeLike[];
-  dropped: unknown[];
+  dropped: { key: string }[];
   unitOfEntity: Map<string, string>;
 }
-export interface RoadmapOptionsLike { future: boolean; frozen: boolean; repos: boolean; segments: boolean }
+export interface RoadmapOptionsLike { future: boolean; frozen: boolean; repos: boolean; segments: boolean; scopeRank?: boolean }
 export interface CardChangeLike {
   count: number; byKind: Record<string, number>; units: Map<string, number>; isNew: boolean; events: { e: { day: string } }[];
 }
@@ -46,6 +47,8 @@ export const modelModule = () =>
     buildRoadmap(atlas: AtlasLike, options: RoadmapOptionsLike): RoadmapModelLike;
     unitName(model: RoadmapModelLike, unit: string, atlas: AtlasLike): string;
     unitEntity(model: RoadmapModelLike, unit: string): string;
+    prerequisiteEnds(atlas: AtlasLike, e: RoadEdgeLike): string[];
+    waitText(model: RoadmapModelLike, atlas: AtlasLike, e: RoadEdgeLike): string;
   }>;
 export const changesModule = () =>
   import(/* @vite-ignore */ site('views/roadmap/changes.ts')) as Promise<{
@@ -85,6 +88,7 @@ export interface FixtureOptions {
   /** The krepi dev.1 → kyto H00 prerequisite: from a table / labelled clause (true) or prose (false); absent when undefined. */
   h00?: boolean;
   extraEdges?: Edge[];
+  extraEntities?: Entity[];
 }
 
 export function fixtureCore(o: FixtureOptions = {}): Core {
@@ -132,6 +136,7 @@ export function fixtureCore(o: FixtureOptions = {}): Core {
     e({ id: 'KD-1', kind: 'finding', project: 'krepi', title: 'KD-1', version: 'krepi@0.1', sourceTask: 'krepi/0.1/F01/T04' }),
     e({ id: 'KD-2', kind: 'finding', project: 'krepi', title: 'KD-2', version: 'krepi@0.1' }),
     e({ id: 'ADR-0040', kind: 'adr', project: 'kyto', title: 'ADR-0040', projects: ['kyto'], delivers: [] }),
+    ...(o.extraEntities ?? []),
   ];
   const edges: Edge[] = [
     { from: 'kyto@0.1', to: 'kyto@0.2', kind: 'sequence', structured: true },

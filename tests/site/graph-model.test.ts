@@ -68,9 +68,14 @@ describe.skipIf(!hasBundle)('graph model on the bundle', async () => {
         }
       }
     }
-    // The bundle has relations into the archived kyma plan (plans/archive/kyma-0.1.md).
+    // Relations into the archived kyma plan (plans/archive/kyma-0.1.md) are counted when the bundle
+    // has them; since data-plans-6 the extractor leaves them out (the archived ids are void), so a
+    // current bundle may have none and nothing is drawn or counted.
+    const kyma = (id: string) => id === 'kyma' || id.startsWith('kyma/') || id.startsWith('kyma@');
+    const archivedRelations = core.edges.filter(e => e.kind !== 'sequence' && kyma(e.from) !== kyma(e.to)).length;
     if (byId.has('kyma@0.1')) {
-      expect(counted).toBeGreaterThan(0);
+      if (archivedRelations > 0) expect(counted).toBeGreaterThan(0);
+      else expect(counted).toBe(0);
       const krepi = graph({ versions: ['krepi@0.1'] }).stats.archived;
       if (krepi.count) expect(krepi.versions).toContain('kyma@0.1');
       // In its own scope the archived plan is drawn as it is.

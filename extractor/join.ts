@@ -12,10 +12,13 @@
 //   PRs per batch, ADRs with how each is the task's, findings, artifacts, budget use) and onto PRs
 //   (component PRs get their tasks from records);
 // - findings and owner decisions: register times, rows that exist only in git history, sources;
-//   decided owner decisions filled from their last open row, decided only by what names them
-//   (the status page's pairing, an ADR's 结案 or text), and the inverse onto ADR.concludes;
+//   decided owner decisions filled from their last open row, decided only by what names the pair
+//   (the ADR's text, the status page, a record of the removing PR), with the evidence and a
+//   confidence on both sides (OwnerDecision.decidedByLinks, Adr.concludesLinks; decidedBy and
+//   concludes are each other's inverse);
 // - version phases and counts (cancelled tasks apart), the phase history of frozen versions,
-//   project state from the versions, checkpoint and milestone counts, version tags from component tags;
+//   project state from the versions (README's state kept as readmeState when it differs),
+//   checkpoint and milestone counts, version tags from component tags;
 // - start and close marks on task events (ChangeEvent.marks, the 开工 / 关闭 counts);
 // - edges deduplicated, edges to undefined entities dropped (counted per kind), ADR edges for
 //   delivers / concludes / basis; diagnostics merged and deduplicated;
@@ -25,9 +28,9 @@
 //   backlinks (`checkReferences`).
 
 import type {
-  Adr, Artifact, Backlinks, Batch, ChangeEvent, Checkpoint, Commit, Core, Criterion, Day, Diagnostic, Doc,
-  DocFields, DocShard, Edge, Entity, EntityId, Finding, FindingState, HistoryRecord, Milestone, OwnerDecision,
-  Phase, Project, PullRequest, RepoInfo, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
+  Adr, Artifact, Backlinks, Batch, ChangeEvent, Checkpoint, Commit, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
+  Doc, DocFields, DocShard, Edge, Entity, EntityId, Finding, FindingState, HistoryRecord, Milestone, OwnerDecision,
+  Phase, Project, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
   Version, Work,
 } from '../shared/model.ts';
 import { parseWorkId, scanRefs } from '../shared/ids.ts';
@@ -35,7 +38,7 @@ import { diag } from './lib/context.ts';
 import type { AdrsPart } from './sources/adrs.ts';
 import type { ComponentsResult } from './sources/components.ts';
 import type { DocsExtract } from './sources/docs.ts';
-import type { Confidence, ParsedRecord, RecordExtra, StatedTick } from './sources/records.ts';
+import type { ParsedRecord, RecordExtra, StatedTick } from './sources/records.ts';
 import { workIds, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
@@ -87,18 +90,13 @@ type RecordX = HistoryRecord & Pick<RecordExtra, 'ticks' | 'findingTasks'>;
  * How a criterion tick was read when it is not a numbered batch's criteria line: 'record-line'
  * (the criteria line of another record of the task) or a StatedTick kind (records.ts).
  */
-export type TickVia = 'record-line' | StatedTick['from'];
+export type TickVia = NonNullable<NonNullable<Criterion['checked']>['via']>;
 
-/** Criterion.checked plus how it was read (not in shared/model.ts yet; see the report). */
-export type CriterionCheck = NonNullable<Criterion['checked']> & {
-  via?: TickVia;
-  confidence?: Confidence;
-  /** The record whose text states the tick, when it is not `record` ("D2–D5 已在开工记录中取得"). */
-  statedIn?: EntityId;
-};
+/** Criterion.checked (shared/model.ts: via, confidence, statedIn). */
+export type CriterionCheck = NonNullable<Criterion['checked']>;
 
-/** Change event plus the id it is about when that id is not an entity (not in shared/model.ts yet). */
-export type ChangeEventX = ChangeEvent & { subject?: EntityId };
+/** A change event; `subject` (shared/model.ts) keeps the id when `entity` is a stand-in. */
+export type ChangeEventX = ChangeEvent;
 
 const TICK_RANK: Record<StatedTick['from'], number> = { 'section-line': 0, 'start-results': 1, 'line-note': 2, 'close-summary': 3 };
 /** Order of batches with the same number: a stop or decision, then the batch, the close last. */
@@ -248,6 +246,80 @@ export function projectStateOf(state: Project['state'], versions: readonly Pick<
 }
 
 /**
+ * Mentions of target-scope items by name: every 「名称」 in a document whose text is exactly an item's
+ * name (names are unique across projects), as backlinks; the item's own row is not a mention of it.
+ */
+export function scopeNameMentions(
+  shards: Readonly<Record<string, DocShard>>, items: readonly Pick<ScopeItem, 'id' | 'name' | 'src'>[],
+): Backlinks {
+  const byName = new Map<string, Pick<ScopeItem, 'id' | 'name' | 'src'>>();
+  for (const it of items) if (!byName.has(it.name)) byName.set(it.name, it);
+  const out: Backlinks = {};
+  if (byName.size === 0) return out;
+  for (const shard of Object.values(shards)) {
+    for (const [doc, text] of Object.entries(shard)) {
+      if (!text.includes('「')) continue;
+      text.split('\n').forEach((line, i) => {
+        for (const m of line.matchAll(/「([^「」\n]{1,80})」/g)) {
+          const it = byName.get(m[1].trim());
+          if (!it || (it.src?.path === doc && it.src.line === i + 1)) continue;
+          const list = out[it.id] ?? (out[it.id] = []);
+          if (!list.some(b => b.from === doc && b.line === i + 1)) list.push({ from: doc, line: i + 1 });
+        }
+      });
+    }
+  }
+  for (const list of Object.values(out)) list.sort((x, y) => (x.from < y.from ? -1 : x.from > y.from ? 1 : (x.line ?? 0) - (y.line ?? 0)));
+  return out;
+}
+
+/**
+ * ADRs a record's text says decided `od`: a clause (split at ；。, parentheticals left out) that
+ * names the OD and an ADR (as `ADR-NNNN` or a link to its file) with 作出结论 / 结案 / 决定 / 回答
+ * ("OD-K12 已由 [ADR-0020](…) 作出结论，从状态页删去"). "待负责人决定", "未决定" and "决定前" do not count.
+ */
+export function recordStatesDecider(text: string, od: EntityId): EntityId[] {
+  const out: EntityId[] = [];
+  const odRe = new RegExp(`${od}(?![0-9A-Za-z])`);
+  for (const line of text.split('\n')) {
+    if (!line.includes(od)) continue;
+    for (const raw of line.split(/[；。]/)) {
+      const cl = raw.replace(/（[^（）]*）/g, '').replace(/待(?:负责人)?决定|未(?:作出)?决定|决定(?:之)?前/g, '');
+      if (!odRe.test(cl) || !/作出结论|结案|决定|回答/.test(cl)) continue;
+      for (const m of cl.matchAll(/ADR-(\d{4})(?!\d)|decisions\/(\d{4})-[^)\s]*\.md/g)) out.push(`ADR-${m[1] ?? m[2]}`);
+    }
+  }
+  return uniq(out);
+}
+
+const DECIDER_VIA_ORDER: readonly DeciderVia[] = ['front-matter', 'adr-text', 'register', 'record', 'adr-mentions', 'same-pr'];
+
+/** The evidence for one (owner decision, decider) pair. `listed`: the page names the ADR only in an
+ *  unpaired list of several ADRs for several ODs; `table`: a `### 已决定` row names it. */
+export interface DeciderEvidence { via: Set<DeciderVia>; listed?: boolean; table?: boolean }
+
+/**
+ * Whether an evidence set makes `id` a decider, and how sure (shared/model.ts DeciderVia). An ADR
+ * needs front matter, its own text, an unlisted page clause, a record of the removing PR, or a
+ * listed page clause with its own mention; `fallback` (no other ADR decides the OD) also admits an
+ * ADR the removing PR added that names the OD. A record or document needs any evidence.
+ */
+export function judgeDecider(id: EntityId, ev: DeciderEvidence, fallback = false): Confidence | undefined {
+  const v = ev.via;
+  const register = v.has('register') && !ev.listed;
+  if (!/^ADR-\d{4}$/.test(id)) {
+    if (register && v.has('record')) return 'high';
+    if (register || v.has('record')) return 'medium';
+    return v.size > 0 ? 'low' : undefined;
+  }
+  const strong = Number(register) + Number(v.has('record'));
+  if (v.has('front-matter') || v.has('adr-text') || (register && ev.table) || strong >= 2 || (strong === 1 && v.has('adr-mentions'))) return 'high';
+  if (strong === 1 || (v.has('register') && v.has('adr-mentions'))) return 'medium';
+  if (fallback && v.has('adr-mentions') && v.has('same-pr')) return 'low';
+  return undefined;
+}
+
+/**
  * Phase history of a frozen version (Version.phaseHistory): the phase of each day of its burn-up
  * series before the project's freeze day, by the rule of versionPhase for an instantiated version,
  * then 'frozen' from the freeze day; one entry per change. Empty without a series.
@@ -320,9 +392,13 @@ function blockedOnlyBySlot(note: string | undefined): boolean {
   return /TS-18/.test(note) && !/(负责人暂停|TS-07|TS-11|停止条件)/.test(note);
 }
 
-/** Dedupe key of an edge: ADR edges keep one per relation type, aggregates apart from direct edges. */
+/**
+ * Dedupe key of an edge: ADR edges keep one per relation type, aggregates apart from direct edges,
+ * and target-scope edges (planned intent) apart from task-level ones, so a target-scope version
+ * summary never merges with a task-level summary of the same kind between the same versions.
+ */
 export function edgeKey(e: Edge): string {
-  return [e.from, e.to, e.kind, e.kind === 'adr' ? e.label ?? '' : '', e.aggregate ? 'agg' : ''].join('\u0000');
+  return [e.from, e.to, e.kind, e.kind === 'adr' ? e.label ?? '' : '', e.aggregate ? 'agg' : '', e.targetScope ? 'scope' : ''].join('\u0000');
 }
 
 /** Deduplicate (a structured edge wins over a prose one) and drop edges whose endpoints are unknown. */
@@ -477,8 +553,8 @@ export function join(input: JoinInput): JoinOutput {
       if (p?.proposal) p.proposal.decidedBy = uniq([...(p.proposal.decidedBy ?? []), a.id]);
     }
   }
-  // An in-page link of the 依据 ("[不采纳的方案](#不采纳的方案)") is no other document; adrs.ts
-  // resolves it to the ADR's own directory.
+  // A 依据 link into the ADR itself is no other document. adrs.ts skips in-page links
+  // ("[不采纳的方案](#不采纳的方案)", ADR-0036); this guards against any other path back to the file.
   for (const a of adrs) {
     if (!a.basisDocs || !a.path) continue;
     const dir = `${a.path.slice(0, a.path.lastIndexOf('/') + 1)}`;
@@ -833,37 +909,84 @@ export function join(input: JoinInput): JoinOutput {
     const row = reg[od.id]?.lastRow;
     if (row) fillFromRow(od, row, input.repos.find(r => r.key === 'casxi-build')?.key ?? 'casxi-build');
   }
-  // Decided by: what the status page says decided it (sources/status.ts: the 分别 pairing, the
-  // 记入 column), the ADRs whose 结案 names it, the records the removing PR added that resolve or
-  // name it, and an ADR the removing PR added only when the ADR names the OD and the page names
-  // no ADR (casxi-build#179 added ADR-0020/21/22 and removed OD-K12/13/14, one ADR each).
-  const concludedBy = new Map<EntityId, EntityId[]>();
-  for (const a of adrs) for (const od of a.concludes) (concludedBy.get(od) ?? concludedBy.set(od, []).get(od)!).push(a.id);
+  // Decided by, and the inverse Adr.concludes, from the evidence for each (OD, decider) pair
+  // (shared/model.ts DeciderVia): the ADR's own concludes (front matter or text), the status page
+  // (sources/status.ts: the clause's one ADR, the 分别 pairing, the 已决定 row, the record linked as
+  // where the deletion is noted), the records the removing PR added (resolving the OD, or a clause
+  // "OD-K12 已由 ADR-0020 作出结论"), the ADR naming the OD, and the ADR or record coming with the
+  // removing PR (casxi-build#179 added ADR-0020/21/22 and removed OD-K12/13/14). judgeDecider keeps
+  // a decider and gives its confidence; both sides then list the same pairs.
   const backlinks = input.docs.backlinks;
-  const mentions = (target: EntityId, from: EntityId) => (backlinks[target] ?? []).some(b => b.from === from);
+  // Backlinks come keyed by document id (an ADR's file path); compare by entity id.
+  const mentions = (target: EntityId, from: EntityId) => (backlinks[target] ?? []).some(b => (rekey.get(b.from) ?? b.from) === from);
+  const textOf = (id: EntityId): string | undefined => {
+    const shard = (byId.get(id) as Partial<DocFields> | undefined)?.contentShard;
+    return shard ? input.docs.shards[shard]?.[id] : undefined;
+  };
   const isAdrId = (id: EntityId) => /^ADR-\d{4}$/.test(id);
+  const evidence = new Map<EntityId, Map<EntityId, DeciderEvidence>>();
+  const evOf = (od: EntityId, id: EntityId): DeciderEvidence => {
+    const m = evidence.get(od) ?? evidence.set(od, new Map()).get(od)!;
+    return m.get(id) ?? m.set(id, { via: new Set() }).get(id)!;
+  };
+  for (const a of adrs) for (const od of a.concludes) evOf(od, a.id).via.add(a.fromFrontMatter ? 'front-matter' : 'adr-text');
   for (const od of ods) {
-    const extra: EntityId[] = [...(concludedBy.get(od.id) ?? [])];
+    const listed = new Set(od.listedAdrs ?? []);
+    for (const id of od.decidedBy ?? []) {
+      const ev = evOf(od.id, id);
+      ev.via.add('register');
+      if (listed.has(id)) ev.listed = true;
+      if (od.stateSource === 'decided-table') ev.table = true;
+    }
     const pr = od.removedIn?.pr;
     if (pr) {
-      if (!(od.decidedBy ?? []).some(isAdrId) && extra.length === 0) extra.push(...adrs.filter(a => a.pr === pr && mentions(od.id, a.id)).map(a => a.id));
-      extra.push(...records.filter(r => r.addedBy === pr && (r.resolves.includes(od.id) || mentions(od.id, r.id))).map(r => r.id));
+      for (const r of records) {
+        if (r.addedBy !== pr) continue;
+        if (r.resolves.includes(od.id)) evOf(od.id, r.id).via.add('record');
+        else if (mentions(od.id, r.id)) evOf(od.id, r.id).via.add('same-pr');
+        const text = textOf(r.id);
+        for (const a of text ? recordStatesDecider(text, od.id) : []) if (adrById.has(a)) evOf(od.id, a).via.add('record');
+      }
+      for (const a of adrs) if (a.pr === pr && mentions(od.id, a.id)) evOf(od.id, a.id).via.add('same-pr');
     }
-    if (extra.length > 0 || od.decidedBy) {
-      od.decidedBy = uniq([...(od.decidedBy ?? []), ...extra]);
-      if (od.decidedBy.length > 0 && od.state === 'open' && !od.present) od.state = 'decided';
-    }
+    for (const [id, ev] of evidence.get(od.id) ?? []) if (isAdrId(id) && mentions(od.id, id)) ev.via.add('adr-mentions');
   }
-  // The inverse onto the ADRs: an ADR concludes the ODs the status page says it decided (OD-K12 →
-  // ADR-0020); these `concludes` edges are prose (not structured).
-  const proseConcludes = new Set<string>();
-  for (const od of ods) {
-    for (const id of od.decidedBy ?? []) {
-      const a = adrById.get(id);
-      if (!a || a.concludes.includes(od.id)) continue;
-      a.concludes = [...a.concludes, od.id].sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
-      proseConcludes.add(`${a.id}\u0000${od.id}`);
+  const kept = new Map<EntityId, Map<EntityId, Confidence>>();
+  const unconfirmed: string[] = [];
+  for (const [odId, m] of evidence) {
+    const k = new Map<EntityId, Confidence>();
+    for (const [id, ev] of m) { const c = judgeDecider(id, ev); if (c) k.set(id, c); }
+    if (![...k.keys()].some(isAdrId)) {
+      for (const [id, ev] of m) { const c = isAdrId(id) ? judgeDecider(id, ev, true) : undefined; if (c) k.set(id, c); }
     }
+    for (const [id, ev] of m) if (isAdrId(id) && !k.has(id) && (ev.via.has('register') || ev.via.has('same-pr'))) unconfirmed.push(`${odId}←${id}`);
+    kept.set(odId, k);
+  }
+  const linkOf = (od: EntityId, id: EntityId) => ({
+    via: DECIDER_VIA_ORDER.filter(v => evidence.get(od)!.get(id)!.via.has(v)), confidence: kept.get(od)!.get(id)!,
+  });
+  const recOrder = new Map(records.map((r, i) => [r.id, i]));
+  for (const od of ods) {
+    const k = kept.get(od.id) ?? new Map<EntityId, Confidence>();
+    // The page's order first, then the other ADRs, then records (chronological) and documents.
+    const ids = uniq([
+      ...(od.decidedBy ?? []).filter(id => k.has(id)),
+      ...[...k.keys()].filter(isAdrId).sort((x, y) => x.localeCompare(y, 'en', { numeric: true })),
+      ...[...k.keys()].filter(id => !isAdrId(id)).sort((x, y) => (recOrder.get(x) ?? Infinity) - (recOrder.get(y) ?? Infinity) || x.localeCompare(y)),
+    ]);
+    if (ids.length > 0 || od.decidedBy) od.decidedBy = ids;
+    if (ids.length > 0) od.decidedByLinks = ids.map(id => ({ id, ...linkOf(od.id, id) }));
+    if (ids.length > 0 && od.state === 'open' && !od.present) od.state = 'decided';
+    delete od.listedAdrs;
+  }
+  // The inverse: an ADR concludes exactly the ODs it decides (OD-K12 → ADR-0020).
+  for (const a of adrs) {
+    const concludes = [...kept].filter(([, k]) => k.has(a.id)).map(([od]) => od).sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
+    a.concludes = concludes;
+    if (concludes.length > 0) a.concludesLinks = concludes.map(od => ({ od, ...linkOf(od, a.id) }));
+  }
+  if (unconfirmed.length > 0) {
+    note('info', 'join-od-decider-unconfirmed', `${unconfirmed.length} ADR(s) not counted as deciding an owner decision: the status page names them only among several ADRs for several ODs (no 分别), or they only came with the PR that removed the row, and nothing else names the pair: ${unconfirmed.join(', ')}`);
   }
 
   // ---- 6. checkpoints, milestones, versions, projects ---------------------------------------
@@ -951,6 +1074,7 @@ export function join(input: JoinInput): JoinOutput {
     const derived = projectStateOf(p.state, own);
     if (derived !== p.state) {
       note('info', 'join-project-state-derived', `${p.id}: progress/README.md gives ${p.state}, its versions give ${derived} (${own.filter(v => v.phase === 'active' || v.phase === 'done').map(v => `${v.id} ${v.phase}`).join(', ') || 'none started'}); the versions win`, p.src);
+      p.readmeState = p.state;
       p.state = derived;
     }
     if (!p.currentVersion) {
@@ -992,10 +1116,14 @@ export function join(input: JoinInput): JoinOutput {
   for (const a of adrs) {
     const structured = a.fromFrontMatter;
     for (const c of a.delivers) extraEdges.push({ from: a.id, to: c, kind: 'delivers', structured, ...(a.src ? { src: a.src } : {}) });
-    for (const od of a.concludes) {
-      const prose = proseConcludes.has(`${a.id}\u0000${od}`);
-      const src = prose ? get<OwnerDecision>(od, 'owner-decision')?.src : a.src;
-      extraEdges.push({ from: a.id, to: od, kind: 'concludes', structured: structured && !prose, ...(src ? { src } : {}) });
+    // Structured from front matter or a `### 已决定` row; the source is the ADR when its own text
+    // or front matter says so, else the status page (or the ADR when only a record says so).
+    for (const l of a.concludesLinks ?? []) {
+      const own = l.via.includes('front-matter') || l.via.includes('adr-text');
+      const od = get<OwnerDecision>(l.od, 'owner-decision');
+      const table = od?.stateSource === 'decided-table' && l.via.includes('register');
+      const src = own || !l.via.includes('register') ? a.src : od?.src;
+      extraEdges.push({ from: a.id, to: l.od, kind: 'concludes', structured: (structured && l.via.includes('front-matter')) || table, ...(src ? { src } : {}) });
     }
     for (const b of a.basis) extraEdges.push({ from: a.id, to: b, kind: 'basis', structured, ...(a.src ? { src: a.src } : {}) });
   }
@@ -1007,7 +1135,10 @@ export function join(input: JoinInput): JoinOutput {
   // ---- 9. backlinks, timeline, search -------------------------------------------------------
   const outBacklinks: Backlinks = {};
   let droppedTargets = 0;
-  for (const [target, list] of Object.entries(backlinks)) {
+  // Scope items are named, not numbered: 「名称」 in any document mentions the item of that name.
+  const merged: Backlinks = { ...backlinks };
+  for (const [t, list] of Object.entries(scopeNameMentions(input.docs.shards, all<ScopeItem>('scope-item')))) merged[t] = [...(merged[t] ?? []), ...list];
+  for (const [target, list] of Object.entries(merged)) {
     const t = rekey.get(target) ?? target;
     if (!byId.has(t)) { droppedTargets++; continue; }
     const seen = new Set<string>();
@@ -1121,9 +1252,11 @@ function refsOf(e: Entity): Refs {
       ['version', [e.version]], ['milestone', [e.milestone]], ['deps', e.deps], ['criteria', e.criteria], ['checkpoint', [e.checkpoint]],
       ['records', e.records], ['adrs', e.adrs], ['findings', e.findings], ['prs', e.prs],
       ['batches.record', e.batches.map(b => b.record)], ['batches.findings', e.batches.flatMap(b => b.findings)], ['batches.prs', e.batches.flatMap(b => b.prs)],
-      ['findingEvents', (e.findingEvents ?? []).map(x => x.finding)],
+      ['findingEvents', (e.findingEvents ?? []).map(x => x.finding)], ['adrLinks.record', (e.adrLinks ?? []).map(l => l.record)],
+      ['budgetUse.prs', e.budgetUse?.prs ?? []], ['budgetUse.stated.record', [e.budgetUse?.stated?.record]],
     ];
-    case 'criterion': return [['task', [e.task]], ['checked.record', [e.checked?.record]], ['checked.prs', e.checked?.prs ?? []], ['denominator.record', [e.denominator?.record]], ['progress.record', e.progress.map(p => p.record)]];
+    case 'criterion': return [['task', [e.task]], ['checked.record', [e.checked?.record]], ['checked.prs', e.checked?.prs ?? []], ['checked.statedIn', [e.checked?.statedIn]],
+      ['denominator.record', [e.denominator?.record]], ['progress.record', e.progress.map(p => p.record)]];
     case 'adr': return !('statusText' in e) ? [] : [
       ['decisions', e.decisions], ['delivers', e.delivers], ['concludes', e.concludes], ['basis', e.basis], ['pr', [e.pr]], ['amendedBy', e.amendedBy],
       ['relations.to', e.relations.map(r => r.to)], ['inbound.from', e.inbound.map(r => r.from)], ['processRecords', e.processRecords ?? []], ['basisAdrs', e.basisAdrs ?? []],
@@ -1136,7 +1269,7 @@ function refsOf(e: Entity): Refs {
     case 'owner-decision': return [['tasks', e.tasks], ['decidedBy', e.decidedBy ?? []]];
     case 'record': return 'recordKind' in e ? [
       ['task', [e.task]], ['tasks', e.tasks], ['prs', e.prs], ['adrs', e.adrs], ['findings', e.findings], ['resolves', e.resolves],
-      ['addedBy', [e.addedBy]], ['amendedBy', e.amendedBy], ['commit', [e.commit]],
+      ['addedBy', [e.addedBy]], ['amendedBy', e.amendedBy], ['commit', [e.commit]], ['mentionedPrs', e.mentionedPrs ?? []], ['citedAdrs', e.citedAdrs ?? []],
     ] : [];
     case 'doc': return 'proposal' in e && e.proposal ? [['proposal.task', [e.proposal.task]], ['proposal.tasks', e.proposal.tasks], ['proposal.decidedBy', e.proposal.decidedBy ?? []]] : [];
     case 'pr': return [['tasks', e.tasks], ['records', e.records]];

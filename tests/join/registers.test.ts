@@ -9,7 +9,9 @@ import { describe, expect, it } from 'vitest';
 import type {
   Adr, ChangeEvent, Doc, Entity, HistoryRecord, OwnerDecision, Project, PullRequest, SourceRef, Task, Version,
 } from '../../shared/model.ts';
-import { fillFromRow, frozenPhaseHistory, join, markTaskEvents, projectStateOf, type JoinInput } from '../../extractor/join.ts';
+import {
+  fillFromRow, frozenPhaseHistory, join, judgeDecider, markTaskEvents, projectStateOf, recordStatesDecider, type DeciderEvidence, type JoinInput,
+} from '../../extractor/join.ts';
 import type { ParsedRecord } from '../../extractor/sources/records.ts';
 import type { FindingX, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
 import type { RegisterTimes } from '../../extractor/timeline.ts';
@@ -111,6 +113,47 @@ describe('owner decisions, versions and projects', () => {
     expect(frozenPhaseHistory([p('2026-11-08', 3, 0), p('2026-11-09', 3, 0), p('2026-11-10', 3, 0)], '2026-11-10', true))
       .toEqual([{ day: '2026-11-08', phase: 'planned' }, { day: '2026-11-10', phase: 'frozen' }]);
     expect(frozenPhaseHistory([], '2026-11-10', true)).toEqual([]);
+  });
+
+  it('reads the ADR a record says decided an OD, clause by clause', () => {
+    // progress/history/krepi/2026-11-05-f01-decisions.md (casxi-build 6ee2e93), lines 5, 20 and 35.
+    const text = [
+      '- ADR：`krepi/0.1/F01/T00` 为 [ADR-0020](../../../docs/decisions/0020-krepi-threat-model-integrity.md)，`krepi/0.1/F01/T01` 为 [ADR-0021](../../../docs/decisions/0021-krepi-object-abi-vm-execution.md)；OD-K12–OD-K14 都从状态页的“待负责人决定”删去；三项任务各剩 1 个 krepi PR。',
+      '- OD-K12 已由 ADR-0020 作出结论，从状态页删去；以本任务为依赖的 5 个契约任务仍等本任务 COMPLETE（TS-06）。',
+      '- OD-K13 已由 [该 ADR](../../../docs/decisions/0021-krepi-object-abi-vm-execution.md) 作出结论，从状态页删去。',
+    ].join('\n');
+    expect(recordStatesDecider(text, 'OD-K12')).toEqual(['ADR-0020']);
+    expect(recordStatesDecider(text, 'OD-K13')).toEqual(['ADR-0021']);
+    expect(recordStatesDecider(text, 'OD-K14')).toEqual([]);
+    // Not a decision: still waiting, or the ADR only in an aside.
+    expect(recordStatesDecider('OD-K05 与 ADR-0030 无关，仍待负责人决定。', 'OD-K05')).toEqual([]);
+    expect(recordStatesDecider('OD-K04 已作出结论（见 ADR-0021 的读法）。', 'OD-K04')).toEqual([]);
+    expect(recordStatesDecider('OD-K40 由 ADR-0050 作出结论。', 'OD-K4')).toEqual([]);
+  });
+
+  it('keeps a decider only with evidence that names the pair, and says how sure', () => {
+    const ev = (via: DeciderEvidence['via'] extends Set<infer V> ? V[] : never, more: Partial<DeciderEvidence> = {}): DeciderEvidence => ({ via: new Set(via), ...more });
+    expect(judgeDecider('ADR-0022', ev(['adr-text']))).toBe('high');
+    expect(judgeDecider('ADR-0042', ev(['front-matter']))).toBe('high');
+    expect(judgeDecider('ADR-0020', ev(['register', 'record', 'same-pr']))).toBe('high');      // OD-K12
+    expect(judgeDecider('ADR-0036', ev(['register', 'adr-mentions']))).toBe('high');           // OD-M01
+    expect(judgeDecider('ADR-0020', ev(['register']))).toBe('medium');
+    expect(judgeDecider('ADR-0020', ev(['record']))).toBe('medium');
+    expect(judgeDecider('ADR-0050', ev(['register'], { table: true }))).toBe('high');          // a 已决定 row
+    // Listed among several ADRs for several ODs: only with the ADR's own mention or a record.
+    expect(judgeDecider('ADR-0020', ev(['register'], { listed: true }))).toBeUndefined();
+    expect(judgeDecider('ADR-0021', ev(['register', 'adr-mentions'], { listed: true }))).toBe('medium');
+    expect(judgeDecider('ADR-0020', ev(['register', 'record'], { listed: true }))).toBe('medium');
+    // An ADR of the removing PR that names the OD: only when nothing else names an ADR.
+    expect(judgeDecider('ADR-0021', ev(['adr-mentions', 'same-pr']))).toBeUndefined();
+    expect(judgeDecider('ADR-0021', ev(['adr-mentions', 'same-pr']), true)).toBe('low');
+    expect(judgeDecider('ADR-0021', ev(['same-pr']), true)).toBeUndefined();
+    // Records and documents.
+    const R = 'progress/history/krepi/2026-11-05-f01-decisions.md';
+    expect(judgeDecider(R, ev(['register', 'record']))).toBe('high');
+    expect(judgeDecider(R, ev(['register']))).toBe('medium');
+    expect(judgeDecider(R, ev(['same-pr']))).toBe('low');
+    expect(judgeDecider(R, ev([]))).toBeUndefined();
   });
 
   it('gives a live project the state of its versions', () => {
@@ -218,6 +261,36 @@ function scenario(): JoinInput {
   };
 }
 
+describe('join: owner decisions named in a list of several ADRs', () => {
+  // Invented: the page says "OD-K12、OD-K13 已由 ADR-0020、ADR-0021 作出结论" (no 分别). ADR-0021
+  // names OD-K13; the removing PR's record says "OD-K12 已由 ADR-0020 作出结论".
+  const input = scenario();
+  const REC = 'progress/history/krepi/2026-11-05-f01-decisions.md';
+  const listed = (id: string): OwnerDecisionX => ({ ...decided(id, ['ADR-0020', 'ADR-0021', REC]), listedAdrs: ['ADR-0020', 'ADR-0021'] });
+  input.status.entities = [listed('OD-K12'), listed('OD-K13')];
+  const rec: ParsedRecord = {
+    ...(input.records.entities[0] as ParsedRecord), id: REC, recordKind: 'decision', task: undefined, tasks: [], day: '2026-11-05',
+    src: at(REC, 1), addedBy: 'casxi-build#179', addedAt: removed.t,
+  };
+  input.records.entities = [...input.records.entities, rec];
+  input.docs.part.entities = [...input.docs.part.entities, { ...doc(REC, 'record'), contentShard: 'records-0' }];
+  input.docs.shards = { 'records-0': { [REC]: '# F01 决策\n\n- OD-K12 已由 ADR-0020 作出结论，从状态页删去。\n' } };
+  input.docs.backlinks = { 'OD-K13': [{ from: 'docs/decisions/0021-demo.md', line: 4 }], 'OD-K12': [{ from: REC, line: 3 }] };
+  input.timeline.pathTimes[REC] = { created: { t: removed.t, commit: c(5), pr: 'casxi-build#179' }, lastChanged: { t: removed.t, commit: c(5) }, changes: 1, prs: [] };
+  const out = join(input);
+  const e = new Map(out.core.entities.map(x => [x.id, x]));
+  const links = (id: string) => (e.get(id) as OwnerDecision).decidedByLinks?.map(l => `${l.id.startsWith('ADR-') ? l.id : 'record'} ${l.via.join('+')} ${l.confidence}`);
+
+  it('keeps only the ADRs that something else pairs with the OD', () => {
+    expect(links('OD-K12')).toEqual(['ADR-0020 register+record medium', 'record register+same-pr medium']);
+    // ADR-0021 names OD-K13 (a backlink from its file path, keyed by document id).
+    expect(links('OD-K13')).toEqual(['ADR-0021 register+adr-mentions+same-pr medium', 'record register medium']);
+    expect((e.get('ADR-0020') as Adr).concludes).toEqual(['OD-K12']);
+    expect((e.get('ADR-0021') as Adr).concludes).toEqual(['OD-K13']);
+    expect(out.core.diagnostics.find(d => d.code === 'join-od-decider-unconfirmed')!.message).toMatch(/OD-K12←ADR-0021.*OD-K13←ADR-0020|OD-K13←ADR-0020.*OD-K12←ADR-0021/);
+  });
+});
+
 describe('join: registers and counts', () => {
   const out = join(scenario());
   const e = new Map(out.core.entities.map(x => [x.id, x]));
@@ -233,6 +306,30 @@ describe('join: registers and counts', () => {
     expect(out.core.edges.filter(x => x.kind === 'concludes').map(x => `${x.from}→${x.to} ${x.structured} ${x.src?.path}`)).toEqual([
       `ADR-0020→OD-K12 false ${PAGE}`, `ADR-0021→OD-K13 false ${PAGE}`, 'ADR-0022→OD-K14 true docs/decisions/0022-demo.md',
     ]);
+  });
+
+  it('records the evidence and confidence of each pair, the same on both sides', () => {
+    const REC = 'progress/history/krepi/2026-11-05-f01-decisions.md';
+    expect((e.get('OD-K12') as OwnerDecision).decidedByLinks).toEqual([
+      { id: 'ADR-0020', via: ['register'], confidence: 'medium' }, { id: REC, via: ['register'], confidence: 'medium' },
+    ]);
+    expect((e.get('OD-K14') as OwnerDecision).decidedByLinks).toEqual([
+      { id: 'ADR-0022', via: ['front-matter', 'adr-mentions', 'same-pr'], confidence: 'high' },
+    ]);
+    expect((e.get('ADR-0020') as Adr).concludesLinks).toEqual([{ od: 'OD-K12', via: ['register'], confidence: 'medium' }]);
+    expect((e.get('ADR-0022') as Adr).concludesLinks).toEqual([{ od: 'OD-K14', via: ['front-matter', 'adr-mentions', 'same-pr'], confidence: 'high' }]);
+    // ADR-0021 came with the removing PR and names OD-K12 in passing: reported, not counted.
+    expect(out.core.diagnostics.filter(d => d.code === 'join-od-decider-unconfirmed').map(d => d.message)).toEqual([
+      expect.stringContaining('OD-K12←ADR-0021'),
+    ]);
+    for (const x of out.core.entities) {
+      if (x.kind === 'owner-decision') {
+        expect(x.decidedByLinks?.map(l => l.id) ?? []).toEqual(x.decidedBy ?? []);
+        expect('listedAdrs' in x).toBe(false);
+        for (const id of (x.decidedBy ?? []).filter(i => i.startsWith('ADR-'))) expect((e.get(id) as Adr).concludes).toContain(x.id);
+      }
+      if (x.kind === 'adr' && 'concludes' in x) for (const od of x.concludes) expect((e.get(od) as OwnerDecision | undefined)?.decidedBy ?? [x.id]).toContain(x.id);
+    }
   });
 
   it('fills a decided OD from its last open row', () => {
@@ -251,8 +348,9 @@ describe('join: registers and counts', () => {
   });
 
   it('gives the project the state of its versions over progress/README.md, with a note', () => {
-    expect(e.get('krepi')).toMatchObject({ state: 'active' });
+    expect(e.get('krepi')).toMatchObject({ state: 'active', readmeState: 'planned' });
     expect(e.get('cas')).toMatchObject({ state: 'frozen' });
+    expect((e.get('cas') as Project).readmeState).toBeUndefined();
     expect(out.core.diagnostics.filter(d => d.code === 'join-project-state-derived').map(d => d.message)).toEqual([
       'krepi: progress/README.md gives planned, its versions give active (krepi@0.1 active); the versions win',
     ]);

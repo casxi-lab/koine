@@ -13,7 +13,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sourceRef } from '../../extractor/lib/context.ts';
 import {
-  inheritSameAs, ownerTaskSplit, parseStatusPage, proseState, sameAsOf, workIds, type FindingX,
+  inheritSameAs, mergeProseDecision, ownerTaskSplit, parseNextBudget, parseStatusPage, proseState, sameAsOf, workIds,
+  type FindingX, type OwnerDecisionX,
 } from '../../extractor/sources/status.ts';
 
 const SHA = '91b6edde01680defa47a3313b25907d6fdd2dc44';
@@ -136,5 +137,58 @@ describe('finding states', () => {
     expect(p.findings.map(f => [f.id, f.state, f.stateSource, f.resolvedTable ?? false])).toEqual([
       ['MD-01', 'open', 'none', false], ['MD-02', 'resolved', 'prose', true],
     ]);
+  });
+});
+
+describe('owner decisions decided in the intro prose', () => {
+  const intro = (sentence: string) => parseStatusPage([
+    '# krepi 0.1 阶段：当前状态', '', '## 待负责人决定', '', `下列事项需要负责人决定。${sentence}`, '',
+    '| 编号 | 待决定事项 | 涉及 | 推荐与决定前的处理 |', '| --- | --- | --- | --- |', '',
+  ].join('\n'), sourceRef('casxi-build', SHA, PAGE)).ownerDecisions;
+  const A = (n: string) => `[ADR-00${n}](../../docs/decisions/00${n}-demo.md)`;
+
+  it('marks ADRs named for several ODs without 分别 as listed; one ADR or a pairing is not', () => {
+    const listed = intro(`OD-K30、OD-K31 已由 ${A('50')}、${A('51')} 作出结论，删除情况见 [记录](../history/krepi/2026-11-20-x.md)。`);
+    expect(listed.map(o => [o.id, o.decidedBy, o.listedAdrs])).toEqual([
+      ['OD-K30', ['ADR-0050', 'ADR-0051', 'progress/history/krepi/2026-11-20-x.md'], ['ADR-0050', 'ADR-0051']],
+      ['OD-K31', ['ADR-0050', 'ADR-0051', 'progress/history/krepi/2026-11-20-x.md'], ['ADR-0050', 'ADR-0051']],
+    ]);
+    const paired = intro(`OD-K30、OD-K31 分别已由 ${A('50')}、${A('51')} 作出结论。`);
+    expect(paired.map(o => [o.id, o.decidedBy, o.listedAdrs])).toEqual([['OD-K30', ['ADR-0050'], undefined], ['OD-K31', ['ADR-0051'], undefined]]);
+    const single = intro(`OD-K04、OD-K21、OD-K22 已由 ${A('34')} 作出结论。`);
+    expect(single.every(o => o.listedAdrs === undefined && o.decidedBy![0] === 'ADR-0034')).toBe(true);
+    const oneOd = intro(`OD-K30 已由 ${A('50')} 与 ${A('51')} 作出结论。`);
+    expect(oneOd[0].listedAdrs).toBeUndefined();
+  });
+
+  it('merges two mentions: an ADR one of them names unambiguously is no longer listed', () => {
+    const od = (decidedBy: string[], listedAdrs?: string[]): OwnerDecisionX => ({
+      id: 'OD-K30', kind: 'owner-decision', title: 'OD-K30', project: 'krepi', number: 'OD-K30', question: '', concerns: '', tasks: [],
+      state: 'decided', present: false, stateSource: 'prose', decidedBy, ...(listedAdrs ? { listedAdrs } : {}),
+    });
+    const prev = od(['ADR-0050', 'ADR-0051'], ['ADR-0050', 'ADR-0051']);
+    mergeProseDecision(prev, od(['ADR-0051']));
+    expect([prev.decidedBy, prev.listedAdrs]).toEqual([['ADR-0050', 'ADR-0051'], ['ADR-0050']]);
+    mergeProseDecision(prev, od(['ADR-0050', 'progress/history/krepi/x.md']));
+    expect([prev.decidedBy, prev.listedAdrs]).toEqual([['ADR-0050', 'ADR-0051', 'progress/history/krepi/x.md'], undefined]);
+  });
+});
+
+describe('下一步 budgets', () => {
+  it('reads the PR cap of a 下一步 item; a batch budget has none', () => {
+    // casxi-build 6ee2e93: progress/projects/kalyx-0.2.md:88, krepi-0.1.md:139 and :141.
+    expect(parseNextBudget('P0 输出规则与公共部件；预算 M，≤3 PR，评审按级 2，用 0 个。')).toEqual({
+      budget: { raw: 'M，≤3 PR，评审按级 2，用 0 个', size: 'M', prLimit: 3, prLimitText: '≤3 PR' }, used: 0,
+    });
+    expect(parseNextBudget('Pi 5 HIL；预算 M，≤4 PR（krepi 与 ktema 合计）。').budget).toMatchObject({ prLimit: 4, prLimitText: '≤4 PR（krepi 与 ktema 合计）' });
+    expect(parseNextBudget('比较提案与 ADR；预算 S，krepi 1 个 PR。').budget).toMatchObject({ prLimit: 1, prLimitText: '1 个 PR' });
+    // Batch budgets as the plans write them (plans/krepi-0.1.md F01/T07, V02/T03; kosmo F04/T02).
+    for (const body of ['安全页；预算 S，≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）。', '立场清单；预算 S，1 批（只改 casxi-build），用 0 个。', '预算 S，≤3 批，每批 1 个 PR。']) {
+      const { budget } = parseNextBudget(body);
+      expect(budget?.size).toBe('S');
+      expect(budget?.prLimit).toBeUndefined();
+    }
+    // A figure inside an aside is not the cap.
+    expect(parseNextBudget('预算 M（kyto 1 个 PR、本仓库 1 个 PR）。').budget?.prLimit).toBeUndefined();
   });
 });

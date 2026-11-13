@@ -16,7 +16,7 @@ import { GitRepo } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import {
   adrHistory, decisionAnchor, deriveAdrFrontMatter, expandNumberList, extractAdrs, linkAdrs, parseAdr, parseAdrDate,
-  parseAdrStatus, parseBaselines, parseConcludes, parseDelivers, partOf, proseRelations, renderAdrFrontMatter,
+  parseAdrStatus, parseBaselines, parseConcludes, parseDelivers, partOf, proseRelations, renderAdrFrontMatter, resolveAdrLink,
   titleProjects, yamlScalar, ADR_FRONT_MATTER_KEYS, type AdrsPart, type AdrX, type DecisionX, type ParsedAdr,
 } from '../../extractor/sources/adrs.ts';
 
@@ -40,6 +40,37 @@ describe('helpers', () => {
     expect(parseAdrDate('2026-11-10（America/Los_Angeles）；负责人的决定作于同日。').decidedDays).toEqual({ from: '2026-11-10', to: '2026-11-10' });
     expect(parseAdrDate('2026-11-11（America/Los_Angeles）；负责人的决定与 krepi 的会签都作于同日。').decidedDays).toEqual({ from: '2026-11-11', to: '2026-11-11' });
     expect(parseAdrDate('约 2026-11-12 前后')).toEqual({ day: '2026-11-12', exact: false });
+  });
+
+  it('reads the 日期 forms of ADR-0041 and ADR-0042 and keeps drift for the rest', () => {
+    // ADR-0042 (casxi-build 6ee2e93): the owner's requests and decisions.
+    expect(parseAdrDate('2026-11-12（America/Los_Angeles）；负责人的要求与决定作于 2026-11-11。'))
+      .toEqual({ day: '2026-11-12', decidedDays: { from: '2026-11-11', to: '2026-11-11' }, exact: true });
+    // ADR-0041: further groups of answers, 同日 meaning the day stated last.
+    expect(parseAdrDate('2026-11-12（America/Los_Angeles）；负责人的决定作于 2026-11-11，起草前另问的五题、打印机一问与 krepi 评审意见中待负责人定的四项同日回答；krepi、kosmo 第二轮评审中交负责人的六项 2026-11-12 回答。'))
+      .toEqual({ day: '2026-11-12', decidedDays: { from: '2026-11-11', to: '2026-11-12' }, exact: true });
+    expect(parseAdrDate('2026-11-12；负责人的决定作于同日，评审中的两项同日回答。'))
+      .toEqual({ day: '2026-11-12', decidedDays: { from: '2026-11-12', to: '2026-11-12' }, exact: true });
+    // Drift: other wording, a decision after the ADR's day, a range that ends before it starts,
+    // an answer clause without a day or without a subject.
+    expect(parseAdrDate('2026-11-12（America/Los_Angeles）；负责人在会话中决定。')).toEqual({ day: '2026-11-12', exact: false });
+    expect(parseAdrDate('2026-11-10；负责人的决定作于 2026-11-11。'))
+      .toEqual({ day: '2026-11-10', decidedDays: { from: '2026-11-11', to: '2026-11-11' }, exact: false });
+    expect(parseAdrDate('2026-11-10；负责人的决定作于 2026-11-09 至 11-08。')).toEqual({ day: '2026-11-10', exact: false });
+    expect(parseAdrDate('2026-11-12；负责人的决定作于 2026-11-11，其余各题随后回答。').exact).toBe(false);
+    expect(parseAdrDate('2026-11-12；负责人的决定作于 2026-11-11，2026-11-12 回答。').exact).toBe(false);
+    expect(parseAdrDate('2026-11-12；负责人的决定作于 2026-11-11。另见记录。').exact).toBe(false);
+  });
+
+  it('resolves links against the decision file; an in-page link names no other document', () => {
+    const file = 'docs/decisions/0036-kyma-into-kyto-and-hil.md';
+    expect(resolveAdrLink('#不采纳的方案')).toBeUndefined();
+    expect(resolveAdrLink('#不采纳的方案', file)).toEqual({ path: file, anchor: '不采纳的方案' });
+    expect(resolveAdrLink('../../plans/kyto-0.1.md#推进队列', file)).toEqual({ path: 'plans/kyto-0.1.md', anchor: '推进队列' });
+    expect(resolveAdrLink('0031-kyma-kyto-hardware-line.md')).toEqual({ path: 'docs/decisions/0031-kyma-kyto-hardware-line.md' });
+    // ADR-0036's 依据 links "[不采纳的方案](#不采纳的方案)" (data-adrs-records-12): not a basis document.
+    const { adr } = parse('0036-kyma-into-kyto-and-hil.md');
+    expect(adr.basisDocs).toEqual([]);
   });
 
   it('maps status heads', () => {
@@ -82,6 +113,15 @@ describe('helpers', () => {
     expect(parseConcludes('OD-U03（0.2 起的版本划分）由本 ADR 结案（决策 6）。')).toEqual(['OD-U03']);
     expect(parseConcludes('决策 9 的待决定事项（OD-K01、OD-K07 由本 ADR 作出结论，另登记 OD-K08–OD-K10）')).toEqual(['OD-K01', 'OD-K07']);
     expect(parseConcludes('登记 OD-K26（决策 7）')).toEqual([]);
+    // Verdicts that follow the ODs (ADR-0024 决策 14, ADR-0030 状态, ADR-0031 决策 7).
+    expect(parseConcludes('- OD-K06 结案：不迁移，按本 ADR 重建。\n- OD-K10 随冻结结案：casxi-cas 不再升级。')).toEqual(['OD-K06', 'OD-K10']);
+    expect(parseConcludes('结案与改写：OD-K06、OD-K09、OD-K10 按决策 14 结案；拆仓触发第 5 条与 OD-K11 按决策 14 改写。')).toEqual(['OD-K06', 'OD-K09', 'OD-K10']);
+    expect(parseConcludes('OD-U02 登记时即已决定，OD-U01、OD-U04、OD-U05 由决定 5 回答，本 ADR 合入之前没有待回答的问题。')).toEqual(['OD-U01', 'OD-U04', 'OD-U05']);
+    expect(parseConcludes('7. OD-K03 由此结案，取复核方案 B。')).toEqual(['OD-K03']);
+    // Not verdicts: before or after a conclusion, not yet, an earlier ADR's, quoted, or a rewrite.
+    expect(parseConcludes('待 OD-K05 结案后再写；OD-C01 结案前不实例化；OD-K09 未结案。')).toEqual([]);
+    expect(parseConcludes('OD-K06 已由 ADR-0024 结案；OD-K11 相应改写；改为“OD-C01 决定拆出共享形式化工具仓时”。')).toEqual([]);
+    expect(parseConcludes('OD-C01 须在 0.2 实例化之前决定；终端前端由负责人对 OD-U01 的回答加入。')).toEqual([]);
     expect(parseBaselines('casxi-build main@`498c8ad`；krepi main@`80b53df`；casxi-cas@`f2d2fba`（冻结点）；`casxi-lab/kyma` main@`3dd6dd9`；kalyx@`2e3b859`（main 已到 `fcda051`）；krepi@`e823ddc`', 1)
       .map(b => [b.repo, b.ref ?? '', b.sha, b.primary])).toEqual([
       ['casxi-build', 'main', '498c8ad', true], ['krepi', 'main', '80b53df', true], ['casxi-cas', '', 'f2d2fba', true],
@@ -416,9 +456,12 @@ const DELIVERS: Record<number, string> = {
   34: 'krepi/0.1/F01/T02#D3–D4', 35: 'krepi/0.1/F01/T03#D3–D5', 37: 'kalyx/0.2/F00/T02#D1–D4', 38: 'kalyx/0.2/F00/T01#D1–D4',
 };
 
+// Table B, plus the verdicts that follow the ODs in a decision or the 状态 bullet (not in the survey):
+// ADR-0024 决策 14 "OD-K06 结案", "OD-K10 随冻结结案", "OD-K06、OD-K09、OD-K10 按决策 14 结案"; ADR-0030
+// 状态 "OD-U01、OD-U04、OD-U05 由决定 5 回答" (OD-U02 "登记时即已决定" is not one).
 const CONCLUDES: Record<number, string[]> = {
-  18: ['OD-K01', 'OD-K07'], 22: ['OD-K14'], 23: ['OD-K15'], 28: ['OD-C01'], 31: ['OD-K03'], 33: ['OD-U03'],
-  34: ['OD-K04', 'OD-K21', 'OD-K22'], 35: ['OD-K23', 'OD-K24'],
+  18: ['OD-K01', 'OD-K07'], 22: ['OD-K14'], 23: ['OD-K15'], 24: ['OD-K06', 'OD-K09', 'OD-K10'], 28: ['OD-C01'],
+  30: ['OD-U01', 'OD-U04', 'OD-U05'], 31: ['OD-K03'], 33: ['OD-U03'], 34: ['OD-K04', 'OD-K21', 'OD-K22'], 35: ['OD-K23', 'OD-K24'],
 };
 
 const expandDelivers = (s: string) => {
@@ -533,6 +576,33 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractAdrs on casxi-build at c7bdb98', () 
       expect(text).not.toMatch(/[`$]|\]\(/);
       expect(d.data.projects.length).toBeGreaterThan(0);
       expect(d.confidence.projects).toBe(a.number <= 9 ? 'owner' : 'heuristic');
+    }
+  });
+});
+
+// casxi-build 6ee2e93 (#345): ADR-0041 and ADR-0042 are on main.
+const SHA_6EE = '6ee2e93ff58a3e497b1eea1ffb6c13b6ca7b2412';
+
+describe.skipIf(!isRepo(BUILD_DIR))('extractAdrs on casxi-build at 6ee2e93', () => {
+  it('reads every 日期 bullet, no in-page basis links, verdicts in decisions', async () => {
+    const build = new GitRepo(BUILD_DIR, 'casxi-build');
+    try {
+      const snap = new Snapshot(build, SHA_6EE);
+      const r = await extractAdrs({
+        build, buildHead: SHA_6EE, repos: { 'casxi-build': build }, infos: [], snap,
+        src: (path, line, endLine, anchor) => snap.src(path, line, endLine, anchor),
+      });
+      expect(r.diagnostics.filter(d => d.code === 'adr-date-drift')).toEqual([]);
+      const byN = new Map(r.adrs.filter(a => a.status !== 'redirect').map(a => [a.number, a]));
+      expect(byN.get(41)).toMatchObject({ day: '2026-11-12', decidedDays: { from: '2026-11-11', to: '2026-11-12' } });
+      expect(byN.get(42)).toMatchObject({ day: '2026-11-12', decidedDays: { from: '2026-11-11', to: '2026-11-11' } });
+      expect(r.adrs.flatMap(a => a.basisDocs ?? []).filter(p => !p.endsWith('.md') && !p.endsWith('.tsv'))).toEqual([]);
+      expect(byN.get(36)!.basisDocs).toEqual([]);
+      expect(byN.get(24)!.concludes).toEqual(['OD-K06', 'OD-K09', 'OD-K10']);
+      expect(byN.get(30)!.concludes).toEqual(['OD-U01', 'OD-U04', 'OD-U05']);
+      expect(byN.get(20)!.concludes).toEqual([]);
+    } finally {
+      build.close();
     }
   });
 });
