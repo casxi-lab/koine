@@ -1,0 +1,57 @@
+id	check	fixture	expected
+N1	方向（计入）	`kosmo-math-model`（F0）依赖 `kosmo-ui`（F1）	1：`framework/kosmo-math-model/Cargo.toml: [dependencies] kosmo-ui: a crate of layer F0 may not depend on kosmo-ui of the higher layer F1`
+N2	跨工作区反向（计入）	`display/Cargo.toml` 中声明 `kosmo-ui = { path = "../framework/kosmo-ui", version = "=0.1.0-dev.1" }`，`kosmo-server` 依赖它	1：`display/kosmo-server/Cargo.toml: [dependencies] kosmo-ui: crates of display may not depend on crates of framework`
+N3	纯核心（计入）	`display/kosmo-scene/src/lib.rs` 第 4 行写 `use core::cell::RefCell;`	1：`display/kosmo-scene/src/lib.rs:4: the pure-core crate kosmo-scene may not use cell, RefCell`
+N4	暂定（计入）	`kosmo-scene` 依赖 `kosmo-proto`	1：`display/kosmo-scene/Cargo.toml: [dependencies] kosmo-proto: the pure-core crate kosmo-scene may not depend on the provisional crate kosmo-proto`
+N5	未登记的 crate（计入）	跟踪 `desktop/kosmo-extra/Cargo.toml`，它既不在 members 也不在表中	1：`desktop/kosmo-extra/Cargo.toml: kosmo-extra is not a crate of the layout table`
+N6	表	表中写了错误的键 `pure_core`，同时跟踪根 `Cargo.toml`	2：`layout.toml: unknown field`；`Cargo.toml: the repository root has no Cargo.toml`
+N7	表	层写成 `S9`；另一例：层键重复	各 1：`unknown layer S9`；`layer D0 is defined twice`
+N8	表	`crates.kosmo.path = "framework/kosmo"`；另一例：两个 crate 同路径	各 1（表校验失败，只做不依赖表的检查）：`is not inside the workspace desktop`；`share the path`
+N9	表	`uses = ["dispaly"]`；`provisional = ""`；`lock-allowlist` 不在工作区之内	3：`unknown workspace dispaly`；`provisional condition is empty`；`lock-allowlist … is not inside display/`
+N10	工作区根	跟踪根 `Cargo.toml`	1：`the repository root has no Cargo.toml`
+N11	工作区根	删去 `desktop/Cargo.toml`；另一例：根清单有 `[package]`、没有 `[workspace]`	前一例 1，后一例 2：`missing; the workspace desktop has crates`；`must declare [workspace]`；`must not declare [package]`
+N12	工作区根（P1）	在 P1 上把 framework 的 `path` 改为 `desktop/fw`；另一例改为 `""`；第三例改为 `xtask/framework`。`lock-allowlist` 每次随之改到新路径下	各 1：`the workspace framework lies inside the workspace desktop`；`is the repository root`；`lies inside xtask/`
+N13	工作区根（P1）	在 P1 上跟踪 `framework/Cargo.toml`，表中 framework 没有 crate	1：`the workspace framework has no crate in the layout table`
+N14	工作区根	删去 `desktop/Cargo.lock`，并跟踪 `desktop/kosmo/Cargo.lock`	2：`desktop/Cargo.lock: missing`；`only workspace roots have a Cargo.lock`
+N15	工作区形状	`resolver = "2"`；`[profile.dev] overflow-checks = false`	2：`resolver must be "3"`；`overflow-checks`
+N16	工作区形状	根清单缺 `unwrap_used`；某成员没有 `[lints] workspace = true`；根清单有 `exclude`	3：`[workspace.lints.clippy] unwrap_used`；`must set [lints] workspace = true`；`may not have workspace.exclude`
+N17	成员	表中有 `kosmo-calc` 但其清单未跟踪；另一例：`package.name = "calc"`	各 1：`is not tracked`；`is named calc, not kosmo-calc`
+N18	成员	members 缺 `kosmo-calc`；另一例：`members = ["*"]`	各 1：`members must be exactly`；`members may not use patterns`
+N19	成员	跟踪 `desktop/kosmo-x/cargo.toml`（小写）	1：`is not a crate of the layout table`
+N20	写法	成员直接写 `foo = "=1.0.0"`	1：`… inherited with workspace = true`
+N21	写法	版本写成 `"1.2.3"`、`"^1.2.3"`、`"=1.2"`	3：`version must be exact (=x.y.z)`
+N22	写法	依赖项带 `git`；另一项带 `registry`	2：`may not use git`；`may not use registry`
+N23	写法	`[patch.crates-io]`；`[replace]`	2：`[patch] is not allowed`；`[replace] is not allowed`
+N24	写法	内部依赖缺 `version`；另一项写成 `=0.1.0`	2：`must have version = "=0.1.0-dev.1"`
+N25	写法	`path = "../docs"`；`path = "../xtask"`	2：`is not a crate of the layout table`
+N26	写法	依赖项带 `package = "other"`；使用 `[dev_dependencies]`	2：`may not rename a dependency`；`dev_dependencies`
+N27	写法（xtask）	xtask 写 `yaml-rust2 = "0.13"`	1：`version must be exact`
+N28	方向	`same-layer` 中删去 `kosmo-math-model`；另一例：`same-layer` 列了 `kosmo-render` 却没有依赖它	各 1：`is not listed`；`lists kosmo-render in same-layer but does not depend on it`
+N29	方向	`kosmo-ui` 依赖 `kosmo-server`	1：`kosmo-server is not an export crate`
+N30	方向	`kosmo-calc` 依赖 `kosmo-ui`；另一例：依赖 `kosmo-types`	各 1：`not an export crate`；`crates of desktop may not depend on crates of display`
+N31	方向	加一个 D0 层的非纯核心 crate `kosmo-d0`，让 `kosmo-scene` 依赖它	1：`the pure-core crate kosmo-scene may depend only on pure-core crates; kosmo-d0 is not one`
+N32	方向	`kosmo-math-model` 在 `same-layer` 中列出 `kosmo-jobs` 并 dev 依赖它，形成环	1：`cycle: kosmo-jobs -> kosmo-math-model -> kosmo-jobs`
+N33	方向	`kosmo-math-model` 在 `[target.'cfg(unix)'.dev-dependencies]` 中依赖 `kosmo-ui`；另一例：在 `[build-dependencies]` 中依赖。目标取高一层的 `kosmo-ui`，不取同层的 `kosmo-render`，因为后者报的是“同层未列明”，与 N1 不是同一种消息	各 1：带表名的 `higher layer` 消息
+N34	方向（xtask）	xtask 以 path 依赖 `../desktop/kosmo`	1：`xtask may not have path dependencies`
+N35	仓库边界	desktop 根声明 `krepi-abi = "=0.1.0"` 并有成员使用；xtask 依赖 `krepi_sys = "=0.1.0"`	2：`no package is named krepi or starts with krepi- or krepi_`
+N36	仓库边界	desktop 根清单和 xtask 各有一处 `path = "../../outside"`；这种情况只报出仓	2：`leaves the repository`
+N37	仓库边界	插入 submodule `desktop/vendor`	1：`submodules are not allowed`
+N38	仓库边界	`desktop/kosmo/link` 指向 `../../framework`；`docs/out` 指向 `../../x`	2：`leaves desktop/`；`leaves the repository`
+N39	仓库边界	跨行写法的 `include_str!`、`#[path]`、`[lib] path` 都离开 desktop	3（带行号）：`the source path … leaves desktop/`；`target path … leaves desktop/`
+N40	Cargo 配置	加 `[build] rustflags`；另加别名 `b = "build"`	2：`may hold only [alias]`；`may define only the alias xtask`
+N41	Cargo 配置	跟踪 `desktop/.cargo/config.toml`、`.cargo/config`、`.CARGO/Config.toml`	3：`the only Cargo configuration is .cargo/config.toml`
+N42	纯核心	改成 `#![cfg_attr(not(test), no_std)]`	1：`must have an unconditional #![no_std]`
+N43	纯核心	去掉 `#![forbid(unsafe_code)]`	1：`must have #![forbid(unsafe_code)]`
+N44	纯核心	加 `build.rs`，并在表中标 `build-script = true`	1：`may not have a build script`
+N45	纯核心	`kosmo-scene`（纯核心、非导出）dev 依赖外部包 `foo`（display 根声明 `foo = "=1.0.0"`）	1：`may not have external dependencies`
+N46	纯核心	`atomic`、宏体内的 `Cell::new`、`r#OnceCell`、`UnsafeCell` 分别出现在 4 行	4（带行号）
+N47	纯核心（扩展）	`extern crate std;` 前面没有 `#[cfg(test)]`	1：`may not use extern crate std outside #[cfg(test)]`
+N48	构建脚本	有 `build.rs` 但未标记；另一例：写了 `package.build = "gen.rs"`	各 1：`has a build script, which the layout table does not allow`
+N49	过程宏	`[lib] proc-macro = true` 但未标记；另一例：标了 `build-script` 却没有构建脚本	各 1：`is a procedural-macro library …`；`is marked build-script but has no build script`
+N50	版本	`kosmo-calc` 的版本写成 `0.1.0`；另一例：删去 `kosmo` 的表项、清单和 members 项	各 1：`differs from 0.1.0-dev.1 of kosmo`；`the program crate kosmo is not in the layout table`
+N51	发布	表中为 `false`，清单没写；表中为 `true`，清单为 `false`；D4 层的 crate 被标为可发布	各 1：`publish must be false`；`publish may not be false`；`layer D4 is never published`
+N52	暂定	经 dev 依赖依赖 `kosmo-proto`	1：`[dev-dependencies] kosmo-proto: … provisional`
+N53	覆盖	覆盖集合只有 `["xtask", "desktop"]`	2：`do not run in the workspace display`，以及 framework 的同一条
+N54	一次报全	同时做 N1、N3、N5 三处改动	3，按路径排序
+N55	方向（门面）	`kosmo-calc`（S1）依赖 `kosmo-client`（F0，导出，非门面）；另一例：表中给 `kosmo-ui` 标 `facade = true`（`export = false`）	各 1：`a crate of layer S1 depends on other workspaces only through facade crates; kosmo-client is not one`；`layout.toml: crates.kosmo-ui: a facade must be an export crate`
+N56	导出 crate（扩展）	`kosmo-client`（导出、非纯核心）依赖外部包 `foo`（framework 根声明 `foo = "=1.0.0"`）	1：`the export crate kosmo-client may not have external dependencies`
