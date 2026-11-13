@@ -1,3 +1,11 @@
+---
+kind: proposal
+id: SYS-WAIT-001
+task: system/V06/T00
+status: superseded
+decided_by: [ADR-0017]
+---
+
 # SYS-WAIT-001：实际对象等待功能的证明准入
 
 - 提案 ID：`SYS-WAIT-001`；规格版本：1。

@@ -1,3 +1,11 @@
+---
+kind: maintenance
+date: 2026-11-08
+artifacts: ["kamp@1d11cc0:README.md", "kamp@1d11cc0:AGENTS.md", "kamp@1d11cc0:CONTRIBUTING.md", "kamp@1d11cc0:docs/scope.md", "kamp@1d11cc0:LICENSE", "kamp@1d11cc0:AUTHORS", "kamp@1d11cc0:.gitignore", "kamp@1d11cc0:.cargo/config.toml", "kamp@1d11cc0:rust-toolchain.toml", "kamp@1d11cc0:.github/workflows/check.yml", "kamp@1d11cc0:xtask/", "kamp@1d11cc0:.githooks/commit-msg", "kamp@1d11cc0:.github/assets/icon.svg", "kamp@1d11cc0:.github/assets/logo.svg", "kamp@1d11cc0:.github/assets/logo-dark.svg", "krino@ccea756:README.md", "krino@ccea756:AGENTS.md", "krino@ccea756:CONTRIBUTING.md", "krino@ccea756:docs/scope.md", "krino@ccea756:LICENSE", "krino@ccea756:AUTHORS", "krino@ccea756:.gitignore", "krino@ccea756:.cargo/config.toml", "krino@ccea756:rust-toolchain.toml", "krino@ccea756:.github/workflows/check.yml", "krino@ccea756:xtask/", "krino@ccea756:.githooks/commit-msg", "krino@ccea756:.github/assets/icon.svg", "krino@ccea756:.github/assets/logo.svg", "krino@ccea756:.github/assets/logo-dark.svg", "kyklo@dca28ef:README.md", "kyklo@dca28ef:AGENTS.md", "kyklo@dca28ef:CONTRIBUTING.md", "kyklo@dca28ef:docs/scope.md", "kyklo@dca28ef:LICENSE", "kyklo@dca28ef:AUTHORS", "kyklo@dca28ef:.gitignore", "kyklo@dca28ef:.cargo/config.toml", "kyklo@dca28ef:rust-toolchain.toml", "kyklo@dca28ef:.github/workflows/check.yml", "kyklo@dca28ef:xtask/", "kyklo@dca28ef:.githooks/commit-msg", "kyklo@dca28ef:.github/assets/icon.svg", "kyklo@dca28ef:.github/assets/logo.svg", "kyklo@dca28ef:.github/assets/logo-dark.svg"]
+adrs: [ADR-0029]
+findings: [KD-42]
+---
+
 # 2026-11-08：kamp、krino、kyklo 建仓
 
 - 日期/时区：2026-11-07 至 2026-11-08（America/Los_Angeles）；下文的 UTC 时间取自命令输出。

@@ -1,3 +1,10 @@
+---
+kind: proposal
+id: SYS-ACT-001
+status: superseded
+decided_by: [ADR-0017]
+---
+
 # SYS-ACT-001：激活准入修复与独立规格采纳
 
 - 稳定提案 ID / 版本：`SYS-ACT-001` / 1。

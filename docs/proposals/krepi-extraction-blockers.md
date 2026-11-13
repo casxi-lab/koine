@@ -1,3 +1,12 @@
+---
+kind: proposal
+task: krepi/0.1/F01/T06
+batch: 1
+criteria: [D3]
+status: decided
+decided_by: [ADR-0022]
+---
+
 # krepi 提取阻断：改写源码还是修工具
 
 - 性质：`krepi/0.1/F01/T06` D3（原 OD-02）的比较提案，交负责人决定；本文只比较，不作决定。

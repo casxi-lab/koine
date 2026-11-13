@@ -1,3 +1,11 @@
+---
+kind: review
+date: 2026-11-12
+prs: ["casxi-build#339"]
+findings: [UD-42, UD-43]
+resolves: [UD-34]
+---
+
 # kosmo 对 kyto ADR-0041 的评审，与 F04/T02 告知的后续（2026-11-12）
 
 - 日期：2026-11-11 至 2026-11-12（America/Los_Angeles）。

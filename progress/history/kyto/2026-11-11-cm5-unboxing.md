@@ -1,3 +1,10 @@
+---
+kind: sample
+date: 2026-11-11
+sample: "CM5 与官方 CM5 IO Board"
+event: unboxed
+---
+
 # CM5 与官方 CM5 IO Board 的开箱（2026-11-11 告知）
 
 - 日期：2026-11-11（America/Los_Angeles），负责人告知的日期。

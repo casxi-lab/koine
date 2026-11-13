@@ -1,3 +1,10 @@
+---
+kind: proposal
+id: SYS-LOW-001
+status: superseded
+decided_by: [ADR-0017]
+---
+
 # 低层证明试点：共享原语与机器语义
 
 - 稳定提案 ID / 规格版本：`SYS-LOW-001` / 1。

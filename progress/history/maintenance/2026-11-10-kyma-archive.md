@@ -1,3 +1,11 @@
+---
+kind: maintenance
+date: 2026-11-10
+prs: ["kyto#2"]
+merges: [kyto@5c3a799]
+artifacts: ["kyto@5c3a799:README.md", "kyto@5c3a799:docs/scope.md", "kyto@5c3a799:AGENTS.md", "kyto@5c3a799:CONTRIBUTING.md"]
+---
+
 # 2026-11-10：kyto 文档并入电气与 HIL，kyma 归档
 
 - 日期/时区：2026-11-10（America/Los_Angeles）；下文的 UTC 时间取自命令输出。

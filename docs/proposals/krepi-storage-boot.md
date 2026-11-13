@@ -1,3 +1,12 @@
+---
+kind: proposal
+task: krepi/0.1/F01/T03
+batch: 1
+criteria: [D1]
+status: decided
+decided_by: [ADR-0035]
+---
+
 # krepi 存储架构、启动包的交付方式与 Pi 5 的装载布局：比较提案
 
 - **性质**：`krepi/0.1/F01/T03` 批 1 的比较提案，覆盖判据 D1，交负责人决定。每项不超过 3 个候选；标“推荐”的是起草建议，不是决定。负责人决定后由 ADR 记录（D3–D5），规则再写进 krepi 的架构页与 `docs/security.md` 的 K4、K5（D6）。本提案不增加任何任务的交付物或判据（TS-01）。设备信任模型（D2）在批 2 的 `docs/proposals/krepi-device-trust.md`，两份提案的决策摘要分开编号。

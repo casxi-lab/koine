@@ -1,3 +1,12 @@
+---
+kind: proposal
+task: krepi/0.1/F01/T01
+batch: 1
+criteria: [D1, D2, D3]
+status: decided
+decided_by: [ADR-0021]
+---
+
 # krepi 对象模型、ABI 版本政策、VM 对象模型与内核执行模型：比较提案
 
 - **性质**：`krepi/0.1/F01/T01` 批 1 的比较提案，覆盖判据 D1、D2、D3，交负责人决定。每项不超过 3 个候选；标“推荐”的是起草建议，不是决定。负责人决定后由 ADR 记录（D4、D5），规则再写进 krepi（D6）。本提案不增加任何任务的交付物或判据（TS-01）。

@@ -1,3 +1,10 @@
+---
+kind: proposal
+id: SYS-GROUP-FAULT-EXP-001
+status: superseded
+decided_by: [ADR-0017]
+---
+
 # SYS-GROUP-FAULT-EXP-001：固定共享线程组的真实故障实验
 
 - 稳定提案 ID / 规格版本：`SYS-GROUP-FAULT-EXP-001` / 1。
