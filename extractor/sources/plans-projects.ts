@@ -120,16 +120,21 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
 /**
  * The 配对与外部前提 grammar (docs/metadata-schema.md §6): clauses separated by "；", each naming one
  * other-project version (`kosmo 0.4`), tag (kalyx `v0.3.0`) or target-scope item (kyto「…」),
- * introduced by 与 … 配对 (pairs), 锁定 … (locks), 前提：…, 门在 … 之后, … 期间 (version-prereq).
- * Negated clauses ("不以 … 为前提") are not relations. Tags point at `<p>@<tag>` (the caller maps a
- * tag without a checkpoint to its version).
+ * introduced by 与 … 配对 (pairs), 锁定 … (locks), 前提：…, 门在 … 之后 (version-prereq). Timing
+ * clauses — `X 期间`, `X 后段`, `X 门前后` — are version-prereq edges with `timing` set: they place the
+ * version in time against X and are not prerequisites. Negated clauses ("不以 … 为前提") are not
+ * relations. Tags point at `<p>@<tag>` (the caller maps a tag without a checkpoint to its version).
  */
 export function parseRelations(raw: Md, from: EntityId, project: ProjectId, path: string, line: number, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
   const out: Edge[] = [];
   for (const clause of splitTop(raw, '；')) {
     const text = plain(clause);
     if (/^不|不以|不等|不依赖/.test(text)) continue;
-    const add = (to: EntityId, kind: EdgeKind) => out.push({ from, to, kind, structured: true, label: text, src: ctx.src(path, line) });
+    const when = new RegExp(`${P} \\d+\\.\\d+\\s*(期间|后段|门前后)`).exec(text)?.[2];
+    const timing = when === '期间' ? 'during' as const : when === '后段' ? 'late' as const : when === '门前后' ? 'around' as const : undefined;
+    const add = (to: EntityId, kind: EdgeKind) => out.push({
+      from, to, kind, structured: true, label: text, ...(timing && kind === 'version-prereq' ? { timing } : {}), src: ctx.src(path, line),
+    });
     const kindOf = (fallback: EdgeKind): EdgeKind => (/^锁定/.test(text) ? 'locks' : fallback);
     const pair = new RegExp(`与 ${P} (\\d+\\.\\d+) 配对`).exec(text);
     const tag = new RegExp(`${P} \`?(v\\d+\\.\\d+\\.\\d+(?:-dev\\.\\d+)?)\`?`).exec(text);

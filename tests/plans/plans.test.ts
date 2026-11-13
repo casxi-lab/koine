@@ -5,6 +5,8 @@
 // - kosmo-0.1-consumers.md: plans/kosmo-0.1.md lines 1–2 and 122–137 (跨项目时点与排序原则)
 // - krepi.md, kalyx.md, kosmo.md, kyto.md: plans/<p>.md lines 1–4 plus the 阶段/版本 section
 //   (krepi 59–69, kalyx 34–48, kosmo 115–131, kyto 36–43)
+// - krepi-target-scope-relations.md: plans/krepi-target-scope.md lines 1–4, 276–324 (### 0.2, ### 0.3)
+//   and 506–537 (## 跨项目条目)
 // - repositories-excerpt.md: docs/governance/repositories.md lines 1–38
 // - interfaces-excerpt.md: docs/architecture/interfaces.md lines 1–47
 // - kyto-target-scope-excerpt.md: plans/kyto-target-scope.md lines 1–38
@@ -20,13 +22,13 @@ import type { Checkpoint, Criterion, Diagnostic, Edge, Entity, Milestone, Projec
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMd } from '../../extractor/lib/md.ts';
 import {
-  parseCapabilities, parseInterfaces, parseKalyxScope, parseKosmoScope, parseKrepiScope, parseKytoScope,
-  parsePlans, parseProjectPlan, parseProjects, parseRelations, parseRoadmap, parseStagePlan, planPaths, versionLabel,
-  type PlanVersion,
+  krepiCrossProject, parseCapabilities, parseInterfaces, parseKalyxScope, parseKosmoScope, parseKrepiScope, parseKytoScope,
+  parsePlans, parseProjectPlan, parseProjects, parseRelations, parseRoadmap, parseStagePlan, planPaths, reconcilePrereqs,
+  scopeRelations, scopeRefs, versionLabel, type PlanVersion,
 } from '../../extractor/sources/plans.ts';
-import { consumerTable } from '../../extractor/sources/plans-stage.ts';
-import { landingVersions } from '../../extractor/sources/plans-scope.ts';
-import { labelAround, parseBudget, parsePositions, splitCriteria, splitTop } from '../../extractor/sources/plans-util.ts';
+import { consumerTable, dedupeEdges } from '../../extractor/sources/plans-stage.ts';
+import { landingVersions, rangeVersions } from '../../extractor/sources/plans-scope.ts';
+import { labelAround, mentionRole, parseBudget, parsePositions, splitCriteria, splitTop } from '../../extractor/sources/plans-util.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
 const ctx = parseCtx(SHA);
@@ -53,7 +55,9 @@ describe('cell helpers', () => {
     expect(parseBudget('M；≤4 PR（kyto）；超限按 TS-07 停止')).toEqual({ raw: 'M；≤4 PR（kyto）；超限按 TS-07 停止', size: 'M', prLimit: 4, prLimitText: '≤4 PR（kyto）' });
     expect(parseBudget('S；每仓 1 次初始推送，合计按 1 个 PR 计')).toMatchObject({ size: 'S', prLimit: 1, prLimitText: '合计按 1 个 PR 计' });
     expect(parseBudget('S；krepi 1 个 PR（casxi-build 的提案与 ADR 不计）')).toMatchObject({ size: 'S', prLimit: 1, prLimitText: 'krepi 1 个 PR（casxi-build 的提案与 ADR 不计）' });
-    expect(parseBudget('M；≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）')).toMatchObject({ prLimit: 3, prLimitText: '≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）' });
+    // A batch budget counts casxi-build record PRs ("不计 PR 预算"), not implementation PRs: no PR cap (data-plans-7).
+    expect(parseBudget('M；≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）')).toEqual({ raw: 'M；≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）', size: 'M' });
+    expect(parseBudget('S；1 批（只改 casxi-build）；评审按级 0；用尽按 TS-07 停止')).toEqual({ raw: 'S；1 批（只改 casxi-build）；评审按级 0；用尽按 TS-07 停止', size: 'S' });
     expect(parseBudget('L；≤9 PR（负责人 2026-11-07 例外，超出 TS-03 的 L 上限一个 PR），完整门 ≤2 次')).toMatchObject({ size: 'L', prLimit: 9, prLimitText: '≤9 PR（负责人 2026-11-07 例外，超出 TS-03 的 L 上限一个 PR）' });
     expect(parseBudget('未定')).toEqual({ raw: '未定' });
   });
@@ -79,6 +83,68 @@ describe('cell helpers', () => {
     expect(versionLabel('krepi', '未定')).toBeUndefined();
     expect(landingVersions('kosmo', '0.1、0.4、0.8、1.0')).toEqual(['kosmo@0.1', 'kosmo@0.4', 'kosmo@0.8', 'kosmo@1.0']);
     expect(landingVersions('kosmo', '0.7、1.0 之后')).toEqual(['kosmo@0.7', 'kosmo@1.0+']);
+  });
+});
+
+describe('prose relations in 完成判据 (data-plans-1)', () => {
+  const role = (raw: string, id: string) => {
+    const at = raw.indexOf(id);
+    return mentionRole(raw, at, at + id.length);
+  };
+
+  it('needs an explicit prerequisite marker in the mention\'s own clause', () => {
+    const K = 'kyto/0.1/H00';
+    expect(role('D4：前提与冷启动。<br>• 前提（判据级的跨项目前提，ADR-0036 决策 7）：kyto「HIL 首版」的固定提交可用，即 `kyto/0.1/H00` 的关闭记录已合入本仓库；', K)).toBe('declared');
+    expect(role('D5：负责人选型 ADR 已记录。前提：`kyto/0.1/H00` 的 ADR 与形态 ADR 都已合入。', K)).toBe('declared');
+    expect(role('D2：以 `kyto/0.1/H00` 的固定提交为判据级前提。', K)).toBe('marked');
+    expect(role('D2：等 `kyto/0.1/H00` 的关闭记录合入。', K)).toBe('marked');
+    expect(role('D5：`kyto/0.1/H00` 的 ADR（其 D4）已合入（跨项目）。', K)).toBe('marked');
+    expect(role('D5：不等 `kyto/0.1/H00`。', K)).toBe('negated');
+    expect(role('D1：本条作为 `kyto/0.1/H00` 的判据级前提。', K)).toBe('reverse');
+  });
+
+  it('reads conditional inputs, record-only mentions, sources and boundaries as references', () => {
+    const K = 'krepi/0.1/F01/T04';
+    expect(role('D5：暂定与复核：开工记录冻结时 `krepi/0.1/F01/T04` 的 ADR 已合入的，以其结论为输入，所用提交写入开工记录。', K)).toBe('mention');
+    expect(role('D4：历史记录写明登记时 `krepi/0.1/F01/T04` 的 ADR 是否已合入。', K)).toBe('mention');
+    expect(role('D2：采购已由负责人授权（TS-11，ADR-0036 决策 7 转自 `krepi/0.1/F01/T04`），不按 TS-07 停止。', K)).toBe('mention');
+    expect(role('D3：依赖具体器件的参数取自 kyto 的电源选型 ADR（`krepi/0.1/F01/T04`）；开工记录冻结时该 ADR 尚未合入的，参数标为待选型。', K)).toBe('mention');
+    // A prerequisite marker in another clause of the same criterion does not reach this mention.
+    expect(role('D5：写明所用的显示接口假设（取自 `krepi/0.1/F01/T04` 的 ADR）。前提：横握形态 ADR 已合入。', K)).toBe('mention');
+  });
+
+  const src = { repo: 'casxi-build', path: 'plans/x.md', sha: SHA, line: 1 };
+  const cp = (from: string, to: string, extra: Partial<Edge> = {}): Edge => ({ from, to, kind: 'criterion-prereq', structured: false, src, ...extra });
+
+  it('reconciles prose and declared prerequisites with the tables', () => {
+    const diags: Diagnostic[] = [];
+    const out = reconcilePrereqs([
+      // a table row and the same relation declared in the criterion: the table edge stays alone
+      cp('kyto/0.1/E00/T00#D5', 'krepi/0.1/F01/T04#D4', { structured: true }),
+      cp('kyto/0.1/E00/T00#D5', 'krepi/0.1/F01/T04', { structured: true, declared: true }),
+      // a prose mention contradicted by a table edge the other way becomes a reference
+      cp('krepi/0.1/F01/T04#D3', 'kyto/0.1/E00/T00'),
+      // a declared prerequisite and its part: the part is dropped; a reference into it as well
+      cp('krepi/0.1/F00/T04#D4', 'kyto/0.1/H00', { structured: true, declared: true }),
+      cp('krepi/0.1/F00/T04#D4', 'kyto/0.1/H00/T03', { structured: true, declared: true }),
+      { from: 'krepi/0.1/F00/T04', to: 'kyto/0.1/H00/T02', kind: 'cross-ref', structured: false, src },
+    ], diags);
+    expect(out.map(e => `${e.kind} ${e.from}→${e.to}`)).toEqual([
+      'criterion-prereq kyto/0.1/E00/T00#D5→krepi/0.1/F01/T04#D4',
+      'cross-ref krepi/0.1/F01/T04→kyto/0.1/E00/T00',
+      'criterion-prereq krepi/0.1/F00/T04#D4→kyto/0.1/H00',
+    ]);
+    expect(diags).toEqual([]);
+  });
+
+  it('keeps a declared prerequisite a table contradicts, and reports it', () => {
+    const diags: Diagnostic[] = [];
+    const out = reconcilePrereqs([
+      cp('kyto/0.1/E00/T00#D5', 'krepi/0.1/F01/T04#D4', { structured: true }),
+      cp('krepi/0.1/F01/T04#D3', 'kyto/0.1/E00/T00', { structured: true, declared: true }),
+    ], diags);
+    expect(out).toHaveLength(2);
+    expect(diags.map(d => [d.level, d.code])).toEqual([['warning', 'plan-prereq-two-way']]);
   });
 });
 
@@ -124,7 +190,9 @@ describe('stage plan: kalyx 0.1 (whole file)', () => {
   });
 
   it('classifies cross-project mentions in task rows', () => {
-    expect(has(s.edges, 'kalyx/0.1/F00/T00#D5', 'krepi/0.1/F05/T01#D1', 'criterion-prereq')).toBe(true);
+    // D5 only cites krepi/0.1/F05/T01 D1 as the allow-list's source (data-plans-1 d): a reference, not a prerequisite.
+    expect(has(s.edges, 'kalyx/0.1/F00/T00', 'krepi/0.1/F05/T01', 'cross-ref')).toBe(true);
+    expect(s.edges.filter(e => e.kind === 'criterion-prereq')).toEqual([]);
     expect(has(s.edges, 'kalyx/0.1/F00/T00', 'krepi/0.1/F06/T01', 'handoff')).toBe(true);
     expect(has(s.edges, 'kalyx/0.1/F00/T00', 'krepi/0.1/F00/T02', 'cross-ref')).toBe(true);
     for (const e of s.edges.filter(x => !x.from.startsWith('kalyx/') || x.to.startsWith('krepi/'))) {
@@ -155,8 +223,12 @@ describe('stage plan: kyto 0.1 (whole file)', () => {
   });
 
   it('reads the criterion prerequisite table, inheriting 同上', () => {
-    const table = s.edges.filter(e => e.kind === 'criterion-prereq' && e.structured);
+    const table = s.edges.filter(e => e.kind === 'criterion-prereq' && e.structured && !e.declared);
     expect(table).toHaveLength(16);
+    // The two D5 clauses labelled "前提：…" are declared prerequisites (parsePlans drops them as covered by the table).
+    expect(s.edges.filter(e => e.declared).map(e => `${e.from}→${e.to}`)).toEqual([
+      'kyto/0.1/E00/T00#D5→krepi/0.1/F01/T04', 'kyto/0.1/E00/T03#D5→krepi/0.1/F01/T04',
+    ]);
     expect(has(table, 'kyto/0.1/E00/T01#D5', 'krepi/0.1/F01/T04#D4', 'criterion-prereq')).toBe(true);   // 同上
     expect(has(table, 'kyto/0.1/E00/T01#D5', 'kyto/0.1/M00/T01#D4', 'criterion-prereq')).toBe(true);
     expect(has(table, 'kyto/0.1/E00/T02#D5', 'kyto/0.1/M00/T02#D4', 'criterion-prereq')).toBe(true);
@@ -169,7 +241,19 @@ describe('stage plan: kyto 0.1 (whole file)', () => {
     expect(has(s.edges, 'kyto/0.1/H00', 'krepi/0.1/F00/T04', 'takes-over')).toBe(true);
     expect(has(s.edges, 'kyto/0.1/E00/T02', 'krepi/0.1/F01/T05', 'cross-ref')).toBe(true);    // "不等 krepi/0.1/F01/T05"
     expect(s.edges.some(e => e.from === 'kyto/0.1/E00/T02#D5' && e.to === 'krepi/0.1/F01/T05')).toBe(false);
-    expect(has(s.edges, 'kyto/0.1/E00/T02#D2', 'krepi/0.1/F01/T05#D1', 'criterion-prereq')).toBe(true);
+    // D2's "与 krepi/0.1/F01/T05 D1 六项…的对应" is a correspondence, and the row says 不等 that task (data-plans-1 b).
+    expect(s.edges.some(e => e.from.startsWith('kyto/0.1/E00/T02') && e.to.startsWith('krepi/') && e.kind === 'criterion-prereq')).toBe(false);
+  });
+
+  it('reads prose mentions as prerequisites only with an explicit marker', () => {
+    // H00/T02 D2 says the purchase authorization was "转自 krepi/0.1/F00/T04" and D4 draws the boundary:
+    // references, while krepi/0.1/F00/T04 is the one waiting on kyto/0.1/H00 (data-plans-1 a, coverage-8).
+    expect(has(s.edges, 'kyto/0.1/H00/T02', 'krepi/0.1/F00/T04', 'cross-ref')).toBe(true);
+    // E00 D2 "开工记录冻结时该任务的提案已合入的，按其候选核对" is a conditional input.
+    expect(has(s.edges, 'kyto/0.1/E00/T00', 'krepi/0.1/F01/T04', 'cross-ref')).toBe(true);
+    const prose = s.edges.filter(e => e.kind === 'criterion-prereq' && !e.structured);
+    expect(prose).toEqual([]);
+    for (const e of s.edges.filter(x => x.kind === 'cross-ref')) expect(e.label!.length).toBeGreaterThan(10);   // the sentence
   });
 });
 
@@ -183,6 +267,14 @@ describe('stage plan: krepi 0.1 excerpt (V00 and cancelled tasks)', () => {
     expect(c.cancelled!.successor).toContain('`krepi/0.1/V02/T00`');
     expect(s.milestones[0].tasks).toHaveLength(9);
     expect(s.milestones[0].tasks).not.toContain('krepi/0.1/V00/T01');
+  });
+
+  it('keeps the text before D1 as criteriaLead (data-plans-4)', () => {
+    const t = s.tasks.find(x => x.id === 'krepi/0.1/V00/T08')!;
+    expect(t.criteriaLead).toMatch(/^按 krepi\.md 的预留行规则执行：发现登记中有归属本行、尚未处置的条目时，本行才可执行；/);
+    expect(t.criteriaLead).toMatch(/以下各条都对每个已追加的条目计数。$/);
+    expect(s.criteria.find(c => c.id === 'krepi/0.1/V00/T08#D1')!.text).toMatch(/^冻结触发提交/);
+    expect(s.tasks.filter(x => x.criteriaLead).map(x => x.id)).toEqual(['krepi/0.1/V00/T08']);
   });
 
   it('reports drift instead of throwing', () => {
@@ -199,15 +291,18 @@ describe('kosmo consumer table', () => {
   const t = doc.findTable({ headers: ['消费方', '0.1 的落点'] })!;
   const edges = consumerTable(t, 'kosmo', 'kosmo@0.1', 'plans/kosmo-0.1.md', ctx, []);
 
-  it('turns consumers into criterion-level prerequisites on kosmo tasks', () => {
-    expect(has(edges, 'krepi/0.1/F01/T03', 'kosmo/0.1/F04/T02', 'criterion-prereq')).toBe(true);
-    expect(has(edges, 'krepi/0.1/F01/T05', 'kosmo/0.1/F04/T02#D1', 'criterion-prereq')).toBe(true);
-    expect(has(edges, 'kyto/0.1/E00/T04', 'kosmo/0.1/F04/T02#D3', 'criterion-prereq')).toBe(true);
-    expect(has(edges, 'kalyx/0.2/F00/T01', 'kosmo/0.1/F04/T00#D3', 'criterion-prereq')).toBe(true);
-    expect(has(edges, 'krepi@0.1', 'kosmo@0.1', 'version-prereq')).toBe(true);
-    expect(has(edges, 'krepi@0.2', 'kosmo/0.1/F04/T03', 'version-prereq')).toBe(true);
-    expect(edges.every(e => e.structured)).toBe(true);
-    expect(edges.find(e => e.from === 'krepi/0.1/F06/T00')!.label).toBe('作业竞态规则（B38）；最迟：开工之前');
+  // The table lists what kosmo owes each consumer and by when ("只复述", "不作 kyto 的判据", "非判据意见"),
+  // not the consumers' prerequisites (data-plans-2): kosmo's landing task supplies the consumer.
+  it('reads deliveries to consumers as supplies references, not as their prerequisites', () => {
+    expect(has(edges, 'kosmo/0.1/F04/T02', 'krepi/0.1/F01/T03', 'cross-ref')).toBe(true);
+    expect(has(edges, 'kosmo/0.1/F04/T02#D1', 'krepi/0.1/F01/T05', 'cross-ref')).toBe(true);
+    expect(has(edges, 'kosmo/0.1/F04/T02#D3', 'kyto/0.1/E00/T04', 'cross-ref')).toBe(true);
+    expect(has(edges, 'kosmo/0.1/F04/T00#D3', 'kalyx/0.2/F00/T01', 'cross-ref')).toBe(true);
+    expect(has(edges, 'kosmo@0.1', 'krepi@0.1', 'cross-ref')).toBe(true);
+    expect(has(edges, 'kosmo/0.1/F04/T03', 'krepi@0.2', 'cross-ref')).toBe(true);
+    expect(edges).toHaveLength(14);
+    expect(edges.every(e => e.structured && e.supplies && e.kind === 'cross-ref')).toBe(true);
+    expect(edges.find(e => e.to === 'krepi/0.1/F06/T00')!.label).toBe('作业竞态规则（B38）；最迟：开工之前');
   });
 });
 
@@ -254,6 +349,15 @@ describe('project plans: version tables', () => {
     expect(has(k.edges, 'kosmo@0.3', 'kalyx@v0.3.0', 'version-prereq')).toBe(true);
     expect(has(k.edges, 'kosmo@0.7', 'kalyx@0.7', 'pairs')).toBe(true);
     expect(k.edges.some(e => e.from === 'kosmo@0.2' && e.to.startsWith('krepi/'))).toBe(false);   // "不以 … 为实例化前提"
+    // Timing clauses place the version against another one; they are not prerequisites (data-plans-5).
+    const timing = (from: string, to: string) => k.edges.find(e => e.from === from && e.to === to && e.kind === 'version-prereq')?.timing;
+    expect(timing('kosmo@0.1', 'krepi@0.1')).toBe('during');    // krepi 0.1 期间
+    expect(timing('kosmo@0.2', 'krepi@0.1')).toBe('late');      // krepi 0.1 后段
+    expect(timing('kosmo@0.3', 'krepi@0.1')).toBe('late');
+    expect(timing('kosmo@1.0', 'krepi@0.5')).toBe('around');    // krepi 0.5 门前后
+    expect(timing('kosmo@0.1', 'kalyx@v0.1.0')).toBeUndefined();
+    expect(timing('kosmo@0.3', 'kalyx@v0.3.0')).toBeUndefined(); // 门在 … 之后: a prerequisite
+    expect(k.edges.filter(e => e.timing)).toHaveLength(4);
   });
 
   it('kyto: the open-ended 0.2 起 row', () => {
@@ -352,6 +456,117 @@ describe('target scopes', () => {
   });
 });
 
+describe('target-scope relations (coverage-3)', () => {
+  const krepi = parseKrepiScope(fixture('krepi-target-scope-relations.md'), 'plans/krepi-target-scope.md', ctx);
+  const kyto = parseKytoScope(fixture('kyto-target-scope-excerpt.md'), 'plans/kyto-target-scope.md', ctx, 'kyto@0.2+');
+  const items = [...krepi.items, ...kyto.items];
+  const ids = new Set(items.map(i => i.id));
+  const rel = scopeRelations(items, id => ids.has(id));
+  const cross = krepiCrossProject(fixture('krepi-target-scope-relations.md'), 'plans/krepi-target-scope.md', ctx, id => ids.has(id));
+  const S = (p: string, n: string) => `scope:${p}:${n}`;
+
+  it('finds 「name」 references with their project and version prefixes', () => {
+    expect(scopeRefs('kyto 目标全集「HIL 的 CM5 板型」（kyto 0.2）').map(r => [r.project, r.name])).toEqual([['kyto', 'HIL 的 CM5 板型']]);
+    expect(scopeRefs('0.3「电源、热与生命周期设备」「整机验收」').map(r => [r.project, r.name])).toEqual([[undefined, '电源、热与生命周期设备'], [undefined, '整机验收']]);
+    expect(rangeVersions('kyto', '横握 0.2–0.4；翻盖 0.3（`kyto/0.1/E00/T02`）', ['kyto@0.1', 'kyto@0.2', 'kyto@0.3', 'kyto@0.4'])).toEqual(['kyto@0.2', 'kyto@0.3', 'kyto@0.4']);
+  });
+
+  it('reads 前提 clauses: first-phrase references and explicit markers are prerequisites', () => {
+    const pre = (from: string, to: string) => rel.some(e => e.from === from && e.to === to && e.kind === 'version-prereq' && e.targetScope && e.structured);
+    const ref = (from: string, to: string) => rel.some(e => e.from === from && e.to === to && e.kind === 'cross-ref' && !e.structured);
+    // the hardware the old roadmap drew as kyto → krepi 0.2 / 0.3 (edges 14–17)
+    expect(pre(S('krepi', 'CM5 板级支持'), S('kyto', 'HIL 的 CM5 板型'))).toBe(true);
+    expect(pre(S('krepi', 'CM5 板级支持'), S('kyto', 'CM5 载板首版'))).toBe(true);
+    expect(pre(S('krepi', '电源、热与生命周期设备'), 'kyto/0.1/E00/T02')).toBe(true);
+    expect(pre(S('krepi', '存储栈'), S('krepi', 'CM5 板级支持'))).toBe(true);          // "另以 0.2「CM5 板级支持」为前提"
+    expect(pre(S('krepi', '安全生命周期'), S('krepi', '存储栈'))).toBe(true);          // "依赖「存储栈」的 …"
+    // turned round: "…以本条目为前提" (kyto), "作为 0.3「整机验收」的前提" (krepi)
+    expect(pre(S('krepi', '设备权限、输入与显示'), S('kyto', 'HIL 输入注入与显示采集'))).toBe(true);
+    expect(pre(S('krepi', '整机验收'), S('kyto', 'HIL 的 CM5 板型'))).toBe(true);
+    expect(pre(S('krepi', '整机验收'), S('krepi', 'CM5 板级支持'))).toBe(true);
+    // placed or consulted, not waited on
+    expect(ref(S('krepi', '多核收益与满载交互'), S('krepi', '整机验收'))).toBe(true);   // "在「整机验收」另测"
+    expect(ref(S('krepi', '多核收益与满载交互'), S('krepi', '设备权限、输入与显示'))).toBe(true);
+    expect(ref(S('krepi', '设备权限、输入与显示'), S('krepi', '产品屏与键盘驱动'))).toBe(true);
+    expect(rel.some(e => e.from === S('krepi', '多核收益与满载交互') && e.to === S('krepi', '整机验收') && e.kind === 'version-prereq')).toBe(false);
+    for (const e of rel) {
+      expect(e.label!.length).toBeLessThanOrEqual(160);
+      expect(e.src?.path).toMatch(/^plans\/(krepi|kyto)-target-scope\.md$/);
+    }
+  });
+
+  it('reads the krepi 跨项目条目 table: krepi items of 落点 wait on what the row names', () => {
+    const pre = (from: string, to: string) => cross.edges.some(e => e.from === from && e.to === to && e.kind === 'version-prereq' && e.targetScope);
+    expect(pre(S('krepi', '设备权限、输入与显示'), S('kyto', 'HIL 输入注入与显示采集'))).toBe(true);
+    expect(pre(S('krepi', 'CM5 板级支持'), S('kyto', 'HIL 的 CM5 板型'))).toBe(true);
+    expect(pre(S('krepi', '整机验收'), S('kyto', '装配与散热'))).toBe(true);
+    expect(pre(S('krepi', '整机验收'), 'kyto/0.1/M00/T01')).toBe(true);
+    expect(pre(S('krepi', '设备权限、输入与显示'), 'kyto/0.1/E00/T03')).toBe(true);
+    expect(pre(S('krepi', '产品屏与键盘驱动'), 'kyto/0.1/E00/T04')).toBe(true);
+    // rows whose 落点 names only tasks ("`krepi/0.1/F00/T04` 起的 Pi 5 判据") are left to the stage plans
+    expect(cross.edges.some(e => e.label?.startsWith('HIL 工具与实验台'))).toBe(false);
+    expect(cross.edges.find(e => e.to === S('kyto', '装配与散热'))!.label).toMatch(/^装配与散热：CM5 与 kyto 载板的固定孔/);
+    expect(cross.diagnostics.map(d => [d.level, d.code])).toEqual([['info', 'scope-cross-project-unresolved']]);
+  });
+
+  it('summarises them by version in parsePlans, apart from the task-level summaries', () => {
+    const part = parsePlans({
+      'plans/krepi.md': fixture('krepi.md'), 'plans/kyto.md': fixture('kyto.md'),
+      'plans/krepi-target-scope.md': fixture('krepi-target-scope-relations.md'), 'plans/kyto-target-scope.md': fixture('kyto-target-scope-excerpt.md'),
+      'progress/README.md': fixture('progress-README.md'), 'docs/governance/repositories.md': fixture('repositories-excerpt.md'),
+    }, ctx);
+    const agg = (from: string, to: string) => part.edges.find(e => e.aggregate && e.targetScope && e.from === from && e.to === to && e.kind === 'version-prereq');
+    // waiting side: the item's last version; prerequisite side: its first
+    expect(agg('krepi@0.2', 'kyto@0.2+')).toMatchObject({ structured: true, label: expect.stringMatching(/^目标全集前提 ×\d+$/) });
+    expect(agg('krepi@0.3', 'kyto@0.2+')).toBeDefined();
+    expect(agg('krepi@0.3', 'kyto@0.1')).toBeDefined();
+    expect(part.edges.filter(e => e.aggregate && !e.targetScope && e.from === 'krepi@0.2')).toEqual([]);
+    // one edge per pair and kind; no reference where a prerequisite joins the same pair
+    const keys = part.edges.filter(e => e.targetScope && !e.aggregate).map(e => `${e.from}→${e.to}→${e.kind}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    const joined = new Set(part.edges.filter(e => e.targetScope && e.kind === 'version-prereq').map(e => `${e.from}→${e.to}`));
+    expect(part.edges.filter(e => e.targetScope && e.kind === 'cross-ref' && joined.has(`${e.from}→${e.to}`))).toEqual([]);
+  });
+
+  it('keeps a target-scope version summary apart from a task-level one between the same versions', () => {
+    const agg = (targetScope: boolean): Edge => ({
+      from: 'krepi@0.2', to: 'kyto@0.1', kind: 'version-prereq', structured: true, label: 'x', aggregate: { count: 1, structured: 1 }, ...(targetScope ? { targetScope: true as const } : {}),
+    });
+    expect(dedupeEdges([agg(false), agg(true), agg(true)])).toHaveLength(2);
+  });
+
+  it('reports prerequisites stated both ways', () => {
+    const krepiDoc = [
+      '# krepi 目标全集', '', '### 0.5 开放平台 II', '',
+      '| 条目 | 内容 | 覆盖需求 | 承接的旧任务 | 前提与待决定 | 状态 |', '| --- | --- | --- | --- | --- | --- |',
+      '| 采集、外设控制与小组件 | 采集 | IF-15 | — | 真实器件判据以 kyto 目标全集「外置采集盒」的原型为前提；采集器件选型随采集盒原型（kyto 目标全集「采集与扩展器件」）；合盖事件见 0.5「桌面框架」 | 未实例化 |',
+      '| 桌面框架 | 框架 | — | — | — | 未实例化 |',
+    ].join('\n');
+    const kytoDoc = [
+      '# kyto 目标全集', '',
+      '| 条目 | 内容 | 需求编号 | 前提与最早承接时点 | 状态 |', '| --- | --- | --- | --- | --- |',
+      '| 采集与扩展器件 | 选型 | IF-15 | krepi 0.5「采集、外设控制与小组件」的 IF-15 规格 ADR | 未实例化 |',
+      '| 外置采集盒 | 盒 | — | 「采集与扩展器件」 | 未实例化 |',
+    ].join('\n');
+    const part = parsePlans({
+      'plans/krepi.md': fixture('krepi.md'), 'plans/kyto.md': fixture('kyto.md'),
+      'plans/krepi-target-scope.md': krepiDoc, 'plans/kyto-target-scope.md': kytoDoc,
+    }, ctx);
+    const kinds2 = part.edges.filter(e => e.targetScope && !e.aggregate).map(e => `${e.kind} ${e.from}→${e.to}`);
+    expect(kinds2).toEqual(expect.arrayContaining([
+      'version-prereq scope:krepi:采集、外设控制与小组件→scope:kyto:外置采集盒',
+      'version-prereq scope:krepi:采集、外设控制与小组件→scope:kyto:采集与扩展器件',
+      'cross-ref scope:krepi:采集、外设控制与小组件→scope:krepi:桌面框架',
+      'version-prereq scope:kyto:采集与扩展器件→scope:krepi:采集、外设控制与小组件',
+      'version-prereq scope:kyto:外置采集盒→scope:kyto:采集与扩展器件',
+    ]));
+    expect(kinds2).toHaveLength(5);
+    expect(part.diagnostics.find(d => d.code === 'scope-prereq-two-way')).toMatchObject({
+      level: 'info', message: expect.stringContaining('scope:krepi:采集、外设控制与小组件 ⇄ scope:kyto:采集与扩展器件'),
+    });
+  });
+});
+
 describe('catalogues', () => {
   it('roadmap stages', () => {
     const { stages, diagnostics } = parseRoadmap(fixture('roadmap.md'), 'plans/roadmap.md', ctx);
@@ -397,6 +612,11 @@ describe('parsePlans on fixtures', () => {
     expect(get<PlanVersion>('kalyx@0.1')).toMatchObject({ milestones: ['kalyx/0.1/F00', 'kalyx/0.1/F01', 'kalyx/0.1/F02'], checkpoints: ['kalyx@v0.1.0'] });
     expect(get<PlanVersion>('kyto@0.2+').scopeItems).toContain('scope:kyto:HIL 的 CM5 板型');
     expect(get<Stage>('R03').versions).toEqual(['krepi@0.1', 'kalyx@0.3']);
+    // The roadmap places R04/R05 work in kyto 0.1 ("产品屏与键盘的比较与选型在 kyto 0.1", "电源选型、CAD 工具与形态草模在
+    // kyto 0.1"); R04's lock clause names kalyx 0.3 as a dependency, which does not carry R04 (data-plans-8).
+    expect(get<Stage>('R04').versions).toEqual(['krepi@0.2', 'kosmo@0.1', 'kosmo@0.4', 'kyto@0.1']);
+    expect(get<Stage>('R05').versions).toEqual(['krepi@0.3', 'kyto@0.1']);
+    expect(get<PlanVersion>('kyto@0.1').stages).toEqual(['R04', 'R05']);
     expect(get<Project>('kyto').versions).toEqual(['kyto@0.1', 'kyto@0.2+']);
     expect(get<Task>('kalyx/0.1/F02/T00').kind).toBe('task');
     expect(get<Criterion>('kyto/0.1/E00/T00#D5').kind).toBe('criterion');
@@ -412,9 +632,10 @@ describe('parsePlans on fixtures', () => {
     expect(has(part.edges, 'kyma', 'kyto@0.1', 'sequence')).toBe(true);
     expect(has(part.edges, 'kosmo@0.1', 'kalyx@v0.1.0', 'version-prereq')).toBe(true);   // checkpoint exists
     expect(has(part.edges, 'kosmo@0.3', 'kalyx@0.3', 'version-prereq')).toBe(true);      // no checkpoint: version
+    // The four E00 D5 rows of the kyto table; the "前提：…" clauses of the same criteria are not counted again.
     const agg = part.edges.find(e => e.from === 'kyto@0.1' && e.to === 'krepi@0.1' && e.kind === 'criterion-prereq')!;
-    expect(agg).toMatchObject({ structured: true });
-    expect(agg.label).toMatch(/^判据级前提 ×\d+（表格 4）$/);
+    expect(agg).toMatchObject({ structured: true, label: '判据级前提 ×4', aggregate: { count: 4, structured: 4 } });
+    expect(part.edges.some(e => e.declared)).toBe(false);
     expect(part.edges.some(e => e.from === 'kosmo@0.1' && e.to === 'kalyx@0.1')).toBe(false);   // already version-level
   });
 
@@ -465,9 +686,12 @@ describe('stage plans archived with their project', () => {
     expect(v).toMatchObject({ kind: 'version', project: 'kyma', version: '0.1', phase: 'frozen', instantiated: true, plan: PATH, statusPage: 'progress/archive/kyma-0.1.md', milestones: ['kyma/0.1/F00'] });
     expect(v.theme).toMatch(/^0\.1 只做比较与选型/);
     expect(part.entities.find(e => e.id === 'kyma/0.1/F00/T01')).toMatchObject({ kind: 'task', version: 'kyma@0.1' });
-    // Task-level edges to the retired kyto/0.1/F00/… ids stay (the join drops them); no aggregates from them.
-    expect(part.edges.some(e => e.from.startsWith('kyma/0.1/') && e.to.startsWith('kyto/0.1/F00/'))).toBe(true);
+    // The archived ids are void (re-instantiated in kyto 0.1): their edges into live projects are left out,
+    // so they do not show on live task pages (data-plans-6). (kyma 0.1's own tasks have no dependencies.)
+    expect(part.edges.some(e => e.from.startsWith('kyma/') && !e.to.startsWith('kyma'))).toBe(false);
+    expect(part.edges.some(e => e.to.startsWith('kyma/') && !e.from.startsWith('kyma'))).toBe(false);
     expect(part.edges.some(e => e.aggregate && e.from === 'kyma@0.1')).toBe(false);
+    expect(part.diagnostics.find(d => d.code === 'plan-archived-relation')).toMatchObject({ level: 'info', src: { path: PATH } });
     expect(part.diagnostics.filter(d => d.code === 'plan-ref-unresolved' && d.src?.path === PATH).every(d => d.level === 'info')).toBe(true);
     expect(part.diagnostics.some(d => d.code === 'plan-version-row-missing')).toBe(false);
   });

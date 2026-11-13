@@ -95,7 +95,8 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
     const deps = (v: string) => part.edges.filter(e => e.kind === 'depends' && live.find(t => t.id === e.from)?.version === v).length;
     expect(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'kyto@0.1'].map(deps)).toEqual([365, 17, 91, 72, 5]);
     const caps = (v: string) => live.filter(t => t.version === v).reduce((a, t) => a + (t.budget.prLimit ?? 0), 0);
-    expect(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'kyto@0.1'].map(caps)).toEqual([295, 25, 116, 77, 36]);
+    // Batch budgets ("≤3 批（casxi-build…，不计 PR 预算）", "1 批（只改 casxi-build）") set no PR cap: krepi −4, kosmo −2.
+    expect(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'kyto@0.1'].map(caps)).toEqual([291, 25, 116, 75, 36]);
     expect(['krepi', 'kalyx', 'kosmo', 'kyto'].map(p => maxHandoffs(part.edges, p))).toEqual([3, 3, 3, 2]);
 
     // Cross-project relations.
@@ -107,10 +108,31 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
     expect(has('system', 'krepi@0.1', 'sequence')).toBe(true);
     expect(has('krepi/0.1/F00/T04#D4', 'kyto/0.1/H00', 'criterion-prereq')).toBe(true);
     expect(has('kyto/0.1/E00/T00#D5', 'krepi/0.1/F01/T04#D4', 'criterion-prereq')).toBe(true);
-    expect(has('krepi/0.1/F01/T04', 'kosmo/0.1/F04/T02', 'criterion-prereq')).toBe(true);
-    expect(part.edges.filter(e => e.kind === 'criterion-prereq' && e.structured && !e.src?.path.startsWith('plans/archive/'))).toHaveLength(30);
-    // kyma 0.1's own table (archived): 5 rows into ids retired with it.
-    expect(part.edges.filter(e => e.kind === 'criterion-prereq' && e.structured && e.src?.path === 'plans/archive/kyma-0.1.md')).toHaveLength(5);
+    // kosmo's 跨项目时点 table states deliveries: kosmo/0.1/F04/T02 supplies krepi/0.1/F01/T04 (data-plans-2).
+    expect(part.edges.find(e => e.from === 'kosmo/0.1/F04/T02' && e.to === 'krepi/0.1/F01/T04' && e.kind === 'cross-ref')).toMatchObject({ structured: true, supplies: true });
+    expect(has('krepi/0.1/F01/T04', 'kosmo/0.1/F04/T02', 'criterion-prereq')).toBe(false);
+    // Criterion prerequisites: the kyto 等待的判据 table (16) and the one clause labelled "前提（判据级的跨项目前提…）：…"
+    // (krepi/0.1/F00/T04 D4 waits on kyto/0.1/H00; its H00/T03 mention lies inside H00). No other prose mention is one.
+    const crit = part.edges.filter(e => e.kind === 'criterion-prereq' && !e.aggregate && !e.src?.path.startsWith('plans/archive/'));
+    expect(crit.every(e => e.structured)).toBe(true);
+    expect(crit.filter(e => !e.declared)).toHaveLength(16);
+    expect(crit.filter(e => e.declared).map(e => `${e.from}→${e.to}`)).toEqual(['krepi/0.1/F00/T04#D4→kyto/0.1/H00']);
+    expect(part.edges.find(e => e.aggregate && e.kind === 'criterion-prereq' && e.from === 'krepi@0.1' && e.to === 'kyto@0.1')).toMatchObject({ structured: true, label: '判据级前提 ×1' });
+    // kyma 0.1's own table (archived) names ids retired with it; its edges into live projects are left out.
+    expect(part.edges.filter(e => e.src?.path === 'plans/archive/kyma-0.1.md' && !e.to.startsWith('kyma'))).toEqual([]);
+    // R stages: the roadmap places R04/R05 work in kyto 0.1 (data-plans-8).
+    const stage = (k: string) => of<Entity & { versions: string[] }>(es, 'stage').find(s => s.id === k)!.versions;
+    expect(stage('R04')).toEqual(['krepi@0.2', 'kosmo@0.1', 'kosmo@0.4', 'kyto@0.1']);
+    expect(stage('R05')).toEqual(['krepi@0.3', 'kyto@0.1']);
+    // Target-scope relations (coverage-3): the hardware krepi 0.2/0.3 wait on, and their version summaries.
+    const scopePre = (from: string, to: string) => part.edges.some(e => e.targetScope && e.kind === 'version-prereq' && e.from === `scope:krepi:${from}` && e.to === `scope:kyto:${to}`);
+    expect(scopePre('设备权限、输入与显示', 'HIL 输入注入与显示采集')).toBe(true);
+    expect(scopePre('CM5 板级支持', 'HIL 的 CM5 板型')).toBe(true);
+    expect(scopePre('CM5 板级支持', 'CM5 载板首版')).toBe(true);
+    expect(scopePre('整机验收', '装配与散热')).toBe(true);
+    for (const [f, t] of [['krepi@0.2', 'kyto@0.1'], ['krepi@0.2', 'kyto@0.2+'], ['krepi@0.3', 'kyto@0.1'], ['krepi@0.3', 'kyto@0.2+']]) {
+      expect(part.edges.find(e => e.aggregate && e.targetScope && e.from === f && e.to === t)?.label, `${f} → ${t}`).toMatch(/^目标全集前提 ×\d+$/);
+    }
     for (const e of part.edges) {
       expect(e.src?.sha).toBe(PINNED);
       if (e.label) expect(e.label.length).toBeLessThanOrEqual(160);

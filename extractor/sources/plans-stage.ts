@@ -14,8 +14,8 @@ import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../lib/md.ts';
 import {
-  ACTIVE, ARCHIVED_STAGE_FILE, NONE, STAGE_FILE, cell, labelAround, negatedBefore, oneLine, parseBudget, parsePositions, plain,
-  resolvePath, splitCriteria, splitTop, stripTicks, uniq,
+  ACTIVE, ARCHIVED_STAGE_FILE, NONE, STAGE_FILE, cell, labelAround, mentionRole, negatedBefore, oneLine, parseBudget, parsePositions,
+  plain, resolvePath, splitCriteria, splitTop, stripTicks, uniq,
 } from './plans-util.ts';
 
 export const TASK_HEADERS = ['Task ID', '交付物', '验收依赖', '完成判据', '不含', '预算'] as const;
@@ -260,7 +260,7 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
       deliverable, deps: [], depsRaw: deps, ...(note ? { depsNote: note[1] } : {}),
       criteria: split.parts.map(p => `${id}#${p.key}`), excludes, budget: b,
       work: 'PLANNED', result: 'NOT RUN', statusHistory: [], records: [], batches: [], prs: [], adrs: [],
-      findings: [], artifacts: [], src: ctx.src(path, row.line),
+      findings: [], artifacts: [], ...(split.lead ? { criteriaLead: split.lead } : {}), src: ctx.src(path, row.line),
     };
     out.tasks.push(task);
     return { task, line: row.line, deliverable, criteria, excludes, deps, critParts: split.parts, depRefs };
@@ -451,18 +451,34 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     const cols: [Md, 'criteria' | 'excludes' | 'deliverable' | 'deps'][] = [
       [r.deliverable, 'deliverable'], [r.deps, 'deps'], [r.criteria, 'criteria'], [r.excludes, 'excludes'],
     ];
+    // IDs the row says it does not wait on ("不等 `X`" in any cell): no prerequisite of the row names them.
+    const notWaiting = new Set<string>();
+    for (const [raw] of cols) for (const ref of workRefs(raw)) if (negatedBefore(raw, ref.start)) notWaiting.add(ref.id);
     for (const [raw, col] of cols) {
       for (const ref of workRefs(raw)) {
         const w = parseWorkId(ref.id);
         if (!w || w.project === project) continue;
         const label = labelAround(raw, ref.start, ref.end, ref.id);
-        if (col === 'criteria' && negatedBefore(raw, ref.start)) {
-          push(id, ref.id, 'cross-ref', false, r.line, label);
-        } else if (col === 'criteria') {
-          const part = r.critParts.find(p => ref.start >= p.start && ref.start < p.end);
-          const crit = /(?:`?\s*)D(\d+)(?![0-9])/.exec(raw.slice(ref.end, ref.end + 6));
-          const to = crit && crit.index <= 2 ? `${ref.id}#D${crit[1]}` : ref.id;
-          push(part ? `${id}#${part.key}` : id, w.isTask ? to : ref.id, 'criterion-prereq', false, r.line, label);
+        if (col === 'criteria') {
+          // A criterion waits on another project's work only where its clause says so explicitly
+          // (mentionRole); conditional inputs, record-only and boundary mentions are references, and
+          // so is "作为 X 的前提" ('reverse': X's own plan row states what it waits on).
+          let role = mentionRole(raw, ref.start, ref.end);
+          if ((role === 'declared' || role === 'marked') && [...notWaiting].some(n => ref.id === n || ref.id.startsWith(`${n}/`))) {
+            if (role === 'declared') d('warning', 'plan-prereq-negated', `${id}: 完成判据 labels ${ref.id} a prerequisite, but the row says 不等 it`, r.line);
+            role = 'negated';
+          }
+          if (role === 'declared' || role === 'marked') {
+            const part = r.critParts.find(p => ref.start >= p.start && ref.start < p.end);
+            const crit = /(?:`?\s*)D(\d+)(?![0-9])/.exec(raw.slice(ref.end, ref.end + 6));
+            const to = crit && crit.index <= 2 ? `${ref.id}#D${crit[1]}` : ref.id;
+            out.edges.push({
+              from: part ? `${id}#${part.key}` : id, to: w.isTask ? to : ref.id, kind: 'criterion-prereq',
+              structured: role === 'declared', ...(role === 'declared' ? { declared: true as const } : {}), label, src: ctx.src(path, r.line),
+            });
+          } else {
+            push(id, ref.id, 'cross-ref', false, r.line, label);
+          }
         } else if (col === 'excludes') {
           push(id, ref.id, 'handoff', false, r.line, label);
         } else if (col === 'deliverable') {
@@ -585,9 +601,11 @@ function criterionRefs(raw: string, shared = false): string[] {
 }
 
 /**
- * The kosmo-style consumer table `| 消费方 | 要 kosmo 的什么 | 最迟时点 | 0.1 的落点 |`: each consumer
- * (a task of another project, or "krepi 0.1 阶段门" / "krepi 0.2 前复核的 ADR" for a version) waits
- * on the own-project tasks or criteria named in the 落点 cell.
+ * The kosmo-style consumer table `| 消费方 | 要 kosmo 的什么 | 最迟时点 | 0.1 的落点 |`: what the plan's
+ * project owes each consumer (a task of another project, or "krepi 0.1 阶段门" / "krepi 0.2 前复核的
+ * ADR" for a version) and by when. The table states deliveries, not the consumers' prerequisites
+ * (rows say "只复述", "不作 kyto 的判据", "非判据意见"): each own-project task or criterion of the 落点
+ * cell (else the version) gets a `cross-ref` with `supplies` to each consumer.
  */
 export function consumerTable(t: MdTable, project: ProjectId, version: EntityId, path: string, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
   const out: Edge[] = [];
@@ -608,11 +626,11 @@ export function consumerTable(t: MdTable, project: ProjectId, version: EntityId,
       return d ? `${r.id}#D${d[1]}` : r.id;
     }));
     const label = oneLine([plain(cell(row, what)), when >= 0 ? `最迟：${plain(cell(row, when))}` : ''].filter(Boolean).join('；'));
-    const tos = targets.length > 0 ? targets : [version];
-    for (const from of fromVersion ? [fromVersion] : consumers) {
-      for (const to of tos) {
+    const suppliers = targets.length > 0 ? targets : [version];
+    for (const to of fromVersion ? [fromVersion] : consumers) {
+      for (const from of suppliers) {
         out.push({
-          from, to, kind: fromVersion ? 'version-prereq' : 'criterion-prereq', structured: true,
+          from, to, kind: 'cross-ref', structured: true, supplies: true,
           label: label.length > 160 ? `${label.slice(0, 159)}…` : label, src: ctx.src(path, row.line),
         });
       }
@@ -621,10 +639,14 @@ export function consumerTable(t: MdTable, project: ProjectId, version: EntityId,
   return out;
 }
 
+/**
+ * One edge per (from, to, kind), a structured one winning over prose; target-scope edges are kept
+ * apart (a target-scope version summary and a task-level one may join the same two versions).
+ */
 export function dedupeEdges(edges: Edge[]): Edge[] {
   const seen = new Map<string, Edge>();
   for (const e of edges) {
-    const k = `${e.from}\u0000${e.to}\u0000${e.kind}`;
+    const k = `${e.from}\u0000${e.to}\u0000${e.kind}\u0000${e.targetScope ? 'scope' : ''}`;
     const prev = seen.get(k);
     if (!prev) seen.set(k, e);
     else if (e.structured && !prev.structured) seen.set(k, e);

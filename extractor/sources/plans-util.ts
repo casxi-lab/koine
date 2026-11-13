@@ -110,13 +110,55 @@ export function negatedBefore(raw: string, start: number): boolean {
   return /不(?:等|以|依赖|需要?|要求)[^。；，]{0,6}$/.test(raw.slice(Math.max(0, start - 12), start).replace(/`/g, ''));
 }
 
+/** The raw text of the clause (between "。", "；" or `<br>`) before and after [start, end). */
+export function clauseAround(raw: string, start: number, end: number): { before: string; after: string } {
+  const stops = /。|；|<br\s*\/?>/gi;
+  let from = 0, to = raw.length;
+  for (const m of raw.matchAll(stops)) {
+    const s = m.index!, e = s + m[0].length;
+    if (e <= start) from = e;
+    else if (s >= end) {
+      to = s;
+      break;
+    }
+  }
+  return { before: raw.slice(from, start), after: raw.slice(end, to) };
+}
+
+/**
+ * How a criterion relates to the work ID written at [start, end) of its 完成判据 cell. Only explicit
+ * prerequisite wording in the ID's own clause makes it a prerequisite:
+ * - 'declared': the clause is labelled "前提：…" or "前提（判据级的跨项目前提…）：…";
+ * - 'marked': "以 X …为（判据级的）前提", "等（待）X …", "X …已合入（跨项目）";
+ * - 'negated': "不等 X", "不以 X 为前提" (see negatedBefore);
+ * - 'reverse': "作为 / 是 X 的前提" (the criterion is the prerequisite of X);
+ * - 'mention': anything else, e.g. a conditional input ("开工记录冻结时 X 已合入的，以其结论为输入"),
+ *   a record-only mention ("历史记录写明 X 的状态"), a source ("转自 X"), a boundary ("分界：…X").
+ */
+export type MentionRole = 'declared' | 'marked' | 'negated' | 'reverse' | 'mention';
+
+export function mentionRole(raw: Md, start: number, end: number): MentionRole {
+  if (negatedBefore(raw, start)) return 'negated';
+  const c = clauseAround(raw, start, end);
+  const before = c.before.replace(/`/g, ''), after = c.after.replace(/`/g, '');
+  const PREREQ = '(?:判据级的?)?(?:跨项目的?)?前提';
+  if (/(?:作为|是)[^，。；]*$/.test(before) && new RegExp(`^[^，。；]*?的${PREREQ}`).test(after)) return 'reverse';
+  if (/^\s*(?:D\d+：\s*)?(?:[•·]\s*)?前提(?:（[^）]*）)?[：:]/.test(before)) return 'declared';
+  if (/以[^，。；以]{0,24}$/.test(before) && new RegExp(`^[^，。；]*?为${PREREQ}`).test(after)) return 'marked';
+  if (/(?<!不)等(?:待)?\s*$/.test(before)) return 'marked';
+  if (/^[^，。；]*?已合入（跨项目）/.test(after)) return 'marked';
+  return 'mention';
+}
+
 const SIZE = /^(XL|[SML])；/;
-const PR_CAP = /^(?:krepi |casxi-build )?≤?\s*(\d+)\s*个?\s*(?:实现仓库 )?(?:PR|批)/;
+// "N 批" is a batch budget (casxi-build record PRs, "不计 PR 预算"), not a cap on implementation PRs.
+const PR_CAP = /^(?:krepi |casxi-build )?≤?\s*(\d+)\s*个?\s*(?:实现仓库 )?PR/;
 const PR_TOTAL = /合计按 (\d+) 个 PR 计/;
 
 /**
- * Parse a 预算 cell: `S|M|L|XL；…`, the first "≤N PR" / "N 批" figure (fallback "合计按 N 个 PR 计"),
- * and the text of that figure up to the next top-level "，" or "；".
+ * Parse a 预算 cell: `S|M|L|XL；…`, the first "≤N PR" figure (fallback "合计按 N 个 PR 计"), and the
+ * text of that figure up to the next top-level "，" or "；". A batch budget ("1 批（只改 casxi-build）")
+ * sets no PR cap: it stays in `raw`.
  */
 export function parseBudget(raw: Md): Budget {
   const b: Budget = { raw };
