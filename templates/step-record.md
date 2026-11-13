@@ -1,7 +1,18 @@
+---
+kind: step
+date: "待填写"
+task: "待填写"
+prs: []
+merges: []
+artifacts: []
+---
+
 # 日期：任务与本次范围
 
+YAML 头按 [文档元数据](../docs/governance/metadata.md#历史记录) 填写：`task` 是完整 ID，`prs`、`merges` 与 `artifacts` 列出这一步的实现仓库 PR、合并提交与制品，没有时删去该行。
+
 - 日期/时区：待填写
-- Task / Milestone：待填写完整 ID（例如 `system/M05/T05`）；涉及 R/CAP 另列
+- Task / Milestone：待填写完整 ID（写法如 `<项目>/<阶段>/<主线><序号>/T<序号>`）；涉及 R/CAP 另列
 - 工作状态：PLANNED
 - 验证结果：NOT RUN
 - 此次范围与完成条件：引用计划，注明本次验收切片

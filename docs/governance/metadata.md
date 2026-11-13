@@ -1,0 +1,217 @@
+# 文档元数据
+
+本页是 casxi-build 文档中结构化元数据的唯一规则：ADR、提案、历史记录与模板开头的 YAML 头（front matter），以及计划与状态页中结构化的表。决策理由见 [ADR-0042](../decisions/0042-document-metadata.md)。YAML 头由 `scripts/check_metadata.py` 检查，它在 `scripts/check-docs.py` 的检查链中运行；私有的 casxi-atlas 仓库读取这些数据生成项目追踪网站，生成的索引只在 casxi-atlas，不写回本仓库。增改种类、键或枚举值时，在同一个 PR 中改本页、模板、检查脚本与测试，并写一份维护记录。
+
+## 块的写法
+
+- **位置。** 第 1 行是 `---`，到下一个恰为 `---` 的行结束；之前不能有任何内容，没有 BOM，也没有空行。之后空一行写标题；批次、关闭、停止与决策记录先写判据行，见 [批次记录](#批次记录)。
+- **解析。** 内容用锁定版本的 PyYAML 安全加载，结果必须是映射；重复的键、字段表之外的键都是错误。`kind` 必填，决定适用的字段表。
+- **键与值。** 键是 ASCII 的 `snake_case`。不加引号的值只能是 ASCII 记号：编号、引用、路径、日期、整数与 `true`；其余字符串（中文、含空格的文字）用双引号。列表用流式（`[a, b]`）或块式（每项一行 `  - a`）；流式映射（`{k: v}`）只用在字段表写明的键上。没有内容的键删去，不写空值。
+- **不用的写法。** 锚点、别名、标签、指令、多文档、注释、块标量（`|`、`>`）、单引号与嵌套的块映射；`$`、反引号与 Markdown 链接。说明文字放在正文：GitHub 把 YAML 头显示为页首的表，其中的链接不能点。
+- **不重复的事实。** 不写 ADR 的编号与标题（以文件名与标题为准）、记录所属的项目（以目录为准）、任务的当前状态（以状态页为准），也不写加入该文件的 casxi-build PR、合并提交、合并时间与以后的修改（读取器从 git 得到）。与正文重复的少数值由检查脚本核对：ADR 的 `date` 与“日期”一条、记录的 `date` 与文件名、判据行与判据字段。
+
+check-docs 在标题计数、数学式、链接、表宽与编号引用的检查之前把 YAML 头的各行换成空行，正文的行号不变；行尾空格的检查仍覆盖 YAML 头。
+
+## 引用的写法
+
+| 类型 | 写法 | 例 | 检查 |
+| --- | --- | --- | --- |
+| 任务、里程碑 | 完整编号 | `krepi/0.1/F03/T09`、`kyto/0.1/H00` | 须在阶段计划中有定义；取消的编号只在历史记录与 ADR 中可用；归档的 System 编号须在 System 计划归档中有定义，CAS 编号只在历史记录与 ADR 中可用，作废的 kyma 编号只在 check-docs 已允许的位置可用 |
+| 判据 | 任务编号、`#`、判据键 | `krepi/0.1/F01/T00#D3` | 前半须是有定义的任务 |
+| ADR | `ADR-` 加四位编号 | `ADR-0036` | 须存在 |
+| 发现 | `KD`、`CD`、`UD` 或 `MD`，`-`，2–3 位数字 | `KD-65` | 格式 |
+| 负责人决定项 | `OD-`，可选的 `K`、`C`、`U` 或 `M`，2 位数字 | `OD-K09` | 格式 |
+| 稳定提案 ID | `SYS-` 或 `CAS-` 开头、3 位数字结尾 | `SYS-WAIT-001` | 格式 |
+| PR | 仓库键、`#`、编号 | `krepi#34`、`casxi-build#319` | 格式 |
+| 提交 | 仓库键、`@`、7–40 位小写十六进制 | `krepi@dc973a0` | 格式 |
+| 标签 | 仓库键、`@`、标签名 | `kalyx@v0.1.0` | 格式 |
+| 制品 | 其他仓库：仓库键、可选的 `@` 提交、`:`、路径；casxi-build：仓库内路径 | `krepi@dc973a0:docs/security.md`、`plans/kyto.md` | casxi-build 的路径须存在 |
+| 文档 | casxi-build 仓库内路径 | `progress/history/krepi/2026-11-10-f03-t09-start.md` | 须存在 |
+| 日期 | `YYYY-MM-DD`，America/Los_Angeles | `2026-11-10` | 不加引号 |
+
+仓库键：`casxi-build`、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`casxi-cas`、`casxi-system`、`casxi-atlas`。项目键（`projects` 的值）：`build`（只改 casxi-build 规则时）、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`system`、`cas`。
+
+## ADR
+
+`docs/decisions/` 中编号开头的文件，不含 0008 的历史入口 `0008-native-runtime-providers.md`。新 ADR 用 [ADR 模板](../../templates/adr.md)。
+
+| 键 | 必填 | 值 |
+| --- | --- | --- |
+| `kind` | 是 | `adr` |
+| `date` | 是 | 采纳日期，等于“日期”一条的第一个日期 |
+| `status` | 是 | `proposed`、`accepted`、`superseded` 或 `partially-superseded`；合并时为 `accepted`，取代或部分取代它的 PR 改为后两者之一，并在它的“后续变更”一条加注记 |
+| `projects` | 是 | 决策约束的项目键列表 |
+| `relations` | 否 | 出向关系的列表，每项是流式映射：`type`（下表）、`adr`（被关系的 ADR）与可选的 `part`（被关系的部分，照正文写，带双引号） |
+| `delivers` | 否 | 本 ADR 交付的判据（判据引用） |
+| `concludes` | 否 | 本 ADR 结案或作出结论的负责人决定项 |
+| `basis` | 否 | “依据”中本仓库的记录与提案（文档路径） |
+
+| `type` | 正文中的说法 | 被关系的 ADR 要加注记 |
+| --- | --- | --- |
+| `revises` | 修订 | 是 |
+| `reinterprets` | 改变……的读法，正文不改 | 是 |
+| `supersedes` | 取代 | 是 |
+| `partially-supersedes` | 部分取代、替代范围 | 是 |
+| `supplements` | 补充 | 否 |
+| `refines` | 细化、后续细化 | 否 |
+| `extends` | 扩展 | 否 |
+| `generalizes` | 推广 | 否 |
+| `implements` | 落实、执行、写定 | 否 |
+| `within` | 在……之内选择 | 否 |
+| `applies` | 按……执行、记录或重新确定……的适用 | 否 |
+| `consistent-with` | 一致、同向、遵循、延续、并行、共同实施 | 否 |
+| `overlaps` | 交叠 | 否 |
+| `related` | 关联 | 否 |
+
+“不修订”“不变”“正文不改”一类否定的说法不是关系。要加注记的四种关系，被关系的 ADR 的“后续变更”一条（或“后续变更”一节）须写出关系方的编号；回填之前缺少注记只给警告，ADR 回填之后是错误。
+
+```yaml
+---
+kind: adr
+date: 2026-11-11
+status: accepted
+projects: [krepi]
+relations:
+  - {type: revises, adr: ADR-0020, part: "决策 3 的 P2"}
+  - {type: within, adr: ADR-0021, part: "OM-2、OM-3、OM-7"}
+basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
+---
+```
+
+## 提案
+
+`docs/proposals/` 中 `cas-*.md` 以外的文件。功能提案用 [功能提案模板](../../templates/feature-proposal.md)，其他提案照该模板写 YAML 头。
+
+| 键 | 必填 | 值 |
+| --- | --- | --- |
+| `kind` | 是 | `proposal` |
+| `status` | 是 | `open`、`decided`、`superseded` 或 `withdrawn` |
+| `id` | 否 | 稳定提案 ID，只在已有时写 |
+| `task` | 否 | 提交本提案的任务 |
+| `batch` | 否 | 提交本提案的批次，要有 `task` |
+| `criteria` | 否 | 本提案服务的判据键列表，要有 `task` |
+| `decided_by` | 否 | 决定它的 ADR；`status` 为 `decided` 时必填，只用于 `decided` 与 `superseded` |
+
+## 历史记录
+
+`progress/history/` 下 krepi、kalyx、kosmo、kyto、kyma 与 maintenance 目录中以日期开头的记录。`kind` 是记录的种类：
+
+| `kind` | 记录 | 必填的键（`kind`、`date` 之外） | 另可用的键 | 模板 |
+| --- | --- | --- | --- | --- |
+| `start` | 开工记录（TS-06） | `task`、`baseline` | `denominators` | [开工记录](../../templates/task-start.md) |
+| `batch` | 批次记录 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个 | `criteria_progress` | [批次记录](../../templates/batch-record.md) |
+| `close` | 关闭任务的那一批的记录 | 同 `batch`，加 `closes` | `criteria_progress` | 同上 |
+| `stop` | 停止记录（TS-07） | 同 `batch` | `criteria_progress` | 同上 |
+| `decision` | 任务内的负责人决定 | 同 `batch` | `criteria_progress` | 同上 |
+| `plan-change` | 计划变更、拆分与重新实例化 | `tasks` | — | [计划变更记录](../../templates/plan-change-record.md) |
+| `owner-pause` | 负责人暂停（TS-18） | `tasks` | — | 同上 |
+| `founding` | 立项 | `projects` | — | — |
+| `instantiation` | 阶段实例化 | `projects` | — | — |
+| `checkpoint` | 版本检查点 | `tag`、`commit` | — | — |
+| `sample` | 样件的下单、到货与开箱 | `sample`、`event` | — | — |
+| `maintenance` | 维护记录，只在 maintenance 目录 | — | — | — |
+| `review` | 审查，含规格审查 | — | — | [规格审查](../../templates/krepi-spec-review.md) |
+| `reply` | 对其他会话的答复 | — | — | — |
+| `directive` | 负责人的临时指令 | — | — | — |
+| `step` | 步骤记录 | `task` | — | [步骤记录](../../templates/step-record.md) |
+| `integration` | 联合验收记录 | `tasks` | — | [联合验收](../../templates/integration-record.md) |
+
+各种类共用的键：
+
+| 键 | 值 |
+| --- | --- |
+| `kind` | 必填 |
+| `date` | 必填；记录日期，等于文件名的日期 |
+| `date_end` | 跨天的记录的最后一天，晚于 `date` |
+| `task` | 主任务或里程碑 |
+| `tasks` | 记录改动的其他任务或里程碑 |
+| `prs` | 实现仓库的 PR，以及加入本记录的 PR 以外的 casxi-build PR |
+| `merges` | 实现仓库的合并提交 |
+| `artifacts` | 本次产生或冻结的文件：组件文件、提案、数据文件 |
+| `adrs` | 本次工作引入或采纳的 ADR，只引用的不列 |
+| `findings` | 本记录登记的发现 |
+| `resolves` | 本记录解决的发现与负责人决定项 |
+
+各种类另有的键：
+
+| 键 | 种类 | 值 |
+| --- | --- | --- |
+| `baseline` | `start` | 开工记录固定的提交（提交引用）列表 |
+| `denominators` | `start` | 流式映射：计数型判据的键到冻结的条目数（正整数） |
+| `batch` | `batch`、`close`、`stop`、`decision` | 批次号，从 1 起的整数 |
+| `criteria_checked` | 同上 | 本批勾选的判据键列表，与判据行一致 |
+| `criteria_unchecked` | 同上 | “本批未勾选（第 n 次）”中的 n |
+| `criteria_progress` | 同上 | 流式映射：计数型判据的键到“已处置数/分母”，带双引号 |
+| `closes` | `close` | `true` |
+| `projects` | `founding`、`instantiation` | 项目键列表 |
+| `tag` | `checkpoint` | 标签引用 |
+| `commit` | `checkpoint` | 提交引用 |
+| `sample` | `sample` | 样件的型号，带双引号 |
+| `event` | `sample` | `ordered`、`arrived` 或 `unboxed` |
+
+### 开工记录
+
+```yaml
+---
+kind: start
+date: 2026-11-11
+task: kalyx/0.2/F03/T00
+baseline: [kalyx@0cd7971, casxi-build@7ed97f3, casxi-cas@f2d2fba]
+denominators: {D3: 16}
+---
+```
+
+### 批次记录
+
+判据行（TS-09）：批次、关闭、停止与决策记录在 YAML 头之后空一行，第一行写“本批勾选：Dk”（多条用“、”分隔，连续的可写作“D1–D3”）或“本批未勾选（第 n 次）”，之后空一行再写标题。`criteria_checked` 列出同样的判据键，或 `criteria_unchecked` 写同一个 n；检查脚本核对两者一致。ADR-0042 之前写成、还没有回填的记录照原样，判据行在文件第 1 行或标题之后。
+
+```markdown
+---
+kind: batch
+date: 2026-11-11
+task: krepi/0.1/F04/T08
+batch: 1
+criteria_checked: [D3]
+criteria_progress: {D4: "1/2"}
+prs: [krepi#43]
+merges: [krepi@7b131a5]
+---
+
+本批勾选：D3
+
+# 批次记录：krepi/0.1/F04/T08 批 1
+```
+
+## 计划与状态页的表
+
+这些表不用 YAML 头。下列结构自 [ADR-0042](../decisions/0042-document-metadata.md) 决策 13 中对应的回填 PR 起生效，在此之前照现有格式。
+
+- **版本表的“配对与外部前提”列。** [krepi 交付计划](../../plans/krepi.md) 的阶段表、[kalyx 交付计划](../../plans/kalyx.md) 与 [kyto 交付计划](../../plans/kyto.md) 的版本表加这一列，与 [kosmo 交付计划](../../plans/kosmo.md#版本) 的同名列相同。子句以“；”分隔，每个子句只写一个其他项目的版本（如“kosmo 0.4”）、标签（如 kalyx 的 `v0.3.0`）或目标全集条目（如 kyto「HIL 的 CM5 板型」），以“与 … 配对”“锁定 …”“前提：…”“门在 … 之后”或“… 期间”之一引出；没有时写“—”。
+- **发现登记。** 列为 `| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |`。状态取 OPEN、ABSORBED（纳入某任务的开工记录）、RESOLVED、TRANSFERRED（改归另一项目）或 DEFERRED；来源写登记它的任务（及批次）或 PR；建议归属照旧写文字，以完整编号写承接任务。处置过的行移到同列的“已处置”子表，不删；改写之前已删去的行不恢复。
+- **待负责人决定。** 未决的表在四个项目中都是 `| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |`；决定之后在“已决定”子表加一行 `| 编号 | 决定日期 | 结论 | 记入 |`，不在导言中写一句话。
+
+## 哪里必需
+
+| 位置 | YAML 头 |
+| --- | --- |
+| `docs/decisions/` 中编号开头的文件（不含 0008 的历史入口） | 编号不小于 `ADR_REQUIRED_FROM`（0042）的必需；其余可以有，ADR 回填后全部必需 |
+| `docs/proposals/` 中 `cas-*.md` 以外的文件 | `PROPOSALS_WITHOUT_METADATA` 所列的提案可以有，其余必需；提案回填后全部必需 |
+| `progress/history/` 下 krepi、kalyx、kosmo、kyto 与 maintenance 目录中以日期开头的记录 | 文件名日期不早于 `REQUIRED_FROM` 的必需；其余可以有，回填后全部必需 |
+| `progress/history/kyma/` 中以日期开头的记录 | 可以有 |
+| `templates/`（不含 `cas-proposal-record.md`） | 必需 |
+| 其他 Markdown 文件，包括计划、状态页、研究、架构、冻结的归档与 System、CAS 的历史记录 | 不用 |
+
+`ADR_REQUIRED_FROM` 是 ADR-0042 的编号；`REQUIRED_FROM` 是 ADR-0042 合并日的次日；`PROPOSALS_WITHOUT_METADATA` 是该 ADR 合并时 main 上已有的提案。三者都是 `scripts/check_metadata.py` 中的常量，回填 PR 按 ADR-0042 决策 14 修改它们；`LATER_CHANGE_ERRORS` 在 ADR 回填时改为真，缺少“后续变更”注记从警告变为错误。
+
+## 模板与检查
+
+模板带它所产生的文件的 YAML 头，值是占位（“待填写”）；检查脚本只核对模板的键与版式，值看起来像具体的编号、引用或日期即是错误。复制模板后按本页填写，删去没有内容的键。
+
+首次运行先建本仓环境并装 PyYAML，每个 worktree 各一次：
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --require-hashes -r requirements.txt
+```
+
+`requirements.txt` 锁定版本，并列出源码包与本机及 Linux 主机所用 wheel 的哈希；升级时版本与全部哈希在同一个 PR 中改。PyYAML 没装而仓库中有 YAML 头时，check-docs 失败并给出上面的安装命令。修改本页的规则或 `scripts/check_metadata.py` 时，另运行 `.venv/bin/python scripts/test_check_metadata.py`。

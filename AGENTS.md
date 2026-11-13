@@ -24,5 +24,5 @@
 - 新仓以 `main` 初始化，采用英文 Conventional Commits、72 字符标题及本地提交钩子，不改全局配置，不重写正常历史。不由规划自动触发采购、远程创建、发布或写卡。
 - 随重新立项取消：system/M20/T05–T08、ADR-0013 决策 6 的生态审计暂停、system/M07/T00 与 system/M14/T00 的审计登记（ADR-0017）。审计记录留在旧树，按需查阅；此后审计只在实现任务开工时做，只产出 KNOWN、HANDOFF、UNKNOWN 记录（TS-12）。执行顺序只以当前阶段的 [推进队列](plans/krepi-0.1.md#推进队列) 为准。
 - 文档中的数学式用 LaTeX（行内 `$...$`、独立公式用 `math` 围栏），代码格式只留给输入语法、程序输出与代码项，规则见 [CONTRIBUTING](CONTRIBUTING.md#数学式)。
-- 文档变更运行 `.venv/bin/python scripts/check-docs.py` 与 `git diff --check`；变更提交钩子才重测其有效、非法和边界标题。
-- krepi、kalyx、kosmo 与 kyto 每批对应一个 Task ID 与一个 PR，记录第一行写明本批勾选的判据；完成适用验证后先提交并推送，再推进下一批。未完成的审计、形式化或目标运行范围须保留明确状态；预算用尽，或连续 2 批既未勾选判据也未推进计数型判据，即停止并上报。
+- 文档变更运行 `.venv/bin/python scripts/check-docs.py` 与 `git diff --check`；check-docs 用本仓 `.venv` 中按 `requirements.txt` 装的 PyYAML 检查 YAML 头，ADR、提案、历史记录与模板的 YAML 头按 [文档元数据](docs/governance/metadata.md) 写；变更提交钩子才重测其有效、非法和边界标题。
+- krepi、kalyx、kosmo 与 kyto 每批对应一个 Task ID 与一个 PR，记录在 YAML 头之后的第一行写明本批勾选的判据，并写进 YAML 头；完成适用验证后先提交并推送，再推进下一批。未完成的审计、形式化或目标运行范围须保留明确状态；预算用尽，或连续 2 批既未勾选判据也未推进计数型判据，即停止并上报。

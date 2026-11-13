@@ -1,0 +1,30 @@
+---
+kind: plan-change
+date: "待填写"
+tasks: ["待填写"]
+adrs: []
+prs: []
+---
+
+# 计划变更记录：待填写
+
+负责人批准的计划变更、拆分与重新实例化用本模板，放在 `progress/history/<project>/`，从阶段状态页对应任务行与阶段计划链接；本模板的链接相对 `templates/`，复制后改为相对历史目录。变更的规则见 [跟踪约定](../docs/governance/tracking.md#编号与变更) 与 [TS-06](../docs/governance/task-scoping.md#开工与执行)。YAML 头按 [文档元数据](../docs/governance/metadata.md#历史记录) 填写：`tasks` 列出变更的任务与里程碑的完整 ID；`adrs` 列出本次引入的 ADR，没有 ADR 的变更删去该行；`prs` 写本记录所在 PR 以外的 PR，没有时删去。负责人暂停（[TS-18](../docs/governance/task-scoping.md#排序与记录)）也用本模板，`kind` 写 `owner-pause`，只需 `tasks`。
+
+- 日期/时区：待填写（America/Los_Angeles）
+- 性质：负责人批准的计划变更（TS-06）；只记录负责人决定，按 TS-03 不计入任何任务预算
+- 依据：负责人的决定（原话、题号与所选选项），或 ADR 的链接与决策号
+- 基线：casxi-build main@待填写
+
+## 变更
+
+| 位置 | 原文 | 改为 | 批准 |
+| --- | --- | --- | --- |
+| 待填写 | 待填写 | 待填写 | 待填写 |
+
+## 旧新对照
+
+改变编号、拆分或取消任务时写旧新编号与尚未完成的责任；krepi 的变更另登记在 [krepi 旧编号对照](../plans/krepi-id-migration.md)。没有时写“无”。
+
+## 核对
+
+检查脚本的结果与人工核对的项。

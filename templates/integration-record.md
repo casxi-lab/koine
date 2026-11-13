@@ -1,7 +1,18 @@
+---
+kind: integration
+date: "待填写"
+tasks: ["待填写"]
+prs: []
+merges: []
+artifacts: []
+---
+
 # 联合验收记录
 
+YAML 头按 [文档元数据](../docs/governance/metadata.md#历史记录) 填写：`tasks` 列出参与联合验收的各项目任务或里程碑的完整 ID；`prs`、`merges` 与 `artifacts` 是被测的 PR、合并提交与制品，没有时删去该行。
+
 - 日期/时区：待填写
-- 各 Project/Milestone/Task 与联合验收范围：待填写（分别写明，例如 system/Mnn/Tnn、cas/Fnn/Tnn、cas/Pnn/Tnn；整体路线图阶段另写 RNN）
+- 各 Project/Milestone/Task 与联合验收范围：待填写（分别写完整 ID，写法如 `<项目>/<阶段>/<主线><序号>/T<序号>`，项目为 krepi、kalyx、kosmo 或 kyto；整体路线图阶段另写 RNN）
 - 工作状态：PLANNED
 - 验证结果：NOT RUN
 
@@ -10,8 +21,8 @@
 | 项目 | 被测版本 | 工作树/来源情况 |
 | --- | --- | --- |
 | build 基线 | 待填写精确提交 | 不填写记录自身尚未生成的 SHA |
-| system / cas / ui | 待填写递归子模块提交 | 记录 dirty、指针偏差、提交可达性 |
-| hardware / mechanical | 待填写设计提交与实际修订 | 标注板卡、器件、打印/装配差异 |
+| krepi / kalyx / kosmo 与应用仓库 | 待填写递归子模块提交 | 记录 dirty、指针偏差、提交可达性 |
+| kyto（电气 / 结构 / HIL） | 待填写设计提交与实际修订 | 标注板卡、器件、打印/装配差异 |
 | Rust / 启动固件 / 构建配置 | 待填写 | 记录工具版本、配置和镜像校验和 |
 | 构建/测试入口与 Cargo.lock | 待填写所属仓库、提交与路径 | 各 workspace 使用自身锁文件，验收使用 --locked |
 

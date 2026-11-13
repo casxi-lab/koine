@@ -1,0 +1,13 @@
+# Third-party packages of the casxi-build scripts, installed into this checkout's .venv only:
+#   .venv/bin/python -m pip install --require-hashes -r requirements.txt
+# PyYAML parses the YAML front matter checked by scripts/check_metadata.py (ADR-0042). The hashes
+# are those of the source archive and of the wheels for CPython 3.14 on macOS arm64 and for
+# CPython 3.12 and 3.14 on Linux aarch64 and x86_64 (manylinux), from
+# https://pypi.org/pypi/PyYAML/6.0.3/json.
+PyYAML==6.0.3 \
+    --hash=sha256:d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f \
+    --hash=sha256:34d5fcd24b8445fadc33f9cf348c1047101756fd760b4dacb5c3e99755703310 \
+    --hash=sha256:501a031947e3a9025ed4405a168e6ef5ae3126c59f90ce0cd6f2bfc477be31b7 \
+    --hash=sha256:c458b6d084f9b935061bc36216e8a69a7e293a2f1e68bf956dcd9e6cbcd143f5 \
+    --hash=sha256:9149cad251584d5fb4981be1ecde53a1ca46c891a79788c0df828d2f166bda28 \
+    --hash=sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc

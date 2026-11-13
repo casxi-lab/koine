@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Validate local Markdown navigation and Casxi planning references without dependencies."""
+"""Validate local Markdown navigation, Casxi planning references and document front matter.
+
+Only the front matter check (check_metadata.py) needs a third-party package, PyYAML, pinned with hashes
+in requirements.txt and installed into the repository's .venv (ADR-0042).
+"""
 
 from __future__ import annotations
 
@@ -16,6 +20,7 @@ from check_cas_tracks import validate_cas_tracks
 from check_krepi_stages import (validate_kalyx_stages, validate_kosmo_stages, validate_krepi_stages,
                                  validate_kyto_stages)
 from check_math import check_math
+from check_metadata import blank_front_matter, split_front_matter, validate_metadata
 
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__"}
@@ -29,12 +34,18 @@ STATUS_NOTE_LIMIT = 300
 
 
 def prose(text: str, path: Path, errors: list[str]) -> str:
-    """Remove fenced examples before parsing links, headings, or identifiers."""
+    """Remove the front matter and fenced examples before parsing links, headings, or identifiers.
+
+    Front matter lines become empty lines, so that line numbers stay those of the file; the block itself
+    is validated by check_metadata.py."""
     result = []
     fence = None
+    _, block = split_front_matter(text)
     for number, line in enumerate(text.splitlines(), 1):
         match = re.match(r"^\s{0,3}(`{3,}|~{3,})(.*)$", line)
-        if match:
+        if number <= block:
+            result.append("")
+        elif match:
             token = match[1]
             if fence is None:
                 fence = token
@@ -82,9 +93,11 @@ def validate_decisions(root: Path, docs: dict[Path, str]) -> list[str]:
     if alias in decisions:
         target = directory / "0009-native-runtime-providers.md"
         formal = directory / "0008-kernel-formal-verification.md"
+        # prose() turned any front matter into empty lines: the two canonical ADRs may carry front matter
+        # (ADR-0042), the alias may not.
         if (docs.get(alias.resolve()) != DECISION_ALIAS_BODY
-                or not docs.get(target.resolve(), "").startswith("# ADR-0009：")
-                or not docs.get(formal.resolve(), "").startswith("# ADR-0008：")):
+                or not docs.get(target.resolve(), "").lstrip("\n").startswith("# ADR-0009：")
+                or not docs.get(formal.resolve(), "").lstrip("\n").startswith("# ADR-0008：")):
             errors.append("historical decision alias must retain its exact redirects and canonical identities")
         decisions.remove(alias)
     if len(decisions) < 7 or [p.name[:4] for p in decisions] != [f"{n:04}" for n in range(1, len(decisions) + 1)]:
@@ -92,12 +105,14 @@ def validate_decisions(root: Path, docs: dict[Path, str]) -> list[str]:
     return errors
 
 
-def validate(root: Path) -> tuple[list[str], dict[str, int]]:
+def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], dict[str, int]]:
     errors: list[str] = []
     files = sorted(path for path in root.rglob("*.md") if not IGNORED.intersection(path.relative_to(root).parts))
-    docs = {path.resolve(): prose(path.read_text(), path.relative_to(root), errors) for path in files}
+    texts = {path.resolve(): path.read_text() for path in files}
+    docs = {path.resolve(): prose(texts[path.resolve()], path.relative_to(root), errors) for path in files}
     for path in files:
-        errors.extend(f"{path.relative_to(root)}:{number}: {message}" for number, message in check_math(path.read_text()))
+        errors.extend(f"{path.relative_to(root)}:{number}: {message}"
+                      for number, message in check_math(blank_front_matter(texts[path.resolve()])))
     anchor_index = {path: anchors(body) for path, body in docs.items()}
     graph: dict[Path, set[Path]] = {path: set() for path in docs}
     link_count = anchor_count = 0
@@ -266,18 +281,25 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
     errors.extend(kyto_errors)
     record_errors, record_counts = validate_cas_records(root, docs)
     errors.extend(record_errors)
+    metadata_errors, metadata_warnings, metadata_counts = validate_metadata(root, texts, docs)
+    errors.extend(metadata_errors)
+    if warnings is not None:
+        warnings.extend(metadata_warnings)
     return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count,
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
                     **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **kosmo_counts,
-                    **kyto_counts, **record_counts}
+                    **kyto_counts, **record_counts, **metadata_counts}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     args = parser.parse_args()
-    errors, counts = validate(args.root.resolve())
+    warnings: list[str] = []
+    errors, counts = validate(args.root.resolve(), warnings)
+    for warning in warnings:
+        print(f"WARNING: {warning}", file=sys.stderr)
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
     print(("FAIL" if errors else "PASS") + ": " + ", ".join(f"{key}={value}" for key, value in counts.items()))
