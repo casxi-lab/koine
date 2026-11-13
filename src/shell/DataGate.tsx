@@ -7,7 +7,7 @@ import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BundleMissingError, DATA_BASE, useAtlasState } from '@/data';
+import { BundleMissingError, DATA_BASE, SessionExpiredError, useAtlasState } from '@/data';
 
 export function DataGate({ children }: { children: ReactNode }) {
   const s = useAtlasState();
@@ -35,6 +35,7 @@ export function PageSkeleton() {
 }
 
 function BundleError({ error }: { error: Error }) {
+  if (error instanceof SessionExpiredError) return <SessionExpired error={error} />;
   const missing = error instanceof BundleMissingError;
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 py-10" role="alert">
@@ -101,6 +102,35 @@ export function RouteError() {
           回到总览
         </a>
       </div>
+    </div>
+  );
+}
+
+/** The login in front of the site expired; one reload is already on its way, or the user retries. */
+function SessionExpired({ error }: { error: SessionExpiredError }) {
+  return (
+    <div className="mx-auto flex max-w-xl flex-col gap-4 py-10" role="alert">
+      <div className="flex size-11 items-center justify-center rounded-full bg-wash text-ink-2">
+        <TriangleAlert className="size-5" />
+      </div>
+      <div>
+        <h1 className="text-xl font-semibold text-ink-1">{error.reloading ? '登录已过期，正在重新登录…' : '登录已过期'}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-ink-2">
+          读取数据时被转到了登录页。重新加载页面即可再次登录；如果一直回到这里，请检查登录状态后再试。
+        </p>
+      </div>
+      <details className="text-xs text-ink-3">
+        <summary className="cursor-pointer select-none py-1">错误详情</summary>
+        <pre className="mt-1 whitespace-pre-wrap break-all font-mono">{error.message}</pre>
+      </details>
+      {!error.reloading && (
+        <div>
+          <Button onClick={() => window.location.reload()}>
+            <RefreshCw />
+            重新登录
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

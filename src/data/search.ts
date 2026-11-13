@@ -123,7 +123,7 @@ export async function createEngine(docs: readonly SearchDoc[], rows: readonly En
 /** search.json, or undefined when it is missing (404, HTML fallback of a dev server, bad JSON). */
 async function fetchDocs(url: string): Promise<SearchDoc[] | undefined> {
   try {
-    const res = await fetch(url, { headers: { accept: 'application/json' } });
+    const res = await fetch(url, { headers: { accept: 'application/json' }, redirect: 'manual' });
     if (!res.ok) return undefined;
     const text = await res.text();
     if (/^\s*</.test(text)) return undefined;

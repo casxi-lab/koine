@@ -17,13 +17,56 @@ export class BundleMissingError extends Error {
   }
 }
 
+/**
+ * The login in front of the site (the authentik outpost on the homelab service) has expired: the
+ * data request was redirected to the login page or refused. A page reload goes through the login.
+ */
+export class SessionExpiredError extends Error {
+  readonly url: string;
+  /** True when this error already triggered the one automatic reload. */
+  readonly reloading: boolean;
+  constructor(url: string, detail: string, reloading: boolean) {
+    super(`${url}: ${detail}`);
+    this.name = 'SessionExpiredError';
+    this.url = url;
+    this.reloading = reloading;
+  }
+}
+
+const REAUTH_KEY = 'casxi-atlas:reauth-at';
+const REAUTH_WINDOW_MS = 60_000;
+
+/** Reload once to pass the login again; a second expiry within a minute is shown instead. */
+function reloadForLogin(): boolean {
+  let last = 0;
+  try {
+    last = Number(window.sessionStorage.getItem(REAUTH_KEY) ?? 0);
+  } catch {
+    return false; // No session storage: never risk a reload loop.
+  }
+  if (Date.now() - last < REAUTH_WINDOW_MS) return false;
+  try {
+    window.sessionStorage.setItem(REAUTH_KEY, String(Date.now()));
+  } catch {
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
 export async function fetchJson<T>(file: string): Promise<T> {
   const url = DATA_BASE + file;
   let res: Response;
   try {
-    res = await fetch(url, { headers: { accept: 'application/json' } });
+    // 'manual' keeps a login redirect visible (an opaque redirect) instead of following it to the
+    // login page, which would come back as HTML or a cross-origin network error.
+    res = await fetch(url, { headers: { accept: 'application/json' }, redirect: 'manual' });
   } catch (e) {
     throw new Error(`${url}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  if (res.type === 'opaqueredirect' || res.status === 401 || res.status === 403) {
+    const detail = res.type === 'opaqueredirect' ? 'redirected to the login' : `HTTP ${res.status}`;
+    throw new SessionExpiredError(url, detail, reloadForLogin());
   }
   if (res.status === 404) throw new BundleMissingError(url, 'HTTP 404');
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
