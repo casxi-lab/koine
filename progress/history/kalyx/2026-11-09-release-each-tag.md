@@ -1,3 +1,8 @@
+---
+kind: plan-change
+date: 2026-11-09
+---
+
 # 计划变更：每个版本标签都发布到 crates.io
 
 - 日期：2026-11-09（America/Los_Angeles）。
