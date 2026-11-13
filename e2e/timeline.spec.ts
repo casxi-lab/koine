@@ -167,7 +167,9 @@ test('presets, brush and URL state', async ({ page, isMobile }) => {
   await page.getByTestId('group-krepi').click();
   await expect(page).toHaveURL(/proj=krepi/);
   await expect(page.getByTestId('event-row').first()).toHaveAttribute('data-project', 'krepi');
-  for (const p of await page.getByTestId('event-row').evaluateAll(rows => rows.map(r => r.getAttribute('data-project')))) expect(p).toBe('krepi');
+  // Rows of other projects leave with an exit animation; wait until only krepi rows remain.
+  await expect.poll(async () => [...new Set(await page.getByTestId('event-row').evaluateAll(rows => rows.map(r => r.getAttribute('data-project'))))])
+    .toEqual(['krepi']);
   // Reload keeps the state.
   await page.reload();
   await settle(page);

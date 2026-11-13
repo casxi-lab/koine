@@ -339,10 +339,15 @@ test('ADRs are the task’s own; budget stated as one PR; artifacts the extracto
   await expect(tile).toContainText('/≤1');
   await expect(tile).toContainText('按记录（合并 0）');
   await shot(page, 'f00t00', 'light');
-  // data-adrs-records-4: the empty artifact list says the extractor could not read them.
-  await page.goto(entityPath('krepi/0.1/F00/T02'));
-  await settle(page);
-  await expect(main.locator('#outputs')).toContainText('未能从记录中提取产物');
+  // data-adrs-records-4: an empty artifact list of a completed task says the extractor could not
+  // read them (the bundle is live data: pick such a task from it, if any is left).
+  const bare = bundleEntities().find(e => e.kind === 'task' && e.work === 'COMPLETE' && (e as { artifacts?: unknown[] }).artifacts?.length === 0
+    && /^(krepi|kalyx|kosmo|kyto)\//.test(e.id));
+  if (bare) {
+    await page.goto(entityPath(bare.id));
+    await settle(page);
+    await expect(main.locator('#outputs')).toContainText('未能从记录中提取产物');
+  }
   expect(errors).toEqual([]);
 });
 
