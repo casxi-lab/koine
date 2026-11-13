@@ -306,14 +306,25 @@ export interface Batch {
   unchecked?: number;            // "本批未勾选（第 n 次）"
   progress: Record<string, string>;  // criterion key → "8/16"
   prs: EntityId[];
-  merges: EntityId[];            // merge commits in implementation repos
+  /**
+   * Merge commits (`krepi@0f2fc85`) of this batch's own PRs, in merge order: those the record's
+   * delivery items and merge tables name, never another batch's or task's that it cites; a merged
+   * PR of the batch whose merge the record does not name gains it from git.
+   */
+  merges: EntityId[];
   closes: boolean;
-  findings: EntityId[];          // registered in this batch
+  findings: EntityId[];          // registered in this batch (its record is the findings' sourceRecord)
 }
 
+/**
+ * A file a task's record names as produced or changed. Checked against git (extractor/artifacts.ts):
+ * the path exists at `sha`; without `sha` it exists at the record's last merge in `repo` (the site
+ * links it there), or at the head when the record merged nothing there.
+ */
 export interface Artifact {
   repo: string;
-  path: string;
+  path: string;                  // repository-relative; a directory ends with `/`
+  /** Commit the file is linked at: the one the record writes, the record's merge, or (for a deleted file) the last commit that has it. */
   sha?: string;
   role?: string;                 // e.g. "contract", "proposal", "ADR", "data"
   record?: EntityId;             // record that names it
@@ -553,7 +564,7 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   adrs: EntityId[];
   /** Other ADRs the record names (citations: 依据, 性质, running text). */
   citedAdrs?: EntityId[];
-  findings: EntityId[];           // findings registered here
+  findings: EntityId[];           // findings registered here (their Finding.sourceRecord is this record)
   resolves: EntityId[];           // findings/owner decisions resolved here
   /** 分母清单 (start records): `counts` are the figures the item names outside parentheses ("冻结句
    *  93 项；…Charon 7 项" → 93, 7); the join ties a counter to the criterion whose counts hold its total. */

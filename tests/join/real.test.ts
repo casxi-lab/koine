@@ -260,15 +260,66 @@ describe.skipIf(!available)('the joined bundle at casxi-build f0b5f3e', () => {
       'kalyx@0869cb7:src/term.rs', 'kalyx@0869cb7:src/term/', 'kalyx@0869cb7:docs/components/terms/contract.md', 'kalyx@0869cb7:tests/term_properties.rs',
     ]));
     expect(paths('kalyx/0.1/F00/T01')).toEqual(expect.arrayContaining(['kalyx@89f0630:vectors/r02.tsv', 'kalyx@89f0630:tests/vectors.rs', 'kalyx@89f0630:vectors/README.md']));
-    expect(paths('krepi/0.1/F00/T01')).toEqual(expect.arrayContaining(['krepi:rust-toolchain.toml', 'krepi:toolchains.toml']));
+    // The close record's merge "以合并提交合入：krepi `786f3f4…`" pins its files; the workspace roots,
+    // their lock files ("两者各有 `Cargo.lock`") and `.cargo/config.toml` are files that merge changed.
+    expect(paths('krepi/0.1/F00/T01')).toEqual(expect.arrayContaining([
+      'krepi@786f3f4:rust-toolchain.toml', 'krepi@786f3f4:toolchains.toml', 'krepi@786f3f4:.cargo/config.toml',
+      'krepi@786f3f4:kernel/', 'krepi@786f3f4:user/', 'krepi@786f3f4:xtask/', 'krepi@786f3f4:kernel/Cargo.lock', 'krepi@786f3f4:user/Cargo.lock',
+    ]));
+    expect(get<Task>('krepi/0.1/F00/T01').batches[0].merges).toEqual(['krepi@786f3f4', 'kosmo@d69db12', 'kalyx@4bdc6db']);
+    // "三仓共用同一份 `xtask/src/workflows.rs`": the file each repository's merge (the 合并提交 table) added.
+    expect(paths('krepi/0.1/F00/T02')).toEqual(expect.arrayContaining(['krepi@80b53df:xtask/src/workflows.rs', 'kosmo@e603a8b:xtask/src/workflows.rs', 'kalyx@28b6f50:xtask/src/workflows.rs']));
+    // "由 `64200e1` 入库（`…/calibration.json`）" and "（入库为 `xtask/src/formal/fixtures/classify/`）".
+    expect(paths('krepi/0.1/V00/T06')).toEqual(expect.arrayContaining(['krepi@e823ddc:verification/qualification/calibration/mutants/calibration.json', 'krepi@9cc19e6:xtask/src/formal/fixtures/classify/']));
+    // Paths relative to a stated directory: "`docs/domains/boot-platform/README.md`…；`boot/requirements.md`",
+    // "顶层 `tools/` 工作区（…自带 `Cargo.lock`）", the SHA-256 table after "`docs/domains/objects-capabilities/` 下".
+    expect(paths('krepi/0.1/F02/T00')).toEqual(expect.arrayContaining(['krepi@a655ec6:docs/domains/boot-platform/boot/requirements.md', 'krepi@a655ec6:docs/domains/boot-platform/boot/contract.md']));
+    expect(paths('krepi/0.1/F02/T00').some(p => /^krepi(?:@[0-9a-f]+)?:boot\//.test(p) || p.includes('@71af8f7'))).toBe(false);
+    expect(paths('krepi/0.1/F00/T03')).toEqual(expect.arrayContaining(['krepi@02d9ef4:tools/Cargo.lock']));
+    expect(paths('krepi/0.1/F00/T03')).not.toContain('krepi@02d9ef4:Cargo.lock');
+    expect(paths('krepi/0.1/F03/T07')).toEqual(expect.arrayContaining(['krepi@5e3c8d8:docs/domains/objects-capabilities/capabilities/contract.md']));
+    expect(paths('krepi/0.1/F03/T07').some(p => /:(?:objects|capabilities)\//.test(p))).toBe(false);
+    // "`src/number/migration.rs` 的 2 例不在分母内": not an artifact.
+    expect(paths('kalyx/0.1/F01/T03').some(p => p.endsWith('migration.rs'))).toBe(false);
     // The initial commits of the repository-creation task (the start record's 仓库 | 提交 | 文件 table).
     expect(paths('krepi/0.1/F00/T00')).toEqual(expect.arrayContaining(['krepi@ac5b5f0:AGENTS.md', 'kosmo@f123dcd:docs/scope.md', 'kalyx@772b04f:README.md']));
     // Basenames under a directory named elsewhere are not top-level files.
     expect(out.core.entities.filter((e): e is Task => e.kind === 'task').flatMap(t => t.artifacts).some(a => /^(?:lib|main|mod)\.rs$/.test(a.path))).toBe(false);
-    // 24 of 44 had none before. These three name their files only as basenames (`mutants.rs`,
-    // `positive_compare_tests.rs`) or in prose that says no change ("三仓共用同一份 `xtask/src/workflows.rs`").
+    // 24 of 44 had none before. This one names its file only as a basename (`positive_compare_tests.rs`).
     const empty = out.core.entities.filter((e): e is Task => e.kind === 'task' && e.work === 'COMPLETE' && /^(krepi|kalyx|kosmo)\//.test(e.id) && e.artifacts.length === 0);
-    expect(empty.map(t => t.id).sort()).toEqual(['kalyx/0.2/F01/T00', 'krepi/0.1/F00/T02', 'krepi/0.1/V00/T06']);
+    expect(empty.map(t => t.id).sort()).toEqual(['kalyx/0.2/F01/T00']);
+  });
+
+  it('a batch lists the merge commits of its own PRs only, tables and 合并提交 lines included (verify data-adrs-records-3)', () => {
+    const merges = (id: string) => get<Task>(id).batches.map(b => [b.n, b.merges]);
+    // Summaries of earlier batches ("#10 → `cc61130` … #17 → `b7c2b5d`"), main merged into the branch
+    // ("把 main `dc973a0`（#34）机械合入") and another task's PR ("同期的 krepi #21 … 合并为 main `e88909c`").
+    expect(merges('krepi/0.1/V00/T00').at(-1)).toEqual([7, ['krepi@b7c2b5d']]);
+    expect(merges('krepi/0.1/F03/T09')).toEqual([[1, ['krepi@dc973a0']], [2, ['krepi@8af7f86']]]);
+    expect(merges('krepi/0.1/F03/T07')).toEqual([[1, ['krepi@0f2fc85']], [2, ['krepi@5e3c8d8']]]);
+    expect(merges('krepi/0.1/F02/T00')[0]).toEqual([1, ['krepi@a655ec6']]);
+    // The 合并提交 column of the closing record's table, and "合并：…合并提交 `2c8928a…`".
+    expect(merges('krepi/0.1/F00/T03').at(-1)).toEqual([3, ['krepi@93473d1']]);
+    expect(merges('krepi/0.1/F01/T00').at(-1)).toEqual([2, ['krepi@2c8928a']]);
+    // The start record cites krepi #18 → `71af8f7` as context: no merge of its own.
+    expect((byId.get('progress/history/krepi/2026-11-08-f02-t00-start.md') as HistoryRecord).merges).toEqual([]);
+    // Every batch merge is the merge commit (git) of one of the batch's PRs.
+    const prOfMerge = new Map(out.core.entities.filter((e): e is PullRequest => e.kind === 'pr' && !!e.mergeCommit).map(p => [`${p.repo}@${p.mergeCommit!.slice(0, 7)}`, p.id]));
+    const foreign = out.core.entities.filter((e): e is Task => e.kind === 'task')
+      .flatMap(t => t.batches.flatMap(b => b.merges.filter(m => prOfMerge.has(m) && !b.prs.includes(prOfMerge.get(m)!)).map(m => `${t.id} ${b.n} ${m}`)));
+    expect(foreign).toEqual([]);
+  });
+
+  it('a record\'s registered findings are those whose source record it is (verify regressions)', () => {
+    // "已有两入口登记 CD-15": the start record added with the CD-15 row (#337).
+    expect(get<Finding>('CD-15').sourceRecord).toBe('progress/history/kalyx/2026-11-12-f01-t02-start.md');
+    expect((byId.get('progress/history/kalyx/2026-11-12-f01-t02-start.md') as HistoryRecord).findings).toContain('CD-15');
+    const records = out.core.entities.filter((e): e is HistoryRecord => e.kind === 'record');
+    const disagree = out.core.entities.filter((e): e is Finding => e.kind === 'finding').filter(f => {
+      const listing = records.filter(r => r.findings.includes(f.id)).map(r => r.id);
+      return f.sourceRecord && byId.get(f.sourceRecord)?.kind === 'record' ? listing.join() !== f.sourceRecord : listing.length > 0;
+    }).map(f => f.id);
+    expect(disagree).toEqual([]);
   });
 
   it('finding sources: never a record added after the row; the record of the adding PR wins (data-registers-8, -9, ux-mobile-7)', () => {

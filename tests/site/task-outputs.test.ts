@@ -212,3 +212,66 @@ describe('dependency groups at the task’s criteria', () => {
     expect(g.crossRefOut.map(r => [r.other, r.via, !!r.edge.supplies])).toEqual([[OTHER, 'D5', true]]);
   });
 });
+
+describe('artifact pins (data-adrs-records-3)', () => {
+  // A file a record names without a commit is linked at the record's last merge in its repository
+  // (shared/model.ts Artifact; the extractor checks the file is there), skipping a merge git knows
+  // as another PR's (older bundles list merges named for context, e.g. another task's merge the
+  // branch was rebased onto, where the file may not exist), else at the head ("@最新").
+  const OWN_44 = '44aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const OWN_45 = '45bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const OTHER = 'd6eedb7dc5078222c366b87432a3488a50416410';
+  function pinCore(): Core {
+    const c = core();
+    const commit = (sha: string, pr?: string) => e({ id: `krepi@${sha.slice(0, 7)}`, kind: 'commit', title: sha.slice(0, 7), repo: 'krepi', sha, url: '', ...(pr ? { pr } : {}) });
+    c.entities.push(commit(OWN_44, 'krepi#44'), commit(OWN_45, 'krepi#45'), commit(OTHER, 'krepi#37'));
+    const byId = new Map(c.entities.map(x => [x.id, x as unknown as Record<string, unknown>]));
+    // Batch 2 merged #44; the close merged #45 and also names krepi#37's merge (another task's,
+    // listed last), and a merge of a PR the bundle does not know.
+    byId.get(B2)!.merges = ['krepi@44aaaaa'];
+    byId.get(CLOSE)!.merges = ['krepi@45bbbbb', 'krepi@d6eedb7'];
+    byId.get(SHARED)!.merges = ['kosmo@1234567'];
+    byId.get(T)!.artifacts = [
+      // Named by the start record, which merged nothing in krepi.
+      { repo: 'krepi', path: 'docs/domains/objects/contract.md', role: 'contract', record: START },
+      // Named by batch 2 and the close: the close is the later record that merged there.
+      { repo: 'krepi', path: 'src/objects.rs', record: B2 },
+      { repo: 'krepi', path: 'src/objects.rs', record: CLOSE },
+      { repo: 'krepi', path: 'src/objects/', record: B2 },
+      // A merge id without a commit entity (git does not know its PR) still counts.
+      { repo: 'kosmo', path: 'x.md', record: SHARED },
+      // A commit the record names wins.
+      { repo: 'krepi', path: 'verification/open.json', sha: '0f2fc85', record: CLOSE },
+    ];
+    return c;
+  }
+
+  it('links at the naming record’s own last merge in the repository, else at the head', async () => {
+    const { buildAtlas } = await atlasModule();
+    const m = await model();
+    const atlas = buildAtlas(pinCore());
+    const rows = m.artifactRows(atlas, atlas.get(T)) as { repo: string; path: string; sha?: string; pin?: { sha: string; record: string; pr?: string } }[];
+    const at = Object.fromEntries(rows.map(r => [`${r.repo}:${r.path}`, r.sha ?? (r.pin ? `${r.pin.sha.slice(0, 7)} ${r.pin.pr ?? '-'}` : 'head')]));
+    expect(at).toEqual({
+      'kosmo:x.md': '1234567 -',
+      'krepi:docs/domains/objects/contract.md': 'head',
+      'krepi:src/objects.rs': '45bbbbb krepi#45',
+      'krepi:src/objects/': '44aaaaa krepi#44',
+      'krepi:verification/open.json': '0f2fc85',
+    });
+    expect(rows.find(r => r.path === 'src/objects.rs')!.pin!.record).toBe(CLOSE);
+    // Never the merge of krepi#37, which the close names last.
+    expect(rows.some(r => r.pin?.sha === OTHER)).toBe(false);
+  });
+
+  it('the batch timeline and the record page use the same rule per record', async () => {
+    const { buildAtlas } = await atlasModule();
+    const m = await model();
+    const atlas = buildAtlas(pinCore());
+    expect(m.artifactPin(atlas, [CLOSE], 'krepi')).toEqual({ sha: OWN_45, record: CLOSE, pr: 'krepi#45' });
+    expect(m.artifactPin(atlas, [START], 'krepi')).toBeUndefined();
+    expect(m.artifactPin(atlas, [undefined], 'krepi')).toBeUndefined();
+    // No merge of the records in that repository.
+    expect(m.artifactPin(atlas, [B2, CLOSE], 'kalyx')).toBeUndefined();
+  });
+});

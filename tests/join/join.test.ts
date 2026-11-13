@@ -733,6 +733,55 @@ describe('attribution', () => {
     expect(registrar(f, [rec('x', 'casxi-build#1', '2026-11-01T00:00:00Z'), rec('y', 'casxi-build#2', '2026-11-02T00:00:00Z')], [], [])?.record.id).toBe('y');
   });
 
+  it('a batch lists the merges of its own PRs (git); a record registers the findings whose source it is (verify regressions)', () => {
+    const T = 'krepi/0.1/F00/T01';
+    const B1 = 'progress/history/krepi/2026-11-02-f00-t01-batch1.md';
+    const B2 = 'progress/history/krepi/2026-11-03-f00-t01-close.md';
+    const PLAN_REC = 'progress/history/kyto/2026-11-01-long-term-plan.md';
+    const START = 'progress/history/kalyx/2026-11-01-f01-t02-start.md';
+    const out = join(input({
+      plans: [project(), version(), milestone({ tasks: [T] }), task(1), criterion(T, 'D1'), criterion(T, 'D2')],
+      status: { [T]: status(T, { work: 'COMPLETE', result: 'PASS' }) },
+      statusEntities: [finding('KD-01'), finding('KD-02'), finding('CD-15', { project: 'kalyx' })],
+      records: [
+        // Names no merge; git knows krepi#5's.
+        record(B1, { task: T, tasks: [T], day: '2026-11-02', batch: 1, prs: ['krepi#5'], addedBy: 'casxi-build#11', addedAt: '2026-11-02T12:00:00-08:00' }),
+        // Names batch 1's merge in a summary besides its own.
+        record(B2, { recordKind: 'close', task: T, tasks: [T], day: '2026-11-03', batch: 2, closes: true, prs: ['krepi#6'], merges: ['krepi@aaaaaaa', 'krepi@bbbbbbb'], addedBy: 'casxi-build#12', addedAt: '2026-11-03T12:00:00-08:00', findings: ['KD-01'] }),
+        // An earlier record whose later amendment narrates "随后在 #12 登记 KD-02".
+        record(PLAN_REC, { recordKind: 'plan-change', project: 'kyto', dir: 'kyto', day: '2026-11-01', addedBy: 'casxi-build#10', addedAt: '2026-11-01T12:00:00-07:00', findings: ['KD-02'] }),
+        // "已有两入口登记 CD-15": added with the row, lists nothing.
+        record(START, { recordKind: 'start', project: 'kalyx', dir: 'kalyx', day: '2026-11-01', addedBy: 'casxi-build#9', addedAt: '2026-11-01T11:00:00-07:00' }),
+      ],
+      components: [
+        pr('krepi#5', { mergedAt: '2026-11-02T10:00:00-08:00', mergeCommit: 'a'.repeat(40) }),
+        pr('krepi#6', { mergedAt: '2026-11-03T10:00:00-08:00', mergeCommit: 'b'.repeat(40) }),
+      ],
+      registerTimes: {
+        'KD-01': { kind: 'finding', addedIn: when('2026-11-03T12:00:00-08:00', SHA, 'casxi-build#12'), states: [] },
+        'KD-02': { kind: 'finding', addedIn: when('2026-11-03T12:00:00-08:00', SHA, 'casxi-build#12'), states: [] },
+        'CD-15': { kind: 'finding', addedIn: when('2026-11-01T11:00:00-07:00', SHA, 'casxi-build#9'), states: [] },
+      },
+      backlinks: { 'KD-02': [{ from: B2, line: 9 }, { from: PLAN_REC, line: 4 }], 'CD-15': [{ from: START, line: 14 }] },
+    }));
+    const e = byId(out);
+    const t = e.get(T) as Task;
+    expect(t.batches.map(b => [b.n, b.merges])).toEqual([[1, ['krepi@aaaaaaa']], [2, ['krepi@bbbbbbb']]]);
+    expect(out.core.diagnostics.map(d => d.code)).toEqual(expect.arrayContaining(['join-batch-merge-foreign', 'join-batch-merge-added', 'join-finding-source-record']));
+    // KD-02: the record added with the row wins over the earlier one that lists it; the lists follow.
+    expect(e.get('KD-02')).toMatchObject({ sourceRecord: B2 });
+    expect((e.get(B2) as HistoryRecord).findings).toEqual(['KD-01', 'KD-02']);
+    expect((e.get(PLAN_REC) as HistoryRecord).findings).toEqual([]);
+    expect(t.batches[1].findings).toEqual(['KD-01', 'KD-02']);
+    expect(e.get('CD-15')).toMatchObject({ sourceRecord: START });
+    expect((e.get(START) as HistoryRecord).findings).toEqual(['CD-15']);
+    // The rule on its own: a same-PR record that names the finding before the earliest listing.
+    const f = { id: 'KD-9', addedIn: when('2026-11-02T00:00:00Z', 'c', 'casxi-build#2') };
+    const r = (id: string, addedBy: string, addedAt: string) => record(id, { addedBy, addedAt });
+    expect(registrar(f, [r('x', 'casxi-build#1', '2026-11-01T00:00:00Z')], [r('x', 'casxi-build#1', '2026-11-01T00:00:00Z'), r('y', 'casxi-build#2', '2026-11-02T00:00:00Z')], [{ from: 'y' }])).toMatchObject({ record: { id: 'y' }, samePr: true });
+    expect(registrar(f, [r('x', 'casxi-build#1', '2026-11-01T00:00:00Z')], [], [])).toMatchObject({ record: { id: 'x' }, samePr: false });
+  });
+
   it('names the task in an ADR\'s 状态 or header', () => {
     expect(adrNamesTask({ statusText: '本 ADR 与 `krepi/0.1/F04/T08` 的开工记录在同一个 PR 中提交', header: [] }, 'krepi/0.1/F04/T08')).toBe(true);
     expect(adrNamesTask({ statusText: '', header: [{ label: '关系', value: '交付 `krepi/0.1/F04/T08` D2' }] }, 'krepi/0.1/F04/T0')).toBe(false);

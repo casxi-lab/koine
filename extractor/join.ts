@@ -676,6 +676,22 @@ export function join(input: JoinInput): JoinOutput {
     const pr = prById.get(id);
     return !pr || pr.repo === 'casxi-build' || owners.get(id) === task;
   });
+  // A batch lists the merge commits of its own PRs (git: each component PR's merge commit): a merge
+  // of another PR the record names is dropped, a merged PR of the batch whose merge the record does
+  // not name gains it (in merge order).
+  const prOfMerge = new Map<string, PullRequest>();
+  for (const p of prs) if (p.mergeCommit && p.repo !== 'casxi-build') prOfMerge.set(`${p.repo}@${p.mergeCommit.slice(0, 7)}`, p);
+  let foreignMerges = 0, addedMerges = 0;
+  const batchMerges = (merges: readonly EntityId[], own: readonly EntityId[]): EntityId[] => {
+    const kept = merges.filter(m => { const p = prOfMerge.get(m); return !p || own.includes(p.id); });
+    foreignMerges += merges.length - kept.length;
+    const missing = own.map(id => prById.get(id)).filter((p): p is PullRequest => !!p?.mergeCommit && p.repo !== 'casxi-build')
+      .map(p => `${p.repo}@${p.mergeCommit!.slice(0, 7)}`).filter(m => !kept.includes(m));
+    if (missing.length === 0) return kept;
+    addedMerges += missing.length;
+    const at = (m: EntityId) => { const t = prOfMerge.get(m)?.mergedAt; return t ? Date.parse(t) : Number.MAX_SAFE_INTEGER; };
+    return [...kept, ...missing].map((m, i) => ({ m, i })).sort((a, b) => at(a.m) - at(b.m) || a.i - b.i).map(x => x.m);
+  };
   const prsOfTask = new Map<EntityId, EntityId[]>();
   for (const p of prs) for (const t of p.tasks) (prsOfTask.get(t) ?? prsOfTask.set(t, []).get(t)!).push(p.id);
   const prTime = (id: EntityId) => prById.get(id)?.mergedAt;
@@ -711,10 +727,11 @@ export function join(input: JoinInput): JoinOutput {
         note('info', 'join-batch-unnumbered', `${r.id}: ${r.recordKind} record of ${t.id} has no batch number; not listed as a batch`, r.src);
         continue;
       }
+      const own = ownPrs(t.id, r.prs);
       batches.push({
         n: r.batch, record: r.id, ...(r.day ? { day: r.day } : {}), kind: r.recordKind as Batch['kind'],
         checked: r.checked, ...(r.unchecked !== undefined ? { unchecked: r.unchecked } : {}),
-        progress: { ...r.progress }, prs: ownPrs(t.id, r.prs), merges: r.merges, closes: r.closes, findings: r.findings,
+        progress: { ...r.progress }, prs: own, merges: batchMerges(r.merges, own), closes: r.closes, findings: r.findings,
       });
     }
     const addedTime = (id: EntityId) => { const v = addedAtOf.get(id); return v ? Date.parse(v) : Number.MAX_SAFE_INTEGER; };
@@ -809,6 +826,9 @@ export function join(input: JoinInput): JoinOutput {
     }
   }
 
+  if (foreignMerges > 0) note('info', 'join-batch-merge-foreign', `${foreignMerges} merge commit(s) a record names are another PR's (git); not listed as the batch's merges`);
+  if (addedMerges > 0) note('info', 'join-batch-merge-added', `${addedMerges} merge commit(s) of a batch's own PRs (git) that its record does not name; added to the batch`);
+
   // ---- 4. findings and owner decisions ------------------------------------------------------
   const reg = input.timeline.registerTimes;
   const history2 = structuredClone(input.history ?? { findings: [], ownerDecisions: [] });
@@ -894,6 +914,23 @@ export function join(input: JoinInput): JoinOutput {
       if (pick) { f.sourceTask = pick; f.sourceFrom = 'pr'; }
     }
   }
+  // A record registers exactly the findings it is the source record of: a finding it lists that
+  // another record registered leaves its list, one whose source it is joins it (CD-15: the
+  // kalyx/0.2/F01/T02 start record, added with the row, "已有两入口登记 CD-15"). Batches follow.
+  const registeredBy = new Map<EntityId, EntityId>();
+  for (const f of findings) if (f.sourceRecord && recordById.has(f.sourceRecord)) registeredBy.set(f.id, f.sourceRecord);
+  const sourced = new Map<EntityId, EntityId[]>();
+  for (const [id, rec] of registeredBy) (sourced.get(rec) ?? sourced.set(rec, []).get(rec)!).push(id);
+  let regMoved = 0;
+  for (const r of records) {
+    const kept = r.findings.filter(id => !registeredBy.has(id) || registeredBy.get(id) === r.id);
+    const extra = (sourced.get(r.id) ?? []).filter(id => !kept.includes(id)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    if (kept.length === r.findings.length && extra.length === 0) continue;
+    regMoved += r.findings.length - kept.length + extra.length;
+    r.findings = [...kept, ...extra];
+  }
+  for (const t of tasks) for (const b of t.batches) b.findings = recordById.get(b.record)?.findings ?? b.findings;
+  if (regMoved > 0) note('info', 'join-finding-source-record', `${regMoved} registered finding(s) moved to the record the finding names as its source (Finding.sourceRecord)`);
   const findingsOf = new Map<EntityId, EntityId[]>();
   for (const f of findings) if (f.sourceTask) (findingsOf.get(f.sourceTask) ?? findingsOf.set(f.sourceTask, []).get(f.sourceTask)!).push(f.id);
   const byNumber = (a: EntityId, b: EntityId) => a.localeCompare(b, 'en', { numeric: true });
@@ -1385,8 +1422,8 @@ export function addedAfter(r: Pick<HistoryRecord, 'addedAt' | 'addedBy' | 'added
 
 /**
  * The record that registered a finding: among the records that list it (`findings`) and were not
- * added after its row, the one added in the same PR as the row, else the earliest; failing that, a
- * record added in that PR that names the finding (a backlink) without resolving it.
+ * added after its row, the one added in the same PR as the row; else a record added in that PR that
+ * names the finding (a backlink) without resolving it; else the earliest that lists it.
  */
 export function registrar(
   f: Pick<Finding, 'id' | 'addedIn'>, listing: readonly HistoryRecord[], records: readonly HistoryRecord[],
@@ -1397,11 +1434,13 @@ export function registrar(
   const ok = listing.filter(r => !addedAfter(r, f));
   const hit = ok.find(same);
   if (hit) return { record: hit, samePr: true };
-  if (ok[0]) return { record: ok[0], samePr: false };
-  if (!added) return undefined;
+  // A record added with the row that names the finding comes before an earlier record that only
+  // narrates it (kyto/2026-11-11-long-term-plan "krepi 会话随后在 #343 登记 KD-178"; the KD-178 row
+  // came with #343 and the F04/T08 close record).
   const named = new Set(mentions.map(m => m.from));
-  const r = records.find(x => same(x) && named.has(x.id) && !x.resolves.includes(f.id));
-  return r ? { record: r, samePr: true } : undefined;
+  const r = added ? records.find(x => same(x) && named.has(x.id) && !x.resolves.includes(f.id)) : undefined;
+  if (r) return { record: r, samePr: true };
+  return ok[0] ? { record: ok[0], samePr: false } : undefined;
 }
 
 /**

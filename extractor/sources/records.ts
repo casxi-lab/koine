@@ -5,7 +5,9 @@
 // docs/metadata-schema.md §4). `extractRecords(ctx)` reads every record at the head, fills the
 // fields that need neighbouring records (`inferRecordSeries`: batch numbers of the early krepi
 // closes, unchecked streaks), joins git (`attachRecordGit`: the casxi-build PR that added each
-// record and later amendments) and adds the proposals as Doc entities with derived metadata.
+// record and later amendments; `reconcileMerges`: the merge commits of each record's own PRs),
+// checks the artifacts against the component repositories (extractor/artifacts.ts) and adds the
+// proposals as Doc entities with derived metadata.
 // `deriveRecordFrontMatter` and `renderRecordFrontMatter` turn a record into the front matter of
 // metadata-schema §4 for the casxi-build backfill.
 //
@@ -22,6 +24,7 @@ import { BUILD, diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } fro
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainText, type MdDoc, type MdHeading } from '../lib/md.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
+import { checkRecordArtifacts, confirmCandidates, gitArtifacts } from '../artifacts.ts';
 
 // ---- types ----
 
@@ -91,6 +94,44 @@ export interface RecordOptions {
   paths?: ReadonlySet<string>;
   /** Git-derived hints for the repository of PR numbers (see `prHints`). */
   prs?: PrHints;
+  /** Component repositories at their heads (relative artifact paths; see `RecordReader.resolvePaths`). */
+  trees?: Readonly<Record<string, RepoTree>>;
+}
+
+/** The files and directories of a repository at one commit. */
+export interface RepoTree {
+  /** A file path, or a directory with or without the trailing `/`. */
+  has(path: string): boolean;
+  /** Names at the top level. */
+  roots: ReadonlySet<string>;
+}
+
+/** A RepoTree of file paths (directories are their prefixes). */
+export function repoTree(files: Iterable<string>): RepoTree {
+  const set = new Set<string>();
+  const dirs = new Set<string>();
+  const roots = new Set<string>();
+  for (const f of files) {
+    set.add(f);
+    const parts = f.split('/');
+    roots.add(parts[0]);
+    for (let i = 1; i < parts.length; i++) dirs.add(`${parts.slice(0, i).join('/')}/`);
+  }
+  return { has: p => (p.endsWith('/') ? dirs.has(p) : set.has(p) || dirs.has(`${p}/`)), roots };
+}
+
+/**
+ * A path a record's criterion text names without saying the work made it ("三仓共用同一份
+ * `xtask/src/workflows.rs`", "内核工作区 `kernel/`"), or a top-level directory: an artifact once git
+ * shows that one of the record's own merges changed it (`confirmCandidates`).
+ */
+export interface ArtifactCandidate {
+  path: string;
+  /** The repository the clause names, else the record's component. */
+  repos: string[];
+  /** "三仓", "各仓": the same path in every repository the record merged into. */
+  everyRepo?: true;
+  line: number;
 }
 
 /**
@@ -110,6 +151,8 @@ export interface RecordResult {
   /** Undefined when `path` is not a history record. */
   record?: ParsedRecord;
   diagnostics: Diagnostic[];
+  /** Paths only git can confirm as artifacts (see ArtifactCandidate). */
+  candidates?: ArtifactCandidate[];
 }
 
 export const RECORD_KINDS: readonly RecordKind[] = [
@@ -682,6 +725,9 @@ function byFindingId(a: string, b: string): number {
 
 interface PrHit { id: EntityId; repo: string; n: number; line: number; col: number; end: number; inferred: boolean }
 
+/** A merge commit named in a record (RecordReader.mergeHits). */
+interface MergeHit { repo?: string; sha: string; line: number; col: number; pr?: PrHit; delivery: boolean }
+
 class RecordReader {
   readonly lines: string[];
   readonly masked: string[];
@@ -697,6 +743,10 @@ class RecordReader {
   private readonly implausible: { text: string; line: number; why: string }[] = [];
   private headerCache?: ReturnType<MdDoc['headerBullets']>;
   private itemCache?: { line: number; endLine: number; depth: number; raw: string; label?: string; rest: string }[];
+  /** The record's batch and own PR ids, set by prSplit (merges() keeps the merges of these PRs). */
+  private batchNo?: number;
+  private ownPrIds?: Set<EntityId>;
+  private mergeCache?: EntityId[];
 
   constructor(
     readonly path: string,
@@ -1103,6 +1153,8 @@ class RecordReader {
     if (this.legacy) return { own: uniq(hits.map(h => h.id)), mentioned: [], self: false };
     const own = uniq(hits.filter(h => this.prRole(h, kind, batch, task) === 'own').map(h => h.id));
     const mentioned = uniq(hits.map(h => h.id)).filter(id => !own.includes(id));
+    this.batchNo = batch;
+    this.ownPrIds = new Set(own);
     // The adding PR carries the work when no implementation PR does and the record says so ("本 PR
     // 中的 ADR-0038", "随本 PR 办理", "随本记录在同一个 PR 中合入", "本记录所在的 casxi-build PR"), or
     // when a delivery item names no PR at all ("交付：[显示栈提案] 原位修订。").
@@ -1137,25 +1189,130 @@ class RecordReader {
     return near?.repo ?? this.repo;
   }
 
-  merges(): EntityId[] {
-    const out: EntityId[] = [];
-    const add = (repo: string | undefined, sha: string) => {
-      if (repo && repo !== BUILD) out.push(`${repo}@${sha.slice(0, 7)}`);
-    };
+  /**
+   * Whether `line` is in a delivery item of the record's batch ("交付：", "合并：", "仓库/提交：" and
+   * their sub-items), outside a "## 批 n" section or "批 n：" item of another batch.
+   */
+  deliveryAt(line: number): boolean {
+    const batch = this.batchNo;
+    const otherBatch = (k: string | undefined) => k !== undefined && batch !== undefined && Number(k) !== batch;
+    const sb = this.sectionBatch(line);
+    if (sb !== undefined && otherBatch(String(sb))) return false;
+    const chain = this.itemChain(line);
+    const at = chain.findIndex(it => !!it.label && DELIVERY_LABEL.test(it.label));
+    if (at < 0) return false;
+    return !chain.slice(0, at + 1).some(it => otherBatch(it.label ? /批\s*(\d+)/.exec(it.label)?.[1] : undefined));
+  }
+
+  /**
+   * Merge commits the record names, each with the PR the text makes it the merge of:
+   * - "#21 → `e88909c`": the PR before the arrow;
+   * - "合并为 main `0f2fc85`": the last own PR named earlier in the same sentence, else the last PR
+   *   there ("同期的 krepi #21（…）在本 PR 之后合并为 main `e88909c`"); a PR in parentheses right after
+   *   another commit ("把 main `dc973a0`（#34）机械合入") explains that commit and is skipped;
+   * - a "合并：" item without either: its first "main `e823ddc`" or "合并提交 `2c8928a…`" that is not
+   *   merged into the branch ("main `d6eedb7`（krepi #37）机械合入为 …");
+   * - "以合并提交合入：krepi `786f3f4…`、kosmo `d69db12…`" in a delivery item, by the repository named;
+   * - the 合并提交 column of a table (`| 批 | PR | … | 合并提交 |`, `| 仓库 | PR | … | 合并提交 |`).
+   * `delivery`: the hit is in a delivery item or table row of the record's batch (see merges()).
+   */
+  mergeHits(): MergeHit[] {
+    const out: MergeHit[] = [];
+    const hits = this.prs();
+    const explains = (text: string, col: number) => /`[0-9a-f]{7,40}`\s*[（(]\s*$/.test(text.slice(0, col).replace(/(?:[a-z-]+\s*)?(?:PR\s*)?$/, ''));
     for (const n of this.body()) {
       const t = this.masked[n - 1];
-      for (const m of t.matchAll(/合并为\s*(?:main\s*)?`([0-9a-f]{7,40})`/g)) add(this.mergeRepo(n, m.index!), m[1]);
+      if (t.trimStart().startsWith('|')) continue;
+      const delivery = this.deliveryAt(n);
+      const lineHits = hits.filter(h => h.line === n);
+      let found = false;
       for (const m of t.matchAll(/#(\d+)\s*→\s*`([0-9a-f]{7,40})`/g)) {
-        const hit = this.prs().find(h => h.line === n && h.n === Number(m[1]) && h.col <= m.index!);
-        add(hit?.repo ?? this.repo, m[2]);
+        const pr = [...lineHits].reverse().find(h => h.n === Number(m[1]) && h.col <= m.index!);
+        out.push({ repo: pr?.repo ?? this.repo, sha: m[2], line: n, col: m.index!, ...(pr ? { pr } : {}), delivery });
+        found = true;
       }
-      if (/^\s*[-*]\s+(?:\*\*)?合并(?:\*\*)?：/.test(t)) {
-        const m = /main\s*`([0-9a-f]{7,40})`/.exec(t);
-        if (m) add(this.mergeRepo(n, m.index), m[1]);
+      for (const m of t.matchAll(/合并为\s*(?:main\s*)?`([0-9a-f]{7,40})`/g)) {
+        const at = m.index!;
+        const start = Math.max(t.lastIndexOf('。', at - 1), t.lastIndexOf('；', at - 1)) + 1;
+        const inSentence = lineHits.filter(h => h.col >= start && h.col < at && !explains(t, h.col));
+        const own = inSentence.filter(h => this.ownPrIds?.has(h.id));
+        const pr = own.at(-1) ?? inSentence.at(-1);
+        out.push({ repo: pr?.repo ?? this.mergeRepo(n, at), sha: m[1], line: n, col: at, ...(pr ? { pr } : {}), delivery });
+        found = true;
       }
+      if (!found && /^\s*[-*]\s+(?:\*\*)?合并(?:\*\*)?：/.test(t)) {
+        for (const m of t.matchAll(/(?:main|合并提交)\s*`([0-9a-f]{7,40})`/g)) {
+          const end = m.index! + m[0].length;
+          // "main `d6eedb7`（krepi #37）机械合入为 `046dbd6`": main merged into the branch.
+          if (/^\s*(?:[（(][^（）()]*[）)])?\s*(?:机械)?合入/.test(t.slice(end))) continue;
+          const paren = /^\s*[（(]\s*(?:[a-z-]+\s*)?(?:PR\s*)?#(\d+)/.exec(t.slice(end));
+          const pr = paren ? lineHits.find(h => h.col >= end && h.n === Number(paren[1])) : undefined;
+          out.push({ repo: pr?.repo ?? this.mergeRepo(n, m.index!), sha: m[1], line: n, col: m.index!, ...(pr ? { pr } : {}), delivery });
+          break;
+        }
+      }
+      if (delivery) {
+        for (const m of t.matchAll(/合并提交合入[：:]/g)) {
+          const from = m.index! + m[0].length;
+          const sentence = t.slice(from, sentenceEnd(t, from));
+          for (const p of sentence.matchAll(/(?<![0-9A-Za-z_/@.-])(krepi|kalyx|kosmo|kyto|kyma|kamp|krino|kyklo|ktema|casxi-cas|casxi-system)\s+`([0-9a-f]{7,40})`/g)) {
+            out.push({ repo: p[1], sha: p[2], line: n, col: from + p.index!, delivery });
+          }
+        }
+      }
+    }
+    // Tables with a merge-commit column: the row of the record's batch (批 column), else every row,
+    // with the repository of the 仓库 column or of the row's PR.
+    if (!this.legacy) {
+      for (const tb of this.md.tables()) {
+        const mergeCol = tb.headers.findIndex(x => /^合并(?:提交)?$/.test(x.trim()));
+        if (mergeCol < 0) continue;
+        const prCol = tb.headers.findIndex(x => /^(?:[a-z-]+\s*)?PR$/.test(x.trim()));
+        const batchCol = tb.headers.findIndex(x => /^批(?:次)?$/.test(x.trim()));
+        const repoCol = tb.headers.findIndex(x => /^仓库$/.test(x.trim()));
+        for (const row of tb.rows) {
+          if (batchCol >= 0 && this.batchNo !== undefined && Number(row.plain[batchCol]?.trim()) !== this.batchNo) continue;
+          const sha = /`?([0-9a-f]{7,40})`?/.exec(row.plain[mergeCol] ?? '')?.[1];
+          if (!sha) continue;
+          const raw = this.masked[row.line - 1];
+          const cellOf = (col: number) => (raw.slice(0, col).match(/(?<!\\)\|/g)?.length ?? 0) - 1;
+          const pr = prCol >= 0 ? hits.find(h => h.line === row.line && cellOf(h.col) === prCol) : undefined;
+          const name = repoCol >= 0 ? plainText(row.cells[repoCol] ?? '').trim().replace(/^(?:casxi-lab|erthoaers)\//, '') : '';
+          const repo = KNOWN_REPOS.has(name) ? name : PROJECT_REPO[name] ?? pr?.repo ?? this.repo;
+          out.push({ repo, sha, line: row.line, col: raw.indexOf(sha), ...(pr ? { pr } : {}), delivery: true });
+        }
+      }
+    }
+    return out.sort((a, b) => a.line - b.line || a.col - b.col);
+  }
+
+  /**
+   * The merge commits of the record's own PRs (`<repo>@<sha7>`). A merge the text makes another PR's
+   * (a summary "#21 → `e88909c`" of earlier batches, "同期的 krepi #21 … 合并为 main `e88909c`") is
+   * not the record's; one with no PR in its sentence counts in a delivery item or merge table, and
+   * elsewhere when the nearest component PR before it is own (or there is none). Legacy records
+   * keep every merge they name.
+   */
+  merges(): EntityId[] {
+    if (this.mergeCache) return this.mergeCache;
+    const own = this.ownPrIds;
+    const hits = this.prs();
+    const out: EntityId[] = [];
+    for (const h of this.mergeHits()) {
+      if (!h.repo || h.repo === BUILD) continue;
+      if (!this.legacy && own) {
+        if (h.pr) {
+          if (!own.has(h.pr.id)) continue;
+        } else if (!h.delivery) {
+          const near = hits.filter(p => p.repo !== BUILD && (p.line < h.line || (p.line === h.line && p.col < h.col))).at(-1);
+          if (near && !own.has(near.id)) continue;
+        }
+      }
+      out.push(`${h.repo}@${h.sha.slice(0, 7)}`);
     }
     const merges = uniq(out);
     if (merges.length > 0) this.fc.merges = 'medium';
+    if (own || this.legacy) this.mergeCache = merges;
     return merges;
   }
 
@@ -1210,16 +1367,77 @@ class RecordReader {
   }
 
   /**
+   * Directories stated before offset `at` of `text`, nearest first: backticked directories
+   * (`tools/`, `docs/domains/objects-capabilities/`) and the directories of backticked file paths
+   * (`docs/domains/boot-platform/README.md` → `docs/domains/boot-platform/`).
+   */
+  statedDirs(text: string, at: number, onlyDirs = false): string[] {
+    const out: string[] = [];
+    for (const m of text.slice(0, at).matchAll(/`([^`\n]+)`/g)) {
+      const tok = m[1].replace(/:\d+(?:[–-]\d+)?$/, '');
+      if (!/^[A-Za-z0-9_.][A-Za-z0-9_./+-]*$/.test(tok) || !tok.includes('/') || /^(?:artifacts|worktrees|work|\.\.?)\//.test(tok)) continue;
+      if (tok.endsWith('/')) out.push(tok);
+      else if (!onlyDirs && /\.[A-Za-z][A-Za-z0-9]{0,7}$/.test(tok)) out.push(tok.slice(0, tok.lastIndexOf('/') + 1));
+    }
+    return uniq(out.reverse());
+  }
+
+  /**
+   * The paths a token names in `repo`, resolved against the directory the text states for it:
+   * - a top-level file name in parentheses after a directory ("顶层 `tools/` 工作区（…自带
+   *   `Cargo.lock`）") or after "各有" ("`kernel/`…、`user/`…，两者各有 `Cargo.lock`": each directory
+   *   the sentence names);
+   * - a path whose first segment is not at the top level of the repository's head (`opts.trees`),
+   *   against the nearest directory stated before it (in the text, then earlier in the record)
+   *   under which it exists ("`docs/domains/boot-platform/README.md`…；`boot/requirements.md`").
+   */
+  resolvePaths(repo: string, path: string, text: string, at: number, line: number): string[] {
+    if (repo === BUILD) return [path];
+    const before = text.slice(0, at);
+    if (!path.includes('/')) {
+      const sStart = Math.max(before.lastIndexOf('。'), before.lastIndexOf('；')) + 1;
+      if (/各有\s*$/.test(before)) {
+        const dirs = this.statedDirs(before.slice(sStart), at - sStart, true);
+        if (dirs.length > 0) return dirs.reverse().map(d => `${d}${path}`);
+      }
+      let depth = 0;
+      for (let i = before.length - 1; i >= sStart; i--) {
+        const ch = before[i];
+        if (ch === '）' || ch === ')') depth++;
+        else if (ch === '（' || ch === '(') {
+          if (depth > 0) { depth--; continue; }
+          const dir = /`([A-Za-z0-9_.][A-Za-z0-9_./+-]*\/)`[^`（）()]{0,8}$/.exec(before.slice(0, i))?.[1];
+          if (dir && !/^(?:artifacts|worktrees|work|\.\.?)\//.test(dir)) return [`${dir}${path}`];
+          break;
+        }
+      }
+      return [path];
+    }
+    const tree = this.opts.trees?.[repo];
+    if (!tree || tree.has(path) || tree.roots.has(path.split('/')[0])) return [path];
+    const earlier: string[] = [];
+    for (let n = line - 1; n >= this.bodyLine && earlier.length < 40; n--) earlier.push(...this.statedDirs(this.masked[n - 1], this.masked[n - 1].length));
+    for (const d of uniq([...this.statedDirs(text, at), ...earlier])) {
+      if (tree.has(`${d}${path}`)) return [`${d}${path}`];
+    }
+    return [path];
+  }
+
+  /**
    * Files the record says its work produced or changed, with the repository and, when the record
-   * merged exactly one PR into that repository, the merge commit:
+   * did the work and merged exactly one PR into that repository, the merge commit:
    * - casxi-build data files and proposals it links;
    * - backticked paths in labelled items (交付 / 交付位置 / 交付物 / 产出 / 位置 / 内容 / 新建 / 新增 /
-   *   改动 / 文件 / 仓库/提交, nested items included), negated clauses ("不改 `Cargo.toml`") left out;
-   * - in a batch or closing record, the criterion sections ("## D1：工具链"): a path that opens a
-   *   sentence ("`rust-toolchain.toml` 固定 …") or that a change verb governs ("写入 krepi
-   *   `CONTRIBUTING.md`", "`AGENTS.md:5` 改写为现状");
-   * - tables `| 文件 @ `sha` |`, `| 文件（`docs/domains/` 下） | SHA-256 |` and `| 仓库 | 提交 | 文件 |`
-   *   (the initial commits of a repository-creation task).
+   *   改动 / 文件 / 仓库/提交, nested items included);
+   * - in a batch or closing record, the criterion sections ("## D1：工具链", "## D3 的判断"): a path
+   *   that opens a sentence ("`rust-toolchain.toml` 固定 …") or that a change verb governs ("写入
+   *   krepi `CONTRIBUTING.md`", "`AGENTS.md:5` 改写为现状", "（入库为 `xtask/src/formal/fixtures/classify/`）");
+   * - tables `| 文件 @ `sha` |`, `| 文件（`docs/domains/` 下） | SHA-256 |` (or a "`dir/` 下" line
+   *   right before the table) and `| 仓库 | 提交 | 文件 |` (the initial commits of a repository-creation task).
+   * Paths written relative to a stated directory are resolved against it (`resolvePaths`). Clauses
+   * that exclude a file ("不改 `Cargo.toml`", "`src/number/migration.rs` 的 2 例不在分母内", "…，不入库")
+   * are left out. The other paths of the criterion sections, and directories at the top level
+   * (`kernel/`), become `candidates`: extractRecords keeps those the record's own merges changed.
    */
   artifacts(kind: RecordKind): Artifact[] {
     const out = new Map<string, Artifact>();
@@ -1234,18 +1452,50 @@ class RecordReader {
       const [repo, sha] = id.split('@');
       mergeOf.set(repo, [...(mergeOf.get(repo) ?? []), sha]);
     }
-    const recordSha = (repo: string) => (repo !== BUILD && mergeOf.get(repo)?.length === 1 ? mergeOf.get(repo)![0] : undefined);
-    const addPaths = (raw: string, text: string, at: number, sha?: string) => {
+    const ownShas = new Set([...mergeOf.values()].flat());
+    // Only a record that did the work pins its files to its merge: a start record's commits are
+    // context ("生成器已在 main 上（krepi #18 → `71af8f7`）").
+    const works = BATCH_KINDS.has(kind) || kind === 'directive';
+    const recordSha = (repo: string) => (works && repo !== BUILD && mergeOf.get(repo)?.length === 1 ? mergeOf.get(repo)![0] : undefined);
+    const candidates: ArtifactCandidate[] = [];
+    const candidate = (path: string, text: string, at: number, line: number) => {
+      const sentence = text.slice(Math.max(text.lastIndexOf('。', at), text.lastIndexOf('；', at)) + 1, at);
+      const repos = clauseRepos(text, at);
+      const every = /三仓|各仓|三个仓库|每个仓库|每仓/.test(sentence);
+      for (const repo of repos.length > 0 ? repos : [this.artifactRepo(path, text, at)]) {
+        if (!repo || repo === BUILD) continue;
+        for (const p of this.resolvePaths(repo, path, text, at, line)) {
+          if (!candidates.some(c => c.path === p && c.repos[0] === repo)) candidates.push({ path: p, repos: [repo], ...(every && repos.length === 0 ? { everyRepo: true as const } : {}), line });
+        }
+      }
+    };
+    const addPaths = (raw: string, text: string, at: number, line: number, sha?: string, accept = true) => {
       // "`vectors/r02.tsv @ 89f0630，58 条`": a path frozen at a commit.
       const pinned = /^(\S+)\s*@\s*([0-9a-f]{7,40})(?![0-9a-f])/.exec(raw);
       const token = pinned ? pinned[1] : raw;
       if (!pinned && /\s/.test(raw)) return;
       if (pinned) sha = pinned[2].slice(0, 7);
-      for (const path of fileTokenPaths(token)) {
-        const repo = this.artifactRepo(path, text, at);
+      const t = token.replace(/:\d+(?:[–-]\d+)?$/, '');
+      if (TOP_DIR.test(t)) {
+        // A top-level directory only as a workspace or a directory the work made ("内核工作区
+        // `kernel/`", "`xtask/` 自成工作区", "新建 `xtask/`"), never a scope ("只改 `docs/`").
+        const after = text.slice(text.indexOf('`', at + 1) + 1);
+        const before = text.slice(0, at);
+        const made = CHANGE_BEFORE.test(before) && !/只\s*(?:改|含)\s*$/.test(before);
+        if (works && (WORKSPACE_BEFORE.test(before) || WORKSPACE_AFTER.test(after) || made)) candidate(t, text, at, line);
+        return;
+      }
+      for (const p0 of fileTokenPaths(token)) {
+        if (!accept) {
+          if (works) candidate(p0, text, at, line);
+          continue;
+        }
+        const repo = this.artifactRepo(p0, text, at);
         if (!repo) continue;
-        const commit = repo !== BUILD ? (sha ?? recordSha(repo)) : undefined;
-        add({ repo, path, ...(commit ? { sha: commit } : {}), ...roleOf(path) });
+        for (const path of this.resolvePaths(repo, p0, text, at, line)) {
+          const commit = repo !== BUILD ? (sha ?? recordSha(repo)) : undefined;
+          add({ repo, path, ...(commit ? { sha: commit } : {}), ...roleOf(path) });
+        }
       }
     };
     // casxi-build data files and proposals linked from the record.
@@ -1265,31 +1515,33 @@ class RecordReader {
         }
       }
       const text = maskUrls(it.raw);
-      const merges = [...text.matchAll(/合并为\s*(?:main\s*)?`([0-9a-f]{7,40})`/g)].map(m => m[1]);
-      const sha = merges.length === 1 ? merges[0] : undefined;
+      // The item's own merge ("…合并为 main `0869cb7`"), not another PR's it mentions.
+      const merges = [...text.matchAll(/合并为\s*(?:main\s*)?`([0-9a-f]{7,40})`/g)].map(m => m[1]).filter(x => ownShas.has(x.slice(0, 7)));
+      const sha = uniq(merges.map(x => x.slice(0, 7))).length === 1 ? merges[0] : undefined;
       for (const m of text.matchAll(/`([^`\n]+)`/g)) {
         if (/(?:分支|基于|基点)\s*$/.test(text.slice(0, m.index))) continue;
-        if (NEGATED.test(clauseAround(text, m.index!))) continue;
-        addPaths(m[1], text, m.index!, sha);
+        if (excluded(text, m.index!)) continue;
+        const line = it.line + (text.slice(0, m.index).match(/\n/g)?.length ?? 0);
+        addPaths(m[1], text, m.index!, line, sha);
       }
     }
     // Criterion sections and the 判据 item of a record that did the work.
-    if (!this.legacy && (BATCH_KINDS.has(kind) || kind === 'directive')) {
+    if (!this.legacy && works) {
       const critItems = this.items().filter(it => it.depth === 0 && it.label && /^(?:判据|D\d+(?:\s*[–、]\s*D\d+)*(?:（[^）]*）)?$)/.test(it.label));
       for (const n of this.body()) {
         const sec = this.md.sectionAt(n);
-        const inSection = !!sec && sec.depth >= 2 && sec.path.slice(1).some(t => /^(?:D\d+(?:\s*[–、]\s*D\d+)*\s*[：:（]|判据)/.test(t));
+        const inSection = !!sec && sec.depth >= 2 && sec.path.slice(1).some(t => CRITERION_SECTION.test(t));
         if (!inSection && !critItems.some(it => it.line <= n && n <= it.endLine)) continue;
         const text = this.masked[n - 1];
         if (/^\s*(?:#|\|)/.test(text)) continue;
         for (const m of text.matchAll(/`([^`\n]+)`/g)) {
           const at = m.index!;
           const before = text.slice(0, at);
-          const clause = clauseAround(text, at);
-          if (NEGATED.test(clause)) continue;
+          if (excluded(text, at)) continue;
+          if (/(?:分支|基于|基点)\s*$/.test(before)) continue;
           const subject = /(?:^\s*(?:[-*+]|\d+\.)?\s*(?:(?:\*\*)?D\d+(?:\*\*)?\s*：)?\s*|[。；]\s*)$/.test(before);
           const governed = CHANGE_BEFORE.test(before) || CHANGE_AFTER.test(text.slice(at + m[0].length));
-          if (subject || governed) addPaths(m[1], text, at);
+          addPaths(m[1], text, at, n, undefined, subject || governed);
         }
       }
     }
@@ -1298,13 +1550,21 @@ class RecordReader {
       if (/^文件/.test(t.headers[0] ?? '')) {
         const head = t.headersRaw[0];
         const sha = /`([0-9a-f]{7,40})`/.exec(head)?.[1];
-        const prefix = /（`([^`]+)`\s*下）/.exec(head)?.[1] ?? '';
+        // The directory: "（`docs/domains/` 下）" in the header, else "`docs/domains/x/` 下" in the
+        // paragraph right before the table.
+        let prefix = /（`([^`]+)`\s*下）/.exec(head)?.[1];
+        for (let n = t.line - 1; prefix === undefined && n >= this.bodyLine && n >= t.line - 3; n--) {
+          const dirs = [...this.masked[n - 1].matchAll(/`([^`\s]+\/)`\s*下/g)].map(m => m[1]);
+          if (dirs.length > 0) prefix = dirs[dirs.length - 1];
+          else if (this.masked[n - 1].trim() !== '') break;
+        }
         for (const row of t.rows) {
           const cell = /`([^`]+)`/.exec(row.cells[0] ?? '')?.[1];
           if (!cell) continue;
-          for (const p of artifactPaths(posix.join(prefix, cell))) {
+          for (const p of artifactPaths(posix.join(prefix ?? '', cell))) {
             const repo = this.opts.paths?.has(p) ? BUILD : this.repo;
-            if (repo) add({ repo, path: p, ...(sha && repo !== BUILD ? { sha } : {}), ...roleOf(p) });
+            const commit = repo !== BUILD ? (sha ?? recordSha(repo ?? '')) : undefined;
+            if (repo) add({ repo, path: p, ...(commit ? { sha: commit } : {}), ...roleOf(p) });
           }
         }
         continue;
@@ -1328,8 +1588,12 @@ class RecordReader {
     const all = [...out.values()];
     const artifacts = all.filter(a => !all.some(b => b !== a && b.repo === a.repo && b.path.endsWith(`/${a.path}`)));
     if (artifacts.length > 0) this.fc.artifacts = 'medium';
+    this.candidates = candidates.filter(c => !artifacts.some(a => a.repo === c.repos[0] && (a.path === c.path || a.path.endsWith(`/${c.path}`))));
     return artifacts;
   }
+
+  /** Paths the criterion text names that only git can confirm (see `artifacts`). */
+  candidates: ArtifactCandidate[] = [];
 
   // -- ADRs --
 
@@ -1788,8 +2052,36 @@ function overallConfidence(r: ParsedRecord, kind: KindResult, legacy: boolean): 
   return 'high';
 }
 
-/** "不变", "不改", "没有改": the clause names files that were not produced. */
-const NEGATED = /不变(?![式量性])|不改|未改|没有改|不新增|不动|无需改动|没有改动|不涉及/;
+/**
+ * "不变", "不改", "没有改": the clause names files that were not produced; "不带入", "不在分母内",
+ * "不入库": files the work leaves out ("`src/number/migration.rs` 的 2 例不在分母内").
+ */
+const NEGATED = /不变(?![式量性])|不改|未改|没有改|不新增|不动|无需改动|没有改动|不涉及|不带入|不在分母|不入库/;
+/** The clause right after the path excludes it too ("`as-scout.md`，不入库"). */
+const EXCLUDED_AFTER = /^[，,]\s*(?:都|均|也|皆)?(?:不入库|不带入|不在分母)/;
+
+/** Whether the path at `at` of `text` is in a clause that excludes it (see NEGATED). */
+function excluded(text: string, at: number): boolean {
+  if (NEGATED.test(clauseAround(text, at))) return true;
+  const ends = ['。', '；', '，'].map(c => text.indexOf(c, at)).filter(i => i !== -1);
+  return ends.length > 0 && EXCLUDED_AFTER.test(text.slice(Math.min(...ends)));
+}
+
+/** Section titles of a criterion: "D1：工具链", "D1（勾选）", "D1–D3：…", "D3 的判断", "判据". */
+const CRITERION_SECTION = /^(?:D\d+(?:\s*[–、]\s*D\d+)*\s*(?:[：:（]|的)|判据)/;
+
+/** Words that make a top-level directory a workspace or a new directory (see `artifacts`). */
+const WORKSPACE_BEFORE = /(?:工作区|顶层|新建|建立)\s*$/;
+const WORKSPACE_AFTER = /^\s*(?:[（(][^）)]*[）)])?\s*(?:自成|是|为)?(?:工作区|目录)/;
+
+/** A directory at the top level of a repository (`kernel/`, `xtask/`); a candidate only (`artifacts`). */
+const TOP_DIR = /^(?!(?:artifacts|worktrees|work|target)\/)[A-Za-z0-9_][A-Za-z0-9_.-]*\/$/;
+
+/** Every repository named in the `。`/`；`-clause of `text` before `at` ("kosmo、kalyx 新建 `xtask/`"). */
+function clauseRepos(text: string, at: number): string[] {
+  const start = Math.max(text.lastIndexOf('。', at - 1), text.lastIndexOf('；', at - 1)) + 1;
+  return uniq([...text.slice(start, at).matchAll(REPO_WORD)].map(m => m[1] ?? BUILD));
+}
 
 /** casxi-build directories (a path there is casxi-build's unless the clause names a repository). */
 const BUILD_DIRS = /^(?:progress|plans|templates|docs\/(?:decisions|proposals|governance|research|architecture|product))\//;
@@ -1798,7 +2090,7 @@ const BUILD_DIRS = /^(?:progress|plans|templates|docs\/(?:decisions|proposals|go
 const ARTIFACT_LABEL = /^(?:交付|交付位置|交付物|产出|位置|内容|新建|新增|改动(?:文件)?|文件|仓库\s*\/\s*提交)(?:（[^）]*）)?$/;
 
 /** A change verb right before a path ("写入 krepi `CONTRIBUTING.md`") or after it in its clause ("`AGENTS.md:5` 改写为现状"). */
-const CHANGE_BEFORE = /(?:写入|写在|写进|放在|冻结为|改写|新建|新增|加入|加上|改|删去|删除|生成|更新|修订|补入)\s*(?:(?:casxi-build|krepi|kalyx|kosmo|kyto|kyma)\s*)?(?:的\s*)?$/;
+const CHANGE_BEFORE = /(?:写入|写在|写进|放在|冻结为|改写|新建|新增|加入|加上|改|删去|删除|生成|更新|修订|补入|入库为|入库[^，。；`（(]{0,4}[（(])\s*(?:(?:casxi-build|krepi|kalyx|kosmo|kyto|kyma)\s*)?(?:的\s*)?$/;
 const CHANGE_AFTER = /^[^，。；`]{0,24}?(?:改写|写入|新建|新增|加入|加上|删去|去掉|固定|改为|生成|更新|修订|补上|增加|替换|加标记)/;
 
 /**
@@ -1864,7 +2156,8 @@ export function parseRecord(path: string, text: string, ctx: ParseCtx, opts: Rec
   const diagnostics: Diagnostic[] = [];
   if (!info) return { diagnostics };
   const reader = new RecordReader(path, info, parseMd(text), ctx, opts, diagnostics);
-  return { record: reader.read(), diagnostics };
+  const record = reader.read();
+  return { record, diagnostics, ...(reader.candidates.length > 0 && record.fieldConfidence.artifacts !== 'front-matter' ? { candidates: reader.candidates } : {}) };
 }
 
 /** Sort key of a record within its task: day, then path. */
@@ -2150,7 +2443,7 @@ export function parseProposal(path: string, text: string, ctx: ParseCtx): { doc:
  * PR hints from git: the lowest casxi-build PR that added a record per directory (from the
  * progress/history log) and the highest merged PR of every readable component repository.
  */
-export async function prHints(ctx: ExtractCtx, historyLog: GitCommit[]): Promise<{ buildFloor: Record<string, number>; maxMerged: Record<string, number> }> {
+export async function prHints(ctx: ExtractCtx, historyLog: GitCommit[]): Promise<{ buildFloor: Record<string, number>; maxMerged: Record<string, number>; merges: MergeIndex }> {
   const buildFloor: Record<string, number> = {};
   for (const c of historyLog) {
     if (!c.pr) continue;
@@ -2161,6 +2454,7 @@ export async function prHints(ctx: ExtractCtx, historyLog: GitCommit[]): Promise
     }
   }
   const maxMerged: Record<string, number> = {};
+  const merges: MergeIndex = { byPr: new Map(), byCommit: new Map() };
   const infos = new Map(ctx.infos.map(i => [i.key, i]));
   await Promise.all(Object.entries(ctx.repos).map(async ([key, repo]) => {
     const info = infos.get(key);
@@ -2168,8 +2462,53 @@ export async function prHints(ctx: ExtractCtx, historyLog: GitCommit[]): Promise
     const log = await repo.firstParentLog(key === BUILD ? ctx.buildHead : info.head, { changes: false });
     const max = Math.max(0, ...log.map(c => c.pr?.number ?? 0));
     if (max > 0) maxMerged[key] = max;
+    if (key === BUILD) return;
+    for (const c of log) {
+      if (!c.pr) continue;
+      const pr = `${key}#${c.pr.number}`, id = `${key}@${c.sha.slice(0, 7)}`;
+      if (!merges.byPr.has(pr)) merges.byPr.set(pr, { id, ct: c.ct });
+      merges.byCommit.set(id, { pr, ct: c.ct });
+    }
   }));
-  return { buildFloor, maxMerged };
+  return { buildFloor, maxMerged, merges };
+}
+
+/** Component PRs and their merge commits on first-parent main (git), both ways. */
+export interface MergeIndex {
+  byPr: Map<EntityId, { id: EntityId; ct: number }>;
+  byCommit: Map<EntityId, { pr: EntityId; ct: number }>;
+}
+
+/**
+ * The merges of a record are the merge commits of its own PRs (git): a merge it names that is
+ * another PR's leaves `merges`, an own PR whose merge it does not name adds it; in merge order.
+ * Legacy records are left as they are. Returns info diagnostics.
+ */
+export function reconcileMerges(records: ParsedRecord[], index: MergeIndex, ctx?: ParseCtx): Diagnostic[] {
+  const out: Diagnostic[] = [];
+  for (const r of records) {
+    if (!NEW_DIRS.has(r.dir) && r.dir !== 'maintenance') continue;
+    const kept = r.merges.filter(m => { const p = index.byCommit.get(m); return !p || r.prs.includes(p.pr); });
+    const added = r.prs.map(p => index.byPr.get(p)?.id).filter((m): m is EntityId => !!m && !kept.includes(m));
+    if (kept.length === r.merges.length && added.length === 0) continue;
+    const dropped = r.merges.filter(m => !kept.includes(m));
+    const at = (m: EntityId) => index.byCommit.get(m)?.ct ?? Number.MAX_SAFE_INTEGER;
+    r.merges = [...kept, ...added].map((m, i) => ({ m, i })).sort((a, b) => at(a.m) - at(b.m) || a.i - b.i).map(x => x.m);
+    out.push(diag('info', 'record-merges-from-git', `${r.id}: merges of its own PRs (git)${dropped.length ? `; ${dropped.join(', ')} is another PR's` : ''}${added.length ? `; ${added.join(', ')} added` : ''}`, ctx?.src(r.id, r.src?.line)));
+  }
+  return out;
+}
+
+/** The component repositories of the new projects at their heads (relative artifact paths). */
+export async function repoTrees(ctx: ExtractCtx): Promise<Record<string, RepoTree>> {
+  const out: Record<string, RepoTree> = {};
+  await Promise.all([...NEW_DIRS].map(async key => {
+    const repo = ctx.repos[key];
+    const head = ctx.infos.find(i => i.key === key)?.head;
+    if (!repo || !head) return;
+    out[key] = repoTree((await repo.lsTree(head)).map(e => e.path));
+  }));
+  return out;
 }
 
 /** HistoryRecord entities for progress/history/** and proposal Docs for docs/proposals/*.md. */
@@ -2184,8 +2523,9 @@ export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
     Promise.all(proposalPaths.map(p => ctx.snap.readText(p))),
     ctx.build.firstParentLog(ctx.buildHead, { paths: ['progress/history'] }),
   ]);
-  const { buildFloor, maxMerged } = await prHints(ctx, log);
+  const [{ buildFloor, maxMerged, merges }, trees] = await Promise.all([prHints(ctx, log), repoTrees(ctx)]);
   const records: ParsedRecord[] = [];
+  const candidates = new Map<EntityId, ArtifactCandidate[]>();
   recordPaths.forEach((path, i) => {
     const text = texts[i];
     if (text === undefined) {
@@ -2193,13 +2533,19 @@ export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
       return;
     }
     const dir = recordPathInfo(path)?.dir ?? '';
-    const { record, diagnostics } = parseRecord(path, text, ctx, { paths, prs: { buildFloor: buildFloor[dir], maxMerged } });
+    const { record, diagnostics, candidates: c } = parseRecord(path, text, ctx, { paths, prs: { buildFloor: buildFloor[dir], maxMerged }, trees });
     part.diagnostics.push(...diagnostics);
     if (record) records.push(record);
+    if (record && c) candidates.set(record.id, c);
   });
   part.diagnostics.push(...inferRecordSeries(records, ctx));
   attachRecordGit(records, log);
   part.diagnostics.push(...dedupeFindingActs(records, ctx));
+  part.diagnostics.push(...reconcileMerges(records, merges, ctx));
+  // Artifacts against git: paths only the merges can confirm, then every artifact at its commit.
+  const git = gitArtifacts(ctx);
+  await confirmCandidates(records, candidates, git);
+  part.diagnostics.push(...await checkRecordArtifacts(records, git, ctx));
   part.entities.push(...records);
   proposalPaths.forEach((path, i) => {
     const text = proposalTexts[i];

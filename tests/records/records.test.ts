@@ -18,8 +18,8 @@ import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import {
   affirmedWorkIds, artifactPaths, attachRecordGit, isPlanning, cjkNumber, dedupeFindingActs, deriveRecordFrontMatter, detectKind, expandCriteria,
   expandFindingRange, extractRecords, findCriteriaLine, formatArtifactRef, inferRecordSeries, parseArtifactRef,
-  parseDayValue, parseProgress, parseProposal, parseRecord, recordPathInfo, renderRecordFrontMatter,
-  RECORD_FM_KEYS, type ParsedRecord, type ProposalDoc, type RecordOptions,
+  parseDayValue, parseProgress, parseProposal, parseRecord, reconcileMerges, recordPathInfo, renderRecordFrontMatter, repoTree,
+  RECORD_FM_KEYS, type MergeIndex, type ParsedRecord, type ProposalDoc, type RecordOptions,
 } from '../../extractor/sources/records.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
@@ -125,7 +125,8 @@ describe('records (fixtures at c7bdb98)', () => {
     // The close delivered PR 2 ("交付：krepi PR #42"); #41 (batch 1) and the record PRs are mentions.
     expect(r.prs).toEqual(['krepi#42']);
     expect(r.mentionedPrs).toEqual(['krepi#41', 'casxi-build#307', 'casxi-build#317']);
-    expect(r.merges).toEqual(['krepi@7c1d4bf', 'krepi@7b131a5']);
+    // Only PR 2's merge: the summary "#41 → `7c1d4bf`" is batch 1's (krepi#41 is a mention here).
+    expect(r.merges).toEqual(['krepi@7b131a5']);
     expect(r.findings).toEqual(['KD-142', 'KD-143', 'KD-144']);
     expect(r.resolves).toEqual(['KD-106', 'KD-125']);
     // The SHA-256 table `| 文件（`docs/domains/` 下） | SHA-256 |`: ten contract and requirements files.
@@ -732,6 +733,151 @@ describe('attribution', () => {
     // Top-level files only by name: `rust-toolchain.toml` opens a sentence of a criterion section.
     const t = parse('krepi/2026-11-04-f00-t01-close.md', ['本批勾选：D1', '', '# 2026-11-04：krepi/0.1/F00/T01', '', '## D1：工具链', '', '`rust-toolchain.toml` 固定 `channel = "1.99.0"`。`mod.rs` 不变。']).r;
     expect(t.artifacts.map(a => a.path)).toEqual(['rust-toolchain.toml']);
+  });
+
+  it('merges: only the merge commits of the record\'s own PRs; merge tables and 合并提交 lines (verify data-adrs-records-3)', () => {
+    // krepi/2026-11-07-v00-t00-close.md:8,12: a summary of every batch's merge before the batch's own.
+    const close = parse('krepi/2026-11-07-v00-t00-close.md', [
+      '本批勾选：D5', '', '# 2026-11-07：krepi/0.1/V00/T00 关闭', '',
+      '- 7 个 krepi PR 都在本机用 noreply 身份 `--no-ff` 合并：#10 → `cc61130`，#16 → `dcb5f96`，#17 → `b7c2b5d`。',
+      '- 交付：krepi PR #17（分支 `formal/qualification-revision`，提交 `b979c3b`），负责人审阅批准后合并为 main `b7c2b5d`。',
+    ]).r;
+    expect(close).toMatchObject({ prs: ['krepi#17'], merges: ['krepi@b7c2b5d'] });
+    // krepi/2026-11-10-f03-t07-batch1.md:8 (main merged into the branch first) and
+    // krepi/2026-11-08-f02-t00-batch1.md:9 (another task's PR merged meanwhile).
+    const b1 = parse('krepi/2026-11-10-f03-t07-batch1.md', [
+      '# 批次记录：krepi/0.1/F03/T07 批 1', '', '本批勾选：D1。', '',
+      '- 交付：krepi PR #35（分支 `docs/objects`）。',
+      '  - 合并：负责人批准 head `4b7d42a`。把 main `dc973a0`（#34）机械合入为 `c7eb2f5`：只有本 PR 的 5 个文件。以 noreply 身份在本机 `--no-ff` 合并为 main `0f2fc85`。',
+      '  - 同期的 krepi #21（`krepi/0.1/F00/T06` 批 1）在本 PR 之后合并为 main `e88909c`。',
+    ]).r;
+    expect(b1).toMatchObject({ prs: ['krepi#35'], merges: ['krepi@0f2fc85'] });
+    // "main `d6eedb7`（krepi #37）机械合入为 …" in a 合并 item without 合并为 (krepi/2026-11-10-f03-t07-close.md:12).
+    const m = parse('krepi/2026-11-10-v00-t06-close.md', [
+      '本批勾选：D1', '', '# 2026-11-10：krepi/0.1/V00/T06', '',
+      '- krepi PR #40（`formal/mutants-calibration`，基点 `d6eedb7`）：`ba94a51`。',
+      '- 合并：负责人批准。main `d6eedb7`（krepi #37）机械合入为 `046dbd6`；main `e823ddc`（`e823ddcccd96f4a9513228c1f129db6a4deeddd3`）。',
+    ]).r;
+    expect(m.merges).toEqual(['krepi@e823ddc']);
+    // The 合并提交 column: the row of the record's batch (krepi/2026-11-06-f00-t03-close.md:10–14).
+    const t03 = parse('krepi/2026-11-06-f00-t03-close.md', [
+      '本批勾选：D1–D6', '', '# 2026-11-06：krepi/0.1/F00/T03 工具 crate 的搬运与 QEMU 运行器', '',
+      '- Task：`krepi/0.1/F00/T03`。本记录同时是批 3 的批次记录与关闭记录。', '',
+      '| 批 | PR | PR head | PR 运行 | 合并提交 | main 运行 |', '| --- | --- | --- | --- | --- | --- |',
+      '| 1 | [#8](https://github.com/casxi-lab/krepi/pull/8) | `ad72ca3` | 42178074005 | `02d9ef4` | 42180520030 |',
+      '| 3 | [#11](https://github.com/casxi-lab/krepi/pull/11) | `f65a996` | 42214270549 | `93473d1` | 42215265455 |',
+    ]).r;
+    expect(t03).toMatchObject({ batch: 3, prs: ['krepi#11'], merges: ['krepi@93473d1'] });
+    // A 仓库 column (krepi/2026-11-05-f00-t02-close.md:10–14).
+    const t02 = parse('krepi/2026-11-05-f00-t02-close.md', [
+      '本批勾选：D1–D4', '', '# 2026-11-05：krepi/0.1/F00/T02', '',
+      '| 仓库 | PR | PR head | 合并提交 |', '| --- | --- | --- | --- |',
+      '| krepi | [#6](https://github.com/casxi-lab/krepi/pull/6) | `7beaea5` | `80b53df` |',
+      '| kosmo | [#3](https://github.com/casxi-lab/kosmo/pull/3) | `70eb1af` | `e603a8b` |',
+    ]).r;
+    expect(t02.merges).toEqual(['krepi@80b53df', 'kosmo@e603a8b']);
+    // "以合并提交合入：krepi `…`、kosmo `…`" (krepi/2026-11-04-f00-t01-close.md:12).
+    const t01 = parse('krepi/2026-11-04-f00-t01-close.md', [
+      '本批勾选：D1–D6', '', '# 2026-11-04：krepi/0.1/F00/T01', '',
+      '- 仓库/提交：',
+      '  - `casxi-lab/krepi` [PR #2](https://github.com/casxi-lab/krepi/pull/2)，分支 `build/xtask-check`。',
+      '  - `casxi-lab/kosmo` [PR #2](https://github.com/casxi-lab/kosmo/pull/2)，分支 `docs/drop-section`。',
+      '  - 负责人审阅后批准合并，经 REST API 以合并提交合入：krepi `786f3f40a0c9fc3c3911f7d71229e9b5f958f2b3`、kosmo `d69db125316d29e8b4f07cb1c0e403fb5a88eed8`，父提交分别是原 main 与各 PR 的 head。',
+    ]).r;
+    expect(t01).toMatchObject({ prs: ['krepi#2', 'kosmo#2'], merges: ['krepi@786f3f4', 'kosmo@d69db12'] });
+    // "合并提交 `…`" in a 合并 item (krepi/2026-11-05-f01-t00-close.md:9,13).
+    const f01 = parse('krepi/2026-11-05-f01-t00-close.md', [
+      '本批勾选：D6', '', '# 2026-11-05：krepi/0.1/F01/T00', '',
+      '- D6（批 2）：`casxi-lab/krepi` [PR #4](https://github.com/casxi-lab/krepi/pull/4)，分支 `docs/security-model`，变基到 main@`a598edd` 后 head `cfea780`。',
+      '- 合并：负责人审阅后批准，在本机用 noreply 身份合并，合并提交 `2c8928a6978b2fd9c7ec9c846384072616578438`。',
+    ]).r;
+    expect(f01.merges).toEqual(['krepi@2c8928a']);
+    // A start record cites merges as context (krepi/2026-11-08-f02-t00-start.md:153); its files keep no commit.
+    const s = parse('krepi/2026-11-08-f02-t00-start.md', [
+      '# 开工记录：krepi/0.1/F02/T00', '', '- 位置：`docs/domains/boot-platform/README.md`（域页面）。',
+      '- 生成器已在 main 上（krepi #18 → `71af8f7`，[V00/T09 关闭记录](2026-11-08-v00-t09-close.md)），所以按前一种情形。',
+    ]).r;
+    expect(s).toMatchObject({ merges: [], artifacts: [{ repo: 'krepi', path: 'docs/domains/boot-platform/README.md' }] });
+    expect(s.artifacts[0].sha).toBeUndefined();
+  });
+
+  it('merges from git: another PR\'s merge leaves a record, an own PR\'s merge it does not name joins, in merge order', () => {
+    const r = parse('krepi/2026-11-09-f02-t00-close.md', ['# 关闭记录：krepi/0.1/F02/T00', '']).r;
+    Object.assign(r, { prs: ['krepi#25', 'krepi#27', 'casxi-build#260'], merges: ['krepi@08f863e', 'krepi@e88909c'] });
+    const legacy = parse('cas/2026-10-26-formal-mutant-builds.md', ['# 记录', '']).r;
+    Object.assign(legacy, { prs: ['casxi-cas#59'], merges: ['casxi-cas@0000001'] });
+    const index: MergeIndex = {
+      byPr: new Map([['krepi#21', { id: 'krepi@e88909c', ct: 1 }], ['krepi#25', { id: 'krepi@ae3debf', ct: 2 }], ['krepi#27', { id: 'krepi@08f863e', ct: 3 }]]),
+      byCommit: new Map([['krepi@e88909c', { pr: 'krepi#21', ct: 1 }], ['krepi@ae3debf', { pr: 'krepi#25', ct: 2 }], ['krepi@08f863e', { pr: 'krepi#27', ct: 3 }], ['casxi-cas@0000001', { pr: 'casxi-cas#58', ct: 1 }]]),
+    };
+    const diags = reconcileMerges([r, legacy], index);
+    expect(r.merges).toEqual(['krepi@ae3debf', 'krepi@08f863e']);
+    expect(legacy.merges).toEqual(['casxi-cas@0000001']);
+    expect(diags.map(d => d.code)).toEqual(['record-merges-from-git']);
+  });
+
+  it('artifacts: paths relative to a stated directory, excluded files, candidates only git can confirm (verify data-adrs-records-4)', () => {
+    const trees = { krepi: repoTree(['docs/domains/README.md', 'docs/domains/boot-platform/README.md', 'docs/domains/boot-platform/boot/requirements.md', 'docs/domains/boot-platform/boot/contract.md', 'tools/Cargo.lock', 'xtask/src/main.rs']) };
+    const read = (path: string, lines: string[]) => parseRecord(`progress/history/${path}`, lines.join('\n'), ctx, { ...HINTS, trees });
+    // krepi/2026-11-08-f02-t00-batch1.md:6,15: `boot/…` under the domain directory named before it.
+    const b = read('krepi/2026-11-08-f02-t00-batch1.md', [
+      '# 批次记录：krepi/0.1/F02/T00 批 1', '', '本批勾选：D1。', '',
+      '- 交付：krepi PR #22（分支 `boot/qemu-virt`），负责人审阅批准后合并为 main `a655ec6`。',
+      '- 内容：',
+      '  - 文档：域页面 `docs/domains/boot-platform/README.md`，由域索引链接；`boot/requirements.md`（`BOOT-R01`）与 `boot/contract.md`（入口表）。',
+    ]).record!;
+    expect(b.artifacts.map(a => `${a.repo}@${a.sha}:${a.path}`)).toEqual([
+      'krepi@a655ec6:docs/domains/boot-platform/README.md', 'krepi@a655ec6:docs/domains/boot-platform/boot/requirements.md', 'krepi@a655ec6:docs/domains/boot-platform/boot/contract.md',
+    ]);
+    // krepi/2026-11-05-f00-t03-batch1.md:8: "顶层 `tools/` 工作区（…自带 `Cargo.lock`）".
+    const t03 = read('krepi/2026-11-05-f00-t03-batch1.md', [
+      '# 批次记录：krepi/0.1/F00/T03 批 1', '', '本批勾选：D1。', '',
+      '- 交付：krepi PR #8，合并为 main `02d9ef4`。',
+      '- 内容：',
+      '  - 顶层 `tools/` 工作区（package `krepi-tools`，MIT，自带 `Cargo.lock`）接入 `cargo xtask check`；',
+    ]);
+    expect(t03.record!.artifacts.map(a => `${a.sha}:${a.path}`)).toEqual(['02d9ef4:tools/Cargo.lock']);
+    expect(t03.candidates).toEqual([{ path: 'tools/', repos: ['krepi'], line: 7 }]);
+    // krepi/2026-11-04-f00-t01-close.md:38 (D5): workspace roots and "两者各有 `Cargo.lock`" are candidates,
+    // so is `.cargo/config.toml` (no change verb); `.gitignore` opens a clause.
+    const t01 = read('krepi/2026-11-04-f00-t01-close.md', [
+      '本批勾选：D5', '', '# 2026-11-04：krepi/0.1/F00/T01', '', '## D5：布局与新克隆', '',
+      '内核工作区 `kernel/`（`krepi-abi`）、用户态工作区 `user/`（`krepi-sdk`，经工作区依赖 `../kernel/abi`），两者各有 `Cargo.lock`；`xtask/` 自成工作区，经 `.cargo/config.toml` 的别名运行；`.gitignore` 的 `/target/` 改为 `target/`。',
+    ]);
+    expect(t01.record!.artifacts.map(a => a.path)).toEqual(['.gitignore']);
+    expect(t01.candidates!.map(c => c.path)).toEqual(['kernel/', 'user/', 'kernel/Cargo.lock', 'user/Cargo.lock', 'xtask/', '.cargo/config.toml']);
+    // krepi/2026-11-05-f00-t02-close.md:16–17: "三仓共用同一份 `…`" in every repository; "kosmo、kalyx 新建 `xtask/`".
+    const t02 = read('krepi/2026-11-05-f00-t02-close.md', [
+      '本批勾选：D2', '', '# 2026-11-05：krepi/0.1/F00/T02', '',
+      '- D2：三仓共用同一份 `xtask/src/workflows.rs`（`yaml-rust2 =0.13.0`），三条规则各 1 个负例。',
+      '- D1：kosmo、kalyx 新建 `xtask/` 检查入口。',
+    ]);
+    expect(t02.candidates).toEqual([
+      { path: 'xtask/src/workflows.rs', repos: ['krepi'], everyRepo: true, line: 5 }, { path: 'xtask/', repos: ['kosmo'], line: 6 }, { path: 'xtask/', repos: ['kalyx'], line: 6 },
+    ]);
+    // krepi/2026-11-10-v00-t06-batch1.md:19 ("## D3 的判断", "入库为"); a scope "只改 `docs/`" is no artifact.
+    const v = read('krepi/2026-11-10-v00-t06-batch1.md', [
+      '# 批次记录：krepi/0.1/V00/T06 批 1', '', '本批勾选：D3。', '',
+      '- 交付：krepi PR #36，合并为 main `9cc19e6`。', '  - 范围：只改 `docs/` 与 `open.json`。', '',
+      '## D3 的判断', '', '- 夹具的采集：crate 在 `artifacts/krepi/v00-t06/revision1/crate/`（入库为 `xtask/src/formal/fixtures/classify/`）。',
+      '- head 1 的清单分类后由 `64200e1` 入库（`verification/qualification/calibration/mutants/calibration.json`，记运行 42951119220）。',
+    ]);
+    expect(v.record!.artifacts.map(a => `${a.sha}:${a.path}`)).toEqual(['9cc19e6:xtask/src/formal/fixtures/classify/', '9cc19e6:verification/qualification/calibration/mutants/calibration.json']);
+    expect(v.candidates).toBeUndefined();
+    // Files the text leaves out: "不在分母内" (kalyx/2026-11-06-f01-t03-batch1.md:33), "，不入库".
+    const k = parse('kalyx/2026-11-06-f01-t03-batch1.md', [
+      '# 批次记录：kalyx/0.1/F01/T03 批 1', '', '本批勾选：D2。', '',
+      '- 交付：kalyx PR #11，合并为 main `296bf56`。',
+      '- 判据：', '  - D2：`src/number/dyadic_tests.rs` 带入 8 例。`src/number/migration.rs` 的 2 例不在分母内，也各记一行。',
+      '- 内容：`tests/a.rs` 与 `scratch/x.md`，不入库。',
+    ]).r;
+    expect(k.artifacts.map(a => `${a.sha}:${a.path}`)).toEqual(['296bf56:src/number/dyadic_tests.rs']);
+    // The table after "`docs/domains/objects-capabilities/` 下四份文件的 SHA-256：" (krepi/2026-11-10-f03-t07-close.md:51–58).
+    const tb = parse('krepi/2026-11-10-f03-t07-close.md', [
+      '本批勾选：D2', '', '# 2026-11-10：krepi/0.1/F03/T07', '', '- 交付：krepi PR #38，合并为 main `5e3c8d8`。',
+      '- `docs/domains/objects-capabilities/` 下四份文件的 SHA-256：', '', '| 文件 | SHA-256 |', '| --- | --- |', '| `objects/contract.md` | `3ab027d3` |',
+    ]).r;
+    expect(tb.artifacts.map(a => `${a.sha}:${a.path}`)).toEqual(['5e3c8d8:docs/domains/objects-capabilities/objects/contract.md']);
   });
 
   it('budget statements of a record', () => {

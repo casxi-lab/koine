@@ -6,7 +6,8 @@
 //    pages are cached on disk by blob SHA (lib/cache.ts), so a warm run reads little.
 // 3. Read the register rows that exist only in git history (findings deleted from a status page):
 //    the last page version that held each row, parsed with the status parser.
-// 4. Join (extractor/join.ts, pure) and write public/data/ (extractor/write.ts).
+// 4. Join (extractor/join.ts, pure), check the tasks' unpinned artifacts against git
+//    (extractor/artifacts.ts) and write public/data/ (extractor/write.ts).
 //
 // Prints the repository heads, timings per stage, entity counts per stage plan and a diagnostics
 // summary by level and code. Exit code 1 when casxi-build cannot be read or any error diagnostic
@@ -18,6 +19,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
+import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
 import { createContext, sourceRef, type ExtractCtx } from './lib/context.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
@@ -96,10 +98,13 @@ export async function buildBundle(ctx: ExtractCtx, opts: { generatedAt: Time; di
     timed(timings, '  timeline', () => buildTimeline(ctx)),
   ]));
   const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status));
-  return timed(timings, 'join + search', async () => join({
+  const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, timeline, history,
     diagnostics: opts.diagnostics ?? [],
   }));
+  // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
+  out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));
+  return out;
 }
 
 function countsByStage(entities: Entity[]): string[] {
