@@ -1283,7 +1283,8 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx): 
   const dateB = one('日期');
   const date: AdrDate = dateB ? parseAdrDate(dateB.value) : { exact: false };
   if (!dateB) diagnostics.push(diag('warning', 'adr-date-missing', `${id}: no 日期 bullet`, srcf(h1!.line)));
-  else if (!date.exact) diagnostics.push(diag('warning', 'adr-date-drift', `${id}: 日期 "${dateB.value}" does not match the documented grammar`, srcf(dateB.line)));
+  // With front matter the block's date is authoritative (ADR-0042); prose wording is then only noted.
+  else if (!date.exact) diagnostics.push(diag(fm?.date ? 'info' : 'warning', 'adr-date-drift', `${id}: 日期 "${dateB.value}" does not match the documented grammar`, srcf(dateB.line)));
   if (fm?.date && date.day && fm.date !== date.day) {
     diagnostics.push(diag('warning', 'adr-front-matter-date', `${id}: front matter date ${fm.date} differs from 日期 ${date.day}`, srcf(dateB!.line)));
   }
@@ -1292,7 +1293,7 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx): 
   const statusB = one('状态');
   const st: { status: Adr['status']; head?: string; known: boolean } = statusB ? parseAdrStatus(statusB.value) : { status: 'accepted', known: false };
   if (!statusB) diagnostics.push(diag('warning', 'adr-status-missing', `${id}: no 状态 bullet`, srcf(h1!.line)));
-  else if (!st.known) diagnostics.push(diag('warning', 'adr-status-unknown', `${id}: 状态 head not in the vocabulary`, srcf(statusB.line)));
+  else if (!st.known) diagnostics.push(diag(fm?.status ? 'info' : 'warning', 'adr-status-unknown', `${id}: 状态 head not in the vocabulary`, srcf(statusB.line)));
 
   // Later changes: bullet, H2 section (ADR-0010), free dated paragraphs in the header (ADR-0001).
   const later: { raw: string; line: number; from: LaterChange['from']; label?: string }[] = [];

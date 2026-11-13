@@ -622,3 +622,28 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractAdrs on casxi-build at its head', ()
     }
   });
 });
+
+describe('front matter is authoritative over the header prose', () => {
+  const text = (fm: boolean) => `${fm ? '---\nkind: adr\ndate: 2026-11-12\nstatus: accepted\nprojects: [kosmo]\n---\n\n' : ''}# ADR-0099：测试
+
+- 日期：2026-11-12（America/Los_Angeles）；负责人的决定于 2026-11-12 经提问工具作出。
+- 状态：经负责人以提问工具逐项确认后采纳。
+
+## 决策
+
+1. **一条。** 正文。
+`;
+  it('notes unusual 日期 and 状态 wording as info when the block gives date and status', () => {
+    const p = parseAdr(text(true), 'docs/decisions/0099-test.md', ctx);
+    expect(p.adr.status).toBe('accepted');
+    for (const code of ['adr-date-drift', 'adr-status-unknown']) {
+      expect(p.diagnostics.filter(d => d.code === code).map(d => d.level)).toEqual(['info']);
+    }
+  });
+  it('keeps them as warnings without front matter', () => {
+    const p = parseAdr(text(false), 'docs/decisions/0099-test.md', ctx);
+    for (const code of ['adr-date-drift', 'adr-status-unknown']) {
+      expect(p.diagnostics.filter(d => d.code === code).map(d => d.level)).toEqual(['warning']);
+    }
+  });
+});
