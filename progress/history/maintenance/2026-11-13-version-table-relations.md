@@ -8,7 +8,7 @@ date: 2026-11-13
 - 日期/时区：2026-11-13（America/Los_Angeles）。
 - 依据：[ADR-0042](../../../docs/decisions/0042-document-metadata.md) 决策 13 的“版本表”一项（[krepi 交付计划](../../../plans/krepi.md) 的阶段表、[kalyx 交付计划](../../../plans/kalyx.md) 与 [kyto 交付计划](../../../plans/kyto.md) 的版本表加“配对与外部前提”一列，1 个 PR）与决策 15 的语法（[文档元数据](../../../docs/governance/metadata.md#计划与状态页的表)）；[kosmo 交付计划](../../../plans/kosmo.md#版本) 的同名列在同一 PR 中按语法核对。不对应任何任务行，不计入任何预算。
 - 执行：代理在负责人本机的 worktree `worktrees/casxi-build/version-table-relations`（分支 `docs/version-table-relations`，基点 main@`75f4dcd`）中执行。每个子句都取自计划中已有的陈述，不新定关系；casxi-atlas（本地 main@`e573e7e`，只读，不改）的计划抽取器用来对照子句读出的边。
-- 工作状态：COMPLETE：本分支的改动与检查已完成；合并须负责人批准（ADR-0042 决策 14），下文“待负责人确认”各条按回答改写。
+- 工作状态：COMPLETE：本分支的改动与检查已完成。负责人 2026-11-13 批准合并 PR #361，待确认的各条都取推荐读法（所选“按推荐批准合并 (Recommended)”）；kosmo 一列不合语法的 5 处只列建议，本 PR 不改。
 - 逐子句审阅表在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/casxi-atlas-scratch/backfill-versions/review.md`（不入库）：每个子句的出处（文件、行号与引文）、考虑过而没有写入的关系及理由、kosmo 一列的核对、casxi-atlas 读出的边在基点与本分支上的对比。
 
 ## 改动
