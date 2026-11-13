@@ -52,7 +52,7 @@ artifacts: [docs/governance/metadata.md, requirements.txt, scripts/check_metadat
 
 ## 未做
 
-- ADR-0042 决策 13 的四个回填 PR（ADR；现行项目的历史记录与提案；版本表；登记表），每个经负责人批准。ADR 一项见 [ADR 的 YAML 头回填](2026-11-12-adr-metadata-backfill.md)；现行项目的历史记录与提案一项中，kosmo、kyto、kyma 与 maintenance 目录的记录和提案见 [这一部分的回填](2026-11-12-record-metadata-others.md)；版本表一项见 [版本表的“配对与外部前提”列](2026-11-13-version-table-relations.md)。
+- ADR-0042 决策 13 的四个回填 PR（ADR；现行项目的历史记录与提案；版本表；登记表），每个经负责人批准。ADR 一项见 [ADR 的 YAML 头回填](2026-11-12-adr-metadata-backfill.md)；现行项目的历史记录与提案一项中，kosmo、kyto、kyma 与 maintenance 目录的记录和提案见 [这一部分的回填](2026-11-12-record-metadata-others.md)；版本表一项见 [版本表的“配对与外部前提”列](2026-11-13-version-table-relations.md)。登记表一项见 [登记表的回填](2026-11-13-register-structure.md)。
 - casxi-atlas 在仓库地图与当前工作区的登记（决策 17），另一个小 PR。
 - 合并之前：重查编号，把 `REQUIRED_FROM` 改为合并日的次日、`PROPOSALS_WITHOUT_METADATA` 改为合并时 main 上的提案，告知 krepi、kalyx、kosmo 与 kyto 会话（ADR-0042 的执行与证据）。本会话没有发送任何通知。
 - homelab 上的部署在 homelab-build 中做（决策 18）。
