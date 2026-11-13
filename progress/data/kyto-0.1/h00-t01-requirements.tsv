@@ -1,0 +1,27 @@
+id	group	behaviour	criterion	code	tests	gap
+VERD-R01	判定	冷启动取其检查中最坏的结果：故障为 BENCH FAULT，失败为 FAIL，否则 PASS	D1	kyto-bench-core/src/verdict.rs	verdicts_take_the_worst_result	-
+VERD-R02	判定	条目只在什么都没记录时为 NOT RUN；未跑满计划冷启动次数而停下的条目为 BENCH FAULT	D1、D4	verdict.rs	verdicts_take_the_worst_result	-
+VERD-R03	判定	整次运行取最坏的条目，NOT RUN 计为故障；被拒的运行整次判定为空、条目 NOT RUN（确认 T00 的 R13）	D1	verdict.rs；receipt.rs	verdicts_take_the_worst_result；a_receipt_has_either_a_refusal_or_a_verdict	-
+VERD-R04	判定	一次冷启动 FAIL 结束其条目，断电确认后下一条目运行；故障结束整次运行，其余条目 NOT RUN	D4	kyto-bench/src/run.rs	a_failed_cold_boot_ends_its_entry_and_the_next_entry_runs；a_bench_fault_ends_the_run_and_the_rest_is_not_run	两例新加
+VERD-R05	判定	启动日志缺网络启动标记，或退回 SD 卡启动，判失败（boot.network、boot.fallback）	D3	verdict.rs	a_boot_that_is_not_from_the_network_fails；a_recorded_boot_without_the_network_marker_fails；a_recorded_fall_back_to_the_sd_card_fails	录制转录的两例新加
+VERD-R06	判定	结束标记在启动超时前未出现判失败（boot.end）	D4	verdict.rs	the_end_marker_must_appear_by_the_boot_timeout；a_boot_timeout_fails_and_the_supply_is_confirmed_off	运行级一例新加
+VERD-R07	判定	固件版本（EEPROM、BL31 与计划列出的其他版本）与计划不符判失败；期望值只来自运行计划	D5	verdict.rs	a_firmware_version_other_than_expected_fails	新加，含 BL31
+VERD-R08	判定	标记缺失或次数不符、先后颠倒、出现不得出现的模式、须在第一个发送字节之前的标记没有先出现，各判失败	D5	verdict.rs	a_marker_missing_or_counted_wrong_fails；markers_out_of_order_fail；a_forbidden_line_fails；markers_before_the_first_send_end_before_its_first_byte	三例从合并测试拆出
+VERD-R09	判定	步骤须有触发、发送与按时的回应；声明不发送的条目发送了字节判失败	D5	verdict.rs	a_step_needs_its_trigger_its_send_and_a_response_in_time；an_entry_that_declares_no_sends_fails_when_one_is_sent	-
+VERD-R10	判定	串口原始字节对非 UTF-8 字节与 CR、LF 往返不变，区段的 SHA-256 按原始字节计算	D6	receipt.rs；observe.rs	a_receipt_keeps_bytes_that_are_not_utf8；a_receipt_keeps_cr_and_lf_as_read；a_segment_digest_over_normalised_line_ends_fails	三例新加
+VERD-R11	判定	采集上限、TFTP 服务器与前缀、计划外文件、身份不一致各判失败	D1	verdict.rs	a_capture_that_reached_its_limit_fails；tftp_transfers_are_of_the_bench_and_the_payload；identity_lines_that_disagree_fail	-
+VERD-R12	判定	判定只读收据中的数据：只读收据重算得出的观察、检查与判定与收据所记相同	D1	rejudge.rs	rejudging_a_written_receipt_gives_the_recorded_verdicts	-
+PROV-R01	摘要与来源	源文件摘要不符时在打开实验台之前拒绝，收据写规则、条目与文件，不发电源命令	D2	payload.rs；run.rs	source_and_staged_digests_must_equal_the_plan；staging_is_checked_before_any_power_command	-
+PROV-R02	摘要与来源	核对发布到 TFTP 目录后读回的副本，不符时拒绝运行、不上电	D2	payload.rs；run.rs	staging_is_checked_before_any_power_command	-
+PROV-R03	摘要与来源	切换后所服务副本的摘要不符是实验台故障	D1	payload.rs	served_digests_give_one_check_per_file	-
+PROV-R04	摘要与来源	载荷检查按固定次序，只记一条拒绝规则，可由收据所记摘要重算	D1	payload.rs；rejudge.rs	payload_checks_go_by_file_name_then_by_rule；a_refusal_is_rederived_from_the_recorded_digests_in_order	-
+PROV-R05	摘要与来源	写入触发文件未开启其类别、或拒绝属性出现时拒绝	D1	payload.rs	a_payload_that_writes_the_eeprom_is_refused_unless_the_plan_enables_it；a_refused_property_is_refused_even_when_writes_are_enabled	-
+PROV-R06	摘要与来源	缺少变体文件时拒绝；变体属性的默认值是前提（MD-11 不纳入，写为限制）	D1	payload.rs	a_missing_variant_file_is_refused_when_the_stepping_is_unknown；a_stepping_names_its_variant_in_any_ascii_case	-
+PROV-R07	摘要与来源	工具提交未知、工作树有改动或用模拟设备时，收据标为非证据并写明原因	D2	evidence.rs；run.rs	evidence_needs_a_known_commit_a_clean_tree_and_real_devices；a_run_with_an_unknown_commit_or_a_changed_tree_is_not_evidence	运行级负例新加
+PROV-R08	摘要与来源	工具版本只来自构建，构建脚本每次都重算工作树是否干净（MD-12）	D2	kyto-bench/build.rs；provenance.rs	provenance_embeds_the_commit_and_clean_flag；build_values_are_read_strictly	构建脚本改写
+POWER-R01	断电与报告	确认需要供电侧测量设备的连续读数，继电器回执不算	D1	power.rs	readings_in_a_row_beyond_the_threshold_confirm_a_command_by_its_timeout；confirmation_follows_the_supply_not_the_command；confirmation_is_read_from_its_own_device	-
+POWER-R02	断电与报告	第一次冷启动前与每次开始的冷启动之后（含 FAIL）都确认已断电	D4	run.rs	a_boot_timeout_fails_and_the_supply_is_confirmed_off；a_missing_boot_marker_fails_and_the_supply_is_confirmed_off	两例新加
+POWER-R03	断电与报告	上电或断电确认缺失、断电间隔、事件次序、上电前的输出或设备错误判实验台故障，不报 PASS 也不报载荷失败	D4	power.rs	an_unconfirmed_power_on_ends_at_its_timeout_and_is_switched_off；an_unconfirmed_power_off_after_a_cold_boot_is_a_bench_fault	断电一例新加
+POWER-R04	断电与报告	断电未确认的故障再发一次断电并记录，标准错误输出写明是否确认	D4	run.rs	a_fault_that_leaves_the_supply_unconfirmed_switches_it_off_again	-
+POWER-R05	断电与报告	运行中 panic 时断电，不留输出	D1	run.rs	a_run_that_panics_switches_the_supply_off_and_leaves_no_output	-
+POWER-R06	断电与报告	退出码给出结果：0 PASS、1 FAIL、2 用法或输入错误、3 BENCH FAULT、4 拒绝、5 公开版本被拒	D1	cli.rs	each_result_has_the_exit_status_of_its_own；the_built_binary_refuses_an_unenabled_eeprom_payload	-
