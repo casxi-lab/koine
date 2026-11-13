@@ -1,3 +1,11 @@
+---
+kind: plan-change
+date: 2026-11-05
+tasks: [krepi/0.1/F01/T00]
+findings: [KD-25]
+resolves: [KD-15]
+---
+
 # F01/T00 的规则单独成页（2026-11-05）
 
 - 日期：2026-11-05（America/Los_Angeles）。

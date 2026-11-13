@@ -1,3 +1,10 @@
+---
+kind: plan-change
+date: 2026-11-08
+tasks: [krepi/0.1/F00/T04, krepi/0.1/F01/T02, krepi/0.1/F03/T05, krepi/0.1/F03/T08, krepi/0.1/F04/T07, krepi/0.1/V00/T04, krepi/0.1/V00/T10, krepi/0.1/V02/T03, krepi/0.1/V03/T01]
+resolves: [KD-06, KD-08, KD-23, KD-24, OD-K17, OD-K18, OD-K19, OD-K20]
+---
+
 # krepi 0.1 计划变更（2026-11-08）
 
 - 日期：2026-11-08（America/Los_Angeles）。
