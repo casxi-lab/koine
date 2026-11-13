@@ -165,7 +165,7 @@ denominators: {D3: 16}
 
 ### 批次记录
 
-判据行（TS-09）：批次、关闭、停止与决策记录在 YAML 头之后空一行，第一行写“本批勾选：Dk”（多条用“、”分隔，连续的可写作“D1–D3”）或“本批未勾选（第 n 次）”，之后空一行再写标题。`criteria_checked` 列出同样的判据键，或 `criteria_unchecked` 写同一个 n；检查脚本核对两者一致。ADR-0042 之前写成、还没有回填的记录照原样，判据行在文件第 1 行或标题之后。文件名日期早于 `REQUIRED_FROM` 的停止记录如果没有判据行、只在页首条目写“已勾选判据：无”，回填时不加判据行：YAML 头写 `criteria_unchecked`（该任务连续未勾选的批数），YAML 头之后空一行就是标题，检查脚本以这一条目代替判据行（负责人 2026-11-12 的决定，见 [维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-relax.md)）；之后写的停止记录照常写判据行。
+判据行（TS-09）：批次、关闭、停止与决策记录在 YAML 头之后空一行，第一行写“本批勾选：Dk”（多条用“、”分隔，连续的可写作“D1–D3”）或“本批未勾选（第 n 次）”，之后空一行再写标题。`criteria_checked` 列出同样的判据键，或 `criteria_unchecked` 写同一个 n；检查脚本核对两者一致。ADR-0042 之前写成的记录由回填把判据行移到 YAML 头之后，文字不变；文件名日期早于 `REQUIRED_FROM` 的记录中两种旧写法照旧有效：判据行写作旧式的“本批未勾选判据”，YAML 头写 `criteria_unchecked`（该任务连续未勾选的批数）；停止记录没有判据行、只在页首条目写“已勾选判据：无”，YAML 头同样写 `criteria_unchecked`，YAML 头之后空一行就是标题，检查脚本以这一条目代替判据行（负责人 2026-11-12 的决定，见 [维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-relax.md)）。之后写的记录照常写判据行。
 
 ```markdown
 ---
@@ -197,13 +197,12 @@ merges: [krepi@7b131a5]
 | 位置 | YAML 头 |
 | --- | --- |
 | `docs/decisions/` 中编号开头的文件（不含 0008 的历史入口） | 必需（`ADR_REQUIRED_FROM` 为 1；ADR 回填之前为 0042，只要求编号不小于它的） |
-| `docs/proposals/` 中 `cas-*.md` 以外的文件 | `PROPOSALS_WITHOUT_METADATA` 所列的提案可以有，其余必需；提案回填后全部必需 |
-| `progress/history/` 下 krepi、kalyx、kosmo、kyto 与 maintenance 目录中以日期开头的记录 | 文件名日期不早于 `REQUIRED_FROM` 的必需；其余可以有，回填后全部必需 |
-| `progress/history/kyma/` 中以日期开头的记录 | 可以有 |
+| `docs/proposals/` 中 `cas-*.md` 以外的文件 | 必需（提案回填之前，ADR-0042 合并时已有的提案可以没有） |
+| `progress/history/` 下 krepi、kalyx、kosmo、kyto、kyma 与 maintenance 目录中以日期开头的记录 | 必需（记录回填之前只要求文件名日期不早于 `REQUIRED_FROM` 的，kyma 的可以有） |
 | `templates/`（不含 `cas-proposal-record.md`） | 必需 |
 | 其他 Markdown 文件，包括计划、状态页、研究、架构、冻结的归档与 System、CAS 的历史记录 | 不用 |
 
-`ADR_REQUIRED_FROM` 原为 ADR-0042 的编号，ADR 回填后为 1；`REQUIRED_FROM` 是 ADR-0042 合并日的次日；`PROPOSALS_WITHOUT_METADATA` 是该 ADR 合并时 main 上已有的提案。三者都是 `scripts/check_metadata.py` 中的常量，回填 PR 按 ADR-0042 决策 14 修改它们；`LATER_CHANGE_ERRORS` 自 ADR 回填起为真，缺少“后续变更”注记是错误。
+`ADR_REQUIRED_FROM` 原为 ADR-0042 的编号，ADR 回填后为 1；`REQUIRED_FROM` 是 ADR-0042 合并日的次日，记录回填之后不再决定哪里必需，只用来区分 ADR-0042 之前写成的记录：文件名日期早于它的记录才可以保留 [批次记录](#批次记录) 所说的两种旧写法。两者都是 `scripts/check_metadata.py` 中的常量；ADR-0042 合并时已有的提案曾列在常量 `PROPOSALS_WITHOUT_METADATA` 中，提案回填后按 ADR-0042 决策 14 删去（[维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-require.md)）。`LATER_CHANGE_ERRORS` 自 ADR 回填起为真，缺少“后续变更”注记是错误。
 
 ## 模板与检查
 

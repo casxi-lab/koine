@@ -63,5 +63,5 @@ date: 2026-11-12
 ## 未做
 
 - 合并：须负责人批准；合并之前变基到当时的 main、重跑检查，并按负责人对上列各条的回答改写。
-- krepi 与 kalyx 目录的记录（同一项的另两个 PR）；三个 PR 都合并之后，把 `scripts/check_metadata.py` 的要求扩到回填的目录并删去 `PROPOSALS_WITHOUT_METADATA`（ADR-0042 决策 14）。
+- krepi 与 kalyx 目录的记录（同一项的另两个 PR）；三个 PR 都合并之后，把 `scripts/check_metadata.py` 的要求扩到回填的目录并删去 `PROPOSALS_WITHOUT_METADATA`（ADR-0042 决策 14）；三个 PR 合并之后已在 [要求的扩展](2026-11-12-record-metadata-require.md) 中完成。
 - ADR-0042 决策 13 的版本表与登记表两项回填。

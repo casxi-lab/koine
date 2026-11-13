@@ -76,8 +76,7 @@ class MetadataChecks(unittest.TestCase):
         self.write("plans/archive/system.md", SYSTEM)
         self.write("docs/decisions/0001-first.md", adr(None, 1))
         for patch in (mock.patch.object(check_metadata, "ADR_REQUIRED_FROM", 2),
-                      mock.patch.object(check_metadata, "REQUIRED_FROM", datetime.date(2026, 11, 15)),
-                      mock.patch.object(check_metadata, "PROPOSALS_WITHOUT_METADATA", frozenset({"old.md"}))):
+                      mock.patch.object(check_metadata, "REQUIRED_FROM", datetime.date(2026, 11, 15))):
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -329,13 +328,16 @@ class MetadataChecks(unittest.TestCase):
         self.write("progress/history/krepi/2026-11-20-f00-t01-close.md", record(BATCH.replace("kind: batch", "kind: close")))
         self.assertRejected("missing keys for kind close: closes")
 
-    def test_records_required_from_the_date(self):
-        self.write("progress/history/krepi/2026-11-15-new.md", record(None, line=None, title="# 新"))
-        self.assertRejected("progress/history/krepi/2026-11-15-new.md:1: missing front matter")
-        (self.root / "progress/history/krepi/2026-11-15-new.md").unlink()
-        self.write("progress/history/krepi/2026-11-14-old.md", record(None, line=None, title="# 旧"))
-        self.write("progress/history/kyma/2026-11-20-late.md", record(None, line=None, title="# 旧"))
+    def test_every_dated_record_requires_front_matter(self):
+        # Since the record backfill, whatever the date and in every directory of RECORD_DIRS.
+        for relative in ("progress/history/krepi/2026-11-15-new.md", "progress/history/krepi/2026-11-14-old.md",
+                         "progress/history/kyma/2026-11-08-founding.md", "progress/history/maintenance/2026-10-09-x.md"):
+            with self.subTest(relative=relative):
+                self.write(relative, record(None, line=None, title="# 记录"))
+                self.assertRejected(f"{relative}:1: missing front matter")
+                (self.root / relative).unlink()
         self.write("progress/history/krepi/ledger.md", "# 台账\n")
+        self.write("progress/history/system/2026-10-12-x.md", "# System 的记录\n")
         self.assertAccepted()
 
     def test_legacy_unchecked_line_only_in_backfilled_records(self):
@@ -397,7 +399,7 @@ class MetadataChecks(unittest.TestCase):
                 (self.root / relative).unlink()
 
     def test_proposals(self):
-        self.write("docs/proposals/old.md", "# 旧提案\n")
+        # Every proposal except the frozen cas-*.md records needs front matter since the proposal backfill.
         self.write("docs/proposals/cas-x.md", "# CAS 提案记录\n")
         self.assertAccepted()
         self.write("docs/proposals/new.md", "# 新提案\n")
