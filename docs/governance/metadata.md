@@ -188,7 +188,7 @@ merges: [krepi@7b131a5]
 
 这些表不用 YAML 头。下列结构自 [ADR-0042](../decisions/0042-document-metadata.md) 决策 13 中对应的回填 PR 起生效，在此之前照现有格式。
 
-- **版本表的“配对与外部前提”列。** [krepi 交付计划](../../plans/krepi.md) 的阶段表、[kalyx 交付计划](../../plans/kalyx.md) 与 [kyto 交付计划](../../plans/kyto.md) 的版本表加这一列，与 [kosmo 交付计划](../../plans/kosmo.md#版本) 的同名列相同。子句以“；”分隔，每个子句只写一个其他项目的版本（如“kosmo 0.4”）、标签（如 kalyx 的 `v0.3.0`）或目标全集条目（如 kyto「HIL 的 CM5 板型」），以“与 … 配对”“锁定 …”“前提：…”“门在 … 之后”或“… 期间”之一引出；没有时写“—”。三张表的这一列由 [维护记录](../../progress/history/maintenance/2026-11-13-version-table-relations.md) 回填，各子句的出处、采用的读法与 kosmo 一列的核对见该记录。
+- **版本表的“配对与外部前提”列。** [krepi 交付计划](../../plans/krepi.md) 的阶段表、[kalyx 交付计划](../../plans/kalyx.md) 与 [kyto 交付计划](../../plans/kyto.md) 的版本表加这一列，与 [kosmo 交付计划](../../plans/kosmo.md#版本) 的同名列相同。子句以“；”分隔，每个子句只写一个其他项目的版本（如“kosmo 0.4”）、标签（如 kalyx 的 `v0.3.0`）或目标全集条目（如 kyto「HIL 的 CM5 板型」），以“与 … 配对”“锁定 …”“前提：…”“门在 … 之后”“… 期间”“… 后段”或“… 门前后”之一引出，后三种写时间位置（[两种时间位置的加入](../../progress/history/maintenance/2026-11-13-version-column-timing.md)）；没有时写“—”。三张表的这一列由 [维护记录](../../progress/history/maintenance/2026-11-13-version-table-relations.md) 回填，各子句的出处、采用的读法与 kosmo 一列的核对见该记录。
 - **发现登记。** 列为 `| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |`。状态取 OPEN、ABSORBED（纳入某任务的开工记录）、RESOLVED、TRANSFERRED（改归另一项目）或 DEFERRED；来源写登记它的任务（及批次）或 PR；建议归属照旧写文字，以完整编号写承接任务。处置过的行移到同列的“已处置”子表，不删；改写之前已删去的行不恢复。
 - **待负责人决定。** 未决的表在四个项目中都是 `| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |`；决定之后在“已决定”子表加一行 `| 编号 | 决定日期 | 结论 | 记入 |`，不在导言中写一句话。
 
