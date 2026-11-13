@@ -5,8 +5,10 @@
 //
 // Frozen and archived predecessors (casxi-system, casxi-cas, kyma) are evaluated too: before the
 // first day any source names them they are 'absent' (尚未立项); until their freeze day their phase
-// comes from their own versions' task histories (cas 0.5 on 11-04: 81/94, 进行中; kyma 0.1 on 11-09:
-// 0/3, 已计划), or 'active' when they have no task rows; from the freeze day on they are frozen.
+// is the one their versions' Version.phaseHistory gives for the day (cas 0.5: active from 10-14;
+// kyma 0.1: planned from 11-08), else the one their task histories give (cas 0.5 on 11-04: 81/94,
+// 进行中; kyma 0.1 on 11-09: 0/3, 已计划), or 'active' when they have no task rows; from the freeze
+// day on they are frozen.
 
 import type { Checkpoint, Day, Entity, EntityId, Milestone, Phase, Project, StatusCounts, StatusChange, Task, Version, Work } from '@shared/model';
 import type { Atlas } from '@/data';
@@ -57,6 +59,23 @@ function countWorks(works: (Work | undefined)[]): StatusCounts | undefined {
     else c.planned++;
   }
   return c.total > 0 ? c : undefined;
+}
+
+/** A version's phase on `day` from its phaseHistory (undefined: no history, or before its first entry). */
+export function phaseFromHistory(v: Pick<Version, 'phaseHistory'>, day: Day): Phase | undefined {
+  let p: Phase | undefined;
+  for (const h of v.phaseHistory ?? []) {
+    if (h.day > day) break;
+    p = h.phase;
+  }
+  return p;
+}
+
+/** One phase for several versions of a project on a day: active if any is, else planned, else done. */
+function combinePhases(list: Phase[]): Phase | undefined {
+  if (!list.length) return undefined;
+  for (const p of ['active', 'planned', 'done', 'frozen'] as const) if (list.includes(p)) return p;
+  return list[0];
 }
 
 export function phaseFromCounts(instantiated: boolean, c: StatusCounts | undefined): Phase {
@@ -172,6 +191,11 @@ export function buildStateView(atlas: Atlas, asOf: Day | undefined): StateView {
       if (!isPredecessor(p)) return 'future';
       const frozen = p.frozenAt?.day;
       if (!frozen || asOf >= frozen) return 'frozen';
+      // The extractor's per-day phases of the frozen versions (registers: Version.phaseHistory).
+      const fromHistory = combinePhases(
+        projectVersions(p).map(v => phaseFromHistory(v, asOf)).filter((x): x is Phase => !!x),
+      );
+      if (fromHistory) return fromHistory;
       const c = projectCounts(p);
       if (c) return phaseFromCounts(true, c);
       const first = firstDay(p);

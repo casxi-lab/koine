@@ -26,7 +26,7 @@ import { EdgeNumber, Marker, SourceRefLinks } from './bits';
 import { cardPhase } from './cards';
 import { ChangesBlock } from './changeUi';
 import { useRoadmap } from './context';
-import { cardName, cardRelations, GROUP_LABEL, unitEntity, unitName, type RoadCard, type RoadEdge } from './model';
+import { cardName, cardRelations, GROUP_LABEL, milestoneKey, unitEntity, unitName, waitText, type RoadCard, type RoadEdge } from './model';
 import { useFocusStore } from './state';
 
 export function summaryTitle(id: string, ctx: ReturnType<typeof useRoadmap>): string {
@@ -130,6 +130,8 @@ function VersionSummary({ card }: { card: RoadCard }) {
         </Block>
       )}
 
+      {(card.twoWay?.length || card.units.some(u => model.units.get(u)?.milestones)) && <SplitBlock card={card} />}
+
       <ChangesBlock cardId={card.id} project={v.project} />
 
       {rel.pairs.length > 0 && (
@@ -231,6 +233,75 @@ function VersionSummary({ card }: { card: RoadCard }) {
   );
 }
 
+/** Why a card is split by milestone, or waits both ways: each segment, what holds it on its rank
+ *  and what waits on it (ranking relations only). */
+function SplitBlock({ card }: { card: RoadCard }) {
+  const { model, atlas } = useRoadmap();
+  const name = (u: string) => unitName(model, u, atlas);
+  const others = (card.twoWay ?? []).map(id => model.cardById.get(id)).filter((c): c is RoadCard => !!c);
+  const byMilestone = card.units.some(u => model.units.get(u)?.milestones);
+  const ref = (e: RoadEdge) => `#${e.number ?? '·'} ${e.label}`;
+  // The ranking relations with the cards it waits on both ways, in both directions.
+  const otherIds = new Set(others.map(o => o.id));
+  const both = model.edges.filter(
+    e => e.cross && e.constrains && e.group !== 'pair' &&
+      ((e.toCard === card.id && otherIds.has(e.fromCard)) || (e.fromCard === card.id && otherIds.has(e.toCard))),
+  );
+  const cycle = both.some(e => e.dropped);
+  const splitOther = others.filter(o => o.units.some(u => model.units.get(u)?.milestones));
+  return (
+    <Block title={byMilestone ? '按里程碑分段' : '双向等待'}>
+      <p className="text-xs leading-relaxed text-ink-2" data-testid="summary-split">
+        {others.length > 0 && <>与 {others.map(cardName).join('、')} 双向等待：两边各有一部分等对方。</>}
+        {byMilestone
+          ? '这个版本没有检查点，所以按里程碑分段，每段按自己的跨项目前提分层；段与段的先后只来自这些关系和版本内的验收依赖，不表示排期。'
+          : cycle
+            ? '整版不能同时在对方之上和之下：成环中最弱的一条排序约束被忽略（见连线表）。'
+            : `两个方向的关系接在不同的段上${splitOther.length ? `（${splitOther.map(cardName).join('、')} 按里程碑分段）` : ''}，所以不成环；先后只表示依赖，不表示排期。`}
+      </p>
+      {!byMilestone && both.length > 0 && (
+        <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line">
+          {both.map(e => (
+            <li key={e.id} className="px-3 py-2 text-xs leading-relaxed text-ink-2" data-testid="summary-split-row">
+              {name(e.to)} {waitText(model, atlas, e)}
+              {e.dropped && <span className="text-ink-3">（已忽略：成环）</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {byMilestone && (
+        <ol className="flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line">
+          {card.units.map((u, i) => {
+            const unit = model.units.get(u)!;
+            const holds = (unit.heldBy ?? []).filter(e => e.cross);
+            const waiting = model.edges.filter(e => e.cross && e.constrains && !e.dropped && e.group !== 'pair' && e.from === u);
+            const prev = i > 0 ? model.units.get(card.units[i - 1]) : undefined;
+            return (
+              <li key={u} className="flex min-w-0 flex-col gap-1 px-3 py-2 text-xs leading-relaxed" data-testid="summary-split-row">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="font-mono text-[12px] font-medium text-ink-1">{(unit.milestones ?? [u]).map(milestoneKey).join('、')}</span>
+                  <span className="text-[11px] text-ink-3 tabular">第 {unit.rank} 层</span>
+                </div>
+                {holds.map(e => (
+                  <span key={e.id} className="text-ink-2">
+                    {waitText(model, atlas, e).replace(/^的/, '')}
+                  </span>
+                ))}
+                {!holds.length && prev && unit.rank === prev.rank + 1 && <span className="text-ink-3">接在上一段之后（版本内的验收依赖）</span>}
+                {waiting.map(e => (
+                  <span key={e.id} className="text-ink-2">
+                    {name(e.to)} 等它（{ref(e)}）
+                  </span>
+                ))}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </Block>
+  );
+}
+
 function Cell({ label, children }: { label: string; children: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
@@ -303,18 +374,36 @@ function RelationRow({ edge: e, card }: { edge: RoadEdge; card: RoadCard }) {
         <EntityChip id={other} size="sm" label={unitName(model, otherUnit, atlas)} />
         <RankFlag edge={e} />
       </div>
-      {(e.group === 'prereq' || e.group === 'lock' || e.group === 'pair') && e.text && (
+      {(e.group === 'prereq' || e.group === 'lock' || e.group === 'pair' || (e.group === 'scope' && e.count === 1)) && e.text && (
         <p className="text-xs leading-relaxed text-ink-2 [overflow-wrap:anywhere]">{e.text}</p>
       )}
+      {e.against && <AgainstNote />}
       <EdgeItems edge={e} />
       <SourceRefLinks atlas={atlas} src={e.src} />
     </li>
   );
 }
 
+/** A drawn target-scope prerequisite whose prerequisite is not above the waiting side. */
+export function AgainstNote() {
+  return (
+    <p className="text-[11px] leading-relaxed text-ink-2" data-testid="roadmap-edge-against">
+      与当前层次相反：前提不在等待方之上。目标全集前提是远期计划，只画线不参与排序；是否参与排序待负责人决定（选项中可试看）。
+    </p>
+  );
+}
+
 export function RankFlag({ edge: e }: { edge: RoadEdge }) {
   if (e.dropped) return <span className="text-[11px] text-ink-2" title={e.dropped}>⚠ 已忽略（成环）</span>;
   if (e.group === 'pair') return <span className="text-[11px] text-ink-3">同层</span>;
+  if (e.group === 'scope') {
+    if (e.constrains) return <span className="text-[11px] text-ink-3" title="选项「目标全集前提参与排序」已打开">参与排序（试看）</span>;
+    return (
+      <span className="text-[11px] text-ink-3" title="目标全集文档中的远期计划：只画线，不参与排序">
+        示意{e.against ? ' · 与层次相反' : '，不参与排序'}
+      </span>
+    );
+  }
   if (e.timing) return <span className="text-[11px] text-ink-3" title="只说这一版在对方的哪段时间进行，不是前提">时点，不参与排序</span>;
   if (e.constrains) return <span className="text-[11px] text-ink-3">参与排序</span>;
   return <span className="text-[11px] text-ink-3">不参与排序</span>;

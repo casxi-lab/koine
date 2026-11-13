@@ -2,7 +2,7 @@
 // right, connectors drawn between columns on wide screens), then the typed relations with their
 // labels: 移交（不含列）, 承接, 判据级前提, 跨项目引用. Links into /graph for the whole picture.
 
-import { ArrowDown, GitFork } from 'lucide-react';
+import { Archive, ArrowDown, ChevronRight, GitFork } from 'lucide-react';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { EntityId, Task, Work } from '@shared/model';
@@ -19,6 +19,7 @@ import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { graphHref } from '@/views/graph/scope';
 import { NeighborhoodEmbed } from '@/views/graph/NeighborhoodEmbed';
+import { splitArchived } from '@/views/entity/related';
 import { depGroups, groupByLabel, shortWorkId, type EdgeRow } from './model';
 import { HIT, Meter, Muted, PageSection } from './ui';
 
@@ -37,20 +38,40 @@ const FRAME: Record<Work, string> = {
 export function DepsSection({ task }: { task: Task }) {
   const atlas = useAtlasAt();
   const g = useMemo(() => depGroups(atlas, task), [atlas, task]);
-  const upDone = g.upstream.filter(id => workOf(atlas.get(id)) === 'COMPLETE').length;
-  const typed: { key: string; title: string; rows: EdgeRow[] }[] = [
-    { key: 'ho', title: '移交给（不含列）', rows: g.handoffOut },
-    { key: 'hi', title: '承接自（对方不含列点名本任务）', rows: g.handoffIn },
-    { key: 'to', title: EDGE_LABEL['takes-over'].out, rows: g.takesOverOut },
-    { key: 'ti', title: EDGE_LABEL['takes-over'].in, rows: g.takesOverIn },
-    { key: 'po', title: '判据级前提（本任务的判据等待）', rows: g.prereqOut },
-    { key: 'pi', title: '是其判据级前提', rows: g.prereqIn },
-    { key: 'co', title: '跨项目引用', rows: g.crossRefOut },
-    { key: 'ci', title: '被跨项目引用', rows: g.crossRefIn },
-  ].filter(x => x.rows.length > 0);
-  const cross = [...g.prereqOut, ...g.prereqIn, ...g.crossRefOut, ...g.crossRefIn, ...g.takesOverIn, ...g.takesOverOut, ...g.handoffIn, ...g.handoffOut]
-    .filter(r => atlas.get(r.other)?.project !== task.project).length;
-  const total = g.upstream.length + g.downstream.length + typed.reduce((a, t) => a + t.rows.length, 0);
+  // Relations whose other end is work of a frozen or archived version (void ids, e.g. the kyma 0.1
+  // plan renumbered into kyto 0.1) are listed apart, collapsed under 归档 (data-plans-6).
+  const parts = useMemo(() => {
+    const up = splitArchived(atlas, g.upstream, id => id, task.version);
+    const down = splitArchived(atlas, g.downstream, id => id, task.version);
+    const typedAll: { key: string; title: string; rows: EdgeRow[] }[] = [
+      { key: 'ho', title: '移交给（不含列）', rows: g.handoffOut },
+      { key: 'hi', title: '承接自（对方不含列点名本任务）', rows: g.handoffIn },
+      { key: 'to', title: EDGE_LABEL['takes-over'].out, rows: g.takesOverOut },
+      { key: 'ti', title: EDGE_LABEL['takes-over'].in, rows: g.takesOverIn },
+      { key: 'po', title: '判据级前提（本任务的判据等待）', rows: g.prereqOut },
+      { key: 'pi', title: '是其判据级前提', rows: g.prereqIn },
+      // 消费方 tables (Edge.supplies): what this task supplies to another project, by when; not a prerequisite.
+      { key: 'so', title: '供给（消费方表，不是前提）', rows: g.crossRefOut.filter(r => r.edge.supplies) },
+      { key: 'si', title: '由其供给（消费方表）', rows: g.crossRefIn.filter(r => r.edge.supplies) },
+      { key: 'co', title: '跨项目引用', rows: g.crossRefOut.filter(r => !r.edge.supplies) },
+      { key: 'ci', title: '被跨项目引用', rows: g.crossRefIn.filter(r => !r.edge.supplies) },
+    ];
+    const versions = new Set([...up.versions, ...down.versions]);
+    const typed: typeof typedAll = [];
+    const archivedTyped: typeof typedAll = [];
+    for (const t of typedAll) {
+      const sp = splitArchived(atlas, t.rows, r => r.other, task.version);
+      sp.versions.forEach(v => versions.add(v));
+      if (sp.live.length) typed.push({ ...t, rows: sp.live });
+      if (sp.archived.length) archivedTyped.push({ ...t, rows: sp.archived });
+    }
+    return { up: up.live, down: down.live, typed, archived: { up: up.archived, down: down.archived, typed: archivedTyped, versions: [...versions] } };
+  }, [atlas, g, task.version]);
+  const { typed, archived } = parts;
+  const upDone = parts.up.filter(id => workOf(atlas.get(id)) === 'COMPLETE').length;
+  const cross = typed.flatMap(t => t.rows).filter(r => atlas.get(r.other)?.project !== task.project).length;
+  const archivedCount = archived.up.length + archived.down.length + archived.typed.reduce((a, t) => a + t.rows.length, 0);
+  const total = parts.up.length + parts.down.length + typed.reduce((a, t) => a + t.rows.length, 0);
   return (
     <PageSection
       id="deps"
@@ -58,8 +79,9 @@ export function DepsSection({ task }: { task: Task }) {
       count={total}
       description={
         <span>
-          验收依赖 {g.upstream.length}（已完成 {upDone}）· 被依赖 {g.downstream.length}
+          验收依赖 {parts.up.length}（已完成 {upDone}）· 被依赖 {parts.down.length}
           {cross > 0 && <> · 跨项目关系 {cross}</>}
+          {archivedCount > 0 && <> · 归档 {archivedCount}</>}
         </span>
       }
       actions={
@@ -70,7 +92,7 @@ export function DepsSection({ task }: { task: Task }) {
       }
     >
       <div className="flex flex-col gap-5">
-        <BowTie task={task} up={g.upstream} down={g.downstream} upDone={upDone} />
+        <BowTie task={task} up={parts.up} down={parts.down} upDone={upDone} />
         {task.depsNote && (
           <div className="rounded-lg border border-line bg-wash/60 px-3.5 py-2.5 text-[13px] text-ink-2">
             <span className="mr-1.5 text-xs text-ink-3">依赖说明</span>
@@ -84,6 +106,25 @@ export function DepsSection({ task }: { task: Task }) {
             ))}
           </div>
         )}
+        {archivedCount > 0 && (
+          <ArchivedRelations count={archivedCount} versions={archived.versions}>
+            {(archived.up.length > 0 || archived.down.length > 0) && (
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+                {archived.up.length > 0 && <span className="text-ink-3">验收依赖</span>}
+                {archived.up.map(id => <StateChip key={id} mono id={id} size="sm" statusIcon />)}
+                {archived.down.length > 0 && <span className="text-ink-3">被依赖</span>}
+                {archived.down.map(id => <StateChip key={id} mono id={id} size="sm" statusIcon />)}
+              </div>
+            )}
+            {archived.typed.length > 0 && (
+              <div className="grid min-w-0 gap-3 md:grid-cols-2">
+                {archived.typed.map(t => (
+                  <TypedGroup key={t.key} title={t.title} rows={t.rows} project={task.project} relativeTo={task.id} />
+                ))}
+              </div>
+            )}
+          </ArchivedRelations>
+        )}
         {total > 0 && (
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="text-xs text-ink-3">上下游各两级（含判据级前提与跨项目任务）</div>
@@ -92,6 +133,30 @@ export function DepsSection({ task }: { task: Task }) {
         )}
       </div>
     </PageSection>
+  );
+}
+
+/** Relations into frozen or archived versions, collapsed (their ids are void). */
+export function ArchivedRelations({ count, versions, children }: { count: number; versions: EntityId[]; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="min-w-0 rounded-xl border border-dashed border-line-strong" data-testid="archived-relations">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        className="flex min-h-11 w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-2 text-left text-xs text-ink-2 hover:bg-wash"
+      >
+        <ChevronRight className={cn('size-3.5 shrink-0 text-ink-3 transition-transform', open && 'rotate-90')} aria-hidden />
+        <Archive className="size-3.5 shrink-0 text-ink-3" aria-hidden />
+        <span className="font-medium text-ink-1">归档</span>
+        <span className="tabular text-ink-3">{count}</span>
+        <span className="text-ink-3">· 另一端属于已冻结或已归档的版本</span>
+        {versions.map(v => <StateChip key={v} id={v} size="sm" showTitle={false} />)}
+        <span className="text-ink-3">，编号已作废</span>
+      </button>
+      {open && <div className="flex min-w-0 flex-col gap-3 border-t border-dashed border-line-strong px-3.5 py-3">{children}</div>}
+    </div>
   );
 }
 
@@ -271,9 +336,14 @@ function TypedGroup({ title, rows, project, relativeTo }: { title: string; rows:
           <li key={i} className="flex min-w-0 flex-col gap-1.5 px-3.5 py-2.5">
             <div className="flex min-w-0 flex-wrap items-center gap-1">
               {gr.rows.map(r => (
-                <span key={`${r.other}-${r.via ?? ''}`} className="inline-flex items-center gap-1">
-                  {r.via && <span className="font-mono text-[11px] text-ink-3">{r.via} →</span>}
+                <span key={`${r.other}-${r.via ?? ''}-${r.localKey ?? ''}`} className="inline-flex items-center gap-1">
+                  {r.via && !r.localKey && <span className="font-mono text-[11px] text-ink-3">{r.via} →</span>}
                   <StateChip mono id={r.other} size="sm" statusIcon showTitle={gr.rows.length === 1} label={gr.rows.length > 1 ? shortWorkId(r.other, relativeTo) : undefined} />
+                  {r.localKey && (
+                    <span className="font-mono text-[11px] text-ink-3" title={`对方${r.via ? `的 ${r.via}` : ''}等本任务的 ${r.localKey}`}>
+                      {r.via ? `${r.via} ` : ''}→ 本任务 {r.localKey}
+                    </span>
+                  )}
                 </span>
               ))}
               {gr.rows.some(r => r.other.split('/')[0] !== project) && <CrossTag rows={gr.rows} project={project} />}

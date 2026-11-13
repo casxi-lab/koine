@@ -3,7 +3,8 @@
 // returns its input unchanged.
 
 import type { Day, Finding, FindingState, OwnerDecision, Time } from '@shared/model';
-import { dayOfTime } from '@/data/asof';
+// Relative, not '@/data/asof': tests/site loads this module without the site's path aliases.
+import { dayOfTime } from '../../data/asof';
 
 /** The thing happened on or before the as-of day (or there is no as-of day). */
 export const happenedBy = (t: Time | undefined, asOf: Day | undefined): boolean => !asOf || !t || dayOfTime(t) <= asOf;

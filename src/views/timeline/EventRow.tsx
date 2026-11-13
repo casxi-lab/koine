@@ -12,7 +12,24 @@ import { plainTitle, shortSha } from '@/lib/format';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { md, timeOfDay } from './dates';
-import { KIND_META, eventDetail, type FeedEvent } from './events';
+import { KIND_META, eventDetail, isTaskClose, isTaskStart, type FeedEvent } from './events';
+
+/** 开工 / 关闭 pill of a task event the timeline counts as the task's start or close. */
+function MarkPill({ e }: { e: FeedEvent }) {
+  const close = isTaskClose(e);
+  const start = isTaskStart(e);
+  if (!close && !start) return null;
+  const label = close && start ? '开工并关闭' : close ? '关闭' : '开工';
+  return (
+    <span
+      className="inline-flex h-5 shrink-0 items-center rounded border border-line px-1 text-[10.5px] text-ink-2"
+      title={e.kind === 'task-added' ? `首次列入时已是这一状态，且同一提交加入了任务的记录：计为${label}` : `计为任务${label}`}
+      data-testid="event-mark"
+    >
+      {label}
+    </span>
+  );
+}
 import { Transition } from './Transition';
 
 export const EventRow = memo(function EventRow({
@@ -32,7 +49,7 @@ export const EventRow = memo(function EventRow({
         onClick={() => onHistory(e.entity)}
         aria-label={`查看 ${e.entity} 的历史`}
         title="查看这个实体的全部历史"
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-wash-strong hover:text-ink-1 max-md:size-8"
+        className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-wash-strong hover:text-ink-1 max-md:size-8 max-md:after:absolute max-md:after:-inset-1.5 max-md:after:content-[''] pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"
         data-testid="event-history"
       >
         <History className="size-3.5" />
@@ -80,6 +97,7 @@ export const EventRow = memo(function EventRow({
           </span>
         </span>
         <span className="flex shrink-0 items-center justify-end gap-2">
+          <MarkPill e={e} />
           <Transition e={e} className="flex-nowrap" />
           {prChip && <EntityChip id={prChip} size="sm" showTitle={false} />}
           {commit}
@@ -113,6 +131,7 @@ export const EventRow = memo(function EventRow({
       </p>
       {(prChip || (TRANSITION_KINDS.has(e.kind) && (e.from || e.to))) && (
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <MarkPill e={e} />
           <Transition e={e} />
           <span className="ml-auto flex shrink-0 items-center gap-0.5">{prChip && <EntityChip id={prChip} size="sm" showTitle={false} />}</span>
         </div>

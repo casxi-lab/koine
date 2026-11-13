@@ -171,6 +171,12 @@ export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
             ) : (
               <Muted>状态页没有保留这一问题的原文。</Muted>
             )}
+            {od.fromRow && od.question && (
+              <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-ink-3" data-testid="od-from-row">
+                现行状态页已不写这一行的问题，以上取自它在待决表中的最后一版
+                <SourceLink src={od.fromRow} label={`${od.fromRow.path.split('/').pop()} 第 ${od.fromRow.line ?? '?'} 行 @ ${od.fromRow.sha.slice(0, 7)}`} />
+              </p>
+            )}
             {od.concerns && od.concerns !== '—' && (
               <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:gap-3">
                 <span className="shrink-0 pt-0.5 text-xs text-ink-3">关注点</span>

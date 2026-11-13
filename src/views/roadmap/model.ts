@@ -23,21 +23,30 @@
 //   segment and the segments are laid out in that order like checkpoint segments;
 // - floating versions (kosmo 编程与证明版 / 结构化数学版) are not ordered against each other, only
 //   against the fixed versions around them;
+// - target-scope prerequisites (`Edge.targetScope`: plans/<p>-target-scope.md 前提 cells and the krepi
+//   跨项目条目 table, planned intent between versions not yet instantiated) are drawn in their own
+//   group (目标全集前提, 示意) and do not rank unless the 目标全集前提参与排序 option is on
+//   (`scopeRank`; then they are the weakest constraints, dropped first in a cycle). A drawn one
+//   that runs against the ranks (its prerequisite not above the waiting side) is flagged `against`;
+// - supply rows (`Edge.supplies`, kosmo 0.1 跨项目时点) and target-scope mentions are 引用: never rank;
 // - longest-path layering; a cycle drops its weakest constraint and is reported.
 //
 // Endpoint resolution into checkpoint segments: a task or criterion attaches to its task's
 // checkpoint; a checkpoint to itself. A version- or milestone-level endpoint uses the minimal
 // reading — the dependent's latest segment and the prerequisite's earliest segment — because
-// version-level cells say "期间", "后段", "main 为绿" rather than "after the release".
+// version-level cells say "期间", "后段", "main 为绿" rather than "after the release". A
+// target-scope item attaches to the milestones or tasks that instantiate it when they are drawn,
+// else to its versions: the waiting item at its last version, the prerequisite at its first (the
+// same reading as the bundle's version summaries).
 
 import { ACTIVE_PROJECTS, PROJECT } from '@shared/config';
 import type { Edge, EdgeKind, Entity, EntityId, Project, ProjectId, SourceRef, Stage, Version } from '@shared/model';
 import type { Atlas } from '@/data';
 
-export type EdgeGroup = 'seq' | 'pair' | 'prereq' | 'lock' | 'crit' | 'handoff' | 'ref';
+export type EdgeGroup = 'seq' | 'pair' | 'prereq' | 'lock' | 'crit' | 'scope' | 'handoff' | 'ref';
 
-export const EDGE_GROUPS: EdgeGroup[] = ['seq', 'pair', 'prereq', 'lock', 'crit', 'handoff', 'ref'];
-export const DEFAULT_GROUPS: EdgeGroup[] = ['seq', 'pair', 'prereq', 'lock', 'crit'];
+export const EDGE_GROUPS: EdgeGroup[] = ['seq', 'pair', 'prereq', 'lock', 'crit', 'scope', 'handoff', 'ref'];
+export const DEFAULT_GROUPS: EdgeGroup[] = ['seq', 'pair', 'prereq', 'lock', 'crit', 'scope'];
 
 export const GROUP_LABEL: Record<EdgeGroup, string> = {
   seq: '同项目先后',
@@ -45,6 +54,7 @@ export const GROUP_LABEL: Record<EdgeGroup, string> = {
   prereq: '版本前提',
   lock: '锁定',
   crit: '判据级前提',
+  scope: '目标全集前提',
   handoff: '移交与承接',
   ref: '引用',
 };
@@ -55,8 +65,9 @@ export const GROUP_HINT: Record<EdgeGroup, string> = {
   prereq: '版本表或跨项目时点表写明的前提，箭头指向等待的一方；「期间」「后段」「门前后」只说时点（虚线），不参与排序',
   lock: 'krepi 以 submodule 锁定 kalyx 的标签',
   crit: '表格写明的任务判据等另一项目的任务，按检查点汇总，线宽表示条数；参与排序',
+  scope: '目标全集文档写明的远期条目之间的前提（计划意图）：等待的条目接在它的最后一个版本，前提接在它的第一个版本；示意，不参与排序',
   handoff: '不含列交给另一项目的工作（承接同理），箭头指向接手的一方',
-  ref: '任务行中对另一项目的其他提及，以及只在正文中写到的判据级前提；不参与排序',
+  ref: '任务行中对另一项目的其他提及、只在正文中写到的判据级前提、消费方表的供给与目标全集中的引用；不参与排序',
 };
 
 /** The bundle edge is a criterion prerequisite inferred from prose only (drawn in 引用, never ranks). */
@@ -73,12 +84,17 @@ const GROUP_OF: Partial<Record<EdgeKind, EdgeGroup>> = {
   'cross-ref': 'ref',
 };
 
-const KIND_WORD: Partial<Record<EdgeKind | 'criterion-prereq~prose', string>> = {
+type Variant = 'prose' | 'scope' | 'supplies';
+
+const KIND_WORD: Partial<Record<EdgeKind | `${EdgeKind}~${Variant}`, string>> = {
   'version-prereq': '版本前提',
   locks: '锁定',
   'criterion-prereq': '判据级前提',
   // criterion-prereq in the 引用 group (prose only)
   'criterion-prereq~prose': '正文提及的判据级前提',
+  'version-prereq~scope': '目标全集前提',
+  'cross-ref~scope': '目标全集引用',
+  'cross-ref~supplies': '供给',
   handoff: '移交',
   'takes-over': '承接',
   'cross-ref': '引用',
@@ -93,9 +109,12 @@ export interface RoadmapOptions {
   repos: boolean;
   /** Split instantiated versions into checkpoint segments. */
   segments: boolean;
+  /** Let target-scope prerequisites rank (weakest constraints). Off by default: they are planned
+   *  intent between versions not yet instantiated, drawn as 示意. */
+  scopeRank?: boolean;
 }
 
-export const DEFAULT_OPTIONS: RoadmapOptions = { future: true, frozen: true, repos: false, segments: true };
+export const DEFAULT_OPTIONS: RoadmapOptions = { future: true, frozen: true, repos: false, segments: true, scopeRank: false };
 
 export type CardKind = 'version' | 'frozen' | 'repo';
 
@@ -112,6 +131,9 @@ export interface RoadCard {
   floating: boolean;
   /** No cross-project constraint touches the card: its rank is illustrative (示意). */
   illustrative: boolean;
+  /** Cards this one both waits on and is waited on by (ranking relations both ways, e.g. kyto 0.1
+   *  and krepi 0.1); with segments on, such a card without checkpoints is split by milestone. */
+  twoWay?: string[];
   firstRank: number;
   lastRank: number;
 }
@@ -124,6 +146,9 @@ export interface Unit {
   /** Milestone segment: its milestones in plan order. */
   milestones?: EntityId[];
   rank: number;
+  /** Drawn cross-card constraints that hold the unit on its rank (their prerequisite sits on the
+   *  rank just above): why a segment is below the previous one of its card. */
+  heldBy?: RoadEdge[];
 }
 
 export interface RoadEdge {
@@ -157,6 +182,13 @@ export interface RoadEdge {
   prose?: boolean;
   /** Version-level timing clause (期间 / 后段 / 门前后): drawn, never ranked. */
   timing?: Edge['timing'];
+  /** Target-scope relation (group 目标全集前提, or a target-scope mention in 引用): 示意. */
+  scope?: boolean;
+  /** Supply rows of a 消费方 table (引用): from the supplier to the consumer. */
+  supplies?: boolean;
+  /** A drawn prerequisite that does not rank and runs against the ranks: its prerequisite is not
+   *  above the waiting side (target-scope prerequisites; the owner decides whether they rank). */
+  against?: boolean;
 }
 
 export interface DroppedConstraint {
@@ -344,18 +376,34 @@ function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit)
         if (!idx.length) return unitOfCard(c.id, role);
         return c.units[role === 'first' ? Math.min(...idx) : Math.max(...idx)];
       }
+      case 'scope-item': {
+        // The milestones / tasks that instantiate it, when drawn; else its first or last version.
+        const inst = (e.instantiatedAs ?? [])
+          .filter(x => atlas.get(x)?.kind !== 'scope-item')
+          .map(x => resolve(x, role))
+          .filter((u): u is string => !!u)
+          .map(u => units.get(u)!)
+          .sort((a, b) => cardById.get(a.card)!.order - cardById.get(b.card)!.order || a.index - b.index);
+        if (inst.length) return (role === 'first' ? inst[0] : inst[inst.length - 1]).id;
+        const versions = (e.versions?.length ? e.versions : e.version ? [e.version] : [])
+          .map(v => cardById.get(v))
+          .filter((c): c is RoadCard => !!c)
+          .sort((a, b) => a.order - b.order);
+        if (!versions.length) return undefined;
+        return unitOfCard((role === 'first' ? versions[0] : versions[versions.length - 1]).id, role);
+      }
       default:
         return undefined;
     }
   };
 
   // ---- edges -----------------------------------------------------------------------------------
-  interface Acc { group: EdgeGroup; kind: EdgeKind; prose: boolean; timing?: Edge['timing']; from: string; to: string; items: Edge[] }
+  interface Acc { group: EdgeGroup; kind: EdgeKind; variant?: Variant; timing?: Edge['timing']; from: string; to: string; items: Edge[] }
   const acc = new Map<string, Acc>();
   for (const e of atlas.core.edges) {
     if (e.aggregate) continue; // re-aggregated below at segment level
-    const prose = isProseCriterion(e);
-    const group = prose ? 'ref' : GROUP_OF[e.kind];
+    const variant: Variant | undefined = isProseCriterion(e) ? 'prose' : e.targetScope ? 'scope' : e.supplies ? 'supplies' : undefined;
+    const group = variant === 'prose' || variant === 'supplies' ? 'ref' : variant === 'scope' && e.kind === 'version-prereq' ? 'scope' : GROUP_OF[e.kind];
     if (!group) continue;
     let tail: string | undefined;
     let head: string | undefined;
@@ -396,9 +444,9 @@ function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit)
     // Same-project relations other than the version sequence belong to the dependency graph.
     if (!crossProject && group !== 'seq') continue;
     const timing = e.kind === 'version-prereq' ? e.timing : undefined;
-    const key = `${e.kind}${prose ? '~prose' : ''}${timing ? `~${timing}` : ''}:${tail}>${head}`;
+    const key = `${e.kind}${variant ? `~${variant}` : ''}${timing ? `~${timing}` : ''}:${tail}>${head}`;
     let a = acc.get(key);
-    if (!a) acc.set(key, (a = { group, kind: e.kind, prose, timing, from: tail, to: head, items: [] }));
+    if (!a) acc.set(key, (a = { group, kind: e.kind, variant, timing, from: tail, to: head, items: [] }));
     a.items.push(e);
   }
 
@@ -418,15 +466,23 @@ function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit)
     else if (a.group === 'pair') label = '配对';
     else if (a.group === 'prereq' || a.group === 'lock') label = count === 1 && texts[0] ? texts[0] : `${KIND_WORD[a.kind]} ×${count}`;
     else {
-      label = `${KIND_WORD[a.prose ? 'criterion-prereq~prose' : a.kind]} ×${count}`;
-      if (structured > 0 && structured < count) label += `（表格 ${structured}）`;
+      const word = a.variant ? KIND_WORD[`${a.kind}~${a.variant}` as const] : undefined;
+      label = `${word ?? KIND_WORD[a.kind]} ×${count}`;
+      if (a.group !== 'scope' && structured > 0 && structured < count) label += `（表格 ${structured}）`;
     }
     const constrains =
-      a.group === 'seq' ? !floating : a.group === 'prereq' ? !a.timing : a.group === 'lock' ? true : a.group === 'crit' ? structured > 0 : false;
+      a.group === 'seq' ? !floating
+      : a.group === 'prereq' ? !a.timing
+      : a.group === 'lock' ? true
+      : a.group === 'crit' ? structured > 0
+      : a.group === 'scope' ? !!options.scopeRank
+      : false;
     edges.push({
       id: key, group: a.group, kind: a.kind, from: a.from, to: a.to, fromCard, toCard, items: a.items, count, structured,
       label, text: texts.length === 1 ? texts[0] : undefined, constrains, cross, floating, src: a.items[0].src,
-      prose: a.prose || undefined,
+      prose: a.variant === 'prose' || undefined,
+      scope: a.variant === 'scope' || undefined,
+      supplies: a.variant === 'supplies' || undefined,
       timing: a.timing,
     });
   }
@@ -492,7 +548,7 @@ function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit)
     }
     if (!e.constrains) continue;
     const weight =
-      e.group === 'seq' ? 1000 : e.group === 'lock' ? 300 : e.group === 'prereq' ? 200 : 100 + Math.min(e.structured, 50);
+      e.group === 'seq' ? 1000 : e.group === 'lock' ? 300 : e.group === 'prereq' ? 200 : e.group === 'scope' ? 50 + Math.min(e.count, 25) : 100 + Math.min(e.structured, 50);
     constraints.push({ key: e.id, a: e.from, b: e.to, weight, edge: e });
   }
 
@@ -583,6 +639,19 @@ function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit)
     c.firstRank = units.get(c.units[0])!.rank;
     c.lastRank = units.get(c.units[c.units.length - 1])!.rank;
   }
+  // Drawn prerequisites that do not rank but run against the ranks (示意: the owner decides).
+  for (const e of edges) {
+    if (e.group === 'scope' && (!e.constrains || e.dropped) && units.get(e.from)!.rank >= units.get(e.to)!.rank) e.against = true;
+  }
+  // What holds each unit on its rank: active cross-card constraints whose prerequisite sits on the
+  // rank just above (the reason a segment is lower than the previous one of its card).
+  for (const c of active) {
+    if (!c.edge) continue;
+    const a = units.get(c.a)!;
+    const b = units.get(c.b)!;
+    if (a.card === b.card || a.rank + 1 !== b.rank) continue;
+    (b.heldBy ??= []).push(c.edge);
+  }
 
   // Illustrative: no active cross-project constraint (or pairing) touches any unit of the card.
   const constrained = new Set<string>();
@@ -599,6 +668,15 @@ function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit)
     constrained.add(p.toCard);
   }
   for (const c of cards) c.illustrative = c.kind !== 'frozen' && !constrained.has(c.id);
+
+  // Two-way waiting between cards (drawn ranking relations in both directions).
+  const waitsOn = new Set<string>();
+  for (const e of edges) if (e.cross && e.constrains && e.group !== 'pair') waitsOn.add(`${e.toCard}\u0000${e.fromCard}`);
+  for (const k of waitsOn) {
+    const [a, b] = k.split('\u0000');
+    if (waitsOn.has(`${b}\u0000${a}`)) (cardById.get(a)!.twoWay ??= []).push(b);
+  }
+  for (const c of cards) c.twoWay?.sort(cmp);
 
   // Numbering: cross-project edges in reading order (dependent's rank, then lane); the groups
   // hidden by default come after the others, so the default view is numbered 1…n.
@@ -729,6 +807,27 @@ export function unitEntity(model: RoadmapModel, unitId: string): EntityId {
   if (segmented && u.checkpoint) return u.checkpoint;
   if (segmented && u.milestones?.length === 1) return u.milestones[0];
   return u.card;
+}
+
+/** The prerequisite-side entities of an edge's items (criteria as their tasks), in first-seen
+ *  order: what the waiting side actually waits on ("krepi/0.1/F01/T04"), not the whole segment. */
+export function prerequisiteEnds(atlas: Atlas, e: RoadEdge): EntityId[] {
+  const out = new Set<EntityId>();
+  for (const it of e.items) {
+    const id = it.supplies || e.kind === 'sequence' ? it.from : it.to;
+    const ent = atlas.get(id);
+    out.add(ent?.kind === 'criterion' ? ent.task : id);
+  }
+  return [...out];
+}
+
+/** "的判据等 krepi/0.1/F01/T04（krepi 0.1 · v0.1.0，#13）": what a segment waits on, naming the
+ *  tasks when they are few, so a checkpoint segment is not read as "after its tag". */
+export function waitText(model: RoadmapModel, atlas: Atlas, e: RoadEdge): string {
+  const where = `${unitName(model, e.from, atlas)}，#${e.number ?? '·'}`;
+  const ends = prerequisiteEnds(atlas, e).filter(id => atlas.get(id)?.kind === 'task' || atlas.get(id)?.kind === 'milestone');
+  if (e.group === 'crit' && ends.length && ends.length <= 2) return `的判据等 ${ends.join('、')}（${where}）`;
+  return `等 ${unitName(model, e.from, atlas)}（#${e.number ?? '·'} ${e.label}）`;
 }
 
 /** Cross-project edges touching a card, split by direction (prerequisites in, dependents out).

@@ -1,10 +1,12 @@
 // Sheet: a bottom drawer on phones (vaul, swipe to dismiss) and a side panel on desktop (radix
 // Dialog). Use it for details that open from a list or graph instead of navigating away. The desktop
 // panel is modal by default (overlay, focus trap); `modal={false}` keeps the page usable beside it.
+// Canvas drawers (`snap`) open at a low snap point without an overlay, so the canvas above stays
+// visible and usable (the selected node and its neighbours), and can be dragged up to read more.
 
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Drawer } from 'vaul';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
@@ -24,10 +26,25 @@ export interface SheetProps {
    * modal. Default true.
    */
   modal?: boolean;
+  /**
+   * Phone drawer only: snap points SHEET_SNAP (40 % and 88 % of the screen). It opens at the low
+   * point with no overlay and stays non-modal, so the page above (a canvas) can still be panned and
+   * tapped; dragging the handle (or the content at the low point) moves it between the points, and a
+   * close button is shown. Swipe down from the low point or the close button dismisses it.
+   */
+  snap?: boolean;
+  /** Accessible label and test id of the snap drawer's close button. */
+  closeLabel?: string;
+  closeTestId?: string;
   className?: string;
 }
 
-export function Sheet({ open, onOpenChange, title, description, children, mode = 'auto', modal = true, className }: SheetProps) {
+/** Snap points of canvas drawers (fractions of the window height), low first. */
+export const SHEET_SNAP = [0.4, 0.88] as const;
+
+export function Sheet({
+  open, onOpenChange, title, description, children, mode = 'auto', modal = true, snap = false, closeLabel = '关闭', closeTestId, className,
+}: SheetProps) {
   const desktop = useIsDesktop();
   const panel = mode === 'panel' || (mode === 'auto' && desktop);
   if (panel) {
@@ -68,7 +85,11 @@ export function Sheet({ open, onOpenChange, title, description, children, mode =
       </DialogPrimitive.Root>
     );
   }
-  return (
+  return snap ? (
+    <SnapDrawer open={open} onOpenChange={onOpenChange} title={title} description={description} closeLabel={closeLabel} closeTestId={closeTestId} className={className}>
+      {children}
+    </SnapDrawer>
+  ) : (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/30 dark:bg-black/55" />
@@ -88,6 +109,74 @@ export function Sheet({ open, onOpenChange, title, description, children, mode =
             )}
           </div>
           <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}
+
+function SnapDrawer({
+  open, onOpenChange, title, description, children, closeLabel, closeTestId, className,
+}: Pick<SheetProps, 'open' | 'onOpenChange' | 'title' | 'description' | 'children' | 'closeLabel' | 'closeTestId' | 'className'>) {
+  const [active, setActive] = useState<number | string | null>(SHEET_SNAP[0]);
+  // Every opening starts at the low point.
+  useEffect(() => {
+    if (open) setActive(SHEET_SNAP[0]);
+  }, [open]);
+  const high = active === SHEET_SNAP[1];
+  return (
+    <Drawer.Root
+      open={open}
+      onOpenChange={onOpenChange}
+      snapPoints={[...SHEET_SNAP]}
+      activeSnapPoint={active}
+      setActiveSnapPoint={setActive}
+      modal={false}
+    >
+      <Drawer.Portal>
+        {/* Full window height, moved down by vaul to the active snap point; the part below the
+            screen at the high point is padded out of the scroll area. */}
+        <Drawer.Content
+          className={cn('fixed inset-x-0 bottom-0 z-50 flex h-dvh flex-col rounded-t-2xl border-t border-line bg-surface shadow-pop outline-none', className)}
+          data-snap={high ? 'high' : 'low'}
+          data-testid="sheet-snap"
+        >
+          <button
+            type="button"
+            className="mx-auto flex h-6 w-16 shrink-0 items-center justify-center"
+            aria-label={high ? '收低' : '展开'}
+            onClick={() => setActive(high ? SHEET_SNAP[0] : SHEET_SNAP[1])}
+            data-testid="sheet-snap-handle"
+          >
+            <span className="mt-1 h-1.5 w-10 rounded-full bg-line-strong" aria-hidden />
+          </button>
+          <div className="flex items-start gap-2 pb-2 pl-5 pr-2 pt-1">
+            <div className="min-w-0 flex-1 pt-1.5">
+              <Drawer.Title className="text-base font-semibold leading-snug">{title}</Drawer.Title>
+              {description ? (
+                <Drawer.Description className="mt-0.5 text-[13px] text-ink-2">{description}</Drawer.Description>
+              ) : (
+                <Drawer.Description className="sr-only">详情</Drawer.Description>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-wash hover:text-ink-1"
+              aria-label={closeLabel}
+              data-testid={closeTestId ?? 'sheet-close'}
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+          <div
+            className={cn(
+              'scrollbar-thin min-h-0 flex-1 px-5 pb-[calc(12dvh+max(1.25rem,env(safe-area-inset-bottom)))]',
+              high ? 'overflow-y-auto' : 'overflow-hidden',
+            )}
+          >
+            {children}
+          </div>
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

@@ -19,7 +19,7 @@ import { cn } from '@/lib/cn';
 import { RECORD_KIND_LABEL } from '@/lib/labels';
 import { batchLabel } from './CriteriaSection';
 import { ArtifactLink } from './links';
-import { byCriterionKey, lastMerge, parseFraction, type TimelineNode } from './model';
+import { byCriterionKey, counterOf, lastMerge, nodePrs, type TimelineNode } from './model';
 import { HIT, Meter, PageSection } from './ui';
 
 const ICON: Record<TimelineNode['kind'], LucideIcon> = {
@@ -114,10 +114,12 @@ function Marker({ node: n }: { node: TimelineNode }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children, muted, title, testId }: { label: string; children: ReactNode; muted?: boolean; title?: string; testId?: string }) {
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-1 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-3">
-      <dt className="pt-0.5 text-xs text-ink-3">{label}</dt>
+    <div className={cn('grid min-w-0 grid-cols-1 gap-1 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-3', muted && 'opacity-75')} data-testid={testId}>
+      <dt className={cn('pt-0.5 text-xs', muted ? 'text-ink-3/90' : 'text-ink-3')} title={title}>
+        {label}
+      </dt>
       <dd className="flex min-w-0 flex-wrap items-center gap-1">{children}</dd>
     </div>
   );
@@ -131,7 +133,7 @@ function TimelineItem({
   const b = n.batch;
   const checked = [...(b?.checked ?? rec?.checked ?? [])].sort(byCriterionKey);
   const progress = Object.entries(b?.progress ?? rec?.progress ?? {}).sort(([a], [c]) => byCriterionKey(a, c));
-  const prs = b?.prs ?? rec?.prs ?? [];
+  const { own: prs, mentioned } = nodePrs(rec, b);
   const merges = b?.merges ?? rec?.merges ?? [];
   const findings = b?.findings ?? rec?.findings ?? [];
   const resolves = rec?.resolves ?? [];
@@ -144,6 +146,7 @@ function TimelineItem({
   const shownArtifacts = allArtifacts ? artifacts : artifacts.slice(0, 4);
   const prsShown = prs.filter(p => atlas.get(p));
   const prsMissing = prs.length - prsShown.length;
+  const mentionedShown = mentioned.filter(p => atlas.get(p));
 
   return (
     <motion.li
@@ -213,11 +216,15 @@ function TimelineItem({
             {progress.length > 0 && (
               <Row label="计数">
                 {progress.map(([k, v]) => {
-                  const f = parseFraction(v);
+                  const f = counterOf(atlas.getAs(`${taskId}#${k}`, 'criterion'), n.recordId, b?.n, v);
                   return (
-                    <span key={k} className="inline-flex items-center gap-1.5 rounded-md border border-line px-1.5 py-0.5 text-[11px]">
+                    <span key={k} className="inline-flex items-center gap-1.5 rounded-md border border-line px-1.5 py-0.5 text-[11px]" data-counter={k} data-text-only={f?.textOnly || undefined}>
                       <span className="font-mono text-ink-2">{k}</span>
-                      <Meter ratio={f ? f.done / f.total : 0} width="w-10" label={v} />
+                      {f && !f.textOnly && f.total ? (
+                        <Meter ratio={(f.done ?? 0) / f.total} width="w-10" label={f.text ?? v} />
+                      ) : (
+                        <span className="tabular text-ink-2" title="计数与分母清单的总数对不上，只列原文">{f?.text ?? v}</span>
+                      )}
                     </span>
                   );
                 })}
@@ -239,6 +246,13 @@ function TimelineItem({
                   <EntityChip key={p} id={p} size="sm" />
                 ))}
                 {prsMissing > 0 && <span className="text-[11px] text-ink-3">另有 {prsMissing} 个编号未在数据中</span>}
+              </Row>
+            )}
+            {mentionedShown.length > 0 && (
+              <Row label="提及" muted title="记录只是顺带点名的 PR：基线、变基、引用与其他批次的 PR" testId="node-mentioned-prs">
+                {mentionedShown.map(p => (
+                  <EntityChip key={p} id={p} size="sm" showTitle={false} className="text-ink-3" />
+                ))}
               </Row>
             )}
             {merges.length > 0 && (

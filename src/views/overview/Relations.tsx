@@ -20,7 +20,8 @@ import { StateChip } from '@/views/asof-ui';
 
 const ORDER: EdgeKind[] = ['sequence', 'pairs', 'version-prereq', 'locks', 'criterion-prereq', 'handoff', 'takes-over', 'cross-ref', 'depends'];
 
-const KIND_TITLE: Partial<Record<EdgeKind, string>> = {
+const KIND_TITLE: Partial<Record<RelationGroupKey, string>> = {
+  timing: '时点（并行进行，不是前提）',
   sequence: '前后版本',
   pairs: '配对',
   'version-prereq': '版本前提',
@@ -38,22 +39,36 @@ export interface RelationRow {
   other: EntityId;
 }
 
-export function versionRelations(edgesOut: Edge[], edgesIn: Edge[]): { kind: EdgeKind; rows: RelationRow[] }[] {
+/** Relation groups: the edge kinds, with the timing clauses of the 配对与外部前提 cell (Edge.timing)
+ *  apart from the prerequisites, since they say when a version runs, not what it waits for. */
+export type RelationGroupKey = EdgeKind | 'timing';
+
+const groupOf = (e: Edge): RelationGroupKey => (e.kind === 'version-prereq' && e.timing ? 'timing' : e.kind);
+
+export function versionRelations(edgesOut: Edge[], edgesIn: Edge[]): { kind: RelationGroupKey; rows: RelationRow[] }[] {
   const rows: RelationRow[] = [
     ...edgesOut.map(e => ({ edge: e, dir: 'out' as const, other: e.to })),
     ...edgesIn.map(e => ({ edge: e, dir: 'in' as const, other: e.from })),
   ].filter(r => r.edge.kind !== 'adr' && r.edge.kind !== 'mentions');
-  const kinds = [...new Set(rows.map(r => r.edge.kind))].sort((a, b) => {
-    const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b);
+  const order: RelationGroupKey[] = [...ORDER.slice(0, 3), 'timing', ...ORDER.slice(3)];
+  const kinds = [...new Set(rows.map(r => groupOf(r.edge)))].sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   });
   return kinds.map(kind => ({
     kind,
     rows: rows
-      .filter(r => r.edge.kind === kind)
+      .filter(r => groupOf(r.edge) === kind)
       .sort((a, b) => (a.dir === b.dir ? a.other.localeCompare(b.other, 'en', { numeric: true }) : a.dir === 'in' ? -1 : 1)),
   }));
 }
+
+/** Words for a timing clause from the version's side. */
+const TIMING_WORDS: Record<NonNullable<Edge['timing']>, { out: string; in: string }> = {
+  during: { out: '在它期间进行', in: '在本版期间进行' },
+  late: { out: '在它后段进行', in: '在本版后段进行' },
+  around: { out: '在它门前后进行', in: '在本版门前后进行' },
+};
 
 export function RelationList({ self, groups }: { self: EntityId; groups: ReturnType<typeof versionRelations> }) {
   if (groups.length === 0) return <Muted>计划中没有写到这个版本的关系。</Muted>;
@@ -62,7 +77,7 @@ export function RelationList({ self, groups }: { self: EntityId; groups: ReturnT
       {groups.map(g => (
         <div key={g.kind} className="min-w-0">
           <div className="mb-1.5 flex items-baseline gap-2 text-[12px]">
-            <span className="font-medium text-ink-1">{KIND_TITLE[g.kind] ?? EDGE_LABEL[g.kind]?.out ?? g.kind}</span>
+            <span className="font-medium text-ink-1">{KIND_TITLE[g.kind] ?? (g.kind !== 'timing' ? EDGE_LABEL[g.kind]?.out : undefined) ?? g.kind}</span>
             <span className="tabular text-ink-3">{g.rows.length}</span>
           </div>
           <ul className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -92,12 +107,18 @@ const WORDS: Partial<Record<EdgeKind, { out: string; in: string }>> = {
 // ------------------------------------------------------------------------------------------------
 // Underlying edges of an aggregate edge (task/criterion level, between the same two versions)
 
-function versionOf(atlas: Atlas, id: EntityId): EntityId | undefined {
+/** The version of an edge end. A target-scope item may land in several versions: the waiting side
+ *  counts at its last version, the prerequisite side at its first (as the extractor summarises them). */
+function versionOf(atlas: Atlas, id: EntityId, side: 'from' | 'to' = 'from'): EntityId | undefined {
   const e = atlas.get(id.split('#')[0]);
   if (!e) return undefined;
   if (e.kind === 'version') return e.id;
   if (e.kind === 'task' || e.kind === 'milestone' || e.kind === 'checkpoint') return e.version;
   if (e.kind === 'criterion') return atlas.getAs(e.task, 'task')?.version;
+  if (e.kind === 'scope-item') {
+    const vs = e.versions?.length ? e.versions : e.version ? [e.version] : [];
+    return side === 'from' ? vs[vs.length - 1] : vs[0];
+  }
   return undefined;
 }
 
@@ -109,10 +130,12 @@ function detailIndex(atlas: Atlas): Map<string, Edge[]> {
   m = new Map();
   for (const e of atlas.core.edges) {
     if (e.aggregate || e.kind === 'adr' || e.kind === 'mentions' || e.kind === 'sequence') continue;
-    const a = versionOf(atlas, e.from);
-    const b = versionOf(atlas, e.to);
+    // A summary counts edges with a task, criterion or item end; version-to-version edges are rows of their own.
+    if (atlas.get(e.from)?.kind === 'version' && atlas.get(e.to)?.kind === 'version') continue;
+    const a = versionOf(atlas, e.from, 'from');
+    const b = versionOf(atlas, e.to, 'to');
     if (!a || !b || a === b) continue;
-    const k = `${e.kind}|${a}|${b}`;
+    const k = `${e.kind}|${a}|${b}|${e.targetScope ? 'scope' : ''}`;
     const list = m.get(k);
     if (list) list.push(e);
     else m.set(k, [e]);
@@ -146,13 +169,13 @@ function RelationItem({ self, row: r }: { self: EntityId; row: RelationRow }) {
   const [open, setOpen] = useState(false);
   const e = r.edge;
   const other = atlas.get(r.other);
-  const words = WORDS[e.kind]?.[r.dir] ?? EDGE_LABEL[e.kind]?.[r.dir] ?? e.kind;
+  const words = (e.timing ? TIMING_WORDS[e.timing][r.dir] : undefined) ?? WORDS[e.kind]?.[r.dir] ?? EDGE_LABEL[e.kind]?.[r.dir] ?? e.kind;
   const selfV = atlas.getAs(self, 'version');
   const otherV = atlas.getAs(r.other, 'version');
   const graphable = !!e.aggregate && !!selfV?.instantiated && !!otherV?.instantiated;
   const showLabel = !!e.label && !e.aggregate;
   const details = useMemo(
-    () => (e.aggregate ? detailIndex(atlas).get(`${e.kind}|${e.from}|${e.to}`) ?? [] : []),
+    () => (e.aggregate ? detailIndex(atlas).get(`${e.kind}|${e.from}|${e.to}|${e.targetScope ? 'scope' : ''}`) ?? [] : []),
     [atlas, e],
   );
   return (
@@ -179,6 +202,11 @@ function RelationItem({ self, row: r }: { self: EntityId; row: RelationRow }) {
             </button>
           )}
           {!e.aggregate && !e.structured && <span className="text-[11px] text-ink-3">文中提及</span>}
+          {e.targetScope && (
+            <span className="rounded border border-dashed border-line-strong px-1 text-[10.5px] text-ink-3" title="目标全集中的计划意图：版本尚未实例化，条目落在哪个版本以目标全集为准" data-testid="relation-target-scope">
+              目标全集 · 示意
+            </span>
+          )}
           {showLabel && (
             <span className="min-w-0 basis-full text-[12.5px] leading-relaxed text-ink-2 md:basis-auto md:flex-1">
               <Clamp lines={2}>

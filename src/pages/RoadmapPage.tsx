@@ -3,6 +3,9 @@
 // tracks. Canvas (desktop default) or rank list (phone default); all view state is in the URL.
 // The change layer badges versions and checkpoints with what changed in a period (default the
 // last 7 days; the timeline's period parameters) and can show only the changed ones.
+// Target-scope prerequisites between future versions are drawn as 示意 (目标全集前提, legend toggle;
+// they rank only with ?scoperank=1). On phones the canvas summary is a snap-point drawer that opens
+// low without an overlay, so the selected card stays in view above it.
 
 import { Info, List, Network, Search, Settings2, Spline, TriangleAlert, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -12,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { Sheet } from '@/components/ui/sheet';
+import { Sheet, SHEET_SNAP } from '@/components/ui/sheet';
 import { useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { useIsDesktop, useMediaQuery } from '@/lib/media';
@@ -39,8 +42,11 @@ export default function RoadmapPage() {
   const wide = useMediaQuery('(min-width: 1180px)');
   const [params, update] = useRoadmapParams();
   const view = useStateView();
-  const { future, frozen, repos, segments } = params.options;
-  const model = useMemo(() => buildRoadmap(atlas, { future, frozen, repos, segments }), [atlas, future, frozen, repos, segments]);
+  const { future, frozen, repos, segments, scopeRank } = params.options;
+  const model = useMemo(
+    () => buildRoadmap(atlas, { future, frozen, repos, segments, scopeRank }),
+    [atlas, future, frozen, repos, segments, scopeRank],
+  );
   const showStages = params.stages && desktop;
   const layout = useMemo(() => layoutRoadmap(model, { stages: showStages, groups: params.groups }), [model, showStages, params.groups]);
   const [fitKey, setFitKey] = useState<string>();
@@ -130,7 +136,7 @@ export default function RoadmapPage() {
         <AsOfNote testId="roadmap-asof">状态与进度按当日的状态史；版本结构与依赖关系取最新数据；活动位无法回溯，不显示。</AsOfNote>
         {graph ? (
           <div className="relative min-h-0 flex-1">
-            <RoadmapCanvas rightInset={rightInset} fitKey={fitKey} />
+            <RoadmapCanvas rightInset={rightInset} fitKey={fitKey} drawer={!desktop && panelOpen ? SHEET_SNAP[0] : 0} />
             <AnimatePresence>
               {inlinePanel && panelOpen && (
                 <motion.aside
@@ -157,9 +163,12 @@ export default function RoadmapPage() {
         )}
       </div>
       {!inlinePanel && (
+        // On the phone canvas the drawer opens at its low snap point without an overlay, so the
+        // selected card stays visible above it and the canvas can still be panned.
         <Sheet
           open={panelOpen}
           onOpenChange={o => !o && closePanel()}
+          snap={graph}
           title={params.edgesPanel ? '跨项目连线' : params.sel ? summaryTitle(params.sel, ctx) : '摘要'}
           description={params.edgesPanel ? '编号与画布一致；点按一行可在画布上定位。' : undefined}
         >
@@ -289,6 +298,7 @@ function Options() {
     ['frozen', '显示冻结项目', 'casxi-system、casxi-cas、kyma 在后继项目泳道的顶层', o.frozen, true],
     ['seg', '按检查点分段', '已实例化版本按检查点分段，连线接到所在检查点', o.segments, true],
     ['repos', '显示只建仓的项目', 'kamp、krino、kyklo（ADR-0029，没有计划）', o.repos, false],
+    ['scoperank', '目标全集前提参与排序', '试看：远期条目之间的前提也参与分层（最弱的约束，成环时先忽略）；默认只画线（示意）', !!o.scopeRank, false],
     ['stages', '显示 R 阶段轨道', '画布左侧的 R00–R06 轨道（桌面）', params.stages, true],
   ];
   const changed = rows.some(([, , , on, fb]) => on !== fb);

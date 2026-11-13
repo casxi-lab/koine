@@ -23,6 +23,7 @@ import { StatusHistorySection } from '@/views/task/StatusHistory';
 import { RichTitle } from '@/components/RichTitle';
 import { SAMPLE_EVENT_LABEL } from './labels';
 import { MentionsSection } from './Mentions';
+import { prerequisiteTargets, SCOPE_RELATION_LABEL, scopeItemRelations } from './related';
 import type { NavSection } from './nav';
 import { AsideBadges, AsideCard, AsideRow, EntityHeader, EntityShell } from './Shell';
 import { EntityRows, headerDoc, SourceRowSection } from './source';
@@ -276,9 +277,13 @@ export function ScopeItemPage({ item: s }: { item: ScopeItem }) {
   const versions = (s.versions ?? (s.version ? [s.version] : [])).filter(Boolean);
   const inst = s.instantiatedAs ?? [];
   const covers = useMemo(() => (s.covers ? [...new Set(scanRefs(s.covers).map(r => r.id))].filter(id => atlas.get(id)) : []), [atlas, s.covers]);
+  const relations = useMemo(() => scopeItemRelations(atlas, s.id), [atlas, s.id]);
+  const waits = relations.find(g => g.group === 'waits')?.rows ?? [];
+  const relCount = relations.reduce((n, g) => n + g.rows.length, 0);
   const sections: NavSection[] = [
     { id: 'row', label: '内容' },
     ...(s.prerequisites.length > 0 ? [{ id: 'prereq', label: '前提', count: s.prerequisites.length }] : []),
+    ...(relCount > 0 ? [{ id: 'relations', label: '关系', count: relCount }] : []),
     ...(inst.length > 0 ? [{ id: 'inst', label: '实例化为', count: inst.length }] : []),
     { id: 'versions', label: '落点', count: versions.length },
     ...(s.src ? [{ id: 'source', label: '原文' }] : []),
@@ -320,6 +325,7 @@ export function ScopeItemPage({ item: s }: { item: ScopeItem }) {
           <AsideBadges>{s.project && <ProjectBadge project={s.project} size="sm" />}</AsideBadges>
           <AsideRow label="落点版本">{versions.length}</AsideRow>
           <AsideRow label="前提">{s.prerequisites.length}</AsideRow>
+          {relCount > 0 && <AsideRow label="关系">{relCount}</AsideRow>}
           <AsideRow label="实例化">{inst.length}</AsideRow>
         </AsideCard>
       }
@@ -333,13 +339,63 @@ export function ScopeItemPage({ item: s }: { item: ScopeItem }) {
       {s.prerequisites.length > 0 && (
         <PageSection id="prereq" title="前提" count={s.prerequisites.length} description="开始这一条之前需要的结论或交付">
           <ol className="flex min-w-0 flex-col gap-2">
-            {s.prerequisites.map((p, i) => (
-              <li key={i} className="flex min-w-0 gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5">
-                <span className="tabular mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-wash-strong text-[11px] font-medium text-ink-2">{i + 1}</span>
-                <div className="min-w-0 flex-1">{md(p, s, 'text-[13px] leading-relaxed')}</div>
-              </li>
-            ))}
+            {s.prerequisites.map((p, i) => {
+              const targets = prerequisiteTargets(waits, p);
+              return (
+                <li key={i} className="flex min-w-0 gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5">
+                  <span className="tabular mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-wash-strong text-[11px] font-medium text-ink-2">{i + 1}</span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    {md(p, s, 'text-[13px] leading-relaxed')}
+                    {targets.length > 0 && (
+                      <div className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-ink-3" data-testid="prereq-targets">
+                        <span>指向</span>
+                        {targets.map(t => (
+                          <EntityChip key={t} id={t} size="sm" showTitle={atlas.get(t)?.kind !== 'scope-item'} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ol>
+        </PageSection>
+      )}
+      {relCount > 0 && (
+        <PageSection id="relations" title="关系" count={relCount} description="目标全集的前提与引用：这一条等待的、等待这一条的，以及说明中互相提到的；每行附写明的条款（计划意图，版本未实例化）">
+          <div className="flex min-w-0 flex-col gap-4" data-testid="scope-relations">
+            {relations.map(g => (
+              <div key={g.group} className="min-w-0" data-group={g.group}>
+                <div className="mb-1.5 flex items-baseline gap-2 text-[12px]">
+                  <span className="font-medium text-ink-1">{SCOPE_RELATION_LABEL[g.group].title}</span>
+                  <span className="tabular text-ink-3">{g.rows.length}</span>
+                  <span className="text-ink-3 max-sm:hidden">{SCOPE_RELATION_LABEL[g.group].hint}</span>
+                </div>
+                <ul className="overflow-hidden rounded-xl border border-line bg-surface">
+                  {g.rows.map((r, i) => (
+                    <li key={`${r.other}-${i}`} className="flex min-w-0 flex-col gap-1 border-b border-line px-3.5 py-2.5 last:border-b-0 md:px-4">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <EntityChip id={r.other} size="sm" showTitle={atlas.get(r.other)?.kind !== 'scope-item'} />
+                        {atlas.get(r.other)?.project && atlas.get(r.other)!.project !== s.project && <ProjectBadge project={atlas.get(r.other)!.project!} size="sm" />}
+                        {phaseBadge(atlas.get(r.other) ?? s)}
+                        {!r.edge.structured && <span className="text-[11px] text-ink-3">文中提及</span>}
+                        {r.edge.src?.line && atlas.docByPath.get(r.edge.src.path) && (
+                          <Link
+                            to={entityHref(atlas.docByPath.get(r.edge.src.path)!.id, { lines: { start: r.edge.src.line, end: r.edge.src.endLine } })}
+                            className="ml-auto inline-flex min-h-8 items-center rounded px-1 font-mono text-[11px] text-ink-3 no-underline hover:bg-wash hover:text-ink-1 max-md:min-h-11"
+                            title={`${r.edge.src.path} 第 ${r.edge.src.line} 行`}
+                          >
+                            L{r.edge.src.line}
+                          </Link>
+                        )}
+                      </div>
+                      {r.clause && <div className="min-w-0 text-[12.5px] leading-relaxed text-ink-2">{md(r.clause, s, 'text-[12.5px] leading-relaxed text-ink-2')}</div>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </PageSection>
       )}
       {inst.length > 0 && (
@@ -355,7 +411,7 @@ export function ScopeItemPage({ item: s }: { item: ScopeItem }) {
         )}
       </PageSection>
       <SourceRowSection entity={s} label="目标全集" />
-      <MentionsSection target={s.id} emptyText="没有其他文档按名称链接这一条。" />
+      <MentionsSection target={s.id} emptyText="没有文档以链接指向这一条（按「名称」提到它的不在此列，见上面的关系）。" />
     </EntityShell>
   );
 }

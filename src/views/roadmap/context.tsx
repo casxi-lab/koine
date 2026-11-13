@@ -46,7 +46,7 @@ export interface EdgeStroke {
   opacity: number;
 }
 
-export function edgeStroke(e: Pick<RoadEdge, 'group' | 'count' | 'structured' | 'floating' | 'dropped' | 'timing'>): EdgeStroke {
+export function edgeStroke(e: Pick<RoadEdge, 'group' | 'count' | 'structured' | 'floating' | 'dropped' | 'timing' | 'constrains'>): EdgeStroke {
   const byCount = (n: number) => Math.min(1.25 + Math.sqrt(n) * 0.75, 4.5);
   switch (e.group) {
     case 'seq':
@@ -63,6 +63,14 @@ export function edgeStroke(e: Pick<RoadEdge, 'group' | 'count' | 'structured' | 
         width: byCount(e.count),
         opacity: e.structured > 0 ? 0.6 : 0.42,
         dash: e.structured > 0 && !e.dropped ? undefined : '1 4',
+      };
+    case 'scope':
+      // 示意: dash-dot, thinner than table prerequisites; solid-dash only when ranked on request.
+      return {
+        color: 'var(--ink-2)',
+        width: Math.min(1.1 + Math.sqrt(e.count) * 0.45, 3.2),
+        opacity: 0.62,
+        dash: e.dropped ? '2 3' : e.constrains ? '7 3' : '7 3 1.5 3',
       };
     case 'handoff':
     case 'ref':
@@ -82,10 +90,12 @@ export function shortEdgeLabel(e: RoadEdge): string {
       return '锁定';
     case 'crit':
       return `判据 ×${e.count}`;
+    case 'scope':
+      return `目标全集 ×${e.count}`;
     case 'handoff':
       return `${e.kind === 'takes-over' ? '承接' : '移交'} ×${e.count}`;
     case 'ref':
-      return e.prose ? `正文判据 ×${e.count}` : `引用 ×${e.count}`;
+      return e.prose ? `正文判据 ×${e.count}` : e.supplies ? `供给 ×${e.count}` : e.scope ? `目标全集引用 ×${e.count}` : `引用 ×${e.count}`;
     default:
       return e.label;
   }

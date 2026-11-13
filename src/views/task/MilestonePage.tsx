@@ -29,6 +29,8 @@ import { RichTitle } from '@/components/RichTitle';
 import { graphHref } from '@/views/graph/scope';
 import { NeighborhoodEmbed } from '@/views/graph/NeighborhoodEmbed';
 import { EntityTimeline } from '@/views/timeline/EntityTimeline';
+import { ArchivedRelations } from './DepsSection';
+import { splitArchived } from '@/views/entity/related';
 import { crossProjectEdges, milestoneLinks, ownedFindingIndex, shortWorkId, taskSummary, type MilestoneLink } from './model';
 import { SectionRail, SectionStrip, useInitialHashScroll, useJump, useScrollSpy, type NavSection } from './SectionNav';
 import { SourceExcerpt } from './SourceExcerpt';
@@ -50,7 +52,9 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
     return tasks.map(t => taskSummary(atlas, t, owned));
   }, [atlas, tasks]);
   const links = useMemo(() => milestoneLinks(atlas, m.tasks), [atlas, m.tasks]);
-  const cross = useMemo(() => crossProjectEdges(atlas, m.tasks, m.project), [atlas, m.tasks, m.project]);
+  // Relations into frozen or archived versions (void ids) are collapsed under 归档 (data-plans-6).
+  const crossAll = useMemo(() => splitArchived(atlas, crossProjectEdges(atlas, m.tasks, m.project), c => c.other, m.version), [atlas, m.tasks, m.project, m.version]);
+  const cross = crossAll.live;
   const adrs = useMemo(() => relatedAdrs(atlas, m.tasks, { records: m.records, asOf: atlas.asOf }), [atlas, m.tasks, m.records]);
   const ods = useMemo(
     () => relatedOwnerDecisions(atlas, m.tasks, { adrs: adrs.map(a => a.adr.id), records: m.records }),
@@ -72,7 +76,7 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
     { id: 'summary', label: '概要' },
     { id: 'tasks', label: '任务', count: tasks.length },
     { id: 'deps', label: '依赖', count: links.upstream.length + links.downstream.length },
-    ...(cross.length ? [{ id: 'cross', label: '跨项目', count: cross.length }] : []),
+    ...(cross.length || crossAll.archived.length ? [{ id: 'cross', label: '跨项目', count: cross.length }] : []),
     ...(adrs.length ? [{ id: 'adrs', label: 'ADR', count: adrs.length }] : []),
     ...(ods.length ? [{ id: 'decisions', label: '待决', count: ods.length, flag: ods.some(o => o.od.state === 'open') }] : []),
     { id: 'records', label: '记录', count: (m.records?.length ?? 0) + taskRecords.length },
@@ -172,8 +176,24 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
               <NeighborhoodEmbed id={m.id} height={400} label="显示任务依赖图" />
             </div>
           </PageSection>
-          {cross.length > 0 && (
+          {(cross.length > 0 || crossAll.archived.length > 0) && (
             <PageSection id="cross" title="跨项目关系" count={cross.length} description="任务与判据的移交、承接、判据级前提与引用中指向其他项目的">
+              {crossAll.archived.length > 0 && (
+                <div className="mb-3">
+                  <ArchivedRelations count={crossAll.archived.length} versions={crossAll.versions}>
+                    <ul className="flex flex-col gap-1.5">
+                      {crossAll.archived.map((c, i) => (
+                        <li key={i} className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+                          <StateChip id={c.local} size="sm" statusIcon showTitle={false} />
+                          <span className="text-ink-3">{c.edge.from.split('#')[0] === c.local ? EDGE_LABEL[c.edge.kind]?.out : EDGE_LABEL[c.edge.kind]?.in}</span>
+                          <StateChip id={c.other} size="sm" statusIcon showTitle={false} />
+                        </li>
+                      ))}
+                    </ul>
+                  </ArchivedRelations>
+                </div>
+              )}
+              {cross.length > 0 && (
               <ul className="overflow-hidden rounded-xl border border-line bg-surface">
                 {cross.map((c, i) => (
                   <li key={i} className="flex min-w-0 flex-col gap-1 border-b border-line px-3.5 py-2.5 last:border-b-0 md:px-4">
@@ -192,6 +212,7 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
                   </li>
                 ))}
               </ul>
+              )}
             </PageSection>
           )}
           {adrs.length > 0 && (

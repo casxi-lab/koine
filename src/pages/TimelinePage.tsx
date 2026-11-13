@@ -201,6 +201,7 @@ function TimelineView({ timeline }: { timeline: Timeline }) {
             {params.tab === 'compare' && (
               <CompareView
                 tasks={tasks}
+                events={feed}
                 versions={versions}
                 burnup={timeline.burnup}
                 a={compareA}

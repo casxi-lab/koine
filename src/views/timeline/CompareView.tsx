@@ -17,8 +17,9 @@ import { StateChip } from '@/views/asof-ui';
 import { addDays, mdw } from './dates';
 import { ChipButton } from './PeriodBar';
 import { WorkBadge } from './Transition';
+import { compareChange, taskMarksBetween, type CompareChange, type FeedEvent } from './events';
 
-type Change = 'added' | 'removed' | 'started' | 'closed' | 'blocked' | 'resumed' | 'cancelled' | 'result' | 'other' | 'same';
+type Change = CompareChange;
 
 const CHANGE_LABEL: Record<Change, string> = {
   added: '新增',
@@ -34,19 +35,6 @@ const CHANGE_LABEL: Record<Change, string> = {
 };
 const CHANGE_ORDER: Change[] = ['closed', 'started', 'blocked', 'resumed', 'cancelled', 'result', 'added', 'removed', 'other'];
 
-function classify(a: StatusAt, b: StatusAt): Change {
-  if (!a.exists && b.exists) return 'added';
-  if (a.exists && !b.exists) return 'removed';
-  if (!a.exists && !b.exists) return 'same';
-  if (a.work === b.work) return a.result === b.result ? 'same' : 'result';
-  if (b.work === 'COMPLETE') return 'closed';
-  if (b.work === 'CANCELLED') return 'cancelled';
-  if (b.work === 'BLOCKED') return 'blocked';
-  if (a.work === 'BLOCKED' && b.work === 'IN PROGRESS') return 'resumed';
-  if (a.work === 'PLANNED' && b.work === 'IN PROGRESS') return 'started';
-  return 'other';
-}
-
 interface Row {
   task: Task;
   a: StatusAt;
@@ -57,6 +45,8 @@ interface Row {
 
 export interface CompareViewProps {
   tasks: Task[];
+  /** The timeline feed (start and close marks of rows first listed between A and B). */
+  events: FeedEvent[];
   versions: Version[];
   burnup: Timeline['burnup'];
   a: Day;
@@ -69,19 +59,21 @@ export interface CompareViewProps {
   desktop: boolean;
 }
 
-export function CompareView({ tasks, versions, burnup, a, b, min, max, periodFrom, periodTo, onChange, desktop }: CompareViewProps) {
+export function CompareView({ tasks, events, versions, burnup, a, b, min, max, periodFrom, periodTo, onChange, desktop }: CompareViewProps) {
   const atlas = useAtlas();
   const [only, setOnly] = useState<Change | 'all-changed' | 'all'>('all-changed');
   const [lo, hi] = a <= b ? [a, b] : [b, a];
 
+  const marks = useMemo(() => taskMarksBetween(events, lo, hi), [events, lo, hi]);
   const rows = useMemo<Row[]>(() => {
     return tasks.map(task => {
       const sa = statusAt(task, lo)!;
       const sb = statusAt(task, hi)!;
       const between = task.statusHistory.filter(c => !atOrBefore(c.t, lo) && atOrBefore(c.t, hi));
-      return { task, a: sa, b: sb, change: classify(sa, sb), between };
+      const change = compareChange(sa, sb, { started: marks.started.has(task.id), closed: marks.closed.has(task.id) });
+      return { task, a: sa, b: sb, change, between };
     });
-  }, [tasks, lo, hi]);
+  }, [tasks, lo, hi, marks]);
 
   const counts = useMemo(() => {
     const c = new Map<Change, number>();

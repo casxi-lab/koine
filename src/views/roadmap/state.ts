@@ -54,6 +54,7 @@ export function useRoadmapParams(): [RoadmapParams, (patch: Record<string, strin
         frozen: flag(p.get('frozen'), true),
         repos: flag(p.get('repos'), false),
         segments: flag(p.get('seg'), true),
+        scopeRank: flag(p.get('scoperank'), false),
       },
       stages: flag(p.get('stages'), true),
       groups,

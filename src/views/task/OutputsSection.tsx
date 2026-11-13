@@ -15,7 +15,9 @@ import { dayOf } from '@/lib/format';
 import { ADR_STATUS_LABEL, RECORD_KIND_LABEL } from '@/lib/labels';
 import { RichTitle } from '@/components/RichTitle';
 import { ArtifactLink, RecordChip } from './links';
-import { adrRows, artifactRows, mentionedPrs, proposalsOf, prRows, type PrRow } from './model';
+import {
+  ADR_VIA_LABEL, adrRows, artifactRows, BUDGET_SCOPE_LABEL, budgetUse, mentionedPrs, proposalsOf, prRows, recordAdrMentions, type BudgetUse, type PrRow,
+} from './model';
 import { RepoTag } from './RepoTag';
 import { Muted, PageSection } from './ui';
 import { useParamState } from './url-state';
@@ -40,12 +42,14 @@ export function OutputsSection({ task }: { task: Task }) {
   const artifacts = useMemo(() => artifactRows(atlas, task), [atlas, task]);
   const proposals = useMemo(() => proposalsOf(atlas, task), [atlas, task]);
   const mentioned = useMemo(() => mentionedPrs(atlas, task), [atlas, task]);
+  const adrMentions = useMemo(() => recordAdrMentions(atlas, task, adrs), [atlas, task, adrs]);
+  const budget = budgetUse(atlas, task);
   const total = prs.length + adrs.length + artifacts.length + proposals.length;
   return (
     <PageSection id="outputs" title="产出" count={total} description="PR、ADR、产物与提案">
       <div className="flex flex-col gap-6">
-        <PrTable rows={prs} mentioned={mentioned} />
-        <Sub title="ADR" count={adrs.length}>
+        <PrTable rows={prs} mentioned={mentioned} budget={budget} />
+        <Sub title="ADR" count={adrs.length} hint="本任务的记录引入的、与其记录同一 PR 加入且点名本任务的，以及交付其判据的">
           {adrs.length === 0 ? (
             <Muted>没有本任务引入或为其交付判据的 ADR。</Muted>
           ) : (
@@ -64,10 +68,15 @@ export function OutputsSection({ task }: { task: Task }) {
                     </Badge>
                     {r.adr.day && <span className="tabular">{r.adr.day}</span>}
                     {r.adr.decisions.length > 0 && <span>· 决策 {r.adr.decisions.length} 条</span>}
-                    {r.fromRecords && <span>· 由本任务的记录引入</span>}
+                    {r.via.filter(v => v !== 'delivers').map(v => (
+                      <span key={v} data-adr-via={v} className="inline-flex items-center gap-1">
+                        · {ADR_VIA_LABEL[v]}
+                        {v === 'record' && r.record && <RecordChip id={r.record} />}
+                      </span>
+                    ))}
                     {r.delivers.length > 0 && (
-                      <span className="inline-flex flex-wrap items-center gap-1">
-                        · 交付
+                      <span className="inline-flex flex-wrap items-center gap-1" data-adr-via="delivers">
+                        · {ADR_VIA_LABEL.delivers}
                         {r.delivers.map(k => (
                           <EntityChip mono key={k} id={`${task.id}#${k}`} label={k} size="sm" />
                         ))}
@@ -78,10 +87,18 @@ export function OutputsSection({ task }: { task: Task }) {
               ))}
             </ul>
           )}
+          {adrMentions.length > 0 && (
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 pt-1 text-xs text-ink-3" data-testid="adr-mentions">
+              <span title="记录点名但不归本任务的 ADR：多任务记录中其他任务的决定、规划记录与引用">记录中另提及</span>
+              {adrMentions.map(a => (
+                <EntityChip key={a} id={a} size="sm" showTitle={false} />
+              ))}
+            </div>
+          )}
         </Sub>
         <Sub title="产物" count={artifacts.length} hint="记录点名的文件，固定到记录写明的提交；* 为本任务在该仓库的最后一次合并">
           {artifacts.length === 0 ? (
-            <Muted>记录没有点名产物文件。</Muted>
+            <Muted>未能从记录中提取产物。</Muted>
           ) : (
             <ArtifactList rows={artifacts} />
           )}
@@ -138,7 +155,8 @@ function Sub({ title, count, hint, actions, children }: { title: string; count?:
 
 const PR_GRID = 'md:grid md:grid-cols-[6.5rem_5.5rem_minmax(0,1fr)_8.5rem_5.5rem_2.25rem] md:items-center md:gap-3';
 
-function PrTable({ rows, mentioned }: { rows: PrRow[]; mentioned: string[] }) {
+function PrTable({ rows, mentioned, budget }: { rows: PrRow[]; mentioned: string[]; budget: BudgetUse }) {
+  const counted = new Set(budget.prs);
   const [filter, setFilter] = useParamState<PrFilter>('prs', 'all', PR_FILTERS);
   const impl = rows.filter(r => r.impl).length;
   const shown = rows.filter(r => (filter === 'all' ? true : filter === 'impl' ? r.impl : !r.impl));
@@ -178,15 +196,22 @@ function PrTable({ rows, mentioned }: { rows: PrRow[]; mentioned: string[] }) {
           </div>
           <ul>
             {shown.map(r => (
-              <PrLine key={r.id} row={r} />
+              <PrLine key={r.id} row={r} counted={counted.has(r.id)} />
             ))}
           </ul>
           {shown.length === 0 && <p className="px-4 py-4 text-[13px] text-ink-3">这一类没有 PR。</p>}
         </div>
       )}
+      {rows.length > 0 && (
+        <p className="text-[11px] text-ink-3" data-testid="budget-scope">
+          预算：{BUDGET_SCOPE_LABEL[budget.scope].long}；计入 {budget.counted} 个
+          {budget.stated && <>，记录写明用 <span className="tabular text-ink-2">{budget.stated.used}</span> 个</>}
+          。
+        </p>
+      )}
       {mentioned.length > 0 && (
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 pt-1 text-xs text-ink-3">
-          <span>记录中另提及</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 pt-1 text-xs text-ink-3" data-testid="pr-mentions">
+          <span title="记录只是顺带点名的 PR：基线、变基、引用与其他批次或任务的 PR">记录中另提及</span>
           {mentioned.map(p => (
             <EntityChip key={p} id={p} size="sm" showTitle={false} />
           ))}
@@ -196,7 +221,7 @@ function PrTable({ rows, mentioned }: { rows: PrRow[]; mentioned: string[] }) {
   );
 }
 
-function PrLine({ row: r }: { row: PrRow }) {
+function PrLine({ row: r, counted }: { row: PrRow; counted: boolean }) {
   const pr = r.pr;
   const role = !pr
     ? '不在合并记录中'
@@ -222,7 +247,10 @@ function PrLine({ row: r }: { row: PrRow }) {
         <span className="min-w-0 text-[13px] text-ink-1 [overflow-wrap:anywhere]">{pr?.title ?? r.id}</span>
         {pr?.branch && <span className="min-w-0 truncate font-mono text-[11px] text-ink-3" title={pr.branch}>{pr.branch}</span>}
       </span>
-      <span className="text-xs text-ink-2 max-md:text-ink-3">{role}</span>
+      <span className="text-xs text-ink-2 max-md:text-ink-3">
+        {role}
+        {counted && <span className="ml-1 whitespace-nowrap rounded border border-line px-1 text-[10px] text-ink-3" title="计入 PR 预算">计入预算</span>}
+      </span>
       <span className="tabular hidden text-xs text-ink-2 md:block" title={pr?.mergeCommit}>
         {pr?.mergedAt ? dayOf(pr.mergedAt) : '—'}
       </span>

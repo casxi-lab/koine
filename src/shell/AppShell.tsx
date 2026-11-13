@@ -1,6 +1,11 @@
 // Application shell: desktop sidebar + top bar, phone top bar + bottom navigation with a "更多"
 // sheet, the data gate around the routed page, the command palette and keyboard shortcuts. While a
 // past day is selected, the as-of strip sits in the sticky top bar (inline, never over the page).
+//
+// The palette module is lazy (cmdk and MiniSearch stay out of the entry chunk) but warmed up: once
+// the atlas is ready, on idle, the shell loads the module and starts building the search index
+// (warmSearch), so the first ⌘K opens at once. Keys typed after ⌘K while the module still loads are
+// buffered and become its first query.
 
 import { Ellipsis, Search } from 'lucide-react';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
@@ -18,7 +23,15 @@ import { DataGate, PageSkeleton } from './DataGate';
 import { NAV, NAV_GROUP_LABEL, navItemFor, type NavItem } from './nav';
 import { ThemeCycleButton, ThemeSegmented } from './ThemeToggle';
 
-const CommandPalette = lazy(() => import('@/components/CommandPalette'));
+type PaletteModule = typeof import('@/components/CommandPalette');
+let paletteModule: PaletteModule | undefined;
+let palettePromise: Promise<PaletteModule> | undefined;
+/** Load the palette module once (lazy chunk); later renders use it without suspending. */
+function loadPalette(): Promise<PaletteModule> {
+  palettePromise ??= import('@/components/CommandPalette').then(m => (paletteModule = m));
+  return palettePromise;
+}
+const LazyPalette = lazy(loadPalette);
 
 /** Route handle: `{ layout: 'full' }` drops the page width limit (graphs, roadmap). */
 export interface RouteHandle {
@@ -343,18 +356,86 @@ function usePaletteShortcuts() {
   }, [setPaletteOpen]);
 }
 
-/** Loads the palette module on first open (cmdk + MiniSearch stay out of the entry chunk). */
+/** When the browser is idle (or after `timeout` ms where requestIdleCallback is missing). */
+function onIdle(fn: () => void, timeout = 2000): () => void {
+  const w = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    cancelIdleCallback?: (id: number) => void;
+  };
+  if (w.requestIdleCallback) {
+    const id = w.requestIdleCallback(fn, { timeout });
+    return () => w.cancelIdleCallback?.(id);
+  }
+  const id = window.setTimeout(fn, 200);
+  return () => window.clearTimeout(id);
+}
+
+/** A key that types a character into a text field (no modifier but Shift). */
+const typesText = (e: KeyboardEvent) => e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey;
+
+/**
+ * The palette: warmed up on idle once the atlas is ready (module and search index), mounted on
+ * first open. Keys typed between ⌘K and the palette's first render are kept as its first query.
+ */
 function PaletteHost() {
   const open = useUi(s => s.paletteOpen);
-  const ready = useAtlasState().status === 'ready';
+  const state = useAtlasState();
+  const ready = state.status === 'ready';
+  const atlas = state.value;
   const [mounted, setMounted] = useState(false);
+  const [buffer, setBuffer] = useState('');
+  const [loaded, setLoaded] = useState(() => !!paletteModule);
+
+  // Warm-up: load the chunk and start the index on idle after the first paint with data.
   useEffect(() => {
-    if (open) setMounted(true);
+    if (!ready || !atlas) return;
+    let live = true;
+    const cancel = onIdle(() => {
+      void loadPalette().then(m => {
+        if (!live) return;
+        setLoaded(true);
+        void m.warmSearch(atlas);
+      });
+    });
+    return () => {
+      live = false;
+      cancel();
+    };
+  }, [ready, atlas]);
+
+  useEffect(() => {
+    if (!open) return;
+    setMounted(true);
+    if (!paletteModule) void loadPalette().then(() => setLoaded(true));
   }, [open]);
+
+  // Until the palette has rendered, printable keys go to the buffer (they would be lost otherwise).
+  const capturing = open && !(mounted && loaded && ready);
+  useEffect(() => {
+    if (!capturing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.('[cmdk-root]')) return;
+      if (typesText(e)) {
+        e.preventDefault();
+        setBuffer(b => b + e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        setBuffer(b => b.slice(0, -1));
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [capturing]);
+  useEffect(() => {
+    if (!open) setBuffer('');
+  }, [open]);
+
   if (!mounted || !ready) return null;
+  const Palette = paletteModule?.default;
+  if (Palette) return <Palette initialQuery={buffer} />;
   return (
     <Suspense fallback={null}>
-      <CommandPalette />
+      <LazyPalette initialQuery={buffer} />
     </Suspense>
   );
 }

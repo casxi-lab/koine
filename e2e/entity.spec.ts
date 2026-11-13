@@ -61,6 +61,8 @@ const PAGES: PageCase[] = [
   { name: 'interface', id: pick('interface', ['IF-12']) },
   { name: 'scope', id: pick('scope-item', ['scope:krepi:线程、等待、上调与用户拷贝']) },
   { name: 'scope-inst', id: pick('scope-item', ['scope:kalyx:BC-TERMX']) },
+  { name: 'scope-relations', id: pick('scope-item', ['scope:kyto:HIL 的 CM5 板型']), sections: ['prereq', 'relations'] },
+  { name: 'finding-rejected', id: pick('finding', ['KD-61']), sections: ['owner'] },
   { name: 'sample', id: pick('sample', ['sample:kyto:1']) },
   { name: 'tag', id: pick('tag', ['tag:kalyx/v0.1.0']) },
   { name: 'commit', id: pick('commit', ['krepi@0f2fc85', 'casxi-build@0164816']) },
@@ -246,7 +248,10 @@ test('ADR page lists the owner decisions it concludes, from both sides', async (
   const list = page.getByTestId('adr-concluded-ods');
   await list.scrollIntoViewIfNeeded();
   for (const od of ['OD-K06', 'OD-K09', 'OD-K10']) await expect(list.locator(`[data-od="${od}"]`)).toBeVisible();
-  await expect(list.locator('[data-od="OD-K06"]')).toContainText('据待决登记');
+  // Marked 据待决登记 only when the ADR's own text does not conclude it (the join now reads both sides).
+  const concludes = (core().entities.find(e => e.id === 'ADR-0024') as { concludes?: string[] } | undefined)?.concludes ?? [];
+  if (concludes.includes('OD-K06')) await expect(list.locator('[data-od="OD-K06"]')).not.toContainText('据待决登记');
+  else await expect(list.locator('[data-od="OD-K06"]')).toContainText('据待决登记');
 });
 
 test('wide document tables can take the rail’s width (宽版)', async ({ page, isMobile }) => {
@@ -333,4 +338,46 @@ test('long documents stay responsive under 4× CPU throttling', async ({ page, c
     expect(longest, `${id}: longest task (ms)`).toBeLessThan(2000);
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+});
+
+test('finding page lists the tasks that rejected it as 已拒绝', async ({ page }) => {
+  // Finding.rejectedBy: KD-61's 建议归属 names six tasks only to say they did not take it.
+  const f = core().entities.find(e => e.id === 'KD-61') as { rejectedBy?: string[] } | undefined;
+  test.skip(!f?.rejectedBy?.length, 'no rejectedBy in the bundle');
+  await page.goto(entityPath('KD-61'));
+  await settle(page);
+  const rejected = page.getByTestId('finding-rejected');
+  await expect(rejected).toContainText('已拒绝');
+  for (const t of f!.rejectedBy!) await expect(rejected.locator(`a[href="${entityPath(t)}"]`).first()).toBeVisible();
+  // They are not owner tasks.
+  await expect(page.locator('#owner').getByText('已拒绝', { exact: true }).first()).toBeVisible();
+});
+
+test('a scope item lists what it waits for and what waits for it, with the clauses', async ({ page }) => {
+  // edges package / coverage-3: target-scope relations (Edge.targetScope) on the item's page.
+  const id = 'scope:kyto:HIL 的 CM5 板型';
+  test.skip(!core().entities.some(e => e.id === id), 'no such scope item');
+  const edges = core().edges.filter(e => !e.aggregate && (e.from === id || e.to === id));
+  await page.goto(entityPath(id));
+  await settle(page);
+  const rel = page.getByTestId('scope-relations');
+  await expect(rel).toBeVisible();
+  const waits = edges.filter(e => e.from === id && e.kind === 'version-prereq');
+  const waited = edges.filter(e => e.to === id && e.kind === 'version-prereq');
+  await expect(rel.locator('[data-group="waits"] li')).toHaveCount(waits.length);
+  await expect(rel.locator('[data-group="waited"] li')).toHaveCount(waited.length);
+  await expect(rel.locator('[data-group="waits"]')).toContainText('等待');
+  await expect(rel.locator('[data-group="waited"]')).toContainText('被等待');
+  // The 前提 clause 「HIL 首版」 points at its item.
+  await expect(page.locator('#prereq').getByTestId('prereq-targets').locator('[data-entity="scope:kyto:HIL 首版"]')).toBeVisible();
+  // The mentions note no longer claims no document names it.
+  await expect(page.locator('main')).not.toContainText('没有其他文档按名称链接这一条');
+});
+
+test('a decided owner decision says where its question was read', async ({ page }) => {
+  const od = core().entities.find(e => e.kind === 'owner-decision' && (e as { fromRow?: unknown }).fromRow && (e as { question?: string }).question);
+  test.skip(!od, 'no OwnerDecision.fromRow in the bundle');
+  await page.goto(entityPath(od!.id));
+  await settle(page);
+  await expect(page.getByTestId('od-from-row')).toContainText('最后一版');
 });

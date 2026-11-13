@@ -112,24 +112,24 @@ export interface FindingRow {
   project: string;
   open: number;
   awaiting: number;
-  /** Registered within the 7-day window. */
+  /** Registered within the period (default the last 7 days). */
   added: number;
 }
 
-export function findingRows(findings: Finding[], asOf: Day | undefined, weekFrom: Day): FindingRow[] {
+export function findingRows(findings: Finding[], asOf: Day | undefined, weekFrom: Day, weekTo?: Day): FindingRow[] {
   const m = new Map<string, FindingRow>();
   for (const f of findings) {
     const r = m.get(f.project) ?? { project: f.project, open: 0, awaiting: 0, added: 0 };
     const s = findingState(f, asOf);
     if (s === 'awaiting-owner') r.awaiting++;
     else r.open++;
-    if (f.day && f.day >= weekFrom) r.added++;
+    if (f.day && f.day >= weekFrom && (!weekTo || f.day <= weekTo)) r.added++;
     m.set(f.project, r);
   }
   return [...m.values()].sort((a, b) => projectOrder(a.project) - projectOrder(b.project));
 }
 
-export function FindingsPanel({ rows, className }: { rows: FindingRow[]; className?: string }) {
+export function FindingsPanel({ rows, className, periodShort = '7 天内' }: { rows: FindingRow[]; className?: string; periodShort?: string }) {
   const total = rows.reduce((n, r) => n + r.open + r.awaiting, 0);
   const max = Math.max(1, ...rows.map(r => r.open + r.awaiting));
   return (
@@ -154,7 +154,7 @@ export function FindingsPanel({ rows, className }: { rows: FindingRow[]; classNa
                       <span className="flex flex-col gap-0.5">
                         <span><span className="tabular font-semibold">{r.open}</span> 未处置</span>
                         <span><span className="tabular font-semibold">{r.awaiting}</span> 待负责人</span>
-                        <span><span className="tabular font-semibold">{r.added}</span> 7 天内登记</span>
+                        <span><span className="tabular font-semibold">{r.added}</span> {periodShort}登记</span>
                       </span>
                     }
                   >
@@ -165,7 +165,7 @@ export function FindingsPanel({ rows, className }: { rows: FindingRow[]; classNa
                   <span className="flex min-w-0 items-baseline gap-2 text-[12px]">
                     <CountUp value={n} className="font-semibold text-ink-1" />
                     {r.awaiting > 0 && <span className="text-[11px] text-ink-3">待负责人 {r.awaiting}</span>}
-                    {r.added > 0 && <span className="text-[11px] text-ink-3 max-sm:hidden">+{r.added} 本周</span>}
+                    {r.added > 0 && <span className="text-[11px] text-ink-3 max-sm:hidden" title={`${periodShort}登记`}>+{r.added}</span>}
                     <span className="sr-only">{PROJECT[r.project]?.label ?? r.project} 未处置 {r.open}，待负责人 {r.awaiting}</span>
                   </span>
                 </Link>

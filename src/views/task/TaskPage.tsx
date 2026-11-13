@@ -15,11 +15,11 @@ import { CriteriaSection } from './CriteriaSection';
 import { DepsSection } from './DepsSection';
 import { FindingsSection } from './FindingsSection';
 import {
-  adrRows, artifactRows, budgetUse, criterionRows, depGroups, findingRows, OPEN_FINDING, sortedBatches, timelineOf,
+  adrRows, artifactRows, BUDGET_SCOPE_LABEL, budgetUse, criterionRows, depGroups, findingRows, OPEN_FINDING, sortedBatches, timelineOf,
 } from './model';
 import { OutputsSection } from './OutputsSection';
 import { RelatedOdList } from './RelatedSections';
-import { taskOwnerDecisions } from '@/views/entity/related';
+import { splitArchived, taskOwnerDecisions } from '@/views/entity/related';
 import { SectionRail, SectionStrip, useInitialHashScroll, useJump, useScrollSpy, type NavSection } from './SectionNav';
 import { SourceSection } from './SourceSection';
 import { useTaskSources } from './sources';
@@ -50,9 +50,14 @@ export function TaskPage({ task }: { task: Task }) {
   const live = task.work === 'IN PROGRESS' || task.active === true;
   const unchecked = rows.filter(r => !r.checked).length;
   const batches = sortedBatches(task);
-  const depCount =
-    deps.upstream.length + deps.downstream.length + deps.handoffIn.length + deps.handoffOut.length + deps.prereqIn.length + deps.prereqOut.length
-    + deps.crossRefIn.length + deps.crossRefOut.length + deps.takesOverIn.length + deps.takesOverOut.length;
+  // Live relations only: those into archived work are collapsed under 归档 in the section.
+  const depCount = useMemo(() => {
+    const ids = [
+      ...deps.upstream, ...deps.downstream,
+      ...[...deps.handoffIn, ...deps.handoffOut, ...deps.prereqIn, ...deps.prereqOut, ...deps.crossRefIn, ...deps.crossRefOut, ...deps.takesOverIn, ...deps.takesOverOut].map(r => r.other),
+    ];
+    return splitArchived(atlas, ids, id => id, task.version).live.length;
+  }, [atlas, deps, task.version]);
   const outputs = task.prs.length + adrs.length + artifacts.length;
 
   const sections: NavSection[] = [
@@ -135,8 +140,8 @@ export function TaskPage({ task }: { task: Task }) {
                 <span>判据</span>
                 <Meter ratio={rows.length ? (rows.length - unchecked) / rows.length : 0} tone="good" width="w-14" label={`${rows.length - unchecked}/${rows.length}`} />
               </div>
-              <div className="flex items-center justify-between gap-2 text-ink-3">
-                <span>实现 PR</span>
+              <div className="flex items-center justify-between gap-2 text-ink-3" title={BUDGET_SCOPE_LABEL[budget.scope].long}>
+                <span>{BUDGET_SCOPE_LABEL[budget.scope].short}</span>
                 <span className="inline-flex items-center gap-1.5">
                   <PipMeter used={budget.used} cap={budget.cap} done={task.work === 'COMPLETE'} compact={(budget.cap ?? 0) > 5} />
                   <span className="tabular text-ink-2">

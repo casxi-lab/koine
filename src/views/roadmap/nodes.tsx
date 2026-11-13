@@ -3,19 +3,22 @@
 // changes.
 
 import { BaseEdge, EdgeLabelRenderer, Handle, Position, type Edge as FlowEdge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react';
+import { Check, Circle, CircleDashed, CircleDot, Snowflake, type LucideIcon } from 'lucide-react';
 import { memo } from 'react';
+import type { Checkpoint, Phase, StatusCounts } from '@shared/model';
 import { PHASE_FRAME } from '@/components/PhaseBadge';
 import { countsLabel } from '@/components/ProgressBar';
 import { StatusIcon } from '@/components/StatusBadge';
 import { cn } from '@/lib/cn';
 import { PHASE_LABEL } from '@/lib/labels';
 import { EdgeNumber } from './bits';
-import { cardAbsent, CardStripe, cardPhase, FrozenFace, MilestoneSegmentFace, RepoFace, SegmentFace, VersionFace } from './cards';
+import { checkpointPhase } from './asOf';
+import { cardAbsent, CardStripe, cardPhase, FrozenFace, MilestoneSegmentFace, milestoneUnitCounts, milestoneUnitPhase, RepoFace, SegmentFace, VersionFace } from './cards';
 import { changeWords } from './changeUi';
 import { hasChange } from './changes';
 import { arrowPath, edgeStroke, shortEdgeLabel, useRoadmap } from './context';
 import { G } from './geometry';
-import { cardName } from './model';
+import { cardName, milestoneKey, unitName, waitText, type RoadCard, type Unit } from './model';
 import { periodText } from '@/views/timeline/params';
 import { cardDimmed, edgeEmphasis, useFocusStore } from './state';
 
@@ -54,26 +57,43 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
     .filter(Boolean)
     .join('，');
   const segmented = box.segments.length > 1;
+  const frame = cn(
+    'rounded-xl border bg-surface transition-shadow duration-150',
+    PHASE_FRAME[phase],
+    phase === 'active' && 'border-good/60',
+    lit && !selected && 'shadow-pop',
+    selected && 'shadow-pop ring-2 ring-ink-1 ring-offset-2 ring-offset-plane',
+  );
+  const split = box.blocks.length > 1;
 
   return (
     <div
       className={cn(
-        'group/card relative h-full w-full rounded-xl border bg-surface transition-[opacity,box-shadow] duration-150',
-        PHASE_FRAME[phase],
-        phase === 'active' && 'border-good/60',
+        'group/card relative h-full w-full transition-opacity duration-150',
+        !split && frame,
         dim || quiet ? 'opacity-[0.28]' : absent ? 'opacity-60' : 'opacity-100',
-        lit && !selected && 'shadow-pop',
-        selected && 'shadow-pop ring-2 ring-ink-1 ring-offset-2 ring-offset-plane',
       )}
       data-card={id}
       data-rank={card.firstRank}
       data-dim={dim ? '1' : undefined}
       data-quiet={quiet ? '1' : undefined}
       data-changed={hasChange(change) ? '1' : undefined}
+      data-blocks={split ? box.blocks.length : undefined}
     >
       <Handle type="target" position={Position.Left} isConnectable={false} className={HIDDEN_HANDLE} />
       <Handle type="source" position={Position.Right} isConnectable={false} className={HIDDEN_HANDLE} />
-      <CardStripe project={card.project} />
+      {split ? (
+        // A card whose segments skip ranks: one framed block per run of segments, joined by a
+        // dashed spine that says what the next block waits on.
+        box.blocks.map((b, i) => (
+          <div key={i} aria-hidden className={cn('pointer-events-none absolute inset-x-0', frame)} style={{ top: b.top - box.y, height: b.bottom - b.top }} data-block={i}>
+            <CardStripe project={card.project} />
+          </div>
+        ))
+      ) : (
+        <CardStripe project={card.project} />
+      )}
+      {box.segments.map(s => (s.gap ? <GapSpine key={`gap:${s.unit}`} cardId={id} unit={s.unit} top={s.gap.top - box.y} height={s.gap.bottom - s.gap.top} /> : null))}
       <button
         type="button"
         aria-label={label}
@@ -91,33 +111,106 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
         data-testid="roadmap-card"
       />
       <div className="pointer-events-none relative h-full">
-        <div className={cn('px-3 pb-2 pl-3.5 pt-2.5', segmented && 'pb-0')}>
+        <div className={cn('rm-near px-3 pb-2 pl-3.5 pt-2.5', segmented && 'pb-0')}>
           {card.kind === 'version' && <VersionFace card={card} view={view} change={change} />}
           {card.kind === 'frozen' && <FrozenFace card={card} view={view} change={change} />}
           {card.kind === 'repo' && <RepoFace card={card} />}
         </div>
+        <FarHead card={card} phase={phase} counts={counts} absent={absent} height={segmented ? box.segments[0].top - box.y : box.h} />
         {segmented &&
           box.segments.map((s, i) => {
             const unit = model.units.get(s.unit)!;
             const cp = unit.checkpoint ? ctx.atlas.getAs(unit.checkpoint, 'checkpoint') : undefined;
             if (!cp && !unit.milestones) return null;
+            const blockStart = i > 0 && !!box.segments[i - 1].gap;
             return (
               <div
                 key={s.unit}
-                className="absolute inset-x-0 border-t border-line px-3 pl-3.5"
-                style={{ top: s.top - box.y, height: s.bottom - s.top, paddingTop: i === 0 ? 7 : G.ROW_GAP / 2 + 3 }}
+                className={cn('absolute inset-x-0 px-3 pl-3.5', !blockStart && 'border-t border-line')}
+                style={{ top: s.top - box.y, height: s.bottom - s.top, paddingTop: i === 0 ? 7 : blockStart ? 9 : G.ROW_GAP / 2 + 3 }}
                 data-unit={s.unit}
                 data-rank={unit.rank}
               >
-                {cp ? (
-                  <SegmentFace cp={cp} view={view} versionPhase={phase} gate={i === box.segments.length - 1} change={change} />
-                ) : (
-                  <MilestoneSegmentFace unit={unit} view={view} versionPhase={phase} change={change} />
-                )}
+                <div className="rm-near">
+                  {cp ? (
+                    <SegmentFace cp={cp} view={view} versionPhase={phase} gate={i === box.segments.length - 1} change={change} />
+                  ) : (
+                    <MilestoneSegmentFace unit={unit} view={view} versionPhase={phase} change={change} />
+                  )}
+                </div>
+                <FarSegment unit={unit} cp={cp} phase={phase} />
               </div>
             );
           })}
       </div>
+    </div>
+  );
+}
+
+/** Between two blocks of a card: a dashed spine and what the next block waits on. */
+function GapSpine({ cardId, unit, top, height }: { cardId: string; unit: string; top: number; height: number }) {
+  const { model, atlas } = useRoadmap();
+  const card = model.cardById.get(cardId)!;
+  const next = model.units.get(card.units[card.units.indexOf(unit) + 1]);
+  const held = (next?.heldBy ?? []).filter(e => e.cross);
+  const what = next?.milestones ? next.milestones.map(milestoneKey).join('、') : next ? unitName(model, next.id, atlas).split(' · ').pop() : '';
+  const text = held.length ? `${what} ${held.map(e => waitText(model, atlas, e)).join('；')}` : `${what} 排在之后（版本内的先后）`;
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 flex flex-col items-center" style={{ top, height }} data-testid="roadmap-gap" data-next={next?.id}>
+      <span className="w-0 flex-1 border-l-2 border-dashed border-line-strong" />
+      <span className="rm-near my-1 max-w-[200px] rounded-md border border-dashed border-line-strong bg-surface/95 px-2 py-1 text-center text-[10.5px] leading-snug text-ink-2 shadow-sm">
+        {text}
+      </span>
+      <span className="w-0 flex-1 border-l-2 border-dashed border-line-strong" />
+    </div>
+  );
+}
+
+/** Compact face for far zoom levels (semantic zoom, .rm-zfar): version and phase in large type. */
+function FarHead({ card, phase, counts, absent, height }: { card: RoadCard; phase: Phase; counts?: StatusCounts; absent: boolean; height: number }) {
+  const name = card.version ? card.version.version : cardName(card);
+  return (
+    <div className="rm-far absolute inset-x-0 top-0 hidden flex-col justify-center gap-1.5 px-3 pl-4" style={{ height }} aria-hidden>
+      <div className="flex min-w-0 items-center gap-2">
+        <FarIcon phase={card.kind === 'frozen' ? 'frozen' : phase} />
+        <span className="rm-far-title min-w-0 truncate font-semibold leading-none tracking-[-0.02em] text-ink-1">{name}</span>
+      </div>
+      {absent ? (
+        <span className="rm-far-sub text-ink-3">尚未立项</span>
+      ) : counts && card.kind === 'version' ? (
+        <span className="rm-far-sub tabular text-ink-2">
+          {counts.complete}/{counts.total}
+        </span>
+      ) : (
+        <span className="rm-far-sub text-ink-3">{PHASE_LABEL[phase]}</span>
+      )}
+    </div>
+  );
+}
+
+const FAR_ICON: Record<Phase, LucideIcon> = { done: Check, active: CircleDot, planned: Circle, future: CircleDashed, frozen: Snowflake };
+const FAR_COLOR: Record<Phase, string> = {
+  done: 'var(--st-good)', active: 'var(--st-good)', planned: 'var(--ink-3)', future: 'var(--ink-3)', frozen: 'var(--ink-3)',
+};
+
+/** Phase icon sized by CSS (it grows with the compact text). */
+function FarIcon({ phase }: { phase: Phase }) {
+  const Icon = FAR_ICON[phase];
+  return <Icon aria-hidden className="rm-far-icon shrink-0" style={{ color: FAR_COLOR[phase] }} strokeWidth={phase === 'done' ? 3 : 2.25} />;
+}
+
+function FarSegment({ unit, cp, phase }: { unit: Unit; cp?: Checkpoint; phase: Phase }) {
+  const { view, atlas } = useRoadmap();
+  // "dev.2" for a dev checkpoint, "0.1.0" for the release (the lane and the card say which version).
+  const name = cp ? cp.tag.replace(/^v\d+\.\d+\.\d+-/, '').replace(/^v/, '') : (unit.milestones ?? []).map(milestoneKey).join('、');
+  const counts = cp ? view.checkpointCounts(cp) : milestoneUnitCounts(atlas, view, unit);
+  const p = cp ? checkpointPhase(view, cp, phase) : milestoneUnitPhase(atlas, view, unit, phase);
+  return (
+    <div className="rm-far absolute inset-x-0 top-0 hidden items-center gap-2 px-3 pl-4" style={{ height: '100%' }} aria-hidden>
+      <FarIcon phase={p} />
+      <span className="rm-far-seg min-w-0 truncate font-mono font-semibold leading-none text-ink-1" title={counts ? `${counts.complete}/${counts.total}` : undefined}>
+        {name}
+      </span>
     </div>
   );
 }

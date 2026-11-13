@@ -45,6 +45,9 @@ export interface CriterionCell {
   done?: number;
   total?: number;
   text?: string;
+  /** The counter fits no figure of the denominator (Criterion.progress confidence 'low'), or the raw
+   *  batch text holds several counters none of which is tied to the criterion: show the text, no meter. */
+  textOnly?: boolean;
   /** The tick was read outside a batch criteria line. */
   via?: TickVia;
 }
@@ -54,8 +57,11 @@ export interface CriterionRow {
   checked: boolean;
   /** Latest counter progress (by batch order). */
   latest?: Criterion['progress'][number];
-  /** Ratio 0..1 for the meter: 1 when checked, else the latest counter, else 0. */
+  /** Ratio 0..1 for the meter: 1 when checked, else the latest counter, else 0 (also 0 when the
+   *  latest counter fits no figure of the denominator, see `textOnly`). */
   ratio: number;
+  /** The latest counter is low confidence: show its text without a meter. */
+  textOnly: boolean;
   cells: CriterionCell[];
 }
 
@@ -67,18 +73,33 @@ export function sortedBatches(task: Task): Batch[] {
   return [...task.batches].sort((a, b) => a.n - b.n);
 }
 
-/** "8/16" → [8, 16]; "7/28、1/4" → sums [8, 32]. */
-export function parseFraction(s: string | undefined): { done: number; total: number } | undefined {
+/**
+ * The counter of a raw progress text: "8/16" → 8 of 16. Several counters ("7/28、1/4") are never
+ * summed: the first is returned with `several` set, and callers that cannot tell which one is the
+ * criterion's (no Criterion.progress entry) show the text without a meter.
+ */
+export function parseFraction(s: string | undefined): { done: number; total: number; several?: true } | undefined {
   if (!s) return undefined;
-  let done = 0;
-  let total = 0;
-  let any = false;
-  for (const m of s.matchAll(/(\d+)\s*\/\s*(\d+)/g)) {
-    done += Number(m[1]);
-    total += Number(m[2]);
-    any = true;
+  const all = [...s.matchAll(/(\d+)\s*\/\s*(\d+)/g)].filter(m => Number(m[2]) > 0);
+  if (all.length === 0) return undefined;
+  const f = { done: Number(all[0][1]), total: Number(all[0][2]) };
+  return all.length > 1 ? { ...f, several: true } : f;
+}
+
+/** Counter progress of one criterion in one batch or record: the joined Criterion.progress entry
+ *  when there is one (its value is the counter whose total is the denominator's), else the raw text. */
+export function counterOf(
+  c: Pick<Criterion, 'progress'> | undefined, record: EntityId | undefined, batch: number | undefined, raw: string | undefined,
+): { done?: number; total?: number; text?: string; textOnly: boolean } | undefined {
+  const p = c?.progress.find(x => x.record === record) ?? (batch !== undefined ? c?.progress.find(x => x.batch === batch) : undefined);
+  if (p) {
+    if (p.confidence === 'low') return { text: p.text ?? raw ?? `${p.done}/${p.total}`, textOnly: true };
+    return { done: p.done, total: p.total, text: p.text ?? raw, textOnly: false };
   }
-  return any && total > 0 ? { done, total } : undefined;
+  if (!raw) return undefined;
+  const f = parseFraction(raw);
+  if (!f || f.several) return { text: raw, textOnly: true };
+  return { done: f.done, total: f.total, text: raw, textOnly: false };
 }
 
 const colRank = (kind: string | undefined) => (kind === 'start' ? 0 : kind === 'close' ? 2 : 1);
@@ -143,16 +164,13 @@ export function criterionRows(atlas: Atlas, task: Task, columns?: MatrixColumn[]
       if (i === tickedAt) return { col, state: 'checked', via: col.stated[c.key] };
       if (checked && tickedAt >= 0 && i > tickedAt) return { col, state: 'done' };
       const b = col.batch;
-      const p = progress.find(x => x.record === col.record) ?? (b ? progress.find(x => x.batch === b.n) : undefined);
-      const raw = b?.progress[c.key];
-      if (p || raw) {
-        const f = p ? { done: p.done, total: p.total } : parseFraction(raw);
-        return { col, state: 'progress', done: f?.done, total: f?.total, text: p?.text ?? raw };
-      }
+      const k = counterOf(c, col.record, b?.n, b?.progress[c.key]);
+      if (k) return { col, state: 'progress', done: k.done, total: k.total, text: k.text, textOnly: k.textOnly || undefined };
       return { col, state: 'none' };
     });
-    const ratio = checked ? 1 : latest && latest.total > 0 ? Math.min(1, latest.done / latest.total) : 0;
-    return { c, checked, latest, ratio, cells };
+    const textOnly = !checked && latest?.confidence === 'low';
+    const ratio = checked ? 1 : latest && !textOnly && latest.total > 0 ? Math.min(1, latest.done / latest.total) : 0;
+    return { c, checked, latest, ratio, textOnly, cells };
   });
 }
 
@@ -183,7 +201,7 @@ export function criteriaSummary(rows: CriterionRow[]): CriteriaSummary {
   return {
     total: rows.length,
     checked: rows.filter(r => r.checked).length,
-    inProgress: rows.filter(r => !r.checked && r.ratio > 0).length,
+    inProgress: rows.filter(r => !r.checked && (r.ratio > 0 || r.textOnly)).length,
   };
 }
 
@@ -275,25 +293,53 @@ export function prRows(atlas: Atlas, task: Task): PrRow[] {
   });
 }
 
-/** PRs that the task's records name but the task's own PR list does not (other tasks, citations). */
+/**
+ * PRs that the task's records name but the task's own PR list does not: each record's own PRs of
+ * other tasks, and the PRs it names only in passing (HistoryRecord.mentionedPrs: baselines, rebases,
+ * citations, other batches' PRs).
+ */
 export function mentionedPrs(atlas: Atlas, task: Task): EntityId[] {
   const own = new Set(task.prs);
   const out = new Set<EntityId>();
   for (const r of task.records) {
     const rec = atlas.getAs(r, 'record');
-    for (const p of rec?.prs ?? []) if (!own.has(p) && atlas.get(p)) out.add(p);
+    for (const p of [...(rec?.prs ?? []), ...(rec?.mentionedPrs ?? [])]) if (!own.has(p) && atlas.get(p)) out.add(p);
   }
   for (const b of task.batches) for (const p of b.prs) if (!own.has(p) && atlas.get(p)) out.add(p);
   return [...out];
 }
 
+/** The PRs a timeline node lists: its own (the batch's, or the record's own PRs) and the ones the
+ *  record names only in passing, shown apart under 提及. */
+export function nodePrs(rec: Pick<HistoryRecord, 'prs' | 'mentionedPrs'> | undefined, batch: Pick<Batch, 'prs'> | undefined): { own: EntityId[]; mentioned: EntityId[] } {
+  const own = [...new Set(batch?.prs ?? rec?.prs ?? [])];
+  const mine = new Set(own);
+  const mentioned = [...new Set(rec?.mentionedPrs ?? [])].filter(p => !mine.has(p));
+  return { own, mentioned };
+}
+
+export type BudgetScope = NonNullable<Task['budgetUse']>['scope'];
+
+/** Which PRs a budget counts (Task.budgetUse.scope, read from the budget cell). */
+export const BUDGET_SCOPE_LABEL: Record<BudgetScope, { short: string; long: string }> = {
+  components: { short: '实现 PR', long: '只计实现仓库的 PR（casxi-build 记录 PR 不计）' },
+  'with-build': { short: 'PR 预算', long: '实现仓库与 casxi-build 的 PR 都计' },
+  build: { short: 'casxi-build PR', long: '只改 casxi-build，计 casxi-build 的 PR' },
+};
+
 export interface BudgetUse {
   size?: string;
   cap?: number;
   capText?: string;
-  /** Distinct merged implementation PRs (component repositories) in the task's PR list. */
+  scope: BudgetScope;
+  /** The figure shown: the record's own statement of use when it writes one, else `counted`. */
   used: number;
-  /** Implementation PRs the records name that are not merged PRs in the bundle (probes, closed). */
+  /** Merged batch PRs in the budget's scope (Task.budgetUse.prs; component PRs without it). */
+  counted: number;
+  prs: EntityId[];
+  /** The latest figure a record of the task writes ("用 2 个"), which wins where present. */
+  stated?: { used: number; limit?: number; text: string; record: EntityId };
+  /** PRs in the scope that the records name but that are not merged PRs in the bundle (probes, closed). */
   unmerged: number;
   /** "用 n 个" as the 下一步 item writes it, when it says so. */
   usedAsWritten?: number;
@@ -301,16 +347,34 @@ export interface BudgetUse {
   full: boolean;
 }
 
+const inScope = (scope: BudgetScope, id: EntityId) =>
+  scope === 'build' ? id.startsWith(`${BUILD_REPO}#`) : scope === 'components' ? !id.startsWith(`${BUILD_REPO}#`) : true;
+
+/**
+ * PR budget use. Reads Task.budgetUse (scope from the budget cell; the merged batch PRs in that
+ * scope; the record's own statement, which wins). Under as-of only the PRs and records of that day
+ * count. Without budgetUse (older bundles): merged implementation PRs.
+ */
 export function budgetUse(atlas: Atlas, task: Task): BudgetUse {
-  const impl = [...new Set(task.prs.filter(p => !p.startsWith(`${BUILD_REPO}#`)))];
-  const used = impl.filter(p => !!atlas.getAs(p, 'pr')?.mergedAt).length;
-  const cap = task.budget.prLimit;
+  const bu = task.budgetUse;
+  const scope: BudgetScope = bu?.scope ?? 'components';
+  const have = new Set(task.prs);
+  const merged = (p: EntityId) => !!atlas.getAs(p, 'pr')?.mergedAt;
+  const scoped = [...new Set(task.prs.filter(p => inScope(scope, p)))];
+  const prs = bu ? bu.prs.filter(p => have.has(p)) : scoped.filter(merged);
+  const stated = bu?.stated && task.records.includes(bu.stated.record) ? bu.stated : undefined;
+  const used = stated?.used ?? prs.length;
+  const cap = stated?.limit ?? task.budget.prLimit;
   return {
     size: task.budget.size,
     cap,
     capText: task.budget.prLimitText,
+    scope,
     used,
-    unmerged: impl.length - used,
+    counted: prs.length,
+    prs,
+    stated,
+    unmerged: scoped.filter(p => !merged(p)).length,
     usedAsWritten: task.next?.used,
     over: cap !== undefined && used > cap,
     full: cap !== undefined && used === cap,
@@ -320,36 +384,81 @@ export function budgetUse(atlas: Atlas, task: Task): BudgetUse {
 // ------------------------------------------------------------------------------------------------
 // ADRs, artifacts, proposals
 
+export type AdrVia = 'record' | 'delivers' | 'same-pr';
+
+/** How an ADR is the task's (Task.adrLinks[].via, plus 交付 naming the task's criteria). */
+export const ADR_VIA_LABEL: Record<AdrVia, string> = {
+  record: '由本任务的记录引入',
+  delivers: '交付判据',
+  'same-pr': '与本任务的记录同一 PR 加入',
+};
+
 export interface AdrRow {
   adr: Adr;
   /** Criteria keys of this task the ADR delivers. */
   delivers: string[];
+  /** How it is the task's, in ADR_VIA_LABEL order. */
+  via: AdrVia[];
+  /** The record that introduces it (Task.adrLinks[].record). */
+  record?: EntityId;
   /** The task's records introduce or decide it. */
   fromRecords: boolean;
 }
 
+/** ADR existed at the atlas's as-of day (always true for the latest atlas). */
+function adrExisted(atlas: Atlas, adr: Adr): boolean {
+  const day = (atlas as { asOf?: Day }).asOf;
+  if (!day) return true;
+  return adr.created?.t ? dayOf(adr.created.t) <= day : !adr.day || adr.day <= day;
+}
+
+/**
+ * The task's ADRs: Task.adrs (introduced or decided by the task's own records, or added in the same
+ * casxi-build PR as one of them and naming the task; Task.adrLinks says which) and the ADRs whose
+ * 交付 names the task's criteria. Other ADRs its records name are not credited (a record about
+ * several tasks, a planning record, a citation): see recordAdrMentions.
+ */
 export function adrRows(atlas: Atlas, task: Task): AdrRow[] {
   const ids = new Set<EntityId>(task.adrs);
   const crit = new Set(task.criteria);
-  const delivers = new Map<EntityId, string[]>();
-  for (const cid of task.criteria) {
-    for (const e of atlas.edgesTo.get(cid) ?? []) {
-      if (e.kind !== 'delivers') continue;
-      ids.add(e.from);
-      const key = cid.split('#').pop() ?? cid;
-      delivers.set(e.from, [...(delivers.get(e.from) ?? []), key]);
-    }
-  }
-  for (const r of task.records) for (const a of atlas.getAs(r, 'record')?.adrs ?? []) ids.add(a);
+  const delivers = new Map<EntityId, Set<string>>();
+  const key = (cid: EntityId) => cid.split('#').pop() ?? cid;
+  const deliver = (adr: EntityId, cid: EntityId) => {
+    ids.add(adr);
+    let k = delivers.get(adr);
+    if (!k) delivers.set(adr, (k = new Set()));
+    k.add(key(cid));
+  };
+  for (const cid of task.criteria) for (const e of atlas.edgesTo.get(cid) ?? []) if (e.kind === 'delivers') deliver(e.from, cid);
+  for (const a of atlas.ofKind('adr')) for (const d of a.delivers ?? []) if (crit.has(d)) deliver(a.id, d);
+  const links = new Map((task.adrLinks ?? []).map(l => [l.adr, l]));
   const out: AdrRow[] = [];
   for (const id of ids) {
     const adr = atlas.getAs(id, 'adr');
-    if (!adr) continue;
-    const keys = new Set(delivers.get(id) ?? []);
-    for (const d of adr.delivers ?? []) if (crit.has(d)) keys.add(d.split('#').pop() ?? d);
-    out.push({ adr, delivers: [...keys].sort(byCriterionKey), fromRecords: task.adrs.includes(id) });
+    if (!adr || !adrExisted(atlas, adr)) continue;
+    const keys = [...(delivers.get(id) ?? [])].sort(byCriterionKey);
+    const link = links.get(id);
+    const via = new Set<AdrVia>(link?.via ?? (task.adrs.includes(id) ? ['record'] : []));
+    if (keys.length) via.add('delivers');
+    const ordered = (['record', 'same-pr', 'delivers'] as AdrVia[]).filter(v => via.has(v));
+    out.push({ adr, delivers: keys, via: ordered, record: link?.record, fromRecords: via.has('record') || via.has('same-pr') });
   }
   return out.sort((a, b) => a.adr.number - b.adr.number);
+}
+
+/** ADRs the task's records name that the task is not credited with (other tasks' decisions in a
+ *  shared record, planning records, citations): listed apart, muted, like 另提及 PRs. */
+export function recordAdrMentions(atlas: Atlas, task: Task, credited: AdrRow[]): EntityId[] {
+  const have = new Set(credited.map(r => r.adr.id));
+  const out = new Set<EntityId>();
+  for (const r of task.records) {
+    const rec = atlas.getAs(r, 'record');
+    for (const a of [...(rec?.adrs ?? []), ...(rec?.citedAdrs ?? [])]) {
+      const adr = atlas.getAs(a, 'adr');
+      if (adr && !have.has(a) && adrExisted(atlas, adr)) out.add(a);
+    }
+  }
+  return [...out].sort((a, b) => (atlas.getAs(a, 'adr')?.number ?? 0) - (atlas.getAs(b, 'adr')?.number ?? 0));
 }
 
 export const byCriterionKey = (a: string, b: string) => {
@@ -429,7 +538,7 @@ export function proposalsOf(atlas: Atlas, task: Task): Doc[] {
 // ------------------------------------------------------------------------------------------------
 // Findings
 
-export type FindingRelation = 'registered' | 'owned' | 'rewritten' | 'deleted' | 'suggested' | 'resolved';
+export type FindingRelation = 'registered' | 'owned' | 'rejected' | 'rewritten' | 'deleted' | 'suggested' | 'resolved';
 
 export interface FindingRow {
   f: Finding;
@@ -470,6 +579,8 @@ export function findingRows(atlas: Atlas, task: Task): FindingRow[] {
   }
   for (const f of atlas.ofKind('finding')) {
     if (f.ownerTasks.includes(task.id)) rel(get(f.id), 'owned');
+    // 建议归属 names the task only to say it did not take the finding (开工时拒绝, 不纳入, 不承接).
+    if (f.rejectedBy?.includes(task.id)) rel(get(f.id), 'rejected');
   }
   for (const [id, where] of regBatch) {
     const r = rows.get(id);
@@ -491,8 +602,11 @@ export const OPEN_FINDING = new Set<Finding['state']>(['open', 'awaiting-owner',
 export interface EdgeRow {
   other: EntityId;
   edge: Edge;
-  /** The criterion of this task the edge starts at (criterion-prereq). */
+  /** Outgoing rows: the criterion of this task the edge starts at. Incoming rows: the criterion of
+   *  the other task it starts at. */
   via?: string;
+  /** Incoming rows that end at one of this task's criteria: that criterion's key. */
+  localKey?: string;
 }
 
 export interface DepGroups {
@@ -515,12 +629,25 @@ export function depGroups(atlas: Atlas, task: Task): DepGroups {
   const of = (es: Edge[], kind: EdgeKind, dir: 'out' | 'in'): EdgeRow[] =>
     es.filter(e => e.kind === kind).map(e => ({ other: dir === 'out' ? e.to : e.from, edge: e }));
   const prereqOut: EdgeRow[] = of(out, 'criterion-prereq', 'out');
+  const crossRefOut: EdgeRow[] = of(out, 'cross-ref', 'out');
+  const inRow = (e: Edge, localKey?: string): EdgeRow => ({
+    other: e.from.split('#')[0], edge: e, via: e.from.includes('#') ? e.from.split('#').pop() : undefined, localKey,
+  });
+  const prereqIn: EdgeRow[] = of(inn, 'criterion-prereq', 'in').map(r => inRow(r.edge));
+  const crossRefIn: EdgeRow[] = of(inn, 'cross-ref', 'in').map(r => inRow(r.edge));
+  // Edges at the task's criteria: their prerequisites and supplies (消费方 tables start at a
+  // criterion), and other tasks' criteria waiting on one of them.
   for (const cid of task.criteria) {
+    const key = cid.split('#').pop();
     for (const e of atlas.edgesFrom.get(cid) ?? []) {
-      if (e.kind === 'criterion-prereq') prereqOut.push({ other: e.to, edge: e, via: cid.split('#').pop() });
+      if (e.kind === 'criterion-prereq') prereqOut.push({ other: e.to, edge: e, via: key });
+      else if (e.kind === 'cross-ref') crossRefOut.push({ other: e.to, edge: e, via: key });
+    }
+    for (const e of atlas.edgesTo.get(cid) ?? []) {
+      if (e.kind === 'criterion-prereq') prereqIn.push(inRow(e, key));
+      else if (e.kind === 'cross-ref') crossRefIn.push(inRow(e, key));
     }
   }
-  const prereqIn = of(inn, 'criterion-prereq', 'in').map(r => ({ ...r, via: r.other.includes('#') ? r.other.split('#').pop() : undefined, other: r.other.split('#')[0] }));
   const downstream = uniq(inn.filter(e => e.kind === 'depends').map(e => e.from));
   return {
     upstream: task.deps,
@@ -529,8 +656,8 @@ export function depGroups(atlas: Atlas, task: Task): DepGroups {
     handoffIn: of(inn, 'handoff', 'in'),
     takesOverOut: of(out, 'takes-over', 'out'),
     takesOverIn: of(inn, 'takes-over', 'in'),
-    crossRefOut: of(out, 'cross-ref', 'out'),
-    crossRefIn: of(inn, 'cross-ref', 'in'),
+    crossRefOut,
+    crossRefIn,
     prereqOut,
     prereqIn,
   };
@@ -544,7 +671,7 @@ export function uniq<T>(xs: T[]): T[] {
 export function groupByLabel(rows: EdgeRow[]): { label?: string; structured: boolean; rows: EdgeRow[] }[] {
   const m = new Map<string, { label?: string; structured: boolean; rows: EdgeRow[] }>();
   for (const r of rows) {
-    const k = `${r.edge.label ?? ''}\u0000${r.via ?? ''}`;
+    const k = `${r.edge.label ?? ''}\u0000${r.via ?? ''}\u0000${r.localKey ?? ''}`;
     const g = m.get(k);
     if (g) g.rows.push(r);
     else m.set(k, { label: r.edge.label, structured: r.edge.structured, rows: [r] });

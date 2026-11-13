@@ -10,11 +10,12 @@ import type {
   PullRequest, Stage, StatusCounts, Task, Timeline, Version, Work,
 } from '@shared/model';
 import type { Atlas } from '@/data';
-import { countsAt, countsOfTasksAt, dayOfTime, phaseAt, stateAt, statusAt } from '@/data/asof';
+import { countsAt, countsOfTasksAt, dayOfTime, historyPhaseAt, phaseAt, stateAt, statusAt } from '@/data/asof';
 import { versionFromTasks } from './versionAt';
+import { projectFirstDay } from '@/views/roadmap/stateView';
 import { dayOf, relativeAt } from '@/lib/format';
 import {
-  buildFeed, GROUP_COLOR, GROUP_LABEL, METRICS, STACK, type FeedEvent, type MetricKey, type ProjectGroup,
+  buildFeed, GROUP_COLOR, GROUP_LABEL, isTaskClose, isTaskStart, METRICS, STACK, type FeedEvent, type MetricKey, type ProjectGroup,
 } from '@/views/timeline/events';
 
 // ------------------------------------------------------------------------------------------------
@@ -136,20 +137,22 @@ export interface VersionState {
 }
 
 /**
- * Counts and phase of a version at the point. Instantiated live versions read the burn-up series;
- * versions without one (the frozen cas 0.5 and kyma 0.1) count their tasks' status histories, and
- * a frozen version shows the phase it had before its project's freeze day (versionAt.ts).
+ * Counts and phase of a version at the point. Counts come from the burn-up series, or, for versions
+ * without one, from their tasks' status histories (versionAt.ts). The phase of a frozen or archived
+ * version comes from Version.phaseHistory (cas 0.5 on 2026-11-04: 进行中, 81/94; kyma 0.1 before
+ * 2026-11-08: future, it had no rows yet); without a history, from its project's freeze day and its
+ * tasks. Live versions take the phase of their counts.
  */
 export function versionState(v: Version, asOf: Day | undefined, burnup: Timeline['burnup'] | undefined, atlas?: Atlas): VersionState {
   const tasks = atlas ? (indexes(atlas).tasksByVersion.get(v.id) ?? []) : [];
   const project = atlas?.getAs(v.project, 'project');
   const fromTasks = versionFromTasks(v, project, tasks, asOf);
   const series = !!burnup?.[v.id]?.length;
-  if (!asOf) return { version: v, counts: v.counts, phase: v.phase, cancelled: fromTasks.cancelled };
-  if (atlas && tasks.length && (v.phase === 'frozen' || !series)) {
-    return { version: v, counts: fromTasks.counts, phase: fromTasks.phase, cancelled: fromTasks.cancelled };
-  }
-  return { version: v, counts: countsAt(v, asOf, burnup), phase: phaseAt(v, asOf, burnup), cancelled: fromTasks.cancelled };
+  if (!asOf) return { version: v, counts: v.counts, phase: v.phase, cancelled: v.cancelled ?? fromTasks.cancelled };
+  const hist = historyPhaseAt(v, asOf);
+  const counts = series ? countsAt(v, asOf, burnup) : atlas && tasks.length ? fromTasks.counts : countsAt(v, asOf, burnup);
+  const phase = hist ?? (v.phase === 'frozen' || (!series && atlas && tasks.length) ? fromTasks.phase : phaseAt(v, asOf, burnup));
+  return { version: v, counts: phase === 'future' ? undefined : counts, phase, cancelled: fromTasks.cancelled };
 }
 
 /** Work state of a task at the point; undefined when the row did not exist then. */
@@ -228,7 +231,7 @@ export interface ProjectSummary {
 }
 
 export function projectSummary(
-  atlas: Atlas, p: Project, asOf: Day | undefined, timeline: Timeline, window: { from: Day; to: Day },
+  atlas: Atlas, p: Project, asOf: Day | undefined, timeline: Timeline, window: { from: Day; to: Day; test?: (e: FeedEvent) => boolean },
 ): ProjectSummary {
   const v = atlas.getAs(p.currentVersion, 'version');
   const checkpoints = checkpointStates(atlas, v, asOf);
@@ -241,7 +244,7 @@ export function projectSummary(
     if (e.day > window.to) continue;
     if (!lastEvent) lastEvent = e;
     if (e.day < window.from) break;
-    recent++;
+    if (!window.test || window.test(e)) recent++;
   }
   return {
     project: p,
@@ -288,6 +291,11 @@ export function predecessorAt(atlas: Atlas, p: Project, asOf: Day | undefined, b
     .map(v => versionState(v, asOf, burnup, atlas));
   const live = states.find(s => s.phase !== 'future');
   if (states.length && !live) return { exists: false, frozen: false };
+  // A predecessor without versions (casxi-system) exists from the first day any source names it.
+  if (!states.length) {
+    const first = projectFirstDay(atlas, p.id);
+    if (first && asOf < first) return { exists: false, frozen: false };
+  }
   return { exists: true, frozen: false, phase: live?.phase };
 }
 
@@ -347,10 +355,13 @@ export function eventWeight(e: FeedEvent): number {
     case 'version-instantiated': return 9;
     case 'tag': return 8;
     case 'milestone-status': return e.toWork === 'COMPLETE' ? 8 : e.toWork === 'BLOCKED' ? 5 : 0;
-    case 'task-status': {
-      if (e.toWork === 'COMPLETE' && e.fromWork !== 'COMPLETE') return 7;
-      if (e.toWork === 'BLOCKED') return 5;
-      if (e.toWork === 'IN PROGRESS' && e.fromWork === 'PLANNED') return 4;
+    // Starts and closes as the timeline counts them (ChangeEvent.marks), rows listed already
+    // started or closed together with a record of the task included.
+    case 'task-status':
+    case 'task-added': {
+      if (isTaskClose(e)) return 7;
+      if (e.kind === 'task-status' && e.toWork === 'BLOCKED') return 5;
+      if (isTaskStart(e)) return 4;
       return 0;
     }
     case 'adr-added': return 6;
@@ -373,14 +384,21 @@ const WINDOW_METRICS: { key: MetricKey; label: string }[] = [
 ];
 
 export function recentWindow(atlas: Atlas, timeline: Timeline, to: Day, days = 7): RecentWindow {
-  const from = addDays(to, -(days - 1));
+  return periodWindow(atlas, timeline, addDays(to, -(days - 1)), to);
+}
+
+/**
+ * The window of a period (the 变化 sections' period, src/views/overview/period.ts): the days from
+ * `from` to `to`, and the feed events in it (`test` narrows a casxi-build PR range to its merge times).
+ */
+export function periodWindow(atlas: Atlas, timeline: Timeline, from: Day, to: Day, test?: (e: FeedEvent) => boolean): RecentWindow {
   const feed = feedOf(timeline, atlas);
   const events: FeedEvent[] = [];
   for (let i = feed.length - 1; i >= 0; i--) {
     const e = feed[i];
     if (e.day > to) continue;
     if (e.day < from) break;
-    events.push(e);
+    if (!test || test(e)) events.push(e);
   }
   const zero = (): Record<Group, number> => ({ other: 0, krepi: 0, kosmo: 0, kalyx: 0, kyto: 0 });
   const byDay = new Map<Day, DayActivity>(dayRange(from, to).map(d => [d, { day: d, counts: zero(), total: 0 }]));

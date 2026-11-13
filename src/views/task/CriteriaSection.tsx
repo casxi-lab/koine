@@ -139,7 +139,7 @@ function cellTip(key: string, cell: CriterionCell): string {
     case 'done':
       return `${head}：此前已勾选`;
     case 'progress':
-      return `${head}：计数进度 ${cell.text ?? (cell.total ? `${cell.done}/${cell.total}` : '')}`;
+      return `${head}：计数进度 ${cell.text ?? (cell.total ? `${cell.done}/${cell.total}` : '')}${cell.textOnly ? '（与分母对不上，只列原文）' : ''}`;
     default:
       return `${head}：${col.batch ? '本批' : '这份记录'}无记录`;
   }
@@ -178,7 +178,12 @@ function Cell({ keyName, cell, selected, onSelect }: { keyName: string; cell: Cr
       >
         {cell.state === 'checked' && <Check aria-hidden className="size-4 text-white" strokeWidth={3} />}
         {cell.state === 'done' && <Check aria-hidden className="size-3 text-ink-3" strokeWidth={2.5} />}
-        {cell.state === 'progress' && (
+        {cell.state === 'progress' && cell.textOnly && (
+          <span className="tabular w-full truncate px-1 text-center text-[10px] leading-none text-ink-2" data-text-only="true">
+            {cell.text ?? '…'}
+          </span>
+        )}
+        {cell.state === 'progress' && !cell.textOnly && (
           <span className="flex w-full flex-col items-center gap-0.5 px-1.5">
             <span className="tabular text-[10px] leading-none text-ink-1">{cell.total ? `${cell.done}/${cell.total}` : (cell.text ?? '…')}</span>
             <span className="relative h-1 w-full overflow-hidden rounded-full bg-track" aria-hidden>
@@ -382,12 +387,12 @@ function CriterionItem({ row: r, emphasise }: { row: CriterionRow; emphasise: bo
         <EntityLink id={c.id} className="font-mono text-[13px] font-semibold no-underline hover:underline">
           {c.key}
         </EntityLink>
-        <StateIcon checked={!!checked} partial={r.ratio > 0} />
+        <StateIcon checked={!!checked} partial={r.ratio > 0 || r.textOnly} />
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
           <span className="inline-flex items-center gap-1.5 md:hidden">
-            <StateIcon checked={!!checked} partial={r.ratio > 0} />
+            <StateIcon checked={!!checked} partial={r.ratio > 0 || r.textOnly} />
             <EntityLink id={c.id} className="font-mono text-[13px] font-semibold no-underline">
               {c.key}
             </EntityLink>
@@ -405,13 +410,19 @@ function CriterionItem({ row: r, emphasise }: { row: CriterionRow; emphasise: bo
             <EntityChip key={p} id={p} size="sm" showTitle={false} />
           ))}
           <span className="ml-auto">
-            <Meter
-              ratio={r.ratio}
-              tone={checked ? 'good' : 'active'}
-              width="w-16 md:w-24"
-              label={checked ? '完成' : r.latest ? (r.latest.text ?? `${r.latest.done}/${r.latest.total}`) : '—'}
-              title={r.latest ? `最近计数：${r.latest.text ?? `${r.latest.done}/${r.latest.total}`}（批 ${r.latest.batch ?? '?'}）` : undefined}
-            />
+            {r.textOnly && r.latest ? (
+              <span className="tabular text-xs text-ink-2" title="这一计数与分母清单的总数对不上，只列原文" data-text-only="true">
+                计数 {r.latest.text ?? `${r.latest.done}/${r.latest.total}`}
+              </span>
+            ) : (
+              <Meter
+                ratio={r.ratio}
+                tone={checked ? 'good' : 'active'}
+                width="w-16 md:w-24"
+                label={checked ? '完成' : r.latest ? (r.latest.text ?? `${r.latest.done}/${r.latest.total}`) : '—'}
+                title={r.latest ? `最近计数：${r.latest.text ?? `${r.latest.done}/${r.latest.total}`}（批 ${r.latest.batch ?? '?'}）` : undefined}
+              />
+            )}
           </span>
         </div>
         <Clamp lines={3} contentClassName="text-[13px] leading-relaxed text-ink-1">
@@ -449,10 +460,13 @@ function CriterionItem({ row: r, emphasise }: { row: CriterionRow; emphasise: bo
                 {history.map((p, i) => (
                   <span key={`${p.record}-${i}`} className="inline-flex items-center gap-1">
                     {i > 0 && <span className="text-ink-3">→</span>}
-                    <span className="tabular rounded border border-line bg-surface px-1.5 py-px text-ink-1" title={p.text}>
+                    <span
+                      className={cn('tabular rounded border bg-surface px-1.5 py-px text-ink-1', p.confidence === 'low' ? 'border-dashed border-line-strong' : 'border-line')}
+                      title={p.confidence === 'low' ? `${p.text ?? ''}（与分母对不上，只列原文）` : p.text}
+                    >
                       {p.batch !== undefined ? `批 ${p.batch} ` : ''}
-                      <span className="font-semibold">
-                        {p.done}/{p.total}
+                      <span className={cn(p.confidence !== 'low' && 'font-semibold')}>
+                        {p.confidence === 'low' ? (p.text ?? `${p.done}/${p.total}`) : `${p.done}/${p.total}`}
                       </span>
                     </span>
                   </span>

@@ -38,10 +38,12 @@ import { instantiationAnchor, timelineHref } from '@/views/timeline/params';
 import { NeighborhoodEmbed } from '@/views/graph/NeighborhoodEmbed';
 import { BurnupSpark, BurnupTable } from './BurnupSpark';
 import { ViewToggle, type ChartView } from './chart';
-import { EventLine, TimelineLink } from './events';
+import { TimelineLink } from './events';
 import { KpiRow, type Kpi } from './Kpis';
 import { MilestoneGrid, useMilestoneStates } from './MilestoneCard';
-import { checkpointStates, feedOf, indexes, openFindings, referenceDay, versionState, versionTasks, addDays, type CheckpointState } from './model';
+import { checkpointStates, feedOf, indexes, openFindings, referenceDay, versionState, versionTasks, type CheckpointState } from './model';
+import { usePagePeriod } from './period';
+import { PeriodEvents } from './PeriodEvents';
 import { RailLayout } from './RailLayout';
 import { RelationList, versionRelations } from './Relations';
 import { ScopeItems } from './ScopeItems';
@@ -83,7 +85,7 @@ export function VersionPage({ version: v }: { version: Version }) {
     const cpSet = new Set(v.checkpoints);
     const feed = feedOf(timeline, atlas);
     const out = [];
-    for (let i = feed.length - 1; i >= 0 && out.length < 400; i--) {
+    for (let i = feed.length - 1; i >= 0; i--) {
       const e = feed[i];
       if (e.day > ref) continue;
       const pr = e.kind === 'build-pr' && e.pr ? atlas.getAs(e.pr, 'pr') : undefined;
@@ -91,7 +93,10 @@ export function VersionPage({ version: v }: { version: Version }) {
     }
     return out;
   }, [timeline, atlas, v, ref]);
-  const week = events.filter(e => e.day >= addDays(ref, -6)).length;
+  // The 变化 period (default 最近 7 天; the timeline's controls and URL parameters).
+  const period = usePagePeriod(tl.status === 'ready' ? timeline : undefined);
+  const inPeriodEvents = useMemo(() => events.filter(period.test), [events, period.test]);
+  const week = inPeriodEvents.length;
 
   const plan = v.plan ? atlas.docs.get(v.plan) : undefined;
   const status = v.statusPage ? atlas.docs.get(v.statusPage) : undefined;
@@ -152,7 +157,7 @@ export function VersionPage({ version: v }: { version: Version }) {
       { key: 'slots', label: asOf ? '当日进行中' : '活动位', icon: Workflow, value: tasks.slots.length, to: `/tasks?v=${encodeURIComponent(v.id)}&active=1`, note: tasks.blocked.length ? `另有阻塞 ${tasks.blocked.length}` : '没有阻塞' },
       v.scopeItems.length
         ? { key: 'scope', label: '目标全集条目', icon: Target, value: v.scopeItems.length, note: '分到本版的' }
-        : { key: 'week', label: '7 天内变化', icon: CalendarClock, value: week, to: timelineHref({ preset: '7d', projects: [v.project] }), note: `共 ${events.length} 项` },
+        : { key: 'week', label: `${period.short}变化`, icon: CalendarClock, value: week, to: period.href({ projects: [v.project] }), note: `共 ${events.length} 项` },
       { key: 'findings', label: '未处置的发现', icon: Lightbulb, value: open.length, to: `/findings?p=${v.project}&s=open,awaiting-owner`, note: `本版登记 ${findings.length}` },
     ]
     : [
@@ -180,7 +185,7 @@ export function VersionPage({ version: v }: { version: Version }) {
     ...(adrRows.length ? [{ id: 'adrs', label: 'ADR', count: adrRows.length }] : []),
     ...(odRows.length ? [{ id: 'decisions', label: '待决', count: openOds }] : []),
     ...(findings.length ? [{ id: 'findings', label: '发现', count: open.length }] : []),
-    { id: 'events', label: '变化', count: events.length },
+    { id: 'events', label: '变化', count: week },
     ...(v.src?.line ? [{ id: 'source', label: '原文' }] : []),
   ];
 
@@ -391,20 +396,14 @@ export function VersionPage({ version: v }: { version: Version }) {
         </PageSection>
       )}
 
-      <PageSection id="events" title="最近变化" count={events.length} description={`版本、它的里程碑、任务与检查点的变化，以及关联的 casxi-build PR；7 天内 ${week} 项`} actions={<TimelineLink to={timelineHref({ since: v.instantiated ? instantiationAnchor(v.id) : undefined, preset: 'all', projects: [v.project] })}>时间线</TimelineLink>}>
-        {tl.status === 'loading' ? (
-          <Skeleton className="h-40 rounded-xl" />
-        ) : events.length === 0 ? (
-          <Muted>没有记录到这个版本的变化。</Muted>
-        ) : (
-          <ul className="overflow-hidden rounded-xl border border-line bg-surface">
-            {events.slice(0, 14).map(e => (
-              <li key={e.id} className="border-b border-line px-3.5 py-2 last:border-b-0 max-md:py-2.5 md:px-4">
-                <EventLine event={e} />
-              </li>
-            ))}
-          </ul>
-        )}
+      <PageSection
+        id="events"
+        title="变化"
+        count={week}
+        description={`版本、它的里程碑、任务与检查点的变化，以及关联的 casxi-build PR；${period.label} ${week} 项，共 ${events.length} 项`}
+        actions={<TimelineLink to={period.href({ projects: [v.project] })}>在时间线中查看</TimelineLink>}
+      >
+        <PeriodEvents period={period} events={inPeriodEvents} loading={tl.status === 'loading'} empty={events.length === 0 ? '没有记录到这个版本的变化。' : `${period.label}没有这个版本的变化。`} more={period.href({ projects: [v.project] })} />
       </PageSection>
 
       {v.src?.line && (

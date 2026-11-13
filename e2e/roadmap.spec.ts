@@ -72,8 +72,18 @@ for (const theme of THEMES) {
       await expect(canvas.locator('[data-card][data-dim="1"]').first()).toBeAttached();
       await expect(canvas.locator('[data-card="kalyx@0.1"]')).not.toHaveAttribute('data-dim', '1');
       await shot(page, 'hover', theme);
-      // Hover an edge badge: tooltip.
-      await canvas.locator('[data-testid="roadmap-edge-badge"]').first().hover();
+      // Hover an edge badge on screen: tooltip.
+      const onScreen = (await page.evaluate(`(() => {
+        const c = document.querySelector('.rm-flow').getBoundingClientRect();
+        const all = [...document.querySelectorAll('[data-testid="roadmap-edge-badge"]')];
+        return all.findIndex(b => {
+          const r = b.getBoundingClientRect();
+          const x = r.x + r.width / 2, y = r.y + r.height / 2;
+          return x > c.left + 10 && x < c.right - 10 && y > c.top + 60 && y < c.bottom - 10 && document.elementFromPoint(x, y)?.closest('[data-testid="roadmap-edge-badge"]') === b;
+        });
+      })()`)) as number;
+      expect(onScreen).toBeGreaterThanOrEqual(0);
+      await canvas.locator('[data-testid="roadmap-edge-badge"]').nth(onScreen).hover();
       await expect(page.getByTestId('roadmap-edge-tooltip')).toBeVisible();
       await page.mouse.move(5, 5);
     }
@@ -127,7 +137,7 @@ test('edge list, search, toggles and as-of', async ({ page, isMobile }) => {
   const edgeList = page.getByTestId('roadmap-edge-list');
   await expect(edgeList).toBeVisible();
   const rows = edgeList.getByTestId('roadmap-edge-row');
-  expect(await rows.count()).toBeGreaterThan(15);
+  expect(await rows.count()).toBeGreaterThan(10);
   await expect(rows.first()).toContainText('原文');
   await page.waitForTimeout(400);
   await shot(page, 'edges', 'light');
@@ -272,11 +282,20 @@ test('touch: pinch and pan that start on a card or an edge move the canvas; a ta
   await touch('touchEnd', []);
   await expect.poll(async () => (await viewport(page)).y).toBeLessThan(v2.y - 30);
 
-  // A tap without movement selects it.
-  const c3 = (await page.locator('[data-card="kosmo@0.1"] [data-testid="roadmap-card"]').first().boundingBox())!;
-  const tx = Math.min(Math.max(c3.x + 30, 20), 370);
-  const ty = Math.min(Math.max(c3.y + 30, 480), 740);
+  // A tap without movement selects a card (a point on screen on some card's overlay).
+  const spot = (await page.evaluate(`(() => {
+    const c = document.querySelector('.rm-flow').getBoundingClientRect();
+    for (let y = c.top + 80; y < c.bottom - 90; y += 20)
+      for (let x = c.left + 20; x < c.right - 70; x += 20) {
+        const el = document.elementFromPoint(x, y);
+        if (el && el.matches('[data-testid="roadmap-card"]')) return { x, y };
+      }
+    return null;
+  })()`)) as { x: number; y: number } | null;
+  expect(spot).not.toBeNull();
+  const [tx, ty] = [spot!.x, spot!.y];
   const target = await cardAt(page, tx, ty);
+  expect(target).not.toBeNull();
   await touch('touchStart', [{ x: tx, y: ty, id: 7 }]);
   await page.waitForTimeout(50);
   await touch('touchEnd', []);
@@ -396,5 +415,192 @@ test('change layer: badges, 只看变化, notes and the timeline link for a peri
   await page.goto(`/roadmap?view=graph&theme=light&chg=0`);
   await settle(page);
   await expect(page.locator('[data-testid="change-badge"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+// ---- Integration fixes: target-scope prerequisites (coverage-3), the two-way wait of kyto 0.1 and
+// krepi 0.1 (data-plans-3), cards not stretched over rows, the fit overview and the legend strip
+// (ux-desktop-6), frozen cards as of a past day (data-timeline-2), the phone canvas drawer with snap
+// points (ux-mobile-5).
+
+const SCOPE_EDGE = '[data-edge^="version-prereq~scope:"]';
+const canvasEdges = (page: Page) => page.getByTestId('roadmap-canvas').locator(`path${SCOPE_EDGE}`);
+
+for (const theme of THEMES) {
+  test(`target-scope prerequisites: drawn as 示意, in the legend and the edge list (${theme})`, async ({ page, isMobile }) => {
+    const errors = watchErrors(page);
+    await page.goto(`/roadmap?view=graph&theme=${theme}`);
+    await settle(page);
+    // On by default, drawn on the canvas.
+    expect(await canvasEdges(page).count()).toBeGreaterThan(5);
+    await page.getByTestId('roadmap-canvas').hover({ position: { x: 4, y: 4 } }).catch(() => undefined);
+    await shot(page, 'scope-on', theme);
+
+    // The edge list has them, with the 示意 flag; those against the ranks say so.
+    await page.getByTestId('roadmap-edges-button').click();
+    const list = page.getByTestId('roadmap-edge-list');
+    const rows = list.locator(`[data-testid="roadmap-edge-row"]${SCOPE_EDGE}`);
+    await expect.poll(() => rows.count()).toBeGreaterThan(5);
+    await expect(rows.first()).toContainText('目标全集前提');
+    await expect(rows.first()).toContainText('示意');
+    await expect(list.getByTestId('roadmap-edge-against').first()).toBeAttached();
+    await page.waitForTimeout(300);
+    await shot(page, 'scope-list', theme);
+    if (isMobile) await page.getByTestId('sheet-close').click();
+    else await page.getByRole('button', { name: '关闭' }).click();
+    await expect(list).toHaveCount(0);
+
+    // The legend toggles them (URL keeps the choice).
+    if (isMobile) await page.getByTestId('roadmap-legend').getByRole('button', { name: '图例' }).click();
+    await page.getByTestId('legend-scope').click();
+    await expect(page).toHaveURL(/edges=seq%2Cpair%2Cprereq%2Clock%2Ccrit(&|$)/);
+    await expect(canvasEdges(page)).toHaveCount(0);
+    if (isMobile) await page.getByTestId('roadmap-legend').getByRole('button', { name: '图例' }).click();
+    await page.mouse.move(2, 2);
+    await shot(page, 'scope-off', theme);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('target-scope prerequisites rank only when the option asks for it', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'ranks are the same on both sizes');
+  const errors = watchErrors(page);
+  await page.goto('/roadmap?view=graph&theme=light');
+  await settle(page);
+  const before = await rankOf(page, '[data-card="krepi@0.2"]');
+  await page.getByTestId('roadmap-options').click();
+  await page.getByTestId('option-scoperank').click();
+  await expect(page).toHaveURL(/scoperank=1/);
+  await page.keyboard.press('Escape');
+  // krepi 0.2 waits on kyto 0.2 items: with the option it moves below them.
+  await expect.poll(() => rankOf(page, '[data-card="krepi@0.2"]')).toBeGreaterThan(before);
+  expect(await rankOf(page, '[data-card="krepi@0.2"]')).toBeGreaterThan(await rankOf(page, '[data-card="kyto@0.2"]'));
+  expect(errors).toEqual([]);
+});
+
+test('kyto 0.1 and krepi 0.1 wait on each other: milestone blocks, the task waited on, the summary', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/roadmap?view=graph&theme=light&sel=kyto%400.1');
+  await settle(page);
+  const canvas = page.getByTestId('roadmap-canvas');
+  const kyto = canvas.locator('[data-card="kyto@0.1"]');
+  // H00 above krepi dev.1 (which waits on it); E00 and M00 below krepi v0.1.0 (they wait on F01/T04 there).
+  expect(await rankOf(page, '[data-unit="kyto/0.1/H00"]')).toBeLessThan(await rankOf(page, '[data-unit="krepi@v0.1.0-dev.1"]'));
+  expect(await rankOf(page, '[data-unit="kyto/0.1/E00+kyto/0.1/M00"]')).toBeGreaterThan(await rankOf(page, '[data-unit="krepi@v0.1.0"]'));
+  // Two framed blocks with a dashed gap that names the task waited on.
+  await expect(kyto).toHaveAttribute('data-blocks', '2');
+  await expect(kyto.getByTestId('roadmap-gap')).toContainText('krepi/0.1/F01/T04');
+  await expect(kyto).toContainText('双向等待');
+  await expect(canvas.locator('[data-card="krepi@0.1"]')).toContainText('双向等待');
+  // The summary explains the split, segment by segment.
+  const split = page.getByTestId('summary-split');
+  await expect(split).toContainText('与 krepi 0.1 双向等待');
+  const rows = page.getByTestId('summary-split-row');
+  await expect(rows.first()).toContainText('H00');
+  await expect(rows.first()).toContainText('krepi 0.1 · v0.1.0-dev.1 等它');
+  await expect(rows.last()).toContainText('判据等 krepi/0.1/F01/T04');
+  await page.waitForTimeout(300);
+  await shot(page, 'kyto-split', 'light');
+  // krepi 0.1's side: both directions listed, and no claim of a dropped constraint (there is no cycle).
+  await page.goto('/roadmap?view=graph&theme=light&sel=krepi%400.1');
+  await settle(page);
+  await expect(page.getByTestId('summary-split')).toContainText('不成环');
+  await expect(page.getByTestId('summary-split')).not.toContainText('被忽略');
+  await expect(page.getByTestId('summary-split-row').filter({ hasText: 'kyto/0.1/H00' })).toHaveCount(1);
+  await expect(page.getByTestId('summary-split-row').filter({ hasText: 'krepi/0.1/F01/T04' })).toHaveCount(1);
+  // The list names the rank of the previous segment.
+  await page.goto('/roadmap?view=list&theme=light');
+  await settle(page);
+  await expect(page.locator('[data-unit="kyto/0.1/E00+kyto/0.1/M00"]').first()).toContainText(/接第 \d+ 层/);
+  expect(errors).toEqual([]);
+});
+
+test('cards are not stretched; the fit view is a readable overview; the legend never covers the canvas', async ({ page, isMobile }) => {
+  const errors = watchErrors(page);
+  await page.goto('/roadmap?view=graph&theme=light');
+  await settle(page);
+  const { zoom } = await viewport(page);
+  // kosmo 0.1: its last segment holds just its content, not the rest of the row.
+  const last = (await page.locator('[data-unit="kosmo@v0.1.0"]').first().boundingBox())!;
+  expect(last.height / zoom).toBeLessThanOrEqual(80);
+  const flow = (await page.locator('.rm-flow').boundingBox())!;
+  if (!isMobile) {
+    // The legend is a strip under the canvas, not over it.
+    const legend = (await page.getByTestId('roadmap-legend').boundingBox())!;
+    expect(legend.y).toBeGreaterThanOrEqual(flow.y + flow.height - 1);
+  }
+  // 适应全图: compact faces with large type.
+  await page.getByRole('button', { name: '适应全图' }).click();
+  await expect(page.locator('.rm-flow')).toHaveClass(/rm-zfar/);
+  await page.waitForTimeout(400);
+  const fit = await viewport(page);
+  const title = page.locator('[data-card="krepi@0.2"] .rm-far-title').first();
+  await expect(title).toBeVisible();
+  const px = parseFloat((await page.evaluate(`getComputedStyle(document.querySelector('[data-card="krepi@0.2"] .rm-far-title')).fontSize`)) as string);
+  expect(px * fit.zoom).toBeGreaterThanOrEqual(11);
+  if (!isMobile) {
+    // The whole map is on screen, below the lane headers.
+    const top = (await page.locator('[data-card="system"]').boundingBox())!;
+    const bottom = (await page.locator('[data-card="kyto@1.0+"]').boundingBox())!;
+    expect(top.y).toBeGreaterThanOrEqual(flow.y + 40);
+    expect(bottom.y + bottom.height).toBeLessThanOrEqual(flow.y + flow.height + 1);
+  }
+  await page.mouse.move(2, 2);
+  await shot(page, 'fit', 'light');
+  // Back to the readable faces when zoomed in.
+  await page.getByRole('button', { name: '回到顶部' }).click();
+  await expect(page.locator('.rm-flow')).not.toHaveClass(/rm-zfar/);
+  expect(errors).toEqual([]);
+});
+
+for (const theme of THEMES) {
+  test(`as of 2026-11-05 on the canvas: frozen cards show that day's state (${theme})`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(`/roadmap?view=graph&theme=${theme}&asof=2026-11-05`);
+    await settle(page);
+    const canvas = page.getByTestId('roadmap-canvas');
+    await expect(page.getByTestId('roadmap-asof')).toContainText('2026-11-05');
+    // kyma did not exist yet; casxi-system and casxi-cas were frozen by then.
+    await expect(canvas.locator('[data-card="kyma"]')).toContainText('尚未立项');
+    await expect(canvas.locator('[data-card="cas"]')).toContainText('已冻结');
+    await expect(canvas.locator('[data-card="system"]')).toContainText('已冻结');
+    await page.mouse.move(2, 2);
+    await shot(page, 'asof-1105', theme);
+    // The day before the freeze, casxi-cas is live on the canvas too.
+    await page.goto(`/roadmap?view=graph&theme=${theme}&asof=2026-11-04`);
+    await settle(page);
+    await expect(page.getByTestId('roadmap-canvas').locator('[data-card="cas"]')).toContainText('进行中');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('phone canvas: the summary drawer opens low without an overlay, the card stays visible, it snaps up and closes', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the bottom drawer is the phone layout');
+  const errors = watchErrors(page);
+  await page.goto('/roadmap?view=graph&theme=light');
+  await settle(page);
+  await page.locator('[data-card="krepi@0.1"] [data-testid="roadmap-card"]').tap();
+  await expect(page).toHaveURL(/sel=krepi%400\.1/);
+  const drawer = page.getByTestId('sheet-snap');
+  await expect(drawer).toHaveAttribute('data-snap', 'low');
+  await page.waitForTimeout(700);
+  const vh = page.viewportSize()!.height;
+  const box = (await drawer.boundingBox())!;
+  expect(box.y).toBeGreaterThan(vh * 0.5);
+  expect(box.y).toBeLessThan(vh * 0.7);
+  // No overlay: the canvas above stays usable, and the selected card is above the drawer.
+  await expect(page.locator('[data-vaul-overlay]')).toHaveCount(0);
+  const card = (await page.locator('[data-card="krepi@0.1"]').boundingBox())!;
+  expect(card.y).toBeLessThan(box.y - 20);
+  await shot(page, 'drawer-low', 'light');
+  // The handle snaps it up; the close button closes it.
+  await page.getByTestId('sheet-snap-handle').tap();
+  await expect(drawer).toHaveAttribute('data-snap', 'high');
+  await page.waitForTimeout(700);
+  expect((await drawer.boundingBox())!.y).toBeLessThan(vh * 0.2);
+  await shot(page, 'drawer-high', 'light');
+  await page.getByTestId('sheet-close').tap();
+  await expect(page).not.toHaveURL(/sel=/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

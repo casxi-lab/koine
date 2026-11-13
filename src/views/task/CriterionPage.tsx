@@ -98,19 +98,23 @@ export function CriterionPage({ criterion: c }: { criterion: Criterion }) {
             </span>
           ) : (
             <span className={cn('inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-xs font-medium', live ? 'border-good/35 bg-active/14 text-ink-1' : 'border-line text-ink-2')}>
-              {row && row.ratio > 0 ? <CircleDot className="size-3.5" style={{ color: 'var(--st-good)' }} aria-hidden /> : <Circle className="size-3.5 text-ink-3" aria-hidden />}
+              {row && (row.ratio > 0 || row.textOnly) ? <CircleDot className="size-3.5" style={{ color: 'var(--st-good)' }} aria-hidden /> : <Circle className="size-3.5 text-ink-3" aria-hidden />}
               {live ? '待勾选' : '未勾选'}
             </span>
           )}
           {task && <StatusBadge work={task.work} result={task.result} size="sm" showResult />}
-          {row && (
+          {row && row.textOnly && row.latest ? (
+            <span className="tabular text-xs text-ink-2" title="这一计数与分母清单的总数对不上，只列原文" data-text-only="true">
+              计数 {row.latest.text ?? `${row.latest.done}/${row.latest.total}`}
+            </span>
+          ) : row ? (
             <Meter
               ratio={row.ratio}
               tone={row.checked ? 'good' : 'active'}
               width="w-24"
               label={row.checked ? '完成' : row.latest ? (row.latest.text ?? `${row.latest.done}/${row.latest.total}`) : '无计数'}
             />
-          )}
+          ) : null}
         </div>
         {rows.length > 1 && (
           <nav aria-label="同一任务的判据" className="flex flex-wrap gap-1.5">
@@ -176,7 +180,12 @@ export function CriterionPage({ criterion: c }: { criterion: Criterion }) {
                           </span>
                         )}
                         {cell.state === 'done' && <span className="text-ink-3">此前已勾选</span>}
-                        {cell.state === 'progress' && (
+                        {cell.state === 'progress' && cell.textOnly && (
+                          <span className="tabular text-ink-2" title="这一计数与分母清单的总数对不上，只列原文" data-text-only="true">
+                            计数 {cell.text}
+                          </span>
+                        )}
+                        {cell.state === 'progress' && !cell.textOnly && (
                           <Meter ratio={cell.total ? (cell.done ?? 0) / cell.total : 0} width="w-28" label={p?.text ?? (cell.total ? `${cell.done}/${cell.total}` : cell.text)} />
                         )}
                         {cell.state === 'none' && <span className="text-ink-3">{b ? '本批无记录' : '这份记录无记录'}</span>}

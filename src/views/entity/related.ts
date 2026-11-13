@@ -7,7 +7,7 @@
 //
 // No runtime path-alias imports: tests/site loads this module directly.
 
-import type { Adr, Day, EntityId, OwnerDecision, Task } from '@shared/model';
+import type { Adr, Day, Edge, EntityId, OwnerDecision, Task } from '@shared/model';
 import type { Atlas } from '@/data';
 
 /** How an owner decision is tied to an ADR it was concluded by. */
@@ -159,4 +159,89 @@ export function relatedOwnerDecisions(atlas: Atlas, taskIds: EntityId[], o: Rela
 /** Owner decisions concerning one task (named in 涉及, decided by its records or its ADRs). */
 export function taskOwnerDecisions(atlas: Atlas, task: Task): RelatedOd[] {
   return relatedOwnerDecisions(atlas, [task.id], { adrs: task.adrs });
+}
+
+// ------------------------------------------------------------------------------------------------
+// Relations into archived work (data-plans-6)
+
+/**
+ * The frozen version of the other end of a relation, when that end is a task, milestone or
+ * criterion of a frozen version, or of a frozen or archived project, other than `ownVersion` (the
+ * page's own version: a frozen page keeps its own relations). Those ids are void (the kyma 0.1 task
+ * ids were renumbered into kyto 0.1), so pages list such relations apart, collapsed under 归档. The
+ * same rule as the dependency graph's archivedEnd (src/views/graph/model.ts).
+ */
+export function archivedVersionOf(atlas: Pick<Atlas, 'get' | 'getAs'>, id: EntityId, ownVersion?: EntityId): EntityId | undefined {
+  let e = atlas.get(id.split('#')[0]);
+  if (e?.kind === 'criterion') e = atlas.get(e.task);
+  if (!e || (e.kind !== 'task' && e.kind !== 'milestone')) return undefined;
+  if (e.version === ownVersion) return undefined;
+  const v = atlas.getAs(e.version, 'version');
+  const p = atlas.getAs(e.project, 'project');
+  return v?.phase === 'frozen' || p?.state === 'frozen' || p?.state === 'archived' ? e.version : undefined;
+}
+
+/** Rows split into live relations and relations into archived work (with the archived versions). */
+export function splitArchived<T>(
+  atlas: Pick<Atlas, 'get' | 'getAs'>, rows: T[], otherOf: (r: T) => EntityId, ownVersion?: EntityId,
+): { live: T[]; archived: T[]; versions: EntityId[] } {
+  const live: T[] = [];
+  const archived: T[] = [];
+  const versions = new Set<EntityId>();
+  for (const r of rows) {
+    const v = archivedVersionOf(atlas, otherOf(r), ownVersion);
+    if (v) {
+      archived.push(r);
+      versions.add(v);
+    } else live.push(r);
+  }
+  return { live, archived, versions: [...versions] };
+}
+
+// ------------------------------------------------------------------------------------------------
+// Target-scope relations of a scope item
+
+export type ScopeRelationGroup = 'waits' | 'waited' | 'refs' | 'referenced';
+
+/** Group titles (the scope item's side). */
+export const SCOPE_RELATION_LABEL: Record<ScopeRelationGroup, { title: string; hint: string }> = {
+  waits: { title: '等待', hint: '这一条的前提：它等这些条目、任务或里程碑' },
+  waited: { title: '被等待', hint: '以这一条为前提的条目' },
+  refs: { title: '引用', hint: '这一条的说明提到的条目（不是前提）' },
+  referenced: { title: '被引用', hint: '说明中提到这一条的条目（不是前提）' },
+};
+
+export interface ScopeRelation {
+  edge: Edge;
+  other: EntityId;
+  /** The 前提 clause as written (Edge.label). */
+  clause?: string;
+}
+
+/**
+ * Relations of a target-scope item (plans/<p>-target-scope.md 前提 cells and the krepi 跨项目条目
+ * table, Edge.targetScope): what it waits for, what waits for it, and plain references both ways.
+ * Rows are in the order written; each keeps its clause.
+ */
+export function scopeItemRelations(
+  atlas: Pick<Atlas, 'edgesFrom' | 'edgesTo'>, id: EntityId,
+): { group: ScopeRelationGroup; rows: ScopeRelation[] }[] {
+  const out = (atlas.edgesFrom.get(id) ?? []).filter(e => !e.aggregate);
+  const inn = (atlas.edgesTo.get(id) ?? []).filter(e => !e.aggregate);
+  const isPrereq = (e: Edge) => e.kind === 'version-prereq' || e.kind === 'criterion-prereq' || e.kind === 'depends';
+  const row = (e: Edge, other: EntityId): ScopeRelation => ({ edge: e, other, clause: e.label });
+  const groups: { group: ScopeRelationGroup; rows: ScopeRelation[] }[] = [
+    { group: 'waits', rows: out.filter(isPrereq).map(e => row(e, e.to)) },
+    { group: 'waited', rows: inn.filter(isPrereq).map(e => row(e, e.from)) },
+    { group: 'refs', rows: out.filter(e => e.kind === 'cross-ref').map(e => row(e, e.to)) },
+    { group: 'referenced', rows: inn.filter(e => e.kind === 'cross-ref').map(e => row(e, e.from)) },
+  ];
+  return groups.filter(g => g.rows.length > 0);
+}
+
+/** The relations a 前提 clause states (edges from the item whose clause is that text). */
+export function prerequisiteTargets(rows: ScopeRelation[], clause: string): EntityId[] {
+  const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
+  const c = norm(clause);
+  return [...new Set(rows.filter(r => r.clause && norm(r.clause) === c).map(r => r.other))];
 }

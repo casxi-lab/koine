@@ -11,6 +11,7 @@ import { PhaseBadge } from '@/components/PhaseBadge';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { entityHref, useAtlas, useTimeline } from '@/data';
 import { predecessorAt } from './model';
+import { projectFirstDay } from '@/views/roadmap/stateView';
 import { cn } from '@/lib/cn';
 import { commitUrl } from '@/lib/github';
 
@@ -77,19 +78,30 @@ export function Predecessors({ frozen, repoOnly, asOf }: { frozen: Project[]; re
   const tl = useTimeline();
   const burnup = tl.value.burnup;
   const shown = useMemo(
-    () => frozen.map(p => ({ p, at: predecessorAt(atlas, p, asOf, burnup) })).filter(x => x.at.exists),
+    () => frozen.map(p => ({ p, at: predecessorAt(atlas, p, asOf, burnup), first: projectFirstDay(atlas, p.id) })),
     [atlas, frozen, asOf, burnup],
   );
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map(({ p, at }) => (
-          <div key={p.id} className={cn('relative flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-3.5', at.frozen && 'hatch')} data-frozen={p.id} data-frozen-at={at.frozen ? 'yes' : 'not-yet'}>
+        {shown.map(({ p, at, first }) => (
+          <div
+            key={p.id}
+            className={cn(
+              'relative flex min-w-0 flex-col gap-2 rounded-xl border bg-surface p-3.5',
+              at.frozen && 'hatch border-line',
+              !at.exists ? 'border-dashed border-line-strong bg-transparent' : 'border-line',
+            )}
+            data-frozen={p.id}
+            data-frozen-at={!at.exists ? 'absent' : at.frozen ? 'yes' : 'not-yet'}
+          >
             <div className="flex min-w-0 items-center justify-between gap-2">
-              <Link to={entityHref(p.id)} className="min-w-0 truncate text-[14px] font-semibold text-ink-1 no-underline hover:underline">
+              <Link to={entityHref(p.id)} className={cn('min-w-0 truncate text-[14px] font-semibold no-underline hover:underline', at.exists ? 'text-ink-1' : 'text-ink-2')}>
                 {PROJECT[p.id]?.label ?? p.title}
               </Link>
-              {at.frozen ? (
+              {!at.exists ? (
+                <span className="inline-flex h-5 items-center rounded-md border border-dashed border-line-strong px-1.5 text-[11px] text-ink-2">尚未立项</span>
+              ) : at.frozen ? (
                 <ProjectStateBadge state={p.state} />
               ) : at.phase ? (
                 <PhaseBadge phase={at.phase} size="sm" />
@@ -98,7 +110,9 @@ export function Predecessors({ frozen, repoOnly, asOf }: { frozen: Project[]; re
               )}
             </div>
             <div className="text-[12px] leading-snug text-ink-2">{p.role}</div>
-            {at.frozen ? (
+            {!at.exists ? (
+              <div className="text-[12px] text-ink-3">当日还没有任何来源提到它{first ? `；首见于 ${first}` : ''}</div>
+            ) : at.frozen ? (
               <FrozenAt project={p} />
             ) : (
               <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-ink-3">

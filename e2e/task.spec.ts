@@ -116,9 +116,10 @@ test('view state lives in the URL', async ({ page }) => {
   await page.goto(`${entityPath('krepi/0.1/F04/T08')}?theme=light`);
   await settle(page);
   const main = page.locator('main');
-  await main.locator('#criteria').getByRole('radio', { name: /未勾选/ }).click();
-  await expect(page).toHaveURL(/crit=open/);
-  await expect(main.locator('#criteria ol[data-list="criteria"] > li')).toHaveCount(3);
+  // F04/T08 closed on 11-12 with all six criteria ticked.
+  await main.locator('#criteria').getByRole('radio', { name: /已勾选/ }).click();
+  await expect(page).toHaveURL(/crit=checked/);
+  await expect(main.locator('#criteria ol[data-list="criteria"] > li')).toHaveCount(6);
   // Selecting a batch in the matrix marks it in the timeline and the URL.
   await main.getByRole('button', { name: /D5 · 批 2/ }).click();
   await expect(page).toHaveURL(/batch=2/);
@@ -126,7 +127,7 @@ test('view state lives in the URL', async ({ page }) => {
   // Reload keeps the state.
   await page.reload();
   await settle(page);
-  await expect(main.locator('#criteria ol[data-list="criteria"] > li')).toHaveCount(3);
+  await expect(main.locator('#criteria ol[data-list="criteria"] > li')).toHaveCount(6);
   await expect(main.locator('#batch-2 article')).toHaveClass(/border-ink-1/);
   // Findings filter.
   await main.locator('#findings').getByRole('radio', { name: /归属/ }).click();
@@ -137,7 +138,8 @@ test('view state lives in the URL', async ({ page }) => {
 
 test('active, blocked and planned tasks say so', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto(`${entityPath('krepi/0.1/F04/T08')}?theme=light`);
+  // kalyx 0.2 F01/T02 is in an active slot with its criteria still open (F04/T08 closed on 11-12).
+  await page.goto(`${entityPath('kalyx/0.2/F01/T02')}?theme=light`);
   await settle(page);
   await expect(page.locator('main header').first()).toContainText('活动位');
   await expect(page.locator('main #criteria')).toContainText('待勾选');
@@ -273,4 +275,67 @@ test('task and milestone pages list their owner decisions and ADRs', async ({ pa
   await expect(page.locator('#decisions')).toBeVisible();
   await page.locator('#decisions').getByRole('button', { name: /已决定/ }).click();
   await expect(page.locator('#decisions [data-od="OD-K12"]')).toBeVisible();
+});
+
+test('a record’s own PRs, its mentions, the task’s ADRs and its budget as the records state them', async ({ page }) => {
+  // coverage-2 / ux-desktop-9: the start record's PR is #326; the baselines are only mentions.
+  // coverage-1 / ux-desktop-2: ADR-0040 is F04/T08's (its start record and the same PR).
+  // data-adrs-records-6: the close record states the budget use (用 3 个).
+  const errors = watchErrors(page);
+  await page.goto(`${entityPath('krepi/0.1/F04/T08')}?theme=light`);
+  await settle(page);
+  const main = page.locator('main');
+  const start = main.locator('#record-2026-11-11-f04-t08-start');
+  await expect(start.locator('a[data-entity="casxi-build#326"]')).toHaveCount(1);
+  const mentioned = start.getByTestId('node-mentioned-prs');
+  await expect(mentioned).toBeVisible();
+  await expect(mentioned.locator('a[data-entity="casxi-build#320"]')).toHaveCount(1);
+  // The PR row holds only the own PR: #320 is under 提及 alone.
+  await expect(start.locator('a[data-entity="casxi-build#320"]')).toHaveCount(1);
+  const adr = main.locator('#outputs li').filter({ has: page.locator('a[data-entity="ADR-0040"]') }).first();
+  await expect(adr.locator('[data-adr-via="record"]')).toBeVisible();
+  await expect(adr.locator('[data-adr-via="same-pr"]')).toBeVisible();
+  const tile = main.getByTestId('budget-tile');
+  await expect(tile).toContainText('实现 PR');
+  await expect(tile).toContainText('/≤3');
+  await expect(tile).toContainText('按记录');
+  await expect(main.getByTestId('budget-scope')).toContainText('只计实现仓库');
+  // KD-114 names F04/T08 only to say it was rejected at the start.
+  await expect(main.locator('#findings [data-relation="rejected"]').first()).toBeVisible();
+  await main.locator('#batches').scrollIntoViewIfNeeded();
+  await shot(page, 'f04t08-outputs', 'light');
+  expect(errors).toEqual([]);
+});
+
+test('ADRs are the task’s own; budget stated as one PR; artifacts the extractor could not read', async ({ page }) => {
+  // data-adrs-records-1: F00/T00 gets no ADR from planning records; its close says 合计按 1 个 PR 计.
+  const errors = watchErrors(page);
+  await page.goto(`${entityPath('krepi/0.1/F00/T00')}?theme=light`);
+  await settle(page);
+  const main = page.locator('main');
+  await expect(main.locator('#outputs')).toContainText('没有本任务引入或为其交付判据的 ADR');
+  await expect(main.locator('[data-target="outputs"]').filter({ hasText: 'ADR' })).toContainText('0');
+  const tile = main.getByTestId('budget-tile');
+  await expect(tile).toContainText('/≤1');
+  await expect(tile).toContainText('按记录（合并 0）');
+  await shot(page, 'f00t00', 'light');
+  // data-adrs-records-4: the empty artifact list says the extractor could not read them.
+  await page.goto(entityPath('krepi/0.1/F00/T02'));
+  await settle(page);
+  await expect(main.locator('#outputs')).toContainText('未能从记录中提取产物');
+  expect(errors).toEqual([]);
+});
+
+test('counters that fit no denominator figure show their text without a meter', async ({ page }) => {
+  // data-adrs-records-7: F00/T03 D2's 7/128 and 90/128 fit no 分母清单 figure (confidence low).
+  await page.goto(entityPath('krepi/0.1/F00/T03'));
+  await settle(page);
+  const main = page.locator('main');
+  const cell = main.getByRole('button', { name: /D2 · 批 1.*7\/128.*只列原文/ });
+  await expect(cell).toBeVisible();
+  await expect(cell.locator('[data-text-only]')).toHaveCount(1);
+  // D1's batch 1 "1/5、4/22、3/8" reads 4/22 (the denominator's), never a sum (8/35).
+  await expect(main.getByRole('button', { name: /D1 · 批 1.*1\/5、4\/22、3\/8/ })).toContainText('4/22');
+  const counters = main.locator('#batch-1 [data-counter="D2"]');
+  await expect(counters).toHaveAttribute('data-text-only', 'true');
 });

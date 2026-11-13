@@ -11,7 +11,7 @@ import {
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { PROJECT } from '@shared/config';
-import type { Adr, FindingState, OwnerDecision, Project } from '@shared/model';
+import type { Adr, Diagnostic, FindingState, OwnerDecision, Project } from '@shared/model';
 import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { KindIcon } from '@/components/KindIcon';
@@ -22,7 +22,6 @@ import { ProjectBadge, ProjectStripe } from '@/components/ProjectBadge';
 import { SourceLink } from '@/components/SourceLink';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { entityHref, useAtlas, useTimeline } from '@/data';
 import { stateAt, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
@@ -37,11 +36,13 @@ import { useParamState } from '@/views/task/url-state';
 import { RichTitle } from '@/components/RichTitle';
 import { timelineHref } from '@/views/timeline/params';
 import { AsOfNote } from '@/views/asof-ui';
-import { EventLine, TimelineLink } from './events';
+import { TimelineLink } from './events';
+import { usePagePeriod } from './period';
+import { PeriodEvents } from './PeriodEvents';
 import { KpiRow, type Kpi } from './Kpis';
 import { MilestoneGrid, useMilestoneStates } from './MilestoneCard';
 import {
-  addDays, feedOf, mergedPrs, predecessorAt, predecessorsOf, projectOrder, referenceDay, versionState, versionTasks,
+  feedOf, mergedPrs, predecessorAt, predecessorsOf, projectOrder, referenceDay, versionState, versionTasks,
 } from './model';
 import { FrozenAt, PROJECT_STATE_LABEL, ProjectStateBadge } from './Predecessors';
 import { RailLayout } from './RailLayout';
@@ -101,14 +102,17 @@ export function ProjectPage({ project: p }: { project: Project }) {
   const events = useMemo(() => {
     const feed = feedOf(timeline, atlas);
     const out = [];
-    for (let i = feed.length - 1; i >= 0 && out.length < 400; i--) {
+    for (let i = feed.length - 1; i >= 0; i--) {
       const e = feed[i];
       if (e.day > ref) continue;
       if (e.project === p.id) out.push(e);
     }
     return out;
   }, [timeline, atlas, p.id, ref]);
-  const week = events.filter(e => e.day >= addDays(ref, -6)).length;
+  // The 变化 period (default 最近 7 天; the timeline's controls and URL parameters).
+  const period = usePagePeriod(tl.status === 'ready' ? timeline : undefined);
+  const inPeriodEvents = useMemo(() => events.filter(period.test), [events, period.test]);
+  const week = inPeriodEvents.length;
 
   const planDoc = atlas.docs.get(`plans/${p.id}.md`);
   const scopeDoc = atlas.docs.get(`plans/${p.id}-target-scope.md`);
@@ -123,7 +127,12 @@ export function ProjectPage({ project: p }: { project: Project }) {
   const live = (p.state === 'active' || p.state === 'planned') && current;
   const readmeSays: 'active' | 'planned' | undefined = live ? (p.state as 'active' | 'planned') : undefined;
   const started = current && (current.phase === 'active' || current.phase === 'done');
-  const readmeStale = !asOf && !!readmeSays && (readmeSays === 'planned') === !!started;
+  // Since the join derives Project.state from the status pages (join-project-state-derived), the
+  // README's own word survives only in the extractor's readme-state-stale warning.
+  const readmeDiag = useMemo(() => readmeDrift(atlas.core.diagnostics, p.id), [atlas, p.id]);
+  const readmeStale = !asOf && (!!readmeDiag || (!!readmeSays && (readmeSays === 'planned') === !!started));
+  const readmeLabel = readmeDiag ? readmeDiag.label : readmeSays ? PROJECT_STATE_LABEL[readmeSays] : undefined;
+  const readmeDoc = readmeDiag?.src ? atlas.docByPath.get(readmeDiag.src.path) : undefined;
   const before = useMemo(() => predecessorAt(atlas, p, asOf, timeline.burnup), [atlas, p, asOf, timeline.burnup]);
 
   const kpis: Kpi[] = [
@@ -138,14 +147,14 @@ export function ProjectPage({ project: p }: { project: Project }) {
     { key: 'adrs', label: '相关 ADR', icon: Scale, value: adrs.length, to: '/adrs', note: adrs[0] ? `最新 ${adrs[0].id}` : '没有' },
     { key: 'findings', label: '未处置的发现', icon: Lightbulb, value: openFindings, to: `/findings?p=${p.id}&s=open,awaiting-owner`, note: `共登记 ${findings.length}` },
     { key: 'ods', label: '待负责人决定', icon: MessageCircleQuestionMark, value: openOds.length, to: '/decisions', note: `已决定 ${decidedOds.length}` },
-    { key: 'week', label: '7 天内变化', icon: CalendarClock, value: week, to: timelineHref({ preset: '7d', projects: [p.id] }), note: events[0] ? `最近 ${events[0].day}` : '没有记录' },
+    { key: 'week', label: `${period.short}变化`, icon: CalendarClock, value: week, to: period.href({ projects: [p.id] }), note: events[0] ? `最近 ${events[0].day}` : '没有记录' },
   ];
 
   const sections = [
     ...(nodes.length ? [{ id: 'versions', label: '版本', count: versions.length }] : []),
     ...(cv ? [{ id: 'current', label: '当前版本', count: milestones.length }] : []),
     ...(cv?.instantiated ? [{ id: 'slots', label: '活动位', count: tasks.slots.length + tasks.blocked.length }] : []),
-    { id: 'events', label: '最近变化', count: events.length },
+    { id: 'events', label: '变化', count: week },
     { id: 'adrs', label: 'ADR', count: adrs.length },
     ...(findings.length || ods.length ? [{ id: 'registers', label: '发现与待决', count: openFindings + openOds.length }] : []),
     { id: 'prs', label: 'PR', count: prs.length },
@@ -202,17 +211,21 @@ export function ProjectPage({ project: p }: { project: Project }) {
         </div>
         {current?.counts && current.counts.total > 0 && <ProgressRing counts={current.counts} size={72} stroke={6} className="shrink-0" />}
       </div>
-      {readmeStale && readmeSays && (
+      {readmeStale && readmeLabel && (
         <p className="flex min-w-0 max-w-3xl flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] text-ink-2" data-testid="readme-state-stale">
           <AlertTriangle className="size-3.5 shrink-0" style={{ color: 'var(--st-warning)' }} aria-hidden />
           <span>
-            进度入口（progress/README.md）记为「{PROJECT_STATE_LABEL[readmeSays]}」，与阶段状态页不一致；这里按 {current?.version.title ?? '当前版本'} 的状态显示
+            进度入口（progress/README.md）记为「{readmeLabel}」，与阶段状态页不一致；这里按 {current?.version.title ?? '当前版本'} 的状态显示
           </span>
-          {srcDoc && p.src?.line && (
+          {readmeDoc && readmeDiag?.src?.line ? (
+            <Link to={entityHref(readmeDoc.id, { lines: { start: readmeDiag.src.line } })} className="text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1">
+              登记原文
+            </Link>
+          ) : srcDoc && p.src?.line ? (
             <Link to={entityHref(srcDoc.id, { lines: { start: p.src.line, end: p.src.endLine } })} className="text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1">
               登记原文
             </Link>
-          )}
+          ) : null}
           <Link to="/quality" className="text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1">数据质量</Link>
         </p>
       )}
@@ -363,24 +376,12 @@ export function ProjectPage({ project: p }: { project: Project }) {
 
       <PageSection
         id="events"
-        title="最近变化"
-        count={events.length}
-        description={`7 天内 ${week} 项`}
-        actions={<TimelineLink to={timelineHref({ preset: '30d', projects: [p.id] })}>时间线</TimelineLink>}
+        title="变化"
+        count={week}
+        description={`${period.label} ${week} 项，共 ${events.length} 项`}
+        actions={<TimelineLink to={period.href({ projects: [p.id] })}>在时间线中查看</TimelineLink>}
       >
-        {tl.status === 'loading' ? (
-          <Skeleton className="h-40 rounded-xl" />
-        ) : events.length === 0 ? (
-          <Muted>没有记录到这个项目的变化。</Muted>
-        ) : (
-          <ul className="overflow-hidden rounded-xl border border-line bg-surface">
-            {events.slice(0, 12).map(e => (
-              <li key={e.id} className="border-b border-line px-3.5 py-2 last:border-b-0 max-md:py-2.5 md:px-4">
-                <EventLine event={e} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <PeriodEvents period={period} events={inPeriodEvents} loading={tl.status === 'loading'} empty={events.length === 0 ? '没有记录到这个项目的变化。' : `${period.label}没有这个项目的变化。`} more={period.href({ projects: [p.id] })} />
       </PageSection>
 
       <PageSection id="adrs" title="相关 ADR" count={adrs.length} description="ADR 的项目字段、标题或正文涉及这个项目的（新的在上）" actions={<TimelineLink to="/adrs">全部 ADR</TimelineLink>}>
@@ -475,3 +476,16 @@ function AdrRows({ adrs, project: p }: { adrs: Adr[]; project: string }) {
   );
 }
 
+
+const README_WORD: Record<string, string> = { PLANNED: '计划中', 'IN PROGRESS': '进行中', ACTIVE: '活跃', COMPLETE: '已完成', FROZEN: '已冻结' };
+
+/** progress/README.md's state of a project when the extractor warns it disagrees with the status page
+ *  ("progress/README.md shows kosmo as PLANNED, but …"). */
+export function readmeDrift(diagnostics: Diagnostic[], project: string): { label: string; src?: Diagnostic['src'] } | undefined {
+  for (const d of diagnostics) {
+    if (d.code !== 'readme-state-stale') continue;
+    const m = /shows (\S+) as ([A-Z][A-Z ]*?)(?:,|$)/.exec(d.message);
+    if (m && m[1] === project) return { label: README_WORD[m[2].trim()] ?? m[2].trim(), src: d.src };
+  }
+  return undefined;
+}

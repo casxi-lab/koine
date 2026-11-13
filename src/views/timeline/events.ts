@@ -9,9 +9,10 @@ import {
 import { ACTIVE_PROJECTS } from '@shared/config';
 import type { ChangeEvent, Day, PullRequest, Result, Timeline, Work } from '@shared/model';
 import type { Atlas } from '@/data';
-import { dayOfTime, parseWorkResult } from '@/data/asof';
-import { EVENT_KIND_LABEL } from '@/lib/labels';
-import { plainTitle } from '@/lib/format';
+// Relative, not '@/…': tests/site loads this module without the site's path aliases.
+import { dayOfTime, parseWorkResult } from '../../data/asof';
+import { EVENT_KIND_LABEL } from '../../lib/labels';
+import { plainTitle } from '../../lib/format';
 
 export type FeedKind = ChangeEvent['kind'] | 'build-pr';
 
@@ -171,9 +172,60 @@ export interface Metric {
   test: (e: FeedEvent) => boolean;
 }
 
-const started = (e: FeedEvent) =>
-  e.kind === 'task-status' && e.fromWork === 'PLANNED' && (e.toWork === 'IN PROGRESS' || e.toWork === 'COMPLETE' || e.toWork === 'BLOCKED');
-const closed = (e: FeedEvent) => e.kind === 'task-status' && e.toWork === 'COMPLETE' && e.fromWork !== 'COMPLETE';
+/**
+ * A task's start and close are the events the extractor marks (ChangeEvent.marks): the first change
+ * to IN PROGRESS or COMPLETE (BLOCKED once a start record exists), the first change to COMPLETE, and
+ * rows first listed already started or closed in the same commit as a record of the task (同日补登).
+ * A status change that is not the first (a reopen, a pause of a task that never started) and rows
+ * listed without a record (history imports, renumberings) are not starts or closes.
+ */
+export const isTaskStart = (e: Pick<ChangeEvent, 'marks'>) => !!e.marks?.includes('task-started');
+export const isTaskClose = (e: Pick<ChangeEvent, 'marks'>) => !!e.marks?.includes('task-closed');
+const started = (e: FeedEvent) => isTaskStart(e);
+const closed = (e: FeedEvent) => isTaskClose(e);
+
+/** Tasks (ChangeEvent.subject, else entity) whose start or close mark falls after day `lo` and by
+ *  day `hi` (the compare view's (A, B]). */
+export function taskMarksBetween(
+  events: Pick<ChangeEvent, 'marks' | 'day' | 'entity' | 'subject'>[], lo: Day, hi: Day,
+): { started: Set<string>; closed: Set<string> } {
+  const started = new Set<string>();
+  const closed = new Set<string>();
+  for (const e of events) {
+    if (!e.marks?.length || e.day <= lo || e.day > hi) continue;
+    const id = e.subject ?? e.entity;
+    if (isTaskStart(e)) started.add(id);
+    if (isTaskClose(e)) closed.add(id);
+  }
+  return { started, closed };
+}
+
+export type CompareChange = 'added' | 'removed' | 'started' | 'closed' | 'blocked' | 'resumed' | 'cancelled' | 'result' | 'other' | 'same';
+
+/**
+ * How a task's row changed between the end of day A and the end of day B. A row first listed in
+ * between already closed (or started) counts as 关闭 (开工) when the timeline marks it so (a record
+ * of the task came with it), and as 新增 otherwise (history imports, renumberings).
+ */
+export function compareChange(
+  a: { exists: boolean; work?: Work; result?: Result }, b: { exists: boolean; work?: Work; result?: Result },
+  marks?: { started: boolean; closed: boolean },
+): CompareChange {
+  if (!a.exists && b.exists) {
+    if (marks?.closed && b.work === 'COMPLETE') return 'closed';
+    if (marks?.started && b.work !== 'PLANNED') return 'started';
+    return 'added';
+  }
+  if (a.exists && !b.exists) return 'removed';
+  if (!a.exists && !b.exists) return 'same';
+  if (a.work === b.work) return a.result === b.result ? 'same' : 'result';
+  if (b.work === 'COMPLETE') return 'closed';
+  if (b.work === 'CANCELLED') return 'cancelled';
+  if (b.work === 'BLOCKED') return 'blocked';
+  if (a.work === 'BLOCKED' && b.work === 'IN PROGRESS') return 'resumed';
+  if (a.work === 'PLANNED' && b.work === 'IN PROGRESS') return 'started';
+  return 'other';
+}
 
 export const METRICS: Record<MetricKey, Metric> = {
   'task-started': { key: 'task-started', label: '开工', long: '任务开工', test: started },

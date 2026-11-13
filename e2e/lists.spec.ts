@@ -418,16 +418,32 @@ test('as-of day scopes the registers', async ({ page }) => {
 test('the overview 阻塞 tile opens exactly the blocked tasks', async ({ page }) => {
   const errors = watchErrors(page);
   const tasks = core().entities.filter(e => e.kind === 'task') as { work: string; version: string }[];
-  const blocked = tasks.filter(t => t.work === 'BLOCKED').length;
+  // The tile and the list share one scope: BLOCKED rows of the four active projects' current versions.
+  const current = new Set(
+    (core().entities.filter(e => e.kind === 'project' && ['krepi', 'kosmo', 'kalyx', 'kyto'].includes(e.id)) as { currentVersion?: string }[])
+      .map(p => p.currentVersion).filter(Boolean),
+  );
+  const blocked = tasks.filter(t => t.work === 'BLOCKED' && current.has(t.version)).length;
   await page.goto('/');
   await settle(page);
   const tile = page.locator('[data-kpi="blocked"]');
-  await expect(tile).toHaveAttribute('href', /\/tasks\?blocked=1/);
+  await expect(tile).toHaveAttribute('href', /\/tasks\?blocked=1&v=/);
   await expect(tile).toContainText(String(blocked));
+  await expect(tile).toContainText(`${current.size} 个当前版本`);
   await tile.click();
   await expect(page).toHaveURL(/\/tasks\?blocked=1/);
   await settle(page);
   await expect(page.getByTestId('task-count')).toContainText(`显示 ${blocked} /`);
+  await expect(page.getByTestId('blocked-scope')).toContainText(`所选 ${current.size} 个版本`);
+  // The same tile as of a past day still matches the list (both evaluate that day's states).
+  await page.goto('/?asof=2026-11-05');
+  await settle(page);
+  const pastTile = page.locator('[data-kpi="blocked"]');
+  const pastValue = Number((await pastTile.innerText()).split('\n').map(l => l.trim()).find(l => /^\d+$/.test(l)));
+  await pastTile.click();
+  await expect(page).toHaveURL(/\/tasks\?blocked=1.*asof=2026-11-05|\/tasks\?.*asof=2026-11-05.*blocked=1/);
+  await settle(page);
+  await expect(page.getByTestId('task-count')).toContainText(`显示 ${pastValue} /`);
   // Waiting on 验收依赖 is a filter of its own (it used to share the 阻塞 flag).
   await page.goto('/tasks?wait=1');
   await settle(page);

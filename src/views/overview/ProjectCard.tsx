@@ -19,6 +19,7 @@ import { graphHref } from '@/views/graph/scope';
 import { timelineHref } from '@/views/timeline/params';
 import { LastChange } from './events';
 import type { ProjectSummary } from './model';
+import type { PagePeriod } from './period';
 import { CountUp } from './motion';
 import { SlotList } from './SlotList';
 
@@ -61,7 +62,7 @@ function FooterLink({ to, icon: Icon, children }: { to: string; icon: typeof Fil
   );
 }
 
-export function ProjectCard({ summary: s, asOf }: { summary: ProjectSummary; asOf?: string }) {
+export function ProjectCard({ summary: s, asOf, period }: { summary: ProjectSummary; asOf?: string; period?: Pick<PagePeriod, 'short' | 'href'> }) {
   const p = s.project;
   const v = s.version?.version;
   const counts = s.version?.counts;
@@ -147,10 +148,11 @@ export function ProjectCard({ summary: s, asOf }: { summary: ProjectSummary; asO
             <div className="mt-1.5 flex min-w-0 flex-col gap-1">
               <LastChange event={s.lastEvent} />
               <Link
-                to={timelineHref({ preset: '7d', projects: [p.id] })}
+                to={period ? period.href({ projects: [p.id] }) : timelineHref({ preset: '7d', projects: [p.id] })}
                 className="w-fit text-[11px] text-ink-3 underline decoration-line-strong underline-offset-2 hover:text-ink-1"
+                data-testid="card-recent"
               >
-                7 天内 {s.recent} 项变化
+                {period?.short ?? '7 天内'} {s.recent} 项变化
               </Link>
             </div>
           ) : (

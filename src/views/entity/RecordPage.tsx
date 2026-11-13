@@ -128,7 +128,7 @@ export function RecordPage({ record: r }: { record: HistoryRecord }) {
           </AsideBadges>
           {r.day && <AsideRow label="日期">{r.day}</AsideRow>}
           <AsideRow label="读取">{r.fromFrontMatter ? '元数据' : `推导 · ${CONFIDENCE_LABEL[r.confidence]}`}</AsideRow>
-          {r.prs.length > 0 && <AsideRow label="PR">{r.prs.length}</AsideRow>}
+          {r.prs.length > 0 && <AsideRow label="本记录的 PR">{r.prs.length}</AsideRow>}
           {r.findings.length > 0 && <AsideRow label="登记发现">{r.findings.length}</AsideRow>}
         </AsideCard>
       }
@@ -222,7 +222,7 @@ function MetaSection({ r, task }: { r: HistoryRecord; task?: Task }) {
             return (
               <li key={k} className="flex min-w-0 flex-wrap items-center gap-2">
                 <EntityChip mono id={critId(k)} size="sm" showTitle={false} label={k} />
-                {f && f.total > 0 ? (
+                {f && f.total > 0 && !f.several ? (
                   <Meter ratio={f.done / f.total} tone={f.done >= f.total ? 'good' : 'active'} label={v} width="w-28" />
                 ) : (
                   <span className="tabular text-ink-2">{v}</span>
@@ -235,6 +235,10 @@ function MetaSection({ r, task }: { r: HistoryRecord; task?: Task }) {
     },
     { key: 'closes', label: label('closes'), value: r.closes && <span className="text-ink-1">关闭任务</span> },
     { key: 'prs', label: label('prs'), wide: true, value: r.prs.length > 0 && <ChipRow ids={r.prs} /> },
+    {
+      key: 'mentionedPrs', label: <span title="记录只是顺带点名的 PR：基线、变基、引用与其他批次的 PR">另提及的 PR</span>, wide: true,
+      value: (r.mentionedPrs?.length ?? 0) > 0 && <ChipRow ids={r.mentionedPrs!} showTitle={false} />,
+    },
     { key: 'merges', label: label('merges'), wide: true, value: r.merges.length > 0 && <ChipRow ids={r.merges} showTitle={false} /> },
     {
       key: 'artifacts', label: label('artifacts'), wide: true,
@@ -250,6 +254,10 @@ function MetaSection({ r, task }: { r: HistoryRecord; task?: Task }) {
       ),
     },
     { key: 'adrs', label: label('adrs'), wide: true, value: r.adrs.length > 0 && <ChipRow ids={r.adrs} /> },
+    {
+      key: 'citedAdrs', label: <span title="记录引用但不由它引入或决定的 ADR（依据、性质与正文中的引用）">引用的 ADR</span>, wide: true,
+      value: (r.citedAdrs?.length ?? 0) > 0 && <ChipRow ids={r.citedAdrs!} showTitle={false} />,
+    },
     { key: 'findings', label: label('findings'), wide: true, value: r.findings.length > 0 && <ChipRow ids={r.findings} /> },
     { key: 'resolves', label: label('resolves'), wide: true, value: r.resolves.length > 0 && <ChipRow ids={r.resolves} /> },
     { key: 'baseline', label: label('baseline'), wide: true, value: r.baseline.length > 0 && <ChipRow ids={r.baseline} showTitle={false} /> },

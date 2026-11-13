@@ -88,6 +88,17 @@ export function EventPhrase({ event: e }: { event: AnyEvent }) {
         </>
       );
     }
+    case 'task-added': {
+      const t = parseWorkResult(e.to).work;
+      return (
+        <>
+          <StateChip id={e.entity} statusIcon size="sm" showTitle={false} className="shrink-0" />
+          <span className="shrink-0 text-ink-2">列入</span>
+          {t && t !== 'PLANNED' && <Transition to={t} />}
+          {ent && <span className="min-w-0 truncate text-ink-2 max-sm:hidden"><RichTitle text={ent.title} /></span>}
+        </>
+      );
+    }
     case 'finding-state':
       return (
         <>

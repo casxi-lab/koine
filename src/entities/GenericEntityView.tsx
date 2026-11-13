@@ -31,6 +31,7 @@ import {
   ADR_STATUS_LABEL, DOC_KIND_LABEL, EDGE_LABEL, FIELD_LABEL, FINDING_STATE_LABEL, KIND_LABEL, RECORD_KIND_LABEL,
 } from '@/lib/labels';
 import { StateChip } from '@/views/asof-ui';
+import { splitArchived } from '@/views/entity/related';
 
 /** The whole generic page. `children` are extra sections placed above the fields. */
 export function GenericEntityView({ entity: e, children }: { entity: Entity; children?: ReactNode }) {
@@ -352,37 +353,69 @@ function groupEdges(edges: Edge[]): [EdgeKind, Edge[]][] {
   return [...m.entries()];
 }
 
+/** The version an entity belongs to (relations into other frozen versions are archived). */
+function ownVersionOf(atlas: Atlas, e: Entity): EntityId | undefined {
+  if (e.kind === 'version') return e.id;
+  if (e.kind === 'task' || e.kind === 'milestone' || e.kind === 'checkpoint') return e.version;
+  if (e.kind === 'criterion') return atlas.getAs(e.task, 'task')?.version;
+  return undefined;
+}
+
 export function RelationsSection({ entity: e }: { entity: Entity }) {
   const atlas = useAtlas();
-  const out = atlas.edgesFrom.get(e.id) ?? [];
-  const inn = atlas.edgesTo.get(e.id) ?? [];
-  if (out.length === 0 && inn.length === 0) return null;
-  const groups: { key: string; label: string; edges: Edge[]; dir: 'out' | 'in' }[] = [
-    ...groupEdges(out).map(([k, es]) => ({ key: `o-${k}`, label: EDGE_LABEL[k]?.out ?? k, edges: es, dir: 'out' as const })),
-    ...groupEdges(inn).map(([k, es]) => ({ key: `i-${k}`, label: EDGE_LABEL[k]?.in ?? k, edges: es, dir: 'in' as const })),
+  const [showArchived, setShowArchived] = useState(false);
+  const own = ownVersionOf(atlas, e);
+  const outAll = atlas.edgesFrom.get(e.id) ?? [];
+  const innAll = atlas.edgesTo.get(e.id) ?? [];
+  if (outAll.length === 0 && innAll.length === 0) return null;
+  // Relations into frozen or archived versions (void ids) are collapsed under 归档 (data-plans-6).
+  const out = splitArchived(atlas, outAll, ed => ed.to, own);
+  const inn = splitArchived(atlas, innAll, ed => ed.from, own);
+  const archivedCount = out.archived.length + inn.archived.length;
+  const groupsOf = (o: Edge[], i: Edge[]) => [
+    ...groupEdges(o).map(([k, es]) => ({ key: `o-${k}`, label: EDGE_LABEL[k]?.out ?? k, edges: es, dir: 'out' as const })),
+    ...groupEdges(i).map(([k, es]) => ({ key: `i-${k}`, label: EDGE_LABEL[k]?.in ?? k, edges: es, dir: 'in' as const })),
   ];
+  const groups = groupsOf(out.live, inn.live);
+  const archived = groupsOf(out.archived, inn.archived);
+  const list = (gs: typeof groups) => gs.map(g => (
+    <div key={g.key} className="flex flex-col gap-1.5">
+      <div className="text-xs text-ink-3">
+        {g.label} <span className="tabular">{g.edges.length}</span>
+      </div>
+      <ul className="flex flex-col gap-1">
+        {g.edges.map((ed, i) => {
+          const other = g.dir === 'out' ? ed.to : ed.from;
+          return (
+            <li key={`${other}-${i}`} className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+              <StateChip id={other} size="sm" statusIcon />
+              {ed.label && <MarkdownView text={ed.label} inline linkRefs={false} className="text-[12px] text-ink-3" />}
+              {!ed.structured && <span className="text-[11px] text-ink-3">（文中提及）</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  ));
   return (
-    <Section title="关系" count={out.length + inn.length}>
+    <Section title="关系" count={out.live.length + inn.live.length}>
       <div className="flex flex-col gap-3">
-        {groups.map(g => (
-          <div key={g.key} className="flex flex-col gap-1.5">
-            <div className="text-xs text-ink-3">
-              {g.label} <span className="tabular">{g.edges.length}</span>
-            </div>
-            <ul className="flex flex-col gap-1">
-              {g.edges.map((ed, i) => {
-                const other = g.dir === 'out' ? ed.to : ed.from;
-                return (
-                  <li key={`${other}-${i}`} className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-                    <StateChip id={other} size="sm" statusIcon />
-                    {ed.label && <MarkdownView text={ed.label} inline linkRefs={false} className="text-[12px] text-ink-3" />}
-                    {!ed.structured && <span className="text-[11px] text-ink-3">（文中提及）</span>}
-                  </li>
-                );
-              })}
-            </ul>
+        {list(groups)}
+        {archivedCount > 0 && (
+          <div className="rounded-lg border border-dashed border-line-strong" data-testid="archived-relations">
+            <button
+              type="button"
+              aria-expanded={showArchived}
+              onClick={() => setShowArchived(v => !v)}
+              className="flex min-h-9 w-full items-center gap-1.5 px-2.5 text-left text-xs text-ink-2 hover:bg-wash max-md:min-h-11"
+            >
+              <ChevronRight className={cn('size-3.5 text-ink-3 transition-transform', showArchived && 'rotate-90')} aria-hidden />
+              归档 <span className="tabular text-ink-3">{archivedCount}</span>
+              <span className="text-ink-3">· 另一端属于已冻结或已归档的版本，编号已作废</span>
+            </button>
+            {showArchived && <div className="flex flex-col gap-3 border-t border-dashed border-line-strong px-2.5 py-2">{list(archived)}</div>}
           </div>
-        ))}
+        )}
       </div>
     </Section>
   );

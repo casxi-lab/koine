@@ -19,9 +19,14 @@ import { VirtualList } from './VirtualList';
 const FILTERS = ['all', 'registered', 'owned', 'open'] as const;
 type FindFilter = (typeof FILTERS)[number];
 
+const REL_TITLE: Partial<Record<FindingRelation, string>> = {
+  rejected: '建议归属点名本任务，但写明本任务没有承接（开工时拒绝、不纳入、不承接或已改为其他任务）',
+};
+
 const REL_LABEL: Record<FindingRelation, string> = {
   registered: '本任务登记',
   owned: '归属本任务',
+  rejected: '已拒绝',
   rewritten: '本任务改写',
   deleted: '本任务删去',
   suggested: '建议归本任务',
@@ -34,6 +39,7 @@ export function FindingsSection({ task, rows }: { task: Task; rows: FindingRow[]
     () => ({
       registered: rows.filter(r => r.relations.includes('registered')).length,
       owned: rows.filter(r => r.relations.includes('owned')).length,
+      rejected: rows.filter(r => r.relations.includes('rejected')).length,
       open: rows.filter(r => r.f.present && OPEN_FINDING.has(r.f.state)).length,
     }),
     [rows],
@@ -46,7 +52,7 @@ export function FindingsSection({ task, rows }: { task: Task; rows: FindingRow[]
       id="findings"
       title="发现"
       count={rows.length}
-      description={rows.length ? `登记 ${counts.registered} · 归属 ${counts.owned} · 仍未处置 ${counts.open}` : undefined}
+      description={rows.length ? `登记 ${counts.registered} · 归属 ${counts.owned}${counts.rejected ? ` · 已拒绝 ${counts.rejected}` : ''} · 仍未处置 ${counts.open}` : undefined}
       actions={
         rows.length > 0 ? (
           <SegmentedControl
@@ -92,7 +98,12 @@ function FindingLine({ row: r, taskId }: { row: FindingRow; taskId: string }) {
         <EntityChip id={f.id} showTitle={false} />
         <FindingStateBadge finding={f} />
         {r.relations.map(rel => (
-          <span key={rel} className="rounded border border-line px-1.5 py-px text-[11px] text-ink-2">
+          <span
+            key={rel}
+            title={REL_TITLE[rel]}
+            data-relation={rel}
+            className={cn('rounded border px-1.5 py-px text-[11px]', rel === 'rejected' ? 'border-dashed border-line-strong text-ink-3' : 'border-line text-ink-2')}
+          >
             {REL_LABEL[rel]}
             {rel === 'registered' && r.batch !== undefined && <span className="text-ink-3"> · {r.batch === 0 ? '开工' : `批 ${r.batch}`}</span>}
           </span>

@@ -45,3 +45,14 @@
 @media (prefers-reduced-motion: reduce) {
   .rm-march { display: none; }
 }
+
+/* Semantic zoom (RoadmapCanvas FAR_ZOOM): below it the canvas gets .rm-zfar and cards show their
+   compact faces. --rz is the current zoom; font size × zoom = size on screen, so the compact text
+   grows as the zoom shrinks and stays at about 11 px or more down to the minimum zoom. */
+.rm-flow { --rz: 1; }
+.rm-flow.rm-zfar .rm-near { display: none !important; }
+.rm-flow.rm-zfar .rm-far { display: flex !important; }
+.rm-flow .rm-far-title { font-size: clamp(16px, calc(13px / var(--rz)), 60px); }
+.rm-flow .rm-far-seg { font-size: clamp(13px, calc(11px / var(--rz)), 40px); }
+.rm-flow .rm-far-sub { font-size: clamp(11px, calc(10px / var(--rz)), 44px); line-height: 1; }
+.rm-flow .rm-far-icon { width: clamp(13px, calc(11px / var(--rz)), 38px); height: clamp(13px, calc(11px / var(--rz)), 38px); }

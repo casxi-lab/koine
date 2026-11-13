@@ -96,3 +96,41 @@ test('entities the query names come first', async ({ page }) => {
   }
   expect(errors).toEqual([]);
 });
+
+// ---- Warm-up (ux-desktop-5, shell): the palette chunk and its search index load on idle once the
+// atlas is ready, so the first ⌘K neither waits for the chunk nor drops keys; keys typed while the
+// chunk still loads become the first query.
+
+test('the palette module and its search index load on idle, before the first ⌘K', async ({ page }) => {
+  const errors = watchErrors(page);
+  const requests: string[] = [];
+  page.on('request', r => requests.push(r.url()));
+  await page.goto('/timeline');
+  await expect(page.locator('main h1').first()).toBeVisible();
+  await expect.poll(() => requests.some(u => /CommandPalette/.test(u)), { timeout: 15_000 }).toBe(true);
+  // The worker fetches the search corpus while the index is built.
+  await expect.poll(() => requests.some(u => /search\.json/.test(u)), { timeout: 15_000 }).toBe(true);
+  expect(await page.getByTestId('palette-input').count()).toBe(0);
+  // The first ⌘K then answers at once: the input is there and the index is ready.
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(page.getByTestId('palette-input')).toBeVisible();
+  await expect(page.getByLabel('正在建立索引')).toHaveCount(0, { timeout: 5_000 });
+  expect(errors).toEqual([]);
+});
+
+test('keys typed right after ⌘K, while the palette still loads, are kept as the query', async ({ page }) => {
+  const errors = watchErrors(page);
+  test.skip(!has('krepi/0.1/F04/T08'), 'needs the krepi plan of the real bundle');
+  // Hold the palette chunk back so the keys arrive before the palette exists.
+  await page.route(/CommandPalette/, async route => {
+    await new Promise(r => setTimeout(r, 1200));
+    await route.continue();
+  });
+  await page.goto('/decisions');
+  await expect(page.locator('main h1').first()).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.type('F04/T08');
+  await expect(page.getByTestId('palette-input')).toHaveValue('F04/T08', { timeout: 15_000 });
+  await expect(page.getByTestId('palette-item').first()).toBeVisible({ timeout: 20_000 });
+  expect(errors).toEqual([]);
+});

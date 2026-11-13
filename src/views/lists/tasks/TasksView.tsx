@@ -243,6 +243,11 @@ export default function TasksView() {
               {cancelledShown > 0 && <span className="text-ink-3">（含已取消 {cancelledShown}）</span>}
             </span>
             {asOf && <span className="rounded bg-wash px-1.5 py-0.5 text-ink-2">截至 {asOf} 的状态</span>}
+            {blockedOnly && (
+              <span className="text-ink-2" data-testid="blocked-scope">
+                阻塞：{versions.length ? `所选 ${versions.length} 个版本` : '全部版本'}中工作状态为 BLOCKED 的任务{asOf ? '（按当日状态）' : ''}
+              </span>
+            )}
           </>
         }
         actions={

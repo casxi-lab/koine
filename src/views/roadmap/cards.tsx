@@ -87,6 +87,11 @@ export function VersionFace({
           </span>
         )}
         {card.floating && <Marker title="版本表：次序按前提到达浮动">次序浮动</Marker>}
+        {!!card.twoWay?.length && (
+          <Marker title={`与 ${card.twoWay.map(id => id.replace('@', ' ')).join('、')} 双向等待：两边各有一部分等对方${card.units.length > 1 && !card.version?.checkpoints.length ? '，因此按里程碑分段' : ''}`}>
+            双向等待
+          </Marker>
+        )}
         {card.illustrative && (
           <Marker title="没有跨项目约束：所在层只是示意" className="ml-auto">
             示意

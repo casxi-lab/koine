@@ -139,7 +139,11 @@ function ListCard({ unit, card, edges }: { unit: Unit; card: RoadCard; edges: Ro
               {unit.milestones ? '里程碑段' : '检查点'} {unit.index + 1}/{card.units.length}
             </span>
           )}
-          {segmented && !first && <Marker className="ml-auto">接上层</Marker>}
+          {segmented && !first && (
+            <Marker className="ml-auto" title={`同一版本的上一段在第 ${model.units.get(card.units[unit.index - 1])?.rank} 层`}>
+              接第 {model.units.get(card.units[unit.index - 1])?.rank} 层
+            </Marker>
+          )}
         </div>
         {(first || !segmented) && card.kind === 'version' && <VersionFace card={card} view={view} dense change={change} />}
         {card.kind === 'frozen' && <FrozenFace card={card} view={view} change={change} />}

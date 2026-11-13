@@ -87,9 +87,12 @@ for (const theme of THEMES) {
     const card = page.locator('[data-testid="burnup-card"][data-version="krepi@0.1"]');
     await expect(card).toBeVisible();
     if (!isMobile) {
-      await card.scrollIntoViewIfNeeded();
+      // Centre the card: with seven series it can land under the sticky bars.
+      await page.evaluate(`document.querySelector('[data-testid="burnup-card"][data-version="krepi@0.1"]').scrollIntoView({ block: 'center' })`);
       const box = (await card.locator('svg.block').first().boundingBox())!;
-      await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
+      // Near the right end: since cas 0.5 and kyma 0.1 have series, 全部 starts on 10-14, weeks
+      // before krepi 0.1 was instantiated (the tooltip says 尚未实例化 there).
+      await page.mouse.move(box.x + box.width * 0.92, box.y + box.height / 2);
       await expect(card.getByText('范围（任务总数）').first()).toBeVisible();
       await shot(page, 'burnup-hover', theme, false);
     }
@@ -323,4 +326,55 @@ test('browser back from an entity restores the feed position', async ({ page, is
   expect(await scrollY()).toBe(before);
   expect(await rowAt()).toBe(rowBefore);
   expect(errors).toEqual([]);
+});
+
+const leadingInt = async (page: Page, testId: string) => Number((await page.getByTestId(testId).innerText()).replace(/,/g, '').match(/\d+/)?.[0]);
+
+test('开工 and 关闭 count the extractor’s marks; compare counts rows listed closed as 关闭', async ({ page }) => {
+  // registers package: ChangeEvent.marks are the starts and closes (a row listed already started with
+  // its record counts; a reopen or a history import does not).
+  const errors = watchErrors(page);
+  const tl = timeline();
+  const day = '2026-11-07';
+  const starts = tl.events.filter(e => e.day === day && e.marks?.includes('task-started')).length;
+  const closes = tl.events.filter(e => e.day === day && e.marks?.includes('task-closed')).length;
+  await page.goto(`/timeline?from=${day}&to=${day}`);
+  await settle(page);
+  expect(await leadingInt(page, 'metric-task-started')).toBe(starts);
+  expect(await leadingInt(page, 'metric-task-closed')).toBe(closes);
+  // Filtering by 开工 lists the marked events, each with its 开工 pill.
+  await page.getByTestId('metric-task-started').click();
+  await expect(page).toHaveURL(/m=task-started/);
+  const rows = page.getByTestId('event-row');
+  await expect(rows).toHaveCount(starts);
+  for (let i = 0; i < starts; i++) await expect(rows.nth(i).getByTestId('event-mark')).toContainText('开工');
+  // A row first listed already COMPLETE with its record counts as 关闭 in the compare view.
+  const added = tl.events.find(e => e.kind === 'task-added' && e.marks?.includes('task-closed'));
+  if (added) {
+    const id = added.subject ?? added.entity;
+    const prev = new Date(Date.parse(`${added.day}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    await page.goto(`/timeline?tab=compare&ca=${prev}&cb=${added.day}`);
+    await settle(page);
+    await page.getByTestId('compare-closed').click();
+    await expect(page.locator(`[data-testid="compare-row"] [data-entity="${id}"]`).first()).toBeVisible();
+    await shot(page, 'compare-listed-closed', 'light', false);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('phone: the feed’s history button has a 44 px touch target', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phones only');
+  await page.goto('/timeline');
+  await settle(page);
+  const btn = page.getByTestId('event-history').first();
+  await expect(btn).toBeVisible();
+  const size = (await page.evaluate(`(() => {
+    const b = document.querySelector('[data-testid="event-history"]');
+    const r = b.getBoundingClientRect();
+    const a = getComputedStyle(b, '::after');
+    const hit = a.content !== 'none' && a.position === 'absolute' ? { w: parseFloat(a.width) || 0, h: parseFloat(a.height) || 0 } : { w: 0, h: 0 };
+    return { w: Math.max(r.width, hit.w), h: Math.max(r.height, hit.h) };
+  })()`)) as { w: number; h: number };
+  expect(size.h).toBeGreaterThanOrEqual(44);
+  expect(size.w).toBeGreaterThanOrEqual(44);
 });

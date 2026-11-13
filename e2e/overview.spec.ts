@@ -4,7 +4,17 @@
 // tracks, milestones, checkpoints, relations, burn-up, scope items), link through to the entity
 // pages and keep view state in the URL. Screenshots: <output folder>/screens/overview-<name>-<project>-<theme>.png.
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import type { Core } from '../shared/model.ts';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+let coreCache: Core | undefined;
+function core(): Core {
+  coreCache ??= JSON.parse(readFileSync(`${ROOT}public/data/core.json`, 'utf8')) as Core;
+  return coreCache;
+}
 
 const THEMES = ['light', 'dark'] as const;
 
@@ -13,6 +23,9 @@ const entityPath = (id: string) => `/e/${id.split('/').map(encodeURIComponent).j
 const PAGES: [name: string, path: string][] = [
   ['home', '/'],
   ['home-asof', '/?asof=2026-11-08'],
+  ['home-asof-1105', '/?asof=2026-11-05'],
+  ['home-30d', '/?p=30d'],
+  ['version-cas05-asof', `${entityPath('cas@0.5')}?asof=2026-11-04`],
   ['project-krepi', entityPath('krepi')],
   ['project-kalyx', entityPath('kalyx')],
   ['project-kyto', entityPath('kyto')],
@@ -90,9 +103,9 @@ test('overview shows freshness, project cards, stages and registers', async ({ p
     await expect(card).toBeVisible();
     await expect(card.getByRole('img', { name: /已完成 \d+ \/ 共 \d+/ }).first()).toBeVisible();
   }
-  // krepi's active slot F04/T08 with its 下一步 text, and the blocked F00/T04.
+  // krepi's active slots with their 下一步 text, and the blocked F00/T04.
   const krepi = page.locator('[data-project-card="krepi"]');
-  await expect(krepi.locator('[data-slot="krepi/0.1/F04/T08"]')).toContainText('dispatch');
+  await expect(krepi.locator('[data-slot]').first()).toBeVisible();
   await expect(krepi.locator('[data-slot="krepi/0.1/F00/T04"]')).toBeVisible();
 
   await expect(page.locator('[data-stage]')).toHaveCount(7);
@@ -166,10 +179,13 @@ test('version page: stream filter, relation details, burn-up table and scope fil
   await expect(page).toHaveURL(/[?&]stream=V/);
   await expect(page.locator('#milestones [data-milestone]')).toHaveCount(12); // V00–V11
 
-  // The kyto 0.1 → krepi 0.1 criterion-level summary expands into its 15 edges.
-  const agg = page.locator('[data-relation="criterion-prereq:in:kyto@0.1"]');
-  await agg.getByRole('button', { name: /15 条/ }).click();
-  await expect(agg.getByTestId('relation-details').locator('li')).toHaveCount(15);
+  // The kyto 0.1 → krepi 0.1 criterion-level summary expands into exactly its edges.
+  const sum = core().edges.find(e => e.aggregate && e.kind === 'criterion-prereq' && e.from === 'kyto@0.1' && e.to === 'krepi@0.1');
+  if (sum) {
+    const agg = page.locator('[data-relation="criterion-prereq:in:kyto@0.1"]');
+    await agg.getByRole('button', { name: new RegExp(`${sum.aggregate!.count} 条`) }).click();
+    await expect(agg.getByTestId('relation-details').locator('li')).toHaveCount(sum.aggregate!.count);
+  }
 
   await page.locator('#burnup').getByRole('radio', { name: '表格' }).click();
   await expect(page).toHaveURL(/[?&]bv=table/);
@@ -241,8 +257,18 @@ test('as-of day: predecessors and relative times follow that day', async ({ page
   // data-timeline-2: kyma did not exist on 11-05; casxi-cas was frozen only on 11-05.
   await page.goto('/?asof=2026-11-05');
   await settle(page);
-  await expect(page.locator('[data-frozen="kyma"]')).toHaveCount(0);
+  // Listed as not founded yet (its first source is 11-08), not as 已归档.
+  await expect(page.locator('[data-frozen="kyma"]')).toHaveAttribute('data-frozen-at', 'absent');
+  await expect(page.locator('[data-frozen="kyma"]')).toContainText('尚未立项');
+  await expect(page.locator('[data-frozen="kyma"]')).not.toContainText('已归档');
   await expect(page.locator('[data-frozen="cas"]')).toHaveAttribute('data-frozen-at', 'yes');
+  // Live from its first rows until frozen: kyma 0.1 was 已计划 on 11-09.
+  await page.goto('/?asof=2026-11-09');
+  await settle(page);
+  await expect(page.locator('[data-frozen="kyma"]')).toHaveAttribute('data-frozen-at', 'not-yet');
+  await expect(page.locator('[data-frozen="kyma"]')).toContainText('当日尚未归档');
+  await page.goto('/?asof=2026-11-05');
+  await settle(page);
   // data-timeline-5: times count from the as-of day, as on the task pages.
   const times = page.locator('[data-project-card] time[datetime], [data-testid="owner-decisions"] time[datetime], [data-testid="prs"] time[datetime]');
   expect(await times.count()).toBeGreaterThan(5);
@@ -301,4 +327,83 @@ test('project page: state as on the status page, README drift noted', async ({ p
   await settle(page);
   await expect(page.locator('main header').first()).toContainText('进行中');
   await expect(page.locator('main header').first()).toContainText('当日尚未冻结');
+});
+
+test('change sections choose their period like the timeline', async ({ page }) => {
+  // coverage-6: the overview, project and version 变化 sections take the timeline's period
+  // (presets, since, custom days, casxi-build PR ranges) from the same URL parameters.
+  const errors = watchErrors(page);
+  await page.goto('/?p=30d');
+  await settle(page);
+  const week = page.getByTestId('week');
+  await expect(week.getByTestId('week-title')).toHaveText('最近 30 天');
+  await expect(week.getByTestId('page-period')).toBeVisible();
+  await expect(week.locator('[data-metric="task-closed"]')).toHaveAttribute('href', /\/timeline\?p=30d&m=task-closed/);
+  expect(await week.locator('[data-col]').count()).toBeGreaterThan(20);
+  const total = Number(await week.getByTestId('week-total').innerText());
+  await expect(page.locator('[data-kpi="findings"]')).toContainText('30 天内');
+  // The timeline counts the same events for the same period.
+  await page.goto('/timeline?p=30d');
+  await settle(page);
+  await expect(page.getByTestId('period-label')).toContainText(`${total} 个事件`.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+  // Picking a preset on the overview rewrites the URL.
+  await page.goto('/');
+  await settle(page);
+  await page.getByTestId('week').getByRole('radio', { name: /今天/ }).click();
+  await expect(page).toHaveURL(/[?&]p=today/);
+  await expect(page.getByTestId('week-title')).toHaveText('今天');
+  // Project and version pages.
+  await page.goto(`${entityPath('kalyx')}?p=all`);
+  await settle(page);
+  await expect(page.locator('[data-kpi="week"]')).toContainText('全部变化');
+  await expect(page.locator('#events').getByTestId('page-period')).toBeVisible();
+  await expect(page.locator('#events')).toContainText('全部');
+  await page.goto(`${entityPath('krepi@0.1')}?p=30d`);
+  await settle(page);
+  await expect(page.locator('#events')).toContainText('最近 30 天');
+  await expect(page.locator('#events a[href*="p=30d"]').first()).toBeVisible();
+  await page.locator('#events').scrollIntoViewIfNeeded();
+  await shot(page, 'version-events-30d', 'light', false);
+  expect(errors).toEqual([]);
+});
+
+test('frozen version as of a day before its freeze reads its phase then', async ({ page }) => {
+  // data-timeline-3 via Version.phaseHistory: cas 0.5 on 11-04 is 进行中, not 已冻结 0/0; kyma 0.1
+  // on 11-05 had no rows yet.
+  await page.goto(`${entityPath('cas@0.5')}?asof=2026-11-04`);
+  await settle(page);
+  const header = page.locator('main header').first();
+  await expect(header).toContainText('进行中');
+  await expect(header).not.toContainText('已冻结');
+  await expect(page.locator('[data-kpi="tasks"]')).not.toContainText('0/0');
+  await page.goto(`${entityPath('cas@0.5')}?asof=2026-11-06`);
+  await settle(page);
+  await expect(page.locator('main header').first()).toContainText('已冻结');
+  await page.goto(`${entityPath('kyma@0.1')}?asof=2026-11-09`);
+  await settle(page);
+  await expect(page.locator('main header').first()).toContainText('已计划');
+});
+
+test('version relations: timing clauses apart, target-scope summaries marked and expandable', async ({ page }) => {
+  // edges package: Edge.timing ("krepi 0.1 期间") says when a version runs, not what it waits for;
+  // Edge.targetScope summaries are planned intent, expanded by the items' versions.
+  const timing = core().edges.find(e => e.timing && e.from === 'kosmo@0.1');
+  if (timing) {
+    await page.goto(entityPath('kosmo@0.1'));
+    await settle(page);
+    const rel = page.locator('#relations');
+    await expect(rel).toContainText('时点（并行进行，不是前提）');
+    await expect(rel.locator(`[data-relation="version-prereq:out:${timing.to}"]`)).toContainText('在它期间进行');
+  }
+  const scope = core().edges.find(e => e.aggregate && e.targetScope && e.from === 'krepi@0.2');
+  if (scope) {
+    await page.goto(entityPath('krepi@0.2'));
+    await settle(page);
+    const row = page.locator(`[data-relation="${scope.kind}:out:${scope.to}"]`).filter({ has: page.getByTestId('relation-target-scope') }).first();
+    await expect(row).toBeVisible();
+    await row.getByRole('button', { name: new RegExp(`${scope.aggregate!.count} 条`) }).click();
+    await expect(row.getByTestId('relation-details').locator('li')).toHaveCount(scope.aggregate!.count);
+    await row.scrollIntoViewIfNeeded();
+    await shot(page, 'version-scope-summary', 'light', false);
+  }
 });

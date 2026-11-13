@@ -68,6 +68,9 @@ export interface GraphCanvasProps {
   overlay?: ReactNode;
   /** Width covered on the right (the detail panel), kept clear when centring a node. */
   rightInset?: number;
+  /** Fraction of the window height the phone detail drawer covers at its low snap point while a
+   *  node is selected (0: none); a selected node under it slides into the part above. */
+  drawer?: number;
   className?: string;
   ariaLabel?: string;
 }
@@ -384,6 +387,22 @@ function CanvasInner(p: GraphCanvasProps) {
   useEffect(() => {
     if (p.reveal) centreOnRef.current(p.reveal.id, reduce ? 0 : 450);
   }, [p.reveal, reduce]);
+
+  // A node selected under the phone drawer (low snap point) slides into the part of the canvas above it.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!selected || !el || !ready || !p.drawer) return;
+    const b = layout.nodes.get(selected);
+    if (!b) return;
+    const rect = el.getBoundingClientRect();
+    const visibleBottom = Math.min(el.clientHeight, window.innerHeight * (1 - p.drawer) - rect.top);
+    const vp = rf.getViewport();
+    const top = b.y * vp.zoom + vp.y;
+    const bottom = (b.y + b.height) * vp.zoom + vp.y;
+    if (bottom <= visibleBottom - 12 && top >= 8) return;
+    const y = Math.max(visibleBottom, 120) / 2 - (b.y + b.height / 2) * vp.zoom;
+    void rf.setViewport({ x: vp.x, y, zoom: vp.zoom }, { duration: reduce ? 0 : 300 });
+  }, [selected, p.drawer, ready, layout, rf, reduce]);
 
   // A node selected under the detail panel slides into the visible part of the canvas.
   useEffect(() => {

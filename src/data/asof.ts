@@ -13,7 +13,8 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type {
   Day, Entity, EntityId, Phase, Result, StatusChange, StatusCounts, Time, Timeline, Version, Work,
 } from '@shared/model';
-import { dayOf } from '@/lib/format';
+// Relative, not '@/lib/format': tests/site loads this module without the site's path aliases.
+import { dayOf } from '../lib/format';
 import { timelineResource } from './bundle';
 import { useUi } from './store';
 
@@ -181,12 +182,34 @@ export function countsAt(version: Version | EntityId, at: Day | Time | undefined
 }
 
 /**
- * Phase of a version at a point in time. Instantiated versions: done when every task is complete,
- * active when any task has started, planned otherwise, future before their first burn-up day.
- * Versions without a burn-up series (not instantiated) and frozen versions keep their phase.
+ * Phase of a frozen or archived version at a day, from Version.phaseHistory: the phase of the last
+ * entry on or before the day ('frozen' from its project's freeze day on), 'future' before the first
+ * entry (the version had no status rows yet: kyma 0.1 before 2026-11-08). Undefined when the
+ * version has no phase history (live versions: their phase comes from the burn-up counts).
+ */
+export function historyPhaseAt(version: Pick<Version, 'phaseHistory'>, at: Day | Time): Phase | undefined {
+  const h = version.phaseHistory;
+  if (!h?.length) return undefined;
+  const day = isDay(at) ? at : dayOfTime(at);
+  let phase: Phase = 'future';
+  for (const x of h) {
+    if (x.day > day) break;
+    phase = x.phase;
+  }
+  return phase;
+}
+
+/**
+ * Phase of a version at a point in time. Frozen and archived versions: from their phase history
+ * (cas 0.5 is 进行中 on 2026-11-04 and 已冻结 from 11-05). Instantiated versions: done when every
+ * task is complete, active when any task has started, planned otherwise, future before their first
+ * burn-up day. Versions without either (not instantiated) keep their phase.
  */
 export function phaseAt(version: Version, at: Day | Time | undefined, burnup?: Burnup): Phase {
-  if (at === undefined || version.phase === 'frozen') return version.phase;
+  if (at === undefined) return version.phase;
+  const hist = historyPhaseAt(version, at);
+  if (hist) return hist;
+  if (version.phase === 'frozen') return version.phase;
   const series = (burnup ?? loadedBurnup())?.[version.id];
   if (!series?.length) return version.phase;
   const c = countsAt(version.id, at, burnup ?? loadedBurnup());

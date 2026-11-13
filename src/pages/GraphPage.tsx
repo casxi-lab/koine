@@ -7,7 +7,7 @@ import { Link } from 'react-router';
 import { EntityLink } from '@/components/EntityLink';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Sheet } from '@/components/ui/sheet';
+import { Sheet, SHEET_SNAP } from '@/components/ui/sheet';
 import { entityHref } from '@/data';
 import { useAtlasAt } from '@/views/atlasAt';
 import { AsOfNote } from '@/views/asof-ui';
@@ -128,7 +128,8 @@ function GraphView() {
           key={c.version}
           type="button"
           onClick={() => select(CHAIN_PREFIX + c.version)}
-          className="inline-flex items-center gap-1 rounded-md border border-ink-1/50 px-1.5 leading-6 text-ink-1 hover:bg-wash max-md:leading-8"
+          // 44 px touch target on coarse pointers (an invisible hit area; ux-mobile-9).
+          className="relative inline-flex items-center gap-1 rounded-md border border-ink-1/50 px-1.5 leading-6 text-ink-1 hover:bg-wash max-md:leading-8 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[6px] pointer-coarse:after:content-['']"
           data-testid="graph-chain-chip"
         >
           关键链 <b className="tabular font-semibold">{c.tasks.length}</b> 级
@@ -215,6 +216,7 @@ function GraphView() {
         fitKey={`${key}|${dir}`}
         reveal={reveal}
         rightInset={wide && scope.sel ? 400 : 0}
+        drawer={!wide && scope.sel ? SHEET_SNAP[0] : 0}
         ariaLabel={`依赖图：${versionsLabel}`}
         overlay={
           <>

@@ -5,11 +5,16 @@
 // Opening view: a readable zoom (desktop ≥ 0.75, phone ≥ 0.6, at most 1; the whole width when it
 // fits) and the band of rows that holds most of the work in progress (startViewport), not the
 // whole map shrunk to unreadable text.
+//
+// Semantic zoom: below FAR_ZOOM the canvas gets .rm-zfar and the cards switch to compact faces
+// (version, phase and counts in type that grows as the zoom shrinks; roadmap.css), so 适应全图 is
+// an overview that can still be read. On desktop the legend sits in a strip under the canvas (it
+// never covers cards); collapsed, it is a small button.
 
 import '@xyflow/react/dist/base.css';
 import './roadmap.css';
 import { MiniMap, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useStore, type Viewport } from '@xyflow/react';
-import { ArrowUpToLine, ChevronDown, ChevronLeft, Info, Maximize, Minus, Plus, Spline } from 'lucide-react';
+import { ArrowUpToLine, ChevronDown, Info, Maximize, Minus, Plus, Spline } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ProjectStripe } from '@/components/ProjectBadge';
@@ -31,7 +36,10 @@ import { edgeTypes, minimapColor, nodeTypes, type CardNode, type RoadFlowEdge, t
 import { useFocusStore } from './state';
 
 const HEADER_H = 52; // sticky lane header band (screen px)
-const LEGEND_H = 64; // legend bar / pill and its margin at the bottom of the canvas (screen px)
+const LEGEND_H = 64; // phone legend pill / collapsed legend button and its margin (screen px)
+
+/** Below this zoom the cards show their compact faces (.rm-zfar). */
+export const FAR_ZOOM = 0.55;
 
 /** Smallest opening zoom at which card text stays readable (15 px titles ≥ 11 px on desktop). */
 export const READABLE_ZOOM = { desktop: 0.75, phone: 0.6 } as const;
@@ -62,13 +70,13 @@ export function activeRects(atlas: Atlas, model: RoadmapModel, layout: RoadmapLa
  *  shows the most work in progress, the earliest band on ties; horizontally the whole width when it
  *  fits, else from the lane of the leftmost work in progress in that band. */
 export function startViewport(
-  layout: RoadmapLayout, active: Rect[], size: { w: number; h: number }, readable: number,
+  layout: RoadmapLayout, active: Rect[], size: { w: number; h: number }, readable: number, bottomInset = LEGEND_H,
 ): Viewport {
   const fitW = (size.w - 24) / layout.width;
   const zoom = Math.min(1, Math.max(readable, fitW));
-  const visH = Math.max(size.h - HEADER_H - LEGEND_H, 120) / zoom;
+  const visH = Math.max(size.h - HEADER_H - bottomInset, 120) / zoom;
   // Candidate bands: the top of the map, and each row top (minus half a row gap).
-  const starts = [{ y: 0, flowTop: 0, flowBottom: (size.h - LEGEND_H) / zoom }];
+  const starts = [{ y: 0, flowTop: 0, flowBottom: (size.h - bottomInset) / zoom }];
   for (const r of layout.rows) {
     const flowTop = r.top - G.ROW_GAP / 2;
     starts.push({ y: HEADER_H + 4 - flowTop * zoom, flowTop, flowBottom: flowTop + visH });
@@ -91,15 +99,21 @@ export function startViewport(
   return { x, y: best.y, zoom };
 }
 
-export function RoadmapCanvas({ rightInset, fitKey }: { rightInset: number; fitKey?: string }) {
+/**
+ * `drawer`: fraction of the window height a phone drawer covers at its low snap point while a
+ * card is selected (0: none); a selected card is brought into view above it.
+ */
+export function RoadmapCanvas({ rightInset, fitKey, drawer = 0 }: { rightInset: number; fitKey?: string; drawer?: number }) {
   return (
     <ReactFlowProvider>
-      <CanvasInner rightInset={rightInset} fitKey={fitKey} />
+      <CanvasInner rightInset={rightInset} fitKey={fitKey} drawer={drawer} />
     </ReactFlowProvider>
   );
 }
 
-function CanvasInner({ rightInset, fitKey }: { rightInset: number; fitKey?: string }) {
+const LEGEND_KEY = 'casxi-atlas.roadmap-legend';
+
+function CanvasInner({ rightInset, fitKey, drawer }: { rightInset: number; fitKey?: string; drawer: number }) {
   const ctx = useRoadmap();
   const { model, layout, params } = ctx;
   const desktop = useIsDesktop();
@@ -108,6 +122,28 @@ function CanvasInner({ rightInset, fitKey }: { rightInset: number; fitKey?: stri
   const rf = useReactFlow();
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number }>();
+  // Desktop legend: a strip under the canvas, or (collapsed, remembered) a small button on it.
+  const [legendCollapsed, setLegendCollapsed] = useState(() => readStorage(LEGEND_KEY) === 'collapsed');
+  const collapseLegend = useCallback((v: boolean) => {
+    setLegendCollapsed(v);
+    writeStorage(LEGEND_KEY, v ? 'collapsed' : null);
+  }, []);
+  /** Screen px at the bottom of the canvas that the floating legend (phone pill, collapsed button) covers. */
+  const legendInset = desktop && !legendCollapsed ? 12 : LEGEND_H;
+  /** Screen px at the bottom of the canvas under the phone drawer (low snap point). */
+  const drawerInset = useCallback(() => {
+    const el = ref.current;
+    if (!drawer || !el) return 0;
+    return Math.max(0, el.getBoundingClientRect().bottom - window.innerHeight * (1 - drawer));
+  }, [drawer]);
+
+  // Semantic zoom: --rz and .rm-zfar on the canvas element (no re-render of the nodes).
+  const applyZoom = useCallback((z: number) => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.setProperty('--rz', z.toFixed(3));
+    el.classList.toggle('rm-zfar', z < FAR_ZOOM);
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
@@ -164,15 +200,16 @@ function CanvasInner({ rightInset, fitKey }: { rightInset: number; fitKey?: stri
   const start = useMemo(
     () => {
       if (!size) return undefined;
-      const v = startViewport(layout, activeRects(ctx.atlas, model, layout, ctx.view), size, readable);
+      const inset = Math.max(legendInset, drawerInset());
+      const v = startViewport(layout, activeRects(ctx.atlas, model, layout, ctx.view), size, readable, inset);
       const b = params.sel ? layout.cards.get(params.sel) : undefined;
       if (!b) return v;
       const vw = size.w - rightInset;
-      const fitsH = b.h * v.zoom <= size.h - HEADER_H - LEGEND_H;
+      const fitsH = b.h * v.zoom <= size.h - HEADER_H - inset;
       return {
         zoom: v.zoom,
         x: vw / 2 - (b.x + b.w / 2) * v.zoom,
-        y: fitsH ? HEADER_H + (size.h - HEADER_H - LEGEND_H - b.h * v.zoom) / 2 - b.y * v.zoom : HEADER_H + 12 - b.y * v.zoom,
+        y: fitsH ? HEADER_H + (size.h - HEADER_H - inset - b.h * v.zoom) / 2 - b.y * v.zoom : HEADER_H + 12 - b.y * v.zoom,
       };
     },
     // Only the first value is used (React Flow reads defaultViewport on mount).
@@ -181,18 +218,20 @@ function CanvasInner({ rightInset, fitKey }: { rightInset: number; fitKey?: stri
   );
   const duration = reduce ? 0 : 320;
 
-  /** Fit a flow-space rectangle into the visible area (left of the side panel, below the headers). */
+  /** Fit a flow-space rectangle into the visible area (left of the side panel, below the headers,
+   *  above the floating legend and the phone drawer). */
   const fitRect = useCallback(
-    (rect: { x: number; y: number; w: number; h: number }, maxZoom = 1) => {
+    (rect: { x: number; y: number; w: number; h: number }, maxZoom = 1, minZoom = 0.3) => {
       if (!size) return;
       const aw = Math.max(size.w - rightInset - 32, 120);
-      const ah = Math.max(size.h - HEADER_H - 24, 120);
-      const zoom = Math.min(maxZoom, Math.max(0.3, Math.min(aw / rect.w, ah / rect.h)));
+      const ah = Math.max(size.h - HEADER_H - Math.max(legendInset, drawerInset()) - 12, 120);
+      const zoom = Math.min(maxZoom, Math.max(minZoom, Math.min(aw / rect.w, ah / rect.h)));
       const x = 16 + (aw - rect.w * zoom) / 2 - rect.x * zoom;
-      const y = HEADER_H + (ah - rect.h * zoom) / 2 - rect.y * zoom;
+      // Centred when it fits; else from its top (the rest is a pan away).
+      const y = HEADER_H + Math.max((ah - rect.h * zoom) / 2, 0) - rect.y * zoom;
       void rf.setViewport({ x, y, zoom }, { duration });
     },
-    [size, rightInset, rf, duration],
+    [size, rightInset, legendInset, drawerInset, rf, duration],
   );
 
   const reveal = useCallback(
@@ -203,15 +242,17 @@ function CanvasInner({ rightInset, fitKey }: { rightInset: number; fitKey?: stri
       const sx = b.x * zoom + x;
       const sy = b.y * zoom + y;
       const vw = size.w - rightInset;
-      const visibleH = Math.min(b.h * zoom, size.h - HEADER_H - 16);
-      const inside = sx >= 8 && sx + b.w * zoom <= vw - 8 && sy >= HEADER_H && sy + visibleH <= size.h - 8;
+      const bottomInset = drawerInset();
+      const vh = size.h - bottomInset;
+      const visibleH = Math.min(b.h * zoom, vh - HEADER_H - 16);
+      const inside = sx >= 8 && sx + b.w * zoom <= vw - 8 && sy >= HEADER_H && sy + visibleH <= vh - 8;
       if (inside) return;
       const z = Math.max(zoom, 0.6);
       const cx = b.x + b.w / 2 + rightInset / 2 / z;
-      const cy = b.y + Math.min(b.h, (size.h - HEADER_H) / z - 40) / 2 - HEADER_H / 2 / z;
+      const cy = b.y + Math.min(b.h, (vh - HEADER_H) / z - 40) / 2 - HEADER_H / 2 / z + bottomInset / 2 / z;
       void rf.setCenter(cx, cy, { zoom: z, duration });
     },
-    [layout, size, rightInset, rf, duration],
+    [layout, size, rightInset, drawerInset, rf, duration],
   );
 
   // Selection or pinned edge → bring it into view.
@@ -245,75 +286,91 @@ function CanvasInner({ rightInset, fitKey }: { rightInset: number; fitKey?: stri
 
   const value = useMemo<RoadmapContextValue>(() => ({ ...ctx, reveal }), [ctx, reveal]);
 
+  const legendStrip = desktop && !legendCollapsed && size;
+  const opening = start ?? (size ? initial(size.w) : undefined);
+  useEffect(() => {
+    if (opening) applyZoom(opening.zoom);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opening !== undefined]);
+
   return (
     <RoadmapContext.Provider value={value}>
-      <div
-        ref={ref}
-        className="rm-flow relative h-full w-full overflow-hidden rounded-xl border border-line bg-plane"
-        data-testid="roadmap-canvas"
-      >
-        {size && (
-          <>
-            <Backdrop />
-            <div className="absolute inset-0">
-              <ReactFlow
-                nodes={nodes}
-                edges={edges}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                defaultViewport={start ?? initial(size.w)}
-                minZoom={0.25}
-                maxZoom={1.75}
-                nodesDraggable={false}
-                nodesConnectable={false}
-                nodesFocusable={false}
-                edgesFocusable={false}
-                elementsSelectable={false}
-                panOnScroll={desktop}
-                zoomOnScroll={false}
-                zoomOnPinch
-                zoomOnDoubleClick={false}
-                panOnDrag
-                colorMode={theme}
-                attributionPosition="top-right"
-                onPaneClick={() => {
-                  if (params.sel || params.edge) ctx.update({ sel: null, edge: null });
-                }}
-                translateExtent={[
-                  [-400, -300],
-                  // Room for the side panel on the right, so a card in the last lane can sit left of it.
-                  [layout.width + 400 + rightInset, layout.height + 400],
-                ]}
-                aria-label="版本路线图画布"
-              >
-                <Panel position="bottom-left" className="!m-3">
-                  {desktop ? (
-                    <LegendBar maxWidth={size.w - rightInset - (size.w - rightInset > 760 ? 280 : 90)} />
-                  ) : (
-                    <Legend />
+      <div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-line bg-plane" data-testid="roadmap-canvas">
+        <div ref={ref} className="rm-flow relative min-h-0 w-full flex-1 overflow-hidden">
+          {size && opening && (
+            <>
+              <Backdrop />
+              <div className="absolute inset-0">
+                <ReactFlow
+                  nodes={nodes}
+                  edges={edges}
+                  nodeTypes={nodeTypes}
+                  edgeTypes={edgeTypes}
+                  defaultViewport={opening}
+                  minZoom={0.2}
+                  maxZoom={1.75}
+                  nodesDraggable={false}
+                  nodesConnectable={false}
+                  nodesFocusable={false}
+                  edgesFocusable={false}
+                  elementsSelectable={false}
+                  panOnScroll={desktop}
+                  zoomOnScroll={false}
+                  zoomOnPinch
+                  zoomOnDoubleClick={false}
+                  panOnDrag
+                  colorMode={theme}
+                  attributionPosition="top-right"
+                  onMove={(_, vp) => applyZoom(vp.zoom)}
+                  onPaneClick={() => {
+                    if (params.sel || params.edge) ctx.update({ sel: null, edge: null });
+                  }}
+                  translateExtent={[
+                    [-400, -300],
+                    // Room for the side panel on the right, so a card in the last lane can sit left of it.
+                    [layout.width + 400 + rightInset, layout.height + 400],
+                  ]}
+                  aria-label="版本路线图画布"
+                >
+                  {!legendStrip && (
+                    <Panel position="bottom-left" className="!m-3">
+                      {desktop ? (
+                        <Button variant="secondary" size="sm" className="shadow-pop" onClick={() => collapseLegend(false)} aria-expanded={false} data-testid="roadmap-legend-expand">
+                          <Spline />
+                          图例
+                          <span className="text-xs text-ink-3 tabular">{params.groups.size}/{EDGE_GROUPS.length}</span>
+                        </Button>
+                      ) : (
+                        <Legend />
+                      )}
+                    </Panel>
                   )}
-                </Panel>
-                <Panel position="bottom-right" className="!m-3" style={{ right: rightInset }}>
-                  <ZoomControls onFit={() => fitRect({ x: 0, y: 0, w: layout.width, h: layout.height }, 1)} onTop={() => void rf.setViewport(initial(size.w), { duration })} />
-                </Panel>
-                {desktop && size.w - rightInset > 760 && (
-                  <MiniMap
-                    position="bottom-right"
-                    style={{ right: rightInset + 60, width: 168, height: 112 }}
-                    className="!m-3 overflow-hidden rounded-lg border border-line shadow-pop"
-                    nodeColor={minimapColor}
-                    nodeBorderRadius={6}
-                    pannable
-                    zoomable
-                    ariaLabel="小地图"
-                  />
-                )}
-              </ReactFlow>
-            </div>
-            <LaneHeaders />
-            <EdgeTooltip containerW={size.w} containerH={size.h} />
-          </>
-        )}
+                  <Panel position="bottom-right" className="!m-3" style={{ right: rightInset }}>
+                    <ZoomControls
+                      onFit={() => fitRect({ x: 0, y: 0, w: layout.width, h: layout.height }, 1, 0.2)}
+                      onTop={() => void rf.setViewport(initial(size.w), { duration })}
+                    />
+                  </Panel>
+                  {desktop && size.w - rightInset > 760 && (
+                    <MiniMap
+                      position="bottom-right"
+                      style={{ right: rightInset + 60, width: 168, height: 112 }}
+                      className="!m-3 overflow-hidden rounded-lg border border-line shadow-pop"
+                      nodeColor={minimapColor}
+                      nodeBorderRadius={6}
+                      pannable
+                      zoomable
+                      ariaLabel="小地图"
+                    />
+                  )}
+                </ReactFlow>
+              </div>
+              <LaneHeaders />
+              <EdgeTooltip containerW={size.w} containerH={size.h} />
+            </>
+          )}
+        </div>
+        {legendStrip && <LegendBar onCollapse={() => collapseLegend(true)} rightInset={rightInset} />}
       </div>
     </RoadmapContext.Provider>
   );
@@ -373,7 +430,8 @@ const BackdropContent = memo(function BackdropContent() {
 function LaneHeaders() {
   const [x, y, zoom] = useTransform();
   const { layout, model } = useRoadmap();
-  const top = Math.max(8, y + (G.TOP - 52) * zoom);
+  // Just above the first row at any zoom (at far zoom levels the band above the rows is thin).
+  const top = Math.max(8, y + G.TOP * zoom - 44);
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-[5]" aria-hidden>
       {layout.lanes.map((l, i) => {
@@ -471,14 +529,21 @@ export function Legend({ defaultOpen, inline }: { defaultOpen?: boolean; inline?
           <EdgeSample group="ref" structured={0} />
           只在正文中提及的归入「引用」，不参与排序
         </span>
+        <span className="flex items-center gap-1.5">
+          <EdgeSample group="scope" />
+          目标全集前提：远期计划，示意，不参与排序
+        </span>
         <span>线宽表示任务级关系的条数；编号见连线表。</span>
         <span>「示意」：版本没有跨项目约束，所在层只是示意。</span>
       </div>
     </div>
   );
   if (inline) return body;
+  // Anchored at the bottom of the canvas: the toggle stays at the bottom and the list opens above
+  // it (scrolling when the canvas is short), so the toggle is always on screen.
   return (
-    <div className={cn('rounded-xl border border-line bg-surface/95 shadow-pop backdrop-blur-md', open ? 'w-64' : 'w-auto')} data-testid="roadmap-legend">
+    <div className={cn('flex flex-col rounded-xl border border-line bg-surface/95 shadow-pop backdrop-blur-md', open ? 'w-64' : 'w-auto')} data-testid="roadmap-legend">
+      {open && <div className="scrollbar-thin max-h-[42dvh] overflow-y-auto px-2 pt-2.5">{body}</div>}
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
@@ -488,39 +553,23 @@ export function Legend({ defaultOpen, inline }: { defaultOpen?: boolean; inline?
         图例
         <ChevronDown className={cn('ml-auto size-4 text-ink-3 transition-transform', !open && 'rotate-180')} />
       </button>
-      {open && <div className="px-2 pb-2.5">{body}</div>}
     </div>
   );
 }
 
-const LEGEND_KEY = 'casxi-atlas.roadmap-legend';
-
-/** Desktop legend: one row of toggles at the bottom of the canvas, explanations in a popover; it
- *  collapses to a small button (remembered) to free the bottom of the canvas. */
-function LegendBar({ maxWidth }: { maxWidth: number }) {
+/** Desktop legend: a strip of toggles under the canvas (never over the cards), explanations in a
+ *  popover; it collapses to a small button on the canvas (remembered). */
+function LegendBar({ onCollapse, rightInset }: { onCollapse: () => void; rightInset: number }) {
   const { model, params, toggleGroup } = useRoadmap();
-  const [collapsed, setCollapsed] = useState(() => readStorage(LEGEND_KEY) === 'collapsed');
-  const collapse = (v: boolean) => {
-    setCollapsed(v);
-    writeStorage(LEGEND_KEY, v ? 'collapsed' : null);
-  };
   const counts = useMemo(() => {
     const m = new Map<EdgeGroup, number>();
     for (const e of model.edges) if (e.group === 'seq' || e.cross) m.set(e.group, (m.get(e.group) ?? 0) + 1);
     return m;
   }, [model]);
-  if (collapsed)
-    return (
-      <Button variant="secondary" size="sm" className="shadow-pop" onClick={() => collapse(false)} aria-expanded={false} data-testid="roadmap-legend-expand">
-        <Spline />
-        图例
-        <span className="text-xs text-ink-3 tabular">{params.groups.size}/{EDGE_GROUPS.length}</span>
-      </Button>
-    );
   return (
     <div
-      className="flex flex-wrap items-center gap-0.5 rounded-xl border border-line bg-surface/95 p-1 shadow-pop backdrop-blur-md"
-      style={{ maxWidth: Math.max(maxWidth, 240) }}
+      className="flex shrink-0 flex-wrap items-center gap-0.5 border-t border-line bg-surface px-1.5 py-1"
+      style={{ marginRight: rightInset }}
       role="group"
       aria-label="图例：连线种类（点按显示或隐藏）"
       data-testid="roadmap-legend"
@@ -543,6 +592,7 @@ function LegendBar({ maxWidth }: { maxWidth: number }) {
           >
             <EdgeSample group={g} className={cn('w-[30px]', !on && 'opacity-35')} />
             {GROUP_LABEL[g]}
+            <span className="text-[11px] text-ink-3 tabular">{counts.get(g) ?? 0}</span>
           </button>
         );
       })}
@@ -556,8 +606,8 @@ function LegendBar({ maxWidth }: { maxWidth: number }) {
           <LegendNotes counts={counts} />
         </PopoverContent>
       </Popover>
-      <Button variant="ghost" size="icon" className="size-8" aria-label="收起图例" title="收起图例" aria-expanded onClick={() => collapse(true)} data-testid="roadmap-legend-collapse">
-        <ChevronLeft />
+      <Button variant="ghost" size="icon" className="ml-auto size-8" aria-label="收起图例" title="收起图例" aria-expanded onClick={onCollapse} data-testid="roadmap-legend-collapse">
+        <ChevronDown />
       </Button>
     </div>
   );
@@ -588,6 +638,10 @@ function LegendNotes({ counts }: { counts: Map<EdgeGroup, number> }) {
           <EdgeSample group="ref" structured={0} />
           点线：正文提及（含正文中的判据级前提），不参与排序；默认隐藏
         </span>
+        <span className="flex items-center gap-1.5">
+          <EdgeSample group="scope" />
+          点划线：目标全集前提（远期版本的计划意图），示意，不参与排序；与层次相反的在连线表中标出
+        </span>
         <span>线宽表示任务级关系的条数；编号与连线表一致。</span>
         <span>「示意」：版本没有跨项目约束，所在层只是示意。冻结项目在后继项目泳道的顶层。</span>
       </div>
@@ -606,7 +660,11 @@ function EdgeTooltip({ containerW, containerH }: { containerW: number; container
   const px = route.label.x * zoom + x;
   const py = route.label.y * zoom + y;
   const left = Math.min(Math.max(px + 16, 8), containerW - 296);
-  const ranking = e.dropped ? '已忽略：成环中最弱的一条' : e.constrains ? '参与排序' : e.group === 'seq' ? '次序浮动，不参与排序' : '不参与排序';
+  const ranking = e.dropped
+    ? '已忽略：成环中最弱的一条'
+    : e.group === 'scope'
+      ? e.constrains ? '参与排序（试看）' : e.against ? '示意，与当前层次相反，不参与排序' : '示意，不参与排序'
+      : e.constrains ? '参与排序' : e.group === 'seq' ? '次序浮动，不参与排序' : '不参与排序';
   return (
     <div
       className="pointer-events-none absolute z-30 w-72 rounded-lg border border-line bg-surface p-2.5 text-xs leading-relaxed text-ink-1 shadow-pop"

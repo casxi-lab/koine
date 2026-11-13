@@ -72,25 +72,18 @@ export function DetailPanel(props: DetailProps) {
   }, [desktop, selected, onClose]);
   if (!desktop) {
     return (
+      // Canvas drawer: opens at 40 % with no overlay, so the selected node and its highlighted
+      // neighbours stay visible and the graph can still be panned; drag up for 88 %.
       <Sheet
         open={!!selected && !!head}
         onOpenChange={o => !o && props.onClose()}
-        // Room on the right for the close button.
-        title={<span className="block pr-10">{head?.title ?? '详情'}</span>}
+        title={head?.title ?? '详情'}
         description={head?.description}
         mode="drawer"
+        snap
+        closeLabel="关闭详情"
+        closeTestId="graph-detail-close"
       >
-        {/* Positioned against the drawer itself (the scroll area is not positioned), so it stays
-            in the top-right corner while the details scroll. */}
-        <button
-          type="button"
-          onClick={props.onClose}
-          className="absolute right-2 top-3 inline-flex size-11 items-center justify-center rounded-lg text-ink-2 hover:bg-wash hover:text-ink-1"
-          aria-label="关闭详情"
-          data-testid="graph-detail-close"
-        >
-          <X className="size-5" />
-        </button>
         {selected && <DetailBody {...props} />}
       </Sheet>
     );

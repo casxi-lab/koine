@@ -27,7 +27,15 @@ export const G = {
 
 export interface Pt { x: number; y: number }
 
-export interface SegmentBox { unit: string; top: number; bottom: number }
+export interface SegmentBox {
+  unit: string;
+  top: number;
+  bottom: number;
+  /** The next segment of the card sits more than one rank lower (it waits on something drawn
+   *  elsewhere): the band ends at `bottom`, and the card continues as a new block after a gap
+   *  [gap.top, gap.bottom] that shows what holds the next segment. */
+  gap?: { top: number; bottom: number };
+}
 
 export interface CardBox {
   id: string;
@@ -37,6 +45,9 @@ export interface CardBox {
   h: number;
   /** Segment bands (absolute y); one band spanning the card for unsegmented cards. */
   segments: SegmentBox[];
+  /** Framed blocks of the card (absolute y), top to bottom: one per run of segments without a gap.
+   *  A card without gaps has one block spanning the box. */
+  blocks: { top: number; bottom: number }[];
 }
 
 export interface RowBox { rank: number; top: number; height: number }
@@ -170,19 +181,38 @@ export function layoutRoadmap(model: RoadmapModel, opts: { stages: boolean; grou
     if (c.units.length === 1) {
       const top = rowTop(c.firstRank) + (offset.get(c.id) ?? 0);
       const h = heightOf(c);
-      boxes.set(c.id, { id: c.id, x, y: top, w: G.CARD_W, h, segments: [{ unit: c.units[0], top, bottom: top + h }] });
+      boxes.set(c.id, { id: c.id, x, y: top, w: G.CARD_W, h, segments: [{ unit: c.units[0], top, bottom: top + h }], blocks: [{ top, bottom: top + h }] });
       continue;
     }
+    // Segments: each band starts on its own rank. A band followed by a segment on the next rank
+    // reaches down to it; the last band, and a band whose next segment skips ranks, end below their
+    // content (a card is never stretched over rows it does not occupy). A skipped stretch becomes a
+    // gap between two framed blocks of the card.
     const top = rowTop(c.firstRank);
-    const bottom = rowBottom(c.lastRank);
-    const segments = c.units.map((u, i) => {
+    const segments: SegmentBox[] = c.units.map((u, i) => {
       const r = units.get(u)!.rank;
       const sTop = i === 0 ? top + G.H_HEAD : rowTop(r) - G.ROW_GAP / 2;
+      const contentBottom = (i === 0 ? sTop : rowTop(r)) + G.H_SEG;
       const next = c.units[i + 1];
-      const sBottom = next ? rowTop(units.get(next)!.rank) - G.ROW_GAP / 2 : bottom;
-      return { unit: u, top: sTop, bottom: sBottom };
+      if (!next) return { unit: u, top: sTop, bottom: contentBottom };
+      const nr = units.get(next)!.rank;
+      const nextTop = rowTop(nr) - G.ROW_GAP / 2;
+      if (nr > r + 1) return { unit: u, top: sTop, bottom: contentBottom, gap: { top: contentBottom, bottom: rowTop(nr) - G.ROW_GAP / 2 + 6 } };
+      return { unit: u, top: sTop, bottom: nextTop };
     });
-    boxes.set(c.id, { id: c.id, x, y: top, w: G.CARD_W, h: bottom - top, segments });
+    const blocks: CardBox['blocks'] = [];
+    let blockTop = top;
+    for (const s of segments) {
+      if (s.gap) {
+        blocks.push({ top: blockTop, bottom: s.bottom });
+        blockTop = s.gap.bottom;
+      }
+    }
+    // A later block starts at its first segment's band (the band's own top padding moves into the gap).
+    const last = segments[segments.length - 1];
+    blocks.push({ top: blockTop, bottom: last.bottom });
+    for (let i = 1; i < segments.length; i++) if (segments[i - 1].gap) segments[i].top = segments[i - 1].gap!.bottom;
+    boxes.set(c.id, { id: c.id, x, y: top, w: G.CARD_W, h: last.bottom - top, segments, blocks });
   }
   const segOf = (unit: string) => {
     const b = boxes.get(units.get(unit)!.card)!;
@@ -360,7 +390,7 @@ export function layoutRoadmap(model: RoadmapModel, opts: { stages: boolean; grou
       return { x, y: yy };
     });
     const clean = dedupe(pts);
-    const curved = e.group === 'crit' || e.group === 'handoff' || e.group === 'ref';
+    const curved = e.group === 'crit' || e.group === 'scope' || e.group === 'handoff' || e.group === 'ref';
     const arrow = e.group !== 'pair';
     const radius = curved ? 30 : 7;
     const endInset = arrow ? 5 : 0;

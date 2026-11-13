@@ -11,7 +11,9 @@
 //   left out;
 // - criteria: ticks and counters only from records that existed by then;
 // - milestones, checkpoints and versions: task counts over the tasks of that day; version phase
-//   from those counts; a checkpoint tag only once it was tagged;
+//   from those counts (frozen and archived versions: from Version.phaseHistory, so cas 0.5 on
+//   2026-11-04 is 进行中 with 81/94, and kyma 0.1 before 2026-11-08 is 'future'); a checkpoint tag
+//   only once it was tagged;
 // - findings and owner decisions: present, state and decision as of the day (views/lists/asof.ts);
 //   rows that were not registered yet are absent.
 // Structure (plans, dependencies, edges, documents) stays as in the latest bundle.
@@ -21,8 +23,12 @@ import type {
   Checkpoint, Criterion, Day, Entity, EntityId, EntityKind, HistoryRecord, Milestone, ProjectId, Stage, StatusCounts, Task,
   Time, Version, Work,
 } from '@shared/model';
-import { atOrBefore, countsOfTasksAt, statusAt, useAtlas, useUi, type Atlas, type EntityOfKind } from '@/data';
-import { findingAt, odAt } from '@/views/lists/asof';
+// Relative, not '@/…': tests/site loads this module without the site's path aliases.
+import { atOrBefore, countsOfTasksAt, historyPhaseAt, statusAt } from '../data/asof';
+import type { Atlas, EntityOfKind } from '../data/atlas';
+import { useAtlas } from '../data/hooks';
+import { useUi } from '../data/store';
+import { findingAt, odAt } from './lists/asof';
 
 export interface AtlasAt extends Atlas {
   /** The day the state was evaluated at; undefined for the latest bundle state. */
@@ -210,10 +216,11 @@ function build(atlas: Atlas, day: Day): AtlasAt {
   const tasksOfVersion = new Map<EntityId, EntityId[]>();
   for (const t of atlas.ofKind('task')) (tasksOfVersion.get(t.version) ?? tasksOfVersion.set(t.version, []).get(t.version)!).push(t.id);
   for (const v of atlas.ofKind('version')) {
-    if (!v.instantiated || v.phase === 'frozen') continue;
+    if (!v.instantiated) continue;
     const ids = tasksOfVersion.get(v.id) ?? [];
     const counts = countTasks(ids);
-    const ver: Version = { ...v, counts, phase: phaseFrom(counts) };
+    const cancelled = ids.filter(id => taskAt(id)?.work === 'CANCELLED').length;
+    const ver: Version = { ...v, counts, phase: versionPhaseAt(atlas, v, counts, day), cancelled: cancelled || undefined };
     byId.set(v.id, ver);
   }
 
@@ -257,6 +264,21 @@ function workFromCounts(c: StatusCounts | undefined): Work {
   if (c.blocked > 0) return 'BLOCKED';
   if (c.inProgress > 0 || c.complete > 0) return 'IN PROGRESS';
   return 'PLANNED';
+}
+
+/**
+ * Phase of an instantiated version at a day: frozen and archived versions from their phase history
+ * (before its first entry the version did not exist: 'future'), or, without one, frozen from their
+ * project's freeze day and from their counts before it; live versions from their counts.
+ */
+export function versionPhaseAt(atlas: Pick<Atlas, 'getAs'>, v: Version, counts: StatusCounts | undefined, day: Day): Version['phase'] {
+  const hist = historyPhaseAt(v, day);
+  if (hist) return hist;
+  if (v.phase === 'frozen') {
+    const frozen = atlas.getAs(v.project, 'project')?.frozenAt?.day;
+    if (!frozen || day >= frozen) return 'frozen';
+  }
+  return phaseFrom(counts);
 }
 
 function phaseFrom(c: StatusCounts | undefined): Version['phase'] {

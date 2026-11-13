@@ -59,7 +59,7 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
   const steps = useMemo(() => registerSteps(f, stateLabel, FINDING_STATE_LABEL[f.state]), [f]);
   const sections: NavSection[] = [
     { id: 'finding', label: '发现' },
-    { id: 'owner', label: '建议归属', count: f.ownerTasks.length || undefined },
+    { id: 'owner', label: '建议归属', count: f.ownerTasks.length + (f.rejectedBy?.length ?? 0) || undefined },
     { id: 'lifecycle', label: '生命周期', count: steps.length },
     { id: 'origin', label: '来源' },
     ...(f.src ? [{ id: 'source', label: '原文' }] : []),
@@ -79,6 +79,7 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
           {f.day && <AsideRow label="登记日">{f.day}</AsideRow>}
           <AsideRow label="状态来源">{(STATE_SOURCE_LABEL[f.stateSource] ?? f.stateSource).split('（')[0]}</AsideRow>
           <AsideRow label="归属任务">{f.ownerTasks.length}</AsideRow>
+          {f.rejectedBy && f.rejectedBy.length > 0 && <AsideRow label="已拒绝">{f.rejectedBy.length}</AsideRow>}
         </AsideCard>
       }
     >
@@ -120,6 +121,26 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
                 return w ? <StatusBadge work={w} size="sm" /> : null;
               }}
             />
+          )}
+          {f.rejectedBy && f.rejectedBy.length > 0 && (
+            <div className="flex min-w-0 flex-col gap-1.5" data-testid="finding-rejected">
+              <div className="text-xs text-ink-3">
+                <span className="font-medium text-ink-2">已拒绝</span> · 建议归属点名了这些任务，但写明它们没有承接（开工时拒绝、不纳入、不承接，或原建议已改）
+              </div>
+              <EntityRows
+                ids={f.rejectedBy}
+                label="已拒绝的任务"
+                badges={e => {
+                  const w = workOf(e);
+                  return (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Badge size="sm" variant="dashed">已拒绝</Badge>
+                      {w && <StatusBadge work={w} size="sm" />}
+                    </span>
+                  );
+                }}
+              />
+            </div>
           )}
         </div>
       </PageSection>
@@ -163,6 +184,11 @@ function FindingHeader({ f }: { f: Finding }) {
             {STATE_SOURCE_LABEL[f.stateSource] ?? f.stateSource}
           </Badge>
           {f.resolvedTable && <Badge variant="outline">在“已处置”表</Badge>}
+          {f.stateFrom && (
+            <span className="inline-flex items-center gap-1 text-xs text-ink-3" title="“状态”一栏写“同 KD-…”：状态与那一条相同">
+              状态同 <EntityChip id={f.stateFrom} size="sm" showTitle={false} />
+            </span>
+          )}
           {f.day && (
             <Badge variant="outline">
               <CalendarDays aria-hidden />

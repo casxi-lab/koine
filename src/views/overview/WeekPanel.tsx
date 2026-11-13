@@ -1,5 +1,6 @@
-// 最近 7 天: what happened in the last seven days — counts per kind (each opens the timeline with
-// that metric), a daily activity chart stacked by project, and the weightiest events.
+// 变化 of a period (default 最近 7 天; the timeline's period controls choose another, in the URL):
+// counts per kind (each opens the timeline with that metric and period), a daily activity chart
+// stacked by project, and the weightiest events.
 //
 // Chart (dataviz): ≤24 px columns with a 4 px rounded data end and a square baseline, 2 px surface
 // gaps between stacked segments, one y axis (changes per day) on hairline solid gridlines. Stack
@@ -15,33 +16,38 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
 import { md, mdw, rangeLabel } from '@/views/timeline/dates';
 import { useParamState } from '@/views/task/url-state';
-import { timelineHref } from '@/views/timeline/params';
+import { timelineHref, type TimelineLink as TimelineLinkOptions } from '@/views/timeline/params';
 import { ChartTip, columnPath, Legend, niceTicks, useWidth, ViewToggle, type ChartView } from './chart';
 import { EventLine, TimelineLink } from './events';
 import { GROUP_COLOR, GROUP_LABEL, STACK, type RecentWindow } from './model';
 import { CountUp } from './motion';
+import type { PagePeriod } from './period';
+import { PeriodPicker } from './PeriodPicker';
 
 
-export function WeekPanel({ week, className }: { week: RecentWindow; className?: string }) {
+export function WeekPanel({ week, period, className }: { week: RecentWindow; period?: PagePeriod; className?: string }) {
   const [view, setView] = useParamState<ChartView>('wk', 'chart', ['chart', 'table']);
   const total = week.events.length;
+  const title = period?.label ?? '最近 7 天';
+  const link = (o: Omit<TimelineLinkOptions, 'preset' | 'since' | 'from' | 'to' | 'prs'> = {}) => (period ? period.href(o) : timelineHref({ preset: '7d', ...o }));
   return (
     <Card className={cn('flex min-w-0 flex-col', className)} data-testid="week">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-3">
         <div className="flex min-w-0 items-baseline gap-2">
-          <h2 className="text-[15px] font-semibold text-ink-1">最近 7 天</h2>
+          <h2 className="text-[15px] font-semibold text-ink-1" data-testid="week-title">{title}</h2>
           <span className="tabular text-[12px] text-ink-3">{rangeLabel(week.from, week.to)}</span>
         </div>
-        <TimelineLink to={timelineHref({ preset: '7d' })}>
-          在时间线中查看 <span className="tabular">{total}</span> 项变化
+        <TimelineLink to={link()}>
+          在时间线中查看 <span className="tabular" data-testid="week-total">{total}</span> 项变化
         </TimelineLink>
       </div>
+      {period && <PeriodPicker period={period} className="border-b border-line px-4 py-3" />}
 
-      <ul className="grid min-w-0 grid-cols-2 gap-px border-b border-line bg-line sm:grid-cols-4" aria-label="7 天内的计数">
+      <ul className="grid min-w-0 grid-cols-2 gap-px border-b border-line bg-line sm:grid-cols-4" aria-label={`${title}的计数`}>
         {week.metrics.map(m => (
           <li key={m.key} className="min-w-0 bg-surface">
             <Link
-              to={timelineHref({ preset: '7d', metric: m.key })}
+              to={link({ metric: m.key })}
               className={cn(
                 'flex min-h-[3.75rem] min-w-0 flex-col justify-center gap-0.5 px-4 py-2 no-underline transition-colors hover:bg-wash',
                 m.value === 0 && 'text-ink-3',
@@ -71,7 +77,7 @@ export function WeekPanel({ week, className }: { week: RecentWindow; className?:
             ),
           }))}
         />
-        {view === 'chart' ? <WeekChart week={week} /> : <WeekTable week={week} />}
+        {view === 'chart' ? <WeekChart week={week} title={title} /> : <WeekTable week={week} title={title} />}
       </div>
 
       <div className="flex min-w-0 flex-col border-t border-line px-4 pb-2 pt-3">
@@ -80,7 +86,7 @@ export function WeekPanel({ week, className }: { week: RecentWindow; className?:
           <span className="text-[11px] text-ink-3">检查点、实例化、关闭、阻塞、开工、ADR 与待决事项</span>
         </div>
         {week.highlights.length === 0 ? (
-          <p className="py-2 text-[12px] text-ink-3">这 7 天没有状态变化、ADR 或待决事项的增减。</p>
+          <p className="py-2 text-[12px] text-ink-3">这段时间没有状态变化、ADR 或待决事项的增减。</p>
         ) : (
           <ul className="flex min-w-0 flex-col divide-y divide-line" data-testid="highlights">
             {week.highlights.map(e => (
@@ -95,7 +101,7 @@ export function WeekPanel({ week, className }: { week: RecentWindow; className?:
   );
 }
 
-function WeekChart({ week }: { week: RecentWindow }) {
+function WeekChart({ week, title }: { week: RecentWindow; title: string }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const navigate = useNavigate();
@@ -110,6 +116,8 @@ function WeekChart({ week }: { week: RecentWindow }) {
   const { max: top, ticks } = useMemo(() => niceTicks(max, 3), [max]);
   const y = (v: number) => M.t + plotH - (v / top) * plotH;
   const peak = week.days.reduce((best, d, i) => (d.total > (week.days[best]?.total ?? -1) ? i : best), 0);
+  // Day labels need about 36 px; on long periods every k-th day is labelled, counted from the last.
+  const every = band > 0 ? Math.max(1, Math.ceil(36 / band)) : 1;
 
   const open = (i: number) => {
     const d = week.days[i];
@@ -130,7 +138,7 @@ function WeekChart({ week }: { week: RecentWindow }) {
   return (
     <div ref={ref} className="relative min-w-0" style={{ height: H }} onPointerLeave={() => setHover(null)}>
       {width > 0 && (
-        <svg width={width} height={H} role="img" aria-label={`最近 7 天每日变化，共 ${week.events.length} 项；最多的一天 ${md(week.days[peak]?.day ?? week.to)} ${week.days[peak]?.total ?? 0} 项`}>
+        <svg width={width} height={H} role="img" aria-label={`${title}每日变化，共 ${week.events.length} 项；最多的一天 ${md(week.days[peak]?.day ?? week.to)} ${week.days[peak]?.total ?? 0} 项`}>
           {ticks.map(t => (
             <g key={t}>
               <line x1={M.l} x2={width - M.r} y1={y(t)} y2={y(t)} stroke="var(--grid)" strokeWidth={1} shapeRendering="crispEdges" />
@@ -177,9 +185,11 @@ function WeekChart({ week }: { week: RecentWindow }) {
                     {d.total}
                   </text>
                 )}
-                <text x={cx} y={H - 6} textAnchor="middle" className={cn('tabular text-[10px]', hover === i ? 'fill-ink-1' : 'fill-ink-3')}>
-                  {band >= 56 ? md(d.day) : `${Number(d.day.slice(5, 7))}/${Number(d.day.slice(8))}`}
-                </text>
+                {((n - 1 - i) % every === 0 || hover === i) && (
+                  <text x={cx} y={H - 6} textAnchor="middle" className={cn('tabular text-[10px]', hover === i ? 'fill-ink-1' : 'fill-ink-3')}>
+                    {band >= 56 ? md(d.day) : `${Number(d.day.slice(5, 7))}/${Number(d.day.slice(8))}`}
+                  </text>
+                )}
                 {hover === i && (
                   <rect x={x - 2} y={y(d.total) - 2} width={barW + 4} height={Math.max(0, y(0) - y(d.total)) + 2} fill="none" stroke="var(--ink-1)" strokeOpacity={0.35} strokeWidth={1} rx={5} />
                 )}
@@ -209,12 +219,12 @@ function WeekChart({ week }: { week: RecentWindow }) {
   );
 }
 
-function WeekTable({ week }: { week: RecentWindow }) {
+function WeekTable({ week, title }: { week: RecentWindow; title: string }) {
   const groups = STACK.slice().reverse();
   return (
     <div className="overflow-x-auto rounded-lg border border-line" data-testid="week-table">
       <table className="w-full min-w-[28rem] text-[12px]">
-        <caption className="sr-only">最近 7 天每日变化（按项目）</caption>
+        <caption className="sr-only">{title}每日变化（按项目）</caption>
         <thead className="bg-wash text-ink-2">
           <tr>
             <th scope="col" className="px-2.5 py-1.5 text-left font-medium">日期</th>

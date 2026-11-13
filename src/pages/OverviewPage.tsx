@@ -21,9 +21,9 @@ import { cn } from '@/lib/cn';
 import { Freshness } from '@/views/overview/Freshness';
 import { KpiRow, type Kpi } from '@/views/overview/Kpis';
 import {
-  activeProjects, inactiveProjects, mergedPrs, openFindings, openOwnerDecisions, projectSummary, recentWindow,
-  referenceDay, stagesAt,
+  activeProjects, inactiveProjects, mergedPrs, openFindings, openOwnerDecisions, periodWindow, projectSummary, stagesAt,
 } from '@/views/overview/model';
+import { usePagePeriod } from '@/views/overview/period';
 import { Reveal } from '@/views/overview/motion';
 import { Predecessors } from '@/views/overview/Predecessors';
 import { ProjectCard } from '@/views/overview/ProjectCard';
@@ -63,17 +63,19 @@ export default function OverviewPage() {
     };
   }, []);
 
-  const ref = useMemo(() => referenceDay(timeline, asOf), [timeline, asOf]);
-  const week = useMemo(() => recentWindow(atlas, timeline, ref), [atlas, timeline, ref]);
+  // The 变化 period (default 最近 7 天), with the timeline's controls and URL parameters.
+  const period = usePagePeriod(tl.status === 'ready' ? timeline : undefined);
+  const { from: pFrom, to: pTo } = period.period;
+  const week = useMemo(() => periodWindow(atlas, timeline, pFrom, pTo, period.test), [atlas, timeline, pFrom, pTo, period.test]);
   const summaries = useMemo(
-    () => activeProjects(atlas).map(p => projectSummary(atlas, p, asOf, timeline, { from: week.from, to: week.to })),
-    [atlas, asOf, timeline, week.from, week.to],
+    () => activeProjects(atlas).map(p => projectSummary(atlas, p, asOf, timeline, { from: week.from, to: week.to, test: period.test })),
+    [atlas, asOf, timeline, week.from, week.to, period.test],
   );
   const { frozen, repoOnly } = useMemo(() => inactiveProjects(atlas), [atlas]);
   const stages = useMemo(() => stagesAt(atlas, asOf), [atlas, asOf]);
   const ods = useMemo(() => openOwnerDecisions(atlas, asOf), [atlas, asOf]);
   const findings = useMemo(() => openFindings(atlas, asOf), [atlas, asOf]);
-  const fRows = useMemo(() => findingRows(findings, asOf, week.from), [findings, asOf, week.from]);
+  const fRows = useMemo(() => findingRows(findings, asOf, week.from, week.to), [findings, asOf, week.from, week.to]);
   const prs = useMemo(() => mergedPrs(atlas, asOf, 8), [atlas, asOf]);
 
   const counts = sumCounts(summaries.map(s => s.version?.counts));
@@ -86,7 +88,8 @@ export default function OverviewPage() {
 
   // Each tile links to exactly the tasks it counts: the current versions (v=) in the counted work
   // states (w=). The progress counts leave cancelled rows out, so the 完成 tile lists the four
-  // other states; the 阻塞 tile is w=BLOCKED, not the list's 待依赖 flag.
+  // other states. The 阻塞 tile counts BLOCKED rows of the current versions and links to the list's
+  // 阻塞 flag (blocked=1, exactly the BLOCKED rows) scoped to the same versions; both say the scope.
   const cur = `v=${versions.map(encodeURIComponent).join(',')}`;
   const works = (ws: string[]) => `w=${ws.map(encodeURIComponent).join(',')}`;
   const kpis: Kpi[] = [
@@ -101,14 +104,17 @@ export default function OverviewPage() {
       to: asOf ? `/tasks?${cur}&${works(['IN PROGRESS'])}` : `/tasks?${cur}&active=1`, note: asOf ? '按状态史' : '下一步中占位的任务',
     },
     { key: 'progress', label: '进行中', value: inProgress, icon: CircleDot, to: `/tasks?${cur}&${works(['IN PROGRESS'])}`, note: '已开工未关闭' },
-    { key: 'blocked', label: '阻塞', value: blocked, icon: OctagonPause, to: `/tasks?${cur}&${works(['BLOCKED'])}`, critical: true, note: blocked ? '状态记 BLOCKED' : '没有阻塞的任务' },
+    {
+      key: 'blocked', label: '阻塞', value: blocked, icon: OctagonPause, to: `/tasks?blocked=1&${cur}`, critical: true,
+      note: blocked ? `${versions.length} 个当前版本中状态记 BLOCKED` : `${versions.length} 个当前版本中没有阻塞的任务`,
+    },
     {
       key: 'ods', label: '待负责人决定', value: ods.length, icon: MessageCircleQuestionMark, to: '/decisions',
       note: Object.entries(odByProject).map(([p, n]) => `${p} ${n}`).join(' · ') || '没有待决事项',
     },
     {
       key: 'findings', label: '未处置的发现', value: findings.length, icon: Lightbulb, to: '/findings?s=open,awaiting-owner',
-      note: addedThisWeek ? `其中 ${addedThisWeek} 项登记于 7 天内` : '7 天内没有新登记的',
+      note: addedThisWeek ? `其中 ${addedThisWeek} 项登记于 ${period.short}` : `${period.short}没有新登记的`,
     },
   ];
 
@@ -140,7 +146,7 @@ export default function OverviewPage() {
         <div className="grid min-w-0 gap-4 lg:grid-cols-2">
           {summaries.map((s, i) => (
             <Reveal key={s.project.id} index={i} className="h-full">
-              <ProjectCard summary={s} asOf={asOf} />
+              <ProjectCard summary={s} asOf={asOf} period={period} />
             </Reveal>
           ))}
         </div>
@@ -169,15 +175,15 @@ export default function OverviewPage() {
           {tl.status === 'loading' ? (
             <Skeleton className="h-[28rem] rounded-xl" />
           ) : tl.status === 'error' ? (
-            <p className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-[13px] text-ink-3">时间线数据未加载，最近 7 天的变化暂不可用。</p>
+            <p className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-[13px] text-ink-3">时间线数据未加载，最近的变化暂不可用。</p>
           ) : (
-            <WeekPanel week={week} />
+            <WeekPanel week={week} period={period} />
           )}
           <PrPanel prs={prs} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <OwnerDecisionsPanel items={ods} />
-          <FindingsPanel rows={fRows} />
+          <FindingsPanel rows={fRows} periodShort={period.short} />
         </div>
       </div>
     </div>

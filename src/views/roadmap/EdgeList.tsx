@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn';
 import { EdgeNumber, SourceRefLinks } from './bits';
 import { useRoadmap } from './context';
 import { GROUP_LABEL, unitEntity, unitName, type RoadEdge } from './model';
-import { EdgeItems, RankFlag } from './Summary';
+import { AgainstNote, EdgeItems, RankFlag } from './Summary';
 import { useFocusStore } from './state';
 
 const DIRECTION: Record<RoadEdge['group'], [string, string]> = {
@@ -19,6 +19,7 @@ const DIRECTION: Record<RoadEdge['group'], [string, string]> = {
   prereq: ['前提', '等待方'],
   lock: ['被锁定', '锁定方'],
   crit: ['前提', '等待方'],
+  scope: ['前提', '等待方'],
   handoff: ['移交方', '接手方'],
   ref: ['被引用', '引用方'],
 };
@@ -68,7 +69,7 @@ function EdgeRow({ edge: e, pinned }: { edge: RoadEdge; pinned: boolean }) {
   useEffect(() => {
     if (pinned) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [pinned]);
-  const [tailCap, headCap] = DIRECTION[e.group];
+  const [tailCap, headCap] = e.supplies ? ['供给方', '消费方'] : DIRECTION[e.group];
   return (
     <li
       ref={ref}
@@ -106,9 +107,10 @@ function EdgeRow({ edge: e, pinned }: { edge: RoadEdge; pinned: boolean }) {
           <EntityChip id={unitEntity(model, e.to)} size="sm" label={unitName(model, e.to, atlas)} />
         </span>
       </div>
-      {(e.group === 'prereq' || e.group === 'lock' || e.group === 'pair') && e.text && (
+      {(e.group === 'prereq' || e.group === 'lock' || e.group === 'pair' || (e.group === 'scope' && e.count === 1)) && e.text && (
         <p className="text-xs leading-relaxed text-ink-2 [overflow-wrap:anywhere]">{e.text}</p>
       )}
+      {e.against && <AgainstNote />}
       {e.dropped && (
         <p className="flex items-start gap-1 text-[11px] leading-relaxed text-ink-2">
           <TriangleAlert className="mt-0.5 size-3 shrink-0 text-warning" />

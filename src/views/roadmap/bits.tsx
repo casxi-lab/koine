@@ -40,12 +40,13 @@ export function SourceRefLinks({ atlas, src, className }: { atlas: Atlas; src?: 
 
 /** A short horizontal sample of an edge style (legend). */
 export function EdgeSample({ group, structured = 1, className }: { group: EdgeGroup; structured?: number; className?: string }) {
-  const s = edgeStroke({ group, count: group === 'crit' || group === 'handoff' || group === 'ref' ? 4 : 1, structured, floating: false });
+  const curved = group === 'crit' || group === 'scope' || group === 'handoff' || group === 'ref';
+  const s = edgeStroke({ group, count: curved ? 4 : 1, structured, floating: false, constrains: group !== 'scope' });
   const arrow = group !== 'pair';
   return (
     <svg width="34" height="12" viewBox="0 0 34 12" aria-hidden className={cn('shrink-0 overflow-visible', className)}>
       <path
-        d={group === 'crit' || group === 'handoff' || group === 'ref' ? 'M1,10 C14,10 14,2 27,2' : 'M1,6 L27,6'}
+        d={curved ? 'M1,10 C14,10 14,2 27,2' : 'M1,6 L27,6'}
         fill="none"
         stroke={s.color}
         strokeOpacity={Math.max(s.opacity, 0.7)}
@@ -53,7 +54,7 @@ export function EdgeSample({ group, structured = 1, className }: { group: EdgeGr
         strokeDasharray={s.dash}
         strokeLinecap="round"
       />
-      {arrow && <path d={group === 'crit' || group === 'handoff' || group === 'ref' ? 'M33,2 L27,-1 L27,5 Z' : 'M33,6 L27,3 L27,9 Z'} fill={s.color} />}
+      {arrow && <path d={curved ? 'M33,2 L27,-1 L27,5 Z' : 'M33,6 L27,3 L27,9 Z'} fill={s.color} />}
     </svg>
   );
 }
@@ -67,6 +68,7 @@ export function EdgeNumber({ edge, className }: { edge: RoadEdge; className?: st
         edge.group === 'lock' ? 'border-ink-1 bg-ink-1 text-surface' : 'border-line-strong bg-surface text-ink-1',
         edge.group === 'pair' && 'border-dashed',
         edge.group === 'crit' && 'rounded-[5px]',
+        edge.group === 'scope' && 'rounded-[5px] border-dashed',
         edge.dropped && 'border-warning',
         className,
       )}

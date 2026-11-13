@@ -22,7 +22,7 @@ import { relativeDay } from '@/lib/format';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { graphHref } from '@/views/graph/scope';
-import { dataDay, durationDays, type BudgetUse, type CriterionRow } from './model';
+import { BUDGET_SCOPE_LABEL, dataDay, durationDays, type BudgetUse, type CriterionRow } from './model';
 import type { TaskSources } from './sources';
 import { Clamp, PipMeter } from './ui';
 
@@ -228,12 +228,16 @@ function NextItem({ task, href }: { task: Task; href?: string }) {
 // ------------------------------------------------------------------------------------------------
 // Figures strip
 
-function Tile({ label, value, sub, visual, onClick, target }: { label: string; value: ReactNode; sub?: ReactNode; visual?: ReactNode; onClick: () => void; target: string }) {
+function Tile({ label, value, sub, visual, onClick, target, title, testId }: {
+  label: string; value: ReactNode; sub?: ReactNode; visual?: ReactNode; onClick: () => void; target: string; title?: string; testId?: string;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       data-target={target}
+      data-testid={testId}
+      title={title}
       className="group flex min-h-[4.75rem] min-w-0 flex-col items-start gap-1 overflow-hidden rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-pop focus-visible:border-ink-1"
     >
       <span className="text-[11px] text-ink-3">{label}</span>
@@ -290,7 +294,9 @@ function Figures({ task, f, onJump, today }: { task: Task; f: HeaderFigures; onJ
       />
       <Tile
         target="outputs"
-        label="实现 PR"
+        testId="budget-tile"
+        label={BUDGET_SCOPE_LABEL[b.scope].short}
+        title={[BUDGET_SCOPE_LABEL[b.scope].long, b.stated ? `记录写明：${b.stated.text}` : `已合并的批次 PR ${b.counted} 个`].join('\n')}
         onClick={() => onJump('outputs')}
         value={
           <>
@@ -302,6 +308,7 @@ function Figures({ task, f, onJump, today }: { task: Task; f: HeaderFigures; onJ
         sub={
           [
             b.over ? '超出上限' : b.full ? (done ? '已用满' : '已用尽') : b.size && `规模 ${b.size}`,
+            b.stated ? (b.stated.used !== b.counted ? `按记录（合并 ${b.counted}）` : '按记录') : undefined,
             b.unmerged > 0 ? `另有 ${b.unmerged} 个未合并` : undefined,
             b.usedAsWritten !== undefined && b.usedAsWritten !== b.used ? `下一步记 ${b.usedAsWritten}` : undefined,
           ].filter(Boolean).join(' · ') || undefined

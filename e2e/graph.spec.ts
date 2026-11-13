@@ -354,7 +354,9 @@ test('the header counts tasks like the rest of the site and names archived relat
   if (cancelled) await expect(count).toContainText(`另 ${cancelled} 个已取消`);
   else await expect(count).not.toContainText('已取消');
   // Relations into the archived kyma plan are not drawn; the header says how many were left out.
-  const kyma = core().entities.some(e => e.id === 'kyma@0.1');
+  // Since data-plans-6 the extractor itself leaves them out, so a current bundle may have none.
+  const isKyma = (id: string) => id === 'kyma' || id.startsWith('kyma/') || id.startsWith('kyma@');
+  const kyma = core().entities.some(e => e.id === 'kyma@0.1') && core().edges.some(e => e.kind !== 'sequence' && isKyma(e.from) !== isKyma(e.to));
   if (kyma && !isMobile) await expect(page.getByTestId('graph-archived')).toContainText('kyma 0.1');
   await expect(page.locator('[data-testid="graph-task"][data-entity^="kyma/"], [data-testid="graph-stub"][data-entity^="kyma/"]')).toHaveCount(0);
   await open(page, '/graph?level=task', 'light');
@@ -390,5 +392,45 @@ test('phone: the detail drawer closes, has touch-sized actions, and 聚焦 shows
   await expect.poll(() => page.locator('.react-flow__node').count()).toBeLessThan(before);
   await expect(page.getByTestId('graph-focus-bar')).toBeVisible();
   await shot(page, 'focus-phone', 'light');
+  expect(errors).toEqual([]);
+});
+
+// ---- Canvas drawer with snap points (ux-mobile-5, shared Sheet): on phones the detail drawer opens
+// at 40 % with no overlay, so the selected node and its neighbours stay visible above it and the
+// graph stays usable; the handle snaps it to 88 %.
+
+test('phone: the detail drawer opens low without an overlay, keeps the node in view and snaps up', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the bottom drawer is the phone layout');
+  const errors = watchErrors(page);
+  await open(page, '/graph?sel=krepi/0.1/F03', 'light');
+  await ready(page);
+  const drawer = page.getByTestId('sheet-snap');
+  await expect(drawer).toHaveAttribute('data-snap', 'low');
+  await page.waitForTimeout(700);
+  const vh = page.viewportSize()!.height;
+  const top = (await drawer.boundingBox())!.y;
+  expect(top).toBeGreaterThan(vh * 0.5);
+  expect(top).toBeLessThan(vh * 0.7);
+  await expect(page.locator('[data-vaul-overlay]')).toHaveCount(0);
+  // The selected node is on screen above the drawer.
+  const node = (await page.locator('.react-flow__node[data-id="krepi/0.1/F03"]').boundingBox())!;
+  expect(node.y).toBeGreaterThan(0);
+  expect(node.y + Math.min(node.height, 60)).toBeLessThan(top);
+  await shot(page, 'drawer-low', 'light');
+  // The handle snaps it up; the close button closes it.
+  await page.getByTestId('sheet-snap-handle').tap();
+  await expect(drawer).toHaveAttribute('data-snap', 'high');
+  await page.waitForTimeout(700);
+  expect((await drawer.boundingBox())!.y).toBeLessThan(vh * 0.2);
+  await page.getByTestId('graph-detail-close').tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The 关键链 chip in the header has a 44 px touch target (its invisible hit area; ux-mobile-9).
+  const chip = (await page.evaluate(`(() => {
+    const b = document.querySelector('[data-testid="graph-chain-chip"]');
+    if (!b) return null;
+    const a = getComputedStyle(b, '::after');
+    return Math.max(b.getBoundingClientRect().height, a.position === 'absolute' ? parseFloat(a.height) || 0 : 0);
+  })()`)) as number | null;
+  if (chip !== null) expect(chip).toBeGreaterThanOrEqual(44);
   expect(errors).toEqual([]);
 });
