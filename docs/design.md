@@ -99,6 +99,16 @@ Global:
   targets ≥44 px, pinch-zoom on graphs, no horizontal page scroll.
 - Motion: shared-element transitions card → detail, animated focus in graphs, reduced-motion respected.
 
+Roadmap ranks (vertical order means dependency order, never schedule):
+- Rank units are checkpoints of instantiated versions and whole versions otherwise; paired versions
+  share a rank; 'sequence', 'version-prereq', 'locks' and structured aggregate edges order ranks.
+- Prose-derived relations ('cross-ref', 'supplies' rows of kosmo's delivery table) never rank; edges
+  with timing (during / late / around) anchor to a segment without ranking.
+- Target-scope prerequisites between future versions (Edge.targetScope) are drawn as 示意 edges
+  that do not rank by default (?scoperank=1 ranks them); edges that run against the ranks are flagged.
+- A segment whose tasks wait across a whole other segment is drawn with a gap, and the summary names
+  the task that causes it; nodes whose rank no cross-project edge constrains are marked 示意.
+
 Visual language (from the old timeline, fixed per the dataviz method):
 - Project identity: lane position + text label + project hue stripe (shared/config.ts). Never hue alone.
 - Work state: icon + border style + label (COMPLETE ✓ solid, IN PROGRESS ◉ pulsing, BLOCKED ⛔

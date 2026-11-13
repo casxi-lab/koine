@@ -127,11 +127,12 @@ export function ProjectPage({ project: p }: { project: Project }) {
   const live = (p.state === 'active' || p.state === 'planned') && current;
   const readmeSays: 'active' | 'planned' | undefined = live ? (p.state as 'active' | 'planned') : undefined;
   const started = current && (current.phase === 'active' || current.phase === 'done');
-  // Since the join derives Project.state from the status pages (join-project-state-derived), the
-  // README's own word survives only in the extractor's readme-state-stale warning.
+  // The join derives Project.state from the status pages and keeps the README's own word in
+  // Project.readmeState; the readme-state-stale warning gives the README line to link to.
   const readmeDiag = useMemo(() => readmeDrift(atlas.core.diagnostics, p.id), [atlas, p.id]);
-  const readmeStale = !asOf && (!!readmeDiag || (!!readmeSays && (readmeSays === 'planned') === !!started));
-  const readmeLabel = readmeDiag ? readmeDiag.label : readmeSays ? PROJECT_STATE_LABEL[readmeSays] : undefined;
+  const readmeStale = !asOf && (!!p.readmeState || !!readmeDiag || (!!readmeSays && (readmeSays === 'planned') === !!started));
+  const readmeLabel = p.readmeState ? (PROJECT_STATE_LABEL[p.readmeState as keyof typeof PROJECT_STATE_LABEL] ?? p.readmeState)
+    : readmeDiag ? readmeDiag.label : readmeSays ? PROJECT_STATE_LABEL[readmeSays] : undefined;
   const readmeDoc = readmeDiag?.src ? atlas.docByPath.get(readmeDiag.src.path) : undefined;
   const before = useMemo(() => predecessorAt(atlas, p, asOf, timeline.burnup), [atlas, p, asOf, timeline.burnup]);
 
