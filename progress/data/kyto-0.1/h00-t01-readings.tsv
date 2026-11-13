@@ -1,0 +1,13 @@
+id	criterion	reading	basis
+R01	D1	requirements.md 与 contract.md 在 kyto docs/bench/（CERN-OHL-P）；需求编号前缀 VERD、PROV、POWER，各自从 R01 起，见 h00-t01-requirements.tsv；contract.md 有规则名表（规则名、组、结果、函数、formats.md 锚点）与需求到测试的对应表；测试 U01 核对两表完整	任务行 D1
+R02	D1	判定只读收据中的数据（VERD-R12）；被拒的运行整次判定为空（VERD-R03，确认 T00 的 R13）；暂存副本不符为拒绝、所服务副本不符为故障（PROV-R02、R03，确认 T00 的设计选择）	T00 开工与关闭记录
+R03	D1	MD-13 纳入：verdict::judge 按规则族拆成私有函数，调用次序、签名与输出不变；拆分之前先加 U02 固定示例运行的全部检查结果	MD-13
+R04	D2	暂存副本的负例沿用 U03；非证据的运行级负例 U04 以测试环境给出未知提交与有改动的工作树；“不作为 kyto 或 krepi 的证据”读作收据 evidence.eligible 为 false 并写明原因，由读者按此不采用	任务行 D2
+R05	D2	MD-12 纳入：构建脚本每次构建都重算工作树是否干净，tool.clean 总是描述构建时的树；记录改动前后 cargo xtask check 的耗时	MD-12
+R06	D3	录制的转录按 h00-t01-sources.tsv 从两份实机记录截取并替换，入库前核对不含原值；模拟设备以回放控制台重放它们	任务行 D3；ADR-0041 决策 37
+R07	D4	两例（启动超时、缺启动标记）都断言断电命令与之后的确认读数；确认缺失的冷启动整体判实验台故障（冷启动、条目与整次运行都是 BENCH FAULT，退出码 3，不报 PASS 也不报 FAIL），其中载荷规则的结果仍记录，但不改变故障判定；U09 在批 2 补这些断言	任务行 D4
+R08	D5	期望值只来自运行计划；工具不读取 krepi 的文件（工具只读命令行给出的计划、实例与载荷）	任务行 D5
+R09	D6	模糊测试用手写的固定种子生成器（tools/kyto-bench/tests/fuzz.rs，不加依赖），种子与次数写成常量：转录 1000、运行计划 4000、收据 100；语料在 tools/kyto-bench/tests/data/corpus/，以 U23 核对语料与录制转录只含文档取值；需要 nightly 的覆盖引导模糊测试不入库	任务行 D6
+R10	D6	模糊测试暴露、阻断本任务判据且只涉及本任务范围、不超过 1 个 PR 的缺陷在本任务内修复并加回归（TS-08 的例外），修复落在批 3；嫌疑项登记为 MD-15	TS-08
+R11	-	MD-11 不纳入：变体属性的默认值写为限制，列入 contract.md 的 Current deviations；bootloader::minimum 仍只作信息，不影响判定	MD-11；项目组工件目录 kyto/0.1-h00-t00/design/design-final.md §4.7
+R12	-	kyto 中把 A1 部分写为 planned 的段落（CONTRIBUTING.md:239–243，docs/scope.md:107 与 :151–154）随实际交付改写；不是判据	kyto CONTRIBUTING 的文档规则

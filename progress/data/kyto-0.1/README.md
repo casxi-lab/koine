@@ -11,3 +11,7 @@
 | [h00-t00-readings.tsv](h00-t00-readings.tsv) | D1–D6 的细化与读法 | `id`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
 | [h00-t00-tests.tsv](h00-t00-tests.tsv) | 判据中写定个数的负例与例对应的测试及所在批次 | `id`、`criterion`、`kind`、`test`、`place`、`pr` | 开工记录冻结，此后只减不增 |
 | [h00-t00-doc-locations.tsv](h00-t00-doc-locations.tsv) | D6 要改写的 kyto 文档位置（kyto@`e372a4f` 的行号）与所在批次 | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增 |
+| [h00-t01-requirements.tsv](h00-t01-requirements.tsv) | `kyto/0.1/H00/T01` D1 的需求清单：编号、所属的组、行为、对应的判据、代码与测试 | `id`、`group`、`behaviour`、`criterion`、`code`、`tests`、`gap` | 开工记录冻结，此后只减不增；`tests` 列随批次补上新加的测试 |
+| [h00-t01-tests.tsv](h00-t01-tests.tsv) | 同一任务各判据写定个数的负例与例对应的测试及所在批次 | `id`、`criterion`、`kind`、`test`、`place`、`batch` | 开工记录冻结，此后只减不增 |
+| [h00-t01-sources.tsv](h00-t01-sources.tsv) | D3 录制转录的来源、截取范围与替换值（不写原值），与派生方法 | `id`、`source`、`sha256`、`range`、`use`、`replacements` | 开工记录冻结，此后只减不增 |
+| [h00-t01-readings.tsv](h00-t01-readings.tsv) | 同一任务 D1–D6 的细化与读法，及发现的处置 | `id`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
