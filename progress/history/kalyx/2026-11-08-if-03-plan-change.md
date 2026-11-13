@@ -1,3 +1,9 @@
+---
+kind: plan-change
+date: 2026-11-08
+tasks: [kalyx/0.2/F00]
+---
+
 # 计划变更：IF-03 在 kalyx 中的落点
 
 - 日期：2026-11-08（America/Los_Angeles）。

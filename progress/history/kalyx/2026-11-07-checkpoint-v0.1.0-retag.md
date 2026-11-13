@@ -1,3 +1,10 @@
+---
+kind: checkpoint
+date: 2026-11-07
+tag: kalyx@v0.1.0
+commit: kalyx@f9ca441
+---
+
 # 检查点记录：kalyx v0.1.0（阶段门，重打）
 
 - 日期：2026-11-07（America/Los_Angeles）。
