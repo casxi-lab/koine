@@ -12,7 +12,7 @@ import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { KindIcon } from '@/components/KindIcon';
 import { RepoTag } from './RepoTag';
-import { recordShortLabel } from './model';
+import { recordShortLabel, type ArtifactPin } from './model';
 
 /** A path with break opportunities after each "/" (long paths wrap at segments, not mid-name). */
 export function BreakPath({ path }: { path: string }) {
@@ -54,15 +54,21 @@ export function RecordChip({ id, className }: { id: EntityId; className?: string
 
 /**
  * A file in a repository: in-site document page for casxi-build files the bundle has, else GitHub at
- * the named commit (or the head that was read, labelled "最新").
+ * the commit the record names, else at the naming record's merge there (`pin`, marked "*", see
+ * artifactPin), else at the head that was read, labelled "最新".
  */
 export function ArtifactLink({
   repo, path, sha, pin, entity, className, showRepo = true,
-}: { repo: string; path: string; sha?: string; pin?: string; entity?: EntityId; className?: string; showRepo?: boolean }) {
+}: { repo: string; path: string; sha?: string; pin?: ArtifactPin; entity?: EntityId; className?: string; showRepo?: boolean }) {
   const atlas = useAtlasAt();
-  const at = sha ?? pin;
-  const url = pathUrl(repo, at, path, atlas.repos);
+  const at = sha ?? pin?.sha;
+  const url = pathUrl(repo, at, path, atlas.repos, path.endsWith('/'));
   const head = atlas.repos.get(repo)?.head;
+  const title = sha
+    ? `GitHub @ ${sha}（记录写明）`
+    : pin
+      ? `GitHub @ ${shortSha(pin.sha)}（记录没有写提交，取${recordShortLabel(atlas.getAs(pin.record, 'record')) ?? '记录'}在 ${repo} 的合并${pin.pr ? ` ${pin.pr}` : ''}）`
+      : `GitHub @ ${shortSha(head)}（记录没有写提交，取读取时的最新提交）`;
   return (
     <span className={cn('min-w-0 max-w-full', className)}>
       {showRepo && <RepoTag repo={repo} className="mr-1.5 align-[1px]" />}
@@ -80,7 +86,8 @@ export function ArtifactLink({
         target="_blank"
         rel="noreferrer"
         className="ml-1.5 inline-flex items-center gap-0.5 whitespace-nowrap font-mono text-[11px] text-ink-3 no-underline hover:text-ink-1"
-        title={sha ? `GitHub @ ${sha}（记录写明）` : pin ? `GitHub @ ${shortSha(pin)}（记录没有写提交，取本任务在 ${repo} 的最后一次合并）` : `GitHub @ ${shortSha(head)}（读取时的最新提交）`}
+        title={title}
+        data-testid="artifact-at"
       >
         @{at ? shortSha(at) : '最新'}
         {!sha && pin && <span className="font-sans">*</span>}

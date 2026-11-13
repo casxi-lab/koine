@@ -98,8 +98,7 @@ test('entities the query names come first', async ({ page }) => {
 });
 
 // ---- Warm-up (ux-desktop-5, shell): the palette chunk and its search index load on idle once the
-// atlas is ready, so the first ⌘K neither waits for the chunk nor drops keys; keys typed while the
-// chunk still loads become the first query.
+// atlas is ready, so the first ⌘K neither waits for the chunk nor drops keys.
 
 test('the palette module and its search index load on idle, before the first ⌘K', async ({ page }) => {
   const errors = watchErrors(page);
@@ -118,19 +117,96 @@ test('the palette module and its search index load on idle, before the first ⌘
   expect(errors).toEqual([]);
 });
 
-test('keys typed right after ⌘K, while the palette still loads, are kept as the query', async ({ page }) => {
-  const errors = watchErrors(page);
-  test.skip(!has('krepi/0.1/F04/T08'), 'needs the krepi plan of the real bundle');
-  // Hold the palette chunk back so the keys arrive before the palette exists.
+// ---- First keystrokes (verify ux, regression of the results-6 key buffer): what is typed right
+// after ⌘K, before the palette's input has focus, waits in a hidden typeahead input and is taken
+// over with the caret at the end. It used to become the input's initial value, which Radix then
+// selected, so the next key replaced it ("KD-61" became "D-61").
+
+/** Hold the palette chunk back so the keys arrive before the palette exists. */
+async function holdPalette(page: Page, ms: number) {
   await page.route(/CommandPalette/, async route => {
-    await new Promise(r => setTimeout(r, 1200));
+    await new Promise(r => setTimeout(r, ms));
     await route.continue();
   });
+}
+
+const FAST = ['KD-61', 'krepi/0.1/F00/T04', '调度'];
+
+for (const mode of ['loading', 'warm'] as const) {
+  test(`fast typing right after ⌘K is kept, caret at the end, the next key appends (${mode})`, async ({ page }) => {
+    const errors = watchErrors(page);
+    let loaded = false;
+    page.on('requestfinished', r => {
+      if (/CommandPalette/.test(r.url())) loaded = true;
+    });
+    if (mode === 'loading') await holdPalette(page, 1200);
+    for (const q of FAST) {
+      loaded = false;
+      await page.goto('/decisions');
+      await expect(page.locator('main h1').first()).toBeVisible();
+      if (mode === 'warm') {
+        // The idle warm-up has loaded the palette module (the palette itself mounts on ⌘K).
+        await expect.poll(() => loaded, { timeout: 15_000 }).toBe(true);
+        await page.waitForTimeout(300);
+      }
+      await page.keyboard.press('ControlOrMeta+k');
+      // Slow enough that the keys span the palette's mount while it loads.
+      await page.keyboard.type(q, { delay: mode === 'loading' ? 120 : 20 });
+      const input = page.getByTestId('palette-input');
+      await expect(input, q).toHaveValue(q, { timeout: 15_000 });
+      await expect(input).toBeFocused();
+      const caret = await input.evaluate(el => {
+        const i = el as unknown as { selectionStart: number | null; selectionEnd: number | null };
+        return [i.selectionStart, i.selectionEnd];
+      });
+      expect(caret, q).toEqual([q.length, q.length]);
+      await page.keyboard.type('x');
+      await expect(input).toHaveValue(`${q}x`);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('Enter typed before the palette mounts opens the top hit of what was typed', async ({ page }) => {
+  const errors = watchErrors(page);
+  test.skip(!has('KD-61'), 'needs the KD register of the real bundle');
+  await holdPalette(page, 1200);
   await page.goto('/decisions');
   await expect(page.locator('main h1').first()).toBeVisible();
   await page.keyboard.press('ControlOrMeta+k');
-  await page.keyboard.type('F04/T08');
-  await expect(page.getByTestId('palette-input')).toHaveValue('F04/T08', { timeout: 15_000 });
-  await expect(page.getByTestId('palette-item').first()).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.type('KD-61');
+  await page.keyboard.press('Enter');
+  expect(await page.getByTestId('palette-input').count()).toBe(0);
+  await expect(page).toHaveURL(/\/e\/KD-61$/, { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
+test('Esc before the palette mounts closes it; focus never stays in the hidden typeahead', async ({ page }) => {
+  const errors = watchErrors(page);
+  await holdPalette(page, 1200);
+  await page.goto('/decisions');
+  await expect(page.locator('main h1').first()).toBeVisible();
+  const focused = () => page.evaluate(`document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName`) as Promise<string | undefined>;
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.type('abc');
+  await page.keyboard.press('Escape');
+  expect(await focused()).not.toBe('palette-typeahead');
+  // The chunk arrives later: the palette stays closed.
+  await page.waitForTimeout(1600);
+  await expect(page.getByTestId('palette-input')).toHaveCount(0);
+  // "/" opens it again (focus is not in a text field), empty.
+  await page.keyboard.press('/');
+  const input = page.getByTestId('palette-input');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('');
+  // Closing gives focus back to what had it: the search button that opened it.
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveCount(0);
+  await page.getByTestId('search-button').click();
+  await page.keyboard.type('KD');
+  await expect(input).toHaveValue('KD');
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveCount(0);
+  await expect.poll(focused).toBe('search-button');
   expect(errors).toEqual([]);
 });

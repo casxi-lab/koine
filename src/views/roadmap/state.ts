@@ -94,6 +94,8 @@ export type Hover = { kind: 'card' | 'edge'; id: string } | undefined;
 interface FocusState {
   hover: Hover;
   setHover: (h: Hover) => void;
+  /** Clear the hover only if it is still `h` (a blur arrives after another element took the hover). */
+  releaseHover: (h: NonNullable<Hover>) => void;
   /** Emphasised cards and edges (undefined: nothing in focus). */
   focus?: { cards: Set<string>; edges: Set<string> };
   /** Cards matching the search (undefined: no search). */
@@ -104,6 +106,7 @@ interface FocusState {
 export const useFocusStore = create<FocusState>(set => ({
   hover: undefined,
   setHover: hover => set({ hover }),
+  releaseHover: h => set(s => (s.hover?.kind === h.kind && s.hover.id === h.id ? { hover: undefined } : s)),
   focus: undefined,
   matches: undefined,
   setDerived: (focus, matches) => set({ focus, matches }),

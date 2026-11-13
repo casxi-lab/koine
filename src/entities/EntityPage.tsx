@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { entityIdFromSplat, useAtlas, useUi } from '@/data';
 import { KIND_LABEL } from '@/lib/labels';
 import { PageSkeleton } from '@/shell/DataGate';
+import { openPalette } from '@/shell/typeahead';
 import { plainTitle } from '@/lib/format';
 import { ENTITY_VIEWS } from './views';
 
@@ -20,7 +21,6 @@ export default function EntityPage() {
   const atlas = useAtlas();
   const entity = atlas.get(id);
   const pushRecent = useUi(s => s.pushRecent);
-  const setPaletteOpen = useUi(s => s.setPaletteOpen);
 
   useEffect(() => {
     if (entity) pushRecent(entity.id);
@@ -43,7 +43,7 @@ export default function EntityPage() {
         titleAs="h1"
         className="mt-6"
         action={
-          <Button onClick={() => setPaletteOpen(true)} variant="secondary">
+          <Button onClick={openPalette} variant="secondary">
             搜索
           </Button>
         }

@@ -41,6 +41,14 @@ const LEGEND_H = 64; // phone legend pill / collapsed legend button and its marg
 /** Below this zoom the cards show their compact faces (.rm-zfar). */
 export const FAR_ZOOM = 0.55;
 
+/**
+ * How far (screen px) a mouse may move between press and release and still click. Cards, stage chips
+ * and edge badges are not `nopan` (a pan or pinch may start on them, ux-mobile-1), so a mouse press
+ * on a card starts a pan; React Flow's default of 1 px turned the slightest trackpad or mouse jitter
+ * into a pan that swallowed the click. Touch has its own tap slop in the browser and is unaffected.
+ */
+export const CLICK_SLOP = 6;
+
 /** Smallest opening zoom at which card text stays readable (15 px titles ≥ 11 px on desktop). */
 export const READABLE_ZOOM = { desktop: 0.75, phone: 0.6 } as const;
 
@@ -319,6 +327,7 @@ function CanvasInner({ rightInset, fitKey, drawer }: { rightInset: number; fitKe
                   zoomOnPinch
                   zoomOnDoubleClick={false}
                   panOnDrag
+                  paneClickDistance={CLICK_SLOP}
                   colorMode={theme}
                   attributionPosition="top-right"
                   onMove={(_, vp) => applyZoom(vp.zoom)}

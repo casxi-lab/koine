@@ -4,8 +4,8 @@
 //
 // The palette module is lazy (cmdk and MiniSearch stay out of the entry chunk) but warmed up: once
 // the atlas is ready, on idle, the shell loads the module and starts building the search index
-// (warmSearch), so the first ⌘K opens at once. Keys typed after ⌘K while the module still loads are
-// buffered and become its first query.
+// (warmSearch), so the first ⌘K opens at once. What is typed after ⌘K before the palette's input
+// has focus lands in a hidden input (./typeahead) and becomes its query, caret at the end.
 
 import { Ellipsis, Search } from 'lucide-react';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
@@ -22,6 +22,7 @@ import { AsOfBanner, AsOfControl } from './AsOfControl';
 import { DataGate, PageSkeleton } from './DataGate';
 import { NAV, NAV_GROUP_LABEL, navItemFor, type NavItem } from './nav';
 import { ThemeCycleButton, ThemeSegmented } from './ThemeToggle';
+import { cancelTypeahead, openPalette } from './typeahead';
 
 type PaletteModule = typeof import('@/components/CommandPalette');
 let paletteModule: PaletteModule | undefined;
@@ -184,7 +185,6 @@ function DataInfo({ className }: { className?: string }) {
 }
 
 function TopBar() {
-  const setPaletteOpen = useUi(s => s.setPaletteOpen);
   const { pathname } = useLocation();
   const here = navItemFor(pathname);
   return (
@@ -196,7 +196,7 @@ function TopBar() {
           {here && pathname !== '/' && <span className="truncate text-sm text-ink-3">· {here.label}</span>}
         </div>
         <div className="flex items-center md:hidden">
-          <Button variant="ghost" size="touch" aria-label="搜索" onClick={() => setPaletteOpen(true)} data-testid="search-button-mobile">
+          <Button variant="ghost" size="touch" aria-label="搜索" onClick={openPalette} data-testid="search-button-mobile">
             <Search />
           </Button>
           <AsOfControl compact />
@@ -205,7 +205,7 @@ function TopBar() {
         {/* Desktop: search field + as-of + theme. */}
         <button
           type="button"
-          onClick={() => setPaletteOpen(true)}
+          onClick={openPalette}
           className="hidden h-9 w-full max-w-md items-center gap-2 rounded-lg border border-line bg-surface px-3 text-left text-[13px] text-ink-3 transition-colors hover:border-line-strong hover:text-ink-2 md:flex"
           data-testid="search-button"
         >
@@ -334,21 +334,25 @@ function useAsOfRootFlag() {
   }, [active]);
 }
 
-/** ⌘K / Ctrl-K toggles the palette anywhere; "/" opens it outside text fields. */
+/**
+ * ⌘K / Ctrl-K toggles the palette anywhere; "/" opens it outside text fields. Opening starts the
+ * typeahead in the same event, so the keys that follow are kept.
+ */
 function usePaletteShortcuts() {
   const setPaletteOpen = useUi(s => s.setPaletteOpen);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setPaletteOpen(!useUi.getState().paletteOpen);
+        if (useUi.getState().paletteOpen) setPaletteOpen(false);
+        else openPalette();
         return;
       }
       if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const t = e.target as HTMLElement | null;
         if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
         e.preventDefault();
-        setPaletteOpen(true);
+        openPalette();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -370,12 +374,10 @@ function onIdle(fn: () => void, timeout = 2000): () => void {
   return () => window.clearTimeout(id);
 }
 
-/** A key that types a character into a text field (no modifier but Shift). */
-const typesText = (e: KeyboardEvent) => e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey;
-
 /**
  * The palette: warmed up on idle once the atlas is ready (module and search index), mounted on
- * first open. Keys typed between ⌘K and the palette's first render are kept as its first query.
+ * first open. What is typed between opening and the palette's input taking focus waits in the
+ * typeahead (./typeahead), which the palette takes over.
  */
 function PaletteHost() {
   const open = useUi(s => s.paletteOpen);
@@ -383,8 +385,8 @@ function PaletteHost() {
   const ready = state.status === 'ready';
   const atlas = state.value;
   const [mounted, setMounted] = useState(false);
-  const [buffer, setBuffer] = useState('');
-  const [loaded, setLoaded] = useState(() => !!paletteModule);
+  // Re-renders once the module is there (it is read from `paletteModule`).
+  const [, setLoaded] = useState(() => !!paletteModule);
 
   // Warm-up: load the chunk and start the index on idle after the first paint with data.
   useEffect(() => {
@@ -404,38 +406,21 @@ function PaletteHost() {
   }, [ready, atlas]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      // Closed before the palette took the typed text over (⌘K again, Esc while it loads).
+      cancelTypeahead();
+      return;
+    }
     setMounted(true);
     if (!paletteModule) void loadPalette().then(() => setLoaded(true));
   }, [open]);
 
-  // Until the palette has rendered, printable keys go to the buffer (they would be lost otherwise).
-  const capturing = open && !(mounted && loaded && ready);
-  useEffect(() => {
-    if (!capturing) return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement | null)?.closest?.('[cmdk-root]')) return;
-      if (typesText(e)) {
-        e.preventDefault();
-        setBuffer(b => b + e.key);
-      } else if (e.key === 'Backspace') {
-        e.preventDefault();
-        setBuffer(b => b.slice(0, -1));
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [capturing]);
-  useEffect(() => {
-    if (!open) setBuffer('');
-  }, [open]);
-
   if (!mounted || !ready) return null;
   const Palette = paletteModule?.default;
-  if (Palette) return <Palette initialQuery={buffer} />;
+  if (Palette) return <Palette />;
   return (
     <Suspense fallback={null}>
-      <LazyPalette initialQuery={buffer} />
+      <LazyPalette />
     </Suspense>
   );
 }

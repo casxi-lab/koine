@@ -6,11 +6,13 @@
 //
 // Keyboard: the highlight moves to the first item whenever the list changes (cmdk would keep an
 // item of an earlier query that is still listed), and Enter typed before the results of the
-// current query arrive opens their top hit once they do.
+// current query arrive opens their top hit once they do. Text typed after ⌘K before this input had
+// focus waits in the shell's typeahead (src/shell/typeahead.ts); the input takes it over when it
+// takes focus, caret at the end, never selected, so the next key appends.
 
 import { Command } from 'cmdk';
 import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import type { EntityKind } from '@shared/model';
 import { DATA_BASE, entityHref, useAtlas, useUi, type Atlas } from '@/data';
@@ -19,6 +21,7 @@ import { cn } from '@/lib/cn';
 import { displayId } from '@/lib/entity';
 import { KIND_LABEL, KIND_ORDER } from '@/lib/labels';
 import { NAV } from '@/shell/nav';
+import { peekTypeahead, releaseTypeahead, takeTypeahead } from '@/shell/typeahead';
 import { KindIcon } from './KindIcon';
 import { ProjectBadge } from './ProjectBadge';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
@@ -95,15 +98,7 @@ const itemClass =
   'flex min-h-11 cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] text-ink-1 ' +
   'data-[selected=true]:bg-wash-strong md:min-h-9';
 
-export interface CommandPaletteProps {
-  /**
-   * Text typed before the palette mounted (the shell buffers keys between ⌘K and the first render
-   * of this lazily loaded module); it becomes the query of the first open.
-   */
-  initialQuery?: string;
-}
-
-export default function CommandPalette({ initialQuery }: CommandPaletteProps = {}) {
+export default function CommandPalette() {
   const atlas = useAtlas();
   const open = useUi(s => s.paletteOpen);
   const setOpen = useUi(s => s.setPaletteOpen);
@@ -111,7 +106,9 @@ export default function CommandPalette({ initialQuery }: CommandPaletteProps = {
   const pushRecent = useUi(s => s.pushRecent);
   const navigate = useNavigate();
   const index = useSearchIndex();
-  const [query, setQuery] = useState(() => (open ? initialQuery ?? '' : ''));
+  // The first render shows what the typeahead holds; the input takes it over on focus.
+  const [query, setQuery] = useState(() => (open ? peekTypeahead() ?? '' : ''));
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) setQuery('');
@@ -134,9 +131,10 @@ export default function CommandPalette({ initialQuery }: CommandPaletteProps = {
     navigate(to);
   };
 
-  // Enter pressed while the hits on screen still belong to an earlier query: open the top hit of
-  // the current query when it arrives.
+  // Enter pressed while the hits on screen still belong to an earlier query (or typed into the
+  // typeahead): open the top hit of the current query when it arrives.
   const pendingEnter = useRef<string | undefined>(undefined);
+  const [enterTick, setEnterTick] = useState(0);
   useEffect(() => {
     const want = pendingEnter.current;
     if (want === undefined) return;
@@ -148,7 +146,52 @@ export default function CommandPalette({ initialQuery }: CommandPaletteProps = {
     pendingEnter.current = undefined;
     const top = hits[0];
     if (top) go(entityHref(top.id), top.id);
-  }, [q, index, settled, hits]); // `go` only closes the palette and navigates
+  }, [q, index, settled, hits, enterTick]); // `go` only closes the palette and navigates
+
+  // The caret goes to the end once a taken-over text is in the input.
+  const caretToEnd = useRef(false);
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!caretToEnd.current || !el) return;
+    caretToEnd.current = false;
+    if (document.activeElement === el) el.setSelectionRange(el.value.length, el.value.length);
+  }, [query]);
+
+  /** Focus the input, taking over the typeahead's text; the caret at the end (Radix would select it). */
+  const onOpenAutoFocus = (e: Event) => {
+    e.preventDefault();
+    const el = inputRef.current;
+    if (!el) return;
+    const typed = takeTypeahead();
+    el.focus({ preventScroll: true });
+    if (typed) {
+      if (typed.text !== el.value) {
+        setQuery(typed.text);
+        caretToEnd.current = true;
+      }
+      if (typed.enter && typed.text.trim()) {
+        pendingEnter.current = typed.text.trim();
+        setEnterTick(t => t + 1);
+      }
+    }
+    el.setSelectionRange(el.value.length, el.value.length);
+  };
+  /**
+   * After a typeahead, focus goes back to what had it before (Radix would focus the hidden
+   * typeahead). An unmount while the palette is still open (StrictMode's simulated remount) leaves
+   * the focus in the input.
+   */
+  const onCloseAutoFocus = (e: Event) => {
+    if (useUi.getState().paletteOpen) {
+      e.preventDefault();
+      return;
+    }
+    const back = releaseTypeahead();
+    if (back === undefined) return;
+    e.preventDefault();
+    back?.focus({ preventScroll: true });
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (q && (!index || !settled)) {
@@ -163,6 +206,8 @@ export default function CommandPalette({ initialQuery }: CommandPaletteProps = {
         hideClose
         className="top-[max(8px,env(safe-area-inset-top))] max-w-xl overflow-hidden p-0 md:top-[12vh]"
         data-testid="palette"
+        onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogTitle className="sr-only">搜索</DialogTitle>
         <DialogDescription className="sr-only">搜索所有实体与文档，回车打开</DialogDescription>
@@ -178,6 +223,7 @@ export default function CommandPalette({ initialQuery }: CommandPaletteProps = {
           <div className="flex items-center gap-2 border-b border-line px-3.5">
             <Search className="size-4 shrink-0 text-ink-3" />
             <Command.Input
+              ref={inputRef}
               value={query}
               onValueChange={setQuery}
               placeholder="搜索任务、ADR、发现、文档、PR…"

@@ -303,6 +303,138 @@ test('touch: pinch and pan that start on a card or an edge move the canvas; a ta
   expect(errors).toEqual([]);
 });
 
+/** A point on screen over some card's click overlay, away from the canvas edges and the legend. */
+const cardSpot = (page: Page) =>
+  page.evaluate(`(() => {
+    const c = document.querySelector('.rm-flow').getBoundingClientRect();
+    for (let y = c.top + 90; y < c.bottom - 120; y += 20)
+      for (let x = c.left + 40; x < c.right - 140; x += 20) {
+        const el = document.elementFromPoint(x, y);
+        if (el && el.matches('[data-testid="roadmap-card"]')) return { x, y, card: el.closest('[data-card]').getAttribute('data-card') };
+      }
+    return null;
+  })()`) as Promise<{ x: number; y: number; card: string } | null>;
+
+test('mouse: a click on a card selects it even with a few px of jitter; a drag pans without selecting', async ({ page, isMobile }) => {
+  // ux-mobile-1 left cards pannable (no `nopan`), so a mouse press on a card starts a pan; React
+  // Flow's 1 px click distance swallowed clicks that moved at all (RoadmapCanvas CLICK_SLOP).
+  test.skip(isMobile, 'mouse (desktop project)');
+  const errors = watchErrors(page);
+  for (const d of [0, 2, 5]) {
+    await page.goto('/roadmap?view=graph&theme=light');
+    await settle(page);
+    const spot = (await cardSpot(page))!;
+    expect(spot).not.toBeNull();
+    await page.mouse.move(spot.x, spot.y);
+    await page.mouse.down();
+    if (d) await page.mouse.move(spot.x + d, spot.y + Math.round(d / 2), { steps: 2 });
+    await page.mouse.up();
+    await expect.poll(() => new URL(page.url()).searchParams.get('sel'), { message: `jitter ${d} px` }).toBe(spot.card);
+  }
+  // A real drag pans the canvas and selects nothing.
+  await page.goto('/roadmap?view=graph&theme=light');
+  await settle(page);
+  const spot = (await cardSpot(page))!;
+  const v0 = await viewport(page);
+  await page.mouse.move(spot.x, spot.y);
+  await page.mouse.down();
+  await page.mouse.move(spot.x - 40, spot.y - 60, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await viewport(page)).y).toBeLessThan(v0.y - 40);
+  await page.waitForTimeout(300);
+  expect(new URL(page.url()).searchParams.get('sel')).toBeNull();
+  // A jittered click on an edge badge opens the edge.
+  const badge = (await page.evaluate(`(() => {
+    const c = document.querySelector('.rm-flow').getBoundingClientRect();
+    for (const b of document.querySelectorAll('[data-testid="roadmap-edge-badge"]')) {
+      const r = b.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (x > c.left + 40 && x < c.right - 140 && y > c.top + 70 && y < c.bottom - 120 && b.contains(document.elementFromPoint(x, y))) return { x, y };
+    }
+    return null;
+  })()`)) as { x: number; y: number } | null;
+  if (badge) {
+    await page.mouse.move(badge.x, badge.y);
+    await page.mouse.down();
+    await page.mouse.move(badge.x + 3, badge.y + 2, { steps: 2 });
+    await page.mouse.up();
+    await expect(page).toHaveURL(/panel=edges&edge=/);
+  }
+  // No tap dots for a mouse: it clicks the edge path itself.
+  expect(await page.locator('[data-testid="roadmap-edge-tap"]:visible').count()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('touch: edges without a number badge open from a tap dot; pans and pinches still start there', async ({ page, context, isMobile }) => {
+  // Within-lane version sequences have no badge, and on touch screens the edge paths take no
+  // touches (ux-mobile-1): each gets a tap dot at its label point that does not cover a card.
+  test.skip(!isMobile, 'touch (phone project)');
+  const errors = watchErrors(page);
+  await page.goto('/roadmap?view=graph&theme=light');
+  await settle(page);
+  const canvas = page.getByTestId('roadmap-canvas');
+  const paths = await canvas.locator('path[data-edge]').count();
+  const badges = await canvas.locator('[data-testid="roadmap-edge-badge"]').count();
+  const dots = canvas.locator('[data-testid="roadmap-edge-tap"]');
+  expect(await dots.count()).toBe(paths - badges);
+  expect(await dots.count()).toBeGreaterThan(0);
+  const overlaps = await page.evaluate(`(() => {
+    const cards = [...document.querySelectorAll('[data-testid="roadmap-card"]')].map(el => el.getBoundingClientRect());
+    return [...document.querySelectorAll('[data-testid="roadmap-edge-tap"]')].filter(b => {
+      const r = b.getBoundingClientRect();
+      return cards.some(q => r.left < q.right - 0.5 && r.right > q.left + 0.5 && r.top < q.bottom - 0.5 && r.bottom > q.top + 0.5);
+    }).map(b => b.getAttribute('data-edge-tap'));
+  })()`);
+  expect(overlaps).toEqual([]);
+  const dot = (await page.evaluate(`(() => {
+    const c = document.querySelector('.rm-flow').getBoundingClientRect();
+    for (const b of document.querySelectorAll('[data-testid="roadmap-edge-tap"]')) {
+      const r = b.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (x > c.left + 20 && x < c.right - 80 && y > c.top + 70 && y < c.bottom - 140 && b.contains(document.elementFromPoint(x, y))) return { x, y, id: b.getAttribute('data-edge-tap') };
+    }
+    return null;
+  })()`)) as { x: number; y: number; id: string } | null;
+  expect(dot).not.toBeNull();
+  const cdp = await context.newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number; id: number }[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  // A pan that starts on the dot moves the canvas and opens nothing.
+  const v0 = await viewport(page);
+  await touch('touchStart', [{ x: dot!.x, y: dot!.y, id: 1 }]);
+  for (let k = 1; k <= 8; k++) {
+    await touch('touchMove', [{ x: dot!.x - 4 * k, y: dot!.y - 10 * k, id: 1 }]);
+    await page.waitForTimeout(20);
+  }
+  await touch('touchEnd', []);
+  await expect.poll(async () => (await viewport(page)).y).toBeLessThan(v0.y - 30);
+  expect(new URL(page.url()).searchParams.get('edge')).toBeNull();
+  // A pinch that starts on it zooms the canvas, not the page.
+  await page.goto('/roadmap?view=graph&theme=light');
+  await settle(page);
+  const z0 = (await viewport(page)).zoom;
+  await touch('touchStart', [{ x: dot!.x - 6, y: dot!.y, id: 2 }, { x: dot!.x + 6, y: dot!.y, id: 3 }]);
+  for (let k = 1; k <= 10; k++) {
+    await touch('touchMove', [{ x: dot!.x - 6 - 8 * k, y: dot!.y, id: 2 }, { x: dot!.x + 6 + 8 * k, y: dot!.y, id: 3 }]);
+    await page.waitForTimeout(20);
+  }
+  await touch('touchEnd', []);
+  await expect.poll(async () => (await viewport(page)).zoom).toBeGreaterThan(z0 * 1.3);
+  expect(await page.evaluate('visualViewport.scale')).toBe(1);
+  // A tap opens the edge.
+  await page.goto('/roadmap?view=graph&theme=light');
+  await settle(page);
+  await touch('touchStart', [{ x: dot!.x, y: dot!.y, id: 4 }]);
+  await page.waitForTimeout(50);
+  await touch('touchEnd', []);
+  await expect.poll(() => new URL(page.url()).searchParams.get('edge')).toBe(dot!.id);
+  expect(new URL(page.url()).searchParams.get('panel')).toBe('edges');
+  // The edge list, which numbers cross-project edges only, shows the opened edge above the table.
+  await expect(page.getByTestId('roadmap-edge-opened').locator(`[data-edge="${dot!.id}"]`)).toBeVisible();
+  await shot(page, 'edge-dot', 'light');
+  expect(errors).toEqual([]);
+});
+
 test('the canvas opens at a readable zoom on the work in progress', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
   await page.goto('/roadmap?view=graph&theme=light');

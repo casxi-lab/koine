@@ -96,7 +96,7 @@ export function OutputsSection({ task }: { task: Task }) {
             </div>
           )}
         </Sub>
-        <Sub title="产物" count={artifacts.length} hint="记录点名的文件，固定到记录写明的提交；* 为本任务在该仓库的最后一次合并">
+        <Sub title="产物" count={artifacts.length} hint="记录点名的文件，固定到记录写明的提交；* 为点名它的记录在该仓库的合并；@最新 为读取时的最新提交">
           {artifacts.length === 0 ? (
             <Muted>未能从记录中提取产物。</Muted>
           ) : (

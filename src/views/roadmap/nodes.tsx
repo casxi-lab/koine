@@ -17,7 +17,7 @@ import { cardAbsent, CardStripe, cardPhase, FrozenFace, MilestoneSegmentFace, mi
 import { changeWords } from './changeUi';
 import { hasChange } from './changes';
 import { arrowPath, edgeStroke, shortEdgeLabel, useRoadmap } from './context';
-import { G } from './geometry';
+import { G, labelRoom } from './geometry';
 import { cardName, milestoneKey, unitName, waitText, type RoadCard, type Unit } from './model';
 import { periodText } from '@/views/timeline/params';
 import { cardDimmed, edgeEmphasis, useFocusStore } from './state';
@@ -37,6 +37,7 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
   const dim = useFocusStore(s => cardDimmed(s, id));
   const lit = useFocusStore(s => !!s.focus?.cards.has(id));
   const setHover = useFocusStore(s => s.setHover);
+  const releaseHover = useFocusStore(s => s.releaseHover);
   // React Flow may render a node of the previous model once after the options change.
   if (!card || !box) return null;
   const selected = params.sel === id;
@@ -107,7 +108,9 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
           // Pan only for keyboard focus: a pointer press must not move the card under the pointer.
           if (e.currentTarget.matches(':focus-visible')) ctx.reveal?.(id);
         }}
-        onBlur={() => setHover(undefined)}
+        // Only this card's hover: pressing an edge badge blurs the card after the badge took the
+        // hover, and clearing it then hid the badge's label under the pointer (the click was lost).
+        onBlur={() => releaseHover({ kind: 'card', id })}
         data-testid="roadmap-card"
       />
       <div className="pointer-events-none relative h-full">
@@ -276,6 +279,8 @@ function RoadEdgeView({ id }: EdgeProps<RoadFlowEdge>) {
   const width = hl ? st.width + 0.6 : st.width;
   const showBadge = e.cross && e.number !== undefined;
   const flows = hl && e.group !== 'pair' && e.group !== 'seq';
+  // The tap dot (touch screens) may fill the free run around the label, never reaching a card.
+  const tapRoom = showBadge ? undefined : labelRoom(route);
   return (
     <>
       <BaseEdge
@@ -300,6 +305,30 @@ function RoadEdgeView({ id }: EdgeProps<RoadFlowEdge>) {
         onClick={() => ctx.showEdges(true, id)}
         data-edge={id}
       />
+      {!showBadge && (
+        // Touch screens: the hit paths take no touches (pans and pinches go through to the canvas),
+        // so an edge without a number badge (a version sequence inside a lane) gets a tappable dot
+        // at its label point. Not `nopan`, like the badges: a pan may start on it. Hidden for mouse
+        // pointers (roadmap.css), which click the path itself.
+        <EdgeLabelRenderer>
+          <button
+            type="button"
+            className={cn('rm-edge-tap nodrag', emph === 'dim' && !pinned && 'opacity-30')}
+            style={{
+              transform: `translate(-50%, -50%) translate(${route.label.x}px, ${route.label.y}px)`,
+              zIndex: hl ? 2 : 1,
+              maxHeight: tapRoom,
+            }}
+            onClick={() => ctx.showEdges(true, id)}
+            aria-label={`连线：${unitName(ctx.model, e.from, ctx.atlas)} → ${unitName(ctx.model, e.to, ctx.atlas)}`}
+            tabIndex={-1}
+            data-testid="roadmap-edge-tap"
+            data-edge-tap={id}
+          >
+            <span aria-hidden className="rm-edge-tap-dot" style={{ borderColor: color }} />
+          </button>
+        </EdgeLabelRenderer>
+      )}
       {showBadge && (
         <EdgeLabelRenderer>
           <button

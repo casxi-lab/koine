@@ -498,3 +498,21 @@ function placeLabel(pts: Pt[], placed: Pt[], seq: boolean): Pt {
   placed.push(mid);
   return mid;
 }
+
+/**
+ * Free height (flow px) around an edge's label point when it sits on a vertical run of the route
+ * (a version sequence between two cards of a lane): the run's length less a margin at each end, so
+ * a tap target there never reaches the cards. Undefined when the label is on no vertical run.
+ */
+export function labelRoom(route: Pick<EdgeRoute, 'points' | 'label'>, margin = 3): number | undefined {
+  const { points: p, label: l } = route;
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1];
+    const b = p[i];
+    if (Math.abs(a.x - b.x) >= 0.5 || Math.abs(l.x - a.x) >= 0.5) continue;
+    if (l.y < Math.min(a.y, b.y) - 0.5 || l.y > Math.max(a.y, b.y) + 0.5) continue;
+    // Symmetric around the label: twice the distance to the nearer end.
+    return Math.max(0, 2 * Math.min(Math.abs(l.y - a.y), Math.abs(b.y - l.y)) - 2 * margin);
+  }
+  return undefined;
+}

@@ -19,7 +19,7 @@ import { entityHref, useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { RECORD_KIND_LABEL } from '@/lib/labels';
 import { ArtifactLink } from '@/views/task/links';
-import { parseFraction, recordShortLabel } from '@/views/task/model';
+import { artifactPin, parseFraction, recordShortLabel } from '@/views/task/model';
 import { Meter } from '@/views/task/ui';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
@@ -246,7 +246,13 @@ function MetaSection({ r, task }: { r: HistoryRecord; task?: Task }) {
         <ul className="flex min-w-0 flex-col gap-1">
           {r.artifacts.map((a, i) => (
             <li key={i} className="min-w-0">
-              <ArtifactLink repo={a.repo} path={a.path} sha={a.sha} entity={a.repo === 'casxi-build' ? atlas.entityByPath.get(a.path)?.id : undefined} />
+              <ArtifactLink
+                repo={a.repo}
+                path={a.path}
+                sha={a.sha}
+                pin={a.sha ? undefined : artifactPin(atlas, [r.id], a.repo)}
+                entity={a.repo === 'casxi-build' ? atlas.entityByPath.get(a.path)?.id : undefined}
+              />
               {a.role && <span className="ml-1.5 text-[11px] text-ink-3">{a.role}</span>}
             </li>
           ))}

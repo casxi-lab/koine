@@ -1,5 +1,6 @@
 // Edge list (the table view of the canvas): every cross-project edge with its number, ends, kind,
-// label, ranking role and source document; aggregated edges expand to their task-level rows.
+// label, ranking role and source document; aggregated edges expand to their task-level rows. An
+// edge opened from the canvas that the table does not list (a version sequence) is shown above it.
 
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -36,6 +37,10 @@ export function EdgeList() {
     [model, params.groups, project],
   );
   const hiddenGroups = model.edges.filter(e => e.cross && !params.groups.has(e.group)).length;
+  // An opened edge the table does not list (a version sequence, opened from the canvas): shown on
+  // its own above it, so opening it says what it is.
+  const opened = params.edge ? model.edgeById.get(params.edge) : undefined;
+  const local = opened && !opened.cross ? opened : undefined;
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="roadmap-edge-list">
       <div className="scrollbar-thin -mx-1 overflow-x-auto px-1 pb-0.5">
@@ -47,6 +52,14 @@ export function EdgeList() {
           options={[{ value: 'all', label: '全部' }, ...ACTIVE_PROJECTS.map(p => ({ value: p, label: PROJECT[p].label }))]}
         />
       </div>
+      {local && (
+        <div className="flex min-w-0 flex-col gap-1.5" data-testid="roadmap-edge-opened">
+          <p className="text-[11px] text-ink-3">选中的连线：{GROUP_LABEL[local.group]}（没有编号，不在下表中）</p>
+          <ol className="flex flex-col gap-2">
+            <EdgeRow edge={local} pinned />
+          </ol>
+        </div>
+      )}
       {model.dropped.length > 0 && <DroppedNotice />}
       <p className="text-[11px] text-ink-3">
         {list.length} 条{hiddenGroups > 0 ? `；另有 ${hiddenGroups} 条属于图例中关闭的种类` : ''}。箭头从前提指向等待的一方。

@@ -19,7 +19,7 @@ import { cn } from '@/lib/cn';
 import { RECORD_KIND_LABEL } from '@/lib/labels';
 import { batchLabel } from './CriteriaSection';
 import { ArtifactLink } from './links';
-import { byCriterionKey, counterOf, lastMerge, nodePrs, type TimelineNode } from './model';
+import { artifactPin, byCriterionKey, counterOf, nodePrs, type TimelineNode } from './model';
 import { HIT, Meter, PageSection } from './ui';
 
 const ICON: Record<TimelineNode['kind'], LucideIcon> = {
@@ -307,7 +307,7 @@ function TimelineItem({
                         repo={a.repo}
                         path={a.path}
                         sha={a.sha}
-                        pin={a.sha ? undefined : lastMerge(atlas, merges, a.repo)}
+                        pin={a.sha ? undefined : artifactPin(atlas, [a.record ?? rec?.id], a.repo)}
                         entity={a.repo === 'casxi-build' ? atlas.entityByPath.get(a.path)?.id : undefined}
                         showRepo={a.repo !== taskId.split('/')[0]}
                       />

@@ -20,12 +20,37 @@
 
 /* Touch: the canvas owns every gesture (pinch and pan start anywhere, also on a card), so the
    browser never zooms the page instead. React Flow always marks edges `nopan`, so on coarse
-   pointers their hit paths let touches through to the pane; edge badges stay tappable. Cards
-   and badges are not `nopan`: a tap without movement still clicks them. */
+   pointers their hit paths let touches through to the pane; edge badges stay tappable, and edges
+   without a badge get a tap dot at their label point (.rm-edge-tap). Cards, badges and dots are not
+   `nopan`: a tap still clicks them (a mouse may move RoadmapCanvas CLICK_SLOP px). */
 .rm-flow { touch-action: none; }
+.rm-flow .rm-edge-tap { display: none; }
 @media (pointer: coarse) {
   .rm-flow .react-flow__edge path,
   .rm-flow .react-flow__edge path[data-edge] { pointer-events: none; }
+  /* About 40 × 40 screen px at any zoom (--rz); nodes.tsx caps the height at the free run of the
+     route around the dot (geometry labelRoom), so it does not cover the cards above and below. */
+  .rm-flow .rm-edge-tap {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(40px / var(--rz));
+    height: calc(40px / var(--rz));
+    padding: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: all;
+    transition: opacity 150ms;
+  }
+  .rm-flow .rm-edge-tap-dot {
+    width: calc(9px / var(--rz));
+    height: calc(9px / var(--rz));
+    border-radius: 9999px;
+    border: calc(1.5px / var(--rz)) solid;
+    background: var(--surface);
+    box-shadow: 0 0 0 calc(2px / var(--rz)) var(--plane);
+  }
 }
 
 .rm-lane {

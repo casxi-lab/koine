@@ -470,12 +470,44 @@ export interface ArtifactRow {
   repo: string;
   path: string;
   sha?: string;
-  /** No commit written: the task's last merge commit in that repository (inferred). */
-  pin?: string;
+  /** No commit written: a naming record's merge in that repository (artifactPin). */
+  pin?: ArtifactPin;
   roles: string[];
   records: EntityId[];
   /** In-site entity for casxi-build files. */
   entity?: EntityId;
+}
+
+/** Commit a file named without one is linked at: a merge of the record that names it. */
+export interface ArtifactPin {
+  sha: string;
+  record: EntityId;
+  /** The PR whose merge it is, when git knows it. */
+  pr?: EntityId;
+}
+
+/**
+ * Where to link a file that records name without a commit (shared/model.ts Artifact): the naming
+ * record's last merge in the file's repository (HistoryRecord.merges, in the record's order), where
+ * the extractor checks that the file exists (extractor/artifacts.ts); else undefined, and the link
+ * goes to the head that was read ("@最新"), where it checks it too. A merge that git knows as the
+ * merge of a PR that is not one of the record's own (HistoryRecord.prs) is skipped: older bundles
+ * also list merges a record names for context (summary carry-over, a rebase onto another task's
+ * merge), where the file may not exist. With several naming records, the last that merged there.
+ */
+export function artifactPin(atlas: Atlas, records: readonly (EntityId | undefined)[], repo: string): ArtifactPin | undefined {
+  for (let i = records.length - 1; i >= 0; i--) {
+    const rec = atlas.getAs(records[i], 'record');
+    if (!rec) continue;
+    for (let j = rec.merges.length - 1; j >= 0; j--) {
+      const id = rec.merges[j];
+      const c = atlas.getAs(id, 'commit');
+      const sha = c ? (c.repo === repo ? c.sha : undefined) : id.startsWith(`${repo}@`) ? id.slice(repo.length + 1) : undefined;
+      if (!sha || (c?.pr && !rec.prs.includes(c.pr))) continue;
+      return { sha, record: rec.id, ...(c?.pr ? { pr: c.pr } : {}) };
+    }
+  }
+  return undefined;
 }
 
 export function artifactRows(atlas: Atlas, task: Task): ArtifactRow[] {
@@ -493,18 +525,8 @@ export function artifactRows(atlas: Atlas, task: Task): ArtifactRow[] {
     if (a.record && !row.records.includes(a.record)) row.records.push(a.record);
   };
   task.artifacts.forEach(add);
-  for (const row of m.values()) if (!row.sha) row.pin = lastMerge(atlas, sortedBatches(task).flatMap(b => b.merges), row.repo);
+  for (const row of m.values()) if (!row.sha) row.pin = artifactPin(atlas, row.records, row.repo);
   return [...m.values()].sort((a, b) => a.repo.localeCompare(b.repo) || a.path.localeCompare(b.path));
-}
-
-/** Full SHA of the last merge commit in `repo` among commit ids ("krepi@dc973a0"), in order. */
-export function lastMerge(atlas: Atlas, merges: EntityId[], repo: string): string | undefined {
-  for (let i = merges.length - 1; i >= 0; i--) {
-    const c = atlas.getAs(merges[i], 'commit');
-    if (c && c.repo === repo) return c.sha;
-    if (!c && merges[i].startsWith(`${repo}@`)) return merges[i].slice(repo.length + 1);
-  }
-  return undefined;
 }
 
 /** Short label of a record ("开工记录", "批 2 记录", "关闭记录"). */
