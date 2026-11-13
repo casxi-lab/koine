@@ -2,7 +2,8 @@
 // kind; with an empty query it lists recently opened entities and the site's pages. Loaded lazily
 // by the shell on first open, so cmdk and MiniSearch stay out of the entry chunk; the index is
 // built then, in a Web Worker (src/data/search.ts), and queries are answered there, so typing never
-// waits for the index or a search on the main thread.
+// waits for the index or a search on the main thread. On touch devices the index exists only while
+// the palette is open (searchStaysWarm).
 //
 // Keyboard: the highlight moves to the first item whenever the list changes (cmdk would keep an
 // item of an earlier query that is still listed), and Enter typed before the results of the
@@ -20,6 +21,7 @@ import { openSearch, type SearchHit, type SearchIndex } from '@/data/search';
 import { cn } from '@/lib/cn';
 import { displayId } from '@/lib/entity';
 import { KIND_LABEL, KIND_ORDER } from '@/lib/labels';
+import { useMediaQuery } from '@/lib/media';
 import { NAV } from '@/shell/nav';
 import { peekTypeahead, releaseTypeahead, takeTypeahead } from '@/shell/typeahead';
 import { KindIcon } from './KindIcon';
@@ -27,51 +29,89 @@ import { ProjectBadge } from './ProjectBadge';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
 import { Kbd } from './ui/kbd';
 
-// One index per loaded atlas (reopening the palette does not rebuild it).
-let cached: { atlas: Atlas; index: Promise<SearchIndex> } | undefined;
+// One index per loaded atlas (reopening the palette does not rebuild it, except on touch devices).
+let cached: { atlas: Atlas; index: Promise<SearchIndex>; abort: AbortController } | undefined;
+
+const TOUCH = '(pointer: coarse)';
 
 /**
- * Start building the search index for `atlas` (idempotent). The shell can call it on idle after
- * the first paint, so the first ⌘K finds the index ready.
+ * Whether the index may stay in memory while the palette is closed. In WebKit it takes some 375 MB
+ * (its many small Maps, one per term, cost several times what they do in V8), which on a phone,
+ * added to a canvas page, exceeds what iOS allows a tab. So on touch devices it is built only while
+ * the palette is open and released when it closes.
+ */
+export function searchStaysWarm(): boolean {
+  return !window.matchMedia?.(TOUCH).matches;
+}
+
+/**
+ * Start building the search index for `atlas` (idempotent). The shell calls it on idle after the
+ * first paint where the index may stay warm, so the first ⌘K finds it ready.
  */
 export function warmSearch(atlas: Atlas): Promise<SearchIndex> {
   if (!cached || cached.atlas !== atlas) {
-    void cached?.index.then(i => i.dispose());
+    releaseSearch();
+    const abort = new AbortController();
     // Absolute, so the worker resolves it the same way under any base path.
-    cached = { atlas, index: openSearch(atlas, new URL(`${DATA_BASE}search.json`, window.location.href).href) };
+    const url = new URL(`${DATA_BASE}search.json`, window.location.href).href;
+    cached = { atlas, index: openSearch(atlas, url, abort.signal), abort };
   }
   return cached.index;
 }
 
-function useSearchIndex(): SearchIndex | undefined {
+/** Drop the index and its worker, cancelling a build still running; the next open builds again. */
+function releaseSearch(): void {
+  cached?.abort.abort();
+  void cached?.index.then(i => i.dispose(), () => {});
+  cached = undefined;
+}
+
+function useSearchIndex(open: boolean): SearchIndex | undefined {
   const atlas = useAtlas();
   const [index, setIndex] = useState<SearchIndex>();
+  const warm = !useMediaQuery(TOUCH);
   useEffect(() => {
+    if (!warm && !open) {
+      // Also when the device turned to touch while the palette was closed.
+      if (cached) releaseSearch();
+      setIndex(undefined);
+      return;
+    }
     let live = true;
-    void warmSearch(atlas).then(i => live && setIndex(i));
+    // A build released on close rejects (aborted); there is nothing to show then.
+    void warmSearch(atlas).then(i => live && setIndex(i), () => {});
     return () => {
       live = false;
+      if (!warm) {
+        setIndex(undefined);
+        releaseSearch();
+      }
     };
-  }, [atlas]);
+  }, [atlas, open, warm]);
   return index;
 }
 
+// One empty list, so the highlight (which compares lists by identity) does not reset every render.
+const NO_HITS: SearchHit[] = [];
+
 /**
  * Hits of the latest query; results of superseded queries are dropped, and the previous hits stay
- * on screen until the new ones arrive (`settled` is false meanwhile).
+ * on screen until the new ones arrive (`settled` is false meanwhile). Hits of another index (one
+ * released when the palette closed on a touch device) are never shown.
  */
 function useHits(index: SearchIndex | undefined, query: string): { hits: SearchHit[]; settled: boolean } {
-  const [result, setResult] = useState<{ query: string; hits: SearchHit[] }>({ query: '', hits: [] });
+  const [result, setResult] = useState<{ index?: SearchIndex; query: string; hits: SearchHit[] }>({ query: '', hits: [] });
   const q = query.trim();
   useEffect(() => {
     if (!index || !q) return;
     let live = true;
-    void index.search(q, 80).then(hits => live && setResult({ query: q, hits }));
+    void index.search(q, 80).then(hits => live && setResult({ index, query: q, hits }));
     return () => {
       live = false;
     };
   }, [index, q]);
-  return { hits: q ? result.hits : [], settled: !q || result.query === q };
+  const current = !!index && result.index === index;
+  return { hits: q && current ? result.hits : NO_HITS, settled: !q || (current && result.query === q) };
 }
 
 const PER_GROUP = 8;
@@ -105,7 +145,7 @@ export default function CommandPalette() {
   const recent = useUi(s => s.recent);
   const pushRecent = useUi(s => s.pushRecent);
   const navigate = useNavigate();
-  const index = useSearchIndex();
+  const index = useSearchIndex(open);
   // The first render shows what the typeahead holds; the input takes it over on focus.
   const [query, setQuery] = useState(() => (open ? peekTypeahead() ?? '' : ''));
   const inputRef = useRef<HTMLInputElement>(null);

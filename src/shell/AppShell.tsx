@@ -3,8 +3,8 @@
 // past day is selected, the as-of strip sits in the sticky top bar (inline, never over the page).
 //
 // The palette module is lazy (cmdk and MiniSearch stay out of the entry chunk) but warmed up: once
-// the atlas is ready, on idle, the shell loads the module and starts building the search index
-// (warmSearch), so the first ⌘K opens at once. What is typed after ⌘K before the palette's input
+// the atlas is ready, on idle, the shell loads the module and, except on touch devices
+// (searchStaysWarm), starts building the search index (warmSearch), so the first ⌘K opens at once. What is typed after ⌘K before the palette's input
 // has focus lands in a hidden input (./typeahead) and becomes its query, caret at the end.
 
 import { Ellipsis, Search } from 'lucide-react';
@@ -375,8 +375,8 @@ function onIdle(fn: () => void, timeout = 2000): () => void {
 }
 
 /**
- * The palette: warmed up on idle once the atlas is ready (module and search index), mounted on
- * first open. What is typed between opening and the palette's input taking focus waits in the
+ * The palette: warmed up on idle once the atlas is ready (module, and the search index where it
+ * may stay warm), mounted on first open. What is typed between opening and the palette's input taking focus waits in the
  * typeahead (./typeahead), which the palette takes over.
  */
 function PaletteHost() {
@@ -396,7 +396,7 @@ function PaletteHost() {
       void loadPalette().then(m => {
         if (!live) return;
         setLoaded(true);
-        void m.warmSearch(atlas);
+        if (m.searchStaysWarm()) void m.warmSearch(atlas).catch(() => {});
       });
     });
     return () => {

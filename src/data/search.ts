@@ -350,14 +350,24 @@ function startWorker(): Worker | undefined {
   }
 }
 
-/** The index in a worker; rejects when the worker cannot start or fails to build. */
-function workerIndex(atlas: Atlas, url: string, started: number): Promise<SearchIndex> {
+/** The index in a worker; rejects when the worker cannot start, fails to build or is aborted. */
+function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortSignal): Promise<SearchIndex> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
     const worker = startWorker();
     if (!worker) {
       reject(new Error('no module worker'));
       return;
     }
+    // Aborting ends the worker at once, also in the middle of a build.
+    const abort = () => {
+      worker.terminate();
+      reject(signal?.reason);
+    };
+    signal?.addEventListener('abort', abort, { once: true });
     let seq = 0;
     const waiting = new Map<number, (hits: SearchHit[]) => void>();
     worker.onerror = e => {
@@ -373,6 +383,7 @@ function workerIndex(atlas: Atlas, url: string, started: number): Promise<Search
         worker.terminate();
         reject(new Error(m.message));
       } else if (m.type === 'ready') {
+        signal?.removeEventListener('abort', abort);
         resolve({
           size: m.size,
           buildMs: performance.now() - started,
@@ -402,9 +413,11 @@ function workerIndex(atlas: Atlas, url: string, started: number): Promise<Search
 }
 
 /** The index on the main thread, built in chunks (fallback when no worker can run). */
-async function mainThreadIndex(atlas: Atlas, url: string, started: number): Promise<SearchIndex> {
+async function mainThreadIndex(atlas: Atlas, url: string, started: number, signal?: AbortSignal): Promise<SearchIndex> {
   const docs = await fetchDocs(url);
+  signal?.throwIfAborted();
   const engine = await createEngine(docs ?? [], entityRows(atlas), true);
+  signal?.throwIfAborted();
   return {
     size: engine.size,
     buildMs: performance.now() - started,
@@ -415,8 +428,13 @@ async function mainThreadIndex(atlas: Atlas, url: string, started: number): Prom
   };
 }
 
-/** Build the search index for `atlas` from the search documents at `url` (data/search.json). */
-export function openSearch(atlas: Atlas, url: string): Promise<SearchIndex> {
+/**
+ * Build the search index for `atlas` from the search documents at `url` (data/search.json).
+ * `signal` cancels a build that is still running; an aborted build never falls back to the main thread.
+ */
+export function openSearch(atlas: Atlas, url: string, signal?: AbortSignal): Promise<SearchIndex> {
   const started = performance.now();
-  return workerIndex(atlas, url, started).catch(() => mainThreadIndex(atlas, url, started));
+  return workerIndex(atlas, url, started, signal).catch((err: unknown) =>
+    signal?.aborted ? Promise.reject(err) : mainThreadIndex(atlas, url, started, signal),
+  );
 }
