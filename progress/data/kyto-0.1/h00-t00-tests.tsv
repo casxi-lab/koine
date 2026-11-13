@@ -1,0 +1,12 @@
+id	criterion	kind	test	place	pr
+T01	D1	检查	command_steps_cover_every_workspace	xtask/src/check.rs	1
+T02	D1	检查	dependencies_are_commented_exact_crates_io_pins、lock_file_has_only_crates_io_and_members	tools/kyto-bench/tests/manifest.rs	1
+T03	D2	负例	stage_refuses_a_trigger_file_without_a_permit	tools/kyto-bench/src/sim/tftp.rs	1
+T04	D2	正例	confirmation_follows_the_supply_not_the_command、sim_console_plays_its_script_by_the_bench_clock、sim_tftp_stages_a_whole_new_generation_and_never_overwrites	tools/kyto-bench/src/sim/	1
+T05	D3	正例	raspberry_pi_5_description_parses_and_validates、every_pattern_matches_its_example、minimum_bootloader_takes_the_latest_bound	tools/kyto-bench-core/src/	1
+T06	D4	负例	a_receipt_with_an_unknown_field_is_rejected	tools/kyto-bench-core/src/receipt.rs	2
+T07	D4	负例	public_version_is_refused_when_a_hit_value_remains	tools/kyto-bench-core/src/public.rs	2
+T08	D4	负例	public_version_is_refused_when_an_instance_value_remains	tools/kyto-bench-core/src/public.rs	2
+T09	D4	例	rejudging_a_written_receipt_gives_the_recorded_verdicts	tools/kyto-bench/tests/run.rs	3
+T10	D5	例	a_two_entry_plan_runs_to_pass_on_simulated_devices	tools/kyto-bench/tests/run.rs	3
+T11	D2	负例	a_payload_that_writes_the_eeprom_is_refused_unless_the_plan_enables_it（运行级，补 T03）	tools/kyto-bench/tests/run.rs	3

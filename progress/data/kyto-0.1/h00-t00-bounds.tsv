@@ -1,0 +1,6 @@
+id	field	values	at_least	source	note
+B1	rpi-min-boot-ver	N（整数）	versions 中 MFG 版本 ≥ N 的最早发布	eeprom-update、versions	缺失或为 0 时未知
+B2	pcb_version	4	2024/03/01	pcn-22	原文“from March 2024 onwards”
+B3	memory.part	RS1G32LV4D2BDS-46BT、W66DP2RQQAHJ、RS2G32LV4D4BDT-46BT、CXDB5CBAM-MA-B、CXDB6CCBM-MA-A、RS1G32LR4D2BNR-46BT、FLXC2002G-N2、FLXC2004G-N1、KAL4M13DCAXF-C00、TEL4XCD32ACY-32G、TEL4XMA32ACX-32G、TEL4XCD32ACY-64G、TEL4XMB32ACX-16G、RS256M32LS4D4BNR-53BT、RS2G32LR4D4BNR-46BT	2026/09/25	pcn-46	release 5 把全部料号的日期由 release 4 的 2026-05-05 改为 2026-09-25，按原文取
+B4	spi_flash.part	W25Q16RVXHJQ、GD25Q16EEIGR、PY25Q16HB-UXH-IR	2026/05/05	pcn-53	其后第一个 2712 发布为 2026-05-11；料号无法目视分辨，通常未知
+B5	pcb_version	7	2026/09/25	pcn-65	回退到更早的固件可能使以太网不工作
