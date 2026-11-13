@@ -18,12 +18,14 @@ import {
   adrRows, artifactRows, budgetUse, criterionRows, depGroups, findingRows, OPEN_FINDING, sortedBatches, timelineOf,
 } from './model';
 import { OutputsSection } from './OutputsSection';
+import { RelatedOdList } from './RelatedSections';
+import { taskOwnerDecisions } from '@/views/entity/related';
 import { SectionRail, SectionStrip, useInitialHashScroll, useJump, useScrollSpy, type NavSection } from './SectionNav';
 import { SourceSection } from './SourceSection';
 import { useTaskSources } from './sources';
 import { StatusHistorySection } from './StatusHistory';
 import { TaskHeader, type HeaderFigures } from './TaskHeader';
-import { Meter, PipMeter } from './ui';
+import { Meter, PageSection, PipMeter } from './ui';
 import { useNumberParam } from './url-state';
 
 export function TaskPage({ task }: { task: Task }) {
@@ -34,6 +36,7 @@ export function TaskPage({ task }: { task: Task }) {
   const findings = useMemo(() => findingRows(atlas, task), [atlas, task]);
   const adrs = useMemo(() => adrRows(atlas, task), [atlas, task]);
   const artifacts = useMemo(() => artifactRows(atlas, task), [atlas, task]);
+  const ods = useMemo(() => taskOwnerDecisions(atlas, task), [atlas, task]);
   const deps = useMemo(() => depGroups(atlas, task), [atlas, task]);
   const budget = budgetUse(atlas, task);
   const sources = useTaskSources(task);
@@ -57,6 +60,7 @@ export function TaskPage({ task }: { task: Task }) {
     { id: 'batches', label: '批次', count: batches.length },
     { id: 'outputs', label: '产出', count: outputs },
     { id: 'findings', label: '发现', count: findings.length },
+    ...(ods.length > 0 ? [{ id: 'decisions', label: '待决', count: ods.length, flag: ods.some(o => o.od.state === 'open') }] : []),
     { id: 'deps', label: '依赖', count: depCount },
     { id: 'history', label: '状态史', count: task.statusHistory.length },
     { id: 'source', label: '原文' },
@@ -103,6 +107,16 @@ export function TaskPage({ task }: { task: Task }) {
           <BatchTimeline task={task} nodes={nodes} selectedBatch={batch} onSelectBatch={n => selectBatch(n)} />
           <OutputsSection task={task} />
           <FindingsSection task={task} rows={findings} />
+          {ods.length > 0 && (
+            <PageSection
+              id="decisions"
+              title="待负责人决定"
+              count={ods.length}
+              description="待负责人决定登记中涉及这个任务的事项，以及由它的记录或 ADR 决定的"
+            >
+              <RelatedOdList rows={ods} relativeTo={task.id} empty="没有涉及这个任务的待决事项。" />
+            </PageSection>
+          )}
           <DepsSection task={task} />
           <StatusHistorySection history={task.statusHistory} notePath={statusDoc ? atlas.docs.get(statusDoc)?.path : undefined} />
           <SourceSection task={task} sources={sources} />

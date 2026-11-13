@@ -29,6 +29,9 @@ function modelKey(s: GraphScope) {
   return JSON.stringify([s.versions, s.level, s.cross, s.done, s.reduce, s.kinds, s.group, s.collapsed, s.focus, s.up, s.down]);
 }
 
+/** "kyma 0.1" for kyma@0.1. */
+const versionName = (id: string) => id.replace('@', ' ');
+
 export default function GraphPage() {
   // Dev-only harness for the embeddable component (e2e/graph.spec.ts): /graph?preview=hood&id=…
   const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
@@ -70,7 +73,9 @@ function GraphView() {
     update({ sel });
     if (sel && model.byId.has(sel)) setReveal({ id: sel, nonce: Date.now() });
   };
-  const focus = (id: string) => update({ focus: id, sel: model.nodeOf(id) ?? id, view: 'graph' });
+  // Beside the side panel the focused node stays selected; in the bottom drawer (narrow screens)
+  // the details close, so the focused graph is what the reader sees.
+  const focus = (id: string) => update({ focus: id, sel: wide ? model.nodeOf(id) ?? id : undefined, view: 'graph' });
   const toggleCollapse = (ms: string) =>
     update({ collapsed: scope.collapsed.includes(ms) ? scope.collapsed.filter(x => x !== ms) : [...scope.collapsed, ms], sel: undefined });
 
@@ -109,7 +114,10 @@ function GraphView() {
         ))}
       </span>
       {scope.level === 'ms' && <span><b className="tabular font-semibold text-ink-1">{st.milestones}</b> 里程碑</span>}
-      <span><b className="tabular font-semibold text-ink-1">{st.tasks}</b> 任务</span>
+      <span data-testid="graph-task-count">
+        <b className="tabular font-semibold text-ink-1">{st.tasks}</b> 任务
+        {st.cancelled > 0 && <span className="text-ink-3">（另 {st.cancelled} 个已取消）</span>}
+      </span>
       {st.hiddenDone > 0 && <span className="text-ink-3 max-md:hidden">（隐藏已完成 {st.hiddenDone}）</span>}
       <span>
         <b className="tabular font-semibold text-ink-1">{scope.reduce ? st.dependsShown : st.dependsAll}</b>
@@ -132,6 +140,15 @@ function GraphView() {
       )}
       {scope.cross && st.external > 0 && (
         <span className="max-md:hidden"><b className="tabular font-semibold text-ink-1">{st.external}</b> 范围外任务</span>
+      )}
+      {st.archived.count > 0 && (
+        <span
+          className="text-ink-3 max-md:hidden"
+          title="这些版本已冻结或归档，其任务编号不再推进；关系仍可在任务页的原文中查看。"
+          data-testid="graph-archived"
+        >
+          未画出与 {st.archived.versions.map(versionName).join('、')} 的 {st.archived.count} 条关系（已归档）
+        </span>
       )}
     </div>
   );

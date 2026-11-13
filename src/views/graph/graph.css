@@ -77,14 +77,21 @@
   to { stroke-dashoffset: -14; }
 }
 
-/* Semantic zoom: below ~0.42 the canvas gets .g-zfar; nodes show a large id, group labels grow so
-   milestone names stay readable in the overview (--gz is the current zoom). */
+/* Semantic zoom: below FAR_ZOOM (viewport.ts, 0.8) the canvas gets .g-zfar; nodes show status, a
+   short id and progress, group labels grow so milestone names stay readable in the overview (--gz
+   is the current zoom). The compact text grows as the zoom shrinks (font size × zoom = size on
+   screen), so it stays at 11 px or more on screen down to a zoom of about 0.3. */
 .g-canvas.g-zfar .g-near { display: none !important; }
 .g-canvas.g-zfar .g-far { display: flex !important; }
 .g-canvas .g-group-header .g-label { transform-origin: 0 50%; }
 .g-canvas.g-zfar .g-group-header .g-label {
   transform: scale(clamp(1, calc(0.9 / var(--gz)), 3.6));
 }
+.g-canvas .g-far-task-id { font-size: clamp(30px, calc(11.5px / var(--gz)), 40px); }
+.g-canvas .g-far-task-queue { font-size: clamp(22px, calc(10px / var(--gz)), 24px); }
+.g-canvas .g-far-ms-id { font-size: clamp(32px, calc(12px / var(--gz)), 48px); }
+.g-canvas .g-far-ms-count { font-size: clamp(20px, calc(11px / var(--gz)), 32px); }
+.g-canvas .g-far-stub { font-size: clamp(24px, calc(11px / var(--gz)), 40px); }
 
 /* Minimap nodes. */
 .g-canvas .react-flow__minimap { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-pop); }

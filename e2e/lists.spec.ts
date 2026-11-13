@@ -410,3 +410,118 @@ test('as-of day scopes the registers', async ({ page }) => {
   await expect(page.getByTestId('finding-count')).toContainText(`截至 ${asof}`);
   expect(errors).toEqual([]);
 });
+
+// ------------------------------------------------------------------------------------------------
+// Review fixes: the 阻塞 filter (data-registers-2), the list position on back (ux-desktop-4,
+// ux-mobile-3), ids in narrow cells (ux-desktop-7).
+
+test('the overview 阻塞 tile opens exactly the blocked tasks', async ({ page }) => {
+  const errors = watchErrors(page);
+  const tasks = core().entities.filter(e => e.kind === 'task') as { work: string; version: string }[];
+  const blocked = tasks.filter(t => t.work === 'BLOCKED').length;
+  await page.goto('/');
+  await settle(page);
+  const tile = page.locator('[data-kpi="blocked"]');
+  await expect(tile).toHaveAttribute('href', /\/tasks\?blocked=1/);
+  await expect(tile).toContainText(String(blocked));
+  await tile.click();
+  await expect(page).toHaveURL(/\/tasks\?blocked=1/);
+  await settle(page);
+  await expect(page.getByTestId('task-count')).toContainText(`显示 ${blocked} /`);
+  // Waiting on 验收依赖 is a filter of its own (it used to share the 阻塞 flag).
+  await page.goto('/tasks?wait=1');
+  await settle(page);
+  const waiting = Number((await page.getByTestId('task-count').innerText()).match(/显示 (\d+)/)?.[1]);
+  expect(waiting).toBeGreaterThan(blocked);
+  // The current-version tile counts without cancelled tasks; the list says how many it shows.
+  const v = core().entities.find(e => e.id === 'krepi@0.1') as { counts: { total: number } } | undefined;
+  if (v) {
+    const cancelled = tasks.filter(t => t.version === 'krepi@0.1' && t.work === 'CANCELLED').length;
+    await page.goto('/tasks?v=krepi%400.1');
+    await settle(page);
+    await expect(page.getByTestId('task-count')).toContainText(`显示 ${v.counts.total + cancelled} /`);
+    if (cancelled) await expect(page.getByTestId('task-count')).toContainText(`含已取消 ${cancelled}`);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('back from an entity keeps the position of a long list', async ({ page }) => {
+  const errors = watchErrors(page);
+  // An entity link of a row on screen (once the rows of this position are rendered); the same
+  // entity can be linked from rows above, so the link is marked and clicked where it is.
+  const mark = `(() => {
+    document.querySelector('[data-e2e-target]')?.removeAttribute('data-e2e-target');
+    const a = [...document.querySelectorAll('main [data-index] a[href^="/e/"]')]
+      .find(a => { const r = a.getBoundingClientRect(); return r.top > 200 && r.bottom < innerHeight - 100 && r.width > 0; });
+    a?.setAttribute('data-e2e-target', '');
+    return !!a;
+  })()`;
+  for (const route of ['/tasks', '/findings', '/prs']) {
+    await page.goto(route);
+    await settle(page);
+    await page.evaluate('window.scrollTo(0, 3000)');
+    // (Cards measured as they render can move the position by a few pixels.)
+    await expect.poll(() => page.evaluate('Math.round(window.scrollY)'), { message: route }).toBeGreaterThan(2900);
+    await page.waitForTimeout(300);
+    await expect.poll(() => page.evaluate(mark), { message: `${route}: a row link on screen` }).toBe(true);
+    const y = (await page.evaluate('Math.round(window.scrollY)')) as number;
+    expect(y).toBeGreaterThan(2500);
+    await page.locator('[data-e2e-target]').click();
+    await expect(page).toHaveURL(/\/e\//);
+    await settle(page);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`${route}$`));
+    await expect.poll(() => page.evaluate('Math.round(window.scrollY)'), { message: route }).toBe(y);
+    // It stays there once late content settles.
+    await page.waitForTimeout(800);
+    expect(await page.evaluate('Math.round(window.scrollY)'), route).toBe(y);
+    await shot(page, `back${route.replace('/', '-')}`, 'light');
+  }
+  // A link back to the list (the side bar) opens it where the reader left it too, as the shell's
+  // scroll restoration (keyed by path and query) does for every other page.
+  if (!isMobile()) {
+    await page.goto('/tasks');
+    await settle(page);
+    await page.evaluate('window.scrollTo(0, 3000)');
+    await page.waitForTimeout(300);
+    await expect.poll(() => page.evaluate(mark)).toBe(true);
+    const y = (await page.evaluate('Math.round(window.scrollY)')) as number;
+    await page.locator('[data-e2e-target]').click();
+    await expect(page).toHaveURL(/\/e\//);
+    await settle(page);
+    await page.locator('nav a[href="/tasks"]').first().click();
+    await expect(page).toHaveURL(/\/tasks$/);
+    await expect.poll(() => page.evaluate('Math.round(window.scrollY)')).toBe(y);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('id cells keep the distinguishing end of the id', async ({ page }) => {
+  test.skip(isMobile(), 'the tables are the desktop layout');
+  const errors = watchErrors(page);
+  // PR numbers: the repository is a column of its own.
+  await page.goto('/prs');
+  await settle(page);
+  const numbers = await page.locator('[data-testid="pr-table"] [role="row"][data-index] [data-row-link] > span[aria-hidden]').allInnerTexts();
+  expect(numbers.length).toBeGreaterThan(5);
+  for (const n of numbers) expect(n).toMatch(/^#\d+$/);
+  // Task ids in the source and owner columns: the project is a column; ids of other projects give
+  // up their middle. No id is cut at its end, on any screen of the list.
+  await page.goto('/findings');
+  await settle(page);
+  const cut = new Set<string>();
+  const height = (await page.evaluate('document.documentElement.scrollHeight')) as number;
+  for (let y = 0; y < height; y += 800) {
+    await page.evaluate(`window.scrollTo(0, ${y})`);
+    await page.waitForTimeout(50);
+    const found = (await page.evaluate(`(() => [...document.querySelectorAll('[data-testid="finding-table"] [role="cell"] a[data-entity] *')]
+      .filter(el => el.children.length === 0 && el.scrollWidth > el.clientWidth + 1 && !(el.closest('[data-middle-id]') && el === el.closest('[data-middle-id]').firstElementChild))
+      .map(el => el.closest('a').getAttribute('data-entity')))()`)) as string[];
+    for (const id of found) cut.add(id);
+  }
+  expect([...cut]).toEqual([]);
+  await page.goto('/findings?q=UD-07');
+  await settle(page);
+  await shot(page, 'findings-ids', 'light');
+  expect(errors).toEqual([]);
+});

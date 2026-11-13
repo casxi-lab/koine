@@ -23,7 +23,7 @@ import { useIsDesktop } from '@/lib/media';
 import { StateChip } from '@/views/asof-ui';
 import { useAtlasAt } from '@/views/atlasAt';
 import { findingAt } from '../asof';
-import { ChipList, FINDING_STATE_ICON, FINDING_STATE_ORDER, FindingStateBadge, projectOptions, ShortDay, SourceLinks } from '../bits';
+import { ChipList, chipLabelIn, FINDING_STATE_ICON, FINDING_STATE_ORDER, FindingStateBadge, projectOptions, ShortDay, SourceLinks } from '../bits';
 import { FilterBar, SearchField, type Choice, type Facet, type FacetOption } from '../filters';
 import { cycleSort, useListParam, useResetParams, useSortParam, useStringParam, useUrlUpdate, writeParam, type SortState } from '../url';
 import { VirtualList, VirtualTable, type Column, type ListItem } from '../virtual';
@@ -226,7 +226,13 @@ function useFindingColumns(): Column<FindingRow>[] {
       { id: 'project', header: '项目', width: '80px', min: 80, cell: r => <ProjectBadge project={r.f.project} size="sm" /> },
       {
         id: 'source', header: '来源', title: '来源任务', width: '156px', min: 156, sortKey: 'source',
-        cell: r => (r.f.sourceTask ? <StateChip id={r.f.sourceTask} size="sm" showTitle={false} statusIcon /> : <span className="text-ink-3">{r.f.sourceText ? r.f.sourceText.slice(0, 16) : '—'}</span>),
+        // The project is a column of its own: the chip shows "0.1/F04/T08"; an id of another project
+        // gives up its middle when the cell is narrow ("kyto/0.…E00/T01"), never its end.
+        cell: r => {
+          if (!r.f.sourceTask) return <span className="truncate text-ink-3" title={r.f.sourceText}>{r.f.sourceText ? r.f.sourceText.slice(0, 16) : '—'}</span>;
+          const label = chipLabelIn(r.f.sourceTask, r.f.project);
+          return <StateChip id={r.f.sourceTask} size="sm" showTitle={false} statusIcon label={label} mono={label !== undefined} />;
+        },
       },
       {
         id: 'text', header: '发现', width: 'minmax(220px,1fr)', min: 220,
@@ -236,7 +242,7 @@ function useFindingColumns(): Column<FindingRow>[] {
           </span>
         ),
       },
-      { id: 'owners', header: '建议归属', width: '184px', min: 184, cell: r => <ChipList ids={r.f.ownerTasks} max={1} statusIcon /> },
+      { id: 'owners', header: '建议归属', width: '184px', min: 184, cell: r => <ChipList ids={r.f.ownerTasks} max={1} statusIcon project={r.f.project} /> },
       {
         id: 'added', header: '登记', title: '登记的 PR', width: '64px', min: 64,
         cell: r => (r.f.addedIn?.pr ? <EntityLink id={r.f.addedIn.pr} className="tabular text-xs text-ink-2 no-underline hover:underline">{prLabel(r.f.addedIn.pr)}</EntityLink> : <span className="text-ink-3">—</span>),

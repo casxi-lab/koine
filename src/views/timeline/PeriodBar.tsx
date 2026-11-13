@@ -12,6 +12,7 @@ import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/compone
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { dayOfTime } from '@/data/asof';
 import { cn } from '@/lib/cn';
+import { useIsDesktop } from '@/lib/media';
 import { ActivityHistogram, type HistogramMarker } from './ActivityHistogram';
 import { LegendKey } from './chart';
 import { diffDays, fmtInt, md, mdw, rangeLabel, relDay, timeOfDay } from './dates';
@@ -111,6 +112,35 @@ export function PeriodBar({
   );
 }
 
+/** Presets, "since" and a custom range without the histogram (the roadmap's change layer uses the
+ *  same URL parameters as the timeline). */
+export function PeriodControls({
+  params, bounds, anchors, prs, isDesktop,
+}: { params: TimelineParams; bounds: Bounds; anchors: Anchor[]; prs: PullRequest[]; isDesktop: boolean }) {
+  const { period, setPeriod } = params;
+  return (
+    <div className="flex min-w-0 flex-col gap-2" data-testid="period-controls">
+      <SegmentedControl<PresetKey | ''>
+        aria-label="预设时段"
+        value={period.preset && !period.since && !period.prs ? period.preset : ''}
+        onChange={v => v && setPeriod({ preset: v })}
+        options={PRESETS.map(p => ({ value: p.key, label: isDesktop ? p.label : p.short }))}
+        className="w-full [&>button]:flex-1"
+      />
+      <div className="flex min-w-0 gap-2 [&>button]:flex-1">
+        <SincePicker anchors={anchors} period={period} onPick={id => setPeriod({ since: id })} />
+        <CustomPicker period={period} bounds={bounds} prs={prs} onDays={(f, t) => setPeriod({ from: f, to: t })} onPrs={(a, b) => setPeriod({ pra: a, prb: b })} />
+      </div>
+      <div className="text-[12px] leading-relaxed text-ink-2">
+        <span className="font-medium text-ink-1">{rangeLabel(period.from, period.to)}</span>
+        <PeriodDetail period={period} />
+        <span className="text-ink-3"> · </span>
+        <span className="tabular">{diffDays(period.from, period.to) + 1}</span> 天
+      </div>
+    </div>
+  );
+}
+
 function PeriodDetail({ period }: { period: Period }) {
   if (period.prs)
     return (
@@ -187,21 +217,31 @@ const ANCHOR_GROUP: Record<Anchor['group'], string> = {
   version: '版本实例化',
 };
 
+/** Popover edge padding: on phones the bottom navigation is fixed over the page, so the popover
+ *  keeps clear of it (and of the sticky top bar) and its list scrolls within what is left. */
+const PHONE_COLLISION = { top: 64, bottom: 84, left: 12, right: 12 };
+
 function SincePicker({ anchors, period, onPick }: { anchors: Anchor[]; period: Period; onPick: (id: string) => void }) {
+  const desktop = useIsDesktop();
   const groups = (['visit', 'checkpoint', 'tag', 'version'] as const)
     .map(g => ({ g, items: anchors.filter(a => a.group === g).sort((a, b) => (a.day < b.day ? 1 : -1)) }))
     .filter(x => x.items.length);
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant={period.since ? 'subtle' : 'secondary'} size="sm" className={cn('max-md:h-10 max-md:flex-1', period.since && 'ring-1 ring-ink-1/40')} data-testid="since-trigger">
+        <Button variant={period.since ? 'subtle' : 'secondary'} size="sm" className={cn('max-md:h-10 max-md:flex-1', period.since && 'ring-1 ring-ink-1/40')} title="从某个标签、检查点、版本实例化或上次访问起，到今天" data-testid="since-trigger">
           <History />
-          <span className="truncate">{period.since ? `自${period.since.label}` : '自…以来'}</span>
+          <span className="truncate">{period.since ? `自${period.since.label}` : '自某事件以来'}</span>
           <ChevronDown className="text-ink-3" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-1.5">
-        <div className="scrollbar-thin flex max-h-[60vh] flex-col overflow-y-auto">
+      <PopoverContent
+        align="start"
+        collisionPadding={desktop ? 12 : PHONE_COLLISION}
+        className="flex w-80 flex-col p-1.5 max-h-[var(--radix-popover-content-available-height)]"
+        data-testid="since-popover"
+      >
+        <div className="scrollbar-thin flex max-h-[60vh] min-h-0 flex-col overflow-y-auto">
           {groups.length === 0 && <div className="px-2 py-3 text-[13px] text-ink-3">没有可用的锚点</div>}
           {groups.map(({ g, items }) => (
             <div key={g} className="flex flex-col py-1">
@@ -240,6 +280,7 @@ function CustomPicker({
   onDays: (from: Day, to: Day) => void;
   onPrs: (a: number, b: number) => void;
 }) {
+  const desktop = useIsDesktop();
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState(period.from);
   const [to, setTo] = useState(period.to);
@@ -269,7 +310,11 @@ function CustomPicker({
           <ChevronDown className="text-ink-3" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[22rem]">
+      <PopoverContent
+        align="start"
+        collisionPadding={desktop ? 12 : PHONE_COLLISION}
+        className="w-[22rem] overflow-y-auto max-h-[var(--radix-popover-content-available-height)]"
+      >
         <form
           className="flex flex-col gap-2"
           onSubmit={e => {

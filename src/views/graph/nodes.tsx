@@ -120,10 +120,10 @@ export const TaskNode = memo(function TaskNode({ id, data }: NodeProps<TaskFlowN
           </div>
           <div className={cn('truncate text-[12px] leading-tight', finished ? 'text-ink-2' : 'text-ink-1')}><RichTitle text={t.title} /></div>
         </div>
-        <div className="g-far absolute inset-0 hidden items-center gap-2 pl-4 pr-2">
+        <div className="g-far absolute inset-0 hidden items-center gap-2 pl-3 pr-2">
           <StatusIcon work={t.work} size={26} />
-          <span className="truncate font-mono text-[30px] font-semibold leading-none text-ink-1">{shortId(t.id).split('/').pop()}</span>
-          {d.queue && t.queue !== undefined && <span className="ml-auto font-mono text-[22px] text-ink-2">#{t.queue}</span>}
+          <span className="g-far-task-id shrink-0 font-mono font-semibold leading-none text-ink-1">{shortId(t.id).split('/').pop()}</span>
+          {d.queue && t.queue !== undefined && <span className="g-far-task-queue ml-auto min-w-0 truncate font-mono text-ink-2">#{t.queue}</span>}
         </div>
         {showMeter && (
           <span aria-hidden className="absolute inset-x-[3px] bottom-0 h-[3px] bg-track/70">
@@ -207,10 +207,10 @@ export const MilestoneNode = memo(function MilestoneNode({ id, data }: NodeProps
         <ProgressRing counts={m.counts} size={68} stroke={9} center="none" />
         <span className="flex min-w-0 flex-col gap-1">
           <span className="flex items-center gap-2">
-            <span className="truncate font-mono text-[32px] font-semibold leading-none text-ink-1">{shortId(m.id)}</span>
+            <span className="g-far-ms-id truncate font-mono font-semibold leading-none text-ink-1">{shortId(m.id)}</span>
             <StatusIcon work={m.work} size={24} />
           </span>
-          <span className="tabular text-[20px] leading-none text-ink-2">{m.counts?.complete ?? 0}/{m.counts?.total ?? m.tasks.length}</span>
+          <span className="g-far-ms-count tabular leading-none text-ink-2">{m.counts?.complete ?? 0}/{m.counts?.total ?? m.tasks.length}</span>
         </span>
       </div>
       {g.collapsed && d.onToggleCollapse && (
@@ -410,7 +410,7 @@ export const StubNode = memo(function StubNode({ id, data }: NodeProps<StubFlowN
         </div>
       </div>
       <div className="g-far absolute inset-0 hidden items-center gap-2 pl-3 pr-2">
-        <span className="truncate text-[24px] font-semibold leading-none text-ink-2">{g.project}{single ? '' : ` ×${members.length}`}</span>
+        <span className="g-far-stub truncate font-semibold leading-none text-ink-2">{g.project}{single ? '' : ` ×${members.length}`}</span>
       </div>
     </div>
   );

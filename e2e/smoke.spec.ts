@@ -263,3 +263,69 @@ test('mobile "更多" sheet lists the remaining pages', async ({ page, isMobile 
   await expect(page).toHaveURL(/\/adrs$/);
   expect(errors).toEqual([]);
 });
+
+test('bottom nav: 更多 is the current cell on the pages its sheet lists', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone navigation only');
+  // ux-mobile-8.
+  const more = page.getByTestId('bottom-nav-more');
+  for (const path of ['/findings', '/tasks', '/quality']) {
+    await page.goto(path);
+    await settle(page);
+    await expect(more).toHaveAttribute('aria-current', 'page');
+  }
+  for (const path of ['/', '/timeline']) {
+    await page.goto(path);
+    await settle(page);
+    await expect(more).not.toHaveAttribute('aria-current', /.*/);
+  }
+});
+
+test('touch targets of small controls reach 44 px', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch screens only');
+  // ux-mobile-9: the 截至 button of the 更多 sheet; every button on the overview, a task, a version
+  // and an ADR page (with its invisible hit area); heading anchors in documents.
+  await page.goto('/');
+  await settle(page);
+  await page.getByRole('button', { name: '更多' }).tap();
+  const asOf = page.getByRole('dialog').getByTestId('as-of');
+  expect((await asOf.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Escape');
+  for (const path of ['/', entityPath('krepi/0.1/F01/T00'), entityPath('krepi@0.1'), entityPath('ADR-0036')]) {
+    await page.goto(path);
+    await settle(page);
+    const small = (await page.evaluate(`[...document.querySelectorAll('main button')].map(b => {
+      const r = b.getBoundingClientRect();
+      if (!r.height) return null;
+      const a = getComputedStyle(b, '::after');
+      const hit = a.content !== 'none' && a.position === 'absolute' ? parseFloat(a.height) || 0 : 0;
+      return Math.max(r.height, hit) < 44 ? (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 24) : null;
+    }).filter(Boolean)`)) as string[];
+    expect(small, `buttons under 44 px on ${path}`).toEqual([]);
+  }
+  const anchor = (await page.evaluate(`(() => {
+    const a = document.querySelector('main .md h2 > .md-anchor');
+    const s = a && getComputedStyle(a, '::after');
+    return s ? { w: parseFloat(s.width), h: parseFloat(s.height) } : null;
+  })()`)) as { w: number; h: number } | null;
+  expect(anchor?.w ?? 0).toBeGreaterThanOrEqual(44);
+  expect(anchor?.h ?? 0).toBeGreaterThanOrEqual(44);
+});
+
+test('muted text meets WCAG AA on the surfaces, light and dark', async ({ page }) => {
+  // ux-desktop-10: --ink-3 carries dates, counts and hints at 10–13 px.
+  for (const theme of THEMES) {
+    await page.goto(`/?theme=${theme}`);
+    await settle(page);
+    const ratios = (await page.evaluate(`(() => {
+      const css = getComputedStyle(document.documentElement);
+      const hex = v => css.getPropertyValue(v).trim();
+      const lum = h => {
+        const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      return [ratio(hex('--ink-3'), hex('--surface')), ratio(hex('--ink-3'), hex('--plane'))];
+    })()`)) as number[];
+    for (const r of ratios) expect(r, `${theme} muted text contrast`).toBeGreaterThanOrEqual(4.5);
+  }
+});

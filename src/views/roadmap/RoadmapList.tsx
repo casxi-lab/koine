@@ -8,7 +8,9 @@ import { ProjectBadge } from '@/components/ProjectBadge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
 import { EdgeNumber, Marker } from './bits';
-import { CardStripe, FrozenFace, RepoFace, SegmentFace, VersionFace, cardPhase } from './cards';
+import { CardStripe, FrozenFace, MilestoneSegmentFace, RepoFace, SegmentFace, VersionFace, cardAbsent, cardPhase } from './cards';
+import { changeBreakdown } from './changeUi';
+import { hasChange } from './changes';
 import { shortEdgeLabel, useRoadmap } from './context';
 import { unitName, type RoadCard, type RoadEdge, type Unit } from './model';
 import { useFocusStore } from './state';
@@ -40,11 +42,16 @@ export function RoadmapList() {
     return m;
   }, [model, params.groups]);
 
+  // 只看变化 hides the cards without changes in the period (once the timeline is loaded).
+  const changed = ctx.changes?.changes && params.onlyChanges ? ctx.changes.changes.cards : undefined;
   const shown = sections
-    .map(s => ({ ...s, units: matches ? s.units.filter(u => matches.has(u.card)) : s.units }))
+    .map(s => ({
+      ...s,
+      units: s.units.filter(u => (!matches || matches.has(u.card)) && (!changed || hasChange(changed.get(u.card)))),
+    }))
     .filter(s => s.units.length > 0);
 
-  if (!shown.length) return <EmptyState title="没有符合搜索的版本" />;
+  if (!shown.length) return <EmptyState title={changed ? '这一时段没有变化的版本' : '没有符合搜索的版本'} />;
 
   return (
     <div className="flex min-w-0 flex-col gap-6" data-testid="roadmap-list">
@@ -98,12 +105,14 @@ function ListCard({ unit, card, edges }: { unit: Unit; card: RoadCard; edges: Ro
   const first = unit.index === 0;
   const cp = segmented && unit.checkpoint ? atlas.getAs(unit.checkpoint, 'checkpoint') : undefined;
   const selected = params.sel === card.id;
+  const change = ctx.changes?.changes?.cards.get(card.id);
   const sorted = [...edges].sort((a, b) => dirOrder(a, unit.id) - dirOrder(b, unit.id) || (a.number ?? 0) - (b.number ?? 0));
   return (
     <div
       className={cn(
         'relative flex min-w-0 flex-col overflow-hidden rounded-xl border bg-surface',
         PHASE_FRAME[phase],
+        cardAbsent(view, card) && 'opacity-60',
         selected && 'ring-2 ring-ink-1 ring-offset-2 ring-offset-plane',
       )}
       data-card={card.id}
@@ -127,19 +136,30 @@ function ListCard({ unit, card, edges }: { unit: Unit; card: RoadCard; edges: Ro
           )}
           {segmented && (
             <span className="text-[11px] text-ink-3">
-              检查点 {unit.index + 1}/{card.units.length}
+              {unit.milestones ? '里程碑段' : '检查点'} {unit.index + 1}/{card.units.length}
             </span>
           )}
           {segmented && !first && <Marker className="ml-auto">接上层</Marker>}
         </div>
-        {(first || !segmented) && card.kind === 'version' && <VersionFace card={card} view={view} dense />}
-        {card.kind === 'frozen' && <FrozenFace card={card} view={view} />}
+        {(first || !segmented) && card.kind === 'version' && <VersionFace card={card} view={view} dense change={change} />}
+        {card.kind === 'frozen' && <FrozenFace card={card} view={view} change={change} />}
         {card.kind === 'repo' && <RepoFace card={card} />}
         {segmented && !first && <div className="text-[13px] font-semibold text-ink-1">{card.version?.title}</div>}
         {cp && (
           <div className={cn('rounded-lg border border-line px-2.5 py-2', first && 'mt-0.5')}>
-            <SegmentFace cp={cp} view={view} versionPhase={phase} gate={unit.index === card.units.length - 1} />
+            <SegmentFace cp={cp} view={view} versionPhase={phase} gate={unit.index === card.units.length - 1} change={change} />
           </div>
+        )}
+        {segmented && unit.milestones && (
+          <div className={cn('rounded-lg border border-line px-2.5 py-2', first && 'mt-0.5')}>
+            <MilestoneSegmentFace unit={unit} view={view} versionPhase={phase} change={change} />
+          </div>
+        )}
+        {(first || !segmented) && hasChange(change) && (
+          <p className="line-clamp-2 text-[11px] leading-relaxed text-ink-3" data-testid="list-change-note">
+            {change!.isNew && '新实例化 · '}
+            {changeBreakdown(change!)}
+          </p>
         )}
       </button>
       {sorted.length > 0 && (

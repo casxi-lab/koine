@@ -242,3 +242,85 @@ test('as-of control sets the URL and the banner', async ({ page, isMobile }) => 
   }
   expect(errors).toEqual([]);
 });
+
+// ---- Touch, popover placement and back navigation (review: ux-mobile-2, ux-mobile-11,
+// ux-desktop-4 / ux-mobile-3 for the feed).
+
+test('touch: a horizontal drag across the histogram selects a period', async ({ page, context, isMobile }) => {
+  test.skip(!isMobile, 'touch gesture (phone project)');
+  const errors = watchErrors(page);
+  await page.goto('/timeline?theme=light&p=30d');
+  await settle(page);
+  const plot = page.locator('[data-testid="activity-histogram"] rect[role="slider"]');
+  const box = (await plot.boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  const y = box.y + box.height * 0.7;
+  const at = (f: number) => ({ x: box.x + box.width * f, y, id: 1 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(0.2)] });
+  for (let k = 1; k <= 12; k++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at(0.2 + (0.3 * k) / 12)] });
+    await page.waitForTimeout(30);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  // The browser did not take the drag as a page pan: the brush set a day range.
+  await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
+  expect(search(page).get('from')! < search(page).get('to')!).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('the 自某事件以来 popover keeps clear of the bottom navigation', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'bottom navigation (phone project)');
+  await page.goto('/timeline?theme=light');
+  await settle(page);
+  const trigger = page.getByTestId('since-trigger');
+  await expect(trigger).toContainText('自某事件以来');
+  await trigger.click();
+  const pop = page.getByTestId('since-popover');
+  await expect(pop).toBeVisible();
+  await page.waitForTimeout(300);
+  const p = (await pop.boundingBox())!;
+  const nav = (await page.getByRole('navigation', { name: '主导航' }).boundingBox())!;
+  expect(p.y + p.height).toBeLessThanOrEqual(nav.y);
+  // Its list scrolls inside: the last group is reachable.
+  await pop.getByTestId('since-item').last().scrollIntoViewIfNeeded();
+  const last = (await pop.getByTestId('since-item').last().boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(nav.y);
+  await shot(page, 'since-popover', 'light', false);
+});
+
+test('browser back from an entity restores the feed position', async ({ page, isMobile }) => {
+  const errors = watchErrors(page);
+  await page.goto('/timeline?theme=light&p=30d');
+  await settle(page);
+  const target = isMobile ? 9000 : 6000;
+  // Browser-side code as strings: this config type-checks the specs without the DOM library.
+  const scrollY = () => page.evaluate('Math.round(window.scrollY)') as Promise<number>;
+  await page.evaluate(`window.scrollTo(0, ${target})`);
+  await page.waitForTimeout(600);
+  const before = await scrollY();
+  expect(before).toBeGreaterThan(target - 50);
+  // The first entity link of the feed in view, and the row under the top bar.
+  const href = await page.evaluate(`(() => {
+    const links = [...document.querySelectorAll('[data-testid="feed-list"] a[href^="/e/"]')];
+    const a = links.find(l => {
+      const r = l.getBoundingClientRect();
+      return r.top > 140 && r.bottom < window.innerHeight - 120;
+    });
+    a?.setAttribute('data-e2e-target', '1');
+    return a?.getAttribute('href') ?? null;
+  })()`);
+  expect(href).toBeTruthy();
+  const rowAt = () => page.evaluate(`document.elementFromPoint(window.innerWidth / 2, 220)?.closest('[data-index]')?.getAttribute('data-index') ?? null`);
+  const rowBefore = await rowAt();
+  await page.locator('[data-e2e-target="1"]').click();
+  await page.waitForURL(u => u.pathname.startsWith('/e/'));
+  await settle(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/timeline\?/);
+  await expect.poll(scrollY, { timeout: 5000 }).toBe(before);
+  // Still there a moment later (the list does not jump back to the top once laid out).
+  await page.waitForTimeout(1200);
+  expect(await scrollY()).toBe(before);
+  expect(await rowAt()).toBe(rowBefore);
+  expect(errors).toEqual([]);
+});

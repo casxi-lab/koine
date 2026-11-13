@@ -4,10 +4,10 @@
 
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import type { Day, PullRequest } from '@shared/model';
+import type { Checkpoint, Day, PullRequest, Tag } from '@shared/model';
 import type { Atlas } from '@/data';
 import { dayOfTime, isDay } from '@/data/asof';
-import { addDays, clampDay, maxDay, minDay, weekStart } from './dates';
+import { addDays, clampDay, maxDay, md, minDay, rangeLabel, today, weekStart } from './dates';
 import { GROUPS, KIND_ORDER, groupOf, isMetric, type FeedEvent, type FeedKind, type MetricKey, type ProjectGroup } from './events';
 
 export type PresetKey = 'today' | '7d' | '30d' | 'week' | 'all';
@@ -63,6 +63,49 @@ export function inPeriod(e: FeedEvent, p: Period): boolean {
 export type GroupBy = 'day' | 'project' | 'kind';
 export type Tab = 'feed' | 'burnup' | 'compare';
 
+/** The day domain of a feed: its first event day … today (or its last day), cut at the as-of day. */
+export function feedBounds(feed: { day: Day }[], asOf?: Day, now: Day = today()): Bounds {
+  const firstDay = feed[0]?.day ?? now;
+  const lastDay = feed[feed.length - 1]?.day ?? now;
+  const max = maxDay(now, lastDay);
+  return { min: firstDay, max: asOf ? maxDay(minDay(asOf, max), firstDay) : max };
+}
+
+/** "Since" anchors within the bounds: tags, tagged checkpoints, version instantiations and, when
+ *  known, the previous visit. */
+export function buildAnchors(atlas: Atlas, feed: { kind: string; entity: string; day: Day }[], bounds: Bounds, prevVisit?: Day): Anchor[] {
+  const out: Anchor[] = [];
+  if (prevVisit && prevVisit >= bounds.min && prevVisit <= bounds.max) out.push({ id: 'visit', day: prevVisit, label: `上次访问（${md(prevVisit)}）`, group: 'visit' });
+  for (const t of atlas.ofKind('tag') as Tag[]) {
+    if (!t.t) continue;
+    const d = dayOfTime(t.t);
+    if (d <= bounds.max) out.push({ id: t.id, day: d, label: t.title, group: 'tag' });
+  }
+  for (const c of atlas.ofKind('checkpoint') as Checkpoint[]) {
+    if (c.tagged?.day && c.tagged.day <= bounds.max) out.push({ id: c.id, day: c.tagged.day, label: `检查点 ${c.id}`, group: 'checkpoint' });
+  }
+  for (const e of feed) {
+    if (e.kind === 'version-instantiated' && e.day <= bounds.max) out.push({ id: instantiationAnchor(e.entity), day: e.day, label: `${e.entity} 实例化`, group: 'version' });
+  }
+  return out;
+}
+
+/** The period in words: "最近 7 天", "自 kalyx v0.1.0 以来", "casxi-build #300–#340", or its days. */
+export function periodText(p: Period): string {
+  if (p.prs) return `casxi-build #${p.prs.a}–#${p.prs.b}`;
+  if (p.since) return `自${p.since.label}以来`;
+  if (p.preset) return PRESETS.find(x => x.key === p.preset)!.label;
+  return rangeLabel(p.from, p.to);
+}
+
+/** The timelineHref parameters that select the same period. */
+export function periodLink(p: Period): Pick<TimelineLink, 'preset' | 'since' | 'from' | 'to' | 'prs'> {
+  if (p.prs) return { prs: { a: p.prs.a, b: p.prs.b } };
+  if (p.since) return { since: p.since.id };
+  if (p.preset) return { preset: p.preset };
+  return { from: p.from, to: p.to };
+}
+
 /** casxi-build PRs with a merge time, by number. */
 export function buildPrs(atlas: Atlas): PullRequest[] {
   return (atlas.ofKind('pr') as PullRequest[])
@@ -91,6 +134,8 @@ export interface TimelineLink {
   since?: string;
   from?: Day;
   to?: Day;
+  /** casxi-build PR range (?pra=&prb=). */
+  prs?: { a: number; b: number };
   /** Projects to show; any project outside the four active ones selects 其他. */
   projects?: string[];
   tab?: Tab;
@@ -106,6 +151,10 @@ export function timelineHref(o: TimelineLink = {}): string {
   if (o.since) p.set('since', o.since);
   if (o.from) p.set('from', o.from);
   if (o.to) p.set('to', o.to);
+  if (o.prs) {
+    p.set('pra', String(o.prs.a));
+    p.set('prb', String(o.prs.b));
+  }
   // Written even when it is the default, so a link says the period it means.
   if (o.preset) p.set('p', o.preset);
   const groups = [...new Set((o.projects ?? []).map(groupOf))];

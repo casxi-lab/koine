@@ -10,10 +10,13 @@ import { StatusIcon } from '@/components/StatusBadge';
 import { cn } from '@/lib/cn';
 import { PHASE_LABEL } from '@/lib/labels';
 import { EdgeNumber } from './bits';
-import { CardStripe, cardPhase, FrozenFace, RepoFace, SegmentFace, VersionFace } from './cards';
+import { cardAbsent, CardStripe, cardPhase, FrozenFace, MilestoneSegmentFace, RepoFace, SegmentFace, VersionFace } from './cards';
+import { changeWords } from './changeUi';
+import { hasChange } from './changes';
 import { arrowPath, edgeStroke, shortEdgeLabel, useRoadmap } from './context';
 import { G } from './geometry';
 import { cardName } from './model';
+import { periodText } from '@/views/timeline/params';
 import { cardDimmed, edgeEmphasis, useFocusStore } from './state';
 
 export type CardNode = Node<{ card: string }, 'card'>;
@@ -35,12 +38,18 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
   if (!card || !box) return null;
   const selected = params.sel === id;
   const phase = cardPhase(view, card);
+  const absent = cardAbsent(view, card);
   const counts = card.version ? view.versionCounts(card.version) : undefined;
+  const layer = ctx.changes?.changes ? ctx.changes : undefined;
+  const change = layer?.changes!.cards.get(id);
+  // 只看变化: unchanged cards fade like unfocused ones (focus and search still apply on top).
+  const quiet = !!layer && params.onlyChanges && !hasChange(change);
   const label = [
     cardName(card),
-    PHASE_LABEL[phase],
+    absent ? '尚未立项' : PHASE_LABEL[phase],
     counts ? countsLabel(counts) : undefined,
     card.illustrative ? '示意' : undefined,
+    layer ? changeWords(change, periodText(layer.params.period)) : undefined,
   ]
     .filter(Boolean)
     .join('，');
@@ -52,13 +61,15 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
         'group/card relative h-full w-full rounded-xl border bg-surface transition-[opacity,box-shadow] duration-150',
         PHASE_FRAME[phase],
         phase === 'active' && 'border-good/60',
-        dim ? 'opacity-[0.28]' : 'opacity-100',
+        dim || quiet ? 'opacity-[0.28]' : absent ? 'opacity-60' : 'opacity-100',
         lit && !selected && 'shadow-pop',
         selected && 'shadow-pop ring-2 ring-ink-1 ring-offset-2 ring-offset-plane',
       )}
       data-card={id}
       data-rank={card.firstRank}
       data-dim={dim ? '1' : undefined}
+      data-quiet={quiet ? '1' : undefined}
+      data-changed={hasChange(change) ? '1' : undefined}
     >
       <Handle type="target" position={Position.Left} isConnectable={false} className={HIDDEN_HANDLE} />
       <Handle type="source" position={Position.Right} isConnectable={false} className={HIDDEN_HANDLE} />
@@ -67,7 +78,7 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
         type="button"
         aria-label={label}
         aria-pressed={selected}
-        className="nodrag nopan absolute inset-0 z-10 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ink-1 focus-visible:ring-offset-2 focus-visible:ring-offset-plane"
+        className="nodrag absolute inset-0 z-10 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ink-1 focus-visible:ring-offset-2 focus-visible:ring-offset-plane"
         onClick={() => ctx.select(selected ? undefined : id)}
         onPointerEnter={e => e.pointerType === 'mouse' && setHover({ kind: 'card', id })}
         onPointerLeave={() => setHover(undefined)}
@@ -81,15 +92,15 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
       />
       <div className="pointer-events-none relative h-full">
         <div className={cn('px-3 pb-2 pl-3.5 pt-2.5', segmented && 'pb-0')}>
-          {card.kind === 'version' && <VersionFace card={card} view={view} />}
-          {card.kind === 'frozen' && <FrozenFace card={card} view={view} />}
+          {card.kind === 'version' && <VersionFace card={card} view={view} change={change} />}
+          {card.kind === 'frozen' && <FrozenFace card={card} view={view} change={change} />}
           {card.kind === 'repo' && <RepoFace card={card} />}
         </div>
         {segmented &&
           box.segments.map((s, i) => {
-            const cp = ctx.atlas.getAs(s.unit, 'checkpoint');
-            if (!cp) return null;
             const unit = model.units.get(s.unit)!;
+            const cp = unit.checkpoint ? ctx.atlas.getAs(unit.checkpoint, 'checkpoint') : undefined;
+            if (!cp && !unit.milestones) return null;
             return (
               <div
                 key={s.unit}
@@ -98,7 +109,11 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
                 data-unit={s.unit}
                 data-rank={unit.rank}
               >
-                <SegmentFace cp={cp} view={view} versionPhase={phase} gate={i === box.segments.length - 1} />
+                {cp ? (
+                  <SegmentFace cp={cp} view={view} versionPhase={phase} gate={i === box.segments.length - 1} change={change} />
+                ) : (
+                  <MilestoneSegmentFace unit={unit} view={view} versionPhase={phase} change={change} />
+                )}
               </div>
             );
           })}
@@ -132,7 +147,7 @@ function StageNodeView({ data }: NodeProps<StageNode>) {
       })}
       <button
         type="button"
-        className="nodrag nopan absolute left-1/2 top-0 flex w-[22px] -translate-x-1/2 flex-col items-center gap-1 rounded-md border border-line bg-surface py-1.5 font-mono text-[10px] font-semibold leading-none text-ink-1 shadow-sm outline-none hover:border-line-strong focus-visible:ring-2 focus-visible:ring-ink-1"
+        className="nodrag absolute left-1/2 top-0 flex w-[22px] -translate-x-1/2 flex-col items-center gap-1 rounded-md border border-line bg-surface py-1.5 font-mono text-[10px] font-semibold leading-none text-ink-1 shadow-sm outline-none hover:border-line-strong focus-visible:ring-2 focus-visible:ring-ink-1"
         style={{ pointerEvents: 'auto', height: chipH }}
         title={`${stage.key} ${stage.title}`}
         aria-label={`跨项目阶段 ${stage.key} ${stage.title}`}
@@ -178,14 +193,15 @@ function RoadEdgeView({ id }: EdgeProps<RoadFlowEdge>) {
       />
       {flows && <path d={route.d} className="rm-march" fill="none" stroke="var(--plane)" strokeWidth={Math.max(width - 0.5, 1)} strokeDasharray="2 12" strokeLinecap="round" />}
       {route.head && <path d={arrowPath(route.head, e.group === 'seq' ? 6 : 7.5)} fill={color} fillOpacity={opacity} style={{ transition: 'fill-opacity 150ms' }} />}
-      {/* Generous transparent hit area (BaseEdge's interaction path does not carry our handlers). */}
+      {/* Generous transparent hit area (BaseEdge's interaction path does not carry our handlers).
+          Its pointer-events come from roadmap.css: 'stroke' for a mouse, none on touch screens, so
+          a pan or pinch that starts on an edge moves the canvas (React Flow marks edges nopan). */}
       <path
         d={route.d}
         fill="none"
         stroke="transparent"
         strokeWidth={14}
         className="cursor-pointer"
-        style={{ pointerEvents: 'stroke' }}
         onPointerEnter={() => setHover({ kind: 'edge', id })}
         onPointerLeave={() => setHover(undefined)}
         onClick={() => ctx.showEdges(true, id)}
@@ -196,7 +212,7 @@ function RoadEdgeView({ id }: EdgeProps<RoadFlowEdge>) {
           <button
             type="button"
             className={cn(
-              'nodrag nopan absolute flex items-center gap-1 rounded-full outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ink-1',
+              'nodrag absolute flex items-center gap-1 rounded-full outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ink-1',
               emph === 'dim' && !pinned && 'opacity-15',
             )}
             style={{ transform: `translate(-50%, -50%) translate(${route.label.x}px, ${route.label.y}px)`, pointerEvents: 'all', zIndex: hl ? 2 : 1 }}

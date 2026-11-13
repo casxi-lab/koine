@@ -10,7 +10,9 @@
 //
 // Brush: drag on the plot to select days, drag the edges to resize, drag inside to move, click a
 // column for one day. Keyboard: ←/→ move the selection, Shift+←/→ resize its end, Home/End.
-// Touch: horizontal drags brush (touch-action: pan-y keeps vertical page scrolling).
+// Touch: horizontal drags brush (touch-action: pan-y keeps vertical page scrolling). The property
+// sits on the interaction <svg>: browsers ignore touch-action on SVG shapes such as <rect>, so a
+// horizontal drag there was taken as a page pan and the pointer cancelled.
 
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Day } from '@shared/model';
@@ -264,7 +266,7 @@ export function ActivityHistogram({
       )}
       {/* interaction layer */}
       {width > 0 && n > 0 && (
-        <svg width={width} height={H} className="absolute inset-0">
+        <svg width={width} height={H} className="absolute inset-0" style={{ touchAction: 'pan-y' }} data-testid="histogram-hit">
           <rect
             x={M.l}
             y={0}
@@ -279,7 +281,6 @@ export function ActivityHistogram({
             aria-valuenow={s1}
             aria-valuetext={`${rangeLabel(days[s0], days[s1])}，${selTotal} 个事件`}
             className="cursor-crosshair outline-none focus-visible:[outline:2px_solid_var(--ring)]"
-            style={{ touchAction: 'pan-y' }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={e => finish(e)}

@@ -1,10 +1,12 @@
 // Event feed of the selected period: grouped by day (default), project or kind; filters by kind,
 // text and the summary metric; virtualized against the window scroll, with a sticky header for
-// the group at the top of the viewport.
+// the group at the top of the viewport. Browser back to the feed restores its scroll position
+// (feedScroll.ts).
 
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { Check, ListFilter, Search, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router';
 import { PROJECTS } from '@shared/config';
 import type { Day } from '@shared/model';
 import { ProjectBadge } from '@/components/ProjectBadge';
@@ -17,6 +19,7 @@ import { cn } from '@/lib/cn';
 import { fmtInt, mdw, relDay } from './dates';
 import { EventRow } from './EventRow';
 import { CATEGORY_LABEL, KIND_META, KIND_ORDER, METRICS, type FeedEvent, type FeedKind, type KindCategory } from './events';
+import { feedScrollKey, measurementsOf, readFeedScroll, sizesOf, writeFeedScroll } from './feedScroll';
 import type { GroupBy, TimelineParams } from './params';
 
 type Row =
@@ -273,6 +276,15 @@ function VirtualRows({
   const listRef = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
 
+  // Back / forward / reload: mount at the offset and with the row sizes this history entry had.
+  const location = useLocation();
+  const navType = useNavigationType();
+  const storeKey = feedScrollKey(location);
+  const keyRef = useRef(storeKey);
+  keyRef.current = storeKey;
+  const [restore] = useState(() => (navType === 'POP' ? readFeedScroll(storeKey) : undefined));
+  const initialCache = useMemo(() => (restore ? measurementsOf(restore.sizes) : undefined), [restore]);
+
   // The list's distance from the top of the document (content above it can change height).
   useLayoutEffect(() => {
     const measure = () => {
@@ -303,7 +315,27 @@ function VirtualRows({
     overscan: 10,
     scrollMargin: offset,
     getItemKey: i => rows[i].key,
+    ...(restore ? { initialOffset: restore.y, initialMeasurementsCache: initialCache } : {}),
   });
+
+  // Remember where the feed was left (layout cleanup: before the next page resets the scroll).
+  const vRef = useRef(v);
+  vRef.current = v;
+  useLayoutEffect(() => {
+    const save = () => writeFeedScroll(keyRef.current, { y: window.scrollY, sizes: sizesOf(vRef.current.takeSnapshot()) });
+    window.addEventListener('pagehide', save);
+    return () => {
+      window.removeEventListener('pagehide', save);
+      save();
+    };
+  }, []);
+  // The restore target once the list is laid out (the router may have scrolled in between).
+  useLayoutEffect(() => {
+    if (!restore || offset === 0) return;
+    if (Math.abs(window.scrollY - restore.y) > 1) window.scrollTo(0, restore.y);
+    // Only for the first layout with the list's real position.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offset > 0]);
 
   const items = v.getVirtualItems();
   const scrollY = v.scrollOffset ?? 0;

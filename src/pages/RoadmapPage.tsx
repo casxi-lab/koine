@@ -1,6 +1,8 @@
 // /roadmap — 版本路线图: every version of every project, ranked by dependency (not schedule), with
 // pairings and cross-project prerequisites, checkpoint segments, frozen predecessors and R-stage
 // tracks. Canvas (desktop default) or rank list (phone default); all view state is in the URL.
+// The change layer badges versions and checkpoints with what changed in a period (default the
+// last 7 days; the timeline's period parameters) and can show only the changed ones.
 
 import { Info, List, Network, Search, Settings2, Spline, TriangleAlert, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -16,10 +18,12 @@ import { cn } from '@/lib/cn';
 import { useIsDesktop, useMediaQuery } from '@/lib/media';
 import { useStateView } from '@/views/roadmap/asOf';
 import { cardSearchText } from '@/views/roadmap/bits';
+import { ChangeControl } from '@/views/roadmap/changeUi';
 import { RoadmapContext, type RoadmapContextValue } from '@/views/roadmap/context';
 import { DroppedNotice, EdgeList } from '@/views/roadmap/EdgeList';
 import { layoutRoadmap } from '@/views/roadmap/geometry';
 import { buildRoadmap, type EdgeGroup, type RoadmapModel } from '@/views/roadmap/model';
+import { useChangeLayer } from '@/views/roadmap/period';
 import { Legend, RoadmapCanvas } from '@/views/roadmap/RoadmapCanvas';
 import { RoadmapList } from '@/views/roadmap/RoadmapList';
 import { computeFocus, groupsParam, searchCards, useFocusStore, useRoadmapParams, type RoadmapParams } from '@/views/roadmap/state';
@@ -43,6 +47,7 @@ export default function RoadmapPage() {
 
   const corpus = useMemo(() => new Map(model.cards.map(c => [c.id, cardSearchText(atlas, c)])), [atlas, model]);
   const matches = useMemo(() => searchCards(model, params.q, id => corpus.get(id) ?? ''), [model, params.q, corpus]);
+  const changes = useChangeLayer(model, params.changes);
 
   const select = useCallback((id?: string) => update({ sel: id ?? null, edge: null, panel: null }), [update]);
   const pinEdge = useCallback((id?: string) => update({ edge: id ?? null }), [update]);
@@ -61,8 +66,8 @@ export default function RoadmapPage() {
   );
 
   const ctx = useMemo<RoadmapContextValue>(
-    () => ({ atlas, model, layout, view, params, update, select, pinEdge, showEdges, toggleGroup }),
-    [atlas, model, layout, view, params, update, select, pinEdge, showEdges, toggleGroup],
+    () => ({ atlas, model, layout, view, params, update, select, pinEdge, showEdges, toggleGroup, changes }),
+    [atlas, model, layout, view, params, update, select, pinEdge, showEdges, toggleGroup, changes],
   );
 
   // Esc closes the panel / clears the selection (dialogs handle their own Esc).
@@ -94,19 +99,33 @@ export default function RoadmapPage() {
             'h-[calc(100dvh-var(--nav-h)-4.5rem)] min-h-[560px] max-md:h-[calc(100dvh-var(--nav-h)-var(--bottom-nav-h)-env(safe-area-inset-bottom)-2.75rem)] max-md:min-h-[480px]',
         )}
       >
-        <PageHeader
-          className="pb-0"
-          title="版本路线图"
-          description={
-            <span className="inline-flex items-start gap-1.5">
-              <Info className="mt-[3px] size-3.5 shrink-0 text-ink-3" />
-              <span className="max-md:hidden">
-                泳道是项目，纵向只表示依赖先后，不是排期。配对的版本同层，等待的一方在前提之下；标「示意」的版本没有跨项目约束，所在层只是示意。
+        {graph && desktop ? (
+          // Canvas on desktop: title and caveat on one line, so the canvas gets the height.
+          <header className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+            <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 md:text-2xl">版本路线图</h1>
+            <p
+              className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-ink-2"
+              title="泳道是项目，纵向只表示依赖先后，不是排期。配对的版本同层，等待的一方在前提之下；标「示意」的版本没有跨项目约束，所在层只是示意。"
+            >
+              <Info className="size-3.5 shrink-0 text-ink-3" />
+              泳道是项目；纵向只表示依赖先后，不是排期；配对的版本同层。
+            </p>
+          </header>
+        ) : (
+          <PageHeader
+            className="pb-0"
+            title="版本路线图"
+            description={
+              <span className="inline-flex items-start gap-1.5">
+                <Info className="mt-[3px] size-3.5 shrink-0 text-ink-3" />
+                <span className="max-md:hidden">
+                  泳道是项目，纵向只表示依赖先后，不是排期。配对的版本同层，等待的一方在前提之下；标「示意」的版本没有跨项目约束，所在层只是示意。
+                </span>
+                <span className="md:hidden">纵向只表示依赖先后，不是排期；配对的版本同层。</span>
               </span>
-              <span className="md:hidden">纵向只表示依赖先后，不是排期；配对的版本同层。</span>
-            </span>
-          }
-        />
+            }
+          />
+        )}
         <Toolbar model={model} matches={matches} onSubmitSearch={() => setFitKey(k => `${(Number(k) || 0) + 1}`)} />
         <AsOfNote testId="roadmap-asof">状态与进度按当日的状态史；版本结构与依赖关系取最新数据；活动位无法回溯，不显示。</AsOfNote>
         {graph ? (
@@ -185,7 +204,7 @@ function Toolbar({ model, matches, onSubmitSearch }: { model: RoadmapModel; matc
   const size = desktop ? 'md' : 'lg';
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2" role="toolbar" aria-label="路线图工具">
-      <div className="relative min-w-0 flex-1 basis-full sm:basis-56 md:max-w-80 md:flex-none md:basis-72">
+      <div className="relative min-w-0 flex-1 basis-[calc(100%-4rem)] max-md:order-[-2] sm:basis-56 md:max-w-80 md:flex-none md:basis-72">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
         <Input
           value={q}
@@ -232,6 +251,7 @@ function Toolbar({ model, matches, onSubmitSearch }: { model: RoadmapModel; matc
         ]}
       />
       <Options />
+      <ChangeControl />
       <Button
         variant={params.edgesPanel ? 'subtle' : 'secondary'}
         size={size}

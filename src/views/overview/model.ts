@@ -11,7 +11,8 @@ import type {
 } from '@shared/model';
 import type { Atlas } from '@/data';
 import { countsAt, countsOfTasksAt, dayOfTime, phaseAt, stateAt, statusAt } from '@/data/asof';
-import { dayOf } from '@/lib/format';
+import { versionFromTasks } from './versionAt';
+import { dayOf, relativeAt } from '@/lib/format';
 import {
   buildFeed, GROUP_COLOR, GROUP_LABEL, METRICS, STACK, type FeedEvent, type MetricKey, type ProjectGroup,
 } from '@/views/timeline/events';
@@ -48,20 +49,12 @@ export function referenceDay(timeline: Timeline, asOf?: Day): Day {
   return asOf && asOf < max ? asOf : max;
 }
 
-/** Relative phrase of a timestamp ("刚刚", "3 小时前", "昨天", date). */
-export function relativeTime(t: string | undefined, now = Date.now()): string {
-  if (!t) return '—';
-  const ms = now - Date.parse(t);
-  if (Number.isNaN(ms)) return t;
-  const min = Math.round(ms / 60000);
-  if (min < 1) return '刚刚';
-  if (min < 60) return `${min} 分钟前`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `${h} 小时前`;
-  const d = Math.round(h / 24);
-  if (d === 1) return '昨天';
-  if (d < 14) return `${d} 天前`;
-  return dayOfTime(t);
+/**
+ * Relative phrase of a timestamp ("刚刚", "3 小时前", "昨天", date) measured from now; with an
+ * as-of day, by calendar days from that day (relativeAt in src/lib/format.ts).
+ */
+export function relativeTime(t: string | undefined, asOf?: Day, now = Date.now()): string {
+  return relativeAt(t, asOf, now);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -135,13 +128,28 @@ export function indexes(atlas: Atlas): Indexes {
 
 export interface VersionState {
   version: Version;
+  /** Task counts (cancelled rows left out). */
   counts?: StatusCounts;
   phase: Phase;
+  /** Rows marked CANCELLED at the point (shown beside the counts, e.g. frozen cas 0.5). */
+  cancelled: number;
 }
 
-export function versionState(v: Version, asOf: Day | undefined, burnup: Timeline['burnup'] | undefined): VersionState {
-  if (!asOf) return { version: v, counts: v.counts, phase: v.phase };
-  return { version: v, counts: countsAt(v, asOf, burnup), phase: phaseAt(v, asOf, burnup) };
+/**
+ * Counts and phase of a version at the point. Instantiated live versions read the burn-up series;
+ * versions without one (the frozen cas 0.5 and kyma 0.1) count their tasks' status histories, and
+ * a frozen version shows the phase it had before its project's freeze day (versionAt.ts).
+ */
+export function versionState(v: Version, asOf: Day | undefined, burnup: Timeline['burnup'] | undefined, atlas?: Atlas): VersionState {
+  const tasks = atlas ? (indexes(atlas).tasksByVersion.get(v.id) ?? []) : [];
+  const project = atlas?.getAs(v.project, 'project');
+  const fromTasks = versionFromTasks(v, project, tasks, asOf);
+  const series = !!burnup?.[v.id]?.length;
+  if (!asOf) return { version: v, counts: v.counts, phase: v.phase, cancelled: fromTasks.cancelled };
+  if (atlas && tasks.length && (v.phase === 'frozen' || !series)) {
+    return { version: v, counts: fromTasks.counts, phase: fromTasks.phase, cancelled: fromTasks.cancelled };
+  }
+  return { version: v, counts: countsAt(v, asOf, burnup), phase: phaseAt(v, asOf, burnup), cancelled: fromTasks.cancelled };
 }
 
 /** Work state of a task at the point; undefined when the row did not exist then. */
@@ -237,7 +245,7 @@ export function projectSummary(
   }
   return {
     project: p,
-    version: v ? versionState(v, asOf, timeline.burnup) : undefined,
+    version: v ? versionState(v, asOf, timeline.burnup, atlas) : undefined,
     tasks: versionTasks(atlas, v, asOf),
     checkpoints,
     next: checkpoints.find(c => !c.tagged),
@@ -259,6 +267,28 @@ export function inactiveProjects(atlas: Atlas): { frozen: Project[]; repoOnly: P
     frozen: all.filter(p => p.state === 'frozen' || p.state === 'archived'),
     repoOnly: all.filter(p => p.state === 'repo-only'),
   };
+}
+
+/**
+ * A frozen or archived project at a point: frozen from its freeze day on; before that, the phase of
+ * its version then (`exists` false when none of its task rows existed yet, e.g. kyma before
+ * 2026-11-08). Projects without versions (casxi-system) only say they were not frozen yet.
+ */
+export interface PredecessorAt {
+  exists: boolean;
+  frozen: boolean;
+  phase?: Phase;
+}
+
+export function predecessorAt(atlas: Atlas, p: Project, asOf: Day | undefined, burnup: Timeline['burnup'] | undefined): PredecessorAt {
+  if (!asOf || !p.frozenAt || p.frozenAt.day <= asOf) return { exists: true, frozen: true };
+  const states = p.versions
+    .map(id => atlas.getAs(id, 'version'))
+    .filter((v): v is Version => !!v)
+    .map(v => versionState(v, asOf, burnup, atlas));
+  const live = states.find(s => s.phase !== 'future');
+  if (states.length && !live) return { exists: false, frozen: false };
+  return { exists: true, frozen: false, phase: live?.phase };
 }
 
 export function predecessorsOf(atlas: Atlas, project: ProjectId): Project[] {

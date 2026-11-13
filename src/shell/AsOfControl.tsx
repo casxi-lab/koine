@@ -147,7 +147,7 @@ export function AsOfControl({ compact, className }: { compact?: boolean; classNa
           <Button
             variant={asOf ? 'subtle' : 'ghost'}
             size={compact ? 'touch' : 'sm'}
-            className={cn(asOf && 'ring-1 ring-ink-1/40', className)}
+            className={cn(!compact && 'max-md:h-11 max-md:px-3', asOf && 'ring-1 ring-ink-1/40', className)}
             aria-label={label}
             title={label}
             data-testid="as-of"

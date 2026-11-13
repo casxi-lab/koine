@@ -209,3 +209,96 @@ test('as-of day re-evaluates the overview and the version page', async ({ page }
   await expect(page.locator('#burnup')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+/** "今天", "昨天", "n 天前" or the date: a day measured from the as-of day (src/lib/format.ts relativeAt). */
+function relDayFrom(day: string, asOf: string): string {
+  const n = Math.round((Date.parse(`${asOf}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
+  return n === 0 ? '今天' : n === 1 ? '昨天' : n > 1 && n < 14 ? `${n} 天前` : day;
+}
+const laDay = (t: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+
+test('KPI tiles link to exactly the tasks they count', async ({ page }) => {
+  // data-registers-2: 阻塞 opened a list of 116 tasks (the list's 待依赖 flag); 完成 included cancelled rows.
+  await page.goto('/');
+  await settle(page);
+  for (const key of ['blocked', 'progress', 'done']) {
+    const tile = page.locator(`[data-kpi="${key}"]`);
+    // The tile reads "<label>\n<value>[/<total>]\n<note>".
+    const lines = (await tile.innerText()).split('\n').map(l => l.trim()).filter(Boolean);
+    const value = Number(lines.find(l => /^\d+(\/\d+)?$/.test(l))?.split('/')[0] ?? lines.find(l => /^\d+$/.test(l)));
+    const suffix = (await tile.innerText()).match(/\/(\d+)/)?.[1];
+    const expected = key === 'done' ? Number(suffix) : value;
+    const href = (await tile.getAttribute('href'))!;
+    expect(href).toMatch(/[?&]v=/);
+    await page.goto(href);
+    await expect(page.getByTestId('task-count')).toContainText(`显示 ${expected} /`);
+    await page.goto('/');
+    await settle(page);
+  }
+});
+
+test('as-of day: predecessors and relative times follow that day', async ({ page }) => {
+  // data-timeline-2: kyma did not exist on 11-05; casxi-cas was frozen only on 11-05.
+  await page.goto('/?asof=2026-11-05');
+  await settle(page);
+  await expect(page.locator('[data-frozen="kyma"]')).toHaveCount(0);
+  await expect(page.locator('[data-frozen="cas"]')).toHaveAttribute('data-frozen-at', 'yes');
+  // data-timeline-5: times count from the as-of day, as on the task pages.
+  const times = page.locator('[data-project-card] time[datetime], [data-testid="owner-decisions"] time[datetime], [data-testid="prs"] time[datetime]');
+  expect(await times.count()).toBeGreaterThan(5);
+  for (const t of await times.all()) {
+    const at = (await t.getAttribute('datetime'))!;
+    await expect(t).toHaveText(new RegExp(relDayFrom(laDay(at), '2026-11-05')));
+  }
+  await page.goto('/?asof=2026-11-04');
+  await settle(page);
+  await expect(page.locator('[data-frozen="cas"]')).toHaveAttribute('data-frozen-at', 'not-yet');
+  await expect(page.locator('[data-frozen="cas"]')).toContainText('当日尚未冻结');
+});
+
+test('version page: cancelled and frozen counts, as-of findings, ADRs and owner decisions', async ({ page }) => {
+  // data-registers-10: frozen cas 0.5 is 81 complete and 60 cancelled of 141, not 81/81.
+  await page.goto(entityPath('cas@0.5'));
+  await settle(page);
+  const tasks = page.locator('[data-kpi="tasks"]');
+  await expect(tasks).toContainText('/141');
+  await expect(tasks).toContainText('其中 60 项已取消');
+  await expect(page.getByRole('img', { name: /另有已取消 60/ }).first()).toBeVisible();
+  // ux-desktop-13: the subtitle is plain text, not Markdown source.
+  await expect(page.getByTestId('version-theme')).not.toContainText('](');
+  // data-timeline-3: on 11-04 casxi-cas was live: 81 of 94 rows complete, in progress.
+  await page.goto(`${entityPath('cas@0.5')}?asof=2026-11-04`);
+  await settle(page);
+  await expect(page.locator('[data-kpi="tasks"]')).toContainText('81');
+  await expect(page.locator('[data-kpi="tasks"]')).toContainText('/94');
+  await expect(page.locator('main header').first()).toContainText('进行中');
+  // data-timeline-4: findings registered by 11-05, not the latest register.
+  await page.goto(`${entityPath('krepi@0.1')}?asof=2026-11-05`);
+  await settle(page);
+  await expect(page.locator('[data-kpi="findings"]')).toContainText('本版登记 27');
+  // coverage-4: ADRs and owner decisions of the version.
+  await page.goto(entityPath('kosmo@0.1'));
+  await settle(page);
+  await expect(page.locator('#decisions [data-od="OD-U06"]')).toBeVisible();
+  await page.goto(entityPath('krepi@0.1'));
+  await settle(page);
+  await expect(page.locator('#adrs [data-adr]').first()).toBeVisible();
+  await expect(page.locator('#decisions [data-od="OD-K08"]')).toBeVisible();
+});
+
+test('project page: state as on the status page, README drift noted', async ({ page }) => {
+  // data-registers-11 / ux-desktop-13: progress/README.md says kosmo is PLANNED; its 0.1 has started.
+  await page.goto(entityPath('kosmo'));
+  await settle(page);
+  await expect(page.getByTestId('readme-state-stale')).toContainText('计划中');
+  await expect(page.locator('main header').first()).toContainText('进行中');
+  await expect(page.locator('#current')).not.toContainText('](');
+  // data-timeline-2 (project page): kyma did not exist on 11-05; casxi-cas was live on 11-04.
+  await page.goto(`${entityPath('kyma')}?asof=2026-11-05`);
+  await settle(page);
+  await expect(page.locator('main header').first()).toContainText('当日尚未立项');
+  await page.goto(`${entityPath('cas')}?asof=2026-11-04`);
+  await settle(page);
+  await expect(page.locator('main header').first()).toContainText('进行中');
+  await expect(page.locator('main header').first()).toContainText('当日尚未冻结');
+});

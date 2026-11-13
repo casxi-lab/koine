@@ -4,11 +4,13 @@
 import { Archive, ArrowRight, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router';
 import { PROJECT } from '@shared/config';
-import type { Project } from '@shared/model';
+import { useMemo } from 'react';
+import type { Day, Project } from '@shared/model';
 import { EntityChip } from '@/components/EntityChip';
 import { PhaseBadge } from '@/components/PhaseBadge';
 import { ProjectBadge } from '@/components/ProjectBadge';
-import { entityHref, useAtlas } from '@/data';
+import { entityHref, useAtlas, useTimeline } from '@/data';
+import { predecessorAt } from './model';
 import { cn } from '@/lib/cn';
 import { commitUrl } from '@/lib/github';
 
@@ -66,21 +68,44 @@ export function FrozenAt({ project: p, className }: { project: Project; classNam
   );
 }
 
-export function Predecessors({ frozen, repoOnly }: { frozen: Project[]; repoOnly: Project[] }) {
+/**
+ * The frozen and archived predecessors. With an as-of day, a project that did not exist yet is left
+ * out, and one that was not frozen yet shows its phase then, with the freeze day as a later event.
+ */
+export function Predecessors({ frozen, repoOnly, asOf }: { frozen: Project[]; repoOnly: Project[]; asOf?: Day }) {
   const atlas = useAtlas();
+  const tl = useTimeline();
+  const burnup = tl.value.burnup;
+  const shown = useMemo(
+    () => frozen.map(p => ({ p, at: predecessorAt(atlas, p, asOf, burnup) })).filter(x => x.at.exists),
+    [atlas, frozen, asOf, burnup],
+  );
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {frozen.map(p => (
-          <div key={p.id} className="hatch relative flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-3.5" data-frozen={p.id}>
+        {shown.map(({ p, at }) => (
+          <div key={p.id} className={cn('relative flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-3.5', at.frozen && 'hatch')} data-frozen={p.id} data-frozen-at={at.frozen ? 'yes' : 'not-yet'}>
             <div className="flex min-w-0 items-center justify-between gap-2">
               <Link to={entityHref(p.id)} className="min-w-0 truncate text-[14px] font-semibold text-ink-1 no-underline hover:underline">
                 {PROJECT[p.id]?.label ?? p.title}
               </Link>
-              <ProjectStateBadge state={p.state} />
+              {at.frozen ? (
+                <ProjectStateBadge state={p.state} />
+              ) : at.phase ? (
+                <PhaseBadge phase={at.phase} size="sm" />
+              ) : (
+                <span className="inline-flex h-5 items-center rounded-md border border-line px-1.5 text-[11px] text-ink-1">尚未冻结</span>
+              )}
             </div>
             <div className="text-[12px] leading-snug text-ink-2">{p.role}</div>
-            <FrozenAt project={p} />
+            {at.frozen ? (
+              <FrozenAt project={p} />
+            ) : (
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-ink-3">
+                <span>当日尚未{p.state === 'archived' ? '归档' : '冻结'}，后于</span>
+                <FrozenAt project={p} />
+              </div>
+            )}
             {p.successor && (
               <div className="mt-auto flex items-center gap-1.5 border-t border-line pt-2 text-[12px] text-ink-3">
                 <span>由</span>

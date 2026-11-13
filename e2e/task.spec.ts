@@ -235,3 +235,42 @@ test('as of a past day the task and milestone pages show that day', async ({ pag
   await expect(page.getByTestId('entity-timeline')).toContainText('截至 2026-11-09');
   expect(errors).toEqual([]);
 });
+
+test('criteria matrix counts ticks made outside batch lines', async ({ page }) => {
+  // data-adrs-records-5: the 判据 × 批次 matrix agrees with the header count. F00/T00 ticked D2–D5 in
+  // its start record, F01/T00 ticked D3–D5 in the F01 decision record, kalyx F00/T02 has no batch.
+  const cases: [id: string, offBatch: string][] = [
+    ['krepi/0.1/F00/T00', 'start'],
+    ['krepi/0.1/F01/T00', 'decision'],
+    ['kalyx/0.1/F00/T02', 'directive'],
+  ];
+  for (const [id, offBatch] of cases) {
+    await page.goto(entityPath(id));
+    await settle(page);
+    const matrix = page.getByTestId('criteria-matrix');
+    await expect(matrix).toBeVisible();
+    await expect(matrix.locator(`thead th[data-column="${offBatch}"]`)).toHaveCount(1);
+    const head = (await page.getByTestId('criteria-count').textContent()) ?? '';
+    const [checked, total] = head.match(/(\d+)\/(\d+)/)!.slice(1).map(Number);
+    await expect(matrix.getByTestId('matrix-cumulative').last()).toContainText(`${checked}/${total}`);
+    // Every checked criterion has exactly one tick cell.
+    expect(await matrix.locator('tbody button[data-state="checked"]').count()).toBe(checked);
+  }
+  // Ticks read outside a batch line say how they were read.
+  await page.goto(entityPath('krepi/0.1/F00/T00'));
+  await settle(page);
+  await expect(page.getByTestId('criteria-matrix').locator('button[data-via="start-results"]')).toHaveCount(4);
+});
+
+test('task and milestone pages list their owner decisions and ADRs', async ({ page }) => {
+  // coverage-4: OD-U06 names kosmo/0.1/F06/T02; the F01 milestone's tasks produced ADR-0020–0022.
+  await page.goto(entityPath('kosmo/0.1/F06/T02'));
+  await settle(page);
+  await expect(page.locator('#decisions [data-od="OD-U06"]')).toBeVisible();
+  await page.goto(entityPath('krepi/0.1/F01'));
+  await settle(page);
+  for (const a of ['ADR-0020', 'ADR-0021', 'ADR-0022']) await expect(page.locator(`#adrs [data-adr="${a}"]`)).toBeVisible();
+  await expect(page.locator('#decisions')).toBeVisible();
+  await page.locator('#decisions').getByRole('button', { name: /已决定/ }).click();
+  await expect(page.locator('#decisions [data-od="OD-K12"]')).toBeVisible();
+});

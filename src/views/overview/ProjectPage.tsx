@@ -27,6 +27,9 @@ import { entityHref, useAtlas, useTimeline } from '@/data';
 import { stateAt, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { ADR_STATUS_LABEL, FINDING_STATE_LABEL } from '@/lib/labels';
+import { mdToPlain } from '@/lib/format';
+import { PhaseBadge } from '@/components/PhaseBadge';
+import { AlertTriangle } from 'lucide-react';
 import { graphHref } from '@/views/graph/scope';
 import { SourceExcerpt } from '@/views/task/SourceExcerpt';
 import { Muted, PageSection } from '@/views/task/ui';
@@ -38,9 +41,9 @@ import { EventLine, TimelineLink } from './events';
 import { KpiRow, type Kpi } from './Kpis';
 import { MilestoneGrid, useMilestoneStates } from './MilestoneCard';
 import {
-  addDays, feedOf, mergedPrs, predecessorsOf, projectOrder, referenceDay, versionState, versionTasks,
+  addDays, feedOf, mergedPrs, predecessorAt, predecessorsOf, projectOrder, referenceDay, versionState, versionTasks,
 } from './model';
-import { FrozenAt, ProjectStateBadge } from './Predecessors';
+import { FrozenAt, PROJECT_STATE_LABEL, ProjectStateBadge } from './Predecessors';
 import { RailLayout } from './RailLayout';
 import { PrPanel } from './Registers';
 import { SlotList } from './SlotList';
@@ -58,7 +61,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
   const style = PROJECT[p.id];
 
   const versions = useMemo(
-    () => p.versions.map(id => atlas.getAs(id, 'version')).filter(v => !!v).map(v => versionState(v!, asOf, timeline.burnup)),
+    () => p.versions.map(id => atlas.getAs(id, 'version')).filter(v => !!v).map(v => versionState(v!, asOf, timeline.burnup, atlas)),
     [atlas, p.versions, asOf, timeline.burnup],
   );
   const predecessors = useMemo(() => predecessorsOf(atlas, p.project), [atlas, p.id]);
@@ -114,6 +117,15 @@ export function ProjectPage({ project: p }: { project: Project }) {
   const instantiated = versions.filter(v => v.version.instantiated).length;
   const done = versions.filter(v => v.phase === 'done').length;
 
+  // State badge. Live projects show their current version's phase, as the overview card does;
+  // progress/README.md's state is noted when it disagrees with the status page (readme-state-stale).
+  // A frozen or archived project shows its phase then on days before its freeze.
+  const live = (p.state === 'active' || p.state === 'planned') && current;
+  const readmeSays: 'active' | 'planned' | undefined = live ? (p.state as 'active' | 'planned') : undefined;
+  const started = current && (current.phase === 'active' || current.phase === 'done');
+  const readmeStale = !asOf && !!readmeSays && (readmeSays === 'planned') === !!started;
+  const before = useMemo(() => predecessorAt(atlas, p, asOf, timeline.burnup), [atlas, p, asOf, timeline.burnup]);
+
   const kpis: Kpi[] = [
     ...(current ? [{
       key: 'current', label: `当前版本 ${current.version.version}`, icon: ListChecks, value: current.counts?.complete ?? 0,
@@ -158,7 +170,15 @@ export function ProjectPage({ project: p }: { project: Project }) {
           </h1>
           <p className="mt-1 text-[14px] text-ink-2">{p.role}</p>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <ProjectStateBadge state={p.state} size="md" />
+            {live ? (
+              <PhaseBadge phase={current.phase} />
+            ) : !before.frozen ? (
+              before.exists && before.phase ? <PhaseBadge phase={before.phase} /> : (
+                <span className="inline-flex h-6 items-center rounded-md border border-dashed border-line-strong px-2 text-xs text-ink-2">{before.exists ? '当日尚未冻结' : '当日尚未立项'}</span>
+              )
+            ) : (
+              <ProjectStateBadge state={p.state} size="md" />
+            )}
             {style && <ProjectBadge project={p.id} />}
             {p.repo && (
               <a
@@ -182,6 +202,20 @@ export function ProjectPage({ project: p }: { project: Project }) {
         </div>
         {current?.counts && current.counts.total > 0 && <ProgressRing counts={current.counts} size={72} stroke={6} className="shrink-0" />}
       </div>
+      {readmeStale && readmeSays && (
+        <p className="flex min-w-0 max-w-3xl flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] text-ink-2" data-testid="readme-state-stale">
+          <AlertTriangle className="size-3.5 shrink-0" style={{ color: 'var(--st-warning)' }} aria-hidden />
+          <span>
+            进度入口（progress/README.md）记为「{PROJECT_STATE_LABEL[readmeSays]}」，与阶段状态页不一致；这里按 {current?.version.title ?? '当前版本'} 的状态显示
+          </span>
+          {srcDoc && p.src?.line && (
+            <Link to={entityHref(srcDoc.id, { lines: { start: p.src.line, end: p.src.endLine } })} className="text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1">
+              登记原文
+            </Link>
+          )}
+          <Link to="/quality" className="text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1">数据质量</Link>
+        </p>
+      )}
       {p.summary && (
         <div className="max-w-3xl text-[13.5px] leading-relaxed text-ink-2">
           <MarkdownView text={p.summary} inline docPath={p.src?.path} />
@@ -191,7 +225,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
         <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-[13px] md:flex-row md:flex-wrap md:items-center md:gap-x-6">
           {p.frozenAt && (
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="text-ink-3">{p.state === 'archived' ? '归档于' : '冻结于'}</span>
+              <span className="text-ink-3">{before.frozen ? (p.state === 'archived' ? '归档于' : '冻结于') : `当日尚未${p.state === 'archived' ? '归档' : '冻结'}，后于`}</span>
               <FrozenAt project={p} />
             </div>
           )}
@@ -278,7 +312,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
           id="current"
           title={`当前版本 ${cv.version} 的里程碑`}
           count={milestones.length}
-          description={cv.theme}
+          description={cv.theme ? mdToPlain(cv.theme) : undefined}
           actions={
             <span className="flex flex-wrap items-center gap-2">
               <span role="radiogroup" aria-label="显示的里程碑" className="inline-flex rounded-lg border border-line bg-wash p-0.5">

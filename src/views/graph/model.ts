@@ -4,6 +4,10 @@
 //
 // Edge direction is the flow direction: prerequisite → dependent (the model's `depends` edge runs
 // the other way, from the waiting task to its prerequisite).
+//
+// Relations with work of a frozen or archived version outside the scope (the void kyma/0.1 ids,
+// casxi-cas 0.5) are not drawn as live dependencies; the stats count them so the page can say so.
+// Task counts follow the rest of the site: cancelled tasks are counted apart.
 
 import type { EdgeKind, EntityId, Milestone, ProjectId, SourceRef, Task, Version, Work } from '@shared/model';
 import { parseWorkId } from '@shared/ids';
@@ -89,13 +93,18 @@ export interface Chain {
 
 export interface GraphStats {
   versions: Version[];
+  /** Tasks drawn, cancelled ones excluded (the count every other view gives). */
   tasks: number;
+  /** Cancelled tasks drawn (shown when completed work is). */
+  cancelled: number;
   milestones: number;
   hiddenDone: number;
   dependsAll: number;
   dependsShown: number;
   external: number;
   active: EntityId[];
+  /** Relations left out because their other end is in a frozen or archived version outside the scope. */
+  archived: { count: number; versions: EntityId[] };
 }
 
 export interface GraphModel {
@@ -253,6 +262,24 @@ export function buildGraph(atlas: Atlas, s: GraphScope, sizes: NodeSizes = SIZES
     const e = atlas.get(id);
     return !!e && (e.kind === 'task' || e.kind === 'milestone') && inScope.has(e.version);
   };
+  // Work of a frozen or archived version outside the scope: its relations are history, not live.
+  const archivedVersions = new Set<EntityId>();
+  let archivedRels = 0;
+  const archivedEnd = (id: EntityId): EntityId | undefined => {
+    const e = atlas.get(id);
+    if (!e || (e.kind !== 'task' && e.kind !== 'milestone') || inScope.has(e.version)) return undefined;
+    const v = atlas.getAs(e.version, 'version');
+    const p = atlas.getAs(e.project, 'project');
+    return v?.phase === 'frozen' || p?.state === 'frozen' || p?.state === 'archived' ? e.version : undefined;
+  };
+  /** True (and counted) when a relation reaches archived work. */
+  const toArchive = (a: EntityId, b: EntityId) => {
+    const v = archivedEnd(a) ?? archivedEnd(b);
+    if (!v) return false;
+    archivedVersions.add(v);
+    archivedRels++;
+    return true;
+  };
 
   // ---------------------------------------------------------------------------------------------
   // Task-level relations touching the scope.
@@ -282,6 +309,7 @@ export function buildGraph(atlas: Atlas, s: GraphScope, sizes: NodeSizes = SIZES
       const de = atlas.getAs(d, 'task');
       if (!de || !visibleWork(de.work)) continue;
       if (!inScope.has(de.version) && !s.cross) continue;
+      if (kinds.has('depends') && toArchive(d, t.id)) continue;
       const redundant = vis.includes(d) && vis.some(o => o !== d && reachOf(o).has(d));
       rels.push({ kind: 'depends', edgeKind: 'depends', from: d, to: t.id, src: edgeSrc.get(d) ?? t.src, redundant });
       dependsAll++;
@@ -295,6 +323,7 @@ export function buildGraph(atlas: Atlas, s: GraphScope, sizes: NodeSizes = SIZES
       const on = endpointOf(atlas, e.to);
       if (!waiting || !on || waiting.id === on.id) continue;
       if (!isInternal(waiting.id) && !isInternal(on.id)) continue;
+      if (s.cross && kinds.has('prereq') && toArchive(waiting.id, on.id)) continue;
       rels.push({
         kind: 'prereq', edgeKind: e.kind, from: on.id, to: waiting.id, label: e.label, src: e.src,
         keys: { waiting: waiting.key, on: on.key },
@@ -304,6 +333,7 @@ export function buildGraph(atlas: Atlas, s: GraphScope, sizes: NodeSizes = SIZES
       const b = endpointOf(atlas, e.to);
       if (!a || !b || a.id === b.id) continue;
       if (!isInternal(a.id) && !isInternal(b.id)) continue;
+      if (s.cross && kinds.has('handoff') && toArchive(a.id, b.id)) continue;
       // handoff: work goes from `from` to `to`; takes-over and cross-ref: `to` is the basis of `from`.
       const [from, to] = e.kind === 'handoff' ? [a.id, b.id] : [b.id, a.id];
       rels.push({ kind: 'handoff', edgeKind: e.kind, from, to, label: e.label, src: e.src });
@@ -585,15 +615,21 @@ export function buildGraph(atlas: Atlas, s: GraphScope, sizes: NodeSizes = SIZES
   };
 
   const visibleLeaves = ordered.filter(n => n.type !== 'group' && !n.external);
+  const shownTasks = taskLevel
+    ? visibleLeaves.filter(n => n.type === 'task').map(n => atlas.getAs(n.entity, 'task')).filter((t): t is Task => !!t)
+    : visibleTasks;
+  const cancelled = shownTasks.filter(t => t.work === 'CANCELLED').length;
   const stats: GraphStats = {
     versions,
-    tasks: taskLevel ? visibleLeaves.filter(n => n.type === 'task').length : visibleTasks.length,
+    tasks: shownTasks.length - cancelled,
+    cancelled,
     milestones: new Set(visibleTasks.map(t => t.milestone)).size,
     hiddenDone: scopeTasks.length - visibleTasks.length,
     dependsAll,
     dependsShown: edges.filter(e => e.kind === 'depends').reduce((a, e) => a + (s.reduce ? e.rels.filter(r => !r.redundant).length : e.count), 0),
     external: new Set(ordered.flatMap(n => (n.stub ? n.members ?? [] : n.external && n.type !== 'group' ? [n.entity] : []))).size,
     active: visibleTasks.filter(t => t.active).map(t => t.id),
+    archived: { count: archivedRels, versions: [...archivedVersions] },
   };
 
   return { nodes: ordered, edges, byId, nodeOf, chains, stats, focusMissing, focusEntity: s.focus };

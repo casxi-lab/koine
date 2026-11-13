@@ -11,7 +11,9 @@ import { cn } from '@/lib/cn';
 import { FINDING_STATE_LABEL } from '@/lib/labels';
 
 /** Expands a small text control's hit area to ≥44 px tall without changing its layout. */
-export const HIT = "relative after:absolute after:-inset-x-1.5 after:-inset-y-3 after:content-['']";
+// Invisible hit area around small text controls: 12 px above and below with a mouse, 14 px on
+// touch screens so a 16 px line reaches 44 px.
+export const HIT = "relative after:absolute after:-inset-x-1.5 after:-inset-y-3 pointer-coarse:after:-inset-y-3.5 after:content-['']";
 
 // ------------------------------------------------------------------------------------------------
 // Meters (dataviz: a single ratio against a limit is a meter; the value is always printed beside it)
@@ -85,8 +87,9 @@ export function Clamp({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || open) return;
+    // Measured by the ResizeObserver (its first call comes after layout), not synchronously here:
+    // a read in the layout effect would force a layout per clamp while a page mounts.
     const check = () => setOver(el.scrollHeight > el.clientHeight + 2);
-    check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();

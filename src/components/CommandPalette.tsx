@@ -3,10 +3,14 @@
 // by the shell on first open, so cmdk and MiniSearch stay out of the entry chunk; the index is
 // built then, in a Web Worker (src/data/search.ts), and queries are answered there, so typing never
 // waits for the index or a search on the main thread.
+//
+// Keyboard: the highlight moves to the first item whenever the list changes (cmdk would keep an
+// item of an earlier query that is still listed), and Enter typed before the results of the
+// current query arrive opens their top hit once they do.
 
 import { Command } from 'cmdk';
 import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import type { EntityKind } from '@shared/model';
 import { DATA_BASE, entityHref, useAtlas, useUi, type Atlas } from '@/data';
@@ -23,17 +27,25 @@ import { Kbd } from './ui/kbd';
 // One index per loaded atlas (reopening the palette does not rebuild it).
 let cached: { atlas: Atlas; index: Promise<SearchIndex> } | undefined;
 
+/**
+ * Start building the search index for `atlas` (idempotent). The shell can call it on idle after
+ * the first paint, so the first ⌘K finds the index ready.
+ */
+export function warmSearch(atlas: Atlas): Promise<SearchIndex> {
+  if (!cached || cached.atlas !== atlas) {
+    void cached?.index.then(i => i.dispose());
+    // Absolute, so the worker resolves it the same way under any base path.
+    cached = { atlas, index: openSearch(atlas, new URL(`${DATA_BASE}search.json`, window.location.href).href) };
+  }
+  return cached.index;
+}
+
 function useSearchIndex(): SearchIndex | undefined {
   const atlas = useAtlas();
   const [index, setIndex] = useState<SearchIndex>();
   useEffect(() => {
-    if (!cached || cached.atlas !== atlas) {
-      void cached?.index.then(i => i.dispose());
-      // Absolute, so the worker resolves it the same way under any base path.
-      cached = { atlas, index: openSearch(atlas, new URL(`${DATA_BASE}search.json`, window.location.href).href) };
-    }
     let live = true;
-    void cached.index.then(i => live && setIndex(i));
+    void warmSearch(atlas).then(i => live && setIndex(i));
     return () => {
       live = false;
     };
@@ -83,7 +95,15 @@ const itemClass =
   'flex min-h-11 cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] text-ink-1 ' +
   'data-[selected=true]:bg-wash-strong md:min-h-9';
 
-export default function CommandPalette() {
+export interface CommandPaletteProps {
+  /**
+   * Text typed before the palette mounted (the shell buffers keys between ⌘K and the first render
+   * of this lazily loaded module); it becomes the query of the first open.
+   */
+  initialQuery?: string;
+}
+
+export default function CommandPalette({ initialQuery }: CommandPaletteProps = {}) {
   const atlas = useAtlas();
   const open = useUi(s => s.paletteOpen);
   const setOpen = useUi(s => s.setPaletteOpen);
@@ -91,7 +111,7 @@ export default function CommandPalette() {
   const pushRecent = useUi(s => s.pushRecent);
   const navigate = useNavigate();
   const index = useSearchIndex();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => (open ? initialQuery ?? '' : ''));
 
   useEffect(() => {
     if (!open) setQuery('');
@@ -99,6 +119,14 @@ export default function CommandPalette() {
 
   const { hits, settled } = useHits(index, query);
   const groups = useMemo(() => groupHits(hits), [hits]);
+  const q = query.trim();
+
+  // The highlighted item (cmdk value). It goes back to the first item whenever the list changes.
+  const recentShown = useMemo(() => recent.filter(id => atlas.get(id)), [recent, atlas]);
+  const firstValue = q ? (hits[0]?.id ?? '') : recentShown.length ? `recent:${recentShown[0]}` : `page:${NAV[0]?.to ?? '/'}`;
+  const listKey = q ? hits : recentShown;
+  const [highlight, setHighlight] = useState({ list: listKey as unknown, value: firstValue });
+  if (highlight.list !== listKey) setHighlight({ list: listKey, value: firstValue });
 
   const go = (to: string, id?: string) => {
     setOpen(false);
@@ -106,7 +134,29 @@ export default function CommandPalette() {
     navigate(to);
   };
 
-  const q = query.trim();
+  // Enter pressed while the hits on screen still belong to an earlier query: open the top hit of
+  // the current query when it arrives.
+  const pendingEnter = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const want = pendingEnter.current;
+    if (want === undefined) return;
+    if (want !== q) {
+      pendingEnter.current = undefined;
+      return;
+    }
+    if (!index || !settled) return;
+    pendingEnter.current = undefined;
+    const top = hits[0];
+    if (top) go(entityHref(top.id), top.id);
+  }, [q, index, settled, hits]); // `go` only closes the palette and navigates
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (q && (!index || !settled)) {
+      e.preventDefault();
+      pendingEnter.current = q;
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
@@ -116,7 +166,15 @@ export default function CommandPalette() {
       >
         <DialogTitle className="sr-only">搜索</DialogTitle>
         <DialogDescription className="sr-only">搜索所有实体与文档，回车打开</DialogDescription>
-        <Command shouldFilter={false} loop label="搜索" className="flex max-h-[min(78dvh,560px)] flex-col">
+        <Command
+          shouldFilter={false}
+          loop
+          label="搜索"
+          value={highlight.value}
+          onValueChange={value => setHighlight(h => ({ ...h, value }))}
+          onKeyDown={onKeyDown}
+          className="flex max-h-[min(78dvh,560px)] flex-col"
+        >
           <div className="flex items-center gap-2 border-b border-line px-3.5">
             <Search className="size-4 shrink-0 text-ink-3" />
             <Command.Input
@@ -135,9 +193,9 @@ export default function CommandPalette() {
             )}
             {q && !index && <div className="px-3 py-8 text-center text-sm text-ink-3">正在建立索引…</div>}
 
-            {!q && recent.length > 0 && (
+            {!q && recentShown.length > 0 && (
               <Command.Group heading="最近打开" className="palette-group">
-                {recent.map(id => {
+                {recentShown.map(id => {
                   const e = atlas.get(id);
                   if (!e) return null;
                   return (

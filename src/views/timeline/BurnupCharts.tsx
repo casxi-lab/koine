@@ -347,7 +347,8 @@ function BurnupChart({ pts, days, markers, height }: { pts: (Point | undefined)[
         </svg>
       )}
       {width > 0 && (
-        <svg width={width} height={height} className="absolute left-1 top-0">
+        // touch-action on the <svg>: browsers ignore it on the <rect> (see ActivityHistogram).
+        <svg width={width} height={height} className="absolute left-1 top-0" style={{ touchAction: 'pan-y' }}>
           <rect
             x={M.l - 8}
             y={M.t}
@@ -364,7 +365,6 @@ function BurnupChart({ pts, days, markers, height }: { pts: (Point | undefined)[
             onKeyDown={onKey}
             onFocus={() => setHover(lastIdx >= 0 ? lastIdx : 0)}
             onBlur={() => setHover(null)}
-            style={{ touchAction: 'pan-y' }}
           />
         </svg>
       )}

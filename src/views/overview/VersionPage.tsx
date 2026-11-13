@@ -22,7 +22,11 @@ import { buttonVariants } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
 import { entityHref, useAtlas, useTimeline } from '@/data';
-import { useAsOf } from '@/data/asof';
+import { atOrBefore, useAsOf } from '@/data/asof';
+import { mdToPlain } from '@/lib/format';
+import { useAtlasAt } from '@/views/atlasAt';
+import { relatedAdrs, relatedOwnerDecisions } from '@/views/entity/related';
+import { RelatedAdrList, RelatedOdList } from '@/views/task/RelatedSections';
 import { cn } from '@/lib/cn';
 import { graphHref } from '@/views/graph/scope';
 import { SourceExcerpt } from '@/views/task/SourceExcerpt';
@@ -37,7 +41,7 @@ import { ViewToggle, type ChartView } from './chart';
 import { EventLine, TimelineLink } from './events';
 import { KpiRow, type Kpi } from './Kpis';
 import { MilestoneGrid, useMilestoneStates } from './MilestoneCard';
-import { checkpointStates, feedOf, openFindings, referenceDay, versionState, versionTasks, addDays, type CheckpointState } from './model';
+import { checkpointStates, feedOf, indexes, openFindings, referenceDay, versionState, versionTasks, addDays, type CheckpointState } from './model';
 import { RailLayout } from './RailLayout';
 import { RelationList, versionRelations } from './Relations';
 import { ScopeItems } from './ScopeItems';
@@ -52,7 +56,7 @@ export function VersionPage({ version: v }: { version: Version }) {
   const tl = useTimeline();
   const { asOf } = useAsOf();
   const timeline = tl.value;
-  const state = useMemo(() => versionState(v, asOf, timeline.burnup), [v, asOf, timeline.burnup]);
+  const state = useMemo(() => versionState(v, asOf, timeline.burnup, atlas), [v, asOf, timeline.burnup, atlas]);
   const tasks = useMemo(() => versionTasks(atlas, v, asOf), [atlas, v, asOf]);
   const cps = useMemo(() => checkpointStates(atlas, v, asOf), [atlas, v, asOf]);
   const milestones = useMilestoneStates(v.milestones, asOf);
@@ -60,7 +64,11 @@ export function VersionPage({ version: v }: { version: Version }) {
   const [stream, setStream] = useParamState<string>('stream', 'all');
   const shownMs = stream === 'all' ? milestones : milestones.filter(m => m.milestone.stream === stream);
   const relations = useMemo(() => versionRelations(atlas.edgesFrom.get(v.id) ?? [], atlas.edgesTo.get(v.id) ?? []), [atlas, v.id]);
-  const findings = useMemo(() => atlas.ofKind('finding').filter(f => f.version === v.id), [atlas, v.id]);
+  // Findings registered by the point (the latest register when no as-of day is selected).
+  const findings = useMemo(
+    () => atlas.ofKind('finding').filter(f => f.version === v.id && (!asOf || (f.addedIn ? atOrBefore(f.addedIn.t, asOf) : !f.day || f.day <= asOf))),
+    [atlas, v.id, asOf],
+  );
   const open = useMemo(() => {
     const ids = new Set(openFindings(atlas, asOf).map(f => f.id));
     return findings.filter(f => ids.has(f.id)).sort((a, b) => (b.day ?? '').localeCompare(a.day ?? '') || b.number.localeCompare(a.number, 'en', { numeric: true }));
@@ -87,6 +95,18 @@ export function VersionPage({ version: v }: { version: Version }) {
 
   const plan = v.plan ? atlas.docs.get(v.plan) : undefined;
   const status = v.statusPage ? atlas.docs.get(v.statusPage) : undefined;
+  // ADRs and owner decisions of the version's tasks, its plan and its status page (as-of states).
+  const atlasNow = useAtlasAt();
+  const taskIds = useMemo(() => (indexes(atlas).tasksByVersion.get(v.id) ?? []).map(t => t.id), [atlas, v.id]);
+  const adrRows = useMemo(
+    () => relatedAdrs(atlasNow, taskIds, { docPaths: [plan?.path, status?.path].filter((x): x is string => !!x), asOf }),
+    [atlasNow, taskIds, plan?.path, status?.path, asOf],
+  );
+  const odRows = useMemo(
+    () => relatedOwnerDecisions(atlasNow, taskIds, { adrs: adrRows.map(a => a.adr.id), statusPaths: status ? [status.path] : [] }),
+    [atlasNow, taskIds, adrRows, status],
+  );
+  const openOds = odRows.filter(o => o.od.state === 'open').length;
   const scopeDoc = atlas.docs.get(`plans/${v.project}-target-scope.md`);
   const versionDoc = atlas.docFor(v.id);
   const gateAnchor = plan?.headings.find(h => h.text === '阶段门')?.anchor;
@@ -94,6 +114,11 @@ export function VersionPage({ version: v }: { version: Version }) {
   const isCurrent = project?.currentVersion === v.id;
   const tagged = cps.filter(c => c.tagged).length;
   const msDone = milestones.filter(m => m.work === 'COMPLETE').length;
+  const msCancelled = milestones.filter(m => m.work === 'CANCELLED').length;
+  // A frozen version's cancelled rows are part of its outcome (cas 0.5: 81 complete, 60 cancelled
+  // of 141); a live version's cancelled rows left its scope and are only noted.
+  const frozenNow = state.phase === 'frozen';
+  const ringCancelled = frozenNow ? state.cancelled : 0;
 
   const summary: KeyValueItem[] = [
     ...(v.theme ? [{ key: 'theme', label: '主题', value: <MarkdownView text={v.theme} inline docPath={v.src?.path} /> }] : []),
@@ -113,11 +138,16 @@ export function VersionPage({ version: v }: { version: Version }) {
   const kpis: Kpi[] = v.instantiated
     ? [
       {
-        key: 'tasks', label: '任务已完成', icon: ListChecks, value: state.counts?.complete ?? 0, suffix: `/${state.counts?.total ?? 0}`,
-        to: `/tasks?v=${encodeURIComponent(v.id)}`,
-        figure: state.counts ? <ProgressBar counts={state.counts} size="sm" showLabel={false} className="mt-1" /> : undefined,
+        key: 'tasks', label: '任务已完成', icon: ListChecks, value: state.counts?.complete ?? 0, suffix: `/${(state.counts?.total ?? 0) + ringCancelled}`,
+        // The list shows exactly the counted rows: cancelled ones only where they count (frozen).
+        to: `/tasks?v=${encodeURIComponent(v.id)}${frozenNow || !state.cancelled ? '' : `&w=${['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE'].map(encodeURIComponent).join(',')}`}`,
+        figure: state.counts ? <ProgressBar counts={state.counts} cancelled={ringCancelled} size="sm" showLabel={false} className="mt-1" /> : undefined,
+        note: state.cancelled > 0 ? (frozenNow ? `其中 ${state.cancelled} 项已取消` : `另有 ${state.cancelled} 项已取消，不计入`) : undefined,
       },
-      { key: 'ms', label: '里程碑已完成', icon: Flag, value: msDone, suffix: `/${milestones.length}`, note: milestones.length ? `${streams.length} 条主线` : '尚无里程碑' },
+      {
+        key: 'ms', label: '里程碑已完成', icon: Flag, value: msDone, suffix: `/${milestones.length}`,
+        note: msCancelled ? `其中 ${msCancelled} 个已取消` : milestones.length ? `${streams.length} 条主线` : '尚无里程碑',
+      },
       { key: 'cp', label: '检查点已打标签', icon: MilestoneIcon, value: tagged, suffix: `/${cps.length}`, note: cps.length ? (cps.find(c => !c.tagged)?.checkpoint.tag ?? '全部已打') : '不设版本检查点' },
       { key: 'slots', label: asOf ? '当日进行中' : '活动位', icon: Workflow, value: tasks.slots.length, to: `/tasks?v=${encodeURIComponent(v.id)}&active=1`, note: tasks.blocked.length ? `另有阻塞 ${tasks.blocked.length}` : '没有阻塞' },
       v.scopeItems.length
@@ -147,6 +177,8 @@ export function VersionPage({ version: v }: { version: Version }) {
     ...(v.instantiated ? [{ id: 'slots', label: '活动位', count: tasks.slots.length + tasks.blocked.length }] : []),
     ...(v.scopeItems.length ? [{ id: 'scope', label: '目标全集', count: v.scopeItems.length }] : []),
     { id: 'relations', label: '关系', count: relations.reduce((n, g) => n + g.rows.length, 0) },
+    ...(adrRows.length ? [{ id: 'adrs', label: 'ADR', count: adrRows.length }] : []),
+    ...(odRows.length ? [{ id: 'decisions', label: '待决', count: openOds }] : []),
     ...(findings.length ? [{ id: 'findings', label: '发现', count: open.length }] : []),
     { id: 'events', label: '变化', count: events.length },
     ...(v.src?.line ? [{ id: 'source', label: '原文' }] : []),
@@ -166,7 +198,7 @@ export function VersionPage({ version: v }: { version: Version }) {
       <div className="flex min-w-0 items-start gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 [overflow-wrap:anywhere] md:text-2xl">{v.title}</h1>
-          {v.theme && <p className="mt-1.5 max-w-3xl text-[14px] leading-relaxed text-ink-2">{v.theme}</p>}
+          {v.theme && <p className="mt-1.5 max-w-3xl text-[14px] leading-relaxed text-ink-2" data-testid="version-theme">{mdToPlain(v.theme)}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <PhaseBadge phase={state.phase} />
             {isCurrent && <span className="inline-flex h-6 items-center rounded-md border border-ink-1/40 px-2 text-xs font-medium text-ink-1">当前版本</span>}
@@ -176,7 +208,7 @@ export function VersionPage({ version: v }: { version: Version }) {
             {v.stages.map(s => <StateChip key={s} id={s} statusIcon />)}
           </div>
         </div>
-        {state.counts && state.counts.total > 0 && <ProgressRing counts={state.counts} size={72} stroke={6} className="shrink-0" />}
+        {state.counts && state.counts.total + ringCancelled > 0 && <ProgressRing counts={state.counts} cancelled={ringCancelled} size={72} stroke={6} className="shrink-0" />}
       </div>
       <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
         {plan && (
@@ -328,6 +360,24 @@ export function VersionPage({ version: v }: { version: Version }) {
       <PageSection id="relations" title="关系" description="前后版本、配对、版本前提、锁定，以及与其他项目之间任务与判据级关系的汇总">
         <RelationList self={v.id} groups={relations} />
       </PageSection>
+
+      {adrRows.length > 0 && (
+        <PageSection id="adrs" title="相关 ADR" count={adrRows.length} description="本版任务的记录引入或决定的、交付本版判据的，以及写明以本版计划或状态页为准的 ADR（新的在上）" actions={<TimelineLink to="/adrs">全部 ADR</TimelineLink>}>
+          <RelatedAdrList rows={adrRows} relativeTo={`${v.project}/${v.version}/`} empty="没有相关的 ADR。" />
+        </PageSection>
+      )}
+
+      {odRows.length > 0 && (
+        <PageSection
+          id="decisions"
+          title="待负责人决定"
+          count={openOds}
+          description={`本版状态页登记的、涉及本版任务的，以及由本版记录或相关 ADR 决定的；待决定 ${openOds} 项，已决定 ${odRows.length - openOds} 项`}
+          actions={<TimelineLink to="/decisions">全部事项</TimelineLink>}
+        >
+          <RelatedOdList rows={odRows} relativeTo={`${v.project}/${v.version}/`} empty="没有相关的待决事项。" showVia={false} />
+        </PageSection>
+      )}
 
       {findings.length > 0 && (
         <PageSection

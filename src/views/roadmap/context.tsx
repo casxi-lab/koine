@@ -5,6 +5,7 @@ import type { Atlas } from '@/data';
 import type { StateView } from './asOf';
 import type { RoadmapLayout } from './geometry';
 import type { EdgeGroup, RoadEdge, RoadmapModel } from './model';
+import type { ChangeLayer } from './period';
 import type { RoadmapParams } from './state';
 
 export interface RoadmapContextValue {
@@ -21,6 +22,9 @@ export interface RoadmapContextValue {
   toggleGroup: (g: EdgeGroup) => void;
   /** Pan the canvas so a card is visible (keyboard focus). */
   reveal?: (cardId: string) => void;
+  /** The change layer (period, attributed changes); its `changes` is undefined while the timeline
+   *  loads or when the layer is off (?chg=0). */
+  changes?: ChangeLayer;
 }
 
 export const RoadmapContext = createContext<RoadmapContextValue | null>(null);
@@ -42,7 +46,7 @@ export interface EdgeStroke {
   opacity: number;
 }
 
-export function edgeStroke(e: Pick<RoadEdge, 'group' | 'count' | 'structured' | 'floating' | 'dropped'>): EdgeStroke {
+export function edgeStroke(e: Pick<RoadEdge, 'group' | 'count' | 'structured' | 'floating' | 'dropped' | 'timing'>): EdgeStroke {
   const byCount = (n: number) => Math.min(1.25 + Math.sqrt(n) * 0.75, 4.5);
   switch (e.group) {
     case 'seq':
@@ -50,7 +54,7 @@ export function edgeStroke(e: Pick<RoadEdge, 'group' | 'count' | 'structured' | 
     case 'pair':
       return { color: 'var(--ink-2)', width: 1.5, opacity: 0.9, dash: '6 4' };
     case 'prereq':
-      return { color: 'var(--ink-2)', width: 1.6, opacity: 0.85, dash: e.dropped ? '2 3' : undefined };
+      return { color: 'var(--ink-2)', width: 1.6, opacity: e.timing ? 0.7 : 0.85, dash: e.dropped ? '2 3' : e.timing ? '5 4' : undefined };
     case 'lock':
       return { color: 'var(--ink-1)', width: 2, opacity: 0.8, dash: e.dropped ? '2 3' : undefined };
     case 'crit':
@@ -72,6 +76,7 @@ export function shortEdgeLabel(e: RoadEdge): string {
     case 'pair':
       return '配对';
     case 'prereq':
+      if (e.timing) return '时点';
       return e.count > 1 ? `前提 ×${e.count}` : '前提';
     case 'lock':
       return '锁定';
@@ -80,7 +85,7 @@ export function shortEdgeLabel(e: RoadEdge): string {
     case 'handoff':
       return `${e.kind === 'takes-over' ? '承接' : '移交'} ×${e.count}`;
     case 'ref':
-      return `引用 ×${e.count}`;
+      return e.prose ? `正文判据 ×${e.count}` : `引用 ×${e.count}`;
     default:
       return e.label;
   }

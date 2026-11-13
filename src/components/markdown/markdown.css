@@ -93,7 +93,7 @@
   .md .md-cell-toggle:hover { color: var(--ink-1); text-decoration-color: var(--ink-1); }
   .md .md-cell-toggle svg { width: 0.85rem; height: 0.85rem; flex-shrink: 0; }
   /* ≥44 px touch target without changing the layout. */
-  .md .md-cell-toggle::after { content: ''; position: absolute; inset: -0.75rem -0.5rem; }
+  .md .md-cell-toggle::after { content: ''; position: absolute; inset: -0.8rem -0.5rem; }
 
   .md .md-table-bar {
     display: flex;

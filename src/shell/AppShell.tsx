@@ -71,7 +71,7 @@ export function AppShell() {
               </main>
             </div>
           </div>
-          <BottomNav onMore={() => setMoreOpen(true)} moreActive={moreOpen || navItemFor(location.pathname)?.primary === false} />
+          <BottomNav onMore={() => setMoreOpen(true)} moreOpen={moreOpen} />
           <Sheet open={moreOpen} onOpenChange={setMoreOpen} title="更多" mode="drawer">
             <MoreSheetBody />
           </Sheet>
@@ -213,9 +213,18 @@ function TopBar() {
   );
 }
 
-function BottomNav({ onMore, moreActive }: { onMore: () => void; moreActive: boolean }) {
+/** The page belongs to the "更多" sheet: a nav item that is not in the bottom bar (lists, quality). */
+export function inMoreSheet(pathname: string): boolean {
+  const item = navItemFor(pathname);
+  return !!item && !item.primary;
+}
+
+function BottomNav({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean }) {
   const { pathname } = useLocation();
   const items = NAV.filter(n => n.primary);
+  // 更多 is the current cell on the pages its sheet lists (entity pages /e/… belong to no cell).
+  const moreHere = inMoreSheet(pathname);
+  const moreActive = moreOpen || moreHere;
   const cell = 'flex min-h-[var(--bottom-nav-h)] flex-1 flex-col items-center justify-center gap-1 text-[11px] no-underline transition-colors';
   return (
     <nav
@@ -235,7 +244,14 @@ function BottomNav({ onMore, moreActive }: { onMore: () => void; moreActive: boo
             </NavLink>
           );
         })}
-        <button type="button" onClick={onMore} className={cn(cell, moreActive ? 'font-medium text-ink-1' : 'text-ink-3')} aria-haspopup="dialog">
+        <button
+          type="button"
+          onClick={onMore}
+          className={cn(cell, moreActive ? 'font-medium text-ink-1' : 'text-ink-3')}
+          aria-haspopup="dialog"
+          aria-current={moreHere ? 'page' : undefined}
+          data-testid="bottom-nav-more"
+        >
           <NavGlyph active={moreActive}>
             <Ellipsis className="size-5" />
           </NavGlyph>

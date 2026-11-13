@@ -12,7 +12,8 @@ import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { Card } from '@/components/ui/card';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
-import { formatTime } from '@/lib/format';
+import { formatTime, questionTail } from '@/lib/format';
+import { useAsOf } from '@/data/asof';
 import { RepoTag } from '@/views/task/RepoTag';
 import { Clamp } from '@/views/task/ui';
 import { StateChip } from '@/views/asof-ui';
@@ -43,12 +44,13 @@ function questionRest(o: OwnerDecision): string | undefined {
   let q = o.question?.trim();
   if (!q) return undefined;
   if (q.startsWith(o.title)) {
-    q = q.slice(o.title.length).replace(/^\s*[（(][^）)]*[）)]/, '').replace(/^\s*[：:，,]\s*/, '').trim();
+    q = questionTail(q.slice(o.title.length));
   }
   return q && q !== o.title ? q : undefined;
 }
 
 export function OwnerDecisionsPanel({ items, className }: { items: OwnerDecision[]; className?: string }) {
+  const { asOf } = useAsOf();
   return (
     <Card className={cn('flex min-w-0 flex-col', className)} data-testid="owner-decisions">
       <PanelHead title="待负责人决定" count={items.length} action={<TimelineLink to="/decisions">全部事项</TimelineLink>} />
@@ -91,7 +93,7 @@ export function OwnerDecisionsPanel({ items, className }: { items: OwnerDecision
                   )}
                   {o.addedIn && (
                     <time dateTime={o.addedIn.t} title={formatTime(o.addedIn.t)} className="tabular ml-auto">
-                      登记于 {relativeTime(o.addedIn.t)}
+                      登记于 {relativeTime(o.addedIn.t, asOf)}
                     </time>
                   )}
                 </div>
@@ -179,6 +181,7 @@ export function FindingsPanel({ rows, className }: { rows: FindingRow[]; classNa
 // ------------------------------------------------------------------------------------------------
 
 export function PrPanel({ prs, className, title = '最近合并的 PR', description }: { prs: PullRequest[]; className?: string; title?: string; description?: string }) {
+  const { asOf } = useAsOf();
   return (
     <Card className={cn('flex min-w-0 flex-col', className)} data-testid="prs">
       <PanelHead title={title} description={description} action={<TimelineLink to="/prs">全部 PR</TimelineLink>} />
@@ -200,7 +203,7 @@ export function PrPanel({ prs, className, title = '最近合并的 PR', descript
                 </EntityLink>
                 {p.mergedAt && (
                   <time dateTime={p.mergedAt} title={formatTime(p.mergedAt)} className="tabular ml-auto shrink-0 text-[11px] text-ink-3">
-                    {relativeTime(p.mergedAt)}
+                    {relativeTime(p.mergedAt, asOf)}
                   </time>
                 )}
               </div>

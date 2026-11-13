@@ -3,7 +3,7 @@
 
 import { ChevronRight, FileText } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { Entity, EntityId, EntityKind, ProjectId } from '@shared/model';
 import { KindIcon } from '@/components/KindIcon';
 import { ProjectBadge } from '@/components/ProjectBadge';
@@ -32,14 +32,18 @@ export function EntityShell({
   const ids = useMemo(() => sections.flatMap(s => [s.id, ...(s.children ?? []).map(c => c.id)]), [sections]);
   const active = useScrollSpy(ids);
   const jump = useJump();
+  // 宽版 (?wide=1, offered by DocBody when a document's tables are wider than the column): the rail
+  // gives its width to the main column and the section strip stays on wide screens too.
+  const [params] = useSearchParams();
+  const wide = params.get('wide') === '1';
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5" data-strip-wide={wide ? '' : undefined}>
       {header}
       <AsOfNote>{asOfNote}</AsOfNote>
-      {sections.length > 1 && <SectionStrip sections={sections} active={active} onJump={jump} className="lg:hidden" />}
-      <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_13.5rem] xl:gap-12">
+      {sections.length > 1 && <SectionStrip sections={sections} active={active} onJump={jump} className={wide ? undefined : 'lg:hidden'} />}
+      <div className={cn('grid min-w-0 gap-10 xl:gap-12', !wide && 'lg:grid-cols-[minmax(0,1fr)_13.5rem]')} data-layout={wide ? 'wide' : 'rail'}>
         <div className="flex min-w-0 flex-col gap-12">{children}</div>
-        <aside className="max-lg:hidden" aria-label="本页导航">
+        <aside className={wide ? 'hidden' : 'max-lg:hidden'} aria-label="本页导航">
           <div className="sticky top-[calc(var(--nav-h)+1.5rem)] flex max-h-[calc(100dvh-var(--nav-h)-3rem)] flex-col gap-5">
             {aside && <div className="shrink-0">{aside}</div>}
             <SectionRail sections={sections} active={active} onJump={jump} className="min-h-0" />

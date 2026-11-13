@@ -5,7 +5,7 @@
 
 import { ArrowUpRight, FileText, ListChecks } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import type { Adr, EntityId } from '@shared/model';
 import { EntityChip } from '@/components/EntityChip';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
@@ -16,6 +16,7 @@ import { cn } from '@/lib/cn';
 import { DECISION_TAG, DECISION_TAG_ORDER, FallbackTagIcon, RELATION } from '../labels';
 import { Clamp, CopyLinkButton, HIT, Muted, PageSection, SCROLL_MT } from '../ui';
 import { decisionGroups, relationsOfDecision, type DecisionNode } from './model';
+import { hashId, useProgressiveCount } from '../progressive';
 
 export function DecisionTag({ tag, note, size = 'sm' }: { tag?: string; note?: string; size?: 'sm' | 'md' }) {
   if (!tag) return null;
@@ -66,6 +67,45 @@ export function DecisionsSection({ adr, citeCounts }: { adr: Adr; citeCounts?: C
       .filter(g => g.nodes.length > 0);
   }, [groups, tag]);
 
+  // Long ADRs (ADR-0037: dozens of cards with nested items) mount their cards progressively: the
+  // cards up to a deep-linked one (#d15) first, the rest one batch per idle slot.
+  const location = useLocation();
+  // The unit is one decision (a card or a lettered item inside it); `units[i]` is the number of
+  // decisions before the i-th top-level card.
+  const flat = useMemo(() => shown.flatMap(g => g.nodes), [shown]);
+  const units = useMemo(() => {
+    let n = 0;
+    return flat.map(x => {
+      const o = n;
+      n += 1 + x.children.length;
+      return o;
+    });
+  }, [flat]);
+  const totalUnits = flat.reduce((n, x) => n + 1 + x.children.length, 0);
+  const first = useMemo(() => {
+    const id = hashId(location.hash);
+    let at = -1;
+    if (id) {
+      flat.forEach((x, i) => {
+        if (x.d.anchor === id || `d${x.d.key}` === id) at = units[i];
+        x.children.forEach((c, j) => {
+          if (c.anchor === id || `d${c.key}` === id) at = units[i] + 1 + j;
+        });
+      });
+    }
+    return Math.max(8, at + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flat, units]);
+  const mounted = useProgressiveCount(totalUnits, first, 4);
+  const groupStart = useMemo(() => {
+    let n = 0;
+    return shown.map(g => {
+      const o = n;
+      n += g.nodes.length;
+      return o;
+    });
+  }, [shown]);
+
   const setTag = (t?: string) => {
     const next = new URLSearchParams(params);
     if (t) next.set('tag', t);
@@ -98,7 +138,7 @@ export function DecisionsSection({ adr, citeCounts }: { adr: Adr; citeCounts?: C
       )}
       {total === 0 && <Muted>没有解析出编号的决策；见下方原文。</Muted>}
       <div className="flex min-w-0 flex-col gap-6">
-        {shown.map(g => (
+        {shown.map((g, gi) => (g.nodes.length === 0 || units[groupStart[gi]] < mounted) && (
           <div key={g.key} className="min-w-0">
             {g.title && (
               <h3 className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-ink-1">
@@ -108,11 +148,17 @@ export function DecisionsSection({ adr, citeCounts }: { adr: Adr; citeCounts?: C
               </h3>
             )}
             <ol className="flex min-w-0 flex-col gap-2.5">
-              {g.nodes.map(n => (
-                <li key={n.d.id}>
-                  <DecisionCard adr={adr} node={n} expandAll={expandAll} citeCounts={citeCounts} />
-                </li>
-              ))}
+              {g.nodes.map((n, ni) => {
+                const at = units[groupStart[gi] + ni];
+                if (at >= mounted) return null;
+                return (
+                  // Off-screen cards skip layout and paint (long ADRs carry dozens of nested cards);
+                  // the padding keeps the :target ring inside the containment box.
+                  <li key={n.d.id} className="-m-0.5 p-0.5 [contain-intrinsic-size:auto_240px] [content-visibility:auto]">
+                    <DecisionCard adr={adr} node={n} expandAll={expandAll} citeCounts={citeCounts} childLimit={mounted - at - 1} />
+                  </li>
+                );
+              })}
             </ol>
           </div>
         ))}
@@ -140,7 +186,9 @@ function TagFilterButton({ on, onClick, label, n, tag }: { on: boolean; onClick:
   );
 }
 
-function DecisionCard({ adr, node, expandAll, citeCounts, nested }: { adr: Adr; node: DecisionNode; expandAll: boolean; citeCounts?: CiteCounts; nested?: boolean }) {
+function DecisionCard({
+  adr, node, expandAll, citeCounts, nested, childLimit,
+}: { adr: Adr; node: DecisionNode; expandAll: boolean; citeCounts?: CiteCounts; nested?: boolean; childLimit?: number }) {
   const atlas = useAtlas();
   const d = node.d;
   const anchor = d.anchor ?? `d${d.key}`;
@@ -161,7 +209,8 @@ function DecisionCard({ adr, node, expandAll, citeCounts, nested }: { adr: Adr; 
         <a
           href={`#${anchor}`}
           className={cn(
-            'mt-px inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-line-strong px-1.5 font-mono text-[12px] font-semibold text-ink-1 no-underline hover:border-ink-1',
+            'relative mt-px inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-line-strong px-1.5 font-mono text-[12px] font-semibold text-ink-1 no-underline hover:border-ink-1',
+            "pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']",
           )}
           aria-label={`决策 ${d.key} 的链接`}
         >
@@ -180,7 +229,7 @@ function DecisionCard({ adr, node, expandAll, citeCounts, nested }: { adr: Adr; 
         <div className="-mr-1.5 -mt-1 flex shrink-0 items-center">
           <CopyLinkButton anchor={anchor} label="复制决策链接" />
           <Tooltip content="决策页">
-            <Link to={entityHref(d.id)} aria-label={`打开决策 ${d.key} 的页面`} className="inline-flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-wash hover:text-ink-1 max-md:size-10">
+            <Link to={entityHref(d.id)} aria-label={`打开决策 ${d.key} 的页面`} className="inline-flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-wash hover:text-ink-1 max-md:size-11">
               <ArrowUpRight className="size-3.5" />
             </Link>
           </Tooltip>
@@ -212,7 +261,7 @@ function DecisionCard({ adr, node, expandAll, citeCounts, nested }: { adr: Adr; 
                 <Link
                   key={s.n}
                   to={entityHref(adr.id, { lines: { start: s.line } })}
-                  className="tabular inline-flex h-6 min-w-6 items-center justify-center rounded border border-line px-1 text-[11px] text-ink-2 no-underline hover:border-line-strong hover:text-ink-1 max-md:h-8 max-md:min-w-8"
+                  className="tabular relative inline-flex h-6 min-w-6 items-center justify-center rounded border border-line px-1 text-[11px] text-ink-2 no-underline hover:border-line-strong hover:text-ink-1 max-md:h-8 max-md:min-w-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
                   title={`第 ${s.n} 步（原文第 ${s.line} 行）`}
                 >
                   {s.n}
@@ -244,7 +293,7 @@ function DecisionCard({ adr, node, expandAll, citeCounts, nested }: { adr: Adr; 
         </div>
         {node.children.length > 0 && (
           <ol className="mt-1 flex min-w-0 flex-col gap-2">
-            {node.children.map(c => (
+            {node.children.slice(0, childLimit ?? node.children.length).map(c => (
               <li key={c.id}>
                 <DecisionCard adr={adr} node={{ d: c, children: [] }} expandAll={expandAll} citeCounts={citeCounts} nested />
               </li>

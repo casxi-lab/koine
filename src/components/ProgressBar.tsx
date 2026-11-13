@@ -12,6 +12,9 @@ export const PROGRESS_SEGMENTS = [
   { key: 'planned', label: '未开工', color: 'var(--track)' },
 ] as const;
 
+/** Cancelled rows (frozen versions): neutral, never a status colour. */
+export const CANCELLED_COLOR = 'var(--line-strong)';
+
 export function countsLabel(c: StatusCounts): string {
   const parts = [`已完成 ${c.complete} / 共 ${c.total}`];
   if (c.inProgress) parts.push(`进行中 ${c.inProgress}`);
@@ -21,13 +24,15 @@ export function countsLabel(c: StatusCounts): string {
 }
 
 export function ProgressBar({
-  counts, size = 'md', showLabel = true, className, labelClassName,
-}: { counts?: StatusCounts; size?: 'sm' | 'md'; showLabel?: boolean; className?: string; labelClassName?: string }) {
-  if (!counts || counts.total <= 0) return null;
-  // Tasks outside the four buckets (e.g. cancelled) are not drawn; planned absorbs any rounding gap.
-  const drawn = counts.complete + counts.inProgress + counts.blocked + counts.planned;
-  const segs = PROGRESS_SEGMENTS.map(s => ({ ...s, n: counts[s.key] })).filter(s => s.n > 0);
-  const label = countsLabel(counts);
+  counts, size = 'md', showLabel = true, className, labelClassName, cancelled = 0,
+}: { counts?: StatusCounts; size?: 'sm' | 'md'; showLabel?: boolean; className?: string; labelClassName?: string; cancelled?: number }) {
+  if (!counts || counts.total + cancelled <= 0) return null;
+  // Cancelled tasks are drawn only when `cancelled` is given (frozen versions: a neutral segment
+  // that also counts in the label's denominator); planned absorbs any rounding gap.
+  const drawn = counts.complete + counts.inProgress + counts.blocked + counts.planned + cancelled;
+  const segs: { key: string; label: string; color: string; n: number }[] = PROGRESS_SEGMENTS.map(s => ({ ...s, n: counts[s.key] })).filter(s => s.n > 0);
+  if (cancelled > 0) segs.push({ key: 'cancelled', label: '已取消', color: CANCELLED_COLOR, n: cancelled });
+  const label = `${countsLabel(counts)}${cancelled ? `，另有已取消 ${cancelled}` : ''}`;
   return (
     <Tooltip
       content={
@@ -50,7 +55,7 @@ export function ProgressBar({
         </div>
         {showLabel && (
           <span className={cn('tabular shrink-0 text-xs text-ink-2', labelClassName)}>
-            <span className="font-semibold text-ink-1">{counts.complete}</span>/{counts.total}
+            <span className="font-semibold text-ink-1">{counts.complete}</span>/{counts.total + cancelled}
           </span>
         )}
       </div>

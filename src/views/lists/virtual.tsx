@@ -5,6 +5,8 @@
 //   aria-sort), an optional sticky first column, horizontal scroll inside its own box (header
 //   follows), collapsible group rows, ↑/↓ keyboard movement between rows, row click → entity.
 // - VirtualList: variable-height rows (phone cards, grouped lists), measured as they render.
+//
+// Both keep their scroll position across list → entity → back (scroll.ts).
 
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react';
@@ -12,6 +14,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, typ
 import { useNavigate } from 'react-router';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
+import { useSavedScroll, useScrollMemory } from './scroll';
 
 /** Distance of an element from the top of the document (kept current while the page changes). */
 export function useScrollMargin(ref: React.RefObject<HTMLElement | null>): number {
@@ -97,13 +100,18 @@ export function VirtualTable<T>({
   const headRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const margin = useScrollMargin(innerRef);
+  const listId = testId ?? ariaLabel;
+  const restore = useSavedScroll(listId);
   const v = useWindowVirtualizer({
     count: items.length,
     estimateSize: i => (items[i]?.type === 'group' ? groupHeight : rowHeight),
     overscan,
     scrollMargin: margin,
     getItemKey: i => items[i]?.key ?? i,
+    initialOffset: restore?.y,
+    initialMeasurementsCache: restore?.items,
   });
+  useScrollMemory(v, listId, restore);
   const template = columns.map(c => c.width).join(' ');
   const minWidth = columns.reduce((s, c) => s + c.min, 0);
 
@@ -324,6 +332,8 @@ export function VirtualList<T>({
 }: VirtualListProps<T>) {
   const innerRef = useRef<HTMLDivElement>(null);
   const margin = useScrollMargin(innerRef);
+  const listId = testId ?? ariaLabel ?? 'list';
+  const restore = useSavedScroll(listId);
   const v = useWindowVirtualizer({
     count: items.length,
     estimateSize: i => (estimate ? estimate(items[i]) : items[i]?.type === 'group' ? 44 : 96),
@@ -331,7 +341,10 @@ export function VirtualList<T>({
     gap,
     scrollMargin: margin,
     getItemKey: i => items[i]?.key ?? i,
+    initialOffset: restore?.y,
+    initialMeasurementsCache: restore?.items,
   });
+  useScrollMemory(v, listId, restore);
   if (items.length === 0) return <>{empty ?? <EmptyState title="没有符合条件的条目" />}</>;
   return (
     <div ref={innerRef} className={cn('relative min-w-0', className)} style={{ height: v.getTotalSize() }} data-testid={testId} role="list" aria-label={ariaLabel}>

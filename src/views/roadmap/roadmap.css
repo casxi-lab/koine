@@ -18,6 +18,16 @@
 .rm-flow .react-flow__edge path[data-edge] { pointer-events: stroke; }
 .rm-flow .react-flow__minimap-svg { border-radius: 8px; }
 
+/* Touch: the canvas owns every gesture (pinch and pan start anywhere, also on a card), so the
+   browser never zooms the page instead. React Flow always marks edges `nopan`, so on coarse
+   pointers their hit paths let touches through to the pane; edge badges stay tappable. Cards
+   and badges are not `nopan`: a tap without movement still clicks them. */
+.rm-flow { touch-action: none; }
+@media (pointer: coarse) {
+  .rm-flow .react-flow__edge path,
+  .rm-flow .react-flow__edge path[data-edge] { pointer-events: none; }
+}
+
 .rm-lane {
   background: color-mix(in oklab, var(--ink-1) 2.2%, var(--plane));
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink-1) 5%, transparent);

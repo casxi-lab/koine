@@ -7,19 +7,46 @@ import type {
   StatusChange, Task, Work,
 } from '@shared/model';
 import type { Atlas } from '@/data';
-import { dayOf } from '@/lib/format';
+// Relative, not '@/lib/format': tests/site loads this module without the site's path aliases.
+import { dayOf } from '../../lib/format';
 
 // ------------------------------------------------------------------------------------------------
 // Criteria
 
 export type CellState = 'checked' | 'done' | 'progress' | 'none';
 
+/** How a tick outside a batch criteria line was read (Criterion.checked.via). */
+export type TickVia = NonNullable<NonNullable<Criterion['checked']>['via']>;
+
+/**
+ * One column of the 判据 × 批次 matrix: a numbered batch, or a record of the task that ticks
+ * criteria outside a batch (the start record's results, a decision record's per-section criteria
+ * line, a directive record's own line). Ticks stated outside a batch line are folded into the
+ * column of the record they belong to (Criterion.checked.record), so the matrix agrees with the
+ * criteria count.
+ */
+export interface MatrixColumn {
+  key: string;
+  record: EntityId;
+  day?: Day;
+  /** The batch, for batch columns. */
+  batch?: Batch;
+  /** Record kind of a column that is not a batch ('start', 'decision', …). */
+  recordKind?: HistoryRecord['recordKind'];
+  /** Criteria keys ticked in this column (the batch line and ticks stated elsewhere). */
+  checked: string[];
+  /** Keys of `checked` read outside a batch criteria line, with how they were read. */
+  stated: Record<string, TickVia>;
+}
+
 export interface CriterionCell {
-  batch: Batch;
+  col: MatrixColumn;
   state: CellState;
   done?: number;
   total?: number;
   text?: string;
+  /** The tick was read outside a batch criteria line. */
+  via?: TickVia;
 }
 
 export interface CriterionRow {
@@ -54,26 +81,95 @@ export function parseFraction(s: string | undefined): { done: number; total: num
   return any && total > 0 ? { done, total } : undefined;
 }
 
-export function criterionRows(atlas: Atlas, task: Task): CriterionRow[] {
-  const batches = sortedBatches(task);
-  return criteriaOf(atlas, task).map(c => {
+const colRank = (kind: string | undefined) => (kind === 'start' ? 0 : kind === 'close' ? 2 : 1);
+
+/**
+ * The matrix columns in time order: the batches by number, with a column for every other record
+ * that ticks criteria (ordered by day; on one day the start record first and the close last,
+ * otherwise in the order the records were added).
+ */
+export function matrixColumns(atlas: Atlas, task: Task, criteria: Criterion[] = criteriaOf(atlas, task)): MatrixColumn[] {
+  const cols: MatrixColumn[] = sortedBatches(task).map(b => ({
+    key: `b${b.n}-${b.record}`, record: b.record, day: b.day, batch: b, checked: [...b.checked], stated: {},
+  }));
+  const byRecord = new Map<EntityId, MatrixColumn>();
+  for (const c of cols) if (!byRecord.has(c.record)) byRecord.set(c.record, c);
+  const extra: MatrixColumn[] = [];
+  for (const cr of criteria) {
+    const ch = cr.checked;
+    if (!ch || ch.batch !== undefined) continue;
+    let col = byRecord.get(ch.record);
+    if (!col) {
+      const rec = atlas.getAs(ch.record, 'record');
+      col = {
+        key: `r-${ch.record}`, record: ch.record, day: ch.day ?? rec?.day ?? rec?.fileDay,
+        recordKind: rec?.recordKind, checked: [], stated: {},
+      };
+      byRecord.set(ch.record, col);
+      extra.push(col);
+    }
+    if (!col.checked.includes(cr.key)) col.checked.push(cr.key);
+    col.stated[cr.key] = ch.via ?? 'record-line';
+  }
+  if (extra.length === 0) return cols;
+  const addedAt = (c: MatrixColumn) => atlas.getAs(c.record, 'record')?.addedAt ?? '';
+  const before = (a: MatrixColumn, b: MatrixColumn) => {
+    const da = a.day ?? '9999', db = b.day ?? '9999';
+    if (da !== db) return da < db;
+    const ra = colRank(a.batch?.kind ?? a.recordKind), rb = colRank(b.batch?.kind ?? b.recordKind);
+    if (ra !== rb) return ra < rb;
+    return addedAt(a) !== '' && addedAt(b) !== '' && addedAt(a) < addedAt(b);
+  };
+  extra.sort((a, b) => (before(a, b) ? -1 : before(b, a) ? 1 : a.record.localeCompare(b.record)));
+  // Insert each extra column before the first batch column it precedes (batches keep their order).
+  const out = [...cols];
+  for (const x of extra) {
+    const i = out.findIndex(c => c.batch && before(x, c));
+    if (i < 0) out.push(x);
+    else out.splice(i, 0, x);
+  }
+  return out;
+}
+
+export function criterionRows(atlas: Atlas, task: Task, columns?: MatrixColumn[]): CriterionRow[] {
+  const criteria = criteriaOf(atlas, task);
+  const cols = columns ?? matrixColumns(atlas, task, criteria);
+  return criteria.map(c => {
     const progress = [...c.progress].sort((a, b) => (a.batch ?? 0) - (b.batch ?? 0));
     const latest = progress[progress.length - 1];
     const checked = !!c.checked;
-    const checkedAt = c.checked?.batch;
-    const cells: CriterionCell[] = batches.map(b => {
-      if (b.checked.includes(c.key)) return { batch: b, state: 'checked' };
-      if (checked && checkedAt !== undefined && b.n > checkedAt) return { batch: b, state: 'done' };
-      const p = progress.find(x => x.batch === b.n);
-      const raw = b.progress[c.key];
+    const tickedAt = cols.findIndex(col => col.checked.includes(c.key));
+    const cells: CriterionCell[] = cols.map((col, i) => {
+      if (i === tickedAt) return { col, state: 'checked', via: col.stated[c.key] };
+      if (checked && tickedAt >= 0 && i > tickedAt) return { col, state: 'done' };
+      const b = col.batch;
+      const p = progress.find(x => x.record === col.record) ?? (b ? progress.find(x => x.batch === b.n) : undefined);
+      const raw = b?.progress[c.key];
       if (p || raw) {
         const f = p ? { done: p.done, total: p.total } : parseFraction(raw);
-        return { batch: b, state: 'progress', done: f?.done, total: f?.total, text: p?.text ?? raw };
+        return { col, state: 'progress', done: f?.done, total: f?.total, text: p?.text ?? raw };
       }
-      return { batch: b, state: 'none' };
+      return { col, state: 'none' };
     });
     const ratio = checked ? 1 : latest && latest.total > 0 ? Math.min(1, latest.done / latest.total) : 0;
     return { c, checked, latest, ratio, cells };
+  });
+}
+
+/** Ticks per column and the running total (each criterion counted once, at its first tick). */
+export function cumulativeTicks(rows: CriterionRow[], cols: MatrixColumn[]): { key: string; ticked: number; total: number }[] {
+  const keys = new Set(rows.map(r => r.c.key));
+  const seen = new Set<string>();
+  let total = 0;
+  return cols.map(col => {
+    let ticked = 0;
+    for (const k of col.checked) {
+      if (!keys.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      ticked++;
+    }
+    total += ticked;
+    return { key: col.key, ticked, total };
   });
 }
 

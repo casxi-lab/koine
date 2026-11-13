@@ -237,3 +237,100 @@ test('finding and owner-decision pages as of a past day', async ({ page }) => {
   await noSidewaysScroll(page);
   expect(errors).toEqual([]);
 });
+
+test('ADR page lists the owner decisions it concludes, from both sides', async ({ page }) => {
+  // data-adrs-records-10: ADR-0024's own text names no OD in a parsed phrasing, but the register
+  // records OD-K06, OD-K09 and OD-K10 as decided by it.
+  await page.goto(entityPath('ADR-0024'));
+  await settle(page);
+  const list = page.getByTestId('adr-concluded-ods');
+  await list.scrollIntoViewIfNeeded();
+  for (const od of ['OD-K06', 'OD-K09', 'OD-K10']) await expect(list.locator(`[data-od="${od}"]`)).toBeVisible();
+  await expect(list.locator('[data-od="OD-K06"]')).toContainText('据待决登记');
+});
+
+test('wide document tables can take the rail’s width (宽版)', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the rail exists on wide screens only');
+  // ux-desktop-8: the status page's registers are wider than the 804 px column.
+  await page.goto(entityPath('progress/projects/krepi-0.1.md'));
+  await settle(page);
+  const toggle = page.getByTestId('doc-wide');
+  await expect(toggle).toBeVisible();
+  const width = () => page.locator('main .md').first().evaluate(el => el.clientWidth);
+  const before = await width();
+  await toggle.click();
+  await expect(page).toHaveURL(/[?&]wide=1/);
+  await expect(page.locator('[data-layout="wide"]')).toBeVisible();
+  await expect(page.getByRole('complementary', { name: '本页导航' })).toBeHidden();
+  // The section strip stands in for the rail.
+  await expect(page.getByRole('navigation', { name: '本页章节' })).toBeVisible();
+  expect(await width()).toBeGreaterThan(before + 150);
+  await noSidewaysScroll(page);
+  await page.getByTestId('doc-wide').click();
+  await expect(page).not.toHaveURL(/[?&]wide=1/);
+});
+
+test('phone: a heading reached from 目录 clears the sticky bars', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the section strip and the 目录 sheet are phone layouts');
+  // ux-mobile-4: the floating 目录 button is there while the document is on screen, and the
+  // heading it jumps to sits below the top bar and the section strip.
+  await page.goto(entityPath('plans/krepi-0.1.md'));
+  await settle(page);
+  await page.locator('main .md h2').nth(3).scrollIntoViewIfNeeded();
+  const fab = page.getByTestId('doc-toc-fab');
+  await expect(fab).toBeVisible();
+  for (const n of [3, 12]) {
+    await page.getByTestId('doc-toc-fab').click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('button').nth(n).click();
+    await expect(sheet).toBeHidden();
+    await page.waitForFunction('location.hash.length > 1');
+    await page.waitForTimeout(700);
+    const pos = (await page.evaluate(`(() => {
+      const h = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const strip = document.querySelector('nav[aria-label="本页章节"]');
+      return { top: h.getBoundingClientRect().top, stripBottom: strip.getBoundingClientRect().bottom };
+    })()`)) as { top: number; stripBottom: number };
+    expect(pos.top, 'heading below the sticky strip').toBeGreaterThanOrEqual(pos.stripBottom - 1);
+    expect(pos.top, 'heading near the top').toBeLessThan(pos.stripBottom + 80);
+  }
+});
+
+test('long documents mount progressively and deep links still land', async ({ page }) => {
+  // ux-mobile-6: the 440 KB krepi plan renders in chunks; a link to a late heading lands on it.
+  const doc = core().entities.find(e => e.id === 'plans/krepi-0.1.md') as { headings?: { depth: number; anchor: string }[] } | undefined;
+  const late = doc?.headings?.filter(h => h.depth === 2).at(-2);
+  test.skip(!late, 'plan without headings');
+  await page.goto(`${entityPath('plans/krepi-0.1.md')}#${encodeURIComponent(late!.anchor)}`);
+  await settle(page);
+  const chunks = page.locator('main .md-chunks');
+  await expect(chunks).toHaveAttribute('data-chunks', /^[2-9]|\d\d/);
+  const heading = page.locator(`[id="${late!.anchor}"]`);
+  await expect(heading).toBeInViewport();
+  // Every chunk mounts in the end.
+  await expect.poll(async () => (await chunks.getAttribute('data-rendered')) === (await chunks.getAttribute('data-chunks'))).toBe(true);
+  // Off-screen chunks are skipped by the browser until they come near the viewport.
+  expect(await page.evaluate(`getComputedStyle(document.querySelector('main .md-chunk')).contentVisibility`)).toBe('auto');
+});
+
+test('long documents stay responsive under 4× CPU throttling', async ({ page, context, isMobile }) => {
+  test.skip(isMobile, 'one run is enough (Chromium CPU throttling)');
+  test.setTimeout(120_000);
+  // ux-mobile-6: on this dev server the krepi plan had a 3 s long task and ADR-0037 one of 5.5 s
+  // before the documents mounted progressively. The bound is loose (shared machines); it catches a
+  // return to whole-document rendering, not small regressions.
+  await page.goto('/');
+  await settle(page);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.addInitScript(`window.__longTasks = [];
+    new PerformanceObserver(l => { for (const e of l.getEntries()) window.__longTasks.push(e.duration); }).observe({ type: 'longtask', buffered: true });`);
+  for (const id of ['plans/krepi-0.1.md', 'ADR-0037']) {
+    await page.goto(entityPath(id));
+    await expect(page.locator('main .md').first()).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    const longest = (await page.evaluate('Math.max(0, ...window.__longTasks)')) as number;
+    expect(longest, `${id}: longest task (ms)`).toBeLessThan(2000);
+  }
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+});

@@ -350,10 +350,14 @@ function usePrColumns(): Column<Row>[] {
   return useMemo<Column<Row>[]>(
     () => [
       {
-        id: 'number', header: 'PR', width: '128px', min: 128, sortKey: 'number', sticky: true,
+        // The repository is the next column: the cell shows the number ("#338"), never a cut-off id.
+        id: 'number', header: 'PR', width: '76px', min: 76, sortKey: 'number', sticky: true,
         cell: x => (
-          <EntityLink id={x.id} className="truncate font-mono text-[12px] text-ink-1 no-underline hover:underline">
-            <span data-row-link>{x.id}</span>
+          <EntityLink id={x.id} className="tabular truncate font-mono text-[12px] text-ink-1 no-underline hover:underline">
+            <span data-row-link title={x.id}>
+              <span aria-hidden>#{x.pr.number}</span>
+              <span className="sr-only">{x.id}</span>
+            </span>
           </EntityLink>
         ),
       },
@@ -376,10 +380,10 @@ function usePrColumns(): Column<Row>[] {
         ),
       },
       {
-        id: 'branch', header: '分支', width: '180px', min: 150,
+        id: 'branch', header: '分支', width: 'minmax(120px,0.45fr)', min: 120,
         cell: x => (x.pr.branch ? <span className="truncate font-mono text-[11.5px] text-ink-2" title={x.pr.branch}>{x.pr.branch}</span> : <span className="text-ink-3">—</span>),
       },
-      { id: 'tasks', header: '任务', title: '关联任务', width: '196px', min: 170, sortKey: 'tasks', sortDescFirst: true, cell: x => <ChipList ids={x.pr.tasks} max={1} statusIcon /> },
+      { id: 'tasks', header: '任务', title: '关联任务', width: '196px', min: 170, sortKey: 'tasks', sortDescFirst: true, cell: x => <ChipList ids={x.pr.tasks} max={1} statusIcon project={x.pr.project} /> },
       { id: 'records', header: '记录', title: '关联记录', width: '56px', min: 56, align: 'right', sortKey: 'records', sortDescFirst: true, cell: x => <RecordsCell ids={x.pr.records} /> },
       { id: 'gh', header: '', title: 'GitHub', width: '44px', min: 44, align: 'center', cell: x => <GithubLink pr={x.pr} /> },
     ],

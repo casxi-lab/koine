@@ -20,7 +20,7 @@ import { cn } from '@/lib/cn';
 import { BacklinksSection, RelationsSection } from '@/entities/GenericEntityView';
 import { RichTitle } from '@/components/RichTitle';
 import { AsOfNote, StateChip } from '@/views/asof-ui';
-import { batchLabel } from './CriteriaSection';
+import { batchLabel, columnLabel, TICK_VIA_LABEL } from './CriteriaSection';
 import { RecordChip } from './links';
 import { criterionRows, sortedBatches } from './model';
 import { SourceExcerpt } from './SourceExcerpt';
@@ -33,6 +33,7 @@ export function CriterionPage({ criterion: c }: { criterion: Criterion }) {
   const rows = useMemo(() => (task ? criterionRows(atlas, task) : []), [atlas, task]);
   const row = rows.find(r => r.c.id === c.id);
   const batches = task ? sortedBatches(task) : [];
+  const columns = row?.cells.map(x => x.col) ?? [];
   const checkedBatch = c.checked?.batch !== undefined ? batches.find(b => b.n === c.checked!.batch) : undefined;
   const progress = [...c.progress].sort((a, b) => (a.batch ?? 0) - (b.batch ?? 0));
   const live = task && (task.work === 'IN PROGRESS' || task.active);
@@ -144,35 +145,42 @@ export function CriterionPage({ criterion: c }: { criterion: Criterion }) {
             </div>
           </PageSection>
 
-          <PageSection id="progress" title="勾选与进度" description={batches.length ? `任务共 ${batches.length} 批` : '任务尚无批次'}>
-            {batches.length === 0 ? (
+          <PageSection id="progress" title="勾选与进度" description={columns.length ? `任务共 ${batches.length} 批${columns.length > batches.length ? `，另有 ${columns.length - batches.length} 份记录在批次之外勾选` : ''}` : '任务尚无批次'}>
+            {columns.length === 0 ? (
               <Muted>任务还没有批次记录。</Muted>
             ) : (
               <ol className="overflow-hidden rounded-xl border border-line bg-surface">
                 {row?.cells.map(cell => {
-                  const b = cell.batch;
-                  const p = progress.find(x => x.batch === b.n);
+                  const col = cell.col;
+                  const b = col.batch;
+                  const p = progress.find(x => x.record === col.record) ?? (b ? progress.find(x => x.batch === b.n) : undefined);
                   return (
-                    <li key={`${b.n}-${b.record}`} className={cn('grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 border-b border-line px-3.5 py-2.5 last:border-b-0 md:px-4', cell.state === 'checked' && 'bg-good/6')}>
+                    <li key={col.key} className={cn('grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 border-b border-line px-3.5 py-2.5 last:border-b-0 md:px-4', cell.state === 'checked' && 'bg-good/6')}>
                       <span className="flex flex-col">
-                        <Link to={`${entityHref(c.task)}?batch=${b.n}#batch-${b.n}`} className="text-[13px] font-medium text-ink-1 no-underline hover:underline">
-                          {batchLabel(b)}
-                        </Link>
-                        {b.day && <span className="tabular text-[11px] text-ink-3">{b.day}</span>}
+                        {b ? (
+                          <Link to={`${entityHref(c.task)}?batch=${b.n}#batch-${b.n}`} className="text-[13px] font-medium text-ink-1 no-underline hover:underline">
+                            {batchLabel(b)}
+                          </Link>
+                        ) : (
+                          <EntityLink id={col.record} className="text-[13px] font-medium text-ink-1 no-underline hover:underline">
+                            {columnLabel(col)}
+                          </EntityLink>
+                        )}
+                        {col.day && <span className="tabular text-[11px] text-ink-3">{col.day}</span>}
                       </span>
                       <span className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
                         {cell.state === 'checked' && (
                           <span className="inline-flex items-center gap-1 font-medium text-ink-1">
                             <Check className="size-3.5" style={{ color: 'var(--st-good)' }} strokeWidth={3} aria-hidden />
-                            本批勾选
+                            {cell.via ? `勾选（${TICK_VIA_LABEL[cell.via]}）` : '本批勾选'}
                           </span>
                         )}
                         {cell.state === 'done' && <span className="text-ink-3">此前已勾选</span>}
                         {cell.state === 'progress' && (
                           <Meter ratio={cell.total ? (cell.done ?? 0) / cell.total : 0} width="w-28" label={p?.text ?? (cell.total ? `${cell.done}/${cell.total}` : cell.text)} />
                         )}
-                        {cell.state === 'none' && <span className="text-ink-3">本批无记录</span>}
-                        <RecordChip id={b.record} className="ml-auto" />
+                        {cell.state === 'none' && <span className="text-ink-3">{b ? '本批无记录' : '这份记录无记录'}</span>}
+                        <RecordChip id={col.record} className="ml-auto" />
                       </span>
                     </li>
                   );

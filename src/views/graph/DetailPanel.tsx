@@ -1,6 +1,7 @@
 // Details of the selected node, edge or critical chain: summary, criteria progress, up- and
 // downstream in the current view, and the way out to the entity page, the in-site source excerpt
-// and GitHub. Desktop renders it as a non-modal side panel over the canvas; phones in a sheet.
+// and GitHub. Desktop renders it as a non-modal side panel over the canvas; narrower screens in a
+// bottom drawer with a close button and touch-sized actions (聚焦 closes it there: GraphPage).
 
 import { ArrowRight, ArrowUpRight, Check, ChevronsDownUp, ChevronsUpDown, Circle, Crosshair, FileText, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -71,7 +72,25 @@ export function DetailPanel(props: DetailProps) {
   }, [desktop, selected, onClose]);
   if (!desktop) {
     return (
-      <Sheet open={!!selected && !!head} onOpenChange={o => !o && props.onClose()} title={head?.title ?? '详情'} description={head?.description} mode="drawer">
+      <Sheet
+        open={!!selected && !!head}
+        onOpenChange={o => !o && props.onClose()}
+        // Room on the right for the close button.
+        title={<span className="block pr-10">{head?.title ?? '详情'}</span>}
+        description={head?.description}
+        mode="drawer"
+      >
+        {/* Positioned against the drawer itself (the scroll area is not positioned), so it stays
+            in the top-right corner while the details scroll. */}
+        <button
+          type="button"
+          onClick={props.onClose}
+          className="absolute right-2 top-3 inline-flex size-11 items-center justify-center rounded-lg text-ink-2 hover:bg-wash hover:text-ink-1"
+          aria-label="关闭详情"
+          data-testid="graph-detail-close"
+        >
+          <X className="size-5" />
+        </button>
         {selected && <DetailBody {...props} />}
       </Sheet>
     );
@@ -183,8 +202,13 @@ function Clamp({ children, lines = 5 }: { children: ReactNode; lines?: number })
   );
 }
 
+/** Action buttons; at least 44 px tall on phones and touch screens. */
 function Actions({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-2">{children}</div>;
+  return (
+    <div className="flex flex-wrap items-center gap-2 max-md:*:min-h-11 max-md:*:px-3.5 pointer-coarse:*:min-h-11 pointer-coarse:*:px-3.5" data-testid="graph-detail-actions">
+      {children}
+    </div>
+  );
 }
 
 function SourceActions({ src }: { src?: SourceRef }) {

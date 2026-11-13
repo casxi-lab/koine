@@ -168,7 +168,7 @@ function RelationItem({ self, row: r }: { self: EntityId; row: RelationRow }) {
               onClick={() => setOpen(o => !o)}
               aria-expanded={open}
               disabled={details.length === 0}
-              className="tabular relative inline-flex h-6 items-center gap-1 rounded-md border border-line bg-wash px-1.5 text-[11px] text-ink-1 hover:border-line-strong disabled:cursor-default after:absolute after:-inset-y-2.5 after:inset-x-0 after:content-['']"
+              className="tabular relative inline-flex h-6 items-center gap-1 rounded-md border border-line bg-wash px-1.5 text-[11px] text-ink-1 hover:border-line-strong disabled:cursor-default after:absolute after:-inset-y-2.5 pointer-coarse:after:-inset-y-[11px] after:inset-x-0 after:content-['']"
               title={details.length ? '展开任务与判据级的边' : undefined}
             >
               <ChevronRight className={cn('size-3 text-ink-3 transition-transform', open && 'rotate-90')} aria-hidden />

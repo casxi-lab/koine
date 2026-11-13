@@ -33,6 +33,47 @@ export function relativeDay(day: Day, today: Day = dayOf(new Date())): string {
   return day;
 }
 
+/** Relative phrase of a timestamp measured from `now` ("刚刚", "3 小时前", "昨天", else the date). */
+export function relativeTimeFrom(t: Time | undefined, now: number = Date.now()): string {
+  if (!t) return '—';
+  const ms = now - Date.parse(t);
+  if (Number.isNaN(ms)) return t;
+  const min = Math.round(ms / 60000);
+  if (min < 1) return '刚刚';
+  if (min < 60) return `${min} 分钟前`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `${h} 小时前`;
+  const d = Math.round(h / 24);
+  if (d === 1) return '昨天';
+  if (d < 14) return `${d} 天前`;
+  return dayOf(t);
+}
+
+/**
+ * Relative phrase of a timestamp as seen from the reading point: with an as-of day selected, by
+ * calendar days from that day ("今天" for an event of that day, "3 天前"), as the task pages
+ * measure; without one, from now. So one event reads the same on every page of a past day.
+ */
+export function relativeAt(t: Time | undefined, asOf?: Day, now: number = Date.now()): string {
+  if (!t) return '—';
+  if (!asOf) return relativeTimeFrom(t, now);
+  if (Number.isNaN(Date.parse(t))) return t;
+  const day = dayOf(t);
+  return day > asOf ? day : relativeDay(day, asOf);
+}
+
+/**
+ * The rest of an owner-decision question after its title (the title is shown as the heading): a
+ * parenthetical right after the title and the separating punctuation are dropped, so the body
+ * never starts with "；" or "。" ("…固定方式；最迟在…" → "最迟在…").
+ */
+export function questionTail(rest: string): string {
+  return rest
+    .replace(/^\s*[（(][^）)]*[）)]/, '')
+    .replace(/^[\s：:，,；;。.、!！?？—–-]+/, '')
+    .trim();
+}
+
 export function shortSha(sha?: string): string {
   return sha ? sha.slice(0, 7) : '';
 }

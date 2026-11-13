@@ -18,6 +18,15 @@ type Mode = 'light' | 'dark';
  */
 export const ACTIVE_STEP: Record<Mode, string> = { light: '#7fcc7f', dark: '#76c876' };
 
+/**
+ * Muted text (--ink-3: dates, counts, hints, placeholders, mostly 10–13 px). Darker than config's
+ * `muted` step (#898781: 3.5:1 on the light surface) so small text meets WCAG AA 4.5:1 on the
+ * surface, the plane and both washes: light #6b6963 is 5.35:1 on #fcfcfb, 5.21:1 on #f9f9f7, 4.86:1
+ * on --wash and 4.52:1 on --wash-strong; dark #9a9891 is 6.0:1 on #1a1a19, 6.7:1 on #0d0d0d, 5.2:1
+ * on --wash and 4.5:1 on --wash-strong, and stays clearly below --ink-2 (#c3c2b7).
+ */
+export const MUTED_TEXT: Record<Mode, string> = { light: '#6b6963', dark: '#9a9891' };
+
 function vars(mode: Mode): Record<string, string> {
   const ink = INK[mode];
   const v: Record<string, string> = {
@@ -25,7 +34,7 @@ function vars(mode: Mode): Record<string, string> {
     '--surface': ink.surface,
     '--ink-1': ink.primary,
     '--ink-2': ink.secondary,
-    '--ink-3': ink.muted,
+    '--ink-3': MUTED_TEXT[mode],
     '--grid': ink.grid,
     '--axis': ink.axis,
     // Unfilled part of meters and progress bars: one step off the surface.

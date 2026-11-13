@@ -6,9 +6,21 @@
 // schedule. Constraints:
 // - frozen predecessors sit on rank 0; everything else starts at rank 1;
 // - `pairs` endpoints share a rank (union-find);
-// - rank(prerequisite) < rank(dependent) for `version-prereq`, `locks`, task-level aggregates
-//   with at least one structured (table-read) member, and `sequence` (earlier < later);
+// - rank(prerequisite) < rank(dependent) for `version-prereq`, `locks`, task-level criterion
+//   prerequisites read from tables (`structured`), and `sequence` (earlier < later);
+// - criterion prerequisites inferred from prose only (`structured: false`) never rank: they are
+//   drawn apart, in the 引用 group (hidden by default), because a mention in running text is
+//   often not a prerequisite at all (conditional inputs, records, the reverse direction);
+// - version-level timing clauses (`Edge.timing`: "X 期间", "X 后段", "X 门前后") say when a
+//   version runs, not what it waits for: drawn (dashed, 时点) but never ranked; 后段 and 门前后
+//   attach to the other version's last checkpoint;
 // - checkpoint segments of one version are in tag order;
+// - milestone segments (data-plans-3): an instantiated version without checkpoint segments whose
+//   single block sits in a cycle of rank constraints (kyto 0.1: krepi dev.1 waits on its H00 while
+//   its E00 waits on krepi v0.1.0) is split by milestone. A probe pass ranks each milestone on its
+//   own (cross-project constraints, the version's own acceptance dependencies between milestones;
+//   milestones that wait on each other share a rank), then milestones of equal rank form one
+//   segment and the segments are laid out in that order like checkpoint segments;
 // - floating versions (kosmo 编程与证明版 / 结构化数学版) are not ordered against each other, only
 //   against the fixed versions around them;
 // - longest-path layering; a cycle drops its weakest constraint and is reported.
@@ -40,12 +52,15 @@ export const GROUP_LABEL: Record<EdgeGroup, string> = {
 export const GROUP_HINT: Record<EdgeGroup, string> = {
   seq: '版本表的行序；冻结项目接到后继的首个版本',
   pair: '版本表写明配对，两端同层',
-  prereq: '版本表或跨项目时点表写明的前提，箭头指向等待的一方',
+  prereq: '版本表或跨项目时点表写明的前提，箭头指向等待的一方；「期间」「后段」「门前后」只说时点（虚线），不参与排序',
   lock: 'krepi 以 submodule 锁定 kalyx 的标签',
-  crit: '任务判据等另一项目的任务，按检查点汇总，线宽表示条数',
+  crit: '表格写明的任务判据等另一项目的任务，按检查点汇总，线宽表示条数；参与排序',
   handoff: '不含列交给另一项目的工作（承接同理），箭头指向接手的一方',
-  ref: '任务行中对另一项目的其他提及',
+  ref: '任务行中对另一项目的其他提及，以及只在正文中写到的判据级前提；不参与排序',
 };
+
+/** The bundle edge is a criterion prerequisite inferred from prose only (drawn in 引用, never ranks). */
+export const isProseCriterion = (e: Pick<Edge, 'kind' | 'structured'>) => e.kind === 'criterion-prereq' && !e.structured;
 
 const GROUP_OF: Partial<Record<EdgeKind, EdgeGroup>> = {
   sequence: 'seq',
@@ -58,10 +73,12 @@ const GROUP_OF: Partial<Record<EdgeKind, EdgeGroup>> = {
   'cross-ref': 'ref',
 };
 
-const KIND_WORD: Partial<Record<EdgeKind, string>> = {
+const KIND_WORD: Partial<Record<EdgeKind | 'criterion-prereq~prose', string>> = {
   'version-prereq': '版本前提',
   locks: '锁定',
   'criterion-prereq': '判据级前提',
+  // criterion-prereq in the 引用 group (prose only)
+  'criterion-prereq~prose': '正文提及的判据级前提',
   handoff: '移交',
   'takes-over': '承接',
   'cross-ref': '引用',
@@ -100,10 +117,12 @@ export interface RoadCard {
 }
 
 export interface Unit {
-  id: string;                 // checkpoint id for segments, else the card id
+  id: string;                 // checkpoint id for segments, milestone id(s) for milestone segments, else the card id
   card: string;
   index: number;              // position within the card
   checkpoint?: EntityId;
+  /** Milestone segment: its milestones in plan order. */
+  milestones?: EntityId[];
   rank: number;
 }
 
@@ -134,6 +153,10 @@ export interface RoadEdge {
   /** Display number of cross-project edges (1-based). */
   number?: number;
   src?: SourceRef;
+  /** Criterion prerequisites inferred from prose only (group 引用; never ranks). */
+  prose?: boolean;
+  /** Version-level timing clause (期间 / 后段 / 门前后): drawn, never ranked. */
+  timing?: Edge['timing'];
 }
 
 export interface DroppedConstraint {
@@ -176,7 +199,13 @@ export interface RoadmapModel {
   stages: StageTrack[];
   /** Cards by id of the entity a bundle edge may name (version, checkpoint, project). */
   cardOfEntity: Map<EntityId, string>;
+  /** Segment unit of a checkpoint or milestone of a segmented card. */
+  unitOfEntity: Map<EntityId, string>;
 }
+
+/** How a card is split into milestone segments: `free` (probe pass: one unit per milestone, not
+ *  ordered against each other) or ordered groups (final pass). */
+type MilestoneSplit = Map<string, { free: boolean; groups: EntityId[][] }>;
 
 // ------------------------------------------------------------------------------------------------
 
@@ -193,6 +222,34 @@ function cmp(a: string, b: string) {
 
 /** Build the roadmap model for the given options. */
 export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapModel {
+  const whole = buildPass(atlas, options, new Map());
+  if (!options.segments) return whole;
+  // Milestone segments for unsegmented versions caught in a cycle of rank constraints.
+  const inCycle = new Set<string>();
+  for (const d of whole.dropped) {
+    if (!d.cycle.length) continue;
+    for (const u of [d.from, d.to, ...d.cycle.flatMap(c => [c.from, c.to])]) inCycle.add(whole.units.get(u)!.card);
+  }
+  const paired = new Set(whole.edges.filter(e => e.group === 'pair').flatMap(e => [e.fromCard, e.toCard]));
+  const candidates = whole.cards.filter(
+    c => inCycle.has(c.id) && c.kind === 'version' && c.version!.instantiated && c.units.length === 1 && c.version!.milestones.length >= 2 && !paired.has(c.id),
+  );
+  if (!candidates.length) return whole;
+  const probe = buildPass(atlas, options, new Map(candidates.map(c => [c.id, { free: true, groups: c.version!.milestones.map(m => [m]) }])));
+  const split: MilestoneSplit = new Map();
+  for (const c of candidates) {
+    const byRank = new Map<number, EntityId[]>();
+    for (const m of c.version!.milestones) {
+      const r = probe.units.get(m)?.rank ?? 0;
+      (byRank.get(r) ?? byRank.set(r, []).get(r)!).push(m);
+    }
+    const groups = [...byRank.entries()].sort((a, b) => a[0] - b[0]).map(([, ms]) => ms);
+    if (groups.length >= 2) split.set(c.id, { free: false, groups });
+  }
+  return split.size ? buildPass(atlas, options, split) : whole;
+}
+
+function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit): RoadmapModel {
   // ---- cards and units -------------------------------------------------------------------------
   const cards: RoadCard[] = [];
   const units = new Map<string, Unit>();
@@ -215,14 +272,28 @@ export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapMode
   }
   cards.sort((a, b) => a.lane - b.lane || a.order - b.order || cmp(a.id, b.id));
 
+  const unitOfEntity = new Map<EntityId, string>();
   for (const c of cards) {
     const v = c.version;
     const segmented = !!v && options.segments && v.checkpoints.length >= 2;
-    if (segmented) {
+    const msSplit = split.get(c.id);
+    if (msSplit) {
+      msSplit.groups.forEach((ms, i) => {
+        const id = ms.join('+');
+        units.set(id, { id, card: c.id, index: i, milestones: ms, rank: 0 });
+        c.units.push(id);
+        for (const m of ms) {
+          unitOfEntity.set(m, id);
+          cardOfEntity.set(m, c.id);
+        }
+      });
+      for (const cp of v?.checkpoints ?? []) cardOfEntity.set(cp, c.id);
+    } else if (segmented) {
       v!.checkpoints.forEach((cp, i) => {
         units.set(cp, { id: cp, card: c.id, index: i, checkpoint: cp, rank: 0 });
         c.units.push(cp);
         cardOfEntity.set(cp, c.id);
+        unitOfEntity.set(cp, cp);
       });
     } else {
       units.set(c.id, { id: c.id, card: c.id, index: 0, checkpoint: v?.checkpoints.length === 1 ? v.checkpoints[0] : undefined, rank: 0 });
@@ -250,15 +321,19 @@ export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapMode
         return unitOfCard(e.id, role);
       case 'checkpoint':
         if (units.has(e.id)) return e.id;
-        return cardById.has(e.version) ? e.version : undefined;
+        return cardById.has(e.version) ? unitOfCard(e.version, role) : undefined;
       case 'task':
       case 'criterion': {
         const task = e.kind === 'task' ? e : atlas.getAs(e.task, 'task');
         if (!task) return undefined;
         if (task.checkpoint && units.has(task.checkpoint)) return task.checkpoint;
+        const ms = unitOfEntity.get(task.milestone);
+        if (ms && units.has(ms)) return ms;
         return unitOfCard(task.version, role);
       }
       case 'milestone': {
+        const ms = unitOfEntity.get(e.id);
+        if (ms && units.has(ms)) return ms;
         const c = cardById.get(e.version);
         if (!c) return undefined;
         if (c.units.length < 2) return c.units[0];
@@ -275,11 +350,12 @@ export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapMode
   };
 
   // ---- edges -----------------------------------------------------------------------------------
-  interface Acc { group: EdgeGroup; kind: EdgeKind; from: string; to: string; items: Edge[] }
+  interface Acc { group: EdgeGroup; kind: EdgeKind; prose: boolean; timing?: Edge['timing']; from: string; to: string; items: Edge[] }
   const acc = new Map<string, Acc>();
   for (const e of atlas.core.edges) {
     if (e.aggregate) continue; // re-aggregated below at segment level
-    const group = GROUP_OF[e.kind];
+    const prose = isProseCriterion(e);
+    const group = prose ? 'ref' : GROUP_OF[e.kind];
     if (!group) continue;
     let tail: string | undefined;
     let head: string | undefined;
@@ -301,8 +377,15 @@ export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapMode
         head = resolve(e.from, 'last');
         break;
       default:
+        if (e.supplies) {
+          // A 消费方 table row (kosmo 0.1 跨项目时点): `from` supplies `to`; the arrow points to the consumer.
+          tail = resolve(e.from, 'first');
+          head = resolve(e.to, 'last');
+          break;
+        }
         // version-prereq, locks, criterion-prereq, cross-ref: `from` waits on (or names) `to`.
-        tail = resolve(e.to, 'first');
+        // A timing clause about the later part or the gate of `to` attaches to its last segment.
+        tail = resolve(e.to, e.timing === 'late' || e.timing === 'around' ? 'last' : 'first');
         head = resolve(e.from, 'last');
     }
     if (!tail || !head) continue;
@@ -312,9 +395,10 @@ export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapMode
     const crossProject = cardById.get(tc)!.project !== cardById.get(hc)!.project;
     // Same-project relations other than the version sequence belong to the dependency graph.
     if (!crossProject && group !== 'seq') continue;
-    const key = `${e.kind}:${tail}>${head}`;
+    const timing = e.kind === 'version-prereq' ? e.timing : undefined;
+    const key = `${e.kind}${prose ? '~prose' : ''}${timing ? `~${timing}` : ''}:${tail}>${head}`;
     let a = acc.get(key);
-    if (!a) acc.set(key, (a = { group, kind: e.kind, from: tail, to: head, items: [] }));
+    if (!a) acc.set(key, (a = { group, kind: e.kind, prose, timing, from: tail, to: head, items: [] }));
     a.items.push(e);
   }
 
@@ -334,14 +418,16 @@ export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapMode
     else if (a.group === 'pair') label = '配对';
     else if (a.group === 'prereq' || a.group === 'lock') label = count === 1 && texts[0] ? texts[0] : `${KIND_WORD[a.kind]} ×${count}`;
     else {
-      label = `${KIND_WORD[a.kind]} ×${count}`;
+      label = `${KIND_WORD[a.prose ? 'criterion-prereq~prose' : a.kind]} ×${count}`;
       if (structured > 0 && structured < count) label += `（表格 ${structured}）`;
     }
     const constrains =
-      a.group === 'seq' ? !floating : a.group === 'prereq' || a.group === 'lock' ? true : a.group === 'crit' ? structured > 0 : false;
+      a.group === 'seq' ? !floating : a.group === 'prereq' ? !a.timing : a.group === 'lock' ? true : a.group === 'crit' ? structured > 0 : false;
     edges.push({
       id: key, group: a.group, kind: a.kind, from: a.from, to: a.to, fromCard, toCard, items: a.items, count, structured,
       label, text: texts.length === 1 ? texts[0] : undefined, constrains, cross, floating, src: a.items[0].src,
+      prose: a.prose || undefined,
+      timing: a.timing,
     });
   }
   edges.sort((x, y) => cmp(x.id, y.id));
@@ -349,9 +435,35 @@ export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapMode
   // ---- constraints -----------------------------------------------------------------------------
   interface Constraint { key: string; a: string; b: string; weight: number; edge?: RoadEdge }
   const constraints: Constraint[] = [];
+  const isFree = (cardId: string) => !!split.get(cardId)?.free;
   for (const c of cards) {
+    if (isFree(c.id)) continue;
     for (let i = 1; i < c.units.length; i++) {
       constraints.push({ key: `cp:${c.units[i - 1]}>${c.units[i]}`, a: c.units[i - 1], b: c.units[i], weight: 1000 });
+    }
+  }
+  // Probe pass: the version sequence holds for every milestone of a free card, and the version's
+  // own relations between its milestones order them (one way) or tie them (both ways).
+  const ties: [string, string][] = [];
+  if ([...split.values()].some(x => x.free)) {
+    for (const e of edges) {
+      if (e.group !== 'seq') continue;
+      if (isFree(e.toCard)) for (const u of cardById.get(e.toCard)!.units) constraints.push({ key: `seq-all:${e.from}>${u}`, a: e.from, b: u, weight: 1000 });
+      if (isFree(e.fromCard)) for (const u of cardById.get(e.fromCard)!.units) constraints.push({ key: `seq-all:${u}>${e.to}`, a: u, b: e.to, weight: 1000 });
+    }
+    const waits = new Set<string>();
+    for (const e of atlas.core.edges) {
+      if (e.aggregate || !e.structured || (e.kind !== 'depends' && e.kind !== 'criterion-prereq')) continue;
+      const a = resolve(e.from, 'last');
+      const b = resolve(e.to, 'first');
+      if (!a || !b || a === b || !units.get(a)!.milestones || units.get(a)!.card !== units.get(b)!.card || !isFree(units.get(a)!.card)) continue;
+      waits.add(`${a}\u0000${b}`);
+    }
+    for (const w of [...waits].sort(cmp)) {
+      const [a, b] = w.split('\u0000');
+      if (waits.has(`${b}\u0000${a}`)) {
+        if (a < b) ties.push([a, b]);
+      } else constraints.push({ key: `ms:${b}>${a}`, a: b, b: a, weight: 50 });
     }
   }
   // Floating versions: ordered only against the fixed versions around them.
@@ -398,9 +510,9 @@ export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapMode
     return r;
   };
   for (const u of units.keys()) parent.set(u, u);
-  for (const p of pairs) {
-    const ra = find(p.from);
-    const rb = find(p.to);
+  for (const [x, y] of [...pairs.map(p => [p.from, p.to] as const), ...ties]) {
+    const ra = find(x);
+    const rb = find(y);
     if (ra !== rb) parent.set(ra < rb ? rb : ra, ra < rb ? ra : rb);
   }
 
@@ -533,7 +645,7 @@ export function buildRoadmap(atlas: Atlas, options: RoadmapOptions): RoadmapMode
 
   return {
     options, cards, cardById, units, edges, edgeById: new Map(edges.map(e => [e.id, e])), lanes, rankCount,
-    dropped, stages, cardOfEntity,
+    dropped, stages, cardOfEntity, unitOfEntity,
   };
 
   function last(c: RoadCard) {
@@ -586,12 +698,16 @@ function findCycle<C extends { a: string; b: string; key: string }>(cs: C[], fin
 // ------------------------------------------------------------------------------------------------
 // Text helpers shared by the views.
 
-/** Display name of a unit: "krepi 0.1", "krepi 0.1 · v0.1.0-dev.2", "casxi-system". */
+/** Short key of a milestone id ("kyto/0.1/H00" → "H00"). */
+export const milestoneKey = (id: EntityId) => id.slice(id.lastIndexOf('/') + 1);
+
+/** Display name of a unit: "krepi 0.1", "krepi 0.1 · v0.1.0-dev.2", "kyto 0.1 · E00、M00", "casxi-system". */
 export function unitName(model: RoadmapModel, unitId: string, atlas: Atlas): string {
   const u = model.units.get(unitId);
   if (!u) return unitId;
   const c = model.cardById.get(u.card)!;
   const base = cardName(c);
+  if (c.units.length > 1 && u.milestones) return `${base} · ${u.milestones.map(milestoneKey).join('、')}`;
   if (c.units.length > 1 && u.checkpoint) {
     const cp = atlas.getAs(u.checkpoint, 'checkpoint');
     return `${base} · ${cp?.tag ?? u.checkpoint}`;
@@ -604,20 +720,30 @@ export function cardName(c: RoadCard): string {
   return PROJECT[c.project]?.label ?? c.projectEntity?.title ?? c.id;
 }
 
-/** Entity id the unit stands for (checkpoint for segments, else the card's version / project). */
+/** Entity id the unit stands for (checkpoint for segments, the milestone of a one-milestone
+ *  segment, else the card's version / project). */
 export function unitEntity(model: RoadmapModel, unitId: string): EntityId {
   const u = model.units.get(unitId);
   if (!u) return unitId;
-  return model.cardById.get(u.card)!.units.length > 1 && u.checkpoint ? u.checkpoint : u.card;
+  const segmented = model.cardById.get(u.card)!.units.length > 1;
+  if (segmented && u.checkpoint) return u.checkpoint;
+  if (segmented && u.milestones?.length === 1) return u.milestones[0];
+  return u.card;
 }
 
-/** Cross-project edges touching a card, split by direction (prerequisites in, dependents out). */
-export function cardRelations(model: RoadmapModel, cardId: string) {
+/** Cross-project edges touching a card, split by direction (prerequisites in, dependents out).
+ *  With `groups`, only edges of those groups; `hidden` counts the others. */
+export function cardRelations(model: RoadmapModel, cardId: string, groups?: Set<EdgeGroup>) {
   const incoming: RoadEdge[] = [];
   const outgoing: RoadEdge[] = [];
   const pairs: RoadEdge[] = [];
+  let hidden = 0;
   for (const e of model.edges) {
     if (!e.cross) continue;
+    if (groups && !groups.has(e.group)) {
+      if (e.fromCard === cardId || e.toCard === cardId) hidden++;
+      continue;
+    }
     if (e.group === 'pair') {
       if (e.fromCard === cardId || e.toCard === cardId) pairs.push(e);
       continue;
@@ -626,5 +752,5 @@ export function cardRelations(model: RoadmapModel, cardId: string) {
     else if (e.fromCard === cardId) outgoing.push(e);
   }
   const byNumber = (a: RoadEdge, b: RoadEdge) => (a.number ?? 0) - (b.number ?? 0);
-  return { incoming: incoming.sort(byNumber), outgoing: outgoing.sort(byNumber), pairs: pairs.sort(byNumber) };
+  return { incoming: incoming.sort(byNumber), outgoing: outgoing.sort(byNumber), pairs: pairs.sort(byNumber), hidden };
 }

@@ -14,7 +14,7 @@ import { EntityLink } from '@/components/EntityLink';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { StatusIcon } from '@/components/StatusBadge';
 import { useAtlas } from '@/data';
-import { parseWorkResult } from '@/data/asof';
+import { parseWorkResult, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { formatTime, mdToPlain } from '@/lib/format';
 import { EVENT_KIND_LABEL, FINDING_STATE_LABEL } from '@/lib/labels';
@@ -138,6 +138,7 @@ export function EventLine({
   event: e, showProject, time = 'relative', className,
 }: { event: AnyEvent; showProject?: boolean; time?: 'relative' | 'clock' | 'none'; className?: string }) {
   const Icon = EVENT_ICON[e.kind] ?? ArrowRight;
+  const { asOf } = useAsOf();
   return (
     <div className={cn('flex min-w-0 items-center gap-2 text-[13px]', className)} data-event={e.id}>
       <Icon aria-label={eventKindLabel(e.kind)} role="img" className="size-3.5 shrink-0 text-ink-3" />
@@ -152,7 +153,7 @@ export function EventLine({
       )}
       {time !== 'none' && (
         <time dateTime={e.t} title={formatTime(e.t)} className="tabular w-[4.5rem] shrink-0 text-right text-[11px] text-ink-3">
-          {time === 'clock' ? formatTime(e.t).slice(11) : relativeTime(e.t)}
+          {time === 'clock' ? formatTime(e.t).slice(11) : relativeTime(e.t, asOf)}
         </time>
       )}
     </div>
@@ -174,6 +175,7 @@ export function TimelineLink({ to, children, className }: { to: string; children
  */
 export function LastChange({ event: e, className }: { event: AnyEvent; className?: string }) {
   const Icon = EVENT_ICON[e.kind] ?? ArrowRight;
+  const { asOf } = useAsOf();
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', className)} data-event={e.id}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] [&>*:last-child]:max-w-full">
@@ -182,7 +184,7 @@ export function LastChange({ event: e, className }: { event: AnyEvent; className
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-3">
         <time dateTime={e.t} title={formatTime(e.t)} className="tabular">
-          {relativeTime(e.t)}
+          {relativeTime(e.t, asOf)}
         </time>
         {e.pr && e.pr !== e.entity && <EntityChip id={e.pr} size="sm" showTitle={false} preview={false} />}
       </div>

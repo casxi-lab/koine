@@ -37,12 +37,21 @@ export function useScrollSpy(ids: string[]): string | undefined {
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(measure);
     };
+    // Content growing below (progressively mounted document chunks, loaded sections) resizes the
+    // body many times in a row: measure once it settles, not on every frame (each measure reads
+    // every target's position and so lays out chunks the browser would otherwise skip).
+    let settle = 0;
+    const onResize = () => {
+      window.clearTimeout(settle);
+      settle = window.setTimeout(onScroll, 200);
+    };
     measure();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
-    const ro = new ResizeObserver(onScroll);
+    const ro = new ResizeObserver(onResize);
     ro.observe(document.body);
     return () => {
+      window.clearTimeout(settle);
       ro.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);

@@ -33,6 +33,8 @@ import { crossProjectEdges, milestoneLinks, ownedFindingIndex, shortWorkId, task
 import { SectionRail, SectionStrip, useInitialHashScroll, useJump, useScrollSpy, type NavSection } from './SectionNav';
 import { SourceExcerpt } from './SourceExcerpt';
 import { TaskTable } from './TaskTable';
+import { RelatedAdrList, RelatedOdList } from './RelatedSections';
+import { relatedAdrs, relatedOwnerDecisions } from '@/views/entity/related';
 import { Clamp, HIT, Muted, PageSection } from './ui';
 
 const actionBtn = cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11 max-md:px-3');
@@ -49,6 +51,11 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
   }, [atlas, tasks]);
   const links = useMemo(() => milestoneLinks(atlas, m.tasks), [atlas, m.tasks]);
   const cross = useMemo(() => crossProjectEdges(atlas, m.tasks, m.project), [atlas, m.tasks, m.project]);
+  const adrs = useMemo(() => relatedAdrs(atlas, m.tasks, { records: m.records, asOf: atlas.asOf }), [atlas, m.tasks, m.records]);
+  const ods = useMemo(
+    () => relatedOwnerDecisions(atlas, m.tasks, { adrs: adrs.map(a => a.adr.id), records: m.records }),
+    [atlas, m.tasks, m.records, adrs],
+  );
   const counts = countsOf(m);
   const crit = sums.reduce((a, s) => ({ checked: a.checked + s.criteria.checked, total: a.total + s.criteria.total }), { checked: 0, total: 0 });
   const prs = new Set(tasks.flatMap(t => t.prs.filter(p => !p.startsWith('casxi-build#')))).size;
@@ -66,6 +73,8 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
     { id: 'tasks', label: '任务', count: tasks.length },
     { id: 'deps', label: '依赖', count: links.upstream.length + links.downstream.length },
     ...(cross.length ? [{ id: 'cross', label: '跨项目', count: cross.length }] : []),
+    ...(adrs.length ? [{ id: 'adrs', label: 'ADR', count: adrs.length }] : []),
+    ...(ods.length ? [{ id: 'decisions', label: '待决', count: ods.length, flag: ods.some(o => o.od.state === 'open') }] : []),
     { id: 'records', label: '记录', count: (m.records?.length ?? 0) + taskRecords.length },
     { id: 'history', label: '变化' },
     { id: 'source', label: '原文' },
@@ -183,6 +192,16 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
                   </li>
                 ))}
               </ul>
+            </PageSection>
+          )}
+          {adrs.length > 0 && (
+            <PageSection id="adrs" title="相关 ADR" count={adrs.length} description="里程碑的任务与记录引入或决定的 ADR，以及交付其任务判据的 ADR（新的在上）">
+              <RelatedAdrList rows={adrs} relativeTo={m.id} empty="没有相关的 ADR。" />
+            </PageSection>
+          )}
+          {ods.length > 0 && (
+            <PageSection id="decisions" title="待负责人决定" count={ods.length} description="涉及这个里程碑的任务的待决事项，以及由它的记录或相关 ADR 决定的">
+              <RelatedOdList rows={ods} relativeTo={m.id} empty="没有相关的待决事项。" />
             </PageSection>
           )}
           <PageSection id="records" title="记录" count={(m.records?.length ?? 0) + taskRecords.length} description="点名这个里程碑的记录，以及它的任务的开工、批次与关闭记录（新的在上）">

@@ -24,6 +24,7 @@ import { Lifecycle, type LifeStep } from '../Lifecycle';
 import { MentionsSection } from '../Mentions';
 import type { MentionGroup } from '../citations';
 import type { NavSection } from '../nav';
+import { concludedOwnerDecisions, type ConcludedOd } from '../related';
 import { AsideBadges, AsideCard, AsideRow, EntityShell, EntityHeader, JumpButton } from '../Shell';
 import { ChipRow, Clamp, Fact, FactGrid, Muted, PageSection, Panel, RepoTag, SubHead, type FactItem } from '../ui';
 import { DecisionsSection, type CiteCounts } from './Decisions';
@@ -71,9 +72,10 @@ export function AdrPage({ adr }: { adr: Adr }) {
     setCiteCounts(new Map([...m.entries()].map(([k, v]) => [k, v.size])));
   }, []);
 
+  const concluded = useMemo(() => concludedOwnerDecisions(atlas, adr), [atlas, adr]);
   if (adr.status === 'redirect') return <RedirectAdr adr={adr} />;
 
-  const links = adr.delivers.length + adr.concludes.length + adr.basis.length + (adr.basisDocs?.length ?? 0) + (adr.ownerDecisions?.length ?? 0)
+  const links = adr.delivers.length + concluded.length + adr.basis.length + (adr.basisDocs?.length ?? 0) + (adr.ownerDecisions?.length ?? 0)
     + (adr.baselines?.length ?? 0) + (adr.processRecords?.length ?? 0) + (adr.authorities?.length ?? 0) + (adr.basisAdrs?.length ?? 0);
   const later = adr.laterChangeEntries?.length ?? 0;
   const sections: NavSection[] = [
@@ -110,7 +112,7 @@ export function AdrPage({ adr }: { adr: Adr }) {
     >
       <DecisionsSection adr={adr} citeCounts={citeCounts} />
       <RelationsSection adr={adr} />
-      {links > 0 && <LinksSection adr={adr} />}
+      {links > 0 && <LinksSection adr={adr} concluded={concluded} />}
       {(later > 0 || adr.laterChanges) && <LaterSection adr={adr} />}
       <HistorySection adr={adr} />
       <MentionsSection
@@ -188,7 +190,7 @@ function AdrHeader({ adr }: { adr: Adr }) {
 // ------------------------------------------------------------------------------------------------
 // 交付与依据
 
-function LinksSection({ adr }: { adr: Adr }) {
+function LinksSection({ adr, concluded }: { adr: Adr; concluded: ConcludedOd[] }) {
   const atlas = useAtlas();
   const byTask = useMemo(() => {
     const m = new Map<EntityId, EntityId[]>();
@@ -224,18 +226,21 @@ function LinksSection({ adr }: { adr: Adr }) {
     },
     {
       key: 'concludes', label: '结案的待决事项', wide: true,
-      value: adr.concludes.length > 0 && (
-        <ul className="flex flex-col gap-1">
-          {adr.concludes.map(id => {
-            const od = atlas.getAs(id, 'owner-decision');
-            return (
-              <li key={id} className="flex min-w-0 flex-wrap items-center gap-1.5">
-                <EntityChip id={id} size="sm" showTitle={false} />
-                <span className="min-w-0 text-[13px] text-ink-2">{od && od.title !== od.id ? od.title : ''}</span>
-                {od && <Badge size="sm" variant={od.state === 'open' ? 'outline' : 'muted'}>{od.state === 'open' ? '待决定' : '已决定'}</Badge>}
-              </li>
-            );
-          })}
+      hint: '本 ADR 写明结案的，以及待负责人决定登记记为由本 ADR 决定的',
+      value: concluded.length > 0 && (
+        <ul className="flex flex-col gap-1" data-testid="adr-concluded-ods">
+          {concluded.map(({ od, via }) => (
+            <li key={od.id} className="flex min-w-0 flex-wrap items-center gap-1.5" data-od={od.id} data-via={via.join(' ')}>
+              <EntityChip id={od.id} size="sm" showTitle={false} />
+              <span className="min-w-0 text-[13px] text-ink-2">{od.title !== od.id ? <RichTitle text={od.title} /> : ''}</span>
+              <Badge size="sm" variant={od.state === 'open' ? 'outline' : 'muted'}>{od.state === 'open' ? '待决定' : '已决定'}</Badge>
+              {!via.includes('concludes') && (
+                <span className="text-[11px] text-ink-3" title="ADR 正文没有写明结案；待负责人决定的登记记为由本 ADR 决定">
+                  据待决登记
+                </span>
+              )}
+            </li>
+          ))}
         </ul>
       ),
     },

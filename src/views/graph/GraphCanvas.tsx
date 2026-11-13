@@ -23,9 +23,8 @@ import type { Box, Direction, LayoutResult } from './layout';
 import { neighbours, type GNode, type GraphModel } from './model';
 import { NODE_TYPES } from './nodes';
 import { createGraphUi, GraphDisplayContext, GraphUiContext, type GraphDisplay, type GraphUiState, type Highlight } from './store';
+import { FAR_ZOOM, hottest, openingView, READ_ZOOM, taskHeat, type Heat } from './viewport';
 import type { StoreApi } from 'zustand/vanilla';
-
-export const FAR_ZOOM = 0.55;
 
 /** Screen-reader strings of React Flow, in Chinese and matching this canvas' keys. */
 const ARIA = {
@@ -291,59 +290,59 @@ function CanvasInner(p: GraphCanvasProps) {
   const fitOptions = useMemo(() => ({ padding: compact ? 0.08 : 0.05, maxZoom: compact ? 1 : 1.05, minZoom: 0.04 }), [compact]);
 
   /**
-   * Initial view of a scope: the whole graph when it is readable (zoom ≥ 0.45), else the full
-   * cross-axis at a zoom between 0.32 and 0.8, starting at the first unfinished node (where the
-   * remaining work begins). The fit button always shows the whole graph.
+   * Opening view of a scope (viewport.ts): the whole graph when it is readable, else a readable zoom
+   * on the work in hand (focus seeds, active slots, in progress, blocked, else the unfinished node
+   * earliest along the flow). Embedded graphs always fit. The fit button always shows the whole graph.
    */
   const smartFit = useCallback((duration: number) => {
     const el = wrapRef.current;
     if (!el) return;
-    const W = el.clientWidth, pad = 28;
-    // The page canvas keeps its bottom strip for the legend.
-    const H = el.clientHeight - (embedded ? 0 : 44);
-    const all = Math.min((W - 2 * pad) / Math.max(layout.width, 1), (H - 2 * pad) / Math.max(layout.height, 1));
-    if (embedded || all >= 0.45) {
+    if (embedded) {
       void rf.fitView({ ...fitOptions, duration }).then(() => applyZoom(rf.getZoom()));
       return;
     }
-    // A focused view opens on its seeds.
-    const seeds = model.nodes.filter(n => n.focus === 'seed').map(n => layout.nodes.get(n.id)).filter((b): b is Box => !!b);
-    if (seeds.length) {
-      const x0 = Math.min(...seeds.map(b => b.x)), x1 = Math.max(...seeds.map(b => b.x + b.width));
-      const y0 = Math.min(...seeds.map(b => b.y)), y1 = Math.max(...seeds.map(b => b.y + b.height));
-      const z = Math.min(0.9, Math.max(0.45, Math.min((W - 2 * pad) / (x1 - x0 + 400), (H - 2 * pad) / (y1 - y0 + 200))));
-      const vx = W / 2 - ((x0 + x1) / 2) * z;
-      const vy = H / 2 - ((y0 + y1) / 2) * z;
-      void rf.setViewport({ x: vx, y: vy, zoom: z }, { duration }).then(() => applyZoom(z));
-      return;
+    const leaves = model.nodes.filter(n => n.type !== 'group' && !n.stub && !n.external && n.entity);
+    const workOf = (id: EntityId) => {
+      const e = atlas.get(id);
+      return e && (e.kind === 'task' || e.kind === 'milestone') ? e : undefined;
+    };
+    const heat = (n: GNode): Heat => {
+      const e = workOf(n.entity!);
+      if (e?.kind === 'task') return taskHeat(e);
+      if (e?.kind !== 'milestone') return 0;
+      return e.tasks.reduce<Heat>((h, t) => {
+        const te = workOf(t);
+        return te?.kind === 'task' ? (Math.max(h, taskHeat(te)) as Heat) : h;
+      }, 0);
+    };
+    let region = model.nodes.filter(n => n.focus === 'seed');
+    // A focused node opens in the middle, with room for the ends of its neighbours.
+    const focused = region.length > 0;
+    if (!region.length) region = hottest(leaves, heat);
+    if (!region.length) {
+      // The unfinished node earliest along the flow.
+      let start: { n: GNode; main: number } | undefined;
+      for (const n of leaves) {
+        const w = workOf(n.entity!)?.work;
+        const b = layout.nodes.get(n.id);
+        if (!b || w === 'COMPLETE' || w === 'CANCELLED') continue;
+        const main = dir === 'RIGHT' ? b.x : b.y;
+        if (!start || main < start.main) start = { n, main };
+      }
+      if (start) region = [start.n];
     }
-    // The unfinished node earliest along the flow: the view opens on it.
-    let start: { main: number; cross: number } | undefined;
-    for (const n of model.nodes) {
-      if (n.type === 'group' || n.stub) continue;
-      const e = n.entity ? atlas.get(n.entity) : undefined;
-      const w = e && (e.kind === 'task' || e.kind === 'milestone') ? e.work : undefined;
-      if (w === 'COMPLETE' || w === 'CANCELLED') continue;
-      const b = layout.nodes.get(n.id);
-      if (!b) continue;
-      const main = dir === 'RIGHT' ? b.x : b.y;
-      const cross = dir === 'RIGHT' ? b.y + b.height / 2 : b.x + b.width / 2;
-      if (!start || main < start.main) start = { main, cross };
-    }
-    start ??= { main: 0, cross: dir === 'RIGHT' ? layout.height / 2 : layout.width / 2 };
-    let x: number, y: number, zoom: number;
-    // When the frontier is on the first screen anyway, open at the start of the graph.
-    const lead = (z: number, span: number) => (start!.main * z < span * 0.55 ? 0 : start!.main - 60);
-    if (dir === 'RIGHT') {
-      zoom = Math.min(0.8, Math.max(0.32, (H - 2 * pad) / layout.height));
-      x = pad - lead(zoom, W) * zoom;
-      y = layout.height * zoom < H - 2 * pad ? (H - layout.height * zoom) / 2 : Math.min(pad, Math.max(H - pad - layout.height * zoom, H / 2 - start.cross * zoom));
-    } else {
-      zoom = Math.min(0.8, Math.max(0.32, (W - 2 * pad) / layout.width));
-      y = pad - lead(zoom, H) * zoom;
-      x = layout.width * zoom < W - 2 * pad ? (W - layout.width * zoom) / 2 : Math.min(pad, Math.max(W - pad - layout.width * zoom, W / 2 - start.cross * zoom));
-    }
-    void rf.setViewport({ x, y, zoom }, { duration }).then(() => applyZoom(zoom));
+    const view = openingView({
+      width: el.clientWidth,
+      // The page canvas keeps its bottom strip for the legend.
+      height: el.clientHeight - 44,
+      pad: 28,
+      layout,
+      dir,
+      region: region.map(n => layout.nodes.get(n.id)).filter((b): b is Box => !!b),
+      margin: focused ? 200 : undefined,
+      centre: focused,
+    });
+    void rf.setViewport(view, { duration }).then(() => applyZoom(view.zoom));
   }, [layout, model, atlas, dir, embedded, rf, fitOptions, applyZoom]);
 
   /** Centre a node in the visible part of the canvas (left of the detail panel). */
@@ -352,7 +351,8 @@ function CanvasInner(p: GraphCanvasProps) {
     const b = layout.nodes.get(id);
     if (!el || !b) return false;
     const W = el.clientWidth - (p.rightInset ?? 0), H = el.clientHeight;
-    const zoom = Math.min(1, Math.max(rf.getZoom(), 0.72));
+    // At least readable (a node located from the details or the table shows its text).
+    const zoom = Math.min(1, Math.max(rf.getZoom(), READ_ZOOM));
     const x = W / 2 - (b.x + b.width / 2) * zoom;
     const y = H / 2 - (b.y + b.height / 2) * zoom;
     void rf.setViewport({ x, y, zoom }, { duration }).then(() => applyZoom(zoom));
@@ -447,7 +447,8 @@ function CanvasInner(p: GraphCanvasProps) {
             zoomOnScroll={false}
             panOnScroll={!embedded}
             preventScrolling={!embedded}
-            zoomActivationKeyCode={embedded ? ['Meta', 'Control'] : null}
+            // ⌘ / Ctrl + wheel zooms (a trackpad pinch too); the plain wheel pans on the page.
+            zoomActivationKeyCode={['Meta', 'Control']}
             onlyRenderVisibleElements={nodes.length > 160}
             onNodeMouseEnter={onNodeEnter}
             onNodeMouseMove={onNodeMove}
@@ -498,10 +499,10 @@ function ZoomControls({ onFit, compact }: { onFit: () => void; compact?: boolean
   );
   return (
     <div className={cn('flex overflow-hidden rounded-lg border border-line bg-surface shadow-pop', compact ? 'flex-row [&>button+button]:border-l [&>button+button]:border-t-0' : 'flex-col')} role="group" aria-label="缩放">
-      <button type="button" className={btn} onClick={() => void rf.zoomIn({ duration: 200 })} aria-label="放大" title="放大">
+      <button type="button" className={btn} onClick={() => void rf.zoomIn({ duration: 200 })} aria-label="放大" title="放大（或按住 ⌘ / Ctrl 滚动）">
         <Plus className="size-4" />
       </button>
-      <button type="button" className={cn(btn, 'border-t border-line')} onClick={() => void rf.zoomOut({ duration: 200 })} aria-label="缩小" title="缩小">
+      <button type="button" className={cn(btn, 'border-t border-line')} onClick={() => void rf.zoomOut({ duration: 200 })} aria-label="缩小" title="缩小（或按住 ⌘ / Ctrl 滚动）">
         <Minus className="size-4" />
       </button>
       <button type="button" className={cn(btn, 'border-t border-line')} onClick={onFit} aria-label="适配视图" title="适配视图" data-testid="graph-fit">

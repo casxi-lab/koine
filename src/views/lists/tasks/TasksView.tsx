@@ -1,9 +1,15 @@
 // /tasks: every task of every stage plan in one virtualized table (desktop) or card list (phone),
-// with filters (project, version, work state, active slot, blocked, open findings), text search,
-// sort and grouping (version / milestone / work state / checkpoint). All view state is in the URL.
-// Work state follows the global as-of day (statusHistory), like the rest of the site.
+// with filters (project, version, work state, active slot, blocked, waiting on dependencies, open
+// findings), text search, sort and grouping (version / milestone / work state / checkpoint). All
+// view state is in the URL. Work state follows the global as-of day (statusHistory), like the rest
+// of the site.
+//
+// `blocked=1` is exactly the tasks whose state is BLOCKED (the overview's 阻塞 tile links here);
+// `wait=1` adds the unfinished tasks whose 验收依赖 are not all complete. Cancelled rows stay in
+// the list (struck through) and the count says how many of the shown rows they are, since the
+// progress figures elsewhere leave them out.
 
-import { Columns3, GitPullRequest, Group, Lightbulb, ListFilter, OctagonPause, Zap } from 'lucide-react';
+import { Columns3, GitPullRequest, Group, Hourglass, Lightbulb, ListFilter, OctagonPause, Zap } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { StatusCounts, Task, Work } from '@shared/model';
@@ -37,7 +43,7 @@ import {
 const DEFAULT_SORT: SortState<TaskSortKey> = { key: 'plan', desc: false };
 const DEFAULT_HIDDEN = ['version', 'milestone'];
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x));
-const FILTER_KEYS = ['q', 'p', 'v', 'w', 'active', 'blocked', 'of'] as const;
+const FILTER_KEYS = ['q', 'p', 'v', 'w', 'active', 'blocked', 'wait', 'of'] as const;
 
 function countsOf(rows: TaskRow[]): StatusCounts {
   const c: StatusCounts = { total: 0, complete: 0, inProgress: 0, blocked: 0, planned: 0 };
@@ -66,6 +72,7 @@ export default function TasksView() {
   const [works, setWorks] = useListParam('w');
   const [activeOnly, setActiveOnly] = useFlagParam('active');
   const [blockedOnly, setBlockedOnly] = useFlagParam('blocked');
+  const [waitingOnly, setWaitingOnly] = useFlagParam('wait');
   const [openFindingsOnly, setOpenFindingsOnly] = useFlagParam('of');
   const [sort, setSort] = useSortParam<TaskSortKey>(DEFAULT_SORT, TASK_SORT_KEYS);
   const [group, setGroup] = useStringParam<TaskGroup>('group', 'none', TASK_GROUPS);
@@ -90,10 +97,11 @@ export default function TasksView() {
       v: (r: TaskRow) => vSet.size === 0 || vSet.has(r.t.version),
       w: (r: TaskRow) => wSet.size === 0 || wSet.has(r.work),
       active: (r: TaskRow) => !activeOnly || !!r.t.active,
-      blocked: (r: TaskRow) => !blockedOnly || r.blocked,
+      blocked: (r: TaskRow) => !blockedOnly || r.work === 'BLOCKED',
+      wait: (r: TaskRow) => !waitingOnly || r.unmetDeps.length > 0,
       of: (r: TaskRow) => !openFindingsOnly || r.openFindings > 0,
     };
-  }, [needle, projects, versions, works, activeOnly, blockedOnly, openFindingsOnly]);
+  }, [needle, projects, versions, works, activeOnly, blockedOnly, waitingOnly, openFindingsOnly]);
   const passes = useCallback(
     (r: TaskRow, except?: keyof typeof preds) => (Object.keys(preds) as (keyof typeof preds)[]).every(k => k === except || preds[k](r)),
     [preds],
@@ -135,10 +143,17 @@ export default function TasksView() {
     ];
   }, [atlas, all, existing, passes, projects, versions, works, setProjects, setVersions, setWorks]);
 
-  const flagCount = (k: 'active' | 'blocked' | 'of') => existing.filter(r => passes(r, k) && (k === 'active' ? r.t.active : k === 'blocked' ? r.blocked : r.openFindings > 0)).length;
+  const FLAG_TEST: Record<'active' | 'blocked' | 'wait' | 'of', (r: TaskRow) => boolean> = {
+    active: r => !!r.t.active,
+    blocked: r => r.work === 'BLOCKED',
+    wait: r => r.unmetDeps.length > 0,
+    of: r => r.openFindings > 0,
+  };
+  const flagCount = (k: keyof typeof FLAG_TEST) => existing.filter(r => passes(r, k) && FLAG_TEST[k](r)).length;
   const flags: Flag[] = [
     { key: 'active', label: '活动位', icon: Zap, value: activeOnly, onChange: setActiveOnly, count: flagCount('active'), title: '只看在活动位的任务（下一步）' },
-    { key: 'blocked', label: '受阻或待依赖', icon: OctagonPause, value: blockedOnly, onChange: setBlockedOnly, count: flagCount('blocked'), title: '工作状态为阻塞，或验收依赖尚未全部完成' },
+    { key: 'blocked', label: '阻塞', icon: OctagonPause, value: blockedOnly, onChange: setBlockedOnly, count: flagCount('blocked'), title: '工作状态为阻塞（BLOCKED）的任务' },
+    { key: 'wait', label: '待依赖', icon: Hourglass, value: waitingOnly, onChange: setWaitingOnly, count: flagCount('wait'), title: '尚未完成，且验收依赖中还有未完成的任务' },
     { key: 'of', label: '有未处置发现', icon: Lightbulb, value: openFindingsOnly, onChange: setOpenFindingsOnly, count: flagCount('of'), title: '关联的发现（来源或建议归属）中仍有未处置或等负责人的' },
   ];
 
@@ -198,6 +213,7 @@ export default function TasksView() {
   }, [filtered, group, collapsed, cpOrder]);
 
   const counts = useMemo(() => countsOf(filtered), [filtered]);
+  const cancelledShown = filtered.length - counts.total;
   const columns = useTaskColumns();
   const visibleColumns = columns.filter(c => !hidden.includes(c.id));
 
@@ -224,6 +240,7 @@ export default function TasksView() {
           <>
             <span className="tabular" data-testid="task-count">
               显示 {filtered.length} / {existing.length} 项
+              {cancelledShown > 0 && <span className="text-ink-3">（含已取消 {cancelledShown}）</span>}
             </span>
             {asOf && <span className="rounded bg-wash px-1.5 py-0.5 text-ink-2">截至 {asOf} 的状态</span>}
           </>

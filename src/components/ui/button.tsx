@@ -13,11 +13,13 @@ export const buttonVariants = cva(
         ghost: 'text-ink-2 hover:bg-wash hover:text-ink-1',
         subtle: 'bg-wash text-ink-1 hover:bg-wash-strong',
       },
+      // sm, md and icon are below 44 px: on touch screens an invisible pseudo-element extends
+      // the hit area to 44 px tall (icon: 44 × 44) without changing the layout, as on chips.
       size: {
-        sm: 'h-8 px-2.5 text-[13px]',
-        md: 'h-9 px-3 text-sm',
+        sm: "relative h-8 px-2.5 text-[13px] pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:content-['']",
+        md: "relative h-9 px-3 text-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']",
         lg: 'h-11 px-4 text-sm',
-        icon: 'size-9',
+        icon: "relative size-9 pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-['']",
         /** ≥44 px touch target (phones). */
         touch: 'size-11',
       },

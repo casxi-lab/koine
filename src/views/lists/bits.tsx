@@ -244,10 +244,59 @@ export function resolvedFirst(atlas: Atlas, ids: EntityId[]): EntityId[] {
 }
 
 // ------------------------------------------------------------------------------------------------
+// Ids in narrow cells
+
+/**
+ * A work id without its project, for rows that show the project in a column of their own
+ * ("krepi/0.1/F04/T08" → "0.1/F04/T08"): narrow cells keep the distinguishing end of the id
+ * instead of cutting it off. Other ids are returned as they are.
+ */
+export function idInProject(id: EntityId, project?: string): string {
+  return project && /^[a-z]+\/\d/.test(id) && id.startsWith(`${project}/`) ? id.slice(project.length + 1) : id;
+}
+
+/**
+ * Where the distinguishing end of an id starts, for ids whose chip shows the id itself: the
+ * milestone of a work id ("krepi/0.1/F04/T08#D3" → "F04/T08#D3", also "0.1/F04/T08"), the number
+ * of a pull request ("casxi-build#338" → "#338"). 0: no such split.
+ */
+export function idTailStart(id: string): number {
+  const w = /^(?:[a-z]+\/)?\d+\.\d+\+?\/(?=[A-Z]\d{2}(?:[/#]|$))/.exec(id);
+  if (w) return w[0].length;
+  const pr = /^[a-z][a-z0-9-]*(?=#\d+$)/.exec(id);
+  return pr ? pr[0].length : 0;
+}
+
+/**
+ * An id on one line that, when its cell is too narrow, gives up the middle of the id and never
+ * its distinguishing end: "kyto/0.…E00/T01", "casxi-b…#338".
+ */
+export function MiddleId({ id }: { id: string }) {
+  const cut = idTailStart(id);
+  if (cut <= 0) return <>{id}</>;
+  return (
+    <span className="flex min-w-0" data-middle-id>
+      <span className="min-w-0 truncate">{id.slice(0, cut)}</span>
+      <span className="shrink-0">{id.slice(cut)}</span>
+    </span>
+  );
+}
+
+/**
+ * Chip label of an id in a row of `project` (undefined: the chip's own label): work ids of the
+ * row's project without the project, other work ids and pull requests shortened in the middle when
+ * the cell is narrow.
+ */
+export function chipLabelIn(id: EntityId, project?: string): ReactNode | undefined {
+  const rel = idInProject(id, project);
+  return idTailStart(rel) > 0 ? <MiddleId id={rel} /> : undefined;
+}
+
+// ------------------------------------------------------------------------------------------------
 // Chip lists in table cells (one line; the rest behind "+n")
 
 export function ChipList({
-  ids, max = 2, size = 'sm', statusIcon, showTitle = false, wrap, className, emptyText = '—',
+  ids, max = 2, size = 'sm', statusIcon, showTitle = false, wrap, className, emptyText = '—', project,
 }: {
   ids: EntityId[];
   max?: number;
@@ -257,6 +306,8 @@ export function ChipList({
   wrap?: boolean;
   className?: string;
   emptyText?: string;
+  /** The row's project: one-line cells show its work ids without the project ("0.1/F04/T08"). */
+  project?: string;
 }) {
   if (ids.length === 0) return <span className="text-ink-3">{emptyText}</span>;
   const unique = ids.length > 1 ? [...new Set(ids)] : ids;
@@ -264,9 +315,22 @@ export function ChipList({
   const rest = unique.slice(max);
   return (
     <span className={cn('flex min-w-0 items-center gap-1', wrap ? 'flex-wrap' : 'overflow-hidden', className)}>
-      {shown.map(id => (
-        <StateChip key={id} id={id} size={size} statusIcon={statusIcon} showTitle={showTitle} className={wrap ? 'min-w-0' : 'shrink-0'} />
-      ))}
+      {shown.map(id => {
+        // One-line cells: ids give up their middle, never their end (wrapped lists show them whole).
+        const label = wrap || showTitle ? undefined : chipLabelIn(id, project);
+        return (
+          <StateChip
+            key={id}
+            id={id}
+            size={size}
+            statusIcon={statusIcon}
+            showTitle={showTitle}
+            label={label}
+            mono={label !== undefined}
+            className="min-w-0"
+          />
+        );
+      })}
       {rest.length > 0 && <MoreChips ids={rest} statusIcon={statusIcon} />}
     </span>
   );

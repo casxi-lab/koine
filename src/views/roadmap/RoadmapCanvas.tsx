@@ -1,11 +1,15 @@
 // The roadmap canvas: React Flow with the custom card / stage nodes and road edges, a backdrop of
 // lanes and rows under it, sticky lane headers, legend, zoom controls, minimap (desktop) and an
 // edge tooltip. Pan with drag or scroll, zoom with pinch or ⌘/Ctrl + scroll.
+//
+// Opening view: a readable zoom (desktop ≥ 0.75, phone ≥ 0.6, at most 1; the whole width when it
+// fits) and the band of rows that holds most of the work in progress (startViewport), not the
+// whole map shrunk to unreadable text.
 
 import '@xyflow/react/dist/base.css';
 import './roadmap.css';
 import { MiniMap, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useStore, type Viewport } from '@xyflow/react';
-import { ArrowUpToLine, ChevronDown, Info, Maximize, Minus, Plus } from 'lucide-react';
+import { ArrowUpToLine, ChevronDown, ChevronLeft, Info, Maximize, Minus, Plus, Spline } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ProjectStripe } from '@/components/ProjectBadge';
@@ -13,15 +17,79 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
+import { readStorage, writeStorage } from '@/lib/storage';
 import { useTheme } from '@/lib/theme';
+import { checkpointPhase } from './asOf';
 import { EdgeNumber, EdgeSample } from './bits';
+import { cardPhase, milestoneUnitPhase } from './cards';
 import { RoadmapContext, useRoadmap, type RoadmapContextValue } from './context';
-import { G } from './geometry';
-import { EDGE_GROUPS, GROUP_HINT, GROUP_LABEL, unitName, type EdgeGroup } from './model';
+import { G, type RoadmapLayout } from './geometry';
+import { EDGE_GROUPS, GROUP_HINT, GROUP_LABEL, unitName, type EdgeGroup, type RoadmapModel } from './model';
+import type { StateView } from './stateView';
+import type { Atlas } from '@/data';
 import { edgeTypes, minimapColor, nodeTypes, type CardNode, type RoadFlowEdge, type StageNode } from './nodes';
 import { useFocusStore } from './state';
 
 const HEADER_H = 52; // sticky lane header band (screen px)
+const LEGEND_H = 64; // legend bar / pill and its margin at the bottom of the canvas (screen px)
+
+/** Smallest opening zoom at which card text stays readable (15 px titles ≥ 11 px on desktop). */
+export const READABLE_ZOOM = { desktop: 0.75, phone: 0.6 } as const;
+
+interface Rect { x: number; w: number; top: number; bottom: number }
+
+/** Boxes of the work in progress: active checkpoint segments, active unsegmented cards (and, under
+ *  as-of, a predecessor that was still active that day). */
+export function activeRects(atlas: Atlas, model: RoadmapModel, layout: RoadmapLayout, view: StateView): Rect[] {
+  const out: Rect[] = [];
+  for (const c of model.cards) {
+    const b = layout.cards.get(c.id);
+    if (!b) continue;
+    const phase = cardPhase(view, c);
+    if (b.segments.length > 1) {
+      for (const s of b.segments) {
+        const unit = model.units.get(s.unit);
+        const cp = unit?.checkpoint ? atlas.getAs(unit.checkpoint, 'checkpoint') : undefined;
+        const p = cp ? checkpointPhase(view, cp, phase) : unit?.milestones ? milestoneUnitPhase(atlas, view, unit, phase) : undefined;
+        if (p === 'active') out.push({ x: b.x, w: b.w, top: s.top, bottom: s.bottom });
+      }
+    } else if (phase === 'active') out.push({ x: b.x, w: b.w, top: b.y, bottom: b.y + b.h });
+  }
+  return out;
+}
+
+/** The opening viewport: readable zoom; the row band (starting at a row top, or the very top) that
+ *  shows the most work in progress, the earliest band on ties; horizontally the whole width when it
+ *  fits, else from the lane of the leftmost work in progress in that band. */
+export function startViewport(
+  layout: RoadmapLayout, active: Rect[], size: { w: number; h: number }, readable: number,
+): Viewport {
+  const fitW = (size.w - 24) / layout.width;
+  const zoom = Math.min(1, Math.max(readable, fitW));
+  const visH = Math.max(size.h - HEADER_H - LEGEND_H, 120) / zoom;
+  // Candidate bands: the top of the map, and each row top (minus half a row gap).
+  const starts = [{ y: 0, flowTop: 0, flowBottom: (size.h - LEGEND_H) / zoom }];
+  for (const r of layout.rows) {
+    const flowTop = r.top - G.ROW_GAP / 2;
+    starts.push({ y: HEADER_H + 4 - flowTop * zoom, flowTop, flowBottom: flowTop + visH });
+  }
+  const shown = (b: (typeof starts)[number]) =>
+    active.filter(a => Math.min(a.bottom, b.flowBottom) - Math.max(a.top, b.flowTop) >= Math.min(a.bottom - a.top, 60));
+  let best = starts[0];
+  let bestN = shown(best).length;
+  for (const b of starts.slice(1)) {
+    const n = shown(b).length;
+    if (n > bestN) [best, bestN] = [b, n];
+  }
+  let x: number;
+  if (fitW >= readable || fitW >= 1) x = Math.max((size.w - layout.width * Math.min(zoom, 1)) / 2, 8);
+  else {
+    const left = Math.min(...shown(best).map(a => a.x), Number.POSITIVE_INFINITY);
+    const fx = Number.isFinite(left) ? left - 24 : 0;
+    x = Math.min(8, Math.max(size.w - layout.width * zoom - 8, -fx * zoom));
+  }
+  return { x, y: best.y, zoom };
+}
 
 export function RoadmapCanvas({ rightInset, fitKey }: { rightInset: number; fitKey?: string }) {
   return (
@@ -82,12 +150,34 @@ function CanvasInner({ rightInset, fitKey }: { rightInset: number; fitKey?: stri
     [model, layout, params.groups],
   );
 
+  const readable = desktop ? READABLE_ZOOM.desktop : READABLE_ZOOM.phone;
+  /** The top of the map at the readable zoom (回到顶部). */
   const initial = useCallback(
     (w: number): Viewport => {
-      const zoom = Math.min(1, Math.max(0.3, (w - 24) / layout.width));
+      const zoom = Math.min(1, Math.max(readable, (w - 24) / layout.width));
       return { x: Math.max((w - layout.width * zoom) / 2, 8), y: 0, zoom };
     },
-    [layout.width],
+    [layout.width, readable],
+  );
+  // Opening view (computed once the canvas has a size): a card selected in the URL, else the band
+  // with the most work in progress.
+  const start = useMemo(
+    () => {
+      if (!size) return undefined;
+      const v = startViewport(layout, activeRects(ctx.atlas, model, layout, ctx.view), size, readable);
+      const b = params.sel ? layout.cards.get(params.sel) : undefined;
+      if (!b) return v;
+      const vw = size.w - rightInset;
+      const fitsH = b.h * v.zoom <= size.h - HEADER_H - LEGEND_H;
+      return {
+        zoom: v.zoom,
+        x: vw / 2 - (b.x + b.w / 2) * v.zoom,
+        y: fitsH ? HEADER_H + (size.h - HEADER_H - LEGEND_H - b.h * v.zoom) / 2 - b.y * v.zoom : HEADER_H + 12 - b.y * v.zoom,
+      };
+    },
+    // Only the first value is used (React Flow reads defaultViewport on mount).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [size !== undefined],
   );
   const duration = reduce ? 0 : 320;
 
@@ -171,7 +261,7 @@ function CanvasInner({ rightInset, fitKey }: { rightInset: number; fitKey?: stri
                 edges={edges}
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
-                defaultViewport={initial(size.w)}
+                defaultViewport={start ?? initial(size.w)}
                 minZoom={0.25}
                 maxZoom={1.75}
                 nodesDraggable={false}
@@ -191,7 +281,8 @@ function CanvasInner({ rightInset, fitKey }: { rightInset: number; fitKey?: stri
                 }}
                 translateExtent={[
                   [-400, -300],
-                  [layout.width + 400, layout.height + 400],
+                  // Room for the side panel on the right, so a card in the last lane can sit left of it.
+                  [layout.width + 400 + rightInset, layout.height + 400],
                 ]}
                 aria-label="版本路线图画布"
               >
@@ -374,11 +465,11 @@ export function Legend({ defaultOpen, inline }: { defaultOpen?: boolean; inline?
       <div className="flex flex-col gap-1 border-t border-line pt-2 text-[11px] leading-snug text-ink-2">
         <span className="flex items-center gap-1.5">
           <EdgeSample group="crit" structured={1} />
-          表格写明，参与排序
+          判据级前提：表格写明，参与排序
         </span>
         <span className="flex items-center gap-1.5">
-          <EdgeSample group="crit" structured={0} />
-          正文提及，不参与排序
+          <EdgeSample group="ref" structured={0} />
+          只在正文中提及的归入「引用」，不参与排序
         </span>
         <span>线宽表示任务级关系的条数；编号见连线表。</span>
         <span>「示意」：版本没有跨项目约束，所在层只是示意。</span>
@@ -402,14 +493,30 @@ export function Legend({ defaultOpen, inline }: { defaultOpen?: boolean; inline?
   );
 }
 
-/** Desktop legend: one row of toggles at the bottom of the canvas, explanations in a popover. */
+const LEGEND_KEY = 'casxi-atlas.roadmap-legend';
+
+/** Desktop legend: one row of toggles at the bottom of the canvas, explanations in a popover; it
+ *  collapses to a small button (remembered) to free the bottom of the canvas. */
 function LegendBar({ maxWidth }: { maxWidth: number }) {
   const { model, params, toggleGroup } = useRoadmap();
+  const [collapsed, setCollapsed] = useState(() => readStorage(LEGEND_KEY) === 'collapsed');
+  const collapse = (v: boolean) => {
+    setCollapsed(v);
+    writeStorage(LEGEND_KEY, v ? 'collapsed' : null);
+  };
   const counts = useMemo(() => {
     const m = new Map<EdgeGroup, number>();
     for (const e of model.edges) if (e.group === 'seq' || e.cross) m.set(e.group, (m.get(e.group) ?? 0) + 1);
     return m;
   }, [model]);
+  if (collapsed)
+    return (
+      <Button variant="secondary" size="sm" className="shadow-pop" onClick={() => collapse(false)} aria-expanded={false} data-testid="roadmap-legend-expand">
+        <Spline />
+        图例
+        <span className="text-xs text-ink-3 tabular">{params.groups.size}/{EDGE_GROUPS.length}</span>
+      </Button>
+    );
   return (
     <div
       className="flex flex-wrap items-center gap-0.5 rounded-xl border border-line bg-surface/95 p-1 shadow-pop backdrop-blur-md"
@@ -449,6 +556,9 @@ function LegendBar({ maxWidth }: { maxWidth: number }) {
           <LegendNotes counts={counts} />
         </PopoverContent>
       </Popover>
+      <Button variant="ghost" size="icon" className="size-8" aria-label="收起图例" title="收起图例" aria-expanded onClick={() => collapse(true)} data-testid="roadmap-legend-collapse">
+        <ChevronLeft />
+      </Button>
     </div>
   );
 }
@@ -475,8 +585,8 @@ function LegendNotes({ counts }: { counts: Map<EdgeGroup, number> }) {
           实线：表格写明，参与排序
         </span>
         <span className="flex items-center gap-1.5">
-          <EdgeSample group="crit" structured={0} />
-          点线：正文提及，不参与排序
+          <EdgeSample group="ref" structured={0} />
+          点线：正文提及（含正文中的判据级前提），不参与排序；默认隐藏
         </span>
         <span>线宽表示任务级关系的条数；编号与连线表一致。</span>
         <span>「示意」：版本没有跨项目约束，所在层只是示意。冻结项目在后继项目泳道的顶层。</span>

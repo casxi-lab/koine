@@ -1,17 +1,20 @@
 // Ring form of the progress meter (project cards, version headers). Arcs in the order complete,
-// in progress, blocked, planned with surface-coloured gaps; the centre shows the fraction.
+// in progress, blocked, planned with surface-coloured gaps; the centre shows the fraction. With
+// `cancelled` (a frozen version's cancelled rows), those rows get a neutral arc of their own and
+// count in the denominator, so a version frozen half-way does not read as a full ring.
 
 import type { StatusCounts } from '@shared/model';
 import { cn } from '@/lib/cn';
-import { countsLabel, PROGRESS_SEGMENTS } from './ProgressBar';
+import { CANCELLED_COLOR, countsLabel, PROGRESS_SEGMENTS } from './ProgressBar';
 
 export function ProgressRing({
-  counts, size = 64, stroke = 6, className, center = 'fraction',
-}: { counts?: StatusCounts; size?: number; stroke?: number; className?: string; center?: 'fraction' | 'percent' | 'none' }) {
+  counts, size = 64, stroke = 6, className, center = 'fraction', cancelled = 0,
+}: { counts?: StatusCounts; size?: number; stroke?: number; className?: string; center?: 'fraction' | 'percent' | 'none'; cancelled?: number }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const total = counts?.total ?? 0;
-  const segs = counts ? PROGRESS_SEGMENTS.map(s => ({ ...s, n: counts[s.key] })).filter(s => s.n > 0) : [];
+  const total = (counts?.total ?? 0) + cancelled;
+  const segs: { key: string; color: string; n: number }[] = counts ? PROGRESS_SEGMENTS.map(s => ({ ...s, n: counts[s.key] })).filter(s => s.n > 0) : [];
+  if (cancelled > 0) segs.push({ key: 'cancelled', color: CANCELLED_COLOR, n: cancelled });
   const drawn = segs.reduce((a, s) => a + s.n, 0);
   const gap = segs.length > 1 ? Math.min(3, c / 60) : 0;
   let offset = 0;
@@ -27,7 +30,7 @@ export function ProgressRing({
       className={cn('relative inline-flex shrink-0 items-center justify-center', className)}
       style={{ width: size, height: size }}
       role="img"
-      aria-label={counts ? countsLabel(counts) : '没有任务'}
+      aria-label={counts ? `${countsLabel(counts)}${cancelled ? `，另有已取消 ${cancelled}` : ''}` : '没有任务'}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         {arcs.length === 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={stroke} />}

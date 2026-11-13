@@ -6,7 +6,7 @@
 import { Check, Link2 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
-import type { Checkpoint, Day, Tag, Task, Timeline, Version } from '@shared/model';
+import type { Day, Task, Timeline, Version } from '@shared/model';
 import { PageHeader } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -18,11 +18,11 @@ import { readStorage, writeStorage } from '@/lib/storage';
 import { useIsDesktop } from '@/lib/media';
 import { BurnupCharts } from '@/views/timeline/BurnupCharts';
 import { CompareView } from '@/views/timeline/CompareView';
-import { addDays, dayRange, fmtInt, maxDay, md, minDay, today } from '@/views/timeline/dates';
+import { addDays, dayRange, fmtInt, maxDay, md, today } from '@/views/timeline/dates';
 import { EventFeed } from '@/views/timeline/EventFeed';
 import { HistorySheet } from '@/views/timeline/HistorySheet';
 import { buildFeed, dailyCounts, groupOf, GROUPS, type ProjectGroup } from '@/views/timeline/events';
-import { buildPrs, inPeriod, useTimelineParams, type Anchor, type Bounds, type Tab } from '@/views/timeline/params';
+import { buildAnchors, buildPrs, feedBounds, inPeriod, useTimelineParams, type Anchor, type Bounds, type Tab } from '@/views/timeline/params';
 import { PeriodBar } from '@/views/timeline/PeriodBar';
 import { SummaryCards } from '@/views/timeline/SummaryCards';
 
@@ -80,28 +80,12 @@ function TimelineView({ timeline }: { timeline: Timeline }) {
   const now = today();
   const firstDay = feedAll[0]?.day ?? now;
   const lastDay = feedAll[feedAll.length - 1]?.day ?? now;
-  const bounds = useMemo<Bounds>(() => {
-    const max = maxDay(now, lastDay);
-    const hi = asOf ? maxDay(minDay(asOf, max), firstDay) : max;
-    return { min: firstDay, max: hi };
-  }, [now, lastDay, firstDay, asOf]);
+  const { min: bMin, max: bMax } = feedBounds(feedAll, asOf, now);
+  const bounds = useMemo<Bounds>(() => ({ min: bMin, max: bMax }), [bMin, bMax]);
   const feed = useMemo(() => (asOf ? feedAll.filter(e => e.day <= bounds.max) : feedAll), [feedAll, asOf, bounds.max]);
 
   const prs = useMemo(() => buildPrs(atlas).filter(p => dayOfTime(p.mergedAt!) <= bounds.max), [atlas, bounds.max]);
-  const anchors = useMemo<Anchor[]>(() => {
-    const out: Anchor[] = [];
-    if (prevVisit && prevVisit >= bounds.min && prevVisit <= bounds.max) out.push({ id: 'visit', day: prevVisit, label: `上次访问（${md(prevVisit)}）`, group: 'visit' });
-    for (const t of atlas.ofKind('tag') as Tag[]) {
-      if (!t.t) continue;
-      const d = dayOfTime(t.t);
-      if (d <= bounds.max) out.push({ id: t.id, day: d, label: t.title, group: 'tag' });
-    }
-    for (const c of atlas.ofKind('checkpoint') as Checkpoint[]) {
-      if (c.tagged?.day && c.tagged.day <= bounds.max) out.push({ id: c.id, day: c.tagged.day, label: `检查点 ${c.id}`, group: 'checkpoint' });
-    }
-    for (const e of feed) if (e.kind === 'version-instantiated') out.push({ id: `inst:${e.entity}`, day: e.day, label: `${e.entity} 实例化`, group: 'version' });
-    return out;
-  }, [atlas, feed, prevVisit, bounds.min, bounds.max]);
+  const anchors = useMemo<Anchor[]>(() => buildAnchors(atlas, feed, bounds, prevVisit), [atlas, feed, prevVisit, bounds]);
 
   const params = useTimelineParams(bounds, anchors, prs);
   const { period, groups } = params;

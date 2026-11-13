@@ -9,12 +9,18 @@
 //
 // Matching: every query term must match (AND); when that finds fewer than FILL hits and the query
 // has three or more terms, documents matching at least two thirds of them follow, so a long
-// record whose capped text lacks one term is still found. An exact entity id comes first.
+// record whose capped text lacks one term is still found.
+//
+// Ranking (`rankHits`, on the page, which holds the atlas): entities the query names come before the
+// text hits — an exact id in any case, the short forms the site prints on its chips ("F04/T08",
+// "krepi F04/T08", "kosmo 0.1", "ADR-40", "PR 338", "#338", "KD61", a commit SHA prefix), then an
+// exact title. Several entities named by one short form are ordered current work first (active,
+// planned, future, done, frozen versions; tasks before milestones before criteria).
 // Tokens (Latin words, CJK bigrams) are those of extractor/lib/search-terms.ts, which also compacts
 // search.json, so both sides read text the same way.
 
 import MiniSearch, { type SearchResult } from 'minisearch';
-import type { EntityId, EntityKind, ProjectId, SearchDoc } from '@shared/model';
+import type { Entity, EntityId, EntityKind, Phase, ProjectId, SearchDoc } from '@shared/model';
 import { isCjkTerm, tokenize } from '../../extractor/lib/search-terms.ts';
 import type { Atlas } from './atlas';
 
@@ -180,14 +186,159 @@ if (inWorker) {
 // ---------------------------------------------------------------------------------------------
 // Page side
 
-/** Exact entity id first (typed or pasted ids). */
-function withExact(atlas: Atlas, query: string, hits: SearchHit[]): SearchHit[] {
-  const q = query.trim();
-  const exact = atlas.get(q) ?? atlas.get(q.replace(/\s+/g, ''));
-  if (!exact) return hits;
+// ---------------------------------------------------------------------------------------------
+// Ranking: entities the query names come first
+
+/** What the ranking reads from the atlas (structural, so tests can pass a small fixture). */
+export interface RankSource {
+  byId: ReadonlyMap<EntityId, Entity>;
+  get(id: EntityId | undefined): Entity | undefined;
+}
+
+interface IdIndex {
+  /** Lower-cased id → entity (ids typed in any case: "kd-61", "adr-0040"). */
+  lower: Map<string, Entity>;
+  /** Short work id ("F04", "F04/T08", "F04/T08#D3", also "0.1/F04/T08") → milestones, tasks, criteria. */
+  work: Map<string, Entity[]>;
+  /** PR number → pull requests of every repository. */
+  prs: Map<number, Entity[]>;
+  /** Checkpoint or release tag name ("v0.1.0-dev.1") → checkpoints and tags. */
+  tags: Map<string, Entity[]>;
+  /** Commits by the first 7 characters of their SHA. */
+  commits: Map<string, Entity[]>;
+  /** Normalised title → entities. */
+  titles: Map<string, Entity[]>;
+}
+
+const WORK_ID = /^([a-z]+)\/(\d+\.\d+)\/([A-Z]\d{2})(?:\/(T\d{2}))?(?:#(D\d+))?$/;
+
+/** Title or query as compared for an exact match: plain text, lower case, single spaces. */
+export function normTitle(s: string): string {
+  return s.replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+const indexes = new WeakMap<RankSource, IdIndex>();
+
+function idIndex(atlas: RankSource): IdIndex {
+  const hit = indexes.get(atlas);
+  if (hit) return hit;
+  const ix: IdIndex = { lower: new Map(), work: new Map(), prs: new Map(), tags: new Map(), commits: new Map(), titles: new Map() };
+  const push = <K>(m: Map<K, Entity[]>, k: K, e: Entity) => {
+    const a = m.get(k);
+    if (a) a.push(e);
+    else m.set(k, [e]);
+  };
+  for (const e of atlas.byId.values()) {
+    if (!ix.lower.has(e.id.toLowerCase())) ix.lower.set(e.id.toLowerCase(), e);
+    const t = normTitle(e.title);
+    if (t) push(ix.titles, t, e);
+    const w = WORK_ID.exec(e.id);
+    if (w) {
+      const [, , stage, ms, task, crit] = w;
+      const short = `${ms}${task ? `/${task}` : ''}${crit ? `#${crit}` : ''}`;
+      push(ix.work, short, e);
+      push(ix.work, `${stage}/${short}`, e);
+    } else if (e.kind === 'pr') {
+      push(ix.prs, (e as Extract<Entity, { kind: 'pr' }>).number, e);
+    } else if (e.kind === 'checkpoint') {
+      push(ix.tags, (e as Extract<Entity, { kind: 'checkpoint' }>).tag.toLowerCase(), e);
+    } else if (e.kind === 'tag') {
+      push(ix.tags, (e as Extract<Entity, { kind: 'tag' }>).name.toLowerCase(), e);
+    } else if (e.kind === 'commit') {
+      push(ix.commits, (e as Extract<Entity, { kind: 'commit' }>).sha.slice(0, 7).toLowerCase(), e);
+    }
+  }
+  indexes.set(atlas, ix);
+  return ix;
+}
+
+const PHASE_RANK: Record<Phase, number> = { active: 0, planned: 1, future: 2, done: 3, frozen: 4 };
+const STATE_RANK: Record<string, number> = { active: 0, planned: 1, 'repo-only': 2, frozen: 4, archived: 5 };
+const KIND_RANK: Partial<Record<EntityKind, number>> = { project: 0, version: 1, task: 2, milestone: 3, checkpoint: 4, pr: 5, criterion: 6 };
+
+/** How current an entity's work is (0 = the active version of an active project). */
+function currency(atlas: RankSource, e: Entity): number {
+  let version: EntityId | undefined;
+  if (e.kind === 'version') version = e.id;
+  else if (e.kind === 'task' || e.kind === 'milestone' || e.kind === 'checkpoint') version = e.version;
+  else if (e.kind === 'criterion') version = (atlas.get(e.task) as { version?: EntityId } | undefined)?.version;
+  const v = atlas.get(version);
+  if (v?.kind === 'version') return PHASE_RANK[v.phase] ?? 3;
+  const p = atlas.get(e.project);
+  return p?.kind === 'project' ? STATE_RANK[p.state] ?? 3 : 3;
+}
+
+/** Current work first; pull requests of casxi-build (the "PR #n" of the plans) before the components'. */
+function byCurrency(atlas: RankSource, list: Entity[]): Entity[] {
+  const key = (e: Entity) => [e.kind === 'pr' && e.repo !== 'casxi-build' ? 1 : 0, currency(atlas, e), KIND_RANK[e.kind] ?? 9] as const;
+  return [...list].sort((a, b) => {
+    const x = key(a), y = key(b);
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a.id.localeCompare(b.id, undefined, { numeric: true });
+  });
+}
+
+/**
+ * Entities the query names, best first: the exact id (any case, spaces dropped), then short forms
+ * of ids, then entities whose title is exactly the query.
+ */
+export function namedBy(atlas: RankSource, query: string): Entity[] {
+  const q = query.trim().replace(/\s+/g, ' ');
+  if (!q) return [];
+  const ix = idIndex(atlas);
+  const out: Entity[] = [];
+  const add = (es: Entity[] | Entity | undefined) => {
+    for (const e of Array.isArray(es) ? es : es ? [es] : []) if (!out.includes(e)) out.push(e);
+  };
+  const compact = q.replace(/\s+/g, '');
+  add(atlas.get(q) ?? atlas.get(compact) ?? ix.lower.get(q.toLowerCase()) ?? ix.lower.get(compact.toLowerCase()));
+
+  // Work ids: "F04/T08", "krepi F04/T08", "krepi 0.1 F04/T08", "0.1/F04/T08", "F04/T08 D3", "F04".
+  const w = /^(?:([a-z]+)[\s/@]*)?(?:(\d+\.\d+)[\s/]*)?([a-z]\d{2})(?:\s*\/\s*(t\d{2}))?(?:\s*#?\s*(d\d+))?$/i.exec(q);
+  if (w) {
+    const [, project, stage, ms, task, crit] = w;
+    const short = `${ms.toUpperCase()}${task ? `/${task.toUpperCase()}` : ''}${crit ? `#${crit.toUpperCase()}` : ''}`;
+    const found = (ix.work.get(stage ? `${stage}/${short}` : short) ?? []).filter(e => !project || e.project === project.toLowerCase());
+    add(byCurrency(atlas, found));
+  }
+  // Versions: "kosmo 0.1", "kyto 0.2" (also the open-ended "kyto@0.2+").
+  const v = /^([a-z]+)[\s@]*(\d+\.\d+)(\+?)$/i.exec(q);
+  if (v) {
+    const id = `${v[1].toLowerCase()}@${v[2]}`;
+    add(atlas.get(id + v[3]) ?? atlas.get(id) ?? atlas.get(`${id}+`));
+  }
+  // Checkpoints and tags: "v0.1.0-dev.1", "krepi v0.1.0-dev.1".
+  const t = /^(?:([a-z-]+)[\s@/]+)?(v\d+\.\d+\.\d+(?:-[\w.]+)?)$/i.exec(q);
+  if (t) add(byCurrency(atlas, (ix.tags.get(t[2].toLowerCase()) ?? []).filter(e => !t[1] || e.project === t[1].toLowerCase() || (e.kind === 'tag' && e.repo === t[1].toLowerCase()))));
+  // ADRs: "ADR-40", "adr 40", "ADR40", "ADR-40#3".
+  const a = /^adr[\s-]*(\d{1,4})(?:\s*#\s*(\S+))?$/i.exec(q);
+  if (a) {
+    const adr = `ADR-${a[1].padStart(4, '0')}`;
+    add(a[2] ? atlas.get(`${adr}#${a[2]}`) ?? atlas.get(adr) : atlas.get(adr));
+  }
+  // Pull requests: "PR 338", "pr#338", "#338" (casxi-build first, then the component repositories).
+  const pr = /^(?:pr\s*#?\s*|#\s*)(\d+)$/i.exec(q);
+  if (pr) add(byCurrency(atlas, ix.prs.get(Number(pr[1])) ?? []));
+  // Register numbers without the hyphen or padding: "KD61", "cap1", "R3".
+  const r = /^([a-z]{1,3})-?(\d{1,4})$/i.exec(q);
+  if (r) {
+    const head = r[1].toUpperCase();
+    add(atlas.get(`${head}-${r[2]}`) ?? atlas.get(`${head}-${r[2].padStart(2, '0')}`) ?? atlas.get(`${head}${r[2].padStart(2, '0')}`));
+  }
+  // Commits by SHA prefix.
+  if (/^[0-9a-f]{7,40}$/i.test(q)) add((ix.commits.get(q.slice(0, 7).toLowerCase()) ?? []).filter(e => e.kind === 'commit' && e.sha.toLowerCase().startsWith(q.toLowerCase())));
+  // Exact titles.
+  add(byCurrency(atlas, ix.titles.get(normTitle(q)) ?? []));
+  return out;
+}
+
+/** The search hits with the entities the query names moved to the front. */
+export function rankHits(atlas: RankSource, query: string, hits: SearchHit[]): SearchHit[] {
+  const named = namedBy(atlas, query);
+  if (!named.length) return hits;
+  const first = new Set(named.map(e => e.id));
   return [
-    { id: exact.id, kind: exact.kind, title: exact.title, project: exact.project, score: Infinity },
-    ...hits.filter(h => h.id !== exact.id),
+    ...named.map(e => ({ id: e.id, kind: e.kind, title: e.title, project: e.project, score: Infinity })),
+    ...hits.filter(h => !first.has(h.id)),
   ];
 }
 
@@ -231,7 +382,7 @@ function workerIndex(atlas: Atlas, url: string, started: number): Promise<Search
             if (!query.trim()) return Promise.resolve([]);
             const id = ++seq;
             return new Promise(res => {
-              waiting.set(id, hits => res(withExact(atlas, query, hits)));
+              waiting.set(id, hits => res(rankHits(atlas, query, hits)));
               worker.postMessage({ type: 'search', id, query, limit } satisfies ToWorker);
             });
           },
@@ -259,7 +410,7 @@ async function mainThreadIndex(atlas: Atlas, url: string, started: number): Prom
     buildMs: performance.now() - started,
     offMainThread: false,
     textMissing: !docs,
-    search: async (query, limit = 60) => withExact(atlas, query, engine.search(query, limit)),
+    search: async (query, limit = 60) => rankHits(atlas, query, engine.search(query, limit)),
     dispose: () => {},
   };
 }

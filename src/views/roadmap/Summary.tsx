@@ -24,6 +24,7 @@ import { graphHref } from '@/views/graph/scope';
 import { checkpointPhase } from './asOf';
 import { EdgeNumber, Marker, SourceRefLinks } from './bits';
 import { cardPhase } from './cards';
+import { ChangesBlock } from './changeUi';
 import { useRoadmap } from './context';
 import { cardName, cardRelations, GROUP_LABEL, unitEntity, unitName, type RoadCard, type RoadEdge } from './model';
 import { useFocusStore } from './state';
@@ -70,7 +71,7 @@ function VersionSummary({ card }: { card: RoadCard }) {
   const v = card.version!;
   const phase = cardPhase(view, card);
   const counts = view.versionCounts(v);
-  const rel = cardRelations(model, card.id);
+  const rel = cardRelations(model, card.id, ctx.params.groups);
   const active = view.activeTasks(v);
   const blocked = view.blockedTasks(v);
   const inProgress = view.inProgressTasks(v);
@@ -129,6 +130,8 @@ function VersionSummary({ card }: { card: RoadCard }) {
         </Block>
       )}
 
+      <ChangesBlock cardId={card.id} project={v.project} />
+
       {rel.pairs.length > 0 && (
         <Block title="配对" count={rel.pairs.length}>
           <RelationList edges={rel.pairs} card={card} />
@@ -140,6 +143,11 @@ function VersionSummary({ card }: { card: RoadCard }) {
       <Block title="后续（等它）" count={rel.outgoing.length}>
         {rel.outgoing.length ? <RelationList edges={rel.outgoing} card={card} side="out" grouped={segmented} /> : <Empty>没有等它的跨项目条目。</Empty>}
       </Block>
+      {rel.hidden > 0 && (
+        <p className="-mt-3 text-[11px] leading-relaxed text-ink-3" data-testid="summary-hidden-edges">
+          另有 {rel.hidden} 条连线属于图例中关闭的种类（如「引用」：正文提及，含只在正文中写到的判据级前提，不参与排序）。
+        </p>
+      )}
 
       {checkpoints.length > 0 && (
         <Block title="检查点" count={checkpoints.length}>
@@ -307,6 +315,7 @@ function RelationRow({ edge: e, card }: { edge: RoadEdge; card: RoadCard }) {
 export function RankFlag({ edge: e }: { edge: RoadEdge }) {
   if (e.dropped) return <span className="text-[11px] text-ink-2" title={e.dropped}>⚠ 已忽略（成环）</span>;
   if (e.group === 'pair') return <span className="text-[11px] text-ink-3">同层</span>;
+  if (e.timing) return <span className="text-[11px] text-ink-3" title="只说这一版在对方的哪段时间进行，不是前提">时点，不参与排序</span>;
   if (e.constrains) return <span className="text-[11px] text-ink-3">参与排序</span>;
   return <span className="text-[11px] text-ink-3">不参与排序</span>;
 }
@@ -349,8 +358,12 @@ export function EdgeItems({ edge: e }: { edge: RoadEdge }) {
 }
 
 function ProjectSummary({ card }: { card: RoadCard }) {
-  const { atlas, model } = useRoadmap();
+  const { atlas, model, view } = useRoadmap();
   const p = card.projectEntity!;
+  const state = card.kind === 'frozen' ? view.projectPhase(p) : 'future';
+  const counts = card.kind === 'frozen' && state !== 'absent' ? view.projectCounts(p) : undefined;
+  const first = view.projectFirstDay(p);
+  const ahead = !!view.asOf && !!p.frozenAt && view.asOf < p.frozenAt.day;
   const style = PROJECT[p.project];
   const succ = p.successor ? atlas.getAs(p.successor, 'project') : undefined;
   const repoUrl = style?.repo ? `https://github.com/${style.repo.owner}/${style.repo.name}` : undefined;
@@ -360,9 +373,21 @@ function ProjectSummary({ card }: { card: RoadCard }) {
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <ProjectBadge project={p.project} size="sm" />
-          <PhaseBadge phase={card.kind === 'frozen' ? 'frozen' : 'future'} size="sm" />
+          {state === 'absent' ? <Marker>尚未立项</Marker> : <PhaseBadge phase={state} size="sm" />}
           {card.illustrative && <Marker>示意</Marker>}
         </div>
+        {view.asOf && card.kind === 'frozen' && (
+          <p className="text-[11px] leading-relaxed text-ink-3" data-testid="summary-frozen-asof">
+            截至 {view.asOf}：
+            {state === 'absent'
+              ? `来源中还没有这个项目${first ? `（最早出现于 ${first}）` : ''}。`
+              : state === 'frozen'
+                ? `已${p.state === 'archived' ? '归档' : '冻结'}。`
+                : counts
+                  ? `尚未${p.state === 'archived' ? '归档' : '冻结'}；任务 ${counts.complete}/${counts.total} 完成，进行中 ${counts.inProgress}，阻塞 ${counts.blocked}。`
+                  : `尚未${p.state === 'archived' ? '归档' : '冻结'}。`}
+          </p>
+        )}
         <p className="text-[13px] leading-relaxed text-ink-1">{style?.role ?? p.role}</p>
         {p.summary && <MarkdownView text={p.summary} inline className="text-[13px] leading-relaxed text-ink-2" />}
         <div className="flex flex-wrap gap-2 pt-1">
@@ -378,7 +403,7 @@ function ProjectSummary({ card }: { card: RoadCard }) {
         </div>
       </div>
       {p.frozenAt && (
-        <Block title={p.state === 'archived' ? '归档' : '冻结'}>
+        <Block title={`${p.state === 'archived' ? '归档' : '冻结'}${ahead ? '（在所选日之后）' : ''}`}>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[13px]">
             <dt className="text-ink-3">日期</dt>
             <dd className="tabular">{p.frozenAt.day}</dd>
@@ -399,6 +424,7 @@ function ProjectSummary({ card }: { card: RoadCard }) {
           </dl>
         </Block>
       )}
+      {card.kind === 'frozen' && <ChangesBlock cardId={card.id} project={p.project} />}
       {succ && (
         <Block title="接替">
           <div className="flex flex-wrap items-center gap-1.5">

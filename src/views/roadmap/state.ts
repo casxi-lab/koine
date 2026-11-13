@@ -1,6 +1,8 @@
-// Roadmap view state. Shareable state (view mode, search, selection, toggles, visible edge kinds)
-// lives in the URL; transient hover/focus lives in a small store so a hover re-renders only the
-// cards and edges whose emphasis changes.
+// Roadmap view state. Shareable state (view mode, search, selection, toggles, visible edge kinds,
+// the change layer: ?chg=0 hides it, ?only=1 shows only changed cards; its period uses the
+// timeline's parameters ?p= / ?since= / ?from=&to= / ?pra=&prb=) lives in the URL; transient
+// hover/focus lives in a small store so a hover re-renders only the cards and edges whose
+// emphasis changes.
 
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
@@ -22,6 +24,10 @@ export interface RoadmapParams {
   options: RoadmapOptions;
   stages: boolean;
   groups: Set<EdgeGroup>;
+  /** Change layer (变/新 badges and notes for the period) shown. */
+  changes: boolean;
+  /** Only changed cards (dims the others on the canvas, hides them in the list). */
+  onlyChanges: boolean;
 }
 
 const flag = (v: string | null, fallback: boolean) => (v === null ? fallback : v === '1');
@@ -51,6 +57,8 @@ export function useRoadmapParams(): [RoadmapParams, (patch: Record<string, strin
       },
       stages: flag(p.get('stages'), true),
       groups,
+      changes: flag(p.get('chg'), true),
+      onlyChanges: flag(p.get('chg'), true) && flag(p.get('only'), false),
     };
   }, [raw, desktop]);
   const update = useCallback(

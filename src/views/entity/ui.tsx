@@ -16,7 +16,9 @@ import { projectColor } from '@/lib/tokens';
 import { StateChip } from '@/views/asof-ui';
 
 /** Expands a small text control's hit area to ≥44 px tall without changing its layout. */
-export const HIT = "relative after:absolute after:-inset-x-1.5 after:-inset-y-3 after:content-['']";
+// Invisible hit area around small text controls: 12 px above and below with a mouse, 14 px on
+// touch screens so a 16 px line reaches 44 px.
+export const HIT = "relative after:absolute after:-inset-x-1.5 after:-inset-y-3 pointer-coarse:after:-inset-y-3.5 after:content-['']";
 
 /** scroll-margin that clears the top bar (and the section strip below lg). */
 export const SCROLL_MT = 'scroll-mt-[calc(var(--nav-h)+4rem)] lg:scroll-mt-[calc(var(--nav-h)+1.25rem)]';
@@ -170,8 +172,9 @@ export function Clamp({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || open) return;
+    // Measured by the ResizeObserver (its first call comes after layout), not synchronously here:
+    // a read in the layout effect would force a layout per clamp while a page mounts.
     const check = () => setOver(el.scrollHeight > el.clientHeight + 2);
-    check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();
@@ -229,7 +232,7 @@ export function CopyLinkButton({ anchor, label = '复制链接', className }: { 
         onClick={copy}
         aria-label={`${label}：#${anchor}`}
         className={cn(
-          'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-wash hover:text-ink-1 max-md:size-10',
+          'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-wash hover:text-ink-1 max-md:size-11',
           className,
         )}
       >

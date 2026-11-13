@@ -84,19 +84,24 @@ export default function OverviewPage() {
   const odByProject = ods.reduce<Record<string, number>>((m, o) => ({ ...m, [o.project]: (m[o.project] ?? 0) + 1 }), {});
   const addedThisWeek = fRows.reduce((n, r) => n + r.added, 0);
 
+  // Each tile links to exactly the tasks it counts: the current versions (v=) in the counted work
+  // states (w=). The progress counts leave cancelled rows out, so the 完成 tile lists the four
+  // other states; the 阻塞 tile is w=BLOCKED, not the list's 待依赖 flag.
+  const cur = `v=${versions.map(encodeURIComponent).join(',')}`;
+  const works = (ws: string[]) => `w=${ws.map(encodeURIComponent).join(',')}`;
   const kpis: Kpi[] = [
     {
       key: 'done', label: '当前版本完成', value: counts.complete, suffix: `/${counts.total}`, icon: ListChecks,
-      to: `/tasks?v=${versions.map(encodeURIComponent).join(',')}`,
+      to: `/tasks?${cur}&${works(['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE'])}`,
       figure: <ProgressBar counts={counts} size="sm" showLabel={false} className="mt-1" />,
-      note: `${versions.length} 个当前版本的任务合计`,
+      note: `${versions.length} 个当前版本的任务合计（不含已取消）`,
     },
     {
       key: 'slots', label: asOf ? '当日进行中' : '活动位', value: asOf ? inProgress : slots, icon: Workflow,
-      to: '/tasks?active=1', note: asOf ? '按状态史' : '下一步中占位的任务',
+      to: asOf ? `/tasks?${cur}&${works(['IN PROGRESS'])}` : `/tasks?${cur}&active=1`, note: asOf ? '按状态史' : '下一步中占位的任务',
     },
-    { key: 'progress', label: '进行中', value: inProgress, icon: CircleDot, to: '/tasks?w=IN%20PROGRESS', note: '已开工未关闭' },
-    { key: 'blocked', label: '阻塞', value: blocked, icon: OctagonPause, to: '/tasks?blocked=1', critical: true, note: blocked ? '状态记 BLOCKED' : '没有阻塞的任务' },
+    { key: 'progress', label: '进行中', value: inProgress, icon: CircleDot, to: `/tasks?${cur}&${works(['IN PROGRESS'])}`, note: '已开工未关闭' },
+    { key: 'blocked', label: '阻塞', value: blocked, icon: OctagonPause, to: `/tasks?${cur}&${works(['BLOCKED'])}`, critical: true, note: blocked ? '状态记 BLOCKED' : '没有阻塞的任务' },
     {
       key: 'ods', label: '待负责人决定', value: ods.length, icon: MessageCircleQuestionMark, to: '/decisions',
       note: Object.entries(odByProject).map(([p, n]) => `${p} ${n}`).join(' · ') || '没有待决事项',
@@ -142,7 +147,7 @@ export default function OverviewPage() {
       </Section>
 
       <Section title="冻结的前身与只建仓的仓库" description="冻结或归档的仓库由后继项目接替；只建仓的仓库没有计划">
-        <Predecessors frozen={frozen} repoOnly={repoOnly} />
+        <Predecessors frozen={frozen} repoOnly={repoOnly} asOf={asOf} />
       </Section>
 
       <Section

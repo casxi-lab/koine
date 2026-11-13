@@ -21,7 +21,9 @@ export interface TaskRow {
   crit: { done: number; total: number };
   findings: string[];
   openFindings: number;
+  /** 验收依赖 not complete yet (empty for finished tasks). */
   unmetDeps: string[];
+  /** BLOCKED or waiting on dependencies. */
   blocked: boolean;
   hay: string;
 }
