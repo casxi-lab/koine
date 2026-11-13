@@ -31,7 +31,7 @@
 | kalyx/0.2/F00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #22、#25、#28（main `2e3b859`），CI 42977286607；PR 用 3/4；切片已启用 2、待启用 13；[开工](../history/kalyx/2026-11-08-f00-t00-start.md)、[结案](../history/kalyx/2026-11-10-f00-t00-close.md) |
 | kalyx/0.2/F00/T01 | COMPLETE | PASS | D1–D5 勾选；[ADR-0038](../../docs/decisions/0038-kalyx-grammar-requests-and-output-lines.md)（krepi 会签成立）、kalyx #30（main `0cd7971`）；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t01-start.md)、[批 1](../history/kalyx/2026-11-11-f00-t01-batch1.md)、[结案](../history/kalyx/2026-11-11-f00-t01-close.md) |
 | kalyx/0.2/F00/T02 | COMPLETE | PASS | D1–D5 勾选；[ADR-0037](../../docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md)、kalyx #27（main `0e54a1b`）；PR 用 2/2；[开工](../history/kalyx/2026-11-10-f00-t02-start.md)、[结案](../history/kalyx/2026-11-10-f00-t02-close.md) |
-| kalyx/0.2/F00/T03 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → 帧结构、根名与枚举清单，批 2 → 其余与契约修订（负责人批准后合并）；见 [开工记录](../history/kalyx/2026-11-13-f00-t03-start.md) |
+| kalyx/0.2/F00/T03 | IN PROGRESS | NOT RUN | D1–D6 均未勾选；批 1 已合并（kalyx #39，main `aac1f78`，D4 计 16/23），批 2 → 其余与契约修订（负责人批准后合并）；PR 用 1/3；[开工](../history/kalyx/2026-11-13-f00-t03-start.md)、[批 1](../history/kalyx/2026-11-13-f00-t03-batch1.md) |
 | kalyx/0.2/F01/T00 | COMPLETE | PASS | D1–D4 勾选；kalyx #29（main `fcda051`），CI 42993859154；PR 用 1/1；[开工](../history/kalyx/2026-11-10-f01-t00-start.md)、[结案](../history/kalyx/2026-11-11-f01-t00-close.md) |
 | kalyx/0.2/F01/T01 | COMPLETE | PASS | D1–D6 勾选；kalyx #35（main `40e8716`），CI 43355763926；PR 用 1/3；[开工](../history/kalyx/2026-11-12-f01-t01-start.md)、[结案](../history/kalyx/2026-11-12-f01-t01-close.md) |
 | kalyx/0.2/F01/T02 | COMPLETE | PASS | D1–D4 勾选；kalyx #36（main `414dfaf`），CI 43362745103；PR 用 1/1；CD-15 扩为 28 项、CD-16；[开工](../history/kalyx/2026-11-12-f01-t02-start.md)、[结案](../history/kalyx/2026-11-12-f01-t02-close.md) |
@@ -83,7 +83,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务），三者也都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`（同一例外，两条线），两者都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F01/T01` 与 `kalyx/0.2/F01/T02`（同一例外，两条线），两者都已 COMPLETE；2026-11-12 负责人指示推进 `kalyx/0.2/F03/T02`（活动位第 1 位），已 COMPLETE；2026-11-13 负责人指示推进 `kalyx/0.2/F00/T03`（活动位第 1 位）；其余各项开工前先写开工记录。
 
-1. `kalyx/0.2/F00/T03`（活动，已开工）：批 1 → 帧结构、根名与枚举清单；批 2 → 请求、结果与输出行、序列化计费与契约修订（负责人批准后合并）；预算 M，≤3 PR，评审按级 2，用 0 个。
+1. `kalyx/0.2/F00/T03`（活动，已开工）：批 1（帧结构、根名与枚举清单）已合并；批 2 → 请求、结果与输出行、序列化计费与契约修订（负责人批准后合并）；预算 M，≤3 PR，评审按级 2，用 1 个。
 2. `kalyx/0.2/V02/T00`（活动，未开工）：系数域接口与域的 A2 规格；预算 M，≤3 PR，完整门 ≤2 次，用 0 个。
 3. `kalyx/0.2/V01/T00`（活动，未开工）：项核心规范形的 A2 规格（含常量与调用）；预算 M，≤3 PR，完整门 ≤2 次，用 0 个。
 4. `kalyx/0.2/F03/T03`（第 15 位，可执行，不在活动位）：消元骨架（搬运）；预算 S，1 PR，用 0 个。
