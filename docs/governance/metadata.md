@@ -103,7 +103,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | `close` | 关闭任务的那一批的记录 | 同 `batch`，加 `closes` | `criteria_progress` | 同上 |
 | `stop` | 停止记录（TS-07） | 同 `batch` | `criteria_progress` | 同上 |
 | `decision` | 任务内的负责人决定 | 同 `batch` | `criteria_progress` | 同上 |
-| `plan-change` | 计划变更、拆分与重新实例化 | `tasks` | — | [计划变更记录](../../templates/plan-change-record.md) |
+| `plan-change` | 计划变更、拆分与重新实例化 | 改动任务行时 `tasks`（见表下） | — | [计划变更记录](../../templates/plan-change-record.md) |
 | `owner-pause` | 负责人暂停（TS-18） | `tasks` | — | 同上 |
 | `founding` | 立项 | `projects` | — | — |
 | `instantiation` | 阶段实例化 | `projects` | — | — |
@@ -115,6 +115,8 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | `directive` | 负责人的临时指令 | — | — | — |
 | `step` | 步骤记录 | `task` | — | [步骤记录](../../templates/step-record.md) |
 | `integration` | 联合验收记录 | `tasks` | — | [联合验收](../../templates/integration-record.md) |
+
+计划变更记录改动任务或里程碑的任务行（改写、新增、拆分、取消或改号）时写 `tasks`，列出全部改动的编号；只改计划的其他部分（如交付计划的规则与标签）、不改任务行时不写。检查脚本不能判断记录是否改了任务行，只核对写出的编号；负责人暂停总要写 `tasks`（负责人 2026-11-12 的决定，见 [维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-relax.md)）。
 
 各种类共用的键：
 
@@ -163,7 +165,7 @@ denominators: {D3: 16}
 
 ### 批次记录
 
-判据行（TS-09）：批次、关闭、停止与决策记录在 YAML 头之后空一行，第一行写“本批勾选：Dk”（多条用“、”分隔，连续的可写作“D1–D3”）或“本批未勾选（第 n 次）”，之后空一行再写标题。`criteria_checked` 列出同样的判据键，或 `criteria_unchecked` 写同一个 n；检查脚本核对两者一致。ADR-0042 之前写成、还没有回填的记录照原样，判据行在文件第 1 行或标题之后。
+判据行（TS-09）：批次、关闭、停止与决策记录在 YAML 头之后空一行，第一行写“本批勾选：Dk”（多条用“、”分隔，连续的可写作“D1–D3”）或“本批未勾选（第 n 次）”，之后空一行再写标题。`criteria_checked` 列出同样的判据键，或 `criteria_unchecked` 写同一个 n；检查脚本核对两者一致。ADR-0042 之前写成、还没有回填的记录照原样，判据行在文件第 1 行或标题之后。文件名日期早于 `REQUIRED_FROM` 的停止记录如果没有判据行、只在页首条目写“已勾选判据：无”，回填时不加判据行：YAML 头写 `criteria_unchecked`（该任务连续未勾选的批数），YAML 头之后空一行就是标题，检查脚本以这一条目代替判据行（负责人 2026-11-12 的决定，见 [维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-relax.md)）；之后写的停止记录照常写判据行。
 
 ```markdown
 ---

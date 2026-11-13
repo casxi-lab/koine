@@ -345,6 +345,46 @@ class MetadataChecks(unittest.TestCase):
         self.write(RECORD, record(front.replace("2026-11-10", "2026-11-20"), line="本批未勾选判据。"))
         self.assertRejected("the first line after the front matter is the criteria line")
 
+    def test_legacy_stop_record_may_say_none_in_its_header_bullet(self):
+        front = "kind: stop\ndate: 2026-11-10\ntask: krepi/0.1/F00/T01\nbatch: 1\ncriteria_unchecked: 1\n"
+        title = "# 停止记录：krepi/0.1/F00/T01 批 1\n\n- 日期：2026-11-10。\n"
+        relative = "progress/history/krepi/2026-11-10-f00-t01-stop.md"
+        self.write(relative, f"---\n{front}---\n\n{title}- 已勾选判据：无。批 1 的实现没有提交。\n- 剩余判据：D1。\n")
+        self.assertAccepted()
+        self.write(relative, f"---\n{front.replace('criteria_unchecked: 1', 'criteria_checked: [D1]')}---\n\n"
+                             f"{title}- 已勾选判据：无。\n")
+        self.assertRejected("the 已勾选判据：无 bullet stands for the criteria line only with criteria_unchecked")
+        cases = (
+            # Written under ADR-0042 (dated REQUIRED_FROM or later): the criteria line is required.
+            ("progress/history/krepi/2026-11-20-f00-t01-stop.md", front.replace("2026-11-10", "2026-11-20"),
+             "- 已勾选判据：无。"),
+            # The bullet must say 无.
+            (relative, front, "- 已勾选判据：D1。"),
+            (relative, front, "- 已勾选判据：无关"),
+            # Only stop records.
+            ("progress/history/krepi/2026-11-10-f00-t01-batch1.md", front.replace("kind: stop", "kind: batch"),
+             "- 已勾选判据：无。"),
+        )
+        for path, block, bullet in cases:
+            with self.subTest(path=path, bullet=bullet):
+                (self.root / relative).unlink(missing_ok=True)
+                self.write(path, f"---\n{block}---\n\n{title}{bullet}\n")
+                self.assertRejected("an empty line, the criteria line, an empty line and the title")
+                (self.root / path).unlink()
+        self.write(relative, record(front, line="本批未勾选（第 1 次）", title=title + "- 已勾选判据：无。"))
+        self.assertAccepted()
+
+    def test_plan_change_tasks_only_when_task_rows_change(self):
+        relative = "progress/history/kalyx/2026-11-20-release-each-tag.md"
+        self.write(relative, record("kind: plan-change\ndate: 2026-11-20\n", line=None, title="# 计划变更"))
+        self.assertAccepted()
+        self.write(relative, record("kind: plan-change\ndate: 2026-11-20\ntasks: [krepi/0.1/F09/T00]\n", line=None,
+                                    title="# 计划变更"))
+        self.assertRejected("undefined krepi stage ID krepi/0.1/F09/T00")
+        self.write("progress/history/kyto/2026-11-20-e00-owner-pause.md",
+                   record("kind: owner-pause\ndate: 2026-11-20\n", line=None, title="# 暂停"))
+        self.assertRejected("missing keys for kind owner-pause: tasks")
+
     # Places, proposals and templates.
 
     def test_front_matter_only_where_allowed(self):

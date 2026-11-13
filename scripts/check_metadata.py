@@ -102,6 +102,10 @@ CHECKED_LINE = re.compile(r"本批勾选：(D\d+(?:[、–]D\d+)*)(?=$|[。，�
 UNCHECKED_LINE = re.compile(r"本批未勾选（第 (\d+) 次）")
 # Records written before ADR-0042 sometimes say only this; the backfill moves such lines unchanged.
 LEGACY_UNCHECKED = "本批未勾选判据"
+# Stop records written before ADR-0042 that ticked nothing may say so only in this header bullet,
+# without a criteria line; the backfill does not add one (ADR-0042 decision 14), so such a record keeps
+# the bullet in place of the line and gives criteria_unchecked (owner, 2026-11-12).
+LEGACY_STOP_BULLET = re.compile(r"- 已勾选判据：无(?=$|[。，；（ ])")
 
 ADR_STATUS = ("proposed", "accepted", "superseded", "partially-superseded")
 PROPOSAL_STATUS = ("open", "decided", "superseded", "withdrawn")
@@ -139,7 +143,9 @@ SCHEMAS = {
     "close": record(BATCH_KEYS | {"closes"}, {"task", "batch", "closes"}, True),
     "stop": record(BATCH_KEYS, {"task", "batch"}, True),
     "decision": record(BATCH_KEYS, {"task", "batch"}, True),
-    "plan-change": record(required={"tasks"}),
+    # tasks is given when the record changes task or milestone rows; a plan change that only changes
+    # other parts of a plan (rules, tags) has none (owner, 2026-11-12).
+    "plan-change": record(),
     "owner-pause": record(required={"tasks"}),
     "founding": record({"projects"}, {"projects"}),
     "instantiation": record({"projects"}, {"projects"}),
@@ -557,12 +563,31 @@ def later_change_note(text: str, number: int) -> bool:
     return f"ADR-{number:04}" in bullet + (section[1] if section else "")
 
 
+def written_before_metadata(relative: Path) -> bool:
+    """Whether a dated record was written before ADR-0042 took effect (dated before REQUIRED_FROM)."""
+    found = DATED_FILE.fullmatch(relative.name)
+    return bool(found) and datetime.date(int(found[1]), int(found[2]), int(found[3])) < REQUIRED_FROM
+
+
+def legacy_stop(doc: Document, text: str) -> bool:
+    """A stop record written before ADR-0042 whose 已勾选判据 header bullet says 无 (LEGACY_STOP_BULLET)."""
+    if doc.kind != "stop" or doc.template or location(doc.relative) != "record":
+        return False
+    bullet = header_bullet(text, "已勾选判据")
+    return written_before_metadata(doc.relative) and bullet is not None and bool(LEGACY_STOP_BULLET.match(bullet))
+
+
 def check_layout(doc: Document, text: str, size: int) -> None:
     """The lines after the block: an empty line, the criteria line and an empty line for batch, close,
-    stop and decision records, then the H1."""
+    stop and decision records, then the H1. A stop record written before ADR-0042 may have no criteria
+    line when its 已勾选判据 header bullet says 无; it then gives criteria_unchecked."""
     lines = text.splitlines()
     after = lines[size:]
     expected = 4 if SCHEMAS[doc.kind].criteria else 2
+    if expected == 4 and after[:1] == [""] and len(after) > 1 and after[1].startswith("# ") and legacy_stop(doc, text):
+        if doc.data.get("criteria_unchecked") is None:
+            doc.error("the 已勾选判据：无 bullet stands for the criteria line only with criteria_unchecked", size + 1)
+        return
     if len(after) < expected or after[0] != "" or not after[expected - 1].startswith("# "):
         layout = ("an empty line, the criteria line, an empty line and the title"
                   if expected == 4 else "an empty line and the title")
