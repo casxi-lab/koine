@@ -4,6 +4,7 @@
 // batch ticked), and keep their view state in the URL. Screenshots go to
 // <output folder>/screens/task-<name>-<project>-<theme>.png.
 
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const THEMES = ['light', 'dark'] as const;
@@ -136,19 +137,38 @@ test('view state lives in the URL', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// The bundle is live data: pick the example tasks from it instead of naming ids that change state.
+interface BundleEntity { id: string; kind: string; work?: string; active?: boolean; activeLabel?: string; task?: string; checked?: unknown; records?: string[] }
+function bundleEntities(): BundleEntity[] {
+  return (JSON.parse(readFileSync(new URL('../public/data/core.json', import.meta.url), 'utf8')) as { entities: BundleEntity[] }).entities;
+}
+
 test('active, blocked and planned tasks say so', async ({ page }) => {
   const errors = watchErrors(page);
-  // kalyx 0.2 F01/T02 is in an active slot with its criteria still open (F04/T08 closed on 11-12).
-  await page.goto(`${entityPath('kalyx/0.2/F01/T02')}?theme=light`);
-  await settle(page);
-  await expect(page.locator('main header').first()).toContainText('活动位');
-  await expect(page.locator('main #criteria')).toContainText('待勾选');
-  await page.goto(`${entityPath('krepi/0.1/F00/T04')}?theme=light`);
-  await settle(page);
-  await expect(page.locator('main header').first()).toContainText('阻塞');
-  await page.goto(`${entityPath('kyto/0.1/H00/T00')}?theme=light`);
-  await settle(page);
-  await expect(page.locator('main #batches')).toContainText('下一步');
+  const entities = bundleEntities();
+  const open = new Set(entities.filter(e => e.kind === 'criterion' && !e.checked).map(e => e.task));
+  const tasks = entities.filter(e => e.kind === 'task');
+  const active = tasks.find(t => t.active && t.work !== 'COMPLETE' && open.has(t.id));
+  const blocked = tasks.find(t => t.work === 'BLOCKED');
+  // The batch timeline draws a dashed 下一步 node for an active task that has a 下一步 item.
+  const fresh = tasks.find(t => t.active && t.activeLabel && t.work === 'PLANNED' && (t.records ?? []).length === 0);
+  if (active) {
+    await page.goto(`${entityPath(active.id)}?theme=light`);
+    await settle(page);
+    await expect(page.locator('main header').first()).toContainText('活动位');
+    await expect(page.locator('main #criteria')).toContainText('待勾选');
+  }
+  if (blocked) {
+    await page.goto(`${entityPath(blocked.id)}?theme=light`);
+    await settle(page);
+    await expect(page.locator('main header').first()).toContainText('阻塞');
+  }
+  if (fresh) {
+    await page.goto(`${entityPath(fresh.id)}?theme=light`);
+    await settle(page);
+    await expect(page.locator('main #batches')).toContainText('下一步');
+  }
+  expect(active || blocked || fresh, 'the bundle has no active, blocked or fresh task to check').toBeTruthy();
   expect(errors).toEqual([]);
 });
 

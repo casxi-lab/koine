@@ -67,7 +67,15 @@ export function BatchTimeline({
       count={batches}
       description={nodes.length ? `开工、各批次与关闭的历史记录，共 ${nodes.length} 份` : undefined}
     >
-      {nodes.length === 0 ? (
+      {nodes.length === 0 && showNext ? (
+        // An active task without records yet: its 下一步 item is the one thing to show.
+        <>
+          <p className="mb-3 text-[13px] text-ink-3">尚无历史记录：开工记录合入后，这里列出开工、各批次与关闭。</p>
+          <ol className="relative flex flex-col">
+            <NextNode task={task} index={0} />
+          </ol>
+        </>
+      ) : nodes.length === 0 ? (
         <EmptyState title="尚无历史记录">
           {task.work === 'PLANNED' ? '任务未开工。开工记录合入后，这里列出开工、各批次与关闭。' : '提取器没有找到属于这个任务的记录。'}
         </EmptyState>
