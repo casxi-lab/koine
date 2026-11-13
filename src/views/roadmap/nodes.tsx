@@ -67,10 +67,13 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
   );
   const split = box.blocks.length > 1;
 
+  // Dimming is instant, never a transition: an opacity transition gives the cards compositing
+  // layers while it runs, and WebKit then gives each long cross-project edge painted above them a
+  // layer of its own at its full extent × zoom × pixel ratio² (see e2e/canvas-layers.spec.ts).
   return (
     <div
       className={cn(
-        'group/card relative h-full w-full transition-opacity duration-150',
+        'group/card relative h-full w-full',
         !split && frame,
         dim || quiet ? 'opacity-[0.28]' : absent ? 'opacity-60' : 'opacity-100',
       )}
@@ -228,7 +231,8 @@ function StageNodeView({ data }: NodeProps<StageNode>) {
   const h = box.bottom - box.top;
   const chipH = 50;
   return (
-    <div className={cn('relative h-full w-full transition-opacity', dim && 'opacity-30')} style={{ pointerEvents: 'none' }}>
+    // Instant dimming, as for cards (no opacity transition under the edges).
+    <div className={cn('relative h-full w-full', dim && 'opacity-30')} style={{ pointerEvents: 'none' }}>
       <span aria-hidden className="absolute left-1/2 w-px -translate-x-1/2 bg-line-strong" style={{ top: chipH + 4, height: Math.max(h - chipH - 4, 0) }} />
       {box.spans.map(sp => {
         const top = Math.max(sp.top - box.top, chipH + 4);

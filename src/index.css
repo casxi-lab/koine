@@ -78,9 +78,15 @@
   --animate-shimmer: shimmer 1.4s linear infinite;
   --animate-slide-in: slide-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
+  /* Paint-only (a growing, fading box-shadow reaching --pulse-spread, which the icons set to 0.45 ×
+     their size, as far as the scaled disc used to reach; 6px by default): an animated
+     transform or opacity gives the ring a compositing layer, and WebKit then gives every element
+     painted above it that overlaps it a layer of its own. On the roadmap canvas those are the long
+     cross-project edges, each at its full extent × zoom × pixel ratio², which made Safari on an
+     iPhone run out of memory when panning or zooming. */
   @keyframes pulse-ring {
-    0% { transform: scale(0.6); opacity: 0.75; }
-    80%, 100% { transform: scale(1.9); opacity: 0; }
+    0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--st-active) 75%, transparent); }
+    80%, 100% { box-shadow: 0 0 0 var(--pulse-spread, 6px) color-mix(in oklab, var(--st-active) 0%, transparent); }
   }
   @keyframes fade-in {
     from { opacity: 0; }

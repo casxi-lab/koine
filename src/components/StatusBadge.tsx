@@ -2,6 +2,7 @@
 // text stays in ink tokens. Only IN PROGRESS pulses (and not under reduced motion).
 
 import { Check, Circle, CircleDot, CircleSlash, OctagonPause, type LucideIcon } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { WORK_STYLE } from '@shared/config';
 import type { Result, Work } from '@shared/model';
 import { cn } from '@/lib/cn';
@@ -36,11 +37,8 @@ export function StatusIcon({ work, className, size = 14 }: { work: Work; classNa
   return (
     <span className={cn('relative inline-flex shrink-0 items-center justify-center', className)} style={{ width: size, height: size }}>
       {pulsing && (
-        <span
-          aria-hidden
-          className="motion-pulse absolute inset-0 animate-pulse-ring rounded-full"
-          style={{ background: 'var(--st-active)' }}
-        />
+        // The ring reaches 0.45 × the icon past its edge (index.css pulse-ring).
+        <span aria-hidden className="motion-pulse absolute inset-0 animate-pulse-ring rounded-full" style={{ '--pulse-spread': `${size * 0.45}px` } as CSSProperties} />
       )}
       <Icon
         aria-hidden

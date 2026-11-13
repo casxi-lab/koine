@@ -139,7 +139,7 @@ export const TaskNode = memo(function TaskNode({ id, data }: NodeProps<TaskFlowN
           )}
         >
           <span className="relative inline-flex size-1.5">
-            <span aria-hidden className="motion-pulse absolute inset-0 animate-pulse-ring rounded-full bg-active" />
+            <span aria-hidden className="motion-pulse absolute inset-0 animate-pulse-ring rounded-full [--pulse-spread:3px]" />
             <span className="relative size-1.5 rounded-full bg-good" />
           </span>
           活动位
@@ -271,8 +271,10 @@ function MilestoneGroup({ g, narrow }: { g: GNode; narrow?: boolean }) {
   return (
     <GroupFrame
       testId="graph-group"
+      // Dimming is instant: the frames lie under the edges, and an opacity transition would give
+      // each overlapping edge a compositing layer of its own in WebKit (e2e/canvas-layers.spec.ts).
       className={cn(
-        'bg-[color-mix(in_oklab,var(--ink-1)_2.5%,transparent)] transition-opacity duration-200',
+        'bg-[color-mix(in_oklab,var(--ink-1)_2.5%,transparent)]',
         m.work === 'COMPLETE' ? 'border-good/35' : 'border-line',
         selected && 'shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--ink-1)]',
         emphasis === 'off' && 'opacity-60',

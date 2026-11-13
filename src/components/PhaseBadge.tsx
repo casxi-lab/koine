@@ -2,6 +2,7 @@
 // planned ○ solid neutral, future ◌ dashed, frozen ❄ hatched).
 
 import { Check, Circle, CircleDashed, CircleDot, Snowflake, type LucideIcon } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import type { Phase } from '@shared/model';
 import { cn } from '@/lib/cn';
 import { PHASE_LABEL } from '@/lib/labels';
@@ -25,7 +26,8 @@ export function PhaseIcon({ phase, size = 13, className }: { phase: Phase; size?
   return (
     <span className={cn('relative inline-flex shrink-0', className)} style={{ width: size, height: size }}>
       {phase === 'active' && (
-        <span aria-hidden className="motion-pulse absolute inset-0 animate-pulse-ring rounded-full" style={{ background: 'var(--st-active)' }} />
+        // The ring reaches 0.45 × the icon past its edge (index.css pulse-ring).
+        <span aria-hidden className="motion-pulse absolute inset-0 animate-pulse-ring rounded-full" style={{ '--pulse-spread': `${size * 0.45}px` } as CSSProperties} />
       )}
       <Icon aria-hidden className="relative" style={{ width: size, height: size, color: COLOR[phase] }} strokeWidth={phase === 'done' ? 3 : 2.25} />
     </span>
