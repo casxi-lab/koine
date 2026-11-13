@@ -1,3 +1,14 @@
+---
+kind: adr
+date: 2026-11-08
+status: accepted
+projects: [kamp, krino, kyklo]
+relations:
+  - {type: revises, adr: ADR-0017, part: "决策 4"}
+  - {type: applies, adr: ADR-0017, part: "决策 3；决策 5"}
+  - {type: supplements, adr: ADR-0018, part: "决策 8"}
+---
+
 # ADR-0029：kamp、krino、kyklo 建仓
 
 - 日期：2026-11-08（America/Los_Angeles）；负责人的决定作于 2026-11-07 至 11-08。

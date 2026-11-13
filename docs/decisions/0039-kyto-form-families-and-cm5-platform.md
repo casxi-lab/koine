@@ -1,3 +1,16 @@
+---
+kind: adr
+date: 2026-11-11
+status: accepted
+projects: [kyto, krepi]
+relations:
+  - {type: revises, adr: ADR-0004}
+  - {type: revises, adr: ADR-0031, part: "决策 7；决策 8"}
+  - {type: revises, adr: ADR-0036, part: "未改变的事项第 1 条；决策 1 中电气设计的“外围承载 PCB 与 BOM”"}
+  - {type: supplements, adr: ADR-0036, part: "决策 4"}
+  - {type: partially-supersedes, adr: ADR-0036, part: "决策 13 中“kyto 0.1 由原五个决策任务与「HIL 首版」组成”；未改变的事项第 2 条中“五个决策任务的判据内容不变”"}
+---
+
 # ADR-0039：kyto 首个产品的两个形态族与计算平台
 
 - 日期：2026-11-11（America/Los_Angeles）；负责人的决定作于 2026-11-11。

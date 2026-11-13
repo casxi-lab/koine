@@ -1,3 +1,12 @@
+---
+kind: adr
+date: 2026-10-13
+status: accepted
+projects: [cas, kalyx]
+relations:
+  - {type: generalizes, adr: ADR-0008}
+---
+
 # ADR-0010：CAS 以地基与形式化推进 0.5
 
 - 日期：2026-10-13（America/Los_Angeles）。

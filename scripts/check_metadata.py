@@ -38,10 +38,10 @@ INSTALL = ".venv/bin/python -m pip install --require-hashes -r requirements.txt"
 GUIDE = "docs/governance/metadata.md"
 DELIMITER = "---"
 
-# Front matter is required for ADRs from this number on: ADR-0042 is the first ADR that carries it.
-# If that ADR is renumbered before it merges, this constant changes with it. The ADR backfill sets it
-# to 1.
-ADR_REQUIRED_FROM = 42
+# Front matter is required for ADRs from this number on. It was 42 (ADR-0042, the first ADR that
+# carried it) until the ADR backfill of ADR-0042 decisions 13 and 14 added front matter to ADR-0001–0041;
+# since then every numbered ADR needs it. The historical alias DECISION_ALIAS never carries any.
+ADR_REQUIRED_FROM = 1
 # Front matter is required for records dated on or after this day in REQUIRED_DIRS: the day after
 # the merge of ADR-0042, so that records other sessions write on the merge day or have in flight do
 # not fail after a rebase (ADR-0042 decision 11). Set it to the day after the merge before merging.
@@ -58,9 +58,9 @@ PROPOSALS_WITHOUT_METADATA = frozenset({
 # History directories whose dated records may carry front matter, and those where new records must.
 RECORD_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "kyma", "maintenance")
 REQUIRED_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "maintenance")
-# Missing "后续变更" notes on revised ADRs are warnings until the ADR backfill adds them and sets this
-# to True (ADR-0042 decisions 10 and 14).
-LATER_CHANGE_ERRORS = False
+# Missing "后续变更" notes on revised ADRs were warnings until the ADR backfill added them; since then
+# they are errors (ADR-0042 decisions 10 and 14).
+LATER_CHANGE_ERRORS = True
 
 # Directories of a checkout that are not part of the repository (as in check-docs.py).
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__"}
@@ -714,7 +714,9 @@ def validate_metadata(root: Path, texts: dict[Path, str],
         for entry in doc.data.get("relations", []):
             target = ctx.adrs.get(int(entry["adr"][4:]))
             if entry["type"] in NOTED_RELATIONS and target and not later_change_note(texts.get(target, ""), doc.number):
+                remedy = ("add the note to its 后续变更 bullet in the same PR" if LATER_CHANGE_ERRORS
+                          else "the ADR backfill adds it")
                 message = (f"{doc.relative}: {entry['adr']} has no 后续变更 note naming ADR-{doc.number:04} "
-                           f"({entry['type']}); the ADR backfill adds it")
+                           f"({entry['type']}); {remedy}")
                 (errors if LATER_CHANGE_ERRORS else warnings).append(message)
     return errors, warnings, {"metadata": len(found)}

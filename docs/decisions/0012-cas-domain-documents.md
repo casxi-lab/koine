@@ -1,3 +1,12 @@
+---
+kind: adr
+date: 2026-10-19
+status: accepted
+projects: [cas, kalyx]
+relations:
+  - {type: supplements, adr: ADR-0011}
+---
+
 # ADR-0012：CAS 组件文档以 casxi-cas 的领域目录为唯一来源
 
 - 日期：2026-10-19（America/Los_Angeles）。

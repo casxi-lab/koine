@@ -1,3 +1,12 @@
+---
+kind: adr
+date: 2026-10-08
+status: accepted
+projects: [system, krepi]
+relations:
+  - {type: refines, adr: ADR-0003}
+---
+
 # ADR-0005：Rust 微内核与保护域
 
 - 日期：2026-10-08（America/Los_Angeles）。

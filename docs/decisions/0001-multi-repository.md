@@ -1,3 +1,10 @@
+---
+kind: adr
+date: 2026-10-07
+status: accepted
+projects: [build]
+---
+
 # ADR-0001：独立仓库与施工协调仓库
 
 - 日期：2026-10-07（America/Los_Angeles）

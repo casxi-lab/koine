@@ -1,7 +1,19 @@
+---
+kind: adr
+date: 2026-11-05
+status: accepted
+projects: [krepi]
+relations:
+  - {type: partially-supersedes, adr: ADR-0018, part: "决策 8 中形式化工具的搬运范围；决策 10 中“Linux 上用 overlayfs 副本”“CI 运行 lean4checker --fresh”“0.1 只写影子结果库”三句；决策 11 末条中的四项偏离"}
+concludes: [OD-K15]
+basis: [docs/proposals/krepi-proof-gate.md, progress/history/krepi/2026-11-05-proof-gate-plan-change.md]
+---
+
 # ADR-0023：krepi 证明门按需求清单渐进实现
 
 - 日期：2026-11-05（America/Los_Angeles）。
 - 状态：已采纳；需求清单（第 1.2 节）、有意不带过来的 CAS 机制（第 1.3 节）与照抄表（第 2.3 节）以本 ADR 为准，各任务开工时按冻结句（第 1.1 节）冻结；0.1 的任务行、推进队列与版本检查点以 [krepi 0.1 计划][plan] 为准，规则与形式化验证的组织以 [krepi 交付计划][krepi] 为准，0.2 的承接条目以 [目标全集][scope] 为准，执行状态以 [krepi 0.1 状态][status] 为准。
+- 后续变更：2026-11-08 [ADR-0028](0028-kalyx-0.2-instantiation.md) 修订第 5 节风险 10 中“kalyx 的需要先于 krepi 的消费者出现时，经 OD-C01 的计划变更提前”的读法：不提前，krepi 尚未实现的门功能记 OPEN；同一风险首句中的分片门在 0.2 记 OPEN、承接 0.3。原文保留决策历史，正文不改。
 - 依据：负责人 2026-11-05 在会话中采纳 [证明门提案](../proposals/krepi-proof-gate.md)（下称提案）的方向（约 7 千行生产代码）与决策摘要的全部 8 项推荐：1(a)、2(b)、3(c)、4(c)、5(a)、6(a)、7(b)、8(a)。改动的文件与核对见 [计划变更记录](../../progress/history/krepi/2026-11-05-proof-gate-plan-change.md)。
 - 关系：
   - 取代 [ADR-0018](0018-krepi-0.1-plan-change.md) 的以下部分（本 ADR 决策 8）：ADR-0018 决策 8 中形式化工具的搬运范围（`xtask/src/formal` 约 33,042 行，含 `cache/`；112 个资格用例），以 MIT 发布的批准照旧覆盖照抄的部分，Aeneas 补丁照旧保留 Apache-2.0 声明；决策 10 中“Linux 上用 overlayfs 副本”“CI 运行 `lean4checker --fresh`”“0.1 只写影子结果库”三句，同条硬门清单中的 `lean4checker --fresh` 随之改为 `leanchecker`，模式按本 ADR 决策 4；决策 11 末条中“结果库经 Actions 缓存持久化”“每次运行结束时执行容量上限”“资格回归一律用运行内目录”“Linux 宿主键分量”四项偏离（[ADR-0018:81、:90–99][a18]），其中运行内目录本身由 G-14 保留，只是不再作为对 CAS 项目的偏离。ADR-0018 正文不改。

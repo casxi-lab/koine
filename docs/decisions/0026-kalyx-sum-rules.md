@@ -1,3 +1,14 @@
+---
+kind: adr
+date: 2026-11-06
+status: accepted
+projects: [kalyx]
+relations:
+  - {type: revises, adr: ADR-0025, part: "① 的 R-T5、R-T6 与“随选定一并确认”第 (1) 项"}
+  - {type: applies, adr: ADR-0025, part: "复核条件"}
+basis: [progress/history/kalyx/2026-11-06-f01-t04-stop.md, progress/history/kalyx/2026-11-06-f01-t04-start.md]
+---
+
 # ADR-0026：kalyx 项核心中和的规则：数值系数对和分配，因子与底取本原形
 
 - 日期：2026-11-06（America/Los_Angeles）。

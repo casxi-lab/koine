@@ -1,3 +1,12 @@
+---
+kind: adr
+date: 2026-10-08
+status: accepted
+projects: [system, krepi, kyto]
+relations:
+  - {type: partially-supersedes, adr: ADR-0003, part: "第 1 项的板型"}
+---
+
 # ADR-0004：开发板改为 Raspberry Pi 5
 
 - 日期：2026-10-08（America/Los_Angeles）。

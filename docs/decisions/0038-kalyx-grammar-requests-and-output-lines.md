@@ -1,3 +1,17 @@
+---
+kind: adr
+date: 2026-11-11
+status: accepted
+projects: [kalyx, kosmo]
+relations:
+  - {type: reinterprets, adr: ADR-0025, part: "R-T9 与 R-E7 中“函数调用语法与保留名报 Unsupported”"}
+  - {type: implements, adr: ADR-0028, part: "决策 8"}
+  - {type: consistent-with, adr: ADR-0028, part: "决策 19"}
+  - {type: implements, adr: ADR-0037}
+delivers: ["kalyx/0.2/F00/T01#D1", "kalyx/0.2/F00/T01#D2", "kalyx/0.2/F00/T01#D3", "kalyx/0.2/F00/T01#D4"]
+basis: [progress/history/kalyx/2026-11-10-f00-t01-start.md, progress/history/kosmo/2026-11-09-kalyx-reply.md]
+---
+
 # ADR-0038：kalyx 0.2 的文法扩展、请求与结果形状、输出行与命令入口契约的分工
 
 - 日期：2026-11-11（America/Los_Angeles）；负责人的决定与 krepi 的会签都作于同日。

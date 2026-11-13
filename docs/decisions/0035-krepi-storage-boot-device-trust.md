@@ -1,3 +1,19 @@
+---
+kind: adr
+date: 2026-11-09
+status: accepted
+projects: [krepi]
+relations:
+  - {type: within, adr: ADR-0005, part: "决策 1、2"}
+  - {type: within, adr: ADR-0020}
+  - {type: within, adr: ADR-0021}
+  - {type: within, adr: ADR-0034, part: "决策 3、4"}
+  - {type: supplements, adr: ADR-0019, part: "决策 2"}
+delivers: ["krepi/0.1/F01/T03#D3", "krepi/0.1/F01/T03#D4", "krepi/0.1/F01/T03#D5"]
+concludes: [OD-K23, OD-K24]
+basis: [docs/proposals/krepi-storage-boot.md, docs/proposals/krepi-device-trust.md, progress/history/krepi/2026-11-09-f01-t03-decisions.md]
+---
+
 # ADR-0035：krepi 存储架构、启动包的交付与 Pi 5 装载布局、设备信任模型与 0.1 的 MMIO 授权方式
 
 - 日期：2026-11-09（America/Los_Angeles）。

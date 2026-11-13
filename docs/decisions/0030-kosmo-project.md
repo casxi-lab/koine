@@ -1,3 +1,14 @@
+---
+kind: adr
+date: 2026-11-08
+status: accepted
+projects: [kosmo, krepi]
+relations:
+  - {type: supplements, adr: ADR-0016}
+  - {type: related, adr: ADR-0028}
+concludes: [OD-U01, OD-U04, OD-U05]
+---
+
 # ADR-0030：kosmo 立项与 0.1 阶段
 
 - 日期：2026-11-08（America/Los_Angeles）；负责人的决定作于 2026-11-08。

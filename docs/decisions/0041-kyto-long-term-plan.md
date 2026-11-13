@@ -1,3 +1,14 @@
+---
+kind: adr
+date: 2026-11-12
+status: accepted
+projects: [kyto, krepi]
+relations:
+  - {type: supplements, adr: ADR-0039, part: "决策 2；决策 8；决策 20"}
+  - {type: supplements, adr: ADR-0036, part: "决策 4；复核条件"}
+  - {type: supplements, adr: ADR-0031, part: "决策 15；决策 14"}
+---
+
 # ADR-0041：kyto 长期规划与版本结构
 
 - 日期：2026-11-12（America/Los_Angeles）；负责人的决定作于 2026-11-11，起草前另问的五题、打印机一问与 krepi 评审意见中待负责人定的四项同日回答；krepi、kosmo 第二轮评审中交负责人的六项 2026-11-12 回答。

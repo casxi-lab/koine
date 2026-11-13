@@ -1,7 +1,18 @@
+---
+kind: adr
+date: 2026-10-26
+status: partially-superseded
+projects: [system]
+relations:
+  - {type: consistent-with, adr: ADR-0011}
+basis: [progress/history/system/2026-10-26-rust-test-rewrite-plan.md]
+---
+
 # ADR-0013：casxi-system 的测试工具全部改写为 Rust
 
 - 日期：2026-10-26（America/Los_Angeles）。
 - 状态：已采纳；落地范围与结果以 [System 状态](../../progress/archive/system.md) 中 system/M20 的任务行为准。
+- 后续变更：2026-10-31 [ADR-0015](0015-system-plan-gap-closure.md) 取代决策 7 中“system/M15–M19 不得复用”的部分。2026-11-03 [ADR-0017](0017-krepi-refoundation.md) 取代决策 6 的生态审计暂停。原文保留决策历史，正文不改。
 - 依据：用户在 services 第一批迁移合入后询问"迁移之后测试是 Rust 写的吗"，得知迁移只改位置与分类、测试仍是标准库 Python后，决定"全部改写为 Rust，暂停按大类迁移"，并在规划问答中选定：依赖采用锁定并入库的纯 Rust 开发依赖；立里程碑编号与 ADR；在被测 CPython 内运行的夹具保留 Python 并由 Rust 驱动；改写优先、生态审计暂停。现状清点与分阶段方案见 [Rust 改写方案](../../progress/history/system/2026-10-26-rust-test-rewrite-plan.md)。
 - 关系：继 [约定与试点记录](../../progress/history/system/2026-10-25-docs-test-conventions.md) 建立的英文约定与 `xtask`；与 CAS 的 [ADR-0011](0011-cas-documentation-and-testing-conventions.md) 同向（测试统一到 Rust 测试框架），差别在于 system 的被测对象包含 QEMU、Pi 5 与固定归档，解压与解析能力需要开发依赖；[仓库职责](../governance/repositories.md) 中 workspace 的表述相应修订。
 

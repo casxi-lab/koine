@@ -1,7 +1,19 @@
+---
+kind: adr
+date: 2026-10-11
+status: accepted
+projects: [system, krepi]
+relations:
+  - {type: refines, adr: ADR-0005}
+  - {type: consistent-with, adr: ADR-0006}
+  - {type: consistent-with, adr: ADR-0007}
+---
+
 # ADR-0008：以分层精化推动内核形式化
 
 - 日期：2026-10-11（America/Los_Angeles）。
 - 状态：已采纳；这是工程方向，实际证明范围和验收结果以 System 项目页为准。
+- 后续变更：2026-11-05 [ADR-0022](0022-krepi-extraction-blockers.md) 改变决策 1、3 在 krepi 中的读法，见 ADR-0022 决策 8；原文保留决策历史，正文不改。
 - 依据：用户在实际 Rust 等待状态机试点后，明确要求详细规划、分步实现，并将 casxi-system 的形式化作为未来构建的主要目标。
 - 关系：细化 [ADR-0005](0005-rust-microkernel.md) 的微内核正确性目标，与 [ADR-0006](0006-required-multicore-parallelism.md) 和 [ADR-0007](0007-userspace-standard-libraries.md) 并行；不替代应用侧的 Lean/Lake 集成。
 

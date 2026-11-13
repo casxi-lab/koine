@@ -1,3 +1,22 @@
+---
+kind: adr
+date: 2026-11-09
+status: accepted
+projects: [kosmo, krepi]
+relations:
+  - {type: revises, adr: ADR-0030, part: "决策 5；决策 6；决策 7；决策 8 的阶段门；决策 10；决策 13 推荐默认表中的八行；复核条件"}
+  - {type: revises, adr: ADR-0007, part: "决策 5 的读法"}
+  - {type: supplements, adr: ADR-0019, part: "决策 1；决策 2"}
+  - {type: supplements, adr: ADR-0020}
+  - {type: supplements, adr: ADR-0029}
+  - {type: supplements, adr: ADR-0031}
+  - {type: supplements, adr: ADR-0017, part: "决策 3"}
+  - {type: reinterprets, adr: ADR-0003, part: "决策 5"}
+  - {type: supplements, adr: ADR-0016}
+  - {type: supplements, adr: ADR-0030, part: "决策 13"}
+concludes: [OD-U03]
+---
+
 # ADR-0033：kosmo 长期规划与 0.1 的重新实例化
 
 - 日期：2026-11-09（America/Los_Angeles）；负责人的决定作于 2026-11-08 至 11-09。

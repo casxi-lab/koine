@@ -1,3 +1,12 @@
+---
+kind: adr
+date: 2026-11-08
+status: accepted
+projects: [krepi]
+relations:
+  - {type: supplements, adr: ADR-0019, part: "决策 1"}
+---
+
 # ADR-0032：krepi 内核工作区的 crate 划分
 
 - 日期：2026-11-08（America/Los_Angeles）；负责人的决定作于 2026-11-08。

@@ -1,3 +1,15 @@
+---
+kind: adr
+date: 2026-11-11
+status: accepted
+projects: [krepi]
+relations:
+  - {type: revises, adr: ADR-0020, part: "决策 3 的 P2"}
+  - {type: within, adr: ADR-0021, part: "OM-2、OM-3、OM-7"}
+  - {type: within, adr: ADR-0034, part: "决策 1"}
+basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
+---
+
 # ADR-0040：krepi 子进程的初始 capability 与 capability 槽规则（修订 ADR-0020 的 P2）
 
 - 日期：2026-11-11（America/Los_Angeles）；负责人的决定作于 2026-11-11。
