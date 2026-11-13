@@ -1,0 +1,37 @@
+id	criterion	group	bound	check	oracle	cases	source	test
+R1	D3	环公理	环层	同 f03-t01-checks R1	两侧的存储表示相等	每个素数：p ≤ 7 时全部残数，否则定值 7 个（冻结 src/algebra/factorization/finite/field_properties.rs:242–259）与生成 64 个，逐个	f03-t01-checks R1	prime_fields_satisfy_the_ring_axioms
+R2	D3	环公理	环层	同 f03-t01-checks R2	两侧的存储表示（value()）相等	每个素数：p ≤ 7 时全部残数，否则定值 7 个（冻结 src/algebra/factorization/finite/field_properties.rs:242–259）与生成 64 个，逐个	f03-t01-checks R2	prime_fields_satisfy_the_ring_axioms
+R3	D3	环公理	环层	同 f03-t01-checks R3	两侧的存储表示（value()）相等	每个素数：p ≤ 7 时全部 p^3 个三元组（8、27、343），否则 2,000 个	f03-t01-checks R3；冻结 src/algebra/factorization/finite/field_properties.rs:305、:316	prime_fields_satisfy_the_ring_axioms
+R4	D3	环公理	环层	同 f03-t01-checks R4	两侧的存储表示（value()）相等	每个素数：p ≤ 7 时全部 p^3 个三元组（8、27、343），否则 2,000 个	同 R3	prime_fields_satisfy_the_ring_axioms
+R5	D3	环公理	环层	同 f03-t01-checks R5	两侧的存储表示（value()）相等	每个素数：p ≤ 7 时全部 p^3 个三元组（8、27、343），否则 2,000 个	同 R3	prime_fields_satisfy_the_ring_axioms
+R6	D3	环公理	环层	整数像、和、差、取负、积与模型一致	u128 残数模型，逆用测试自写的扩展欧几里得（不用 Fermat）	每个素数：p ≤ 7 时全部 p^2 对，否则定值 5 个（0、1、2、p − 2、p − 1，冻结 src/algebra/factorization/finite/field_properties.rs:246–250）与生成 40 个的 2,025 对；整数像 12 个（冻结 INTEGERS 10 个加 p、−p）	f03-t01-checks R6；冻结 src/algebra/factorization/finite/field_properties.rs:327	prime_fields_agree_with_the_small_model
+R7	D3	环公理	环层	结合族，同 f03-t01-checks R7	同 R6；大操作数只用恒等式	每个素数：种子 0x0A55_0C1A，1,000 例与大操作数 50 例（大操作数取 [p − 50, p) 中的残数，p ≤ 50 时取全部残数）；元素由适配器经 from_integer 构造	f03-t01-checks R7	prime_fields_are_associative
+R8	D3	环公理	环层	交换族，同 f03-t01-checks R8	同 R7	每个素数：种子 0xC033_07A7，1,000 例与大操作数 50 例（大操作数取 [p − 50, p) 中的残数，p ≤ 50 时取全部残数）；元素由适配器经 from_integer 构造	f03-t01-checks R8	prime_fields_are_commutative
+R9	D3	环公理	环层	分配族，同 f03-t01-checks R9	同 R7	每个素数：种子 0xD157_7B07，1,000 例与大操作数 50 例（大操作数取 [p − 50, p) 中的残数，p ≤ 50 时取全部残数）；元素由适配器经 from_integer 构造	f03-t01-checks R9	prime_fields_are_distributive
+F1	D3	域公理	域层	同 f03-t01-checks F1	两侧的存储表示（value()）相等	每个素数：p ≤ 7 时全部残数，否则定值 7 个（冻结 src/algebra/factorization/finite/field_properties.rs:242–259）与生成 64 个，逐个	f03-t01-checks F1；冻结 src/algebra/factorization/finite/field_properties.rs:305、:316	prime_fields_satisfy_the_field_axioms
+F2	D3	域公理	域层	同 f03-t01-checks F2	两侧的存储表示（value()）相等	每个素数：p ≤ 7 时全部 p^3 个三元组（8、27、343），否则 2,000 个	同 F1	prime_fields_satisfy_the_field_axioms
+F3	D3	域公理	域层	商、逆与模型一致	u128 残数模型，逆用测试自写的扩展欧几里得（不用 Fermat）	每个素数：p ≤ 7 时全部 p^2 对，否则定值 5 个（0、1、2、p − 2、p − 1，冻结 src/algebra/factorization/finite/field_properties.rs:246–250）与生成 40 个的 2,025 对；整数像 12 个（冻结 INTEGERS 10 个加 p、−p）	f03-t01-checks F3	prime_fields_agree_with_the_small_model
+F4	D3	域公理	域层	逆元族，同 f03-t01-checks F4（零的逆与除以零得 Fault(DivisionByZero) 且 work_used 不变）	同 R7	每个素数：种子 0x1A7E_25E5，1,000 例（工具的 field_sample：模型分数的 n·1 / d·1，经被测层）与大操作数 50 例（工具的 field_large：4 个 64 位整数像之商的积，像为零时重抽，kalyx tests/field_properties/elements.rs:493–526；不经适配器的 large）	f03-t01-checks F4	prime_fields_have_inverses_and_zero_has_none
+Z1	D3	判零	环层	判零得 Zero 当且仅当残数为 0，与模型一致；从不得 Undecided	存储表示；R6 的模型	R1 与 R6 的值	f03-t01-checks Z1	prime_fields_satisfy_the_ring_axioms、prime_fields_agree_with_the_small_model
+N1	D3	规范形	环层	各检查中每个运算结果都是规范形：残数 < p	适配器读 value() 与 modulus()	随各检查	f03-t01-checks N1	（随各检查）
+N2	D3	规范形	环层	结果池中存储表示相等当且仅当模型值相等	同 R6	每个素数：池 160 个	f03-t01-checks N2	prime_fields_agree_with_the_small_model
+N3	D3	规范形	域层	规范形唯一族，同 f03-t01-checks N3（缩放因子的像为零时重抽，kalyx tests/field_properties/elements.rs:729–735）	同 R7	每个素数：种子 0xCA10_0CA1，1,000 例（工具的 field_sample：模型分数的 n·1 / d·1，经被测层）与大操作数 50 例（工具的 field_large：4 个 64 位整数像之商的积，像为零时重抽，kalyx tests/field_properties/elements.rs:493–526；不经适配器的 large）	f03-t01-checks N3	prime_fields_have_unique_canonical_forms
+E1	D3	错误	域层	同 f03-t01-checks E1	numbers 契约写定的种类与次序	每个素数：p ≤ 7 时全部残数，否则定值 7 个（冻结 src/algebra/factorization/finite/field_properties.rs:242–259）与生成 64 个，逐个	f03-t01-checks E1；冻结 src/algebra/factorization/finite/field_properties.rs:624 的元素部分	prime_fields_satisfy_the_field_axioms
+P1	D3	多项式	PolynomialRing<PrimeField>	同 f03-t01-checks P1	读 degrees() 与 coefficients()，系数经判零	每个素数：多项式 41 个（含零多项式，次数不超过 8，系数为残数），对 600 个、三元组 120 个	f03-t01-checks P1；冻结 src/algebra/factorization/finite/field_properties.rs:372	prime_field_polynomials_satisfy_the_polynomial_laws
+P2	D3	多项式	PolynomialRing<PrimeField>	同 f03-t01-checks P2	同 f03-t01-checks P2	每个素数：多项式 41 个（含零多项式，次数不超过 8，系数为残数），对 600 个、三元组 120 个	同 P1	prime_field_polynomials_satisfy_the_polynomial_laws
+P3	D3	多项式	PolynomialRing<PrimeField>	同 f03-t01-checks P3	同 P2	每个素数：多项式 41 个（含零多项式，次数不超过 8，系数为残数），对 600 个、三元组 120 个	同 P1	prime_field_polynomials_satisfy_the_polynomial_laws
+P4	D3	多项式	PolynomialRing<PrimeField>	同 f03-t01-checks P4	同 P2	每个素数：多项式 41 个（含零多项式，次数不超过 8，系数为残数），对 600 个、三元组 120 个	同 P1	prime_field_polynomials_satisfy_the_polynomial_laws
+P5	D3	多项式	PolynomialRing<PrimeField>	同 f03-t01-checks P5（p | k 时 x^k 的导数项为零，须被去掉）	同 P2	每个素数：多项式 41 个（含零多项式，次数不超过 8，系数为残数），对 600 个、三元组 120 个	同 P1	prime_field_polynomials_satisfy_the_polynomial_laws
+P6	D3	多项式	PolynomialRing<PrimeField>	和、差、积、导数与逐系数模型一致	系数表的 u128 残数模型	每个素数：对 600 个	f03-t01-checks P6；冻结 src/algebra/factorization/finite/field_properties.rs:384	prime_field_polynomials_agree_with_the_coefficient_model
+P7	D3	多项式	PolynomialRing<PrimeField>	结果池中存储表示相等当且仅当系数值相等	同 P6	随 P6	f03-t01-checks P7	prime_field_polynomials_agree_with_the_coefficient_model
+M1	D3	映射	模型到父结构	Z → F_p（from_integer，源为 i128 整数模型）保 0、1、和、差、取负、积	目标的存储表示相等	每个素数：整数 12 个（冻结 INTEGERS 10 个加 p、−p）及其 144 对（i128 模型，checked 运算；2^100 不入 M1，入 M2）	f03-t01-checks M1；冻结 src/algebra/factorization/finite/field_properties.rs:594 的元素部分	integers_map_into_the_prime_fields
+M2	D3	映射	模型到父结构	from_integer 的三条路径一致：n、n mod p（i128 求）、经 Integer 的 negate 与 trait 的 negate 求 −(−n)	目标的存储表示相等	每个素数：整数 13 个（M1 的 12 个加 2^100），每个 3 条路径	f03-t01-checks M2	integers_map_into_the_prime_fields
+K2	D3	特征	环层	特征 p：characteristic() 为 p；整数 n 的像判为零当且仅当 p | n，且与模型一致（含 p·1 = 0、−1 = p − 1）	同 R6	每个素数：整数 12 个	新增：f03-t01-checks K1 在特征 p 下的对应；冻结 src/algebra/field_properties/elements.rs:435–440（CD-13 的 2 项，porting P16）	prime_fields_have_characteristic_p
+X1	D3	特征	环层	(a + b)^p = a^p + b^p，幂经环层 multiply 的二进平方乘（porting P14）	两侧的存储表示相等；R6 的模型	每个素数：p ≤ 7 时全部 p^2 对，否则定值 7 个与生成 24 个（共 31 个元素）中的 600 对（冻结 src/algebra/factorization/finite/field_properties.rs:350–369）	冻结 src/algebra/field_properties/elements.rs:452–463（porting P15）；任务行 D3	sums_raised_to_the_characteristic_are_sums_of_powers
+W1	D3	计费	运行	同 f03-t01-checks W1	同 f03-t01-checks W1	每个素数 68 次（元素 40：5 个新元素与 5 对 × 7 种运算，对为 (3, p − 2)、(p − 1, p − 1)、(5, 0)、(1, 2)、(p − 2, 3)，整数取模 p；多项式 28：冻结 :735 的 4 对），共 340 次	f03-t01-checks W1；冻结 src/algebra/factorization/finite/field_properties.rs:735	prime_fields_are_charged_exactly_and_roll_back
+W2	D3	计费	运行	同 f03-t01-checks W2	同 W1	随 W1	f03-t01-checks W2	prime_fields_are_charged_exactly_and_roll_back
+W3	D3	计费	运行	同 f03-t01-checks W3	同 W1	随 W1	f03-t01-checks W3	prime_fields_are_charged_exactly_and_roll_back
+W4	D3	计费	运行	同 f03-t01-checks W4	运行前的快照	随 W1	f03-t01-checks W4	prime_fields_are_charged_exactly_and_roll_back
+W5	D3	计费	运行	同 f03-t01-checks W5（亦为 D2“不持有帧或预留令牌”的旁证）	运行前的取值	随 W1	f03-t01-checks W5	prime_fields_are_charged_exactly_and_roll_back
+W6	D3	计费	运行	同 f03-t01-checks W6	同 W1	随 W1	f03-t01-checks W6	prime_fields_are_charged_exactly_and_roll_back
+C1	D3	取消	运行	同 f03-t01-checks C1；判零的 K = 0，走原样重复结果的分支	同 W1	340 次运行的全部 K	f03-t01-checks C1	prime_fields_are_cancelled_at_every_charge_point

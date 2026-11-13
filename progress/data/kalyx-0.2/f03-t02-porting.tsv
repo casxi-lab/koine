@@ -1,0 +1,29 @@
+id	source	lines	item	disposition	kalyx	criterion	note
+P01	src/algebra/factorization/finite.rs	14–17	`Field { pub p: u32 }`（Clone、Copy，crate 私有）	改写	src/coefficient/prime.rs：`kalyx::coefficient::PrimeField`	D1	字段 `p` 私有（冻结 storage_tests.rs:109 以 `Field { p: 7 }` 绕过构造器，私有后做不到）；字段名照旧取 `p`，P03–P06 的正文因此不变；派生 Clone、Copy、Debug、PartialEq、Eq、Hash（父结构按模数相等）；架构 :906–907 的写法 `PrimeField { modulus }` 随实现改为现状句
+P02	src/algebra/factorization/finite.rs	19–23	`Field::new`：只查位数 2·bitlen(p) + 1，不判素，不拒 p < 2	取代	operations O01	D1	偏差 P20 的修正；冻结的位数检查由 `modular_power` 的位数界取代：奇数 p ≥ 3 时 max(6, 2|p|)（底 61 有 6 位；p ≥ 5 时即 2|p|），p = 2 不检查（operations O01）
+P03	src/algebra/factorization/finite.rs	25–27	核 `add`	带入（ported）	`PrimeField` 的私有方法（operations O17）	D1	正文、签名 `fn add(self, a: u32, b: u32) -> u32` 与可见性（私有）都不变（冻结契约 :1636–1643 的要求）；前置条件 p ≥ 1 由构造器保证
+P04	src/algebra/factorization/finite.rs	28–30	核 `sub`	带入（ported）	同上（O18）	D1	同 P03；前置条件 b ≤ a + p 由残数 < p 保证
+P05	src/algebra/factorization/finite.rs	31–33	核 `mul`	带入（ported）	同上（O19）	D1	同 P03；(p − 1)^2 < 2^64，u64 中间量不溢出
+P06	src/algebra/factorization/finite.rs	35–53	`inverse`：零报 `invariant`（:36–38），每轮 `context.charge(1, None)?`（:43）	改写（adapted）	私有纯核 `fn inverse(self, a: u32) -> u32`（O20）	D1	删 :36–38 与 :43，返回 `u32`、不取上下文，其余逐字；剩一个无 `?`、不提前返回的循环，合 krepi@73b8aaa provable-subset.md:77–92 的循环形状；p ≥ 2 由构造器保证，:40 的 p − 2 不下溢；零先判与计费移到 trait 方法（O13、O14）
+P07	src/algebra/factorization/finite.rs	55–115	稠密多项式 monic、scale、subtract、multiply、divide、remainder、gcd、inverse_mod、derivative	不带入	-	-	共享单变量算法归 `kalyx/0.2/F03/T05` D1；inverse_mod 只服务 Hensel，归 `kalyx/0.2/F04/T01`
+P08	src/algebra/factorization/finite.rs	117–137	`power_mod`	不带入	-	-	`kalyx/0.2/F03/T05` D1（冻结偏差 :1800 点名的自有循环）
+P09	src/algebra/factorization/finite.rs	139–228	Berlekamp `factor`	不带入	-	-	`kalyx/0.2/F04/T01`（任务行“Berlekamp 不搬”）
+P10	src/algebra/factorization/finite.rs	231–240	`trim`、`zeros`	不带入	-	-	稠密形式的辅助，随 P07
+P11	src/algebra/factorization/finite.rs	242–255	`is_prime`：试除，每个除数计 1（4294967291 计 65,534 次）	取代	operations O01	D1	由整数核模幂的确定判定取代；判定是构造器的私有部分，不公开（numbers 契约 Scope：素性属 0.4）
+P12	src/algebra/factorization/finite/interface.rs	34–60	`CoefficientField for Field` 的元素运算：zero、one、add、subtract、multiply 不计费，element_inverse 调 `Field::inverse`	改写	operations O03–O14	D1	kalyx trait 的 12 个方法，先检查、再计费、再调用核；冻结接口没有 negate、n·1 与三值判零（见 P22）
+P13	src/algebra/factorization/finite/interface.rs	27–29、62–306	`UnivariatePolynomials for Field`、`subtract_row`、`DENSE_LENGTHS`	不带入	-	-	共享接口 crate 私有；`kalyx/0.2/F03/T05` D1、D2（含两条 2^32 负例）
+P14	src/algebra/field_properties.rs	598–618	`element_power`（`kalyx/0.2/F03/T01` 移交，f03-t01-porting.tsv 第 28 行）	改写	tests/field_properties/elements.rs	D3	经环层 `multiply` 的二进平方乘，供 checks X1
+P15	src/algebra/field_properties/elements.rs	452–463	(a + b)^p = a^p + b^p（`kalyx/0.2/F03/T01` 移交，第 48 行）	改写	checks X1	D3	任务行 D3 原文
+P16	src/algebra/field_properties/elements.rs	435–440	p·1 = 0、−1 = p − 1（CD-13）	纳入	checks K2	D3	K1 在特征 p 下的对应，读作 D3“同一组性质测试”的细化（负责人 2026-11-12 认可）；CD-13 中这 2 项随本开工记录纳入
+P17	src/algebra/field_properties/elements.rs	443–451	a^p = a（CD-13）	拒绝	-	-	不在本行判据内，不做计划变更：开工时拒绝（CD-13“纳入或拒绝”），去向目标全集 0.4 的 X1-EXT；同一 PR 改 CD-13 的建议归属（素数特征一组已处置，其余 3 组仍归 `kalyx/0.2/F03/T05`）
+P18	src/algebra/field_properties/elements.rs	464–479	(f + g)^p = f^p + g^p（CD-13）	拒绝	-	-	同 P17；p ≥ 65537 时次数超过默认 `max_exponent` 4096
+P19	src/algebra/field_properties/elements.rs	415–417、480–500	(x^p)′ = 0、(x^(p+1))′ = x^p 与 `SMALL_CHARACTERISTIC` = 64（CD-13）	拒绝	-	-	同 P17；N37 由 P1、P5 在 p ∈ {2, 3, 7} 上杀死（mutants N37），不靠这两条
+P20	docs/domains/cross-cutting/coefficient-fields/contract.md	1806	偏差 Parents are built from validated defining data	修正（fixed deviation）	numbers 契约新一节 Prime fields	D1	负例 tests T40–T43（0、1、4、3215031751），负例名写进契约；规则正文 :1112–1118、:1025–1026；Current deviations 仍 None
+P21	docs/domains/cross-cutting/coefficient-fields/contract.md	118–122、1000；requirements.md 133–134、143–149、159–163	素域零逆为 FactorizationFailure（`invariant`），零不计费（FLD-R02 的素域例外）	修正（fixed deviation）	operations O13、O14	D1	改为 Fault(DivisionByZero)，先于任何检查与计费；负例 tests T44（阶段门第 16 项“素域零逆得 DivisionByZero”）
+P22	docs/domains/cross-cutting/coefficient-fields/contract.md	1800	One implementation per univariate algorithm 的素域部分：`power_mod` 自有循环，缺 negation、n·1 与三值判零	不在本行	-	-	阶段门第 10 项归 `kalyx/0.2/F03/T05` D1；本行的 trait 实现已有 negate、from_integer、zero_test，供该行引用
+P23	docs/domains/cross-cutting/coefficient-fields/contract.md	1803	Zero tests answer yes, no or unknown 的素域部分	不在本行	-	-	`kalyx/0.2/F05/T00` D3，可引用 tests T47
+P24	docs/domains/cross-cutting/coefficient-fields/contract.md	1805	Partial maps give a result state（Q → F_p 的部分映射）	不在本行	-	-	`kalyx/0.2/F03/T04` D2
+P25	verification/Casxi/Proofs/PrimeField.lean、verification/Casxi/Proofs/PrimeField/Charges.lean、verification/targets.json 的 prime-field	-	A3 目标 prime-field 与证明	不带入	-	-	A2 规格归 `kalyx/0.2/V02/T00`，A3 的 OPEN 由 `kalyx/0.2/V00/T02` 登记；本行只把四个核留成该目标的形状
+P26	src/algebra/factorization/finite.rs	1	文件头 `//! Feature: cas.algebra.factorization`	来源核对	-	D1	冻结树自有代码，无第三方声明（MIT 许可检查）
+P27	src/algebra/factorization/finite.rs、finite/interface.rs、finite/storage_tests.rs、finite/interface/migration.rs、finite/field_properties/interface.rs、finite/field_properties/maps.rs	-	kalyx PORTING.md 新增一行：`src/coefficient/prime.rs`，测试在 `src/coefficient/prime/tests.rs` 与 `tests/coefficient.rs`	PORTING 行	PORTING.md	D1	Change 写 Adapted, with fixed deviations：add、sub、mul ported，inverse adapted（去掉计费与错误），构造器判素与零逆 DivisionByZero 为 fixed deviation（负例名同契约）；Tests not carried over 写 tests T01–T08、T23–T39 各一行；来源写 cas-project@f2d2fba26cbf09474e6df8e59650014ae58dec78:<路径>
+P28	src/algebra/factorization/finite/field_properties.rs	-	kalyx PORTING.md 工具一行（@ 414dfaf 第 68 行）：加素域实例 `tests/field_properties/primes.rs` 与该来源	PORTING 行	PORTING.md	D1、D3	照 Q 适配器的先例（`kalyx/0.2/F03/T01` 开工记录 D1）：tests T09–T16、T18–T22 写在此行，T16、T18 为不带入；改写该行“the checks … of a prime characteristic … are not taken over”一句：(a + b)^p、p·1 = 0、−1 = p − 1 已带入，P17–P19 的 4 项未带入
