@@ -135,8 +135,14 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
+krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查：`cargo xtask check`、`check summary`，以及 `formal fast`、`formal guard`、`formal merge`、`formal axioms`、`formal leanchecker`、`formal comparator`（strict，无 bypass；`krepi/0.1/V00/T05` 批 4）。之后的每个 krepi PR：
+- 改动门输入的，在负责人批准的 head 上加 `full-check` 跑门（约 22 min），通过后再合并；该 head 上之后的其他 PR 事件使四个结论检查失败，要摘下标签重加。
+- 不改门输入的，四个结论检查经路径判定通过，不需要加标签。
+- main 每前进一次，受影响的 PR 都要更新 head，再跑一次。
+- 陈述侧或注册表的改动要带 `spec` 标签，否则 `formal guard` 失败。
+
 1. `krepi/0.1/F00/T04`（第 23 位，依赖均已 COMPLETE，负责人暂停记 BLOCKED，`kyto/0.1/H00` 的关闭记录合入前不开工、不占活动位）：Pi 5 HIL 的版本登记表、回归清单与夜间运行，以「HIL 首版」的固定提交可用为判据级前提；预算 M，≤4 PR（krepi 与 ktema 合计）。
-2. `krepi/0.1/V00/T05`（第 24 位，IN PROGRESS）：批 4 → 写 ruleset 加六个 required 检查并建 `spec`、`proof` 标签、探针 PR 与合并回读、krepi 文档 CI 一节与 PD 的每周查看规则、补查冻结的定时运行，然后关闭（D1、D2、D6）；剩余预算 krepi 1 个 PR，完整门 2 次。批 3 合并后，改动门输入的 krepi PR 要在负责人批准的 head 上加 `full-check` 跑门再合并。不是 linux-aarch64、缺 Docker 或缺固定镜像的主机，本机运行 `cargo xtask check --skip-formal` 与 `cargo xtask formal check`（krepi `AGENTS.md`）。
+2. `krepi/0.1/V00/T05`（第 24 位，IN PROGRESS）：批 4 进行中：ruleset 已加入六个检查，`spec`、`proof` 标签已建；余下探针 PR 与合并回读、krepi 文档 CI 一节与 PD 的每周查看规则、补查冻结的定时运行，然后关闭（D1、D2、D6）；剩余预算 krepi 1 个 PR，完整门 2 次。不是 linux-aarch64、缺 Docker 或缺固定镜像的主机，本机运行 `cargo xtask check --skip-formal` 与 `cargo xtask formal check`（krepi `AGENTS.md`）。
 3. `krepi/0.1/F01/T04`（第 25 位，无依赖，在活动位，未开工）：开工前问负责人，再写开工记录；显示与输入（krepi 一侧）与连接方式的比较提案与 ADR；预算 S，krepi 1 个 PR。
 4. `krepi/0.1/F00/T05`（第 26 位，依赖均已 COMPLETE，随 `krepi/0.1/F04/T08` 关闭进入活动位，未开工）：开工前写开工记录；已知失败台账、`cargo xtask check` 的台账检查与收据来源规则；预算 S，krepi 1 个 PR。
 5. `krepi/0.1/V01/T00`（第 27 位，依赖均已 COMPLETE，不在活动位）：fdt 与页表逻辑两个组件的 Lean 规格、`specification.md` 与 `proof.md` 初稿与陈述哈希；预算 M，≤3 PR，完整门 ≤2 次，陈述与规格审查 ≤3 轮。
