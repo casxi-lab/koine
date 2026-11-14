@@ -15,3 +15,9 @@
 | [h00-t01-tests.tsv](h00-t01-tests.tsv) | 同一任务各判据写定个数的负例与例对应的测试及所在批次 | `id`、`criterion`、`kind`、`test`、`place`、`batch` | 开工记录冻结，此后只减不增 |
 | [h00-t01-sources.tsv](h00-t01-sources.tsv) | D3 录制转录的来源、截取范围与替换值（不写原值），与派生方法 | `id`、`source`、`sha256`、`range`、`use`、`replacements` | 开工记录冻结，此后只减不增 |
 | [h00-t01-readings.tsv](h00-t01-readings.tsv) | 同一任务 D1–D6 的细化与读法，及发现的处置 | `id`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
+| [h00-t02-layout.tsv](h00-t02-layout.tsv) | `kyto/0.1/H00/T02` 的新增与改动模块：路径、所属 crate、职责、验证等级与所在 PR（照抄 krepi 的文件另标） | `path`、`kind`、`crate`、`role`、`level`、`pr` | 开工记录冻结，此后只减不增 |
+| [h00-t02-dependencies.tsv](h00-t02-dependencies.tsv) | 同一任务新增的外部依赖与锁定的传递依赖：精确版本、特性、使用者、首次引入的 PR、发布日、最低 Rust 版本与许可证（2026-11-13 查 crates.io） | `crate`、`version`、`features`、`used_by`、`first_pr`、`published`、`msrv`、`license` | 开工记录冻结，此后只减不增 |
+| [h00-t02-sources.tsv](h00-t02-sources.tsv) | 同一任务的出处：设备型号与数据手册、包与照抄的 krepi 文件（提交与 blob）带版本与 SHA-256，本仓库记录与负责人决定只带提交或日期 | `id`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增 |
+| [h00-t02-tests.tsv](h00-t02-tests.tsv) | 同一任务各判据对应的测试与记录及所在批次 | `id`、`criterion`、`kind`、`test`、`place`、`batch` | 开工记录冻结，此后只减不增 |
+| [h00-t02-readings.tsv](h00-t02-readings.tsv) | 同一任务 D1–D6 的细化与读法，及发现的处置 | `id`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
+| [h00-t02-doc-locations.tsv](h00-t02-doc-locations.tsv) | D6 与格式改动要改写的 kyto 文档位置（kyto@`227816c` 的行号）与所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增 |
