@@ -125,7 +125,7 @@
 10. 状态从收据派生：状态页只写判据勾选、批次与收据链接；计划只写范围与顺序，不写实时门状态。
 11. 规格先行：有规格任务的组件依次经过契约行（满足阶段计划的契约模板：入口表、检查与执行两阶段、工作量上界、确定性、状态字段表、OPEN 登记与冻结的 legacy 测试向量）、规格行（可执行状态机、不变量先行、声明式性质层、规格测试定理与向量重放、陈述检查点）、实现行（可提取性判据）与精化行。
 12. 门的成本与证据纪律：完整门只在已评审、下一个要合并的 head 上以 fresh 方式分片运行，经 `formal merge` 合并出结论；0.1 不设结果库，也不复用结论（结果库、影子比对与复用读取在目标全集 0.2「证明门的预算、复用与进展登记」）；每个目标登记时间预算，每条工具命令有时限，超出即失败；运行目录、CI 制品与缓存都有上限与保留期，数值见 [门的运行与成本](#门的运行与成本)；完整门次数按“完整门的计数”计。
-13. 证明的机械限权与校验阶梯：证明 PR 不改规格、公开陈述（比较陈述哈希）、`externals/`、公理与 Rust 源码；公理白名单、`leanchecker`（模式见 [证明的校验阶梯](#证明的校验阶梯)）、comparator 与 `formal guard` 是 required 硬门；`native_decide`、`decide +native`、`bv_decide` 默认禁止，使用时须登记为可信基项；含 AI 生成证明的 PR 带 `ai-proof` 标签。
+13. 证明的机械限权与校验阶梯：证明 PR 不改规格、公开陈述（比较陈述哈希）、`externals/`、公理与 Rust 源码；公理白名单、`leanchecker`（模式见 [证明的校验阶梯](#证明的校验阶梯)）、comparator 与 `formal guard` 是 required 硬门；`native_decide`、`decide +native`、`bv_decide` 默认禁止，使用时须登记为可信基项（0.1 中证明模块里的原生判定过不了 comparator，第一个需要它的目标先经计划变更另立 S 级行，见 [证明的校验阶梯](#证明的校验阶梯)）；含 AI 生成证明的 PR 带 `ai-proof` 标签。
 
 ## 依赖
 
@@ -225,8 +225,8 @@
 ### 证明的校验阶梯
 
 - **工具版本**：Lean v4.35.0（下限 ≥4.32.2 不变；Aeneas 的 `lean-toolchain` 没有指向过 4.32.x–4.34.x），加开工当日 Aeneas 主线的提交。v4.32.2 于 2026-07-28 发布，修复 kernel soundness 问题 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用。Aeneas 取 `backends/lean/lean-toolchain` 与所选 Lean 一致的提交，从源码构建；Charon 与 Rust nightly 取该 Aeneas 提交钉住的版本（`krepi/0.1/V00/T00` D1）。
-- **每次门运行**：`leanchecker` 检查 krepi Lake 工程自己的全部模块（合并 head 与每周运行的模式按 [ADR-0023](../docs/decisions/0023-krepi-proof-gate.md) 决策 4），版本写入收据；公理白名单对 krepi 自写模块的全部公开定理运行，为 `propext`、`Classical.choice`、`Quot.sound`，加 `verification/axioms.json` 逐条登记的 Aeneas 库公理，目标定理另许本目标登记为 `unconstrained` 或 `opaque` 的生成声明，以及 `verification/tcb.json` 登记的项（[ADR-0023](../docs/decisions/0023-krepi-proof-gate.md) G-22），其他公理与 `sorryAx` 使门失败（计划态陈述除外：它们不进公理白名单报告与 comparator 挑战，只由 `formal guard` 比对哈希，`krepi/0.1/V00/T00` D4）；`native_decide`、`decide +native`、`bv_decide` 出现即失败，除非在 `verification/tcb.json` 登记为可信基项。
-- **合并前的硬门**：公理白名单报告、`leanchecker`、comparator（`lake comparator`：挑战取已证的陈述，布局见 [Lean 布局](#形式化验证的组织) 一条，`permitted_axioms` 等于上一条所列的该目标放行集合，`tcb.json` 登记的项在内，见 ADR-0023 G-25）与 `formal guard`，与分片门结论一起列为 required 检查（`krepi/0.1/V00/T05`）。
+- **每次门运行**：`leanchecker` 检查 krepi Lake 工程自己的全部模块（合并 head 与每周运行的模式按 [ADR-0023](../docs/decisions/0023-krepi-proof-gate.md) 决策 4），版本写入收据；公理白名单对 krepi 自写模块的全部公开定理运行，为 `propext`、`Classical.choice`、`Quot.sound`，加 `verification/axioms.json` 逐条登记的 Aeneas 库公理，目标定理另许本目标登记为 `unconstrained` 或 `opaque` 的生成声明，以及 `verification/tcb.json` 登记的项（[ADR-0023](../docs/decisions/0023-krepi-proof-gate.md) G-22），其他公理与 `sorryAx` 使门失败（计划态陈述除外：它们不进公理白名单报告与 comparator 挑战，只由 `formal guard` 比对哈希，`krepi/0.1/V00/T00` D4）；`native_decide`、`decide +native`、`bv_decide` 出现即失败，除非在 `verification/tcb.json` 登记为可信基项；证明模块中的原生判定（含 `bv_tac` 的 SAT 阶段由 `bv_decide` 按每处使用生成的私有公理）挑战写不出，0.1 中登记了也过不了下一条的 comparator，第一个需要它的目标先经计划变更另立 S 级行（负责人 2026-11-14 决定，[计划变更](krepi-id-migration.md#krepi01v00t05-批-3-之前的计划变更2026-11-14)）。
+- **合并前的硬门**：公理白名单报告、`leanchecker`、comparator（`lake comparator`：挑战取已证的陈述，布局见 [Lean 布局](#形式化验证的组织) 一条，`permitted_axioms` 取上一条的审计在同一运行中对该目标已证定理报告并放行的公理（可含 `tcb.json` 登记的项），另加 `propext`、`Classical.choice`、`Quot.sound`，`sorryAx` 与证明模块的私有名字除外，是上一条所列该目标放行集合的子集；挑战写不出的名字不另放行：证明模块中的原生判定（含 `bv_tac` 的 SAT 阶段）判 REJECTED 或工具失败，被用到而只在挑战导入之外声明的受信公理或 `axioms.json` 公理判工具失败，见 ADR-0023 G-25 及其“后续变更”中的读法注记）与 `formal guard`，与分片门结论一起列为 required 检查（`krepi/0.1/V00/T05`）。
 - **阶段声明之前**：在 `krepi/0.1/V00/T04` 的待合并 head 上，用 comparator 加一个支持所固定 Lean 版本的最新外部 checker（开工记录在 nanoda、lean4lean 等中选定）复查声明的目标集一次，当日核对 Lean、Aeneas、Charon 的安全公告。
 - **安全公告**：Lean、Aeneas 或 Charon 发布安全公告或 kernel soundness 修复时，按触发检查第 11 行核对所固定的版本，受影响时在当前阶段的证明工程里程碑（0.1 为 `krepi/0.1/V00`）新建 S 级升级行。
 - **工具链金丝雀**：非 required 的每周作业用 Aeneas 的主线提交、其 `backends/lean/lean-toolchain` 指定的 Lean，以及该提交钉住的 Charon 与 Rust nightly 跑一次门，只记录破坏，不阻断合并；正式升级按触发检查第 1 行另立任务，按 krepi `docs/formal-upgrade.md` 的升级手册修复证明并记录修复成本（`krepi/0.1/V00/T09`）。
