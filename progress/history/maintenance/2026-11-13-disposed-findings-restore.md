@@ -9,7 +9,7 @@ adrs: [ADR-0042]
 - 日期/时区：2026-11-13（America/Los_Angeles）。
 - 依据：[ADR-0042](../../../docs/decisions/0042-document-metadata.md) 决策 13、16 与 [登记表的回填](2026-11-13-register-structure.md)。那次负责人第 3 批第 2 题选“不恢复，网站从 git 还原 (Recommended)”，改写之前已删去的行不恢复。负责人 2026-11-13 看到此前处置的发现都已删去、之后的仍留在表内，对“是否开一个 casxi-build PR，把 #362 之前删除的 47 条已处置发现回填到各自的‘已处置’子表？”选「回填，逐条核对处置结果 (Recommended)」（另一选项为「不回填」），取代前一个回答。表的写法以 [文档元数据](../../../docs/governance/metadata.md#计划与状态页的表) 为准。不对应任何任务行，不计入任何预算。
 - 执行：代理在负责人本机的 worktree `worktrees/casxi-build/backfill-disposed`（分支 `docs/backfill-disposed-findings`，基点 main@`946a28a`）中执行。
-- 工作状态：COMPLETE：本分支的改动与检查已完成；合并须负责人批准，下文“待负责人确认”各条按回答改写。
+- 工作状态：COMPLETE：本分支的改动与检查已完成。负责人 2026-11-13 批准合并 PR #382，待确认的各条都取推荐读法（所选“按推荐读法批准合并 (Recommended)”）。
 
 ## 改动
 
@@ -31,7 +31,7 @@ adrs: [ADR-0042]
 
 ## 待负责人确认
 
-推荐的读法已写进本分支；负责人否决的，在合并之前改写。
+推荐的读法已写进本分支；负责人 2026-11-13 都取推荐读法。
 
 1. KD-140 取 RESOLVED：负责人 2026-11-11 经 kyto 的 MD-03 选由 HIL 工具写收据的公开版本，`kyto/0.1/H00/T00` 已交付，krepi 的决定记录写“问题在工具一侧解决”。另一读法：TRANSFERRED（该行原写经 MD-03 转交）。
 2. KD-24 取 RESOLVED：2026-11-08 计划变更改了 `krepi/0.1/V03/T01` 的预算，问题即已解决。另一读法：ABSORBED（该任务尚未开工）。
