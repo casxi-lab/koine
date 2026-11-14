@@ -1,0 +1,36 @@
+file	lines	passage	pr
+PORTING.md	新文件	照抄自 krepi 的文件：每个文件的来源（krepi@完整 SHA:路径）、行范围、blob、最后改动的提交、SHA-256、改动（按字节）与未带来的测试；照抄的代码在 kyto 重新测试	1
+CONTRIBUTING.md	:3–7	开头段：bench tool 只在模拟设备上运行、尚无实物驱动；批 1 改为尚不能驱动实物实验台，批 2 改为能在其驱动的设备组成的实验台与模拟设备上运行	1、2
+CONTRIBUTING.md	:74–84	Clippy 禁用项：写明 kyto-bench-os 是唯一可用 unsafe 代码、读系统时钟与使用 libc 的成员，禁用项只在其模块声明上放开	1
+CONTRIBUTING.md	:186–192	Hardware-in-the-loop bench 开头：尚无实验台硬件、没有实物驱动、不能运行实验台；批 2 改为所支持设备的实验台与示例的运行（D6）	1、2
+CONTRIBUTING.md	:202–207	退出码：加 130（中断，不留收据）；加 power-off 与 publish 的用法与各自的退出码；power-off 在运行或发布占用实验台时先说明，被它断电的运行的收据不作证据；状态不明时先 power-off 再 publish（D6）	2
+CONTRIBUTING.md	:211–218	四类接口各有一个模拟设备与一个实物驱动；实物实验台的时钟是主机的单调时钟，控制台分块到达即打时间戳及其分辨率	2
+CONTRIBUTING.md	:218 之后（新）	Wiring a bench：继电器、INA228 与分流电阻、VBUS 接到 VIN+（跳线或短线）、GND 线、串口适配器 3.3 V、TFTP 目录与链接、板上跳线经串联电阻、不插启动卡、回灌与断电阈值（不超过上电阈值的一半）；测量接线或桥改动之后重做两种状态的万用表核对；步骤的 expect 只匹配发送引起的输出；Instance configuration and thresholds：从模板开始、生成盐、按读数设阈值（D6）	2
+CONTRIBUTING.md	:223–231	Tool 一条：工作区只有 kyto-bench-core 与 kyto-bench，后者是“设备、运行流程与命令”；批 1 加第三个成员 kyto-bench-os（串口、中断信号与系统时钟，唯一可用 unsafe 代码与 libc 的成员），批 2 改为三个命令	1、2
+CONTRIBUTING.md	:232–236	Instance configuration：加实例配置模板与实物实验台示例，两者不含盐与本机设置	2
+CONTRIBUTING.md	:250–260	Receipts：实验台的收据随实验台的私有实例保存于本仓库之外；工具不删除已发布的一代，由操作者手工清理 releases/，不动所服务的一代	2
+CONTRIBUTING.md	:261–274	Tests：驱动在伪终端（批 1）、测量桥的模拟与临时目录（批 2）上测试，测试不打开实物设备	1、2
+README.md	:93–96	将来可建实验台、kyto 将只放模板与示例：改为可按模板建由工具支持的设备组成的实验台（D6）	2
+README.md	:109–122	Status：命令只在模拟设备上运行（:109–111），没有实物驱动、不能运行实验台；批 1 改为尚不能驱动实物实验台，批 2 写出三个命令、四类设备的驱动与尚未有的部分（D6）	1、2
+README.md	:136–138	Contributing 所述：改为怎样给实验台接线并在其上与示例上运行工具（D6）	2
+docs/scope.md	:7–10	首段：bench tool 只在模拟设备上运行、没有实物驱动	1、2
+docs/scope.md	:105	Bench tool 一行的 Status：列三个命令与四类实物驱动、模板；仍缺自检、注入、采集与其他测量	1、2
+docs/scope.md	:106、:107	Board descriptions 与 Run plans and receipts 两行中“在实物实验台上运行仍缺”：改为实验台上的运行随实验台的私有实例保存，不写时点	2
+docs/scope.md	:193–194	Open questions 的 Bench devices：写明选定的确认方式（INA228 在继电器与板之间读板侧供电电压，经 MCP2221A 桥读取，阈值按各实验台的读数）；注入与采集设备仍未选（D6）	2
+AGENTS.md	:107–110	bench tool 只在模拟设备上运行：改为也在其驱动的设备组成的实验台上运行	2
+docs/bench/formats.md	:17–27	命令只有 run、设备只有 simulated 一种：改为三个子命令与四个实物种类	2
+docs/bench/formats.md	:43–51	退出码表：加 130，并给出 power-off 与 publish 的退出码	2
+docs/bench/formats.md	:56–58	测试读取的文件：加实例配置模板	2
+docs/bench/formats.md	:530–532	kyto 不放实例配置：改为 kyto 放模板与示例，不放任何实验台的取值	2
+docs/bench/formats.md	:603–621	Devices：连接含板上的跳线，每端写角色或板、供电、主机加端子或引脚（MD-01）；种类列出四个实物种类与全模拟或全实物	2
+docs/bench/formats.md	:649–687	Local settings：四个实物种类的键与驱动对它们的用法（tftp-directory 一段、测量设备不收键）；模板与示例不含盐	2
+docs/bench/formats.md	:835–859	Steps and the end of a cold boot：已触发的步骤在读入控制台已有的分块之后才发送，发送时尚在途中的输出记在发送之后；截止之后仍读入截止之前打上时间戳、控制台已有的分块，冷启动照旧在截止时结束	2
+docs/bench/formats.md	:919–929	How a cold boot is read：删去落在分块中间的发送的偏离，写明运行只在分块之间发送、读取收据要求如此（MD-15）	2
+docs/bench/formats.md	:1418–1428	Reading a receipt：加发送须落在分块起始或记录末尾一条，并说明不比较发送与分块的时刻（MD-15）	2
+docs/bench/requirements.md	:104–115	VERD-R06 的证据：加控制台留有截止之前打上时间戳的分块、截止之后读入的运行	2
+docs/bench/requirements.md	:148–163	VERD-R09：读取收据拒绝分块中间的发送，运行在每次发送之前读入控制台已有的分块；证据加负例、模糊测试与发送之前到达的行不算应答的运行（MD-15）	2
+docs/bench/requirements.md	:271–282、:375–463 之后	PROV-R03 加 publish；POWER-R01、R02、R04、R05、R06 的正文与证据按设计 §2.5；新增 POWER-R07（中断）	2
+docs/bench/contract.md	:34–57	入口：加 drivers::open、commands::power_off 与 commands::publish、run::readings_confirm、env::Env::say 与 env::say_to；run::run 加 VERD-R09；receipt::Receipt::parse 加 VERD-R09	2
+docs/bench/contract.md	:325–444	需求与测试的对应表：加 22 行（REQUIREMENT_TEST_ROWS 110 → 132），:439 改名为 the_command_line_has_its_three_commands	2
+docs/bench/contract.md	:445–452	开放义务：删去 POWER-R04 on standard error，POWER-R05 与 R06 一行收窄为退出码 101，PROV-R08 不变，POWER-R01 on a real bench 改写（MD-16）	2
+docs/bench/contract.md	:467–479	当前偏离的第三条（分块中间的发送）删去（MD-15）	2

@@ -1,0 +1,39 @@
+id	criterion	kind	test	place	batch
+W01	D1	例	the_lcus_1_frames_are_the_documented_bytes（A0 01 01 A2、A0 01 00 A1）	tools/kyto-bench/src/drivers/relay.rs	1
+W02	D1	例	a_command_reaches_the_port_at_9600_8n1_and_the_port_is_restored（伪终端上逐字节收到两帧，原属性恢复；测试时钟，不实际等待；恢复失败时仍回发送时刻）	tools/kyto-bench-os/src/command_port.rs	1
+W03	D1	负例	a_port_held_by_a_console_is_refused_and_nothing_is_written（pty::exclusive_open_refused 成立的主机上为 open 的 Device or resource busy (os error 16)，否则为 lock 的 EWOULDBLOCK 文本，两种都不写入、不改动）、a_missing_port_names_no_path、a_regular_file_is_not_a_terminal	tools/kyto-bench-os/src/command_port.rs	1
+W04	D1	例	the_console_keeps_raw_bytes_in_order、a_chunk_that_came_before_a_past_deadline_is_returned（不等待；之后打上时间戳的分块留到下一次）、a_send_of_300_bytes_arrives_whole、the_console_opens_again_after_it_closed（伪终端；时间戳、就绪与截止都按测试推进的时钟，真实时间只作失败上限）	tools/kyto-bench-os/src/console.rs	1
+W05	D1	负例	bytes_before_the_console_was_ready_are_discarded（open 在另一线程，测试等到打时间戳后再推进时钟越过 50 ms）、an_interrupt_ends_a_receive_early、a_hang_up_names_no_port、a_second_open_is_refused（同 W03 的分支）	tools/kyto-bench-os/src/console.rs	1
+W06	D1	负例	device_errors_name_no_local_value（继电器与控制台在缺失的端口上，错误不含路径与文件名；保护替换含本机值的细节）	tools/kyto-bench/src/drivers/mod.rs	1
+W07	D1	检查	copied_files_have_the_digests_of_their_record（照抄文件与 lib.rs 三段的 SHA-256 等于 PORTING.md 所记）	tools/kyto-bench/tests/manifest.rs	1
+W08	D1	检查	only_the_os_member_has_lints_of_its_own_and_libc、lint_escapes_are_where_they_are_listed（含 clock、console、timing、report、scratch 声明上的 forbid(unsafe_code)，crate 根 lib.rs 不含 unsafe）	tools/kyto-bench/tests/manifest.rs	1
+W09	D1	例	the_tftp_directory_stages_whole_generations_and_switches_atomically（D1 的主机测试：整代暂存、原子切换、不覆盖已有一代）	tools/kyto-bench/src/drivers/tftp.rs	2
+W10	D1	负例	the_tftp_directory_overwrites_nothing_and_names_no_local_value、the_tftp_directory_settings_need_an_absolute_directory_and_a_one_directory_prefix	tools/kyto-bench/src/drivers/tftp.rs	2
+W11	D1	例	the_bridge_reports_have_their_documented_bytes、register_codes_convert_to_micro_units（含 VSHUNT FF C3 F0、FF 6A 00、80 00 00 报分流电阻接反，FF C4 00 为 −20000 µA）、a_hid_read_maps_to_a_report_nothing_or_gone（Ok(0)、Ok(64)、其他长度与错误）	tools/kyto-bench/src/drivers/mcp2221.rs、src/drivers/ina228.rs、src/drivers/hid.rs	2
+W12	D1	负例	the_meter_opens_only_an_ina228_behind_one_bridge（含没有桥、两个桥、桥被占用时那次读数为设备错误，下一次读数再试）、a_reset_ina228_never_reads_as_off、stale_bridge_data_is_refused、every_meter_error_is_one_of_its_templates（模拟桥）	tools/kyto-bench/src/drivers/ina228.rs	2
+W13	D1	负例	readings_of_the_ina228_confirm_the_supply_not_the_command（SimRelay 与 MeterConfirm(Ina228Meter<SimBridge>) 同一 SimWorld；残压高于阈值不算断电）	tools/kyto-bench/src/drivers/ina228.rs	2
+W14	D1	负例	the_settings_of_real_devices_are_checked_before_any_is_used（批 1：lcus-1、serial；批 2：ina228-mcp2221、tftp-directory）、a_bench_mixes_no_simulated_and_real_devices（批 2）	tools/kyto-bench/src/drivers/mod.rs	1、2
+W15	D1	例	the_power_off_command_switches_the_supply_off_and_confirms_it	tools/kyto-bench/tests/run.rs	2
+W16	D1	负例	the_power_off_command_without_confirmation_is_a_bench_fault（确认缺失：退出码 3，只发 1 次断电）	tools/kyto-bench/tests/run.rs	2
+W17	D1	例	the_publish_command_publishes_one_entry_without_a_power_command	tools/kyto-bench/tests/run.rs	2
+W18	D1	负例	the_publish_command_reports_a_served_copy_that_differs（D1 的“拒绝并报错”：退出码 3，逐个文件报错并写明所服务的一代，不发电源命令，不切回）	tools/kyto-bench/tests/run.rs	2
+W19	D1	负例	the_publish_command_switches_only_while_readings_confirm_the_supply_off（未确认断电为 4；切换前中断为 130，也是 POWER-R07 的证据）	tools/kyto-bench/tests/run.rs	2
+W20	D1	负例	an_interrupted_run_switches_the_supply_off_and_leaves_no_output、an_interrupt_before_the_first_power_command_sends_none（POWER-R07）	tools/kyto-bench/tests/run.rs	2
+W21	D1	负例	a_fault_that_leaves_the_supply_unconfirmed_switches_it_off_again、residual_voltage_above_the_off_threshold_is_not_off、a_run_that_panics_switches_the_supply_off_and_leaves_no_output（加 Env::say 的断言，MD-16）	tools/kyto-bench/tests/run.rs	2
+W22	D1	检查	the_command_line_has_its_three_commands（三个子命令、各自的退出码说明、INTERRUPTED 为 130、用法错误）	tools/kyto-bench/src/cli.rs	2
+W23	D1	负例	a_send_inside_a_chunk_is_refused（MD-15：分块中间的发送在其 received 处被拒绝）	tools/kyto-bench-core/src/receipt.rs	2
+W24	D1	模糊	fuzz_receipts（每份写出的收据把第一个发送移到分块中间，读取报错；inside_chunk 计数超过 cases/10）	tools/kyto-bench/tests/fuzz.rs	2
+W25	D1	检查	the_contract_lists_every_requirement_and_rule（批 1：SOURCES 加 drivers 的路径；批 2：需求与对应表的计数随新行，110 → 132）	tools/kyto-bench/tests/contract.rs	1、2
+W26	D2	记录	下单、到货与开箱记录各一份，样件登记行注明用途为实验台	casxi-build progress/history/kyto/	2、3
+W27	D3	回读	ktema 的建立：负责人确认的命令、可见性、issue 与 wiki、Actions、规则集与初始提交的回读；repositories.md:36 改为已建立（private）与 progress/WORKSPACE.md 的 ktema 一行，各自回读	批 1 的历史记录	1
+W28	D4	检查	the_instance_template_and_the_bench_example_open_with_a_fresh_salt（调用 drivers::settings；含回环与身份模板）	tools/kyto-bench/src/drivers/mod.rs	2
+W29	D4	检查	the_instance_template_and_the_bench_example_hold_documentation_values_only	tools/kyto-bench/tests/fuzz.rs	2
+W30	D4	回读	ktema PR 3 合并后 instances/raspberry-pi-5-a.toml 与 plans/power-confirmation.toml 的 SHA-256	批 3 的历史记录	3
+W31	D5	实机	正式 3 次运行：收据确认的上电与断电与手持万用表的分类一致（R20），收据提交到 ktema；关闭记录逐次写 ktema 提交、收据与其公开版本的 SHA-256、工具提交与实验台硬件版本，另写手持万用表的厂牌与型号	关闭记录	关闭
+W32	D6	检查	h00-t02-doc-locations.tsv 各处按实改写；kyto 改动中无任务、计划与决策编号，无 ktema 的名称与路径，无本机取值	批 1、批 2 的历史记录	1、2
+W33	D1	负例	the_power_off_command_switches_off_when_the_meter_cannot_be_opened（模拟桥“没有桥”：退出码 3，命令 [Off]，说明没有 MCP2221 桥）	tools/kyto-bench/tests/run.rs	2
+W34	D1	例	the_power_off_command_finishes_when_interrupted（中断标志一开始就置位：照常断电与确认）、the_power_off_command_says_when_a_run_holds_the_bench（占用时先说明，仍只发 1 次断电）	tools/kyto-bench/tests/run.rs	2
+W35	D1	例	a_chunk_held_from_before_a_passed_deadline_is_read（VERD-R06：控制台留有截止之前打上时间戳的应答，截止之后读入，步骤得到应答）	tools/kyto-bench/tests/run.rs	2
+W36	D1	负例	a_line_that_came_before_a_send_is_no_response（VERD-R09：触发之后、发送之前到达且匹配 expect 的行记在发送之前，不算应答）	tools/kyto-bench/tests/run.rs	2
+W37	D1	检查	say_to_writes_one_line_after_the_tool_name（确切字节）、the_built_binary_says_an_input_error_on_standard_error（构建出的程序，默认写出者）	tools/kyto-bench/src/env.rs、tests/release.rs	2
+W38	D1	负例	a_chunk_stamped_after_a_passed_deadline_ends_the_cold_boot（VERD-R06：截止已过、控制台交出晚于截止的分块，冷启动仍在截止时结束，结束原因为 boot_timeout）	tools/kyto-bench/tests/run.rs	2

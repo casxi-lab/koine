@@ -1,0 +1,13 @@
+crate	version	features	used_by	first_pr	published	msrv	license
+libc	=0.2.191	-	os	1	2026-10-16	1.65	MIT OR Apache-2.0
+hidapi	=2.6.7	linux-native-basic-udev	bench	2	2026-08-27	未声明（edition 2021）	MIT；内附 C 库 hidapi 0.15.0 取 BSD 式或原 HIDAPI 许可
+basic-udev	0.1.3	-	hidapi（Linux）；传递依赖（经 hidapi），PR 2 以 cargo update --precise 锁定此版本	2	2026-10-23	未声明	MIT OR Apache-2.0
+nix	0.30.1	-	hidapi（Linux）；传递依赖（经 hidapi），PR 2 以 cargo update --precise 锁定此版本	2	2025-05-04	1.69	MIT
+bitflags	2.13.2	-	nix（Linux）；传递依赖（经 nix），PR 2 以 cargo update --precise 锁定此版本	2	2026-09-10	1.56.0	MIT OR Apache-2.0
+cfg_aliases	0.2.2	-	nix 的构建脚本；传递依赖（经 nix），PR 2 以 cargo update --precise 锁定此版本	2	2026-07-16	未声明	MIT
+cc	1.11.2	-	hidapi 的构建脚本（macOS 上编译 mac/hid.c）；传递依赖（经 hidapi），PR 2 以 cargo update --precise 锁定此版本	2	2026-11-13	1.65.0	MIT OR Apache-2.0
+find-msvc-tools	0.1.15	-	cc（只在 Windows 上用）；传递依赖（经 cc），PR 2 以 cargo update --precise 锁定此版本	2	2026-10-19	1.65.0	MIT OR Apache-2.0
+shlex	2.0.1	-	cc；传递依赖（经 cc），PR 2 以 cargo update --precise 锁定此版本	2	2026-05-17	1.46.0	MIT OR Apache-2.0
+pkg-config	0.3.34	-	hidapi 的构建脚本（所选后端不调用）；传递依赖（经 hidapi），PR 2 以 cargo update --precise 锁定此版本	2	2026-08-14	1.63	MIT OR Apache-2.0
+windows-sys	0.61.2	-	只在 Windows 上编译；传递依赖（经 hidapi），PR 2 以 cargo update --precise 锁定此版本	2	2025-10-06	1.71	MIT OR Apache-2.0
+windows-link	0.2.1	-	只在 Windows 上编译；传递依赖（经 windows-sys），PR 2 以 cargo update --precise 锁定此版本	2	2025-10-06	1.71	MIT OR Apache-2.0

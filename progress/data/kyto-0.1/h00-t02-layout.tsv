@@ -1,0 +1,29 @@
+path	kind	crate	role	level	pr
+tools/Cargo.toml	工作区	-	成员加 kyto-bench-os；[workspace.dependencies] 加 libc =0.2.191（批 1）与 hidapi =2.6.7（批 2），各带注释；kyto-bench-core 与 kyto-bench 仍取工作区 lint（forbid unsafe_code）	A0	1、2
+tools/Cargo.lock	锁文件	-	批 1 只加成员条目（kyto-bench-os 及其 libc、serde_json，kyto-bench 对它的依赖），不加包；批 2 加 hidapi 与其 10 个传递依赖，以 cargo update --precise 锁成 h00-t02-dependencies.tsv 的版本	A0	1、2
+tools/kyto-bench-os/Cargo.toml	成员	kyto-bench-os	依赖 libc 与 serde_json（工作区的锁定）；自有 [lints]：krepi 的 unsafe_op_in_unsafe_fn、undocumented_unsafe_blocks，加工作区除 unsafe_code 外的各条；无 clippy.toml	A0	1
+tools/kyto-bench-os/src/tty.rs、tty/tests.rs、timing.rs、report.rs	照抄	kyto-bench-os	krepi@1922f76 按字节照抄：TtyPort、读线程、TtyWriter、catch_interrupts、Timing、report 与其测试；不打补丁	A0	1
+tools/kyto-bench-os/src/pty.rs、child.rs、scratch.rs	照抄（测试）	kyto-bench-os	cfg(test) 的伪终端、子进程与临时目录支撑，按字节照抄	A0	1
+tools/kyto-bench-os/src/lib.rs	模块	kyto-bench-os	只限 Unix 的守卫；七处模块声明上的 allow（tty、report、clock、console 与测试用的 pty、child、scratch）；clock、console、timing、report、scratch 的声明上加 forbid(unsafe_code)；krepi lib.rs 的 40–44、46–73、75–97 三段夹在标记之间	A0	1
+tools/kyto-bench-os/src/clock.rs	模块	kyto-bench-os	SystemClock：单调时钟的起点，now_ns、wait_until_ns；Copy、Send、Sync；唯一读系统时钟的地方；StampClock 特征（命令口与控制台对它泛型，测试用测试时钟）	A0	1
+tools/kyto-bench-os/src/command_port.rs	模块	kyto-bench-os	只写的 9600 8N1 命令口，按旧脚本的次序：flock、TIOCEXCL、原始属性、tcflush、等待、写、tcdrain、打时间戳、保持、恢复；tcdrain 成功后清理失败仍回发送时刻；错误为“步骤: 系统错误文本”，不含路径	A0	1
+tools/kyto-bench-os/src/console.rs	模块	kyto-bench-os	SerialConsole（对 StampClock 泛型）：复用照抄的 TtyPort；转发线程到达即打时间戳；打开后等 50 ms，就绪之前的分块丢弃；截止时间、留存的分块、中断时提前返回，截止已过时不等待；每次请求至多 128 字节	A0	1
+PORTING.md	来源记录	-	照抄文件与 lib.rs 三段的 krepi@完整 SHA:路径、行范围、blob、最后改动的提交、SHA-256、改动（按字节）与未带来的测试（无）	A0	1
+tools/kyto-bench/src/drivers/mod.rs	模块	kyto-bench	批 1：lcus-1 与 serial 的设置（只核对形式）与 device_error 的本机值保护；批 2：settings（纯函数）与 open（信号处理、SystemClock 起点、建四个驱动），全模拟或全实物	A0，级 2／级 3	1、2
+tools/kyto-bench/src/drivers/relay.rs、console.rs、clock.rs	模块	kyto-bench	Lcus1Relay 实现 PowerSwitch（帧 A0 01 01 A2、A0 01 00 A1，只回发送时刻）；HostConsole 实现 Console；impl Clock for SystemClock	A0	1
+tools/kyto-bench/src/drivers/hid.rs、mcp2221.rs、ina228.rs	模块	kyto-bench	HidLink 与打开器（恰好一个 04D8:00DD，独占打开；打不开为三个 open 文本之一，下次读数再试），hidapi 读结果的纯函数映射；MCP2221(A) 的报告；Ina228Meter 实现 Meter（第一次读数时打开并核对身份，新鲜度等待，ADC_CONFIG 复位检测，supply_current 低于 −20 mA 报接反，固定的错误文本）	A0，级 3	2
+tools/kyto-bench/src/sim/ina228.rs	测试支撑	kyto-bench	cfg(test) 的模拟 MCP2221A 与 INA228：SimWorld 上的延迟、寄存器、由模拟供电得出的 VBUS、故障旋钮	A0	2
+tools/kyto-bench/src/drivers/tftp.rs	模块	kyto-bench	tftp-directory：releases/gNNNNNN 整代暂存（文件 0644、目录 0755）；相对符号链接改名覆盖的原子切换；只切到本实例整代暂存的一代；dir 上的 flock；不删不改	A0，级 3	2
+tools/kyto-bench/src/commands.rs	模块	kyto-bench	power-off 与 publish，调用 run.rs 的各步	A0（调用 A1），级 3	2
+tools/kyto-bench/src/env.rs、record.rs、run.rs、cli.rs、inputs.rs、assemble.rs、lib.rs	修改	kyto-bench	批 1：lib.rs 声明 drivers，不改 run.rs；批 2：Interrupt 与 Bench.interrupt、Env::say 与 say_to、Env::bench_in_use；record.rs 的 receive_held 与 run.rs 的读取流程（截止之后只读截止之前的分块，发送之前先读入已有的分块）；readings_confirm、NoReceipt、中断检查点；三个子命令与退出码 130；read_instance；assemble::entry	A0（调用 A1），级 2／级 3	1、2
+tools/kyto-bench-core/src/receipt.rs、observe.rs、instance.rs	修改	kyto-bench-core	收据读取要求发送落在分块边界（MD-15）；observe 与 Connection 的文档注释	A1 边界，级 3	2
+tools/kyto-bench/tests/manifest.rs	测试	kyto-bench	只有 kyto-bench-os 有自己的 lint 并依赖 libc；allow 只在列出的位置；照抄文件与三段的 SHA-256 等于 PORTING.md 所记	A0	1
+tools/kyto-bench/tests/contract.rs	测试	kyto-bench	批 1：SOURCES 只加 drivers 各模块的路径，不改需求、对应行与规则	A1，级 2	1
+tools/kyto-bench/tests/contract.rs	测试	kyto-bench	批 2：SOURCES 加 hid、mcp2221、ina228、tftp、sim/ina228、commands；需求与对应表的计数随新行（110 → 132）	A1，级 3	2
+tools/kyto-bench/tests/run.rs、fuzz.rs、release.rs	测试	kyto-bench	子命令、中断、MD-16 的标准错误断言；读取流程的两个运行测试；MD-15 的模糊测试；模板与示例只含文档取值；构建出的程序在标准错误输出上的说明	A0／A1，级 3	2
+tools/templates/instance.toml	数据	-	实例配置模板：四个实物种类，设计 §3.4 的 9 条连接（测量设备 VBUS–VIN+ 注明跳线或短线），[local] 只有键名，文档地址 192.0.2.10、前缀 example/，非十六进制的盐占位	A0	2
+tools/examples/bench-instance.toml	数据	-	实物实验台示例：模板加 GPIO17–GPIO27 经 1 kΩ 的回环；测量设备型号写 4471 一种，注释给出 ADM00559 一种（开箱所得的型号只进 ktema 的实例）	A0	2
+docs/bench/formats.md、requirements.md、contract.md	文档	-	MD-15 的读取规则、设备种类与本机设置、命令与退出码、POWER-R07 与各需求的改写、契约行	级 3	2
+CONTRIBUTING.md、README.md、AGENTS.md、docs/scope.md	文档	-	D6 与各 PR 使之不实的段落（h00-t02-doc-locations.tsv）	级 0（随所在 PR）	1、2
+ktema：README.md、AGENTS.md、CONTRIBUTING.md、.githooks/commit-msg、instances|plans|receipts/.gitkeep、.gitattributes、.gitignore	初始提交	-	建库的初始提交，不计预算	-	建库
+ktema：instances/raspberry-pi-5-a.toml、plans/power-confirmation.toml	ktema PR	-	首个实验台的实例配置（含被测 Pi 5 的身份记录）与 D5 的运行计划	级 0，回读	3

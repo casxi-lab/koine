@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyto/0.1/H00 | IN PROGRESS | NOT RUN | HIL 首版；4 个任务，成链（链深 4）；队列第 1–4 位；T00、T01 COMPLETE |
+| kyto/0.1/H00 | IN PROGRESS | NOT RUN | HIL 首版；4 个任务，成链（链深 4）；队列第 1–4 位；T00、T01 COMPLETE，T02 已开工 |
 | kyto/0.1/H01 | PLANNED | NOT RUN | HIL 输入注入与显示采集（第一段）；2 个任务，成链，首个任务依赖 `kyto/0.1/H00/T00`（链深 3）；队列第 9、10 位 |
 | kyto/0.1/E00 | PLANNED | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；队列第 5–7、11、12 位 |
 | kyto/0.1/M00 | PLANNED | NOT RUN | 工具与结构草模；3 个任务；队列第 8、13、14 位 |
@@ -21,7 +21,7 @@
 | --- | --- | --- | --- |
 | kyto/0.1/H00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #5–#8（main `76c4796`）；PR 用 4/4；[开工](../history/kyto/2026-11-12-h00-t00-start.md)、[批 1](../history/kyto/2026-11-13-h00-t00-batch1.md)、[批 2](../history/kyto/2026-11-13-h00-t00-batch2.md)、[批 3](../history/kyto/2026-11-13-h00-t00-batch3.md)、[关闭](../history/kyto/2026-11-13-h00-t00-close.md) |
 | kyto/0.1/H00/T01 | COMPLETE | PASS | D1–D6 勾选；kyto #9–#11（main `227816c`）；PR 用 3/3；[开工](../history/kyto/2026-11-13-h00-t01-start.md)、[批 1](../history/kyto/2026-11-13-h00-t01-batch1.md)、[批 2](../history/kyto/2026-11-13-h00-t01-batch2.md)、[关闭](../history/kyto/2026-11-13-h00-t01-close.md) |
-| kyto/0.1/H00/T02 | PLANNED | NOT RUN | 队列第 3 位；实物驱动与独立确认；判据经 2026-11-11 [计划变更](../history/kyto/2026-11-11-hil-receipt-plan-change.md) 与 2026-11-13 [计划变更](../history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md) 改写；开工时建立 ktema（若尚未建立）；D2 测量硬件采购已授权；验收依赖 `kyto/0.1/H00/T01` |
+| kyto/0.1/H00/T02 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → D3（建 ktema）与 kyto PR 1（驱动，不勾选）；PR 用 0/4；判据经 [2026-11-11](../history/kyto/2026-11-11-hil-receipt-plan-change.md) 与 [2026-11-13](../history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md) 计划变更改写；见 [开工记录](../history/kyto/2026-11-13-h00-t02-start.md) |
 | kyto/0.1/H00/T03 | PLANNED | NOT RUN | 队列第 4 位；实验台自检与实机鉴定，收据提交到 ktema；验收依赖 `kyto/0.1/H00/T02` |
 | kyto/0.1/H01/T00 | PLANNED | NOT RUN | 队列第 9 位；注入器与采集设备的比较与选型（两种板型通用）；验收依赖 `kyto/0.1/H00/T00`；设备采购由选型 ADR 写明是否授权 |
 | kyto/0.1/H01/T01 | PLANNED | NOT RUN | 队列第 10 位；注入与采集的设备抽象与模拟设备（A0）；验收依赖 `kyto/0.1/H01/T00` |
@@ -38,7 +38,7 @@
 
 按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，硬件线取其中位次最靠前的一项。kyma 并入后硬件只有 kyto 的 3 个活动位（原为 kyma 3 个、kyto 3 个）；`kyto/0.1/H00/T00` 与 `kyto/0.1/H00/T01` 于 2026-11-13 COMPLETE（[T00 关闭记录](../history/kyto/2026-11-13-h00-t00-close.md)、[T01 关闭记录](../history/kyto/2026-11-13-h00-t01-close.md)），活动位落在 `kyto/0.1/H00/T02` 与前两个选型任务（横握的产品屏与键盘）上；`kyto/0.1/H01/T00`（第 9 位）此后可执行，不在活动位。各项开工前先写开工记录；开工以重新实例化与 ADR-0039 的计划变更合入为前提（推进队列 P0）。ADR-0036 决策 15 第 5 步（kyto 转公开，负责人 2026-11-10 决定提前到第 4 步之前）已于 2026-11-10 完成（[转公开记录](../history/maintenance/2026-11-10-kyto-public.md)），「HIL 首版」的 kyto 代码从一开始就在公开仓库；第 4 步（`krepi/0.1/F00/T04` 的计划变更）随 [拆分记录](../history/krepi/2026-11-10-f00-t04-split.md) 合入：krepi 一侧在「HIL 首版」关闭前不开工（负责人 2026-11-10）。2026-11-11 `kyto/0.1/E00/T00`–`T02` 与 `kyto/0.1/M00/T01` 的负责人暂停（[E00 的暂停记录](../history/kyto/2026-11-11-e00-owner-pause.md)、[M00/T01 的暂停记录](../history/kyto/2026-11-11-m00-t01-owner-pause.md)）已于 ADR-0039 合入时解除，四行改回 PLANNED，活动位按 ADR-0039 之后的推进队列重算（[计划变更记录](../history/kyto/2026-11-11-form-platform-plan-change.md)）；`kyto/0.1/M00/T00`（第 8 位）未开工，为 PLANNED，不在活动位，开工等负责人指示（ADR-0039 决策 14）。
 
-1. `kyto/0.1/H00/T02`（活动，未开工）：首批为实物驱动与独立确认（D1、D2）；预算 M，≤4 PR，用 0 个。
+1. `kyto/0.1/H00/T02`（活动，已开工）：批 1 → D3（建 ktema，命令已经负责人确认）与 kyto PR 1（驱动，D1 的一部分，不勾选）；预算 M，≤4 PR，用 0 个。
 2. `kyto/0.1/E00/T00`（活动，未开工）：首批为横握产品屏的比较提案（D1–D4）；预算 M，≤2 PR，用 0 个。
 3. `kyto/0.1/E00/T01`（活动，未开工）：首批为横握键盘的比较提案（D1–D4）；预算 M，≤2 PR，用 0 个。
 
@@ -49,6 +49,7 @@
 | 样件（型号） | 依据 | 数量 | 状态 | 记录 |
 | --- | --- | --- | --- | --- |
 | Raspberry Pi Compute Module 5（CM5，8 GB 内存、32 GB 板载 eMMC、带无线）与官方 CM5 IO Board | 负责人自备，[ADR-0039](../../docs/decisions/0039-kyto-form-families-and-cm5-platform.md) 决策 4、13；用途：开发板 | 各 1 | 已开箱 | [到货记录](../history/kyto/2026-11-11-cm5-arrival.md)、[开箱记录](../history/kyto/2026-11-11-cm5-unboxing.md)（2026-11-11 告知） |
+| Adafruit 5832（TI INA228 电流与电压测量板）与 MCP2221A USB 转 I²C 桥（Adafruit 4471，缺货时 Microchip ADM00559） | 负责人 2026-11-08 的采购授权（TS-11；ADR-0036 决策 7 转 `kyto/0.1/H00/T02` D2）；型号负责人 2026-11-13 选定；用途：实验台 | 各 2（在用 1，备用 1） | 已授权未下单 | [开工记录](../history/kyto/2026-11-13-h00-t02-start.md) |
 
 ## 待负责人决定
 
@@ -70,7 +71,6 @@
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |
 | --- | --- | --- | --- | --- | --- |
-| MD-01 | 2026-11-10 | OPEN | `casxi-build#314` | `krepi/0.1/F02/T03` D4（`plans/krepi-0.1.md:266`）要把开工记录写定的 RP1 中断源经 HIL 投递 1 例，legacy 用 GPIO17/27 回环；`kyto/0.1/H00/T02` D4（`plans/kyto-0.1.md:82`）的实例配置“设备与连接”一节只以 GPIO 回环为例，没有写这一对引脚。`krepi/0.1/F00/T04` 不改 kyto 一侧的实例配置，又在 `kyto/0.1/H00` 关闭之后才开工，届时只能核对（PR #314 评审，[拆分记录](../history/krepi/2026-11-10-f00-t04-split.md)） | `kyto/0.1/H00/T02` 的开工记录：首个实验台的“设备与连接”接上 GPIO17/27 回环，纳入或拒绝；拒绝时按 [拆分的计划变更](../../plans/krepi-id-migration.md#拆分-krepi01f00t04-的计划变更2026-11-10) 中下游任务的读法，由 `krepi/0.1/F02/T03` 改 ktema 中的实例配置 |
 | MD-02 | 2026-11-10 | OPEN | `casxi-build#314` | `kyto/0.1/H00/T03` D4（`plans/kyto-0.1.md:83`）要求板上插着含可启动内容的 SD 卡；卡内若是 Raspberry Pi OS，夜间 TFTP 不通、固件退回 SD 卡启动时，系统自带的 rpi-eeprom-update 可能在无人值守时改写 EEPROM。这是未经授权的写入（会写入固件或 EEPROM 的操作须负责人逐次授权，ADR-0036 决策 4、TS-11），krepi 一侧只能在下一次运行按期望的固件版本事后发现（PR #314 评审，[拆分记录](../history/krepi/2026-11-10-f00-t04-split.md)） | `kyto/0.1/H00/T03` 的开工记录：D4 所用的 SD 卡测完取出，或卡内只放不会自行更新 EEPROM 的载荷，纳入或拒绝 |
 | MD-05 | 2026-11-11 | OPEN | `casxi-build#323` | kosmo 会话对 [ADR-0039](../../docs/decisions/0039-kyto-form-families-and-cm5-platform.md) 的评审答复（决策 19，全文在项目组工件目录 `kosmo-long-term-2026-11-08/review/kyto-0039-reply.md`，不入库）：跨族物理码表按 kosmo 的分工写（物理码由 kyto 给，层、键义、按键重复与长按在 kosmo 服务器），并补五项：固件只报物理身份，不做重复、不解析 Fn 或层；停止键在两族都是基本层上的独立物理键；HID 键盘页 0x07 已有的键两族取标准码，厂商页只用于数学键与 Fn 等；码表做成一份机器可读的表（厂商页号、每族码段、保留段、Linux 映射）；层锁定灯由主机按层状态点亮。检查尺寸由屏提案给物理量：分辨率、有效显示区与对角线、原生方向与旋转及能否交换行列、像素格式、刷新方式与刷新率、TE 是否接出、背光、开孔后的可见区与安装方向、触摸控制器。kosmo 的三条早先意见（键盘固件关闭按键重复、保留停止键的位置、带触摸的候选记下触摸参数）也适用于翻盖（[计划变更记录](../history/kyto/2026-11-11-form-platform-plan-change.md)“送审”） | 两族屏、键盘与形态任务（`kyto/0.1/E00/T00`、`T01`、`T03`、`T04`，`kyto/0.1/M00/T01`、`T02`）的开工记录：作为已有判据的细化纳入或拒绝（按键重复挂键盘 D2，停止键挂键盘 D1 的取消键位置，检查尺寸挂屏 D1），不加判据 |
 | MD-06 | 2026-11-11 | OPEN | `casxi-build#329` | CP-F1（`plans/kyto-0.1.md:46`）与 [ADR-0039](../../docs/decisions/0039-kyto-form-families-and-cm5-platform.md) 决策 13 写形态候选中 CM5 的尺寸取数据手册的“机械图”；对照官方资料核对，数据手册的机械图不标厚度，模块厚度 4.6 mm 只在 §4.1.1 正文（[硬件平台契约](../../docs/architecture/hardware-platform.md#cm5)；krepi 会话 2026-11-11 落实核对时指出） | 两族形态任务（`kyto/0.1/M00/T01`、`kyto/0.1/M00/T02`）的开工记录：CP-F1 中 CM5 的尺寸读作取自数据手册的机械图与 §4.1.1 正文，纳入或拒绝；改判据的文字须经负责人批准的计划变更（TS-06） |
@@ -78,13 +78,13 @@
 | MD-08 | 2026-11-11 | OPEN | `casxi-build#339` | ADR-0041 决策 22–24、26、27、29、36 给两族形态的约束：产品载板 4.0 mm 堆高、CM5 装上后的高度 7.44 mm（以 0.2 的试件确认弹簧针为条件）；带盖服务口与测试接口两线同一针序；以太网引到服务口，不装 RJ45；外接认证天线的区域预留；外壳首版起外协，1.0 之前不开模；对外不写 IP 代码；对外 USB host 口至少一个，横握至少两个。两族形态任务的判据没有写这些 | 两族形态任务（`kyto/0.1/M00/T01`、`kyto/0.1/M00/T02`）的开工记录：作为 D1 的细化纳入或拒绝，不加判据；矩阵节点的接入与产品屏相机采集的条件可同样交两族屏与键盘任务（`kyto/0.1/E00/T00`、`T01`、`T03`、`T04`）的开工记录，纳入或拒绝 |
 | MD-10 | 2026-11-11 | OPEN | `casxi-build#339` | ADR-0041 决策 43 的表中标“交开工记录”、落在 0.1 任务的各条，MD-05、MD-07–MD-09 没有覆盖的部分还没有登记的去处 | 按该表的承接任务交开工记录，作为已有判据的细化纳入或拒绝，不加判据：`kyto/0.1/E00/T00`–`T04`、`kyto/0.1/M00/T01`、`kyto/0.1/M00/T02`、`kyto/0.1/H00/T03`、`kyto/0.1/H01/T00`；改判据须经负责人批准的计划变更（TS-06） |
 | MD-14 | 2026-11-13 | OPEN | `kyto/0.1/H00/T01` | Pi 5 板型描述的敏感行形式（`[[sensitive]]`）原只有序列号、MAC、地址与 CID 的形式；CSD 与根分区 PARTUUID 的形式已由 kyto#10（`kyto/0.1/H00/T01` 批 2，见其批次记录的“说明”）加上；进入 Linux 之后出现的主机名、ext4 UUID 与 EUI-64 形式的 IPv6 地址仍没有形式，实验台上退回 SD 卡并进入 Linux 的收据（如 `kyto/0.1/H00/T03` D4 的实机运行）会把它们留在公开版本中（kyto `tools/boards/raspberry-pi-5.toml` 的 sensitive 一节） | `kyto/0.1/H00/T03` 的开工记录：作为 D4（实机退回 SD 卡）的细化纳入（补余下的形式，或那次运行的公开版本不发布），或拒绝 |
-| MD-16 | 2026-11-13 | OPEN | `kyto/0.1/H00/T01` 批 1 | kyto `docs/bench/contract.md` 的开放义务中有 3 处测试缺口，`kyto/0.1/H00/T01` 冻结的测试都不覆盖：PROV-R08 跨构建（构建后改动工作树再构建，读到 `tool.clean` 为 false）；POWER-R04 在标准错误输出上的说明（再次断电后是否确认）；POWER-R05、POWER-R06 的工具错误（读标准错误输出的消息与退出码 101） | `kyto/0.1/H00/T02` 的开工记录：随单独的断电与发布子命令（D1、D6）作为细化纳入，或拒绝并在 `contract.md` 中保留为开放义务 |
 | MD-17 | 2026-11-13 | OPEN | `kyto/0.1/H00/T01` 关闭前核对 | 语料与录制转录的核对（kyto `tools/kyto-bench/tests/fuzz.rs` 的 `the_corpus_and_recordings_hold_documentation_values_only`）按板型的敏感行形式与点分 IPv4、带分隔符的 MAC 形状查找；不带分隔符的 MAC 与十六进制形式的 IPv4 不在其中（探测发现，现有语料与录制转录中没有这类值） | `kyto/0.1/H00/T03` 的开工记录：与 MD-14 一并处理（实验台上取得的转录要进 kyto 的语料或录制转录时，按此细化核对），或拒绝 |
 
 ### 已处置
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |
 | --- | --- | --- | --- | --- | --- |
+| MD-01 | 2026-11-10 | ABSORBED | `casxi-build#314` | `krepi/0.1/F02/T03` D4（`plans/krepi-0.1.md:266`）要把开工记录写定的 RP1 中断源经 HIL 投递 1 例，legacy 用 GPIO17/27 回环；`kyto/0.1/H00/T02` D4（`plans/kyto-0.1.md:82`）的实例配置“设备与连接”一节只以 GPIO 回环为例，没有写这一对引脚。`krepi/0.1/F00/T04` 不改 kyto 一侧的实例配置，又在 `kyto/0.1/H00` 关闭之后才开工，届时只能核对（PR #314 评审，[拆分记录](../history/krepi/2026-11-10-f00-t04-split.md)） | 已处置：纳入 `kyto/0.1/H00/T02` 的 [开工记录](../history/kyto/2026-11-13-h00-t02-start.md)（读法 R17）：负责人 2026-11-13 选纳入，首个实验台的连接表写 GPIO17–GPIO27 回环，跳线由负责人在 D5 接线时接上 |
 | MD-03 | 2026-11-10 | ABSORBED | `casxi-build#314` | 收据的公开版本或去敏：收据保存串口的原始字节与电源命令（`kyto/0.1/H00/T00` D4，`plans/kyto-0.1.md:80`），可能含地址、MAC、板卡序列号、TFTP 服务器地址与路径前缀（固件的默认前缀即板卡序列号）与继电器编号；krepi 要把 HIL 收据作为公开的 release asset 发布，而收据只由工具写出并按 SHA-256 引用，发布时再去敏得到的文件不是工具写出的（[krepi 0.1 状态](krepi-0.1.md#发现登记) 的 KD-140） | 已处置：负责人 2026-11-11 选工具同时写公开版本，经 [计划变更](../history/kyto/2026-11-11-hil-receipt-plan-change.md) 纳入 `kyto/0.1/H00/T00` D4、D5；krepi 的 KD-140 由其后第一个 krepi 会话删去或改归 `krepi/0.1/F06/T01` |
 | MD-04 | 2026-11-10 | ABSORBED | `casxi-build#314` | 单独的断电与发布子命令：工具只在自己运行时于每次冷启动结束与失败时断电（`kyto/0.1/H00/T00` D5、`kyto/0.1/H00/T01` D4，`plans/kyto-0.1.md:80`、:81）；工具中止或报实验台故障之后继电器状态不明。`kyto/0.1/H00/T00` D6、`kyto/0.1/H00/T02` D6（:80、:82）只写接线、模板与运行命令，没有单独的断电命令，也没有单独的发布命令；改写后的 `krepi/0.1/F02/T02` D6（`plans/krepi-0.1.md:265`）把断电与 TFTP 回滚写作由 HIL 工具执行；没有这两个子命令时，工具中止或报实验台故障后的断电只能由执行人做，TFTP 回滚只能以一次完整运行重新发布前一代载荷（PR #314 评审，[拆分记录](../history/krepi/2026-11-10-f00-t04-split.md)） | 已处置：负责人 2026-11-11 选纳入，经 [计划变更](../history/kyto/2026-11-11-hil-receipt-plan-change.md) 写进 `kyto/0.1/H00/T02` D1、D6；`krepi/0.1/F02/T02` D6 是否改用这两个子命令由 krepi 定 |
 | MD-09 | 2026-11-11 | ABSORBED | `casxi-build#339` | ADR-0041 决策 25：自「HIL 的 CM5 板型」起，eMMC 的一次性设置与 OTP 写入归“不可逆写入”一类，HIL 工具不实现；`kyto/0.1/H00/T00` D2 只写“会写入固件、EEPROM 或存储介质的操作默认关闭”，没有这一类 | 已处置：纳入 `kyto/0.1/H00/T00` 的 [开工记录](../history/kyto/2026-11-12-h00-t00-start.md)（读法 R03），D2 不改 |
@@ -92,3 +92,4 @@
 | MD-12 | 2026-11-13 | ABSORBED | `kyto/0.1/H00/T00` | 构建来源的残余：`build.rs` 在 `HEAD`、索引、引用或跟踪文件改变时重算，增量构建之后才新建的未跟踪文件不会让它重跑，这样的本机构建可能把有未跟踪文件的树记为 `tool.clean: true`（kyto `tools/kyto-bench/build.rs:13–17`）；从干净检出开始的构建（如 CI）不受影响；`docs/bench/formats.md` 的 Receipts 一节没有写这一点 | 已处置：纳入 `kyto/0.1/H00/T01` 的 [开工记录](../history/kyto/2026-11-13-h00-t01-start.md)（读法 R05，D2 的细化） |
 | MD-13 | 2026-11-13 | ABSORBED | `kyto/0.1/H00/T00` 批 4 | 判定规则集中在 `verdict::judge` 一个约 145 行的函数中，共用一个可变的失败闭包，规则名与代码、测试的对应不易看出（kyto `tools/kyto-bench-core/src/verdict.rs`）；输出与次序已由测试与单点变异固定 | 已处置：纳入 `kyto/0.1/H00/T01` 的 [开工记录](../history/kyto/2026-11-13-h00-t01-start.md)（读法 R03，D1 的细化） |
 | MD-15 | 2026-11-13 | ABSORBED | `kyto/0.1/H00/T01` | 已证实：收据的核对只检查事件的先后，不要求发送落在串口分块的边界；离线观察把落在分块中间的发送放在该分块之后处理，重算出的判定可能与运行时不同（模糊测试与手工构造的收据都证实；工具自己写出的收据发送总在分块边界上）。kyto#11 把它写为 `docs/bench/contract.md` 的当前偏离（kyto `tools/kyto-bench-core/src/observe.rs` 的 `observe`，`receipt.rs` 的 `check`） | 已处置：负责人 2026-11-13 选并入 D1，经 [计划变更](../history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md) 写进 `kyto/0.1/H00/T02` 的交付物与 D1，收据格式版本仍为 1；规则的格式草案按级 3 先送 krepi 会话 |
+| MD-16 | 2026-11-13 | ABSORBED | `kyto/0.1/H00/T01` 批 1 | kyto `docs/bench/contract.md` 的开放义务中有 3 处测试缺口，`kyto/0.1/H00/T01` 冻结的测试都不覆盖：PROV-R08 跨构建（构建后改动工作树再构建，读到 `tool.clean` 为 false）；POWER-R04 在标准错误输出上的说明（再次断电后是否确认）；POWER-R05、POWER-R06 的工具错误（读标准错误输出的消息与退出码 101） | 已处置：部分纳入 `kyto/0.1/H00/T02` 的 [开工记录](../history/kyto/2026-11-13-h00-t02-start.md)（读法 R12）：POWER-R04 在标准错误输出上的说明与 POWER-R05 的消息作为 D1 的细化；构建出的程序的退出码 101 与 PROV-R08 跨构建不纳入，留在 `contract.md` 的开放义务（负责人 2026-11-13 选定） |
