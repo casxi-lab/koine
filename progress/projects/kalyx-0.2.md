@@ -21,7 +21,7 @@
 | kalyx/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾：差异接受、冻结清单与版本号；1 个任务 |
 | kalyx/0.2/V00 | IN PROGRESS | NOT RUN | 证明工程：照抄的门、校准与 A3 结论；3 个任务；T00、T01 COMPLETE |
 | kalyx/0.2/V01 | PLANNED | NOT RUN | 项核心规范形的规格；1 个任务 |
-| kalyx/0.2/V02 | IN PROGRESS | NOT RUN | 系数域与单变量多项式的规格；2 个任务；T00 已开工 |
+| kalyx/0.2/V02 | IN PROGRESS | NOT RUN | 系数域与单变量多项式的规格；2 个任务；T00 批 1 已合并 |
 | kalyx/0.2/V03 | PLANNED | NOT RUN | 多元多项式与单项式序的规格；1 个任务 |
 
 ## 任务
@@ -65,7 +65,7 @@
 | kalyx/0.2/V00/T01 | COMPLETE | PASS | D1–D4 勾选（本机核对，D3 经负责人认可）；完整门 0；PR 用 1/1（casxi-build）；发现 CD-10、CD-11；[开工](../history/kalyx/2026-11-10-v00-t01-start.md)、[结案](../history/kalyx/2026-11-11-v00-t01-close.md) |
 | kalyx/0.2/V00/T02 | PLANNED | NOT RUN | 队列第 39 位 |
 | kalyx/0.2/V01/T00 | PLANNED | NOT RUN | 队列第 14 位；A2 规格行，按共用判据 SP |
-| kalyx/0.2/V02/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → 规格 PR（D1），批 2 → 证明 PR（另开的顶层会话）与收口运行；见 [开工记录](../history/kalyx/2026-11-13-v02-t00-start.md) |
+| kalyx/0.2/V02/T00 | IN PROGRESS | NOT RUN | D1 勾选；规格 PR kalyx #42（main `10d0670`），kalyx #41 为负责人例外、不计；PR 用 1/3；登记 CD-19；[开工](../history/kalyx/2026-11-13-v02-t00-start.md)、[批 1](../history/kalyx/2026-11-13-v02-t00-batch1.md)、[审查 1](../history/kalyx/2026-11-13-v02-t00-review-kxrv1.md)、[审查 2](../history/kalyx/2026-11-13-v02-t00-review-kxrv2.md) |
 | kalyx/0.2/V02/T01 | PLANNED | NOT RUN | 队列第 16 位；A2 规格行，按共用判据 SP |
 | kalyx/0.2/V03/T00 | PLANNED | NOT RUN | 队列第 17 位；A2 规格行，按共用判据 SP |
 
@@ -83,7 +83,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务），三者也都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`（同一例外，两条线），两者都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F01/T01` 与 `kalyx/0.2/F01/T02`（同一例外，两条线），两者都已 COMPLETE；2026-11-12 负责人指示推进 `kalyx/0.2/F03/T02`（活动位第 1 位），已 COMPLETE；2026-11-13 负责人指示推进 `kalyx/0.2/F00/T03`（活动位第 1 位），已 COMPLETE；同日又指示推进 `kalyx/0.2/V02/T00`（活动位第 1 位），并允许同一会话在其证明阶段并行开工 `kalyx/0.2/V01/T00`（TS-17 中负责人另行指定的例外，两行的规格 PR 串行合并）；其余各项开工前先写开工记录。
 
-1. `kalyx/0.2/V02/T00`（活动，已开工）：系数域接口与域的 A2 规格；批 1 → 规格 PR，批 2 → 证明 PR（规格作者以外的顶层会话）与收口运行；预算 M，≤3 PR，完整门 ≤2 次，用 0 个。
+1. `kalyx/0.2/V02/T00`（活动，批 1 已合并）：系数域接口与域的 A2 规格；规格 PR kalyx #42 合入 main `10d0670`，D1 勾选，等负责人抽查（结果写入结案记录）；批 2 → 证明 PR 由负责人另开的顶层会话 kxau2 写（交接在工件目录 `artifacts/kalyx/0.2-v02-t00/b2/HANDOFF.md`），规格作者会话 Kalyx 0.2（kxau1）合并并写记录，之后是收口运行；预算 M，≤3 PR 用 1 个（工具修正 kalyx #41 为负责人例外，不计），完整门 ≤2 次，用 0 个。
 2. `kalyx/0.2/V01/T00`（活动，未开工）：项核心规范形的 A2 规格（含常量与调用）；预算 M，≤3 PR，完整门 ≤2 次，用 0 个。
 3. `kalyx/0.2/F03/T03`（活动，未开工）：消元骨架（搬运）；预算 S，1 PR，用 0 个。
 4. `kalyx/0.2/F05/T01`（第 26 位，可执行，不在活动位）：共享结果类型（二）：`Completeness`；预算 S，1 PR，用 0 个。
@@ -117,6 +117,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | CD-16 | 2026-11-12 | OPEN | `kalyx/0.2/F01/T02` 批 1 | kalyx context 契约 CTX-R07 的首句（“An integer of $b$ bits is admitted when $b$ is at most `max_integer_bits`”，@ `414dfaf`）与实现不符：各入口比较的是由操作数算出的结果位数上界，不是所建整数的实际位数，实际位数在限额内而上界超出时请求被拒；同一契约的 Current deviations 仍为 None。`kalyx/0.2/F01/T02` 的普查（CD-15 清单 E12）与结案核对中的发现，本任务不改规则。 | `kalyx/0.2/F03/T05`（改 context 契约的 `mark`/`restore`）开工时纳入：把 CTX-R07 首句改为“入口的结果位数上界不超过 `max_integer_bits` 时通过”，或在 Current deviations 登记 |
 | CD-17 | 2026-11-13 | OPEN | `kalyx/0.2/F00/T03` | 会签稿第 7 项第 5 条要写进命令入口契约的证据中，有 12 项要等所属操作或条件文法交付，`kalyx/0.2/F00/T03` 交付不了：最深的链恰为 $d$ 个嵌套帧；嵌套类别 N1–N4 各 1 个经请求的例子；随机请求测试的生成器加 `rel-and`、`rel-or`、`rel-not`、`alg-at`、`field-value`、`contains`；1,000 层条件（[测试表](../data/kalyx-0.2/f00-t03-tests.tsv) T37–T48）。该任务已把它们列入命令入口契约的 Current deviations（`kalyx@40eeafa:docs/components/command/contract.md:1571–1605`，共 12 项）。`kalyx/0.2/F00/T03` 开工时的发现。 | 各项由测试表 `delivery` 所写的任务补上，并删去契约中的对应偏差：`kalyx/0.2/F06/T01`（T37、T39、T45）、`kalyx/0.2/F06/T03`（T40、T46）、`kalyx/0.2/F07/T00`（T38、T41–T44、T47）、`kalyx/0.2/F02/T00`（T48）；`v0.3.0` 打出之前清空，打出时仍未清空的在通知中告知 krepi 会话（会签稿第 7 项第 5 条） |
 | CD-18 | 2026-11-13 | OPEN | `kalyx/0.2/V02/T00` | 冻结 FLD-R11 中多项式的逐系数映射（冻结树 `docs/domains/cross-cutting/coefficient-fields/requirements.md`:630–636）在 0.2 没有规格行承接：`kalyx/0.2/V02/T00` 只取元素层的映射，`kalyx/0.2/V02/T01` D1 只写 FLD-R08 与 FLD-R09 的单变量部分（[计划](../../plans/kalyx-0.2.md) :321），实现在 `kalyx/0.2/F03/T05`（:212 的“不含”）。`kalyx/0.2/V02/T00` 开工时的发现。 | `kalyx/0.2/V02/T01` 开工时纳入其 D1 或拒绝；拒绝时交负责人定去向 |
+| CD-19 | 2026-11-13 | OPEN | `kalyx/0.2/V02/T00` 批 1 | 照抄的门工具测试 `formal::guard::tests::the_committed_registries_parse`（krepi `xtask/src/formal/guard.rs` @ `73b8aaa`，krepi main `ab35317` 上相同；kalyx 照抄后在 `kalyx@40eeafa:xtask/src/formal/guard.rs:853`）断言已提交的 `verification/statements.json` 不含陈述，任何登记陈述的规格 PR 都使 required 检查 `cargo xtask check` 在 test 步失败；`kalyx/0.2/V02/T00` 的规格 PR（28 条计划态陈述）首先遇到，按停止条件“guard 或门的缺陷阻断 A2 登记”停下交负责人。`kalyx/0.2/V02/T00` 批 1 中的发现。 | 负责人 2026-11-13 选单独小 PR 修这条测试，作为“副本中的工具缺陷不修补”的例外，不计入该行的 PR 预算：kalyx#41（main `4e4f993`）删去这句断言，`PORTING.md` 的 guard.rs 一行写明（[批 1](../history/kalyx/2026-11-13-v02-t00-batch1.md)）；krepi 有同一测试，通知（工件 `artifacts/kalyx/0.2-v02-t00/krepi-notice-registry-test.md`）交负责人转交接手 krepi 线的会话。kalyx 的副本从此与照抄基线不同：krepi 确认（登记或修改）后，或 0.3 实例化同步时核对同步带回的测试不再断言登记为空，移入“已处置” |
 
 ### 已处置
 
