@@ -1,0 +1,357 @@
+id	file	line	vector	feature	code	input	expected	replay	requirements	note
+V001	r02.tsv	2	rational_sum	-	-	1/3 + 1/6	1/2	yes	R04、R12	数相加并入常数项
+V002	r02.tsv	3	exact_decimal	-	-	0.1 + 0.2	3/10	yes	R04、R12	小数字面量由解析器读为 1/10、1/5，重放从有理数起
+V003	r02.tsv	4	wide_integer	-	-	18446744073709551616^2	340282366920938463463374607431768211456	yes	R06、R07、R12	数的整数幂严格求值（默认位界内）
+V004	r02.tsv	5	negative_power	-	-	(2/3)^(-5)	243/32	yes	R06、R07、R12	数的负整数幂严格求值
+V005	r02.tsv	6	precedence	-	-	-2^2 + 2^3^2	508	yes	R04、R06、R12	优先级属解析器，重放 −(2²) + 2^(3²)
+V006	r02.tsv	13	integer_product_32	-	-	2483597973*3923401129	9744151091250311517	yes	R04、R12	系数精确相乘
+V007	r02.tsv	14	rational_sum_32	-	-	2483597973/3923401129+3923401129/2483597973	21561335310528183370/9744151091250311517	yes	R04、R12	常数项精确相加
+V008	r02.tsv	15	integer_product_64	-	-	10001292739316180759*16453378065995171361	164555050588661611706850353150256042999	yes	R04、R12	系数精确相乘
+V009	r02.tsv	16	rational_sum_64	-	-	10001292739316180759/1645337806599517136…（共 83 字符）	370739506240069560289473947042116408402/…（共 79 字符）	yes	R04、R12	常数项精确相加
+V010	r02.tsv	17	integer_product_128	-	-	239992932708435402801661488948312043561*…（共 79 字符）	5770412691748846087953964124273858443077…（共 77 字符）	yes	R04、R12	系数精确相乘
+V011	r02.tsv	18	rational_sum_128	-	-	239992932708435402801661488948312043561/…（共 159 字符）	1154084545476895269215278112458508109984…（共 156 字符）	yes	R04、R12	常数项精确相加
+V012	r02.tsv	19	integer_product_256	-	-	7180319499192713450036724571299960294052…（共 155 字符）	5587855508209665410798291404739667381651…（共 154 字符）	yes	R04、R12	系数精确相乘
+V013	r02.tsv	20	rational_sum_256	-	-	7180319499192713450036724571299960294052…（共 311 字符）	1121193489561507411333203415664610364463…（共 310 字符）	yes	R04、R12	常数项精确相加
+V014	r02.tsv	21	integer_product_512	-	-	1315674752173997462306068670046982134392…（共 310 字符）	1069757788593226745246327004078075117837…（共 309 字符）	yes	R04、R12	系数精确相乘
+V015	r02.tsv	22	rational_sum_512	-	-	1315674752173997462306068670046982134392…（共 621 字符）	2392110215773341159051572193821836202002…（共 619 字符）	yes	R04、R12	常数项精确相加
+V016	r02.tsv	23	integer_product_1024	-	-	1309243824714093739307669345135229297153…（共 619 字符）	2154617113274056203374213665977071458005…（共 617 字符）	yes	R04、R12	系数精确相乘
+V017	r02.tsv	24	rational_sum_1024	-	-	1309243824714093739307669345135229297153…（共 1239 字符）	4422434183799894999155567559679426681894…（共 1235 字符）	yes	R04、R12	常数项精确相加；答案与输入的比较先判结构相等（F01/T00 D1，plans/kalyx-0.2.md:175）
+V018	r02.tsv	25	flat_sum_32	-	-	1+2+3+4+5+6+7+1+2+3+4+5+6+7+1+2+3+4+5+6+…（共 63 字符）	122	yes	R01、R04、R12	左结合的二元和，数按 1–7 循环
+V019	r02.tsv	26	balanced_sum_32	-	-	(((((1+2)+(3+4))+((5+6)+(7+1)))+(((2+3)+…（共 125 字符）	122	yes	R01、R04、R12	平衡二分的和，答案同 flat_sum_32（分组无关）
+V020	r02.tsv	27	flat_sum_256	-	-	1+2+3+4+5+6+7+1+2+3+4+5+6+7+1+2+3+4+5+6+…（共 511 字符）	1018	yes	R01、R04、R12	左结合的二元和，数按 1–7 循环
+V021	r02.tsv	28	balanced_sum_256	-	-	((((((((1+2)+(3+4))+((5+6)+(7+1)))+(((2+…（共 1021 字符）	1018	yes	R01、R04、R12	平衡二分的和，答案同 flat_sum_256（分组无关）
+V022	r02.tsv	29	flat_sum_2048	-	-	1+2+3+4+5+6+7+1+2+3+4+5+6+7+1+2+3+4+5+6+…（共 4095 字符）	8186	yes	R01、R04、R12	左结合的二元和，数按 1–7 循环，可由生成式写出
+V023	r02.tsv	30	balanced_sum_2048	-	-	(((((((((((1+2)+(3+4))+((5+6)+(7+1)))+((…（共 8189 字符）	8186	yes	R01、R04、R12	平衡二分的和，答案同 flat_sum_2048（分组无关）
+V024	r02.tsv	31	right_nested_16	-	-	1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1…（共 65 字符）	17	yes	R01、R04、R12	右嵌套的和
+V025	r02.tsv	32	right_nested_63	-	-	1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1…（共 253 字符）	64	yes	R01、R04、R12	右嵌套的和；句法深度 127 在默认 128 内，规格不涉及
+V026	r02.tsv	35	coefficient_cancellation_8	-	-	(x+1)^8-(x+1)^8	0	yes	R04、R05	两个相同的幂作同核单项相消为 0，规范项已是 0，展开不参与
+V027	r02.tsv	38	coefficient_cancellation_32	-	-	(x+1)^32-(x+1)^32	0	yes	R04、R05	两个相同的幂作同核单项相消为 0，规范项已是 0，展开不参与
+V028	r02.tsv	41	coefficient_cancellation_64	-	-	(x+1)^64-(x+1)^64	0	yes	R04、R05	两个相同的幂作同核单项相消为 0，规范项已是 0，展开不参与
+V029	r02.tsv	44	coefficient_cancellation_128	-	-	(x+1)^128-(x+1)^128	0	yes	R04、R05	两个相同的幂作同核单项相消为 0，规范项已是 0，展开不参与
+V030	r02.tsv	51	zero_division_1	-	-	0*(1/0)	DivisionByZero	yes	R07	1/0 先报 DivisionByZero，0 不吸收它（terms :385–386）
+V031	r02.tsv	55	degree_limit_1	-	-	x^257	ResourceLimit	yes	R06、R08	前提：幂以显式 maxExponent 判定（需求表 R07）；限额 max_exponent=256；x^257 在 maxExponent = 256 下为 ResourceLimit(max_exponent)，失败在读入时、先于展开（vectors/README.md :10–12）
+V032	cli_cases.tsv	151	core/eval-adds-fractions	cas.core.exact-arithmetic	BC-NUM	1/3+1/6	1/2	yes	R04、R12	1/3 + 1/6；同 V02/T00 的 V01
+V033	cli_cases.tsv	152	core/eval-applies-power-before-negation	cas.core.exact-arithmetic	BC-NUM	-2^2	-4	yes	R04、R06、R12	优先级属解析器，重放 −(2²)；同 kalyx/0.2/V02/T00 的 V02
+V034	cli_cases.tsv	153	core/eval-carries-past-u64	cas.core.exact-arithmetic	BC-NUM	18446744073709551615+1	18446744073709551616	yes	R04、R12	(2⁶⁴ − 1) + 1；同 kalyx/0.2/V02/T00 的 V03
+V035	cli_cases.tsv	154	core/eval-divides-negative-big-integers	cas.core.exact-arithmetic	BC-NUM	(-18446744073709551616)/(-1)	18446744073709551616	yes	R04、R12	(−2⁶⁴)/(−1)，商经 −1 次幂；同 kalyx/0.2/V02/T00 的 V04
+V036	cli_cases.tsv	155	core/eval-rejects-division-by-zero	cas.core.exact-arithmetic	BC-NUM	1/0	DivisionByZero	yes	R07、R12	1/0；同 kalyx/0.2/V02/T00 的 V05
+V037	cli_cases.tsv	392	symbolic/simplify-collects-like-terms	cas.symbolic.expressions	A0	2*x+3*x+y	5*x + y	yes	R03、R04	5x + y；核按次序排列
+V038	cli_cases.tsv	394	symbolic/simplify-rejects-zero-times-division-by-zero	cas.symbolic.expressions	A0	0*(1/0)	DivisionByZero	yes	R07	0·(1/0) 为 DivisionByZero
+V039	library.tsv	408	i04_none_simplify_w1000000	cas.symbolic.expressions	A0	(-x)^2	(-x)^2	yes	R06	积的幂分配：两侧都是 x²
+V040	library.tsv	416	i04_none_parse_w1000000	cas.symbolic.functions	A0	(-x)^2	((-1*x))^(2)	yes	R06	-
+V041	library.tsv	952	i08_none_simplify_w1000000	cas.symbolic.expressions	A0	(x+x)^3	(2*x)^3	yes	R04、R06	两侧都是 8x³
+V042	library.tsv	960	i08_none_parse_w1000000	cas.symbolic.functions	A0	(x+x)^3	((2*x))^(3)	yes	R04、R06	-
+V043	library.tsv	1088	i09_none_simplify_w1000000	cas.symbolic.expressions	A0	-x	-x	yes	R04	取负是乘 −1
+V044	library.tsv	1096	i09_none_parse_w1000000	cas.symbolic.functions	A0	-x	(-1*x)	yes	R04	-
+V045	library.tsv	1224	i10_none_simplify_w1000000	cas.symbolic.expressions	A0	-x^3	-x^3	yes	R04、R06	-
+V046	library.tsv	1232	i10_none_parse_w1000000	cas.symbolic.functions	A0	-x^3	(-1*(x)^(3))	yes	R04、R06	-
+V047	library.tsv	1360	i11_none_simplify_w1000000	cas.symbolic.expressions	A0	0	0	yes	R05	-
+V048	library.tsv	1368	i11_none_parse_w1000000	cas.symbolic.functions	A0	0	0	yes	R05	-
+V049	library.tsv	1496	i12_none_simplify_w1000000	cas.symbolic.expressions	A0	0^(-1)	DivisionByZero	yes	R07	DivisionByZero
+V050	library.tsv	1632	i13_none_simplify_w1000000	cas.symbolic.expressions	A0	0^0	1	yes	R07	0⁰ = 1
+V051	library.tsv	1640	i13_none_parse_w1000000	cas.symbolic.functions	A0	0^0	1	yes	R07	-
+V052	library.tsv	1904	i15_none_simplify_w1000000	cas.symbolic.expressions	A0	1/0	DivisionByZero	yes	R07	DivisionByZero
+V053	library.tsv	2047	i16_none_parse_w1000000	cas.symbolic.functions	A0	abs(-x)	abs((-1*x))	yes	R14	参数的规范形；奇偶（ADR-0037 D1-c 已定的差异）是注册表规则，期望与输入经同一规范化，两侧同受
+V054	library.tsv	2182	i17_none_parse_w1000000	cas.symbolic.functions	A0	abs(x)	abs(x)	yes	R14	-
+V055	library.tsv	2722	i21_none_parse_w1000000	cas.symbolic.functions	A0	cos(-1*x+2*x^2)	cos(((-1*x) + (2*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V056	library.tsv	2857	i22_none_parse_w1000000	cas.symbolic.functions	A0	cos(-2*x+1*x^2)	cos(((-2*x) + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V057	library.tsv	2992	i23_none_parse_w1000000	cas.symbolic.functions	A0	cos(-2*x+2*x^2)	cos(((-2*x) + (2*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V058	library.tsv	3127	i24_none_parse_w1000000	cas.symbolic.functions	A0	cos(-2*x+3*x^2)	cos(((-2*x) + (3*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V059	library.tsv	3262	i25_none_parse_w1000000	cas.symbolic.functions	A0	cos(-3*x+1*x^2)	cos(((-3*x) + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V060	library.tsv	3397	i26_none_parse_w1000000	cas.symbolic.functions	A0	cos(1*x+1*x^2)	cos((x + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V061	library.tsv	3532	i27_none_parse_w1000000	cas.symbolic.functions	A0	cos(2*x)	cos((2*x))	yes	R14	调用原子，参数取规范形
+V062	library.tsv	3667	i28_none_parse_w1000000	cas.symbolic.functions	A0	cos(2*x+3*x^2)	cos(((2*x) + (3*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V063	library.tsv	3802	i29_none_parse_w1000000	cas.symbolic.functions	A0	cos(3*x+1*x^2)	cos(((3*x) + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V064	library.tsv	3937	i30_none_parse_w1000000	cas.symbolic.functions	A0	cos(3*x+2*x^2)	cos(((3*x) + (2*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V065	library.tsv	4072	i31_none_parse_w1000000	cas.symbolic.functions	A0	exp(-1*x+1*x^2)	exp(((-1*x) + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V066	library.tsv	4207	i32_none_parse_w1000000	cas.symbolic.functions	A0	exp(-1*x+3*x^2)	exp(((-1*x) + (3*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V067	library.tsv	4342	i33_none_parse_w1000000	cas.symbolic.functions	A0	exp(-1*x+3*x^2)*sin(x)	(exp(((-1*x) + (3*(x)^(2))))*sin(x))	yes	R14、R03	调用原子，参数取规范形
+V068	library.tsv	4477	i34_none_parse_w1000000	cas.symbolic.functions	A0	exp(-2*x+2*x^2)*sin(x)	(exp(((-2*x) + (2*(x)^(2))))*sin(x))	yes	R14、R03	调用原子，参数取规范形
+V069	library.tsv	4612	i35_none_parse_w1000000	cas.symbolic.functions	A0	exp(-3*x+2*x^2)	exp(((-3*x) + (2*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V070	library.tsv	4747	i36_none_parse_w1000000	cas.symbolic.functions	A0	exp(-3*x+2*x^2)*sin(x)	(exp(((-3*x) + (2*(x)^(2))))*sin(x))	yes	R14、R03	调用原子，参数取规范形
+V071	library.tsv	4882	i37_none_parse_w1000000	cas.symbolic.functions	A0	exp(-3*x+3*x^2)*sin(x)	(exp(((-3*x) + (3*(x)^(2))))*sin(x))	yes	R14、R03	调用原子，参数取规范形
+V072	library.tsv	5017	i38_none_parse_w1000000	cas.symbolic.functions	A0	exp(1*x+1*x^2)	exp((x + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V073	library.tsv	5152	i39_none_parse_w1000000	cas.symbolic.functions	A0	exp(1*x+2*x^2)	exp((x + (2*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V074	library.tsv	5287	i40_none_parse_w1000000	cas.symbolic.functions	A0	exp(1*x+2*x^2)*sin(x)	(exp((x + (2*(x)^(2))))*sin(x))	yes	R14、R03	调用原子，参数取规范形
+V075	library.tsv	5422	i41_none_parse_w1000000	cas.symbolic.functions	A0	exp(1*x+3*x^2)*sin(x)	(exp((x + (3*(x)^(2))))*sin(x))	yes	R14、R03	调用原子，参数取规范形
+V076	library.tsv	5557	i42_none_parse_w1000000	cas.symbolic.functions	A0	exp(2*x+1*x^2)*sin(x)	(exp(((2*x) + (x)^(2)))*sin(x))	yes	R14、R03	调用原子，参数取规范形
+V077	library.tsv	5692	i43_none_parse_w1000000	cas.symbolic.functions	A0	exp(2*x+2*x^2)	exp(((2*x) + (2*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V078	library.tsv	5827	i44_none_parse_w1000000	cas.symbolic.functions	A0	exp(2*x+2*x^2)*sin(x)	(exp(((2*x) + (2*(x)^(2))))*sin(x))	yes	R14、R03	调用原子，参数取规范形
+V079	library.tsv	5962	i45_none_parse_w1000000	cas.symbolic.functions	A0	exp(2*x+3*x^2)	exp(((2*x) + (3*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V080	library.tsv	6097	i46_none_parse_w1000000	cas.symbolic.functions	A0	exp(2*x+3*x^2)*sin(x)	(exp(((2*x) + (3*(x)^(2))))*sin(x))	yes	R14、R03	调用原子，参数取规范形
+V081	library.tsv	6232	i47_none_parse_w1000000	cas.symbolic.functions	A0	exp(3*x+1*x^2)	exp(((3*x) + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V082	library.tsv	6367	i48_none_parse_w1000000	cas.symbolic.functions	A0	exp(3*x+3*x^2)*sin(x)	(exp(((3*x) + (3*(x)^(2))))*sin(x))	yes	R14、R03	调用原子，参数取规范形
+V083	library.tsv	6637	i50_none_parse_w1000000	cas.symbolic.functions	A0	exp(sin(-1*x+1*x^2))	exp(sin(((-1*x) + (x)^(2))))	yes	R14	调用原子，参数取规范形
+V084	library.tsv	6772	i51_none_parse_w1000000	cas.symbolic.functions	A0	exp(sin(-2*x+2*x^2))	exp(sin(((-2*x) + (2*(x)^(2)))))	yes	R14	调用原子，参数取规范形
+V085	library.tsv	6907	i52_none_parse_w1000000	cas.symbolic.functions	A0	exp(sin(1*x+2*x^2))	exp(sin((x + (2*(x)^(2)))))	yes	R14	调用原子，参数取规范形
+V086	library.tsv	7042	i53_none_parse_w1000000	cas.symbolic.functions	A0	exp(sin(2*x+1*x^2))	exp(sin(((2*x) + (x)^(2))))	yes	R14	调用原子，参数取规范形
+V087	library.tsv	7177	i54_none_parse_w1000000	cas.symbolic.functions	A0	exp(sin(2*x+2*x^2))	exp(sin(((2*x) + (2*(x)^(2)))))	yes	R14	调用原子，参数取规范形
+V088	library.tsv	7312	i55_none_parse_w1000000	cas.symbolic.functions	A0	exp(sin(2*x+3*x^2))	exp(sin(((2*x) + (3*(x)^(2)))))	yes	R14	调用原子，参数取规范形
+V089	library.tsv	7447	i56_none_parse_w1000000	cas.symbolic.functions	A0	exp(sin(3*x+2*x^2))	exp(sin(((3*x) + (2*(x)^(2)))))	yes	R14	调用原子，参数取规范形
+V090	library.tsv	7582	i57_none_parse_w1000000	cas.symbolic.functions	A0	exp(sin(3*x+3*x^2))	exp(sin(((3*x) + (3*(x)^(2)))))	yes	R14	调用原子，参数取规范形
+V091	library.tsv	7717	i58_none_parse_w1000000	cas.symbolic.functions	A0	exp(x)*exp(x+1)	(exp(x)*exp((1 + x)))	yes	R14、R03	N1 不施加，两个调用原子之积
+V092	library.tsv	7980	i60_none_simplify_w1000000	cas.symbolic.expressions	A0	i	i	yes	R13	常量 i；两侧按规范形比较，不论冻结树把 `i` 读作符号还是常量
+V093	library.tsv	7988	i60_none_parse_w1000000	cas.symbolic.functions	A0	i	i	yes	R13	-
+V094	library.tsv	8528	i64_none_parse_w1000000	cas.symbolic.functions	A0	log(exp(x))	log(exp(x))	yes	R14	F3 归 f-refine，构造器不化简
+V095	library.tsv	9068	i68_none_parse_w1000000	cas.symbolic.functions	A0	rootn(x,3)	rootn(x, 3)	yes	R14	-
+V096	library.tsv	9338	i70_none_parse_w1000000	cas.symbolic.functions	A0	sin(-2*x+1*x^2)	sin(((-2*x) + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V097	library.tsv	9473	i71_none_parse_w1000000	cas.symbolic.functions	A0	sin(-2*x+2*x^2)	sin(((-2*x) + (2*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V098	library.tsv	9608	i72_none_parse_w1000000	cas.symbolic.functions	A0	sin(-2*x+3*x^2)	sin(((-2*x) + (3*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V099	library.tsv	9743	i73_none_parse_w1000000	cas.symbolic.functions	A0	sin(-3*x+2*x^2)	sin(((-3*x) + (2*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V100	library.tsv	9878	i74_none_parse_w1000000	cas.symbolic.functions	A0	sin(-3*x+3*x^2)	sin(((-3*x) + (3*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V101	library.tsv	10013	i75_none_parse_w1000000	cas.symbolic.functions	A0	sin(1*x+1*x^2)	sin((x + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V102	library.tsv	10148	i76_none_parse_w1000000	cas.symbolic.functions	A0	sin(1*x+2*x^2)	sin((x + (2*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V103	library.tsv	10283	i77_none_parse_w1000000	cas.symbolic.functions	A0	sin(1*x+3*x^2)	sin((x + (3*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V104	library.tsv	10418	i78_none_parse_w1000000	cas.symbolic.functions	A0	sin(2*x+1*x^2)	sin(((2*x) + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V105	library.tsv	10553	i79_none_parse_w1000000	cas.symbolic.functions	A0	sin(2*x+3*x^2)	sin(((2*x) + (3*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V106	library.tsv	10688	i80_none_parse_w1000000	cas.symbolic.functions	A0	sin(3*x+1*x^2)	sin(((3*x) + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V107	library.tsv	10823	i81_none_parse_w1000000	cas.symbolic.functions	A0	sin(x+y)	sin((x + y))	yes	R14、R03	-
+V108	library.tsv	11093	i83_none_parse_w1000000	cas.symbolic.functions	A0	sqrt(-x)	sqrt((-1*x))	yes	R14	-
+V109	library.tsv	11228	i84_none_parse_w1000000	cas.symbolic.functions	A0	sqrt(1+1*x^2)	sqrt((1 + (x)^(2)))	yes	R14	调用原子，参数取规范形
+V110	library.tsv	11363	i85_none_parse_w1000000	cas.symbolic.functions	A0	sqrt(1+2*x^2)	sqrt((1 + (2*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V111	library.tsv	11498	i86_none_parse_w1000000	cas.symbolic.functions	A0	sqrt(1+3*x^2)	sqrt((1 + (3*(x)^(2))))	yes	R14	调用原子，参数取规范形
+V112	library.tsv	11633	i87_none_parse_w1000000	cas.symbolic.functions	A0	sqrt(rootn(x,3)^2)	sqrt((rootn(x, 3))^(2))	yes	R14、R06	R9 对 k = 2 < 3 不改变
+V113	library.tsv	11768	i88_none_parse_w1000000	cas.symbolic.functions	A0	sqrt(x^2)	sqrt((x)^(2))	yes	R14	F2 归 f-refine
+V114	library.tsv	12031	i90_none_simplify_w1000000	cas.symbolic.expressions	A0	x	x	yes	R11	-
+V115	library.tsv	12039	i90_none_parse_w1000000	cas.symbolic.functions	A0	x	x	yes	R11	-
+V116	library.tsv	12167	i91_none_simplify_w1000000	cas.symbolic.expressions	A0	x+x-x	x	yes	R04、R05	-
+V117	library.tsv	12175	i91_none_parse_w1000000	cas.symbolic.functions	A0	x+x-x	x	yes	R04、R05	-
+V118	root_calls.tsv	5	none_parse_04	cas.symbolic.functions	A0	rootn(x, 3)	rootn(x, 3)	yes	R14	-
+V119	root_calls.tsv	6	none_parse_05	cas.symbolic.functions	A0	rootn(x, 4)	rootn(x, 4)	yes	R14	-
+V120	root_calls.tsv	7	none_parse_06	cas.symbolic.functions	A0	rootn(x, 5)	rootn(x, 5)	yes	R14	-
+V121	root_calls.tsv	8	none_parse_07	cas.symbolic.functions	A0	rootn(x, 4096)	rootn(x, 4096)	yes	R14	-
+V122	root_calls.tsv	13	none_parse_12	cas.symbolic.functions	A0	rootn(-8, 3)	rootn(-8, 3)	yes	R14	-
+V123	root_calls.tsv	14	none_parse_13	cas.symbolic.functions	A0	rootn(-8, 4)	rootn(-8, 4)	yes	R14	-
+V124	root_calls.tsv	15	none_parse_14	cas.symbolic.functions	A0	rootn(-8, 5)	rootn(-8, 5)	yes	R14	-
+V125	root_calls.tsv	16	none_parse_15	cas.symbolic.functions	A0	rootn(-8, 4096)	rootn(-8, 4096)	yes	R14	-
+V126	root_calls.tsv	20	none_parse_19	cas.symbolic.functions	A0	rootn(9/4, 3)	rootn(9/4, 3)	yes	R14	-
+V127	root_calls.tsv	22	none_parse_21	cas.symbolic.functions	A0	rootn(x^2, 3)	rootn((x)^(2), 3)	yes	R14、R06	参数为幂
+V128	root_calls.tsv	23	none_parse_22	cas.symbolic.functions	A0	rootn(x^2, 4)	rootn((x)^(2), 4)	yes	R14、R06	参数为幂
+V129	root_calls.tsv	26	none_parse_25	cas.symbolic.functions	A0	sqrt(x)	sqrt(x)	yes	R14	-
+V130	root_calls.tsv	27	none_parse_26	cas.symbolic.functions	A0	sqrt(x^2)	sqrt((x)^(2))	yes	R14	F2 归 f-refine
+V131	root_calls.tsv	30	none_parse_29	cas.symbolic.functions	A0	sqrt(2)	sqrt(2)	yes	R14	-
+V132	root_calls.tsv	31	none_parse_30	cas.symbolic.functions	A0	sqrt(1 - x^2)	sqrt((1 + (-1*(x)^(2))))	yes	R14	参数的规范形 1 − x²
+V133	root_calls.tsv	32	none_parse_31	cas.symbolic.functions	A0	rootn(x, 3)^3	x	yes	R14、R06	前提：R9 写成项核心规则（需求表 R14）；R9：(rootn(x, 3))³ = x
+V134	root_calls.tsv	33	none_parse_32	cas.symbolic.functions	A0	rootn(x, 3)^6	(rootn(x, 3))^(6)	yes	R14、R06	前提：R9 写成项核心规则（需求表 R14）；R9：(rootn(x, 3))⁶ = x²；冻结树显示原式（ADR-0037 D1-g 已定的差异），期望经同一规范化也得 x²，两侧相等（比法同 V053）
+V135	root_calls.tsv	35	none_parse_34	cas.symbolic.functions	A0	rootn(x, 2)^2	x	yes	R14、R06	前提：R9 写成项核心规则（需求表 R14）；R9：(rootn(x, 2))² = x（不论 R1 是否施加）
+V136	root_calls.tsv	36	none_parse_35	cas.symbolic.functions	A0	rootn(rootn(x, 3), 3)	rootn(rootn(x, 3), 3)	yes	R14	N3 不施加（ADR-0037 :77）
+V137	root_calls.tsv	37	none_parse_36	cas.symbolic.functions	A0	sqrt(rootn(x, 3))	sqrt(rootn(x, 3))	yes	R14	-
+V138	root_calls.tsv	38	none_parse_37	cas.symbolic.functions	A0	rootn(sqrt(x), 3)	rootn(sqrt(x), 3)	yes	R14	-
+V139	root_calls.tsv	41	none_parse_40	cas.symbolic.functions	A0	abs(rootn(x, 3))	abs(rootn(x, 3))	yes	R14	-
+V140	root_calls.tsv	42	none_parse_41	cas.symbolic.functions	A0	rootn(abs(x), 3)	rootn(abs(x), 3)	yes	R14	-
+V141	root_calls.tsv	43	none_parse_42	cas.symbolic.functions	A0	sin(rootn(x, 3))	sin(rootn(x, 3))	yes	R14	-
+V142	root_calls.tsv	44	none_parse_43	cas.symbolic.functions	A0	rootn(x + 1, 3)*rootn(x + 1, 3)	(rootn((1 + x), 3))^(2)	yes	R14、R04	两个相同的调用原子合并为平方；R9 对 k = 2 < 3 不改变
+V143	root_calls.tsv	45	none_parse_44	cas.symbolic.functions	A0	rootn(x, 3) + rootn(x, 3) - x	((2*rootn(x, 3)) + (-1*x))	yes	R14、R04	同核单项合并
+V144	root_calls.tsv	46	none_parse_45	cas.symbolic.functions	A0	x*rootn(x, 5)	(x*rootn(x, 5))	yes	R14、R03	符号先于调用
+V145	root_calls.tsv	53	none_parse_52	cas.symbolic.functions	A0	rootn(x, 300)	rootn(x, 300)	yes	R14	-
+V146	root_calls.tsv	54	none_parse_53	cas.symbolic.functions	A0	rootn(2, 256)	rootn(2, 256)	yes	R14	-
+V147	root_calls.tsv	59	none_parse_58	cas.symbolic.functions	A0	rootn(x, 1+2)	rootn(x, 3)	yes	R14、R04	参数 1+2 先规范为 3
+V148	root_calls.tsv	68	none_parse_67	cas.symbolic.functions	A0	sin(x)	sin(x)	yes	R14	-
+V149	root_calls.tsv	72	none_parse_71	cas.symbolic.functions	A0	acos(1/2)	acos(1/2)	yes	R14	R3 只含 −1、0、1 处的值
+V150	root_calls.tsv	74	none_parse_73	cas.symbolic.functions	A0	exp(x)	exp(x)	yes	R14	-
+V151	root_calls.tsv	76	none_parse_75	cas.symbolic.functions	A0	abs(x)	abs(x)	yes	R14	-
+V152	root_calls.tsv	77	none_parse_76	cas.symbolic.functions	A0	log(exp(x))	log(exp(x))	yes	R14	F3 归 f-refine
+X001	r02.tsv	7	binomial	-	-	(x+1)^5	x^5 + 5*x^4 + 10*x^3 + 10*x^2 + 5*x + 1	no	-	N-poly：展开或求导
+X002	r02.tsv	8	factor_product	-	-	(x-1)*(x+1)*(x^2+1)	x^4 - 1	no	-	N-poly：展开或求导
+X003	r02.tsv	9	rational_coefficients	-	-	(x/2 + 1/3)^3	1/8*x^3 + 1/4*x^2 + 1/6*x + 1/27	no	-	N-poly：展开或求导
+X004	r02.tsv	10	derivative	-	-	(x+1)^5	5*x^4 + 20*x^3 + 30*x^2 + 20*x + 5	no	-	N-poly：展开或求导
+X005	r02.tsv	11	named_variable	-	-	(t^3-2*t)/3	t^2 - 2/3	no	-	N-poly：展开或求导
+X006	r02.tsv	12	cancellation	-	-	(x+1)^2-x^2-2*x-1	0	no	-	N-poly：项核心不展开和的幂，规范项含 x（terms :703–706），答案 0 要展开
+X007	r02.tsv	33	dense_rational_8	-	-	(x/2+1/3)^8	1/256*x^8 + 1/48*x^7 + 7/144*x^6 + 7/108…（共 101 字符）	no	-	N-poly：展开
+X008	r02.tsv	34	derivative_8	-	-	(x+1)^8	8*x^7 + 56*x^6 + 168*x^5 + 280*x^4 + 280…（共 65 字符）	no	-	N-poly：求导
+X009	r02.tsv	36	dense_rational_32	-	-	(x/2+1/3)^32	1/4294967296*x^32 + 1/201326592*x^31 + 3…（共 820 字符）	no	-	N-poly：展开
+X010	r02.tsv	37	derivative_32	-	-	(x+1)^32	32*x^31 + 992*x^30 + 14880*x^29 + 143840…（共 485 字符）	no	-	N-poly：求导
+X011	r02.tsv	39	dense_rational_64	-	-	(x/2+1/3)^64	1/18446744073709551616*x^64 + 1/43234556…（共 2802 字符）	no	-	N-poly：展开
+X012	r02.tsv	40	derivative_64	-	-	(x+1)^64	64*x^63 + 4032*x^62 + 124992*x^61 + 2541…（共 1445 字符）	no	-	N-poly：求导
+X013	r02.tsv	42	dense_rational_128	-	-	(x/2+1/3)^128	1/34028236692093846346337460743176821145…（共 10567 字符）	no	-	N-poly：展开
+X014	r02.tsv	43	derivative_128	-	-	(x+1)^128	128*x^127 + 16256*x^126 + 1024128*x^125 …（共 4749 字符）	no	-	N-poly：求导
+X015	r02.tsv	45	dense_product_8	-	-	(1+x+x^2+x^3+x^4+x^5+x^6+x^7+x^8)*(1+x+x…（共 67 字符）	x^16 + 2*x^15 + 3*x^14 + 4*x^13 + 5*x^12…（共 132 字符）	no	-	N-poly：展开
+X016	r02.tsv	46	dense_product_32	-	-	(1+x+x^2+x^3+x^4+x^5+x^6+x^7+x^8+x^9+x^1…（共 305 字符）	x^64 + 2*x^63 + 3*x^62 + 4*x^61 + 5*x^60…（共 611 字符）	no	-	N-poly：展开
+X017	r02.tsv	47	dense_product_64	-	-	(1+x+x^2+x^3+x^4+x^5+x^6+x^7+x^8+x^9+x^1…（共 625 字符）	x^128 + 2*x^127 + 3*x^126 + 4*x^125 + 5*…（共 1280 字符）	no	-	N-poly：展开
+X018	r02.tsv	48	sparse_product_8	-	-	(x^8+1)*(x^8-1)	x^16 - 1	no	-	N-poly：展开
+X019	r02.tsv	49	sparse_product_32	-	-	(x^32+1)*(x^32-1)	x^64 - 1	no	-	N-poly：展开
+X020	r02.tsv	50	sparse_product_128	-	-	(x^128+1)*(x^128-1)	x^256 - 1	no	-	N-poly：展开
+X021	r02.tsv	52	fractional_power_1	-	-	2^(1/2)	NonIntegerExponent	no	-	N-parse：NonIntegerExponent 由解析器报（syntax :237–238）
+X022	r02.tsv	53	unknown_symbol_1	-	-	x+y	UnknownSymbol	no	-	N-poly：UnknownSymbol 由到 Q[x] 的转换报
+X023	r02.tsv	54	rational_function_1	-	-	(x^2-1)/(x-1)	NotPolynomial	no	-	N-poly：NotPolynomial 由到 Q[x] 的转换报
+X024	r02.tsv	56	bit_limit_1	-	-	2^4096	ResourceLimit	no	-	N-bits：2^4096 有 4097 位，限额 max_integer_bits=4096；规格只容许 ResourceLimit，但 `Admits` 不可判定；可另以 `#guard` 核对值的位数作旁证，不计入重放
+X025	r02.tsv	57	depth_limit_1	-	-	((((((((((((((((((((((((((((((((((((((((…（共 385 字符）	ResourceLimit	no	-	N-parse：192 层括号，句法深度（syntax :134–139），限额 max_depth=128；项为数 1
+X026	r02.tsv	58	right_depth_limit_1	-	-	1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1+(1…（共 257 字符）	ResourceLimit	no	-	N-parse：句法深度（syntax :136–138），限额 max_depth=32；项为数 65
+X027	r02.tsv	59	invalid_syntax_1	-	-	1.2.3	Syntax	no	-	N-parse：Syntax
+X028	cli_cases.tsv	156	core/eval-rejects-incomplete-expression	cas.core.exact-arithmetic	BC-NUM	1+	Syntax	no	-	N-parse：Syntax
+X029	cli_cases.tsv	157	core/eval-rejects-matrix-literal	cas.core.exact-arithmetic	BC-NUM	[[1]]	Syntax	no	-	N-parse：Syntax
+X030	cli_cases.tsv	158	core/eval-variable-option-is-a-usage-error	cas.core.exact-arithmetic	BC-NUM	1\t--var\tx	usage	no	-	N-usage
+X031	cli_cases.tsv	159	core/eval-without-expression-is-a-usage-error	cas.core.exact-arithmetic	BC-NUM	-	usage	no	-	N-usage
+X032	cli_cases.tsv	368	symbolic/ask-unknown-property	cas.symbolic.functions	A0	{}\tx\tpositive	unknown	no	-	N-op：ask（假设）
+X033	cli_cases.tsv	373	symbolic/f-ask-exponential-is-nonzero	cas.symbolic.functions	A0	{}\texp(i)\tnonzero	true	no	-	N-op：f-ask（假设与真值）
+X034	cli_cases.tsv	376	symbolic/f-diff-fourth-derivative	cas.symbolic.functions	C7	{x:real}\tx^4\tx\t4	24 assuming {x:real}	no	-	N-op：f-diff（求导，带作用域）
+X035	cli_cases.tsv	381	symbolic/f-refine-uses-positivity	cas.symbolic.functions	A0	{x:positive}\tsqrt(x^2)	x assuming {x:positive}	no	-	N-op：f-refine（依赖假设的改写）
+X036	cli_cases.tsv	384	symbolic/f-subs-evaluates-under-assumption	cas.symbolic.functions	A0	{x:positive}\tsqrt(x^2)\tx=3	3	no	-	N-op：f-subs（代入，带作用域）
+X037	cli_cases.tsv	385	symbolic/f-subs-rejects-duplicate-binding	cas.symbolic.functions	A0	{}\tx\tx=1\tx=2	InvalidBinding	no	-	N-op：f-subs 的绑定检查
+X038	cli_cases.tsv	386	symbolic/f-subs-rejects-pole	cas.symbolic.functions	A0	{}\t1/x\tx=0	OutsideDomain	no	-	N-op：f-subs 在极点处（函数值的定义域）
+X039	cli_cases.tsv	389	symbolic/fexpr-rejects-log-of-zero	cas.symbolic.functions	A0	{}\tlog(0)	OutsideDomain	no	-	N-call：log(0) 的定义域判假（ADR-0037 C4，:52）
+X040	cli_cases.tsv	390	symbolic/fexpr-simplifies-under-real-assumption	cas.symbolic.functions	A0	{x:real}\tsqrt(x^2)	abs(x) assuming {x:real}	no	-	N-scope：{x:real} 下 sqrt(x^2) 得 abs(x)：F2 归 f-refine（ADR-0037 :66），差异类 c9
+X041	cli_cases.tsv	391	symbolic/fexpr-work-limit	cas.symbolic.functions	A0	{}\tsin(x)\t--work\t0	ResourceLimit	no	-	N-work：--work 0
+X042	cli_cases.tsv	393	symbolic/simplify-rejects-symbolic-denominator	cas.symbolic.expressions	A0	x/x	Unsupported	no	-	N-c3：冻结树拒绝 x/x；项核心得 x·x⁻¹（terms :451）
+X043	cli_cases.tsv	395	symbolic/simplify-variable-option-is-a-usage-error	cas.symbolic.expressions	A0	x\t--var\tx	usage	no	-	N-usage
+X044	cli_cases.tsv	396	symbolic/subs-duplicate-binding-is-a-usage-error	cas.symbolic.expressions	A0	x\tx=1\tx=2	usage	no	-	N-usage
+X045	cli_cases.tsv	397	symbolic/subs-empty-value-is-a-usage-error	cas.symbolic.expressions	A0	x\tx=	usage	no	-	N-usage
+X046	cli_cases.tsv	398	symbolic/subs-is-simultaneous	cas.symbolic.expressions	A0	x-y\tx=y\ty=x	-x + y	no	-	N-op：subs（同时代入，`kalyx/0.2/F02/T02`）
+X047	cli_cases.tsv	399	symbolic/subs-rejects-division-by-zero-value	cas.symbolic.expressions	A0	x\tx=1/0	DivisionByZero	no	-	N-op：subs 的绑定值 1/0；严格求值已由第 155 行与 r02 zero_division_1 覆盖
+X048	cli_cases.tsv	400	symbolic/subs-rejects-invalid-binding-name	cas.symbolic.expressions	A0	x\t2x=1	InvalidBinding	no	-	N-op：subs 的绑定名检查
+X049	cli_cases.tsv	401	symbolic/subs-replaces-once	cas.symbolic.expressions	A0	x\tx=x+1	x + 1	no	-	N-op：subs
+X050	cli_cases.tsv	402	symbolic/subs-replaces-symbol	cas.symbolic.expressions	A0	x^2+y\tx=2	y + 4	no	-	N-op：subs
+X051	cli_cases.tsv	403	symbolic/subs-without-binding-is-a-usage-error	cas.symbolic.expressions	A0	x	usage	no	-	N-usage
+X052	library.tsv	2	i01_none_simplify_w1000000	cas.symbolic.expressions	A0	(	Syntax	no	-	N-parse：Syntax
+X053	library.tsv	8	i01_none_parse_w1000000	cas.symbolic.functions	A0	(	Syntax	no	-	N-parse：Syntax
+X054	library.tsv	136	i02_none_simplify_w1000000	cas.symbolic.expressions	A0	(-1)^(1/2)	NonIntegerExponent	no	-	N-parse：NonIntegerExponent 由解析器报
+X055	library.tsv	144	i02_none_parse_w1000000	cas.symbolic.functions	A0	(-1)^(1/2)	(-1)^(1/2)	no	-	N-gpow
+X056	library.tsv	272	i03_none_simplify_w1000000	cas.symbolic.expressions	A0	(-1)^x	Unsupported	no	-	N-parse：符号指数由解析器拒绝（kalyx 为 NonIntegerExponent，冻结为 Unsupported）
+X057	library.tsv	280	i03_none_parse_w1000000	cas.symbolic.functions	A0	(-1)^x	(-1)^(x)	no	-	N-gpow
+X058	library.tsv	544	i05_none_simplify_w1000000	cas.symbolic.expressions	A0	(1+1*x^2)^(1/3)	NonIntegerExponent	no	-	N-parse：NonIntegerExponent 由解析器报
+X059	library.tsv	552	i05_none_parse_w1000000	cas.symbolic.functions	A0	(1+1*x^2)^(1/3)	((1 + (x)^(2)))^(1/3)	no	-	N-gpow
+X060	library.tsv	680	i06_none_simplify_w1000000	cas.symbolic.expressions	A0	(1+2*x^2)^(1/3)	NonIntegerExponent	no	-	N-parse：NonIntegerExponent 由解析器报
+X061	library.tsv	688	i06_none_parse_w1000000	cas.symbolic.functions	A0	(1+2*x^2)^(1/3)	((1 + (2*(x)^(2))))^(1/3)	no	-	N-gpow
+X062	library.tsv	816	i07_none_simplify_w1000000	cas.symbolic.expressions	A0	(1+3*x^2)^(1/3)	NonIntegerExponent	no	-	N-parse：NonIntegerExponent 由解析器报
+X063	library.tsv	824	i07_none_parse_w1000000	cas.symbolic.functions	A0	(1+3*x^2)^(1/3)	((1 + (3*(x)^(2))))^(1/3)	no	-	N-gpow
+X064	library.tsv	1504	i12_none_parse_w1000000	cas.symbolic.functions	A0	0^(-1)	OutsideDomain	no	-	N-kind：冻结 OutsideDomain；规格 DivisionByZero
+X065	library.tsv	1768	i14_none_simplify_w1000000	cas.symbolic.expressions	A0	1/(x-1)	Unsupported	no	-	N-c3：冻结树拒绝符号分母；项核心得 (−1 + x)⁻¹
+X066	library.tsv	1776	i14_none_parse_w1000000	cas.symbolic.functions	A0	1/(x-1)	((-1 + x))^(-1) where is_nonzero((-1 + x))	no	-	N-cond
+X067	library.tsv	1912	i15_none_parse_w1000000	cas.symbolic.functions	A0	1/0	OutsideDomain	no	-	N-kind：冻结 OutsideDomain；规格 DivisionByZero
+X068	library.tsv	2040	i16_none_simplify_w1000000	cas.symbolic.expressions	A0	abs(-x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X069	library.tsv	2175	i17_none_simplify_w1000000	cas.symbolic.expressions	A0	abs(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X070	library.tsv	2310	i18_none_simplify_w1000000	cas.symbolic.expressions	A0	acos(cos(x))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X071	library.tsv	2317	i18_none_parse_w1000000	cas.symbolic.functions	A0	acos(cos(x))	acos(cos(x)) where and(cos(x) <= 1, cos(…（共 66 字符）	no	-	N-cond
+X072	library.tsv	2445	i19_none_simplify_w1000000	cas.symbolic.expressions	A0	asin(sin(x))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X073	library.tsv	2452	i19_none_parse_w1000000	cas.symbolic.functions	A0	asin(sin(x))	asin(sin(x)) where and(sin(x) <= 1, sin(…（共 66 字符）	no	-	N-cond
+X074	library.tsv	2580	i20_none_simplify_w1000000	cas.symbolic.expressions	A0	atan(tan(x))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X075	library.tsv	2587	i20_none_parse_w1000000	cas.symbolic.functions	A0	atan(tan(x))	atan(tan(x)) where and(is_nonzero(cos(x)), is_real(tan(x)))	no	-	N-cond
+X076	library.tsv	2715	i21_none_simplify_w1000000	cas.symbolic.expressions	A0	cos(-1*x+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X077	library.tsv	2850	i22_none_simplify_w1000000	cas.symbolic.expressions	A0	cos(-2*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X078	library.tsv	2985	i23_none_simplify_w1000000	cas.symbolic.expressions	A0	cos(-2*x+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X079	library.tsv	3120	i24_none_simplify_w1000000	cas.symbolic.expressions	A0	cos(-2*x+3*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X080	library.tsv	3255	i25_none_simplify_w1000000	cas.symbolic.expressions	A0	cos(-3*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X081	library.tsv	3390	i26_none_simplify_w1000000	cas.symbolic.expressions	A0	cos(1*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X082	library.tsv	3525	i27_none_simplify_w1000000	cas.symbolic.expressions	A0	cos(2*x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X083	library.tsv	3660	i28_none_simplify_w1000000	cas.symbolic.expressions	A0	cos(2*x+3*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X084	library.tsv	3795	i29_none_simplify_w1000000	cas.symbolic.expressions	A0	cos(3*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X085	library.tsv	3930	i30_none_simplify_w1000000	cas.symbolic.expressions	A0	cos(3*x+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X086	library.tsv	4065	i31_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(-1*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X087	library.tsv	4200	i32_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(-1*x+3*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X088	library.tsv	4335	i33_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(-1*x+3*x^2)*sin(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X089	library.tsv	4470	i34_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(-2*x+2*x^2)*sin(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X090	library.tsv	4605	i35_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(-3*x+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X091	library.tsv	4740	i36_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(-3*x+2*x^2)*sin(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X092	library.tsv	4875	i37_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(-3*x+3*x^2)*sin(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X093	library.tsv	5010	i38_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(1*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X094	library.tsv	5145	i39_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(1*x+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X095	library.tsv	5280	i40_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(1*x+2*x^2)*sin(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X096	library.tsv	5415	i41_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(1*x+3*x^2)*sin(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X097	library.tsv	5550	i42_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(2*x+1*x^2)*sin(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X098	library.tsv	5685	i43_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(2*x+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X099	library.tsv	5820	i44_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(2*x+2*x^2)*sin(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X100	library.tsv	5955	i45_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(2*x+3*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X101	library.tsv	6090	i46_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(2*x+3*x^2)*sin(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X102	library.tsv	6225	i47_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(3*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X103	library.tsv	6360	i48_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(3*x+3*x^2)*sin(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X104	library.tsv	6495	i49_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(log(x))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X105	library.tsv	6502	i49_none_parse_w1000000	cas.symbolic.functions	A0	exp(log(x))	x where is_nonzero(x)	no	-	N-cond
+X106	library.tsv	6630	i50_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(sin(-1*x+1*x^2))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X107	library.tsv	6765	i51_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(sin(-2*x+2*x^2))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X108	library.tsv	6900	i52_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(sin(1*x+2*x^2))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X109	library.tsv	7035	i53_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(sin(2*x+1*x^2))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X110	library.tsv	7170	i54_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(sin(2*x+2*x^2))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X111	library.tsv	7305	i55_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(sin(2*x+3*x^2))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X112	library.tsv	7440	i56_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(sin(3*x+2*x^2))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X113	library.tsv	7575	i57_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(sin(3*x+3*x^2))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X114	library.tsv	7710	i58_none_simplify_w1000000	cas.symbolic.expressions	A0	exp(x)*exp(x+1)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X115	library.tsv	7845	i59_none_simplify_w1000000	cas.symbolic.expressions	A0	foo(x)	Syntax	no	-	N-call：未登记名（C1）
+X116	library.tsv	7852	i59_none_parse_w1000000	cas.symbolic.functions	A0	foo(x)	Syntax	no	-	N-call：未登记名（C1）
+X117	library.tsv	8116	i61_none_simplify_w1000000	cas.symbolic.expressions	A0	log(1+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X118	library.tsv	8123	i61_none_parse_w1000000	cas.symbolic.functions	A0	log(1+1*x^2)	log((1 + (x)^(2))) where is_nonzero((1 + (x)^(2)))	no	-	N-cond
+X119	library.tsv	8251	i62_none_simplify_w1000000	cas.symbolic.expressions	A0	log(1+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X120	library.tsv	8258	i62_none_parse_w1000000	cas.symbolic.functions	A0	log(1+2*x^2)	log((1 + (2*(x)^(2)))) where is_nonzero((1 + (2*(x)^(2))))	no	-	N-cond
+X121	library.tsv	8386	i63_none_simplify_w1000000	cas.symbolic.expressions	A0	log(1+3*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X122	library.tsv	8393	i63_none_parse_w1000000	cas.symbolic.functions	A0	log(1+3*x^2)	log((1 + (3*(x)^(2)))) where is_nonzero((1 + (3*(x)^(2))))	no	-	N-cond
+X123	library.tsv	8521	i64_none_simplify_w1000000	cas.symbolic.expressions	A0	log(exp(x))	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X124	library.tsv	8656	i65_none_simplify_w1000000	cas.symbolic.expressions	A0	rootn(x,0)	Syntax	no	-	N-call：冻结 Syntax；kalyx 由 C3 报 OutsideDomain
+X125	library.tsv	8663	i65_none_parse_w1000000	cas.symbolic.functions	A0	rootn(x,0)	OutsideDomain	no	-	N-call：次数 0（C3）
+X126	library.tsv	8791	i66_none_simplify_w1000000	cas.symbolic.expressions	A0	rootn(x,1)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X127	library.tsv	8798	i66_none_parse_w1000000	cas.symbolic.functions	A0	rootn(x,1)	x	no	-	N-reg：R2：rootn(u, 1) = u
+X128	library.tsv	8926	i67_none_simplify_w1000000	cas.symbolic.expressions	A0	rootn(x,2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X129	library.tsv	8933	i67_none_parse_w1000000	cas.symbolic.functions	A0	rootn(x,2)	sqrt(x)	no	-	N-reg：R1：rootn(u, 2) = sqrt(u)
+X130	library.tsv	9061	i68_none_simplify_w1000000	cas.symbolic.expressions	A0	rootn(x,3)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X131	library.tsv	9196	i69_none_simplify_w1000000	cas.symbolic.expressions	A0	rootn(x,x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X132	library.tsv	9203	i69_none_parse_w1000000	cas.symbolic.functions	A0	rootn(x,x)	Unsupported	no	-	N-c1：冻结 Unsupported；kalyx 把符号次数建成调用（C3）
+X133	library.tsv	9331	i70_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(-2*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X134	library.tsv	9466	i71_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(-2*x+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X135	library.tsv	9601	i72_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(-2*x+3*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X136	library.tsv	9736	i73_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(-3*x+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X137	library.tsv	9871	i74_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(-3*x+3*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X138	library.tsv	10006	i75_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(1*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X139	library.tsv	10141	i76_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(1*x+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X140	library.tsv	10276	i77_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(1*x+3*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X141	library.tsv	10411	i78_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(2*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X142	library.tsv	10546	i79_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(2*x+3*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X143	library.tsv	10681	i80_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(3*x+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X144	library.tsv	10816	i81_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(x+y)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X145	library.tsv	10951	i82_none_simplify_w1000000	cas.symbolic.expressions	A0	sin(x,y)	Syntax	no	-	N-call：参数个数（C2）
+X146	library.tsv	10958	i82_none_parse_w1000000	cas.symbolic.functions	A0	sin(x,y)	Syntax	no	-	N-call：参数个数（C2）
+X147	library.tsv	11086	i83_none_simplify_w1000000	cas.symbolic.expressions	A0	sqrt(-x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X148	library.tsv	11221	i84_none_simplify_w1000000	cas.symbolic.expressions	A0	sqrt(1+1*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X149	library.tsv	11356	i85_none_simplify_w1000000	cas.symbolic.expressions	A0	sqrt(1+2*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X150	library.tsv	11491	i86_none_simplify_w1000000	cas.symbolic.expressions	A0	sqrt(1+3*x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X151	library.tsv	11626	i87_none_simplify_w1000000	cas.symbolic.expressions	A0	sqrt(rootn(x,3)^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X152	library.tsv	11761	i88_none_simplify_w1000000	cas.symbolic.expressions	A0	sqrt(x^2)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X153	library.tsv	11896	i89_none_simplify_w1000000	cas.symbolic.expressions	A0	tan(x)/cos(x)	Syntax	no	-	N-c1：冻结 simplify 不收调用
+X154	library.tsv	11903	i89_none_parse_w1000000	cas.symbolic.functions	A0	tan(x)/cos(x)	(tan(x)*(cos(x))^(-1)) where is_nonzero(cos(x))	no	-	N-cond
+X155	library.tsv	12303	i92_none_simplify_w1000000	cas.symbolic.expressions	A0	x^	Syntax	no	-	N-parse：Syntax
+X156	library.tsv	12311	i92_none_parse_w1000000	cas.symbolic.functions	A0	x^	Syntax	no	-	N-parse：Syntax
+X157	library.tsv	12439	i93_none_simplify_w1000000	cas.symbolic.expressions	A0	x^(1/2)	NonIntegerExponent	no	-	N-parse：NonIntegerExponent 由解析器报
+X158	library.tsv	12447	i93_none_parse_w1000000	cas.symbolic.functions	A0	x^(1/2)	(x)^(1/2)	no	-	N-gpow
+X159	root_calls.tsv	2	none_parse_01	cas.symbolic.functions	A0	rootn(x, 0)	OutsideDomain	no	-	N-call：次数 0（C3）
+X160	root_calls.tsv	3	none_parse_02	cas.symbolic.functions	A0	rootn(x, 1)	x	no	-	N-reg：R2
+X161	root_calls.tsv	4	none_parse_03	cas.symbolic.functions	A0	rootn(x, 2)	sqrt(x)	no	-	N-reg：R1
+X162	root_calls.tsv	9	none_parse_08	cas.symbolic.functions	A0	rootn(x, 4097)	ResourceLimit	no	-	N-call：次数超过 maxExponent（C3）
+X163	root_calls.tsv	10	none_parse_09	cas.symbolic.functions	A0	rootn(-8, 0)	OutsideDomain	no	-	N-call：次数 0（C3）
+X164	root_calls.tsv	11	none_parse_10	cas.symbolic.functions	A0	rootn(-8, 1)	-8	no	-	N-reg：R2
+X165	root_calls.tsv	12	none_parse_11	cas.symbolic.functions	A0	rootn(-8, 2)	sqrt(-8)	no	-	N-reg：R1
+X166	root_calls.tsv	17	none_parse_16	cas.symbolic.functions	A0	rootn(-8, 4097)	ResourceLimit	no	-	N-call：次数超过 maxExponent（C3）
+X167	root_calls.tsv	18	none_parse_17	cas.symbolic.functions	A0	rootn(9/4, 1)	9/4	no	-	N-reg：R2
+X168	root_calls.tsv	19	none_parse_18	cas.symbolic.functions	A0	rootn(9/4, 2)	3/2	no	-	N-reg：R1、R5
+X169	root_calls.tsv	21	none_parse_20	cas.symbolic.functions	A0	rootn(x^2, 2)	sqrt((x)^(2))	no	-	N-reg：R1
+X170	root_calls.tsv	24	none_parse_23	cas.symbolic.functions	A0	rootn(0, 3)	0	no	-	N-reg：R3
+X171	root_calls.tsv	25	none_parse_24	cas.symbolic.functions	A0	rootn(1, 5)	1	no	-	N-reg：R3
+X172	root_calls.tsv	28	none_parse_27	cas.symbolic.functions	A0	sqrt(-4)	(2*i)	no	-	N-reg：R5（D3-e (4)）
+X173	root_calls.tsv	29	none_parse_28	cas.symbolic.functions	A0	sqrt(9/4)	3/2	no	-	N-reg：R5
+X174	root_calls.tsv	34	none_parse_33	cas.symbolic.functions	A0	rootn(x, 3)^-3	(rootn(x, 3))^(-3) where is_nonzero(rootn(x, 3))	no	-	N-cond
+X175	root_calls.tsv	39	none_parse_38	cas.symbolic.functions	A0	exp(log(rootn(x, 3)))	rootn(x, 3) where is_nonzero(rootn(x, 3))	no	-	N-cond
+X176	root_calls.tsv	40	none_parse_39	cas.symbolic.functions	A0	log(rootn(x, 3))	log(rootn(x, 3)) where is_nonzero(rootn(x, 3))	no	-	N-cond
+X177	root_calls.tsv	47	none_parse_46	cas.symbolic.functions	A0	piecewise(x > 0, rootn(x, 3), sqrt(-x))	piecewise(x > 0, rootn(x, 3), sqrt((-1*x))) where is_real(x)	no	-	N-formal
+X178	root_calls.tsv	48	none_parse_47	cas.symbolic.functions	A0	piecewise(stable(rootn(x, 1) > 0, x), 1, 0)	piecewise(is_nonzero(x), 1, 0)	no	-	N-formal
+X179	root_calls.tsv	49	none_parse_48	cas.symbolic.functions	A0	piecewise(stable(rootn(x, 3) > 1, x), 1, 0)	piecewise(and(offcut(x), is_nonzero((-1 …（共 173 字符）	no	-	N-formal
+X180	root_calls.tsv	50	none_parse_49	cas.symbolic.functions	A0	substitute(rootn(x, 3), x=8)	substitute(rootn(x, 3), x=8) where defin…（共 72 字符）	no	-	N-formal
+X181	root_calls.tsv	51	none_parse_50	cas.symbolic.functions	A0	substitute(rootn(x, 2), x=y)	substitute(sqrt(x), x=y) where defined(s…（共 64 字符）	no	-	N-formal
+X182	root_calls.tsv	52	none_parse_51	cas.symbolic.functions	A0	derivative(rootn(x, 3), x, 2)	derivative(rootn(x, 3), x, 2) where defi…（共 74 字符）	no	-	N-formal
+X183	root_calls.tsv	55	none_parse_54	cas.symbolic.functions	A0	rootn(x, -1)	OutsideDomain	no	-	N-call：负次数（C3）
+X184	root_calls.tsv	56	none_parse_55	cas.symbolic.functions	A0	rootn(x, y)	Unsupported	no	-	N-c1：冻结 Unsupported；kalyx 把符号次数建成调用（C3）
+X185	root_calls.tsv	57	none_parse_56	cas.symbolic.functions	A0	rootn(x, 2.5)	OutsideDomain	no	-	N-call：非整数次数（C3）
+X186	root_calls.tsv	58	none_parse_57	cas.symbolic.functions	A0	rootn(x, 2.0)	sqrt(x)	no	-	N-reg：R1；2.0 由解析器读为 2
+X187	root_calls.tsv	60	none_parse_59	cas.symbolic.functions	A0	rootn(x, 4294967296)	ResourceLimit	no	-	N-call：次数超过 maxExponent（C3）
+X188	root_calls.tsv	61	none_parse_60	cas.symbolic.functions	A0	rootn(x, pi)	OutsideDomain	no	-	N-call：次数为 π（C3）
+X189	root_calls.tsv	62	none_parse_61	cas.symbolic.functions	A0	rootn(x, i)	OutsideDomain	no	-	N-call：次数为 i（C3）
+X190	root_calls.tsv	63	none_parse_62	cas.symbolic.functions	A0	rootn(x)	Syntax	no	-	N-call：参数个数（C2）
+X191	root_calls.tsv	64	none_parse_63	cas.symbolic.functions	A0	rootn(x, 2, 3)	Syntax	no	-	N-call：参数个数（C2）
+X192	root_calls.tsv	65	none_parse_64	cas.symbolic.functions	A0	rootn(x, 0) + foo(y)	OutsideDomain	no	-	N-call：C3 与 C1 的次序
+X193	root_calls.tsv	66	none_parse_65	cas.symbolic.functions	A0	rootn(x, -1) + foo(y)	Syntax	no	-	N-call：C3 与 C1 的次序
+X194	root_calls.tsv	67	none_parse_66	cas.symbolic.functions	A0	sqrt(x, 2)	Syntax	no	-	N-call：参数个数（C2）
+X195	root_calls.tsv	69	none_parse_68	cas.symbolic.functions	A0	cos(x + 2*pi)	cos(x)	no	-	N-adr：D1-d：去周期归 f-refine，kalyx 保留 cos(x + 2π)
+X196	root_calls.tsv	70	none_parse_69	cas.symbolic.functions	A0	tan(x)	tan(x) where is_nonzero(cos(x))	no	-	N-cond
+X197	root_calls.tsv	71	none_parse_70	cas.symbolic.functions	A0	asin(x)	asin(x) where and(x <= 1, x >= -1, is_real(x))	no	-	N-cond
+X198	root_calls.tsv	73	none_parse_72	cas.symbolic.functions	A0	atan(x)	atan(x) where is_real(x)	no	-	N-cond
+X199	root_calls.tsv	75	none_parse_74	cas.symbolic.functions	A0	log(x)	log(x) where is_nonzero(x)	no	-	N-cond
+X200	root_calls.tsv	78	none_parse_77	cas.symbolic.functions	A0	exp(log(x))	x where is_nonzero(x)	no	-	N-cond
+X201	root_calls.tsv	79	none_parse_78	cas.symbolic.functions	A0	abs(abs(x))	abs(x)	no	-	N-reg：R8
+X202	root_calls.tsv	80	none_parse_79	cas.symbolic.functions	A0	sin(asin(x))	x where and(x <= 1, x >= -1, is_real(x))	no	-	N-cond
+X203	root_calls.tsv	81	none_parse_80	cas.symbolic.functions	A0	x^(1/3)	(x)^(1/3)	no	-	N-gpow
+X204	root_calls.tsv	82	none_parse_81	cas.symbolic.functions	A0	x^y	(x)^(y) where is_nonzero(x)	no	-	N-gpow：另带条件
