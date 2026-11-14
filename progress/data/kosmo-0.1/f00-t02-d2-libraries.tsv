@@ -1,0 +1,6 @@
+id	item	candidate	packages	version	features	declared_license	note
+C1	G2	G2-a	tiny-skia；另 tiny-skia-path	0.12.0；tiny-skia-path 0.12.0	关默认特性，开 `simd`；测两种：开 `std`，或关 `std` 开 `no-std-float`（经 `libm`）	BSD-3-Clause	与研究的读数相同；不画文字
+C2	G2	G2-b	vello_cpu；另 vello_common、glifo	0.4.0；vello_common 0.4.0、glifo 0.5.0	关默认特性，开 `u8_pipeline`、`text`；不开 `multithreading`、`png`；测两种：开 `std`，或关 `std` 开 `libm`	Apache-2.0 OR MIT	研究的读数是 0.3.0；0.4.0 于 2026-11-11 发布；SIMD 级别默认运行时检测，可由调用方给定
+C3	G4	G4-a	parley；另 parley_engine、parlance、fontique	0.13.0；parley_engine 0.13.0、parlance 0.1.1、fontique 0.13.0	关默认特性（不开 `system`），开 `std`；另测关 `std` 开 `libm`	Apache-2.0 OR MIT	研究的读数是 0.12.0（其时已分出 parley_engine 与 parlance）；0.13.0 于 2026-11-12 发布，经 parley_engine 要求 harfrust 0.15、skrifa 0.49 与 icu_segmenter 2.3 系列
+C4	G4	G4-b	harfrust、skrifa、icu_segmenter	harfrust 0.15.0、skrifa 0.49.0、icu_segmenter 2.3.0	harfrust、skrifa 关默认特性，开 `std`；icu_segmenter 开 `compiled_data`，不开 `auto`（`lstm`）	harfrust MIT；skrifa MIT OR Apache-2.0；icu_segmenter Unicode-3.0	取与 C2、C3 共解的版本，不取最新的 harfrust 0.16.0、skrifa 0.50.0、icu_segmenter 2.4.0，以免同名多版本
+C5	G8	G8-b	libm	0.2.16	默认特性 `arch` 开与不开各测一次	MIT	rust-lang 维护的纯 Rust 数学库；`arch` 的含义由 ADR 核对
