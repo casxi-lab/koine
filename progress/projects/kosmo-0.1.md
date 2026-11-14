@@ -6,7 +6,7 @@
 
 负责人于 2026-11-08 决定在现有公开仓库 `casxi-lab/kosmo` 中为 kosmo 立项（[ADR-0030](../../docs/decisions/0030-kosmo-project.md)，过程见 [立项记录](../history/kosmo/2026-11-08-founding.md)）。2026-11-09 负责人回答长期规划的研究与设计问题之后，kosmo 的定位、版本结构与 0.1 的重新实例化由 [ADR-0033](../../docs/decisions/0033-kosmo-long-term-plan.md) 记录（过程见 [长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md)）：kosmo 是 krepi 的桌面环境与桌面应用 GUI 开发框架，承接显示协议与显示服务器、GUI 框架与 SDK、桌面环境与系统界面；版本为 0.1–0.8 与 1.0。显示栈提案（[立场清单](../../docs/proposals/kosmo-display-stack.md)）已以只记录负责人决定的计划变更在 ADR-0033 之前合入（[记录](../history/kosmo/2026-11-09-display-stack-proposal.md)）。同日 `kosmo/0.1/F00/T03` 中停止键的措辞按 ADR-0033 决策 20 改写（[记录](../history/kosmo/2026-11-09-f00-t03-wording.md)）。2026-11-11 给 kyto 两族选型的评审意见改交两族的任务（[记录](../history/kosmo/2026-11-11-kyto-two-families.md)）。2026-11-12 kosmo 会话评审 kyto 的长期版本 ADR（ADR-0041，casxi-build PR #339，负责人批准后合入 `833f55d`）；按负责人的回答，翻盖的产品部分与合盖部分写进目标全集的编程与证明版（可移 0.8），0.1 不受影响（[记录](../history/kosmo/2026-11-12-kyto-adr0041-review.md)）。2026-11-13 kosmo 交付计划版本表的“配对与外部前提”一列按 ADR-0042 的语法改写两处（[记录](../history/kosmo/2026-11-13-version-column.md)）。
 
-0.1 仍只在主机上。检查点 `v0.1.0-dev.1` 交付框架上的一行计算器与只用 `std` 的行模式终端（一行输入、精确显示、带版本的主机作业层、Scratchpad、R04 例 1 的主机部分），会签 IF-03 约定，以固定提交登记 IF-12 v1；`v0.1.0`（阶段门）交付显示协议 v0（暂定）、可信核心纯核心、无头与嵌套的显示服务器骨架、客户端库与桌面环境策略核心，并以固定提交登记协议 v0、设备端口的 kosmo 一侧假设与对 krepi 的需求 v1。规模：10 个里程碑、36 个任务（S 9、M 27），实例化预算 77 个 PR，止损线 115，链深 10；立项的 12 个编号全部沿用（保留 1、改写 11），新增 24 个，取消 0 个。kosmo 的 `main` 为 `8c6830f`（有 `desktop/` 工作区、bin 包 `kosmo` 与 layout 检查，文档已按新定位改写，`docs/architecture.md` 有框架与渲染两节），还没有功能代码；依赖的 kalyx 为 crates.io 上的 `kalyx 0.1.0`（标签 `v0.1.0` → `f9ca441`）。`kosmo/0.1/F04/T02` 于 2026-11-11 开工并关闭（[关闭记录](../history/kosmo/2026-11-11-f04-t02-close.md)）；`kosmo/0.1/F00/T01` 于 2026-11-12 开工、2026-11-13 关闭（[关闭记录](../history/kosmo/2026-11-13-f00-t01-close.md)）；`kosmo/0.1/F00/T00` 于 2026-11-13 开工并关闭（[关闭记录](../history/kosmo/2026-11-13-f00-t00-close.md)）；`kosmo/0.1/F00/T02` 于 2026-11-13 开工（[开工记录](../history/kosmo/2026-11-13-f00-t02-start.md)），2026-11-13 批 1 以 [ADR-0045](../../docs/decisions/0045-kosmo-framework-rendering-determinism.md) 勾选 D1–D5（[批 1](../history/kosmo/2026-11-13-f00-t02-batch1.md)），2026-11-14 关闭（[关闭记录](../history/kosmo/2026-11-14-f00-t02-close.md)）；`kosmo/0.1/F00/T04` 于 2026-11-14 开工（[开工记录](../history/kosmo/2026-11-14-f00-t04-start.md)）；其余任务都未开工。
+0.1 仍只在主机上。检查点 `v0.1.0-dev.1` 交付框架上的一行计算器与只用 `std` 的行模式终端（一行输入、精确显示、带版本的主机作业层、Scratchpad、R04 例 1 的主机部分），会签 IF-03 约定，以固定提交登记 IF-12 v1；`v0.1.0`（阶段门）交付显示协议 v0（暂定）、可信核心纯核心、无头与嵌套的显示服务器骨架、客户端库与桌面环境策略核心，并以固定提交登记协议 v0、设备端口的 kosmo 一侧假设与对 krepi 的需求 v1。规模：10 个里程碑、36 个任务（S 9、M 27），实例化预算 77 个 PR，止损线 115，链深 10；立项的 12 个编号全部沿用（保留 1、改写 11），新增 24 个，取消 0 个。kosmo 的 `main` 为 `147918b`（有 `desktop/` 工作区、bin 包 `kosmo`、layout 与 fetch、deps 检查，收据经 `serde_json` 写出，文档已按新定位改写，`docs/architecture.md` 有框架与渲染两节），还没有功能代码；依赖的 kalyx 为 crates.io 上的 `kalyx 0.1.0`（标签 `v0.1.0` → `f9ca441`）。`kosmo/0.1/F04/T02` 于 2026-11-11 开工并关闭（[关闭记录](../history/kosmo/2026-11-11-f04-t02-close.md)）；`kosmo/0.1/F00/T01` 于 2026-11-12 开工、2026-11-13 关闭（[关闭记录](../history/kosmo/2026-11-13-f00-t01-close.md)）；`kosmo/0.1/F00/T00` 于 2026-11-13 开工并关闭（[关闭记录](../history/kosmo/2026-11-13-f00-t00-close.md)）；`kosmo/0.1/F00/T02` 于 2026-11-13 开工（[开工记录](../history/kosmo/2026-11-13-f00-t02-start.md)），2026-11-13 批 1 以 [ADR-0045](../../docs/decisions/0045-kosmo-framework-rendering-determinism.md) 勾选 D1–D5（[批 1](../history/kosmo/2026-11-13-f00-t02-batch1.md)），2026-11-14 关闭（[关闭记录](../history/kosmo/2026-11-14-f00-t02-close.md)）；`kosmo/0.1/F00/T04` 于 2026-11-14 开工（[开工记录](../history/kosmo/2026-11-14-f00-t04-start.md)），批 2 后只差 krepi 的答复，记 BLOCKED（[批 2](../history/kosmo/2026-11-14-f00-t04-batch2.md)）；其余任务都未开工。
 
 ## 里程碑
 
@@ -31,7 +31,7 @@
 | kosmo/0.1/F00/T01 | COMPLETE | PASS | D1–D6 勾选；ADR-0043（#350）、ADR-0044（#358）；kosmo #7 → main `97503c0`；PR 用 2/2；[开工](../history/kosmo/2026-11-12-f00-t01-start.md)、[批 1](../history/kosmo/2026-11-12-f00-t01-batch1.md)、[批 2](../history/kosmo/2026-11-12-f00-t01-decision.md)、[结案](../history/kosmo/2026-11-13-f00-t01-close.md) |
 | kosmo/0.1/F00/T02 | COMPLETE | PASS | D1–D6 勾选；ADR-0045（#390）；kosmo #10 → main `8c6830f`；登记 UD-47–UD-51；PR 用 2/2；[开工](../history/kosmo/2026-11-13-f00-t02-start.md)、[批 1](../history/kosmo/2026-11-13-f00-t02-batch1.md)、[结案](../history/kosmo/2026-11-14-f00-t02-close.md) |
 | kosmo/0.1/F00/T03 | PLANNED | NOT RUN | 队列第 8 位；`v0.1.0`；建议归本任务的发现：UD-33、UD-37 |
-| kosmo/0.1/F00/T04 | IN PROGRESS | NOT RUN | 队列第 5 位；dev.1；线的主任务；批 1 收据：kosmo #11 → main `1cf95eb`，未勾选；KD-27 告知已交负责人；批 2 → D1–D4；PR 用 1/3；[开工](../history/kosmo/2026-11-14-f00-t04-start.md)、[批 1](../history/kosmo/2026-11-14-f00-t04-batch1.md) |
+| kosmo/0.1/F00/T04 | BLOCKED | NOT RUN | 队列第 5 位；D1–D4、D6 勾选；kosmo #11 → `1cf95eb`、#12 → `147918b`；D5 只差 krepi 对 KD-27 告知的答复，解除条件：答复到达；PR 用 2/3；[开工](../history/kosmo/2026-11-14-f00-t04-start.md)、[批 1](../history/kosmo/2026-11-14-f00-t04-batch1.md)、[批 2](../history/kosmo/2026-11-14-f00-t04-batch2.md) |
 | kosmo/0.1/F01/T00 | PLANNED | NOT RUN | 队列第 7 位；dev.1 |
 | kosmo/0.1/F01/T01 | PLANNED | NOT RUN | 队列第 10 位；dev.1；建议归本任务的发现：UD-19 |
 | kosmo/0.1/F02/T00 | PLANNED | NOT RUN | 队列第 11 位；dev.1 |
@@ -77,10 +77,10 @@
 
 按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。P0（本次计划变更）不是任务，不占活动位。各项开工前先写开工记录。
 
-1. `kosmo/0.1/F00/T04`（活动，IN PROGRESS，线的主任务）：批 1 的收据已合并（kosmo #11），KD-27 的告知 2026-11-14 交负责人转交，等 krepi 答复；批 2 → D1–D4（fetch 与 deps 两步、许可与构建脚本、72 项负例）与 D5 的其余部分（K14 的条数、xtask 的放行清单）；评审按级 2；预算 M，≤3 PR，用 1。
-2. `kosmo/0.1/F04/T00`（活动，未开工）：首批建议 D1–D3（约定页草案，附显示需求清单与两项询问），D4 发 kalyx 会签后由负责人批准；预算 M，≤2 PR，用 0。
-3. `kosmo/0.1/F01/T00`（活动，未开工；随框架 ADR 获批进入活动位）：依赖的 `kosmo/0.1/F00/T00`、`kosmo/0.1/F00/T01` 都已完成；`framework/` 工作区随它建立；预算 M，≤2 PR，用 0。
-4. `kosmo/0.1/F00/T03`（第 8 位，可执行，不在活动位）：首批建议 D1–D5（附候选表的 ADR 草案），D6 在负责人批准之后；预算 M，≤2 PR，用 0。
+1. `kosmo/0.1/F04/T00`（活动，未开工，线的主任务）：首批建议 D1–D3（约定页草案，附显示需求清单与两项询问），D4 发 kalyx 会签后由负责人批准；预算 M，≤2 PR，用 0。
+2. `kosmo/0.1/F01/T00`（活动，未开工）：依赖的 `kosmo/0.1/F00/T00`、`kosmo/0.1/F00/T01` 都已完成；`framework/` 工作区随它建立；预算 M，≤2 PR，用 0。
+3. `kosmo/0.1/F00/T03`（活动，未开工；第 5 位 BLOCKED 后进入活动位）：首批建议 D1–D5（附候选表的 ADR 草案），D6 在负责人批准之后；预算 M，≤2 PR，用 0。
+4. `kosmo/0.1/F00/T04`（BLOCKED，不占活动位）：D1–D4、D6 已勾选（kosmo #11、#12）；D5 只差 krepi 对 KD-27 告知的答复（2026-11-14 交负责人转交）；答复到达后写关闭记录，同时写 UD-12 的复核结论；预算 ≤3 PR，用 2。
 
 活动位与另持有任务的走法见推进队列的“走法”一条。
 
