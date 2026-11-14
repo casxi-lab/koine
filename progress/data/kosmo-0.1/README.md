@@ -23,3 +23,5 @@
 | [f00-t02-d2-items.tsv](f00-t02-d2-items.tsv) | `kosmo/0.1/F00/T02` D2 的决策项 G1–G10：候选、已定部分与受影响的下游 | `id`、`item`、`candidates`、`settled`、`downstream`、`source` | 同上 |
 | [f00-t02-d2-libraries.tsv](f00-t02-d2-libraries.tsv) | `kosmo/0.1/F00/T02` D2 的候选库：2026-11-13 crates.io 上能共解的一组版本与要测的特性 | `id`、`item`、`candidate`、`packages`、`version`、`features`、`declared_license`、`note` | 开工记录写定，共 5 项；起草期间不追新版，安全公告与构建失败除外；放行条目由 ADR 冻结 |
 | [f00-t02-d3-scenes.tsv](f00-t02-d3-scenes.tsv) | `kosmo/0.1/F00/T02` D3 的参考测量场景 | `id`、`name`、`content`、`size`、`frames`、`metric`、`why` | 开工记录冻结，共 6 项，此后不增，未测的场景在 ADR 写明原因；`metric` 中帧时间以外的各项是附记，不属 D3 |
+| [f00-t04-d3-licenses.tsv](f00-t04-d3-licenses.tsv) | `kosmo/0.1/F00/T04` D3 所接受的 SPDX 写法：许可标识、运算符、求值规则、旧式写法与例外表的规则 | `id`、`kind`、`writing`、`rule`、`observed`、`source` | 开工记录冻结，共 23 项；`observed` 是开工时的实测，只作参考 |
+| [f00-t04-d4-negatives.tsv](f00-t04-d4-negatives.tsv) | `kosmo/0.1/F00/T04` D4 的负例清单：fetch 与 deps 两步、放行、许可、构建脚本与收据的负例；`counted` 为“计入”的 9 项计入 D4，其余作检查自身的单元测试 | `id`、`step`、`fixture`、`expected`、`counted` | 开工记录冻结，共 72 项，此后只减不增；消息片段与清单字段名是草稿，入库时可以改写 |
