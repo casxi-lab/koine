@@ -1,0 +1,27 @@
+id	path	side	kind	source	imports	lines	criterion	note
+M01	verification/Kalyx/Spec/Terms/Basic.lean	陈述侧	新写	-	kalyx Spec/Fields/Rationals、NumberField（kalyx/0.2/V02/T00 已合入的规格，CD-23）	180	D1	故障种类 TermFault（DivisionByZero、OutsideDomain、Syntax 与 Unsupported 带 span（terms :496–511）、UnknownSymbol、InvalidBinding、Internal）与结果类型 Result（值、故障、ResourceLimit(LimitField)），不改 V02/T00 的 Outcome；有效指数界与 checkExponent
+M02	verification/Kalyx/Spec/Terms/Term.lean	陈述侧	新写	-	M01	260	D1、D4	Head、CallClass、Constant（具名 i、pi，代数常量的身份 (m, k)）、条件形状与 Term 的 8 个构造子（等级 0–7）；规模、深度与 0.1 种类的逻辑字节，调用、常量与条件的字节作参数
+M03	verification/Kalyx/Spec/Terms/Order.lean	陈述侧	新写	-	M02	300	D1、D2	纯全序 Term.cmp，ADR 未定到枚举一级的次序作参数；积的键；带 maxIntegerBits 的检查比较 compareAt（numbers :308–345）；插入排序与相邻合并（结构递归）
+M04	verification/Kalyx/Spec/Terms/Witness.lean	陈述侧	新写	-	M03	180	D1	N、max N、hasNegativePower、单位 (b⁻¹)⁰、零见证与见证单项
+M05	verification/Kalyx/Spec/Terms/Sum.lean	陈述侧	新写	-	M04	330	D1	内容、本原部分与倍数；和的展平、合并、消去与组装
+M06	verification/Kalyx/Spec/Terms/Product.lean	陈述侧	新写	-	M05	360	D1	积的键（常量不分正负号）、合并、i^k（R10）、根的幂（R9）回到工作表、单位与零系数、组装
+M07	verification/Kalyx/Spec/Terms/Power.lean	陈述侧	新写	-	M06	220	D1	幂规则 1–8、数底经 ratPowOp 严格求值、常量底；取负、差与商
+M08	verification/Kalyx/Spec/Terms/Call.lean	陈述侧	新写	-	M07	200	D1	特殊形式的参数类别（变量位、绑定位）、规则参数 RegistryRules 与 RuleOutcome（C1–C4、R1–R8 与特殊形式的阶、绑定检查在其中，需求表 R14）、piecewise 的 R11、类别检查；symbol 构造器（名字形式与保留名）
+M09	verification/Kalyx/Spec/Terms/Condition.lean	陈述侧	新写	-	M08	120	D1	条件节点：只查类别与个数，不做结构化规范
+M10	verification/Kalyx/Spec/Terms/Algebraic.lean	陈述侧	新写	-	M08、kalyx Spec/Fields/NumberField	260	D1	代数常量身份的合法性（复用 QPoly.MonicIrreducible，作命题）；有理数主值根的归一；代数数嵌入为项的规则 1–5
+M11	verification/Kalyx/Spec/Terms/Canonical.lean	陈述侧	新写	-	M10	260	D1、D2	规范形谓词：可判定的形状部分（Bool）与代数常量身份合法的命题部分
+M12	verification/Kalyx/Spec/Terms/Display.lean	陈述侧	新写	-	M03	180	D1	显示文法：0.1 种类、具名常量与调用；不含条件与代数常量的显示
+M13	verification/Kalyx/Spec/Terms/Eval.lean	陈述侧	新写	-	M08	100	D1	项层的 eval：自由符号（跳过特殊形式表的变量位与绑定位，architecture :404–407）与 UnknownSymbol；不含自由符号的形式节点的结果作参数（需求表 R12）
+M14	verification/Kalyx/Spec/Terms/Semantics.lean	陈述侧	新写	写法参考 Rewriting.lean:155–175，不借用	M10、Mathlib	280	D2	Assignment、Interp（call、cond、algebraic）及其假设，不可计算的 Term.denote；可计算链 M01–M13 不 import 本模块
+M15	verification/Kalyx/Statements/Terms.lean	陈述侧	新写	-	M09、M11–M14	750	D2、D3、D4	P01–P09、T01–T30 共 39 个 `def … : Prop`，登记进 statements.json；任务行的 Kalyx/SpecProperties 读作本文件中的性质层命题（kalyx docs/formal-verification.md :66–72 的布局，同 kalyx/0.2/V02/T00；kalyx/0.2/V02/T00 的任务行没有点名 SpecProperties；负责人认可）
+M16	verification/Kalyx/SpecTests/Terms.lean	陈述侧	新写	-	`public meta import` M07–M09、M12、M13	500	D3	V001–V152 的 `#guard`；测试内只供输入用的未规范化语法树与 canon，比较两侧规范项的结构相等，错误比种类；r02 的 2,048 项和由生成式写出；批 1 先探路
+M17	verification/Kalyx/Proofs/Terms/Order.lean	证明侧	新写	-	M15	500	D2	P03、P08；规格 PR 中为 sorry 桩；证明侧估计按性质的深度粗估：没有可移植的证明（冻结树没有项的规格），不以 kalyx/0.2/V02/T00 的比值为据，M17–M20 合计 3,000（2,000–5,000），批 2 首个证明模块实测后重推；D4 的证明上限 5,000 行，M17–M20 与 M26 合计
+M18	verification/Kalyx/Proofs/Terms/Normal.lean	证明侧	新写	-	M15	1500	D2	P01、P02、P04、P05、P07、P09；规格 PR 中为 sorry 桩（估计依据见 M17）
+M19	verification/Kalyx/Proofs/Terms/Semantics.lean	证明侧	新写	-	M15、Mathlib	600	D2	P06；规格 PR 中为 sorry 桩（估计依据见 M17）
+M20	verification/Kalyx/Proofs/Terms/Examples.lean	证明侧	新写	-	M15	400	D3	T01–T30；规格 PR 中为 sorry 桩（估计依据见 M17）
+M21	verification/statements.json	登记	修订	-	-	-	D4、D5	陈述哈希与 39 条登记；规格 PR 中为 planned，证明 PR 改 proved
+M22	docs/components/terms/contract.md	文档	修订	-	-	-	D1、D4	Requirements 改为 TRM-R01–R15 的编号列表（R13–R15 新增，标明计划实现）与需求—规格对应表（新增）；Scope：Included 加 A2 规格，Excluded 中 :54–57 一条的“函数调用与等级 1 的常量 π、i、undefined”改为“函数调用、常量与条件的实现”，假设与按条件消去负指数照旧（不再写常量的等级，与 R13 的“undefined 不是项”不冲突），:62–63 的 A2 规格一条删去（范围）；Status 句（:20–21）写成与证明状态无关，指向 statements.json（文档）；证明合并后不另开文档 PR；成本公式、Current deviations、Extractability、:496 的保留名与其余 0.1 文字的改写不动（kalyx/0.2/F01/T03，ADR-0037 :528）；CD-10 与 CD-15 的 E18–E23、E34 不纳入（同归 kalyx/0.2/F01/T03 或各入口改写的任务）；逐处分类（SP）
+M23	docs/formal-verification.md	文档	修订	-	-	-	D4	布局与状态段加项核心的 Spec/Terms、Statements、SpecTests、Proofs/Terms，以 main 上 kalyx/0.2/V02/T00 文档 PR 合并后的文字（a7f9b4e）为底，状态句同 M22
+M24	PORTING.md	文档	修订	-	-	-	D4	只在证明 PR 移植冻结树的证明时加一行（来源 cas-project@f2d2fba26cbf09474e6df8e59650014ae58dec78:<路径>）；规格 PR 不改
+M25	README.md	文档	修订	-	-	-	D4	只在规格 PR 中改，且只在需要时：以 a7f9b4e 的文字（:52–53、:283–284）为底，状态句写成与证明状态无关（指向 docs/formal-verification.md）；证明合并后不另开文档 PR
+M26	verification/Kalyx/Proofs/Terms/（M17–M20 之外的文件）	证明侧	新写（可选）	-	M15、Mathlib	-	D2	证明作者另建的辅助模块，只放不登记的引理，不触发“files 表之外的文件”一条停止条件；行数计入 M17–M20 的估计，实测写入批次记录
