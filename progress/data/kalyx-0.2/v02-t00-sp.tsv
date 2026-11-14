@@ -1,0 +1,13 @@
+id	item	reading	source	basis	criterion
+S01	规格 PR 的内容	陈述侧（M01–M10）只放定义、命题、`#guard` 与定义内不可避免的证明义务（审查记录逐项列出）；登记的 28 条在规格 PR 中全为计划态，M11 只有 `sorry` 桩；借用段中的定理证明体由证明作者在证明 PR 中移植	plans/kalyx-0.2.md:94（SP）、:29（门 3）；plans/krepi-0.1.md:398	负责人 2026-11-13 的决定（推荐项）	D2、D5
+S02	规格 PR 的标签与字段	带 `spec`，含代理写的定义内证明时另带 `ai-proof`；`Phase: statement`，`Author: kxau1`；`Review`、`Approval` 填所接受一轮的审查记录编号，`Approved-Statement-Hash` 填该轮所批的陈述哈希；接受后一次填齐，每个字段单独一行	SP；ADR-0028 :77；kalyx `.github/pull_request_template.md`	照 SP；CD-05 照其读法，不解决，仍 OPEN	D5
+S03	审查者	本会话派生、未参与编写的新上下文代理，每轮可另派并收到上一轮的记录；从需求出发，先审性质层，再审规格测试与定义	SP；plans/kalyx.md:108	执行者读法，负责人 2026-11-13 认可	D5
+S04	审查记录	每轮一份 `kind: review` 记录，编号 `kxrv1` 起，0.2 四个规格行连续编号；按 `templates/krepi-spec-review.md` 改为 A2 写法：一名审查者，不设复核者与负责人批准，加“负责人抽查”一行；写审查时长（UTC 起止）、定义内的证明义务与契约修订的逐处分类	SP；plans/kalyx.md:101、:108	执行者读法	D5
+S05	轮次与结论	≤3 轮；只有结论为 ACCEPT 的一轮可填字段，“附修改接受”的修改由下一轮确认并计入轮次；第 2 次 REJECT 后把处置选项写入状态页“待负责人决定”；第 3 轮仍不接受即停	plans/kalyx.md:101、:108；templates/krepi-spec-review.md:50	照 A2 一级与模板	D5
+S06	负责人抽查	审查接受时把审查记录与 PR 链接告知负责人，合并不等抽查；抽查与否及结论写入结案记录	SP；门 3；ADR-0028 决定 9	负责人 2026-11-13 的决定（推荐项）	D5
+S07	陈述哈希与并行的规格行	本行规格 PR 合并之前，`kalyx/0.2/V01/T00` 不开规格 PR；main 的陈述侧仍有变动时，合并 main 后由新一轮审查确认，计入 ≤3 轮；负责人允许本会话在本行证明阶段并行开工 `kalyx/0.2/V01/T00`（TS-17 中负责人另行指定的例外）	kalyx `docs/formal-verification.md`:479–486、`xtask/src/formal/guard.rs`:93–105	负责人 2026-11-13 的决定（推荐项）	D5
+S08	作者编号	规格作者 `kxau1`（本会话），证明作者 `kxau2`；编号与会话的对应写入开出该 PR 的批次记录	SP；ADR-0028 :77	执行者读法	D5
+S09	证明作者	另一个顶层会话，不是本会话派生的代理；只收交接（已合并的规格 PR、陈述哈希、计划态清单、限权规则与本机 Lean 安装的用法），不写规格	SP；门 3；plans/krepi.md:239；docs/governance/proof-development.md:92	负责人 2026-11-13 的决定（推荐项）	D2、D5
+S10	证明 PR	带 `proof`、`ai-proof`；`Phase: proof`，`Author: kxau2`；只改 `verification/Kalyx/Proofs/`、`statements.json` 中的证明状态与 `PORTING.md` 的 M11 一行；合并前核对 guard 各规则 PASSED、校验阶梯通过、不新增公理，不另设审查轮次	SP	执行者读法	D2、D5
+S11	heartbeat	不提高上限；确需提高时由审查代理另出一份审查记录，其编号填 `Heartbeats-Review` 并写入批次记录，做不到即停	SP	执行者读法	D5
+S12	门与收口运行	各 PR head 的托管形式化作业是合并证据，记运行 ID；最后一个 PR 合并提交上由 push 触发的运行为收口运行，要求 VERIFIED、`planned` 为空，计入完整门 ≤2 次，失败后的重跑或下一次 push 计为第 2 次	SP；门 3	照 SP	D5、D6
