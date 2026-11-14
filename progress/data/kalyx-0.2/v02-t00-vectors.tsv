@@ -1,0 +1,37 @@
+id	file	line	vector	feature	code	input	expected	replay	requirements	note
+V01	cli_cases.tsv	151	core/eval-adds-fractions	cas.core.exact-arithmetic	BC-NUM	1/3+1/6	1/2	yes	R01	Q：1/3 + 1/6
+V02	cli_cases.tsv	152	core/eval-applies-power-before-negation	cas.core.exact-arithmetic	BC-NUM	-2^2	-4	yes	R03	Q：−(2²)；优先级属解析器，只重放运算
+V03	cli_cases.tsv	153	core/eval-carries-past-u64	cas.core.exact-arithmetic	BC-NUM	18446744073709551615+1	18446744073709551616	yes	R01、R14	Q 与 Z：(2⁶⁴ − 1) + 1
+V04	cli_cases.tsv	154	core/eval-divides-negative-big-integers	cas.core.exact-arithmetic	BC-NUM	(-18446744073709551616)/(-1)	18446744073709551616	yes	R02	Q：(−2⁶⁴)/(−1)
+V05	cli_cases.tsv	155	core/eval-rejects-division-by-zero	cas.core.exact-arithmetic	BC-NUM	1/0	DivisionByZero	yes	R02	Q：1/0
+V06	cli_cases.tsv	77	algebra/field-element-inverts-the-generator	cas.algebra.number-fields	F0	field(x^2+1,1)\ta^-1	-a	yes	R02	Q(a)，m = x²+1：a⁻¹；答案与嵌入无关
+V07	cli_cases.tsv	78	algebra/field-element-rejects-division-by-zero	cas.algebra.number-fields	F0	field(x^2+1,1)\t1/(a^2+1)	DivisionByZero	yes	R02、R04	Q(a)，m = x²+1：a²+1 判 Zero，1/(a²+1)
+X01	cli_cases.tsv	21	algebra/binomial-coefficient	cas.algebra.integers	F5	10\t4	210	no	-	组合函数，不是元素运算（目标全集 0.4 的 F5）
+X02	cli_cases.tsv	49	algebra/crt-of-no-congruences	cas.algebra.integers	F5	-	0 mod 1	no	-	CRT 属整数核，A2 随目标全集 0.4 的 X8
+X03	cli_cases.tsv	50	algebra/crt-rejects-unpaired-residue	cas.algebra.integers	F5	2	Syntax	no	-	同 X02；Syntax 属命令层
+X04	cli_cases.tsv	51	algebra/crt-with-non-coprime-moduli	cas.algebra.integers	F5	2\t6\t8\t9	8 mod 18	no	-	同 X02
+X05	cli_cases.tsv	75	algebra/factorial-rejects-negative-argument	cas.algebra.integers	F5	-1	OutsideDomain	no	-	同 X01
+X06	cli_cases.tsv	76	algebra/factorial-work-limit	cas.algebra.integers	F5	100\t--work\t0	ResourceLimit	no	-	同 X01；依赖工作量计数
+X07	cli_cases.tsv	79	algebra/field-factor-lists-x-minus-a	cas.algebra.number-fields	F2	field(x^2+1,1)\tx^2+1	因式 x+a 与 x−a 的显示	no	-	数域上的多项式分解（标注 F2，目标全集 0.4）
+X08	cli_cases.tsv	80	algebra/field-factor-lists-x-plus-a	cas.algebra.number-fields	F2	field(x^2+1,1)\tx^2+1	因式 x+a 与 x−a 的显示	no	-	同 X07
+X09	cli_cases.tsv	81	algebra/field-factor-prints-five-lines	cas.algebra.number-fields	F2	field(x^2+1,1)\tx^2+1	因式 x+a 与 x−a 的显示	no	-	同 X07
+X10	cli_cases.tsv	82	algebra/field-factor-reports-unit-coefficient	cas.algebra.number-fields	F2	field(x^2+1,1)\tx^2+1	因式 x+a 与 x−a 的显示	no	-	同 X07
+X11	cli_cases.tsv	83	algebra/field-factor-work-limit	cas.algebra.number-fields	F2	field(x^2+1,1)\tx^2+1\t--work\t1	ResourceLimit	no	-	同 X07
+X12	cli_cases.tsv	84	algebra/field-poly-expands-over-the-field	cas.algebra.number-fields	F2	field(x^2+1,1)\t(x+a)*(x-a)	(1)*x^2 + (1)	no	-	数域上的多项式（标注 F2，目标全集 0.4）
+X13	cli_cases.tsv	85	algebra/field-poly-rejects-polynomial-division	cas.algebra.number-fields	F2	field(x^2+1,1)\t1/x	NotPolynomial	no	-	同 X12；NotPolynomial 属命令层
+X14	cli_cases.tsv	92	algebra/ifact-without-rho-leaves-a-probable-prime-unresolved	cas.algebra.integers	F5	318665857834031151167461\t0	incomplete; unit: 1; factors: []; unresolved: [318665857834031151167461 (probable prime)]	no	-	整数分解（标注 F5，目标全集 0.4）
+X15	cli_cases.tsv	93	algebra/igcd-rejects-fraction	cas.algebra.integers	F5	1/2\t3	Unsupported	no	-	Unsupported 属命令层；GCD 属整数核
+X16	cli_cases.tsv	129	algebra/number-field-gaussian-rationals	cas.algebra.number-fields	F0	x^2+1\ti	Q(a); minimal: a^2 + 1; embedding: (0) + (1)*i	no	-	答案是含嵌入 i 的显示；规格中嵌入是抽象数据，嵌入随 `kalyx/0.2/F06/T03`
+X17	cli_cases.tsv	130	algebra/number-field-rejects-embedding-that-is-not-a-root	cas.algebra.number-fields	F0	x^2+1\t1	OutsideDomain	no	-	嵌入的校验（`kalyx/0.2/F06/T03`）
+X18	cli_cases.tsv	131	algebra/number-field-rejects-reducible-polynomial	cas.algebra.number-fields	F0	x^2-1\t1	OutsideDomain	no	-	不可约由证书保证（`kalyx/0.2/F04/T01`、`kalyx/0.2/F05/T00`），规格不判定
+X19	cli_cases.tsv	132	algebra/permute-counts-arrangements	cas.algebra.integers	F5	10\t4	5040	no	-	同 X01
+X20	cli_cases.tsv	135	algebra/primality-reports-the-bases-used	cas.algebra.integers	F5	97	prime; bases: 12	no	-	素性测试的输出（标注 F5，目标全集 0.4）；素域构造器只陈述拒绝恰为非素数
+X21	cli_cases.tsv	156	core/eval-rejects-incomplete-expression	cas.core.exact-arithmetic	BC-NUM	1+	Syntax	no	-	Syntax 属解析器
+X22	cli_cases.tsv	157	core/eval-rejects-matrix-literal	cas.core.exact-arithmetic	BC-NUM	[[1]]	Syntax	no	-	同 X21
+X23	cli_cases.tsv	158	core/eval-variable-option-is-a-usage-error	cas.core.exact-arithmetic	BC-NUM	1\t--var\tx	usage	no	-	usage 属命令行
+X24	cli_cases.tsv	159	core/eval-without-expression-is-a-usage-error	cas.core.exact-arithmetic	BC-NUM	-	usage	no	-	同 X23
+X25	cli_cases.tsv	86	algebra/field-value-with-named-variable	cas.algebra.number-fields	F0	field(t^2+1,1)\ta^2\t--var\tt\t--work\t1000000	-1	no	-	field-value 的答案是经嵌入的复数值（冻结树 `docs/features/algebra/number-fields.md`:265）；同 X16
+X26	cli_cases.tsv	113	algebra/modinv-reports-missing-inverse	cas.algebra.integers	F5	6\t9	no inverse	no	-	整数核的整数函数（`kalyx/0.2/F03/T00`，A1），不是剩余类环的运算（冻结 requirements.md:1119–1128，numbers :1000–1001）
+X27	cli_cases.tsv	114	algebra/modinv-returns-the-inverse	cas.algebra.integers	F5	3\t7	inverse: 5	no	-	同 X26
+X28	cli_cases.tsv	115	algebra/modpow-rejects-zero-modulus	cas.algebra.integers	F5	2\t3\t0	OutsideDomain	no	-	同 X26
+X29	cli_cases.tsv	116	algebra/modpow-with-negative-exponent	cas.algebra.integers	F5	3\t-2\t11	5	no	-	同 X26

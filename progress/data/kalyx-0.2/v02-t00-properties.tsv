@@ -1,0 +1,9 @@
+id	category	property	domains	requirements	frozen	change
+P01	环与域公理	环公理的解释：每个域的解释映射（到 Mathlib 的 ℚ、ℤ、ZMod n、ZMod p、AdjoinRoot m）在规范代表上单射，并与 zero、one、from_integer、negate、add、subtract、multiply 交换，故元素运算满足交换环公理；定律结构一个，每域一个实例	Q、Z、Z/n、F_p、Q(a)	R01、R14、R15	Fields.lean:90–101（Canonical）、:589–605（interpret_add、interpret_sub、interpret_mul）	改写：定律结构新写，数域随可计算表示重写
+P02	环与域公理	域公理：逆得 b 时 a·b = 1；a ≠ 0 时逆存在；商 c 满足 c·b = a；零的逆与零除数为 DivisionByZero	Q、F_p、Q(a)	R02	Fields.lean:291（ratInvOp_mul）、:360（primeInverse_mul）、:391（primeDiv_mul）、:614（inverse_of_ne_zero）、:666（div_mul）	借用；素域零逆由 invariant 改为 DivisionByZero
+P03	环与域公理	环上的除与逆：Z 的精确除得商当且仅当 b ∣ a（b ≠ 0），否则 inexact，b = 0 为 DivisionByZero；Z/n 中 a 有逆当且仅当 gcd(a, n) = 1，逆元 b 满足 a·b = 1，非零非单位得 nonUnit d（d = gcd(a, n)，1 < d < n），n > 1 时零为 DivisionByZero，Z/1 中 0 是单位、逆为 0	Z、Z/n	R14、R15	IntegerRings.lean:579–615（exactDivOp_eq_*_iff）、:1385（isUnit_iff_gcd）、:1418–1506（residueInverseOp_*）	借用
+P04	判零的可靠与精确	zero_test a = Zero 当且仅当 a 的解释为 0，zero_test a = Nonzero 当且仅当解释不为 0，永不 Undecided	Q、Z、Z/n、F_p、Q(a)	R04、R14、R15	Fields.lean:58–89（Tri、Sound、ofDecide）、:232、:429、:642；IntegerRings.lean:308、:1184	借用，按 kalyx 的 ZeroTest 改名
+P05	规范形唯一	每个值恰有一个规范代表（唯一且完全），每个运算返回规范代表	Q、Z、Z/n、F_p、Q(a)	R01、R14、R15	Fields.lean:177（rationals）、:320（primeField）、:522（NumberField.canonical）；IntegerRings.lean:282（integers）、:1162（residues）	借用；数域重写
+P06	映射保运算	5 条边中的全映射是环同态，给出确切的像；部分映射在定义域内保 0、1、加、乘	Z→Q、Z→F_p、Z→Z/n、Q→F_p、Q→Q(a)	R11、R20	Polynomials.lean:2218–2266（apply、apply_zero、apply_one、apply_add、apply_mul）	借用框架；边的实例新写
+P07	平行路径交换	Z 出发的环同态唯一；Z→Q→F_p 与 Z→F_p 在整数上一致；Z→Q→Q(a) 与 Q(a) 的 from_integer 一致	边	R20	IntegerRings.lean:1064–1071（ringHom_eq_cast、ringHom_paths_commute）、:1075（intRationals_numberField）、:1084（intRationals_reduction）	借用；Q→F_p 换为完整的部分约化
+P08	部分映射在定义域外给出状态	Q→F_p 的结果为 notInDomain 当且仅当 p ∣ den(q)，永不为错误；定义域内的值为 num(q)·den(q)⁻¹	Q→F_p	R11	Polynomials.lean:2354–2360（applyOp_ne_error、applyOp_eq_notInDomain_iff）	约化新写，陈述沿用
