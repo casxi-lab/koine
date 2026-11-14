@@ -1,6 +1,6 @@
 id	category	property	parameters	requirements	frozen	change
 P01	AC 无关	规范操作数的表 l' 是 l 的排列，或由 l 把一段换成这段的和（积）得到时：mkSum l 与 mkSum l' 都成功则相等（mkProduct 同）；maxExponent 足够大时两边都成功	规则参数 R 满足 Closed（改写输出规范、保 N）	R01、R03、R04、R13、R14	写法参考 Rewriting.lean:217–336（ACEq、sumOf_perm），那里是二元树，不借用	新写
-P02	幂等（含封闭）	规范操作数上各构造器的成功结果满足规范形谓词 Canonical R，且不为 fault internal；Canonical R t 时由 t 的部件经构造器重建得 t	R 满足 Closed；maxExponent 接纳 t	R02、R05、R06、R13、R14、R15	-	新写
+P02	幂等（含封闭）	规范操作数上各构造器的成功结果满足规范形谓词 Canonical R，且不为 fault internal；Canonical R t 时由 t 的部件经构造器重建得 t	R 满足 Closed；maxExponent 接纳 t；重建一项另要 0 < maxExponent（选项 (i)，负责人 2026-11-14 计划变更）	R02、R05、R06、R13、R14、R15	-	新写
 P03	全序	Term.cmp 是项上的全序：cmp t u = eq 当且仅当 t = u，反对称、传递；先比等级，等级内按 R03	ADR 未定到枚举一级的次序作全序参数，P03 对任意全序参数成立：等级 7 内的次序（负责人认可）；代数常量 m 的系数的比法（architecture :976–979 只写到系数，执行者读法）	R01、R03、R13、R14、R15	-	新写
 P04	合并与消去	和：结果的“核 ↦ 系数”表等于各操作数之和，系数为 0 的核去掉，max N 中其余核不含的底进唯一的见证单项；积：除字面次数根的键外，“键 ↦ 指数”表为各操作数之和（和按本原部分，常量的键不分正负号）；字面次数 n 的根 s 的指数和 k ≥ n 时按 R9 留 k mod n，被开方数的 ⌊k/n⌋ 次幂回到工作表；i 的指数按 mod 4 回到系数（R10）；单位 (b⁻¹)⁰ 按积规则 5（terms :218–222）；系数为 0 时只留见证（积规则 4）	R9、R10 具体写出，不经参数	R04、R05、R13	-	新写
 P05	负指数不变式（结构；D2 清单之外，≤10 条之内）	值类构造器（R11 除外）：每个操作数的 N 含于结果的 N；power 以负指数、divide 引入的底在结果的 N 中；hasNegativePower t 当且仅当 N(t) 非空；见证只含 max N	R 满足 Closed（保 N）；R11 的例外（负责人认可）	R05、R06、R13、R14	-	新写

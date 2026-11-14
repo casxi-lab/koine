@@ -15,7 +15,7 @@ M13	verification/Kalyx/Spec/Terms/Eval.lean	陈述侧	新写	-	M08	100	D1	项层
 M14	verification/Kalyx/Spec/Terms/Semantics.lean	陈述侧	新写	写法参考 Rewriting.lean:155–175，不借用	M10、Mathlib	280	D2	Assignment、Interp（call、cond、algebraic）及其假设，不可计算的 Term.denote；可计算链 M01–M13 不 import 本模块
 M15	verification/Kalyx/Statements/Terms.lean	陈述侧	新写	-	M09、M11–M14	750	D2、D3、D4	P01–P09、T01–T30 共 39 个 `def … : Prop`，登记进 statements.json；任务行的 Kalyx/SpecProperties 读作本文件中的性质层命题（kalyx docs/formal-verification.md :66–72 的布局，同 kalyx/0.2/V02/T00；kalyx/0.2/V02/T00 的任务行没有点名 SpecProperties；负责人认可）
 M16	verification/Kalyx/SpecTests/Terms.lean	陈述侧	新写	-	`public meta import` M07–M09、M12、M13	500	D3	V001–V152 的 `#guard`；测试内只供输入用的未规范化语法树与 canon，比较两侧规范项的结构相等，错误比种类；r02 的 2,048 项和由生成式写出；批 1 先探路
-M17	verification/Kalyx/Proofs/Terms/Order.lean	证明侧	新写	-	M15	500	D2	P03、P08；规格 PR 中为 sorry 桩；证明侧估计按性质的深度粗估：没有可移植的证明（冻结树没有项的规格），不以 kalyx/0.2/V02/T00 的比值为据，M17–M20 合计 3,000（2,000–5,000），批 2 首个证明模块实测后重推；D4 的证明上限 5,000 行，M17–M20 与 M26 合计
+M17	verification/Kalyx/Proofs/Terms/Order.lean	证明侧	新写	-	M15	500	D2	P03、P08；规格 PR 中为 sorry 桩；证明侧估计按性质的深度粗估：没有可移植的证明（冻结树没有项的规格），不以 kalyx/0.2/V02/T00 的比值为据，M17–M20 合计 3,000（2,000–5,000），批 2 首个证明模块实测后重推；D4 的证明上限 9,000 行（负责人 2026-11-14 计划变更，原 5,000），M17–M20 与 M26 合计
 M18	verification/Kalyx/Proofs/Terms/Normal.lean	证明侧	新写	-	M15	1500	D2	P01、P02、P04、P05、P07、P09；规格 PR 中为 sorry 桩（估计依据见 M17）
 M19	verification/Kalyx/Proofs/Terms/Semantics.lean	证明侧	新写	-	M15、Mathlib	600	D2	P06；规格 PR 中为 sorry 桩（估计依据见 M17）
 M20	verification/Kalyx/Proofs/Terms/Examples.lean	证明侧	新写	-	M15	400	D3	T01–T30；规格 PR 中为 sorry 桩（估计依据见 M17）
