@@ -294,11 +294,14 @@ describe('join', () => {
         finding('KD-02'),
         finding('KD-03'),
         finding('KD-04', { addedIn: undefined }),
+        // A 来源 cell naming a PR, added by the same PR as KD-04 (whose one task would be inferred).
+        finding('KD-05', { addedIn: undefined, sourcePr: 'casxi-build#101', sourceText: '`casxi-build#101`' }),
         { id: 'OD-K01', kind: 'owner-decision', title: 'Q', project: 'krepi', number: 'OD-K01', question: 'Q', concerns: '', tasks: [], state: 'decided', present: false, stateSource: 'prose', src: at(PAGE, 120) } satisfies OwnerDecisionX,
       ],
       registerTimes: {
         'KD-01': { kind: 'finding', addedIn: when('2026-11-01T09:00:00-07:00', SHA, 'casxi-build#100'), states: [{ ...when('2026-11-01T09:00:00-07:00'), state: 'open' }] },
         'KD-04': { kind: 'finding', addedIn: when('2026-11-02T09:00:00-08:00', SHA, 'casxi-build#101'), states: [{ ...when('2026-11-02T09:00:00-08:00'), state: 'open' }] },
+        'KD-05': { kind: 'finding', addedIn: when('2026-11-02T09:00:00-08:00', SHA, 'casxi-build#101'), states: [{ ...when('2026-11-02T09:00:00-08:00'), state: 'open' }] },
         'KD-09': {
           kind: 'finding', page: PAGE, addedIn: when('2026-11-01T09:00:00-07:00', SHA, 'casxi-build#100'), removedIn: when('2026-11-04T09:00:00-08:00', SHA, 'casxi-build#103'),
           states: [{ ...when('2026-11-01T09:00:00-07:00'), state: 'absorbed' }, { ...when('2026-11-04T09:00:00-08:00'), state: 'deleted' }],
@@ -404,6 +407,9 @@ describe('join', () => {
     expect(e.get('KD-02')).toMatchObject({ sourceTask: T1, sourceFrom: 'note' });
     expect(e.get('KD-03')).toMatchObject({ sourceTask: T1, sourceFrom: 'record', sourceRecord: BATCH1 });
     expect(e.get('KD-04')).toMatchObject({ sourceTask: T2, sourceFrom: 'pr' });
+    // The row states its source as a PR: no task is inferred from that PR.
+    expect(e.get('KD-05')).toMatchObject({ sourcePr: 'casxi-build#101', sourceFrom: 'status' });
+    expect((e.get('KD-05') as Finding).sourceTask).toBeUndefined();
     expect((e.get(T1) as Task).findings).toEqual(['KD-02', 'KD-03']);
     // Deleted rows: state from the last state before the deletion, else resolved.
     expect(e.get('KD-09')).toMatchObject({ present: false, state: 'absorbed', stateSource: 'deleted', removedIn: { pr: 'casxi-build#103' }, src: { line: 91 } });

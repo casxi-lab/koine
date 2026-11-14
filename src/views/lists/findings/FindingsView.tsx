@@ -17,7 +17,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { entityHref, useAtlas } from '@/data';
 import { useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
-import { dayOf, formatTime, plainTitle } from '@/lib/format';
+import { dayOf, formatTime, mdToPlain, plainTitle } from '@/lib/format';
 import { FINDING_STATE_LABEL } from '@/lib/labels';
 import { useIsDesktop } from '@/lib/media';
 import { StateChip } from '@/views/asof-ui';
@@ -225,13 +225,18 @@ function useFindingColumns(): Column<FindingRow>[] {
       },
       { id: 'project', header: '项目', width: '80px', min: 80, cell: r => <ProjectBadge project={r.f.project} size="sm" /> },
       {
-        id: 'source', header: '来源', title: '来源任务', width: '156px', min: 156, sortKey: 'source',
+        id: 'source', header: '来源', title: '来源任务或 PR', width: '156px', min: 156, sortKey: 'source',
         // The project is a column of its own: the chip shows "0.1/F04/T08"; an id of another project
-        // gives up its middle when the cell is narrow ("kyto/0.…E00/T01"), never its end.
+        // gives up its middle when the cell is narrow ("kyto/0.…E00/T01"), never its end. A source
+        // that is only a PR (the 来源 column's `casxi-build#314`) links to the PR.
         cell: r => {
-          if (!r.f.sourceTask) return <span className="truncate text-ink-3" title={r.f.sourceText}>{r.f.sourceText ? r.f.sourceText.slice(0, 16) : '—'}</span>;
-          const label = chipLabelIn(r.f.sourceTask, r.f.project);
-          return <StateChip id={r.f.sourceTask} size="sm" showTitle={false} statusIcon label={label} mono={label !== undefined} />;
+          if (r.f.sourceTask) {
+            const label = chipLabelIn(r.f.sourceTask, r.f.project);
+            return <StateChip id={r.f.sourceTask} size="sm" showTitle={false} statusIcon label={label} mono={label !== undefined} />;
+          }
+          if (r.f.sourcePr) return <SourcePr id={r.f.sourcePr} />;
+          const text = r.f.sourceText ? mdToPlain(r.f.sourceText) : '';
+          return <span className="truncate text-ink-3" title={text}>{text || '—'}</span>;
         },
       },
       {
@@ -276,7 +281,11 @@ function FindingCard({ row: r, onOpen }: { row: FindingRow; onOpen: () => void }
       <p className={cn('line-clamp-3 text-[13px] leading-relaxed', f.present ? 'text-ink-1' : 'text-ink-2')}>{r.excerpt}</p>
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <ProjectBadge project={f.project} size="sm" />
-        {f.sourceTask && <StateChip id={f.sourceTask} size="sm" showTitle={false} statusIcon />}
+        {f.sourceTask ? (
+          <StateChip id={f.sourceTask} size="sm" showTitle={false} statusIcon />
+        ) : (
+          f.sourcePr && <SourcePr id={f.sourcePr} />
+        )}
         {f.ownerTasks.length > 0 && <span className="text-xs text-ink-3">→</span>}
         <ChipList ids={f.ownerTasks} max={2} statusIcon emptyText="" wrap />
       </div>
@@ -306,6 +315,19 @@ export function FindingSheet({ finding: f, onClose }: { finding?: Finding; onClo
     >
       {f && <FindingDetail f={f} />}
     </Sheet>
+  );
+}
+
+/**
+ * A source that is only a PR: casxi-build's registers name casxi-build PRs, so those show as "#341"
+ * (as on the PR list), keeping the number however narrow the column; other repositories in full.
+ */
+function SourcePr({ id }: { id: string }) {
+  const own = /^casxi-build#(\d+)$/.exec(id);
+  return (
+    <span className="min-w-0" data-testid="finding-source-pr">
+      <EntityChip id={id} size="sm" label={own ? `#${own[1]}` : undefined} mono />
+    </span>
   );
 }
 

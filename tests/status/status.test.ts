@@ -351,6 +351,8 @@ describe('historical and future formats', () => {
       ownerTasks: ['kyto/0.2/H00/T01', 'kyto/0.2/H00/T02'],
     }));
     expect(finding(p, 'MD-22').sourcePr).toBe('casxi-build#401');
+    // The intro names a task for MD-22, but its 来源 cell names a PR: the row's own source stands.
+    expect(finding(p, 'MD-22').sourceTask).toBeUndefined();
     expect(finding(p, 'MD-20').sourcePr).toBe('kyto#12');
 
     expect(p.ownerDecisions.map(o => [o.id, o.state, o.stateSource, o.present])).toEqual([

@@ -892,6 +892,9 @@ export function join(input: JoinInput): JoinOutput {
     if (reg && (reg.samePr || !f.sourceRecord)) f.sourceRecord = reg.record.id;
     if (f.sourceTask && get(f.sourceTask, 'task')) { f.sourceFrom = 'status'; continue; }
     if (f.sourceTask) delete f.sourceTask;
+    // A 来源 cell that names a PR is the row's stated source (the register writes the PR when no task
+    // produced the row, casxi-build #362 item 7): no task is inferred from records or PRs.
+    if (f.sourcePr && f.sourceText !== undefined) { f.sourceFrom = 'status'; continue; }
     const fromNote = noteRegistered.get(f.id);
     if (fromNote) {
       f.sourceTask = fromNote;

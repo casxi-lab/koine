@@ -23,7 +23,7 @@ export function buildFindingRows(findings: Finding[]): FindingRow[] {
       f,
       excerpt,
       num: Number(/(\d+)$/.exec(f.number)?.[1] ?? 0),
-      hay: `${f.id} ${mdToPlain(f.text)} ${mdToPlain(f.owner)} ${f.sourceTask ?? ''} ${f.ownerTasks.join(' ')}`.toLowerCase(),
+      hay: `${f.id} ${mdToPlain(f.text)} ${mdToPlain(f.owner)} ${f.sourceTask ?? ''} ${f.sourcePr ?? ''} ${f.ownerTasks.join(' ')}`.toLowerCase(),
     };
   });
 }
@@ -37,7 +37,7 @@ export function compareFindings(key: FindingSortKey): (a: FindingRow, b: Finding
     case 'number': return byNum;
     case 'day': return (a, b) => (a.f.day ?? '').localeCompare(b.f.day ?? '') || byNum(a, b);
     case 'state': return (a, b) => FINDING_STATE_ORDER.indexOf(a.f.state) - FINDING_STATE_ORDER.indexOf(b.f.state) || Number(b.f.present) - Number(a.f.present) || byNum(a, b);
-    case 'source': return (a, b) => (a.f.sourceTask ?? '~').localeCompare(b.f.sourceTask ?? '~', undefined, { numeric: true }) || byNum(a, b);
+    case 'source': return (a, b) => (a.f.sourceTask ?? a.f.sourcePr ?? '~').localeCompare(b.f.sourceTask ?? b.f.sourcePr ?? '~', undefined, { numeric: true }) || byNum(a, b);
     case 'project': return byNum;
   }
 }

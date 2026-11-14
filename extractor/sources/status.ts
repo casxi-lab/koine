@@ -1156,7 +1156,9 @@ function parseFindings(ctx: PageCtx): FindingX[] {
       // first link to an active project's history that is not dated after the finding (later links
       // are follow-ups added when the row was rewritten).
       const hint = hints.get(number);
-      if (!f.sourceTask && hint?.task) f.sourceTask = hint.task;
+      // The intro's task only fills in a source the row does not state: a 来源 cell naming a PR (the
+      // register writes the PR when no task produced the row, casxi-build #362 item 7) stays the PR.
+      if (!f.sourceTask && !f.sourcePr && hint?.task) f.sourceTask = hint.task;
       const linkCells = new Set([textCol, sourceCol].filter(i => i !== -1));
       const records = uniq(row.links.filter(l => linkCells.has(l.cell))
         .map(l => resolveLink(ctx.src.path, l.url)?.path)
