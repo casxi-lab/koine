@@ -1,0 +1,24 @@
+id	kind	writing	rule	observed	source
+P1	parser	`spdx = "=0.13.6"`，`default-features = false`	`license` 原文（`cargo metadata` 的字段）经 `spdx::Expression::parse_mode(原文, spdx::ParseMode::STRICT)` 解析：能解析的才求值，解析失败即“写法不合”；标识以 spdx 0.13.6 所带的 SPDX 许可清单 3.29.0 为准；本表各行都是该解析器严格模式的行为加下列求值规则，检查不另写词法；换 spdx 的版本会改变所接受的写法，按级 2 评审（B16）	94 个包中 92 个能解析	`spdx@0.13.6:src/lexer.rs:46`「pub const STRICT: Self = Self {」；`spdx@0.13.6:src/identifiers.rs:13`「pub const VERSION: &str = "3.29.0";」；`docs/decisions/0033-kosmo-long-term-plan.md:294`「依赖、许可与金样的放行规则的改动按级 2 评审」
+L1	identifier	`MIT`	在集合内；按许可清单的写法，大小写一致	68（按包计；口径为 S1 的 94 个包中严格模式能解析的 92 个，L2–L7、O1–O3 同；两个 `/` 写法不计）	`plans/kosmo.md:96`「放行集合是 MIT、Apache-2.0、BSD-2-Clause、BSD-3-Clause、ISC、Zlib、Unicode-3.0，其他逐个审查」；`docs/decisions/0033-kosmo-long-term-plan.md:298`「MIT、Apache-2.0、BSD-2-Clause、BSD-3-Clause、ISC、Zlib、Unicode-3.0，其他逐个审查」
+L2	identifier	`Apache-2.0`	同 L1	59	同 L1
+L3	identifier	`BSD-2-Clause`	同 L1	0	同 L1
+L4	identifier	`BSD-3-Clause`	同 L1	0	同 L1
+L5	identifier	`ISC`	同 L1	0	同 L1
+L6	identifier	`Zlib`	同 L1	3	同 L1
+L7	identifier	`Unicode-3.0`	同 L1	23	同 L1
+O1	operator	`A OR B`	任一操作数在集合内，整个表达式即在集合内（不在集合内的另一操作数不影响结果）	59	`spdx@0.13.6:src/expression.rs:169`「pub fn evaluate_with_failures<AF: FnMut(&LicenseReq) -> bool>(」；`:193`「result_stack.push(a || b);」
+O2	operator	`A AND B`	全部操作数在集合内，整个表达式才在集合内	1	`spdx@0.13.6:src/expression.rs:199`「result_stack.push(a && b);」
+O3	operator	`(`、`)` 与优先级	括号分组；无括号时 `+` 先于 `WITH`，`WITH` 先于 `AND`，`AND` 先于 `OR`：`A OR B AND C` 读作 `A OR (B AND C)`	1	`spdx@0.13.6:src/expression/parser.rs:153`「// Operator precedence in SPDX 2.1」
+O4	operator	`and`、`or`、`with`（全小写）	严格模式也接受全小写的三个运算符，意义同大写，照接受；大小写混写（如 `Or`）不是运算符，即“写法不合”	0	`spdx@0.13.6:src/lexer.rs:295`「if m == "AND" || m == "and" {」
+T1	term	`<标识> WITH <例外>`	带 `WITH` 的项不在集合内（B20 没有列任何例外）；它与在集合内的项以 `OR` 相连时整个表达式仍在集合内，如 `Apache-2.0 WITH LLVM-exception OR MIT`	0	`plans/kosmo.md:96`（同 L1）
+T2	term	`<标识>+`	“或更新版本”的项不在集合内：集合只列确定版本的标识	0	同 T1
+T3	term	`LicenseRef-…`、`DocumentRef-…:LicenseRef-…`、`AdditionRef-…`	这类项不在集合内	0	同 T1
+T4	term	已废弃的标识（如 `GPL-2.0`）	写法不合：严格模式拒绝	0	`spdx@0.13.6:src/expression/parser.rs:213`「if !mode.allow_deprecated && id.is_deprecated() {」
+T5	term	不在许可清单中的名字，或大小写不同的标识（如 `mit`、`Apache 2.0`、`MIT OR apache-2.0`）	写法不合：标识区分大小写，不做近似匹配	0	`spdx@0.13.6:src/lib.rs:556`「.binary_search_by(|lic| lic.name.cmp(name))」
+T6	legacy	`/`（如 `MIT/Apache-2.0`）	写法不合，解析器不把 `/` 读作 `OR`；每个这样写的包版本逐个列入所在工作区的例外表，“读作”一栏写把 `/` 换成 ` OR ` 后的表达式（须按本表在集合内），理由写“crates.io 的旧式写法，`/` 读作 OR”	2（arraydeque 0.5.1、guillotiere 0.7.0）	`docs/decisions/0045-kosmo-framework-rendering-determinism.md:318`「按“或”读入这一写法，或把它列入例外表并写理由」；`arraydeque@0.5.1:Cargo.toml:33`「license = "MIT/Apache-2.0"」；`guillotiere@0.7.0:Cargo.toml:30`「license = "MIT/Apache-2.0"」
+T7	missing	没有 `license`（只有 `license-file`，或两者都没有）	写法不合，列入例外表并写理由	0	`plans/kosmo-0.1.md:210`「不在集合中的逐个列入例外表并写理由」
+E1	exception	例外表	每个工作区（含 xtask）一张，在 `layout.toml` 的 `lock-allowlist` 所指的文件中；每条一项：包名、精确版本、`license` 原文、读作（可空；非空时须能解析并在集合内）、理由	xtask 1 项（arraydeque 0.5.1）；`framework/` 1 项（guillotiere 0.7.0，随 vello_cpu 写入）	`plans/kosmo.md:71`「crates.io 包的许可表达式落在放行集合内，否则在该工作区的例外表中」
+E2	exception	例外表恰为所需	不在集合内又不在该工作区例外表的包即失败（K11）；另作设计取舍，不计入 D4 的 8 项：例外项的包与版本不在该工作区按目标平台集合求值的包中、`license` 原文与 `cargo metadata` 不同，或该原文已在集合内，各即失败	-	同 E1
+S1	scope	求值的包	D2 对目标平台集合中各目标所取的 `cargo metadata`（按目标过滤平台）中解析出的包取并集，来源为 crates.io 的都求值，含构建依赖、过程宏与成员的 dev 依赖，与 K6 放行清单所覆盖的包相同；只在集合外平台出现的包不求值；xtask 的锁文件同样受检	xtask 17、desktop 0、放行条目 5 行的闭包 74，两个目标逐项相同	`plans/kosmo-0.1.md:210`「对集合内各目标各取一次离线的 `cargo metadata --locked`（按目标过滤平台），取并集」；`plans/kosmo.md:100`「依赖检查同样覆盖 xtask 的锁文件」
+S2	scope	kosmo 自己的 crate	工作区成员（含 xtask）的 `license` 按字符串等于 `MIT`，含字体资产的 crate 等于 `MIT AND OFL-1.1`，不经集合求值	desktop 1（`kosmo`）、xtask 1，都是 `MIT`	`plans/kosmo.md:71`「kosmo crate 的 `license` 为 MIT，含字体资产的 crate 为 `MIT AND OFL-1.1`」
