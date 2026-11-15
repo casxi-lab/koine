@@ -1,6 +1,6 @@
 # krepi 0.1 阶段：当前状态
 
-- 更新时间：2026-11-14（America/Los_Angeles）。
+- 更新时间：2026-11-15（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/krepi-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/krepi-0.1.md)；编号规则、护栏与收据规则见 [krepi 交付计划](../../plans/krepi.md)；后续阶段的范围见 [目标全集](../../plans/krepi-target-scope.md)；旧编号与作废编号见 [旧编号对照](../../plans/krepi-id-migration.md)；冻结的 System 状态见 [状态页归档](../archive/system.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。预留行 `krepi/0.1/F03/T10`、`krepi/0.1/F03/T11`、`krepi/0.1/V00/T08` 在发现登记中有归属条目时才可执行，空闲时为 PLANNED，不占活动位（[ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 决策 6）。
 
@@ -17,7 +17,7 @@
 | krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；T08 已关闭，T00–T07、T09、T10 未开工 |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03 |
-| krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；T00、T05、T06、T07、T09 已关闭，T04、T08、T10、T11、T12 未开工 |
+| krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；T00、T05、T06、T07、T09 已关闭，T12 已开工，T04、T08、T10、T11 未开工 |
 | krepi/0.1/V01 | PLANNED | NOT RUN | FDT 有界解析与页表逻辑的规格与精化 |
 | krepi/0.1/V02 | PLANNED | NOT RUN | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核 |
 | krepi/0.1/V03 | PLANNED | NOT RUN | 上下文校验的规格与精化 |
@@ -93,7 +93,7 @@
 | krepi/0.1/V00/T09 | COMPLETE | PASS | D1–D6 均已勾选；krepi #18–#20，main `73b8aaa`；金丝雀第一次运行 42503814963 为 PASSED；见 [关闭记录](../history/krepi/2026-11-08-v00-t09-close.md)、[开工记录](../history/krepi/2026-11-07-v00-t09-start.md) |
 | krepi/0.1/V00/T10 | PLANNED | NOT RUN | 队列第 82 位 |
 | krepi/0.1/V00/T11 | PLANNED | NOT RUN | 队列第 56 位 |
-| krepi/0.1/V00/T12 | PLANNED | NOT RUN | 队列第 27 位；依赖均已 COMPLETE，在活动位，未开工；承接 KD-188（OD-K28，[计划变更记录](../history/krepi/2026-11-14-v00-t12-plan-change.md)） |
+| krepi/0.1/V00/T12 | IN PROGRESS | NOT RUN | 已开工，D1–D3 均未勾选，尚无批次；分母 D1 7 项；只有一批（关闭批）→ D1–D3；纳入 KD-188，新登记 KD-190；见 [开工记录](../history/krepi/2026-11-15-v00-t12-start.md) |
 | krepi/0.1/V01/T00 | PLANNED | NOT RUN | 队列第 28 位；依赖 `krepi/0.1/V00/T12`，未满足，不占活动位（OD-K28） |
 | krepi/0.1/V01/T01 | PLANNED | NOT RUN | 队列第 30 位 |
 | krepi/0.1/V02/T00 | PLANNED | NOT RUN | 队列第 35 位 |
@@ -147,7 +147,7 @@ krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查�
 1. `krepi/0.1/F00/T04`（第 23 位，依赖均已 COMPLETE，负责人暂停记 BLOCKED，`kyto/0.1/H00` 的关闭记录合入前不开工、不占活动位）：Pi 5 HIL 的版本登记表、回归清单与夜间运行，以「HIL 首版」的固定提交可用为判据级前提；预算 M，≤4 PR（krepi 与 ktema 合计）。
 2. `krepi/0.1/F01/T04`（第 25 位，无依赖，在活动位，未开工）：开工前问负责人，再写开工记录；显示与输入（krepi 一侧）与连接方式的比较提案与 ADR；预算 S，krepi 1 个 PR。
 3. `krepi/0.1/F00/T05`（第 26 位，依赖均已 COMPLETE，随 `krepi/0.1/F04/T08` 关闭进入活动位，未开工）：开工前写开工记录；已知失败台账、`cargo xtask check` 的台账检查与收据来源规则；预算 S，krepi 1 个 PR。
-4. `krepi/0.1/V00/T12`（第 27 位，依赖均已 COMPLETE，在活动位，未开工）：开工前写开工记录；删去或改写 krepi xtask 中断言已提交登记为空的测试句（KD-188 及同类，开工时冻结清单），使登记陈述、公理、TCB 项、目标或写入豁免的 PR 不因它们失败；预算 S，krepi 1 个 PR，完整门 ≤2 次。改动 xtask，是门输入，合并前在负责人批准的 head 上加 `full-check`。
+4. `krepi/0.1/V00/T12`（第 27 位，IN PROGRESS）：批 1（关闭批）→ D1–D3，处理冻结清单 7 项（0/7）；剩余预算 krepi 1 个 PR，完整门 2 次。改动 xtask，是门输入，合并前在负责人批准的 head 上加 `full-check`。
 5. `krepi/0.1/V01/T00`（第 28 位，依赖 `krepi/0.1/V00/T12`，未满足，不占活动位）：fdt 与页表逻辑两个组件的 Lean 规格、`specification.md` 与 `proof.md` 初稿与陈述哈希；预算 M，≤3 PR，完整门 ≤2 次，陈述与规格审查 ≤3 轮。陈述 PR 带 `spec` 标签与审查字段。
 
 ## 待负责人决定
@@ -300,8 +300,8 @@ krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查�
 | KD-185 | 2026-11-14 | OPEN | `krepi/0.1/V00/T05` 批 3 | comparator 部分用到的 stage 构建产物（`.olean`）与复制的源文件，由同一运行中没有沙箱的基础轮写出，证明模块的元程序可以改动它们；本批已让 comparator 运行只读的 xtask 副本、只认唯一的资格收据，余下的隔离没有做，krepi `docs/formal-verification.md` 的“局限”一节写明；guard、`spec` 审查与 `leanchecker --fresh` 仍在把关（[批 3 记录](../history/krepi/2026-11-14-v00-t05-batch3.md)） | 负责人决定：另立任务在 comparator 容器中从检出的陈述侧重建挑战所需的模块，或接受现状 |
 | KD-186 | 2026-11-14 | OPEN | `krepi/0.1/V00/T05` 批 3 | 工具链金丝雀只跑整门（`formal run` 不带 `--shard`），不跑 comparator 部分，所以 Aeneas 主线引起的 `lake comparator` 或其沙箱的破坏不会在金丝雀中出现；krepi `docs/formal-upgrade.md` 已要求换固定版本前先跑 `formal-calibration`（含 comparator 与两个负例）（[批 3 记录](../history/krepi/2026-11-14-v00-t05-batch3.md)） | 下一个改动 `formal-canary.yml` 或金丝雀判定的任务：加入与 `formal.yml` 相同的 comparator 一步并计入判定，或写明不加 |
 | KD-187 | 2026-11-14 | OPEN | `krepi/0.1/V00/T05` 批 4（每周查看） | 金丝雀定时运行 43612028912（main `437315b`；Aeneas 主线 `0d21a9e`，Lean v4.36.0-rc2，Charon 0.1.315）判 BROKEN at `gate`：基础轮的 `lake env leanchecker Krepi` 运行 65.8 s 后以 139 退出（被信号结束），标准输出与标准错误都为空，单元 `base` 为 TOOL_FAILURE；其余 115 个单元 VERIFIED，其中资格用例 112 个。与 `437315b` 的 CURRENT 合并记录（43581232915）对照，坏掉的只有 `base`。该次门的 leanchecker 不带 `--fresh`（批 3 之前）（[每周运行记录](../history/krepi/2026-11-14-weekly-runs.md)） | 下一次升级 Lean 或 Aeneas 的任务（触发检查第 1 行；krepi `docs/formal-upgrade.md`：金丝雀的破坏只由升级修复）；之后的金丝雀运行测 `--fresh`，结论在每周运行记录中更新本条 |
-| KD-188 | 2026-11-14 | OPEN | `krepi/0.1/V00/T05` 批 4（Kalyx 0.2 转来的 CD-19 通知） | krepi 测试 `formal::guard::tests::the_committed_registries_parse`（`xtask/src/formal/guard.rs:1181–1190`@`9f41b6e`）断言已提交的 `verification/statements.json` 没有陈述（:1184），并断言 `axioms.json` 与 `tcb.json` 为空（:1186–1189）；登记陈述、库公理或 TCB 项的 PR 因此使 `cargo xtask check` 的 test 步失败，而它是 required 检查。kalyx 照抄了这条测试，在自己的规格 PR 上遇到，经负责人批准删去陈述一句（kalyx 0.2 的 CD-19） | `krepi/0.1/V00/T12`（负责人 2026-11-14 决定 OD-K28，取推荐项：经计划变更新建该 S 级行，并加为 `krepi/0.1/V01/T00` 的验收依赖，[计划变更记录](../history/krepi/2026-11-14-v00-t12-plan-change.md)） |
 | KD-189 | 2026-11-14 | OPEN | `krepi/0.1/V00/T05` 批 4（PD 审查） | [证明驱动开发规范](../../docs/governance/proof-development.md#常设重验豁免与金丝雀)“金丝雀与校准”的处理一条要求：fresh 运行重跑后仍不是 VERIFIED 时登记发现并写明修复归属。而有豁免时结论仍是 REJECTED（同节“豁免”一条，krepi `docs/formal-verification.md` 的 Waivers 一节@`9f41b6e`）。所以 main 上有有效豁免时，门的每周 fresh 运行每周都是 REJECTED，照字面每周都要再登记一条发现，与 `krepi/0.1/V00/T08` 条目所挂的发现重复；这种 REJECTED 也不属于可重跑的基础设施故障（[关闭记录](../history/krepi/2026-11-14-v00-t05-close.md)） | 负责人决定：经负责人批准的 casxi-build 变更（计划变更或维护记录）修改证明驱动开发规范“金丝雀与校准”的处理一条，例如已由 `krepi/0.1/V00/T08` 条目承接的豁免目标在该条目下记运行 ID、不另登记；宜在 main 上写入第一条豁免之前合入。写入豁免的任务不承担这项改动，也不因它停止（TS-01；触发检查第 3 行“本任务按自身判据关闭”） |
+| KD-190 | 2026-11-15 | OPEN | `krepi/0.1/V00/T12` 开工 | krepi 测试 `canary::tests::the_canary_workflow_runs_weekly_reads_only_and_publishes_nothing`（`xtask/src/formal/canary.rs:1812`@`9f41b6e`）写死两处：金丝雀门一步的 `deadline.sh` 期限为 ⌈(门的 7,200 s + 正式目标登记预算之和 + 收据的 300 s) / 60⌉ min、`timeout-minutes` 为期限加 2（`canary.rs:1883–1913`，`.github/workflows/formal-canary.yml:326`、`:330`@`9f41b6e`）；作业上限 240、各步上限之和 ≤235（`canary.rs:1824`、`:1838`、`:1844`），`9f41b6e` 上各步之和恰为 235。第一个把目标转为正式登记的 PR 必须同时改金丝雀 workflow 与 `canary.rs` 的这些常数，否则 required 的 `cargo xtask check` 的 test 步失败；按每个目标 1,800 s，4 个正式目标使各步之和到约 355 min，接近托管 runner 单个作业 360 min 的上限。按任务行这是 `krepi/0.1/V01/T01` D1，该行没有这项交付；计划态目标不计入（[开工记录](../history/krepi/2026-11-15-v00-t12-start.md)） | 负责人在 `krepi/0.1/V01/T01` 开工之前经计划变更决定：推荐另立 S 级行，让金丝雀的期限与上限在运行时由登记算出（或按分片运行），并一并处理 KD-186；或把这些改动写进 `krepi/0.1/V01/T01` 的任务行 |
 
 ### 已处置
 
@@ -367,3 +367,4 @@ krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查�
 | KD-143 | 2026-11-11 | RESOLVED | `krepi/0.1/F03/T08` 批 2 | krepi `docs/domains/objects-capabilities/capabilities/contract.md`@`7b131a5` :184 线程 CONTROL 一格的例子 “such as the interrupt of its wait” 没有标明属 0.2：该契约中唯一的 “0.2” 在 :912（Open obligations），而 waits 契约（`docs/domains/ipc-waits/waits/contract.md:500–502`）与其 `requirements.md`（:285、:419–420）写明 0.1 没有中断等待的操作；`krepi/0.1/F03/T08` 按任务行只在这一格加上 endpoint 的绑定、保留原例（开工记录 D1 的判断）。`krepi/0.1/V05/T00` D1 以这一格为输入（[关闭记录](../history/krepi/2026-11-11-f03-t08-close.md)） | 下一个改动 capabilities 契约的任务标明该例属 0.2；至迟实例化 0.2「线程、等待、上调与用户拷贝」时；`krepi/0.1/F04/T08` 开工时经计划变更纳入，由其 PR 2 标明（[开工记录](../history/krepi/2026-11-11-f04-t08-start.md)）；`krepi/0.1/F04/T08` 批 2 已标明（krepi@`b336dc3` `docs/domains/objects-capabilities/capabilities/contract.md:185`，[批 2 记录](../history/krepi/2026-11-12-f04-t08-batch2.md)），关闭记录删去本条；已处置：`krepi/0.1/F04/T08` 批 2 在 capabilities 契约中标明该例属 0.2（krepi@`b336dc3` `docs/domains/objects-capabilities/capabilities/contract.md:185`，[关闭记录](../history/krepi/2026-11-12-f04-t08-close.md)） |
 | KD-179 | 2026-11-12 | RESOLVED | `krepi/0.1/V00/T07` | `krepi/0.1/V00/T07` 的资格作业为基础轮提取全部正式目标，并构建与以 `leanchecker` 重放全部目标的生成与证明模块（krepi `xtask/src/formal/base.rs:229–257`@`f6cfca2`），秒数与内存随登记增加（开工时资格作业的内存余量约 2.3 GB）；精化行 D1 只实测“目标所在分片”（`plans/krepi-0.1.md:400`），分片计划的 `qualification` 条目来自 `krepi/0.1/V00/T07` D6（0 个正式目标），不随登记更新（[开工记录](../history/krepi/2026-11-12-v00-t07-start.md)） | 已处置：纳入 `krepi/0.1/V00/T05` 的 [开工记录](../history/krepi/2026-11-13-v00-t05-start.md)（负责人 2026-11-13 决定交该任务，开工时的决定 4）；批 3（krepi #52）`leanchecker --fresh` 使资格作业的 cgroup 峰值由约 10.1 GB（批 2 加 `full-check` 的运行 43579345044）降到约 4 GB，合并记录每次按秒数与内存标出越界（批 2）（[批 3 记录](../history/krepi/2026-11-14-v00-t05-batch3.md)） |
 | KD-181 | 2026-11-13 | RESOLVED | `krepi/0.1/V00/T07` 批 2 | krepi `xtask/src/formal/run.rs`@`865f0d3` 的 `target_phases` 以不防溢出的 `u64` 求和计算登记预算，登记的预算之和超过 `u64` 时进程 panic；`formal merge` 也调用它（`merge.rs`），因此退出而不写合并记录。结果是失败闭合的，`formal check` 也以分片上限拒绝这样的注册表；`krepi/0.1/V00/T07` 批 2 的 `run.rs` 规模上限只剩 1 行，未修（[批 2](../history/krepi/2026-11-13-v00-t07-batch2.md)） | 已处置：纳入 `krepi/0.1/V00/T05` 的 [开工记录](../history/krepi/2026-11-13-v00-t05-start.md)；批 2（krepi #51）改用饱和加法并加 1 个回归测试（[批 2 记录](../history/krepi/2026-11-14-v00-t05-batch2.md)） |
+| KD-188 | 2026-11-14 | ABSORBED | `krepi/0.1/V00/T05` 批 4（Kalyx 0.2 转来的 CD-19 通知） | krepi 测试 `formal::guard::tests::the_committed_registries_parse`（`xtask/src/formal/guard.rs:1181–1190`@`9f41b6e`）断言已提交的 `verification/statements.json` 没有陈述（:1184），并断言 `axioms.json` 与 `tcb.json` 为空（:1186–1189）；登记陈述、库公理或 TCB 项的 PR 因此使 `cargo xtask check` 的 test 步失败，而它是 required 检查。kalyx 照抄了这条测试，在自己的规格 PR 上遇到，经负责人批准删去陈述一句（kalyx 0.2 的 CD-19） | `krepi/0.1/V00/T12`（负责人 2026-11-14 决定 OD-K28，取推荐项：经计划变更新建该 S 级行，并加为 `krepi/0.1/V01/T00` 的验收依赖，[计划变更记录](../history/krepi/2026-11-14-v00-t12-plan-change.md)）；已纳入 `krepi/0.1/V00/T12` [开工记录](../history/krepi/2026-11-15-v00-t12-start.md)（分母清单第 1–3 项），该任务关闭时改为 RESOLVED |
