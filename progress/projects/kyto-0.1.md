@@ -25,7 +25,7 @@
 | kyto/0.1/H00/T03 | PLANNED | NOT RUN | 队列第 4 位；实验台自检与实机鉴定，收据提交到 ktema；验收依赖 `kyto/0.1/H00/T02` |
 | kyto/0.1/H01/T00 | PLANNED | NOT RUN | 队列第 9 位；注入器与采集设备的比较与选型（两种板型通用）；验收依赖 `kyto/0.1/H00/T00`；设备采购由选型 ADR 写明是否授权 |
 | kyto/0.1/H01/T01 | PLANNED | NOT RUN | 队列第 10 位；注入与采集的设备抽象与模拟设备（A0）；验收依赖 `kyto/0.1/H01/T00` |
-| kyto/0.1/E00/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → D1–D4（本仓库提案 `docs/proposals/kyto-screen-landscape.md`，级 1）；D5 等 `krepi/0.1/F01/T04` 的 ADR 与横握形态 ADR（`kyto/0.1/M00/T01` D4）合入，D4 后仍未合入时记 BLOCKED、离开活动位；PR 用 0/2；见 [开工记录](../history/kyto/2026-11-14-e00-t00-start.md) |
+| kyto/0.1/E00/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → D1–D4（本仓库 [提案](../../docs/proposals/kyto-screen-landscape.md)，级 1）；D5 等 `krepi/0.1/F01/T04` 的 ADR 与横握形态 ADR（`kyto/0.1/M00/T01` D4）合入，D4 后仍未合入时记 BLOCKED、离开活动位；PR 用 0/2；见 [开工记录](../history/kyto/2026-11-14-e00-t00-start.md) |
 | kyto/0.1/E00/T01 | PLANNED | NOT RUN | 队列第 6 位；横握键盘；D5 等 `krepi/0.1/F01/T04` 的 ADR 与横握形态 ADR 合入 |
 | kyto/0.1/E00/T02 | PLANNED | NOT RUN | 队列第 7 位；电源，覆盖两族；D5 等横握与翻盖两份形态 ADR（`kyto/0.1/M00/T01`、`kyto/0.1/M00/T02` D4）合入，不等 `krepi/0.1/F01/T05` |
 | kyto/0.1/E00/T03 | PLANNED | NOT RUN | 队列第 11 位；翻盖产品屏；D5 等 `krepi/0.1/F01/T04` 的 ADR 与翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入 |
