@@ -1,0 +1,8 @@
+file	lines	passage	pr
+casxi-build:docs/architecture/interfaces.md	:72	L1：“尚待决策”的“PCB/机械 CAD 工具”一行	ADR
+kyto:CONTRIBUTING.md	:125–128	L2：Building and checking 一节中首个设计文件随附所选设计工具检查的一段	批 2
+kyto:CONTRIBUTING.md	:130–161	L3：Design files 一节	批 2
+kyto:AGENTS.md	:114–116	L4：最后一条中设计工具的部分（首个设计文件随附所选设计工具的检查；同条 :107 的“尚无设计文件”不在其中，见 R24）	批 2
+kyto:README.md	:147–149（至 “that choice.”）、:155–157、:159–160	L5：How the files will be organized 一节中设计工具的部分（工具未选定的一句，原生格式与生成文件两项）	批 2
+kyto:docs/scope.md	:178–180	L6：Open questions 的 Design tools 一条	批 2
+kyto:docs/scope.md	:187–189	L7：Open questions 的 Measurement data and binary files 一条中大文件的一句	批 2
