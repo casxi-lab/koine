@@ -1,0 +1,7 @@
+file	lines	passage	pr
+casxi-build:plans/krepi-target-scope.md	:440	L1：覆盖矩阵 IF-04 行中 kyto 键盘选型 ADR 的横握部分	ADR
+casxi-build:plans/krepi-target-scope.md	:531	L2：跨项目条目“产品屏与键盘”一行中横握键盘的部分	ADR
+kyto:docs/scope.md	:4–7	L3：首段中说明器件尚未选定的部分（no other part has been chosen … the key count and the arrangement within each form are open）	批 2
+kyto:docs/scope.md	:78	L4：Electrical design 表 Keyboard 一行中横握的部分，状态仍为 planned（两族通用的一句不在其中，见 R34）	批 2
+kyto:docs/scope.md	:174–175	L5：Open questions 的 Screen and keyboard 一条中横握键盘的部分	批 2
+kyto:README.md	:106–108	L6：Status 一节中说明器件尚未选定的部分	批 2
