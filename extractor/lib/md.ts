@@ -201,6 +201,17 @@ function walk(node: Nodes, fn: (n: Nodes) => void): void {
   if ('children' in node) for (const c of node.children as Nodes[]) walk(c, fn);
 }
 
+/**
+ * walk, with the start line of the node or, for a node without a source position, of its nearest
+ * ancestor that has one: remark-gfm's literal-autolink transform inserts links without positions
+ * (`（www.example.com` after full-width punctuation, which the tokenizer does not take as a link).
+ */
+function walkLines(node: Nodes, fn: (n: Nodes, line: number) => void, line = 0): void {
+  const own = node.position?.start.line ?? line;
+  fn(node, own);
+  if ('children' in node) for (const c of node.children as Nodes[]) walkLines(c, fn, own);
+}
+
 const MARKER = /^([-*+]|\d{1,9}[.)])([ \t]+|(?=\n|$))/;
 const TASK_BOX = /^\[[ xX]\][ \t]+/;
 const HTML_ANCHOR = /<a\s+[^>]*(?:id|name)=["']([^"']+)/g;
@@ -312,8 +323,8 @@ export class MdDoc {
   /** Links in document order, optionally only those inside `within` (a section or a line range). */
   links(within?: MdSection | { line: number; endLine: number }): MdLink[] {
     const out: MdLink[] = [];
-    walk(this.root, n => {
-      const link = this.linkOf(n);
+    walkLines(this.root, (n, line) => {
+      const link = this.linkOf(n, line);
       if (link && (!within || (link.line >= within.line && link.line <= within.endLine))) out.push(link);
     });
     return out;
@@ -431,14 +442,15 @@ export class MdDoc {
     while (stack.length > 0) close(stack.pop()!, lastLine);
   }
 
-  private linkOf(n: Nodes): MdLink | undefined {
+  /** `line`: the node's own start line, or its nearest positioned ancestor's (see walkLines). */
+  private linkOf(n: Nodes, line: number): MdLink | undefined {
     if (n.type === 'link') {
-      return { url: n.url, text: plainOf(n).trim(), title: n.title ?? undefined, line: n.position!.start.line, raw: this.rawOf(n) };
+      return { url: n.url, text: plainOf(n).trim(), title: n.title ?? undefined, line, raw: this.rawOf(n) || plainOf(n) };
     }
     if (n.type === 'linkReference') {
       const def = this.definitions.get(n.identifier.toLowerCase());
       if (!def) return undefined;
-      return { url: def.url, text: plainOf(n).trim(), title: def.title, line: n.position!.start.line, raw: this.rawOf(n) };
+      return { url: def.url, text: plainOf(n).trim(), title: def.title, line, raw: this.rawOf(n) || plainOf(n) };
     }
     return undefined;
   }
@@ -469,8 +481,8 @@ export class MdDoc {
         r.children.forEach((c, i) => {
           cells.push(this.cellRaw(c, i === r.children.length - 1));
           plain.push(plainOf(c).trim());
-          walk(c, x => {
-            const l = this.linkOf(x);
+          walkLines(c, (x, line) => {
+            const l = this.linkOf(x, line);
             if (l) links.push({ ...l, cell: i });
           });
         });
