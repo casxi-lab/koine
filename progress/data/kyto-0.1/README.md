@@ -21,3 +21,7 @@
 | [h00-t02-tests.tsv](h00-t02-tests.tsv) | 同一任务各判据对应的测试与记录及所在批次 | `id`、`criterion`、`kind`、`test`、`place`、`batch` | 开工记录冻结，此后只减不增 |
 | [h00-t02-readings.tsv](h00-t02-readings.tsv) | 同一任务 D1–D6 的细化与读法，及发现的处置 | `id`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
 | [h00-t02-doc-locations.tsv](h00-t02-doc-locations.tsv) | D6 与格式改动要改写的 kyto 文档位置（kyto@`227816c` 的行号）与所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增 |
+| [e00-t00-readings.tsv](e00-t00-readings.tsv) | `kyto/0.1/E00/T00` D1–D6 的细化与读法，及发现与评审意见的处置 | `id`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
+| [e00-t00-parameters.tsv](e00-t00-parameters.tsv) | 同一任务提案中每个候选逐项写的参数（D1–D3 比较表的各行）与出处规则 | `id`、`criterion`、`parameter`、`source_rule`、`basis` | 开工记录冻结，此后只减不增 |
+| [e00-t00-sources.tsv](e00-t00-sources.tsv) | 同一任务提案须引用的平台出处：官方 PDF 带版本与 SHA-256（2026-11-14 下载，其中 5 份与研究所记的 SHA-256 相同），官方文档仓库带提交，内核源码为参考、带提交与文件的 SHA-256，项目组工件带日期与 SHA-256，本仓库记录只带提交；候选的数据手册写在提案中 | `id`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增 |
+| [e00-t00-doc-locations.tsv](e00-t00-doc-locations.tsv) | D5 的 ADR 提交要改的 krepi 目标全集位置（casxi-build@`945926e` 的行号）与 D6 要改写的 kyto 文档位置（kyto@`f447c36` 的行号）及所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增；行号在该 PR 时重写，处数不变 |
