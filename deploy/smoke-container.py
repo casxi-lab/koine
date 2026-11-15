@@ -77,7 +77,7 @@ def checks(pages, upload, token, commit, container):
     status, _, body = request(pages + "/api/health")
     out["pages health"] = status == 200 and json.loads(body) == {"ok": True}
     out["upload health"] = request(upload + "/api/health")[0] == 200
-    for path in ("/", "/roadmap", "/data/core.json", "/favicon.svg"):
+    for path in ("/", "/roadmap", "/data/core.json", "/favicon.svg", "/apple-touch-icon.png"):
         out[f"{path} refused without the outpost header"] = request(pages + path)[0] == 401
     status, h, index = request(pages + "/", headers=USER)
     out["index with the header"] = status == 200 and b'<div id="root">' in index
@@ -86,6 +86,8 @@ def checks(pages, upload, token, commit, container):
     out["referrer and nosniff"] = (h.get("referrer-policy"), h.get("x-content-type-options")) == ("no-referrer", "nosniff")
     out["private cache"] = h.get("cache-control", "").startswith("private")
     out["history fallback"] = request(pages + "/e/plans/krepi-0.1.md", headers=USER)[2] == index
+    status, h, _ = request(pages + "/apple-touch-icon.png", headers=USER)
+    out["touch icon is a PNG"] = status == 200 and h.get("content-type") == "image/png"
     assets = re.findall(rb'src="(/assets/[^"]+\.js)"', index)
     if assets:
         status, h, body = request(pages + assets[0].decode(), headers={**USER, "Accept-Encoding": "gzip"})
