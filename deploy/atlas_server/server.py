@@ -172,6 +172,11 @@ class _Base(BaseHTTPRequestHandler):
                                                                                  **(headers or {})}, close=close)
 
 
+# Safari fetches the touch icon without the outpost's cookie, so the outpost lets exactly these
+# paths through without login (skip_path_regex in homelab); they only ever serve the icon image.
+TOUCH_ICONS = ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png")
+
+
 def make_pages_handler(site, store, auth_header=AUTH_HEADER):
     common = {"Content-Security-Policy": site.csp, "Referrer-Policy": "no-referrer",
               "X-Content-Type-Options": "nosniff"}
@@ -193,6 +198,8 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER):
             path = urlsplit(self.path).path
             if path == "/api/health":
                 return self.json(200, {"ok": True})
+            if path in TOUCH_ICONS and TOUCH_ICONS[0] in site.files:
+                return self.site_file(site.files[TOUCH_ICONS[0]])
             if not self.headers.get(auth_header):
                 return self.json(401, {"error": "login required"})
             path = unquote(path)
