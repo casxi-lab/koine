@@ -58,7 +58,7 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-M02 | 工具链的选定：从 [提案](../../docs/proposals/kyto-cad-tools.md) 的三个组合（KiCad 10.0.8 分别配 FreeCAD 1.1.4、OpenSCAD 2021.01（RC0 另列）、build123d 0.13.0）中选 1 个，或记录暂不选定与理由；同一 ADR 写版本固定方式、源文件格式与导出规则、脚本与工具的语言（HIL 软件除外）与大文件规则 | `kyto/0.1/M00/T00` D5（负责人 ADR）、D6（kyto 文档） | 提案的补充（x86_64 runner 的事实与一次试跑）合入后重新提问，推荐默认届时按提案与补充的事实写；此前会话按批 1 的事实建议组合 3，负责人选“暂不选定”后改为重开选型（[runner 的计划变更记录](../history/kyto/2026-11-15-m00-t00-runner-plan-change.md)）。决定前任务停在 D5，为 IN PROGRESS、占活动位、不占线 |
+| OD-M02 | 工具链的选定：从 [提案](../../docs/proposals/kyto-cad-tools.md) 的三个组合（KiCad 10.0.8 分别配 FreeCAD 1.1.4、OpenSCAD 2021.01（RC0 另列）、build123d 0.13.0）中选 1 个，或记录暂不选定与理由；同一 ADR 写版本固定方式、源文件格式与导出规则、脚本与工具的语言（HIL 软件除外）与大文件规则 | `kyto/0.1/M00/T00` D5（负责人 ADR）、D6（kyto 文档） | 提案的补充（x86_64 runner 的事实与一次试跑）合入后重新提问，推荐默认届时按提案与补充的事实写；四项规则仍取提案的推荐默认（负责人第 31 批已选，补充改写的版本固定一条在重新提问时一并确认）；此前会话按批 1 的事实建议组合 3，负责人选“暂不选定”后改为重开选型（[runner 的计划变更记录](../history/kyto/2026-11-15-m00-t00-runner-plan-change.md)）。决定前任务停在 D5，为 IN PROGRESS、占活动位、不占线 |
 
 ### 已决定
 
@@ -79,6 +79,7 @@
 | MD-14 | 2026-11-13 | OPEN | `kyto/0.1/H00/T01` | Pi 5 板型描述的敏感行形式（`[[sensitive]]`）原只有序列号、MAC、地址与 CID 的形式；CSD 与根分区 PARTUUID 的形式已由 kyto#10（`kyto/0.1/H00/T01` 批 2，见其批次记录的“说明”）加上；进入 Linux 之后出现的主机名、ext4 UUID 与 EUI-64 形式的 IPv6 地址仍没有形式，实验台上退回 SD 卡并进入 Linux 的收据（如 `kyto/0.1/H00/T03` D4 的实机运行）会把它们留在公开版本中（kyto `tools/boards/raspberry-pi-5.toml` 的 sensitive 一节） | `kyto/0.1/H00/T03` 的开工记录：作为 D4（实机退回 SD 卡）的细化纳入（补余下的形式，或那次运行的公开版本不发布），或拒绝 |
 | MD-17 | 2026-11-13 | OPEN | `kyto/0.1/H00/T01` 关闭前核对 | 语料与录制转录的核对（kyto `tools/kyto-bench/tests/fuzz.rs` 的 `the_corpus_and_recordings_hold_documentation_values_only`）按板型的敏感行形式与点分 IPv4、带分隔符的 MAC 形状查找；不带分隔符的 MAC 与十六进制形式的 IPv4 不在其中（探测发现，现有语料与录制转录中没有这类值） | `kyto/0.1/H00/T03` 的开工记录：与 MD-14 一并处理（实验台上取得的转录要进 kyto 的语料或录制转录时，按此细化核对），或拒绝 |
 | MD-18 | 2026-11-14 | OPEN | `kyto/0.1/E00/T01` 开工 | kyto `docs/scope.md:78`（kyto@`f447c36`）Keyboard 一行写 “Press, release and repeat, modifier keys and combinations, and the response to cancel reach the software through krepi's input driver”，与已定分界部分不合：按下与释放经驱动交出，一致；重复与组合（键位表、多层键）在 kosmo 的显示服务器产生，不经驱动（[随 kosmo 显示栈定位的计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09) 第 2 条，[接口契约](../../docs/architecture/interfaces.md) IF-04）；取消的长按由驱动识别（同一计划变更第 3 条），与该句部分一致。这一句两族通用，不在 `kyto/0.1/E00/T01` D6 所改的“横握的部分”之内（其开工记录读法 R34）；`kyto/0.1/E00/T04` D6 同样只改“翻盖的部分”（`plans/kyto-0.1.md:112`），纳入任一任务都会扩大 D6 | 负责人决定：经负责人批准的计划变更（TS-06）交某一任务的 D6，或另立 kyto 文档维护改动；`kyto/0.1/E00/T04` 的开工记录只能在该计划变更之后纳入 |
+| MD-19 | 2026-11-15 | OPEN | `kyto/0.1/M00/T00` 的 [runner 计划变更](../history/kyto/2026-11-15-m00-t00-runner-plan-change.md) | 计划变更重开已勾选的判据时，计划变更记录的 YAML 头（[文档元数据](../../docs/governance/metadata.md#历史记录) 的 `plan-change` 一行）没有重开判据的键；批 1 记录的 `criteria_checked: [D1, D2, D3, D4]` 不改，批 2 记录合入之前，由记录派生的状态（护栏 10）仍显示 D1、D3、D4 已勾选，与状态页不一致 | casxi-build 的维护改动：文档元数据与检查脚本给 `plan-change` 加重开判据的键（如 `criteria_reopened`），或规定由下一批的记录写明；负责人决定 |
 
 ### 已处置
 
