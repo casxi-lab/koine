@@ -77,8 +77,10 @@ def checks(pages, upload, token, commit, container):
     status, _, body = request(pages + "/api/health")
     out["pages health"] = status == 200 and json.loads(body) == {"ok": True}
     out["upload health"] = request(upload + "/api/health")[0] == 200
-    for path in ("/", "/roadmap", "/data/core.json", "/favicon.svg", "/apple-touch-icon.png"):
+    for path in ("/", "/roadmap", "/data/core.json", "/favicon.svg", "/apple-touch-icon-167x167.png"):
         out[f"{path} refused without the outpost header"] = request(pages + path)[0] == 401
+    status, h, _ = request(pages + "/apple-touch-icon.png")
+    out["touch icon without the outpost header"] = status == 200 and h.get("content-type") == "image/png"
     status, h, index = request(pages + "/", headers=USER)
     out["index with the header"] = status == 200 and b'<div id="root">' in index
     csp = h.get("content-security-policy", "")

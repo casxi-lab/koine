@@ -24,6 +24,7 @@ INDEX = ("<!doctype html><html><head><title>casξ atlas</title>"
          '<script type="module" crossorigin src="/assets/index-AbC123.js"></script></head>'
          '<body><div id="root"></div></body></html>')
 USER = {"X-authentik-username": "owner"}
+ICON = b"\x89PNG\r\n\x1a\n" + b"icon" * 16
 
 
 class Servers:
@@ -37,6 +38,7 @@ class Servers:
         (self.site_dir / "index.html").write_text(INDEX)
         (self.site_dir / "assets" / "index-AbC123.js").write_text("console.log('atlas');\n" * 200)
         (self.site_dir / "favicon.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+        (self.site_dir / "apple-touch-icon.png").write_bytes(ICON)
         (self.site_dir / "data" / "core.json").write_text('{"from": "the site build"}')
         self.store = store or Store(root / "volume", limits=limits)
         self.logs = []
@@ -102,6 +104,19 @@ class PagesTest(ServerCase):
         self.assertEqual(self.s.get("/", method="HEAD")[0], 401)
         self.assertEqual(self.s.call(self.s.pages, "POST", "/", b"x")[0], 401)
         self.assertEqual(self.s.get("/", USER)[0], 200)
+
+    def test_touch_icon_needs_no_header(self):
+        # Safari fetches it without the outpost cookie; only these exact paths, only the icon.
+        for path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
+            with self.subTest(path=path):
+                status, h, body = self.s.get(path)
+                self.assertEqual((status, h["content-type"], body), (200, "image/png", ICON))
+                self.assertEqual(self.s.get(path, method="HEAD")[0], 200)
+        for path in ("/apple-touch-icon.png/", "/apple-touch-icon.png/../data/core.json", "/%61pple-touch-icon.png",
+                     "/apple-touch-icon-167x167.png", "/favicon.ico"):
+            with self.subTest(path=path):
+                self.assertEqual(self.s.get(path)[0], 401)
+        self.assertEqual(self.s.call(self.s.pages, "POST", "/apple-touch-icon.png", b"x")[0], 401)
 
     def test_unread_body_closes_the_connection(self):
         status, headers, _ = self.s.call(self.s.pages, "GET", "/", b"GET /next HTTP/1.1\r\n\r\n",
