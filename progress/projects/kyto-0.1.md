@@ -30,7 +30,7 @@
 | kyto/0.1/E00/T02 | PLANNED | NOT RUN | 队列第 7 位；电源，覆盖两族；D5 等横握与翻盖两份形态 ADR（`kyto/0.1/M00/T01`、`kyto/0.1/M00/T02` D4）合入，不等 `krepi/0.1/F01/T05` |
 | kyto/0.1/E00/T03 | PLANNED | NOT RUN | 队列第 11 位；翻盖产品屏；D5 等 `krepi/0.1/F01/T04` 的 ADR 与翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入 |
 | kyto/0.1/E00/T04 | PLANNED | NOT RUN | 队列第 12 位；翻盖键盘；D5 等 `krepi/0.1/F01/T04` 的 ADR 与翻盖形态 ADR 合入 |
-| kyto/0.1/M00/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → D1–D4（本仓库提案 `docs/proposals/kyto-cad-tools.md`，级 1）；之后在 D5 等负责人 ADR，为 IN PROGRESS、占活动位、不占线；PR 用 0/2；见 [开工记录](../history/kyto/2026-11-15-m00-t00-start.md) |
+| kyto/0.1/M00/T00 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → D1–D4（本仓库 [提案](../../docs/proposals/kyto-cad-tools.md)，级 1）；之后在 D5 等负责人 ADR，为 IN PROGRESS、占活动位、不占线；PR 用 0/2；见 [开工记录](../history/kyto/2026-11-15-m00-t00-start.md) |
 | kyto/0.1/M00/T01 | PLANNED | NOT RUN | 队列第 13 位；横握形态；D1 等横握产品屏、横握键盘与电源三份提案合入；D3 的纸模由负责人或其指定的人制作 |
 | kyto/0.1/M00/T02 | PLANNED | NOT RUN | 队列第 14 位；翻盖形态；D1 等翻盖产品屏、翻盖键盘与电源三份提案合入；D3 的纸模由负责人或其指定的人制作 |
 
