@@ -77,10 +77,15 @@ def checks(pages, upload, token, commit, container):
     status, _, body = request(pages + "/api/health")
     out["pages health"] = status == 200 and json.loads(body) == {"ok": True}
     out["upload health"] = request(upload + "/api/health")[0] == 200
-    for path in ("/", "/roadmap", "/data/core.json", "/favicon.svg", "/apple-touch-icon-167x167.png"):
+    for path in ("/", "/roadmap", "/data/core.json", "/favicon.svg", "/apple-touch-icon-167x167.png", "/login.html"):
         out[f"{path} refused without the outpost header"] = request(pages + path)[0] == 401
     status, h, _ = request(pages + "/apple-touch-icon.png")
     out["touch icon without the outpost header"] = status == 200 and h.get("content-type") == "image/png"
+    status, h, body = request(pages + "/login?rd=%2Froadmap")
+    out["login page without the outpost header"] = (status == 200 and b"/outpost.goauthentik.io/start" in body
+                                                     and "'sha256-" in h.get("content-security-policy", ""))
+    status, h, _ = request(pages + "/manifest.webmanifest")
+    out["manifest without the outpost header"] = status == 200 and h.get("content-type") == "application/manifest+json"
     status, h, index = request(pages + "/", headers=USER)
     out["index with the header"] = status == 200 and b'<div id="root">' in index
     csp = h.get("content-security-policy", "")

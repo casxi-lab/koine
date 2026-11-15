@@ -25,6 +25,9 @@ INDEX = ("<!doctype html><html><head><title>casξ atlas</title>"
          '<body><div id="root"></div></body></html>')
 USER = {"X-authentik-username": "owner"}
 ICON = b"\x89PNG\r\n\x1a\n" + b"icon" * 16
+LOGIN_SCRIPT = "\n      location.replace('/');\n    "
+LOGIN = f"<!doctype html><html><head><title>login</title></head><body><script>{LOGIN_SCRIPT}</script></body></html>"
+MANIFEST = '{"name": "casxi atlas", "start_url": "/login?rd=%2F"}'
 
 
 class Servers:
@@ -39,6 +42,8 @@ class Servers:
         (self.site_dir / "assets" / "index-AbC123.js").write_text("console.log('atlas');\n" * 200)
         (self.site_dir / "favicon.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
         (self.site_dir / "apple-touch-icon.png").write_bytes(ICON)
+        (self.site_dir / "login.html").write_text(LOGIN)
+        (self.site_dir / "manifest.webmanifest").write_text(MANIFEST)
         (self.site_dir / "data" / "core.json").write_text('{"from": "the site build"}')
         self.store = store or Store(root / "volume", limits=limits)
         self.logs = []
@@ -117,6 +122,23 @@ class PagesTest(ServerCase):
             with self.subTest(path=path):
                 self.assertEqual(self.s.get(path)[0], 401)
         self.assertEqual(self.s.call(self.s.pages, "POST", "/apple-touch-icon.png", b"x")[0], 401)
+
+    def test_login_page_and_manifest_need_no_header(self):
+        # A home-screen web app opens to the login page instead of the outpost's redirect; the
+        # manifest is fetched without credentials. Neither carries data.
+        status, h, body = self.s.get("/login?rd=%2Froadmap")
+        self.assertEqual((status, h["content-type"], body.decode()), (200, "text/html; charset=utf-8", LOGIN))
+        digest = base64.b64encode(hashlib.sha256(LOGIN_SCRIPT.encode()).digest()).decode()
+        self.assertIn(f"script-src 'self' 'sha256-{digest}'", h["content-security-policy"])
+        self.assertNotIn(base64.b64encode(hashlib.sha256(INLINE.encode()).digest()).decode(), h["content-security-policy"])
+        self.assertIn("frame-ancestors 'none'", h["content-security-policy"])
+        status, h, body = self.s.get("/manifest.webmanifest")
+        self.assertEqual((status, h["content-type"], body.decode()), (200, "application/manifest+json", MANIFEST))
+        self.assertNotIn(digest, h["content-security-policy"])
+        for path in ("/login.html", "/login/", "/login/x", "/%6Cogin"):
+            with self.subTest(path=path):
+                self.assertEqual(self.s.get(path)[0], 401)
+        self.assertEqual(self.s.call(self.s.pages, "POST", "/login", b"x")[0], 401)
 
     def test_unread_body_closes_the_connection(self):
         status, headers, _ = self.s.call(self.s.pages, "GET", "/", b"GET /next HTTP/1.1\r\n\r\n",

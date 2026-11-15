@@ -1,0 +1,10 @@
+{
+  "name": "casξ atlas",
+  "short_name": "casξ atlas",
+  "start_url": "/login?rd=%2F",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f9f9f7",
+  "theme_color": "#f9f9f7",
+  "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}

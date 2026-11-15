@@ -103,6 +103,8 @@ class Site:
             self.files[url] = f
         self.index = self.files["/index.html"]
         self.csp = page_csp(self.index.body.decode("utf-8"))
+        login = self.files.get("/login.html")
+        self.login_csp = page_csp(login.body.decode("utf-8")) if login else None
 
 
 def accepts_gzip(header):
@@ -175,6 +177,9 @@ class _Base(BaseHTTPRequestHandler):
 # Safari fetches the touch icon without the outpost's cookie, so the outpost lets exactly these
 # paths through without login (skip_path_regex in homelab); they only ever serve the icon image.
 TOUCH_ICONS = ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png")
+# Also outside the login: the web app manifest (fetched without credentials) and the login page,
+# which a home-screen web app opens to instead of a blank page. Neither carries any data.
+OPEN_FILES = {"/login": "/login.html", "/manifest.webmanifest": "/manifest.webmanifest"}
 
 
 def make_pages_handler(site, store, auth_header=AUTH_HEADER):
@@ -200,6 +205,10 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER):
                 return self.json(200, {"ok": True})
             if path in TOUCH_ICONS and TOUCH_ICONS[0] in site.files:
                 return self.site_file(site.files[TOUCH_ICONS[0]])
+            if path in OPEN_FILES and OPEN_FILES[path] in site.files:
+                # The login page carries its own inline script, allowed by its own hash.
+                csp = {"Content-Security-Policy": site.login_csp} if path == "/login" else None
+                return self.site_file(site.files[OPEN_FILES[path]], csp)
             if not self.headers.get(auth_header):
                 return self.json(401, {"error": "login required"})
             path = unquote(path)
@@ -233,9 +242,10 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER):
                 return True
             return False
 
-        def site_file(self, f):
+        def site_file(self, f, extra=None):
             headers = {"ETag": f.etag, "Vary": "Accept-Encoding",
-                       "Cache-Control": "private, max-age=31536000, immutable" if f.immutable else "private, no-cache"}
+                       "Cache-Control": "private, max-age=31536000, immutable" if f.immutable else "private, no-cache",
+                       **(extra or {})}
             if self.revalidate(f.etag, headers):
                 return
             body = f.body

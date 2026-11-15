@@ -1,5 +1,5 @@
 // fetchJson behind the authentik outpost: a login redirect or refusal is a SessionExpiredError and
-// reloads the page once per minute; a 404 stays a BundleMissingError.
+// goes to the site's login page once per minute; a 404 stays a BundleMissingError.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,7 +21,7 @@ function stubWindow() {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => void store.set(k, v),
     },
-    location: { reload },
+    location: { assign: reload, pathname: '/roadmap', search: '?view=graph', hash: '#m2' },
   });
   return { reload, store };
 }
@@ -43,7 +43,7 @@ describe('fetchJson and the login', () => {
     vi.unstubAllGlobals();
   });
 
-  it('turns a login redirect into SessionExpiredError and reloads once per minute', async () => {
+  it('turns a login redirect into SessionExpiredError and opens the login page once per minute', async () => {
     const { reload } = stubWindow();
     const fetch = vi.fn(async (_url: string, _init?: RequestInit) => response({ type: 'opaqueredirect', status: 0 }));
     vi.stubGlobal('fetch', fetch);
@@ -51,6 +51,7 @@ describe('fetchJson and the login', () => {
     expect(first).toBeInstanceOf(SessionExpiredError);
     expect(first?.reloading).toBe(true);
     expect(reload).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledWith('/login?rd=%2Froadmap%3Fview%3Dgraph%23m2');
     expect(fetch.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
     // Back again within the minute: no second reload, the page shows the message.
     vi.advanceTimersByTime(30_000);
@@ -74,9 +75,9 @@ describe('fetchJson and the login', () => {
     expect(await failure(fetchJson('core.json'))).toBeInstanceOf(BundleMissingError);
   });
 
-  it('never reloads when session storage is unavailable', async () => {
+  it('never leaves the page when session storage is unavailable', async () => {
     const reload = vi.fn();
-    vi.stubGlobal('window', { get sessionStorage() { throw new Error('denied'); }, location: { reload } });
+    vi.stubGlobal('window', { get sessionStorage() { throw new Error('denied'); }, location: { assign: reload } });
     vi.stubGlobal('fetch', vi.fn(async () => response({ type: 'opaqueredirect', status: 0 })));
     const e = await failure(fetchJson('core.json'));
     expect(e).toBeInstanceOf(SessionExpiredError);

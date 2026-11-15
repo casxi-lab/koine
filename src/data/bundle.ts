@@ -19,11 +19,12 @@ export class BundleMissingError extends Error {
 
 /**
  * The login in front of the site (the authentik outpost on the homelab service) has expired: the
- * data request was redirected to the login page or refused. A page reload goes through the login.
+ * data request was redirected to the login page or refused. The site's own login page (`/login`,
+ * outside the outpost's login) leads through it and back to this page.
  */
 export class SessionExpiredError extends Error {
   readonly url: string;
-  /** True when this error already triggered the one automatic reload. */
+  /** True when this error already sent the page to the login page. */
   readonly reloading: boolean;
   constructor(url: string, detail: string, reloading: boolean) {
     super(`${url}: ${detail}`);
@@ -36,8 +37,18 @@ export class SessionExpiredError extends Error {
 const REAUTH_KEY = 'casxi-atlas:reauth-at';
 const REAUTH_WINDOW_MS = 60_000;
 
-/** Reload once to pass the login again; a second expiry within a minute is shown instead. */
-function reloadForLogin(): boolean {
+/**
+ * The site's login page for the current page. It never redirects by itself: a home-screen web app
+ * on iOS shows a blank page when its start is redirected to the identity provider's origin, so the
+ * page checks the session and offers the login (public/login.html).
+ */
+export function loginHref(): string {
+  const here = window.location.pathname + window.location.search + window.location.hash;
+  return `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}login?rd=${encodeURIComponent(here)}`;
+}
+
+/** Go to the login page once; a second expiry within a minute is shown instead. */
+function goToLogin(): boolean {
   let last = 0;
   try {
     last = Number(window.sessionStorage.getItem(REAUTH_KEY) ?? 0);
@@ -50,7 +61,7 @@ function reloadForLogin(): boolean {
   } catch {
     return false;
   }
-  window.location.reload();
+  window.location.assign(loginHref());
   return true;
 }
 
@@ -66,7 +77,7 @@ export async function fetchJson<T>(file: string): Promise<T> {
   }
   if (res.type === 'opaqueredirect' || res.status === 401 || res.status === 403) {
     const detail = res.type === 'opaqueredirect' ? 'redirected to the login' : `HTTP ${res.status}`;
-    throw new SessionExpiredError(url, detail, reloadForLogin());
+    throw new SessionExpiredError(url, detail, goToLogin());
   }
   if (res.status === 404) throw new BundleMissingError(url, 'HTTP 404');
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
