@@ -221,6 +221,36 @@ describe('tables: drift and escapes', () => {
   });
 });
 
+describe('links without a source position', () => {
+  // casxi-build 04e47f3, docs/proposals/kyto-cad-tools.md line 254: a bare www address after
+  // full-width punctuation becomes a link only in remark-gfm's transform, which sets no position.
+  const text = [
+    '# Title',
+    '',
+    '正文（www.example.com 的产品页返回 403）。',
+    '',
+    '| 项目 | 说明 |',
+    '|---|---|',
+    '| CM5 | 格式未知（www.raspberrypi.com 的产品页对普通请求返回 403） |',
+    '',
+  ].join('\n');
+  const doc = parseMd(text);
+
+  it('takes the line of the enclosing node', () => {
+    const links = doc.links();
+    expect(links.map(l => [l.url, l.line, l.raw])).toEqual([
+      ['http://www.example.com', 3, 'www.example.com'],
+      ['http://www.raspberrypi.com', 7, 'www.raspberrypi.com'],
+    ]);
+    expect(doc.links({ line: 7, endLine: 7 }).map(l => l.url)).toEqual(['http://www.raspberrypi.com']);
+  });
+
+  it('keeps them in table rows', () => {
+    const [table] = doc.tables();
+    expect(table.rows[0].links.map(l => [l.url, l.line, l.cell])).toEqual([['http://www.raspberrypi.com', 7, 1]]);
+  });
+});
+
 describe('plainText', () => {
   it('renders inline Markdown as text', () => {
     expect(plainText('a <br> b `c` [d](x.md) **e** $x_1$ <sub>2</sub>')).toBe('a \n b c d e $x_1$ 2');
