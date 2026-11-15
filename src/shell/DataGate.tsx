@@ -7,7 +7,7 @@ import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BundleMissingError, DATA_BASE, SessionExpiredError, useAtlasState } from '@/data';
+import { BundleMissingError, DATA_BASE, loginHref, SessionExpiredError, useAtlasState } from '@/data';
 
 export function DataGate({ children }: { children: ReactNode }) {
   const s = useAtlasState();
@@ -106,7 +106,7 @@ export function RouteError() {
   );
 }
 
-/** The login in front of the site expired; one reload is already on its way, or the user retries. */
+/** The login in front of the site expired; the login page is already loading, or the user goes there. */
 function SessionExpired({ error }: { error: SessionExpiredError }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 py-10" role="alert">
@@ -114,9 +114,9 @@ function SessionExpired({ error }: { error: SessionExpiredError }) {
         <TriangleAlert className="size-5" />
       </div>
       <div>
-        <h1 className="text-xl font-semibold text-ink-1">{error.reloading ? '登录已过期，正在重新登录…' : '登录已过期'}</h1>
+        <h1 className="text-xl font-semibold text-ink-1">{error.reloading ? '登录已过期，正在打开登录页…' : '登录已过期'}</h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-2">
-          读取数据时被转到了登录页。重新加载页面即可再次登录；如果一直回到这里，请检查登录状态后再试。
+          读取数据时被转到了登录。在登录页重新登录后会回到这一页；如果一直回到这里，请检查登录状态后再试。
         </p>
       </div>
       <details className="text-xs text-ink-3">
@@ -125,7 +125,7 @@ function SessionExpired({ error }: { error: SessionExpiredError }) {
       </details>
       {!error.reloading && (
         <div>
-          <Button onClick={() => window.location.reload()}>
+          <Button onClick={() => window.location.assign(loginHref())}>
             <RefreshCw />
             重新登录
           </Button>
