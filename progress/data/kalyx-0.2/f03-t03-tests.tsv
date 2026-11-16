@@ -1,0 +1,34 @@
+id	kind	source	test	kalyx_file	criterion	note
+T01	carried	src/algebra/field/elimination/properties.rs:443	exact_reductions_are_reduced_row_echelon_forms	src/elimination/tests.rs	D1	300 组固定种子；`ExactResidues` 上完全约化的结果是输入的简化行阶梯形
+T02	carried	src/algebra/field/elimination/properties.rs:488	forward_elimination_yields_the_determinant	src/elimination/tests.rs	D1	300 组；只向下消元的存储所乘主元之积等于余子式展开的行列式
+T03	carried	src/algebra/field/elimination/properties.rs:538	undecided_candidates_are_passed_over	src/elimination/tests.rs	D1	原名 unknown_candidates_are_passed_over
+T04	carried	src/algebra/field/elimination/properties.rs:584	undecided_columns_end_the_reduction	src/elimination/tests.rs	D1	D1 的 Undecided 1 例：依赖未知判零的约化返回 `Reduction::Undecided` 及其原因，搜索之后不再调用钩子
+T05	carried	src/algebra/field/elimination/properties.rs:619	undecided_answers_never_become_pivots	src/elimination/tests.rs	D1	原名 unknown_answers_never_become_pivots；400 组
+T06	carried	src/algebra/field/elimination/properties.rs:677	the_skeleton_never_charges	src/elimination/tests.rs	D1	不计费的域与存储在耗尽的预算与已取消的标志下照常完成
+T07	carried	src/algebra/field/elimination/properties.rs:697	a_failing_hook_ends_the_reduction	src/elimination/tests.rs	D1	每个存储点各失败一次：以该钩子的错误结束，之后不再调用钩子；骨架不自己构造错误
+T08	new	-	the_skeleton_holds_no_frame_and_no_reservation	src/elimination/tests.rs	D1	调用者先开 1 个帧、预留一份存储；每个带上下文的钩子与每次判零被调用时，以及约化之后，`Context::open_frames()` 与 `Context::retained()` 都等于调用者的值；另在结案记录中检索 `src/elimination.rs` 的非测试代码，`.reserve(`、`.release(`、`enter_frame`、`set_frame_cost`、`leave_frame` 为 0 处（先例 f03-t02-tests.tsv T49）
+T09	new	verification/Casxi/Qualification/EliminationSkeleton.lean:51 find_pivot_nonzero	the_search_stops_at_the_first_nonzero_answer	src/elimination/tests.rs	D2	资格定理改写
+T10	new	verification/Casxi/Qualification/EliminationSkeleton.lean:70 find_pivot_zero	the_search_passes_over_a_zero_answer	src/elimination/tests.rs	D2	同上
+T11	new	verification/Casxi/Qualification/EliminationSkeleton.lean:91 find_pivot_unknown	the_search_passes_over_an_undecided_answer_and_remembers_the_first	src/elimination/tests.rs	D2	同上
+T12	new	verification/Casxi/Qualification/EliminationSkeleton.lean:112 find_pivot_done	after_the_last_candidate_the_search_returns_the_answer_of_the_column	src/elimination/tests.rs	D2	同上
+T13	new	verification/Casxi/Qualification/EliminationSkeleton.lean:127 first_unknown_zero	the_first_undecided_answer_replaces_zero	src/elimination/tests.rs	D2	同上
+T14	new	verification/Casxi/Qualification/EliminationSkeleton.lean:132 first_unknown_kept	a_later_undecided_answer_keeps_the_first_reason	src/elimination/tests.rs	D2	同上
+T15	new	verification/Casxi/Qualification/EliminationSkeleton.lean:138 reduce_columns_zero	a_column_that_answered_zero_is_passed_over	src/elimination/tests.rs	D2	同上
+T16	new	verification/Casxi/Qualification/EliminationSkeleton.lean:161 reduce_columns_undecided	an_undecided_column_ends_the_reduction_without_a_hook	src/elimination/tests.rs	D2	同上
+T17	new	verification/Casxi/Qualification/EliminationSkeleton.lean:181 eliminate_row_unknown	an_undecided_entry_of_another_row_is_eliminated	src/elimination/tests.rs	D2	同上
+T18	new	verification/Casxi/Qualification/EliminationSkeleton.lean:198 complete_never_fails	a_reduction_over_a_field_that_always_decides_unwraps	src/elimination/tests.rs	D2	同上
+T19	new	verification/Casxi/Qualification/EliminationSkeleton.lean:208 reduce_columns_nonzero	a_column_that_answered_nonzero_runs_the_pivot_step	src/elimination/tests.rs	D2	同上
+T20	new	verification/Casxi/Qualification/EliminationSkeleton.lean:234 pivot_step_in_place	a_pivot_in_the_current_row_stays_in_place	src/elimination/tests.rs	D2	同上
+T21	new	verification/Casxi/Qualification/EliminationSkeleton.lean:257 normalize_row_step	normalization_divides_the_pivot_row_entry_by_entry	src/elimination/tests.rs	D2	同上
+T22	new	verification/Casxi/Qualification/EliminationSkeleton.lean:276 eliminate_rows_pivot_row	the_elimination_passes_over_the_pivot_row	src/elimination/tests.rs	D2	同上
+T23	new	verification/Casxi/Qualification/EliminationSkeleton.lean:293 eliminate_rows_other	the_elimination_eliminates_from_every_other_row	src/elimination/tests.rs	D2	同上
+T24	new	verification/Casxi/Qualification/EliminationSkeleton.lean:312 eliminate_row_zero	a_zero_entry_of_another_row_is_left_as_it_is	src/elimination/tests.rs	D2	同上
+T25	new	verification/Casxi/Qualification/EliminationSkeleton.lean:325 eliminate_row_nonzero	a_nonzero_entry_of_another_row_is_eliminated	src/elimination/tests.rs	D2	同上
+T26	new	verification/Casxi/Qualification/EliminationSkeleton.lean:341 subtract_row_step	row_subtraction_replaces_each_entry_by_its_difference	src/elimination/tests.rs	D2	同上
+T27	new	verification/Casxi/Qualification/EliminationSkeleton.lean:368 reduce_hazy_single	a_single_undecided_entry_gives_an_undecided_reduction	src/elimination/tests.rs	D2	同上；$\mathbb F_5$ 上判零对 3 答未知的 1×1 矩阵
+T28	new	-	reductions_over_prime_fields_match_naive_elimination	src/elimination/tests.rs	D2	1,000 组固定种子；`PrimeField` 取 2、3、5、7、251、65521、4294967291，至多 6 行 8 列，主元列数随机；与测试代码中的朴素 Gauss–Jordan 消元（u64 模运算）比较主元列与全部元素
+T29	new	-	an_elimination_over_a_prime_field_passes_at_the_exact_work_and_fails_one_unit_below	src/elimination/tests.rs	D3	代表输入 B01–B03；少 1 时得 ResourceLimit，`Field(max_work)`
+T30	new	-	an_elimination_over_a_prime_field_passes_at_the_exact_storage_and_fails_one_byte_below	src/elimination/tests.rs	D3	代表输入 B01–B03；行存储在钩子中预留（`begin_reduction` 预留工作副本，`reserve_pivot` 每个主元列预留 8 字节），恰为所需时通过，少 1 字节时最后一次预留在钩子中失败，得 ResourceLimit，`LimitId::Field(LimitField::StorageBytes)`、范围 `LimitScope::Temporary`
+T31	new	-	cancellation_at_every_charge_of_an_elimination_is_reported	src/elimination/tests.rs	D3	代表输入 B01–B03；第 1 至第 K 次计费处各注入一次取消，得 Cancelled；K 实测，写入批次记录
+T32	new	-	a_failed_or_cancelled_elimination_keeps_its_input_and_the_retained_storage	src/elimination/tests.rs	D3	工作量与存储不足（各若干档）及每个取消点之后：调用者的输入矩阵不变，行存储是工作副本、失败后丢弃；调用者在 `reduce` 返回后释放行存储持有的预留，`Context::retained()` 回到调用前；`Context::output_used()` 为 0
+T33	new	-	random_eliminations_over_prime_fields_do_not_panic	src/elimination/tests.rs	D3	1,000 组固定种子：随机素数、矩阵、限额与取消点，经代表操作的库入口（没有命令）不 panic
