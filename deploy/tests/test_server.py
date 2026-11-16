@@ -332,6 +332,44 @@ class UploadTest(ServerCase):
         self.assertGreater(reads[0], 12)
 
 
+class PusherStatusTest(ServerCase):
+    """The pusher reports consecutive failures on the upload port; the site reads them behind login."""
+
+    REPORT = {"failures": 3, "since": "2026-11-15T13:44:42Z", "lastError": "TypeError: Cannot read properties"}
+
+    def report(self, value, token=TOKEN, kind="pusher-status"):
+        body = value if isinstance(value, bytes) else json.dumps(value).encode()
+        return self.s.put(body, {"X-Atlas-Report": kind, "Content-Type": "application/json"}, token=token)
+
+    def test_report_is_stored_and_read_behind_login(self):
+        status, answer = self.report(self.REPORT)
+        self.assertEqual(status, 200)
+        self.assertEqual({k: v for k, v in answer["pusher"].items() if k != "receivedAt"}, self.REPORT)
+        self.assertRegex(answer["pusher"]["receivedAt"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        status, h, body = self.s.get("/api/status", USER)
+        self.assertEqual((status, h["cache-control"]), (200, "private, no-store"))
+        self.assertEqual(json.loads(body), {"pusher": answer["pusher"], "current": None})
+        self.assertEqual(self.s.get("/api/status")[0], 401)
+        self.assertIn('"pusher-status.json"', json.dumps(sorted(p.name for p in self.s.store.root.iterdir())))
+        # A success clears it; the bundle being served is named beside it.
+        self.s.put(bundle_tar(contents("a")))
+        self.assertEqual(self.report({"failures": 0, "since": None, "lastError": None})[0], 200)
+        reply = json.loads(self.s.get("/api/status", USER)[2])
+        self.assertEqual((reply["pusher"]["failures"], reply["current"]["id"]), (0, self.current_id()))
+
+    def test_refusals(self):
+        self.assertEqual(self.report(self.REPORT, token="wrong" * 8)[0], 401)
+        for value, code in [(self.REPORT, 400), (b"not json", 400), (b"", 400), (b"[]", 400),
+                            ({"failures": "3"}, 400), ({"failures": True}, 400), ({"failures": -1}, 400),
+                            ({}, 400), ({**self.REPORT, "extra": 1}, 400), ({**self.REPORT, "since": "yesterday"}, 400),
+                            ({**self.REPORT, "lastError": "two\nlines"}, 400), ({**self.REPORT, "lastError": "x" * 501}, 400),
+                            (b"{" + b" " * 5000 + b"}", 413)]:
+            with self.subTest(value=value if not isinstance(value, bytes) else value[:20]):
+                kind = "other" if value is self.REPORT else "pusher-status"
+                self.assertEqual(self.report(value, kind=kind)[0], code)
+        self.assertIsNone(self.s.store.pusher_status())
+
+
 class SmallLimitsTest(ServerCase):
     limits = {"max_compressed": 2048}
 
@@ -359,6 +397,19 @@ class RestartTest(unittest.TestCase):
             self.assertEqual((store.current().id, [b.id for b in store.kept()]), (second, [second, first]))
             self.assertEqual(list((volume / "staging").iterdir()), [])
             self.assertFalse((volume / "bundles" / "20991231T000000Z-orphan").exists())
+
+    def test_pusher_status_survives(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            s = Servers(tmp)
+            try:
+                s.put(json.dumps({"failures": 4, "since": "2026-11-15T13:44:42Z"}).encode(),
+                      {"X-Atlas-Report": "pusher-status"})
+            finally:
+                s.stop()
+            status = Store(Path(tmp) / "volume").pusher_status()
+            self.assertEqual((status["failures"], status["since"], status["lastError"]), (4, "2026-11-15T13:44:42Z", None))
+            (Path(tmp) / "volume" / "pusher-status.json").write_text('{"failures": "broken"}')
+            self.assertIsNone(Store(Path(tmp) / "volume").pusher_status())
 
 
 if __name__ == "__main__":

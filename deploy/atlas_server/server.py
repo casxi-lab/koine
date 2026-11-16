@@ -45,6 +45,7 @@ TYPES = {
 COMPRESSIBLE = {".html", ".js", ".mjs", ".css", ".json", ".map", ".svg", ".ttf", ".txt", ".webmanifest"}
 INLINE_SCRIPT = re.compile(r"<script\b(?![^>]*\bsrc\s*=)[^>]*>(.*?)</script\s*>", re.S | re.I)
 DATA_PREFIX = "/data/"
+MAX_REPORT = 4096
 ASSETS_PREFIX = "/assets/"
 
 
@@ -216,6 +217,10 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER):
                 return self.json(400, {"error": "bad path"})
             if path.startswith(DATA_PREFIX):
                 return self.data(path[len(DATA_PREFIX):])
+            if path == "/api/status":
+                # The pusher's last report and the bundle being served, for the site's banner.
+                cur = store.current()
+                return self.json(200, {"pusher": store.pusher_status(), "current": cur.summary() if cur else None})
             if path.startswith("/api/"):
                 return self.json(404, {"error": "not found"})
             f = site.files.get(path)
@@ -331,6 +336,19 @@ def make_upload_handler(store, token, commit, log=log_line):
                     raise ValueError
             except ValueError:
                 raise Refused(411, "Content-Length is required") from None
+            report = self.headers.get("X-Atlas-Report")
+            if report is not None:
+                if report.strip() != "pusher-status":
+                    raise Refused(400, "the only report is pusher-status")
+                if not 0 < length <= MAX_REPORT:
+                    raise Refused(413 if length else 400, f"a report is JSON of 1 to {MAX_REPORT} bytes")
+                try:
+                    value = json.loads(self.rfile.read(length))
+                except (ValueError, UnicodeDecodeError):
+                    raise Refused(400, "the report is not JSON") from None
+                status = store.set_pusher_status(value)
+                log(f"pusher status failures={status['failures']}")
+                return 200, {}
             activate = self.headers.get("X-Atlas-Activate")
             if activate is not None:
                 if length:

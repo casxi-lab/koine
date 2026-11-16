@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 import threading
@@ -142,9 +143,9 @@ class FakeGenerator(Pusher):
     """Stands in for the casxi-atlas checkout and its extractor: writes a small bundle that
     names the mirrored heads, as the extractor does."""
 
-    def __init__(self, *args, corrupt=False, **kw):
+    def __init__(self, *args, corrupt=False, failing=0, **kw):
         super().__init__(*args, **kw)
-        self.generated, self.prepared, self.corrupt = [], [], corrupt
+        self.generated, self.prepared, self.corrupt, self.failing = [], [], corrupt, failing
 
     def volume_mounted(self):
         return True
@@ -154,6 +155,12 @@ class FakeGenerator(Pusher):
         return self.state / "atlas"
 
     def generate(self, atlas_dir, out_dir):
+        if self.failing:
+            # As the real extractor fails: an error line above a stack trace, via run_cmd.
+            self.failing -= 1
+            script = "import sys; print('TypeError: Cannot read properties of undefined', file=sys.stderr); " \
+                     "[print(f'    at frame{i}', file=sys.stderr) for i in range(8)]; sys.exit(1)"
+            self.run_cmd([sys.executable, "-c", script])
         repos = self.state / "repos"
         heads = {d.name: git("rev-parse", "refs/remotes/origin/main", cwd=d) for d in sorted(repos.iterdir())}
         self.generated.append(heads)
@@ -285,6 +292,38 @@ class EndToEndTest(unittest.TestCase):
         finally:
             held.close()
 
+    def test_failures_are_counted_reported_and_cleared(self):
+        p, out = self.pusher(failing=2)
+        self.assertEqual(p.run(), 1)
+        log = out.getvalue()
+        self.assertIn("TypeError: Cannot read properties of undefined", log)  # above the trace's tail
+        self.assertIn("at frame7", log)
+        first = self.store.pusher_status()
+        self.assertEqual((first["failures"], first["lastError"]), (1, "TypeError: Cannot read properties of undefined"))
+        detail = (self.state / "last-failure.log").read_text()
+        self.assertIn("--- stderr ---", detail)
+        self.assertIn("at frame0", detail)  # the whole output, not just the tail
+        self.assertEqual(p.run(), 1)
+        second = self.store.pusher_status()
+        self.assertEqual((second["failures"], second["since"]), (2, first["since"]))
+        self.assertIsNone(self.store.current())
+        # The next run succeeds: zero is reported and the local count goes.
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual(self.store.pusher_status()["failures"], 0)
+        self.assertFalse((self.state / "failures.json").exists())
+        self.assertIsNotNone(self.store.current())
+        # Runs without failures report nothing.
+        before = self.store.pusher_status()["receivedAt"]
+        self.assertEqual(p.run(), 0)
+        self.assertEqual(self.store.pusher_status()["receivedAt"], before)
+        self.assertEqual(len([line for line in self.logs if line.startswith("pusher status")]), 3)
+
+    def test_manual_runs_are_not_counted(self):
+        p, out = self.pusher(failing=1)
+        self.assertEqual(p.run(dry_run=str(Path(self.tmp.name) / "dry.tar.gz"), generator=COMMIT), 1)
+        self.assertFalse((self.state / "failures.json").exists())
+        self.assertIsNone(self.store.pusher_status())
+
     def test_unreachable_server_fails_without_change(self):
         out = io.StringIO()
         p = FakeGenerator(server="http://127.0.0.1:9", state=self.state, root=self.tmp.name,
@@ -292,6 +331,9 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(p.run(), 1)
         self.assertIn("cannot reach", out.getvalue())
         self.assertEqual(p.generated, [])
+        # Counted locally; the report cannot reach the server either.
+        self.assertEqual(json.loads((self.state / "failures.json").read_text())["failures"], 1)
+        self.assertIn("status report failed", out.getvalue())
 
 
 if __name__ == "__main__":

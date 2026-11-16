@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn';
 import { formatTime, shortSha } from '@/lib/format';
 import { AsOfBanner, AsOfControl } from './AsOfControl';
 import { DataGate, PageSkeleton } from './DataGate';
+import { UpdateBanner } from './UpdateBanner';
 import { NAV, NAV_GROUP_LABEL, navItemFor, type NavItem } from './nav';
 import { ThemeCycleButton, ThemeSegmented } from './ThemeToggle';
 import { cancelTypeahead, openPalette } from './typeahead';
@@ -69,6 +70,7 @@ export function AppShell() {
                   !full && 'mx-auto w-full max-w-[1320px]',
                 )}
               >
+                <UpdateBanner />
                 <DataGate>
                   <Suspense fallback={<PageSkeleton />}>
                     <motion.div
