@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn';
 import { formatTime, shortSha } from '@/lib/format';
 import { AsOfBanner, AsOfControl } from './AsOfControl';
 import { DataGate, PageSkeleton } from './DataGate';
+import { RefreshButton } from './RefreshButton';
 import { UpdateBanner } from './UpdateBanner';
 import { NAV, NAV_GROUP_LABEL, navItemFor, type NavItem } from './nav';
 import { ThemeCycleButton, ThemeSegmented } from './ThemeToggle';
@@ -201,6 +202,7 @@ function TopBar() {
           <Button variant="ghost" size="touch" aria-label="搜索" onClick={openPalette} data-testid="search-button-mobile">
             <Search />
           </Button>
+          <RefreshButton compact />
           <AsOfControl compact />
           <ThemeCycleButton />
         </div>
@@ -219,6 +221,7 @@ function TopBar() {
           </span>
         </button>
         <div className="ml-auto hidden items-center gap-2 md:flex">
+          <RefreshButton />
           <AsOfControl />
           <ThemeSegmented />
         </div>

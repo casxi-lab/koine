@@ -4,7 +4,7 @@
 
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { type AtlasStatus, failingUpdates, fetchStatus } from '@/data/pusher';
+import { type AtlasStatus, failingUpdates, fetchStatus, onStatus } from '@/data/pusher';
 import { formatTime } from '@/lib/format';
 
 const INTERVAL_MS = 10 * 60_000;
@@ -16,10 +16,12 @@ export function UpdateBanner() {
     const load = () => void fetchStatus().then(s => alive && setStatus(s));
     const onVisible = () => !document.hidden && load();
     load();
+    const off = onStatus(s => alive && setStatus(s));
     document.addEventListener('visibilitychange', onVisible);
     const timer = window.setInterval(load, INTERVAL_MS);
     return () => {
       alive = false;
+      off();
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(timer);
     };

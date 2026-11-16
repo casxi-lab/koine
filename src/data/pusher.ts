@@ -31,17 +31,64 @@ export function failingUpdates(status: AtlasStatus | null | undefined): FailingU
   return { failures: p.failures, since: p.since, error: p.lastError, dataTime: cur?.generatedAt ?? cur?.uploadedAt ?? null };
 }
 
-/** The status, or null when it cannot be read (no server, an expired login, a dev server). */
-export async function fetchStatus(): Promise<AtlasStatus | null> {
+export type StatusRead = { kind: 'ok'; status: AtlasStatus } | { kind: 'expired' } | { kind: 'error' };
+
+const listeners = new Set<(status: AtlasStatus) => void>();
+
+/** Every status read, wherever it was read (the banner's polling, the refresh button). */
+export function onStatus(cb: (status: AtlasStatus) => void): () => void {
+  listeners.add(cb);
+  return () => void listeners.delete(cb);
+}
+
+/** GET /api/status: the status, an expired login (the outpost's redirect or 401), or an error. */
+export async function readStatus(): Promise<StatusRead> {
+  let res: Response;
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}api/status`, {
+    res = await fetch(`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}api/status`, {
       headers: { accept: 'application/json' },
       redirect: 'manual',
       cache: 'no-store',
     });
-    if (!res.ok) return null;
-    return (await res.json()) as AtlasStatus;
   } catch {
-    return null;
+    return { kind: 'error' };
   }
+  if (res.type === 'opaqueredirect' || res.status === 401) return { kind: 'expired' };
+  if (!res.ok) return { kind: 'error' };
+  try {
+    const status = (await res.json()) as AtlasStatus;
+    listeners.forEach(l => l(status));
+    return { kind: 'ok', status };
+  } catch {
+    return { kind: 'error' };
+  }
+}
+
+/** The status, or null when it cannot be read (no server, an expired login, a dev server). */
+export async function fetchStatus(): Promise<AtlasStatus | null> {
+  const read = await readStatus();
+  return read.kind === 'ok' ? read.status : null;
+}
+
+/** The server holds data newer than the loaded bundle (or the page has none loaded). */
+export function newerData(loaded: string | undefined, status: AtlasStatus | null | undefined): boolean {
+  const served = status?.current?.generatedAt;
+  return !!served && served !== loaded;
+}
+
+export type RefreshAction =
+  | { kind: 'reload' }
+  | { kind: 'latest'; generatedAt: string }
+  | { kind: 'login' }
+  | { kind: 'error' };
+
+/**
+ * What the refresh button does, given the loaded bundle's generation time: reload when the server
+ * has newer data (the status read just proved the login is valid, so the reload cannot meet the
+ * outpost's redirect), go to the login page when it has expired, else say the data is current.
+ */
+export function refreshAction(loaded: string | undefined, read: StatusRead): RefreshAction {
+  if (read.kind !== 'ok') return { kind: read.kind === 'expired' ? 'login' : 'error' };
+  if (newerData(loaded, read.status)) return { kind: 'reload' };
+  return loaded ? { kind: 'latest', generatedAt: loaded } : { kind: 'error' };
 }
