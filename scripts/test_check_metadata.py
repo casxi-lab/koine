@@ -408,10 +408,23 @@ class MetadataChecks(unittest.TestCase):
              f"{task} is not one of tasks"),
             (f"  - {{task: {task}, criteria: [D1]}}\n", task, "needs exactly the keys"),
             (f"  - {{task: {task}, after_batch: 1, criteria: [D1, D1]}}\n", task, "distinct criterion keys"),
+            (f"  - {{task: {task}, after_batch: 0, criteria: [D1]}}\n", task, "after_batch must be a positive integer"),
+            (f"  - {{task: {task}, after_batch: 1, criteria: [X1]}}\n", task, "distinct criterion keys"),
+            ("  []\n", task, "criteria_reopened must be a non-empty list"),
+            ("  - {task: krepi/0.1/F00, after_batch: 1, criteria: [D1]}\n", "krepi/0.1/F00", "is a milestone, not a task"),
         ):
             with self.subTest(fragment=fragment):
                 reopen(entries, tasks)
                 self.assertRejected(fragment)
+        # Only records up to after_batch count as having checked it; decision records tick criteria too.
+        decision = "progress/history/krepi/2026-11-20-f00-t01-decision.md"
+        self.write(decision, record(batch.format(n=2, keys="D3").replace("kind: batch", "kind: decision"),
+                                    line="本批勾选：D3"))
+        reopen(f"  - {{task: {task}, after_batch: 1, criteria: [D3]}}\n")
+        self.assertRejected(f"no record of {task} up to batch 1 checked D3")
+        reopen(f"  - {{task: {task}, after_batch: 2, criteria: [D3]}}\n")
+        self.assertAccepted()
+        (self.root / decision).unlink()
         # Once the task closes, the reopened criterion must have been checked again by a later batch.
         reopen(f"  - {{task: {task}, after_batch: 1, criteria: [D1]}}\n")
         close = "progress/history/krepi/2026-11-20-f00-t01-close.md"

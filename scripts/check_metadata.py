@@ -752,7 +752,7 @@ def validate_metadata(root: Path, texts: dict[Path, str],
         errors.extend(doc.errors)
         if doc.kind == "adr" and not doc.template and not doc.errors:
             adrs.append(doc)
-        if place == "record" and not doc.errors:
+        if place == "record" and (not doc.errors or doc.kind in TICKING_KINDS):
             records.append(doc)
     for doc in adrs:
         for entry in doc.data.get("relations", []):
@@ -772,16 +772,18 @@ def check_reopened_criteria(records: list[Document]) -> list[str]:
     records of one date stay ordered. A plan change reopens only criteria that a record of the task
     up to after_batch checked; once the task has a close record, every reopened criterion has been
     checked again by a record with a later batch, so the state derived from the records (guardrail
-    10) is complete."""
+    10) is complete. Ticking records with other errors still count here, so their errors are not
+    followed by a misleading "no batch" error; plan changes with other errors are not checked."""
     ticks: dict[str, list[tuple[int, set[str], bool]]] = {}
     for doc in records:
         if doc.kind in TICKING_KINDS and isinstance(doc.data.get("task"), str) and type(doc.data.get("batch")) is int:
             checked = doc.data.get("criteria_checked")
             ticks.setdefault(doc.data["task"], []).append(
-                (doc.data["batch"], set(checked) if isinstance(checked, list) else set(), doc.kind == "close"))
+                (doc.data["batch"], {key for key in checked if isinstance(key, str)} if isinstance(checked, list) else set(),
+                 doc.kind == "close"))
     errors: list[str] = []
     for doc in records:
-        if doc.kind != "plan-change":
+        if doc.kind != "plan-change" or doc.errors:
             continue
         for entry in doc.data.get("criteria_reopened", []):
             task, after, keys = entry["task"], entry["after_batch"], entry["criteria"]
