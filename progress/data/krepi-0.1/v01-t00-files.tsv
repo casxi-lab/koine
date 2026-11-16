@@ -13,13 +13,13 @@ F11	fdt	verification/Krepi/SpecProperties/Fdt/Invariants.lean	陈述侧	1	450	1,
 F12	fdt	verification/Krepi/SpecProperties/Fdt/Properties.lean	陈述侧	1	250	1,200	F01–F11	D3	横切性质 ≤8 条的陈述（另有不变量与性质的登记陈述，证明在证明侧）
 F13	fdt	verification/Krepi/SpecTests/Fdt/Builder.lean	陈述侧	1	250	1,200	F01–F03	D3	测试用的 DTB 构造（对应 legacy src/fdt/tests/mod.rs 的 Builder）
 F14	fdt	verification/Krepi/SpecTests/Fdt/Stp.lean	陈述侧	1	450	1,200	F01–F13	D3	20 条 STP 的陈述（每条需求正反各 1）
-F15	fdt	verification/Krepi/Spec/Fdt/Witnesses.lean	陈述侧	1	900	1,200	F01–F13	D4	成功见证（每个冻结函数 1 条）与拒绝见证（每个函数与契约给它的错误变体 1 条）、“一律拒绝”“一律成功”两种变体的否定，都是定理：小输入以 decide 或 rfl 在本模块证完，其余登记为计划态陈述；本模块登记为 specifications 条目，theorems 列出这些定理（FV:3298–3312）
+F15	fdt	verification/Krepi/Spec/Fdt/Witnesses.lean	陈述侧	1	900	1,200	F01–F13	D4	成功见证（每个冻结函数 1 条）与拒绝见证（每个函数与契约给它的错误变体 1 条）、“一律拒绝”“一律成功”两种变体的否定，都是定理：小输入以 decide 或 rfl 在本模块证完，其余登记为计划态陈述；本模块登记为 specifications 条目，theorems 列出这些定理（FV:3298–3312）；theorems 列出本模块中已证的见证，计划态见证的命题定义在本模块、定理在 Proofs 下，在规格 PR 中按定理名一并列入 theorems，证明 PR 不改 targets.json（同 S07）
 F16	fdt	verification/Krepi/SpecTests/Fdt/Replay.lean	陈述侧	1	800	1,500	F01–F13	D3	public def replay；每条适用向量至少 1 条 #guard（代表用例，字面输入与期望）；整份向量文件的全部用例由重放驱动在本机核对（S14）
 F17	fdt	verification/Krepi/Proofs/Fdt/	证明侧	1、3	8,000（5,000–14,000）	15,000	Lean 核心、Mathlib	D2、D3、D5	规格 PR 中只有计划态定理的 sorry 桩；证明 PR 由另一会话补全
 F18	fdt	docs/domains/boot-platform/fdt/specification.md	文档	1	400	-	-	D1、D2	对应表（10 条需求）、不变量清单、性质清单、STP 与见证清单、向量处置
 F19	fdt	docs/domains/boot-platform/fdt/proof.md	文档	1	300	-	-	D4	可证明设计：start_from、预计的 opaque 与 unconstrained、前提、编译期守卫、代码形状、变异表（≤30）、人工规格变异、可信边界项、预算
 F20	fdt	verification/vectors/boot-platform/fdt.vectors	数据	1	约 700–1,000 行（fdt-parser-1、-6 各约 220 行）	-	-	D3	向量文件：每个适用用例一行（<vector>.<n>），数据，不计入陈述侧上限；fdt 契约加 vectors 块，replay 键留给主机测试写出结果之后
-F21	fdt	docs/domains/boot-platform/fdt/contract.md	文档	1	约 40 行改动	-	-	D3、D6	KD-103 的收窄（E1–E4，文档类）、vectors 块（新增类）与其他经审查的修订
+F21	fdt	docs/domains/boot-platform/fdt/contract.md	文档	1	约 40 行改动	-	-	D3、D6	KD-103 的收窄（E1–E4，文档类）、vectors 块（新增类）、:1029 与 :1038 中页分配用例的不适用标注（platform-2、platform-11）与其他经审查的修订
 P01	page-tables	verification/Krepi/Spec/PageTables/Basic.lean	陈述侧	2	200	1,200	Lean 核心	D1	PhysRange 与 4 个函数、表集错误 7 个与页归属错误 12 个、区域与位宽
 P02	page-tables	verification/Krepi/Spec/PageTables/Descriptor.lean	陈述侧	2	280	1,200	P01	D1	Kind 9 种（含 KernelPrivateReadWrite，KD-112）、descriptor、解码、direct_address
 P03	page-tables	verification/Krepi/Spec/PageTables/Tables.lean	陈述侧	2	600	1,200	P02	D1	具体池、在用记录、遍历、lookup_page、lookup_block、used；抽象映射 M、G、P 只在命题层
@@ -36,7 +36,7 @@ P13	page-tables	verification/Krepi/SpecTests/PageTables/Replay.lean	陈述侧	2	
 P14	page-tables	verification/Krepi/Proofs/PageTables/	证明侧	2、3	8,000（5,000–14,000）	15,000	Lean 核心、Mathlib	D2、D3、D5	同 F17
 P15	page-tables	docs/domains/memory/page-tables/specification.md	文档	2	400	-	-	D1、D2	对应表（12 条需求）与各清单；KernelPrivateReadWrite 写明 0.1 没有使用者
 P16	page-tables	docs/domains/memory/page-tables/proof.md	文档	2	300	-	-	D4	同 F19
-P17	page-tables	verification/vectors/memory/page-tables.vectors	数据	2	约 5,100–9,300 行（dm-04 4,097、own-22 801，pt-17 按调用计时另加约 4,096）	-	-	D3	同 F20
+P17	page-tables	verification/vectors/memory/page-tables.vectors	数据	2	约 9,200–9,300 行（dm-04 4,097、pt-17 约 4,103、own-22 801）	-	-	D3	同 F20
 P18	page-tables	docs/domains/memory/page-tables/contract.md	文档	2	约 20 行改动	-	-	D3、D6	vectors 块、KD-112 的 Use 一栏注明与其他经审查的修订
-X01	both	verification/statements.json、verification/targets.json	登记	1、2	-	-	-	D4、D5	每个规格 PR 登记本组件的计划态陈述与计划态目标
+X01	both	verification/statements.json、verification/targets.json	登记	1、2	-	-	-	D4、D5	每个规格 PR 登记本组件的计划态陈述、计划态目标，以及每个 Spec 模块的 specifications 条目（S10）
 X02	both	docs/formal-verification.md	文档	1	约 30 行改动	-	-	D5	Layout 表加 SpecProperties、SpecTests；Status 与 Limitations 中“none registered”一类句子；陈述哈希的手算片段排除校准工程（KD-197）

@@ -141,7 +141,7 @@ krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查�
 - 不改门输入的，四个结论检查经路径判定通过，不需要加标签。
 - main 每前进一次，受影响的 PR 都要更新 head，再跑一次。
 - 陈述侧或注册表的改动要带 `spec` 标签，否则 `formal guard` 失败；陈述侧有改动时，`verification/statements.json` 要记下新的陈述哈希，否则门的基础轮判 REJECTED。
-- `krepi/0.1/V01/T00` 登记 fdt 与 page-tables 两个计划态目标之后、`krepi/0.1/F02/T01` 加入根包与全部入口之前，改 `kernel/`、`verification/qualification` 或 `.cargo/config.toml` 并加 `full-check` 的 PR 上会有两个红的 `formal scoped` 作业。它们不是 required，原因须恰是 `check_kernel` 的根包一句（KD-119 的处置）。
+- 自 `krepi/0.1/V01/T00` 批 1 登记第一个计划态目标起，到 `krepi/0.1/F02/T01` 加入根包与全部入口为止，改 `kernel/`、`verification/qualification` 或 `.cargo/config.toml` 并加 `full-check` 的 PR 上，每个已登记的计划态目标各有一个红的 `formal scoped` 作业。它们不是 required，原因须恰是 `check_kernel` 的根包一句（KD-119 的处置）。
 
 不是 linux-aarch64、缺 Docker 或缺固定镜像的主机，本机运行 `cargo xtask check --skip-formal` 与 `cargo xtask formal check`（krepi `AGENTS.md`）。每次开始推进 krepi 时，按 [证明驱动开发规范](../../docs/governance/proof-development.md#常设重验豁免与金丝雀) 查看上次之后的定时运行（金丝雀、校准、门的每周 fresh 运行），写入每周运行记录；上次查看见 [2026-11-14 的记录](../history/krepi/2026-11-14-weekly-runs.md)，门的首次每周定时为 2026-11-17 12:37 UTC。
 
