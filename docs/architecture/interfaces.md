@@ -10,7 +10,7 @@ IF 是稳定的跨仓库契约索引；本文维护边界与待定选型，不�
 | --- | --- | --- | --- |
 | IF-01 启动/内存 | system | 首步 QEMU 约定保持；Pi 5 EEPROM/固件/DTB、EL/次核、可用 RAM/保留区、高位物理地址、PCIe/RP1 窗口、缓存/DMA 分别核实；CM5 的同类事项从 krepi 0.2 起（ADR-0039） | system/M04；多核 system/M08 |
 | IF-02 求值 | cas / system | 输入/上下文版本、结构化结果/错误、算法预算与系统资源作用域、取消检查点、临时/结果内存所有权、代表负载 | R02–R03；system/M08、system/M09 |
-| IF-03 公式转换 | ui / cas | 编辑结构到语义表达式、结果视图、光标与未完成输入、精确/近似显示；约定见 [IF-03 公式转换约定](formula-conversion.md)（草案，待 kalyx 会签与负责人批准） | R04 |
+| IF-03 公式转换 | ui / cas | 编辑结构到语义表达式、结果视图、光标与未完成输入、精确/近似显示；约定见 [IF-03 公式转换约定](formula-conversion.md) | R04 |
 | IF-04 输入 | hardware / system / ui | 键位、矩阵、按下/释放/重复、修饰键、组合键、去抖、取消响应；按键重复、长按、键位表与多层键在 ui 的显示服务器，服务器同时下发物理码与键义，保留停止键的长按由 system 的输入驱动识别；驱动交出的事件形态与设备描述见 IF-24；指点事件只在 Linux 兼容路径（USB 指点设备），原生应用的指点与触摸在 kosmo 1.0 之后 | R04；System 驱动 system/M16/T03，接入 system/M09/T06 |
 | IF-05 显示 | hardware / system / ui | 分辨率、方向、像素格式、接口、更新范围、背光与刷新目标；模式与背光的策略（选模式、旋转、亮度与熄屏）在 ui，执行（时钟、PHY、扫描 DMA、模式切换与背光机制）在 system；驱动经 IF-24 交给 ui 的显示服务器 | R04；开发显示 system/M16/T04，接入 system/M09/T06 |
 | IF-06 存储 | system / 应用 / ui | EL0 VFS/bundle/tmpfs、目录授权与真实短 I/O；持久后端各成一域（只读系统映像由块层的只读映像服务按逐文件哈希树校验，可写卷由文件系统服务以 krepi 的写时复制格式承载）；写完成/原子可见/耐久分开，结果未知可查询；块驱动另域，真实介质恢复单验 | 存储架构已由 [ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md) 决定，0.1 的文件与块服务在 `krepi/0.1/F04/T01`，持久后端随 krepi 0.3「存储栈」（原 system/M06/T01、system/M06/T04）；R06 |
