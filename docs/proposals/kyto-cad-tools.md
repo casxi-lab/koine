@@ -1,9 +1,10 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: kyto/0.1/M00/T00
 batch: 1
 criteria: [D1, D2, D3]
+decided_by: [ADR-0048]
 ---
 
 # kyto PCB 与机械 CAD 工具链：比较提案
