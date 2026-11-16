@@ -1,0 +1,9 @@
+file	lines	passage	pr
+casxi-build:plans/krepi-target-scope.md	:443	L1：覆盖矩阵 IF-07 行中 kyto 电源选型 ADR 一格	ADR
+casxi-build:plans/krepi-target-scope.md	:426	L2：覆盖矩阵 CAP-18 行中 kyto 电源选型 ADR 的部分	ADR
+casxi-build:plans/krepi-target-scope.md	:532	L3：跨项目条目“电源电路”一行	ADR
+casxi-build:plans/krepi-target-scope.md	:314	L4：0.3「电源、热与生命周期设备」一行中 kyto 电源选型 ADR 的部分：“前提与待决定”列的“kyto 的电源选型 ADR（`kyto/0.1/E00/T02`，两族一份）”一项，及“内容”列“载板怎样判断关机已完成，由 kyto 载板与电源选型 ADR 定”一句（护栏 1 所说受影响的行）	ADR
+kyto:docs/scope.md	:4–7	L5：首段中说明器件尚未选定的部分（no other part has been chosen …）	批 2
+kyto:docs/scope.md	:79	L6：Electrical design 表的 Power 一行，状态仍为 planned	批 2
+kyto:docs/scope.md	:176–177	L7：Open questions 的 Battery and power circuit 一条	批 2
+kyto:README.md	:106–108	L8：Status 一节中说明器件尚未选定的部分	批 2
