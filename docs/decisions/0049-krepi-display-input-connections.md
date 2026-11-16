@@ -25,7 +25,7 @@ basis: [docs/proposals/krepi-display-input.md, docs/proposals/krepi-connections.
 - 关系：
   - 交付 `krepi/0.1/F01/T04` 的 D4、D5；D6 是 1 个 krepi PR。
   - 在 [ADR-0035](0035-krepi-storage-boot-device-trust.md) 决策 6–11 与 [ADR-0033](0033-kosmo-long-term-plan.md) 决策 16、18、20 之内，分界按[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)第 2–4 条。
-  - 扩展 ADR-0035 决策 9 的可信基名单：加一项，即决策 7。
+  - 扩展 ADR-0035 决策 9 的可信基名单：加一项，即决策 7；决策 8 生效后另加设备模式驱动。
   - 与 [ADR-0031](0031-kyma-kyto-hardware-line.md) 决策 9（R04 用开发显示与登记型号的 USB 键盘）一致。
   - 与 [ADR-0041](0041-kyto-long-term-plan.md) 决策 23、24、29 一致。USB 设备模式以 ADR-0041 的 DB84 被 kyto 改动为生效前提，本 ADR 不改 ADR-0041。
 
@@ -53,8 +53,8 @@ basis: [docs/proposals/krepi-display-input.md, docs/proposals/krepi-connections.
    - kosmo 或绘图应用在 Pi 5 上测得 3D 曲面达不到要求；
    - kosmo 把 G03 提到 1.0 之前。
 
-   kosmo 要用硬件平面（如 UD-28 的保留区）时，在 0.2 之后以 IF-24 的扩展在 HVS 路径上加多平面，只在 HDMI 上，RP1 DSI 仍单平面，并复核 kosmo 的 L8、L10；这不需要另立 ADR。
-4. **旋转（KD-191）。** 显示设备服务的输出枚举写明各输出的扫描硬件能做的变换：HVS 为 0°、180° 与镜像，RP1 DSI 没有。扫描硬件做不到的旋转，由 kosmo 在软件合成时执行。分界不改：计划变更第 2 条列出的驱动执行项（时钟、PHY、扫描 DMA 与模式切换）不含旋转。由此推出：最小恢复客户端不经 kosmo 合成，其预渲染位图须按面板的原生方向准备；写进条目与落点都在 0.2 前复核中定（scope:385，见复核条件）。
+   kosmo 要用硬件平面（如 UD-28 的保留区）时，在 0.2 之后以 IF-24 的扩展在 HVS 路径上加多平面，只在 HDMI 上，RP1 DSI 仍单平面，并复核 kosmo 的 L8、L10（提案一第 3 项的改选条件）。
+4. **旋转（KD-191）。** 显示设备服务的输出枚举写明各输出的扫描硬件能做的变换：HVS 为 0°、180° 与镜像，RP1 DSI 没有。扫描硬件做不到的旋转，由 kosmo 在软件合成时执行。分界不改：计划变更第 2 条列出的驱动执行项（时钟、PHY、扫描 DMA 与模式切换）不含旋转。由此推出：最小恢复客户端不经 kosmo 合成，其预渲染位图须按面板的原生方向准备；写入条目与落点随 scope:385 的 0.2 前复核办理（见复核条件）。
 5. **产品屏与键盘的接口假设（D3）。** kyto 的四份屏与键盘选型 ADR 取下面两句，器件参数以这些 ADR 为准。kyto 要用两句不含的路径时，先经计划变更或新 ADR 改本决策。
    - **显示接口**：krepi 的显示驱动覆盖 RP1 的 MIPI DSI，经 RP1 的扫描 DMA；DSI 面板的控制侧信道经 RP1 的 I²C 与 GPIO，由持页域转办。也覆盖 BCM2712 的 HDMI，经 HVS。不含 RP1 的 SPI 屏与 DPI。
    - **输入路径**：krepi 的输入驱动覆盖 RP1 xHCI 上的 USB HID，根口直连或经一级 USB 集线器，集线器驱动的版本落点由 0.2 实例化定。也覆盖 RP1 的 I²C 加一根 RP1 GPIO 中断，以及没有中断线时的 I²C 轮询。不含经 RP1 GPIO 的矩阵扫描，也不含 BCM2712 的 DWC2 口。保留停止键可以走独立的 RP1 GPIO 线。
@@ -92,7 +92,7 @@ basis: [docs/proposals/krepi-display-input.md, docs/proposals/krepi-connections.
 同一提交：
 
 - [目标全集](../../plans/krepi-target-scope.md)：分母清单 D4 的 71 行逐行处置，改写 26 行，逐行见决策记录。
-- [接口清单](../architecture/interfaces.md)：IF-04、IF-05、IF-24 三行。
+- [接口清单](../architecture/interfaces.md)：IF-04、IF-05、IF-24 三行，以及待定选型表“显示栈的协议对象与分界细节”一行。
 - [旧编号对照](../../plans/krepi-id-migration.md#krepi01f01t04-d4-的停止条件读法2026-11-15)：开工记录一条停止条件的读法。
 - [0.1 状态](../../progress/projects/krepi-0.1.md)：KD-191 改为 RESOLVED，KD-193 改为 TRANSFERRED（DB84 的改动改归 kyto）。
 
@@ -111,6 +111,7 @@ ADR-0035 正文不改：名单的增项由本 ADR 决策 7 写明，名单在 0.
   - kyto 改 DB84 的计划变更或 ADR 合入时，决策 8 生效：0.4 未实例化时随其实例化排入设备模式驱动，已实例化时经计划变更加入。
   - kyto 的四份选型 ADR 合入时，核对所选器件的接口仍在决策 5 之内。
   - 0.2 前复核定最小恢复客户端的落点时，一并写入其预渲染位图按面板的原生方向准备（决策 4）。
+  - kosmo 要用硬件平面时，按决策 3 以 IF-24 的扩展在 HVS 路径上加多平面，并复核 kosmo 的 L8、L10。
   - 决策 3 的两个触发之一出现时，另立 ADR。
   - 0.2「设备权限、输入与显示」实例化时，核对决策 1 交给它的四点与 KD-98（扫描缓冲的连续性）。
 - 风险：
