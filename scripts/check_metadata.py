@@ -108,6 +108,11 @@ RELATION_TYPES = ("revises", "reinterprets", "supersedes", "partially-supersedes
 # Relations whose target ADR names the relating ADR in its "后续变更" header bullet.
 NOTED_RELATIONS = ("revises", "reinterprets", "supersedes", "partially-supersedes")
 RELATION_KEYS = {"type", "adr", "part"}
+# One entry of a plan change's criteria_reopened: the task, the last batch before the change and the
+# checked criteria the change reopens (docs/governance/metadata.md, MD-19).
+REOPENED_KEYS = {"task", "after_batch", "criteria"}
+# Record kinds whose criteria_checked tick criteria of their task.
+TICKING_KINDS = ("batch", "close", "stop", "decision")
 SAMPLE_EVENTS = ("ordered", "arrived", "unboxed")
 
 RECORD_KEYS = {"kind", "date", "date_end", "task", "tasks", "prs", "merges", "artifacts", "adrs", "findings",
@@ -138,7 +143,7 @@ SCHEMAS = {
     "decision": record(BATCH_KEYS, {"task", "batch"}, True),
     # tasks is given when the record changes task or milestone rows; a plan change that only changes
     # other parts of a plan (rules, tags) has none (owner, 2026-11-12).
-    "plan-change": record(),
+    "plan-change": record({"criteria_reopened"}),
     "owner-pause": record(required={"tasks"}),
     "founding": record({"projects"}, {"projects"}),
     "instantiation": record({"projects"}, {"projects"}),
@@ -336,6 +341,28 @@ class Document:
                 if not found or int(found[1]) > int(found[2]) or int(found[2]) < 1:
                     self.error(f"{key}: {name} must map to \"k/n\" with k at most n")
 
+    def check_reopened(self, value) -> None:
+        """criteria_reopened: a list of {task, after_batch, criteria}; each task is one of `tasks`."""
+        if not isinstance(value, list) or not value:
+            self.error("criteria_reopened must be a non-empty list")
+            return
+        tasks = self.data.get("tasks") if isinstance(self.data.get("tasks"), list) else []
+        for entry in value:
+            if not isinstance(entry, dict) or set(entry) != REOPENED_KEYS:
+                self.error(f"criteria_reopened entry {entry!r} needs exactly the keys after_batch, criteria, task")
+                continue
+            problem = self.task_ref(entry["task"], task_only=True)
+            if problem:
+                self.error(f"criteria_reopened: {problem}")
+            elif entry["task"] not in tasks:
+                self.error(f"criteria_reopened: {entry['task']} is not one of tasks")
+            if type(entry["after_batch"]) is not int or entry["after_batch"] < 1:
+                self.error("criteria_reopened: after_batch must be a positive integer")
+            keys = entry["criteria"]
+            if (not isinstance(keys, list) or not keys or len(set(map(str, keys))) != len(keys)
+                    or not all(isinstance(key, str) and CRITERION_KEY.fullmatch(key) for key in keys)):
+                self.error(f"criteria_reopened: criteria {keys!r} must be distinct criterion keys (Dn)")
+
     def check_relations(self, value) -> None:
         if not isinstance(value, list) or not (value or self.template):
             self.error("relations must be a non-empty list")
@@ -398,6 +425,8 @@ def check_value(doc: Document, key: str, value) -> None:
         doc.check_scalar(key, value, Document.enum_ref(ADR_STATUS if doc.kind == "adr" else PROPOSAL_STATUS))
     elif key == "relations":
         doc.check_relations(value)
+    elif key == "criteria_reopened":
+        doc.check_reopened(value)
     elif key == "tag":
         doc.check_scalar(key, value, Document.pattern_ref(TAG, "a tag reference (repo@tag)"))
     elif key == "commit":
@@ -713,6 +742,7 @@ def validate_metadata(root: Path, texts: dict[Path, str],
         return errors + [f"PyYAML is not installed; run {INSTALL} (ADR-0042)"], warnings, {"metadata": len(found)}
     ctx = Context(root, texts, docs)
     adrs: list[Document] = []
+    records: list[Document] = []
     for path, relative, text, place, block, size in found:
         data, parse_errors = parse(block, relative)
         if parse_errors:
@@ -722,6 +752,8 @@ def validate_metadata(root: Path, texts: dict[Path, str],
         errors.extend(doc.errors)
         if doc.kind == "adr" and not doc.template and not doc.errors:
             adrs.append(doc)
+        if place == "record" and not doc.errors:
+            records.append(doc)
     for doc in adrs:
         for entry in doc.data.get("relations", []):
             target = ctx.adrs.get(int(entry["adr"][4:]))
@@ -731,4 +763,38 @@ def validate_metadata(root: Path, texts: dict[Path, str],
                 message = (f"{doc.relative}: {entry['adr']} has no 后续变更 note naming ADR-{doc.number:04} "
                            f"({entry['type']}); {remedy}")
                 (errors if LATER_CHANGE_ERRORS else warnings).append(message)
+    errors.extend(check_reopened_criteria(records))
     return errors, warnings, {"metadata": len(found)}
+
+
+def check_reopened_criteria(records: list[Document]) -> list[str]:
+    """Cross-record checks of criteria_reopened (MD-19). Batch numbers order a task's records, so
+    records of one date stay ordered. A plan change reopens only criteria that a record of the task
+    up to after_batch checked; once the task has a close record, every reopened criterion has been
+    checked again by a record with a later batch, so the state derived from the records (guardrail
+    10) is complete."""
+    ticks: dict[str, list[tuple[int, set[str], bool]]] = {}
+    for doc in records:
+        if doc.kind in TICKING_KINDS and isinstance(doc.data.get("task"), str) and type(doc.data.get("batch")) is int:
+            checked = doc.data.get("criteria_checked")
+            ticks.setdefault(doc.data["task"], []).append(
+                (doc.data["batch"], set(checked) if isinstance(checked, list) else set(), doc.kind == "close"))
+    errors: list[str] = []
+    for doc in records:
+        if doc.kind != "plan-change":
+            continue
+        for entry in doc.data.get("criteria_reopened", []):
+            task, after, keys = entry["task"], entry["after_batch"], entry["criteria"]
+            own = ticks.get(task, [])
+            if not any(batch == after for batch, _, _ in own):
+                doc.error(f"criteria_reopened: {task} has no batch {after} record")
+                continue
+            for key in keys:
+                if not any(batch <= after and key in checked for batch, checked, _ in own):
+                    doc.error(f"criteria_reopened: no record of {task} up to batch {after} checked {key}")
+                elif any(closes for _, _, closes in own) and not any(
+                        batch > after and key in checked for batch, checked, _ in own):
+                    doc.error(f"criteria_reopened: {task} is closed, but {key}, reopened after batch {after}, "
+                              f"was not checked again by a later batch")
+        errors.extend(doc.errors)
+    return errors

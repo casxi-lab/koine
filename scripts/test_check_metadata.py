@@ -387,6 +387,41 @@ class MetadataChecks(unittest.TestCase):
                    record("kind: owner-pause\ndate: 2026-11-20\n", line=None, title="# 暂停"))
         self.assertRejected("missing keys for kind owner-pause: tasks")
 
+    def test_plan_change_reopens_checked_criteria(self):
+        task = "krepi/0.1/F00/T01"
+        batch = "kind: batch\ndate: 2026-11-20\ntask: krepi/0.1/F00/T01\nbatch: {n}\ncriteria_checked: [{keys}]\n"
+        self.write("progress/history/krepi/2026-11-20-f00-t01-batch1.md",
+                   record(batch.format(n=1, keys="D1, D2"), line="本批勾选：D1、D2"))
+        change = "progress/history/krepi/2026-11-20-f00-t01-plan-change.md"
+
+        def reopen(entries: str, tasks: str = task) -> None:
+            front = f"kind: plan-change\ndate: 2026-11-20\ntasks: [{tasks}]\ncriteria_reopened:\n{entries}"
+            self.write(change, record(front, line=None, title="# 计划变更"))
+
+        reopen(f"  - {{task: {task}, after_batch: 1, criteria: [D1]}}\n")
+        self.assertAccepted()
+        for entries, tasks, fragment in (
+            (f"  - {{task: {task}, after_batch: 1, criteria: [D3]}}\n", task,
+             f"no record of {task} up to batch 1 checked D3"),
+            (f"  - {{task: {task}, after_batch: 2, criteria: [D1]}}\n", task, f"{task} has no batch 2 record"),
+            (f"  - {{task: {task}, after_batch: 1, criteria: [D1]}}\n", "krepi/0.1/F00/T00",
+             f"{task} is not one of tasks"),
+            (f"  - {{task: {task}, criteria: [D1]}}\n", task, "needs exactly the keys"),
+            (f"  - {{task: {task}, after_batch: 1, criteria: [D1, D1]}}\n", task, "distinct criterion keys"),
+        ):
+            with self.subTest(fragment=fragment):
+                reopen(entries, tasks)
+                self.assertRejected(fragment)
+        # Once the task closes, the reopened criterion must have been checked again by a later batch.
+        reopen(f"  - {{task: {task}, after_batch: 1, criteria: [D1]}}\n")
+        close = "progress/history/krepi/2026-11-20-f00-t01-close.md"
+        self.write(close, record(batch.format(n=2, keys="D3, D4").replace("kind: batch", "kind: close") + "closes: true\n",
+                                 line="本批勾选：D3、D4"))
+        self.assertRejected(f"{task} is closed, but D1, reopened after batch 1, was not checked again")
+        self.write(close, record(batch.format(n=2, keys="D1, D3, D4").replace("kind: batch", "kind: close") + "closes: true\n",
+                                 line="本批勾选：D1、D3、D4"))
+        self.assertAccepted()
+
     # Places, proposals and templates.
 
     def test_front_matter_only_where_allowed(self):
