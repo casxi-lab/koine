@@ -30,8 +30,8 @@ status: open
 
 | # | 技术 | 推荐 | 主要理由 | 代价 | 改选的条件 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 以太网（RP1） | 采纳，用途限开发板与实验台：0.4 交付 Pi 5 与 CM5 板上的驱动，用于开发、0.4 的联网验收与 HIL，不作产品的用户连接 | 产品没有对外口（约束 1）；MIG:1436 写以太网“在 Pi 5 上照旧”，即 scope:336 已列的 Pi 5 驱动；驱动已在可信基名单（A35:103）；有线的实验台网络是 0.4 联网验收最确定的路径；实验台的网络启动不依赖它（N4） | 一个已列名的 DMA 驱动；三种 PHY（N2）；参考只有 GPL 源码，只借设计；krepi 的共享 INTA 上没有参考实现（N3） | 不采纳：与“在 Pi 5 上照旧”不合，按开工记录的停止条件先经计划变更或新 ADR，本任务停在 D4；而且 scope:336 的 Pi 5 联合验收没有硬件路径（Pi 5 的 Wi-Fi 在回归中不上电，A41 决策 24 只适用于 CM5 板），要改在 CM5 板上验收。用作产品的用户连接：先改 A41 决策 23，同样先经计划变更或新 ADR |
-| 2 | Wi-Fi/蓝牙 | 采纳：0.4 交付 CM5 板上的 Wi-Fi 驱动，作为产品上 CAP-17、CAP-20 的用户传输；蓝牙部分 1.0 前不交付，`BT_ON` 保持低；Pi 5 上不交付，`WL_ON` 保持低 | 按前提，Wi-Fi 是产品上唯一用户可达的实时连接（N15），CAP-17、CAP-20 在产品上靠它；无线硬件已由 A41 决策 24 定下；蓝牙在 1.0 没有使用者（D09 的蓝牙一侧在 1.0 之后，KYS:768、DA:770；A41 DB62 在 1.0 不做商用智能探头的协议） | SDIO 主机驱动进可信基，A35 决策 9 的名单要加一项；闭源固件在芯片上自主运行，许可只允许原样分发（N8），它算不算受信固件：未知，登记为发现，0.4 实例化时定；三种技术中最大的驱动（N17）；只能在 CM5 板的实验台上测 | 蓝牙一并交付：1.x 加 BLE 探头或蓝牙输入时。不采纳：负责人不接受闭源无线固件，或要整机在软件上不具备无线能力；这时 CAP-17、CAP-20 在产品上没有实时传输，只剩经对外 USB host 口的 U 盘交换（scope:103），除非前提核对第 2 条另有答复 |
+| 1 | 以太网（RP1） | 采纳，用途限开发板与实验台：0.4 交付 Pi 5 与 CM5 板上的驱动，用于开发、0.4 的联网验收与 HIL，不作产品的用户连接 | 产品没有对外口（约束 1）；MIG:1436 写以太网“在 Pi 5 上照旧”，即 scope:336 已列的 Pi 5 驱动（读法；scope:535“旧计划在 Pi 5 上只安排了 RP1 有线以太网”）；驱动已在可信基名单（A35:103）；有线的实验台网络是 0.4 联网验收最确定的路径；实验台的网络启动不依赖它（N4） | 一个已列名的 DMA 驱动；三种 PHY（N2）；参考只有 GPL 源码，只借设计；krepi 的共享 INTA 上没有参考实现（以太网表“代价的次序”一格） | 不采纳：与“在 Pi 5 上照旧”不合，按开工记录的停止条件先经计划变更或新 ADR，本任务停在 D4；而且 scope:336 的 Pi 5 联合验收没有硬件路径（Pi 5 的 Wi-Fi 在回归中不上电，A41 决策 24 只适用于 CM5 板），要改在 CM5 板上验收。用作产品的用户连接：先改 A41 决策 23，同样先经计划变更或新 ADR |
+| 2 | Wi-Fi/蓝牙 | 采纳：0.4 交付 CM5 板上的 Wi-Fi 驱动，作为产品上 CAP-17、CAP-20 的用户传输；蓝牙部分 1.0 前不交付，`BT_ON` 保持低；Pi 5 上不交付，`WL_ON` 保持低 | 按前提，Wi-Fi 是产品上唯一用户可达的实时连接（N15），CAP-17、CAP-20 在产品上靠它；无线硬件已由 A41 决策 24 定下；蓝牙在 1.0 没有使用者（D09 的蓝牙一侧在 1.0 之后，KYS:768、DA:770；A41 DB62 在 1.0 不做商用智能探头的协议） | SDIO 主机驱动进可信基，A35 决策 9 的名单要加一项；闭源固件在芯片上自主运行，许可只允许原样分发（N8），它算不算受信固件：未知，登记为发现，0.4 实例化时定；三种技术中最大的驱动（N17）；只能在 CM5 板的实验台上测 | 蓝牙一并交付：1.x 加 BLE 探头或蓝牙输入时。不采纳：负责人不接受闭源无线固件，或要整机在软件上不具备无线能力；这时 CAP-17、CAP-20 在产品上没有实时传输，只剩经对外 USB host 口的 U 盘交换（推断；IF-16 的“USB host 与 device 分开”，scope:103，落点未定），除非前提核对第 2 条另有答复 |
 | 3 | USB 设备模式（DWC2） | 不采纳（1.0 前） | 按前提只在带盖服务口、VBUS 隔离（约束 6），不是用户连接；开发与实验台有以太网 | 产品上没有有线的实时伴侣连接（前提核对第 2 条）；DWC2 仍只作 usbboot 的服务口 | 采纳：负责人对前提核对第 2 条答“需要”时，用户可达的 DWC2 口在已定约束之外，先由 kyto 的计划变更或新 ADR 改 A41 的 DB84（与 C19、C20 的规则），本任务停在 D4；之后 0.4 交付设备模式驱动，0.5 的 IF-16 规格 ADR 选设备类 |
 
 按推荐：
@@ -39,7 +39,7 @@ status: open
 - **能力**：CAP-17 在产品上经 Wi-Fi 与 0.4 的网络栈，开发板上另有以太网；CAP-20 的课堂传输经 Wi-Fi；CAP-15 不受影响（三种技术都不占采集盒的 USB host 口）。
 - **可信基**：A35 决策 9 的名单加“Wi-Fi 的 SDIO 主机驱动（`sdio2`，0.4「网络与 TLS」，只在 CM5 板上）”，由 ADR 写明，在 0.3「EL0 可信基可执行规格」冻结之前；KA:1117–1118 随 D6 第 4 处同改。芯片固件算不算受信固件登记为发现，0.4 实例化时定，krepi 的 `docs/security.md` 随之写明，不在本 ADR 定（[另建议登记](#前提核对)第 1 条）。
 - **项间**：以太网不采纳只在 Wi-Fi 采纳、0.4 改在 CM5 板上验收时可行；USB 设备模式采纳取决于前提核对第 2 条。
-- **考试资格**：所查的 AP 与 SAT 政策按 CAS 与 QWERTY 键盘本就排除本产品，连接方式改变不了它（N12；kyto 两族都是 QWERTY）；CAP-19 不代表任何考试认可（CAPS:56）。
+- **考试资格**：所查的 AP 与 SAT 政策都禁 QWERTY 键盘（AP“Models with QWERTY (i.e., typewriter-like) keypads”，SAT“Calculators with QWERTY keyboards”），kyto 两族都是 QWERTY（KY:109、:112），本就排除本产品，连接方式改变不了它；SAT 另禁内置 CAS，AP 允许 CAS（N12）；CAP-19 不代表任何考试认可（CAPS:56）。
 - **kosmo**：不触发 L4、L7、L8、L10；入网与开关的界面在 ADR 合入后告知 kosmo。
 - **D5 的预备**：各项都不在 0.1 新增内核入口，新增的是 0.4 的 EL0 驱动。
 - **交负责人**：前提核对第 2 条（产品上用户可达的实时连接只有无线），它的答复可能改第 3 项的推荐。
@@ -61,7 +61,7 @@ status: open
 | 7 | 编程 DMA 的 EL0 驱动整个进程进可信基（TB-1），名单含 RP1 以太网（0.4），在 0.3「EL0 可信基可执行规格」冻结；不编程 DMA 的（UART、GPIO）不进 | A35 决策 9（:101–107）；KA:1111–1123 | 各项的可信基一行 |
 | 8 | 网络与数据交换路径上的对手可读、改、注入、重放；网络与主机伴侣只信镜像中的信任锚；受信列表含“the firmware” | SEC:33–35、:67–68、:39–40 | 各项的安全模型一行 |
 | 9 | 0.2「CM5 板级支持」的子集不含 DWC2、无线与以太网（三项在 0.4） | MIG:1244；scope:288 | 各项的落点 |
-| 10 | 不含网络栈（0.4「网络与 TLS」）与电脑伴侣（0.5「电脑伴侣与交换」） | P:248 | 只写它们因各档要交付什么 |
+| 10 | 不含网络栈（0.4「网络与 TLS」）与电脑伴侣（0.5「电脑伴侣与交换」） | P:248 | 只写它们因各项决定要交付什么 |
 
 ### 硬件与软件事实
 
@@ -109,7 +109,7 @@ status: open
 **推荐采纳，用途限开发板与实验台**，理由：
 
 1. **前提排除了用户口**：用作产品的用户连接要先改 A41 决策 23，不在本任务之内（开工记录的停止条件）。
-2. **它本来就排在 0.4**：MIG:1436 的“在 Pi 5 上照旧”即 scope:336 的 Pi 5 驱动，A35 决策 9 也已列名；本项只写明它不作用户连接，并加上 CM5 板。
+2. **它本来就排在 0.4**：MIG:1436 的“在 Pi 5 上照旧”即 scope:336 的 Pi 5 驱动（读法；scope:535），A35 决策 9 也已列名；本项只写明它不作用户连接，并加上 CM5 板。
 3. **联网验收要确定的硬件路径**：QEMU 只测栈；有线的实验台网络在 HIL 上可复现，无线不行。
 
 代价与改选的条件见决策摘要第 1 行。选“不采纳”时，它与“在 Pi 5 上照旧”不合，先经计划变更或新 ADR；scope:336 的 Pi 5 联合验收没有硬件路径（Pi 5 的 Wi-Fi 在回归中不上电，A41 决策 24 只适用于 CM5 板），要改在 CM5 板上经 Wi-Fi 验收，A35 决策 9 的名单与 KA:1117–1118 同改。
@@ -125,8 +125,8 @@ status: open
 | 安全模型 | 空口的对手先到芯片固件（推断）；固件不受信时，主机按不受信输入解析它交来的一切；其上经 0.4 的 TLS 与信任锚（SEC:33–35、:67–68） | 配对与 HCI 以上的协议都直接面对空口的对手 |
 | CM5 产品（前提） | 唯一用户可达的实时连接（N15）；外接认证天线；`WL_nDisable` 引到开关或服务口（A41 决策 24 的“或”）；只能拉低，开启即松开，再开启后驱动重新初始化（N9） | 同左，`BT_nDisable` |
 | Pi 5 与开发板 | Pi 5 同一芯片（推断），只有板载 PCB 天线（[WP-ANT] p.4），没有关闭脚；按推荐 Pi 5 上不交付驱动，`WL_ON` 保持低。CM5IO 用 J3 关（N9），Wi-Fi 在 CM5 板上开发与验收 | 同左 |
-| 对 CAP-17、CAP-20、CAP-15 | CAP-17（CAPS:54“传输文档/源码/库/数据……备份与恢复”“具体连接方式待设计”）：Wi-Fi 给产品上的无线传输（经 IP、0.4 的栈与 TLS）；缺电脑端应用（尚未立项，scope:545）、入网与开关的界面（kosmo 目标全集检索无命中）；受限模式下拒绝交换（scope:353）；落点 0.4 驱动、0.5「电脑伴侣与交换」。蓝牙不需要，伴侣与交换都走 IP（推断）。CAP-20（CAPS:57）：Wi-Fi 给课堂分发与回收的传输（多台对一个教师端）；缺教师端（尚未立项，scope:545），“课堂传输依赖另行设计”；所查考试政策按无线能力禁止整机，关闭后是否合规：未知（N12）；落点 0.5「学习活动」。蓝牙不需要。CAP-15（CAPS:52）：Wi-Fi 不涉及；蓝牙在 1.0 不需要，采集经 USB 采集盒（约束 4），D09 的蓝牙一侧在 1.0 之后（KYS:768、DA:770） | （并入左格） |
-| 法规与考试 | 官方天线套件，第三方天线的官方文字不一（N10）；不申请认证，20 cm 与射频暴露豁免未知（N11）；驱动按国家码设法规域（推断），5 GHz 部分信道限室内（KC C07，交 krepi）。考试：所查政策按 CAS 与 QWERTY 本就排除本产品（N12），无线与否改变不了 | 同左；两份政策都单列蓝牙 |
+| 对 CAP-17、CAP-20、CAP-15 | CAP-17（CAPS:54“传输文档/源码/库/数据……备份与恢复”“具体连接方式待设计”）：Wi-Fi 给产品上的无线传输（经 IP、0.4 的栈与 TLS）；缺电脑端应用（尚未立项，scope:545）、入网与开关的界面（kosmo 目标全集检索无命中）；受限模式下拒绝交换（scope:353）；落点 0.4 驱动、0.5「电脑伴侣与交换」。蓝牙不需要，伴侣与交换都走 IP（推断）。CAP-20（CAPS:57）：Wi-Fi 给课堂分发与回收的传输（多台对一个教师端）；缺教师端（尚未立项，scope:545），“课堂传输依赖另行设计”；考试资格与无线无关（N12）；落点 0.5「学习活动」。蓝牙不需要。CAP-15（CAPS:52）：Wi-Fi 不涉及；蓝牙在 1.0 不需要，采集经 USB 采集盒（约束 4），D09 的蓝牙一侧在 1.0 之后（KYS:768、DA:770） | （并入左格） |
+| 法规与考试 | 官方天线套件，第三方天线的官方文字不一（N10）；不申请认证，20 cm 与射频暴露豁免未知（N11）；驱动按国家码设法规域（推断），5 GHz 部分信道限室内（KC C07，交 krepi）。考试：所查两份政策都按 QWERTY 键盘本就排除本产品（N12），无线与否改变不了 | 同左；两份政策都单列蓝牙 |
 | CI 与实验台 | CI 只测网络栈（QEMU 上没有无线设备，推断）；驱动只在 CM5 板的 HIL：要接入点，射频不可控，按约束 2 经测试接口开启；Pi 5 上不交付 | 实验台要蓝牙对端；其余同左 |
 | 代价的次序 | 最大：`brcmfmac` 40,614 行（`ISC`，可以派生），加 SDHCI 一层（`sdhci-brcmstb` 818 行，核心未计）与 cfg80211 一层（未计）；入网认证另计；固件约 0.6 MB 随镜像（N8、N17） | 驱动小（2,432 行，GPL，只借设计），HCI 以上的协议栈未计 |
 | 0.4、0.5 要交付 | 0.4：CM5 板上的 Wi-Fi 驱动（DMA 经授权）、固件与 CLM 随镜像分发、天线选择（由固件还是驱动设置，0.4 实机确认）、入网认证、法规域、关闭线读法的请求（0.4 实例化时纳入或拒绝，MIG:1426；约束 5）、HIL 判据（约束 2）、在 CM5 板上的联网验收；0.5：IF-16 与课堂传输经 IP | 按推荐 1.0 前不交付，krepi 不给蓝牙上电（`BT_ON` 低）；蓝牙硬件照旧 |
@@ -154,7 +154,7 @@ status: open
 | 对 CAP-17 | CAP-17 见 CAPS:54。产品上用户够不着，没有收益。口可达时：有线、点对点，ACM 或厂商类不要 IP 栈；Windows 10 没有 NCM，macOS 按新闻可以免驱用 ECM（未经 Apple 文档核对，N16）。落点：0.4 驱动，0.5「电脑伴侣与交换」 |
 | 对 CAP-20 | 点对点，课堂分发要逐台接线或在教师端加集线器（推断）；产品上同 CAP-17 |
 | 对 CAP-15 | 不冲突：DWC2 与键盘、采集盒所在的 RP1 xHCI 是不同控制器，不占对外 host 口（N18） |
-| 法规与考试 | 没有射频；所查政策按 CAS 与 QWERTY 本就排除本产品（N12），有线口改变不了；设备描述符的厂商与产品号的来源：未知 |
+| 法规与考试 | 没有射频；所查两份政策都按 QWERTY 键盘本就排除本产品（N12），有线口改变不了；设备描述符的厂商与产品号的来源：未知 |
 | CI 与实验台 | CI：测不到（N18）；HIL：实验台的主机经服务口或 J11 枚举，与 usbboot 共用接线，工具要区分两种设备身份（推断） |
 | 代价的次序 | 中：DWC2 去掉主机部分（`hcd*.c` 11,691 行与 `hcd.h` 787 行）后约 13,367 行（计算）；设备模式本体 `gadget.c` 5,744 行以及 `drd.c`、`debugfs.c`、`debug.h` 为 `GPL-2.0`，只借设计；可按 BSD-3-Clause 派生的只有 `core.c`、`core.h`、`core_intr.c`、`hw.h`、`params.c`、`platform.c`、`pci.c`（6,532 行）；设备类 902–3,629 行，gadget 核心未计（N17） |
 | 0.4、0.5 要交付 | 0.4：设备模式驱动（DMA 经授权）与所选设备类，NCM 时接入网络栈；0.5：IF-16 的 device 一侧（scope:103“USB host 与 device 分开”） |
@@ -195,31 +195,31 @@ status: open
 | # | 事实 | 分类 | 怎样相容，或为何交负责人 |
 | --- | --- | --- | --- |
 | 1 | CM5 数据手册仍写 OTG“not officially documented”，2026-01-21 的官方新闻把 CM5IO 的 USB-C 口列为 `rpi-usb-gadget` 支持的口（N13） | (i) | 数据手册 Release 3（构建 2026-06-08，晚于新闻）仍写 OTG“not officially documented”；新闻是官方新闻稿，不是产品文档，所以前提“官方没有写入文档”对文档仍然成立。新闻另外说明 CM5IO 的 USB-C（DWC2）口可以固定作设备；产品在服务口固定作设备，不靠 ID 脚（推断）。两份都支持“只有 DWC2 能作设备”，ADR 两份并引 |
-| 2 | 产品上的 DWC2 只到带盖服务口，VBUS 隔离，以太网同在服务口（N15） | (ii) | 任务行要比较 USB 设备模式对 CAP-17、CAP-20 的作用，scope:535 与 MIG:1260 让本 ADR 决定 USB 设备模式所需的硬件；而 DB84（A41 研究的推荐默认，负责人以 OQ-1“整体接受”，A41:31）与决策 36 已把唯一能作设备的口放在带盖服务口、VBUS 隔离，这个候选因此由推荐默认先定了，没有经本比较。结果是产品上用户可达的实时连接只有无线；无线经硬件关闭后（A41:169 的离线使用），只剩经对外 USB host 口的 U 盘交换（scope:103）。产品要不要一条用户可达的有线伴侣路径，交负责人复核；它决定第 3 项的推荐 |
+| 2 | 产品上的 DWC2 只到带盖服务口，VBUS 隔离，以太网同在服务口（N15） | (ii) | 任务行要比较 USB 设备模式对 CAP-17、CAP-20 的作用，scope:535 与 MIG:1260 让本 ADR 决定 USB 设备模式所需的硬件；而 DB84（A41 研究的推荐默认，负责人以 OQ-1“整体接受”，A41:31）与决策 36 已把唯一能作设备的口放在带盖服务口、VBUS 隔离，这个候选因此由推荐默认先定了，没有经本比较。结果是产品上用户可达的实时连接只有无线；无线经硬件关闭后（A41:169 的离线使用），只剩经对外 USB host 口的 U 盘交换（推断；IF-16 的“USB host 与 device 分开”，scope:103，落点未定）。产品要不要一条用户可达的有线伴侣路径，交负责人复核；它决定第 3 项的推荐 |
 | 3 | `WL_nDisable`、`BT_nDisable` 只能拉低，软件驱动在内部拉高，再开启须重新初始化（N9） | (i) | “可以硬件关闭”成立：接地即关；“经测试接口开启”读作松开拉低，不是驱动为高；驱动的读法属 0.4（约束 5）；开关电路属 kyto（KC C07“工程要点”的外部下拉或开关） |
-| 4 | 天线在启动时由 AON GPIO5、6 选，默认板载（N10） | (i) | 外接认证天线是 kyto 的硬件；在 krepi 下由谁设两根线是未知，记入 Wi-Fi 的 0.4 交付项；两种天线都预先批准（[WP-ANT] p.4），选错只影响性能（推断）；这两根线所在页的持页域见另建议登记第 3 条（KD-192 的补充） |
+| 4 | 天线在启动时由 AON GPIO5、6 选，默认板载（N10） | (i) | 外接认证天线是 kyto 的硬件；在 krepi 下由谁设两根线是未知，记入 Wi-Fi 的 0.4 交付项；两种天线都预先批准（[WP-ANT] p.4），选错只影响性能（推断）；这两根线所在页的持页域见另建议登记末条（KD-192 的补充） |
 | 5 | 官方文字两处不一：第三方天线的认证协助（N10）；Pi 5 设备模式的供电（N13） | (i) | 前提用官方套件，两种写法都不适用；Pi 5 按 DB29 经 40 针供电，即白皮书的步骤，产品上 VBUS 隔离。引用时并列 |
-| 6 | 两份考试政策按“无线能力”禁止（N12） | (i) | 前提不承诺考试使用（CAPS:56）；所查两份政策另按 CAS 与 QWERTY 键盘排除本产品（N12），连接方式改变不了考试资格，不作采纳的代价 |
+| 6 | 两份考试政策按“无线能力”禁止（N12） | (i) | 前提不承诺考试使用（CAPS:56）；所查两份政策都按 QWERTY 键盘本就排除本产品（N12），连接方式改变不了考试资格，不作采纳的代价 |
 
-**登记为发现的位置（TS-08，(ii)）**：第 2 条（产品上用户可达的实时连接只有无线）。建议归属：负责人在 D4 答复。答复为“需要”时，用户可达的 DWC2 口在已定约束之外：先由 kyto 的计划变更或新 ADR 改 A41 的 DB84（以及 C19、C20 的规则，由 kyto 目标全集「CM5 核心与起步载板」在 0.2 写，KYS:100），本任务停在 D4；两族形态任务 `kyto/0.1/M00/T01`、`kyto/0.1/M00/T02` 的开工记录把它作为 C19 评审意见的输入纳入或拒绝（KYS:105）；之后 krepi 0.4「网络与 TLS」交付设备模式驱动，0.5「电脑伴侣与交换」的 IF-16 规格 ADR 选设备类。编号由协调者分配。
+**登记为发现的位置（TS-08，(ii)）**：第 2 条（产品上用户可达的实时连接只有无线）。建议归属：负责人在 D4 答复。答复为“需要”时，用户可达的 DWC2 口在已定约束之外：先由 kyto 的计划变更或新 ADR 改 A41 的 DB84（以及 C19、C20 的规则，由 kyto 目标全集「CM5 核心与起步载板」在 0.2 写，KYS:100；DWC2 只作服务口一条也载于「连接方式硬件」，KYS:104），本任务停在 D4；两族形态任务 `kyto/0.1/M00/T01`、`kyto/0.1/M00/T02` 的开工记录把它作为 C19 评审意见的输入纳入或拒绝（KYS:105）；之后 krepi 0.4「网络与 TLS」交付设备模式驱动，0.5「电脑伴侣与交换」的 IF-16 规格 ADR 选设备类。编号由协调者分配。
 
-另建议登记两处（协调，不是前提不合；编号由协调者分配）：
+另建议登记三处（协调，不是前提不合；编号由协调者分配）：
 
 - **无线芯片固件的地位**：SEC:39–40 受信“the firmware”，SEC:176 不覆盖“malicious or defective firmware”，都没有区分 SoC 的固件与外设芯片上的固件；CYW43455 的固件闭源、在芯片上自主运行、直接面对空口（N8）。建议归属：0.4「网络与 TLS」实例化，krepi 的 `docs/security.md` 随之写明；ADR 只记 Wi-Fi 的采纳并引这条发现。
-- **网络启动之后 GEM 的状态**：固件一致性约定 FC-1 写进入内核之后除所列各方外“没有主控写内存”（A35 决策 10，KA:116–119），网络启动后的 GEM 也在其内；约定的检测只有 cache-on 测试（A35 决策 10“检测与缩小”），测不到 GEM 残留的 DMA（推断）。实验台以网络启动为主（约束 1），与是否采纳以太网无关；与 KD-99 的显示交接同类。0.1 的 Pi 5 HIL 按设计经网络启动（KY:80），所以这项也关系到现有的 Pi 5 收据。HW:33 记固件默认（`pciex4_reset` 不为 0）在启动操作系统前复位 RP1 所在的 PCIe x4 控制器，官方只标 Pi 5，对 CM5 是否适用未核对（HW:40）；krepi 的 PCIe 与 RP1 启动另经独立复位（KA:1028–1033）。所以未知的范围是 CM5 上的默认行为，以及进入内核到 krepi 复位 PCIe 与 RP1 之间的窗口。建议归属：0.2「CM5 板级支持」与「设备权限、输入与显示」实例化（RP1 总线管理与 PCIe 入站窗口），与 KD-99 的实机核对一并进行；确认办法：读 rpi-eeprom 的发布说明，或在实机上于交接后读 GEM 的 DMA 状态寄存器。
+- **网络启动之后 GEM 的状态**：固件一致性约定 FC-1 写进入内核之后除所列各方外“没有主控写内存”（A35 决策 10，KA:116–119），网络启动后的 GEM 也在其内；约定的检测只有 cache-on 测试（A35 决策 10“检测与缩小”），测不到 GEM 残留的 DMA（推断）。实验台以网络启动为主（约束 1），与是否采纳以太网无关；与 KD-99 的显示交接同类。0.1 的 Pi 5 HIL 按设计经网络启动（KY:80），所以这项也关系到 0.1 的 Pi 5 板上运行（krepi `docs/conventions/testing.md` 的 Board runs，实验台尚在计划中）。HW:33 记固件默认（`pciex4_reset` 不为 0）在启动操作系统前复位 RP1 所在的 PCIe x4 控制器，官方只标 Pi 5，对 CM5 是否适用未核对（HW:40）；krepi 的 PCIe 与 RP1 启动另经独立复位（KA:1028–1033）。所以未知的范围是 CM5 上的默认行为，以及进入内核到 krepi 复位 PCIe 与 RP1 之间的窗口。建议归属：0.2「CM5 板级支持」与「设备权限、输入与显示」实例化（RP1 总线管理与 PCIe 入站窗口），与 KD-99 的实机核对一并进行；确认办法：读 rpi-eeprom 的发布说明，或在实机上于交接后读 GEM 的 DMA 状态寄存器。
 - **KD-192 的补充**（不另编号）：`gio` 页的使用者加 0.4 无线驱动的 `WL_ON`、`BT_ON`（N7）；AON GPIO5、6 的天线选择（N10）同样由持页域转办。
 
 ## 对已排任务的影响
 
 推荐下没有一格要改判据。
 
-| 任务或条目 | 推荐下 | 其他档下 |
+| 任务或条目 | 推荐下 | 改选时 |
 | --- | --- | --- |
 | `kyto/0.1/E00/T02`（电源） | 不影响：产品的设备模式在服务口、VBUS 隔离，DB29 对产品作废（A41:274） | USB 设备模式采纳且口改为用户可达：该口的供电角色交该任务复核（推断） |
 | `kyto/0.1/H00/T00`–`kyto/0.1/H00/T03` | 不影响：Pi 5 的网络启动由 EEPROM 完成（N4） | 同 |
 | `kyto/0.1/E00/T00`、`kyto/0.1/E00/T01`、`kyto/0.1/E00/T03`、`kyto/0.1/E00/T04` | 不影响：输入路径假设在批 1，不含 DWC2（DI 的 D3） | 同 |
 | `krepi/0.1/V00/T10`（`tcb.json`） | 不影响：0.1 的 DMA 一类只有 EL1 固定区（A35:105） | 同 |
-| `kosmo/0.1/F00/T03` D5 | 不影响：锚 T04 的复核只涉及显示栈（KO:33）；入网与开关的界面不在 kosmo 目标全集，ADR 合入后告知 kosmo | 蓝牙采纳时另有配对的界面 |
+| `kosmo/0.1/F00/T03` D5 | 不影响：锚 T04 的复核只涉及显示栈（KO:33）；入网与开关的界面不在 kosmo 目标全集，ADR 合入后告知 kosmo | 蓝牙一并交付时另有配对的界面 |
 | kyto 目标全集「连接方式硬件」（KYS:104，未实例化） | 前提含本 ADR；按 Wi-Fi 实装天线与关闭线，DWC2 只作服务口不变 | USB 设备模式采纳：要用户可达的口，先改 DB84 |
 | `kyto/0.1/M00/T01`、`kyto/0.1/M00/T02`（两族形态） | 不影响（天线区域已按 MD-08 预留） | 前提核对第 2 条答“需要”时，用户可达的 DWC2 口作为 C19 评审意见的输入，交两项的开工记录纳入或拒绝，不改判据 |
 | kyto 目标全集「商用智能探头」D09（KYS:240） | 不影响：蓝牙硬件照旧，1.0 前不交付驱动 | 蓝牙一并交付时，D09 的 BLE 有了 krepi 一侧的驱动 |
@@ -228,7 +228,7 @@ status: open
 
 D4 在 ADR 提交中逐行处置分母清单的 71 行（批 3，范围按开工记录“执行者写定”第 7 项）。批 1 的 [D4 预览][di-d4] 把 22 行归批 2；:347、:533 两批都涉及，已计入批 1 的分组，这里只写连接方式的一半。下表按推荐写。
 
-| 组 | 行 | 推荐下的改法或结论 | 其他档下 |
+| 组 | 行 | 推荐下的改法或结论 | 改选时 |
 | --- | --- | --- | --- |
 | 须更新（9） | :49、:329、:336、:347、:353、:355、:425、:452、:535 | :49 的“连接方式”写所定的用户连接（Wi-Fi）与 ADR；:329、:347 的连接方式一半加 ADR；:336 的“按连接方式决定交付的无线或 USB 设备模式驱动”改为 Wi-Fi 驱动（CYW43455 经 `sdio2`，只在 CM5 板上，含固件；天线选择由固件还是驱动设置在 0.4 实机确认），以太网驱动加“用途限开发板与实验台，含 CM5 的 PHY”，Wi-Fi 驱动在 CM5 板上验收，覆盖需求加“CAP-20 的课堂传输前提”（与 :428 同一提交），已有工作列写 Wi-Fi 驱动为新增，前提列写 ADR；:353、:355 的传输写经 Wi-Fi；:425 的 0.1 落点写 ADR，待决定列删去“连接方式 ADR”、保留“IF-16 规格 ADR”；:452 的 0.1 落点写 ADR，待决定列不改（IF-16 规格 ADR 仍待决定）；:535 写“产品的用户连接为 Wi-Fi；krepi 1.0 前不交付蓝牙驱动，蓝牙硬件照旧；USB 设备模式不采纳，DWC2 只作服务口”与 ADR | 以太网不采纳（先经计划变更或新 ADR）：:336 删去以太网驱动，联合验收改在 CM5 板上经无线。Wi-Fi/蓝牙采纳并一并交付蓝牙：:336 加蓝牙驱动（UART HCI、补丁与 HCI 以上的协议栈），:535 写蓝牙也由 krepi 驱动。USB 设备模式采纳（kyto 先改 DB84）：:336 加 DWC2 设备模式驱动，:353 加 USB，:535 写 DWC2 的用户口（kyto 改 DB84 之后）。Wi-Fi 不采纳：:336 删去无线，:353、:355 按前提核对第 2 条的处置写 |
 | 视决定而改（3） | :103、:428、:541 | :103 不改（仍容纳以后的设备模式与 U 盘）；:428 加 0.4「网络与 TLS」为课堂传输的前提；:541 不改 | USB 设备模式采纳：:541 加 DWC2 设备模式在 J11 与服务口上的接法；Wi-Fi 不采纳：:428 不改 |
@@ -246,7 +246,7 @@ D6 在 ADR 合并后改写 KA 的 6 处（批 4，1 个 krepi PR）。拟文按�
 | 2a | KA:1151–1169 Display 条 | 不涉及 |
 | 2b | Not covered here 之前 | 在批 1 的 Input、Development display 两条之后加 Connections 一条（拟文 2b） |
 | 3 | KA:1170–1181 Not covered here | 末尾加一句（拟文 3）；网络栈与电脑伴侣的协议不由该节所指的域页面写定，所以单写一句，不并入列举 |
-| 4 | KA:1111–1130 Trusted base | “the SD host and Ethernet”改为“of the SD host controller for storage and of RP1 Ethernet”，与批 1 的“the display drivers”合成可读的列举；另加一句“On a Compute Module 5 they also include the driver of the SD host controller of the Wi-Fi chip.”；USB 设备模式采纳时加“the driver of the BCM2712 USB 2.0 controller in device mode”；芯片固件的地位不在本 ADR 定，不写 |
+| 4 | KA:1111–1130 Trusted base | “the SD host and Ethernet”改为“of the SD host controller for storage and of RP1 Ethernet”，与批 1 的“the display drivers”合成可读的列举；在以“…the development display.”结尾的那句之后加一句“On a Compute Module 5 they also include the driver of the SD host controller that reaches the Wi-Fi chip.”；USB 设备模式采纳时加“the driver of the BCM2712 USB 2.0 controller in device mode”；芯片固件的地位不在本 ADR 定，不写 |
 | 5 | KA:119–122 固件留下的扫描 | 不涉及；网络启动后的 GEM 见另建议登记第 2 条 |
 | 6 | KA:29–39 保护域表 | 不涉及：第 6 处按开工记录只考虑显示与输入两行，连接驱动的失效规则不在 D6 的范围 |
 
@@ -255,15 +255,15 @@ D6 在 ADR 合并后改写 KA 的 6 处（批 4，1 个 krepi PR）。拟文按�
 拟文 2b：
 
 ```markdown
-- **Connections.** On a Compute Module 5 the device connects over Wi-Fi,
-  on the CYW43455 chip of the module: the BCM2712 reaches the chip through
-  an SD host controller, and the Wi-Fi driver loads the firmware of the
-  chip. On the Pi 5 the Wi-Fi chip stays off. Bluetooth and USB device mode
-  are not supported, and the BCM2712 USB 2.0 port only boots and recovers
-  the device over USB. RP1 Ethernet connects a Pi 5, a development board or
-  a test bench to its network; where a board brings Ethernet out only to a
-  service port, only a test bench uses it, including to boot the device
-  over the network before krepi runs.
+- **Connections.** On a Compute Module 5 the device connects over Wi-Fi
+  through the CYW43455 chip on the module: the BCM2712 reaches the chip
+  through an SD host controller, and the Wi-Fi driver loads the firmware of
+  the chip. On the Pi 5 the Wi-Fi chip stays off. Bluetooth and USB device
+  mode are not supported, and the BCM2712 USB 2.0 port is used only to
+  boot and recover the device over USB. RP1 Ethernet connects a Pi 5 or a
+  development board to a development or test-bench network; where a board
+  brings Ethernet out only to a service port, only a test bench uses it,
+  including to boot the device over the network before krepi runs.
 ```
 
 拟文 3（接在“lists what a release declaration trusts.”之后）：
@@ -285,7 +285,7 @@ outside these rules.
 
 - [RP1] Raspberry Pi Ltd，RP1 Peripherals，release 1.1（2023-11-07）：第 7 章 p.81；表 141、142 p.84–85。`87fb7b24e8d9`。
 - [CM5-DS] Raspberry Pi Ltd，Compute Module 5 数据手册，Release 3（构建 2026-06-08）：§2.1–§2.1.2 p.6；§2.2 p.7；§2.4.2 p.8–9；引脚表 p.19、p.20。`80070fefd8db`。
-- [CM5IO-DS] Raspberry Pi Ltd，CM5 IO Board 数据手册，Release 3（构建 11/09/2026）：§3.3 p.6；§5.2 p.8。`4fd7f9edea38`。
+- [CM5IO-DS] Raspberry Pi Ltd，CM5 IO Board 数据手册，Release 3（构建 11/09/2026）：§3.3 p.6；§3.4 p.6；§5.2 p.8。`4fd7f9edea38`。
 - [Pi5-brief] Raspberry Pi Ltd，Raspberry Pi 5 产品简介：p.2 的规格表。`f1ca525452e6`。
 - [RPi-Linux] raspberrypi/linux，`rpi-6.12.y`@`ab4372076bb840600e522ae776887ae2bc488fa6`：`arch/arm64/boot/dts/broadcom/` 下的 `rp1.dtsi`、`bcm2712-ds.dtsi`、`bcm2712-rpi-5-b.dts`、`bcm2712-rpi-cm5.dtsi`；`include/dt-bindings/mfd/rp1.h`；`arch/arm/boot/dts/overlays/README`；`drivers/usb/dwc2/params.c`；`drivers/net/wireless/broadcom/brcm80211/brcmfmac/`；行号见各事实。行数按该提交的 `drivers/net/ethernet/cadence/`、`drivers/net/phy/broadcom.c`、`brcmfmac/`、`drivers/bluetooth/hci_bcm.c` 与 `btbcm.c`、`drivers/mmc/host/sdhci-brcmstb.c`、`drivers/usb/dwc2/` 与 `drivers/usb/gadget/function/` 的三个设备类计。https://github.com/raspberrypi/linux/tree/ab4372076bb840600e522ae776887ae2bc488fa6
 - [RPi-doc] raspberrypi/documentation@`c6a64966af136da21a1e55551c5a395cb6987fce`：`documentation/asciidoc/computers/raspberry-pi/` 下的 `boot-net.adoc:5`、`:9` 与 `eeprom-bootloader.adoc:80–135`。https://github.com/raspberrypi/documentation/tree/c6a64966af136da21a1e55551c5a395cb6987fce
