@@ -12,7 +12,7 @@ basis: [docs/proposals/kyto-power.md, progress/history/kyto/2026-11-15-e00-t02-s
 # ADR-0050：kyto 的 DWC2 设备口：USB-C 充电口兼作，服务口经切换器保留
 
 - 日期：2026-11-16（America/Los_Angeles）；负责人的决定作于同日。
-- 编号：0050。写作时 main（`fd36320`）上最大的编号是 0049；本机 49 个 casxi-build worktree 与 574 个本地及 origin 引用中都没有 `docs/decisions/0050*`；在途 PR 只有 #450（krepi，不含 ADR）。开 PR 与合并前再查一次，先合并者取号。
+- 编号：0050。写作时 main（`fd36320`）上最大的编号是 0049；本机 49 个 casxi-build worktree 与 574 个本地及 origin 引用中都没有 `docs/decisions/0050*`；在途 PR 只有 #450（krepi，不含 ADR）。开 PR 前再查：main 为 `3f35dfa`（#450 合入，只改 krepi 的计划与进度），没有在途 PR，origin 的分支中仍没有 0050。合并前再查一次，先合并者取号。
 - 状态：已采纳（经负责人批准后合并）。各条与小点的来源标在其处：“负责人已定”（决策 1、2，第 45 批）；“规则推出”（决策 3、5、7 与注明的小点）；“会话推出”（注明的小点），是起草时的读法，随本 ADR 审阅，负责人批准本 ADR 即接受。
 - 后续变更：暂无。
 - 依据：负责人的决定，所选标签照提问工具中的原文录，“(Recommended)”是推荐项的标记。所选标签与会话的读法记在项目组工件目录 `kyto/0.1-line/decisions.md` 第 42、44、45 批；第 45 批两题的题面、全部选项与选项说明的原文也记在那里。要点照录如下。
@@ -25,7 +25,7 @@ basis: [docs/proposals/kyto-power.md, progress/history/kyto/2026-11-15-e00-t02-s
 - 关系：
   - 修订 [ADR-0041](0041-kyto-long-term-plan.md) 决策 43 表的 DB84、决策 17 锁定面表“USB 根口分配”一行的改动或复核条件，以及决策 36 测试接口的信号；ADR-0041 页首“后续变更”的注记随本 PR 加入，正文不改。
   - 与 [ADR-0049](0049-krepi-display-input-connections.md) 决策 5（键盘不接 DWC2）与决策 8 一致：本 ADR 合入即决策 8 的生效前提（kyto 改 DB84，给 DWC2 一个用户可达的口）满足，见其复核条件第 1 条。ADR-0049 的正文不改。
-- 基线：casxi-build main@`fd36320`；kyto 不改。
+- 基线：casxi-build main@`fd36320`（研究与起草），开 PR 时变基到 `3f35dfa`；kyto 不改。
 - 公开性：本 ADR 在私有的 casxi-build 中。kyto 的公开文档以后写 USB 口时，只写口的功能，不写本 ADR 的编号、任务编号与经过。
 
 ## 背景
