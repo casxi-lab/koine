@@ -7,3 +7,4 @@ kyto:docs/scope.md	:4–7	L5：首段中说明器件尚未选定的部分（no o
 kyto:docs/scope.md	:79	L6：Electrical design 表的 Power 一行，状态仍为 planned	批 2
 kyto:docs/scope.md	:176–177	L7：Open questions 的 Battery and power circuit 一条	批 2
 kyto:README.md	:106–108	L8：Status 一节中说明器件尚未选定的部分	批 2
+kyto:docs/scope.md	:86	L9：Electrical design 表的 Connection hardware 一行中 CM5 的 USB 2.0 口（DWC2）只引到服务口的一句与其后对电脑提供哪些连接由 krepi 定的一句（2026-11-16 的计划变更加入，MD-22）	批 2
