@@ -1,0 +1,24 @@
+row	component	line	names	kind	names_count	target	note
+F01	fdt	docs/domains/boot-platform/fdt/contract.md:90	fdt::Fdt::parse	Function, host-testable	1	fdt	-
+F02	fdt	docs/domains/boot-platform/fdt/contract.md:91	Fdt::nodes, find_node, reservations, total_size, Node::name, parent, property, string_property, enabled, address_cells, size_cells, reg, ranges, dma_ranges, translate_reg	Functions and iterators, host-testable	15	fdt	-
+F03	fdt	docs/domains/boot-platform/fdt/contract.md:92	Fdt::discover_memory, MemoryMap, ram, reserved, dynamic	Function, host-testable	5	fdt	-
+F04	fdt	docs/domains/boot-platform/fdt/contract.md:93	Fdt::discover_pi5_boot_memory, Pi5BootMemory, ram, reserved, dynamic, dtb, image, ram_bytes, is_available	Function, host-testable	9	fdt	-
+F05	fdt	docs/domains/boot-platform/fdt/contract.md:94	Pi5BootMemory::find_available	Function, host-testable	1	fdt	-
+F06	fdt	docs/domains/boot-platform/fdt/contract.md:95	Fdt::discover_cpus, CpuTopology, count, profile, affinity, validate_qemu_timers, CpuProfile::logical_id, affinity_shift, conduit	Functions, host-testable	9	fdt	-
+F07	fdt	docs/domains/boot-platform/fdt/contract.md:96	cells_u64, Reg::new, AddressMap::new, kind, to_parent, to_child	Functions and an iterator, host-testable	6	fdt	-
+F08	fdt	docs/domains/boot-platform/fdt/contract.md:97	MemoryPlan::all_ram, new, from_pi5	Functions, host-testable	3	fdt	-
+F09	fdt	docs/domains/boot-platform/fdt/contract.md:98	MemoryPlan::managed_banks, ram, reservations, boot_ranges, firmware_ranges, described_bytes, managed_bytes, contains_ram, is_available, permits_backing, available_ranges	Functions and an iterator, host-testable	11	fdt	-
+F10	fdt	docs/domains/boot-platform/fdt/contract.md:99	Span::new, end, contains, Fdt, Node, Span, ReservedRegion, MemoryMap, Pi5BootMemory, CpuProfile, CpuTopology, MemoryPlan, Error, PlanError	Functions and value types	14	fdt	-
+F11	fdt	docs/domains/boot-platform/fdt/contract.md:100	MAX_BLOB_SIZE, MAX_DEPTH, MAX_TOKENS, MAX_PROPERTIES, MAX_PROPERTY_NAME, MAX_RESERVATIONS, MAX_MEMORY_REGIONS, MAX_RESERVED_REGIONS, PI5_MAX_BLOB_SIZE	Constants	9	fdt	-
+P01	page-tables	docs/domains/memory/page-tables/contract.md:102	page_tables::Kind, page_tables::descriptor, page_tables::direct_address, PhysRange::new, end, contains, overlaps, Tables::lookup_page, lookup_block, used	Value types and functions that write nothing, host-testable	10	page-tables	-
+P02	page-tables	docs/domains/memory/page-tables/contract.md:103	Tables::new, Tables::reset, Tables::clone_kernel_from	Write entries, host-testable; `reset` and `clone_kernel_from` return write plans	3	page-tables	-
+P03	page-tables	docs/domains/memory/page-tables/contract.md:104	Tables::map_page	Write entry, host-testable; returns a write plan	1	page-tables	-
+P04	page-tables	docs/domains/memory/page-tables/contract.md:105	Tables::map_block	Write entry, host-testable; returns a write plan	1	page-tables	-
+P05	page-tables	docs/domains/memory/page-tables/contract.md:106	Tables::unmap_page	Write entry, host-testable; returns a write plan	1	page-tables	-
+P06	page-tables	docs/domains/memory/page-tables/contract.md:107	page_tables::kernel_map, page_tables::direct_map	Write entries, host-testable; return write plans	2	page-tables	-
+P07	page-tables	docs/domains/memory/page-tables/contract.md:108	Ownership::new	Write entry, host-testable	1	page-tables	-
+P08	page-tables	docs/domains/memory/page-tables/contract.md:109	Ownership::choose, Ownership::assign	A read entry and a write entry, host-testable	2	page-tables	-
+P09	page-tables	docs/domains/memory/page-tables/contract.md:110	Ownership::reserve, Reservation::initialized, Ownership::publish	Write entries and a value function, host-testable	3	page-tables	-
+P10	page-tables	docs/domains/memory/page-tables/contract.md:111	Ownership::cancel, Ownership::release	Write entries, host-testable	2	page-tables	-
+P11	page-tables	docs/domains/memory/page-tables/contract.md:112	Ownership::owner, Ownership::validate, Ownership::stats	Read entries, host-testable	3	page-tables	-
+P12	page-tables	docs/domains/memory/page-tables/contract.md:113	krepi_arch::mmu::apply, enable, zero_frames	Functions; `enable` and `zero_frames` are `unsafe`	3	-	排除：适配层（存描述符、清零、屏障与 TLB、写 MMU 寄存器；`enable`、`zero_frames` 为 unsafe），已登记 OPEN（契约 :815–820）
