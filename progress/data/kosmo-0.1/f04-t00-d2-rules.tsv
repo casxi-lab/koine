@@ -1,0 +1,7 @@
+id	rule	source
+R1	只转换完成的输入；未完成与无效的结构不产生文本，`□` 从不送给 kalyx	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:74-78；kosmo@147918b:docs/architecture.md:99
+R2	只经 kalyx 的输出行读取结果，不用调试显示	kalyx@f9ca441:docs/semantics.md:246；plans/kosmo.md:237
+R3	文法扩展只增不改	kalyx@f9ca441:docs/semantics.md:22；plans/kalyx-target-scope.md:46
+R4	按所锁定的 kalyx 版本的文法转换（kosmo 0.1 为 `kalyx 0.1.0`）	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:65；plans/kosmo-0.1.md:223
+R5	span 是线性文本的字节半开区间；kalyx 0.2 起相对最内层帧所指操作数的文本	kalyx@f9ca441:docs/semantics.md:286；docs/decisions/0038-kalyx-grammar-requests-and-output-lines.md:365
+R6	三种版本由请求回显：输出行第 2–4 字段	kalyx@f9ca441:docs/semantics.md:263

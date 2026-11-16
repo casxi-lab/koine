@@ -25,3 +25,6 @@
 | [f00-t02-d3-scenes.tsv](f00-t02-d3-scenes.tsv) | `kosmo/0.1/F00/T02` D3 的参考测量场景 | `id`、`name`、`content`、`size`、`frames`、`metric`、`why` | 开工记录冻结，共 6 项，此后不增，未测的场景在 ADR 写明原因；`metric` 中帧时间以外的各项是附记，不属 D3 |
 | [f00-t04-d3-licenses.tsv](f00-t04-d3-licenses.tsv) | `kosmo/0.1/F00/T04` D3 所接受的 SPDX 写法：许可标识、运算符、求值规则、旧式写法与例外表的规则 | `id`、`kind`、`writing`、`rule`、`observed`、`source` | 开工记录冻结，共 23 项；`observed` 是开工时的实测，只作参考 |
 | [f00-t04-d4-negatives.tsv](f00-t04-d4-negatives.tsv) | `kosmo/0.1/F00/T04` D4 的负例清单：fetch 与 deps 两步、放行、许可、构建脚本与收据的负例；`counted` 为“计入”的 9 项计入 D4，其余作检查自身的单元测试 | `id`、`step`、`fixture`、`expected`、`counted` | 开工记录冻结，共 72 项，此后只减不增；消息片段与清单字段名是草稿，入库时可以改写 |
+| [f04-t00-d1-landings.tsv](f04-t00-d1-landings.tsv) | `kosmo/0.1/F04/T00` D1 的落点清单：IF-03 在 CAS 侧（C1–C5）与 kosmo 侧（K1–K5）的落点 | `id`、`side`、`item`、`landing`、`source` | 开工记录冻结，共 10 项，此后只减不增；`landing` 是开工时的写法，约定页可以细化 |
+| [f04-t00-d2-rules.tsv](f04-t00-d2-rules.tsv) | `kosmo/0.1/F04/T00` D2 的交换规则 R1–R6 | `id`、`rule`、`source` | 开工记录冻结，共 6 条，此后只减不增；措辞是草稿，约定页可以改写 |
+| [f04-t00-d3-display-needs.tsv](f04-t00-d3-display-needs.tsv) | `kosmo/0.1/F04/T00` D3 的显示需求清单 N1–N8：kosmo 的呈现树与结果视图对 kalyx 输出的需求 | `id`、`need`、`kalyx_landing_at_start`、`consumer`、`source` | 开工记录冻结，共 8 项，此后只减不增；`kalyx_landing_at_start` 照录 2026-11-09 的答复，约定页按 kalyx 的现状写落点 |
