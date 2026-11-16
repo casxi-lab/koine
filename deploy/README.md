@@ -40,6 +40,9 @@ means a login. `GET` and `HEAD` only.
 
 - The built site from `--site`, with history-routing fallback to `index.html`; a missing `/assets/…`
   file is `404`. A `data/` directory in the site is never served.
+- `/api/status`: the pusher's last report (`pusher`: `failures` in a row, `since`, `lastError`,
+  `receivedAt`; `null` before the first) and the current bundle's summary (`current`), `private,
+  no-store`; the site shows a banner from 3 failures in a row.
 - `/data/<file>`: the current bundle's files only (`manifest.json`, `core.json`, `timeline.json`,
   `backlinks.json`, `search.json`, `docs/<shard>.json`), `404` before the first upload; gzip when
   accepted (precompressed at upload), weak ETag from the manifest's SHA-256, `private, no-cache`.
@@ -57,6 +60,7 @@ comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `4
 |---|---|
 | empty body | `200`: the state only (the pusher's probe) |
 | empty body, `X-Atlas-Activate: <id>` | `200`: a kept bundle is current again; unknown id `404` |
+| `X-Atlas-Report: pusher-status`, JSON `{"failures": n, "since": "…Z" or null, "lastError": one line ≤ 500 or null}` (≤ 4 KiB) | `200`: stored in `pusher-status.json` on the volume; anything else `400`, larger `413` |
 | gzip tar of the bundle, optional `X-Atlas-Generator: <casxi-atlas commit>` | `201` stored and current; `200` unchanged if the manifest and generator equal the current ones |
 | missing or wrong token | `401` |
 | no `Content-Length` or chunked | `411` |
@@ -121,7 +125,11 @@ fixed) and uploads it. A failure changes nothing on the server and is retried by
 
 - State (`--state`, default `<repository root>/projects/calculator/artifacts/casxi-atlas-pusher`):
   `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle,
-  `bundles/*.tar.gz` the last three uploads, `last-push.json`, `lock`. The source repositories are
+  `bundles/*.tar.gz` the last three uploads, `last-push.json`, `lock`; after a failed automatic run
+  `failures.json` (the count in a row, the first failure's time, the error line, also reported to
+  the server) and `last-failure.log` (the failing command's whole output). The log line names the
+  error line above the output's last five lines. The next successful run reports zero and removes
+  `failures.json`; dry runs and `--bundle` uploads are not counted. The source repositories are
   read only through these mirrors; their shared checkouts and worktrees are never fetched into or read.
 - Token: `CASXI_ATLAS_TOKEN_FILE`, else the Keychain item `casxi-atlas-upload`
   (`security add-generic-password -s casxi-atlas-upload -a "$USER" -w`).

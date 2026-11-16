@@ -4,6 +4,7 @@ Layout under the data directory (the volume):
     bundles/<id>/          a complete bundle, never changed after it is renamed into place;
                            `<file>.gz` beside each larger file, `.atlas-meta.json` for the upload
     state.json             {"current": id, "previous": [newest first]}, replaced atomically
+    pusher-status.json     the pusher's last report of consecutive failures, replaced atomically
     staging/<random>/      the upload being unpacked; cleared at start
 
 A switch is one rename of state.json, so a reader sees either the old bundle or the new one,
@@ -15,6 +16,7 @@ Everything here is generated from the sources: losing the volume costs a re-push
 import gzip
 import json
 import os
+import re
 import shutil
 import tempfile
 import threading
@@ -25,11 +27,44 @@ from .bundle import CHUNK, MANIFEST, SCHEMA, Refused, unpack
 
 KEEP_PREVIOUS = 2
 META = ".atlas-meta.json"
+PUSHER_STATUS = "pusher-status.json"
+ISO_TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
+MAX_ERROR = 500
 GZIP_MIN = 1024
 
 
 def now_iso():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def check_pusher_status(value):
+    """The pusher's report: {"failures": n, "since": time of the first failure, "lastError": text}."""
+    if not isinstance(value, dict) or set(value) - {"failures", "since", "lastError"} or "failures" not in value:
+        raise Refused(400, "a status report has failures and optionally since and lastError")
+    failures = value["failures"]
+    if type(failures) is not int or not 0 <= failures <= 1_000_000:
+        raise Refused(400, "failures is a count")
+    since = value.get("since")
+    if since is not None and not (isinstance(since, str) and ISO_TIME.fullmatch(since)):
+        raise Refused(400, "since is a UTC time like 2026-11-15T13:44:42Z")
+    error = value.get("lastError")
+    if error is not None and not (isinstance(error, str) and len(error) <= MAX_ERROR and error.isprintable()):
+        raise Refused(400, f"lastError is one printable line of at most {MAX_ERROR} characters")
+    return {"failures": failures, "since": since, "lastError": error}
+
+
+def _write_json(root, path, value):
+    fd, tmp = tempfile.mkstemp(dir=root, prefix=".write-")
+    try:
+        with os.fdopen(fd, "w") as out:
+            json.dump(value, out)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    _fsync_dir(root)
 
 
 def _fsync_dir(path):
@@ -66,11 +101,19 @@ class Store:
         self.bundles = self.root / "bundles"
         self.staging = self.root / "staging"
         self.state_file = self.root / "state.json"
+        self.status_file = self.root / PUSHER_STATUS
         for d in (self.bundles, self.staging):
             d.mkdir(parents=True, exist_ok=True)
         for leftover in self.staging.iterdir():
             shutil.rmtree(leftover, ignore_errors=True)
         self.lock = threading.Lock()  # one upload or activation at a time
+        self.status_lock = threading.Lock()
+        try:
+            raw = json.loads(self.status_file.read_text())
+            received = raw.pop("receivedAt", None)
+            self._pusher = {**check_pusher_status(raw), "receivedAt": received}
+        except (OSError, ValueError, AttributeError, Refused):
+            self._pusher = None
         state = self._read_state()
         named = [i for i in [state.get("current"), *state.get("previous", [])] if i]
         loaded = {}
@@ -98,7 +141,10 @@ class Store:
 
     def info(self):
         return {"current": self._current.summary() if self._current else None,
-                "previous": [b.summary() for b in self._previous]}
+                "previous": [b.summary() for b in self._previous], "pusher": self._pusher}
+
+    def pusher_status(self):
+        return self._pusher
 
     def _read_state(self):
         try:
@@ -108,19 +154,15 @@ class Store:
             return {}
 
     def _write_state(self):
-        state = {"current": self._current.id if self._current else None,
-                 "previous": [b.id for b in self._previous]}
-        fd, tmp = tempfile.mkstemp(dir=self.root, prefix=".state-")
-        try:
-            with os.fdopen(fd, "w") as out:
-                json.dump(state, out)
-                out.flush()
-                os.fsync(out.fileno())
-            os.replace(tmp, self.state_file)
-        except BaseException:
-            Path(tmp).unlink(missing_ok=True)
-            raise
-        _fsync_dir(self.root)
+        _write_json(self.root, self.state_file, {"current": self._current.id if self._current else None,
+                                                 "previous": [b.id for b in self._previous]})
+
+    def set_pusher_status(self, value):
+        status = {**check_pusher_status(value), "receivedAt": now_iso()}
+        with self.status_lock:
+            _write_json(self.root, self.status_file, status)
+            self._pusher = status
+        return status
 
     # Writing ------------------------------------------------------------------------------
 

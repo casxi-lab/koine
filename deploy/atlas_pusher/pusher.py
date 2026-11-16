@@ -15,7 +15,11 @@ One run (the launchd agent starts one every 10 minutes):
 6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
    from CASXI_ATLAS_TOKEN_FILE or the Keychain item `casxi-atlas-upload`.
 
-A failed run changes nothing on the server; the next run tries again.
+A failed run changes nothing on the server's bundles; the next run tries again. A failed automatic
+run adds one to <state>/failures.json, keeps the failing command's whole output in
+<state>/last-failure.log and reports the count, the first failure's time and the error line to
+the server (PUT with `X-Atlas-Report: pusher-status`), where the site shows a banner after a few
+failures in a row; the next successful run reports zero.
 """
 
 import concurrent.futures
@@ -62,7 +66,22 @@ GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
 
 
 class PushError(Exception):
-    pass
+    """A failed run; `detail` is the failing command's whole output and `line` the line in it that
+    states the error, when there are."""
+
+    def __init__(self, message, detail=None, line=None):
+        super().__init__(message)
+        self.detail, self.line = detail, line
+
+
+# The line that states an error (a JavaScript or Python exception, git's fatal:), which the last
+# lines of a stack trace leave out.
+ERROR_LINE = re.compile(r"\b\w*(Error|Exception)\b:|^\s*(error|fatal):", re.I)
+MAX_ERROR = 300
+
+
+def error_line(lines):
+    return next((line.strip() for line in lines if ERROR_LINE.search(line)), None)
 
 
 def repository_root(env=os.environ):
@@ -168,8 +187,14 @@ class Pusher:
         except (OSError, subprocess.TimeoutExpired) as e:
             raise PushError(f"{args[0]} failed: {e}") from None
         if p.returncode != 0:
-            tail = (p.stderr or p.stdout).strip().splitlines()[-5:]
-            raise PushError(f"{' '.join(str(a) for a in args[:3])} exited {p.returncode}: {' / '.join(tail)}")
+            lines = (p.stderr or p.stdout).strip().splitlines()
+            tail = lines[-5:]
+            first = error_line(lines)
+            shown = ([first] if first and first not in (t.strip() for t in tail) else []) + tail
+            command = ' '.join(str(a) for a in args)
+            raise PushError(f"{' '.join(str(a) for a in args[:3])} exited {p.returncode}: {' / '.join(shown)}",
+                            detail=f"$ {command}\n\n--- stdout ---\n{p.stdout}\n--- stderr ---\n{p.stderr}",
+                            line=first)
         return p.stdout
 
     def git(self, *args, cwd=None, timeout=900):
@@ -314,13 +339,72 @@ class Pusher:
         if held is None:
             self.log("another pusher run holds the lock")
             return 0
+        automatic = dry_run is None and bundle is None
         try:
-            return self._run(dry_run, bundle, generator, force)
+            code = self._run(dry_run, bundle, generator, force)
         except (PushError, OSError) as e:
             self.log(f"FAILED {e}")
+            if automatic:
+                self.record_failure(e)
             return 1
+        else:
+            if automatic:
+                self.record_success()
+            return code
         finally:
             held.close()
+
+    # Failures in a row ----------------------------------------------------------------------
+
+    def read_failures(self):
+        try:
+            value = json.loads((self.state / "failures.json").read_text())
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def record_failure(self, error):
+        """Count it, keep the whole output and report it; never raises."""
+        try:
+            before = self.read_failures()
+            failures = int(before.get("failures") or 0) + 1
+            stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            message = getattr(error, "line", None) or str(error)
+            status = {"failures": failures, "since": (before.get("since") if failures > 1 else None) or stamp,
+                      "lastError": "".join(c if c.isprintable() else " " for c in message)[:MAX_ERROR]}
+            self.state.mkdir(parents=True, exist_ok=True)
+            (self.state / "failures.json").write_text(json.dumps(status, indent=1) + "\n")
+            (self.state / "last-failure.log").write_text(
+                f"{stamp} FAILED {error}\n\n{getattr(error, 'detail', None) or ''}".rstrip() + "\n")
+            self.report(status)
+        except Exception as e:  # noqa: BLE001 - the run already failed; say why the record did too
+            self.log(f"could not record the failure: {e}")
+
+    def record_success(self):
+        """After failures, report zero; the count is kept until the server has it."""
+        if not (self.state / "failures.json").exists():
+            return
+        try:
+            status = {"failures": 0, "since": None, "lastError": None}
+            (self.state / "failures.json").write_text(json.dumps(status, indent=1) + "\n")
+            if self.report(status):
+                (self.state / "failures.json").unlink()
+        except Exception as e:  # noqa: BLE001
+            self.log(f"could not record the success: {e}")
+
+    def report(self, status):
+        try:
+            body = json.dumps(status).encode()
+            code, reply = self.request(read_token(self.env), body,
+                                       {"Content-Type": "application/json", "X-Atlas-Report": "pusher-status"},
+                                       len(body))
+        except PushError as e:
+            self.log(f"status report failed: {e}")
+            return False
+        if code != 200:
+            self.log(f"status report refused: {code} {(reply or {}).get('error', '') if isinstance(reply, dict) else ''}")
+            return False
+        return True
 
     def _run(self, dry_run, bundle, generator, force):
         token = info = None
