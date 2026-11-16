@@ -28,3 +28,5 @@
 | [f04-t00-d1-landings.tsv](f04-t00-d1-landings.tsv) | `kosmo/0.1/F04/T00` D1 的落点清单：IF-03 在 CAS 侧（C1–C5）与 kosmo 侧（K1–K5）的落点 | `id`、`side`、`item`、`landing`、`source` | 开工记录冻结，共 10 项，此后只减不增；`landing` 是开工时的写法，约定页可以细化 |
 | [f04-t00-d2-rules.tsv](f04-t00-d2-rules.tsv) | `kosmo/0.1/F04/T00` D2 的交换规则 R1–R6 | `id`、`rule`、`source` | 开工记录冻结，共 6 条，此后只减不增；措辞是草稿，约定页可以改写 |
 | [f04-t00-d3-display-needs.tsv](f04-t00-d3-display-needs.tsv) | `kosmo/0.1/F04/T00` D3 的显示需求清单 N1–N8：kosmo 的呈现树与结果视图对 kalyx 输出的需求 | `id`、`need`、`kalyx_landing_at_start`、`consumer`、`source` | 开工记录冻结，共 8 项，此后只减不增；`kalyx_landing_at_start` 照录 2026-11-09 的答复，约定页按 kalyx 的现状写落点 |
+| [f01-t00-d1-incomplete.tsv](f01-t00-d1-incomplete.tsv) | `kosmo/0.1/F01/T00` D1 的未完成输入清单 I1–I11：屏上写法、根块的子项、空位与构造它的编辑 | `id`、`screen`、`items`、`holes`、`built_by` | 开工记录冻结，共 11 项，此后只减不增；`built_by` 是一种构造方法，测试可以用别的编辑序列得到同一结构 |
+| [f01-t00-d2-operations.tsv](f01-t00-d2-operations.tsv) | `kosmo/0.1/F01/T00` D2 的编辑操作清单 O1–O13 与各自的正例、负例与边界用例 | `id`、`operation`、`effect`、`positive`、`negative`、`boundary` | 开工记录冻结，共 13 项，此后只减不增；`operation` 是暂名 |
