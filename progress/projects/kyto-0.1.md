@@ -27,7 +27,7 @@
 | kyto/0.1/H01/T01 | PLANNED | NOT RUN | 队列第 10 位；注入与采集的设备抽象与模拟设备（A0）；验收依赖 `kyto/0.1/H01/T00` |
 | kyto/0.1/E00/T00 | BLOCKED | NOT RUN | D1–D4 勾选；提案 casxi-build#414（main `5406128`）；PR 用 1/2；D5 等 `krepi/0.1/F01/T04` 的 ADR 与横握形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-14-e00-t00-start.md)、[停止记录](../history/kyto/2026-11-14-e00-t00-stop.md) |
 | kyto/0.1/E00/T01 | BLOCKED | NOT RUN | D1–D4 勾选；提案 casxi-build#418（main `a88f2e3`）；PR 用 1/2；D5 等 `krepi/0.1/F01/T04` 的 ADR 与横握形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-14-e00-t01-start.md)、[停止记录](../history/kyto/2026-11-15-e00-t01-stop.md) |
-| kyto/0.1/E00/T02 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → D1–D4（本仓库提案 `docs/proposals/kyto-power.md`，级 1）；D5 等两份形态 ADR（`kyto/0.1/M00/T01`、`kyto/0.1/M00/T02` D4）合入，D4 后仍未合入时记 BLOCKED、离开活动位；PR 用 0/2；见 [开工记录](../history/kyto/2026-11-15-e00-t02-start.md) |
+| kyto/0.1/E00/T02 | IN PROGRESS | NOT RUN | 已开工，D1–D6 均未勾选；批 1 → D1–D4（本仓库 [提案](../../docs/proposals/kyto-power.md)，级 1）；D5 等两份形态 ADR（`kyto/0.1/M00/T01`、`kyto/0.1/M00/T02` D4）合入，D4 后仍未合入时记 BLOCKED、离开活动位；PR 用 0/2；见 [开工记录](../history/kyto/2026-11-15-e00-t02-start.md) |
 | kyto/0.1/E00/T03 | PLANNED | NOT RUN | 队列第 11 位；翻盖产品屏；D5 等 `krepi/0.1/F01/T04` 的 ADR 与翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入 |
 | kyto/0.1/E00/T04 | PLANNED | NOT RUN | 队列第 12 位；翻盖键盘；D5 等 `krepi/0.1/F01/T04` 的 ADR 与翻盖形态 ADR 合入 |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
