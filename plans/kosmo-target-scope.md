@@ -942,7 +942,7 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 | krepi 0.2「文档与 GUI 桥接」 | IF-12：kosmo 的值表示需求。逐版登记（B28）：每个改变保存或交换内容的 kosmo 版本更新需求文档并在本行之下追加登记行；krepi 0.2 实例化之前自由更新，之后按接口变更流程并经 krepi 确认；kosmo 登记框架与 kosmo 仓库内应用的需求，kamp、kyklo、krino 与数据应用在各自立项时补登 | N17：v1 在 `kosmo/0.1/F04/T01`；0.2 起逐版；v2 按 kalyx 0.3 的 P3 在 0.3 | v1 由 `kosmo/0.1/F04/T01` D3 写入 |
 | krepi 0.2 前复核的 ADR；krepi 0.2「设备权限、输入与显示」 | IF-23 显示协议（ui / 各应用 / system，由 ui 规定）：v0（暂定）以固定提交登记，写明对象与消息的条数（含外壳特权扩展）与复核条件；v0 在 0.4 的 `v0.4.0-dev.1` 冻结，v1 在 1.0 冻结 | S01：`kosmo/0.1/F04/T03` D1 | 由该任务写入 |
 | 同上 | IF-24 显示与输入设备服务（system / ui，由 system 规定）的 kosmo 一侧消费方假设与设备端口 trait，不占 IF-24 的版本：kosmo 的显示服务器是输入设备服务唯一的持有者，也是显示设备服务的持有者；krepi 0.3 阶段门之前另加 krepi 的最小恢复客户端作为第二持有者；krepi 0.2 先实现最小帧缓冲子集（单平面、固定模式、更新区域列表、完成通知、单一持有者）（PR #263 第 2 条） | I08：`kosmo/0.1/F04/T03` D2；0.4 对照冻结的子集 | 由该任务写入 |
-| krepi 0.2 前复核与实例化 | 对 krepi 的显示与设备需求 v1：设备服务的操作与最小帧缓冲子集；共享缓冲上的撤权与租约；应用描述的显示字段（见应用平台设计的应用模型）；停止键路由与前台会话的登记；内存压力信号；策略摘要短码；受限模式进出时剪贴板、通知与截屏的处理（B58）；显示服务器作为受 supervisor 管理的服务的 epoch 与重连；IF-20 的服务器追踪点；USB 指点设备；兼容所需的 krepi 0.5 内容；依赖集对齐（UD-03）。需求 v2 随锚 T04 的复核 | I09、I08、H03、W17、H10：`kosmo/0.1/F04/T04`；v2 在 0.2 的 I12 | v1 由 `kosmo/0.1/F04/T04` D3 写入，附与 krepi 目标全集条目的对照 |
+| krepi 0.2 前复核与实例化 | 对 krepi 的显示与设备需求 v1：设备服务的操作与最小帧缓冲子集；共享缓冲上的撤权与租约；应用描述的显示字段（见应用平台设计的应用模型）；停止键路由与前台会话的登记；内存压力信号；策略摘要短码；受限模式进出时剪贴板、通知与截屏的处理（B58）；显示服务器作为受 supervisor 管理的服务的 epoch 与重连；IF-20 的服务器追踪点；USB 指点设备；兼容所需的 krepi 0.5 内容；依赖集对齐（UD-03）。需求 v2 随锚 T04 的复核 | I09、I08、H03、W17、H10：`kosmo/0.1/F04/T04`；v2 在 0.2 的 I12 | v1：`kosmo@59a3d6b2c03de5fa46357434b65b50dd38bd81b9:docs/requirements/display-and-devices.md`，64 条；[对照](#对-krepi-的显示与设备需求-v1-的对照) |
 | `krepi/0.1/F01/T03`、`krepi/0.1/F01/T04`、`krepi/0.1/F01/T05` | 显示栈提案：PR #263 四条已定输入之内的 kosmo 立场（协议路线、分界形态、模式的策略与执行、事件形态、键位表、重复、扫描缓冲的分配与持有者、服务器不在时的显示、停止键路径、渲染路径的 kosmo 一侧、端口与依赖方向、设备上的线程，亮度的策略在 kosmo；用户活动信号的路径是未定项，由 krepi 定）。提案供 `krepi/0.1/F01/T04` 冻结开工记录时作比较输入（其 D1），对 `krepi/0.1/F01/T03`、`krepi/0.1/F01/T05` 只作参考。`krepi/0.1/F01/T04` 只比较 krepi 一侧（开发显示路径、显示与输入驱动的形态、渲染路径的硬件一侧与连接方式），开工记录冻结时提案已合入的，以其结论为比较输入；显示协议、显示服务器与合成、窗口与外壳、GUI 框架归 kosmo，不在该任务比较。它的 ADR 合入，或负责人按它登记的发现复核分界时，kosmo 复核显示栈设计中暂定的部分 | I12：[显示栈提案](../docs/proposals/kosmo-display-stack.md)（P0 之前合入），`kosmo/0.1/F04/T02` 核对与登记；复核按交付计划 [分配规则](kosmo.md#分配规则) 第 11 条 | 提案的合并提交由 `kosmo/0.1/F04/T02` 写入历史记录 |
 | krepi 0.2「R04 交互闭环」 | kosmo 可锁定的固定提交，跑 R04 例 1 与例 3 的机制版（例 2 已移出 R04）；R04 锁定的 kalyx 不早于 `v0.3.0` | Z17：主机部分在 0.1，设备部分在 0.4；例 3 机制版的 C10、C11、U13 与 Z21 在 0.4；锁定点是 `v0.4.0-dev.1` | — |
 | `krepi/0.1/F06/T00` | 作业的完成与取消竞态：取消先被受理则终于取消并丢弃结果（B38）；告知 krepi 会话，不作 krepi 的判据 | W14：`kosmo/0.1/F00/T01` D2 | — |
@@ -957,6 +957,79 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 | kosmo（kyto 翻盖的合盖与开盖事件） | 合上与打开时的面板电源与熄屏策略（亮度与熄屏的策略在 kosmo，B56）；合盖休眠与唤醒由 krepi 的电源服务处理；开盖不经锁屏（受限模式不是锁屏，先不设锁屏与账户，B57）；输入是 kyto 交付的合盖信号定义（kyto 翻盖 0.3）与上板的整机（kyto 翻盖 0.4），合盖即由硬件关背光，事件经 krepi 的电源服务到达（[ADR-0041](../docs/decisions/0041-kyto-long-term-plan.md) 决策 36） | S10 的翻盖合盖与开盖部分（合上与打开时的面板电源与熄屏）；H11 不另加部分，合盖休眠与唤醒中的会话由 0.5 的 H11（休眠、恢复与低电保存）承接。版本随 krepi 一侧合盖事件的落点：翻盖整机进入 krepi 0.4 的验收时为编程与证明版，进入 krepi 0.5 时为 0.8；这一部分已与翻盖的产品部分同一提交写进代码目录、拆分的代码与编程与证明版的内容，移到 0.8 时由当时的计划变更在同一提交改写（ADR-0041 决策 36、39） | — |
 
 另有给 kyto 选型的评审意见（键盘固件的按键重复关闭、保留停止键的位置、带触摸的候选记下触摸参数，B55），由 `kosmo/0.1/F04/T02` 发出，不作 kyto 的判据。
+
+### 对 krepi 的显示与设备需求 v1 的对照
+
+需求 v1 由 `kosmo/0.1/F04/T04` 登记在上表。下表逐项写需求文档的编号、开工清单 [f04-t04-d1-needs.tsv](../progress/data/kosmo-0.1/f04-t04-d1-needs.tsv) 的 id、所供的 krepi 目标全集条目与 kosmo 最早需要它的版本与代码，各附依据；依据的行号按 casxi-build `08a9aa2`，原文在开工清单。标“推定”的版本由使用场景推出；“krepi 目标全集尚无条目”的项由 krepi 0.2 前复核决定落点。末两行是联合验收输入中写作“以后”的两项，不计入条数。
+
+| 需求 | 清单 | 所供的 krepi 目标全集条目 | kosmo 最早需要它的版本与代码 |
+| --- | --- | --- | --- |
+| 1 | N01 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385`；`plans/krepi-target-scope.md:392` | 0.4 的 I08：`plans/kosmo-target-scope.md:783` |
+| 2 | N02 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 S10：`plans/kosmo-target-scope.md:705`（HVS 在 HDMI 路径上） |
+| 3 | N03 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 I08：`plans/kosmo-target-scope.md:783` |
+| 4 | N04 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385`；`docs/architecture/interfaces.md:34` | 0.4 的 I08：`plans/kosmo-target-scope.md:783` |
+| 5 | N05 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 S08：`plans/kosmo-target-scope.md:703`；0.4 的 I08：`plans/kosmo-target-scope.md:783` |
+| 6 | N06 | 0.2「设备权限、输入与显示」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 S09：`plans/kosmo-target-scope.md:704`；研究 `docs/research/kosmo-target/s-display-server.md:760` |
+| 7 | N07 | krepi 目标全集尚无条目：IF-24 整体经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；背光的机制在 0.3「电源、热与生命周期设备」（`plans/krepi-target-scope.md:314`），不含面板电源 | 0.5 的 S10：`plans/kosmo-target-scope.md:705`（推定） |
+| 8 | N08 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385`；`plans/krepi-target-scope.md:385` | 0.4 的 I08：`plans/kosmo-target-scope.md:783` |
+| 9 | N09 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 I08：`plans/kosmo-target-scope.md:783`；`plans/kosmo-target-scope.md:944` |
+| 10 | N10 | krepi 目标全集尚无条目：IF-24 整体经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集 | 0.4 的 S10：`plans/kosmo-target-scope.md:705`（推定）；`docs/proposals/kosmo-display-stack.md:60` |
+| 11 | N11 | krepi 目标全集尚无条目：IF-24 整体经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集 | 0.4 的 S10：`plans/kosmo-target-scope.md:705`（推定） |
+| 12 | N12 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.5 的 K02：`plans/kosmo-target-scope.md:713`（推定） |
+| 13 | N13 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 K01：`plans/kosmo-target-scope.md:712` |
+| 14 | N14 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 K01：`plans/kosmo-target-scope.md:712` |
+| 15 | N15 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 K01：`plans/kosmo-target-scope.md:712` |
+| 16 | N16 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385`；`plans/krepi-target-scope.md:385` | 0.4 的 K02：`plans/kosmo-target-scope.md:713`；0.4 的 K05：`plans/kosmo-target-scope.md:716` |
+| 17 | N17 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 K01：`plans/kosmo-target-scope.md:712` |
+| 18 | N18 | krepi 目标全集尚无条目：IF-24 整体经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；0.2 的条目写 `plans/krepi-target-scope.md:290`，没有写热插拔 | 0.4 的 K01：`plans/kosmo-target-scope.md:712`（推定） |
+| 19 | N19 | krepi 目标全集尚无条目：IF-24 整体经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集 | 0.5 的 K02：`plans/kosmo-target-scope.md:713`（推定） |
+| 20 | N20 | 0.2「内存对象 v2」：`plans/krepi-target-scope.md:286`；撤权与租约经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入 | 0.4 的 S04：`plans/kosmo-target-scope.md:699` |
+| 21 | N21 | krepi 目标全集尚无指定条目：`plans/krepi-target-scope.md:392`；可用的机制之一是 0.2「线程、等待、上调与用户拷贝」的 `plans/krepi-target-scope.md:285` | 0.4 的 S04：`plans/kosmo-target-scope.md:699` |
+| 22 | N22 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 H03：`plans/kosmo-target-scope.md:767` |
+| 23 | N23 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 H03：`plans/kosmo-target-scope.md:767` |
+| 24 | N24 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 H03：`plans/kosmo-target-scope.md:767` |
+| 25 | N25 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 H03：`plans/kosmo-target-scope.md:767`；0.4 的 H13：`plans/kosmo-target-scope.md:775` |
+| 26 | N26 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 H03：`plans/kosmo-target-scope.md:767`；0.4 的 W12：`plans/kosmo-target-scope.md:730` |
+| 27 | N27 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384`；尚无条目写明名称位图与它的预渲染者 | 0.4 的 H05：`plans/kosmo-target-scope.md:769` |
+| 28 | N28 | 0.2「设备权限、输入与显示」（驱动一段）：`plans/krepi-target-scope.md:385` | 0.4 的 K05：`plans/kosmo-target-scope.md:716` |
+| 29 | N29 | 0.2「设备权限、输入与显示」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716` |
+| 30 | N30 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716`；0.4 的 I09（集成入口） |
+| 31 | N31 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716` |
+| 32 | N32 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716` |
+| 33 | N33 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716`；`docs/decisions/0051-kosmo-display-stack.md:799` |
+| 34 | N34 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716` |
+| 35 | N35 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 W17：`plans/kosmo-target-scope.md:734` |
+| 36 | N36 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:388` | 0.5 的 S15、H10 与 W16：`plans/kosmo-target-scope.md:529` |
+| 37 | N37 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:388` | 0.5 的 S13：`plans/kosmo-target-scope.md:707`；`plans/kosmo-target-scope.md:537` |
+| 38 | N38 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:388` | 0.5 的 H10：`plans/kosmo-target-scope.md:526`；`plans/kosmo-target-scope.md:537` |
+| 39 | N39 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:388` | 0.5 的 S12：`plans/kosmo-target-scope.md:706`；`plans/kosmo-target-scope.md:537` |
+| 40 | N40 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:291` | 0.4 的 S14：`plans/kosmo-target-scope.md:708` |
+| 41 | N41 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:291` | 0.4 的 S14：`plans/kosmo-target-scope.md:708` |
+| 42 | N42 | 0.3「EL0 可信基可执行规格」：`plans/krepi-target-scope.md:388` | 0.4 的 S14：`plans/kosmo-target-scope.md:708` |
+| 43 | N43 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:291` | 0.4 的 S14：`plans/kosmo-target-scope.md:708` |
+| 44 | N44 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:290` | 0.4 的 Z13：`plans/kosmo-target-scope.md:791` |
+| 45 | N45 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:290`；`plans/krepi-target-scope.md:290` | 0.4 的 Z13：`plans/kosmo-target-scope.md:791` |
+| 46 | N46 | 0.4「原生 POSIX/GNU」或 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 K10：`plans/kosmo-target-scope.md:720` |
+| 47 | N47 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
+| 48 | N48 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
+| 49 | N49 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
+| 50 | N50 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
+| 51 | N51 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
+| 52 | N52 | 0.5「Linux 兼容」：`plans/krepi-target-scope.md:351`；尚无条目写明原生 IPC 与兼容层同在一个进程 | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
+| 53 | N53 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389`……`plans/krepi-target-scope.md:389` | 0.8 的 J08、J12：`plans/kosmo-target-scope.md:628` |
+| 54 | N54 | krepi 一侧随 0.2「R04 交互闭环」的实例化由负责人定（经 0.2 前复核的输入中“集成入口与依赖方向”一条）：`plans/krepi-target-scope.md:393` | 0.4 的 I11：`plans/kosmo-target-scope.md:491` |
+| 55 | N55 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:291` | 0.4 的 S03：`plans/kosmo-target-scope.md:698` |
+| 56 | N56 | krepi 目标全集尚无条目：0.2 只以 `plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点 | 0.4 的 S01：`plans/kosmo-target-scope.md:697` |
+| 57 | N57 | krepi 目标全集尚无条目：0.2 只以 `plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点 | 0.4 的 S01：`plans/kosmo-target-scope.md:697` |
+| 58 | N58 | krepi 目标全集尚无条目：0.2 只以 `plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点 | 0.4 的 S01：`plans/kosmo-target-scope.md:697` |
+| 59 | N59 | krepi 目标全集尚无条目：0.2 只以 `plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点 | 0.4 的 S01：`plans/kosmo-target-scope.md:697` |
+| 60 | N60 | 0.2「内存对象 v2」：`plans/krepi-target-scope.md:286` | 0.4 的 S01：`plans/kosmo-target-scope.md:697`；0.4 的 S04：`plans/kosmo-target-scope.md:699` |
+| 61 | N61 | krepi 目标全集尚无条目：0.2 只以 `plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点 | 0.4 的 S01：`plans/kosmo-target-scope.md:697` |
+| 62 | N62 | 经 0.2 前复核的输入登记（`plans/krepi-target-scope.md:392`），尚无指定条目 | 0.5 的 H08：`plans/kosmo-target-scope.md:772` |
+| 63 | N63 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 S03：`plans/kosmo-target-scope.md:698` |
+| 64 | N64 | krepi 0.5 的阶段门（由 0.2 前复核决定取舍） | 0.8：`plans/kosmo-target-scope.md:952` |
+| 期望记录（联合验收输入，以后） | — | — | Z16：0.4 登记，0.8 联合验收（`plans/kosmo-target-scope.md:793`） |
+| 区域摘要（联合验收输入，以后） | — | — | Z16：0.4 登记，0.8 联合验收（`plans/kosmo-target-scope.md:793`） |
 
 ## 决定与边界
 
