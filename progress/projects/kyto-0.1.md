@@ -27,12 +27,12 @@
 | kyto/0.1/H01/T01 | PLANNED | NOT RUN | 队列第 10 位；注入与采集的设备抽象与模拟设备（A0）；验收依赖 `kyto/0.1/H01/T00` |
 | kyto/0.1/E00/T00 | BLOCKED | NOT RUN | D1–D4 勾选；提案 casxi-build#414（main `5406128`）；PR 用 1/2；D5 等横握形态 ADR 合入（`krepi/0.1/F01/T04` 的 ADR-0049 已合入），不在活动位；[开工](../history/kyto/2026-11-14-e00-t00-start.md)、[停止记录](../history/kyto/2026-11-14-e00-t00-stop.md) |
 | kyto/0.1/E00/T01 | BLOCKED | NOT RUN | D1–D4 勾选；提案 casxi-build#418（main `a88f2e3`）；PR 用 1/2；D5 等横握形态 ADR 合入（`krepi/0.1/F01/T04` 的 ADR-0049 已合入），不在活动位；[开工](../history/kyto/2026-11-14-e00-t01-start.md)、[停止记录](../history/kyto/2026-11-15-e00-t01-stop.md) |
-| kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-power.md) casxi-build#448（main `f43600b`）；PR 用 1/2；D5 等两份形态 ADR（`kyto/0.1/M00/T01`、`kyto/0.1/M00/T02` D4）合入，选型 ADR 另写 ADR-0050 决策 4 的两点，不在活动位；[开工](../history/kyto/2026-11-15-e00-t02-start.md)、[停止记录](../history/kyto/2026-11-15-e00-t02-stop.md) |
+| kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-power.md) casxi-build#448（main `f43600b`）；PR 用 1/2；D5 等两份形态 ADR（`kyto/0.1/M00/T01`、`kyto/0.1/M00/T02` D4）合入，选型 ADR 另写 ADR-0050 决策 4 的各点，不在活动位；[开工](../history/kyto/2026-11-15-e00-t02-start.md)、[停止记录](../history/kyto/2026-11-15-e00-t02-stop.md) |
 | kyto/0.1/E00/T03 | PLANNED | NOT RUN | 队列第 11 位；翻盖产品屏；D5 等翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入（`krepi/0.1/F01/T04` 的 ADR-0049 已合入） |
 | kyto/0.1/E00/T04 | PLANNED | NOT RUN | 队列第 12 位；翻盖键盘；D5 等翻盖形态 ADR 合入（`krepi/0.1/F01/T04` 的 ADR-0049 已合入） |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | PLANNED | NOT RUN | 队列第 13 位；横握形态；D1 所等的横握产品屏、横握键盘与电源三份提案都已合入；D3 的纸模由负责人或其指定的人制作 |
-| kyto/0.1/M00/T02 | PLANNED | NOT RUN | 队列第 14 位；翻盖形态；D1 等翻盖产品屏、翻盖键盘两份提案合入（电源提案已合入）；D3 的纸模由负责人或其指定的人制作 |
+| kyto/0.1/M00/T01 | PLANNED | NOT RUN | 队列第 13 位；横握形态；D1 所等的横握产品屏、横握键盘与电源三份提案都已合入；D3 的纸模由负责人或其指定的人制作；开工记录处置 ADR-0050 决策 5 的输入 |
+| kyto/0.1/M00/T02 | PLANNED | NOT RUN | 队列第 14 位；翻盖形态；D1 等翻盖产品屏、翻盖键盘两份提案合入（电源提案已合入）；D3 的纸模由负责人或其指定的人制作；开工记录处置 ADR-0050 决策 5 的输入 |
 
 ## 下一步
 
