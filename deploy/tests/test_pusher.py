@@ -251,6 +251,20 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(p.run(generator=OTHER), 0, out.getvalue())
         self.assertEqual((p.prepared, self.store.current().meta["generator"]), ([OTHER], OTHER))
 
+    def test_untracked_mirror_is_removed(self):
+        p, out = self.pusher()
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertTrue((self.state / "repos" / "krepi").is_dir())
+        # krepi is deleted upstream and dropped from SOURCES; the generator still reads every
+        # mirror it finds, so a stale one would end in "the bundle read krepi at …".
+        out = io.StringIO()
+        p = FakeGenerator(server=f"http://127.0.0.1:{self.servers[1].server_port}", state=self.state,
+                          root=self.tmp.name, sources={"casxi-build": self.build_url}, out=out, env=self.env)
+        self.assertEqual(p.run(force=True), 0, out.getvalue())
+        self.assertFalse((self.state / "repos" / "krepi").exists())
+        self.assertEqual(list(p.generated[0]), ["casxi-build"])
+        self.assertEqual([r["key"] for r in self.store.current().meta["repos"]], ["casxi-build"])
+
     def test_invalid_bundle_is_never_uploaded(self):
         p, out = self.pusher(corrupt=True)
         self.assertEqual(p.run(), 1)

@@ -1,4 +1,4 @@
-// Component repositories (krepi, kalyx, kosmo, kyto, kamp, krino, kyklo, kyma, casxi-cas,
+// Component repositories (krepi, kalyx, kosmo, kyto, kamp, krino, kyklo, casxi-cas,
 // casxi-system): repository info, tags and the pull requests merged on first-parent main, as
 // entities and as time-axis events.
 //
@@ -18,12 +18,12 @@ import { prUrl } from '../lib/repos.ts';
 import { branchFirstCommits, epochOf, laDay, laTime } from '../timeline.ts';
 
 /** Component repository keys, in display order. */
-export const COMPONENT_KEYS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'casxi-cas', 'casxi-system'] as const;
+export const COMPONENT_KEYS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'casxi-cas', 'casxi-system'] as const;
 
 /** Project of each component repository. */
 export const REPO_PROJECT: Record<string, ProjectId> = {
   krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', kamp: 'kamp', krino: 'krino', kyklo: 'kyklo',
-  kyma: 'kyma', 'casxi-cas': 'cas', 'casxi-system': 'system',
+  'casxi-cas': 'cas', 'casxi-system': 'system',
 };
 
 /** PullRequest plus where its title came from (local extension, as in timeline.ts). */

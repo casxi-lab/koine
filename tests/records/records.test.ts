@@ -14,11 +14,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { HistoryRecord } from '../../shared/model.ts';
 import { createContext, parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { splitFrontMatter } from '../../extractor/lib/frontmatter.ts';
-import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
+import { isRepo, REPO_KEYS, repoDir } from '../../extractor/lib/repos.ts';
 import {
   affirmedWorkIds, artifactPaths, attachRecordGit, isPlanning, cjkNumber, dedupeFindingActs, deriveRecordFrontMatter, detectKind, expandCriteria,
   expandFindingRange, extractRecords, findCriteriaLine, formatArtifactRef, inferRecordSeries, parseArtifactRef,
-  parseDayValue, parseProgress, parseProposal, parseRecord, reconcileMerges, recordPathInfo, renderRecordFrontMatter, repoTree,
+  parseDayValue, parseProgress, parseProposal, parseRecord, prHints, reconcileMerges, recordPathInfo, renderRecordFrontMatter, repoTree,
   RECORD_FM_KEYS, type MergeIndex, type ParsedRecord, type ProposalDoc, type RecordOptions,
 } from '../../extractor/sources/records.ts';
 
@@ -109,6 +109,13 @@ describe('helpers', () => {
     expect(d('kyma', 'founding', 'kyma 与 kyto 立项（2026-11-08）', '决策与规划记录')).toBe('founding');
     expect(d('kosmo', 'kalyx-reply', 'kalyx 会话对 kosmo 非判据意见的答复', '都不改 kalyx 的计划')).toBe('reply');
     expect(d('krepi', 'layout-tiers-checkpoints', 'krepi 仓库内部布局（2026-11-03）', '规划记录')).toBe('decision');
+  });
+
+  it('hints the last PR of a deleted repository, which is no longer read', async () => {
+    // Without kyma's 1 the founding record's "`casxi-lab/kyma`" clause takes casxi-build #250–#255.
+    expect(REPO_KEYS).not.toContain('kyma');
+    const { maxMerged } = await prHints({ infos: [], repos: {} } as unknown as ExtractCtx, []);
+    expect(maxMerged).toEqual({ kyma: 1 });
   });
 });
 
