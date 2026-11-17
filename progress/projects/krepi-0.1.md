@@ -94,7 +94,7 @@
 | krepi/0.1/V00/T10 | PLANNED | NOT RUN | 队列第 82 位 |
 | krepi/0.1/V00/T11 | PLANNED | NOT RUN | 队列第 56 位 |
 | krepi/0.1/V00/T12 | COMPLETE | PASS | D1–D3 均已勾选；krepi #55 `177503e`；门 43768038255 VERIFIED，main 推送的收据复核为 CURRENT；KD-188 已解决；见 [关闭记录](../history/krepi/2026-11-15-v00-t12-close.md)、[开工记录](../history/krepi/2026-11-15-v00-t12-start.md) |
-| krepi/0.1/V01/T00 | IN PROGRESS | NOT RUN | 队列第 28 位；2026-11-16 开工（[开工记录](../history/krepi/2026-11-16-v01-t00-start.md)），开工时的计划变更改为 L（规格 PR 2 个、证明 PR ≤4 个）；批 1 为 fdt 的规格 PR krepi #57，第 1 轮审查 REJECT（[记录](../history/krepi/2026-11-17-v01-t00-review-krrv1.md)），修订后待第 2 轮 |
+| krepi/0.1/V01/T00 | IN PROGRESS | NOT RUN | 队列第 28 位；2026-11-16 开工（[开工记录](../history/krepi/2026-11-16-v01-t00-start.md)），开工时改为 L；批 1 为 fdt 规格 PR krepi #57：审查第 1 轮 REJECT（[krrv1](../history/krepi/2026-11-17-v01-t00-review-krrv1.md)），第 2 轮 ACCEPT WITH CHANGES（[krrv2](../history/krepi/2026-11-17-v01-t00-review-krrv2.md)），负责人批准 head `fc6d87f` |
 | krepi/0.1/V01/T01 | PLANNED | NOT RUN | 队列第 30 位 |
 | krepi/0.1/V02/T00 | PLANNED | NOT RUN | 队列第 35 位；依赖均已 COMPLETE，随 `krepi/0.1/F01/T04` 关闭进入活动位，未写开工记录 |
 | krepi/0.1/V02/T01 | PLANNED | NOT RUN | 队列第 37 位 |
