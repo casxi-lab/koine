@@ -53,7 +53,7 @@ CAS 的主机命令行入口与数学测试属于 kalyx，冻结的 casxi-cas �
 
 Rust `std`、C/C++ 与 Go 标准库的平台适配、用户态 target/CRT、sysroot 构建与联合测试归 krepi，见 [标准库支持](../architecture/standard-library-support.md)。上游库与用户程序独立于内核目标构建；不将用户标准库链接进 EL1。CAS 按普通 Rust 库与程序开发，数学核心使用 `std`，不要求 `no_std`；主机数学测试不等待 krepi 标准库适配完成。UI 用户态程序也可以使用 `std`。
 
-完整 POSIX/GNU、Linux syscall/二进制兼容（含 AF_UNIX 与描述符传递、共享内存与封存等 Linux ABI 机制）、命令 shell 与终端设备、动态库/插件、网络/TLS 的系统适配，以及显示与输入驱动和设备授权、共享缓冲与 IPC、平台 SDK 同属 krepi 必需责任；兼容环境所需的固定版本 Linux 用户态组件（Xwayland、D-Bus 守护进程等）的打包与许可审查是 kosmo 对 krepi 的需求，待 krepi 0.5 实例化确认。显示协议与显示服务器、GUI 框架与 SDK（含模板工程与开发文档）、桌面环境与 Linux 桌面程序的显示兼容属于 kosmo；Qt、GTK 不作原生移植目标，它们的程序经 Linux 兼容以未修改的二进制运行（[ADR-0033](../decisions/0033-kosmo-long-term-plan.md)）。应用组件负责产品交互，Lean/语言引擎及其测试归对应组件。这些联合验收写在 [krepi 目标全集](../../plans/krepi-target-scope.md) 的 0.4、0.5 阶段与 [kosmo 目标全集](../../plans/kosmo-target-scope.md) 的对应版本，基础库与兼容服务可独立构建，不因此预建空仓库。
+完整 POSIX/GNU、Linux syscall/二进制兼容（含 AF_UNIX 与描述符传递、共享内存与封存等 Linux ABI 机制）、命令 shell 与终端设备、动态库/插件、网络/TLS 的系统适配，以及显示与输入驱动和设备授权、共享缓冲与 IPC、平台 SDK 同属 krepi 必需责任；兼容环境所需的固定版本 Linux 用户态组件（Xwayland、D-Bus 守护进程等）的打包与许可审查是 kosmo 对 krepi 的需求，由 krepi 承担（负责人已定，2026-11-16，ADR-0052 决策 45）。显示协议与显示服务器、GUI 框架与 SDK（含模板工程与开发文档）、桌面环境与 Linux 桌面程序的显示兼容属于 kosmo；Qt、GTK 不作原生移植目标，它们的程序经 Linux 兼容以未修改的二进制运行（[ADR-0033](../decisions/0033-kosmo-long-term-plan.md)）。应用组件负责产品交互，Lean/语言引擎及其测试归对应组件。这些联合验收写在 [krepi 目标全集](../../plans/krepi-target-scope.md) 的 0.8（稳定契约的同步冻结）、0.9（Linux 兼容与桌面联合验收）、1.0（联合验收）与 [kosmo 目标全集](../../plans/kosmo-target-scope.md) 的对应版本，基础库与兼容服务可独立构建，不因此预建空仓库。
 
 如果以后应用装配具备独立发布生命周期，再记录拆仓决策；krepi 自身的拆仓触发条件与复核见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)。各组件的内部组织在实施时确定，不建立覆盖所有兄弟仓库的统一 workspace。
 

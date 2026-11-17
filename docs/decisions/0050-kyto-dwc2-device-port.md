@@ -14,7 +14,7 @@ basis: [docs/proposals/kyto-power.md, progress/history/kyto/2026-11-15-e00-t02-s
 - 日期：2026-11-16（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：0050。写作时 main（`fd36320`）上最大的编号是 0049；本机 49 个 casxi-build worktree 与 574 个本地及 origin 引用中都没有 `docs/decisions/0050*`；在途 PR 只有 #450（krepi，不含 ADR）。开 PR 前再查：main 为 `3f35dfa`（#450 合入，只改 krepi 的计划与进度），没有在途 PR，origin 的分支中仍没有 0050。合并前再查一次，先合并者取号。
 - 状态：已采纳（经负责人批准后合并）。各条与小点的来源标在其处：“负责人已定”（决策 1、2，第 45 批）；“规则推出”（决策 3、5、7 与注明的小点）；“会话推出”（注明的小点），是起草时的读法，随本 ADR 审阅，负责人批准本 ADR 即接受。
-- 后续变更：暂无。
+- 后续变更：2026-11-16 [ADR-0052](0052-krepi-long-term-plan.md)（krepi 长期规划）改变按 krepi 现行阶段号写的各处的读法：“krepi 0.5 的 IF-16 规格 ADR”读作 krepi 0.9 队首的规格 ADR；设备模式驱动的“排入 0.4”与“krepi 0.4 的设备模式驱动”读作 krepi 0.7（控制器驱动；功能层是「网络与 TLS」在 0.8 的余部）；krepi 0.3「安全生命周期」读作 0.6，签名一段先行在 0.5（ADR-0052 决策 25、39）。ADR-0052 引 ADR-0041 的 DB84 时照本 ADR 修订后的文字（ADR-0052 决策 42）。其余按 krepi 现行阶段号写的句子照 ADR-0052 决策 25 的通则读。kyto 的页由 kyto 的计划变更改写。原文保留决策历史，正文不改。
 - 依据：负责人的决定，所选标签照提问工具中的原文录，“(Recommended)”是推荐项的标记。所选标签与会话的读法记在项目组工件目录 `kyto/0.1-line/decisions.md` 第 42、44、45 批；第 45 批两题的题面、全部选项与选项说明的原文也记在那里。要点照录如下。
   - 2026-11-15，`krepi/0.1/F01/T04` D4：USB 设备模式“需要；先由 kyto 改 DB84”（[ADR-0049](0049-krepi-display-input-connections.md) 的依据，KD-193）。kyto 一侧由 `kyto/0.1/E00/T02` 批 1 的 [停止记录](../../progress/history/kyto/2026-11-15-e00-t02-stop.md) 登记为 [MD-20](../../progress/projects/kyto-0.1.md#已处置)；[电源提案](../proposals/kyto-power.md) 各方案的 P10 把充电口 D+、D− 的去向交给 C19、C20（R25）。
   - 第 42 批（2026-11-15）：“电源提案合入后起草 ADR (Recommended)”：`kyto/0.1/E00/T02` 的提案合入后，由会话起草 kyto ADR 修订 DB84 与决策 17、36 的写法，比较 ≤3 种用户可达的做法，同一 PR 改 kyto 目标全集的受影响条目，ADR 由负责人批准。

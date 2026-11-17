@@ -1,6 +1,6 @@
 # krepi 0.1 阶段里程碑
 
-本页定义 krepi 0.1 阶段的全部里程碑与任务；阶段内设四个预发布检查点，阶段门即版本 0.1.0，见 [版本检查点](#版本检查点)。功能里程碑编号为 `krepi/0.1/F00` 起，形式化验证里程碑为 `krepi/0.1/V00` 起，任务写作 `krepi/0.1/F00/T00`。编号规则、任务行规则、护栏与共同验收要求见 [krepi 交付计划](krepi.md)，当前状态只读 [0.1 阶段状态](../progress/projects/krepi-0.1.md)，后续阶段的范围见 [目标全集](krepi-target-scope.md)，承接的旧任务见 [旧编号对照](krepi-id-migration.md)。阶段范围的决定见 [ADR-0017](../docs/decisions/0017-krepi-refoundation.md)、[ADR-0018](../docs/decisions/0018-krepi-0.1-plan-change.md)（0.1 计划变更）与 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md)（仓库内部布局、验证分级与版本检查点）；作废的编号见 [取消的任务](#取消的任务)。
+本页定义 krepi 0.1 阶段的全部里程碑与任务；阶段内设四个预发布检查点，阶段门即版本 0.1.0，见 [版本检查点](#版本检查点)。功能里程碑编号为 `krepi/0.1/F00` 起，形式化验证里程碑为 `krepi/0.1/V00` 起，任务写作 `krepi/0.1/F00/T00`。编号规则、任务行规则、护栏与共同验收要求见 [krepi 交付计划](krepi.md)，当前状态只读 [0.1 阶段状态](../progress/projects/krepi-0.1.md)，后续阶段的范围见 [目标全集](krepi-target-scope.md)，承接的旧任务见 [旧编号对照](krepi-id-migration.md)。阶段范围的决定见 [ADR-0017](../docs/decisions/0017-krepi-refoundation.md)、[ADR-0018](../docs/decisions/0018-krepi-0.1-plan-change.md)（0.1 计划变更）与 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md)（仓库内部布局、验证分级与版本检查点）；作废的编号见 [取消的任务](#取消的任务)。0.2 起的版本结构与目标全集按版本的改写见 [ADR-0052](../docs/decisions/0052-krepi-long-term-plan.md)（过程见 [长期规划记录](../progress/history/krepi/2026-11-16-long-term-plan.md)）；本页的任务行、判据、阶段门与推进队列不因它改变，本页按“目标全集 0.x”加条目名与“不晚于 0.2”写的各处照该 ADR 决策 20、25、27 的读法读，0.1 阶段门达成时照决策 50 的清单做增量复查。
 
 ## 阶段目标
 
