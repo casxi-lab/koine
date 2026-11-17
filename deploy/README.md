@@ -117,7 +117,8 @@ A run exits quietly unless the Repository volume is mounted (`REPOSITORY_ROOT`, 
 run holds the lock. It asks the server for its commit, schema and current bundle; compares
 `git ls-remote` of `main` of casxi-build and every repository the extractor reads with the heads the
 served bundle was generated from, and the server's commit with the bundle's generator; and stops if
-nothing changed. Otherwise it fetches into its own mirror clones, checks out the server's commit in
+nothing changed. Otherwise it fetches into its own mirror clones (removing the mirror of a
+repository it no longer reads, such as kyma after its deletion), checks out the server's commit in
 its own casxi-atlas clone (running `npm ci` when the lockfile changes), runs the extractor there with
 `CASXI_REPOS` set to the mirrors, checks the bundle as the server will plus a full JSON parse and the
 mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes

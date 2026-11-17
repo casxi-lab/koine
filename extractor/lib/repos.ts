@@ -14,9 +14,17 @@ import { GitRepo } from './git.ts';
 
 /** Repository keys the extractor knows, in display order. */
 export const REPO_KEYS = [
-  'casxi-build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'casxi-cas', 'casxi-system',
+  'casxi-build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'casxi-cas', 'casxi-system',
 ] as const;
 export type RepoKey = (typeof REPO_KEYS)[number];
+
+/**
+ * Repositories deleted on GitHub, so no longer read, with the highest PR they had merged: records
+ * still name them, and the number keeps casxi-build PRs mentioned beside their name from being read
+ * as theirs. kyma: merged into kyto and archived on 2026-11-10 (ADR-0036), deleted on 2026-11-17
+ * at main 3dd6dd9 after PR #1.
+ */
+export const DELETED_REPOS: Readonly<Record<string, { maxMerged: number }>> = { kyma: { maxMerged: 1 } };
 
 /** Directory that holds the repositories. */
 export function reposRoot(env: NodeJS.ProcessEnv = process.env): string {

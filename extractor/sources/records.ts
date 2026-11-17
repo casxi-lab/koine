@@ -22,6 +22,7 @@ import type {
 } from '../../shared/model.ts';
 import { BUILD, diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
+import { DELETED_REPOS } from '../lib/repos.ts';
 import { parseMd, plainText, type MdDoc, type MdHeading } from '../lib/md.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
 import { checkRecordArtifacts, confirmCandidates, gitArtifacts } from '../artifacts.ts';
@@ -171,7 +172,7 @@ const TASK_SLUG = /^([a-z])(\d{2})-t(\d{2})(?:-(.+))?$/;
 const MILESTONE_SLUG = /^([a-z])(\d{2})-(?!t\d{2}(?:-|$))/;
 const NEW_DIRS = new Set(['krepi', 'kalyx', 'kosmo', 'kyto', 'kyma']);
 const LEGACY_DIRS = new Set(['system', 'cas']);
-/** Repository keys PR and commit ids may name (lib/repos.ts REPO_KEYS plus ktema). */
+/** Repository keys PR and commit ids may name (lib/repos.ts REPO_KEYS and DELETED_REPOS plus ktema). */
 const KNOWN_REPOS = new Set(['casxi-build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'ktema', 'casxi-cas', 'casxi-system']);
 /** Repository of each project key. */
 export const PROJECT_REPO: Record<string, string> = {
@@ -2441,7 +2442,8 @@ export function parseProposal(path: string, text: string, ctx: ParseCtx): { doc:
 
 /**
  * PR hints from git: the lowest casxi-build PR that added a record per directory (from the
- * progress/history log) and the highest merged PR of every readable component repository.
+ * progress/history log) and the highest merged PR of every readable component repository (of a
+ * deleted one, its last).
  */
 export async function prHints(ctx: ExtractCtx, historyLog: GitCommit[]): Promise<{ buildFloor: Record<string, number>; maxMerged: Record<string, number>; merges: MergeIndex }> {
   const buildFloor: Record<string, number> = {};
@@ -2453,7 +2455,7 @@ export async function prHints(ctx: ExtractCtx, historyLog: GitCommit[]): Promise
       if (dir !== undefined && (buildFloor[dir] === undefined || c.pr.number < buildFloor[dir])) buildFloor[dir] = c.pr.number;
     }
   }
-  const maxMerged: Record<string, number> = {};
+  const maxMerged: Record<string, number> = Object.fromEntries(Object.entries(DELETED_REPOS).map(([k, r]) => [k, r.maxMerged]));
   const merges: MergeIndex = { byPr: new Map(), byCommit: new Map() };
   const infos = new Map(ctx.infos.map(i => [i.key, i]));
   await Promise.all(Object.entries(ctx.repos).map(async ([key, repo]) => {

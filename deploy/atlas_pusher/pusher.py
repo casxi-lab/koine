@@ -8,7 +8,7 @@ One run (the launchd agent starts one every 10 minutes):
 3. `git ls-remote` casxi-build and the component repositories. If every `main` head and the
    server's commit equal what the served bundle was generated from, stop.
 4. Fetch into the pusher's own mirror clones (<state>/repos/<key>), never the shared checkouts or
-   worktrees; check out the server's commit in the pusher's own casxi-atlas clone (<state>/atlas)
+   worktrees, and remove the mirrors of repositories no longer in SOURCES; check out the server's commit in the pusher's own casxi-atlas clone (<state>/atlas)
    and run its extractor there with CASXI_REPOS=<state>/repos.
 5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
    compare its repository heads with the mirrors. A bundle that fails is never uploaded.
@@ -56,7 +56,6 @@ SOURCES = {
     "kamp": "https://github.com/casxi-lab/kamp.git",
     "krino": "https://github.com/casxi-lab/krino.git",
     "kyklo": "https://github.com/casxi-lab/kyklo.git",
-    "kyma": "https://github.com/casxi-lab/kyma.git",
     "casxi-cas": "https://github.com/erthoaers/casxi-cas.git",
     "casxi-system": "https://github.com/erthoaers/casxi-system.git",
 }
@@ -247,6 +246,11 @@ class Pusher:
         """Clone or fetch every source that has a main into <state>/repos; return their heads."""
         repos = self.state / "repos"
         repos.mkdir(parents=True, exist_ok=True)
+        for d in repos.iterdir():
+            if d.name not in self.sources and d.is_dir():
+                # No longer tracked (deleted upstream): a generator that still knows the key must
+                # find it missing, not read a stale copy that check_bundle would then refuse.
+                shutil.rmtree(d)
         mirrored = {}
         for key, url in self.sources.items():
             d = repos / key
