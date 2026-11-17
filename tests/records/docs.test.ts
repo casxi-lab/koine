@@ -22,6 +22,7 @@ describe('kinds and projects by path', () => {
   it('classifies every directory of casxi-build', () => {
     const cases: [string, string][] = [
       ['plans/krepi-0.1.md', 'stage-plan'], ['plans/krepi.md', 'project-plan'], ['plans/krepi-target-scope.md', 'target-scope'],
+      ['plans/krepi-target-v0.2.md', 'target-scope'], ['plans/krepi-target-v1.1.md', 'target-scope'], ['plans/krepi-target-codes.md', 'target-scope'],
       ['plans/roadmap.md', 'roadmap'], ['plans/krepi-id-migration.md', 'migration'], ['plans/id-migration.md', 'migration'],
       ['plans/archive/cas-0.5.md', 'archive'], ['progress/archive/system.md', 'archive'], ['progress/projects/kyto-0.1.md', 'status'],
       ['progress/README.md', 'progress'], ['progress/WORKSPACE.md', 'progress'], ['progress/history/linear.md', 'record'],

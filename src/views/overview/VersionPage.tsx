@@ -1,8 +1,9 @@
 // Version page: header (phase, theme, contents, tag, R stages, progress ring), figures, the version
 // table row and gate, the burn-up, checkpoints with progress, milestones (filter by stream, kept in
-// the URL), active and blocked tasks, target-scope items, relations (sequence, pairing,
-// prerequisites, locks and the aggregate cross-project edges), findings, recent changes and the
-// source row. Links to the stage plan, the status page, the target scope, the graph and the timeline.
+// the URL), active and blocked tasks, target-scope items and (krepi) codes, relations (sequence,
+// pairing, prerequisites, locks and the aggregate cross-project edges), findings, recent changes and
+// the source row. Links to the stage plan, the status page, the target scope, the graph and the
+// timeline.
 
 import { CalendarClock, ChevronRight, FileText, Flag, GitFork, Layers, Lightbulb, ListChecks, Milestone as MilestoneIcon, ScrollText, Target, Workflow } from 'lucide-react';
 import { useMemo } from 'react';
@@ -112,7 +113,10 @@ export function VersionPage({ version: v }: { version: Version }) {
     [atlasNow, taskIds, adrRows, status],
   );
   const openOds = odRows.filter(o => o.od.state === 'open').length;
-  const scopeDoc = atlas.docs.get(`plans/${v.project}-target-scope.md`);
+  // krepi has one target-scope page per version since ADR-0052; the others one page per project.
+  const scopeDoc = atlas.docs.get(`plans/${v.project}-target-v${v.version}.md`) ?? atlas.docs.get(`plans/${v.project}-target-scope.md`);
+  const codesDoc = atlas.docs.get(`plans/${v.project}-target-codes.md`);
+  const scopeCodes = v.scopeCodes ?? [];
   const versionDoc = atlas.docFor(v.id);
   const gateAnchor = plan?.headings.find(h => h.text === '阶段门')?.anchor;
   const project = atlas.getAs(v.project, 'project');
@@ -161,7 +165,10 @@ export function VersionPage({ version: v }: { version: Version }) {
       { key: 'findings', label: '未处置的发现', icon: Lightbulb, value: open.length, to: `/findings?p=${v.project}&s=open,awaiting-owner`, note: `本版登记 ${findings.length}` },
     ]
     : [
-      { key: 'scope', label: '目标全集条目', icon: Target, value: v.scopeItems.length, to: scopeDoc ? entityHref(scopeDoc.id) : undefined, note: '分到本版的，尚未实例化' },
+      {
+        key: 'scope', label: '目标全集条目', icon: Target, value: v.scopeItems.length, to: scopeDoc ? entityHref(scopeDoc.id) : undefined,
+        note: scopeCodes.length ? `分到本版的，另有 ${scopeCodes.length} 个代码` : '分到本版的，尚未实例化',
+      },
       { key: 'stages', label: '承载的阶段', icon: Layers, value: v.stages.length, note: v.stages.join('、') || '不承载 R 阶段' },
       { key: 'relations', label: '版本关系', icon: GitFork, value: relCount, note: '前后、配对、前提与汇总' },
       {
@@ -181,6 +188,7 @@ export function VersionPage({ version: v }: { version: Version }) {
     ...(v.instantiated && milestones.length ? [{ id: 'graph', label: '依赖图' }] : []),
     ...(v.instantiated ? [{ id: 'slots', label: '活动位', count: tasks.slots.length + tasks.blocked.length }] : []),
     ...(v.scopeItems.length ? [{ id: 'scope', label: '目标全集', count: v.scopeItems.length }] : []),
+    ...(scopeCodes.length ? [{ id: 'codes', label: '代码', count: scopeCodes.length }] : []),
     { id: 'relations', label: '关系', count: relations.reduce((n, g) => n + g.rows.length, 0) },
     ...(adrRows.length ? [{ id: 'adrs', label: 'ADR', count: adrRows.length }] : []),
     ...(odRows.length ? [{ id: 'decisions', label: '待决', count: openOds }] : []),
@@ -359,6 +367,18 @@ export function VersionPage({ version: v }: { version: Version }) {
           actions={scopeDoc ? <TimelineLink to={entityHref(scopeDoc.id)}>目标全集原文</TimelineLink> : undefined}
         >
           <ScopeItems ids={v.scopeItems} version={v.id} />
+        </PageSection>
+      )}
+
+      {scopeCodes.length > 0 && (
+        <PageSection
+          id="codes"
+          title="目标全集代码"
+          count={scopeCodes.length}
+          description="条目下的代码中落在这个版本的（分几部分交付的代码，各部分的落点见代码的页面），按域分组"
+          actions={codesDoc ? <TimelineLink to={entityHref(codesDoc.id)}>代码目录原文</TimelineLink> : undefined}
+        >
+          <ScopeItems ids={scopeCodes} version={v.id} param="c" noun="代码" />
         </PageSection>
       )}
 

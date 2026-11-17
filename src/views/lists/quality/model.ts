@@ -99,7 +99,7 @@ export function weakFields(r: HistoryRecord): { field: RecordField; c: Confidenc
 /** Reference fields per entity kind (fields whose values are entity ids). */
 const REF_FIELDS: Partial<Record<EntityKind, string[]>> = {
   project: ['currentVersion', 'versions'],
-  version: ['plan', 'statusPage', 'checkpoints', 'milestones', 'scopeItems', 'tag'],
+  version: ['plan', 'statusPage', 'checkpoints', 'milestones', 'scopeItems', 'scopeCodes', 'tag'],
   checkpoint: ['version', 'tasks', 'receiptRecords'],
   milestone: ['version', 'tasks', 'records'],
   task: ['version', 'milestone', 'deps', 'criteria', 'checkpoint', 'records', 'prs', 'adrs', 'findings'],
@@ -111,7 +111,7 @@ const REF_FIELDS: Partial<Record<EntityKind, string[]>> = {
   record: ['task', 'tasks', 'prs', 'mentionedPrs', 'merges', 'baseline', 'adrs', 'citedAdrs', 'findings', 'resolves', 'addedBy', 'amendedBy', 'commit'],
   pr: ['tasks', 'records'],
   commit: ['pr'],
-  'scope-item': ['version', 'versions', 'instantiatedAs'],
+  'scope-item': ['version', 'versions', 'instantiatedAs', 'items', 'codes'],
   sample: ['records'],
   stage: ['versions'],
 };

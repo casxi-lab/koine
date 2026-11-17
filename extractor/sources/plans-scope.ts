@@ -1,6 +1,8 @@
 // Target scopes (plans/<p>-target-scope.md). Each project keys its scope differently (survey §10):
-// - krepi: items keyed by 「name」 in per-version sections (### 0.2 …), table 条目 | 内容 | 覆盖需求 |
-//   承接的旧任务 | 前提与待决定 | 状态;
+// - krepi: items keyed by 「name」, table 条目 | 内容 | (代码 |) 覆盖需求 | 承接的旧任务 | 前提与待决定 |
+//   状态, one per version page (plans/krepi-target-v0.2.md …, since ADR-0052; earlier under ### 0.x
+//   sections of the target scope); their codes (KO02 …) are items too (level 'code'), from the code
+//   catalogue plans/krepi-target-codes.md;
 // - kalyx: codes (地基组件, 旧项, and the archived CAS subfeature codes A1–Q7, X1–X8) placed by the
 //   整体落点 table (one version) and the 拆分的代码 table (several versions);
 // - kosmo: 197 codes in the 代码目录 tables (代码 | 名称 | 落点), split codes in 拆分的代码;
@@ -11,11 +13,12 @@
 // Relations (scopeRelations, krepiCrossProject): 「name」 references in 前提 cells and the krepi
 // 跨项目条目 table become target-scope edges between scope items, tasks and milestones.
 
-import type { Diagnostic, Edge, EntityId, Md, ProjectId, ScopeItem } from '../../shared/model.ts';
+import { posix } from 'node:path';
+import type { Diagnostic, Edge, EntityId, Md, ProjectId, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
-import { parseMd, type MdDoc, type MdTable } from '../lib/md.ts';
-import { cell, NONE, plain, splitTop, uniq } from './plans-util.ts';
+import { parseMd, type MdDoc, type MdSection, type MdTable } from '../lib/md.ts';
+import { cell, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, NONE, plain, splitTop, uniq } from './plans-util.ts';
 
 /** A scope item with the fields the model does not have yet (see model_requests). */
 export interface PlanScopeItem extends ScopeItem {
@@ -59,30 +62,192 @@ function item(project: ProjectId, key: string, title: string, fields: Partial<Pl
 
 const prereqs = (raw: string | undefined): Md[] => (raw && !NONE.test(raw.trim()) ? splitTop(raw, '；') : []);
 
-export function parseKrepiScope(text: string, path: string, ctx: ParseCtx): ScopeParse {
+const KREPI_CODE = /(?<![0-9A-Za-z])[A-Z]{2}\d{2}(?![0-9A-Za-z])/g;
+/** Labels of the krepi 代码 cell whose codes land in no numbered version. */
+const UNPLACED_PARTS = new Set(['浮动', '待定', '不排']);
+
+/**
+ * The krepi target scope. Items (「name」) come from a `| 条目 | 内容 | … |` table: on the
+ * per-version pages (`pages`, plans/krepi-target-v<x.y>.md, since ADR-0052), under the ### 0.x
+ * sections of `text` (earlier commits), or under another ### section of `text` (翻盖接入 HIL 之后的
+ * 第一次实例化: no numbered version, the section title is the landing). Codes come from the code
+ * catalogue (`codes`, plans/krepi-target-codes.md): one item per code (level 'code').
+ */
+export function parseKrepiScope(text: string, path: string, ctx: ParseCtx, pages: Readonly<Record<string, string>> = {}, codes?: string): ScopeParse {
   const doc = parseMd(text);
   const out: ScopeParse = { items: [], diagnostics: [] };
-  for (const sec of doc.allSections().filter(s => s.depth === 3)) {
-    const vm = /^(\d+\.\d+)\s/.exec(sec.title);
-    if (!vm) continue;
-    const t = doc.tables(sec).find(x => x.headers[0] === '条目' && x.headers.includes('内容'));
-    if (!t) continue;
-    const version = `krepi@${vm[1]}`;
+  const catalogue = codes !== undefined ? parseKrepiCodes(codes, KREPI_TARGET_CODES, ctx) : undefined;
+  const known = catalogue ? new Set(catalogue.items.map(c => c.code.code!)) : undefined;
+  const rows = (p: string, version: EntityId | undefined, t: MdTable, landing?: string) => {
     for (const row of t.rows) {
-      const name = plain(t.get(row, '条目') ?? '');
+      // "文档服务与应用平台（原名「文档与 GUI 桥接」）": the item is referred to by its name alone.
+      const cellName = plain(t.get(row, '条目') ?? '');
+      const former = /\s*（(原名[^（）]*)）$/.exec(cellName);
+      const name = former ? cellName.slice(0, former.index) : cellName;
       if (!name) continue;
       const status = t.get(row, '状态');
+      const codeCell = t.get(row, '代码');
+      const parts = codeCell !== undefined ? krepiCodeParts(codeCell, version) : [];
+      const unknown = known ? uniq(parts.flatMap(x => x.codes).filter(c => !known.has(c))) : [];
+      if (unknown.length > 0) out.diagnostics.push(diag('warning', 'scope-code-unknown', `${p}: 「${name}」 names ${unknown.join('、')}, which the code catalogue does not list`, ctx.src(p, row.line)));
+      const codeParts: ScopeCodePart[] = parts.map(x => ({
+        label: x.label, ...(x.version ? { version: x.version } : {}),
+        codes: x.codes.filter(c => !known || known.has(c)).map(c => scopeId('krepi', c)),
+      }));
+      const versions = uniq([...(version ? [version] : []), ...parts.flatMap(x => (x.version ? [x.version] : []))]);
+      const text = t.get(row, '内容') ?? '';
       out.items.push(item('krepi', name, name, {
-        text: t.get(row, '内容') ?? '', versions: [version], prerequisites: prereqs(t.get(row, '前提与待决定')),
+        text: former ? `${former[1]}。${text}` : text, versions, prerequisites: prereqs(t.get(row, '前提与待决定')),
         ...(status ? { status } : {}), ...(t.get(row, '覆盖需求') ? { covers: t.get(row, '覆盖需求') } : {}),
+        ...(landing ? { landing } : {}),
+        ...(codeParts.length > 0 ? { codeParts, codes: uniq(codeParts.flatMap(x => x.codes)) } : {}),
         ...instantiation(status),
-        summary: t.get(row, '内容') ?? '',
-      }, ctx.src(path, row.line)));
+        summary: text,
+      }, ctx.src(p, row.line)));
+    }
+  };
+  const itemTable = (d: MdDoc, sec?: MdSection) => d.tables(sec).find(x => x.headers[0] === '条目' && x.headers.includes('内容'));
+  for (const sec of doc.allSections().filter(s => s.depth === 3)) {
+    const t = itemTable(doc, sec);
+    if (!t) continue;
+    const vm = /^(\d+\.\d+)\s/.exec(sec.title);
+    rows(path, vm ? `krepi@${vm[1]}` : undefined, t, vm ? undefined : sec.title);
+  }
+  for (const [p, page] of Object.entries(pages).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))) {
+    const v = KREPI_TARGET_PAGE.exec(p)?.[1];
+    if (!v) continue;
+    const pd = parseMd(page);
+    const t = itemTable(pd);
+    if (!t) {
+      out.diagnostics.push(diag('warning', 'table-header-drift', `${p}: no | 条目 | 内容 | … | table`, ctx.src(p)));
+      continue;
+    }
+    rows(p, `krepi@${v}`, t);
+  }
+  if (out.items.length === 0) out.diagnostics.push(diag('warning', 'scope-empty', `${path}: no 条目 tables under ### 0.x sections or on the per-version pages`, ctx.src(path)));
+  dupes(out, path, ctx);
+  if (catalogue) {
+    const names = new Set(out.items.map(i => i.name));
+    for (const { code: c, itemNames } of catalogue.items) {
+      const missing = itemNames.filter(n => !names.has(n));
+      if (missing.length > 0) out.diagnostics.push(diag('warning', 'scope-item-unknown', `${KREPI_TARGET_CODES}: ${c.code} hangs on ${missing.map(n => `「${n}」`).join('')}, which is no item`, c.src ?? ctx.src(KREPI_TARGET_CODES)));
+      const items = itemNames.filter(n => names.has(n)).map(n => scopeId('krepi', n));
+      out.items.push({ ...c, ...(items.length > 0 ? { items } : {}) });
+    }
+    out.diagnostics.push(...catalogue.diagnostics);
+    const stated = /共\s*(\d+)\s*个代码/.exec(doc.text)?.[1];
+    if (stated && Number(stated) !== catalogue.items.length) {
+      out.diagnostics.push(diag('warning', 'scope-count-mismatch', `${path}: states ${stated} codes, the catalogue lists ${catalogue.items.length}`, ctx.src(path)));
     }
   }
-  if (out.items.length === 0) out.diagnostics.push(diag('warning', 'scope-empty', `${path}: no 条目 tables under ### 0.x sections`, ctx.src(path)));
-  dupes(out, path, ctx);
   return out;
+}
+
+/**
+ * Parts of a krepi item's 代码 cell: "本版：KO02、KO08（…）。余部：0.3（KI05、KM03）；0.5（KS07（…））。",
+ * "先行部分：0.2（KP01）", "浮动：BP12、BP14。余部：1.1（BP14（…））。". 本版 is `home` (the page's
+ * version); 先行部分 and 余部 name versions, each with its codes; 浮动, 待定 and 不排 name none.
+ */
+export function krepiCodeParts(raw: Md, home?: EntityId): { label: string; version?: EntityId; codes: string[] }[] {
+  const out: { label: string; version?: EntityId; codes: string[] }[] = [];
+  const codesOf = (s: string) => uniq([...s.matchAll(KREPI_CODE)].map(m => m[0]));
+  for (const seg of splitTop(plain(raw), '。')) {
+    const m = /^([^：（）]{1,8})：\s*([\s\S]*)$/.exec(seg);
+    if (!m) continue;
+    const label = m[1].trim(), body = m[2];
+    if (label === '本版') {
+      out.push({ label, ...(home ? { version: home } : {}), codes: codesOf(body) });
+    } else if (UNPLACED_PARTS.has(label)) {
+      out.push({ label, codes: codesOf(body) });
+    } else {
+      for (const part of splitTop(body, '；')) {
+        const v = /^(\d+\.\d+)(?![0-9.])/.exec(part.trim());
+        out.push({ label, ...(v ? { version: `krepi@${v[1]}` } : {}), codes: codesOf(v ? part.trim().slice(v[0].length) : part) });
+      }
+    }
+  }
+  return out;
+}
+
+/** A krepi code and the names of its 所挂条目, which the caller resolves against the items. */
+interface KrepiCode { code: PlanScopeItem; itemNames: string[] }
+
+/**
+ * The krepi code catalogue: `| 代码 | 名称 | 所挂条目 | 验证等级 | 落点 |` tables under the ### domain
+ * sections of ## 代码目录 (the code cell links its research section), the 拆分的代码 table (`| 代码 |
+ * 名称 | 各部分的落点 |`: the text of a split code) and the 代码清单 table (`| 版本 | 代码 | 个数 |`,
+ * checked against the landings).
+ */
+export function parseKrepiCodes(text: string, path: string, ctx: ParseCtx): { items: KrepiCode[]; diagnostics: Diagnostic[] } {
+  const doc = parseMd(text);
+  const items: KrepiCode[] = [], diagnostics: Diagnostic[] = [];
+  const cat = doc.section('代码目录', 2);
+  const tables = cat ? doc.tables(cat).filter(t => t.headers[0] === '代码' && t.headers.includes('所挂条目')) : [];
+  if (tables.length === 0) diagnostics.push(diag('warning', 'table-header-drift', `${path}: no | 代码 | 名称 | 所挂条目 | 验证等级 | 落点 | tables under ## 代码目录`, ctx.src(path)));
+  const split = doc.findTable({ headers: ['代码', '名称', '各部分的落点'] });
+  const parts = new Map<string, Md>();
+  for (const row of split?.rows ?? []) parts.set(plain(row.cells[0] ?? ''), split!.get(row, '各部分的落点') ?? '');
+  for (const t of tables) {
+    const domain = t.section?.title;
+    for (const row of t.rows) {
+      const code = plain(t.get(row, '代码') ?? '');
+      if (!/^[A-Z]{2}\d{2}$/.test(code)) {
+        diagnostics.push(diag('warning', 'scope-code', `${path}: ${JSON.stringify(code)} is not a code`, ctx.src(path, row.line)));
+        continue;
+      }
+      const name = plain(t.get(row, '名称') ?? '');
+      const attached = t.get(row, '所挂条目') ?? '';
+      const itemNames = uniq(scopeRefs(attached).filter(r => !r.project || r.project === 'krepi').map(r => r.name));
+      const landing = t.get(row, '落点') ?? '';
+      const assurance = plain(t.get(row, '验证等级') ?? '');
+      const link = row.links.find(l => l.cell === t.col('代码'));
+      const research = link ? researchRef(path, link.url) : undefined;
+      const splitText = parts.get(code);
+      items.push({
+        code: item('krepi', code, `${code} ${name}`, {
+          code, level: 'code', text: splitText ?? name, summary: name, versions: landingVersions('krepi', plain(landing)), landing,
+          ...(domain ? { domain } : {}),
+          ...(itemNames.length === 0 && plain(attached) && !NONE.test(plain(attached)) ? { attachedText: attached } : {}),
+          ...(assurance && !NONE.test(assurance) ? { assurance } : {}),
+          ...(research ? { research } : {}),
+        }, ctx.src(path, row.line)),
+        itemNames,
+      });
+    }
+  }
+  const byCode = new Set(items.map(c => c.code.code!));
+  for (const code of parts.keys()) {
+    if (!byCode.has(code)) diagnostics.push(diag('warning', 'scope-split-unknown', `${path}: 拆分的代码 lists ${code}, which the catalogue does not`, ctx.src(path, split!.line)));
+  }
+  for (const { code: c } of items) {
+    const p = parts.get(c.code!);
+    if (c.versions.length > 1 && p === undefined) diagnostics.push(diag('info', 'scope-split-missing', `${path}: ${c.code} lands in ${c.versions.length} versions but has no 拆分的代码 row`, c.src ?? ctx.src(path)));
+  }
+  const list = doc.findTable({ headers: ['版本', '代码', '个数'] });
+  for (const row of list?.rows ?? []) {
+    const v = /^(\d+\.\d+)$/.exec(plain(list!.get(row, '版本') ?? ''))?.[1];
+    if (!v) continue;
+    const listed = uniq([...plain(list!.get(row, '代码') ?? '').matchAll(KREPI_CODE)].map(m => m[0])).sort();
+    const placed = items.filter(c => c.code.versions.includes(`krepi@${v}`)).map(c => c.code.code!).sort();
+    const stated = Number(plain(list!.get(row, '个数') ?? ''));
+    if (listed.join() !== placed.join() || (stated && stated !== listed.length)) {
+      const only = (a: string[], b: string[]) => a.filter(x => !b.includes(x));
+      diagnostics.push(diag('warning', 'scope-count-mismatch',
+        `${path}: 代码清单 ${v} states ${stated || '?'} and lists ${listed.length} codes, ${placed.length} land there by 落点${only(listed, placed).length ? `; listed only: ${only(listed, placed).join('、')}` : ''}${only(placed, listed).length ? `; placed only: ${only(placed, listed).join('、')}` : ''}`,
+        ctx.src(path, row.line)));
+    }
+  }
+  return { items, diagnostics };
+}
+
+/** casxi-build path and anchor of a link written in `from` ("../docs/research/krepi-target/ko-….md#ko02-…"). */
+function researchRef(from: string, url: string): { path: string; anchor?: string } | undefined {
+  if (/^[a-z]+:/i.test(url)) return undefined;
+  const [file, anchor] = url.split('#', 2);
+  if (!file) return undefined;
+  const dec = (x: string) => { try { return decodeURIComponent(x); } catch { return x; } };
+  const path = posix.normalize(posix.join(posix.dirname(from), dec(file)));
+  return { path, ...(anchor ? { anchor: dec(anchor) } : {}) };
 }
 
 /**

@@ -10,6 +10,10 @@ export const STAGED: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 
 export const STAGE_FILE = /^plans\/(krepi|kalyx|kosmo|kyto|kyma)-(\d+\.\d+)\.md$/;
 /** Stage plans archived with their project (plans/archive/cas-0.5.md, plans/archive/kyma-0.1.md): frozen versions. */
 export const ARCHIVED_STAGE_FILE = /^plans\/archive\/(krepi|kalyx|kosmo|kyto|kyma|cas|system)-(\d+\.\d+)\.md$/;
+/** The krepi target scope's per-version pages (since ADR-0052; earlier its items were under ### 0.x). */
+export const KREPI_TARGET_PAGE = /^plans\/krepi-target-v(\d+\.\d+)\.md$/;
+/** The krepi target scope's code catalogue (since ADR-0052). */
+export const KREPI_TARGET_CODES = 'plans/krepi-target-codes.md';
 export const NONE = /^[—-]$/;
 
 /** Strip one pair of edge backticks (the checker's `cell.strip("`")`). */
