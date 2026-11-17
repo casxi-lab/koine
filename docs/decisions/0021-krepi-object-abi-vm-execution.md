@@ -15,7 +15,7 @@ basis: [docs/proposals/krepi-object-abi-vm-execution.md, progress/history/krepi/
 
 - 日期：2026-11-05（America/Los_Angeles）。
 - 状态：已采纳；字段、宽度与错误码由契约任务按本 ADR 写定，D6 合并后对使用者以 krepi `docs/architecture.md` 为准。
-- 后续变更：2026-11-09 [ADR-0034](0034-krepi-process-posix-linux-baseline.md) 改变 VM-1 的读法：“致命缺页异常”读作内核不能解决的缺页，0.2 起先投给已登记的处理函数，没有时进程终止为 Faulted（ADR-0034 决策 5）；原文保留决策历史，正文不改。
+- 后续变更：2026-11-09 [ADR-0034](0034-krepi-process-posix-linux-baseline.md) 改变 VM-1 的读法：“致命缺页异常”读作内核不能解决的缺页，0.2 起先投给已登记的处理函数，没有时进程终止为 Faulted（ADR-0034 决策 5）；原文保留决策历史，正文不改。2026-11-16 [ADR-0052](0052-krepi-long-term-plan.md) 按负责人的决定修订 VM-4 的“执行权（0.2 起）”为 0.4 起（ADR-0052 决策 37）；并改变六处的读法：AB-1 的诊断段一句读作追踪设施的受权读出入口占生产段的号、只授给诊断角色；AB-2 的“由清单生成”读作分派表手写并由检查对齐清单；EX-3 的抢占点在多核下另加“有别的 CPU 在等内核锁”一个条件；EX-5 的“pager 后备页（0.2 起）”读作 0.4 起，大内核锁之下的用户拷贝读作长度有上界、缺页时放锁返回；VM-2 的“其余四种对象”读作写时复制子对象、共享对象、文件后备对象三种形态加 pager 端口，不新增对象种类；VM-1 与 VM-2 按阶段号写的“0.2”读作共享对象在 0.2、写时复制与文件后备对象在 0.4（ADR-0052 决策 33、35、38）。原文保留决策历史，正文不改。
 - 依据：负责人 2026-11-05 在会话中采纳 [比较提案](../proposals/krepi-object-abi-vm-execution.md) 决策摘要第 1–11 项的全部推荐与随附改动；判据见 [开工记录](../../progress/history/krepi/2026-11-04-f01-t01-start.md)，改动见 [F01 决策记录](../../progress/history/krepi/2026-11-05-f01-decisions.md)。
 - 关系：交付 `krepi/0.1/F01/T01` D4、D5（D6 是 1 个 krepi PR）；在 [ADR-0017](0017-krepi-refoundation.md) 决策 11 与 [ADR-0018](0018-krepi-0.1-plan-change.md) 决策 3 之内选择。与 [ADR-0020](0020-krepi-threat-model-integrity.md) 一致：其 P19 的句柄按 OM-2、OM-3，执行权按 VM-4，其 X7 与 VM-2 同一回答。
 

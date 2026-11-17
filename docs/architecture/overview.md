@@ -2,7 +2,7 @@
 
 ## 已确认方向
 
-- 开发板：Raspberry Pi 5 整板（实物配置以 System 项目页为准），以及 Raspberry Pi Compute Module 5（CM5）加官方 CM5 IO Board；kyto 0.1「HIL 首版」与 krepi 0.1 只用 Pi 5，CM5 从 kyto 0.2 进 HIL、从 krepi 0.2 起进 krepi 的范围。首个产品有横握手持直板（简称横握：5–6.9″ 横屏、拇指 QWERTY）与翻盖小本（简称翻盖：7–8.8″ 屏、紧凑 QWERTY、数学键在 Fn 层）两个形态族，横握领先一版；两族的首版整机样机都用 CM5 加 kyto 自研载板。变更与约束见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md) 与 [ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)。
+- 开发板：Raspberry Pi 5 整板（实物配置以 System 项目页为准），以及 Raspberry Pi Compute Module 5（CM5）加官方 CM5 IO Board；kyto 0.1「HIL 首版」与 krepi 0.1 只用 Pi 5，CM5 从 kyto 0.2 进 HIL、从 krepi 0.4 起进 krepi 的范围（不要实物的板级底座在 0.2）。首个产品有横握手持直板（简称横握：5–6.9″ 横屏、拇指 QWERTY）与翻盖小本（简称翻盖：7–8.8″ 屏、紧凑 QWERTY、数学键在 Fn 层）两个形态族，横握领先一版；两族的首版整机样机都用 CM5 加 kyto 自研载板。变更与约束见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md) 与 [ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)。
 - 主要语言：Rust；启动与必要 CPU 操作可用少量 AArch64 汇编。
 - CPU 利用：SMP 与应用并行是必需目标，按 [ADR-0006](../decisions/0006-required-multicore-parallelism.md) 实现全部核心的受控执行、跨核同步/回收及计算任务拆分；单核是阶段基线，满载吞吐与 GUI/停止响应共同验收。
 - 执行环境：裸机，自研 Rust 微内核与板级支持，不以 Linux 内核作为系统底座；Linux syscall/用户态二进制兼容另由兼容环境实现。EL1/EL0 的保护域、权限和恢复以 [ADR-0005](../decisions/0005-rust-microkernel.md) 与 [微内核架构](microkernel.md) 为准。

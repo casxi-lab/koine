@@ -20,7 +20,7 @@ RP1 经 PCIe 承担大量外部 I/O，依据 [官方 BCM2712 说明](https://git
 
 ## CM5
 
-CM5 与 Pi 5 是同一 BCM2712 与 RP1。本文的启动、地址、设备与驱动交接契约是 krepi 在 Pi 5 上的契约：krepi 0.1 与 kyto 0.1「HIL 首版」只用 Pi 5；CM5 的板级支持从 krepi 0.2 起，范围在 [krepi 目标全集](../../plans/krepi-target-scope.md) 0.2「CM5 板级支持」，HIL 的 CM5 板型在 kyto 0.2（[kyto 目标全集](../../plans/kyto-target-scope.md)「HIL 的 CM5 板型」）；kyto 0.1 内 CM5 与 CM5 IO Board 只供电源与形态提案量尺寸、对照规格，不上电（[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)）。下表只列读到一手原文、已核对的事实，供 krepi 的 CM5 支持与 kyto 的载板、电源和装配引用；选型与设计值不写在这里。
+CM5 与 Pi 5 是同一 BCM2712 与 RP1。本文的启动、地址、设备与驱动交接契约是 krepi 在 Pi 5 上的契约：krepi 0.1 与 kyto 0.1「HIL 首版」只用 Pi 5；CM5 的板级支持自 krepi 0.4 起，不要实物的板级底座在 0.2，范围在 [krepi 目标全集](../../plans/krepi-target-scope.md) 0.4「CM5 板级支持」，HIL 的 CM5 板型在 kyto 0.2（[kyto 目标全集](../../plans/kyto-target-scope.md)「HIL 的 CM5 板型」）；kyto 0.1 内 CM5 与 CM5 IO Board 只供电源与形态提案量尺寸、对照规格，不上电（[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)）。下表只列读到一手原文、已核对的事实，供 krepi 的 CM5 支持与 kyto 的载板、电源和装配引用；选型与设计值不写在这里。
 
 | 方面 | 已核对的事实 | 出处 |
 | --- | --- | --- |
