@@ -42,7 +42,7 @@ export function docKindOf(path: string): DocKind {
   if (/^progress\/[^/]+\.md$/.test(path)) return 'progress';
   if (path.startsWith('plans/')) {
     if (/^plans\/[a-z]+-\d+\.\d+\.md$/.test(path)) return 'stage-plan';
-    if (/^plans\/[a-z]+-target-scope\.md$/.test(path)) return 'target-scope';
+    if (/^plans\/[a-z]+-target-(?:scope|codes|v\d+\.\d+)\.md$/.test(path)) return 'target-scope';
     if (/(?:^|-)id-migration\.md$/.test(base)) return 'migration';
     if (base === 'roadmap.md') return 'roadmap';
     if (/^plans\/[a-z]+\.md$/.test(path)) return 'project-plan';

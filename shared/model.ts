@@ -131,6 +131,8 @@ export interface Version extends EntityBase {
   checkpoints: EntityId[];
   milestones: EntityId[];
   scopeItems: EntityId[];    // target-scope items assigned to this version
+  /** Target-scope codes under the items (krepi, ScopeItem.level 'code') landing in this version. */
+  scopeCodes?: EntityId[];
   tag?: EntityId;            // release tag when it exists
   stages: string[];          // R stages served (from the R-phase mapping)
   /** Raw pairing/prerequisite cell of the version table, if any (kosmo 配对与外部前提, and the new column). */
@@ -681,12 +683,35 @@ export interface ScopeItem extends EntityBase {
   text: Md;
   prerequisites: Md[];
   versions?: EntityId[];           // every version it lands in
-  code?: string;                   // kalyx, kosmo codes
+  code?: string;                   // kalyx, kosmo and krepi codes
   landing?: Md;                    // 落点 as written
   status?: Md;                     // 状态 as written (krepi, kyto)
   covers?: Md;                     // requirements covered
-  domain?: string;                 // kosmo code domain
+  domain?: string;                 // code domain (kosmo, krepi)
   instantiatedAs?: EntityId[];     // milestones/tasks that instantiate it
+  /**
+   * 'code': a code under the items (krepi since ADR-0052: 「名称」 items carry codes, listed in
+   * plans/krepi-target-codes.md). Top-level entries (items, and the kalyx and kosmo codes) have none.
+   */
+  level?: 'code';
+  /** krepi codes: the items they hang on (所挂条目). */
+  items?: EntityId[];
+  /** krepi codes: 所挂条目 as written when it names no item ("每版例行（证明工程与声明）"). */
+  attachedText?: Md;
+  /** krepi codes: 验证等级 (A0–A4, ADR-0019 tiers). */
+  assurance?: string;
+  /** krepi codes: the research section that defines the code. */
+  research?: { path: string; anchor?: string };
+  /** krepi items: every code they carry, in any part. */
+  codes?: EntityId[];
+  /** krepi items: the 代码 cell by part (本版, 先行部分 and 余部 in a version; 浮动, 待定, 不排 in none). */
+  codeParts?: ScopeCodePart[];
+}
+
+export interface ScopeCodePart {
+  label: string;
+  version?: EntityId;
+  codes: EntityId[];
 }
 
 export interface Sample extends EntityBase {

@@ -15,6 +15,14 @@
 // - cas-target-scope-excerpt.md: plans/archive/cas-target-scope.md lines 1–2, 75–89 and 142–173
 // - kosmo-target-scope-excerpt.md: plans/kosmo-target-scope.md lines 1–4, 74–119 and 687–700
 // - kyma-0.1-archived.md: plans/archive/kyma-0.1.md (whole file)
+// From casxi-build PR #460 at c528e89 (krepi's per-version pages and code catalogue, ADR-0052):
+// - krepi-target-v0.2-excerpt.md: plans/krepi-target-v0.2.md line 1, the 条目 table header (44–45)
+//   and its rows 线程、等待、上调与用户拷贝 and 文档服务与应用平台
+// - krepi-target-codes-excerpt.md: plans/krepi-target-codes.md line 1, the KO, BP and QE domain
+//   headings with the rows KO02, KO08, KO10, BP15 and QE21, the same rows of 拆分的代码, and a
+//   代码清单 reduced to those codes
+// - krepi-target-scope-flip-excerpt.md: plans/krepi-target-scope.md lines 322–323 and 326–328 (the
+//   翻盖接入 HIL 之后的第一次实例化 table) under a written title and total
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -22,7 +30,7 @@ import type { Checkpoint, Criterion, Diagnostic, Edge, Entity, Milestone, Projec
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMd } from '../../extractor/lib/md.ts';
 import {
-  krepiCrossProject, parseCapabilities, parseInterfaces, parseKalyxScope, parseKosmoScope, parseKrepiScope, parseKytoScope,
+  krepiCodeParts, krepiCrossProject, parseCapabilities, parseInterfaces, parseKalyxScope, parseKosmoScope, parseKrepiCodes, parseKrepiScope, parseKytoScope,
   parsePlans, parseProjectPlan, parseProjects, parseRelations, parseRoadmap, parseStagePlan, planPaths, reconcilePrereqs,
   scopeRelations, scopeRefs, versionLabel, type PlanVersion,
 } from '../../extractor/sources/plans.ts';
@@ -35,6 +43,7 @@ const ctx = parseCtx(SHA);
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/plans/${name}`, import.meta.url), 'utf8');
 const kinds = (es: Edge[]) => es.reduce<Record<string, number>>((a, e) => ((a[`${e.kind}${e.structured ? '' : '~'}`] = (a[`${e.kind}${e.structured ? '' : '~'}`] ?? 0) + 1), a), {});
 const has = (es: Edge[], from: string, to: string, kind: string) => es.some(e => e.from === from && e.to === to && e.kind === kind);
+const uniqCodes = (ds: Diagnostic[]) => [...new Set(ds.map(d => d.code))].sort();
 
 describe('cell helpers', () => {
   it('splits criteria at cell start, <br> and 。, in sequence only', () => {
@@ -418,6 +427,69 @@ describe('target scopes', () => {
     expect(r.diagnostics).toEqual([]);
   });
 
+  it('krepi: 代码 cells by part', () => {
+    expect(krepiCodeParts('本版：KO02、KO08（转授两种情形的复核）、AP05。余部：0.3（KI05、KI15（同步上调的机制与往返实测）、KM03）；0.7（KO08（一次调用带多个 capability 的结论））。', 'krepi@0.2')).toEqual([
+      { label: '本版', version: 'krepi@0.2', codes: ['KO02', 'KO08', 'AP05'] },
+      { label: '余部', version: 'krepi@0.3', codes: ['KI05', 'KI15', 'KM03'] },
+      { label: '余部', version: 'krepi@0.7', codes: ['KO08'] },
+    ]);
+    expect(krepiCodeParts('先行部分：0.2（KP01、BP03）。本版：KP02。', 'krepi@0.3').map(p => [p.label, p.version, p.codes.length])).toEqual([['先行部分', 'krepi@0.2', 2], ['本版', 'krepi@0.3', 1]]);
+    expect(krepiCodeParts('浮动：BP12、BP14。余部：1.1（BP14（翻盖发布修订的复验））。')).toEqual([
+      { label: '浮动', codes: ['BP12', 'BP14'] }, { label: '余部', version: 'krepi@1.1', codes: ['BP14'] },
+    ]);
+    // Not codes: IF-24, CAP-18, R04, CM5, D74.
+    expect(krepiCodeParts('本版：IF-24 的子集、CAP-18、R04、CM5、D74 与 DV10。', 'krepi@0.2')[0].codes).toEqual(['DV10']);
+  });
+
+  it('krepi: items on the per-version pages, codes from the catalogue (ADR-0052)', () => {
+    const pages = { 'plans/krepi-target-v0.2.md': fixture('krepi-target-v0.2-excerpt.md') };
+    const r = parseKrepiScope('# krepi 目标全集\n', 'plans/krepi-target-scope.md', ctx, pages, fixture('krepi-target-codes-excerpt.md'));
+    const by = (n: string) => r.items.find(i => i.name === n)!;
+    const threads = by('线程、等待、上调与用户拷贝');
+    expect(threads).toMatchObject({ id: 'scope:krepi:线程、等待、上调与用户拷贝', versions: ['krepi@0.2', 'krepi@0.3', 'krepi@0.5', 'krepi@0.7'], status: '未实例化' });
+    expect(threads.version).toBeUndefined();
+    expect(threads.src).toMatchObject({ path: 'plans/krepi-target-v0.2.md' });
+    // Codes outside the excerpted catalogue are reported and left out of the item.
+    expect(threads.codes).toEqual(['scope:krepi:KO02', 'scope:krepi:KO08']);
+    expect(threads.codeParts!.map(p => [p.label, p.version])).toEqual([['本版', 'krepi@0.2'], ['余部', 'krepi@0.3'], ['余部', 'krepi@0.5'], ['余部', 'krepi@0.7']]);
+    // "（原名「文档与 GUI 桥接」）" is not part of the name; KO10 hangs on the item by that name.
+    const docs = by('文档服务与应用平台');
+    expect(docs.id).toBe('scope:krepi:文档服务与应用平台');
+    expect(docs.text).toMatch(/^原名「文档与 GUI 桥接」。文档服务/);
+    const code = (c: string) => r.items.find(i => i.code === c)!;
+    expect(code('KO10')).toMatchObject({ level: 'code', items: ['scope:krepi:文档服务与应用平台'], versions: ['krepi@0.2'], version: 'krepi@0.2' });
+    expect(code('KO08')).toMatchObject({
+      title: 'KO08 转授通路的扩展与 P2 复核', domain: 'KO 内核对象、capability 与生命周期', versions: ['krepi@0.2', 'krepi@0.7'],
+      research: { path: 'docs/research/krepi-target/ko-objects-capabilities.md', anchor: 'ko08-转授通路的扩展与-p2-复核' },
+      items: ['scope:krepi:线程、等待、上调与用户拷贝'],
+    });
+    expect(code('KO08').text).toMatch(/^0\.2：转授两种情形的复核/);
+    expect(code('KO02').text).toBe(code('KO02').summary);
+    expect(code('QE21')).toMatchObject({ attachedText: '写进 ADR-0052 决策 1、7、17、18', versions: ['krepi@0.9'] });
+    expect(code('QE21').items).toBeUndefined();
+    expect(code('BP15').assurance).toBe('A0–A1');
+    expect(r.items.filter(i => i.level === 'code')).toHaveLength(5);
+    expect(uniqCodes(r.diagnostics)).toEqual(['scope-code-unknown', 'scope-item-unknown']);
+    expect(r.diagnostics.find(d => d.code === 'scope-item-unknown')!.message).toMatch(/BP15 hangs on 「CM5 板级支持」「整机验收」/);
+  });
+
+  it('krepi: the code catalogue checks 代码清单 against the landings', () => {
+    const r = parseKrepiCodes(fixture('krepi-target-codes-excerpt.md'), 'plans/krepi-target-codes.md', ctx);
+    expect(r.diagnostics).toEqual([]);
+    const off = parseKrepiCodes(fixture('krepi-target-codes-excerpt.md').replace('| 0.6 | BP15 | 1 |', '| 0.6 | BP15、KO02 | 2 |'), 'plans/krepi-target-codes.md', ctx);
+    expect(off.diagnostics.map(d => d.message)).toEqual(['plans/krepi-target-codes.md: 代码清单 0.6 states 2 and lists 2 codes, 1 land there by 落点; listed only: KO02']);
+  });
+
+  it('krepi: an item outside the numbered versions; the stated total of codes', () => {
+    const r = parseKrepiScope(fixture('krepi-target-scope-flip-excerpt.md'), 'plans/krepi-target-scope.md', ctx);
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]).toMatchObject({ name: '翻盖整机的接入与验收', landing: '翻盖接入 HIL 之后的第一次实例化', versions: ['krepi@1.1'] });
+    expect(r.items[0].codeParts!.map(p => p.label)).toEqual(['浮动', '余部']);
+    expect(r.diagnostics).toEqual([]);
+    const counted = parseKrepiScope(fixture('krepi-target-scope-flip-excerpt.md').replace('共 5 个代码', '共 6 个代码'), 'plans/krepi-target-scope.md', ctx, {}, fixture('krepi-target-codes-excerpt.md'));
+    expect(counted.diagnostics.filter(d => d.code === 'scope-count-mismatch').map(d => d.message)).toEqual(['plans/krepi-target-scope.md: states 6 codes, the catalogue lists 5']);
+  });
+
   it('kyto: no versions; instantiated items map to 0.1, the rest to 0.2 起', () => {
     const r = parseKytoScope(fixture('kyto-target-scope-excerpt.md'), 'plans/kyto-target-scope.md', ctx, 'kyto@0.2+');
     expect(r.items).toHaveLength(16);
@@ -654,8 +726,10 @@ describe('parsePlans on fixtures', () => {
   it('chooses its source paths from a file list', () => {
     expect(planPaths(['plans/krepi.md', 'plans/krepi-0.1.md', 'plans/krepi-id-migration.md', 'plans/archive/kyma.md',
       'plans/archive/kyma-0.1.md', 'plans/archive/cas-0.5.md', 'plans/archive/cas-features.md',
-      'plans/archive/cas-target-scope.md', 'plans/kyto-target-scope.md', 'progress/README.md', 'docs/x.md'])).toEqual([
-      'plans/archive/cas-0.5.md', 'plans/archive/cas-target-scope.md', 'plans/archive/kyma-0.1.md', 'plans/krepi-0.1.md', 'plans/krepi.md',
+      'plans/archive/cas-target-scope.md', 'plans/kyto-target-scope.md', 'progress/README.md', 'docs/x.md',
+      'plans/krepi-target-v0.2.md', 'plans/krepi-target-v1.0.md', 'plans/krepi-target-codes.md', 'plans/kosmo-target-v0.2.md'])).toEqual([
+      'plans/archive/cas-0.5.md', 'plans/archive/cas-target-scope.md', 'plans/archive/kyma-0.1.md', 'plans/krepi-0.1.md',
+      'plans/krepi-target-codes.md', 'plans/krepi-target-v0.2.md', 'plans/krepi-target-v1.0.md', 'plans/krepi.md',
       'plans/kyto-target-scope.md', 'progress/README.md',
     ]);
   });

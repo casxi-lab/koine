@@ -1285,7 +1285,7 @@ const STRICT_FIELDS = new Set([
 function refsOf(e: Entity): Refs {
   switch (e.kind) {
     case 'project': return [['currentVersion', [e.currentVersion]], ['versions', e.versions]];
-    case 'version': return [['plan', [e.plan]], ['statusPage', [e.statusPage]], ['checkpoints', e.checkpoints], ['milestones', e.milestones], ['scopeItems', e.scopeItems], ['tag', [e.tag]]];
+    case 'version': return [['plan', [e.plan]], ['statusPage', [e.statusPage]], ['checkpoints', e.checkpoints], ['milestones', e.milestones], ['scopeItems', e.scopeItems], ['scopeCodes', e.scopeCodes ?? []], ['tag', [e.tag]]];
     case 'checkpoint': return [['version', [e.version]], ['tasks', e.tasks], ['receiptRecords', e.receiptRecords ?? []], ['tagged.entity', [e.tagged?.entity]]];
     case 'milestone': return [['version', [e.version]], ['tasks', e.tasks], ['records', e.records ?? []]];
     case 'task': return [
@@ -1315,7 +1315,9 @@ function refsOf(e: Entity): Refs {
     case 'pr': return [['tasks', e.tasks], ['records', e.records]];
     case 'commit': return [['pr', [e.pr]]];
     case 'stage': return [['versions', e.versions]];
-    case 'scope-item': return [['version', [e.version]], ['versions', e.versions ?? []], ['instantiatedAs', e.instantiatedAs ?? []]];
+    case 'scope-item': return [
+      ['version', [e.version]], ['versions', e.versions ?? []], ['instantiatedAs', e.instantiatedAs ?? []], ['items', e.items ?? []], ['codes', e.codes ?? []],
+    ];
     case 'sample': return [['records', e.records]];
     default: return [];
   }

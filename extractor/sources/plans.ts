@@ -4,7 +4,8 @@
 // Sources (casxi-build): plans/<p>.md (version tables), plans/<p>-<stage>.md (stage plans),
 // plans/archive/<p>-<stage>.md (stage plans archived with their project: frozen versions such as
 // cas@0.5 and kyma@0.1, with their milestones and tasks; the join gives them the archived status),
-// plans/<p>-target-scope.md, plans/roadmap.md, plans/archive/cas-target-scope.md (kalyx code
+// plans/<p>-target-scope.md (with krepi's per-version pages plans/krepi-target-v<x.y>.md and code
+// catalogue plans/krepi-target-codes.md), plans/roadmap.md, plans/archive/cas-target-scope.md (kalyx code
 // names), docs/product/capabilities.md, docs/architecture/interfaces.md, progress/README.md and
 // docs/governance/repositories.md. Work state and results come from the status pages (another
 // parser): every task, milestone and stage here is PLANNED / NOT RUN, every instantiated version
@@ -22,7 +23,9 @@ import {
   type PlanScopeItem,
 } from './plans-scope.ts';
 import { dedupeEdges, parseStagePlan, type StagePlan } from './plans-stage.ts';
-import { ACTIVE, ARCHIVED_STAGE_FILE, STAGED, STAGE_FILE, plain, projectOf, splitTop, uniq, versionOfAny } from './plans-util.ts';
+import {
+  ACTIVE, ARCHIVED_STAGE_FILE, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, STAGED, STAGE_FILE, plain, projectOf, splitTop, uniq, versionOfAny,
+} from './plans-util.ts';
 
 export type { PlanVersion } from './plans-projects.ts';
 export type { PlanScopeItem } from './plans-scope.ts';
@@ -30,7 +33,9 @@ export type { PlanCapability } from './plans-catalog.ts';
 export type { StagePlan } from './plans-stage.ts';
 export { parseStagePlan } from './plans-stage.ts';
 export { parseProjectPlan, parseProjects, parseRelations, versionLabel } from './plans-projects.ts';
-export { krepiCrossProject, parseKalyxScope, parseKosmoScope, parseKrepiScope, parseKytoScope, scopeRelations, scopeRefs } from './plans-scope.ts';
+export {
+  krepiCodeParts, krepiCrossProject, parseKalyxScope, parseKosmoScope, parseKrepiCodes, parseKrepiScope, parseKytoScope, scopeRelations, scopeRefs,
+} from './plans-scope.ts';
 export { parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 
 /** Fixed source files (besides the per-project plans, stage plans and target scopes). */
@@ -47,7 +52,8 @@ export const PLAN_SOURCES = {
 export function planPaths(all: readonly string[]): string[] {
   const fixed = new Set<string>(Object.values(PLAN_SOURCES));
   return all.filter(p =>
-    fixed.has(p) || STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|kyma)(-target-scope)?\.md$/.test(p)).sort();
+    fixed.has(p) || STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|kyma)(-target-scope)?\.md$/.test(p)
+    || KREPI_TARGET_PAGE.test(p) || p === KREPI_TARGET_CODES).sort();
 }
 
 export interface PlansOptions {
@@ -127,7 +133,10 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   const open = (p: string) => plans.find(x => x.project === p)?.versions.find(v => /起$/.test(v.version))?.id;
   const versionOrder = (p: string) => (plans.find(x => x.project === p)?.versions ?? []).slice().sort((a, b) => a.order - b.order).map(v => v.id);
   const scopeParsers: Record<string, () => ReturnType<typeof parseKrepiScope> | undefined> = {
-    krepi: () => files[scopeOf('krepi')] !== undefined ? parseKrepiScope(files[scopeOf('krepi')], scopeOf('krepi'), ctx) : undefined,
+    krepi: () => files[scopeOf('krepi')] !== undefined
+      ? parseKrepiScope(files[scopeOf('krepi')], scopeOf('krepi'), ctx,
+        Object.fromEntries(Object.entries(files).filter(([p]) => KREPI_TARGET_PAGE.test(p))), files[KREPI_TARGET_CODES])
+      : undefined,
     kalyx: () => files[scopeOf('kalyx')] !== undefined ? parseKalyxScope(files[scopeOf('kalyx')], scopeOf('kalyx'), ctx, files[PLAN_SOURCES.casArchiveScope]) : undefined,
     kosmo: () => files[scopeOf('kosmo')] !== undefined ? parseKosmoScope(files[scopeOf('kosmo')], scopeOf('kosmo'), ctx) : undefined,
     kyto: () => files[scopeOf('kyto')] !== undefined ? parseKytoScope(files[scopeOf('kyto')], scopeOf('kyto'), ctx, open('kyto'), versionOrder('kyto')) : undefined,
@@ -147,7 +156,11 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
         else delete it.version;
         if (unknown.some(v => !/\+$/.test(v))) d.push(diag('info', 'scope-version-unknown', `${it.id}: lands in ${unknown.join(', ')}, which is not a version row`, it.src));
       }
-      for (const v of it.versions) versions.get(v)!.scopeItems.push(it.id);
+      for (const v of it.versions) {
+        const ver = versions.get(v)!;
+        if (it.level === 'code') (ver.scopeCodes ??= []).push(it.id);
+        else ver.scopeItems.push(it.id);
+      }
       items.push(it);
     }
   }

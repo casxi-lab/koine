@@ -280,8 +280,11 @@ export function ScopeItemPage({ item: s }: { item: ScopeItem }) {
   const relations = useMemo(() => scopeItemRelations(atlas, s.id), [atlas, s.id]);
   const waits = relations.find(g => g.group === 'waits')?.rows ?? [];
   const relCount = relations.reduce((n, g) => n + g.rows.length, 0);
+  const research = s.research ? atlas.docByPath.get(s.research.path) : undefined;
+  const codeParts = s.codeParts ?? [];
   const sections: NavSection[] = [
     { id: 'row', label: '内容' },
+    ...(codeParts.length > 0 ? [{ id: 'codes', label: '代码', count: s.codes?.length ?? 0 }] : []),
     ...(s.prerequisites.length > 0 ? [{ id: 'prereq', label: '前提', count: s.prerequisites.length }] : []),
     ...(relCount > 0 ? [{ id: 'relations', label: '关系', count: relCount }] : []),
     ...(inst.length > 0 ? [{ id: 'inst', label: '实例化为', count: inst.length }] : []),
@@ -309,6 +312,7 @@ export function ScopeItemPage({ item: s }: { item: ScopeItem }) {
                 <Badge variant="dashed">未实例化</Badge>
               )}
               {s.domain && <Badge variant="muted">领域 {s.domain}</Badge>}
+              {s.assurance && <Badge variant="muted">验证等级 {s.assurance}</Badge>}
               {s.landing && <Badge variant="muted">落点 {s.landing.replace(/[`*]/g, '')}</Badge>}
             </>
           }
@@ -318,12 +322,26 @@ export function ScopeItemPage({ item: s }: { item: ScopeItem }) {
               <ChipRow ids={covers} showTitle={false} />
             </Fact>
           )}
+          {(s.items?.length || s.attachedText) && (
+            <Fact label="所挂条目">
+              {s.items?.length ? <ChipRow ids={s.items} showTitle={false} /> : md(s.attachedText!, s, 'text-xs')}
+            </Fact>
+          )}
+          {research && (
+            <Fact label="研究">
+              <Link to={entityHref(research.id, { anchor: s.research!.anchor })} className="underline decoration-line-strong underline-offset-2">
+                {research.title}
+              </Link>
+            </Fact>
+          )}
         </EntityHeader>
       }
       aside={
         <AsideCard>
           <AsideBadges>{s.project && <ProjectBadge project={s.project} size="sm" />}</AsideBadges>
           <AsideRow label="落点版本">{versions.length}</AsideRow>
+          {s.codes && <AsideRow label="代码">{s.codes.length}</AsideRow>}
+          {s.items && <AsideRow label="所挂条目">{s.items.length}</AsideRow>}
           <AsideRow label="前提">{s.prerequisites.length}</AsideRow>
           {relCount > 0 && <AsideRow label="关系">{relCount}</AsideRow>}
           <AsideRow label="实例化">{inst.length}</AsideRow>
@@ -336,6 +354,26 @@ export function ScopeItemPage({ item: s }: { item: ScopeItem }) {
           {s.covers && <TextBlock label="覆盖的需求">{md(s.covers, s, 'text-[13px]')}</TextBlock>}
         </Panel>
       </PageSection>
+      {codeParts.length > 0 && (
+        <PageSection id="codes" title="代码" count={s.codes?.length ?? 0} description="这一条的代码，按部分：本版、先行部分与余部各在一个版本，浮动、待定与不排不在编号版本">
+          <ul className="overflow-hidden rounded-xl border border-line bg-surface" data-testid="scope-code-parts">
+            {codeParts.map((part, i) => (
+              <li key={i} className="flex min-w-0 flex-col gap-1.5 border-b border-line px-3.5 py-2.5 last:border-b-0 md:flex-row md:items-start md:gap-3 md:px-4">
+                <span className="flex shrink-0 items-center gap-1.5 text-[12px] md:w-36">
+                  <span className="font-medium text-ink-1">{part.label}</span>
+                  {part.version && <EntityChip id={part.version} size="sm" showTitle={false} />}
+                  <span className="tabular text-ink-3">{part.codes.length}</span>
+                </span>
+                <span className="flex min-w-0 flex-wrap gap-1">
+                  {part.codes.map(c => (
+                    <EntityChip key={c} id={c} size="sm" label={atlas.getAs(c, 'scope-item')?.code ?? c.split(':').pop()} />
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </PageSection>
+      )}
       {s.prerequisites.length > 0 && (
         <PageSection id="prereq" title="前提" count={s.prerequisites.length} description="开始这一条之前需要的结论或交付">
           <ol className="flex min-w-0 flex-col gap-2">
