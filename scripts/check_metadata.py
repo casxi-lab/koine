@@ -275,11 +275,12 @@ class Document:
             return f"{value!r} is not an artifact reference"
         found = ARTIFACT.fullmatch(value)
         if found:
-            # Another repository's file, or a casxi-build file pinned to a commit; current casxi-build
-            # files are written as repository paths, which are checked to exist.
-            if found[1] != "casxi-build" or "@" in value.split(":", 1)[0]:
+            # Another repository's file, or a file of this repository pinned to a commit; current files
+            # of this repository (casxi-build, renamed koine by ADR-0054) are written as repository
+            # paths, which are checked to exist.
+            if found[1] not in ("casxi-build", "koine") or "@" in value.split(":", 1)[0]:
                 return None
-            return f"{value!r}: write casxi-build files as repository paths"
+            return f"{value!r}: write files of this repository as repository paths"
         if self.ctx.exists(value):
             return None
         return f"{value!r} is neither repo@sha:path, repo:path nor an existing file of this repository"

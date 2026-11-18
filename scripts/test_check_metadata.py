@@ -270,6 +270,11 @@ class MetadataChecks(unittest.TestCase):
             "kind: batch\ndate: 2026-11-20\ntask: koine/0.1/G00/T01\nbatch: 1\ncriteria_checked: [D1]\n",
             title="# 批次记录：koine/0.1/G00/T01 批 1"))
         self.assertRejected("undefined koine stage ID koine/0.1/G00/T01")
+        # koine is this repository under its new name: an unpinned koine:path is written as a path.
+        self.write("progress/history/koine/2026-11-20-g00-t00-batch1.md", record(
+            "kind: batch\ndate: 2026-11-20\ntask: koine/0.1/G00/T00\nbatch: 1\ncriteria_checked: [D1]\n"
+            "artifacts: [\"koine:plans/koine-0.1.md\"]\n", title="# 批次记录：koine/0.1/G00/T00 批 1"))
+        self.assertRejected("write files of this repository as repository paths")
 
     def test_criteria_line(self):
         cases = (
@@ -301,7 +306,7 @@ class MetadataChecks(unittest.TestCase):
             (BATCH + "prs: [krepi#43, krepi#43]\n", "lists 'krepi#43' twice"),
             (BATCH + "merges: [build@7b131a5]\n", "not a commit reference"),
             (BATCH + "artifacts: [plans/missing.md]\n", "neither repo@sha:path"),
-            (BATCH + "artifacts: [casxi-build:plans/krepi-0.1.md]\n", "write casxi-build files as repository paths"),
+            (BATCH + "artifacts: [casxi-build:plans/krepi-0.1.md]\n", "write files of this repository as repository paths"),
             (BATCH + "findings: [KD-1]\n", "not a finding ID"),
             (BATCH + "resolves: [X-01]\n", "neither a finding nor an owner-decision ID"),
             (BATCH + "criteria_progress: {D3: \"9/8\"}\n", "k at most n"),

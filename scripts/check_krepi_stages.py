@@ -302,8 +302,8 @@ def validate_stages(root: Path, docs: dict[Path, str],
                                           "cross-project prerequisites belong in the criteria")
                     if task:
                         exclusions[ident] = references(cells[4], project)
-                    # Defensive under the current STREAMS: the one project without a P stream (kyto) has no F or
-                    # V stream either, so match[3] in "FV" already fails there.
+                    # Defensive under the current STREAMS: the projects without a P stream (kyto, koine) have no
+                    # F or V stream either, so match[3] in "FV" already fails there.
                     if ("P" in project.streams and match[3] in "FV"
                             and any(IDENT.fullmatch(dep)[3] == "P" for dep in deps)):
                         kind_name = "feature" if match[3] == "F" else "verification"
