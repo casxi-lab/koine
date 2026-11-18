@@ -418,9 +418,9 @@ test('as-of day scopes the registers', async ({ page }) => {
 test('the overview 阻塞 tile opens exactly the blocked tasks', async ({ page }) => {
   const errors = watchErrors(page);
   const tasks = core().entities.filter(e => e.kind === 'task') as { work: string; version: string }[];
-  // The tile and the list share one scope: BLOCKED rows of the four active projects' current versions.
+  // The tile and the list share one scope: BLOCKED rows of the active projects' current versions.
   const current = new Set(
-    (core().entities.filter(e => e.kind === 'project' && ['krepi', 'kosmo', 'kalyx', 'kyto'].includes(e.id)) as { currentVersion?: string }[])
+    (core().entities.filter(e => e.kind === 'project' && ['krepi', 'kosmo', 'kalyx', 'kyto', 'koine'].includes(e.id)) as { currentVersion?: string }[])
       .map(p => p.currentVersion).filter(Boolean),
   );
   const blocked = tasks.filter(t => t.work === 'BLOCKED' && current.has(t.version)).length;

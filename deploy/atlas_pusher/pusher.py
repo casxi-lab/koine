@@ -8,8 +8,10 @@ One run (the launchd agent starts one every 10 minutes):
 3. `git ls-remote` casxi-build and the component repositories. If every `main` head and the
    server's commit equal what the served bundle was generated from, stop.
 4. Fetch into the pusher's own mirror clones (<state>/repos/<key>), never the shared checkouts or
-   worktrees, and remove the mirrors of repositories no longer in SOURCES; check out the server's commit in the pusher's own casxi-atlas clone (<state>/atlas)
-   and run its extractor there with CASXI_REPOS=<state>/repos.
+   worktrees, and remove the mirrors of repositories no longer in SOURCES; check out the server's commit in the pusher's own clone of the
+   atlas source (<state>/atlas) and run its extractor there with CASXI_REPOS=<state>/repos. The
+   source is casxi-atlas or, since casxi-build ADR-0054, the koine repository with the site in
+   `atlas/`; app_dir() finds the site's directory at each commit.
 5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
    compare its repository heads with the mirrors. A bundle that fails is never uploaded.
 6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
@@ -81,6 +83,17 @@ MAX_ERROR = 300
 
 def error_line(lines):
     return next((line.strip() for line in lines if ERROR_LINE.search(line)), None)
+
+
+def app_dir(checkout):
+    """The site's directory in a checkout: its root (casxi-atlas, and koine commits imported from
+    it) or `atlas/` (the koine repository after the import, casxi-build ADR-0054)."""
+    checkout = Path(checkout)
+    if (checkout / "package.json").is_file():
+        return checkout
+    if (checkout / "atlas" / "package.json").is_file():
+        return checkout / "atlas"
+    raise PushError(f"no package.json at the root or in atlas/ of {checkout}")
 
 
 def repository_root(env=os.environ):
@@ -278,7 +291,7 @@ class Pusher:
     # Generation ---------------------------------------------------------------------------
 
     def prepare_generator(self, commit):
-        """The pusher's own casxi-atlas checkout at `commit`, with its locked dependencies."""
+        """The site directory of the pusher's own checkout at `commit`, with its locked dependencies."""
         d = self.state / "atlas"
         source = self.atlas_source or self.default_atlas_source()
         if not (d / ".git").is_dir():
@@ -296,13 +309,14 @@ class Pusher:
                 raise PushError(f"casxi-atlas {commit[:12]} is not in {source}") from None
         self.git("checkout", "--quiet", "--force", "--detach", commit, cwd=d)
         self.git("clean", "-ffdxq", "-e", "node_modules", "-e", ".cache", cwd=d)
-        lock = hashlib.sha256((d / "package-lock.json").read_bytes()).hexdigest()
-        marker = d / "node_modules" / ".atlas-pusher-lock"
+        app = app_dir(d)
+        lock = hashlib.sha256((app / "package-lock.json").read_bytes()).hexdigest()
+        marker = app / "node_modules" / ".atlas-pusher-lock"
         if not marker.is_file() or marker.read_text().strip() != lock:
             self.log(f"npm ci for casxi-atlas {commit[:12]}")
-            self.run_cmd(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=d, timeout=1800)
+            self.run_cmd(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=app, timeout=1800)
             marker.write_text(lock + "\n")
-        return d
+        return app
 
     def generate(self, atlas_dir, out_dir):
         """Run the extractor of `atlas_dir` on the mirrors; the bundle lands in `out_dir` (named data)."""

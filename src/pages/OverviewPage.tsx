@@ -142,7 +142,7 @@ export default function OverviewPage() {
 
       <KpiRow items={kpis} />
 
-      <Section title="项目" description="krepi、kosmo、kalyx、kyto 的当前版本" actions={<ProgressLegend className="max-sm:hidden" />}>
+      <Section title="项目" description="krepi、kosmo、kalyx、kyto、koine 的当前版本" actions={<ProgressLegend className="max-sm:hidden" />}>
         <div className="grid min-w-0 gap-4 lg:grid-cols-2">
           {summaries.map((s, i) => (
             <Reveal key={s.project.id} index={i} className="h-full">

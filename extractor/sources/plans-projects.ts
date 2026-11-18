@@ -29,7 +29,7 @@ export interface ProjectPlan {
   diagnostics: Diagnostic[];
 }
 
-const P = '(krepi|kalyx|kosmo|kyto|kyma)';
+const P = '(krepi|kalyx|kosmo|kyto|koine|kyma)';
 
 /** Version id and label of a version-table cell: "0.1", "0.2 起", "1.0 之后", "编程与证明版（暂记 0.6，次序浮动）". */
 export function versionLabel(project: string, cellPlain: string): { id: EntityId; version: string; floating: boolean } | undefined {
@@ -45,7 +45,7 @@ export function versionLabel(project: string, cellPlain: string): { id: EntityId
 
 /** Parse plans/<p>.md: header sentence and version table. `known` holds the paths that exist. */
 export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, known?: ReadonlySet<string>): ProjectPlan | undefined {
-  const pm = /^plans\/(krepi|kalyx|kosmo|kyto|kyma)\.md$/.exec(path);
+  const pm = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)\.md$/.exec(path);
   if (!pm) return undefined;
   const project = pm[1] as ProjectId;
   const doc = parseMd(text);
@@ -154,10 +154,10 @@ export function parseRelations(raw: Md, from: EntityId, project: ProjectId, path
 // ---- projects ----
 
 const NAME_TO_PROJECT: Record<string, ProjectId> = {
-  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', kyma: 'kyma', kamp: 'kamp', krino: 'krino', kyklo: 'kyklo',
+  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'koine', kyma: 'kyma', kamp: 'kamp', krino: 'krino', kyklo: 'kyklo',
   'casxi-build': 'build', 'casxi-system': 'system', 'casxi-cas': 'cas', system: 'system', cas: 'cas',
 };
-export const PROJECT_ORDER: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build'];
+export const PROJECT_ORDER: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build'];
 
 export interface ProjectFacts {
   projects: Project[];

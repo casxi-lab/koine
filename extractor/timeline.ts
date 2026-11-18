@@ -207,9 +207,9 @@ const RESULT_TOKEN = /^(NOT RUN|PASS|FAILED|QUALIFIED)(?![A-Za-z_])/;
 const ID_HEADERS = ['ID', 'Task ID', '引用', '阶段'];
 const NOTE_HEADERS = ['说明', '当前范围与缺口', '证据与边界', '判据与证据'];
 /** Work ids over the whole history (system/M04 and cas/M02 have no stage). */
-const HISTORY_ID = /^(?:cas|system|krepi|kalyx|kosmo|kyto|kyma)(?:\/\d+\.\d+)?\/[A-Z]\d{2}(?:\/T\d{2})?$/;
+const HISTORY_ID = /^(?:cas|system|krepi|kalyx|kosmo|kyto|koine|kyma)(?:\/\d+\.\d+)?\/[A-Z]\d{2}(?:\/T\d{2})?$/;
 const STAGE_CELL = /^(R\d{2})(?:\s|$)/;
-const FINDING_ID = /^(?:KD|CD|UD|MD|ED|DS)-\d{2,3}$/;
+const FINDING_ID = /^(?:KD|CD|UD|MD|DD|ED|DS)-\d{2,3}$/;
 const OD_ID = /^OD-[A-Z]?\d{2}$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TAG_RE = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;
@@ -412,13 +412,13 @@ function pageRank(path: string): number {
 
 /** Project a status page belongs to (`progress/projects/cas-features.md` → cas). */
 export function pageProject(path: string): ProjectId | undefined {
-  const m = /^progress\/(?:projects|archive)\/(krepi|kalyx|kosmo|kyto|kyma|system|cas)(?:-[^/]*)?\.md$/.exec(path);
+  const m = /^progress\/(?:projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-[^/]*)?\.md$/.exec(path);
   return m ? (m[1] as ProjectId) : undefined;
 }
 
 /** Stage of a status page or stage plan (`progress/projects/kalyx-0.2.md`, `plans/kalyx-0.2.md` → "0.2"). */
 function pathStage(path: string): { project: string; stage?: string } | undefined {
-  const m = /^(?:progress\/(?:projects|archive)|plans(?:\/archive)?)\/(krepi|kalyx|kosmo|kyto|kyma|system|cas)(?:-(\d+\.\d+))?(?:-[a-z-]+)?\.md$/.exec(path);
+  const m = /^(?:progress\/(?:projects|archive)|plans(?:\/archive)?)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+))?(?:-[a-z-]+)?\.md$/.exec(path);
   return m ? { project: m[1], ...(m[2] ? { stage: m[2] } : {}) } : undefined;
 }
 
@@ -460,7 +460,7 @@ export function parseRecordHead(text: string): RecordHead {
 // Pull request inference (pure)
 
 const PROJECT_TOKENS: Record<string, ProjectId> = {
-  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', kyma: 'kyma', system: 'system', cas: 'cas',
+  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'koine', kyma: 'kyma', system: 'system', cas: 'cas',
   kamp: 'kamp', krino: 'krino', kyklo: 'kyklo',
   foundation: 'cas', rewrite: 'cas', field: 'cas', runtime: 'system', shared: 'system', kernel: 'system',
 };
@@ -602,14 +602,14 @@ type Eff = { kind: SnapRow['kind']; work?: Work; result?: Result };
 
 const RECORD_PATH = /^progress\/history\/.+\.md$/;
 const ADR_PATH = /^docs\/decisions\/(\d{4})-[^/]+\.md$/;
-const STAGE_PLAN = /^plans\/(?:archive\/)?(krepi|kalyx|kosmo|kyto|kyma|cas|system)-(\d+\.\d+)\.md$/;
+const STAGE_PLAN = /^plans\/(?:archive\/)?(krepi|kalyx|kosmo|kyto|koine|kyma|cas|system)-(\d+\.\d+)\.md$/;
 const MIGRATION_PLAN = /^plans\/(?:archive\/)?(?:[a-z]+-)?id-migration\.md$/;
 const RECORD_PROJECT: Record<string, ProjectId> = {
-  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', kyma: 'kyma', system: 'system', cas: 'cas',
+  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'koine', kyma: 'kyma', system: 'system', cas: 'cas',
   maintenance: 'build', roadmap: 'build',
 };
-const FINDING_PROJECT: Record<string, ProjectId> = { KD: 'krepi', CD: 'kalyx', UD: 'kosmo', MD: 'kyto', ED: 'kyma', DS: 'system' };
-const OD_PROJECT: Record<string, ProjectId> = { K: 'krepi', C: 'kalyx', U: 'kosmo', M: 'kyto', E: 'kyma', '': 'system' };
+const FINDING_PROJECT: Record<string, ProjectId> = { KD: 'krepi', CD: 'kalyx', UD: 'kosmo', MD: 'kyto', DD: 'koine', ED: 'kyma', DS: 'system' };
+const OD_PROJECT: Record<string, ProjectId> = { K: 'krepi', C: 'kalyx', U: 'kosmo', M: 'kyto', D: 'koine', E: 'kyma', '': 'system' };
 const KIND_ORDER: Record<ChangeEvent['kind'], number> = {
   'version-instantiated': 0, 'plan-changed': 1, 'adr-added': 2, 'adr-amended': 3, 'record-added': 4,
   'task-added': 5, 'milestone-status': 6, 'task-status': 7, 'task-removed': 8, 'checkpoint-tagged': 9,
@@ -693,7 +693,7 @@ class Union {
  */
 export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: ReplayOptions = {}): Promise<Replay> {
   const repo = opts.repo ?? BUILD;
-  const burnupProjects = new Set(opts.burnupProjects ?? ['krepi', 'kalyx', 'kosmo', 'kyto', 'cas', 'kyma']);
+  const burnupProjects = new Set(opts.burnupProjects ?? ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'cas', 'kyma']);
   const union = new Union();
   const out: Replay = {
     commits: [], events: [], statusHistory: {}, pathTimes: {}, registerTimes: {}, burnup: {},

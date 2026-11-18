@@ -4,16 +4,16 @@
 // characters only (CJK characters around an ID must not cut it), ranges use an EN DASH (U+2013) and
 // may name the last member by its last segment (`kyto/0.1/E00/T00`–`T02`).
 
-export const STREAMS: Record<string, string> = { krepi: 'FPV', kalyx: 'FPV', kosmo: 'FPV', kyto: 'EMH', kyma: 'EMHF' };
-export const STAGE_PROJECTS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'kyma'] as const;
+export const STREAMS: Record<string, string> = { krepi: 'FPV', kalyx: 'FPV', kosmo: 'FPV', kyto: 'EMH', koine: 'ACGX', kyma: 'EMHF' };
+export const STAGE_PROJECTS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma'] as const;
 
 const NB = '(?<![0-9A-Za-z_])';   // no ASCII word character before
 const NA = '(?![0-9A-Za-z_])';    // no ASCII word character after
-const STAGED = `(?:krepi|kalyx|kosmo|kyto|kyma)/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?`;
+const STAGED = `(?:krepi|kalyx|kosmo|kyto|koine|kyma)/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?`;
 const SYSTEM = `system/[MV]\\d{2}(?:/T\\d{2})?`;
 const CAS = `cas/(?:\\d+\\.\\d+/)?[MFPV]\\d{2}(?:/T\\d{2})?`;
 const WORK = `(?:${STAGED}|${SYSTEM}|${CAS})`;
-const REPOS = 'casxi-build|casxi-cas|casxi-system|krepi|kalyx|kosmo|kyto|kyma|kamp|krino|kyklo|ktema|build|system';
+const REPOS = 'casxi-build|casxi-cas|casxi-system|casxi-atlas|krepi|kalyx|kosmo|kyto|kyma|kamp|krino|kyklo|ktema|build|system';
 
 export interface WorkId {
   id: string;
@@ -26,7 +26,7 @@ export interface WorkId {
   isTask: boolean;
 }
 
-const WORK_PARSE = /^(krepi|kalyx|kosmo|kyto|kyma|system|cas)\/(?:(\d+\.\d+)\/)?([A-Z])(\d{2})(?:\/T(\d{2}))?$/;
+const WORK_PARSE = /^(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)\/(?:(\d+\.\d+)\/)?([A-Z])(\d{2})(?:\/T(\d{2}))?$/;
 
 export function parseWorkId(s: string): WorkId | undefined {
   const m = WORK_PARSE.exec(s);
@@ -93,8 +93,8 @@ export interface Ref {
 const RE_RANGE = new RegExp(`${NB}(${WORK})\`?–\`?((?:${WORK})|[A-Z]\\d{2}|T\\d{2})${NA}`, 'g');
 const RE_WORK = new RegExp(`${NB}${WORK}${NA}`, 'g');
 const RE_ADR = new RegExp(`${NB}ADR-(\\d{4})${NA}`, 'g');
-const RE_FINDING = new RegExp(`${NB}(?:KD|CD|UD|MD)-\\d{2,3}${NA}`, 'g');
-const RE_OD = new RegExp(`${NB}OD-[KCUM]?\\d{2}${NA}`, 'g');
+const RE_FINDING = new RegExp(`${NB}(?:KD|CD|UD|MD|DD)-\\d{2,3}${NA}`, 'g');
+const RE_OD = new RegExp(`${NB}OD-[KCUMD]?\\d{2}${NA}`, 'g');
 const RE_CAP = new RegExp(`${NB}CAP-\\d{2}${NA}`, 'g');
 const RE_IF = new RegExp(`${NB}IF-\\d{2}${NA}`, 'g');
 const RE_STAGE = new RegExp(`${NB}R0[0-6]${NA}`, 'g');
@@ -178,7 +178,7 @@ export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: strin
 export function kindOfId(id: string): string {
   if (/^ADR-\d{4}#/.test(id)) return 'decision';
   if (/^ADR-\d{4}$/.test(id)) return 'adr';
-  if (/^(KD|CD|UD|MD)-\d+$/.test(id)) return 'finding';
+  if (/^(KD|CD|UD|MD|DD)-\d+$/.test(id)) return 'finding';
   if (/^OD-/.test(id)) return 'owner-decision';
   if (/^CAP-/.test(id)) return 'capability';
   if (/^IF-/.test(id)) return 'interface';

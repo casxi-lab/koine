@@ -125,14 +125,14 @@ export default function PrsView() {
     const m = new Map<Day, Record<ProjectGroup, number>>();
     for (const x of all) {
       if (!x.day || !passes(x, 'range')) continue;
-      const r = m.get(x.day) ?? { krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, other: 0 };
+      const r = m.get(x.day) ?? { krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, koine: 0, other: 0 };
       r[x.group]++;
       m.set(x.day, r);
     }
     return m;
   }, [all, passes]);
   const groupTotals = useMemo(() => {
-    const t: Record<ProjectGroup, number> = { krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, other: 0 };
+    const t: Record<ProjectGroup, number> = { krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, koine: 0, other: 0 };
     for (const x of filtered) t[x.group]++;
     return t;
   }, [filtered]);

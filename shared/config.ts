@@ -18,9 +18,9 @@ export interface ProjectStyle {
   successorOf?: ProjectId;
 }
 
-// Lane order krepi, kosmo, kalyx, kyto takes categorical slots 1–4 (blue, orange, aqua, yellow) of
-// the reference palette; the adjacent-pair validator passes in both modes. Identity is never
-// colour-only: lanes and text labels always accompany the hue (two slots are below 3:1 on light).
+// Lane order krepi, kosmo, kalyx, kyto, koine takes categorical slots 1–5 (blue, orange, aqua, yellow,
+// magenta) of the reference palette; the adjacent-pair validator passes in both modes. Identity is never
+// colour-only: lanes and text labels always accompany the hue (three slots are below 3:1 on light).
 export const PROJECTS: ProjectStyle[] = [
   { id: 'krepi', label: 'krepi', role: '内核与系统', lane: 0,
     color: { light: '#2a78d6', dark: '#3987e5' }, ink: { light: '#ffffff', dark: '#ffffff' },
@@ -34,6 +34,9 @@ export const PROJECTS: ProjectStyle[] = [
   { id: 'kyto', label: 'kyto', role: '硬件：电气、结构与 HIL', lane: 3,
     color: { light: '#eda100', dark: '#c98500' }, ink: { light: '#0b0b0b', dark: '#ffffff' },
     repo: { owner: 'casxi-lab', name: 'kyto' } },
+  { id: 'koine', label: 'koine', role: '文档治理与 atlas', lane: 4,
+    color: { light: '#e87ba4', dark: '#d55181' }, ink: { light: '#0b0b0b', dark: '#ffffff' },
+    repo: { owner: 'erthoaers', name: 'casxi-atlas' } },
   { id: 'system', label: 'casxi-system', role: '旧内核仓库（冻结）', lane: 0, successorOf: undefined,
     color: { light: '#898781', dark: '#898781' }, ink: { light: '#ffffff', dark: '#ffffff' },
     repo: { owner: 'erthoaers', name: 'casxi-system' } },
@@ -43,22 +46,22 @@ export const PROJECTS: ProjectStyle[] = [
   { id: 'kyma', label: 'kyma', role: '电气硬件（已并入 kyto）', lane: 3,
     color: { light: '#898781', dark: '#898781' }, ink: { light: '#ffffff', dark: '#ffffff' },
     repo: { owner: 'casxi-lab', name: 'kyma' } },
-  { id: 'kamp', label: 'kamp', role: '图形组件仓库', lane: 4,
+  { id: 'kamp', label: 'kamp', role: '图形组件仓库', lane: 5,
     color: { light: '#898781', dark: '#898781' }, ink: { light: '#ffffff', dark: '#ffffff' },
     repo: { owner: 'casxi-lab', name: 'kamp' } },
-  { id: 'krino', label: 'krino', role: '仓库（未立项）', lane: 4,
+  { id: 'krino', label: 'krino', role: '仓库（未立项）', lane: 5,
     color: { light: '#898781', dark: '#898781' }, ink: { light: '#ffffff', dark: '#ffffff' },
     repo: { owner: 'casxi-lab', name: 'krino' } },
-  { id: 'kyklo', label: 'kyklo', role: '几何组件仓库', lane: 4,
+  { id: 'kyklo', label: 'kyklo', role: '几何组件仓库', lane: 5,
     color: { light: '#898781', dark: '#898781' }, ink: { light: '#ffffff', dark: '#ffffff' },
     repo: { owner: 'casxi-lab', name: 'kyklo' } },
-  { id: 'build', label: 'casxi-build', role: '协调仓库', lane: 5,
+  { id: 'build', label: 'casxi-build', role: '协调仓库', lane: 6,
     color: { light: '#52514e', dark: '#c3c2b7' }, ink: { light: '#ffffff', dark: '#0b0b0b' },
     repo: { owner: 'erthoaers', name: 'casxi-build' } },
 ];
 
 export const PROJECT: Record<string, ProjectStyle> = Object.fromEntries(PROJECTS.map(p => [p.id, p]));
-export const ACTIVE_PROJECTS: ProjectId[] = ['krepi', 'kosmo', 'kalyx', 'kyto'];
+export const ACTIVE_PROJECTS: ProjectId[] = ['krepi', 'kosmo', 'kalyx', 'kyto', 'koine'];
 
 /** Status presentation: state is carried by icon + border style + label, never by project hue. */
 export const WORK_STYLE: Record<Work, { label: string; icon: string; tone: 'good' | 'active' | 'critical' | 'muted' | 'none' }> = {

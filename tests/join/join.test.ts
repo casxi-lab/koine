@@ -149,6 +149,33 @@ describe('small rules', () => {
     expect(versionPhase({ instantiated: false, gateTagged: false })).toBe('future');
   });
 
+  it('computes koine active slots by line (ADR-0054 decision 7)', () => {
+    const work: Record<string, string> = {};
+    const t = (id: string, queue: number, w: 'PLANNED' | 'IN PROGRESS', deps: string[] = [], note?: string) => {
+      work[id] = w;
+      return { id, queue, work: w, deps, ...(note ? { note } : {}) };
+    };
+    const tasks = [
+      t('koine/0.1/A00/T00', 1, 'PLANNED'),
+      t('koine/0.1/G00/T00', 2, 'IN PROGRESS', [], 'ADR 送审，纯等待负责人决定'),  // listed, takes no slot
+      t('koine/0.1/A01/T00', 3, 'PLANNED'),                  // second A item: no slot
+      t('koine/0.1/G00/T02', 4, 'PLANNED'),                  // the G/C slot, past the waiting task
+      t('koine/0.1/C00/T00', 5, 'PLANNED', ['koine/0.1/G00/T00']),
+      t('koine/0.1/G00/T01', 6, 'PLANNED'),                  // the G/C line is taken
+    ];
+    const w = (id: string) => work[id] as never;
+    const line = (id: string) => (/\/A\d{2}\//.test(id) ? 'A' : 'G/C');
+    expect(computeActiveSlots(tasks, w, { line })).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/G00/T02']);
+    // Resumed after the owner's decision (决定后收尾): still listed, still no slot.
+    tasks[1] = t('koine/0.1/G00/T00', 2, 'IN PROGRESS', [], '决定后收尾，D6 待合并');
+    expect(computeActiveSlots(tasks, w, { line })).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/G00/T02']);
+    // A task IN PROGRESS that does not wait on the owner takes its line's slot.
+    tasks[1] = t('koine/0.1/G00/T00', 2, 'IN PROGRESS');
+    expect(computeActiveSlots(tasks, w, { line })).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00']);
+    // Without lines the same queue gives TS-17's first three runnable items.
+    expect(computeActiveSlots(tasks, w)).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/A01/T00']);
+  });
+
   it('computes TS-17 active slots over the queue', () => {
     const work: Record<string, string> = { A: 'COMPLETE', B: 'IN PROGRESS', C: 'PLANNED', D: 'BLOCKED', E: 'PLANNED', F: 'PLANNED', G: 'PLANNED', H: 'PLANNED' };
     const tasks = [

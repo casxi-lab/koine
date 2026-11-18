@@ -242,7 +242,7 @@ type MilestoneSplit = Map<string, { free: boolean; groups: EntityId[][] }>;
 // ------------------------------------------------------------------------------------------------
 
 const isFrozenProject = (p: Project) => p.state === 'frozen' || p.state === 'archived';
-const REPO_LANE = 4;
+const REPO_LANE = 5;
 
 function laneOf(project: ProjectId): number {
   return PROJECT[project]?.lane ?? REPO_LANE;

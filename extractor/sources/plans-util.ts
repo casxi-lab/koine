@@ -4,12 +4,12 @@ import type { Budget, EntityId, Md, ProjectId } from '../../shared/model.ts';
 import { parseWorkId } from '../../shared/ids.ts';
 import { plainText, type MdRow } from '../lib/md.ts';
 
-export const ACTIVE: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto'];
+export const ACTIVE: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
 /** Projects with stage plans; kyma had them until it was merged into kyto (read for older commits). */
-export const STAGED: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'kyma'];
-export const STAGE_FILE = /^plans\/(krepi|kalyx|kosmo|kyto|kyma)-(\d+\.\d+)\.md$/;
+export const STAGED: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma'];
+export const STAGE_FILE = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)-(\d+\.\d+)\.md$/;
 /** Stage plans archived with their project (plans/archive/cas-0.5.md, plans/archive/kyma-0.1.md): frozen versions. */
-export const ARCHIVED_STAGE_FILE = /^plans\/archive\/(krepi|kalyx|kosmo|kyto|kyma|cas|system)-(\d+\.\d+)\.md$/;
+export const ARCHIVED_STAGE_FILE = /^plans\/archive\/(krepi|kalyx|kosmo|kyto|koine|kyma|cas|system)-(\d+\.\d+)\.md$/;
 /** The krepi target scope's per-version pages (since ADR-0052; earlier its items were under ### 0.x). */
 export const KREPI_TARGET_PAGE = /^plans\/krepi-target-v(\d+\.\d+)\.md$/;
 /** The krepi target scope's code catalogue (since ADR-0052). */
@@ -155,8 +155,11 @@ export function mentionRole(raw: Md, start: number, end: number): MentionRole {
 }
 
 const SIZE = /^(XL|[SML])；/;
-// "N 批" is a batch budget (casxi-build record PRs, "不计 PR 预算"), not a cap on implementation PRs.
-const PR_CAP = /^(?:krepi |casxi-build )?≤?\s*(\d+)\s*个?\s*(?:实现仓库 )?PR/;
+// "N 批" is a batch budget (casxi-build record PRs, "不计 PR 预算"), not a cap on implementation PRs;
+// koine counts its casxi-build-only tasks in batches (batchLimit) and its casxi-atlas tasks in PRs.
+const PR_CAP = /^(?:krepi |casxi-build )?≤?\s*(\d+)\s*个?\s*(?:实现仓库 |casxi-atlas |`?atlas\/`?\s*的\s*)?PR/;
+const PR_CAP_LATER = /(?:^|与|，|；)\s*≤\s*(\d+)\s*个\s*(?:casxi-atlas\s*|`?atlas\/`?\s*的\s*)PR/;
+const BATCH_CAP = /^≤?\s*(\d+)\s*批/;
 const PR_TOTAL = /合计按 (\d+) 个 PR 计/;
 
 /**
@@ -170,7 +173,9 @@ export function parseBudget(raw: Md): Budget {
   if (!s) return b;
   b.size = s[1] as Budget['size'];
   const rest = raw.trim().slice(s[0].length);
-  const m = PR_CAP.exec(rest);
+  const batches = BATCH_CAP.exec(rest);
+  if (batches) b.batchLimit = Number(batches[1]);
+  const m = PR_CAP.exec(rest) ?? PR_CAP_LATER.exec(splitTop(rest, '；')[0] ?? '');
   if (m) {
     b.prLimit = Number(m[1]);
     const first = splitTop(rest, '；')[0] ?? '';

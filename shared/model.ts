@@ -19,7 +19,7 @@
 
 /** Project keys. Frozen and archived predecessors are projects too, shown as frozen lanes or nodes. */
 export type ProjectId =
-  | 'krepi' | 'kalyx' | 'kosmo' | 'kyto'           // active projects with stage plans
+  | 'krepi' | 'kalyx' | 'kosmo' | 'kyto' | 'koine' // active projects with stage plans
   | 'system' | 'cas' | 'kyma'                      // frozen / archived (casxi-system, casxi-cas, kyma)
   | 'kamp' | 'krino' | 'kyklo'                     // repositories without plans (ADR-0029)
   | 'build';                                       // casxi-build itself (governance, maintenance)
@@ -58,7 +58,7 @@ export interface SourceRef {
 export type EntityKind =
   | 'project' | 'version' | 'checkpoint' | 'milestone' | 'task' | 'criterion'
   | 'adr' | 'decision'                // ADR and one numbered decision inside it
-  | 'finding' | 'owner-decision'      // 发现登记 rows (KD-, CD-, UD-, MD-) and 待负责人决定 rows (OD-…)
+  | 'finding' | 'owner-decision'      // 发现登记 rows (KD-, CD-, UD-, MD-, DD-) and 待负责人决定 rows (OD-…)
   | 'record'                          // progress/history/** record
   | 'doc'                             // any other Markdown document
   | 'pr' | 'commit' | 'tag'
@@ -209,6 +209,8 @@ export interface Budget {
   size?: 'S' | 'M' | 'L' | 'XL';
   prLimit?: number;            // the first "≤N PR" figure
   prLimitText?: string;        // e.g. "≤4 PR（kyto）"
+  /** The first "≤N 批" figure: koine counts casxi-build-only tasks in batches (ADR-0054 decision 8). */
+  batchLimit?: number;
 }
 
 export interface Task extends EntityBase {

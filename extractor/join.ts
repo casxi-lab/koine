@@ -78,8 +78,8 @@ export interface JoinOutput {
 
 const WORKS: readonly Work[] = ['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE', 'CANCELLED'];
 const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision']);
-const FINDING_ID = /^(KD|CD|UD|MD)-\d{2,3}$/;
-const OD_ID = /^OD-[KCUM]\d{2}$/;
+const FINDING_ID = /^(KD|CD|UD|MD|DD)-\d{2,3}$/;
+const OD_ID = /^OD-[KCUMD]\d{2}$/;
 
 const uniq = <T>(xs: Iterable<T>): T[] => [...new Set(xs)];
 
@@ -370,18 +370,38 @@ export interface SlotTask {
  */
 export function computeActiveSlots(
   tasks: readonly SlotTask[], workOf: (id: EntityId) => Work | undefined,
-  opts: { slots?: number; reservedRunnable?: (id: EntityId) => boolean } = {},
+  opts: { slots?: number; reservedRunnable?: (id: EntityId) => boolean; line?: (id: EntityId) => string } = {},
 ): EntityId[] {
   const slots = opts.slots ?? 3;
   const queued = tasks.filter(t => t.queue !== undefined).sort((a, b) => a.queue! - b.queue!);
+  const runnable = (t: SlotTask) =>
+    t.work !== 'COMPLETE' && t.work !== 'CANCELLED'
+    && (t.work !== 'BLOCKED' || blockedOnlyBySlot(t.note))
+    && t.deps.every(d => workOf(d) === 'COMPLETE')
+    && !(t.work === 'PLANNED' && /预留/.test(t.note ?? '') && !(opts.reservedRunnable?.(t.id) ?? false));
   const out: EntityId[] = [];
+  if (opts.line) {
+    // Slots by line (koine, ADR-0054 decision 7 and the TS-17 row of plans/koine.md): each line's
+    // first runnable item. A decision task IN PROGRESS whose status note says it waits purely on the
+    // owner (纯等待负责人决定) or closes after the owner's decision (决定后收尾) is listed but does
+    // not take its line's slot.
+    const taken = new Set<string>();
+    for (const t of queued) {
+      if (!runnable(t)) continue;
+      const line = opts.line(t.id);
+      if (t.work === 'IN PROGRESS' && /纯等待负责人决定|决定后收尾/.test(t.note ?? '')) {
+        out.push(t.id);
+        continue;
+      }
+      if (taken.has(line)) continue;
+      taken.add(line);
+      out.push(t.id);
+    }
+    return out;
+  }
   for (const t of queued) {
     if (out.length >= slots) break;
-    if (t.work === 'COMPLETE' || t.work === 'CANCELLED') continue;
-    if (t.work === 'BLOCKED' && !blockedOnlyBySlot(t.note)) continue;
-    if (!t.deps.every(d => workOf(d) === 'COMPLETE')) continue;
-    if (t.work === 'PLANNED' && /预留/.test(t.note ?? '') && !(opts.reservedRunnable?.(t.id) ?? false)) continue;
-    out.push(t.id);
+    if (runnable(t)) out.push(t.id);
   }
   return out;
 }
@@ -1068,7 +1088,8 @@ export function join(input: JoinInput): JoinOutput {
   for (const v of versions) {
     const vt = tasks.filter(t => t.version === v.id && t.work !== 'CANCELLED');
     if (vt.length === 0 || frozen.has(v.id)) continue;
-    const computed = new Set(computeActiveSlots(vt, workOf, { reservedRunnable: openOwned }));
+    const byLine = v.project === 'koine' ? { line: (id: EntityId) => (parseWorkId(id)?.stream === 'A' ? 'A' : 'G/C') } : {};
+    const computed = new Set(computeActiveSlots(vt, workOf, { reservedRunnable: openOwned, ...byLine }));
     for (const t of vt) {
       const n = nextOf.get(t.id);
       const isComputed = computed.has(t.id);
@@ -1261,7 +1282,7 @@ export function missingReason(id: EntityId, exists: (id: EntityId) => boolean): 
   const w = parseWorkId(id.replace(/#D\d+$/, ''));              // a criterion by its task
   if (w) return w.stage && exists(`${w.project}@${w.stage}`) ? 'retired' : 'archived';
   if (/^(?:DS-\d+|OD-\d{2})$/.test(id)) return 'archived';      // System registers (progress/archive/system.md)
-  if (/^(?:KD|CD|UD|MD)-\d{2,3}$/.test(id)) return 'unregistered';
+  if (/^(?:KD|CD|UD|MD|DD)-\d{2,3}$/.test(id)) return 'unregistered';
   return 'unknown';
 }
 
