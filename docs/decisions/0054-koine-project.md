@@ -31,7 +31,7 @@ relations:
 - 关系：
   - **修订 [ADR-0042](0042-document-metadata.md) 决策 17。** casxi-atlas 原定不是 Project、没有任务行、不计入任何预算；自本 ADR 起它整仓归入 Project koine，开发是 koine 的任务（决策 3）。ADR-0042 的决策 18（部署在 homelab）不变；决策 6、11、13 中 YAML 头扩到研究、架构、治理与产品文档的修订不由本 ADR 做，由 `koine/0.1/G00/T01` 的 ADR 承担（决策 4）。ADR-0042 页首的“后续变更”注记随本 PR 加入，正文不改。
   - **扩展 [ADR-0042](0042-document-metadata.md) 决策 6、11 的位置清单。** 带 YAML 头的历史记录目录加 `progress/history/koine/`，koine 的记录按现有的种类与字段表写（新项目的登记，规则推出）；字段表与回填清单不变。
-  - **补充 [ADR-0016](0016-system-task-scoping.md)。** TS-01–TS-19 适用于 koine 的全部任务，修改 [任务边界规则](../governance/task-scoping.md) 首段的适用范围，并在第二段加一句链接 koine 对 TS-07 第 8 项与 TS-17 的读法（决策 7），同 [ADR-0030](0030-kosmo-project.md) 对 kosmo 的做法。条文不变。
+  - **补充 [ADR-0016](0016-system-task-scoping.md)。** TS-01–TS-19 适用于 koine 的全部任务，修改 [任务边界规则](../governance/task-scoping.md) 首段的适用范围，并在第二段加一句链接 koine 对 TS-07 第 8 项与 TS-17 的读法（决策 7）。条文不变。
   - 上列 ADR 的正文不改。
 - 基线：casxi-build main@`d53fb0b`；casxi-atlas main@`2d93946`（#10 的合并提交，homelab #198 已固定其镜像）。本 ADR 与同一 PR 不改实现仓库。
 - 公开性：本 ADR、casxi-build 与 casxi-atlas 都是私有的。koine 0.1 的文件都在 casxi-build 与 casxi-atlas 中，不改公开仓库（krepi、kalyx、kosmo、kyto、kamp、krino、kyklo）；外部文档那几版写进公开仓库的文档规范用英文、自成一体，不提及也不链接私有仓库（决策 9）。
