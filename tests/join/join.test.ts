@@ -169,6 +169,14 @@ describe('small rules', () => {
     // Resumed after the owner's decision (决定后收尾): still listed, still no slot.
     tasks[1] = t('koine/0.1/G00/T00', 2, 'IN PROGRESS', [], '决定后收尾，D6 待合并');
     expect(computeActiveSlots(tasks, w, { line })).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/G00/T02']);
+    // A runnable reserved row takes the A slot first; a started A task stays listed.
+    const withReserved = [...tasks, t('koine/0.1/A02/T01', 19, 'PLANNED', [], '预留，已处置 0 项')];
+    expect(computeActiveSlots(withReserved, w, { line, reservedRunnable: id => id === 'koine/0.1/A02/T01' }))
+      .toEqual(['koine/0.1/A02/T01', 'koine/0.1/G00/T00', 'koine/0.1/G00/T02']);
+    withReserved[0] = t('koine/0.1/A00/T00', 1, 'IN PROGRESS');
+    expect(computeActiveSlots(withReserved, w, { line, reservedRunnable: id => id === 'koine/0.1/A02/T01' }))
+      .toEqual(['koine/0.1/A02/T01', 'koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/G00/T02']);
+    withReserved[0] = t('koine/0.1/A00/T00', 1, 'PLANNED');
     // A task IN PROGRESS that does not wait on the owner takes its line's slot.
     tasks[1] = t('koine/0.1/G00/T00', 2, 'IN PROGRESS');
     expect(computeActiveSlots(tasks, w, { line })).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00']);

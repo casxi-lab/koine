@@ -13,7 +13,7 @@ const STAGED = `(?:krepi|kalyx|kosmo|kyto|koine|kyma)/\\d+\\.\\d+/[A-Z]\\d{2}(?:
 const SYSTEM = `system/[MV]\\d{2}(?:/T\\d{2})?`;
 const CAS = `cas/(?:\\d+\\.\\d+/)?[MFPV]\\d{2}(?:/T\\d{2})?`;
 const WORK = `(?:${STAGED}|${SYSTEM}|${CAS})`;
-const REPOS = 'casxi-build|casxi-cas|casxi-system|casxi-atlas|krepi|kalyx|kosmo|kyto|kyma|kamp|krino|kyklo|ktema|build|system';
+const REPOS = 'casxi-build|casxi-cas|casxi-system|casxi-atlas|koine|krepi|kalyx|kosmo|kyto|kyma|kamp|krino|kyklo|ktema|build|system';
 
 export interface WorkId {
   id: string;
@@ -104,7 +104,9 @@ const RE_PR_BARE = new RegExp(`(?<![0-9A-Za-z_/#-])(?:PR )?#(\\d{1,4})${NA}`, 'g
 // "krepi@`dc973a0`", "krepi@dc973a0", "main@`c7bdb98`" (repository from context).
 const RE_COMMIT = new RegExp(`${NB}(${REPOS}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
 
-const REPO_ALIAS: Record<string, string> = { build: 'casxi-build', system: 'casxi-system' };
+// koine is casxi-build transferred and renamed (casxi-build ADR-0054): one repository, one PR and commit
+// sequence, so its references keep the casxi-build ids that 3,900 earlier references already use.
+const REPO_ALIAS: Record<string, string> = { build: 'casxi-build', system: 'casxi-system', koine: 'casxi-build' };
 export const normRepo = (r: string) => REPO_ALIAS[r] ?? r;
 
 function overlaps(taken: [number, number][], s: number, e: number) {
