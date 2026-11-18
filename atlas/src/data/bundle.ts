@@ -34,7 +34,7 @@ export class SessionExpiredError extends Error {
   }
 }
 
-const REAUTH_KEY = 'casxi-atlas:reauth-at';
+const REAUTH_KEY = 'atlas:reauth-at';
 const REAUTH_WINDOW_MS = 60_000;
 
 /**

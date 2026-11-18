@@ -121,7 +121,7 @@ class EnvironmentTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / "token"
             f.write_text(TOKEN + "\n")
-            self.assertEqual(read_token({"CASXI_ATLAS_TOKEN_FILE": str(f)}), TOKEN)
+            self.assertEqual(read_token({"ATLAS_TOKEN_FILE": str(f)}), TOKEN)
         calls = []
 
         def keychain(args, **kw):
@@ -129,12 +129,68 @@ class EnvironmentTest(unittest.TestCase):
             return subprocess.CompletedProcess(args, 0, stdout=TOKEN + "\n", stderr="")
 
         self.assertEqual(read_token({}, keychain, "darwin"), TOKEN)
-        self.assertEqual(calls, [["security", "find-generic-password", "-s", "casxi-atlas-upload", "-w"]])
+        self.assertEqual(calls, [["security", "find-generic-password", "-s", "atlas-upload", "-w"]])
         missing = lambda args, **kw: subprocess.CompletedProcess(args, 44, stdout="", stderr="not found")  # noqa: E731
-        with self.assertRaisesRegex(PushError, "casxi-atlas-upload"):
+        with self.assertRaisesRegex(PushError, "set ATLAS_TOKEN_FILE or add the Keychain item 'atlas-upload'"):
             read_token({}, missing, "darwin")
-        with self.assertRaisesRegex(PushError, "CASXI_ATLAS_TOKEN_FILE"):
+        with self.assertRaisesRegex(PushError, "set ATLAS_TOKEN_FILE"):
             read_token({}, keychain, "linux")
+
+    def test_token_falls_back_to_the_old_keychain_item(self):
+        asked = []
+
+        def keychain(present, status=44):
+            def run(args, **kw):
+                asked.append(args[3])
+                if args[3] in present:
+                    return subprocess.CompletedProcess(args, 0, stdout=present[args[3]] + "\n", stderr="")
+                return subprocess.CompletedProcess(args, status, stdout="", stderr="could not be found")
+            return run
+
+        # Only the old item: read it after the new one is missing.
+        self.assertEqual(read_token({}, keychain({"casxi-atlas-upload": TOKEN}), "darwin"), TOKEN)
+        self.assertEqual(asked, ["atlas-upload", "casxi-atlas-upload"])
+        # Both: the new one, and the old one is not asked for.
+        asked.clear()
+        self.assertEqual(read_token({}, keychain({"atlas-upload": TOKEN, "casxi-atlas-upload": "old" * 11}), "darwin"),
+                         TOKEN)
+        self.assertEqual(asked, ["atlas-upload"])
+        # The new item cannot be read for another reason (a locked keychain): no fallback.
+        asked.clear()
+        with self.assertRaisesRegex(PushError, "'atlas-upload'"):
+            read_token({}, keychain({"casxi-atlas-upload": TOKEN}, status=36), "darwin")
+        self.assertEqual(asked, ["atlas-upload"])
+        # A token file still comes first.
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "token"
+            f.write_text(TOKEN)
+            asked.clear()
+            self.assertEqual(read_token({"ATLAS_TOKEN_FILE": str(f)}, keychain({}), "darwin"), TOKEN)
+            self.assertEqual(asked, [])
+
+    def test_server_default_and_override(self):
+        self.assertEqual(Pusher(root="/nonexistent", env={}).server, "https://atlas.lab.erthoaers.com")
+        self.assertEqual(Pusher(root="/nonexistent", env={"ATLAS_SERVER": "http://127.0.0.1:9/"}).server,
+                         "http://127.0.0.1:9")
+        self.assertEqual(Pusher(server="http://127.0.0.1:8", root="/nonexistent",
+                                env={"ATLAS_SERVER": "http://127.0.0.1:9"}).server, "http://127.0.0.1:8")
+
+    def test_state_directory_falls_back_to_the_old_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            artifacts = Path(tmp) / "projects" / "calculator" / "artifacts"
+            new, old = artifacts / "atlas-pusher", artifacts / "casxi-atlas-pusher"
+            state = lambda **kw: Pusher(root=tmp, env={}, **kw).state  # noqa: E731
+            self.assertEqual(state(), new)                  # neither exists: the new one is created
+            old.mkdir(parents=True)
+            self.assertEqual(state(), old)                  # only the old one: keep using it
+            new.mkdir()
+            self.assertEqual(state(), new)                  # both
+            old.rmdir()
+            self.assertEqual(state(), new)                  # moved
+            self.assertEqual(state(state=str(old)), old)    # --state always wins
+            new.rmdir()
+            (artifacts / "casxi-atlas-pusher").write_text("")
+            self.assertEqual(state(), new)                  # the old name is not a directory
 
     def test_up_to_date(self):
         served = {"current": {"generator": COMMIT, "repos": [{"key": "casxi-build", "head": BUILD_HEAD}]}}
@@ -151,7 +207,7 @@ class EnvironmentTest(unittest.TestCase):
 
 
 class FakeGenerator(Pusher):
-    """Stands in for the casxi-atlas checkout and its extractor: writes a small bundle that
+    """Stands in for the atlas checkout and its extractor: writes a small bundle that
     names the mirrored heads, as the extractor does."""
 
     def __init__(self, *args, corrupt=False, failing=0, **kw):
@@ -207,7 +263,7 @@ class EndToEndTest(unittest.TestCase):
             threading.Thread(target=s.serve_forever, daemon=True).start()
         token = base / "token"
         token.write_text(TOKEN)
-        self.env = {"PATH": os.environ.get("PATH", ""), "HOME": str(base), "CASXI_ATLAS_TOKEN_FILE": str(token),
+        self.env = {"PATH": os.environ.get("PATH", ""), "HOME": str(base), "ATLAS_TOKEN_FILE": str(token),
                     "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
         self.state = base / "state"
 
@@ -276,6 +332,18 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(list(p.generated[0]), ["casxi-build"])
         self.assertEqual([r["key"] for r in self.store.current().meta["repos"]], ["casxi-build"])
 
+    def test_run_uses_the_old_state_directory_while_only_it_exists(self):
+        old = Path(self.tmp.name) / "projects" / "calculator" / "artifacts" / "casxi-atlas-pusher"
+        old.mkdir(parents=True)
+        out = io.StringIO()
+        p = FakeGenerator(server=f"http://127.0.0.1:{self.servers[1].server_port}", root=self.tmp.name,
+                          sources={"casxi-build": self.build_url}, out=out, env=self.env)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual(p.state, old)
+        self.assertTrue((old / "repos" / "casxi-build" / ".git").is_dir())
+        self.assertEqual(json.loads((old / "last-push.json").read_text())["bundle"], self.store.current().id)
+        self.assertFalse((old.parent / "atlas-pusher").exists())
+
     def test_invalid_bundle_is_never_uploaded(self):
         p, out = self.pusher(corrupt=True)
         self.assertEqual(p.run(), 1)
@@ -284,7 +352,7 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual([line for line in self.logs if line.startswith("upload")], [])
 
     def test_dry_run_needs_no_token_or_server(self):
-        env = {k: v for k, v in self.env.items() if k != "CASXI_ATLAS_TOKEN_FILE"}
+        env = {k: v for k, v in self.env.items() if k != "ATLAS_TOKEN_FILE"}
         out = io.StringIO()
         p = FakeGenerator(server="http://127.0.0.1:9", state=self.state, root=self.tmp.name,
                           sources={"casxi-build": self.build_url}, out=out, env=env)

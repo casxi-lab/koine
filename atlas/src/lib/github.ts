@@ -4,6 +4,7 @@ import type { RepoInfo, SourceRef } from '@shared/model';
 
 /** Repository key → owner/name used when the bundle lacks RepoInfo for a key. */
 const FALLBACK_OWNERS: Record<string, string> = {
+  'casxi-atlas': 'erthoaers',
   'casxi-build': 'erthoaers',
   'casxi-cas': 'erthoaers',
   'casxi-system': 'erthoaers',

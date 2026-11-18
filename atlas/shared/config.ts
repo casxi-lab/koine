@@ -1,4 +1,4 @@
-// Presentation configuration. This is the only hand-written configuration in casxi-atlas: it says
+// Presentation configuration. This is the only hand-written configuration in atlas: it says
 // how projects are drawn, never what they contain. Facts (versions, tasks, states, dependencies)
 // all come from the extracted bundle.
 
@@ -36,7 +36,7 @@ export const PROJECTS: ProjectStyle[] = [
     repo: { owner: 'casxi-lab', name: 'kyto' } },
   { id: 'koine', label: 'koine', role: '文档治理与 atlas', lane: 4,
     color: { light: '#e87ba4', dark: '#d55181' }, ink: { light: '#0b0b0b', dark: '#ffffff' },
-    repo: { owner: 'erthoaers', name: 'casxi-atlas' } },
+    repo: { owner: 'casxi-lab', name: 'koine' } },
   { id: 'system', label: 'casxi-system', role: '旧内核仓库（冻结）', lane: 0, successorOf: undefined,
     color: { light: '#898781', dark: '#898781' }, ink: { light: '#ffffff', dark: '#ffffff' },
     repo: { owner: 'erthoaers', name: 'casxi-system' } },

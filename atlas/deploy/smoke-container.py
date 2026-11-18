@@ -6,7 +6,7 @@ checks health on both ports, the outpost header, the site and its headers, the h
 that the image holds no bundle, token checks, the probe's commit and schema, an upload and the
 data it serves, and that refused uploads (hash mismatch, schema mismatch) leave it served.
 
-    python3 deploy/smoke-container.py --engine docker --commit "$GITHUB_SHA" localhost/casxi-atlas:ci
+    python3 deploy/smoke-container.py --engine docker --commit "$GITHUB_SHA" localhost/atlas:ci
     python3 deploy/smoke-container.py --local --site dist     # the same checks on a local process
 """
 
@@ -164,12 +164,12 @@ def main():
                                     env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
             container = None
         else:
-            name = "casxi-atlas-smoke-" + secrets.token_hex(4)
+            name = "atlas-smoke-" + secrets.token_hex(4)
             subprocess.run([args.engine, "run", "-d", "--rm", "--name", name,
                             "-p", f"127.0.0.1:{args.port}:8080", "-p", f"127.0.0.1:{args.port + 1}:8081",
                             "--read-only", "--tmpfs", "/tmp", "--tmpfs", "/data:uid=10001,gid=10001",
                             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-                            "-v", f"{secret}:/run/secrets/casxi-atlas/upload-token:ro", args.image], check=True)
+                            "-v", f"{secret}:/run/secrets/atlas/upload-token:ro", args.image], check=True)
             container = (args.engine, name)
         results, logs = {}, ""
         try:

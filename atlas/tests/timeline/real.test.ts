@@ -4,7 +4,7 @@
 //
 // The first build uses the shared parse cache (.cache/parsed, as `npm run sync` does), so it is
 // warm in the steady state and does not load the machine while other suites run. Set
-// CASXI_ATLAS_TEST_COLD=1 to start from an empty cache and measure the cold build (≈8 s).
+// ATLAS_TEST_COLD=1 to start from an empty cache and measure the cold build (≈8 s).
 
 import { rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import { buildTimeline, type TimelineResult } from '../../extractor/timeline.ts';
 
 const C7 = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
-const COLD = process.env.CASXI_ATLAS_TEST_COLD === '1';
+const COLD = process.env.ATLAS_TEST_COLD === '1';
 const CACHE = fileURLToPath(new URL(`../../.cache/test-timeline-${process.pid}/`, import.meta.url));
 
 describe.skipIf(!isRepo(repoDir('casxi-build')))('buildTimeline on casxi-build c7bdb98', () => {
@@ -23,15 +23,15 @@ describe.skipIf(!isRepo(repoDir('casxi-build')))('buildTimeline on casxi-build c
   let ctx: ExtractCtx;
   let close = () => {};
   let coldMs = 0, warmMs = 0, warm: TimelineResult;
-  const before = process.env.CASXI_ATLAS_CACHE;
+  const before = process.env.ATLAS_CACHE;
 
   beforeAll(async () => {
     const opened = await createContext({ keys: ['casxi-build'] });
     close = opened.close;
     const base = opened.ctx!;
     ctx = { ...base, buildHead: C7, snap: new Snapshot(base.build, C7), src: (p, l, e, a) => sourceRef('casxi-build', C7, p, l, e, a) };
-    // First build (cold with CASXI_ATLAS_TEST_COLD=1), then a warm one: targets < 30 s and a few seconds.
-    if (COLD) process.env.CASXI_ATLAS_CACHE = CACHE;
+    // First build (cold with ATLAS_TEST_COLD=1), then a warm one: targets < 30 s and a few seconds.
+    if (COLD) process.env.ATLAS_CACHE = CACHE;
     let t = performance.now();
     r = await buildTimeline(ctx);
     coldMs = performance.now() - t;
@@ -43,8 +43,8 @@ describe.skipIf(!isRepo(repoDir('casxi-build')))('buildTimeline on casxi-build c
   afterAll(async () => {
     close();
     if (!COLD) return;
-    if (before === undefined) delete process.env.CASXI_ATLAS_CACHE;
-    else process.env.CASXI_ATLAS_CACHE = before;
+    if (before === undefined) delete process.env.ATLAS_CACHE;
+    else process.env.ATLAS_CACHE = before;
     await rm(CACHE, { recursive: true, force: true });
   });
 

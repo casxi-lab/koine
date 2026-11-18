@@ -57,17 +57,17 @@ describe('parseLog', () => {
 
 describe('cached', () => {
   const dir = fileURLToPath(new URL('../../.cache/test-cached/', import.meta.url));
-  const before = process.env.CASXI_ATLAS_CACHE;
+  const before = process.env.ATLAS_CACHE;
   afterAll(async () => {
-    if (before === undefined) delete process.env.CASXI_ATLAS_CACHE;
-    else process.env.CASXI_ATLAS_CACHE = before;
+    if (before === undefined) delete process.env.ATLAS_CACHE;
+    else process.env.ATLAS_CACHE = before;
     await rm(dir, { recursive: true, force: true });
   });
 
   it('computes once per (namespace, blob, version)', async () => {
     await rm(dir, { recursive: true, force: true });
     await mkdir(dir, { recursive: true });
-    process.env.CASXI_ATLAS_CACHE = dir;
+    process.env.ATLAS_CACHE = dir;
     const sha = 'e'.repeat(40);
     let calls = 0;
     const fn = () => { calls++; return { n: calls, list: ['a', 'b'] }; };
@@ -79,7 +79,7 @@ describe('cached', () => {
     expect(calls).toBe(2);
     expect(cachePath('test', sha, 1, dir)).toMatch(/test\/ee\/e{40}-[0-9a-f]{12}\.json$/);
     await expect(cached('test', 'not-a-sha', 1, fn)).rejects.toThrow(/full blob SHA/);
-    process.env.CASXI_ATLAS_CACHE = 'off';
+    process.env.ATLAS_CACHE = 'off';
     expect(await cached('test', sha, 1, fn)).toEqual({ n: 3, list: ['a', 'b'] });
   });
 });

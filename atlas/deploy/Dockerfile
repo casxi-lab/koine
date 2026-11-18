@@ -1,4 +1,4 @@
-# casxi-atlas server image: the built site and the Python standard-library server, nothing else.
+# atlas server image: the built site and the Python standard-library server, nothing else.
 # No data bundle and no pusher: the Mac uploads the bundle to the volume at /data, so the upload
 # token can change data but never code. Expects the authentik outpost in front of port 8080 and
 # the Gateway's exact PUT /api/bundle route in front of port 8081.
@@ -16,7 +16,7 @@ ARG ATLAS_COMMIT=unknown
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     TMPDIR=/tmp \
-    CASXI_ATLAS_COMMIT=${ATLAS_COMMIT}
+    ATLAS_COMMIT=${ATLAS_COMMIT}
 
 WORKDIR /app
 COPY deploy/atlas_server/ atlas_server/
@@ -30,4 +30,4 @@ EXPOSE 8080 8081
 VOLUME /data
 ENTRYPOINT ["python3", "-m", "atlas_server"]
 CMD ["serve", "--site", "/app/site", "--data", "/data", "--bind", "0.0.0.0", "--port", "8080", \
-     "--upload-port", "8081", "--token-file", "/run/secrets/casxi-atlas/upload-token"]
+     "--upload-port", "8081", "--token-file", "/run/secrets/atlas/upload-token"]

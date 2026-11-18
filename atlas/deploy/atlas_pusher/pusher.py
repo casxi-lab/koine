@@ -1,4 +1,4 @@
-"""Regenerate the casxi-atlas data bundle on a Mac and upload it to the server.
+"""Regenerate the atlas data bundle on a Mac and upload it to the server.
 
 One run (the launchd agent starts one every 10 minutes):
 
@@ -15,7 +15,11 @@ One run (the launchd agent starts one every 10 minutes):
 5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
    compare its repository heads with the mirrors. A bundle that fails is never uploaded.
 6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
-   from CASXI_ATLAS_TOKEN_FILE or the Keychain item `casxi-atlas-upload`.
+   from ATLAS_TOKEN_FILE or the Keychain item `atlas-upload` (`casxi-atlas-upload` when that one
+   is missing).
+
+The state directory defaults to <root>/projects/calculator/artifacts/atlas-pusher, or to
+`casxi-atlas-pusher` beside it while only that one exists.
 
 A failed run changes nothing on the server's bundles; the next run tries again. A failed automatic
 run adds one to <state>/failures.json, keeps the failing command's whole output in
@@ -46,8 +50,12 @@ sys.path.insert(0, str(DEPLOY_DIR))  # atlas_server.bundle holds the rules both 
 from atlas_server.bundle import MANIFEST, SCHEMA, Refused, read_dir  # noqa: E402
 
 CHECKOUT = DEPLOY_DIR.parent
-TOKEN_ITEM = "casxi-atlas-upload"  # Keychain generic password holding the upload token
-DEFAULT_SERVER = "https://casxi-atlas.lab.erthoaers.com"
+TOKEN_ITEM = "atlas-upload"  # Keychain generic password holding the upload token
+OLD_TOKEN_ITEM = "casxi-atlas-upload"  # read only when TOKEN_ITEM is missing
+STATE_DIR = "atlas-pusher"  # under <root>/projects/calculator/artifacts
+OLD_STATE_DIR = "casxi-atlas-pusher"  # used only while it exists and STATE_DIR does not
+KEYCHAIN_NOT_FOUND = 44  # exit status of `security find-generic-password` for a missing item
+DEFAULT_SERVER = "https://atlas.lab.erthoaers.com"
 # extractor/lib/repos.ts REPO_KEYS with their GitHub remotes (tests/test_pusher.py checks the keys).
 SOURCES = {
     "casxi-build": "https://github.com/casxi-lab/koine.git",  # casxi-build, renamed koine (ADR-0054)
@@ -112,15 +120,28 @@ def volume_mounted(root):
 
 
 def read_token(env=os.environ, run=subprocess.run, platform=sys.platform):
-    path = env.get("CASXI_ATLAS_TOKEN_FILE")
+    """The upload token: ATLAS_TOKEN_FILE, else the Keychain item TOKEN_ITEM, else OLD_TOKEN_ITEM
+    when TOKEN_ITEM is missing (not when it exists but cannot be read)."""
+    path = env.get("ATLAS_TOKEN_FILE")
     if path:
         return Path(path).read_text().strip()
     if platform == "darwin":
-        out = run(["security", "find-generic-password", "-s", TOKEN_ITEM, "-w"],
-                  capture_output=True, text=True, timeout=30)
-        if out.returncode == 0 and out.stdout.strip():
-            return out.stdout.strip()
-    raise PushError(f"no upload token: set CASXI_ATLAS_TOKEN_FILE or add the Keychain item {TOKEN_ITEM!r}")
+        for item in (TOKEN_ITEM, OLD_TOKEN_ITEM):
+            out = run(["security", "find-generic-password", "-s", item, "-w"],
+                      capture_output=True, text=True, timeout=30)
+            if out.returncode == 0 and out.stdout.strip():
+                return out.stdout.strip()
+            if out.returncode != KEYCHAIN_NOT_FOUND:
+                break
+    raise PushError(f"no upload token: set ATLAS_TOKEN_FILE or add the Keychain item {TOKEN_ITEM!r}")
+
+
+def default_state(root):
+    """The state directory under `root`: artifacts/atlas-pusher, or artifacts/casxi-atlas-pusher
+    while only that one exists (its mirrors, generator checkout and failure count stay in use)."""
+    artifacts = Path(root) / "projects" / "calculator" / "artifacts"
+    state, old = artifacts / STATE_DIR, artifacts / OLD_STATE_DIR
+    return old if not state.exists() and old.is_dir() else state
 
 
 def pack(root, manifest, out):
@@ -181,8 +202,8 @@ class Pusher:
     def __init__(self, server=None, state=None, root=None, sources=None, atlas_source=None,
                  verbose=False, out=sys.stdout, env=os.environ):
         self.root = Path(root) if root else repository_root(env)
-        self.server = (server or env.get("CASXI_ATLAS_SERVER") or DEFAULT_SERVER).rstrip("/")
-        self.state = Path(state) if state else self.root / "projects" / "calculator" / "artifacts" / "casxi-atlas-pusher"
+        self.server = (server or env.get("ATLAS_SERVER") or DEFAULT_SERVER).rstrip("/")
+        self.state = Path(state) if state else default_state(self.root)
         self.sources = dict(sources or SOURCES)
         self.atlas_source = atlas_source
         self.verbose, self.out, self.env = verbose, out, env
@@ -217,7 +238,7 @@ class Pusher:
 
     def request(self, token, data=b"", headers=None, length=None):
         """PUT /api/bundle; returns (status, JSON answer or None)."""
-        h = {"Authorization": f"Bearer {token}", "User-Agent": "casxi-atlas-pusher", **(headers or {})}
+        h = {"Authorization": f"Bearer {token}", "User-Agent": "atlas-pusher", **(headers or {})}
         if length is not None:
             h["Content-Length"] = str(length)
         req = urllib.request.Request(self.server + "/api/bundle", data=data, headers=h, method="PUT")
@@ -306,14 +327,14 @@ class Pusher:
             try:
                 self.git("fetch", "--quiet", "origin", commit, cwd=d, timeout=600)
             except PushError:
-                raise PushError(f"casxi-atlas {commit[:12]} is not in {source}") from None
+                raise PushError(f"atlas {commit[:12]} is not in {source}") from None
         self.git("checkout", "--quiet", "--force", "--detach", commit, cwd=d)
         self.git("clean", "-ffdxq", "-e", "node_modules", "-e", ".cache", cwd=d)
         app = app_dir(d)
         lock = hashlib.sha256((app / "package-lock.json").read_bytes()).hexdigest()
         marker = app / "node_modules" / ".atlas-pusher-lock"
         if not marker.is_file() or marker.read_text().strip() != lock:
-            self.log(f"npm ci for casxi-atlas {commit[:12]}")
+            self.log(f"npm ci for atlas {commit[:12]}")
             self.run_cmd(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=app, timeout=1800)
             marker.write_text(lock + "\n")
         return app
@@ -441,7 +462,7 @@ class Pusher:
             else:
                 generator = generator or self.git("rev-parse", "HEAD", cwd=CHECKOUT).strip()
             if not COMMIT.fullmatch(generator or ""):
-                raise PushError(f"the generator {generator!r} is not a casxi-atlas commit; give --generator")
+                raise PushError(f"the generator {generator!r} is not an atlas commit; give --generator")
             remote = self.remote_heads()
             if remote.get("casxi-build") is None:
                 raise PushError("casxi-build has no main")
@@ -452,7 +473,7 @@ class Pusher:
             heads = self.sync_mirrors(remote)
             atlas = self.prepare_generator(generator)
             root = self.state / "work" / "data"
-            self.log(f"generating with casxi-atlas {generator[:12]} from casxi-build {heads['casxi-build'][:12]}")
+            self.log(f"generating with atlas {generator[:12]} from casxi-build {heads['casxi-build'][:12]}")
             self.generate(atlas, root)
         manifest = check_bundle(root, schema, heads)
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())

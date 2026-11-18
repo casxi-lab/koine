@@ -57,7 +57,7 @@ export default function OverviewPage() {
 
   useEffect(() => {
     const prev = document.title;
-    document.title = '总览 · casξ atlas';
+    document.title = '总览 · atlas';
     return () => {
       document.title = prev;
     };

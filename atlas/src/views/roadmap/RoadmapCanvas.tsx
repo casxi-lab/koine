@@ -119,7 +119,7 @@ export function RoadmapCanvas({ rightInset, fitKey, drawer = 0 }: { rightInset: 
   );
 }
 
-const LEGEND_KEY = 'casxi-atlas.roadmap-legend';
+const LEGEND_KEY = 'atlas.roadmap-legend';
 
 function CanvasInner({ rightInset, fitKey, drawer }: { rightInset: number; fitKey?: string; drawer: number }) {
   const ctx = useRoadmap();

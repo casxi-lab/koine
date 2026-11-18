@@ -42,7 +42,7 @@ Repositories are read from `$REPOSITORY_ROOT/projects/calculator/repos/` (defaul
 
 ## Deployment
 
-The site runs as a private internal service behind authentik login; see [deploy/README.md](deploy/README.md).
+The site runs as a private service behind authentik login, on an internal and a public host name; see [deploy/README.md](deploy/README.md).
 The image (`deploy/Dockerfile`, built by the repository's `.github/workflows/atlas-image.yml`) holds the built site and a
 Python standard-library server, never data. A Mac regenerates the bundle from its own mirror clones
 whenever koine `main` or a component repository changes and uploads it with a token

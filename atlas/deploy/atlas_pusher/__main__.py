@@ -7,15 +7,16 @@ from .pusher import DEFAULT_SERVER, Pusher
 def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="atlas_pusher",
-        description="Regenerate the casxi-atlas data bundle when casxi-build or a component repository "
+        description="Regenerate the atlas data bundle when casxi-build or a component repository "
                     "changes, and upload it. Exits quietly unless the Repository volume is mounted.")
-    ap.add_argument("--server", help=f"upload base URL (default: $CASXI_ATLAS_SERVER or {DEFAULT_SERVER})")
+    ap.add_argument("--server", help=f"upload base URL (default: $ATLAS_SERVER or {DEFAULT_SERVER})")
     ap.add_argument("--state", help="mirrors, generator checkout and kept tarballs "
-                                    "(default: <repository root>/projects/calculator/artifacts/casxi-atlas-pusher)")
+                                    "(default: <repository root>/projects/calculator/artifacts/atlas-pusher, "
+                                    "or casxi-atlas-pusher there while only that one exists)")
     ap.add_argument("--repository-root", help="default: $REPOSITORY_ROOT or ~/Documents/Repository")
-    ap.add_argument("--atlas-source", help="where the generator checkout fetches casxi-atlas "
+    ap.add_argument("--atlas-source", help="where the generator checkout fetches atlas "
                                            "(default: this checkout's origin, else this checkout)")
-    ap.add_argument("--generator", help="casxi-atlas commit to generate with "
+    ap.add_argument("--generator", help="atlas commit to generate with "
                                         "(default: the server's; in a dry run, this checkout's HEAD)")
     ap.add_argument("--bundle", help="upload (or, with --dry-run, pack) this bundle directory instead of generating")
     ap.add_argument("--dry-run", nargs="?", const="", metavar="OUT",
