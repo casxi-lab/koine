@@ -50,7 +50,7 @@ TOKEN_ITEM = "casxi-atlas-upload"  # Keychain generic password holding the uploa
 DEFAULT_SERVER = "https://casxi-atlas.lab.erthoaers.com"
 # extractor/lib/repos.ts REPO_KEYS with their GitHub remotes (tests/test_pusher.py checks the keys).
 SOURCES = {
-    "casxi-build": "https://github.com/erthoaers/casxi-build.git",
+    "casxi-build": "https://github.com/casxi-lab/koine.git",  # casxi-build, renamed koine (ADR-0054)
     "krepi": "https://github.com/casxi-lab/krepi.git",
     "kalyx": "https://github.com/casxi-lab/kalyx.git",
     "kosmo": "https://github.com/casxi-lab/kosmo.git",

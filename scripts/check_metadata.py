@@ -56,7 +56,7 @@ RECORD_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "koine", "kyma", "maintenance"
 LATER_CHANGE_ERRORS = True
 
 # Directories of a checkout that are not part of the repository (as in check-docs.py).
-IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__"}
+IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__", "node_modules"}
 DECISION_ALIAS = "0008-native-runtime-providers.md"
 FROZEN_TEMPLATE = "cas-proposal-record.md"
 ADR_FILE = re.compile(r"(\d{4})-[a-z0-9.-]+\.md")

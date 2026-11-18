@@ -1,13 +1,16 @@
 name: Test, build and publish the server image
 
-# Runs once erthoaers/casxi-atlas exists on GitHub. Publication needs the repository variables of
-# the homelab-build casxi-atlas Step 3 bootstrap (GAR repository, keyless publisher bound to main
-# and this workflow); pull requests only test and build.
+# The casxi-atlas site lives in atlas/ of casxi-lab/koine (casxi-build ADR-0054). Publication needs the
+# repository variables of the homelab-build casxi-atlas Step 3 bootstrap (GAR repository, keyless
+# publisher bound to main and this workflow); pull requests only test and build. Runs only when atlas/
+# or this file changes.
 
 on:
   pull_request:
+    paths: ['atlas/**', '.github/workflows/atlas-image.yml']
   push:
     branches: [main]
+    paths: ['atlas/**', '.github/workflows/atlas-image.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,6 +28,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    defaults:
+      run:
+        working-directory: atlas
     env:
       GAR_LOCATION: ${{ vars.GAR_LOCATION }}
       GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
@@ -35,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Server, store and pusher tests
-        working-directory: deploy
+        working-directory: atlas/deploy
         run: python3 -m unittest discover -s tests -t . -v
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -54,7 +60,7 @@ jobs:
           test -f dist/index.html
           test ! -e dist/data
       - name: Smoke-test the server on the built site
-        working-directory: deploy
+        working-directory: atlas/deploy
         run: python3 smoke-container.py --local --site ../dist
       - uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
       # Publication runs on main only once the Step 3 bootstrap has set every repository variable;
@@ -76,15 +82,15 @@ jobs:
       - name: Build a single-platform image
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
         with:
-          context: .
-          file: deploy/Dockerfile
+          context: atlas
+          file: atlas/deploy/Dockerfile
           platforms: linux/amd64
           load: true
           push: false
           tags: localhost/casxi-atlas:ci
           build-args: ATLAS_COMMIT=${{ github.sha }}
           labels: |
-            org.opencontainers.image.source=https://github.com/erthoaers/casxi-atlas
+            org.opencontainers.image.source=https://github.com/casxi-lab/koine
             org.opencontainers.image.revision=${{ github.sha }}
           provenance: false
           sbom: false

@@ -4,6 +4,10 @@
 
 每个子项目独立提交、构建和验证。本仓库的文档入口见 [README](README.md)，进度与编号规则见 [跟踪约定](docs/governance/tracking.md)。
 
+## 目录与语言
+
+koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md)）分两部分：仓库根照本页与 [AGENTS](AGENTS.md) 的中文协调规则；`atlas/`（casxi-atlas 的代码、测试与部署）与 `.github/workflows/atlas-image.yml` 照下文 [实现仓库文档与初始化要求](#实现仓库文档与初始化要求) 的英文规则，具体写在 [`atlas/README.md`](atlas/README.md) 的“Rules for this directory”一节。`atlas/` 不是独立仓库，不另设 AGENTS 与 CONTRIBUTING；`scripts/check-docs.py` 与 `scripts/check_metadata.py` 不检查 `atlas/` 下的文件，它们由 `atlas/` 自己的测试与镜像工作流检查。
+
 ## 文档信息归属
 
 | 信息 | 唯一维护位置 | 其他文件怎么引用 |
