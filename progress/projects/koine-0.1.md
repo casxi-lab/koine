@@ -73,7 +73,7 @@
 | DD-02 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 开工 | koine 仓库的 Actions 设置为 `allowed_actions: all`、`sha_pinning_required: false`；krepi、kalyx、kosmo 为 `selected` 与 `true`，kamp、kyto、krino、kyklo 与 koine 相同（只读 API，2026-11-18）；工作流中的 action 都按 SHA 钉住，但设置不强制 | 负责人决定是否照 krepi、kalyx、kosmo 收紧（GitHub 仓库设置要负责人批准）；不属于 `koine/0.1/A00/T00` 的判据 |
 | DD-03 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 批 1（本机模拟） | `atlas/` 读本机 checkout 的 3 个用例（`tests/lib/repos.test.ts`、`tests/plans/real.test.ts`、`tests/timeline/real.test.ts`，没有 checkout 时跳过）在迁移后的本机失败：仍期望 `erthoaers/casxi-build` 的地址，`c7bdb98` 一组的当前 head 一例也不过；CI 上跳过，以空的 `CASXI_REPOS` 在本机运行时与 CI 相同（36 个文件通过、4 个跳过） | `koine/0.1/A01/T00`（A 线下一个改 `atlas/` 的任务，其 AT 要求 `npx vitest run` 通过），开工时纳入或拒绝；只影响本机，不影响 CI 与推送程序 |
 | DD-06 | 2026-11-18 | OPEN | `koine/0.1/G00/T00` 批 2 | 入口可达的检查对 `.github/workflows/check.yml`（`koine/0.1/A00/T00` 加入，晚于本任务的开工提交）给警告；它不在开工记录冻结的 36 项中。之后各线新加的非 Markdown 文件同样只给警告，`koine/0.1/C00/T03` 关闭时改为错误 | `koine/0.1/C00/T03` 开工时纳入或拒绝：开工记录给 `.github/` 写的处置（根 README 目录表加 `.github/` 的目录链接）同时覆盖它；关闭之前再核对一次检查的警告清单 |
-| DD-08 | 2026-11-18 | OPEN | `koine/0.1/G00/T00` 批 2（独立审查） | 根 `README.md` 第 23 行“提案、设计与功能证明验收”的路由以 `docs/proposals/object-wait.md` 为例，这份 System 提案已由 [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 9 冻结；迁移时只改路径，链接仍把现行读者引到冻结材料，`koine/0.1/A02/T00` D4 的诊断也会报它 | `koine/0.1/C00/T03` 开工时纳入或拒绝（改为现行的例子） |
+| DD-08 | 2026-11-18 | OPEN | `koine/0.1/G00/T00` 批 2（独立审查） | 根 `README.md` 第 23 行“提案、设计与功能证明验收”的路由以 `docs/proposals/object-wait.md` 为例，这份 System 提案已由 [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 9 冻结；迁移时只改路径，链接仍把现行读者引到冻结材料，`koine/0.1/A02/T00` D4 的诊断也会报它 | 负责人定（0.1 内没有任务行覆盖根 README） |
 
 ### 已处置
 

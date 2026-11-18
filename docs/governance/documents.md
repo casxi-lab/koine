@@ -78,7 +78,7 @@
 - **布局。** 仓库根下的 `archive/`。冻结材料按原路径放在它下面：`progress/history/system/x.md` 移到 `archive/progress/history/system/x.md`，`plans/archive/system.md` 移到 `archive/plans/archive/system.md`。冻结材料之间的相对位置因此不变，它们之间的链接不改。
 - **内容。** `archive/` 下只有按原路径迁入的冻结材料，不放索引页、README 或其他文件。
 - **迁移。** 由 `koine/0.1/C00/T00` 按项目分批执行，承接后冻结的页由 `koine/0.1/C00/T03` 迁入（其 D1）；迁移之前冻结材料留在原处，生命周期为 `frozen`。
-- **YAML 头的位置。** [文档元数据](metadata.md#哪里必需) 按位置判定 YAML 头是否必需、是哪一种，其他位置出现 YAML 头是错误（[ADR-0042](../decisions/0042-document-metadata.md) 决策 6）；归档目录中的文件按去掉 `archive/` 的原路径判定，与类别表相同，所以已有 YAML 头的冻结材料（7 份 System 提案）迁入之后仍通过 `scripts/check_metadata.py`。检查的这一处由 `koine/0.1/C00/T00` 随检查脚本的路径常量改（其 D3）。
+- **YAML 头。** 迁入的文件保持原路径的身份。[文档元数据](metadata.md#哪里必需) 按位置判定 YAML 头是否必需、是哪一种，其他位置出现 YAML 头是错误（[ADR-0042](../decisions/0042-document-metadata.md) 决策 6）：归档目录中的文件按去掉 `archive/` 的原路径判定，与类别表相同。YAML 头中本仓库的路径值（`basis` 与 `artifacts`）照旧写原路径，所指文件迁入归档目录之后也认。所以已有 YAML 头的冻结材料（7 份 System 提案）与指向冻结材料的路径值（ADR-0013–0016 `basis` 中的 5 处）迁移时都不改（ADR-0055 决策 16）。
 
 ## 迁移的例外
 
@@ -88,7 +88,7 @@
 2. 不带提交、指向被移动文件的 `路径:行` 引文：只改路径，行号不变（迁移只移动文件，不改内容）；
 3. 被移动文件中指向不移动文件的链接（相对路径多一级 `../`）。
 
-冻结材料之间的链接因相对位置不变而不改；钉住提交的引用（`仓库@提交:路径`）指当时的文件，不改。指向不移动文件的引文不受迁移影响，它们的写法属目标全集 0.2 的 Y05。
+冻结材料之间的链接因相对位置不变而不改；钉住提交的引用（`仓库@提交:路径`）指当时的文件，不改。指向不移动文件的引文不受迁移影响，它们的写法属目标全集 0.2 的 Y05。YAML 头中的路径值不在例外之内，迁移时不改（[归档目录](#归档目录)）。
 
 ## 入口可达
 
@@ -117,4 +117,5 @@ Markdown 链接与引用式链接定义只指向仓库之内：路径以 `/` 开
 - **类别、冻结清单与归档目录。** [`scripts/check_documents.py`](../../scripts/check_documents.py) 读本页的两张表：每个文件恰好命中类别表的一行，否则是错误；冻结清单每一行的每个路径规则至少命中一个文件（原路径或 `archive/` 下的同名路径），归档目录中的每个文件都命中冻结清单，否则是错误。文件是 `atlas/` 之外被跟踪的文件，加上没有被 `.gitignore` 忽略的未跟踪文件（新文件在 `git add` 之前就受检查）。
 - **入口可达。** Markdown 文件仍由 `scripts/check-docs.py` 检查；其他文件由同一模块按 [入口可达](#入口可达) 判定，在 `REACHABILITY_ERRORS` 为假时给警告。
 - **链接的目标。** `scripts/check-docs.py` 按 [链接的目标](#链接的目标) 报错，判定在同一模块。
+- **YAML 头。** `scripts/check_metadata.py` 按 [归档目录](#归档目录) 的“YAML 头”一条判定归档目录中的文件与路径值，测试在 `scripts/test_check_metadata.py`。
 - **测试。** [`scripts/test_check_documents.py`](../../scripts/test_check_documents.py)；改本页的两张表或这些检查时运行，CI 也运行它。

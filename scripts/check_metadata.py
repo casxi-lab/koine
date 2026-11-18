@@ -17,6 +17,11 @@ numbered ADR), for every dated record in RECORD_DIRS, for every proposal and for
 Records dated before REQUIRED_FROM were written before ADR-0042 and keep two legacy shapes that the
 backfill did not rewrite (LEGACY_UNCHECKED and LEGACY_STOP_BULLET).
 
+Frozen material moved into the archive directory keeps the identity of its original path (ADR-0055
+decision 16, docs/governance/documents.md#归档目录): a file at archive/<original path> is placed by its
+original path (original_path), and a path value of this repository that names the original path of such a
+file names that file (Context.exists). Files that have not moved are judged as before.
+
 check-docs.py replaces the block by empty lines before its body checks (title count, math, links,
 tables and identifier references), so those checks do not see the front matter and their line
 numbers stay those of the file; this module checks the block instead.
@@ -27,6 +32,7 @@ import datetime
 from pathlib import Path
 import re
 
+from check_documents import ARCHIVE, normalise
 from check_krepi_stages import (CANCELLED_HEADING, KALYX, KOINE, KOSMO, KREPI, KYTO, retired as is_retired,
                                 retired_exempt, rows, section_span)
 
@@ -207,10 +213,11 @@ class Context:
                 self.adrs[int(found[1])] = path.resolve()
 
     def exists(self, value: str) -> bool:
-        """Whether `value` is a path of a file in this repository."""
+        """Whether `value` is a path of a file in this repository: the file is at that path or, once moved
+        into the archive directory, at archive/<value> (ADR-0055 decision 16)."""
         parts = Path(value).parts
         return (bool(parts) and not value.startswith("/") and ".." not in parts and parts[0] not in IGNORED
-                and (self.root / value).is_file())
+                and ((self.root / value).is_file() or (self.root / ARCHIVE / value).is_file()))
 
 
 class Document:
@@ -526,8 +533,17 @@ def parse(block: list[str], relative: Path) -> tuple[dict | None, list[str]]:
     return data, []
 
 
+def original_path(relative: Path) -> Path:
+    """The path a file had before it moved into the archive directory: `relative` without the leading
+    archive/ (ADR-0055 decision 16). Other paths, plans/archive/ and progress/archive/ among them, are
+    returned unchanged."""
+    return Path(normalise(relative.as_posix()))
+
+
 def location(relative: Path) -> str:
-    """Which kind of document a path is: adr, alias, proposal, record, template, or other."""
+    """Which kind of document a path is: adr, alias, proposal, record, template, or other. A file in the
+    archive directory is placed by its original path."""
+    relative = original_path(relative)
     parts = relative.parts
     if parts[:2] == ("docs", "decisions") and len(parts) == 3:
         if relative.name == DECISION_ALIAS:
@@ -652,7 +668,8 @@ def check_document(ctx: Context, relative: Path, text: str, place: str, data: di
     template = place == "template"
     allowed = {"adr": {"adr"}, "proposal": {"proposal"}, "template": set(SCHEMAS)}.get(place, RECORD_KINDS)
     if place == "record":
-        allowed = {"maintenance"} if relative.parts[2] == "maintenance" else RECORD_KINDS - {"maintenance"}
+        allowed = ({"maintenance"} if original_path(relative).parts[2] == "maintenance"
+                   else RECORD_KINDS - {"maintenance"})
     number = int(relative.name[:4]) if place == "adr" else None
     doc = Document(ctx, relative, kind if isinstance(kind, str) else "", data, template, number)
     if kind is None:
