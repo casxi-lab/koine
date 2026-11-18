@@ -68,7 +68,7 @@
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |
 | --- | --- | --- | --- | --- | --- |
 | DD-01 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 开工 | `tests/test_check_docs.py` 在 `koine@3798196a` 上 22 项失败，都报 `missing archived System plan or state file`（夹具中没有 System 计划归档）；它不在 `scripts/` 下，不是 `koine/0.1/A00/T00` D1 的测试，CI 不运行它 | `koine/0.1/C00/T00`（其 D3 改检查脚本与测试中指向冻结材料的路径），开工时纳入或拒绝；把它加入 CI 要计划变更 |
-| DD-02 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 开工 | koine 仓库的 Actions 设置为 `allowed_actions: all`、`sha_pinning_required: false`，krepi 为 `selected` 与 `true`（只读 API，2026-11-18）；工作流中的 action 都按 SHA 钉住，但设置不强制 | 负责人决定是否照 krepi 收紧（GitHub 仓库设置要负责人批准）；不属于 `koine/0.1/A00/T00` 的判据 |
+| DD-02 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 开工 | koine 仓库的 Actions 设置为 `allowed_actions: all`、`sha_pinning_required: false`；krepi、kalyx、kosmo 为 `selected` 与 `true`，kamp、kyto、krino、kyklo 与 koine 相同（只读 API，2026-11-18）；工作流中的 action 都按 SHA 钉住，但设置不强制 | 负责人决定是否照 krepi、kalyx、kosmo 收紧（GitHub 仓库设置要负责人批准）；不属于 `koine/0.1/A00/T00` 的判据 |
 | DD-03 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 批 1（本机模拟） | `atlas/` 读本机 checkout 的 3 个用例（`tests/lib/repos.test.ts`、`tests/plans/real.test.ts`、`tests/timeline/real.test.ts`，没有 checkout 时跳过）在迁移后的本机失败：仍期望 `erthoaers/casxi-build` 的地址，`c7bdb98` 一组的当前 head 一例也不过；CI 上跳过，以空的 `CASXI_REPOS` 在本机运行时与 CI 相同（36 个文件通过、4 个跳过） | `koine/0.1/A01/T00`（A 线下一个改 `atlas/` 的任务，其 AT 要求 `npx vitest run` 通过），开工时纳入或拒绝；只影响本机，不影响 CI 与推送程序 |
 
 ### 已处置
