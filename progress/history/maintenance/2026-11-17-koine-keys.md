@@ -15,9 +15,9 @@ date: 2026-11-17
 | --- | --- | --- |
 | 引用表的发现 | 前缀 `DD`（koine 的发现登记） | `scripts/check_metadata.py` 的发现编号 |
 | 引用表的负责人决定项 | 前缀 `OD-D` | 同上，负责人决定项 |
-| 引用表的制品与文档 | “本仓库”写明迁移前后的键：迁移之前为 `casxi-build`，迁移之后为 `koine` | — |
+| 引用表的制品与文档 | “本仓库”写明迁移前后的键：迁移之前为 `casxi-build`，迁移之后为 `koine` | `check_metadata.py` 的制品引用：未钉提交的 `casxi-build:<路径>` 与 `koine:<路径>` 都要写成仓库路径 |
 | 仓库键 | `koine`；按被引用对象的时间取键，迁移之前的 PR 与提交写 `casxi-build`（工具写 `casxi-atlas`），迁移之后的写 `koine`，已有引用不改写 | `check_metadata.py` 的仓库键 |
 | 项目键 | `koine` | `check_metadata.py` 的项目键 |
 | 带 YAML 头的历史记录目录 | `progress/history/koine/`（扩展 ADR-0042 决策 6、11 的位置清单） | `check_metadata.py` 的记录目录 |
 
-模板不变：没有新增种类或字段，现有模板的键都照用。测试在 `scripts/test_check_metadata.py` 中增加 koine 的记录、前缀与仓库键的用例；koine 的阶段编号由 `scripts/check_krepi_stages.py` 校验（主线 G、C、A、X）。
+模板不变：没有新增种类或字段，现有模板的键都照用。测试在 `scripts/test_check_metadata.py` 中增加 koine 的记录、前缀与仓库键的用例，以及未钉提交的 `koine:plans/koine-0.1.md` 被拒收的反例；koine 的阶段编号由 `scripts/check_krepi_stages.py` 校验（主线 G、C、A、X）。
