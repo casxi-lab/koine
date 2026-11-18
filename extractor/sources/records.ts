@@ -16,7 +16,7 @@
 // Drift is reported as diagnostics, never thrown.
 
 import { posix } from 'node:path';
-import { scanRefs, STREAMS } from '../../shared/ids.ts';
+import { normRepo, scanRefs, STREAMS } from '../../shared/ids.ts';
 import type {
   Artifact, Day, Diagnostic, Doc, EntityId, HistoryRecord, Md, ProjectId, RecordKind,
 } from '../../shared/model.ts';
@@ -173,10 +173,10 @@ const MILESTONE_SLUG = /^([a-z])(\d{2})-(?!t\d{2}(?:-|$))/;
 const NEW_DIRS = new Set(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma']);
 const LEGACY_DIRS = new Set(['system', 'cas']);
 /** Repository keys PR and commit ids may name (lib/repos.ts REPO_KEYS and DELETED_REPOS plus ktema). */
-const KNOWN_REPOS = new Set(['casxi-build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'ktema', 'casxi-cas', 'casxi-system', 'casxi-atlas']);
+const KNOWN_REPOS = new Set(['casxi-build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'ktema', 'casxi-cas', 'casxi-system', 'casxi-atlas', 'koine']);
 /** Repository of each project key. */
 export const PROJECT_REPO: Record<string, string> = {
-  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'casxi-atlas', kyma: 'kyma', kamp: 'kamp', krino: 'krino',
+  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: BUILD, kyma: 'kyma', kamp: 'kamp', krino: 'krino',
   kyklo: 'kyklo', system: 'casxi-system', cas: 'casxi-cas', build: BUILD,
 };
 
@@ -982,7 +982,7 @@ class RecordReader {
         const m = /^(.+)#(\d+)$/.exec(g.id);
         // The text after a link's URL is the PR's context: end after the closing parenthesis.
         const close = this.lines[n - 1].indexOf(')', g.index);
-        if (m && KNOWN_REPOS.has(m[1])) explicit.push({ id: g.id, repo: m[1], n: Number(m[2]), line: n, col: g.index, end: close >= 0 ? close + 1 : g.index, inferred: false });
+        if (m && KNOWN_REPOS.has(m[1])) explicit.push({ id: g.id, repo: normRepo(m[1]), n: Number(m[2]), line: n, col: g.index, end: close >= 0 ? close + 1 : g.index, inferred: false });
       }
       const lineBare: { n: number; start: number; end: number; pr: boolean; queue: boolean }[] = [];
       for (const r of scanRefs(masked, { bareNumbers: true })) {
@@ -1279,7 +1279,7 @@ class RecordReader {
           const cellOf = (col: number) => (raw.slice(0, col).match(/(?<!\\)\|/g)?.length ?? 0) - 1;
           const pr = prCol >= 0 ? hits.find(h => h.line === row.line && cellOf(h.col) === prCol) : undefined;
           const name = repoCol >= 0 ? plainText(row.cells[repoCol] ?? '').trim().replace(/^(?:casxi-lab|erthoaers)\//, '') : '';
-          const repo = KNOWN_REPOS.has(name) ? name : PROJECT_REPO[name] ?? pr?.repo ?? this.repo;
+          const repo = KNOWN_REPOS.has(name) ? normRepo(name) : PROJECT_REPO[name] ?? pr?.repo ?? this.repo;
           out.push({ repo, sha, line: row.line, col: raw.indexOf(sha), ...(pr ? { pr } : {}), delivery: true });
         }
       }
@@ -1577,7 +1577,7 @@ class RecordReader {
       if (repoCol < 0 || shaCol < 0 || fileCol < 0) continue;
       for (const row of t.rows) {
         const name = plainText(row.cells[repoCol] ?? '').trim().replace(/^(?:casxi-lab|erthoaers)\//, '');
-        const repo = KNOWN_REPOS.has(name) ? name : PROJECT_REPO[name];
+        const repo = KNOWN_REPOS.has(name) ? normRepo(name) : PROJECT_REPO[name];
         const sha = /([0-9a-f]{7,40})/.exec(row.cells[shaCol] ?? '')?.[1];
         if (!repo || repo === BUILD) continue;
         for (const m of (row.cells[fileCol] ?? '').matchAll(/`([^`\s]+)`/g)) {
@@ -1940,7 +1940,8 @@ class RecordReader {
     if (typeof d.closes === 'boolean') { r.closes = d.closes; fm('closes'); }
     for (const [key, field] of [['prs', 'prs'], ['merges', 'merges'], ['adrs', 'adrs'], ['findings', 'findings'], ['resolves', 'resolves'], ['baseline', 'baseline']] as const) {
       const v = strs(d[key]);
-      if (v) { r[field] = v; fm(field); }
+      // `koine#N`, `koine@sha` name the casxi-build repository under its new name (normRepo).
+      if (v) { r[field] = field === 'prs' || field === 'merges' || field === 'baseline' ? v.map(x => x.replace(/^([a-z][a-z-]*)(?=[#@])/, k => normRepo(k))) : v; fm(field); }
     }
     const arts = strs(d.artifacts);
     if (arts) { r.artifacts = arts.map(s => ({ ...parseArtifactRef(s), record: r.id })); fm('artifacts'); }
@@ -2137,9 +2138,9 @@ function roleOf(path: string): { role?: string } {
 /** `krepi@dc973a0:docs/x.md`, `krepi:docs/x.md` or a casxi-build path → Artifact. */
 export function parseArtifactRef(s: string): Artifact {
   const a = /^([a-z][a-z-]*)@([0-9a-f]{7,40}):(.+)$/.exec(s);
-  if (a) return { repo: a[1], sha: a[2], path: a[3], ...roleOf(a[3]) };
+  if (a) return { repo: normRepo(a[1]), sha: a[2], path: a[3], ...roleOf(a[3]) };
   const b = /^([a-z][a-z-]*):(.+)$/.exec(s);
-  if (b) return { repo: b[1], path: b[2], ...roleOf(b[2]) };
+  if (b) return { repo: normRepo(b[1]), path: b[2], ...roleOf(b[2]) };
   return { repo: BUILD, path: s, ...roleOf(s) };
 }
 

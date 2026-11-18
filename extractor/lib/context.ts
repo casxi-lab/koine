@@ -64,8 +64,11 @@ export function parseCtx(sha: string, repo: string = BUILD): ParseCtx {
   return { buildHead: sha, src: (path, line, endLine, anchor) => sourceRef(repo, sha, path, line, endLine, anchor) };
 }
 
-/** Path segments casxi-build's check-docs.py ignores (`IGNORED`). */
-const IGNORED = new Set(['.git', '.venv', 'artifacts', 'work', '__pycache__']);
+/** Path segments casxi-build's check-docs.py ignores (`IGNORED`), and node_modules. */
+const IGNORED = new Set(['.git', '.venv', 'artifacts', 'work', '__pycache__', 'node_modules']);
+/** Top-level directories that are not documents: the site's own code and fixtures in the koine
+ *  repository (casxi-build ADR-0054), which have their own checks. */
+const NOT_DOCUMENTS = new Set(['atlas']);
 
 /** One repository at one commit: committed files only. */
 export class Snapshot {
@@ -93,7 +96,7 @@ export class Snapshot {
 
   /** `*.md` paths starting with `prefix`, sorted, without artifacts/, work/, .venv/ (as check-docs.py). */
   async listMarkdown(prefix = ''): Promise<string[]> {
-    return (await this.list(prefix)).filter(p => p.endsWith('.md') && !p.split('/').some(s => IGNORED.has(s)));
+    return (await this.list(prefix)).filter(p => p.endsWith('.md') && !p.split('/').some(s => IGNORED.has(s)) && !NOT_DOCUMENTS.has(p.split('/')[0]));
   }
 
   /** Text of `path` at the commit, or undefined when it does not exist. */

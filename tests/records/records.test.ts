@@ -13,6 +13,7 @@ import { parseDocument } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { HistoryRecord } from '../../shared/model.ts';
 import { createContext, parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
+import { scanRefs } from '../../shared/ids.ts';
 import { splitFrontMatter } from '../../extractor/lib/frontmatter.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../../extractor/lib/repos.ts';
 import {
@@ -94,6 +95,9 @@ describe('helpers', () => {
     expect(artifactPaths('v0.1.0')).toEqual([]);
     expect(parseArtifactRef('krepi@540baf6:docs/domains/memory/vm/contract.md')).toEqual({ repo: 'krepi', sha: '540baf6', path: 'docs/domains/memory/vm/contract.md', role: 'contract' });
     expect(parseArtifactRef('progress/data/kalyx-0.2/f03-t00-tests.tsv')).toEqual({ repo: 'casxi-build', path: 'progress/data/kalyx-0.2/f03-t00-tests.tsv', role: 'data' });
+    // koine is casxi-build renamed (casxi-build ADR-0054): its references keep the casxi-build ids.
+    expect(parseArtifactRef('koine@0123abc:plans/koine.md')).toMatchObject({ repo: 'casxi-build', sha: '0123abc', path: 'plans/koine.md' });
+    expect(scanRefs('koine#470 与 koine@0123abcd').map(r => r.id)).toEqual(['casxi-build#470', 'casxi-build@0123abc']);
     expect(formatArtifactRef({ repo: 'kalyx', path: 'src/number.rs' })).toBe('kalyx:src/number.rs');
   });
 
