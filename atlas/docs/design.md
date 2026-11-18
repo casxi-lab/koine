@@ -1,11 +1,11 @@
-# casxi-atlas design
+# atlas design
 
-casxi-atlas is a private website that tracks the whole casξ project — global overview and
-micro-level exploration — generated entirely from casxi-build (plans, status pages, ADRs, history
-records, proposals, other docs), the git history of casxi-build, and the component repositories.
+atlas is a private website that tracks the whole casξ project — global overview and
+micro-level exploration — generated entirely from koine (plans, status pages, ADRs, history
+records, proposals, other docs), the git history of koine, and the component repositories.
 No fact is hand-curated; the only hand-written configuration is presentation (`shared/config.ts`).
 
-UI language: Chinese (labels as in casxi-build). Code, comments and repo docs: English.
+UI language: Chinese (labels as in koine). Code, comments and repo docs: English.
 
 ## 1. Sources and how they are read
 
@@ -16,7 +16,7 @@ UI language: Chinese (labels as in casxi-build). Code, comments and repo docs: E
   and `git log`; never the working tree, never `git fetch`, never any state-changing git command.
 - Detailed format specifications (exact headings, columns, regexes, counts, edge cases) are in the
   survey files: `$REPOSITORY_ROOT/projects/calculator/artifacts/casxi-atlas-survey/{plans,status,adrs,history,git,components,governance,homelab,oldviz}.md`.
-  Read the one for your module before writing a parser. The casxi-build checker
+  Read the one for your module before writing a parser. The koine checker
   `scripts/check_krepi_stages.py` encodes the authoritative ID, range and table rules; port its
   logic (IDs use ASCII look-arounds, ranges use EN DASH, cells split on unescaped `|`).
 - Front matter (docs/metadata-schema.md) is preferred when present; otherwise derive.
@@ -54,7 +54,7 @@ deploy/                container + server for the homelab service (later)
 Every source module exports a pure function `parseX(input, ctx) → { entities, edges, diagnostics }`
 that takes file text (and SourceRef info) and returns model objects. I/O lives only in `lib/git.ts`
 and `main.ts`. This keeps parsers unit-testable on fixtures and reusable for historical snapshots
-(timeline) and for the casxi-build backfill generator.
+(timeline) and for the koine backfill generator.
 
 ## 3. Bundle
 
@@ -91,7 +91,7 @@ Global:
 - "As of" time travel: a global date control re-evaluates statuses at a past commit (status history).
 - Every entity reference in any text renders as an `EntityChip` (hover card preview on desktop,
   long-press/tap opens a bottom sheet on touch).
-- Markdown viewer renders casxi-build documents in-site: GFM tables, KaTeX math, `<br>` in cells,
+- Markdown viewer renders koine documents in-site: GFM tables, KaTeX math, `<br>` in cells,
   heading anchors identical to GitHub's, relative links rewritten to in-site routes, entity
   auto-linking, line highlighting for `#L<a>-L<b>`, and "在 GitHub 打开" links pinned to the commit.
 - Dark mode (selected palette, not inverted); theme persisted (storage access guarded).
@@ -119,7 +119,7 @@ Visual language (from the old timeline, fixed per the dataviz method):
 ## 5. Quality gates
 
 - `npm run typecheck`, `npm test` (parsers on real fixtures), `npm run build`.
-- `npm run sync` must produce zero `error` diagnostics on casxi-build `origin/main`, and its counts
-  must match the casxi-build checker (`check-docs.py` prints them): krepi 19 milestones / 84 tasks /
+- `npm run sync` must produce zero `error` diagnostics on koine `origin/main`, and its counts
+  must match the koine checker (`check-docs.py` prints them): krepi 19 milestones / 84 tasks /
   5 checkpoints, kalyx 0.1 3/15, kalyx 0.2 13/40, kosmo 10/36/2, kyto 4/14/0 (as of `c7bdb98`).
 - `npm run e2e`: every route renders without console errors at 390×844 and 1440×900, light and dark.

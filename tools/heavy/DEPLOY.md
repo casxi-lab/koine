@@ -10,13 +10,13 @@ two versions share the lock directory (README.md, "Upgrading from 2.0.0"; test
 `t_upgrade`), so the switch needs no quiet moment.
 
 `heavy.conf` does not change in this upgrade: 2.0.1 reads the same keys, and the installed
-file is the one kept in casxi-build. Only `heavy.sh` and `README.md` are replaced.
+file is the one kept in koine. Only `heavy.sh` and `README.md` are replaced.
 
 Run the commands with `/bin/bash` or zsh as written (no backquotes anywhere).
 
 ```sh
 L=/Volumes/Repository/projects/calculator/artifacts/casxi-cas/locks
-S=<casxi-build tools/heavy at the reviewed commit>   # heavy.sh, heavy.conf, README.md, SHA256SUMS, tests/
+S=<koine tools/heavy at the reviewed commit>   # heavy.sh, heavy.conf, README.md, SHA256SUMS, tests/
 D=/Volumes/Repository/projects/calculator/artifacts/casxi-cas/scratch/check-speed/final/heavy   # scratch directory for the evidence
 E=$D/deploy-$(date -u +%Y%m%dT%H%M%SZ)     # evidence for this deployment (outside locks/)
 ```
@@ -31,7 +31,7 @@ E=$D/deploy-$(date -u +%Y%m%dT%H%M%SZ)     # evidence for this deployment (outsi
    `bec6986d5535c8ca985e909abe396590a0a3e913178d80621c3b62fef98495b7` (heavy.sh),
    `139f9f72e3f039ee0ed81859ade4b36a5879d687b3b4fe891bf6f7640f638778` (heavy.conf) and
    `a566015fef175539626c578dff0a408b10750c8958b63985101d18f5a4f4efcf` (README.md).
-   If `heavy.conf` differs, the policy was changed since: bring that change into casxi-build
+   If `heavy.conf` differs, the policy was changed since: bring that change into koine
    first, and do not replace it here.
 3. The files to install are the reviewed ones. `$S/SHA256SUMS`, committed and reviewed
    with them, holds the SHA-256 of `heavy.sh`, `heavy.conf` and `README.md` (compare its
@@ -162,7 +162,7 @@ judge a lease by its lock. Leave `state.lock`, `seq`, `queue/`, `leases/`, `stat
   run for some days; then remove it (`rm "$L/heavy-2.0.0.sh"` removes a name, not a running
   script).
 - Commit the installed `heavy.sh`, `heavy.conf` and `README.md` (with this file and their
-  `SHA256SUMS`) to casxi-build `tools/heavy/`, if the review was not already of that
+  `SHA256SUMS`) to koine `tools/heavy/`, if the review was not already of that
   commit, so that the repository and the lock directory hold the same bytes.
 - Update the lock rule in the project group's `AGENTS.md`
   (`/Volumes/Repository/projects/calculator/AGENTS.md`) in one change, three items: the
@@ -172,7 +172,7 @@ judge a lease by its lock. Leave `state.lock`, `seq`, `queue/`, `leases/`, `stat
   job leaves running keep its slots until they end, that the wrapper says so on stderr and
   `heavy.sh --status` marks the slot, and that the wrapper waits for them also when it is
   sent TERM/INT/HUP.
-- Tell the active sessions once (casxi-cas, casxi-build, casxi-system): a job's slots now
+- Tell the active sessions once (casxi-cas, koine, casxi-system): a job's slots now
   stay held while processes it left running hold its lease lock, the wrapper says so on
   stderr, and `heavy.sh --status` marks such a slot; the short slot is open to every
   `--short` job.

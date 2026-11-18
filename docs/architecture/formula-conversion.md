@@ -2,7 +2,7 @@
 
 本页是 [接口清单](interfaces.md) 中 IF-03 的约定，参与方是 kosmo（ui）与 kalyx（cas）。它覆盖四件事：编辑结构到 kalyx 输入文本的转换，结果的读取与显示，光标与未完成输入，精确与近似显示。
 
-两方的规则各写在自己的仓库：kosmo 一侧在 kosmo 的 `docs/architecture.md`；kalyx 一侧在 kalyx 的 `docs/semantics.md` 与命令入口契约 `docs/components/command/contract.md`。本页只写分界、交换规则与 kosmo 对 kalyx 输出的需求。CAS 侧的内容引用按提交钉住的 kalyx 文档，以及 casxi-build 中 kalyx 的计划与 ADR，只写对接所需的要点。
+两方的规则各写在自己的仓库：kosmo 一侧在 kosmo 的 `docs/architecture.md`；kalyx 一侧在 kalyx 的 `docs/semantics.md` 与命令入口契约 `docs/components/command/contract.md`。本页只写分界、交换规则与 kosmo 对 kalyx 输出的需求。CAS 侧的内容引用按提交钉住的 kalyx 文档，以及 koine 中 kalyx 的计划与 ADR，只写对接所需的要点。
 
 - **约束力**：只有 [交换规则](#交换规则) R1–R6 是约束两方的条款，它们构成“kalyx 0.1 一节”，对 kosmo 0.1 所锁的 crates.io 上的 `kalyx 0.1.0`（`kalyx@v0.1.0`，即 `kalyx@f9ca441`）成立。[落点](#落点) 是两方承接各部分的索引，[显示需求](#显示需求) 不约束两方。
 - **分节与修订**：

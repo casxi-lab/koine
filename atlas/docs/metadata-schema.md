@@ -1,8 +1,8 @@
-# casxi-build document metadata, version 1 (draft for ADR-0041)
+# koine document metadata, version 1 (draft for ADR-0041)
 
-This is the working specification that the casxi-build ADR, governance page, templates and
-`scripts/check_metadata.py` implement, and that the casxi-atlas extractor reads. The Chinese
-governance text in casxi-build is authoritative once merged; this file is the design input.
+This is the working specification that the koine ADR, governance page, templates and
+`scripts/check_metadata.py` implement, and that the atlas extractor reads. The Chinese
+governance text in koine is authoritative once merged; this file is the design input.
 
 Owner decisions (2026-11-11): YAML front matter parsed with a hash-pinned PyYAML; the TS-09
 criteria line moves to the first body line after the front matter and is mirrored in a field;
@@ -37,8 +37,8 @@ published later as a dedicated homelab service behind authentik.
 | owner decision | `OD-[KCUM]?\d{2}` | `OD-K09` |
 | PR | `<repo>#<n>` | `krepi#34`, `casxi-build#319` |
 | commit | `<repo>@<sha7..40>` | `krepi@dc973a0` |
-| artifact | `<repo>@<sha>:<path>` or `<repo>:<path>`; casxi-build files as repository paths | `krepi@dc973a0:docs/domains/boot-platform/context/contract.md` |
-| document | casxi-build repository path (must exist) | `progress/history/krepi/2026-11-10-f03-t09-start.md` |
+| artifact | `<repo>@<sha>:<path>` or `<repo>:<path>`; koine files as repository paths | `krepi@dc973a0:docs/domains/boot-platform/context/contract.md` |
+| document | koine repository path (must exist) | `progress/history/krepi/2026-11-10-f03-t09-start.md` |
 | date | `YYYY-MM-DD` (America/Los_Angeles) | `2026-11-10` |
 
 Repository keys: `casxi-build`, `krepi`, `kalyx`, `kosmo`, `kyto`, `kamp`, `krino`, `kyklo`,
@@ -115,7 +115,7 @@ Common keys (all optional unless stated):
 | `criteria_unchecked` | the n of "本批未勾选（第 n 次）" |
 | `criteria_progress` | flow mapping of counted criteria, e.g. `{D3: "8/16", D4: "1/2"}` |
 | `closes` | `true` on the record that closes the task |
-| `prs` | implementation PRs, and casxi-build PRs other than the one that adds the record |
+| `prs` | implementation PRs, and koine PRs other than the one that adds the record |
 | `merges` | merge commits in implementation repositories |
 | `artifacts` | files the batch produced or froze (component files, proposals, data files) |
 | `adrs` | ADRs introduced or adopted by this record's work (not mere citations) |
@@ -124,7 +124,7 @@ Common keys (all optional unless stated):
 | `baseline` | commits the start record pins (`casxi-build@…`, `krepi@…`) |
 | `denominators` | flow mapping criterion → total (integer) for counted criteria |
 
-Not stored (derived from git by readers): the casxi-build PR and merge commit that add the file,
+Not stored (derived from git by readers): the koine PR and merge commit that add the file,
 its merge time, later amendments.
 
 **Criteria line (TS-09 as amended).** Batch, close, stop and decision records put

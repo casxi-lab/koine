@@ -1,4 +1,4 @@
-# Third-party packages of the casxi-build scripts, installed into this checkout's .venv only:
+# Third-party packages of the koine scripts, installed into this checkout's .venv only:
 #   .venv/bin/python -m pip install --require-hashes -r requirements.txt
 # PyYAML parses the YAML front matter checked by scripts/check_metadata.py (ADR-0042). The hashes
 # are those of the source archive and of the wheels for CPython 3.14 on macOS arm64 and for

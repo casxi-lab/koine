@@ -1,6 +1,6 @@
 # Deployment
 
-casxi-atlas runs as a private internal service on `casxi-atlas.lab.erthoaers.com`, behind authentik
+atlas runs as a private internal service on `casxi-atlas.lab.erthoaers.com`, behind authentik
 login. The image holds the built site and a small server; the data bundle is generated on a Mac and
 uploaded with a token, so the token can change data but never code. The plan, approvals and records
 are the homelab-build workstream `casxi-atlas` (M01).
@@ -54,14 +54,14 @@ means a login. `GET` and `HEAD` only.
 **Upload (8081).** Only `PUT /api/bundle` with `Authorization: Bearer <token>` (constant-time
 comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `405`, other paths
 `404`. Every answer to a valid token is JSON naming `commit`, `schema`, `current` and `previous`
-(id, upload time, generator, casxi-build head, repository heads, sizes).
+(id, upload time, generator, koine head, repository heads, sizes).
 
 | Request | Answer |
 |---|---|
 | empty body | `200`: the state only (the pusher's probe) |
 | empty body, `X-Atlas-Activate: <id>` | `200`: a kept bundle is current again; unknown id `404` |
 | `X-Atlas-Report: pusher-status`, JSON `{"failures": n, "since": "…Z" or null, "lastError": one line ≤ 500 or null}` (≤ 4 KiB) | `200`: stored in `pusher-status.json` on the volume; anything else `400`, larger `413` |
-| gzip tar of the bundle, optional `X-Atlas-Generator: <casxi-atlas commit>` | `201` stored and current; `200` unchanged if the manifest and generator equal the current ones |
+| gzip tar of the bundle, optional `X-Atlas-Generator: <atlas commit>` | `201` stored and current; `200` unchanged if the manifest and generator equal the current ones |
 | missing or wrong token | `401` |
 | no `Content-Length` or chunked | `411` |
 | over 64 MiB compressed, 256 MiB unpacked or 4096 files | `413` |
@@ -115,11 +115,11 @@ python3 -m atlas_pusher --force                         # regenerate even if not
 A run exits quietly unless the Repository volume is mounted (`REPOSITORY_ROOT`, default
 `~/Documents/Repository`, must resolve onto a mounted volume rather than the system disk) and only one
 run holds the lock. It asks the server for its commit, schema and current bundle; compares
-`git ls-remote` of `main` of casxi-build and every repository the extractor reads with the heads the
+`git ls-remote` of `main` of koine and every repository the extractor reads with the heads the
 served bundle was generated from, and the server's commit with the bundle's generator; and stops if
 nothing changed. Otherwise it fetches into its own mirror clones (removing the mirror of a
 repository it no longer reads, such as kyma after its deletion), checks out the server's commit in
-its own casxi-atlas clone (running `npm ci` when the lockfile changes), runs the extractor there with
+its own atlas clone (running `npm ci` when the lockfile changes), runs the extractor there with
 `CASXI_REPOS` set to the mirrors, checks the bundle as the server will plus a full JSON parse and the
 mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes
 fixed) and uploads it. A failure changes nothing on the server and is retried by the next run.
