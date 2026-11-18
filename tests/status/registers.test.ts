@@ -52,6 +52,16 @@ describe('ownerTaskSplit', () => {
     expect(short(f('KD-43').rejectedBy!)).toEqual(['F00/T06']);
   });
 
+  it('does not assign a finding to a task named only in an example (KD-189)', () => {
+    // krepi 0.1 status page @a569d1b: the owner decision names the reserved row V00/T08 only as an example.
+    const KD189 = '负责人决定：经负责人批准的 casxi-build 变更（计划变更或维护记录）修改证明驱动开发规范“金丝雀与校准”的处理一条，例如已由 `krepi/0.1/V00/T08` 条目承接的豁免目标在该条目下记运行 ID、不另登记；宜在 main 上写入第一条豁免之前合入。写入豁免的任务不承担这项改动，也不因它停止（TS-01；触发检查第 3 行“本任务按自身判据关闭”）';
+    expect(ownerTaskSplit(KD189)).toEqual({ owners: [], rejected: [] });
+    // The example ends at a comma: a task named after it in the same clause is an owner again.
+    expect(ownerTaskSplit('例如 A 的做法，归 `krepi/0.1/F03/T10` 修复')).toEqual({ owners: ['krepi/0.1/F03/T10'], rejected: [] });
+    // Inside a parenthetical example, the outer owner stays.
+    expect(ownerTaskSplit('`krepi/0.1/F02/T01` 承接（例如 `krepi/0.1/V01/T01` 的注册表 PR）')).toEqual({ owners: ['krepi/0.1/F02/T01'], rejected: [] });
+  });
+
   it('reads "不改" as a decline only as the task\'s own predicate (KD-48, KD-109, KD-124)', () => {
     const p = page();
     const f = (id: string) => p.findings.find(x => x.id === id) as FindingX;

@@ -366,7 +366,9 @@ function predicateAfter(text: string, from: number, to: number): string {
  * names only to say they did not take it (`rejected`): a task "开工时拒绝" (KD-61, KD-43, KD-114),
  * "开工时不纳入" (KD-72, KD-84), "不承接" (KD-61), "不改 …" / "的任务行不改架构页" (KD-48, KD-109),
  * and a superseded "原建议 X" (KD-04). "纳入或拒绝" is an open choice, not a rejection. A task
- * named several times is rejected only when every mention rejects.
+ * named several times is rejected only when every mention rejects. A task named only inside an
+ * example ("例如已由 `X` 条目承接的…", KD-189) is in neither list: the cell does not assign the
+ * finding to it.
  */
 export function ownerTaskSplit(owner: string): { owners: EntityId[]; rejected: EntityId[] } {
   const text = withoutUrls(owner);
@@ -379,9 +381,32 @@ export function ownerTaskSplit(owner: string): { owners: EntityId[]; rejected: E
     const pred = predicateAfter(text, m.end, to).replace(/`/g, '');
     declined[i] = /原建议\s*`?$/.test(text.slice(Math.max(0, m.start - 8), m.start)) || DECLINED_LEAD.test(pred) || DECLINED.test(pred);
   }
+  const example = mentions.map(m => inExample(text, m.start));
   const all = workIds(owner);
-  const rejected = all.filter(id => mentions.some(m => m.ids.includes(id)) && mentions.every((m, i) => !m.ids.includes(id) || declined[i]));
-  return { owners: all.filter(id => !rejected.includes(id)), rejected };
+  const named = (id: EntityId) => mentions.some(m => m.ids.includes(id));
+  const only = (id: EntityId, flag: boolean[]) => mentions.every((m, i) => !m.ids.includes(id) || flag[i]);
+  const rejected = all.filter(id => named(id) && only(id, declined) && !only(id, example));
+  const examples = all.filter(id => named(id) && only(id, example));
+  return { owners: all.filter(id => !rejected.includes(id) && !examples.includes(id)), rejected };
+}
+
+/** `例如` or `比如` before the mention at `start`, in the same clause and with no `，` or `：` between. */
+const EXAMPLE_LEAD = /(?:例如|比如)[^，,：:；;。]*$/;
+
+/** Whether the mention at `start` sits in an example: the clause it is in (from the last `；`, `。` or
+ *  opening parenthesis at its depth) reads "例如 … `X`" with no `，` or `：` in between. */
+function inExample(text: string, start: number): boolean {
+  const opens: number[] = [];
+  let clause = 0, tick = false;
+  for (let i = 0; i < start; i++) {
+    const c = text[i];
+    if (c === '`') { tick = !tick; continue; }
+    if (tick) continue;
+    if (c === '（' || c === '(') { opens.push(clause); clause = i + 1; }
+    else if ((c === '）' || c === ')') && opens.length > 0) clause = opens.pop()!;
+    else if (c === '；' || c === '。' || c === ';') clause = i + 1;
+  }
+  return EXAMPLE_LEAD.test(text.slice(clause, start).replace(/`/g, ''));
 }
 
 // ---------------------------------------------------------------------------------------------
