@@ -75,6 +75,8 @@
 | DD-03 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 批 1（本机模拟） | `atlas/` 读本机 checkout 的 3 个用例（`tests/lib/repos.test.ts`、`tests/plans/real.test.ts`、`tests/timeline/real.test.ts`，没有 checkout 时跳过）在迁移后的本机失败：仍期望 `erthoaers/casxi-build` 的地址，`c7bdb98` 一组的当前 head 一例也不过；CI 上跳过，以空的 `CASXI_REPOS` 在本机运行时与 CI 相同（36 个文件通过、4 个跳过） | `koine/0.1/A01/T00`（A 线下一个改 `atlas/` 的任务，其 AT 要求 `npx vitest run` 通过），开工时纳入或拒绝；只影响本机，不影响 CI 与推送程序 | `koine/0.1/A01/T00` |
 | DD-06 | 2026-11-18 | OPEN | `koine/0.1/G00/T00` 批 2 | 入口可达的检查对 `.github/workflows/check.yml`（`koine/0.1/A00/T00` 加入，晚于本任务的开工提交）给警告；它不在开工记录冻结的 36 项中。之后各线新加的非 Markdown 文件同样只给警告，`koine/0.1/C00/T03` 关闭时改为错误 | `koine/0.1/C00/T03` 开工时纳入或拒绝：开工记录给 `.github/` 写的处置（根 README 目录表加 `.github/` 的目录链接）同时覆盖它；关闭之前再核对一次检查的警告清单 | `koine/0.1/C00/T03` |
 | DD-08 | 2026-11-18 | OPEN | `koine/0.1/G00/T00` 批 2（独立审查） | 根 `README.md` 第 23 行“提案、设计与功能证明验收”的路由以 `docs/proposals/object-wait.md` 为例，这份 System 提案已由 [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 9 冻结；迁移时只改路径，链接仍把现行读者引到冻结材料，`koine/0.1/A02/T00` D4 的诊断也会报它 | `koine/0.1/C00/T03`（负责人 2026-11-18 定） | `koine/0.1/C00/T03` |
+| DD-09 | 2026-11-18 | OPEN | `koine/0.1/G00/T02` 批 2（独立审查） | ADR-0056 决策 9 只写了承接任务列在登记与开工拒绝时怎样改，没有写一条 OPEN 的发现被另一任务的 PR 改归时本列怎样改（DD-01 经 koine#479 改归即这种情形） | `koine/0.1/C00/T02`（回填各页时写定并补进 metadata.md） | `koine/0.1/C00/T02` |
+| DD-10 | 2026-11-18 | OPEN | `koine/0.1/G00/T02` 批 2（独立审查） | `context` 中带 `./` 前缀的路径能通过检查，读者要先规范化；承接任务列（与正文）中写错主线的其他项目编号哪个项目的检查都不报 | `koine/0.1/A02/T00`（读取时规范化路径；跨项目编号的核对另定） | `koine/0.1/A02/T00` |
 
 ### 已处置
 
