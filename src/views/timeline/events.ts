@@ -16,21 +16,21 @@ import { plainTitle } from '../../lib/format';
 
 export type FeedKind = ChangeEvent['kind'] | 'build-pr';
 
-/** Project groups of the activity histogram and the project filter (4 active + everything else). */
-export type ProjectGroup = 'krepi' | 'kosmo' | 'kalyx' | 'kyto' | 'other';
-export const GROUPS: ProjectGroup[] = ['krepi', 'kosmo', 'kalyx', 'kyto', 'other'];
+/** Project groups of the activity histogram and the project filter (5 active + everything else). */
+export type ProjectGroup = 'krepi' | 'kosmo' | 'kalyx' | 'kyto' | 'koine' | 'other';
+export const GROUPS: ProjectGroup[] = ['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'other'];
 /** Stack order bottom → top (grey "other" first: validated adjacent pairs, see ActivityHistogram). */
-export const STACK: ProjectGroup[] = ['other', 'krepi', 'kosmo', 'kalyx', 'kyto'];
+export const STACK: ProjectGroup[] = ['other', 'krepi', 'kosmo', 'kalyx', 'kyto', 'koine'];
 export const GROUP_LABEL: Record<ProjectGroup, string> = {
-  krepi: 'krepi', kosmo: 'kosmo', kalyx: 'kalyx', kyto: 'kyto', other: '其他',
+  krepi: 'krepi', kosmo: 'kosmo', kalyx: 'kalyx', kyto: 'kyto', koine: 'koine', other: '其他',
 };
 export const GROUP_HINT: Record<ProjectGroup, string> = {
-  krepi: '内核与系统', kosmo: '桌面环境与 GUI 框架', kalyx: 'CAS 库', kyto: '硬件',
+  krepi: '内核与系统', kosmo: '桌面环境与 GUI 框架', kalyx: 'CAS 库', kyto: '硬件', koine: '文档治理与 atlas',
   other: '冻结前身（casxi-system、casxi-cas、kyma）、casxi-build 与只建仓的仓库',
 };
 /** Mark colour of a group (CSS expression). "Other" is the de-emphasis grey. */
 export const GROUP_COLOR: Record<ProjectGroup, string> = {
-  krepi: 'var(--p-krepi)', kosmo: 'var(--p-kosmo)', kalyx: 'var(--p-kalyx)', kyto: 'var(--p-kyto)', other: 'var(--ink-3)',
+  krepi: 'var(--p-krepi)', kosmo: 'var(--p-kosmo)', kalyx: 'var(--p-kalyx)', kyto: 'var(--p-kyto)', koine: 'var(--p-koine)', other: 'var(--ink-3)',
 };
 
 export function groupOf(project?: string): ProjectGroup {
@@ -264,7 +264,7 @@ export const CARDS: { key: string; title: string; metrics: MetricKey[]; wide?: b
 /** Count of events per day per group (histogram). */
 export function dailyCounts(events: FeedEvent[], days: Day[], groups: Set<ProjectGroup>): Map<Day, Record<ProjectGroup, number>> {
   const m = new Map<Day, Record<ProjectGroup, number>>();
-  for (const d of days) m.set(d, { krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, other: 0 });
+  for (const d of days) m.set(d, { krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, koine: 0, other: 0 });
   for (const e of events) {
     if (!groups.has(e.group)) continue;
     const r = m.get(e.day);

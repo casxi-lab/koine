@@ -170,14 +170,14 @@ const HISTORY_PATH = /^progress\/history\/(?:([^/]+)\/)?([^/]+)\.md$/;
 const DATED = /^(\d{4}-\d{2}-\d{2})-([a-z0-9][a-z0-9.-]*)$/;
 const TASK_SLUG = /^([a-z])(\d{2})-t(\d{2})(?:-(.+))?$/;
 const MILESTONE_SLUG = /^([a-z])(\d{2})-(?!t\d{2}(?:-|$))/;
-const NEW_DIRS = new Set(['krepi', 'kalyx', 'kosmo', 'kyto', 'kyma']);
+const NEW_DIRS = new Set(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma']);
 const LEGACY_DIRS = new Set(['system', 'cas']);
 /** Repository keys PR and commit ids may name (lib/repos.ts REPO_KEYS and DELETED_REPOS plus ktema). */
-const KNOWN_REPOS = new Set(['casxi-build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'ktema', 'casxi-cas', 'casxi-system']);
+const KNOWN_REPOS = new Set(['casxi-build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'ktema', 'casxi-cas', 'casxi-system', 'casxi-atlas']);
 /** Repository of each project key. */
 export const PROJECT_REPO: Record<string, string> = {
-  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', kyma: 'kyma', kamp: 'kamp', krino: 'krino', kyklo: 'kyklo',
-  system: 'casxi-system', cas: 'casxi-cas', build: BUILD,
+  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'casxi-atlas', kyma: 'kyma', kamp: 'kamp', krino: 'krino',
+  kyklo: 'kyklo', system: 'casxi-system', cas: 'casxi-cas', build: BUILD,
 };
 
 export interface RecordPath {
@@ -589,7 +589,7 @@ export function parseDayValue(value: string): { day: Day; end?: Day } | undefine
 
 // ---- findings and owner decisions ----
 
-const FINDING_ID = '(?:(?:KD|CD|UD|MD)-\\d{2,3}|OD-[KCUM]?\\d{2})';
+const FINDING_ID = '(?:(?:KD|CD|UD|MD|DD)-\\d{2,3}|OD-[KCUMD]?\\d{2})';
 const ID_TOKEN = new RegExp(`${NB}(${FINDING_ID})(?:\\s*–\\s*(${FINDING_ID}|\\d{2,3}))?${NA}`, 'g');
 
 /** "KD-142"–"KD-144" (or "144") → KD-142, KD-143, KD-144. */
@@ -629,7 +629,7 @@ function idRuns(s: string): IdTok[] {
 }
 
 /** Verbs about findings and owner decisions, longest alternatives first. */
-const VERB = /注明|补记|补入|不变|保留|仍在|仍留|留在|仍未|仍由|不纳入|未代为决定|待负责人|删去|删除|已处置|处置|结案|作出结论|移出|办完|没有新增|无新增|不登记|没有新登记|未登记|不新增|没有登记|新登记|新发现(?:为)?|新增|编为|追加|发现登记(?:列出)?(?=\s*(?:KD|CD|UD|MD)-)|(?<!发现)登记(?!的对照)/g;
+const VERB = /注明|补记|补入|不变|保留|仍在|仍留|留在|仍未|仍由|不纳入|未代为决定|待负责人|删去|删除|已处置|处置|结案|作出结论|移出|办完|没有新增|无新增|不登记|没有新登记|未登记|不新增|没有登记|新登记|新发现(?:为)?|新增|编为|追加|发现登记(?:列出)?(?=\s*(?:KD|CD|UD|MD|DD)-)|(?<!发现)登记(?!的对照)/g;
 const RESOLVE_VERBS = new Set(['删去', '删除', '已处置', '处置', '结案', '作出结论', '移出', '办完']);
 const REGISTER_VERBS = new Set(['新登记', '新发现', '新发现为', '新增', '编为', '追加', '登记']);
 /** "发现登记 UD-01–UD-03": what the register holds; a registration only where the register is founded. */
@@ -712,7 +712,7 @@ function classifyFindingText(text: string, pure?: 'register' | 'resolve', summar
   return acts;
 }
 
-const FINDINGS_ONLY = /^(?:KD|CD|UD|MD)-/;
+const FINDINGS_ONLY = /^(?:KD|CD|UD|MD|DD)-/;
 
 /** Findings first (KD, CD, UD, MD), then owner decisions; numbers in numeric order. */
 function byFindingId(a: string, b: string): number {
@@ -1865,7 +1865,7 @@ class RecordReader {
 
   extras(kind: RecordKind): Partial<RecordExtra> {
     if (kind === 'founding' || kind === 'instantiation') {
-      const ps = uniq([...this.h1Text.matchAll(/(?<![A-Za-z])(krepi|kalyx|kosmo|kyto|kyma)(?![A-Za-z])/g)].map(m => m[1] as ProjectId));
+      const ps = uniq([...this.h1Text.matchAll(/(?<![A-Za-z])(krepi|kalyx|kosmo|kyto|koine|kyma)(?![A-Za-z])/g)].map(m => m[1] as ProjectId));
       this.fc.projects = 'high';
       return { projects: ps.length > 0 ? ps : [this.info.project] };
     }
@@ -2279,7 +2279,7 @@ export type RecordFmKey = (typeof RECORD_FM_KEYS)[number];
 /** Kinds metadata-schema §4 allows in front matter. */
 const FM_KINDS = new Set<RecordKind>(RECORD_KINDS.filter(k => k !== 'ledger' && k !== 'evidence'));
 /** Directories whose records are backfilled (metadata-schema §7). */
-const FM_DIRS = new Set(['krepi', 'kalyx', 'kosmo', 'kyto', 'kyma', 'maintenance']);
+const FM_DIRS = new Set(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma', 'maintenance']);
 
 export interface DerivedFrontMatter {
   data: Partial<Record<RecordFmKey, unknown>>;

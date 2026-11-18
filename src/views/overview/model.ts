@@ -400,7 +400,7 @@ export function periodWindow(atlas: Atlas, timeline: Timeline, from: Day, to: Da
     if (e.day < from) break;
     if (!test || test(e)) events.push(e);
   }
-  const zero = (): Record<Group, number> => ({ other: 0, krepi: 0, kosmo: 0, kalyx: 0, kyto: 0 });
+  const zero = (): Record<Group, number> => ({ other: 0, krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, koine: 0 });
   const byDay = new Map<Day, DayActivity>(dayRange(from, to).map(d => [d, { day: d, counts: zero(), total: 0 }]));
   const byProject = zero();
   for (const e of events) {

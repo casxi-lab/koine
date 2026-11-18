@@ -232,8 +232,8 @@ export interface StatusPart extends Part {
 const WORK_TOKEN = /^(PLANNED|IN PROGRESS|BLOCKED|COMPLETE|CANCELLED)(?![A-Za-z_])/;
 const RESULT_TOKEN = /^(NOT RUN|PASS|FAILED|QUALIFIED)(?![A-Za-z_])/;
 const ID_HEADERS = new Set(['ID', 'Task ID', '引用']);
-const PROJECT_IDS = new Set<ProjectId>(['krepi', 'kalyx', 'kosmo', 'kyto', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build']);
-const FINDING_PROJECT: Record<string, ProjectId> = { KD: 'krepi', CD: 'kalyx', UD: 'kosmo', MD: 'kyto', ED: 'kyma', DS: 'system' };
+const PROJECT_IDS = new Set<ProjectId>(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build']);
+const FINDING_PROJECT: Record<string, ProjectId> = { KD: 'krepi', CD: 'kalyx', UD: 'kosmo', MD: 'kyto', DD: 'koine', ED: 'kyma', DS: 'system' };
 const SAMPLE_STATES = new Set(['已授权未下单', '已下单', '已到货', '已开箱']);
 const FINDING_STATES: Record<string, FindingState> = {
   OPEN: 'open', ABSORBED: 'absorbed', RESOLVED: 'resolved', TRANSFERRED: 'transferred', DEFERRED: 'deferred',
@@ -246,7 +246,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const NB = '(?<![0-9A-Za-z_])';
 const NA = '(?![0-9A-Za-z_])';
 /** Finding ids and en-dash ranges (`KD-142–KD-144`, `UD-08–UD-11`). */
-const FINDING_REFS = new RegExp(`${NB}(KD|CD|UD|MD|ED|DS)-(\\d{2,3})(?:–(?:(KD|CD|UD|MD|ED|DS)-)?(\\d{2,3}))?${NA}`, 'g');
+const FINDING_REFS = new RegExp(`${NB}(KD|CD|UD|MD|DD|ED|DS)-(\\d{2,3})(?:–(?:(KD|CD|UD|MD|DD|ED|DS)-)?(\\d{2,3}))?${NA}`, 'g');
 /** Owner decision ids and ranges (`OD-K17–OD-K20`). */
 const OD_REFS = new RegExp(`${NB}OD-([A-Z]?)(\\d{2})(?:–OD-([A-Z]?)(\\d{2}))?${NA}`, 'g');
 
@@ -441,7 +441,7 @@ const dayOfRecord = (path: string): Day | undefined => /\/(\d{4}-\d{2}-\d{2})-[^
 
 /** Project and stage of a status page path (progress/projects or progress/archive). */
 export function pageMeta(path: string): { project: ProjectId; stage?: string; archived: boolean } | undefined {
-  const m = /^progress\/(projects|archive)\/(krepi|kalyx|kosmo|kyto|kyma|system|cas)(?:-(\d+\.\d+)|-[a-z]+)?\.md$/.exec(path);
+  const m = /^progress\/(projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+)|-[a-z]+)?\.md$/.exec(path);
   if (!m) return undefined;
   return { project: m[2] as ProjectId, ...(m[3] ? { stage: m[3] } : {}), archived: m[1] === 'archive' };
 }
@@ -1086,7 +1086,7 @@ function introSources(ctx: PageCtx, section: MdSection): Map<string, SourceHint>
   return out;
 }
 
-const ACTIVE_DIRS = /^progress\/history\/(krepi|kalyx|kosmo|kyto)\//;
+const ACTIVE_DIRS = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\//;
 
 function parseFindings(ctx: PageCtx): FindingX[] {
   const { doc, at, diagnostics } = ctx;
@@ -1209,7 +1209,7 @@ function taskSlug(id: string): string | undefined {
 /** Source task, batch and PR from the 发现 prose ("`kalyx/0.2/F03/T00` 开工时的发现", "PR #314 评审"). */
 function proseSource(text: string): { task?: string; batch?: number; pr?: string } {
   const out: { task?: string; batch?: number; pr?: string } = {};
-  const re = /`((?:krepi|kalyx|kosmo|kyto|kyma)\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2})`\s*([^`。；（）]{0,16}?)的?发现/g;
+  const re = /`((?:krepi|kalyx|kosmo|kyto|koine|kyma)\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2})`\s*([^`。；（）]{0,16}?)的?发现/g;
   let last: RegExpMatchArray | undefined;
   for (const m of text.matchAll(re)) last = m;
   if (last) {

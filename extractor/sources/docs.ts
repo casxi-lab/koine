@@ -53,7 +53,7 @@ export function docKindOf(path: string): DocKind {
   return 'other';
 }
 
-const PATH_PROJECTS = new Set<ProjectId>(['krepi', 'kalyx', 'kosmo', 'kyto', 'kyma', 'system', 'cas']);
+const PATH_PROJECTS = new Set<ProjectId>(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma', 'system', 'cas']);
 
 /** Project a document belongs to by its path (directory or file-name prefix), when it is clear. */
 export function docProjectOf(path: string): ProjectId | undefined {
@@ -235,7 +235,7 @@ export function docRefs(path: string, md: MdDoc, opts: DocRefOptions = {}): DocR
 
 /** Repository whose `main@sha` a document means: the component of a component history record. */
 export function mainRepoOf(path: string): string | undefined {
-  const m = /^progress\/history\/(krepi|kalyx|kosmo|kyto)\//.exec(path);
+  const m = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\//.exec(path);
   return m?.[1];
 }
 

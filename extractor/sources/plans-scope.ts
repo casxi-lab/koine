@@ -5,7 +5,8 @@
 //   catalogue plans/krepi-target-codes.md;
 // - kalyx: codes (地基组件, 旧项, and the archived CAS subfeature codes A1–Q7, X1–X8) placed by the
 //   整体落点 table (one version) and the 拆分的代码 table (several versions);
-// - kosmo: 197 codes in the 代码目录 tables (代码 | 名称 | 落点), split codes in 拆分的代码;
+// - kosmo: 197 codes in the 代码目录 tables (代码 | 名称 | 落点), split codes in 拆分的代码; koine (ADR-0054)
+//   the same, with a 内容 column between 名称 and 落点 (代码 | 名称 | 内容 | 落点);
 // - kyto: items keyed by 「name」 (条目 | 内容 | … | 前提 | 落点（横握；翻盖；共用） | 状态); older commits
 //   had no 落点 column (前提与最早承接时点 instead of 前提): then 状态 says which are instantiated in 0.1
 //   and the rest go to the open-ended version.
@@ -386,14 +387,25 @@ export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archi
 }
 
 export function parseKosmoScope(text: string, path: string, ctx: ParseCtx): ScopeParse {
+  return parseCodeScope('kosmo', text, path, ctx);
+}
+
+/** koine: the code catalogue of kosmo with a 内容 column (代码 | 名称 | 内容 | 落点), which becomes the item text. */
+export function parseKoineScope(text: string, path: string, ctx: ParseCtx): ScopeParse {
+  return parseCodeScope('koine', text, path, ctx);
+}
+
+const CODE_TABLE_HEADERS = new Set(['代码|名称|落点', '代码|名称|内容|落点']);
+
+function parseCodeScope(project: ProjectId, text: string, path: string, ctx: ParseCtx): ScopeParse {
   const doc = parseMd(text);
   const out: ScopeParse = { items: [], diagnostics: [] };
   const cat = doc.section('代码目录', 2);
   const split = doc.findTable({ headers: ['代码', '名称', '各部分的落点'] });
   const parts = new Map<string, Md>();
   for (const row of split?.rows ?? []) parts.set(plain(row.cells[0] ?? ''), split!.get(row, '各部分的落点') ?? '');
-  const tables: MdTable[] = cat ? doc.tables(cat).filter(t => t.headers.join('|') === '代码|名称|落点') : [];
-  if (tables.length === 0) out.diagnostics.push(diag('warning', 'table-header-drift', `${path}: no | 代码 | 名称 | 落点 | tables under ## 代码目录`, ctx.src(path)));
+  const tables: MdTable[] = cat ? doc.tables(cat).filter(t => CODE_TABLE_HEADERS.has(t.headers.join('|'))) : [];
+  if (tables.length === 0) out.diagnostics.push(diag('warning', 'table-header-drift', `${path}: no | 代码 | 名称 | (内容 |) 落点 | tables under ## 代码目录`, ctx.src(path)));
   for (const t of tables) {
     const domain = t.section?.title;
     for (const row of t.rows) {
@@ -403,12 +415,13 @@ export function parseKosmoScope(text: string, path: string, ctx: ParseCtx): Scop
         continue;
       }
       const name = t.get(row, '名称') ?? '';
+      const content = t.col('内容') !== -1 ? t.get(row, '内容') : undefined;
       const landing = t.get(row, '落点') ?? '';
-      const versions = landingVersions('kosmo', plain(landing));
+      const versions = landingVersions(project, plain(landing));
       const split = parts.get(code);
       if (versions.length > 1 && split === undefined) out.diagnostics.push(diag('info', 'scope-split-missing', `${path}: ${code} lands in ${versions.length} versions but has no 拆分的代码 row`, ctx.src(path, row.line)));
-      out.items.push(item('kosmo', code, `${code} ${plain(name)}`, {
-        code, text: split ?? name, versions, landing, summary: name,
+      out.items.push(item(project, code, `${code} ${plain(name)}`, {
+        code, text: split ?? content ?? name, versions, landing, summary: name,
         ...(domain ? { domain } : {}),
       }, ctx.src(path, row.line)));
     }
@@ -439,7 +452,7 @@ function dupes(out: ScopeParse, path: string, ctx: ParseCtx): void {
 
 // ---- target-scope relations ----
 
-const PROJECT_WORD = '(krepi|kalyx|kosmo|kyto)';
+const PROJECT_WORD = '(krepi|kalyx|kosmo|kyto|koine)';
 
 /** A 「name」 reference: "kyto 目标全集「X」", "krepi 0.5「X」", "0.2「X」「Y」", "「X」" (`project` undefined). */
 export interface ScopeRef { project?: string; name: string; start: number; end: number }

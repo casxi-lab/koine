@@ -146,7 +146,7 @@ export function scopeVersions(atlas: Atlas, ids: EntityId[], focus?: EntityId): 
     .sort((a, b) => projectOrder(a.project) - projectOrder(b.project) || a.order - b.order);
 }
 
-const LANE: Record<string, number> = { krepi: 0, kosmo: 1, kalyx: 2, kyto: 3 };
+const LANE: Record<string, number> = { krepi: 0, kosmo: 1, kalyx: 2, kyto: 3, koine: 4 };
 const projectOrder = (p?: string) => (p && p in LANE ? LANE[p] : 9);
 
 /** Task id of a relation endpoint (criteria resolve to their task). */

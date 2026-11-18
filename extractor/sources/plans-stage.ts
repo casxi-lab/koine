@@ -486,7 +486,7 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
           const sentence = seg.slice(Math.max(seg.lastIndexOf('。'), seg.lastIndexOf('；')) + 1);
           push(id, ref.id, sentence.includes('承接') ? 'takes-over' : 'cross-ref', false, r.line, label);
         } else {
-          if (ACTIVE.includes(w.project as ProjectId)) d(project === 'kyto' ? 'error' : 'warning', 'plan-dep-foreign', `${id} names ${ref.id} in its dependency cell; cross-project prerequisites belong in the criteria`, r.line);
+          if (ACTIVE.includes(w.project as ProjectId)) d(project === 'kyto' || project === 'koine' ? 'error' : 'warning', 'plan-dep-foreign', `${id} names ${ref.id} in its dependency cell; cross-project prerequisites belong in the criteria`, r.line);
           push(id, ref.id, 'cross-ref', false, r.line, label);
         }
       }
@@ -495,7 +495,7 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     for (const raw of [r.deliverable, r.criteria]) {
       for (const m of raw.matchAll(/锁定[^。；`]{0,16}`(v\d+\.\d+\.\d+(?:-dev\.\d+)?)`/g)) {
         const before = raw.slice(0, m.index! + m[0].length);
-        const names = [...before.matchAll(/(?<![0-9A-Za-z_/])(krepi|kalyx|kosmo|kyto)(?![0-9A-Za-z_/])/g)].map(x => x[1]);
+        const names = [...before.matchAll(/(?<![0-9A-Za-z_/])(krepi|kalyx|kosmo|kyto|koine)(?![0-9A-Za-z_/])/g)].map(x => x[1]);
         const other = names.reverse().find(n => n !== project);
         if (!other) continue;
         const label = labelAround(raw, m.index!, m.index! + m[0].length, m[1]);
@@ -615,7 +615,7 @@ export function consumerTable(t: MdTable, project: ProjectId, version: EntityId,
     const cRaw = t.get(row, '消费方') ?? '';
     const lRaw = cell(row, landing);
     const consumers = uniq(workRefs(cRaw).filter(r => parseWorkId(r.id)?.project !== project).map(r => r.id));
-    const versionMatch = /(krepi|kalyx|kosmo|kyto) (\d+\.\d+)/.exec(plain(cRaw));
+    const versionMatch = /(krepi|kalyx|kosmo|kyto|koine) (\d+\.\d+)/.exec(plain(cRaw));
     const fromVersion = consumers.length === 0 && versionMatch ? `${versionMatch[1]}@${versionMatch[2]}` : undefined;
     if (consumers.length === 0 && !fromVersion) {
       diags.push(diag('warning', 'plan-consumer-row', `${path}: 消费方 ${JSON.stringify(plain(cRaw).slice(0, 40))} names no task or version`, ctx.src(path, row.line)));

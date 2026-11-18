@@ -19,7 +19,7 @@ import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../l
 import { parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 import { parseProjectPlan, parseProjects, type PlanVersion, type ProjectPlan } from './plans-projects.ts';
 import {
-  krepiCrossProject, parseKalyxScope, parseKosmoScope, parseKrepiScope, parseKytoScope, scopeRelations, withoutJoinedRefs,
+  krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiScope, parseKytoScope, scopeRelations, withoutJoinedRefs,
   type PlanScopeItem,
 } from './plans-scope.ts';
 import { dedupeEdges, parseStagePlan, type StagePlan } from './plans-stage.ts';
@@ -34,7 +34,7 @@ export type { StagePlan } from './plans-stage.ts';
 export { parseStagePlan } from './plans-stage.ts';
 export { parseProjectPlan, parseProjects, parseRelations, versionLabel } from './plans-projects.ts';
 export {
-  krepiCodeParts, krepiCrossProject, parseKalyxScope, parseKosmoScope, parseKrepiCodes, parseKrepiScope, parseKytoScope, scopeRelations, scopeRefs,
+  krepiCodeParts, krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiCodes, parseKrepiScope, parseKytoScope, scopeRelations, scopeRefs,
 } from './plans-scope.ts';
 export { parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 
@@ -52,7 +52,7 @@ export const PLAN_SOURCES = {
 export function planPaths(all: readonly string[]): string[] {
   const fixed = new Set<string>(Object.values(PLAN_SOURCES));
   return all.filter(p =>
-    fixed.has(p) || STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|kyma)(-target-scope)?\.md$/.test(p)
+    fixed.has(p) || STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)(-target-scope)?\.md$/.test(p)
     || KREPI_TARGET_PAGE.test(p) || p === KREPI_TARGET_CODES).sort();
 }
 
@@ -86,7 +86,8 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   for (const p of STAGED) {
     const path = `plans/${p}.md`;
     if (files[path] === undefined) {
-      if (ACTIVE.includes(p)) d.push(diag('warning', 'plan-missing', `${path} is missing`, ctx.src(path)));
+      // A project founded after this commit (koine before ADR-0054) has no plans yet: nothing is missing.
+      if (ACTIVE.includes(p) && !notYetFounded(files, p)) d.push(diag('warning', 'plan-missing', `${path} is missing`, ctx.src(path)));
       continue;
     }
     const plan = parseProjectPlan(files[path], path, ctx, known);
@@ -140,11 +141,12 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
     kalyx: () => files[scopeOf('kalyx')] !== undefined ? parseKalyxScope(files[scopeOf('kalyx')], scopeOf('kalyx'), ctx, files[PLAN_SOURCES.casArchiveScope]) : undefined,
     kosmo: () => files[scopeOf('kosmo')] !== undefined ? parseKosmoScope(files[scopeOf('kosmo')], scopeOf('kosmo'), ctx) : undefined,
     kyto: () => files[scopeOf('kyto')] !== undefined ? parseKytoScope(files[scopeOf('kyto')], scopeOf('kyto'), ctx, open('kyto'), versionOrder('kyto')) : undefined,
+    koine: () => files[scopeOf('koine')] !== undefined ? parseKoineScope(files[scopeOf('koine')], scopeOf('koine'), ctx) : undefined,
   };
   for (const p of ACTIVE) {
     const r = scopeParsers[p]();
     if (!r) {
-      d.push(diag('warning', 'plan-missing', `${scopeOf(p)} is missing`, ctx.src(scopeOf(p))));
+      if (!notYetFounded(files, p)) d.push(diag('warning', 'plan-missing', `${scopeOf(p)} is missing`, ctx.src(scopeOf(p))));
       continue;
     }
     d.push(...r.diagnostics);
@@ -182,7 +184,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   for (const st of roadmap?.stages ?? []) {
     for (const clause of splitTop(st.start, '；')) {
       if (/依赖|锁定|不早于/.test(plain(clause))) continue;
-      for (const m of plain(clause).matchAll(/(?<![0-9A-Za-z_/])(krepi|kalyx|kosmo|kyto) (\d+\.\d+)(?![0-9.])/g)) {
+      for (const m of plain(clause).matchAll(/(?<![0-9A-Za-z_/])(krepi|kalyx|kosmo|kyto|koine) (\d+\.\d+)(?![0-9.])/g)) {
         const v = versions.get(`${m[1]}@${m[2]}`);
         if (v && !v.stages.includes(st.key)) v.stages = [...v.stages, st.key].sort((a, b) => stageKeys.indexOf(a) - stageKeys.indexOf(b));
       }
@@ -399,7 +401,12 @@ function withoutArchivedRelations(edges: readonly Edge[], archived: ReadonlySet<
   return out;
 }
 
-const ORDER: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto'];
+/** Whether `p` has no plan files at all at this commit: an active project founded later (koine before ADR-0054). */
+function notYetFounded(files: Readonly<Record<string, string | undefined>>, p: string): boolean {
+  return !Object.keys(files).some(path => path === `plans/${p}.md` || path.startsWith(`plans/${p}-`));
+}
+
+const ORDER: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
 const order = (p: string) => (ORDER.indexOf(p as ProjectId) + 1 || 99);
 
 /** Read the plan sources at ctx.buildHead and parse them. */

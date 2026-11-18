@@ -347,12 +347,12 @@ export function parseAdrStatus(value: string): { status: Adr['status']; head?: s
 // Projects
 
 const TITLE_PROJECTS: [RegExp, ProjectId][] = [
-  [/krepi/, 'krepi'], [/kalyx/, 'kalyx'], [/kosmo/, 'kosmo'], [/kyto/, 'kyto'], [/kyma/, 'kyma'],
+  [/krepi/, 'krepi'], [/kalyx/, 'kalyx'], [/kosmo/, 'kosmo'], [/kyto/, 'kyto'], [/koine/, 'koine'], [/kyma/, 'kyma'],
   [/kamp/, 'kamp'], [/krino/, 'krino'], [/kyklo/, 'kyklo'],
   [/\bCAS\b|casxi-cas/, 'cas'], [/\bSystem\b|casxi-system/, 'system'],
 ];
 const FROZEN: ProjectId[] = ['system', 'cas', 'kyma'];
-const PROJECT_IDS: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build'];
+const PROJECT_IDS: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build'];
 const PROJECT_ALIASES: Record<string, ProjectId> = { 'casxi-system': 'system', 'casxi-cas': 'cas', 'casxi-build': 'build' };
 
 /**
@@ -851,7 +851,7 @@ function notedRelations(raw: string, line: number, self: EntityId, label?: strin
 // ---------------------------------------------------------------------------------------------
 // Delivers, concludes, baselines
 
-const DELIVERS_RE = /交付\s*`?((?:krepi|kalyx|kosmo|kyto|kyma)\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2})`?\s*(?:的\s*)?(D\d+(?:\s*[、–]\s*D?\d+)*)/g;
+const DELIVERS_RE = /交付\s*`?((?:krepi|kalyx|kosmo|kyto|koine|kyma)\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2})`?\s*(?:的\s*)?(D\d+(?:\s*[、–]\s*D?\d+)*)/g;
 
 /** Task criteria delivered: "交付 `krepi/0.1/F01/T00` D3–D5" → krepi/0.1/F01/T00#D3, #D4, #D5. */
 export function parseDelivers(raw: string): EntityId[] {

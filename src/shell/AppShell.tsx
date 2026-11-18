@@ -112,6 +112,7 @@ function Brand({ compact }: { compact?: boolean }) {
           <span className="flex-1 rounded-full" style={{ background: 'var(--p-kosmo)' }} />
           <span className="flex-1 rounded-full" style={{ background: 'var(--p-kalyx)' }} />
           <span className="flex-1 rounded-full" style={{ background: 'var(--p-kyto)' }} />
+          <span className="flex-1 rounded-full" style={{ background: 'var(--p-koine)' }} />
         </span>
       </span>
       {!compact && (
