@@ -49,6 +49,18 @@ positions (column 4, "#a–#b" runs). Every task of the
 stage belongs to exactly one checkpoint, depends only on tasks of its own or an earlier checkpoint,
 and the listed positions are the queue positions of its tasks; the reserved tasks named by the
 plan's "**SR：" rule belong to the last checkpoint.
+
+A stage status page keeps its findings register under "## 发现登记": the open entries, then the disposed ones
+under "### 已处置", both with the columns of FINDING_HEADER (docs/governance/metadata.md#计划与状态页的表,
+ADR-0056). The last column, 承接任务, names the tasks that handle an entry: — or backticked task IDs separated by
+、; this project's IDs there are defined and not cancelled, another project's IDs are checked by that project's
+run as in running text. The pages of LEGACY_FINDING_HEADER may keep the six columns of ADR-0042 until
+koine/0.1/C00/T02 adds the column. On a page with the new columns the reserved tasks of the plan's "**SR：" rule
+are checked against the first task ID of each "下一步" item (ADR-0056 decision 11): a reserved task that no OPEN
+entry names in 承接任务 is idle and starts no item while PLANNED; one IN PROGRESS starts an item; and in the
+projects of RESERVED_PRIORITY a PLANNED one that an OPEN entry names, with its dependencies COMPLETE, takes its
+line's active slot ahead of the queue, so it starts an item too. Elsewhere (krepi) such a task waits for its queue
+position; that belongs to the complete active-slot computation of the extractor (koine/0.1/A02/T00).
 """
 from __future__ import annotations
 
@@ -90,6 +102,28 @@ CHECKPOINT_TAG = re.compile(r"v\d+\.\d+\.\d+(?:-dev\.\d+)?")
 CHECKPOINT_COLUMNS = 5
 POSITIONS = re.compile(r"#(\d+)(?:–#(\d+))?")
 RESERVED_RULE = re.compile(r"(?m)^\*\*SR：.*$")
+# The findings register of a status page (ADR-0056 decisions 7–12 and 17): the section, the disposed table's
+# heading and the columns. ADR-0056 added 承接任务 as the last column; the pages listed in LEGACY_FINDING_HEADER
+# may keep the six columns of ADR-0042 decision 16 until koine/0.1/C00/T02 adds the column, and that task removes
+# each page here in the same PR. kalyx 0.1 is closed and keeps them.
+FINDINGS_HEADING = re.compile(r"(?m)^##[ \t]+发现登记[ \t]*$")
+DISPOSED_HEADING = re.compile(r"(?m)^###[ \t]+已处置[ \t]*$")
+FINDING_HEADER = ("编号", "日期", "状态", "来源", "发现", "建议归属", "承接任务")
+OLD_FINDING_HEADER = FINDING_HEADER[:-1]
+LEGACY_FINDING_HEADER = {Path("progress/projects/kalyx-0.1.md"), Path("progress/projects/kalyx-0.2.md"),
+                         Path("progress/projects/kosmo-0.1.md"), Path("progress/projects/krepi-0.1.md"),
+                         Path("progress/projects/kyto-0.1.md")}
+TABLE_RULE = re.compile(r"\|(?:\s*:?-{3,}:?\s*\|)+")
+# A 承接任务 cell: — or backticked task IDs of any project, separated by 、 without spaces.
+ASSIGNEE = rf"`(?:{'|'.join(STREAMS)})/\d+\.\d+/[{LETTERS}]\d{{2}}/T\d{{2}}`"
+ASSIGNEES = re.compile(rf"—|{ASSIGNEE}(?:、{ASSIGNEE})*")
+# "下一步" and the task ID that starts each of its numbered items.
+NEXT_HEADING = re.compile(r"(?m)^##[ \t]+下一步[ \t]*$")
+NEXT_ITEM = re.compile(r"(?m)^\d+\.\s+`([^`]+)`")
+# Projects whose reserved task, once an OPEN finding names it and its dependencies are COMPLETE, takes its line's
+# active slot ahead of the queue (plans/koine.md, the TS-17 and 预留行 rows). In krepi it waits for its queue
+# position among the first three runnable entries (ADR-0018 decision 6, TS-17).
+RESERVED_PRIORITY = {"koine"}
 # Retired IDs stay only where earlier plans are kept, changes are recorded, or dated research and proposals quote
 # them: these directories and the files whose name contains RETIRED_LEDGER (the ID migration ledgers).
 RETIRED_EXEMPT = {"history", "decisions", "archive", "research", "proposals"}
@@ -222,6 +256,94 @@ def outside(text: str, span: tuple[int, int] | None) -> str:
     return "\n".join(lines[:span[0] - 1] + lines[span[1]:])
 
 
+def cells_of(line: str) -> list[str]:
+    """The cells of a table row as written, backticks kept."""
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", line)[1:-1]]
+
+
+def finding_tables(text: str) -> list[tuple[int, list[str], bool, list[tuple[int, list[str]]]]]:
+    """The tables of the "## 发现登记" section whose header starts with 编号, 日期 and 状态, as (header line, header
+    cells, whether the table is under "### 已处置", rows as (line, cells))."""
+    span = section_span(text, FINDINGS_HEADING)
+    if span is None:
+        return []
+    lines = text.splitlines()
+    disposed = None
+    for found in DISPOSED_HEADING.finditer(text):
+        number = text[:found.start()].count("\n") + 1
+        if span[0] < number <= span[1]:
+            disposed = number
+            break
+    tables = []
+    index, last = span[0] - 1, min(span[1], len(lines))
+    while index < last:
+        if lines[index].startswith("|") and index + 1 < last and TABLE_RULE.fullmatch(lines[index + 1]):
+            number, header, body = index + 1, cells_of(lines[index]), []
+            index += 2
+            while index < last and lines[index].startswith("|") and lines[index].endswith("|"):
+                body.append((index + 1, cells_of(lines[index])))
+                index += 1
+            if tuple(header[:3]) == FINDING_HEADER[:3]:
+                tables.append((number, header, disposed is not None and number > disposed, body))
+        else:
+            index += 1
+    return tables
+
+
+def next_step_tasks(text: str) -> set[str]:
+    """The task IDs that start the numbered items of the "## 下一步" section."""
+    span = section_span(text, NEXT_HEADING)
+    if span is None:
+        return set()
+    return set(NEXT_ITEM.findall("\n".join(text.splitlines()[span[0] - 1:span[1]])))
+
+
+def check_register(relative: Path, text: str, project: Project, definitions: dict[str, list[str]],
+                   cancelled: dict[str, str], errors: list[str]) -> set[str] | None:
+    """Check the findings register of a status page. Return the task IDs that an OPEN entry names in its 承接任务
+    cell, or None when the page has no register or keeps the old columns (no reserved task is computed then)."""
+    tables = finding_tables(text)
+    if not tables:
+        return None
+    first = tables[0][1]
+    for number, header, disposed, _ in tables:
+        if tuple(header) not in (FINDING_HEADER, OLD_FINDING_HEADER):
+            errors.append(f"{relative}:{number}: the findings register has the columns {' | '.join(FINDING_HEADER)}")
+            return None
+        if header != first:
+            errors.append(f"{relative}:{number}: the {'disposed' if disposed else 'open'} findings table has other "
+                          "columns than the first one")
+            return None
+    if tuple(first) == OLD_FINDING_HEADER:
+        if relative not in LEGACY_FINDING_HEADER:
+            errors.append(f"{relative}:{tables[0][0]}: the findings register lacks the 承接任务 column (ADR-0056); "
+                          "only the pages of LEGACY_FINDING_HEADER keep the old columns until koine/0.1/C00/T02")
+        return None
+    assigned: set[str] = set()
+    for _, _, _, body in tables:
+        for number, cells in body:
+            if len(cells) != len(FINDING_HEADER):
+                continue
+            cell = cells[-1]
+            if not ASSIGNEES.fullmatch(cell):
+                errors.append(f"{relative}:{number}: 承接任务 of {cells[0]} is — or backticked task IDs separated by 、, "
+                              f"not {cell!r}")
+                continue
+            named = re.findall(r"`([^`]+)`", cell)
+            for ident in sorted({ident for ident in named if named.count(ident) > 1}):
+                errors.append(f"{relative}:{number}: 承接任务 of {cells[0]} names {ident} twice")
+            for ident in sorted(set(named)):
+                if not ident.startswith(f"{project.name}/"):
+                    continue
+                if ident in cancelled:
+                    errors.append(f"{relative}:{number}: 承接任务 of {cells[0]} names the cancelled task {ident}")
+                elif ident not in definitions:
+                    errors.append(f"{relative}:{number}: 承接任务 of {cells[0]} names the undefined task {ident}")
+            if cells[2] == "OPEN":
+                assigned.update(named)
+    return assigned
+
+
 def queue_entries(text: str) -> list[tuple[int, str, str]] | None:
     """Return (line, position, Task ID) rows of the "推进队列" section, which ends at the next level 1 or 2 heading."""
     heading = QUEUE_HEADING.search(text)
@@ -247,6 +369,7 @@ def validate_stages(root: Path, docs: dict[Path, str],
     positions: dict[str, dict[str, int]] = {}
     cancelled: dict[str, str] = {}
     allowed: dict[Path, tuple[int, int] | None] = {}
+    state_pages: dict[str, tuple[Path, str]] = {}
     stages: list[str] = []
     for plan in sorted((root / "plans").glob(f"{name}-*.md")):
         found = project.stage_file.fullmatch(plan.name)
@@ -329,6 +452,8 @@ def validate_stages(root: Path, docs: dict[Path, str],
                     errors.append(f"{relative}: missing {name} stage progress queue")
                 else:
                     queues[label] = (relative, entries)
+            else:
+                state_pages[label] = (relative, docs[path])
 
     for ident in sorted(cancelled.keys() & definitions.keys()):
         errors.append(f"{ident}: cancelled {name} stage ID is defined again ({cancelled[ident]})")
@@ -509,6 +634,30 @@ def validate_stages(root: Path, docs: dict[Path, str],
                 waiting.add(child)
                 pending.append(child)
         downstream[ident] = len({child for child in waiting - {ident} if states.get(child) != "COMPLETE"})
+
+    # The findings register of each status page and, on a page with the 承接任务 column, its reserved tasks
+    # against "下一步" (ADR-0056 decisions 11 and 14).
+    for label, (relative, text) in state_pages.items():
+        assigned = check_register(relative, text, project, definitions, cancelled, errors)
+        rule = RESERVED_RULE.search(plans[label][1]) if label in plans else None
+        if assigned is None or rule is None:
+            continue
+        listed = next_step_tasks(text)
+        for ident in sorted(references(rule[0], project) & tasks):
+            if f"{stage_of(ident)[0]}.{stage_of(ident)[1]}" != label:
+                continue
+            state = states.get(ident, "PLANNED")
+            ready = all(states.get(needed) == "COMPLETE" for dep in definitions[ident] for needed in task_closure(dep))
+            if state == "IN PROGRESS" and ident not in listed:
+                errors.append(f"{relative}: reserved task {ident} is IN PROGRESS, but no item of 下一步 starts with it")
+            elif state == "PLANNED" and ident not in assigned and ident in listed:
+                errors.append(f"{relative}: reserved task {ident} is idle: no OPEN finding names it in 承接任务, so no "
+                              "item of 下一步 starts with it (ADR-0056)")
+            elif (state == "PLANNED" and ident in assigned and ready and name in RESERVED_PRIORITY
+                  and ident not in listed):
+                errors.append(f"{relative}: reserved task {ident} is runnable: an OPEN finding names it in 承接任务 and "
+                              "its dependencies are COMPLETE, so it takes its line's active slot and an item of 下一步 "
+                              "starts with it (ADR-0056)")
 
     for relative, heading in project.cancelled_tables.items():
         path = (root / relative).resolve()

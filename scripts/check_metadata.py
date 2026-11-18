@@ -22,6 +22,12 @@ decision 16, docs/governance/documents.md#归档目录): a file at archive/<orig
 original path (original_path), and a path value of this repository that names the original path of such a
 file names that file (Context.exists). Files that have not moved are judged as before.
 
+Start records may list the files and sections to read before the work in "context" (ADR-0056,
+docs/governance/metadata.md#开工记录): paths of this repository, atlas/ included, which must exist, and files of
+other repositories as repo@commit:path whose repo@commit is one of the record's baseline; either may end in a
+heading anchor of a Markdown file, and none names lines. The key is optional, left out when nothing is listed, and
+used from CONTEXT_FROM on: start records written before that day were not backfilled and do not carry it.
+
 check-docs.py replaces the block by empty lines before its body checks (title count, math, links,
 tables and identifier references), so those checks do not see the front matter and their line
 numbers stay those of the file; this module checks the block instead.
@@ -54,6 +60,12 @@ ADR_REQUIRED_FROM = 1
 # needs it, and records dated before this day were written before ADR-0042: only they may keep a
 # legacy criteria line (LEGACY_UNCHECKED) or the 已勾选判据：无 bullet (LEGACY_STOP_BULLET).
 REQUIRED_FROM = datetime.date(2026, 11, 13)
+# The day after the merge of ADR-0056, which added the context key of start records (decisions 1 and 16). It bounds
+# the key's use and requires nothing: the key is left out when nothing is listed, and start records dated before
+# this day were written without it and are not backfilled, so there the key is an error.
+CONTEXT_FROM = datetime.date(2026, 11, 19)
+# At most this many context entries (ADR-0056 decision 5); large Markdown files are listed by section anchors.
+CONTEXT_LIMIT = 20
 # History directories whose dated records carry front matter (all of them since the record backfill;
 # the list of proposals without front matter went with the proposal backfill, ADR-0042 decision 14).
 RECORD_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "koine", "kyma", "maintenance")
@@ -78,6 +90,14 @@ PR = re.compile(rf"{REPO}#[1-9]\d*")
 COMMIT = re.compile(rf"{REPO}@[0-9a-f]{{7,40}}")
 ARTIFACT = re.compile(rf"({REPO})(?:@[0-9a-f]{{7,40}})?:(\S+)")
 TAG = re.compile(rf"{REPO}@(?![0-9a-f]{{7,40}}$)[A-Za-z0-9][A-Za-z0-9._/-]*")
+# A context entry of a start record (ADR-0056 decisions 2 and 3): a file, optionally followed by # and a heading
+# anchor; another repository's file is repo@commit:path. Lines are not named (CONTEXT_LINES).
+CONTEXT_OTHER = re.compile(r"([a-z][a-z0-9-]*)(?:@([^:]*))?:(.+)")
+CONTEXT_LINES = re.compile(r":\d+(?:[-–]\d+)?$")
+CONTEXT_ANCHOR = re.compile(r"[^\s#]+")
+HEX_COMMIT = re.compile(r"[0-9a-f]{7,40}")
+# The repository keys of this repository: its files are written as repository paths.
+THIS_REPOSITORY = ("casxi-build", "koine")
 ADR_REF = re.compile(r"ADR-(\d{4})")
 FINDING = re.compile(r"(?:KD|CD|UD|MD|DD)-\d{2,3}")
 OWNER_DECISION = re.compile(r"OD-[KCUMD]?\d{2}")
@@ -92,6 +112,8 @@ KEY = re.compile(r"[a-z][a-z0-9_]*")
 # Plain (unquoted) scalars are ASCII tokens: identifiers, references, paths, dates and numbers.
 # Any other string, such as Chinese text or text with spaces, is written in double quotes.
 PLAIN = re.compile(r"[A-Za-z0-9_./@#:-]+")
+# A template context entry that is a path or a pinned file instead of a placeholder.
+PATH_LIKE = re.compile(r"[0-9A-Za-z_.-]/|\.md(?![0-9A-Za-z_])|@[0-9a-f]{7}")
 # A template value that looks like a concrete identifier, reference or date instead of a placeholder.
 CONCRETE = re.compile(r"(?<![0-9A-Za-z_])(?:[a-z]+/\d+\.\d+/[A-Z]\d{2}|system/[MV]\d{2}|cas/[MFP]\d{2}"
                       r"|ADR-\d{4}|(?:KD|CD|UD|MD|DD)-\d|OD-[A-Z]?\d|D\d+(?![0-9A-Za-z_])|\d{4}-\d{2}-\d{2})"
@@ -143,7 +165,7 @@ def record(extra: set[str] = frozenset(), required: set[str] = frozenset(), crit
 SCHEMAS = {
     "adr": Schema({"relations", "delivers", "concludes", "basis"}, {"date", "status", "projects"}),
     "proposal": Schema({"id", "task", "batch", "criteria", "decided_by"}, {"status"}),
-    "start": record({"baseline", "denominators"}, {"task", "baseline"}),
+    "start": record({"baseline", "denominators", "context"}, {"task", "baseline"}),
     "batch": record(BATCH_KEYS, {"task", "batch"}, True),
     "close": record(BATCH_KEYS | {"closes"}, {"task", "batch", "closes"}, True),
     "stop": record(BATCH_KEYS, {"task", "batch"}, True),
@@ -295,6 +317,43 @@ class Document:
     def document_ref(self, value) -> str | None:
         return None if isinstance(value, str) and self.ctx.exists(value) else f"{value!r} is not an existing file"
 
+    def context_ref(self, value) -> str | None:
+        """One entry of a start record's context (ADR-0056 decisions 2 and 3)."""
+        if not isinstance(value, str):
+            return f"{value!r} is not a context entry (a repository path or repo@commit:path, as a string)"
+        target, hashed, anchor = value.partition("#")
+        if hashed and not CONTEXT_ANCHOR.fullmatch(anchor):
+            return f"{value!r}: the anchor after # is a heading anchor without spaces"
+        if CONTEXT_LINES.search(target):
+            return f"{value!r}: context names files and sections, not lines"
+        other = CONTEXT_OTHER.fullmatch(target)
+        if other:
+            repo, commit, path = other[1], other[2], other[3]
+            if repo not in REPOS:
+                return f"{value!r}: {repo} is not a repository key"
+            if repo in THIS_REPOSITORY:
+                return f"{value!r}: write files of this repository as repository paths"
+            if commit is None:
+                return f"{value!r}: write another repository's file as repo@commit:path"
+            if not HEX_COMMIT.fullmatch(commit):
+                return f"{value!r}: the commit is 7–40 lowercase hexadecimal digits"
+            baseline = self.data.get("baseline")
+            if not isinstance(baseline, list) or f"{repo}@{commit}" not in baseline:
+                return f"{value!r}: {repo}@{commit} is not one of baseline"
+            if path.startswith("/") or ".." in Path(path).parts or path.endswith("/"):
+                return f"{value!r}: the path is a file path inside {repo}"
+        else:
+            path = target
+            if path.startswith("/") or ".." in Path(path).parts:
+                return f"{value!r} is not a path inside this repository"
+            if path.endswith("/"):
+                return f"{value!r} names a directory; list its files"
+            if not self.ctx.exists(path):
+                return f"{value!r} is not an existing file of this repository"
+        if hashed and not path.endswith(".md"):
+            return f"{value!r}: anchors are used only with Markdown files"
+        return None
+
     @staticmethod
     def pattern_ref(pattern: re.Pattern, what: str):
         def check(self, value) -> str | None:
@@ -415,6 +474,10 @@ def check_value(doc: Document, key: str, value) -> None:
     }
     if key in lists:
         doc.check_list(key, value, lists[key])
+    elif key == "context":
+        doc.check_list(key, value, Document.context_ref)
+        if isinstance(value, list) and len(value) > CONTEXT_LIMIT:
+            doc.error(f"context lists {len(value)} entries; at most {CONTEXT_LIMIT}")
     elif key in {"date", "date_end"}:
         if type(value) is not datetime.date:
             doc.error(f"{key} must be an unquoted date YYYY-MM-DD")
@@ -697,6 +760,10 @@ def check_document(ctx: Context, relative: Path, text: str, place: str, data: di
                 doc.check_relations(value)
             for found in concrete_values(value):
                 doc.error(f"{key}: template values are placeholders, not concrete identifiers: {found!r}")
+            if key == "context" and isinstance(value, list):
+                for entry in value:
+                    if isinstance(entry, str) and PATH_LIKE.search(entry) and not CONCRETE.search(entry):
+                        doc.error(f"context: template values are placeholders, not paths: {entry!r}")
         return doc
     for key in sorted(set(data) & schema.allowed - {"kind"}):
         check_value(doc, key, data[key])
@@ -708,6 +775,9 @@ def check_document(ctx: Context, relative: Path, text: str, place: str, data: di
         end = data.get("date_end")
         if type(end) is datetime.date and type(data.get("date")) is datetime.date and end <= data["date"]:
             doc.error("date_end is later than date")
+        if kind == "start" and "context" in data and day < CONTEXT_FROM:
+            doc.error(f"context is used in start records dated {CONTEXT_FROM.isoformat()} or later; earlier ones "
+                      "are not backfilled (ADR-0056)")
     if kind == "adr":
         bullet = header_bullet(text, "日期")
         stated = re.search(r"\d{4}-\d{2}-\d{2}", bullet or "")

@@ -27,6 +27,7 @@ check-docs 在标题计数、数学式、链接、表宽与编号引用的检查
 | 标签 | 仓库键、`@`、标签名 | `kalyx@v0.1.0` | 格式 |
 | 制品 | 其他仓库：仓库键、可选的 `@` 提交、`:`、路径；本仓库（koine，原 casxi-build）：仓库内路径 | `krepi@dc973a0:docs/security.md`、`plans/kyto.md` | 本仓库的路径须存在 |
 | 文档 | 本仓库（koine，原 casxi-build）内路径 | `progress/history/krepi/2026-11-10-f03-t09-start.md` | 须存在 |
+| 上下文条目 | 开工记录 `context` 的一项：本仓库写仓库内路径（含 `atlas/`），其他仓库写仓库键、`@` 提交、`:`、路径；都可在之后写 `#` 与 Markdown 标题的锚点，不写行号 | `docs/decisions/0042-document-metadata.md`、`krepi@e099b40:docs/formal-verification.md#test-vectors` | 本仓库的路径须存在；其他仓库的 `仓库@提交` 须是 `baseline` 中的一项；见 [开工记录](#开工记录) |
 | 日期 | `YYYY-MM-DD`，America/Los_Angeles | `2026-11-10` | 不加引号 |
 
 仓库键：`casxi-build`、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`casxi-cas`、`casxi-system`、`casxi-atlas`、`koine`。仓库键按被引用对象的时间取：协调仓库转移改名为 `casxi-lab/koine` 之前的 PR 与提交写 `casxi-build`（并入之前的工具写 `casxi-atlas`），之后的写 `koine`；已有记录与 ADR 中的引用不改写（[ADR-0054](../decisions/0054-koine-project.md) 决策 1；[维护记录](../../progress/history/maintenance/2026-11-17-koine-keys.md)）。项目键（`projects` 的值）：`build`（只改协调仓库规则时）、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`koine`、`system`、`cas`。
@@ -98,7 +99,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 
 | `kind` | 记录 | 必填的键（`kind`、`date` 之外） | 另可用的键 | 模板 |
 | --- | --- | --- | --- | --- |
-| `start` | 开工记录（TS-06） | `task`、`baseline` | `denominators` | [开工记录](../../templates/task-start.md) |
+| `start` | 开工记录（TS-06） | `task`、`baseline` | `denominators`、`context` | [开工记录](../../templates/task-start.md) |
 | `batch` | 批次记录 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个 | `criteria_progress` | [批次记录](../../templates/batch-record.md) |
 | `close` | 关闭任务的那一批的记录 | 同 `batch`，加 `closes` | `criteria_progress` | 同上 |
 | `stop` | 停止记录（TS-07） | 同 `batch` | `criteria_progress` | 同上 |
@@ -142,6 +143,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | --- | --- | --- |
 | `baseline` | `start` | 开工记录固定的提交（提交引用）列表 |
 | `denominators` | `start` | 流式映射：计数型判据的键到冻结的条目数（正整数） |
+| `context` | `start` | 开工前要读、切片必读层不给出的文件或节（上下文条目）的列表，至多 20 项；没有可列的不写，写法见 [开工记录](#开工记录) |
 | `batch` | `batch`、`close`、`stop`、`decision` | 批次号，从 1 起的整数 |
 | `criteria_checked` | 同上 | 本批勾选的判据键列表，与判据行一致 |
 | `criteria_unchecked` | 同上 | “本批未勾选（第 n 次）”中的 n |
@@ -163,6 +165,29 @@ date: 2026-11-11
 task: kalyx/0.2/F03/T00
 baseline: [kalyx@0cd7971, casxi-build@7ed97f3, casxi-cas@f2d2fba]
 denominators: {D3: 16}
+---
+```
+
+`context` 列出开工前要读、而任务切片的必读层（`koine/0.1/A01/T01` D1）不给出的文件或节，如 ADR、提案、研究、架构与治理页，以及实现仓库的契约、需求、架构与约定；任务行、状态行与依赖任务的记录由切片给出，不列。没有可列的不写这个键（[ADR-0056](../decisions/0056-koine-context-and-assignees.md) 决策 1–6）：
+
+- **本仓库的文件。** 仓库内路径，含 `atlas/` 下的文件，不以 `/` 开头、不含 `..`；文件须存在，迁入归档目录的按原路径认（[归档目录](documents.md#归档目录)）。不写成 `koine@提交:路径`：开工时本仓库的提交已在 `baseline` 中。项目组工件目录中的本机文件不在任何仓库中，不列，照旧在正文写行内路径（[链接的目标](documents.md#链接的目标)）。
+- **其他仓库的文件。** `仓库@提交:路径`，`仓库@提交` 须恰是 `baseline` 中的一项：提交只写在 `baseline` 与正文的“基线”一条。检查不核对文件是否存在。
+- **锚点与行号。** 路径之后可以写 `#` 与锚点：GitHub 由 Markdown 标题生成的锚点，与正文链接的 `#` 部分相同，只用于 `.md` 文件，检查不核对它存在。含中文的条目整项加双引号。不写行号。
+- **多少。** 至多 20 项，不重复；大的 Markdown 文件写要读的节，不写整份。要读的字节由切片报告。
+- **“简称”一行。** 正文照旧可写，只作正文引文的缩写；它所指、开工前要读的文件列进 `context`。
+- **生效。** 文件名日期不早于 `CONTEXT_FROM` 的开工记录按本节写（见 [哪里必需](#哪里必需)）。
+
+```yaml
+---
+kind: start
+date: 2026-11-20
+task: krepi/0.1/V02/T00
+baseline: [krepi@e099b40, koine@f97ea3e3]
+context:
+  - docs/decisions/0018-krepi-0.1-plan-change.md
+  - "plans/krepi.md#形式化验证的组织"
+  - krepi@e099b40:docs/domains/memory/page-tables/contract.md
+  - krepi@e099b40:docs/formal-verification.md#specifications
 ---
 ```
 
@@ -192,7 +217,13 @@ merges: [krepi@7b131a5]
 这些表不用 YAML 头。下列结构自 [ADR-0042](../decisions/0042-document-metadata.md) 决策 13 中对应的回填 PR 起生效，在此之前照现有格式。
 
 - **版本表的“配对与外部前提”列。** [krepi 交付计划](../../plans/krepi.md) 的阶段表、[kalyx 交付计划](../../plans/kalyx.md) 与 [kyto 交付计划](../../plans/kyto.md) 的版本表加这一列，与 [kosmo 交付计划](../../plans/kosmo.md#版本) 的同名列相同。子句以“；”分隔，每个子句只写一个其他项目的版本（如“kosmo 0.4”）、标签（如 kalyx 的 `v0.3.0`）或目标全集条目（如 kyto「HIL 的 CM5 板型」），以“与 … 配对”“锁定 …”“前提：…”“门在 … 之后”“… 期间”“… 后段”或“… 门前后”之一引出，后三种写时间位置（[两种时间位置的加入](../../progress/history/maintenance/2026-11-13-version-column-timing.md)）；没有时写“—”。三张表的这一列由 [维护记录](../../progress/history/maintenance/2026-11-13-version-table-relations.md) 回填，各子句的出处、采用的读法与 kosmo 一列的核对见该记录。
-- **发现登记。** 列为 `| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |`。状态取 OPEN、ABSORBED（纳入某任务的开工记录）、RESOLVED、TRANSFERRED（改归另一项目）或 DEFERRED；来源写登记它的任务（及批次）或 PR；建议归属照旧写文字，以完整编号写承接任务。处置过的行移到同列的“已处置”子表，不删；改写之前已删去的行，负责人 2026-11-13 决定补回“已处置”子表（[补回记录](../../progress/history/maintenance/2026-11-13-disposed-findings-restore.md)）。
+- **发现登记。** 列为 `| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |`（末列由 [ADR-0056](../decisions/0056-koine-context-and-assignees.md) 加入）。状态取 OPEN、ABSORBED（纳入某任务的开工记录）、RESOLVED、TRANSFERRED（改归另一项目）或 DEFERRED；来源写登记它的任务（及批次）或 PR；建议归属照旧写文字：建议、理由、拒绝与交负责人决定。处置过的行移到同列的“已处置”子表，不删；改写之前已删去的行，负责人 2026-11-13 决定补回“已处置”子表（[补回记录](../../progress/history/maintenance/2026-11-13-disposed-findings-restore.md)）。
+- **承接任务列。** 写负责处置该条目的任务（ADR-0056 决策 7–12）：
+  - 值是“—”，或一个以上完整的任务编号，各加反引号，以“、”分隔、不加空格；不写里程碑、区间与文字，可以写其他项目的任务。
+  - 登记时“建议归属”指定了承接者的，同时写进本列；只作例句、写明不属于或交负责人决定的，写“—”。任务开工时拒绝一条，在同一 PR 中从本列删去自己，理由写在“建议归属”。处置之后行移到“已处置”子表，本列不改；处置它的任务由处置记录的 `resolves` 给出。
+  - 预留行（各阶段计划“SR：预留任务的规则”一条点名的任务）有归属它、尚未处置的条目，当且仅当本阶段状态页的发现登记中有一行状态为 OPEN、本列含它；不从“建议归属”的文字推断。这只是可执行的必要条件，依赖与 BLOCKED 照 TS-17。koine 0.1 自 ADR-0056 起按本列判定，krepi 0.1 自 `koine/0.1/C00/T02` 给它加列的那一批起，此前照 [ADR-0018](../decisions/0018-krepi-0.1-plan-change.md) 决策 6 的原读法。
+  - 过渡：`scripts/check_krepi_stages.py` 的常量 `LEGACY_FINDING_HEADER` 所列的页（krepi 0.1、kalyx 0.2、kosmo 0.1、kyto 0.1 与已关闭的 kalyx 0.1）新旧表头都认，`koine/0.1/C00/T02` 回填一页就在同一 PR 中把它删去；这些页加列之前，承接任务照旧以完整编号写在“建议归属”中。其他状态页（含以后新建的）只认新表头。
+  - 检查：两张表表头相同；本列的写法；本项目的编号有定义、没有取消。有新表头的页上，预留行与“下一步”核对：PLANNED 而没有 OPEN 的承接行的，不是“下一步”某项的首个编号；IN PROGRESS 的是；koine 的预留行有 OPEN 的承接行、依赖都 COMPLETE 时也是（它优先取得 A 线的活动位）。
 - **待负责人决定。** 未决的表在各项目中都是 `| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |`；决定之后在“已决定”子表加一行 `| 编号 | 决定日期 | 结论 | 记入 |`，不在导言中写一句话。
 
 ## 哪里必需
@@ -206,6 +237,8 @@ merges: [krepi@7b131a5]
 | 其他 Markdown 文件，包括计划、状态页、研究、架构、冻结的归档与 System、CAS 的历史记录 | 不用 |
 
 `ADR_REQUIRED_FROM` 原为 ADR-0042 的编号，ADR 回填后为 1；`REQUIRED_FROM` 是 ADR-0042 合并日的次日，记录回填之后不再决定哪里必需，只用来区分 ADR-0042 之前写成的记录：文件名日期早于它的记录才可以保留 [批次记录](#批次记录) 所说的两种旧写法。两者都是 `scripts/check_metadata.py` 中的常量；ADR-0042 合并时已有的提案曾列在常量 `PROPOSALS_WITHOUT_METADATA` 中，提案回填后按 ADR-0042 决策 14 删去（[维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-require.md)）。`LATER_CHANGE_ERRORS` 自 ADR 回填起为真，缺少“后续变更”注记是错误。
+
+开工记录的 `context` 不是必填键（[ADR-0056](../decisions/0056-koine-context-and-assignees.md) 决策 1、16）：同一脚本中的常量 `CONTEXT_FROM` 是 ADR-0056 合并日的次日；文件名日期不早于它的开工记录照 [开工记录](#开工记录) 写，没有可列的不写；早于它的写成于这条规则之前，不回填，有这个键是错误。
 
 ## 模板与检查
 
