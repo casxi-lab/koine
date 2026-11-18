@@ -23,7 +23,7 @@
 | --- | --- | --- | --- |
 | koine/0.1/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0055；[开工](../history/koine/2026-11-18-g00-t00-start.md)、[批 1](../history/koine/2026-11-18-g00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t00-close.md)、[计划变更](../history/koine/2026-11-18-g00-t00-plan-change.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T01 | PLANNED | NOT RUN | — |
-| koine/0.1/G00/T02 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-g00-t02-start.md)；批 1 比较提案进行中；D2 待负责人（OD-D05）；预算 2 批，用 0 |
+| koine/0.1/G00/T02 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-g00-t02-start.md)；[批 1](../history/koine/2026-11-18-g00-t02-batch1.md) 比较提案，未勾选（第 1 次）；D2 待负责人（OD-D05）；预算 2 批，用 1 |
 | koine/0.1/G00/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T01 | PLANNED | NOT RUN | — |
@@ -46,7 +46,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
 1. `koine/0.1/A00/T00`（A 线，已开工）：本批判据 D1、D2（批 1）；D3–D6 在合并之后完成，D3 照 OD-D01 的决定；剩余预算 1 批。
-2. `koine/0.1/G00/T02`（G/C 线，已开工）：批 1 不勾选（比较提案）；剩余预算 2 批。
+2. `koine/0.1/G00/T02`（G/C 线，已开工）：批 2 → D1–D5；剩余预算 1 批。
 
 ## 待负责人决定
 
