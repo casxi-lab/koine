@@ -28,6 +28,15 @@ other repositories as repo@commit:path whose repo@commit is one of the record's 
 heading anchor of a Markdown file, and none names lines. The key is optional, left out when nothing is listed, and
 used from CONTEXT_FROM on: start records written before that day were not backfilled and do not carry it.
 
+Research, architecture, governance and product pages carry front matter of their own kinds (ADR-0057,
+docs/governance/metadata.md#研究架构治理与产品): a file is one of these four kinds when the category table of
+docs/governance/documents.md places it in the category of that name and it is not frozen material, which carries
+no front matter. Research repeats a few facts of its body that this module compares: date with the date line of the
+lead, baseline with the snapshot commits of the lead, and, in the domain documents of the four target groups (the
+subdirectories of TARGET_GROUPS), codes with the code sections of the body and with the group's code table
+(TARGET_GROUPS). The four kinds need front matter when added on or after FOUR_KINDS_FROM or not committed yet; the
+add date is read from git (added_dates), and koine/0.1/C00/T01 backfills the files added before.
+
 check-docs.py replaces the block by empty lines before its body checks (title count, math, links,
 tables and identifier references), so those checks do not see the front matter and their line
 numbers stay those of the file; this module checks the block instead.
@@ -35,10 +44,14 @@ numbers stay those of the file; this module checks the block instead.
 from __future__ import annotations
 
 import datetime
+import os
 from pathlib import Path
+import posixpath
 import re
+import subprocess
+from urllib.parse import unquote
 
-from check_documents import ARCHIVE, normalise
+from check_documents import ARCHIVE, RULES_PAGE, categorise, is_frozen_material, load_rules, normalise
 from check_krepi_stages import (CANCELLED_HEADING, KALYX, KOINE, KOSMO, KREPI, KYTO, retired as is_retired,
                                 retired_exempt, rows, section_span)
 
@@ -66,6 +79,10 @@ REQUIRED_FROM = datetime.date(2026, 11, 13)
 CONTEXT_FROM = datetime.date(2026, 11, 19)
 # At most this many context entries (ADR-0056 decision 5); large Markdown files are listed by section anchors.
 CONTEXT_LIMIT = 20
+# The day after the merge of ADR-0057 (decisions 14 and 16): research, architecture, governance and product files
+# added on or after it, or not committed yet, need front matter; the ones added before may lack it until
+# koine/0.1/C00/T01 backfills them and extends the requirement to all of them (its D4).
+FOUR_KINDS_FROM = datetime.date(2026, 11, 19)
 # History directories whose dated records carry front matter (all of them since the record backfill;
 # the list of proposals without front matter went with the proposal backfill, ADR-0042 decision 14).
 RECORD_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "koine", "kyma", "maintenance")
@@ -144,6 +161,34 @@ REOPENED_KEYS = {"task", "after_batch", "criteria"}
 TICKING_KINDS = ("batch", "close", "stop", "decision")
 SAMPLE_EVENTS = ("ordered", "arrived", "unboxed")
 
+# The four document kinds of ADR-0057: their kind is the key of their category in docs/governance/documents.md.
+FOUR_KINDS = ("research", "architecture", "governance", "product")
+# The directories of the four kinds, for the add dates read from git.
+FOUR_KIND_DIRS = ("docs/research", "docs/architecture", "docs/governance", "docs/product")
+LIFECYCLES = ("active", "reference", "legacy")
+# The target research groups (ADR-0057 decisions 6 and 7): the subdirectory of docs/research/, its project and its
+# code table, the section CODE_SECTION_HEADING of a plan page whose rows link each code to its section. The CAS
+# target research has no such table: the kalyx target scope takes its codes wholesale from the research and the
+# frozen CAS target scope, so its codes are compared with the body only.
+TARGET_GROUPS = {
+    "cas-target": ("kalyx", None),
+    "krepi-target": ("krepi", "plans/krepi-target-codes.md"),
+    "kosmo-target": ("kosmo", "plans/kosmo-target-scope.md"),
+    "kyto-target": ("kyto", "plans/kyto-target-scope.md"),
+}
+CODE_SECTION_HEADING = re.compile(r"(?m)^## 代码目录[ \t]*$")
+# A code: one or two capital letters and one or two digits (KO01, C01, K01, A1, X8).
+CODE = re.compile(r"[A-Z]{1,2}[0-9]{1,2}")
+# A code section: a level-2 or level-3 heading whose text starts with a code.
+CODE_HEADING = re.compile(r"(#{2,3}) ([A-Z]{1,2}[0-9]{1,2})(?: |$)")
+CODE_ROW = re.compile(r"\| \[([A-Z]{1,2}[0-9]{1,2})\]\(<?([^)\s>]+)>?\) \|")
+HEADING = re.compile(r"(#{1,6})\s+(.+?)\s*#*\s*$")
+# A commit in the lead: @ and 7–40 hexadecimal digits, in backticks or not; followed by ":" it quotes a file
+# (repo@commit:path) and stays out of baseline (ADR-0057 decision 9).
+LEAD_COMMIT = re.compile(r"@`?([0-9a-f]{7,40})(?![0-9A-Za-z_])`?(:?)")
+# The date line: the first non-empty line of the lead starts with a label ending in 日期, a full-width colon and a date.
+DATE_LINE = re.compile(r"(?:- )?[^\s：]*日期：(\d{4}-\d{2}-\d{2})")
+
 RECORD_KEYS = {"kind", "date", "date_end", "task", "tasks", "prs", "merges", "artifacts", "adrs", "findings",
                "resolves"}
 BATCH_KEYS = {"batch", "criteria_checked", "criteria_unchecked", "criteria_progress"}
@@ -184,8 +229,13 @@ SCHEMAS = {
     "directive": record(),
     "step": record(required={"task"}),
     "integration": record(required={"tasks"}),
+    # The four kinds (ADR-0057); the keys that depend on the place inside docs/research/ are checked by check_four_kind.
+    "research": Schema({"baseline", "codes", "projects", "lifecycle", "successor"}, {"date"}),
+    "architecture": Schema({"lifecycle", "successor"}, {"projects"}),
+    "governance": Schema({"lifecycle", "successor"}, {"projects"}),
+    "product": Schema({"lifecycle", "successor"}, {"projects"}),
 }
-RECORD_KINDS = set(SCHEMAS) - {"adr", "proposal"}
+RECORD_KINDS = set(SCHEMAS) - {"adr", "proposal"} - set(FOUR_KINDS)
 
 
 def split_front_matter(text: str) -> tuple[list[str] | None, int]:
@@ -211,9 +261,12 @@ def blank_front_matter(text: str) -> str:
 class Context:
     """Facts of the repository that references are checked against."""
 
-    def __init__(self, root: Path, texts: dict[Path, str], docs: dict[Path, str]):
+    def __init__(self, root: Path, texts: dict[Path, str], docs: dict[Path, str], rules: list | None = None):
         self.root = root
         self.texts = texts
+        self.docs = docs
+        self.rules = rules or []
+        self.tables: dict[str, dict[str, list[tuple[int, str, str]]]] = {}
         self.defined: set[str] = set()
         self.cancelled: set[str] = set()
         for project in PROJECTS:
@@ -240,6 +293,42 @@ class Context:
         parts = Path(value).parts
         return (bool(parts) and not value.startswith("/") and ".." not in parts and parts[0] not in IGNORED
                 and ((self.root / value).is_file() or (self.root / ARCHIVE / value).is_file()))
+
+    def prose(self, value: str) -> str | None:
+        """The prose (check-docs.py) of the Markdown file of this repository at `value` or at archive/<value>."""
+        for candidate in (self.root / value, self.root / ARCHIVE / value):
+            text = self.docs.get(candidate.resolve())
+            if text is not None:
+                return text
+        return None
+
+    def default_lifecycle(self, value: str) -> str | None:
+        """The default lifecycle of the category of the path `value` (docs/governance/documents.md#类别表)."""
+        keys = categorise(value, self.rules)
+        return next((rule.default for rule in self.rules if len(keys) == 1 and rule.key == keys[0]), None)
+
+    def code_table(self, group: str) -> dict[str, list[tuple[int, str, str]]]:
+        """The code table of a target group (TARGET_GROUPS): code -> [(line, linked file, anchor)] for the rows of
+        the section CODE_SECTION_HEADING that link a code; empty for a group without a table."""
+        if group in self.tables:
+            return self.tables[group]
+        page = TARGET_GROUPS[group][1]
+        table: dict[str, list[tuple[int, str, str]]] = {}
+        text = (self.prose(page) or "") if page else ""
+        lines = text.splitlines()
+        span = section_span(text, CODE_SECTION_HEADING) if text else None
+        for number in range(span[0], span[1] + 1) if span else ():
+            found = CODE_ROW.match(lines[number - 1])
+            if found:
+                target, _, anchor = found[2].partition("#")
+                linked = posixpath.normpath(posixpath.join(posixpath.dirname(page), unquote(target)))
+                table.setdefault(found[1], []).append((number, linked, unquote(anchor)))
+        self.tables[group] = table
+        return table
+
+    def code_owners(self, code: str, group: str) -> list[str]:
+        """The projects of the other target groups whose code tables list `code`."""
+        return [TARGET_GROUPS[other][0] for other in TARGET_GROUPS if other != group and code in self.code_table(other)]
 
 
 class Document:
@@ -316,6 +405,19 @@ class Document:
 
     def document_ref(self, value) -> str | None:
         return None if isinstance(value, str) and self.ctx.exists(value) else f"{value!r} is not an existing file"
+
+    def successor_ref(self, value) -> str | None:
+        """One successor of a legacy document (ADR-0057 decision 4): a document of this repository, a file of
+        another repository (repo:path, optionally repo@commit:path), a task or a finding."""
+        if not isinstance(value, str):
+            return f"{value!r} is not a successor"
+        if FINDING.fullmatch(value):
+            return None
+        if any(project.ident.fullmatch(value) for project in PROJECTS):
+            return self.task_ref(value, task_only=True)
+        if ARTIFACT.fullmatch(value) or self.ctx.exists(value):
+            return self.artifact_ref(value)
+        return f"{value!r} is neither a document of this repository, repo:path, a task ID nor a finding ID"
 
     def context_ref(self, value) -> str | None:
         """One entry of a start record's context (ADR-0056 decisions 2 and 3)."""
@@ -470,7 +572,8 @@ def check_value(doc: Document, key: str, value) -> None:
         "criteria": Document.pattern_ref(CRITERION_KEY, "a criterion key (Dn)"),
         "projects": Document.enum_ref(PROJECT_KEYS), "delivers": Document.criterion_ref,
         "concludes": Document.pattern_ref(OWNER_DECISION, "an owner-decision ID"),
-        "basis": Document.document_ref,
+        "basis": Document.document_ref, "successor": Document.successor_ref,
+        "codes": Document.pattern_ref(CODE, "a code (letters and digits, such as KO01, C01 or A1)"),
     }
     if key in lists:
         doc.check_list(key, value, lists[key])
@@ -508,6 +611,8 @@ def check_value(doc: Document, key: str, value) -> None:
             doc.error("sample must be a non-empty string")
     elif key == "event":
         doc.check_scalar(key, value, Document.enum_ref(SAMPLE_EVENTS))
+    elif key == "lifecycle":
+        doc.check_scalar(key, value, Document.enum_ref(LIFECYCLES))
     elif key == "id":
         doc.check_scalar(key, value, Document.pattern_ref(PROPOSAL_ID, "a stable proposal ID"))
 
@@ -629,6 +734,222 @@ def required(relative: Path, place: str) -> bool:
     return place in {"proposal", "record", "template"}
 
 
+def document_rules(root: Path) -> tuple[list, list]:
+    """The category table and the frozen list of docs/governance/documents.md; empty when the page is missing
+    (its errors are reported by check_documents.py)."""
+    page = root / RULES_PAGE
+    return load_rules(page.read_text(), []) if page.is_file() else ([], [])
+
+
+def four_kind_place(relative: Path, rules: list, frozen: list) -> str:
+    """research, architecture, governance or product for a file the category table places in the category of that
+    name, "frozen" for frozen material of these categories (it carries no front matter), else "other". A file in
+    the archive directory is placed by its original path."""
+    path = original_path(relative).as_posix()
+    keys = categorise(path, rules)
+    if len(keys) != 1 or keys[0] not in FOUR_KINDS:
+        return "other"
+    return "frozen" if is_frozen_material(path, frozen) else keys[0]
+
+
+def added_dates(root: Path) -> tuple[dict[str, datetime.date] | None, set[str], str | None]:
+    """The add dates of the committed files of the four kinds (ADR-0057 decision 16), the committed paths and a
+    warning.
+
+    The add date of a path is the author date (America/Los_Angeles) of the most recent non-merge commit that added
+    it; a path that only merge commits added (in a conflict resolution) takes the date of the most recent merge none
+    of whose parents had it. That is git log -c, which lists for a merge only the files that differ from all its
+    parents: git log -m compares each parent in turn, so every later merge of a branch that forked before the path
+    existed would list it again and move its date. Renames count as additions of the new path. Outside a git
+    checkout whose top level is `root` (test fixtures) nothing is read; in a shallow clone the add dates are unknown
+    and a warning says so. In both cases the dates are None, and no file of the four kinds is required to carry
+    front matter."""
+    def git(*args: str) -> str:
+        env = dict(os.environ, TZ="America/Los_Angeles")
+        return subprocess.run(["git", "-C", str(root), "-c", "core.quotepath=off", *args], capture_output=True,
+                              text=True, check=True, env=env).stdout
+    try:
+        if Path(git("rev-parse", "--show-toplevel").strip()).resolve() != root.resolve():
+            return None, set(), None
+        if git("rev-parse", "--is-shallow-repository").strip() == "true":
+            return None, set(), (f"shallow clone: the add dates of research, architecture, governance and product "
+                                 f"files are unknown, so none is required to carry front matter ({GUIDE}#哪里必需)")
+        committed = set(git("ls-tree", "-r", "--name-only", "HEAD", "--", *FOUR_KIND_DIRS).splitlines())
+        log = git("log", "-c", "--diff-filter=A", "--no-renames", "--name-only", "--no-show-signature", "--no-color",
+                  "--date=format-local:%Y-%m-%d", "--format=@%P %ad", "--", *FOUR_KIND_DIRS)
+    except (OSError, subprocess.CalledProcessError):
+        return None, set(), None
+    plain: dict[str, datetime.date] = {}
+    merged: dict[str, datetime.date] = {}
+    merge, day = False, None
+    for line in log.splitlines():
+        if line.startswith("@"):
+            parts = line[1:].split()
+            merge, day = len(parts) > 2, datetime.date.fromisoformat(parts[-1])
+        elif line and day is not None:
+            (merged if merge else plain).setdefault(line, day)  # the log lists the most recent commit first
+    return {**merged, **plain}, committed, None
+
+
+def four_kind_missing(relative: Path, added: tuple[dict[str, datetime.date] | None, set[str], str | None]) -> str | None:
+    """Why a file of the four kinds without front matter must have it, or None (ADR-0057 decision 14): it is not
+    committed yet, or git added it on or after FOUR_KINDS_FROM. Without add dates nothing is required."""
+    dates, committed, _ = added
+    path = relative.as_posix()
+    if dates is None:
+        return None
+    if path not in committed:
+        return "the file is not committed yet, and new research, architecture, governance and product files carry it"
+    day = dates.get(path)
+    if day is not None and day >= FOUR_KINDS_FROM:
+        return f"added on {day.isoformat()}, on or after {FOUR_KINDS_FROM.isoformat()}"
+    return None
+
+
+def research_place(path: str) -> tuple[str, str | None]:
+    """Where a research path is (ADR-0057 decision 1): ("domain", group) in a target group directory,
+    ("foundations", group) for the foundations page of a group, ("topical", None) for the other files of
+    docs/research/, and ("unknown", directory) in a directory that is not a target group."""
+    parts = path.split("/")
+    if len(parts) == 4:
+        return ("domain", parts[2]) if parts[2] in TARGET_GROUPS else ("unknown", parts[2])
+    group = next((group for group in TARGET_GROUPS if parts[-1] == f"{group}-foundations.md"), None)
+    return ("foundations", group) if group else ("topical", None)
+
+
+def heading_anchors(body: str) -> dict[int, str]:
+    """The anchor of the heading on each line of a prose body, computed as check-docs.py computes anchors (GitHub's
+    slugs, with -1, -2 … for repeated ones)."""
+    seen: dict[str, int] = {}
+    found: dict[int, str] = {}
+    for number, line in enumerate(body.splitlines(), 1):
+        heading = HEADING.fullmatch(line)
+        if not heading:
+            continue
+        text = re.sub(r"<[^>]+>", "", re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", heading[2]))
+        slug = re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-")
+        found[number] = f"{slug}-{seen[slug]}" if seen.get(slug) else slug
+        seen[slug] = seen.get(slug, 0) + 1
+    return found
+
+
+def lead_lines(body: str) -> list[tuple[int, str]]:
+    """The lead of a prose body: the lines between the title and the first level-2 heading, with line numbers."""
+    lines = body.splitlines()
+    title = next((index for index, line in enumerate(lines) if line.startswith("# ")), None)
+    if title is None:
+        return []
+    lead = []
+    for index in range(title + 1, len(lines)):
+        if lines[index].startswith("## "):
+            break
+        lead.append((index + 1, lines[index]))
+    return lead
+
+
+def check_codes(doc: Document, body: str, group: str) -> None:
+    """codes of a target research domain document (ADR-0057 decisions 6 and 7): the code sections of the body, in
+    their order; codes of the document's domain only; and the group's code table."""
+    codes = doc.data.get("codes")
+    if not isinstance(codes, list):
+        return
+    path = original_path(doc.relative).as_posix()
+    prefix = doc.relative.name.split("-", 1)[0].upper()
+    project, page = TARGET_GROUPS[group]
+    anchors = heading_anchors(body)
+    sections = [(number, found[2], anchors.get(number, "")) for number, line in enumerate(body.splitlines(), 1)
+                if (found := CODE_HEADING.match(line))]
+    listed = [code for code in codes if isinstance(code, str) and CODE.fullmatch(code)]
+    for code in listed:
+        if not re.fullmatch(rf"{prefix}[0-9]{{1,2}}", code):
+            owners = doc.ctx.code_owners(code, group)
+            other = f"; {code} is a code of {', '.join(owners)}, and a document lists the codes of its own group" \
+                if owners else ""
+            doc.error(f"codes: {code} is not a code of this document's domain {prefix}{other}")
+    body_codes = [code for _, code, _ in sections]
+    seen: set[str] = set()
+    for number, code, _ in sections:
+        if code in seen:
+            doc.error(f"the body has a second code section {code}", number)
+        elif code not in listed:
+            doc.error(f"the code section {code} is not listed in codes", number)
+        seen.add(code)
+    for code in listed:
+        if code not in body_codes:
+            doc.error(f"codes lists {code}, but the body has no code section {code}")
+    if set(listed) == set(body_codes) and len(listed) == len(body_codes) and listed != body_codes:
+        doc.error(f"codes are listed in the order of the code sections: {', '.join(body_codes)}")
+    if page is None:
+        return
+    table = doc.ctx.code_table(group)
+    section = {code: anchor for _, code, anchor in sections}
+    for code in dict.fromkeys(listed):
+        entries = table.get(code, [])
+        if not entries:
+            doc.error(f"codes: {code} is missing from the code table of {project} ({page}#代码目录)")
+        elif len(entries) > 1:
+            doc.error(f"codes: the code table of {project} lists {code} {len(entries)} times "
+                      f"({', '.join(f'{page}:{line}' for line, _, _ in entries)})")
+        elif entries[0][1:] != (path, section.get(code)):
+            line, linked, anchor = entries[0]
+            doc.error(f"codes: the code table entry of {code} ({page}:{line}) links {linked}#{anchor}, "
+                      f"not the section {code} of this document")
+    for code, entries in table.items():
+        for line, linked, _ in entries:
+            if linked == path and code not in listed:
+                doc.error(f"the code table of {project} ({page}:{line}) links {code} to this document, "
+                          f"but codes does not list it")
+
+
+def check_four_kind(doc: Document, body: str) -> None:
+    """The rules of the four kinds that depend on the place, the lead and other keys (ADR-0057)."""
+    data = doc.data
+    path = original_path(doc.relative).as_posix()
+    life = data.get("lifecycle")
+    if life in LIFECYCLES and life == doc.ctx.default_lifecycle(path):
+        doc.error(f"lifecycle: {life} is the default of the category {doc.kind}; leave the key out")
+    if life == "legacy" and "successor" not in data:
+        doc.error("a legacy document names its successors in successor")
+    if "successor" in data and life != "legacy":
+        doc.error("successor is given only with lifecycle: legacy")
+    if doc.kind != "research":
+        return
+    role, group = research_place(path)
+    if role == "unknown":
+        doc.error(f"docs/research/{group}/ is not a target group directory ({', '.join(TARGET_GROUPS)}); "
+                  f"a new group is added to the group table of {GUIDE} first")
+        return
+    if role == "topical" and "projects" not in data:
+        doc.error("missing keys for topical research: projects")
+    if role != "topical" and "projects" in data:
+        doc.error("projects: the directory gives the project of target research; leave the key out")
+    if role == "domain" and "codes" not in data:
+        doc.error("missing keys for a domain document of a target group: codes")
+    elif role == "domain":
+        check_codes(doc, body, group)
+    elif "codes" in data:
+        doc.error("codes is used only in the domain documents of the target groups (docs/research/<group>/)")
+    lead = lead_lines(body)
+    first = next(((number, line) for number, line in lead if line.strip()), None)
+    stated = DATE_LINE.match(first[1]) if first else None
+    if stated and type(data.get("date")) is datetime.date and data["date"].isoformat() != stated[1]:
+        doc.error(f"date {data['date'].isoformat()} differs from the date line ({stated[1]})")
+    snapshots = list(dict.fromkeys(found[1] for _, line in lead for found in LEAD_COMMIT.finditer(line)
+                                   if not found[2]))
+    baseline = data.get("baseline")
+    if snapshots and baseline is None:
+        doc.error(f"missing baseline: the lead names the snapshot commits {', '.join(snapshots)}")
+    if isinstance(baseline, list):
+        written = {entry.split("@", 1)[1] for entry in baseline if isinstance(entry, str) and COMMIT.fullmatch(entry)}
+        missing = [sha for sha in snapshots if sha not in written]
+        extra = sorted(written - set(snapshots))
+        if missing:
+            doc.error(f"baseline lacks the snapshot commits of the lead: {', '.join(missing)}")
+        if extra:
+            doc.error(f"baseline lists {', '.join(extra)}, not a snapshot commit of the lead (a quotation "
+                      f"repo@commit:path stays in the text)")
+
+
 def header_bullet(text: str, label: str) -> str | None:
     """The text of the header bullet `- <label>：` (with its continuation lines) between the H1 and the
     first level-2 heading, or None."""
@@ -729,7 +1050,8 @@ def check_layout(doc: Document, text: str, size: int) -> None:
 def check_document(ctx: Context, relative: Path, text: str, place: str, data: dict) -> Document:
     kind = data.get("kind")
     template = place == "template"
-    allowed = {"adr": {"adr"}, "proposal": {"proposal"}, "template": set(SCHEMAS)}.get(place, RECORD_KINDS)
+    allowed = ({"adr": {"adr"}, "proposal": {"proposal"}, "template": set(SCHEMAS)}.get(place)
+               or ({place} if place in FOUR_KINDS else RECORD_KINDS))
     if place == "record":
         allowed = ({"maintenance"} if original_path(relative).parts[2] == "maintenance"
                    else RECORD_KINDS - {"maintenance"})
@@ -778,6 +1100,8 @@ def check_document(ctx: Context, relative: Path, text: str, place: str, data: di
         if kind == "start" and "context" in data and day < CONTEXT_FROM:
             doc.error(f"context is used in start records dated {CONTEXT_FROM.isoformat()} or later; earlier ones "
                       "are not backfilled (ADR-0056)")
+    if kind in FOUR_KINDS:
+        check_four_kind(doc, ctx.docs.get((ctx.root / relative).resolve(), blank_front_matter(text)))
     if kind == "adr":
         bullet = header_bullet(text, "日期")
         stated = re.search(r"\d{4}-\d{2}-\d{2}", bullet or "")
@@ -803,10 +1127,14 @@ def validate_metadata(root: Path, texts: dict[Path, str],
     errors: list[str] = []
     warnings: list[str] = []
     found: list[tuple[Path, Path, str, str, list[str], int]] = []
+    rules, frozen = document_rules(root)
+    added = None
     for path in sorted(texts):
         relative = path.relative_to(root)
         text = texts[path]
         place = location(relative)
+        if place == "other":
+            place = four_kind_place(relative, rules, frozen)
         block, size = split_front_matter(text)
         lines = text.splitlines()
         if block is None:
@@ -818,18 +1146,30 @@ def validate_metadata(root: Path, texts: dict[Path, str],
                 errors.append(f"{relative}:1: front matter starts at line 1; nothing precedes it")
             elif place in {"adr", "proposal", "record", "template"} and required(relative, place):
                 errors.append(f"{relative}:1: missing front matter (ADR-0042; see {GUIDE})")
+            elif place in FOUR_KINDS:
+                if added is None:
+                    added = added_dates(root)
+                    if added[2]:
+                        warnings.append(added[2])
+                message = four_kind_missing(relative, added)
+                if message:
+                    errors.append(f"{relative}:1: missing front matter: {message} (ADR-0057; see {GUIDE}#哪里必需)")
             continue
         if place == "alias":
             errors.append(f"{relative}:1: the historical decision alias carries no front matter")
             continue
+        if place == "frozen":
+            errors.append(f"{relative}:1: frozen material carries no front matter ({RULES_PAGE}#冻结清单, ADR-0055)")
+            continue
         if place == "other":
             errors.append(f"{relative}:1: front matter is used only in ADRs, proposals other than cas-*.md, "
-                          f"dated records in progress/history/{{{','.join(RECORD_DIRS)}}}/ and templates ({GUIDE})")
+                          f"dated records in progress/history/{{{','.join(RECORD_DIRS)}}}/, templates and research, "
+                          f"architecture, governance and product pages that are not frozen ({GUIDE})")
             continue
         found.append((path, relative, text, place, block, size))
     if found and yaml is None:
         return errors + [f"PyYAML is not installed; run {INSTALL} (ADR-0042)"], warnings, {"metadata": len(found)}
-    ctx = Context(root, texts, docs)
+    ctx = Context(root, texts, docs, rules)
     adrs: list[Document] = []
     records: list[Document] = []
     for path, relative, text, place, block, size in found:

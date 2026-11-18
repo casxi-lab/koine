@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.1/G00 | IN PROGRESS | NOT RUN | 4 个任务；T00、T02 COMPLETE，T01 IN PROGRESS |
+| koine/0.1/G00 | IN PROGRESS | NOT RUN | 4 个任务；T00、T01、T02 COMPLETE |
 | koine/0.1/G01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | PLANNED | NOT RUN | — |
@@ -22,7 +22,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | koine/0.1/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0055；[开工](../history/koine/2026-11-18-g00-t00-start.md)、[批 1](../history/koine/2026-11-18-g00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t00-close.md)、[计划变更](../history/koine/2026-11-18-g00-t00-plan-change.md)；预算 2 批，用 2 |
-| koine/0.1/G00/T01 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-g00-t01-start.md)；[批 1](../history/koine/2026-11-18-g00-t01-batch1.md) 比较提案，未勾选（第 1 次）；D2 待负责人（OD-D06）；登记 DD-11；预算 2 批，用 1 |
+| koine/0.1/G00/T01 | COMPLETE | PASS | D1–D6 勾选；ADR-0057；[开工](../history/koine/2026-11-18-g00-t01-start.md)、[批 1](../history/koine/2026-11-18-g00-t01-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t01-close.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T02 | COMPLETE | PASS | D1–D5 勾选；ADR-0056；[开工](../history/koine/2026-11-18-g00-t02-start.md)、[批 1](../history/koine/2026-11-18-g00-t02-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t02-close.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T00 | PLANNED | NOT RUN | — |
@@ -46,7 +46,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
 1. `koine/0.1/A01/T00`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/G00/T01`（G/C 线，已开工）：批 2 → D1–D6；剩余预算 1 批。
+2. `koine/0.1/C00/T00`（G/C 线）：本批判据待开工记录；剩余预算 4 批。
 
 ## 待负责人决定
 
@@ -54,7 +54,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-D06 | 研究文档与目标全集代码的关系写进 YAML 头，还是只在计划页的代码表：只在代码表；进 YAML、与代码表并存并由检查核对；进 YAML、作为唯一处（任务行 D2 交负责人；涉及 krepi、kosmo、kyto 的代码表与 CAS 目标研究） | `koine/0.1/G00/T01` D2；`koine/0.1/C00/T01` D1、D2 | 推荐只在代码表：代码表已逐个链接研究小节（krepi 412、kosmo 197、kyto 133，锚点都对得上），YAML 再写一份要两处同步；决定前批 2 不写 ADR 正文 |
 
 ### 已决定
 
@@ -65,6 +64,7 @@
 | OD-D03 | 2026-11-18 | CAS 治理页 2 份与 System、CAS 的旧编号对照 `plans/id-migration.md`、`plans/cas-id-migration.md` 冻结归档（两组都选“冻结归档 (Recommended)”）；CAS 研究只归档 2 份专题研究，20 份目标研究保留为 reference（选“只归档 2 份专题研究”，不是推荐项） | [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 8 |
 | OD-D04 | 2026-11-18 | DD-05 的 9 个文件与 `progress/history/roadmap/R01-system-foundation.md` 纳入冻结清单，即批准计划变更（负责人选“纳入 9 个与 R01 (Recommended)”） | [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 9、17；[计划变更记录](../history/koine/2026-11-18-g00-t00-plan-change.md) |
 | OD-D05 | 2026-11-18 | 预留行的可执行性只按发现登记的“承接任务”列判定，各页加列起生效：koine 0.1 随 `koine/0.1/G00/T02` 批 2，krepi 0.1 随 `koine/0.1/C00/T02` 的 krepi 一批；ADR-0018 决策 6 加注记，krepi 的计划不改字（负责人选“只按列，各页加列起生效 (Recommended)”） | [ADR-0056](../../docs/decisions/0056-koine-context-and-assignees.md) 决策 11、12 |
+| OD-D06 | 2026-11-18 | 研究与目标全集代码的关系进 YAML、与代码表并存：目标研究的域文档写 `codes`，检查核对它与正文的代码小节和 krepi、kosmo、kyto 的代码表（负责人选“进 YAML，与代码表并存”，不是推荐项）；CAS 的 19 份只与正文核对（设计定，随 ADR 审阅） | [ADR-0057](../../docs/decisions/0057-koine-document-fields.md) 决策 6、7 |
 
 ## 发现登记
 
@@ -79,6 +79,8 @@
 | DD-09 | 2026-11-18 | OPEN | `koine/0.1/G00/T02` 批 2（独立审查） | ADR-0056 决策 9 只写了承接任务列在登记与开工拒绝时怎样改，没有写一条 OPEN 的发现被另一任务的 PR 改归时本列怎样改（DD-01 经 koine#479 改归即这种情形） | `koine/0.1/C00/T02`（回填各页时写定并补进 metadata.md） | `koine/0.1/C00/T02` |
 | DD-10 | 2026-11-18 | OPEN | `koine/0.1/G00/T02` 批 2（独立审查） | `context` 中带 `./` 前缀的路径能通过检查，读者要先规范化；承接任务列（与正文）中写错主线的其他项目编号哪个项目的检查都不报 | `koine/0.1/A02/T00`（读取时规范化路径；跨项目编号的核对另定） | `koine/0.1/A02/T00` |
 | DD-11 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 开工 | 四类文档插入 YAML 头之后，不带提交而指向它们的 `路径:行` 引文在 HEAD 上错位：`koine@8ffe3b73` 上 999 处、指向 45 个文件，其中现行页 6 个文件 28 处（krepi 0.1 与 kosmo 0.1 的状态页、`plans/kosmo-target-scope.md`、`plans/krepi-target-v0.2.md`、`plans/krepi-id-migration.md`、`docs/architecture/formula-conversion.md`）；钉住提交的 822 处不受影响 | `koine/0.1/C00/T01` 开工时纳入或拒绝：批次记录逐文件写出插入的行数，供按 HEAD 读的引文换算；引文的写法属目标全集 0.2 的 Y05；改写其他项目页面中的行号不在 `koine/0.1/C00/T01` 的判据中 | `koine/0.1/C00/T01` |
+| DD-12 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 批 2 | 抽取器的 `docProjectOf`（`atlas/extractor/sources/docs.ts`）按目录名把 `docs/research/cas-target/` 记为项目 `cas`，[ADR-0057](../../docs/decisions/0057-koine-document-fields.md) 决策 7 的组表记为 `kalyx`；kosmo、kyto 的代码表链接只读成文件级的一般链接，不按代码读出小节 | `koine/0.1/A02/T00` 开工时纳入或拒绝（其 D2 读四类文档的字段与组表）；不影响推送程序 | `koine/0.1/A02/T00` |
+| DD-13 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 批 2 | `AGENTS.md` 第 27 行写“ADR、提案、历史记录与模板的 YAML 头按文档元数据写”，ADR-0057 之后研究、架构、治理与产品文档也带 YAML 头；check-docs 会对新文件报错，但入口页的这一句不全 | `koine/0.1/G01/T01` 开工时纳入或拒绝（其 D3 把 AGENTS 收为路由、规则正文链接治理页） | `koine/0.1/G01/T01` |
 
 ### 已处置
 
