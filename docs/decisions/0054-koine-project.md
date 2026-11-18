@@ -36,7 +36,7 @@ relations:
   - **修订 [ADR-0042](0042-document-metadata.md) 决策 17。** casxi-atlas 原定是不属于任何 Project 的独立私有仓库、没有任务行、不计入任何预算；自本 ADR 起它整仓归入 Project koine，并入 koine 仓库的 `atlas/` 目录，开发是 koine 的任务（决策 3）。生成的索引与数据仍不写回文档（该决策的理由不变）。ADR-0042 的决策 18（部署在 homelab）不变；决策 6、11、13 中 YAML 头扩到研究、架构、治理与产品文档的修订不由本 ADR 做，由 `koine/0.1/G00/T01` 的 ADR 承担（决策 4）。ADR-0042 页首的“后续变更”注记随本 PR 加入，正文不改。
   - **扩展 [ADR-0042](0042-document-metadata.md) 决策 6、11 的位置清单。** 带 YAML 头的历史记录目录加 `progress/history/koine/`，koine 的记录按现有的种类与字段表写（新项目的登记，规则推出）；字段表与回填清单不变。
   - **补充 [ADR-0016](0016-system-task-scoping.md)。** TS-01–TS-19 适用于 koine 的全部任务，修改 [任务边界规则](../governance/task-scoping.md) 首段的适用范围，并在第二段加一句链接 koine 对 TS-07 第 8 项与 TS-17 的读法（决策 7）。条文不变。
-  - **细化 [ADR-0001](0001-multi-repository.md) 的施工协调仓库。** 协调仓库 `erthoaers/casxi-build` 转移并改名为 `casxi-lab/koine`，历史与 PR 编号保留，并入 casxi-atlas（决策 1、3）；独立仓库与协调仓库的分工不变，按 [ADR-0017](0017-krepi-refoundation.md) 在 `casxi-lab` 下以产品名命名。
+  - **细化 [ADR-0001](0001-multi-repository.md) 的施工协调仓库。** 协调仓库 `erthoaers/casxi-build` 转移并改名为 `casxi-lab/koine`，历史与 PR 编号保留，并入 casxi-atlas（决策 1、3）；独立仓库与协调仓库的分工不变；新名与 `casxi-lab` 下其他仓库一样取产品名。
   - 上列 ADR 的正文不改。
 - 基线：casxi-build main@`d53fb0b`；casxi-atlas main@`2d93946`（#10 的合并提交，homelab #198 已固定其镜像）。本 ADR 与同一 PR 不改实现仓库。
 - 公开性：本 ADR、casxi-build（转移后为 `casxi-lab/koine`）与 casxi-atlas 都是私有的。koine 的文件都在 koine 仓库中，不改公开仓库（krepi、kalyx、kosmo、kyto、kamp、krino、kyklo）；外部文档那几版写进公开仓库的文档规范用英文、自成一体，不提及也不链接私有仓库（决策 9）。
