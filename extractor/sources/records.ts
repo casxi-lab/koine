@@ -2271,7 +2271,7 @@ export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): 
 /** Keys in schema order (common keys, with the kind-specific ones after `tasks`). */
 export const RECORD_FM_KEYS = [
   'kind', 'date', 'date_end', 'task', 'tasks', 'projects', 'tag', 'commit', 'sample', 'event', 'batch',
-  'criteria_checked', 'criteria_unchecked', 'criteria_progress', 'closes', 'prs', 'merges', 'artifacts',
+  'criteria_checked', 'criteria_unchecked', 'criteria_progress', 'criteria_reopened', 'closes', 'prs', 'merges', 'artifacts',
   'adrs', 'findings', 'resolves', 'baseline', 'denominators',
 ] as const;
 export type RecordFmKey = (typeof RECORD_FM_KEYS)[number];

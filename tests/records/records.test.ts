@@ -436,6 +436,13 @@ describe('front matter', () => {
     expect(diagnostics.map(d => d.code).sort()).toEqual(['record-front-matter-differs', 'record-front-matter-key']);
   });
 
+  it('accepts criteria_reopened, a plan-change key of the metadata rules (2026-11-15)', () => {
+    const { r } = record('krepi__2026-11-11-f04-t08-batch1.md');
+    const text = `---\nkind: plan-change\ndate: 2026-11-15\ntasks: [kyto/0.1/M00/T00]\ncriteria_reopened:\n  - {task: kyto/0.1/M00/T00, after_batch: 2, criteria: [D2, D3]}\n---\n\n# 计划变更\n`;
+    const { diagnostics } = parseRecord(r.id, text, ctx, HINTS);
+    expect(diagnostics.filter(d => d.code === 'record-front-matter-key')).toEqual([]);
+  });
+
   it('round trip: derived front matter prepended to the record reads back the same facts', () => {
     for (const name of ['krepi__2026-11-11-f03-t08-close.md', 'kalyx__2026-11-11-f03-t00-start.md', 'kyto__2026-11-11-cm5-arrival.md', 'kalyx__2026-11-07-checkpoint-v0.1.0.md']) {
       const { r } = record(name);
