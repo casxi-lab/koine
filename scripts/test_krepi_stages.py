@@ -1152,6 +1152,203 @@ class KoineStages(Fixture, unittest.TestCase):
         self.assertError('plans/krepi.md: undefined koine stage reference koine/0.1/A01/T01')
 
 
+NEW_HEADER = '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |\n| --- | --- | --- | --- | --- | --- | --- |\n'
+OLD_HEADER = '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |\n| --- | --- | --- | --- | --- | --- |\n'
+
+
+def finding(number, status='OPEN', assignee='—', text='发现', owner='建议'):
+    """A findings register row; assignee None leaves out the 承接任务 cell (the columns before ADR-0056)."""
+    cells = [number, '2026-11-20', status, '开工', text, owner] + ([] if assignee is None else [assignee])
+    return '| ' + ' | '.join(cells) + ' |\n'
+
+
+def register(rows=(), disposed=(), header=NEW_HEADER, disposed_header=None):
+    """A "## 发现登记" section with its "### 已处置" table."""
+    return (f'\n## 发现登记\n\n{header}' + ''.join(rows) + '\n### 已处置\n\n' + (disposed_header or header)
+            + ''.join(disposed))
+
+
+def next_steps(*tasks):
+    """A "## 下一步" section whose numbered items start with `tasks`."""
+    return '\n## 下一步\n\n' + ''.join(f'{number}. `{task}`（活动）：本批判据 D1。\n'
+                                         for number, task in enumerate(tasks, 1))
+
+
+class Findings:
+    """Status pages with a findings register (ADR-0056); `page` appends sections to the fixture status page."""
+
+    STATE = None
+
+    def reset(self):
+        """Start again from the fixture files."""
+        self.tearDown()
+        self.setUp()
+
+    def page(self, *sections):
+        path = (self.root / self.STATE).resolve()
+        self.docs[path] += ''.join(sections)
+
+
+class KoineFindings(Findings, Fixture, unittest.TestCase):
+    """The 承接任务 column and the reserved task of a koine page (S1–S12 of docs/proposals/koine-context-ownership.md,
+    S7 as corrected by its review). koine/0.1/A00/T01 is the reserved task where a test adds it."""
+
+    FILES = ((KOINE_PLAN, KOINE_FIXTURE_PLAN), (KOINE_STATE, KOINE_FIXTURE_STATE),
+             (KOINE_OVERVIEW, KOINE_FIXTURE_OVERVIEW))
+    STATE = KOINE_STATE
+    validate = staticmethod(validate_koine_stages)
+
+    def reserve(self, state='PLANNED', deps='—'):
+        """Add the reserved task koine/0.1/A00/T01 (its plan row, queue entry, SR rule and status row)."""
+        self.replace(KOINE_PLAN, '| koine/0.1/C00/T00 | 归档迁移 | `koine/0.1/G00/T00` | D1：迁移 | — | M |\n',
+                     '| koine/0.1/C00/T00 | 归档迁移 | `koine/0.1/G00/T00` | D1：迁移 | — | M |\n'
+                     f'| koine/0.1/A00/T01 | 预留 | {deps} | D1：条目 | — | L |\n')
+        self.replace(KOINE_PLAN, '| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n',
+                     '| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n| 4 | `koine/0.1/A00/T01` | 预留 |\n')
+        self.replace(KOINE_PLAN, '## 推进队列\n', '**SR：预留任务的规则**（适用 `koine/0.1/A00/T01`）\n\n## 推进队列\n')
+        self.replace(KOINE_STATE, '| koine/0.1/A00/T00 | PLANNED | NOT RUN | 队列第 1 位 |\n',
+                     '| koine/0.1/A00/T00 | PLANNED | NOT RUN | 队列第 1 位 |\n'
+                     f'| koine/0.1/A00/T01 | {state} | NOT RUN | 预留，已处置 0 项 |\n')
+
+    def test_valid_cells(self):
+        # S1: —, one task, several tasks and another project's task, in both tables.
+        self.page(next_steps('koine/0.1/A00/T00'), register(
+            [finding('DD-01'), finding('DD-02', assignee='`koine/0.1/C00/T00`'),
+             finding('DD-03', assignee='`koine/0.1/G00/T00`、`krepi/0.1/F00/T02`')],
+            [finding('DD-04', 'RESOLVED', '`koine/0.1/A00/T00`'), finding('DD-05', 'RESOLVED')]))
+        self.assertEqual(self.errors(), [])
+
+    def test_pages_outside_the_legacy_list_need_the_column(self):
+        # S2: koine 0.1 is not in LEGACY_FINDING_HEADER.
+        self.page(register([finding('DD-01', assignee=None)], header=OLD_HEADER))
+        self.assertError('progress/projects/koine-0.1.md:12: the findings register lacks the 承接任务 column (ADR-0056)')
+
+    def test_both_tables_have_the_same_columns(self):
+        # S4
+        self.page(register([finding('DD-01')], [finding('DD-02', 'RESOLVED', None)], disposed_header=OLD_HEADER))
+        self.assertError('the disposed findings table has other columns than the first one')
+
+    def test_other_columns_are_rejected(self):
+        self.page(register(header='| 编号 | 日期 | 状态 | 发现 |\n| --- | --- | --- | --- |\n'))
+        self.assertError('the findings register has the columns 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务')
+
+    def test_cell_format(self):
+        # S5: spaces, bare IDs, other separators, — with IDs, an empty cell; S6: a milestone and a range.
+        for cell in ('`koine/0.1/C00/T00`、 `koine/0.1/G00/T00`', 'koine/0.1/C00/T00',
+                     '`koine/0.1/C00/T00`,`koine/0.1/G00/T00`', '—、`koine/0.1/C00/T00`', '', '`koine/0.1/C00`',
+                     '`koine/0.1/C00/T00`–`T01`', '`koine/0.1/C00/T00` 等'):
+            with self.subTest(cell=cell):
+                self.reset()
+                self.page(register([finding('DD-01', assignee=cell)]))
+                self.assertError(f'承接任务 of DD-01 is — or backticked task IDs separated by 、, not {cell!r}')
+
+    def test_cell_tasks_are_defined(self):
+        # S6: an undefined task, a cancelled task and a task named twice.
+        self.replace(KOINE_PLAN, '| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n',
+                     '| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n\n## 取消的任务\n\n| 取消的 ID | 取消日期 | 原范围 | 继任 |\n'
+                     '| --- | --- | --- | --- |\n| koine/0.1/C00/T05 | 2026-11-18 | 旧迁移 | `koine/0.1/C00/T00` |\n')
+        self.page(register([finding('DD-01', assignee='`koine/0.1/C00/T09`'),
+                            finding('DD-02', assignee='`koine/0.1/C00/T05`'),
+                            finding('DD-03', assignee='`koine/0.1/C00/T00`、`koine/0.1/C00/T00`')]))
+        errors = self.errors()
+        for fragment in ('承接任务 of DD-01 names the undefined task koine/0.1/C00/T09',
+                         '承接任务 of DD-02 names the cancelled task koine/0.1/C00/T05',
+                         '承接任务 of DD-03 names koine/0.1/C00/T00 twice'):
+            self.assertTrue(any(fragment in error for error in errors), (fragment, errors))
+
+    def test_runnable_reserved_task_takes_the_active_slot(self):
+        # S7, koine: an OPEN finding names the reserved task and its dependencies are COMPLETE.
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', assignee='`koine/0.1/A00/T01`')]))
+        self.assertError('reserved task koine/0.1/A00/T01 is runnable')
+        self.reset()
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T01', 'koine/0.1/G00/T00'),
+                  register([finding('DD-01', assignee='`koine/0.1/A00/T01`')]))
+        self.assertEqual(self.errors(), [])
+
+    def test_reserved_task_waiting_on_a_dependency_is_not_listed(self):
+        # S7, koine: the dependency koine/0.1/G00/T00 is not COMPLETE.
+        self.reserve(deps='`koine/0.1/G00/T00`')
+        self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', assignee='`koine/0.1/A00/T01`')]))
+        self.assertEqual(self.errors(), [])
+
+    def test_idle_reserved_task_is_not_listed(self):
+        # S8: no OPEN finding names it, yet 下一步 starts an item with it.
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T01'), register([finding('DD-01', assignee='`koine/0.1/C00/T00`')]))
+        self.assertError('reserved task koine/0.1/A00/T01 is idle: no OPEN finding names it in 承接任务')
+        # Naming it later in an item does not list it.
+        self.reset()
+        self.reserve()
+        self.page('\n## 下一步\n\n1. `koine/0.1/A00/T00`：之后才是 `koine/0.1/A00/T01`。\n', register())
+        self.assertEqual(self.errors(), [])
+
+    def test_disposed_findings_leave_the_reserved_task_idle(self):
+        # S10: the finding that names it is RESOLVED in the disposed table.
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T01'),
+                  register(disposed=[finding('DD-01', 'RESOLVED', '`koine/0.1/A00/T01`')]))
+        self.assertError('reserved task koine/0.1/A00/T01 is idle')
+        self.reset()
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T00'),
+                  register(disposed=[finding('DD-01', 'RESOLVED', '`koine/0.1/A00/T01`')]))
+        self.assertEqual(self.errors(), [])
+
+    def test_reserved_task_in_progress_is_listed(self):
+        # S12
+        self.reserve('IN PROGRESS')
+        self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', 'ABSORBED', '`koine/0.1/A00/T01`')]))
+        self.assertError('reserved task koine/0.1/A00/T01 is IN PROGRESS, but no item of 下一步 starts with it')
+        self.reset()
+        self.reserve('IN PROGRESS')
+        self.page(next_steps('koine/0.1/A00/T01'), register([finding('DD-01', 'ABSORBED', '`koine/0.1/A00/T01`')]))
+        self.assertEqual(self.errors(), [])
+
+
+class KrepiFindings(Findings, Fixture, unittest.TestCase):
+    """The 承接任务 column on a krepi page: krepi/0.1/F00/T00 is the reserved task (SR rule added in setUp)."""
+
+    FILES = ((PLAN, FIXTURE_PLAN), (STATE, FIXTURE_STATE), (OVERVIEW, FIXTURE_OVERVIEW), (MIGRATION, FIXTURE_MIGRATION))
+    STATE = STATE
+    validate = staticmethod(validate_krepi_stages)
+
+    def setUp(self):
+        super().setUp()
+        self.replace(PLAN, '## 推进队列\n', '**SR：预留任务的规则**（适用 `krepi/0.1/F00/T00`）\n\n## 推进队列\n')
+        self.replace(STATE, '| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN | 队列第 1 位 |',
+                     '| krepi/0.1/F00/T00 | PLANNED | NOT RUN | 预留，已处置 0 项 |')
+
+    def test_legacy_pages_accept_both_headers(self):
+        # S3: krepi 0.1 is in LEGACY_FINDING_HEADER until koine/0.1/C00/T02 adds the column.
+        self.page(register([finding('KD-01', assignee=None)], header=OLD_HEADER))
+        self.assertEqual(self.errors(), [])
+        self.reset()
+        self.page(register([finding('KD-01')]))
+        self.assertEqual(self.errors(), [])
+
+    def test_runnable_krepi_reserved_task_waits_for_its_position(self):
+        # S7, krepi: whether it is in the active slot depends on the runnable entries before it.
+        self.page(next_steps('krepi/0.1/F00/T01'), register([finding('KD-01', assignee='`krepi/0.1/F00/T00`')]))
+        self.assertEqual(self.errors(), [])
+
+    def test_example_in_the_text_does_not_assign(self):
+        # S9, the regression of KD-189: the text names the reserved task only as an example.
+        row = finding('KD-189', text='重跑之后仍未通过，例如由 `krepi/0.1/F00/T00` 重验', assignee='—',
+                      owner='负责人决定；`krepi/0.1/F00/T00` 只是例句')
+        self.page(next_steps('krepi/0.1/F00/T01'), register([row]))
+        self.assertEqual(self.errors(), [])
+        self.reset()
+        self.page(next_steps('krepi/0.1/F00/T00'), register([row]))
+        self.assertError('reserved task krepi/0.1/F00/T00 is idle')
+
+    def test_old_header_is_not_computed(self):
+        # S11: during the transition the reserved task of a page with the old header is not checked.
+        self.page(next_steps('krepi/0.1/F00/T00'), register([finding('KD-01', assignee=None)], header=OLD_HEADER))
+        self.assertEqual(self.errors(), [])
+
+
 class RepositoryStages(unittest.TestCase):
     """The committed krepi, kalyx, kosmo, kyto and koine stage plans and status pages satisfy the same rules."""
 

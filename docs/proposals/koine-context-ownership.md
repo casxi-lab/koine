@@ -1,14 +1,16 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: koine/0.1/G00/T02
 batch: 1
 criteria: [D1, D2, D3, D4]
+decided_by: [ADR-0056]
 ---
 
 # koine 上下文清单与结构化归属：比较提案
 
 - **性质**：`koine/0.1/G00/T02` 批 1 的比较提案（[koine 交付计划](../../plans/koine.md#任务行与执行) 的“决策任务”一条），覆盖判据 D1–D4 的候选、证据与批 2 的检查清单。D2 中预留行判定方式的改变交负责人选择（OD-D05，见 [待负责人决定](#待负责人决定)），回答写进批 2 的 ADR；其余取舍是起草时定的设计，随 ADR 审阅，负责人可以逐条否决。本提案不是决定，推荐项是起草建议；它不改语料，不增加任何任务的交付物或判据（TS-01）。
+- **决定**：负责人 2026-11-18 的回答与采纳见 [ADR-0056](../decisions/0056-koine-context-and-assignees.md)，规则在 [文档元数据](../governance/metadata.md)；OD-D05 取推荐的第 1 项。与下文不同的是：`context` 没有可列的不写键，检查只在有键时核对，日期常量之前的开工记录不得有这个键（M2、M3 随之改）；“已处置”行的承接任务照 `koine/0.1/C00/T02` D2 只写“建议归属”点名的任务，koine 0.1 的 DD-05、DD-07 因此写“—”；`atlas/` 的路径可以写。下文照批 1 原样保留。
 - **判据与分母**：任务行见 [0.1 阶段计划](../../plans/koine-0.1.md#koine01g00-文档模型决策)；细化与分母见 [开工记录](../../progress/history/koine/2026-11-18-g00-t02-start.md)：D1 为 74 份开工记录，D2 为 4 条预留行，D4 为 koine 0.1 发现登记的 8 行。
 - **基线**：koine main@`4df2bbb9`。下文的计数都由项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/g00-t02/draft/context_owner_draft.py` 在这一提交上算出（只用标准库，从 git 读，不读工作区），输出在 `koine-01/g00-t02/out/`；实现仓库文件的字节数取自本机 checkout 中记录所钉的提交。
 

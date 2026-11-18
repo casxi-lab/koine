@@ -65,6 +65,12 @@ BACKFILLED_ADR_REQUIRED_FROM = check_metadata.ADR_REQUIRED_FROM
 BATCH = "kind: batch\ndate: 2026-11-20\ntask: krepi/0.1/F00/T01\nbatch: 1\ncriteria_checked: [D1]\n"
 ADR_FRONT = "kind: adr\ndate: 2026-11-20\nstatus: accepted\nprojects: [build]\n"
 RECORD = "progress/history/krepi/2026-11-20-f00-t01-batch1.md"
+START = "progress/history/krepi/2026-11-20-f00-t01-start.md"
+START_FRONT = "kind: start\ndate: 2026-11-20\ntask: krepi/0.1/F00/T01\nbaseline: [krepi@1234567, koine@abcdef0]\n"
+
+
+def start(front: str, title: str = "# 开工记录：krepi/0.1/F00/T01") -> str:
+    return record(front, line=None, title=title)
 
 
 class MetadataChecks(unittest.TestCase):
@@ -76,7 +82,8 @@ class MetadataChecks(unittest.TestCase):
         self.write("plans/archive/system.md", SYSTEM)
         self.write("docs/decisions/0001-first.md", adr(None, 1))
         for patch in (mock.patch.object(check_metadata, "ADR_REQUIRED_FROM", 2),
-                      mock.patch.object(check_metadata, "REQUIRED_FROM", datetime.date(2026, 11, 15))):
+                      mock.patch.object(check_metadata, "REQUIRED_FROM", datetime.date(2026, 11, 15)),
+                      mock.patch.object(check_metadata, "CONTEXT_FROM", datetime.date(2026, 11, 20))):
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -466,6 +473,127 @@ class MetadataChecks(unittest.TestCase):
         self.assertRejected(f"{task} is closed, but D1, reopened after batch 1, was not checked again")
         self.write(close, record(batch.format(n=2, keys="D1, D3, D4").replace("kind: batch", "kind: close") + "closes: true\n",
                                  line="本批勾选：D1、D3、D4"))
+        self.assertAccepted()
+
+    # The context key of start records (ADR-0056; M1–M14 of docs/proposals/koine-context-ownership.md, adjusted
+    # to the owner's answers: the key is left out when nothing is listed, and start records dated before
+    # CONTEXT_FROM do not carry it).
+
+    def write_start(self, entries: str, relative: str = START, front: str = START_FRONT) -> None:
+        self.write(relative, start(front.replace("date: 2026-11-20", f"date: {relative.split('/')[-1][:10]}")
+                                   + entries))
+
+    def test_context_entries(self):
+        # M1: both kinds of entries, atlas/ paths of this repository, quoted Chinese and plain English anchors.
+        self.write("atlas/extractor/join.ts", "export {};\n")
+        self.write_start('context:\n  - plans/krepi-0.1.md\n  - "plans/krepi-0.1.md#取消的任务"\n'
+                         '  - atlas/extractor/join.ts\n  - krepi@1234567:docs/formal-verification.md#test-vectors\n'
+                         '  - krepi@1234567:src/lib.rs\n')
+        self.assertAccepted()
+
+    def test_context_is_optional_from_its_date_and_absent_before(self):
+        before = "progress/history/krepi/2026-11-19-f00-t01-start.md"
+        # M2: a start record dated before CONTEXT_FROM was written without the key and is not backfilled.
+        self.write_start("", relative=before)
+        self.assertAccepted()
+        self.write_start("context: [plans/krepi-0.1.md]\n", relative=before)
+        self.assertRejected(f"{before}:1: context is used in start records dated 2026-11-20 or later")
+        (self.root / before).unlink()
+        # M3: from CONTEXT_FROM on the key is left out when nothing is listed.
+        self.write_start("")
+        self.assertAccepted()
+        self.write_start("context: [plans/krepi-0.1.md]\n")
+        self.assertAccepted()
+
+    def test_context_only_in_start_records(self):
+        # M4
+        self.write(RECORD, record(BATCH + "context: [plans/krepi-0.1.md]\n"))
+        self.assertRejected("unknown keys for kind batch: context")
+
+    def test_context_entries_are_strings_in_a_non_empty_list(self):
+        # M5 and M12.
+        for entries, fragment in (("context: []\n", "context is empty; a key without content is left out"),
+                                  ("context: plans/krepi-0.1.md\n", "context must be a list"),
+                                  ("context: [{a: b}]\n", "{'a': 'b'} is not a context entry"),
+                                  ("context: [12]\n", "12 is not a context entry"),
+                                  ("context: [plans/krepi-0.1.md, plans/krepi-0.1.md]\n",
+                                   "context lists 'plans/krepi-0.1.md' twice")):
+            with self.subTest(entries=entries):
+                self.write_start(entries)
+                self.assertRejected(fragment)
+
+    def test_context_paths_of_this_repository(self):
+        # M6: the file exists, at its path or moved into the archive directory under its original path.
+        self.write_start("context: [plans/missing.md]\n")
+        self.assertRejected("context: 'plans/missing.md' is not an existing file of this repository")
+        self.write_start("context: [plans/archive/kyma.md]\n")
+        self.assertRejected("'plans/archive/kyma.md' is not an existing file")
+        self.write("archive/plans/archive/kyma.md", "# kyma 计划归档\n")
+        self.assertAccepted()
+        # M7: inside the repository, a file rather than a directory.
+        for entry, fragment in (("/Volumes/x.md", "is not a path inside this repository"),
+                                ("../x.md", "is not a path inside this repository"),
+                                ("plans/", "names a directory")):
+            with self.subTest(entry=entry):
+                self.write_start(f"context: [{entry}]\n")
+                self.assertRejected(f"context: '{entry}' {fragment}")
+        # M8: this repository's files are not pinned to a commit.
+        for entry in ("koine@abcdef0:plans/krepi-0.1.md", "casxi-build@1234567:plans/krepi-0.1.md"):
+            with self.subTest(entry=entry):
+                self.write_start(f"context: [{entry}]\n")
+                self.assertRejected("write files of this repository as repository paths")
+
+    def test_context_files_of_other_repositories(self):
+        # M9: repo@commit:path with a known repository key and a commit of baseline.
+        for entry, fragment in (("krepi:docs/x.md", "write another repository's file as repo@commit:path"),
+                                ("krepi@abcdef0:docs/x.md", "krepi@abcdef0 is not one of baseline"),
+                                ("krepi@12345:docs/x.md", "the commit is 7–40 lowercase hexadecimal digits"),
+                                ("kalyx@1234567:docs/x.md", "kalyx@1234567 is not one of baseline"),
+                                ("atlasx@1234567:docs/x.md", "atlasx is not a repository key")):
+            with self.subTest(entry=entry):
+                self.write_start(f"context: [{entry}]\n")
+                self.assertRejected(fragment)
+
+    def test_context_anchors_and_lines(self):
+        # M10: an anchor is non-empty, without spaces, and follows a Markdown file only.
+        for entry, fragment in (("plans/krepi-0.1.md#", "the anchor after # is a heading anchor without spaces"),
+                                ('"plans/krepi-0.1.md#a b"', "the anchor after # is a heading anchor without spaces"),
+                                ("krepi@1234567:src/lib.rs#x", "anchors are used only with Markdown files"),
+                                ("requirements.txt#x", "anchors are used only with Markdown files")):
+            with self.subTest(entry=entry):
+                self.write("requirements.txt", "PyYAML==6.0.3\n")
+                self.write_start(f"context: [{entry}]\n")
+                self.assertRejected(fragment)
+        # M11: no line numbers; their form is target scope 0.2 Y05.
+        for entry in ("plans/krepi-0.1.md:12", "krepi@1234567:src/lib.rs:10", "krepi@1234567:src/lib.rs:10-12"):
+            with self.subTest(entry=entry):
+                self.write_start(f"context: [{entry}]\n")
+                self.assertRejected("context names files and sections, not lines")
+
+    def test_context_limit(self):
+        # M13: at most 20 entries (ADR-0056 decision 5).
+        entries = [f"krepi@1234567:docs/f{number}.md" for number in range(20)]
+        self.write_start(f"context: [{', '.join(entries)}]\n")
+        self.assertAccepted()
+        self.write_start(f"context: [{', '.join(entries + ['krepi@1234567:docs/extra.md'])}]\n")
+        self.assertRejected("context lists 21 entries; at most 20")
+
+    def test_template_context_is_a_placeholder(self):
+        # M14
+        placeholder = 'kind: start\ndate: "待填写"\ntask: "待填写"\nbaseline: ["待填写"]\ndenominators: {Dk: "待填写"}\n'
+        self.write("templates/task-start.md", start(placeholder + 'context: ["待填写"]\n', title="# 开工记录"))
+        self.assertAccepted()
+        for entry, fragment in (("plans/krepi-0.1.md", "context: template values are placeholders, not paths"),
+                                ("README.md", "context: template values are placeholders, not paths"),
+                                ("krepi@1234567:docs/x.md", "not concrete identifiers")):
+            with self.subTest(entry=entry):
+                self.write("templates/task-start.md", start(placeholder + f"context: [{entry}]\n", title="# 开工记录"))
+                self.assertRejected(fragment)
+
+    def test_the_start_template_of_this_repository_is_valid(self):
+        # The committed template carries the context placeholder (ADR-0056 decision 20).
+        template = Path(__file__).resolve().parents[1] / "templates/task-start.md"
+        self.write("templates/task-start.md", template.read_text())
         self.assertAccepted()
 
     # Places, proposals and templates.
