@@ -18,7 +18,7 @@
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03 |
 | krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；T00、T05、T06、T07、T09、T12 已关闭，T04、T08、T10、T11 未开工 |
-| krepi/0.1/V01 | PLANNED | NOT RUN | FDT 有界解析与页表逻辑的规格与精化 |
+| krepi/0.1/V01 | IN PROGRESS | NOT RUN | FDT 有界解析与页表逻辑的规格与精化；T00 已开工，T01 未开工 |
 | krepi/0.1/V02 | PLANNED | NOT RUN | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核 |
 | krepi/0.1/V03 | PLANNED | NOT RUN | 上下文校验的规格与精化 |
 | krepi/0.1/V04 | PLANNED | NOT RUN | 调度预算账本的规格与精化 |
