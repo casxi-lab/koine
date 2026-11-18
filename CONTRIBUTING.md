@@ -6,7 +6,7 @@
 
 ## 目录与语言
 
-koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md)）分两部分：仓库根照本页与 [AGENTS](AGENTS.md) 的中文协调规则；`atlas/`（casxi-atlas 的代码、测试与部署）与 `.github/workflows/atlas-image.yml` 照下文 [实现仓库文档与初始化要求](#实现仓库文档与初始化要求) 的英文规则，具体写在 [`atlas/README.md`](atlas/README.md) 的“Rules for this directory”一节。`atlas/` 不是独立仓库，不另设 AGENTS 与 CONTRIBUTING；`scripts/check-docs.py` 与 `scripts/check_metadata.py` 不检查 `atlas/` 下的文件，它们由 `atlas/` 自己的测试与镜像工作流检查。
+koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md)）分两部分：仓库根照本页与 [AGENTS](AGENTS.md) 的中文协调规则；`atlas/`（atlas 的代码、测试与部署）与 `.github/workflows/atlas-image.yml` 照下文 [实现仓库文档与初始化要求](#实现仓库文档与初始化要求) 的英文规则，具体写在 [`atlas/README.md`](atlas/README.md) 的“Rules for this directory”一节。`atlas/` 不是独立仓库，不另设 AGENTS 与 CONTRIBUTING；`scripts/check-docs.py` 与 `scripts/check_metadata.py` 不检查 `atlas/` 下的文件，它们由 `atlas/` 自己的测试与镜像工作流检查。
 
 ## 文档信息归属
 
@@ -48,13 +48,13 @@ build 维护规范、提案及 krepi 阶段计划（归档的 M/V 计划已冻�
 
 ## 实现仓库文档与初始化要求
 
-以下规则适用于全部实现仓库：`krepi`、`kosmo`、`kalyx`、`kamp`、`krino`、`kyklo`、`kyto`、冻结的 `casxi-cas` 与 `casxi-system`、已归档的 `kyma`、koine 的工具 `casxi-atlas`（[ADR-0042](docs/decisions/0042-document-metadata.md) 决策 17；立项后为 koine 仓库的 `atlas/` 目录，按目录照本节规则写，见 [ADR-0054](docs/decisions/0054-koine-project.md) 决策 3），以及今后建立的 Python 等组件（产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)）。`casxi-build` 是协调仓库，继续使用现有中文规划、决策、里程碑和进度记录，不套用实现仓库的文档清理规则。
+以下规则适用于全部实现仓库：`krepi`、`kosmo`、`kalyx`、`kamp`、`krino`、`kyklo`、`kyto`、冻结的 `casxi-cas` 与 `casxi-system`、已归档的 `kyma`、koine 的工具 `atlas`（[ADR-0042](docs/decisions/0042-document-metadata.md) 决策 17；立项后为 koine 仓库的 `atlas/` 目录，按目录照本节规则写，见 [ADR-0054](docs/decisions/0054-koine-project.md) 决策 3），以及今后建立的 Python 等组件（产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)）。`koine` 是协调仓库，继续使用现有中文规划、决策、里程碑和进度记录，不套用实现仓库的文档清理规则。
 
 - **语言**：实现仓库的全部文档和注释采用英文，包括 README、`docs/`、`AGENTS.md`、`CONTRIBUTING.md`、代码注释、脚本注释和 docstring。提交信息沿用英文 Conventional Commits。产品本地化文本与测试输入是功能数据，不受文档语言规则限制。
 - **内容**：文档描述当前技术设计、架构、接口、数据模型、安全约束、支持范围、已知限制、构建使用方式和可复现测试方法。明确区分已实现能力与计划要求，保留理解实现所需的技术理由和取舍。
-- **过程记录**：实现仓库的文档和注释不写 agent 执行过程、Milestone/工作包编号、“某人决定”、历史证据台账或“由某方案改为某方案”等经过。文档按技术主题命名，不按工作阶段命名。项目进度、决策经过和跨仓库结果引用由 `casxi-build` 与相应 Linear 项目维护。
+- **过程记录**：实现仓库的文档和注释不写 agent 执行过程、Milestone/工作包编号、“某人决定”、历史证据台账或“由某方案改为某方案”等经过。文档按技术主题命名，不按工作阶段命名。项目进度、决策经过和跨仓库结果引用由 `koine` 与相应 Linear 项目维护。
 - **测试归属**：实现、测试代码、夹具和验证方法仍属于对应组件；原始测试输出按该仓库的生成物规则保存。移除过程叙述不等于移除测试、安全说明或实际限制，也不把测试工程搬到协调仓库。
-- **规则落地**：新仓库必须有自己的英文 `AGENTS.md` 与 `CONTRIBUTING.md`，写明这些要求并补充组件特有的约束。不要直接复制 `casxi-build` 的中文协调约定作为实现仓库的约定。
+- **规则落地**：新仓库必须有自己的英文 `AGENTS.md` 与 `CONTRIBUTING.md`，写明这些要求并补充组件特有的约束。不要直接复制 `koine` 的中文协调约定作为实现仓库的约定。
 - **Git 初始化**：新仓库以 `main` 初始化，启用本地提交钩子，检查文档、注释、相对链接和适用测试后创建首个规范提交。初始化只在建仓时执行；正常修改保留历史，不把重新初始化 Git 作为常规清理步骤。
 
 新实现仓库可采用以下英文规则，并补充自身的构建和测试命令：
@@ -64,8 +64,9 @@ build 维护规范、提案及 krepi 阶段计划（归档的 M/V 计划已冻�
 - Describe the current technical design, interfaces, invariants, supported behavior,
   limitations, and reproducible build and test procedures. Distinguish implemented
   features from requirements. Keep project-tracking labels and chronological work
-  narratives out of technical documentation and comments; use casxi-build for
-  operational records. Preserve technical rationale and safety constraints.
+  narratives out of technical documentation and comments; keep operational
+  records in the project's coordination repository. Preserve technical rationale
+  and safety constraints.
 - Keep implementation tests and fixtures in this repository. Store generated
   outputs according to the repository's artifact policy.
 - Use English Conventional Commit subjects of at most 72 characters and enable

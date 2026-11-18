@@ -1,4 +1,4 @@
-"""Regression checks for the YAML front matter of casxi-build documents (ADR-0042): accepted and
+"""Regression checks for the YAML front matter of koine documents (ADR-0042): accepted and
 rejected blocks, kinds, keys, references, the TS-09 criteria line, where front matter is required, and
 the check-docs integration."""
 from __future__ import annotations

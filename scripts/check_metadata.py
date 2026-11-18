@@ -1,4 +1,4 @@
-"""Validate the YAML front matter of casxi-build documents (ADR-0042).
+"""Validate the YAML front matter of koine documents (ADR-0042).
 
 The rules are written in docs/governance/metadata.md; this module implements them. A document's
 front matter starts at line 1 with a line "---" and ends at the next line that is exactly "---".
