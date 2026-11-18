@@ -25,11 +25,11 @@ check-docs 在标题计数、数学式、链接、表宽与编号引用的检查
 | PR | 仓库键、`#`、编号 | `krepi#34`、`casxi-build#319` | 格式 |
 | 提交 | 仓库键、`@`、7–40 位小写十六进制 | `krepi@dc973a0` | 格式 |
 | 标签 | 仓库键、`@`、标签名 | `kalyx@v0.1.0` | 格式 |
-| 制品 | 其他仓库：仓库键、可选的 `@` 提交、`:`、路径；casxi-build：仓库内路径 | `krepi@dc973a0:docs/security.md`、`plans/kyto.md` | casxi-build 的路径须存在 |
-| 文档 | casxi-build 仓库内路径 | `progress/history/krepi/2026-11-10-f03-t09-start.md` | 须存在 |
+| 制品 | 其他仓库：仓库键、可选的 `@` 提交、`:`、路径；本仓库（`casxi-build`，迁移后为 `koine`）：仓库内路径 | `krepi@dc973a0:docs/security.md`、`plans/kyto.md` | 本仓库的路径须存在 |
+| 文档 | 本仓库（`casxi-build`，迁移后为 `koine`）内路径 | `progress/history/krepi/2026-11-10-f03-t09-start.md` | 须存在 |
 | 日期 | `YYYY-MM-DD`，America/Los_Angeles | `2026-11-10` | 不加引号 |
 
-仓库键：`casxi-build`、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`casxi-cas`、`casxi-system`、`casxi-atlas`、`koine`。`koine` 是协调仓库转移改名为 `casxi-lab/koine` 之后的新引用所用的键；`casxi-build` 与 `casxi-atlas` 在已有的记录与 ADR 中保留原义，不改写（[ADR-0054](../decisions/0054-koine-project.md) 决策 1）。项目键（`projects` 的值）：`build`（只改 casxi-build 规则时）、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`koine`、`system`、`cas`。
+仓库键：`casxi-build`、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`casxi-cas`、`casxi-system`、`casxi-atlas`、`koine`。仓库键按被引用对象的时间取：协调仓库转移改名为 `casxi-lab/koine` 之前的 PR 与提交写 `casxi-build`（并入之前的工具写 `casxi-atlas`），之后的写 `koine`；已有记录与 ADR 中的引用不改写（[ADR-0054](../decisions/0054-koine-project.md) 决策 1；[维护记录](../../progress/history/maintenance/2026-11-17-koine-keys.md)）。项目键（`projects` 的值）：`build`（只改 casxi-build 规则时）、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`koine`、`system`、`cas`。
 
 ## ADR
 
