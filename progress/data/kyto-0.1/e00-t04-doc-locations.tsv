@@ -1,0 +1,10 @@
+file	lines	passage	pr
+koine:plans/krepi-target-scope.md	:598	L1：覆盖矩阵 IF-04 行中 kyto 键盘选型 ADR 的翻盖部分	ADR
+koine:plans/krepi-target-scope.md	:771	L2：跨项目条目“产品屏与键盘”一行中翻盖键盘的部分	ADR
+kyto:docs/scope.md	:4–7	L3：首段中说明器件尚未选定的部分中翻盖键盘的部分	批 2
+kyto:docs/scope.md	:78	L4：Electrical design 表 Keyboard 一行中翻盖的部分，状态仍为 planned	批 2
+kyto:docs/scope.md	:174–175	L5：Open questions 的 Screen and keyboard 一条中翻盖键盘的部分	批 2
+kyto:README.md	:106–108	L6：Status 一节中说明器件尚未选定的部分中翻盖键盘的部分	批 2
+kyto:docs/scope.md	:78	L7：Keyboard 一行中两族通用的输入事件一句（MD-18，任务行 D6 后一句）	批 2
+kyto:docs/scope.md	:78	L8：Keyboard 一行中两族通用的 “scanning through GPIO or I2C” 一句（MD-25，2026-11-18 计划变更）	批 2
+kyto:README.md	:29–32	L9：Keyboard 一条中两族通用的 “scanning through GPIO or I2C” 一句（MD-25，2026-11-18 计划变更）	批 2
