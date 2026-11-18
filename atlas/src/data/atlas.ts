@@ -1,0 +1,147 @@
+// In-memory indexes over the bundle's Core, built once after loading.
+
+import type {
+  Core, Doc, Edge, Entity, EntityId, EntityKind, ProjectId, RepoInfo,
+} from '@shared/model';
+
+/** The entity type(s) of a kind. ('record' and 'adr' also match Doc, whose kind can be either.) */
+export type EntityOfKind<K extends EntityKind> = Extract<Entity, { kind: K }>;
+
+export interface Atlas {
+  core: Core;
+  repos: Map<string, RepoInfo>;
+  /** Canonical entity per id. When a document shares its id with a richer entity (a history
+   *  record is both a HistoryRecord and a Doc), the richer one is here and the Doc is in `docs`. */
+  byId: Map<EntityId, Entity>;
+  /** Every Doc entity by id (documents, record files, ADR files). */
+  docs: Map<EntityId, Doc>;
+  /** Doc by repository path ("plans/krepi-0.1.md"). */
+  docByPath: Map<string, Doc>;
+  /** The entity a whole file stands for (ADR, record, doc) by repository path. */
+  entityByPath: Map<string, Entity>;
+  parentOf: Map<EntityId, EntityId>;
+  childrenOf: Map<EntityId, EntityId[]>;
+  edgesFrom: Map<EntityId, Edge[]>;
+  edgesTo: Map<EntityId, Edge[]>;
+  byKind: Map<EntityKind, Entity[]>;
+  byProject: Map<ProjectId, Entity[]>;
+  get(id: EntityId | undefined): Entity | undefined;
+  getAs<K extends EntityKind>(id: EntityId | undefined, kind: K): EntityOfKind<K> | undefined;
+  ofKind<K extends EntityKind>(kind: K): EntityOfKind<K>[];
+  /** Doc holding an entity's source text: the entity itself when it is a Doc, else its src.path. */
+  docFor(id: EntityId): Doc | undefined;
+}
+
+export const isDoc = (e: Entity | undefined): e is Doc =>
+  !!e && 'contentShard' in e && typeof (e as Doc).contentShard === 'string' && 'path' in e;
+
+function push<K, V>(m: Map<K, V[]>, k: K, v: V) {
+  const a = m.get(k);
+  if (a) a.push(v);
+  else m.set(k, [v]);
+}
+
+/** Parent of an entity in the containment tree (project → version → milestone → task → criterion). */
+function parentId(e: Entity): EntityId | undefined {
+  switch (e.kind) {
+    case 'version': return e.project;
+    case 'checkpoint': return e.version;
+    case 'milestone': return e.version;
+    case 'task': return e.milestone;
+    case 'criterion': return e.task;
+    case 'decision': return e.adr;
+    case 'finding': return e.version ?? e.project;
+    case 'owner-decision': return e.project;
+    case 'scope-item': return e.version ?? e.project;
+    case 'sample': return e.project;
+    default: return undefined;
+  }
+}
+
+/** Explicitly ordered children lists from the model (these win over derived order). */
+function orderedChildren(e: Entity): EntityId[] | undefined {
+  switch (e.kind) {
+    case 'project': return e.versions;
+    case 'version': return [...e.milestones, ...e.checkpoints];
+    case 'milestone': return e.tasks;
+    case 'task': return e.criteria;
+    case 'adr': return 'decisions' in e ? e.decisions : undefined;
+    default: return undefined;
+  }
+}
+
+export function buildAtlas(core: Core): Atlas {
+  const repos = new Map(core.repos.map(r => [r.key, r]));
+  const byId = new Map<EntityId, Entity>();
+  const docs = new Map<EntityId, Doc>();
+  const docByPath = new Map<string, Doc>();
+  const entityByPath = new Map<string, Entity>();
+
+  for (const e of core.entities) {
+    if (isDoc(e)) {
+      docs.set(e.id, e);
+      docByPath.set(e.path, e);
+      if (!byId.has(e.id)) byId.set(e.id, e);
+    } else {
+      // A non-document entity always wins the id over a document with the same id.
+      byId.set(e.id, e);
+    }
+  }
+  for (const e of byId.values()) {
+    // Whole-file entities: ADRs and records point at their file without a line.
+    if ((e.kind === 'adr' || e.kind === 'record' || e.kind === 'doc') && e.src?.path && !e.src.line) {
+      if (!entityByPath.has(e.src.path) || !isDoc(e)) entityByPath.set(e.src.path, e);
+    }
+    if (isDoc(e) && !entityByPath.has(e.path)) entityByPath.set(e.path, e);
+  }
+
+  const parentOf = new Map<EntityId, EntityId>();
+  const childrenOf = new Map<EntityId, EntityId[]>();
+  const byKind = new Map<EntityKind, Entity[]>();
+  const byProject = new Map<ProjectId, Entity[]>();
+  for (const e of byId.values()) {
+    push(byKind, e.kind, e);
+    if (e.project) push(byProject, e.project, e);
+    const p = parentId(e);
+    if (p && p !== e.id) {
+      parentOf.set(e.id, p);
+      push(childrenOf, p, e.id);
+    }
+  }
+  // Explicit order where the model gives one; derived children not in the list keep their order after it.
+  for (const e of byId.values()) {
+    const ordered = orderedChildren(e);
+    if (!ordered?.length) continue;
+    const derived = childrenOf.get(e.id) ?? [];
+    const seen = new Set(ordered);
+    childrenOf.set(e.id, [...ordered, ...derived.filter(id => !seen.has(id))]);
+    for (const c of ordered) if (!parentOf.has(c)) parentOf.set(c, e.id);
+  }
+
+  const edgesFrom = new Map<EntityId, Edge[]>();
+  const edgesTo = new Map<EntityId, Edge[]>();
+  for (const edge of core.edges) {
+    push(edgesFrom, edge.from, edge);
+    push(edgesTo, edge.to, edge);
+  }
+
+  const get = (id: EntityId | undefined) => (id ? byId.get(id) ?? docs.get(id) : undefined);
+
+  return {
+    core, repos, byId, docs, docByPath, entityByPath, parentOf, childrenOf, edgesFrom, edgesTo, byKind, byProject,
+    get,
+    getAs<K extends EntityKind>(id: EntityId | undefined, kind: K) {
+      const e = get(id);
+      return e && e.kind === kind ? (e as EntityOfKind<K>) : undefined;
+    },
+    ofKind<K extends EntityKind>(kind: K) {
+      return (byKind.get(kind) ?? []) as EntityOfKind<K>[];
+    },
+    docFor(id: EntityId) {
+      const d = docs.get(id);
+      if (d) return d;
+      const e = byId.get(id);
+      return e?.src?.path ? docByPath.get(e.src.path) : undefined;
+    },
+  };
+}

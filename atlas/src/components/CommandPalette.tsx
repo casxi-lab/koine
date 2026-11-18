@@ -1,0 +1,362 @@
+// Command palette (⌘K / Ctrl-K, "/"): full-text search over every entity and document, grouped by
+// kind; with an empty query it lists recently opened entities and the site's pages. Loaded lazily
+// by the shell on first open, so cmdk and MiniSearch stay out of the entry chunk; the index is
+// built then, in a Web Worker (src/data/search.ts), and queries are answered there, so typing never
+// waits for the index or a search on the main thread. On touch devices the index exists only while
+// the palette is open (searchStaysWarm).
+//
+// Keyboard: the highlight moves to the first item whenever the list changes (cmdk would keep an
+// item of an earlier query that is still listed), and Enter typed before the results of the
+// current query arrive opens their top hit once they do. Text typed after ⌘K before this input had
+// focus waits in the shell's typeahead (src/shell/typeahead.ts); the input takes it over when it
+// takes focus, caret at the end, never selected, so the next key appends.
+
+import { Command } from 'cmdk';
+import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useNavigate } from 'react-router';
+import type { EntityKind } from '@shared/model';
+import { DATA_BASE, entityHref, useAtlas, useUi, type Atlas } from '@/data';
+import { openSearch, type SearchHit, type SearchIndex } from '@/data/search';
+import { cn } from '@/lib/cn';
+import { displayId } from '@/lib/entity';
+import { KIND_LABEL, KIND_ORDER } from '@/lib/labels';
+import { useMediaQuery } from '@/lib/media';
+import { NAV } from '@/shell/nav';
+import { peekTypeahead, releaseTypeahead, takeTypeahead } from '@/shell/typeahead';
+import { KindIcon } from './KindIcon';
+import { ProjectBadge } from './ProjectBadge';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
+import { Kbd } from './ui/kbd';
+
+// One index per loaded atlas (reopening the palette does not rebuild it, except on touch devices).
+let cached: { atlas: Atlas; index: Promise<SearchIndex>; abort: AbortController } | undefined;
+
+const TOUCH = '(pointer: coarse)';
+
+/**
+ * Whether the index may stay in memory while the palette is closed. In WebKit it takes some 375 MB
+ * (its many small Maps, one per term, cost several times what they do in V8), which on a phone,
+ * added to a canvas page, exceeds what iOS allows a tab. So on touch devices it is built only while
+ * the palette is open and released when it closes.
+ */
+export function searchStaysWarm(): boolean {
+  return !window.matchMedia?.(TOUCH).matches;
+}
+
+/**
+ * Start building the search index for `atlas` (idempotent). The shell calls it on idle after the
+ * first paint where the index may stay warm, so the first ⌘K finds it ready.
+ */
+export function warmSearch(atlas: Atlas): Promise<SearchIndex> {
+  if (!cached || cached.atlas !== atlas) {
+    releaseSearch();
+    const abort = new AbortController();
+    // Absolute, so the worker resolves it the same way under any base path.
+    const url = new URL(`${DATA_BASE}search.json`, window.location.href).href;
+    cached = { atlas, index: openSearch(atlas, url, abort.signal), abort };
+  }
+  return cached.index;
+}
+
+/** Drop the index and its worker, cancelling a build still running; the next open builds again. */
+function releaseSearch(): void {
+  cached?.abort.abort();
+  void cached?.index.then(i => i.dispose(), () => {});
+  cached = undefined;
+}
+
+function useSearchIndex(open: boolean): SearchIndex | undefined {
+  const atlas = useAtlas();
+  const [index, setIndex] = useState<SearchIndex>();
+  const warm = !useMediaQuery(TOUCH);
+  useEffect(() => {
+    if (!warm && !open) {
+      // Also when the device turned to touch while the palette was closed.
+      if (cached) releaseSearch();
+      setIndex(undefined);
+      return;
+    }
+    let live = true;
+    // A build released on close rejects (aborted); there is nothing to show then.
+    void warmSearch(atlas).then(i => live && setIndex(i), () => {});
+    return () => {
+      live = false;
+      if (!warm) {
+        setIndex(undefined);
+        releaseSearch();
+      }
+    };
+  }, [atlas, open, warm]);
+  return index;
+}
+
+// One empty list, so the highlight (which compares lists by identity) does not reset every render.
+const NO_HITS: SearchHit[] = [];
+
+/**
+ * Hits of the latest query; results of superseded queries are dropped, and the previous hits stay
+ * on screen until the new ones arrive (`settled` is false meanwhile). Hits of another index (one
+ * released when the palette closed on a touch device) are never shown.
+ */
+function useHits(index: SearchIndex | undefined, query: string): { hits: SearchHit[]; settled: boolean } {
+  const [result, setResult] = useState<{ index?: SearchIndex; query: string; hits: SearchHit[] }>({ query: '', hits: [] });
+  const q = query.trim();
+  useEffect(() => {
+    if (!index || !q) return;
+    let live = true;
+    void index.search(q, 80).then(hits => live && setResult({ index, query: q, hits }));
+    return () => {
+      live = false;
+    };
+  }, [index, q]);
+  const current = !!index && result.index === index;
+  return { hits: q && current ? result.hits : NO_HITS, settled: !q || (current && result.query === q) };
+}
+
+const PER_GROUP = 8;
+
+function groupHits(hits: SearchHit[]): { kind: EntityKind; hits: SearchHit[]; more: number }[] {
+  const by = new Map<EntityKind, SearchHit[]>();
+  for (const h of hits) {
+    const a = by.get(h.kind);
+    if (a) a.push(h);
+    else by.set(h.kind, [h]);
+  }
+  // The best hit's kind first, then the fixed kind order.
+  const first = hits[0]?.kind;
+  const kinds = [...by.keys()].sort((a, b) =>
+    a === first ? -1 : b === first ? 1 : KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b),
+  );
+  return kinds.map(kind => {
+    const all = by.get(kind)!;
+    return { kind, hits: all.slice(0, PER_GROUP), more: Math.max(0, all.length - PER_GROUP) };
+  });
+}
+
+const itemClass =
+  'flex min-h-11 cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] text-ink-1 ' +
+  'data-[selected=true]:bg-wash-strong md:min-h-9';
+
+export default function CommandPalette() {
+  const atlas = useAtlas();
+  const open = useUi(s => s.paletteOpen);
+  const setOpen = useUi(s => s.setPaletteOpen);
+  const recent = useUi(s => s.recent);
+  const pushRecent = useUi(s => s.pushRecent);
+  const navigate = useNavigate();
+  const index = useSearchIndex(open);
+  // The first render shows what the typeahead holds; the input takes it over on focus.
+  const [query, setQuery] = useState(() => (open ? peekTypeahead() ?? '' : ''));
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) setQuery('');
+  }, [open]);
+
+  const { hits, settled } = useHits(index, query);
+  const groups = useMemo(() => groupHits(hits), [hits]);
+  const q = query.trim();
+
+  // The highlighted item (cmdk value). It goes back to the first item whenever the list changes.
+  const recentShown = useMemo(() => recent.filter(id => atlas.get(id)), [recent, atlas]);
+  const firstValue = q ? (hits[0]?.id ?? '') : recentShown.length ? `recent:${recentShown[0]}` : `page:${NAV[0]?.to ?? '/'}`;
+  const listKey = q ? hits : recentShown;
+  const [highlight, setHighlight] = useState({ list: listKey as unknown, value: firstValue });
+  if (highlight.list !== listKey) setHighlight({ list: listKey, value: firstValue });
+
+  const go = (to: string, id?: string) => {
+    setOpen(false);
+    if (id) pushRecent(id);
+    navigate(to);
+  };
+
+  // Enter pressed while the hits on screen still belong to an earlier query (or typed into the
+  // typeahead): open the top hit of the current query when it arrives.
+  const pendingEnter = useRef<string | undefined>(undefined);
+  const [enterTick, setEnterTick] = useState(0);
+  useEffect(() => {
+    const want = pendingEnter.current;
+    if (want === undefined) return;
+    if (want !== q) {
+      pendingEnter.current = undefined;
+      return;
+    }
+    if (!index || !settled) return;
+    pendingEnter.current = undefined;
+    const top = hits[0];
+    if (top) go(entityHref(top.id), top.id);
+  }, [q, index, settled, hits, enterTick]); // `go` only closes the palette and navigates
+
+  // The caret goes to the end once a taken-over text is in the input.
+  const caretToEnd = useRef(false);
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!caretToEnd.current || !el) return;
+    caretToEnd.current = false;
+    if (document.activeElement === el) el.setSelectionRange(el.value.length, el.value.length);
+  }, [query]);
+
+  /** Focus the input, taking over the typeahead's text; the caret at the end (Radix would select it). */
+  const onOpenAutoFocus = (e: Event) => {
+    e.preventDefault();
+    const el = inputRef.current;
+    if (!el) return;
+    const typed = takeTypeahead();
+    el.focus({ preventScroll: true });
+    if (typed) {
+      if (typed.text !== el.value) {
+        setQuery(typed.text);
+        caretToEnd.current = true;
+      }
+      if (typed.enter && typed.text.trim()) {
+        pendingEnter.current = typed.text.trim();
+        setEnterTick(t => t + 1);
+      }
+    }
+    el.setSelectionRange(el.value.length, el.value.length);
+  };
+  /**
+   * After a typeahead, focus goes back to what had it before (Radix would focus the hidden
+   * typeahead). An unmount while the palette is still open (StrictMode's simulated remount) leaves
+   * the focus in the input.
+   */
+  const onCloseAutoFocus = (e: Event) => {
+    if (useUi.getState().paletteOpen) {
+      e.preventDefault();
+      return;
+    }
+    const back = releaseTypeahead();
+    if (back === undefined) return;
+    e.preventDefault();
+    back?.focus({ preventScroll: true });
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (q && (!index || !settled)) {
+      e.preventDefault();
+      pendingEnter.current = q;
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        hideClose
+        className="top-[max(8px,env(safe-area-inset-top))] max-w-xl overflow-hidden p-0 md:top-[12vh]"
+        data-testid="palette"
+        onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <DialogTitle className="sr-only">搜索</DialogTitle>
+        <DialogDescription className="sr-only">搜索所有实体与文档，回车打开</DialogDescription>
+        <Command
+          shouldFilter={false}
+          loop
+          label="搜索"
+          value={highlight.value}
+          onValueChange={value => setHighlight(h => ({ ...h, value }))}
+          onKeyDown={onKeyDown}
+          className="flex max-h-[min(78dvh,560px)] flex-col"
+        >
+          <div className="flex items-center gap-2 border-b border-line px-3.5">
+            <Search className="size-4 shrink-0 text-ink-3" />
+            <Command.Input
+              ref={inputRef}
+              value={query}
+              onValueChange={setQuery}
+              placeholder="搜索任务、ADR、发现、文档、PR…"
+              className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink-1 outline-none placeholder:text-ink-3 max-md:text-base"
+              data-testid="palette-input"
+            />
+            {!index && <LoaderCircle className="size-4 shrink-0 animate-spin text-ink-3" aria-label="正在建立索引" />}
+            <Kbd className="max-md:hidden">Esc</Kbd>
+          </div>
+          <Command.List className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
+            {q && index && settled && (
+              <Command.Empty className="px-3 py-8 text-center text-sm text-ink-3">没有找到“{q}”</Command.Empty>
+            )}
+            {q && !index && <div className="px-3 py-8 text-center text-sm text-ink-3">正在建立索引…</div>}
+
+            {!q && recentShown.length > 0 && (
+              <Command.Group heading="最近打开" className="palette-group">
+                {recentShown.map(id => {
+                  const e = atlas.get(id);
+                  if (!e) return null;
+                  return (
+                    <Command.Item key={id} value={`recent:${id}`} onSelect={() => go(entityHref(id), id)} className={itemClass}>
+                      <History className="size-4 shrink-0 text-ink-3" />
+                      <HitBody id={id} kind={e.kind} title={e.title} project={e.project} />
+                    </Command.Item>
+                  );
+                })}
+              </Command.Group>
+            )}
+            {!q && (
+              <Command.Group heading="页面" className="palette-group">
+                {NAV.map(n => {
+                  const Icon = n.icon;
+                  return (
+                    <Command.Item key={n.to} value={`page:${n.to}`} onSelect={() => go(n.to)} className={itemClass}>
+                      <Icon className="size-4 shrink-0 text-ink-3" />
+                      <span>{n.label}</span>
+                    </Command.Item>
+                  );
+                })}
+              </Command.Group>
+            )}
+
+            {groups.map(g => (
+              <Command.Group
+                key={g.kind}
+                heading={
+                  <span className="flex items-center gap-1.5">
+                    {KIND_LABEL[g.kind]}
+                    {g.more > 0 && <span className="font-normal text-ink-3">另有 {g.more} 项</span>}
+                  </span>
+                }
+                className="palette-group"
+              >
+                {g.hits.map(h => (
+                  <Command.Item key={h.id} value={h.id} onSelect={() => go(entityHref(h.id), h.id)} className={itemClass} data-testid="palette-item">
+                    <KindIcon kind={h.kind} className="size-4 shrink-0 text-ink-3" />
+                    <HitBody id={h.id} kind={h.kind} title={h.title} project={h.project} />
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            ))}
+          </Command.List>
+          <div className="hidden items-center gap-3 border-t border-line px-3.5 py-2 text-[11px] text-ink-3 md:flex">
+            <span className="inline-flex items-center gap-1">
+              <Kbd>↑</Kbd>
+              <Kbd>↓</Kbd> 选择
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Kbd>
+                <CornerDownLeft className="size-3" />
+              </Kbd>
+              打开
+            </span>
+            {index && <span className="ml-auto tabular">{index.size} 项已索引</span>}
+          </div>
+        </Command>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function HitBody({ id, kind, title, project }: { id: string; kind: EntityKind; title: string; project?: string }) {
+  const atlas = useAtlas();
+  const shown = displayId(id, atlas.get(id));
+  const sameAsTitle = shown === title;
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      <span className={cn('shrink-0 font-mono text-[12px]', sameAsTitle ? 'text-ink-1' : 'text-ink-2')}>{shown}</span>
+      {!sameAsTitle && <span className="min-w-0 flex-1 truncate">{title}</span>}
+      {sameAsTitle && <span className="flex-1" />}
+      {project && <ProjectBadge project={project} size="sm" className="shrink-0 max-sm:hidden" />}
+      <span className="sr-only">{KIND_LABEL[kind]}</span>
+    </span>
+  );
+}

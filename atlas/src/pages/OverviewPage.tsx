@@ -1,0 +1,191 @@
+// / — 总览: data freshness, headline figures, one card per active project (current version, phase,
+// progress, the 下一步 slots, blocked tasks, next checkpoint or gate, last change), the frozen and
+// archived predecessors, the R00–R06 strip, the last 7 days, open owner decisions, open findings
+// per project and the latest merged PRs. Every value comes from the bundle; with an as-of day
+// selected, states are re-evaluated at that day (src/views/overview/model.ts).
+
+import {
+  CalendarClock, CircleDot, ClipboardList, GitFork, Lightbulb, ListChecks, Map as MapIcon, MessageCircleQuestionMark,
+  OctagonPause, Workflow,
+} from 'lucide-react';
+import { useEffect, useMemo } from 'react';
+import { Link } from 'react-router';
+import type { StatusCounts } from '@shared/model';
+import { Section } from '@/components/Layout';
+import { ProgressBar, ProgressLegend } from '@/components/ProgressBar';
+import { buttonVariants } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { entityHref, useAtlas, useTimeline } from '@/data';
+import { useAsOf } from '@/data/asof';
+import { cn } from '@/lib/cn';
+import { Freshness } from '@/views/overview/Freshness';
+import { KpiRow, type Kpi } from '@/views/overview/Kpis';
+import {
+  activeProjects, inactiveProjects, mergedPrs, openFindings, openOwnerDecisions, periodWindow, projectSummary, stagesAt,
+} from '@/views/overview/model';
+import { usePagePeriod } from '@/views/overview/period';
+import { Reveal } from '@/views/overview/motion';
+import { Predecessors } from '@/views/overview/Predecessors';
+import { ProjectCard } from '@/views/overview/ProjectCard';
+import { findingRows, FindingsPanel, OwnerDecisionsPanel, PrPanel } from '@/views/overview/Registers';
+import { StageStrip } from '@/views/overview/StageStrip';
+import { WeekPanel } from '@/views/overview/WeekPanel';
+
+const QUICK = [
+  { to: '/roadmap', label: '路线图', icon: MapIcon },
+  { to: '/graph', label: '依赖图', icon: GitFork },
+  { to: '/timeline', label: '时间线', icon: CalendarClock },
+  { to: '/tasks', label: '任务', icon: ClipboardList },
+] as const;
+
+const quickBtn = cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11 max-md:min-w-0 max-md:gap-1 max-md:px-1.5');
+
+const sumCounts = (cs: (StatusCounts | undefined)[]): StatusCounts =>
+  cs.reduce<StatusCounts>(
+    (a, c) => (c ? {
+      total: a.total + c.total, complete: a.complete + c.complete, inProgress: a.inProgress + c.inProgress,
+      blocked: a.blocked + c.blocked, planned: a.planned + c.planned,
+    } : a),
+    { total: 0, complete: 0, inProgress: 0, blocked: 0, planned: 0 },
+  );
+
+export default function OverviewPage() {
+  const atlas = useAtlas();
+  const tl = useTimeline();
+  const { asOf } = useAsOf();
+  const timeline = tl.value;
+
+  useEffect(() => {
+    const prev = document.title;
+    document.title = '总览 · casξ atlas';
+    return () => {
+      document.title = prev;
+    };
+  }, []);
+
+  // The 变化 period (default 最近 7 天), with the timeline's controls and URL parameters.
+  const period = usePagePeriod(tl.status === 'ready' ? timeline : undefined);
+  const { from: pFrom, to: pTo } = period.period;
+  const week = useMemo(() => periodWindow(atlas, timeline, pFrom, pTo, period.test), [atlas, timeline, pFrom, pTo, period.test]);
+  const summaries = useMemo(
+    () => activeProjects(atlas).map(p => projectSummary(atlas, p, asOf, timeline, { from: week.from, to: week.to, test: period.test })),
+    [atlas, asOf, timeline, week.from, week.to, period.test],
+  );
+  const { frozen, repoOnly } = useMemo(() => inactiveProjects(atlas), [atlas]);
+  const stages = useMemo(() => stagesAt(atlas, asOf), [atlas, asOf]);
+  const ods = useMemo(() => openOwnerDecisions(atlas, asOf), [atlas, asOf]);
+  const findings = useMemo(() => openFindings(atlas, asOf), [atlas, asOf]);
+  const fRows = useMemo(() => findingRows(findings, asOf, week.from, week.to), [findings, asOf, week.from, week.to]);
+  const prs = useMemo(() => mergedPrs(atlas, asOf, 8), [atlas, asOf]);
+
+  const counts = sumCounts(summaries.map(s => s.version?.counts));
+  const slots = summaries.reduce((n, s) => n + s.tasks.slots.length, 0);
+  const blocked = summaries.reduce((n, s) => n + s.tasks.blocked.length, 0);
+  const inProgress = summaries.reduce((n, s) => n + s.tasks.inProgress.length, 0);
+  const versions = summaries.flatMap(s => (s.version ? [s.version.version.id] : []));
+  const odByProject = ods.reduce<Record<string, number>>((m, o) => ({ ...m, [o.project]: (m[o.project] ?? 0) + 1 }), {});
+  const addedThisWeek = fRows.reduce((n, r) => n + r.added, 0);
+
+  // Each tile links to exactly the tasks it counts: the current versions (v=) in the counted work
+  // states (w=). The progress counts leave cancelled rows out, so the 完成 tile lists the four
+  // other states. The 阻塞 tile counts BLOCKED rows of the current versions and links to the list's
+  // 阻塞 flag (blocked=1, exactly the BLOCKED rows) scoped to the same versions; both say the scope.
+  const cur = `v=${versions.map(encodeURIComponent).join(',')}`;
+  const works = (ws: string[]) => `w=${ws.map(encodeURIComponent).join(',')}`;
+  const kpis: Kpi[] = [
+    {
+      key: 'done', label: '当前版本完成', value: counts.complete, suffix: `/${counts.total}`, icon: ListChecks,
+      to: `/tasks?${cur}&${works(['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE'])}`,
+      figure: <ProgressBar counts={counts} size="sm" showLabel={false} className="mt-1" />,
+      note: `${versions.length} 个当前版本的任务合计（不含已取消）`,
+    },
+    {
+      key: 'slots', label: asOf ? '当日进行中' : '活动位', value: asOf ? inProgress : slots, icon: Workflow,
+      to: asOf ? `/tasks?${cur}&${works(['IN PROGRESS'])}` : `/tasks?${cur}&active=1`, note: asOf ? '按状态史' : '下一步中占位的任务',
+    },
+    { key: 'progress', label: '进行中', value: inProgress, icon: CircleDot, to: `/tasks?${cur}&${works(['IN PROGRESS'])}`, note: '已开工未关闭' },
+    {
+      key: 'blocked', label: '阻塞', value: blocked, icon: OctagonPause, to: `/tasks?blocked=1&${cur}`, critical: true,
+      note: blocked ? `${versions.length} 个当前版本中状态记 BLOCKED` : `${versions.length} 个当前版本中没有阻塞的任务`,
+    },
+    {
+      key: 'ods', label: '待负责人决定', value: ods.length, icon: MessageCircleQuestionMark, to: '/decisions',
+      note: Object.entries(odByProject).map(([p, n]) => `${p} ${n}`).join(' · ') || '没有待决事项',
+    },
+    {
+      key: 'findings', label: '未处置的发现', value: findings.length, icon: Lightbulb, to: '/findings?s=open,awaiting-owner',
+      note: addedThisWeek ? `其中 ${addedThisWeek} 项登记于 ${period.short}` : `${period.short}没有新登记的`,
+    },
+  ];
+
+  return (
+    <div className="flex min-w-0 flex-col gap-8" data-testid="overview">
+      <header className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 md:text-2xl">总览</h1>
+            <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-2">
+              casξ 各项目当前版本的进度、活动位、阻塞与最近的变化。所有数据都从 casxi-build 与各组件仓库的提交生成，点击任何条目可进入它的页面与原文。
+            </p>
+          </div>
+          <nav aria-label="快速入口" className="grid min-w-0 shrink-0 grid-cols-4 gap-2 md:flex md:flex-wrap">
+            {QUICK.map(q => (
+              <Link key={q.to} to={q.to} className={quickBtn}>
+                <q.icon />
+                {q.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <Freshness asOf={asOf} />
+      </header>
+
+      <KpiRow items={kpis} />
+
+      <Section title="项目" description="krepi、kosmo、kalyx、kyto、koine 的当前版本" actions={<ProgressLegend className="max-sm:hidden" />}>
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+          {summaries.map((s, i) => (
+            <Reveal key={s.project.id} index={i} className="h-full">
+              <ProjectCard summary={s} asOf={asOf} period={period} />
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="冻结的前身与只建仓的仓库" description="冻结或归档的仓库由后继项目接替；只建仓的仓库没有计划">
+        <Predecessors frozen={frozen} repoOnly={repoOnly} asOf={asOf} />
+      </Section>
+
+      <Section
+        title="跨项目阶段"
+        description="R00–R06 的工作状态、验证结果与承载它的版本"
+        actions={
+          atlas.get('progress/README.md') ? (
+            <Link to={entityHref('progress/README.md')} className="inline-flex min-h-9 items-center text-xs text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 max-md:min-h-11">
+              进度入口原文
+            </Link>
+          ) : undefined
+        }
+      >
+        <StageStrip stages={stages} />
+      </Section>
+
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-6">
+          {tl.status === 'loading' ? (
+            <Skeleton className="h-[28rem] rounded-xl" />
+          ) : tl.status === 'error' ? (
+            <p className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-[13px] text-ink-3">时间线数据未加载，最近的变化暂不可用。</p>
+          ) : (
+            <WeekPanel week={week} period={period} />
+          )}
+          <PrPanel prs={prs} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <OwnerDecisionsPanel items={ods} />
+          <FindingsPanel rows={fRows} periodShort={period.short} />
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,186 @@
+// Extractor entry point (`npm run sync`): read the repositories, parse, join, write the bundle.
+//
+// 1. Open the repositories (lib/context.ts) at origin/main (fallback main).
+// 2. Run the extractors concurrently: plans, status, ADRs, records, documents, components and the
+//    timeline replay. They share the per-repository cat-file readers; the timeline and the status
+//    pages are cached on disk by blob SHA (lib/cache.ts), so a warm run reads little.
+// 3. Read the register rows that exist only in git history (findings deleted from a status page):
+//    the last page version that held each row, parsed with the status parser.
+// 4. Join (extractor/join.ts, pure), check the tasks' unpinned artifacts against git
+//    (extractor/artifacts.ts) and write public/data/ (extractor/write.ts).
+//
+// Prints the repository heads, timings per stage, entity counts per stage plan and a diagnostics
+// summary by level and code. Exit code 1 when casxi-build cannot be read or any error diagnostic
+// remains.
+//
+// Output: public/data/, or the directory given by `--out <dir>` or the ATLAS_DATA_OUT environment
+// variable (`--out` wins). The directory must be named `data`: the writer clears it first.
+
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
+import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
+import { createContext, sourceRef, type ExtractCtx } from './lib/context.ts';
+import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
+import { extractAdrs } from './sources/adrs.ts';
+import { extractComponents } from './sources/components.ts';
+import { extractDocs } from './sources/docs.ts';
+import { extractPlans } from './sources/plans.ts';
+import { extractRecords } from './sources/records.ts';
+import { extractStatus, pageMeta, parseStatusPage, type FindingX, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
+import { buildTimeline, laTime, type TimelineResult } from './timeline.ts';
+import { writeBundle } from './write.ts';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const FINDING_ID = /^(KD|CD|UD|MD|DD)-\d{2,3}$/;
+const OD_ID = /^OD-[KCUMD]\d{2}$/;
+
+export type Timing = [label: string, ms: number];
+
+async function timed<T>(timings: Timing[], label: string, fn: () => Promise<T>): Promise<T> {
+  const t = performance.now();
+  try {
+    return await fn();
+  } finally {
+    timings.push([label, performance.now() - t]);
+  }
+}
+
+/**
+ * Findings and owner decisions whose rows were deleted from the status pages: parse the page as
+ * it was just before the deleting commit (its first parent) and take the row.
+ */
+export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: TimelineResult, status: StatusPart): Promise<HistoricalRegisters> {
+  const present = new Set(status.entities.map(e => e.id));
+  const order = timeline.timeline.commits.map(c => c.sha);
+  const index = new Map(order.map((sha, i) => [sha, i]));
+  const groups = new Map<string, { page: string; parent: string; ids: string[] }>();
+  for (const [id, r] of Object.entries(timeline.registerTimes)) {
+    if (present.has(id) || !r.removedIn || !r.page) continue;
+    if (!(r.kind === 'finding' ? FINDING_ID : OD_ID).test(id)) continue;
+    const i = index.get(r.removedIn.commit);
+    if (i === undefined || i === 0) continue;
+    const parent = order[i - 1];
+    const key = `${parent}\u0000${r.page}`;
+    const g = groups.get(key) ?? { page: r.page, parent, ids: [] };
+    g.ids.push(id);
+    groups.set(key, g);
+  }
+  const out: HistoricalRegisters = { findings: [], ownerDecisions: [] };
+  await Promise.all([...groups.values()].map(async g => {
+    const text = await ctx.build.readFile(g.parent, g.page);
+    const meta = pageMeta(g.page);
+    if (text === undefined || !meta) return;
+    const page = parseStatusPage(text, sourceRef(ctx.build.key, g.parent, g.page), meta);
+    for (const id of g.ids) {
+      const f = page.findings.find(x => x.id === id);
+      if (f) out.findings.push(f);
+      const od = page.ownerDecisions.find(x => x.id === id);
+      if (od) out.ownerDecisions.push(od);
+    }
+  }));
+  const byId = (a: FindingX | OwnerDecisionX, b: FindingX | OwnerDecisionX) => a.id.localeCompare(b.id, 'en', { numeric: true });
+  out.findings.sort(byId);
+  out.ownerDecisions.sort(byId);
+  return out;
+}
+
+/** Run every extractor on `ctx` (concurrently), read the historical register rows and join. */
+export async function buildBundle(ctx: ExtractCtx, opts: { generatedAt: Time; diagnostics?: Diagnostic[]; timings?: Timing[] }): Promise<JoinOutput> {
+  const timings = opts.timings ?? [];
+  const [plans, status, adrs, records, docs, components, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
+    timed(timings, '  plans', () => extractPlans(ctx)),
+    timed(timings, '  status', () => extractStatus(ctx)),
+    timed(timings, '  adrs', () => extractAdrs(ctx)),
+    timed(timings, '  records', () => extractRecords(ctx)),
+    timed(timings, '  docs', () => extractDocs(ctx)),
+    timed(timings, '  components', () => extractComponents(ctx)),
+    timed(timings, '  timeline', () => buildTimeline(ctx)),
+  ]));
+  const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status));
+  const out = await timed(timings, 'join + search', async () => join({
+    generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, timeline, history,
+    diagnostics: opts.diagnostics ?? [],
+  }));
+  // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
+  out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));
+  return out;
+}
+
+function countsByStage(entities: Entity[]): string[] {
+  const versions = entities.filter((e): e is Version => e.kind === 'version' && e.instantiated);
+  return versions.map(v => {
+    const ms = entities.filter((e): e is Milestone => e.kind === 'milestone' && e.version === v.id);
+    const ts = entities.filter((e): e is Task => e.kind === 'task' && e.version === v.id && e.work !== 'CANCELLED');
+    const cps = entities.filter((e): e is Checkpoint => e.kind === 'checkpoint' && e.version === v.id);
+    const c = v.counts;
+    const state = c ? ` (complete ${c.complete}, in progress ${c.inProgress}, blocked ${c.blocked}, planned ${c.planned})` : '';
+    const active = ts.filter(t => t.active).map(t => t.id.split('/').slice(2).join('/'));
+    return `${v.id.padEnd(10)} ${String(ms.length).padStart(2)} milestones / ${String(ts.length).padStart(2)} tasks / ${cps.length} checkpoints, phase ${v.phase}${state}; active ${active.join(', ') || '—'}`;
+  });
+}
+
+const kb = (n: number) => `${(n / 1024).toFixed(0).padStart(6)} KB`;
+
+/** Bundle directory: `--out <dir>`, else ATLAS_DATA_OUT, else public/data (relative paths from the cwd). */
+export function outputDir(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): string {
+  const i = argv.indexOf('--out');
+  if (i >= 0 && argv[i + 1]) return resolve(argv[i + 1]);
+  if (env.ATLAS_DATA_OUT) return resolve(env.ATLAS_DATA_OUT);
+  return resolve(ROOT, 'public/data');
+}
+
+async function main(argv: string[]): Promise<number> {
+  const started = performance.now();
+  const outDir = outputDir(argv, process.env);
+  const timings: Timing[] = [];
+  const opened = await timed(timings, 'open repositories', () => createContext());
+  const { ctx, close } = opened;
+  try {
+    for (const d of opened.diagnostics) console.warn(`${d.level}: ${d.code}: ${d.message}`);
+    if (!ctx) {
+      console.error('casxi-build cannot be read; nothing extracted');
+      return 1;
+    }
+    for (const info of ctx.infos) {
+      console.log(`${info.key.padEnd(13)} ${info.ref.padEnd(11)} ${info.head.slice(0, 7)} ${info.headTime ?? ''} ${info.url}`);
+    }
+
+    const generatedAt = laTime(Math.floor(Date.now() / 1000));
+    const out = await buildBundle(ctx, { generatedAt, diagnostics: opened.diagnostics, timings });
+    const manifest = await timed(timings, 'write', () => writeBundle(outDir, out, { generatedAt, repos: ctx.infos }));
+
+    const tally = (keys: string[]) => {
+      const m = new Map<string, number>();
+      for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1);
+      return [...m].map(([k, n]) => `${k} ${n}`).join(', ');
+    };
+    console.log(`\ncasxi-build ${ctx.buildHead.slice(0, 7)} → ${outDir}`);
+    console.log(`entities ${out.core.entities.length}: ${tally(out.core.entities.map(e => e.kind))}`);
+    console.log(`edges ${out.core.edges.length}: ${tally(out.core.edges.map(e => e.kind + (e.aggregate ? ' (aggregate)' : '')))}`);
+    console.log(`timeline: ${out.timeline.commits.length} commits, ${out.timeline.events.length} events, burn-up ${Object.keys(out.timeline.burnup).join(' ')}`);
+    console.log(`backlinks ${Object.keys(out.backlinks).length} targets, search ${out.searchDocs.length} documents, ${Object.keys(out.shards).length} shards`);
+    console.log('\nstage plans:');
+    for (const line of countsByStage(out.core.entities)) console.log(`  ${line}`);
+    console.log('\nfiles:');
+    for (const f of manifest.files.filter(f => !f.file.startsWith('docs/'))) console.log(`  ${f.file.padEnd(16)} ${kb(f.bytes)}`);
+    const shardFiles = manifest.files.filter(f => f.file.startsWith('docs/'));
+    console.log(`  docs/*.json      ${kb(shardFiles.reduce((s, f) => s + f.bytes, 0))} in ${shardFiles.length} shards`);
+    console.log(`  total            ${kb(manifest.files.reduce((s, f) => s + f.bytes, 0))}`);
+    console.log('\ndiagnostics:');
+    for (const line of diagnosticSummary(out.core.diagnostics)) console.log(`  ${line}`);
+    const errors: Diagnostic[] = out.core.diagnostics.filter(d => d.level === 'error');
+    for (const d of errors) console.error(`error: ${d.code}: ${d.message}${d.src ? ` (${d.src.path}${d.src.line ? `:${d.src.line}` : ''})` : ''}`);
+    timings.push(['total', performance.now() - started]);
+    console.log('\ntimings:');
+    for (const [label, ms] of timings) console.log(`  ${label.padEnd(26)} ${(ms / 1000).toFixed(2).padStart(6)} s`);
+    return errors.length > 0 ? 1 : 0;
+  } finally {
+    close();
+  }
+}
+
+// Run only as the entry point (tests import readHistoricalRegisters).
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  process.exitCode = await main(process.argv.slice(2));
+}

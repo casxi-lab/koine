@@ -1,0 +1,12 @@
+# kyto 交付计划
+
+项目键 `kyto`，显示名 `casξ · kyto`，实现仓库 `casxi-lab/kyto`。kyto（κύτος，容器、躯体）是 casξ 的硬件：电气设计、结构设计与 HIL（硬件开发与验证环境）。负责人于 2026-11-08 决定启动硬件线，为电气 kyma 与结构 kyto 各立一个项目，两仓在 [ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md) 合入之后建立（过程见两个项目共用的 [立项记录](../progress/history/kyma/2026-11-08-founding.md)）；2026-11-10 决定 kyma 并入 kyto、HIL 归入 kyto、kyma 归档（[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md)，过程见 [归档记录](../progress/history/maintenance/2026-11-10-kyma-archive.md) 与 [重新实例化记录](../progress/history/kyto/2026-11-10-reinstantiation.md)）。原 kyma 的交付计划、0.1 阶段计划、目标全集与状态页冻结在 [plans/archive/kyma.md](archive/kyma.md)、[plans/archive/kyma-0.1.md](archive/kyma-0.1.md)、[plans/archive/kyma-target-scope.md](archive/kyma-target-scope.md) 与 [progress/archive/kyma-0.1.md](../progress/archive/kyma-0.1.md)，不再修改；`kyma/…` 编号作废、不复用（ADR-0036 决策 2、3）。2026-11-11 由负责人 ADR 定下首个产品的两个形态族与计算平台：横握手持直板（简称横握）与翻盖小本（简称翻盖）两条线同时推进，横握领先一版；两族的首版整机样机都用 CM5 加 kyto 自研载板，修订 ADR-0004（[ADR-0039](../docs/decisions/0039-kyto-form-families-and-cm5-platform.md)，过程见 [计划变更记录](../progress/history/kyto/2026-11-11-form-platform-plan-change.md)）。当前状态从 [0.1 阶段状态](../progress/projects/kyto-0.1.md) 进入。
+
+## 版本
+
+kyto 从 0.1 起算。0.1 已重新实例化，并随 ADR-0039 的计划变更（2026-11-11）改为 3 个里程碑、12 个任务：「HIL 首版」4 个，两族各自的产品屏与键盘的选型 4 个、两族共用的电源的选型 1 个，工具链 1 个与两族各自的形态 2 个；同日插入「HIL 输入注入与显示采集」的第一段（[计划变更记录](../progress/history/kyto/2026-11-11-h01-first-segment-plan-change.md)）后为 4 个里程碑、14 个任务；0.2 起未定，范围只写进 [目标全集](kyto-target-scope.md)，在 0.1 阶段门之后由负责人决定实例化。两族的先后只定原则：横握领先一版，顺延由翻盖承担，上限一版，超过时由负责人重答（ADR-0039）；各版的内容由之后的版本 ADR 定。不设排期目标（ADR-0031 决策 2；ADR-0036 决策 8 只定先后）。0.1 不设检查点与预留行，不打标签：krepi 按提交固定 HIL 工具，不需要标签（ADR-0036 决策 5）；设计版本的标签规则在首个设计版本时定（推荐默认）。
+
+| 版本 | 主题 | 内容 | 计划与状态 |
+| --- | --- | --- | --- |
+| 0.1 | HIL 首版；器件、工具与形态的比较与选型 | 4 个里程碑、14 个任务：「HIL 首版」4 个任务（kyto `tools/` 下的 Rust 实验台工具，在负责人的实验台上鉴定，承接 `krepi/0.1/F00/T04` 的工具部分）；「HIL 输入注入与显示采集」的第一段 2 个任务（注入器与采集设备的比较提案与设备选型 ADR，注入与采集的设备抽象与模拟设备）；两族各自的产品屏与键盘、两族共用的电源，共 5 个决策任务（每份比较提案 ≤3 个候选，写明交期与样件到位条件）与负责人选型 ADR，选定的规则写进 kyto 的文档；工具链提案与 CAD 工具 ADR，两族各一份形态提案、纸模记录与形态 ADR，共 3 个决策任务；不设计电路，不制板，不画外壳模型，不打印，不采购（「HIL 首版」独立确认所需的测量硬件除外，采购已授权；注入器与采集设备由设备选型 ADR 另行授权；开发板 CM5 与官方 CM5 IO Board 由负责人自备、已在手，不是 0.1 的采购） | [0.1 阶段计划](kyto-0.1.md)、[0.1 阶段状态](../progress/projects/kyto-0.1.md) |
+| 0.2 起 | 未定 | 样件验收、屏幕与键盘模块原型、电源原型与测量、CM5 载板首版、键帽与按键机构、外壳首版、装配与散热、打印件与试装、HIL 输入注入与显示采集（第二段）、HIL 的 CM5 板型（负责人 2026-11-11 定在 kyto 0.2，ADR-0039）等，见目标全集 | [目标全集](kyto-target-scope.md)，未实例化 |

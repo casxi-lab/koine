@@ -1,0 +1,19 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './App';
+import { atlasResource } from './data';
+import { initTheme } from './lib/theme';
+import { injectTokens } from './lib/tokens';
+import './index.css';
+
+// Colour tokens and the theme before the first render (index.html already set data-theme).
+injectTokens();
+initTheme();
+// Start fetching core.json in parallel with the first page module.
+void atlasResource.load().catch(() => {});
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
