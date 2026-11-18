@@ -41,7 +41,7 @@ basis: [progress/history/koine/2026-11-18-g00-t02-start.md, progress/history/koi
 2. **开工记录怎样写上下文。** 74 份中，写机器可读的 `仓库@提交:路径` 的 4 份（其中 3 份是行号引文），只在“简称”行缩写实现仓库文件的 3 份，只在正文以文字提到的 61 份，只有基线提交的 5 份，不涉及实现仓库的 1 份；四个实现项目的 72 份中 68 份没有机器可读的引用（盘点时为 71 份中 68 份）。提交已经机器可读（73 份的 `baseline`），读不出来的是读哪些文件、哪一节：`krepi/0.1/V01/T00` 简称所指的 5 份文件共 485 KB，正文只引 `docs/formal-verification.md` 的四节，合计约 28 KB（提案 [开工记录现在怎样写上下文](../proposals/koine-context-ownership.md#开工记录现在怎样写上下文)）。
 3. **点名不等于承接。** 五个现行阶段状态页的发现登记共 326 行，“建议归属”点名 1 个任务的 165 行、多个的 74 行、不点名的 87 行。KD-189 只把预留行 `krepi/0.1/V00/T08` 当作例句，抽取器曾把它误读为承接者（casxi-atlas #10，盘点 `duplicates.md` 的 F2）；koine 的 DD-02 点名 `koine/0.1/A00/T00`，说的是它不属于该任务。
 4. **预留行。** 各阶段计划“SR：预留任务的规则”一条点名的预留行共 4 条：`krepi/0.1/F03/T10`、`krepi/0.1/F03/T11`、`krepi/0.1/V00/T08` 与 `koine/0.1/A02/T01`；按现行读法都空闲，与所在页的“下一步”一致。koine 的 [共用判据](../../plans/koine-0.1.md#共用判据) SR 已写定切换点：本任务的 PR 给本项目状态页加列之后，以该列为准。
-5. **抽取器的现状。** `atlas/` 的抽取器按“建议归属”的文字推断归属（例句一条是 casxi-atlas #10 加的规则），`openOwned`（`atlas/extractor/join.ts`）对全部状态页求值；它按列名读发现登记，表头多一列只多一条 info 级诊断。改读本列由 `koine/0.1/A02/T00` 做。
+5. **抽取器的现状。** `atlas/` 的抽取器按“建议归属”的文字推断归属（例句一条是 casxi-atlas #10 加的规则），`openOwned`（`atlas/extractor/join.ts`）对全部状态页求值；它按列名读发现登记，表头多一列，每张表只多一条 info 级诊断。改读本列由 `koine/0.1/A02/T00` 做。
 
 ## 决策
 
@@ -89,8 +89,8 @@ basis: [progress/history/koine/2026-11-18-g00-t02-start.md, progress/history/koi
     | DD-03 | 主表 | OPEN | `koine/0.1/A01/T00` | 建议归属点名，开工时纳入或拒绝 |
     | DD-06 | 主表 | OPEN | `koine/0.1/C00/T03` | 同上 |
     | DD-08 | 主表 | OPEN | `koine/0.1/C00/T03` | 负责人 2026-11-18 定 |
-    | DD-01 | 已处置 | RESOLVED | `koine/0.1/G00/T00` | 登记时建议归属点名 |
-    | DD-04 | 已处置 | RESOLVED | `koine/0.1/G00/T00` | 同上 |
+    | DD-01 | 已处置 | RESOLVED | `koine/0.1/G00/T00` | 处置前建议归属点名（登记时点名 `koine/0.1/C00/T00`，koine#479 改为它） |
+    | DD-04 | 已处置 | RESOLVED | `koine/0.1/G00/T00` | 登记时建议归属点名 |
     | DD-05 | 已处置 | RESOLVED | — | 登记时交负责人决定（OD-D04）；`koine/0.1/C00/T00` 是纳入之后的迁移，不是承接者 |
     | DD-07 | 已处置 | RESOLVED | — | 登记即处置，建议归属没有点名任务 |
 
