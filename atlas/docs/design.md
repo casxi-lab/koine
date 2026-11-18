@@ -1,0 +1,125 @@
+# casxi-atlas design
+
+casxi-atlas is a private website that tracks the whole casξ project — global overview and
+micro-level exploration — generated entirely from casxi-build (plans, status pages, ADRs, history
+records, proposals, other docs), the git history of casxi-build, and the component repositories.
+No fact is hand-curated; the only hand-written configuration is presentation (`shared/config.ts`).
+
+UI language: Chinese (labels as in casxi-build). Code, comments and repo docs: English.
+
+## 1. Sources and how they are read
+
+- Repositories are read under `$REPOSITORY_ROOT/projects/calculator/repos/<repo>` (default
+  `REPOSITORY_ROOT=$HOME/Documents/Repository`); override with `CASXI_REPOS=<dir>`. Never hard-code
+  user names or volume names.
+- Read **committed** content only, at `origin/main` (fallback `main`), through `git cat-file --batch`
+  and `git log`; never the working tree, never `git fetch`, never any state-changing git command.
+- Detailed format specifications (exact headings, columns, regexes, counts, edge cases) are in the
+  survey files: `$REPOSITORY_ROOT/projects/calculator/artifacts/casxi-atlas-survey/{plans,status,adrs,history,git,components,governance,homelab,oldviz}.md`.
+  Read the one for your module before writing a parser. The casxi-build checker
+  `scripts/check_krepi_stages.py` encodes the authoritative ID, range and table rules; port its
+  logic (IDs use ASCII look-arounds, ranges use EN DASH, cells split on unescaped `|`).
+- Front matter (docs/metadata-schema.md) is preferred when present; otherwise derive.
+  Record `fromFrontMatter` and a confidence level.
+- Parse tables by **header text**, not position. Header or vocabulary drift goes to
+  `diagnostics` (never throw for a single bad row; never silently drop).
+
+## 2. Repository layout and ownership
+
+```
+shared/model.ts        data contract (owner: lead; changes only by the lead)
+shared/config.ts       presentation config
+extractor/
+  main.ts              orchestration: read → parse → join → write bundle (lead/integrator)
+  lib/git.ts           git access: refs, first-parent commits, changed files, cat-file batch reader
+  lib/md.ts            remark/mdast helpers: sections by heading, tables by header, links, line numbers
+  lib/ids.ts           ID regexes, ranges, normalisation, mention scanning (ASCII look-arounds)
+  lib/frontmatter.ts   front matter split + YAML parse (package `yaml`)
+  lib/slug.ts          GitHub-compatible heading anchors (github-slugger)
+  sources/plans.ts     stage plans, project plans, target scopes, roadmap, capabilities
+  sources/status.ts    status pages, progress/README, registers
+  sources/adrs.ts      ADRs and decisions
+  sources/records.ts   history records and proposals
+  sources/docs.ts      document index + text shards for every Markdown file
+  sources/components.ts component repositories (tags, merges, krepi verification registers)
+  timeline.ts          first-parent reconstruction: status changes, register add/remove, events, burn-up
+  join.ts              cross-entity joins (task ← records/batches/criteria/PRs/findings), edges, backlinks
+  search.ts            search documents
+tests/                 vitest unit tests, fixtures copied from real docs
+src/                   the site (React 19, Vite, Tailwind 4)
+e2e/                   Playwright smoke + screenshots
+deploy/                container + server for the homelab service (later)
+```
+
+Every source module exports a pure function `parseX(input, ctx) → { entities, edges, diagnostics }`
+that takes file text (and SourceRef info) and returns model objects. I/O lives only in `lib/git.ts`
+and `main.ts`. This keeps parsers unit-testable on fixtures and reusable for historical snapshots
+(timeline) and for the casxi-build backfill generator.
+
+## 3. Bundle
+
+Written to `public/data/` (git-ignored):
+
+- `core.json` (Core): entities except document text, edges, diagnostics, repo heads.
+- `timeline.json` (Timeline): first-parent commits, change events, burn-up series.
+- `backlinks.json` (Backlinks).
+- `search.json` (SearchDoc[]).
+- `docs/<shard>.json` (DocShard): document text in shards of ~512 KB, gzip-friendly; the site
+  loads a shard on demand.
+- `manifest.json`: file list with sizes and SHA-256 (so a deploy step can upload incrementally).
+
+The site must work both when served same-origin with these files (homelab service, `vite dev`,
+`vite preview`) and, later, when the bundle is inlined; keep all data access behind `src/data/`.
+
+## 4. Site
+
+Routes (React Router, browser history; a hash-history build flag `VITE_HASH_ROUTER=1` exists for
+static hosting without SPA fallback):
+
+| Route | View |
+| --- | --- |
+| `/` | 总览: project cards (current version progress ring, active slots, blocked, last change), R-stage strip, changes in the last 7 days, open owner decisions, open findings count |
+| `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
+| `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
+| `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary |
+| `/tasks`, `/adrs`, `/findings`, `/decisions`, `/docs`, `/prs` | lists: filter, sort, group, virtualized |
+| `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample) |
+| `/quality` | 数据质量: diagnostics, unresolved references, records without metadata |
+
+Global:
+- ⌘K / Ctrl-K command palette: search all entities and documents (MiniSearch, CJK bigram tokenizer).
+- "As of" time travel: a global date control re-evaluates statuses at a past commit (status history).
+- Every entity reference in any text renders as an `EntityChip` (hover card preview on desktop,
+  long-press/tap opens a bottom sheet on touch).
+- Markdown viewer renders casxi-build documents in-site: GFM tables, KaTeX math, `<br>` in cells,
+  heading anchors identical to GitHub's, relative links rewritten to in-site routes, entity
+  auto-linking, line highlighting for `#L<a>-L<b>`, and "在 GitHub 打开" links pinned to the commit.
+- Dark mode (selected palette, not inverted); theme persisted (storage access guarded).
+- Mobile first: bottom navigation on narrow screens, sheets instead of side panels, touch
+  targets ≥44 px, pinch-zoom on graphs, no horizontal page scroll.
+- Motion: shared-element transitions card → detail, animated focus in graphs, reduced-motion respected.
+
+Roadmap ranks (vertical order means dependency order, never schedule):
+- Rank units are checkpoints of instantiated versions and whole versions otherwise; paired versions
+  share a rank; 'sequence', 'version-prereq', 'locks' and structured aggregate edges order ranks.
+- Prose-derived relations ('cross-ref', 'supplies' rows of kosmo's delivery table) never rank; edges
+  with timing (during / late / around) anchor to a segment without ranking.
+- Target-scope prerequisites between future versions (Edge.targetScope) are drawn as 示意 edges
+  that do not rank by default (?scoperank=1 ranks them); edges that run against the ranks are flagged.
+- A segment whose tasks wait across a whole other segment is drawn with a gap, and the summary names
+  the task that causes it; nodes whose rank no cross-project edge constrains are marked 示意.
+
+Visual language (from the old timeline, fixed per the dataviz method):
+- Project identity: lane position + text label + project hue stripe (shared/config.ts). Never hue alone.
+- Work state: icon + border style + label (COMPLETE ✓ solid, IN PROGRESS ◉ pulsing, BLOCKED ⛔
+  critical, PLANNED ○ solid neutral, future ◌ dashed, frozen ❄ hatched). Status colours are reserved.
+- Selection/focus: neutral primary-ink ring, not a project hue.
+- Charts follow the dataviz skill (thin marks, hover layer, legend + direct labels, table view).
+
+## 5. Quality gates
+
+- `npm run typecheck`, `npm test` (parsers on real fixtures), `npm run build`.
+- `npm run sync` must produce zero `error` diagnostics on casxi-build `origin/main`, and its counts
+  must match the casxi-build checker (`check-docs.py` prints them): krepi 19 milestones / 84 tasks /
+  5 checkpoints, kalyx 0.1 3/15, kalyx 0.2 13/40, kosmo 10/36/2, kyto 4/14/0 (as of `c7bdb98`).
+- `npm run e2e`: every route renders without console errors at 390×844 and 1440×900, light and dark.

@@ -101,6 +101,16 @@ class MetadataChecks(unittest.TestCase):
 
     # The block and check-docs.
 
+    def test_documents_skip_atlas_and_node_modules(self):
+        # ADR-0054: atlas/ holds the tracker's code and fixtures; node_modules is never a document.
+        for relative in ("docs/a.md", "atlas/tests/fixtures/plans/krepi-0.1.md", "atlas/node_modules/x/README.md",
+                         "tools/node_modules/y.md", "progress/atlas/b.md"):
+            self.write(relative, "# x\n")
+        found = [path.relative_to(self.root).as_posix() for path in _check_docs.documents(self.root)]
+        self.assertIn("docs/a.md", found)
+        self.assertIn("progress/atlas/b.md", found)            # only the top-level atlas/ is excluded
+        self.assertFalse([f for f in found if f.startswith("atlas/") or "node_modules" in f], found)
+
     def test_split_and_blank_keep_line_numbers(self):
         text = "---\nkind: adr\nstatus: accepted\n---\n\n# 标题\n"
         self.assertEqual(split_front_matter(text), (["kind: adr", "status: accepted"], 4))

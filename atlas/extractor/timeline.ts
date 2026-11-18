@@ -1,0 +1,1231 @@
+// First-parent reconstruction of casxi-build history: status changes, register additions and
+// removals, document events, casxi-build pull requests, per-path times and burn-up series.
+//
+// One `git log --first-parent -m --raw -M` call lists every first-parent commit of casxi-build
+// (oldest first) with the blobs it changed against its first parent. Only changed blobs are read
+// (cat-file batch), and every parsed status page and record head is cached on disk by blob SHA, so
+// a warm rebuild reads and parses almost nothing.
+//
+// History is replayed commit by commit. Each tracked page (progress/projects, progress/milestones,
+// progress/archive, progress/README.md) is held as a parsed snapshot; the union over all pages
+// gives the state of every task, milestone, R stage, finding, owner decision and checkpoint after
+// each commit. Comparing the union before and after a commit gives exactly what that commit
+// changed: a page moving to progress/archive/ changes nothing, a row that vanishes from every page
+// is a removal (renumbering included, with a note). Non-first-parent traversal is never used: it
+// produces false delete/re-add events (survey status.md, risks).
+//
+// The status reader is header-driven (lib/md.ts tables): the ID column is `ID`, `Task ID`, `引用`
+// or `阶段` (R stages), the status columns are `工作状态` and the first header starting with
+// `验证结果`, and the note column is `说明` or one of its historical names. Free-text verification
+// cells (`PASS，仅模拟：…`) contribute their leading vocabulary token. Drift is a Diagnostic, never
+// an exception. Survey: casxi-atlas-survey/git.md §1–§3, status.md §2, §5, §6.
+
+import { parseWorkId, scanRefs, versionOf } from '../shared/ids.ts';
+import type {
+  ChangeEvent, Commit, Day, Diagnostic, EntityId, FindingState, Md, ProjectId, PullRequest, RepoInfo, Result,
+  StatusChange, Time, Timeline, Work,
+} from '../shared/model.ts';
+import { BUILD, diag, emptyPart, sourceRef, type ExtractCtx, type Part } from './lib/context.ts';
+import { splitFrontMatter } from './lib/frontmatter.ts';
+import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
+import { parseMd, plainText, type MdRow, type MdTable } from './lib/md.ts';
+import { commitUrl, prUrl } from './lib/repos.ts';
+import { inheritSameAs, odTitle, proseState, sameAsOf } from './sources/status.ts';
+
+/** Bump when a cached parse result (page snapshot, record head) changes shape or meaning. */
+export const TIMELINE_PARSER_VERSION = 2;
+
+// ---------------------------------------------------------------------------------------------
+// Result types (local extensions of the model are listed in the module report)
+
+/** A point in casxi-build history. */
+export interface When {
+  t: Time;
+  commit: string;
+  pr?: EntityId;
+}
+
+/** StatusChange plus the removal marker: the row vanished from every tracked page. */
+export interface StatusChangeX extends StatusChange {
+  removed?: true;
+}
+
+/** ChangeEvent plus a note (why a row vanished, which page an alias lives on, …). */
+export interface TimelineEvent extends ChangeEvent {
+  note?: Md;
+}
+
+/** Creation and last change of one path (renames followed). */
+export interface PathTimes {
+  created: When;
+  lastChanged: When;
+  /** Number of first-parent commits that changed the path (creation and renames included). */
+  changes: number;
+  /** casxi-build PRs that changed the path, oldest first (the creating PR included). */
+  prs: EntityId[];
+  /** Earlier paths of the file, oldest first. */
+  renamedFrom?: string[];
+}
+
+/** Lifetime of one finding or owner decision on the status pages. */
+export interface RegisterTimes {
+  kind: 'finding' | 'owner-decision';
+  /** First appearance. */
+  addedIn?: When;
+  /** Last disappearance (findings: row deleted; owner decisions: left the open table), when not back. */
+  removedIn?: When;
+  /** Page that holds (or last held) the row. */
+  page?: string;
+  /** State after each change, oldest first (findings: FindingState; owner decisions: open/decided). */
+  states: (When & { state: string })[];
+  /** Owner decisions: the row as it last stood in an open table (`commit`: the last commit that
+   *  changed the page while the row was there, so `line` is its line at that commit). */
+  lastRow?: { question: Md; concerns: Md; recommendation?: Md; title: string; commit: string; page: string; line: number };
+}
+
+/** PullRequest plus where its title came from (local extension). */
+export interface PullRequestX extends PullRequest {
+  /** `body`: first merge-body line; `subject`: squash subject; `branch-commit`: oldest branch commit (body empty). */
+  titleFrom?: 'body' | 'subject' | 'branch-commit' | 'branch';
+}
+
+export interface TimelineResult {
+  timeline: Omit<Timeline, 'events'> & { events: TimelineEvent[] };
+  /** casxi-build PullRequest entities (every PR merge on first-parent main) and Commit entities for first-parent commits without a PR. */
+  part: Part;
+  /** Status changes per task, milestone and R stage: first appearance, then only changes of 工作状态/验证结果. */
+  statusHistory: Record<EntityId, StatusChangeX[]>;
+  /** Every Markdown path at the head. */
+  pathTimes: Record<string, PathTimes>;
+  /** Every finding and owner decision that ever appeared on first-parent main. */
+  registerTimes: Record<EntityId, RegisterTimes>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Time (America/Los_Angeles, the project's time zone)
+
+const LA_PARTS = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Los_Angeles',
+  year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  timeZoneName: 'longOffset',
+});
+
+function laParts(epochSeconds: number): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of LA_PARTS.formatToParts(new Date(epochSeconds * 1000))) out[p.type] = p.value;
+  return out;
+}
+
+/** ISO 8601 time in America/Los_Angeles with its offset, e.g. "2026-11-11T20:07:51-08:00". */
+export function laTime(epochSeconds: number): Time {
+  const p = laParts(epochSeconds);
+  const off = (p.timeZoneName ?? 'GMT').replace(/^GMT/, '') || '+00:00';
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off}`;
+}
+
+/** Calendar day in America/Los_Angeles. */
+export function laDay(epochSeconds: number): Day {
+  const p = laParts(epochSeconds);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** The calendar day after `day`. */
+export function nextDay(day: Day): Day {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Epoch seconds of an ISO time (any offset). */
+export function epochOf(t: Time): number {
+  return Math.floor(Date.parse(t) / 1000);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Status page snapshots (pure; cached by blob SHA)
+
+export interface SnapRow {
+  id: EntityId;
+  kind: 'task' | 'milestone' | 'stage';
+  work?: Work;
+  result?: Result;
+  note?: Md;
+  line: number;
+}
+
+export interface SnapFinding {
+  id: EntityId;
+  state: FindingState;
+  stateSource: 'column' | 'prose' | 'none';
+  /** `同 KD-34`, and the finding whose state a row without its own state repeats (sources/status.ts inheritSameAs). */
+  sameAs?: EntityId[];
+  stateFrom?: EntityId;
+  day?: Day;
+  /** Plain text of 发现 (short excerpt for event titles). */
+  text: string;
+  line: number;
+}
+
+export interface SnapOd {
+  id: EntityId;
+  state: 'open' | 'decided';
+  /** Plain text of 待决定事项 (or 结论 in a decided table), short excerpt. */
+  text: string;
+  line: number;
+  /** Open rows: the cells as written (待决定事项, 涉及…, …决定前的处理) and the title (status.ts odTitle). */
+  question?: Md;
+  concerns?: Md;
+  recommendation?: Md;
+  title?: string;
+}
+
+export interface SnapCheckpoint {
+  tag: string;
+  /** Commit the tag points to, as the 标签 cell writes it (short SHA); absent while 未打. */
+  tagged?: string;
+  cell: Md;
+  line: number;
+}
+
+export interface SnapDiagnostic {
+  level: Diagnostic['level'];
+  code: string;
+  message: string;
+  line?: number;
+}
+
+/** What the timeline needs from one version of a page; JSON-serialisable (cached). */
+export interface PageSnapshot {
+  rows: SnapRow[];
+  findings: SnapFinding[];
+  ods: SnapOd[];
+  checkpoints: SnapCheckpoint[];
+  diagnostics: SnapDiagnostic[];
+}
+
+const WORK_TOKEN = /^(PLANNED|IN PROGRESS|BLOCKED|COMPLETE|CANCELLED)(?![A-Za-z_])/;
+const RESULT_TOKEN = /^(NOT RUN|PASS|FAILED|QUALIFIED)(?![A-Za-z_])/;
+const ID_HEADERS = ['ID', 'Task ID', '引用', '阶段'];
+const NOTE_HEADERS = ['说明', '当前范围与缺口', '证据与边界', '判据与证据'];
+/** Work ids over the whole history (system/M04 and cas/M02 have no stage). */
+const HISTORY_ID = /^(?:cas|system|krepi|kalyx|kosmo|kyto|koine|kyma)(?:\/\d+\.\d+)?\/[A-Z]\d{2}(?:\/T\d{2})?$/;
+const STAGE_CELL = /^(R\d{2})(?:\s|$)/;
+const FINDING_ID = /^(?:KD|CD|UD|MD|DD|ED|DS)-\d{2,3}$/;
+const OD_ID = /^OD-[A-Z]?\d{2}$/;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TAG_RE = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;
+const FINDING_STATE_COLUMN: Record<string, FindingState> = {
+  OPEN: 'open', ABSORBED: 'absorbed', RESOLVED: 'resolved', TRANSFERRED: 'transferred', DEFERRED: 'deferred',
+  'AWAITING-OWNER': 'awaiting-owner', AWAITING_OWNER: 'awaiting-owner', 'AWAITING OWNER': 'awaiting-owner',
+};
+
+const unticked = (s: string) => s.replace(/`/g, '').trim();
+
+function excerpt(s: string, n = 60): string {
+  const one = s.replace(/\s+/g, ' ').trim();
+  return one.length <= n ? one : `${one.slice(0, n - 1)}…`;
+}
+
+/** Finding state written in prose at the start of 建议归属 (status.md §6; the rules of sources/status.ts proseState). */
+export function proseFindingState(owner: string): FindingState | undefined {
+  return proseState(owner);
+}
+
+function headerIndex(t: MdTable, names: string[]): number {
+  for (const n of names) {
+    const i = t.headers.findIndex(h => h.trim() === n);
+    if (i !== -1) return i;
+  }
+  return -1;
+}
+
+/**
+ * Parse the registers of one status page version: milestone/task/R-stage status rows, findings,
+ * owner decisions and version checkpoints. Pure; `text` is any commit's version of the page.
+ */
+export function parseStatusSnapshot(text: string): PageSnapshot {
+  const doc = parseMd(text);
+  const snap: PageSnapshot = { rows: [], findings: [], ods: [], checkpoints: [], diagnostics: [] };
+  const d = (level: Diagnostic['level'], code: string, message: string, line?: number) =>
+    snap.diagnostics.push(line !== undefined ? { level, code, message, line } : { level, code, message });
+  const seenRows = new Set<string>(), seenFindings = new Set<string>(), seenOds = new Set<string>(), seenTags = new Set<string>();
+  const width = (t: MdTable, row: MdRow) => {
+    if (row.cells.length !== t.headers.length) {
+      d('warning', 'table-row-width', `row has ${row.cells.length} cells, the header ${t.headers.length} (${t.headers.join(' | ')})`, row.line);
+    }
+  };
+
+  for (const t of doc.tables()) {
+    const hs = t.headers.map(h => h.trim());
+    const workCol = hs.indexOf('工作状态');
+    const resultCol = hs.findIndex(h => h.startsWith('验证结果'));
+
+    if (workCol !== -1 && resultCol !== -1) {
+      const idCol = headerIndex(t, ID_HEADERS);
+      if (idCol === -1) {
+        d('info', 'status-table-no-id-column', `status table without an ID column (${hs.join(' | ')})`, t.line);
+        continue;
+      }
+      const stages = hs[idCol] === '阶段';
+      const noteCol = headerIndex(t, NOTE_HEADERS);
+      for (const row of t.rows) {
+        width(t, row);
+        const idPlain = unticked(row.plain[idCol] ?? '');
+        let id: string | undefined, kind: SnapRow['kind'] | undefined;
+        if (stages) {
+          const m = STAGE_CELL.exec(idPlain);
+          if (m) { id = m[1]; kind = 'stage'; }
+        } else if (HISTORY_ID.test(idPlain)) {
+          id = idPlain;
+          kind = /\/T\d{2}$/.test(idPlain) ? 'task' : 'milestone';
+        }
+        if (!id || !kind) {
+          if (idPlain !== '' && idPlain !== '—') d('info', 'status-row-id', `status row "${excerpt(idPlain, 40)}" has no work id`, row.line);
+          continue;
+        }
+        if (seenRows.has(id)) {
+          d('warning', 'status-row-duplicate', `${id} has more than one status row on the page; the first is kept`, row.line);
+          continue;
+        }
+        seenRows.add(id);
+        const workPlain = unticked(row.plain[workCol] ?? '');
+        const resultPlain = unticked(row.plain[resultCol] ?? '');
+        const work = WORK_TOKEN.exec(workPlain)?.[1] as Work | undefined;
+        const result = RESULT_TOKEN.exec(resultPlain)?.[1] as Result | undefined;
+        if (!work) d('warning', 'status-vocabulary', `${id}: 工作状态 "${excerpt(workPlain, 40)}" is not in the vocabulary`, row.line);
+        if (!result) d('warning', 'status-vocabulary', `${id}: ${hs[resultCol]} "${excerpt(resultPlain, 40)}" is not in the vocabulary`, row.line);
+        // Early pages (`验证结果与验收条件`) keep the condition after the token; it is the note there.
+        let note = noteCol !== -1 ? row.cells[noteCol] : undefined;
+        if (note === undefined && result && resultPlain !== result) note = row.cells[resultCol];
+        const r: SnapRow = { id, kind, line: row.line };
+        if (work) r.work = work;
+        if (result) r.result = result;
+        if (note !== undefined && note !== '') r.note = note;
+        snap.rows.push(r);
+      }
+      continue;
+    }
+
+    if (hs.includes('编号') && hs.includes('发现') && hs.includes('建议归属')) {
+      const resolvedTable = t.sectionPath.some(s => s.trim() === '已处置');
+      const stateCol = hs.indexOf('状态');
+      for (const row of t.rows) {
+        width(t, row);
+        const id = unticked(t.getPlain(row, '编号') ?? '');
+        if (!FINDING_ID.test(id)) {
+          d('info', 'finding-bad-id', `finding id "${excerpt(id, 40)}"`, row.line);
+          continue;
+        }
+        if (seenFindings.has(id)) {
+          d('warning', 'finding-duplicate', `${id} has more than one row on the page; the first is kept`, row.line);
+          continue;
+        }
+        seenFindings.add(id);
+        let state: FindingState = 'open';
+        let stateSource: SnapFinding['stateSource'] = 'none';
+        if (stateCol !== -1) {
+          stateSource = 'column';
+          const v = unticked(row.plain[stateCol] ?? '').toUpperCase();
+          state = FINDING_STATE_COLUMN[v] ?? 'unknown';
+          if (state === 'unknown') d('warning', 'finding-state-vocabulary', `${id}: 状态 "${excerpt(v, 30)}" is not in the vocabulary`, row.line);
+        } else {
+          const p = proseFindingState(t.getPlain(row, '建议归属') ?? '');
+          if (p) { state = p; stateSource = 'prose'; }
+          else if (resolvedTable) { state = 'resolved'; stateSource = 'prose'; }
+        }
+        const day = (t.getPlain(row, '日期') ?? '').trim();
+        const f: SnapFinding = { id, state, stateSource, text: excerpt(t.getPlain(row, '发现') ?? ''), line: row.line };
+        const same = sameAsOf(t.getPlain(row, '建议归属') ?? '');
+        if (same.length > 0) f.sameAs = same;
+        if (DAY_RE.test(day)) f.day = day;
+        snap.findings.push(f);
+      }
+      continue;
+    }
+
+    const decidedTable = t.sectionPath.some(s => s.trim() === '已决定');
+    if (hs.includes('编号') && (hs.includes('待决定事项') || (decidedTable && hs.includes('结论')))) {
+      for (const row of t.rows) {
+        width(t, row);
+        const id = unticked(t.getPlain(row, '编号') ?? '');
+        if (!OD_ID.test(id)) {
+          d('info', 'od-bad-id', `owner decision id "${excerpt(id, 40)}"`, row.line);
+          continue;
+        }
+        if (seenOds.has(id)) {
+          d('warning', 'od-duplicate', `${id} has more than one row on the page; the first is kept`, row.line);
+          continue;
+        }
+        seenOds.add(id);
+        const text = t.getPlain(row, '待决定事项') ?? t.getPlain(row, '结论') ?? '';
+        const od: SnapOd = { id, state: decidedTable ? 'decided' : 'open', text: excerpt(text), line: row.line };
+        if (!decidedTable && hs.includes('待决定事项')) {
+          const concernsCol = hs.findIndex(h => /^涉及/.test(h)), recCol = hs.findIndex(h => /决定前的处理$/.test(h));
+          od.question = t.get(row, '待决定事项') ?? '';
+          od.concerns = concernsCol !== -1 ? row.cells[concernsCol] ?? '' : '';
+          if (recCol !== -1 && row.cells[recCol] !== undefined) od.recommendation = row.cells[recCol];
+          od.title = odTitle(text || id);
+        }
+        snap.ods.push(od);
+      }
+      continue;
+    }
+
+    if (hs.includes('版本（标签）') && hs.includes('标签')) {
+      for (const row of t.rows) {
+        width(t, row);
+        const tag = unticked(t.getPlain(row, '版本（标签）') ?? '');
+        if (!TAG_RE.test(tag)) {
+          d('info', 'checkpoint-bad-tag', `checkpoint "${excerpt(tag, 40)}" is not a version tag`, row.line);
+          continue;
+        }
+        if (seenTags.has(tag)) continue;
+        seenTags.add(tag);
+        const cell = t.get(row, '标签') ?? '';
+        const plain = unticked(t.getPlain(row, '标签') ?? '');
+        const c: SnapCheckpoint = { tag, cell, line: row.line };
+        if (!plain.startsWith('未打')) {
+          const m = /→\s*([0-9a-f]{7,40})(?![0-9A-Za-z_])/.exec(plain);
+          if (m) c.tagged = m[1];
+          else d('info', 'checkpoint-tag-cell', `${tag}: 标签 "${excerpt(plain, 60)}" names no commit`, row.line);
+        }
+        snap.checkpoints.push(c);
+      }
+    }
+  }
+  inheritSameAs(snap.findings);
+  return snap;
+}
+
+/** Paths whose status tables the timeline follows. */
+export function isTrackedPage(path: string): boolean {
+  return /^progress\/(?:projects|archive|milestones)\/[^/]+\.md$/.test(path) || path === 'progress/README.md';
+}
+
+/** Lower is preferred when one id is on several pages at once. */
+function pageRank(path: string): number {
+  if (path.startsWith('progress/projects/')) return 0;
+  if (path.startsWith('progress/milestones/')) return 1;
+  if (path === 'progress/README.md') return 2;
+  if (path.startsWith('progress/archive/')) return 3;
+  return 4;
+}
+
+/** Project a status page belongs to (`progress/projects/cas-features.md` → cas). */
+export function pageProject(path: string): ProjectId | undefined {
+  const m = /^progress\/(?:projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-[^/]*)?\.md$/.exec(path);
+  return m ? (m[1] as ProjectId) : undefined;
+}
+
+/** Stage of a status page or stage plan (`progress/projects/kalyx-0.2.md`, `plans/kalyx-0.2.md` → "0.2"). */
+function pathStage(path: string): { project: string; stage?: string } | undefined {
+  const m = /^(?:progress\/(?:projects|archive)|plans(?:\/archive)?)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+))?(?:-[a-z-]+)?\.md$/.exec(path);
+  return m ? { project: m[1], ...(m[2] ? { stage: m[2] } : {}) } : undefined;
+}
+
+// ---------------------------------------------------------------------------------------------
+// History record heads (pure; cached by blob SHA)
+
+export interface RecordHead {
+  /** Plain H1 text. */
+  title?: string;
+  /** Task ids the record is about: front matter `task`/`tasks`, else the work ids in the H1. */
+  tasks: EntityId[];
+  fromFrontMatter: boolean;
+}
+
+/** Title and tasks of a history record or ADR (front matter first; older krepi close records put the H1 on line 3). */
+export function parseRecordHead(text: string): RecordHead {
+  const fm = splitFrontMatter(text);
+  const lines = fm.body.split('\n').slice(0, 30);
+  const h1 = lines.find(l => /^# \S/.test(l))?.slice(2).trim();
+  const out: RecordHead = { tasks: [], fromFrontMatter: false };
+  if (h1) out.title = plainText(h1);
+  const data = fm.data;
+  if (data && (data.task !== undefined || data.tasks !== undefined)) {
+    const list = [data.task, ...(Array.isArray(data.tasks) ? data.tasks : [data.tasks])]
+      .filter((x): x is string => typeof x === 'string');
+    out.tasks = [...new Set(list.filter(x => parseWorkId(x)?.isTask))];
+    out.fromFrontMatter = true;
+    return out;
+  }
+  if (h1) {
+    out.tasks = [...new Set(scanRefs(h1, { bareNumbers: false })
+      .filter(r => r.kind === 'work' && parseWorkId(r.id)?.isTask)
+      .map(r => r.id))];
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pull request inference (pure)
+
+const PROJECT_TOKENS: Record<string, ProjectId> = {
+  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'koine', kyma: 'kyma', system: 'system', cas: 'cas',
+  kamp: 'kamp', krino: 'krino', kyklo: 'kyklo',
+  foundation: 'cas', rewrite: 'cas', field: 'cas', runtime: 'system', shared: 'system', kernel: 'system',
+};
+
+/** Project token of a casxi-build branch (`docs/kalyx-f03-t00-close` → kalyx, `docs/adr-0026-kalyx-sums` → kalyx). */
+export function branchProject(branch: string | undefined): { project?: ProjectId; rest: string } {
+  const m = /^(?:docs|chore|feat|fix)\/(.+)$/.exec(branch ?? '');
+  if (!m) return { rest: '' };
+  const name = m[1];
+  const adr = /^adr-\d{4}-([a-z]+)(?:-|$)/.exec(name);
+  if (adr && PROJECT_TOKENS[adr[1]]) return { project: PROJECT_TOKENS[adr[1]], rest: name.slice(adr[0].length) };
+  const tok = /^([a-z]+)(?:-(.*))?$/.exec(name);
+  if (tok && PROJECT_TOKENS[tok[1]]) return { project: PROJECT_TOKENS[tok[1]], rest: tok[2] ?? '' };
+  return { rest: name };
+}
+
+/** Project scope of a Conventional Commits title (`docs(kalyx): …` → kalyx). */
+export function titleProject(title: string | undefined): ProjectId | undefined {
+  const m = /^[a-z]+\(([a-z0-9._/-]+)\)!?:/.exec(title ?? '');
+  return m ? PROJECT_TOKENS[m[1]] : undefined;
+}
+
+export interface PrTaskInput {
+  title?: string;
+  branch?: string;
+  project?: ProjectId;
+  /**
+   * Stages to try for bare ids: those of the project's status pages or stage plans the PR touched
+   * ("0.2"; "" for an unstaged page such as cas-features.md), else every stage the project had by
+   * then. A bare id is kept only when exactly one candidate is `known`.
+   */
+  stages: string[];
+  /** Tasks named by the history records the PR added (explicit ids). */
+  recordTasks: EntityId[];
+  /** Whether an inferred (not fully written) id existed on first-parent main by this PR. */
+  known: (id: EntityId) => boolean;
+}
+
+// Titles are free text: a range may use an EN DASH (the plans' rule) or an ASCII hyphen (`F01/T03-T04`).
+const BARE_TASK = /(?<![0-9A-Za-z_/])([A-Z])(\d{2})\/T(\d{2})(?:[–-]T(\d{2}))?(?![0-9A-Za-z_])/g;
+const CHAIN = /^(?:,\s*|\s+and\s+|、|，|\s*与\s*|和)T(\d{2})(?![0-9A-Za-z_/])/;
+const BRANCH_TASK = /(?:^|-)([fpvemh]\d{2})-(t\d{2})(?=-|$)/g;
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * Tasks a casxi-build PR acts on: fully written ids in the title (ranges expanded), bare
+ * `F04/T02` forms and `T00, T01 and T06` lists in the title, `fNN-tNN` tokens in the branch, and
+ * the tasks of the records it added. Bare and branch forms get the project and stage from the PR
+ * (touched status page) and are kept only when the id existed by then (`known`); ambiguous stages
+ * are dropped rather than guessed.
+ */
+export function inferPrTasks(input: PrTaskInput): EntityId[] {
+  const out: EntityId[] = [];
+  const add = (id: string) => { if (!out.includes(id)) out.push(id); };
+  const title = input.title ?? '';
+  const resolveBare = (stream: string, ms: string, task: string): string | undefined => {
+    if (!input.project) return undefined;
+    const cands = input.stages.map(s => (s === '' ? `${input.project}/${stream}${ms}/T${task}` : `${input.project}/${s}/${stream}${ms}/T${task}`));
+    const hits = [...new Set(cands)].filter(c => parseWorkId(c) && input.known(c));
+    return hits.length === 1 ? hits[0] : undefined;
+  };
+  const chain = (milestone: string, from: number) => {
+    let rest = title.slice(from);
+    for (;;) {
+      const m = CHAIN.exec(rest);
+      if (!m) break;
+      const id = `${milestone}/T${m[1]}`;
+      if (input.known(id)) add(id);
+      rest = rest.slice(m[0].length);
+    }
+  };
+
+  for (const r of scanRefs(title, { bareNumbers: false })) {
+    if (r.kind !== 'work') continue;
+    const w = parseWorkId(r.id);
+    if (!w?.isTask) continue;
+    add(r.id);
+    if (!r.range) chain(w.milestone, r.end);
+  }
+  for (const m of title.matchAll(BARE_TASK)) {
+    const [, stream, ms, t0, t1] = m;
+    const last = t1 !== undefined ? Number(t1) : Number(t0);
+    for (let i = Number(t0); i <= last && i - Number(t0) < 50; i++) {
+      const id = resolveBare(stream, ms, pad2(i));
+      if (id) add(id);
+    }
+    const first = resolveBare(stream, ms, t0);
+    if (first) chain(parseWorkId(first)!.milestone, m.index! + m[0].length);
+  }
+  const { rest } = branchProject(input.branch);
+  for (const m of rest.matchAll(BRANCH_TASK)) {
+    const id = resolveBare(m[1][0].toUpperCase(), m[1].slice(1), m[2].slice(1));
+    if (id) add(id);
+  }
+  for (const id of input.recordTasks) add(id);
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Replay
+
+/** Reads blobs for the replay; buildTimeline wires it to git and the on-disk cache. */
+export interface ReplayIO {
+  page(blob: string, path: string): Promise<PageSnapshot>;
+  head(blob: string, path: string): Promise<RecordHead>;
+}
+
+export interface ReplayOptions {
+  repo?: string;
+  /** Versions whose burn-up is computed: projects whose task ids carry a stage (default krepi, kalyx,
+   *  kosmo, kyto and the frozen cas 0.5 and kyma 0.1, so as-of reads their counts on past days too). */
+  burnupProjects?: readonly string[];
+  /** Last day of the burn-up series (default: the day of the last commit). */
+  lastDay?: Day;
+}
+
+/** Everything the replay derives; buildTimeline turns it into the TimelineResult. */
+export interface Replay {
+  commits: Timeline['commits'];
+  events: TimelineEvent[];
+  statusHistory: Record<EntityId, StatusChangeX[]>;
+  pathTimes: Record<string, PathTimes>;
+  registerTimes: Record<EntityId, RegisterTimes>;
+  burnup: Timeline['burnup'];
+  /** Per PR commit: what inference needs. */
+  prs: { commit: GitCommit; when: When; files: string[]; records: string[]; recordTasks: EntityId[]; stages: Map<string, string[]>; tasks: EntityId[]; project?: ProjectId }[];
+  /** First-parent commits without a PR. */
+  plain: { commit: GitCommit; when: When }[];
+  diagnostics: Diagnostic[];
+  /** Latest snapshot per tracked page (at the last commit). */
+  pages: Map<string, PageSnapshot>;
+  /** Current state per row id (at the last commit; unreadable cells carry the previous value). */
+  rows: Map<EntityId, SnapRow & { page: string }>;
+}
+
+type Counts = { total: number; complete: number; inProgress: number; blocked: number };
+type Eff = { kind: SnapRow['kind']; work?: Work; result?: Result };
+
+const RECORD_PATH = /^progress\/history\/.+\.md$/;
+const ADR_PATH = /^docs\/decisions\/(\d{4})-[^/]+\.md$/;
+const STAGE_PLAN = /^plans\/(?:archive\/)?(krepi|kalyx|kosmo|kyto|koine|kyma|cas|system)-(\d+\.\d+)\.md$/;
+const MIGRATION_PLAN = /^plans\/(?:archive\/)?(?:[a-z]+-)?id-migration\.md$/;
+const RECORD_PROJECT: Record<string, ProjectId> = {
+  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'koine', kyma: 'kyma', system: 'system', cas: 'cas',
+  maintenance: 'build', roadmap: 'build',
+};
+const FINDING_PROJECT: Record<string, ProjectId> = { KD: 'krepi', CD: 'kalyx', UD: 'kosmo', MD: 'kyto', DD: 'koine', ED: 'kyma', DS: 'system' };
+const OD_PROJECT: Record<string, ProjectId> = { K: 'krepi', C: 'kalyx', U: 'kosmo', M: 'kyto', D: 'koine', E: 'kyma', '': 'system' };
+const KIND_ORDER: Record<ChangeEvent['kind'], number> = {
+  'version-instantiated': 0, 'plan-changed': 1, 'adr-added': 2, 'adr-amended': 3, 'record-added': 4,
+  'task-added': 5, 'milestone-status': 6, 'task-status': 7, 'task-removed': 8, 'checkpoint-tagged': 9,
+  'finding-added': 10, 'finding-state': 11, 'finding-removed': 12, 'od-added': 13, 'od-removed': 14,
+  'component-pr': 15, 'tag': 16,
+};
+
+const stateOf = (r: { work?: Work; result?: Result }) => `${r.work ?? '?'} / ${r.result ?? '?'}`;
+const workProject = (id: string) => parseWorkId(id)?.project as ProjectId | undefined;
+
+interface Indexed {
+  rows: Map<string, SnapRow>;
+  findings: Map<string, SnapFinding>;
+  ods: Map<string, SnapOd>;
+  checkpoints: Map<string, SnapCheckpoint>;
+}
+
+function indexSnapshot(path: string, s: PageSnapshot): Indexed {
+  const project = pageProject(path);
+  return {
+    rows: new Map(s.rows.map(r => [r.id, r])),
+    findings: new Map(s.findings.map(f => [f.id, f])),
+    ods: new Map(s.ods.map(o => [o.id, o])),
+    checkpoints: new Map(project ? s.checkpoints.map(c => [`${project}@${c.tag}`, c]) : []),
+  };
+}
+
+type Kind = keyof Indexed;
+const KINDS: Kind[] = ['rows', 'findings', 'ods', 'checkpoints'];
+
+/** The union of all tracked pages: which pages hold each key, and the preferred holder's item. */
+class Union {
+  readonly pages = new Map<string, { snap: PageSnapshot; idx: Indexed }>();
+  private holders: Record<Kind, Map<string, Set<string>>> = { rows: new Map(), findings: new Map(), ods: new Map(), checkpoints: new Map() };
+
+  keysOf(path: string): Record<Kind, string[]> {
+    const p = this.pages.get(path);
+    const out = { rows: [], findings: [], ods: [], checkpoints: [] } as Record<Kind, string[]>;
+    if (p) for (const k of KINDS) out[k] = [...p.idx[k].keys()];
+    return out;
+  }
+
+  set(path: string, snap: PageSnapshot): void {
+    this.remove(path);
+    const idx = indexSnapshot(path, snap);
+    this.pages.set(path, { snap, idx });
+    for (const k of KINDS) {
+      for (const key of idx[k].keys()) {
+        let s = this.holders[k].get(key);
+        if (!s) this.holders[k].set(key, (s = new Set()));
+        s.add(path);
+      }
+    }
+  }
+
+  remove(path: string): void {
+    const p = this.pages.get(path);
+    if (!p) return;
+    for (const k of KINDS) for (const key of p.idx[k].keys()) this.holders[k].get(key)?.delete(path);
+    this.pages.delete(path);
+  }
+
+  /** Preferred holder of `key` (projects/ over milestones/ over README over archive/, then path order). */
+  holder(kind: Kind, key: string): string | undefined {
+    const s = this.holders[kind].get(key);
+    if (!s || s.size === 0) return undefined;
+    return [...s].sort((a, b) => pageRank(a) - pageRank(b) || a.localeCompare(b))[0];
+  }
+
+  get<K extends Kind>(kind: K, key: string): { item: Indexed[K] extends Map<string, infer V> ? V : never; page: string } | undefined {
+    const page = this.holder(kind, key);
+    if (!page) return undefined;
+    const item = this.pages.get(page)!.idx[kind].get(key);
+    return item ? { item: item as never, page } : undefined;
+  }
+}
+
+/**
+ * Replay first-parent history (oldest first). `log` must be the output of
+ * `GitRepo.firstParentLog(head)` (changes against the first parent, renames detected).
+ */
+export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: ReplayOptions = {}): Promise<Replay> {
+  const repo = opts.repo ?? BUILD;
+  const burnupProjects = new Set(opts.burnupProjects ?? ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'cas', 'kyma']);
+  const union = new Union();
+  const out: Replay = {
+    commits: [], events: [], statusHistory: {}, pathTimes: {}, registerTimes: {}, burnup: {},
+    prs: [], plain: [], diagnostics: [], pages: new Map(), rows: new Map(),
+  };
+  const firstSeen = new Map<string, number>();       // row id → commit index of first appearance
+  const knownStages = new Map<string, Set<string>>(); // project → stages ("" = unstaged) its ids had so far
+  const effective = new Map<string, Eff>();           // row id → state after the last commit (carried forward)
+  const counts = new Map<string, Counts>();           // version → current task counts
+  const dayPoints = new Map<string, Map<Day, Counts>>();
+  const adrCanonical = new Map<string, string>();     // ADR number → canonical path
+  const rawDiags: { d: SnapDiagnostic; path: string; commit: string; blob: string }[] = [];
+  const blobOfPage = new Map<string, string>();      // tracked page → blob at the current commit
+  const reportedBlobs = new Set<string>();            // page blobs whose diagnostics were collected
+
+  // CANCELLED tasks are not counted (as join.ts countTasks): cas 0.5 cancelled 60 rows on 2026-11-06.
+  const bump = (version: string | undefined, r: Eff | undefined, sign: 1 | -1) => {
+    if (!version || !r || r.kind !== 'task' || r.work === 'CANCELLED') return;
+    let c = counts.get(version);
+    if (!c) counts.set(version, (c = { total: 0, complete: 0, inProgress: 0, blocked: 0 }));
+    c.total += sign;
+    if (r.work === 'COMPLETE') c.complete += sign;
+    else if (r.work === 'IN PROGRESS') c.inProgress += sign;
+    else if (r.work === 'BLOCKED') c.blocked += sign;
+  };
+  const burnupVersion = (id: string): string | undefined => {
+    const v = versionOf(id);
+    return v && burnupProjects.has(v.split('@')[0]) ? v : undefined;
+  };
+
+  for (let ci = 0; ci < log.length; ci++) {
+    const c = log[ci];
+    const when: When = { t: laTime(c.ct), commit: c.sha, ...(c.pr ? { pr: `${repo}#${c.pr.number}` } : {}) };
+    const day = laDay(c.ct);
+    const title = c.pr?.title ?? c.subject;
+    out.commits.push({ sha: c.sha, t: when.t, ...(when.pr ? { pr: when.pr } : {}), title });
+    const events: TimelineEvent[] = [];
+    const ev = (kind: ChangeEvent['kind'], entity: EntityId, evTitle: string, extra: Partial<TimelineEvent> = {}) => {
+      const e: TimelineEvent = {
+        id: `${c.sha.slice(0, 10)}:${kind}:${entity}`, t: when.t, day, commit: c.sha,
+        ...(when.pr ? { pr: when.pr } : {}), kind, entity, title: evTitle, ...extra,
+      };
+      if (e.project === undefined) delete e.project;
+      events.push(e);
+    };
+
+    // ---- per-path times (Markdown files)
+    for (const ch of c.changes) {
+      if (ch.oldPath && ch.oldPath.endsWith('.md') && (ch.status === 'R')) {
+        const prev = out.pathTimes[ch.oldPath];
+        delete out.pathTimes[ch.oldPath];
+        if (ch.path.endsWith('.md')) {
+          const base = prev ?? { created: when, lastChanged: when, changes: 0, prs: [] };
+          out.pathTimes[ch.path] = {
+            ...base, lastChanged: when, changes: base.changes + 1,
+            prs: when.pr && !base.prs.includes(when.pr) ? [...base.prs, when.pr] : base.prs,
+            renamedFrom: [...(base.renamedFrom ?? []), ch.oldPath],
+          };
+        }
+        continue;
+      }
+      if (!ch.path.endsWith('.md')) continue;
+      if (ch.status === 'D') { delete out.pathTimes[ch.path]; continue; }
+      const prev = ch.status === 'A' || ch.status === 'C' ? undefined : out.pathTimes[ch.path];
+      out.pathTimes[ch.path] = prev
+        ? { ...prev, lastChanged: when, changes: prev.changes + 1, prs: when.pr && !prev.prs.includes(when.pr) ? [...prev.prs, when.pr] : prev.prs }
+        : { created: when, lastChanged: when, changes: 1, prs: when.pr ? [when.pr] : [] };
+    }
+
+    // ---- documents: ADRs, records, stage plans
+    const recordsAdded: string[] = [];
+    const recordTasks: string[] = [];
+    for (const ch of c.changes) {
+      const adr = ADR_PATH.exec(ch.path);
+      if (adr) {
+        const n = adr[1], id = `ADR-${n}`;
+        if (ch.status === 'D') {
+          if (adrCanonical.get(n) === ch.path) adrCanonical.delete(n);
+          continue;
+        }
+        if (ch.status === 'R' && ch.oldPath && adrCanonical.get(ADR_PATH.exec(ch.oldPath)?.[1] ?? '') === ch.oldPath) {
+          adrCanonical.delete(ADR_PATH.exec(ch.oldPath)![1]);
+          adrCanonical.set(n, ch.path);
+          ev('adr-amended', id, `${id} 改名为 ${ch.path}`, { from: ch.oldPath, to: ch.path });
+          continue;
+        }
+        const canon = adrCanonical.get(n);
+        if (ch.status === 'A' || ch.status === 'C' || (ch.status === 'R' && !canon)) {
+          if (canon && canon !== ch.path) {
+            out.diagnostics.push(diag('info', 'timeline-adr-alias', `${ch.path} reuses ${id} (already ${canon}); no adr-added event`, sourceRef(repo, c.sha, ch.path)));
+            continue;
+          }
+          adrCanonical.set(n, ch.path);
+          const head = await io.head(ch.blob, ch.path);
+          ev('adr-added', id, `新增 ${head.title ?? id}`, { to: ch.path });
+        } else if (canon === ch.path) {
+          ev('adr-amended', id, `修订 ${id}${c.pr?.title ? `：${c.pr.title}` : ''}`, { to: ch.path });
+        }
+        continue;
+      }
+      if (RECORD_PATH.test(ch.path)) {
+        const added = ch.status === 'A' || ch.status === 'C' || (ch.status === 'R' && !RECORD_PATH.test(ch.oldPath ?? ''));
+        if (!added) continue;
+        const head = await io.head(ch.blob, ch.path);
+        recordsAdded.push(ch.path);
+        for (const t of head.tasks) if (!recordTasks.includes(t)) recordTasks.push(t);
+        const dir = ch.path.split('/')[2] ?? '';
+        const project = RECORD_PROJECT[dir.replace(/\.md$/, '')] ?? (dir === 'linear.md' ? 'system' : undefined);
+        ev('record-added', ch.path, `新增记录：${head.title ?? ch.path}`, project ? { project } : {});
+        continue;
+      }
+      const plan = STAGE_PLAN.exec(ch.path);
+      const oldPlan = ch.oldPath ? STAGE_PLAN.exec(ch.oldPath) : null;
+      if (plan || oldPlan) {
+        const [, p, v] = (plan ?? oldPlan)!;
+        const id = `${p}@${v}`;
+        const project = p as ProjectId;
+        if (ch.status === 'A' || ch.status === 'C') {
+          ev('version-instantiated', id, `${p} ${v} 实例化（${ch.path}）`, { project, to: ch.path });
+        } else if (ch.status === 'R') {
+          ev('plan-changed', id, `${p} ${v} 阶段计划移到 ${ch.path}${c.pr?.title ? `：${c.pr.title}` : ''}`, { project, from: ch.oldPath, to: ch.path });
+        } else if (ch.status === 'D') {
+          ev('plan-changed', id, `${p} ${v} 阶段计划删除（${ch.path}）`, { project, from: ch.path });
+        } else {
+          ev('plan-changed', id, `${p} ${v} 阶段计划变更${c.pr?.title ? `：${c.pr.title}` : ''}`, { project });
+        }
+      }
+    }
+
+    // ---- status pages
+    const pageChanges = pageChangesOf(c.changes);
+    if (pageChanges.length > 0) {
+      // Keys whose state may change: everything on the old and new versions of the changed pages.
+      const affected: Record<Kind, Set<string>> = { rows: new Set(), findings: new Set(), ods: new Set(), checkpoints: new Set() };
+      const touch = (keys: Record<Kind, string[]>) => { for (const k of KINDS) for (const key of keys[k]) affected[k].add(key); };
+      const loaded = new Map<string, PageSnapshot>();
+      for (const ch of pageChanges) {
+        if (ch.oldPath && isTrackedPage(ch.oldPath)) touch(union.keysOf(ch.oldPath));
+        touch(union.keysOf(ch.path));
+        if (ch.status !== 'D' && isTrackedPage(ch.path) && ch.blob !== ZERO_SHA) {
+          const snap = await io.page(ch.blob, ch.path);
+          loaded.set(ch.path, snap);
+          const idx = indexSnapshot(ch.path, snap);
+          touch({ rows: [...idx.rows.keys()], findings: [...idx.findings.keys()], ods: [...idx.ods.keys()], checkpoints: [...idx.checkpoints.keys()] });
+          if (!reportedBlobs.has(ch.blob)) {
+            reportedBlobs.add(ch.blob);
+            for (const d of snap.diagnostics) rawDiags.push({ d, path: ch.path, commit: c.sha, blob: ch.blob });
+          }
+        }
+      }
+      const before = {
+        rows: new Map([...affected.rows].map(k => [k, union.get('rows', k)])),
+        findings: new Map([...affected.findings].map(k => [k, union.get('findings', k)])),
+        ods: new Map([...affected.ods].map(k => [k, union.get('ods', k)])),
+        checkpoints: new Map([...affected.checkpoints].map(k => [k, union.get('checkpoints', k)])),
+      };
+      for (const ch of pageChanges) {
+        if (ch.oldPath && ch.oldPath !== ch.path && isTrackedPage(ch.oldPath)) { union.remove(ch.oldPath); blobOfPage.delete(ch.oldPath); }
+        if (ch.status === 'D') { union.remove(ch.path); blobOfPage.delete(ch.path); continue; }
+        const snap = loaded.get(ch.path);
+        if (snap) { union.set(ch.path, snap); blobOfPage.set(ch.path, ch.blob); }
+      }
+      const migration = c.changes.filter(ch => MIGRATION_PLAN.test(ch.path)).map(ch => ch.path);
+      // Versions (or unstaged projects) that gained ids in this commit: a hint that vanished ids were renumbered.
+      const gained = new Map<string, number>();
+      for (const id of affected.rows) {
+        if (!before.rows.get(id) && union.get('rows', id)) {
+          const w = parseWorkId(id);
+          if (w) gained.set(w.stage ? `${w.project}/${w.stage}` : w.project, (gained.get(w.stage ? `${w.project}/${w.stage}` : w.project) ?? 0) + 1);
+        }
+      }
+
+      // Rows: tasks, milestones, R stages. A cell without a vocabulary token keeps the id's previous
+      // value (an unreadable cell carries no information), so drift never fakes a change.
+      for (const id of [...affected.rows].sort()) {
+        const b = before.rows.get(id), a = union.get('rows', id);
+        if (!a && !b) continue;
+        const kind = (a ?? b)!.item.kind;
+        const project = kind === 'stage' ? undefined : workProject(id);
+        const label = kind === 'task' ? '任务' : kind === 'milestone' ? '里程碑' : '阶段';
+        const prev = effective.get(id);
+        const next: Eff | undefined = a ? { kind, work: a.item.work ?? prev?.work, result: a.item.result ?? prev?.result } : undefined;
+        if (next) effective.set(id, next);
+        else effective.delete(id);
+        const changed = !!next && (!prev || prev.work !== next.work || prev.result !== next.result);
+        const hist = (out.statusHistory[id] ??= []);
+        if (changed) {
+          const change: StatusChangeX = { t: when.t, commit: c.sha, ...(when.pr ? { pr: when.pr } : {}) };
+          if (next!.work) change.work = next!.work;
+          if (next!.result) change.result = next!.result;
+          if (a!.item.note) change.note = a!.item.note;
+          hist.push(change);
+        }
+        if (next && !prev) {
+          if (!firstSeen.has(id)) {
+            firstSeen.set(id, ci);
+            const w = parseWorkId(id);
+            if (w) {
+              let ks = knownStages.get(w.project);
+              if (!ks) knownStages.set(w.project, (ks = new Set()));
+              ks.add(w.stage ?? '');
+            }
+          }
+          if (kind === 'task') ev('task-added', id, `新增任务 ${id}（${stateOf(next)}）`, { project, to: stateOf(next) });
+          else if (kind === 'milestone') ev('milestone-status', id, `新增里程碑 ${id}（${stateOf(next)}）`, { project, to: stateOf(next) });
+        } else if (!next && prev && b) {
+          hist.push({ t: when.t, commit: c.sha, ...(when.pr ? { pr: when.pr } : {}), removed: true });
+          if (kind !== 'stage') {
+            const w = parseWorkId(id);
+            const scope = w ? (w.stage ? `${w.project}/${w.stage}` : w.project) : '';
+            const pageGone = !union.pages.has(b.page);
+            const parts = [pageGone ? `状态页 ${b.page} 已删除` : `从 ${b.page} 删去`];
+            if ((gained.get(scope) ?? 0) > 0) parts.push(`同一提交新增 ${gained.get(scope)} 个 ${scope} 编号，可能为重新编号`);
+            const own = migration.filter(m => m.endsWith('/id-migration.md') || (w && m.endsWith(`/${w.project}-id-migration.md`)));
+            if (own.length > 0) parts.push(`编号对照见 ${own.join('、')}`);
+            const note = parts.join('；');
+            ev('task-removed', id, `移除${label} ${id}（${parts.slice(1).join('；') || parts[0]}）`, { project, from: stateOf(prev), note });
+          }
+        } else if (changed && prev && kind !== 'stage') {
+          ev(kind === 'task' ? 'task-status' : 'milestone-status', id, `${id}：${stateOf(prev)} → ${stateOf(next!)}`, {
+            project, from: stateOf(prev), to: stateOf(next!),
+          });
+        }
+        if (hist.length === 0) delete out.statusHistory[id];
+        // Burn-up counts.
+        const v = burnupVersion(id);
+        if (v && (prev?.work !== next?.work || !prev !== !next)) {
+          bump(v, prev, -1);
+          bump(v, next, 1);
+        }
+      }
+
+      // Findings.
+      for (const id of [...affected.findings].sort()) {
+        const b = before.findings.get(id), a = union.get('findings', id);
+        const project = FINDING_PROJECT[id.slice(0, 2)] ?? (a ? pageProject(a.page) : undefined);
+        const reg = (out.registerTimes[id] ??= { kind: 'finding', states: [] });
+        if (a) reg.page = a.page;
+        if (a && !b) {
+          reg.addedIn ??= when;
+          delete reg.removedIn;
+          reg.states.push({ ...when, state: a.item.state });
+          ev('finding-added', id, `登记发现 ${id}${a.item.text ? `：${a.item.text}` : ''}`, { project, to: a.item.state });
+        } else if (!a && b) {
+          reg.removedIn = when;
+          reg.states.push({ ...when, state: 'deleted' });
+          ev('finding-removed', id, `删去发现 ${id}${b.item.text ? `：${b.item.text}` : ''}`, { project, from: b.item.state });
+        } else if (a && b && a.item.state !== b.item.state) {
+          reg.states.push({ ...when, state: a.item.state });
+          ev('finding-state', id, `发现 ${id}：${b.item.state} → ${a.item.state}`, { project, from: b.item.state, to: a.item.state });
+        }
+      }
+
+      // Owner decisions: presence in the open table.
+      for (const id of [...affected.ods].sort()) {
+        const b = before.ods.get(id), a = union.get('ods', id);
+        const pageProj = (a ?? b) ? pageProject((a ?? b)!.page) : undefined;
+        const project = pageProj ?? OD_PROJECT[/^OD-([A-Z]?)/.exec(id)?.[1] ?? ''];
+        const reg = (out.registerTimes[id] ??= { kind: 'owner-decision', states: [] });
+        if (a) reg.page = a.page;
+        if (a && a.item.state === 'open' && a.item.question !== undefined) {
+          const it = a.item;
+          reg.lastRow = {
+            question: it.question!, concerns: it.concerns ?? '', ...(it.recommendation !== undefined ? { recommendation: it.recommendation } : {}),
+            title: it.title ?? id, commit: c.sha, page: a.page, line: it.line,
+          };
+        }
+        const wasOpen = b?.item.state === 'open', isOpen = a?.item.state === 'open';
+        const before_ = b?.item.state ?? 'absent', after_ = a?.item.state ?? 'absent';
+        if (before_ !== after_) reg.states.push({ ...when, state: a ? a.item.state : 'deleted' });
+        if (a && !b) reg.addedIn ??= when;
+        if (isOpen && !wasOpen) {
+          delete reg.removedIn;
+          ev('od-added', id, `新增待负责人决定 ${id}${a!.item.text ? `：${a!.item.text}` : ''}`, { project, to: 'open' });
+        } else if (wasOpen && !isOpen) {
+          reg.removedIn = when;
+          ev('od-removed', id, `${id} 移出待负责人决定表${a ? '（已决定）' : ''}${b!.item.text ? `：${b!.item.text}` : ''}`, {
+            project, from: 'open', to: a ? 'decided' : 'deleted',
+          });
+        }
+      }
+
+      // Checkpoints: the tag cell gains (or changes) its commit.
+      for (const key of [...affected.checkpoints].sort()) {
+        const b = before.checkpoints.get(key), a = union.get('checkpoints', key);
+        if (!a?.item.tagged || a.item.tagged === b?.item.tagged) continue;
+        const project = key.split('@')[0] as ProjectId;
+        ev('checkpoint-tagged', key, `${key} 打标签 → ${a.item.tagged}`, { project, from: b?.item.tagged ?? '未打', to: a.item.tagged });
+      }
+    }
+
+    // Burn-up: last state of the day.
+    for (const [v, cnt] of counts) {
+      let m = dayPoints.get(v);
+      if (!m) dayPoints.set(v, (m = new Map()));
+      m.set(day, { ...cnt });
+    }
+
+    // ---- PR / plain commit bookkeeping
+    const stages = new Map<string, string[]>();
+    for (const ch of c.changes) {
+      for (const p of [ch.path, ch.oldPath]) {
+        if (!p) continue;
+        const s = /^progress\/projects\//.test(p) || STAGE_PLAN.test(p) ? pathStage(p) : undefined;
+        if (!s) continue;
+        const list = stages.get(s.project) ?? [];
+        const stage = s.stage ?? '';
+        if (!list.includes(stage)) list.push(stage);
+        stages.set(s.project, list);
+      }
+    }
+    if (c.pr) {
+      const files = [...new Set(c.changes.flatMap(ch => (ch.oldPath && ch.oldPath !== ch.path ? [ch.oldPath, ch.path] : [ch.path])))];
+      const statusProjects = [...stages.keys()].filter(p => c.changes.some(ch => ch.path.startsWith(`progress/projects/${p}`)));
+      const recordProjects = [...new Set(recordsAdded.map(p => RECORD_PROJECT[p.split('/')[2]]).filter((x): x is ProjectId => x !== undefined))];
+      const project = titleProject(c.pr.title) ?? branchProject(c.pr.branch).project
+        ?? (statusProjects.length === 1 ? statusProjects[0] as ProjectId : undefined)
+        ?? (recordProjects.length === 1 ? recordProjects[0] : undefined)
+        ?? 'build';
+      const tasks = inferPrTasks({
+        title: c.pr.title, branch: c.pr.branch, project, stages: stages.get(project) ?? [...(knownStages.get(project) ?? [])],
+        recordTasks, known: id => (firstSeen.get(id) ?? Infinity) <= ci,
+      });
+      out.prs.push({ commit: c, when, files, records: recordsAdded, recordTasks, stages, tasks, project });
+      for (const e of events) if (e.project === undefined && e.kind.startsWith('adr-')) e.project = project;
+    } else {
+      out.plain.push({ commit: c, when });
+    }
+    // ADR events of commits without a PR: the first project token of the file slug, else casxi-build.
+    for (const e of events) {
+      if (e.project !== undefined || !e.kind.startsWith('adr-')) continue;
+      const slug = /^docs\/decisions\/\d{4}-([^/]+)\.md$/.exec(e.to ?? '')?.[1] ?? '';
+      e.project = slug.split('-').map(w => PROJECT_TOKENS[w]).find(x => x !== undefined) ?? 'build';
+    }
+
+    events.sort((x, y) => KIND_ORDER[x.kind] - KIND_ORDER[y.kind] || x.entity.localeCompare(y.entity));
+    out.events.push(...events);
+  }
+
+  // ---- burn-up series: one point per day from the first appearance to the last day, carried forward
+  const lastDay = opts.lastDay ?? (log.length > 0 ? laDay(log[log.length - 1].ct) : undefined);
+  for (const [v, points] of [...dayPoints].sort(([a], [b]) => a.localeCompare(b))) {
+    const days = [...points.keys()].sort();
+    const series: Timeline['burnup'][string] = [];
+    let cur: Counts | undefined;
+    const start = days.find(d => (points.get(d)?.total ?? 0) > 0);
+    if (!start || !lastDay) continue;
+    for (let d = start; d <= lastDay; d = nextDay(d)) {
+      cur = points.get(d) ?? cur;
+      if (cur) series.push({ day: d, ...cur });
+    }
+    out.burnup[v] = series;
+  }
+
+  // ---- diagnostics of page versions: once per (code, path, message); a warning only at the head version
+  const seen = new Map<string, { d: SnapDiagnostic; path: string; commit: string; atHead: boolean }>();
+  for (const r of rawDiags) {
+    const key = `${r.d.code}\u0000${r.path}\u0000${r.d.message}`;
+    const atHead = blobOfPage.get(r.path) === r.blob;
+    const prev = seen.get(key);
+    if (!prev) seen.set(key, { d: r.d, path: r.path, commit: r.commit, atHead });
+    else if (atHead && !prev.atHead) seen.set(key, { d: r.d, path: r.path, commit: r.commit, atHead });
+  }
+  for (const { d, path, commit, atHead } of seen.values()) {
+    const level = atHead ? d.level : (d.level === 'error' ? 'warning' : 'info');
+    out.diagnostics.push(diag(level, d.code, `${atHead ? '' : 'historical version: '}${d.message}`, sourceRef(repo, commit, path, d.line)));
+  }
+
+  for (const [path, p] of union.pages) {
+    out.pages.set(path, p.snap);
+    for (const r of p.snap.rows) {
+      const best = union.get('rows', r.id);
+      const eff = effective.get(r.id);
+      if (best && best.page === path) {
+        const row: SnapRow & { page: string } = { ...r, page: path };
+        if (eff?.work) row.work = eff.work;
+        if (eff?.result) row.result = eff.result;
+        out.rows.set(r.id, row);
+      }
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Entities
+
+/** Oldest commit of a merge's side branch (first-parent chain from the second parent until main), from `git log --format=%H%x1f%P%x1f%s`. */
+export function branchFirstCommits(allLog: string, firstParent: Set<string>): Map<string, { sha: string; subject: string }> {
+  const commits = new Map<string, { parents: string[]; subject: string }>();
+  for (const line of allLog.split('\n')) {
+    if (line === '') continue;
+    const [sha, parents, ...subject] = line.split('\x1f');
+    commits.set(sha, { parents: parents ? parents.split(' ') : [], subject: subject.join('\x1f') });
+  }
+  const out = new Map<string, { sha: string; subject: string }>();
+  for (const sha of firstParent) {
+    const m = commits.get(sha);
+    if (!m || m.parents.length < 2) continue;
+    let cur = m.parents[1], oldest: string | undefined;
+    for (let guard = 0; guard < 10_000 && cur && !firstParent.has(cur); guard++) {
+      oldest = cur;
+      cur = commits.get(cur)?.parents[0] ?? '';
+    }
+    if (oldest) out.set(sha, { sha: oldest, subject: commits.get(oldest)!.subject });
+  }
+  return out;
+}
+
+/** PullRequest entities (casxi-build) and Commit entities (first-parent commits without a PR). */
+export function timelineEntities(replay: Replay, info: Pick<RepoInfo, 'url' | 'key'>, branchCommits = new Map<string, { sha: string; subject: string }>()): Part {
+  const part = emptyPart();
+  const seen = new Set<number>();
+  for (const p of replay.prs) {
+    const c = p.commit, pr = c.pr!;
+    if (seen.has(pr.number)) {
+      part.diagnostics.push(diag('warning', 'timeline-pr-duplicate', `${info.key}#${pr.number} is merged by more than one first-parent commit; the first is kept`, sourceRef(info.key, c.sha, '')));
+      continue;
+    }
+    seen.add(pr.number);
+    let title = pr.title, titleFrom: PullRequestX['titleFrom'] = pr.branch ? 'body' : 'subject';
+    if (!title) {
+      const bc = branchCommits.get(c.sha);
+      if (bc) { title = bc.subject; titleFrom = 'branch-commit'; }
+      else { title = pr.branch ?? c.subject; titleFrom = 'branch'; }
+    }
+    const e: PullRequestX = {
+      id: `${info.key}#${pr.number}`, kind: 'pr', title, repo: info.key, number: pr.number,
+      ...(pr.branch ? { branch: pr.branch } : {}),
+      mergedAt: p.when.t, mergeCommit: c.sha, files: p.files, tasks: p.tasks, records: p.records,
+      url: info.url ? prUrl(info, pr.number) : '', titleFrom,
+      ...(p.project ? { project: p.project } : {}),
+    };
+    part.entities.push(e);
+  }
+  for (const { commit: c, when } of replay.plain) {
+    const e: Commit = {
+      id: `${info.key}@${c.sha.slice(0, 7)}`, kind: 'commit', title: c.subject, repo: info.key, sha: c.sha, t: when.t,
+      url: info.url ? commitUrl(info, c.sha) : '',
+    };
+    part.entities.push(e);
+  }
+  return part;
+}
+
+/** Merge event lists (oldest first, stable): e.g. the timeline's events and extractComponents' events. */
+export function mergeEvents<T extends ChangeEvent>(...lists: T[][]): T[] {
+  return lists.flat().map((e, i) => ({ e, i, s: epochOf(e.t) })).sort((a, b) => a.s - b.s || a.i - b.i).map(x => x.e);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Entry point
+
+/** Cached, git-backed ReplayIO for `repo`. */
+export function gitReplayIO(repo: GitRepo): ReplayIO {
+  const pages = new Map<string, Promise<PageSnapshot>>();
+  const heads = new Map<string, Promise<RecordHead>>();
+  const empty: PageSnapshot = { rows: [], findings: [], ods: [], checkpoints: [], diagnostics: [] };
+  return {
+    page(blob, path) {
+      let p = pages.get(blob);
+      if (!p) {
+        p = cached('timeline-page', blob, TIMELINE_PARSER_VERSION, async () => {
+          const text = await repo.readBlob(blob);
+          if (text === undefined) return { ...empty, diagnostics: [{ level: 'warning' as const, code: 'timeline-blob-missing', message: `blob ${blob} of ${path} is missing` }] };
+          try {
+            return parseStatusSnapshot(text);
+          } catch (e) {
+            return { ...empty, diagnostics: [{ level: 'warning' as const, code: 'timeline-parse-failed', message: `${path}: ${(e as Error).message}` }] };
+          }
+        });
+        pages.set(blob, p);
+      }
+      return p;
+    },
+    head(blob, path) {
+      let p = heads.get(blob);
+      if (!p) {
+        p = cached('timeline-head', blob, TIMELINE_PARSER_VERSION, async () => {
+          const text = await repo.readBlob(blob);
+          if (text === undefined) return { tasks: [], fromFrontMatter: false };
+          try {
+            return parseRecordHead(text);
+          } catch {
+            return { tasks: [], fromFrontMatter: false, title: path };
+          }
+        });
+        heads.set(blob, p);
+      }
+      return p;
+    },
+  };
+}
+
+/**
+ * Reconstruct casxi-build history up to `ctx.buildHead`: the Timeline (first-parent commits, change
+ * events, burn-up), PullRequest/Commit entities, status history per task/milestone/R stage, times
+ * of every Markdown path and the lifetime of every finding and owner decision.
+ */
+export async function buildTimeline(ctx: ExtractCtx, opts: ReplayOptions = {}): Promise<TimelineResult> {
+  const log = await ctx.build.firstParentLog(ctx.buildHead);
+  const replay = await replayHistory(log, gitReplayIO(ctx.build), { repo: ctx.build.key, ...opts });
+  const info = ctx.infos.find(i => i.key === ctx.build.key) ?? { key: ctx.build.key, url: '' };
+  // Titles of merges with an empty body (12 krepi merges of 2026-11-08): the oldest branch commit.
+  let branchCommits = new Map<string, { sha: string; subject: string }>();
+  if (replay.prs.some(p => !p.commit.pr?.title)) {
+    const all = await ctx.build.run(['log', '--format=%H%x1f%P%x1f%s', '--end-of-options', ctx.buildHead]);
+    branchCommits = branchFirstCommits(all, new Set(log.map(c => c.sha)));
+  }
+  const part = timelineEntities(replay, info, branchCommits);
+  for (const c of replay.commits) {
+    const bc = branchCommits.get(c.sha);
+    if (bc && c.title.startsWith('Merge pull request #')) c.title = bc.subject;
+  }
+  part.diagnostics.push(...replay.diagnostics);
+  // Paths at the head only (the replay already dropped deleted and renamed-away paths).
+  const head = new Set(await ctx.snap.listMarkdown());
+  const pathTimes: Record<string, PathTimes> = {};
+  for (const p of [...head].sort()) {
+    if (replay.pathTimes[p]) pathTimes[p] = replay.pathTimes[p];
+    else part.diagnostics.push(diag('warning', 'timeline-path-unknown', `${p} is at the head but no first-parent commit adds it`, ctx.src(p)));
+  }
+  return {
+    timeline: { commits: replay.commits, events: replay.events, burnup: replay.burnup },
+    part,
+    statusHistory: replay.statusHistory,
+    pathTimes,
+    registerTimes: replay.registerTimes,
+  };
+}
+
+/** Changes of a commit that touch tracked pages (exported for tests and tools). */
+export function pageChangesOf(changes: GitChange[]): GitChange[] {
+  return changes.filter(ch => isTrackedPage(ch.path) || (ch.oldPath !== undefined && isTrackedPage(ch.oldPath)));
+}

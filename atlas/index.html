@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f9f9f7" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>casξ atlas</title>
+    <style>
+      /* Before the app's tokens load: pick the page plane so dark mode does not flash white. */
+      html { background: #f9f9f7; color: #0b0b0b; }
+      html[data-theme='dark'] { background: #0d0d0d; color: #f0efec; color-scheme: dark; }
+    </style>
+    <script>
+      // Resolve the theme before first paint (same rules as src/lib/theme.ts): ?theme= override,
+      // then the stored preference, then the system setting. Storage access is guarded.
+      (function () {
+        var pref = null;
+        try {
+          var m = /[?&]theme=(light|dark|system)\b/.exec(location.search + '&' + location.hash);
+          if (m) pref = m[1];
+        } catch (e) {}
+        if (!pref) {
+          try { pref = window.localStorage.getItem('casxi-atlas.theme'); } catch (e) {}
+        }
+        if (pref !== 'light' && pref !== 'dark') {
+          pref = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', pref);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

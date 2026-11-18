@@ -1,0 +1,1633 @@
+// Cross-entity joins: the extractors' parts in, the bundle's Core, Timeline, Backlinks, search
+// documents and text shards out. Pure (no I/O): main.ts reads git, this module only combines.
+//
+// What the join does (each step is a function below, unit-tested in tests/join/):
+// - one entity per id: Doc fields fold into history records, proposals and ADRs (an ADR keeps its
+//   `ADR-NNNN` id and its text is re-keyed in the shard; the 0008 alias stub keeps its path);
+// - status pages onto tasks, milestones, R stages and checkpoints; status history from the
+//   timeline; started/closed from start/close records, else from the status history;
+// - active slots per TS-17 (first 3 runnable queue items per stage), cross-checked against the
+//   下一步 flags, which win;
+// - records onto tasks (records, batches, criteria ticks, counter progress tied to denominators,
+//   PRs per batch, ADRs with how each is the task's, findings, artifacts, budget use) and onto PRs
+//   (component PRs get their tasks from records);
+// - findings and owner decisions: register times, rows that exist only in git history, sources;
+//   decided owner decisions filled from their last open row, decided only by what names the pair
+//   (the ADR's text, the status page, a record of the removing PR), with the evidence and a
+//   confidence on both sides (OwnerDecision.decidedByLinks, Adr.concludesLinks; decidedBy and
+//   concludes are each other's inverse);
+// - version phases and counts (cancelled tasks apart), the phase history of frozen versions,
+//   project state from the versions (README's state kept as readmeState when it differs),
+//   checkpoint and milestone counts, version tags from component tags;
+// - start and close marks on task events (ChangeEvent.marks, the 开工 / 关闭 counts);
+// - edges deduplicated, edges to undefined entities dropped (counted per kind), ADR edges for
+//   delivers / concludes / basis; diagnostics merged and deduplicated;
+// - change events about ids that are not entities (archived namespaces, retired ids) point at the
+//   entity that stands for them (the frozen version or project), the id kept as `subject`;
+// - a final check reports every reference to a missing entity in fields, edges, events and
+//   backlinks (`checkReferences`).
+
+import type {
+  Adr, Artifact, Backlinks, Batch, ChangeEvent, Checkpoint, Commit, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
+  Doc, DocFields, DocShard, Edge, Entity, EntityId, Finding, FindingState, HistoryRecord, Milestone, OwnerDecision,
+  Phase, Project, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
+  Version, Work,
+} from '../shared/model.ts';
+import { parseWorkId, scanRefs } from '../shared/ids.ts';
+import { diag } from './lib/context.ts';
+import type { AdrsPart } from './sources/adrs.ts';
+import type { ComponentsResult } from './sources/components.ts';
+import type { DocsExtract } from './sources/docs.ts';
+import type { ParsedRecord, RecordExtra, StatedTick } from './sources/records.ts';
+import { workIds, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
+import type { Part } from './lib/context.ts';
+import type { RegisterTimes, TimelineResult } from './timeline.ts';
+import { buildSearch, SEARCH_BUDGET } from './search.ts';
+
+// ---------------------------------------------------------------------------------------------
+// Input and output
+
+/** Register rows that exist only in git history, read by main.ts from the last page version that held them. */
+export interface HistoricalRegisters {
+  findings: FindingX[];
+  ownerDecisions: OwnerDecisionX[];
+}
+
+export interface JoinInput {
+  generatedAt: Time;
+  repos: RepoInfo[];
+  plans: Part;
+  status: StatusPart;
+  adrs: AdrsPart;
+  records: Part;
+  docs: DocsExtract;
+  components: ComponentsResult;
+  timeline: TimelineResult;
+  history?: HistoricalRegisters;
+  /** Diagnostics of the run itself (repository context). */
+  diagnostics?: Diagnostic[];
+}
+
+export interface JoinOutput {
+  core: Core;
+  timeline: Timeline;
+  backlinks: Backlinks;
+  searchDocs: SearchDoc[];
+  shards: Record<string, DocShard>;
+}
+
+const WORKS: readonly Work[] = ['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE', 'CANCELLED'];
+const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision']);
+const FINDING_ID = /^(KD|CD|UD|MD|DD)-\d{2,3}$/;
+const OD_ID = /^OD-[KCUMD]\d{2}$/;
+
+const uniq = <T>(xs: Iterable<T>): T[] => [...new Set(xs)];
+
+/** A flattened record with the facts of RecordExtra that HistoryRecord has no field for yet. */
+type RecordX = HistoryRecord & Pick<RecordExtra, 'ticks' | 'findingTasks'>;
+
+/**
+ * How a criterion tick was read when it is not a numbered batch's criteria line: 'record-line'
+ * (the criteria line of another record of the task) or a StatedTick kind (records.ts).
+ */
+export type TickVia = NonNullable<NonNullable<Criterion['checked']>['via']>;
+
+/** Criterion.checked (shared/model.ts: via, confidence, statedIn). */
+export type CriterionCheck = NonNullable<Criterion['checked']>;
+
+/** A change event; `subject` (shared/model.ts) keeps the id when `entity` is a stand-in. */
+export type ChangeEventX = ChangeEvent;
+
+const TICK_RANK: Record<StatedTick['from'], number> = { 'section-line': 0, 'start-results': 1, 'line-note': 2, 'close-summary': 3 };
+/** Order of batches with the same number: a stop or decision, then the batch, the close last. */
+const BATCH_RANK: Record<Batch['kind'], number> = { stop: 0, decision: 1, batch: 2, close: 3 };
+/** Records about one task's own work (the PR that adds them is the task's). */
+const TASK_RECORD_KINDS = new Set(['start', 'batch', 'close', 'stop', 'decision', 'directive', 'review', 'plan-change']);
+/** How an ADR is the task's (Task.adrLinks). */
+type AdrVia = NonNullable<Task['adrLinks']>[number]['via'][number];
+const dayOf = (t: Time | undefined): Day | undefined => (t ? t.slice(0, 10) : undefined);
+
+// ---------------------------------------------------------------------------------------------
+// Small pure rules (exported for tests)
+
+/** Tasks by state; cancelled tasks are not counted. */
+export function countTasks(tasks: readonly Pick<Task, 'work'>[]): StatusCounts {
+  const c: StatusCounts = { total: 0, complete: 0, inProgress: 0, blocked: 0, planned: 0 };
+  for (const t of tasks) {
+    if (t.work === 'CANCELLED') continue;
+    c.total++;
+    if (t.work === 'COMPLETE') c.complete++;
+    else if (t.work === 'IN PROGRESS') c.inProgress++;
+    else if (t.work === 'BLOCKED') c.blocked++;
+    else c.planned++;
+  }
+  return c;
+}
+
+/**
+ * Counter value "8/16" or "7/28、1/4" → one counter, never a sum of several: the one whose total
+ * is `total` (the criterion's denominator), else the first; the raw text is kept when there are
+ * several.
+ */
+export function parseCounter(value: string, total?: number): { done: number; total: number; text?: string } | undefined {
+  const pairs = [...value.matchAll(/(\d+)\s*\/\s*(\d+)/g)].map(m => [Number(m[1]), Number(m[2])] as const);
+  if (pairs.length === 0) return undefined;
+  const pick = pairs.find(p => p[1] === total) ?? pairs[0];
+  return pairs.length === 1 ? { done: pick[0], total: pick[1] } : { done: pick[0], total: pick[1], text: value };
+}
+
+type Denominators = Map<string, { total?: number; counts?: number[]; record: EntityId }>;
+
+/**
+ * Counter progress per criterion key, from the batches' counters (records.ts `progress`, keyed by
+ * the criterion the text names) and the counters the text ties to none (`looseProgress`). A counter
+ * goes to the criterion it names when that criterion's 分母清单 names its total; else to the one
+ * criterion whose denominator total it is ("冻结句清单完成 9/93" → the criterion of "冻结句 93 项");
+ * else it stays where the text put it, or is dropped when it was loose. Several counters of one
+ * criterion are never summed: the one with the denominator's total is the value, `text` keeps them
+ * all, and `confidence` is 'low' when none fits the denominator. Each batch's `progress` (and its
+ * record's) is rewritten to the result, so the matrix, the timeline and the record page agree.
+ */
+export function assignCounters(
+  keys: string[], batches: Batch[], records: readonly HistoryRecord[], denominators: Denominators,
+): Map<string, Criterion['progress']> {
+  const out = new Map<string, Criterion['progress']>();
+  const totalOf = (k: string) => denominators.get(k)?.total;
+  const fits = (k: string, m: number) => { const d = denominators.get(k); return !!d && (d.total === m || (d.counts ?? []).includes(m)); };
+  const byKey = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1)) || a.localeCompare(b);
+  for (const b of batches) {
+    const r = records.find(x => x.id === b.record);
+    const entries: { key?: string; done: number; total: number; text: string; loose: boolean }[] = [];
+    for (const [k, v] of Object.entries(b.progress)) {
+      for (const m of v.matchAll(/(\d+)\s*\/\s*(\d+)/g)) entries.push({ key: k, done: Number(m[1]), total: Number(m[2]), text: m[0], loose: false });
+    }
+    for (const v of r?.looseProgress ?? []) {
+      const m = /(\d+)\s*\/\s*(\d+)/.exec(v);
+      if (m) entries.push({ done: Number(m[1]), total: Number(m[2]), text: m[0], loose: true });
+    }
+    if (entries.length === 0) continue;
+    for (const e of entries) {
+      if (e.key && denominators.has(e.key) && !fits(e.key, e.total)) {
+        const alt = keys.filter(x => x !== e.key && totalOf(x) === e.total);
+        if (alt.length === 1) e.key = alt[0];
+      }
+      if (!e.key) {
+        const alt = keys.filter(x => totalOf(x) === e.total);
+        if (alt.length === 1) e.key = alt[0];
+      }
+    }
+    const groups = new Map<string, typeof entries>();
+    for (const e of entries) if (e.key) (groups.get(e.key) ?? groups.set(e.key, []).get(e.key)!).push(e);
+    const progress: Record<string, string> = {};
+    for (const key of [...groups.keys()].sort(byKey)) {
+      const g = groups.get(key)!;
+      const total = totalOf(key);
+      const pick = g.find(e => e.total === total) ?? g.find(e => fits(key, e.total)) ?? g[0];
+      const text = uniq(g.map(e => e.text)).join('、');
+      progress[key] = text;
+      const unsure = denominators.has(key) && !fits(key, pick.total);
+      const list = out.get(key) ?? out.set(key, []).get(key)!;
+      list.push({
+        record: b.record, batch: b.n, done: pick.done, total: pick.total, ...(b.day ? { day: b.day } : {}),
+        ...(g.length > 1 ? { text } : {}), ...(unsure ? { confidence: 'low' as const } : {}),
+      });
+    }
+    b.progress = progress;
+    if (r) {
+      r.progress = { ...progress };
+      const left = (r.looseProgress ?? []).filter(v => !entries.some(e => e.loose && e.key && e.text === v.replace(/\s+/g, '')));
+      if (left.length > 0) r.looseProgress = left;
+      else delete r.looseProgress;
+    }
+  }
+  return out;
+}
+
+/** Whether the ADR's 状态 or header bullets name the task id. */
+export function adrNamesTask(a: Pick<Adr, 'statusText' | 'header'>, task: EntityId): boolean {
+  const re = new RegExp(`(?<![0-9A-Za-z_/])${task.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![0-9A-Za-z_/])`);
+  return re.test(a.statusText) || a.header.some(h => re.test(h.value));
+}
+
+/**
+ * What the budget counts and what the task used: the scope read from Budget.raw ('build': "只改
+ * casxi-build", "1 PR（casxi-build）"; 'with-build': "ADR 与 kalyx 文档各 1 个", "casxi-build 1 个、
+ * krepi 1 个"; else 'components', the TS-03 default where casxi-build record PRs are not counted),
+ * the merged batch PRs in that scope, and the latest figure a record of the task states ("用 2 个",
+ * "预算 3 个 PR 中的第 2 个").
+ */
+export function budgetUse(
+  t: Pick<Task, 'budget'>, batches: readonly Batch[], records: readonly HistoryRecord[], prOf: (id: EntityId) => PullRequest | undefined,
+): Task['budgetUse'] | undefined {
+  const raw = t.budget.raw ?? '';
+  const scope: NonNullable<Task['budgetUse']>['scope'] = /只改\s*casxi-build|[（(]\s*casxi-build\s*[）)]/.test(raw) ? 'build'
+    : /ADR\s*与[^；;]*各\s*1\s*个|casxi-build\s*\d+\s*个/.test(raw) ? 'with-build' : 'components';
+  const inScope = uniq(batches.flatMap(b => b.prs)).filter(id => {
+    if (/#0$/.test(id)) return false;
+    const build = id.startsWith('casxi-build#');
+    return scope === 'components' ? !build : scope === 'build' ? build : true;
+  });
+  const used = inScope.filter(id => !!prOf(id)?.mergedAt);
+  const statedBy = [...records].reverse().find(r => r.budgetStated);
+  if (batches.length === 0 && !statedBy) return undefined;
+  return {
+    scope, used: used.length, prs: used,
+    ...(statedBy ? { stated: { ...statedBy.budgetStated!, record: statedBy.id } } : {}),
+  };
+}
+
+/**
+ * State of a live project from its versions: 'active' once any version is active or done, else
+ * 'planned'. Frozen, archived and repo-only projects, and projects without versions, keep `state`.
+ */
+export function projectStateOf(state: Project['state'], versions: readonly Pick<Version, 'phase'>[]): Project['state'] {
+  if ((state !== 'active' && state !== 'planned') || versions.length === 0) return state;
+  return versions.some(v => v.phase === 'active' || v.phase === 'done') ? 'active' : 'planned';
+}
+
+/**
+ * Mentions of target-scope items by name: every 「名称」 in a document whose text is exactly an item's
+ * name (names are unique across projects), as backlinks; the item's own row is not a mention of it.
+ */
+export function scopeNameMentions(
+  shards: Readonly<Record<string, DocShard>>, items: readonly Pick<ScopeItem, 'id' | 'name' | 'src'>[],
+): Backlinks {
+  const byName = new Map<string, Pick<ScopeItem, 'id' | 'name' | 'src'>>();
+  for (const it of items) if (!byName.has(it.name)) byName.set(it.name, it);
+  const out: Backlinks = {};
+  if (byName.size === 0) return out;
+  for (const shard of Object.values(shards)) {
+    for (const [doc, text] of Object.entries(shard)) {
+      if (!text.includes('「')) continue;
+      text.split('\n').forEach((line, i) => {
+        for (const m of line.matchAll(/「([^「」\n]{1,80})」/g)) {
+          const it = byName.get(m[1].trim());
+          if (!it || (it.src?.path === doc && it.src.line === i + 1)) continue;
+          const list = out[it.id] ?? (out[it.id] = []);
+          if (!list.some(b => b.from === doc && b.line === i + 1)) list.push({ from: doc, line: i + 1 });
+        }
+      });
+    }
+  }
+  for (const list of Object.values(out)) list.sort((x, y) => (x.from < y.from ? -1 : x.from > y.from ? 1 : (x.line ?? 0) - (y.line ?? 0)));
+  return out;
+}
+
+/**
+ * ADRs a record's text says decided `od`: a clause (split at ；。, parentheticals left out) that
+ * names the OD and an ADR (as `ADR-NNNN` or a link to its file) with 作出结论 / 结案 / 决定 / 回答
+ * ("OD-K12 已由 [ADR-0020](…) 作出结论，从状态页删去"). "待负责人决定", "未决定" and "决定前" do not count.
+ */
+export function recordStatesDecider(text: string, od: EntityId): EntityId[] {
+  const out: EntityId[] = [];
+  const odRe = new RegExp(`${od}(?![0-9A-Za-z])`);
+  for (const line of text.split('\n')) {
+    if (!line.includes(od)) continue;
+    for (const raw of line.split(/[；。]/)) {
+      const cl = raw.replace(/（[^（）]*）/g, '').replace(/待(?:负责人)?决定|未(?:作出)?决定|决定(?:之)?前/g, '');
+      if (!odRe.test(cl) || !/作出结论|结案|决定|回答/.test(cl)) continue;
+      for (const m of cl.matchAll(/ADR-(\d{4})(?!\d)|decisions\/(\d{4})-[^)\s]*\.md/g)) out.push(`ADR-${m[1] ?? m[2]}`);
+    }
+  }
+  return uniq(out);
+}
+
+const DECIDER_VIA_ORDER: readonly DeciderVia[] = ['front-matter', 'adr-text', 'register', 'record', 'adr-mentions', 'same-pr'];
+
+/** The evidence for one (owner decision, decider) pair. `listed`: the page names the ADR only in an
+ *  unpaired list of several ADRs for several ODs; `table`: a `### 已决定` row names it. */
+export interface DeciderEvidence { via: Set<DeciderVia>; listed?: boolean; table?: boolean }
+
+/**
+ * Whether an evidence set makes `id` a decider, and how sure (shared/model.ts DeciderVia). An ADR
+ * needs front matter, its own text, an unlisted page clause, a record of the removing PR, or a
+ * listed page clause with its own mention; `fallback` (no other ADR decides the OD) also admits an
+ * ADR the removing PR added that names the OD. A record or document needs any evidence.
+ */
+export function judgeDecider(id: EntityId, ev: DeciderEvidence, fallback = false): Confidence | undefined {
+  const v = ev.via;
+  const register = v.has('register') && !ev.listed;
+  if (!/^ADR-\d{4}$/.test(id)) {
+    if (register && v.has('record')) return 'high';
+    if (register || v.has('record')) return 'medium';
+    return v.size > 0 ? 'low' : undefined;
+  }
+  const strong = Number(register) + Number(v.has('record'));
+  if (v.has('front-matter') || v.has('adr-text') || (register && ev.table) || strong >= 2 || (strong === 1 && v.has('adr-mentions'))) return 'high';
+  if (strong === 1 || (v.has('register') && v.has('adr-mentions'))) return 'medium';
+  if (fallback && v.has('adr-mentions') && v.has('same-pr')) return 'low';
+  return undefined;
+}
+
+/**
+ * Phase history of a frozen version (Version.phaseHistory): the phase of each day of its burn-up
+ * series before the project's freeze day, by the rule of versionPhase for an instantiated version,
+ * then 'frozen' from the freeze day; one entry per change. Empty without a series.
+ */
+export function frozenPhaseHistory(
+  series: readonly { day: Day; total: number; complete: number; inProgress: number; blocked: number }[],
+  frozenDay: Day | undefined, gateTagged: boolean,
+): { day: Day; phase: Phase }[] {
+  const out: { day: Day; phase: Phase }[] = [];
+  const push = (day: Day, phase: Phase) => { if (out.at(-1)?.phase !== phase) out.push({ day, phase }); };
+  for (const p of series) {
+    if (frozenDay && p.day >= frozenDay) break;
+    const counts: StatusCounts = { ...p, planned: Math.max(0, p.total - p.complete - p.inProgress - p.blocked) };
+    push(p.day, versionPhase({ instantiated: true, counts, gateTagged }));
+  }
+  if (series.length > 0 && frozenDay) push(frozenDay < series[0].day ? series[0].day : frozenDay, 'frozen');
+  return out;
+}
+
+/**
+ * Version phase: frozen for frozen/archived projects; done when every task is COMPLETE and the
+ * gate (the last checkpoint's tag) exists; active when any task has started; planned when
+ * instantiated; future otherwise.
+ */
+export function versionPhase(opts: {
+  projectState?: Project['state']; instantiated: boolean; counts?: StatusCounts; gateTagged: boolean;
+}): Phase {
+  if (opts.projectState === 'frozen' || opts.projectState === 'archived') return 'frozen';
+  const c = opts.counts;
+  if (opts.instantiated && c && c.total > 0 && c.complete === c.total && opts.gateTagged) return 'done';
+  if (c && c.complete + c.inProgress + c.blocked > 0) return 'active';
+  return opts.instantiated ? 'planned' : 'future';
+}
+
+export interface SlotTask {
+  id: EntityId;
+  queue?: number;
+  work: Work;
+  note?: string;
+  deps: EntityId[];
+}
+
+/**
+ * TS-17 active slots of one stage: walking the 推进队列 order, the first `slots` runnable items.
+ * Runnable: not COMPLETE/CANCELLED, not BLOCKED (unless it is a started task blocked only because
+ * it is outside the active slots, TS-18), all deps COMPLETE, and not an idle reserved row (krepi
+ * 预留行: runnable only while a finding owned by the row is open). IN PROGRESS items are runnable.
+ */
+export function computeActiveSlots(
+  tasks: readonly SlotTask[], workOf: (id: EntityId) => Work | undefined,
+  opts: { slots?: number; reservedRunnable?: (id: EntityId) => boolean; line?: (id: EntityId) => string } = {},
+): EntityId[] {
+  const slots = opts.slots ?? 3;
+  const queued = tasks.filter(t => t.queue !== undefined).sort((a, b) => a.queue! - b.queue!);
+  const runnable = (t: SlotTask) =>
+    t.work !== 'COMPLETE' && t.work !== 'CANCELLED'
+    && (t.work !== 'BLOCKED' || blockedOnlyBySlot(t.note))
+    && t.deps.every(d => workOf(d) === 'COMPLETE')
+    && !(t.work === 'PLANNED' && /预留/.test(t.note ?? '') && !(opts.reservedRunnable?.(t.id) ?? false));
+  const out: EntityId[] = [];
+  if (opts.line) {
+    // Slots by line (koine, ADR-0054 decision 7 and the TS-17 row of plans/koine.md): each line's
+    // first runnable item. A runnable reserved row (it owns an open finding) takes its line's slot
+    // first, also while it runs (its status note keeps 预留); a task already IN PROGRESS stays listed
+    // while it finishes its batch, and one it displaced is BLOCKED under TS-18 and not listed. A decision task
+    // whose status note says it waits purely on the owner (纯等待负责人决定) or closes after the
+    // owner's decision (决定后收尾) is listed but does not take its line's slot.
+    const taken = new Set<string>();
+    for (const t of queued) {
+      if ((t.work === 'PLANNED' || t.work === 'IN PROGRESS') && /预留/.test(t.note ?? '') && runnable(t)) {
+        taken.add(opts.line(t.id));
+        out.push(t.id);
+      }
+    }
+    for (const t of queued) {
+      if (out.includes(t.id) || !runnable(t)) continue;
+      const line = opts.line(t.id);
+      if (t.work === 'IN PROGRESS') {
+        if (!/纯等待负责人决定|决定后收尾/.test(t.note ?? '')) taken.add(line);
+        out.push(t.id);
+        continue;
+      }
+      if (taken.has(line)) continue;
+      taken.add(line);
+      out.push(t.id);
+    }
+    return out;
+  }
+  for (const t of queued) {
+    if (out.length >= slots) break;
+    if (runnable(t)) out.push(t.id);
+  }
+  return out;
+}
+
+/** BLOCKED only because the task is outside the active slots (TS-18), not by a stop condition or a pause. */
+function blockedOnlyBySlot(note: string | undefined): boolean {
+  if (!note) return false;
+  return /TS-18/.test(note) && !/(负责人暂停|TS-07|TS-11|停止条件)/.test(note);
+}
+
+/**
+ * Dedupe key of an edge: ADR edges keep one per relation type, aggregates apart from direct edges,
+ * and target-scope edges (planned intent) apart from task-level ones, so a target-scope version
+ * summary never merges with a task-level summary of the same kind between the same versions.
+ */
+export function edgeKey(e: Edge): string {
+  return [e.from, e.to, e.kind, e.kind === 'adr' ? e.label ?? '' : '', e.aggregate ? 'agg' : '', e.targetScope ? 'scope' : ''].join('\u0000');
+}
+
+/** Deduplicate (a structured edge wins over a prose one) and drop edges whose endpoints are unknown. */
+export function cleanEdges(edges: readonly Edge[], exists: (id: EntityId) => boolean): { edges: Edge[]; dropped: Map<string, { count: number; sample: string }> } {
+  const seen = new Map<string, Edge>();
+  for (const e of edges) {
+    const k = edgeKey(e);
+    const prev = seen.get(k);
+    if (!prev || (e.structured && !prev.structured)) seen.set(k, e);
+  }
+  const out: Edge[] = [];
+  const dropped = new Map<string, { count: number; sample: string }>();
+  for (const e of seen.values()) {
+    const missing = [e.from, e.to].find(id => !exists(id));
+    if (missing === undefined) {
+      out.push(e);
+      continue;
+    }
+    const d = dropped.get(e.kind) ?? { count: 0, sample: `${e.from} → ${e.to} (${missing})` };
+    d.count++;
+    dropped.set(e.kind, d);
+  }
+  return { edges: out, dropped };
+}
+
+/** Merge diagnostics, dropping exact duplicates (level, code, message, source path and line). */
+export function mergeDiagnostics(lists: readonly (readonly Diagnostic[])[]): Diagnostic[] {
+  const seen = new Set<string>();
+  const out: Diagnostic[] = [];
+  for (const list of lists) {
+    for (const d of list) {
+      const k = [d.level, d.code, d.message, d.src?.path ?? '', d.src?.line ?? ''].join('\u0000');
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(d);
+    }
+  }
+  return out;
+}
+
+/** "level code: n" lines, errors first. */
+export function diagnosticSummary(diagnostics: readonly Diagnostic[]): string[] {
+  const counts = new Map<string, number>();
+  for (const d of diagnostics) counts.set(`${d.level}\u0000${d.code}`, (counts.get(`${d.level}\u0000${d.code}`) ?? 0) + 1);
+  const rank = { error: 0, warning: 1, info: 2 } as Record<string, number>;
+  return [...counts].sort(([a], [b]) => {
+    const [la, ca] = a.split('\u0000'), [lb, cb] = b.split('\u0000');
+    return rank[la] - rank[lb] || ca.localeCompare(cb);
+  }).map(([k, n]) => `${k.replace('\u0000', ' ')}: ${n}`);
+}
+
+/** Chronological key of a record: its day, then the time it was added, then the path. */
+const recordOrder = (r: HistoryRecord) => `${r.day ?? r.fileDay ?? '9999'}\u0000${r.addedAt ?? ''}\u0000${r.id}`;
+
+// ---------------------------------------------------------------------------------------------
+// The join
+
+export function join(input: JoinInput): JoinOutput {
+  const diagnostics: Diagnostic[] = [];
+  const note = (level: Diagnostic['level'], code: string, message: string, src?: Diagnostic['src']) => diagnostics.push(diag(level, code, message, src));
+
+  // ---- 1. entities, one per id ------------------------------------------------------------
+  const byId = new Map<EntityId, Entity>();
+  const put = (e: Entity, from: string) => {
+    if (byId.has(e.id)) {
+      note('warning', 'join-duplicate-id', `${e.id} (${e.kind}) from ${from} duplicates an entity of kind ${byId.get(e.id)!.kind}; the first is kept`, e.src);
+      return;
+    }
+    byId.set(e.id, e);
+  };
+  // Entities are copied: the join fills fields in place and must not change its input.
+  const copy = <T>(xs: readonly T[]): T[] => structuredClone(xs as T[]);
+  for (const e of copy(input.plans.entities)) put(e, 'plans');
+  for (const e of copy(input.status.entities)) put(e, 'status');
+  for (const e of copy(input.adrs.entities)) put(e, 'adrs');
+  for (const e of copy(input.components.part.entities)) put(e, 'components');
+  for (const e of copy(input.timeline.part.entities)) put(e, 'timeline');
+  for (const e of copy(input.records.entities)) {
+    if (e.kind === 'record') put(flattenRecord(e as ParsedRecord), 'records');
+    else put(e, 'records');
+  }
+
+  // Doc fields onto records, proposals and ADRs; ADR text re-keyed by ADR id.
+  const adrByPath = new Map<string, Adr>();
+  for (const e of byId.values()) if (e.kind === 'adr' && (e as Adr).path) adrByPath.set((e as Adr).path!, e as Adr);
+  const rekey = new Map<EntityId, EntityId>();   // doc path → entity id (ADRs)
+  for (const d of input.docs.part.entities as Doc[]) {
+    const adr = adrByPath.get(d.path);
+    const target = adr ?? byId.get(d.id);
+    if (!target) {
+      if (d.kind !== 'doc') note('info', 'join-doc-unowned', `${d.path}: no ${d.kind} entity for this file; kept as a document`, d.src);
+      byId.set(d.id, { ...d, kind: 'doc' });
+      continue;
+    }
+    if (adr && adr.id !== d.id) rekey.set(d.id, adr.id);
+    byId.set(target.id, mergeDocFields(target, d));
+  }
+  for (const [path] of adrByPath) {
+    if (!input.docs.part.entities.some(d => d.id === path)) note('warning', 'join-adr-no-doc', `${path}: ADR file has no document entity`);
+  }
+  const shards: Record<string, DocShard> = {};
+  for (const [name, shard] of Object.entries(input.docs.shards)) {
+    const out: DocShard = {};
+    for (const [id, text] of Object.entries(shard)) out[rekey.get(id) ?? id] = text;
+    shards[name] = out;
+  }
+
+  const get = <T extends Entity>(id: EntityId | undefined, kind?: T['kind']): T | undefined => {
+    if (!id) return undefined;
+    const e = byId.get(id);
+    return e && (!kind || e.kind === kind) ? (e as T) : undefined;
+  };
+  const all = <T extends Entity>(kind: T['kind']): T[] => [...byId.values()].filter(e => e.kind === kind) as T[];
+  const tasks = all<Task>('task');
+  const milestones = all<Milestone>('milestone');
+  const versions = all<Version>('version');
+  const records = all<HistoryRecord>('record').sort((a, b) => (recordOrder(a) < recordOrder(b) ? -1 : 1));
+  const adrs = all<Adr>('adr');
+  const prs = all<PullRequest>('pr');
+  const findings = all<Finding>('finding') as FindingX[];
+  const ods = all<OwnerDecision>('owner-decision') as OwnerDecisionX[];
+
+  // ---- 1b. ADRs, records, documents: git times (the attribution below compares adding commits)
+  const times = input.timeline.pathTimes;
+  for (const a of adrs) {
+    const pt = a.path ? times[a.path] : undefined;
+    if (!pt) continue;
+    if (!a.pr && pt.created.pr) a.pr = pt.created.pr;
+    if (a.amendedBy.length === 0) a.amendedBy = pt.prs.filter(p => p !== a.pr);
+    a.created ??= pt.created;
+    a.lastChanged ??= pt.lastChanged;
+  }
+  for (const r of records) {
+    const pt = times[r.id];
+    if (!pt) continue;
+    r.addedAt ??= pt.created.t;
+    if (!r.addedBy && pt.created.pr) r.addedBy = pt.created.pr;
+    if (r.amendedBy.length === 0) r.amendedBy = pt.prs.filter(p => p !== r.addedBy);
+    r.created ??= pt.created;
+    r.lastChanged ??= pt.lastChanged;
+  }
+  for (const d of all<Doc>('doc')) {
+    const pt = times[d.path];
+    if (!pt) continue;
+    d.created ??= pt.created;
+    d.lastChanged ??= pt.lastChanged;
+  }
+  // Proposals: the ADRs that cite them in 依据.
+  for (const a of adrs) {
+    for (const b of a.basis) {
+      const p = get<Doc>(b, 'doc');
+      if (p?.proposal) p.proposal.decidedBy = uniq([...(p.proposal.decidedBy ?? []), a.id]);
+    }
+  }
+  // A 依据 link into the ADR itself is no other document. adrs.ts skips in-page links
+  // ("[不采纳的方案](#不采纳的方案)", ADR-0036); this guards against any other path back to the file.
+  for (const a of adrs) {
+    if (!a.basisDocs || !a.path) continue;
+    const dir = `${a.path.slice(0, a.path.lastIndexOf('/') + 1)}`;
+    const kept = a.basisDocs.filter(p => p !== dir && p !== a.path);
+    if (kept.length !== a.basisDocs.length) {
+      note('info', 'join-adr-basis-anchor', `${a.id}: ${a.basisDocs.length - kept.length} 依据 link(s) point into the ADR itself, not at another document`, a.src);
+      if (kept.length > 0) a.basisDocs = kept;
+      else delete a.basisDocs;
+    }
+  }
+  // A record cannot register a finding whose register row was added before the record was
+  // (krepi/2026-11-08-f02-t00-batch1 lists KD-25 in a 发现 bullet that resolves it; the row came
+  // with casxi-build#180 three days earlier).
+  let lateClaims = 0;
+  for (const r of records) {
+    const kept = r.findings.filter(id => { const added = input.timeline.registerTimes[id]?.addedIn; return !added || !addedAfter(r, { addedIn: added }); });
+    lateClaims += r.findings.length - kept.length;
+    r.findings = kept;
+  }
+  if (lateClaims > 0) note('info', 'join-finding-late-claim', `${lateClaims} finding(s) listed as registered by a record added after their register row; not counted as registered there`);
+  // ADRs a record introduced: besides those its text says it decided, every ADR it names that the
+  // same casxi-build commit (PR) added ("ADR-0040 也在这个 PR 中提交"; a decision record and its ADR).
+  const adrById = new Map(adrs.map(a => [a.id, a]));
+  const addedTogether = (a: Adr, r: HistoryRecord) =>
+    (!!a.pr && !!r.addedBy && a.pr === r.addedBy) || (!!a.created?.commit && !!r.addedCommit && a.created.commit === r.addedCommit);
+  for (const r of records) {
+    if (!r.citedAdrs?.length) continue;
+    const together = r.citedAdrs.filter(id => { const a = adrById.get(id); return !!a && addedTogether(a, r); });
+    if (together.length === 0) continue;
+    r.adrs = uniq([...r.adrs, ...together]).sort();
+    const rest = r.citedAdrs.filter(id => !together.includes(id));
+    if (rest.length > 0) r.citedAdrs = rest;
+    else delete r.citedAdrs;
+  }
+
+  // ---- 2. status onto tasks, milestones, stages -------------------------------------------
+  const st = input.status.status;
+  // Frozen versions (stage plans archived with their project) take the archived status pages.
+  const frozen = new Set(versions.filter(v => v.phase === 'frozen').map(v => v.id));
+  const archivedMissing: EntityId[] = [];
+  for (const w of [...tasks, ...milestones]) {
+    const s = st[w.id] ?? (frozen.has(w.version) ? input.status.archived[w.id] : undefined);
+    if (!s) {
+      if (w.kind === 'task' && w.work === 'CANCELLED') continue;
+      if (frozen.has(w.version)) archivedMissing.push(w.id);
+      else note('warning', 'join-status-missing', `${w.id} has no row on its status page`, w.src);
+      continue;
+    }
+    if (!WORKS.includes(s.work)) continue;
+    w.work = s.work;
+    w.result = s.result;
+    if (s.note) w.note = s.note;
+    if (w.kind === 'task' && s.findingEvents?.length) w.findingEvents = s.findingEvents;
+  }
+  if (archivedMissing.length > 0) {
+    note('info', 'join-status-missing-archived', `${archivedMissing.length} tasks and milestones of frozen versions have no row on the archived status pages, e.g. ${archivedMissing[0]}`);
+  }
+  for (const id of Object.keys(st)) {
+    if (!byId.has(id)) note('warning', 'join-status-unknown', `status row ${id} names no task or milestone of the plans`, st[id].src);
+  }
+  const history = input.timeline.statusHistory;
+  for (const w of [...tasks, ...milestones]) w.statusHistory = history[w.id] ?? [];
+
+  for (const stage of all<Stage>('stage')) {
+    const s = input.status.stages.find(x => x.key === stage.key);
+    if (s) {
+      stage.work = s.work;
+      stage.result = s.result;
+      stage.evidence = s.evidence;
+      if (s.resultText) stage.resultText = s.resultText;
+      if (s.legacyKey) stage.legacyKey = s.legacyKey;
+    } else {
+      note('warning', 'join-stage-status-missing', `${stage.key} has no row in progress/README.md 跨项目阶段`, stage.src);
+    }
+    if (history[stage.key]) stage.statusHistory = history[stage.key];
+  }
+
+  // ---- 3. records onto tasks and milestones; PRs ------------------------------------------
+  const recordsOf = new Map<EntityId, HistoryRecord[]>();
+  const primaryOf = new Map<EntityId, HistoryRecord[]>();
+  for (const r of records) {
+    for (const id of uniq([r.task, ...r.tasks].filter((x): x is string => !!x))) {
+      const w = byId.get(id);
+      if (!w || (w.kind !== 'task' && w.kind !== 'milestone')) continue;
+      (recordsOf.get(id) ?? recordsOf.set(id, []).get(id)!).push(r);
+      if (id === r.task) (primaryOf.get(id) ?? primaryOf.set(id, []).get(id)!).push(r);
+    }
+  }
+  for (const m of milestones) {
+    const rs = recordsOf.get(m.id);
+    if (rs?.length) m.records = rs.map(r => r.id);
+  }
+
+  // PRs named by records. Records name PRs in passing too ("main `dc973a0`（#34）", baselines), so
+  // a component PR belongs to the task of the earliest-added implementation record (batch, close,
+  // stop, decision) that names it (prOwners); casxi-build PRs keep the tasks the timeline inferred
+  // from their title, branch and added records, plus the tasks of the records they added.
+  const prById = new Map(prs.map(p => [p.id, p]));
+  const repoOfProject = (p: string | undefined) => (p ? byId.get(p)?.kind === 'project' && (byId.get(p) as Project).repo?.name : undefined) || p;
+  const owners = prOwners(records, id => prById.get(id), noteOwners(tasks, id => prById.get(id), repoOfProject));
+  for (const r of records) {
+    const task = r.task && get<Task>(r.task, 'task') ? r.task : undefined;
+    for (const id of [...r.prs, ...(r.mentionedPrs ?? [])]) {
+      const pr = prById.get(id);
+      if (pr && pr.repo !== 'casxi-build' && !pr.records.includes(r.id)) pr.records.push(r.id);
+    }
+    if (r.addedBy && task) {
+      const pr = prById.get(r.addedBy);
+      if (pr && !pr.tasks.includes(task)) pr.tasks.push(task);
+    }
+  }
+  for (const [id, task] of owners) {
+    const pr = prById.get(id)!;
+    if (get(task, 'task') && !pr.tasks.includes(task)) pr.tasks.push(task);
+  }
+  /** PRs a task's own record names that are the task's: casxi-build PRs, the PRs it owns, and PRs that are not entities (other repositories, not merged). */
+  const ownPrs = (task: EntityId, list: EntityId[]) => list.filter(id => {
+    if (/#0$/.test(id)) return false;
+    const pr = prById.get(id);
+    return !pr || pr.repo === 'casxi-build' || owners.get(id) === task;
+  });
+  // A batch lists the merge commits of its own PRs (git: each component PR's merge commit): a merge
+  // of another PR the record names is dropped, a merged PR of the batch whose merge the record does
+  // not name gains it (in merge order).
+  const prOfMerge = new Map<string, PullRequest>();
+  for (const p of prs) if (p.mergeCommit && p.repo !== 'casxi-build') prOfMerge.set(`${p.repo}@${p.mergeCommit.slice(0, 7)}`, p);
+  let foreignMerges = 0, addedMerges = 0;
+  const batchMerges = (merges: readonly EntityId[], own: readonly EntityId[]): EntityId[] => {
+    const kept = merges.filter(m => { const p = prOfMerge.get(m); return !p || own.includes(p.id); });
+    foreignMerges += merges.length - kept.length;
+    const missing = own.map(id => prById.get(id)).filter((p): p is PullRequest => !!p?.mergeCommit && p.repo !== 'casxi-build')
+      .map(p => `${p.repo}@${p.mergeCommit!.slice(0, 7)}`).filter(m => !kept.includes(m));
+    if (missing.length === 0) return kept;
+    addedMerges += missing.length;
+    const at = (m: EntityId) => { const t = prOfMerge.get(m)?.mergedAt; return t ? Date.parse(t) : Number.MAX_SAFE_INTEGER; };
+    return [...kept, ...missing].map((m, i) => ({ m, i })).sort((a, b) => at(a.m) - at(b.m) || a.i - b.i).map(x => x.m);
+  };
+  const prsOfTask = new Map<EntityId, EntityId[]>();
+  for (const p of prs) for (const t of p.tasks) (prsOfTask.get(t) ?? prsOfTask.set(t, []).get(t)!).push(p.id);
+  const prTime = (id: EntityId) => prById.get(id)?.mergedAt;
+  const byPrTime = (a: EntityId, b: EntityId) => {
+    const ta = prTime(a), tb = prTime(b);
+    if (ta && tb) return Date.parse(ta) - Date.parse(tb) || a.localeCompare(b);
+    if (ta) return -1;
+    if (tb) return 1;
+    return a.localeCompare(b, 'en', { numeric: true });
+  };
+
+  // ADR delivers → tasks.
+  const adrsOfTask = new Map<EntityId, EntityId[]>();
+  for (const a of adrs) {
+    for (const c of a.delivers) {
+      const t = c.split('#')[0];
+      (adrsOfTask.get(t) ?? adrsOfTask.set(t, []).get(t)!).push(a.id);
+    }
+  }
+
+  const criteria = new Map(all<Criterion>('criterion').map(c => [c.id, c]));
+  for (const t of tasks) {
+    const rs = recordsOf.get(t.id) ?? [];
+    const primary = primaryOf.get(t.id) ?? [];
+    t.records = rs.map(r => r.id);
+    // Batches, in order: number, then day, the time the record was added, and kind (a stop or a
+    // decision before the batch it interrupts, the close last: kalyx/0.1/F01/T04 批 1 停止 → 结案).
+    const batches: Batch[] = [];
+    const addedAtOf = new Map(primary.map(r => [r.id, r.addedAt ?? '']));
+    for (const r of primary) {
+      if (!BATCH_KINDS.has(r.recordKind)) continue;
+      if (r.batch === undefined) {
+        note('info', 'join-batch-unnumbered', `${r.id}: ${r.recordKind} record of ${t.id} has no batch number; not listed as a batch`, r.src);
+        continue;
+      }
+      const own = ownPrs(t.id, r.prs);
+      batches.push({
+        n: r.batch, record: r.id, ...(r.day ? { day: r.day } : {}), kind: r.recordKind as Batch['kind'],
+        checked: r.checked, ...(r.unchecked !== undefined ? { unchecked: r.unchecked } : {}),
+        progress: { ...r.progress }, prs: own, merges: batchMerges(r.merges, own), closes: r.closes, findings: r.findings,
+      });
+    }
+    const addedTime = (id: EntityId) => { const v = addedAtOf.get(id); return v ? Date.parse(v) : Number.MAX_SAFE_INTEGER; };
+    batches.sort((a, b) => a.n - b.n || (a.day ?? '').localeCompare(b.day ?? '') || addedTime(a.record) - addedTime(b.record)
+      || BATCH_RANK[a.kind] - BATCH_RANK[b.kind] || a.record.localeCompare(b.record));
+    t.batches = batches;
+    // Criteria: first tick, counter progress, denominators.
+    const starts = primary.filter(r => r.recordKind === 'start');
+    // Denominators from the latest start record that states them.
+    const denominators = new Map<string, { total?: number; text?: string; counts?: number[]; record: EntityId }>();
+    for (const s of starts) for (const [k, d] of Object.entries(s.denominators ?? {})) denominators.set(k, { ...d, record: s.id });
+    const counters = assignCounters(t.criteria.map(id => criteria.get(id)?.key).filter((k): k is string => !!k), batches, primary, denominators);
+    // Ticks stated outside a criteria line, by any record that names the task (records.ts StatedTick).
+    const stated = rs.flatMap(r => ((r as RecordX).ticks ?? []).filter(k => k.task === t.id).map(k => ({ r, k })))
+      .sort((a, b) => TICK_RANK[a.k.from] - TICK_RANK[b.k.from]);
+    for (const cid of t.criteria) {
+      const c = criteria.get(cid);
+      if (!c) continue;
+      const first = batches.find(b => b.checked.includes(c.key));
+      if (first) c.checked = { batch: first.n, record: first.record, ...(first.day ? { day: first.day } : {}), prs: first.prs };
+      else {
+        // Ticked outside a numbered batch: the criteria line of another record of the task (a
+        // directive or decision record), else a stated tick.
+        const other = primary.find(r => r.checked.includes(c.key));
+        const hit = other ? undefined : stated.find(x => x.k.keys.includes(c.key));
+        let check: CriterionCheck | undefined;
+        if (other) {
+          check = { record: other.id, ...(other.day ? { day: other.day } : {}), prs: ownPrs(t.id, other.prs), via: 'record-line', confidence: 'high' };
+        } else if (hit) {
+          // "已在开工记录中取得": the tick is the start record's; the stating record is kept apart.
+          const at = hit.k.in === 'start' ? (starts[0] ?? hit.r) : hit.r;
+          check = {
+            record: at.id, ...(at.day ? { day: at.day } : {}),
+            prs: hit.k.from === 'close-summary' || !at.addedBy ? [] : [at.addedBy],
+            via: hit.k.from, confidence: hit.k.confidence, ...(at !== hit.r ? { statedIn: hit.r.id } : {}),
+          };
+        }
+        if (check) c.checked = check;
+      }
+      c.progress = counters.get(c.key) ?? [];
+      const d = denominators.get(c.key);
+      if (d) c.denominator = { ...(d.total !== undefined ? { total: d.total } : {}), ...(d.text ? { text: d.text } : {}), record: d.record };
+    }
+    // PRs: implementation PRs of the task's own records, the casxi-build PRs that added any of its
+    // records, and PRs whose branch, title or records map to the task.
+    t.prs = uniq([
+      ...ownPrs(t.id, primary.filter(r => BATCH_KINDS.has(r.recordKind)).flatMap(r => r.prs)).filter(id => !prById.get(id) || prById.get(id)!.repo !== 'casxi-build'),
+      ...rs.flatMap(r => (r.addedBy ? [r.addedBy] : [])),
+      ...(prsOfTask.get(t.id) ?? []),
+    ]).sort(byPrTime);
+    // ADRs the task introduced or decided: those its own records introduce (records.ts, plus the
+    // ones added in the same PR as the record that names them), those whose 交付 names its criteria,
+    // and those added in the same PR as one of its own records whose text names the task ("本 ADR
+    // 与 `krepi/0.1/F04/T08` 的开工记录…在同一个 PR 中提交"). An ADR a record only cites is not one.
+    const links = new Map<EntityId, { via: Set<AdrVia>; record?: EntityId }>();
+    const link = (adr: EntityId, via: AdrVia, record?: EntityId) => {
+      const l = links.get(adr) ?? { via: new Set<AdrVia>() };
+      l.via.add(via);
+      if (record && !l.record) l.record = record;
+      links.set(adr, l);
+    };
+    for (const r of primary) for (const a of r.adrs) if (adrById.has(a)) link(a, 'record', r.id);
+    for (const a of adrsOfTask.get(t.id) ?? []) link(a, 'delivers');
+    const ownAdded = primary.filter(r => TASK_RECORD_KINDS.has(r.recordKind));
+    for (const a of adrs) {
+      const r = ownAdded.find(x => addedTogether(a, x));
+      if (r && adrNamesTask(a, t.id)) link(a.id, 'same-pr', r.id);
+    }
+    t.adrs = [...links.keys()].sort();
+    if (links.size > 0) {
+      t.adrLinks = t.adrs.map(id => ({ adr: id, via: [...links.get(id)!.via].sort(), ...(links.get(id)!.record ? { record: links.get(id)!.record! } : {}) }));
+    }
+    t.artifacts = dedupeArtifacts(primary.flatMap(r => r.artifacts));
+    const use = budgetUse(t, batches, primary, id => prById.get(id));
+    if (use) t.budgetUse = use;
+    // started / closed.
+    const startRec = starts[0];
+    const firstIn = t.statusHistory.find(h => h.work === 'IN PROGRESS');
+    if (startRec?.day) t.started = startRec.day;
+    else if (firstIn) t.started = dayOf(firstIn.t);
+    if (t.work === 'COMPLETE') {
+      const closeRec = [...primary].reverse().find(r => r.closes || r.recordKind === 'close');
+      const lastComplete = [...t.statusHistory].reverse().find(h => h.work === 'COMPLETE');
+      if (closeRec?.day) t.closed = closeRec.day;
+      else if (lastComplete) t.closed = dayOf(lastComplete.t);
+      // No start record and never IN PROGRESS: it started when it was first COMPLETE (an owner
+      // pause to BLOCKED before that is not a start).
+      if (!t.started) {
+        const firstComplete = t.statusHistory.find(h => h.work === 'COMPLETE');
+        if (firstComplete) t.started = dayOf(firstComplete.t);
+      }
+    }
+  }
+
+  if (foreignMerges > 0) note('info', 'join-batch-merge-foreign', `${foreignMerges} merge commit(s) a record names are another PR's (git); not listed as the batch's merges`);
+  if (addedMerges > 0) note('info', 'join-batch-merge-added', `${addedMerges} merge commit(s) of a batch's own PRs (git) that its record does not name; added to the batch`);
+
+  // ---- 4. findings and owner decisions ------------------------------------------------------
+  const reg = input.timeline.registerTimes;
+  const history2 = structuredClone(input.history ?? { findings: [], ownerDecisions: [] });
+  let skippedArchived = 0;
+  for (const f of history2.findings) {
+    if (byId.has(f.id)) continue;
+    if (!FINDING_ID.test(f.id)) { skippedArchived++; continue; }
+    const r = reg[f.id];
+    // A deleted row is resolved, unless it last said where it went (absorbed, transferred) or that
+    // it is deferred; one that waited for the owner was settled by the deletion (KD-30, removed by
+    // the OD-K16 decision PR).
+    const last = r?.states.filter(s => s.state !== 'deleted').at(-1)?.state as FindingState | undefined;
+    const e: FindingX = {
+      ...f, present: false, stateSource: 'deleted',
+      state: last && last !== 'open' && last !== 'unknown' && last !== 'awaiting-owner' ? last : 'resolved',
+    };
+    byId.set(e.id, e);
+    findings.push(e);
+  }
+  for (const id of Object.keys(reg)) {
+    if (byId.has(id)) continue;
+    const r = reg[id];
+    if (r.kind === 'finding' && FINDING_ID.test(id) && r.removedIn) {
+      note('warning', 'join-finding-history-missing', `${id} was deleted from ${r.page ?? 'a status page'} but its last row was not read`);
+    } else if (!FINDING_ID.test(id) && !OD_ID.test(id)) {
+      skippedArchived++;
+    }
+  }
+  for (const od of history2.ownerDecisions) {
+    if (byId.has(od.id) || !OD_ID.test(od.id)) continue;
+    const e: OwnerDecisionX = { ...od, present: false, state: 'decided' } as OwnerDecisionX;
+    (e as OwnerDecision).stateSource = 'history';
+    byId.set(e.id, e);
+    ods.push(e);
+  }
+  if (skippedArchived > 0) note('info', 'join-archived-register', `${skippedArchived} register rows of archived pages (DS-, OD-01…OD-32 of System) are not entities`);
+
+  for (const f of findings) {
+    const r = reg[f.id];
+    if (r) applyRegister(f, r);
+  }
+  for (const od of ods) {
+    const r = reg[od.id];
+    if (r) applyRegister(od, r);
+  }
+
+  // Finding sources: the status page, else a task's status note, else the record that registered
+  // it, else the PR that added the row. The registering record (`registrar`) is never one added
+  // after the row (KD-25: the record that resolved it three days later); the record added in the
+  // same PR as the row wins over the first link of the 来源 cell (KD-171: the kyto plan change it
+  // cites before "[批 2 记录]"; KD-80: the close record, not the 决策记录 that registered it).
+  const noteRegistered = new Map<EntityId, EntityId>();
+  for (const t of tasks) for (const ev of t.findingEvents ?? []) if (ev.event === 'registered' && !noteRegistered.has(ev.finding)) noteRegistered.set(ev.finding, t.id);
+  const listing = new Map<EntityId, HistoryRecord[]>();
+  for (const r of records) for (const id of r.findings) (listing.get(id) ?? listing.set(id, []).get(id)!).push(r);
+  const recordById = new Map(records.map(r => [r.id, r]));
+  for (const f of findings) {
+    const reg = registrar(f, listing.get(f.id) ?? [], records, input.docs.backlinks[f.id] ?? []);
+    const statusRec = f.sourceRecord ? recordById.get(f.sourceRecord) : undefined;
+    if (statusRec && addedAfter(statusRec, f)) delete f.sourceRecord;
+    if (reg && (reg.samePr || !f.sourceRecord)) f.sourceRecord = reg.record.id;
+    if (f.sourceTask && get(f.sourceTask, 'task')) { f.sourceFrom = 'status'; continue; }
+    if (f.sourceTask) delete f.sourceTask;
+    // A 来源 cell that names a PR is the row's stated source (the register writes the PR when no task
+    // produced the row, casxi-build #362 item 7): no task is inferred from records or PRs.
+    if (f.sourcePr && f.sourceText !== undefined) { f.sourceFrom = 'status'; continue; }
+    const fromNote = noteRegistered.get(f.id);
+    if (fromNote) {
+      f.sourceTask = fromNote;
+      f.sourceFrom = 'note';
+      continue;
+    }
+    // A record about several tasks: the task whose section registers it; else the record's task.
+    const rec = reg?.record;
+    const section = rec ? (rec as RecordX).findingTasks?.[f.id] : undefined;
+    const fromRecord = section && get(section, 'task') ? section : rec?.task && get(rec.task, 'task') ? rec.task : undefined;
+    if (fromRecord) {
+      f.sourceTask = fromRecord;
+      f.sourceFrom = 'record';
+      continue;
+    }
+    const pr = f.addedIn?.pr ? prById.get(f.addedIn.pr) : undefined;
+    if (pr) {
+      const own = pr.tasks.filter(t => t.startsWith(`${f.project}/`));
+      const pick = pr.tasks.length === 1 ? pr.tasks[0] : own.length === 1 ? own[0] : undefined;
+      if (pick) { f.sourceTask = pick; f.sourceFrom = 'pr'; }
+    }
+  }
+  // A record registers exactly the findings it is the source record of: a finding it lists that
+  // another record registered leaves its list, one whose source it is joins it (CD-15: the
+  // kalyx/0.2/F01/T02 start record, added with the row, "已有两入口登记 CD-15"). Batches follow.
+  const registeredBy = new Map<EntityId, EntityId>();
+  for (const f of findings) if (f.sourceRecord && recordById.has(f.sourceRecord)) registeredBy.set(f.id, f.sourceRecord);
+  const sourced = new Map<EntityId, EntityId[]>();
+  for (const [id, rec] of registeredBy) (sourced.get(rec) ?? sourced.set(rec, []).get(rec)!).push(id);
+  let regMoved = 0;
+  for (const r of records) {
+    const kept = r.findings.filter(id => !registeredBy.has(id) || registeredBy.get(id) === r.id);
+    const extra = (sourced.get(r.id) ?? []).filter(id => !kept.includes(id)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    if (kept.length === r.findings.length && extra.length === 0) continue;
+    regMoved += r.findings.length - kept.length + extra.length;
+    r.findings = [...kept, ...extra];
+  }
+  for (const t of tasks) for (const b of t.batches) b.findings = recordById.get(b.record)?.findings ?? b.findings;
+  if (regMoved > 0) note('info', 'join-finding-source-record', `${regMoved} registered finding(s) moved to the record the finding names as its source (Finding.sourceRecord)`);
+  const findingsOf = new Map<EntityId, EntityId[]>();
+  for (const f of findings) if (f.sourceTask) (findingsOf.get(f.sourceTask) ?? findingsOf.set(f.sourceTask, []).get(f.sourceTask)!).push(f.id);
+  const byNumber = (a: EntityId, b: EntityId) => a.localeCompare(b, 'en', { numeric: true });
+  for (const t of tasks) {
+    const primary = primaryOf.get(t.id) ?? [];
+    t.findings = uniq([...(findingsOf.get(t.id) ?? []), ...primary.flatMap(r => r.findings).filter(id => byId.has(id))]).sort(byNumber);
+  }
+
+  // Owner decisions: the question, involved tasks and recommendation of a decided OD come from the
+  // last version of its open-table row when the current page no longer has them (the intro prose
+  // keeps at most a title).
+  for (const od of ods) {
+    const row = reg[od.id]?.lastRow;
+    if (row) fillFromRow(od, row, input.repos.find(r => r.key === 'casxi-build')?.key ?? 'casxi-build');
+  }
+  // Decided by, and the inverse Adr.concludes, from the evidence for each (OD, decider) pair
+  // (shared/model.ts DeciderVia): the ADR's own concludes (front matter or text), the status page
+  // (sources/status.ts: the clause's one ADR, the 分别 pairing, the 已决定 row, the record linked as
+  // where the deletion is noted), the records the removing PR added (resolving the OD, or a clause
+  // "OD-K12 已由 ADR-0020 作出结论"), the ADR naming the OD, and the ADR or record coming with the
+  // removing PR (casxi-build#179 added ADR-0020/21/22 and removed OD-K12/13/14). judgeDecider keeps
+  // a decider and gives its confidence; both sides then list the same pairs.
+  const backlinks = input.docs.backlinks;
+  // Backlinks come keyed by document id (an ADR's file path); compare by entity id.
+  const mentions = (target: EntityId, from: EntityId) => (backlinks[target] ?? []).some(b => (rekey.get(b.from) ?? b.from) === from);
+  const textOf = (id: EntityId): string | undefined => {
+    const shard = (byId.get(id) as Partial<DocFields> | undefined)?.contentShard;
+    return shard ? input.docs.shards[shard]?.[id] : undefined;
+  };
+  const isAdrId = (id: EntityId) => /^ADR-\d{4}$/.test(id);
+  const evidence = new Map<EntityId, Map<EntityId, DeciderEvidence>>();
+  const evOf = (od: EntityId, id: EntityId): DeciderEvidence => {
+    const m = evidence.get(od) ?? evidence.set(od, new Map()).get(od)!;
+    return m.get(id) ?? m.set(id, { via: new Set() }).get(id)!;
+  };
+  for (const a of adrs) for (const od of a.concludes) evOf(od, a.id).via.add(a.fromFrontMatter ? 'front-matter' : 'adr-text');
+  for (const od of ods) {
+    const listed = new Set(od.listedAdrs ?? []);
+    for (const id of od.decidedBy ?? []) {
+      const ev = evOf(od.id, id);
+      ev.via.add('register');
+      if (listed.has(id)) ev.listed = true;
+      if (od.stateSource === 'decided-table') ev.table = true;
+    }
+    const pr = od.removedIn?.pr;
+    if (pr) {
+      for (const r of records) {
+        if (r.addedBy !== pr) continue;
+        if (r.resolves.includes(od.id)) evOf(od.id, r.id).via.add('record');
+        else if (mentions(od.id, r.id)) evOf(od.id, r.id).via.add('same-pr');
+        const text = textOf(r.id);
+        for (const a of text ? recordStatesDecider(text, od.id) : []) if (adrById.has(a)) evOf(od.id, a).via.add('record');
+      }
+      for (const a of adrs) if (a.pr === pr && mentions(od.id, a.id)) evOf(od.id, a.id).via.add('same-pr');
+    }
+    for (const [id, ev] of evidence.get(od.id) ?? []) if (isAdrId(id) && mentions(od.id, id)) ev.via.add('adr-mentions');
+  }
+  const kept = new Map<EntityId, Map<EntityId, Confidence>>();
+  const unconfirmed: string[] = [];
+  for (const [odId, m] of evidence) {
+    const k = new Map<EntityId, Confidence>();
+    for (const [id, ev] of m) { const c = judgeDecider(id, ev); if (c) k.set(id, c); }
+    if (![...k.keys()].some(isAdrId)) {
+      for (const [id, ev] of m) { const c = isAdrId(id) ? judgeDecider(id, ev, true) : undefined; if (c) k.set(id, c); }
+    }
+    for (const [id, ev] of m) if (isAdrId(id) && !k.has(id) && (ev.via.has('register') || ev.via.has('same-pr'))) unconfirmed.push(`${odId}←${id}`);
+    kept.set(odId, k);
+  }
+  const linkOf = (od: EntityId, id: EntityId) => ({
+    via: DECIDER_VIA_ORDER.filter(v => evidence.get(od)!.get(id)!.via.has(v)), confidence: kept.get(od)!.get(id)!,
+  });
+  const recOrder = new Map(records.map((r, i) => [r.id, i]));
+  for (const od of ods) {
+    const k = kept.get(od.id) ?? new Map<EntityId, Confidence>();
+    // The page's order first, then the other ADRs, then records (chronological) and documents.
+    const ids = uniq([
+      ...(od.decidedBy ?? []).filter(id => k.has(id)),
+      ...[...k.keys()].filter(isAdrId).sort((x, y) => x.localeCompare(y, 'en', { numeric: true })),
+      ...[...k.keys()].filter(id => !isAdrId(id)).sort((x, y) => (recOrder.get(x) ?? Infinity) - (recOrder.get(y) ?? Infinity) || x.localeCompare(y)),
+    ]);
+    if (ids.length > 0 || od.decidedBy) od.decidedBy = ids;
+    if (ids.length > 0) od.decidedByLinks = ids.map(id => ({ id, ...linkOf(od.id, id) }));
+    if (ids.length > 0 && od.state === 'open' && !od.present) od.state = 'decided';
+    delete od.listedAdrs;
+  }
+  // The inverse: an ADR concludes exactly the ODs it decides (OD-K12 → ADR-0020).
+  for (const a of adrs) {
+    const concludes = [...kept].filter(([, k]) => k.has(a.id)).map(([od]) => od).sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
+    a.concludes = concludes;
+    if (concludes.length > 0) a.concludesLinks = concludes.map(od => ({ od, ...linkOf(od, a.id) }));
+  }
+  if (unconfirmed.length > 0) {
+    note('info', 'join-od-decider-unconfirmed', `${unconfirmed.length} ADR(s) not counted as deciding an owner decision: the status page names them only among several ADRs for several ODs (no 分别), or they only came with the PR that removed the row, and nothing else names the pair: ${unconfirmed.join(', ')}`);
+  }
+
+  // ---- 6. checkpoints, milestones, versions, projects ---------------------------------------
+  const workOf = (id: EntityId) => get<Task>(id, 'task')?.work ?? get<Milestone>(id, 'milestone')?.work;
+  const tagById = new Map(all<Tag>('tag').map(t => [t.id, t]));
+  const projectRepo = (p: string) => get<Project>(p, 'project')?.repo?.name ?? p;
+  const checkpoints = all<Checkpoint>('checkpoint');
+  for (const c of checkpoints) {
+    c.counts = countTasks(c.tasks.map(id => get<Task>(id, 'task')).filter((t): t is Task => !!t));
+    const s: CheckpointStatus | undefined = input.status.checkpoints[c.id];
+    if (!s) {
+      note('warning', 'join-checkpoint-status-missing', `${c.id} has no row in its status page's 版本检查点`, c.src);
+      continue;
+    }
+    if (s.receipt) c.receipt = s.receipt;
+    if (s.records.length) c.receiptRecords = s.records;
+    if (s.retracted.length) c.retracted = s.retracted;
+    if (s.tagged) {
+      const tagId = `tag:${projectRepo(c.project)}/${c.tag}`;
+      const tag = tagById.get(tagId);
+      if (tag && s.sha && !tag.sha.startsWith(s.sha)) {
+        note('warning', 'join-checkpoint-tag-mismatch', `${c.id}: the status page says ${s.sha}, the tag ${tagId} points to ${tag.sha.slice(0, 7)}`, s.src);
+      }
+      c.tagged = {
+        ...(tag ? { sha: tag.sha } : s.sha ? { sha: s.sha } : {}),
+        ...(s.day ? { day: s.day } : tag?.t ? { day: dayOf(tag.t)! } : {}),
+        ...(s.tagObject ? { tagObject: s.tagObject } : {}),
+        ...(tag ? { entity: tag.id } : {}),
+      };
+      if (!tag) note('info', 'join-checkpoint-tag-unread', `${c.id}: tagged per the status page, but ${tagId} is not a local tag of the component repository`, s.src);
+    }
+  }
+  for (const m of milestones) m.counts = countTasks(m.tasks.map(id => get<Task>(id, 'task')).filter((t): t is Task => !!t));
+
+  // Active slots (TS-17), cross-checked with 下一步.
+  const nextOf = new Map<EntityId, NextItem>();
+  for (const n of input.status.nextItems) if (!nextOf.has(n.task)) nextOf.set(n.task, n);
+  const openOwned = (id: EntityId) => findings.some(f => f.present && f.state === 'open' && f.ownerTasks.includes(id));
+  for (const v of versions) {
+    const vt = tasks.filter(t => t.version === v.id && t.work !== 'CANCELLED');
+    if (vt.length === 0 || frozen.has(v.id)) continue;
+    const byLine = v.project === 'koine' ? { line: (id: EntityId) => (parseWorkId(id)?.stream === 'A' ? 'A' : 'G/C') } : {};
+    const computed = new Set(computeActiveSlots(vt, workOf, { reservedRunnable: openOwned, ...byLine }));
+    for (const t of vt) {
+      const n = nextOf.get(t.id);
+      const isComputed = computed.has(t.id);
+      if (isComputed) t.activeComputed = true;
+      if (n) {
+        t.activeLabel = n.raw;
+        t.next = { ordinal: n.ordinal, tags: n.tags, ...(n.budget ? { budget: n.budget } : {}), ...(n.used !== undefined ? { used: n.used } : {}) };
+      }
+      const flagged = n?.active;
+      t.active = flagged ?? isComputed;
+      if (flagged !== undefined && flagged !== isComputed) {
+        note('warning', 'active-slot-mismatch', `${t.id}: 下一步 says ${flagged ? 'in an active slot' : 'not in an active slot'}, TS-17 over the queue gives ${isComputed ? 'active' : 'not active'}`, n!.src);
+      } else if (!n && isComputed) {
+        note('warning', 'active-slot-mismatch', `${t.id}: TS-17 over the queue gives an active slot, but 下一步 does not list it`, st[t.id]?.src ?? t.src);
+      }
+    }
+  }
+
+  const projects = all<Project>('project');
+  for (const v of versions) {
+    const vt = tasks.filter(t => t.version === v.id);
+    const project = get<Project>(v.project, 'project');
+    if (v.instantiated && vt.length > 0) v.counts = countTasks(vt);
+    const cancelled = vt.filter(t => t.work === 'CANCELLED').length;
+    if (cancelled > 0) v.cancelled = cancelled;
+    const cps = v.checkpoints.map(id => get<Checkpoint>(id, 'checkpoint')).filter((c): c is Checkpoint => !!c).sort((a, b) => a.order - b.order);
+    const last = cps.at(-1);
+    const gateTagged = last ? !!last.tagged : true;
+    v.phase = versionPhase({ projectState: project?.state, instantiated: v.instantiated, counts: v.counts, gateTagged });
+    if (v.phase === 'frozen') {
+      const history = frozenPhaseHistory(input.timeline.timeline.burnup[v.id] ?? [], project?.frozenAt?.day, gateTagged);
+      if (history.length > 0) v.phaseHistory = history;
+    }
+    const releaseTag = last && /^v\d+\.\d+\.\d+$/.test(last.tag) ? `tag:${projectRepo(v.project)}/${last.tag}` : undefined;
+    if (releaseTag && tagById.has(releaseTag)) v.tag = releaseTag;
+  }
+  for (const p of projects) {
+    const own = versions.filter(v => v.project === p.id).sort((a, b) => a.order - b.order);
+    if (own.length > 0) p.versions = own.map(v => v.id);
+    // A live project's state follows its versions (the overview card shows the current version's
+    // phase); progress/README.md's 工作状态 can lag behind (kosmo PLANNED while kosmo/0.1/F04/T02 is
+    // COMPLETE), which sources/status.ts reports as readme-state-stale.
+    const derived = projectStateOf(p.state, own);
+    if (derived !== p.state) {
+      note('info', 'join-project-state-derived', `${p.id}: progress/README.md gives ${p.state}, its versions give ${derived} (${own.filter(v => v.phase === 'active' || v.phase === 'done').map(v => `${v.id} ${v.phase}`).join(', ') || 'none started'}); the versions win`, p.src);
+      p.readmeState = p.state;
+      p.state = derived;
+    }
+    if (!p.currentVersion) {
+      const cur = own.find(v => v.phase === 'active') ?? own.find(v => v.phase === 'planned');
+      if (cur) p.currentVersion = cur.id;
+    } else if (!byId.has(p.currentVersion)) {
+      note('warning', 'join-current-version', `${p.id}: current version ${p.currentVersion} is not a version entity`, p.src);
+    }
+  }
+
+  // ---- 7. commits named by records and documents --------------------------------------------
+  // A Commit entity for every `<repo>@<sha>` that records name as merges or baselines, and for
+  // every one a document mentions that resolves to a known commit: a casxi-build first-parent
+  // commit, a component PR's merge commit or a tagged commit.
+  const repoUrl = new Map(input.repos.map(r => [r.key, r.url]));
+  const known = new Map<string, { sha: string; t?: Time; title?: string; pr?: PullRequest; prId?: EntityId }>();
+  for (const c of input.timeline.timeline.commits) known.set(`casxi-build@${c.sha.slice(0, 7)}`, { sha: c.sha, t: c.t, title: c.title, ...(c.pr ? { prId: c.pr } : {}) });
+  for (const p of prs) if (p.mergeCommit) known.set(`${p.repo}@${p.mergeCommit.slice(0, 7)}`, { sha: p.mergeCommit, ...(p.mergedAt ? { t: p.mergedAt } : {}), title: p.title, pr: p, prId: p.id });
+  for (const t of tagById.values()) if (!known.has(`${t.repo}@${t.sha.slice(0, 7)}`)) known.set(`${t.repo}@${t.sha.slice(0, 7)}`, { sha: t.sha, ...(t.t ? { t: t.t } : {}), title: `${t.repo} ${t.name}` });
+  const addCommit = (id: EntityId, structured: boolean) => {
+    if (byId.has(id)) return;
+    const m = /^([a-z-]+)@([0-9a-f]{7,40})$/.exec(id);
+    if (!m || !repoUrl.has(m[1])) return;
+    const k = known.get(`${m[1]}@${m[2].slice(0, 7)}`);
+    if (!k && !structured) return;
+    const sha = k?.sha ?? m[2];
+    const pr = k?.prId ? prById.get(k.prId) : undefined;
+    const c: Commit = {
+      id, kind: 'commit', title: k?.title ?? id, repo: m[1], sha, url: repoUrl.get(m[1]) ? `${repoUrl.get(m[1])}/commit/${sha}` : '',
+      ...(k?.t ? { t: k.t } : {}), ...(k?.prId ? { pr: k.prId } : {}), ...(pr?.project ? { project: pr.project } : {}),
+    };
+    byId.set(id, c);
+  };
+  for (const r of records) for (const id of [...r.merges, ...r.baseline]) addCommit(id, true);
+  for (const target of Object.keys(input.docs.backlinks)) if (/@[0-9a-f]{7,40}$/.test(target)) addCommit(target, false);
+
+  // ---- 8. edges -----------------------------------------------------------------------------
+  const extraEdges: Edge[] = [];
+  for (const a of adrs) {
+    const structured = a.fromFrontMatter;
+    for (const c of a.delivers) extraEdges.push({ from: a.id, to: c, kind: 'delivers', structured, ...(a.src ? { src: a.src } : {}) });
+    // Structured from front matter or a `### 已决定` row; the source is the ADR when its own text
+    // or front matter says so, else the status page (or the ADR when only a record says so).
+    for (const l of a.concludesLinks ?? []) {
+      const own = l.via.includes('front-matter') || l.via.includes('adr-text');
+      const od = get<OwnerDecision>(l.od, 'owner-decision');
+      const table = od?.stateSource === 'decided-table' && l.via.includes('register');
+      const src = own || !l.via.includes('register') ? a.src : od?.src;
+      extraEdges.push({ from: a.id, to: l.od, kind: 'concludes', structured: (structured && l.via.includes('front-matter')) || table, ...(src ? { src } : {}) });
+    }
+    for (const b of a.basis) extraEdges.push({ from: a.id, to: b, kind: 'basis', structured, ...(a.src ? { src: a.src } : {}) });
+  }
+  const { edges, dropped } = cleanEdges([...input.plans.edges, ...input.adrs.edges, ...extraEdges], id => byId.has(id));
+  for (const [kind, d] of dropped) {
+    note('info', 'join-edge-dropped', `${d.count} ${kind} edges name an id that is not an entity (archived namespaces, retired ids), e.g. ${d.sample}`);
+  }
+
+  // ---- 9. backlinks, timeline, search -------------------------------------------------------
+  const outBacklinks: Backlinks = {};
+  let droppedTargets = 0;
+  // Scope items are named, not numbered: 「名称」 in any document mentions the item of that name.
+  const merged: Backlinks = { ...backlinks };
+  for (const [t, list] of Object.entries(scopeNameMentions(input.docs.shards, all<ScopeItem>('scope-item')))) merged[t] = [...(merged[t] ?? []), ...list];
+  for (const [target, list] of Object.entries(merged)) {
+    const t = rekey.get(target) ?? target;
+    if (!byId.has(t)) { droppedTargets++; continue; }
+    const seen = new Set<string>();
+    const out: Backlinks[string] = [];
+    for (const b of list) {
+      const from = rekey.get(b.from) ?? b.from;
+      const k = `${from}\u0000${b.line ?? ''}`;
+      if (from === t || seen.has(k)) continue;
+      seen.add(k);
+      out.push(b.line !== undefined ? { from, line: b.line } : { from });
+    }
+    if (out.length) outBacklinks[t] = out;
+  }
+  if (droppedTargets > 0) note('info', 'join-backlink-unresolved', `${droppedTargets} mentioned ids are not entities (backlinks dropped)`);
+
+  const adrProject = new Map(adrs.map(a => [a.id, a.projects[0] ?? a.project]));
+  const exists = (id: EntityId) => byId.has(id);
+  const events: ChangeEventX[] = mergeTimelineEvents(input.timeline.timeline.events, input.components.events).map(ev => {
+    if ((ev.kind === 'adr-added' || ev.kind === 'adr-amended') && adrProject.get(ev.entity)) return { ...ev, project: adrProject.get(ev.entity)! };
+    return ev;
+  }).map(ev => retargetEvent(ev, exists));
+  markTaskEvents(events, records);
+  const timeline: Timeline = { commits: input.timeline.timeline.commits, events, burnup: input.timeline.timeline.burnup };
+  const subjects = events.filter(e => e.subject);
+  if (subjects.length > 0) {
+    note('info', 'join-event-stand-in', `${subjects.length} change events are about ${new Set(subjects.map(e => e.subject)).size} ids that are not entities (archived namespaces, retired ids); they point at the frozen version or project that stands for them, e.g. ${subjects[0].subject} → ${subjects[0].entity}`);
+  }
+
+  // ---- 10. core -----------------------------------------------------------------------------
+  const entities = orderEntities([...byId.values()]);
+  const search = buildSearch(entities, input.docs.searchDocs.map(d => ({ ...d, id: rekey.get(d.id) ?? d.id })));
+  const searchDocs = search.docs;
+  note(search.bytes > SEARCH_BUDGET ? 'warning' : 'info', 'search-budget', `search.json ${search.bytes} bytes of ${SEARCH_BUDGET}; history records capped at ${search.recordCap} bytes of compacted text each`);
+  const allDiagnostics = mergeDiagnostics([
+    input.diagnostics ?? [], input.plans.diagnostics, input.status.diagnostics, input.adrs.diagnostics,
+    input.records.diagnostics, input.docs.part.diagnostics, input.components.part.diagnostics,
+    input.timeline.part.diagnostics, diagnostics,
+  ]);
+  allDiagnostics.push(...checkReferences(entities, edges, timeline, outBacklinks));
+  const core: Core = {
+    schema: 1,
+    generatedAt: input.generatedAt,
+    repos: input.repos,
+    entities,
+    edges,
+    diagnostics: allDiagnostics,
+  };
+  return { core, timeline, backlinks: outBacklinks, searchDocs, shards };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ids that are not entities
+
+/**
+ * The entity that stands for an id that is not one: a work id's version, else its project
+ * (system/M04/T00 → system, cas/M00 → cas, kyto/0.1/F00/T01 → kyto@0.1); a version id's project;
+ * any other id (DS-01, OD-01 of archived pages) the event's project.
+ */
+export function standIn(id: EntityId, exists: (id: EntityId) => boolean, project?: string): EntityId | undefined {
+  const w = parseWorkId(id);
+  if (w) {
+    if (w.stage && exists(`${w.project}@${w.stage}`)) return `${w.project}@${w.stage}`;
+    if (exists(w.project)) return w.project;
+  }
+  const v = /^([a-z]+)@/.exec(id);
+  if (v && exists(v[1])) return v[1];
+  return project && exists(project) ? project : undefined;
+}
+
+/** An event about a missing entity points at its stand-in, keeping the id as `subject`. */
+export function retargetEvent(ev: ChangeEvent, exists: (id: EntityId) => boolean): ChangeEventX {
+  if (exists(ev.entity)) return ev;
+  const to = standIn(ev.entity, exists, ev.project);
+  return to ? { ...ev, entity: to, subject: ev.entity } : ev;
+}
+
+/** Why a reference names no entity (decides the diagnostic's level). */
+export function missingReason(id: EntityId, exists: (id: EntityId) => boolean): 'pr' | 'archived' | 'retired' | 'unregistered' | 'unknown' {
+  if (/^[a-z-]+#\d+$/.test(id)) return 'pr';                   // not merged, or a repository not read
+  const w = parseWorkId(id.replace(/#D\d+$/, ''));              // a criterion by its task
+  if (w) return w.stage && exists(`${w.project}@${w.stage}`) ? 'retired' : 'archived';
+  if (/^(?:DS-\d+|OD-\d{2})$/.test(id)) return 'archived';      // System registers (progress/archive/system.md)
+  if (/^(?:KD|CD|UD|MD|DD)-\d{2,3}$/.test(id)) return 'unregistered';
+  return 'unknown';
+}
+
+const REASON_TEXT = {
+  pr: 'PRs that are not merged PR entities (closed probes, other repositories)',
+  archived: 'ids of archived namespaces (system/…, cas/… before 0.5, DS-, OD-NN)',
+  retired: 'retired ids of a version that exists (renumbered or never instantiated)',
+  unregistered: 'finding ids that never reached a status page register (registered and resolved in one PR)',
+  unknown: 'ids that are not entities',
+} as const;
+
+type Refs = [field: string, ids: (EntityId | undefined)[]][];
+
+/** Containment fields: the plans define both ends, so a miss is a join error (warning). */
+const STRICT_FIELDS = new Set([
+  'project.versions', 'version.checkpoints', 'version.milestones', 'checkpoint.version', 'checkpoint.tasks', 'milestone.version',
+  'milestone.tasks', 'task.version', 'task.milestone', 'task.criteria', 'task.checkpoint', 'criterion.task', 'decision.adr', 'adr.decisions',
+]);
+
+/** The entity-id fields of an entity, by field path. */
+function refsOf(e: Entity): Refs {
+  switch (e.kind) {
+    case 'project': return [['currentVersion', [e.currentVersion]], ['versions', e.versions]];
+    case 'version': return [['plan', [e.plan]], ['statusPage', [e.statusPage]], ['checkpoints', e.checkpoints], ['milestones', e.milestones], ['scopeItems', e.scopeItems], ['scopeCodes', e.scopeCodes ?? []], ['tag', [e.tag]]];
+    case 'checkpoint': return [['version', [e.version]], ['tasks', e.tasks], ['receiptRecords', e.receiptRecords ?? []], ['tagged.entity', [e.tagged?.entity]]];
+    case 'milestone': return [['version', [e.version]], ['tasks', e.tasks], ['records', e.records ?? []]];
+    case 'task': return [
+      ['version', [e.version]], ['milestone', [e.milestone]], ['deps', e.deps], ['criteria', e.criteria], ['checkpoint', [e.checkpoint]],
+      ['records', e.records], ['adrs', e.adrs], ['findings', e.findings], ['prs', e.prs],
+      ['batches.record', e.batches.map(b => b.record)], ['batches.findings', e.batches.flatMap(b => b.findings)], ['batches.prs', e.batches.flatMap(b => b.prs)],
+      ['findingEvents', (e.findingEvents ?? []).map(x => x.finding)], ['adrLinks.record', (e.adrLinks ?? []).map(l => l.record)],
+      ['budgetUse.prs', e.budgetUse?.prs ?? []], ['budgetUse.stated.record', [e.budgetUse?.stated?.record]],
+    ];
+    case 'criterion': return [['task', [e.task]], ['checked.record', [e.checked?.record]], ['checked.prs', e.checked?.prs ?? []], ['checked.statedIn', [e.checked?.statedIn]],
+      ['denominator.record', [e.denominator?.record]], ['progress.record', e.progress.map(p => p.record)]];
+    case 'adr': return !('statusText' in e) ? [] : [
+      ['decisions', e.decisions], ['delivers', e.delivers], ['concludes', e.concludes], ['basis', e.basis], ['pr', [e.pr]], ['amendedBy', e.amendedBy],
+      ['relations.to', e.relations.map(r => r.to)], ['inbound.from', e.inbound.map(r => r.from)], ['processRecords', e.processRecords ?? []], ['basisAdrs', e.basisAdrs ?? []],
+    ];
+    case 'decision': return [['adr', [e.adr]]];
+    case 'finding': return [
+      ['version', [e.version]], ['ownerTasks', e.ownerTasks], ['sourceTask', [e.sourceTask]], ['sourceRecord', [e.sourceRecord]], ['sourcePr', [e.sourcePr]],
+      ['sameAs', e.sameAs ?? []], ['transferredTo', [e.transferredTo]], ['rejectedBy', e.rejectedBy ?? []], ['stateFrom', [e.stateFrom]],
+    ];
+    case 'owner-decision': return [['tasks', e.tasks], ['decidedBy', e.decidedBy ?? []]];
+    case 'record': return 'recordKind' in e ? [
+      ['task', [e.task]], ['tasks', e.tasks], ['prs', e.prs], ['adrs', e.adrs], ['findings', e.findings], ['resolves', e.resolves],
+      ['addedBy', [e.addedBy]], ['amendedBy', e.amendedBy], ['commit', [e.commit]], ['mentionedPrs', e.mentionedPrs ?? []], ['citedAdrs', e.citedAdrs ?? []],
+    ] : [];
+    case 'doc': return 'proposal' in e && e.proposal ? [['proposal.task', [e.proposal.task]], ['proposal.tasks', e.proposal.tasks], ['proposal.decidedBy', e.proposal.decidedBy ?? []]] : [];
+    case 'pr': return [['tasks', e.tasks], ['records', e.records]];
+    case 'commit': return [['pr', [e.pr]]];
+    case 'stage': return [['versions', e.versions]];
+    case 'scope-item': return [
+      ['version', [e.version]], ['versions', e.versions ?? []], ['instantiatedAs', e.instantiatedAs ?? []], ['items', e.items ?? []], ['codes', e.codes ?? []],
+    ];
+    case 'sample': return [['records', e.records]];
+    default: return [];
+  }
+}
+
+/**
+ * Every reference to a missing entity, one diagnostic per place and reason: entity fields
+ * (`task.deps`, `record.tasks`, …), edges, change events and backlinks. References that are
+ * expected to miss (unmerged PRs, archived namespaces, retired ids in fields that keep ids as
+ * written) are 'info'; a missing endpoint of an edge or event, a containment field (STRICT_FIELDS)
+ * or any id of no known shape is a 'warning'.
+ */
+export function checkReferences(entities: readonly Entity[], edges: readonly Edge[], timeline: Timeline, backlinks: Backlinks): Diagnostic[] {
+  const ids = new Set(entities.map(e => e.id));
+  const exists = (id: EntityId) => ids.has(id);
+  const found = new Map<string, { where: string; reason: ReturnType<typeof missingReason>; ids: Set<EntityId>; strict: boolean }>();
+  const check = (where: string, list: (EntityId | undefined)[], strict = false) => {
+    for (const id of list) {
+      if (!id || ids.has(id)) continue;
+      const reason = missingReason(id, exists);
+      const k = `${where}\u0000${reason}`;
+      const f = found.get(k) ?? found.set(k, { where, reason, ids: new Set(), strict }).get(k)!;
+      f.ids.add(id);
+    }
+  };
+  for (const e of entities) for (const [field, list] of refsOf(e)) check(`${e.kind}.${field}`, list, STRICT_FIELDS.has(`${e.kind}.${field}`));
+  for (const e of edges) check(`edge.${e.kind}`, [e.from, e.to], true);
+  for (const ev of timeline.events) {
+    check(`event.${ev.kind}`, [ev.entity], true);
+    check('event.pr', [ev.pr]);
+  }
+  check('timeline.commits.pr', timeline.commits.map(c => c.pr));
+  check('timeline.burnup', Object.keys(timeline.burnup), true);
+  for (const [target, list] of Object.entries(backlinks)) check('backlinks', [target, ...list.map(b => b.from)], true);
+  const out: Diagnostic[] = [];
+  for (const f of [...found.values()].sort((a, b) => a.where.localeCompare(b.where) || a.reason.localeCompare(b.reason))) {
+    const level = f.strict || f.reason === 'unknown' ? 'warning' : 'info';
+    const sample = [...f.ids].slice(0, 3).join(', ');
+    out.push(diag(level, 'join-dangling-ref', `${f.where}: ${f.ids.size} ${REASON_TEXT[f.reason]}, e.g. ${sample}`));
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Helpers
+
+/** A parsed record with its `extra` facts as top-level fields (HistoryRecord's optional fields). */
+export function flattenRecord(r: ParsedRecord): HistoryRecord {
+  const { extra, ...rest } = r;
+  const out: HistoryRecord = { ...rest };
+  for (const [k, v] of Object.entries(extra ?? {})) if (v !== undefined) (out as unknown as Record<string, unknown>)[k] = v;
+  return out;
+}
+
+const DOC_FIELDS: (keyof DocFields)[] = ['path', 'docKind', 'headings', 'bytes', 'lastChanged', 'created', 'frontMatter', 'contentShard'];
+
+/**
+ * Fold a Doc into the entity of the same file. Records and ADRs keep their own fields and gain the
+ * DocFields; a proposal Doc from records.ts (contentShard '') takes the shard and git times of the
+ * plain Doc, and keeps its `proposal`.
+ */
+export function mergeDocFields(target: Entity, doc: Doc): Entity {
+  const out = { ...target } as Record<string, unknown>;
+  for (const k of DOC_FIELDS) {
+    const v = doc[k];
+    if (v === undefined) continue;
+    const cur = out[k];
+    if (cur === undefined || cur === '' || (Array.isArray(cur) && cur.length === 0)) out[k] = v;
+  }
+  if (target.kind === 'doc') {
+    out.kind = 'doc';
+    if (!out.title) out.title = doc.title;
+  }
+  if (!out.project && doc.project) out.project = doc.project;
+  return out as unknown as Entity;
+}
+
+/**
+ * Owner task of each component PR: the task of the earliest-added implementation record (batch,
+ * close, stop, decision) that names it. casxi-build PRs have no owner here.
+ */
+export function prOwners(
+  records: readonly HistoryRecord[], prOf: (id: EntityId) => PullRequest | undefined, fromNotes = new Map<EntityId, EntityId>(),
+): Map<EntityId, EntityId> {
+  const owners = new Map<EntityId, { task: EntityId; key: string }>();
+  for (const [id, task] of fromNotes) owners.set(id, { task, key: '' });
+  for (const r of records) {
+    if (!r.task || !BATCH_KINDS.has(r.recordKind)) continue;
+    const key = `${String((r.addedAt && Date.parse(r.addedAt)) || 9e15).padStart(16, '0')}\u0000${recordOrder(r)}`;
+    for (const id of r.prs) {
+      const pr = prOf(id);
+      if (!pr || pr.repo === 'casxi-build') continue;
+      const prev = owners.get(id);
+      if (!prev || key < prev.key) owners.set(id, { task: r.task, key });
+    }
+  }
+  return new Map([...owners].map(([id, o]) => [id, o.task]));
+}
+
+/** Whether the record was added after the finding's row (a later commit than `addedIn`). */
+export function addedAfter(r: Pick<HistoryRecord, 'addedAt' | 'addedBy' | 'addedCommit'>, f: Pick<Finding, 'addedIn'>): boolean {
+  const added = f.addedIn;
+  if (!added || !r.addedAt) return false;
+  if ((added.pr && r.addedBy === added.pr) || r.addedCommit === added.commit) return false;
+  return Date.parse(r.addedAt) > Date.parse(added.t);
+}
+
+/**
+ * The record that registered a finding: among the records that list it (`findings`) and were not
+ * added after its row, the one added in the same PR as the row; else a record added in that PR that
+ * names the finding (a backlink) without resolving it; else the earliest that lists it.
+ */
+export function registrar(
+  f: Pick<Finding, 'id' | 'addedIn'>, listing: readonly HistoryRecord[], records: readonly HistoryRecord[],
+  mentions: readonly { from: EntityId }[],
+): { record: HistoryRecord; samePr: boolean } | undefined {
+  const added = f.addedIn;
+  const same = (r: HistoryRecord) => !!added && ((!!added.pr && r.addedBy === added.pr) || (!!r.addedCommit && r.addedCommit === added.commit));
+  const ok = listing.filter(r => !addedAfter(r, f));
+  const hit = ok.find(same);
+  if (hit) return { record: hit, samePr: true };
+  // A record added with the row that names the finding comes before an earlier record that only
+  // narrates it (kyto/2026-11-11-long-term-plan "krepi 会话随后在 #343 登记 KD-178"; the KD-178 row
+  // came with #343 and the F04/T08 close record).
+  const named = new Set(mentions.map(m => m.from));
+  const r = added ? records.find(x => same(x) && named.has(x.id) && !x.resolves.includes(f.id)) : undefined;
+  if (r) return { record: r, samePr: true };
+  return ok[0] ? { record: ok[0], samePr: false } : undefined;
+}
+
+/**
+ * Component PRs named in the tasks' status notes ("krepi #34 `dc973a0`、#39 `8af7f86`"); bare
+ * numbers are read as PRs of the task's own repository. A PR named by exactly one task's note is
+ * that task's.
+ */
+export function noteOwners(
+  tasks: readonly Pick<Task, 'id' | 'project' | 'note'>[], prOf: (id: EntityId) => PullRequest | undefined,
+  repoOf: (project: string | undefined) => string | undefined,
+): Map<EntityId, EntityId> {
+  const named = new Map<EntityId, Set<EntityId>>();
+  for (const t of tasks) {
+    if (!t.note) continue;
+    const repo = repoOf(t.project);
+    for (const ref of scanRefs(t.note.replace(/\]\([^)]*\)/g, ']'), { prRepo: repo })) {
+      if (ref.kind !== 'pr') continue;
+      const pr = prOf(ref.id);
+      if (!pr || pr.repo === 'casxi-build') continue;
+      (named.get(ref.id) ?? named.set(ref.id, new Set()).get(ref.id)!).add(t.id);
+    }
+  }
+  return new Map([...named].filter(([, ts]) => ts.size === 1).map(([id, ts]) => [id, [...ts][0]]));
+}
+
+/** One artifact per repository, path and commit; a path without a commit is dropped where a record gives its commit. */
+export function dedupeArtifacts(list: Artifact[]): Artifact[] {
+  const seen = new Set<string>();
+  const pinned = new Set(list.filter(a => a.sha).map(a => `${a.repo}\u0000${a.path}`));
+  const out: Artifact[] = [];
+  for (const a of list) {
+    const k = `${a.repo}\u0000${a.path}\u0000${a.sha ?? ''}`;
+    if (seen.has(k) || (!a.sha && pinned.has(`${a.repo}\u0000${a.path}`))) continue;
+    seen.add(k);
+    out.push(a);
+  }
+  return out;
+}
+
+/**
+ * Fill a decided owner decision from the last version of its open-table row (RegisterTimes.lastRow)
+ * where the current page has less: a decided OD survives only as a clause of the intro prose
+ * ("OD-K04、OD-K21、OD-K22 已由 ADR-0034 作出结论"), at most with a title in parentheses, or as a
+ * `### 已决定` row without the question. The question becomes the row's (a prose title is kept as
+ * the title), the involved tasks gain those of its 涉及 cell, and `fromRow` names the row. An OD
+ * still in an open table at HEAD is left as it is. Returns whether anything was filled.
+ */
+export function fillFromRow(od: OwnerDecision, row: NonNullable<RegisterTimes['lastRow']>, repo: string): boolean {
+  if (od.stateSource === 'table') return false;
+  let filled = false;
+  if (row.question && (od.question === '' || od.stateSource === 'prose') && od.question !== row.question) {
+    od.question = row.question;
+    filled = true;
+  }
+  if (od.concerns === '' && row.concerns) {
+    od.concerns = row.concerns;
+    filled = true;
+  }
+  const tasks = uniq([...od.tasks, ...workIds(row.concerns)]);
+  if (tasks.length > od.tasks.length) {
+    od.tasks = tasks;
+    filled = true;
+  }
+  if (od.recommendation === undefined && row.recommendation) {
+    od.recommendation = row.recommendation;
+    filled = true;
+  }
+  if ((od.title === od.id || od.title === '') && row.title && row.title !== od.id) {
+    od.title = row.title;
+    filled = true;
+  }
+  if (filled) od.fromRow = { repo, path: row.page, sha: row.commit, line: row.line };
+  return filled;
+}
+
+const workOfCell = (cell: string | undefined): Work | undefined => WORKS.find(w => cell?.split('/')[0].trim() === w);
+
+/**
+ * Mark the task events that are a task's start and close (ChangeEvent.marks; the timeline's and the
+ * overview's 开工 / 关闭 counts). Per task (events of archived-namespace tasks by `subject`), in
+ * order:
+ * - started: the first event to IN PROGRESS or COMPLETE, or to BLOCKED when a start record of the
+ *   task was added by then. A PLANNED → BLOCKED owner pause of a task that never started is not a
+ *   start (kyto/0.1/E00/T00–T02, reverted to PLANNED a day later).
+ * - closed: the first event to COMPLETE.
+ * A row first listed already IN PROGRESS or COMPLETE is marked when a record about the task's own
+ * work (a start, batch, close, decision, directive … record; TASK_RECORD_KINDS) was added in the same
+ * commit (同日补登: kalyx/0.1/F00/T03 listed IN PROGRESS together with its start record,
+ * kalyx/0.1/F00/T02 listed COMPLETE with its directive record). Rows listed without one (the
+ * 2026-10-09 history import with its legacy evidence records, renumberings) started before the
+ * history the timeline sees and get no start mark; their later COMPLETE still closes.
+ * Mutates the events.
+ */
+export function markTaskEvents(
+  events: ChangeEvent[],
+  records: readonly Pick<HistoryRecord, 'task' | 'tasks' | 'recordKind' | 'addedCommit' | 'addedAt'>[],
+): void {
+  const recordsOf = new Map<EntityId, typeof records[number][]>();
+  for (const r of records) {
+    for (const id of new Set([r.task, ...r.tasks].filter((x): x is string => !!x))) (recordsOf.get(id) ?? recordsOf.set(id, []).get(id)!).push(r);
+  }
+  const byTask = new Map<EntityId, ChangeEvent[]>();
+  for (const e of events) {
+    if (e.kind !== 'task-added' && e.kind !== 'task-status') continue;
+    const id = e.subject ?? e.entity;
+    (byTask.get(id) ?? byTask.set(id, []).get(id)!).push(e);
+  }
+  for (const [id, list] of byTask) {
+    const rs = recordsOf.get(id) ?? [];
+    const withRecord = (e: ChangeEvent) => rs.some(r => r.addedCommit === e.commit && TASK_RECORD_KINDS.has(r.recordKind));
+    const startRecordBy = (e: ChangeEvent) => rs.some(r => r.recordKind === 'start' && r.task === id
+      && (r.addedCommit === e.commit || (!!r.addedAt && Date.parse(r.addedAt) <= Date.parse(e.t))));
+    const ordered = list.map((e, i) => ({ e, i })).sort((x, y) => Date.parse(x.e.t) - Date.parse(y.e.t) || x.i - y.i).map(x => x.e);
+    let started = false, closed = false;
+    ordered.forEach((e, i) => {
+      const to = workOfCell(e.to);
+      const firstListing = i === 0 && e.kind === 'task-added';
+      const counts = !firstListing || withRecord(e);
+      const marks: NonNullable<ChangeEvent['marks']> = [];
+      if (!started && (to === 'IN PROGRESS' || to === 'COMPLETE' || (to === 'BLOCKED' && startRecordBy(e)))) {
+        started = true;
+        if (counts) marks.push('task-started');
+      }
+      if (!closed && to === 'COMPLETE') {
+        closed = true;
+        if (counts) marks.push('task-closed');
+      }
+      if (marks.length > 0) e.marks = marks;
+      else delete e.marks;
+    });
+  }
+}
+
+/** Register times onto a finding or owner decision. A row present at HEAD has no removal. */
+function applyRegister(e: FindingX | OwnerDecisionX, r: RegisterTimes): void {
+  if (r.addedIn) e.addedIn = r.addedIn;
+  if (r.removedIn && !e.present) e.removedIn = r.removedIn;
+  else delete e.removedIn;
+  if (r.states.length) e.stateHistory = r.states.map(s => ({ t: s.t, commit: s.commit, ...(s.pr ? { pr: s.pr } : {}), state: s.state }));
+}
+
+function mergeTimelineEvents(a: ChangeEvent[], b: ChangeEvent[]): ChangeEvent[] {
+  return [...a, ...b].map((e, i) => ({ e, i, s: Date.parse(e.t) })).sort((x, y) => x.s - y.s || x.i - y.i).map(x => x.e);
+}
+
+const KIND_ORDER = [
+  'project', 'version', 'checkpoint', 'milestone', 'task', 'criterion', 'stage', 'capability', 'interface',
+  'scope-item', 'adr', 'decision', 'finding', 'owner-decision', 'sample', 'record', 'doc', 'pr', 'tag', 'commit',
+];
+
+/** Stable bundle order: by kind, then as the sources listed them. */
+function orderEntities(entities: Entity[]): Entity[] {
+  const rank = (k: string) => (KIND_ORDER.indexOf(k) + 1 || 99);
+  return entities.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e.kind) - rank(b.e.kind) || a.i - b.i).map(x => x.e);
+}

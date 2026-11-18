@@ -23,7 +23,10 @@ from check_math import check_math
 from check_metadata import blank_front_matter, split_front_matter, validate_metadata
 
 
-IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__"}
+IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__", "node_modules"}
+# Top-level directories that are not documents: atlas/ holds the tracker's code and test fixtures (copies of
+# documents), checked by its own tests and English implementation rules (ADR-0054 decision 10).
+NOT_DOCUMENTS = {"atlas"}
 MILESTONE = re.compile(r"system/[MV]\d{2}")
 TASK = re.compile(r"system/[MV]\d{2}/T\d{2}")
 REFERENCE = re.compile(r"\bsystem/[MV]\d{2}(?:/T\d{2})?\b")
@@ -31,6 +34,12 @@ WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
 RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
 # Status notes link to history instead of narrating it (task-scoping TS-19).
 STATUS_NOTE_LIMIT = 300
+
+
+def documents(root: Path) -> list[Path]:
+    """The Markdown documents of the repository: not in ignored directories, not under NOT_DOCUMENTS."""
+    return sorted(path for path in root.rglob("*.md")
+                  if not IGNORED.intersection(parts := path.relative_to(root).parts) and parts[0] not in NOT_DOCUMENTS)
 
 
 def prose(text: str, path: Path, errors: list[str]) -> str:
@@ -107,7 +116,7 @@ def validate_decisions(root: Path, docs: dict[Path, str]) -> list[str]:
 
 def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], dict[str, int]]:
     errors: list[str] = []
-    files = sorted(path for path in root.rglob("*.md") if not IGNORED.intersection(path.relative_to(root).parts))
+    files = documents(root)
     texts = {path.resolve(): path.read_text() for path in files}
     docs = {path.resolve(): prose(texts[path.resolve()], path.relative_to(root), errors) for path in files}
     for path in files:

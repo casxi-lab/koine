@@ -1,0 +1,200 @@
+// Identifier grammar shared by the extractor and the site (no Node APIs here).
+//
+// Ported from casxi-build scripts/check_krepi_stages.py: identifiers are delimited by ASCII word
+// characters only (CJK characters around an ID must not cut it), ranges use an EN DASH (U+2013) and
+// may name the last member by its last segment (`kyto/0.1/E00/T00`–`T02`).
+
+export const STREAMS: Record<string, string> = { krepi: 'FPV', kalyx: 'FPV', kosmo: 'FPV', kyto: 'EMH', koine: 'ACGX', kyma: 'EMHF' };
+export const STAGE_PROJECTS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma'] as const;
+
+const NB = '(?<![0-9A-Za-z_])';   // no ASCII word character before
+const NA = '(?![0-9A-Za-z_])';    // no ASCII word character after
+const STAGED = `(?:krepi|kalyx|kosmo|kyto|koine|kyma)/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?`;
+const SYSTEM = `system/[MV]\\d{2}(?:/T\\d{2})?`;
+const CAS = `cas/(?:\\d+\\.\\d+/)?[MFPV]\\d{2}(?:/T\\d{2})?`;
+const WORK = `(?:${STAGED}|${SYSTEM}|${CAS})`;
+const REPOS = 'casxi-build|casxi-cas|casxi-system|casxi-atlas|koine|krepi|kalyx|kosmo|kyto|kyma|kamp|krino|kyklo|ktema|build|system';
+
+export interface WorkId {
+  id: string;
+  project: string;
+  stage?: string;       // "0.1"
+  stream: string;       // "F"
+  ms: string;           // "00"
+  task?: string;        // "02"
+  milestone: string;    // "krepi/0.1/F00"
+  isTask: boolean;
+}
+
+const WORK_PARSE = /^(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)\/(?:(\d+\.\d+)\/)?([A-Z])(\d{2})(?:\/T(\d{2}))?$/;
+
+export function parseWorkId(s: string): WorkId | undefined {
+  const m = WORK_PARSE.exec(s);
+  if (!m) return undefined;
+  const [, project, stage, stream, ms, task] = m;
+  const milestone = stage ? `${project}/${stage}/${stream}${ms}` : `${project}/${stream}${ms}`;
+  return { id: s, project, stage, stream, ms, task, milestone, isTask: task !== undefined };
+}
+
+/** Version entity id of a staged work id: "krepi/0.1/F00/T02" → "krepi@0.1". */
+export function versionOf(id: string): string | undefined {
+  const w = parseWorkId(id);
+  return w?.stage ? `${w.project}@${w.stage}` : undefined;
+}
+
+/**
+ * Expand a range. `last` is a full ID with the same parent or the bare last segment ("T03", "V11",
+ * "F08"). Returns undefined when the two ends do not share a parent or the order is reversed.
+ */
+export function expandRange(first: string, last: string): string[] | undefined {
+  const a = parseWorkId(first);
+  if (!a) return undefined;
+  let b: WorkId | undefined;
+  if (/^T\d{2}$/.test(last)) {
+    if (!a.isTask) return undefined;
+    b = parseWorkId(`${a.milestone}/${last}`);
+  } else if (/^[A-Z]\d{2}$/.test(last)) {
+    b = parseWorkId(a.stage ? `${a.project}/${a.stage}/${last}${a.isTask ? `/T${a.task}` : ''}` : `${a.project}/${last}`);
+    if (a.isTask) return undefined; // "F00/T02–F03" is not a valid range shape
+  } else {
+    b = parseWorkId(last);
+  }
+  if (!b || a.project !== b.project || a.stage !== b.stage || a.isTask !== b.isTask) return undefined;
+  const out: string[] = [];
+  if (a.isTask) {
+    if (a.milestone !== b.milestone) return undefined;
+    const from = Number(a.task), to = Number(b.task);
+    if (to < from) return undefined;
+    for (let i = from; i <= to; i++) out.push(`${a.milestone}/T${String(i).padStart(2, '0')}`);
+  } else {
+    if (a.stream !== b.stream) return undefined;
+    const from = Number(a.ms), to = Number(b.ms);
+    if (to < from) return undefined;
+    const base = a.stage ? `${a.project}/${a.stage}/${a.stream}` : `${a.project}/${a.stream}`;
+    for (let i = from; i <= to; i++) out.push(`${base}${String(i).padStart(2, '0')}`);
+  }
+  return out;
+}
+
+export type RefKind =
+  | 'work' | 'adr' | 'finding' | 'owner-decision' | 'capability' | 'interface' | 'stage' | 'pr' | 'commit';
+
+export interface Ref {
+  kind: RefKind;
+  id: string;          // entity id (for ranges, one Ref per member, all with the same start/end)
+  start: number;       // offset in the scanned text
+  end: number;
+  raw: string;
+  range?: boolean;     // member of an expanded range
+  /** For pr/commit refs whose repository was not written: the default the caller should confirm. */
+  inferredRepo?: boolean;
+}
+
+const RE_RANGE = new RegExp(`${NB}(${WORK})\`?–\`?((?:${WORK})|[A-Z]\\d{2}|T\\d{2})${NA}`, 'g');
+const RE_WORK = new RegExp(`${NB}${WORK}${NA}`, 'g');
+const RE_ADR = new RegExp(`${NB}ADR-(\\d{4})${NA}`, 'g');
+const RE_FINDING = new RegExp(`${NB}(?:KD|CD|UD|MD|DD)-\\d{2,3}${NA}`, 'g');
+const RE_OD = new RegExp(`${NB}OD-[KCUMD]?\\d{2}${NA}`, 'g');
+const RE_CAP = new RegExp(`${NB}CAP-\\d{2}${NA}`, 'g');
+const RE_IF = new RegExp(`${NB}IF-\\d{2}${NA}`, 'g');
+const RE_STAGE = new RegExp(`${NB}R0[0-6]${NA}`, 'g');
+// "krepi PR #34", "krepi #34", "krepi#34", "casxi-build #319"; and bare "PR #314" / "#314" (casxi-build).
+const RE_PR_REPO = new RegExp(`${NB}(${REPOS})(?: PR)? ?#(\\d+)${NA}`, 'g');
+const RE_PR_BARE = new RegExp(`(?<![0-9A-Za-z_/#-])(?:PR )?#(\\d{1,4})${NA}`, 'g');
+// "krepi@`dc973a0`", "krepi@dc973a0", "main@`c7bdb98`" (repository from context).
+const RE_COMMIT = new RegExp(`${NB}(${REPOS}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
+
+// koine is casxi-build transferred and renamed (casxi-build ADR-0054): one repository, one PR and commit
+// sequence, so its references keep the casxi-build ids that 3,900 earlier references already use.
+const REPO_ALIAS: Record<string, string> = { build: 'casxi-build', system: 'casxi-system', koine: 'casxi-build' };
+export const normRepo = (r: string) => REPO_ALIAS[r] ?? r;
+
+function overlaps(taken: [number, number][], s: number, e: number) {
+  return taken.some(([a, b]) => s < b && e > a);
+}
+
+/**
+ * Find references in plain text (Markdown source is fine: backticks around IDs are tolerated).
+ * Options: `prRepo` names the repository of bare `#N` / `PR #N` numbers (casxi-build when omitted:
+ * that is what casxi-build documents mean by them); `mainRepo` names the repository of `main@sha`
+ * (casxi-build when omitted; a record about krepi work usually means krepi); `bareNumbers: false`
+ * disables bare `#N` matching.
+ */
+export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: string; bareNumbers?: boolean } = {}): Ref[] {
+  const out: Ref[] = [];
+  const taken: [number, number][] = [];
+  const push = (r: Ref) => { out.push(r); };
+  const claim = (s: number, e: number) => taken.push([s, e]);
+
+  for (const m of text.matchAll(RE_RANGE)) {
+    const members = expandRange(m[1], m[2]);
+    if (!members) continue;
+    const s = m.index!, e = s + m[0].length;
+    for (const id of members) push({ kind: 'work', id, start: s, end: e, raw: m[0], range: true });
+    claim(s, e);
+  }
+  const simple: [RegExp, RefKind, (m: RegExpMatchArray) => string][] = [
+    [RE_WORK, 'work', m => m[0]],
+    [RE_ADR, 'adr', m => `ADR-${m[1]}`],
+    [RE_FINDING, 'finding', m => m[0]],
+    [RE_OD, 'owner-decision', m => m[0]],
+    [RE_CAP, 'capability', m => m[0]],
+    [RE_IF, 'interface', m => m[0]],
+    [RE_STAGE, 'stage', m => m[0]],
+  ];
+  for (const [re, kind, id] of simple) {
+    for (const m of text.matchAll(re)) {
+      const s = m.index!, e = s + m[0].length;
+      if (overlaps(taken, s, e)) continue;
+      push({ kind, id: id(m), start: s, end: e, raw: m[0] });
+      claim(s, e);
+    }
+  }
+  for (const m of text.matchAll(RE_PR_REPO)) {
+    const s = m.index!, e = s + m[0].length;
+    if (overlaps(taken, s, e)) continue;
+    push({ kind: 'pr', id: `${normRepo(m[1])}#${m[2]}`, start: s, end: e, raw: m[0] });
+    claim(s, e);
+  }
+  if (opts.bareNumbers !== false) {
+    const repo = opts.prRepo ?? 'casxi-build';
+    for (const m of text.matchAll(RE_PR_BARE)) {
+      const s = m.index!, e = s + m[0].length;
+      if (overlaps(taken, s, e)) continue;
+      push({ kind: 'pr', id: `${repo}#${m[1]}`, start: s, end: e, raw: m[0], inferredRepo: true });
+      claim(s, e);
+    }
+  }
+  for (const m of text.matchAll(RE_COMMIT)) {
+    const s = m.index!, e = s + m[0].length;
+    if (overlaps(taken, s, e)) continue;
+    const inferred = m[1] === 'main';
+    const repo = inferred ? (opts.mainRepo ?? 'casxi-build') : normRepo(m[1]);
+    push({ kind: 'commit', id: `${repo}@${m[2].slice(0, 7)}`, start: s, end: e, raw: m[0], inferredRepo: inferred });
+    claim(s, e);
+  }
+  return out.sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));
+}
+
+/** Entity kind of an entity id (best effort from its shape). */
+export function kindOfId(id: string): string {
+  if (/^ADR-\d{4}#/.test(id)) return 'decision';
+  if (/^ADR-\d{4}$/.test(id)) return 'adr';
+  if (/^(KD|CD|UD|MD|DD)-\d+$/.test(id)) return 'finding';
+  if (/^OD-/.test(id)) return 'owner-decision';
+  if (/^CAP-/.test(id)) return 'capability';
+  if (/^IF-/.test(id)) return 'interface';
+  if (/^R0\d$/.test(id)) return 'stage';
+  if (/^[a-z-]+#\d+$/.test(id)) return 'pr';
+  if (/^[a-z-]+@[0-9a-f]{7,40}$/.test(id)) return 'commit';
+  if (id.startsWith('tag:')) return 'tag';
+  if (/^[a-z]+@v\d/.test(id)) return 'checkpoint';
+  if (/^[a-z]+@\d/.test(id)) return 'version';
+  if (/#D\d+$/.test(id)) return 'criterion';
+  if (id.startsWith('scope:')) return 'scope-item';
+  if (id.startsWith('sample:')) return 'sample';
+  const w = parseWorkId(id);
+  if (w) return w.isTask ? 'task' : 'milestone';
+  if (id.endsWith('.md')) return id.startsWith('progress/history/') ? 'record' : id.startsWith('docs/decisions/') ? 'adr' : 'doc';
+  return 'project';
+}
