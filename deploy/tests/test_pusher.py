@@ -81,6 +81,17 @@ class CheckBundleTest(unittest.TestCase):
 
 
 class EnvironmentTest(unittest.TestCase):
+    def test_app_dir_finds_the_site_at_the_root_or_in_atlas(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            with self.assertRaises(pusher.PushError):
+                pusher.app_dir(root)
+            (root / "atlas").mkdir()
+            (root / "atlas" / "package.json").write_text("{}")
+            self.assertEqual(pusher.app_dir(root), root / "atlas")      # koine after the import
+            (root / "package.json").write_text("{}")
+            self.assertEqual(pusher.app_dir(root), root)                # casxi-atlas, imported commits
+
     def test_sources_are_the_extractor_repositories(self):
         text = (ROOT / "extractor" / "lib" / "repos.ts").read_text()
         keys = re.findall(r"'([a-z-]+)'", re.search(r"REPO_KEYS = \[(.*?)\]", text, re.S).group(1))
