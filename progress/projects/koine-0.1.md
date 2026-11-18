@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | koine/0.1/G00 | IN PROGRESS | NOT RUN | 4 个任务；T00、T02 COMPLETE |
 | koine/0.1/G01 | PLANNED | NOT RUN | — |
-| koine/0.1/A00 | IN PROGRESS | NOT RUN | T00 已开工 |
+| koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | PLANNED | NOT RUN | — |
 | koine/0.1/A02 | PLANNED | NOT RUN | — |
 | koine/0.1/C00 | PLANNED | NOT RUN | — |
@@ -27,7 +27,7 @@
 | koine/0.1/G00/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T01 | PLANNED | NOT RUN | — |
-| koine/0.1/A00/T00 | IN PROGRESS | NOT RUN | 批 1（D1、D2）进行中；D3 照 OD-D01 的决定；1 批，用 0；登记 DD-01–DD-04；[开工](../history/koine/2026-11-18-a00-t00-start.md) |
+| koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
 | koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T01 | PLANNED | NOT RUN | — |
@@ -45,7 +45,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
-1. `koine/0.1/A00/T00`（A 线，已开工）：本批判据 D1、D2（批 1）；D3–D6 在合并之后完成，D3 照 OD-D01 的决定；剩余预算 1 批。
+1. `koine/0.1/A01/T00`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
 2. `koine/0.1/G00/T01`（G/C 线）：本批判据待开工记录；剩余预算 2 批。
 
 ## 待负责人决定
@@ -59,7 +59,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
-| OD-D01 | 2026-11-18 | main 规则集与 krepi、kosmo、kamp 相同：必过检查 `check`、不设绕过、要求分支与 main 同步、禁止删除与强制推送（负责人选“同 krepi、kosmo、kamp (Recommended)”） | `koine/0.1/A00/T00` 的[开工记录](../history/koine/2026-11-18-a00-t00-start.md) D3 与关闭记录 |
+| OD-D01 | 2026-11-18 | main 规则集与 krepi、kosmo、kamp 相同：必过检查 `check`、不设绕过、要求分支与 main 同步、禁止删除与强制推送（负责人选“同 krepi、kosmo、kamp (Recommended)”） | `koine/0.1/A00/T00` 的[开工记录](../history/koine/2026-11-18-a00-t00-start.md) D3 与[关闭记录](../history/koine/2026-11-18-a00-t00-close.md) |
 | OD-D02 | 2026-11-18 | 生命周期取五态：active、reference、legacy、frozen、archived，archived 由归档目录表达（负责人选“五态 (Recommended)”） | [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 4、5 |
 | OD-D03 | 2026-11-18 | CAS 治理页 2 份与 System、CAS 的旧编号对照 `plans/id-migration.md`、`plans/cas-id-migration.md` 冻结归档（两组都选“冻结归档 (Recommended)”）；CAS 研究只归档 2 份专题研究，20 份目标研究保留为 reference（选“只归档 2 份专题研究”，不是推荐项） | [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 8 |
 | OD-D04 | 2026-11-18 | DD-05 的 9 个文件与 `progress/history/roadmap/R01-system-foundation.md` 纳入冻结清单，即批准计划变更（负责人选“纳入 9 个与 R01 (Recommended)”） | [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 9、17；[计划变更记录](../history/koine/2026-11-18-g00-t00-plan-change.md) |
