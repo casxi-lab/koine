@@ -4,7 +4,7 @@ atlas runs as a private service behind authentik login, on `atlas.lab.erthoaers.
 and `atlas.erthoaers.com` (public, through the Cloudflare Tunnel); bundle uploads use the internal
 name only. The image holds the built site and a small server; the data bundle is generated on a Mac
 and uploaded with a token, so the token can change data but never code. The plan, approvals and
-records are the homelab-build workstream `casxi-atlas` (M01).
+records are the homelab-build workstream `casxi-atlas`.
 
 ```text
 Mac pusher (launchd) ── Gateway ── PUT /api/bundle (Exact route, token) ──▶ server :8081
