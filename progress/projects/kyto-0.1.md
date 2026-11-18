@@ -1,6 +1,6 @@
 # kyto 0.1 阶段：当前状态
 
-- 更新时间：2026-11-17（America/Los_Angeles）。
+- 更新时间：2026-11-18（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kyto-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kyto-0.1.md)；项目总则、护栏子集与评审分级见 [kyto 交付计划](../../plans/kyto.md)；0.1 之后的范围见 [目标全集](../../plans/kyto-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。硬件线 1 条，只属 kyto；在 ADR 判据上等负责人决定的任务占活动位、不占线（见推进队列）。
 
@@ -28,7 +28,7 @@
 | kyto/0.1/E00/T00 | BLOCKED | NOT RUN | D1–D4 勾选；提案 casxi-build#414（main `5406128`）；PR 用 1/2；D5 等横握形态 ADR 合入（`krepi/0.1/F01/T04` 的 ADR-0049 已合入），不在活动位；[开工](../history/kyto/2026-11-14-e00-t00-start.md)、[停止记录](../history/kyto/2026-11-14-e00-t00-stop.md) |
 | kyto/0.1/E00/T01 | BLOCKED | NOT RUN | D1–D4 勾选；提案 casxi-build#418（main `a88f2e3`）；PR 用 1/2；D5 等横握形态 ADR 合入（`krepi/0.1/F01/T04` 的 ADR-0049 已合入），不在活动位；[开工](../history/kyto/2026-11-14-e00-t01-start.md)、[停止记录](../history/kyto/2026-11-15-e00-t01-stop.md) |
 | kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-power.md) casxi-build#448（main `f43600b`）；PR 用 1/2；D5 等两族形态 ADR 合入，选型 ADR 另写 ADR-0050 决策 4 的各点，不在活动位；[开工](../history/kyto/2026-11-15-e00-t02-start.md)、[停止记录](../history/kyto/2026-11-15-e00-t02-stop.md)、[计划变更](../history/kyto/2026-11-16-scope-plan-change.md) |
-| kyto/0.1/E00/T03 | PLANNED | NOT RUN | 队列第 11 位；翻盖产品屏；D5 等翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入（`krepi/0.1/F01/T04` 的 ADR-0049 已合入） |
+| kyto/0.1/E00/T03 | IN PROGRESS | NOT RUN | 队列第 11 位；翻盖产品屏；批 1（比较提案 D1–D4，级 1）进行中，与 `kyto/0.1/E00/T04` 交替；PR 用 0/2；D5 等翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入（ADR-0049 已合入）；[开工](../history/kyto/2026-11-18-e00-t03-start.md) |
 | kyto/0.1/E00/T04 | PLANNED | NOT RUN | 队列第 12 位；翻盖键盘；D5 等翻盖形态 ADR 合入（`krepi/0.1/F01/T04` 的 ADR-0049 已合入）；D6 加通用的一句（[计划变更](../history/kyto/2026-11-16-scope-plan-change.md)） |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
 | kyto/0.1/M00/T01 | PLANNED | NOT RUN | 队列第 13 位；横握形态；D1 所等的横握产品屏、横握键盘与电源三份提案都已合入；D3 的纸模由负责人或其指定的人制作；开工记录处置 ADR-0050 决策 5 的输入 |
@@ -39,7 +39,7 @@
 按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，硬件线取其中位次最靠前的一项。kyma 并入后硬件只有 kyto 的 3 个活动位（原为 kyma 3 个、kyto 3 个）；`kyto/0.1/H00/T00` 与 `kyto/0.1/H00/T01` 于 2026-11-13 COMPLETE（[T00 关闭记录](../history/kyto/2026-11-13-h00-t00-close.md)、[T01 关闭记录](../history/kyto/2026-11-13-h00-t01-close.md)），活动位曾落在 `kyto/0.1/H00/T02` 与前两个选型任务（横握的产品屏与键盘）上；`kyto/0.1/E00/T00` 于 2026-11-14 交付 D1–D4 后记 BLOCKED、离开活动位（[停止记录](../history/kyto/2026-11-14-e00-t00-stop.md)），活动位改为 `kyto/0.1/H00/T02`、`kyto/0.1/E00/T01` 与 `kyto/0.1/E00/T02`；`kyto/0.1/E00/T01` 于 2026-11-15 交付 D1–D4 后同样记 BLOCKED、离开活动位（[停止记录](../history/kyto/2026-11-15-e00-t01-stop.md)），活动位改为 `kyto/0.1/H00/T02`、`kyto/0.1/E00/T02` 与 `kyto/0.1/M00/T00`（后者 2026-11-15 经负责人指示开工，ADR-0039 决策 14）；`kyto/0.1/H01/T00`（第 9 位）此后可执行，不在活动位。各项开工前先写开工记录；开工以重新实例化与 ADR-0039 的计划变更合入为前提（推进队列 P0）。ADR-0036 决策 15 第 5 步（kyto 转公开，负责人 2026-11-10 决定提前到第 4 步之前）已于 2026-11-10 完成（[转公开记录](../history/maintenance/2026-11-10-kyto-public.md)），「HIL 首版」的 kyto 代码从一开始就在公开仓库；第 4 步（`krepi/0.1/F00/T04` 的计划变更）随 [拆分记录](../history/krepi/2026-11-10-f00-t04-split.md) 合入：krepi 一侧在「HIL 首版」关闭前不开工（负责人 2026-11-10）。2026-11-11 `kyto/0.1/E00/T00`–`T02` 与 `kyto/0.1/M00/T01` 的负责人暂停（[E00 的暂停记录](../history/kyto/2026-11-11-e00-owner-pause.md)、[M00/T01 的暂停记录](../history/kyto/2026-11-11-m00-t01-owner-pause.md)）已于 ADR-0039 合入时解除，四行改回 PLANNED，活动位按 ADR-0039 之后的推进队列重算（[计划变更记录](../history/kyto/2026-11-11-form-platform-plan-change.md)）；`kyto/0.1/M00/T00`（第 8 位）2026-11-15 起在活动位，同日经负责人指示开工（[开工记录](../history/kyto/2026-11-15-m00-t00-start.md)）。`kyto/0.1/M00/T00` 于 2026-11-15 COMPLETE（[关闭记录](../history/kyto/2026-11-15-m00-t00-close.md)），离开活动位；活动位改为 `kyto/0.1/H00/T02`、`kyto/0.1/E00/T02` 与 `kyto/0.1/H01/T00`。`kyto/0.1/H00/T02` 于 2026-11-15 在等测量硬件到货期间记 BLOCKED（TS-11，[停止记录](../history/kyto/2026-11-15-h00-t02-stop.md)），离开活动位；活动位改为 `kyto/0.1/E00/T02`、`kyto/0.1/H01/T00` 与 `kyto/0.1/E00/T03`，到货后 `kyto/0.1/H00/T02` 按位次（第 3 位）回到活动位。`kyto/0.1/E00/T02` 于 2026-11-15 交付 D1–D4 后同样记 BLOCKED、离开活动位（[停止记录](../history/kyto/2026-11-15-e00-t02-stop.md)），活动位改为 `kyto/0.1/H01/T00`、`kyto/0.1/E00/T03` 与 `kyto/0.1/E00/T04`。
 
 1. `kyto/0.1/H01/T00`（活动，未开工）：首批为注入器与采集设备的比较提案（D1–D4，两种板型通用）；开工照前例等负责人选定；预算 M，≤2 PR，用 0 个。
-2. `kyto/0.1/E00/T03`（活动，未开工）：首批为翻盖产品屏的比较提案（D1–D4）；开工照前例等负责人选定；预算 M，≤2 PR，用 0 个。
+2. `kyto/0.1/E00/T03`（活动，IN PROGRESS）：2026-11-18 经负责人选定开工（[开工记录](../history/kyto/2026-11-18-e00-t03-start.md)）；批 1 为翻盖产品屏的比较提案（D1–D4，级 1），与 `kyto/0.1/E00/T04` 的代理交替排队；预算 M，≤2 PR，用 0 个。
 3. `kyto/0.1/E00/T04`（活动，未开工）：首批为翻盖键盘的比较提案（D1–D4）；开工照前例等负责人选定；预算 M，≤2 PR，用 0 个。
 
 ## 样件登记

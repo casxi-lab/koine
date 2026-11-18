@@ -1,0 +1,8 @@
+file	lines	passage	pr
+koine:plans/krepi-target-scope.md	:599	L1：覆盖矩阵 IF-05 行中 kyto 产品屏选型 ADR 的翻盖部分	ADR
+koine:plans/krepi-target-scope.md	:771	L2：跨项目条目“产品屏与键盘”一行中翻盖产品屏的部分	ADR
+kyto:docs/scope.md	:4–7	L3：首段中说明器件尚未选定的部分（no other part has been chosen … are open）中翻盖屏幕的部分	批 2
+kyto:docs/scope.md	:77	L4：Electrical design 表 Product screen 一行中翻盖的部分，状态仍为 planned	批 2
+kyto:docs/scope.md	:174–175	L5：Open questions 的 Screen and keyboard 一条中翻盖屏幕的部分	批 2
+kyto:docs/scope.md	:185–186	L6：Open questions 的 Display, input and rendering stack 一条中翻盖屏幕的部分	批 2
+kyto:README.md	:106–108	L7：Status 一节中说明器件尚未选定的部分中翻盖屏幕的部分	批 2
