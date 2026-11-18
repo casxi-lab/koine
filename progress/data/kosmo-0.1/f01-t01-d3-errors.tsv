@@ -1,0 +1,15 @@
+id	built_by	line	text	operation	error_line	span	node	covers
+SP01	输入 `0*(1/0)`	`0*(1/0)`	`0*(1/0)`	eval	error\t0\t0\t0\tDivisionByZero\t3..6\t-\t-\t-\t-\tdivision by zero	`3..6`	(root, 3..6)：`1/0`	任务行指定的用例：括号之内的除法，不含括号
+SP02	输入 `a*b/(x-x)*c`	`a*b/(x-x)*c`	`a*b/(x-x)*c`	eval	error\t0\t0\t0\tDivisionByZero\t0..9\t-\t-\t-\t-\tdivision by zero	`0..9`	(root, 0..9)：`a*b/(x-x)`	链的前缀：从链首到出错的除数（含其括号），不是单个操作数
+SP03	输入 `-1/0`	`-1/0`	`-1/0`	eval	error\t0\t0\t0\tDivisionByZero\t0..4\t-\t-\t-\t-\tdivision by zero	`0..4`	(root, 0..4)：`-1/0`	链的首个操作数是一元负号，span 从负号起（一元负号先于 `/`，在项上看不出）
+SP04	输入 `2^(1/2)`	`2^(1/2)`	`2^(1/2)`	eval	error\t0\t0\t0\tNonIntegerExponent\t2..7\t-\t-\t-\t-\tan exponent is an integer constant	`2..7`	(root, 2..7)：`(1/2)`	指数连同括号
+SP05	输入 `1+pi`	`1+pi`	`1+pi`	eval	error\t0\t0\t0\tUnsupported\t2..4\t-\t-\t-\t-\tthe name is reserved for a constant of a later release	`2..4`	(root, 2..4)：`pi`	保留名
+SP06	输入 `f (x)`	`f (x)`	`f (x)`	eval	error\t0\t0\t0\tUnsupported\t0..3\t-\t-\t-\t-\tfunction calls are not supported in this release	`0..3`	(root, 0..3)：`f (`	调用写法：名字、空格与左括号
+SP07	输入 `.5+1./0`	`.5+1./0`	`0.5+1/0`	eval	error\t0\t0\t0\tDivisionByZero\t4..7\t-\t-\t-\t-\tdivision by zero	`4..7`	(root, 3..7)：`1./0`	规范化改变字节偏移：span 按转换所得的文本计，按记号映射回子项
+SP08	输入 `2/0.`	`2/0.`	`2/0`	eval	error\t0\t0\t0\tDivisionByZero\t0..3\t-\t-\t-\t-\tdivision by zero	`0..3`	(root, 0..4)：`2/0.`	规范化处的边界：span 止于被去掉的 `.` 之前，按记号映射含这个 `.`
+SP09	输入 `x^.5`	`x^.5`	`x^0.5`	eval	error\t0\t0\t0\tNonIntegerExponent\t2..5\t-\t-\t-\t-\tan exponent is an integer constant	`2..5`	(root, 2..4)：`.5`	规范化处的边界：span 从加上的 `0` 起，按记号映射为 `.5` 的全部子项
+SP10	输入 `2`，再输入 128 次 `^2`（257 个子项，kosmo 的解析深度为 0）	`2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2`	`2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2^2`	eval	error\t0\t0\t0\tResourceLimit\t255..256\tField(max_depth)\t-\t128\tRequired(129)\tresource limit exceeded: max_depth	`255..256`	(root, 255..256)：第 128 个 `^`	超过 kalyx 的 max_depth：span 是打开超限层的记号
+SP11	输入 `x`	`x`	`x`	eval	error\t0\t0\t0\tUnknownSymbol\t-\t-\t-\t-\t-\teval needs a number, and the input holds a symbol, which has no value	`-`	整行	span 为 `-` 的错误映射到整行
+SP12	输入 `1+`（未完成；不经转换，行本身交给 kalyx）	`1+`	-	eval	error\t0\t0\t0\tSyntax\t2..2\t-\t-\t-\t-\texpected a number, an identifier, `-` or `(`	`2..2`	位置 (root, 2)：kosmo 的缺操作数空位	语法错误：行末的空区间映射到子项之间的位置
+SP13	输入 `2(x+1)`（未完成；不经转换，行本身交给 kalyx）	`2(x+1)`	-	eval	error\t0\t0\t0\tSyntax\t1..2\t-\t-\t-\t-\texpected an operator or the end of the input	`1..2`	(root, 1..2)：`(`，从 kosmo 的缺运算符位置 (root, 1) 起，与它不同	语法错误：并置的第二个操作数的首个记号
+SP14	输入 `1)`（无效；不经转换，行本身交给 kalyx）	`1)`	-	eval	error\t0\t0\t0\tSyntax\t1..2\t-\t-\t-\t-\ta `)` without a matching `(`	`1..2`	(root, 1..2)：`)`，即 kosmo 的无效部分	语法错误：没有左括号的右括号
