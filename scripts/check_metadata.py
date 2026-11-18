@@ -62,8 +62,9 @@ FROZEN_TEMPLATE = "cas-proposal-record.md"
 ADR_FILE = re.compile(r"(\d{4})-[a-z0-9.-]+\.md")
 DATED_FILE = re.compile(r"(\d{4})-(\d{2})-(\d{2})-[a-z0-9][a-z0-9.-]*\.md")
 
+# casxi-build and casxi-atlas keep their meaning in earlier records; koine is the repository they became (ADR-0054).
 REPOS = ("casxi-build", "krepi", "kalyx", "kosmo", "kyto", "kamp", "krino", "kyklo", "kyma", "ktema",
-         "casxi-cas", "casxi-system", "casxi-atlas")
+         "casxi-cas", "casxi-system", "casxi-atlas", "koine")
 PROJECT_KEYS = ("build", "krepi", "kalyx", "kosmo", "kyto", "koine", "kamp", "krino", "kyklo", "kyma", "ktema",
                 "system", "cas")
 REPO = "(?:" + "|".join(re.escape(repo) for repo in REPOS) + ")"

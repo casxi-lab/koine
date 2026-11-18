@@ -7,6 +7,7 @@ relations:
   - {type: revises, adr: ADR-0042, part: "决策 17"}
   - {type: extends, adr: ADR-0042, part: "决策 6、11 的位置清单"}
   - {type: supplements, adr: ADR-0016}
+  - {type: refines, adr: ADR-0001, part: "施工协调仓库的名称与位置"}
 ---
 
 # ADR-0054：koine 立项与 0.1 阶段
@@ -27,14 +28,18 @@ relations:
   9. 第 5 批（阶段 0 盘点之后）：工作线“至多 2 条，1 条只做 A (Recommended)”；0.1 的范围“规则、工具、回填与归档 (Recommended)”；CI 起步“必过检查，先不含抽取器 (Recommended)”；当前漂移“立项前先修 (Recommended)”。第 6 批：两处修正“都合并并上线 (Recommended)”。
   10. 第 7 批（立项大纲之后）：活动位“按线各取一个 (Recommended)”；阶段门的标签“casxi-atlas 打 v0.1.0 (Recommended)”；目标全集页“建 plans/koine-target-scope.md”（**不是推荐项**；推荐“不单独建”）；读法表“留在 0.1 (Recommended)”。负责人对大纲的任务划分没有提出改动。
   11. 第 8 批（立项文件的独立评审之后）：koine 整理规则时遇到会改变其他项目执行规则的地方（补定 kalyx、kyto 缺失的读法，预留行改按“承接任务”列判定）怎么办，“问你定，并告知该线 (Recommended)”（推荐项；其余选项为“交对应项目自己定”与“读法表只收集不补定”）。
-  12. 材料在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/doc-governance-2026-11-17/`（不入库）：规划草稿 `plan-draft.md`；阶段 0 的盘点 `phase0/inventory.md`，其中引用的研究与架构文档调查 `phase0/survey-research-architecture.md`（逐文件表 `.tsv`）与重复事实清单 `phase0/duplicates.md`；回放 `replay/`（`replay.py`、`summary.txt`、`replay.json`）；立项大纲 `founding-outline.md`；独立评审与修改 `review/`。下文“盘点 n”指 `phase0/inventory.md` 的第 n 节。各选项的原文说明只在当时的会话中；所选选项的原文与提问次序另录于 [立项记录](../../progress/history/koine/2026-11-17-founding.md)。
+  12. 第 9 批（第 8 批之后）提问立项审批与外部文档仓库的名称，负责人未作答。随后的要求（原话，原文分行，此处连写）：“不一定公开吧？就类似于 ktema 一样的私有仓库；我以为你的意思是把 casxi-build 和 casxi-atlas 都并入 koine 仓库；然后 koine 就类似于一个项目管理专用仓库，包含了内部的项目管理和文档治理工具以及外部文档规范和呈现工具”。
+  13. 第 10 批：仓库模式“单一私有仓库 koine (Recommended)”；时机“立项时就做”（**不是推荐项**；推荐“作为 0.1 的任务”）；位置“casxi-lab/koine，私有 (Recommended)”。
+  14. 第 11 批（迁移方案之后）：迁移的对外步骤“全部一次批准 (Recommended)”；本机目录“迁移时一并改”（**不是推荐项**；推荐“推迟到 0.1 任务”）。第 12、13、14 项取代第 9 批中外部文档仓库名称的提问。
+  15. 材料在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/doc-governance-2026-11-17/`（不入库）：规划草稿 `plan-draft.md`；阶段 0 的盘点 `phase0/inventory.md`，其中引用的研究与架构文档调查 `phase0/survey-research-architecture.md`（逐文件表 `.tsv`）与重复事实清单 `phase0/duplicates.md`；回放 `replay/`（`replay.py`、`summary.txt`、`replay.json`）；立项大纲 `founding-outline.md`；独立评审与修改 `review/`；单一仓库的迁移方案 `consolidation-plan.md`。下文“盘点 n”指 `phase0/inventory.md` 的第 n 节。各选项的原文说明只在当时的会话中；所选选项的原文与提问次序另录于 [立项记录](../../progress/history/koine/2026-11-17-founding.md)。
 - 关系：
-  - **修订 [ADR-0042](0042-document-metadata.md) 决策 17。** casxi-atlas 原定不是 Project、没有任务行、不计入任何预算；自本 ADR 起它整仓归入 Project koine，开发是 koine 的任务（决策 3）。ADR-0042 的决策 18（部署在 homelab）不变；决策 6、11、13 中 YAML 头扩到研究、架构、治理与产品文档的修订不由本 ADR 做，由 `koine/0.1/G00/T01` 的 ADR 承担（决策 4）。ADR-0042 页首的“后续变更”注记随本 PR 加入，正文不改。
+  - **修订 [ADR-0042](0042-document-metadata.md) 决策 17。** casxi-atlas 原定是不属于任何 Project 的独立私有仓库、没有任务行、不计入任何预算；自本 ADR 起它整仓归入 Project koine，并入 koine 仓库的 `atlas/` 目录，开发是 koine 的任务（决策 3）。生成的索引与数据仍不写回文档（该决策的理由不变）。ADR-0042 的决策 18（部署在 homelab）不变；决策 6、11、13 中 YAML 头扩到研究、架构、治理与产品文档的修订不由本 ADR 做，由 `koine/0.1/G00/T01` 的 ADR 承担（决策 4）。ADR-0042 页首的“后续变更”注记随本 PR 加入，正文不改。
   - **扩展 [ADR-0042](0042-document-metadata.md) 决策 6、11 的位置清单。** 带 YAML 头的历史记录目录加 `progress/history/koine/`，koine 的记录按现有的种类与字段表写（新项目的登记，规则推出）；字段表与回填清单不变。
   - **补充 [ADR-0016](0016-system-task-scoping.md)。** TS-01–TS-19 适用于 koine 的全部任务，修改 [任务边界规则](../governance/task-scoping.md) 首段的适用范围，并在第二段加一句链接 koine 对 TS-07 第 8 项与 TS-17 的读法（决策 7）。条文不变。
+  - **细化 [ADR-0001](0001-multi-repository.md) 的施工协调仓库。** 协调仓库 `erthoaers/casxi-build` 转移并改名为 `casxi-lab/koine`，历史与 PR 编号保留，并入 casxi-atlas（决策 1、3）；独立仓库与协调仓库的分工不变，按 [ADR-0017](0017-krepi-refoundation.md) 在 `casxi-lab` 下以产品名命名。
   - 上列 ADR 的正文不改。
 - 基线：casxi-build main@`d53fb0b`；casxi-atlas main@`2d93946`（#10 的合并提交，homelab #198 已固定其镜像）。本 ADR 与同一 PR 不改实现仓库。
-- 公开性：本 ADR、casxi-build 与 casxi-atlas 都是私有的。koine 0.1 的文件都在 casxi-build 与 casxi-atlas 中，不改公开仓库（krepi、kalyx、kosmo、kyto、kamp、krino、kyklo）；外部文档那几版写进公开仓库的文档规范用英文、自成一体，不提及也不链接私有仓库（决策 9）。
+- 公开性：本 ADR、casxi-build（转移后为 `casxi-lab/koine`）与 casxi-atlas 都是私有的。koine 的文件都在 koine 仓库中，不改公开仓库（krepi、kalyx、kosmo、kyto、kamp、krino、kyklo）；外部文档那几版写进公开仓库的文档规范用英文、自成一体，不提及也不链接私有仓库（决策 9）。
 
 ## 背景
 
@@ -55,17 +60,17 @@ relations:
 
 ### 立项
 
-1. **Project koine（负责人已定，第 1 批“正式立项”、要求 5 与第 2 批、第 3 批、要求 8）。** 立 Project `koine`，显示名 `casξ · koine`，取自 κοινή（共同语）：各仓库共用同一套文档语言与规范。不建新仓库：规则、计划与记录在 casxi-build，工具在 casxi-atlas（决策 3）。编号按版本：里程碑 `koine/<版本>/<主线><序号>`，任务 `koine/<版本>/<主线><序号>/T<序号>`；主线 G 治理规则、C 语料整治、A 工具（atlas 与自动化）、X 外部文档（0.1 不设，起设的版本见决策 9）；发现登记 DD-01 起，待负责人决定 OD-D01 起，编号跨版本接续；版本从 0.1 起。文件：交付计划 [plans/koine.md](../../plans/koine.md)，目标全集 [plans/koine-target-scope.md](../../plans/koine-target-scope.md)，版本计划 `plans/koine-<版本>.md`，状态页 `progress/projects/koine-<版本>.md`，历史记录 `progress/history/koine/`。TS-01–TS-19 适用于 koine 的全部任务（规则推出，同 ADR-0030 决策 2）。
+1. **Project koine 与它的仓库（负责人已定，第 1 批“正式立项”、要求 5 与第 2 批、第 3 批、要求 8；仓库为要求 12 与第 10 批“单一私有仓库 koine (Recommended)”“立项时就做”“casxi-lab/koine，私有 (Recommended)”）。** 立 Project `koine`，显示名 `casξ · koine`，取自 κοινή（共同语）：各仓库共用同一套文档语言与规范。koine 有一个私有仓库 `casxi-lab/koine`，是项目管理的专用仓库：内部的项目管理与文档治理（现 casxi-build 的全部内容）、工具（现 casxi-atlas，决策 3），以及以后的外部文档规范与呈现工具都在其中。做法：`erthoaers/casxi-build` 转移并改名为 `casxi-lab/koine`，历史与 PR 编号保留，GitHub 自动重定向旧地址，根目录的内容与路径不变；`erthoaers/casxi-atlas` 连同历史并入 `atlas/` 目录，之后归档为只读。仓库键 `casxi-build` 在已有的历史记录与 ADR 中保留原义，它的引用不改写，`casxi-atlas` 同样指并入之前的提交；迁移之后的新引用用仓库键 `koine`（[文档元数据](../governance/metadata.md) 随本 PR 加这一键）。迁移的步骤与时序见决策 10。编号按版本：里程碑 `koine/<版本>/<主线><序号>`，任务 `koine/<版本>/<主线><序号>/T<序号>`；主线 G 治理规则、C 语料整治、A 工具（atlas 与自动化）、X 外部文档（0.1 不设，起设的版本见决策 9）；发现登记 DD-01 起，待负责人决定 OD-D01 起，编号跨版本接续；版本从 0.1 起。文件：交付计划 [plans/koine.md](../../plans/koine.md)，目标全集 [plans/koine-target-scope.md](../../plans/koine-target-scope.md)，版本计划 `plans/koine-<版本>.md`，状态页 `progress/projects/koine-<版本>.md`，历史记录 `progress/history/koine/`。TS-01–TS-19 适用于 koine 的全部任务（规则推出，同 ADR-0030 决策 2）。
 
-2. **边界（负责人已定的范围，要求 2、4；写法为设计定，随本 ADR 审阅）。** koine 负责：casxi-build 文档的结构规则（类别、生命周期、元数据、归档、上下文与引用的写法、检查与 CI）；按这些规则对语料的机械整治；casxi-atlas 的开发；远期为各实现仓库的文档规范、外部文档的呈现、文档工具与生命周期（X）。koine 不负责其他项目的计划内容、任务行、判据、状态值与 ADR 的决策内容：它只改这些页面的写法与位置（例如给发现登记加一列、把冻结文件移进归档目录），不改含义；需要改含义的，登记发现交对应项目。
+2. **边界（负责人已定的范围，要求 2、4、12；写法为设计定，随本 ADR 审阅）。** koine 负责：koine 仓库（原 casxi-build）文档的结构规则（类别、生命周期、元数据、归档、上下文与引用的写法、检查与 CI）；按这些规则对语料的机械整治；`atlas/` 工具的开发；远期为各实现仓库的文档规范、外部文档的呈现、文档工具与生命周期（X）。koine 不负责其他项目的计划内容、任务行、判据、状态值与 ADR 的决策内容：它只改这些页面的写法与位置（例如给发现登记加一列、把冻结文件移进归档目录），不改含义；需要改含义的，登记发现交对应项目。
 
    例外（负责人已定，第 8 批“问你定，并告知该线 (Recommended)”）：任务边界规则的读法表（`koine/0.1/G01/T00`）与发现登记的承接任务列（`koine/0.1/G00/T02`）可以统一各项目的读法与判定方式，例如补定 kalyx、kyto 缺明文的读法、预留行改按承接任务列判定。koine 不自行补定：缺失或有分歧的每一项以选择题问负责人，登记为 OD-D，回答记入该任务的 ADR；合并前告知受影响的线的会话。
 
 ### casxi-atlas
 
-3. **整仓合入（负责人已定，第 4 批“整个仓库合入 (Recommended)”；边界为该选项的说明）。** casxi-atlas 是 koine 的工具仓库：抽取器、数据模型、查询与切片、网站与推送程序的开发都是 A 主线的任务，计入 koine 的预算；修订 ADR-0042 决策 17。仓库名与私有属性不变：它带着 casxi-build 的数据模型，不公开。部署照 ADR-0042 决策 18：镜像固定、登录、域名与推送程序的运行仍在 homelab 与 homelab-build 记录，koine 的任务到合并的提交与镜像摘要为止。给公开仓库共用的文档工具不放进 casxi-atlas，到外部文档的规范与工具那一版另建公开仓库，名称到时定（设计定，随本 ADR 审阅）。本 ADR 的 PR 在 [仓库地图](../governance/repositories.md) 与 [工作区](../../progress/WORKSPACE.md) 补上 casxi-atlas 的登记（规则推出，ADR-0042 决策 17 约定而未做的登记）。
+3. **整仓合入 koine 仓库（负责人已定，第 4 批“整个仓库合入 (Recommended)”与第 10 批“单一私有仓库 koine (Recommended)”；边界为该选项的说明）。** casxi-atlas 成为 koine 仓库的 `atlas/` 目录：抽取器、数据模型、查询与切片、网站与推送程序的开发都是 A 主线的任务，计入 koine 的预算；修订 ADR-0042 决策 17。它带着协调仓库的数据模型，与 koine 仓库一样私有。部署照 ADR-0042 决策 18：镜像固定、登录、域名与推送程序的运行仍在 homelab 与 homelab-build 记录，koine 的任务到合并的提交与镜像摘要为止；镜像仓库的路径与网站域名不变。外部文档的规范与呈现工具也放在 koine 仓库中，不另建仓库；写进公开仓库的规范仍在那些仓库中自成一体（决策 9）。本 ADR 的 PR 在 [仓库地图](../governance/repositories.md) 与 [工作区](../../progress/WORKSPACE.md) 登记 casxi-atlas 与将要进行的迁移（规则推出，ADR-0042 决策 17 约定而未做的登记）。
 
-4. **ADR-0042 复核条件的结论（负责人已定的部分写明出处，其余规则推出）。** 本 ADR 写下 ADR-0042 两条复核条件的结论。“casxi-atlas 建立远端或公开任何部分时”已经触发，结论即决策 3。“casxi-build 加 CI 时”：负责人决定加 CI（要求 8），起步为 main 规则集上的必过检查，运行 check-docs、`git diff --check` 与检查脚本的测试，先不含抽取器（第 5 批“必过检查，先不含抽取器 (Recommended)”）；YAML 头的检查由此从本机扩到 CI，检查本身不变；执行在 `koine/0.1/A00/T00`，抽取器的接入在 `koine/0.1/A00/T01`。负责人定下 YAML 头扩到研究、架构、治理与产品文档（第 1 批第 3 题）；按 ADR-0042 决策 5，改变它的“哪里必需”与回填清单要另写 ADR，所以决策 6、11、13 的修订由 `koine/0.1/G00/T01` 的 ADR 交付，本 ADR 不改 YAML 规则本身，[文档元数据](../governance/metadata.md) 只随本 PR 加项目键 `koine`、前缀 DD 与 OD-D 与目录 `progress/history/koine/`（规则推出：新项目的登记，同 kosmo、kyto 的立项；目录一项扩展 ADR-0042 决策 6、11 的位置清单，见“关系”）。
+4. **ADR-0042 复核条件的结论（负责人已定的部分写明出处，其余规则推出）。** 本 ADR 写下 ADR-0042 两条复核条件的结论。“casxi-atlas 建立远端或公开任何部分时”已经触发，结论即决策 3。“casxi-build 加 CI 时”：负责人决定加 CI（要求 8），起步为 main 规则集上的必过检查，运行 check-docs、`git diff --check` 与检查脚本的测试，先不含抽取器（第 5 批“必过检查，先不含抽取器 (Recommended)”）；YAML 头的检查由此从本机扩到 CI，检查本身不变；执行在 `koine/0.1/A00/T00`，抽取器的接入在 `koine/0.1/A00/T01`。负责人定下 YAML 头扩到研究、架构、治理与产品文档（第 1 批第 3 题）；按 ADR-0042 决策 5，改变它的“哪里必需”与回填清单要另写 ADR，所以决策 6、11、13 的修订由 `koine/0.1/G00/T01` 的 ADR 交付，本 ADR 不改 YAML 规则本身，[文档元数据](../governance/metadata.md) 只随本 PR 加项目键 `koine`、前缀 DD 与 OD-D 与目录 `progress/history/koine/`与仓库键 `koine`（规则推出：新项目的登记；目录一项扩展 ADR-0042 决策 6、11 的位置清单，见“关系”）。
 
 ### 规则的方向
 
@@ -77,25 +82,35 @@ relations:
 
 7. **线数与活动位（负责人已定，第 5 批“至多 2 条，1 条只做 A (Recommended)”与第 7 批“按线各取一个 (Recommended)”；纯等待任务与 IN PROGRESS 的上限为设计定，随本 ADR 审阅）。** koine 至多 2 条线：A 线只做 A 主线的任务，G/C 线做 G 与 C 主线的任务；koine 的线不占 krepi、kalyx、kosmo 与 kyto 的线。活动位按线取，这是 koine 对 TS-17“前 3 个可执行条目”的读法，在 koine 中优先于 TS-17 的总述。完整的规则（两条线各自的活动位、只有 G/C 线另可持有 1 个纯等待负责人决定的决策任务、计算活动位时跳过这样的任务、合计 IN PROGRESS 不超过 3 个）只写在 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行，其他页链接它。各条的读法写成这一张表，不写成“同某项目，下列不同”的层层引用（设计定，随本 ADR 审阅：这张表也是 `koine/0.1/G01/T00` 读法表的样板）。
 
-8. **批次、预算与合并（设计定，随本 ADR 审阅；计数口径为规则推出）。** 一批对应一个 Task ID 与一个 PR。只改 casxi-build 的任务按批数计预算（krepi 自 casxi-build #253 起的口径），改 casxi-atlas 的任务按 casxi-atlas 的 PR 数计；规模 S、M、L 按批数，超限按 TS-07 停止。要负责人批准的 PR 的完整清单与审查规则写在 koine 交付计划 [任务行与执行](../../plans/koine.md#任务行与执行) 的“合并”与“审查”两条；其余 PR 在检查通过、按该审查规则审完之后由会话合并。G 主线的 ADR 所在的 PR 中，[文档元数据](../governance/metadata.md) 要求的维护记录由该任务的批次记录承担，批次记录写明这一点。改共享页面（AGENTS、治理页、四个项目的计划与状态页）的 PR，合并前告知各线会话，并在并行会话少的时段变基合并。C 任务移动或改写文件结构时，判据要求 casxi-atlas 已能读新结构，避免推送程序失败。
+8. **批次、预算与合并（设计定，随本 ADR 审阅；计数口径为规则推出）。** 一批对应一个 Task ID 与一个 PR。只改文档的任务（仓库根目录）按批数计预算（krepi 自 casxi-build #253 起的口径），改工具的任务按 `atlas/` 的 PR 数计（迁移之前即 casxi-atlas 的 PR）；规模 S、M、L 按批数，超限按 TS-07 停止。要负责人批准的 PR 的完整清单与审查规则写在 koine 交付计划 [任务行与执行](../../plans/koine.md#任务行与执行) 的“合并”与“审查”两条；其余 PR 在检查通过、按该审查规则审完之后由会话合并。G 主线的 ADR 所在的 PR 中，[文档元数据](../governance/metadata.md) 要求的维护记录由该任务的批次记录承担，批次记录写明这一点。改共享页面（AGENTS、治理页、四个项目的计划与状态页）的 PR，合并前告知各线会话，并在并行会话少的时段变基合并。C 任务移动或改写文件结构时，判据要求 `atlas/` 的抽取器已能读新结构，避免推送程序失败。
 
 ### 0.1 与以后的版本
 
 9. **0.1 的范围与以后的版本（负责人已定，第 5 批“规则、工具、回填与归档 (Recommended)”、“必过检查，先不含抽取器 (Recommended)”，第 7 批“casxi-atlas 打 v0.1.0 (Recommended)”“留在 0.1 (Recommended)”；任务划分为设计定，负责人审阅大纲时没有改动）。** 0.1 有 6 个里程碑、19 个任务，任务行、推进队列、阶段门与预算见 [0.1 阶段计划](../../plans/koine-0.1.md)：
    - `koine/0.1/G00` 文档模型（决策）：类别与生命周期、四类文档的 YAML 字段表、开工记录的上下文清单与发现登记的结构化归属、架构页与实现仓库文档的分工，各一份 ADR；
    - `koine/0.1/G01` 去重规则：任务边界规则的现行读法表；总览、工作区与 AGENTS 的去重；
-   - `koine/0.1/A00` CI 与门：casxi-build 的 CI 与 main 的规则集，起步为必过的 check-docs、`git diff --check` 与检查脚本的测试；之后把 casxi-atlas 抽取器接为合并前检查；
+   - `koine/0.1/A00` CI 与门：koine 仓库的 CI 与 main 的规则集，起步为必过的 check-docs、`git diff --check` 与检查脚本的测试，并覆盖 `atlas/` 的测试；之后把 `atlas/` 的抽取器接为合并前检查；
    - `koine/0.1/A01` 查询与切片：读指定提交与工作区与查询命令、任务切片、实现仓库契约类文档的索引、回放与召回指标、工作流 skill 与续作文件模板；
    - `koine/0.1/A02` 模型对齐：抽取器随 G 的规则对齐；预留行，承接 casxi-build 结构变化引起的抽取器修复与小的站点修复；
    - `koine/0.1/C00` 回填与归档：冻结材料迁入归档目录、四类文档的 YAML 回填、发现登记“承接任务”列的回填、架构页的处置。
 
-   阶段门满足之后，经负责人授权在 casxi-atlas 上打注释标签 `v0.1.0`（TS-11）；本 ADR 不预先授权。0.2 起各版过门时照同样的做法打标签（设计定，随本 ADR 审阅）。
+   阶段门满足之后，经负责人授权在 koine 仓库上打注释标签 `v0.1.0`（TS-11；第 7 批选的是在 casxi-atlas 上打，casxi-atlas 并入 koine 仓库之后改在 koine 仓库上打，规则推出）；本 ADR 不预先授权。0.2 起各版过门时照同样的做法打标签（设计定，随本 ADR 审阅）。
 
    以后的版本（负责人已定：要求 4 的外部文档为远期范围，第 7 批“建 plans/koine-target-scope.md”；版本的切分为设计定，随本 ADR 审阅）：0.2 起的范围以子功能代码写在 [koine 目标全集](../../plans/koine-target-scope.md)，不分配编号，版本开始时实例化；0.2 起的版本号以目标全集为准（先实例化的一版取下一个版本号，见 [koine 交付计划](../../plans/koine.md#版本)），下文的号是写作时的暂记：0.2 结构与门（状态行中的队列位次与里程碑摘要、“下一步”的写法、拆分的复核、旧编号对照的退役、warning 升为门、两个解析器的一致性、引文的写法）；0.3 外部文档的规范与工具（实现仓库文档规范的共用基线、文档检查的共用实现、类别与生命周期扩到实现仓库，X 主线自本版起设）；0.4 外部文档的呈现（呈现方式、API 参考与站点生成）。
 
 ### 落地与额度
 
-10. **随本 ADR 落地的改动（规则推出，摘要，逐处以本 ADR 所在 PR 的改动为准）。** 与本 ADR 同一 PR 合入，即 0.1 推进队列的 P0：新建 koine 交付计划、目标全集、0.1 阶段计划与状态页、立项记录；改写 [跟踪约定](../governance/tracking.md) 的 Project、Milestone、Task 三行与编号一段、[仓库地图](../governance/repositories.md) 的产品名表与仓库表、[进度总览](../../progress/README.md)、[工作区](../../progress/WORKSPACE.md)、仓库根的 `README.md`、`AGENTS.md` 与 `CONTRIBUTING.md` 中列举项目或仓库之处、[任务边界规则](../governance/task-scoping.md) 的首段与第二段末句、[文档元数据](../governance/metadata.md) 的项目键、前缀与目录，以及 ADR-0042 的“后续变更”注记；`scripts/check_krepi_stages.py` 按 kyto 的方式校验 koine（主线 `ACGX`、验收依赖只认本项目、链深上限取交付计划），`scripts/check-docs.py` 运行它，`scripts/check_metadata.py` 认项目键 `koine`、前缀 DD 与 OD-D 与目录 `progress/history/koine/`，两者的测试随之增加；检查脚本不计算活动位，按线的活动位由 casxi-atlas 计算并与“下一步”核对。casxi-atlas 认识 koine 的改动（项目、主线、前缀、按线的活动位）另用一个 casxi-atlas 的 PR，在本 PR 合并之前合并并由 homelab 固定镜像（规则推出：否则推送程序读到未知项目而失败）；它属于立项，不计入 A 主线的预算。
+10. **随本 ADR 落地的改动与迁移（规则推出，摘要，逐处以本 ADR 所在 PR 的改动为准；迁移的时机与对外步骤为负责人已定，第 10 批“立项时就做”、第 11 批“全部一次批准 (Recommended)”“迁移时一并改”）。** 与本 ADR 同一 PR 合入，即 0.1 推进队列的 P0：新建 koine 交付计划、目标全集、0.1 阶段计划与状态页、立项记录；改写 [跟踪约定](../governance/tracking.md) 的 Project、Milestone、Task 三行与编号一段、[仓库地图](../governance/repositories.md) 的产品名表与仓库表、[进度总览](../../progress/README.md)、[工作区](../../progress/WORKSPACE.md)、仓库根的 `README.md`、`AGENTS.md` 与 `CONTRIBUTING.md` 中列举项目或仓库之处、[任务边界规则](../governance/task-scoping.md) 的首段与第二段末句、[文档元数据](../governance/metadata.md) 的项目键、仓库键、前缀与目录，以及 ADR-0042 的“后续变更”注记；`scripts/check_krepi_stages.py` 按 kyto 的方式校验 koine（主线 `ACGX`、验收依赖只认本项目、链深上限取交付计划），`scripts/check-docs.py` 运行它，`scripts/check_metadata.py` 认项目键 `koine`、仓库键 `koine`、前缀 DD 与 OD-D 与目录 `progress/history/koine/`，两者的测试随之增加；检查脚本不计算活动位，按线的活动位由 casxi-atlas 计算并与“下一步”核对。casxi-atlas 认识 koine 的改动（项目、主线、前缀、按线的活动位、推送程序支持生成代码在仓库的子目录）另用一个 casxi-atlas 的 PR，在本 PR 合并之前合并并由 homelab 固定镜像（规则推出：否则推送程序读到未知项目而失败）；它属于立项，不计入 A 主线的预算。
+
+    本 PR 合并之后、开工任何任务之前，依次执行迁移（同属立项，不计入任何任务的预算；任何一步失败都停下报告，不跳步）：
+    1. 告知各线会话暂停向协调仓库合并，把 `erthoaers/casxi-build` 转移并改名为 `casxi-lab/koine`，核对仓库设置与变量；
+    2. 镜像发布所用的 Workload Identity 条件加上 `casxi-lab/koine`，在 homelab-build 记录；
+    3. 向 koine 合并 `atlas/`：casxi-atlas 的全部历史以子目录并入，镜像工作流移到仓库的 `.github/workflows/`、只在 `atlas/` 变化时运行；check-docs 对 `atlas/` 的英文文档按实现仓库的规则处理；[CONTRIBUTING](../../CONTRIBUTING.md) 写明目录与语言的分工：仓库根照协调仓库的中文规则，`atlas/` 照实现仓库的英文规则；
+    4. koine main 发布镜像，homelab 固定并回读；推送程序改从 koine 的 `atlas/deploy` 运行，生成代码的检出改为 koine，回读首轮生成；
+    5. 本机目录 `repos/casxi-build` 改名为 `repos/koine`，各 worktree 以 `git worktree repair` 修复，[工作区](../../progress/WORKSPACE.md) 与项目组 `registry.json` 中的路径随之改；
+    6. 归档 `erthoaers/casxi-atlas`，告知各线会话恢复合并、`gh -R` 改用 `casxi-lab/koine`，在 homelab-build 记录。
+
+    迁移的结果写入立项记录的“合并之后的步骤”；仓库地图与工作区在第 5 步之后改为迁移后的状态。CI（`koine/0.1/A00/T00`）在迁移之后建立，覆盖仓库根与 `atlas/` 两部分。
 
 11. **额度（负责人已定，要求 8“额度暂不设限”）。** 负责人暂不给 koine 设代理额度的上限；会话每个窗口向负责人报告用量。负责人设限时按复核条件处理。
 
@@ -109,6 +124,10 @@ relations:
 - **项目键 katalo、keimeno、kleio（第 2 批的其余候选）。** katalo 偏重索引与登记；keimeno 与 keryx、keraia 同前缀且最长；kleio 是专名。
 - **主线字母 G、C、F、X（第 3 批的推荐项）与 G、F、X。** 负责人取 A 作工具线；A 与 krepi 的验证等级 A0–A4 同字母，按上下文区分（验证等级跟在组件或规格之后，主线字母只出现在完整编号中）。
 - **只合入抽取与查询，或不合入 casxi-atlas（第 4 批的其余选项）。** 前者使同一仓库有两套管理方式；后者使 casxi-atlas 的改动照旧逐个请负责人批准，且仍要补登记与复核。
+- **维持 casxi-build 与 casxi-atlas 分开、到外部文档那一版另建仓库（第 10 批的其余选项，也是本 ADR 起草时的方案）。** 改动最小；但三个仓库分管一个项目，检查脚本与抽取器分在两个仓库，元数据的两份解析容易漂移。
+- **只把 atlas 并入 casxi-build、不改名（第 10 批的其余选项）。** 不必转移仓库；仓库名与项目名不一致，也不在 `casxi-lab` 下。
+- **合仓作为 0.1 的任务，或放到 0.2（第 10 批时机的其余选项）。** 可以先建 CI、再在并行会话少的时段迁移；负责人取立项时就做。
+- **本机目录推迟到 0.1 任务再改名，或不改（第 11 批的其余选项）。** 推迟不打断各线正在用的 worktree；负责人取迁移时一并改。
 - **至多 1 条线，或不设上限（第 5 批的其余选项）。** 前者使工具要等规则任务的间隙；后者使改共享页面的 G 与 C 任务并行冲突最多。
 - **0.1 只做规则与工具，或阶段 0–5 都在 0.1（第 5 批的其余选项）。** 前者使切片先上线时数据不全；后者的拆分要等切片见效，任务行只能先写成条件式的。
 - **CI 先只运行不强制，或一开始就含抽取器（第 5 批的其余选项）。** 前者不能阻止合并有错的文档；后者要先解决跨私有仓库的读权限。
@@ -125,10 +144,11 @@ relations:
 - TS-01–TS-19 的条文不变，只扩大适用范围，并写明 koine 对 TS-07 第 8 项与 TS-17 的读法。
 - krepi、kalyx、kosmo 与 kyto 的任务编号、判据、验收依赖、推进队列、预算、检查点与线数不变；它们的计划与状态页本 PR 不改。koine 以后改这些页面的写法时，由 koine 的任务按决策 2 与决策 8 进行。
 - ADR-0042 的 YAML 规则、字段表与回填清单不变；“哪里必需”只加 koine 的历史记录目录（扩展决策 6、11 的位置清单，见“关系”），另加项目键与前缀（决策 4）；它的决策 18 与 homelab 的部署不变。
-- casxi-atlas 的代码本 PR 不改；认识 koine 的改动在另一个 PR（决策 10）。
+- casxi-atlas 的代码本 PR 不改；认识 koine 的改动在另一个 PR，合仓在本 PR 合并之后（决策 10）。
+- 已有的历史记录、ADR 与提案中的 `casxi-build#…`、`casxi-build@…` 与 `casxi-atlas` 引用不改写，仓库键保留原义（决策 1）。
 - 公开的实现仓库不改。
 - 各账号的会话记忆、共享偏好与设置不在任何仓库中，不归 koine 管理。skill 的源文件放在哪里、本机 `Calculator/.claude/skills/` 怎样取得它们，由 `koine/0.1/A01/T04` 定；该任务只核对它在 [任务行](../../plans/koine-0.1.md#工具任务) 冻结的账号配置目录下从 `Calculator/` 开工的会话能加载这些 skill，不改这些目录中的记忆与设置。
-- 留给以后决定：归档目录的布局与生命周期词表（`koine/0.1/G00/T00`）；四类文档的字段（`koine/0.1/G00/T01`）；内核目标架构以哪处为准（`koine/0.1/G00/T03`）；抽取器作为合并前检查所需的凭据（`koine/0.1/A00/T01`，由负责人提供）；0.2 的拆分（决策 6）；外部文档的规范与工具那一版的公开仓库与名称（决策 3、9）。
+- 留给以后决定：归档目录的布局与生命周期词表（`koine/0.1/G00/T00`）；四类文档的字段（`koine/0.1/G00/T01`）；内核目标架构以哪处为准（`koine/0.1/G00/T03`）；0.2 的拆分（决策 6）；外部文档的规范与呈现工具在 koine 仓库中的布局（决策 3、9）。
 
 ## 后果与取舍
 
@@ -136,12 +156,14 @@ relations:
 
 代价：
 
-- 负责人的审批增加：本 ADR、5 份决策 ADR（`koine/0.1/G00` 的 4 份与 `koine/0.1/G01/T00`）、读法表与承接任务列中要负责人决定的各项（决策 2 的例外），以及 casxi-atlas 的标签。
+- 负责人的审批增加：本 ADR、5 份决策 ADR（`koine/0.1/G00` 的 4 份与 `koine/0.1/G01/T00`）、读法表与承接任务列中要负责人决定的各项（决策 2 的例外），以及 koine 仓库的标签。
+- 迁移打断各线：协调仓库转移、并入 `atlas/` 与本机目录改名期间，各线暂停向协调仓库合并；各会话已有的远端经 GitHub 重定向照常可用，`gh -R` 与新开的 PR 要改用 `casxi-lab/koine`。
+- 一个仓库两套语言规则：仓库根的中文协调文档与 `atlas/` 的英文实现代码按目录分工，检查与 CI 要分别覆盖。
 - 改共享页面的任务（读法表、总览与 AGENTS 的去重、归档迁移、归属列的回填）会与各线会话的 PR 冲突，要在并行会话少的时段合并，并事先告知。
 - 归档迁移要改历史记录中的链接，需要先定“只改链接路径”的例外；研究文档中约 1,000 处不带提交的“路径:行”引文在移动后要按所在提交读（盘点 5.1）。
-- 每次改文档结构都要同时改 Python 检查脚本与 casxi-atlas 的 TypeScript 抽取器及其测试，两者可能漂移；`koine/0.1/A02/T00` 让元数据键表只有一个来源，彻底的一致性测试在 0.2。
+- 每次改文档结构都要同时改 Python 检查脚本与 `atlas/` 的 TypeScript 抽取器及其测试，两者可能漂移；合仓之后两者在同一 PR 中改，`koine/0.1/A02/T00` 让元数据键表只有一个来源，彻底的一致性测试在 0.2。
 - 治理本身占代理额度，与四条产品线争用；负责人暂不设限（决策 11）。
-- casxi-build 加 CI 后，私有仓库的托管 runner 用量计入账户的 Actions 额度；各线的 PR 都要等检查通过才能合并。
+- koine 仓库加 CI 后，私有仓库的托管 runner 用量计入 `casxi-lab` 的 Actions 额度；各线的 PR 都要等检查通过才能合并。
 
 收益：
 
@@ -149,19 +171,21 @@ relations:
 - 上下文清单在开工时冻结，后续批次与收尾只读清单；实现仓库的契约按组件与节取。
 - 文档的类别与生命周期机器可读，冻结材料不再出现在现行目录树与默认的切片中。
 - 同一事实只有一个位置，状态由检查与 casxi-atlas 核对；漂移在合并前被 CI 拦下。
-- casxi-atlas 的开发有了计划与预算，casxi-build 的结构变化与抽取器的改动在同一个项目中排序。
+- 工具的开发有了计划与预算；文档结构的变化与抽取器的改动在同一个仓库、同一个项目中排序，可以在同一个 PR 中改。
+- 项目名与仓库名一致：koine 与其他项目一样，一个项目一个仓库。
 
 ## 复核条件
 
 - 0.2 实例化：以 `koine/0.1/A01/T03` 的数据复核大页面的拆分（决策 6）与线数。
-- casxi-build 的 Actions 额度不够，或 CI 的耗时超出 `koine/0.1/A00/T00` 写定的预算：复核 CI 的范围与 runner。
+- koine 仓库的 Actions 额度不够，或 CI 的耗时超出 `koine/0.1/A00/T00` 写定的预算：复核 CI 的范围与 runner。
 - 抽取器作为合并前检查后，在一个月内多次因抽取器本身的缺陷阻止合并：复核 `koine/0.1/A00/T01` 的门与预留行的用法。
 - koine 改共享页面的 PR 与其他线的 PR 反复冲突，或各线会话报告 koine 的改动打断了它们的工作：复核决策 8 的合并时段与告知规则。
 - 负责人给 koine 设代理额度的上限：复核线数与推进队列。
-- 外部文档的规范与工具那一版实例化之前：复核外部文档的公开仓库、名称与工具（决策 3、9）。
+- 外部文档的规范与工具那一版实例化之前：复核外部文档工具在 koine 仓库中的布局，以及写进公开仓库的部分（决策 3、9）。
+- 迁移之后一个月内，各线因仓库转移或本机目录改名多次受阻：复核告知与迁移的做法，写进归档迁移等以后的结构性任务。
 
 复核结论写入新的 ADR，不追改本 ADR。
 
 ## 执行与证据
 
-本 ADR 随 casxi-build 的一次计划变更落地（0.1 推进队列的 P0，不是任务），改动的文件与核对见 [立项记录](../../progress/history/koine/2026-11-17-founding.md)。合并的次序：casxi-atlas 认识 koine 的 PR 先合并，homelab 固定其镜像并回读服务器的提交，之后在本 PR 的 head 上试跑抽取器、error 与 warning 级诊断不增加，再合并本 PR；合并前告知 krepi、kalyx、kosmo 与 kyto 的会话（本 PR 改 AGENTS、任务边界规则、跟踪约定与文档元数据；决策 2 的例外以后会统一它们的读法与预留行的判定，逐项先问负责人）。立项前已完成的修正（背景 6）不属于本 PR。本 ADR 合入时不开工任何任务，不打标签，不授予任何 PASS，不计入任何任务预算；合并之后按 [0.1 推进队列](../../plans/koine-0.1.md#推进队列) 开工。
+本 ADR 随协调仓库的一次计划变更落地（0.1 推进队列的 P0，不是任务），改动的文件与核对见 [立项记录](../../progress/history/koine/2026-11-17-founding.md)。合并的次序：casxi-atlas 认识 koine 的 PR 先合并，homelab 固定其镜像并回读服务器的提交，之后在本 PR 的 head 上试跑抽取器、error 与 warning 级诊断不增加，再合并本 PR，然后按决策 10 迁移；合并前告知 krepi、kalyx、kosmo 与 kyto 的会话（本 PR 改 AGENTS、任务边界规则、跟踪约定与文档元数据；决策 2 的例外以后会统一它们的读法与预留行的判定，逐项先问负责人）。立项前已完成的修正（背景 6）不属于本 PR。本 ADR 合入时不开工任何任务，不打标签，不授予任何 PASS，不计入任何任务预算；合并之后按 [0.1 推进队列](../../plans/koine-0.1.md#推进队列) 开工。

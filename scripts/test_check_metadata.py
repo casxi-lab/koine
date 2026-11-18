@@ -263,7 +263,8 @@ class MetadataChecks(unittest.TestCase):
                    "---\nkind: founding\ndate: 2026-11-20\nprojects: [koine]\n---\n\n# koine 立项\n")
         self.write("progress/history/koine/2026-11-20-g00-t00-batch1.md", record(
             "kind: batch\ndate: 2026-11-20\ntask: koine/0.1/G00/T00\nbatch: 1\ncriteria_checked: [D1]\n"
-            "findings: [DD-01]\nresolves: [OD-D01]\n", title="# 批次记录：koine/0.1/G00/T00 批 1"))
+            "findings: [DD-01]\nresolves: [OD-D01]\nprs: [\"koine#470\"]\nmerges: [koine@0123abc]\n",
+            title="# 批次记录：koine/0.1/G00/T00 批 1"))
         self.assertAccepted()
         self.write("progress/history/koine/2026-11-20-g00-t00-batch1.md", record(
             "kind: batch\ndate: 2026-11-20\ntask: koine/0.1/G00/T01\nbatch: 1\ncriteria_checked: [D1]\n",
