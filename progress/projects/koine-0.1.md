@@ -27,7 +27,7 @@
 | koine/0.1/G00/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T01 | PLANNED | NOT RUN | — |
-| koine/0.1/A00/T00 | IN PROGRESS | NOT RUN | 批 1（D1、D2）进行中；D3 待 OD-D01；1 批，用 0；登记 DD-01–DD-03；[开工](../history/koine/2026-11-18-a00-t00-start.md) |
+| koine/0.1/A00/T00 | IN PROGRESS | NOT RUN | 批 1（D1、D2）进行中；D3 照 OD-D01 的决定；1 批，用 0；登记 DD-01–DD-03；[开工](../history/koine/2026-11-18-a00-t00-start.md) |
 | koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T01 | PLANNED | NOT RUN | — |
@@ -45,7 +45,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
-1. `koine/0.1/A00/T00`（A 线，已开工）：本批判据 D1、D2（批 1）；D3–D6 在合并之后完成，D3 待 OD-D01；剩余预算 1 批。
+1. `koine/0.1/A00/T00`（A 线，已开工）：本批判据 D1、D2（批 1）；D3–D6 在合并之后完成，D3 照 OD-D01 的决定；剩余预算 1 批。
 2. `koine/0.1/G00/T00`（G/C 线）：本批判据待开工记录；剩余预算 2 批。
 
 ## 待负责人决定
@@ -54,12 +54,12 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-D01 | main 规则集的内容：必过检查 `check` 与不设绕过由任务行定；另定是否要求分支与 main 同步、是否加禁止删除与强制推送两项保护 | `koine/0.1/A00/T00` 的 D3、D5（告知稿随之） | 推荐与 krepi、kosmo、kamp 相同：要求同步并加两项保护（JSON 在项目组工件目录 `doc-governance-2026-11-17/koine-01/a00-ruleset.json`）；决定前 D3 停在写入设置之前，D1、D2 照常 |
 
 ### 已决定
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
+| OD-D01 | 2026-11-18 | main 规则集与 krepi、kosmo、kamp 相同：必过检查 `check`、不设绕过、要求分支与 main 同步、禁止删除与强制推送（负责人选“同 krepi、kosmo、kamp (Recommended)”） | `koine/0.1/A00/T00` 的[开工记录](../history/koine/2026-11-18-a00-t00-start.md) D3 与关闭记录 |
 
 ## 发现登记
 
@@ -67,7 +67,7 @@
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |
 | --- | --- | --- | --- | --- | --- |
-| DD-01 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 开工 | `tests/test_check_docs.py` 在 `koine@3798196a` 上 22 项失败，都报 `missing archived System plan or state file`（夹具中没有 System 计划归档）；它不在 `scripts/` 下，不是 `koine/0.1/A00/T00` D1 的测试，CI 不运行它 | `koine/0.1/C00/T00`（其 D3 改检查脚本与测试中指向冻结材料的路径），开工时纳入或拒绝；把它加入 CI 要计划变更 |
+| DD-01 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 开工 | `tests/test_check_docs.py` 在 `koine@3798196a` 上 22 项失败，都报 `missing archived System plan or state file`（夹具中没有 System 计划归档）；它不在 `scripts/` 下，不是 `koine/0.1/A00/T00` D1 的测试，CI 不运行它 | `koine/0.1/G00/T00` 批 2 修夹具（该任务改 `check-docs.py` 的检查与同文件的测试，按 TS-08 的例外，不超过 1 个 PR）；把 `tests/` 加入 CI 要计划变更 |
 | DD-02 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 开工 | koine 仓库的 Actions 设置为 `allowed_actions: all`、`sha_pinning_required: false`；krepi、kalyx、kosmo 为 `selected` 与 `true`，kamp、kyto、krino、kyklo 与 koine 相同（只读 API，2026-11-18）；工作流中的 action 都按 SHA 钉住，但设置不强制 | 负责人决定是否照 krepi、kalyx、kosmo 收紧（GitHub 仓库设置要负责人批准）；不属于 `koine/0.1/A00/T00` 的判据 |
 | DD-03 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 批 1（本机模拟） | `atlas/` 读本机 checkout 的 3 个用例（`tests/lib/repos.test.ts`、`tests/plans/real.test.ts`、`tests/timeline/real.test.ts`，没有 checkout 时跳过）在迁移后的本机失败：仍期望 `erthoaers/casxi-build` 的地址，`c7bdb98` 一组的当前 head 一例也不过；CI 上跳过，以空的 `CASXI_REPOS` 在本机运行时与 CI 相同（36 个文件通过、4 个跳过） | `koine/0.1/A01/T00`（A 线下一个改 `atlas/` 的任务，其 AT 要求 `npx vitest run` 通过），开工时纳入或拒绝；只影响本机，不影响 CI 与推送程序 |
 
