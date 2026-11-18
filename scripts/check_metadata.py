@@ -757,10 +757,13 @@ def added_dates(root: Path) -> tuple[dict[str, datetime.date] | None, set[str], 
     warning.
 
     The add date of a path is the author date (America/Los_Angeles) of the most recent non-merge commit that added
-    it; a path that only merge commits added (in a conflict resolution) takes the date of the most recent of them
-    (git log -m). Renames count as additions of the new path. Outside a git checkout whose top level is `root`
-    (test fixtures) nothing is read; in a shallow clone the add dates are unknown and a warning says so. In both
-    cases the dates are None, and no file of the four kinds is required to carry front matter."""
+    it; a path that only merge commits added (in a conflict resolution) takes the date of the most recent merge none
+    of whose parents had it. That is git log -c, which lists for a merge only the files that differ from all its
+    parents: git log -m compares each parent in turn, so every later merge of a branch that forked before the path
+    existed would list it again and move its date. Renames count as additions of the new path. Outside a git
+    checkout whose top level is `root` (test fixtures) nothing is read; in a shallow clone the add dates are unknown
+    and a warning says so. In both cases the dates are None, and no file of the four kinds is required to carry
+    front matter."""
     def git(*args: str) -> str:
         env = dict(os.environ, TZ="America/Los_Angeles")
         return subprocess.run(["git", "-C", str(root), "-c", "core.quotepath=off", *args], capture_output=True,
@@ -772,7 +775,7 @@ def added_dates(root: Path) -> tuple[dict[str, datetime.date] | None, set[str], 
             return None, set(), (f"shallow clone: the add dates of research, architecture, governance and product "
                                  f"files are unknown, so none is required to carry front matter ({GUIDE}#哪里必需)")
         committed = set(git("ls-tree", "-r", "--name-only", "HEAD", "--", *FOUR_KIND_DIRS).splitlines())
-        log = git("log", "-m", "--diff-filter=A", "--no-renames", "--name-only", "--no-show-signature", "--no-color",
+        log = git("log", "-c", "--diff-filter=A", "--no-renames", "--name-only", "--no-show-signature", "--no-color",
                   "--date=format-local:%Y-%m-%d", "--format=@%P %ad", "--", *FOUR_KIND_DIRS)
     except (OSError, subprocess.CalledProcessError):
         return None, set(), None

@@ -64,7 +64,7 @@
 | OD-D03 | 2026-11-18 | CAS 治理页 2 份与 System、CAS 的旧编号对照 `plans/id-migration.md`、`plans/cas-id-migration.md` 冻结归档（两组都选“冻结归档 (Recommended)”）；CAS 研究只归档 2 份专题研究，20 份目标研究保留为 reference（选“只归档 2 份专题研究”，不是推荐项） | [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 8 |
 | OD-D04 | 2026-11-18 | DD-05 的 9 个文件与 `progress/history/roadmap/R01-system-foundation.md` 纳入冻结清单，即批准计划变更（负责人选“纳入 9 个与 R01 (Recommended)”） | [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 9、17；[计划变更记录](../history/koine/2026-11-18-g00-t00-plan-change.md) |
 | OD-D05 | 2026-11-18 | 预留行的可执行性只按发现登记的“承接任务”列判定，各页加列起生效：koine 0.1 随 `koine/0.1/G00/T02` 批 2，krepi 0.1 随 `koine/0.1/C00/T02` 的 krepi 一批；ADR-0018 决策 6 加注记，krepi 的计划不改字（负责人选“只按列，各页加列起生效 (Recommended)”） | [ADR-0056](../../docs/decisions/0056-koine-context-and-assignees.md) 决策 11、12 |
-| OD-D06 | 2026-11-18 | 研究与目标全集代码的关系进 YAML、与代码表并存：目标研究的域文档写 `codes`，检查核对它与正文的代码小节和 krepi、kosmo、kyto 的代码表，CAS 的 19 份只与正文核对（负责人选“进 YAML，与代码表并存”，不是推荐项） | [ADR-0057](../../docs/decisions/0057-koine-document-fields.md) 决策 6、7 |
+| OD-D06 | 2026-11-18 | 研究与目标全集代码的关系进 YAML、与代码表并存：目标研究的域文档写 `codes`，检查核对它与正文的代码小节和 krepi、kosmo、kyto 的代码表（负责人选“进 YAML，与代码表并存”，不是推荐项）；CAS 的 19 份只与正文核对（设计定，随 ADR 审阅） | [ADR-0057](../../docs/decisions/0057-koine-document-fields.md) 决策 6、7 |
 
 ## 发现登记
 

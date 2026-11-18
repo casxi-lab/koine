@@ -1103,6 +1103,7 @@ class AddDates(unittest.TestCase):
     def test_add_dates(self):
         self.git("init", "-q", "-b", "main")
         self.commit("docs/research/a.md", "2026-11-10T12:00:00-08:00", "docs: add a")
+        self.git("branch", "old")
         self.git("checkout", "-q", "-b", "topic")
         self.commit("docs/research/b.md", "2026-11-18T12:00:00-08:00", "docs: add b")
         self.git("checkout", "-q", "main")
@@ -1127,6 +1128,16 @@ class AddDates(unittest.TestCase):
         self.assertIsNone(check_metadata.four_kind_missing(Path("docs/research/b.md"), (dates, committed, None)))
         self.assertIn("not committed yet", check_metadata.four_kind_missing(Path("docs/product/e.md"),
                                                                             (dates, committed, None)))
+        # A later merge of a branch that forked before d.md lacks d.md in one parent; the merge did not add it, so
+        # its add date stays (git log -m would move it to the later merge).
+        self.git("checkout", "-q", "old")
+        self.commit("docs/research/f.md", "2026-11-28T12:00:00-08:00", "docs: add f")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge branch old", "old", date="2026-11-30T12:00:00-08:00")
+        dates, committed, _ = check_metadata.added_dates(self.root)
+        self.assertEqual(dates["docs/architecture/d.md"], datetime.date(2026, 11, 27))
+        self.assertEqual(dates["docs/research/f.md"], datetime.date(2026, 11, 28))
+        self.assertEqual(committed, set(dates))
         # A shallow clone does not know the add dates; outside a checkout nothing is read.
         shallow = self.root.parent / "shallow"
         subprocess.run(["git", "clone", "-q", "--depth", "1", self.root.as_uri(), str(shallow)], env=git_env(

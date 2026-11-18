@@ -10,7 +10,7 @@ decided_by: [ADR-0057]
 # koine 四类文档的 YAML 字段：比较提案
 
 - **性质**：`koine/0.1/G00/T01` 批 1 的比较提案（[koine 交付计划](../../plans/koine.md#任务行与执行) 的“决策任务”一条），覆盖判据 D1–D5 的候选、证据与批 2 的检查清单。D2 中研究与目标全集代码的关系交负责人选择（OD-D06，见 [待负责人决定](#待负责人决定)），回答写进批 2 的 ADR；其余取舍是起草时定的设计，随 ADR 审阅，负责人可以逐条否决。本提案不是决定，推荐项是起草建议；它不改语料，不增加任何任务的交付物或判据（TS-01）。
-- **决定**：负责人 2026-11-18 的回答与采纳见 [ADR-0057](../decisions/0057-koine-document-fields.md)，规则在 [文档元数据](../governance/metadata.md#研究架构治理与产品)；OD-D06 取第 2 项“进 YAML，与代码表并存”，不是推荐项：目标研究的域文档写 `codes`，检查核对它与正文的代码小节、krepi、kosmo 与 kyto 的代码表，CAS 的 19 份只与正文核对。与下文不同的是：`baseline` 只收页首的快照提交，引文的提交留在正文（F6 随之改）；加入日期也读只由合并提交加入的文件（`git log -m`），浅克隆不要求；F3 的反例不再用 `codes`；fixture 选定下文的三份候选，放在 `scripts/fixtures/four-kinds/`。下文照批 1 原样保留。
+- **决定**：负责人 2026-11-18 的回答与采纳见 [ADR-0057](../decisions/0057-koine-document-fields.md)，规则在 [文档元数据](../governance/metadata.md#研究架构治理与产品)；OD-D06 取第 2 项“进 YAML，与代码表并存”，不是推荐项：目标研究的域文档写 `codes`，检查核对它与正文的代码小节、krepi、kosmo 与 kyto 的代码表，CAS 的 19 份只与正文核对（设计定）。与下文不同的是：`baseline` 只收页首的快照提交，引文的提交留在正文（F6 随之改）；加入日期也读只由合并提交新建的文件（`git log -c`），浅克隆不要求；F3 的反例不再用 `codes`；fixture 选定下文的三份候选，放在 `scripts/fixtures/four-kinds/`。下文照批 1 原样保留。
 - **判据与分母**：任务行见 [0.1 阶段计划](../../plans/koine-0.1.md#koine01g00-文档模型决策)；细化与分母见 [开工记录](../../progress/history/koine/2026-11-18-g00-t01-start.md)：D1 为四类目录下的 95 个文件，D3 为研究页首的 189 行，D5 为 3 份 fixture。
 - **基线**：koine main@`8ffe3b73`。下文的计数都由项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/g00-t01/draft/fields_draft.py` 在这一提交上算出（只用标准库，从 git 读，不读工作区），输出在 `koine-01/g00-t01/out/`；逐文件的项目归属与生命周期的推断取自阶段 0 盘点的 `survey-research-architecture.md` 与其逐文件表（casxi-build `a569d1b`）。
 - **用语**：“页首”指 H1 与第一个二级标题之间的文字；“四类文档”照 [0.1 阶段计划](../../plans/koine-0.1.md) 的用语；“回填”指 `koine/0.1/C00/T01`。

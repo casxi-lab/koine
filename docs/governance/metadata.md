@@ -311,7 +311,7 @@ successor: [krepi:docs/conventions/smp.md]
 
 `ADR_REQUIRED_FROM` 原为 ADR-0042 的编号，ADR 回填后为 1；`REQUIRED_FROM` 是 ADR-0042 合并日的次日，记录回填之后不再决定哪里必需，只用来区分 ADR-0042 之前写成的记录：文件名日期早于它的记录才可以保留 [批次记录](#批次记录) 所说的两种旧写法。两者都是 `scripts/check_metadata.py` 中的常量；ADR-0042 合并时已有的提案曾列在常量 `PROPOSALS_WITHOUT_METADATA` 中，提案回填后按 ADR-0042 决策 14 删去（[维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-require.md)）。`LATER_CHANGE_ERRORS` 自 ADR 回填起为真，缺少“后续变更”注记是错误。
 
-研究、架构、治理与产品文档的文件名没有日期，以 git 中的加入日期区分新旧（[ADR-0057](../decisions/0057-koine-document-fields.md) 决策 14、16）：`FOUR_KINDS_FROM` 是 ADR-0057 合并日的次日；加入日期是最近一次加入该路径的非合并提交的作者日期（America/Los_Angeles，变基不改它），只由合并提交加入的（解决冲突时加入）取该合并提交的作者日期，改名按新路径算加入；还没有提交（未跟踪或只暂存）的文件算新增。浅克隆读不到加入日期，这时不要求并给一条警告；CI 的检出带完整历史。`koine/0.1/C00/T01` 回填之后把要求扩到全部（其 D4）。
+研究、架构、治理与产品文档的文件名没有日期，以 git 中的加入日期区分新旧（[ADR-0057](../decisions/0057-koine-document-fields.md) 决策 14、16）：`FOUR_KINDS_FROM` 是 ADR-0057 合并日的次日；加入日期是最近一次加入该路径的非合并提交的作者日期（America/Los_Angeles，变基不改它），只由合并提交加入的（解决冲突时加入，各父提交都没有它）取该合并提交的作者日期，改名按新路径算加入；还没有提交（未跟踪或只暂存）的文件算新增。浅克隆读不到加入日期，这时不要求并给一条警告；CI 的检出带完整历史。`koine/0.1/C00/T01` 回填之后把要求扩到全部（其 D4）。
 
 开工记录的 `context` 不是必填键（[ADR-0056](../decisions/0056-koine-context-and-assignees.md) 决策 1、16）：同一脚本中的常量 `CONTEXT_FROM` 是 ADR-0056 合并日的次日；文件名日期不早于它的开工记录照 [开工记录](#开工记录) 写，没有可列的不写；早于它的写成于这条规则之前，不回填，有这个键是错误。
 
