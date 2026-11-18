@@ -11,7 +11,7 @@ denominators: {Dk: "待填写"}
 按 [任务边界与防扩张规则](../docs/governance/task-scoping.md) 的 TS-06 填写，放在 `progress/history/<project>/`，并从项目页对应任务行链接。YAML 头按 [文档元数据](../docs/governance/metadata.md#开工记录) 填写：`date` 是记录日期，与文件名的日期相同；`task` 是完整 Task ID；`baseline` 列出下面“基线”一条中的提交，写作仓库键、`@` 与 7–40 位提交号；`denominators` 写每条计数型判据冻结的条目数，没有计数型判据时删去这一行。
 
 - Task ID / 日期与时区：待填写
-- 基线：实现仓库（krepi、kalyx、kosmo 或 kyto）@待填写，casxi-build@待填写；用到冻结树或其他仓库时另列
+- 基线：实现仓库（krepi、kalyx、kosmo 或 kyto）@待填写，koine@待填写；用到冻结树或其他仓库时另列
 - 依赖核对：任务行列出的每个依赖及其状态（全部须为 COMPLETE）
 
 ## 冻结判据

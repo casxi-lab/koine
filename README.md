@@ -1,6 +1,6 @@
-# casxi-build
+# koine（原 casxi-build）
 
-Casxi（CASΞ / CΞ）的协调仓库，保存产品目标、架构、交付计划、决策和经核对的证据引用。整机与总品牌为 casξ；操作系统 krepi、桌面环境与桌面应用 GUI 开发框架 kosmo、CAS 库 kalyx、绘图 kamp、形式化工作台 krino、动态几何 kyklo、硬件 kyto（电气、结构与 HIL）、文档治理与工具 koine 等产品名与仓库的对应见 [仓库地图](docs/governance/repositories.md#产品名)。实现与原始测试结果属于各组件仓库；父目录 `Calculator/` 不是 monorepo。
+Casxi（CASΞ / CΞ）的协调仓库 `casxi-lab/koine`（2026-11-17 由 `casxi-build` 转移改名，[ADR-0054](docs/decisions/0054-koine-project.md)），保存产品目标、架构、交付计划、决策和经核对的证据引用。整机与总品牌为 casξ；操作系统 krepi、桌面环境与桌面应用 GUI 开发框架 kosmo、CAS 库 kalyx、绘图 kamp、形式化工作台 krino、动态几何 kyklo、硬件 kyto（电气、结构与 HIL）、文档治理与工具 koine 等产品名与仓库的对应见 [仓库地图](docs/governance/repositories.md#产品名)。实现与原始测试结果属于各组件仓库，例外是 `atlas/`：项目追踪工具 casxi-atlas 的代码与测试；父目录 `Calculator/` 不是 monorepo。
 
 ## 从这里开始
 

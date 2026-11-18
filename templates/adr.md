@@ -12,7 +12,7 @@ basis: []
 
 # ADR-NNNN：待填写标题
 
-新 ADR 复制本模板为 `docs/decisions/<编号>-<英文短名>.md`，编号取 main 上最大编号的下一个，链接改为相对 `docs/decisions/`。YAML 头按 [文档元数据](../docs/governance/metadata.md#adr) 填写：`date` 与“日期”一条的第一个日期相同；`status` 写 `accepted`，因为 ADR 经负责人批准后才合并；`projects` 写决策约束的项目键，只改 casxi-build 规则的写 `build`；`relations` 每项一条出向关系，修订、取代、部分取代与改变读法的关系，在被关系的 ADR 页首“后续变更”一条加注记，随同一 PR 加入；`delivers`、`concludes` 与 `basis` 没有时删去该行。编号与标题不写进 YAML 头，以文件名与标题为准。
+新 ADR 复制本模板为 `docs/decisions/<编号>-<英文短名>.md`，编号取 main 上最大编号的下一个，链接改为相对 `docs/decisions/`。YAML 头按 [文档元数据](../docs/governance/metadata.md#adr) 填写：`date` 与“日期”一条的第一个日期相同；`status` 写 `accepted`，因为 ADR 经负责人批准后才合并；`projects` 写决策约束的项目键，只改协调仓库规则的写 `build`；`relations` 每项一条出向关系，修订、取代、部分取代与改变读法的关系，在被关系的 ADR 页首“后续变更”一条加注记，随同一 PR 加入；`delivers`、`concludes` 与 `basis` 没有时删去该行。编号与标题不写进 YAML 头，以文件名与标题为准。
 
 - 日期：待填写（America/Los_Angeles）；负责人的决定作于待填写。
 - 编号：NNNN。写作时 main（待填写提交）上最大的编号是待填写；本机各 worktree、本地分支与 origin 的分支中有没有占用该编号的草稿；检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。
@@ -20,8 +20,8 @@ basis: []
 - 后续变更：暂无。
 - 依据：负责人的要求与决定，原话照录，写明题号与所选选项，不是推荐项的注明；原话与选项说明不入库时写明所在的项目组工件目录。
 - 关系：逐条写出向关系，动词与 YAML 头的 `relations` 一致；写明被关系的 ADR 的正文不改，以及页首注记是否随本 PR 加入。
-- 基线：casxi-build main@待填写；涉及的实现仓库各写一个提交。
-- 公开性：本 ADR 在私有的 casxi-build 中；写进公开仓库的文字怎样写。
+- 基线：koine main@待填写；涉及的实现仓库各写一个提交。
+- 公开性：本 ADR 在私有的 koine 仓库中；写进公开仓库的文字怎样写。
 
 ## 背景
 
