@@ -133,7 +133,7 @@
   - TS-02：阶段计划的共用模板展开后，每行仍不超过 6 条判据；
   - TS-03、TS-10：完整门的计数见上文“完整门的计数”；TS-03 中“只改 koine 的任务按 koine 的 PR 计”在 krepi 中不适用，koine 的 PR 都不计入预算，这类任务改计批次，见上文“预算”一条（负责人 2026-11-08 决定）；
   - TS-06、TS-17、TS-18：预留行的分母按条目追加；空闲时为 PLANNED，不占活动位，不记 BLOCKED；
-  - TS-07 第 5 项中"以工具或后端为交付物的 V07、V08 任务"，指交付物是证明工具或门的 V 任务（0.1 为 `krepi/0.1/V00/T00`、`krepi/0.1/V00/T05`、`krepi/0.1/V00/T06`、`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`、`krepi/0.1/V00/T11`、`krepi/0.1/V00/T12`）；第 8 项：决策任务交付比较提案之后、在 ADR 判据上等负责人决定时，不记 BLOCKED，仍为 IN PROGRESS 并占住活动位（负责人 2026-11-08 决定）。这与 [ADR-0016](../docs/decisions/0016-system-task-scoping.md) 决策 6 对 System 的读法（到达该判据时“按 TS-07 第 8 项停止并记 BLOCKED”）不同，krepi 以本条为准；这只是 krepi 对该项的读法，不改任何 ADR 的条文；
+  - TS-07 第 5 项中"以工具或后端为交付物的 V07、V08 任务"，指交付物是证明工具或门的 V 任务（0.1 为 `krepi/0.1/V00/T00`、`krepi/0.1/V00/T05`、`krepi/0.1/V00/T06`、`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`、`krepi/0.1/V00/T11`、`krepi/0.1/V00/T12`、`krepi/0.1/V00/T13`）；第 8 项：决策任务交付比较提案之后、在 ADR 判据上等负责人决定时，不记 BLOCKED，仍为 IN PROGRESS 并占住活动位（负责人 2026-11-08 决定）。这与 [ADR-0016](../docs/decisions/0016-system-task-scoping.md) 决策 6 对 System 的读法（到达该判据时“按 TS-07 第 8 项停止并记 BLOCKED”）不同，krepi 以本条为准；这只是 krepi 对该项的读法，不改任何 ADR 的条文；
   - TS-11 中"Pi 5 特有问题转到 M04、M16 或 M17 的任务"，改为登记发现；TS-11 中的形式化宿主（Darwin/arm64 宿主、`work/formal-installations/` 下的封存安装与 `artifacts/` 下的本地收据）读作托管 arm64 runner 加封存运行镜像（`krepi/0.1/V00/T00`），计费的更大 runner 属于付费 CI；
   - TS-13：入口提案就是契约行，或没有 V 任务的组件在自身行内的契约判据；krepi 不设"交叉门表"，也不设"正式功能准入"标记，F 任务、精化 V 任务与声明（`krepi/0.1/V00/T04`）分别关闭；"登记 M 侧任务"读作缺陷与重设计通道 (a)、(c)，超出预留行上限时按触发检查第 10 行新建 S 级行；V 任务的证明 PR 不改 Rust 源码，不改变行为的改写按通道 (b) 单独提交；
   - 迁移对照指 [krepi 旧编号对照](krepi-id-migration.md)。
