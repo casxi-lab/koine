@@ -48,7 +48,7 @@
 一个文件的生命周期按下列次序取第一个适用的：
 
 1. 在归档目录中：`archived`，由目录表达，不写字段。
-2. 命中 [冻结清单](#冻结清单)：`frozen`。冻结只由冻结清单表达，不写字段；冻结材料不另加 YAML 头，已有的 YAML 头（7 份 System 提案与 kyma 的立项记录）照原样保留。
+2. 命中 [冻结清单](#冻结清单)：`frozen`。冻结只由冻结清单表达，不写字段；冻结材料不另加 YAML 头，已有的 YAML 头（7 份 System 提案）照原样保留，迁入归档目录之后按原路径判定位置（[归档目录](#归档目录)）。
 3. 研究、架构、治理与产品四类文档中写了生命周期字段的：该字段的值，取 `active`、`reference` 或 `legacy`。字段的键名、写法与是否必填由 `koine/0.1/G00/T01` 的字段表定，并由它在 `scripts/check_metadata.py` 中检查；值由 `koine/0.1/C00/T01` 回填。
 4. 其余：类别表的默认生命周期。ADR 与提案沿用现有的 `status`，不另加生命周期字段：它们是 `reference`，被取代由 `status` 表达。
 
@@ -60,7 +60,6 @@
 | --- | --- | --- |
 | System 的历史记录 | `progress/history/system/**` | ADR-0055 决策 7 |
 | CAS 的历史记录 | `progress/history/cas/**` | ADR-0055 决策 7 |
-| kyma 的记录 | `progress/history/kyma/**` | ADR-0055 决策 7 |
 | 状态归档 | `progress/archive/**` | ADR-0055 决策 7 |
 | 计划归档 | `plans/archive/**` | ADR-0055 决策 7 |
 | CAS 提案记录 | `docs/proposals/cas-*.md` | ADR-0055 决策 7 |
@@ -72,13 +71,14 @@
 | System 的底层证明研究 | `docs/research/low-level-proof-feasibility.md` | ADR-0055 决策 9 |
 | System 的路线图记录 | `progress/history/roadmap/R01-system-foundation.md` | ADR-0055 决策 9 |
 
-不冻结的相关文件：CAS 目标研究（`docs/research/cas-target/` 与 `docs/research/cas-target-foundations.md`）是 `reference`，它们仍是 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的定义来源，kalyx 与 kosmo 对它们的引用不动；[krepi 旧编号对照](../../plans/krepi-id-migration.md) 是现行的登记处，为 `active`（ADR-0055 决策 8）。
+不冻结的相关文件：CAS 目标研究（`docs/research/cas-target/` 与 `docs/research/cas-target-foundations.md`）是 `reference`，它们仍是 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的定义来源，kalyx 与 kosmo 对它们的引用不动；[krepi 旧编号对照](../../plans/krepi-id-migration.md) 是现行的登记处，为 `active`（ADR-0055 决策 8）；kyma 与 kyto 共用的 [立项记录](../../progress/history/kyma/2026-11-08-founding.md) 也是 kyto 的立项记录，按 [ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md) 决策 2 留在原处，为 `reference`（ADR-0055 决策 7）。
 
 ## 归档目录
 
 - **布局。** 仓库根下的 `archive/`。冻结材料按原路径放在它下面：`progress/history/system/x.md` 移到 `archive/progress/history/system/x.md`，`plans/archive/system.md` 移到 `archive/plans/archive/system.md`。冻结材料之间的相对位置因此不变，它们之间的链接不改。
 - **内容。** `archive/` 下只有按原路径迁入的冻结材料，不放索引页、README 或其他文件。
 - **迁移。** 由 `koine/0.1/C00/T00` 按项目分批执行，承接后冻结的页由 `koine/0.1/C00/T03` 迁入（其 D1）；迁移之前冻结材料留在原处，生命周期为 `frozen`。
+- **YAML 头的位置。** [文档元数据](metadata.md#哪里必需) 按位置判定 YAML 头是否必需、是哪一种，其他位置出现 YAML 头是错误（[ADR-0042](../decisions/0042-document-metadata.md) 决策 6）；归档目录中的文件按去掉 `archive/` 的原路径判定，与类别表相同，所以已有 YAML 头的冻结材料（7 份 System 提案）迁入之后仍通过 `scripts/check_metadata.py`。检查的这一处由 `koine/0.1/C00/T00` 随检查脚本的路径常量改（其 D3）。
 
 ## 迁移的例外
 

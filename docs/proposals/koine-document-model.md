@@ -10,7 +10,7 @@ decided_by: [ADR-0055]
 # koine 文档类别与生命周期：比较提案
 
 - **性质**：`koine/0.1/G00/T00` 批 1 的比较提案（[koine 交付计划](../../plans/koine.md#任务行与执行) 的“决策任务”一条），覆盖判据 D1–D5 的候选与草稿；D2 的三案与 D3 的三个候选组交负责人选择（OD-D02–OD-D04，见 [待负责人决定](#待负责人决定)），回答写进批 2 的 ADR。本提案不是决定，推荐项是起草建议；它不改语料，不增加任何任务的交付物或判据（TS-01）。
-- **决定**：负责人 2026-11-18 的回答与采纳见 [ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)，规则在 [文档类别与生命周期](../governance/documents.md)；与下文推荐不同的只有 CAS 研究（只归档两份专题研究，20 份目标研究保留为 `reference`），另 9 个文件之外还纳入了 `progress/history/roadmap/R01-system-foundation.md`。下文照批 1 原样保留。
+- **决定**：负责人 2026-11-18 的回答与采纳见 [ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)，规则在 [文档类别与生命周期](../governance/documents.md)；与下文推荐不同的是 CAS 研究（只归档两份专题研究，20 份目标研究保留为 `reference`）与 kyma 的立项记录（也是 kyto 的立项记录，按 ADR-0036 决策 2 留在原处为 `reference`，ADR-0055 决策 7），另 9 个文件之外还纳入了 `progress/history/roadmap/R01-system-foundation.md`。下文照批 1 原样保留。
 - **判据与分母**：任务行见 [0.1 阶段计划](../../plans/koine-0.1.md#koine01g00-文档模型决策)；细化与分母见 [开工记录](../../progress/history/koine/2026-11-18-g00-t00-start.md)：D1 为 1,057 个文件，D3 为 397 个文件，D5 为 36 个文件。
 - **基线**：koine main@`3798196a`。下文的计数都由项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/g00-t00/draft/doc_model_draft.py` 与同目录的两个查询辅助脚本在这一提交上算出（只用标准库，从 git 读，不读工作区），输出在 `koine-01/g00-t00/out/`；正式的检查在批 2 写进 `scripts/`。研究、架构、治理与产品文档的逐文件证据取自阶段 0 盘点的 `survey-research-architecture.md`（casxi-build `a569d1b`）。
 

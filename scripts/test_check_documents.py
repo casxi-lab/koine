@@ -85,8 +85,20 @@ class RulesPage(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(len(rules), 21)
         self.assertEqual(len({rule.key for rule in rules}), 21)
-        self.assertEqual(len(frozen), 13)
+        self.assertEqual(len(frozen), 12)
         self.assertTrue(all(entry for _, _, entry in frozen))
+
+    def test_repository_frozen_list_keeps_the_shared_founding_record_in_place(self):
+        # The founding record that kyma and kyto share stays in place (ADR-0036 decision 2): it is reference, not
+        # frozen material, while the archived kyma plans and state are frozen (ADR-0055 decision 7).
+        errors: list[str] = []
+        rules, frozen = load_rules((ROOT / RULES_PAGE).read_text(), errors)
+        self.assertEqual(errors, [])
+        self.assertEqual(lifecycle("progress/history/kyma/2026-11-08-founding.md", rules, frozen), "reference")
+        self.assertFalse(check_documents.is_frozen_material("archive/progress/history/kyma/2026-11-08-founding.md",
+                                                            frozen))
+        self.assertEqual(lifecycle("plans/archive/kyma.md", rules, frozen), "frozen")
+        self.assertEqual(lifecycle("progress/archive/kyma-0.1.md", rules, frozen), "frozen")
 
     def test_separator_row_is_not_a_category(self):
         errors: list[str] = []
