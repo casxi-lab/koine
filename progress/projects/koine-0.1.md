@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.1/G00 | IN PROGRESS | NOT RUN | 4 个任务；T00 COMPLETE |
+| koine/0.1/G00 | IN PROGRESS | NOT RUN | 4 个任务；T00 COMPLETE，T02 IN PROGRESS |
 | koine/0.1/G01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | T00 已开工 |
 | koine/0.1/A01 | PLANNED | NOT RUN | — |
@@ -23,7 +23,7 @@
 | --- | --- | --- | --- |
 | koine/0.1/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0055；[开工](../history/koine/2026-11-18-g00-t00-start.md)、[批 1](../history/koine/2026-11-18-g00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t00-close.md)、[计划变更](../history/koine/2026-11-18-g00-t00-plan-change.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T01 | PLANNED | NOT RUN | — |
-| koine/0.1/G00/T02 | PLANNED | NOT RUN | — |
+| koine/0.1/G00/T02 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-g00-t02-start.md)；[批 1](../history/koine/2026-11-18-g00-t02-batch1.md) 比较提案，未勾选（第 1 次）；D2 待负责人（OD-D05）；预算 2 批，用 1 |
 | koine/0.1/G00/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T01 | PLANNED | NOT RUN | — |
@@ -46,7 +46,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
 1. `koine/0.1/A00/T00`（A 线，已开工）：本批判据 D1、D2（批 1）；D3–D6 在合并之后完成，D3 照 OD-D01 的决定；剩余预算 1 批。
-2. `koine/0.1/G00/T02`（G/C 线）：本批判据待开工记录；剩余预算 2 批。
+2. `koine/0.1/G00/T02`（G/C 线，已开工）：批 2 → D1–D5；剩余预算 1 批。
 
 ## 待负责人决定
 
@@ -54,6 +54,7 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| OD-D05 | 预留行的可执行性是否改为只按发现登记新加的“承接任务”列判定、何时生效：各页加列起生效；四页都回填后一起生效；krepi 不改、仍按“建议归属”的文字（按 ADR-0054 决策 2 的例外问，涉及 krepi 0.1 的三条预留行） | `koine/0.1/G00/T02` D2、D3；`koine/0.1/C00/T02` D3；`koine/0.1/A02/T00` D2 | 推荐各页加列起生效（koine 0.1 随 `koine/0.1/G00/T02` 批 2，krepi 0.1 随 `koine/0.1/C00/T02` 的 krepi 一批）；决定前批 2 不写 ADR 正文 |
 
 ### 已决定
 
