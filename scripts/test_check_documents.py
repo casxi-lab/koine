@@ -151,6 +151,10 @@ class Categories(Fixture):
     def test_frozen_entry_without_files_is_an_error(self):
         errors, _, _ = self.check([path for path in FILES if not path.startswith("progress/history/system/")])
         self.assertError(errors, f"{RULES_PAGE}:13: frozen-list entry 旧记录 matches no file")
+        # Each path rule of a row counts: a misspelt or missing file in a row that lists files is an error
+        # even when the other rules of the row match.
+        errors, _, _ = self.check([path for path in FILES if path != "plans/legacy.md"])
+        self.assertEqual(errors, [f"{RULES_PAGE}:14: frozen-list entry 旧计划 matches no file: plans/legacy.md"])
 
     def test_lifecycle_order(self):
         errors: list[str] = []
@@ -227,6 +231,10 @@ class LinkTargets(Fixture):
         self.assertTrue(outside_repository(self.root, source, "../../outside.md"))
         self.assertFalse(outside_repository(self.root, source, "../README.md"))
         self.assertFalse(outside_repository(self.root, source, "b.md"))
+        self.assertFalse(outside_repository(self.root, source, "../docs/../README.md"))
+        # Leaving the root and coming back through the checkout directory's name depends on that name.
+        self.assertTrue(outside_repository(self.root, source, f"../../{self.root.name}/README.md"))
+        self.assertTrue(outside_repository(self.root, source, f"../../{self.root.name}/docs/../README.md"))
 
     def test_check_docs_rejects_links_outside_the_repository(self):
         outside = tempfile.TemporaryDirectory()
@@ -234,15 +242,17 @@ class LinkTargets(Fixture):
         target = Path(outside.name).resolve() / "handoff.md"
         target.write_text("# Handoff\n")
         repository = self.root / "repo"
-        self.write("repo/README.md", f"# Fixture\n\n- [绝对]({target})\n- [内部](docs/a.md)\n- [越出](../escape.md)\n")
+        self.write("repo/README.md", f"# Fixture\n\n- [绝对]({target})\n- [内部](docs/a.md)\n- [越出](../escape.md)\n"
+                                     "- [绕回](../repo/docs/a.md)\n")
         self.write("repo/docs/a.md", "# A\n")
         self.write("escape.md", "# Escape\n")
         errors, _ = _check_docs.validate(repository)
         flagged = [error for error in errors if "is an absolute path or leaves the repository" in error]
-        self.assertEqual(len(flagged), 2, errors)
+        self.assertEqual(len(flagged), 3, errors)
         self.assertTrue(any(str(target) in error for error in flagged), errors)
         self.assertTrue(any("../escape.md" in error for error in flagged), errors)
-        self.assertFalse(any("docs/a.md" in error for error in flagged), errors)
+        self.assertTrue(any("../repo/docs/a.md" in error for error in flagged), errors)
+        self.assertFalse(any("link target docs/a.md " in error for error in flagged), errors)
         self.assertFalse(any("missing link target" in error and str(target) in error for error in errors), errors)
 
     def test_check_docs_reports_document_warnings_and_errors(self):

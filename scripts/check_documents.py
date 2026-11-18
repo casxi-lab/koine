@@ -10,8 +10,9 @@ applies them, so the rules page is the only place where they are written:
   that matches no row or more than one row is an error;
 - the frozen list: the frozen material. The lifecycle of a file is archived in the archive directory, frozen
   when it matches the frozen list, and otherwise the default of its category (the YAML field of the four
-  document kinds is added by koine/0.1/G00/T01). An entry that matches no file, neither at its path nor in
-  the archive directory, is an error, and so is a file in the archive directory that is not frozen material;
+  document kinds is added by koine/0.1/G00/T01). A path rule of an entry that matches no file, neither at
+  its path nor in the archive directory, is an error, and so is a file in the archive directory that is not
+  frozen material;
 - entry reachability of the files that are not Markdown: such a file is reachable when a Markdown file that
   check-docs.py found reachable from README.md links to it or to a directory that contains it (not the
   repository root), with a Markdown link, a reference definition or an HTML src, srcset or href attribute.
@@ -210,13 +211,25 @@ def tracked_files(root: Path) -> list[str]:
 
 
 def outside_repository(root: Path, source: Path, link_path: str) -> bool:
-    """Whether the path of a local link in the file `source` is absolute or resolves outside `root`.
+    """Whether the path of a local link in the file `source` is absolute or leaves `root`.
 
     Such a link resolves against the local file system, so it can pass in one checkout and fail in another
-    or in CI; paths outside the repository are written as inline code (docs/governance/documents.md)."""
+    or in CI; paths outside the repository are written as inline code (docs/governance/documents.md). A
+    relative path leaves the repository when it climbs above the root at any point, also when it comes back
+    through the name of the checkout directory (../<checkout>/x.md), which differs between checkouts; it is
+    judged on the text, and also after symbolic links are resolved."""
     if link_path.startswith("/"):
         return True
-    return not (source.parent / link_path).resolve().is_relative_to(root.resolve())
+    resolved_root = root.resolve()
+    try:
+        directory = source.parent.resolve().relative_to(resolved_root).as_posix()
+    except ValueError:
+        directory = None
+    if directory is not None:
+        joined = posixpath.normpath(posixpath.join(directory, link_path))
+        if joined == ".." or joined.startswith("../"):
+            return True
+    return not (source.parent / link_path).resolve().is_relative_to(resolved_root)
 
 
 def link_targets(source: str, body: str) -> list[str]:
@@ -275,9 +288,12 @@ def validate_documents(root: Path, docs: dict[Path, str], reachable_markdown: se
             errors.append(f"{path}: matches more than one document category: {', '.join(keys)}")
         if path.startswith(ARCHIVE) and not is_frozen_material(path, frozen):
             errors.append(f"{path}: the archive directory holds only frozen material ({RULES_PAGE}#冻结清单)")
+    # Every path rule of an entry matches a file, so that a misspelt name in a row that lists files is found.
+    normalised = [normalise(path) for path in files]
     for number, group, entry in frozen:
-        if entry and not any(matches_any(normalise(path), entry) for path in files):
-            errors.append(f"{RULES_PAGE}:{number}: frozen-list entry {group} matches no file")
+        for pattern in entry:
+            if not any(glob_match(path, pattern) for path in normalised):
+                errors.append(f"{RULES_PAGE}:{number}: frozen-list entry {group} matches no file: {pattern}")
     states = [lifecycle(path, rules, frozen) for path in files]
     counts["document_frozen"] = states.count("frozen")
     counts["document_archived"] = states.count("archived")

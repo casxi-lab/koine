@@ -27,7 +27,7 @@ basis: [progress/history/koine/2026-11-18-g00-t00-start.md, progress/history/koi
   3. OD-D03 第 2 组（D3，System 与 CAS 的旧编号对照 2 份；约 11:02 UTC）：“冻结归档 (Recommended)”。更正（11:15 UTC）：题面把文件名误写成 `plans/id-migration.md` 与 `plans/krepi-id-migration.md`；开工记录冻结的候选组是 `plans/id-migration.md`（System）与 `plans/cas-id-migration.md`（CAS），题面的描述（System 与 CAS、`check_cas_tracks.py` 读它）指的也是这两份，决定按这两份执行；`plans/krepi-id-migration.md` 是现行的登记处，不冻结（kalyx 线约 11:1x UTC 指出）。
   4. OD-D03 第 3 组（D3，CAS 研究 22 份；约 11:02 UTC）：“只归档 2 份专题研究”（**不是推荐项**；推荐“全部冻结归档”）：20 份目标研究按盘点保留为 reference，kalyx 与 kosmo 的引用不动。题面注明尚未征询 kalyx 线、答后告知。
   5. OD-D04（DD-05，另 9 个文件与 `progress/history/roadmap/R01-system-foundation.md`；约 11:02 UTC）：“纳入 9 个与 R01 (Recommended)”：批准计划变更，冻结清单由开工的 397 项增为 397 加 10 项，`koine/0.1/C00/T00` 的迁移范围随之增加，批 2 随本 ADR 带计划变更记录。
-  6. 负责人对 DD-01 与 DD-04 的指派：两条都交本任务批 2（[koine 0.1 阶段状态](../../progress/projects/koine-0.1.md#发现登记) 的建议归属；DD-04 一条负责人 2026-11-18 选“改为行内路径，并登记发现”）。
+  6. DD-01 与 DD-04 的建议归属：两条都写本任务批 2（[koine 0.1 阶段状态](../../progress/projects/koine-0.1.md#发现登记) 的“建议归属”，由 `koine/0.1/A00/T00` 登记、随 koine#479 合入；不是负责人的指派）。DD-04 一条，负责人 2026-11-18 对那两处链接选“改为行内路径，并登记发现”，没有就检查归哪个任务作答。
   7. 材料在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/doc-governance-2026-11-17/koine-01/`（不入库）：回答原文 `owner-answers.md`；批 1 的草稿脚本与输出 `g00-t00/`；批 1 的独立审查 `g00-t00-review.md`；本批对开工提交的复核 `g00-batch2-scratch/verify_start.py` 与 `surface.py` 及其输出。盘点见 `../phase0/`。
 - 关系：
   - **细化 [ADR-0054](0054-koine-project.md) 决策 5。** 该决策定下冻结材料迁入归档目录，把布局、候选组与“只改链接路径”的例外留给本任务的 ADR；本 ADR 写定它们（决策 7–12）。ADR-0054 的正文不改，不加注记。
@@ -93,7 +93,7 @@ basis: [progress/history/koine/2026-11-18-g00-t00-start.md, progress/history/koi
    - System 与 CAS 的旧编号对照 `plans/id-migration.md` 与 `plans/cas-id-migration.md`：冻结归档（“冻结归档 (Recommended)”，按 11:15 UTC 的更正读作这两份）。`plans/krepi-id-migration.md` 不在候选组中，是现行的登记处，类别 `ledger`、生命周期 `active`。读旧编号的入口链接与 `check_cas_tracks.py` 的路径常量在迁移时只改路径（`koine/0.1/C00/T00` D2、D3）。
    - CAS 研究：只冻结归档两份专题研究 `docs/research/cas-advanced-functions.md` 与 `cas-optimization.md`（“只归档 2 份专题研究”，不是推荐项）；20 份目标研究（`docs/research/cas-target/` 19 份与 `cas-target-foundations.md`）留在原处，生命周期 `reference`，仍是 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的定义来源，kalyx 与 kosmo 对它们的引用不动。
 9. **另 10 个文件（负责人已定，OD-D04“纳入 9 个与 R01 (Recommended)”；计划变更见决策 17）。** DD-05 的 9 个文件（System 的 7 份提案 `activation-admission`、`low-level-proof-pilot`、`object-authority-lifecycle`、`object-wait`、`shared-group-stop`、`shared-thread-cancellation`、`shared-thread-fault`，`templates/cas-proposal-record.md` 与 `docs/research/low-level-proof-feasibility.md`）与 `progress/history/roadmap/R01-system-foundation.md` 冻结归档。7 份 System 提案由此属于 0.1 阶段门第 5 项的冻结材料，由 `koine/0.1/C00/T00` 迁移。
-10. **冻结清单（设计定，随本 ADR 审阅）。** 冻结材料的全部清单写在规则页的 [冻结清单](../governance/documents.md#冻结清单)，13 组，每组写路径规则与依据（本 ADR 的决策号），检查读它（决策 16）。清单只由决策 ADR 增改；解冻只经负责人的 ADR。开工提交上，冻结清单命中 387 个文件（6,681,903 字节，按字节序排列的清单 SHA-256 `cfa43377…46773d0`），加上留在原处的 20 份 CAS 目标研究，D3 的 407 项都有处置。
+10. **冻结清单（设计定，随本 ADR 审阅）。** 冻结材料的全部清单写在规则页的 [冻结清单](../governance/documents.md#冻结清单)，13 组，每组写路径规则与依据（本 ADR 的决策号），检查读它（决策 16）。清单只按决策 ADR 增改，每一项的依据写决策号；承接后冻结的页由 `koine/0.1/G00/T03` 的处置表定，承接方合并之后由 `koine/0.1/C00/T03` 加入并迁入归档（规则推出：其 D1、D3）；解冻只经负责人的 ADR。开工提交上，冻结清单命中 387 个文件（6,681,903 字节，按字节序排列的清单 SHA-256 `cfa43377…46773d0`），加上留在原处的 20 份 CAS 目标研究，D3 的 407 项都有处置。
 
 ### 归档布局与例外（D4）
 
@@ -103,12 +103,12 @@ basis: [progress/history/koine/2026-11-18-g00-t00-start.md, progress/history/koi
 ### 入口可达与链接的目标（D5）
 
 13. **入口可达（规则推出：任务行 D5；目录链接与 HTML 属性的判定为设计定，随本 ADR 审阅）。** 每个文件都要从根 `README.md` 经链接可达。Markdown 文件仍按 check-docs 原有的逐文件检查判定，不可达是错误，目录链接与 HTML 属性不放宽它；其他文件被可达的 Markdown 文件以链接、引用式链接定义或 HTML 的 `src`、`srcset`、`href` 指向，或其所在目录（仓库根除外）被指向，即为可达，不可达的在 `koine/0.1/C00/T03` 关闭之前是警告（常量 `REACHABILITY_ERRORS`），它关闭时改为错误。本批的检查在开工提交上得出的不可达文件与开工记录冻结的 36 项相同（SHA-256 `b7be53a5…714d86`），每项的处置写在开工记录，由 `koine/0.1/C00/T03` 执行；本任务不改语料。
-14. **链接的目标（DD-04 的处置；负责人把 DD-04 交本批，见依据第 6 项；规则推出：本机与 CI 的结果一致）。** Markdown 链接与引用式链接定义的路径以 `/` 开头、或相对路径越出仓库根的，check-docs 一律报错；仓库外的本机日志与私有产物照跟踪约定写成行内路径。main 上这样的链接为 0（DD-04 的两处已在 `koine/0.1/A00/T00` 批 1 改为行内路径）。规则写在规则页的 [链接的目标](../governance/documents.md#链接的目标)。
+14. **链接的目标（DD-04 的处置；规则本身为规则推出：本机与 CI 的结果一致；把它放进本任务为设计定，随本 ADR 审阅：任务行没有这一项，DD-04 的建议归属写本批，见依据第 6 项，负责人否决时删去本条与 check-docs 中的这项检查，DD-04 回到 OPEN）。** Markdown 链接与引用式链接定义的路径以 `/` 开头、或相对路径越出仓库根的（中途越出、再经 checkout 目录名回到仓库的也算），check-docs 一律报错；仓库外的本机日志与私有产物照跟踪约定写成行内路径。main 上这样的链接为 0（DD-04 的两处已在 `koine/0.1/A00/T00` 批 1 改为行内路径）。规则写在规则页的 [链接的目标](../governance/documents.md#链接的目标)。
 
 ### 规则的落点、检查与计划变更（D6）
 
 15. **规则页与信息归属（设计定，随本 ADR 审阅，取提案的推荐）。** 规则写进新的 [docs/governance/documents.md](../governance/documents.md)（类别表、生命周期、冻结清单、归档目录、迁移的例外、入口可达、链接的目标与实现仓库的扩展），不写进文档元数据，不另建第三处；[文档元数据](../governance/metadata.md) 只管 YAML 头与结构化的表，首段加一句指向规则页。[CONTRIBUTING](../../CONTRIBUTING.md#文档信息归属) 的信息归属表加两行：文件的类别、生命周期、冻结清单与归档规则（规则页）；冻结材料（归档目录，迁移之前在原处）。
-16. **检查与测试（规则推出：任务行 D1、D5、D6 与 DD-01、DD-04）。** `scripts/check_documents.py` 读规则页的两张表：每个文件恰好命中一个类别、冻结清单的每一项都命中文件、归档目录中只有冻结材料，否则是错误；非 Markdown 文件的入口可达按决策 13 给警告；判定链接是否越出仓库，check-docs 据此报错（决策 14）。check-docs 运行它。文件是 `atlas/` 之外被跟踪的文件加上没有被忽略的未跟踪文件。测试在 `scripts/test_check_documents.py`（CI 运行 `scripts/` 下的 `test_*.py`）。DD-01 按 TS-08 的例外在本 PR 中修复：`tests/test_check_docs.py` 的夹具改为把 System 计划与状态写在 `plans/archive/` 与 `progress/archive/`，并像已隔离的 CAS 编号检查一样隔离 CAS 阶段、YAML 头与类别三种检查（各有 `scripts/` 下的测试）；同一文件加 DD-04 的回归。把 `tests/` 加入 CI 要计划变更，本 ADR 不做。
+16. **检查与测试（规则推出：任务行 D1、D5、D6 与 DD-01、DD-04）。** `scripts/check_documents.py` 读规则页的两张表：每个文件恰好命中一个类别、冻结清单每一行的每个路径规则都命中文件、归档目录中只有冻结材料，否则是错误；非 Markdown 文件的入口可达按决策 13 给警告；判定链接是否越出仓库，check-docs 据此报错（决策 14）。check-docs 运行它。文件是 `atlas/` 之外被跟踪的文件加上没有被忽略的未跟踪文件。测试在 `scripts/test_check_documents.py`（CI 运行 `scripts/` 下的 `test_*.py`）。DD-01 按 TS-08 的例外在本 PR 中修复：`tests/test_check_docs.py` 的夹具改为把 System 计划与状态写在 `plans/archive/` 与 `progress/archive/`，并像已隔离的 CAS 编号检查一样隔离 CAS 阶段、YAML 头与类别三种检查（各有 `scripts/` 下的测试）；同一文件加 DD-04 的回归。把 `tests/` 加入 CI 要计划变更，本 ADR 不做。
 17. **计划变更（负责人已定，OD-D04 即批准；写法为规则推出）。** 冻结清单比开工记录多 10 项，D3 的分母由 397 增为 407（TS-06），`koine/0.1/C00/T00` D1 的迁移清单随之增加；本 PR 带一份 [计划变更记录](../../progress/history/koine/2026-11-18-g00-t00-plan-change.md)（`tasks` 为 `koine/0.1/G00/T00` 与 `koine/0.1/C00/T00`），改写两行的这两条判据与 [0.1 阶段计划](../../plans/koine-0.1.md) 用语中“冻结材料”一句，使阶段门第 5 项按冻结清单读。判据条数不变，没有已勾选的判据被重开。
 
 ## 不采纳的方案
