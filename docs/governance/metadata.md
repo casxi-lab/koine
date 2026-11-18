@@ -1,6 +1,6 @@
 # 文档元数据
 
-本页是 casxi-build 文档中结构化元数据的唯一规则：ADR、提案、历史记录与模板开头的 YAML 头（front matter），以及计划与状态页中结构化的表。决策理由见 [ADR-0042](../decisions/0042-document-metadata.md)。YAML 头由 `scripts/check_metadata.py` 检查，它在 `scripts/check-docs.py` 的检查链中运行；私有的 casxi-atlas 仓库读取这些数据生成项目追踪网站，生成的索引只在 casxi-atlas，不写回本仓库。增改种类、键或枚举值时，在同一个 PR 中改本页、模板、检查脚本与测试，并写一份维护记录。
+本页是协调仓库（koine，原 casxi-build）文档中结构化元数据的唯一规则：ADR、提案、历史记录与模板开头的 YAML 头（front matter），以及计划与状态页中结构化的表。决策理由见 [ADR-0042](../decisions/0042-document-metadata.md)。YAML 头由 `scripts/check_metadata.py` 检查，它在 `scripts/check-docs.py` 的检查链中运行；本仓库 `atlas/` 中的抽取器（casxi-atlas）读取这些数据生成项目追踪网站，生成的索引只在网站的数据包中，不写入仓库的文档（[ADR-0054](../decisions/0054-koine-project.md) 决策 3）。增改种类、键或枚举值时，在同一个 PR 中改本页、模板、检查脚本与测试，并写一份维护记录。
 
 ## 块的写法
 
@@ -25,8 +25,8 @@ check-docs 在标题计数、数学式、链接、表宽与编号引用的检查
 | PR | 仓库键、`#`、编号 | `krepi#34`、`casxi-build#319` | 格式 |
 | 提交 | 仓库键、`@`、7–40 位小写十六进制 | `krepi@dc973a0` | 格式 |
 | 标签 | 仓库键、`@`、标签名 | `kalyx@v0.1.0` | 格式 |
-| 制品 | 其他仓库：仓库键、可选的 `@` 提交、`:`、路径；本仓库（`casxi-build`，迁移后为 `koine`）：仓库内路径 | `krepi@dc973a0:docs/security.md`、`plans/kyto.md` | 本仓库的路径须存在 |
-| 文档 | 本仓库（`casxi-build`，迁移后为 `koine`）内路径 | `progress/history/krepi/2026-11-10-f03-t09-start.md` | 须存在 |
+| 制品 | 其他仓库：仓库键、可选的 `@` 提交、`:`、路径；本仓库（koine，原 casxi-build）：仓库内路径 | `krepi@dc973a0:docs/security.md`、`plans/kyto.md` | 本仓库的路径须存在 |
+| 文档 | 本仓库（koine，原 casxi-build）内路径 | `progress/history/krepi/2026-11-10-f03-t09-start.md` | 须存在 |
 | 日期 | `YYYY-MM-DD`，America/Los_Angeles | `2026-11-10` | 不加引号 |
 
 仓库键：`casxi-build`、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`casxi-cas`、`casxi-system`、`casxi-atlas`、`koine`。仓库键按被引用对象的时间取：协调仓库转移改名为 `casxi-lab/koine` 之前的 PR 与提交写 `casxi-build`（并入之前的工具写 `casxi-atlas`），之后的写 `koine`；已有记录与 ADR 中的引用不改写（[ADR-0054](../decisions/0054-koine-project.md) 决策 1；[维护记录](../../progress/history/maintenance/2026-11-17-koine-keys.md)）。项目键（`projects` 的值）：`build`（只改 casxi-build 规则时）、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`koine`、`system`、`cas`。
