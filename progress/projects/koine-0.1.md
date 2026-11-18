@@ -21,7 +21,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.1/G00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-g00-t00-start.md)；判据未勾选；D2、D3 待负责人（OD-D01–OD-D03）；预算 2 批，用 0 |
+| koine/0.1/G00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-g00-t00-start.md)；[批 1](../history/koine/2026-11-18-g00-t00-batch1.md) 比较提案，未勾选（第 1 次）；D2、D3 待负责人（OD-D02–OD-D04）；预算 2 批，用 1 |
 | koine/0.1/G00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/G00/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/G00/T03 | PLANNED | NOT RUN | — |
@@ -46,7 +46,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
 1. `koine/0.1/A00/T00`（A 线，已开工）：本批判据 D1、D2（批 1）；D3–D6 在合并之后完成，D3 照 OD-D01 的决定；剩余预算 1 批。
-2. `koine/0.1/G00/T00`（G/C 线）：批 1 → 比较提案（D1–D5 的草稿，不勾选）；剩余预算 2 批。
+2. `koine/0.1/G00/T00`（G/C 线）：批 2 → D1–D6（ADR、规则页、检查与测试），在 OD-D02–OD-D04 回答之后；剩余预算 1 批。
 
 ## 待负责人决定
 
