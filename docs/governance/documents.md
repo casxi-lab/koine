@@ -25,12 +25,12 @@
 | `record` | 历史记录 | `progress/history/*.md`、`progress/history/*/*.md` | — | `reference` |
 | `data` | 数据表 | `progress/data/*/*` | — | `reference` |
 | `template` | 模板 | `templates/*.md` | — | `active` |
-| `check` | 检查脚本与测试 | `scripts/*.py`、`tests/*.py` | — | `active` |
+| `check` | 检查脚本与测试 | `scripts/*.py`、`tests/*.py`、`scripts/fixtures/**` | — | `active` |
 | `tool` | 本机工具 | `tools/*/**` | — | `active` |
 | `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`.github/workflows/*.yml` | — | `active` |
 | `asset` | 图像资源 | `.github/assets/*` | — | `active` |
 
-- **与“哪里必需”的关系。** [文档元数据](metadata.md#哪里必需) 中要求 YAML 头的 4 类都在同名类别中：ADR 在 `decision`，提案在 `proposal`，历史记录在 `record`，模板在 `template`；同一类别中不要求 YAML 头的文件只因只用于冻结项目，或是该表写明的个例。“哪里必需”的条文不由本页改，四类文档的要求由 `koine/0.1/G00/T01` 改。
+- **与“哪里必需”的关系。** [文档元数据](metadata.md#哪里必需) 中带 YAML 头的各类都在同名类别中：ADR 在 `decision`，提案在 `proposal`，历史记录在 `record`，模板在 `template`，研究、架构、治理与产品文档在 `research`、`architecture`、`governance` 与 `product`（它们的 `kind` 就是类别键，[ADR-0057](../decisions/0057-koine-document-fields.md)）；同一类别中不要求 YAML 头的文件只因只用于冻结项目，或是该表写明的个例。“哪里必需”的条文不由本页改。
 - **与抽取器的关系。** 抽取器的文档种类（`atlas/shared/model.ts` 的 `DocKind`）中 `archive` 是位置，不是角色，它的文件按本表归入各类别，归档由生命周期表达；`governance` 中的 AGENTS 与 CONTRIBUTING 归 `entry`；`readme` 与 `other` 中 `tools/heavy/` 下的两页归 `tool`。抽取器改读本表由 `koine/0.1/A02/T00` 做。逐类的对照见 ADR-0055 决策 2。
 
 ## 生命周期
@@ -49,7 +49,7 @@
 
 1. 在归档目录中：`archived`，由目录表达，不写字段。
 2. 命中 [冻结清单](#冻结清单)：`frozen`。冻结只由冻结清单表达，不写字段；冻结材料不另加 YAML 头，已有的 YAML 头（7 份 System 提案）照原样保留，迁入归档目录之后按原路径判定位置（[归档目录](#归档目录)）。
-3. 研究、架构、治理与产品四类文档中写了生命周期字段的：该字段的值，取 `active`、`reference` 或 `legacy`。字段的键名、写法与是否必填由 `koine/0.1/G00/T01` 的字段表定，并由它在 `scripts/check_metadata.py` 中检查；值由 `koine/0.1/C00/T01` 回填。
+3. 研究、架构、治理与产品四类文档中写了生命周期字段的：该字段的值，取 `active`、`reference` 或 `legacy`。字段的键名是 `lifecycle`，只在与本表的默认生命周期不同时写，写法与检查见 [文档元数据](metadata.md#研究架构治理与产品)（[ADR-0057](../decisions/0057-koine-document-fields.md)）；值由 `koine/0.1/C00/T01` 回填。
 4. 其余：类别表的默认生命周期。ADR 与提案沿用现有的 `status`，不另加生命周期字段：它们是 `reference`，被取代由 `status` 表达。
 
 ## 冻结清单

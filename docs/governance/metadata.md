@@ -1,6 +1,6 @@
 # 文档元数据
 
-本页是协调仓库（koine，原 casxi-build）文档中结构化元数据的唯一规则：ADR、提案、历史记录与模板开头的 YAML 头（front matter），以及计划与状态页中结构化的表。决策理由见 [ADR-0042](../decisions/0042-document-metadata.md)。YAML 头由 `scripts/check_metadata.py` 检查，它在 `scripts/check-docs.py` 的检查链中运行；本仓库 `atlas/` 中的抽取器（atlas）读取这些数据生成项目追踪网站，生成的索引只在网站的数据包中，不写入仓库的文档（[ADR-0054](../decisions/0054-koine-project.md) 决策 3）。增改种类、键或枚举值时，在同一个 PR 中改本页、模板、检查脚本与测试，并写一份维护记录。文件的类别、生命周期、冻结清单与归档目录不在本页，见 [文档类别与生命周期](documents.md)（[ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)）。
+本页是协调仓库（koine，原 casxi-build）文档中结构化元数据的唯一规则：ADR、提案、历史记录、模板与研究、架构、治理、产品文档开头的 YAML 头（front matter），以及计划与状态页中结构化的表。决策理由见 [ADR-0042](../decisions/0042-document-metadata.md)；研究、架构、治理与产品文档的字段见 [ADR-0057](../decisions/0057-koine-document-fields.md)。YAML 头由 `scripts/check_metadata.py` 检查，它在 `scripts/check-docs.py` 的检查链中运行；本仓库 `atlas/` 中的抽取器（atlas）读取这些数据生成项目追踪网站，生成的索引只在网站的数据包中，不写入仓库的文档（[ADR-0054](../decisions/0054-koine-project.md) 决策 3）。增改种类、键或枚举值时，在同一个 PR 中改本页、模板、检查脚本与测试，并写一份维护记录。文件的类别、生命周期、冻结清单与归档目录不在本页，见 [文档类别与生命周期](documents.md)（[ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)）。
 
 ## 块的写法
 
@@ -8,7 +8,7 @@
 - **解析。** 内容用锁定版本的 PyYAML 安全加载，结果必须是映射；重复的键、字段表之外的键都是错误。`kind` 必填，决定适用的字段表。
 - **键与值。** 键是 ASCII 的 `snake_case`。不加引号的值只能是 ASCII 记号：编号、引用、路径、日期、整数与 `true`；其余字符串（中文、含空格的文字）用双引号。列表用流式（`[a, b]`）或块式（每项一行 `  - a`）；流式映射（`{k: v}`）只用在字段表写明的键上。没有内容的键删去，不写空值。
 - **不用的写法。** 锚点、别名、标签、指令、多文档、注释、块标量（`|`、`>`）、单引号与嵌套的块映射；`$`、反引号与 Markdown 链接。说明文字放在正文：GitHub 把 YAML 头显示为页首的表，其中的链接不能点。
-- **不重复的事实。** 不写 ADR 的编号与标题（以文件名与标题为准）、记录所属的项目（以目录为准）、任务的当前状态（以状态页为准），也不写加入该文件的 koine PR、合并提交、合并时间与以后的修改（读取器从 git 得到）。与正文重复的少数值由检查脚本核对：ADR 的 `date` 与“日期”一条、记录的 `date` 与文件名、判据行与判据字段。
+- **不重复的事实。** 不写 ADR 的编号与标题（以文件名与标题为准）、记录与目标研究所属的项目（以目录为准）、任务的当前状态（以状态页为准），也不写加入该文件的 koine PR、合并提交、合并时间与以后的修改（读取器从 git 得到）。与正文重复的少数值由检查脚本核对：ADR 的 `date` 与“日期”一条、记录的 `date` 与文件名、判据行与判据字段，以及研究的 `date` 与页首的日期行、`baseline` 与页首的快照提交、`codes` 与正文的代码小节和代码表（[研究、架构、治理与产品](#研究架构治理与产品)）。
 
 check-docs 在标题计数、数学式、链接、表宽与编号引用的检查之前把 YAML 头的各行换成空行，正文的行号不变；行尾空格的检查仍覆盖 YAML 头。
 
@@ -212,6 +212,78 @@ merges: [krepi@7b131a5]
 # 批次记录：krepi/0.1/F04/T08 批 1
 ```
 
+## 研究、架构、治理与产品
+
+`docs/research/`、`docs/architecture/`、`docs/governance/` 与 `docs/product/` 下的 Markdown，即 [类别表](documents.md#类别表) 中类别为 `research`、`architecture`、`governance` 与 `product` 的文件（[ADR-0057](../decisions/0057-koine-document-fields.md)）。`kind` 就是所在的类别键，检查核对两者相同。[冻结清单](documents.md#冻结清单) 中的文件不加 YAML 头，迁入归档目录之后按原路径判定，同样不加。研究按位置分三种：
+
+| 研究 | 文件 | 项目与代码 |
+| --- | --- | --- |
+| 目标研究的域文档 | 下表四个目录中的文件 | 项目由目录给出，不写 `projects`；写 `codes` |
+| 目标研究的共用约定页 | `docs/research/` 顶层以目录名加 `-foundations.md` 为名的文件，如 `krepi-target-foundations.md` | 项目由文件名给出，不写 `projects` 与 `codes` |
+| 专题研究 | `docs/research/` 顶层的其他文件 | 写 `projects`，不写 `codes` |
+
+| 目录 | 项目 | 代码表 |
+| --- | --- | --- |
+| `docs/research/krepi-target/` | `krepi` | [krepi 代码目录](../../plans/krepi-target-codes.md#代码目录) 一节 |
+| `docs/research/kosmo-target/` | `kosmo` | [kosmo 目标全集](../../plans/kosmo-target-scope.md#代码目录) 的“代码目录”一节 |
+| `docs/research/kyto-target/` | `kyto` | [kyto 目标全集](../../plans/kyto-target-scope.md#代码目录) 的“代码目录”一节 |
+| `docs/research/cas-target/` | `kalyx` | 无逐个代码的表：[kalyx 目标全集](../../plans/kalyx-target-scope.md) 的导言整体引用这些研究与归档的 CAS 目标功能全集，`codes` 只与正文核对 |
+
+`docs/research/` 下的其他子目录不是目标研究的目录，其中的文件是错误；新加一组时先在上表加一行，同一 PR 改检查脚本的常量 `TARGET_GROUPS`。
+
+### 能机械填写的字段
+
+| 键 | 适用 | 必填 | 值 |
+| --- | --- | --- | --- |
+| `kind` | 四类 | 是 | `research`、`architecture`、`governance` 或 `product`，等于所在位置的类别 |
+| `date` | 研究 | 是 | 成文日期，即页首日期行的日期 |
+| `baseline` | 研究 | 页首写了快照提交时必填，否则不写 | 页首的快照提交，提交引用的列表，不重复 |
+| `codes` | 目标研究的域文档 | 是 | 正文的代码小节的代码，按小节在正文中的次序 |
+
+### 要人填写的字段
+
+| 键 | 适用 | 必填 | 值 |
+| --- | --- | --- | --- |
+| `lifecycle` | 四类 | 否：只在与类别表的默认生命周期不同时写 | `active`、`reference` 或 `legacy`，不等于所在类别的默认值（研究为 `reference`，其余三类为 `active`）；冻结与归档由冻结清单与归档目录表达，不写（[生命周期](documents.md#生命周期)） |
+| `successor` | 四类 | `lifecycle` 为 `legacy` 时必填，否则不写 | 承接者的列表，每项是本仓库的文档（路径，须存在，迁入归档目录的按原路径认）、其他仓库的文件（`仓库:路径` 或 `仓库@提交:路径`）、任务（完整编号，须有定义）或发现编号；承接方在实现仓库、还没有文件时先写对方发现登记中的编号 |
+| `projects` | 架构、治理、产品与专题研究 | 是 | 这一页约束或服务的项目键列表，同 ADR 的 `projects`；目标研究不写 |
+
+### 页首的行与对应的字段
+
+页首指标题与第一个二级标题之间的文字（代码围栏之外）。页首已有的行都保留，YAML 头只照写其中可核对的值：
+
+- **日期行。** 页首第一个非空行以“……日期：YYYY-MM-DD”开头（整理日期、研究日期等）的，`date` 等于这个日期；日期行写 UTC 的，照写出的日期，是 [引用的写法](#引用的写法) 中日期按 America/Los_Angeles 的例外。没有日期行的研究照样写 `date`；以后新写的研究可以不写日期行，写了就与 `date` 相同。
+- **提交。** 页首中 `@` 之后、可带反引号的 7–40 位十六进制是提交。其后紧跟 `:` 的是引文（`仓库@提交:路径`，可带行号），留在正文，不进 `baseline`；其余是快照提交（研究所据的实现或计划的状态，如“实现现状依据 `casxi-cas` 的 `main@d87d2bc5`”）。`baseline` 的提交号集合等于页首快照提交的集合；写作 `main@` 的提交，仓库由正文的上下文定，检查只核对提交号。
+- **“候选研究”声明。** 保留，不设字段：它是写给读者的读法，机器可读的部分是生命周期，研究的默认值 `reference` 不写。
+- **架构、治理与产品的页首行。** 提交、依据句、适用范围句、冻结横幅与产品页的页首条目都保留，不设字段。
+
+### 代码
+
+- **代码小节。** 正文（代码围栏之外）中以代码开头的二级或三级标题：代码是 1–2 个大写字母加 1–2 位数字（如 `KO01`、`C01`、`A1`、`X8`），其后是空格或行尾。一份域文档中的代码都以文件名第一个 `-` 之前的部分（大写）开头，如 `ko-objects-capabilities.md` 中是 `KO`，`x-cross-cutting.md` 中是 `X`。
+- **与正文。** `codes` 与代码小节的代码相同、次序相同、不重复；另一组的代码（如 krepi 的研究中出现 kosmo 的 `C01`）是错误。
+- **与代码表。** 有代码表的三组，`codes` 中的每个代码在本组的代码表中恰有一行，该行首格的链接指向本文件中这个代码的小节（锚点同 check-docs 由标题生成的锚点）；代码表中链接到本文件的行，其代码都在 `codes` 中。CAS 的目标研究没有逐个代码的表，只与正文核对。
+- **同改。** 加、删、改名或拆分代码时，代码表、研究的代码小节与 `codes` 在同一提交中改：这是负责人 2026-11-18 选“进 YAML，与代码表并存”（OD-D06）时接受的代价（ADR-0057 决策 6）。
+
+```yaml
+---
+kind: research
+date: 2026-11-16
+baseline: [casxi-build@3b869cb, krepi@ab35317, casxi-build@d09ad4e]
+codes: [AP01, AP02, AP03]
+---
+```
+
+```yaml
+---
+kind: architecture
+projects: [krepi]
+lifecycle: legacy
+successor: [krepi:docs/conventions/smp.md]
+---
+```
+
+第一例是一份 krepi 目标研究的写法（代码只列出前三个），项目、域与所展开的代码表由目录给出，生命周期是默认的 `reference`，都不写；第二例是示意，架构页的 `legacy` 与承接者由 `koine/0.1/G00/T03` 的处置表定。
+
 ## 计划与状态页的表
 
 这些表不用 YAML 头。下列结构自 [ADR-0042](../decisions/0042-document-metadata.md) 决策 13 中对应的回填 PR 起生效，在此之前照现有格式。
@@ -234,15 +306,18 @@ merges: [krepi@7b131a5]
 | `docs/proposals/` 中 `cas-*.md` 以外的文件 | 必需（提案回填之前，ADR-0042 合并时已有的提案可以没有） |
 | `progress/history/` 下 krepi、kalyx、kosmo、kyto、koine、kyma 与 maintenance 目录中以日期开头的记录 | 必需（记录回填之前只要求文件名日期不早于 `REQUIRED_FROM` 的，kyma 的可以有） |
 | `templates/`（不含 `cas-proposal-record.md`） | 必需 |
-| 其他 Markdown 文件，包括计划、状态页、研究、架构、冻结的归档与 System、CAS 的历史记录 | 不用 |
+| `docs/research/`、`docs/architecture/`、`docs/governance/` 与 `docs/product/`（冻结清单中的除外） | 加入日期不早于 `FOUR_KINDS_FROM` 的与还没有提交的必需；其余有就检查，`koine/0.1/C00/T01` 回填之后全部必需 |
+| 其他 Markdown 文件，包括计划、状态页、冻结的归档、冻结清单中的四类文档与 System、CAS 的历史记录 | 不用 |
 
 `ADR_REQUIRED_FROM` 原为 ADR-0042 的编号，ADR 回填后为 1；`REQUIRED_FROM` 是 ADR-0042 合并日的次日，记录回填之后不再决定哪里必需，只用来区分 ADR-0042 之前写成的记录：文件名日期早于它的记录才可以保留 [批次记录](#批次记录) 所说的两种旧写法。两者都是 `scripts/check_metadata.py` 中的常量；ADR-0042 合并时已有的提案曾列在常量 `PROPOSALS_WITHOUT_METADATA` 中，提案回填后按 ADR-0042 决策 14 删去（[维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-require.md)）。`LATER_CHANGE_ERRORS` 自 ADR 回填起为真，缺少“后续变更”注记是错误。
+
+研究、架构、治理与产品文档的文件名没有日期，以 git 中的加入日期区分新旧（[ADR-0057](../decisions/0057-koine-document-fields.md) 决策 14、16）：`FOUR_KINDS_FROM` 是 ADR-0057 合并日的次日；加入日期是最近一次加入该路径的非合并提交的作者日期（America/Los_Angeles，变基不改它），只由合并提交加入的（解决冲突时加入）取该合并提交的作者日期，改名按新路径算加入；还没有提交（未跟踪或只暂存）的文件算新增。浅克隆读不到加入日期，这时不要求并给一条警告；CI 的检出带完整历史。`koine/0.1/C00/T01` 回填之后把要求扩到全部（其 D4）。
 
 开工记录的 `context` 不是必填键（[ADR-0056](../decisions/0056-koine-context-and-assignees.md) 决策 1、16）：同一脚本中的常量 `CONTEXT_FROM` 是 ADR-0056 合并日的次日；文件名日期不早于它的开工记录照 [开工记录](#开工记录) 写，没有可列的不写；早于它的写成于这条规则之前，不回填，有这个键是错误。
 
 ## 模板与检查
 
-模板带它所产生的文件的 YAML 头，值是占位（“待填写”）；检查脚本只核对模板的键与版式，值看起来像具体的编号、引用或日期即是错误。复制模板后按本页填写，删去没有内容的键。
+模板带它所产生的文件的 YAML 头，值是占位（“待填写”）；检查脚本只核对模板的键与版式，值看起来像具体的编号、引用或日期即是错误。复制模板后按本页填写，删去没有内容的键。研究、架构、治理与产品文档共用 [文档模板](../../templates/document.md)。
 
 首次运行先建本仓环境并装 PyYAML，每个 worktree 各一次：
 
@@ -251,4 +326,4 @@ python3 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements.txt
 ```
 
-`requirements.txt` 锁定版本，并列出源码包与本机及 Linux 主机所用 wheel 的哈希；升级时版本与全部哈希在同一个 PR 中改。PyYAML 没装而仓库中有 YAML 头时，check-docs 失败并给出上面的安装命令。修改本页的规则或 `scripts/check_metadata.py` 时，另运行 `.venv/bin/python scripts/test_check_metadata.py`。
+`requirements.txt` 锁定版本，并列出源码包与本机及 Linux 主机所用 wheel 的哈希；升级时版本与全部哈希在同一个 PR 中改。PyYAML 没装而仓库中有 YAML 头时，check-docs 失败并给出上面的安装命令。修改本页的规则或 `scripts/check_metadata.py` 时，另运行 `.venv/bin/python scripts/test_check_metadata.py`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`scripts/fixtures/four-kinds/`](../../scripts/fixtures/four-kinds/)，以 `.md.txt` 为后缀，不算仓库的文档；测试把它们放回原路径，在临时仓库中运行 check-docs，核对 YAML 头被换成空行之后正文的行号不变、检查通过（ADR-0057 决策 20）。

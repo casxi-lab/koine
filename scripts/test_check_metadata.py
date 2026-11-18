@@ -5,10 +5,15 @@ from __future__ import annotations
 
 import datetime
 import importlib.util
+import os
 from pathlib import Path
+import posixpath
+import re
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
+from urllib.parse import unquote, urlsplit
 
 import check_metadata
 from check_metadata import blank_front_matter, split_front_matter, validate_metadata
@@ -73,7 +78,9 @@ def start(front: str, title: str = "# 开工记录：krepi/0.1/F00/T01") -> str:
     return record(front, line=None, title=title)
 
 
-class MetadataChecks(unittest.TestCase):
+class Harness(unittest.TestCase):
+    """A temporary repository with a stage plan, the System plan archive and ADR-0001; no tests of its own."""
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -106,6 +113,8 @@ class MetadataChecks(unittest.TestCase):
         errors, _ = self.run_check()
         self.assertTrue(any(fragment in error for error in errors), errors)
 
+
+class MetadataChecks(Harness):
     # The block and check-docs.
 
     def test_documents_skip_atlas_and_node_modules(self):
@@ -729,6 +738,495 @@ class MetadataChecks(unittest.TestCase):
                          "docs/proposals/cas-x.md:1: front matter is used only in",
                          f"{RECORD}:1: artifacts: 'plans/archive/missing.md' is neither"):
             self.assertTrue(any(error.startswith(fragment) for error in errors), (fragment, errors))
+
+
+# Research, architecture, governance and product pages (ADR-0057). The rules page places them by category and
+# lists the frozen material; the code tables of krepi and kosmo link codes to research sections.
+DOCUMENT_RULES = """# 文档类别与生命周期
+
+## 类别表
+
+| 类别 | 名称 | 路径规则 | 不含 | 默认生命周期 |
+| --- | --- | --- | --- | --- |
+| `product` | 产品 | `docs/product/*.md` | — | `active` |
+| `architecture` | 架构 | `docs/architecture/*.md` | — | `active` |
+| `governance` | 治理规则 | `docs/governance/*.md` | — | `active` |
+| `research` | 研究 | `docs/research/*.md`、`docs/research/*/*.md` | — | `reference` |
+| `proposal` | 提案 | `docs/proposals/*.md` | — | `reference` |
+
+## 冻结清单
+
+| 组 | 路径规则 | 依据 |
+| --- | --- | --- |
+| CAS 治理页 | `docs/governance/cas-*.md` | ADR-0055 决策 8 |
+| CAS 的专题研究 | `docs/research/cas-optimization.md` | ADR-0055 决策 8 |
+"""
+
+KREPI_CODES = """# krepi 目标全集：代码目录
+
+## 代码目录
+
+### KO 内核对象
+
+| 代码 | 名称 | 落点 |
+| --- | --- | --- |
+| [KO01](../docs/research/krepi-target/ko-objects.md#ko01-对象接入) | 对象接入 | 0.2 |
+| [KO02](../docs/research/krepi-target/ko-objects.md#ko02-线程对象) | 线程对象 | 0.2 |
+
+## 拆分的代码
+
+| 代码 | 名称 | 各部分的落点 |
+| --- | --- | --- |
+| KO03 | 不在代码目录一节中的行不是代码表 | 0.2：甲 |
+"""
+
+KOSMO_SCOPE = """# kosmo 目标全集
+
+## 代码目录
+
+| 代码 | 名称 | 落点 |
+| --- | --- | --- |
+| [C01](../docs/research/kosmo-target/c-controls.md#c01-基础控件集) | 基础控件集 | 0.1 |
+"""
+
+KO = "docs/research/krepi-target/ko-objects.md"
+KO_FRONT = "kind: research\ndate: 2026-11-16\nbaseline: [krepi@ab35317, casxi-build@d09ad4e]\ncodes: [KO01, KO02]\n"
+KO_LEAD = ("整理日期：2026-11-16（America/Los_Angeles）。实现现状依据 krepi 的 `main@ab35317` 与 `casxi-build@d09ad4e`，"
+           "引文按 `casxi-build@c7bdb98:plans/kyto.md:55` 核对。本文是候选研究。")
+KO_SECTIONS = ("KO01 对象接入", "KO02 线程对象")
+CAS = "docs/research/cas-target/j-optimization.md"
+CAS_FRONT = "kind: research\ndate: 2026-10-13\nbaseline: [casxi-cas@d87d2bc5]\ncodes: [J1, J2]\n"
+CAS_LEAD = "整理日期：2026-10-13（America/Los_Angeles）。本文是候选研究。实现现状依据 `casxi-cas` 的 `main@d87d2bc5`。"
+CAS_SECTIONS = ("J1 约束非线性规划", "J2 无导数与大规模")
+
+
+def research(front: str | None, lead: str = KO_LEAD, sections: tuple[str, ...] = KO_SECTIONS,
+             title: str = "# krepi 目标域 KO：对象") -> str:
+    head = f"---\n{front}---\n\n" if front is not None else ""
+    body = "".join(f"### {section}\n\n甲。\n\n" for section in sections)
+    # A heading in a code fence is not a code section.
+    return f"{head}{title}\n\n{lead}\n\n## 子功能\n\n{body}```text\n### KO09 围栏中的标题\n```\n"
+
+
+def page(front: str | None, title: str = "# 页") -> str:
+    head = f"---\n{front}---\n\n" if front is not None else ""
+    return f"{head}{title}\n\n本页写甲。依据 `kalyx@f9ca441`。\n\n## 乙\n\n丙。\n"
+
+
+class FourKindChecks(Harness):
+    def setUp(self):
+        super().setUp()
+        self.write("docs/governance/documents.md", DOCUMENT_RULES)
+        self.write("plans/krepi-target-codes.md", KREPI_CODES)
+        self.write("plans/kosmo-target-scope.md", KOSMO_SCOPE)
+        # No add dates by default: nothing of the four kinds is required to carry front matter.
+        self.added = (None, set(), None)
+        patch = mock.patch.object(check_metadata, "added_dates", lambda root: self.added)
+        patch.start()
+        self.addCleanup(patch.stop)
+        patch = mock.patch.object(check_metadata, "FOUR_KINDS_FROM", datetime.date(2026, 11, 20))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    # F1, F5: accepted blocks.
+
+    def test_valid_blocks_of_the_four_kinds(self):
+        self.write(KO, research(KO_FRONT))
+        self.write(CAS, research(CAS_FRONT, CAS_LEAD, CAS_SECTIONS, "# CAS 目标域 J：优化"))
+        self.write("docs/research/krepi-target-foundations.md",
+                   research("kind: research\ndate: 2026-11-16\nbaseline: [krepi@ab35317, casxi-build@d09ad4e]\n",
+                            sections=(), title="# krepi 目标研究：共用约定"))
+        self.write("docs/research/kernel-notes.md",
+                   research("kind: research\ndate: 2026-10-20\nprojects: [krepi]\n", lead="研究日期：2026-10-20。",
+                            sections=(), title="# 内核笔记"))
+        self.write("docs/architecture/smp.md",
+                   page("kind: architecture\nprojects: [krepi]\nlifecycle: legacy\nsuccessor: [krepi:docs/conventions/smp.md]\n"))
+        self.write("docs/governance/rules.md", page("kind: governance\nprojects: [krepi, kalyx, kosmo, kyto]\n"))
+        self.write("docs/product/capabilities.md", page("kind: product\nprojects: [krepi, kalyx]\n"))
+        self.assertAccepted()
+
+    def test_date_line_in_utc_or_missing(self):
+        self.write(KO, research(KO_FRONT.replace("2026-11-16", "2026-11-15"),
+                                lead=KO_LEAD.replace("2026-11-16（America/Los_Angeles）", "2026-11-15（UTC）")))
+        self.assertAccepted()
+        self.write(KO, research(KO_FRONT, lead=KO_LEAD.replace("整理日期：2026-11-16（America/Los_Angeles）。", "")))
+        self.assertAccepted()
+
+    # F2, F3: kinds, places and keys.
+
+    def test_kind_follows_the_category(self):
+        self.write("docs/research/x.md", page("kind: architecture\nprojects: [krepi]\n"))
+        self.assertRejected("docs/research/x.md:1: kind 'architecture' is not used here; expected research")
+        (self.root / "docs/research/x.md").unlink()
+        self.write("docs/notes/x.md", research("kind: research\ndate: 2026-11-16\nprojects: [krepi]\n", sections=()))
+        self.assertRejected("docs/notes/x.md:1: front matter is used only in")
+
+    def test_keys_outside_the_field_table(self):
+        self.write("docs/architecture/a.md", page("kind: architecture\nprojects: [krepi]\ncodes: [KO01]\n"))
+        self.assertRejected("unknown keys for kind architecture: codes")
+        self.write("docs/architecture/a.md", page("kind: architecture\nprojects: [krepi]\ndate: 2026-11-16\n"))
+        self.assertRejected("unknown keys for kind architecture: date")
+        self.write(KO, research(KO_FRONT + "title: \"对象\"\nstatus: open\n"))
+        self.assertRejected("unknown keys for kind research: status, title")
+
+    # F4, F6: date and baseline.
+
+    def test_research_date(self):
+        self.write(KO, research(KO_FRONT.replace("date: 2026-11-16\n", "")))
+        self.assertRejected("missing keys for kind research: date")
+        self.write(KO, research(KO_FRONT.replace("date: 2026-11-16", "date: \"2026-11\"")))
+        self.assertRejected("date must be an unquoted date")
+        self.write(KO, research(KO_FRONT.replace("2026-11-16", "2026-11-17")))
+        self.assertRejected(f"{KO}:1: date 2026-11-17 differs from the date line (2026-11-16)")
+
+    def test_baseline_holds_the_snapshot_commits_of_the_lead(self):
+        cases = ((KO_FRONT.replace(", casxi-build@d09ad4e", ""), "baseline lacks the snapshot commits of the lead: d09ad4e"),
+                 (KO_FRONT.replace("d09ad4e]", "d09ad4e, kosmo@1234567]"), "baseline lists 1234567, not a snapshot commit"),
+                 # A quotation repo@commit:path stays in the text (ADR-0057 decision 9).
+                 (KO_FRONT.replace("d09ad4e]", "d09ad4e, casxi-build@c7bdb98]"), "baseline lists c7bdb98, not a snapshot"),
+                 (KO_FRONT.replace("krepi@ab35317", "krepi:ab35317"), "is not a commit reference"),
+                 (KO_FRONT.replace("baseline: [krepi@ab35317, casxi-build@d09ad4e]\n", ""),
+                  "missing baseline: the lead names the snapshot commits ab35317, d09ad4e"))
+        for front, fragment in cases:
+            with self.subTest(fragment=fragment):
+                self.write(KO, research(front))
+                self.assertRejected(fragment)
+        # Without commits in the lead there is no baseline.
+        self.write(KO, research(KO_FRONT, lead="整理日期：2026-11-16（America/Los_Angeles）。本文是候选研究。"))
+        self.assertRejected("baseline lists ab35317, d09ad4e")
+
+    # F7–F10: lifecycle, successor and projects.
+
+    def test_lifecycle_is_written_only_when_it_differs_from_the_default(self):
+        cases = (("docs/research/kernel-notes.md", "kind: research\ndate: 2026-11-16\nprojects: [krepi]\nlifecycle: reference\n",
+                  "lifecycle: reference is the default of the category research"),
+                 ("docs/architecture/a.md", "kind: architecture\nprojects: [krepi]\nlifecycle: active\n",
+                  "lifecycle: active is the default of the category architecture"))
+        for relative, front, fragment in cases:
+            with self.subTest(relative=relative):
+                self.write(relative, research(front, lead="整理日期：2026-11-16。", sections=()))
+                self.assertRejected(fragment)
+                (self.root / relative).unlink()
+        for value in ("frozen", "archived", "retired"):
+            with self.subTest(value=value):
+                self.write("docs/architecture/a.md", page(f"kind: architecture\nprojects: [krepi]\nlifecycle: {value}\n"))
+                self.assertRejected(f"lifecycle: '{value}' is not one of active, reference, legacy")
+        self.write("docs/architecture/a.md", page("kind: architecture\nprojects: [krepi]\nlifecycle: reference\n"))
+        self.assertAccepted()
+
+    def test_successor_goes_with_legacy(self):
+        legacy = "kind: architecture\nprojects: [krepi]\nlifecycle: legacy\n"
+        cases = ((legacy, "a legacy document names its successors in successor"),
+                 ("kind: architecture\nprojects: [krepi]\nsuccessor: [KD-12]\n", "successor is given only with lifecycle: legacy"),
+                 (legacy + "successor: [docs/missing.md]\n", "'docs/missing.md' is neither a document"),
+                 (legacy + "successor: [krepi/0.1/F00/T09]\n", "undefined krepi stage ID krepi/0.1/F00/T09"),
+                 (legacy + "successor: [koine:docs/governance/documents.md]\n", "write files of this repository as repository paths"))
+        for front, fragment in cases:
+            with self.subTest(fragment=fragment):
+                self.write("docs/architecture/a.md", page(front))
+                self.assertRejected(fragment)
+
+    def test_successor_forms(self):
+        self.write("archive/docs/proposals/moved.md", "---\nkind: proposal\nstatus: superseded\ndecided_by: [ADR-0001]\n---\n\n# 甲\n")
+        self.write("docs/architecture/a.md", page(
+            "kind: architecture\nprojects: [krepi]\nlifecycle: legacy\nsuccessor: [krepi:docs/conventions/smp.md, "
+            "krepi@abcdef0:docs/security.md, KD-12, krepi/0.1/F00/T01, docs/proposals/moved.md, docs/governance/documents.md]\n"))
+        self.assertAccepted()
+
+    def test_projects(self):
+        cases = (("docs/architecture/a.md", page("kind: architecture\n"), "missing keys for kind architecture: projects"),
+                 ("docs/product/p.md", page("kind: product\nprojects: [nobody]\n"), "'nobody' is not one of"),
+                 (KO, research(KO_FRONT + "projects: [krepi]\n"), "the directory gives the project of target research"),
+                 ("docs/research/krepi-target-foundations.md",
+                  research("kind: research\ndate: 2026-11-16\nbaseline: [krepi@ab35317, casxi-build@d09ad4e]\nprojects: [krepi]\n",
+                           sections=()), "the directory gives the project of target research"),
+                 ("docs/research/kernel-notes.md", research("kind: research\ndate: 2026-11-16\nbaseline: [krepi@ab35317, "
+                                                            "casxi-build@d09ad4e]\n", sections=()),
+                  "missing keys for topical research: projects"))
+        for relative, text, fragment in cases:
+            with self.subTest(fragment=fragment, relative=relative):
+                self.write(relative, text)
+                self.assertRejected(fragment)
+                (self.root / relative).unlink()
+
+    # F11: frozen material.
+
+    def test_frozen_material_carries_no_front_matter(self):
+        for relative in ("docs/governance/cas-proof.md", "docs/research/cas-optimization.md",
+                         "archive/docs/research/cas-optimization.md"):
+            with self.subTest(relative=relative):
+                self.write(relative, "# 冻结\n")
+                self.assertAccepted()
+                self.write(relative, page("kind: governance\nprojects: [cas]\n"))
+                self.assertRejected(f"{relative}:1: frozen material carries no front matter")
+                (self.root / relative).unlink()
+
+    # F12–F14: where front matter is required (add dates are injected; AddDates reads them from git).
+
+    def test_required_from_the_add_date(self):
+        self.write("docs/architecture/old.md", page(None))
+        self.write("docs/architecture/new.md", page(None))
+        self.write("docs/research/kosmo-target/c-controls.md", page(None))
+        self.write("docs/governance/cas-proof.md", page(None))
+        committed = {"docs/architecture/old.md", "docs/architecture/new.md", "docs/governance/documents.md",
+                     "docs/governance/cas-proof.md"}
+        self.added = ({"docs/architecture/old.md": datetime.date(2026, 11, 19),
+                       "docs/architecture/new.md": datetime.date(2026, 11, 20),
+                       "docs/governance/documents.md": datetime.date(2026, 11, 18),
+                       "docs/governance/cas-proof.md": datetime.date(2026, 11, 25)}, committed, None)
+        errors, _ = self.run_check()
+        self.assertEqual(sorted(errors), [
+            "docs/architecture/new.md:1: missing front matter: added on 2026-11-20, on or after 2026-11-20 (ADR-0057; "
+            "see docs/governance/metadata.md#哪里必需)",
+            "docs/research/kosmo-target/c-controls.md:1: missing front matter: the file is not committed yet, and new "
+            "research, architecture, governance and product files carry it (ADR-0057; see docs/governance/metadata.md#哪里必需)"])
+
+    def test_old_files_with_front_matter_are_checked(self):
+        self.added = ({KO: datetime.date(2026, 11, 16)}, {KO}, None)
+        self.write(KO, research(KO_FRONT.replace("codes: [KO01, KO02]", "codes: [KO01]")))
+        self.assertRejected("the code section KO02 is not listed in codes")
+
+    def test_unknown_add_dates_require_nothing(self):
+        self.added = (None, set(), "shallow clone: the add dates of research, architecture, governance and product files are unknown")
+        self.write("docs/architecture/new.md", page(None))
+        errors, warnings = self.run_check()
+        self.assertEqual(errors, [])
+        self.assertTrue(any(warning.startswith("shallow clone") for warning in warnings), warnings)
+
+    # F15: the template.
+
+    def test_template(self):
+        template = Path(__file__).resolve().parents[1] / "templates/document.md"
+        self.write("templates/document.md", template.read_text())
+        self.assertAccepted()
+        placeholder = "kind: research\ndate: \"待填写\"\nbaseline: [\"待填写\"]\ncodes: [\"待填写\"]\n"
+        for front, fragment in ((placeholder.replace("date: \"待填写\"", "date: 2026-11-20"), "'2026-11-20'"),
+                                (placeholder.replace("baseline: [\"待填写\"]", "baseline: [krepi@abcdef0]"), "'krepi@abcdef0'"),
+                                (placeholder + "status: \"待填写\"\n", "unknown keys for kind research: status")):
+            with self.subTest(fragment=fragment):
+                self.write("templates/document.md", page(front, title="# 待填写"))
+                self.assertRejected(fragment)
+
+    # Codes (OD-D06: in YAML beside the code tables; ADR-0057 decisions 6 and 7).
+
+    def test_code_missing_from_the_code_table(self):
+        self.write(KO, research(KO_FRONT.replace("KO02]", "KO02, KO03]"), sections=KO_SECTIONS + ("KO03 新对象",)))
+        self.assertRejected(f"{KO}:1: codes: KO03 is missing from the code table of krepi (plans/krepi-target-codes.md#代码目录)")
+
+    def test_code_table_entry_pointing_elsewhere(self):
+        self.write(KO, research(KO_FRONT))
+        for link, fragment in (("ko-other.md#ko02-线程对象", "links docs/research/krepi-target/ko-other.md#ko02-线程对象"),
+                               ("ko-objects.md#ko01-对象接入", "links docs/research/krepi-target/ko-objects.md#ko01-对象接入")):
+            with self.subTest(link=link):
+                self.write("plans/krepi-target-codes.md", KREPI_CODES.replace("ko-objects.md#ko02-线程对象", link))
+                self.assertRejected(f"codes: the code table entry of KO02 (plans/krepi-target-codes.md:10) {fragment}, "
+                                    "not the section KO02 of this document")
+        self.write("plans/krepi-target-codes.md", KREPI_CODES.replace(
+            "| 线程对象 | 0.2 |\n", "| 线程对象 | 0.2 |\n| [KO02](../docs/research/krepi-target/ko-objects.md#ko02-线程对象) | 重复 | 0.2 |\n"))
+        self.assertRejected("codes: the code table of krepi lists KO02 2 times")
+
+    def test_code_section_not_listed(self):
+        self.write(KO, research(KO_FRONT.replace("codes: [KO01, KO02]", "codes: [KO01]")))
+        errors, _ = self.run_check()
+        self.assertIn(f"{KO}:18: the code section KO02 is not listed in codes", errors)
+        self.assertIn(f"{KO}:1: the code table of krepi (plans/krepi-target-codes.md:10) links KO02 to this document, "
+                      "but codes does not list it", errors)
+
+    def test_codes_follow_the_body(self):
+        self.write(KO, research(KO_FRONT, sections=("KO01 对象接入",)))
+        self.assertRejected("codes lists KO02, but the body has no code section KO02")
+        self.write(KO, research(KO_FRONT.replace("[KO01, KO02]", "[KO02, KO01]")))
+        self.assertRejected("codes are listed in the order of the code sections: KO01, KO02")
+        self.write(KO, research(KO_FRONT, sections=KO_SECTIONS + ("KO02 线程对象",)))
+        self.assertRejected("the body has a second code section KO02")
+        for value in ("ko01", "KO-1", "KOB01", "KO001"):
+            with self.subTest(value=value):
+                self.write(KO, research(KO_FRONT.replace("[KO01, KO02]", f"[KO01, KO02, {value}]")))
+                self.assertRejected(f"codes: '{value}' is not a code")
+
+    def test_codes_of_two_projects(self):
+        self.write(KO, research(KO_FRONT.replace("KO02]", "KO02, C01]"), sections=KO_SECTIONS + ("C01 基础控件集",)))
+        self.assertRejected(f"{KO}:1: codes: C01 is not a code of this document's domain KO; C01 is a code of kosmo, "
+                            "and a document lists the codes of its own group")
+
+    def test_codes_only_in_domain_documents(self):
+        self.write(KO, research(KO_FRONT.replace("codes: [KO01, KO02]\n", "")))
+        self.assertRejected(f"{KO}:1: missing keys for a domain document of a target group: codes")
+        (self.root / KO).unlink()
+        for relative, extra in (("docs/research/krepi-target-foundations.md", ""),
+                                ("docs/research/kernel-notes.md", "projects: [krepi]\n")):
+            with self.subTest(relative=relative):
+                self.write(relative, research(KO_FRONT + extra))
+                self.assertRejected("codes is used only in the domain documents of the target groups")
+                (self.root / relative).unlink()
+        self.write("docs/research/kalyx-target/x.md", research(KO_FRONT))
+        self.assertRejected("docs/research/kalyx-target/ is not a target group directory")
+
+    def test_cas_codes_follow_the_body_only(self):
+        # The CAS target research has no code table; its codes are compared with its body (ADR-0057 decision 7).
+        cas = lambda front, sections=CAS_SECTIONS: research(front, CAS_LEAD, sections, "# CAS 目标域 J：优化")
+        self.write(CAS, cas(CAS_FRONT))
+        self.assertAccepted()
+        self.write(CAS, cas(CAS_FRONT.replace("[J1, J2]", "[J1, J2, J3]")))
+        self.assertRejected("codes lists J3, but the body has no code section J3")
+        self.write(CAS, cas(CAS_FRONT.replace("[J1, J2]", "[J1, J2, A1]"), CAS_SECTIONS + ("A1 初等函数补全",)))
+        self.assertRejected("codes: A1 is not a code of this document's domain J")
+
+
+def git_env(date: str) -> dict[str, str]:
+    """An environment for git commands in a test repository: no global or system configuration, fixed identity
+    and the given author and committer date."""
+    return dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="t",
+                GIT_AUTHOR_EMAIL="t@example.invalid", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid",
+                GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
+
+
+class AddDates(unittest.TestCase):
+    """The add dates read from git (ADR-0057 decision 16), in a repository the test builds."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve() / "repo"
+        self.root.mkdir()
+
+    def git(self, *args: str, date: str = "2026-11-01T12:00:00-08:00") -> None:
+        subprocess.run(["git", "-C", str(self.root), *args], env=git_env(date), check=True, capture_output=True)
+
+    def commit(self, relative: str, date: str, message: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# 甲\n")
+        self.git("add", relative, date=date)
+        self.git("commit", "-q", "-m", message, date=date)
+
+    def test_add_dates(self):
+        self.git("init", "-q", "-b", "main")
+        self.commit("docs/research/a.md", "2026-11-10T12:00:00-08:00", "docs: add a")
+        self.git("checkout", "-q", "-b", "topic")
+        self.commit("docs/research/b.md", "2026-11-18T12:00:00-08:00", "docs: add b")
+        self.git("checkout", "-q", "main")
+        # 05:00 UTC on 11-26 is 21:00 on 11-25 in America/Los_Angeles.
+        self.commit("docs/governance/c.md", "2026-11-26T05:00:00+00:00", "docs: add c")
+        # A merge that adds a file of its own, as a conflict resolution can.
+        self.git("merge", "-q", "--no-ff", "--no-commit", "topic", date="2026-11-27T12:00:00-08:00")
+        (self.root / "docs/architecture").mkdir(parents=True)
+        (self.root / "docs/architecture/d.md").write_text("# 丁\n")
+        self.git("add", "docs/architecture/d.md")
+        self.git("commit", "-q", "-m", "Merge branch topic", date="2026-11-27T12:00:00-08:00")
+        (self.root / "docs/product").mkdir(parents=True)
+        (self.root / "docs/product/e.md").write_text("# 戊\n")
+        dates, committed, warning = check_metadata.added_dates(self.root)
+        self.assertIsNone(warning)
+        self.assertEqual(dates, {"docs/research/a.md": datetime.date(2026, 11, 10),
+                                 # The branch commit that added it, not the merge that brought it to main.
+                                 "docs/research/b.md": datetime.date(2026, 11, 18),
+                                 "docs/governance/c.md": datetime.date(2026, 11, 25),
+                                 "docs/architecture/d.md": datetime.date(2026, 11, 27)})
+        self.assertEqual(committed, set(dates))
+        self.assertIsNone(check_metadata.four_kind_missing(Path("docs/research/b.md"), (dates, committed, None)))
+        self.assertIn("not committed yet", check_metadata.four_kind_missing(Path("docs/product/e.md"),
+                                                                            (dates, committed, None)))
+        # A shallow clone does not know the add dates; outside a checkout nothing is read.
+        shallow = self.root.parent / "shallow"
+        subprocess.run(["git", "clone", "-q", "--depth", "1", self.root.as_uri(), str(shallow)], env=git_env(
+            "2026-11-28T12:00:00-08:00"), check=True, capture_output=True)
+        dates, _, warning = check_metadata.added_dates(shallow)
+        self.assertIsNone(dates)
+        self.assertTrue(warning.startswith("shallow clone"), warning)
+        plain = self.root.parent / "plain"
+        plain.mkdir()
+        self.assertEqual(check_metadata.added_dates(plain), (None, set(), None))
+
+
+# D5 of koine/0.1/G00/T01 (ADR-0057 decision 20): copies of a research, an architecture and a governance page with
+# front matter, kept with the suffix .md.txt so that they are not documents of this repository.
+FIXTURES = Path(__file__).resolve().with_name("fixtures") / "four-kinds"
+ORIGINAL_PATHS = {"j-optimization.md.txt": "docs/research/cas-target/j-optimization.md",
+                  "formula-conversion.md.txt": "docs/architecture/formula-conversion.md",
+                  "submodules.md.txt": "docs/governance/submodules.md"}
+LINK = re.compile(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)")
+
+
+class FixtureDocuments(unittest.TestCase):
+    """Each fixture is put back at its original path in a temporary repository that holds stubs for the files and
+    anchors it links; check-docs then passes, and an error planted in the body is reported at its line in the file."""
+
+    def build(self, relative: str, text: str) -> Path:
+        root = Path(tempfile.mkdtemp(dir=self.temp.name)).resolve()
+        files: dict[str, str] = {
+            relative: text,
+            "docs/governance/documents.md": DOCUMENT_RULES,
+            "docs/product/capabilities.md": "# 能力\n\n" + "".join(f"- **CAP-{n:02} 能力**\n" for n in range(1, 24)),
+            "docs/architecture/interfaces.md": "# 接口\n\n| ID | 名称 |\n| --- | --- |\n" + "".join(
+                f"| IF-{n:02} | 接口 |\n" for n in range(1, 23)),
+            "plans/archive/system.md": "# System\n\n| ID | 名称 | 依赖 | 契约 |\n| --- | --- | --- | --- |\n"
+                                       "| system/M00 | 甲 | — | 乙 |\n",
+            "progress/archive/system.md": "# System\n\n| ID | 工作 | 结果 | 说明 |\n| --- | --- | --- | --- |\n"
+                                          "| system/M00 | PLANNED | NOT RUN | 甲 |\n",
+        }
+        anchors: dict[str, set[str]] = {}
+        for target in LINK.findall(prose(text, Path(relative), [])):
+            parsed = urlsplit(target)
+            if parsed.scheme or parsed.netloc or not parsed.path:
+                continue
+            linked = posixpath.normpath(posixpath.join(posixpath.dirname(relative), unquote(parsed.path)))
+            if linked != relative:
+                anchors.setdefault(linked, set()).update({unquote(parsed.fragment)} - {""})
+        numbers = [int(name[15:19]) for name in anchors if re.fullmatch(r"docs/decisions/\d{4}-.*\.md", name)]
+        for number in range(1, max(numbers + [7]) + 1):
+            if not any(name.startswith(f"docs/decisions/{number:04}-") for name in anchors):
+                files[f"docs/decisions/{number:04}-stub.md"] = f"# ADR-{number:04}：占位\n"
+        for linked, names in anchors.items():
+            stub = files.get(linked, "# 占位\n")
+            files[linked] = stub + "".join(f'\n<a id="{name}"></a>\n' for name in sorted(names))
+        files["README.md"] = "# 临时仓库\n\n" + "".join(f"- [{name}]({name})\n" for name in sorted(files))
+        for name, content in files.items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+        return root
+
+    def check(self, root: Path, relative: str) -> tuple[list[str], dict[str, int]]:
+        target = (root / relative).resolve()
+
+        def metadata(root, texts, docs):
+            # The stubs are scaffolding: only the fixture's front matter is checked.
+            return validate_metadata(root, {path: text for path, text in texts.items() if path == target}, docs)
+        none = mock.MagicMock(return_value=([], {}))
+        with (mock.patch.object(_check_docs, "validate_cas_tracks", none),
+              mock.patch.object(_check_docs, "validate_cas_stages", none),
+              mock.patch.object(_check_docs, "validate_cas_records", none),
+              mock.patch.object(_check_docs, "validate_krepi_stages", none),
+              mock.patch.object(_check_docs, "validate_kalyx_stages", none),
+              mock.patch.object(_check_docs, "validate_kosmo_stages", none),
+              mock.patch.object(_check_docs, "validate_kyto_stages", none),
+              mock.patch.object(_check_docs, "validate_koine_stages", none),
+              mock.patch.object(_check_docs, "validate_documents", mock.MagicMock(return_value=([], [], {}))),
+              mock.patch.object(_check_docs, "validate_metadata", metadata)):
+            return _check_docs.validate(root)
+
+    def test_fixtures(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.assertEqual(sorted(path.name for path in FIXTURES.iterdir()), sorted(ORIGINAL_PATHS))
+        for name, relative in ORIGINAL_PATHS.items():
+            with self.subTest(fixture=name):
+                text = (FIXTURES / name).read_text()
+                block, size = split_front_matter(text)
+                self.assertIsNotNone(block)
+                lines = text.splitlines()
+                # The block becomes empty lines: the body keeps the line numbers of the file.
+                blanked = blank_front_matter(text).splitlines()
+                self.assertEqual(blanked, [""] * size + lines[size:])
+                errors, counts = self.check(self.build(relative, text), relative)
+                self.assertEqual(errors, [])
+                self.assertEqual(counts["metadata"], 1)
+                # An error planted on the first empty line after the title is reported at that line of the file.
+                planted = next(number for number in range(size + 2, len(lines) + 1) if not lines[number - 1])
+                lines[planted - 1] = "错误 $x$y"
+                errors, _ = self.check(self.build(relative, "\n".join(lines) + "\n"), relative)
+                self.assertTrue(errors and all(error.startswith(f"{relative}:{planted}: ") for error in errors), errors)
 
 
 if __name__ == "__main__":

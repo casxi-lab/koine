@@ -66,4 +66,4 @@ krepi 的规格、证明、模型与文档按 casxi-cas 的方式组织，见 [�
 
 ## 文档元数据
 
-ADR、提案、历史记录与模板开头的 YAML 头，以及计划与状态页中供工具解析的表，按 [文档元数据](metadata.md) 写，决策见 [ADR-0042](../decisions/0042-document-metadata.md)。新 ADR 用 [ADR 模板](../../templates/adr.md)，批次、关闭、停止与决策记录用 [批次记录模板](../../templates/batch-record.md)，计划变更与负责人暂停用 [计划变更记录模板](../../templates/plan-change-record.md)。
+ADR、提案、历史记录、模板与研究、架构、治理、产品文档开头的 YAML 头，以及计划与状态页中供工具解析的表，按 [文档元数据](metadata.md) 写，决策见 [ADR-0042](../decisions/0042-document-metadata.md) 与 [ADR-0057](../decisions/0057-koine-document-fields.md)。新 ADR 用 [ADR 模板](../../templates/adr.md)，批次、关闭、停止与决策记录用 [批次记录模板](../../templates/batch-record.md)，计划变更与负责人暂停用 [计划变更记录模板](../../templates/plan-change-record.md)，研究、架构、治理与产品文档用 [文档模板](../../templates/document.md)。
