@@ -27,7 +27,7 @@ import datetime
 from pathlib import Path
 import re
 
-from check_krepi_stages import (CANCELLED_HEADING, KALYX, KOSMO, KREPI, KYTO, retired as is_retired,
+from check_krepi_stages import (CANCELLED_HEADING, KALYX, KOINE, KOSMO, KREPI, KYTO, retired as is_retired,
                                 retired_exempt, rows, section_span)
 
 try:
@@ -50,7 +50,7 @@ ADR_REQUIRED_FROM = 1
 REQUIRED_FROM = datetime.date(2026, 11, 13)
 # History directories whose dated records carry front matter (all of them since the record backfill;
 # the list of proposals without front matter went with the proposal backfill, ADR-0042 decision 14).
-RECORD_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "kyma", "maintenance")
+RECORD_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "koine", "kyma", "maintenance")
 # Missing "后续变更" notes on revised ADRs were warnings until the ADR backfill added them; since then
 # they are errors (ADR-0042 decisions 10 and 14).
 LATER_CHANGE_ERRORS = True
@@ -64,7 +64,7 @@ DATED_FILE = re.compile(r"(\d{4})-(\d{2})-(\d{2})-[a-z0-9][a-z0-9.-]*\.md")
 
 REPOS = ("casxi-build", "krepi", "kalyx", "kosmo", "kyto", "kamp", "krino", "kyklo", "kyma", "ktema",
          "casxi-cas", "casxi-system", "casxi-atlas")
-PROJECT_KEYS = ("build", "krepi", "kalyx", "kosmo", "kyto", "kamp", "krino", "kyklo", "kyma", "ktema",
+PROJECT_KEYS = ("build", "krepi", "kalyx", "kosmo", "kyto", "koine", "kamp", "krino", "kyklo", "kyma", "ktema",
                 "system", "cas")
 REPO = "(?:" + "|".join(re.escape(repo) for repo in REPOS) + ")"
 PR = re.compile(rf"{REPO}#[1-9]\d*")
@@ -72,14 +72,14 @@ COMMIT = re.compile(rf"{REPO}@[0-9a-f]{{7,40}}")
 ARTIFACT = re.compile(rf"({REPO})(?:@[0-9a-f]{{7,40}})?:(\S+)")
 TAG = re.compile(rf"{REPO}@(?![0-9a-f]{{7,40}}$)[A-Za-z0-9][A-Za-z0-9._/-]*")
 ADR_REF = re.compile(r"ADR-(\d{4})")
-FINDING = re.compile(r"(?:KD|CD|UD|MD)-\d{2,3}")
-OWNER_DECISION = re.compile(r"OD-[KCUM]?\d{2}")
+FINDING = re.compile(r"(?:KD|CD|UD|MD|DD)-\d{2,3}")
+OWNER_DECISION = re.compile(r"OD-[KCUMD]?\d{2}")
 CRITERION_KEY = re.compile(r"D[1-9]\d*")
 PROPOSAL_ID = re.compile(r"(?:SYS|CAS)-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{3}")
 COUNT = re.compile(r"(\d+)/(\d+)")
 SYSTEM_ID = re.compile(r"system/[MV]\d{2}(?:/T\d{2})?")
 CAS_ID = re.compile(r"cas/(?:\d+\.\d+/[FV]\d{2}|[MFP]\d{2})(?:/T\d{2})?")
-PROJECTS = (KREPI, KALYX, KOSMO, KYTO)
+PROJECTS = (KREPI, KALYX, KOSMO, KYTO, KOINE)
 
 KEY = re.compile(r"[a-z][a-z0-9_]*")
 # Plain (unquoted) scalars are ASCII tokens: identifiers, references, paths, dates and numbers.
@@ -87,7 +87,7 @@ KEY = re.compile(r"[a-z][a-z0-9_]*")
 PLAIN = re.compile(r"[A-Za-z0-9_./@#:-]+")
 # A template value that looks like a concrete identifier, reference or date instead of a placeholder.
 CONCRETE = re.compile(r"(?<![0-9A-Za-z_])(?:[a-z]+/\d+\.\d+/[A-Z]\d{2}|system/[MV]\d{2}|cas/[MFP]\d{2}"
-                      r"|ADR-\d{4}|(?:KD|CD|UD|MD)-\d|OD-[A-Z]?\d|D\d+(?![0-9A-Za-z_])|\d{4}-\d{2}-\d{2})"
+                      r"|ADR-\d{4}|(?:KD|CD|UD|MD|DD)-\d|OD-[A-Z]?\d|D\d+(?![0-9A-Za-z_])|\d{4}-\d{2}-\d{2})"
                       r"|[a-z]#\d|@[0-9a-f]{7}")
 
 # The criteria line of TS-09: the first body line of batch, close, stop and decision records.

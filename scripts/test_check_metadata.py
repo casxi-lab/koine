@@ -253,6 +253,23 @@ class MetadataChecks(unittest.TestCase):
                                   line="本批勾选：D1–D2、D4（另见下文）"))
         self.assertAccepted()
 
+    def test_koine_records_and_prefixes(self):
+        # koine (ADR-0054): its own history directory and project key, findings DD- and owner decisions OD-D.
+        self.write("plans/koine-0.1.md", "# koine 0.1\n\n| ID | 名称 | 退出 |\n| --- | --- | --- |\n"
+                   "| koine/0.1/G00 | 文档模型 | 全部 COMPLETE |\n\n"
+                   "| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n"
+                   "| koine/0.1/G00/T00 | 甲 | — | D1 | — | S |\n")
+        self.write("progress/history/koine/2026-11-20-founding.md",
+                   "---\nkind: founding\ndate: 2026-11-20\nprojects: [koine]\n---\n\n# koine 立项\n")
+        self.write("progress/history/koine/2026-11-20-g00-t00-batch1.md", record(
+            "kind: batch\ndate: 2026-11-20\ntask: koine/0.1/G00/T00\nbatch: 1\ncriteria_checked: [D1]\n"
+            "findings: [DD-01]\nresolves: [OD-D01]\n", title="# 批次记录：koine/0.1/G00/T00 批 1"))
+        self.assertAccepted()
+        self.write("progress/history/koine/2026-11-20-g00-t00-batch1.md", record(
+            "kind: batch\ndate: 2026-11-20\ntask: koine/0.1/G00/T01\nbatch: 1\ncriteria_checked: [D1]\n",
+            title="# 批次记录：koine/0.1/G00/T01 批 1"))
+        self.assertRejected("undefined koine stage ID koine/0.1/G00/T01")
+
     def test_criteria_line(self):
         cases = (
             (record(BATCH, line="本批勾选：D2"), "the criteria line ticks D2 but criteria_checked is ['D1']"),

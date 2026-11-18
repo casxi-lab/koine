@@ -1,9 +1,10 @@
 """Validate stage-scoped milestones in the krepi stage format and their progress queues.
 
-Four projects use the format, each with its own identifier prefix, streams, files and counters
+Five projects use the format, each with its own identifier prefix, streams, files and counters
 (Project): krepi (krepi/<stage>/<stream><nn>), kalyx (kalyx/<stage>/<stream><nn>), kosmo
-(kosmo/<stage>/<stream><nn>) and kyto (kyto/<stage>/<stream><nn>). The stream letters are
-registered per project (STREAMS): krepi, kalyx and kosmo use F, P and V; kyto uses E, M and H.
+(kosmo/<stage>/<stream><nn>), kyto (kyto/<stage>/<stream><nn>) and koine (koine/<stage>/<stream><nn>).
+The stream letters are registered per project (STREAMS): krepi, kalyx and kosmo use F, P and V; kyto
+uses E, M and H; koine uses G, C, A and X.
 Below, <p> is the project name; the projects are checked independently, and a reference to
 another project's IDs is checked by that project's run.
 
@@ -14,8 +15,9 @@ feature or verification work wait for performance work (in projects with a P str
 dependency cycles. Task rows use the six task-scoping columns (docs/governance/task-scoping.md),
 status notes stay within the TS-19 length limit, and each stage's progress queue lists every task
 once, after the tasks it depends on (TS-17). Another project's IDs in a dependency cell are not
-dependencies; kyto writes cross-project prerequisites in the criteria (ADR-0031, ADR-0036), so for
-it such an ID in a dependency cell is an error, reported as retired when the project retires it.
+dependencies; kyto and koine write cross-project prerequisites in the criteria (ADR-0031, ADR-0036,
+ADR-0054), so for them such an ID in a dependency cell is an error, reported as retired when the
+project retires it.
 
 The dependency graph is also checked against the plan guardrails of the project overview
 (plans/<p>.md):
@@ -32,7 +34,7 @@ A stage plan lists cancelled task IDs in its "## 取消的任务" section (four 
 original scope, successor). Those rows are not definitions. A cancelled ID is never defined again,
 used as a dependency, queued or given a status row, and outside history and decisions it appears
 only in that section and in the project's cancelled-ID tables (for krepi the "### 作废编号" table of
-plans/krepi-id-migration.md; kalyx, kosmo and kyto have none).
+plans/krepi-id-migration.md; kalyx, kosmo, kyto and koine have none).
 
 A project may retire identifiers that no stage plan defines (Project.retired): for kyto, the IDs of
 kyma, which was merged into kyto (ADR-0036), and kyto IDs of any stream other than E, M and H. A
@@ -54,8 +56,10 @@ from pathlib import Path
 import re
 
 # Milestone streams of each project: F feature, P performance and V verification work; kyto has E electrical
-# design, M mechanical design and H HIL work instead (owner decision of 2026-11-10, plans/kyto.md).
-STREAMS = {"krepi": "FPV", "kalyx": "FPV", "kosmo": "FPV", "kyto": "EMH"}
+# design, M mechanical design and H HIL work instead (owner decision of 2026-11-10, plans/kyto.md); koine has
+# G governance rules, C corpus work, A tooling and X external documentation (owner decision of 2026-11-17,
+# plans/koine.md).
+STREAMS = {"krepi": "FPV", "kalyx": "FPV", "kosmo": "FPV", "kyto": "EMH", "koine": "ACGX"}
 LETTERS = "".join(sorted(set("".join(STREAMS.values()))))
 # Identifiers of every project share one shape; the prefix and stream are checked by the project's own patterns.
 IDENT = re.compile(rf"[a-z]+/(\d+)\.(\d+)/([{LETTERS}])(\d{{2}})(?:/T(\d{{2}}))?")
@@ -143,6 +147,9 @@ KYTO = Project("kyto", 4, "the depth guardrail", own_dependencies_only=True, ret
      "progress/history/kyto/2026-11-10-reinstantiation.md"),
     (re.compile(rf"(?<![0-9A-Za-z_])kyto/\d+\.\d+/(?![{STREAMS['kyto']}])[A-Z]\d{{2}}(?:/T\d{{2}})?(?![0-9A-Za-z_])"),
      "kyto uses only the E, M and H streams (plans/kyto.md)")))
+# koine adopts the same rules (ADR-0054); plans/koine.md states its depth limit, 6 when koine was founded.
+# Like kyto it writes cross-project prerequisites in the criteria.
+KOINE = Project("koine", 6, "the depth guardrail", own_dependencies_only=True)
 
 
 def rows(text: str):
@@ -556,3 +563,7 @@ def validate_kosmo_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
 
 def validate_kyto_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
     return validate_stages(root, docs, KYTO)
+
+
+def validate_koine_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
+    return validate_stages(root, docs, KOINE)
