@@ -17,8 +17,8 @@ from urllib.parse import unquote, urlsplit
 from check_cas_records import validate_cas_records
 from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
-from check_krepi_stages import (validate_kalyx_stages, validate_kosmo_stages, validate_krepi_stages,
-                                 validate_kyto_stages)
+from check_krepi_stages import (validate_kalyx_stages, validate_koine_stages, validate_kosmo_stages,
+                                 validate_krepi_stages, validate_kyto_stages)
 from check_math import check_math
 from check_metadata import blank_front_matter, split_front_matter, validate_metadata
 
@@ -279,6 +279,8 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     errors.extend(kosmo_errors)
     kyto_errors, kyto_counts = validate_kyto_stages(root, docs)
     errors.extend(kyto_errors)
+    koine_errors, koine_counts = validate_koine_stages(root, docs)
+    errors.extend(koine_errors)
     record_errors, record_counts = validate_cas_records(root, docs)
     errors.extend(record_errors)
     metadata_errors, metadata_warnings, metadata_counts = validate_metadata(root, texts, docs)
@@ -289,7 +291,7 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
                     **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **kosmo_counts,
-                    **kyto_counts, **record_counts, **metadata_counts}
+                    **kyto_counts, **koine_counts, **record_counts, **metadata_counts}
 
 
 def main() -> int:

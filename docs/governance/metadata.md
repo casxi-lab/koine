@@ -19,17 +19,17 @@ check-docs 在标题计数、数学式、链接、表宽与编号引用的检查
 | 任务、里程碑 | 完整编号 | `krepi/0.1/F03/T09`、`kyto/0.1/H00` | 须在阶段计划中有定义；取消的编号只在历史记录与 ADR 中可用；归档的 System 编号须在 System 计划归档中有定义，CAS 编号只在历史记录与 ADR 中可用，作废的 kyma 编号只在 check-docs 已允许的位置可用 |
 | 判据 | 任务编号、`#`、判据键 | `krepi/0.1/F01/T00#D3` | 前半须是有定义的任务 |
 | ADR | `ADR-` 加四位编号 | `ADR-0036` | 须存在 |
-| 发现 | `KD`、`CD`、`UD` 或 `MD`，`-`，2–3 位数字 | `KD-65` | 格式 |
-| 负责人决定项 | `OD-`，可选的 `K`、`C`、`U` 或 `M`，2 位数字 | `OD-K09` | 格式 |
+| 发现 | `KD`、`CD`、`UD`、`MD` 或 `DD`，`-`，2–3 位数字 | `KD-65` | 格式 |
+| 负责人决定项 | `OD-`，可选的 `K`、`C`、`U`、`M` 或 `D`，2 位数字 | `OD-K09` | 格式 |
 | 稳定提案 ID | `SYS-` 或 `CAS-` 开头、3 位数字结尾 | `SYS-WAIT-001` | 格式 |
 | PR | 仓库键、`#`、编号 | `krepi#34`、`casxi-build#319` | 格式 |
 | 提交 | 仓库键、`@`、7–40 位小写十六进制 | `krepi@dc973a0` | 格式 |
 | 标签 | 仓库键、`@`、标签名 | `kalyx@v0.1.0` | 格式 |
-| 制品 | 其他仓库：仓库键、可选的 `@` 提交、`:`、路径；casxi-build：仓库内路径 | `krepi@dc973a0:docs/security.md`、`plans/kyto.md` | casxi-build 的路径须存在 |
-| 文档 | casxi-build 仓库内路径 | `progress/history/krepi/2026-11-10-f03-t09-start.md` | 须存在 |
+| 制品 | 其他仓库：仓库键、可选的 `@` 提交、`:`、路径；本仓库（`casxi-build`，迁移后为 `koine`）：仓库内路径 | `krepi@dc973a0:docs/security.md`、`plans/kyto.md` | 本仓库的路径须存在 |
+| 文档 | 本仓库（`casxi-build`，迁移后为 `koine`）内路径 | `progress/history/krepi/2026-11-10-f03-t09-start.md` | 须存在 |
 | 日期 | `YYYY-MM-DD`，America/Los_Angeles | `2026-11-10` | 不加引号 |
 
-仓库键：`casxi-build`、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`casxi-cas`、`casxi-system`、`casxi-atlas`。项目键（`projects` 的值）：`build`（只改 casxi-build 规则时）、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`system`、`cas`。
+仓库键：`casxi-build`、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`casxi-cas`、`casxi-system`、`casxi-atlas`、`koine`。仓库键按被引用对象的时间取：协调仓库转移改名为 `casxi-lab/koine` 之前的 PR 与提交写 `casxi-build`（并入之前的工具写 `casxi-atlas`），之后的写 `koine`；已有记录与 ADR 中的引用不改写（[ADR-0054](../decisions/0054-koine-project.md) 决策 1；[维护记录](../../progress/history/maintenance/2026-11-17-koine-keys.md)）。项目键（`projects` 的值）：`build`（只改 casxi-build 规则时）、`krepi`、`kalyx`、`kosmo`、`kyto`、`kamp`、`krino`、`kyklo`、`kyma`、`ktema`、`koine`、`system`、`cas`。
 
 ## ADR
 
@@ -94,7 +94,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 
 ## 历史记录
 
-`progress/history/` 下 krepi、kalyx、kosmo、kyto、kyma 与 maintenance 目录中以日期开头的记录。`kind` 是记录的种类：
+`progress/history/` 下 krepi、kalyx、kosmo、kyto、koine、kyma 与 maintenance 目录中以日期开头的记录。`kind` 是记录的种类：
 
 | `kind` | 记录 | 必填的键（`kind`、`date` 之外） | 另可用的键 | 模板 |
 | --- | --- | --- | --- | --- |
@@ -193,7 +193,7 @@ merges: [krepi@7b131a5]
 
 - **版本表的“配对与外部前提”列。** [krepi 交付计划](../../plans/krepi.md) 的阶段表、[kalyx 交付计划](../../plans/kalyx.md) 与 [kyto 交付计划](../../plans/kyto.md) 的版本表加这一列，与 [kosmo 交付计划](../../plans/kosmo.md#版本) 的同名列相同。子句以“；”分隔，每个子句只写一个其他项目的版本（如“kosmo 0.4”）、标签（如 kalyx 的 `v0.3.0`）或目标全集条目（如 kyto「HIL 的 CM5 板型」），以“与 … 配对”“锁定 …”“前提：…”“门在 … 之后”“… 期间”“… 后段”或“… 门前后”之一引出，后三种写时间位置（[两种时间位置的加入](../../progress/history/maintenance/2026-11-13-version-column-timing.md)）；没有时写“—”。三张表的这一列由 [维护记录](../../progress/history/maintenance/2026-11-13-version-table-relations.md) 回填，各子句的出处、采用的读法与 kosmo 一列的核对见该记录。
 - **发现登记。** 列为 `| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |`。状态取 OPEN、ABSORBED（纳入某任务的开工记录）、RESOLVED、TRANSFERRED（改归另一项目）或 DEFERRED；来源写登记它的任务（及批次）或 PR；建议归属照旧写文字，以完整编号写承接任务。处置过的行移到同列的“已处置”子表，不删；改写之前已删去的行，负责人 2026-11-13 决定补回“已处置”子表（[补回记录](../../progress/history/maintenance/2026-11-13-disposed-findings-restore.md)）。
-- **待负责人决定。** 未决的表在四个项目中都是 `| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |`；决定之后在“已决定”子表加一行 `| 编号 | 决定日期 | 结论 | 记入 |`，不在导言中写一句话。
+- **待负责人决定。** 未决的表在各项目中都是 `| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |`；决定之后在“已决定”子表加一行 `| 编号 | 决定日期 | 结论 | 记入 |`，不在导言中写一句话。
 
 ## 哪里必需
 
@@ -201,7 +201,7 @@ merges: [krepi@7b131a5]
 | --- | --- |
 | `docs/decisions/` 中编号开头的文件（不含 0008 的历史入口） | 必需（`ADR_REQUIRED_FROM` 为 1；ADR 回填之前为 0042，只要求编号不小于它的） |
 | `docs/proposals/` 中 `cas-*.md` 以外的文件 | 必需（提案回填之前，ADR-0042 合并时已有的提案可以没有） |
-| `progress/history/` 下 krepi、kalyx、kosmo、kyto、kyma 与 maintenance 目录中以日期开头的记录 | 必需（记录回填之前只要求文件名日期不早于 `REQUIRED_FROM` 的，kyma 的可以有） |
+| `progress/history/` 下 krepi、kalyx、kosmo、kyto、koine、kyma 与 maintenance 目录中以日期开头的记录 | 必需（记录回填之前只要求文件名日期不早于 `REQUIRED_FROM` 的，kyma 的可以有） |
 | `templates/`（不含 `cas-proposal-record.md`） | 必需 |
 | 其他 Markdown 文件，包括计划、状态页、研究、架构、冻结的归档与 System、CAS 的历史记录 | 不用 |
 

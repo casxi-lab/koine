@@ -253,6 +253,29 @@ class MetadataChecks(unittest.TestCase):
                                   line="本批勾选：D1–D2、D4（另见下文）"))
         self.assertAccepted()
 
+    def test_koine_records_and_prefixes(self):
+        # koine (ADR-0054): its own history directory and project key, findings DD- and owner decisions OD-D.
+        self.write("plans/koine-0.1.md", "# koine 0.1\n\n| ID | 名称 | 退出 |\n| --- | --- | --- |\n"
+                   "| koine/0.1/G00 | 文档模型 | 全部 COMPLETE |\n\n"
+                   "| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n"
+                   "| koine/0.1/G00/T00 | 甲 | — | D1 | — | S |\n")
+        self.write("progress/history/koine/2026-11-20-founding.md",
+                   "---\nkind: founding\ndate: 2026-11-20\nprojects: [koine]\n---\n\n# koine 立项\n")
+        self.write("progress/history/koine/2026-11-20-g00-t00-batch1.md", record(
+            "kind: batch\ndate: 2026-11-20\ntask: koine/0.1/G00/T00\nbatch: 1\ncriteria_checked: [D1]\n"
+            "findings: [DD-01]\nresolves: [OD-D01]\nprs: [\"koine#470\"]\nmerges: [koine@0123abc]\n",
+            title="# 批次记录：koine/0.1/G00/T00 批 1"))
+        self.assertAccepted()
+        self.write("progress/history/koine/2026-11-20-g00-t00-batch1.md", record(
+            "kind: batch\ndate: 2026-11-20\ntask: koine/0.1/G00/T01\nbatch: 1\ncriteria_checked: [D1]\n",
+            title="# 批次记录：koine/0.1/G00/T01 批 1"))
+        self.assertRejected("undefined koine stage ID koine/0.1/G00/T01")
+        # koine is this repository under its new name: an unpinned koine:path is written as a path.
+        self.write("progress/history/koine/2026-11-20-g00-t00-batch1.md", record(
+            "kind: batch\ndate: 2026-11-20\ntask: koine/0.1/G00/T00\nbatch: 1\ncriteria_checked: [D1]\n"
+            "artifacts: [\"koine:plans/koine-0.1.md\"]\n", title="# 批次记录：koine/0.1/G00/T00 批 1"))
+        self.assertRejected("write files of this repository as repository paths")
+
     def test_criteria_line(self):
         cases = (
             (record(BATCH, line="本批勾选：D2"), "the criteria line ticks D2 but criteria_checked is ['D1']"),
@@ -283,7 +306,7 @@ class MetadataChecks(unittest.TestCase):
             (BATCH + "prs: [krepi#43, krepi#43]\n", "lists 'krepi#43' twice"),
             (BATCH + "merges: [build@7b131a5]\n", "not a commit reference"),
             (BATCH + "artifacts: [plans/missing.md]\n", "neither repo@sha:path"),
-            (BATCH + "artifacts: [casxi-build:plans/krepi-0.1.md]\n", "write casxi-build files as repository paths"),
+            (BATCH + "artifacts: [casxi-build:plans/krepi-0.1.md]\n", "write files of this repository as repository paths"),
             (BATCH + "findings: [KD-1]\n", "not a finding ID"),
             (BATCH + "resolves: [X-01]\n", "neither a finding nor an owner-decision ID"),
             (BATCH + "criteria_progress: {D3: \"9/8\"}\n", "k at most n"),

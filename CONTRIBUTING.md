@@ -44,7 +44,7 @@ build 维护规范、提案及 krepi 阶段计划（归档的 M/V 计划已冻�
 
 ## 实现仓库文档与初始化要求
 
-以下规则适用于全部实现仓库：`krepi`、`kosmo`、`kalyx`、`kamp`、`krino`、`kyklo`、`kyto`、冻结的 `casxi-cas` 与 `casxi-system`、已归档的 `kyma`，以及今后建立的 Python 等组件（产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)）。`casxi-build` 是协调仓库，继续使用现有中文规划、决策、里程碑和进度记录，不套用实现仓库的文档清理规则。
+以下规则适用于全部实现仓库：`krepi`、`kosmo`、`kalyx`、`kamp`、`krino`、`kyklo`、`kyto`、冻结的 `casxi-cas` 与 `casxi-system`、已归档的 `kyma`、koine 的工具 `casxi-atlas`（[ADR-0042](docs/decisions/0042-document-metadata.md) 决策 17；立项后为 koine 仓库的 `atlas/` 目录，按目录照本节规则写，见 [ADR-0054](docs/decisions/0054-koine-project.md) 决策 3），以及今后建立的 Python 等组件（产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)）。`casxi-build` 是协调仓库，继续使用现有中文规划、决策、里程碑和进度记录，不套用实现仓库的文档清理规则。
 
 - **语言**：实现仓库的全部文档和注释采用英文，包括 README、`docs/`、`AGENTS.md`、`CONTRIBUTING.md`、代码注释、脚本注释和 docstring。提交信息沿用英文 Conventional Commits。产品本地化文本与测试输入是功能数据，不受文档语言规则限制。
 - **内容**：文档描述当前技术设计、架构、接口、数据模型、安全约束、支持范围、已知限制、构建使用方式和可复现测试方法。明确区分已实现能力与计划要求，保留理解实现所需的技术理由和取舍。

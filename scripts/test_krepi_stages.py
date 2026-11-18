@@ -1,11 +1,12 @@
-"""Regression checks for stage-scoped milestones in the krepi stage format (krepi/…, kalyx/…, kosmo/… and
-kyto/…)."""
+"""Regression checks for stage-scoped milestones in the krepi stage format (krepi/…, kalyx/…, kosmo/…, kyto/…
+and koine/…)."""
 from pathlib import Path
 import tempfile
 import unittest
 
-from check_krepi_stages import (DEPTH_LIMIT, HANDOFF_LIMIT, KALYX, KOSMO, KYTO, validate_kalyx_stages,
-                                validate_kosmo_stages, validate_krepi_stages, validate_kyto_stages)
+from check_krepi_stages import (DEPTH_LIMIT, HANDOFF_LIMIT, KALYX, KOINE, KOSMO, KYTO, validate_kalyx_stages,
+                                validate_koine_stages, validate_kosmo_stages, validate_krepi_stages,
+                                validate_kyto_stages)
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = 'plans/krepi-0.1.md'
@@ -215,6 +216,48 @@ KYTO_FIXTURE_STATE = '''# kyto 0.1 状态
 
 KYTO_FIXTURE_OVERVIEW = ('# kyto\n\n主线 E 为电气设计、M 为结构设计、H 为 HIL。\n\n'
                          f'链深只计未完成任务、含自身，链深上限为 {KYTO.depth_limit}。\n')
+
+
+KOINE_PLAN = 'plans/koine-0.1.md'
+KOINE_STATE = 'progress/projects/koine-0.1.md'
+KOINE_OVERVIEW = 'plans/koine.md'
+
+# koine has the G, C, A and X streams (ADR-0054); like kyto it writes cross-project prerequisites in the criteria.
+KOINE_FIXTURE_PLAN = '''# koine 0.1
+
+| ID | 成果 | 关闭条件 |
+| --- | --- | --- |
+| koine/0.1/G00 | 文档模型 | 本节任务全部 COMPLETE |
+| koine/0.1/A00 | CI | 本节任务全部 COMPLETE |
+| koine/0.1/C00 | 回填与归档 | 本节任务全部 COMPLETE |
+
+| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
+| --- | --- | --- | --- | --- | --- |
+| koine/0.1/G00/T00 | 类别与生命周期 ADR | — | D1：类别表 | 迁移（`koine/0.1/C00/T00`） | S |
+| koine/0.1/A00/T00 | CI | — | D1：工作流；D2：告知 `krepi/0.1/F00/T02` 的会话 | — | S |
+| koine/0.1/C00/T00 | 归档迁移 | `koine/0.1/G00/T00` | D1：迁移 | — | M |
+
+## 推进队列
+
+| 位次 | Task ID | 目标 |
+| --- | --- | --- |
+| P0 | — | 立项 |
+| 1 | `koine/0.1/A00/T00` | CI |
+| 2 | `koine/0.1/G00/T00` | 类别与生命周期 |
+| 3 | `koine/0.1/C00/T00` | 归档迁移 |
+'''
+
+KOINE_FIXTURE_STATE = '''# koine 0.1 状态
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| koine/0.1/G00 | PLANNED | NOT RUN | 文档模型 |
+| koine/0.1/A00 | PLANNED | NOT RUN | CI |
+| koine/0.1/C00 | PLANNED | NOT RUN | 回填与归档 |
+| koine/0.1/A00/T00 | PLANNED | NOT RUN | 队列第 1 位 |
+'''
+
+KOINE_FIXTURE_OVERVIEW = f'# koine\n\n链深只计未完成任务、含自身，链深上限为 {KOINE.depth_limit}。\n'
 
 
 class Fixture:
@@ -1058,8 +1101,59 @@ class KytoStages(Fixture, unittest.TestCase):
             '(ADR-0036); new IDs: progress/history/kyto/2026-11-10-reinstantiation.md'])
 
 
+class KoineStages(Fixture, unittest.TestCase):
+    """koine stages follow the same rules under their own prefix, the G, C, A and X streams and their counters."""
+
+    FILES = ((KOINE_PLAN, KOINE_FIXTURE_PLAN), (KOINE_STATE, KOINE_FIXTURE_STATE),
+             (KOINE_OVERVIEW, KOINE_FIXTURE_OVERVIEW))
+    validate = staticmethod(validate_koine_stages)
+
+    def test_fixture_is_valid(self):
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts, {'koine_stages': 1, 'koine_stage_milestones': 3,
+                                  'koine_stage_tasks': 3, 'koine_stage_depth': 2,
+                                  # G00/T00 hands the move to C00/T00 in its "不含" cell.
+                                  'koine_stage_handoffs': 1, 'koine_stage_blocked': 0,
+                                  'koine_stage_cancelled': 0, 'koine_stage_checkpoints': 0})
+
+    def test_streams_are_g_c_a_and_x(self):
+        # A row with another stream letter is not a koine ID; an X milestone is.
+        self.replace(KOINE_PLAN, '| koine/0.1/C00 | 回填与归档 |', '| koine/0.1/F00 | 回填与归档 |')
+        self.assertError('plans/koine-0.1.md:7: invalid koine stage ID koine/0.1/F00')
+        self.replace(KOINE_PLAN, '| koine/0.1/F00 | 回填与归档 |', '| koine/0.1/C00 | 回填与归档 |')
+        self.replace(KOINE_PLAN, '| koine/0.1/C00 | 回填与归档 | 本节任务全部 COMPLETE |\n',
+                     '| koine/0.1/C00 | 回填与归档 | 本节任务全部 COMPLETE |\n'
+                     '| koine/0.1/X00 | 外部文档 | 本节任务全部 COMPLETE |\n')
+        self.replace(KOINE_STATE, '| koine/0.1/C00 | PLANNED | NOT RUN | 回填与归档 |\n',
+                     '| koine/0.1/C00 | PLANNED | NOT RUN | 回填与归档 |\n| koine/0.1/X00 | PLANNED | NOT RUN | 外部文档 |\n')
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts['koine_stage_milestones'], 4)
+
+    def test_cross_project_prerequisites_are_not_dependencies(self):
+        self.replace(KOINE_PLAN, '| koine/0.1/A00/T00 | CI | — |', '| koine/0.1/A00/T00 | CI | `krepi/0.1/F00/T02` |')
+        self.assertError('koine/0.1/A00/T00 names krepi/0.1/F00/T02 in its dependency cell; '
+                         'cross-project prerequisites belong in the criteria')
+
+    def test_queue_follows_dependencies(self):
+        self.replace(KOINE_PLAN, '| 2 | `koine/0.1/G00/T00` | 类别与生命周期 |\n| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n',
+                     '| 2 | `koine/0.1/C00/T00` | 归档迁移 |\n| 3 | `koine/0.1/G00/T00` | 类别与生命周期 |\n')
+        self.assertError('koine/0.1/C00/T00: queued before its dependency koine/0.1/G00/T00')
+
+    def test_projects_are_checked_independently(self):
+        # The krepi run reports the krepi task that a koine criterion names; a koine ID in a krepi page is checked
+        # by the koine run.
+        errors = validate_krepi_stages(self.root, self.docs)[0]
+        self.assertTrue(any('plans/koine-0.1.md: undefined krepi stage reference krepi/0.1/F00/T02' in error
+                            for error in errors), errors)
+        self.assertEqual(self.errors(), [])
+        self.write(OVERVIEW, '# krepi\n\n文档的切片由koine/0.1/A01/T01交付。\n')
+        self.assertError('plans/krepi.md: undefined koine stage reference koine/0.1/A01/T01')
+
+
 class RepositoryStages(unittest.TestCase):
-    """The committed krepi, kalyx, kosmo and kyto stage plans and status pages satisfy the same rules."""
+    """The committed krepi, kalyx, kosmo, kyto and koine stage plans and status pages satisfy the same rules."""
 
     def check(self, plan, validate, key):
         if not (ROOT / plan).exists():
@@ -1081,6 +1175,9 @@ class RepositoryStages(unittest.TestCase):
 
     def test_current_kyto_stage_files_are_valid(self):
         self.check(KYTO_PLAN, validate_kyto_stages, 'kyto_stage_tasks')
+
+    def test_current_koine_stage_files_are_valid(self):
+        self.check(KOINE_PLAN, validate_koine_stages, 'koine_stage_tasks')
 
 
 if __name__ == '__main__':
