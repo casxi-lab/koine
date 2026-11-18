@@ -8,7 +8,7 @@ hw-platform	记录	koine@240190ac:docs/architecture/hardware-platform.md:29–30
 interfaces	记录	koine@240190ac:docs/architecture/interfaces.md:14	240190ac	-	IF-04：输入路径假设、驱动与服务器的分界
 adr-0039	记录	koine@240190ac:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:19、:56、:63、:73、:81、:85	240190ac	-	CP-4 的前提（决策 1 的翻盖族、3、7、8 的 A27 与 A03）；页首注记中 DWC2 主机驱动一句被 DB84 排除
 adr-0046	记录	koine@240190ac:docs/decisions/0046-kyto-keyboard-backlight-reading.md:32–43	240190ac	-	A27 的读法：背光已装、主机能关断的模组不算相违，要写的代价
-adr-0041	记录	koine@240190ac:docs/decisions/0041-kyto-long-term-plan.md:186、:206、:253–326	240190ac	-	决策 26、29、36；决策 43 表的 DB25、DB27、DB65；评审意见 DB23、DB66、DB85、DB87 的承接
+adr-0041	记录	koine@240190ac:docs/decisions/0041-kyto-long-term-plan.md:176、:186、:206、:253–326	240190ac	-	决策 26、29、36；决策 43 表的 DB25、DB27、DB65；评审意见 DB23、DB66、DB85、DB87 的承接；DB83（:323）
 adr-0049	记录	koine@240190ac:docs/decisions/0049-krepi-display-input-connections.md:47–52、:59–61	240190ac	-	D2 的核对依据：输入驱动的形态（决策 2）与输入路径假设（决策 5：RP1 xHCI 上的 USB HID 根口直连或经一级集线器，RP1 I²C 加 GPIO 中断或轮询，不含 GPIO 矩阵扫描与 DWC2，停止键可走独立 RP1 GPIO 线）
 adr-0050	记录	koine@240190ac:docs/decisions/0050-kyto-dwc2-device-port.md:44–52	240190ac	-	DWC2 只作设备（充电口与服务口）
 adr-0051	记录	koine@240190ac:docs/decisions/0051-kosmo-display-stack.md:701–720	240190ac	-	kosmo 的层键与层状态机：Fn 按住生效、作独立物理码上报，Shift、Alpha 的锁存与锁定，ModSet 的层位
@@ -17,8 +17,8 @@ kyto-target	记录	koine@240190ac:plans/kyto-target-scope.md:709、:714–715、
 k-keyboard	记录	koine@240190ac:docs/research/kyto-target/k-keyboard.md:62、:144、:220、:285、:315、:432	240190ac	-	研究输入：两族键盘任务的输入、翻盖的合盖压键负例、K01 给翻盖 0.1 的评审意见、开关记录、翻盖的比较与路径；研究的判断与检索摘要不作标称出处
 md-findings	记录	koine@240190ac:progress/projects/kyto-0.1.md:77、:79、:80	240190ac	-	MD-05、MD-08、MD-10 的原文与建议归属
 scope-plan-change	记录	koine@240190ac:progress/history/kyto/2026-11-16-scope-plan-change.md	240190ac	-	MD-18 并入本任务 D6 与那一句的写法（会话推出第 1 条）
-e00-t01-data	记录	koine@240190ac:progress/data/kyto-0.1/e00-t01-readings.tsv（R01–R31）；e00-t01-parameters.tsv	240190ac	-	本任务引用的横握键盘读法与参数
+e00-t01-data	记录	koine@240190ac:progress/data/kyto-0.1/e00-t01-readings.tsv（R01–R31、R34）；e00-t01-parameters.tsv	240190ac	-	本任务引用的横握键盘读法与参数
 kosmo-reply	记录	artifacts/kosmo-long-term-2026-11-08/review/kyto-0039-reply.md 第 1 节（:72–:152）与 :278–:281	2026-11-11	d92a57105e98d29879f1fa7abb961f871ba00103e669f22c5172d6d7413dcedf	MD-05 的五项与第 7–10 条（报告协议、设备描述、层锁定灯、电源键与关闭触摸键）；事件的第三个位置；停止键用法码的推断（:89）；标准码的键与“确认、返回是键义”（:93–97）；Fn 用法未核对
 research-v2	记录	artifacts/kyto-long-term-2026-11-11/research/99-synthesis-v2.md:761、:1136	2026-11-11	86d7c44091c6887262102739b81e26ef7566fea5f161760186de57f2d77b7de5	研究给本任务的输入清单；DB23 原文
 research-v3	记录	artifacts/kyto-long-term-2026-11-11/research/99-synthesis-v3.md:1171、:1173、:1175	2026-11-11	5bc200bc11094f380f3c192c81a6731b573537c4e2e6196f7c4417c45983aebf	DB66 的修订、DB85、DB87
-dec-53	记录	artifacts/kyto/0.1-line/decisions.md:492–520（第 53 批）；:186–199（第 24、25 批）	2026-11-18（13:13 修改的文件）	e76e52ea1f5a202c594c90bcfcef68f94f295be1a9273e3c0073e303b8242505	负责人开工本任务与 kyto/0.1/E00/T03，候选组成（同 E00/T01）、代理规模、合并与告知；第 25 批的候选、背光与渠道读法
+dec-53	记录	artifacts/kyto/0.1-line/decisions.md:492–520（第 53 批）、:532–549（第 55 批）；:186–199（第 24、25 批）；:329–337（第 43 批）	2026-11-18（13:39 修改的文件）	8a7de5f3404bb232736556c4fac4682af7fd4be6367f31f7365b18dc72077337	负责人开工本任务与 kyto/0.1/E00/T03，候选组成（同 E00/T01）、代理规模、合并与告知；第 55 批：模组渠道认可同 E00/T01，MD-25 经计划变更并入 D6；第 25 批的候选、背光与渠道读法；第 43 批：本机取不到经销商页面时由负责人保存的先例

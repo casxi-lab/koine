@@ -44,4 +44,4 @@
 | [e00-t04-readings.tsv](e00-t04-readings.tsv) | `kyto/0.1/E00/T04` D1–D6 的细化与读法，及发现与评审意见的处置；与 E00/T01 相同的规则引 `e00-t01-readings.tsv` 的条号 | `id`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
 | [e00-t04-parameters.tsv](e00-t04-parameters.tsv) | 同一任务提案中每个候选逐项写的参数（D1–D3 比较表的各行，含 Fn 层、合盖压键与穿铰链的信号）与出处规则 | `id`、`criterion`、`parameter`、`source_rule`、`basis` | 开工记录冻结，此后只减不增 |
 | [e00-t04-sources.tsv](e00-t04-sources.tsv) | 同一任务提案须引用的平台与标准出处：官方 PDF 与内核设备树（参考）沿用 E00/T00 的副本，HID 1.11 与 HUT 1.6 沿用 E00/T01 的副本（2026-11-18 复核 SHA-256 相同），本仓库记录只带提交，项目组工件带日期与 SHA-256；候选的数据手册写在提案中 | `id`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增 |
-| [e00-t04-doc-locations.tsv](e00-t04-doc-locations.tsv) | D5 的 ADR 提交要改的 krepi 目标全集位置（koine@`240190ac` 的行号）与 D6 要改写的 kyto 文档位置（kyto@`2ae223e` 的行号）及所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增；行号在该 PR 时重写，处数不变 |
+| [e00-t04-doc-locations.tsv](e00-t04-doc-locations.tsv) | D5 的 ADR 提交要改的 krepi 目标全集位置（koine@`240190ac` 的行号）与 D6 要改写的 kyto 文档位置（kyto@`2ae223e` 的行号）及所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增；行号在该 PR 时重写，处数不变；L8、L9 由 2026-11-18 的 [计划变更](../../history/kyto/2026-11-18-e00-t04-md25-plan-change.md) 加入 |
