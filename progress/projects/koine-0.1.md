@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.1/G00 | PLANNED | NOT RUN | — |
+| koine/0.1/G00 | IN PROGRESS | NOT RUN | 4 个任务；T00 IN PROGRESS |
 | koine/0.1/G01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | T00 已开工 |
 | koine/0.1/A01 | PLANNED | NOT RUN | — |
@@ -21,7 +21,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.1/G00/T00 | PLANNED | NOT RUN | — |
+| koine/0.1/G00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-g00-t00-start.md)；[批 1](../history/koine/2026-11-18-g00-t00-batch1.md) 比较提案，未勾选（第 1 次）；D2、D3 待负责人（OD-D02–OD-D04）；预算 2 批，用 1 |
 | koine/0.1/G00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/G00/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/G00/T03 | PLANNED | NOT RUN | — |
@@ -46,7 +46,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
 1. `koine/0.1/A00/T00`（A 线，已开工）：本批判据 D1、D2（批 1）；D3–D6 在合并之后完成，D3 照 OD-D01 的决定；剩余预算 1 批。
-2. `koine/0.1/G00/T00`（G/C 线）：本批判据待开工记录；剩余预算 2 批。
+2. `koine/0.1/G00/T00`（G/C 线）：批 2 → D1–D6；剩余预算 1 批。
 
 ## 待负责人决定
 
@@ -54,6 +54,9 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| OD-D02 | 文档的生命周期词表取盘点三案中的哪一案：A 五态、B 三态、C 沿用 ADR 的状态枚举 | `koine/0.1/G00/T00` D2 | 推荐 A（archived 由归档目录表达，不写字段）；决定前批 2 不写 ADR 正文 |
+| OD-D03 | 三个候选组各定冻结归档或保留：CAS 治理页 2 份、System 与 CAS 的旧编号对照 2 份、CAS 研究 22 份 | `koine/0.1/G00/T00` D3 | 推荐三组都冻结归档；决定前同上 |
+| OD-D04 | DD-05 的 9 个文件是否随 ADR 以计划变更纳入冻结清单 | `koine/0.1/G00/T00` D3、`koine/0.1/C00/T00` D1 | 推荐纳入（D3 增为 406 项，随 ADR 写计划变更记录）；不纳入时留在原处，ADR 写明 7 份 System 提案不算阶段门第 5 项的冻结材料；决定前 D3 照开工记录的 397 项 |
 
 ### 已决定
 
@@ -71,6 +74,7 @@
 | DD-02 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 开工 | koine 仓库的 Actions 设置为 `allowed_actions: all`、`sha_pinning_required: false`；krepi、kalyx、kosmo 为 `selected` 与 `true`，kamp、kyto、krino、kyklo 与 koine 相同（只读 API，2026-11-18）；工作流中的 action 都按 SHA 钉住，但设置不强制 | 负责人决定是否照 krepi、kalyx、kosmo 收紧（GitHub 仓库设置要负责人批准）；不属于 `koine/0.1/A00/T00` 的判据 |
 | DD-03 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 批 1（本机模拟） | `atlas/` 读本机 checkout 的 3 个用例（`tests/lib/repos.test.ts`、`tests/plans/real.test.ts`、`tests/timeline/real.test.ts`，没有 checkout 时跳过）在迁移后的本机失败：仍期望 `erthoaers/casxi-build` 的地址，`c7bdb98` 一组的当前 head 一例也不过；CI 上跳过，以空的 `CASXI_REPOS` 在本机运行时与 CI 相同（36 个文件通过、4 个跳过） | `koine/0.1/A01/T00`（A 线下一个改 `atlas/` 的任务，其 AT 要求 `npx vitest run` 通过），开工时纳入或拒绝；只影响本机，不影响 CI 与推送程序 |
 | DD-04 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 批 1（首次 CI 运行 [44291442375](https://github.com/casxi-lab/koine/actions/runs/44291442375)） | `scripts/check-docs.py` 按本机文件系统解析仓库外的绝对路径链接：`progress/history/kalyx/2026-11-07-f02-t01-batch1.md` 第 42–43 行指向 `/Volumes/Repository/…/handoff/` 的两个链接在本机通过、在 runner 上报缺失。负责人 2026-11-18 选“改为行内路径，并登记发现”：两处只改为反引号路径（文字与路径不变）随本批合入 | `koine/0.1/G00/T00` 批 2：check-docs 对指向仓库外绝对路径的链接一律报错，使本机与 CI 一致 |
+| DD-05 | 2026-11-18 | OPEN | `koine/0.1/G00/T00` 开工 | 只适用于冻结项目、但不在 D3 冻结清单中的 9 个文件：System 的 7 份提案（SYS-*，superseded）、`templates/cas-proposal-record.md` 与 `docs/research/low-level-proof-feasibility.md` | 负责人定（OD-D04）；纳入时随 `koine/0.1/G00/T00` 的 ADR 做计划变更，由 `koine/0.1/C00/T00` 迁移 |
 
 ### 已处置
 
