@@ -63,10 +63,15 @@ describe('cell helpers', () => {
   it('parses budgets (size, first PR cap, its text)', () => {
     expect(parseBudget('M；≤4 PR（kyto）；超限按 TS-07 停止')).toEqual({ raw: 'M；≤4 PR（kyto）；超限按 TS-07 停止', size: 'M', prLimit: 4, prLimitText: '≤4 PR（kyto）' });
     expect(parseBudget('S；每仓 1 次初始推送，合计按 1 个 PR 计')).toMatchObject({ size: 'S', prLimit: 1, prLimitText: '合计按 1 个 PR 计' });
+    // koine (ADR-0054 decision 8): casxi-build-only tasks count batches, casxi-atlas tasks count casxi-atlas PRs.
+    expect(parseBudget('M；≤2 批；用尽按 TS-07 停止')).toMatchObject({ size: 'M', batchLimit: 2 });
+    expect(parseBudget('M；≤2 批；用尽按 TS-07 停止').prLimit).toBeUndefined();
+    expect(parseBudget('M；≤3 个 casxi-atlas PR；用尽按 TS-07 停止')).toMatchObject({ size: 'M', prLimit: 3 });
+    expect(parseBudget('M；≤2 批与≤1 个 casxi-atlas PR；用尽按 TS-07 停止')).toMatchObject({ size: 'M', batchLimit: 2, prLimit: 1 });
     expect(parseBudget('S；krepi 1 个 PR（casxi-build 的提案与 ADR 不计）')).toMatchObject({ size: 'S', prLimit: 1, prLimitText: 'krepi 1 个 PR（casxi-build 的提案与 ADR 不计）' });
     // A batch budget counts casxi-build record PRs ("不计 PR 预算"), not implementation PRs: no PR cap (data-plans-7).
-    expect(parseBudget('M；≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）')).toEqual({ raw: 'M；≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）', size: 'M' });
-    expect(parseBudget('S；1 批（只改 casxi-build）；评审按级 0；用尽按 TS-07 停止')).toEqual({ raw: 'S；1 批（只改 casxi-build）；评审按级 0；用尽按 TS-07 停止', size: 'S' });
+    expect(parseBudget('M；≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）')).toEqual({ raw: 'M；≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）', size: 'M', batchLimit: 3 });
+    expect(parseBudget('S；1 批（只改 casxi-build）；评审按级 0；用尽按 TS-07 停止')).toEqual({ raw: 'S；1 批（只改 casxi-build）；评审按级 0；用尽按 TS-07 停止', size: 'S', batchLimit: 1 });
     expect(parseBudget('L；≤9 PR（负责人 2026-11-07 例外，超出 TS-03 的 L 上限一个 PR），完整门 ≤2 次')).toMatchObject({ size: 'L', prLimit: 9, prLimitText: '≤9 PR（负责人 2026-11-07 例外，超出 TS-03 的 L 上限一个 PR）' });
     expect(parseBudget('未定')).toEqual({ raw: '未定' });
   });

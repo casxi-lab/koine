@@ -254,7 +254,7 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     if (refs.length === 0 && !NONE.test(depsPlain) && !note) d('warning', 'plan-deps-unparsed', `${id}: 验收依赖 ${JSON.stringify(depsPlain.slice(0, 60))} names no ID`, row.line);
     const b = parseBudget(budget);
     if (!b.size) d('warning', 'plan-budget-unparsed', `${id}: 预算 does not start with S/M/L；`, row.line);
-    else if (b.prLimit === undefined) d('info', 'plan-budget-no-cap', `${id}: no PR cap in 预算`, row.line);
+    else if (b.prLimit === undefined && b.batchLimit === undefined) d('info', 'plan-budget-no-cap', `${id}: no PR cap in 预算`, row.line);
     const task: Task = {
       id, kind: 'task', title: id, project, version, milestone: ms.id, stream: w.stream,
       deliverable, deps: [], depsRaw: deps, ...(note ? { depsNote: note[1] } : {}),

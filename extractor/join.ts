@@ -383,12 +383,13 @@ export function computeActiveSlots(
   if (opts.line) {
     // Slots by line (koine, ADR-0054 decision 7 and the TS-17 row of plans/koine.md): each line's
     // first runnable item. A decision task IN PROGRESS whose status note says it waits purely on the
-    // owner (纯等待负责人决定) is listed but does not take its line's slot.
+    // owner (纯等待负责人决定) or closes after the owner's decision (决定后收尾) is listed but does
+    // not take its line's slot.
     const taken = new Set<string>();
     for (const t of queued) {
       if (!runnable(t)) continue;
       const line = opts.line(t.id);
-      if (t.work === 'IN PROGRESS' && /纯等待负责人决定/.test(t.note ?? '')) {
+      if (t.work === 'IN PROGRESS' && /纯等待负责人决定|决定后收尾/.test(t.note ?? '')) {
         out.push(t.id);
         continue;
       }

@@ -209,6 +209,8 @@ export interface Budget {
   size?: 'S' | 'M' | 'L' | 'XL';
   prLimit?: number;            // the first "≤N PR" figure
   prLimitText?: string;        // e.g. "≤4 PR（kyto）"
+  /** The first "≤N 批" figure: koine counts casxi-build-only tasks in batches (ADR-0054 decision 8). */
+  batchLimit?: number;
 }
 
 export interface Task extends EntityBase {
