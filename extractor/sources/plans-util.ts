@@ -157,8 +157,8 @@ export function mentionRole(raw: Md, start: number, end: number): MentionRole {
 const SIZE = /^(XL|[SML])；/;
 // "N 批" is a batch budget (casxi-build record PRs, "不计 PR 预算"), not a cap on implementation PRs;
 // koine counts its casxi-build-only tasks in batches (batchLimit) and its casxi-atlas tasks in PRs.
-const PR_CAP = /^(?:krepi |casxi-build )?≤?\s*(\d+)\s*个?\s*(?:实现仓库 |casxi-atlas )?PR/;
-const PR_CAP_LATER = /(?:^|与|，|；)\s*≤\s*(\d+)\s*个\s*casxi-atlas\s*PR/;
+const PR_CAP = /^(?:krepi |casxi-build )?≤?\s*(\d+)\s*个?\s*(?:实现仓库 |casxi-atlas |`?atlas\/`?\s*的\s*)?PR/;
+const PR_CAP_LATER = /(?:^|与|，|；)\s*≤\s*(\d+)\s*个\s*(?:casxi-atlas\s*|`?atlas\/`?\s*的\s*)PR/;
 const BATCH_CAP = /^≤?\s*(\d+)\s*批/;
 const PR_TOTAL = /合计按 (\d+) 个 PR 计/;
 

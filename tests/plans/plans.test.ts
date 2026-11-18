@@ -68,6 +68,8 @@ describe('cell helpers', () => {
     expect(parseBudget('M；≤2 批；用尽按 TS-07 停止').prLimit).toBeUndefined();
     expect(parseBudget('M；≤3 个 casxi-atlas PR；用尽按 TS-07 停止')).toMatchObject({ size: 'M', prLimit: 3 });
     expect(parseBudget('M；≤2 批与≤1 个 casxi-atlas PR；用尽按 TS-07 停止')).toMatchObject({ size: 'M', batchLimit: 2, prLimit: 1 });
+    // Since the import into koine (casxi-build ADR-0054) tool tasks count PRs of atlas/.
+    expect(parseBudget('L；≤6 个 `atlas/` 的 PR（每个条目 1 个）；用尽按 TS-07 停止')).toMatchObject({ size: 'L', prLimit: 6 });
     expect(parseBudget('S；krepi 1 个 PR（casxi-build 的提案与 ADR 不计）')).toMatchObject({ size: 'S', prLimit: 1, prLimitText: 'krepi 1 个 PR（casxi-build 的提案与 ADR 不计）' });
     // A batch budget counts casxi-build record PRs ("不计 PR 预算"), not implementation PRs: no PR cap (data-plans-7).
     expect(parseBudget('M；≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）')).toEqual({ raw: 'M；≤3 批（casxi-build，每批 1 个 PR，不计 PR 预算）', size: 'M', batchLimit: 3 });
