@@ -11,7 +11,7 @@ from pathlib import Path
 BUILD_HEAD = "f0b5f3e0e43f89b3c6fa115017535b06ed71307b"
 COMMIT = "1664344aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 TOKEN = "t" * 40
-ROOT = Path(__file__).resolve().parents[2]  # the casxi-atlas checkout
+ROOT = Path(__file__).resolve().parents[2]  # the atlas directory of the checkout
 
 
 def contents(tag="a"):

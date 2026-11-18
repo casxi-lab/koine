@@ -104,7 +104,7 @@ export function AppShell() {
 
 function Brand({ compact }: { compact?: boolean }) {
   return (
-    <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-md text-ink-1 no-underline" aria-label="casξ atlas 总览">
+    <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-md text-ink-1 no-underline" aria-label="atlas 总览">
       <span aria-hidden className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink-1 text-[17px] font-semibold leading-none text-surface">
         ξ
         <span className="absolute inset-x-1.5 bottom-[3px] flex h-[2px] gap-[2px]">
@@ -117,11 +117,11 @@ function Brand({ compact }: { compact?: boolean }) {
       </span>
       {!compact && (
         <span className="flex min-w-0 flex-col leading-tight">
-          <span className="text-[15px] font-semibold tracking-[-0.01em]">casξ atlas</span>
+          <span className="text-[15px] font-semibold tracking-[-0.01em]">atlas</span>
           <span className="text-[11px] text-ink-3">项目全景</span>
         </span>
       )}
-      {compact && <span className="text-[15px] font-semibold tracking-[-0.01em]">casξ atlas</span>}
+      {compact && <span className="text-[15px] font-semibold tracking-[-0.01em]">atlas</span>}
     </Link>
   );
 }

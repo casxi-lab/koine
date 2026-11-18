@@ -1,9 +1,10 @@
 # Deployment
 
-atlas runs as a private internal service on `casxi-atlas.lab.erthoaers.com`, behind authentik
-login. The image holds the built site and a small server; the data bundle is generated on a Mac and
-uploaded with a token, so the token can change data but never code. The plan, approvals and records
-are the homelab-build workstream `casxi-atlas` (M01).
+atlas runs as a private service behind authentik login, on `atlas.lab.erthoaers.com` (internal)
+and `atlas.erthoaers.com` (public, through the Cloudflare Tunnel); bundle uploads use the internal
+name only. The image holds the built site and a small server; the data bundle is generated on a Mac
+and uploaded with a token, so the token can change data but never code. The plan, approvals and
+records are the homelab-build workstream `casxi-atlas` (M01).
 
 ```text
 Mac pusher (launchd) ── Gateway ── PUT /api/bundle (Exact route, token) ──▶ server :8081
@@ -18,19 +19,19 @@ Python 3.11+ standard library only, for both the server and the pusher.
 | `atlas_pusher/` | the pusher; not in the image |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/` and `atlas_server/` on `python:3.13-slim` pinned by digest |
 | `smoke-container.py` | the image's smoke test (also `--local` against a process) |
-| `launchd/casxi-atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
+| `launchd/atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
 | `tests/` | unit tests for both, run on a Mac or in CI without containers |
-| `../.github/workflows/image.yml` | tests, the site from the lockfile, the image, its smoke test, and publication of `main` to GAR by digest |
+| `../../.github/workflows/atlas-image.yml` | tests, the site from the lockfile, the image, its smoke test, and publication of `main` to GAR by digest |
 
 ## Server
 
 ```sh
 cd deploy
 python3 -m atlas_server serve --site ../dist --data /data --bind 0.0.0.0 \
-  --port 8080 --upload-port 8081 --token-file /run/secrets/casxi-atlas/upload-token
+  --port 8080 --upload-port 8081 --token-file /run/secrets/atlas/upload-token
 ```
 
-`--commit` (default `$CASXI_ATLAS_COMMIT`, set by the image from the build) is the commit the server
+`--commit` (default `$ATLAS_COMMIT`, set by the image from the build) is the commit the server
 reports. The token must have at least 32 characters. Uploads, activations and refusals are logged to
 standard error; page requests are not. SIGTERM stops both listeners.
 
@@ -84,19 +85,20 @@ it is generated, so a lost volume is a re-push.
 
 ## Image
 
-`.github/workflows/image.yml` runs the server and pusher tests, `npm ci`, both typechecks, `vitest`,
-`vite build` (asserting no `dist/data`), the smoke test against a local process, then builds the
-`linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`, smoke-tests it read-only as uid 10001 with all
-capabilities dropped, and on `main` publishes it to the GAR repository `casxi-atlas` by digest. It
-runs once the GitHub repository exists and needs the repository variables of the GCP bootstrap for
-publication. There is no local container build; to try the image's checks on a process:
+The repository's `.github/workflows/atlas-image.yml` runs the server and pusher tests, `npm ci`, both
+typechecks, `vitest`, `vite build` (asserting no `dist/data`), the smoke test against a local
+process, then builds the `linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`, smoke-tests it
+read-only as uid 10001 with all capabilities dropped, and on `main` publishes it by digest as the
+image `atlas` in the GAR repository `atlas` (`…-docker.pkg.dev/<project>/atlas/atlas`). Publication
+needs the repository variables of the GCP bootstrap (`GAR_REPOSITORY` names the GAR repository).
+There is no local container build; to try the image's checks on a process:
 
 ```sh
 npx vite build && cd deploy && python3 smoke-container.py --local --site ../dist
 ```
 
 The base image is `python:3.13-slim` at the digest the homelab delivery gate already pins; change it
-deliberately. The image reads the token from `/run/secrets/casxi-atlas/upload-token` and writes only
+deliberately. The image reads the token from `/run/secrets/atlas/upload-token` and writes only
 to `/data` (and nothing to `/tmp`).
 
 ## Pusher
@@ -124,25 +126,27 @@ its own atlas clone (running `npm ci` when the lockfile changes), runs the extra
 mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes
 fixed) and uploads it. A failure changes nothing on the server and is retried by the next run.
 
-- State (`--state`, default `<repository root>/projects/calculator/artifacts/casxi-atlas-pusher`):
-  `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle,
-  `bundles/*.tar.gz` the last three uploads, `last-push.json`, `lock`; after a failed automatic run
+- State (`--state`, default `<repository root>/projects/calculator/artifacts/atlas-pusher`, or
+  `casxi-atlas-pusher` beside it while only that one exists): `repos/<key>/` mirrors, `atlas/` the
+  generator checkout, `work/data/` the last bundle, `bundles/*.tar.gz` the last three uploads,
+  `last-push.json`, `lock`; after a failed automatic run
   `failures.json` (the count in a row, the first failure's time, the error line, also reported to
   the server) and `last-failure.log` (the failing command's whole output). The log line names the
   error line above the output's last five lines. The next successful run reports zero and removes
   `failures.json`; dry runs and `--bundle` uploads are not counted. The source repositories are
   read only through these mirrors; their shared checkouts and worktrees are never fetched into or read.
-- Token: `CASXI_ATLAS_TOKEN_FILE`, else the Keychain item `casxi-atlas-upload`
-  (`security add-generic-password -s casxi-atlas-upload -a "$USER" -w`).
-- Server: `--server`, else `$CASXI_ATLAS_SERVER`, else `https://casxi-atlas.lab.erthoaers.com`.
+- Token: `ATLAS_TOKEN_FILE`, else the Keychain item `atlas-upload`
+  (`security add-generic-password -s atlas-upload -a "$USER" -w`), else, only when `atlas-upload`
+  is missing, the item `casxi-atlas-upload`.
+- Server: `--server`, else `$ATLAS_SERVER`, else `https://atlas.lab.erthoaers.com`.
 - The generator checkout clones from `--atlas-source`, else this checkout's `origin`, else this
   checkout itself.
 
-**launchd.** `launchd/casxi-atlas-pusher.plist` is a template: replace `@REPO@`, `@PYTHON@`, `@PATH@`
+**launchd.** `launchd/atlas-pusher.plist` is a template: replace `@REPO@`, `@PYTHON@`, `@PATH@`
 (git, node and npm must be on it), `@HOME@` and `@SERVER@`, copy it to `~/Library/LaunchAgents/` and
-`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/casxi-atlas-pusher.plist`. It runs every
-10 minutes at background priority and logs to `~/Library/Logs/casxi-atlas-pusher.log`; pause it with
-`launchctl bootout gui/$(id -u)/casxi-atlas-pusher`.
+`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-pusher.plist`. It runs every
+10 minutes at background priority and logs to `~/Library/Logs/atlas-pusher.log`; pause it with
+`launchctl bootout gui/$(id -u)/atlas-pusher`.
 
 ## Tests
 

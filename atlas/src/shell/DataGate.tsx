@@ -49,7 +49,7 @@ function BundleError({ error }: { error: Error }) {
             <>
               站点从 <code className="rounded bg-wash-strong px-1 font-mono text-[0.9em]">{DATA_BASE}</code>{' '}
               读取生成的数据，但没有找到 <code className="rounded bg-wash-strong px-1 font-mono text-[0.9em]">core.json</code>。
-              在 casxi-atlas 仓库中运行下面的命令，从 casxi-build 和各组件仓库生成数据包，然后刷新页面。
+              在 koine 仓库的 atlas/ 目录中运行下面的命令，从 koine 和各组件仓库生成数据包，然后刷新页面。
             </>
           ) : (
             <>数据包存在，但读取或解析失败。重新生成数据包通常可以解决；如果问题仍在，请查看下面的错误信息。</>

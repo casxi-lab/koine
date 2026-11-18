@@ -1,4 +1,4 @@
-"""casxi-atlas's two listeners: the pages (8080) and the bundle upload (8081).
+"""atlas's two listeners: the pages (8080) and the bundle upload (8081).
 
 Pages: the built site with history-routing fallback to index.html, and the current bundle under
 /data/. Every request except GET /api/health must carry the authentik outpost's user header
@@ -128,7 +128,7 @@ def etag_matches(header, etag):
 
 class _Base(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "casxi-atlas"
+    server_version = "atlas"
     sys_version = ""
 
     def log_message(self, *args):
@@ -391,7 +391,7 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
           commit=None, auth_header=AUTH_HEADER):
     if not auth_header:
         raise SystemExit("--auth-header must name the login proxy's user header")
-    commit = commit or os.environ.get("CASXI_ATLAS_COMMIT") or "unknown"
+    commit = commit or os.environ.get("ATLAS_COMMIT") or "unknown"
     site, store, token = Site(site_dir), Store(data_dir), read_token(token_file)
     servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header)
     stop = threading.Event()
@@ -400,7 +400,7 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
     for s in servers:
         threading.Thread(target=s.serve_forever, daemon=True).start()
     cur = store.current()
-    log_line(f"casxi-atlas {commit[:12]} schema {store.schema}: pages on {bind}:{servers[0].server_port}, "
+    log_line(f"atlas {commit[:12]} schema {store.schema}: pages on {bind}:{servers[0].server_port}, "
              f"upload on {bind}:{servers[1].server_port}, data {data_dir}, site {len(site.files)} files, "
              f"bundle {cur.id if cur else 'none'}")
     while not stop.wait(1):

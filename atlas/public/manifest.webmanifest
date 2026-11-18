@@ -1,6 +1,6 @@
 {
-  "name": "casξ atlas",
-  "short_name": "casξ atlas",
+  "name": "atlas",
+  "short_name": "atlas",
   "start_url": "/login?rd=%2F",
   "scope": "/",
   "display": "standalone",

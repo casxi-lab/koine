@@ -28,7 +28,7 @@ export default function EntityPage() {
 
   useEffect(() => {
     const prev = document.title;
-    document.title = entity ? `${plainTitle(entity.title)} · casξ atlas` : 'casξ atlas';
+    document.title = entity ? `${plainTitle(entity.title)} · atlas` : 'atlas';
     return () => {
       document.title = prev;
     };

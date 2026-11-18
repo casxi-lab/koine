@@ -10,8 +10,8 @@
 
 import type { VirtualItem } from '@tanstack/react-virtual';
 
-const PREFIX = 'casxi-atlas.feed-scroll:';
-const INDEX = 'casxi-atlas.feed-scroll';
+const PREFIX = 'atlas.feed-scroll:';
+const INDEX = 'atlas.feed-scroll';
 /** Entries kept (one per history entry that left the feed). */
 const MAX_ENTRIES = 24;
 

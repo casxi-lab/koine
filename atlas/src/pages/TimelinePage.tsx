@@ -55,8 +55,8 @@ export default function TimelinePage() {
 }
 
 // Previous visit day (for the "上次访问以来" anchor): read once per page load, then today is stored.
-const VISIT_KEY = 'casxi-atlas.timeline.visit';
-const PREV_VISIT_KEY = 'casxi-atlas.timeline.prev-visit';
+const VISIT_KEY = 'atlas.timeline.visit';
+const PREV_VISIT_KEY = 'atlas.timeline.prev-visit';
 let previousVisit: Day | null | undefined;
 function readPreviousVisit(): Day | undefined {
   if (previousVisit === undefined) {

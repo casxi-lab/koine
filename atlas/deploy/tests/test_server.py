@@ -19,7 +19,7 @@ from atlas_server.store import Store
 from .helpers import COMMIT, TOKEN, bundle_tar, contents, manifest_for, tar_gz
 
 INLINE = "\n      document.documentElement.setAttribute('data-theme', 'light');\n    "
-INDEX = ("<!doctype html><html><head><title>casξ atlas</title>"
+INDEX = ("<!doctype html><html><head><title>atlas</title>"
          f"<script>{INLINE}</script>"
          '<script type="module" crossorigin src="/assets/index-AbC123.js"></script></head>'
          '<body><div id="root"></div></body></html>')
@@ -27,7 +27,7 @@ USER = {"X-authentik-username": "owner"}
 ICON = b"\x89PNG\r\n\x1a\n" + b"icon" * 16
 LOGIN_SCRIPT = "\n      location.replace('/');\n    "
 LOGIN = f"<!doctype html><html><head><title>login</title></head><body><script>{LOGIN_SCRIPT}</script></body></html>"
-MANIFEST = '{"name": "casxi atlas", "start_url": "/login?rd=%2F"}'
+MANIFEST = '{"name": "atlas", "start_url": "/login?rd=%2F"}'
 
 
 class Servers:

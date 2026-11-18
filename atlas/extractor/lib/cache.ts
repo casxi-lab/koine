@@ -4,8 +4,8 @@
 // never goes stale; bump `version` when the parser changes. Results must be JSON-serialisable and
 // depend only on the blob content: fold any other input (a path-derived project key, a commit)
 // into `version`, e.g. `${PARSER_VERSION}:${project}`. Files live under
-// `<casxi-atlas>/.cache/parsed/<namespace>/<sha[0..2]>/<sha>-<hash(version)>.json` (`.cache` is
-// git-ignored). Set CASXI_ATLAS_CACHE to another directory, or to `off`, to move or disable it.
+// `<atlas>/.cache/parsed/<namespace>/<sha[0..2]>/<sha>-<hash(version)>.json` (`.cache` is
+// git-ignored). Set ATLAS_CACHE to another directory, or to `off`, to move or disable it.
 
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
@@ -16,7 +16,7 @@ const DEFAULT_DIR = fileURLToPath(new URL('../../.cache/parsed/', import.meta.ur
 
 /** Cache directory in use, or undefined when caching is off. */
 export function cacheDir(env: NodeJS.ProcessEnv = process.env): string | undefined {
-  const v = env.CASXI_ATLAS_CACHE;
+  const v = env.ATLAS_CACHE;
   if (v === 'off' || v === '0' || v === 'false') return undefined;
   return v && v.length > 0 ? v : DEFAULT_DIR;
 }

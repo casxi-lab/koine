@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- TEMPLATE, not installed. Runs the pusher every 10 minutes while logged in, at background
-     priority. Replace @REPO@ (this casxi-atlas checkout), @PYTHON@ (python3 3.11+), @PATH@ (a PATH
-     with git, node and npm), @HOME@ and @SERVER@ (see deploy/README.md), copy it to
-     ~/Library/LaunchAgents/casxi-atlas-pusher.plist, then
-       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/casxi-atlas-pusher.plist
+     priority. Replace @REPO@ (the atlas/ directory of this checkout), @PYTHON@ (python3 3.11+),
+     @PATH@ (a PATH with git, node and npm), @HOME@ and @SERVER@ (see deploy/README.md), copy it to
+     ~/Library/LaunchAgents/atlas-pusher.plist, then
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-pusher.plist
      The shell guard exits quietly when the checkout's volume is not mounted; the pusher itself
      also checks the Repository volume and exits quietly without it. -->
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>casxi-atlas-pusher</string>
+  <key>Label</key><string>atlas-pusher</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/sh</string><string>-c</string>
     <string>[ -d "$1" ] || exit 0; cd "$1" &amp;&amp; exec "$2" -m atlas_pusher --server "$3"</string>
-    <string>casxi-atlas-pusher</string>
+    <string>atlas-pusher</string>
     <string>@REPO@/deploy</string><string>@PYTHON@</string><string>@SERVER@</string>
   </array>
   <key>EnvironmentVariables</key>
@@ -27,7 +27,7 @@
   <key>ProcessType</key><string>Background</string>
   <key>LowPriorityIO</key><true/>
   <key>Nice</key><integer>10</integer>
-  <key>StandardOutPath</key><string>@HOME@/Library/Logs/casxi-atlas-pusher.log</string>
-  <key>StandardErrorPath</key><string>@HOME@/Library/Logs/casxi-atlas-pusher.log</string>
+  <key>StandardOutPath</key><string>@HOME@/Library/Logs/atlas-pusher.log</string>
+  <key>StandardErrorPath</key><string>@HOME@/Library/Logs/atlas-pusher.log</string>
 </dict>
 </plist>

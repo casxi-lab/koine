@@ -1,6 +1,6 @@
 name: Test, build and publish the server image
 
-# The casxi-atlas site lives in atlas/ of casxi-lab/koine (casxi-build ADR-0054). Publication needs the
+# The atlas site lives in atlas/ of casxi-lab/koine (casxi-build ADR-0054). Publication needs the
 # repository variables of the homelab-build casxi-atlas Step 3 bootstrap (GAR repository, keyless
 # publisher bound to main and this workflow); pull requests only test and build. Runs only when atlas/
 # or this file changes.
@@ -87,7 +87,7 @@ jobs:
           platforms: linux/amd64
           load: true
           push: false
-          tags: localhost/casxi-atlas:ci
+          tags: localhost/atlas:ci
           build-args: ATLAS_COMMIT=${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/casxi-lab/koine
@@ -95,7 +95,7 @@ jobs:
           provenance: false
           sbom: false
       - name: Smoke-test the exact image with restricted runtime settings
-        run: python3 deploy/smoke-container.py --engine docker --commit "$GITHUB_SHA" localhost/casxi-atlas:ci
+        run: python3 deploy/smoke-container.py --engine docker --commit "$GITHUB_SHA" localhost/atlas:ci
       - name: Exchange the main-branch identity for a short-lived Google token
         id: google-auth
         if: steps.inputs.outputs.publish == 'true'
@@ -117,8 +117,8 @@ jobs:
         if: steps.inputs.outputs.publish == 'true'
         run: |
           set -euo pipefail
-          IMAGE="$GAR_LOCATION-docker.pkg.dev/$GCP_PROJECT_ID/$GAR_REPOSITORY/casxi-atlas"
-          docker tag localhost/casxi-atlas:ci "$IMAGE:$GITHUB_SHA"
+          IMAGE="$GAR_LOCATION-docker.pkg.dev/$GCP_PROJECT_ID/$GAR_REPOSITORY/atlas"
+          docker tag localhost/atlas:ci "$IMAGE:$GITHUB_SHA"
           docker push "$IMAGE:$GITHUB_SHA"
           digest_ref=$(docker image inspect "$IMAGE:$GITHUB_SHA" --format '{{index .RepoDigests 0}}')
           test "${digest_ref%@*}" = "$IMAGE"

@@ -9,7 +9,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>casξ atlas</title>
+    <title>atlas</title>
     <style>
       /* Before the app's tokens load: pick the page plane so dark mode does not flash white. */
       html { background: #f9f9f7; color: #0b0b0b; }
@@ -25,7 +25,7 @@
           if (m) pref = m[1];
         } catch (e) {}
         if (!pref) {
-          try { pref = window.localStorage.getItem('casxi-atlas.theme'); } catch (e) {}
+          try { pref = window.localStorage.getItem('atlas.theme'); } catch (e) {}
         }
         if (pref !== 'light' && pref !== 'dark') {
           pref = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

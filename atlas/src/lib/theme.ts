@@ -9,7 +9,7 @@ import { readStorage, writeStorage } from './storage';
 export type ThemePref = 'system' | 'light' | 'dark';
 export type Theme = 'light' | 'dark';
 
-const KEY = 'casxi-atlas.theme';
+const KEY = 'atlas.theme';
 const isPref = (v: unknown): v is ThemePref => v === 'system' || v === 'light' || v === 'dark';
 
 function urlOverride(): ThemePref | undefined {
