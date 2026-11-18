@@ -9,7 +9,7 @@ relations:
   - {type: applies, adr: ADR-0024, part: "决策 1"}
   - {type: applies, adr: ADR-0036, part: "决策 2"}
   - {type: consistent-with, adr: ADR-0012, part: "决策 4"}
-  - {type: refines, adr: ADR-0042, part: "决策 6"}
+  - {type: refines, adr: ADR-0042, part: "决策 6、7"}
 delivers: [koine/0.1/G00/T00#D1, koine/0.1/G00/T00#D2, koine/0.1/G00/T00#D3, koine/0.1/G00/T00#D4, koine/0.1/G00/T00#D5, koine/0.1/G00/T00#D6]
 concludes: [OD-D02, OD-D03, OD-D04]
 basis: [progress/history/koine/2026-11-18-g00-t00-start.md, progress/history/koine/2026-11-18-g00-t00-batch1.md, docs/proposals/koine-document-model.md]
@@ -34,7 +34,7 @@ basis: [progress/history/koine/2026-11-18-g00-t00-start.md, progress/history/koi
   - **细化 [ADR-0054](0054-koine-project.md) 决策 5。** 该决策定下冻结材料迁入归档目录，把布局、候选组与“只改链接路径”的例外留给本任务的 ADR；本 ADR 写定它们（决策 7–12）。ADR-0054 的正文不改，不加注记。
   - **按 [ADR-0017](0017-krepi-refoundation.md) 决策 1、[ADR-0024](0024-kalyx-refoundation.md) 决策 1 与 [ADR-0036](0036-kyma-into-kyto-and-hil.md) 决策 2 执行。** System、CAS 与 kyma 的冻结由这三份 ADR 决定；本 ADR 只把冻结落到文件清单与归档目录，不改冻结本身。ADR-0036 决策 2 写明两项目共用的立项记录原地保留，本 ADR 照此不冻结它（决策 7）。
   - **与 [ADR-0012](0012-cas-domain-documents.md) 决策 4 一致。** 研究文档留在本仓库作背景；20 份 CAS 目标研究保留为 reference（决策 8）。
-  - **细化 [ADR-0042](0042-document-metadata.md) 决策 6。** 归档目录中的文件按原路径判定 YAML 头的位置，YAML 头中的路径值按原路径认迁入归档目录的文件（决策 16），决策 6 的位置清单因此在迁移前后都适用；“哪里必需”的条文与 YAML 头的种类不变，类别表只与它对照（决策 2）；四类文档的修订由 `koine/0.1/G00/T01` 的 ADR 做。ADR-0042 的正文不改，不加注记。
+  - **细化 [ADR-0042](0042-document-metadata.md) 决策 6、7。** 决策 16 让归档目录中的文件按原路径判定 YAML 头的位置（ADR-0042 决策 6），YAML 头中本仓库的路径值所指的文件已按原路径迁入归档目录的也算存在（ADR-0042 决策 7 的“须存在”），这两条因此在迁移前后都适用；“哪里必需”的条文与 YAML 头的种类不变，类别表只与它对照（决策 2）；四类文档的修订由 `koine/0.1/G00/T01` 的 ADR 做。ADR-0042 的正文不改，不加注记。
 - 基线：koine main@`3798196a`（开工）；写作时 main@`c3c7c028`。不涉及实现仓库。
 - 公开性：本 ADR 在私有的 koine 仓库中；实现仓库的扩展（决策 3）以后写进公开仓库时，照 koine 交付计划的 [公开仓库](../../plans/koine.md#跨项目关系) 一条自成一体，不提及也不链接本仓库。
 
@@ -77,7 +77,7 @@ basis: [progress/history/koine/2026-11-18-g00-t00-start.md, progress/history/koi
    | `repo-config` 仓库配置 | 4 | 不是 Markdown | 不建索引 |
    | `asset` 图像资源 | 3 | 不是 Markdown | 不建索引 |
 
-   “哪里必需”的 4 类都落在同名类别中（ADR 在 `decision`，提案在 `proposal`，历史记录在 `record`，模板在 `template`）；同一类别中不要求 YAML 头的文件只因只用于冻结项目，或是该表写明的个例（ADR-0008 的历史入口、`progress/history/linear.md` 与 `progress/history/roadmap/` 下的 2 份）。“哪里必需”的条文本 ADR 不改。`docKindOf` 的 19 种中 15 种各整体落在一个类别；`archive` 是位置不是角色，它的 18 个文件按角色归入五个类别，归档由生命周期表达；`governance` 中的 AGENTS 与 CONTRIBUTING 归 `entry`；`readme` 分归 `entry` 与 `tool`；`other` 只有 `tools/heavy/DEPLOY.md`，归 `tool`。抽取器改读类别表由 `koine/0.1/A02/T00` 做。
+   “哪里必需”的 4 类都落在同名类别中（ADR 在 `decision`，提案在 `proposal`，历史记录在 `record`，模板在 `template`）；同一类别中不要求 YAML 头的文件只因只用于冻结项目，或是该表写明的个例（ADR-0008 的历史入口、`progress/history/linear.md` 与 `progress/history/roadmap/` 下的 2 份）。“哪里必需”的条文本 ADR 不改。`docKindOf` 的 19 种中 15 种各整体落在同名或同义的一个类别（`progress` 即 `overview`、`adr` 即 `decision`、`migration` 即 `ledger`）；`archive` 是位置不是角色，它的 18 个文件按角色归入五个类别，归档由生命周期表达；`governance` 中的 AGENTS 与 CONTRIBUTING 归 `entry`；`readme` 分归 `entry` 与 `tool`；`other` 只有 `tools/heavy/DEPLOY.md`，归 `tool`。抽取器改读类别表由 `koine/0.1/A02/T00` 做。
 3. **实现仓库的扩展只写形式（规则推出：任务行 D1 与目标全集 0.3 的 M05）。** 每个实现仓库在自己的英文约定中写一张同形的表（路径规则、类别键、默认生命周期），`atlas/` 写在 `atlas/README.md` 的规则一节；类别键共用一个词表，本仓库的键之外由各仓库按需要加键；引用写作 `仓库:路径` 时按该仓库的表判定；生命周期的五个状态相同。键表与各仓库的表在 M05 写定，本 ADR 不列；批 1 的提案中为实现仓库预留的 10 个键只是示例。
 
 ### 生命周期（D2）
@@ -109,7 +109,7 @@ basis: [progress/history/koine/2026-11-18-g00-t00-start.md, progress/history/koi
 ### 规则的落点、检查与计划变更（D6）
 
 15. **规则页与信息归属（设计定，随本 ADR 审阅，取提案的推荐）。** 规则写进新的 [docs/governance/documents.md](../governance/documents.md)（类别表、生命周期、冻结清单、归档目录、迁移的例外、入口可达、链接的目标与实现仓库的扩展），不写进文档元数据，不另建第三处；[文档元数据](../governance/metadata.md) 只管 YAML 头与结构化的表，首段加一句指向规则页。[CONTRIBUTING](../../CONTRIBUTING.md#文档信息归属) 的信息归属表加两行：文件的类别、生命周期、冻结清单与归档规则（规则页）；冻结材料（归档目录，迁移之前在原处）。
-16. **检查与测试（规则推出：任务行 D1、D5、D6 与 DD-01、DD-04）。** `scripts/check_documents.py` 读规则页的两张表：每个文件恰好命中一个类别、冻结清单每一行的每个路径规则都命中文件、归档目录中只有冻结材料，否则是错误；非 Markdown 文件的入口可达按决策 13 给警告；判定链接是否越出仓库，check-docs 据此报错（决策 14）。check-docs 运行它。文件是 `atlas/` 之外被跟踪的文件加上没有被忽略的未跟踪文件。测试在 `scripts/test_check_documents.py`（CI 运行 `scripts/` 下的 `test_*.py`）。归档目录中的文件保持原路径的身份（按原路径判定为设计定，随本 ADR 审阅；放进本 PR 为规则推出：koine 交付计划的“决策任务”一条要求 ADR 所定的规则在同一 PR 中落实到检查脚本与测试）：`scripts/check_metadata.py` 按去掉 `archive/` 的原路径判定 YAML 头的位置（ADR-0042 决策 6），YAML 头中本仓库的路径值（`basis` 与 `artifacts`）写原路径，所指文件已迁入归档目录的也认；没有迁移的文件结果不变，正反用例在 `scripts/test_check_metadata.py`。现有语料中有 YAML 头的冻结材料只有 7 份 System 提案，指向冻结材料的路径值只有 [ADR-0013](0013-system-rust-test-tooling.md)–[ADR-0016](0016-system-task-scoping.md) `basis` 中的 5 处（续改的独立审查发现）；迁移时两者都不改，迁移的例外（决策 12）不必覆盖 YAML 值。DD-01 按 TS-08 的例外在本 PR 中修复：`tests/test_check_docs.py` 的夹具改为把 System 计划与状态写在 `plans/archive/` 与 `progress/archive/`，并像已隔离的 CAS 编号检查一样隔离 CAS 阶段、YAML 头与类别三种检查（各有 `scripts/` 下的测试）；同一文件加 DD-04 的回归。把 `tests/` 加入 CI 要计划变更，本 ADR 不做。
+16. **检查与测试（规则推出：任务行 D1、D5、D6 与 DD-01、DD-04）。** `scripts/check_documents.py` 读规则页的两张表：每个文件恰好命中一个类别、冻结清单每一行的每个路径规则都命中文件、归档目录中只有冻结材料，否则是错误；非 Markdown 文件的入口可达按决策 13 给警告；判定链接是否越出仓库，check-docs 据此报错（决策 14）。check-docs 运行它。文件是 `atlas/` 之外被跟踪的文件加上没有被忽略的未跟踪文件。测试在 `scripts/test_check_documents.py`（CI 运行 `scripts/` 下的 `test_*.py`）。归档目录中的文件保持原路径的身份（按原路径判定为设计定，随本 ADR 审阅；放进本 PR 为规则推出：koine 交付计划的“决策任务”一条要求 ADR 所定的规则在同一 PR 中落实到检查脚本与测试）：`scripts/check_metadata.py` 按去掉 `archive/` 的原路径判定 YAML 头的位置（ADR-0042 决策 6），YAML 头中本仓库的路径值（`basis` 与 `artifacts`）写原路径，所指文件已迁入归档目录的也认（ADR-0042 决策 7 的“须存在”）；没有迁移的文件结果不变，正反用例在 `scripts/test_check_metadata.py`。现有语料中有 YAML 头的冻结材料只有 7 份 System 提案，指向冻结材料的路径值只有 [ADR-0013](0013-system-rust-test-tooling.md)–[ADR-0016](0016-system-task-scoping.md) `basis` 中的 5 处（续改的独立审查发现）；迁移时两者都不改，迁移的例外（决策 12）不必覆盖 YAML 值。DD-01 按 TS-08 的例外在本 PR 中修复：`tests/test_check_docs.py` 的夹具改为把 System 计划与状态写在 `plans/archive/` 与 `progress/archive/`，并像已隔离的 CAS 编号检查一样隔离 CAS 阶段、YAML 头与类别三种检查（各有 `scripts/` 下的测试）；同一文件加 DD-04 的回归。把 `tests/` 加入 CI 要计划变更，本 ADR 不做。
 17. **计划变更（负责人已定：OD-D04 即批准，kyma 的立项记录见依据第 6 项；写法为规则推出）。** 冻结清单比开工记录多 10 项，D3 的分母由 397 增为 407（TS-06），`koine/0.1/C00/T00` D1 的迁移清单随之增加；同一计划变更把 kyma 的立项记录从任务行的“kyma 的记录”一组移出、留在原处（决策 7），分母不变，冻结 386 项、保留 21 项；本 PR 带一份 [计划变更记录](../../progress/history/koine/2026-11-18-g00-t00-plan-change.md)（`tasks` 为 `koine/0.1/G00/T00` 与 `koine/0.1/C00/T00`），改写两行的这两条判据与 [0.1 阶段计划](../../plans/koine-0.1.md) 用语中“冻结材料”一句，使阶段门第 5 项按冻结清单读。判据条数不变，没有已勾选的判据被重开。
 
 ## 不采纳的方案
@@ -138,7 +138,7 @@ basis: [progress/history/koine/2026-11-18-g00-t00-start.md, progress/history/koi
 代价：
 
 - 类别检查是错误级：任何线加一种表中没有的文件，都要在同一 PR 中改规则页（共享页面），检查才通过。
-- 迁移要改历史记录与 ADR 中约 98 处链接、冻结材料中 488 处外链与 41 处引文的路径，改动面大，按项目分批（`koine/0.1/C00/T00` D5）。
+- 迁移要改现行文件中 327 处链接（其中历史记录与 ADR 中 98 处）与 41 处引文、冻结材料中 488 处外链的路径，改动面大，按项目分批（`koine/0.1/C00/T00` D5）。
 - 归档目录中的文件按原路径保持身份，由本批实现（决策 16）：YAML 头的检查多一处与归档目录有关的判定，与类别检查共用 `scripts/check_documents.py` 的归档前缀。不这样做，`scripts/check_metadata.py` 会把 `archive/docs/proposals/…` 判为其他位置、YAML 头一出现就报错，`basis` 所指的文件迁走之后也报不存在。规则写在规则页的 [归档目录](../governance/documents.md#归档目录)。
 - `check_cas_tracks.py` 读 `plans/cas-id-migration.md`，抽取器的时间线按 `plans/` 与 `plans/archive/` 认编号对照，迁移之前都要先改（`koine/0.1/C00/T00` D3、D4，共用判据 SC）。
 - 20 份 CAS 目标研究留在现行目录，研究目录中仍有为冻结的 CAS 写成的文件；它们的生命周期是 `reference`，切片照常读。

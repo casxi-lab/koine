@@ -78,7 +78,7 @@
 - **布局。** 仓库根下的 `archive/`。冻结材料按原路径放在它下面：`progress/history/system/x.md` 移到 `archive/progress/history/system/x.md`，`plans/archive/system.md` 移到 `archive/plans/archive/system.md`。冻结材料之间的相对位置因此不变，它们之间的链接不改。
 - **内容。** `archive/` 下只有按原路径迁入的冻结材料，不放索引页、README 或其他文件。
 - **迁移。** 由 `koine/0.1/C00/T00` 按项目分批执行，承接后冻结的页由 `koine/0.1/C00/T03` 迁入（其 D1）；迁移之前冻结材料留在原处，生命周期为 `frozen`。
-- **YAML 头。** 迁入的文件保持原路径的身份。[文档元数据](metadata.md#哪里必需) 按位置判定 YAML 头是否必需、是哪一种，其他位置出现 YAML 头是错误（[ADR-0042](../decisions/0042-document-metadata.md) 决策 6）：归档目录中的文件按去掉 `archive/` 的原路径判定，与类别表相同。YAML 头中本仓库的路径值（`basis` 与 `artifacts`）照旧写原路径，所指文件迁入归档目录之后也认。所以已有 YAML 头的冻结材料（7 份 System 提案）与指向冻结材料的路径值（ADR-0013–0016 `basis` 中的 5 处）迁移时都不改（ADR-0055 决策 16）。
+- **YAML 头。** 迁入的文件保持原路径的身份。[文档元数据](metadata.md#哪里必需) 按位置判定 YAML 头是否必需、是哪一种，其他位置出现 YAML 头是错误（[ADR-0042](../decisions/0042-document-metadata.md) 决策 6）：归档目录中的文件按去掉 `archive/` 的原路径判定，与类别表相同。YAML 头中本仓库的路径值（`basis` 与 `artifacts`）照旧写原路径，所指文件迁入归档目录之后也算存在（ADR-0042 决策 7）。所以已有 YAML 头的冻结材料（7 份 System 提案）与指向冻结材料的路径值（ADR-0013–0016 `basis` 中的 5 处）迁移时都不改（ADR-0055 决策 16）。
 
 ## 迁移的例外
 
