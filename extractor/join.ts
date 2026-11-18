@@ -381,13 +381,18 @@ export function computeActiveSlots(
     && !(t.work === 'PLANNED' && /预留/.test(t.note ?? '') && !(opts.reservedRunnable?.(t.id) ?? false));
   const out: EntityId[] = [];
   if (opts.line) {
-    // Slots by line (koine, ADR-0054 decision 7): each line's first runnable item; a task already
-    // IN PROGRESS on a line (a decision task waiting on the owner) keeps its slot as well.
+    // Slots by line (koine, ADR-0054 decision 7 and the TS-17 row of plans/koine.md): each line's
+    // first runnable item. A decision task IN PROGRESS whose status note says it waits purely on the
+    // owner (纯等待负责人决定) is listed but does not take its line's slot.
     const taken = new Set<string>();
     for (const t of queued) {
       if (!runnable(t)) continue;
       const line = opts.line(t.id);
-      if (taken.has(line) && t.work !== 'IN PROGRESS') continue;
+      if (t.work === 'IN PROGRESS' && /纯等待负责人决定/.test(t.note ?? '')) {
+        out.push(t.id);
+        continue;
+      }
+      if (taken.has(line)) continue;
       taken.add(line);
       out.push(t.id);
     }
