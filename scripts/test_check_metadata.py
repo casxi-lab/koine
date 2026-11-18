@@ -516,6 +516,92 @@ class MetadataChecks(unittest.TestCase):
         self.write("templates/step-record.md", record(placeholder, line="判据：待填写", title="# 批次记录"))
         self.assertRejected("the criteria line starts with 本批勾选： or 本批未勾选")
 
+    # The archive directory: frozen material keeps the identity of its original path (ADR-0055 decision 16).
+
+    def test_archived_files_are_placed_by_their_original_path(self):
+        location = check_metadata.location
+        for relative in ("docs/decisions/0002-second.md", "docs/decisions/0008-native-runtime-providers.md",
+                         "docs/proposals/object-wait.md", "docs/proposals/cas-x.md", RECORD,
+                         "progress/history/maintenance/2026-11-20-x.md", "progress/history/system/2026-10-26-x.md",
+                         "progress/history/roadmap/R01-system-foundation.md", "templates/step-record.md",
+                         "templates/cas-proposal-record.md", "plans/archive/system.md", "progress/archive/cas.md"):
+            with self.subTest(relative=relative):
+                self.assertEqual(location(Path("archive") / relative), location(Path(relative)))
+        self.assertEqual(location(Path("archive/docs/proposals/object-wait.md")), "proposal")
+        # Only the leading archive/ is removed; plans/archive/ and progress/archive/ keep their own place.
+        for relative in ("plans/archive/docs/proposals/x.md", "progress/archive/docs/decisions/0002-x.md",
+                         "archive/archive/docs/proposals/x.md", "docs/archive/proposals/x.md", "archive.md"):
+            with self.subTest(relative=relative):
+                self.assertEqual(location(Path(relative)), "other")
+
+    def test_archived_files_keep_the_front_matter_rules_of_their_original_path(self):
+        proposal = "kind: proposal\nstatus: superseded\ndecided_by: [ADR-0001]\n"
+        moved = "archive/docs/proposals/object-wait.md"
+        self.write(moved, f"---\n{proposal}---\n\n# 等待\n")
+        self.assertAccepted()
+        # Checked as a proposal: its values, and the front matter it needs.
+        self.write(moved, f"---\n{proposal.replace('superseded', 'adopted')}---\n\n# 等待\n")
+        self.assertRejected(f"{moved}:1: status: 'adopted' is not one of")
+        self.write(moved, "# 等待\n")
+        self.assertRejected(f"{moved}:1: missing front matter")
+        (self.root / moved).unlink()
+        # Frozen material whose original place takes no front matter takes none in the archive either.
+        for relative in ("archive/docs/proposals/cas-x.md", "archive/progress/history/system/2026-10-26-x.md",
+                         "archive/progress/history/roadmap/R01-system-foundation.md",
+                         "archive/templates/cas-proposal-record.md", "archive/plans/archive/kyma.md"):
+            with self.subTest(relative=relative):
+                self.write(relative, "# 冻结\n")
+                self.assertAccepted()
+                self.write(relative, "---\nkind: maintenance\ndate: 2026-11-20\n---\n\n# 冻结\n")
+                self.assertRejected(f"{relative}:1: front matter is used only in")
+                (self.root / relative).unlink()
+        # A record keeps the kinds of its original directory.
+        maintenance = "archive/progress/history/maintenance/2026-11-20-x.md"
+        self.write(maintenance, "---\nkind: maintenance\ndate: 2026-11-20\n---\n\n# 维护\n")
+        self.assertAccepted()
+        self.write(maintenance, record(BATCH))
+        self.assertRejected(f"{maintenance}:1: kind 'batch' is not used here; expected maintenance")
+
+    def test_path_values_name_archived_files_by_their_original_path(self):
+        # As the basis values of ADR-0013–0016 name frozen records: after the move they keep the original path.
+        frozen = "progress/history/system/2026-10-26-rust-test-rewrite-plan.md"
+        proposal = "docs/proposals/object-wait.md"
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + f"basis: [{frozen}]\n"))
+        self.write(RECORD, record(BATCH + f"artifacts: [{proposal}]\n"))
+        self.write(frozen, "# System 记录\n")
+        self.write(proposal, "---\nkind: proposal\nstatus: superseded\ndecided_by: [ADR-0001]\n---\n\n# 等待\n")
+        self.assertAccepted()
+        for relative in (frozen, proposal):
+            target = self.root / "archive" / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            (self.root / relative).rename(target)
+        self.assertAccepted()
+        for relative in (frozen, proposal):
+            (self.root / "archive" / relative).unlink()
+        self.assertRejected(f"basis: '{frozen}' is not an existing file")
+        self.assertRejected(f"artifacts: '{proposal}' is neither")
+
+    def test_before_the_move_nothing_changes(self):
+        # Files at their original paths are judged exactly as without the archive rule, also when an archive
+        # directory with other moved files is beside them.
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "basis: [plans/archive/system.md, plans/missing.md]\n"))
+        self.write("docs/proposals/object-wait.md", "# 等待\n")
+        self.write("docs/proposals/cas-x.md", "---\nkind: proposal\nstatus: open\n---\n\n# CAS 提案记录\n")
+        self.write("progress/history/system/2026-10-26-x.md", "# System 记录\n")
+        self.write(RECORD, record(BATCH + "artifacts: [progress/history/system/2026-10-26-x.md, plans/archive/missing.md]\n"))
+        self.write("archive/progress/history/cas/2026-10-27-y.md", "# CAS 记录\n")
+        self.write("archive/plans/archive/cas.md", "# CAS 计划归档\n")
+        errors, warnings = self.run_check()
+        with (mock.patch.object(check_metadata, "normalise", lambda path: path),
+              mock.patch.object(check_metadata, "ARCHIVE", "no-archive/")):
+            self.assertEqual(self.run_check(), (errors, warnings))
+        self.assertEqual(len(errors), 4, errors)
+        for fragment in ("docs/decisions/0002-second.md:1: basis: 'plans/missing.md' is not an existing file",
+                         "docs/proposals/object-wait.md:1: missing front matter",
+                         "docs/proposals/cas-x.md:1: front matter is used only in",
+                         f"{RECORD}:1: artifacts: 'plans/archive/missing.md' is neither"):
+            self.assertTrue(any(error.startswith(fragment) for error in errors), (fragment, errors))
+
 
 if __name__ == "__main__":
     unittest.main()
