@@ -1,0 +1,130 @@
+# koine 仓库的必过检查，在精确的候选提交上运行：目标为 main 的 PR 的 head，或推送到 main 的提交。
+# 仓库根的检查每次都运行：按 requirements.txt 以 --require-hashes 装 .venv，运行
+# scripts/check-docs.py、对本次改动的 git diff --check 与 scripts/ 下的 test_*.py。atlas/ 或本文件
+# 有改动时另运行 atlas/ 的类型检查、单元测试与 atlas/deploy 的服务器与推送程序测试；镜像的构建、
+# 冒烟与发布仍由 atlas-image.yml 承担，本文件不调用它。规则集要求的是作业 check。
+# action 按完整提交 SHA 钉住，注释写版本。
+name: check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# 同一 PR 的新推送取消旧 head 的运行；main 上的运行不取消。
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# bash 以 -eo pipefail 运行每一步。
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      # 完整历史：本次改动的范围要用到 PR 基点的合并基或推送之前的提交。
+      - name: 检出候选提交及其历史
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 本次改动是 base 到 HEAD：PR 的 base 是基点与 head 的合并基；main 的 base 是推送之前的提交，
+      # 它不可用（新建分支或强制推送）时取 HEAD 的第一父提交。
+      - name: 确定本次改动的范围
+        id: range
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=$(git merge-base "$PR_BASE" HEAD)
+          elif [ -n "$PUSH_BEFORE" ] && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            base=$PUSH_BEFORE
+          else
+            base=$(git rev-parse HEAD^1)
+          fi
+          if git diff --quiet "$base" HEAD -- atlas/ .github/workflows/check.yml; then
+            atlas=false
+          else
+            atlas=true
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "atlas=$atlas" >> "$GITHUB_OUTPUT"
+          echo "本次改动：$base..$(git rev-parse HEAD)，atlas/ 的检查：$atlas"
+
+      # 3.14 在 requirements.txt 的哈希覆盖之内（Linux aarch64 的 manylinux wheel）；--only-binary
+      # 使不在覆盖之内的版本失败，而不是改从源码包构建。
+      - name: 装 Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: 按 requirements.txt 装 .venv
+        id: venv
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check --no-input \
+            --require-hashes --only-binary=:all: -r requirements.txt
+
+      # 之后各步在前一步失败时照常运行，一次运行报告全部失败。
+      - name: scripts/check-docs.py
+        if: ${{ !cancelled() && steps.venv.outcome == 'success' }}
+        run: .venv/bin/python -B scripts/check-docs.py
+
+      - name: 对本次改动的 git diff --check
+        if: ${{ !cancelled() && steps.range.outcome == 'success' }}
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+        run: git diff --check "$BASE" HEAD
+
+      - name: scripts/ 下的 test_*.py
+        if: ${{ !cancelled() && steps.venv.outcome == 'success' }}
+        run: |
+          status=0
+          for test in scripts/test_*.py; do
+            echo "::group::$test"
+            .venv/bin/python -B "$test" || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+
+      - name: 装 Node.js 24
+        id: node
+        if: ${{ !cancelled() && steps.range.outputs.atlas == 'true' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: atlas/ 按锁文件安装
+        id: npm
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        working-directory: atlas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: atlas/ 的类型检查
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        working-directory: atlas
+        run: npm run typecheck
+
+      - name: atlas/ 的单元测试
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        working-directory: atlas
+        run: npx vitest run
+
+      - name: atlas/deploy 的服务器与推送程序测试
+        if: ${{ !cancelled() && steps.range.outputs.atlas == 'true' }}
+        working-directory: atlas/deploy
+        run: python3 -m unittest discover -s tests -t .

@@ -124,4 +124,6 @@ git config --local --get core.hooksPath
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。
 
+目标为 main 的 PR 与推送到 main 的提交上，CI 工作流 `.github/workflows/check.yml` 的作业 `check` 按 `requirements.txt` 装 `.venv`，运行 check-docs、对本次改动的 `git diff --check` 与 `scripts/` 下全部 `test_*.py`，`atlas/` 或该工作流本身有改动时另运行 [`atlas/README.md`](atlas/README.md) 所列的类型检查、单元测试与 `atlas/deploy` 的测试；PR 在它通过之后合并，它不代替上面的本机检查。
+
 规范参考：[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)。
