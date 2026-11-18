@@ -6,7 +6,7 @@
 
 ## 目录与语言
 
-koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md)）分两部分：仓库根照本页与 [AGENTS](AGENTS.md) 的中文协调规则；`atlas/`（atlas 的代码、测试与部署）与 `.github/workflows/atlas-image.yml` 照下文 [实现仓库文档与初始化要求](#实现仓库文档与初始化要求) 的英文规则，具体写在 [`atlas/README.md`](atlas/README.md) 的“Rules for this directory”一节。`atlas/` 不是独立仓库，不另设 AGENTS 与 CONTRIBUTING；`scripts/check-docs.py` 与 `scripts/check_metadata.py` 不检查 `atlas/` 下的文件，它们由 `atlas/` 自己的测试与镜像工作流检查。
+koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md)）分两部分：仓库根照本页与 [AGENTS](AGENTS.md) 的中文协调规则；`atlas/`（atlas 的代码、测试与部署）与 `.github/workflows/atlas-image.yml` 照下文 [实现仓库文档与初始化要求](#实现仓库文档与初始化要求) 的英文规则，具体写在 [`atlas/README.md`](atlas/README.md) 的“Rules for this directory”一节。`atlas/` 不是独立仓库，不另设 AGENTS 与 CONTRIBUTING；`scripts/check-docs.py`、`scripts/check_metadata.py` 与 `scripts/check_documents.py` 不检查 `atlas/` 下的文件，它们由 `atlas/` 自己的测试与镜像工作流检查。
 
 ## 文档信息归属
 
@@ -18,12 +18,14 @@ koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md
 | System 功能提案与需求追踪 | `docs/proposals/`；执行登记在对应实现仓库，krepi 组件的需求与契约在 krepi `docs/domains/` | 使用稳定提案/需求 ID，引用 krepi 阶段任务编号（2026-11-03 之前的提案为归档的 M/V 编号）与真实入口/义务，不复制项目状态 |
 | CAS 提案记录（冻结前，只用于历史） | `docs/proposals/cas-*.md`；需求、规格、证明路径与契约在冻结的 casxi-cas `docs/domains/` | 只记提案 ID、版本、差异、审查结论与任务映射，不复制需求与规格正文；kalyx 不新写 CAS 提案记录 |
 | 仓库/版本/跟踪规则 | `docs/governance/` | AGENTS 只给约束摘要与入口 |
+| 文件的类别、生命周期、冻结清单与归档规则 | [`docs/governance/documents.md`](docs/governance/documents.md) | 检查与抽取器读它的类别表与冻结清单；其他页引用类别键与生命周期状态，不另写路径规则 |
+| 冻结材料（只适用于冻结的 System、CAS 与 kyma） | 归档目录 `archive/`；迁移之前在原处，由 [冻结清单](docs/governance/documents.md#冻结清单) 列出 | 正文不再修改；迁移时只按 [迁移的例外](docs/governance/documents.md#迁移的例外) 改路径 |
 | 做什么、依赖什么、何时算完成 | `plans/` | 不填写当前 PASS 数量或不断追加检查点 |
 | 现在完成到哪里 | `progress/projects/` 的项目或主线页 | 每个阶段一页，如 `krepi-0.1.md`、`kalyx-0.1.md`；总览仅聚合项目/R 阶段，WORKSPACE 只定位本地 checkout |
 | 一次操作/验证的事实 | `progress/history/` | 项目页链接准确条目；原始测试工程与产物留在所属仓库 |
 | 外部 ID 与最近同步 | `progress/linear.md` | 旧同步回读归历史，未同步的本地安排明确标注 |
 
-先找到已有的权威专题再补充；同一事实不再追加到多个文件。移动内容后更新所有内部引用；新增文件必须从入口链可达，未来任务不预建空记录。过长的历史按技术主题拆分，原日期/编号/提交/制品身份及限制保持。
+先找到已有的权威专题再补充；同一事实不再追加到多个文件。移动内容后更新所有内部引用；新增文件必须从入口链可达（检查见 [入口可达](docs/governance/documents.md#入口可达)），未来任务不预建空记录。过长的历史按技术主题拆分，原日期/编号/提交/制品身份及限制保持。历史记录与 ADR 的正文不改写；与之并列的例外是迁移冻结材料时，指向被移动文件的链接与反引号路径、不带提交而指向被移动文件的 `路径:行` 引文，以及被移动文件中指向其他文件的链接只改路径部分，其余文字不动，钉住提交的引用不改（[迁移的例外](docs/governance/documents.md#迁移的例外)，[ADR-0055](docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 12）。
 
 ## 数学式
 
@@ -119,7 +121,7 @@ git config --local --get core.hooksPath
 
 ## 提交前检查
 
-1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，再用 `.venv/bin/python -m pip install --require-hashes -r requirements.txt` 装入锁定版本与哈希的 PyYAML（每个 worktree 各一次）：YAML 头的检查 `scripts/check_metadata.py` 用它，其余脚本只用标准库；升级 PyYAML 时版本与全部哈希在同一个 PR 中改（[ADR-0042](docs/decisions/0042-document-metadata.md)）。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改 krepi、kalyx、kosmo 或 kyto 阶段编号、状态或推进队列的校验逻辑时，另运行 `.venv/bin/python scripts/test_krepi_stages.py`。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。修改 [文档元数据](docs/governance/metadata.md) 的规则或 YAML 头的检查时，另运行 `.venv/bin/python scripts/test_check_metadata.py`。
+1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，再用 `.venv/bin/python -m pip install --require-hashes -r requirements.txt` 装入锁定版本与哈希的 PyYAML（每个 worktree 各一次）：YAML 头的检查 `scripts/check_metadata.py` 用它，其余脚本只用标准库；升级 PyYAML 时版本与全部哈希在同一个 PR 中改（[ADR-0042](docs/decisions/0042-document-metadata.md)）。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改 krepi、kalyx、kosmo 或 kyto 阶段编号、状态或推进队列的校验逻辑时，另运行 `.venv/bin/python scripts/test_krepi_stages.py`。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。修改 [文档元数据](docs/governance/metadata.md) 的规则或 YAML 头的检查时，另运行 `.venv/bin/python scripts/test_check_metadata.py`。修改 [文档类别与生命周期](docs/governance/documents.md) 的类别表、冻结清单或它们的检查（含入口可达与链接的目标）时，另运行 `.venv/bin/python scripts/test_check_documents.py`。
 2. 在本仓库运行 `git diff --check`；暂存后运行 `git diff --cached --check`。
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。

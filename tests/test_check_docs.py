@@ -47,7 +47,7 @@ class PlanningChecks(unittest.TestCase):
                    "\n".join(f"| IF-{n:02} | Interface |" for n in range(1, 23)) + "\n")
         for n in range(1, 8):
             self.write(f"docs/decisions/{n:04}-decision.md", f"# Decision {n}\n")
-        links = ["plans/system.md", "progress/projects/system.md", "docs/product/capabilities.md",
+        links = ["plans/archive/system.md", "progress/archive/system.md", "docs/product/capabilities.md",
                  "docs/architecture/interfaces.md"] + [f"docs/decisions/{n:04}-decision.md" for n in range(1, 8)]
         self.write("README.md", "# Fixture\n\n" + "\n".join(f"- [Document]({p})" for p in links) + "\n")
 
@@ -57,11 +57,17 @@ class PlanningChecks(unittest.TestCase):
         p.write_text(text)
 
     def validate(self):
-        self.write("plans/system.md", self.plan)
-        self.write("progress/projects/system.md", self.state)
-        # These fixtures isolate System M/V rules; CAS has its own real suite.
-        # The complete repository check still executes both validators together.
-        with mock.patch.object(CHECK, "validate_cas_tracks", return_value=([], {})):
+        # The System plan and state live in the archives since the refoundation (ADR-0017 decision 1).
+        self.write("plans/archive/system.md", self.plan)
+        self.write("progress/archive/system.md", self.state)
+        # These fixtures isolate System M/V rules. CAS tracks and stages, the front matter and the document
+        # categories have their own suites in scripts/ (test_cas_tracks.py, test_cas_stages.py,
+        # test_check_metadata.py and test_check_documents.py); the complete repository check still executes
+        # all validators together.
+        with mock.patch.object(CHECK, "validate_cas_tracks", return_value=([], {})), \
+                mock.patch.object(CHECK, "validate_cas_stages", return_value=([], {})), \
+                mock.patch.object(CHECK, "validate_metadata", return_value=([], [], {})), \
+                mock.patch.object(CHECK, "validate_documents", return_value=([], [], {})):
             return CHECK.validate(self.root)
 
     def rejects(self, message):
@@ -178,6 +184,19 @@ class PlanningChecks(unittest.TestCase):
     def test_unknown_decision_alias_cannot_hide_duplicate_identity(self):
         self.write("docs/decisions/0007-other-redirect.md", "# Redirect\n")
         self.rejects("decision identities must be unique")
+
+    def test_links_outside_the_repository_are_rejected(self):
+        # DD-04: such a link resolves against the local file system, so it passed locally and failed in CI.
+        with tempfile.TemporaryDirectory() as outside:
+            target = Path(outside).resolve() / "handoff.md"
+            target.write_text("# Handoff\n")
+            readme = (self.root / "README.md").read_text()
+            self.write("README.md", readme + f"- [Absolute]({target})\n- [Escape](../{self.root.name}/README.md)\n")
+            errors, _ = self.validate()
+        flagged = [error for error in errors if "is an absolute path or leaves the repository" in error]
+        self.assertEqual(len(flagged), 1, errors)
+        self.assertIn(str(target), flagged[0])
+        self.assertFalse(any("missing link target" in error for error in errors), errors)
 
 
 if __name__ == "__main__":

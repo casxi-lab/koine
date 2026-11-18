@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate local Markdown navigation, Casxi planning references and document front matter.
+"""Validate local Markdown navigation, Casxi planning references, document front matter and categories.
 
 Only the front matter check (check_metadata.py) needs a third-party package, PyYAML, pinned with hashes
 in requirements.txt and installed into the repository's .venv (ADR-0042).
@@ -17,6 +17,7 @@ from urllib.parse import unquote, urlsplit
 from check_cas_records import validate_cas_records
 from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
+from check_documents import RULES_PAGE, outside_repository, validate_documents
 from check_krepi_stages import (validate_kalyx_stages, validate_koine_stages, validate_kosmo_stages,
                                  validate_krepi_stages, validate_kyto_stages)
 from check_math import check_math
@@ -140,6 +141,12 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
             if parsed.scheme or parsed.netloc:
                 continue
             link_count += 1
+            # A link outside the repository resolves against the local file system: it can pass here and
+            # fail in CI (DD-04); such paths are written as inline code (docs/governance/documents.md).
+            if parsed.path and outside_repository(root, path, unquote(parsed.path)):
+                errors.append(f"{label}: link target {target} is an absolute path or leaves the repository; "
+                              f"write it as inline code ({RULES_PAGE}#链接的目标)")
+                continue
             resolved = (path.parent / unquote(parsed.path)).resolve() if parsed.path else path
             if not resolved.exists():
                 errors.append(f"{label}: missing link target {target}")
@@ -172,6 +179,11 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
         pending.extend(graph.get(node, set()) - seen)
     for path in docs.keys() - seen:
         errors.append(f"{path.relative_to(root)}: not reachable through links from README.md")
+    # Categories, the frozen list and the reachability of the other files (docs/governance/documents.md).
+    document_errors, document_warnings, document_counts = validate_documents(root, docs, seen)
+    errors.extend(document_errors)
+    if warnings is not None:
+        warnings.extend(document_warnings)
 
     plan_path = (root / "plans/archive/system.md").resolve()
     state_path = (root / "progress/archive/system.md").resolve()
@@ -300,7 +312,7 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
                     **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **kosmo_counts,
-                    **kyto_counts, **koine_counts, **record_counts, **metadata_counts}
+                    **kyto_counts, **koine_counts, **record_counts, **metadata_counts, **document_counts}
 
 
 def main() -> int:
