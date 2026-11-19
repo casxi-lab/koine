@@ -16,8 +16,8 @@ criteria: [D1, D2, D3]
   - 每格写出处 id（见[出处](#出处)）与页、节、表、图区或行。PDF 写页脚印的页码，记作“p.n”，与 PDF 页号的关系写在出处表中；koine 文件写 `路径:行`，路径相对仓库根。
   - “标称”只取制造商公开的资料（制造商）或 Raspberry Pi 的官方资料（官方）。“参考（源码）”是只在这些资料没写的项上引用的内核源码，写出处 id 与行，id 在出处表中展开为 仓库@提交:路径，不计作标称值。“计算”是由标称值算出的值，写输入，不进标称列。图上读出的值标“读图”，由两份资料推出的结论标“读法”。查不到写“未知”，不估计，不推断（R03、R04）。同一份资料或两份资料对同一参数给出两个值时，两值都写并注位置，不择一（汇总见[两值并存与资料中的不一致](#两值并存与资料中的不一致)）。
   - 原生 2 的控制器数据手册 `ek79007ad3` 每页印有 “FITIPOWER CONFIDENTIAL NO DISCLOSURE” 字样，由面板规格书 `focus-e70ga` §6.1–§6.5（p.12）给出的链接直接下载，不需账户或保密协议。负责人 2026-11-18 定下可以引用（第 57 批）：本提案只引它的标称值，不转载原文，每处引用写作“`ek79007ad3`（印保密字样，经 `focus-e70ga` p.12 的链接取得）”。
-  - 原生 2 的触摸控制器数据手册 `gt911` 每页印有 “GOODIX CONFIDENTIAL” 与禁止复制、散布的字样，由 `focus-e70ga` p.13 §7.4 给出的链接取得（本机返回 403，负责人在自己的浏览器中保存，第 57 批）。按第 57 批对 `ek79007ad3` 的读法引用：只引标称值，不转载原文，每处引用写作“`gt911`（印保密字样，经 `focus-e70ga` p.13 的链接取得）”。
-  - 负责人在自己的浏览器中保存的三份资料（第 57 批：原生 2 的 DigiKey Marketplace 页、桥接面板的 DigiKey 页、GT911 数据手册）于 2026-11-18 20:40–20:43（America/Los_Angeles）放入目录，已补入 P15、P21、P25、P28、P29 与出处表，补入后经级 1 复核核对。三份都是 Safari 打印的 PDF，渠道页的页眉印本地时间，查询时间按 PDF 的创建时间折算为 UTC。合入后的改动只能在 ADR PR 中作为记录负责人决定的一部分（R26）。
+  - 原生 2 的触摸控制器数据手册 `gt911` 每页印有 “GOODIX CONFIDENTIAL” 字样；与 `ek79007ad3` 不同，它另印禁止复制、散布的字样，并有“华科信专用”水印。它由 `focus-e70ga` p.13 §7.4 给出的链接取得，不需账户或保密协议（本机返回 403，负责人在自己的浏览器中保存，第 57 批：所选的存页面选项写明用于补触摸参数）。第 57 批的“保密水印”一题只就 `ek79007ad3` 定下；负责人 2026-11-18 确认 `gt911` 按同一读法引用（第 61 批）：只引标称值，不转载原文，每处引用写作“`gt911`（印保密字样，经 `focus-e70ga` p.13 的链接取得）”。
+  - 负责人在自己的浏览器中保存的三份资料（第 57 批：原生 2 的 DigiKey Marketplace 页、桥接面板的 DigiKey 页、GT911 数据手册）于 2026-11-18 20:40–20:43（America/Los_Angeles）放入目录，已补入 P15、P21、P25、P28、P29、出处表，以及摘录它们的候选表、代价对比表、一览与推荐默认，补入后经级 1 复核核对。两份渠道页是负责人在 Safari 中打印的 PDF，页眉印本地时间，查询时间按 PDF 的创建时间折算为 UTC；GT911 数据手册是经 Safari 下载的原 PDF（WPS Office 生成，2019-11-26 修改，下载于 2026-11-19 04:41:14 UTC），不是打印件。合入后的改动只能在 ADR PR 中作为记录负责人决定的一部分（R26）。
   - D1 未列的参数（亮度、对比度等）不入比较表（R04）；视角按 R04 的例外与 R20 写在 P36。
 
 ## 前提
@@ -308,7 +308,7 @@ R01 要求非原生候选写明取它的理由并比较它的代价。取它是�
 
 ### 渠道（P28）
 
-CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引用查询日期（R18）。查询日期都是 2026-11-18（America/Los_Angeles），表中的查询时间写 UTC（即 2026-11-18 至 11-19）；页面以通用 User-Agent 取得，不带 Cookie 与个人信息，没有登录、建账户、询价或索样；保存的副本在项目组工件目录 `kyto/0.1-e00-t03/sources/` 下各自的新目录，各目录有响应头、取得时间与 SHA-256 记录。本机取不到的经销商页面没有绕过网站的防护，按第 43 批的先例请负责人在自己的浏览器中保存（R18，第 57 批）；负责人保存的两页是 Safari 打印的 PDF，页眉印本地时间，查询时间按 PDF 的创建时间折算为 UTC。页面没写的项写“未知”。
+CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引用查询日期（R18）。查询日期都是 2026-11-18（America/Los_Angeles），表中的查询时间写 UTC（即 2026-11-18 至 11-19）；本机取得的页面以通用 User-Agent 取得，不带 Cookie 与个人信息，没有登录、建账户、询价或索样；保存的副本在项目组工件目录 `kyto/0.1-e00-t03/sources/` 下各自的新目录，各目录有响应头、取得时间与 SHA-256 记录。本机取不到的经销商页面没有绕过网站的防护，按第 43 批的先例请负责人在自己的浏览器中保存（R18，第 57 批）：负责人保存的两页在负责人自己的 Safari 中打印为 PDF，不登录、不询价；目录中只有 PDF，没有访问记录，SHA-256 记在本节各表；页眉印本地时间，查询时间按 PDF 的创建时间折算为 UTC。页面没写的项写“未知”。
 
 **原生 1。** 制造商简介的标价为 60 美元（`td2-7-brief` p.3 List price）。
 
@@ -323,9 +323,9 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 
 **原生 2。** 本机没有取得任何渠道页面的内容：Focus LCDs 的产品页（试的地址是 https://focuslcds.com/product/e70ga-i-mw800-cb/ ，按该站路径写的，未能确认）返回 403（Cloudflare），DigiKey 返回 Cloudflare 挑战页，Mouser 返回访问被拒页（副本在 `cp2-e70ga-blocked-20261118/`，只证明取不到，不作出处）。负责人在自己的浏览器中保存了 DigiKey Marketplace 的产品页（第 57 批），这是本型号唯一取得的渠道页面。
 
-| 渠道 | 型号 | 单价 | 库存状态 | 最小订购量 | 标称交期 | 查询时间 | 保存副本与 SHA-256 |
+| 渠道 | 型号 | 单价 | 库存状态 | 最小订购量 | 标称交期 | 查询时间（UTC） | 保存副本与 SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| DigiKey Marketplace（`cp2-owner-e70ga`；由 Focus LCDs 发货） | E70GA-I-MW800-CB（DigiKey 料号 2632-E70GA-I-MW800-CB-ND） | 1 块 104.40 美元，10 块 101.48，25 块 96.47，50 块 93.12，100 块 90.83 | In-Stock: 19；Part Status Active；页面写 Non-Cancelable/Non-Returnable | 未知（价格阶梯从 1 块起；Manufacturer Standard Package 1，Bulk） | 未知；现货页面写 “Will ship in approximately 1 days from Focus LCDs” | 2026-11-19 04:40:40（页眉印 11/18/26 下午8:40） | `cp2-owner-e70ga-i-mw800-cb/`（目录中唯一的 PDF，3 页）；`b18d94998b270f0d5fe1bb042de8a984a4d9b2b380a3c3e25cd12638f060bf22` |
+| DigiKey Marketplace（`cp2-owner-e70ga`；由 Focus LCDs 发货） | E70GA-I-MW800-CB（DigiKey 料号 2632-E70GA-I-MW800-CB-ND，p.1） | 1 块 104.40 美元，10 块 101.48，25 块 96.47，50 块 93.12，100 块 90.83（p.2） | In-Stock: 19（p.1）；Part Status Active（p.2）；页面写 Non-Cancelable/Non-Returnable（p.1） | 未知（价格阶梯从 1 块起，Bulk，p.2；Manufacturer Standard Package 1，p.3） | 未知；现货页面写 “Will ship in approximately 1 days from Focus LCDs”（p.1） | 2026-11-19 04:40:40（页眉印 11/18/26 下午8:40） | `cp2-owner-e70ga-i-mw800-cb/`（目录中唯一的 PDF，3 页）；`b18d94998b270f0d5fe1bb042de8a984a4d9b2b380a3c3e25cd12638f060bf22` |
 
 原生 2 的 CP-2 “≥1 个渠道”由上表一行满足；只有这一个渠道，Marketplace 商品不可取消、不可退货。
 
@@ -337,7 +337,7 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 | Newhaven 官网网店（`cp2-nh-lsxp`） | NHD-7.0-1024600AF-LSXP（无触摸） | 65.20 美元 | IN STOCK，available_to_sell 1322、available_for_backorder 0 | 未知（同上） | 未知（同上） | 2026-11-18 23:28:19 | `cp2-newhaven-lsxp-20261118/lsxp-page.html`；`f275f852903ad9652e43cf2f629033e7931e16f4ee19600f3c919dd5ce4f58e7` |
 | TI 网店（`cp2-ti`） | SN65DSI83ZXHR | 1–99 片 4.311 美元，100–249 片 3.779，250–999 片 2.649，≥1000 片 2.134 | 页面结构化数据为 OutOfStock（本页唯一针对 SN65DSI83ZXHR 的库存标示；页面中的“In stock”与缺货插槽属于评估板卡片）；产品状态 ACTIVE | 未知；标准包装 2500 片卷带，另可选剪带 | 未知 | 2026-11-18 23:27:38 | `cp2-ti-sn65dsi83-20261118/product.html`；`1aba6de72fe18a500cb5c61403bfca4d14cf10280899cac94ab1fa5b7ec3d536` |
 | TI 网店（`cp2-ti-evm`） | SN65DSI83EVM（评估板，只作参考，P24） | 313.95 美元 | 页面没有结构化库存数据；评估板卡片有“In stock”与“Out of stock on TI.com”两段模板文字，实际显示哪一段：未知 | 未知 | 未知 | 2026-11-18 23:27:46 | `cp2-ti-sn65dsi83-20261118/evm.html`；`1c2826a8581af5c22d73818be0b932dd310a246fa18e430d4e91469c296c5c3b` |
-| DigiKey（`cp2-owner-nhd-ctp`；负责人保存的页面） | NHD-7.0-1024600AF-LSXP-CTP（DigiKey 料号 757-NHD-7.0-1024600AF-LSXP-CTP-ND） | 1 块 128.06 美元（只此一档） | In-Stock: 76；Part Status Active | 未知（价格阶梯从 1 块起；Manufacturer Standard Package 100，Box） | Manufacturer Standard Lead Time 18 Weeks | 2026-11-19 04:43:44（页眉印 11/18/26 下午8:43） | `cp2-owner-nhd-7.0-1024600af-lsxp-ctp/`（目录中唯一的 PDF，3 页）；`26ffc3f4fdaa9df47334ed48e8fd46c05fdd2a30064055135914ac41cd5b5b2f` |
+| DigiKey（`cp2-owner-nhd-ctp`；负责人保存的页面） | NHD-7.0-1024600AF-LSXP-CTP（DigiKey 料号 757-NHD-7.0-1024600AF-LSXP-CTP-ND，p.1） | 1 块 128.06 美元（只此一档，p.1） | In-Stock: 76（p.1）；Part Status Active（p.2） | 未知（价格阶梯从 1 块起，Box，p.1；Manufacturer Standard Package 100，p.3） | Manufacturer Standard Lead Time 18 Weeks（p.1） | 2026-11-19 04:43:44（页眉印 11/18/26 下午8:43） | `cp2-owner-nhd-7.0-1024600af-lsxp-ctp/`（目录中唯一的 PDF，3 页）；`26ffc3f4fdaa9df47334ed48e8fd46c05fdd2a30064055135914ac41cd5b5b2f` |
 
 两个 Newhaven 产品页的“Buy from Our Distributors”一段只列经销商名称（RS、DigiKey、Mouser Electronics、Master Electronics、Online Components、Luna Electronic）；带触摸型号页面的“Buy Product From Distribution”弹窗给出本型号在 DigiKey、Mouser、RS 英国站的产品链接，但没有价格或库存，不取值。本机对 DigiKey 返回 Cloudflare 挑战页、对 Mouser 返回访问被拒页（副本在 `cp2-lsxp-ctp-distributors-blocked-20261118/`，不作出处）。桥接候选的 CP-2：面板由 Newhaven 直销页满足（有价、IN STOCK），桥接芯片由 TI 直销页满足（有价，库存标示为缺货，交期未知）；DigiKey 一行是面板第二个渠道的补充。
 
@@ -418,7 +418,7 @@ R20：每个候选写 FPC（或制造商给的延长 FPC、线缆）的长度、
   2. 屏幕半边最薄：面板总厚 6.25 mm，原生 2 为 7.975 mm，原生 1 为 14.92 mm 或 15 mm（P31）；翻盖的屏幕半边厚度是翻盖形态 ADR 要写的限值之一（DB72）。
   3. DB83：背光只有 LED-A、LED-K 两端，载板硬件能直接关断（P14，读法）；原生 1 在制造商资料中未知，参考（源码）只说明有经模组微控制器关断的途径。
   4. 资料由制造商公开：面板的时序与引脚、桥接芯片的初始化序列与全部寄存器（P11、P22、P25）；面板的上电时序与驱动 IC 资料未取得（P13、P25）。原生 2 的时序与上电时序只在印有保密字样的控制器资料中，面板的初始化取值未知（P25）。
-  5. CP-2：面板有两个渠道有货（Newhaven 直销页、DigiKey，P28）；原生 2 只有一个渠道（DigiKey Marketplace，由 Focus LCDs 发货，不可取消、不可退货）。桥接芯片的缺货列在代价中。
+  5. CP-2（相对原生 2）：面板有两个渠道有货（Newhaven 直销页、DigiKey，P28）；原生 2 只有一个渠道（DigiKey Marketplace，由 Focus LCDs 发货，不可取消、不可退货）。原生 1 有四个渠道（P28），这一条不是相对原生 1 的理由。桥接芯片的缺货列在代价中。
   6. 不占 HDMI，SoC 一侧与两个原生候选同为 RP1 的 DSI，在 ADR-0049 决策 5 的显示接口一句之内（P19）。
 - **代价**：
   - 载板（与开发板上的转接板）多一颗桥接芯片、1.8 V 电源、3.3 V 与 1.8 V 的电平转换与约 19.2 V 的恒流背光；样件在带桥的转接板做好之前不能点亮，转接板不在本任务（P16、P24、P30）。
@@ -429,7 +429,7 @@ R20：每个候选写 FPC（或制造商给的延长 FPC、线缆）的长度、
   - FPC 的弯折半径与次数未知，能否穿过铰链取决于翻盖形态 ADR（P34）。
 - **条件**：
   - 负责人若更看重“样件到货即可在两块开发板上点亮”与（横握也选定 Touch Display 2 时）两族共用同一面板驱动（参考：`ili9881c:2962–2963`），推荐默认改为原生 1；代价是永久旋转、约 15 mm 厚，背光的硬件关断在制造商资料中未知（参考（源码）有经模组微控制器关断的途径）。
-  - 负责人若更看重不用桥接芯片（桥接芯片在 TI 直销页标示缺货，原生 2 在 DigiKey Marketplace 有现货，P28），可改为原生 2；代价是控制器资料印有保密字样、初始化取值未知、两轨供电与 1.8 V 电平的控制输入。
+  - 负责人若更看重不用桥接芯片（桥接芯片在 TI 直销页标示缺货，原生 2 在 DigiKey Marketplace 有现货，P28），可改为原生 2；代价是控制器资料印有保密字样、初始化取值未知、两轨供电与 1.8 V 电平的控制输入，CP-2 只有一个渠道（DigiKey Marketplace，不可取消、不可退货，P28）。
   - 翻盖形态 ADR（`kyto/0.1/M00/T02` D4）的厚度限值、铰链位置与开合角范围不列作改选条件：按现有资料推不出它们会使哪个候选更合适。选型 ADR 按 R24 比较选定候选的视角，厚度与 FPC 能否穿过铰链按 P31、P34 核对。
 - **受影响的判据**：D5（选定的候选与样件清单）；D2 的 P20（推荐接 MIPI0）与 P22；D3 的 P30（样件数量）、P31 与 P34（`kyto/0.1/M00/T02` 的输入）；D6 中 Product screen 一行的翻盖部分。推荐默认不与[前提](#前提)相违：不需要 1.0 前的触摸驱动；桥接芯片在载板上，是 ADR-0039 决策 9 允许的非原生候选。
 
@@ -443,7 +443,7 @@ R20：每个候选写 FPC（或制造商给的延长 FPC、线缆）的长度、
 
 ## 出处
 
-本地副本都在项目组工件目录 `kyto/0.1-e00-t03/sources/` 下，按下载批次各放一个新目录，未执行；平台资料沿用 `kyto/0.1-e00-t00/sources/` 于 2026-11-14 取得的副本（e00-t03-sources.tsv，2026-11-18 复核 SHA-256 相同）；`rpi-docs` 按提交引用，sources.tsv 未登记 SHA-256，本表所列为 2026-11-18 现算。候选资料、渠道页面与参考源码 `ili9881c`、`td2-reg`、`td2-ovl7`、`ovl-readme` 的查询日期是 2026-11-18，SHA-256 于同日复算，与登记值相同。
+本地副本都在项目组工件目录 `kyto/0.1-e00-t03/sources/` 下，按下载批次各放一个新目录，未执行；平台资料沿用 `kyto/0.1-e00-t00/sources/` 于 2026-11-14 取得的副本（e00-t03-sources.tsv，2026-11-18 复核 SHA-256 相同）；`rpi-docs` 按提交引用，sources.tsv 未登记 SHA-256，本表所列为 2026-11-18 现算。候选资料、渠道页面与参考源码 `ili9881c`、`td2-reg`、`td2-ovl7`、`ovl-readme` 的查询日期是 2026-11-18，SHA-256 于同日复算，与登记值相同；负责人保存的三份（`cp2-owner-e70ga`、`cp2-owner-nhd-ctp`、`gt911`）没有登记文件，SHA-256 于 2026-11-18 记入本节各表。
 
 ### 候选的资料
 
@@ -514,8 +514,8 @@ GPL，只读不抄（R03）；只在制造商与官方资料没写的项上引�
 | `cp2-nh-lsxp` | Newhaven 网店产品页（桥接，无触摸） | https://newhavendisplay.com/7-0-inch-ips-tft-display-without-touchscreen/ | 2026-11-18 23:28:19 UTC | `cp2-newhaven-lsxp-20261118/lsxp-page.html` | `f275f852903ad9652e43cf2f629033e7931e16f4ee19600f3c919dd5ce4f58e7` |
 | `cp2-ti` | TI 网店产品页（SN65DSI83） | https://www.ti.com/product/SN65DSI83 | 2026-11-18 23:27:38 UTC | `cp2-ti-sn65dsi83-20261118/product.html` | `1aba6de72fe18a500cb5c61403bfca4d14cf10280899cac94ab1fa5b7ec3d536` |
 | `cp2-ti-evm` | TI 网店评估板页（SN65DSI83EVM） | https://www.ti.com/tool/SN65DSI83EVM | 2026-11-18 23:27:46 UTC | `cp2-ti-sn65dsi83-20261118/evm.html` | `1c2826a8581af5c22d73818be0b932dd310a246fa18e430d4e91469c296c5c3b` |
-| `cp2-owner-e70ga` | DigiKey Marketplace 产品页（原生 2；负责人保存，第 57 批） | https://www.digikey.com/en/products/detail/focus-lcds/E70GA-I-MW… （PDF 页脚印的链接被截断） | 2026-11-19 04:40:40 UTC | `cp2-owner-e70ga-i-mw800-cb/`（目录中唯一的 PDF） | `b18d94998b270f0d5fe1bb042de8a984a4d9b2b380a3c3e25cd12638f060bf22` |
-| `cp2-owner-nhd-ctp` | DigiKey 产品页（桥接面板，带触摸；负责人保存，第 57 批） | https://www.digikey.com/en/products/detail/newhaven-display-intl/nhd-7-0-1024600af-lsxp-ctp/10229810 | 2026-11-19 04:43:44 UTC | `cp2-owner-nhd-7.0-1024600af-lsxp-ctp/`（目录中唯一的 PDF） | `26ffc3f4fdaa9df47334ed48e8fd46c05fdd2a30064055135914ac41cd5b5b2f` |
+| `cp2-owner-e70ga` | DigiKey Marketplace 产品页（原生 2；负责人保存，第 57 批）；3 页，页脚印“第 n/3 页”，与 PDF 页号相同 | https://www.digikey.com/en/products/detail/focus-lcds/E70GA-I-MW… （PDF 页脚印的链接被截断） | 2026-11-19 04:40:40 UTC | `cp2-owner-e70ga-i-mw800-cb/`（目录中唯一的 PDF） | `b18d94998b270f0d5fe1bb042de8a984a4d9b2b380a3c3e25cd12638f060bf22` |
+| `cp2-owner-nhd-ctp` | DigiKey 产品页（桥接面板，带触摸；负责人保存，第 57 批）；3 页，页脚印“第 n/3 页”，与 PDF 页号相同 | https://www.digikey.com/en/products/detail/newhaven-display-intl/nhd-7-0-1024600af-lsxp-ctp/10229810 | 2026-11-19 04:43:44 UTC | `cp2-owner-nhd-7.0-1024600af-lsxp-ctp/`（目录中唯一的 PDF） | `26ffc3f4fdaa9df47334ed48e8fd46c05fdd2a30064055135914ac41cd5b5b2f` |
 
 ### 本仓库记录与项目组工件
 
@@ -529,4 +529,4 @@ GPL，只读不抄（R03）；只在制造商与官方资料没写的项上引�
 | [`plans/krepi-target-scope.md`](../../plans/krepi-target-scope.md) | 「产品屏与键盘驱动」的版本（:389）；IF-05 行（:599） | `7e2c453f` |
 | [`docs/research/kyto-target/s-display.md`](../research/kyto-target/s-display.md) | S01 的五类（:75、:86–88、:124）；原生横屏的研究推荐（:272）；研究的判断与检索摘要不作标称出处 | `7e2c453f` |
 | [kyto 0.1 状态](../../progress/projects/kyto-0.1.md) | MD-01 的 GPIO17 与 GPIO27 的回环（原文写作 GPIO17/27，:91） | `7e2c453f` |
-| `dec-53-58` | 项目组工件目录 `kyto/0.1-line/decisions.md` 第 53 批（候选组成、代理规模、合并与告知）、第 54 批（LIFCL-40-EVN）、第 57 批（保密字样资料的引用与负责人保存页面）、第 58 批（第三个候选与 PWM 调光的读法）；不入库 | 2026-11-18 |
+| `dec-53-61` | 项目组工件目录 `kyto/0.1-line/decisions.md` 第 53 批（候选组成、代理规模、合并与告知）、第 54 批（LIFCL-40-EVN）、第 57 批（保密字样资料的引用与负责人保存页面）、第 58 批（第三个候选与 PWM 调光的读法）、第 61 批（`gt911` 按第 57 批的读法引用）；不入库 | 2026-11-18 |
