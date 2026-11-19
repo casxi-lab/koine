@@ -13,7 +13,7 @@ relations:
 
 - 日期：2026-10-11（America/Los_Angeles）。
 - 状态：已采纳；这是工程方向，实际证明范围和验收结果以 System 项目页为准。
-- 后续变更：2026-11-05 [ADR-0022](0022-krepi-extraction-blockers.md) 改变决策 1、3 在 krepi 中的读法，见 ADR-0022 决策 8；原文保留决策历史，正文不改。
+- 后续变更：2026-11-05 [ADR-0022](0022-krepi-extraction-blockers.md) 改变决策 1、3 在 krepi 中的读法，见 ADR-0022 决策 8；原文保留决策历史，正文不改。 2026-11-19 [ADR-0058](0058-koine-architecture-split.md) 按负责人对 OD-D08 的决定改变决策 5 末句“职责和验收门见内核形式化契约”的读法：形式化验证的组织以 krepi 的 `docs/formal-verification.md` 为一处之家，[内核形式化契约](../architecture/kernel-formal-verification.md) 在 krepi 承接其独有的内容（含通用验收门 KFV-01–06）之后改为索引，编号留在索引中（ADR-0058 决策 1–3）。正文不改。
 - 依据：用户在实际 Rust 等待状态机试点后，明确要求详细规划、分步实现，并将 casxi-system 的形式化作为未来构建的主要目标。
 - 关系：细化 [ADR-0005](0005-rust-microkernel.md) 的微内核正确性目标，与 [ADR-0006](0006-required-multicore-parallelism.md) 和 [ADR-0007](0007-userspace-standard-libraries.md) 并行；不替代应用侧的 Lean/Lake 集成。
 
