@@ -7,7 +7,7 @@ relations:
   - {type: implements, adr: ADR-0055, part: "决策 6、10 中由处置表定的 legacy 与承接后冻结"}
   - {type: applies, adr: ADR-0057, part: "决策 4 的 lifecycle 与 successor"}
   - {type: reinterprets, adr: ADR-0005, part: "详细契约见微内核架构"}
-  - {type: reinterprets, adr: ADR-0006, part: "实施与验收中的 1/2/4 核验收方法集中在多核设计"}
+  - {type: reinterprets, adr: ADR-0006, part: "实施与验收一节首句：约束与 1/2/4 核验收方法集中在多核设计"}
   - {type: reinterprets, adr: ADR-0008, part: "决策 5 的职责和验收门见内核形式化契约"}
   - {type: consistent-with, adr: ADR-0054, part: "决策 2"}
   - {type: consistent-with, adr: ADR-0041, part: "决策 42"}
@@ -34,7 +34,7 @@ basis: [progress/history/koine/2026-11-19-g00-t03-start.md, progress/history/koi
   - **改变 [ADR-0006](0006-required-multicore-parallelism.md) 的读法，正文不改。** “实施与验收”一节中“共享状态、启动、同步、迁移和回收约束以及 1/2/4 核验收方法集中在多核设计”读作见 krepi 的承接者（决策 10）；页首注记随本 PR 加入。
   - **改变 [ADR-0008](0008-kernel-formal-verification.md) 的读法，正文不改。** 决策 5 末句“职责和验收门见内核形式化契约”读作见 krepi 的 `docs/formal-verification.md`，KFV 编号留在索引中（决策 1、2）；页首注记随本 PR 加入。
   - **与 [ADR-0054](0054-koine-project.md) 决策 2、[ADR-0041](0041-kyto-long-term-plan.md) 决策 42 与 [ADR-0024](0024-kalyx-refoundation.md) 决策 14 一致。** koine 在其他项目的页面上只改写法与位置，承接以 DD 交出；CM5 一节仍是一处之家；冻结的 casxi-cas 只作输入。
-- 基线：koine main@`662966db`（开工）；写作时 main@`79756225`，两者之间只加了比较提案，15 个架构页与 D3 的 9 份都没有改动。不改实现仓库，只读钉住的提交：krepi `1e664ce`、kalyx `146cb00`、kosmo `1079b26`、kyto `2ae223e`、krino `91e00a4`；写作时四个实现仓库 origin 的 main 仍是这些提交。下文“第 n 行”“n#k”指 `662966db` 上该页的第 n 行（第 k 句或第 k 格）。
+- 基线：koine main@`662966db`（开工）；写作时 main@`79756225`，两者之间是 koine#510–koine#512（`atlas/` 的修复、`koine/0.1/A02/T01` 批 3 的记录，以及本任务的开工记录、批 1 与比较提案），15 个架构页与 D3 的 9 份都没有改动。不改实现仓库，只读钉住的提交：krepi `1e664ce`、kalyx `146cb00`、kosmo `1079b26`、kyto `2ae223e`、krino `91e00a4`；写作时四个实现仓库 origin 的 main 仍是这些提交。下文“第 n 行”“n#k”指 `662966db` 上该页的第 n 行（第 k 句或第 k 格）。
 - 公开性：本 ADR 在私有的 koine 仓库中，不写进公开仓库。交实现仓库承接的内容经 koine 的 DD 与该项目自己的发现登记交出，写进公开仓库的文字由该项目照其英文约定写，不提及也不链接 koine。
 
 ## 背景
@@ -50,7 +50,7 @@ basis: [progress/history/koine/2026-11-19-g00-t03-start.md, progress/history/koi
 ### 内核的家与各仓库的分界（D2）
 
 1. **内核以 krepi 为准（负责人已定，OD-D08）。** 内核的目标架构以 krepi 的 `docs/architecture.md` 为一处之家，形式化验证的组织（证明层次、门、规格与可信边界的组织）以 krepi 的 `docs/formal-verification.md` 为一处之家。以后定下内核规则的 ADR，规则照所属计划的任务行写进 krepi 的这两页（如 `krepi/0.1/F01/T01`–`krepi/0.1/F01/T05` 的写法），koine 的两页不再承接内核规则（规则推出）。
-2. **koine 两页改为索引（负责人已定，OD-D08；索引的内容为设计定，随本 ADR 审阅）。** [微内核架构](../architecture/microkernel.md) 与 [内核形式化验证契约](../architecture/kernel-formal-verification.md) 由 `koine/0.1/C00/T03` 照 [索引的写法](../governance/documents.md#架构页与-legacy-文档的处置) 改为索引：留跨项目的分工（各保护域与服务由哪个项目承担，如 kosmo 的显示服务器与 krepi 的显示设备服务）、相关 ADR 与以 `krepi@提交:路径#节` 写的指向。KFV-01–06 的编号留在索引中，各指向承接它的节：ADR-0014、ADR-0023 与 [跟踪约定](../governance/tracking.md) 以这些编号引用，引用照旧可读。krepi 尚未承接的节，索引以钉住 `koine/0.1/C00/T03` 开工提交的 `koine@提交:路径#节` 指向旧版，不丢内容；承接合并之后改指 krepi。两页仍为 `active`，不转为 `legacy`，不冻结。
+2. **koine 两页改为索引（负责人已定，OD-D08；索引的内容为设计定，随本 ADR 审阅）。** [微内核架构](../architecture/microkernel.md) 与 [内核形式化验证契约](../architecture/kernel-formal-verification.md) 由 `koine/0.1/C00/T03` 照 [索引的写法](../governance/documents.md#架构页与-legacy-文档的处置) 改为索引：留跨项目的分工（各保护域与服务由哪个项目承担，如 kosmo 的显示服务器与 krepi 的显示设备服务）、相关 ADR 与以 `krepi@提交:路径#节` 写的指向。KFV-01–06 的编号留在索引中，各指向承接它的节：ADR-0014、ADR-0023 与 [跟踪约定](../governance/tracking.md) 以这些编号引用，引用照旧可读；`microkernel.md` 的 MK-01–MK-04 与 PERF-01–PERF-03 同样留下编号（跟踪约定、ADR-0052 与 krepi 目标全集以编号引用）。krepi 尚未承接的节，索引以钉住 `koine/0.1/C00/T03` 开工提交的 `koine@提交:路径#节` 指向旧版，不丢内容；承接合并之后改指 krepi。两页仍为 `active`，不转为 `legacy`，不冻结。
 3. **独有的内容交 krepi（规则推出：项目边界；清单为设计定，随本 ADR 审阅）。** DD-22 交 krepi：`microkernel.md` 的“GUI 与真实运行时”“性能与故障验收”“研究依据”三节（其余 8 节在 krepi 的 `docs/architecture.md` 有对应的节）；`kernel-formal-verification.md` 的“通用验收门”（KFV-01–06）、“实际代码的推进顺序”“SMP 的证明与实施交接”，以及“证明的校验阶梯”“组合规范中的关键约束”“构建与变更纪律”中 krepi 没有对应的部分（提案 [候选 1](../proposals/koine-architecture-split.md#候选-1以-krepi-为准推荐)）。krepi 逐项决定写进自己的两页或声明不再需要；本任务不改 krepi。
 4. **kalyx、kosmo、kyto 的分界（设计定，随本 ADR 审阅；kosmo 一行采纳 kosmo 0.1 征询答复的两处措辞）。** 实现仓库的页写本仓库的设计，koine 的对应页写跨项目契约：
 
@@ -98,7 +98,7 @@ basis: [progress/history/koine/2026-11-19-g00-t03-start.md, progress/history/koi
    | --- | --- | --- |
    | `application-platform` | 3#4、127#1、87#2（状态）；49#4（负责） | 3#4、127#1：S1，实现顺序与验收门改指 krepi、kosmo 的目标全集；87#2：S2；49#4：O2（“原 system/M05/T09”） |
    | `cas-system-codesign` | 3#2、65#2（状态）；3#1、124#1、5#3、61#5、70#1、71#1、72#1、74#1、99#1、61#4（负责） | 3#2：S1；65#2：S2；3#1、124#1：O1（krepi、kalyx 的目标全集）；5#3、99#1：O3；61#5、70#1、71#1、72#1、74#1：O3 加 O2；61#4：O4；另有 61#1（判为“其他”）在未标明历史的上下文中写 `cas/0.5/F06`，照 O4 写明它是冻结的 casxi-cas 的路径 |
-   | `interfaces` | “尚待决策”一表 63#3、64#2、64#3、68#3、73#3、75#3、76#2、77#3（负责） | O2 的第二种写法：在该表前加一句，说明表中的 system/… 编号是归档编号、只说明来源，system 由 krepi 承担；8 格都由它覆盖，格内不改 |
+   | `interfaces` | “尚待决策”一表 63#3、64#2、64#3、68#3、73#3、75#3、76#2、77#3（负责） | O2 的第二种写法：在该表前加一句，说明表中的 system/…、cas/… 编号是归档编号、只说明来源（同第 7 行的声明），system 由 krepi 承担；8 格（含 64#2 的 cas/0.5/V07）都由它覆盖，格内不改 |
    | `microkernel` | 3#4（状态）；102#1、102#2、190#3、197#2（负责） | 改为索引（决策 2），不逐句改：这 5 句随正文移出，索引中不再有指向 System 的状态与负责者 |
    | `multicore` | 25#1（状态）；3#2（负责） | 只在 `koine/0.1/C00/T03` 时仍为 `legacy` 才改（决策 9）：25#1：S1；3#2：O1（krepi 目标全集的 CAP-23 一行与 0.4–0.6 的对应行） |
    | `overview` | 5#1、20#1、97#1（状态）；10#2（负责） | 5#1、20#1：S2；97#1：S1（各项目的阶段状态与计划）；10#2：O1（krepi 的目标全集）。另有 51#1“算法模块先作为 CAS 仓库内部模块”（触发词之外，不计入 76 句）：写明 CAS 由 kalyx 承担，同 O3 |
