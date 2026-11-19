@@ -14,7 +14,7 @@
 | koine/0.1/G01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00 COMPLETE，T01 BLOCKED |
-| koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，已处置 3 项，DD-27 待追加 |
+| koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，处置 DD-27 中（已处置 3 项） |
 | koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00 COMPLETE |
 
 ## 任务
@@ -35,7 +35,7 @@
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T04 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
-| koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 3 项；[开工](../history/koine/2026-11-18-a02-t01-start.md)、[批 1](../history/koine/2026-11-18-a02-t01-batch1.md)、[批 2](../history/koine/2026-11-18-a02-t01-batch2.md)、[批 3](../history/koine/2026-11-19-a02-t01-batch3.md)：条目 3 个（DD-14、DD-15、DD-16），上限 6；D1–D5 各 3/3；预算 6 个 `atlas/` 的 PR，用 3 |
+| koine/0.1/A02/T01 | IN PROGRESS | NOT RUN | 预留，处置 DD-27 中；[开工](../history/koine/2026-11-18-a02-t01-start.md)、[批 1](../history/koine/2026-11-18-a02-t01-batch1.md)、[批 2](../history/koine/2026-11-18-a02-t01-batch2.md)、[批 3](../history/koine/2026-11-19-a02-t01-batch3.md)：条目 4 个（DD-14、DD-15、DD-16、DD-27），上限 6；D1–D5 各 3/4；预算 6 个 `atlas/` 的 PR，用 3 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T02 | PLANNED | NOT RUN | — |
@@ -45,7 +45,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
-1. `koine/0.1/A02/T01`（A 线，预留，优先）：本批判据 D1–D5 的计数（条目 DD-27，先追加冻结）；剩余预算 3 个 `atlas/` 的 PR。
+1. `koine/0.1/A02/T01`（A 线，预留，优先，已开工）：本批判据 D1–D5 的计数（条目 DD-27）；剩余预算 3 个 `atlas/` 的 PR。
 2. `koine/0.1/A01/T01`（A 线，已开工，BLOCKED）：批 1 → D1、D3；剩余预算 2 个 `atlas/` 的 PR。
 3. `koine/0.1/C00/T03`（G/C 线）：本批判据待开工记录；剩余预算 3 批。
 
