@@ -30,7 +30,7 @@
 | koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
 | koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T00 | COMPLETE | PASS | D1–D5 勾选；[开工](../history/koine/2026-11-19-a01-t00-start.md)、[批 1](../history/koine/2026-11-19-a01-t00-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t00-close.md)；纳入 DD-03，登记 DD-21、DD-26；预算 2 个 `atlas/` 的 PR，用 2 |
-| koine/0.1/A01/T01 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-19-a01-t01-start.md)；纳入 DD-26，登记 DD-27–DD-29；TS-18 的 BLOCKED 已解除：预留行处置 DD-27（[A02/T01 批 4](../history/koine/2026-11-19-a02-t01-batch4.md)）；预算 2 个 `atlas/` 的 PR，用 0 |
+| koine/0.1/A01/T01 | IN PROGRESS | NOT RUN | D1、D3 勾选；[开工](../history/koine/2026-11-19-a01-t01-start.md)、[批 1](../history/koine/2026-11-19-a01-t01-batch1.md)；纳入 DD-26，登记 DD-27–DD-29；TS-18 的 BLOCKED 已解除：预留行处置 DD-27（[A02/T01 批 4](../history/koine/2026-11-19-a02-t01-batch4.md)）；预算 2 个 `atlas/` 的 PR，用 1 |
 | koine/0.1/A01/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T04 | PLANNED | NOT RUN | — |
@@ -45,7 +45,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
-1. `koine/0.1/A01/T01`（A 线，已开工）：批 1 → D1、D3；剩余预算 2 个 `atlas/` 的 PR。
+1. `koine/0.1/A01/T01`（A 线，已开工）：批 2 → D2、D4、D6；剩余预算 1 个 `atlas/` 的 PR。
 2. `koine/0.1/C00/T03`（G/C 线，已开工）：批 1 → D2（62/76）；剩余预算 3 批。
 
 ## 待负责人决定
