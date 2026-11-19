@@ -31,7 +31,7 @@
 | kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md) koine#498（main `1b4fa24a`）；PR 用 1/2；D5 等翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入，不在活动位；[开工](../history/kyto/2026-11-18-e00-t03-start.md)、[停止记录](../history/kyto/2026-11-18-e00-t03-stop.md) |
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md) koine#500（main `e96a6dbb`）；PR 用 1/2；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25 的两句；[开工](../history/kyto/2026-11-18-e00-t04-start.md)、[停止记录](../history/kyto/2026-11-18-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | 队列第 13 位；批 1 继续：`kyto/0.1/E00/T02` 的软包补充已合入（koine#598），先问负责人各形态候选取圆柱还是软包示例，再重画并按 R20 续审；PR 用 0/3；[开工](../history/kyto/2026-11-19-m00-t01-start.md)、[停止记录](../history/kyto/2026-11-19-m00-t01-stop.md) |
+| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | 队列第 13 位；批 1（[比较提案](../../docs/proposals/kyto-form-landscape.md)与 3 张 1:1 布局图，D1、D2，级 1）继续：软包补充已合入（koine#598），B 改用软包示例（第 99 批），处置第 1 轮、重画后续审；PR 用 0/3；[开工](../history/kyto/2026-11-19-m00-t01-start.md)、[停止记录](../history/kyto/2026-11-19-m00-t01-stop.md) |
 | kyto/0.1/M00/T02 | PLANNED | NOT RUN | 队列第 14 位；翻盖形态；D1 所等的翻盖产品屏、翻盖键盘与电源三份提案都已合入（电源的软包补充 koine#598）；D3 的纸模由负责人或其指定的人制作；开工记录处置 ADR-0050 决策 5 与 kosmo 像素宽高比的输入 |
 
 ## 下一步
