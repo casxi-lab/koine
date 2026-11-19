@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.1/G00 | IN PROGRESS | NOT RUN | 4 个任务；T00、T01、T02 COMPLETE |
+| koine/0.1/G00 | IN PROGRESS | NOT RUN | 4 个任务；T00、T01、T02 COMPLETE，T03 IN PROGRESS |
 | koine/0.1/G01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | PLANNED | NOT RUN | — |
@@ -24,7 +24,7 @@
 | koine/0.1/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0055；[开工](../history/koine/2026-11-18-g00-t00-start.md)、[批 1](../history/koine/2026-11-18-g00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t00-close.md)、[计划变更](../history/koine/2026-11-18-g00-t00-plan-change.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T01 | COMPLETE | PASS | D1–D6 勾选；ADR-0057；[开工](../history/koine/2026-11-18-g00-t01-start.md)、[批 1](../history/koine/2026-11-18-g00-t01-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t01-close.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T02 | COMPLETE | PASS | D1–D5 勾选；ADR-0056；[开工](../history/koine/2026-11-18-g00-t02-start.md)、[批 1](../history/koine/2026-11-18-g00-t02-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t02-close.md)；预算 2 批，用 2 |
-| koine/0.1/G00/T03 | PLANNED | NOT RUN | — |
+| koine/0.1/G00/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-19-g00-t03-start.md)；批 1 比较提案进行中；D2 待负责人（OD-D08）；登记 DD-19；预算 2 批，用 0 |
 | koine/0.1/G01/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
@@ -46,7 +46,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
 1. `koine/0.1/A01/T00`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/G00/T03`（G/C 线）：本批判据待开工记录；剩余预算 2 批。
+2. `koine/0.1/G00/T03`（G/C 线，已开工）：批 1 不勾选（比较提案）；剩余预算 2 批。
 
 ## 待负责人决定
 
@@ -54,6 +54,7 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| OD-D08 | 内核目标架构与形式化组织以哪处为准：krepi 的 `docs/architecture.md` 与 `docs/formal-verification.md`（koine 两页承接后改为索引）；koine 的 `docs/architecture/microkernel.md` 与 `kernel-formal-verification.md`；分层（koine 写跨项目的约束与验收，krepi 写技术设计）。kalyx、kosmo、kyto 与 koine 对应页的分界照所选的原则写（任务行 D2 交负责人） | `koine/0.1/G00/T03` D1、D2、D4；`koine/0.1/C00/T03` D1 | 推荐以 krepi 为准：krepi 0.1 计划有 13 行把 ADR 定下的规则写进 krepi 的这两页，同一批 ADR 又改 koine 两页（2026-11-03 起分别 10 次、13 次），两处同步维护；krepi 是公开仓库，不能链接 koine。决定前批 2 不写 ADR 正文 |
 
 ### 已决定
 
@@ -84,6 +85,7 @@
 | DD-13 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 批 2 | `AGENTS.md` 第 27 行写“ADR、提案、历史记录与模板的 YAML 头按文档元数据写”，ADR-0057 之后研究、架构、治理与产品文档也带 YAML 头；check-docs 会对新文件报错，但入口页的这一句不全 | `koine/0.1/G01/T01` 开工时纳入或拒绝（其 D3 把 AGENTS 收为路由、规则正文链接治理页） | `koine/0.1/G01/T01` |
 | DD-17 | 2026-11-18 | OPEN | `koine/0.1/A02/T01` 批 2（DD-15 的审查） | `atlas/` 的端到端测试中有与改动无关地失败或不稳定的用例：`koine@71ab13b4` 的 `atlas/e2e/graph.spec.ts:187`（第 210 行的摘要 10 秒内未更新、第 211 行的 `count()` 不等待；DD-15 审查的重跑中 head 14 次失败 6 次、基点 14 次失败 2 次），`atlas/e2e/refresh.spec.ts:27`（“有新数据”的标记，在推送程序的真实数据包上读到“刷新”，单独重跑时基点与 head 都失败）。共用判据 AT 只要求与基线 worktree 的同一运行对照、不新增失败，没有判据依赖它们 | 负责人决定是否由某个任务承接；不是文档结构变化引起的，不归预留行 | — |
 | DD-18 | 2026-11-18 | OPEN | `koine/0.1/A02/T01` 批 2（`koine/0.1/C00/T00` 批 1 报告中的观察，本批核对） | 抽取器把 koine 任务的预算用量读作 `components`、0：`koine@71ab13b4` 的 `atlas/extractor/join.ts` 的 `budgetUse` 只从预算格认出 casxi-build 的两种写法，其余记为 `components`（只计实现仓库的 PR，`casxi-build#` 的 PR 不计）；koine 的预算按仓库根的批或 `atlas/` 的 PR 计（[TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-03 一行），这些 PR 都在 koine 仓库。推送 `20261119T064248Z` 的数据包（生成器 `d7374bb6`，koine `728656bf`）上，有 `budgetUse` 的 6 个 koine 任务（`koine/0.1/G00/T00`–`koine/0.1/G00/T02`、`koine/0.1/A00/T00`、`koine/0.1/A02/T01`、`koine/0.1/C00/T00`）都是 `components`、`used` 0、`prs` 为空，`atlas/` 的 PR koine#499 也不计；记录没有写用量的 `koine/0.1/A00/T00` 与 `koine/0.1/C00/T00`（各用 1 批）在站点上显示用 0 | `koine/0.1/A02/T00` 开工时纳入或拒绝（它让抽取器随 koine 的规则对齐）；要给抽取器新增 koine 的计数口径（仓库根的批、`atlas/` 的 PR），属预留行“不含”的新功能，不是文档结构变化或数据引起的修复，不归预留行；不影响推送程序 | `koine/0.1/A02/T00` |
+| DD-19 | 2026-11-19 | OPEN | `koine/0.1/G00/T03` 开工 | `koine/0.1/G00/T03` D3 的 9 份 legacy 承接后冻结时，指向它们的现行引用有 12 处在 `koine/0.1/C00/T03` 的判据之外（其 D1–D3 只改架构页，D6 只改 CONTRIBUTING 与 AGENTS）：根 `README.md` 第 21、24 行 4 处（两份 pi5 页与两份 2026-10 内核研究），`docs/governance/tracking.md` 第 61 行与 `repositories.md` 第 54 行各 1 处，`progress/linear.md` 第 45、63 行，以及 `plans/krepi-target-v0.4.md` 第 39 行、`v0.6.md` 第 45–46 行、`v0.8.md` 第 47 行共 4 处（以 `runtime-integration` 的平台适配层与 `system-recovery` 的关机协议为依据）。迁移只改路径，这些页仍把现行读者引到冻结材料（同 DD-08），`koine/0.1/A02/T00` D4 的诊断也会报它们 | `koine/0.1/C00/T03` 开工时纳入或拒绝：koine 自己的四页随承接改指承接者；krepi 目标全集的三页改指承接者会改变依据，按 [项目边界](../../plans/koine.md#项目边界) 另登 DD 交 krepi，随 `koine/0.1/G00/T03` 批 2 交出的承接条目一并告知 | `koine/0.1/C00/T03` |
 | DD-20 | 2026-11-19 | OPEN | `koine/0.1/A02/T01` 批 3（DD-16 的作者报告与审查） | 站点读不到普通改名（不是迁入 `archive/`）之前的 PR：整文件实体的编号随普通改名取新路径，PR 的 `files` 写当时的路径，数据包中没有改名的对应（`koine@c3894d69` 的 `atlas/shared/model.ts` 中 Doc 只有沿改名追溯的 `created`），`Atlas.fileAt` 只认 `archive/<编号>`；文档页的“修改历史”缺改名之前的 PR，PR 页“改动的文件”中写旧路径的行没有站内链接。推送 `20261119T082202Z` 的数据包（koine `662966db`）上以 `c3894d69` 的站点代码读：27 份文件在 git 中有普通改名，其中 17 份（System、CAS 与 kyma 的计划与状态页，先改名到 `plans/archive/`、`progress/archive/`，后迁入 `archive/`）的修改历史共缺 239 行，如 `progress/archive/cas-0.5.md` 缺 77 行、4 份 kyma 文档缺 casxi-build#256 等，其中 7 份页首“创建”的 PR 不在修改历史中；未移动树 `c0b177a8` 上修复前的站点同为 27 份、239 行，不是迁移引起的。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a02-t01/batch3-scratch/`）：`python3 -I scripts/renamed_docs.py live/bundle/data measure/live0822-merge.jsonl <koine 的 checkout> 662966db`，末行输出“absent rows 239” | 负责人决定是否由某个任务承接；补上要由抽取器在数据包中给出普通改名的对应（数据契约 `shared/model.ts` 加字段），属预留行“不含”的新功能，不是文档结构变化或数据引起的修复，不归预留行；0.1 其余任务行的判据都不含它；不影响推送程序 | — |
 
 ### 已处置
