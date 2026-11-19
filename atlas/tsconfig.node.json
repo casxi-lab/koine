@@ -14,7 +14,8 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "resolveJsonModule": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "@shared/*": ["./shared/*.ts"] }
   },
-  "include": ["extractor", "shared", "tests", "e2e", "scripts", "vite.config.ts", "playwright.config.ts", "vitest.config.ts"]
+  "include": ["extractor", "query", "shared", "tests", "e2e", "scripts", "vite.config.ts", "playwright.config.ts", "vitest.config.ts"]
 }
