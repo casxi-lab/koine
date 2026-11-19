@@ -1,6 +1,6 @@
 # koine 0.1 阶段：当前状态
 
-- 更新时间：2026-11-18（America/Los_Angeles）。
+- 更新时间：2026-11-19（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/koine-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/koine-0.1.md)；项目总则、线数、TS 规则的读法与护栏见 [koine 交付计划](../../plans/koine.md)；0.2 及以后的版本与代码见 [目标全集](../../plans/koine-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。
 
@@ -14,7 +14,7 @@
 | koine/0.1/G01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | PLANNED | NOT RUN | — |
-| koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工 |
+| koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，空闲（已处置 3 项） |
 | koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00 COMPLETE |
 
 ## 任务
@@ -35,7 +35,7 @@
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T04 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
-| koine/0.1/A02/T01 | IN PROGRESS | NOT RUN | 预留，处置 DD-16 中；[开工](../history/koine/2026-11-18-a02-t01-start.md)、[批 1](../history/koine/2026-11-18-a02-t01-batch1.md)、[批 2](../history/koine/2026-11-18-a02-t01-batch2.md)：条目 3 个（DD-14、DD-15、DD-16），上限 6；D1–D5 各 2/3；预算 6 个 `atlas/` 的 PR，用 2 |
+| koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 3 项；[开工](../history/koine/2026-11-18-a02-t01-start.md)、[批 1](../history/koine/2026-11-18-a02-t01-batch1.md)、[批 2](../history/koine/2026-11-18-a02-t01-batch2.md)、[批 3](../history/koine/2026-11-19-a02-t01-batch3.md)：条目 3 个（DD-14、DD-15、DD-16），上限 6；D1–D5 各 3/3；预算 6 个 `atlas/` 的 PR，用 3 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T02 | PLANNED | NOT RUN | — |
@@ -45,9 +45,8 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
-1. `koine/0.1/A02/T01`（A 线，预留，优先，已开工）：本批判据 D1–D5 的计数（条目 DD-16）；剩余预算 4 个 `atlas/` 的 PR。
-2. `koine/0.1/A01/T00`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
-3. `koine/0.1/G00/T03`（G/C 线）：本批判据待开工记录；剩余预算 2 批。
+1. `koine/0.1/A01/T00`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
+2. `koine/0.1/G00/T03`（G/C 线）：本批判据待开工记录；剩余预算 2 批。
 
 ## 待负责人决定
 
@@ -83,9 +82,9 @@
 | DD-11 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 开工 | 四类文档插入 YAML 头之后，不带提交而指向它们的 `路径:行` 引文在 HEAD 上错位：`koine@8ffe3b73` 上 999 处、指向 45 个文件，其中现行页 6 个文件 28 处（krepi 0.1 与 kosmo 0.1 的状态页、`plans/kosmo-target-scope.md`、`plans/krepi-target-v0.2.md`、`plans/krepi-id-migration.md`、`docs/architecture/formula-conversion.md`）；钉住提交的 822 处不受影响 | `koine/0.1/C00/T01` 开工时纳入或拒绝：批次记录逐文件写出插入的行数，供按 HEAD 读的引文换算；引文的写法属目标全集 0.2 的 Y05；改写其他项目页面中的行号不在 `koine/0.1/C00/T01` 的判据中 | `koine/0.1/C00/T01` |
 | DD-12 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 批 2 | 抽取器的 `docProjectOf`（`atlas/extractor/sources/docs.ts`）按目录名把 `docs/research/cas-target/` 记为项目 `cas`，[ADR-0057](../../docs/decisions/0057-koine-document-fields.md) 决策 7 的组表记为 `kalyx`；kosmo、kyto 的代码表链接只读成文件级的一般链接，不按代码读出小节 | `koine/0.1/A02/T00` 开工时纳入或拒绝（其 D2 读四类文档的字段与组表）；不影响推送程序 | `koine/0.1/A02/T00` |
 | DD-13 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 批 2 | `AGENTS.md` 第 27 行写“ADR、提案、历史记录与模板的 YAML 头按文档元数据写”，ADR-0057 之后研究、架构、治理与产品文档也带 YAML 头；check-docs 会对新文件报错，但入口页的这一句不全 | `koine/0.1/G01/T01` 开工时纳入或拒绝（其 D3 把 AGENTS 收为路由、规则正文链接治理页） | `koine/0.1/G01/T01` |
-| DD-16 | 2026-11-18 | OPEN | `koine/0.1/A02/T01` 批 2（DD-15 的作者报告与审查） | 站点按文件的当前路径查文档：迁入 `archive/` 之后，文档页的“修改历史”读不到迁移之前的 PR（`koine@71ab13b4` 的 `atlas/src/views/entity/DocPage.tsx` 第 40 行按 `doc.path` 查 `indexes.ts` 的 `prsByPath`，PR 的 `files` 写当时的路径），PR 页“改动的文件”中写原路径的行没有站内链接、标题与“新增/修改”标注（`PrPage.tsx` 第 269、281 行查 `entityByPath` 与 `docByPath`，两表只以当前路径为键）。触发的提交：草稿合并 `b9da80ca` 的数据包（main 的抽取器）上，42 份归档文档的修改历史由 157 行变为 42 行（只剩迁移 PR），迁移之前的 166 个 PR 中 633 行失去链接；`koine/0.1/C00/T00` 批 1 之后（推送 `20261119T064248Z`，koine `728656bf`），4 份 kyma 文档的修改历史各缺 casxi-build#304，#304 的 4 行失去链接。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a02-t01/dd15/`）：`python3 -I scripts/path_lookups.py out/a-base/data out/b2-base/data`，输出“prsByPath, doc: PR rows by path unmoved 157, migrated 42”与“633 rows in 166 PRs” | `koine/0.1/A02/T01` 的一个 `atlas/` PR（文档结构变化引起的站点小修复）：两处在当前路径之外也按编号（整文件实体的编号即原路径）查；`a02-t01/dd15.md` 第 6 节的发现甲、乙同一根因，合为一个条目。改站点，按共用判据 AT 跑端到端。不影响抽取器与推送程序，不阻塞 `koine/0.1/C00/T00` | `koine/0.1/A02/T01` |
 | DD-17 | 2026-11-18 | OPEN | `koine/0.1/A02/T01` 批 2（DD-15 的审查） | `atlas/` 的端到端测试中有与改动无关地失败或不稳定的用例：`koine@71ab13b4` 的 `atlas/e2e/graph.spec.ts:187`（第 210 行的摘要 10 秒内未更新、第 211 行的 `count()` 不等待；DD-15 审查的重跑中 head 14 次失败 6 次、基点 14 次失败 2 次），`atlas/e2e/refresh.spec.ts:27`（“有新数据”的标记，在推送程序的真实数据包上读到“刷新”，单独重跑时基点与 head 都失败）。共用判据 AT 只要求与基线 worktree 的同一运行对照、不新增失败，没有判据依赖它们 | 负责人决定是否由某个任务承接；不是文档结构变化引起的，不归预留行 | — |
 | DD-18 | 2026-11-18 | OPEN | `koine/0.1/A02/T01` 批 2（`koine/0.1/C00/T00` 批 1 报告中的观察，本批核对） | 抽取器把 koine 任务的预算用量读作 `components`、0：`koine@71ab13b4` 的 `atlas/extractor/join.ts` 的 `budgetUse` 只从预算格认出 casxi-build 的两种写法，其余记为 `components`（只计实现仓库的 PR，`casxi-build#` 的 PR 不计）；koine 的预算按仓库根的批或 `atlas/` 的 PR 计（[TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-03 一行），这些 PR 都在 koine 仓库。推送 `20261119T064248Z` 的数据包（生成器 `d7374bb6`，koine `728656bf`）上，有 `budgetUse` 的 6 个 koine 任务（`koine/0.1/G00/T00`–`koine/0.1/G00/T02`、`koine/0.1/A00/T00`、`koine/0.1/A02/T01`、`koine/0.1/C00/T00`）都是 `components`、`used` 0、`prs` 为空，`atlas/` 的 PR koine#499 也不计；记录没有写用量的 `koine/0.1/A00/T00` 与 `koine/0.1/C00/T00`（各用 1 批）在站点上显示用 0 | `koine/0.1/A02/T00` 开工时纳入或拒绝（它让抽取器随 koine 的规则对齐）；要给抽取器新增 koine 的计数口径（仓库根的批、`atlas/` 的 PR），属预留行“不含”的新功能，不是文档结构变化或数据引起的修复，不归预留行；不影响推送程序 | `koine/0.1/A02/T00` |
+| DD-20 | 2026-11-19 | OPEN | `koine/0.1/A02/T01` 批 3（DD-16 的作者报告与审查） | 站点读不到普通改名（不是迁入 `archive/`）之前的 PR：整文件实体的编号随普通改名取新路径，PR 的 `files` 写当时的路径，数据包中没有改名的对应（`koine@c3894d69` 的 `atlas/shared/model.ts` 中 Doc 只有沿改名追溯的 `created`），`Atlas.fileAt` 只认 `archive/<编号>`；文档页的“修改历史”缺改名之前的 PR，PR 页“改动的文件”中写旧路径的行没有站内链接。推送 `20261119T082202Z` 的数据包（koine `662966db`）上以 `c3894d69` 的站点代码读：27 份文件在 git 中有普通改名，其中 16 份（System、CAS 与 kyma 的计划与状态页，先改名到 `plans/archive/`、`progress/archive/`，后迁入 `archive/`）的修改历史共缺 239 行，如 `progress/archive/cas-0.5.md` 缺 77 行、4 份 kyma 文档缺 casxi-build#256 等，其中 7 份页首“创建”的 PR 不在修改历史中；未移动树 `c0b177a8` 上修复前的站点同为 27 份、239 行，不是迁移引起的。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a02-t01/batch3-scratch/`）：`python3 -I scripts/renamed_docs.py live/bundle/data measure/live0822-merge.jsonl <koine 的 checkout> 662966db`，末行输出“absent rows 239” | 负责人决定是否由某个任务承接；补上要由抽取器在数据包中给出普通改名的对应（数据契约 `shared/model.ts` 加字段），属预留行“不含”的新功能，不是文档结构变化或数据引起的修复，不归预留行；0.1 其余任务行的判据都不含它；不影响推送程序 | — |
 
 ### 已处置
 
@@ -97,3 +96,4 @@
 | DD-07 | 2026-11-18 | RESOLVED | `koine/0.1/G00/T00` 批 2（独立审查） | 任务行 D3 照盘点把“kyma 的记录”列为冻结材料，这一组只有 `progress/history/kyma/2026-11-08-founding.md`：它的 `projects` 为 `[kyma, kyto]`，也是 kyto 的立项记录，kyto 的交付计划、目标全集、0.1 计划与状态页都链接它，[ADR-0036](../../docs/decisions/0036-kyma-into-kyto-and-hil.md) 决策 2 写明它原地保留；照任务行冻结会与之冲突（TS-01） | 已处置：负责人 2026-11-18 选“保留原位，记为 reference (Recommended)”，经[计划变更](../history/koine/2026-11-18-g00-t00-plan-change.md)从这一组移出、留在原处，D3 冻结 386 项、保留 21 项、共 407 项不变（[ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 7，[关闭](../history/koine/2026-11-18-g00-t00-close.md)） | — |
 | DD-14 | 2026-11-18 | RESOLVED | `koine/0.1/C00/T00` 开工 | 抽取器（`koine@c0b177a8` 的 `atlas/`，与服务器报告的生成器 `koine@4d5d455d` 相同）按原路径前缀判定文件的角色与编号，不认识归档目录。触发的提交：草稿合并 `b9da80ca`，在 `koine@c0b177a8` 上把冻结清单的 386 个文件移入 `archive/` 并按迁移的例外改路径（由 `make-moves.sh` 生成，身份与日期固定，重跑得到同一 SHA；未推送）。其上 error 仍为 0、推送程序照常上传，但 344 份历史记录读成普通文档，冻结版本 `cas@0.5`、`kyma@0.1` 连同 24 个里程碑、144 个任务消失，`depends` 边少 386 条，时间线多出 566 条移除事件，135 个 kalyx 代码丢失名称，新增 3 条 `join-dangling-ref` warning；只移 System 的草稿合并 `b7982eb7` 上 224 份记录读成普通文档。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/c00-t00/scout/`）：经 `heavy.sh --short` 运行 `repro.sh <koine@c0b177a8 的 atlas/ 目录，npm ci 之后> b2`；或在 `koine@c0b177a8` 的 checkout 中 `git apply --include='atlas/tests/*' --include='atlas/extractor/lib/archive.ts' dd-a-archive-paths.patch` 后在 `atlas/` 运行 `npx vitest run tests/lib/archive.test.ts tests/join/join.test.ts`，12 个失败 | 已处置：`koine/0.1/A02/T01` 批 1 的 [koine#499](https://github.com/casxi-lab/koine/pull/499) 合并为 main@`d7374bb6`（镜像 `sha256:4798f808…`）：归档目录中的文件按原路径分类、以原路径为实体编号，`path`、`src` 与链接按实际路径读，只改路径的移动不算改动（[批 1](../history/koine/2026-11-18-a02-t01-batch1.md)）；镜像的固定与推送程序的重生成不是该行的判据，是 `koine/0.1/C00/T00` D4 的“上线”，由该任务核对，其各批在上线之后合并 | `koine/0.1/A02/T01` |
 | DD-15 | 2026-11-18 | RESOLVED | `koine/0.1/C00/T00` 开工 | 站点的文档浏览按路径前缀 `progress/history/` 区分历史记录（`koine@c0b177a8` 的 `atlas/src/views/lists/docs/model.ts` 第 72 行、`DocsView.tsx` 第 49、106 行）：迁入 `archive/` 的记录编号与种类不变、路径带 `archive/`，被放进目录树并计为文档；在草稿合并 `b9da80ca` 的数据包上（抽取器按 DD-14 的原型修复）文档数由 264 变为 608，历史记录仍为 676 份。复现：在 `koine@c0b177a8` 的 checkout 中 `git apply --include='atlas/tests/*' dd-b-site-docs-tree.patch`（DD-14 的同一目录）后在 `atlas/` 运行 `npx vitest run tests/site/docs-tree.test.ts`，1 个失败 | 已处置：`koine/0.1/A02/T01` 批 2 的 [koine#506](https://github.com/casxi-lab/koine/pull/506) 合并为 main@`71ab13b4`（镜像 `sha256:db9f047c…`）：目录树、文档数与“类型”分面的计数按种类 `record` 认历史记录，归档的记录计入 `progress/history/` 一项，`b9da80ca` 的数据包上文档数回到 264（[批 2](../history/koine/2026-11-18-a02-t01-batch2.md)）；镜像的固定不是该行的判据 | `koine/0.1/A02/T01` |
+| DD-16 | 2026-11-18 | RESOLVED | `koine/0.1/A02/T01` 批 2（DD-15 的作者报告与审查） | 站点按文件的当前路径查文档：迁入 `archive/` 之后，文档页的“修改历史”读不到迁移之前的 PR（`koine@71ab13b4` 的 `atlas/src/views/entity/DocPage.tsx` 第 40 行按 `doc.path` 查 `indexes.ts` 的 `prsByPath`，PR 的 `files` 写当时的路径），PR 页“改动的文件”中写原路径的行没有站内链接、标题与“新增/修改”标注（`PrPage.tsx` 第 269、281 行查 `entityByPath` 与 `docByPath`，两表只以当前路径为键）。触发的提交：草稿合并 `b9da80ca` 的数据包（main 的抽取器）上，42 份归档文档的修改历史由 157 行变为 42 行（只剩迁移 PR），迁移之前的 166 个 PR 中 633 行失去链接；`koine/0.1/C00/T00` 批 1 之后（推送 `20261119T064248Z`，koine `728656bf`），4 份 kyma 文档的修改历史各缺 casxi-build#304，#304 的 4 行失去链接。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a02-t01/dd15/`）：`python3 -I scripts/path_lookups.py out/a-base/data out/b2-base/data`，输出“prsByPath, doc: PR rows by path unmoved 157, migrated 42”与“633 rows in 166 PRs” | 已处置：`koine/0.1/A02/T01` 批 3 的 [koine#510](https://github.com/casxi-lab/koine/pull/510) 合并为 main@`c3894d69`（镜像 `sha256:6cec7ba6…`）：站点由路径找文件只经 `Atlas.fileAt`，当前路径查不到时取恰在 `archive/<编号>` 的文档或记录，文档页的修改历史与 PR 页“改动的文件”都经它查；`b9da80ca` 的数据包上 42 份归档文档的修改历史回到 199 行、166 个 PR 的 633 行补回链接，koine#509 合并之后的现行数据包相同（[批 3](../history/koine/2026-11-19-a02-t01-batch3.md)）；镜像的固定不是该行的判据 | `koine/0.1/A02/T01` |
