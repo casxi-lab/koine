@@ -126,18 +126,16 @@ its own atlas clone (running `npm ci` when the lockfile changes), runs the extra
 mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes
 fixed) and uploads it. A failure changes nothing on the server and is retried by the next run.
 
-- State (`--state`, default `<repository root>/projects/calculator/artifacts/atlas-pusher`, or
-  `casxi-atlas-pusher` beside it while only that one exists): `repos/<key>/` mirrors, `atlas/` the
-  generator checkout, `work/data/` the last bundle, `bundles/*.tar.gz` the last three uploads,
-  `last-push.json`, `lock`; after a failed automatic run
+- State (`--state`, default `<repository root>/projects/calculator/artifacts/atlas-pusher`):
+  `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle,
+  `bundles/*.tar.gz` the last three uploads, `last-push.json`, `lock`; after a failed automatic run
   `failures.json` (the count in a row, the first failure's time, the error line, also reported to
   the server) and `last-failure.log` (the failing command's whole output). The log line names the
   error line above the output's last five lines. The next successful run reports zero and removes
   `failures.json`; dry runs and `--bundle` uploads are not counted. The source repositories are
   read only through these mirrors; their shared checkouts and worktrees are never fetched into or read.
 - Token: `ATLAS_TOKEN_FILE`, else the Keychain item `atlas-upload`
-  (`security add-generic-password -s atlas-upload -a "$USER" -w`), else, only when `atlas-upload`
-  is missing, the item `casxi-atlas-upload`.
+  (`security add-generic-password -s atlas-upload -a "$USER" -w`).
 - Server: `--server`, else `$ATLAS_SERVER`, else `https://atlas.lab.erthoaers.com`.
 - The generator checkout clones from `--atlas-source`, else this checkout's `origin`, else this
   checkout itself.
