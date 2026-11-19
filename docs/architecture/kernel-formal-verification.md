@@ -14,6 +14,8 @@
 
 见改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#通用验收门`。
 
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
+
 | 门 | 指向 |
 | --- | --- |
 | KFV-01 目标契约 | `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#通用验收门` |
@@ -27,9 +29,13 @@
 
 见 [krepi 交付计划的“形式化验证的组织”](../../plans/krepi.md#形式化验证的组织) 与改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#证明的校验阶梯`。相关 ADR：[ADR-0023](../decisions/0023-krepi-proof-gate.md)、[ADR-0024](../decisions/0024-kalyx-refoundation.md)。
 
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
+
 ## 实际代码的推进顺序
 
 见 [krepi 0.1 阶段计划的“功能与证明的对应”](../../plans/krepi-0.1.md#功能与证明的对应)。相关 ADR：[ADR-0032](../decisions/0032-krepi-kernel-crate-layout.md)。
+
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
 
 ## 可证明设计规则
 
@@ -43,13 +49,19 @@
 
 见改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#组合规范中的关键约束`。相关 ADR：[ADR-0020](../decisions/0020-krepi-threat-model-integrity.md)。
 
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
+
 ## SMP 的证明与实施交接
 
 见 `krepi@5448b88:docs/conventions/smp.md` 与改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#smp-的证明与实施交接`。
 
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
+
 ## 构建与变更纪律
 
 见 [krepi 交付计划的“形式化验证的组织”](../../plans/krepi.md#形式化验证的组织)。
+
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
 
 跨项目的分工：
 
