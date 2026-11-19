@@ -188,8 +188,8 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   `<repository>@<commit>:<path>` or a GitHub link to a contract in every segment; the backlinks of
   the bundle (`backlinks.json`) are not read. Repositories are the
   local checkouts the extractor reads (`$CASXI_REPOS/<repository>`, else under `$REPOSITORY_ROOT`),
-  read with `git rev-parse` and `git cat-file` only: nothing is fetched, so a commit the checkout
-  does not have yet is a missing commit.
+  read with `git rev-parse`, `git cat-file` and `git ls-tree` only: nothing is fetched, so a
+  commit the checkout does not have yet is a missing commit.
 - Bytes: the layer's size is the UTF-8 bytes of the segments' lines, each with its newline; the
   source lines, the record details and the pointers are not counted. The cap is 65,536 bytes,
   fixed in the command. Over it, segments are kept in the order above while they fit; the first

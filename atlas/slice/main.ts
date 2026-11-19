@@ -23,7 +23,7 @@
 // public/data (where `npm run sync` writes it), as for the query command; relative paths are
 // resolved from the cwd. It reads core.json and the shards under docs/ that hold the documents it
 // quotes. Repositories are found as the extractor finds them (CASXI_REPOS, else under
-// REPOSITORY_ROOT; extractor/lib/repos.ts) and read with git cat-file and rev-parse only.
+// REPOSITORY_ROOT; extractor/lib/repos.ts) and read with git rev-parse, cat-file and ls-tree only.
 
 import { posix } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -120,9 +120,10 @@ const note = (reason: NoteReason, text: string): SliceNote => ({ reason, text })
 const short = (sha: string) => sha.slice(0, 7);
 
 /**
- * Files of the repositories at commits, read with `git rev-parse` and `git cat-file` from the
- * directories where the extractor finds the repositories (extractor/lib/repos.ts); nothing is
- * fetched or written. Each file is read once per run.
+ * Files of the repositories at commits, read with `git rev-parse` and `git cat-file`, and the
+ * contract paths of a commit with `git ls-tree` (contractEndingWith), from the directories where
+ * the extractor finds the repositories (extractor/lib/repos.ts); nothing is fetched or written.
+ * Each file is read once per run.
  */
 export class RepoFiles {
   private readonly repos = new Map<string, GitRepo | undefined>();
