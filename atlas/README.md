@@ -32,6 +32,7 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 ```sh
 npm ci
 npm run sync      # read the repositories, write public/data/
+npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -73,6 +74,46 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
   `--ref casxi-build=…`).
+
+`npm run query` answers questions about one entity from a bundle that already exists; it never
+runs the extractor and never writes to the bundle:
+
+```sh
+npm run query -- entity krepi/0.1/F00/T02                            # the entity
+npm run query -- entity docs/decisions/0036-kyma-into-kyto-and-hil.md   # the entity a file stands for
+npm run query -- neighbors krepi/0.1/F00/T02 --edge depends --direction in
+npm run query -- backlinks KD-72                                     # what mentions it
+npm run query -- diagnostics plans/krepi-0.1.md --level info
+npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
+```
+
+- The argument is an entity id or a koine path. A path names the file now at that path, else the
+  archived file whose original path it is (as the site's `Atlas.fileAt` reads paths); an ADR's
+  file gives the ADR.
+- `entity`: the entity. The text output shows its source and its fields that fit on a line (long
+  text cut); `--json` gives the whole entity as `core.json` has it.
+- `neighbors`: the entity's edges in `core.json` and the entity at the other end of each, outgoing
+  first. `--edge <kind>` (repeatable) keeps those kinds: any edge kind of `shared/model.ts` but
+  `mentions`, which are backlinks. `--direction out|in|both` (default `both`) keeps the edges that
+  start (`out`) or end (`in`) at the entity.
+- `backlinks`: the documents and entities that mention the entity, with the line of the mention
+  (`backlinks.json`).
+- `diagnostics`: the extractor's diagnostics on the entity's source: the whole file of a
+  document, record or ADR (at its current path); for any other entity, the lines from `src.line`
+  to `src.endLine` of its source. `--level` and `--code` (both repeatable) keep those levels and
+  codes. An entity without a source (a PR, a commit, a tag) has none.
+- The bundle is read from `--data <dir>` (else `$ATLAS_DATA_OUT`, else `public/data/`): only
+  `core.json`, and `backlinks.json` for `backlinks`. Output is text, or with `--json` one object
+  whose types are in [shared/query.ts](shared/query.ts). npm prints its own banner on standard
+  output; use `npm run -s query` (or `npx tsx query/main.ts`) when a program reads the output.
+- Exit status: 0 when the argument names an entity, even when the answer is empty; 1 when it
+  names nothing (one line on standard error, nothing on standard output); 2 on a usage error (an
+  unknown command, option, edge kind, direction or level, or an option of another command) or when
+  there is no bundle (`core.json`, and `backlinks.json` for `backlinks`, missing, unreadable, or
+  not JSON of a bundle's shape).
+- Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 5,900 entities
+  (`core.json` about 10 MB) each command takes 0.2–0.4 s, the first run after a while up to about
+  0.6 s.
 
 ## Deployment
 

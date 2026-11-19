@@ -5,7 +5,8 @@ export default defineConfig({
   resolve: {
     // The site's path aliases (tsconfig.app.json), so tests can load site modules that import
     // '@/…' at runtime. Tests still load them by computed paths (tests/site/*-fixture.ts), since
-    // tsconfig.node.json, which type-checks the tests, does not know these aliases.
+    // tsconfig.node.json, which type-checks the tests, does not know '@' (it maps '@shared' only,
+    // for the type imports of src/data/atlas.ts, which the query command imports).
     alias: {
       '@shared': fileURLToPath(new URL('./shared', import.meta.url)),
       '@': fileURLToPath(new URL('./src', import.meta.url)),

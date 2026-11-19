@@ -33,6 +33,7 @@ UI language: Chinese (labels as in koine). Code, comments and repo docs: English
 ```
 shared/model.ts        data contract (owner: lead; changes only by the lead)
 shared/config.ts       presentation config
+shared/query.ts        JSON output of the query command
 extractor/
   main.ts              orchestration: read → parse → join → write bundle (lead/integrator)
   lib/git.ts           git access: refs, first-parent commits, changed files, cat-file batch reader,
@@ -50,6 +51,7 @@ extractor/
   timeline.ts          first-parent reconstruction: status changes, register add/remove, events, burn-up
   join.ts              cross-entity joins (task ← records/batches/criteria/PRs/findings), edges, backlinks
   search.ts            search documents
+query/main.ts          query command: one entity, its edges, backlinks and diagnostics, from a bundle
 tests/                 vitest unit tests, fixtures copied from real docs
 src/                   the site (React 19, Vite, Tailwind 4)
 e2e/                   Playwright smoke + screenshots
