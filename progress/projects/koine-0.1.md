@@ -36,7 +36,7 @@
 | koine/0.1/A01/T04 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 0 项 |
-| koine/0.1/C00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-c00-t00-start.md)：D1 386、D2 950、D3 52 项；分批待 OD-D07；各批等 DD-14 的修复上线（D4）；预算 4 批，用 0 |
+| koine/0.1/C00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-c00-t00-start.md)：D1 386、D2 919、D3 52 项；分两批（OD-D07，[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)）；各批等 DD-14 的修复上线（D4）；预算 4 批，用 0 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T03 | PLANNED | NOT RUN | — |
@@ -55,7 +55,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-D07 | `koine/0.1/C00/T00` 的分批：两批（kyma 4 个文件；System、CAS 与工作区归档 382 个，跨批链接 0，计划变更改 D5 括号中的分组，ADR-0055 决策 11 与规则页的“按项目分批”读作一个项目不拆到两批），还是照任务行三批（kyma 与其余、System、CAS，冻结材料之间 123 处跨批链接在过渡态改两次，D2“冻结材料内部的相对链接不改”读作迁移完成时） | `koine/0.1/C00/T00` D2、D5 | 推荐两批：每批都照 D2 原文，冻结材料只改一次（[开工记录](../history/koine/2026-11-18-c00-t00-start.md#d5分批)）；决定前迁移批不开 PR |
 
 ### 已决定
 
@@ -67,6 +66,7 @@
 | OD-D04 | 2026-11-18 | DD-05 的 9 个文件与 `progress/history/roadmap/R01-system-foundation.md` 纳入冻结清单，即批准计划变更（负责人选“纳入 9 个与 R01 (Recommended)”） | [ADR-0055](../../docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 9、17；[计划变更记录](../history/koine/2026-11-18-g00-t00-plan-change.md) |
 | OD-D05 | 2026-11-18 | 预留行的可执行性只按发现登记的“承接任务”列判定，各页加列起生效：koine 0.1 随 `koine/0.1/G00/T02` 批 2，krepi 0.1 随 `koine/0.1/C00/T02` 的 krepi 一批；ADR-0018 决策 6 加注记，krepi 的计划不改字（负责人选“只按列，各页加列起生效 (Recommended)”） | [ADR-0056](../../docs/decisions/0056-koine-context-and-assignees.md) 决策 11、12 |
 | OD-D06 | 2026-11-18 | 研究与目标全集代码的关系进 YAML、与代码表并存：目标研究的域文档写 `codes`，检查核对它与正文的代码小节和 krepi、kosmo、kyto 的代码表（负责人选“进 YAML，与代码表并存”，不是推荐项）；CAS 的 19 份只与正文核对（设计定，随 ADR 审阅） | [ADR-0057](../../docs/decisions/0057-koine-document-fields.md) 决策 6、7 |
+| OD-D07 | 2026-11-18 | `koine/0.1/C00/T00` 分两批：kyma 的 4 个文件一批，System、CAS 与工作区归档共 382 个文件一批；ADR-0055 决策 11 与规则页的“按项目分批”读作一个项目不拆到两批，即批准改 D5 分组的计划变更（负责人选“两批：kyma；System、CAS 与工作区归档 (Recommended)”） | [计划变更记录](../history/koine/2026-11-18-c00-t00-plan-change.md)；`koine/0.1/C00/T00` 的[开工记录](../history/koine/2026-11-18-c00-t00-start.md#冻结判据) D5 |
 
 ## 发现登记
 
