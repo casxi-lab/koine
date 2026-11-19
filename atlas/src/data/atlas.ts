@@ -163,10 +163,10 @@ export function buildAtlas(core: Core): Atlas {
       const entity = entityByPath.get(path);
       const doc = entity && isDoc(entity) ? entity : docByPath.get(path);
       if (entity || doc) return { entity, doc };
-      // Nothing is at the path now: the document or record with it as id (its original path) moved.
-      // ADR files are named ADR-NNNN, not by a path.
+      // Nothing is at the path now: a file archived from it keeps the path as its id and lives at
+      // archive/<id>. Ids that are not paths (ADR-NNNN) never match.
       const moved = docs.get(path);
-      if (!moved || moved.kind === 'adr' || moved.path === path) return undefined;
+      if (!moved || moved.path !== `archive/${path}`) return undefined;
       return { entity: get(moved.id), doc: moved };
     },
   };

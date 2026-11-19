@@ -76,7 +76,7 @@ describe('files moved to the archive directory', () => {
     expect(moved.fileAt(RECORD)?.entity?.kind).toBe('record');
     expect(moved.fileAt(LIVE)?.doc?.path).toBe(LIVE);
     expect(moved.fileAt(ADR)?.entity?.id).toBe('ADR-0001');
-    // ADR files are named by their path only; nothing else is a file.
+    // An id that is not a path finds nothing; neither does a path with nothing at or archived from it.
     expect(moved.fileAt('ADR-0001')).toBeUndefined();
     expect(moved.fileAt('scripts/check-docs.py')).toBeUndefined();
     expect(moved.fileAt(`archive/${LIVE}`)).toBeUndefined();
