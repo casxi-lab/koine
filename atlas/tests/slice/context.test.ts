@@ -4,18 +4,21 @@
 // at a commit, whole or a section), each reason an entry is not expanded (anchor not found in the
 // bundle and through git, repository unreadable, commit missing, file missing), the states of the
 // key (skipped, no start record, no context key), each kind of pointer and each way it is cited, the
-// files a context entry names left out of the pointers, and the text output of both. Inputs: small
-// bundles built here and invented git repositories (tests/lib/temp-repo.ts) as CASXI_REPOS.
+// files a context entry names left out of the pointers, and the text output of both; entries
+// written with ./, an archived file by its original path, a directory, backticked contracts on a
+// status page, ambiguous and partial path ends, and what is not a pointer. Inputs: small bundles
+// built here and invented git repositories (tests/lib/temp-repo.ts) as CASXI_REPOS.
 
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Entity, RepoInfo } from '../../shared/model.ts';
-import type { Slice, SlicePointer, SliceSegment } from '../../shared/slice.ts';
+import type { Slice, SliceNote, SlicePointer, SliceSegment } from '../../shared/slice.ts';
 import { codePath, linkTarget, parseContextEntry, sectionOf, slice } from '../../slice/main.ts';
 import { commitFiles, initRepo, tempDir } from '../lib/temp-repo.ts';
 import { at, doc, koineRepo, record, writeBundle, type DocSpec } from './bundle.ts';
 
 const T01 = 'krepi/0.1/F00/T01', T02 = 'krepi/0.1/F00/T02', T03 = 'krepi/0.1/F00/T03', T04 = 'krepi/0.1/F00/T04';
+const T05 = 'krepi/0.1/F00/T05';
 const K00 = 'kyto/0.1/M00/T00';
 
 // ------------------------------------------------------------------------------------------------
@@ -24,7 +27,8 @@ const K00 = 'kyto/0.1/M00/T00';
 
 const README = ['# atlas', '', 'Intro.', '', '## Use', '', 'Run it.', '', '### Options', '', '- one', '', '## Deployment', '', 'Elsewhere.'];
 const TOOL = ['export const a = 1;', '// end'];
-const ARCH = ['# Architecture', '', '## Boot sequence', '', 'Line one.', 'Line two.'];
+// Names ADR-0002, which is no pointer: ADR numbers are read in koine documents only.
+const ARCH = ['# Architecture', '', '## Boot sequence', '', 'Line one.', 'Line two, as ADR-0002 has it.'];
 const BOOT_OLD = '# Boot contract\n\nEntries.\n';
 const BOOT_NEW = '# Boot contract\n\nEntries, revised.\n';
 const VM = '# VM 契约\n\n文本。\n';             // not ASCII: its size is in bytes, not characters
@@ -40,7 +44,11 @@ beforeAll(() => {
   const krepi = join(repos.dir, 'krepi');
   initRepo(krepi, 'https://github.com/casxi-lab/krepi.git');
   C1 = commitFiles(krepi, { 'docs/architecture.md': text(ARCH), 'docs/domains/boot/boot/contract.md': BOOT_OLD }, 'one');
-  C2 = commitFiles(krepi, { 'docs/domains/boot/boot/contract.md': BOOT_NEW, 'docs/domains/vm/vm/contract.md': VM }, 'two');
+  C2 = commitFiles(krepi, {
+    'docs/domains/boot/boot/contract.md': BOOT_NEW, 'docs/domains/vm/vm/contract.md': VM,
+    // `twin/contract.md` ends two contracts' paths; `ole/contract.md` ends none (hole is not ole).
+    'docs/domains/a/twin/contract.md': '# Twin A\n', 'docs/domains/b/twin/contract.md': '# Twin B\n', 'docs/domains/x/hole/contract.md': '# Hole\n',
+  }, 'two');
   commitFiles(krepi, { 'docs/domains/vm/vm/contract.md': `${VM}Later.\n` }, 'three');
 });
 afterAll(() => repos.remove());
@@ -97,6 +105,12 @@ const PLAN = [
   `| ${T03} | 无 context | — | D1：写完。 | — | S |`,
   // 10: T04 cites contracts in every form, and a bare contract.md.
   `| ${T04} | 契约 | — | D1：\`krepi@C1SHORT:docs/domains/boot/boot/contract.md:2\`；\`docs/domains/boot/boot/contract.md\`、\`boot/contract.md:3\`；[vm](https://github.com/casxi-lab/krepi/blob/main/docs/domains/vm/vm/contract.md#L3)；https://github.com/casxi-lab/krepi/blob/C1FULL/docs/domains/boot/boot/contract.md；krepi@abcdef0:docs/domains/boot/boot/contract.md；\`docs/domains/gone/gone/contract.md\`；kalyx@1234567:docs/components/a/contract.md；\`contract.md\` | — | S |`,
+  // 11: T05 cites what its context entries name, a krepi file that is not a contract, and path ends.
+  `| ${T05} | 其他 | — | D1：\`docs/architecture/old.md\`、ADR-0001、[notes](https://github.com/casxi-lab/krepi/blob/main/docs/notes.md)、\`twin/contract.md\`、\`ole/contract.md\` | — | S |`,
+];
+const STATUS = [
+  '# krepi 0.1 状态', '', '| Task ID | 状态 | 结果 | 说明 |', '| --- | --- | --- | --- |',
+  `| ${T05} | IN PROGRESS | NOT RUN | 见 \`docs/domains/vm/vm/contract.md\` |`,        // 5: a backticked contract on a status page
 ];
 const KYTO_PLAN = [
   '# kyto 0.1', '', '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
@@ -120,6 +134,15 @@ function build(template: Record<string, unknown> | null, koine: RepoInfo = koine
     t03: record('progress/history/krepi/2026-11-02-f00-t03-start.md', 'start', '2026-11-02', T03),
     t04: record('progress/history/krepi/2026-11-04-f00-t04-batch1.md', 'batch', '2026-11-04', T04,
       `本批勾选：D1（\`docs/domains/other/other/contract.md\`、krepi@${C1.slice(0, 7)}:docs/domains/boot/boot/contract.md）`),
+    t05: record('progress/history/krepi/2026-11-05-f00-t05-start.md', 'start', '2026-11-05', T05, undefined, {
+      context: [
+        './plans/koine.md#ts-规则的读法',                                  // ./ dropped: the bundle's text
+        'docs/architecture/old.md',                                        // archived: by its original path, from the bundle
+        './docs/decisions/0001-t1.md',                                     // ./ dropped: names ADR-0001
+        `krepi@${C1.slice(0, 7)}:./docs/architecture.md#boot-sequence`,    // ./ dropped, through git
+        `krepi@${C1.slice(0, 7)}:docs/domains`,                            // a directory, not a file
+      ],
+    }),
   };
   // A record has a project too, but its page is not a plan or status page.
   (rec.t04.entity as unknown as { project: string }).project = 'krepi';
@@ -132,16 +155,21 @@ function build(template: Record<string, unknown> | null, koine: RepoInfo = koine
     doc('docs/architecture/old.md', ['# 旧', '', 'z'], { docKind: 'architecture', title: '旧架构' }, 'archive/docs/architecture/old.md'),
     doc('docs/research/r.md', ['# 研究', '', 'r'], { docKind: 'research', title: '研究' }),
     doc('docs/governance/g.md', ['# 治理'], { docKind: 'governance', title: '治理' }),
+    doc('progress/projects/krepi-0.1.md', STATUS, { docKind: 'status', project: 'krepi' }),
     adr(1), adr(2), adr(3, ADR3), adr(4),
     ...Object.values(rec),
     ...(template ? [doc('templates/task-start.md', ['---', 'kind: start', '---', '', '# 开工记录'], { docKind: 'template', frontMatter: template })] : []),
   ];
   const entities: Entity[] = [
-    { id: 'krepi@0.1', kind: 'version', title: 'krepi 0.1', project: 'krepi', plan: 'plans/krepi-0.1.md', milestones: [], checkpoints: [], scopeItems: [], stages: [] } as unknown as Entity,
+    {
+      id: 'krepi@0.1', kind: 'version', title: 'krepi 0.1', project: 'krepi', plan: 'plans/krepi-0.1.md', statusPage: 'progress/projects/krepi-0.1.md',
+      milestones: [], checkpoints: [], scopeItems: [], stages: [],
+    } as unknown as Entity,
     task(T01, 7, { records: [rec.older.entity.id, rec.start.entity.id, rec.batch.entity.id] }),
     task(T02, 8),
     task(T03, 9, { records: [rec.t03.entity.id] }),
     task(T04, 10, { records: [rec.t04.entity.id] }),
+    task(T05, 11, { records: [rec.t05.entity.id] }),
     task(K00, 5, { project: 'kyto', version: 'kyto@0.1', src: at('plans/kyto-0.1.md', 5) }),
     ...docs.map(d => d.entity),
   ];
@@ -306,6 +334,33 @@ describe('pointers', () => {
       kind: 'contract', id: 'kyto:docs/bench/contract.md', repo: 'kyto', path: 'docs/bench/contract.md',
       note: { reason: 'repository-unreadable', text: 'the bundle did not read repository kyto' },
     }]);
+  });
+
+  it('drops ./ from entries, finds archived files, and lists only what the rules name', async () => {
+    const s = await sliceOf(T05) as Slice;
+    const c1 = C1.slice(0, 7), c2 = C2.slice(0, 7);
+    expect(s.segments.map(x => x.kind)).toEqual(['task-row', 'status-row', 'record', 'context', 'context', 'context', 'context']);
+    expect(contextSegs(s).map(brief)).toEqual([
+      ['./plans/koine.md#ts-规则的读法', 'bundle', 'casxi-build', 'plans/koine.md', K, 11, 13, bytesOf(KOINE_PLAN.slice(10))],
+      ['docs/architecture/old.md', 'bundle', 'casxi-build', 'archive/docs/architecture/old.md', K, 1, 3, bytesOf(['# 旧', '', 'z'])],
+      ['./docs/decisions/0001-t1.md', 'bundle', 'casxi-build', 'docs/decisions/0001-t1.md', K, 1, 3, bytesOf(['# ADR-0001：t1', '', 'Text.'])],
+      [`krepi@${c1}:./docs/architecture.md#boot-sequence`, 'git', 'krepi', 'docs/architecture.md', C1, 3, 6, bytesOf(ARCH.slice(2))],
+    ]);
+    const missing = (path: string, at: string): SliceNote => ({ reason: 'file-missing', text: `${path} is not a file of krepi at ${at}` });
+    expect(s.pointers).toEqual<SlicePointer[]>([
+      // Not ADR-0001 or the archived page, which the entries name; not the GitHub link to a krepi file
+      // that is not a contract; not ADR-0002, which only the krepi file names. Then the end of two
+      // contracts' paths, and of none (`ole/contract.md` does not end `.../hole/contract.md`).
+      { kind: 'contract', id: `krepi@${C2}:twin/contract.md`, repo: 'krepi', path: 'twin/contract.md', sha: C2, note: missing('twin/contract.md', c2) },
+      { kind: 'contract', id: `krepi@${C2}:ole/contract.md`, repo: 'krepi', path: 'ole/contract.md', sha: C2, note: missing('ole/contract.md', c2) },
+      // A backticked contract on the status page, at the head the bundle read.
+      { kind: 'contract', id: `krepi@${C2}:docs/domains/vm/vm/contract.md`, title: 'VM 契约', repo: 'krepi', path: 'docs/domains/vm/vm/contract.md', sha: C2, bytes: Buffer.byteLength(VM) },
+      // A directory is not a file.
+      { kind: 'context', id: `krepi@${c1}:docs/domains`, repo: 'krepi', path: 'docs/domains', sha: C1, note: missing('docs/domains', c1) },
+    ]);
+    const t = (await sliceOf(T05, undefined, undefined, false) as string).split('\n');
+    expect(t).toContain(`pointer  contract  krepi docs/domains/vm/vm/contract.md @${c2}  ${Buffer.byteLength(VM)} bytes  VM 契约`);
+    expect(t).toContain(`pointer  contract  krepi twin/contract.md @${c2}  unknown bytes; twin/contract.md is not a file of krepi at ${c2}`);
   });
 
   it('writes the context line, the context segments and the pointers in the text output', async () => {
