@@ -116,18 +116,21 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
   (`core.json` about 10 MB) each command takes 0.2–0.4 s, the first run after a while up to about
   0.6 s.
 
-`npm run slice` gives the mandatory layer of the context one task needs, from a bundle that
-already exists; like the query command it never runs the extractor and never writes to the
-bundle:
+`npm run slice` gives the context one task needs: a mandatory layer of the lines to read, and a
+pointer layer of the files they cite. It reads a bundle that already exists and, for the files the
+bundle does not hold, the repositories through read-only git; like the query command it never runs
+the extractor and never writes to the bundle or a repository:
 
 ```sh
 npm run slice -- krepi/0.1/F00/T02                                  # text
 npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
 ```
 
-- The layer is a list of segments. Each is a run of consecutive lines of one koine document as
+- The layer is a list of segments. Each is a run of consecutive lines of one document as
   written, with its source: repository, path (for an archived file, its path in the archive),
-  first and last line, and the commit the bundle read (a worktree bundle's HEAD). In this order:
+  first and last line, and the commit read (the head the bundle read for that repository, a
+  worktree bundle's HEAD; for another repository's context entry, the commit it names). In this
+  order:
   1. `task-row`: the task's row in its stage plan.
   2. `shared-criteria`: the blocks of that plan's 共用判据 section that the row names
      (`共用判据 XX`, `CP-n`, ranges such as `CP-1–CP-4`), in the order it names them. A block is
@@ -145,32 +148,85 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
      a row is not in that task's slice until its page has the column.
   7. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
      row, its status row and one line of each of its records (as in 4).
+  8. `context`: the entries of the `context` key of the task's latest start record, in the order
+     written (see below).
+- Context entries (the 上下文条目 of koine's `docs/governance/metadata.md`): a koine path, or
+  another repository's `<repository>@<commit>:<path>`, either followed by `#` and the anchor of a
+  Markdown heading. An entry gives the whole file, or the section from the heading with that
+  anchor up to the line before the next heading of the same or a higher level (else the end of the
+  file). A koine document the bundle holds is read from the bundle, with the bundle's headings;
+  any other file through git: a koine file (`atlas/`, scripts, any file the bundle does not hold)
+  at the head the bundle read, which for a worktree bundle is the working tree's HEAD, so a file
+  changed or added only in the working tree is read as committed, or not at all; another
+  repository's file at the commit the entry names. Anchors are GitHub's (`lib/slug.ts`, with the
+  headings of `lib/md.ts`), percent-encoded ones too. An entry that cannot be read is not a
+  segment but a `context` pointer that says why: no heading has the anchor, the repository has no
+  checkout (or the bundle did not read it), the commit is not in the checkout, or the path is not
+  a file at that commit. The key is not read at all, and the output says so, when the bundle's
+  start-record template (`templates/task-start.md`) has no `context` key in its front matter: the
+  bundle was read at a commit from before the key. A task without a start record, or whose latest
+  start record has no `context` key, has no item 8; the output says which.
+- Pointers: what the segments (all of them, before the cap) cite, each once, in the order first
+  cited, without the text: its title, path, commit and size in bytes. In this order:
+  - `adr`: an ADR named by its number (`ADR-0056`) or by a link to its file.
+  - `architecture`, `research`: a koine document under `docs/architecture/` or `docs/research/`
+    that a link or a backticked path names; an archived one by its original path.
+  - `contract`: a `contract.md` below a directory of krepi, kalyx, kosmo or kyto, named as
+    `<repository>@<commit>:<path>`, by a GitHub file link, or as a backticked path on a plan or
+    status page; it is read through git (its size, and its first H1 as the title) at the commit
+    named, or at the head the bundle read: for a backticked path, of the page's project's
+    repository; for a GitHub link to a branch or a tag, of the linked repository. A backticked path
+    that is not a file there but the end of exactly one contract's path (`boot/contract.md`)
+    names that contract. When git cannot give the file, the size is unknown and the pointer says
+    why, as for context entries.
+  - `context`: the context entries that could not be read.
+  Files a context entry names, at any commit, are not `adr`, `architecture`, `research` or
+  `contract` pointers. Limits: links are read in koine documents only (relative ones from the
+  document's directory) and only inline links (`[text](target)`) and GitHub URLs, not reference
+  links; ADR numbers and backticked document paths are read in koine documents only, a
+  `<repository>@<commit>:<path>` or a GitHub link to a contract in every segment; the backlinks of
+  the bundle (`backlinks.json`) are not read. Repositories are the
+  local checkouts the extractor reads (`$CASXI_REPOS/<repository>`, else under `$REPOSITORY_ROOT`),
+  read with `git rev-parse` and `git cat-file` only: nothing is fetched, so a commit the checkout
+  does not have yet is a missing commit.
 - Bytes: the layer's size is the UTF-8 bytes of the segments' lines, each with its newline; the
-  source lines and the record details are not counted. The cap is 65,536 bytes, fixed in the
-  command. Over it, segments are kept in the order above while they fit; the first one that does
-  not fit is cut after its last whole line within the cap (dropped when not even its first line
-  fits), and every later one is dropped.
+  source lines, the record details and the pointers are not counted. The cap is 65,536 bytes,
+  fixed in the command. Over it, segments are kept in the order above while they fit; the first
+  one that does not fit is cut after its last whole line within the cap (dropped when not even its
+  first line fits), and every later one is dropped.
 - Text output: a line with the task and its title; a line with the layer's bytes, the number of
-  segments and the cap (over the cap, also the bytes kept and how many segments were truncated and
-  dropped); each segment kept, whole or truncated, as a line
-  `=== <name>  <repository> <path>:<lines> @<commit>  <size>` followed by its lines as written;
-  then, for each dropped segment, a line
-  `dropped  <name>  <repository> <path>:<lines> @<commit>  <bytes> bytes`. The name is the kind,
-  followed by the block code or the decision or finding id (`shared-criteria AT`), or for a
-  dependency by the task and the part (`row`, `status` or `record`); `<lines>` is `<first>` or
-  `<first>-<last>`; the commit is abbreviated to 7 characters; `<size>` is `<bytes> bytes`, or for
-  a truncated segment the lines and bytes kept of the whole; a record's line ends with its kind,
-  day and file size. With `--json`, one object of the types in [shared/slice.ts](shared/slice.ts):
-  the task, the cap, the bytes and the bytes kept, and every segment in order with its kind,
-  source, bytes, whether it was cut, and the text kept.
+  segments, the bytes kept and the cap (over the cap, also how many segments were truncated and
+  dropped); a line `context  …` saying how the context key was read; each segment kept, whole or
+  truncated, as a line `=== <name>  <repository> <path>:<lines> @<commit>  <size>` followed by
+  its lines as written; then, for each dropped segment, a line
+  `dropped  <name>  <repository> <path>:<lines> @<commit>  <bytes> bytes`; then a line
+  `pointers  <count>` and each pointer as a line
+  `pointer  <name>  <repository> <path> @<commit>  <size>  <title>; <note>`. The name is the kind,
+  followed by the block code, the decision or finding id, the context entry (`context
+  plans/koine.md#任务行与执行`) or the ADR id (`adr ADR-0056`), or for a dependency by the task and
+  the part (`row`, `status` or `record`); `<lines>` is `<first>` or `<first>-<last>`; the commit
+  is abbreviated to 7 characters (a pointer without one has no `@<commit>`); `<size>` is
+  `<bytes> bytes`, for a truncated segment the lines and bytes kept of the whole, for a pointer of
+  unknown size `unknown bytes`; a record's line ends with its kind, day and file size; a pointer
+  has its title when it has one and its note when it has one. With `--json`, one object of the
+  types in [shared/slice.ts](shared/slice.ts): the task, the cap, the bytes and the bytes kept,
+  every segment in order with its kind, source, bytes, whether it was cut, and the text kept, how
+  the context key was read, and the pointers with their notes.
 - The bundle is read from `--data <dir>` (else `$ATLAS_DATA_OUT`, else `public/data/`):
   `core.json` and the text shards under `docs/` that hold the documents quoted. To slice a task at
   another commit or in a working tree, first write a bundle with `npm run sync -- --ref …` or
   `--worktree …` and `--out`.
-- Exit status: 0 with a slice, a truncated one too; 1 when the argument is not a task of the
-  bundle (an unknown id or the id of another kind of entity: one line on standard error, nothing
-  on standard output); 2 on a usage error or when there is no bundle (`core.json`, or a shard it
-  needs, missing, unreadable or not of a bundle's shape, or without a line the slice quotes).
+- Exit status: 0 with a slice, a truncated one too, and whatever git could not give (that is in
+  the output); 1 when the argument is not a task of the bundle (an unknown id or the id of another
+  kind of entity: one line on standard error, nothing on standard output); 2 on a usage error or
+  when there is no bundle (`core.json`, or a shard it needs, missing, unreadable or not of a
+  bundle's shape, or without a line the slice quotes).
+- Golden samples: `npm run slice:golden -- --data <dir>` cuts from a real bundle a small one with
+  only what the slices of four closed tasks (one per implementation project) read, and writes it
+  and their text and JSON slices to `tests/fixtures/slice/`; the test compares the command with
+  them byte for byte. Both slice with an empty `CASXI_REPOS`, so nothing is read through git; the
+  command checks the cut bundle's slices against the real bundle's and writes nothing when they
+  differ. Run it when the slice's output changes on purpose, and review the diff.
 
 ## Deployment
 
