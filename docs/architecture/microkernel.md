@@ -1,169 +1,51 @@
 # 微内核架构
 
-Casxi 采用自研 Rust/AArch64 微内核，在 BCM2712 平台（开发板为 Raspberry Pi 5 整板与 CM5 加官方 CM5 IO Board，首版整机样机为 CM5 加 kyto 自研载板，[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)）上承载 CAS、图形、Python 和本地形式化编译、运行与检查。硬件保护隔离独立故障域，安全 Rust 约束域内实现，短 IPC 与共享缓冲区承担不同规模的数据交换。选择依据见 [ADR-0005](../decisions/0005-rust-microkernel.md)。本文规定设计契约，当前状态以 [System 项目记录](../../archive/progress/archive/system.md) 为准。
+本页是索引（[ADR-0058](../decisions/0058-koine-architecture-split.md) 决策 1、2）：内核的目标架构以 krepi 的 `docs/architecture.md` 为准，各节保留原标题，只写指向（`krepi@5448b88:路径#节`，或改写之前的旧版 `koine@ea7f9aa9:docs/architecture/microkernel.md#节`）、相关 ADR 与跨项目的分工。选择依据见 [ADR-0005](../decisions/0005-rust-microkernel.md)。相关 ADR：[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)。
 
 ## 保护域与职责
 
-```mermaid
-flowchart TB
-  subgraph EL0["EL0 独立地址空间"]
-    ROOT["root supervisor / 进程管理器"]
-    FILE["文件服务：VFS / 命名空间与挂载 / 资源包 / tmpfs（0.1 尚无持久后端域：持久命名空间以两槽快照经块设备驱动域提交）"]
-    ROIMG["只读映像服务（持久后端，0.5 起）：按逐文件哈希树校验只读系统映像"]
-    FSS["文件系统服务（持久后端，0.6 起）：每个可写卷一个"]
-    DOC["文档与作业服务"]
-    DEV["krepi 显示与输入设备服务及驱动域（每个控制器一个故障边界）"]
-    DS["kosmo 显示服务器：合成、输入路由与焦点、可信核心、窗口策略模块"]
-    SHELL["kosmo 外壳：启动器、状态区、通知、系统界面"]
-    APP["应用（kosmo 的 GUI 框架是链接进应用的库）"]
-    BLOCK["块设备驱动域"]
-    WORK["CAS / 绘图 / Python / 编译 / 运行 / checker 工作进程"]
-    ROOT -.启动与受限授权.-> FILE
-    ROOT -.启动与受限授权.-> ROIMG
-    ROOT -.启动与受限授权.-> FSS
-    ROOT -.启动与受限授权.-> DOC
-    ROOT -.启动与受限授权.-> DEV
-    ROOT -.启动与受限授权.-> DS
-    ROOT -.启动与受限授权.-> SHELL
-    ROOT -.启动与受限授权.-> BLOCK
-    ROOT -.创建应用.-> APP
-    ROOT -.创建工作进程.-> WORK
-    DEV -.保留停止键长按.-> ROOT
-    DS -.受限停止请求.-> ROOT
-    DS <-->|设备服务| DEV
-    SHELL <-->|外壳特权扩展| DS
-    APP <-->|显示协议| DS
-    APP <--> DOC
-    DOC <--> WORK
-    DOC <--> FILE
-    WORK <--> FILE
-    FILE <-->|后端会话| ROIMG
-    FILE <-->|后端会话| FSS
-    ROIMG <-->|只读块会话| BLOCK
-    FSS <-->|可写块会话| BLOCK
-  end
-  K["EL1：线程 / 调度预算 / 地址空间 / capability / IPC / IRQ"]
-  EL0 <-->|"受权 SVC、IPC、通知与共享页"| K
-  HW["CPU / MMU / GIC / 定时器 / 平台保护原语"]
-  K --> HW
-```
+见 `krepi@5448b88:docs/architecture.md#protection-domains`。相关 ADR：[ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md)。
 
-域是运行期的地址空间、权限集合和故障影响范围，不等同于 Git 仓库、crate、GUI 页面或 Job。首版允许 supervisor 与进程管理器同进程，文档与作业协调同进程；kosmo 显示服务器内的合成与输入路由同进程，窗口与布局策略模块先与服务器同进程（模块边界按可拆分写），可信标示与全局停止和切换入口由服务器自绘，其余外壳是经外壳特权扩展交互的客户端；显示与输入驱动不并入服务器。合并后的故障范围必须如实声明。DMA 存储驱动、语言运行时和可终止工作进程不因此并入这些服务。
+跨项目的分工：
 
 | 域 | 持有的权力与数据 | 故障后果与恢复边界 |
 | --- | --- | --- |
-| EL1 微内核 | 内核对象、页表、调度、GIC/计时器、授权硬件保护操作 | 内核 fault 属系统故障；保留最小诊断，停机或受控重启 |
-| root supervisor / 进程管理器 | 初始资源、受控创建/终止/授权；资源包映像描述、服务注册与恢复策略 | 高权限可信基；首版自身失败按系统故障处理，不宣称自恢复 |
-| 文件服务 | 各环境的授权命名空间与挂载、路径解析、文件/目录对象、只读资源包、tmpfs；与持久后端的会话（0.1 还没有持久后端域：持久命名空间按原型的两槽快照，经块服务端点整体提交，[ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md) 决策 2） | 服务失效使文件会话失败；tmpfs 与内存后端数据可能丢失，不自动重放写入；持久后端（0.1 为块服务中的快照）保留已提交的状态 |
-| 只读映像服务 | 只读系统映像：清单与其中的文件，每次读入的块都按所在文件的哈希树校验；清单标为可执行的文件的执行权；已安装包的内容，按安装时记下的值同样校验；就交给客户的内容与所带路径的完整性受信，属 EL0 可信基，至少 A2（[ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md) 决策 1、13，决策 15 的 C4） | 重启前只读映像的读取失败；除缓存外不持状态 |
-| 文件系统服务 | 一个可写卷（krepi 的写时复制格式）、它的提交与配额（ADR-0035 决策 3） | 未提交的写丢失；恢复回到最近的提交 |
-| 文档与作业服务 | 版本化源码/变量、会话、依赖快照、作业预算、结果提交 | 工作进程故障不修改已提交文档；服务自身故障从已提交存储恢复，未保存内容按实际恢复能力报告 |
 | kosmo 外壳 | 启动器、状态区、通知与系统界面的状态；外壳特权扩展的会话（窗口与布局策略模块在显示服务器进程内） | 外壳重启重建界面；文档/作业不依赖外壳 |
 | 应用（含 kosmo 的第一方应用） | 编辑/视图状态、应用内焦点与语义命令、显示协议会话中的 surface；区域内的停止控件 | 应用重启重建视图；文档/作业不依赖视图指针。编辑缓冲未提交部分不承诺自动保留 |
 | kosmo 显示服务器 | 输入设备服务唯一的持有者，也是显示设备服务的持有者；surface 合成和提交、输入路由与焦点代次、剪贴板中介、可信标示区；窗口与布局策略模块；停止键短按的截获与全局停止和切换入口 | 重启需重建 surface、焦点代次和订阅，客户端按新 epoch 重连；服务器不在时显示设备服务保留最后一帧，krepi 0.6 的门之前另有 krepi 的最小恢复客户端作为显示设备服务的第二持有者，只显示预渲染位图与状态码，不接输入、不做排版；终端调试通道可用于诊断，不能替代产品 GUI 验收 |
 | 显示与输入设备服务及驱动（krepi） | 白名单设备资源；显示设备服务（输出枚举、扫描缓冲的分配、原子提交、完成与 vblank 事件）与输入设备服务（规范化事件与设备描述）；保留停止键长按的识别；按控制器故障边界拆域 | 按 [服务恢复](#服务恢复与文件系统) 重启，持有者以新 epoch 重新握手；扫描输出结束与 DMA 完成由驱动给出，缓冲回收按下文的 DMA 规则 |
-| 块驱动 | 明确的 MMIO、IRQ、DMA 缓冲/设备权力；按客户授予的块区间；A/B 槽与批准记录的写入只授给更新者，这一授予就完整性受信，属 EL0 可信基，至少 A2（[ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md) 决策 3、13，决策 15 的 C5）；做 DMA 时另按决策 9 整个进程在可信基 | 先停止设备与在途操作再回收；失败时隔离设备/保留相关内存，必要时重启系统 |
-| CAS/绘图/Python worker | 私有堆栈、输入快照、有限文件/标准流/结果权限 | 每个非协作作业一个可终止进程；需要多线程时仍终止整个进程。可复用 worker 必须通过跨作业清理验证 |
-| proof compile / run / check worker | 分阶段输入、产物与依赖授权；checker 的可信逻辑/版本单独声明 | 编译器、运行产物和检查器分别作为可终止进程；前端或程序输出不能伪造 checker 认证的结果 |
 
-普通协作取消通过作业服务；超时/强制停止由 kosmo 的显示服务器（全局停止入口由服务器自绘）直接请求 supervisor 的独立控制端点（kosmo 一侧停止请求端口 trait 的形状与由谁发起停止请求由 kosmo 的显示栈设计 ADR 定；supervisor 的控制端点、受限 capability 与执行取消的一方（协作取消为作业服务，强制停止为 supervisor）由 krepi 规定），持有仅能停止其所属会话/作业的受限 capability，不依赖作业服务继续响应。停止键有两条路径（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09) 第 3 条）：短按经 kosmo 的显示服务器，取消焦点内的作业；紧急路径不经 kosmo，输入设备服务的配置中登记的保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，显示服务器无响应时仍有效，长按时长与紧急动作在测量之前由负责人定。supervisor 也执行预登记的截止时间；控制端点有预留消息/对象和 CPU 预算，不排在普通输出洪泛之后。若合并的文档/作业服务失效，supervisor 终止其所属作业并报告服务故障；不得把重启误写成已恢复原会话。
-
-Python 持久会话可以保留解释器变量并复用进程，但同一进程只承载一个可独立停止的活动作业；强杀会丢失该解释器会话状态。跨作业清理区分有意保留的会话资源与临时资源，不能将全部内存归零作为持久会话验收。
+普通协作取消通过作业服务；超时/强制停止由 kosmo 的显示服务器（全局停止入口由服务器自绘）直接请求 supervisor 的独立控制端点（kosmo 一侧停止请求端口 trait 的形状与由谁发起停止请求由 kosmo 的显示栈设计 ADR 定；supervisor 的控制端点、受限 capability 与执行取消的一方（协作取消为作业服务，强制停止为 supervisor）由 krepi 规定），持有仅能停止其所属会话/作业的受限 capability，不依赖作业服务继续响应。停止键有两条路径（[计划变更](../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09) 第 3 条）：短按经 kosmo 的显示服务器，取消焦点内的作业；紧急路径不经 kosmo，输入设备服务的配置中登记的保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，显示服务器无响应时仍有效，长按时长与紧急动作在测量之前由负责人定。
 
 ## 内核对象与权限
 
-区分 `Process`（地址空间、capability 表及资源归属）、`Thread`（寄存器、用户栈、TLS、内核拥有的等待记录与调度状态）与 `Job`（EL0 的业务工作、输入版本和结果）；内核栈每 CPU 一个，不属于线程。首版每进程一个线程是实现范围限制，不把这三种身份合并。线程共享所属进程的句柄表；会话与页面只持有授权引用。
-
-Process 生命周期为 `alive → dying → dead → reaped`。创建失败回滚全部预留资源；进入 dying 后拒绝新线程、新授权和新业务请求，解除等待/回复关联并停止所有线程。最后线程退出使进程进入终止路径；观察者/join 的有界退出记录与堆栈等大资源分开保存。线程不拥有内核栈；回收线程只释放其上下文与等待记录，且只在它不在任何 CPU 上运行之后。dead 表示无可运行线程，reaped 还需满足映射、服务、设备引用的回收条件；观察者失联不能无限保留资源。
-
-| 对象 | EL1 最小职责 | EL0 策略 |
-| --- | --- | --- |
-| Process / AddressSpace | 创建空域、映射验证、线程所属关系、退出与资源回收 | 装载什么程序、命名空间、应用生命周期 |
-| Thread / Budget | 上下文、可运行/阻塞/退出、预算与计量、抢占 | 在授权上限内申请优先级、预算和启动配置 |
-| Frame / SharedBuffer | 页归属、映射权限、共享授权、清零、回收屏障 | 缓冲用途、文件内容、绘图/计算数据 |
-| Endpoint / Reply / Notification | 受权同步消息、一次回复权、等待、合并通知 | RPC schema、服务发现、Job/Session 状态 |
-| DeviceResource / IRQ | 白名单 MMIO 映射、IRQ 绑定/屏蔽/投递；受限 DMA 支持 | 驱动协议、设备初始化/复位流程和恢复政策 |
-
-应用通过进程内 capability 槽号访问内核对象；查找验证类型、权限、对象/槽代次及存活状态。服务内文件、Job、surface 等是另一层对象，以服务实例代次和会话授权验证，不能把服务 ID 当作内核 capability。内核向服务提供不可由请求体伪造的对端身份/授权标签。
-
-- 权限按对象定义，如读取、写入、映射、发送、接收、转授、创建、终止；复制或转授只能衰减权限。资源描述文件是申请，实际授权由 supervisor 在其已有权力内完成。
-- 创建对象先预留调用域的内核元数据/页/队列配额；内核保持停止、故障通知及清理所需保留量。内核对象优先有界对象池，其他堆分配也必须有上限和 OOM 语义。
-- `close` 释放当前引用；显式 `revoke` 撤销指定授权组及其派生权。派生关系和最大数量受配额约束；撤销分 pending/completed：pending 立即拒绝新派生/新操作并暂停受影响执行上下文，随后有界分批解除派生映射、完成 TLBI/屏障及 CPU 引用排空。只有旧映射不能再被访问才可报告 completed；未排空 DMA 保持 pending/隔离，不能声称已回收。清理完成前不复用对象/页；代次耗尽退役槽位，不回绕。测试包含撤权完成后对端继续运行访问旧地址失败。
-- 撤权、进程退出、端点销毁会解除相关等待并返回明确原因；不能泄漏回复权。页回收还必须等待映射/TLB、CPU 引用与 DMA 结束，不能只检查句柄数为零。
+见 `krepi@5448b88:docs/architecture.md#kernel-objects-and-capabilities`。
 
 ## 启动与代码装载
 
-1. 固件交给受控内核入口，核实 EL、内存/保留区和设备树；初始化必要异常、内存、计时/IRQ 与调度机制。
-2. 内核从构建时验证、随镜像固定的段描述映射唯一 root task，交付类型化 BootInfo 和初始能力。内核此路径只执行有界映射/入口检查，不承担通用文件系统或任意 ELF 解析。
-3. EL0 root 从只读启动资源包读取服务清单；其进程管理器校验受限静态 ELF，再请求内核创建域、页、映射与线程。通过只读初始资源包启动文件服务，避免“装载器需要文件服务、文件服务尚未启动”的循环。
-4. 按资源/文件、文档/作业、显示/input、GUI 的依赖建立端点并完成版本握手；互相提供服务的组件先获得端点，再完成 readiness 协议。失败有超时与诊断，不能循环等待启动完成。
-5. root 将最小权限授予各域并保留受控管理权；后续工作进程通过进程管理器创建。静态服务拓扑不禁止动态计算进程。
-
-ELF 初版为受限静态 AArch64 子集，精确子集在 system/M05/T09 实现前冻结；此阶段尚不支持 Linux ELF。最终必须按 [ADR-0007](../decisions/0007-userspace-standard-libraries.md) / system/M10–M14 交付 Linux syscall/二进制兼容、动态链接器、共享库与 `dlopen`，单独定义兼容入口、ELF/依赖/符号版本和装卸寿命。装载器验证段/入口/溢出/页取整冲突，内核独立检查权限与页归属；W^X 覆盖所有别名，写入代码后执行必要的指令缓存同步。证明产物按选择的字节码/原生格式受控加载；任意 native 二进制不能进入 EL1 或可信 SAS 域。
-
-完整 POSIX/GNU、shell/终端、网络/TLS 和桌面框架是必需的用户态环境，按最小闭环之后的阶段推进。Linux 兼容由每个 Linux 进程内的兼容运行时在原生调用与服务之上实现（[ADR-0034](../decisions/0034-krepi-process-posix-linux-baseline.md) 决策 3）：挂载与 mount 命名空间经文件服务映射到环境的授权 VFS 命名空间，pid 只在环境内有意义（决策 1）；内核对 Linux 调用只做同步上调的投递，另在装载时固定 ABI 属性与兼容运行时的代码区间，Linux 兼容（0.9）不为 Linux 调用新增内核入口（决策 6、14；这两项装载属性连同检查与证明在 0.8，ADR-0052 决策 36）；普通协议栈、库和框架语义留在 EL0。兼容程序、子进程和插件的资源与权限不得超出所属环境的授权。
+见 `krepi@5448b88:docs/architecture.md#boot-and-the-resident-root`。相关 ADR：[ADR-0007](../decisions/0007-userspace-standard-libraries.md)、[ADR-0034](../decisions/0034-krepi-process-posix-linux-baseline.md)、[ADR-0052](../decisions/0052-krepi-long-term-plan.md)。
 
 ## 同步 IPC 与共享数据
 
-短 IPC 提供受权的 `call` / `reply_recv`、通知与截止等待，具体操作号与寄存器上限由 krepi 的 v1 操作清单冻结（ADR-0021 的 AB-1–AB-4）。固定大小控制头先复制到内核/服务私有存储；只在权限、消息大小、目标等待状态和调度条件成立时走寄存器快速路径。服务不能直接信任用户地址，错误不能改变对端权限。
-
-一次调用创建有代次的一次回复权；回复、超时、取消或对端死亡只有一个能完成等待。超时意味着调用者停止等待，不承诺服务尚未执行副作用。服务请求携带请求 ID 和实例代次；读请求可按协议重试，写入/提交需去重或查询结果，状态未知时返回 `outcome_unknown`，不得盲目重放。
-
-附带 capability 的转授显式区分 copy 与 move：发送前预留接收槽/内核引用，排队时 move 的源槽进入不可用的 pending 状态，copy 保留源权；到接收提交点，消息数据和目标 capability 原子可见，move 才完成源槽失效。接收前的满队列/取消/超时/对端死亡回滚预留并恢复 move 源槽；若源本身已撤权或死亡，则只回收而不复活权限。接收完成后再超时不倒回已转授权，按显式撤权或服务协议处理。快速路径不包含 capability 转授。
-
-同步等待图设深度上限并拒绝循环；阻塞保存的是内核拥有的等待记录，不是用户指针或借用中的服务状态。大计算、磁盘等待和设备完成用异步作业，禁止在内核内等待它们完成。通知是可合并的“需要检查队列”信号，消息数量以队列状态为准，协议必须防丢唤醒。
-
-大数据采用预先授权的共享缓冲区；描述符包含缓冲 ID/代次、偏移、长度、请求 ID。首版队列使用有界 SPSC（单生产者/单消费者）模型，控制和完成队列分别分配容量，保留退出/取消通知空间。共享方案先与复制方案对照，未经测量不宣称全路径零拷贝。
-
-- 共享索引/描述符按不可信输入读取到私有快照后校验，检查长度溢出、容量、序号回绕和权限；不把并发可变字节直接转成具有 Rust 引用不变量的结构。
-- 数据状态为生产、提交/封存、消费、归还。跨不可信域传不可变输入时撤掉生产者及其他可写别名后才交付消费者；无法保证时复制。应用请求归还不等于消费者或设备已结束使用。
-- 页权限转移由内核执行；撤销和 TLB 完成前禁止复用。DMA 缓冲额外遵守设备完成/停机协议。共享页在交给新所有者前清零，防止跨作业泄露。
-- AArch64 队列使用经验证的 acquire/release 与所需屏障；`volatile` 和关本核 IRQ 不能代替跨核同步。消费者的“检查为空—准备等待—再次检查/通知”协议需压力和模型测试。
-- 批量有最大数量与最大处理时间；只在需要时通知，避免每个曲线点或像素触发 IPC。持续轮询属于后续性能实验，必须报告占核、功耗和交互延迟。
+见 `krepi@5448b88:docs/architecture.md#ipc-notifications-and-waits`。相关 ADR：[ADR-0021](../decisions/0021-krepi-object-abi-vm-execution.md)。
 
 ## 调度与异常
 
-初期以单核、EL0 可抢占建立基线，最终 SMP 与应用并行为必需能力，见 [ADR-0006](../decisions/0006-required-multicore-parallelism.md)。EL1 默认不嵌套 IRQ 且短路径有界；在安全出口处理待调度。每个 CPU 一个带 guard 的内核栈与一个应急栈（执行模型见 [ADR-0021](../decisions/0021-krepi-object-abi-vm-execution.md)）；内核入口运行到完成，返回 EL0 前释放锁与暂借对象，阻塞调用由等待记录与续作完成，长操作在抢占点把进度存进对象、重新执行时继续。异常入口保存完整状态后才允许调度。另有不依赖损坏任务栈的应急诊断入口，未验证它之前栈溢出只能按致命故障处理。
-
-跨核所有权、启动/迁移、总预算和失效/回收契约统一见 [多核设计](multicore.md)；调度器和下面的同步服务预算必须同时满足该契约。
-
-上下文覆盖全部 GPR、用户 SP、ELR/SPSR、TLS、地址空间/ASID；启用 FP/SIMD 后完整保存 v0–v31、FPCR/FPSR。内核 softfloat，先完整保存，不先做惰性 FP。0.1 中用户异常终止所属工作进程并发故障通知；0.2 起登记了上调区的线程先收到用户 fault handler 的上调，没有登记、没有空槽或入口无效时才终止进程并写故障记录（[ADR-0034](../decisions/0034-krepi-process-posix-linux-baseline.md) 决策 5）；只有已登记的安全 usercopy 故障可受控恢复，不能沿用早期内存测试的武装路径处理任意 fault。
-
-调度采用有限优先级队列、同优先级轮转、每域 CPU 预算/补充周期和阻塞等待；确切量子/周期/数值由样例冻结。每核准入先扣控制保留量和内核/IRQ 开销余量，保证型预算的合计不得超额；创建子域从父域额度切分，不能通过多建进程扩大份额。后台类预留最低份额并在类内轮转，GUI/input/control 类也有有限份额；不足时拒绝新增保证或明确降为尽力服务。以多高优先级域同时满载验证后台和控制通道进展，不仅分别检查每域上限。短 syscall 成本归调用者，长内核清理分批进行；IRQ 总量另计并限制故障源。
-
-同步服务调用暂借调用者剩余预算，并在授权优先级上限内继承有效优先级；一个预算上下文只能有一个活动执行持有者。回复/取消/超时/调用者死亡时，先从被调用线程及下游链撤掉借用与优先级提升，使其阻塞或显式转用自有预算，再恢复调用者的剩余额度；不返还已消耗 CPU 时间。预算耗尽阻塞相应执行，补充周期只补一次且仍保持唯一持有者；故障和请求结束不能复制额度或保留提升。嵌套深度有界，循环等待拒绝。**预算归属和优先级继承是两个机制**；首版不声称实现 seL4 MCS 的完整语义。
-
-异步作业保留经认证的请求者/Job 归账标签，由服务按请求计量并受自身内核预算上限约束。若无法准确区分混合执行成本，应拆批/独立 worker，不凭客户端自报账目承诺时间隔离。CPU 耗尽、墙钟超时、等待超时和 OOM 是不同错误；强制终止前保留有上限的清理宽限期，清理不能依赖失控进程配合。
+见 `krepi@5448b88:docs/architecture.md#scheduling-and-budgets`。相关 ADR：[ADR-0006](../decisions/0006-required-multicore-parallelism.md)、[ADR-0021](../decisions/0021-krepi-object-abi-vm-execution.md)、[ADR-0034](../decisions/0034-krepi-process-posix-linux-baseline.md)。
 
 ## 地址空间与设备
 
-页分配、页表、ASID 分配/复用、映射改变和代码发布分别记录不变量。ASID 复用或解除最后映射需对应 TLBI/屏障；撤映射不立即代表物理页可复用。在 Non-cacheable 基线之外独立验收缓存开启，验证 Normal/Device 属性、别名和 I/D 缓存维护。kernel/user 权限在真实 EL0 访问中测试，不仅查询页表。
-
-普通驱动在 EL0 只获得清单授权的寄存器范围与 IRQ；不开放任意物理映射或 GIC 配置。IRQ 先由内核识别、按协议屏蔽/完成控制器阶段并通知驱动；驱动清设备原因后通过绑定权重新使能。电平中断、共享中断和 RP1/PCIe 级联各有明确协议，不能把一个通用 ACK 当全部设备处理完成。挂死、洪泛或超时的驱动保持屏蔽并交 supervisor 处理。
-
-设备权力包括 MMIO、IRQ、总线/DMA 地址域、时钟/复位和在途缓冲。跨设备共享页/寄存器所在的最小授权粒度需核对；同页控制多个设备时不能声称页级授权已隔离它们。BCM2712、PCIe root 与 RP1 控制器按真实复位/故障边界分配，必要时共用一个受信驱动域并记录影响范围。
-
-DMA 生命周期为授权/锁页、CPU 准备、设备持有、完成/同步、CPU 消费、解除映射与回收。逐路径核实 cache coherence、地址转换和 IOMMU 支持；CPU unmap 不会停止在途 DMA。进程死亡后先停设备/排空或复位，确认无后续访问才能回收；无法确认就隔离保留页并禁用设备，不能重新分给应用。未验证 IOMMU 约束的可编程 DMA 驱动属于可信基，EL0 只提供部分 CPU 故障隔离。
-
-Pi 5 的 EL1 UART/PCIe/RP1 bring-up 代码独立标识，不作为永久驱动布局。先在 QEMU 验证 EL0 MMIO/IRQ 撤权样例，再结合 Pi 5 BSP 迁移真实驱动。内核应急串口只提供有界、无堆依赖的诊断，正常控制台属于服务。
+见 `krepi@5448b88:docs/architecture.md#address-spaces-and-vm-objects` 与 `krepi@5448b88:docs/architecture.md#devices-and-dma`。
 
 ## 服务恢复与文件系统
 
-服务实例使用新 epoch 和新端点；旧句柄、回复和队列不能自动指向新实例。supervisor 先停止准入、标记失败并唤醒等待者，撤掉普通客户端访问；保留受信恢复方的设备控制权和在途缓冲，完成设备停止/复位及引用排空后，才完成剩余撤权与回收。然后按依赖重启、重新授权并握手。用退避和重启次数上限避免崩溃循环；循环依赖用启动端点与 readiness 协议处理。内核/主管理域/无法复位设备可以升级为系统故障。
-
-重启级别分开报告：进程可重建、协议可重连、业务状态可恢复、外部副作用可确认。某一级通过不代表全部通过。UI、文件和文档保存均需要显式的提交/恢复点，不以“微内核”承诺透明恢复。
-
-文件服务的 VFS、路径解析、各环境的命名空间与挂载、只读 bundle 与有配额 tmpfs 在同一 EL0 域；持久后端各成一域：只读系统映像由块层中的只读映像服务解释并按逐文件哈希树校验，每个可写卷一个文件系统服务，客户只与文件服务通信，挂载只经文件服务（[ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md) 决策 1–3）。服务通过授权目录句柄解析路径，限制绝对路径/父目录逃逸及符号链接策略；未实现的操作明确拒绝。区分文件描述引用、open 状态与临时作业目录，真实实现 EOF、短读写、定位、容量满、关闭和错误传播。
-
-v0 操作涵盖 `open/stat/readdir/create/read/write/seek/truncate/rename/close`，精确 schema 由 `krepi/0.1/F04/T01` 的服务契约冻结，持久后端的操作随 krepi 0.6「存储栈」（只读系统映像一侧在 0.5）。同卷 rename 替换具有原子可见性；已打开的文件引用继续指向原对象，删除/替换后直到最后引用关闭才释放资源；跨卷替换明确拒绝。未支持链接时拒绝而不是忽略。配额覆盖字节、文件数、句柄和在途请求；同步操作返回/允许查询存储等级，tmpfs 不能返回“已持久保存”。
-
-存储按两条路径演进：QEMU VirtIO 块驱动验证服务协议与故障；Pi 5 自研实际存储驱动另行验收。可写卷的盘上格式是 krepi 的写时复制格式（双超级块，[ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md) 决策 3）；FAT32 只留在原型路径、主机交换与固件读取的启动分区。格式在验收前仍须验证所需语义；格式名称不能替代掉电证据。
-
-必须区分写请求完成、原子可见替换和掉电后持久保存。内存后端可验证前两项的适用语义，不能宣称第三项。最终保存协议需要临时产物、提交标识、flush/介质语义、恢复扫描与故障注入；超时/服务崩溃后允许查询提交结果，避免误报成功。R06 的真实介质与掉电恢复仍是独立门。
-
-已确认的 durable commit 必须在重启后恢复；未确认提交允许保留旧版或完整新版，不能出现混合损坏。提交结果查询依赖可恢复的提交标识/记录；证据不足返回 outcome_unknown，不推定成功。恢复的时间/空间也有上限；具体后端不能满足原子替换/耐久语义时，需服务层补足或拒绝准入。
+见 `krepi@5448b88:docs/architecture.md#storage`。相关 ADR：[ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md)。
 
 ## GUI 与真实运行时
+
+见 `krepi@5448b88:docs/architecture.md#devices-and-dma`。
+
+跨项目的分工：
 
 后端只返回语义值、曲线块、文本/诊断和受限画布命令。UI 编辑模型与 CAS 语义结构分开；渲染不调用长计算。kosmo 显示服务器的可信核心验证 surface 所属、裁剪、格式、容量与 fence/完成寿命，并保证旧焦点代次的输入不送达新视图；扫描输出结束与 DMA 完成由 krepi 驱动经显示设备服务给出。关闭视图与终止 Job 分开，源/环境/设置版本不匹配的结果不得提交文档。
 
@@ -171,41 +53,23 @@ v0 操作涵盖 `open/stat/readdir/create/read/write/seek/truncate/rename/close`
 
 ## 诊断与 Rust 可信边界
 
-实现微内核机制前建立可复现 ELF/构建标识与地址符号化工具；故障记录包含域/线程/服务 epoch、PC/SP/异常寄存器和有限调度/IPC 事件。第一版采用构建保留帧指针与有界 frame-chain 回溯，检查栈范围、对齐、单调前进、循环和深度；损坏栈时退化到原始地址，不任意解引用。离线符号化先行，运行期完整符号表/展开器后置；不能把现有 ELF 的 `.symtab` 算作已实现回溯。
-
-持久内核对象分配与清理不能只用启动自测堆。建立有配额对象池/堆、每 CPU 内核栈与应急栈、OOM 保留量和审计计数；如引入 `GlobalAlloc` 必须限制分配上下文，中断/紧急日志不依赖分配。系统正常日志、故障日志与诊断导出有独立容量，输出洪泛不能阻塞 IRQ 或取消路径。
-
-底层 `unsafe` 明确 CPU/页表、生命周期、并发、MMIO/DMA 不变量；上层尽量禁用 `unsafe`，并审计依赖及 FFI，不能以一条 lint 证明整个系统安全。先用主机性质/模型检查验证对象与队列协议，再验证真实异常/映射；关键状态机可引入形式化工具，但不把工具选用或研究论文的证明当作 Casxi 的证明。
+见 `krepi@5448b88:docs/architecture.md#diagnostics-and-stacks` 与 `krepi@5448b88:docs/architecture.md#verification-boundary`。
 
 ## 性能与故障验收
 
-| 门 | 必测行为 | 证据边界 |
-| --- | --- | --- |
-| MK-01 域与资源 | 用户越权/故障、句柄伪造与陈旧代次、撤权/退出、页清零、OOM 保留量 | 主机契约 + QEMU 真实 EL0；Pi 5 再验收 |
-| MK-02 IPC 与等待 | call/reply、超时/取消/死亡竞争、循环等待、共享可变输入攻击、满队列/丢唤醒 | 反向/压力测试；多线程 TCG/SMP 另测，固定 icount 不是竞态或硬件时序证据 |
-| MK-03 调度与恢复 | 忙循环/syscall 洪泛、FP/TLS 串扰、嵌套预算/优先级、工作进程死亡与服务重启 | 同时报告控制通道进展、唯一终态与资源计数，不只看重启日志 |
-| MK-04 设备与保存 | IRQ 洪泛、驱动死亡、DMA 在途撤销、服务写后崩溃、结果未知/重连 | QEMU 设备与 Pi 5 真实路径分开；R06 掉电单独验收 |
-| PERF-01 通信基线 | 同核 call、reply、往返；消息大小；共享入队、送达、唤醒及完成；冷/热缓存 | Pi 5 实测，复制与共享两条实现保持相同权限/工作量 |
-| PERF-02 交互负载 | 后台 CAS/采样/Python/证明编译时输入到呈现、停止到终态、文件保存 | 报 p50/p95/p99/max、吞吐、CPU、内存、温度/降频与功耗条件 |
-| SMP 必需门 | 次核/per-CPU 状态、锁/内存序、IPI、迁移/FP、跨核总预算、ASID/TLB shootdown 与页回收 | system/M08 的 1/2/4 vCPU 功能与多线程 TCG 压力、Pi 5 四核分别验收；不以四条启动日志验收 |
-| PERF-03 并行收益 | 独立计算作业和作业内拆分的 1/2/4 核耗时/吞吐、结果/误差、累计 CPU 时间、同步开销 | 服务与运行时联合验收 + 组件必需门；Pi 5 相同负载实测，同时满足 PERF-02 的满载交互预算 |
+见改写之前的旧版 `koine@ea7f9aa9:docs/architecture/microkernel.md#性能与故障验收`。
 
-每次性能结果固定板型/RAM/固件/构建、CPU 频率与温度、缓存/ASID配置、计数器、采样方法、消息/队列大小、接收方运行或睡眠、核分布、权限检查与样例。记录 PMU 周期与单调计时的校准/频率；计时器 tick 不直接视为 CPU cycle。QEMU `icount` 只用于功能复现，不换算真机速度。
-
-数值目标在首份真实基线后、优化前写入版本化预算；不能以“几十周期”作为无来源承诺，也不能事后改变阈值掩盖回归。未获 Pi 5 性能证据时标为 NOT RUN，模拟的功能验收可独立完成。语言 SAS、持续轮询、惰性 FP 与复杂多核调度均为后续实验，不阻塞首条受保护的服务链。
-
-[CAS 与系统协同设计](cas-system-codesign.md) 将以上机制接到真实数学负载、标准库、文档和 UI：优先完成总资源作用域、可靠等待、隔离停止、批量数据和版本提交，再用 PERF-01–03 选择分配器/线程数/数据布局。system/M05/T11 提供有界每核追踪与丢事件统计，关联 EL0 的 Job/版本；IRQ 与持锁路径不格式化或阻塞输出。输入到实际呈现、取消确认/停算/回收、持续负载能耗各有独立测量点；数学算法及其缓存保留在 EL0。
+| 门 | 指向 |
+| --- | --- |
+| MK-01 域与资源 | `koine@ea7f9aa9:docs/architecture/microkernel.md#性能与故障验收` |
+| MK-02 IPC 与等待 | `koine@ea7f9aa9:docs/architecture/microkernel.md#性能与故障验收` |
+| MK-03 调度与恢复 | `koine@ea7f9aa9:docs/architecture/microkernel.md#性能与故障验收` |
+| MK-04 设备与保存 | `koine@ea7f9aa9:docs/architecture/microkernel.md#性能与故障验收` |
+| PERF-01 通信基线 | `koine@ea7f9aa9:docs/architecture/microkernel.md#性能与故障验收` |
+| PERF-02 交互负载 | `koine@ea7f9aa9:docs/architecture/microkernel.md#性能与故障验收` |
+| SMP 必需门 | `koine@ea7f9aa9:docs/architecture/microkernel.md#性能与故障验收` |
+| PERF-03 并行收益 | `koine@ea7f9aa9:docs/architecture/microkernel.md#性能与故障验收` |
 
 ## 研究依据
 
-以下是设计参考，不是 Casxi 实现或性能证据；本文件的域划分与工作包是本项目决定。
-
-[2026-10 内核研究参考](../research/kernel-research-2026-10.md) 核对近期论文的实现/证明边界，并将等待、跨核预算、页回收、共享通信与用户态分配映射为[候选实验](../research/kernel-experiments-2026-10.md)。它是日期化研究，不替代本页契约或项目验收记录。
-
-- [Theseus，OSDI 2020](https://www.usenix.org/conference/osdi20/presentation/boos) 与 [C 程序边界](https://www.theseus-os.com/Theseus/book/c/programs.html)：类型化资源和状态管理值得借鉴；不将非 Rust/unsafe 代码自动纳入语言隔离保证。
-- [RedLeaf，OSDI 2020](https://www.usenix.org/conference/osdi20/presentation/narayanan-vikram)：独立堆、可交换类型与所有权追踪说明恢复机制不能省略。
-- [Asterinas，ATC 2025](https://www.usenix.org/conference/atc25/presentation/peng-yuke)：受审查底层框架与安全 Rust API；借鉴实现边界，不改用 framekernel。
-- [seL4 IPC](https://docs.sel4.systems/Tutorials/ipc)、[MCS](https://docs.sel4.systems/Tutorials/mcs.html) 与 [性能方法](https://sel4.systems/performance.html)：短消息快速路径、服务 CPU 归属及同核跨地址空间测量；不复制其数字或验证声明。
-- [LionsOS 2025 预印本](https://arxiv.org/abs/2501.06234) 与 [sDDF](https://trustworthy.systems/projects/drivers/)：共享缓冲、有界队列和条件通知；网络负载结果不能代表 Casxi 计算与 GUI。
-- [Skyloft，SOSP 2024](https://madsys.cs.tsinghua.edu.cn/publication/skyloft-a-general-high-efficient-scheduling-framework-in-user-space/) 与 [ghOSt，SOSP 2021](https://github.com/google/ghost-userspace)：用户态调度研究；Intel UINTR/调度操作的数字不是 Pi 5 隔离 IPC 成绩。
-- [Cortex-A76 手册](https://documentation-service.arm.com/static/5f562083235b3560a01e03bc)、[QEMU icount](https://www.qemu.org/docs/master/devel/tcg-icount.html)：硬件维护规则和模拟计时边界，实际 BSP 仍需固定版本核对。
+见改写之前的旧版 `koine@ea7f9aa9:docs/architecture/microkernel.md#研究依据`。
