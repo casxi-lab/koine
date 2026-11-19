@@ -24,7 +24,7 @@
 | koine/0.1/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0055；[开工](../history/koine/2026-11-18-g00-t00-start.md)、[批 1](../history/koine/2026-11-18-g00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t00-close.md)、[计划变更](../history/koine/2026-11-18-g00-t00-plan-change.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T01 | COMPLETE | PASS | D1–D6 勾选；ADR-0057；[开工](../history/koine/2026-11-18-g00-t01-start.md)、[批 1](../history/koine/2026-11-18-g00-t01-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t01-close.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T02 | COMPLETE | PASS | D1–D5 勾选；ADR-0056；[开工](../history/koine/2026-11-18-g00-t02-start.md)、[批 1](../history/koine/2026-11-18-g00-t02-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t02-close.md)；预算 2 批，用 2 |
-| koine/0.1/G00/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-19-g00-t03-start.md)；批 1 比较提案进行中；D2 待负责人（OD-D08）；登记 DD-19；预算 2 批，用 0 |
+| koine/0.1/G00/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-19-g00-t03-start.md)；[批 1](../history/koine/2026-11-19-g00-t03-batch1.md) 比较提案，未勾选（第 1 次）；D2 待负责人（OD-D08）；登记 DD-19；预算 2 批，用 1 |
 | koine/0.1/G01/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/G01/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
@@ -46,7 +46,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
 1. `koine/0.1/A01/T00`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/G00/T03`（G/C 线，已开工）：批 1 不勾选（比较提案）；剩余预算 2 批。
+2. `koine/0.1/G00/T03`（G/C 线，已开工）：批 2 → D1–D5；剩余预算 1 批。
 
 ## 待负责人决定
 
@@ -54,7 +54,7 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-D08 | 内核目标架构与形式化组织以哪处为准：krepi 的 `docs/architecture.md` 与 `docs/formal-verification.md`（koine 两页承接后改为索引）；koine 的 `docs/architecture/microkernel.md` 与 `kernel-formal-verification.md`；分层（koine 写跨项目的约束与验收，krepi 写技术设计）。kalyx、kosmo、kyto 与 koine 对应页的分界照所选的原则写（任务行 D2 交负责人） | `koine/0.1/G00/T03` D1、D2、D4；`koine/0.1/C00/T03` D1 | 推荐以 krepi 为准：krepi 0.1 计划有 13 行把 ADR 定下的规则写进 krepi 的这两页，同一批 ADR 又改 koine 两页（2026-11-03 起分别 10 次、13 次），两处同步维护；krepi 是公开仓库，不能链接 koine。决定前批 2 不写 ADR 正文 |
+| OD-D08 | 内核目标架构与形式化组织以哪处为准：krepi 的 `docs/architecture.md` 与 `docs/formal-verification.md`（koine 两页承接后改为索引）；koine 的 `docs/architecture/microkernel.md` 与 `kernel-formal-verification.md`；分层（koine 写跨项目的约束与验收，krepi 写技术设计）。kalyx、kosmo、kyto 与 koine 对应页的分界照所选的原则写（任务行 D2 交负责人） | `koine/0.1/G00/T03` D1、D2、D4；`koine/0.1/C00/T03` D1 | 推荐以 krepi 为准：krepi 0.1 计划有 13 行把 ADR 定下的规则写进 krepi 的这两页，ADR 与计划变更也改 koine 两页（2026-11-03 起各 10、13 次提交），两处同步维护；krepi 是公开仓库，不能链接 koine。决定前批 2 不写 ADR 正文 |
 
 ### 已决定
 
