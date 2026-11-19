@@ -43,7 +43,7 @@ Lean 路径继续保留 rustc/Charon/Aeneas、builtin 模型、sysroot/工具二
 
 ## V 系列调整
 
-采用 [更新后的计划](../../../plans/archive/system.md#形式化验证里程碑序列) 与 [ADR-0008](../../../docs/decisions/0008-kernel-formal-verification.md)：
+采用 [更新后的计划](../../../plans/archive/system.md#形式化验证里程碑序列) 与 [ADR-0008](../../../../docs/decisions/0008-kernel-formal-verification.md)：
 
 - 新增独立 `system/V05`：T00 为本次同源对照与局部选型；T01 将所选后端接入 required 门；T02 为可检查的跨环境状态/操作连接，或在同一后端重证组合切片。T00 达到关闭条件；T01/T02 未开始，V05 整体保持 IN PROGRESS / QUALIFIED。
 - 现有 V00–V04 不重编号，不复用临时合并方案曾使用的 V00/T06–T26。现有 21 个 System 里程碑、92 项任务，其中六个 V 里程碑、31 项形式化任务；旧迁移记录的 20/88/27 是当时事实，不重写。

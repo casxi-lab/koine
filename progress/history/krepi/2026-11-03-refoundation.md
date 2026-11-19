@@ -54,7 +54,7 @@ ADR-0017 的背景列出了总量。另有以下几项：
 
 ### 移动的文件
 
-- `plans/system.md` 移到 [plans/archive/system.md](../../../plans/archive/system.md)；`progress/projects/system.md` 移到 [progress/archive/system.md](../../archive/system.md)。
+- `plans/system.md` 移到 [plans/archive/system.md](../../../archive/plans/archive/system.md)；`progress/projects/system.md` 移到 [progress/archive/system.md](../../../archive/progress/archive/system.md)。
 - 两份文件内部的相对链接按新位置改写。引用它们的 138 个 Markdown 文件改写了链接，包括 ADR、架构与治理文档、提案、`progress/history/system/` 的历史记录、路线图、工作区与 Linear 登记；历史记录只改链接路径，正文不改。`scripts/check-docs.py` 读取的计划与状态页路径改为两个归档路径。
 - 移动后运行 `python3 scripts/check-docs.py` 通过，计划解析仍得到 31 个里程碑、226 个任务。
 
@@ -80,7 +80,7 @@ krepi、kosmo、kalyx 三个仓库在本会话的云端工作环境中以 `main`
 
 ### 取消与关闭
 
-- system/M20/T04 于 2026-11-03 关闭，见 [批 3 记录](../system/2026-11-03-m20-t04-pi5-delete.md)。
+- system/M20/T04 于 2026-11-03 关闭，见 [批 3 记录](../../../archive/progress/history/system/2026-11-03-m20-t04-pi5-delete.md)。
 - 随重新立项取消：system/M20/T05–T08，[ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md) 决策 6 的生态审计暂停，system/M07/T00 与 system/M14/T00 的审计登记任务。审计记录留在旧树，按需查阅。
 - 旧计划的其余任务不再推进，它们的去向见 [旧编号对照](../../../plans/krepi-id-migration.md)。
 

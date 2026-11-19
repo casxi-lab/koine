@@ -9,7 +9,7 @@
 
 用户明确采用 Lean 4 + Charon/Aeneas，并授权把形式化从功能提案和设计开始纳入开发、接入 REF-01–07 required、以真实等待功能跑通验收，并清理此前双工具比较工程。
 
-build 已建立 [开发规范](../../../docs/governance/proof-development.md)、[提案模板](../../../templates/feature-proposal.md) 与 [SYS-WAIT-001](../../../docs/proposals/object-wait.md)，更新开发入口、架构和 ADR 的活动选型。独立 V06/T00–T03 管理规范、追踪、准入拒绝和真实等待实例；原 V/M ID、历史验证结果与实际剩余义务保持。
+build 已建立 [开发规范](../../../../docs/governance/proof-development.md)、[提案模板](../../../../templates/feature-proposal.md) 与 [SYS-WAIT-001](../../../docs/proposals/object-wait.md)，更新开发入口、架构和 ADR 的活动选型。独立 V06/T00–T03 管理规范、追踪、准入拒绝和真实等待实例；原 V/M ID、历史验证结果与实际剩余义务保持。
 
 实际文档检查先通过 126 个 Markdown、745 个本地链接；加入本记录后通过 127 个 Markdown、752 个本地链接，均为 51 个锚点、22 个里程碑和 96 个任务。里程碑为 15 个 M 与 7 个 V；形式化任务为 35 项。空白检查 PASS；这些是文档一致性结果，不是源码证明或 CI 结果。独立审查已读开发规范、提案模板、实际等待提案与 V06 关闭条件，确认需求/范围、完成计数饱和语义以及 terminal+pending 的可达性边界；system/V06/T00 的规范交付关闭，执行任务分别等待实际收据。
 

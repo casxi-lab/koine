@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T02 并行文档与宿主测试批次（T02 第九批）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T02`（套件与主机测试替换），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [T02 第八批](2026-10-26-m20-t02-parallel.md)。
+- Task / Milestone：`system/M20/T02`（套件与主机测试替换），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [T02 第八批](2026-10-26-m20-t02-parallel.md)。
 - 工作状态：IN PROGRESS（parallel 七份旧文档与五个 `test_parallel_*_protocol.py` 宿主测试的职责已由功能文档与 Rust 测试承担；`channel_baseline`／`channel_experiment`、`qemu_full_ram`、`kernel_serial`／`qemu_kernel_serial` 与其余 `tests/test_*.py` 尚未改写）。
 - 验证结果：QUALIFIED（宿主检查 PASS；重建三个 SMP 镜像后全部 14 种工作负载双跑一致；完整 Python 主机测试 3,211 项仅含 main 既有的一个 `test_feature_gate` 错误）。
 - 此次范围与完成条件：`docs/parallel-{reservations,lending,loan-stop,protocols,retirement,publication,threads}.md` 七份旧文档改写为 `system.kernel.parallel-{reservations,lending,protocols,retirement,threads}` 五份功能文档（loan-stop 并入 lending，publication 并入 retirement），`test_parallel_{reclaim,reuse,thread_cancel,thread_fault,threads}_protocol.py` 及 saturation／lending／loan-stop 协议测试移植为 `tools/tests/kernel/parallel_{reservations,lending,retirement,threads}.rs` 四个宿主测试模块；15 处 `//! Feature:` 标注；链接改指；迁移映射与索引重生成。

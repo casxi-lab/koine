@@ -1,6 +1,6 @@
 # Pi 5 无卡网络启动与 LCUS-1 控制记录
 
-2026-10-10 至 2026-10-11（America/Los_Angeles），配置维护卡、Mac TFTP 与 Pi EEPROM，随后在用户确认移除 microSD 的条件下完成一次继电器冷启动。**无卡网络装载、精确镜像身份与新鲜状态响应 PASS**。本次属于开发启动设施验证，不关闭新的 System Task；特别不改变 `system/M06/T03` 的 RP1 EL0 首次实机 FAILED，也不代表完整内核三次冷启动验收。长期操作规则见 [网络启动](../../../docs/architecture/pi5-network-boot.md) 与 [继电器控制](../../../docs/architecture/pi5-relay-control.md)。
+2026-10-10 至 2026-10-11（America/Los_Angeles），配置维护卡、Mac TFTP 与 Pi EEPROM，随后在用户确认移除 microSD 的条件下完成一次继电器冷启动。**无卡网络装载、精确镜像身份与新鲜状态响应 PASS**。本次属于开发启动设施验证，不关闭新的 System Task；特别不改变 `system/M06/T03` 的 RP1 EL0 首次实机 FAILED，也不代表完整内核三次冷启动验收。长期操作规则见 [网络启动](../../../../docs/architecture/pi5-network-boot.md) 与 [继电器控制](../../../../docs/architecture/pi5-relay-control.md)。
 
 ## 环境与精确身份
 

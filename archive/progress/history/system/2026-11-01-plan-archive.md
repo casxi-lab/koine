@@ -1,9 +1,9 @@
 # System 交付计划归档（2026-11-01 改写前）
 
-本文是 [ADR-0016](../../../docs/decisions/0016-system-task-scoping.md) 改写前的 `plans/system.md` 原文（casxi-build main@4c1508c），只供追溯旧任务定义、排序说明和关闭条件。当前任务定义、依赖与推进队列以 [System 计划](../../../plans/archive/system.md) 为准，旧新对照见 [编号迁移](../../../plans/id-migration.md#2026-11-01-任务边界改写)。除标题、本段和相对链接路径外，正文未改。
+本文是 [ADR-0016](../../../../docs/decisions/0016-system-task-scoping.md) 改写前的 `plans/system.md` 原文（casxi-build main@4c1508c），只供追溯旧任务定义、排序说明和关闭条件。当前任务定义、依赖与推进队列以 [System 计划](../../../plans/archive/system.md) 为准，旧新对照见 [编号迁移](../../../plans/id-migration.md#2026-11-01-任务边界改写)。除标题、本段和相对链接路径外，正文未改。
 
 本文是 System 里程碑、任务、依赖与关闭条件的唯一来源；[项目页](../../archive/system.md) 只维护执行状态与证据入口。
-编号、状态规则见 [跟踪约定](../../../docs/governance/tracking.md)，2026-10-09 的旧新映射见 [编号迁移](../../../plans/id-migration.md)。
+编号、状态规则见 [跟踪约定](../../../../docs/governance/tracking.md)，2026-10-09 的旧新映射见 [编号迁移](../../../plans/id-migration.md)。
 
 ## 项目边界
 
@@ -11,9 +11,9 @@
 
 CAP-22 的完整标准库、POSIX/GNU/Linux 兼容、shell、动态库/插件、网络/TLS、桌面框架与 Lean，以及 CAP-13/21 的 Python/本地形式化和 CAP-23 的多核并行均为必需目标。最小静态/单核闭环可以先交付，但不关闭这些后续门。M00–M03 已结案的限定范围保留，不因新目标追溯扩大。
 
-system/M15–M19 承接 2026-10-31 [计划缺口审阅](2026-10-31-plan-gap-review.md) 发现的平台责任：通用内核机制与常驻系统、Pi 5 设备平台与 DMA、工程质量门、持久化与更新安全，以及 CAP-15–17、CAP-19、CAP-20 的 System 侧后期责任。这些编号的复用依据见 [ADR-0015](../../../docs/decisions/0015-system-plan-gap-closure.md)；后期范围在计划中可见，按各自启动条件展开，不表示可选。
+system/M15–M19 承接 2026-10-31 [计划缺口审阅](2026-10-31-plan-gap-review.md) 发现的平台责任：通用内核机制与常驻系统、Pi 5 设备平台与 DMA、工程质量门、持久化与更新安全，以及 CAP-15–17、CAP-19、CAP-20 的 System 侧后期责任。这些编号的复用依据见 [ADR-0015](../../../../docs/decisions/0015-system-plan-gap-closure.md)；后期范围在计划中可见，按各自启动条件展开，不表示可选。
 
-内核形式化是未来构建与发布的主要工程目标，由独立编号序列 system/V00–V09 管理并随项目进展扩展，与 M00–M20 功能路线并行。技术范围与可信边界见 [内核形式化契约](../../../docs/architecture/kernel-formal-verification.md) 和 [ADR-0008](../../../docs/decisions/0008-kernel-formal-verification.md)。M14 在设备上运行形式化工具的产品能力分别验收；已有功能定义和历史结论不追溯扩大为证明成果。
+内核形式化是未来构建与发布的主要工程目标，由独立编号序列 system/V00–V09 管理并随项目进展扩展，与 M00–M20 功能路线并行。技术范围与可信边界见 [内核形式化契约](../../../../docs/architecture/kernel-formal-verification.md) 和 [ADR-0008](../../../../docs/decisions/0008-kernel-formal-verification.md)。M14 在设备上运行形式化工具的产品能力分别验收；已有功能定义和历史结论不追溯扩大为证明成果。
 
 ## 功能里程碑目录
 
@@ -39,7 +39,7 @@ system/M15–M19 承接 2026-10-31 [计划缺口审阅](2026-10-31-plan-gap-revi
 | system/M17 | 工程质量门与验证基建 | CI 与远端保护、QEMU 全量回归与 feature 矩阵、Pi 5 HIL 自动化、固定工具链与可复现镜像、覆盖率/模糊/长时压力、PERF-01 基线、已知失败基线恢复。 |
 | system/M18 | 持久化、包与更新安全 | 正式持久文件系统、威胁模型与密钥、签名包与应用安装、引导/固件更新与恢复介质、会话使用策略与受限模式。 |
 | system/M19 | 主机集成、交换与采集 | 电脑端集成入口、文档/资源交换、采集与设备流、活动文档权限；T00 随 R04，其余为后期范围，按启动条件展开。 |
-| system/M20 | 测试体系 Rust 化 | 主机测试、模拟／实机套件与记录校验器改写为 Rust，解释器内夹具保留并由 Rust 驱动，旧 Python 工具归档；不改变内核与审计结论。编号说明见 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)（其中 M15–M19 不得复用的部分已由 [ADR-0015](../../../docs/decisions/0015-system-plan-gap-closure.md) 取代）。 |
+| system/M20 | 测试体系 Rust 化 | 主机测试、模拟／实机套件与记录校验器改写为 Rust，解释器内夹具保留并由 Rust 驱动，旧 Python 工具归档；不改变内核与审计结论。编号说明见 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)（其中 M15–M19 不得复用的部分已由 [ADR-0015](../../../../docs/decisions/0015-system-plan-gap-closure.md) 取代）。 |
 
 ## 形式化验证里程碑序列
 
@@ -82,7 +82,7 @@ V 是形式化验证专用的独立编号，与功能路线 M00–M20 并行管�
 
 ### 研究吸收后的执行切片
 
-根据 [内核研究](../../../docs/research/kernel-research-2026-10.md) 和 [实验矩阵](../../../docs/research/kernel-experiments-2026-10.md)，采用以下执行顺序。E 编号仍是实验索引，不新增正式任务，也不将研究结论记作实现通过。
+根据 [内核研究](../../../../docs/research/kernel-research-2026-10.md) 和 [实验矩阵](../../../../docs/research/kernel-experiments-2026-10.md)，采用以下执行顺序。E 编号仍是实验索引，不新增正式任务，也不将研究结论记作实现通过。
 
 | 顺序 | 对应任务/实验 | 本步交付与边界 | 后续入口 |
 | --- | --- | --- | --- |
@@ -110,7 +110,7 @@ E03 性能基线和 E05/E06 真实应用实验暂时移出本阶段，不阻塞�
 
 #### 本阶段收敛与关闭检查
 
-按现有任务定义逐项关闭交付，避免用测试数量或连续的限定 profile 代替完成条件。内核按具体功能推进；各功能只以前置核实其直接相关的生命周期、等待、跨核同步、权限、预算与回收语义为门槛。完整生态审计在 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md) 决策 6 的暂停期外并行推进（有界冻结 `system/M07/T05`、`system/M14/T08` 同受该暂停约束），不作为无关内核工作的前置；本节各项不缩减最终验收范围，2026-10-31 新增的任务见 [审阅补充的推进顺序](#2026-10-31-审阅补充的推进顺序)：
+按现有任务定义逐项关闭交付，避免用测试数量或连续的限定 profile 代替完成条件。内核按具体功能推进；各功能只以前置核实其直接相关的生命周期、等待、跨核同步、权限、预算与回收语义为门槛。完整生态审计在 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md) 决策 6 的暂停期外并行推进（有界冻结 `system/M07/T05`、`system/M14/T08` 同受该暂停约束），不作为无关内核工作的前置；本节各项不缩减最终验收范围，2026-10-31 新增的任务见 [审阅补充的推进顺序](#2026-10-31-审阅补充的推进顺序)：
 
 1. **当前 checkpoint 合并与推送**：先将 `casxi-system` 与协调库的当前成果和 `main` 集成，复核合并差异、源范围及适用验证，再完成合并推送；保留原有 CAS 与 V 系列记录。合并不授予审计完成、形式化覆盖或目标运行验收，具体提交和验证事实只记录于项目页及历史收据。
 2. **持续审计并交接直接依赖**：M07/T00、M14/T00 的固定配置／传递依赖／许可／接口／全部测试对应仍须逐项完成。M08/T00 已启用本地源范围已关闭，合并新增或修改的实现须复核所有权、锁序、内存序及实际调用组合，不能继承旧输入结论。每条要求指向具体源输入、实现责任与验收；目标尚未实现的已知语义分配给后续 Task，未知来源／配置／接口仍是审计缺口。每个下列实现切片先核实自己的直接未知依赖，再按独立契约推进；其余生态审计并行保留，不用完整清单阻止已具备前置条件的实现，也不用静态／unsafe 清单自动授予并行准入。 每批新进展完成适用验证后先提交并推送，再推进其他目标；推送不改变未完成的验收状态。
@@ -184,7 +184,7 @@ Pi 5 测试可按软件门和精确制品自行安排；需要人工接线时先
 
 #### 2026-10-31 审阅补充的推进顺序
 
-依 [ADR-0015](../../../docs/decisions/0015-system-plan-gap-closure.md) 补充。本节不改变 ADR-0013 决定的 system/M20 优先级与生态审计暂停范围。上文第 3、6 项所涉任务的依赖已按任务表改接（`system/M07/T01` 改依赖 `system/M07/T05`、`system/M15/T00`，`system/M08/T04` 新增 `system/M16/T02`），关闭条件以任务表为准。下列第 4 项受审计暂停约束，其余不依赖 `system/M07/T05`、`system/M14/T08` 的任务不等待第 4 项：
+依 [ADR-0015](../../../../docs/decisions/0015-system-plan-gap-closure.md) 补充。本节不改变 ADR-0013 决定的 system/M20 优先级与生态审计暂停范围。上文第 3、6 项所涉任务的依赖已按任务表改接（`system/M07/T01` 改依赖 `system/M07/T05`、`system/M15/T00`，`system/M08/T04` 新增 `system/M16/T02`），关闭条件以任务表为准。下列第 4 项受审计暂停约束，其余不依赖 `system/M07/T05`、`system/M14/T08` 的任务不等待第 4 项：
 
 1. `system/V07/T00`–`system/V07/T03`：在 main 上恢复 required 与 feature 门，并建立合并纪律，避免已证明范围与源码继续漂移。
 2. `system/M15/T00` 常驻 root 与统一分派；`system/M09/T01` 与 `system/M09/T00` 并行推进；`system/M04/T07` 结束 R01（前置均已完成）。
@@ -251,7 +251,7 @@ system/M00–M03 不为此次文档整理补造新 Task 或测试成绩。原 M0
 | system/M06/T02 | 标准流、时间与随机 | `system/M06/T00`、`system/M05/T05` | 会话 stdin/out/err、EOF/背压/输入取消，单调时间/截止及挂钟不可用状态；真实熵依赖或明确失败，无假成功桩，等待不占 GUI。 |
 | system/M06/T03 | Pi 5 普通驱动交接 | `system/M06/T00`、`system/M05/T10`、`system/M04/T06` | 已支持 UART/RP1 等普通驱动迁入 EL0，证明旧驱动停止、新实例唯一拥有；MMIO/IRQ/复位/时钟权限，首次 DMA 前核实隔离/一致性/停止与排空。 |
 | system/M06/T04 | 持久存储与掉电恢复 | `system/M06/T01`、`system/M06/T03` | QEMU VirtIO 块与 Pi 5 存储分别实现，固定格式；写完成/原子可见/耐久、真实 flush/断电恢复、满盘/损坏/取消在途 I/O，服务/设备引用未排空不复用缓冲；关联 R06。 |
-| system/M06/T05 | 更新与系统恢复 | `system/M06/T04` | 按 [恢复契约](../../../docs/architecture/system-recovery.md) 校验版本化包/文档，更新权限与普通运行分开；更新中断/失败恢复、保存→停算→关机的服务协议，真实电源切断由 R05/R06 联合验收。 |
+| system/M06/T05 | 更新与系统恢复 | `system/M06/T04` | 按 [恢复契约](../../../../docs/architecture/system-recovery.md) 校验版本化包/文档，更新权限与普通运行分开；更新中断/失败恢复、保存→停算→关机的服务协议，真实电源切断由 R05/R06 联合验收。 |
 
 T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内部 PCIe legacy INTA（GIC INTID 261）交付原生通知。MSI/MSI-X、所有入站窗口及 bus mastering 保持禁用。软件门包含 GIC 字段/写失败、外来源拒绝、序列/代次、通知权限、停止读回失败与日志变异测试；QEMU 验证通用机制及 RP1 明确不可用，不能代替板级中断验收。实机门预先固定为同一精确镜像三次独立冷启动：每次两个正常 owner 各消费四个 GPIO 边沿，第三 owner 在已捕获未消费时故障；确认屏蔽/排空/通知回收/永久隔离、定时器与既有等待继续进展。新 owner 不继承旧序列，设备 IRQ 通过后才结案 T03 并进入 T04；首次 DMA 仍另设停止、一致性及引用排空门。
 
@@ -269,7 +269,7 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 | system/M07/T05 | 入口与初始 sysroot 配置冻结 | `system/M05/T09` | 只覆盖 CRT、静态入口、初始 newlib、`aarch64-casxi-initial` target 与 C/C++/Rust sysroot 构建链：版本、来源、许可、接口与正反测试全部对应，范围内无 AUDIT_OPEN，可按 SPECIFIED_NOT_RUN 交接；宿主工具与目标产物分开。结论计入 T00 的对应条目，不关闭 T00；是 T00 审计的有界子集，同受 ADR-0013 决策 6 的暂停约束，提前启动由负责人决定并记入新的 ADR。 |
 | system/M07/T06 | Go 原生目标与 goroutine 切片 | `system/M07/T01`、`system/M15/T02`、`system/M15/T03`、`system/M06/T01`、`system/M06/T02` | 固定 GOOS=casxi 首个配置（CGO_ENABLED=0）的入口、栈与 sysroot；真实分配、集合、文件、时间、goroutine 与服务往返；时间与熵按确定的可用或失败契约。切片不关闭 T09 或完整 Go 标准库。 |
 | system/M07/T07 | 原生多线程运行时 | `system/M07/T02`、`system/M15/T02` | C pthread、Rust `std::thread`、C++ `std::thread` 的创建/join/互斥/条件变量；原子后端（compiler-rt/libatomic 与 outline atomics）；每线程栈/静态 TLS 模型（local-exec、initial-exec）/errno/析构；新线程与 C11 线程的默认浮点环境，FFI 与运行时返回前恢复浮点环境（IF-21 第 2、4 项）；上游线程与原子子集测试，QEMU 与 Pi 5 分列。 |
-| system/M07/T08 | glibc 原生配置 | `system/M07/T07`、`system/M15/T03` | 按 [ADR-0009](../../../docs/decisions/0009-native-runtime-providers.md) 交付 glibc Casxi sysdeps、NPTL 与 rtld 的静态和动态 TLS 基础，含新线程上动态 TLS 模型（general/local-dynamic、TLSDESC）的分配与回收；规定与初始 newlib sysroot 并存和选择的规则；glibc 自带测试子集。不改动已验 newlib 切片的范围。 |
+| system/M07/T08 | glibc 原生配置 | `system/M07/T07`、`system/M15/T03` | 按 [ADR-0009](../../../../docs/decisions/0009-native-runtime-providers.md) 交付 glibc Casxi sysdeps、NPTL 与 rtld 的静态和动态 TLS 基础，含新线程上动态 TLS 模型（general/local-dynamic、TLSDESC）的分配与回收；规定与初始 newlib sysroot 并存和选择的规则；glibc 自带测试子集。不改动已验 newlib 切片的范围。 |
 | system/M07/T09 | C++ 异常与 I/O、Go 完整运行时 | `system/M07/T06`、`system/M07/T07`、`system/M15/T04`、`system/M16/T05` | libunwind/libc++abi 异常、RTTI 与展开表，C++ iostream/文件流 I/O；Go G/M/P、GC、栈增长、异步抢占、netpoll 与 cgo，Go 运行时经 `system/M16/T05` 的统一熵与挂钟接口接入；各自上游套件子集。 |
 
 ### system/M08 多核系统与并行作业
@@ -297,7 +297,7 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 | system/M09/T01 | Job 与运行时 PAL | `system/M06/T01`、`system/M06/T02`、`system/M05/T08` | 源码/依赖快照、会话标准流、诊断/产物、唯一终态、停止与总预算；输出洪泛有界、确认/停算/回收分测，非协作 FFI/OOM 以进程故障域恢复，流式设备数据与普通结果分开。 |
 | system/M09/T02 | 图形与输入桥接 | `system/M09/T00`、`system/M09/T01`、`system/M07/T02` | 受限 surface/裁剪/提交/销毁、图片/字体、焦点代次/语义命令、分屏/撤销/剪贴板；版本化交互合并/批量结果/有界排版，视图关闭与 Job 生命周期解耦；真实显示与输入设备接入见 `system/M09/T06`。 |
 | system/M09/T03 | 真实服务与界面闭环 | `system/M09/T02`、`system/M09/T05`、`system/M09/T06` | EL0 客户经 SVC/IPC 文件→文档→Job→结果/视图→保存；主机契约、QEMU 边界、真实 UI/设备分列，长计算输入/呈现/取消时延共同验收。 |
-| system/M09/T04 | 串口 CAS 作业闭环（R03） | `system/M09/T01`、`system/M07/T01`、`system/M07/T02`、`system/M06/T02`、`system/M15/T00`、`system/M15/T03`、`system/M04/T05` | 按 [submodule 规则](../../../docs/governance/submodules.md) 锁定 casxi-cas 精确提交；同一组 R02 算例在主机、QEMU、Pi 5 上逐项一致并分列记录；串口经 EL0 会话流路由，不经内核诊断命令；Job 总预算、协作取消、超限强杀与重复 N 次求值后内存和句柄回到基线；按 R02 资源画像冻结堆、镜像与 bundle 容量，超出原生镜像窗口或 bundle 上限时在本任务内放宽并回归装载校验（与 `system/M15/T07` 的持久卷装载分开）；对 CAS 可执行文件反汇编，确认 `f64::mul_add` 降为融合乘加、`f64::sqrt` 降为 FSQRT、无 `fma`/`sqrt` 库符号引用且可复现路径无 libm 调用（IF-21 第 5、6 项）；不要求 GUI。 |
+| system/M09/T04 | 串口 CAS 作业闭环（R03） | `system/M09/T01`、`system/M07/T01`、`system/M07/T02`、`system/M06/T02`、`system/M15/T00`、`system/M15/T03`、`system/M04/T05` | 按 [submodule 规则](../../../../docs/governance/submodules.md) 锁定 casxi-cas 精确提交；同一组 R02 算例在主机、QEMU、Pi 5 上逐项一致并分列记录；串口经 EL0 会话流路由，不经内核诊断命令；Job 总预算、协作取消、超限强杀与重复 N 次求值后内存和句柄回到基线；按 R02 资源画像冻结堆、镜像与 bundle 容量，超出原生镜像窗口或 bundle 上限时在本任务内放宽并回归装载校验（与 `system/M15/T07` 的持久卷装载分开）；对 CAS 可执行文件反汇编，确认 `f64::mul_add` 降为融合乘加、`f64::sqrt` 降为 FSQRT、无 `fma`/`sqrt` 库符号引用且可复现路径无 libm 调用（IF-21 第 5、6 项）；不要求 GUI。 |
 | system/M09/T05 | 应用登记、服务发现与生命周期 | `system/M09/T01`、`system/M09/T02`、`system/M06/T00`、`system/M15/T00` | IF-11 的应用描述解析与拒绝（未知主版本、超出能力）、服务名册与 epoch、激活/失焦/暂停/恢复/关闭对 Job 和视图的处置；GUI 持有只能停止本会话的受限 capability，supervisor 控制端点有预留容量；输出洪泛与服务失效时的停止时延和终态；为 IF-17 预留统一的服务入口策略检查点。 |
 | system/M09/T06 | 显示与输入设备接入 | `system/M09/T02`、`system/M16/T03`、`system/M16/T04` | QEMU 显示/输入设备与 Pi 5 开发显示、USB HID 分别接入 surface、焦点与输入流；驱动死亡后 surface 与焦点代次重建，撤权后旧映射不可访问；产品屏幕和键盘按 IF-04/IF-05 选型后另验。 |
 
@@ -376,7 +376,7 @@ T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内�
 
 ### system/M16 Pi 5 设备平台与 DMA
 
-Pi 5 产品外设与 DMA。按 [微内核契约](../../../docs/architecture/microkernel.md) 的设备授权规则，只有 T00 的 DMA 授权与排空机制、T02 中的 PSCI 复位/关机调用，以及 T08 中 CPU idle 的进入（WFI 或 PSCI CPU_SUSPEND，属于 EL1 调度器）属于 EL1；频率策略经 EL0 mailbox 服务；其余任务都是 EL0 驱动域，EL1 只授予 MMIO、IRQ 与 DMA 权力。未经验证 IOMMU 约束的可编程 DMA 驱动属于可信基；能构造固件 mailbox 请求的组件等同于持有 DMA 权力。各路径的一致性与 IOMMU 支持按实际 DTB 逐项核实，不从芯片名推断。
+Pi 5 产品外设与 DMA。按 [微内核契约](../../../../docs/architecture/microkernel.md) 的设备授权规则，只有 T00 的 DMA 授权与排空机制、T02 中的 PSCI 复位/关机调用，以及 T08 中 CPU idle 的进入（WFI 或 PSCI CPU_SUSPEND，属于 EL1 调度器）属于 EL1；频率策略经 EL0 mailbox 服务；其余任务都是 EL0 驱动域，EL1 只授予 MMIO、IRQ 与 DMA 权力。未经验证 IOMMU 约束的可编程 DMA 驱动属于可信基；能构造固件 mailbox 请求的组件等同于持有 DMA 权力。各路径的一致性与 IOMMU 支持按实际 DTB 逐项核实，不从芯片名推断。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
@@ -392,7 +392,7 @@ Pi 5 产品外设与 DMA。按 [微内核契约](../../../docs/architecture/micr
 
 ### system/M17 工程质量门与验证基建
 
-工程质量门与验证基础设施。CI 只考虑自托管 runner，启动时间由负责人安排；本里程碑不改变 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md) 对 M20 的决定，T07 只是按其决策 1 待评估的候选。
+工程质量门与验证基础设施。CI 只考虑自托管 runner，启动时间由负责人安排；本里程碑不改变 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md) 对 M20 的决定，T07 只是按其决策 1 待评估的候选。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
@@ -401,13 +401,13 @@ Pi 5 产品外设与 DMA。按 [微内核契约](../../../docs/architecture/micr
 | system/M17/T02 | Pi 5 HIL 自动化 | `system/M20/T04` | 继电器上电、TFTP 发布、串口采集、断电与收据全部入库；一次无人值守流程完成三次冷启动，失败时保证断电。 |
 | system/M17/T03 | 固定工具链与可复现内核镜像 | — | 工具链固定到精确版本与组件，与 CRT 构建和 `system/V04/T00` 的要求一致；构建不依赖 Git 忽略目录中的隐式状态；两个干净环境从同一提交构建出相同的 QEMU 与 Pi 5 镜像摘要；故意改动工具链时检查失败。 |
 | system/M17/T04 | 覆盖率、模糊与长时压力 | `system/M20/T02` | 主机测试的行与分支覆盖报告及按模块下限；EL1 不可信输入入口（ELF/段校验、bundle 目录、ABI 解码、FDT、VirtIO/SDHCI 守卫）的模糊或属性测试，语料入库；只编入固件二进制的 EL1 纯逻辑下沉到可主机测试的库；QEMU 1/2/4 核长时压力后资源计数归零；注入的越界缺陷能被发现。 |
-| system/M17/T05 | PERF-01 Pi 5 基线与版本化预算 | `system/M05/T11`、`system/M04/T05` | 按 [微内核契约](../../../docs/architecture/microkernel.md) 的测量字段实测同核 call/reply/往返及复制与共享两条路径；先测同一实现的自然波动，再冻结阈值并写入版本化预算；故意变慢的样例被检出。 |
+| system/M17/T05 | PERF-01 Pi 5 基线与版本化预算 | `system/M05/T11`、`system/M04/T05` | 按 [微内核契约](../../../../docs/architecture/microkernel.md) 的测量字段实测同核 call/reply/往返及复制与共享两条路径；先测同一实现的自然波动，再冻结阈值并写入版本化预算；故意变慢的样例被检出。 |
 | system/M17/T06 | 已知失败基线恢复 | `system/V07/T02` | 查明 `system/M01` 宿主时间派生模式失败的根因并在原 TCG 配置下回归；完整主机测试（Python 或 `system/M20/T02` 改写后的 Rust 版本）恢复通过，其中 feature-gate 测试错误随 `system/V07/T02`（准入 adapter 与迁移基线）关闭，或改为经负责人批准的精确 fail-closed 断言；在此之前检查收据逐项列出已知失败，新失败不得被掩盖。 |
 | system/M17/T07 | 构建链 Rust 化（候选） | `system/M20/T01` | 是否执行由负责人按 ADR-0013 决策 1 另行评估；执行时把 `bootbundle.py`、镜像构建脚本与 `build.rs` 中的 Python 调用改为 Rust，用户映像与固件构建不调用 Python，与 Python 版本产出的 bundle 和布局逐字节一致。负责人决定不执行时，以记录该结论的 ADR 为依据从计划移除本任务并在迁移对照登记；M17 的关闭不等待未获执行决定的本任务。 |
 
 ### system/M18 持久化、包与更新安全
 
-M06 已交付的有界快照与 A/B 映像选择之外的持久化与更新安全。[恢复契约](../../../docs/architecture/system-recovery.md) 明确排除的签名、任意代码安装、引导与固件更新在此承接。
+M06 已交付的有界快照与 A/B 映像选择之外的持久化与更新安全。[恢复契约](../../../../docs/architecture/system-recovery.md) 明确排除的签名、任意代码安装、引导与固件更新在此承接。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
@@ -430,7 +430,7 @@ CAP-15–17 与 CAP-20 的 System 侧责任。T00 随 R04 推进；其余任务�
 
 ### system/M20 测试体系 Rust 化
 
-测试工具改写为 Rust，见 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)：主机测试、QEMU／Pi 5 套件与记录校验器；在被测 CPython 内运行的夹具保留 Python 并由 Rust 驱动；每个替换先与 Python 版本双跑一致；旧工具归档。阶段 2–4 期间 M07/T00、M14/T00 的生态审计暂停，有界配置冻结任务 `system/M07/T05`、`system/M14/T08` 同受此暂停约束；2026-10-31 的删除顺序、T03 校验器数量表述与白名单修订见 [ADR-0015](../../../docs/decisions/0015-system-plan-gap-closure.md)。
+测试工具改写为 Rust，见 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)：主机测试、QEMU／Pi 5 套件与记录校验器；在被测 CPython 内运行的夹具保留 Python 并由 Rust 驱动；每个替换先与 Python 版本双跑一致；旧工具归档。阶段 2–4 期间 M07/T00、M14/T00 的生态审计暂停，有界配置冻结任务 `system/M07/T05`、`system/M14/T08` 同受此暂停约束；2026-10-31 的删除顺序、T03 校验器数量表述与白名单修订见 [ADR-0015](../../../../docs/decisions/0015-system-plan-gap-closure.md)。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
@@ -443,7 +443,7 @@ CAP-15–17 与 CAP-20 的 System 侧责任。T00 随 R04 推进；其余任务�
 
 ## 形式化验证任务定义
 
-V00–V09 分别验收，每个里程碑的任务从 T00 编号；现有 53 项形式化任务。首批 27 项保留原编号，新增 V03/T06、V05/T00–T02 及 V06/T00–T03；2026-10-31 新增 V01/T06、V02/T05–T10、V04/T04–T05、V07/T00–T05、V08/T00–T01 与 V09/T00（见 [ADR-0015](../../../docs/decisions/0015-system-plan-gap-closure.md)）；依赖保留具体源码与功能前提。临时合并历史中的 V00/T06–T26 不重新分配。
+V00–V09 分别验收，每个里程碑的任务从 T00 编号；现有 53 项形式化任务。首批 27 项保留原编号，新增 V03/T06、V05/T00–T02 及 V06/T00–T03；2026-10-31 新增 V01/T06、V02/T05–T10、V04/T04–T05、V07/T00–T05、V08/T00–T01 与 V09/T00（见 [ADR-0015](../../../../docs/decisions/0015-system-plan-gap-closure.md)）；依赖保留具体源码与功能前提。临时合并历史中的 V00/T06–T26 不重新分配。
 
 ### system/V00 形式化工程与对象生命周期
 
@@ -557,7 +557,7 @@ T02 优先将实际 Thread ctor/snapshot/apply、wait core 和对象查找置于
 
 ### system/V06 功能证明准入与开发流程
 
-本里程碑把提案、设计、实现和验证的约束落实为可复用交付流程，不替代各技术 V 范围。采用 [开发规范](../../../docs/governance/proof-development.md) 与 [提案模板](../../../templates/feature-proposal.md)，首个实例为 [SYS-WAIT-001](../../../docs/proposals/object-wait.md)。M/V 编号和历史状态保持独立，新功能正式验收要求适用的两侧条件同时满足。
+本里程碑把提案、设计、实现和验证的约束落实为可复用交付流程，不替代各技术 V 范围。采用 [开发规范](../../../../docs/governance/proof-development.md) 与 [提案模板](../../../../templates/feature-proposal.md)，首个实例为 [SYS-WAIT-001](../../../docs/proposals/object-wait.md)。M/V 编号和历史状态保持独立，新功能正式验收要求适用的两侧条件同时满足。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
@@ -592,7 +592,7 @@ V03/T06 的探测已确认现有低层后端不能表达 DAIF 读写、acquire/r
 
 ### system/V09 时间界与进展
 
-安全性定理不推出公平性、最终排空或时间界；[形式化契约](../../../docs/architecture/kernel-formal-verification.md) 要求它们单独立项。
+安全性定理不推出公平性、最终排空或时间界；[形式化契约](../../../../docs/architecture/kernel-formal-verification.md) 要求它们单独立项。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
@@ -617,11 +617,11 @@ V03/T06 的探测已确认现有低层后端不能表达 DAIF 读写、acquire/r
 
 ## 共同验收契约
 
-- [内核形式化](../../../docs/architecture/kernel-formal-verification.md)：实际源码精化、可信计算基、required 目标、负向敏感性、顺序/并发/架构/二进制及发布声明边界；采纳方向见 [ADR-0008](../../../docs/decisions/0008-kernel-formal-verification.md)。
-- [微内核](../../../docs/architecture/microkernel.md)：MK-01–04、PERF-01–03、授权/撤权、恢复和 Rust 可信边界。
-- [平台硬件](../../../docs/architecture/hardware-platform.md) 与 [多核](../../../docs/architecture/multicore.md)：缓存、地址/设备/DMA、1/2/4 vCPU 功能与无 icount 多线程 TCG 竞争、Pi 5 独立验收。
-- [应用服务](../../../docs/architecture/application-platform.md)、[标准库](../../../docs/architecture/standard-library-support.md) 与 [运行时](../../../docs/architecture/runtime-integration.md)：Job/文档/PAL、完整兼容矩阵、PY/PF-C/PF-R/PF-K 以及可信检查结果。
-- [CAS 协同设计](../../../docs/architecture/cas-system-codesign.md)：普通 Rust std、总预算、嵌套并行、数据/缓存/所有权、热点汇编、真实负载和持续能耗。数学语义不进入 EL1。
+- [内核形式化](../../../../docs/architecture/kernel-formal-verification.md)：实际源码精化、可信计算基、required 目标、负向敏感性、顺序/并发/架构/二进制及发布声明边界；采纳方向见 [ADR-0008](../../../../docs/decisions/0008-kernel-formal-verification.md)。
+- [微内核](../../../../docs/architecture/microkernel.md)：MK-01–04、PERF-01–03、授权/撤权、恢复和 Rust 可信边界。
+- [平台硬件](../../../../docs/architecture/hardware-platform.md) 与 [多核](../../../../docs/architecture/multicore.md)：缓存、地址/设备/DMA、1/2/4 vCPU 功能与无 icount 多线程 TCG 竞争、Pi 5 独立验收。
+- [应用服务](../../../../docs/architecture/application-platform.md)、[标准库](../../../../docs/architecture/standard-library-support.md) 与 [运行时](../../../../docs/architecture/runtime-integration.md)：Job/文档/PAL、完整兼容矩阵、PY/PF-C/PF-R/PF-K 以及可信检查结果。
+- [CAS 协同设计](../../../../docs/architecture/cas-system-codesign.md)：普通 Rust std、总预算、嵌套并行、数据/缓存/所有权、热点汇编、真实负载和持续能耗。数学语义不进入 EL1。
 
 证据固定平台/固件/工具链/引擎与 ABI/协议版本、源码/依赖/制品身份、RAM 限额及峰值堆/栈/存储、计时来源、退出/取消/回收。主机、交叉链接、QEMU、Pi 5、真实 GUI 和整机热/电源结果分别记录；固定 icount 不换算为真机速度。
 
@@ -631,4 +631,4 @@ V03/T06 的探测已确认现有低层后端不能表达 DAIF 读写、acquire/r
 
 完成后提供可复现的 QEMU/Pi 5 镜像及配方、BSP/诊断工具、版本化 syscall/SDK/权限资源契约与隔离测试、服务/应用登记与文档/Job/GUI 适配、真实后端样例/资源和兼容矩阵、各组件精确版本组合，以及构建/模拟/部署恢复/应用开发说明。形式化 V 系列另交付版本化抽象规范、实际源码提取与精化定理、必需证明构建门、工具 bootstrap/CI、二进制对应证据和绑定精确制品的证明包；声明明确未覆盖项及可信假设。
 
-System 集成验收不替代 CAS 算法、UI 产品交互、语言引擎移植或电气/机械各自验收。完整 CPython 生态与 Lean/Lake 属明确必需目标，按 [运行时契约](../../../docs/architecture/runtime-integration.md) 验收；其他可选引擎（如 Rocq）及具体包版本的已验证兼容范围单独声明，不削弱完整目标。
+System 集成验收不替代 CAS 算法、UI 产品交互、语言引擎移植或电气/机械各自验收。完整 CPython 生态与 Lean/Lake 属明确必需目标，按 [运行时契约](../../../../docs/architecture/runtime-integration.md) 验收；其他可选引擎（如 Rocq）及具体包版本的已验证兼容范围单独声明，不削弱完整目标。

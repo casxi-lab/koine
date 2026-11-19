@@ -24,7 +24,7 @@
 
 完整收据 `artifacts/context-validation/20261008T225937Z/summary.json`；上下文专项 `artifacts/qemu-context/20261008T225954.692100Z-553/summary.json`；隔离专项 `artifacts/qemu-userspace/20261008T225954.016782Z-541/summary.json`。ELF SHA256 `64449c2f701ca9237c9d0c21f6159ec390a8a595ac5f0f0730cb155074d47b31`，build-id `65340249dde6e4111458f50ddf4775ab8da7ed25`。上下文报告记录 55 项源码/测试哈希，完成后与实际文件逐项一致；生成物本机保存、Git 忽略。测试使用当前工作区 Rust 1.99.0、QEMU 11.1.2、仓库 `.venv` Python 3.14.7，工作区包含原有未提交工具链/符号工具修改，不能归给纯净提交工具链。
 
-[Embassy 参考](../../../docs/research/embassy-runtime.md) 已记录版本化官方来源、两层调度、运行时无关 CAS 核心、预算步进、取消/排空/提交、有界队列、临界区及候选实验。候选集成仍 NOT RUN，未引入 Embassy 依赖或创建 CAS 仓库。
+[Embassy 参考](../../../../docs/research/embassy-runtime.md) 已记录版本化官方来源、两层调度、运行时无关 CAS 核心、预算步进、取消/排空/提交、有界队列、临界区及候选实验。候选集成仍 NOT RUN，未引入 Embassy 依赖或创建 CAS 仓库。
 
 尚无一般 runnable queue、优先级/CPU 预算、阻塞 syscall 延续、join、capability/IPC、通用装载与稳定 ABI；每进程一个线程，最多两个域，测试由受信固定控制器驱动。固定忙循环的 IRQ 恢复不是调度公平性或强制停止任意程序的验收。实际缓存/DMA/SMP、Pi 5、Python 与形式化工具均未验收。下一步推进 M05-B，M05、R01 和 System 不关闭；本次未写入 Linear。
 

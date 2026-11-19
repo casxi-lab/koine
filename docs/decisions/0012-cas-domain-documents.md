@@ -10,9 +10,9 @@ relations:
 # ADR-0012：CAS 组件文档以 casxi-cas 的领域目录为唯一来源
 
 - 日期：2026-10-19（America/Los_Angeles）。
-- 状态：已采纳；分两批落地，实际迁移与校验结果以历史记录和 [0.5 阶段状态](../../progress/archive/cas-0.5.md) 为准。
+- 状态：已采纳；分两批落地，实际迁移与校验结果以历史记录和 [0.5 阶段状态](../../archive/progress/archive/cas-0.5.md) 为准。
 - 依据：用户于 2026-10-19 决定重新安排 CAS 的文档：每个组件的需求、规格、证明路径与契约放在 casxi-cas 中按研究域划分的目录，本仓库的 CAS 提案收缩为记录，研究文档保留为背景；随后回答了设计中的三个问题：保留组件内的需求编号，为没有约定页的三个组件写完整契约，把契约中的规格对应移入规格页。
-- 关系：[ADR-0010](0010-cas-foundations-and-formal-verification.md) 规定的“提案、独立规格、实现、证明”次序不变，本决策只改变各阶段产物的位置；[ADR-0011](0011-cas-documentation-and-testing-conventions.md) 规定的功能文档（`docs/features/`）不变，本决策在其旁增加 `docs/domains/`。规则见 [CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 功能文档与测试约定](../governance/cas-documentation-and-testing.md)。
+- 关系：[ADR-0010](0010-cas-foundations-and-formal-verification.md) 规定的“提案、独立规格、实现、证明”次序不变，本决策只改变各阶段产物的位置；[ADR-0011](0011-cas-documentation-and-testing-conventions.md) 规定的功能文档（`docs/features/`）不变，本决策在其旁增加 `docs/domains/`。规则见 [CAS 证明驱动开发规范](../../archive/docs/governance/cas-proof-development.md) 与 [CAS 功能文档与测试约定](../../archive/docs/governance/cas-documentation-and-testing.md)。
 
 ## 背景
 
@@ -34,9 +34,9 @@ relations:
 
 ## 后果
 
-- **提案记录**：记录使用 [CAS 提案记录模板](../../templates/cas-proposal-record.md)，保留原路径与原标题，所以历史记录中的链接继续有效；历史记录本身不修改。记录用“需求索引”与“证明目标映射”把需求 ID、目标与义务对应到任务，用“版本”表把每个规格版本绑定到 casxi-cas 的合并提交，用“迁移说明”固定最后保存全文的 casxi-build 提交。需求正文、契约对应、独立规格与设计、可证明设计、依赖与证明方案、验收与修复规则从记录中删除；版本差异、审查、决定与待处理事项原样保留。
+- **提案记录**：记录使用 [CAS 提案记录模板](../../archive/templates/cas-proposal-record.md)，保留原路径与原标题，所以历史记录中的链接继续有效；历史记录本身不修改。记录用“需求索引”与“证明目标映射”把需求 ID、目标与义务对应到任务，用“版本”表把每个规格版本绑定到 casxi-cas 的合并提交，用“迁移说明”固定最后保存全文的 casxi-build 提交。需求正文、契约对应、独立规格与设计、可证明设计、依赖与证明方案、验收与修复规则从记录中删除；版本差异、审查、决定与待处理事项原样保留。
 - **规格版本**：迁移本身不是规格版本。下一个规格版本先在 casxi-cas 的分支上修改组件目录、Lean 模块与目标登记，对确定的提交做独立审查，再在记录中递增版本并写出差异；casxi-cas 的文档只写当前状态，版本号只出现在记录中。
-- **治理与入口**：[CAS 证明驱动开发规范](../governance/cas-proof-development.md)、[CAS 形式化验证契约](../architecture/cas-formal-verification.md)、[CAS 功能文档与测试约定](../governance/cas-documentation-and-testing.md)、[工作约定](../../AGENTS.md)、[开发约定](../../CONTRIBUTING.md) 与 [README](../../README.md) 改为指向 casxi-cas 的组件目录；casxi-cas 的约定同时增加领域文档的规则。
+- **治理与入口**：[CAS 证明驱动开发规范](../../archive/docs/governance/cas-proof-development.md)、[CAS 形式化验证契约](../architecture/cas-formal-verification.md)、[CAS 功能文档与测试约定](../../archive/docs/governance/cas-documentation-and-testing.md)、[工作约定](../../AGENTS.md)、[开发约定](../../CONTRIBUTING.md) 与 [README](../../README.md) 改为指向 casxi-cas 的组件目录；casxi-cas 的约定同时增加领域文档的规则。
 - **检查**：casxi-cas 的 `cargo xtask docs check` 检查 `docs/domains/` 的目录结构、组件元数据、需求编号与功能文档的覆盖，并在全部受检 Markdown 中检查规划编号；规划编号的检查还覆盖 `src/`、`tests/` 与 `benches/` 中 Rust 源码的注释、`verification/` 中 Lean 文件的注释与 `verification/targets.json` 的 `description` 字段，这些注释与字段中写出的 `docs/` 下 Markdown 路径必须存在；`verification/targets.json` 登记的每个规格模块与每个目标都恰由一个组件的元数据列出（规格模块列在 `specification.md`，目标列在 `proof.md`）。本仓库的 `scripts/check_cas_records.py` 检查记录的头部、编号、版本表与已删除的章节，并要求直接位于 `docs/proposals/` 的每份 `cas-*.md` 都是记录。两边都不检查对方仓库中的文件是否存在。
 - **不留重定向页**：迁出的 casxi-cas 契约路径不保留指向新位置的页面；本仓库更新自己的非历史引用，历史记录中的旧路径、提案记录原样保留的版本差异、审查与决定小节中的旧路径，以及提案记录中固定到提交或写明“当时”的旧路径，是当时提交的事实。
 - **过渡**：第二批之前，CAS-FIELD-001、CAS-FUNC-001 与 CAS-NUM-001 仍是完整提案并保持权威，对应的三份契约仍在 casxi-cas 的 `docs/conventions/`。第二批迁移时删除各治理文件中的过渡说明。
@@ -57,4 +57,4 @@ relations:
 
 ## 执行与证据
 
-迁移的分工、次序与审查按批次记录在历史记录中，任务状态只读 [0.5 阶段状态](../../progress/archive/cas-0.5.md)。本 ADR 不授予任何未执行项 PASS，也不授权推送、合并或修改其他工作的分支。
+迁移的分工、次序与审查按批次记录在历史记录中，任务状态只读 [0.5 阶段状态](../../archive/progress/archive/cas-0.5.md)。本 ADR 不授予任何未执行项 PASS，也不授权推送、合并或修改其他工作的分支。

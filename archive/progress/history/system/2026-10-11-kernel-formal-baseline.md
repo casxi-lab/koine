@@ -1,6 +1,6 @@
 # 内核形式化主线与首阶段验收
 
-日期：2026-10-11（America/Los_Angeles；原始收据使用 UTC 2026-10-12）。用户确认将 casxi-system 形式化作为未来构建主要目标。采用 [ADR-0008](../../../docs/decisions/0008-kernel-formal-verification.md) 与 [形式化契约](../../../docs/architecture/kernel-formal-verification.md)，新增 [System 计划](../../../plans/archive/system.md) 的 M15–M19，共 27 项任务；当前状态以 [项目页](../../archive/system.md) 为准。本记录覆盖本地规划与证明门，不表示整个内核已经证明。
+日期：2026-10-11（America/Los_Angeles；原始收据使用 UTC 2026-10-12）。用户确认将 casxi-system 形式化作为未来构建主要目标。采用 [ADR-0008](../../../../docs/decisions/0008-kernel-formal-verification.md) 与 [形式化契约](../../../../docs/architecture/kernel-formal-verification.md)，新增 [System 计划](../../../plans/archive/system.md) 的 M15–M19，共 27 项任务；当前状态以 [项目页](../../archive/system.md) 为准。本记录覆盖本地规划与证明门，不表示整个内核已经证明。
 
 编排修订：此前本地把“独立编号”误解成一个里程碑；用户澄清后，正式采用形式化专用序列 `system/V00–V04`，五个里程碑分别验收并与功能路线并行，随 System 进展继续扩展后续 V 编号。本记录的旧 M15–M19 仅保留早一轮身份，映射见 [迁移记录](../../../plans/id-migration.md#内核形式化独立里程碑)。27 项任务与证明结果保持，当前状态读项目页。
 

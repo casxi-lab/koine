@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T03 ioctl／stack／scheduler 三份契约校验器改写（T03 第二批）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第一批](2026-10-26-m20-t03-archive.md)。
+- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第一批](2026-10-26-m20-t03-archive.md)。
 - 工作状态：IN PROGRESS（`glibc_ioctl_abi`／`glibc_stack_abi`／`glibc_scheduler_abi` 三个校验器改写为 Rust 并迁入记录布局；校验器公共助手抽入共享模块；其余 52 个校验器待后续批次）。
 - 验证结果：QUALIFIED（宿主检查 PASS（收据 `artifacts/validation/20261026T223956Z/summary.json`，head `c478bcc`，dirty false，10 步退出码 0）；三个校验器两种模式与 Python 收据逐字段一致；全部封印与无封印校验器状态与批前一致；完整 Python 主机测试 3,070 项仅余 main 既有的 `test_feature_gate` 一项错误）。
 - 此次范围与完成条件：`tools/src/records/mod.rs` 新增清单助手（text／integer／truthy／entries／array／keys／all_truthy／evidence／subset／present／normalize／is_hex_digest／verify_member_digests／check_pins／pinned_members／failure_report／sources_flag）与 4 个单元测试，errno 校验器改用共享助手；`tools/src/records/runtime/{glibc_ioctl_abi,glibc_stack_abi,glibc_scheduler_abi}.rs` 与 `tools/tests/runtime/` 同名测试（8＋7＋7）；`docs/records/runtime/{glibc-ioctl-abi,glibc-stack-abi,glibc-scheduler-contract}/{README.md,manifest.json}`（清单 `git mv`，内容不变）；删除三个 Python 校验器、三个测试与三份旧文档；三份夹具驱动 `tests/runtime/glibc-{ioctl,stack,scheduler}/qualify.py` 改接共享 base 模块与 Rust 收据；十份文档链接改指；绑定者沿链重固定；迁移映射十二行。

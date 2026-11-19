@@ -203,7 +203,7 @@ B 域研究写“最早在锚 H0 之后，最迟在锚 P2 之前”，把是否�
 
 0.1 的板型描述只写 Pi 5 的板级事实，PR #333 之后含板型身份：`casxi-build@c7bdb98:plans/kyto-0.1.md:80` D3「板型身份：修订码、PCB 版本、SoC 步进、内存厂商与料号、以太网 PHY、SPI 闪存、EEPROM 版本、制造版本与 `rpi-min-boot-ver`、所读 DTB 与 overlay 的摘要」，并按 SoC 步进选择启动载荷文件、按板给出最低引导程序版本。B02 把它扩成能承载多种板与板卡变体的格式，在 0.2 接入第二种实物板型 CM5IO，在各族首版整机样机接入 HIL 之前加入两族主板的板型：
 
-- **变体。** 同一板型的内存容量、SoC 步进与 PCB 版本不同；本仓库的网络启动发布目录同时列出 `bcm2712-rpi-5-b.dtb` 与 `bcm2712d0-rpi-5-b.dtb`（`docs/architecture/pi5-network-boot.md:45`「bcm2712d0-rpi-5-b.dtb」）。固件究竟先找 D0 的 DTB，还是在通用 DTB 上叠加 overlay，官方没有逐步写明（[G2-10]、[G2-11]，部分核对）；本仓库的实测记录写 `progress/history/system/pi5.md:211`「固件自动选择板型」。板型描述写明哪些启动载荷按变体选择，运行计划按变体给摘要。
+- **变体。** 同一板型的内存容量、SoC 步进与 PCB 版本不同；本仓库的网络启动发布目录同时列出 `bcm2712-rpi-5-b.dtb` 与 `bcm2712d0-rpi-5-b.dtb`（`docs/architecture/pi5-network-boot.md:45`「bcm2712d0-rpi-5-b.dtb」）。固件究竟先找 D0 的 DTB，还是在通用 DTB 上叠加 overlay，官方没有逐步写明（[G2-10]、[G2-11]，部分核对）；本仓库的实测记录写 `archive/progress/history/system/pi5.md:211`「固件自动选择板型」。板型描述写明哪些启动载荷按变体选择，运行计划按变体给摘要。
 - **启动方式。** 网络启动之外，另以数据描述 USB 设备启动、SD、eMMC 等方式，并标明哪些方式需要写入（写入默认关闭，B13 写归类）。
 - **CM5IO 实物板型（0.2）。** CM5 加 CM5IO 的板级事实（[硬件平台契约的 CM5 一节](../../architecture/hardware-platform.md#cm5)）：带 eMMC 的 CM5 没有 SD 接口，引导 EEPROM 只能经 usbboot 或自更新改写。身份字段在 Pi 5 的一组之外加（DB58 的第三版修订句，随「HIL 的 CM5 板型」由开工记录纳入或拒绝）：CM5 订货号（内存、eMMC、无线）、模块 EEPROM 与制造版本、所在载板与修订、`EEPROM_nWP` 的状态、天线选择、无线是否关闭、所含核心的修订。“TFTP 停止时退回 SD 卡判失败”改写为“回退到 eMMC 启动判失败”（`casxi-build@c7bdb98:plans/kyto-target-scope.md:37`「回退到 eMMC 启动的判失败」）。
 - **起步载板（0.2，可选）。** 起步载板是核心的参考实现，也是 HIL 上接近产品的板型（ADR-0041 决策 16）；它作 HIL 板型是设计定，随 ADR-0041 审阅。

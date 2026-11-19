@@ -4,7 +4,7 @@
 - Task / Milestone：计划维护；新增 system/M15–M19 与 system/V07–V09，修订 M04/T07，拆分并改接 M07–M14、M20 与 V00–V04 的部分任务；不对应单个已有 Task 的执行。
 - 工作状态：COMPLETE（计划与登记修订）。
 - 验证结果：NOT RUN（本次没有运行内核构建、QEMU、Pi 5 或形式化门）；协调库文档检查见下文。
-- 此次范围与完成条件：按用户审阅后的批准，把审计结论写入计划、状态、迁移、跟踪与接口登记，决定记录于 [ADR-0015](../../../docs/decisions/0015-system-plan-gap-closure.md)。
+- 此次范围与完成条件：按用户审阅后的批准，把审计结论写入计划、状态、迁移、跟踪与接口登记，决定记录于 [ADR-0015](../../../../docs/decisions/0015-system-plan-gap-closure.md)。
 - 审计输入（只读，均为浅克隆）：casxi-system `main@bcdc1ac`，casxi-build `main@eeb89cc`，casxi-cas `main@095ceee`；Linear 项目 casxi · System 的里程碑在当日回读。
 
 ## 实际操作与证据
@@ -26,19 +26,19 @@
 - 补齐范围与前置：原 M07/T03 的原子后端与 C++ I/O 分别归 M07/T07、M07/T09，动态 TLS 模型归 M07/T08；大映像与 MB 级堆的前置补到 M09/T04、M14/T02–T05、M10/T04；新增 V01/T06 与 V02/T09 承接原生等待、上调与 DMA 的证明义务；IF-21 第 1–9 项逐项写入任务验收。
 - 计划正文去掉当前门状态，改由项目页维护。
 
-修正稿再经 2 个代理核查：一名逐条核对 55 条意见（54 条已解决，1 条残留），一名以新视角通读。据此再修正：M07/T00、M14/T00 的状态恢复为 IN PROGRESS（只注明暂停，tracking 的 BLOCKED 定义不改），M20/T03 不并入清单检查（改由 M17/T01 改写为 Rust），推进顺序补 M16/T01 并把 M04/T07 提前，本阶段收敛第 1、3、5、6 项按新依赖与暂停改写，原生线程与 FFI 的上下文义务新立 V02/T10，M16/T05 的 CPython 与 Go 接入改在 M14/T03、M07/T09 验收，IF-21 第 5 项补 FSQRT 检查、第 8 项补浮点上下文变更后的重跑，M19/T00 归入 R04，并同步 [标准库支持](../../../docs/architecture/standard-library-support.md)、[内核形式化契约](../../../docs/architecture/kernel-formal-verification.md) 与 [CAS 浮点提案记录](../../../docs/proposals/cas-binary64.md) 的归属表述。
+修正稿再经 2 个代理核查：一名逐条核对 55 条意见（54 条已解决，1 条残留），一名以新视角通读。据此再修正：M07/T00、M14/T00 的状态恢复为 IN PROGRESS（只注明暂停，tracking 的 BLOCKED 定义不改），M20/T03 不并入清单检查（改由 M17/T01 改写为 Rust），推进顺序补 M16/T01 并把 M04/T07 提前，本阶段收敛第 1、3、5、6 项按新依赖与暂停改写，原生线程与 FFI 的上下文义务新立 V02/T10，M16/T05 的 CPython 与 Go 接入改在 M14/T03、M07/T09 验收，IF-21 第 5 项补 FSQRT 检查、第 8 项补浮点上下文变更后的重跑，M19/T00 归入 R04，并同步 [标准库支持](../../../../docs/architecture/standard-library-support.md)、[内核形式化契约](../../../../docs/architecture/kernel-formal-verification.md) 与 [CAS 浮点提案记录](../../../docs/proposals/cas-binary64.md) 的归属表述。
 
 本次修改（均在 casxi-build）：
 
 - [System 计划](../../../plans/archive/system.md)：新增 M15–M19 与 V07–V09；新增 M07/T05–T09、M08/T07、M09/T04–T06、M10/T04、M13/T02、M14/T08–T09、M16/T08、M17/T07、V01/T06、V02/T05–T10、V04/T04–T05；修订 M04/T07、M07/T01–T04、M08/T02、M08/T04–T06、M09/T02–T03、M10/T00、M10/T02–T03、M11/T00–T01、M12/T00–T01、M13/T00–T01、M14/T01–T07、M20/T02–T05、V00/T02、V00/T04–T05、V02/T00、V02/T02、V03/T00、V03/T02–T03、V03/T05–T06、V04/T02–T03 的依赖或范围；补充交叉门与推进顺序。计划共 31 个里程碑、167 项任务（其中形式化 53 项）。
 - [System 状态](../../archive/system.md)：登记新里程碑为 PLANNED / NOT RUN；M07/T00、M14/T00 保持 IN PROGRESS 并注明暂停；V00/V05/V06 行注明历史候选范围并指向 V07 行；依 2026-10-22 既有证据补登 V03/T00 行（IN PROGRESS / QUALIFIED，属登记补正，不是新验收）；更新 M20 行与“下一步”。
-- [迁移对照](../../../plans/id-migration.md#2026-10-31-计划缺口补充)、[跟踪约定](../../../docs/governance/tracking.md)、[接口清单](../../../docs/architecture/interfaces.md)、[协同设计](../../../docs/architecture/cas-system-codesign.md#binary64-浮点环境if-21)、[路线图](../../../plans/roadmap.md)、[Linear 登记](../../linear.md) 与 [工作约定](../../../AGENTS.md) 的对应条目。
+- [迁移对照](../../../plans/id-migration.md#2026-10-31-计划缺口补充)、[跟踪约定](../../../../docs/governance/tracking.md)、[接口清单](../../../../docs/architecture/interfaces.md)、[协同设计](../../../../docs/architecture/cas-system-codesign.md#binary64-浮点环境if-21)、[路线图](../../../../plans/roadmap.md)、[Linear 登记](../../../../progress/linear.md) 与 [工作约定](../../../../AGENTS.md) 的对应条目。
 - 协调库文档检查：`.venv/bin/python scripts/check-docs.py` PASS，`git diff --check` 无输出。
 
 ## 剩余范围与恢复
 
 - 本次只修订计划与登记，没有授予或撤销任何验收结果；新增任务全部 PLANNED / NOT RUN，原有 PASS 的范围不变；V03/T00 状态行是对既有证据的补登。
 - M20 的优先级、审计暂停与构建链评估仍由负责人决定。
-- Linear 未同步，差异见 [Linear 登记](../../linear.md#本地待同步)。
+- Linear 未同步，差异见 [Linear 登记](../../../../progress/linear.md#本地待同步)。
 - casxi-system 中的文档与代码漂移留待实现仓库处理，主要包括：`docs/pi5-bring-up.md` 称完整内核只面向 QEMU；`docs/features/kernel/memory.md` 称没有动态进程内存、不拆块；`docs/features/kernel/capabilities.md` 称 Device 类权限未实现；`docs/features/kernel/ipc.md` 与 `notifications.md` 的限制段落过时；`README.md` 与 `docs/testing.md` 引用已删除的 Python 测试；`docs/conventions/testing.md` 引用不存在的 `cargo xtask check --slow`；`CONTRIBUTING.md` 称单一 Cargo 包；`docs/features/README.md` 未区分通用机制与诊断剧本；`verification/targets.json` 与 `verification/development/features.json` 的激活登记过时。
 - 审计报告页面（只读快照）：<https://claude.ai/artifact/Az5qQLfwFwMrCrqGDvyRFg>。仓库内结论以本记录与计划为准。

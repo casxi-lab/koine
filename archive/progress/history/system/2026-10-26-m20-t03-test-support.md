@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T03 记录测试支持层与三个试点测试（T03 第十四批）
 
 - 日期/时区：2026-10-28（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第十三批](2026-10-26-m20-t03-registry.md)，设计与分批计划见 [T03 第十二批](2026-10-26-m20-t03-layout.md)。
+- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第十三批](2026-10-26-m20-t03-registry.md)，设计与分批计划见 [T03 第十二批](2026-10-26-m20-t03-layout.md)。
 - 工作状态：IN PROGRESS（五个 PR 中的 C；`concurrency_review` 移植与其余 15 个校验器的整理及测试改写在后续批次）。
 - 验证结果：QUALIFIED（宿主检查 PASS，收据 `artifacts/validation/20261029T035557Z/summary.json`，head `0a4a2050d6a6a2713926b15efec2dc5fe019a024`，dirty false，10 步退出码 0；engine／gnu／hub 三个记录的默认与非法参数运行与第十三批回执一致，仅两份改写测试文件的快照摘要不同；完整 Python 主机测试 2,317 项仅余既有 `test_feature_gate` 一项错误）。
 - 此次范围与完成条件：`tools/tests/support/` 新增共享测试支持层，用户要求测试按 Rust 风格重构、去掉硬编码路径并提高可读性与复用性，不做逐行翻译。支持层包含：

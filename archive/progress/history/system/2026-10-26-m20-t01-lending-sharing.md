@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T01 同步预算、能力传递与共享页套件改写（导入链第十四至十六层）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T01`（工具 crate 与 QEMU 核心试点），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [IPC、通知与混合等待套件改写](2026-10-26-m20-t01-ipc-waits.md)。
+- Task / Milestone：`system/M20/T01`（工具 crate 与 QEMU 核心试点），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [IPC、通知与混合等待套件改写](2026-10-26-m20-t01-ipc-waits.md)。
 - 工作状态：IN PROGRESS（`qemu_lending`／`qemu_transfers`／`qemu_sharing` 三个套件的职责已由 Rust 承担；bootstrap 以后七层服务套件尚未改写）。
 - 验证结果：QUALIFIED（宿主检查 PASS；三个套件各自与 Python 版本在同一镜像上的收据在全部确定性字段一致，含 sharing 的两个物理入口 profile；完整 Python 主机测试仅含 main 既有的一个错误）。
 - 此次范围与完成条件：分层机制从 notifications 套件抽入引擎并以“回归诊断”参数化（`Layer::regression`／`regression_offset`／`object_offset`／`below`），notifications／waits 改为声明式；`kernel/lending`、`kernel/transfers`、`kernel/sharing` 三个套件双跑一致；`docs/synchronous-budgets.md`／`capability-transfer.md` 改写为功能文档并移除，`docs/shared-buffers.md` 的功能文档落地但旧文件因 libffi 契约按路径绑定而暂留；三份 Python 协议测试的规则移植为 Rust 集成测试。

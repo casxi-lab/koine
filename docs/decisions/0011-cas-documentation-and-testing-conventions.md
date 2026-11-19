@@ -10,9 +10,9 @@ relations:
 # ADR-0011：统一 CAS 的功能文档与测试约定
 
 - 日期：2026-10-14（America/Los_Angeles）。
-- 状态：已采纳；落地范围与结果以 [0.5 阶段状态](../../progress/archive/cas-0.5.md) 为准。
+- 状态：已采纳；落地范围与结果以 [0.5 阶段状态](../../archive/progress/archive/cas-0.5.md) 为准。
 - 依据：用户认为 casxi-cas 现有文档的格式与结构混乱，测试大量依赖随用随加的 Python 脚本，难以管理且臃肿；要求先定立文档约定，使每个功能的文档给出接口、用例、原理、参考、代码位置与形式化证明对应的定理，并能结构化地快速查找；测试统一使用固定的 Rust 测试框架。随后在规划问答中选定：文档约定先覆盖 casxi-cas 的功能文档；完全去掉外部参考系统；采用 cargo test 加少量固定版本的开发依赖；性能与发布相关的 Python 工具归档并移出测试路径。
-- 关系：补充 [ADR-0010](0010-cas-foundations-and-formal-verification.md) 的 0.5 地基工作；约定设计见 [CAS 功能文档与测试约定](../governance/cas-documentation-and-testing.md)。
+- 关系：补充 [ADR-0010](0010-cas-foundations-and-formal-verification.md) 的 0.5 地基工作；约定设计见 [CAS 功能文档与测试约定](../../archive/docs/governance/cas-documentation-and-testing.md)。
 
 ## 决策
 
@@ -32,4 +32,4 @@ relations:
 
 ## 执行与证据
 
-任务与依赖见 [0.5 阶段计划](../../plans/archive/cas-0.5.md)。本 ADR 不授予任何未执行项 PASS，也不授权修改实现仓库之外的项目。
+任务与依赖见 [0.5 阶段计划](../../archive/plans/archive/cas-0.5.md)。本 ADR 不授予任何未执行项 PASS，也不授权修改实现仓库之外的项目。

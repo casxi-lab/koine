@@ -9,7 +9,7 @@
 ## 产出
 
 - [CAS 功能文档与测试约定](../../../docs/governance/cas-documentation-and-testing.md)：功能文档的目录、功能 ID、元数据字段、固定章节、反向标注、生成目录与查找、文档校验；测试的唯一入口、`xtask` 编排、目录结构、测试类别、独立答案来源、数据格式、确定性规则、工具归档与迁移原则。
-- [ADR-0011](../../../docs/decisions/0011-cas-documentation-and-testing-conventions.md)：决策、代价（失去外部系统给出的独立答案）与复核条件。
+- [ADR-0011](../../../../docs/decisions/0011-cas-documentation-and-testing-conventions.md)：决策、代价（失去外部系统给出的独立答案）与复核条件。
 - [0.5 阶段计划](../../../plans/archive/cas-0.5.md)：新增 cas/0.5/F10（功能文档约定与迁移，6 个任务）与 cas/0.5/F11（测试体系统一，8 个任务）；cas/0.5/F00/T00 依赖两项约定的落地与 `xtask` 骨架，cas/0.5/V00/T03 的证明门经 `xtask` 调用，cas/0.5/F09/T00 的覆盖审计包含两项新里程碑；涉及外部参考套件的验收表述改为新的测试入口。
 - [CAS 交付计划](../../../plans/archive/cas.md) 的功能验收共同要求去掉参考 CAS 对照；研究总览注明详细文档中的参考系统只作研究对照。
 

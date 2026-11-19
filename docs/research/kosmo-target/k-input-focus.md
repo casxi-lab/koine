@@ -111,7 +111,7 @@ t=1310ms dev=script seq=8 usage=0x07:0x28 release
 - Genode 20.08：输入驱动作为 Event 会话的客户端把事件送进 GUI 服务器（已核对）。
 - Android：InputReader 读取设备事件，键位布局与按键字符映射在系统一侧套用（已核对）。
 - 主机：winit 的键盘事件带逻辑键、物理键与是否重复的标志（未逐字核对 0.30 的字段名）；终端只有支持 kitty 键盘协议并开启 `REPORT_EVENT_TYPES` 时才报告重复与释放，否则重复被当成按下（已核对），crossterm 0.29 以 `KeyboardEnhancementFlags` 开启（已核对）。
-- 旧计划：`plans/archive/system.md:432`「启动协议键盘报告转为按下、释放、重复、修饰键事件（IF-04 的 USB 子集）」。按负责人已定的分界，“重复”不再由驱动产生，修饰键状态也由服务器维护。
+- 旧计划：`archive/plans/archive/system.md:432`「启动协议键盘报告转为按下、释放、重复、修饰键事件（IF-04 的 USB 子集）」。按负责人已定的分界，“重复”不再由驱动产生，修饰键状态也由服务器维护。
 
 **接口与结果**
 
@@ -327,7 +327,7 @@ t_k = t_0 + d + \frac{k - 1}{r}, \qquad k = 1, 2, \ldots
 - X11 与 Wayland 的两种做法见上；Wayland 新版本允许合成器接管重复。
 - 终端：只有开启 kitty 键盘协议的 `REPORT_EVENT_TYPES` 时才报告重复与释放（已核对）。
 - TI-Nspire：按住 [on] 键数秒出现 BREAK，中止长计算（检索摘要）；这是长按承担特殊动作的先例。
-- 旧计划把重复写在驱动一侧（`plans/archive/system.md:432`，见 K01），已按负责人的决定改为服务器。
+- 旧计划把重复写在驱动一侧（`archive/plans/archive/system.md:432`，见 K01），已按负责人的决定改为服务器。
 
 **接口与结果**
 

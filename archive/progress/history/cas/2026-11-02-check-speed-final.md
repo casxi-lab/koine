@@ -8,14 +8,14 @@ C5 是 cas/0.5/V00/T06（2026-10-27 决定 9（检查加速）），本栈合并
 - Task / Milestone：cas/0.5/V00/T06；后续修正登记在 cas/0.5/V00/T03 与 cas/0.5/F11/T01 之下，不新建任务。
 - 工作状态：COMPLETE（本栈的范围）。已经 casxi-cas [PR #72](https://github.com/erthoaers/casxi-cas/pull/72) 合并（2026-11-03T06:02:13Z，合并提交 `29226d1`，父提交 `773f877` 与 `746f8bf`，树与检查过的 `746f8bf` 相同，为 `22e4a67`；合并时 `main` 仍为 `773f877`）。cas/0.5/V00/T06 仍为 IN PROGRESS，结果由 NOT RUN 改为 QUALIFIED：复用关闭；V3 自这次检查发布的 17 个条目开始；V4 未开始；读取路径中有一项另一会话审查指出、尚未修复的必改缺陷（M2-FAILURE-ERASED，见 [与规划的差异与待负责人决定](#与规划的差异与待负责人决定)）。
 - 验证结果：QUALIFIED。栈顶 `746f8bf` 的完整检查十二步通过，门为 `REQUIRED_TARGETS_VERIFIED`，与基线的判定字段逐项相同（见 [完整检查](#完整检查)）。各步的单元测试、Clippy、fmt 与 docs check 通过；A3 的两次故障注入符合规划的通过标准。按负责人 2026-11-02 停止验证重任务的决定，本次没有运行：各步的目标运行与 A/B、审查者的变异测试、内存采样，以及规划 V2 中 `formal plan` 在 scratch 分支上的七项检查与 V5 的手工故障注入（暂以单元测试与替身代替；该决定没有点名后两项，T06 结案之前是否补做见 [待负责人决定](#与规划的差异与待负责人决定) 第 8 项）。QUALIFIED 另限定于：读取路径的必改缺陷 M2-FAILURE-ERASED 随合并进入 `main`，没有修复；它只在带 `--reuse` 且有标记的运行中可达，这次检查没有走到。
-- 依据：规划记录的 [C5 一节](2026-10-27-check-speed-round2-plan.md#c5证明门的结论复用与按键重跑cas05v00t06)、[批次与分支叠放](2026-10-27-check-speed-round2-plan.md#批次与分支叠放) 与 [完整检查的策略](2026-10-27-check-speed-round2-plan.md#完整检查的策略)；[ADR-0014](../../../docs/decisions/0014-cas-proof-gate-result-reuse.md)；设计 `artifacts/casxi-cas/scratch/check-speed/plan2/d-cache-final.md`；负责人决定的英文清单 `artifacts/casxi-cas/handoff/2026-10-27-check-speed-2/decisions.md`。
+- 依据：规划记录的 [C5 一节](2026-10-27-check-speed-round2-plan.md#c5证明门的结论复用与按键重跑cas05v00t06)、[批次与分支叠放](2026-10-27-check-speed-round2-plan.md#批次与分支叠放) 与 [完整检查的策略](2026-10-27-check-speed-round2-plan.md#完整检查的策略)；[ADR-0014](../../../../docs/decisions/0014-cas-proof-gate-result-reuse.md)；设计 `artifacts/casxi-cas/scratch/check-speed/plan2/d-cache-final.md`；负责人决定的英文清单 `artifacts/casxi-cas/handoff/2026-10-27-check-speed-2/decisions.md`。
 
 ## 范围
 
 | 仓库 | 分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | 工作树 `worktrees/casxi-cas/check-speed-final`，一条线性栈，自 `main@7ba5791`：<br>`fix/check-speed-followups`（后续修正，`a8d613a`）→ `feat/formal-result-keys`（C5-1a 到 `2ce657d`；`755dffe` 合并 `main@773f877`；C5-1b 到 `6f0c5e6`）→ `feat/formal-result-store`（C5-2，`565b32c`）→ `feat/formal-reuse-qualification`（C5-3，`6bff9cc`）→ `feat/formal-reuse-targets`（C5-4，顶端 `746f8bf`，树 `22e4a67`）；各分支已推送 | 49 个，另有一个合并提交；相对 `773f877` 改 36 个文件（`xtask/src` 下 31 个，其中新增 19 个），增 15,099 行、删 607 行 | [PR #72](https://github.com/erthoaers/casxi-cas/pull/72)，`29226d1` |
-| 本仓库 | 工作树 `worktrees/casxi-build/check-speed-final`：`docs/cas-check-speed-final`（PR #153，`0185b40`：收录 `tools/heavy/`，增加 cas/0.5/V00/T06 的状态行）；`docs/cas-check-speed-final-record`（自 `main@0185b40`，快进到 `main@28a9f5b`） | 本记录；[第一批记录](2026-10-27-formal-declaration-ranges-and-tool-failures.md) 的状态与补做的故障注入，并删去其中遗留的草稿说明；[0.5 阶段状态](../../archive/cas-0.5.md) 的 cas/0.5/V00 里程碑一行、cas/0.5/V00/T06 一行、记录列表、“下一步”中随本仓库 PR #154 加入的合并条件一段与第 8 项；[工作区](../../WORKSPACE.md) 第二轮一行 | 经本仓库 PR 合并 |
+| 本仓库 | 工作树 `worktrees/casxi-build/check-speed-final`：`docs/cas-check-speed-final`（PR #153，`0185b40`：收录 `tools/heavy/`，增加 cas/0.5/V00/T06 的状态行）；`docs/cas-check-speed-final-record`（自 `main@0185b40`，快进到 `main@28a9f5b`） | 本记录；[第一批记录](2026-10-27-formal-declaration-ranges-and-tool-failures.md) 的状态与补做的故障注入，并删去其中遗留的草稿说明；[0.5 阶段状态](../../archive/cas-0.5.md) 的 cas/0.5/V00 里程碑一行、cas/0.5/V00/T06 一行、记录列表、“下一步”中随本仓库 PR #154 加入的合并条件一段与第 8 项；[工作区](../../../../progress/WORKSPACE.md) 第二轮一行 | 经本仓库 PR 合并 |
 
 ## 负责人决定
 
@@ -57,7 +57,7 @@ C5 是 cas/0.5/V00/T06（2026-10-27 决定 9（检查加速）），本栈合并
 - **内容**：修 2.0.0 确认审查留下的 6 项次要问题；作业退出后，它留下的进程仍持有租约锁时继续占槽（负责人 2026-11-01）；短任务槽对所有 `--short` 开放（代码已如此，只改文档）；升级期间 2.0.0 租约中的嵌套调用不会自锁。
 - **审查**：第一轮 CHANGES，必改项是测试套件没有与外层租约隔离，在锁内运行会写入外层的租约；修改后复核 CHANGES，只剩测试注释与 `DEPLOY.md` 第 0.3 步的措辞；改后再复核 ACCEPT。完整测试套件经 `heavy.sh --short` 在锁内运行，232 项通过、0 项失败。
 - **部署**：2026-11-03T03:11Z 按 `DEPLOY.md` 整体替换 `artifacts/casxi-cas/locks/heavy.sh`（SHA-256 `3bf86af7…`），`heavy.conf`（`139f9f72…`）不变，2.0.0 的回退副本为 `locks/heavy-2.0.0.sh`（`bec6986d…`）。替换时三个槽都由别的会话的 2.0.0 租约占着，替换后照常运行；冒烟任务 `--short /usr/bin/true` 取得 `s1`，日志版本为 2.0.1。证据在 `artifacts/casxi-cas/scratch/check-speed/final/heavy/deploy-20261103T031119Z/`。
-- **入库**：本仓库 PR #153（`0185b40`）把 `heavy.sh`、`heavy.conf`、`README.md` 与 `DEPLOY.md` 收进 [`tools/heavy/`](../../../tools/heavy/README.md)，与安装的文件逐字节相同；项目组 `AGENTS.md`（不在 Git 中）同时改为短任务槽对所有 `--short` 开放、遗留进程继续占槽。
+- **入库**：本仓库 PR #153（`0185b40`）把 `heavy.sh`、`heavy.conf`、`README.md` 与 `DEPLOY.md` 收进 [`tools/heavy/`](../../../../tools/heavy/README.md)，与安装的文件逐字节相同；项目组 `AGENTS.md`（不在 Git 中）同时改为短任务槽对所有 `--short` 开放、遗留进程继续占槽。
 
 ## A3 的故障注入
 

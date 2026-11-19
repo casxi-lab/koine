@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T03 内核并发审阅移植为 Rust 记录（T03 第十六批）
 
 - 日期/时区：2026-10-29（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第十五批](2026-10-26-m20-t03-scheduler-name.md)，设计与分批计划见 [T03 第十二批](2026-10-26-m20-t03-layout.md)。
+- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第十五批](2026-10-26-m20-t03-scheduler-name.md)，设计与分批计划见 [T03 第十二批](2026-10-26-m20-t03-layout.md)。
 - 工作状态：IN PROGRESS（设计中的 PR D；E 批即其余校验器采用公共机制并改写测试，在后续批次）。
 - 验证结果：QUALIFIED（宿主检查 PASS，收据 `artifacts/validation/20261029T075316Z/summary.json`，head `a92b7261b07705073403604ee1df8881576f018b`，dirty false，10 步退出码 0；搬迁后同一棵树上 Python 与 Rust 校验器对 22 份记录的回执逐字段一致；与搬迁前回执相比只有声明的字段不同，总数不变（1,259 输入、230 审阅、2,558 引用、1,167 已审阅站点、93 开放区域）；完整 Python 主机测试 2,299（Python 版校验器的 18 个测试随之删除） 项仅余既有 `test_feature_gate` 一项错误）。
 - 此次范围与完成条件：

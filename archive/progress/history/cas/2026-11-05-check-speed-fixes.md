@@ -6,14 +6,14 @@
 - Task / Milestone：cas/0.5/V00/T06。决定 6 也改变 `off` 运行与 `formal qualify`，即 cas/0.5/V00/T03 的 required 门，作为执行记录登记，T03 的状态不变。
 - 工作状态：COMPLETE（本栈的范围）。已经 casxi-cas [PR #76](https://github.com/erthoaers/casxi-cas/pull/76) 合并（2026-11-05T07:23:07Z，合并提交 `813b296`，父提交 `26b9eb2` 与 `00240ea`，树与检查过的 `00240ea` 相同，为 `7a9417e`；合并时 `main` 仍为 `26b9eb2`）；`heavy.sh` 的部分经本仓库 [PR #173](https://github.com/erthoaers/casxi-build/pull/173) 合并（`97b6bb7`）。cas/0.5/V00/T06 仍为 IN PROGRESS / QUALIFIED。未同步 Linear。
 - 验证结果：QUALIFIED。栈顶 `00240ea` 的第二次完整检查十二步通过，门为 `REQUIRED_TARGETS_VERIFIED`，与 `26b9eb2` 的完整检查比较，判定字段逐项相同；第一次完整检查的各步与全部单元都通过，但共用工具目录中一个文件的修改时间被外部改动，门在收尾的安装复查中失败（见 [完整检查](#完整检查)）。各段的 fmt、Clippy、`cargo test -p xtask` 与 docs check 通过。按负责人 2026-11-02 的决定，没有逐段的完整检查、A/B 与审查者的变异测试；读取路径仍只由单元测试与替身走过；规划 V2 中 `formal plan` 的七项检查与 V5 的手工故障注入按决定 8 在 T06 结案之前补做，本栈没有做。
-- 依据：规划记录的 [C5 一节](2026-10-27-check-speed-round2-plan.md#c5证明门的结论复用与按键重跑cas05v00t06) 与 [完整检查的策略](2026-10-27-check-speed-round2-plan.md#完整检查的策略)；[收尾记录](2026-11-02-check-speed-final.md)；[ADR-0014](../../../docs/decisions/0014-cas-proof-gate-result-reuse.md)；负责人决定的英文清单 `artifacts/casxi-cas/handoff/2026-10-27-check-speed-2/decisions.md`（最后两条：2026-11-02 晚的“复用在证据齐全之前关闭”与 2026-11-03 的 1–9 项）。
+- 依据：规划记录的 [C5 一节](2026-10-27-check-speed-round2-plan.md#c5证明门的结论复用与按键重跑cas05v00t06) 与 [完整检查的策略](2026-10-27-check-speed-round2-plan.md#完整检查的策略)；[收尾记录](2026-11-02-check-speed-final.md)；[ADR-0014](../../../../docs/decisions/0014-cas-proof-gate-result-reuse.md)；负责人决定的英文清单 `artifacts/casxi-cas/handoff/2026-10-27-check-speed-2/decisions.md`（最后两条：2026-11-02 晚的“复用在证据齐全之前关闭”与 2026-11-03 的 1–9 项）。
 
 ## 范围
 
 | 仓库 | 分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | 工作树 `worktrees/casxi-cas/check-speed-fixes`，分支 `fix/formal-reuse-safety`，自 `main@26b9eb2`（PR #75 的合并），四段线性叠放，已推送 | 19 个；改 22 个文件：`xtask/src` 下 20 个（没有新增）与 `docs/formal-verification.md`、`docs/conventions/testing.md`，增 1,436 行、删 520 行 | [PR #76](https://github.com/erthoaers/casxi-cas/pull/76)，`813b296` |
-| 本仓库 | 工作树 `worktrees/casxi-build/heavy-tests`：`chore/heavy-tests`（`1659166`，自 `main@0581d0f`）；`worktrees/casxi-build/check-speed-fixes-record`：`docs/cas-check-speed-fixes`（自 `main@97b6bb7`） | 测试套件收进 [`tools/heavy/`](../../../tools/heavy/README.md) 的 `tests/`，新增 `SHA256SUMS`，`DEPLOY.md` 加核对一步；本记录，[0.5 阶段状态](../../archive/cas-0.5.md) 的更新时间与执行记录列表、cas/0.5/V00 与 cas/0.5/V00/T06 两行、“下一步”开头一段与第 8 项，[工作区](../../WORKSPACE.md) 第二轮一行 | [PR #173](https://github.com/erthoaers/casxi-build/pull/173)，`97b6bb7`；本记录经本仓库 PR 合并 |
+| 本仓库 | 工作树 `worktrees/casxi-build/heavy-tests`：`chore/heavy-tests`（`1659166`，自 `main@0581d0f`）；`worktrees/casxi-build/check-speed-fixes-record`：`docs/cas-check-speed-fixes`（自 `main@97b6bb7`） | 测试套件收进 [`tools/heavy/`](../../../../tools/heavy/README.md) 的 `tests/`，新增 `SHA256SUMS`，`DEPLOY.md` 加核对一步；本记录，[0.5 阶段状态](../../archive/cas-0.5.md) 的更新时间与执行记录列表、cas/0.5/V00 与 cas/0.5/V00/T06 两行、“下一步”开头一段与第 8 项，[工作区](../../../../progress/WORKSPACE.md) 第二轮一行 | [PR #173](https://github.com/erthoaers/casxi-build/pull/173)，`97b6bb7`；本记录经本仓库 PR 合并 |
 
 ## 提交
 
@@ -34,7 +34,7 @@
   - 没有做回退实测，“没有这次改动时测试失败”只由推理得出。审查 ACCEPT，5 项次要：一致性测试只抽样（第四段补上）、git 看不到的几种改动（第四段写入文档）、一处折行（第四段重排），`formal plan` 不报告拒绝与旧目录的残留两项跳过。
 - **minor-items，次要意见**（`a65d186`–`00240ea`，10 个）：失败的探查在类型上不能再带可构建的变异；键的代码逐字段列出读取或跳过的登记字段；暂停的提示改为“必须一致的结果不一致”；复用库的两处查找补注释；守卫测试要求锚点的每类文件都交给 git、每个工作区成员的清单都在键中；借槽测试不再依赖线程次序；通过的规格记录的 `lean_modules` 有了测试；`docs/formal-verification.md` 中复用库各段的更正与补充（含 git 看不到的改动）；折行。审查 ACCEPT，2 项次要：一处折行；跳过的条目要写入本记录。
 - **`heavy.sh`，决定 7**（本仓库 PR #173）：
-  - 测试套件由 scratch 收进 `tools/heavy/tests/`，测试上一级目录的 `heavy.sh`；负载采样脚本收为 `tests/sample-load.sh`，`tests/run/` 由 `.gitignore` 排除。新增 `tools/heavy/SHA256SUMS`（`heavy.sh`、`heavy.conf` 与 `README.md`）；`DEPLOY.md` 加一步 `shasum -a 256 -c SHA256SUMS`，结果不全为 OK 时停止部署。`heavy.sh` 与 `heavy.conf` 未改。全套测试经 `heavy.sh --short` 于 2026-11-04T21:26Z 运行，232 项通过、0 项失败（244 s）。审查 ACCEPT，2 项次要：合并后已安装的 `README.md` 与仓库不一致，须按 `DEPLOY.md` 替换；[工作区](../../WORKSPACE.md) 中没有新工作树 `heavy-tests`（本记录已写入第二轮一行）。
+  - 测试套件由 scratch 收进 `tools/heavy/tests/`，测试上一级目录的 `heavy.sh`；负载采样脚本收为 `tests/sample-load.sh`，`tests/run/` 由 `.gitignore` 排除。新增 `tools/heavy/SHA256SUMS`（`heavy.sh`、`heavy.conf` 与 `README.md`）；`DEPLOY.md` 加一步 `shasum -a 256 -c SHA256SUMS`，结果不全为 OK 时停止部署。`heavy.sh` 与 `heavy.conf` 未改。全套测试经 `heavy.sh --short` 于 2026-11-04T21:26Z 运行，232 项通过、0 项失败（244 s）。审查 ACCEPT，2 项次要：合并后已安装的 `README.md` 与仓库不一致，须按 `DEPLOY.md` 替换；[工作区](../../../../progress/WORKSPACE.md) 中没有新工作树 `heavy-tests`（本记录已写入第二轮一行）。
   - 合并后按 `DEPLOY.md` 替换已安装的 `locks/README.md`：先核对 `SHA256SUMS`，写 `README.md.new`、比对哈希，再 `mv -f`。SHA-256 由 `30d81682…` 变为 `672daede…`，与 `tools/heavy/README.md` 相同；`heavy.sh`（`3bf86af7…`）与 `heavy.conf`（`139f9f72…`）未动，与仓库相同。旧件在 `artifacts/casxi-cas/scratch/check-speed/fixes/readme-deploy-20261105T021340Z/`。
   - `locks/heavy-v1.sh`（SHA-256 `4c5a07a9…`）于 2026-11-04T21:23Z 删除，删前确认没有 heavy 进程、没有 `slot-*` 目录、没有文件引用它；备份与 SHA-256 在 `…/fixes/heavy-v1-removed/`。`locks/heavy-2.0.0.sh` 在 2.0.1 运行几天之后再删。等待遗留进程时收到 TERM、INT 或 HUP 仍继续等，保持现状。
 

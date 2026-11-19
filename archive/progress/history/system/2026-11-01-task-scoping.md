@@ -1,7 +1,7 @@
 # System 任务边界改写（2026-11-01）
 
 - 日期：2026-11-01（America/Los_Angeles）。
-- 依据：负责人指出，推进某些目标时 agent 不断扩大任务范围，数周用量没有实质推进；要求检查每个 milestone 下的子任务是否有明确交付物和边界，必要时全面重写、组织并限定范围，并批准重写后直接创建、合并 PR。决策见 [ADR-0016](../../../docs/decisions/0016-system-task-scoping.md)。
+- 依据：负责人指出，推进某些目标时 agent 不断扩大任务范围，数周用量没有实质推进；要求检查每个 milestone 下的子任务是否有明确交付物和边界，必要时全面重写、组织并限定范围，并批准重写后直接创建、合并 PR。决策见 [ADR-0016](../../../../docs/decisions/0016-system-task-scoping.md)。
 - 基线：casxi-build main@4c1508c；casxi-system 未修改。本次只改协调文档，不执行任何任务，不授予任何 PASS。
 
 ## 诊断
@@ -20,7 +20,7 @@
 
 ## 改写
 
-- 新增 [任务边界与防扩张规则](../../../docs/governance/task-scoping.md)（TS-01–TS-19）与 [开工记录模板](../../../templates/task-start.md)。
+- 新增 [任务边界与防扩张规则](../../../../docs/governance/task-scoping.md)（TS-01–TS-19）与 [开工记录模板](../../../../templates/task-start.md)。
 - [System 计划](../../../plans/archive/system.md) 的任务表统一为六列。226 项任务中：
   - 39 项已结案，保留原文；
   - 65 项为完整任务行（S 8、M 54、L 3）；
@@ -31,7 +31,7 @@
   - 受 ADR-0013 决策 6 暂停的 5 项任务记为 BLOCKED（含承接 M07/T00 矩阵选择的 M10/T05）。
   - 依赖未全部 COMPLETE 或不在活动位的已开工任务也记为 BLOCKED，并写明解除条件。
   - 新增“待负责人决定”与“发现登记”两节。
-- [证明驱动开发规范](../../../docs/governance/proof-development.md) 改为功能与证明分开关闭，新增“触发检查”，并给工具修补设上限。[跟踪约定](../../../docs/governance/tracking.md)、[贡献约定](../../../CONTRIBUTING.md)、[工作约定](../../../AGENTS.md) 与 [提案模板](../../../templates/feature-proposal.md) 相应修订。
+- [证明驱动开发规范](../../../../docs/governance/proof-development.md) 改为功能与证明分开关闭，新增“触发检查”，并给工具修补设上限。[跟踪约定](../../../../docs/governance/tracking.md)、[贡献约定](../../../../CONTRIBUTING.md)、[工作约定](../../../../AGENTS.md) 与 [提案模板](../../../../templates/feature-proposal.md) 相应修订。
 - `scripts/check-docs.py` 新增状态行第 4 列 300 字符上限，并补了对应测试。
 
 ## 过程与核查

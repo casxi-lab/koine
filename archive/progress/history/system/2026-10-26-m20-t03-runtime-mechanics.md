@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T03 stub、Go 与 rust-unix 校验器采用公共机制并改写测试（T03 第十八批）
 
 - 日期/时区：2026-10-29（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第十七批](2026-10-26-m20-t03-glibc-mechanics.md)，设计与分批计划见 [T03 第十二批](2026-10-26-m20-t03-layout.md)。
+- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第十七批](2026-10-26-m20-t03-glibc-mechanics.md)，设计与分批计划见 [T03 第十二批](2026-10-26-m20-t03-layout.md)。
 - 工作状态：IN PROGRESS（PR E 第二组；其后为 build/seed、lean/partition、llvm/native/glibc-native，最后去掉过渡适配宏）。
 - 验证结果：QUALIFIED（宿主检查 PASS，收据 `artifacts/validation/20261029T104528Z/summary.json`，head `25ef7c3fffec51df2f2299d3203d6881b4cf3d4a`，dirty false，10 步退出码 0；完整 Python 主机测试 2,299 项仅余既有 `test_feature_gate` 一项错误）。
 - 此次范围与完成条件：

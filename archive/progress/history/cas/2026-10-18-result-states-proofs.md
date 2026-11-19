@@ -20,7 +20,7 @@
 
 ## 计划调整
 
-按 [跟踪约定](../../../docs/governance/tracking.md) 中“改变交付范围时先修改计划”的规定，[0.5 阶段计划](../../../plans/archive/cas-0.5.md) 中 cas/0.5/V01/T03 的“必须验证的行为”改为与 [CAS-CTX-001](../../../docs/proposals/cas-context-budget.md) 的 CTX-R09 及本任务的交接简报一致：
+按 [跟踪约定](../../../../docs/governance/tracking.md) 中“改变交付范围时先修改计划”的规定，[0.5 阶段计划](../../../plans/archive/cas-0.5.md) 中 cas/0.5/V01/T03 的“必须验证的行为”改为与 [CAS-CTX-001](../../../docs/proposals/cas-context-budget.md) 的 CTX-R09 及本任务的交接简报一致：
 
 - **旧**：迭代上限状态化后的调用者满足结果状态规格；目标进入 required 门并取得收据。
 - **新**：迭代上限状态化后，把内部通道转成公开结局的边界函数精化结果状态规格，并在代码层面陈述请求上下文的规则；各方法循环的精化由对应组件承接；目标进入 required 门并取得收据。

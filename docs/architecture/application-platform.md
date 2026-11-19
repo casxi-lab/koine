@@ -1,6 +1,6 @@
 # 可扩展应用平台设计
 
-本设计落实 [ADR-0003](../decisions/0003-extensible-application-platform.md) 与 [ADR-0005](../decisions/0005-rust-microkernel.md)。微内核保护域、启动授权、IPC/共享缓冲及故障恢复由 [微内核架构](microkernel.md) 统一定义；本文维护应用与服务语义。架构方向已采纳；内核 ABI 的版本规则见 ADR-0021（第一版为 v1），服务协议与文档格式仍是草案；它描述未来交付，不能据此推断任何接口或应用已实现。实际验收见 [System 项目记录](../../progress/archive/system.md)，具体实现顺序、源码落点与必需验收门见 [底层实现计划](../../plans/archive/system.md)。
+本设计落实 [ADR-0003](../decisions/0003-extensible-application-platform.md) 与 [ADR-0005](../decisions/0005-rust-microkernel.md)。微内核保护域、启动授权、IPC/共享缓冲及故障恢复由 [微内核架构](microkernel.md) 统一定义；本文维护应用与服务语义。架构方向已采纳；内核 ABI 的版本规则见 ADR-0021（第一版为 v1），服务协议与文档格式仍是草案；它描述未来交付，不能据此推断任何接口或应用已实现。实际验收见 [System 项目记录](../../archive/progress/archive/system.md)，具体实现顺序、源码落点与必需验收门见 [底层实现计划](../../archive/plans/archive/system.md)。
 
 ## 目标与参考边界
 
@@ -84,7 +84,7 @@ queued → running → completed / failed / cancelled / resource_exhausted
 | 输出/曲线点/消息大小 | 拆块、背压或显式截断；保持 GUI 和取消通道可用 |
 | GUI 帧/字体/图像/历史缓存 | 与计算内存分开计量；低内存时可丢弃可重建缓存 |
 
-具体数字由真实样例测量后制定。实物配置见 [System 项目](../../progress/archive/system.md#硬件基线)；从板级内存图扣除固件、内核、显示及其他保留区后制定应用预算，不硬编码未经验证的应用可用容量或把标称容量全部交给证明编译器。物理地址与设备窗口使用完整的 64 位表示，详见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md)。不得用固定 icount QEMU 数据承诺交互延迟或真机内存余量。
+具体数字由真实样例测量后制定。实物配置见 [System 项目](../../archive/progress/archive/system.md#硬件基线)；从板级内存图扣除固件、内核、显示及其他保留区后制定应用预算，不硬编码未经验证的应用可用容量或把标称容量全部交给证明编译器。物理地址与设备窗口使用完整的 64 位表示，详见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md)。不得用固定 icount QEMU 数据承诺交互延迟或真机内存余量。
 
 ## GUI、文档与计算后端
 
@@ -124,4 +124,4 @@ Python 与本地形式化源码编译、产物运行、证明检查分别验收�
 
 ## 实施与验证入口
 
-任务与依赖仅在 [System 计划](../../plans/archive/system.md) 维护；实际结果仅在 [System 项目](../../progress/archive/system.md) 维护。新增应用应复用内核机制和版本化服务，通过登记、后端适配与视图完成接入；服务扩展仍需权限、版本、配额和故障测试。串口/离屏客户端可以先验证协议，不能替代真实 GUI 或设备联合验收。
+任务与依赖仅在 [System 计划](../../archive/plans/archive/system.md) 维护；实际结果仅在 [System 项目](../../archive/progress/archive/system.md) 维护。新增应用应复用内核机制和版本化服务，通过登记、后端适配与视图完成接入；服务扩展仍需权限、版本、配额和故障测试。串口/离屏客户端可以先验证协议，不能替代真实 GUI 或设备联合验收。

@@ -15,7 +15,7 @@ A5、A6 与 A4 改动 cas/0.5/V00/T03 建立的 required 门，B1 改动 cas/0.5
 | 仓库 | 工作树与分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | `worktrees/casxi-cas/formal-batch2`；叠放分支 `perf/formal-qualification-pool`（A5）→ `perf/charon-non-incremental`（A6）→ `test/slow-tests-in-release`（B1）→ `perf/aeneas-sequential`（A4），自 `96acdc6`（第一批顶端，`main@d8839e0` 的第二父提交）建立，合并前两次变基：先到 `main@b40ca97`（PR #62），再到 `main@ab003f6`（PR #63）；各分支顶端 `e64630d`、`fdcf452`、`637138d` 与 `63f58b1`（树 `29becb4`） | 15 个，见 [提交](#提交) | [PR #64](https://github.com/erthoaers/casxi-cas/pull/64)，合并提交 `095ceee` |
-| 本仓库 | `worktrees/casxi-build/check-speed-batch2`、`docs/cas-check-speed-batch2`（自 `main@8ace8dc`，提交前变基到 `main@58bc0be`） | 本记录；[工作区](../../WORKSPACE.md) 的更新时间、第二轮一行、System 两行注明工作树已移除、四行注明 `work/` 已删除，以及三段清理说明（第二轮第一批的工作树、casxi-system 的工作树与 `foundation-next` 的 Charon 构建缓存）；[0.5 阶段状态](../../archive/cas-0.5.md) 的更新时间与链接、本批 PR 的一句与“下一步”第 8 项 | 经本仓库 PR 合并 |
+| 本仓库 | `worktrees/casxi-build/check-speed-batch2`、`docs/cas-check-speed-batch2`（自 `main@8ace8dc`，提交前变基到 `main@58bc0be`） | 本记录；[工作区](../../../../progress/WORKSPACE.md) 的更新时间、第二轮一行、System 两行注明工作树已移除、四行注明 `work/` 已删除，以及三段清理说明（第二轮第一批的工作树、casxi-system 的工作树与 `foundation-next` 的 Charon 构建缓存）；[0.5 阶段状态](../../archive/cas-0.5.md) 的更新时间与链接、本批 PR 的一句与“下一步”第 8 项 | 经本仓库 PR 合并 |
 
 其余说明：
 
@@ -148,7 +148,7 @@ casxi-cas 中没有代码读取检查摘要。资格回归的旧共享目录 `ar
 - **判定只变严。** ill-typed 用例多了模块被标为失败与用例目录之外的检查；状态 0 的构建使每例失败；被杀的构建不判任何用例。B1 的栈测试一步防止过滤器匹配 0 项时仍然通过。
 - **预期与覆盖的收窄由负责人决定。** `registry-str-names` 少两行预期诊断（2026-10-26 决定 1（检查加速）），仍要求拒绝；慢测试的大规模扫描不再在 debug 中运行（2026-10-26 决定 4（检查加速）），每个慢测试仍运行。
 
-契约不改。门的输入（`xtask/src/` 与 `cases.json`）变了，按 [构建与变更纪律](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 须取得绑定当前输入的完整新收据，即 [分支顶端的完整检查](#分支顶端的完整检查)。
+契约不改。门的输入（`xtask/src/` 与 `cases.json`）变了，按 [构建与变更纪律](../../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 须取得绑定当前输入的完整新收据，即 [分支顶端的完整检查](#分支顶端的完整检查)。
 
 ## 审查
 

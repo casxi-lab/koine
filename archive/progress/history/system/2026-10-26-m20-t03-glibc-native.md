@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T03 GNU libc 原生配置记录改写（T03 第八批）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第七批](2026-10-26-m20-t03-stdlib-partition.md)。
+- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第七批](2026-10-26-m20-t03-stdlib-partition.md)。
 - 工作状态：IN PROGRESS（`glibc_native_configuration` 校验器及其 `glibc_platform_data` 助手改写为 Rust 并迁入记录布局；记录 frontmatter 新增可选 `modules` 键；其余 43 个校验器待后续批次）。
 - 验证结果：QUALIFIED（宿主检查 PASS（收据 `artifacts/validation/20261027T110005Z/summary.json`，head `c6355897484ca8e40b65cc9c3ae760e06dcae9f8`，dirty false，10 步退出码 0）；两种模式双跑与 Python 收据 38 个字段逐项一致；封印与无封印校验器状态与批前一致；完整 Python 主机测试 2,937 项仅余 main 既有的 `test_feature_gate` 一项错误）。
 - 此次范围与完成条件：`tools/src/records/runtime/glibc_native_configuration.rs`（父投影、审阅过的选择与源码身份、锚点、测试套件、盘点、原生 profile（ABI note／ELF 身份／符号底线／loader／soname／provider／cache／编译器／16 个 configure 选项／9 个验收组）、Autoconf 声明与关系检查、带 needle／members／regex 盘点的归档读取、pin 与支持契约绑定）与 `tools/src/records/runtime/glibc_platform_data.rs`（平台数据选择与值类型、IANA pin、无根成员与锚点；作为第 5 个本地输入绑定）及测试 21 项（含按记录锚点／选择器／盘点生成的惰性合成归档与无根平台归档）；`tools/src/archive.rs` 公开 `stream`／`is_regular` 并新增无根 tar 读取器 `read_flat_members`；`tools/src/records/mod.rs` 新增 `python_equal`；`docs/records/runtime/glibc-native-configuration/{README.md,manifest.json}`（清单原样迁入，`REVIEWED` 不变）；`xtask docs check` 为记录新增可选 `modules` 字段并写入约定文档；删除两个 Python 校验器、测试与旧文档；hub、provider 审计、libc ABI、stdlib 审计、两个 dispositions 记录与六份文档改指；沿绑定链重固定；迁移映射五行。

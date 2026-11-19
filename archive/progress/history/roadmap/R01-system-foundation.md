@@ -1,10 +1,10 @@
 # R01 系统基础：历史记录
 
-原文件：`progress/milestones/M01-system.md`。正文保留当时的 M 编号和结论；这里的旧整体 M00/M01 对应 R00/R01，与 System 项目里程碑不同。当前路线图状态见 [进度总览](../../README.md)，原始证据不因搬迁扩展。
+原文件：`progress/milestones/M01-system.md`。正文保留当时的 M 编号和结论；这里的旧整体 M00/M01 对应 R00/R01，与 System 项目里程碑不同。当前路线图状态见 [进度总览](../../../../progress/README.md)，原始证据不因搬迁扩展。
 
 ## M01：系统裸机基础
 
-> 2026-10-08 平台变更：以下为当时面向 Zero 2 WH 的历史执行记录，模拟证据保持原样。当前硬件目标已改为 Raspberry Pi 5，旧板“已准备”状态不适用于新板；当前计划/下一步以 [System 项目记录](../../archive/system.md) 和 [ADR-0004](../../../docs/decisions/0004-raspberry-pi-5-platform.md) 为准。
+> 2026-10-08 平台变更：以下为当时面向 Zero 2 WH 的历史执行记录，模拟证据保持原样。当前硬件目标已改为 Raspberry Pi 5，旧板“已准备”状态不适用于新板；当前计划/下一步以 [System 项目记录](../../archive/system.md) 和 [ADR-0004](../../../../docs/decisions/0004-raspberry-pi-5-platform.md) 为准。
 
 本文件保留早期整体阶段 M01 的执行历史，对应当前路线图 R01，不是 Initiative Milestone。独立 Project 里程碑见 [casxi · System](../../archive/system.md)：下文旧 M01-01 对应 `system/M00`，旧 M01-02 对应 `system/M01`；原始证据编号和提交不变。新工作优先从项目记录接续。
 
@@ -60,7 +60,7 @@ M01 总验收尚未完成：真实固件启动链、Zero 2 WH BSP、板上串口
 
 继续先模拟：下一步可加入 GIC、定时中断及返回现场，验证中断期间串口/任务继续工作，再推进 Zero 2 WH BSP。接板与写卡另行执行。本次不创建 CAS/UI/硬件/机械仓库或 submodule。
 
-Linear 项目按实际启动建立，ID 与回读结果见 [对应记录](../../linear.md)。
+Linear 项目按实际启动建立，ID 与回读结果见 [对应记录](../../../../progress/linear.md)。
 
 
 ### 2026-10-08：system/M02–M03 限定模拟验收

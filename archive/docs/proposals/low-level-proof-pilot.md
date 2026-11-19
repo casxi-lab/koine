@@ -11,7 +11,7 @@ decided_by: [ADR-0017]
 - 责任仓库 / 支持配置：system 交付独立工具探测与有限指令证明；build 维护需求和跨层契约。AArch64 64 位、EL1、实际 soft-float 目标；本轮不改生产实现。
 - 对应功能 / 证明任务：`system/M08/T00–T04`、`system/V03/T06`、`system/V04/T00`；不新增编号，不缩减既有关闭条件。
 - 提案工作状态：实验设计；任务成绩以 [system 项目页](../../progress/archive/system.md) 为准。
-- 需求依据：实际 CPU/console lease、开发分支的 transaction/publication/CPU-local 以及并发所有权契约；参见 [多核架构](../architecture/multicore.md)、[形式化架构](../architecture/kernel-formal-verification.md)。
+- 需求依据：实际 CPU/console lease、开发分支的 transaction/publication/CPU-local 以及并发所有权契约；参见 [多核架构](../../../docs/architecture/multicore.md)、[形式化架构](../../../docs/architecture/kernel-formal-verification.md)。
 
 ## 需求与非目标
 
@@ -61,4 +61,4 @@ system 的 `verification/low-level/contract.json` 固定实际输入、工具版
 
 本轮交付可复现源码→目标对象→原模型解码/执行、受限指令证明、公理审计、真实变异、失败分类和机器语义差距分配。`V03/T06` 原条件要求代表共享 guard/原子发布/IRQ 或页表原语的可检查对应；寄存器块的正向能力与失败证据不足以关闭这些核心缺口。`V04/T00` 只验方法探测与 TCB/语义契约，不关闭 T01 的源到二进制对应。
 
-QEMU/真机/完整 required 重验不由本实验继承历史成绩；本轮未运行者明确记 NOT RUN。具体观测及继续采用条件见 [研究记录](../research/low-level-proof-feasibility.md)；开发约束见 [证明开发规范](../governance/proof-development.md)。
+QEMU/真机/完整 required 重验不由本实验继承历史成绩；本轮未运行者明确记 NOT RUN。具体观测及继续采用条件见 [研究记录](../research/low-level-proof-feasibility.md)；开发约束见 [证明开发规范](../../../docs/governance/proof-development.md)。

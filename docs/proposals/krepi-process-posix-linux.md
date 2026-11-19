@@ -21,13 +21,13 @@ decided_by: [ADR-0034]
 | `plan` | [`plans/krepi-0.1.md`][plan] | `ap` | [`docs/architecture/application-platform.md`][ap] |
 | `scope` | [`plans/krepi-target-scope.md`][ts] | `mk` | [`docs/architecture/microkernel.md`][mk] |
 | `krepi-plan` | [`plans/krepi.md`][kp] | `ov` | [`docs/architecture/overview.md`][ov] |
-| `sa` | [`plans/archive/system.md`][sa] | `ifc` | [`docs/architecture/interfaces.md`][ifc] |
+| `sa` | [`archive/plans/archive/system.md`][sa] | `ifc` | [`docs/architecture/interfaces.md`][ifc] |
 | `st` | [`progress/projects/krepi-0.1.md`][st] | `sls` | [`docs/architecture/standard-library-support.md`][sls] |
 | `a05` | [`docs/decisions/0005-rust-microkernel.md`][a05] | `csc` | [`docs/architecture/cas-system-codesign.md`][csc] |
 | `a07` | [`docs/decisions/0007-userspace-standard-libraries.md`][a07] | `kres` | [`docs/research/kernel-research-2026-10.md`][kres] |
-| `a09` | [`docs/decisions/0009-native-runtime-providers.md`][a09] | `h1013` | [`progress/history/system/2026-10-13-glibc-native-configuration.md`][h1013] |
-| `a20` | [`docs/decisions/0020-krepi-threat-model-integrity.md`][a20] | `h1015` | [`progress/history/system/2026-10-15-glibc-linux-layer-decisions.md`][h1015] |
-| `a21` | [`docs/decisions/0021-krepi-object-abi-vm-execution.md`][a21] | `h1101` | [`progress/history/system/2026-11-01-plan-archive.md`][h1101] |
+| `a09` | [`docs/decisions/0009-native-runtime-providers.md`][a09] | `h1013` | [`archive/progress/history/system/2026-10-13-glibc-native-configuration.md`][h1013] |
+| `a20` | [`docs/decisions/0020-krepi-threat-model-integrity.md`][a20] | `h1015` | [`archive/progress/history/system/2026-10-15-glibc-linux-layer-decisions.md`][h1015] |
+| `a21` | [`docs/decisions/0021-krepi-object-abi-vm-execution.md`][a21] | `h1101` | [`archive/progress/history/system/2026-11-01-plan-archive.md`][h1101] |
 | `a22` | [`docs/decisions/0022-krepi-extraction-blockers.md`][a22] | `p-ovm` | [`docs/proposals/krepi-object-abi-vm-execution.md`][povm] |
 
 ## 决策摘要
@@ -695,7 +695,7 @@ ADR 合并时：“待负责人决定”删去 OD-K04（[`st:152`][st]，按停�
 [plan]: ../../plans/krepi-0.1.md
 [ts]: ../../plans/krepi-target-scope.md
 [kp]: ../../plans/krepi.md
-[sa]: ../../plans/archive/system.md
+[sa]: ../../archive/plans/archive/system.md
 [st]: ../../progress/projects/krepi-0.1.md
 [sr]: ../../progress/history/krepi/2026-11-08-f01-t02-start.md
 [a05]: ../decisions/0005-rust-microkernel.md
@@ -711,7 +711,7 @@ ADR 合并时：“待负责人决定”删去 OD-K04（[`st:152`][st]，按停�
 [sls]: ../architecture/standard-library-support.md
 [csc]: ../architecture/cas-system-codesign.md
 [kres]: ../research/kernel-research-2026-10.md
-[h1013]: ../../progress/history/system/2026-10-13-glibc-native-configuration.md
-[h1015]: ../../progress/history/system/2026-10-15-glibc-linux-layer-decisions.md
-[h1101]: ../../progress/history/system/2026-11-01-plan-archive.md
+[h1013]: ../../archive/progress/history/system/2026-10-13-glibc-native-configuration.md
+[h1015]: ../../archive/progress/history/system/2026-10-15-glibc-linux-layer-decisions.md
+[h1101]: ../../archive/progress/history/system/2026-11-01-plan-archive.md
 [povm]: krepi-object-abi-vm-execution.md

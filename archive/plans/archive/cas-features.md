@@ -570,4 +570,4 @@ flowchart LR
 
 ## 版本与平台边界
 
-F 编号不编码发布顺序或版本号；例如数论可以先于 ODE 实现，累计软件版本仍按完整能力检查。普通 Rust `std` 主机功能独立于 System 标准库、IPC、设备与 GUI 验收；共享预算、版本、所有权和取消仍遵守 [协同设计](../../docs/architecture/cas-system-codesign.md)。
+F 编号不编码发布顺序或版本号；例如数论可以先于 ODE 实现，累计软件版本仍按完整能力检查。普通 Rust `std` 主机功能独立于 System 标准库、IPC、设备与 GUI 验收；共享预算、版本、所有权和取消仍遵守 [协同设计](../../../docs/architecture/cas-system-codesign.md)。

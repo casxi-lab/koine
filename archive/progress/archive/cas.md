@@ -1,6 +1,6 @@
 # casxi · CAS：当前状态
 
-> **已冻结（2026-11-05）。** 本页保留 CAS 冻结时的状态与证据入口，不再更新；下文的“当前”与工作状态 IN PROGRESS 只描述冻结前的情况。casxi-cas 冻结在 `f2d2fba26cbf09474e6df8e59650014ae58dec78`，CAS 改在 kalyx 从地基重建，见 [ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)；0.5 阶段的收尾状态见 [0.5 阶段状态](cas-0.5.md)，kalyx 的状态见 [kalyx 0.1 状态](../projects/kalyx-0.1.md)。
+> **已冻结（2026-11-05）。** 本页保留 CAS 冻结时的状态与证据入口，不再更新；下文的“当前”与工作状态 IN PROGRESS 只描述冻结前的情况。casxi-cas 冻结在 `f2d2fba26cbf09474e6df8e59650014ae58dec78`，CAS 改在 kalyx 从地基重建，见 [ADR-0024](../../../docs/decisions/0024-kalyx-refoundation.md)；0.5 阶段的收尾状态见 [0.5 阶段状态](cas-0.5.md)，kalyx 的状态见 [kalyx 0.1 状态](../../../progress/projects/kalyx-0.1.md)。
 
 - 更新时间：2026-11-01（America/Los_Angeles）；项目 `cas`，实现仓库 `casxi-cas`，工作状态 IN PROGRESS。
 - [总计划](../../plans/archive/cas.md) 自 0.5 起按版本阶段维护里程碑，当前阶段见 [0.5 阶段状态](cas-0.5.md)；0.1–0.4 的 [功能状态](cas-features.md) 与 [性能状态](cas-performance.md) 已归档。软件版本规则见 [版本计划](../../plans/archive/cas-versions.md)。

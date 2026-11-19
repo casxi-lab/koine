@@ -1,6 +1,6 @@
 # LCUS-1 控制 Pi 5 电源
 
-本文规定本开发夹具的接线、串口帧和冷启动顺序，与 [无卡网络启动](pi5-network-boot.md) 配套。实际测试结果、串口身份与收据见 [部署记录](../../progress/history/system/2026-10-11-network-boot.md)，当前硬件状态见 [System 项目页](../../progress/archive/system.md#硬件基线)。
+本文规定本开发夹具的接线、串口帧和冷启动顺序，与 [无卡网络启动](pi5-network-boot.md) 配套。实际测试结果、串口身份与收据见 [部署记录](../../archive/progress/history/system/2026-10-11-network-boot.md)，当前硬件状态见 [System 项目页](../../archive/progress/archive/system.md#硬件基线)。
 
 ## 接线与电气边界
 

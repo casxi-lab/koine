@@ -20,8 +20,8 @@ decided_by: [ADR-0034]
 | --- | --- | --- | --- |
 | `plan` | [`plans/krepi-0.1.md`][plan] | `a07` | [`docs/decisions/0007-userspace-standard-libraries.md`][a07] |
 | `scope` | [`plans/krepi-target-scope.md`][ts] | `a09` | [`docs/decisions/0009-native-runtime-providers.md`][a09] |
-| `kp` | [`plans/krepi.md`][kp] | `h1013` | [`progress/history/system/2026-10-13-glibc-native-configuration.md`][h1013] |
-| `st` | [`progress/projects/krepi-0.1.md`][st] | `h1015` | [`progress/history/system/2026-10-15-glibc-linux-layer-decisions.md`][h1015] |
+| `kp` | [`plans/krepi.md`][kp] | `h1013` | [`archive/progress/history/system/2026-10-13-glibc-native-configuration.md`][h1013] |
+| `st` | [`progress/projects/krepi-0.1.md`][st] | `h1015` | [`archive/progress/history/system/2026-10-15-glibc-linux-layer-decisions.md`][h1015] |
 | `sr` | [开工记录][sr] | `pxl` | [`docs/proposals/krepi-process-posix-linux.md`][pxl] |
 
 ## 决策摘要
@@ -234,5 +234,5 @@ OD-K04 问“0.2 的线程运行时继续建在 newlib 上，还是直接做静�
 [pxl]: krepi-process-posix-linux.md
 [a07]: ../decisions/0007-userspace-standard-libraries.md
 [a09]: ../decisions/0009-native-runtime-providers.md
-[h1013]: ../../progress/history/system/2026-10-13-glibc-native-configuration.md
-[h1015]: ../../progress/history/system/2026-10-15-glibc-linux-layer-decisions.md
+[h1013]: ../../archive/progress/history/system/2026-10-13-glibc-native-configuration.md
+[h1015]: ../../archive/progress/history/system/2026-10-15-glibc-linux-layer-decisions.md

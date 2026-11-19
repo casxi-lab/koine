@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T03 引擎目标契约记录改写（T03 第九批）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第八批](2026-10-26-m20-t03-glibc-native.md)。
+- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第八批](2026-10-26-m20-t03-glibc-native.md)。
 - 工作状态：IN PROGRESS（`engine_target_contract` 校验器改写为 Rust 并迁入记录布局，常量表机械生成为独立模块；归档模块新增内存 zip 读取器；其余 42 个校验器待后续批次）。
 - 验证结果：QUALIFIED（宿主检查 PASS（收据 `artifacts/validation/20261027T115343Z/summary.json`，head `8d353467822ae85729024381ef8a3b692deb2be5`，dirty false，10 步退出码 0）；单模式双跑与 Python 收据 14 个字段逐项一致；封印与无封印校验器状态与批前一致；完整 Python 主机测试 2,900 项仅余 main 既有的 `test_feature_gate` 一项错误）。
 - 此次范围与完成条件：`tools/src/records/runtime/engine_target_contract.rs`（契约校验：能力／角色集合、CPython 选择与配置矩阵与配置审阅、297 项 stdlib 清单及其映射记录与分层分区、provider、打包、捆绑 pip 与 backend 审阅、MicroPython 与 Lean 选择、PAL 家族关联、依赖图、源码成员、PAL 义务、测试条目与审计缺口；审阅输入绑定；四个子记录；源码锁与依赖根；九个归档流式读取与 CPython 名称头／`Lib/` 清单／捆绑 wheel；继承的测试映射）与 `engine_target_contract_tables.rs`（由 Python 模块常量一次性机械生成的 1,341 行常量表，经 `modules` 字段列出）及测试 38 项；`tools/src/archive.rs` 新增 `zip_members`（存储／deflate 成员，经已入库的 `miniz_oxide`）；`tools/tests/support/zip.rs`；`docs/records/runtime/engine-target-contract/{README.md,manifest.json}`（清单原样迁入，本记录无审阅摘要）；删除 Python 校验器、测试与旧文档；分区记录、cpython 原生配置记录、stdlib 审计测试、九份文档链接、根 README 改指；沿绑定链重固定；迁移映射四行。

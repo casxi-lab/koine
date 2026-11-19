@@ -65,7 +65,7 @@ N 域是数学内容进入“会话”与“文档”之后的那一层：Scratc
 | 依赖提取、纯性检查、纯计算缓存键 | kalyx；依赖图、事务与撤销归 krepi | `plans/kalyx-target-scope.md:409`「CAS 只做依赖提取、纯性检查与纯计算缓存键；依赖图、事务与撤销归 krepi 文档服务」 |
 | 几何构造内的依赖图 | kyklo；与文档依赖图的分界未定 | `kyklo:docs/scope.md:139-141`「dependency graph ends and the document service's dependency graph begins……has not been decided」 |
 
-缓存与提交的共同规则见 `docs/architecture/cas-system-codesign.md:57`「文档服务维护依赖和版本，CAS 只缓存已声明为纯计算的结果。」与同行「结果凭快照版本和 Job 代次提交，缓存命中也走同一校验。」。读法（推断）：krepi 的文档服务是“一个不做 I/O 的文档模型库加一个 EL0 服务外壳”，模型库在主机与设备共用，持有结构、作用域、类型化值（不解释其字节）、三种版本、读集合与失效标记、环检测、纯计算缓存与提交历史；数学语义来自 kalyx，呈现与编辑来自 kosmo。旧计划的文档服务 v0 判据是 krepi 实例化时判据的起点，也是 kosmo 理解“文档服务会给什么”的最好依据：`plans/archive/system.md:261`「Document→Problem→Page→Region→Cell 与独立 Scratchpad 的增删改 API」，`plans/archive/system.md:261`「变量值为（类型标签，不透明字节 ≤上限）并带 source/env/settings 三个版本号」，`plans/archive/system.md:261`「纯计算缓存键为（Cell，源版本，依赖版本向量，引擎版本）」。
+缓存与提交的共同规则见 `docs/architecture/cas-system-codesign.md:57`「文档服务维护依赖和版本，CAS 只缓存已声明为纯计算的结果。」与同行「结果凭快照版本和 Job 代次提交，缓存命中也走同一校验。」。读法（推断）：krepi 的文档服务是“一个不做 I/O 的文档模型库加一个 EL0 服务外壳”，模型库在主机与设备共用，持有结构、作用域、类型化值（不解释其字节）、三种版本、读集合与失效标记、环检测、纯计算缓存与提交历史；数学语义来自 kalyx，呈现与编辑来自 kosmo。旧计划的文档服务 v0 判据是 krepi 实例化时判据的起点，也是 kosmo 理解“文档服务会给什么”的最好依据：`archive/plans/archive/system.md:261`「Document→Problem→Page→Region→Cell 与独立 Scratchpad 的增删改 API」，`archive/plans/archive/system.md:261`「变量值为（类型标签，不透明字节 ≤上限）并带 source/env/settings 三个版本号」，`archive/plans/archive/system.md:261`「纯计算缓存键为（Cell，源版本，依赖版本向量，引擎版本）」。
 
 ### 外部前提与出口锚
 
@@ -356,7 +356,7 @@ pub fn describe(t: &UndoTarget) -> UndoLabel;                        // 命令�
 
 - E15 的一行编辑撤销（0.2）先于本代码；W 域的 W05 给出撤销栈接口与统一的撤销命令。
 - 历史级：N02 的删除与清除（0.3）。
-- 上下文级：N04 的临时上下文。0.3 是主机桩（进程内 kalyx O-ENV），上下文级撤销是经桩提交的补偿赋值；设备上（0.4）作用域在文档服务中，撤销改经文档服务的提交历史（旧判据 `plans/archive/system.md:270`「提交历史可供 UI 撤销」）。kalyx 不提供撤销（`plans/kalyx-target-scope.md:409` 把依赖图、事务与撤销划给 krepi 文档服务）。
+- 上下文级：N04 的临时上下文。0.3 是主机桩（进程内 kalyx O-ENV），上下文级撤销是经桩提交的补偿赋值；设备上（0.4）作用域在文档服务中，撤销改经文档服务的提交历史（旧判据 `archive/plans/archive/system.md:270`「提交历史可供 UI 撤销」）。kalyx 不提供撤销（`plans/kalyx-target-scope.md:409` 把依赖图、事务与撤销划给 krepi 文档服务）。
 - 负责人 2026-11-09 已定（B61）。
 
 **工程要点**
@@ -557,7 +557,7 @@ Scratchpad：a := 2；f(x) := a*x^2；计算页历史：f(3) → 18
 **实际应用**
 
 - TI-Nspire：保存到当前打开的文档时，Scratchpad 的页加入该文档；保存到新文档时，这些页转成一个未保存的文档（官方指南，2026-11-08 核对）；变量是否随页面带入、页落在哪个问题，该页没有写（未核实）。
-- krepi 旧计划把冲突检测放在文档服务：`plans/archive/system.md:261`「同名变量跨 Problem 隔离、Scratchpad 复制入文档时同名冲突报错」。
+- krepi 旧计划把冲突检测放在文档服务：`archive/plans/archive/system.md:261`「同名变量跨 Problem 隔离、Scratchpad 复制入文档时同名冲突报错」。
 
 **接口与结果**
 
@@ -771,7 +771,7 @@ pub enum Fallback { Default, SingleRegion(RegionId) }
 
 **示例**
 
-- krepi 0.2 上保存到 tmpfs，重启文档服务后再打开，源内容、作用域与结果版本一致（旧判据 `plans/archive/system.md:264`「保存→重启服务→重开后源、作用域与结果版本一致」）；界面在这一阶段显示“未持久”，不显示“已保存”。
+- krepi 0.2 上保存到 tmpfs，重启文档服务后再打开，源内容、作用域与结果版本一致（旧判据 `archive/plans/archive/system.md:264`「保存→重启服务→重开后源、作用域与结果版本一致」）；界面在这一阶段显示“未持久”，不显示“已保存”。
 - kalyx 升级后重开文档：缓存结果的引擎版本不再匹配，全部标为过期，按后台策略重算。
 - 关闭有未保存内容的文档：保存、放弃、取消关闭三种选择（`docs/architecture/application-platform.md:63`「关闭则明确处理未保存内容、取消作业、销毁视图和回收句柄」）。
 - kosmo 的计算器进程崩溃并被重启：视图从文档与会话状态重建，已提交的内容都在，最后一次停顿之后未提交的编辑可能丢失。
@@ -892,7 +892,7 @@ pub enum Rejection { Cycle(CycleReport), Conflict { current: EnvVersion }, React
 pub enum RegionState { Current, Computing, Stale, Failed(ErrorKind), Blocked { by: Name }, Disabled, ManualRun }
 ```
 
-订阅：按版本批量投递区域状态与结果，旧版本的结果丢弃（旧判据 `plans/archive/system.md:269`「关闭视图不取消 Job，结果按版本批量投递，旧版本结果丢弃」）。
+订阅：按版本批量投递区域状态与结果，旧版本的结果丢弃（旧判据 `archive/plans/archive/system.md:269`「关闭视图不取消 Job，结果按版本批量投递，旧版本结果丢弃」）。
 
 **前置条件**
 
@@ -1050,7 +1050,7 @@ pub struct UndoAvailability { pub undo: Option<UndoLabel>, pub redo: Option<Undo
 
 **前置条件**
 
-- krepi 0.2「文档与 GUI 桥接」的提交历史（锚 P2；旧判据 `plans/archive/system.md:270`「提交历史可供 UI 撤销」）与 W15（0.4）。
+- krepi 0.2「文档与 GUI 桥接」的提交历史（锚 P2；旧判据 `archive/plans/archive/system.md:270`「提交历史可供 UI 撤销」）与 W15（0.4）。
 - W05 的文档级部分（0.5）与 E 域的 E15（编辑器本地一层）。
 - 负责人 2026-11-09 已定（B61）。
 
@@ -1185,7 +1185,7 @@ pub struct NotesDoc { pub schema: SchemaVersion, pub blocks: Vec<Block>, pub ann
 pub enum Step { Insert(Pos, Fragment), Delete(Pos, Pos), Mark(Pos, Pos, MarkOp) }   // 可以无损求逆，并给出位置映射
 ```
 
-结果：Notes 的源内容是带类型标签与模式版本的 `NotesDoc`，经文档服务以有界的不透明字节保存；未知节点显示占位、原样保留；图片按资源引用，文档服务只收已解码的位图（旧判据 `plans/archive/system.md:263`「图片与字体只以已解码位图或字形图集上传，有单资源与总字节上限，服务不解码、不光栅化」）。
+结果：Notes 的源内容是带类型标签与模式版本的 `NotesDoc`，经文档服务以有界的不透明字节保存；未知节点显示占位、原样保留；图片按资源引用，文档服务只收已解码的位图（旧判据 `archive/plans/archive/system.md:263`「图片与字体只以已解码位图或字形图集上传，有单资源与总字节上限，服务不解码、不光栅化」）。
 
 **前置条件**
 
@@ -1560,7 +1560,7 @@ pub enum PrepareResult { Ready(Generation), TimedOut { unsaved: Vec<DocId> }, Fa
 - 图形视图、采样与拖动的分工（U02–U05、C06）归 U、C 域与 kamp；几何视图（U07）与 kyklo、证明区域（U08）与 krino 各自的界面；数据表与统计（U09）与金融（U10）的归属待定（B69）。
 - 外壳的窗口策略（H02）、文档列表（H13）、设备管理（H09）与休眠、恢复与低电保存（H11）的界面归 H 域；本域只给它们文档一侧的语义。
 - 带副作用的程序单元与编程应用（U11、U13）、区域内的停止控件与有界输出（C10、C11）归 U、C 域；本域只有“需手动运行”的状态。
-- 电脑端编辑与资源交换（CAP-17、IF-16）在 U 域与 krepi 0.5；多设备并发合并与云同步不在任何计划中（`plans/archive/system.md:494`「云同步；多设备并发冲突合并」）。
+- 电脑端编辑与资源交换（CAP-17、IF-16）在 U 域与 krepi 0.5；多设备并发合并与云同步不在任何计划中（`archive/plans/archive/system.md:494`「云同步；多设备并发冲突合并」）。
 - TI-Nspire 的 `.tns` 文档的读写：`kosmo:docs/scope.md:126-128`「Reading or writing its `.tns` documents, TI-Basic and……the TI Lua API are open compatibility questions and are not planned features.」
 - 化学方程的配平与化学求解：明确排除（`docs/product/capabilities.md:41`）。
 

@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T03 Lean PAL 与 stdlib 分区校验器采用公共机制并改写测试（T03 第二十批）
 
 - 日期/时区：2026-10-29（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第十九批](2026-10-26-m20-t03-build-seed-mechanics.md)，设计与分批计划见 [T03 第十二批](2026-10-26-m20-t03-layout.md)。
+- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第十九批](2026-10-26-m20-t03-build-seed-mechanics.md)，设计与分批计划见 [T03 第十二批](2026-10-26-m20-t03-layout.md)。
 - 工作状态：IN PROGRESS（PR E 第四组；其后为 llvm/native/glibc-native 并去掉过渡适配宏，最后清理）。
 - 验证结果：QUALIFIED（宿主检查 PASS，收据 `artifacts/validation/20261029T175854Z/summary.json`，head `3cb10534bee6105c88e096b850d9cb39d2f1ab91`，dirty false，10 步退出码 0；完整 Python 主机测试 2,299 项仅余既有 `test_feature_gate` 一项错误）。
 - 此次范围与完成条件：

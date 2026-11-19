@@ -1,9 +1,9 @@
 # casxi · System：当前状态
 
-> **已冻结（2026-11-03）。** 本页保留 System 计划冻结时的状态值与证据入口，不再更新；下文的“当前”“下一步”与活动位只描述冻结时的情况。冻结依据见 [ADR-0017](../../docs/decisions/0017-krepi-refoundation.md)，krepi 的当前状态见 [krepi 0.1 状态](../projects/krepi-0.1.md)，旧编号的去向见 [krepi 旧编号对照](../../plans/krepi-id-migration.md)。这里的 PASS、QUALIFIED 与 FAILED 只说明旧树 `erthoaers/casxi-system`（标签 `legacy/2026-11-03`），不计为 krepi 的验收。
+> **已冻结（2026-11-03）。** 本页保留 System 计划冻结时的状态值与证据入口，不再更新；下文的“当前”“下一步”与活动位只描述冻结时的情况。冻结依据见 [ADR-0017](../../../docs/decisions/0017-krepi-refoundation.md)，krepi 的当前状态见 [krepi 0.1 状态](../../../progress/projects/krepi-0.1.md)，旧编号的去向见 [krepi 旧编号对照](../../../plans/krepi-id-migration.md)。这里的 PASS、QUALIFIED 与 FAILED 只说明旧树 `erthoaers/casxi-system`（标签 `legacy/2026-11-03`），不计为 krepi 的验收。
 
 - 更新时间：2026-11-03（America/Los_Angeles）。
-- 规则：任务定义、完成判据与 [推进队列](../../plans/archive/system.md#推进队列) 见 [System 计划](../../plans/archive/system.md)；开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)（[ADR-0016](../../docs/decisions/0016-system-task-scoping.md)）。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。
+- 规则：任务定义、完成判据与 [推进队列](../../plans/archive/system.md#推进队列) 见 [System 计划](../../plans/archive/system.md)；开工、停止与记录规则见 [任务边界与防扩张规则](../../../docs/governance/task-scoping.md)（[ADR-0016](../../../docs/decisions/0016-system-task-scoping.md)）。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。
 - 2026-11-01 之前的状态叙述、检查点、续作约束与完整证据索引原文见 [状态页归档](../history/system/2026-11-01-status-archive.md)；本次改写见 [任务边界改写记录](../history/system/2026-11-01-task-scoping.md)。
 - 未列入下表的计划任务为 PLANNED / NOT RUN。已开工任务中，依赖未全部 COMPLETE 或不在推进队列活动位的记为 BLOCKED（TS-18），已有证据保留。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成，不表示其任务位于活动位。
 
@@ -43,7 +43,7 @@
 | system/V03 | IN PROGRESS | QUALIFIED | T00 有 20 条 Owner 辅助定理（候选后端，未登记 required）；T06 探测已完成，待缺口交接后关闭；T01、T02 待 system/V07/T01；T03–T05、T07 为纲要。SMP、弱内存与跨核回收未证明 |
 | system/V04 | IN PROGRESS | QUALIFIED | T00 设计契约与方法探测已验收；T04 依赖已满足、待排入推进队列，T05、T06 待 T04；T01–T03 为纲要。二进制对应、证明包与发布声明未开始；OPEN 义务公开列出，不要求清零 |
 | system/V05 | COMPLETE | PASS | T00 历史同源选型、T01 REF required 与 T02 实际状态连接分别验收；Lean+Aeneas 三目标完整门及真实等待组合通过，活动比较工程已归档，见 [最终收据](../history/system/2026-10-11-proof-development.md)；不外推其它 Rust/unsafe/SMP 范围。PASS 只对历史候选成立，当前门状态与工具再资格见 system/V07 行 |
-| system/V06 | COMPLETE | PASS | 已结案，范围见计划任务行；证据 [开发规范](../../docs/governance/proof-development.md)；原状态说明见 [状态页归档](../history/system/2026-11-01-status-archive.md) |
+| system/V06 | COMPLETE | PASS | 已结案，范围见计划任务行；证据 [开发规范](../../../docs/governance/proof-development.md)；原状态说明见 [状态页归档](../history/system/2026-11-01-status-archive.md) |
 | system/V07 | PLANNED | NOT RUN | T00–T03 为门恢复阶段，T04、T05 为纲要。main 上 required 与 feature 为 REJECTED：OW 在 Aeneas 提取失败，激活登记未更新，见 [main 集成](../history/system/2026-10-25-runtime-checkpoint-integration.md) |
 | system/V08 | PLANNED | NOT RUN | 候选 3 项（2 实做、1 文献）与 3 个原语已冻结；现有低层后端不能表达 DAIF、acquire/release 与独占对指令；后端由负责人以 ADR 选定；未开始 |
 | system/V09 | PLANNED | NOT RUN | T00 义务登记依赖已满足、待排入推进队列；T01 有界等待、T02 最终排空为纲要；栈最坏界、WCET、公平性与最终排空尚无证明 |
@@ -97,7 +97,7 @@
 | system/M20/T02 | COMPLETE | PASS | D1–D5 ✓；`tests/` 269 项移交清单（main@bcdc1ac），13 项待负责人裁定（OD-01）；[开工记录](../history/system/2026-11-01-m20-t02-start.md)，[关闭记录](../history/system/2026-11-01-m20-t02-close.md) |
 | system/M20/T03 | COMPLETE | PASS | D1–D6 ✓；`scripts/` 133 个文件归属清单 111 项（main@bcdc1ac），T06 记录 29、T07 记录 17，10 项待负责人裁定（OD-01）；[开工记录](../history/system/2026-11-01-m20-t03-start.md)，[关闭记录](../history/system/2026-11-01-m20-t03-close.md) |
 | system/M20/T04 | COMPLETE | QUALIFIED | D1–D6 ✓；批 3 删 45 项、删减 2 项，抓取一对移交 T05，DS-25 关闭；限定：RP1 板级流程未运行。[开工](../history/system/2026-11-01-m20-t04-start.md)，[批 1](../history/system/2026-11-01-m20-t04-board-transport.md)，[批 2](../history/system/2026-11-01-m20-t04-pi5-suites.md)，[批 3](../history/system/2026-11-03-m20-t04-pi5-delete.md) |
-| system/V00/T00 | COMPLETE | PASS | [形式化契约](../../docs/architecture/kernel-formal-verification.md)、独立 wait 规范/投影及实际源码边界已核对；安全/活性/硬件/二进制义务分别登记，证明外层仍开放 |
+| system/V00/T00 | COMPLETE | PASS | [形式化契约](../../../docs/architecture/kernel-formal-verification.md)、独立 wait 规范/投影及实际源码边界已核对；安全/活性/硬件/二进制义务分别登记，证明外层仍开放 |
 | system/V00/T01 | COMPLETE | PASS | 原 wait core required 门已在最终三目标门中按自身工具身份重跑，13 项关键义务/36 个定理审计通过；新增 REF/OW 分别由 V05/V06 验收，CI/整核未验，见 [最终收据](../history/system/2026-10-11-proof-development.md)；历史门控/源变异证据保留 |
 | system/V00/T02 | BLOCKED | QUALIFIED | D1–D6 未勾选。hosted 冷构建/资格/seal 与叶子证据保留，但 e28c2c1 进入资格闭包后不能直接引用；2026-10-25 b71 安装待按 D2 核对。CI 已移至 V07/T05，见 [停止点](../history/system/2026-10-12-formal-validation-stop-point.md)；BLOCKED：不在推进队列活动位（ADR-0016）；解除：进入活动位 |
 | system/V00/T03 | COMPLETE | PASS | 实际私有 Thread 构造、snapshot/apply 与 wait core 在同一 ObjectWait 提取工程中证明初始投影、不变式、双向 roundtrip 和无关字段 frame；OW-02 正向及写回破坏负例通过，见 [最终收据](../history/system/2026-10-11-proof-development.md) |
@@ -195,7 +195,7 @@
 
 ## 协同实验状态
 
-这里的 E01–E08 指 [内核候选实验](../../docs/research/kernel-experiments-2026-10.md)，不与已迁移到 T05–T08 的旧 M05-E 编号混用。下表不改变实验的完整验收要求。
+这里的 E01–E08 指 [内核候选实验](../../../docs/research/kernel-experiments-2026-10.md)，不与已迁移到 T05–T08 的旧 M05-E 编号混用。下表不改变实验的完整验收要求。
 
 | 实验 | 已有结果与尚缺范围 |
 | --- | --- |
@@ -212,7 +212,7 @@
 
 已确认 Pi 5 8GB、27W 电源、主动散热，Waveshare USB TO TTL (D) / FT232RNL，SH1.0 接专用三针 UART、3.3V TTL 档。历史“官方 Debug Probe”已被实际型号澄清取代。网络启动配置已将 EEPROM 更新为 `2026-09-25 / 1accd6659983613cd104973ce2432da14f1a7682`，新日志的 BL31 为 `v2.6-241-g36761b276`；原已验收负载仍绑定旧固件，不由无卡启动测试推定跨版本重验完成。
 
-Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完成无卡验证，Raspberry Pi OS Lite 卡保留作维护用途。备用 microSD 已经主机准备、装到 Pi 5，并通过 SDIO 身份及缓存关闭 SD 快照实机验收；64 MiB 授权测试区已初始化为 CASXIS01，原 exFAT 暂存格式不再可用。固定介质身份见 [只读验收](../history/system/2026-10-11-sdio-readonly.md)，卡内最近一次验收的程序/文档状态见 [服务恢复](../history/system/2026-10-11-service-recovery.md)，当前 TFTP 固定映射四核候选及结束 OFF 见 [Pi 5 四核验证](../history/system/2026-10-12-pi5-smp.md)，旧单核候选见 [跨核等待改动回归](../history/system/2026-10-12-parallel-ipc.md)，此前不访问卡的通道矩阵见 [运行时与测量](../history/system/2026-10-11-runtime-foundations.md)；续作仍核对实时状态。操作方法见 [网络启动](../../docs/architecture/pi5-network-boot.md) 和 [LCUS-1 控制](../../docs/architecture/pi5-relay-control.md)，精确记录见 [RP1 实机与介质登记](../history/system/2026-10-11-rp1-netboot.md)。
+Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完成无卡验证，Raspberry Pi OS Lite 卡保留作维护用途。备用 microSD 已经主机准备、装到 Pi 5，并通过 SDIO 身份及缓存关闭 SD 快照实机验收；64 MiB 授权测试区已初始化为 CASXIS01，原 exFAT 暂存格式不再可用。固定介质身份见 [只读验收](../history/system/2026-10-11-sdio-readonly.md)，卡内最近一次验收的程序/文档状态见 [服务恢复](../history/system/2026-10-11-service-recovery.md)，当前 TFTP 固定映射四核候选及结束 OFF 见 [Pi 5 四核验证](../history/system/2026-10-12-pi5-smp.md)，旧单核候选见 [跨核等待改动回归](../history/system/2026-10-12-parallel-ipc.md)，此前不访问卡的通道矩阵见 [运行时与测量](../history/system/2026-10-11-runtime-foundations.md)；续作仍核对实时状态。操作方法见 [网络启动](../../../docs/architecture/pi5-network-boot.md) 和 [LCUS-1 控制](../../../docs/architecture/pi5-relay-control.md)，精确记录见 [RP1 实机与介质登记](../history/system/2026-10-11-rp1-netboot.md)。
 
 实机 FDT 的三个 RAM bank 合计 8GiB 减 4MiB 空洞，不推断空洞用途。`system/M04/T05` 完整 RAM 验收制品的可分配/直接映射量为 8,583,925,760 字节；已验 PCIe 链路包为 8,583,901,184 字节；BAR/SYSINFO 包为 8,583,892,992 字节；最新 M05 集成包为 8,583,307,264 字节，各自按精确 ELF/保留区计算。各自的三次启动均验证六个边界页和高地址实际域负载；不是全 DRAM 压测。GPIO/UART 联合候选可分配量为 8,583,159,808 字节且三轮恢复；旧低 128MiB/cache-off/on 结果保留原范围。RP1 EL0 新候选每轮可分配量恢复至 8,583,122,944 字节；固定映射四核已另验；一般并行应用、跨核回收、DMA 与完整性能仍待各自硬件门。
 
@@ -369,6 +369,6 @@ Mac `10.0.0.3` 的 TFTP 与 Pi `10.0.0.4/8` 的 EEPROM 网络优先启动已完�
 | 独立 TTBR1 映射、块映射与完整 RAM 前置 | [映射验证](../history/system/2026-10-09-direct-map.md) |
 | 缓存物理入口、代码发布、模拟与新候选 | [缓存验证](../history/system/2026-10-09-cached-kernel.md) |
 
-原始日志、源码、测试与收据归 system；本仓历史正文中的旧编号/“当前”只代表当时。编号重排与管理同步没有重跑实现测试；外部同步范围和回读见 [Linear 登记](../linear.md)。
+原始日志、源码、测试与收据归 system；本仓历史正文中的旧编号/“当前”只代表当时。编号重排与管理同步没有重跑实现测试；外部同步范围和回读见 [Linear 登记](../../../progress/linear.md)。
 
 - [授权私有页面与 C 程序堆验证](../history/system/2026-10-11-private-pages.md)：Memory 权限、保留记账、九次模拟/三次实机及上游分配器边界。

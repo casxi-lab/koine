@@ -11,7 +11,7 @@ decided_by: [ADR-0017]
 - 责任仓库 / 支持配置：casxi-system；AArch64、`smp-scheduler-test`、QEMU 2 / 4 CPU、预创建的单进程四线程、固定共享地址空间；通过 `--threads-cancel` 显式启用。
 - 对应 CAP / 功能任务：CAP-23；`system/M08/T02`、`system/M08/T03`。
 - 证明责任：`system/V00/T28`、`system/V02/T02`、`system/V03/T00`–`system/V03/T04`、`system/V03/T07`、`system/V08/T01`；本实验不关闭这些完整任务。
-- 状态与证据：只维护在 [System 项目页](../../progress/archive/system.md)，关闭标准见 [System 计划](../../plans/archive/system.md)，遵循 [证明驱动开发规范](../governance/proof-development.md)。
+- 状态与证据：只维护在 [System 项目页](../../progress/archive/system.md)，关闭标准见 [System 计划](../../plans/archive/system.md)，遵循 [证明驱动开发规范](../../../docs/governance/proof-development.md)。
 - 需求依据：共享线程组必须在运行中兄弟实际停止并完成结算后才能回收。复用 system `docs/parallel-threads.md` 的整组关闭与退休契约，以及 `Manager::cancel_group_fixed`、精确停止邮箱和分阶段退休 API。
 
 ## 需求与非目标
@@ -83,7 +83,7 @@ system 的增量技术登记路径为 `docs/concurrency-thread-cancel-review.jso
 
 ## 验收与修复规则
 
-本提案的交付类型是**实验实现与限定运行证据**，`formal_acceptance=false`。依据 [开发规范](../governance/proof-development.md)，带 OPEN 义务的实验可以运行和收集证据，不能标记为正式功能验收。
+本提案的交付类型是**实验实现与限定运行证据**，`formal_acceptance=false`。依据 [开发规范](../../../docs/governance/proof-development.md)，带 OPEN 义务的实验可以运行和收集证据，不能标记为正式功能验收。
 
 - 分别审查独立需求、实际源码、共享状态所有权和串口解析器。解析器变异只证明检查器敏感性，不冒充生产实现的形式化负例。
 - 运行适用 Rust 单测、目标构建、协议检查、取消模式的 QEMU 2 / 4 CPU 确定性与多线程 TCG，以及原正常共享线程、私有取消和退休回归。主机测试、QEMU native EL0、Pi 5、性能分别记录；未运行项保持 NOT RUN。

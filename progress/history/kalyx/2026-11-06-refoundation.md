@@ -35,8 +35,8 @@ resolves: [OD-K06, OD-K09, OD-K10]
 
 ### cas 收尾
 
-- 移动之前在 cas-0.5 状态页写收尾状态（规则见 ADR-0024 决策 11）。结果：81 个 COMPLETE 保留；13 个在途行没有判据全部勾选、证据齐全的，全部 CANCELLED，连同 47 个未开工行共 60 个 CANCELLED；里程碑 cas/0.5/V00 的关闭条件在加入 T06 之前已满足，按 T00–T05 与 T07 记 COMPLETE，其余 16 个未关闭的里程碑 CANCELLED。每行去向见 [CAS 迁移表](../../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)。
-- 用 `git mv` 把 `plans/cas.md`、`cas-0.5.md`、`cas-target-scope.md`、`cas-versions.md` 移到 [plans/archive/](../../../plans/archive/cas-0.5.md)，把 `progress/projects/cas.md`、`cas-0.5.md` 移到 [progress/archive/](../../archive/cas-0.5.md)；每页页首加冻结说明，指向 ADR-0024；`cas-versions.md` 注明版本序列止于 v0.4.0，kalyx 从 0.1 起算。
+- 移动之前在 cas-0.5 状态页写收尾状态（规则见 ADR-0024 决策 11）。结果：81 个 COMPLETE 保留；13 个在途行没有判据全部勾选、证据齐全的，全部 CANCELLED，连同 47 个未开工行共 60 个 CANCELLED；里程碑 cas/0.5/V00 的关闭条件在加入 T06 之前已满足，按 T00–T05 与 T07 记 COMPLETE，其余 16 个未关闭的里程碑 CANCELLED。每行去向见 [CAS 迁移表](../../../archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)。
+- 用 `git mv` 把 `plans/cas.md`、`cas-0.5.md`、`cas-target-scope.md`、`cas-versions.md` 移到 [plans/archive/](../../../archive/plans/archive/cas-0.5.md)，把 `progress/projects/cas.md`、`cas-0.5.md` 移到 [progress/archive/](../../../archive/progress/archive/cas-0.5.md)；每页页首加冻结说明，指向 ADR-0024；`cas-versions.md` 注明版本序列止于 v0.4.0，kalyx 从 0.1 起算。
 - formal-cache 停止发布。项目组 `AGENTS.md` 中对应的一段由负责人或维护者退役，本 PR 不改。
 
 ## krepi 随附变更

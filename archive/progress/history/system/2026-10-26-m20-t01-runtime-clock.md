@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T01 运行时时钟套件改写（导入链第二层）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T01`（工具 crate 与 QEMU 核心试点），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [第一步记录](2026-10-26-m20-t01-qemu-core.md)。
+- Task / Milestone：`system/M20/T01`（工具 crate 与 QEMU 核心试点），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [第一步记录](2026-10-26-m20-t01-qemu-core.md)。
 - 工作状态：IN PROGRESS（导入链第二层 `qemu_runtime` 的套件职责已由 Rust 承担；`qemu_userspace` 及更高层尚未改写）。
 - 验证结果：QUALIFIED（宿主检查 PASS；Rust 与 Python 运行时套件在同一镜像上三次启动的收据在全部确定性字段一致；完整 Python 主机测试仍含 main 既有的一个错误）。
 - 此次范围与完成条件：把 `tests/qemu_runtime.py` 的套件（就绪、回显、空闲时钟、输入负载、致命断点五个相位，含 `CASXI_STATS` 全部不变量与有界故障轨迹解析）改写为 `cargo xtask suite kernel/runtime-clock`，双跑一致；把旧设计文档 `docs/runtime-clock.md` 改写为功能文档 `system.kernel.runtime-clock`。

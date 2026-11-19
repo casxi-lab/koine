@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T02 Python 删除批次一（T02 第十三批）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T02`（套件与主机测试替换），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [T02 第十二批](2026-10-26-m20-t02-channel-analyses.md)。
+- Task / Milestone：`system/M20/T02`（套件与主机测试替换），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [T02 第十二批](2026-10-26-m20-t02-channel-analyses.md)。
 - 工作状态：IN PROGRESS（已删除 36 个有 Rust 对应物且不再被保留模块导入的 Python 运行器／协议模块／分析与 24 个对应测试文件，迁移映射记 `rewritten`；核心 QEMU 运行器库与其测试因 Pi 5 运行器（T04）和审计脚本（T03）仍导入而保留，待 T04 后删除）。
 - 验证结果：QUALIFIED（宿主检查 PASS；受影响的 10 份复核清单重指向 Rust 对应物后全部 `BINDINGS_VALID`（serial-policy／supervisor 两份 main 既有 FAIL 不变）；完整 Python 主机测试 3,100 项（删除前 3,211）仅含 main 既有的一个 `test_feature_gate` 错误）。
 - 此次范围与完成条件：删除清单见下；`docs/features` 四份文档的 `tests`／`suites` 列表移除 Python 项，`docs/testing.md`／`pi5-kernel.md`／`private-memory.md`／`virtio-block.md` 及三份功能文档中的 Python 命令改为 `cargo xtask suite` 形式；补齐两处缺失的 Rust 对应测试（`parallel_ipc_protocol` → `system.kernel.parallel-dispatch` ex7，`media_workspace` → `tools/src/media.rs` 单元测试）；`kernel/parallel` 报告的 `validators` 改绑 Rust 源；复核清单 83 条 `test_refs`／`source_refs` 与 3 条 `selected_support_modules` 重指向。

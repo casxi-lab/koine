@@ -7,7 +7,7 @@ import unittest
 from check_cas_stages import validate_cas_stages
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ('plans/archive/cas-0.5.md', 'progress/archive/cas-0.5.md', 'plans/archive/cas.md', 'plans/cas-id-migration.md')
+FILES = ('archive/plans/archive/cas-0.5.md', 'archive/progress/archive/cas-0.5.md', 'archive/plans/archive/cas.md', 'archive/plans/cas-id-migration.md')
 
 
 def set_state(text, ident, work, result=None):
@@ -95,8 +95,8 @@ class CasStages(unittest.TestCase):
         self.assertTrue(any('undefined CAS stage dependency cas/0.6/F00' in error for error in self.errors()))
 
 
-PLAN = 'plans/archive/cas-0.5.md'
-STATE = 'progress/archive/cas-0.5.md'
+PLAN = 'archive/plans/archive/cas-0.5.md'
+STATE = 'archive/progress/archive/cas-0.5.md'
 
 FIXTURE_PLAN = '''# CAS 0.5（归档）
 
@@ -199,11 +199,11 @@ class FrozenStages(unittest.TestCase):
     def test_missing_archived_stage(self):
         (self.root / PLAN).unlink()
         del self.docs[(self.root / PLAN).resolve()]
-        self.assertError('missing archived CAS stage plans: plans/archive/cas-<stage>.md')
+        self.assertError('missing archived CAS stage plans: archive/plans/archive/cas-<stage>.md')
 
     def test_missing_archived_state(self):
         del self.docs[(self.root / STATE).resolve()]
-        self.assertError('missing CAS stage state: progress/archive/cas-0.5.md')
+        self.assertError('missing CAS stage state: archive/progress/archive/cas-0.5.md')
 
 
 if __name__ == '__main__':

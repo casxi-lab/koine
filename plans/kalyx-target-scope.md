@@ -1,6 +1,6 @@
 # kalyx 目标全集
 
-整理日期：2026-11-06（America/Los_Angeles）。本文定义 kalyx 在 0.1 之后的目标范围：0.2–1.0 各版本交付什么、依赖什么、怎样过门，以及 1.0 之后按使用加深的部分。依据是 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md) 与其中记录的负责人决定，过程见 [立项记录](../progress/history/kalyx/2026-11-06-refoundation.md)。功能域 A–Q、子功能 A1–Q7 与横切工程 X1–X8 的定义不在本文复述，以归档的 [CAS 目标功能全集](archive/cas-target-scope.md)（下称归档全集）与 [各域研究文档](../docs/research/cas-target/) 为准；归档全集的“当前基础”一列是 2026-10-13 对冻结树的快照，不描述 kalyx。
+整理日期：2026-11-06（America/Los_Angeles）。本文定义 kalyx 在 0.1 之后的目标范围：0.2–1.0 各版本交付什么、依赖什么、怎样过门，以及 1.0 之后按使用加深的部分。依据是 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md) 与其中记录的负责人决定，过程见 [立项记录](../progress/history/kalyx/2026-11-06-refoundation.md)。功能域 A–Q、子功能 A1–Q7 与横切工程 X1–X8 的定义不在本文复述，以归档的 [CAS 目标功能全集](../archive/plans/archive/cas-target-scope.md)（下称归档全集）与 [各域研究文档](../docs/research/cas-target/) 为准；归档全集的“当前基础”一列是 2026-10-13 对冻结树的快照，不描述 kalyx。
 
 本文只定义范围，不分配里程碑与任务编号，也不表示任何条目已经批准实施；已实例化的版本只记下里程碑编号。0.1、0.2 的里程碑、任务与推进队列以 [0.1 阶段计划](kalyx-0.1.md)、[0.2 阶段计划](kalyx-0.2.md) 为准；执行状态与待负责人决定以 [0.1 阶段状态](../progress/projects/kalyx-0.1.md)、[0.2 阶段状态](../progress/projects/kalyx-0.2.md) 为准，krepi 会话的外部答复记在 0.1 阶段状态；编号、等级表与护栏子集以 [kalyx 交付计划](kalyx.md) 为准。冻结树指 casxi-cas 的 `f2d2fba`（标签 `legacy/2026-11-05`），只作参考与差分神谕，它的测试与证明不计为 kalyx 的验收。
 
@@ -422,12 +422,12 @@ kalyx 从 0.1 起算，casxi-cas 的版本序列止于 v0.4.0。
 
 | 决定 | 组件与版本 |
 | --- | --- |
-| `rootn` 的次数作普通参数，按值的类别报错（2026-10-22、10-26；[CAS-FUNC-001](../docs/proposals/cas-function-registry.md)） | X2，0.2 |
-| [CAS-FIELD-001](../docs/proposals/cas-coefficient-fields.md) 版本 4 的决定表：问题 3（与问题 2）；问题 4–8，其中问题 5、8 是对版本 2 决定 (a) 的两处构造界例外 | 问题 2、3：X1，0.2；问题 4、6、7：0.4 的 X1-EXT；问题 5、8：0.4 F 域的数域公共扩域 |
-| `InsufficientPrecision` 只由评估给出，`IterationLimit` 不提升精度，所有尝试共用一个 `Context`（2026-10-22；[CAS-NUM-001](../docs/proposals/cas-numerical-evaluation.md)） | X3 求值框架，0.3 |
-| [CAS-COLL-001](../docs/proposals/cas-collections.md) 的用户决定 16、19（步与调用看不到循环体记录的帧成本） | X5，0.3 |
-| [CAS-ENC-001](../docs/proposals/cas-stable-encoding.md) 的用户决定 8（没有正次数项的多项式计入一次变量名，范围由用户决定 28 限定） | X7，0.3 |
-| [CAS-FLOAT-001](../docs/proposals/cas-binary64.md) 的用户决定 34（原语模块中的三项故障由测试接受） | X6，0.3 |
+| `rootn` 的次数作普通参数，按值的类别报错（2026-10-22、10-26；[CAS-FUNC-001](../archive/docs/proposals/cas-function-registry.md)） | X2，0.2 |
+| [CAS-FIELD-001](../archive/docs/proposals/cas-coefficient-fields.md) 版本 4 的决定表：问题 3（与问题 2）；问题 4–8，其中问题 5、8 是对版本 2 决定 (a) 的两处构造界例外 | 问题 2、3：X1，0.2；问题 4、6、7：0.4 的 X1-EXT；问题 5、8：0.4 F 域的数域公共扩域 |
+| `InsufficientPrecision` 只由评估给出，`IterationLimit` 不提升精度，所有尝试共用一个 `Context`（2026-10-22；[CAS-NUM-001](../archive/docs/proposals/cas-numerical-evaluation.md)） | X3 求值框架，0.3 |
+| [CAS-COLL-001](../archive/docs/proposals/cas-collections.md) 的用户决定 16、19（步与调用看不到循环体记录的帧成本） | X5，0.3 |
+| [CAS-ENC-001](../archive/docs/proposals/cas-stable-encoding.md) 的用户决定 8（没有正次数项的多项式计入一次变量名，范围由用户决定 28 限定） | X7，0.3 |
+| [CAS-FLOAT-001](../archive/docs/proposals/cas-binary64.md) 的用户决定 34（原语模块中的三项故障由测试接受） | X6，0.3 |
 | 归档决定 5（角度无量纲）、9（常数集默认版次） | L，0.7 |
 | 归档决定 8（金融精确路径的规模） | N，0.7 |
 | 归档决定 12（不平衡设计的方差分析） | M7，0.6 |

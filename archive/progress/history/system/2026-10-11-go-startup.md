@@ -16,7 +16,7 @@ Go 1.27.1 / `862c888e612ac346c7c4d99c9392bdfd265f33b0`，Darwin/arm64、GOARM64=
 
 Darwin 和 Linux/arm64 各登记 379 个标准包，分别对应 1,209 和 1,233 个平台选择后的测试文件，均标 NOT_RUN。固定源码另编译 Linux/arm64 静态 ELF，SHA-256 `38e26916167999a3335655741648b6f601e15fa1c8d03c3ba5ca4f9715216ee4`，仅做格式检查，未执行；`GOOS=casxi` 必须明确拒绝。Go 原生 port、Linux 兼容运行、完整 API/上游套件、真实设备网络和 SMP 性能均未验收。
 
-Go 实现适配归 system/EL0，内核仍为 Rust/no_std。G/M/P、GC worker、cgo 工作计入同一主体额度；Go 内部 ABI 与 AAPCS64 分列，内核抢占不等于 GC 安全点，GOMAXPROCS/软内存限制不等于系统配额。跨语言指针、异步停止、netpoll/信号、正常 defer 与强杀回收等契约见 [标准库设计](../../../docs/architecture/standard-library-support.md#go-runtime-与系统边界)。
+Go 实现适配归 system/EL0，内核仍为 Rust/no_std。G/M/P、GC worker、cgo 工作计入同一主体额度；Go 内部 ABI 与 AAPCS64 分列，内核抢占不等于 GC 安全点，GOMAXPROCS/软内存限制不等于系统配额。跨语言指针、异步停止、netpoll/信号、正常 defer 与强杀回收等契约见 [标准库设计](../../../../docs/architecture/standard-library-support.md#go-runtime-与系统边界)。
 
 ## 原生启动数据实现
 

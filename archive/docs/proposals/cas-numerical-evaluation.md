@@ -6,7 +6,7 @@
 - 功能任务 / 证明任务：cas/0.5/F03/T00–T07；cas/0.5/V04/T00–T03（[0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f03-特殊函数数值内核) 的 cas/0.5/F03 与 [cas/0.5/V04](../../plans/archive/cas-0.5.md#cas05v04-数值求值框架的误差界)）；版本 3 的规格是 cas/0.5/F03/T02 在实现之前的规格部分。任务状态只维护在 [0.5 阶段状态](../../progress/archive/cas-0.5.md)。
 - 提案工作状态：IN PROGRESS（版本 1 的规格已交付，模块与其全部定理名登记在 `verification/targets.json` 的 `specifications` 中，由门构建与审计；版本 2 的全部 157 个定理（含新增的 25 个）自 casxi-cas `07ad783`（PR #33）起登记并由门审计；版本 2 的语义审查由两名独立审查者完成并已通过（[审查记录](../../progress/history/cas/2026-10-15-num-spec-v2-review.md)），审查要求的规格见证使 Enclosures 的定理增至 161 个；版本 3 的规格与契约以 casxi-cas `3b54169`（基于 `main@395baf2`）提交，经变基与拣选进入合并分支 `verify/foundation-six`（基于 `main@ebb18df`，其中为 `310859f`），经 [PR #60](https://github.com/erthoaers/casxi-cas/pull/60) 合并（`bac5410`），`Casxi.Spec.Enclosures` 登记 186 个定理、新模块 `Casxi.Spec.Hypergeometric` 登记 141 个定理；版本 3 的语义审查经两对审查（各含规格忠实性与 Lean 严谨性两种视角）、修订与独立复核后通过，见 [版本 3 的审查](#版本-3-的审查) 与 [第六批记录](../../progress/history/cas/2026-10-25-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md#超几何级数求值器的规格)；超几何级数求值器的实现与实现审查属于 cas/0.5/F03/T02，实现审查经三个视角多轮之后接受，实现随第七批的合并列车经 [PR #67](https://github.com/erthoaers/casxi-cas/pull/67) 合并（`c80f526`，[第七批记录](../../progress/history/cas/2026-10-27-wave-seven.md#线-2超几何级数求值器)）；通用级数求和器、各求值器、二进制分裂与初等内核重写属于 cas/0.5/F03，精化与误差界证明属于 cas/0.5/V04/T01–T03）。
 - 迁移说明：版本 1–3 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `0581d0f` 的版本（`git show 0581d0f:docs/proposals/cas-numerical-evaluation.md`，为版本 3 的全文；版本 1 与版本 2 的最后全文分别在提交 `77efee0` 与 `f137cf9`；版本 3 合并时的契约原文见 casxi-cas `bac5410` 的 `docs/conventions/numerical-evaluators.md`，迁移前的最后文本在 `bc5e9de`）；契约、需求与规格设计自 casxi-cas 合并提交 `26b9eb2`（[PR #75](https://github.com/erthoaers/casxi-cas/pull/75)）起、证明路径自 casxi-cas 合并提交 `e7ffc72`（[PR #77](https://github.com/erthoaers/casxi-cas/pull/77)）起只在 casxi-cas 维护。
-- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`；决策见 [ADR-0010](../decisions/0010-cas-foundations-and-formal-verification.md)。需求依据中留在本仓库的是 [0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f03-特殊函数数值内核) 对 cas/0.5/F03 的要求（版本 3 依据按负责人决定改写后的 cas/0.5/F03/T02 计划行）与研究文档的 [X3](../research/cas-target/x-cross-cutting.md#x3-特殊函数数值内核)，版本 2、3 的设计决定以它为参照。
+- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`；决策见 [ADR-0010](../../../docs/decisions/0010-cas-foundations-and-formal-verification.md)。需求依据中留在本仓库的是 [0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f03-特殊函数数值内核) 对 cas/0.5/F03 的要求（版本 3 依据按负责人决定改写后的 cas/0.5/F03/T02 计划行）与研究文档的 [X3](../../../docs/research/cas-target/x-cross-cutting.md#x3-特殊函数数值内核)，版本 2、3 的设计决定以它为参照。
 
 ## 需求索引
 
@@ -107,7 +107,7 @@
 
 ## 版本 2 的设计决定
 
-以下决定随求值器契约一起作出，收窄或调整了 [X3 的建议方案](../research/cas-target/x-cross-cutting.md#x3-特殊函数数值内核) 或补足了它没有规定的情形，随版本 2 一起审查。它们约束 cas/0.5/F03 的实现，不改变规格的定理。
+以下决定随求值器契约一起作出，收窄或调整了 [X3 的建议方案](../../../docs/research/cas-target/x-cross-cutting.md#x3-特殊函数数值内核) 或补足了它没有规定的情形，随版本 2 一起审查。它们约束 cas/0.5/F03 的实现，不改变规格的定理。
 
 | 决定 | 契约章节 | 与 X3 及计划的关系 | 理由 |
 | --- | --- | --- | --- |

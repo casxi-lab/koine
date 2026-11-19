@@ -4,7 +4,7 @@
 
 ## 范围与待关闭项
 
-用户明确要求完整 CPython 生态，已修正 CAP-13、运行时契约、接口、M14/T00 和 Python 完整链路验收；MicroPython 不能替代这一要求。具体能力由 [运行时契约](../../../docs/architecture/runtime-integration.md) 维护。此前“CPython 仅为可选生态”的解释不再适用，不回写旧测试结果为完整 CPython 验收。
+用户明确要求完整 CPython 生态，已修正 CAP-13、运行时契约、接口、M14/T00 和 Python 完整链路验收；MicroPython 不能替代这一要求。具体能力由 [运行时契约](../../../../docs/architecture/runtime-integration.md) 维护。此前“CPython 仅为可选生态”的解释不再适用，不回写旧测试结果为完整 CPython 验收。
 
 | 任务 | 本次具体进展 | 仍需关闭 |
 | --- | --- | --- |
@@ -12,7 +12,7 @@
 | M14/T00 | 完整 CPython 标准库／包／原生扩展义务明确，109个源成员、297个模块名称及18个pip vendor清单绑定；Lean/Lake 的本地库和工具依赖继续审计 | 目标配置、配置后的传递依赖与许可、PAL 与全部未映射测试；名称清单、源绑定及少数样例均不等于语义闭合 |
 | M08/T00 | 新增 14 条架构论证与 327 个显式底层站点；修复最大深度 capability 派生链的命名空间额度回收 | 资源／对象／权限／设备／运行时等其余适用语义、独立探针及入口汇总；需要合并现场清单与所有论证，不以局部计数代替全量审查 |
 
-[ADR-0008](../../../docs/decisions/0008-native-runtime-providers.md) 记录完整原生 glibc/NPTL/rtld 与 LLVM 运行时提供者设计；初始 newlib 和 Linux 兼容配置分别保留。源码选型不是可构建、可运行或许可闭环结论。
+[ADR-0008](../../../../docs/decisions/0008-native-runtime-providers.md) 记录完整原生 glibc/NPTL/rtld 与 LLVM 运行时提供者设计；初始 newlib 和 Linux 兼容配置分别保留。源码选型不是可构建、可运行或许可闭环结论。
 
 ## 实现与验证
 

@@ -20,7 +20,7 @@ decided_by: [ADR-0035]
 | `plan` | [`plans/krepi-0.1.md`][plan] | `mk` | [`docs/architecture/microkernel.md`][mk] |
 | `scope` | [`plans/krepi-target-scope.md`][ts] | `ifc` | [`docs/architecture/interfaces.md`][ifc] |
 | `krepi-plan` | [`plans/krepi.md`][kp] | `hw` | [`docs/architecture/hardware-platform.md`][hw] |
-| `mig` | [`plans/krepi-id-migration.md`][mig] | `sa` | [`plans/archive/system.md`][sa] |
+| `mig` | [`plans/krepi-id-migration.md`][mig] | `sa` | [`archive/plans/archive/system.md`][sa] |
 | `a05` | [`docs/decisions/0005-rust-microkernel.md`][a05] | `a19` | [`docs/decisions/0019-krepi-layout-tiers-checkpoints.md`][a19] |
 | `a20` | [`docs/decisions/0020-krepi-threat-model-integrity.md`][a20] | `a21` | [`docs/decisions/0021-krepi-object-abi-vm-execution.md`][a21] |
 | `a33` | [`docs/decisions/0033-kosmo-long-term-plan.md`][a33] | `p-tm` | [`docs/proposals/krepi-threat-model-integrity.md`][ptm] |
@@ -453,7 +453,7 @@ logical trusted base of proof-checking results.
 [ts]: ../../plans/krepi-target-scope.md
 [kp]: ../../plans/krepi.md
 [mig]: ../../plans/krepi-id-migration.md
-[sa]: ../../plans/archive/system.md
+[sa]: ../../archive/plans/archive/system.md
 [sr]: ../../progress/history/krepi/2026-11-09-f01-t03-start.md
 [a05]: ../decisions/0005-rust-microkernel.md
 [a19]: ../decisions/0019-krepi-layout-tiers-checkpoints.md

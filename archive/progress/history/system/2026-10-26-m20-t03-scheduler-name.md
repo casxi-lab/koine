@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T03 调度器契约校验器改名与单记录命名规则（T03 第十五批）
 
 - 日期/时区：2026-10-29（America/Los_Angeles 2026-10-28 晚）。
-- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第十四批](2026-10-26-m20-t03-test-support.md)，设计与分批计划见 [T03 第十二批](2026-10-26-m20-t03-layout.md)。
+- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第十四批](2026-10-26-m20-t03-test-support.md)，设计与分批计划见 [T03 第十二批](2026-10-26-m20-t03-layout.md)。
 - 工作状态：IN PROGRESS（设计中的 A6，用户 2026-10-29 确认 Q4 改名；PR D 与 E 在后续批次）。
 - 验证结果：QUALIFIED（宿主检查 PASS，收据 `artifacts/validation/20261029T073425Z/summary.json`，head `9a121e9cc26919e586784ce80b0b122ac75a4ff8`，dirty false，10 步退出码 0；调度器默认、`--sources` 与非法参数运行及 hub 默认运行的回执与前批一致，仅改名路径和被移动、被编辑文件的摘要不同；完整 Python 主机测试 2,317 项仅余既有 `test_feature_gate` 一项错误）。
 - 此次范围与完成条件：

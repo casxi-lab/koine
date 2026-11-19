@@ -1,6 +1,6 @@
 # 2026-10-22 CAS 功能域文档第一批
 
-用户 2026-10-19 决定（决定 20–26，见 [ADR-0012](../../../docs/decisions/0012-cas-domain-documents.md)）：地基组件的需求、规格设计、证明路径与契约以 casxi-cas 的 `docs/domains/` 为唯一来源，每个研究功能域一个目录、一份完整的功能索引；本仓库的 CAS 提案原地缩为记录，研究文档作为背景。第一批是 19 份域索引，以及本会话负责的六个组件：上下文预算、重写、集合值、binary64、稳定编码与快速算术。系数域、函数注册表与数值求值器是第二批，等另一会话的分支合并后再做。本记录同时落地 CAS-REWRITE-001 版本 1 部分的复核。
+用户 2026-10-19 决定（决定 20–26，见 [ADR-0012](../../../../docs/decisions/0012-cas-domain-documents.md)）：地基组件的需求、规格设计、证明路径与契约以 casxi-cas 的 `docs/domains/` 为唯一来源，每个研究功能域一个目录、一份完整的功能索引；本仓库的 CAS 提案原地缩为记录，研究文档作为背景。第一批是 19 份域索引，以及本会话负责的六个组件：上下文预算、重写、集合值、binary64、稳定编码与快速算术。系数域、函数注册表与数值求值器是第二批，等另一会话的分支合并后再做。本记录同时落地 CAS-REWRITE-001 版本 1 部分的复核。
 
 ## 范围
 
@@ -14,7 +14,7 @@
 
 - 脚手架：`docs/conventions/` 下的重写、集合值与 binary64 契约以 `git mv` 移为 `docs/domains/cross-cutting/<组件>/contract.md` 并改写相对链接（`2fed1b9`）；`docs/domains/` 的索引与 44 个文件的骨架（`aa7e9aa`）；`CONTRIBUTING.md` 与 `docs/architecture.md` 改为指向功能域索引（`fee4dcc`）。
 - 六个组件的 `requirements.md`、`specification.md`、`proof.md` 与 `contract.md`（`4075ec7`、`5263ccc`、`ee3ebf8`、`1f9a68e`、`ae29624`、`db56690`）：需求编号（如 `RW-R01`）保留为组件内标签；三份迁入的契约把“规格对应”一节原文移入 `specification.md` 的 Contract correspondence；上下文预算、稳定编码与快速算术是新写的契约（决定 25）；六个 Lean 模块的文档注释只改指向的路径，不改 Lean 代码。
-- 19 份域索引：functions 与 special-functions（`ee10ac1`），其余 17 份（`21145d9` 至 `b963a1a`）。每个子功能写描述、理论、应用、接口、前置条件、工程要点与验证七部分，不写现状，不出现规划编号，计划引用按 [研究编号映射表](../../../docs/research/cas-target-foundations.md) 换成功能 ID 与域章节。
+- 19 份域索引：functions 与 special-functions（`ee10ac1`），其余 17 份（`21145d9` 至 `b963a1a`）。每个子功能写描述、理论、应用、接口、前置条件、工程要点与验证七部分，不写现状，不出现规划编号，计划引用按 [研究编号映射表](../../../../docs/research/cas-target-foundations.md) 换成功能 ID 与域章节。
 - 规则页（`1816aa9`）：`AGENTS.md`、`CONTRIBUTING.md`、`README.md`、`docs/formal-verification.md` 与 `docs/conventions/documentation.md` 新增的“Domain documents”一节。
 - `cargo xtask docs check` 的功能域规则（`xtask/src/domains.rs`；`ff00e29`、`c2d7959`、`4f744f7`、`aff7779`、`9c867b5`、`1735f2c`）：目录结构、索引链接、域页章节与功能索引、每份功能文档至少被一份域页链接、组件文件的元数据（功能 ID、规格模块、已登记与计划中的目标）、需求编号与对应、编号前缀唯一、规划编号与汉字。只计 GitHub 实际渲染出的链接（HTML 注释块、跨行代码片段按 GitHub 的解析处理）。xtask 测试 74 项。
 - 审查后的修改：组件 6 个提交、域索引 20 个提交（19 份各一个，linear-algebra 复核后另有 `a47bb78`）、集成修改 4 个提交（`e080ee9`、`41fc1cf`、`2a54ff8`、`4d01e89`）。其中按设计把 `docs/features/core/context.md` 与 `errors.md` 的证明叙述缩为摘要并链接证明路径，`docs/conventions/public-api.md` 改为链接上下文预算契约。
@@ -24,7 +24,7 @@
 
 - 研究编号映射表（`b275954`）：研究编号到 casxi-cas 章节、归档里程碑到功能 ID、其他规划引用。
 - 六份提案原地缩为记录，保留路径与一级标题，删去的各节都已在 casxi-cas 有去处；全文固定在 `566c568`：[CAS-CTX-001](../../../docs/proposals/cas-context-budget.md)、[CAS-REWRITE-001](../../../docs/proposals/cas-rewrite-engine.md)、[CAS-COLL-001](../../../docs/proposals/cas-collections.md)、[CAS-FLOAT-001](../../../docs/proposals/cas-binary64.md)、[CAS-ENC-001](../../../docs/proposals/cas-stable-encoding.md)、[CAS-FAST-001](../../../docs/proposals/cas-fast-arithmetic.md)（原地缩写 `394cf2b`、`39eedf2`、`1d7b425`、`82c6861`、`33de0b8`、`741d545`；按记录审查修改 `5e603d1`–`f8f7413` 共 6 个提交；按集成总审修改 `25952a0`、`1a055c4`）。组件审查中留给以后版本或负责人决定的问题列入各记录的待处理事项。
-- [CAS 提案记录模板](../../../templates/cas-proposal-record.md)、[ADR-0012](../../../docs/decisions/0012-cas-domain-documents.md)，以及证明驱动开发规范、形式化验证契约、文档与测试约定、`AGENTS.md`、`CONTRIBUTING.md`、`README.md` 的相应段落；状态页与协同设计中三份已迁契约的路径（`0e2ace5`）；模板写明撤回需求的标记位置（`1941014`）。
+- [CAS 提案记录模板](../../../templates/cas-proposal-record.md)、[ADR-0012](../../../../docs/decisions/0012-cas-domain-documents.md)，以及证明驱动开发规范、形式化验证契约、文档与测试约定、`AGENTS.md`、`CONTRIBUTING.md`、`README.md` 的相应段落；状态页与协同设计中三份已迁契约的路径（`0e2ace5`）；模板写明撤回需求的标记位置（`1941014`）。
 - 记录检查 `scripts/check_cas_records.py` 与 `scripts/test_cas_records.py`（`71395c1`、`673cdf0`、`d88f09e`，经 `bdfdc3b` 并入），接入 `scripts/check-docs.py`：只检查头部带“casxi-cas 位置（唯一来源）”的记录，检查头部条目次序、ID、casxi-cas 位置、版本行、已删除的标题、需求编号与三级标题唯一；45 项测试。
 
 ## CAS-REWRITE-001 版本 1 部分的复核

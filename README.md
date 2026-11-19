@@ -13,17 +13,17 @@ Casxi（CASΞ / CΞ）的协调仓库 `casxi-lab/koine`（2026-11-17 由 `casxi-
 | --- | --- |
 | 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/projects/krepi-0.1.md) / [kalyx 0.2 当前状态](progress/projects/kalyx-0.2.md) / [kosmo 0.1 当前状态](progress/projects/kosmo-0.1.md) / [kyto 0.1 当前状态](progress/projects/kyto-0.1.md) / [koine 0.1 当前状态](progress/projects/koine-0.1.md) |
 | 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；krepi、kalyx、kosmo、kyto 与 koine 的长期范围分别见 [krepi 目标全集](plans/krepi-target-scope.md)、[kalyx 目标全集](plans/kalyx-target-scope.md)、[kosmo 目标全集](plans/kosmo-target-scope.md)、[kyto 目标全集](plans/kyto-target-scope.md) 与 [koine 目标全集](plans/koine-target-scope.md) |
-| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[kalyx 交付计划](plans/kalyx.md) → [kalyx 0.2 阶段](plans/kalyx-0.2.md)（实例化决定见 [ADR-0028](docs/decisions/0028-kalyx-0.2-instantiation.md)，上一阶段见 [kalyx 0.1 阶段](plans/kalyx-0.1.md)）；[kosmo 交付计划](plans/kosmo.md) → [kosmo 0.1 阶段](plans/kosmo-0.1.md)（立项决定见 [ADR-0030](docs/decisions/0030-kosmo-project.md)）；[kyto 交付计划](plans/kyto.md) → [kyto 0.1 阶段](plans/kyto-0.1.md)（立项决定见 [ADR-0031](docs/decisions/0031-kyma-kyto-hardware-line.md)，kyma 并入与 HIL 见 [ADR-0036](docs/decisions/0036-kyma-into-kyto-and-hil.md)）；[koine 交付计划](plans/koine.md) → [koine 0.1 阶段](plans/koine-0.1.md)（立项决定见 [ADR-0054](docs/decisions/0054-koine-project.md)）；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](plans/id-migration.md) / [CAS 迁移](plans/cas-id-migration.md) |
-| 查阅冻结的 System 计划 | [ADR-0017](docs/decisions/0017-krepi-refoundation.md) → [System 计划归档](plans/archive/system.md) / [System 状态归档](progress/archive/system.md)；过程见 [重新立项记录](progress/history/krepi/2026-11-03-refoundation.md) |
-| 查阅冻结的 CAS 计划 | [ADR-0024](docs/decisions/0024-kalyx-refoundation.md) → [CAS 计划归档](plans/archive/cas.md) / [0.5 阶段](plans/archive/cas-0.5.md) / [版本计划](plans/archive/cas-versions.md) / [目标功能全集](plans/archive/cas-target-scope.md) / [CAS 状态归档](progress/archive/cas.md)；过程见 [kalyx 立项记录](progress/history/kalyx/2026-11-06-refoundation.md) |
+| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[kalyx 交付计划](plans/kalyx.md) → [kalyx 0.2 阶段](plans/kalyx-0.2.md)（实例化决定见 [ADR-0028](docs/decisions/0028-kalyx-0.2-instantiation.md)，上一阶段见 [kalyx 0.1 阶段](plans/kalyx-0.1.md)）；[kosmo 交付计划](plans/kosmo.md) → [kosmo 0.1 阶段](plans/kosmo-0.1.md)（立项决定见 [ADR-0030](docs/decisions/0030-kosmo-project.md)）；[kyto 交付计划](plans/kyto.md) → [kyto 0.1 阶段](plans/kyto-0.1.md)（立项决定见 [ADR-0031](docs/decisions/0031-kyma-kyto-hardware-line.md)，kyma 并入与 HIL 见 [ADR-0036](docs/decisions/0036-kyma-into-kyto-and-hil.md)）；[koine 交付计划](plans/koine.md) → [koine 0.1 阶段](plans/koine-0.1.md)（立项决定见 [ADR-0054](docs/decisions/0054-koine-project.md)）；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](archive/plans/id-migration.md) / [CAS 迁移](archive/plans/cas-id-migration.md) |
+| 查阅冻结的 System 计划 | [ADR-0017](docs/decisions/0017-krepi-refoundation.md) → [System 计划归档](archive/plans/archive/system.md) / [System 状态归档](archive/progress/archive/system.md)；过程见 [重新立项记录](progress/history/krepi/2026-11-03-refoundation.md) |
+| 查阅冻结的 CAS 计划 | [ADR-0024](docs/decisions/0024-kalyx-refoundation.md) → [CAS 计划归档](archive/plans/archive/cas.md) / [0.5 阶段](archive/plans/archive/cas-0.5.md) / [版本计划](archive/plans/archive/cas-versions.md) / [目标功能全集](archive/plans/archive/cas-target-scope.md) / [CAS 状态归档](archive/progress/archive/cas.md)；过程见 [kalyx 立项记录](progress/history/kalyx/2026-11-06-refoundation.md) |
 | 查阅冻结的 kyma 计划 | [ADR-0036](docs/decisions/0036-kyma-into-kyto-and-hil.md) → [kyma 计划归档](archive/plans/archive/kyma.md) / [0.1 阶段](archive/plans/archive/kyma-0.1.md) / [目标全集](archive/plans/archive/kyma-target-scope.md) / [kyma 0.1 状态归档](archive/progress/archive/kyma-0.1.md)；过程见 [归档记录](progress/history/maintenance/2026-11-10-kyma-archive.md) 与 [重新实例化记录](progress/history/kyto/2026-11-10-reinstantiation.md) |
 | 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |
 | 开发 Pi 5：发布镜像与控制电源 | [无卡网络启动](docs/architecture/pi5-network-boot.md)、[LCUS-1 继电器控制](docs/architecture/pi5-relay-control.md) |
 | 推进内核形式化 | [分层精化与可信边界](docs/architecture/kernel-formal-verification.md) → [krepi 形式化验证的组织](plans/krepi.md#形式化验证的组织) → [0.1 形式化验证里程碑](plans/krepi-0.1.md#形式化验证里程碑)；规格先行，与功能路线交错推进，应用侧 Lean/Lake 运行分别验收 |
-| 提案、设计与功能证明验收 | [证明驱动开发规范](docs/governance/proof-development.md) → [功能提案模板](templates/feature-proposal.md) → [实际对象等待提案](docs/proposals/object-wait.md) |
+| 提案、设计与功能证明验收 | [证明驱动开发规范](docs/governance/proof-development.md) → [功能提案模板](templates/feature-proposal.md) → [实际对象等待提案](archive/docs/proposals/object-wait.md) |
 | 阅读内核研究与候选实验 | [2026-10 内核研究](docs/research/kernel-research-2026-10.md) → [实验矩阵](docs/research/kernel-experiments-2026-10.md)；研究不代表已采纳或验收 |
 | 确认责任与记录位置 | [工作约定](AGENTS.md)、[开发约定](CONTRIBUTING.md)、[仓库地图](docs/governance/repositories.md)、[跟踪规则](docs/governance/tracking.md) |
-| 查看进度与历史 | [阶段总览](progress/README.md)、[System 证据入口（冻结）](progress/archive/system.md#证据索引)、[Linear 登记](progress/linear.md) |
+| 查看进度与历史 | [阶段总览](progress/README.md)、[System 证据入口（冻结）](archive/progress/archive/system.md#证据索引)、[Linear 登记](progress/linear.md) |
 
 ## 目录职责
 
@@ -34,7 +34,7 @@ docs/decisions/     已采纳决策及其理由、替代关系
 docs/governance/    仓库、依赖、跟踪与同步规则
 docs/research/      有日期和边界的候选研究
 docs/proposals/     System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；CAS 提案记录（冻结前）
-plans/              交付范围、任务依赖、编号迁移；plans/archive/ 为冻结的旧计划
+plans/              交付范围、任务依赖、编号迁移；archive/plans/archive/ 为冻结的旧计划
 progress/projects/  项目聚合入口与各阶段唯一的当前状态
 progress/history/   已发生的验证与管理记录
 templates/          实际执行时使用的记录模板

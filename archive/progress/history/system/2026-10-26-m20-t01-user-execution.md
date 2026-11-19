@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T01 用户态执行套件改写（导入链第四层）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T01`（工具 crate 与 QEMU 核心试点），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [基础设施套件与符号化器改写](2026-10-26-m20-t01-foundations.md)。
+- Task / Milestone：`system/M20/T01`（工具 crate 与 QEMU 核心试点），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [基础设施套件与符号化器改写](2026-10-26-m20-t01-foundations.md)。
 - 工作状态：IN PROGRESS（`qemu_userspace` 的套件职责与其被 72 个模块导入的共享助手已由 Rust 承担；上层 `qemu_context`、`qemu_scheduler` 等尚未改写）。
 - 验证结果：QUALIFIED（宿主检查 PASS；Rust 与 Python 用户态套件在同一镜像上三次启动、每次两个周期的收据在全部确定性字段一致；完整 Python 主机测试仅含 main 既有的一个错误）。
 - 此次范围与完成条件：把 `tests/qemu_userspace.py`（就绪与 CPU 身份、对象基线、每周期 `+` 隔离诊断报告校验、新鲜回显、IRQ 与对象快照、共享对象池核算、ELF 身份、源码摘要与合计）改写为 `cargo xtask suite kernel/user-execution`，并把其共享助手（有界受保护捕获、通用字段解析、隔离周期报告校验、快照与对象核算）落为库模块；把 `docs/userspace.md` 改写为功能文档 `system.kernel.user-execution`；修复上一提交漏刷的 `Cargo.toml` 清单摘要。

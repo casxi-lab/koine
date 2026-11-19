@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T01 六个周期套件改写（导入链第五至十层）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T01`（工具 crate 与 QEMU 核心试点），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [用户态执行套件改写](2026-10-26-m20-t01-user-execution.md)。
+- Task / Milestone：`system/M20/T01`（工具 crate 与 QEMU 核心试点），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [用户态执行套件改写](2026-10-26-m20-t01-user-execution.md)。
 - 工作状态：IN PROGRESS（`qemu_context`／`qemu_scheduler`／`qemu_budget`／`qemu_join`／`qemu_quota`／`qemu_capabilities` 六个套件的职责已由 Rust 承担；`qemu_ipc`、`qemu_memory`、`qemu_boot_entry`、`qemu_physical_kernel`、`qemu_notifications`、`qemu_waits` 尚未改写）。
 - 验证结果：QUALIFIED（宿主检查 PASS；六个套件各自与 Python 版本在同一镜像上三次启动、每次两个周期的收据在全部确定性字段一致；完整 Python 主机测试仅含 main 既有的一个错误）。
 - 此次范围与完成条件：六个结构同形的 Python 套件改为一个通用“交错诊断周期”引擎 `tools/src/cycles.rs` 加六份记录规格，双跑一致；`docs/scheduling.md`／`joins.md`／`quotas.md`／`capabilities.md` 改写为四份功能文档，`system.kernel.user-execution` 纳入 context 套件；六份 Python 协议测试移植为共享规则的 Rust 集成测试。

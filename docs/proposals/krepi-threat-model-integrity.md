@@ -552,7 +552,7 @@ DR23 要求“区分校验与认证”（C10）。本提案用五个词，下面
 [ts]: ../../plans/krepi-target-scope.md
 [kp]: ../../plans/krepi.md
 [mig]: ../../plans/krepi-id-migration.md
-[arch-sys]: ../../plans/archive/system.md
+[arch-sys]: ../../archive/plans/archive/system.md
 [kfv]: ../architecture/kernel-formal-verification.md
 [mk]: ../architecture/microkernel.md
 [ap]: ../architecture/application-platform.md

@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T02 内核串口 tty 套件改写（T02 第十一批）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T02`（套件与主机测试替换），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [T02 第十批](2026-10-26-m20-t02-full-ram.md)。
+- Task / Milestone：`system/M20/T02`（套件与主机测试替换），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [T02 第十批](2026-10-26-m20-t02-full-ram.md)。
 - 工作状态：IN PROGRESS（`qemu_kernel_serial`／`kernel_serial` 的职责已由 Rust 承担；`channel_baseline`／`channel_experiment` 与全部 `tests/test_*.py` 尚未改写）。
 - 验证结果：QUALIFIED（宿主检查 PASS；uncached 与 cached 两种镜像双跑一致；完整 Python 主机测试 3,211 项仅含 main 既有的一个 `test_feature_gate` 错误）。
 - 此次范围与完成条件：`platform/kernel-serial`（QEMU 以 `-serial pty -monitor stdio -S` 暂停启动，从监视器读出伪终端路径后以 O_RDWR|O_NOCTTY|O_NONBLOCK 独占打开、置 raw 115200 8N1、`cont` 恢复客户机，以设备目录不可用的方式跑两周期 channel 工作负载，`CASXI_READY` 处要求 EL1 物理入口启动状态，请求 ≤128 字节／2 s，会话 ≤300 s，输出 ≤256 KiB，结束时恢复属性、释放独占并停止客户机）双跑一致；tty 传输层 `tools/src/tty.rs`；`SerialCapture` 改为 writer trait 对象并增加会话截止与可配置致命信息；`system.platform.physical-entry` 列入新套件。

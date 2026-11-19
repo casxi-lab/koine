@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T01 基础设施套件与符号化器改写（导入链第三层之二）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T01`（工具 crate 与 QEMU 核心试点），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [中断套件改写](2026-10-26-m20-t01-interrupts.md)。
+- Task / Milestone：`system/M20/T01`（工具 crate 与 QEMU 核心试点），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [中断套件改写](2026-10-26-m20-t01-interrupts.md)。
 - 工作状态：IN PROGRESS（`qemu_foundations` 的套件职责与 `scripts/symbolize.py` 的功能已由 Rust 承担；上层 `qemu_userspace` 尚未改写）。
 - 验证结果：QUALIFIED（宿主检查 PASS；Rust 与 Python 基础设施套件在同一镜像上五次启动的收据在全部确定性字段一致；符号化器 JSON／文本／错误输出逐字节一致；完整 Python 主机测试仍含 main 既有的一个错误）。
 - 此次范围与完成条件：把 `tests/qemu_foundations.py`（五次启动：三次 BRK、一次坏帧指针、一次 panic；对象周期、实时与致命轨迹、离线符号化、停机静默）改写为 `cargo xtask suite kernel/foundations`，把 `scripts/symbolize.py` 改写为 `cargo xtask symbolize`（含有界 ELF64 读取），双跑一致；把 `docs/kernel-foundations.md` 改写为功能文档 `system.kernel.foundations`。

@@ -21,7 +21,7 @@ concludes: [OD-K06, OD-K09, OD-K10]
 
 - 日期：2026-11-06（America/Los_Angeles）；负责人的决定作于 2026-11-05 至 11-06。
 - 编号：暂定 0024。0023 已是 krepi 的 [ADR-0023](0023-krepi-proof-gate.md)；合并时再与 krepi 核对一次编号。
-- 状态：已采纳，“默认”一节可在 PR 审阅时逐条否决（决定 7）。编号、版本索引、等级表、护栏子集与搬运分类详表以 [kalyx 项目总则](../../plans/kalyx.md) 为准；0.1 的里程碑、任务与推进队列以 [kalyx 0.1 计划](../../plans/kalyx-0.1.md) 为准；0.2–1.0 的条目以 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 为准；执行状态、发现登记与待负责人决定以 [kalyx 0.1 状态](../../progress/projects/kalyx-0.1.md) 为准；cas/… 编号的去向以 [CAS 迁移表](../../plans/cas-id-migration.md) 为准。过程见 [立项记录](../../progress/history/kalyx/2026-11-06-refoundation.md)。
+- 状态：已采纳，“默认”一节可在 PR 审阅时逐条否决（决定 7）。编号、版本索引、等级表、护栏子集与搬运分类详表以 [kalyx 项目总则](../../plans/kalyx.md) 为准；0.1 的里程碑、任务与推进队列以 [kalyx 0.1 计划](../../plans/kalyx-0.1.md) 为准；0.2–1.0 的条目以 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 为准；执行状态、发现登记与待负责人决定以 [kalyx 0.1 状态](../../progress/projects/kalyx-0.1.md) 为准；cas/… 编号的去向以 [CAS 迁移表](../../archive/plans/cas-id-migration.md) 为准。过程见 [立项记录](../../progress/history/kalyx/2026-11-06-refoundation.md)。
 - 后续变更：2026-11-08 [ADR-0028](0028-kalyx-0.2-instantiation.md) 对决策 13 登记的 OD-C01 作出结论，修订决策 13 第 3 小点的读法与决策 8 的分类，决策 13 第 1 小点中的分片门在 0.2 记 OPEN、承接 0.3，见 ADR-0028 的关系一节；原文保留决策历史，正文不改。
 - 依据：负责人审阅 CAS 全面复核（下称复核）后，在复核比较的做法之外选择做法 D：只搬地基，功能在新地基上重建；随后答复设计摘要、12 项问题与按地基和功能域重排的版本结构，共 21 项决定；krepi 会话审阅随附变更草案、答复四项询问之后，又作决定 22–24。下文“决定 n”指其第 n 项。材料在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/casxi-cas/handoff/2026-11-05-kalyx-refoundation/`（不入库）：
   - `CAS-review-2026-11-05.md`：复核，基线 casxi-cas `e7ffc72`、casxi-build `5fe751c`；“Qn”指其第 12 节的待负责人决定事项；
@@ -84,7 +84,7 @@ concludes: [OD-K06, OD-K09, OD-K10]
    | 1.0 | 工作流、集成与定版 | 首个里程碑交付 X7-SNAP；然后是 O6、O7、P4、P8、P5 的语义规则、B11；公开 API、命令名、编码与协议版本冻结；兼容契约开始承诺 |
    | 1.0 之后 | 按使用加深 | 归档目标全集决定 6：C1 代数情形、D3 完整 CAD 与量词消去、E3 Kovacic 的加深；决定 1：E 域推导步骤；决定 13：P5 绑定实现与引擎（决策 19） |
 
-   - 表中“决定 1、6、13”指 [归档的 CAS 目标全集](../../plans/archive/cas-target-scope.md) 的决定，域与子功能代码也以该页为准。
+   - 表中“决定 1、6、13”指 [归档的 CAS 目标全集](../../archive/plans/archive/cas-target-scope.md) 的决定，域与子功能代码也以该页为准。
    - 0.2–1.0 只写进目标全集，不分配里程碑与任务编号，实例化时按 TS 格式写成版本计划（决策 18）。
    - 每个版本的门：登记在本版的组件在登记等级上关闭（决策 6），冻结向量的差异按决策 17 接受，门满足后打标签（决策 18）。各版的门逐条写在目标全集。
 5. **0.1（决定 8、9；草案决策 5）。**

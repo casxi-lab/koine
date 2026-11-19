@@ -6,14 +6,14 @@
 - Task / Milestone：cas/0.5/V00/T06。
 - 工作状态：COMPLETE（本次修复的范围）。已经 casxi-cas [PR #78](https://github.com/erthoaers/casxi-cas/pull/78) 合并（合并提交 `f2d2fba`，父提交 `e7ffc72` 与 `0c60bd8`，树与检查过的 `0c60bd8` 相同，为 `806df85`；合并时 `main` 仍为 `e7ffc72`）。cas/0.5/V00/T06 仍为 IN PROGRESS / QUALIFIED。
 - 验证结果：QUALIFIED。`0c60bd8` 的完整检查十二步通过，门为 `REQUIRED_TARGETS_VERIFIED`，与 PR #77 的完整检查比较，判定字段逐项相同。规划 V2 中 `formal plan` 的七项检查与 V5 的手工故障注入仍按决定 8 在 T06 结案之前补做，本次没有做。
-- 依据：负责人决定的英文清单 `artifacts/casxi-cas/handoff/2026-10-27-check-speed-2/decisions.md` 最后一条（2026-11-05 “canonical tool paths in result keys”）；[ADR-0014](../../../docs/decisions/0014-cas-proof-gate-result-reuse.md)；[修复栈记录的影子期](2026-11-05-check-speed-fixes.md#影子期)。
+- 依据：负责人决定的英文清单 `artifacts/casxi-cas/handoff/2026-10-27-check-speed-2/decisions.md` 最后一条（2026-11-05 “canonical tool paths in result keys”）；[ADR-0014](../../../../docs/decisions/0014-cas-proof-gate-result-reuse.md)；[修复栈记录的影子期](2026-11-05-check-speed-fixes.md#影子期)。
 
 ## 范围
 
 | 仓库 | 分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | 工作树 `worktrees/casxi-cas/key-canonical-paths`，分支 `fix/formal-key-canonical-paths`，自 `main@e7ffc72`（PR #77 的合并），已推送 | 2 个；改 3 个文件：`xtask/src/formal/cache/key.rs`、`key/tests.rs` 与 `docs/formal-verification.md`，增 264 行、删 13 行 | [PR #78](https://github.com/erthoaers/casxi-cas/pull/78)，`f2d2fba` |
-| 本仓库 | 工作树 `worktrees/casxi-build/key-paths-record`：`docs/cas-key-canonical-paths`（自 `main@5fe751c`） | 本记录，[0.5 阶段状态](../../archive/cas-0.5.md) 的执行记录列表、cas/0.5/V00 与 cas/0.5/V00/T06 两行与“下一步”第 8 项，[工作区](../../WORKSPACE.md) 第二轮一行 | 经本仓库 PR 合并 |
+| 本仓库 | 工作树 `worktrees/casxi-build/key-paths-record`：`docs/cas-key-canonical-paths`（自 `main@5fe751c`） | 本记录，[0.5 阶段状态](../../archive/cas-0.5.md) 的执行记录列表、cas/0.5/V00 与 cas/0.5/V00/T06 两行与“下一步”第 8 项，[工作区](../../../../progress/WORKSPACE.md) 第二轮一行 | 经本仓库 PR 合并 |
 
 ## 提交
 

@@ -1,6 +1,6 @@
 # 成熟数值库与 CAS 的优化方法
 
-调研日期：2026-10-09。本文研究 GMP、FLINT、SymEngine 与 Symbolica 的实际算法、表示和内存策略，并给出 Casxi 的实验方向。上游设计和性能描述不构成 Casxi 的验收；当前实现和结果见 [CAS 项目页](../../progress/archive/cas.md)，系统责任见 [协同设计](../architecture/cas-system-codesign.md)。
+调研日期：2026-10-09。本文研究 GMP、FLINT、SymEngine 与 Symbolica 的实际算法、表示和内存策略，并给出 Casxi 的实验方向。上游设计和性能描述不构成 Casxi 的验收；当前实现和结果见 [CAS 项目页](../../progress/archive/cas.md)，系统责任见 [协同设计](../../../docs/architecture/cas-system-codesign.md)。
 
 ## 值得迁移的机制
 
@@ -25,7 +25,7 @@
 
 [GMP 乘法算法](https://gmplib.org/manual/Multiplication-Algorithms) 按规模切换基础乘法、Karatsuba、Toom 系列和 FFT；其 [汇编说明](https://gmplib.org/manual/Assembly-Coding) 强调小中规模的进位、宽乘积等基础例程。两者是互补方向：减少一次不必要的 GCD，和把保留下来的移位/乘加做得更快，可以同时成立。
 
-Casxi 应先在相邻规模记录移位、GCD、limb 算术的叶采样占比，再审查最终链接产物是否已经使用进位链、宽乘积和位扫描指令。仅有调用频繁或某段汇编更短，不能证明完整请求收益；M2 的主机画像也不能确定 Cortex-A76 的阈值。底层准入沿用 [协同设计的汇编契约](../architecture/cas-system-codesign.md#高频调用模块的汇编优化)。
+Casxi 应先在相邻规模记录移位、GCD、limb 算术的叶采样占比，再审查最终链接产物是否已经使用进位链、宽乘积和位扫描指令。仅有调用频繁或某段汇编更短，不能证明完整请求收益；M2 的主机画像也不能确定 Cortex-A76 的阈值。底层准入沿用 [协同设计的汇编契约](../../../docs/architecture/cas-system-codesign.md#高频调用模块的汇编优化)。
 
 GCD 也需要规模分派。锁定的 `num-bigint` 0.4.8 在 `src/biguint.rs` 使用 Stein 二进制 GCD，反复移位和减法；[GMP 的 Lehmer 实现](https://gmplib.org/manual/Lehmer_0027s-Algorithm) 则从最高两个 limb 推导多步商序列，用小矩阵批量更新大数。若画像显示多 limb GCD 中的移位占比很高，应同时比较“减少迭代次数”的算法和“加速一次移位”的底层实现。不能仅凭热点名称就决定把现有循环翻译成汇编；数值后端实验须包含不同位数、严重不平衡输入及算法切换点。
 

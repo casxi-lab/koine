@@ -15,7 +15,7 @@
 | 仓库 | 工作树与分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | `worktrees/casxi-cas/formal-declaration-ranges`；叠放分支 `fix/formal-declaration-ranges`（自 `main@bac5410`）→ `fix/formal-tool-failures`（叠在 `8a109ff` 上），顶端 `96acdc6` | 17 个，见 [提交](#提交) | [PR #61](https://github.com/erthoaers/casxi-cas/pull/61)，合并提交 `d8839e0` |
-| 本仓库 | `worktrees/casxi-build/formal-declaration-ranges`、`docs/cas-formal-declaration-ranges`（自 `main@b672542`） | 本记录、[工作区](../../WORKSPACE.md) 一行，以及 [0.5 阶段状态](../../archive/cas-0.5.md) 中的链接、本批 PR 的一句与“下一步”第 8 项 | 经本仓库 PR 合并 |
+| 本仓库 | `worktrees/casxi-build/formal-declaration-ranges`、`docs/cas-formal-declaration-ranges`（自 `main@b672542`） | 本记录、[工作区](../../../../progress/WORKSPACE.md) 一行，以及 [0.5 阶段状态](../../archive/cas-0.5.md) 中的链接、本批 PR 的一句与“下一步”第 8 项 | 经本仓库 PR 合并 |
 
 其余说明：
 
@@ -144,7 +144,7 @@ casxi-cas 中没有代码或文档读取这些字符串。
 - **中止的运行不是证据。** 它的收据不完整、状态为 `TOOL_FAILURE`，`cargo xtask formal receipt` 只接受完整的 `REQUIRED_TARGETS_VERIFIED`。
 - **其余改判只在工具失败与证明失败之间。** 只出警告的基础构建、导入处的错误与不可写的 stage 改变的是失败的类别；两类都使门失败，在两个方向上都不是证据，通过的树不受影响。
 
-契约不改：CFV-03 的“有意义的变异负例”与“runner 与收据”中“记录变异负例确实使证明失败”，正是 `declaration_at` 这项修正使之成立的内容；“工具失败与证明失败分开”由 A3 在被杀与超时的情形下落实。门的输入（`xtask/src/`）变了，按 [构建与变更纪律](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 须取得绑定当前输入的完整新收据，即 [分支顶端的完整检查](#分支顶端的完整检查)。
+契约不改：CFV-03 的“有意义的变异负例”与“runner 与收据”中“记录变异负例确实使证明失败”，正是 `declaration_at` 这项修正使之成立的内容；“工具失败与证明失败分开”由 A3 在被杀与超时的情形下落实。门的输入（`xtask/src/`）变了，按 [构建与变更纪律](../../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 须取得绑定当前输入的完整新收据，即 [分支顶端的完整检查](#分支顶端的完整检查)。
 
 ### 与规划的差异
 

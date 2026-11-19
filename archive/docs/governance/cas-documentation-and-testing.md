@@ -1,15 +1,15 @@
 # CAS 功能文档与测试约定
 
-> **只适用于冻结的 casxi-cas。** casxi-cas 于 2026-11-05 冻结在 `f2d2fba26cbf09474e6df8e59650014ae58dec78`，CAS 改在 kalyx 从地基重建（[ADR-0024](../decisions/0024-kalyx-refoundation.md)）；本页只用于阅读冻结前的记录，正文不再修改。kalyx 不沿用本页，以 [kalyx 交付计划](../../plans/kalyx.md) 与 ADR-0024 为准，ADR-0011 对 kalyx 的适用见 ADR-0024 决策 14。
+> **只适用于冻结的 casxi-cas。** casxi-cas 于 2026-11-05 冻结在 `f2d2fba26cbf09474e6df8e59650014ae58dec78`，CAS 改在 kalyx 从地基重建（[ADR-0024](../../../docs/decisions/0024-kalyx-refoundation.md)）；本页只用于阅读冻结前的记录，正文不再修改。kalyx 不沿用本页，以 [kalyx 交付计划](../../../plans/kalyx.md) 与 ADR-0024 为准，ADR-0011 对 kalyx 的适用见 ADR-0024 决策 14。
 
-本约定规定 casxi-cas 的功能文档如何组织、怎样结构化查找，以及测试如何统一到固定的 Rust 测试框架。决策理由见 [ADR-0011](../decisions/0011-cas-documentation-and-testing-conventions.md)，落地工作由 [0.5 阶段计划](../../plans/archive/cas-0.5.md) 的 cas/0.5/F10 与 cas/0.5/F11 承担。本页是协调层的设计；约定落地后，casxi-cas 以英文的 `CONTRIBUTING.md` 与 `docs/conventions/` 保存可执行的版本，本页只保留设计依据与边界，不重复维护细则。地基组件的文档与全部目标域的功能索引位于 casxi-cas 的 `docs/domains/`，规则见该仓库 `docs/conventions/documentation.md` 的“Domain documents”一节。
+本约定规定 casxi-cas 的功能文档如何组织、怎样结构化查找，以及测试如何统一到固定的 Rust 测试框架。决策理由见 [ADR-0011](../../../docs/decisions/0011-cas-documentation-and-testing-conventions.md)，落地工作由 [0.5 阶段计划](../../plans/archive/cas-0.5.md) 的 cas/0.5/F10 与 cas/0.5/F11 承担。本页是协调层的设计；约定落地后，casxi-cas 以英文的 `CONTRIBUTING.md` 与 `docs/conventions/` 保存可执行的版本，本页只保留设计依据与边界，不重复维护细则。地基组件的文档与全部目标域的功能索引位于 casxi-cas 的 `docs/domains/`，规则见该仓库 `docs/conventions/documentation.md` 的“Domain documents”一节。
 
 现状（2026-10-14 核对 casxi-cas 的 `main`）：`docs/` 下 53 份按主题平铺的契约文档，章节与详略各不相同；`tests/` 下 80 个平铺的集成测试文件；`fixtures/` 下 43 份数据；`scripts/` 下 151 个 Python 脚本，其中约 50 个生成或核对独立参考答案（SymPy、mpmath、SciPy、python-flint、Sage、Giac），39 个是给脚本自身写的测试，约 20 个以上服务性能画像与发布资格，另有 `validate.py` 作为验证总入口。
 
 ## 适用范围
 
 - 适用于 casxi-cas 的功能文档、测试代码、测试数据与验证编排。
-- casxi-build 的中文协调文档继续遵循 [开发约定](../../CONTRIBUTING.md) 与 [跟踪约定](tracking.md)，只增加以下引用规则：引用 CAS 功能时写功能文档 ID（例如 `cas.algebra.factorization`），使两个仓库可以互相查找；引用地基组件时写 casxi-cas 组件路径（例如 `docs/domains/cross-cutting/rewriting/`），引用需求时写需求 ID（例如 `RW-R03`）。
+- casxi-build 的中文协调文档继续遵循 [开发约定](../../../CONTRIBUTING.md) 与 [跟踪约定](../../../docs/governance/tracking.md)，只增加以下引用规则：引用 CAS 功能时写功能文档 ID（例如 `cas.algebra.factorization`），使两个仓库可以互相查找；引用地基组件时写 casxi-cas 组件路径（例如 `docs/domains/cross-cutting/rewriting/`），引用需求时写需求 ID（例如 `RW-R03`）。
 - 形式化证明的工程规则见 [CAS 证明驱动开发规范](cas-proof-development.md)；本约定只规定文档与测试如何引用证明。
 
 ## 功能文档
@@ -139,4 +139,4 @@
 1. **先立约定，再迁移**：约定文档、元数据模式、`xtask` 骨架与文档校验先落地，并用一两个功能完成全流程试点，再批量迁移。
 2. **不丢覆盖**：每份旧文档的内容、每个旧测试的覆盖都要有去处；迁移清单逐项登记旧位置与新位置。确实删除的覆盖（外部参考答案）逐项列明。
 3. **行为不变**：迁移只改变文档与测试的组织，不改变库的行为；迁移期间旧测试与新测试并行运行，直到新测试覆盖完整后再删除旧测试。
-4. **与地基工作衔接**：0.5 阶段的地基组件从一开始就按新约定编写文档与测试，不再新增旧格式的文档或脚本。地基组件按 `docs/domains/` 的约定编写，迁移分两批，见 [ADR-0012](../decisions/0012-cas-domain-documents.md)。
+4. **与地基工作衔接**：0.5 阶段的地基组件从一开始就按新约定编写文档与测试，不再新增旧格式的文档或脚本。地基组件按 `docs/domains/` 的约定编写，迁移分两批，见 [ADR-0012](../../../docs/decisions/0012-cas-domain-documents.md)。

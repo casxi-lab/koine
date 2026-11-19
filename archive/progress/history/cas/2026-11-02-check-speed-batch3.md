@@ -24,7 +24,7 @@
 | 仓库 | 分支 | 提交 | 合并 |
 | --- | --- | --- | --- |
 | casxi-cas | 一条线性栈，自 `095ceee` 建立：<br>`perf/formal-mutant-pipeline`（A7）→ `perf/formal-workers`、`perf/formal-workers-next`（A8，含审查修改与默认 W=2）→ `perf/formal-qualification-overlap`（B4）→ `fix/formal-stop-on-signal`（信号停止）→ `perf/check-lanes`（B2、B3，check 的信号部分与栈顶四项）<br>合并前整条栈变基到 `main@9e4f430`，成为 `perf/check-speed-batch3`，顶端 `58d028e` | 50 个，见下 | PR #69，`7ba5791` |
-| 本仓库 | `docs/cas-check-speed-batch3`（自 `main@a946cab`） | 本记录；[工作区](../../WORKSPACE.md) 第二轮一行（路径与说明）；[0.5 阶段状态](../../archive/cas-0.5.md) 的更新时间、记录列表、本批 PR 的一句与“下一步”第 8 项；[文档与测试约定](../../../docs/governance/cas-documentation-and-testing.md) 中 `cargo xtask check` 的运行顺序（规划 B2 的完成标准要求在本批记录的 PR 中修改） | 经本仓库 PR 合并 |
+| 本仓库 | `docs/cas-check-speed-batch3`（自 `main@a946cab`） | 本记录；[工作区](../../../../progress/WORKSPACE.md) 第二轮一行（路径与说明）；[0.5 阶段状态](../../archive/cas-0.5.md) 的更新时间、记录列表、本批 PR 的一句与“下一步”第 8 项；[文档与测试约定](../../../docs/governance/cas-documentation-and-testing.md) 中 `cargo xtask check` 的运行顺序（规划 B2 的完成标准要求在本批记录的 PR 中修改） | 经本仓库 PR 合并 |
 
 提交（变基后的编号）：
 - A7：`62c26d0`–`3b70f72`；

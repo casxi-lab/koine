@@ -28,7 +28,7 @@ date: 2026-11-12
 | `.venv/bin/python -B scripts/check-docs.py`（本 worktree 的 `.venv`：CPython 3.14.8，PyYAML 6.0.3 按 `requirements.txt` 的哈希装入） | PASS（`markdown=738`、`metadata=257`），没有警告 |
 | `git diff --check`、暂存后的 `git diff --cached --check` | 无输出 |
 | `heavy.sh --short .venv/bin/python -B -m unittest discover -s scripts -p "test_*.py"` | 239 个测试 OK（槽 1，2026-11-13T07:48:39Z UTC 起） |
-| 反例：临时去掉 `kyma/2026-11-08-founding.md` 与 `docs/proposals/object-wait.md` 的 YAML 头 | FAIL：两份各报 `missing front matter (ADR-0042; see docs/governance/metadata.md)`；恢复后逐字节相同 |
+| 反例：临时去掉 `kyma/2026-11-08-founding.md` 与 `archive/docs/proposals/object-wait.md` 的 YAML 头 | FAIL：两份各报 `missing front matter (ADR-0042; see docs/governance/metadata.md)`；恢复后逐字节相同 |
 | 反例：临时把 `LEGACY_UNCHECKED` 的条件改回“该记录不要求 YAML 头” | check-docs FAIL：krepi/0.1/F00/T03 批 1、批 2 与 krepi/0.1/V00/T00 批 1、批 2 各报 `the first line after the front matter is the criteria line`；`test_legacy_unchecked_line_only_in_backfilled_records` 失败；恢复后逐字节相同 |
 
 ## 未做

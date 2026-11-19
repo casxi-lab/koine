@@ -1,7 +1,7 @@
 # kalyx 0.1 阶段：当前状态
 
 - 更新时间：2026-11-08（America/Los_Angeles）。
-- 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kalyx-0.1.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.2 见 [0.2 阶段计划](../../plans/kalyx-0.2.md) 与 [0.2 阶段状态](kalyx-0.2.md)，0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；冻结的 CAS 状态见 [状态页归档](../archive/cas-0.5.md)。
+- 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kalyx-0.1.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.2 见 [0.2 阶段计划](../../plans/kalyx-0.2.md) 与 [0.2 阶段状态](kalyx-0.2.md)，0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；冻结的 CAS 状态见 [状态页归档](../../archive/progress/archive/cas-0.5.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。标签 `v0.1.0` 之前 kalyx 只开 1 条线（见推进队列）。
 
 负责人于 2026-11-05 至 11-06 决定 CAS 在 kalyx 从地基重建（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)，过程见 [立项记录](../history/kalyx/2026-11-06-refoundation.md)）：casxi-cas 冻结在 `f2d2fba`，只作参考与答案向量来源；kalyx 的版本从 0.1 起算，0.1 交付底层概念与 R02 切片，阶段门即标签 `v0.1.0`（R02 锁定）。0.1 以标签 `v0.1.0` → `f9ca441` 关闭：F00–F02 全部交付，`kalyx 0.1.0` 已发布到 crates.io。首次打的 `v0.1.0`（→ `b07e0c5`）按负责人决定撤回，经补登的 `kalyx/0.1/F00/T03` 与 `kalyx/0.1/F02/T04` 后重打。0.2 已实例化（[ADR-0028](../../docs/decisions/0028-kalyx-0.2-instantiation.md)），kalyx 此后的状态见 [0.2 阶段状态](kalyx-0.2.md)。

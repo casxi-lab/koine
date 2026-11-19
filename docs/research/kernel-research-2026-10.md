@@ -12,8 +12,8 @@
 | --- | --- | --- |
 | casxi-build | [8e12d9a](https://github.com/erthoaers/casxi-build/tree/8e12d9ad8c5b4c7bd0883bcf2b57f43123a958ae) | 核对需求、ADR、任务、协调记录；记录中的测试不视为本次重跑 |
 | casxi-system | [88eba41](https://github.com/erthoaers/casxi-system/tree/88eba41dcde9bd1d13f0f3796f2260e5faa0c184) | 针对资源所有权、IPC、notification 的源码阅读；不构成全仓安全审计 |
-| CAS 工作负载 | [CAS 项目记录](../../progress/archive/cas.md) 与 [CAS 计划](../../plans/archive/cas.md) | 用已有数学范围选择候选实验；本次未检查 casxi-cas 源码或运行其基准 |
-| 执行证据 | [System 项目记录](../../progress/archive/system.md) | 主机、QEMU、Pi 5、GUI 结论分别读取；本次没有新增这些层次的执行结果 |
+| CAS 工作负载 | [CAS 项目记录](../../archive/progress/archive/cas.md) 与 [CAS 计划](../../archive/plans/archive/cas.md) | 用已有数学范围选择候选实验；本次未检查 casxi-cas 源码或运行其基准 |
+| 执行证据 | [System 项目记录](../../archive/progress/archive/system.md) | 主机、QEMU、Pi 5、GUI 结论分别读取；本次没有新增这些层次的执行结果 |
 
 源码快照给出的三个切入点：
 
@@ -27,7 +27,7 @@ build 的状态条目与 system 的更新可能存在同步时差。例如 syste
 
 Casxi 最适合继续采用 **Rust/AArch64 硬件隔离微内核 + 普通 std 用户态应用 + 有界服务通信**。性能工作的主要抓手是减少不必要的跨域调用、让资源归账支持真实并行、控制尾延迟与回收峰值，再以完整数学和 GUI 负载决定局部优化。
 
-近期最有价值的研究组合是 Converos 的并发建模、MCS 的服务时间归属、CortenMM 的事务式页表接口，以及 LionsOS 的批量队列与条件通知。2026 年 jwmalloc 增补用户态内存/能耗方向，Xkernel 提醒参数修改也有状态一致性成本。这里的优先级是研究建议，正式依赖仍见 [System 计划](../../plans/archive/system.md)。
+近期最有价值的研究组合是 Converos 的并发建模、MCS 的服务时间归属、CortenMM 的事务式页表接口，以及 LionsOS 的批量队列与条件通知。2026 年 jwmalloc 增补用户态内存/能耗方向，Xkernel 提醒参数修改也有状态一致性成本。这里的优先级是研究建议，正式依赖仍见 [System 计划](../../archive/plans/archive/system.md)。
 
 | 优先级 | 研究方向 | 对 Casxi 的直接价值 | 暂不承担的结论 |
 | --- | --- | --- | --- |
@@ -251,7 +251,7 @@ jwmalloc 提醒我们，分配器优化不只影响平均运算时间，也影�
 
 本文没有运行论文 artifact、TLA+/Verus 检查、Casxi 内核构建、QEMU、Pi 5 或真实 GUI。没有测得任何新增性能倍数、取消上界或能耗值；没有证明最终机器码、全系统非干扰、DMA 隔离、持久密钥防回滚或完整 Linux/Lean 兼容。
 
-未来采用论文代码前还要固定来源提交、许可、工具链、必要补丁、可复现命令与受信任假设。把论文方法改写到 Casxi 后，其原证明或模型检查结果不会自动转移。实验完成后在组件仓库保存原始制品，由 [项目状态](../../progress/archive/system.md) 引用准确范围；本文保持日期化研究身份。
+未来采用论文代码前还要固定来源提交、许可、工具链、必要补丁、可复现命令与受信任假设。把论文方法改写到 Casxi 后，其原证明或模型检查结果不会自动转移。实验完成后在组件仓库保存原始制品，由 [项目状态](../../archive/progress/archive/system.md) 引用准确范围；本文保持日期化研究身份。
 
 ## 一手来源
 

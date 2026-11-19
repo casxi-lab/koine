@@ -1,8 +1,8 @@
 # CAS 目标功能的理论基础与工程经验
 
-整理日期：2026-10-13（America/Los_Angeles）。本文是 [CAS 目标功能全集](../../plans/archive/cas-target-scope.md) 的研究总览：先给出对所有功能域都成立的工程经验，再索引每个域和横切前置工程的详细文档。域代号 A–Q、子功能编号与横切代号 X1–X8 沿用全集文档。
+整理日期：2026-10-13（America/Los_Angeles）。本文是 [CAS 目标功能全集](../../archive/plans/archive/cas-target-scope.md) 的研究总览：先给出对所有功能域都成立的工程经验，再索引每个域和横切前置工程的详细文档。域代号 A–Q、子功能编号与横切代号 X1–X8 沿用全集文档。
 
-这一组文档是候选研究，不代表已采纳的算法选择或任何验收结论。纳入哪些功能以全集文档为准；详细文档负责说明每个子功能做什么、依据什么、怎样验证。文献按作者、题名和年份给出，整理时没有逐一在线核对各文献的版本、页码和链接，也没有审计任何参考实现的源码。示例中的公式与数值在撰写时用实现仓库固定参考环境里的 SymPy、mpmath、SciPy 做过核算，但没有经过独立复核。任务启动时须锁定参考版本、核对原文，并按 [CAS 交付计划](../../plans/archive/cas.md#功能验收的共同要求) 的共同验收要求固定独立答案。
+这一组文档是候选研究，不代表已采纳的算法选择或任何验收结论。纳入哪些功能以全集文档为准；详细文档负责说明每个子功能做什么、依据什么、怎样验证。文献按作者、题名和年份给出，整理时没有逐一在线核对各文献的版本、页码和链接，也没有审计任何参考实现的源码。示例中的公式与数值在撰写时用实现仓库固定参考环境里的 SymPy、mpmath、SciPy 做过核算，但没有经过独立复核。任务启动时须锁定参考版本、核对原文，并按 [CAS 交付计划](../../archive/plans/archive/cas.md#功能验收的共同要求) 的共同验收要求固定独立答案。
 
 ## 通用工程经验
 
@@ -252,21 +252,21 @@ casxi-cas 的 `docs/domains/` 为每个研究文件建一个域目录，目录�
 
 | 代号 | 研究小节 | 组件目录 | 域页面章节 | 用户侧章节 | 提案记录 |
 | --- | --- | --- | --- | --- | --- |
-| 无 | [共同原则](cas-target/x-cross-cutting.md#共同原则)中的请求预算与取消；全集的[沿用现有约定](../../plans/archive/cas-target-scope.md#沿用现有约定) | `cross-cutting/context-budget/` | `cross-cutting/README.md#context-budget` | 无 | [CAS-CTX-001](../proposals/cas-context-budget.md) |
-| X1 | [系数域抽象](cas-target/x-cross-cutting.md#x1-系数域抽象) | `cross-cutting/coefficient-fields/` | `cross-cutting/README.md#coefficient-fields` | `algebra-number-theory/README.md#polynomials-over-general-coefficient-domains` | [CAS-FIELD-001](../proposals/cas-coefficient-fields.md) |
-| X2 | [函数注册表](cas-target/x-cross-cutting.md#x2-函数注册表) | `cross-cutting/function-registry/` | `cross-cutting/README.md#function-registry` | `functions/README.md#conventions`、`special-functions/README.md#conventions` | [CAS-FUNC-001](../proposals/cas-function-registry.md) |
-| X3 | [特殊函数数值内核](cas-target/x-cross-cutting.md#x3-特殊函数数值内核) | `cross-cutting/numerical-evaluators/` | `cross-cutting/README.md#numerical-evaluators` | `functions/README.md#conventions`、`special-functions/README.md#conventions` | [CAS-NUM-001](../proposals/cas-numerical-evaluation.md) |
-| X4 | [重写引擎](cas-target/x-cross-cutting.md#x4-重写引擎) | `cross-cutting/rewriting/` | `cross-cutting/README.md#rewriting` | `simplification/README.md#user-rules-and-pattern-matching` | [CAS-REWRITE-001](../proposals/cas-rewrite-engine.md) |
-| X5 | [集合值与受控迭代](cas-target/x-cross-cutting.md#x5-集合值与受控迭代) | `cross-cutting/collections/` | `cross-cutting/README.md#collections` | `language-workflow/README.md#collection-values`、`language-workflow/README.md#control-flow` | [CAS-COLL-001](../proposals/cas-collections.md) |
-| X6 | [机器浮点路径](cas-target/x-cross-cutting.md#x6-机器浮点路径) | `cross-cutting/binary64/` | `cross-cutting/README.md#binary64` | `numerical-approximation/README.md#machine-floating-point-path` | [CAS-FLOAT-001](../proposals/cas-binary64.md) |
-| X7 | [稳定值编码](cas-target/x-cross-cutting.md#x7-稳定值编码) | `cross-cutting/stable-encoding/` | `cross-cutting/README.md#stable-encoding` | `interchange/README.md#stable-value-encoding` | [CAS-ENC-001](../proposals/cas-stable-encoding.md) |
-| X8 | [渐近快速算术](cas-target/x-cross-cutting.md#x8-渐近快速算术) | `cross-cutting/fast-arithmetic/` | `cross-cutting/README.md#fast-arithmetic` | `algebra-number-theory/README.md#polynomials-over-general-coefficient-domains` | [CAS-FAST-001](../proposals/cas-fast-arithmetic.md) |
+| 无 | [共同原则](cas-target/x-cross-cutting.md#共同原则)中的请求预算与取消；全集的[沿用现有约定](../../archive/plans/archive/cas-target-scope.md#沿用现有约定) | `cross-cutting/context-budget/` | `cross-cutting/README.md#context-budget` | 无 | [CAS-CTX-001](../../archive/docs/proposals/cas-context-budget.md) |
+| X1 | [系数域抽象](cas-target/x-cross-cutting.md#x1-系数域抽象) | `cross-cutting/coefficient-fields/` | `cross-cutting/README.md#coefficient-fields` | `algebra-number-theory/README.md#polynomials-over-general-coefficient-domains` | [CAS-FIELD-001](../../archive/docs/proposals/cas-coefficient-fields.md) |
+| X2 | [函数注册表](cas-target/x-cross-cutting.md#x2-函数注册表) | `cross-cutting/function-registry/` | `cross-cutting/README.md#function-registry` | `functions/README.md#conventions`、`special-functions/README.md#conventions` | [CAS-FUNC-001](../../archive/docs/proposals/cas-function-registry.md) |
+| X3 | [特殊函数数值内核](cas-target/x-cross-cutting.md#x3-特殊函数数值内核) | `cross-cutting/numerical-evaluators/` | `cross-cutting/README.md#numerical-evaluators` | `functions/README.md#conventions`、`special-functions/README.md#conventions` | [CAS-NUM-001](../../archive/docs/proposals/cas-numerical-evaluation.md) |
+| X4 | [重写引擎](cas-target/x-cross-cutting.md#x4-重写引擎) | `cross-cutting/rewriting/` | `cross-cutting/README.md#rewriting` | `simplification/README.md#user-rules-and-pattern-matching` | [CAS-REWRITE-001](../../archive/docs/proposals/cas-rewrite-engine.md) |
+| X5 | [集合值与受控迭代](cas-target/x-cross-cutting.md#x5-集合值与受控迭代) | `cross-cutting/collections/` | `cross-cutting/README.md#collections` | `language-workflow/README.md#collection-values`、`language-workflow/README.md#control-flow` | [CAS-COLL-001](../../archive/docs/proposals/cas-collections.md) |
+| X6 | [机器浮点路径](cas-target/x-cross-cutting.md#x6-机器浮点路径) | `cross-cutting/binary64/` | `cross-cutting/README.md#binary64` | `numerical-approximation/README.md#machine-floating-point-path` | [CAS-FLOAT-001](../../archive/docs/proposals/cas-binary64.md) |
+| X7 | [稳定值编码](cas-target/x-cross-cutting.md#x7-稳定值编码) | `cross-cutting/stable-encoding/` | `cross-cutting/README.md#stable-encoding` | `interchange/README.md#stable-value-encoding` | [CAS-ENC-001](../../archive/docs/proposals/cas-stable-encoding.md) |
+| X8 | [渐近快速算术](cas-target/x-cross-cutting.md#x8-渐近快速算术) | `cross-cutting/fast-arithmetic/` | `cross-cutting/README.md#fast-arithmetic` | `algebra-number-theory/README.md#polynomials-over-general-coefficient-domains` | [CAS-FAST-001](../../archive/docs/proposals/cas-fast-arithmetic.md) |
 
 - **工程之间的依赖**：横切文档的[八项工程之间的依赖与建议顺序](cas-target/x-cross-cutting.md#八项工程之间的依赖与建议顺序)写进 `cross-cutting/README.md` 各节的 Prerequisites 与该页的 Dependencies，不写顺序。
 
 ## 归档里程碑与功能 ID
 
-研究文档用归档编号 cas/F00–F40 指称已交付的功能，共 547 处，其中 497 处在“前置条件”，35 处在“域内依赖与建议顺序”，其余在验证方法等栏目。归档的[功能计划](../../plans/archive/cas-features.md)已经冻结，归档里程碑与 casxi-cas 功能的对应记在本表。功能 ID `cas.<大类>.<名称>` 对应 casxi-cas 的功能文档 `docs/features/<大类>/<名称>.md`。域页面的 Prerequisites 链接该文档，链接文字用功能 ID；实现状态以功能文档的 `status` 为准，域页面不另写。
+研究文档用归档编号 cas/F00–F40 指称已交付的功能，共 547 处，其中 497 处在“前置条件”，35 处在“域内依赖与建议顺序”，其余在验证方法等栏目。归档的[功能计划](../../archive/plans/archive/cas-features.md)已经冻结，归档里程碑与 casxi-cas 功能的对应记在本表。功能 ID `cas.<大类>.<名称>` 对应 casxi-cas 的功能文档 `docs/features/<大类>/<名称>.md`。域页面的 Prerequisites 链接该文档，链接文字用功能 ID；实现状态以功能文档的 `status` 为准，域页面不另写。
 
 - **一个里程碑对应几项功能**：按研究在编号后括注的用途选择，表中按用途列出。
 - **编号范围**：`a-functions.md` 的域外前置条件写作 cas/F18–F22，按 cas/F18、cas/F19、cas/F20、cas/F21、cas/F22 各自的功能展开。
@@ -325,18 +325,18 @@ casxi-cas 的 `docs/domains/` 为每个研究文件建一个域目录，目录�
 
 | 全集文档 | casxi-cas 中的位置 |
 | --- | --- |
-| [沿用现有约定](../../plans/archive/cas-target-scope.md#沿用现有约定)与[全集新增的统一约定](../../plans/archive/cas-target-scope.md#全集新增的统一约定) | `README.md#shared-conventions`；`docs/semantics.md` 或约定页已写明的规则只链接；请求预算属于 `cross-cutting/context-budget/` |
-| [扩展前需要清理的现有不一致](../../plans/archive/cas-target-scope.md#扩展前需要清理的现有不一致) | 不写入；相应的规则在 `docs/conventions/public-api.md` |
-| [横切前置工程](../../plans/archive/cas-target-scope.md#横切前置工程) | `cross-cutting/README.md`，见[横切代号与组件](#横切代号与组件) |
-| [依赖关系](../../plans/archive/cas-target-scope.md#依赖关系) | `README.md#dependencies-between-domains`，不写分层与顺序 |
-| [不纳入全集的范围](../../plans/archive/cas-target-scope.md#不纳入全集的范围) | `README.md#out-of-scope` |
-| [使用方式与边界](../../plans/archive/cas-target-scope.md#使用方式与边界)中的“只列数学责任”与“限定方法族” | 各域的 Overview；方法不适用时的保持形式与未求解状态写在 Interface |
-| [全集总览](../../plans/archive/cas-target-scope.md#全集总览)的“当前基础”与“产品能力”两列 | “当前基础”不写入；产品能力按[产品能力与系统接口](#产品能力与系统接口)写进 Applications |
-| [从全集到里程碑](../../plans/archive/cas-target-scope.md#从全集到里程碑) | 不写入 |
+| [沿用现有约定](../../archive/plans/archive/cas-target-scope.md#沿用现有约定)与[全集新增的统一约定](../../archive/plans/archive/cas-target-scope.md#全集新增的统一约定) | `README.md#shared-conventions`；`docs/semantics.md` 或约定页已写明的规则只链接；请求预算属于 `cross-cutting/context-budget/` |
+| [扩展前需要清理的现有不一致](../../archive/plans/archive/cas-target-scope.md#扩展前需要清理的现有不一致) | 不写入；相应的规则在 `docs/conventions/public-api.md` |
+| [横切前置工程](../../archive/plans/archive/cas-target-scope.md#横切前置工程) | `cross-cutting/README.md`，见[横切代号与组件](#横切代号与组件) |
+| [依赖关系](../../archive/plans/archive/cas-target-scope.md#依赖关系) | `README.md#dependencies-between-domains`，不写分层与顺序 |
+| [不纳入全集的范围](../../archive/plans/archive/cas-target-scope.md#不纳入全集的范围) | `README.md#out-of-scope` |
+| [使用方式与边界](../../archive/plans/archive/cas-target-scope.md#使用方式与边界)中的“只列数学责任”与“限定方法族” | 各域的 Overview；方法不适用时的保持形式与未求解状态写在 Interface |
+| [全集总览](../../archive/plans/archive/cas-target-scope.md#全集总览)的“当前基础”与“产品能力”两列 | “当前基础”不写入；产品能力按[产品能力与系统接口](#产品能力与系统接口)写进 Applications |
+| [从全集到里程碑](../../archive/plans/archive/cas-target-scope.md#从全集到里程碑) | 不写入 |
 
 ### 全集决定事项
 
-研究以“全集文档决定事项第 N 条”引用[决定事项](../../plans/archive/cas-target-scope.md#决定事项)。域页面在规则适用的位置写出规则，不写决定的编号与经过。
+研究以“全集文档决定事项第 N 条”引用[决定事项](../../archive/plans/archive/cas-target-scope.md#决定事项)。域页面在规则适用的位置写出规则，不写决定的编号与经过。
 
 | 条 | 决定 | casxi-cas 中的位置 | 写法 |
 | --- | --- | --- | --- |
@@ -356,7 +356,7 @@ casxi-cas 的 `docs/domains/` 为每个研究文件建一个域目录，目录�
 
 ### 全集改动清单
 
-研究引用了[决定引出的改动清单](../../plans/archive/cas-target-scope.md#决定引出的改动清单)中的下列各项。改动本身是实现任务，不写入域页面。
+研究引用了[决定引出的改动清单](../../archive/plans/archive/cas-target-scope.md#决定引出的改动清单)中的下列各项。改动本身是实现任务，不写入域页面。
 
 | 项 | 改动 | casxi-cas 中的处理 |
 | --- | --- | --- |

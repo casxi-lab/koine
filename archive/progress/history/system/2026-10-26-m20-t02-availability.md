@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T02 RP1／SDIO／存储可用性套件改写（T02 第五批）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T02`（套件与主机测试替换），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [T02 第四批](2026-10-26-m20-t02-memory.md)。
+- Task / Milestone：`system/M20/T02`（套件与主机测试替换），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [T02 第四批](2026-10-26-m20-t02-memory.md)。
 - 工作状态：IN PROGRESS（`qemu_rp1_availability`、`qemu_sdio_availability`、`simulation/services/storage_availability` 及其协议检查器 `rp1_service_protocol`／`rp1_irq_protocol`／`sdio_service_protocol`／`storage_protocol.check_unavailable` 的职责已由 Rust 承担；`persistent`／`recovery`、SMP、full_ram、kernel_serial 与全部 `tests/test_*.py` 尚未改写）。
 - 验证结果：QUALIFIED（宿主检查 PASS；三个套件在 virt 及 storage 在两个物理入口 profile 上与 Python 版本在同一镜像上的收据在全部确定性字段一致；完整 Python 主机测试 3211 项仅含 main 既有的一个 `test_feature_gate` 错误）。
 - 此次范围与完成条件：`services/rp1-availability`、`services/sdio-availability`、`services/storage-availability` 三个分层套件（uart-service 工作负载之上依次 `0x1c`／`0x1b`／`0x1a` 的显式 UNAVAILABLE 响应与有界定时器进度，SDIO 层另含新鲜回显）；RP1 组（三个 epoch、相位序列、链路与芯片身份、引脚／锁存／使能恢复、八个电气采样、原生故障、版本 2 的 32 条 IRQ 迁移）与 SDIO 工作负载（两次身份读取、第三个所有者 PIO 读取故障、登记卡绑定）的接收端检查移植为 Rust 并以宿主测试覆盖；`docs/rp1-service.md`→`system.services.rp1-service`、`docs/sd-card-service.md`→`system.services.sd-card-service` 功能文档，`system.services.storage-service` 改列 Rust 套件。

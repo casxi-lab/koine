@@ -1,7 +1,7 @@
 # kalyx 0.2 阶段：当前状态
 
 - 更新时间：2026-11-15（America/Los_Angeles）。
-- 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kalyx-0.2.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；0.1 的状态见 [0.1 阶段状态](kalyx-0.1.md)。
+- 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kalyx-0.2.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；0.1 的状态见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。kalyx 至多开 2 条线，krepi 至少保留 1 条（见推进队列）。
 
 负责人于 2026-11-07 至 11-08 决定实例化 0.2，并对 OD-C01 作出结论（[ADR-0028](../../docs/decisions/0028-kalyx-0.2-instantiation.md)，过程见 [实例化记录](../history/kalyx/2026-11-08-0.2-instantiation.md)）：形式化工具在照抄基线上照抄进 kalyx（基线是 `kalyx/0.2/V00/T00` 开工记录冻结的 krepi main 提交，不早于 `0abb7e3`，负责人决定 12；由该任务交付），0.2 内不再同步；0.2 关闭第一批共用地基并交付它们的用户面，只设检查点 `v0.2.0`。负责人 2026-11-08 指定同时推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，两者已开工，照抄基线冻结为 `krepi@73b8aaa`；标签 `v0.1.0`（`f9ca441`）之后 kalyx 的第一个合并 `76c8aeb` 把包版本改为 `0.2.0-dev.1`（`kalyx/0.2/F00/T00` D1）。

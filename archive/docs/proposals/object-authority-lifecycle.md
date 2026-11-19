@@ -11,7 +11,7 @@ decided_by: [ADR-0017]
 - 需求依据：对象句柄只能衰减权限，观察接口不得授予进程控制；资源记账和执行占用必须保持精确错误与完整状态边界。沿用现有对象接口的既定语义，不修改生产行为以迁就提取器。
 - 实现仓库：casxi-system；证明主线：Lean 4 + Charon/Aeneas；支持 64 位、泛型 P/T 和独占串行访问。
 - 任务：system/V00/T04 的通用身份与权限范围，以及 system/V00/T05 的初始化、资源引用、activate 第一切片；V05/V06 的既有等待义务全部保留。
-- 状态只维护在 [System 项目页](../../progress/archive/system.md)，关闭标准见 [System 计划](../../plans/archive/system.md)，遵循 [开发规范](../governance/proof-development.md)。
+- 状态只维护在 [System 项目页](../../progress/archive/system.md)，关闭标准见 [System 计划](../../plans/archive/system.md)，遵循 [开发规范](../../../docs/governance/proof-development.md)。
 
 ## 需求与成功见证
 

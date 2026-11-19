@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T03 CPython 标准库分层分区记录改写（T03 第七批）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第六批](2026-10-26-m20-t03-rust-unix.md)。
+- Task / Milestone：`system/M20/T03`（归档与校验器），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；前批见 [T03 第六批](2026-10-26-m20-t03-rust-unix.md)。
 - 工作状态：IN PROGRESS（`python_stdlib_partition` 校验器改写为 Rust 并迁入记录布局；Python 专用的夹具测试迁至 `tests/host/python/`；其余 44 个校验器待后续批次）。
 - 验证结果：QUALIFIED（宿主检查 PASS（收据 `artifacts/validation/20261027T065909Z/summary.json`，head `dbe608aa9513dfb1c91b37cb065f485657352d02`，dirty false，10 步退出码 0）；两种模式双跑与 Python 收据 21 个字段逐项一致；封印与无封印校验器状态与批前一致；完整 Python 主机测试 2,958 项仅余 main 既有的 `test_feature_gate` 一项错误）。
 - 此次范围与完成条件：`tools/src/records/runtime/python_stdlib_partition.rs`（父投影、Setup 行、Makefile 变量展开、含 Python.h／内部头排除的 include 闭包、包／测试／数据目录／别名／helper 规则、import 与平台 token 证据、层级不动点、结构规则、从归档字节重算与比对；Python 正则经 `fancy-regex` 原样保留，字节模式用 ASCII 字节语义，清单自带模式运行时编译）与同名测试 22 项（含按记录规则生成的惰性合成归档的源码模式）；`docs/records/runtime/python-stdlib-partition/{README.md,manifest.json}`（清单原样迁入，`REVIEWED` 不变）；Python 专用夹具测试迁为 `tests/host/python/test_uncovered_stdlib_fixture.py`；共享测试助手 `tools/tests/support/tar.rs` 支持 ustar prefix；删除 Python 校验器、测试与旧文档；两个 dispositions 记录的 `consumer_inputs` 键、`CONSUMERS` 常量与文档改指；引擎契约的分区审阅输入、分区路径与测试改指；两份文档链接／命令改指；沿绑定链重固定；迁移映射四行。

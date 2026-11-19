@@ -22,7 +22,7 @@
 ## 用户决定（2026-10-25）
 
 1. 节奏：先约定与试点，再按大类分批迁移，每批一个 PR。
-2. 统一检查入口：Rust `xtask` 第二个 package，与 casxi-cas 同构；QEMU／Pi 5 驱动与记录校验器仍是只用标准库的 Python。[仓库职责](../../../docs/governance/repositories.md) 中"单个 Cargo package"的表述相应修订为"内核与固件单 package，workspace 另含开发工具包 `xtask`"。
+2. 统一检查入口：Rust `xtask` 第二个 package，与 casxi-cas 同构；QEMU／Pi 5 驱动与记录校验器仍是只用标准库的 Python。[仓库职责](../../../../docs/governance/repositories.md) 中"单个 Cargo package"的表述相应修订为"内核与固件单 package，workspace 另含开发工具包 `xtask`"。
 3. 91 份源码绑定记录保留为独立的"记录"文档类型，按大类归入 `docs/records/<area>/<name>/`（`manifest.json`＋`README.md`）并加元数据；审阅摘要与 `--sources` 机制不变。
 4. 不立新编号，不写规划记录，只在历史记录中补记。
 

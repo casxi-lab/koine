@@ -1,7 +1,7 @@
 # 2026-10-26：system/M20/T02 channel 分析改写与精确统计（T02 第十二批）
 
 - 日期/时区：2026-10-26（America/Los_Angeles）。
-- Task / Milestone：`system/M20/T02`（套件与主机测试替换），依据 [ADR-0013](../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [T02 第十一批](2026-10-26-m20-t02-kernel-serial.md)。
+- Task / Milestone：`system/M20/T02`（套件与主机测试替换），依据 [ADR-0013](../../../../docs/decisions/0013-system-rust-test-tooling.md)；续 [T02 第十一批](2026-10-26-m20-t02-kernel-serial.md)。
 - 工作状态：IN PROGRESS（`channel_baseline`／`channel_experiment` 两个分析及其宿主测试的职责已由 Rust 承担；至此全部 QEMU 运行器、协议检查器与分析都有 Rust 对应物，余下 `tests/test_*.py` 主机测试与删除批次）。
 - 验证结果：QUALIFIED（宿主检查 PASS；基线分析在两份真实 channel 报告上、实验分析在两组合成八次冷启动捕获的 AA／AB 两相上输出与 Python 逐字节一致；完整 Python 主机测试 3,211 项仅含 main 既有的一个 `test_feature_gate` 错误）。
 - 此次范围与完成条件：`services/channel-baseline`（`--summary PATH --output PATH`）与 `services/channel-experiment`（`--phase AA|AB`、八个 `--capture PATH`、`--baseline PATH`、`--output PATH`）两个分析套件，`tools/src/stats.rs` 精确统计（大整数上的精确均值、样本标准差与 Python `statistics` 的 round-to-odd 开方构造），报告写出的浮点改为 Python `repr` 形式，`Value::get_mut`，`system.services.channel-lifecycle` 的 ex4／ex5 与宿主测试。

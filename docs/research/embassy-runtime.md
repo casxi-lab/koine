@@ -1,6 +1,6 @@
 # Embassy 异步运行时与 CAS 服务设计参考
 
-研究日期：2026-10-08。本文保存后续 system 服务层与 CAS 开发可复用的设计参考；依赖选型和候选实验均未验收。当前未向实现仓库加入 Embassy，也未创建 `casxi-cas`。实际工作进度只在 [工作区](../../progress/WORKSPACE.md) 与 [System 项目记录](../../progress/archive/system.md) 维护。
+研究日期：2026-10-08。本文保存后续 system 服务层与 CAS 开发可复用的设计参考；依赖选型和候选实验均未验收。当前未向实现仓库加入 Embassy，也未创建 `casxi-cas`。实际工作进度只在 [工作区](../../progress/WORKSPACE.md) 与 [System 项目记录](../../archive/progress/archive/system.md) 维护。
 
 ## 适用边界
 

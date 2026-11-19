@@ -279,7 +279,7 @@ class Context:
                     if cells and project.ident.fullmatch(cells[0]):
                         cancelled = span is not None and span[0] <= number <= span[1]
                         (self.cancelled if cancelled else self.defined).add(cells[0])
-        system = docs.get((root / "plans/archive/system.md").resolve(), "")
+        system = docs.get((root / "archive/plans/archive/system.md").resolve(), "")
         self.system = {cells[0] for _, cells in rows(system) if cells and SYSTEM_ID.fullmatch(cells[0])}
         self.adrs: dict[int, Path] = {}
         for path in sorted((root / "docs/decisions").glob("*.md")):
