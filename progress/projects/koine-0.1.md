@@ -39,14 +39,14 @@
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T02 | PLANNED | NOT RUN | — |
-| koine/0.1/C00/T03 | IN PROGRESS | NOT RUN | 已开工，判据未勾选；[开工](../history/koine/2026-11-19-c00-t03-start.md)；纳入 DD-06、DD-08、DD-19，登记 DD-30；预算 3 批，用 0 |
+| koine/0.1/C00/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-19-c00-t03-start.md)、[批 1](../history/koine/2026-11-19-c00-t03-batch1.md)（两页改为索引、57 句）：D2 62/76；纳入 DD-06、DD-08、DD-19，登记 DD-30；预算 3 批，用 1 |
 
 ## 下一步
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
 1. `koine/0.1/A01/T01`（A 线，已开工）：批 2 → D2、D4、D6；剩余预算 1 个 `atlas/` 的 PR。
-2. `koine/0.1/C00/T03`（G/C 线，已开工）：批 1 → D2（62/76）；剩余预算 3 批。
+2. `koine/0.1/C00/T03`（G/C 线，已开工）：批 2 → D5（36/36）；剩余预算 2 批。
 
 ## 待负责人决定
 
