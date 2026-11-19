@@ -13,7 +13,7 @@ koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md
 | 信息 | 唯一维护位置 | 其他文件怎么引用 |
 | --- | --- | --- |
 | 最终需求与范围 | `docs/product/capabilities.md` | 使用 CAP 编号与链接，不复制完整能力目录 |
-| 技术语义、约束与验收方法 | `docs/architecture/` 对应专题；CAS 组件语义以 kalyx 各组件的 `contract.md` 为准，冻结的 casxi-cas `docs/domains/` 只作输入 | 接口页做索引，计划引用契约，不重复技术正文 |
+| 技术语义、约束与验收方法 | `docs/architecture/` 对应专题（只写跨项目契约与索引，实现仓库的架构与形式化文档见下一行）；CAS 组件语义以 kalyx 各组件的 `contract.md` 为准，冻结的 casxi-cas `docs/domains/` 只作输入 | 接口页做索引，计划引用契约，不重复技术正文 |
 | 实现仓库的架构与形式化文档 | 各实现仓库的 `docs/architecture.md`、`docs/formal-verification.md` 与组件、功能文档（如 kosmo 的 `docs/features/`；kyto 没有 `docs/architecture.md`，为 `docs/scope.md` 与 `docs/bench/`）：本仓库组件的目标架构、设计规则与验证的组织；内核的目标架构与形式化组织以 krepi 的这两页为准（[ADR-0058](docs/decisions/0058-koine-architecture-split.md)） | koine 的 `docs/architecture/` 只写跨项目契约（接口、公式转换、协同设计、应用与标准库平台、硬件平台与总图）与索引，以 `仓库@提交:路径#节` 引用实现仓库的节，不复制其技术正文，处置与索引的写法见 [文档类别与生命周期](docs/governance/documents.md#架构页与-legacy-文档的处置)；实现仓库的文档不提及也不链接 koine |
 | 为什么采纳/替代一个方向 | `docs/decisions/` | ADR 保留日期和替代关系，当前执行结果另读项目页 |
 | System 功能提案与需求追踪 | `docs/proposals/`；执行登记在对应实现仓库，krepi 组件的需求与契约在 krepi `docs/domains/` | 使用稳定提案/需求 ID，引用 krepi 阶段任务编号（2026-11-03 之前的提案为归档的 M/V 编号）与真实入口/义务，不复制项目状态 |
