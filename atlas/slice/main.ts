@@ -209,6 +209,10 @@ export interface ContextEntry {
 
 const OTHER_REPOSITORY = /^([a-z][a-z0-9-]*)@([0-9a-f]{7,40}):(.+)$/;
 
+/** An entry's path without a leading `./`, which the check lets through (`./plans/koine.md` is
+ *  `plans/koine.md`): the bundle, the files a context entry names and git all take it bare. */
+const entryPath = (path: string) => path.replace(/^(?:\.\/)+/, '');
+
 /** Split a context entry as written (docs/governance/metadata.md, 上下文条目). */
 export function parseContextEntry(entry: string): ContextEntry {
   const hash = entry.indexOf('#');
@@ -216,7 +220,7 @@ export function parseContextEntry(entry: string): ContextEntry {
   const m = OTHER_REPOSITORY.exec(target);
   return {
     entry,
-    ...(m ? { repo: normRepo(m[1]), rev: m[2], path: m[3] } : { repo: 'casxi-build', path: target }),
+    ...(m ? { repo: normRepo(m[1]), rev: m[2], path: entryPath(m[3]) } : { repo: 'casxi-build', path: entryPath(target) }),
     ...(hash < 0 ? {} : { anchor: entry.slice(hash + 1) }),
   };
 }

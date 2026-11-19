@@ -165,7 +165,8 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   a file at that commit. The key is not read at all, and the output says so, when the bundle's
   start-record template (`templates/task-start.md`) has no `context` key in its front matter: the
   bundle was read at a commit from before the key. A task without a start record, or whose latest
-  start record has no `context` key, has no item 8; the output says which.
+  start record has no `context` key, has no item 8; the output says which. A leading `./` of an
+  entry's path is dropped (`./plans/koine.md` is `plans/koine.md`).
 - Pointers: what the segments (all of them, before the cap) cite, each once, in the order first
   cited, without the text: its title, path, commit and size in bytes. In this order:
   - `adr`: an ADR named by its number (`ADR-0056`) or by a link to its file.

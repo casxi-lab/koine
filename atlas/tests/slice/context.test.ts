@@ -334,6 +334,9 @@ describe('reading entries and citations', () => {
     expect(parseContextEntry('krepi@e099b40:docs/formal-verification.md#test-vectors')).toEqual({
       entry: 'krepi@e099b40:docs/formal-verification.md#test-vectors', repo: 'krepi', rev: 'e099b40', path: 'docs/formal-verification.md', anchor: 'test-vectors',
     });
+    // A leading ./ (the check lets it through) is dropped; the entry stays as written.
+    expect(parseContextEntry('./plans/koine.md#x')).toEqual({ entry: './plans/koine.md#x', repo: 'casxi-build', path: 'plans/koine.md', anchor: 'x' });
+    expect(parseContextEntry('krepi@e099b40:././docs/x.md')).toEqual({ entry: 'krepi@e099b40:././docs/x.md', repo: 'krepi', rev: 'e099b40', path: 'docs/x.md' });
   });
 
   it('finds sections by anchor, percent-encoded too', () => {
