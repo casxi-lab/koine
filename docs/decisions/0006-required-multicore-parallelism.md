@@ -12,6 +12,7 @@ relations:
 
 - 日期：2026-10-08（America/Los_Angeles）。
 - 状态：已采纳；定义最终交付要求，功能验收另行记录。
+- 后续变更：2026-11-19 [ADR-0058](0058-koine-architecture-split.md) 改变“实施与验收”一节首句的读法：共享状态、启动、同步、迁移和回收的实现约束以 krepi 的 `docs/architecture.md`（Multicore by design 一节）与 `docs/conventions/smp.md` 为准，1/2/4 核的验收规则以 [krepi 目标全集](../../plans/krepi-target-scope.md) 的 CAP-23 一行与 0.4–0.6 的对应各行为准；[多核设计](../architecture/multicore.md) 为 legacy，krepi 确认覆盖之后冻结（ADR-0058 决策 10）。原文保留决策历史，正文不改。
 - 依据：用户明确要求 Casxi 最终充分利用 Raspberry Pi 的 CPU，多核支持和并行为必要目标。
 - 关系：补充 [ADR-0005](0005-rust-microkernel.md)；单核作为阶段实现和回归基线，最终平台必须交付 SMP 与应用并行。
 

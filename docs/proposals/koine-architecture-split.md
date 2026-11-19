@@ -1,14 +1,16 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: koine/0.1/G00/T03
 batch: 1
 criteria: [D1, D2, D3, D4]
+decided_by: [ADR-0058]
 ---
 
 # koine 架构页与实现仓库文档的分工：比较提案
 
 - **性质**：`koine/0.1/G00/T03` 批 1 的比较提案（[koine 交付计划](../../plans/koine.md#任务行与执行) 的“决策任务”一条），覆盖判据 D1–D4 的候选与证据。D2 中内核目标架构的家交负责人选择（OD-D08，见 [待负责人决定](#待负责人决定)），回答写进批 2 的 ADR；其余取舍是起草时定的设计，随 ADR 审阅，负责人可以逐条否决。本提案不是决定，推荐项是起草建议；它不改语料与实现仓库，不增加任何任务的交付物或判据（TS-01）。
+- **决定**：负责人 2026-11-19 的回答与采纳见 [ADR-0058](../decisions/0058-koine-architecture-split.md)，一般规则在 [文档类别与生命周期](../governance/documents.md#架构页与-legacy-文档的处置)，信息归属的新行在 [CONTRIBUTING](../../CONTRIBUTING.md#文档信息归属)；OD-D08 取第 1 项“以 krepi 为准，koine 两页改为索引”，是推荐项，处置表、指针的改法与 legacy 的承接照下文候选 1 的写法定稿。与下文不同的是：kosmo 一行的实现仓库页加 `docs/features/`，koine 一格写作“IF-23、IF-24 等 ui 参与的行”（kosmo 0.1 的征询答复）；`interfaces` 的 8 格取表前一句的写法；两份 pi5 页没有对应的五节由 kyto 写进 `docs/bench/`（kyto 0.1 的答复）；交出的是 DD-22–DD-25，三条交 krepi（候选 1 的一条、`multicore` 与 `runtime-integration`），一条交 kyto；`cas-formal-verification` 冻结之前同样为 `legacy`，`linear` 在 OD-K05 之前不写 `lifecycle`；处置的一般规则写进规则页，不再是“规则页不改”。下文照批 1 原样保留。
 - **判据与分母**：任务行见 [0.1 阶段计划](../../plans/koine-0.1.md#koine01g00-文档模型决策)；细化与分母见 [开工记录](../../progress/history/koine/2026-11-19-g00-t03-start.md)：D1 为 `docs/architecture/` 下的 15 页（其中 11 页有 76 句把当前状态或负责者指向 System 或 CAS），D3 为任务行点名的 9 份。
 - **基线**：koine main@`662966db`；实现仓库只读，钉在 krepi `1e664ce`、kalyx `146cb00`、kosmo `1079b26`、kyto `2ae223e`、krino `91e00a4`。下文页、句、链接与提交的计数由项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/g00-t03/draft/g00t03_draft.py` 在这些提交上算出（只用标准库，从 git 读，不读工作区），输出在 `koine-01/g00-t03/out/`；计划任务行的计数由独立审查的 `koine-01/g00-t03/review/r2/scripts/plan_rows.py` 算出（逐行清单在 `review/r2/out/662966db/plan-rows.tsv`），ADR 与研究中的引用数是开工提交上的 `git grep` 计数；逐文件的推断取自阶段 0 盘点的 `survey-research-architecture.md` 第 3、4 节与其逐文件表（casxi-build `a569d1b`）。下文“第 n 行”“n#k”指 `662966db` 上该页的第 n 行（第 k 句或第 k 格）。
 - **用语**：“实现仓库的文档”指 krepi、kalyx、kosmo、kyto 的 `docs/` 与 README；“跨项目契约”指约束两个以上项目、或登记为 IF 接口的技术语义与验收；“承接”指仍有效的规则或事实在承接者处有了一处之家；三种处置照任务行 D1，legacy 等生命周期状态的含义照 [文档类别与生命周期](../governance/documents.md#生命周期)。

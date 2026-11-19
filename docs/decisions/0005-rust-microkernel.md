@@ -11,6 +11,7 @@ relations:
 
 - 日期：2026-10-08（America/Los_Angeles）。
 - 状态：已采纳；用户选择微内核，并授权按研究结论进行架构设计。机制与性能的实际结果见项目记录。
+- 后续变更：2026-11-19 [ADR-0058](0058-koine-architecture-split.md) 按负责人对 OD-D08 的决定改变“详细保护域、内核对象、启动、通信、恢复、设备和验证契约见微内核架构”一句的读法：内核的目标架构以 krepi 的 `docs/architecture.md` 为一处之家，[微内核架构](../architecture/microkernel.md) 在 krepi 承接其独有的内容之后改为索引（ADR-0058 决策 1–3）；“产品语义继续由应用平台定义”不变。原文保留决策历史，正文不改。
 - 细化范围：[ADR-0003](0003-extensible-application-platform.md) 的内核与服务边界；替代应用平台旧版允许通用驱动长期留在 EL1 的模糊约定。保留 [ADR-0004](0004-raspberry-pi-5-platform.md) 的 Pi 5、M04 板级探测与历史证据。
 
 ## 决策
