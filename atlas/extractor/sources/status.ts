@@ -23,6 +23,7 @@ import type {
   Budget, Day, Diagnostic, EntityId, Finding, FindingState, Md, OwnerDecision, Project, ProjectId, Result, Sample,
   SourceRef, Work,
 } from '../../shared/model.ts';
+import { originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
 import { parseMd, plainOf, type MdDoc, type MdLink, type MdRow, type MdSection, type MdTable } from '../lib/md.ts';
 
@@ -431,17 +432,17 @@ export function resolveLink(fromPath: string, url: string): { path: string; anch
   return { path: joined, ...(anchor ? { anchor } : {}) };
 }
 
-/** Entity id of a casxi-build path: `ADR-NNNN` for decision files, else the path. */
+/** Entity id of a casxi-build path: `ADR-NNNN` for decision files, else the original path (lib/archive.ts). */
 export function targetId(path: string): EntityId {
   const m = /^docs\/decisions\/(\d{4})-[^/]*\.md$/.exec(path);
-  return m ? `ADR-${m[1]}` : path;
+  return m ? `ADR-${m[1]}` : originalPath(path);
 }
 
 const dayOfRecord = (path: string): Day | undefined => /\/(\d{4}-\d{2}-\d{2})-[^/]*$/.exec(path)?.[1];
 
-/** Project and stage of a status page path (progress/projects or progress/archive). */
+/** Project and stage of a status page path (progress/projects or progress/archive), by its original path. */
 export function pageMeta(path: string): { project: ProjectId; stage?: string; archived: boolean } | undefined {
-  const m = /^progress\/(projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+)|-[a-z]+)?\.md$/.exec(path);
+  const m = /^progress\/(projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+)|-[a-z]+)?\.md$/.exec(originalPath(path));
   if (!m) return undefined;
   return { project: m[2] as ProjectId, ...(m[3] ? { stage: m[3] } : {}), archived: m[1] === 'archive' };
 }
@@ -1078,6 +1079,7 @@ function introSources(ctx: PageCtx, section: MdSection): Map<string, SourceHint>
       const record = p.links
         .filter(l => l.start >= a && l.end <= b)
         .map(l => resolveLink(ctx.src.path, l.url)?.path)
+        .map(x => x && originalPath(x))
         .find(x => x?.startsWith('progress/history/'));
       if (!task && !record) continue;
       for (const o of occ) for (const id of o.ids) out.set(id, { ...(task ? { task } : {}), ...(record ? { record } : {}) });
@@ -1434,7 +1436,7 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     for (const s of res.samples) addEntity(s, 'sample');
   }
 
-  for (const path of await ctx.snap.listMarkdown('progress/archive/')) {
+  for (const path of await ctx.snap.listMarkdownByOriginalPath('progress/archive/')) {
     const meta = pageMeta(path);
     if (!meta) continue;
     const text = await ctx.snap.readText(path);

@@ -838,3 +838,16 @@ describe('attribution', () => {
       .toEqual([{ repo: 'krepi', path: 'a.md', sha: '1234567' }, { repo: 'krepi', path: 'b.md' }]);
   });
 });
+
+describe('archived records (extractor/lib/archive.ts)', () => {
+  it('take the git times of a record from its real path, not its id', () => {
+    const id = 'progress/history/system/2026-10-10-capability-transfers.md', real = `archive/${id}`;
+    const i = input({ records: [record(id, { project: 'system', dir: 'system', src: at(real, 1) })], docs: [doc(id, 'record', { path: real, src: at(real) })] });
+    i.timeline.pathTimes = {
+      [real]: { created: when('2026-10-10T10:00:00-07:00', SHA, 'casxi-build#5'), lastChanged: when('2026-10-11T10:00:00-07:00', SHA, 'casxi-build#6'), changes: 2, prs: ['casxi-build#5', 'casxi-build#6'] },
+    };
+    const r = byId(join(i)).get(id) as HistoryRecord;
+    expect(r).toMatchObject({ addedAt: '2026-10-10T10:00:00-07:00', addedBy: 'casxi-build#5', amendedBy: ['casxi-build#6'], path: real });
+    expect(r.lastChanged).toMatchObject({ pr: 'casxi-build#6' });
+  });
+});

@@ -33,6 +33,7 @@ import { scanRefs } from '../../shared/ids.ts';
 import type {
   Adr, AdrRelation, AdrRelationType, Day, Decision, Diagnostic, Edge, EntityId, Md, ProjectId, SourceRef,
 } from '../../shared/model.ts';
+import { originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../lib/md.ts';
@@ -1348,7 +1349,9 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx): 
     if (!t || t.path === path) continue;
     const a = adrOfPath(t.path);
     if (a) { if (a !== id && !basisAdrs.includes(a)) basisAdrs.push(a); continue; }
-    if (t.path.startsWith('progress/history/') || t.path.startsWith('docs/proposals/')) { if (!basis.includes(t.path)) basis.push(t.path); }
+    // Records and proposals by id (lib/archive.ts), other documents by path.
+    const target = originalPath(t.path);
+    if (target.startsWith('progress/history/') || target.startsWith('docs/proposals/')) { if (!basis.includes(target)) basis.push(target); }
     else if (!basisDocs.includes(t.path)) basisDocs.push(t.path);
   }
   const ownerDecisions: OwnerDecisionItem[] = basisB
@@ -1361,7 +1364,8 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx): 
   const authorities: DocPointer[] = statusB ? authorityLinks(md, statusB) : [];
   const processRecords = statusB
     ? [...new Set(md.links({ line: statusB.line, endLine: statusB.endLine }).map(l => resolveAdrLink(l.url)?.path)
-      .filter((x): x is string => !!x && x.startsWith('progress/history/') && !basis.includes(x)))]
+      .filter((x): x is string => x !== undefined).map(originalPath)
+      .filter(x => x.startsWith('progress/history/') && !basis.includes(x)))]
     : [];
 
   // Projects.
