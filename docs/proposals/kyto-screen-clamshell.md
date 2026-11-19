@@ -16,7 +16,8 @@ criteria: [D1, D2, D3]
   - 每格写出处 id（见[出处](#出处)）与页、节、表、图区或行。PDF 写页脚印的页码，记作“p.n”，与 PDF 页号的关系写在出处表中；koine 文件写 `路径:行`，路径相对仓库根。
   - “标称”只取制造商公开的资料（制造商）或 Raspberry Pi 的官方资料（官方）。“参考（源码）”是只在这些资料没写的项上引用的内核源码，写出处 id 与行，id 在出处表中展开为 仓库@提交:路径，不计作标称值。“计算”是由标称值算出的值，写输入，不进标称列。图上读出的值标“读图”，由两份资料推出的结论标“读法”。查不到写“未知”，不估计，不推断（R03、R04）。同一份资料或两份资料对同一参数给出两个值时，两值都写并注位置，不择一（汇总见[两值并存与资料中的不一致](#两值并存与资料中的不一致)）。
   - 原生 2 的控制器数据手册 `ek79007ad3` 每页印有 “FITIPOWER CONFIDENTIAL NO DISCLOSURE” 字样，由面板规格书 `focus-e70ga` §6.1–§6.5（p.12）给出的链接直接下载，不需账户或保密协议。负责人 2026-11-18 定下可以引用（第 57 批）：本提案只引它的标称值，不转载原文，每处引用写作“`ek79007ad3`（印保密字样，经 `focus-e70ga` p.12 的链接取得）”。
-  - 负责人在自己的浏览器中保存的页面（第 57 批）到提案起草时还没有放入目录；相应的格写“未取得（负责人保存中，第 57 批）”。保存的页面要在本提案合入之前补入，并经第 2 轮评审或复核核对；合入时仍未取得的，照实写相应判据未满足（原生 2 的 CP-2），批 1 记录不把 D3 写成满足，按开工记录的停止条件交负责人。可选的两处（桥接面板的 DigiKey 页、GT911 数据手册）合入时仍未取得的，合入前把占位改为“未取得”，删去“负责人保存中”，不影响判据（桥接的 CP-2 已由 Newhaven 与 TI 直销页满足；GT911 只缺 I²C 时序）。合入后要补入的，只能在 ADR PR 中作为记录负责人决定的一部分（R26）。
+  - 原生 2 的触摸控制器数据手册 `gt911` 每页印有 “GOODIX CONFIDENTIAL” 与禁止复制、散布的字样，由 `focus-e70ga` p.13 §7.4 给出的链接取得（本机返回 403，负责人在自己的浏览器中保存，第 57 批）。按第 57 批对 `ek79007ad3` 的读法引用：只引标称值，不转载原文，每处引用写作“`gt911`（印保密字样，经 `focus-e70ga` p.13 的链接取得）”。
+  - 负责人在自己的浏览器中保存的三份资料（第 57 批：原生 2 的 DigiKey Marketplace 页、桥接面板的 DigiKey 页、GT911 数据手册）于 2026-11-18 20:40–20:43（America/Los_Angeles）放入目录，已补入 P15、P21、P25、P28、P29 与出处表，补入后经级 1 复核核对。三份都是 Safari 打印的 PDF，渠道页的页眉印本地时间，查询时间按 PDF 的创建时间折算为 UTC。合入后的改动只能在 ADR PR 中作为记录负责人决定的一部分（R26）。
   - D1 未列的参数（亮度、对比度等）不入比较表（R04）；视角按 R04 的例外与 R20 写在 P36。
 
 ## 前提
@@ -39,7 +40,7 @@ criteria: [D1, D2, D3]
 | 位 | 候选（制造商与型号） | 类别 | 取它的理由 |
 | --- | --- | --- | --- |
 | 原生 1 | Raspberry Pi Ltd，Raspberry Pi Touch Display 2 – 7″ Portrait（只有带触摸的一种） | 原生 DSI；带控制板的模组 | 7.0″，原生 DSI。通过筛选的原生候选中，只有它能用制造商给的线缆直接接两块开发板的 MIPI 座，走的就是产品的 RP1 DSI 路径（P24）。制造商写了生产期限：至少到 2030 年 1 月（`td2-7-brief` p.2）；工作温度 −20 至 +70 °C（同页）；四个渠道有价（P28）。与横握提案的原生 1（Touch Display 2 – 5″）同一家族，参考（源码）中由同一面板驱动与同一模组微控制器驱动匹配（P13、P25）。代价：原生竖屏，翻盖横用要旋转 90° 或 270°，由 kosmo 在软件合成时执行（P07）；DSI 通道数、视频模式、像素时钟、控制器、触摸控制器与模组微控制器的协议只有参考（源码）出处（P09–P15、P25）；背光的硬件关断：制造商资料中未知，参考（源码）有经模组微控制器关断的途径（P14）；厚约 15 mm（P31） |
-| 原生 2 | Focus LCDs，E70GA-I-MW800-CB（带电容触摸；规格书只列这一型号） | 原生 DSI；带 COG 控制器的裸模组 | 7.0″，1024 × 600，原生横屏，翻盖横用不需要旋转，补原生 1 的主要代价（P07）。制造商、分辨率与控制器都与原生 1 不同。4 线 DSI，配置经 DSI 带内命令，背光只有 LEDA、LEDK 两端，载板硬件能直接关断（P14）。视角给出上下左右四个值与条件（P36）。总厚 7.975 mm（P31）。代价：渠道页面一个都没有取得，CP-2 的数值在负责人保存页面之前写不出（P28），即 CP-2 的“≥1 个渠道”在起草时**未满足**；生产期限没有出处（P29）；面板厂没有给初始化代码与时序表，时序与上电时序取自印有保密字样的控制器数据手册（P11、P25）；开发板上要转接板、1.8 V 稳压与约 3 W 的恒流背光（P24） |
+| 原生 2 | Focus LCDs，E70GA-I-MW800-CB（带电容触摸；规格书只列这一型号） | 原生 DSI；带 COG 控制器的裸模组 | 7.0″，1024 × 600，原生横屏，翻盖横用不需要旋转，补原生 1 的主要代价（P07）。制造商、分辨率与控制器都与原生 1 不同。4 线 DSI，配置经 DSI 带内命令，背光只有 LEDA、LEDK 两端，载板硬件能直接关断（P14）。视角给出上下左右四个值与条件（P36）。总厚 7.975 mm（P31）。代价：CP-2 只有一个渠道（负责人保存的 DigiKey Marketplace 页：由 Focus LCDs 发货，现货 19 块，不可取消、不可退货，P28）；生产期限没有出处（P29）；面板厂没有给初始化代码与时序表，时序与上电时序取自印有保密字样的控制器数据手册（P11、P25）；开发板上要转接板、1.8 V 稳压与约 3 W 的恒流背光（P24） |
 | 桥接 | 面板：Newhaven Display International，NHD-7.0-1024600AF-LSXP-CTP（带电容触摸）与 NHD-7.0-1024600AF-LSXP（无触摸）；桥接芯片：Texas Instruments，SN65DSI83（SN65DSI83ZXHR），放在 kyto 载板上 | 非原生：经载板上的桥接芯片转成 DSI 的 LVDS 面板 | 负责人 2026-11-18 选定作第三个候选（第 58 批）。7.0″，1024 × 600，原生横屏，不需要旋转（P07）。面板总厚 6.25 mm（P31）。面板规格书、桥接芯片数据手册（初始化序列、全部寄存器、I²C 地址）都由制造商公开（P22、P25）；面板在制造商直销页有价有货，桥接芯片在 TI 直销页有价、库存标示为缺货、交期未知（P28）。理由与代价见下节 |
 
 本提案没有 HDMI 输入候选，任务行 D2 中 HDMI 输入候选一句与 P23、P35 不适用。
@@ -79,12 +80,12 @@ R01 要求非原生候选写明取它的理由并比较它的代价。取它是�
 | 项 | 桥接候选 | 原生 1 | 原生 2 |
 | --- | --- | --- | --- |
 | 载板上的额外器件 | 桥接芯片、1.8 V、3.3/1.8 V 电平转换、19.2 V 恒流背光（P16、P22） | 无；模组由 5 V 供电，背光与复位按参考（源码）经模组微控制器（P14、P16） | 1.8 V 与 3.3 V 两轨、约 9 V 恒流背光；RESET、STBYB 等为 1.8 V 电平输入（P14、P16） |
-| 资料是否公开 | 面板规格书、桥接芯片数据手册与评估板手册公开；面板驱动 IC（HX8282、HX8696）的数据手册只经 Newhaven 支持页链接，本机未取得（P13） | 产品简介与官方文档公开；通道数、视频模式、控制器、触摸控制器与模组微控制器的协议只在参考源码中（P09–P15、P25） | 规格书公开；时序、线数选择与上电时序只在控制器数据手册中，该资料印有保密字样（第 57 批）；面板厂的初始化代码：未知（P11、P25） |
+| 资料是否公开 | 面板规格书、桥接芯片数据手册与评估板手册公开；面板驱动 IC（HX8282、HX8696）的数据手册只经 Newhaven 支持页链接，本机未取得（P13） | 产品简介与官方文档公开；通道数、视频模式、控制器、触摸控制器与模组微控制器的协议只在参考源码中（P09–P15、P25） | 规格书公开；时序、线数选择与上电时序只在控制器数据手册中，该资料印有保密字样（第 57 批），触摸控制器 GT911 的数据手册同样印保密字样；面板厂的初始化代码：未知（P11、P25） |
 | 开发板 | 两块板都要带桥的转接板（P24） | 两块板都能直接接（P24） | 两块板都要转接板（P24） |
 | 背光由载板硬件直接关断（DB83） | 能，读法（P14） | 制造商资料中未知；参考（源码）有经模组微控制器关断的途径（P14） | 能，读法（P14） |
 | 工作温度 | 面板 −20 至 +70 °C；桥 −40 至 85 °C（P18） | −20 至 +70 °C（P18） | −20 至 +70 °C；触摸层 −20 至 +85 °C（P18） |
 | 厚度 | 6.25 mm（P31） | 两份资料两值：14.92 mm 或 15 mm（P31） | 7.975 mm（P31） |
-| CP-2 | 面板：制造商直销页有价有货；桥接芯片：TI 直销页有价，库存标示为缺货（P28） | 四个渠道有价（P28） | 未取得（负责人保存中，第 57 批）（P28） |
+| CP-2 | 面板：制造商直销页有价有货；桥接芯片：TI 直销页有价，库存标示为缺货（P28） | 四个渠道有价（P28） | DigiKey Marketplace（由 Focus LCDs 发货）有价有货，只此一个渠道（P28） |
 
 ### 不列的类别
 
@@ -134,7 +135,7 @@ R01 要求非原生候选写明取它的理由并比较它的代价。取它是�
 | 厚度（P31） | 14.92 mm 或 15 mm（两份资料两值） | 7.975 mm | 6.25 mm（无触摸 4.50 mm） |
 | 视角（P36） | 只给一值 85° | 上下左右各 85°，CR ≥ 10 | 上下左右各 85°，Cr ≥ 10 |
 | 生产期限（P29） | 至少到 2030 年 1 月 | 无出处 | 无出处 |
-| 单价（P28，2026-11-18） | 63.00–84.95 美元（三个美元渠道）；制造商标价 60 美元 | 未取得（负责人保存中，第 57 批） | 面板 84.90 美元（无触摸 65.20 美元）；桥 1–99 片 4.311 美元 |
+| 单价（P28，2026-11-18） | 63.00–84.95 美元（三个美元渠道）；制造商标价 60 美元 | 90.83–104.40 美元（DigiKey Marketplace，按数量分档；1 块 104.40） | 面板 84.90 美元（Newhaven；DigiKey 128.06 美元；无触摸 65.20 美元）；桥 1–99 片 4.311 美元 |
 
 ## D1：候选参数
 
@@ -179,7 +180,7 @@ R01 要求非原生候选写明取它的理由并比较它的代价。取它是�
 | P12 | TE 是否接到面板座 | 不适用（视频模式，P10）；面板座的 30 脚中没有 TE | `focus-e70ga` p.5 §3.1 | — |
 | P13 | 驱动 IC 与其数据手册版本 | EK79007AD3-EK73217BCGA（规格书三处同写）。EK79007AD3：1536 输出源极驱动加时序控制器，MIPI 输入；数据手册 Rev. 1.0，2020/07/22。EK73217BCGA：在模组中的作用、数据手册与版本都未知（规格书没有给链接） | `focus-e70ga` p.1、p.2 TFT Controller IC、p.3 注 3；`ek79007ad3`（印保密字样，经 `focus-e70ga` p.12 的链接取得）封面、§17 p.73 | 参考（源码）：raspberrypi/linux 的 overlay 说明中检索 ek79007、ek73217、fitipower、e70ga 都是 0 处（`ovl-readme`）；面板驱动目录清单中没有以 ek79007 或 fitipower 命名的文件（`linux-panel-ea17ae0`，只按文件名核对），即树中没有现成的参考驱动 |
 | P14 | 背光：类型、LED 串与电流；控制方式与协议；能否由载板硬件直接关断（DB83） | 侧光式，33 颗白光 LED；电路图为 11 串并联、每串 3 颗（读图）。IF 330 mA（典型，最小与最大未给）；VF 8.1 / 9.0 / 9.6 V；图注另写 VF = 9.6V, IF = 330mA（两值并存）。控制方式：面板只引出 LEDA（第 4、5 脚）与 LEDK（第 1、2 脚），没有使能或 PWM 输入，也没有模块微控制器；规格书建议恒流驱动，即恒流驱动与调光都在载板上；PWM 调光的方式与频率范围：未知（规格书未写）。控制协议：不适用（没有微控制器）。DB83：能（读法）：关掉载板上 LED 驱动器的使能或其电源轨即关背光，不经面板与控制器。控制器的上电时序图中背光使能（BLEN）在 HS 视频开始后 ≥200 ms 才开，下电时先关 BLEN、≥200 ms 后再停视频（读图）。载板的使能经 RP1 GPIO 在 ADR-0049 决策 5 之内；调光若用 RP1 的 PWM 模块，按字面在句外（[前提](#前提)，第 58 批） | `focus-e70ga` p.3 注 9；p.5 §3.1 第 1、2、4、5 脚；p.11 §5.3 表、Note 1–2 与 BL CIRCUIT DIAGRAM；`ek79007ad3`（印保密字样，经 `focus-e70ga` p.12 的链接取得）§10.1.1 p.27 | 计算：每串 $330 / 11 = 30$ mA（输入含读图的 11 串）；背光功率见 P17 |
-| P15 | 触摸层 | 有：电容式，5 点与手势；控制器 GT911；接口 I²C；单独的 8 针 FPC：GND、NC、VDD、SCL、SDA、INT（CTP interrupt request）、RST（Reset signal input pin）、GND。I²C 地址：规格书 p.14 §8.4、§8.5 列两种从地址设定，0x28/0x29 与 0xBA/0xBB（8 位写法），设定的时序见 GT911 数据手册 p.10–12（读法：p.14 的字体未嵌入、以字形编号存放，本机渲染为乱码，按 Arial 的字形顺序还原后读出；还原出的 GT911 链接与 p.13 §7.4 所印相同）。I²C 时序：指向 GT911 数据手册 p.9，该资料未取得（负责人保存中，第 57 批）。1.0 不接触摸驱动（ADR-0039 决策 8） | `focus-e70ga` p.1、p.2 CTP Driver IC、Touch Points、p.3 CTP Pinout、p.6 §3.2、p.13 §7.4、p.14 §8.1–§8.5 | 计算：8 位写法 0x28/0x29、0xBA/0xBB 即 7 位地址 0x14、0x5D |
+| P15 | 触摸层 | 有：电容式，5 点与手势；控制器 GT911；接口 I²C；单独的 8 针 FPC：GND、NC、VDD、SCL、SDA、INT（CTP interrupt request）、RST（Reset signal input pin）、GND。I²C 地址：规格书 p.14 §8.4、§8.5 列两种从地址设定，0x28/0x29 与 0xBA/0xBB（8 位写法），设定的时序见 GT911 数据手册 p.10–12（读法：p.14 的字体未嵌入、以字形编号存放，本机渲染为乱码，按 Arial 的字形顺序还原后读出；还原出的 GT911 链接与 p.13 §7.4 所印相同）。触摸控制器的数据手册写同样两组地址，由主机在上电初始化时经 RESET 与 INT 的状态选定：RESET 升高时 INT 为高选 0x28/0x29，为低选 0xBA/0xBB（p.9；p.10–11 的图，读图）。I²C 时序：建议 ≤400 kbit/s；1.8 V 与 3.3 V 主机接口两种测试条件（2 kΩ 上拉）下 SCL 低 ≥1.3 µs、高 ≥0.6 µs，起始与停止的建立、起始的保持 ≥0.6 µs，SDA 建立 ≥0.1 µs、保持 ≥0 µs（p.9）。1.0 不接触摸驱动（ADR-0039 决策 8） | `focus-e70ga` p.1、p.2 CTP Driver IC、Touch Points、p.3 CTP Pinout、p.6 §3.2、p.13 §7.4、p.14 §8.1–§8.5；`gt911`（印保密字样，经 `focus-e70ga` p.13 的链接取得） p.9–11 | 计算：8 位写法 0x28/0x29、0xBA/0xBB 即 7 位地址 0x14、0x5D |
 | P16 | 供电（各电源轨） | 逻辑 VDD(1.8V) 1.71 / 1.80 / 1.89 V（第 7 脚）；VDD(3.3V) 2.70 / 3.30 / 5.80 V（第 9 脚，DC/DC converter power supply）；背光 VF 8.1 / 9.0 / 9.6 V（IF 330 mA，恒流）；触摸 VDD 2.80–3.30 V。绝对最大值：VDD −0.3 至 2.0 V，IOVCC −0.3 至 6.0 V。规格书概述与图注都写供电 3.3V，而第 7 脚另要 1.8 V（两值并存）。电平输入 VIH 0.7 × VDD(1.8V) 至 VDD(1.8V)，VIL 0 至 0.3 × VDD(1.8V)：读法：RESET、STBYB、U/D、L/R 是 1.8 V 电平，接 RP1 GPIO 时要电平转换，或所用 GPIO 组的 `GPIO_VREF` 取 1.8 V（`cm5-ds` §2.9 p.11）；CM5IO 座上的 `CAM_GPIO1` 为 3.3 V 信号（`cm5-ds` 表 4 p.20 第 100 脚）。触摸 I²C 的 I/O 电平：直流特性的条件写 VDDIO=1.8V or VDDIO=AVDD，触摸 FPC 上只有 VDD，取哪一种：未知 | `focus-e70ga` p.2 Features；p.3 注 5；p.5 §3.1 第 7、9 脚；p.10 §5.1、§5.2；p.11 §5.3；p.13 §7.1、§7.2 | — |
 | P17 | 标称功耗 | 未知（规格书只给各轨电流）。各轨标称电流：IDD(1.8V) 0.05 mA、IDD(3.3V) 140 mA（典型，Normal Mode）；背光 IF 330 mA；触摸 Normal Mode 8 mA 典型、14.5 mA 最大（25 °C、AVDD = 2.8 V） | `focus-e70ga` p.10 §5.2；p.11 §5.3；p.13 §7.2 | 计算（典型）： $3.3 \times 0.14 = 0.462$ W；背光 $9.0 \times 0.33 = 2.97$ W；触摸 $2.8 \times 0.008 = 0.022$ W；1.8 V 一轨约 0.09 mW；合计约 3.45 W。背光按 VF 上限 9.6 V 为 3.17 W |
 | P18 | 工作温度与存储温度 | 工作 −20 至 +70 °C；存储 −30 至 +80 °C（规格表、图注、绝对最大值表三处同值）。触摸层：工作 −20 至 +85 °C，存储 −30 至 +80 °C | `focus-e70ga` p.2；p.3 注 6、7；p.10 §5.1；p.13 §7.1 | — |
@@ -281,11 +282,11 @@ R01 要求非原生候选写明取它的理由并比较它的代价。取它是�
 | --- | --- | --- | --- | --- |
 | P19 | SoC 一侧；是否在 ADR-0049 决策 5 之内 | RP1 的 DSI（4 线）；不占 HDMI。在显示接口一句之内：面板的配置经 DSI 带内命令（控制器各寄存器标 Address (MIPI I/F)），与原生面板的初始化同路（R16）；复位、待机与扫描方向是电平输入（RESET、STBYB、U/D、L/R），由 RP1 的 GPIO 给出或在载板上固定；触摸为 RP1 的 I²C 加 INT、RST（P21）。控制器另有 3 线串口，面板座没有引出（P32），不经 SPI。背光：经 RP1 GPIO 开关在句内；用 RP1 的 PWM 模块调光按字面在句外（[前提](#前提)） | `rp1-periph` 第 1 章 p.4、§8.1 p.88；`cm5-ds` §1.3、§2.5.2；`focus-e70ga` p.5 §3.1、p.6 §3.2；`ek79007ad3`（印保密字样，经 `focus-e70ga` p.12 的链接取得）§3 p.4、§9.1 p.20–26；`docs/decisions/0049-krepi-display-input-connections.md:60` | 参考（源码）：`linux-cm5-dts:203–204` |
 | P20 | 接 CM5 的 MIPI 口 | MIPI0 与 MIPI1 都可用，本屏用满一个口的 4 条数据线与时钟。推荐默认 MIPI0，理由见[平台一侧](#平台一侧)：触摸的 I²C 可接 `SDA0`/`SCL0`；CAM/DISP 0 带 `CAM_GPIO0`、`CAM_GPIO1` 两根信号（`cm5io-ds` 附录 A 图 4） | `cm5-ds` §1.3、§2.5.2、§2.6.1、§2.6.2；`cm5io-ds` §3.2、§5.3、附录 A 图 4 | — |
-| P21 | 配置、背光与触摸所用的 I²C 总线 | 面板的配置走 DSI 带内命令，背光没有总线，二者都不用 I²C；只有触摸（GT911）用 I²C：接 MIPI0 时为 `SDA0`/`SCL0`，接 MIPI1 时为 `ID_SD`/`ID_SC`。触摸的 I²C 地址：两种设定，7 位 0x14 或 0x5D（计算，P15）。只写总线，不做分配（R14） | `cm5-ds` §2.6.1、§2.6.2；`focus-e70ga` p.2 Features、p.6 §3.2、p.14 §8.4、§8.5 | — |
+| P21 | 配置、背光与触摸所用的 I²C 总线 | 面板的配置走 DSI 带内命令，背光没有总线，二者都不用 I²C；只有触摸（GT911）用 I²C：接 MIPI0 时为 `SDA0`/`SCL0`，接 MIPI1 时为 `ID_SD`/`ID_SC`。触摸的 I²C 地址：两种设定，7 位 0x14 或 0x5D（计算，P15）；建议 ≤400 kbit/s（P15）。只写总线，不做分配（R14） | `cm5-ds` §2.6.1、§2.6.2；`focus-e70ga` p.2 Features、p.6 §3.2、p.14 §8.4、§8.5；`gt911`（印保密字样，经 `focus-e70ga` p.13 的链接取得） p.9 | — |
 | P22 | 桥接候选：桥接芯片、配置通道与驱动 | 不适用：原生 DSI 候选，载板与模组内都没有桥接芯片（方框图中 MIPI 直接进 COG 控制器） | `focus-e70ga` p.4 | — |
 | P23 | HDMI 输入候选：占用哪一路 HDMI 与控制通道 | 不适用：不占 HDMI，两路 HDMI 都空出 | `cm5-ds` §2.5、§2.5.1 | — |
 | P24 | 开发板 | 两块板都不能直接接，要一块转接板：开发板一侧是 22 针 0.5 mm 的 MIPI FPC 座；面板一侧是 30 针 0.5 mm FPC 加 8 针 1.0 mm 的触摸 FPC，另要 1.8 V 与 3.3 V（典型 140 mA）两轨和约 9 V、330 mA 的恒流背光。转接板要做的（读法）：22 针转 30 针（4 对数据线加时钟）；VDD(1.8V) 与 VDD(3.3V)；背光恒流驱动；RESET、STBYB 的 1.8 V 电平（P16）；U/D、L/R 的固定电平；触摸的 8 针 FPC。现成的转接板：制造商资料没有列出，未知；转接与接线原型不在本任务（任务行“不含”）。CM5IO 座上第 22 针的 +3.3 V 能供多大电流：未知。TE 与实验台回环：不适用（视频模式） | `cm5io-ds` §1.3、§3.2、§5.3、附录 A 图 4；`pi5-brief` p.2；`about.adoc:178`；`focus-e70ga` p.3、p.5 §3.1、p.10 §5.2、p.11 §5.3 | — |
-| P25 | krepi 侧需要的驱动与固件依赖 | ① DSI 主机与 D-PHY：同原生 1，4 线，每线约 307 Mbit/s（P11）。② 面板初始化：面板厂的初始化代码：规格书没有给，未知；每条命令用哪种 DSI 包：未知。控制器给出寄存器：R01h 软复位后须等 20 ms；R11h 退出睡眠后须等 5 ms；R36h 扫描方向；RB1h 抖动与分辨率（默认 1024 × 600）；RB2h NBW 与线数；上电与下电时序（读图）：VDD 起 20 ms 内 STB 升高；复位先高 20 ms、再低 30 ms，然后保持高；复位之前时钟线与数据线保持 LP11；复位后 LP11 ≥55 ms 再送初始化代码，其后 ≤30 ms 开始 HS 视频；BLEN 在 HS 视频开始后 ≥200 ms。读法：RB2h 的 NBW 默认为 0（Normally white），而面板为 Normally Black（P03），所以面板至少要写这一位；初始化的完整取值仍未知。③ 复位与待机：RESET 低有效；STBYB = 0 时时序控制器与源极驱动关闭、输出高阻。④ 背光：面板没有控制接口，krepi 的背光驱动取决于载板上的 LED 驱动器（P14）。⑤ 触摸：GT911，1.0 不接；从地址有两种设定（P15），I²C 时序与地址设定的时序在 GT911 数据手册中，未取得（负责人保存中，第 57 批）。⑥ 固件：面板一侧没有需要加载的固件（没有模块微控制器）；krepi 下是否依赖 Raspberry Pi 固件：未知 | `focus-e70ga` p.2 Display Mode、p.5 §3.1 第 12、13 脚、p.12 §6；`ek79007ad3`（印保密字样，经 `focus-e70ga` p.12 的链接取得）§9.1 p.20、R01h p.21、R11h p.22、R36h p.23、RB1h p.25、RB2h p.26、§10.1.1 p.27 | 参考（源码）：树中没有本面板或 EK79007AD3 的驱动或 overlay（P13），只说明 Raspberry Pi 树中没有现成参考 |
+| P25 | krepi 侧需要的驱动与固件依赖 | ① DSI 主机与 D-PHY：同原生 1，4 线，每线约 307 Mbit/s（P11）。② 面板初始化：面板厂的初始化代码：规格书没有给，未知；每条命令用哪种 DSI 包：未知。控制器给出寄存器：R01h 软复位后须等 20 ms；R11h 退出睡眠后须等 5 ms；R36h 扫描方向；RB1h 抖动与分辨率（默认 1024 × 600）；RB2h NBW 与线数；上电与下电时序（读图）：VDD 起 20 ms 内 STB 升高；复位先高 20 ms、再低 30 ms，然后保持高；复位之前时钟线与数据线保持 LP11；复位后 LP11 ≥55 ms 再送初始化代码，其后 ≤30 ms 开始 HS 视频；BLEN 在 HS 视频开始后 ≥200 ms。读法：RB2h 的 NBW 默认为 0（Normally white），而面板为 Normally Black（P03），所以面板至少要写这一位；初始化的完整取值仍未知。③ 复位与待机：RESET 低有效；STBYB = 0 时时序控制器与源极驱动关闭、输出高阻。④ 背光：面板没有控制接口，krepi 的背光驱动取决于载板上的 LED 驱动器（P14）。⑤ 触摸：GT911，1.0 不接；接入时驱动要在上电初始化中选定从地址：RESET 低时把 INT 置为所选电平，>100 µs 后 RESET 升高，>5 ms 后 INT 置低，>50 ms 后 INT 改为输入（读图，P15）。⑥ 固件：面板一侧没有需要加载的固件（没有模块微控制器）；krepi 下是否依赖 Raspberry Pi 固件：未知 | `focus-e70ga` p.2 Display Mode、p.5 §3.1 第 12、13 脚、p.12 §6；`ek79007ad3`（印保密字样，经 `focus-e70ga` p.12 的链接取得）§9.1 p.20、R01h p.21、R11h p.22、R36h p.23、RB1h p.25、RB2h p.26、§10.1.1 p.27；`gt911`（印保密字样，经 `focus-e70ga` p.13 的链接取得） p.10–11 | 参考（源码）：树中没有本面板或 EK79007AD3 的驱动或 overlay（P13），只说明 Raspberry Pi 树中没有现成参考 |
 | P26 | 与开发显示的路径是否相同 | 不同（同原生 1）。同一块屏可经转接板在两块开发板的 MIPI 座上走与产品相同的 RP1 DSI 路径（P24） | `docs/decisions/0049-krepi-display-input-connections.md:41`；R15 ① | — |
 | P27 | 与 ADR-0049 的配合（R15 ②–⑤） | ② 由所接 MIPI 口的 RP1 DSI 那一个显示设备服务驱动；RESET、STBYB 的 GPIO 与触摸所在的 I²C 是 DSI 面板的控制侧信道，经持页域转办。③ 同原生 1：单平面；对 CPU 软件渲染的限制：未知。④ 原生横屏，横用不需要旋转；倒装的 180° 可由面板的 U/D、L/R 或 R36h 完成（P07）；整机若竖用，90° 或 270° 由 kosmo 在软件合成时执行；最小恢复客户端的位图按 1024 × 600 横屏准备。⑤ 在显示接口一句之内；PWM 调光按字面在句外（P19） | `docs/decisions/0049-krepi-display-input-connections.md:47–48`、`:53`、`:57`、`:58`、`:60` | 计算：帧缓冲 $1024 \times 600 \times 4 = 2457600$ B（XRGB8888）。不写渲染性能 |
 
@@ -307,7 +308,7 @@ R01 要求非原生候选写明取它的理由并比较它的代价。取它是�
 
 ### 渠道（P28）
 
-CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引用查询日期（R18）。查询日期都是 2026-11-18（America/Los_Angeles），表中的查询时间写 UTC（即 2026-11-18 至 11-19）；页面以通用 User-Agent 取得，不带 Cookie 与个人信息，没有登录、建账户、询价或索样；保存的副本在项目组工件目录 `kyto/0.1-e00-t03/sources/` 下各自的新目录，各目录有响应头、取得时间与 SHA-256 记录。本机取不到的经销商页面没有绕过网站的防护，按第 43 批的先例请负责人在自己的浏览器中保存（R18，第 57 批）。页面没写的项写“未知”。
+CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引用查询日期（R18）。查询日期都是 2026-11-18（America/Los_Angeles），表中的查询时间写 UTC（即 2026-11-18 至 11-19）；页面以通用 User-Agent 取得，不带 Cookie 与个人信息，没有登录、建账户、询价或索样；保存的副本在项目组工件目录 `kyto/0.1-e00-t03/sources/` 下各自的新目录，各目录有响应头、取得时间与 SHA-256 记录。本机取不到的经销商页面没有绕过网站的防护，按第 43 批的先例请负责人在自己的浏览器中保存（R18，第 57 批）；负责人保存的两页是 Safari 打印的 PDF，页眉印本地时间，查询时间按 PDF 的创建时间折算为 UTC。页面没写的项写“未知”。
 
 **原生 1。** 制造商简介的标价为 60 美元（`td2-7-brief` p.3 List price）。
 
@@ -320,13 +321,13 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 
 单价区间（三个美元渠道）：63.00–84.95 美元；英国渠道另列，不换算。raspberrypi.com 的产品页返回 403（Cloudflare 校验页，副本 `cp2-rpi-product-td2-20261118/touch-display-2.html`，SHA-256 `e4f6c826a6a27c0a866c8ace5b95997626953554124e85e0b4f0e3dfe0f9c3a7`，不是产品页，不作出处）。
 
-**原生 2。** 本机没有取得任何渠道页面的内容：Focus LCDs 的产品页（试的地址是 https://focuslcds.com/product/e70ga-i-mw800-cb/ ，按该站路径写的，未能确认）返回 403（Cloudflare），DigiKey 返回 Cloudflare 挑战页，Mouser 返回访问被拒页（副本在 `cp2-e70ga-blocked-20261118/`，只证明取不到，不作出处）。负责人保存的页面将放在 `cp2-owner-e70ga-i-mw800-cb/`（第 57 批）。
+**原生 2。** 本机没有取得任何渠道页面的内容：Focus LCDs 的产品页（试的地址是 https://focuslcds.com/product/e70ga-i-mw800-cb/ ，按该站路径写的，未能确认）返回 403（Cloudflare），DigiKey 返回 Cloudflare 挑战页，Mouser 返回访问被拒页（副本在 `cp2-e70ga-blocked-20261118/`，只证明取不到，不作出处）。负责人在自己的浏览器中保存了 DigiKey Marketplace 的产品页（第 57 批），这是本型号唯一取得的渠道页面。
 
 | 渠道 | 型号 | 单价 | 库存状态 | 最小订购量 | 标称交期 | 查询时间 | 保存副本与 SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Focus LCDs、DigiKey 或 Mouser（负责人保存的页面） | E70GA-I-MW800-CB | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） |
+| DigiKey Marketplace（`cp2-owner-e70ga`；由 Focus LCDs 发货） | E70GA-I-MW800-CB（DigiKey 料号 2632-E70GA-I-MW800-CB-ND） | 1 块 104.40 美元，10 块 101.48，25 块 96.47，50 块 93.12，100 块 90.83 | In-Stock: 19；Part Status Active；页面写 Non-Cancelable/Non-Returnable | 未知（价格阶梯从 1 块起；Manufacturer Standard Package 1，Bulk） | 未知；现货页面写 “Will ship in approximately 1 days from Focus LCDs” | 2026-11-19 04:40:40（页眉印 11/18/26 下午8:40） | `cp2-owner-e70ga-i-mw800-cb/`（目录中唯一的 PDF，3 页）；`b18d94998b270f0d5fe1bb042de8a984a4d9b2b380a3c3e25cd12638f060bf22` |
 
-在负责人保存的页面放入之前，原生 2 不满足 CP-2 的“≥1 个渠道”；保存后在本提案合入之前补入本表与 P29（见页首写法说明中保存页面的一条）。
+原生 2 的 CP-2 “≥1 个渠道”由上表一行满足；只有这一个渠道，Marketplace 商品不可取消、不可退货。
 
 **桥接。** 面板与桥接芯片分别采购。
 
@@ -336,7 +337,7 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 | Newhaven 官网网店（`cp2-nh-lsxp`） | NHD-7.0-1024600AF-LSXP（无触摸） | 65.20 美元 | IN STOCK，available_to_sell 1322、available_for_backorder 0 | 未知（同上） | 未知（同上） | 2026-11-18 23:28:19 | `cp2-newhaven-lsxp-20261118/lsxp-page.html`；`f275f852903ad9652e43cf2f629033e7931e16f4ee19600f3c919dd5ce4f58e7` |
 | TI 网店（`cp2-ti`） | SN65DSI83ZXHR | 1–99 片 4.311 美元，100–249 片 3.779，250–999 片 2.649，≥1000 片 2.134 | 页面结构化数据为 OutOfStock（本页唯一针对 SN65DSI83ZXHR 的库存标示；页面中的“In stock”与缺货插槽属于评估板卡片）；产品状态 ACTIVE | 未知；标准包装 2500 片卷带，另可选剪带 | 未知 | 2026-11-18 23:27:38 | `cp2-ti-sn65dsi83-20261118/product.html`；`1aba6de72fe18a500cb5c61403bfca4d14cf10280899cac94ab1fa5b7ec3d536` |
 | TI 网店（`cp2-ti-evm`） | SN65DSI83EVM（评估板，只作参考，P24） | 313.95 美元 | 页面没有结构化库存数据；评估板卡片有“In stock”与“Out of stock on TI.com”两段模板文字，实际显示哪一段：未知 | 未知 | 未知 | 2026-11-18 23:27:46 | `cp2-ti-sn65dsi83-20261118/evm.html`；`1c2826a8581af5c22d73818be0b932dd310a246fa18e430d4e91469c296c5c3b` |
-| DigiKey（负责人保存的页面） | NHD-7.0-1024600AF-LSXP-CTP | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批）；将放在 `cp2-owner-nhd-7.0-1024600af-lsxp-ctp/` |
+| DigiKey（`cp2-owner-nhd-ctp`；负责人保存的页面） | NHD-7.0-1024600AF-LSXP-CTP（DigiKey 料号 757-NHD-7.0-1024600AF-LSXP-CTP-ND） | 1 块 128.06 美元（只此一档） | In-Stock: 76；Part Status Active | 未知（价格阶梯从 1 块起；Manufacturer Standard Package 100，Box） | Manufacturer Standard Lead Time 18 Weeks | 2026-11-19 04:43:44（页眉印 11/18/26 下午8:43） | `cp2-owner-nhd-7.0-1024600af-lsxp-ctp/`（目录中唯一的 PDF，3 页）；`26ffc3f4fdaa9df47334ed48e8fd46c05fdd2a30064055135914ac41cd5b5b2f` |
 
 两个 Newhaven 产品页的“Buy from Our Distributors”一段只列经销商名称（RS、DigiKey、Mouser Electronics、Master Electronics、Online Components、Luna Electronic）；带触摸型号页面的“Buy Product From Distribution”弹窗给出本型号在 DigiKey、Mouser、RS 英国站的产品链接，但没有价格或库存，不取值。本机对 DigiKey 返回 Cloudflare 挑战页、对 Mouser 返回访问被拒页（副本在 `cp2-lsxp-ctp-distributors-blocked-20261118/`，不作出处）。桥接候选的 CP-2：面板由 Newhaven 直销页满足（有价、IN STOCK），桥接芯片由 TI 直销页满足（有价，库存标示为缺货，交期未知）；DigiKey 一行是面板第二个渠道的补充。
 
@@ -347,8 +348,8 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 | 候选 | 停产与生产期限 | 限购与运输限制 | 出处 |
 | --- | --- | --- | --- |
 | 原生 1 | 至少生产到 2030 年 1 月 | 四个渠道页面都没写，无出处 | `td2-7-brief` p.2 Production lifetime；P28 的四个页面 |
-| 原生 2 | 规格书没有生产期限、停产或限购的字样；渠道页面：未取得（负责人保存中，第 57 批） | 同左 | `focus-e70ga` |
-| 桥接 | 面板：规格书与产品页都没写，无出处。桥接芯片：封装附录列 SN65DSI83ZXHR 状态 Active（31-Oct-2025），产品页状态 ACTIVE；生产期限：资料没有写，未知 | 无出处 | `nhd-lsxp-ctp`；`cp2-nh-lsxp-ctp`；`ti-sn65dsi83` 封装附录 PDF p.41；`cp2-ti` |
+| 原生 2 | 规格书没有生产期限、停产或限购的字样；DigiKey Marketplace 页 Part Status Active，没写生产期限 | 页面写 Non-Cancelable/Non-Returnable（不可取消、不可退货）；限购与运输限制：没写 | `focus-e70ga`；`cp2-owner-e70ga` |
+| 桥接 | 面板：规格书与 Newhaven 产品页都没写，无出处；DigiKey 页 Part Status Active，没写生产期限。桥接芯片：封装附录列 SN65DSI83ZXHR 状态 Active（31-Oct-2025），产品页状态 ACTIVE；生产期限：资料没有写，未知 | 无出处 | `nhd-lsxp-ctp`；`cp2-nh-lsxp-ctp`；`cp2-owner-nhd-ctp`；`ti-sn65dsi83` 封装附录 PDF p.41；`cp2-ti` |
 
 ### 样件到位条件（P30）
 
@@ -417,7 +418,7 @@ R20：每个候选写 FPC（或制造商给的延长 FPC、线缆）的长度、
   2. 屏幕半边最薄：面板总厚 6.25 mm，原生 2 为 7.975 mm，原生 1 为 14.92 mm 或 15 mm（P31）；翻盖的屏幕半边厚度是翻盖形态 ADR 要写的限值之一（DB72）。
   3. DB83：背光只有 LED-A、LED-K 两端，载板硬件能直接关断（P14，读法）；原生 1 在制造商资料中未知，参考（源码）只说明有经模组微控制器关断的途径。
   4. 资料由制造商公开：面板的时序与引脚、桥接芯片的初始化序列与全部寄存器（P11、P22、P25）；面板的上电时序与驱动 IC 资料未取得（P13、P25）。原生 2 的时序与上电时序只在印有保密字样的控制器资料中，面板的初始化取值未知（P25）。
-  5. CP-2（相对原生 2）：面板在制造商直销页有价有货（P28）；原生 2 在负责人保存页面之前没有渠道值。桥接芯片的缺货列在代价中。
+  5. CP-2：面板有两个渠道有货（Newhaven 直销页、DigiKey，P28）；原生 2 只有一个渠道（DigiKey Marketplace，由 Focus LCDs 发货，不可取消、不可退货）。桥接芯片的缺货列在代价中。
   6. 不占 HDMI，SoC 一侧与两个原生候选同为 RP1 的 DSI，在 ADR-0049 决策 5 的显示接口一句之内（P19）。
 - **代价**：
   - 载板（与开发板上的转接板）多一颗桥接芯片、1.8 V 电源、3.3 V 与 1.8 V 的电平转换与约 19.2 V 的恒流背光；样件在带桥的转接板做好之前不能点亮，转接板不在本任务（P16、P24、P30）。
@@ -428,7 +429,7 @@ R20：每个候选写 FPC（或制造商给的延长 FPC、线缆）的长度、
   - FPC 的弯折半径与次数未知，能否穿过铰链取决于翻盖形态 ADR（P34）。
 - **条件**：
   - 负责人若更看重“样件到货即可在两块开发板上点亮”与（横握也选定 Touch Display 2 时）两族共用同一面板驱动（参考：`ili9881c:2962–2963`），推荐默认改为原生 1；代价是永久旋转、约 15 mm 厚，背光的硬件关断在制造商资料中未知（参考（源码）有经模组微控制器关断的途径）。
-  - 原生 2 的渠道页面补入后，负责人若更看重不用桥接芯片，可改为原生 2；代价是控制器资料印有保密字样、初始化取值未知、两轨供电与 1.8 V 电平的控制输入。
+  - 负责人若更看重不用桥接芯片（桥接芯片在 TI 直销页标示缺货，原生 2 在 DigiKey Marketplace 有现货，P28），可改为原生 2；代价是控制器资料印有保密字样、初始化取值未知、两轨供电与 1.8 V 电平的控制输入。
   - 翻盖形态 ADR（`kyto/0.1/M00/T02` D4）的厚度限值、铰链位置与开合角范围不列作改选条件：按现有资料推不出它们会使哪个候选更合适。选型 ADR 按 R24 比较选定候选的视角，厚度与 FPC 能否穿过铰链按 P31、P34 核对。
 - **受影响的判据**：D5（选定的候选与样件清单）；D2 的 P20（推荐接 MIPI0）与 P22；D3 的 P30（样件数量）、P31 与 P34（`kyto/0.1/M00/T02` 的输入）；D6 中 Product screen 一行的翻盖部分。推荐默认不与[前提](#前提)相违：不需要 1.0 前的触摸驱动；桥接芯片在载板上，是 ADR-0039 决策 9 允许的非原生候选。
 
@@ -452,6 +453,7 @@ R20：每个候选写 FPC（或制造商给的延长 FPC、线缆）的长度、
 | `rpi-cable-200` | 制造商 | Raspberry Pi Display Cable Standard – Mini 200mm 参考图，文档号 RP-008145-DS-1，1 页；只用于 P32、P34 的排线尺寸，不是本屏的规格 | 标题栏 REVISION 1 | https://pip-assets.raspberrypi.com/categories/903-flexible-printed-circuit-fpc-cable-for-display-and-camera/documents/RP-008145-DS-1-mini-display-cable-200mm-reference-drawing.pdf | `rpi-mini-display-cable-200mm/RP-008145-DS-1-mini-display-cable-200mm-reference-drawing.pdf` | `3676440dbe051333acb6eb98d92cbfbe3dc5264155bece58caf7ab5884a752d1` |
 | `focus-e70ga` | 制造商 | Focus LCDs，TFT Display Module Part Number E70GA-I-MW800-CB 规格书，15 页；PDF 页号 = 印刷页码（p.5 的页脚没有印页码，按 PDF 第 5 页记）；p.14 的字体未嵌入、以字形编号存放，本机渲染为乱码，按 Arial 的字形顺序还原后读（P15） | 图纸修订栏 Rev. 1.0 / First / 2025.03.24；全文没有其他版本字段 | https://focuslcds.com/wp-content/uploads/Specs/E70GA-I-MW800-CB_Spec.pdf | `focuslcds-e70ga-i-mw800-cb/E70GA-I-MW800-CB_Spec.pdf` | `4eff08b5d8be939535255db27d4ba8c5a9a5012b5d7798d4f07d66f6cd69d7fc` |
 | `ek79007ad3` | 制造商（控制器，fitipower integrated technology Inc.） | EK79007AD3 Data Sheet, 1536-Output Source Driver with TCON, MIPI Interface，74 页；PDF 页号 = 印刷页码。**每页印有 “FITIPOWER CONFIDENTIAL NO DISCLOSURE” 字样**；封面页眉另印 Crystalfontz 的说明（This LCD controller datasheet was downloaded from https://www.crystalfontz.com/controllers）。由 `focus-e70ga` §6.1–§6.5（p.12）给出的链接直接下载，不需账户、保密协议、询价或索样；负责人 2026-11-18 定下可以引用，只引标称值，不转载（第 57 批） | 封面 Rev. 1.0；修订记录 1.0 New version 2020/07/22（§17 p.73） | https://focuslcds.com/wp-content/uploads/Drivers/EK79007AD3.pdf | `focuslcds-ek79007ad3/EK79007AD3.pdf` | `412b970fcec4ca898bf27857c1ee84476ea7b8f039b3d122a7011fa8c3fadd23` |
+| `gt911` | 制造商（触摸控制器，Shenzhen Huiding Technology Co., Ltd.，GOODIX） | GT911: 5-Point Capacitive Touch Controller for Small-Sized MID，23 页；PDF 页号 = 印刷页码。**每页印有 “GOODIX CONFIDENTIAL” 与禁止复制、散布的字样，另有水印“华科信专用”**。`focus-e70ga` p.13 §7.4 与 p.14 §8.1–§8.5 给出的链接本机返回 403，由负责人在自己的浏览器中保存（第 57 批）；按第 57 批对 `ek79007ad3` 的读法只引标称值，不转载 | 封面 Rev.09，March 11, 2015 | https://focuslcds.com/content/GT911.pdf | `owner-focuslcds-gt911/GT911.pdf` | `3ac5cd4518950da0f2b1aa21a723915f873fceacd39268f25cf8b9f9cc503a42` |
 | `nhd-lsxp-ctp` | 制造商（面板） | Newhaven Display International，Product Specification NHD-7.0-1024600AF-LSXP-CTP，16 页；PDF 页号 = 印刷页码 + 1；图纸写图框区号 | 修订 11，08/20/2024（TFT Revision Upgraded to Rev2C）；图纸绘制与批准 08/20/2024，Revision 栏“-” | https://newhavendisplay.com/content/specs/NHD-7.0-1024600AF-LSXP-CTP.pdf | `newhaven-nhd-7.0-1024600af-lsxp/NHD-7.0-1024600AF-LSXP-CTP.pdf` | `aad558dd336b04dc3c0e1001ca488d81c0c0bb4a979e2a1d69b62771696cc3b2` |
 | `nhd-lsxp` | 制造商（无触摸面板） | Product Specification NHD-7.0-1024600AF-LSXP，9 页；页码同上 | 修订 12，04/09/2024；图上 Revision 栏 2C | https://newhavendisplay.com/content/specs/NHD-7.0-1024600AF-LSXP.pdf | `newhaven-nhd-7.0-1024600af-lsxp/NHD-7.0-1024600AF-LSXP.pdf` | `6a6710b979d1a2d8efb6029b349261a2e8833ee8e29802ad7692dab6b1c12597` |
 | `ti-sn65dsi83` | 制造商（桥接芯片，Texas Instruments） | SN65DSI83 MIPI DSI Bridge to FlatLink LVDS Single-Channel DSI to Single-Link LVDS Bridge，48 页，含 Package Option Addendum；PDF 页号 = 印刷页码（附录 PDF p.41–42 无印刷页码） | SLLSEC1I（September 2012 – Revised October 2020） | https://www.ti.com/lit/ds/symlink/sn65dsi83.pdf | `ti-sn65dsi83/sn65dsi83.pdf` | `683def90ed5406486482376f435896d3ff1a3ae2b00af0450079c612d97224a6` |
@@ -469,7 +471,7 @@ R20：每个候选写 FPC（或制造商给的延长 FPC、线缆）的长度、
 | `cdtech-s070` | Shenzhen CDTech 规格书 S070BWX86EP；PDF 页号 = 印刷页码 | Rev 1.0，2021/3/19 | https://www.cdtech-display.com/wp-content/uploads/2025/08/S070BWX86EP-V1.0-SPEC.pdf | `cdtech-s070bwx86ep/S070BWX86EP-V1.0-SPEC.pdf` | `aa067bcee75e6577e0b9a37f11a6151e3e346a6818bb4a01fb75910c3d81987e` |
 | `rpi-td1` | Raspberry Pi Touch Display（第一代）产品简介 RP-008247-DS-1；印刷页码与 PDF 页号相同 | Published April 2024 | https://pip-assets.raspberrypi.com/categories/647-raspberry-pi-touch-display/documents/RP-008247-DS-1-7-inch-display-product-brief.pdf | `rpi-touch-display-7in-v1/RP-008247-DS-1-7-inch-display-product-brief.pdf` | `0c86cbc29df79fca55818dcc302f6bcc9fb00a6fcbe47fefd7ed1cf1922d4c27` |
 
-本机未取得、不作出处的资料：GT911 数据手册（`focus-e70ga` p.13 §7.4 的链接 https://focuslcds.com/content/GT911.pdf 返回 403，副本 `focuslcds-gt911/GT911.pdf` 实为 103 字节的 HTML，SHA-256 `f261423d1da97890ff6bfccd31ff4ee0b74f69351cf75095fbe791cb16cbf5bd`；负责人保存的副本将放在 `owner-focuslcds-gt911/`，第 57 批）；HX8282、HX8696 的数据手册（`nhd-lsxp-ctp` p.6 的 Newhaven 支持页链接返回 403，副本 `newhaven-support-hx8282-20261118/hx8282-article.html` 为 Cloudflare 挑战页）。
+GT911 数据手册的链接本机返回 403（副本 `focuslcds-gt911/GT911.pdf` 实为 103 字节的 HTML，SHA-256 `f261423d1da97890ff6bfccd31ff4ee0b74f69351cf75095fbe791cb16cbf5bd`），改用负责人保存的副本（`gt911`）。本机未取得、不作出处的资料：HX8282、HX8696 的数据手册（`nhd-lsxp-ctp` p.6 的 Newhaven 支持页链接返回 403，副本 `newhaven-support-hx8282-20261118/hx8282-article.html` 为 Cloudflare 挑战页）。
 
 ### 平台资料（官方）
 
@@ -512,7 +514,8 @@ GPL，只读不抄（R03）；只在制造商与官方资料没写的项上引�
 | `cp2-nh-lsxp` | Newhaven 网店产品页（桥接，无触摸） | https://newhavendisplay.com/7-0-inch-ips-tft-display-without-touchscreen/ | 2026-11-18 23:28:19 UTC | `cp2-newhaven-lsxp-20261118/lsxp-page.html` | `f275f852903ad9652e43cf2f629033e7931e16f4ee19600f3c919dd5ce4f58e7` |
 | `cp2-ti` | TI 网店产品页（SN65DSI83） | https://www.ti.com/product/SN65DSI83 | 2026-11-18 23:27:38 UTC | `cp2-ti-sn65dsi83-20261118/product.html` | `1aba6de72fe18a500cb5c61403bfca4d14cf10280899cac94ab1fa5b7ec3d536` |
 | `cp2-ti-evm` | TI 网店评估板页（SN65DSI83EVM） | https://www.ti.com/tool/SN65DSI83EVM | 2026-11-18 23:27:46 UTC | `cp2-ti-sn65dsi83-20261118/evm.html` | `1c2826a8581af5c22d73818be0b932dd310a246fa18e430d4e91469c296c5c3b` |
-| （待补） | 负责人保存的原生 2 渠道页（Focus LCDs、DigiKey 或 Mouser）与桥接面板的 DigiKey 页 | 见 P28 | 未取得（负责人保存中，第 57 批） | `cp2-owner-e70ga-i-mw800-cb/`；`cp2-owner-nhd-7.0-1024600af-lsxp-ctp/` | 未取得（负责人保存中，第 57 批） |
+| `cp2-owner-e70ga` | DigiKey Marketplace 产品页（原生 2；负责人保存，第 57 批） | https://www.digikey.com/en/products/detail/focus-lcds/E70GA-I-MW… （PDF 页脚印的链接被截断） | 2026-11-19 04:40:40 UTC | `cp2-owner-e70ga-i-mw800-cb/`（目录中唯一的 PDF） | `b18d94998b270f0d5fe1bb042de8a984a4d9b2b380a3c3e25cd12638f060bf22` |
+| `cp2-owner-nhd-ctp` | DigiKey 产品页（桥接面板，带触摸；负责人保存，第 57 批） | https://www.digikey.com/en/products/detail/newhaven-display-intl/nhd-7-0-1024600af-lsxp-ctp/10229810 | 2026-11-19 04:43:44 UTC | `cp2-owner-nhd-7.0-1024600af-lsxp-ctp/`（目录中唯一的 PDF） | `26ffc3f4fdaa9df47334ed48e8fd46c05fdd2a30064055135914ac41cd5b5b2f` |
 
 ### 本仓库记录与项目组工件
 
