@@ -352,7 +352,8 @@ describe('npm run slice on a small bundle', () => {
     const out = r.stdout.split('\n');
     const s = await json(T01);
     expect(out[0]).toBe(`${T01}  task T01`);
-    expect(out[1]).toBe(`bytes  ${s.bytes} in 18 segments, cap 65536`);
+    // The bytes kept are written whether or not the layer is over the cap.
+    expect(out[1]).toBe(`bytes  ${s.bytes} in 18 segments, kept ${s.bytes}, cap 65536`);
     expect(out[2]).toBe(`=== task-row  casxi-build plans/krepi-0.1.md:22 @0123456  ${plan(22).bytes} bytes`);
     expect(out[3]).toBe(PLAN[21]);
     expect(out[4]).toBe(`=== shared-criteria XG  casxi-build plans/krepi-0.1.md:12-14 @0123456  ${plan(12, 14).bytes} bytes`);
@@ -513,7 +514,7 @@ describe('the cap', () => {
     ]);
     expect(s).toMatchObject({ bytes: 90004 + rowBytes, keptBytes: 50002, truncated: true });
     const text = (await slice(['krepi/0.1/F01/T00', '--data', data], {})).stdout.split('\n');
-    expect(text[1]).toBe(`bytes  ${90004 + rowBytes} in 3 segments, cap 65536: over the cap, kept 50002; 1 truncated, 1 dropped (listed at the end)`);
+    expect(text[1]).toBe(`bytes  ${90004 + rowBytes} in 3 segments, kept 50002, cap 65536: over the cap; 1 truncated, 1 dropped (listed at the end)`);
     expect(text[4]).toBe('=== shared-criteria BG  casxi-build plans/krepi-0.1.md:5-7 @0123456  truncated: lines 5 kept, 20001 of 60003 bytes');
     expect(text[5]).toBe(BIG_PLAN[4]);
     expect(text.slice(6)).toEqual([`dropped  status-row  casxi-build progress/projects/krepi-0.1.md:1 @0123456  ${rowBytes} bytes`, '']);

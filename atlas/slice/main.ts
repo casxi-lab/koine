@@ -355,8 +355,8 @@ export function formatText(slice: Slice): string {
   const out = [`${slice.task}  ${slice.title}`];
   const cut = slice.segments.filter(s => s.cut === 'truncated').length;
   const dropped = slice.segments.filter(s => s.cut === 'dropped');
-  out.push(`bytes  ${slice.bytes} in ${slice.segments.length} segments, cap ${slice.cap}${slice.truncated
-    ? `: over the cap, kept ${slice.keptBytes}; ${cut} truncated, ${dropped.length} dropped (listed at the end)` : ''}`);
+  out.push(`bytes  ${slice.bytes} in ${slice.segments.length} segments, kept ${slice.keptBytes}, cap ${slice.cap}${slice.truncated
+    ? `: over the cap; ${cut} truncated, ${dropped.length} dropped (listed at the end)` : ''}`);
   for (const s of slice.segments) {
     if (s.cut === 'dropped') continue;
     const size = s.cut === 'truncated' ? `truncated: lines ${range(s.line, s.keptEndLine!)} kept, ${s.keptBytes} of ${s.bytes} bytes` : `${s.bytes} bytes`;
