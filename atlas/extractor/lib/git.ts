@@ -6,11 +6,16 @@
 // - `readBlob` / `readFile` go through one persistent `git cat-file --batch` child per repository
 //   with a FIFO request queue; thousands of reads cost a fraction of a second. The child holds the
 //   event loop only while requests are pending, so a forgotten `close()` never hangs the process.
-// - Only committed objects are read; nothing here writes, fetches or touches a working tree
-//   (`GIT_OPTIONAL_LOCKS=0`).
+// - Committed objects are read through these; the one exception is a working tree read on request
+//   (`worktreeEntries`, `readWorktreeText`): its tracked files are read from disk, with history
+//   still from its HEAD.
+// - Nothing here writes, fetches or changes a working tree, its index or the object database:
+//   every command is read-only (`ls-files`, `hash-object` without `-w`) and runs with
+//   `GIT_OPTIONAL_LOCKS=0`, so none refreshes the index either.
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { basename } from 'node:path';
+import { lstat, readFile, readlink } from 'node:fs/promises';
+import { basename, join, posix } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 
 export { cached } from './cache.ts';
@@ -130,6 +135,17 @@ export function unquotePath(p: string): string {
     }
   }
   return Buffer.from(bytes).toString('utf8');
+}
+
+/**
+ * A path as one input line of `git hash-object --stdin-paths`: as it is, unless git would misread
+ * it (a line break, a carriage return, which git strips at the end of a line, or a leading `"`,
+ * which starts a C-style quoted line); then C-style quoted.
+ */
+export function stdinPathLine(p: string): string {
+  if (!/[\n\r]/.test(p) && !p.startsWith('"')) return p;
+  const esc: Record<string, string> = { '\\': '\\\\', '"': '\\"', '\n': '\\n', '\r': '\\r' };
+  return `"${p.replace(/[\\"\n\r]/g, c => esc[c])}"`;
 }
 
 const RAW_LINE = /^:(\d{6}) (\d{6}) ([0-9a-f]{40,64}) ([0-9a-f]{40,64}) ([ACDMRTUX])(\d*)$/;
@@ -307,18 +323,26 @@ export class GitRepo {
   /** `key` is the repository key (casxi-build, krepi, …); defaults to the directory name. */
   constructor(readonly dir: string, readonly key: string = basename(dir)) {}
 
-  /** Run a read-only git command and return its stdout. Rejects with GitError on a non-zero exit. */
-  run(args: string[]): Promise<string> {
+  /**
+   * Run a read-only git command and return its stdout; `input`, when given, is written to its
+   * stdin. Rejects with GitError on a non-zero exit.
+   */
+  run(args: string[], input?: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      const child = spawn('git', [...BASE, ...args], { cwd: this.dir, env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
+      const child = spawn('git', [...BASE, ...args], { cwd: this.dir, env: ENV, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
       const out: Buffer[] = [], err: Buffer[] = [];
-      child.stdout.on('data', (b: Buffer) => out.push(b));
-      child.stderr.on('data', (b: Buffer) => err.push(b));
+      // Both are pipes (stdio above); only stdin's type depends on `input`.
+      child.stdout!.on('data', (b: Buffer) => out.push(b));
+      child.stderr!.on('data', (b: Buffer) => err.push(b));
       child.on('error', e => reject(new GitError(args, null, e.message, this.dir)));
       child.on('close', code => {
         if (code === 0) resolve(Buffer.concat(out).toString('utf8'));
         else reject(new GitError(args, code, Buffer.concat(err).toString('utf8'), this.dir));
       });
+      if (child.stdin) {
+        child.stdin.on('error', () => { /* a child that exits early is reported through 'close' */ });
+        child.stdin.end(input);
+      }
     });
   }
 
@@ -402,6 +426,68 @@ export class GitRepo {
       if (type === 'blob' && path.startsWith(prefix)) entries.push({ path, blob, mode });
     }
     return entries;
+  }
+
+  /**
+   * Tracked files of the working tree whose top level is `dir`: the paths in its index (`git
+   * ls-files -s -z`, so staged new files are included) that are still regular files or symbolic
+   * links in the working tree, each with the blob SHA of its working-tree content (`git hash-object
+   * --no-filters --stdin-paths`, which hashes the bytes as they are and stores nothing). Untracked,
+   * ignored and deleted files are not listed; gitlinks are skipped, as in `lsTree`. As for git, a
+   * path whose leading directory is a symbolic link is not in the working tree (it would be read
+   * from wherever the link points). One entry per path (a conflicted path has several index
+   * stages), in index order.
+   */
+  async worktreeEntries(): Promise<GitTreeEntry[]> {
+    const modes = new Map<string, string>();
+    // With a file system monitor configured, reading the index would start its daemon (a socket in
+    // the repository and a background process) or run its hook.
+    for (const rec of (await this.run(['-c', 'core.fsmonitor=false', 'ls-files', '-s', '-z'])).split('\0')) {
+      if (rec === '') continue;
+      const tab = rec.indexOf('\t');
+      const mode = rec.slice(0, rec.indexOf(' '));
+      const path = rec.slice(tab + 1);
+      if (!modes.has(path) && (mode === '100644' || mode === '100755' || mode === '120000')) modes.set(path, mode);
+    }
+    // Whether the relative directory `d` is a directory reached through directories only (memoised).
+    const dirs = new Map<string, Promise<boolean>>();
+    const realDir = (d: string): Promise<boolean> => {
+      if (d === '.') return Promise.resolve(true);
+      let p = dirs.get(d);
+      if (!p) {
+        p = realDir(posix.dirname(d)).then(async up => up && !!(await lstat(join(this.dir, d)).catch(() => undefined))?.isDirectory());
+        dirs.set(d, p);
+      }
+      return p;
+    };
+    const present = (await Promise.all([...modes].map(async ([path, mode]) => {
+      if (!(await realDir(posix.dirname(path)))) return undefined;
+      const st = await lstat(join(this.dir, path)).catch(() => undefined);
+      if (st?.isSymbolicLink()) return { path, mode: '120000' };
+      if (st?.isFile()) return { path, mode: mode === '120000' ? '100644' : mode };
+      return undefined;
+    }))).filter((e): e is { path: string; mode: string } => e !== undefined);
+    const files = present.filter(e => e.mode !== '120000');
+    const hashed = files.length === 0 ? [] : (await this.run(['hash-object', '--no-filters', '--stdin-paths'], files.map(e => `${stdinPathLine(e.path)}\n`).join(''))).split('\n').filter(x => x !== '');
+    if (hashed.length !== files.length) throw new Error(`git hash-object in ${this.dir} returned ${hashed.length} hashes for ${files.length} files`);
+    const blobs = new Map(files.map((e, i) => [e.path, hashed[i]]));
+    // A symbolic link's blob is its target text, as git stores it (hash-object would follow the link).
+    for (const e of present) {
+      if (e.mode === '120000') blobs.set(e.path, (await this.run(['hash-object', '--stdin'], await readlink(join(this.dir, e.path)))).trim());
+    }
+    return present.map(e => ({ path: e.path, blob: blobs.get(e.path)!, mode: e.mode }));
+  }
+
+  /**
+   * Working-tree text of `path` under `dir` (a symbolic link: its target, as git stores it), or
+   * undefined when it is neither a file nor a link.
+   */
+  async readWorktreeText(path: string): Promise<string | undefined> {
+    const full = join(this.dir, path);
+    const st = await lstat(full).catch(() => undefined);
+    if (st?.isSymbolicLink()) return readlink(full);
+    if (st?.isFile()) return (await readFile(full)).toString('utf8');
+    return undefined;
   }
 
   /** Local tags (`refs/tags/*`), peeled to commits. Local tags may differ from the remote's. */

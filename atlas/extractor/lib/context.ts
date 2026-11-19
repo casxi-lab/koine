@@ -7,7 +7,7 @@
 import type { Diagnostic, Edge, Entity, RepoInfo, SourceRef } from '../../shared/model.ts';
 import { byOriginalPath, originalPath } from './archive.ts';
 import type { GitRepo, GitTreeEntry } from './git.ts';
-import { openRepos, REPO_KEYS } from './repos.ts';
+import { openRepos, REPO_KEYS, type ReadOptions } from './repos.ts';
 
 export const BUILD = 'casxi-build';
 
@@ -22,8 +22,10 @@ export interface ExtractCtx extends ParseCtx {
   build: GitRepo;
   repos: Record<string, GitRepo | undefined>;
   infos: RepoInfo[];
-  /** casxi-build at `buildHead`. */
+  /** casxi-build at `buildHead`: the commit's files, or a working tree's (WorktreeSnapshot). */
   snap: Snapshot;
+  /** Keys of the repositories read at a revision ReadOptions named, not at origin/main. */
+  pinned?: ReadonlySet<string>;
 }
 
 /** What every parser returns. */
@@ -78,9 +80,19 @@ export class Snapshot {
 
   constructor(readonly repo: GitRepo, readonly sha: string) {}
 
+  /** Whether the files are a working tree's (WorktreeSnapshot) rather than the commit's. */
+  get worktree(): boolean {
+    return false;
+  }
+
+  /** The entries `entries()` memoises. */
+  protected load(): Promise<GitTreeEntry[]> {
+    return this.repo.lsTree(this.sha);
+  }
+
   /** Every blob of the commit (one `git ls-tree` call, memoised). */
   async entries(): Promise<GitTreeEntry[]> {
-    this.tree ??= this.repo.lsTree(this.sha);
+    this.tree ??= this.load();
     return this.tree;
   }
 
@@ -119,6 +131,28 @@ export class Snapshot {
   }
 }
 
+/**
+ * A working tree of the repository (`repo.dir` is its top level): its tracked files at their
+ * working-tree versions (GitRepo.worktreeEntries; staged new files included, untracked, ignored
+ * and deleted ones not). `sha` is the working tree's HEAD, which every SourceRef names and from
+ * which history is read. Entry blobs are the SHAs of the working-tree contents, so they remain
+ * valid `cached` keys.
+ */
+export class WorktreeSnapshot extends Snapshot {
+  override get worktree(): boolean {
+    return true;
+  }
+
+  protected override load(): Promise<GitTreeEntry[]> {
+    return this.repo.worktreeEntries();
+  }
+
+  /** Working-tree text of a listed `path`, or undefined when it is not listed. */
+  override async readText(path: string): Promise<string | undefined> {
+    return (await this.entry(path)) ? this.repo.readWorktreeText(path) : undefined;
+  }
+}
+
 export interface OpenedContext {
   /** Undefined when casxi-build cannot be read (the diagnostics say why). */
   ctx?: ExtractCtx;
@@ -127,15 +161,23 @@ export interface OpenedContext {
   close(): void;
 }
 
-/** Open the repositories (REPO_KEYS by default) and build the ExtractCtx at casxi-build's head. */
-export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv } = {}): Promise<OpenedContext> {
+/**
+ * Open the repositories (REPO_KEYS by default) as `read` says and build the ExtractCtx at
+ * casxi-build's head (a WorktreeSnapshot with `read.worktree`). `read.worktree` and a revision of
+ * casxi-build exclude each other.
+ */
+export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv } & ReadOptions = {}): Promise<OpenedContext> {
+  if (opts.worktree !== undefined && opts.revs && Object.hasOwn(opts.revs, BUILD)) {
+    throw new Error(`a working tree and a revision of ${BUILD} cannot both be read`);
+  }
   const keys = opts.keys ?? REPO_KEYS;
-  const { repos, infos, diagnostics } = await openRepos(keys.includes(BUILD) ? keys : [BUILD, ...keys], opts.env);
+  const { repos, infos, diagnostics } = await openRepos(keys.includes(BUILD) ? keys : [BUILD, ...keys], opts.env, opts);
   const close = () => { for (const r of Object.values(repos)) r?.close(); };
   const build = repos[BUILD];
   const info = infos.find(i => i.key === BUILD);
   if (!build || !info) return { diagnostics, close };
-  const snap = new Snapshot(build, info.head);
+  const snap = opts.worktree !== undefined ? new WorktreeSnapshot(build, info.head) : new Snapshot(build, info.head);
+  const pinned = new Set(infos.filter(i => opts.revs && Object.hasOwn(opts.revs, i.key)).map(i => i.key));
   const ctx: ExtractCtx = {
     build,
     buildHead: info.head,
@@ -143,6 +185,7 @@ export async function createContext(opts: { keys?: readonly string[]; env?: Node
     infos,
     snap,
     src: (path, line, endLine, anchor) => snap.src(path, line, endLine, anchor),
+    ...(pinned.size > 0 ? { pinned } : {}),
   };
   return { ctx, diagnostics, close };
 }

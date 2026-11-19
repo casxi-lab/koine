@@ -148,7 +148,7 @@ describe.skipIf(!isRepo(repoDir('casxi-build')))('buildTimeline on casxi-build c
       kind: 'pr', repo: 'casxi-build', number: 336, branch: 'docs/kalyx-f03-t00-close',
       title: 'docs(kalyx): close kalyx/0.2/F03/T00', mergedAt: '2026-11-11T20:07:51-08:00', mergeCommit: C7,
       tasks: ['kalyx/0.2/F03/T00'], records: ['progress/history/kalyx/2026-11-11-f03-t00-close.md'],
-      url: 'https://github.com/erthoaers/casxi-build/pull/336', project: 'kalyx',
+      url: 'https://github.com/casxi-lab/koine/pull/336', project: 'kalyx',
     });
     expect(pr.files).toEqual([
       'progress/history/kalyx/2026-11-11-f03-t00-batch1.md', 'progress/history/kalyx/2026-11-11-f03-t00-close.md',
