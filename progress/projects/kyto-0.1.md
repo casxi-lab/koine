@@ -1,6 +1,6 @@
 # kyto 0.1 阶段：当前状态
 
-- 更新时间：2026-11-18（America/Los_Angeles）。
+- 更新时间：2026-11-19（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kyto-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kyto-0.1.md)；项目总则、护栏子集与评审分级见 [kyto 交付计划](../../plans/kyto.md)；0.1 之后的范围见 [目标全集](../../plans/kyto-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。硬件线 1 条，只属 kyto；在 ADR 判据上等负责人决定的任务占活动位、不占线（见推进队列）。
 
@@ -31,8 +31,8 @@
 | kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md) koine#498（main `1b4fa24a`）；PR 用 1/2；D5 等翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入，不在活动位；[开工](../history/kyto/2026-11-18-e00-t03-start.md)、[停止记录](../history/kyto/2026-11-18-e00-t03-stop.md) |
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md) koine#500（main `e96a6dbb`）；PR 用 1/2；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25 的两句；[开工](../history/kyto/2026-11-18-e00-t04-start.md)、[停止记录](../history/kyto/2026-11-18-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | BLOCKED | NOT RUN | 批 1 等 `kyto/0.1/E00/T02` 的软包补充合入（D1 所等的电源 D1 随计划变更重开），草稿与第 1 轮意见存档，不在活动位；PR 用 0/3；[开工](../history/kyto/2026-11-19-m00-t01-start.md)、[停止记录](../history/kyto/2026-11-19-m00-t01-stop.md) |
-| kyto/0.1/M00/T02 | PLANNED | NOT RUN | 队列第 14 位；翻盖形态；D1 所等的翻盖产品屏、翻盖键盘与电源三份提案都已合入；D3 的纸模由负责人或其指定的人制作；开工记录处置 ADR-0050 决策 5 与 kosmo 像素宽高比的输入 |
+| kyto/0.1/M00/T01 | BLOCKED | NOT RUN | 批 1 等 `kyto/0.1/E00/T02` 的软包补充合入（D1 所等的电源提案随计划变更重开），草稿与第 1 轮意见存档，不在活动位；PR 用 0/3；[开工](../history/kyto/2026-11-19-m00-t01-start.md)、[停止记录](../history/kyto/2026-11-19-m00-t01-stop.md) |
+| kyto/0.1/M00/T02 | PLANNED | NOT RUN | 队列第 14 位；翻盖形态；D1 所等的翻盖产品屏、翻盖键盘两份提案已合入，电源提案随 2026-11-19 的计划变更重开，等软包补充合入；D3 的纸模由负责人或其指定的人制作；开工记录处置 ADR-0050 决策 5 与 kosmo 像素宽高比的输入 |
 
 ## 下一步
 
