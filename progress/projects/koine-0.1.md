@@ -15,7 +15,7 @@
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | PLANNED | NOT RUN | — |
 | koine/0.1/A02 | PLANNED | NOT RUN | — |
-| koine/0.1/C00 | PLANNED | NOT RUN | — |
+| koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00 已开工 |
 
 ## 任务
 
@@ -36,7 +36,7 @@
 | koine/0.1/A01/T04 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 0 项 |
-| koine/0.1/C00/T00 | PLANNED | NOT RUN | D1 的清单随[计划变更](../history/koine/2026-11-18-g00-t00-plan-change.md)加 10 项、减 1 项 |
+| koine/0.1/C00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-c00-t00-start.md)：D1 386、D2 950、D3 52 项；分批待 OD-D07；D4 待抽取器核对；预算 4 批，用 0 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T03 | PLANNED | NOT RUN | — |
@@ -46,7 +46,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
 1. `koine/0.1/A01/T00`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/C00/T00`（G/C 线）：本批判据待开工记录；剩余预算 4 批。
+2. `koine/0.1/C00/T00`（G/C 线，已开工）：本批判据 D1–D3 的计数与 D4–D6（批 1）；剩余预算 4 批。
 
 ## 待负责人决定
 
@@ -54,6 +54,7 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| OD-D07 | `koine/0.1/C00/T00` 的分批：两批（kyma 4 个文件；System、CAS 与工作区归档 382 个，跨批链接 0，计划变更改 D5 括号中的分组），还是照任务行三批（kyma 与其余、System、CAS，冻结材料之间 123 处跨批链接在过渡态改两次，D2“冻结材料内部的相对链接不改”读作迁移完成时） | `koine/0.1/C00/T00` D2、D5 | 推荐两批：每批都照 D2 原文，冻结材料只改一次（[开工记录](../history/koine/2026-11-18-c00-t00-start.md#d5分批)）；决定前迁移批不开 PR |
 
 ### 已决定
 
