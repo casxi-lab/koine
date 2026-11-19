@@ -33,6 +33,7 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 npm ci
 npm run sync      # read the repositories, write public/data/
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
+npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -114,6 +115,62 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
 - Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 5,900 entities
   (`core.json` about 10 MB) each command takes 0.2–0.4 s, the first run after a while up to about
   0.6 s.
+
+`npm run slice` gives the mandatory layer of the context one task needs, from a bundle that
+already exists; like the query command it never runs the extractor and never writes to the
+bundle:
+
+```sh
+npm run slice -- krepi/0.1/F00/T02                                  # text
+npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
+```
+
+- The layer is a list of segments. Each is a run of consecutive lines of one koine document as
+  written, with its source: repository, path (for an archived file, its path in the archive),
+  first and last line, and the commit the bundle read (a worktree bundle's HEAD). In this order:
+  1. `task-row`: the task's row in its stage plan.
+  2. `shared-criteria`: the blocks of that plan's 共用判据 section that the row names
+     (`共用判据 XX`, `CP-n`, ranges such as `CP-1–CP-4`), in the order it names them. A block is
+     a paragraph that opens `**XX：` with what follows it up to the next block or the end of the
+     section, or a one-line list item that opens `- **共用判据 XX（` or `- **CP-…`.
+  3. `status-row`: the task's row on its version's status page.
+  4. `record`: the task's last three history records, each by its criteria line (the line naming
+     the criteria its batch ticks), else by its first H1; the record's kind, day and file size
+     come with it.
+  5. `owner-decision`: the owner-decision rows, open or decided, whose tasks include the task.
+  6. `finding`: the findings register rows, open or disposed, that are the task's: by the
+     承接任务 column in a table whose last column it is, else by the tasks the extractor reads
+     from 建议归属 (`Finding.ownerTasks`). Limit: that reading can take a backticked task id for
+     one that declines the finding when a later clause of the cell declines something else; such
+     a row is not in that task's slice until its page has the column.
+  7. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
+     row, its status row and one line of each of its records (as in 4).
+- Bytes: the layer's size is the UTF-8 bytes of the segments' lines, each with its newline; the
+  source lines and the record details are not counted. The cap is 65,536 bytes, fixed in the
+  command. Over it, segments are kept in the order above while they fit; the first one that does
+  not fit is cut after its last whole line within the cap (dropped when not even its first line
+  fits), and every later one is dropped.
+- Text output: a line with the task and its title; a line with the layer's bytes, the number of
+  segments and the cap (over the cap, also the bytes kept and how many segments were truncated and
+  dropped); each segment kept, whole or truncated, as a line
+  `=== <name>  <repository> <path>:<lines> @<commit>  <size>` followed by its lines as written;
+  then, for each dropped segment, a line
+  `dropped  <name>  <repository> <path>:<lines> @<commit>  <bytes> bytes`. The name is the kind,
+  followed by the block code or the decision or finding id (`shared-criteria AT`), or for a
+  dependency by the task and the part (`row`, `status` or `record`); `<lines>` is `<first>` or
+  `<first>-<last>`; the commit is abbreviated to 7 characters; `<size>` is `<bytes> bytes`, or for
+  a truncated segment the lines and bytes kept of the whole; a record's line ends with its kind,
+  day and file size. With `--json`, one object of the types in [shared/slice.ts](shared/slice.ts):
+  the task, the cap, the bytes and the bytes kept, and every segment in order with its kind,
+  source, bytes, whether it was cut, and the text kept.
+- The bundle is read from `--data <dir>` (else `$ATLAS_DATA_OUT`, else `public/data/`):
+  `core.json` and the text shards under `docs/` that hold the documents quoted. To slice a task at
+  another commit or in a working tree, first write a bundle with `npm run sync -- --ref …` or
+  `--worktree …` and `--out`.
+- Exit status: 0 with a slice, a truncated one too; 1 when the argument is not a task of the
+  bundle (an unknown id or the id of another kind of entity: one line on standard error, nothing
+  on standard output); 2 on a usage error or when there is no bundle (`core.json`, or a shard it
+  needs, missing, unreadable or not of a bundle's shape, or without a line the slice quotes).
 
 ## Deployment
 

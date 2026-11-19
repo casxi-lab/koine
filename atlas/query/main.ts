@@ -17,7 +17,6 @@
 // public/data (where `npm run sync` writes it); relative paths are resolved from the cwd. Only
 // core.json is read, and backlinks.json for `backlinks`.
 
-import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +30,7 @@ import type {
 // tsconfig.node.json maps to shared/*.ts (NodeNext needs the extension) so that this file is
 // type-checked; at run time the type import is erased, so tsx needs no alias.
 import { buildAtlas, isDoc, type Atlas } from '../src/data/atlas.ts';
+import { isEntryPoint } from '../extractor/lib/entry.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -144,15 +144,16 @@ export function dataDir(data: string | undefined, env: Readonly<Record<string, s
 }
 
 /** A bundle file that cannot be read or parsed, or is not of a bundle's shape (exit code 2). */
-class NoBundleError extends Error {}
+export class NoBundleError extends Error {}
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** The top level only: enough for the indexes and the answers not to fail on another JSON file. */
-const isCore = (v: unknown): v is Core =>
+export const isCore = (v: unknown): v is Core =>
   isObject(v) && Array.isArray(v.repos) && Array.isArray(v.entities) && Array.isArray(v.edges) && Array.isArray(v.diagnostics);
 const isBacklinks = (v: unknown): v is Backlinks => isObject(v) && Object.values(v).every(Array.isArray);
 
-async function readBundleFile<T>(dir: string, file: string, is: (v: unknown) => v is T, shape: string): Promise<T> {
+/** Read and parse one file of the bundle in `dir`; throws NoBundleError. */
+export async function readBundleFile<T>(dir: string, file: string, is: (v: unknown) => v is T, shape: string): Promise<T> {
   let text: string;
   try {
     text = await readFile(join(dir, file), 'utf8');
@@ -327,20 +328,8 @@ export async function query(argv: readonly string[], env: Readonly<Record<string
   }
 }
 
-/** Whether this module is the script node runs. Real paths are compared: the module's URL has its
- *  symbolic links resolved, the script path as given (a linked checkout directory) need not. */
-function isEntryPoint(): boolean {
-  const script = process.argv[1];
-  if (!script) return false;
-  try {
-    return realpathSync(script) === realpathSync(fileURLToPath(import.meta.url));
-  } catch {
-    return false;
-  }
-}
-
 // Run only as the entry point (tests import query and its helpers).
-if (isEntryPoint()) {
+if (isEntryPoint(import.meta.url)) {
   const run = await query(process.argv.slice(2));
   process.stdout.write(run.stdout);
   process.stderr.write(run.stderr);

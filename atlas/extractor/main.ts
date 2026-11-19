@@ -19,11 +19,12 @@
 // variable (`--out` wins). The directory must be named `data`: the writer clears it first.
 
 import { resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
 import { BUILD, createContext, sourceRef, type ExtractCtx } from './lib/context.ts';
+import { isEntryPoint } from './lib/entry.ts';
 import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
@@ -241,6 +242,6 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
 }
 
 // Run only as the entry point (tests import readHistoricalRegisters, buildBundle and sync).
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isEntryPoint(import.meta.url)) {
   process.exitCode = await sync(process.argv.slice(2));
 }

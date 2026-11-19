@@ -13,7 +13,8 @@
     "test": "vitest run",
     "e2e": "playwright test --trace off",
     "fixture": "tsx scripts/write-fixture-bundle.ts",
-    "query": "tsx query/main.ts"
+    "query": "tsx query/main.ts",
+    "slice": "tsx slice/main.ts"
   },
   "engines": {
     "node": ">=24"
