@@ -11,6 +11,12 @@ import { byProject } from '../bits';
 
 export const HISTORY_DIR = 'progress/history';
 
+/**
+ * Whether a document is a history record. Records are told by their kind, not their path: a record
+ * in the archive directory keeps its id and kind but is at archive/progress/history/….
+ */
+export const isHistoryRecord = (doc: Doc): boolean => doc.kind === 'record';
+
 export interface FileItem {
   type: 'file';
   key: string;
@@ -51,7 +57,10 @@ interface Dir {
 
 const newer = (a: { t: Time } | undefined, b: { t: Time } | undefined) => (!a ? b : !b ? a : Date.parse(a.t) >= Date.parse(b.t) ? a : b);
 
-/** The tree of every non-record document. */
+/**
+ * The tree of every document that is not a history record (isHistoryRecord); the records, archived
+ * ones included, are counted in its HISTORY_DIR entry, which opens the records list.
+ */
 export function buildTree(atlas: Atlas): Dir {
   const root: Dir = { path: '', name: '', dirs: new Map(), files: [], files_n: 0, bytes: 0 };
   const dirOf = (parts: string[]): Dir => {
@@ -69,7 +78,7 @@ export function buildTree(atlas: Atlas): Dir {
   let recBytes = 0;
   let recLast: { t: Time; pr?: string } | undefined;
   for (const doc of atlas.docs.values()) {
-    if (doc.path.startsWith(`${HISTORY_DIR}/`)) {
+    if (isHistoryRecord(doc)) {
       records++;
       recBytes += doc.bytes ?? 0;
       recLast = newer(recLast, doc.lastChanged);

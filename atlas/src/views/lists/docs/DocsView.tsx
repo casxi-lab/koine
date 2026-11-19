@@ -31,7 +31,7 @@ import { FilterBar, SearchField, type Facet } from '../filters';
 import { useListParam, useResetParams, useStringParam, useUrlUpdate } from '../url';
 import { VirtualList, VirtualTable, type Column, type ListItem } from '../virtual';
 import {
-  allDirs, buildRecordRows, buildTree, DOC_KIND_ORDER, flattenTree, HISTORY_DIR, recordGroups, recordProject,
+  allDirs, buildRecordRows, buildTree, DOC_KIND_ORDER, flattenTree, HISTORY_DIR, isHistoryRecord, recordGroups, recordProject,
   type DirItem, type FileItem, type RecordRow, type TreeItem,
 } from './model';
 
@@ -46,7 +46,7 @@ export default function DocsView() {
   const [tab, setTab] = useStringParam<Tab>('tab', 'tree', ['tree', 'records']);
   const tree = useMemo(() => buildTree(atlas), [atlas]);
   const records = useMemo(() => buildRecordRows(atlas), [atlas]);
-  const docCount = useMemo(() => [...atlas.docs.values()].filter(d => !d.path.startsWith(`${HISTORY_DIR}/`)).length, [atlas]);
+  const docCount = useMemo(() => [...atlas.docs.values()].filter(d => !isHistoryRecord(d)).length, [atlas]);
   const adrFiles = useMemo(() => [...atlas.docs.values()].filter(d => d.docKind === 'adr').length, [atlas]);
 
   return (
@@ -103,7 +103,7 @@ function TreeTab({ tree, onRecords }: { tree: ReturnType<typeof buildTree>; onRe
   const facets: Facet[] = useMemo(() => {
     const counts = new Map<string, number>();
     for (const d of atlas.docs.values()) {
-      if (d.path.startsWith(`${HISTORY_DIR}/`)) continue;
+      if (isHistoryRecord(d)) continue;
       if (needle && !`${d.path} ${d.title}`.toLowerCase().includes(needle)) continue;
       counts.set(d.docKind, (counts.get(d.docKind) ?? 0) + 1);
     }
