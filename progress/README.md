@@ -16,7 +16,7 @@ casxi · System 于 2026-11-03 冻结，重新立项为 krepi（[ADR-0017](../do
 
 casxi · CAS 于 2026-11-05 冻结，CAS 在 kalyx 从地基重建（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)）。冻结时的状态与证据入口见 [CAS 状态归档](archive/cas.md) 与 [0.5 阶段状态归档](archive/cas-0.5.md)，任务定义见 [CAS 计划归档](../plans/archive/cas.md)，cas/… 编号的去向见 [CAS 迁移表](../plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；归档中的结论只说明冻结树，不计为 kalyx 的验收。
 
-casξ · kyma 于 2026-11-10 并入 kyto 并归档（[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md)）。归档时的状态见 [kyma 0.1 状态归档](archive/kyma-0.1.md)，任务定义见 [kyma 计划归档](../plans/archive/kyma.md)；kyma/… 编号作废，三个决策任务在 kyto 0.1 重新实例化，对照见 [重新实例化记录](history/kyto/2026-11-10-reinstantiation.md)；`casxi-lab/kyma` 在 GitHub 上只读，见 [归档记录](history/maintenance/2026-11-10-kyma-archive.md)。
+casξ · kyma 于 2026-11-10 并入 kyto 并归档（[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md)）。归档时的状态见 [kyma 0.1 状态归档](../archive/progress/archive/kyma-0.1.md)，任务定义见 [kyma 计划归档](../archive/plans/archive/kyma.md)；kyma/… 编号作废，三个决策任务在 kyto 0.1 重新实例化，对照见 [重新实例化记录](history/kyto/2026-11-10-reinstantiation.md)；`casxi-lab/kyma` 在 GitHub 上只读，见 [归档记录](history/maintenance/2026-11-10-kyma-archive.md)。
 
 build 是协调仓库，没有为本次整理新建独立 Linear Project。其他组件在实际工作开始时建项目；计划出现名称不表示已经创建。kosmo 与 kalyx 按 ADR-0017 初始化仓库，kamp、krino 与 kyklo 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 建仓，三者没有计划与进度页。kalyx 自 ADR-0024 起、kosmo 自 ADR-0030 起有自己的计划与状态页（见上表）；硬件 kyto（电气、结构与 HIL）按 ADR-0031 立项、按 ADR-0036 并入 kyma，计划与状态页见上表；kosmo 0.1 只在主机上，交付 R04 例 1 的主机部分与 kosmo 显示服务器的主机骨架，kosmo 一侧的设备部分在 kosmo 目标全集的 0.4；krepi 中使用 kosmo 的 R04 交互闭环仍写在 [krepi 目标全集](../plans/krepi-target-scope.md) 的 0.2，R04 例 2 已移出 R04、例 3 只验机制（[0.2 前复核的已定输入](../plans/krepi-target-scope.md#02-前复核的已定输入负责人-2026-11-08)）。最终 CAP 的已交付范围需按组件验收，本文不将规划完成记为产品完成。
 

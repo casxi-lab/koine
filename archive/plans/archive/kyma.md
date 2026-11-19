@@ -1,14 +1,14 @@
 # kyma 交付计划
 
-> **已冻结（2026-11-10）。** 本计划随 [ADR-0036](../../docs/decisions/0036-kyma-into-kyto-and-hil.md) 归档，不再新增或修改；下文的“当前”、kyto 与本页“同 kyma”的关系、两项目共用的硬件线等说法只描述冻结前的情况。kyma 并入 kyto，`casxi-lab/kyma` 已于 2026-11-10 在 GitHub 归档（[归档记录](../../progress/history/maintenance/2026-11-10-kyma-archive.md)）。现行规则见 [kyto 交付计划](../kyto.md)，当前任务与推进队列见 [kyto 0.1 阶段计划](../kyto-0.1.md)，范围见 [kyto 目标全集](../kyto-target-scope.md)，状态见 [kyto 0.1 状态](../../progress/projects/kyto-0.1.md)；旧编号与新编号的对照见 [重新实例化记录](../../progress/history/kyto/2026-11-10-reinstantiation.md)。`kyma/…` 编号作废，不复用，下文引用的 kyto 旧编号（`kyto/0.1/F00/…`）同样作废；ED 与 OD-E 编号没有使用过，停用。
+> **已冻结（2026-11-10）。** 本计划随 [ADR-0036](../../../docs/decisions/0036-kyma-into-kyto-and-hil.md) 归档，不再新增或修改；下文的“当前”、kyto 与本页“同 kyma”的关系、两项目共用的硬件线等说法只描述冻结前的情况。kyma 并入 kyto，`casxi-lab/kyma` 已于 2026-11-10 在 GitHub 归档（[归档记录](../../../progress/history/maintenance/2026-11-10-kyma-archive.md)）。现行规则见 [kyto 交付计划](../../../plans/kyto.md)，当前任务与推进队列见 [kyto 0.1 阶段计划](../../../plans/kyto-0.1.md)，范围见 [kyto 目标全集](../../../plans/kyto-target-scope.md)，状态见 [kyto 0.1 状态](../../../progress/projects/kyto-0.1.md)；旧编号与新编号的对照见 [重新实例化记录](../../../progress/history/kyto/2026-11-10-reinstantiation.md)。`kyma/…` 编号作废，不复用，下文引用的 kyto 旧编号（`kyto/0.1/F00/…`）同样作废；ED 与 OD-E 编号没有使用过，停用。
 
-项目键 `kyma`，显示名 `casξ · kyma`，实现仓库 `casxi-lab/kyma`。kyma（κῦμα，波）是 casξ 的电气设计：产品屏与显示接口、键盘与扫描、电池、充电与电源管理、调试与扩展接口、外围承载 PCB 与 BOM，以及接线、信号、功耗、电源流程与板卡的测量记录。负责人于 2026-11-08 决定启动硬件线，为 kyma 与结构设计 kyto 各立一个项目，两仓在 [ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md) 合入之后建立（过程见 [立项记录](../../progress/history/kyma/2026-11-08-founding.md)）。当前状态从 [0.1 阶段状态](../../progress/archive/kyma-0.1.md) 进入。
+项目键 `kyma`，显示名 `casξ · kyma`，实现仓库 `casxi-lab/kyma`。kyma（κῦμα，波）是 casξ 的电气设计：产品屏与显示接口、键盘与扫描、电池、充电与电源管理、调试与扩展接口、外围承载 PCB 与 BOM，以及接线、信号、功耗、电源流程与板卡的测量记录。负责人于 2026-11-08 决定启动硬件线，为 kyma 与结构设计 kyto 各立一个项目，两仓在 [ADR-0031](../../../docs/decisions/0031-kyma-kyto-hardware-line.md) 合入之后建立（过程见 [立项记录](../../../progress/history/kyma/2026-11-08-founding.md)）。当前状态从 [0.1 阶段状态](../../progress/archive/kyma-0.1.md) 进入。
 
-本页只写与 [krepi 交付计划](../krepi.md) 不同的规则。没有写到的，即编号与依赖的一般规则、依赖、目标全集与里程碑实例化，都按 krepi 交付计划执行，读时把 krepi 换成 kyma；写“同 kosmo”的条目按 [kosmo 交付计划](../kosmo.md) 的同名条文执行，读时把 kosmo 换成 kyma；kosmo 交付计划随 [ADR-0033](../../docs/decisions/0033-kosmo-long-term-plan.md) 改写时，本页原来写“同 kosmo”、而 kosmo 一侧已改动的四处（CI、任务行与执行、护栏 2、精简规则）改为写出 kyma 沿用的内容，含义不变。[任务边界与防扩张规则](../../docs/governance/task-scoping.md) 的 TS-01–TS-19 适用于 kyma 的全部任务。结构设计 kyto 的规则见 [kyto 交付计划](../kyto.md)，与本页相同之处写“同 kyma”。
+本页只写与 [krepi 交付计划](../../../plans/krepi.md) 不同的规则。没有写到的，即编号与依赖的一般规则、依赖、目标全集与里程碑实例化，都按 krepi 交付计划执行，读时把 krepi 换成 kyma；写“同 kosmo”的条目按 [kosmo 交付计划](../../../plans/kosmo.md) 的同名条文执行，读时把 kosmo 换成 kyma；kosmo 交付计划随 [ADR-0033](../../../docs/decisions/0033-kosmo-long-term-plan.md) 改写时，本页原来写“同 kosmo”、而 kosmo 一侧已改动的四处（CI、任务行与执行、护栏 2、精简规则）改为写出 kyma 沿用的内容，含义不变。[任务边界与防扩张规则](../../../docs/governance/task-scoping.md) 的 TS-01–TS-19 适用于 kyma 的全部任务。结构设计 kyto 的规则见 [kyto 交付计划](../../../plans/kyto.md)，与本页相同之处写“同 kyma”。
 
 ## 项目边界
 
-- **交付范围**：[仓库地图](../../docs/governance/repositories.md#仓库) 中 `casxi-lab/kyma` 一行的职责与验证。范围写在 [kyma 目标全集](kyma-target-scope.md)；0.1 只做比较与选型，见 [0.1 阶段计划](kyma-0.1.md)。
+- **交付范围**：[仓库地图](../../../docs/governance/repositories.md#仓库) 中 `casxi-lab/kyma` 一行的职责与验证。范围写在 [kyma 目标全集](kyma-target-scope.md)；0.1 只做比较与选型，见 [0.1 阶段计划](kyma-0.1.md)。
 - **不含**：驱动、电源管理服务、温控与关机策略归 krepi；外壳、键帽与按键机构、装配、散热结构与试装归 kyto；界面归 kosmo。与真实系统的联合测试与 HIL 归 krepi。
 - **仓库**：`casxi-lab/kyma`，private，转公开须负责人另行授权；许可按路径划分：`tools/`、`xtask/`、`.githooks/`、`.github/`、`.cargo/` 与 `rust-toolchain.toml` 为 MIT，其余文件（含 README 与全部文档）为 CERN-OHL-P-2.0（ADR-0031 决策 3）。初始内容与设置见仓库地图链接的建仓记录。
 - **公开仓库的写法**：同 kosmo（推送前对每个提交做 0 命中检索；不写里程碑、任务、提案与决策编号，不写能力、接口与阶段代码）。kyma 的产品名可以写在任何仓库；kyma 私有期间，任何已公开的仓库都不写它的链接与 `casxi-lab/` 路径，kyma 与 kyto 之间也只写对方的产品名（ADR-0031 决策 3，krepi 交付计划“文档语言与角度”）。器件的候选、型号、价格、交期与供应商只写在本仓库的提案中；选定的型号由选型任务按 ADR 写进 kyma。
@@ -16,7 +16,7 @@
 
 ## 编号与文件
 
-kyma 的阶段就是版本（0.1、0.2 …），下文统称版本；编号规则同 krepi 交付计划的 [里程碑编号](../krepi.md#里程碑编号)。
+kyma 的阶段就是版本（0.1、0.2 …），下文统称版本；编号规则同 krepi 交付计划的 [里程碑编号](../../../plans/krepi.md#里程碑编号)。
 
 | 层次 | 形式 | 例子 | 说明 |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ kyma 从 0.1 起算。0.1 已实例化（1 个里程碑、3 个任务，比较�
 
 ### 任务行与执行
 
-同 kalyx 交付计划的 [任务行与执行](../kalyx.md#任务行与执行)（预算、不设预留行），下列各项不同；这就是原先经 kosmo 交付计划继承的部分（kosmo 交付计划在 kalyx 之外另有的线数、等待、合并与条文对应各条，kyma 都由下列各项取代），kosmo 交付计划另有的其他条目不适用于 kyma：
+同 kalyx 交付计划的 [任务行与执行](../../../plans/kalyx.md#任务行与执行)（预算、不设预留行），下列各项不同；这就是原先经 kosmo 交付计划继承的部分（kosmo 交付计划在 kalyx 之外另有的线数、等待、合并与条文对应各条，kyma 都由下列各项取代），kosmo 交付计划另有的其他条目不适用于 kyma：
 
 - **决策任务**：交付比较提案（本仓库 `docs/proposals/kyma-<主题>.md`，每项 ≤3 个候选）与负责人 ADR，按本仓库的 PR 计；ADR 定下的规则由同一任务写进 kyma 的文档，这个 kyma PR 计入预算；只记录负责人决定的 ADR PR 不计（TS-03）（推荐默认）。
 - **共用判据**：三份 kyma 提案共用 [kyma 0.1 阶段计划的共用判据](kyma-0.1.md#共用判据)；kyto 的两份提案用 kyto 0.1 阶段计划自己的共用判据。两页的共用判据各自独立，一页改动不改变另一页的判据（TS-01）。
@@ -51,17 +51,17 @@ kyma 从 0.1 起算。0.1 已实例化（1 个里程碑、3 个任务，比较�
 - **测量数据与工具语言**：原始测量文件放在哪里、多大的入库，在首次测量之前定，不在 0.1；脚本与工具的语言与大文件规则随 CAD 工具 ADR（`kyto/0.1/F00/T00`）定，在此之前 `tools/` 不加文件（推荐默认）。kyma 的文档只写“尚未决定”。
 - **跨项目前提**：写在判据里，不写进依赖列（文档检查脚本只解析同一项目的依赖，依赖列中出现其他项目的编号即报错）；前提是对方的提案或 ADR 已合入。未满足时已完成的判据保留，任务记 BLOCKED 并离开活动位，解除条件写所等的提案或 ADR 合入（ADR-0031 决策 8）。
 - **线数**：硬件线 1 条，是第五条线，kyma 与 kyto 共用，不占 krepi、kalyx、kosmo 的线（ADR-0031 决策 6，负责人已定）。这条线先取 kyma 活动位中位次最靠前的可执行条目，kyma 没有可执行条目时取 kyto 的；每次工作只处理一个任务（TS-17）。在 ADR 判据上等负责人决定的决策任务仍为 IN PROGRESS、占住所属项目的活动位，但不占线，线另取下一个可执行条目；同时 IN PROGRESS 的任务受各项目 3 个活动位约束（TS-17）。在跨项目前提上 BLOCKED 的任务既不占线也不占活动位。kosmo 交付计划中线在所持任务的两批之间另持有决策、会签或参与任务的规则不适用。
-- **决策的等待**：决策任务在 ADR 判据上等负责人决定时，按 krepi 对 TS-07 第 8 项的读法（[条文对应](../krepi.md#任务行与执行)）不记 BLOCKED，仍为 IN PROGRESS 并占住活动位；[任务边界规则](../../docs/governance/task-scoping.md) 第二段写明这一读法在 kyma 与 kyto 中优先于 TS-07 的总述。kyma 没有会签任务。
+- **决策的等待**：决策任务在 ADR 判据上等负责人决定时，按 krepi 对 TS-07 第 8 项的读法（[条文对应](../../../plans/krepi.md#任务行与执行)）不记 BLOCKED，仍为 IN PROGRESS 并占住活动位；[任务边界规则](../../../docs/governance/task-scoping.md) 第二段写明这一读法在 kyma 与 kyto 中优先于 TS-07 的总述。kyma 没有会签任务。
 - **合并**：负责人只批准 ADR（立项与决策任务的）；其余 PR 在 CI 通过、按所属级别审完之后，由会话以 noreply 身份在本机 `--no-ff` 合并（推荐默认），负责人可以随时收回这项授权。一个 PR 对应一个 Task ID，与判据无关的改动不超过改动行数的 20%（TS-15）。
 - **条文对应**：TS 规则中指向 System 或 krepi 的部分按以下读法：
   - 发现登记与决策表：当前版本状态页的发现登记（ED-01 起）与待负责人决定（OD-E01 起）；
   - M 任务：F 任务；kyma 没有 V 任务；
   - TS-11：读作上文的“采购与外部联系”“样件”与“动手的步骤”三条；需要负责人授权或动手的判据不可用时记 NOT RUN；
-  - TS-13 的入口提案、TS-07 第 5 项、TS-14 与 [触发检查](../../docs/governance/proof-development.md#触发检查)：kyma 没有软件组件、证明工具与证明目标，不适用。
+  - TS-13 的入口提案、TS-07 第 5 项、TS-14 与 [触发检查](../../../docs/governance/proof-development.md#触发检查)：kyma 没有软件组件、证明工具与证明目标，不适用。
 
 ### 护栏
 
-krepi 交付计划的 [护栏](../krepi.md#护栏) 中，kyma 适用下列各条（编号沿用 krepi，推荐默认）；第 5、6、7、11、12、13 条不适用。
+krepi 交付计划的 [护栏](../../../plans/krepi.md#护栏) 中，kyma 适用下列各条（编号沿用 krepi，推荐默认）；第 5、6、7、11、12、13 条不适用。
 
 - **护栏 1**：扩张范围的 ADR 在同一次提交里更新 [目标全集](kyma-target-scope.md) 与其覆盖核对；选型 ADR 另在同一提交里更新 krepi 目标全集与覆盖矩阵中受影响的行。没有落点的需求不合入。
 - **护栏 2**：一个任务收到的跨里程碑移交不超过 3 项，计数同 krepi（kosmo 立项时的同一条；kosmo 交付计划此后另加的规定不适用于 kyma）。“不含”列除 krepi 的四类去处外另认跨项目任务（`krepi/…`、`kyto/…`）与跨项目的目标全集条目（写作“krepi 目标全集 0.x「条目名」”“kyto 目标全集「条目名」”）；这类条目不改变被指向的任务行（TS-01），不计入它的移交数。目标全集尚未分配版本，指向 kyma 目标全集时写“kyma 目标全集「条目名」”。
@@ -73,7 +73,7 @@ krepi 交付计划的 [护栏](../krepi.md#护栏) 中，kyma 适用下列各条
 
 ### 精简规则
 
-同 kalyx 交付计划的 [精简规则](../kalyx.md#精简规则)（PR 规模、记录长度、负责人问题），规格规模一条不适用；PR 规模一条读作“单个 PR 只加一个模块的设计源”。去向：削减或推迟的内容进 [kyma 目标全集](kyma-target-scope.md) 并写明条目名（版本划分定下之前不写版本）；执行中的新发现进发现登记，不留“未指派”。以上是原先经 kosmo 交付计划继承的部分，kosmo 交付计划此后改动的去向写法与评审分级不适用于 kyma。评审分级如下（推荐默认）：超出上限即按 TS-07 停下交负责人，不追加轮次；历史记录只写审查结论、轮数、视角数与链接。
+同 kalyx 交付计划的 [精简规则](../../../plans/kalyx.md#精简规则)（PR 规模、记录长度、负责人问题），规格规模一条不适用；PR 规模一条读作“单个 PR 只加一个模块的设计源”。去向：削减或推迟的内容进 [kyma 目标全集](kyma-target-scope.md) 并写明条目名（版本划分定下之前不写版本）；执行中的新发现进发现登记，不留“未指派”。以上是原先经 kosmo 交付计划继承的部分，kosmo 交付计划此后改动的去向写法与评审分级不适用于 kyma。评审分级如下（推荐默认）：超出上限即按 TS-07 停下交负责人，不追加轮次；历史记录只写审查结论、轮数、视角数与链接。
 
 | 级别 | 范围 | 上限 |
 | --- | --- | --- |
@@ -87,6 +87,6 @@ krepi 交付计划的 [护栏](../krepi.md#护栏) 中，kyma 适用下列各条
 ## 跨项目关系
 
 - **krepi**：`krepi/0.1/F01/T04` 的 ADR 写产品屏与键盘的接口假设，是屏幕与键盘选型 ADR 的前提；`krepi/0.1/F01/T05` 取 kyma 电源选型 ADR 的器件参数；产品驱动进 krepi 0.2 的条件见 ADR-0031 决策 9；与真实系统的联合测试、HIL 与 HIL 设备的比较归 krepi（ADR-0031 决策 11）。krepi 的任务与推进队列只经负责人的计划变更改变。
-- **kyto**：配合项（外形、安装、连接器与线缆、开孔、按钮与接口位置）由 kyma 的提案写出标称值，kyto 的草模与试装记录给出实测值；IF-09 的尺寸源归 kyto，PCB 与电气源归 kyma，定版前按同一版本基准核对（[接口清单](../../docs/architecture/interfaces.md) IF-09）。CAD 工具由 kyto 的工具链 ADR 定，对两仓都有约束；形态由 kyto 的形态 ADR 定，是屏幕、键盘与电源选型 ADR 的前提。
-- **kosmo**：屏幕与键位是 kosmo 交互的输入：kosmo 的显示服务器经 krepi 的显示与输入设备服务（IF-24）使用产品屏与键盘，键位表在 kosmo 的服务器（[随 kosmo 显示栈定位的计划变更](../krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09) 第 2 条）；设备管理界面在 kosmo 目标全集。kosmo 对屏幕与键盘提案的意见只作评审意见，不改其判据。
+- **kyto**：配合项（外形、安装、连接器与线缆、开孔、按钮与接口位置）由 kyma 的提案写出标称值，kyto 的草模与试装记录给出实测值；IF-09 的尺寸源归 kyto，PCB 与电气源归 kyma，定版前按同一版本基准核对（[接口清单](../../../docs/architecture/interfaces.md) IF-09）。CAD 工具由 kyto 的工具链 ADR 定，对两仓都有约束；形态由 kyto 的形态 ADR 定，是屏幕、键盘与电源选型 ADR 的前提。
+- **kosmo**：屏幕与键位是 kosmo 交互的输入：kosmo 的显示服务器经 krepi 的显示与输入设备服务（IF-24）使用产品屏与键盘，键位表在 kosmo 的服务器（[随 kosmo 显示栈定位的计划变更](../../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09) 第 2 条）；设备管理界面在 kosmo 目标全集。kosmo 对屏幕与键盘提案的意见只作评审意见，不改其判据。
 - **Linear**：不写入 kyma 编号，OD-K05 决定之前状态只以本仓库为准。

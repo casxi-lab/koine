@@ -1,8 +1,8 @@
 # kyma 0.1 阶段里程碑
 
-> **已冻结（2026-11-10）。** 本页随 [ADR-0036](../../docs/decisions/0036-kyma-into-kyto-and-hil.md) 归档，不再新增或修改任务定义，下文的推进队列也不再执行；“唯一的排序来源”等说法只描述冻结前的情况。三个任务冻结时都是 PLANNED、没有开工，连同原 kyto 0.1 的两个任务在 kyto 0.1 重新实例化，判据含义不变：现行任务、依赖与推进队列见 [kyto 0.1 阶段计划](../kyto-0.1.md)，状态见 [kyto 0.1 状态](../../progress/projects/kyto-0.1.md)，规则见 [kyto 交付计划](../kyto.md)，范围见 [kyto 目标全集](../kyto-target-scope.md)，旧编号与新编号的对照见 [重新实例化记录](../../progress/history/kyto/2026-11-10-reinstantiation.md)。`kyma/…` 编号作废，不复用，下文引用的 kyto 旧编号（`kyto/0.1/F00/…`）同样作废。
+> **已冻结（2026-11-10）。** 本页随 [ADR-0036](../../../docs/decisions/0036-kyma-into-kyto-and-hil.md) 归档，不再新增或修改任务定义，下文的推进队列也不再执行；“唯一的排序来源”等说法只描述冻结前的情况。三个任务冻结时都是 PLANNED、没有开工，连同原 kyto 0.1 的两个任务在 kyto 0.1 重新实例化，判据含义不变：现行任务、依赖与推进队列见 [kyto 0.1 阶段计划](../../../plans/kyto-0.1.md)，状态见 [kyto 0.1 状态](../../../progress/projects/kyto-0.1.md)，规则见 [kyto 交付计划](../../../plans/kyto.md)，范围见 [kyto 目标全集](../../../plans/kyto-target-scope.md)，旧编号与新编号的对照见 [重新实例化记录](../../../progress/history/kyto/2026-11-10-reinstantiation.md)。`kyma/…` 编号作废，不复用，下文引用的 kyto 旧编号（`kyto/0.1/F00/…`）同样作废。
 
-本页定义 kyma 0.1 的全部里程碑与任务。0.1 只设 1 个里程碑 `kyma/0.1/F00`，任务写作 `kyma/0.1/F00/T00`；不设检查点与预留行，不打标签。编号、任务行规则、护栏与评审分级见 [kyma 交付计划](kyma.md)，其中没有写到的按 kyma 交付计划页首的读法取 [krepi 交付计划](../krepi.md)，写“同 kosmo”的条目取 [kosmo 交付计划](../kosmo.md) 的同名条文；当前状态只读 [0.1 阶段状态](../../progress/archive/kyma-0.1.md)；0.1 之后的范围见 [目标全集](kyma-target-scope.md)。阶段范围的决定见 [ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)。结构设计的 0.1 见 [kyto 0.1 阶段计划](../kyto-0.1.md)，两页的共用判据各自独立。
+本页定义 kyma 0.1 的全部里程碑与任务。0.1 只设 1 个里程碑 `kyma/0.1/F00`，任务写作 `kyma/0.1/F00/T00`；不设检查点与预留行，不打标签。编号、任务行规则、护栏与评审分级见 [kyma 交付计划](kyma.md)，其中没有写到的按 kyma 交付计划页首的读法取 [krepi 交付计划](../../../plans/krepi.md)，写“同 kosmo”的条目取 [kosmo 交付计划](../../../plans/kosmo.md) 的同名条文；当前状态只读 [0.1 阶段状态](../../progress/archive/kyma-0.1.md)；0.1 之后的范围见 [目标全集](kyma-target-scope.md)。阶段范围的决定见 [ADR-0031](../../../docs/decisions/0031-kyma-kyto-hardware-line.md)。结构设计的 0.1 见 [kyto 0.1 阶段计划](../../../plans/kyto-0.1.md)，两页的共用判据各自独立。
 
 ## 阶段目标
 
@@ -28,7 +28,7 @@
 
 ## 共用判据
 
-三份 kyma 提案引用本节；展开后每行仍不超过 6 条判据（TS-02）。kyto 0.1 有自己的共用判据（[kyto 0.1 共用判据](../kyto-0.1.md#共用判据)），本节改动不改变 kyto 的判据（TS-01）。
+三份 kyma 提案引用本节；展开后每行仍不超过 6 条判据（TS-02）。kyto 0.1 有自己的共用判据（[kyto 0.1 共用判据](../../../plans/kyto-0.1.md#共用判据)），本节改动不改变 kyto 的判据（TS-01）。
 
 - **CP-1 候选。** ≤3 个候选。每个写制造商与型号（取自制造商公开的资料）、数据手册或规格书的版本、链接与查询日期；参数逐项注明出处，查不到的写“未知”，不估计，不推断。
 - **CP-2 交期与样件到位条件。** 每个候选写 ≥1 个供货渠道的标称交期、最小订购量、单价区间与库存状态，写查询日期，只作比较输入，不作承诺；写样件到位的条件：建议的样件数量、需要负责人授权的采购（TS-11）、到货后的开箱核对项（型号、数量、外观、随附资料）；有出处时写停产、限购或运输限制。
@@ -74,7 +74,7 @@
 
 | 位次 | Task ID | 目标 |
 | --- | --- | --- |
-| P0 | — | 立项计划变更，不是任务，不占活动位，不计入任何任务的预算：[ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md)、[立项记录](../../progress/history/kyma/2026-11-08-founding.md)、kyma 与 kyto 的交付计划、目标全集、0.1 阶段计划与状态页，连同 krepi 的计划变更与共享文件、检查脚本的改写，同一 PR 合入 |
+| P0 | — | 立项计划变更，不是任务，不占活动位，不计入任何任务的预算：[ADR-0031](../../../docs/decisions/0031-kyma-kyto-hardware-line.md)、[立项记录](../../../progress/history/kyma/2026-11-08-founding.md)、kyma 与 kyto 的交付计划、目标全集、0.1 阶段计划与状态页，连同 krepi 的计划变更与共享文件、检查脚本的改写，同一 PR 合入 |
 | P1 | — | `casxi-lab/kyma` 与 `casxi-lab/kyto` 的建立（不在任何 PR 内，命令经负责人确认）与建仓记录（维护 PR），不是任务；建仓记录合入之后开工 |
 | 1 | `kyma/0.1/F00/T00` | 产品屏与显示接口的比较与选型 |
 | 2 | `kyma/0.1/F00/T01` | 键盘的比较与选型 |
