@@ -1,15 +1,16 @@
 // JSON output of the slice command (`npm run slice -- <task-id> --json`, slice/main.ts): the
-// mandatory layer of one task's context, read from an existing bundle (core.json and the text
-// shards under docs/); the extractor is not run. A run on a task writes one Slice on standard
-// output; an argument that is not a task of the bundle writes no JSON (exit code 1, one line on
-// standard error).
+// context one task needs, read from an existing bundle (core.json and the text shards under docs/)
+// and, for what the bundle does not hold, from the repositories through read-only git; the
+// extractor is not run. A run on a task writes one Slice on standard output; an argument that is
+// not a task of the bundle writes no JSON (exit code 1, one line on standard error).
 //
 // The mandatory layer is a list of segments. Each is a run of consecutive lines of one document,
 // as written, with its source. Segments come in the order of SegmentKind and, within a kind, in
 // the order given there; this is also the order in which they are kept when the layer is over the
 // cap (Slice.cap): the segments before the first one that does not fit are kept whole, that one is
 // cut after its last whole line within the cap (or dropped when not even its first line fits),
-// and every later segment is dropped.
+// and every later segment is dropped. The pointer layer (Slice.pointers) lists the ADRs,
+// architecture and research documents and contracts that the segments cite, without their text.
 
 import type { Day, EntityId, RecordKind } from './model.ts';
 
@@ -32,9 +33,14 @@ import type { Day, EntityId, RecordKind } from './model.ts';
  *   (tasks named in 建议归属, except those read as declining it).
  * - `dependency`: for each task of `Task.deps` (milestones and ranges expanded), in that order, its
  *   plan row, its status row and one line per record (as for `record`, every record).
+ * - `context`: each entry of the `context` key of the task's latest start record, in the order
+ *   written, that could be read: the whole file, or with `#anchor` the section from the heading
+ *   with that anchor up to the next heading of the same or a higher level (SliceContext). An
+ *   entry that could not be read is a `context` pointer instead.
  */
 export type SegmentKind =
-  | 'task-row' | 'shared-criteria' | 'status-row' | 'record' | 'owner-decision' | 'finding' | 'dependency';
+  | 'task-row' | 'shared-criteria' | 'status-row' | 'record' | 'owner-decision' | 'finding' | 'dependency'
+  | 'context';
 
 /** What a dependency segment is: the dependency's plan row, status row or a line of one record. */
 export type DependencyPart = 'row' | 'status' | 'record';
@@ -45,7 +51,8 @@ export interface SliceSegment {
   /**
    * What the lines are: the task id for `task-row` and `status-row`; the block's code (`AT`,
    * `CP-1`) for `shared-criteria`; the record id for `record`; the owner decision or finding id;
-   * for `dependency`, the record id of a `record` part, else the dependency's task id.
+   * for `dependency`, the record id of a `record` part, else the dependency's task id; for
+   * `context`, the entry as written (`plans/koine.md#任务行与执行`, `krepi@e099b40:docs/x.md`).
    */
   id: string;
   /** `dependency` segments: the task depended on, and which of its lines these are. */
@@ -57,9 +64,14 @@ export interface SliceSegment {
   /** `finding` segments: how the task's ownership was read (`column`: the 承接任务 column;
    *  `owner-tasks`: `Finding.ownerTasks`). */
   via?: 'column' | 'owner-tasks';
+  /** `context` segments: where the text was read (`bundle`: the bundle's text shard; `git`: the
+   *  repository's file at `sha`), and the entry's anchor, when it names a section. */
+  read?: 'bundle' | 'git';
+  anchor?: string;
   /** Source: repository key, path where the file is now (an archived file's archive path), the
-   *  commit the bundle read (the head of that repository; a worktree bundle's HEAD), and the first
-   *  and last line (1-based) of the whole segment. */
+   *  commit read (the head the bundle read for that repository, a worktree bundle's HEAD; for a
+   *  `context` entry of another repository, the commit it names), and the first and last line
+   *  (1-based) of the whole segment. */
   repo: string;
   path: string;
   sha: string;
@@ -78,6 +90,76 @@ export interface SliceSegment {
   text: string;
 }
 
+/** Why a context entry was not expanded, or a pointer's size is unknown. */
+export type NoteReason =
+  | 'repository-unreadable'  // no git checkout of the repository, or the bundle did not read it
+  | 'commit-missing'         // the commit does not resolve in the checkout
+  | 'file-missing'           // the path is not a file at that commit
+  | 'anchor-not-found';      // no heading of the file has the anchor (context entries only)
+
+export interface SliceNote {
+  reason: NoteReason;
+  /** One sentence, as the text output prints it. */
+  text: string;
+}
+
+/**
+ * How the `context` key was read:
+ * - `expanded`: the latest start record has the key; every entry is a `context` segment or, when
+ *   it could not be read, a `context` pointer.
+ * - `skipped`: the bundle's start-record template (templates/task-start.md) has no `context` key in
+ *   its front matter, so the bundle was read at a commit before the key existed; nothing is read.
+ * - `no-start-record`: the task has no start record.
+ * - `no-context`: its latest start record has no `context` key.
+ */
+export type ContextState = 'expanded' | 'skipped' | 'no-start-record' | 'no-context';
+
+export interface SliceContext {
+  state: ContextState;
+  /** The start record read (`expanded`, `no-context`). */
+  record?: EntityId;
+  /** `expanded`: the number of entries, and of those expanded into segments. */
+  entries?: number;
+  expanded?: number;
+  /** One sentence, as the text output prints it. */
+  text: string;
+}
+
+/**
+ * The kinds of pointer, in output order:
+ * - `adr`: an ADR the segments name (`ADR-NNNN`) or link to.
+ * - `architecture`, `research`: a koine document under docs/architecture/ or docs/research/ (an
+ *   archived one by its original path) that a koine segment links to or names as a backticked path.
+ * - `contract`: a `contract.md` below a directory of krepi, kalyx, kosmo or kyto, named as
+ *   `repository@commit:path`, by a GitHub file link, or as a backticked path on a plan or status
+ *   page (read at the head the bundle read for the page's project).
+ * - `context`: a context entry that could not be read (`note` says why).
+ * Files that a context entry names are not listed as `adr`, `architecture`, `research` or
+ * `contract` pointers.
+ */
+export type PointerKind = 'adr' | 'architecture' | 'research' | 'contract' | 'context';
+
+/** One pointer: a file the slice cites, with its title and size but not its text. */
+export interface SlicePointer {
+  kind: PointerKind;
+  /**
+   * The ADR id; the document id (its original path); for a contract, `repository@commit:path`
+   * (the full commit when it resolved, else as written; `repository:path` when the bundle did not
+   * read the repository, so there is no head to read it at); for `context`, the entry as written.
+   */
+  id: string;
+  /** The ADR's or document's title, a contract's first H1; absent when the file was not read. */
+  title?: string;
+  /** Repository key, path where the file is now, and the commit (absent when it did not resolve). */
+  repo: string;
+  path: string;
+  sha?: string;
+  /** The file's size in bytes; absent when unknown (`note` says why). */
+  bytes?: number;
+  /** Why the size is unknown, or why a context entry was not expanded. */
+  note?: SliceNote;
+}
+
 /** The JSON object a successful run writes. */
 export interface Slice {
   /** The task id as given, and its title. */
@@ -93,4 +175,9 @@ export interface Slice {
   truncated: boolean;
   /** Every segment in order, the cut and dropped ones included. */
   segments: SliceSegment[];
+  /** How the `context` key was read. */
+  context: SliceContext;
+  /** The pointer layer: what every segment (before the cap) cites, by kind, each once, in the
+   *  order first cited. */
+  pointers: SlicePointer[];
 }
