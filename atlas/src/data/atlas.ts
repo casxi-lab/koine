@@ -15,9 +15,9 @@ export interface Atlas {
   byId: Map<EntityId, Entity>;
   /** Every Doc entity by id (documents, record files, ADR files). */
   docs: Map<EntityId, Doc>;
-  /** Doc by repository path ("plans/krepi-0.1.md"). */
+  /** Doc by repository path, where the file is now ("plans/krepi-0.1.md"). */
   docByPath: Map<string, Doc>;
-  /** The entity a whole file stands for (ADR, record, doc) by repository path. */
+  /** The entity a whole file stands for (ADR, record, doc) by repository path, where the file is now. */
   entityByPath: Map<string, Entity>;
   parentOf: Map<EntityId, EntityId>;
   childrenOf: Map<EntityId, EntityId[]>;
@@ -30,6 +30,22 @@ export interface Atlas {
   ofKind<K extends EntityKind>(kind: K): EntityOfKind<K>[];
   /** Doc holding an entity's source text: the entity itself when it is a Doc, else its src.path. */
   docFor(id: EntityId): Doc | undefined;
+  /**
+   * The file a casxi-build path names, whenever the path was written: the file now at that path
+   * (entityByPath, docByPath), else the document or record whose original path it is. Their ids
+   * are their original paths: a file moved to the archive directory keeps its id and only its
+   * `path` changes (`archive/<id>`), so the paths written before the move, such as the changed
+   * files of older PRs, still name it.
+   */
+  fileAt(path: string): FileAt | undefined;
+}
+
+/** A file named by a path (Atlas.fileAt). */
+export interface FileAt {
+  /** The entity the file stands for (ADR, record, doc). */
+  entity?: Entity;
+  /** The file's Doc; its `path` is where the file is now. */
+  doc?: Doc;
 }
 
 export const isDoc = (e: Entity | undefined): e is Doc =>
@@ -142,6 +158,16 @@ export function buildAtlas(core: Core): Atlas {
       if (d) return d;
       const e = byId.get(id);
       return e?.src?.path ? docByPath.get(e.src.path) : undefined;
+    },
+    fileAt(path: string) {
+      const entity = entityByPath.get(path);
+      const doc = entity && isDoc(entity) ? entity : docByPath.get(path);
+      if (entity || doc) return { entity, doc };
+      // Nothing is at the path now: a file archived from it keeps the path as its id and lives at
+      // archive/<id>. Ids that are not paths (ADR-NNNN) never match.
+      const moved = docs.get(path);
+      if (!moved || moved.path !== `archive/${path}`) return undefined;
+      return { entity: get(moved.id), doc: moved };
     },
   };
 }

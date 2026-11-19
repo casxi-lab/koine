@@ -1,8 +1,9 @@
 // The document page (/e/<path>): header with kind, project, path, size and the PRs that created
 // and last changed it; the versions it plans or reports; the entities it defines (a plan → its
 // milestones, tasks, criteria; a status page → its findings and owner decisions), filterable by
-// kind (?def=); the rendered document with its table of contents; the PRs that changed the file;
-// and who mentions it.
+// kind (?def=); the rendered document with its table of contents; the PRs that changed the file
+// (a file moved to the archive directory: also those that changed it at its original path); and who
+// mentions it.
 
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
@@ -37,7 +38,7 @@ export function DocPage({ doc }: { doc: Doc }) {
     const current = (e: Entity) => !doc.src?.sha || e.src?.sha === doc.src.sha;
     return [...all.filter(current), ...all.filter(e => !current(e)).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }))];
   }, [ix, doc]);
-  const prs = ix.prsByPath.get(doc.path) ?? [];
+  const prs = ix.prsByDoc.get(doc.id) ?? [];
   const versions = ix.versionsByDoc.get(doc.id) ?? [];
   const sections: NavSection[] = [
     ...(defined.length > 0 ? [{ id: 'defines', label: '定义的实体', count: defined.length }] : []),
