@@ -1,0 +1,759 @@
+---
+kind: proposal
+status: open
+task: kyto/0.1/E00/T04
+batch: 1
+criteria: [D1, D2, D3]
+---
+
+# kyto 翻盖键盘：比较提案
+
+- **性质**：`kyto/0.1/E00/T04` 批 1 的比较提案，覆盖判据 D1–D3，交负责人选型（D5）；D4 是本提案按级 1 审完并合入。三个候选是两个分立开关方案（同一型号的低矮开关，扫描路径一与路径二甲各一）与一个现成模组。组成规则（2 个分立方案，另有通过筛选的模组才加至多 1 个）由负责人 2026-11-18 选定（第 53 批，读法 R01）；开关型号与列入的模组是起草时按 R01、R16、R25 的筛选选出（见[开关的取舍](#开关的取舍)与[模组的取舍](#模组的取舍)）。本提案只比较，不采购，不发询价或索样请求（CP-4）；不写固件代码（不含；ADR-0039 决策 7）；[推荐默认](#推荐默认)是起草建议，不是决定。候选的型号、价格与交期只写在本仓库（CP-4）。本提案不增加任何任务的交付物或判据（TS-01）。
+- **判据与读法**：任务行 `plans/kyto-0.1.md:112`，共用判据 CP-1–CP-4（`plans/kyto-0.1.md:38–41`），[开工记录](../../progress/history/kyto/2026-11-18-e00-t04-start.md) 与它冻结的数据文件：读法 R01–R35（[e00-t04-readings.tsv](../../progress/data/kyto-0.1/e00-t04-readings.tsv)）、参数 P01–P34（[e00-t04-parameters.tsv](../../progress/data/kyto-0.1/e00-t04-parameters.tsv)）、平台与记录出处（[e00-t04-sources.tsv](../../progress/data/kyto-0.1/e00-t04-sources.tsv)）；另见 [MD-25 的计划变更记录](../../progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md)。写“同 e00-t01-readings.tsv 的 Rxx”的读法按 [e00-t01-readings.tsv](../../progress/data/kyto-0.1/e00-t01-readings.tsv) 的对应条与本任务所写的改动读，下文写作“e00-t01 的 R01”。下文的“P11”“R16”指本任务数据文件中的条目；原理图的位号写作“电阻 R61”“开关 SW65”“负载开关 U12”，与读法编号区分。
+- **基线**：koine `main@7e2c453f`，本文 koine 文件的行号都按这个提交；它与开工记录的基线 `240190ac` 相比，`plans/kyto-0.1.md` 只改了第 112 行 D6 的末句（MD-25 的计划变更）与第 140 行，行号不变，本文所引的其他行未变。资料的查询日期都是 2026-11-18（America/Los_Angeles），取页时间写 UTC（2026-11-18 22:17–23:58）；沿用 E00/T00、E00/T01 的副本时写明，SHA-256 于 2026-11-18 复算，与登记值相同（R02、R03）。
+- **用途**：D5 负责人选型 ADR 的比较输入。[接口列](#接口列p15p16p22)（P15、P16、P22）供选型 ADR 核对候选落在 ADR-0049 决策 5 的输入路径一句之内（R21）；落在句外的路径要先经计划变更或新 ADR 改决策 5，本提案不替 krepi 定。D3 的[结构配合项](#结构配合项p26)、[合盖压键的输入](#合盖压键的输入p33)与[穿铰链的信号与线数](#穿铰链的信号与线数p34)写成翻盖形态提案 `kyto/0.1/M00/T02` 可直接取作输入的表（R13、R26）。提案合入后由会话告知 krepi 会话与 kosmo 会话：候选、接口列、R09 所记的启动协议事实与 Fn 的上报方式（R33）。
+- **写法**：
+  - 每格写出处 id（见[出处](#出处)）与页、节、表、视图或行。PDF 写页脚印的页码，记作“p.n”，与 PDF 页号的关系写在出处表中；各页没有印页码的写 PDF 页号，记作“PDF p.n”；外形图写视图名（俯视图、侧视图、底视图、P.C.B Layout、Specification、标题栏）；网页副本与设计文件写行号，记作“`id:行`”或“id 加行号”；koine 文件写 `路径:行`，路径相对仓库根。
+  - “标称”只取制造商公开的资料（制造商；模组制造商在自己的仓库中公开的原理图、PCB 文件与说明属此类，写 仓库@提交:路径，R03）、Raspberry Pi 的官方资料（官方）或 USB-IF 的标准（标准）。“参考（源码）”是随附固件或内核的源码，写出处 id 与行，id 在出处表中展开为 仓库@提交:路径，不计作标称值。“计算”是由标称值、键表或图纸算出的值，写输入，不进标称列。“读图”是从图上读出的标注值或位置，图上没有直接标出所指时照写“所指的面图上没有注明”。“推理”只用于研究的推算与判断、crate 信息与本文由条文推出的结论，照原文标注并写所据。查不到写“未知”，不估计，不推断（R03、R04）。同一份资料或两份资料对同一参数给出两个值时，两值都写并注位置，不择一（汇总见[两值并存与资料中的不一致](#两值并存与资料中的不一致)）。
+  - 分立方案由不含的键盘矩阵、PCB 与键帽设计决定的项写“不适用（键盘矩阵与 PCB 不在本任务，见不含）”，不写值，也不写“按构造可以”（e00-t01 的 R01、R04；本任务 R04）。由 kyto 固件决定的项写“由 kyto 固件定（固件的编写见不含）”；同一格中再次出现时省去括注。
+  - D1 未列的参数（手感、噪声、工作温度等）不入比较表；许可只在[许可](#许可风险说明)一节作风险说明（R04）。
+  - 负责人在自己的浏览器中保存的页面（第 57 批：TCA8418RTWR 的经销商页面）到起草时还没有放入目录；相应的格写“未取得（负责人保存中，第 57 批）”。TI 网店页已满足 CP-2 的“≥1 个渠道”，这一页只是第二个渠道。
+
+## 前提
+
+[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md) 中适用于本提案的负责人已定前提（CP-4、R15），只引决策号：
+
+1. 决策 7（嵌入式固件）。
+2. 决策 8 的键盘背光（A27），读法按 [ADR-0046](../decisions/0046-kyto-keyboard-backlight-reading.md) 决策 1：背光已装、主机能关断的模组不算相违。
+3. 决策 1（翻盖族：紧凑 QWERTY，数学键在 Fn 层）。
+4. 决策 3（CM5 加 kyto 自研载板）。
+5. 有条件的前提：决策 8 的触摸（A03）中“带触摸时留‘关闭触摸’键”一句，在所选翻盖产品屏带触摸层时适用。它不筛选候选，也不加 D1 的项；该键的路径与码属 K16、krepi 与负责人（e00-t01 的 R06、R15）。
+
+另列 [ADR-0049](../decisions/0049-krepi-display-input-connections.md) 决策 5 的输入路径一句（R01、R16 按它筛选，D2、D5 以它为准，R15）。
+
+候选与推荐默认都不与之相违（按 R16 核对）：
+
+- **决策 7**：分立 USB 与模组的微控制器都是 Raspberry Pi Ltd RP2040：数据手册与 ROM 引导程序的源码都公开，用户程序放在外接 flash，经 USB 引导程序（UF2、PICOBOOT）或 SWD 写入（P10）。分立 USB 没有随附固件；模组的随附固件源码由制造商公开（GPL-3.0-or-later），板上有引导按钮、复位按钮与 SWD 座（P10）。两者都不属“只给二进制、一次性编程或只在保密协议下有资料”的情形；Rust 支持只作推理，写 crate 与版本（P10）。分立 I²C 不需要固件，选型 ADR 不需引入微控制器（P10）。向样件写固件须负责人逐次授权（R16、R25）。
+- **决策 8 的 A27**：两个分立方案的背光未装，走线与驱动位写“不适用”（R04），不算相违；开关底面有 LED 孔，不妨碍以后预留（P12）。模组的背光**已装**（64 个逐键 RGB LED），主机能关断：制造商写明能完全切断 LED 电源，负载开关的器件制造商写明高电平使能与关断时的电流（P29–P31），按 ADR-0046 决策 1 不算相违，列入并写决策 3 的代价（见[已装背光的模组的代价](#已装背光的模组的代价adr-0046p32)）。模组没有单独的层锁定指示灯位，按 R16 不排除，写作代价（P12）。
+- **决策 1**：分立方案不定键数与布局（P04–P07 不适用）；Fn 在两个分立方案中都作有自己物理码的键交出（P20）。模组是为 7″ 翻盖小本 MNT Pocket Reform 设计的 60 键正交 QWERTY，左下角 HYPER 键给出另一层（`prk-hw:44`、`:294`；`prk-input:44`、`:48`），本提案按 R01 读作翻盖族的紧凑 QWERTY（推理，由“ortholinear … keyboard with 60 keys”、HYPER 层与所装的整机推出）；它的 HYPER 层没有数学键，数学键在 Fn 层的安排与印字由以后的键位表定（P07，代价）。
+- **决策 3**：D2 都按 CM5 写。
+- **A03 一句**：分立方案的“关闭触摸”键由以后的布局设计定；模组的键表由 kyto 固件定，可把某一键设为该键（推理，由随附固件的键表在固件中、P10 推出）；该键的路径与码不在本任务（e00-t01 的 R06）。
+- **ADR-0049 决策 5 的输入路径**：分立 USB 与模组为 RP1 xHCI 上的 USB HID（根口直连或经一级集线器），分立 I²C 为 RP1 的 I²C 加一根 RP1 GPIO 中断或没有中断线时的 I²C 轮询，都在句内（P21）；三者都不经 RP1 GPIO 的矩阵扫描，也不接 BCM2712 的 DWC2 口。模组的 UART 座（J3）是 MNT 整机接系统控制器的接口，不在句内，kyto 不用它的信号，只取它的 +3.3 V 与地（P14、P27）。
+
+决策 8 的 A04、A07、A23 与决策 9 不列为前提（e00-t01 的 R15）。决策 6 的两族 USB 规则在 D2 引用，不列为前提；ADR-0039 决策 18 中 DWC2 主机驱动一句已被 ADR-0050 修订后的 DB84 排除（`docs/decisions/0039-kyto-form-families-and-cm5-platform.md:19`），不作 D2 的选项（R17）。
+
+## 候选
+
+| 位 | 候选（制造商与型号） | 类别 | 取它的理由 |
+| --- | --- | --- | --- |
+| 分立 USB | 开关：东莞市凯华电子有限公司（KAIHUA ELECTRONICS CO.,LTD；品牌 Kailh），CPG135001D01（PG1350 系列，Choc 矮轴，线性，通孔，15.00 × 15.00 mm）；控制器：Raspberry Pi Ltd，RP2040（QFN-56，7 × 7 mm） | 分立开关方案；路径一（独立控制器作为 USB HID 设备，接 RP1 xHCI 的根口或一级集线器） | 负责人第 53 批选定的分立方案之一，控制器取 R01 所定的 RP2040（`dec-53` :499），按 R03、R16 核对通过（见[前提](#前提)）。开关的取舍见[开关的取舍](#开关的取舍)。代价：没有键位、布局与外形，要等以后的键盘矩阵、PCB 与键帽设计（不含）；RP2040 没有片内 flash，要外接 QSPI flash 与 12 MHz 晶振，选型属 PCB（P10）；占一个 USB 根口或一级集线器的一口（P16）；USB 枚举之前读不到矩阵中的键（研究的判断，`docs/research/kyto-target/k-keyboard.md:415`；独立停止线见 P21）；固件由 kyto 按决策 7 自写，外部依赖、路径、验证与写入授权另以 ADR 定（P10）；RP2040 的 IOVDD 取 1.8 V 时矩阵扫描电平低于开关的额定最小电压 2 V DC（计算，P14），取哪一档由以后的 PCB 与电源域设计定（W16）；开关比 Kailh 的笔记本轴高，制造商不给配套键帽（P33） |
+| 分立 I²C | 开关：同分立 USB；扫描芯片：Texas Instruments，TCA8418（WQFN (RTW) 24 脚，本体 4.00 × 4.00 mm） | 分立开关方案；路径二甲（I²C 扫描芯片，不需要固件；接 RP1 的 I²C 加一根 RP1 GPIO 中断，或没有中断线时 I²C 轮询） | 第 53 批的另一个分立方案，扫描芯片取 R01 所定的 TCA8418（`dec-53` :499），开关与分立 USB 同型号；按 R03、R16 核对通过：数据手册 Rev. G 为现行版，产品状态 ACTIVE（P02、P24）。三个候选中唯一不需要键盘一侧固件、不引入微控制器的（P10）；不占 USB 根口（P16）。代价：一颗至多 8 行 × 10 列、80 键（P09）；I²C 地址固定为 0x34（P17）；krepi 驱动写入配置之前芯片不扫描矩阵（P10）；芯片内有不可关闭的 Ctrl-Alt-Del 识别，有勘误、没有规避办法（P20）；去抖与检测时延在数据手册中有几处不同的值（P11）；要 RP1 的 I²C 与 GPIO 中断驱动，与开发用 USB 键盘不是同一驱动路径（P19）；TCA8418 的 VCC 若取 CM5 `GPIO_VREF` 的 1.8 V 档，矩阵扫描电平低于开关的额定最小电压 2 V DC，2.5 V、3.3 V 档在额定之内（计算，P14），取哪一档由载板与电源域设计定（W16）；没有键位、布局与外形（不含）；开关同分立 USB 的代价（P33） |
+| 模组 | MNT Research GmbH，MNT Pocket Reform Keyboard PCB 2.0（商店页名，SKU `PKBD-PCBA-V2`；设计文件 reform/pocket-reform@`5f922f6`，仓库中的版本名为 V1.5-R1，两名并存）；开关可选 Kailh Choc Brown（设计文件写 CPG135001D02）、White 或 Red Pro，键帽可选 | 现成模组；路径一（RP2040 作 USB HID 设备，经 4 针 JST-SH 座 J2） | 按起草时的筛选，通过 R16 与 R25 的模组有三个，按 R01 只列 1 个，取舍见[模组的取舍](#模组的取舍)。为 7″ 翻盖小本设计（`prk-hw:44`、`:294`），60 键正交 QWERTY 加 HYPER 层键（P04、P07）；控制器是 RP2040，与分立 USB 同一颗（P09、P10）；原理图、PCB 的 KiCad 源文件与随附固件源码都公开（P02）；开关有 Kailh 的规格书（茶轴、白轴，P08）；每键二极管（P11）；制造商商店有货（P23）。代价：背光已装，只能关断、不能不装（P12、P29–P32；ADR-0046 决策 3）；随附固件在键盘一侧解析 HYPER 层、只送层后的键码，换 kyto 固件后改为按物理码上报（P07、P20）；模组上没有稳压器，3.3 V 要由载板经 UART 座 J3 或 SWD 座 J61 的 1 脚供给（P14、P27）；HYPER 层没有数学键（P07）；没有停止键与电源键，停止键不能单独接线（P05）；键帽高度与整体厚度未知（P33）；LED 的规格书未取得，背光功耗未知（P12）；板 194.4 × 114.0 mm，交翻盖形态任务比较（P26） |
+
+### 开关的取舍
+
+R01 要两个分立方案用同一型号、有制造商数据的低矮开关，它的高度与触发行程是合盖压键的输入（P33，R26）。E00/T01 用的是 Alps SKQG 一类的触觉开关，本任务按 P08、P33 要的项重新筛选。型号 CPG135001D01 是起草时的选择，负责人可以改选。理由：
+
+1. **制造商资料带判定条件。** 制造商英文站点的产品页链接的规格书（6 页：PDF p.1 为外形图，PDF p.2–6 为规格）写了操作力、导通行程与全行程（§2.2.1 PDF p.3；图纸 Specification 第 5–7 条），寿命 70,000,000 次并写判定条件（§2.3.5 PDF p.5），以及外形图上安装面以上的各个高度（PDF p.1 侧视图）（`choc-d01-spec`；`choc-d01-ks:222`）。P08 的寿命可以写数值与判定条件，P33 的触发行程与高度可以取标称值或读图。
+2. **触发行程与全行程分开给出。** 导通行程 1.5 ± 0.5 mm，全行程 3.0 +0/−0.5 mm（`choc-d01-spec` §2.2.1 PDF p.3）。合盖时键帽受压，按下多少导通由导通行程直接给出；E00/T01 的 Alps SKQGABE010 规格书只给施加测试力时的行程 0.25 +0.2/−0.1 mm（`skqg-spec` §7.2 p.3），没有单独的导通行程，P33 的触发行程只能写“未知”。
+3. **同一制造商、同一寿命试验模板下寿命最长。** Kailh PG1316、PG1425 的规格书与本件用同一套耐久试验条件（DC 12 V 10 mA 阻性负载、按力为操作力规格值的上限、相同的试后判据），寿命各为 20,000,000 次（`pg1316-ds` §2.3.5 PDF p.5；`pg1425-d03-spec` §2.3.5 PDF p.5），本件为 70,000,000 次（`choc-d01-spec` §2.3.5 PDF p.5）；条件相同，可以比较（R04 只禁止判定条件不明的跨制造商比较）。
+4. **现成件，有公开渠道。** LCSC 与 Adafruit 有售（P23）；通孔焊接，规格书给出手焊条件（§4.1 PDF p.6），原型可手焊；不须开模（R23）。
+5. **开关不妨碍背光的预留。** 底视图标 “LED hole 5*3.15”，PCB 开孔图在中心孔另一侧标 LED 位（`choc-d01-spec` PDF p.1 底视图与 P.C.B Layout，读图）；开关本身只有一组常开触点（§1.1 PDF p.2；外形图的 Circuit Diagram）。A27 的“预留背光走线与驱动位”属以后的 PCB（不含）。
+
+限定：规格书各页没有文档号、版本与日期字段，只有外形图标题栏的版次 A0（2017.03.31，NEW）（P02）；制造商的几个页面对操作力、寿命与焊接条件写了不同的值（见[两值并存](#两值并存与资料中的不一致)），本提案的标称值只取规格书与外形图；制造商没有为它给出配套键帽（P33）。
+
+未取的开关，各一句（不占名额）：
+
+- **Kailh CPG135001D02（PG1350 茶轴段落）与 CPG135001D03（PG1350 白轴有声）**：同系列的另两个料号，规格书的试验项目相同，另多一行触感力 60 ± 10 gf（`choc-d02-spec`、`choc-d03-spec` §2.2.1 PDF p.3）；D03 的使用温度上限为 +70 °C（D01、D02 为 +80 °C，§1.3 PDF p.2），图纸为版次 B，侧视图另标 1.70（读图，所指的面图上没有注明）。查询时 LCSC 两者的页面数据 stockNumber 都是 0（`cp2-lcsc-choc-d02`、`cp2-lcsc-choc-d03`），D02 的其他渠道页面拒绝脚本访问（`screen-tries`）。手感不在 D1 的比较之内（R04），取 D01 只因渠道；负责人可以改选，改选 D03 时 P26、P33 按其版次 B 的图纸重读。模组所用的就是这两个料号（模组的 P08）。
+- **Kailh PG1316（CPG1316S01D02，超薄笔记本轴）**：图纸标高 1.60 ± 0.05 mm，全行程 1.80 ± 0.2 mm，预行程 1.3 ± 0.3 mm，操作力 32 ± 10 gf（`pg1316-ds` PDF p.1 图纸、§2.2.1 PDF p.3）；寿命 20,000,000 次，耐久条件与 D01 相同（§2.3.5 PDF p.5）。未取：同一试验模板下寿命低于 D01；起草时没有找到列出该料号的公开渠道页面（出处：无，未保存检索记录）。
+- **Kailh PG1425（CPG142501D03，X 轴）**：全行程 2.0 +0/−0.3 mm，预行程 1.2 ± 0.3 mm，寿命 20,000,000 次，耐久条件与 D01 相同（`pg1425-d03-spec` §2.2.1 PDF p.3、§2.3.5 PDF p.5）；D02 的规格书链接返回 404（`kailhswitch-spec-pdfs-20261118/access.txt`）。未取：理由同 PG1316。
+- **Kailh PG1232（CPG123201D01，Choc mini）**：规格书 KH-PS1612-54 Rev. A 写 25,000,000 次（`pg1232-spec` PDF p.4），但寿命试验的按力为 150 gf、按压行程 2.40 mm（PDF p.7），与 D01 的条件不同，不比较寿命；未取：起草时没有找到列出该料号的公开渠道页面（出处：无，未保存检索记录）。
+- **Kailh PG1353（Choc V2，CPG135301D01–D03）**：制造商中文列表页所列的规格书链接都返回 404（`kailh-spec-pdfs-20261118/access.txt`）；英文站点上只有另一料号 CPG1353D01D01-16 的规格书，耐久试验为 10 次/秒、按力 250 ± 50 gf（`pg1353-ds` §2.3.5 PDF p.6），与 D01 不同。所列料号没有可读的制造商规格书，不比较。
+- **Alps Alpine SKQGABE010（E00/T01 所用）**：规格书 §7.2 只给施加测试力时的行程 0.25 +0.2/−0.1 mm（`skqg-spec` p.3），没有单独的导通行程，P33 的触发行程只能写“未知”；制造商没有配套键帽。为按 R01 取能写出合盖压键两项的开关，本任务不取。
+- **Cherry MX ULP 与 MX Low Profile**：制造商的产品页（cherry.de、cherry-world.com、cherryamericas.com、cherrymx.de）对脚本返回 403，没有保存制造商资料，不比较（`screen-tries`）；负责人第 57 批所定的保存清单不含这些页面。
+- **Gateron 矮轴**：gateron.com 返回 403（“Just a moment...”），gateron.co 返回人机验证页，没有保存制造商资料，不比较（`screen-tries`）。
+- **C&K 键盘开关**：制造商目录 PDF 的地址跳转到 littelfuse.com 并返回 403，没有保存制造商资料，不比较（`ck-keyswitch-catalog-20261118/access.txt`）。
+
+### 模组的取舍
+
+按起草时的筛选，通过 R16（背光按 ADR-0046 读）与 R25 的模组有三个：MNT Pocket Reform Keyboard PCB 2.0、Solder Party KeebDeck Basic 与 M5Stack Unit CardKB v1.1。按 R01 只列 1 个，取 MNT Pocket Reform Keyboard。R01 ① 所说“只引出矩阵行列、没有自带控制器的模组”，在有制造商资料的模组中没有找到：所见的模组都由模组上的微控制器扫描矩阵（见[各路径在翻盖中的可行性](#各路径在翻盖中的可行性)）。
+
+取 MNT Pocket Reform Keyboard 的理由（都有出处）：
+
+1. **为翻盖设计。** 它是 MNT Pocket Reform 底座里的键盘（“the bottom half contains the keyboard”，`prk-hw:44`），整机配 7 英寸的 MIPI-DSI 屏（“7 inch (diagonal) 1200x1920 pixel MIPI-DSI displays”，`prk-hw:294`），键距 15.5 mm（`prk-pcb:79422`、`:79818`）；KeebDeck Basic 与 CardKB v1.1 是卡片尺寸的手持键盘（KeebDeck Basic 制造商写 “An affordable handheld QWERTY USB keyboard”，`kd-basic:684`；板 87.4 × 67.6 mm，`kd-basic-dim`）。
+2. **有 Fn 一类的层键与数字行。** HYPER 键在左下角，“provides an additional layer of key combinations”（`prk-input:48`）；CardKB v1.1 的键码表中没有 Ctrl 与 Alt（`cardkb-man` §II 表 1）。
+3. **资料最全，控制器与分立 USB 相同。** 原理图、PCB 的 KiCad 源文件与随附固件源码都在制造商仓库，按提交固定（P02）；控制器是 RP2040（`prk-sch-mcu:13437`、`:13445`；`prk-hw:216`），选型 ADR 引入的微控制器可以与分立 USB 是同一颗（推理）；KeebDeck Basic 的微控制器数据手册在 E00/T01 未取得（`docs/proposals/kyto-keyboard-landscape.md:72`）。
+4. **按键开关有开关制造商的规格书。** 设计文件写 Kailh CPG135001D02（`prk-sch-top:3649`、`:3658`），商店另可选 White（对应 Kailh 页面名为 White Clicky 的 CPG135001D03），两者都有 Kailh 的规格书（P08）；KeebDeck Basic 与 CardKB v1.1 的按键键程、操作力与寿命未知（`docs/proposals/kyto-keyboard-landscape.md:72`）。
+5. **有货。** 制造商商店页 `InStock`（`prk-shop:330`）；KeebDeck Basic 在 2026-11-18 复查仍缺货（`cp2-lectronz-kd-basic-1118:115`）。
+
+它的代价写在[候选](#候选)一行与各参数格中，背光已装的代价另见[已装背光的模组的代价](#已装背光的模组的代价adr-0046p32)。
+
+未列的模组，各一句（不占名额）：
+
+- **Solder Party KeebDeck Basic（硬件 Rev 1.1）**：通过 R16 与 R25：E00/T01 已核对，默认路径一（STM32F042 作 USB HID），换固件后可走路径二乙（经测试点的 I²C，没有中断线）；背光未装、走线与驱动位已预留；有公开渠道页（`docs/proposals/kyto-keyboard-landscape.md:47`、`:72`）。未取：制造商写作手持键盘，卡片尺寸 87.4 × 67.6 mm，不是为翻盖设计（`kd-basic:684`；`kd-basic-dim`）；微控制器数据手册未取得；2026-11-18 复查仍缺货（`cp2-lectronz-kd-basic-1118:115`、`:145`）。
+- **M5Stack Unit CardKB v1.1**：通过 R16 与 R25：E00/T01 已核对，编码用的微控制器 ATMega8A，有 ISP 下载接口，制造商链接内部固件源码；页面没有写背光（`cardkb-page:72`；`docs/proposals/kyto-keyboard-landscape.md:80`）。未取：50 键，键码表中没有 Ctrl 与 Alt（`cardkb-man` §II 表 1），卡片尺寸，不是为翻盖设计。
+- **MNT Reform Keyboard 4.0**：RP2040，逐键可调光的 RGB 背光已装（`reform-kbd4-shop:312`、`:329`）。未取：为 MNT Reform 笔记本设计，外形 28.5 × 13.1 × 1.7 cm（`reform-kbd4-shop:345`），不是 7–8.8″ 翻盖族的紧凑键盘（推理，由外形与 ADR-0039 决策 1 推出）；与列入的模组同一制造商、同一控制器。背光能否关断未逐项核对，不判 R16。
+- **Framework Laptop 16 键盘模组**：都用 RP2040，白色背光（GPIO25）与 RGB 背光（IS31FL3743A）已装（`fw16-kbd-readme:1–10`、`:29–34`）。未取：为 16″ 笔记本设计，不是翻盖族的紧凑键盘（推理）；接口经该机型的输入模组连接器，未核对；背光能否关断未逐项核对，不判 R16。
+- **PINE64 PinePhone (Pro) Keyboard**：翻盖（clam-shell）手机键盘壳，54 键，键盘微控制器 EM85F684A，固件源码公开（`ppkb-wiki:86`、`:153`、`:178`、`:180`）。未取：键盘与 6000 mAh 电池及 IP5209 电源芯片在同一个壳内（`ppkb-wiki:181`、`:183`），制造商没有只作键盘的件，列它会把电池带进键盘候选（电池属电源任务）；外形 161 × 95 × 25 mm（合盖，`ppkb-wiki:176`）；与 CM5 的信号接口经手机中部的触点，未核对，不判决策 5。
+- **Solder Party BBQ20KBD 与 ClockworkPi uConsole 键盘**：不通过 R16：背光已装，没有资料写明主机能关断，按 ADR-0046 决策 2 不列；E00/T01 已逐项核对（`docs/proposals/kyto-keyboard-landscape.md:78`、`:79`）。
+- **ClockworkPi DevTerm 键盘**：没有找到单件出售的渠道，也没有找到制造商写明的单件购买方式，R25 要附的“制造商页面所写的购买方式”写不出（出处：无；`docs/proposals/kyto-keyboard-landscape.md:81`）。
+- **M5Stack Unit CardKB2、LILYGO T-Keyboard**：E00/T01 只见检索摘要，没有制造商的原始资料（`docs/proposals/kyto-keyboard-landscape.md:82`）；本任务未再试。
+- **Raspberry Pi Keyboard and Hub**：试取的产品简介地址返回 HTTP 404，没有读到制造商资料（`rpi-keyboard-brief-20261118/access.txt`），按 R03 没有可比较的资料。
+
+### 各路径在翻盖中的可行性
+
+R12 的一行一路径；研究的推算与判断照标，不作标称。
+
+| 路径 | 候选 | 翻盖中的可行性 | 出处 |
+| --- | --- | --- | --- |
+| 路径一（独立控制器作为 USB HID 设备） | 分立 USB；模组 | 可行，在 ADR-0049 决策 5 之内。占 CM5 两个 USB 3.0 口之一的 USB 2.0 线对或一级集线器的一口；翻盖至少一个对外 USB host 口（决策 29），计算 1 + 1 = 2，不超过两个 USB 3.0 口；载板上其他 USB 设备与要不要集线器留给 C19（P16）。CM5 在屏幕半边（L-L）时 USB 2.0 线对与电源穿铰链，在底座（L-B）时不穿（P34） | `cm5-ds` §1.3 p.5、§2.4.1 p.8；`docs/decisions/0041-kyto-long-term-plan.md:145`、`:186`；`docs/decisions/0049-krepi-display-input-connections.md:61` |
+| 路径二甲（I²C 扫描芯片） | 分立 I²C | 可行，在决策 5 之内（RP1 的 I²C 加 GPIO 中断，或 I²C 轮询）。一颗至多 8 行 × 10 列、80 键（P09）。研究推算翻盖紧凑 QWERTY 60–72 键、约 16–18 根线，排作 8 × 8 或 6 × 12（研究推算）；计算：60–72 不多于 80，8 × 8 在上限之内，6 × 12 的 12 超出 TCA8418 的 10 列上限；排法属以后的矩阵设计（不含）。不占 USB 根口；引脚 2–4 根（计算，P16）。筛选所见、有制造商资料的模组没有只引出矩阵行列、可接 TCA8418 的（R01 ①；见路径三一行） | `tca8418-ds` p.1、§8.3.1.1 p.15；`docs/research/kyto-target/k-keyboard.md:345`；`docs/decisions/0049-krepi-display-input-connections.md:61` |
+| 路径二乙（模组的微控制器经 I²C） | 无 | 本提案没有候选。列入的模组的 I²C（RP2040 的 GPIO0、GPIO1，接 J1、J4）是 RP2040 作主机接轨迹球传感器与 OLED 的总线，没有通往主机的中断线，制造商没有写模组作 I²C 从机的用法（模组的 P03、P17）。KeebDeck Basic 换固件后可走（经测试点的 I²C，没有中断线，驱动要轮询），但按上节未取 | `prk-pcb:327`、`:73344`；`prk-fw` main.c:120–131（参考（源码））；`docs/proposals/kyto-keyboard-landscape.md:93` |
+| 路径三（经 RP1 GPIO 的矩阵扫描） | 无 | 不在 ADR-0049 决策 5 之内（“不含经 RP1 GPIO 的矩阵扫描”），不作候选（R01、R12）。筛选所见、有制造商资料的模组都由模组上的微控制器扫描：MNT Pocket Reform Keyboard 的行列只接 RP2040（P09）；KeebDeck Basic、BBQ20KBD、uConsole 与 DevTerm 键盘、CardKB v1.1 见 E00/T01 的同一行。kyto 文档中两族通用的 “scanning through GPIO or I2C” 一句与决策 5 不合，已登记 MD-25，经计划变更并入本任务 D6（R12、R34）；本提案不改 kyto 文档 | `docs/decisions/0049-krepi-display-input-connections.md:61`；`docs/proposals/kyto-keyboard-landscape.md:94`；[MD-25 的计划变更记录](../../progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md) |
+
+研究的判断（只作推荐默认的理由，不作约束）：研究倾向两族同走控制器路径（`research-v3` :1173，DB85；R12）；翻盖排除路径三（`docs/research/kyto-target/k-keyboard.md:375`）。
+
+### 一览
+
+下表只摘录，各格的出处、参考（源码）与计算的细节见下文同编号的格。
+
+| 项 | 分立 USB | 分立 I²C | 模组 |
+| --- | --- | --- | --- |
+| 路径（P03） | 路径一，RP2040 作 USB HID 设备 | 路径二甲，TCA8418 经 I²C | 路径一，RP2040 作 USB HID 设备 |
+| 键数与布局（P04–P07） | 不适用（键盘矩阵与 PCB 不在本任务，见不含） | 不适用（键盘矩阵与 PCB 不在本任务，见不含） | 60 键，12 × 5 正交，另 4 个轨迹球按钮；HYPER 层没有数学键 |
+| 按键（P08） | Kailh CPG135001D01：线性，导通行程 1.5 ± 0.5 mm，全行程 3.0 +0/−0.5 mm，操作力 50 ± 10 gf，寿命 70,000,000 次（带判定条件） | 同左 | Kailh PG1350：设计文件写 CPG135001D02（茶轴），可选 White（D03）或 Red Pro（无 Kailh 资料） |
+| 扫描上限（P09） | 30 个 GPIO，数据手册没有矩阵上限 | 8 × 10，至多 80 键 | 6 × 12 矩阵，用 64 个位置；矩阵不出模组 |
+| 固件（P10） | kyto 自写；USB 引导或 SWD 写入 | 不需要 | 随附固件（GPL），由 kyto 固件替换；PROG 按钮或 SWD 座 |
+| 背光与灯（P12、P29） | 背光未装；灯经 HID 输出报告 | 背光未装；灯经芯片 GPIO 输出或 RP1 GPIO | 背光已装（64 个 RGB LED），主机能关断；没有单独的指示灯位 |
+| 供电（P14） | 开关额定最小 2 V DC、10 µA DC；RP2040 IOVDD 1.62–3.63 V，取 1.8 V 时扫描电平低于 2 V（计算） | 开关同左；TCA8418 VCC 1.65–3.6 V，取 1.8 V 档时扫描电平低于 2 V（计算）；待机 3 µA 或 10 µA（两值） | +3.3 V 由 J3 或 J61 输入（没有稳压器）；+5 V 只供背光；电流未知 |
+| SoC 一侧（P15） | RP1 xHCI 上的 USB HID | RP1 的 I²C 加 GPIO 中断，或 I²C 轮询 | RP1 xHCI 上的 USB HID |
+| 启动协议驱动（P19） | 基本键可用，前提是 kyto 固件声明启动接口 | 不适用 | 同分立 USB（随附固件的接口协议为键盘） |
+| 生产期限（P24） | RP2040：制造商预计至少到 2041 年 1 月；开关：无出处 | TCA8418：ACTIVE，期限无出处 | 无出处 |
+| 单价（P23，2026-11-18） | 开关 0.6488–1.3352 美元（LCSC）；RP2040 0.7317–1.0968 美元（LCSC），另有 Rapid、Kubii、Adafruit，按币种分列见 P23 | 开关同左；TCA8418 0.682–1.756 美元（TI 网店，两个料号，按数量分档） | PCB 39 欧元，开关、键帽各加 30 欧元；有货 |
+| 合盖压键（P33） | 导通行程 1.5 ± 0.5 mm；按杆顶在开关安装面以上 8.00 mm（计算） | 同左 | 茶轴、白轴同左；键帽顶面高度与整体厚度未知 |
+| 穿铰链（P34，CM5 在屏幕半边） | 4 根起（计算） | 4–6 根（计算） | 4 或 5 根（计算） |
+| 外形（P26） | 开关 15.00 × 15.00 mm；整体不适用 | 同左 | 194.4 × 114.0 mm，板厚 1.6 mm；整体厚度未知 |
+
+## D1：候选参数
+
+### 分立 USB：Kailh CPG135001D01 加 Raspberry Pi RP2040
+
+| 编号 | 参数 | 标称（制造商、官方或标准） | 出处 | 计算、参考或推理（不进标称列） |
+| --- | --- | --- | --- | --- |
+| P01 | 制造商与型号 | **开关**：东莞市凯华电子有限公司（KAIHUA ELECTRONICS CO.,LTD；品牌 Kailh），料号 CPG135001D01，名称“PG1350 键盘开关(红轴线性手感)”；中文列表页属“Choc矮轴”，英文概览表写 Linear。**控制器**：Raspberry Pi Ltd，RP2040；封装标记第 3 行 “RP2-B2” 为器件名 RP2 与硅片修订 B2；制造商的订货号 SC0914(7)（7″ 卷，500 颗）与 SC0914(13)（13″ 卷，3,400 颗）。渠道页面另有 LCSC C400229、C2040，Adafruit 5113、5041，Rapid 订货号 75-1197，Kubii SC090801，不在制造商资料中（P23） | `choc-d01-spec` PDF p.1 标题栏；`choc-zh-list:5`、`:465–468`；`choc-d01-en:5`、`:505–507`；`rp2040-ds` §5.1.3 表 612 p.609、附录 C 表 638 p.636 | 推理（依据为下列链接）：`kailh.com` 的页面标题为“东莞市凯华电子有限公司”（`choc-zh-list:5`），其英文首页链接 `https://www.kailhswitch.com/`（`kailh-en-index:877`），规格书由后者的产品页链接（`choc-d01-ks:222`），所以两站的页面都按制造商资料用 |
+| P02 | 资料 | **开关**：① 规格书与外形图，同一 PDF，6 页：PDF p.1 为外形图（标题栏：版次 A0、2017.03.31、“NEW”，单位 mm，比例 1:1，页次 1 OF 1），PDF p.2–6 为规格，各页页眉 “PG1350 Push Switch 料号:CPG135001D01”，没有文档号、版本与日期字段；② `kailh.com` 英文产品页，无版本字段；③ `kailh.com` 中文“Choc矮轴”列表页，无版本字段，所列规格书链接返回 404；④ `kailhswitch.com` 产品页（链接 ①），无版本字段。**控制器**：同 E00/T01：数据手册 colophon 印 build-date 2025-02-20、build-version 3184e62-clean，修订记录最新一条为 20 February 2025；产品简介印 Published August 2022；Hardware design with RP2040 为 Release 2（只作参考，PCB 不在本任务）。链接、查询日期与 SHA-256 见出处表 | `choc-d01-spec` PDF p.1 标题栏、PDF p.2–6 页眉；`choc-d01-en`；`choc-zh-list:472`；`kailh-spec-pdfs-20261118/access.txt`；`choc-d01-ks:222`；`rp2040-ds` p.1 colophon、p.637；`rp2040-brief` 封面；`rp2040-hwd` colophon | PDF 元数据（文件属性，不是文档上印的版本）：CreationDate 2017-05-31，ModDate 2017-06-06。规格书 §1.6 写外形尺寸 “See outside drawing page”，即 PDF p.1 |
+| P03 | 类别与路径 | 分立开关方案；路径一：独立控制器（RP2040）作为 USB HID 设备，接 RP1 xHCI 的根口或一级集线器（ADR-0049 决策 5 之内）。受影响的判据：D1（P04–P14）、D2（P15–P22）、D3（P23–P28、P33、P34）；D5 引入微控制器（R30） | R01；`dec-53` :499；`docs/decisions/0049-krepi-display-input-connections.md:61` | — |
+| P04 | 键数与布局 | 不适用（键盘矩阵与 PCB 不在本任务，见不含） | R01、R04 | — |
+| P05 | 取消（停止）键 | 不适用（键盘矩阵与 PCB 不在本任务，见不含）。推荐默认若取本候选，基本层上的独立停止键由以后的布局设计按 ADR-0041 决策 39 落实（e00-t01 的 R06）；停止键与电源键是否落在合盖受压处由翻盖形态任务按合盖间隙判断（R06）。停止键在矩阵中时依赖 kyto 固件与 USB 枚举，独立停止线见 P21 | R04、R06、R11；`docs/decisions/0041-kyto-long-term-plan.md:235` | 推理：“只有路径二、三或独立停止线能在 USB 之前读键”与“固件卡死时长按到不了驱动”是研究的判断（`docs/research/kyto-target/k-keyboard.md:348`、`:415`） |
+| P06 | 导航与标准键 | 不适用（键盘矩阵与 PCB 不在本任务，见不含） | R04、R14 | — |
+| P07 | Fn 层与数学键 | 不适用（键盘矩阵与 PCB 不在本任务，见不含）。Fn 的上报方式见 P19、P20 | R04、R05 | — |
+| P08 | 按键开关 | **类型**：按键开关（Push-on type S.P.S.T，单刀单掷），线性（标题栏“红轴线性手感”；英文概览表 Linear）；`kailhswitch.com` 产品页写 “Sense method: Metal leaf”；通孔安装。**键程**：全行程（Full Travel）3.0 mm +0/−0.5，导通行程（Pre Travel）1.5 mm ± 0.5；外形图 Specification 写 Conduction travel 1.5 mm ± 0.5 mm、Total travel 3.0 +0/−0.5 mm。**操作力**：50 ± 10 gf（§2.2.1；外形图第 5 条 Operation Force）。**寿命**：70,000,000 次；判定条件（§2.3.5 Endurance）：DC 12 V 10 mA 阻性负载；动作速度英文 “1 times / s”、中文“2-3 次/秒”（两值并存）；按力为操作力规格值的上限；试后判据：接触电阻 ≤1 Ω，抖动 ≤10 ms（同格中文写“10 秒以下”），操作力变化在初始值的 ±30 % 以内，并满足 2.1.2（绝缘电阻）与 2.2.2（按压强度）；外形图第 8 条 Operating Life 70,000,000 Cycles。试验与测定的标准状态：20 ± 2 °C，相对湿度 45–85 %，86–106 kPa（§1.7）。**现成件还是须开模**：现成的目录件（制造商列表页列出，渠道有售），不须开模（R23）；键帽与按键机构不在本任务 | `choc-d01-spec` §1.1、§1.7 PDF p.2，§2.2.1 PDF p.3，§2.3.5 PDF p.5，PDF p.1 Specification 第 5–8 条与标题栏；`choc-d01-en:507`；`choc-d01-ks:228`；`choc-zh-list:465–471` | 计算（1 gf = 9.80665 mN）：50 ± 10 gf 约为 0.49 ± 0.10 N。制造商其他页面上的操作力与寿命另有不同的值，见[两值并存](#两值并存与资料中的不一致)；按 R04 只取规格书与外形图的值作标称。寿命判定条件与 E00/T01 的 Alps 开关不同，不跨制造商比较（R04） |
+| P09 | 扫描方式 | 控制器：Raspberry Pi Ltd RP2040，数据手册 build-date 2025-02-20。数据手册没有键盘矩阵的行列上限。可用于扫描的引脚：30 个多功能 GPIO（GPIO0–GPIO29，其中 4 个可作模拟输入）；6 个 QSPI 专用脚接 flash，不接 flash 时才可作 GPIO；USB、SWD、晶振与 RUN 是专用脚，不占 GPIO。矩阵行列（与独立停止线）能否在控制器之外接入：不适用（键盘矩阵与 PCB 不在本任务，见不含） | `rp2040-ds` 第 1 章 p.8；§1.2 p.9；§1.4.2 表 1 p.11–12 | 计算：30 个 GPIO 全作矩阵线、不扣其他用途时，行加列 ≤30，最多 15 × 15 = 225 个交点。勘误 RP2040-E5 的软件补救在设备复位期间占用 GPIO15，只影响 B0、B1 版硅片（`rp2040-ds` 附录 B p.631–633） |
+| P10 | 所需的固件 | **微控制器**：RP2040。**随附固件**：无。没有片内 flash，用户程序放在外接 QSPI flash 中经 XIP 执行，最大 16 MB（flash 的选型属 PCB）；片内 16 kB ROM 在制造时固定，含初始启动、flash 引导、flash 编程例程与 USB 引导程序；源码公开（“The full source for the RP2040 bootrom can be found at https://github.com/raspberrypi/pico-bootrom.”，§2.8 p.129）。**编程与恢复接口**：① USB 引导（BOOTSEL）：上电时 QSPI 片选被拉低即跳过 flash 引导，flash 中找不到有效映像时也进入；作为 USB 大容量存储设备（盘名 RPI-RP2）接受 UF2 文件，同时提供 PICOBOOT 接口；要 12 MHz 晶振或 12 MHz 时钟输入；运行中的固件可调用 ROM 的 `_reset_to_usb_boot` 进入。② SWD：两根专用脚，可把程序载入 SRAM 或外接 flash；另有 Rescue DP，可把锁死的芯片复位到安全状态。**须由 kyto 固件替换**：没有随附固件，由 kyto 按决策 7 自写（固件的编写见不含），事项见 [kyto 固件要做的事](#kyto-固件要做的事)。**随附固件的行为**（重复、层或 Fn、长按、修饰键、按住状态）：不适用（无随附固件） | `rp2040-ds` 第 1 章 p.8；§1.4.2 表 1 p.11；§2.3.4 p.61（SWD）、§2.3.4.2 p.62（Rescue DP）；§2.6.1 p.120；§2.6.3 p.122；§2.7、§2.8 p.128–129；§2.8.1 p.129–130；§2.8.3.1.5 表 168 p.135；§2.8.4 p.143；§2.8.5 p.144 | 推理（R03）：crates.io 稀疏索引中 `embassy-rp` 的最新条目为 0.10.0（pubtime 2026-03-20，features 含 `rp2040`，`crate-embassy-rp` 第 12 行），`rp2040-hal` 为 0.12.0（pubtime 2026-02-01，`crate-rp2040-hal` 第 19 行）。勘误：RP2040-E16，USB 引导程序在 PVT 极端条件下可能丢失 USB 事件，ROM 中未修复（p.634）；RP2040-E14，稀疏或未对齐的 flash UF2 可能写不对（p.627–628；§2.8.4.2 p.144）。向样件写固件须负责人逐次授权（R16、R25） |
+| P11 | 去抖与多键同按 | **去抖**：在键盘一侧，由 kyto 固件定（固件的编写见不含）。开关一侧：抖动 ON ≤5 ms、OFF ≤5 ms（每秒按 3–4 次；测定回路图标 D.C.10V、10mA、10KΩ 与示波器）；寿命试验后的判据 ≤10 ms。**每键二极管**：不适用（键盘矩阵与 PCB 不在本任务，见不含）。**无鬼键的条件**：由 kyto 固件定，并取决于每键二极管（不适用）；RP2040 数据手册没有写。**报告容量与溢出**：报告格式由 kyto 固件定；若按启动协议，输入报告 8 字节，修饰键 8 位加 6 个键码，按下的非修饰键超过 6 个或组合无法确定时，各数组字段报 ErrorRollOver。设备侧 USB 缓冲 3840 字节 | `choc-d01-spec` §2.1.4 PDF p.2、§2.3.5 PDF p.5；`usb-hid-1.11` 附录 B.1 p.59–60、附录 C p.62、F.3 p.74；`rp2040-ds` §4.1.1.1.1 p.383 | — |
+| P12 | 背光与层锁定指示灯 | 背光未装；开关本身不带灯（单刀单掷，Circuit Diagram 只有一组触点）。开关一级：底视图标 “LED hole 5*3.15”，PCB 开孔图在中心孔另一侧 4.70 处标 LED 位。能否装、所需的走线、驱动位置与灯的功耗：不适用（键盘矩阵与 PCB 不在本任务，见不含）。**主机控制灯的路径**：经 HID 输出报告。启动键盘的输出报告 1 字节，第 0–4 位为 Num Lock、Caps Lock、Scroll Lock、Compose、Kana，主机以 Set_Report(Output) 下发，灯的状态由主机维持；LED 页 0x08 的 01–05 即这五个，没有 Fn 锁定；Generic Desktop 页另有 System Function Shift Lock（0x98）与其指示（0x99）。kyto 固件只按主机的输出报告点灯，不按自己的状态点灯（R07）；Shift、Alpha 的锁定灯由主机按 kosmo 的层状态点亮；kosmo 0.1 的 Fn 只有按住生效、没有锁定，不为 Fn 单列锁定灯（R07；ADR-0051 决策 40 第 3、6 点）；灯的输出分配与装不装不纳入（K16；决策 8） | `choc-d01-spec` §1.1 PDF p.2，PDF p.1 底视图、P.C.B Layout与 Circuit Diagram；`usb-hid-1.11` 附录 B.1 p.60、附录 C p.62、F.3 p.74；`usb-hut` §11 p.97、§4 p.33；`docs/decisions/0051-kosmo-display-stack.md:707`、`:710` | 读图：LED hole 5*3.15、4.70 |
+| P29 | 主机能否关断背光 | 不适用（背光未装） | R04、R16 | — |
+| P30 | 关断的方式与出处 | 不适用（背光未装） | R04、R16 | — |
+| P31 | 关断后的静态功耗 | 不适用（背光未装） | R04、R16 | — |
+| P13 | 指点设备 | 不适用（分立方案不带指点设备）；控制器能否呈现多个接口见 P19 | R10 | — |
+| P14 | 供电与功耗 | **开关**：无源；额定 12 V AC/DC 最大、2 V DC 最小，10 mA AC/DC 最大、10 µA DC 最小（外形图第 1 条写 Rating 12DC 10mA）；接触电阻 ≤200 mΩ（测定时按力为操作力基准值的 2 倍，微电流接触电阻计 1 kHz、20 mV、5–50 mA）；绝缘电阻 ≥100 MΩ（DC 100 V）；耐压 AC 100 V 1 分钟。**RP2040 电源轨**（最小 / 典型 / 最大）：IOVDD 1.62 / 1.8 或 3.3 / 3.63 V；DVDD 1.05 / 1.1 / 1.16 V；`VREG_VIN` 1.62 / 1.8 或 3.3 / 3.63 V；`USB_VDD` 3.135 / 3.3 / 3.63 V；`ADC_AVDD` 1.62 / 3.3 / 3.63 V；用 USB 时 `USB_VDD` 须为 3.3 V；片内稳压器产生 1.1 V 的 DVDD；数据手册写各电源 “may be powered up or down in any order”（§2.9.6 p.152）。**I/O 电平**：由 IOVDD 定，“All digital IOs share the same power supply and operate at the same signal level.”（§2.9.1 p.151）；USB_DP、USB_DM 属 `USB_VDD` 电源域，各要 27 Ω 串联电阻。**标称电流**：键盘固件运行时：未知（数据手册没有这一用例）。数据手册的用例（典型平均 / 最大平均，mA）：BOOTSEL 有 USB 活动时 DVDD 9.4 / 14.7、IOVDD 1.2 / 4.3、`USB_VDD` 1.4 / 2.0；BOOTSEL 空闲时 DVDD 9.0 / 14.3、IOVDD 1.2 / 4.3、`USB_VDD` 0.2 / 0.6。**待机电流**：DORMANT 时 DVDD 0.18 / 4.2；SLEEP 时 DVDD 0.39 / 4.5；这两行的 IOVDD 与 `USB_VDD`：未知（表中为空）。**由哪一路供电**：属 PCB 与电源域设计（不含；W16）；CM5 一侧 USB 下游电流由载板管理（R22） | `choc-d01-spec` §1.2、§2.1.1–§2.1.3 PDF p.2，PDF p.1 Specification 第 1–4 条；`rp2040-ds` §2.9 p.150，§2.9.1、§2.9.4 p.151，§2.9.6 p.152，§2.11.3 p.161，§5.5.2 表 620 p.614，§5.6 表 634 p.622，§5.7.2 表 637 p.623–624；`docs/architecture/hardware-platform.md:29–30` | **与开关最小额定的对照（计算）**：矩阵由 RP2040 的 GPIO 扫描，扫描电平即 IOVDD。IOVDD 取 1.8 V 时，扫描电平低于开关的额定最小电压 2 V DC（1.8 < 2）；取 3.3 V 时在额定之内（2 ≤ 3.3 ≤ 12）。这是事实与代价，IOVDD 取哪一档由以后的 PCB 与电源域设计定（W16），不在本任务；最小额定电流 10 µA 能否满足属键盘矩阵与扫描电路（不含）。只有部件数值，没有整机值；不同电源轨的电流不相加；flash 与晶振的电流不在本任务。所写的标称电流是 `kyto/0.1/E00/T02` 选型 ADR 的输入，本任务不约束该任务（R22） |
+
+P32 不是候选的参数，不进比较表；本候选背光未装，P32 不涉及（R04、R16）。
+
+### 分立 I²C：Kailh CPG135001D01 加 Texas Instruments TCA8418
+
+开关的各项（P08，P11 与 P12 中开关的部分，P14 中开关的额定）与分立 USB 相同，下表只写扫描芯片与不同之处。TCA8418 的数据手册与 E00/T01 所用的副本逐字节相同（出处表），各值与 E00/T01 提案的核对相同。
+
+| 编号 | 参数 | 标称（制造商或官方） | 出处 | 计算、参考或推理（不进标称列） |
+| --- | --- | --- | --- | --- |
+| P01 | 制造商与型号 | 开关：同分立 USB。扫描芯片：Texas Instruments，TCA8418，封装 WQFN (RTW) 24 脚，本体 4.00 × 4.00 mm（NOM）；附录 PDF p.46 列 4 个可订货号：TCA8418RTWR、TCA8418RTWR.A、TCA8418RTWRG4、TCA8418RTWRG4.A；TI 网店页注明 .A 与不带后缀者相同，只能按不带后缀的料号订购（“Same as: TCA8418RTWR.A”“You can only order quantities of the part number listed above.”）；器件标记 PZ418；工作温度 −40 至 85 °C | `tca8418-ds` p.1 Device Information、§6.3 p.4、附录 PDF p.46 Packaging Information；`cp2-ti-rtwr:871–875` | — |
+| P02 | 资料 | 扫描芯片：数据手册 SCPS215G，SEPTEMBER 2009 – REVISED JUNE 2018（Rev. G），53 页；修订记录写 Rev. B→C 加入 CAD Interrupt Errata 与 Overflow Errata 两节（§8.6.3、§8.6.4 在本版仍在），Rev. F→G 只加了 GPIO_DAT_STAT 的一句；附录 Packaging Information 印 10-Nov-2025；当日产品页列 datasheet (Rev. G)，日期 Jun 25, 2018。开关：同分立 USB | `tca8418-ds` p.1 页眉、p.2 Revision History、附录 PDF p.46；`tca8418-page:1323`、`:2063` | 当日从 TI 重新下载的数据手册与 E00/T01 的副本逐字节相同（出处表） |
+| P03 | 类别与路径 | 分立开关方案；路径二甲：I²C 扫描芯片，不需要固件；接 RP1 的 I²C 加一根 RP1 GPIO 中断，或没有中断线时 I²C 轮询（ADR-0049 决策 5 之内）。受影响的判据：D1 的 P09–P14；D2 的 P15–P22；D3 的 P23–P28、P33、P34；D5 不引入微控制器（R30） | R01；`dec-53` :499；`tca8418-ds` p.1 Description；`docs/decisions/0049-krepi-display-input-connections.md:61` | — |
+| P04 | 键数与布局 | 不适用（键盘矩阵与 PCB 不在本任务，见不含） | R01、R04 | 研究推算：翻盖紧凑 QWERTY 60–72 键，约 16–18 根线（8 × 8 或 6 × 12）（`docs/research/kyto-target/k-keyboard.md:345`，研究推算）；与 P09 的对照见那一格 |
+| P05 | 取消（停止）键 | 不适用（键盘矩阵与 PCB 不在本任务，见不含）。推荐默认若取本候选，基本层上的独立停止键由以后的布局设计按 ADR-0041 决策 39 落实（e00-t01 的 R06）；停止键与电源键是否落在合盖受压处由翻盖形态任务判断（R06）。停止键经扫描芯片（矩阵中的一个键，或一根 GPI）或独立线到达 krepi 的路径见 P20、P21 | R04、R06、R11；`docs/decisions/0041-kyto-long-term-plan.md:235` | — |
+| P06 | 导航与标准键 | 不适用（键盘矩阵与 PCB 不在本任务，见不含） | R04、R14 | — |
+| P07 | Fn 层与数学键 | 不适用（键盘矩阵与 PCB 不在本任务，见不含）。芯片不解析 Fn，Fn 是一个键号，见 P20 | R04、R05 | — |
+| P08 | 按键开关 | 同分立 USB 的 P08 | — | — |
+| P09 | 扫描方式 | **上限**：8 行 × 10 列，至多 80 键（ROW0–7、COL0–9）；18 根脚也可全作 GPI，读 18 个不成矩阵的按键，两者之间 “Any combination in between is also acceptable”；矩阵事件码 1–80，GPI 事件码 97–114（行 R0–R7 为 97–104，列 C0–C9 为 105–114）；每根脚加入矩阵后作行还是作列是固定的（“this is not adjustable”）；未用的脚经上拉接 VCC（§9.2.1 的例子写 10 kΩ，§9 不属器件规格）。**扫描**：空闲时列被驱动为低、行为带上拉的输入，内部振荡器关闭；某行被拉低即触发中断、开振荡器、进入扫描，逐列驱动为低并读各行；功能框图中的内部振荡器标 32 kHz。**扫描芯片**：Texas Instruments TCA8418，SCPS215G Rev. G。**矩阵在控制器之外接入**：不适用（键盘矩阵与 PCB 不在本任务，见不含） | `tca8418-ds` p.1 Features；§8.1、§8.2 p.15；§8.3.1.1 与表 1 p.15；表 2、表 3、§8.3.1.2 p.16；§8.4.2.1、§8.4.2.2 p.20；§8.6.2.11 p.32；§9.1.1 p.37；§9.2.1 p.39；引脚表 p.3 | 计算（与研究推算对照，不作判断）：研究推算的 60–72 键不多于 80；所举的 8 × 8 在 8 行 × 10 列之内；6 × 12 的 12 超出 TCA8418 的 10 列上限；排法属以后的矩阵设计（不含）。地址固定（P17），两颗不能在同一条总线上（推理，由表 8 与 `rp1-periph` §3.5 p.48 推出） |
+| P10 | 所需的固件 | 不需要固件（路径二甲）。数据手册没有描述可编程的程序存储或固件更新；器件的配置是寄存器（表 9），寄存器的默认值为 0（“The default value in all registers is 0.”，§8.6.2 p.25），上电后各脚为 GPIO 模式，要由主机经 I²C 写入矩阵的行列（`KP_GPIO1–3`）与中断配置（CFG）后才扫描矩阵；这一配置由 krepi 驱动写入，不是 kyto 固件。复位与恢复：RESET 脚低有效，脉宽 ≥120 µs；数据手册写出现毛刺或数据错乱时可经上电复位恢复默认。随附固件的行为：不适用（没有固件），芯片内建的逻辑见 P11、P20。Rust 支持：不适用（没有微控制器）。固件写入授权（ADR-0036 决策 4）：不涉及 | `tca8418-ds` §8.6.2 与表 9 p.25–27；§8.4.1 p.20；§8.6.2.11 p.32；§8.1 p.15；§9.2.2.2 p.41；引脚表 p.3；§6.7 p.6；§10 p.42 | — |
+| P11 | 去抖与多键同按 | **去抖在键盘一侧（扫描芯片内）**；数据手册有几处数值，按 R24（e00-t01 的 R24）都写，见下表“去抖与检测时延的原文”；每根作输入的脚可单独关闭去抖（`DEBOUNCE_DIS1–3`，默认开）。**每键二极管**：不适用（键盘矩阵与 PCB 不在本任务，见不含）。**无鬼键的条件**：数据手册写能正确支持多键同按；三键组合须接在合适的键位以免鬼键，最好让同按的三键位于不同的行与列；例：同按键 1、2、11 会误报键 12（§9 整章注明不属 TI 的器件规格）。**FIFO 与溢出**：10 字节 FIFO，存 10 个按下或释放事件。`OVR_FLOW_M` 为 0（默认）时溢出的数据丢失；为 1 时新事件挤出最早的事件。溢出时置 `INT_STAT` 的 `OVR_FLOW_INT`，CFG 的 `OVR_FLOW_IEN` 置位时拉低 INT（§8.3.1.4）；勘误：要产生溢出中断须 CFG 的位 3 与位 5 都置位，只置位 3 不产生（§8.6.4） | `tca8418-ds` §8.6.2.15 p.33；§9.1.1 p.37–38；p.1 Features；§8.3.1.3 p.16；§8.3.1.4 与表 6 p.17；§8.6.2.1 p.28；§8.6.2.4 p.30；§8.6.4 p.36 | 对照（不判断）：开关的 ON、OFF 抖动各 ≤5 ms，寿命试验后 ≤10 ms（`choc-d01-spec` §2.1.4 PDF p.2、§2.3.5 PDF p.5）。芯片的去抖能否覆盖开关的抖动：资料没有写，未知；krepi 驱动是否还要二次去抖：未知（研究记为未知，`docs/research/kyto-target/k-keyboard.md:346`） |
+| P12 | 背光与层锁定指示灯 | 背光未装；开关一级同分立 USB（LED 孔与 LED 位）。能否装、所需的走线、驱动位置与灯的功耗：不适用（键盘矩阵与 PCB 不在本任务，见不含）。**主机控制灯的路径（R07）**：① TCA8418 未加入矩阵的脚可设为 GPIO 输出（`GPIO_DIR1–3`、`GPIO_DAT_OUT1–3`），由 krepi 驱动经 I²C 写；每脚推荐 IOL ≤25 mA、IOH ≤10 mA，绝对最大 P port 的 IOL、IOH 各 50 mA；这些脚与矩阵共用 18 根；设为输出的脚不产生中断。② RP1 GPIO 直接驱动：CM5 的 28 个 GPIO 合计负载不超过 50 mA。“灯经 I²C 扩展驱动”是研究的判断（`docs/research/kyto-target/k-keyboard.md:560`）。灯由主机按 kosmo 的层状态点亮；本路径没有固件，没有“固件按自己的状态点灯”的情形；不为 Fn 单列锁定灯（R07；ADR-0051 决策 40 第 3、6 点）。灯的标称电流：不适用（灯未选） | `tca8418-ds` §8.6.2.9 p.31、§8.6.2.13 p.32；§6.3 p.4；§6.1 p.4；§8.3.5 p.20；`cm5-ds` §2.9 p.11；`docs/decisions/0051-kosmo-display-stack.md:707`、`:710` | 计算：灯每占一根 TCA8418 的脚，矩阵与 GPI 可用的脚少一根（18 − n） |
+| P29 | 主机能否关断背光 | 不适用（背光未装） | R04、R16 | — |
+| P30 | 关断的方式与出处 | 不适用（背光未装） | R04、R16 | — |
+| P31 | 关断后的静态功耗 | 不适用（背光未装） | R04、R16 | — |
+| P13 | 指点设备 | 不适用（分立方案不带指点设备；本路径不经 USB） | R10 | — |
+| P14 | 供电与功耗 | **开关**：同分立 USB（额定 2 V DC、10 µA DC 最小）。**TCA8418 电源轨**：只有一路 VCC，1.65–3.6 V。**I/O 电平**（SCL、SDA、ROW0–7、COL0–9、RESET）：VIH 0.7 × VCC 至 3.6 V，VIL −0.5 V 至 0.3 × VCC；SDA、SCL、INT 经上拉接 VCC；ROW、COL 内部上拉 105 kΩ（TYP 列）。**标称电流**（§6.5，VCC 1.65–3.6 V，数值按版面在 MAX 列）：fSCL 为 0 kHz、振荡器关 10 µA，振荡器开 18 µA；按下 1 键时，400 kHz 为 50 µA（1.65 V）、90 µA（3.6 V），1 MHz 为 65 µA（1.65 V）、153 µA（3.6 V）。**待机电流**，两值：首页 “Low Standby (Idle) Current Consumption: 3 μA”；§6.5 振荡器关、fSCL 为 0 kHz 一行 10 µA；3 µA 的条件：未知。空闲扫描模式下内部振荡器关闭。**由哪一路供电**：由载板供 VCC；VCC 与上拉接哪一路属电源域设计（W16），不在本任务；CM5 断电或关机时任何引脚不得加外部电压（R22） | `tca8418-ds` p.1；§6.3 p.4；引脚表 p.3；§6.5 p.5；§8.4.2.1 p.20；§8.5.1 p.21；`cm5-ds` §4.2.1 p.23；`docs/architecture/hardware-platform.md:29` | **与开关最小额定的对照（计算）**：矩阵由 TCA8418 扫描，行经内部上拉接 VCC（§8.4.2.1、§6.5）。VCC 若取 CM5 `GPIO_VREF` 的 1.8 V 档，矩阵扫描的电平低于开关的额定最小电压 2 V DC（1.8 < 2）；取外部 2.5 V 或 3.3 V 档时在额定之内（2 ≤ 2.5、3.3 ≤ 12）。这是事实与代价，VCC 取哪一档由载板与电源域设计定（W16），不在本任务；最小额定电流 10 µA 能否满足属键盘矩阵与扫描电路（不含）。计算（输入为 §6.5 的值）：3.6 × 153 约为 551 µW（按 1 键，1 MHz，3.6 V）；3.6 × 10 = 36 µW（振荡器关）；不含外部上拉。所写的标称电流是 `kyto/0.1/E00/T02` 选型 ADR 的输入（R22） |
+
+P32 不是候选的参数，不进比较表；本候选背光未装，P32 不涉及（R04、R16）。
+
+**去抖与检测时延的原文（P11，e00-t01 的 R24）。** 按 R24 不择一：
+
+| 位置 | 原文要点 | 所指（按正文） |
+| --- | --- | --- |
+| `tca8418-ds` p.1 Features | “Integrated Debounce Time of 50 μs” | 首页特性，未写对象 |
+| §6.7 注 (1) p.6（挂在复位时序的 120 µs 上） | GPIO 去抖电路是两级寄存器，由同一时钟驱动，“presumably free-running, with a nominal period of 50 μs”；输入与时钟异步，“the total debounce time may be as long as 100 μs”；为慢时钟再留裕量到 120 µs | GPIO 输入的去抖时钟的标称周期 50 µs，总时间可达约 100 µs |
+| §6.8 p.7 | tIV（ROW、COL 到 INT）：键事件、解锁或溢出 20–60 µs；GPI 中断且去抖开 40–120 µs；去抖关 10–30 µs | 输入变化到 INT 有效的时间 |
+| §6.9 p.7 | Key press to detection delay 25 µs；Key release to detection delay 25 µs；Debounce 60 ms（各值按版面在 MAX 列） | 键盘矩阵的开关特性 |
+| §8.6.2.15 p.33 | 输入的去抖时间 “This time is 50 μs”；“The debounce time for the keypad is for the columns only. The minimum time is 25 ms.”；“All columns are scanned once every 25 ms to detect any key presses. Two full scans are required to see if any keys were pressed.”；检出在 25 ms 或 40 ms | 输入（GPI 与行）的去抖 50 µs；矩阵的去抖只对列，最短 25 ms |
+
+矩阵的去抖，§6.9 写 60 ms、§8.6.2.15 写最短 25 ms；按下与释放的检出时延，§6.9 写 25 µs、§8.6.2.15 写 25 ms 或 40 ms（单位不同）。
+
+### 模组：MNT Research MNT Pocket Reform Keyboard PCB 2.0
+
+**键位表（P04–P07 的依据）。** 手册的键位图只标出 HYPER、SUPER、两个 Space 与 AGR（`prk-input-img`），制造商的印字图 `prk-letter` 全为路径、没有文字元素，起草时没有读出其印字（未读）。下表的“位置”取手册的键位图（12 × 5 格），“手册所写”一列只取手册；其余键的名称取随附固件的键表，标“参考（源码）”（`prk-fw` matrix.h 第 1–5 行的键表；键表与 PCB 的行列对应见 P09）。
+
+| 行 | 手册所写（制造商） | 随附固件基本层的键（参考（源码），自左而右） | 键数 |
+| --- | --- | --- | --- |
+| 1 | — | ESC、1、2、3、4、5、6、7、8、9、0、BACKSPACE（matrix.h:14–26） | 12 |
+| 2 | — | TAB、Q、W、E、R、T、Y、U、I、O、P、;（matrix.h:29–41） | 12 |
+| 3 | 原 Caps Lock 处为 CTRL（`prk-input:45`） | LEFTCTRL、A、S、D、F、G、H、J、K、L、'、ENTER（matrix.h:44–56） | 12 |
+| 4 | 右端为 AGR（Alt Gr）（`prk-input-img`；`prk-input:46`） | LEFTSHIFT、Z、X、C、V、B、N、M、,、.、UP、RIGHTALT（matrix.h:59–71） | 12 |
+| 5 | 左起第 1 格 HYPER、第 2 格 SUPER，第 6、7 格为 Space（`prk-input-img`；`prk-input:48`） | COMPOSE（即 HYPER，main.c:446）、LEFTMETA、LEFTALT、\\、=、SPACE、SPACE、-、/、LEFT、DOWN、RIGHT（matrix.h:74–86） | 12 |
+| 合计 | “keyboard with 60 keys”（`prk-input:44`） | 60 | 60 |
+| 第 6 行 | 轨迹球的四个按钮：middle、left click、scroll、right click（`prk-input:151`） | 固件把第 6 行的第 4、5、8、9 列用作 middle、left、scroll、right（main.c:505–511 的 `tb_btn_*_idx`） | 4 |
+
+| 编号 | 参数 | 标称（制造商或官方） | 出处 | 参考（源码）、计算或推理（不进标称列） |
+| --- | --- | --- | --- | --- |
+| P01 | 制造商与型号 | MNT Research GmbH；MNT Pocket Reform Keyboard PCB 2.0（SKU `PKBD-PCBA-V2`），作为 MNT Pocket Reform 的升级件出售（“As an upgrade for your MNT Pocket Reform: overhauled 2.0 PCB design with improved reliability”）。变体：开关有“不带”、Kailh Choc Red Pro（linear）、Brown（tactile）、White（clicky）四种；键帽有“不带”与 Pocket QWERTY 两种；开关为焊接，不是热插拔（“non-hot swappable”）。设计文件 reform/pocket-reform@`5f922f6` 中键盘目录最近的提交说明为 “PREF keyboard: V1.5-R1” 与 “kbd1.5: add note in schematic”，固件注释 “since PCBA V1.5”；商店页名 2.0 与仓库中的 V1.5 两名并存，没有资料写明所指为同一版，不推断 | `prk-shop:123`、`:125`、`:128`、`:133–143`、`:163`、`:311–317`；`prk-api-commits`；`prk-fw` leds.c:44 | 计算：商店页所列 2.0 的特征（LED 电源切断、4 针 JST-SH 的 SWD 座，`prk-shop:167`、`:169`）在 `5f922f6` 的设计文件中都有（负载开关 U12；SWD 座 J61，`prk-pcb:26896`、`:28848`） |
+| P02 | 资料 | 商店页与手册无版本字段（手册为 MNT Pocket Reform Operator Handbook 2nd Edition 的在线版）；设计文件以 reform/pocket-reform@`5f922f6` 固定，原理图与 PCB 文件没有标题栏版本字段；手册附的 PDF 原理图生成于 2024-05-29，早于 V1.5 的提交，只作对照，不取值；许可：原理图与 PCB 为 CERN-OHL-S v2，固件为 GPL-3.0-or-later；负载开关 AP22815 为 DS41022 Rev. 7-2；电平转换 SN74LV1T34 为 SCLS743E；开关 CPG135001D02（图纸版次 A0）、CPG135001D03（图纸版次 B）；**背光 LED SK6805-EC15 的规格书未取得**（出处表的“未取得”一段）。链接、查询时间与 SHA-256 见出处表 | `prk-readme:9–13`；`prk-lic:1`；`prk-api-commits`；`prk-sch-pdf-2024`（元数据）；`ap22815` 页脚；`lv1t34` p.1；`choc-d02-spec`、`choc-d03-spec` PDF p.1 标题栏；`opsco-dl:313–333` | — |
+| P03 | 类别与扫描路径 | 现成模组（焊好开关的键盘 PCB；盒内 “1x MNT Pocket Reform Keyboard (populated)”）。路径一：RP2040 扫描矩阵，经 USB HID 交给主机（“reports key presses via USB HID”），USB 经 J2 引出（丝印 USB）。MNT 整机另经 J3（丝印 SYS）以 UART 接系统控制器，UART 不在 ADR-0049 决策 5 之内，kyto 不用它的信号，只取 +3.3 V 与地（P14）。模组的 I²C（RP2040 的 GPIO0、GPIO1）只接 J1（轨迹球传感器座）与 J4（AUX，原理图注 “To SSD1306”），RP2040 是主机，没有通往主机的中断线；制造商没有写模组作 I²C 从机的用法，本提案不把它列为路径二乙。受影响的判据：D1 的 P09–P14，D2 的 P15–P22，D3 的 P26、P27、P33、P34；D5 引入微控制器（R30） | `prk-shop:186`；`prk-hw:57`、`:216`、`:217`；`prk-pcb:1168`（J2）、`:834`（J3）、`:327`（J4）、`:73344`（J1）；`prk-sch-mcu:3668` | 参考（源码）：随附固件以 400 kHz 作 I²C 主机写传感器（main.c:120–131）；UART 以 57600 bps 接系统控制器（`prk-hw:157`，制造商） |
+| P04 | 键数与布局 | 60 键正交（“ortholinear … keyboard with 60 keys”），12 × 5 格；修饰键：HYPER 在左下角，SUPER 在其右，CTRL 在原 Caps Lock 处（第 3 行最左），AGR（Alt Gr）在第 4 行最右；两个 Space 键在第 5 行第 6、7 格；另 4 个轨迹球按钮（第 6 行）；其余键的名称见键位表（参考） | `prk-input:44`、`:45`、`:46`、`:48`、`:151`；`prk-input-img` | 计算：12 × 5 = 60；PCB 上键开关 64 个 = 60 + 4（`prk-pcb` 开关 SW1–SW64；SW65、SW66 是 PROG 与 RESET 按钮）；商店页写 64 个开关与 64 个键帽（`prk-shop:190–193`）。参考（源码）：基本层第 4 行没有右 Shift，HYPER 层把 AGR 位换为 RIGHTSHIFT（matrix.h:71、:151） |
+| P05 | 取消（停止）键 | 键表中没有印“停止”“取消”或 Stop 的键（手册的键位图与说明都没有）；所有键都在矩阵中，停止键能否设为基本层上的独立物理键由 kyto 固件的键表定（推理，由键表在固件中推出）。**不能**单独接线于矩阵与控制器之外：64 个开关都经二极管接行列网，五个连接器（J1–J4、J61）都不引出行列，板上没有测试点。**没有电源键**；手册写 “HYPER+ENTER (hold)” 为 “Turn on Pocket Reform”，是组合键，经 UART 交给 MNT 的系统控制器。停止键与电源键的位置是否落在合盖受压处由翻盖形态任务按合盖间隙判断（R06） | `prk-input:44–58`；`prk-input-img`；`prk-pcb`（开关与二极管的网；J1–J4、J61 的焊盘） | 计算：行列网 ROW1–ROW6、COL1–COL12 的焊盘只在开关、二极管与 U2（RP2040）上（`prk-pcb` 各焊盘的网） |
+| P06 | 导航与标准键 | K01 五类：四向导航，有（手册写 “using the ↑ and ↓ keys”，并列 HYPER+←、→、↑、↓）；确认，键表中无同名或同标注的键；返回或退出，键表中无；菜单或工具箱入口，键表中无；在区域之间切换的键，键表中无。取 0x07 标准码的键：Shift 有（手册 HYPER 层表写 SHIFT）、Ctrl 有、Alt 有（AGR；左 Alt 只见于参考）、Esc 有、Tab：手册未写、Backspace：手册未写、Enter 有、Delete：手册未写、空格有（2 个）、方向键有。缺的写作代价 | `prk-input:45`、`:46`、`:56–126`、`:144`；`prk-input-img` | R14：不把 ENTER、ESC 推断为“确认”“返回”。参考（源码）：基本层有 TAB、BACKSPACE、LEFTALT，DELETE 只在 HYPER 层（matrix.h:26、:30、:77、:112） |
+| P07 | Fn 层与数学键 | Fn 键：HYPER，左下角（“HYPER provides an additional layer of key combinations”）。HYPER 层（手册所列）：F1–F10 在数字键上，F11、F12 在 Q、W 上，Home、End、Page Up、Page Down 在方向键上，[ ] 在 O、P 上，{ } 在 HYPER+SHIFT+O、P 上，\` 与 ~ 在 ESC 上；**没有数学键**；数学键在 Fn 层的位置与印字：键表中无（由以后的键位表定，K01 的翻盖部分不在本任务）。键帽上 HYPER 层的印字：未读（`prk-letter`） | `prk-input:48`、`:56–126` | 参考（源码）：随附固件**在内部解析 HYPER**：按下 HYPER 时把当前键表换为 `matrix_fn`，HYPER 本身不进报告，只送层后的键码（main.c:446–448、:478–481；matrix.h:98–165）。与 ADR-0051 决策 40、41 的“Fn 作有自己物理码的键上报、层在 kosmo 服务器”不同，写作代价；换 kyto 固件后改为按物理码上报（R05） |
+| P08 | 按键开关 | **类型**：Kailh PG1350（Choc）矮轴，通孔焊接；设计文件的 64 个开关都写 Manufacturer “Kailh”、Manufacturer_No “CPG135001D02”；商店可选 Red Pro、Brown、White 或不带。**按 Kailh 资料**：CPG135001D02 为茶轴段落（产品页 “Tactile Mechanical Keyboard Switches”），CPG135001D03 为白轴有声；两者的操作力 50 ± 10 gf、触感力 60 ± 10 gf，全行程 3.0 +0/−0.5 mm，导通行程 1.5 ± 0.5 mm；寿命 70,000,000 次，判定条件同分立 USB 的开关（DC 12 V 10 mA 阻性负载、按力为操作力规格值的上限、试后接触电阻 ≤1 Ω、抖动 ≤10 ms、操作力变化 ±30 % 以内；动作速度英文 1 次/秒、中文 2–3 次/秒；抖动一格 D02 中文写“10 秒以下”、D03 写“10 毫秒以下”）。**Red Pro**：键程、操作力与寿命未知（没有找到 Kailh 的资料）。商店页的颜色名与料号的对应：MNT 没写料号，取 Kailh 页面的名称（Brown Tactile 即 D02，White Clicky 即 D03），Red Pro 无对应。**现成件**：开关是 Kailh 的目录件，键帽由 FKcaps 生产（MNT 的选件），kyto 不须开模（R23） | `prk-sch-top:3649`、`:3658`；`prk-shop:133–143`、`:151`；`choc-d02-spec` §2.2.1 PDF p.3、§2.3.5 PDF p.5、PDF p.1 Specification；`choc-d03-spec` 同节；`choc-d02-ks`；`choc-d03-ks` | 计算：设计文件中 Manufacturer_No “CPG135001D02” 共 64 处（`prk-sch-top`） |
+| P09 | 扫描方式 | 矩阵 6 行（ROW1–ROW6）× 12 列（COL1–COL12），没有直接线；第 1–5 行各 12 键，第 6 行只在第 4、5、8、9 列有开关（轨迹球按钮，原理图注 “Trackball Buttons”）。控制器 Raspberry Pi RP2040（U2，QFN-56），数据手册见 `rp2040-ds`。行列接到 RP2040 的焊盘：COL1、COL2 焊盘 8、9，COL3–COL10 焊盘 11–18，COL11、COL12 焊盘 27、28；ROW6 焊盘 29，ROW1 焊盘 30，ROW2 焊盘 31，ROW5 焊盘 32，ROW4 焊盘 34，ROW3 焊盘 35。手册：“The controller scans the row/column matrix of keyswitches”。矩阵能否在控制器之外接入：**不能**（行列只在开关、二极管与 RP2040 之间；连接器与测试点都不引出） | `prk-sch-mcu:13437`、`:13445`；`prk-pcb:38720`（U2 焊盘的网）；`prk-hw:216`；`prk-sch-top:278`、`:289` | 参考（源码）：行脚 GPIO19、20、23、22、21、18（ROW1–ROW6），列脚 GPIO6–17（pins.h:10–31）；列为输出、行为带下拉的输入（main.c:105–118）。计算：矩阵 6 × 12 = 72 个位置，用 64 个 |
+| P10 | 所需的固件 | 微控制器：RP2040（见 P09）；外接 QSPI flash U3 Winbond W25Q32JVSS，晶振 Y1 Abracon ABM8-272-T3 12 MHz。编程与恢复接口：① 按钮 SW65（丝印 PROG）经电阻 R5 1 kΩ 把 QSPI_CS 拉低，RP2040 的引导程序在上电时 QSPI 片选被拉低即跳过 flash 引导、进入 USB 引导（UF2 大容量存储与 PICOBOOT）；② 按钮 SW66（丝印 RESET）接 RUN（焊盘 26，电阻 R6 10 kΩ 上拉到 +3.3 V）；③ SWD 座 J61（JST-SH 4 针：+3.3 V、SWC、地、SWD）。商店页列 “Fixed flash programming switch”“New SWD debug header (4-pin JST-SH)”。随附固件：开源（“open Source firmware”），基于 TinyUSB；按决策 7 须由 kyto 固件替换 | `prk-sch-mcu:9714`（U3）、`:13844`、`:13898`（Y1）、`:12949`（SW65）、`:9001`（SW66）、`:10357`（J61）；`prk-pcb:30639`（U3）、`:23441`（Y1）、`:33890`（SW65）、`:31775`（SW66）、`:39860`（R5）、`:27451`（R6）、`:28848`（J61）、`:38720`（U2）；`rp2040-ds` §2.8.1 p.130；`prk-shop:168–171`；`prk-hw:216` | 参考（源码）：固件构建为 `pocket-hid.uf2`，经 picotool 写入；整机内可按 HYPER+ENTER 再按 x 进入更新模式（HACKING.md:71–96）；随附行为见 P20。推理（R03）：embassy-rp 0.10.0、rp2040-hal 0.12.0（`crate-embassy-rp`、`crate-rp2040-hal`） |
+| P11 | 去抖与多键同按 | 去抖：由 kyto 固件定（固件的编写见不含）；开关一侧：茶轴、白轴的抖动 ON、OFF 各 ≤5 ms，寿命试验后 ≤10 ms（Red Pro 未知）。每键二极管：**有**，64 个（D1–D60、D121–D124），值字段 MMDL914T1G，制造商字段 Jiangsu Changjing、料号字段 1N4148WS（两值并存）；手册：“Each switch has a diode to prevent ghosting, so you can press multiple keys at once”。无鬼键的条件：制造商只写上句。报告的容量与溢出：由 kyto 固件定；启动协议下为 6 个非修饰键，超过时各数组字段报 ErrorRollOver | `prk-sch-top:3795`、`:3804`、`:3839`、`:3848`；`prk-hw:216`；`choc-d02-spec`、`choc-d03-spec` §2.1.4 PDF p.2、§2.3.5 PDF p.5；`usb-hid-1.11` 附录 C p.62、F.3 p.74 | 参考（源码）：扫描定时 5 ms（main.c:158–160）；每键 8 位移位寄存器，全 0 判释放、0x01 判按下（main.c:413–421）；报告至多 6 个键码（main.c:40、:466–467） |
+| P12 | 背光与层锁定指示灯 | 背光：**已装**。64 个 OPSCO SK6805-EC15（可寻址 RGB LED，规格书未取得），另有 64 个 0.1 µF 电容（计算：`prk-sch-bl` 中料号 CC0603JPX7R9BB104 的电容数）。数据：RP2040 的 LED_DATA（焊盘 36）经电平转换 U1（TI SN74LV1T34DCK）接第一个 LED（D61）的 DIN，其余串接。电源：LED_POWER 由负载开关 U12（Diodes AP22815AWT-7）从 +5V 切出，EN 接 LED_PWR_EN（RP2040 焊盘 37）并经电阻 R61 10 kΩ 接地，FLG 经电阻 R68 10 kΩ 上拉到 +5V；U1 的 VCC 也接 LED_POWER。AP22815：输入 3.0–5.5 V，导通电阻 40 mΩ 典型（VIN 5 V，1 A），使能时静态电流 300 µA 典型。驱动位置：模组上（U12、U1 与各 LED）。**标称功耗：未知**（LED 规格书未取得，MNT 没写）。层锁定指示灯：**没有单独的指示灯位**，不能先只装层锁定灯，写作代价（R16）。主机控制灯的路径：经 HID 输出报告写 kyto 固件，由固件驱动 LED_DATA 与 LED_PWR_EN；固件不按自己的状态点灯（R07）；不为 Fn 单列锁定灯（ADR-0051 决策 40 第 3、6 点） | `prk-sch-bl:21460`（U1）、`:8926`（LED，Manufacturer OPSCO）；`prk-sch-mcu:10841`、`:10849`、`:10893`（U12）；`prk-pcb:26896`（U12 焊盘：1 LED_POWER、2 地、3 FLG、4 LED_PWR_EN、5 +5V）、`:41070`（U1）、`:40828`（R61）、`:40102`（R68）、`:38720`（U2 焊盘 36、37）；`ap22815` p.1、p.4、p.5；`docs/decisions/0051-kosmo-display-stack.md:707`、`:710` | 计算：PCB 上 SK6805-EC15 封装 64 个，LED_POWER 网 132 个焊盘。参考（源码）：LED 数据由 PIO 产生；颜色为 0 时固件拉低 LED_PWR_EN（leds.c:44–49）；主机经 HID 命令 “LRGB”“LBRT”“LSAT”“LHUE”“XRGB” 设背光（main.c:657–661）。推理：以背光 LED 作指示时要开 LED 电源（由电源经 U12 推出） |
+| P29 | 主机能否关断背光 | **能**。制造商：“Can save energy by gating the LED power completely when Pocket Reform is off/in standby”；负载开关的器件制造商：AP22815AWT 为高电平使能（订货信息 “A : Active High”），EN 低于 0.4 V 即为低电平，关断时有 ISHDN 与放电电阻的规格。换成 kyto 固件后，主机经 USB 命令 kyto 固件把 GPIO25 置低即关断（ADR-0046 决策 1） | `prk-shop:167`；`ap22815` p.3（EN 脚说明）、p.4（VIL）、p.5、p.13、p.14 | 参考（源码）：随附固件的关断见 P30 |
+| P30 | 关断的方式与出处 | **经模组的微控制器**：主机 → USB HID 输出报告（命令格式由 kyto 固件定，K16 与固件不在本任务）→ RP2040 GPIO25（焊盘 37，网 LED_PWR_EN）→ U12 的 EN（4 脚）置低 → U12 断开 +5V 到 LED_POWER，并经内部放电电阻（100 Ω 典型）放掉输出电容；关断延迟 0.02 ms 典型、下降 0.2 ms 典型（CL 10 µF，RLOAD 10 Ω）。原理图上的驱动脚：GPIO25 → U12 的 EN。**能否由载板硬件直接关断（DB83）**：EN 不接任何连接器，载板不能直接驱动 EN；+5V 网只接 J2 的 1 脚、电容 C82、U12 的 IN 与电阻 R68，所以载板切断 J2 的 +5V 即切断背光，RP2040 由 +3.3 V 另供，键盘照常工作（计算；MNT 没写这一用法）。**上电时的默认状态**：关（EN 经 R61 10 kΩ 接地，AP22815AWT 为高电平使能，在固件把 GPIO25 置高之前不使能，计算）；器件制造商写 “It is advisable to hold the EN signal low when applying or …”（p.13） | `prk-pcb:26896`、`:38720`、`:40828`、`:40102`、`:1168`；`ap22815` p.5（tD(OFF)、tF、RDIS）、p.13（EN 与放电功能）、p.14 | 参考（源码）：随附固件在颜色为 0 时拉低 GPIO25（leds.c:44–49）；按系统控制器报告的电源状态决定开或关（main.c:162–176）；主机命令 “LRGB” 等（main.c:657–661） |
+| P31 | 关断后背光电路的静态功耗 | U12 关断时的输入电流：ISHDN 0.1 µA 典型、10 µA 最大（Disabled，OUT 开路，含放电电流；VIN 5.0 V，TA 25 °C）；ILEAK 0.1 µA 典型、1 µA 最大（Disabled，OUT 接地）；EN 输入漏电 1 µA 典型、2 µA 最大（VIN 5 V，VEN 0 V 与 5.5 V）。LED 与 U1 在关断后不供电。**其余支路未知**：RP2040 的 LED_DATA 接未供电的 U1 输入时的电流（本提案没有引 `lv1t34` 的这一规格）；FLG 上拉 R68 在无故障时的电流 | `ap22815` p.5 | 计算：只有 U12 一项有数值，合计不能算出；按 ISHDN 与 VIN 5 V：0.1 µA × 5 V = 0.5 µW 典型、10 µA × 5 V = 50 µW 最大（只计 U12） |
+| P13 | 指点设备 | 模组没有自带指点设备：盒内只有键盘（“1x MNT Pocket Reform Keyboard (populated)”），轨迹球模组另售。板上有轨迹球的 4 个按钮（第 6 行，Choc 开关）与传感器座 J1（Hirose FH12-6S-0.5SH，6 针：地、MT、SDA、SCL、空、+3.3 V，原理图注 “Sensor Connector”）；轨迹球固定孔 H7–H10（不接网） | `prk-shop:180`、`:186`；`prk-sch-mcu:10152`、`:10207`、`:3636`；`prk-pcb:73344`、`:41509` | 参考（源码）：随附固件在同一 HID 接口内另送鼠标报告（usb_descriptors.c:145–150）；DB65 的指点接口预留不在本任务（R10） |
+| P14 | 供电与功耗 | 电源轨：**+3V3**（RP2040 的 IOVDD 与 VREG_VIN、flash、I²C 上拉，并经 J1、J4 供外设）只由连接器输入，即 J3 的 1 脚或 J61 的 1 脚；模组上没有稳压器；RP2040 的 1.1 V 由片内稳压器产生（焊盘 45 接 +1V1）。手册：键盘模块 “is always supplied with 3.3V standby power”。**+5V** 由 J2 的 1 脚输入，只供背光的负载开关（P30）。I/O 电平：3.3 V。开关：茶轴、白轴的额定同分立 USB（2 V DC、10 µA DC 最小）。模组的标称电流与待机电流：**未知**（制造商没写）；AP22815 使能时静态电流 300 µA 典型，关断时见 P31 | `prk-hw:57`；`prk-pcb:834`（J3：1 +3V3、2 UART_RX、3 UART_TX、4 地）、`:28848`（J61）、`:38720`（U2 焊盘 1、10、22、33、42–44、48、49 接 +3V3，45、50 接 +1V1）、`:1168`（J2）；`choc-d02-spec`、`choc-d03-spec` §1.2 PDF p.2；`ap22815` p.5 | 计算：PCB 上 IC 只有 U1、U2、U3、U12 四颗，没有稳压器（`prk-pcb` 的位号）；只接 J2 时 +3V3 没有来源。与开关最小额定的对照：矩阵由 RP2040 扫描，IOVDD 接 +3V3，3.3 V 在 2 V DC 的最小额定之内（计算）。断电或关机时任何引脚不得有外部电压（`docs/architecture/hardware-platform.md:29`）；模组 +3V3 与 CM5 电源状态的关系属载板与电源域设计（不含；W16）。所写的标称电流是 `kyto/0.1/E00/T02` 选型 ADR 的输入（R22） |
+
+P32 不是候选的参数，不进比较表；本候选背光已装，ADR-0046 决策 3 第 4 项的代价写在[已装背光的模组的代价](#已装背光的模组的代价adr-0046p32)（R04、R16）。
+
+### 两值并存与资料中的不一致
+
+按 R04 两值都写，下表汇总，位置以各格为准。
+
+| 候选 | 参数 | 值一 | 值二 | 同一文档 |
+| --- | --- | --- | --- | --- |
+| 两个分立方案 | 开关寿命（P08） | 70,000,000 次（`choc-d01-spec` §2.3.5 PDF p.5，外形图第 8 条）；`kailhswitch.com` 产品页 “Mechanical life: 70million cycles”（`choc-d01-ks:228`） | `kailh.com` 英文产品页 50,000,000 Cycles（`choc-d01-en:259`），同页概览表与中文列表页同（`choc-d01-en:511`；`choc-zh-list:471`） | 否；标称取规格书（带判定条件的只有规格书） |
+| 两个分立方案 | 开关操作力（P08） | 50 ± 10 gf（规格书 §2.2.1、外形图第 5 条）；中文列表页、英文概览表与 `kailhswitch.com` 产品页同（`choc-zh-list:468`；`choc-d01-en:508`；`choc-d01-ks:228`） | `kailh.com` 英文产品页 Actuation force 45 ± 10 gf，另写 Tactile force 50 ± 10 gf（`choc-d01-en:239–241`、`:233–235`）；规格书没有触感力一行 | 否；标称取规格书 |
+| 两个分立方案 | 开关全行程（P08、P33） | 3.0 +0/−0.5 mm（规格书 §2.2.1、外形图第 7 条；`choc-d01-en:253`） | 3.0 ± 0.5 mm（`choc-zh-list:470`；`choc-d01-en:510`）；`kailhswitch.com` 产品页写作 “Actuation Travel: 3.0+/-0.5mm”，另写 “Pre-travel:1.5+/-0.5mm”（`choc-d01-ks:228`） | 否；标称取规格书；“Actuation Travel” 按数值读作全行程，不作导通行程 |
+| 两个分立方案 | 耐久试验的动作速度（P08） | 英文 “Operation speed : 1 times / s”（`choc-d01-spec` §2.3.5 PDF p.5） | 同格中文“动作速度：2-3 次/ 秒” | 是；两值都写在 P08 |
+| 两个分立方案 | 耐久试验后的抖动（P08） | 英文 “Bouncing: 10 ms max”（`choc-d01-spec` §2.3.5 PDF p.5） | 同格中文“触点抖动: 10 秒以下”；D02 同，D03 写“10 毫秒以下”（`choc-d02-spec`、`choc-d03-spec` §2.3.5 PDF p.5） | 是；照录英文的 10 ms，中文的“秒”记在此处，不改原文 |
+| 两个分立方案 | 手焊条件（P26） | 规格书 §4.1 注 2 英文：280 °C max、3 s max（`choc-d01-spec` PDF p.6） | 同注中文：350 ± 10 °C 以下、3 秒以内；`kailh.com` 英文产品页：350 °C ± 10 °C、3 s ± 0.5 s、烙铁 20 W 以下（`choc-d01-en:382`、`:390`、`:398`） | 是（注 2 的英文与中文） |
+| 两个分立方案 | 浸焊预热（P26） | 规格书 §4.1：110 °C 以下、60 s 以内（`choc-d01-spec` PDF p.6） | `kailh.com` 英文产品页：100 ± 5 °C（`choc-d01-en:348`） | 否 |
+| 两个分立方案 | 使用温度 | 规格书 §1.3：−20 至 +80 °C（`choc-d01-spec` PDF p.2） | `kailh.com` 英文产品页：−20 至 +70 °C（`choc-d01-en:265`） | 否；只记录，工作温度不进比较表（R04） |
+| 两个分立方案 | 渠道页的键程公差（P08） | 制造商：导通 1.5 ± 0.5 mm，全行程 3.0 +0/−0.5 mm | Adafruit 5113：Pretravel 1.5 mm (+/− 0.3 mm)，Total travel 3.0 mm (+/− 0.3 mm)（`cp2-ada-5113:970`） | 否；渠道页面不作参数出处 |
+| 两个分立方案 | PG1350 三个料号的外形图（P26、P33） | D01、D02 的外形图版次 A0（2017.03.31） | D03 的外形图版次 B，侧视图另标 1.70（`choc-d03-spec` PDF p.1，读图） | 否；D01 现行生产的外形是否也改为 B 版：未知 |
+| 分立 USB | RP2040 的 USB 描述（P15） | “USB 1.1 controller and PHY, with host and device support”（`rp2040-ds` p.8；§1.2 p.9 写 USB 1.1 Host/Device；`rp2040-brief` p.3 同） | “RP2040 contains a USB 2.0 controller”“integrated USB 1.1 PHY”，设备为 “USB 2.0-compatible Full Speed device (12Mbps)”（`rp2040-ds` §4.1.1 p.383） | 是（速度两处一致，全速 12 Mbps） |
+| 分立 USB | RP2040 表 636 的单位（P14） | 表头 Typical DVDD Current Consumption（μA/MHz） | 正文写这是 125 MHz 系统时钟下的绝对电流（`rp2040-ds` §5.7.1 p.623） | 是；照录，不进比较表 |
+| 分立 USB | RP2040 的料号（P01） | 制造商订货号 SC0914(7)、SC0914(13)（`rp2040-ds` 表 638） | 渠道料号 C2040、75-1197、SC090801、5041（P23 的页面） | 否；不推断对应关系 |
+| 分立 I²C | 待机电流（P14） | 3 µA（`tca8418-ds` p.1） | 10 µA，振荡器关（§6.5 p.5） | 是 |
+| 分立 I²C | 矩阵去抖（P11） | 60 ms（§6.9 p.7） | 最短 25 ms（§8.6.2.15 p.33） | 是 |
+| 分立 I²C | 按下与释放的检出时延（P11） | 25 µs（§6.9 p.7） | 25 ms 或 40 ms（§8.6.2.15 p.33） | 是 |
+| 分立 I²C | 溢出中断的条件（P11） | `OVR_FLOW_IEN` 置位即拉低 INT（§8.3.1.4 p.17） | 勘误：须位 3 与位 5 都置位（§8.6.4.1 p.36）；默认模式下 `OVR_FLOW_INT` 是否置位：未知 | 是 |
+| 分立 I²C | CAD_INT 的引脚（P20） | `CAD_INT` 位在 YFP 封装上拉 CAD_INT 脚（§8.6.2.2 p.29） | 勘误 §8.6.3.2 写 “This device has an individual pin for the CAD_INT unlike the TCA8418”（p.35）；附录只列 RTW 封装；RTW 上 `CAD_INT` 是否拉低 INT：未知 | 是 |
+| 分立 I²C | 键号范围（P20） | “A value of 0 to 80 indicate which key”（§8.6.2.4 p.30） | 表 1 从 1 起；读到 0 表示 FIFO 已空（p.15；§8.3.1.3 p.16） | 是 |
+| 分立 I²C | 寄存器地址（P22） | 表 9：GPI_EM3 0x22、DEBOUNCE_DIS2 0x2A、GPIO_PULL2 0x2D（p.25–27） | 各节小表：0x23（§8.6.2.12 p.32）、0x30（§8.6.2.15 p.33）、0x3D（§8.6.2.16 p.34）；三节标题的地址范围与表 9 一致 | 是 |
+| 分立 I²C | INT 的撤销（P17） | 端口输入回到原值或读该端口即复位中断（§8.3.5 p.20，通用 I/O 的写法） | FIFO 清空之前 K_INT 位与 INT 脚不撤销（§8.6.2.4 p.30） | 是 |
+| 模组 | 键数（P04） | 手册 “keyboard with 60 keys”（`prk-input:44`） | 商店页 64 个开关、64 个键帽（`prk-shop:190–193`）；PCB 上 64 个键开关 | 否；64 = 60 + 4 个轨迹球按钮（计算，`prk-sch-top:278`） |
+| 模组 | 版本名（P01） | 商店页 “PCB 2.0”、SKU `PKBD-PCBA-V2`（`prk-shop:123`、`:125`） | 提交说明 “PREF keyboard: V1.5-R1”（`prk-api-commits`），固件注释 “since PCBA V1.5”（`prk-fw` leds.c:44） | 否；不推断为同一版 |
+| 模组 | 外形（P26） | 商店页 19.5 cm × 11.5 cm（`prk-shop:172`） | PCB 的尺寸标注 194.4 × 114.0 mm（`prk-pcb:79602`、`:79746`）；Edge.Cuts 的范围 194.4 × 114.3 mm（计算） | 否 |
+| 模组 | 开关料号（P08） | 设计文件：全部 CPG135001D02（`prk-sch-top:3658` 等） | 商店页：Red Pro、Brown、White 或不带（`prk-shop:133–143`） | 否；所购的开关以所选的选项为准 |
+| 模组 | 二极管（P11） | 值字段 MMDL914T1G（`prk-sch-top:3804`） | 制造商字段 Jiangsu Changjing、料号字段 1N4148WS（`:3839`、`:3848`） | 是 |
+| 模组 | HYPER+ENTER 开机的时长（参考） | 代码 1000 ms（main.c:440） | 注释 “after 2 seconds”（main.c:441） | 是；只作参考（源码） |
+| 模组 | 原理图版本（P02） | 手册附的 PDF（生成于 2024-05-29，`prk-sch-pdf-2024`） | 仓库 `5f922f6` 的 KiCad 文件 | 否；以仓库文件为准，PDF 只作对照 |
+| 平台 | USB 3.0 口的 D+、D−（P16） | 表 4 写 “USB 3.0 port n DP”“DM”（`cm5-ds` §4.2 p.21） | 附录 B.1.1 表 14 写 “USB 2.0 signal”（`cm5-ds` p.34） | 是 |
+| 平台 | CM5 的 I²C 数（P17） | §1.3 “Up to five I2C”（`cm5-ds` p.5） | §2.9.2 “Four I2C controllers”（p.12）；§2.6 两条命名总线（p.10） | 是 |
+| 平台 | CM5 的 GPIO 数（P18） | §1.3 “Up to 30 GPIOs”（`cm5-ds` p.5） | §2.9 “There are 28 general-purpose I/O (GPIO) pins available”（p.11） | 是 |
+| 平台 | RP1 IO_BANK0 tick 的分频宽度（P22） | §3.8 正文写 9 位整数分频（`rp1-periph` p.52） | 表 71 `IO_BANK0_CYCLES` 的字段为 bits 27:0（p.56） | 是 |
+| 平台 | 启动报告的长度（P19） | “the first 8 bytes of keyboard reports … must conform”，设备可以追加数据（`usb-hid-1.11` 附录 B p.59） | “The report may not exceed 8 bytes in length”（同页） | 是 |
+| 平台 | 修饰键用法的写法（P19） | HUT §10 说明写 0x224 至 0x231（`usb-hut` p.89），表中为 E0–E7（p.94–95） | HID 1.11 B.1 写 Usage Minimum (224)、Usage Maximum (231)（`usb-hid-1.11` p.59） | 否；照原文分写 |
+
+## D2：输入路径
+
+### 平台一侧
+
+平台事实只取 e00-t04-sources.tsv 中类别为官方（`cm5-ds`、`rp1-periph`）与标准（`usb-hid-1.11`、`usb-hut`）的资料；各 USB 口属哪个控制器另引参考 `linux-cm5-dts` 与记录（R17、R18）。寄存器基址、引脚、功能号与中断的分配不作本节的列（C02）。这些资料沿用 E00/T00、E00/T01 的副本，写法同横握键盘提案的同名一节（`docs/proposals/kyto-keyboard-landscape.md:249–281`），下面只写本任务用到与改动的部分。
+
+**USB 根口（P15、P16，R18）。**
+
+- **口数与控制器。** CM5 有一个 USB 2.0 高速口与两个 USB 3.0 口（`cm5-ds` §1.3 p.5、§2.4.1 p.8）。USB 3.0 口的 D+、D−：表 4 写作 USB3-0-DP、DM（脚 134、136）与 USB3-1-DP、DM（脚 163、165）（§4.2 p.21），附录 B.1.1 表 14 把这四脚写作 “USB 2.0 signal”（p.34）。`cm5-ds` 不写各口属哪个控制器；RP1 有两个独立的 xHCI 控制器，各接一个 USB 3.0 PHY 与一个 USB 2.0 PHY，每个控制器两个下游口，各口带宽独立（`rp1-periph` 第 1 章 p.4、第 5 章 p.62）。参考（源码）：CM5 的板级设备树启用 `&rp1_usb0`、`&rp1_usb1`（`linux-cm5-dts:186–194`）。记录：三个 USB 根级连接是 RP1 的两个 USB 3.0 口与 BCM2712 的一个 USB 2.0 口（`docs/decisions/0039-kyto-form-families-and-cm5-platform.md:46`），USB 2.0 口在 DWC2 上（`docs/architecture/hardware-platform.md:34`）。
+- **DWC2 口不作键盘口。** ADR-0049 决策 5 的输入路径不含 BCM2712 的 DWC2 口（`docs/decisions/0049-krepi-display-input-connections.md:61`）；ADR-0050 决策 1 定 DWC2 在产品上只作设备（充电口兼设备口）（`docs/decisions/0050-kyto-dwc2-device-port.md:44–47`）。三个候选都不接 DWC2；E00/T01 提案中“接 DWC2 为代价”的写法在本提案不再出现（R18）。
+- **一个口的两组线对。** `cm5-ds` 没有写 USB3-n-DP、DM 接 RP1 的哪个 PHY，所以一个 USB 3.0 口的 USB 2.0 线对与 SuperSpeed 线对能否分给两个设备：未知（R18）。USB 差分线对 90 Ω，“USB 2.0 pairs can’t be P/N swapped”（`cm5-ds` §2.4 p.8）；穿铰链的线缆或 FPC 要保持这一点，属 PCB 与外壳设计（不含）。
+- **速度相合。** RP2040 的设备为 “USB 2.0-compatible Full Speed device (12Mbps)”（`rp2040-ds` §4.1.1.1.1 p.383）；RP1 每个 xHCI 的 USB 2.0 总线实例支持 HS、FS、LS（`rp1-periph` 第 5 章 p.62）。分立 USB 与模组的控制器都是 RP2040。
+- **根口占用。** 翻盖至少一个对外 USB host 口（ADR-0041 决策 29，`docs/decisions/0041-kyto-long-term-plan.md:186`）。路径一：键盘与一个对外口合计计算 1 + 1 = 2，不超过两个 USB 3.0 口；载板上其他 USB 设备与要不要集线器、加在哪里留给 C19（`docs/decisions/0041-kyto-long-term-plan.md:145`）。krepi 0.2 的 USB 键盘可以接在一层集线器之后，集线器驱动在 0.2（`plans/krepi-target-v0.2.md:37`、`:49`）；路径一经一级集线器时在 ADR-0049 决策 5 之内。模组自带 USB 集线器的，它占掉决策 5 的那一级，只能接根口（R09）；列入的模组没有 USB 集线器（模组的 P16）。路径二甲：不占根口，两个 USB 3.0 口都留给对外口与其他设备（计算）。研究的判断：路径一的代价落在 USB 根口（`docs/research/kyto-target/k-keyboard.md:375`）。
+
+**RP1 的 I²C 与 GPIO 中断（P15、P17、P18，R19）。**
+
+- **I²C。** RP1 有 7 个相同的 I²C 控制器，4 个在 GPIO bank 0 上；支持 standard（0–100 kbps）、fast（≤400 kbps）与 fast mode plus（≤1000 kbps），不支持 High-speed 与 Ultra-Fast（`rp1-periph` §3.5 p.48）；Synopsys DW_apb_i2c v2.02（§3.5.1 p.48–49）；SCL、SDA 的焊盘应配上拉、限摆率与施密特触发（§3.5.1.3 p.49）。CM5 的 I²C 数三处写法见[两值并存](#两值并存与资料中的不一致)；命名总线：`SDA0`、`SCL0` 接 RP1 的 GPIO38、39，通常给 MIPI0，MIPI0 不用时可作通用 I²C（`cm5-ds` §2.6.1 p.10），两脚各有 1.8 kΩ 上拉到 `CM5_3.3V`（§4.2 表 4 第 80、82 脚 p.19）；`ID_SD`、`ID_SC` 通常留作识别 HAT 与控制 MIPI1 的设备（§2.6.2 p.10）。翻盖产品屏接哪个 MIPI 口由 `kyto/0.1/E00/T03` 定；本提案只写总线与出处，不做分配（R19；C02）。
+- **GPIO 中断。** 每个 GPIO 可在电平、去抖后的电平、边沿与滤波后的边沿上产生中断，共八种；滤波版本 “controlled by a time constant register, which operates in units of IO_BANK0 ticks”；用电平中断时，PCIe 的中断转消息块须启用 IACK 机制，否则主机可能漏中断（`rp1-periph` §3.1.2 p.17）；RP1 的中断经 PCIe MSI-X 送主机（§6.2 p.80）。
+- **滤波的时间基准。** tick 由 `clk_ref`（标称 XOSC）经运行时可改的整数分频得到，TICK_IOBANK0 是 GPIO 去抖与滤波的时间基准（`rp1-periph` §3.8 p.52）；参考时钟为 50 MHz 晶振（§2.5 p.11）；分频宽度两值见[两值并存](#两值并存与资料中的不一致)。滤波时间由 krepi 配置，不是候选参数（R19）。
+- **电平。** `GPIO_VREF` 接 `CM5_1.8V` 为 1.8 V、接 `CM5_3.3V` 为 3.3 V，也可由外部 2.5 V 供给，但只在 `CM5_1.8v` 上电时有效、其下降后 1 ms 内放尽；28 个 GPIO 合计负载不超过 50 mA（`cm5-ds` §2.9 p.11）。断电时：`cm5-ds` §4.2.1（p.23）写 CM5 断电或关机时任何引脚不得加外部电压；`rp1-periph` §3.1.3（p.17）写 RP1 焊盘在 IOVDD 为 0 V、引脚低于 3.63 V 时只流入很小的电流；两句都写，本文不判断哪一句对 CM5 的引脚适用。三档与各候选的对照见各候选的 P18。
+- **保留的引脚。** 首个实验台上 GPIO17 与 GPIO27 的回环保留（`progress/projects/kyto-0.1.md:91` 的 MD-01；DB49，`docs/decisions/0041-kyto-long-term-plan.md:294`）；本提案只计数，不分配（R19）。研究的 GPIO 预算（与键盘路径无关的需求 11–15 根）是研究推算（`docs/research/kyto-target/k-keyboard.md:367`）。
+
+**独立停止线（DB23，R11）。** 停止键不进矩阵、不经控制器时，接 RP1 的一个 GPIO，在去抖后的电平或滤波后的边沿上产生中断（`rp1-periph` §3.1.2 p.17），在 ADR-0049 决策 5 之内（“保留停止键可以走独立的 RP1 GPIO 线”，`docs/decisions/0049-krepi-display-input-connections.md:61`）。按决策 2，持 GPIO 页的域把它的边沿转给一个与 USB 无关的 GPIO 按键驱动，后者运行自己的输入设备服务，独立线在 xHCI 驱动或 USB 设备卡住时仍有效（`:50`）。采用独立线时，停止键的用法码“不由 kyto 固件给、落在 krepi 的配置上”是 kosmo 答复的推断（`kosmo-reply` :89，推断）。不走独立线时：路径一依赖控制器固件与 USB 枚举；路径二甲经扫描芯片的 FIFO，不依赖 USB，但在 krepi 配置芯片之前读不到（推理，由 `tca8418-ds` §8.6.2 p.25 与 §8.1 p.15 推出）。研究的判断：只有路径二、三或独立停止线能在 USB 之前读键（`docs/research/kyto-target/k-keyboard.md:415`），固件卡死时停止键的长按到不了驱动（`:348`）。接法由 D5 的选型 ADR 与 krepi 的输入栈定，选哪根 GPIO（C02，DB49）与 krepi 一侧的合并去重不在本任务（R11）。分立 USB 与分立 I²C 可加；模组不能（模组的 P05）。
+
+**启动协议驱动是否直接适用（P19，R09、R10，DB25）。**
+
+- **标准原文。** 子类 1 为启动接口子类，协议 1 为键盘（`usb-hid-1.11` §4.2 p.8、§4.3 p.9）；启动键盘描述符的修饰键字节为用法 224–231 的 8 个位，键码数组 6 字节，“Usage Page (Key Codes), Usage Minimum (0), Usage Maximum (255)”，输入报告 8 字节、输出报告 1 字节（附录 B.1 p.59–60）；“Boot Keyboards must support the boot protocol and the Set_Protocol request.”（附录 C p.63）；“When initialized, all devices default to report protocol.”，主机应在初始化时设定协议（§7.2.5、§7.2.6 p.54）。
+- **基本键、厂商页键与 Fn。** 基本键在 kyto 固件声明子类 1、协议 1，按 B.1 报告并支持 Set_Protocol 与 Set_Idle 时，可走 krepi 0.2 的启动协议键盘驱动（`plans/krepi-target-v0.2.md:49`）。厂商页的键与 Fn 在启动协议下不可用：键码数组只用 Key Codes 页（附录 B.1 p.60），键盘页 0x07 没有 Fn 的用法（`usb-hut` §10 p.89），Generic Desktop 页的 System Function Shift（0x97）不在启动报告之内（§4.5 p.43）。按 ADR-0051 决策 40、41，Fn 作有自己物理码的键上报、层在 kosmo 服务器解析（`docs/decisions/0051-kosmo-display-stack.md:703`、`:707`），所以 Fn 要报告协议与 krepi 的产品键盘驱动（DB25，`docs/decisions/0041-kyto-long-term-plan.md:271`）。
+- **0x78 Keyboard Stop，三条事实并列**（R09，只记事实，不定码）：在 B.1 键码数组的 0–255 之内（计算，`usb-hid-1.11` p.60）；不在附录 E 示例描述符的 0–101 之内（计算，p.69）；不在 HUT §10 Boot 一列标出的最低集合之内（`usb-hut` p.92）。krepi 关于启动协议后备下停止键的请求交 K16（`plans/kyto-target-scope.md:964`），本任务不处置。
+- **复合设备与指点接口。** HID 1.11 附录 E 的示例本身就是键盘加指点设备、用两个接口以支持启动协议（`usb-hid-1.11` 附录 E p.66、E.2 p.67、E.7 p.70）；“两者兼得的常见做法是复合设备”是研究的判断（DB25）。各候选的控制器能否呈现多个接口见各自的 P19。
+
+**与 ADR-0049 的核对依据（P21，R20）。** `krepi/0.1/F01/T04` 已关闭，ADR-0049 已合入，按它核对，后备不再适用。每个候选写四项：① 开发显示路径不适用（键盘不在显示路径上；与开发用 USB 键盘是否同一驱动路径见 P19）；② 到达驱动的是什么与它由哪个进程处理：每个 xHCI 一个主机驱动进程，每个 USB HID 设备（USB 接口）一个类驱动进程，经 IPC 取报告，运行该设备的输入设备服务；RP1 I²C 上的键盘一个驱动进程；独立停止线一个 GPIO 按键驱动；xHCI 驱动编程 DMA，在可信基，类驱动、I²C 键盘驱动与 GPIO 按键驱动不在；溢出与丢失怎样表现，停止键怎样进入（`docs/decisions/0049-krepi-display-input-connections.md:49–52`）；③ 渲染路径的硬件一侧不适用（键盘不涉及 CPU 软件渲染或 VideoCore）；④ 是否落在决策 5 的输入路径之内（`:61`）。输入设备服务提供规范化事件（HID 用法码、按下与释放、IRQ 时间戳、成包与丢失标记）与设备描述（`docs/architecture/interfaces.md:34`）。分界依负责人 2026-11-09 的已定输入第 2、3 条（`plans/krepi-id-migration.md:924–925`）与 ADR-0051 决策 40、41。平台、标准与三个候选一侧没有发现与已定分界不合的硬件事实：HID 把重复放在主机（`usb-hid-1.11` 附录 C p.62），TCA8418 没有重复、Fn 或层的逻辑；模组随附固件在键盘一侧解析层，属候选的代价（R05），不是硬件与分界的冲突；本提案不按 TS-08 登记。
+
+**与开发输入路径是否相同（P19 末项，R09）。** 开发用 USB 键盘的路径读作 krepi 0.2 的 xHCI 与启动协议键盘驱动（e00-t01 的 R09；`plans/krepi-target-v0.2.md:49`）；Pi 5 的 USB 由 RP1 的两个 xHCI 提供（`rp1-periph` 第 1 章 p.4）。路径一接 RP1 的 USB 3.0 口（直连或经一级集线器）时，基本键与开发用 USB 键盘同一控制器类型与同一启动协议驱动，报告协议部分要 krepi 的产品键盘驱动。路径二甲不同（RP1 的 I²C 与 GPIO 中断）；推理（由 `cm5-ds` §2.9 p.11 “correspond to the GPIO pins on the Raspberry Pi 5 40-pin header” 推出）：同一颗扫描芯片接 Pi 5 的 40 针时，SoC 一侧走与 CM5 相同的 RP1 I²C 与 GPIO。
+
+**krepi 版本的读法（R35）。** 任务行与不含中的“krepi 目标全集 0.2「设备权限、输入与显示」，后移时 0.3「产品屏与键盘驱动」”按 ADR-0052 决策 25 以条目名读：0.2 与 0.6「产品屏与键盘驱动」（浮动内容，默认 0.6），翻盖的产品键盘驱动随「翻盖整机的接入与验收」（`plans/krepi-target-scope.md:389`、`:598`）。
+
+### 接口列（P15、P16、P22）
+
+供 D5 的选型 ADR 核对候选落在 ADR-0049 决策 5 的输入路径之内（R21）。
+
+| 候选与路径 | SoC 一侧（P15） | 接 CM5 的口与占用（P16） | krepi 侧所需的驱动与服务（P22） | 决策 5 |
+| --- | --- | --- | --- | --- |
+| 分立 USB（路径一） | RP1 xHCI 上的 USB HID（全速设备），根口直连或经一级集线器 | 两个 USB 3.0 口之一的 USB 2.0 线对，占一个根口或一级集线器的一口；GPIO 0 根 | RP1 xHCI 主机驱动（每个 xHCI 一个进程）、HID 类驱动（每个 USB 接口一个进程）与启动协议键盘（krepi 0.2）；经集线器时加集线器驱动（krepi 0.2）；厂商页键与 Fn 另要报告协议的产品键盘驱动（DB25，K16；R35） | 句内 |
+| 分立 I²C（路径二甲） | RP1 的 I²C，加一根 RP1 GPIO 作 INT 的中断；没有中断线时 I²C 轮询 | 不占根口；I²C 2 根，INT 0 或 1 根，RESET 0 或 1 根（计算，2–4 根；只计数，不分配）；地址 0x34（固定） | RP1 的 I²C 控制器驱动；接 INT 时 RP1 GPIO 中断（电平中断要 IACK）；I²C 键盘驱动（每个 RP1 I²C 上的键盘一个进程：上电写配置、读 FIFO、处理溢出）；键号到 HID 用法码的配置 | 句内 |
+| 模组（路径一） | RP1 xHCI 上的 USB HID（全速设备），根口直连或经一级集线器 | 同分立 USB，经模组的 J2（JST-SH 4 针）；模组没有 USB 集线器；另由载板供 +3.3 V 与地（经 J3 或 J61，不是 GPIO） | 同分立 USB | 句内；J3 的 UART 不用 |
+| 独立停止线（分立 USB 与分立 I²C 可加；模组不能） | RP1 GPIO 的去抖后电平或滤波边沿中断 | 另加 1 根 GPIO | RP1 GPIO 与 GPIO 按键驱动（与 USB 无关）；IO_BANK0 tick 的启用与分频 | 句内 |
+
+kyto 文档中两族通用的 “scanning through GPIO or I2C” 一句与决策 5 不合，已登记 MD-25，经计划变更并入本任务 D6（L8、L9；R12、R34），由批 2 的 kyto PR 改写；本提案不改 kyto 文档。
+
+### 分立 USB 的输入路径
+
+| 编号 | 参数 | 值 | 出处 | 计算、参考或推理 |
+| --- | --- | --- | --- | --- |
+| P15 | SoC 一侧 | RP1 xHCI 上的 USB HID（全速设备），根口直连或经一级 USB 集线器；不接 BCM2712 的 DWC2（决策 5 不含；DWC2 在产品上只作设备）。独立停止线（若以后的布局采用）另接 RP1 的一个 GPIO | `rp1-periph` 第 1 章 p.4、第 5 章 p.62、§3.1.2 p.17；`docs/decisions/0049-krepi-display-input-connections.md:61`；`docs/decisions/0050-kyto-dwc2-device-port.md:46` | 参考（源码）：`linux-cm5-dts:186–194` |
+| P16 | 接 CM5 的 USB 口与根口占用 | 推荐：两个 USB 3.0 口之一的 USB 2.0 线对（USB3-0-DP、DM 脚 134、136，或 USB3-1-DP、DM 脚 163、165）；RP2040 只作全速设备（12 Mbps），用 USB 2.0 线对即可。占用：一个 USB 3.0 根口，或一级集线器的一口；与翻盖一个对外口合计 2 个（计算），载板上其他 USB 设备与要不要集线器留给 C19。模组自带 USB 集线器一项：不适用（分立方案）。所需 GPIO：0 根（独立停止线另 1 根） | `cm5-ds` §1.3 p.5、§2.4.1 p.8、§4.2 表 4 p.21、附录 B.1.1 表 14 p.34；`rp2040-ds` §4.1.1 p.383；`docs/decisions/0041-kyto-long-term-plan.md:145`、`:186`；`plans/krepi-target-v0.2.md:37` | 勘误：RP2040-E5，设备经集线器的事务转换器接入且同一转换器上另有频繁轮询的设备时，B0、B1 可能不能枚举，B2 已修（`rp2040-ds` 附录 B p.631–633）；经一级集线器时宜在开箱时核对 “RP2-B2”（P25）。RP2040-E15 只写 VL805 xHCI 与 Bulk IN 端点，对 RP1 的 xHCI 是否适用：未知（p.633–634） |
+| P17 | I²C | 不适用（路径一经 USB） | R19 | — |
+| P18 | I/O 电平与 `GPIO_VREF`；所需 GPIO 数 | 不适用：不接 CM5 的 GPIO，所需 GPIO 0 根；键盘一侧的扫描电平由 RP2040 的 IOVDD 定（P14）；独立停止线（若采用）按 `GPIO_VREF` 的三档，由以后的布局与载板设计定 | `cm5-ds` §2.9 p.11 | — |
+| P19 | 启动协议驱动是否直接适用 | **基本键**：可以，前提是 kyto 固件声明启动接口（子类 1、协议 1），按 B.1 送 8 字节报告，支持 Set_Protocol 与 Set_Idle。**厂商页键与 Fn**：启动协议下不可用，要报告协议与产品键盘驱动（[平台一侧](#平台一侧)）。**描述符是否声明启动协议**：无随附描述符，由 kyto 固件定（固件的编写见不含）。**能否呈现多个接口**：能，ROM 的 USB 引导程序冷启动时同时呈现大容量存储与 PICOBOOT 两个接口（表 168 的 `disable_interface_mask` 写 “0 To enable both interfaces (as per a cold boot)”，p.135；§2.8.5 写 PICOBOOT 接口 “may be used concurrently with the USB Mass Storage Interface”，p.144）；设备模式支持至多 32 个端点（0–15 各有 IN 与 OUT）与控制、同步、批量、中断四种端点；kyto 固件用几个接口由 kyto 固件定。**指点接口（DB65）**：控制器能呈现多个接口（同上）；指点接口的预留属 K12（不含）。**与开发用 USB 键盘**：接 USB 3.0 口（直连或经一级集线器）时同一驱动路径（基本键） | `usb-hid-1.11` §4.2 p.8、§4.3 p.9、附录 B.1 p.59–60、附录 C p.63、F.3 p.74；`usb-hut` §10 p.89、p.92；`rp2040-ds` §4.1.1.1.1 p.383、§2.8.3.1.5 表 168 p.135、§2.8.5 p.144；`plans/krepi-target-v0.2.md:49` | 推理：“两者兼得的常见做法是复合设备”是研究的判断（`docs/decisions/0041-kyto-long-term-plan.md:271`） |
+| P20 | 事件产生的位置 | 见下表 | — | — |
+| P21 | 与 ADR-0049 的配合 | ① 不适用。② 到达驱动的是 RP1 xHCI 上中断 IN 端点送来的 HID 报告，由该 xHCI 的主机驱动进程与该键盘接口的类驱动进程处理；报告是当前按住的键的列表，不是按下与释放的码，按下与释放由主机比较前后两份报告得出，一份报告可含多个事件、顺序不定。溢出：启动协议下超过 6 个非修饰键或组合无法确定时报 ErrorRollOver；报告协议下由 kyto 固件定（固件的编写见不含）。停止键：在矩阵中时作为 kyto 固件分配的一个用法码随报告到达（码在 K16），由该键盘的类驱动按配置识别这一个码与时长；独立停止线经 RP1 GPIO 的 GPIO 按键驱动到达，在 xHCI 驱动或 USB 设备卡住时仍有效。轮询间隔由端点描述符的 bInterval 定，由 kyto 固件定（附录 E 的示例为 0x0A）。③ 不适用。④ 在决策 5 的输入路径之内（RP1 xHCI 上的 USB HID；独立停止线走 RP1 GPIO 也在句内） | `docs/decisions/0049-krepi-display-input-connections.md:49–52`、`:61`；`usb-hid-1.11` 附录 C p.62–63、附录 E.5 p.69、F.3 p.74；R20 | 推理：ErrorRollOver 要映射到 IF-24 的“成包与丢失标记”、不能静默丢键（`docs/research/kyto-target/k-keyboard.md:399`），路径一的 IRQ 时间戳是主机收到报告的时刻（`:365`），都是研究的判断。未写入固件时 RP2040 以 USB 大容量存储设备加 PICOBOOT 枚举，不是 HID 设备（`rp2040-ds` §2.8.1 p.130、§2.8.4 p.143），krepi 的 HID 驱动不会绑定 |
+| P22 | krepi 侧所需的驱动与服务 | 见[接口列](#接口列p15p16p22)；灯经 HID 输出报告下发（P12）；产品键盘驱动的版本按 R35 读 | `docs/decisions/0049-krepi-display-input-connections.md:49–50`；`plans/krepi-target-v0.2.md:49`；`plans/krepi-target-scope.md:598`；R18、R21、R35 | — |
+
+**事件表（P20，R05）。** 目标位置按已定分界（`plans/krepi-id-migration.md:924–925`；`docs/architecture/interfaces.md:14`），Fn、Shift 与 Alpha 按 ADR-0051 决策 40、41（`docs/decisions/0051-kosmo-display-stack.md:701–712`、`:714–722`）。本候选没有随附固件，“本候选”一列写 kyto 固件按 R05 的目标行为与 HID 1.11 的事实。
+
+| 事件 | 目标：键盘一侧 | 目标：krepi 驱动 | 目标：kosmo 服务器 | 本候选（实际） | 出处 |
+| --- | --- | --- | --- | --- | --- |
+| 按下 | 按物理身份交出 | 交出规范化事件 | — | 键盘一侧在报告中列出按住的键（kyto 固件分配的用法码，R07）；按下的边沿由主机比较前后报告得出 | `usb-hid-1.11` 附录 C p.62；R05、R07 |
+| 释放 | 按物理身份交出 | 交出规范化事件 | — | 键从报告中消失即释放 | 同上 |
+| 重复 | — | — | 产生 | 不在键盘一侧：“implemented by the host and not in the keyboard”；kyto 固件不做重复 | `usb-hid-1.11` 附录 C p.62、F.4 p.75 |
+| 修饰键 | 交出按住状态 | — | 施加 | 启动报告第 0 字节为 8 位修饰键状态（用法 224–231），只报状态；ADR-0051 决策 41 的 `ModSet` 低 8 位按 0x07:0xE0+i | `usb-hid-1.11` 附录 B.1 p.59–60；`docs/decisions/0051-kosmo-display-stack.md:719` |
+| 长按 | — | 只识别保留停止键的长按 | 其余长按 | 键盘一侧不判断长按 | `usb-hid-1.11` 附录 C p.62；`docs/decisions/0033-kosmo-long-term-plan.md:191` |
+| 取消（停止） | 按物理身份交出 | 保留停止键的长按直通 root supervisor | 短按取消焦点内的作业 | 在矩阵中时依赖 kyto 固件与 USB 枚举；独立停止线经 RP1 GPIO，不经 RP2040 | R11；`plans/krepi-id-migration.md:925`；`docs/decisions/0049-krepi-display-input-connections.md:50` |
+| Fn | 作有自己物理码的键交出按下与释放 | 原样交出 | 按住生效，层在服务器解析；没有锁定与指示 | kyto 固件把 Fn 当普通物理键上报，不在内部解析 Fn 或层（R05）；键盘页没有 Fn 用法，厂商页的码属 K16；启动协议下不可用（P19） | `docs/decisions/0051-kosmo-display-stack.md:707`；`usb-hut` §10 p.89；R05 |
+| Shift、Alpha 的锁存与锁定 | 交出按下与释放 | — | 锁存-锁定三态机在服务器 | kyto 固件不做锁存或锁定 | `docs/decisions/0051-kosmo-display-stack.md:706`；R05 |
+
+与目标的差别：HID 中的按下与释放是主机比较报告得出的边沿，不是键盘一侧单独送出的事件（`usb-hid-1.11` 附录 C p.62）；写作代价，不排除（R05）。
+
+### 分立 I²C 的输入路径
+
+| 编号 | 参数 | 值 | 出处 | 计算、参考或推理 |
+| --- | --- | --- | --- | --- |
+| P15 | SoC 一侧 | RP1 的 I²C 控制器，加一根 RP1 GPIO 作 TCA8418 INT 的中断；没有中断线时 RP1 的 I²C 轮询（ADR-0049 决策 5 两种都在句内）；采用独立停止线时另接一根 RP1 GPIO。不经 USB，不接 DWC2 | `rp1-periph` §3.5 p.48、§3.1.2 p.17；`cm5-ds` §2.6 p.10；`docs/decisions/0049-krepi-display-input-connections.md:61` | — |
+| P16 | 接 CM5 的 USB 口与根口占用；所需引脚数 | 不适用（不经 USB），不占根口；模组自带 USB 集线器一项不适用。所需引脚（只计数，不分配）：SDA、SCL 两根（可与地址不同的器件共用一条总线）；INT 一根 GPIO，或按决策 5 不接 INT、轮询（0 根）；RESET 接一根 GPIO，或不主动控制时经上拉接 VCC（0 或 1 根）；采用独立停止线时另加 1 根 | `tca8418-ds` 引脚表 p.3；§8.5.1 p.21；`docs/decisions/0049-krepi-display-input-connections.md:61`；R11、R12 | 计算：2–4 根（不接 INT、不接 RESET 时 2 根；两者都接时 4 根）；加独立停止线 3–5 根 |
+| P17 | I²C：地址、速度、中断线；所用的 CM5 I²C 总线 | **地址**：7 位 0110100，即 0x34；引脚表中没有地址选择脚，地址固定。**速度**：Standard 0–100 kHz、Fast 0–400 kHz、Fast-mode Plus 0–1000 kHz，与 RP1 的 fast mode plus 相合。CFG 的 AI 位开读写自动递增。**中断线**：INT 开漏、低有效，经上拉接 VCC；VOL 为 0.4 V 时 IOL 3 mA（MIN 列）；有未读事件时 INT 保持有效，FIFO 读空之前不撤销；CFG 的 `INT_CFG` 置位时，仍有未决事件的中断撤销 50 µs 后再有效（数据手册写便于边沿触发的应用）；`KE_IEN` 为 0 时键事件不拉低 INT。**CM5 的 I²C 总线**：只写总线与出处，见[平台一侧](#平台一侧) | `tca8418-ds` 表 8 p.25；引脚表 p.3；§6.5 p.5；§6.6 p.6；p.1；§8.3.5、§8.3.5.1 p.20；§8.6.2.1 p.28；§8.6.2.4 p.30；`rp1-periph` §3.5 p.48；`cm5-ds` §2.6.1、§2.6.2 p.10 | 计算：二进制 0110100 即 0x34。推理（由 §8.6.2.3 p.29 的事件计数可随时读出、§8.6.2 p.25 “All registers can be read and written to by the system master” 与 §8.6.2.1 推出）：不接 INT 时键事件仍入 FIFO，由轮询取走；数据手册没有单列不接 INT 的用法 |
+| P18 | I/O 电平与 `GPIO_VREF` 三档；所需 GPIO 数 | TCA8418 的 VCC 1.65–3.6 V，VIH ≥0.7 × VCC、VIL ≤0.3 × VCC，VIH 上限 3.6 V；SDA、SCL、INT、RESET 的上拉接 TCA8418 的 VCC。CM5 的 GPIO 组由 `GPIO_VREF` 供电，三档为 1.8 V、3.3 V 与外部 2.5 V（[平台一侧](#平台一侧)）；`SDA0`、`SCL0` 内部上拉到 `CM5_3.3V`。VCC 取哪一档由载板与电源域设计定（W16）。所需 GPIO 数见 P16 | `tca8418-ds` p.1；§6.3 p.4；引脚表 p.3；`cm5-ds` §2.9 p.11、§4.2 表 4 p.19、§4.2.1 p.23 | 对照（计算）：1.8 V、2.5 V、3.3 V 三档都在 TCA8418 的 1.65–3.6 V 之内；`SDA0`、`SCL0` 的 3.3 V 上拉低于 VIH 上限 3.6 V。与开关最小额定 2 V DC 的对照：1.8 V 档低于，2.5 V、3.3 V 档在额定之内（P14） |
+| P19 | 启动协议驱动是否直接适用 | 不适用：本路径不经 USB，HID 启动协议、描述符、复合设备与指点接口都不适用（R09、R10）；基本键、厂商页键与 Fn 同走 RP1 的 I²C 与 GPIO 驱动。与开发用 USB 键盘不是同一驱动路径（P22）。HID 用法码由 krepi 驱动的配置分配：把芯片的键号（1–80、97–114）映射到 HUT 1.6 §10 的用法（R07）；键盘页 0x07 没有 Fn 的用法，Fn 与数学键的码属 K16 | R07、R09、R10；`tca8418-ds` 表 1–3 p.15–16；`usb-hut` §10 p.89 | 研究的判断：路径二、三的产品键盘驱动更可能落在 krepi 目标全集 0.3「产品屏与键盘驱动」（`docs/research/kyto-target/k-keyboard.md:404`），按 R35 以条目名读作 0.6「产品屏与键盘驱动」（浮动内容，默认 0.6） |
+| P20 | 事件产生的位置 | 见下表 | — | — |
+| P21 | 与 ADR-0049 的配合 | ① 不适用。② 到达驱动的是扫描芯片 FIFO 中的事件，每个 1 字节（位 7 为按下或释放，位 6:0 为键号），至多 10 个；接 INT 时另有一根开漏低有效的 INT。处理它的是 RP1 I²C 上的键盘驱动进程，运行该键盘的输入设备服务，不编程 DMA，不在可信基。驱动经 I²C 读 `INT_STAT`、`KEY_LCK_EC` 的 [3:0]（事件数）与 `KEY_EVENT_A`，读完计数后再读一次 `INT_STAT` 确认没有新事件。时序：键事件到 INT 有效 20–60 µs；检出时延两值（P11）。FIFO 事件没有时间字段。溢出：默认模式下新事件丢失，另一模式挤出最早的事件；溢出指示是 `INT_STAT` 的 `OVR_FLOW_INT`，默认模式下是否置位：未知；勘误写溢出中断出现时 “data is already being lost”。停止键：作为矩阵中的一个键，键号由行列固定决定；或作为 GPI，键号 97–114，按下与释放都入 FIFO；所以驱动可按配置中登记的一个键号识别这个物理键，不需要键位表。作 GPI 时，开着去抖的脚在状态变化前读 `GPIO_DAT_STAT` 只得默认值。停止键在扫描芯片内时经 I²C 读，不依赖 USB 枚举与键盘一侧的固件，但依赖 krepi 的 RP1 I²C（与接 INT 时的 GPIO 中断）驱动与上电后写入的配置。③ 不适用。④ 在决策 5 的输入路径之内（RP1 的 I²C 加一根 RP1 GPIO 中断，或 I²C 轮询；不是经 RP1 GPIO 的矩阵扫描：矩阵由 TCA8418 扫描，CM5 的 GPIO 只接 I²C、INT 与可选的 RESET） | `tca8418-ds` §8.3.1.3 p.16；§8.6.2.3 p.29；§8.6.2.4 p.30；§6.8 p.7；§8.3.1.4 p.17；§8.6.4 p.36；表 1–3 p.15–16；§8.6.2.11 p.32；§8.3.1.2 p.16；§8.6.2.8 p.31；`docs/decisions/0049-krepi-display-input-connections.md:49–51`、`:61` | 推理：同一批事件只能共用读出前那次中断的时间（由 §8.6.2.4 推出）；没有中断线、由驱动轮询时，事件到达驱动的时刻取决于轮询（由上一条推出）；轮询间隔由 krepi 定，取值范围不在 D1–D3（e00-t01 的 R24）。“路径二、三的 IRQ 紧跟按键变化”“不能静默丢键”是研究的判断（`docs/research/kyto-target/k-keyboard.md:365`、`:399`） |
+| P22 | krepi 侧所需的驱动与服务 | ① RP1 的 I²C 控制器驱动（DW_apb_i2c v2.02 的配置；时钟取自 `clk_sys`；SCL、SDA 的焊盘开上拉、限摆率与施密特）。② 接 INT 时 RP1 的 GPIO 中断：INT 为电平有效，也可按 `INT_CFG` 用作边沿；用电平中断时须启用 IACK。不接 INT 时按 I²C 轮询。③ I²C 键盘驱动：上电后写配置（寄存器复位值为 0）；中断或轮询时按数据手册的步骤读 FIFO，再向 `INT_STAT` 的对应位写 1 清中断；处理溢出。④ 键号到 HID 用法码的配置（R07）。⑤ 保留停止键按键号登记在输入设备服务的配置中。⑥ 独立停止线（若采用）：GPIO 按键驱动。⑦ xHCI、HID 与集线器驱动：不适用。产品键盘驱动的版本按 R35 读 | `rp1-periph` §3.5.1、§3.5.1.3 p.48–49；§3.1.2 p.17；`tca8418-ds` §8.3.1.3 p.16；§8.6.2.1–§8.6.2.4 p.28–30；`plans/krepi-id-migration.md:925`；`docs/decisions/0049-krepi-display-input-connections.md:49–51` | 推理：INT 怎样到达 I²C 键盘驱动（经持 GPIO 页的域转办，还是驱动自持该 GPIO），ADR-0049 决策 2 只就独立停止线写了“持 GPIO 页的域把它的边沿转给”，对键盘的 INT 没有写明：未知，由 krepi 定 |
+
+**事件表（P20，R05）。** “本候选”一句取 `tca8418-ds`；没有描述的写“数据手册没有描述”，不推断为“不做”。
+
+| 事件 | 键盘一侧 | krepi 驱动 | kosmo 服务器 | 出处 |
+| --- | --- | --- | --- | --- |
+| 按下 | 目标：按物理身份交出。本候选：扫描芯片把按下作为 FIFO 事件存入（位 7 为 1，位 6:0 为键号，矩阵 1–80 由行列决定，GPI 97–114），接 INT 时拉低 INT；与目标一致 | 读 FIFO，按配置把键号转为用法码，交出按下事件（带 IRQ 时间戳，IF-24） | 键位表与键义 | `tca8418-ds` §8.3.1.3 p.16、§8.6.2.4 p.30、表 1–3；`docs/architecture/interfaces.md:34` |
+| 释放 | 同上，位 7 为 0；与目标一致 | 同上 | 同上 | 同上 |
+| 重复 | 目标：不产生。本候选：数据手册没有描述自动重复 | 不产生 | 产生（目标） | `tca8418-ds` §8.3 各节 p.15–20；`plans/krepi-id-migration.md:924` |
+| 修饰键 | 目标：交出按住状态，不施加。本候选：FIFO 只有键号与按下或释放位，修饰键与其他键一样是一个键号 | 按配置把修饰键的键号转为 0x07:0xE0–0xE7 的用法码 | 施加（目标；`ModSet` 低 8 位按这些用法码） | `tca8418-ds` §8.6.2.4 p.30；`docs/decisions/0051-kosmo-display-stack.md:719` |
+| Fn | 目标：作有自己物理码的键交出按下与释放。本候选：数据手册没有描述功能键或层；Fn 是矩阵中的一个键号（或一根 GPI），按下与释放照常入 FIFO；与目标一致 | 原样交出 | 按住生效，层在服务器解析；没有锁定与指示 | `tca8418-ds` §8.6.2.4 p.30；`docs/decisions/0051-kosmo-display-stack.md:707` |
+| Shift、Alpha 的锁存与锁定 | 目标：交出按下与释放。本候选：数据手册没有描述锁存或锁定 | — | 锁存-锁定三态机在服务器 | `docs/decisions/0051-kosmo-display-stack.md:706` |
+| 芯片内的固定组合 | 本候选：键 1、11、21 同时按下置 `INT_STAT` 的 `CAD_INT` 位，“this key combination that triggers a CAD interrupt is not adjustable”；三键仍作为三个按下存入 FIFO；CFG 中没有关闭这一识别的位；勘误：1 + 11、1 + 21、21 + 1 + 11 也会误置，“There is no system workaround”。与目标不同，写作代价：只置状态位，事件流不变 | 不读 `CAD_INT` 时按 FIFO 事件处理 | 组合与键位表（目标） | `tca8418-ds` §8.3.4 p.20；§8.6.2.1 p.28；§8.6.2.2 p.29；§8.6.3 p.35 |
+| 锁键 | 本候选：锁定后不产生键事件中断、不记录键事件，按两个解锁键解锁；寄存器复位值为 0，`K_LCK_EN` 默认 0，即默认不上锁 | 不写锁键寄存器即不启用 | — | `tca8418-ds` §8.3.2 p.18；§8.6.2.3 p.29；§8.6.2 p.25 |
+| 长按 | 目标：不产生。本候选：数据手册没有描述长按；FIFO 事件没有时间字段 | 只识别保留停止键的长按（目标） | 其余长按（目标） | `tca8418-ds` §8.6.2.4 p.30；`plans/krepi-id-migration.md:924–925` |
+| 取消（停止） | 本候选：作为矩阵中的一个键或一根 GPI 交出按下与释放；或采用独立停止线 | 短按转码交出；保留停止键的长按按登记的键号识别、直通 root supervisor | 短按取消焦点内的作业 | `plans/krepi-id-migration.md:925` |
+
+### 模组的输入路径
+
+| 编号 | 参数 | 值 | 出处 | 参考（源码）或推理 |
+| --- | --- | --- | --- | --- |
+| P15 | SoC 一侧 | 路径一：RP1 xHCI 上的 USB HID（RP2040 为全速设备），根口直连或经一级集线器。独立停止线：无，模组不能让停止键单独接线（P05）。不接 DWC2 | `prk-hw:216`；`prk-pcb:1168`；`rp1-periph` 第 1 章 p.4；`rp2040-ds` §4.1.1.1.1 p.383；`docs/decisions/0049-krepi-display-input-connections.md:61` | — |
+| P16 | 接 CM5 的 USB 口与根口占用；所需引脚数 | J2（JST SM04B-SRSS-TB，4 针：+5V、D−、D+、地；D+、D− 各经 27.4 Ω 串联电阻接 RP2040）接 CM5 两个 USB 3.0 口之一的 USB 2.0 线对，占一个根口或一级集线器的一口；与翻盖一个对外口合计 2 个（计算），其余留给 C19。**模组没有 USB 集线器**：PCB 上的 IC 只有 U1、U2、U3、U12（计算），所以可接在一级集线器之后（R09）。另需载板供 +3.3 V 与地（经 J3 或 J61 的 1 脚与地脚，不是 GPIO）。所需 CM5 GPIO：0 根 | `prk-pcb:1168`（J2）、`:834`（J3）、`:28848`（J61）；`prk-sch-mcu:7244`、`:7296`、`:11366`、`:11622`；`cm5-ds` §4.2 表 4 p.21、附录 B.1.1 表 14 p.34；`docs/decisions/0041-kyto-long-term-plan.md:186` | 计算：D+ 网接 J2 的 3 脚与电阻 R1，D− 网接 J2 的 2 脚与电阻 R2（`prk-pcb` 焊盘的网） |
+| P17 | I²C | 不适用（路径一经 USB）。模组上的 I²C 只作记录：RP2040 的 GPIO0（SDA）、GPIO1（SCL），经电阻 R9、R7 各 4.7 kΩ 上拉到 +3V3，接 J1（传感器）与 J4（AUX，XFCN F1002-B-04-20T-R，4 针 1.0 mm FPC：地、SDA、SCL、+3V3；原理图注 “To SSD1306”）；RP2040 作主机，没有通往主机的中断线（P03） | `prk-pcb:327`、`:73344`；`prk-sch-mcu:7882`、`:7934`、`:3668`、`:10457`、`:11878` | 参考（源码）：main.c:120–131 |
+| P18 | I/O 电平与 `GPIO_VREF`；所需 GPIO 数 | 不适用：不接 CM5 的 GPIO，所需 GPIO 0 根。模组的 I/O 电平为 3.3 V（P14）；USB 的 D+、D− 由 RP2040 的 USB PHY 驱动，不经 `GPIO_VREF` | `rp2040-ds` §2.9.1 p.151、§4.1.1.1.1 p.383 | — |
+| P19 | 启动协议驱动是否直接适用 | **基本键**：可走启动协议，由 kyto 固件声明。**厂商页键与 Fn（HYPER）**：启动协议下不可用；按 ADR-0051 决策 40、41，HYPER 作有自己物理码的键上报，要报告协议与 krepi 的产品键盘驱动（DB25）。**描述符**：由 kyto 固件定，随附固件的现状见右列。**能否呈现多个接口（含指点接口）**：能，控制器同分立 USB 的 P19（RP2040）。**与开发用 USB 键盘**：接 USB 3.0 口（直连或经一级集线器）时同一驱动路径（基本键） | `usb-hid-1.11` 附录 B.1 p.59、附录 C p.62–63；`usb-hut` §10 p.89；`rp2040-ds` §2.8.3.1.5 表 168 p.135、§2.8.5 p.144；R07、R09 | 参考（源码）：随附固件的 HID 接口协议参数为 `HID_ITF_PROTOCOL_KEYBOARD`，bInterval 5（usb_descriptors.c:187）；报告描述符带 Report ID，含键盘、鼠标、消费者控制与游戏手柄四种报告（:145–150）；另有一个 MNT 的复位接口（:189）；VID 为 pid.codes（:42–43） |
+| P20 | 事件产生的位置 | 见下表 | — | — |
+| P21 | 与 ADR-0049 的配合 | ① 不适用。② 到达驱动的是 RP1 xHCI 上的 HID 报告，由 xHCI 主机驱动进程与该键盘接口的类驱动进程处理；启动协议下超过 6 个非修饰键或无法确定组合时报 ErrorRollOver；矩阵有每键二极管（P11）。停止键：没有独立停止线，停止键在矩阵中，作为 kyto 固件分配的用法码随报告到达，依赖 RP2040 的固件与 USB 枚举；驱动按配置识别该码，不需要键位表。③ 不适用。④ 在决策 5 的输入路径之内（RP1 xHCI 上的 USB HID，根口直连或经一级集线器）；J3 的 UART 不用 | `docs/decisions/0049-krepi-display-input-connections.md:49–52`、`:61`；`usb-hid-1.11` 附录 C p.62、F.3 p.74；R11 | 研究的判断：只有路径二、三或独立停止线能在 USB 之前读键（`docs/research/kyto-target/k-keyboard.md:415`）；IRQ 时间戳同分立 USB（`:365`） |
+| P22 | krepi 侧所需的驱动与服务 | 见[接口列](#接口列p15p16p22) | R21 | — |
+
+**事件表（P20，R05）。** 目标位置同前两个候选；随附固件是现状（参考（源码）），kyto 固件按 R05 的目标行为写，随附行为与目标不同的写作代价，不作排除。
+
+| 事件 | 目标：键盘一侧 | 目标：krepi 驱动 | 目标：kosmo 服务器 | 随附固件（参考（源码）） | 与目标的差别 |
+| --- | --- | --- | --- | --- | --- |
+| 按下、释放 | 按物理身份交出 | 交出规范化事件 | — | 键盘一侧按键表换成 HID 用法码后上报，HYPER 层的键送层后的码（matrix.h:98–165；main.c:466–467） | 不是物理身份，写作代价 |
+| 重复 | — | — | 产生 | 随附固件中没有看到键盘一侧的重复（main.c 中含 “repeat” 的行只有 5 ms 定时器的声明与调用，:45、:159、:160、:607，与菜单的注释，:461）；HID 规定重复由主机实现（`usb-hid-1.11` 附录 C p.62） | 无 |
+| 修饰键 | 交出按住状态 | — | 施加 | 作键码上报（matrix.h 中的 KEY_LEFTSHIFT 等） | 无 |
+| Fn（HYPER）与层 | 作有自己物理码的键交出 | 原样交出 | 按住生效，层在服务器解析 | **键盘一侧**解析，HYPER 本身不上报（main.c:446–448、:478–481） | 不同，写作代价；换 kyto 固件后改为按物理码上报 |
+| 长按 | — | 只识别保留停止键的长按 | 其余长按 | HYPER+ENTER 按住超过 1000 ms 经 UART 让系统控制器开机（main.c:438–445） | 键盘一侧有长按，写作代价；kyto 固件不做 |
+| 取消（停止） | 按物理身份交出 | 保留停止键的长按直通 root supervisor | 短按取消焦点内的作业 | 没有停止键 | 停止键依赖 kyto 固件与 USB 枚举 |
+| Shift、Alpha 的锁存与锁定 | 交出按下与释放 | — | 锁存-锁定三态机在服务器 | 随附固件中没有看到锁存 | 无 |
+
+### kyto 固件要做的事
+
+按 ADR-0039 决策 7，只列事项与出处，不写固件代码；固件的外部依赖、路径、验证与写入授权另以 ADR 定（`docs/decisions/0039-kyto-form-families-and-cm5-platform.md:73–76`）。分立 I²C 没有固件，不在本节；它要由 krepi 驱动写入的配置见其 P10、P22。
+
+**分立 USB（RP2040）。**
+
+1. **引导与 flash**：flash 第二阶段引导（256 字节，带 CRC32 校验）要与所选 flash 匹配（`rp2040-ds` §2.8.1 p.130、§2.8.1.3 p.131）；flash 的选型属 PCB。
+2. **时钟**：`clk_usb` 须为 48 MHz（`rp2040-ds` §4.1.2.1 p.384）；用 USB 时 `clk_sys` 须比 `clk_usb` 至少快 10 %（勘误 RP2040-E16，p.634）。
+3. **USB 设备与 HID**：设备、配置、接口、端点与 HID 描述符；用启动协议时声明启动接口并支持 Set_Protocol，复位后回到非启动协议；支持 Set_Idle 与 Get_Report（`usb-hid-1.11` 附录 C p.62–63、F.3 p.74）；报告协议的描述符与厂商页的码属 K16。
+4. **扫描与去抖**：矩阵扫描、去抖算法与数值（开关抖动 ON、OFF 各 ≤5 ms，寿命试验后 ≤10 ms，`choc-d01-spec` §2.1.4 PDF p.2、§2.3.5 PDF p.5）；行列与引脚的分配属 PCB。
+5. **报告内容**：只报物理身份，不做重复、不解析 Fn 或层、不判断长按、不做 Shift 与 Alpha 的锁存或锁定（R05；ADR-0051 决策 40）；Fn 作有自己物理码的键上报；用法码由 kyto 固件分配（R07），选码属 K16（不含）；超过报告计数或组合无法确定时报 ErrorRollOver（`usb-hid-1.11` 附录 C p.62、F.3 p.74）。
+6. **灯**：只按主机的 Set_Report(Output) 点灯（`usb-hid-1.11` 附录 C p.62；R07）。
+7. **挂起与唤醒**：控制器支持挂起、恢复与设备发起的远程恢复；没有 VBUS 检测时分不清断开与挂起（`rp2040-ds` §4.1.2.8.4 p.391）；低功耗用 SLEEP 或 DORMANT（§2.11.2、§2.11.3 p.161）；是否接 VBUS 检测由固件 ADR 与 PCB 定。
+8. **勘误**：不用 EP_ABORT（E2）；E5 在 B0、B1 上要软件补救，B2 已修（经一级集线器时相关）；E15 只涉及 VL805 与 Bulk IN（`rp2040-ds` 附录 B p.630–634）。
+9. **更新路径**：固件可调用 ROM 的 `_reset_to_usb_boot` 进入 BOOTSEL（`rp2040-ds` 表 168 p.135），或在复位时拉低 QSPI 片选（§2.8.1 p.130），或经 SWD（§2.3.4 p.61）；UF2 要按 4 kB 扇区写满（E14，p.627–628；§2.8.4.2 p.144）。每次写入须负责人授权（ADR-0036 决策 4）。
+
+**模组（RP2040）。** 第 1–3、5–9 项同分立 USB（同一颗 RP2040），另有：
+
+| 项 | 内容 | 依据 |
+| --- | --- | --- |
+| 扫描 | 6 × 12 矩阵，每键二极管；行脚、列脚见 P09；第 6 行 4 个轨迹球按钮作普通物理键还是作指点按钮，由 kyto 固件与 K12 定 | P09、P11、P13 |
+| 上报 | HYPER 作普通物理键上报，不在固件中换键表（与随附固件不同，P07、P20） | R05；ADR-0051 决策 40、41 |
+| 背光与灯 | 背光默认关；只在主机命令时置高 GPIO25 并经 LED_DATA 写颜色；关断时置低 GPIO25；不按自己的状态点灯 | P12、P29、P30；R07 |
+| 引导与写入 | 写入经 USB 引导程序（按 PROG 或经 picotool）或 J61 的 SWD；每次写入须负责人授权（ADR-0036 决策 4） | P10 |
+| 不用的接口 | J3 的 UART 与 J1、J4 的 I²C 外设不在 kyto 的用途内（UART 不在决策 5 之内） | P03 |
+| 工具链 | Rust：embassy-rp 0.10.0、rp2040-hal 0.12.0（推理）；外部依赖、路径与验证另以 ADR 定 | `crate-embassy-rp`；`crate-rp2040-hal`；ADR-0039 决策 7 |
+
+## D3：交期、样件到位条件与配合项
+
+### 渠道（P23）
+
+CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引用查询日期（e00-t01 的 R25）。查询日期都是 2026-11-18（America/Los_Angeles），表中的取页时间写 UTC。页面以通用浏览器 User-Agent 或 curl 取得（各目录的 `access.txt` 照记），不带 Cookie 与个人信息，没有登录、建账户、询价或索样，也没有填写到货通知；副本放在项目组工件目录 `kyto/0.1-e00-t04/sources/` 下各自的新目录，各目录有访问记录与 `SHA256SUMS`。页面没写的写“未知”。分立方案按零件写渠道（R25）。
+
+**开关 CPG135001D01（两个分立方案共用）。** 制造商一侧：`kailh.com` 英文产品页写包装 1 bag 1000 PCS、1 CTN 6000 PCS，注意事项写 “Please order with the n (integer) times of the MOQ”，MOQ 的数值未写，未知（`choc-d01-en:324`、`:332`、`:418`）。`kailhswitch.com` 上另一个 PG1350 料号（D03）的页面写 “Small order acceptable: 4,000 pieces”（`choc-d03-ks:218`），不是本料号的页面，不作本料号的最小订购量。
+
+| 渠道 | 料号 | 单价 | 库存状态 | 最小订购量 | 标称交期 | 取页时间（UTC） | 保存副本与 SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| LCSC（`cp2-lcsc-choc-d01`） | C400229（MPN CPG135001D01，品牌 Kailh） | 0.6488–1.3352 美元；数量阶梯：1 只 1.3352，10 只 1.0546，30 只 0.9143，100 只 0.7755，500 只 0.6925，1,000 只 0.6488（页面数据 productPriceList，`:71`） | 页面数据 stockNumber 5 | 页面数据 minBuyNumber 1；整盒 minPacketNumber 1000（minPacketUnit Box） | 未知（页面未写） | 2026-11-18 22:28:33 | `cp2-lcsc-20261118/C400229.html`；`86b2fff102121a082cadbf0ffd6f4c7b40f2d2b370b245c531c6b2101c03cbce` |
+| Adafruit（`cp2-ada-5113`） | Product ID 5113，“Kailh CHOC Low Profile Red Linear Key Switches - 10-pack”；页面的 Datasheet 链接文件名为 `CHOC+keyswitch_Kailh-CPG135001D01_C400229.pdf`（`:997`） | 每包 10 只：1–9 包 11.95 美元，10–99 包 10.76 美元，100 包起 9.56 美元（`:177`、`:886–897`） | 44 in stock（`:179`、`:1202`） | 页面未写最小订购量；按 10 只一包出售 | 未知（页面未写） | 2026-11-18 22:23:41 | `cp2-kailh-choc-retail-20261118/adafruit-5113.html`；`e14f33181b1764e86de096b2d0499f8443cb68e5ea3f5243698fc714fdb18b74` |
+
+单价按币种与包装分列：计算 11.95 ÷ 10 约为 1.20 美元每只（1–9 包），9.56 ÷ 10 约为 0.96 美元每只（100 包起）。Adafruit 5113 与 Kailh 料号的对应只按其 Datasheet 链接的文件名照录，不另推断；该页写的键程公差与制造商不同（[两值并存](#两值并存与资料中的不一致)），渠道页面只用于 CP-2，不作参数出处。keeb.io、Mechboards、The Thocc Exchange 与 The Pi Hut 的 Choc 页面拒绝脚本访问，没有取值（`screen-tries`）；它们不在负责人第 57 批的保存清单之内。
+
+**控制器 RP2040（分立 USB）。** 制造商一侧：数据手册表 638 写 7″ 卷 500 颗 SC0914(7) 建议零售价 400.00 美元，13″ 卷 3,400 颗 SC0914(13) 2,380.00 美元，Minimal Order Quantity 写 “1+ pcs / Bulk”，价格为发布时、不含税；Equivalent price per chip 一列写每颗 0.80 美元与 0.70 美元（`rp2040-ds` 附录 C p.636）。
+
+| 渠道 | 料号 | 单价 | 库存状态 | 最小订购量 | 标称交期 | 取页时间（UTC） | 保存副本与 SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| LCSC（`cp2-lcsc-rp2040`） | C2040（MPN RP2040，品牌 Raspberry Pi） | 0.7317–1.0968 美元；数量阶梯：1 颗 1.0968，10 颗 1.0092，30 颗 0.9266，100 颗 0.8639，500 颗 0.7450，1,000 颗 0.7317（页面数据 productPriceList，`:71`） | 页面数据 stockNumber 75813 | 页面数据 minBuyNumber 1；整卷 minPacketNumber 3400（minPacketUnit Reel） | 未知（页面未写） | 2026-11-18 22:28:33 | `cp2-lcsc-20261118/C2040.html`；`2bf27ff85728937bb1c92a8c415bcde9b4fad812a0ccaffae8eeb8d98e8a0034` |
+| Rapid Electronics（`cp2-rapid-rp2040`） | 订货号 75-1197，MPN RP2040 | 0.514 英镑（1 件起）、0.510 英镑（5 件起），不含增值税 | “Despatched same day - 138 in stock”（页面数据 AvailableStock 138，`:1412`） | 1（页面数据 MinSalesQty 1、InMultiple 1，`:1412`） | 页面写 Additional quantity lead time 7 days（页面数据 LeadTimeCalDays 7，`:1412`） | 2026-11-18 22:28:46 | `cp2-rp2040-20261118/rapid-75-1197.html`；`950e9ab110396b508100b33afddb0fedefffb4e205678daf4e2c79c3a89cac3d` |
+| Kubii（`cp2-kubii-rp2040`） | Reference SC090801 | 0.60 欧元（含增值税；原价 1.20 欧元） | In stock，2410 Items（`:2499–2500`） | 未知（数量选项 1、500、3400） | 未知 | 2026-11-18 22:28:48 | `cp2-rp2040-20261118/kubii-rp2040.html`；`319a46c48c2ea6e4cbe183d676b6294a789c8c72c5cf21d5bbdbfc4f9ead9d00` |
+| Adafruit（`cp2-ada-rp2040`） | Product ID 5041 | 1.00 美元 | 四个选项都写 No longer stocked（`:876`） | 未知 | 未知 | 2026-11-18 22:28:49 | `cp2-rp2040-20261118/adafruit-5041.html`；`84f900a4ab2e74a31a7caf377bbe721a27e3805b29ba3d5c669c0905496f0dd4` |
+
+单价区间按币种分列，不换算：美元 0.7317–1.0968（LCSC）、1.00（Adafruit，不再供货）；英镑 0.510–0.514（Rapid，不含增值税）；欧元 0.60（Kubii，含增值税）。The Pi Hut 的 RP2040 页面这次返回人机验证页（HTTP 403），没有取值（`cp2-rp2040-20261118/access.txt`）。flash 与晶振不在本表（属 PCB）。
+
+**扫描芯片 TCA8418（分立 I²C）。** 制造商即渠道（TI 官网网店）。产品页的订货数据写两个料号的分档单价，baseQuantity “1ku”，packageQuantity 3000，packageCarrier “LARGE T&R”，marketingStatusDescription “ACTIVE”（`tca8418-page:2923`）。
+
+| 渠道 | 料号 | 单价 | 库存状态 | 最小订购量 | 标称交期 | 取页时间（UTC） | 保存副本与 SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TI 官网网店（`cp2-ti-rtwr`；分档单价取 `tca8418-page`） | TCA8418RTWR（“Same as: TCA8418RTWR.A”，只能按前者订购，`:871–875`） | 0.682–1.528 美元：1–99 个 1.528，100–249 个 1.262，250–999 个 0.906，1,000 个起 0.682（`tca8418-page:2923`）；料号页结构化数据 price 0.682（`cp2-ti-rtwr:136`），即 1,000 个起的价格 | 结构化数据 availability 为 InStock（`:138`）；库存数量：未知（页面写 Log in to view inventory，`:999`）；页面有 Limit 一栏，为保护设计评估的样品采购、库存增加后取消（`:924`、`:929`），数值：未知 | 未知（页面写 Package qty 3,000、LARGE T&R，`:1429`；另写 custom reel 可选，`:1761`；未写最小量） | 未知（页面未写） | 料号页 2026-11-18 23:00:35；产品页 23:00:28 | `cp2-ti-tca8418-20261118/part-details-TCA8418RTWR.html`；`c7e095d955b7f43827f72f53bd428397ba919c5bf7b13d1df71b92b26fa2a0b8`。产品页 `ti-tca8418-20261118/product-TCA8418.html`；`2cfd30195bfd674d40b3fada8132d49657080333d4b2e84699a9a1002b37aaaf` |
+| TI 官网网店（`cp2-ti-rtwrg4`；分档单价取 `tca8418-page`） | TCA8418RTWRG4（“Same as: TCA8418RTWRG4.A”，`:871`） | 0.784–1.756 美元：1–99 个 1.756，100–249 个 1.45，250–999 个 1.042，1,000 个起 0.784（`tca8418-page:2923`）；料号页 price 0.784（`cp2-ti-rtwrg4:136`） | 结构化数据 availability 为 OutOfStock（`:138`）；其余同上 | 未知（同上） | 未知 | 2026-11-18 23:00:35 | `cp2-ti-tca8418-20261118/part-details-TCA8418RTWRG4.html`；`282772777ad8c8473091f92e63a131d90bb6b997c89f20a78b2c1fc168d59ae5` |
+| 经销商（负责人保存，第 57 批；`cp2-owner-rtwr`） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批）；存放目录 `kyto/0.1-e00-t04/sources/cp2-owner-tca8418rtwr/`，起草时为空 |
+
+单价区间：0.682–1.756 美元（两个料号，按数量分档；样件数量所在的 1–99 个一档为 1.528 与 1.756 美元）。与 E00/T01 于 2026-11-15 保存的料号页相比，两个价格与库存状态相同，只作参照。Mouser 产品页（HTTP 200，正文 “Access to this page has been denied.”）、DigiKey 检索页（HTTP 403）、Arrow 产品页（HTTP/2 连接出错）与 LCSC 检索页（只有站点检索外壳）没有取值，没有绕过网站的防护（`cp2-tca8418-distributor-tries-20261118/access.txt`）；第三行是负责人第 57 批同意在自己的浏览器中保存的第二个渠道，保存后在 ADR PR 之前补入，CP-2 的“≥1 个渠道”已由前两行满足。
+
+**模组 MNT Pocket Reform Keyboard PCB 2.0。** R25 的“未找到公开渠道”写法对本件不适用：制造商自己的商店页公开出售。
+
+| 渠道 | 件 | 单价 | 库存状态 | 最小订购量 | 标称交期 | 取页时间（UTC） | 保存副本与 SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MNT Research Shop（制造商，`prk-shop`） | MNT Pocket Reform Keyboard PCB 2.0 | PCB 39.00 欧元（`:322–326`，priceCurrency EUR）；开关另加 30.00 欧元（Red Pro、White、Brown，`:311–313`）；键帽另加 30.00 欧元（`:317`）；计算：都选时为 39 + 30 + 30 = 99 欧元；是否含税与运费：未知 | 有货：`schema.org/InStock`（`:330`） | 数量框 `min="1"`（`:334`） | 未知（页面未写） | 2026-11-18 23:47:28 | `mnt-pocket-kbd-shop-20261118/shop-pcb-2-0.html`；`8f09a7b21616fd9e1265a482dde2b24441b2385e6af265170023ff77e79eeea5` |
+| 同上（相关产品一栏，只作样件参考） | MNT Pocket Reform Keyboard USB-C Adapter | 19.00 欧元（`:229–234`） | 未知（未取该产品页） | 未知 | 未知 | 同上 | 同上 |
+
+### 停产、限购与运输限制（P24）
+
+只写有出处的项；替代件与生命周期的判断不写（R25，DB08）。
+
+| 零件或候选 | 停产与生产期限 | 限购与运输限制 | 出处 |
+| --- | --- | --- | --- |
+| RP2040（分立 USB；模组的控制器） | 制造商预计至少生产到 2041 年 1 月（“We expect RP2040 to remain in production until at least January 2041.”，数据手册与产品简介两处同句；是预期，不是承诺） | 限购：无出处；运输限制：无出处。数据手册写 RP2040 为 MSL1，存放于 30 °C、85 % RH 以下 | `rp2040-ds` 附录 C p.636、§5.2 p.609；`rp2040-brief` p.3 |
+| TCA8418（分立 I²C） | 产品页状态 ACTIVE（`<meta name="status" content="ACTIVE">`）；附录列 4 个料号均为 Active（10-Nov-2025）。生产期限：无出处。TCA8418RTWRG4 的 OutOfStock 是库存，不是生命周期状态 | 限购：TI 网店页有 Limit 一栏，数值未知。运输限制：无出处；料号页另列出口分类 US ECCN EAR99（注 “For reference only”），不是限制。湿敏等级 Level-2-260C-1 YEAR | `tca8418-page:115`、`:2923`；`tca8418-ds` 附录 PDF p.46；`cp2-ti-rtwr:929`、`:1343–1345` |
+| CPG135001D01（两个分立方案） | 生产期限：无出处（LCSC 页面数据没有停产标记，不作生命周期的出处） | 限购：无出处；运输限制：无出处。规格书写建议贮存期限约 6 个月，期满后端子上锡仍须良好（§1.5）；高温高湿与腐蚀性气体下不得保管，长期保存不开箱（§4.2 注 3） | `choc-d01-spec` §1.5 PDF p.2、§4.2 PDF p.6 |
+| MNT Pocket Reform Keyboard（模组） | 停产或生产期限：无出处。商店页写 2026-04-28 之后订购、尚未发货的整机自动带 2.0 版（`prk-shop:158`），不是停产信息 | 限购：无出处；运输限制：无出处（模组不含电池） | `prk-shop` |
+
+### 样件到位条件（P25）
+
+三个候选的样件采购都须负责人按 TS-11 授权，写在选型 ADR 中（D5）；要写固件的候选，固件写入另须负责人逐次授权（ADR-0036 决策 4，R25）。建议的数量按 DB20：样件在 Pi 5 与 CM5IO 上分别记录（`docs/decisions/0041-kyto-long-term-plan.md:268`）。开箱核对项按 CP-2：型号、数量、外观、随附资料。
+
+| 候选 | 建议数量与理由 | 到位条件与另需的件 | 开箱核对项 | 出处 |
+| --- | --- | --- | --- | --- |
+| 分立 USB | RP2040 2 颗起：Pi 5 与 CM5IO 各接 1 块键盘板，分别记录（DB20）；LCSC 与 Rapid 都可单颗购买。开关：每块键盘板的键数由以后的布局定，计算为 2 × 键数，键数未知；查询时 LCSC 只有 5 只，Adafruit 按 10 只一包、44 包有货（计算：至多 440 只）；另建议多取 1 包作手焊与手感试验（规格书给出手焊条件，§4.1） | 两种零件都没有 PCB 不能上电：键盘板、flash 与 12 MHz 晶振属 kyto 目标全集「屏幕与键盘模块原型」（不含），样件到位只是零件到货；固件的外部依赖、路径、验证与写入授权的 ADR 在 kyto 加固件代码之前（决策 7），样件要作为键盘工作须先写入固件，每次写入须负责人授权（ADR-0036 决策 4） | 型号：RP2040 封装第 3 行印 “RP2-B2” 加 YY/WW（经一级集线器时要 B2，见 P16 的勘误 E5）；开关的壳体顶面印 “Kailh”（外形图俯视图，读图），包装标签的格式：未知。数量。外观：开关的两个触点端子、中心柱与两个定位柱不弯不断，按杆能回弹；RP2040 的引脚无损。随附资料：两家制造商的资料都没有列随附物，未知 | `rp2040-ds` §5.1.3 表 612 p.609；`choc-d01-spec` §4.1 PDF p.6、PDF p.1 俯视图、底视图；`cp2-lcsc-choc-d01`；`cp2-ada-5113:179`；R25 |
+| 分立 I²C | TCA8418 2 颗：Pi 5 与 CM5IO 各接 1 块试验板，分别记录（DB20）；TI 网店的样品采购有 Limit（数值未知，P23）。开关同分立 USB；计算（只作量级）：按一颗 TCA8418 的上限 80 键、两块板各一套，至多 160 只 | 要一块装 TCA8418 与开关的试验板才能上电，该板属「屏幕与键盘模块原型」（不含）；没有固件，不涉及固件写入授权 | 型号（器件标记 PZ418；包装标签的料号）；数量；外观（WQFN 引脚与底部散热焊盘无损）；随附资料：未知。开关同分立 USB | `tca8418-ds` 附录 PDF p.46、引脚图 p.3；R25 |
+| 模组 | 2 块（带开关与键帽）：Pi 5 与 CM5IO 各 1 块，分别记录（DB20）。开关建议茶轴（Brown，设计文件所写的 CPG135001D02）或白轴（White），二者有 Kailh 的规格书；Red Pro 没有开关制造商的资料（P08）。是否加购商店相关产品一栏的 USB-C Adapter，留给负责人（它的接线与 3.3 V 来源：未知） | 有货（P23）。模组没有 USB-C 插座与稳压器：首次上电要一根接 J2 的 JST-SH 4 针 USB 线，并由外部经 J3 或 J61 的 1 脚供 +3.3 V（P14、P27）。可先用出厂固件、不写固件；只接 USB 与 3.3 V、不接 MNT 系统控制器的 UART 时随附固件的行为：未知（随附固件按系统控制器报告的电源状态决定背光，参考（源码）main.c:162–176）。换 kyto 固件时每次写入须负责人授权 | 型号（商店页名 MNT Pocket Reform Keyboard PCB 2.0，SKU `PKBD-PCBA-V2`）；数量；外观（所选的开关与键帽）；随附资料（“1x MNT Pocket Reform Keyboard (populated)”） | `prk-shop:123`、`:125`、`:133–143`、`:186`；`prk-pcb:1168`、`:834`、`:28848` |
+
+### 结构配合项（P26）
+
+供 kyto 目标全集「键帽与按键机构」与翻盖形态提案 `kyto/0.1/M00/T02` 取作输入（R26）。只写标称值与出处，不写实测值；分立方案的键距与整体外形写“不适用”（R04）。开关的尺寸取规格书 PDF p.1 的外形图（版次 A0，2017.03.31，单位 mm，比例 1:1）；未注公差（标题栏）：L ≤5 为 ±0.10，5 < L ≤10 为 ±0.15，10 < L ≤30 为 ±0.20，L >30 为 ±0.30，角度 ±2°。模组所用的开关为 CPG135001D02（版次 A0）或 D03（版次 B），下列开关一级的各尺寸在三份外形图上标注相同（读图），D03 的侧视图另标 1.70。
+
+| 项 | 两个分立方案（开关 CPG135001D01） | 模组 MNT Pocket Reform Keyboard | 出处 |
+| --- | --- | --- | --- |
+| 开关的安装方式 | 通孔焊在 PCB 上；制造商英文产品页写 “Please use the thickness 1.6mm PCB”；底面有中心柱 ø3.20、两个定位柱 2−ø1.80（中心距 11.00）与两个触点端子 ①、②（读图）；`kailhswitch.com` 产品页另写 “Switch mount: Plate mount”，外形图没有板厚与板的开孔尺寸，板安装的条件：未知。焊接：浸焊预热 110 °C 以下、60 s 以内，助焊剂不超过 PCB 厚度的 1/2，焊锡 260 ± 5 °C、5 s 以内，至多 2 次；手焊两值并存；焊后不得用溶剂清洗，不得在顶部加负荷，PCB 不得叠放 | 开关通孔焊在模组 PCB 上（封装 `keyswitches:PG1350`），开关为焊接、不是热插拔；开关一级同左 | 左：`choc-d01-spec` PDF p.1 底视图、§4.1、§4.2 PDF p.6；`choc-d01-en:414`；`choc-d01-ks:228`。右：`prk-pcb:16654`；`prk-shop:128` |
+| 开孔 | 板上的孔（P.C.B Layout，Pattern Side，读图）：中心孔 ø3.40；定位柱孔 2−ø1.90，在中心列上，中心距 11.00；触点孔 2−ø1.20，一个在中心行上、距中心 5.90，另一个距中心行 5.00、距中心列 3.80（两个在中心的同一侧）；LED 位在中心行的另一侧、距中心 4.70。外壳或键帽一侧的开孔属键帽与按键机构 | 同左（模组 PCB 已开好） | `choc-d01-spec` PDF p.1 P.C.B Layout；`choc-d02-spec` PDF p.1 |
+| 键距 | 不适用（键盘矩阵与 PCB 不在本任务，见不含） | 水平与竖直都是 15.5 mm（PCB 的尺寸标注 “15.5000 mm”，两处）；制造商写开关比通常排得更近，普通的 Choc 键帽装不下（“regular Choc keycaps won't fit, as the key switches are closer together than usual”） | `prk-pcb:79422`、`:79818`；`prk-shop:154` |
+| 键程 | 全行程 3.0 +0/−0.5 mm；导通行程 1.5 ± 0.5 mm | 茶轴、白轴同左；Red Pro：未知 | `choc-d01-spec`、`choc-d02-spec`、`choc-d03-spec` §2.2.1 PDF p.3 |
+| 键帽的安装接口 | 按杆顶面有两个矩形（俯视图标 2−3.00 与 2−1.20，中心距 5.70，读图）；是孔还是凸柱，图上未注明，未知。制造商写这一系列要配套的键帽与 PCB，没有传统机械键盘开关的十字轴（“compatible keycaps and PCB”；“don't have the traditional mechanical keyboard switch-compatible cross stem”）；D03 页写键帽接口 “inspired by Kailh switch but the two types are not compatible”。按压强度 30 N 15 s 无异常；拉拔强度 ≥50 N | 同左；MNT 键帽：黑色透光 ABS+PU、激光雕刻、1U，由 FKcaps 生产；键帽的图纸与高度：未知 | 左：`choc-d01-spec` PDF p.1 俯视图、§2.2.2、§2.2.3 PDF p.3；`choc-d02-ks:220`；`choc-d03-ks:218`。右：`prk-shop:151` |
+| 开关与板的固定方式 | 两个触点端子的焊点，加中心柱与两个定位柱插入 PCB 孔；侧视图画有下壳两侧的卡扣，另标 1.30 与 14.50，所指的面图上没有注明，本提案不解读 | 同左 | `choc-d01-spec` PDF p.1 侧视图、底视图 |
+| 外形与厚度 | 开关本体：上壳 15.00 × 15.00，下壳 13.80 × 13.80（读图）；高度见[合盖压键的输入](#合盖压键的输入p33)。整体外形与厚度：不适用（键盘矩阵与 PCB 不在本任务，见不含） | PCB 194.4 × 114.0 mm（Dwgs.User 层的尺寸标注）；商店页写 19.5 cm × 11.5 cm；板厚 1.6 mm（设计文件字段）；**整体厚度：未知**（制造商没给） | 左：`choc-d01-spec` PDF p.1 俯视图、底视图。右：`prk-pcb:79602`、`:79746`、`:6`；`prk-shop:172` |
+| 安装方式与所需空间 | 不适用（键盘矩阵与 PCB 不在本任务，见不含） | 在 MNT Pocket Reform 中，键盘用六颗 M2×4 盘头螺钉装在下半壳上，其上是 1.2 mm 厚的铝制键盘框（作键盘、轨迹球与 OLED 的面框，属整机，不随模组）；PCB 有 6 个 M2 孔（H1–H6，2.2 mm，带焊盘）与 4 个轨迹球固定孔（H7–H10） | `prk-hw:105`、`:216`；`prk-pcb:20053`、`:20171`、`:20289`、`:20407`、`:31183`、`:41788`、`:41509` |
+
+计算与读图（不进上表的标称）：开关外形图的 15.00、13.80、2−3.00、2−1.20、5.70、11.00、ø3.20、2−ø1.80 与开孔图各值都是图上的标注（读图）。模组的 Edge.Cuts 范围为 x 50.5–244.9、y 41.0–155.3，即 194.4 × 114.3 mm（计算，与尺寸标注的 114.0 两值并存）；以板框左上角（50.5, 41.0）为原点，H1（2.6, 12.0）、H2（191.9, 12.0）、H3（2.6, 87.5）、H4（192.0, 87.5）、H5（55.3, 111.8）、H6（139.1, 111.8），单位 mm（计算：`prk-pcb` 各孔的坐标；PCB 的尺寸标注另有 “2.6000 mm” 两处，`:79710`、`:79782`）。
+
+### 接口连接器（P27）
+
+两个分立方案：不适用（键盘矩阵与 PCB 不在本任务，见不含）。模组：
+
+| 连接器 | 型号或类型与针数 | 信号组 | 位置（PCB 坐标，计算） | 出处 |
+| --- | --- | --- | --- | --- |
+| J2（丝印 USB） | JST SM04B-SRSS-TB，4 针 1.0 mm | +5V（只供背光）、D−、D+、地 | 正面，距板上边 8.2 mm（计算：J2 在 y 49.2，板上边 y 41.0） | `prk-sch-mcu:7244`、`:7296`；`prk-pcb:1168` |
+| J3（丝印 SYS） | JST SM04B-SRSS-TB，4 针 | +3V3（输入）、UART_RX、UART_TX、地；kyto 只用 +3V3 与地 | 正面（99.0, 49.2） | `prk-sch-mcu:7344`；`prk-pcb:834` |
+| J61（丝印 SWD） | JST SM04B-SRSS-TB，4 针 | +3V3、SWC、地、SWD | 正面（125.0, 49.2） | `prk-sch-mcu:10357`；`prk-pcb:28848` |
+| J4（AUX） | XFCN F1002-B-04-20T-R，4 针 1.0 mm FPC | 地、SDA、SCL、+3V3（原理图注 “To SSD1306”） | 正面（187.1, 46.9） | `prk-sch-mcu:7882`、`:7934`、`:3668`；`prk-pcb:327` |
+| J1（传感器座） | Hirose FH12-6S-0.5SH，6 针 0.5 mm FPC | 地、MT、SDA、SCL、空、+3V3（原理图注针序对轨迹球传感器是镜像的） | 背面（128.3, 151.9） | `prk-sch-mcu:10152`、`:10207`、`:3721`；`prk-pcb:73344` |
+| 线缆或 FPC 的弯折要求 | 未知（制造商没写）；MNT 整机用两根 8 cm 的 4 针 JST-SH 线把 USB 与 UART 穿过铰链接到主板 | — | — | `prk-hw:74` |
+
+没有矩阵行列、背光使能或中断的引出（P09、P30）。核心的键盘连接器在 K16 定（0.3 门冻结），不在本任务（R26）。
+
+### krepi 配合项（P28）
+
+引用 P15–P22，不另写（R26）：
+
+| 项 | 分立 USB | 分立 I²C | 模组 |
+| --- | --- | --- | --- |
+| 接口（P15） | RP1 xHCI 上的 USB HID（全速），根口直连或经一级集线器 | RP1 的 I²C 加一根 RP1 GPIO 中断，或 I²C 轮询 | 同分立 USB |
+| 端口与总线（P16–P18） | 一个 USB 3.0 口的 USB 2.0 线对，或一级集线器的一口；与翻盖一个对外口合计 2 个 | 不占根口；地址 0x34（固定），至 1 MHz；引脚 2–4 根 | 同分立 USB，经 J2；另由载板供 +3.3 V 与地 |
+| 驱动（P19、P22） | xHCI 主机驱动与 HID 类驱动、启动协议键盘、一级集线器（krepi 0.2）；产品键盘驱动（报告协议，R35） | RP1 I²C 与 GPIO 中断、I²C 键盘驱动、键号到用法码的配置 | 同分立 USB |
+| 固件（P10） | kyto 自写（决策 7） | 无 | kyto 自写，替换随附固件（决策 7） |
+| 与开发用 USB 键盘（P19） | 同一驱动路径（基本键） | 不同 | 同一驱动路径（基本键） |
+| ADR-0049 决策 5（P21） | 句内 | 句内 | 句内；J3 的 UART 不用 |
+
+### 合盖压键的输入（P33）
+
+供翻盖形态提案 `kyto/0.1/M00/T02` 定合盖时键帽与屏幕之间的间隙；合盖间隙与限位不在本任务（任务行不含；K06、K07 的翻盖部分在翻盖 0.4，`plans/kyto-target-scope.md:714–715`）。“开关安装面”取开关底面，即通孔焊在 PCB 上时的 PCB 上表面（`choc-d01-en:414`）；以板（plate）安装时的支承面另列一行。尺寸都取自外形图的侧视图（`choc-d01-spec` PDF p.1 侧视图；侧视图横放：按杆在左，引脚在右），D02、D03 的侧视图在这些标注上相同（`choc-d02-spec`、`choc-d03-spec` PDF p.1，读图）。
+
+| 项 | 两个分立方案（mm） | 模组（mm） | 出处 | 计算或读图 |
+| --- | --- | --- | --- | --- |
+| 开关的触发（导通）行程 | 1.5 ± 0.5 | 茶轴、白轴 1.5 ± 0.5；Red Pro 未知 | `choc-d01-spec` §2.2.1 PDF p.3（Pre Travel）、PDF p.1 Specification 第 6 条（Conduction travel）；`choc-d02-spec`、`choc-d03-spec` §2.2.1 PDF p.3、PDF p.1 第 7 条 | — |
+| 开关的全行程 | 3.0 +0/−0.5 | 茶轴、白轴同左；Red Pro 未知 | 同上；外形图第 7 条（D01）、第 8 条（D02、D03） | — |
+| 壳体顶面在开关安装面以上 | 5.00 | 同左 | 同上侧视图 | 读图（标注 5.00） |
+| 壳体最高处在开关安装面以上 | 5.50 | 同左 | 同上 | 计算：5.00 + 0.50（两值都读图） |
+| 按杆顶在开关安装面以上（自由位置） | 8.00 | 同左 | 同上 | 计算：5.00 + 3.00（按杆高出壳体顶面 3.00，读图）；校核：2.20 + 5.80 = 8.00（两值都读图），两路相同 |
+| 按杆顶在导通时 | 6.0–7.0 | 茶轴、白轴同左 | — | 计算：8.00 − (1.5 ± 0.5) |
+| 按杆顶在全行程时 | 5.0–5.5 | 茶轴、白轴同左 | — | 计算：8.00 − (3.0 +0/−0.5) |
+| 凸缘下表面在开关安装面以上（板安装时的支承面） | 2.20 | 同左 | 同上 | 读图；凸缘厚 0.80（读图），凸缘上表面计算为 2.20 + 0.80 = 3.00 |
+| 按杆顶在凸缘下表面以上（板安装时） | 5.80 | 同左 | 同上 | 读图 |
+| 引脚伸出开关安装面以下 | 3.00 与 2.65 | 3.00 与 2.65；D03 另标 1.70（所指的面图上没有注明） | 同上 | 读图；PCB 厚 1.6（`choc-d01-en:414`） |
+| 键帽顶面到开关安装面 | 不适用（键帽设计不在本任务，见不含）：开关制造商没有为该开关给出配套键帽（`kailh.com` 产品中心的分类中没有键帽，`kailhswitch.com` 的 sitemap 1,058 个地址中含 “keycap” 的只有一条新闻） | **未知**：MNT 没有给出键帽图纸或高度（键帽由 FKcaps 生产） | 左：`choc-zh-list`（产品中心菜单）；`ks-sitemap`。右：`prk-shop:151` | — |
+| 键帽顶面到模组安装面 | 不适用（不是模组） | **未知**（同上；模组安装面取 PCB 底面时，计算式为 1.6 + 键帽顶面到开关安装面，后者未知） | `prk-pcb:6` | — |
+| 模组整体厚度 | 不适用（不是模组） | **未知**（制造商没给；板厚 1.6） | `prk-pcb:6` | — |
+
+合盖压键的读法（不作判断）：合盖时屏幕若压到键帽，键帽被压下的距离达到导通行程就导通；计算：导通行程的下限为 1.5 − 0.5 = 1.0 mm。规格书的力—行程图只标出 operating point 与 reset point，按 R04 不从图上读数。键帽厚度与间隙由键帽设计（不含）与翻盖形态提案定。计算值的公差未合成，不写。研究所列的翻盖负例：把停止键或电源键放在合盖时受压的位置（`docs/research/kyto-target/k-keyboard.md:144`）；本提案不判断受压处（R06）。
+
+### 穿铰链的信号与线数（P34）
+
+只计数，都是计算；两种布局（CM5 在屏幕半边 L-L，或在底座 L-B）的可行性判断与取舍属 `kyto/0.1/M00/T02`（R13）。控制器或扫描芯片与键盘同在底座。
+
+| 布局 | 分立 USB | 分立 I²C | 模组 | 出处 |
+| --- | --- | --- | --- | --- |
+| CM5 在屏幕半边（L-L），按接口的信号组 | USB 2.0 的 D+、D− 2 根；电源与地至少各 1 根（取 USB 的 VBUS 还是载板的 3.3 V 属 PCB 与电源域设计，不含；W16）；计算：2 + 2 = 4 根起 | SDA、SCL 2 根；INT 1 根（接中断时）或 0 根（轮询时）；RESET 1 根（主动控制时）或 0 根（在底座一侧经上拉接 VCC）；电源与地至少各 1 根；计算：4–6 根 | J2 的 4 根（+5V、D−、D+、地）加 +3V3 1 根（J3 或 J61 的 1 脚；地与 J2 共用）；UART 两根不接；不要背光时 +5V 可以不接（P30）；计算：4 + 1 = 5 根，不接 +5V 时 4 根 | `cm5-ds` §4.2 表 4 p.21；`tca8418-ds` 引脚表 p.3、§8.5.1 p.21；`docs/decisions/0049-krepi-display-input-connections.md:61`；`prk-pcb:1168`、`:834` |
+| 矩阵线一项 | 不适用（键盘矩阵与 PCB 不在本任务） | 不适用（键盘矩阵与 PCB 不在本任务） | 不适用（矩阵不出模组，P09） | P34 |
+| 独立停止线 | 另 1 根（若采用） | 另 1 根（若采用） | 无（模组不能，P05） | R11 |
+| CM5 在底座（L-B） | 不穿铰链 | 不穿铰链 | 不穿铰链 | R13 |
+
+平台与器件的电气要求（事实，不作判断）：USB 差分线对 90 Ω，“USB 2.0 pairs can’t be P/N swapped”（`cm5-ds` §2.4 p.8）；TCA8418 的 SDA、SCL 须经上拉接 VCC，上拉电阻按 I²C 线的电容选（`tca8418-ds` §8.5.1 p.21），§6.6 的时序以 Cb（一条总线线的总电容）写上升与下降时间，Fast-mode Plus 的输入上升、下降时间上限各 120 ns（§6.6 p.6）；RP1 的 I²C 焊盘要开上拉、限摆率与施密特（`rp1-periph` §3.5.1.3 p.49）。穿铰链的线缆或 FPC 的电容与走线属 PCB 与外壳设计（不含）。对照（制造商）：MNT 的整机把主板放在上半（与屏幕同侧），经铰链走两根 4 针 JST-SH 线（`prk-hw:44`、`:54`、`:74`）。
+
+## 已装背光的模组的代价（ADR-0046，P32）
+
+列入的模组背光已装（64 个 RGB LED），主机能关断（P29），按 ADR-0046 决策 1 列入。决策 3 要写的四项（`docs/decisions/0046-kyto-keyboard-backlight-reading.md:34–38`）：
+
+1. **背光已装**：64 个 OPSCO SK6805-EC15，经负载开关 AP22815 供电（P12）。
+2. **关断的方式与出处**：主机经 USB 命令 kyto 固件把 RP2040 的 GPIO25 置低，负载开关 U12 断开 LED 电源；载板切断 J2 的 +5V 也能切断背光而不停键盘（计算）；上电默认为关（计算）（P30）。
+3. **关断后背光电路的静态功耗**：只有负载开关一项有数值，ISHDN 0.1 µA 典型、10 µA 最大（VIN 5.0 V）；LED 数据线与 FLG 上拉两支未知（P31）。
+4. **只能关断，不能不装**：A27 让 0.3 实例化之前按实测功耗“决定装不装”；取这个模组后背光已装，只能关断，不能不装（决策 3 第 4 项）。
+
+这一代价对任何背光已装的模组都相同，不是候选的参数，不进比较表（R04、P32）。两个分立方案的背光未装，不涉及这一代价；[推荐默认](#推荐默认)不取模组，也不涉及。
+
+## 许可（风险说明）
+
+不入比较表（R04）。模组：原理图与 PCB 为 CERN Open Hardware Licence Version 2 - Strongly Reciprocal，软件与固件除另注外为 GPL 3.0（`prk-readme:9–13`；`prk-lic:1`），随附固件源码标 GPL-3.0-or-later（`prk-fw` matrix.h:2）；kyto 固件按 MIT 自写（决策 7），只读其行为作参考，不抄（R03）。RP2040 数据手册为 CC BY-ND（`rp2040-ds` p.1 colophon）。
+
+## 推荐默认
+
+起草建议，供 D5 取舍（CP-4）：**分立 USB（Kailh CPG135001D01 加 Raspberry Pi RP2040），D5 的选型 ADR 引入 RP2040。**
+
+- **理由**：
+  1. 接 RP1 的 USB 3.0 口（直连或经一级集线器）时，基本键走 krepi 0.2 已列的 xHCI 与 HID 启动协议键盘驱动，与开发用 USB 键盘同一驱动路径（P19；`plans/krepi-target-v0.2.md:49`）；分立 I²C 要 RP1 的 I²C 与 GPIO 中断驱动，研究判断路径二的产品键盘驱动更可能落在 krepi 的「产品屏与键盘驱动」（`docs/research/kyto-target/k-keyboard.md:404`，研究的判断；按 R35 读作 0.6）。
+  2. 路径一在翻盖的根口代价小：键盘与翻盖至少一个对外口合计 2 个，不超过 CM5 的两个 USB 3.0 口（计算，P16）；研究所说路径一的代价落在 USB 根口（`docs/research/kyto-target/k-keyboard.md:375`），在翻盖不必为此加集线器。
+  3. 矩阵的排法不受扫描芯片的上限约束：30 个 GPIO 全作矩阵线时最多 225 个交点（计算，P09）；研究推算的翻盖排法 6 × 12 中的 12 超出 TCA8418 的 10 列上限（计算，P09），走路径二甲要排在 8 × 10 之内。
+  4. RP2040 能同时呈现多个 USB 接口（P19），DB65 的指点设备预留“由同一键盘控制器报告最省根口”（`docs/decisions/0041-kyto-long-term-plan.md:309`，推荐默认）只在有控制器的路径上成立；指点接口的预留属 K12（不含）。制造商预计 RP2040 至少生产到 2041 年 1 月（P24），是三个候选的零件中唯一有出处的生产期限预期。
+  5. 背光未装，没有 ADR-0046 决策 3 第 4 项的代价（A27 仍可在 0.3 实例化之前按实测功耗决定装不装）；Fn 由 kyto 固件按物理码上报，与 ADR-0051 决策 40、41 一致（P20），不必先替换随附固件的层逻辑。
+  6. 研究的判断：研究倾向两族同走控制器路径（`research-v3` :1173，DB85；按 R12 只作理由，不作约束）。横握键盘提案的推荐默认也是 RP2040 作 USB HID 控制器（`docs/proposals/kyto-keyboard-landscape.md:516`；那是起草建议，横握的选型 ADR 尚未记录）。
+- **代价**：
+  - 固件：由 kyto 按决策 7 自写；固件的外部依赖、路径、验证与写入授权的 ADR 在 kyto 加固件代码之前（决策 7）；样件要作为键盘工作须先写入固件，每次写入须负责人授权（ADR-0036 决策 4；P10、P25）。
+  - 停止键：在矩阵中时依赖 kyto 固件与 USB 枚举；要在 USB 之前可用须走独立停止线（DB23，接法由 D5 与 krepi 定）（P21）。基本层上的独立停止键与它是否落在合盖受压处由以后的布局设计与翻盖形态任务落实（R06）。
+  - 启动协议下厂商页键与 Fn 不可用，要报告协议与 krepi 的产品键盘驱动（P19）；HID 的按下与释放是主机比较报告得出的边沿（P20）。
+  - 开关：按杆顶在开关安装面以上 8.00 mm（计算），比 Kailh 的笔记本轴高；制造商没有配套键帽（P33）；合盖间隙由翻盖形态提案定。RP2040 的 IOVDD 取 1.8 V 时扫描电平低于开关的额定最小电压 2 V DC（计算，P14），IOVDD 取哪一档由以后的 PCB 与电源域设计定（W16）。
+  - 样件只是零件，上电要等「屏幕与键盘模块原型」的 PCB、flash 与晶振（P25）；没有能直接接两块开发板的现成样件。
+  - 待机：RP2040 DORMANT 时 DVDD 0.18 mA 典型，TCA8418 为 3 µA 或 10 µA（P14）；条件不同，只作量级比较。
+- **改选的条件**：
+  - 负责人不愿在嵌入式固件的逐项 ADR 之前定下键盘控制器（ADR-0039 决策 7；K04 首版在 0.2，`plans/kyto-target-scope.md:712`），或 C19 不给键盘留 USB 根口与集线器口时，推荐默认改为分立 I²C（不需要固件，不占根口，P10、P16）；以后的矩阵要排在 8 行 × 10 列之内（P09）。
+  - 翻盖形态 ADR 取约 194 × 114 mm 的键盘区，负责人要在原型 PCB 之前有整块的现成键盘样件（DB20），并接受背光已装、只能关断不能不装的代价（ADR-0046 决策 3 第 4 项）时，推荐默认改为模组；它的样件仍要一根 JST-SH 的 USB 线与外部 3.3 V（P25），固件写入另须授权。
+  - 翻盖形态提案要更低的合盖高度时，改选开关（如 PG1316，见[开关的取舍](#开关的取舍)），候选的路径不变；P08、P26、P33 按新开关重写。
+- **受影响的判据**：D5（选定的候选、样件清单与引入的微控制器）；D2 的 P16（推荐接 USB 3.0 口的 USB 2.0 线对）与 P22；D3 的 P25（样件数量）、P26、P33 与 P34（「键帽与按键机构」与 `kyto/0.1/M00/T02` 的输入）；D6 中 Keyboard 一行的翻盖部分。推荐默认不与[前提](#前提)相违：决策 7 的情形见前提一节，背光走线与驱动位不适用（R04、R16），现成件不开模（R23），输入路径在 ADR-0049 决策 5 之内（P21）。
+
+## 不在本提案中
+
+- 任务行的“不含”：横握的键盘（`kyto/0.1/E00/T01`）；键帽与按键机构的设计（kyto 目标全集「键帽与按键机构」）；键盘矩阵与扫描电路及 PCB（「屏幕与键盘模块原型」）；键盘控制器固件的编写（外部依赖、路径与验证另以 ADR 定，ADR-0039）；合盖时的限位（「外壳首版」）；键盘驱动（krepi 目标全集 0.2「设备权限、输入与显示」，后移时 0.3「产品屏与键盘驱动」，按 R35 读作 0.2 与 0.6）；样件的采购与首次上电（「样件验收」）。
+- 开工记录的“不含”：K16（码表与选码）、K11（矩阵注入）、K12（指点设备预留）、K01 的键位表、K06、K14，C02（引脚分配）、C19（根口分配）；电源键与“关闭触摸”键的路径与码；合盖间隙与两种布局（L-L、L-B）的取舍（`kyto/0.1/M00/T02`）。
+- 读法排除的内容：D1 未列的参数，如手感、噪声与工作温度（R04）；厂商页号、码段、各键的码与机器可读码表（R07）；注入板、通道表与测试接口针序，合盖检测与关断电路（R08，W13）；停止键独立线的接法、所接的 GPIO 与 krepi 一侧的合并去重（R11）；替代件与生命周期的判断（R25）；轮询间隔的取值范围（e00-t01 的 R24）；kyto 文档的改写，含 MD-18、MD-25 的两句（D6，R31、R34）。
+- 判据 D4–D6：级 1 的审查报告放项目组工件目录 `kyto/0.1-e00-t04/reviews/`（R27）；负责人选型 ADR 与随它改的 krepi 目标全集两处（R30）；kyto 文档的改写（R31）。
+- 候选的初筛与研究底稿：项目组工件目录 `kyto/0.1-e00-t04/research/` 中的底稿是工作底稿，本提案不引用，参数都回到制造商资料（R02）。
+
+## 出处
+
+本地副本都在项目组工件目录 `kyto/0.1-e00-t04/sources/` 下，按下载批次各放一个目录，各目录有 `access.txt` 与 `SHA256SUMS`，未执行；沿用的副本写明所在的目录（`kyto/0.1-e00-t00/sources/`、`kyto/0.1-e00-t01/sources/`）。各表所列副本的 SHA-256 于 2026-11-18 起草时全部复算，与登记值相同。查询日期都是 2026-11-18（America/Los_Angeles）。
+
+### 候选的资料
+
+| id | 类别 | 资料 | 版本或发布日期 | 链接 | 本地副本 | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `choc-d01-spec` | 制造商 | 东莞市凯华电子有限公司，PG1350 Push Switch 料号 CPG135001D01，规格书与外形图，6 页；各页没有印页码，写 PDF 页号（PDF p.1 外形图，PDF p.2–6 规格） | 外形图标题栏版次 A0（2017.03.31，NEW）；规格页没有版本字段；取页 2026-11-18 22:20:44 UTC | https://www.kailhswitch.com/Content/upload/pdf/201915927/CPG135001D01_-_Red_Linear_Choc.pdf （由 `choc-d01-ks:222` 链接） | `kailhswitch-spec-pdfs-20261118/CPG135001D01_-_Red_Linear_Choc.pdf` | `3c1445245ad46b1193c05c38697fb5e8ec42599516b0a40d03d5003b73417e65` |
+| `choc-d01-en` | 制造商 | `kailh.com` 英文产品页 CPG135001D01（规格、包装、焊接与注意事项，另含 Choc 系列概览表；HTML，行号按副本） | 无版本字段；取页 22:19:27 UTC | http://www.kailh.com/en/Products/Ks/CS/321.html | `kailh-en-pages-20261118/CS-321.html` | `1d125fb573b366f9638bd3bf253f96d7b26d3287d301f03c1d26a47dfb421986` |
+| `choc-zh-list` | 制造商 | `kailh.com` 中文“Choc矮轴”列表页（HTML；所列规格书链接返回 404） | 无版本字段；取页 22:19:32 UTC | http://www.kailh.com/product/Ms/Choc/ | `kailh-en-pages-20261118/zh-Choc-index.html` | `58233a57ec3371db1e12df80aa12261df35b1e18efeae986662dd3e269400235` |
+| `kailh-en-index` | 制造商 | `kailh.com` 英文首页（链接 `https://www.kailhswitch.com/`，`:877`） | 无版本字段；取页 22:32:06 UTC | http://www.kailh.com/en/ | `kailh-en-pages-20261118/en-index.html` | `34bb27951028972ced9a03329af0c4453858d7b53631f4702b82664d7dc34b87` |
+| `choc-d01-ks` | 制造商 | `kailhswitch.com` 产品页 “Linear Mechanical Keyboard Switches”（CPG135001D01；HTML） | 无版本字段；取页 22:20:35 UTC | https://www.kailhswitch.com/mechanical-keyboard-switches/low-profile-key-switches/linear-mechanical-keyboard-switches.html | `kailhswitch-pages-20261118/linear-mechanical-keyboard-switches.html` | `de22d0c8b5c5e96d0314b769a0937cc71ae5adc7d745222d3b876a2f567dab04` |
+| `choc-d02-ks` | 制造商 | `kailhswitch.com` 产品页 “Tactile Mechanical Keyboard Switches”（CPG135001D02；HTML） | 无版本字段；取页 22:20:35 UTC | https://www.kailhswitch.com/mechanical-keyboard-switches/low-profile-key-switches/tactile-mechanical-keyboard-switches.html | `kailhswitch-pages-20261118/tactile-mechanical-keyboard-switches.html` | `02a2a27f2bffe01579da8f8341f85f3f93ffba7499cde23f19199ca80de7b581` |
+| `choc-d03-ks` | 制造商 | `kailhswitch.com` 产品页 “Choc White Switch On Laptop”（CPG135001D03；HTML） | 无版本字段；取页 22:20:34 UTC | https://www.kailhswitch.com/mechanical-keyboard-switches/low-profile-key-switches/choc-white-switch-on-laptop.html | `kailhswitch-pages-20261118/choc-white-switch-on-laptop.html` | `9458e311d980952856a3b348f85dd32db1fe9906906a09853fa2d07f6072c08b` |
+| `ks-sitemap` | 制造商（只作配套键帽检索的依据） | `kailhswitch.com` sitemap（XML，1,058 个地址） | 无版本字段；取页 22:29:20 UTC | https://www.kailhswitch.com/sitemap.xml | `kailhswitch-pages-20261118/sitemap.xml` | `fbf54c7ff71f3eb700416f66d69828abe1aa2afde1c58b6da77672bb674405a2` |
+| `choc-d02-spec` | 制造商（模组的开关） | 同上制造商，PG1350 Push Switch 料号 CPG135001D02，规格书与外形图，6 页（PDF p.1 外形图：“PG1350 键盘开关(茶轴手感)”） | 外形图版次 A0（2017.03.31）；规格页没有版本字段 | https://www.kailhswitch.com/Content/upload/pdf/201915927/CPG135001D02_-_Brown_Tactile_Choc-(1).pdf | `kailhswitch-spec-pdfs-20261118/CPG135001D02_-_Brown_Tactile_Choc-(1).pdf` | `309afbd30d15dae1607ff522946f5e5af3145478704f9626c97cd8e21a66604e` |
+| `choc-d03-spec` | 制造商（模组的开关） | 同上，料号 CPG135001D03（白轴有声），规格书与外形图，7 页 | 外形图版次 B；规格页没有版本字段 | https://www.kailhswitch.com/Content/upload/pdf/201915927/CPG135001D03_-_White_Clicky_Choc.pdf | `kailhswitch-spec-pdfs-20261118/CPG135001D03_-_White_Clicky_Choc.pdf` | `412e6762248f43f1cd4c26ba77aa53088ab92e864a6055b7a5f8b908757dbbc5` |
+| `rp2040-ds` | 制造商（官方） | Raspberry Pi Ltd，RP2040 Datasheet，642 页；PDF 页号 = 印刷页码 + 1；文档号 RP-008371-DS-1 只见于跳转后的文件名 | build-date 2025-02-20，build-version 3184e62-clean；修订记录最新 20 February 2025（p.637） | https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf | 沿用 E00/T01：`kyto/0.1-e00-t01/sources/rpi-rp2040-docs-20261114/rp2040-datasheet.pdf` | `be56fbb75ba0ae9e26558a73c93ac3e75c2ad4e6878d3b6703de2a76d886ea8c` |
+| `rp2040-brief` | 制造商（官方） | Raspberry Pi Ltd，RP2040 产品简介；印刷页码与 PDF 页号相同 | 封面印 Published August 2022 | https://datasheets.raspberrypi.com/rp2040/rp2040-product-brief.pdf | 沿用 E00/T01：`kyto/0.1-e00-t01/sources/rpi-rp2040-docs-20261114/rp2040-product-brief.pdf` | `4acb39701b2c3607fbb37c2b5740f1005975019addf02a2c117026f7cf90aff2` |
+| `rp2040-hwd` | 制造商（官方；只作参考，PCB 不在本任务） | Raspberry Pi Ltd，Hardware design with RP2040；PDF 页号 = 印刷页码 + 1 | Release 2 | https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf | 沿用 E00/T01：`kyto/0.1-e00-t01/sources/rpi-rp2040-docs-20261114/hardware-design-with-rp2040.pdf` | `51c4f430153fcdbf3209d9b3b41662c8527ff0150bc25777e3fcd6f5221a1c19` |
+| `tca8418-ds` | 制造商 | Texas Instruments，TCA8418 I2C Controlled Keypad Scan IC With Integrated ESD Protection，53 页：正文 p.1–45（印刷页码 = PDF 页号），PDF p.46–52 为封装与订货附录（统一写“附录 PDF p.n”） | SCPS215G，SEPTEMBER 2009 – REVISED JUNE 2018（Rev. G）；附录 Packaging Information 印 10-Nov-2025 | https://www.ti.com/lit/ds/symlink/tca8418.pdf | 沿用 E00/T01：`kyto/0.1-e00-t01/sources/ti-tca8418-20261114/tca8418.pdf`；2026-11-18 23:00:27 UTC 重新下载的 `ti-tca8418-20261118/tca8418.pdf` 与之逐字节相同 | `fdd74a30911f0a92a592be42f5f040600ce41609a1ce5d87b287ce435df6a944` |
+| `tca8418-page` | 制造商（只用于 P24 的生命周期状态与 P23 的分档单价） | TI 产品页 TCA8418（HTML，行号按副本） | 无版本字段；页面列 datasheet (Rev. G)，Jun 25, 2018（`:1323`、`:2063`）；取页 23:00:28 UTC | https://www.ti.com/product/TCA8418 | `ti-tca8418-20261118/product-TCA8418.html` | `2cfd30195bfd674d40b3fada8132d49657080333d4b2e84699a9a1002b37aaaf` |
+| `prk-shop` | 制造商（兼渠道） | MNT Research Shop，“MNT Pocket Reform Keyboard PCB 2.0” 商店页（HTML，行号按副本） | 无版本字段；取页 23:47:28 UTC | https://shop.mntre.com/products/mnt-pocket-reform-keyboard-pcb-2-0 | `mnt-pocket-kbd-shop-20261118/shop-pcb-2-0.html` | `8f09a7b21616fd9e1265a482dde2b24441b2385e6af265170023ff77e79eeea5` |
+| `prk-input` | 制造商 | MNT Pocket Reform Operator Handbook, 2nd Edition，“Input Devices” 页（HTML；商店页 “MNT Pocket Reform Keyboard Manual” 的链接，`prk-shop:200`） | 无版本字段；取页 23:48:41 UTC | https://mntre.com/documentation/pocket-reform-handbook/input.html | `mnt-pocket-kbd-docs-20261118/input.html` | `93216062b54f87df9237ec92adcefb04275188c28172688850bfdc479e8ecf9f` |
+| `prk-input-img` | 制造商 | 同页的键位图（PNG，12 × 5 格，只标 HYPER、SUPER、两个 Space、AGR） | 无版本字段；取页 23:50:15 UTC | https://mntre.com/documentation/pocket-reform-handbook/_images/input-pocket-keyboard-special-keys.png | `mnt-pocket-kbd-docs-20261118/input-pocket-keyboard-special-keys.png` | `24d9a2d0187ff87ecdf279625eac9d4360218952cd0a557c64a6ad339756b8d4` |
+| `prk-hw` | 制造商 | 同上手册 “Hardware” 页（HTML） | 无版本字段；取页 23:47:32 UTC | https://mntre.com/documentation/pocket-reform-handbook/hardware.html | `mnt-pocket-kbd-docs-20261118/hardware.html` | `4b3e646274a4757ae565052be8aaaf52a7cfafd391ce80b5f799278264a28e59` |
+| `prk-sch-pdf-2024` | 制造商（只作对照，不取值） | 手册附的键盘原理图 PDF | PDF 元数据 2024-05-29，早于 V1.5 的提交；取页 23:47:29 UTC | https://mntre.com/documentation/pocket-reform-handbook/_static/schem/pocket-reform-keyboard-kailh-ortho.pdf | `mnt-pocket-kbd-docs-20261118/pocket-reform-keyboard-kailh-ortho.pdf` | `3ab184ece843e6879e551ac6c7fe4e756e8dd09e706b5d0b11b056f929017bae` |
+| `prk-readme` | 制造商（设计文件） | reform/pocket-reform@`5f922f6`:README.md（许可，:9–13；下面几行的“同上”指这一仓库与提交） | 提交 `5f922f634af472642099fd18099fe954681db947`（main，提交元数据见 `prk-api-head`） | https://source.mnt.re/reform/pocket-reform | `mnt-pocket-kbd-hw-5f922f6/README.md` | `fce85f526ca3d0e7f94666710a8ffa3777a5661ba3921ee177bb3c6f9fa61f83` |
+| `prk-lic` | 制造商（设计文件） | 同上提交:LICENSE（CERN Open Hardware Licence Version 2 - Strongly Reciprocal，:1） | 同上 | 同上 | `mnt-pocket-kbd-hw-5f922f6/LICENSE` | `fcf524999da9e1c9083751983368f7e958dec57511d20db153ce88db94d51e96` |
+| `prk-sch-top` | 制造商（设计文件） | 同上提交:pocket-reform-keyboard-kailh-ortho/pocket-reform-keyboard-kailh-ortho.kicad_sch（顶层：64 个开关与 64 个二极管；KiCad 文本格式，行号按副本） | 同上；无标题栏版本字段 | 同上 | `mnt-pocket-kbd-hw-5f922f6/pocket-reform-keyboard-kailh-ortho.kicad_sch` | `34b286c1b4c1530cb7db23779bafaa280778a43a8a35d8e97fb20471b33336ef` |
+| `prk-sch-mcu` | 制造商（设计文件） | 同上提交:pocket-reform-keyboard-kailh-ortho/pocket-reform-kbd-mcu.kicad_sch（RP2040、flash、晶振、连接器、负载开关） | 同上 | 同上 | `mnt-pocket-kbd-hw-5f922f6/pocket-reform-kbd-mcu.kicad_sch` | `65a3ea52e084300412fa132ccff0206922cf8998902d066a6df145c24bd849e7` |
+| `prk-sch-bl` | 制造商（设计文件） | 同上提交:pocket-reform-keyboard-kailh-ortho/pref-kbd-backlight.kicad_sch（LED 链与电平转换） | 同上 | 同上 | `mnt-pocket-kbd-hw-5f922f6/pref-kbd-backlight.kicad_sch` | `d2dbea0e53fba70926b1c7e353976095c33194a11784a543d056ae6d8fd60cb6` |
+| `prk-pcb` | 制造商（设计文件） | 同上提交:pocket-reform-keyboard-kailh-ortho/pocket-reform-keyboard-kailh-ortho.kicad_pcb（焊盘的网名即连接关系；Dwgs.User 层有尺寸标注；行号按副本） | 同上；`(thickness 1.6)`（:6） | 同上 | `mnt-pocket-kbd-hw-5f922f6/pocket-reform-keyboard-kailh-ortho.kicad_pcb` | `58979658ebbb5e08d6a52246a067d0c5b6ef88622b864e08b2b1130ac90c70e7` |
+| `prk-letter` | 制造商（设计文件；未读） | 同上提交:pocket-reform-keyboard-lettering/pocket-reform-kbd-lettering-prod-v2.svg（键帽印字，全为路径，没有文字元素；起草时没有读出印字） | 同上 | 同上 | `mnt-pocket-kbd-hw-5f922f6/pocket-reform-kbd-lettering-prod-v2.svg` | `c5f1305ccdb03292767ffe365775067bcf9f0230de44d45ee1f71338c34db1e3` |
+| `prk-api-commits` | 制造商（仓库元数据） | GitLab API：main 上改动键盘目录的提交列表（最近 `0525803a` 2026-02-27 “kbd1.5: add note in schematic”、`4db83f63` 2026-02-02 “PREF keyboard: V1.5-R1”；JSON） | 取页 2026-11-18（见目录 `access.txt`） | https://source.mnt.re/api/v4/projects/39/repository/commits?ref_name=main&path=pocket-reform-keyboard-kailh-ortho&per_page=15 | `mnt-pocket-kbd-hw-5f922f6/api-commits-keyboard-dir.json` | `09a0ccfac16cb6df043067b85e13124a27cab6cf654b8bf7bae6df3cbd7d56de` |
+| `prk-api-head` | 制造商（仓库元数据） | GitLab API：提交 `5f922f6` 的元数据（JSON） | 同上 | https://source.mnt.re/api/v4/projects/39/repository/commits/5f922f634af472642099fd18099fe954681db947 | `mnt-pocket-kbd-hw-5f922f6/api-commit-5f922f6.json` | `d43a5ce39ea154f36c94f1318379e62e4296aae5e83fb2c0a426dd91cbeea403` |
+| `ap22815` | 制造商（模组负载开关 U12 AP22815AWT-7；按原理图的型号取器件制造商的数据手册） | Diodes Incorporated，AP22815/AP22615 数据手册，17 页；页脚不印页码，写 PDF 页号 | Document number DS41022 Rev. 7-2（页脚）；取页 23:53:16 UTC | https://www.diodes.com/datasheet/download/AP22815_615.pdf | `diodes-ap22815-ds-20261118/AP22815_615.pdf` | `275b781c64ec6275cfb7ea48790bf73b5c0d91ce43959d83bd7043e029661ba9` |
+| `lv1t34` | 制造商（模组电平转换 U1 SN74LV1T34DCK；只引版本） | Texas Instruments，SN74LV1T34 数据手册 | SCLS743E；取页 23:53:00 UTC | https://www.ti.com/lit/ds/symlink/sn74lv1t34.pdf | `ti-sn74lv1t34-ds-20261118/sn74lv1t34.pdf` | `07c6cf783df4d2762f18760217310ef48174adc9984f791fde64bcd21f13d360` |
+
+**未取得**：
+
+- OPSCO（深圳市奥普斯科光电），SK6805-EC15 规格书（模组的背光 LED）。制造商下载中心列出 “SK6803/05-EC15”（`opsco-dl:246`），但下载要填姓名、手机号码、邮箱与公司名称（`opsco-dl:313–333`），按 R03 不取；副本 `opsco-download-page-20261118/download-index.html`，SHA-256 `5e75a0969cbd0b789561d54cd87145ca335fa7c68e717b0cc915d0a09a17f7de`。LED 的电压、电流、静态电流与背光的标称功耗都写“未知”。
+- Kailh Choc “Red Pro”（模组商店的一个开关选项）：Kailh 两个站点已保存的页面中没有这一名称，没有料号与规格书。
+- 模组的键帽（由 FKcaps 生产，`prk-shop:151`）的图纸：制造商没有给出，键帽高度“未知”。
+- TCA8418RTWR 的经销商页面：未取得（负责人保存中，第 57 批）；存放目录 `kyto/0.1-e00-t04/sources/cp2-owner-tca8418rtwr/` 起草时为空。
+
+### 未列的开关与模组的资料
+
+只用于[开关的取舍](#开关的取舍)、[模组的取舍](#模组的取舍)与[各路径在翻盖中的可行性](#各路径在翻盖中的可行性)，写未列的候选与列入者的差别及未列的理由。E00/T01 的副本在 `kyto/0.1-e00-t01/sources/` 下。
+
+| id | 类别 | 资料 | 链接或 仓库@提交:路径 | 本地副本 | SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| `pg1316-ds` | 制造商 | Kailh PG1316 CPG1316S01D02 data sheet（6 页） | https://www.kailhswitch.com/uploads/15927/files/CPG1316S01D02-data-sheet.pdf | `kailhswitch-spec-pdfs-20261118/CPG1316S01D02-data-sheet.pdf` | `33ea4fe0395ac81a69979bd6edb3e5a965d764cbfa33748a22e37facebfe2eac` |
+| `pg1425-d03-spec` | 制造商 | Kailh PG1425 CPG142501D03 规格书与外形图（6 页） | https://www.kailhswitch.com/Content/upload/pdf/201915927/CPG142501D03.pdf | `kailhswitch-spec-pdfs-20261118/CPG142501D03.pdf` | `28c283dca023b87cbbd61f851f1a814a52177ccef4a557e8153c51c049d3ec9c` |
+| `pg1232-spec` | 制造商 | Kailh PG1232 CPG123201D01 Product Specification（KH-PS1612-54 Rev. A，13 页） | https://www.kailhswitch.com/Content/upload/pdf/201815927/CPG123201D01---SPEC.pdf | `kailhswitch-spec-pdfs-20261118/CPG123201D01---SPEC.pdf` | `0a1d6195d56b4b82cef73a74e432f1920502f0cb79e2ad29a1629b91716d79d3` |
+| `pg1353-ds` | 制造商 | Kailh PG1353 CPG1353D01D01-16 data sheet（8 页；不是中文列表页所列的 CPG135301D01–D03） | https://www.kailhswitch.com/uploads/15927/files/CPG1353D01D01-16-data-sheet.pdf | `kailhswitch-spec-pdfs-20261118/CPG1353D01D01-16-data-sheet.pdf` | `f7e38d0356e4571c061c84e4299b03e10ef7c215e39162e7ebd13581c876f8ac` |
+| `skqg-spec` | 制造商 | Alps Alpine，SKQGABE010 PRODUCT SPECIFICATIONS（FOR REFERENCE），每页印 DATE：Oct,2025 | https://tech.alpsalpine.com/cms.media/SKQGAB_KQG_719_EN_cc4e10226e.pdf | 沿用 E00/T01：`alps-skqg-docs-20261114/SKQGAB_KQG_719_EN_cc4e10226e.pdf` | `d5dd9a52de250c11caed989273f892be41c7038090a7247aa7431df93a890bd3` |
+| `cp2-lcsc-choc-d02`、`cp2-lcsc-choc-d03` | 渠道（只作 D02、D03 的库存对照） | LCSC C400230（CPG135001D02）、C400231（CPG135001D03），页面数据 stockNumber 0；取页 22:28:33 UTC | https://www.lcsc.com/product-detail/C400230.html 、 https://www.lcsc.com/product-detail/C400231.html | `cp2-lcsc-20261118/C400230.html`、`C400231.html` | `47c8d3915492a9b2dc06f7051762e05aaa7217860dda1ad3e098426e37a99391`、`054994d221694a959ce55f11b2ec95f47d9dc59beed494a7d448c663aed93553` |
+| `screen-tries` | 访问记录 | 拒绝访问或无响应的制造商与渠道页面（Cherry、Gateron、kailh.net、C&K、keeb.io、Mechboards、The Thocc Exchange、The Pi Hut）的访问记录，没有保存正文 | — | `screen-tries-20261118/access.txt` | `80f230fad3c7fddc03bb8c8aa4c8aa7a89e9142833a01e1bb31767c9f7aabf8e` |
+| `kd-basic` | 制造商 | Solder Party，KeebDeck Basic 说明页（HTML） | https://www.solder.party/docs/keebdeck/basic/ | 沿用 E00/T01：`solderparty-keebdeck-docs-20261114/basic.html` | `02607998432f117083ce5a767c020d97b7ff2078d76b8f90d369ee31168a98fc` |
+| `kd-basic-dim` | 制造商 | 同上外形尺寸图（PNG）：87.4 mm、67.6 mm | https://www.solder.party/docs/keebdeck/basic/dimensions.png | 沿用 E00/T01：`solderparty-keebdeck-docs-20261114/basic-dimensions.png` | `9e47d97064076dc45bbf732d942f5ed5d3546b8795220faa043bec11a8888d9e` |
+| `cp2-lectronz-kd-basic-1118` | 渠道（复查） | Lectronz 产品页 KeebDeck Basic：JSON-LD price 7.0、EUR、OutOfStock（`:115`）；“This item is currently out of stock.”（`:145`）；取页 23:57:55 UTC | https://lectronz.com/products/keebdeck-basic | `cp2-lectronz-keebdeck-20261118/keebdeck-basic.html` | `4162db0501eba3420ca805781993f37f95c1f27537dcede305b3b59d71f2647f` |
+| `cardkb-page` | 制造商 | M5Stack，Unit CardKB v1.1 产品文档页（HTML，正文都在第 72 行） | https://docs.m5stack.com/en/unit/cardkb_1.1 | 沿用 E00/T01：`m5stack-cardkb-page-20261115/cardkb_1.1.html` | `e20ce4ef4f4f4df087593e07970aad25ec56e051de92ad84632866456b4a6a7f` |
+| `cardkb-man` | 制造商 | M5Stack，Unit CardKB v1.1 User Manual | https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/806/Unit_CardKB_v1_1_User_Manual_EN.pdf | 沿用 E00/T01：`m5stack-cardkb-v1.1/Unit_CardKB_v1_1_User_Manual_EN.pdf` | `9e9ba13465fde853540b135e4cd64d5e6e0d59d1b4b99ea184b4f9d0378f88e8` |
+| `reform-kbd4-shop` | 制造商 | MNT Research Shop，“MNT Reform Keyboard 4.0” 商店页（HTML）；取页 23:52:02 UTC | https://shop.mntre.com/products/mnt-reform-keyboard-40 | `mnt-reform-kbd4-shop-20261118/shop-reform-keyboard-40.html` | `22785516491b8dc55e74627449e653851e9e3a350c8fc1f62ad9d9e55424ba90` |
+| `fw16-kbd-readme` | 制造商（设计文件） | FrameworkComputer/InputModules@`8d101b479ea4700ed1b758fd7ba3bd6b5ed75317`:Electrical/Keyboard/README.md；取页 23:55:31 UTC | https://github.com/FrameworkComputer/InputModules | `framework-inputmodules-8d101b4/Electrical_Keyboard_README.md` | `712c74acfa771b8cd15208bef35b66bae8781bae7c35dd956b824104b941a73d` |
+| `ppkb-wiki` | 制造商 | PINE64 wiki，“PinePhone (Pro) Keyboard”（HTML）；取页 23:55:15 UTC | https://wiki.pine64.org/wiki/PinePhone_(Pro)_Keyboard | `pine64-ppkb-wiki-20261118/PinePhone_Pro_Keyboard.html` | `3d01ac70c4fad187924ba4bb12ad6fc7271d92586cd7527c9f6004926ef542e9` |
+| `opsco-dl` | 制造商（模组背光 LED 的制造商；只作“未取得”的依据） | OPSCO 下载中心页（HTML） | 见 `opsco-download-page-20261118/access.txt` | `opsco-download-page-20261118/download-index.html` | `5e75a0969cbd0b789561d54cd87145ca335fa7c68e717b0cc915d0a09a17f7de` |
+
+### 平台资料与标准
+
+即 e00-t04-sources.tsv 中类别为官方、标准与参考的 5 行；版本与 SHA-256 照该文件，本提案 2026-11-18 复算相同。
+
+| id | 资料 | 版本 | 链接 | 本地副本 | SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| `cm5-ds` | Raspberry Pi Compute Module 5 数据手册（官方）；PDF 页号 = 印刷页码 + 1 | Release 3（构建 2026-06-08） | https://datasheets.raspberrypi.com/cm5/cm5-datasheet.pdf | `kyto/0.1-e00-t00/sources/cm5-datasheet/cm5-datasheet.pdf` | `80070fefd8db6e8abc6e146c8b7b5fb318ba129cc1e28826936d547fde79c863` |
+| `rp1-periph` | RP1 Peripherals（官方）；PDF 页号 = 印刷页码 + 1 | release 1.1（2023-11-07，b9b6f74-clean） | https://datasheets.raspberrypi.com/rp1/rp1-peripherals.pdf | `kyto/0.1-e00-t00/sources/rp1-peripherals/rp1-peripherals.pdf` | `87fb7b24e8d9add075b849d095a107827610c0409ea194785af624c1ea986c3d` |
+| `linux-cm5-dts` | 参考（源码，GPL）：raspberrypi/linux@e9b9343:arch/arm64/boot/dts/broadcom/bcm2712-rpi-cm5.dtsi | 分支 rpi-6.18.y，提交 `e9b9343fc0b606010254bde60d32ef2b17ee13d3` | https://github.com/raspberrypi/linux | `kyto/0.1-e00-t00/sources/linux-cm5-dts/bcm2712-rpi-cm5.dtsi` | `bd97a9e44686112354dfc17e7af54cec6eba67a2afdd06ce7110c838642ec87b` |
+| `usb-hid-1.11` | USB-IF，Device Class Definition for HID（标准）；PDF 页号 = 印刷页码 + 10 | Version 1.11（Firmware Specification—5/27/01） | https://www.usb.org/sites/default/files/hid1_11.pdf | `kyto/0.1-e00-t01/sources/usb-hid-1.11/hid1_11.pdf` | `206272dacaf01ff34beda038b8ed59abbb02f028394896345c393bc026795d36` |
+| `usb-hut` | USB-IF，HID Usage Tables（标准）；PDF 页号 = 印刷页码 + 1 | Version 1.6（修订记录 January 26, 2025） | https://usb.org/sites/default/files/hut1_6.pdf | `kyto/0.1-e00-t01/sources/usb-hut/hut1_6.pdf` | `c2fbeeacdfdc813cae684d768aa5baf0a29b37216befca3b9218294d25f72c26` |
+
+### 参考（源码）与推理
+
+随附固件的源码只读不抄（R03），只说明随附固件的现状，不计作标称值。
+
+| id | 类别 | 仓库@提交:路径或资料 | 本地副本 | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `prk-fw` | 参考（源码，GPL-3.0-or-later） | reform/pocket-reform@`5f922f6`:pocket-reform-keyboard-fw/pocket-hid/ 下的 src/main.c、src/matrix.h、src/keyboard.h、src/pins.h、src/leds.c、src/usb_descriptors.c 与 HACKING.md（文中写 main.c、matrix.h 等加行号） | `kyto/0.1-e00-t04/sources/mnt-pocket-kbd-fw-5f922f6/`（文件名中的 `/` 换作 `_`） | main.c `5e2deda7d162a5f745330d1f569eefcde6939ca1bd529c7134c0f337ba3c7617`；matrix.h `95a5b6dbf2781d9bcfc3f0ef4aa2533d34aaf67d01a96777bd4cf2ff07732d9e`；keyboard.h `4d1ea423d30495f631cdfeda529ca509fd61fc796c8a11371720dc35c5432b9a`；pins.h `a56f4c81dfe1e4cac5fc7f7408d2ea058f86e731073fd8280a8d02569eae2d3d`；leds.c `7786ad6698bca30c87fc9e6ba38bd34e6872f61fc8ad146d0202eed756206e00`；usb_descriptors.c `7ca76d093b24c61c46a46186a416f3b412c7526f5119b2aeb4d1aecc79ce15b2`；HACKING.md `08f3e281aeb23b2db7a8ab62c1d0aabf3c3b01414d25ce3eab48e538fa0ea730` |
+| `crate-embassy-rp` | 推理（R03） | crates.io 稀疏索引中 embassy-rp 的条目（https://index.crates.io/em/ba/embassy-rp ），第 12 行为 0.10.0，pubtime 2026-03-20，features 含 `rp2040`；E00/T01 于 2026-11-15 08:40:13 UTC 取得 | 沿用 E00/T01：`kyto/0.1-e00-t01/sources/crates-rp2040-20261115/embassy-rp.index.jsonl` | `144aa17df858f12f628bfb48b1ca21680c595669b9d1e3763e87b9ca599c5a5f` |
+| `crate-rp2040-hal` | 推理（R03） | crates.io 稀疏索引中 rp2040-hal 的条目（https://index.crates.io/rp/20/rp2040-hal ），第 19 行为 0.12.0，pubtime 2026-02-01；同上 | 沿用 E00/T01：`kyto/0.1-e00-t01/sources/crates-rp2040-20261115/rp2040-hal.index.jsonl` | `6f1f83ca3e6120e6c16daa888478cc4c674f73949640968064342cdbeae47b11` |
+
+### 渠道页面（只用于 CP-2）
+
+| id | 页面 | 链接 | 取页时间（UTC） | 本地副本 | SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| `cp2-lcsc-choc-d01` | LCSC 产品页（CPG135001D01） | https://www.lcsc.com/product-detail/C400229.html | 2026-11-18 22:28:33 | `cp2-lcsc-20261118/C400229.html` | `86b2fff102121a082cadbf0ffd6f4c7b40f2d2b370b245c531c6b2101c03cbce` |
+| `cp2-ada-5113` | Adafruit 产品页 5113（CPG135001D01 的 10 只装） | https://www.adafruit.com/product/5113 | 2026-11-18 22:23:41 | `cp2-kailh-choc-retail-20261118/adafruit-5113.html` | `e14f33181b1764e86de096b2d0499f8443cb68e5ea3f5243698fc714fdb18b74` |
+| `cp2-lcsc-rp2040` | LCSC 产品页（RP2040） | https://www.lcsc.com/product-detail/C2040.html | 2026-11-18 22:28:33 | `cp2-lcsc-20261118/C2040.html` | `2bf27ff85728937bb1c92a8c415bcde9b4fad812a0ccaffae8eeb8d98e8a0034` |
+| `cp2-rapid-rp2040` | Rapid Electronics 产品页（RP2040） | https://www.rapidonline.com/raspberry-pi-rp2040-single-75-1197 | 2026-11-18 22:28:46 | `cp2-rp2040-20261118/rapid-75-1197.html` | `950e9ab110396b508100b33afddb0fedefffb4e205678daf4e2c79c3a89cac3d` |
+| `cp2-kubii-rp2040` | Kubii 产品页（RP2040） | https://kubii.com/en/micro-controllers/3328-microcontroller-raspberry-pi-rp2040-3272496306509.html | 2026-11-18 22:28:48 | `cp2-rp2040-20261118/kubii-rp2040.html` | `319a46c48c2ea6e4cbe183d676b6294a789c8c72c5cf21d5bbdbfc4f9ead9d00` |
+| `cp2-ada-rp2040` | Adafruit 产品页 5041（RP2040） | https://www.adafruit.com/product/5041 | 2026-11-18 22:28:49 | `cp2-rp2040-20261118/adafruit-5041.html` | `84f900a4ab2e74a31a7caf377bbe721a27e3805b29ba3d5c669c0905496f0dd4` |
+| `cp2-ti-rtwr` | TI 网店料号页 TCA8418RTWR | https://www.ti.com/product/TCA8418/part-details/TCA8418RTWR | 2026-11-18 23:00:35 | `cp2-ti-tca8418-20261118/part-details-TCA8418RTWR.html` | `c7e095d955b7f43827f72f53bd428397ba919c5bf7b13d1df71b92b26fa2a0b8` |
+| `cp2-ti-rtwrg4` | TI 网店料号页 TCA8418RTWRG4 | https://www.ti.com/product/TCA8418/part-details/TCA8418RTWRG4 | 2026-11-18 23:00:35 | `cp2-ti-tca8418-20261118/part-details-TCA8418RTWRG4.html` | `282772777ad8c8473091f92e63a131d90bb6b997c89f20a78b2c1fc168d59ae5` |
+| `cp2-owner-rtwr` | TCA8418RTWR 的经销商页面（负责人在自己的浏览器中保存，第 57 批） | 未取得（负责人保存中，第 57 批） | 未取得（负责人保存中，第 57 批） | `cp2-owner-tca8418rtwr/`（起草时为空） | 未取得（负责人保存中，第 57 批） |
+
+`prk-shop`（上表“候选的资料”）即制造商自己的商店页，兼作模组的渠道页。拒绝访问或没有内容、不取值的页面记在 `screen-tries-20261118/access.txt`、`cp2-rp2040-20261118/access.txt` 与 `cp2-tca8418-distributor-tries-20261118/access.txt`，没有作出处。
+
+### 本仓库记录与项目组工件
+
+| id 或位置 | 内容 | 版本 |
+| --- | --- | --- |
+| [`plans/kyto-0.1.md`](../../plans/kyto-0.1.md) | 任务行（:112）、CP-1–CP-4（:38–41） | `7e2c453f` |
+| [开工记录](../../progress/history/kyto/2026-11-18-e00-t04-start.md)、[计划变更记录](../../progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md) 与 [数据文件](../../progress/data/kyto-0.1/README.md) | 冻结判据、读法 R01–R35、参数 P01–P34、平台与记录出处、文档位置 L1–L9；e00-t01 的读法 | `7e2c453f` |
+| [ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md) | 前提（决策 1 :56、3 :63、7 :73–76、8 的 A03 :81 与 A27 :85）；页首注记中 DWC2 主机驱动一句（:19）；三个 USB 根级连接（:46） | `7e2c453f` |
+| [ADR-0046](../decisions/0046-kyto-keyboard-backlight-reading.md) | A27 的读法（决策 1–3，:32–38） | `7e2c453f` |
+| [ADR-0049](../decisions/0049-krepi-display-input-connections.md) | 决策 2（:47–52）；决策 5 的输入路径（:61） | `7e2c453f` |
+| [ADR-0050](../decisions/0050-kyto-dwc2-device-port.md) | 决策 1：DWC2 只作设备（:44–47） | `7e2c453f` |
+| [ADR-0051](../decisions/0051-kosmo-display-stack.md) | 决策 40（:701–712）、决策 41（:714–722）：层键、Fn 按住生效、`ModSet` | `7e2c453f` |
+| [ADR-0041](../decisions/0041-kyto-long-term-plan.md) | C19（:145）；决策 29（:186）；决策 39（:235）；DB20（:268）；DB25（:271）；DB49（:294）；DB65（:309） | `7e2c453f` |
+| [ADR-0033](../decisions/0033-kosmo-long-term-plan.md) | 决策 20：保留键长按经 krepi 驱动（:191） | `7e2c453f` |
+| [`plans/krepi-id-migration.md`](../../plans/krepi-id-migration.md) | 负责人 2026-11-09 的已定输入第 2、3 条（:924–925） | `7e2c453f` |
+| [`plans/krepi-target-v0.2.md`](../../plans/krepi-target-v0.2.md) 与 [`plans/krepi-target-scope.md`](../../plans/krepi-target-scope.md) | 一层集线器之后的 USB 键盘（v0.2 :37、:49）；「产品屏与键盘驱动」的读法与 IF-04（scope :389、:598） | `7e2c453f` |
+| [`plans/kyto-target-scope.md`](../../plans/kyto-target-scope.md) | K04（:712）；K06、K07（:714–715）；krepi 会话关于启动协议后备下停止键的请求（:964） | `7e2c453f` |
+| [kyto 0.1 状态](../../progress/projects/kyto-0.1.md) | MD-01：首个实验台的 GPIO17、GPIO27 回环（:91） | `7e2c453f` |
+| [`docs/architecture/hardware-platform.md`](../architecture/hardware-platform.md) | CM5 的供电与时序（:29–30）；USB（:34） | `7e2c453f` |
+| [`docs/architecture/interfaces.md`](../architecture/interfaces.md) | IF-04（:14）；IF-24（:34） | `7e2c453f` |
+| [`docs/proposals/kyto-keyboard-landscape.md`](kyto-keyboard-landscape.md) | 横握键盘提案：KeebDeck Basic 与未列模组的核对（:47、:72、:78–82），路径二乙、三的一行（:93、:94），平台一侧（:249–281），推荐默认（:516） | `7e2c453f` |
+| [`docs/research/kyto-target/k-keyboard.md`](../research/kyto-target/k-keyboard.md) | 研究的推算与判断（:144、:345–348、:365、:367、:375、:399、:404、:415、:560）；研究的判断与推算不作标称出处 | `7e2c453f` |
+| `kosmo-reply` | 项目组工件目录 `kosmo-long-term-2026-11-08/review/kyto-0039-reply.md`：停止键用法码的推断（:89）；不入库 | SHA-256 `d92a57105e98d29879f1fa7abb961f871ba00103e669f22c5172d6d7413dcedf` |
+| `research-v3` | 项目组工件目录 `kyto-long-term-2026-11-11/research/99-synthesis-v3.md`：DB85“研究倾向两族同走控制器路径（K16），由选型决定”（:1173）；不入库 | SHA-256 `5bc200bc11094f380f3c192c81a6731b573537c4e2e6196f7c4417c45983aebf` |
+| `dec-53` | 项目组工件目录 `kyto/0.1-line/decisions.md`：第 53 批（:492–520，键盘候选 :499）、第 55 批（:532–549）；即 e00-t04-sources.tsv 的 `dec-53` 一行；不入库 | 登记时的 SHA-256 `8a7de5f3404bb232736556c4fac4682af7fd4be6367f31f7365b18dc72077337`（文件之后又有追加，所引各行未变） |
+| `dec-57-59` | 同一文件的第 57 批（:561–579：负责人保存的页面）与第 59 批（:601–607：每份提案 1 个起草代理）；不入库 | 2026-11-18 起草时的 SHA-256 `7053376db89e4d03ef84eeedfb02ef07927e497b95389ece27265e77fe597555` |
