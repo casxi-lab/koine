@@ -15,7 +15,8 @@
 //   content changed so much in the same merge that git reports a deletion and an addition (rename
 //   similarity below 50%) reads as removed and added again by that merge.
 // - When a file is at both `<p>` and `archive/<p>`, the file at `<p>` is read and the archived copy
-//   is reported (sources/docs.ts); the timeline follows both while both exist.
+//   is reported (sources/docs.ts); the timeline and a record's git times follow both while both
+//   exist.
 
 import type { GitChange } from './git.ts';
 

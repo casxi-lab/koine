@@ -135,10 +135,12 @@ describe('history records in the archive directory', () => {
 
   it('name archived casxi-build files as casxi-build artifacts at their paths', () => {
     const proposal = 'archive/docs/proposals/cas-ctx.md', state = 'archive/progress/archive/system.md';
-    const text = ['# 批次记录：krepi/0.1/F00/T09 批 1', '', '本批勾选：D1', '', `- 改动：\`${state}\` 与 [提案](../../../${proposal})。`].join('\n');
-    const { record } = parseRecord('progress/history/krepi/2026-11-20-f00-t09-batch1.md', text, ctx, { paths: new Set([proposal, state]) });
+    const named = 'archive/docs/proposals/object-wait.md';
+    const text = ['# 批次记录：krepi/0.1/F00/T09 批 1', '', '本批勾选：D1', '', `- 改动：\`${state}\`、\`${named}\` 与 [提案](../../../${proposal})。`].join('\n');
+    const { record } = parseRecord('progress/history/krepi/2026-11-20-f00-t09-batch1.md', text, ctx, { paths: new Set([proposal, state, named]) });
     expect(record!.artifacts).toEqual(expect.arrayContaining([
       expect.objectContaining({ repo: 'casxi-build', path: state }),
+      expect.objectContaining({ repo: 'casxi-build', path: named, role: 'proposal' }),
       expect.objectContaining({ repo: 'casxi-build', path: proposal, role: 'proposal' }),
     ]));
     const archived = parseRecord(AREC, '# 2026-10-10：能力转移\n\n- 交付：[提案](../../../docs/proposals/cas-ctx.md)\n', ctx, { paths: new Set([proposal]) }).record!;

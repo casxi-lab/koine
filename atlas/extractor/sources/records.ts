@@ -2130,7 +2130,9 @@ export function artifactPaths(token: string): string[] {
   return expanded.filter(p => !/[{},]/.test(p) && (/^[^/]+\/[^/]+.*\/$/.test(p) || /\.[A-Za-z][A-Za-z0-9]{0,7}$/.test(p)));
 }
 
-function roleOf(path: string): { role?: string } {
+/** Role of an artifact by its path (an archived file's by its original path, lib/archive.ts). */
+function roleOf(at: string): { role?: string } {
+  const path = originalPath(at);
   if (path.startsWith('docs/proposals/')) return { role: 'proposal' };
   if (path.startsWith('progress/data/')) return { role: 'data' };
   if (path.startsWith('docs/decisions/')) return { role: 'ADR' };
