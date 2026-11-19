@@ -313,6 +313,38 @@ describe('npm run slice on a small bundle', () => {
     expect(s.bytes).toBe(plan(23).bytes);
   });
 
+  it('names an archived file by its path in the archive', async () => {
+    // A file moved to the archive keeps its id (its path before the move); the task's source and
+    // the finding's name the path where the file is now, as the extractor writes them.
+    const K00 = 'kyma/0.1/F00/T00';
+    const PLAN_A = [
+      '# kyma 0.1', '', '## 任务', '',
+      '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
+      `| ${K00} | 选型 | — | D1：写完。 | — | S |`,                                                   // 7
+    ];
+    const STATUS_A = [
+      '# kyma 0.1 阶段：当前状态', '',
+      '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+      `| ${K00} | COMPLETE | PASS | 已归档 |`,                                                         // 5
+      '',
+      '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |', '| --- | --- | --- | --- | --- | --- |',
+      `| MD-01 | 2026-11-08 | OPEN | 开工 | 归档之前登记 | \`${K00}\` |`,                               // 9
+    ];
+    const planPath = 'archive/plans/archive/kyma-0.1.md', statusPath = 'archive/progress/archive/kyma-0.1.md';
+    const docs = [doc('plans/archive/kyma-0.1.md', PLAN_A, {}, planPath), doc('progress/archive/kyma-0.1.md', STATUS_A, {}, statusPath)];
+    const data = await bundle('archived', [
+      version('kyma@0.1', { plan: 'plans/archive/kyma-0.1.md', statusPage: 'progress/archive/kyma-0.1.md' }),
+      task(K00, 7, { project: 'kyma', version: 'kyma@0.1', milestone: 'kyma/0.1/F00', src: at(planPath, 7) }),
+      finding('MD-01', statusPath, 9, [K00]), ...docs.map(d => d.entity),
+    ], docs);
+    const s = JSON.parse((await slice([K00, '--data', data, '--json'], {})).stdout) as Slice;
+    expect(s.segments).toEqual([
+      { kind: 'task-row', id: K00, ...lines(planPath, PLAN_A, 7) },
+      { kind: 'status-row', id: K00, ...lines(statusPath, STATUS_A, 5) },
+      { kind: 'finding', id: 'MD-01', via: 'owner-tasks', ...lines(statusPath, STATUS_A, 9) },
+    ]);
+  });
+
   it('writes the text output: the task, the bytes, each segment under its source line', async () => {
     const r = await run(T01);
     expect(r.code).toBe(0);
