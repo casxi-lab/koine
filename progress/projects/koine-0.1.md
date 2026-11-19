@@ -15,7 +15,7 @@
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | PLANNED | NOT RUN | — |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工 |
-| koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00 已开工 |
+| koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00 COMPLETE |
 
 ## 任务
 
@@ -36,7 +36,7 @@
 | koine/0.1/A01/T04 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T01 | IN PROGRESS | NOT RUN | 预留，处置 DD-16 中；[开工](../history/koine/2026-11-18-a02-t01-start.md)、[批 1](../history/koine/2026-11-18-a02-t01-batch1.md)、[批 2](../history/koine/2026-11-18-a02-t01-batch2.md)：条目 3 个（DD-14、DD-15、DD-16），上限 6；D1–D5 各 2/3；预算 6 个 `atlas/` 的 PR，用 2 |
-| koine/0.1/C00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)（kyma）：D1 4/386、D2 96/919、D3 0/52；分两批（OD-D07，[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)）；预算 4 批，用 1 |
+| koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T03 | PLANNED | NOT RUN | — |
@@ -47,7 +47,7 @@
 
 1. `koine/0.1/A02/T01`（A 线，预留，优先，已开工）：本批判据 D1–D5 的计数（条目 DD-16）；剩余预算 4 个 `atlas/` 的 PR。
 2. `koine/0.1/A01/T00`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
-3. `koine/0.1/C00/T00`（G/C 线，已开工）：本批判据 D1–D6（批 2，System、CAS 与工作区归档）；剩余预算 3 批。
+3. `koine/0.1/G00/T03`（G/C 线）：本批判据待开工记录；剩余预算 2 批。
 
 ## 待负责人决定
 
