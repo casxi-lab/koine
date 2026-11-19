@@ -13,8 +13,8 @@
 | koine/0.1/G00 | COMPLETE | PASS | 4 个任务；T00–T03 COMPLETE |
 | koine/0.1/G01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
-| koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00 COMPLETE，T01 IN PROGRESS |
-| koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，空闲（已处置 3 项） |
+| koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00 COMPLETE，T01 BLOCKED |
+| koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，已处置 3 项，DD-27 待追加 |
 | koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00 COMPLETE |
 
 ## 任务
@@ -30,7 +30,7 @@
 | koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
 | koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T00 | COMPLETE | PASS | D1–D5 勾选；[开工](../history/koine/2026-11-19-a01-t00-start.md)、[批 1](../history/koine/2026-11-19-a01-t00-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t00-close.md)；纳入 DD-03，登记 DD-21、DD-26；预算 2 个 `atlas/` 的 PR，用 2 |
-| koine/0.1/A01/T01 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-19-a01-t01-start.md)；纳入 DD-26，登记 DD-27；预算 2 个 `atlas/` 的 PR，用 0 |
+| koine/0.1/A01/T01 | BLOCKED | NOT RUN | TS-18：为预留行让出 A 线的活动位（[TS-17 一行](../../plans/koine.md#ts-规则的读法)），解除条件：预留行处置 DD-27；[开工](../history/koine/2026-11-19-a01-t01-start.md)；纳入 DD-26，登记 DD-27–DD-29；预算 2 个 `atlas/` 的 PR，用 0 |
 | koine/0.1/A01/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T04 | PLANNED | NOT RUN | — |
@@ -45,8 +45,9 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
-1. `koine/0.1/A01/T01`（A 线，已开工）：批 1 → D1、D3；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/C00/T03`（G/C 线）：本批判据待开工记录；剩余预算 3 批。
+1. `koine/0.1/A02/T01`（A 线，预留，优先）：本批判据 D1–D5 的计数（条目 DD-27，先追加冻结）；剩余预算 3 个 `atlas/` 的 PR。
+2. `koine/0.1/A01/T01`（A 线，已开工，BLOCKED）：批 1 → D1、D3；剩余预算 2 个 `atlas/` 的 PR。
+3. `koine/0.1/C00/T03`（G/C 线）：本批判据待开工记录；剩余预算 3 批。
 
 ## 待负责人决定
 
@@ -91,7 +92,9 @@
 | DD-23 | 2026-11-19 | OPEN | `koine/0.1/G00/T03` 批 2 | [ADR-0058](../../docs/decisions/0058-koine-architecture-split.md) 决策 10：`docs/architecture/multicore.md` 为 legacy，承接者是 `krepi@1e664ce:docs/architecture.md` 的 Multicore by design 一节与 `docs/conventions/smp.md`（实现约束），以及 [krepi 目标全集](../../plans/krepi-target-scope.md) 的 CAP-23 一行与 0.4–0.6 的并行作业、长时压力与多核收益各行（验收规则）。批 1 抽查：“从现在开始的实现约束”6 条中 5 条在 krepi 两页有对应，第 6 条（数学核心运行时无关、浮点归约策略）在 `docs/architecture/interfaces.md` 与 `docs/architecture/cas-system-codesign.md`；“验收规则”4 条在上述各行；krepi 的 multicore 域页未写。[ADR-0006](../../docs/decisions/0006-required-multicore-parallelism.md) 的“1/2/4 核验收方法集中在多核设计”随之改读 | 交 krepi（[项目边界](../../plans/koine.md#项目边界)）：krepi 确认覆盖，未覆盖的句子由 krepi 决定是否写进自己的文档；krepi 接收时在 krepi 0.1 发现登记另登一条，本条记 TRANSFERRED；krepi 确认（或写进的改动合并）之后 `koine/0.1/C00/T03` 冻结本页，之前按其 D3 保留。承接任务写“—”（同 DD-22） | — |
 | DD-24 | 2026-11-19 | OPEN | `koine/0.1/G00/T03` 批 2 | [ADR-0058](../../docs/decisions/0058-koine-architecture-split.md) 决策 10：`docs/architecture/runtime-integration.md` 为 legacy：“平台适配层”的七类边界与“必需验收门”由 krepi 的 `application-services` 域承接（`krepi@1e664ce:docs/domains/README.md` 已列，域页未写），验收由 `plans/krepi-target-v0.4.md` 与 `plans/krepi-target-v0.8.md` 的 Python 与 Lean 各行承接；本页门的编号 PY、PF-C、PF-R、PF-K 被 `plans/krepi-target-scope.md` 的 CAP-21、IF-14 与 `plans/krepi-target-v0.8.md` 以编号引用，编号到 krepi 锚点的对照由 koine 保留（krepi 用描述性门名，不写计划编号）；这两页各有一行仍以本页的“平台适配层”为七类边界的定义（DD-19）。Lean/Lake 工作台一侧在 `krino@91e00a4:docs/scope.md`，krino 未立项、没有线，只记于此 | 交 krepi（[项目边界](../../plans/koine.md#项目边界)）：krepi 决定何时把平台适配层与必需验收门写进域页，之后改目标全集两行的依据（改依据属 krepi，koine 只改写法与位置）；krepi 接收时在 krepi 0.1 发现登记另登一条，本条记 TRANSFERRED；域页合并之后 `koine/0.1/C00/T03` 冻结本页，之前按其 D3 保留。承接任务写“—”（同 DD-22） | — |
 | DD-25 | 2026-11-19 | OPEN | `koine/0.1/G00/T03` 批 2 | [ADR-0058](../../docs/decisions/0058-koine-architecture-split.md) 决策 10：`docs/architecture/pi5-network-boot.md` 与 `docs/architecture/pi5-relay-control.md` 为 legacy，承接者是 kyto 的实验台工具（`kyto@2ae223e:docs/bench/requirements.md`、`contract.md`、`formats.md` 与 `tools/`，实验台的地址与目录在私有的 ktema 实例配置）。运行时的发布与判定、命令帧与断电确认已在 kyto；五节在 kyto 的文档中没有对应：network-boot 的“Mac 服务安装与检查”“第一次配置 EEPROM”“故障与维修”，relay-control 的“接线与电气边界”“区分两个 USB 串口” | 交 kyto（[项目边界](../../plans/koine.md#项目边界)）：kyto 0.1 于 2026-11-19 答复接收，五节照公开仓库的规则重写进 `docs/bench/`，不声明不再需要；kyto 在 kyto 0.1 发现登记另登一条，由其承接任务的开工记录纳入或拒绝（可能是 `kyto/0.1/H00/T02` 的后续批或 `kyto/0.1/H00/T03`，由负责人定），本条随之记 TRANSFERRED。`kyto/0.1/H00/T02` 的动手清单引用 relay-control 的“关机与冷启动顺序”：冻结并迁入 `archive/` 之后原文照样可读，路径由 kyto 跟着改；根 README“开发 Pi 5”一行改指 kyto 按 DD-19。kyto 合并之后 `koine/0.1/C00/T03` 冻结两页。未指定 kyto 的任务，承接任务写“—” | — |
-| DD-27 | 2026-11-19 | OPEN | `koine/0.1/A01/T01` 开工 | `backlinks.json` 中 ADR 的反向链接只剩以文件链接提到的一份：`koine@05997f92` 的 `atlas/extractor/join.ts` 第 1212 行把 ADR 文件路径的键改写为 `ADR-NNNN`（第 525 行的 `rekey`），第 1223 行以赋值写入 `outBacklinks[t]`，同一 ADR 的路径键与编号键后写的覆盖先写的。推送 `20261119T130338Z` 的数据包（生成器 `c3894d69`，koine `05997f92`）上，按抽取器自己的 `docRefs` 算的（ADR、文档、行）共 10,256 处，`backlinks.json` 中 1,694 处：57 个 ADR 都恰好只剩以文件链接提到的那一份（ADR-0008 的别名入口以路径为编号，不受影响），只以编号提到的 8,562 处都不在其中；查询命令的 `backlinks` 与站点的反向链接读的都是它。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a01-t01/start-scratch/`）：`npx --prefix <koine@05997f92 的 atlas/ 目录，npm ci 之后> tsx bin/adr_backlinks.mts <同一 atlas/ 目录> pusher-copy/data`，末行输出“(ADR, document, line) mentions 10256; in backlinks.json 1694; missing 8562” | 负责人决定是否由某个任务承接：这是 join 合并反向链接的写法的缺陷，与文档结构的变化无关，算不算预留行的“数据引起的抽取器修复”有疑问；交给预留行则按共用判据 SR 优先取得 A 线的活动位，`koine/0.1/A01/T01` 在当前一批合并之后让出。`koine/0.1/A01/T01` 的指针层自己扫描片段、不读 `backlinks.json`，不受影响；不影响推送程序 | — |
+| DD-27 | 2026-11-19 | OPEN | `koine/0.1/A01/T01` 开工 | `backlinks.json` 中 ADR 的反向链接只剩以文件链接提到的一份：`koine@05997f92` 的 `atlas/extractor/join.ts` 第 1212 行把 ADR 文件路径的键改写为 `ADR-NNNN`（第 525 行的 `rekey`），第 1223 行以赋值写入 `outBacklinks[t]`，同一 ADR 的路径键与编号键后写的覆盖先写的。推送 `20261119T130338Z` 的数据包（生成器 `c3894d69`，koine `05997f92`）上，按抽取器自己的 `docRefs` 算的（ADR、文档、行）共 10,256 处，`backlinks.json` 中 1,694 处：57 个 ADR 都恰好只剩以文件链接提到的那一份（ADR-0008 的别名入口以路径为编号，不受影响），只以编号提到的 8,562 处都不在其中；查询命令的 `backlinks` 与站点的反向链接读的都是它。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a01-t01/start-scratch/`）：`npx --prefix <koine@05997f92 的 atlas/ 目录，npm ci 之后> tsx bin/adr_backlinks.mts <同一 atlas/ 目录> pusher-copy/data`，末行输出“(ADR, document, line) mentions 10256; in backlinks.json 1694; missing 8562” | 交预留行 `koine/0.1/A02/T01` 先修（负责人 2026-11-19 选“交预留行 A02/T01，先修 (Recommended)”，读作数据引起的抽取器修复），由其开工记录追加冻结，按共用判据 SR 优先取得 A 线的活动位；`koine/0.1/A01/T01` 不承接：它的指针层自己扫描片段、不读 `backlinks.json`，开工之后为预留行让出 A 线的活动位、按 TS-18 记 BLOCKED，解除条件“预留行处置 DD-27”；不影响推送程序 | `koine/0.1/A02/T01` |
+| DD-28 | 2026-11-19 | OPEN | `koine/0.1/A01/T01` 开工（独立审查） | 抽取器在旧表头的发现登记中把两条纳入读作拒绝：`koine@05997f92` 的 `atlas/extractor/sources/status.ts` 第 374 行的 `ownerTaskSplit` 从 `scanRefs` 给的提及末尾读谓语，末尾在收尾的反引号之前，`predicateAfter`（第 346 行）读到这个反引号便以为进入代码段，之后的“；”与括号都不作分界，谓语一直读到下一个反引号。`05997f92` 上 kyto 0.1 状态页第 94 行的 MD-07（“已处置：纳入 `kyto/0.1/M00/T00` 的开工记录……；外协本身……不纳入”）与第 100 行的 MD-16（“部分纳入 `kyto/0.1/H00/T02` ……不纳入”）因此 `ownerTasks` 为空、`rejectedBy` 为纳入它们的任务（推送 `20261119T130338Z` 的数据包，生成器 `c3894d69`，koine `05997f92`）；`05997f92` 与 `ea7f9aa9` 上六个阶段状态页的 348、355 行发现中，去掉任务编号两侧的反引号之后读法改变的只有这两行。站点与切片命令（旧表头页按 `ownerTasks` 取发现）因此不把它们列在纳入它们的任务下，`kyto/0.1/M00/T00` 是切片的金样之一。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a01-t01/final-scratch/`）：`npx --prefix <koine@05997f92 的 atlas/ 目录，npm ci 之后> tsx bin/owner_tick.mts <同一 atlas/ 目录> <koine 的 checkout> 05997f92`，末行输出“finding rows 348; changed 2” | `koine/0.1/A02/T00` 开工时纳入或拒绝（其 D2 读承接任务列，新旧表头两种都读）；各页加列之后按列读，这一误读不再决定归属；切片命令写作已知限制，kyto 的金样照旧；不是文档结构变化引起的；不影响推送程序 | `koine/0.1/A02/T00` |
+| DD-29 | 2026-11-19 | OPEN | `koine/0.1/A01/T01` 开工（独立审查） | [ADR-0056](../../docs/decisions/0056-koine-context-and-assignees.md) 复核条件的第 2 条（`koine/0.1/A01/T01` 的切片按 `context` 展开之后，必读层的中位数或最大值超过它冻结的上限时，复核 20 项与节锚点的写法）按开工时原型的读数已满足：上限 65,536 字节（其开工记录 D3），`koine@05997f92` 的推送数据包上带 `context` 的 3 份开工记录（`koine/0.1/G00/T03`、`koine/0.1/A01/T00`、`kyto/0.1/M00/T01`）的 `context` 展开后为 799,843、194,400、263,780 字节，`koine/0.1/A01/T01` 的开工记录在本 PR head 的 worktree 数据包上为 255,629 字节（`context` 249,976）；`context` 排在截断次序的末位，这些条目在切片中最先被截掉。复核结论按该节末句写入新的 ADR，0.1 没有任务行承担它。读数见项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a01-t01/` 的 `start-readings.md` 与 `final-scratch/out-head.jsonl` | 负责人或 G/C 线决定由谁、何时复核（结论写入新的 ADR）；切片命令不改冻结的上限与截断次序，批 2 的 PR 正文附按任务的截断统计供复核；不影响推送程序 | — |
 
 ### 已处置
 
