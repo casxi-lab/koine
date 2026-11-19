@@ -33,7 +33,7 @@ P10	page-tables	verification/Krepi/SpecProperties/PageTables/Properties.lean	陈
 P11	page-tables	verification/Krepi/SpecTests/PageTables/Stp.lean	陈述侧	2	500	1,200	P01–P08	D3	24 条 STP 的陈述
 P12	page-tables	verification/Krepi/Spec/PageTables/Witnesses.lean	陈述侧	2	700	1,200	P01–P08	D4	同 F15
 P13	page-tables	verification/Krepi/SpecTests/PageTables/Replay.lean	陈述侧	2	750	1,500	P01–P08	D3	同 F16
-P14	page-tables	verification/Krepi/Proofs/PageTables/	证明侧	2、3	8,000（5,000–14,000）	15,000	Lean 核心、Mathlib	D2、D3、D5	同 F17
+P14	page-tables	verification/Krepi/Proofs/PageTables/	证明侧	2、3	8,000（5,000–14,000）	22,000（负责人 2026-11-19 计划变更，原 15,000）	Lean 核心、Mathlib	D2、D3、D5	同 F17
 P15	page-tables	docs/domains/memory/page-tables/specification.md	文档	2	400	-	-	D1、D2	对应表（12 条需求）与各清单；KernelPrivateReadWrite 写明 0.1 没有使用者
 P16	page-tables	docs/domains/memory/page-tables/proof.md	文档	2	300	-	-	D4	同 F19
 P17	page-tables	verification/vectors/memory/page-tables.vectors	数据	2	约 9,200–9,300 行（dm-04 4,097、pt-17 约 4,103、own-22 801）	-	-	D3	同 F20
