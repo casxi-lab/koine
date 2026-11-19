@@ -1,4 +1,4 @@
-// Entry-point check of the command-line programs (extractor/main.ts, query/main.ts):
+// Entry-point check of the command-line programs (extractor/main.ts, query/main.ts, slice/main.ts):
 // a module runs its command only when it is the script node runs, so that tests can import it.
 
 import { realpathSync } from 'node:fs';

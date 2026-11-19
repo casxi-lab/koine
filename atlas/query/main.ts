@@ -144,15 +144,16 @@ export function dataDir(data: string | undefined, env: Readonly<Record<string, s
 }
 
 /** A bundle file that cannot be read or parsed, or is not of a bundle's shape (exit code 2). */
-class NoBundleError extends Error {}
+export class NoBundleError extends Error {}
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** The top level only: enough for the indexes and the answers not to fail on another JSON file. */
-const isCore = (v: unknown): v is Core =>
+export const isCore = (v: unknown): v is Core =>
   isObject(v) && Array.isArray(v.repos) && Array.isArray(v.entities) && Array.isArray(v.edges) && Array.isArray(v.diagnostics);
 const isBacklinks = (v: unknown): v is Backlinks => isObject(v) && Object.values(v).every(Array.isArray);
 
-async function readBundleFile<T>(dir: string, file: string, is: (v: unknown) => v is T, shape: string): Promise<T> {
+/** Read and parse one file of the bundle in `dir`; throws NoBundleError. */
+export async function readBundleFile<T>(dir: string, file: string, is: (v: unknown) => v is T, shape: string): Promise<T> {
   let text: string;
   try {
     text = await readFile(join(dir, file), 'utf8');
