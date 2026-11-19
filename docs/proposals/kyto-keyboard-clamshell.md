@@ -129,7 +129,7 @@ R12 的一行一路径；研究的推算与判断照标，不作标称。
 | SoC 一侧（P15） | RP1 xHCI 上的 USB HID | RP1 的 I²C 加 GPIO 中断，或 I²C 轮询 | RP1 xHCI 上的 USB HID |
 | 启动协议驱动（P19） | 基本键可用，前提是 kyto 固件声明启动接口 | 不适用 | 同分立 USB（随附固件的接口协议为键盘） |
 | 生产期限（P24） | RP2040：制造商预计至少到 2041 年 1 月；开关：无出处 | TCA8418：ACTIVE，期限无出处 | 模组整板：无出处；其控制器 RP2040 同左 |
-| 单价（P23，2026-11-18） | 开关 0.6488–1.3352 美元（LCSC）；RP2040 0.7317–1.0968 美元（LCSC），另有 Rapid、Kubii、Adafruit，按币种分列见 P23 | 开关同左；TCA8418 0.682–1.756 美元（TI 网店，两个料号，按数量分档）；DigiKey 1 个 1.93 美元起 | PCB 39 欧元，开关、键帽各加 30 欧元；有货 |
+| 单价（P23，2026-11-18） | 开关 0.6488–1.3352 美元（LCSC）；RP2040 0.7317–1.0968 美元（LCSC），另有 Rapid、Kubii、Adafruit，按币种分列见 P23 | 开关同左；TCA8418 0.682–1.756 美元（TI 网店，两个料号，按数量分档）；DigiKey 0.94005–1.93 美元（剪带 1 个 1.93，卷带 3,000 个起） | PCB 39 欧元，开关、键帽各加 30 欧元；有货 |
 | 合盖压键（P33） | 导通行程 1.5 ± 0.5 mm；按杆顶在开关安装面以上 8.00 mm（计算） | 同左 | 茶轴、白轴同左；键帽顶面高度与整体厚度未知 |
 | 穿铰链（P34，CM5 在屏幕半边） | 4 根起（计算） | 4–6 根（计算） | 4 或 5 根（计算） |
 | 外形（P26） | 开关 15.00 × 15.00 mm；整体不适用 | 同左 | 宽 194.4 mm、外包高 114.3 mm（计算），板框不是矩形；板厚 1.6 mm；整体厚度未知 |
@@ -440,7 +440,7 @@ kyto 文档中两族通用的 “scanning through GPIO or I2C” 一句与决策
 
 ### 渠道（P23）
 
-CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引用查询日期（e00-t01 的 R25）。查询日期都是 2026-11-18（America/Los_Angeles），表中的取页时间写 UTC。页面以通用浏览器 User-Agent 或 curl 取得（各目录的 `access.txt` 照记），不带 Cookie 与个人信息，没有登录、建账户、询价或索样，也没有填写到货通知；副本放在项目组工件目录 `kyto/0.1-e00-t04/sources/` 下各自的新目录，各目录有访问记录与 `SHA256SUMS`。页面没写的写“未知”。分立方案按零件写渠道（R25）。
+CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引用查询日期（e00-t01 的 R25）。查询日期都是 2026-11-18（America/Los_Angeles），表中的取页时间写 UTC。页面以通用浏览器 User-Agent 或 curl 取得（各目录的 `access.txt` 照记），不带 Cookie 与个人信息，没有登录、建账户、询价或索样，也没有填写到货通知；副本放在项目组工件目录 `kyto/0.1-e00-t04/sources/` 下各自的新目录，各目录有访问记录与 `SHA256SUMS`。TCA8418 的第三个渠道（`cp2-owner-rtwr`）除外：负责人在自己的 Safari 中打印为 PDF（第 57 批），不登录、不询价；目录中只有这份 PDF，没有访问记录与 `SHA256SUMS`，SHA-256 写在表中；页眉印本地时间，取页时间按 PDF 的创建时间折算为 UTC（见页首“写法”中保存页面的一条）。页面没写的写“未知”。分立方案按零件写渠道（R25）。
 
 **开关 CPG135001D01（两个分立方案共用）。** 制造商一侧：`kailh.com` 英文产品页写包装 1 bag 1000 PCS、1 CTN 6000 PCS，注意事项写 “Please order with the n (integer) times of the MOQ”，MOQ 的数值未写，未知（`choc-d01-en:324`、`:332`、`:418`）。`kailhswitch.com` 上另一个 PG1350 料号（D03）的页面写 “Small order acceptable: 4,000 pieces”（`choc-d03-ks:218`），不是本料号的页面，不作本料号的最小订购量。
 
@@ -468,9 +468,9 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TI 官网网店（`cp2-ti-rtwr`；分档单价取 `tca8418-page`） | TCA8418RTWR（“Same as: TCA8418RTWR.A”，只能按前者订购，`:871–875`） | 0.682–1.528 美元：1–99 个 1.528，100–249 个 1.262，250–999 个 0.906，1,000 个起 0.682（`tca8418-page:2923`）；料号页结构化数据 price 0.682（`cp2-ti-rtwr:136`），即 1,000 个起的价格 | 结构化数据 availability 为 InStock（`:138`）；库存数量：未知（页面写 Log in to view inventory，`:999`）；页面有 Limit 一栏，为保护设计评估的样品采购、库存增加后取消（`:924`、`:929`），数值：未知 | 未知（页面写 Package qty 3,000、LARGE T&R，`:1429`；另写 custom reel 可选，`:1761`；未写最小量） | 未知（页面未写） | 料号页 2026-11-18 23:00:35；产品页 23:00:28 | `cp2-ti-tca8418-20261118/part-details-TCA8418RTWR.html`；`c7e095d955b7f43827f72f53bd428397ba919c5bf7b13d1df71b92b26fa2a0b8`。产品页 `ti-tca8418-20261118/product-TCA8418.html`；`2cfd30195bfd674d40b3fada8132d49657080333d4b2e84699a9a1002b37aaaf` |
 | TI 官网网店（`cp2-ti-rtwrg4`；分档单价取 `tca8418-page`） | TCA8418RTWRG4（“Same as: TCA8418RTWRG4.A”，`:871`） | 0.784–1.756 美元：1–99 个 1.756，100–249 个 1.45，250–999 个 1.042，1,000 个起 0.784（`tca8418-page:2923`）；料号页 price 0.784（`cp2-ti-rtwrg4:136`） | 结构化数据 availability 为 OutOfStock（`:138`）；其余同上 | 未知（同上） | 未知 | 2026-11-18 23:00:35 | `cp2-ti-tca8418-20261118/part-details-TCA8418RTWRG4.html`；`282772777ad8c8473091f92e63a131d90bb6b997c89f20a78b2c1fc168d59ae5` |
-| DigiKey（`cp2-owner-rtwr`；负责人保存，第 57 批） | TCA8418RTWR（DigiKey 料号 296-25223-1-ND 剪带、296-25223-2-ND 卷带、296-25223-6-ND Digi-Reel） | 剪带与 Digi-Reel：1 个 1.93 美元，10 个 1.419，25 个 1.2912，100 个 1.1513，250 个 1.08448，500 个 1.04422，1,000 个 1.04346（Digi-Reel 另加 7 美元卷盘费）；卷带：3,000 个 0.97012，6,000 个 0.95008，9,000 个 0.94005 | In-Stock: 15,535；Part Status Active | 未知（剪带的价格阶梯从 1 个起；卷带从 3,000 个起，Manufacturer Standard Package 3,000） | Manufacturer Standard Lead Time 26 Weeks | 2026-11-19 04:42:24（页眉印 11/18/26 下午8:42） | `kyto/0.1-e00-t04/sources/cp2-owner-tca8418rtwr/`（目录中唯一的 PDF，5 页）；`eabb6ab97e102f1722be1a938b70d95c2d06889fbc554fa971a1d04534ff19cb` |
+| DigiKey（`cp2-owner-rtwr`；负责人保存，第 57 批） | TCA8418RTWR（DigiKey 料号 296-25223-1-ND 剪带、296-25223-2-ND 卷带、296-25223-6-ND Digi-Reel，`cp2-owner-rtwr` p.1） | 剪带与 Digi-Reel：1 个 1.93 美元，10 个 1.419，25 个 1.2912，100 个 1.1513，250 个 1.08448，500 个 1.04422，1,000 个 1.04346（Digi-Reel 另加 7 美元卷盘费）；卷带：3,000 个 0.97012，6,000 个 0.95008，9,000 个 0.94005（p.2） | In-Stock: 15,535（p.2）；Part Status Active（p.3） | 未知（剪带的价格阶梯从 1 个起；卷带从 3,000 个起，p.2；Manufacturer Standard Package 3,000，p.5） | Manufacturer Standard Lead Time 26 Weeks（p.1） | 2026-11-19 04:42:24（页眉印 11/18/26 下午8:42） | `cp2-owner-tca8418rtwr/`（目录中唯一的 PDF，5 页）；`eabb6ab97e102f1722be1a938b70d95c2d06889fbc554fa971a1d04534ff19cb` |
 
-单价区间：TI 网店 0.682–1.756 美元（两个料号，按数量分档；样件数量所在的 1–99 个一档为 1.528 与 1.756 美元）；DigiKey 剪带 1 个 1.93 美元，卷带 3,000 个起 0.97012 美元。与 E00/T01 于 2026-11-15 保存的料号页相比，两个价格与库存状态相同，只作参照。Mouser 产品页（HTTP 200，正文 “Access to this page has been denied.”）、DigiKey 检索页（HTTP 403）、Arrow 产品页（HTTP/2 连接出错）与 LCSC 检索页（只有站点检索外壳）没有取值，没有绕过网站的防护（`cp2-tca8418-distributor-tries-20261118/access.txt`）；第三行是负责人第 57 批在自己的浏览器中保存的第二个渠道。CP-2 的“≥1 个渠道”已由前两行满足。
+单价区间：TI 网店 0.682–1.756 美元（两个料号，按数量分档；样件数量所在的 1–99 个一档为 1.528 与 1.756 美元）；DigiKey 0.94005–1.93 美元（剪带与 Digi-Reel 1 个 1.93 至 1,000 个 1.04346；卷带 3,000 个起 0.97012 至 9,000 个 0.94005）。与 E00/T01 于 2026-11-15 保存的料号页相比，TI 两个料号的价格与库存状态相同，只作参照。Mouser 产品页（HTTP 200，正文 “Access to this page has been denied.”）、DigiKey 检索页（HTTP 403）、Arrow 产品页（HTTP/2 连接出错）与 LCSC 检索页（只有站点检索外壳）没有取值，没有绕过网站的防护（`cp2-tca8418-distributor-tries-20261118/access.txt`）；第三行是负责人第 57 批在自己的浏览器中保存的第二个渠道。CP-2 的“≥1 个渠道”已由前两行满足。
 
 **模组 MNT Pocket Reform Keyboard PCB 2.0。** R25 的“未找到公开渠道”写法对本件不适用：制造商自己的商店页公开出售。
 
@@ -731,7 +731,7 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 | `cp2-ada-rp2040` | Adafruit 产品页 5041（RP2040） | https://www.adafruit.com/product/5041 | 2026-11-18 22:28:49 | `cp2-rp2040-20261118/adafruit-5041.html` | `84f900a4ab2e74a31a7caf377bbe721a27e3805b29ba3d5c669c0905496f0dd4` |
 | `cp2-ti-rtwr` | TI 网店料号页 TCA8418RTWR | https://www.ti.com/product/TCA8418/part-details/TCA8418RTWR | 2026-11-18 23:00:35 | `cp2-ti-tca8418-20261118/part-details-TCA8418RTWR.html` | `c7e095d955b7f43827f72f53bd428397ba919c5bf7b13d1df71b92b26fa2a0b8` |
 | `cp2-ti-rtwrg4` | TI 网店料号页 TCA8418RTWRG4 | https://www.ti.com/product/TCA8418/part-details/TCA8418RTWRG4 | 2026-11-18 23:00:35 | `cp2-ti-tca8418-20261118/part-details-TCA8418RTWRG4.html` | `282772777ad8c8473091f92e63a131d90bb6b997c89f20a78b2c1fc168d59ae5` |
-| `cp2-owner-rtwr` | DigiKey 产品页 TCA8418RTWR（负责人在自己的浏览器中保存，第 57 批） | https://www.digikey.com/en/products/detail/texas-instruments/TCA8418RTWR/2172843 | 2026-11-19 04:42:24 | `cp2-owner-tca8418rtwr/`（目录中唯一的 PDF） | `eabb6ab97e102f1722be1a938b70d95c2d06889fbc554fa971a1d04534ff19cb` |
+| `cp2-owner-rtwr` | DigiKey 产品页 TCA8418RTWR（负责人在自己的浏览器中保存，第 57 批）；5 页，页脚印“第 n/5 页”，与 PDF 页号相同 | https://www.digikey.com/en/products/detail/texas-instruments/TCA8418RTWR/2172843 | 2026-11-19 04:42:24 | `cp2-owner-tca8418rtwr/`（目录中唯一的 PDF） | `eabb6ab97e102f1722be1a938b70d95c2d06889fbc554fa971a1d04534ff19cb` |
 
 `prk-shop`（上表“候选的资料”）即制造商自己的商店页，兼作模组的渠道页。拒绝访问或没有内容、不取值的页面记在 `screen-tries-20261118/access.txt`、`cp2-rp2040-20261118/access.txt` 与 `cp2-tca8418-distributor-tries-20261118/access.txt`，没有作出处。
 
