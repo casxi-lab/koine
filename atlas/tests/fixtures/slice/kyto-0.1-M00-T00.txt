@@ -1,0 +1,23 @@
+kyto/0.1/M00/T00  工具链的比较与 ADR
+bytes  4622 in 8 segments, kept 4622, cap 65536
+context  none: progress/history/kyto/2026-11-15-m00-t00-start.md has no context key
+=== task-row  casxi-build plans/kyto-0.1.md:124 @0ac94b3  2706 bytes
+| kyto/0.1/M00/T00 | 工具链的比较提案（本仓库 `docs/proposals/kyto-cad-tools.md`）及其补充（x86_64 runner 的事实与一次试跑的记录，ADR-0047）与负责人 ADR，ADR 约束 kyto 的设计文件与模型；定下的工具规则写入 kyto 的文档（D6 所列位置） | — | D1：按 CP-T1 列出 ≤3 个工具链候选，每个是一个 PCB 设计工具与一个机械 CAD 工具的组合（负责人举例 KiCad、FreeCAD、OpenSCAD，不限于此）；每个工具写明许可证、原生源文件是否为文本并可按版本差分、命令行导出（制造输出、STEP 与打印模型）、版本固定的方式（macOS 与两种托管 runner 分写）。<br>D2：每个组合写明电气与机械之间的交换：板框、固定孔与器件三维模型从 PCB 工具到机械 CAD 的格式，往返是否保真（有出处或本机核对时写明）。<br>D3：每个工具写明自动化接口与所用的脚本语言，能进入仓库检查的检查（电气规则检查、设计规则检查、导出可重现；`cargo xtask check` 或设计工具的 x86_64 作业，ADR-0047）在 macOS 与托管 `ubuntu-24.04`、`ubuntu-24.04-arm` 两种 runner 上能否无界面运行（出处、本机核对或 ADR-0047 准许的一次试跑），以及对脚本与工具语言（HIL 软件除外，ADR-0036 决策 10）的影响；每个组合按 CP-T2 写交期与到位条件。<br>D4：提案与它的补充各按级 1 审完，合入本仓库（各 1 个 PR）。<br>D5：负责人 ADR 已记录：选定 1 个组合，或记录暂不选定与理由；版本固定方式、源文件格式与导出规则、脚本与工具的语言（HIL 软件除外，ADR-0036 决策 10）、大文件规则；同一提交更新接口清单“尚待决策”的“PCB/机械 CAD 工具”一行。<br>D6：ADR 合并后，1 个 kyto PR 按 ADR 改写 `CONTRIBUTING.md` 的 “Building and checking” 一节中设计工具检查的部分与 “Design files” 一节、`AGENTS.md` 最后一条中设计工具的部分、README 的 “How the files will be organized” 一节中设计工具的部分，以及 `docs/scope.md` Open questions 的 “Design tools” 一条与 “Measurement data and binary files” 一条中大文件的部分；英文，不写编号与过程；不加设计文件，不加工具检查。 | 首个设计文件、工具检查、`.gitattributes` 与工具的 `.gitignore` 规则（kyto 目标全集「屏幕与键盘模块原型」「外壳首版」） | M；≤4 PR（本仓库：提案、补充各 1 个；kyto 1 个；备用 1 个），ADR 与计划变更的 PR 不计（TS-03），试跑分支不开 PR、不计（ADR-0047）；超限按 TS-07 停止 |
+=== shared-criteria CP-T1  casxi-build plans/kyto-0.1.md:45 @0ac94b3  326 bytes
+- **CP-T1 候选（工具链）。** ≤3 个候选，每个是一个 PCB 设计工具与一个机械 CAD 工具的组合，同一个工具可以出现在几个组合中。每个工具写开发者、版本、发布页的链接与查询日期；参数逐项注明出处，查不到的写“未知”，不估计，不推断。
+=== shared-criteria CP-T2  casxi-build plans/kyto-0.1.md:46 @0ac94b3  709 bytes
+- **CP-T2 交期与到位条件（工具链）。** 交期读作许可与费用，以及在 macOS、托管 `ubuntu-24.04`（x86_64）与托管 `ubuntu-24.04-arm` runner 上的可得性：官方安装途径、可固定的版本、是否需要账户；写查询日期，只作比较输入。到位条件读作：固定的版本能在负责人 Mac 上安装，并能在托管 `ubuntu-24.04` runner 上无界面运行（设计工具的检查用 x86_64，[ADR-0047](../docs/decisions/0047-kyto-design-tool-runners.md)），`ubuntu-24.04-arm` 上能否运行一并写出作对照；不能的写明，并列出可选的做法（只在本机核对，或另找可运行的方式），不自建 runner（护栏 4）。
+=== status-row  casxi-build progress/projects/kyto-0.1.md:33 @0ac94b3  379 bytes
+| kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
+=== record  casxi-build progress/history/kyto/2026-11-15-m00-t00-batch2.md:12 @0ac94b3  28 bytes; batch record 2026-11-15, file 5328 bytes
+本批勾选：D1、D3、D4
+=== record  casxi-build progress/history/kyto/2026-11-15-m00-t00-decision.md:12 @0ac94b3  67 bytes; decision record 2026-11-15, file 3045 bytes
+本批勾选：D5（ADR PR 合并到 casxi-build main 后完成）
+=== record  casxi-build progress/history/kyto/2026-11-15-m00-t00-close.md:13 @0ac94b3  18 bytes; close record 2026-11-15, file 4203 bytes
+本批勾选：D6
+=== owner-decision OD-M02  casxi-build progress/projects/kyto-0.1.md:68 @0ac94b3  389 bytes
+| OD-M02 | 2026-11-15 | 推荐项：工具链取 KiCad 10.0.8 与 build123d 0.13.0（组合 3）；四项规则照提案的推荐默认，含补充改写的版本固定；试跑与 ADR-0047 决策 3 不同的两处照实记录，不补 | [ADR-0048](../../docs/decisions/0048-kyto-cad-toolchain.md)；[决策记录](../history/kyto/2026-11-15-m00-t00-decision.md)：`kyto/0.1/M00/T00` D5 |
+pointers  3
+pointer  adr ADR-0047  casxi-build docs/decisions/0047-kyto-design-tool-runners.md @0ac94b3  9666 bytes  kyto 设计工具检查的 runner 与工具链的试跑
+pointer  adr ADR-0036  casxi-build docs/decisions/0036-kyma-into-kyto-and-hil.md @0ac94b3  28723 bytes  kyma 并入 kyto，HIL 归入 kyto
+pointer  adr ADR-0048  casxi-build docs/decisions/0048-kyto-cad-toolchain.md @0ac94b3  14286 bytes  kyto 的 PCB 与机械 CAD 工具链

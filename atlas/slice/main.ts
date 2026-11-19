@@ -301,12 +301,14 @@ function rowOf(lines: string[], id: EntityId): number | undefined {
 /** The cells of a table row, split on unescaped `|`. */
 const cells = (row: string) => row.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim());
 
-/** The first line of the table that line `n` (1-based) is in: its header. */
-function headerOf(lines: string[], n: number): string {
+/** The line number (1-based) of the first line of the table that line `n` is in: its header. */
+export function tableHeaderLine(lines: readonly string[], n: number): number {
   let i = n - 1;
   while (i > 0 && lines[i - 1].startsWith('|')) i--;
-  return lines[i];
+  return i + 1;
 }
+
+const headerOf = (lines: readonly string[], n: number) => lines[tableHeaderLine(lines, n) - 1];
 
 /** Task ids in a 承接任务 cell (backticked ids separated by 、, or —). */
 const tasksIn = (cell: string) =>
@@ -321,11 +323,10 @@ const BLOCK_STARTS: { re: RegExp; oneLine: boolean }[] = [
   { re: /^- \*\*(CP-[A-Z0-9]+)[ 。]/, oneLine: true },   // - **CP-1 候选。** …
 ];
 
-/** The blocks of the plan's 共用判据 section by code. */
-function sharedBlocks(doc: Doc, lines: string[]): Map<string, Block> {
-  const blocks = new Map<string, Block>();
+/** The plan's 共用判据 section (the lines after its heading) and the lines where its blocks start. */
+export function sharedSection(doc: Doc, lines: readonly string[]): { first: number; last: number; starts: { n: number; code: string; oneLine: boolean }[] } | undefined {
   const k = doc.headings.findIndex(h => h.depth === 2 && h.text.trim() === '共用判据');
-  if (k < 0) return blocks;
+  if (k < 0) return undefined;
   const first = doc.headings[k].line + 1;
   const next = doc.headings.slice(k + 1).find(h => h.depth <= 2);
   const last = next ? next.line - 1 : lines.length;
@@ -336,6 +337,15 @@ function sharedBlocks(doc: Doc, lines: string[]): Map<string, Block> {
       if (m) starts.push({ n, code: m[1], oneLine });
     }
   }
+  return { first, last, starts };
+}
+
+/** The blocks of the plan's 共用判据 section by code. */
+function sharedBlocks(doc: Doc, lines: string[]): Map<string, Block> {
+  const blocks = new Map<string, Block>();
+  const section = sharedSection(doc, lines);
+  if (!section) return blocks;
+  const { last, starts } = section;
   starts.forEach((s, i) => {
     let end = s.oneLine ? s.n : (starts[i + 1]?.n ?? last + 1) - 1;
     while (end > s.n && lines[end - 1].trim() === '') end--;
