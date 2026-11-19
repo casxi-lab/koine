@@ -1,7 +1,7 @@
 """Validate the archived stage-scoped CAS milestones (cas/<stage>/<stream><nn>, stage 0.5).
 
 CAS stage work ended when the CAS was rebuilt in kalyx: the stage plans and status pages are frozen in
-plans/archive/cas-<stage>.md and progress/archive/cas-<stage>.md and are still checked so that every
+archive/plans/archive/cas-<stage>.md and archive/progress/archive/cas-<stage>.md and are still checked so that every
 reference to a cas/<stage>/... ID stays defined. The close-out marks work that will not be done as
 CANCELLED, so a frozen stage has no open work: every task has a status row, and every status row is
 COMPLETE or CANCELLED. A CANCELLED task leaves its milestone, as a cancelled krepi task does, so a
@@ -20,8 +20,8 @@ RANGE = re.compile(r"\b(cas/\d+\.\d+/[FPV]\d{2}(?:/T\d{2})?)–([FPVT]\d{2})\b")
 WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE", "CANCELLED"}
 # Work states a frozen stage may keep.
 CLOSED = {"COMPLETE", "CANCELLED"}
-PLANS = Path("plans/archive")
-STATES = Path("progress/archive")
+PLANS = Path("archive/plans/archive")
+STATES = Path("archive/progress/archive")
 RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
 
 

@@ -24,7 +24,7 @@ decided_by: [ADR-0021]
 | `adr18` | [`docs/decisions/0018-krepi-0.1-plan-change.md`][a18] | `kfv` | [`docs/architecture/kernel-formal-verification.md`][kfv] |
 | `pd` | [`docs/governance/proof-development.md`][pd] | `csc` | [`docs/architecture/cas-system-codesign.md`][csc] |
 | `tpl` | [`templates/feature-proposal.md`][tpl] | `vkp` | [`docs/research/verified-kernel-processes.md`][vkp] |
-| `h-budgets` | [`progress/history/system/2026-10-10-synchronous-budgets.md`][hsb] | `mig` | [`plans/krepi-id-migration.md`][mig] |
+| `h-budgets` | [`archive/progress/history/system/2026-10-10-synchronous-budgets.md`][hsb] | `mig` | [`plans/krepi-id-migration.md`][mig] |
 
 ## 决策摘要
 
@@ -549,6 +549,6 @@ D5 要求同一提交改写与选定模型不一致的内核栈说明；开工�
 [pd]: ../governance/proof-development.md
 [tpl]: ../../templates/feature-proposal.md
 [vkp]: ../research/verified-kernel-processes.md
-[hsb]: ../../progress/history/system/2026-10-10-synchronous-budgets.md
+[hsb]: ../../archive/progress/history/system/2026-10-10-synchronous-budgets.md
 [st]: ../../progress/projects/krepi-0.1.md
 [sr]: ../../progress/history/krepi/2026-11-04-f01-t01-start.md

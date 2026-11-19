@@ -33,7 +33,7 @@ basis: [progress/history/krepi/2026-11-03-refoundation.md]
 
 ## 决策
 
-1. **计划冻结。** 现行 System 计划（system/M00–M20、system/V00–V09，226 个任务行）整体冻结。计划与状态页已移到 [System 计划归档](../../plans/archive/system.md) 与 [System 状态归档](../../progress/archive/system.md)，引用它们的链接已改写。归档页不再新增或修改任务定义；旧编号只用于引用历史，旧编号的去向见 [旧编号对照](../../plans/krepi-id-migration.md)。
+1. **计划冻结。** 现行 System 计划（system/M00–M20、system/V00–V09，226 个任务行）整体冻结。计划与状态页已移到 [System 计划归档](../../archive/plans/archive/system.md) 与 [System 状态归档](../../archive/progress/archive/system.md)，引用它们的链接已改写。归档页不再新增或修改任务定义；旧编号只用于引用历史，旧编号的去向见 [旧编号对照](../../plans/krepi-id-migration.md)。
 2. **代码重建与旧仓库冻结。** System 代码在新仓库 `casxi-lab/krepi` 重建。产品名 krepi 取自 κρηπίς（神庙台基），是 casξ 的操作系统。`erthoaers/casxi-system` 冻结：在 main@ec8305c 打注释标签 `legacy/2026-11-03`，README 与 AGENTS.md 顶部加冻结说明，经 PR 合入。旧树只作参考与搬运来源，不再接受改动。
 3. **kosmo 与 kalyx。** 在 casxi-lab 下同时初始化 UI 与外壳仓库 `kosmo`（κόσμος）和 CAS 仓库 `kalyx`（κάλυξ）。[仓库地图](../governance/repositories.md) 中登记为 `casxi-ui`、尚未创建的 UI 仓库以 kosmo 建立。casxi-lab 下的仓库以产品名命名，不加 `casxi-` 前缀；这修订了 [ADR-0002](0002-casxi-name.md) 的仓库前缀规则，`erthoaers` 下已有的仓库名不变。kalyx 先建骨架；CAS 代码与完整 git 历史仍在 `erthoaers/casxi-cas`，在 CAS 当前阶段 cas/0.5 关闭或负责人另行决定时整体迁入 kalyx，迁入后 casxi-cas 冻结。迁移前 CAS 的编号（cas/0.5/…）、计划与状态页不变。
 4. **产品名。** 整机与总品牌为 casξ。另登记三个名称，只登记，不建仓：绘图 kamp（仓库地图候选 `casxi-plot`），形式化工作台 krino（候选 `casxi-proof`），动态几何 kyklo（仓库未定）。

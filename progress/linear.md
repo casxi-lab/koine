@@ -1,7 +1,7 @@
 # Linear 对应记录
 
 - 最近同步与完整回读：2026-10-09（America/Los_Angeles），管理摘要一致性 PASS；[历史收据](history/linear.md)。
-- 仓库计划先提交为 `70e97c0d0f2ffc7e611b27a0d61b94a2e06479ac`，再更新远程；当前工程状态以 [System 项目](archive/system.md) 为准。
+- 仓库计划先提交为 `70e97c0d0f2ffc7e611b27a0d61b94a2e06479ac`，再更新远程；当前工程状态以 [System 项目](../archive/progress/archive/system.md) 为准。
 - 已核实 1 个 System Project、15 个 Milestone、0 个 Issue、0 个子 Initiative。含归档的关联项目与 Issue 查询均读到 `hasNextPage=false`；Project 详情和独立 Milestone 列表交叉一致。
 - 2026-11-03 System 计划冻结，项目重新立项为 krepi（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)）。下文的 casxi · System Project 与里程碑只对应冻结的旧编号；krepi 编号没有写入 Linear，恢复同步还是在跟踪约定里明确停用待 OD-K05，见 [krepi 0.1 待负责人决定](projects/krepi-0.1.md#待负责人决定)。
 
@@ -14,7 +14,7 @@
 
 ## 里程碑登记
 
-名称与顺序已经按 [迁移表](../plans/id-migration.md) 对齐。M00–M07 原 UUID 保留；M00–M03 原描述保持，M04–M07 更新名称/范围，M08–M14 新建。Task 定义、依赖和完成条件只在 [System 计划](../plans/archive/system.md) 维护。
+名称与顺序已经按 [迁移表](../archive/plans/id-migration.md) 对齐。M00–M07 原 UUID 保留；M00–M03 原描述保持，M04–M07 更新名称/范围，M08–M14 新建。Task 定义、依赖和完成条件只在 [System 计划](../archive/plans/archive/system.md) 维护。
 
 | 本地 ID | Linear UUID | 已回读远程名称 | 描述中登记的 Task 范围 |
 | --- | --- | --- | --- |
@@ -56,8 +56,8 @@ Project/Initiative 的名称、负责人、团队、状态、日期与关联保�
 | system/M07、system/M08、system/M14 状态 | IN PROGRESS / QUALIFIED | PLANNED / NOT RUN |
 | system/M15–M19 | 2026-10-31 新增（编号复用见 [ADR-0015](../docs/decisions/0015-system-plan-gap-closure.md)） | 不存在；Linear 从未登记过旧 M15–M19 |
 | system/M20 | IN PROGRESS / QUALIFIED | 不存在 |
-| system/V00–V09 | 见 [System 项目](archive/system.md) 的形式化里程碑状态 | 不存在 |
-| Task 编号范围 | 以 [System 计划](../plans/archive/system.md) 任务表为准（2026-11-01 为 226 项，新增 59 项见 [编号迁移](../plans/id-migration.md#2026-11-01-任务边界改写)） | 描述中只登记 61 项（2026-10-09 版本） |
+| system/V00–V09 | 见 [System 项目](../archive/progress/archive/system.md) 的形式化里程碑状态 | 不存在 |
+| Task 编号范围 | 以 [System 计划](../archive/plans/archive/system.md) 任务表为准（2026-11-01 为 226 项，新增 59 项见 [编号迁移](../archive/plans/id-migration.md#2026-11-01-任务边界改写)） | 描述中只登记 61 项（2026-10-09 版本） |
 | 2026-11-01 任务边界改写 | 六列任务行与推进队列；system/M07/T00、system/M07/T05、system/M10/T05、system/M14/T00、system/M14/T08 记为 BLOCKED（[ADR-0016](../docs/decisions/0016-system-task-scoping.md)） | 未登记 |
 
 同步时按 [同步规则](../docs/governance/linear.md) 更新上述描述、新建缺失的 Milestone 并完整回读，再改写本节。

@@ -1,6 +1,6 @@
 # 用户空间标准库与程序移植
 
-本文落实 [ADR-0007：用户空间标准库与原生应用平台](../decisions/0007-userspace-standard-libraries.md)。Rust `std`、C/C++ 与 Go 标准库，以及完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架，均为 Casxi 最终应用平台的必需交付，用于 UI/CAS、Lean 和其他通用应用；桌面应用框架由 kosmo 交付（[ADR-0033](../decisions/0033-kosmo-long-term-plan.md)）。它们属于 [CAP-22](../product/capabilities.md)；提供者组合见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，版本与配置由 system 的源锁和 target contract 固定，不影响必需属性。最小静态程序闭环可以先完成，不能据此关闭完整平台目标。ADR 保存架构决定与理由，本文维护技术设计与验收契约；实际进度只在 [System 项目记录](../../progress/archive/system.md) 维护。
+本文落实 [ADR-0007：用户空间标准库与原生应用平台](../decisions/0007-userspace-standard-libraries.md)。Rust `std`、C/C++ 与 Go 标准库，以及完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架，均为 Casxi 最终应用平台的必需交付，用于 UI/CAS、Lean 和其他通用应用；桌面应用框架由 kosmo 交付（[ADR-0033](../decisions/0033-kosmo-long-term-plan.md)）。它们属于 [CAP-22](../product/capabilities.md)；提供者组合见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，版本与配置由 system 的源锁和 target contract 固定，不影响必需属性。最小静态程序闭环可以先完成，不能据此关闭完整平台目标。ADR 保存架构决定与理由，本文维护技术设计与验收契约；实际进度只在 [System 项目记录](../../archive/progress/archive/system.md) 维护。
 
 ## 系统边界
 
@@ -124,7 +124,7 @@ Go 的 G/M/P 调度在 EL0 内运行，M 对应的系统线程、内存映射、
 
 ## 验证与交付入口
 
-任务、依赖与关闭条件统一见 [System 计划](../../plans/archive/system.md)，旧 SL 编号见 [迁移对照](../../plans/id-migration.md)。以下为共同验证规则。
+任务、依赖与关闭条件统一见 [System 计划](../../archive/plans/archive/system.md)，旧 SL 编号见 [迁移对照](../../archive/plans/id-migration.md)。以下为共同验证规则。
 
 每份结果固定工具链/库版本、配置、源码/制品身份、API 范围与缺口。正例覆盖动态集合、浮点/数学、真实文件往返、多线程/同步；反例覆盖 OOM、越权、失效资源、服务退出和重复装载/终止后资源基线。主机、交叉链接、QEMU 和 Pi 5 分别记录。
 

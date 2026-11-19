@@ -83,12 +83,12 @@ class Records(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary.name).resolve()
-        (self.root / "docs/proposals").mkdir(parents=True)
+        (self.root / "archive/docs/proposals").mkdir(parents=True)
 
     def tearDown(self):
         self.temporary.cleanup()
 
-    def write(self, text, name="cas-alpha.md", directory="docs/proposals"):
+    def write(self, text, name="cas-alpha.md", directory="archive/docs/proposals"):
         path = self.root / directory / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
@@ -114,12 +114,12 @@ class Records(unittest.TestCase):
         self.assertTrue(all(f": {rule} " in error for error in errors), f"errors beyond {rule}: {errors}")
 
     def assertNotRecord(self, *names):
-        """Every docs/proposals/cas-*.md is checked; each of these lacks the location bullet and fails R1."""
+        """Every archive/docs/proposals/cas-*.md is checked; each of these lacks the location bullet and fails R1."""
         errors, counts = self.check()
         self.assertEqual(counts, {"cas_records": len(names)})
         for name in names:
-            self.assertIn(f"docs/proposals/{name}: R1 missing header bullet casxi-cas 位置（唯一来源）", errors)
-        labels = tuple(f"docs/proposals/{name}:" for name in names)
+            self.assertIn(f"archive/docs/proposals/{name}: R1 missing header bullet casxi-cas 位置（唯一来源）", errors)
+        labels = tuple(f"archive/docs/proposals/{name}:" for name in names)
         self.assertTrue(all(error.startswith(labels) for error in errors), f"errors in other files: {errors}")
 
 
@@ -193,7 +193,7 @@ class Scope(Records):
                 self.assertRejected(rule, fragment, count=1)
 
     def test_repository_records_are_valid(self):
-        directory = ROOT / "docs/proposals"
+        directory = ROOT / "archive/docs/proposals"
         docs = {path.resolve(): prose(path.read_text(), path, []) for path in directory.glob("*.md")}
         errors, counts = validate_cas_records(ROOT, docs)
         self.assertEqual(errors, [])
@@ -272,7 +272,7 @@ class ProposalId(Records):
     def test_unique_across_records(self):
         self.write(record())
         self.write(record(component="beta", prefix="BT"), "cas-beta.md")
-        self.assertRejected("R2", "proposal ID CAS-ALPHA-001 is already used by docs/proposals/cas-alpha.md")
+        self.assertRejected("R2", "proposal ID CAS-ALPHA-001 is already used by archive/docs/proposals/cas-alpha.md")
 
 
 class Location(Records):
@@ -393,7 +393,7 @@ class RequirementIndex(Records):
     def test_unique_across_records(self):
         self.write(record())
         self.write(record("CAS-BETA-001", "beta", "AL"), "cas-beta.md")
-        self.assertRejected("R6", "requirement ID AL-R01 is already used by docs/proposals/cas-alpha.md")
+        self.assertRejected("R6", "requirement ID AL-R01 is already used by archive/docs/proposals/cas-alpha.md")
         self.assertTrue(any("requirement prefix AL is already used" in error for error in self.errors()))
 
     def test_empty_index(self):

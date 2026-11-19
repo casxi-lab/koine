@@ -10,7 +10,7 @@ decided_by: [ADR-0055]
 # koine 文档类别与生命周期：比较提案
 
 - **性质**：`koine/0.1/G00/T00` 批 1 的比较提案（[koine 交付计划](../../plans/koine.md#任务行与执行) 的“决策任务”一条），覆盖判据 D1–D5 的候选与草稿；D2 的三案与 D3 的三个候选组交负责人选择（OD-D02–OD-D04，见 [待负责人决定](#待负责人决定)），回答写进批 2 的 ADR。本提案不是决定，推荐项是起草建议；它不改语料，不增加任何任务的交付物或判据（TS-01）。
-- **决定**：负责人 2026-11-18 的回答与采纳见 [ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)，规则在 [文档类别与生命周期](../governance/documents.md)；与下文推荐不同的是 CAS 研究（只归档两份专题研究，20 份目标研究保留为 `reference`）与 kyma 的立项记录（也是 kyto 的立项记录，按 ADR-0036 决策 2 留在原处为 `reference`，ADR-0055 决策 7），另 9 个文件之外还纳入了 `progress/history/roadmap/R01-system-foundation.md`。下文照批 1 原样保留。
+- **决定**：负责人 2026-11-18 的回答与采纳见 [ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)，规则在 [文档类别与生命周期](../governance/documents.md)；与下文推荐不同的是 CAS 研究（只归档两份专题研究，20 份目标研究保留为 `reference`）与 kyma 的立项记录（也是 kyto 的立项记录，按 ADR-0036 决策 2 留在原处为 `reference`，ADR-0055 决策 7），另 9 个文件之外还纳入了 `archive/progress/history/roadmap/R01-system-foundation.md`。下文照批 1 原样保留。
 - **判据与分母**：任务行见 [0.1 阶段计划](../../plans/koine-0.1.md#koine01g00-文档模型决策)；细化与分母见 [开工记录](../../progress/history/koine/2026-11-18-g00-t00-start.md)：D1 为 1,057 个文件，D3 为 397 个文件，D5 为 36 个文件。
 - **基线**：koine main@`3798196a`。下文的计数都由项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/g00-t00/draft/doc_model_draft.py` 与同目录的两个查询辅助脚本在这一提交上算出（只用标准库，从 git 读，不读工作区），输出在 `koine-01/g00-t00/out/`；正式的检查在批 2 写进 `scripts/`。研究、架构、治理与产品文档的逐文件证据取自阶段 0 盘点的 `survey-research-architecture.md`（casxi-build `a569d1b`）。
 
@@ -21,7 +21,7 @@ decided_by: [ADR-0055]
 | 类别 | 路径规则 | 文件 | “哪里必需”的类 | 抽取器的 `docKindOf` |
 | --- | --- | --- | --- | --- |
 | `entry` 入口页 | 根目录的 `README.md`、`AGENTS.md`、`CONTRIBUTING.md` | 3 | 不用 | `readme` 1、`governance` 2 |
-| `overview` 总览与工作区 | `progress/` 下的 `README.md`、`WORKSPACE.md`、`linear.md`，`progress/archive/workspace.md` | 4 | 不用 | `progress` 3、`archive` 1 |
+| `overview` 总览与工作区 | `progress/` 下的 `README.md`、`WORKSPACE.md`、`linear.md`，`archive/progress/archive/workspace.md` | 4 | 不用 | `progress` 3、`archive` 1 |
 | `product` 产品 | `docs/product/*.md` | 1 | 不用 | `product` |
 | `architecture` 架构 | `docs/architecture/*.md` | 15 | 不用 | `architecture` |
 | `governance` 治理规则 | `docs/governance/*.md` | 9 | 不用 | `governance` |
@@ -30,7 +30,7 @@ decided_by: [ADR-0055]
 | `proposal` 提案 | `docs/proposals/*.md` | 32 | 提案 23；`cas-*` 9 不用 | `proposal` |
 | `project-plan` 交付计划 | `plans/<键>.md`（不含 `roadmap.md`）及其归档 | 8 | 不用 | `project-plan` 5、`archive` 3 |
 | `stage-plan` 阶段计划 | `plans/<键>-<版本>.md` 及其归档；CAS 的三份主线计划 `cas-features`、`cas-performance`、`cas-performance-next` | 11 | 不用 | `stage-plan` 6、`archive` 5 |
-| `target-scope` 目标全集 | `plans/<键>-target-scope.md`、`-target-codes.md`、`-target-v<版本>.md` 及其归档；`plans/archive/cas-versions.md` | 19 | 不用 | `target-scope` 16、`archive` 3 |
+| `target-scope` 目标全集 | `plans/<键>-target-scope.md`、`-target-codes.md`、`-target-v<版本>.md` 及其归档；`archive/plans/archive/cas-versions.md` | 19 | 不用 | `target-scope` 16、`archive` 3 |
 | `roadmap` 路线图 | `plans/roadmap.md` | 1 | 不用 | `roadmap` |
 | `ledger` 编号对照 | `plans/*id-migration.md` | 3 | 不用 | `migration` |
 | `status` 状态页 | `progress/projects/*.md`；`progress/archive/*.md`（不含 `workspace.md`） | 12 | 不用 | `status` 6、`archive` 6 |
@@ -130,16 +130,16 @@ decided_by: [ADR-0055]
 
 ### 三个候选组
 
-**CAS 治理页**（`docs/governance/cas-documentation-and-testing.md`、`cas-proof-development.md`，25,220 字节）
+**CAS 治理页**（`archive/docs/governance/cas-documentation-and-testing.md`、`cas-proof-development.md`，25,220 字节）
 
 - 冻结的证据：两页的横幅写明只适用于冻结的 casxi-cas、正文不再修改、kalyx 不沿用；AGENTS 中同样写明只适用于冻结的 casxi-cas；盘点三案都判为冻结。
 - 谁还读：现行文档的链接 13 处在 9 个文件（ADR 4 份共 7 处、CAS 提案记录的模板 2 处、AGENTS、架构页 `cas-formal-verification`、治理页 `proof-development`、krepi 的 1 份记录）；检查脚本与抽取器都不读。
 - 推荐：冻结归档。
 
-**System 与 CAS 的旧编号对照**（`plans/id-migration.md`、`plans/cas-id-migration.md`，89,055 字节）
+**System 与 CAS 的旧编号对照**（`archive/plans/id-migration.md`、`archive/plans/cas-id-migration.md`，89,055 字节）
 
 - 冻结的证据：只记冻结的 System、CAS 编号的去向，不再追加；内容随两个项目冻结。
-- 谁还读：现行文档的链接 36 处在 22 个文件，其中 AGENTS、README、跟踪约定（7 处）、总览、工作区与 Linear 对应页把它们当作读旧编号的入口，另有 ADR 8 份共 9 处、kalyx 的交付计划、状态页与 2 份记录。检查脚本：`check_cas_tracks.py` 读 `plans/cas-id-migration.md`，核对的是 CAS 归档自己（M00–M30 的别名指向归档计划中的编号），路径常量随 `koine/0.1/C00/T00` D3 改；`check-docs.py` 与 `check_krepi_stages.py` 按文件名豁免（名字含 `id-migration`），移动后仍有效。抽取器的 `docKindOf` 按文件名认它们；时间线按路径认 `plans/` 与 `plans/archive/` 下的对照，迁到归档目录之前要先改（共用判据 SC，交 `koine/0.1/A02/T01`）。
+- 谁还读：现行文档的链接 36 处在 22 个文件，其中 AGENTS、README、跟踪约定（7 处）、总览、工作区与 Linear 对应页把它们当作读旧编号的入口，另有 ADR 8 份共 9 处、kalyx 的交付计划、状态页与 2 份记录。检查脚本：`check_cas_tracks.py` 读 `archive/plans/cas-id-migration.md`，核对的是 CAS 归档自己（M00–M30 的别名指向归档计划中的编号），路径常量随 `koine/0.1/C00/T00` D3 改；`check-docs.py` 与 `check_krepi_stages.py` 按文件名豁免（名字含 `id-migration`），移动后仍有效。抽取器的 `docKindOf` 按文件名认它们；时间线按路径认 `plans/` 与 `plans/archive/` 下的对照，迁到归档目录之前要先改（共用判据 SC，交 `koine/0.1/A02/T01`）。
 - 推荐：冻结归档；读旧编号的入口链接只改路径。
 
 **CAS 研究**（`docs/research/cas-target/` 19 份、`cas-target-foundations.md`、`cas-advanced-functions.md`、`cas-optimization.md`，1,753,265 字节）
@@ -150,7 +150,7 @@ decided_by: [ADR-0055]
 
 ### 另有 9 个文件（DD-05）
 
-System 的 7 份提案（`activation-admission`、`low-level-proof-pilot`、`object-authority-lifecycle`、`object-wait`、`shared-group-stop`、`shared-thread-cancellation`、`shared-thread-fault`，都是 `status: superseded`、由 ADR-0017 决定）、`templates/cas-proposal-record.md` 与 `docs/research/low-level-proof-feasibility.md` 只适用于冻结项目，但不在 6 组与候选组中。冻结清单不能由本任务扩大（TS-06）；纳入须随 ADR 做计划变更，由负责人定（OD-D04）。
+System 的 7 份提案（`activation-admission`、`low-level-proof-pilot`、`object-authority-lifecycle`、`object-wait`、`shared-group-stop`、`shared-thread-cancellation`、`shared-thread-fault`，都是 `status: superseded`、由 ADR-0017 决定）、`archive/templates/cas-proposal-record.md` 与 `archive/docs/research/low-level-proof-feasibility.md` 只适用于冻结项目，但不在 6 组与候选组中。冻结清单不能由本任务扩大（TS-06）；纳入须随 ADR 做计划变更，由负责人定（OD-D04）。
 
 - 与阶段门的关系：[0.1 阶段计划](../../plans/koine-0.1.md) 的用语把“冻结材料”写作只适用于冻结项目的计划归档、状态归档、历史记录与提案，阶段门第 5 项要求冻结材料都在归档目录中。7 份 System 提案属于这一写法；不纳入时，ADR 要写明它们不算第 5 项的冻结材料（按提案的规则为 `reference`，`status: superseded`），否则第 5 项要另有任务迁移它们。模板与研究不在这四种之内，不纳入时按类别默认留在原处，第 5 项不受影响。
 - 纳入时：D3 的分母由 397 增为 406，`koine/0.1/C00/T00` D1 的清单随之增加；批 2 随 ADR 写一份计划变更记录（TS-06 的迁移对照，koine 读作计划变更的历史记录）。

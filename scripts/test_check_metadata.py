@@ -86,7 +86,7 @@ class Harness(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()
         self.write("plans/krepi-0.1.md", PLAN)
-        self.write("plans/archive/system.md", SYSTEM)
+        self.write("archive/plans/archive/system.md", SYSTEM)
         self.write("docs/decisions/0001-first.md", adr(None, 1))
         for patch in (mock.patch.object(check_metadata, "ADR_REQUIRED_FROM", 2),
                       mock.patch.object(check_metadata, "REQUIRED_FROM", datetime.date(2026, 11, 15)),
@@ -721,7 +721,7 @@ class MetadataChecks(Harness):
     def test_before_the_move_nothing_changes(self):
         # Files at their original paths are judged exactly as without the archive rule, also when an archive
         # directory with other moved files is beside them.
-        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "basis: [plans/archive/system.md, plans/missing.md]\n"))
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "basis: [archive/plans/archive/system.md, plans/missing.md]\n"))
         self.write("docs/proposals/object-wait.md", "# 等待\n")
         self.write("docs/proposals/cas-x.md", "---\nkind: proposal\nstatus: open\n---\n\n# CAS 提案记录\n")
         self.write("progress/history/system/2026-10-26-x.md", "# System 记录\n")
@@ -1171,9 +1171,9 @@ class FixtureDocuments(unittest.TestCase):
             "docs/product/capabilities.md": "# 能力\n\n" + "".join(f"- **CAP-{n:02} 能力**\n" for n in range(1, 24)),
             "docs/architecture/interfaces.md": "# 接口\n\n| ID | 名称 |\n| --- | --- |\n" + "".join(
                 f"| IF-{n:02} | 接口 |\n" for n in range(1, 23)),
-            "plans/archive/system.md": "# System\n\n| ID | 名称 | 依赖 | 契约 |\n| --- | --- | --- | --- |\n"
+            "archive/plans/archive/system.md": "# System\n\n| ID | 名称 | 依赖 | 契约 |\n| --- | --- | --- | --- |\n"
                                        "| system/M00 | 甲 | — | 乙 |\n",
-            "progress/archive/system.md": "# System\n\n| ID | 工作 | 结果 | 说明 |\n| --- | --- | --- | --- |\n"
+            "archive/progress/archive/system.md": "# System\n\n| ID | 工作 | 结果 | 说明 |\n| --- | --- | --- | --- |\n"
                                           "| system/M00 | PLANNED | NOT RUN | 甲 |\n",
         }
         anchors: dict[str, set[str]] = {}

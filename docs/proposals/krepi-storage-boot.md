@@ -21,8 +21,8 @@ decided_by: [ADR-0035]
 | `scope` | [`plans/krepi-target-scope.md`][ts] | `a19` | [`docs/decisions/0019-krepi-layout-tiers-checkpoints.md`][a19] |
 | `krepi-plan` | [`plans/krepi.md`][kp] | `a20` | [`docs/decisions/0020-krepi-threat-model-integrity.md`][a20] |
 | `mig` | [`plans/krepi-id-migration.md`][mig] | `a21` | [`docs/decisions/0021-krepi-object-abi-vm-execution.md`][a21] |
-| `sa` | [`plans/archive/system.md`][sa] | `a34` | [`docs/decisions/0034-krepi-process-posix-linux-baseline.md`][a34] |
-| `arc` | [`progress/archive/system.md`][arc] | `mk` | [`docs/architecture/microkernel.md`][mk] |
+| `sa` | [`archive/plans/archive/system.md`][sa] | `a34` | [`docs/decisions/0034-krepi-process-posix-linux-baseline.md`][a34] |
+| `arc` | [`archive/progress/archive/system.md`][arc] | `mk` | [`docs/architecture/microkernel.md`][mk] |
 | `t04s` | [`progress/history/krepi/2026-11-09-f02-t04-start.md`][t04s] | `ifc` | [`docs/architecture/interfaces.md`][ifc] |
 | `sr` | [`progress/history/krepi/2026-11-09-f01-t03-start.md`][sr] | `hw` | [`docs/architecture/hardware-platform.md`][hw] |
 
@@ -540,8 +540,8 @@ D6 判据的“链接已有的约定或域页面”由新一节对 `domains/READ
 [ts]: ../../plans/krepi-target-scope.md
 [kp]: ../../plans/krepi.md
 [mig]: ../../plans/krepi-id-migration.md
-[sa]: ../../plans/archive/system.md
-[arc]: ../../progress/archive/system.md
+[sa]: ../../archive/plans/archive/system.md
+[arc]: ../../archive/progress/archive/system.md
 [st]: ../../progress/projects/krepi-0.1.md
 [sr]: ../../progress/history/krepi/2026-11-09-f01-t03-start.md
 [t04s]: ../../progress/history/krepi/2026-11-09-f02-t04-start.md

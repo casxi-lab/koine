@@ -10,14 +10,14 @@ relations:
 # ADR-0010：CAS 以地基与形式化推进 0.5
 
 - 日期：2026-10-13（America/Los_Angeles）。
-- 状态：已采纳；这是工程方向，实际实现与证明范围以 [CAS 功能状态](../../progress/archive/cas-features.md) 和 [CAS 验证状态](../../progress/archive/cas-0.5.md) 为准。
-- 依据：用户在审阅 [CAS 目标功能全集](../../plans/archive/cas-target-scope.md) 及其横切前置工程后作出三项决定：0.5.0 专注于横切地基；把形式化证明引入 CAS，考虑以 Aeneas 与 Charon 把证明固化为开发流程的一部分；性能工作的里程碑暂时到 0.4.0 为止。随后在规划问答中选定独立的 `cas/V` 编号序列、保留 `num-bigint` 并列入可信边界、首批证明尽量覆盖全部地基组件。
-- 关系：把 [ADR-0008](0008-kernel-formal-verification.md) 在 System 中采用的 Lean 4 + Charon/Aeneas 路线推广到 CAS；修改 [版本计划](../../plans/archive/cas-versions.md) 中按 minor 滚动的性能成熟度规则。
+- 状态：已采纳；这是工程方向，实际实现与证明范围以 [CAS 功能状态](../../archive/progress/archive/cas-features.md) 和 [CAS 验证状态](../../archive/progress/archive/cas-0.5.md) 为准。
+- 依据：用户在审阅 [CAS 目标功能全集](../../archive/plans/archive/cas-target-scope.md) 及其横切前置工程后作出三项决定：0.5.0 专注于横切地基；把形式化证明引入 CAS，考虑以 Aeneas 与 Charon 把证明固化为开发流程的一部分；性能工作的里程碑暂时到 0.4.0 为止。随后在规划问答中选定独立的 `cas/V` 编号序列、保留 `num-bigint` 并列入可信边界、首批证明尽量覆盖全部地基组件。
+- 关系：把 [ADR-0008](0008-kernel-formal-verification.md) 在 System 中采用的 Lean 4 + Charon/Aeneas 路线推广到 CAS；修改 [版本计划](../../archive/plans/archive/cas-versions.md) 中按 minor 滚动的性能成熟度规则。
 
 ## 决策
 
 1. **0.5.0 只做地基**。实现目标功能全集中的八项横切前置工程（X1–X8）及其前置的公开接口清理，功能范围为 cas/F41–F50。0.5.0 不新增面向用户的数学功能；既有行为除接口清理声明的破坏性变化外保持不变。
-2. **CAS 引入形式化证明**。以 Lean 4 为证明环境，用 Charon 提取实际 Rust 源码、Aeneas 生成 Lean 定义，再证明生成定义满足独立规格。形式化工作使用独立的 `cas/V` 序列，与功能主线并行编号、分别验收；首批 cas/V00–V10 覆盖形式化工程本身和全部地基组件。新组件按"提案、独立规格、实现、证明"的次序开发，流程见 [CAS 证明驱动开发规范](../governance/cas-proof-development.md)，技术边界见 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)。
+2. **CAS 引入形式化证明**。以 Lean 4 为证明环境，用 Charon 提取实际 Rust 源码、Aeneas 生成 Lean 定义，再证明生成定义满足独立规格。形式化工作使用独立的 `cas/V` 序列，与功能主线并行编号、分别验收；首批 cas/V00–V10 覆盖形式化工程本身和全部地基组件。新组件按"提案、独立规格、实现、证明"的次序开发，流程见 [CAS 证明驱动开发规范](../../archive/docs/governance/cas-proof-development.md)，技术边界见 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)。
 3. **大整数后端保留并列入可信边界**。`num-bigint` 与 `num-rational` 继续作为生产实现；证明以 Lean 中的整数与有理数模型给出它们的接口规格，正确性作为显式假设登记。是否以可证明的自研实现替换它们，留待以后单独决定。
 4. **性能节奏暂停**。性能工作的里程碑暂时到 0.4.0 为止，此后不再每个 minor 都进行性能基准与优化。0.4 范围内已开始的性能任务按原计划完成；原定 0.5 的矩阵批次首轮优化（cas/P07 的 T05–T06）和 0.4 批次的详细基准不再排期，也不建立新的性能里程碑。
 5. **功能验收与形式化验收分开记录**。组件通过功能门不等于已经证明；证明因工具限制没有闭合时，发布声明把该组件列为未验证。工具缺口不能通过改列可信项来关闭。
@@ -36,8 +36,8 @@ relations:
 
 ## 执行与证据
 
-功能任务见 [功能计划](../../plans/archive/cas-0.5.md)，证明任务见 [形式化验证计划](../../plans/archive/cas-0.5.md)，版本归属见 [版本计划](../../plans/archive/cas-versions.md)。本 ADR 不授予任何未执行项 PASS，也不授权自动推送、发布或修改实现仓库之外的项目。
+功能任务见 [功能计划](../../archive/plans/archive/cas-0.5.md)，证明任务见 [形式化验证计划](../../archive/plans/archive/cas-0.5.md)，版本归属见 [版本计划](../../archive/plans/archive/cas-versions.md)。本 ADR 不授予任何未执行项 PASS，也不授权自动推送、发布或修改实现仓库之外的项目。
 
 ## 后续变更
 
-同日（2026-10-13），用户决定自 0.5 起按版本阶段重新编号里程碑，并归档 0.1–0.4 的里程碑。本 ADR 中的 cas/F41–F50 与 cas/V00–V10 依次对应 cas/0.5/F00–F09 与 cas/0.5/V00–V10，对照见 [编号对照](../../plans/cas-id-migration.md#2026-10-13-按阶段重新编号)；决策内容不变。
+同日（2026-10-13），用户决定自 0.5 起按版本阶段重新编号里程碑，并归档 0.1–0.4 的里程碑。本 ADR 中的 cas/F41–F50 与 cas/V00–V10 依次对应 cas/0.5/F00–F09 与 cas/0.5/V00–V10，对照见 [编号对照](../../archive/plans/cas-id-migration.md#2026-10-13-按阶段重新编号)；决策内容不变。

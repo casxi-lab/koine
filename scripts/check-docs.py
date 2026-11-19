@@ -185,8 +185,8 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     if warnings is not None:
         warnings.extend(document_warnings)
 
-    plan_path = (root / "plans/archive/system.md").resolve()
-    state_path = (root / "progress/archive/system.md").resolve()
+    plan_path = (root / "archive/plans/archive/system.md").resolve()
+    state_path = (root / "archive/progress/archive/system.md").resolve()
     if plan_path not in docs or state_path not in docs:
         errors.append("missing archived System plan or state file")
         return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count}
@@ -196,7 +196,7 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
         if cells and (MILESTONE.fullmatch(cells[0]) or TASK.fullmatch(cells[0])):
             ident = cells[0]
             if ident in definitions:
-                errors.append(f"plans/archive/system.md:{number}: duplicate definition {ident}")
+                errors.append(f"archive/plans/archive/system.md:{number}: duplicate definition {ident}")
             definitions[ident] = REFERENCE.findall(cells[2]) if TASK.fullmatch(ident) else []
     milestone_ids = {ident for ident in definitions if MILESTONE.fullmatch(ident)}
     task_ids = set(definitions) - milestone_ids
@@ -235,15 +235,15 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
         if cells and REFERENCE.fullmatch(cells[0]):
             ident = cells[0]
             if ident in states:
-                errors.append(f"progress/archive/system.md:{number}: duplicate state {ident}")
+                errors.append(f"archive/progress/archive/system.md:{number}: duplicate state {ident}")
             if ident not in definitions:
-                errors.append(f"progress/archive/system.md:{number}: undefined state ID {ident}")
+                errors.append(f"archive/progress/archive/system.md:{number}: undefined state ID {ident}")
             if len(cells) != 4 or cells[1] not in WORK or cells[2] not in RESULT:
-                errors.append(f"progress/archive/system.md:{number}: invalid status row")
+                errors.append(f"archive/progress/archive/system.md:{number}: invalid status row")
                 continue
             states[ident] = cells[1]
             if len(cells[3]) > STATUS_NOTE_LIMIT:
-                errors.append(f"progress/archive/system.md:{number}: status note for {ident} has "
+                errors.append(f"archive/progress/archive/system.md:{number}: status note for {ident} has "
                               f"{len(cells[3])} characters, limit {STATUS_NOTE_LIMIT}")
             if cells[1] == "COMPLETE" and cells[2] not in {"PASS", "QUALIFIED"}:
                 errors.append(f"{ident}: COMPLETE without a passing scoped result")

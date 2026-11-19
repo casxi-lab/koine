@@ -47,7 +47,7 @@ class PlanningChecks(unittest.TestCase):
                    "\n".join(f"| IF-{n:02} | Interface |" for n in range(1, 23)) + "\n")
         for n in range(1, 8):
             self.write(f"docs/decisions/{n:04}-decision.md", f"# Decision {n}\n")
-        links = ["plans/archive/system.md", "progress/archive/system.md", "docs/product/capabilities.md",
+        links = ["archive/plans/archive/system.md", "archive/progress/archive/system.md", "docs/product/capabilities.md",
                  "docs/architecture/interfaces.md"] + [f"docs/decisions/{n:04}-decision.md" for n in range(1, 8)]
         self.write("README.md", "# Fixture\n\n" + "\n".join(f"- [Document]({p})" for p in links) + "\n")
 
@@ -58,8 +58,8 @@ class PlanningChecks(unittest.TestCase):
 
     def validate(self):
         # The System plan and state live in the archives since the refoundation (ADR-0017 decision 1).
-        self.write("plans/archive/system.md", self.plan)
-        self.write("progress/archive/system.md", self.state)
+        self.write("archive/plans/archive/system.md", self.plan)
+        self.write("archive/progress/archive/system.md", self.state)
         # These fixtures isolate System M/V rules. CAS tracks and stages, the front matter and the document
         # categories have their own suites in scripts/ (test_cas_tracks.py, test_cas_stages.py,
         # test_check_metadata.py and test_check_documents.py); the complete repository check still executes

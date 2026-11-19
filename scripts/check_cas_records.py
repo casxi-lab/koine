@@ -1,13 +1,13 @@
-"""Validate CAS proposal records (docs/proposals/cas-*.md), whose content lives in casxi-cas.
+"""Validate CAS proposal records (archive/docs/proposals/cas-*.md), whose content lives in casxi-cas.
 
-Every docs/proposals/cas-*.md is a record and is checked. R1 takes as the label of a header bullet
+Every archive/docs/proposals/cas-*.md is a record and is checked. R1 takes as the label of a header bullet
 (a line between the H1 and the next heading that starts with '- ') the text before its first '：',
 stripped. A file with a title and no header bullet labelled exactly 'casxi-cas 位置（唯一来源）' fails
 R1 with 'missing header bullet casxi-cas 位置（唯一来源）': a full proposal, a record whose location
 bullet was deleted or has a misspelled label, another list marker or another separator, and a file
 that names the label only outside such a bullet. A location bullet whose value is not a code span,
 such as a bare label without '：', fails R3, and a file without a title fails R2. Files not directly
-in docs/proposals/, or not named cas-*.md, are not checked. Digits in IDs and versions are ASCII
+in archive/docs/proposals/, or not named cas-*.md, are not checked. Digits in IDs and versions are ASCII
 only, and a version is written without a leading zero. Whether the casxi-cas files exist is a
 cross-repository question and is not checked; links, anchors, tables and task IDs are checked by the
 generic rules of check-docs.py.
@@ -228,7 +228,7 @@ def check_record(label: Path, lines: list[str], errors: list[str]) -> dict:
 def validate_cas_records(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
     errors: list[str] = []
     root = root.resolve()
-    proposals = root / "docs/proposals"
+    proposals = root / "archive/docs/proposals"
     owners: dict[str, dict[str, Path]] = {"id": {}, "location": {}, "prefix": {}, "requirement": {}}
     rules = {"id": "R2 proposal ID", "location": "R3 casxi-cas location",
              "prefix": "R6 requirement prefix", "requirement": "R6 requirement ID"}

@@ -2,7 +2,7 @@
 
 本规范适用于 krepi 的新增内核行为及对既有内核行为的修改。2026-11-03 之前它约束已冻结的 casxi-system，归档计划与当时的历史记录引用本页时，指当时的版本。krepi 采用规格先行：有证明任务的组件，先由契约行写出组件的 `requirements.md` 与 `contract.md`，再由规格任务写出可执行的 Lean 规格、不变量与性质，然后才实现与精化；Lean 4 + Charon/Aeneas 是 Rust 实现精化主线。F 任务与 V 任务按各自任务行分别关闭（[TS-13](task-scoping.md#范围归属)，krepi 的读法见 [条文对应](../../plans/krepi.md#任务行与执行)）。技术证明边界见 [形式化契约](../architecture/kernel-formal-verification.md)，责任见 [仓库地图](repositories.md)，任务与依赖见 [krepi 交付计划](../../plans/krepi.md) 与 [0.1 阶段计划](../../plans/krepi-0.1.md)，2026-11-03 计划变更的决定见 [ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)，规则的调研依据见 [已验证内核的开发流程调研](../research/verified-kernel-processes.md)。本规范是版本化开发要求，不代表远端 CI、分支保护或全量覆盖已经部署；实际状态只读 [0.1 阶段状态](../../progress/projects/krepi-0.1.md)。
 
-casxi-cas 于 2026-11-05 冻结（[ADR-0024](../decisions/0024-kalyx-refoundation.md)）；冻结前它按 [CAS 证明驱动开发规范](cas-proof-development.md) 沿用本页的阶段、审查与修复原则。本页为 krepi 写的要求（可执行规格与性质层、规格测试定理、陈述检查点、AI agent 护栏、校验阶梯、触发检查第 8–12 行，阶段表中为 krepi 加入的退出条件，以及证明驱动修复第 3、4 步的预留行与陈述 PR 通道）不扩展到 casxi-cas，除非 CAS 规范另行采纳；CAS 规范沿用的阶段表与证明驱动修复取 2026-11-03 计划变更之前的写法。kalyx 不沿用 CAS 规范，以 [kalyx 交付计划](../../plans/kalyx.md) 与 ADR-0024 为准：本页的触发检查自 kalyx 首个 A3 目标登记起按 krepi 的读法生效（[条文对应](../../plans/kalyx.md#任务行与执行)）。
+casxi-cas 于 2026-11-05 冻结（[ADR-0024](../decisions/0024-kalyx-refoundation.md)）；冻结前它按 [CAS 证明驱动开发规范](../../archive/docs/governance/cas-proof-development.md) 沿用本页的阶段、审查与修复原则。本页为 krepi 写的要求（可执行规格与性质层、规格测试定理、陈述检查点、AI agent 护栏、校验阶梯、触发检查第 8–12 行，阶段表中为 krepi 加入的退出条件，以及证明驱动修复第 3、4 步的预留行与陈述 PR 通道）不扩展到 casxi-cas，除非 CAS 规范另行采纳；CAS 规范沿用的阶段表与证明驱动修复取 2026-11-03 计划变更之前的写法。kalyx 不沿用 CAS 规范，以 [kalyx 交付计划](../../plans/kalyx.md) 与 ADR-0024 为准：本页的触发检查自 kalyx 首个 A3 目标登记起按 krepi 的读法生效（[条文对应](../../plans/kalyx.md#任务行与执行)）。
 
 ## 功能提案和设计
 
@@ -141,8 +141,8 @@ krepi 的规格与证明由负责人与 AI agent 共同完成。已有实例显�
 
 下列提案写于 casxi-system 时期，按当时的流程用实际代码跑通；它们只说明当时的范围，不是 krepi 的需求来源，其中的编号按 [krepi 旧编号对照](../../plans/krepi-id-migration.md) 理解。
 
-- [SYS-WAIT-001：对象等待功能](../proposals/object-wait.md)：实际 Thread 初始化、snapshot/apply、身份查找和 ObjectPool begin/complete/take。
-- [固定共享线程整组取消提案](../proposals/shared-thread-cancellation.md)：实验范围的实际停止、预算结算与退休义务。
-- [固定共享线程真实故障提案](../proposals/shared-thread-fault.md)：真实 EL0 abort、精确兄弟停止、原预算结算及一次共享退休。
-- [SYS-ACT-001：激活准入修复与独立规格采纳](../proposals/activation-admission.md)：既有 owner／原始 CPU 检查语义与两个实际入口的精化义务。
-- [共享线程组停止提案](../proposals/shared-group-stop.md)：整组故障/取消的真实捕获、预算和回收。
+- [SYS-WAIT-001：对象等待功能](../../archive/docs/proposals/object-wait.md)：实际 Thread 初始化、snapshot/apply、身份查找和 ObjectPool begin/complete/take。
+- [固定共享线程整组取消提案](../../archive/docs/proposals/shared-thread-cancellation.md)：实验范围的实际停止、预算结算与退休义务。
+- [固定共享线程真实故障提案](../../archive/docs/proposals/shared-thread-fault.md)：真实 EL0 abort、精确兄弟停止、原预算结算及一次共享退休。
+- [SYS-ACT-001：激活准入修复与独立规格采纳](../../archive/docs/proposals/activation-admission.md)：既有 owner／原始 CPU 检查语义与两个实际入口的精化义务。
+- [共享线程组停止提案](../../archive/docs/proposals/shared-group-stop.md)：整组故障/取消的真实捕获、预算和回收。

@@ -97,7 +97,7 @@ decided_by: [ADR-0057]
 | krepi | 412 个（18 份域文档的三级标题） | `plans/krepi-target-codes.md` 431 个链接指向 19 份，其中 412 个落在代码小节的锚点上，与小节一一对应 |
 | kosmo | 197 个 | `plans/kosmo-target-scope.md` 212 个链接指向 14 份，其中 197 个落在代码小节上 |
 | kyto | 133 个 | `plans/kyto-target-scope.md` 144 个链接指向 9 份，其中 133 个落在代码小节上 |
-| CAS | 143 个（子功能 135 个与 X1–X8） | 归档的 `plans/archive/cas-target-scope.md` 只链接文件（20 个）；`plans/kalyx-target-scope.md` 第 3 行以它们为域 A–Q、子功能与 X1–X8 的定义，链接 3 份 |
+| CAS | 143 个（子功能 135 个与 X1–X8） | 归档的 `archive/plans/archive/cas-target-scope.md` 只链接文件（20 个）；`plans/kalyx-target-scope.md` 第 3 行以它们为域 A–Q、子功能与 X1–X8 的定义，链接 3 份 |
 
 代码已经在两处：研究正文每个代码一节（标题即代码，[krepi 研究的读法](../research/krepi-target-foundations.md#研究层的读法) 一类的约定），代码表逐个链接这一节、并写名称与落点。三种做法见 [待负责人决定](#待负责人决定)。
 

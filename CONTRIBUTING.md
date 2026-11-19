@@ -40,7 +40,7 @@ koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md
 - **位置**：标题和链接文字不含公式，以免锚点和链接改变。正文中的字面美元符号放在代码格式中。
 - **GitHub 渲染器**：GitHub 拒绝部分宏，包括 `\operatorname`、`\phantom`、`\unicode` 与 `\DeclareMathOperator`，也不加载 `newcommand`、`html`、`bbox`、`require` 扩展；非标准函数名写作 `\mathop{\mathrm{lc}}(f)`，后接上下标或撇号时加 `\nolimits`。每份文档的公式按每个公式 1、每个 `{` 1 计数，累计超过 2000 后其余公式不再渲染，单个公式超过 1000 个 `{` 也不渲染；超出时拆分文档。
 
-`scripts/check-docs.py` 检查分隔符、字符、下标、位置与渲染器规则，逻辑在 `scripts/check_math.py`；它不能识别仍以普通文本或代码格式书写的公式，这由审阅发现。`progress/history/`、`progress/archive/` 与 `plans/archive/` 中已有的记录不为改写记号而修改，新写的记录遵循本节。
+`scripts/check-docs.py` 检查分隔符、字符、下标、位置与渲染器规则，逻辑在 `scripts/check_math.py`；它不能识别仍以普通文本或代码格式书写的公式，这由审阅发现。`progress/history/`、`archive/progress/archive/` 与 `archive/plans/archive/` 中已有的记录不为改写记号而修改，新写的记录遵循本节。
 
 ## 证明驱动的功能开发
 

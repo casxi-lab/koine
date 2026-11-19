@@ -42,6 +42,6 @@ Casxi 自研 Rust/AArch64 微内核，以 MMU 和 EL0/EL1 权限构成保护域�
 
 ## 实施与证据
 
-当前交付划分以 [System 计划](../../plans/archive/system.md) 为准，原里程碑/工作包见 [编号迁移](../../plans/id-migration.md)。稳定 ABI 仍需真实 Python 与本地编译、运行、检查链路验证。
+当前交付划分以 [System 计划](../../archive/plans/archive/system.md) 为准，原里程碑/工作包见 [编号迁移](../../archive/plans/id-migration.md)。稳定 ABI 仍需真实 Python 与本地编译、运行、检查链路验证。
 
-本决策仅采纳架构；已实现状态见 [System 项目](../../progress/archive/system.md)。QEMU 功能、真机性能与恢复分别验收，数值预算在基线后、优化前冻结。研究来源集中在 [架构依据](../architecture/microkernel.md#研究依据)。
+本决策仅采纳架构；已实现状态见 [System 项目](../../archive/progress/archive/system.md)。QEMU 功能、真机性能与恢复分别验收，数值预算在基线后、优化前冻结。研究来源集中在 [架构依据](../architecture/microkernel.md#研究依据)。

@@ -1,6 +1,6 @@
 # Pi 5 无卡网络启动
 
-本文定义开发环境的 EEPROM/TFTP 启动、镜像发布与恢复流程；配合 [LCUS-1 电源控制](pi5-relay-control.md) 可免去日常插拔 microSD 和手动上电。板级约束见 [Pi 5 平台](hardware-platform.md)，当前部署与验证结果见 [System 项目页](../../progress/archive/system.md#硬件基线)，精确制品与原始收据见 [无卡启动记录](../../progress/history/system/2026-10-11-network-boot.md)。
+本文定义开发环境的 EEPROM/TFTP 启动、镜像发布与恢复流程；配合 [LCUS-1 电源控制](pi5-relay-control.md) 可免去日常插拔 microSD 和手动上电。板级约束见 [Pi 5 平台](hardware-platform.md)，当前部署与验证结果见 [System 项目页](../../archive/progress/archive/system.md#硬件基线)，精确制品与原始收据见 [无卡启动记录](../../archive/progress/history/system/2026-10-11-network-boot.md)。
 
 ## 启动边界
 
@@ -119,7 +119,7 @@ EEPROM 工具和恢复流程以 [官方固件文档](https://www.raspberrypi.com
 
 先在 `casxi-system` 完成候选自身的软件/模拟验证与适用栈审查，用其 `scripts/prepare-pi5-kernel-boot.py` 生成新的冻结包。按包内的配置、DTB、overlay 和镜像整体发布，不能只替换 `.img`；不要把旧有限探针的 DTB 地址覆盖进完整内核包。
 
-现有本机发布器的位置由 [部署记录](../../progress/history/system/2026-10-11-network-boot.md#操作入口与原始证据) 定位。它是宿主辅助文件，不是 build 仓库交付的通用安装器。设置明确路径后，可从 `casxi-system` 根目录执行：
+现有本机发布器的位置由 [部署记录](../../archive/progress/history/system/2026-10-11-network-boot.md#操作入口与原始证据) 定位。它是宿主辅助文件，不是 build 仓库交付的通用安装器。设置明确路径后，可从 `casxi-system` 根目录执行：
 
 ```sh
 # Set both paths to existing, inspected artifacts before running.

@@ -102,7 +102,7 @@ relations:
 - TS-01–TS-19 中除 TS-09 判据行位置以外的条文；TS-19 的长度限制；TS-08 的发现登记规则。
 - 既有的 ADR、历史记录、提案与计划在本 PR 中都不改；`plans/` 与 `progress/projects/` 不改，回填与表的改动在决策 13 的各 PR 中做。
 - ADR 页首条目的写法与次序、各记录的页首条目与章节；ADR 的编号规则（连续，先合并者取号）。
-- 冻结与归档的计划、状态页、历史记录与 CAS 提案记录；`templates/cas-proposal-record.md` 与 `scripts/check_cas_records.py`。
+- 冻结与归档的计划、状态页、历史记录与 CAS 提案记录；`archive/templates/cas-proposal-record.md` 与 `scripts/check_cas_records.py`。
 - 其余检查脚本只用标准库；提交钩子不变；casxi-build 仍没有 CI，检查由各会话在本地运行。
 - Linear 的同步规则；各实现仓库的文档规则与公开仓库的写法。
 

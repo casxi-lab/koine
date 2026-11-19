@@ -1,6 +1,6 @@
 # 微内核架构
 
-Casxi 采用自研 Rust/AArch64 微内核，在 BCM2712 平台（开发板为 Raspberry Pi 5 整板与 CM5 加官方 CM5 IO Board，首版整机样机为 CM5 加 kyto 自研载板，[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)）上承载 CAS、图形、Python 和本地形式化编译、运行与检查。硬件保护隔离独立故障域，安全 Rust 约束域内实现，短 IPC 与共享缓冲区承担不同规模的数据交换。选择依据见 [ADR-0005](../decisions/0005-rust-microkernel.md)。本文规定设计契约，当前状态以 [System 项目记录](../../progress/archive/system.md) 为准。
+Casxi 采用自研 Rust/AArch64 微内核，在 BCM2712 平台（开发板为 Raspberry Pi 5 整板与 CM5 加官方 CM5 IO Board，首版整机样机为 CM5 加 kyto 自研载板，[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)）上承载 CAS、图形、Python 和本地形式化编译、运行与检查。硬件保护隔离独立故障域，安全 Rust 约束域内实现，短 IPC 与共享缓冲区承担不同规模的数据交换。选择依据见 [ADR-0005](../decisions/0005-rust-microkernel.md)。本文规定设计契约，当前状态以 [System 项目记录](../../archive/progress/archive/system.md) 为准。
 
 ## 保护域与职责
 

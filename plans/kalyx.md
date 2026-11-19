@@ -1,6 +1,6 @@
 # kalyx 交付计划
 
-项目键 `kalyx`，显示名 `casξ · kalyx`，实现仓库 `casxi-lab/kalyx`。kalyx（κάλυξ，花萼）是 casξ 的 CAS 库：普通 Rust `std` 库与同名命令行程序 `kalyx`，在主机上开发，作为普通 EL0 程序在 krepi 上运行。负责人于 2026-11-05 至 11-06 决定 CAS 在 kalyx 从地基重建（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)，过程见 [立项记录](../progress/history/kalyx/2026-11-06-refoundation.md)）：casxi-cas 冻结，只搬地基，功能在新地基上逐个算法重建；cas 的计划与状态页移入 [归档](archive/cas.md)，cas/… 编号的去向见 [CAS 迁移表](cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)。当前状态从 [0.2 阶段状态](../progress/projects/kalyx-0.2.md) 进入，0.1 见 [0.1 阶段状态](../progress/projects/kalyx-0.1.md)。
+项目键 `kalyx`，显示名 `casξ · kalyx`，实现仓库 `casxi-lab/kalyx`。kalyx（κάλυξ，花萼）是 casξ 的 CAS 库：普通 Rust `std` 库与同名命令行程序 `kalyx`，在主机上开发，作为普通 EL0 程序在 krepi 上运行。负责人于 2026-11-05 至 11-06 决定 CAS 在 kalyx 从地基重建（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)，过程见 [立项记录](../progress/history/kalyx/2026-11-06-refoundation.md)）：casxi-cas 冻结，只搬地基，功能在新地基上逐个算法重建；cas 的计划与状态页移入 [归档](../archive/plans/archive/cas.md)，cas/… 编号的去向见 [CAS 迁移表](../archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)。当前状态从 [0.2 阶段状态](../progress/projects/kalyx-0.2.md) 进入，0.1 见 [0.1 阶段状态](../progress/projects/kalyx-0.1.md)。
 
 本页只写与 [krepi 交付计划](krepi.md) 不同的规则。没有写到的，即编号与依赖的一般规则、任务行与执行、依赖、目标全集与里程碑实例化、功能验收的共同要求与形式化验证的组织，都按 krepi 交付计划执行，读时把 krepi 换成 kalyx。[任务边界与防扩张规则](../docs/governance/task-scoping.md) 的 TS-01–TS-19 适用于 kalyx 的全部任务。下文的“冻结树”指 casxi-cas 的提交 `f2d2fba26cbf09474e6df8e59650014ae58dec78`（标签 `legacy/2026-11-05`），在公开仓库中写作 `cas-project@f2d2fba26cbf09474e6df8e59650014ae58dec78`。
 
@@ -26,14 +26,14 @@ kalyx 的阶段就是版本（0.1、0.2 … 1.0），下文统称版本；编号
 | 版本任务 | `kalyx/<版本>/<主线><序号>/T<序号>` | `kalyx/0.1/F01/T02` | 每个里程碑内从 T00 编号 |
 | 发现登记 | CD-01 起 | CD-01 | 登记在当前版本状态页的 [发现登记](../progress/projects/kalyx-0.2.md#发现登记)；编号跨版本接续 |
 | 待负责人决定 | OD-C01 起 | OD-C01 | 登记在当前版本状态页的 [待负责人决定](../progress/projects/kalyx-0.2.md#待负责人决定)；编号跨版本接续 |
-| 冻结编号 | cas/… | — | 只用于引用历史，去向见 [CAS 迁移表](cas-id-migration.md) |
+| 冻结编号 | cas/… | — | 只用于引用历史，去向见 [CAS 迁移表](../archive/plans/cas-id-migration.md) |
 
 - **文件**：项目总则为本页；版本计划为 `plans/kalyx-<版本>.md`，状态页为 `progress/projects/kalyx-<版本>.md`；[目标全集](kalyx-target-scope.md) 不分配编号；历史记录在 `progress/history/kalyx/`。编号、依赖、推进队列与状态值由文档检查脚本校验，规则同 krepi。
 - **计划变更的登记**：kalyx 不设旧编号对照。TS-06 所说的迁移对照，读作该次计划变更的历史记录；作废的编号只登记在版本计划的“取消的任务”一节。
 
 ## 版本
 
-kalyx 从 0.1 起算；casxi-cas 的版本序列止于 v0.4.0。0.1 对应路线图的 [R02](roadmap.md)，0.3 为 krepi 的 R03 提供锁定提交（见 [跨项目关系](#跨项目关系)）。0.1、0.2 已实例化，计划与状态见下表；0.3–1.0 只写进 [目标全集](kalyx-target-scope.md)，不分配编号，各版的门逐条写在那里。下表“内容”只列主要条目，以目标全集为准；域与子功能代码见 [归档的 CAS 目标全集](archive/cas-target-scope.md)。
+kalyx 从 0.1 起算；casxi-cas 的版本序列止于 v0.4.0。0.1 对应路线图的 [R02](roadmap.md)，0.3 为 krepi 的 R03 提供锁定提交（见 [跨项目关系](#跨项目关系)）。0.1、0.2 已实例化，计划与状态见下表；0.3–1.0 只写进 [目标全集](kalyx-target-scope.md)，不分配编号，各版的门逐条写在那里。下表“内容”只列主要条目，以目标全集为准；域与子功能代码见 [归档的 CAS 目标全集](../archive/plans/archive/cas-target-scope.md)。
 
 | 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |
 | --- | --- | --- | --- | --- |

@@ -27,7 +27,7 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
     definitions: dict[str, list[str]] = {}
     states: dict[str, str] = {}
     for stream, stem in (("F", "cas-features"), ("P", "cas-performance")):
-        for kind, relative in (("plan", f"plans/archive/{stem}.md"), ("state", f"progress/archive/{stem}.md")):
+        for kind, relative in (("plan", f"archive/plans/archive/{stem}.md"), ("state", f"archive/progress/archive/{stem}.md")):
             path = (root / relative).resolve()
             if path not in docs:
                 errors.append(f"missing CAS {kind}: {relative}")
@@ -104,7 +104,7 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
         visit(ident)
 
     aliases: dict[str, list[str]] = {}
-    migration = docs.get((root / "plans/cas-id-migration.md").resolve(), "")
+    migration = docs.get((root / "archive/plans/cas-id-migration.md").resolve(), "")
     if not migration:
         errors.append("missing CAS migration table")
     migrated: set[str] = set()
@@ -157,9 +157,9 @@ def validate_cas_tracks(root: Path, docs: dict[Path, str]) -> tuple[list[str], d
                 if not known(ident):
                     errors.append(f"{relative}: range contains undefined CAS ID {ident}")
 
-    versions = docs.get((root / "plans/archive/cas-versions.md").resolve(), "")
+    versions = docs.get((root / "archive/plans/archive/cas-versions.md").resolve(), "")
     if not versions:
-        errors.append("missing archived CAS version table: plans/archive/cas-versions.md")
+        errors.append("missing archived CAS version table: archive/plans/archive/cas-versions.md")
     ownership: Counter[str] = Counter()
     version_numbers = []
     for _, cells in rows(versions):

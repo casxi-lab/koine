@@ -1,6 +1,6 @@
 # Raspberry Pi 5 与 CM5 平台契约
 
-板型决策见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md) 与 [ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)：开发板为 Pi 5 整板与 Raspberry Pi Compute Module 5（CM5）加官方 CM5 IO Board，横握手持直板与翻盖小本两个形态族的首版整机样机都用 CM5 加 kyto 自研载板。Pi 5 的实物配置和旧树的已验证范围记录在已冻结的 [System 项目](../../progress/archive/system.md#硬件基线)（2026-11-03 冻结，不再更新）。本文定义约束，板级工作原由 [System 计划](../../plans/archive/system.md) 分项验收，现由 krepi 的阶段计划承担，电气设计（含 CM5 载板）、结构设计与 HIL（实验台工具与实验台硬件）由 kyto 承担（[仓库地图](../governance/repositories.md#仓库)，[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md)）。开发夹具的 [无卡网络启动](pi5-network-boot.md) 与 [LCUS-1 电源控制](pi5-relay-control.md) 分别规定镜像发布、维护恢复和冷启动操作。
+板型决策见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md) 与 [ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)：开发板为 Pi 5 整板与 Raspberry Pi Compute Module 5（CM5）加官方 CM5 IO Board，横握手持直板与翻盖小本两个形态族的首版整机样机都用 CM5 加 kyto 自研载板。Pi 5 的实物配置和旧树的已验证范围记录在已冻结的 [System 项目](../../archive/progress/archive/system.md#硬件基线)（2026-11-03 冻结，不再更新）。本文定义约束，板级工作原由 [System 计划](../../archive/plans/archive/system.md) 分项验收，现由 krepi 的阶段计划承担，电气设计（含 CM5 载板）、结构设计与 HIL（实验台工具与实验台硬件）由 kyto 承担（[仓库地图](../governance/repositories.md#仓库)，[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md)）。开发夹具的 [无卡网络启动](pi5-network-boot.md) 与 [LCUS-1 电源控制](pi5-relay-control.md) 分别规定镜像发布、维护恢复和冷启动操作。
 
 ## 启动、地址与设备契约
 

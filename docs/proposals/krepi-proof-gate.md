@@ -588,9 +588,9 @@ decided_by: [ADR-0023]
 [a18]: ../decisions/0018-krepi-0.1-plan-change.md
 [a19]: ../decisions/0019-krepi-layout-tiers-checkpoints.md
 [a22]: ../decisions/0022-krepi-extraction-blockers.md
-[fe]: ../../progress/history/cas/2026-10-14-formal-engineering.md
-[mb]: ../../progress/history/cas/2026-10-26-formal-mutant-builds.md
-[r2p]: ../../progress/history/cas/2026-10-27-check-speed-round2-plan.md
-[cs]: ../../progress/history/cas/2026-11-05-check-speed-fixes.md
-[tm]: ../../progress/history/cas/2026-11-03-typed-matrix-integration.md
-[hyp]: ../../progress/history/cas/2026-10-25-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md
+[fe]: ../../archive/progress/history/cas/2026-10-14-formal-engineering.md
+[mb]: ../../archive/progress/history/cas/2026-10-26-formal-mutant-builds.md
+[r2p]: ../../archive/progress/history/cas/2026-10-27-check-speed-round2-plan.md
+[cs]: ../../archive/progress/history/cas/2026-11-05-check-speed-fixes.md
+[tm]: ../../archive/progress/history/cas/2026-11-03-typed-matrix-integration.md
+[hyp]: ../../archive/progress/history/cas/2026-10-25-hypergeometric-spec-charge-laws-field-extraction-and-call-arguments.md

@@ -1,6 +1,6 @@
 # CAS 与系统组件协同设计
 
-本文件将 CAS 工作负载转成内核、标准库、系统服务、UI 和整机的共同设计要求，接入既有 [路线图](../../plans/roadmap.md)、[System 工作包](../../plans/archive/system.md) 与 [性能门](microkernel.md)。这里定义计划和验收方法，实际状态只在 [System 项目记录](../../progress/archive/system.md) 维护；设计参考不构成本项目的性能证据。
+本文件将 CAS 工作负载转成内核、标准库、系统服务、UI 和整机的共同设计要求，接入既有 [路线图](../../plans/roadmap.md)、[System 工作包](../../archive/plans/archive/system.md) 与 [性能门](microkernel.md)。这里定义计划和验收方法，实际状态只在 [System 项目记录](../../archive/progress/archive/system.md) 维护；设计参考不构成本项目的性能证据。
 
 CAS 库 `kalyx` 按普通 Rust `std` 库和程序开发，主机数学验证可以独立推进。内核提供受保护的线程、页、等待、通信和资源计量；CAS 负责表达式、算法和数学语义；EL0 作业服务协调资源、生命周期与结果提交。Rust/C/C++ 标准库适配由 system 统一承担，遵循 [ADR-0007](../decisions/0007-userspace-standard-libraries.md)；多核与真实应用并行遵循 [ADR-0006](../decisions/0006-required-multicore-parallelism.md)。
 
@@ -58,7 +58,7 @@ CAS 应分别测量大量小表达式节点的分配/遍历、大整数 limb 和
 
 ### binary64 浮点环境（IF-21）
 
-casxi-cas 的机器浮点路径（cas/0.5/F06）以 IEEE 754 binary64 为模型：每个运算是精确结果的一次最近偶舍入，融合乘加只在算法显式调用时使用、由硬件指令正确舍入地计算，带符号零、无穷与渐进下溢按标准处理，NaN 只区分是否为 NaN。该路径只为 AArch64 与启用 FMA 特性的 x86-64 编译，其他构建在编译期没有该路径；System 的目标是 AArch64，属于支持的配置，FMA 是其基线特性，不需要额外的编译选项。区间端点的定向舍入由最近舍入加误差项的符号位得到，运行时从不切换舍入方向，也不读写浮点环境；这一做法依赖非零结果舍入为零时保留符号、精确零和为 $+0$，即依赖下文的默认环境。规则见 casxi-cas 的 `docs/domains/cross-cutting/binary64/contract.md`，形式化一侧见同一目录的 `specification.md` 与 `proof.md`，提案记录见 [CAS-FLOAT-001](../proposals/cas-binary64.md)。该路径的正确性依赖下列系统条件；它们是 CAS 对 IF-21 提出的需求；System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项，验收位置见本节末段，第 10 项的未决部分见 [跨仓库接口](interfaces.md#尚待决策)：
+casxi-cas 的机器浮点路径（cas/0.5/F06）以 IEEE 754 binary64 为模型：每个运算是精确结果的一次最近偶舍入，融合乘加只在算法显式调用时使用、由硬件指令正确舍入地计算，带符号零、无穷与渐进下溢按标准处理，NaN 只区分是否为 NaN。该路径只为 AArch64 与启用 FMA 特性的 x86-64 编译，其他构建在编译期没有该路径；System 的目标是 AArch64，属于支持的配置，FMA 是其基线特性，不需要额外的编译选项。区间端点的定向舍入由最近舍入加误差项的符号位得到，运行时从不切换舍入方向，也不读写浮点环境；这一做法依赖非零结果舍入为零时保留符号、精确零和为 $+0$，即依赖下文的默认环境。规则见 casxi-cas 的 `docs/domains/cross-cutting/binary64/contract.md`，形式化一侧见同一目录的 `specification.md` 与 `proof.md`，提案记录见 [CAS-FLOAT-001](../../archive/docs/proposals/cas-binary64.md)。该路径的正确性依赖下列系统条件；它们是 CAS 对 IF-21 提出的需求；System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项，验收位置见本节末段，第 10 项的未决部分见 [跨仓库接口](interfaces.md#尚待决策)：
 
 1. **硬件**：每个 CAS 目标上的 binary64 加、减、乘、除、平方根与融合乘加由硬件正确舍入（Pi 5 Cortex-A76 的 FADD、FSUB、FMUL、FDIV、FSQRT 与 FMADD、FMSUB、FNMADD、FNMSUB）；EL0 CAS 构建使用硬浮点，不用软浮点。现状满足：目标 `cortex-a76`、`+v8a,+strict-align,+neon`，EL0 运行时为硬浮点。
 2. **默认浮点环境**：CAS 代码运行时 FPCR 的舍入方式为最近偶，FZ = 0，陷阱使能位（IOE、DZE、OFE、UFE、IXE、IDE）全为 0；若实现 FEAT_AFP，AH、FIZ、NEP 为 0。DN 不影响 CAS（CAS 不读 NaN 的符号与载荷）。新进程与新线程的上下文以此初始化。CAS 从不改变环境，也不读 FPSR 的异常标志。现状：新上下文的 FPCR 零初始化即为此环境。
@@ -71,7 +71,7 @@ casxi-cas 的机器浮点路径（cas/0.5/F06）以 IEEE 754 binary64 为模型�
 9. **并行确定性**：作业授予的 worker 数可以变化；CAS 保证归约次序与 worker 数无关，System 不得改变 worker 线程的浮点环境。上文“FMA/并行归约改变结果时必须通过所声明的数学准则”对其他数值路径仍然适用；CAS 的 binary64 路径更严格：不做隐式合并，归约次序固定，结果逐位一致。
 10. **形式化联系**：CAS 的精化证明把原语的行为作为假设，而不是公理；在可检查的连接定理建立之前（[CAS 形式化验证契约](cas-formal-verification.md)），第 1–5 项是该假设在 System 一侧的前提，属于 cas/0.5/V07 的可信项；System 的 system/V02/T02（上下文对应，含 FP/SIMD 布局与 FPCR/FPSR 保存连接）是将来建立这一联系的自然位置；用户边界另归 system/V02/T11、system/V02/T12。
 
-System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项；验收位置以 [System 计划](../../plans/archive/system.md) 中标注“IF-21 第 N 项”的任务为准，第 10 项的连接位置为 system/V02/T02。实际适配与测试仍按 [接口变更流程](interfaces.md#接口变更流程) 提交，写入验收条件本身不构成验收结果。
+System 已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项；验收位置以 [System 计划](../../archive/plans/archive/system.md) 中标注“IF-21 第 N 项”的任务为准，第 10 项的连接位置为 system/V02/T02。实际适配与测试仍按 [接口变更流程](interfaces.md#接口变更流程) 提交，写入验收条件本身不构成验收结果。
 
 ### 高频调用模块的汇编优化
 
@@ -121,13 +121,13 @@ R02 先在 CAS 仓库建立可复现输入、数学参考答案/误差准则与�
 
 ## 交付入口
 
-组件启动顺序见 [路线图](../../plans/roadmap.md)，系统任务与依赖见 [System 计划](../../plans/archive/system.md)。R02 主机真实负载/参考实现可独立推进；系统实现从资源作用域、可靠等待和并发所有权开始满足本文契约。设计或微基准通过不代替真实 CAS、跨核及整机性能验收。
+组件启动顺序见 [路线图](../../plans/roadmap.md)，系统任务与依赖见 [System 计划](../../archive/plans/archive/system.md)。R02 主机真实负载/参考实现可独立推进；系统实现从资源作用域、可靠等待和并发所有权开始满足本文契约。设计或微基准通过不代替真实 CAS、跨核及整机性能验收。
 
 ## 研究依据
 
 以下资料提供机制与库行为依据；上述分工、接口要求和优先级是针对 Casxi 的设计建议，尚不构成库选型。
 
-数学算法、数值表示与临时对象策略的对应分析见 [成熟数值库与 CAS 优化研究](../research/cas-optimization.md)。该研究区分可直接验证的小路径优化、需改变内部表示的实验及后续批量求值方向。
+数学算法、数值表示与临时对象策略的对应分析见 [成熟数值库与 CAS 优化研究](../../archive/docs/research/cas-optimization.md)。该研究区分可直接验证的小路径优化、需改变内部表示的实验及后续批量求值方向。
 
 - [seL4 MCS](https://docs.sel4.systems/Tutorials/mcs.html)：显式 CPU 预算和同步调用中的调度上下文转借，支持把“服务替谁消耗 CPU”纳入设计。Casxi 自行验证其预算与恢复语义，不继承 seL4 的性能或验证结论。
 - [Linux PI-futex](https://docs.kernel.org/locking/pi-futex.html) 与 [futex 接口手册](https://man7.org/linux/man-pages/man2/futex.2.html)：用户态无竞争路径、原子比较并阻塞，以及带所有者/优先级继承的竞争处理；供标准库等待机制设计参考。
