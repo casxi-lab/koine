@@ -107,6 +107,8 @@ describe('a repository read at a named revision', () => {
     expect(await at(root)).toEqual({ late: true, plans: true });
     const pinnedA = await at(root, { 'casxi-build': A });
     expect(pinnedA).toEqual({ late: false, plans: true });
+    // The revision read counts even when only origin/main reaches it.
+    expect(await at(root, { 'casxi-build': 'origin/main' })).toEqual({ late: true, plans: true });
     // The same repository with origin/main set to A, read at its default head.
     const copy = join(tmp.dir, 'copy');
     cpSync(root, copy, { recursive: true });

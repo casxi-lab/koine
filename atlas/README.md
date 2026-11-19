@@ -55,19 +55,21 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   abbreviated SHA, a branch, a tag or any other name git resolves to a commit. The repository keys
   are `casxi-build` (the koine repository), `krepi`, `kalyx`, `kosmo`, `kyto`, `kamp`, `krino`,
   `kyklo`, `casxi-cas` and `casxi-system`. The bundle is the one that reading that commit as
-  `origin/main` gives, except that `repos[].ref` in `core.json` and `manifest.json` is the revision
-  as written; the artifact check "was this path ever in the repository" reads every ref but
-  `origin/main` and `origin/HEAD`, plus the revision. A revision that does not resolve to a commit
-  is the error `repo-ref-missing`: that repository is not read, and the run exits 1.
+  `origin/main` gives, except that the ref read is the revision as written (`repos[].ref` in
+  `core.json` and `manifest.json`, and diagnostics that name the ref); the artifact check "was
+  this path ever in the repository" reads every ref but `origin/main` and `origin/HEAD`, plus the
+  revision. A revision that does not resolve to a commit is the error `repo-ref-missing`: that
+  repository is not read, and the run exits 1.
 - `--worktree <dir>` reads koine from the working tree whose top level is `<dir>`: the files in
   its index (staged new files included; untracked, ignored and deleted files not) at their
   working-tree versions; `repos[].ref` is `worktree`. It cannot be combined with
   `--ref casxi-build=…`. The extractor writes nothing to the working tree, its index or the
-  repository: it runs only read-only git commands (`ls-files`, `hash-object` without `-w`,
-  `cat-file`, `log`) with `GIT_OPTIONAL_LOCKS=0`, so the index is not refreshed either. Limits:
-  history (the timeline, record merges, document changes) is that of the working tree's HEAD;
-  every source reference names the HEAD commit, so its GitHub link shows the committed version; a
-  file only in the working tree has no history and gets the warning `timeline-path-unknown`.
+  repository: it runs only read-only git commands (`ls-files` without a file system monitor,
+  `hash-object` without `-w`, `cat-file`, `log`) with `GIT_OPTIONAL_LOCKS=0`, so the index is not
+  refreshed either. Limits: history (the timeline, record merges, document changes) is that of
+  the working tree's HEAD; every source reference names the HEAD commit, so its GitHub link shows
+  the committed version; a file only in the working tree has no history and gets the warning
+  `timeline-path-unknown`.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
   `--ref casxi-build=…`).

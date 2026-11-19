@@ -1,11 +1,12 @@
 // casxi-build read from a working tree (ReadOptions.worktree, `npm run sync -- --worktree <dir>`),
 // against an invented repository and a linked working tree of it that has a modified, a staged new,
-// an untracked, an ignored and a deleted file, a symbolic link and names git has to quote. The
-// working tree and the repository must look the same to git before and after a full run.
+// an untracked, an ignored and a deleted file, a symbolic link, a tracked file under a directory
+// replaced by a symbolic link, and names git has to quote. The repository has a file system monitor
+// configured. The working tree and the repository must look the same before and after a full run.
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, rmSync, symlinkSync, utimesSync } from 'node:fs';
+import { readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, utimesSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Core } from '../../shared/model.ts';
@@ -35,6 +36,7 @@ beforeAll(() => {
     '.gitignore': 'ignored.md\n',
     'plans/a.md': '# a\n\ncommitted\n',
     'docs/b.md': '# b\n',
+    'sub/c.md': '# c\n',
     [QUOTED]: 'quoted\n',
     [BROKEN]: 'broken\n',
   }, 'first');
@@ -46,12 +48,23 @@ beforeAll(() => {
   git(wt, 'add', 'docs/new.md');
   writeFiles(wt, { 'untracked.md': '# untracked\n', 'ignored.md': '# ignored\n' });
   rmSync(join(wt, 'docs/b.md'));
+  // sub/c.md reached through a link to a directory outside the working tree: deleted for git.
+  rmSync(join(wt, 'sub'), { recursive: true });
+  writeFiles(join(tmp.dir, 'outside'), { 'c.md': '# outside\n' });
+  symlinkSync(join(tmp.dir, 'outside'), join(wt, 'sub'));
+  // Reading the index would start the monitor's daemon (where git has one) unless it is turned off.
+  git(build, 'config', 'core.fsmonitor', 'true');
   // A file whose stat no longer matches the index: a command that refreshes the index would write it.
   utimesSync(join(wt, 'README.md'), new Date('2026-11-02T00:00:00Z'), new Date('2026-11-02T00:00:00Z'));
   initial = gitState();
 });
 
 afterAll(() => {
+  try {
+    execFileSync('git', ['fsmonitor--daemon', 'stop'], { cwd: wt, env: GIT_ENV, stdio: 'ignore' });
+  } catch {
+    // not running, or not supported on this platform
+  }
   if (cacheBefore === undefined) delete process.env.ATLAS_CACHE;
   else process.env.ATLAS_CACHE = cacheBefore;
   tmp.remove();
@@ -59,19 +72,19 @@ afterAll(() => {
 
 const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 
+/** Every entry under `dir`: a file's SHA-256, a link's target, else its kind (a socket is `other`). */
 function files(dir: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-    if (!e.isFile()) continue;
     const full = join(e.parentPath, e.name);
-    out[relative(dir, full)] = sha256(readFileSync(full));
+    out[relative(dir, full)] = e.isFile() ? sha256(readFileSync(full)) : e.isSymbolicLink() ? `link ${readlinkSync(full)}` : e.isDirectory() ? 'directory' : 'other';
   }
   return out;
 }
 
 /** What git shows of the working tree and the repository (read with GIT_OPTIONAL_LOCKS=0). */
 function gitState(): Record<string, unknown> {
-  const run = (dir: string, ...args: string[]) => execFileSync('git', args, { cwd: dir, env: { ...GIT_ENV, GIT_OPTIONAL_LOCKS: '0' } });
+  const run = (dir: string, ...args: string[]) => execFileSync('git', ['-c', 'core.fsmonitor=false', ...args], { cwd: dir, env: { ...GIT_ENV, GIT_OPTIONAL_LOCKS: '0' } });
   const index = (dir: string) => readFileSync(run(dir, 'rev-parse', '--path-format=absolute', '--git-path', 'index').toString().trim());
   return {
     status: run(wt, 'status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all').toString(),
@@ -104,7 +117,7 @@ describe('casxi-build read from a working tree', () => {
       expect(await snap.readText('docs/new.md')).toBe('# new\n');
       expect(await snap.readText(QUOTED)).toBe('changed\n');
       expect(await snap.readText('link.md')).toBe('README.md');
-      for (const gone of ['untracked.md', 'ignored.md', 'docs/b.md']) expect(await snap.readText(gone), gone).toBeUndefined();
+      for (const gone of ['untracked.md', 'ignored.md', 'docs/b.md', 'sub/c.md']) expect(await snap.readText(gone), gone).toBeUndefined();
       // Blobs name the working-tree contents; unchanged files keep the commit's blob.
       const blob = async (p: string) => (await snap.entry(p))?.blob;
       expect(await blob('plans/a.md')).toBe(hashOf('# a\n\nin the working tree\n'));
@@ -171,6 +184,7 @@ describe('casxi-build read from a working tree', () => {
     const docs = core.entities.filter(e => e.kind === 'doc').map(e => e.id);
     expect(docs).toEqual(expect.arrayContaining(['docs/new.md', 'plans/a.md']));
     expect(docs).not.toContain('docs/b.md');
+    expect(docs).not.toContain('sub/c.md');
     expect(docs).not.toContain('untracked.md');
     // A file only in the working tree has no history.
     expect(core.diagnostics).toContainEqual(expect.objectContaining({ code: 'timeline-path-unknown', src: expect.objectContaining({ path: 'docs/new.md', sha: head }) }));

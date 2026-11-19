@@ -15,7 +15,7 @@
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { lstat, readFile, readlink } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename, join, posix } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 
 export { cached } from './cache.ts';
@@ -433,19 +433,35 @@ export class GitRepo {
    * ls-files -s -z`, so staged new files are included) that are still regular files or symbolic
    * links in the working tree, each with the blob SHA of its working-tree content (`git hash-object
    * --no-filters --stdin-paths`, which hashes the bytes as they are and stores nothing). Untracked,
-   * ignored and deleted files are not listed; gitlinks are skipped, as in `lsTree`. One entry per
-   * path (a conflicted path has several index stages), in index order.
+   * ignored and deleted files are not listed; gitlinks are skipped, as in `lsTree`. As for git, a
+   * path whose leading directory is a symbolic link is not in the working tree (it would be read
+   * from wherever the link points). One entry per path (a conflicted path has several index
+   * stages), in index order.
    */
   async worktreeEntries(): Promise<GitTreeEntry[]> {
     const modes = new Map<string, string>();
-    for (const rec of (await this.run(['ls-files', '-s', '-z'])).split('\0')) {
+    // With a file system monitor configured, reading the index would start its daemon (a socket in
+    // the repository and a background process) or run its hook.
+    for (const rec of (await this.run(['-c', 'core.fsmonitor=false', 'ls-files', '-s', '-z'])).split('\0')) {
       if (rec === '') continue;
       const tab = rec.indexOf('\t');
       const mode = rec.slice(0, rec.indexOf(' '));
       const path = rec.slice(tab + 1);
       if (!modes.has(path) && (mode === '100644' || mode === '100755' || mode === '120000')) modes.set(path, mode);
     }
+    // Whether the relative directory `d` is a directory reached through directories only (memoised).
+    const dirs = new Map<string, Promise<boolean>>();
+    const realDir = (d: string): Promise<boolean> => {
+      if (d === '.') return Promise.resolve(true);
+      let p = dirs.get(d);
+      if (!p) {
+        p = realDir(posix.dirname(d)).then(async up => up && !!(await lstat(join(this.dir, d)).catch(() => undefined))?.isDirectory());
+        dirs.set(d, p);
+      }
+      return p;
+    };
     const present = (await Promise.all([...modes].map(async ([path, mode]) => {
+      if (!(await realDir(posix.dirname(path)))) return undefined;
       const st = await lstat(join(this.dir, path)).catch(() => undefined);
       if (st?.isSymbolicLink()) return { path, mode: '120000' };
       if (st?.isFile()) return { path, mode: mode === '120000' ? '100644' : mode };
