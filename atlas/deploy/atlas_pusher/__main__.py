@@ -11,8 +11,7 @@ def main(argv=None):
                     "changes, and upload it. Exits quietly unless the Repository volume is mounted.")
     ap.add_argument("--server", help=f"upload base URL (default: $ATLAS_SERVER or {DEFAULT_SERVER})")
     ap.add_argument("--state", help="mirrors, generator checkout and kept tarballs "
-                                    "(default: <repository root>/projects/calculator/artifacts/atlas-pusher, "
-                                    "or casxi-atlas-pusher there while only that one exists)")
+                                    "(default: <repository root>/projects/calculator/artifacts/atlas-pusher)")
     ap.add_argument("--repository-root", help="default: $REPOSITORY_ROOT or ~/Documents/Repository")
     ap.add_argument("--atlas-source", help="where the generator checkout fetches atlas "
                                            "(default: this checkout's origin, else this checkout)")

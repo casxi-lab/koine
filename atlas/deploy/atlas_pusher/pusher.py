@@ -15,11 +15,9 @@ One run (the launchd agent starts one every 10 minutes):
 5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
    compare its repository heads with the mirrors. A bundle that fails is never uploaded.
 6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
-   from ATLAS_TOKEN_FILE or the Keychain item `atlas-upload` (`casxi-atlas-upload` when that one
-   is missing).
+   from ATLAS_TOKEN_FILE or the Keychain item `atlas-upload`.
 
-The state directory defaults to <root>/projects/calculator/artifacts/atlas-pusher, or to
-`casxi-atlas-pusher` beside it while only that one exists.
+The state directory defaults to <root>/projects/calculator/artifacts/atlas-pusher.
 
 A failed run changes nothing on the server's bundles; the next run tries again. A failed automatic
 run adds one to <state>/failures.json, keeps the failing command's whole output in
@@ -51,10 +49,7 @@ from atlas_server.bundle import MANIFEST, SCHEMA, Refused, read_dir  # noqa: E40
 
 CHECKOUT = DEPLOY_DIR.parent
 TOKEN_ITEM = "atlas-upload"  # Keychain generic password holding the upload token
-OLD_TOKEN_ITEM = "casxi-atlas-upload"  # read only when TOKEN_ITEM is missing
 STATE_DIR = "atlas-pusher"  # under <root>/projects/calculator/artifacts
-OLD_STATE_DIR = "casxi-atlas-pusher"  # used only while it exists and STATE_DIR does not
-KEYCHAIN_NOT_FOUND = 44  # exit status of `security find-generic-password` for a missing item
 DEFAULT_SERVER = "https://atlas.lab.erthoaers.com"
 # extractor/lib/repos.ts REPO_KEYS with their GitHub remotes (tests/test_pusher.py checks the keys).
 SOURCES = {
@@ -120,28 +115,21 @@ def volume_mounted(root):
 
 
 def read_token(env=os.environ, run=subprocess.run, platform=sys.platform):
-    """The upload token: ATLAS_TOKEN_FILE, else the Keychain item TOKEN_ITEM, else OLD_TOKEN_ITEM
-    when TOKEN_ITEM is missing (not when it exists but cannot be read)."""
+    """The upload token: ATLAS_TOKEN_FILE, else the Keychain item TOKEN_ITEM."""
     path = env.get("ATLAS_TOKEN_FILE")
     if path:
         return Path(path).read_text().strip()
     if platform == "darwin":
-        for item in (TOKEN_ITEM, OLD_TOKEN_ITEM):
-            out = run(["security", "find-generic-password", "-s", item, "-w"],
-                      capture_output=True, text=True, timeout=30)
-            if out.returncode == 0 and out.stdout.strip():
-                return out.stdout.strip()
-            if out.returncode != KEYCHAIN_NOT_FOUND:
-                break
+        out = run(["security", "find-generic-password", "-s", TOKEN_ITEM, "-w"],
+                  capture_output=True, text=True, timeout=30)
+        if out.returncode == 0 and out.stdout.strip():
+            return out.stdout.strip()
     raise PushError(f"no upload token: set ATLAS_TOKEN_FILE or add the Keychain item {TOKEN_ITEM!r}")
 
 
 def default_state(root):
-    """The state directory under `root`: artifacts/atlas-pusher, or artifacts/casxi-atlas-pusher
-    while only that one exists (its mirrors, generator checkout and failure count stay in use)."""
-    artifacts = Path(root) / "projects" / "calculator" / "artifacts"
-    state, old = artifacts / STATE_DIR, artifacts / OLD_STATE_DIR
-    return old if not state.exists() and old.is_dir() else state
+    """The state directory under `root`: projects/calculator/artifacts/atlas-pusher."""
+    return Path(root) / "projects" / "calculator" / "artifacts" / STATE_DIR
 
 
 def pack(root, manifest, out):
