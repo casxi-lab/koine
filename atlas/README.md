@@ -153,11 +153,16 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
 - Text output: a line with the task and its title; a line with the layer's bytes, the number of
   segments and the cap (over the cap, also the bytes kept and how many segments were truncated and
   dropped); each segment kept, whole or truncated, as a line
-  `=== <kind> [<id>]  <repository> <path>:<first>-<last> @<commit>  <bytes>` followed by its lines
-  as written; then a line `dropped  …` with the source and bytes of each dropped segment. With
-  `--json`, one object of the types in [shared/slice.ts](shared/slice.ts): the task, the cap, the
-  bytes and the bytes kept, and every segment in order with its kind, source, bytes, whether it
-  was cut, and the text kept.
+  `=== <name>  <repository> <path>:<lines> @<commit>  <size>` followed by its lines as written;
+  then, for each dropped segment, a line
+  `dropped  <name>  <repository> <path>:<lines> @<commit>  <bytes> bytes`. The name is the kind,
+  followed by the block code or the decision or finding id (`shared-criteria AT`), or for a
+  dependency by the task and the part (`row`, `status` or `record`); `<lines>` is `<first>` or
+  `<first>-<last>`; the commit is abbreviated to 7 characters; `<size>` is `<bytes> bytes`, or for
+  a truncated segment the lines and bytes kept of the whole; a record's line ends with its kind,
+  day and file size. With `--json`, one object of the types in [shared/slice.ts](shared/slice.ts):
+  the task, the cap, the bytes and the bytes kept, and every segment in order with its kind,
+  source, bytes, whether it was cut, and the text kept.
 - The bundle is read from `--data <dir>` (else `$ATLAS_DATA_OUT`, else `public/data/`):
   `core.json` and the text shards under `docs/` that hold the documents quoted. To slice a task at
   another commit or in a working tree, first write a bundle with `npm run sync -- --ref …` or
