@@ -5,6 +5,7 @@
 // `parseCtx(sha)`. ExtractCtx adds the repositories for the few modules that read git themselves.
 
 import type { Diagnostic, Edge, Entity, RepoInfo, SourceRef } from '../../shared/model.ts';
+import { byOriginalPath, originalPath } from './archive.ts';
 import type { GitRepo, GitTreeEntry } from './git.ts';
 import { openRepos, REPO_KEYS } from './repos.ts';
 
@@ -97,6 +98,14 @@ export class Snapshot {
   /** `*.md` paths starting with `prefix`, sorted, without artifacts/, work/, .venv/ (as check-docs.py). */
   async listMarkdown(prefix = ''): Promise<string[]> {
     return (await this.list(prefix)).filter(p => p.endsWith('.md') && !p.split('/').some(s => IGNORED.has(s)) && !NOT_DOCUMENTS.has(p.split('/')[0]));
+  }
+
+  /**
+   * `*.md` paths whose original path (lib/archive.ts) starts with `prefix`, as `listMarkdown` filters
+   * them, in the order of the original paths and one per original path (`byOriginalPath`).
+   */
+  async listMarkdownByOriginalPath(prefix = ''): Promise<string[]> {
+    return byOriginalPath(await this.listMarkdown()).filter(p => originalPath(p).startsWith(prefix));
   }
 
   /** Text of `path` at the commit, or undefined when it does not exist. */

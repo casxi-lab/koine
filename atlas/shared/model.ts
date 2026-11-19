@@ -78,7 +78,9 @@ export type EntityKind =
  * - ADR `ADR-0036`; decision `ADR-0036#15` (decision numbers, or `ADR-0037#D1-a` for lettered items,
  *   `ADR-0025#①` for circled items); the ADR-0008 alias stub keeps its path as id
  * - finding `KD-72`; owner decision `OD-K05`
- * - record and doc: repository path in casxi-build, e.g. `progress/history/krepi/2026-11-11-f04-t08-start.md`
+ * - record and doc: repository path in casxi-build, e.g. `progress/history/krepi/2026-11-11-f04-t08-start.md`;
+ *   a file moved to casxi-build's archive directory keeps its original path as id (`path` is where
+ *   it is: `archive/<id>`; extractor/lib/archive.ts)
  * - pr `casxi-build#336`, `krepi#43`; commit `krepi@540baf6` (short SHA, 7; casxi-build commits
  *   without a PR are `casxi-build@<sha7>`); tag `tag:kalyx/v0.1.0` (`tag:<repo>/<name>`)
  * - stage `R03`; capability `CAP-13`; interface `IF-12`

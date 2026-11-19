@@ -15,6 +15,7 @@
 // `extractPlans(ctx)` reads the files at ctx.buildHead.
 
 import type { Diagnostic, Edge, EdgeKind, Entity, EntityId, ProjectId, RepoInfo } from '../../shared/model.ts';
+import { byOriginalPath, originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 import { parseProjectPlan, parseProjects, type PlanVersion, type ProjectPlan } from './plans-projects.ts';
@@ -48,12 +49,14 @@ export const PLAN_SOURCES = {
   casArchiveScope: 'plans/archive/cas-target-scope.md',
 } as const;
 
-/** The casxi-build paths parsePlans reads, chosen from the commit's file list. */
+/** The casxi-build paths parsePlans reads, chosen from the commit's file list by their original paths (lib/archive.ts). */
 export function planPaths(all: readonly string[]): string[] {
   const fixed = new Set<string>(Object.values(PLAN_SOURCES));
-  return all.filter(p =>
-    fixed.has(p) || STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)(-target-scope)?\.md$/.test(p)
-    || KREPI_TARGET_PAGE.test(p) || p === KREPI_TARGET_CODES).sort();
+  return byOriginalPath(all.filter(path => {
+    const p = originalPath(path);
+    return fixed.has(p) || STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)(-target-scope)?\.md$/.test(p)
+      || KREPI_TARGET_PAGE.test(p) || p === KREPI_TARGET_CODES;
+  }));
 }
 
 export interface PlansOptions {
@@ -227,7 +230,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
     for (const end of [e.from, e.to]) {
       if (ids.has(end) || ids.has(end.split('#')[0])) continue;
       if (/^(system|cas)\//.test(end)) continue;      // archived namespaces: entities of other parsers, if any
-      const quiet = end.startsWith('scope:') || (e.src && archivedPlan.has(e.src.path));
+      const quiet = end.startsWith('scope:') || (e.src && archivedPlan.has(originalPath(e.src.path)));
       d.push(diag(quiet ? 'info' : 'warning', 'plan-ref-unresolved', `${e.kind} edge ${e.from} → ${e.to}: ${end} is not defined`, e.src));
     }
   }
@@ -250,7 +253,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   // version-prereq from the version table) and the summary of the same kind are both kept.
   // Archived plans name ids that were retired with them (kyma 0.1's kyto/0.1/F00/… prerequisites):
   // their task-level edges stay (the join drops those to retired ids), without version summaries.
-  const live = edges.filter(e => !(e.src && archivedPlan.has(e.src.path)));
+  const live = edges.filter(e => !(e.src && archivedPlan.has(originalPath(e.src.path))));
   const vOrder = (v: EntityId) => versions.get(v)?.order ?? 0;
   const scopeSpan = new Map(items.filter(i => i.versions.length > 0).map(i => {
     const vs = i.versions.slice().sort((a, b) => vOrder(a) - vOrder(b));
@@ -386,7 +389,7 @@ export function reconcilePrereqs(edges: readonly Edge[], diags: Diagnostic[] = [
 function withoutArchivedRelations(edges: readonly Edge[], archived: ReadonlySet<string>, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
   const dropped = new Map<string, number>();
   const out = edges.filter(e => {
-    const path = e.src?.path;
+    const path = e.src && originalPath(e.src.path);
     if (!path || !archived.has(path)) return true;
     const a = projectOf(e.from), b = projectOf(e.to);
     if (!a || !b || a === b) return true;
@@ -409,13 +412,21 @@ function notYetFounded(files: Readonly<Record<string, string | undefined>>, p: s
 const ORDER: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
 const order = (p: string) => (ORDER.indexOf(p as ProjectId) + 1 || 99);
 
-/** Read the plan sources at ctx.buildHead and parse them. */
+/**
+ * Read the plan sources at ctx.buildHead and parse them. The files are parsed under their original
+ * paths (lib/archive.ts: the plan parsers match paths), with source references where the files are.
+ * A link in an archived plan is therefore resolved from the original path, which is right only for
+ * links into the archive directory; the one link the parsers read there is the archived plan's link
+ * to its archived status page.
+ */
 export async function extractPlans(ctx: ExtractCtx): Promise<Part> {
   const all = await ctx.snap.list();
+  const real = new Map(planPaths(all).map(p => [originalPath(p), p]));
   const files: Record<string, string> = {};
-  await Promise.all(planPaths(all).map(async p => {
-    const text = await ctx.snap.readText(p);
+  await Promise.all([...real].map(async ([p, at]) => {
+    const text = await ctx.snap.readText(at);
     if (text !== undefined) files[p] = text;
   }));
-  return parsePlans(files, ctx, { repos: ctx.infos, known: all });
+  const src: ParseCtx['src'] = (path, line, endLine, anchor) => ctx.src(real.get(path) ?? path, line, endLine, anchor);
+  return parsePlans(files, { buildHead: ctx.buildHead, src }, { repos: ctx.infos, known: all.map(originalPath) });
 }

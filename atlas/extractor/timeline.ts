@@ -11,8 +11,10 @@
 // gives the state of every task, milestone, R stage, finding, owner decision and checkpoint after
 // each commit. Comparing the union before and after a commit gives exactly what that commit
 // changed: a page moving to progress/archive/ changes nothing, a row that vanishes from every page
-// is a removal (renumbering included, with a note). Non-first-parent traversal is never used: it
-// produces false delete/re-add events (survey status.md, risks).
+// is a removal (renumbering included, with a note). Paths are classified by their original paths
+// (lib/archive.ts), so moving files to the archive directory adds or removes nothing.
+// Non-first-parent traversal is never used: it produces false delete/re-add events (survey
+// status.md, risks).
 //
 // The status reader is header-driven (lib/md.ts tables): the ID column is `ID`, `Task ID`, `引用`
 // or `阶段` (R stages), the status columns are `工作状态` and the first header starting with
@@ -25,6 +27,7 @@ import type {
   ChangeEvent, Commit, Day, Diagnostic, EntityId, FindingState, Md, ProjectId, PullRequest, RepoInfo, Result,
   StatusChange, Time, Timeline, Work,
 } from '../shared/model.ts';
+import { isArchiveMove, isPureArchiveMove, originalPath } from './lib/archive.ts';
 import { BUILD, diag, emptyPart, sourceRef, type ExtractCtx, type Part } from './lib/context.ts';
 import { splitFrontMatter } from './lib/frontmatter.ts';
 import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
@@ -396,13 +399,15 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
   return snap;
 }
 
-/** Paths whose status tables the timeline follows. */
+/** Paths whose status tables the timeline follows (by original path). */
 export function isTrackedPage(path: string): boolean {
-  return /^progress\/(?:projects|archive|milestones)\/[^/]+\.md$/.test(path) || path === 'progress/README.md';
+  const p = originalPath(path);
+  return /^progress\/(?:projects|archive|milestones)\/[^/]+\.md$/.test(p) || p === 'progress/README.md';
 }
 
 /** Lower is preferred when one id is on several pages at once. */
-function pageRank(path: string): number {
+function pageRank(page: string): number {
+  const path = originalPath(page);
   if (path.startsWith('progress/projects/')) return 0;
   if (path.startsWith('progress/milestones/')) return 1;
   if (path === 'progress/README.md') return 2;
@@ -412,13 +417,13 @@ function pageRank(path: string): number {
 
 /** Project a status page belongs to (`progress/projects/cas-features.md` → cas). */
 export function pageProject(path: string): ProjectId | undefined {
-  const m = /^progress\/(?:projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-[^/]*)?\.md$/.exec(path);
+  const m = /^progress\/(?:projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-[^/]*)?\.md$/.exec(originalPath(path));
   return m ? (m[1] as ProjectId) : undefined;
 }
 
 /** Stage of a status page or stage plan (`progress/projects/kalyx-0.2.md`, `plans/kalyx-0.2.md` → "0.2"). */
 function pathStage(path: string): { project: string; stage?: string } | undefined {
-  const m = /^(?:progress\/(?:projects|archive)|plans(?:\/archive)?)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+))?(?:-[a-z-]+)?\.md$/.exec(path);
+  const m = /^(?:progress\/(?:projects|archive)|plans(?:\/archive)?)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+))?(?:-[a-z-]+)?\.md$/.exec(originalPath(path));
   return m ? { project: m[1], ...(m[2] ? { stage: m[2] } : {}) } : undefined;
 }
 
@@ -676,7 +681,7 @@ class Union {
   holder(kind: Kind, key: string): string | undefined {
     const s = this.holders[kind].get(key);
     if (!s || s.size === 0) return undefined;
-    return [...s].sort((a, b) => pageRank(a) - pageRank(b) || a.localeCompare(b))[0];
+    return [...s].sort((a, b) => pageRank(a) - pageRank(b) || originalPath(a).localeCompare(originalPath(b)) || a.localeCompare(b))[0];
   }
 
   get<K extends Kind>(kind: K, key: string): { item: Indexed[K] extends Map<string, infer V> ? V : never; page: string } | undefined {
@@ -745,7 +750,9 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
       if (ch.oldPath && ch.oldPath.endsWith('.md') && (ch.status === 'R')) {
         const prev = out.pathTimes[ch.oldPath];
         delete out.pathTimes[ch.oldPath];
-        if (ch.path.endsWith('.md')) {
+        if (prev && isPureArchiveMove(ch)) {
+          out.pathTimes[ch.path] = { ...prev, renamedFrom: [...(prev.renamedFrom ?? []), ch.oldPath] };
+        } else if (ch.path.endsWith('.md')) {
           const base = prev ?? { created: when, lastChanged: when, changes: 0, prs: [] };
           out.pathTimes[ch.path] = {
             ...base, lastChanged: when, changes: base.changes + 1,
@@ -767,6 +774,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     const recordsAdded: string[] = [];
     const recordTasks: string[] = [];
     for (const ch of c.changes) {
+      if (isPureArchiveMove(ch)) continue;
       const adr = ADR_PATH.exec(ch.path);
       if (adr) {
         const n = adr[1], id = `ADR-${n}`;
@@ -794,26 +802,27 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
         }
         continue;
       }
-      if (RECORD_PATH.test(ch.path)) {
-        const added = ch.status === 'A' || ch.status === 'C' || (ch.status === 'R' && !RECORD_PATH.test(ch.oldPath ?? ''));
+      const record = originalPath(ch.path);
+      if (RECORD_PATH.test(record)) {
+        const added = ch.status === 'A' || ch.status === 'C' || (ch.status === 'R' && !RECORD_PATH.test(originalPath(ch.oldPath ?? '')));
         if (!added) continue;
         const head = await io.head(ch.blob, ch.path);
-        recordsAdded.push(ch.path);
+        recordsAdded.push(record);
         for (const t of head.tasks) if (!recordTasks.includes(t)) recordTasks.push(t);
-        const dir = ch.path.split('/')[2] ?? '';
+        const dir = record.split('/')[2] ?? '';
         const project = RECORD_PROJECT[dir.replace(/\.md$/, '')] ?? (dir === 'linear.md' ? 'system' : undefined);
-        ev('record-added', ch.path, `新增记录：${head.title ?? ch.path}`, project ? { project } : {});
+        ev('record-added', record, `新增记录：${head.title ?? record}`, project ? { project } : {});
         continue;
       }
-      const plan = STAGE_PLAN.exec(ch.path);
-      const oldPlan = ch.oldPath ? STAGE_PLAN.exec(ch.oldPath) : null;
+      const plan = STAGE_PLAN.exec(originalPath(ch.path));
+      const oldPlan = ch.oldPath ? STAGE_PLAN.exec(originalPath(ch.oldPath)) : null;
       if (plan || oldPlan) {
         const [, p, v] = (plan ?? oldPlan)!;
         const id = `${p}@${v}`;
         const project = p as ProjectId;
         if (ch.status === 'A' || ch.status === 'C') {
           ev('version-instantiated', id, `${p} ${v} 实例化（${ch.path}）`, { project, to: ch.path });
-        } else if (ch.status === 'R') {
+        } else if (ch.status === 'R' && !isArchiveMove(ch)) {
           ev('plan-changed', id, `${p} ${v} 阶段计划移到 ${ch.path}${c.pr?.title ? `：${c.pr.title}` : ''}`, { project, from: ch.oldPath, to: ch.path });
         } else if (ch.status === 'D') {
           ev('plan-changed', id, `${p} ${v} 阶段计划删除（${ch.path}）`, { project, from: ch.path });
@@ -856,7 +865,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
         const snap = loaded.get(ch.path);
         if (snap) { union.set(ch.path, snap); blobOfPage.set(ch.path, ch.blob); }
       }
-      const migration = c.changes.filter(ch => MIGRATION_PLAN.test(ch.path)).map(ch => ch.path);
+      const migration = c.changes.filter(ch => MIGRATION_PLAN.test(originalPath(ch.path))).map(ch => ch.path);
       // Versions (or unstaged projects) that gained ids in this commit: a hint that vanished ids were renumbered.
       const gained = new Map<string, number>();
       for (const id of affected.rows) {
@@ -997,7 +1006,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     for (const ch of c.changes) {
       for (const p of [ch.path, ch.oldPath]) {
         if (!p) continue;
-        const s = /^progress\/projects\//.test(p) || STAGE_PLAN.test(p) ? pathStage(p) : undefined;
+        const s = /^progress\/projects\//.test(p) || STAGE_PLAN.test(originalPath(p)) ? pathStage(p) : undefined;
         if (!s) continue;
         const list = stages.get(s.project) ?? [];
         const stage = s.stage ?? '';

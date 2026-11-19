@@ -179,7 +179,7 @@ export async function checkRecordArtifacts(records: readonly HistoryRecord[], gi
   const perRecord = new Map<EntityId, Diagnostic[]>();
   const say = (r: HistoryRecord, code: string, msg: string) => {
     const list = perRecord.get(r.id) ?? perRecord.set(r.id, []).get(r.id)!;
-    list.push(diag('info', code, `${r.id}: ${msg}`, ctx?.src(r.id, r.src?.line)));
+    list.push(diag('info', code, `${r.id}: ${msg}`, ctx?.src(r.src?.path ?? r.id, r.src?.line)));
   };
   await Promise.all(records.map(async r => {
     if (r.artifacts.length === 0) return;

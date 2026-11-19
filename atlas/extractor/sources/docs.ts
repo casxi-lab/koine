@@ -7,14 +7,15 @@
 // commit's text; `extractDocs(ctx)` reads casxi-build at its head.
 //
 // History records and proposals are also entities of their own (sources/records.ts) with the same
-// id (the repository path). `mergeDocEntities` folds the Doc fields into them, so every id appears
-// once in the bundle.
+// id (the repository path; an archived file's original path, lib/archive.ts). `mergeDocEntities`
+// folds the Doc fields into them, so every id appears once in the bundle.
 
 import { posix } from 'node:path';
 import { scanRefs } from '../../shared/ids.ts';
 import type {
   Backlinks, Diagnostic, Doc, DocKind, DocShard, Entity, EntityId, ProjectId, SearchDoc, Time,
 } from '../../shared/model.ts';
+import { isPureArchiveMove, originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainOf, type MdDoc } from '../lib/md.ts';
@@ -90,8 +91,12 @@ export interface DocResult {
   diagnostics: Diagnostic[];
 }
 
-/** Doc entity of one Markdown file (contentShard is filled by `buildShards`; created/lastChanged by `docHistory`). */
+/**
+ * Doc entity of one Markdown file (contentShard is filled by `buildShards`; created/lastChanged by
+ * `docHistory`). Id, kind and project are those of the original path (lib/archive.ts).
+ */
 export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = parseMd(text)): DocResult {
+  const id = originalPath(path);
   const diagnostics: Diagnostic[] = [];
   const fm = md.frontMatter;
   if (fm.error) {
@@ -104,15 +109,15 @@ export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = 
     diagnostics.push(diag('warning', 'doc-title-count', `${path}: ${h1s.length} H1 headings (expected exactly one)`, ctx.src(path, h1s[1]?.line ?? 1)));
   }
   const h1 = h1s[0];
-  const project = docProjectOf(path);
+  const project = docProjectOf(id);
   const doc: Doc = {
-    id: path,
-    kind: docEntityKind(path),
+    id,
+    kind: docEntityKind(id),
     title: h1?.text || posix.basename(path, '.md'),
     ...(project ? { project } : {}),
     src: ctx.src(path),
     path,
-    docKind: docKindOf(path),
+    docKind: docKindOf(id),
     headings: md.headings.map(h => ({ depth: h.depth, text: h.text, anchor: h.anchor, line: h.line })),
     bytes: Buffer.byteLength(text, 'utf8'),
     ...(fm.data ? { frontMatter: fm.data } : {}),
@@ -203,13 +208,14 @@ const ADR_FILE = /^docs\/decisions\/(\d{4})-[^/]*\.md$/;
  * Mentions in a document, one entry per (target, line): IDs found by scanRefs on every line
  * (link destinations masked, so anchors and URLs are not read as IDs), links to other Markdown
  * documents (an ADR file also counts as its `ADR-NNNN`) and GitHub PR/commit URLs. The document
- * itself is never a target.
+ * itself is never a target. A linked document is named by its id (lib/archive.ts).
  */
 export function docRefs(path: string, md: MdDoc, opts: DocRefOptions = {}): DocRef[] {
   const out: DocRef[] = [];
   const seen = new Set<string>();
+  const self = originalPath(path);
   const push = (target: EntityId, line: number) => {
-    if (target === path) return;
+    if (target === self) return;
     const key = `${target}\0${line}`;
     if (seen.has(key)) return;
     seen.add(key);
@@ -226,7 +232,7 @@ export function docRefs(path: string, md: MdDoc, opts: DocRefOptions = {}): DocR
     const target = resolveDocLink(path, link.url);
     if (!target || !target.endsWith('.md')) continue;
     if (opts.paths && !opts.paths.has(target)) continue;
-    push(target, link.line);
+    push(originalPath(target), link.line);
     const adr = ADR_FILE.exec(target);
     if (adr) push(`ADR-${adr[1]}`, link.line);
   }
@@ -312,7 +318,8 @@ export interface DocChange {
 
 /**
  * Creation and last change of every path, from casxi-build's first-parent log (oldest first, with
- * changes). Renames carry the creation over to the new path; deleted paths are dropped.
+ * changes). Renames carry the creation over to the new path; deleted paths are dropped. An archive
+ * move that left the content as it was (lib/archive.ts) is not a change.
  */
 export function docHistory(commits: GitCommit[]): Map<string, { created: DocChange; lastChanged: DocChange }> {
   const out = new Map<string, { created: DocChange; lastChanged: DocChange }>();
@@ -326,7 +333,7 @@ export function docHistory(commits: GitCommit[]): Map<string, { created: DocChan
       const old = ch.oldPath ? out.get(ch.oldPath) : undefined;
       if (ch.status === 'R' && ch.oldPath) out.delete(ch.oldPath);
       const prev = out.get(ch.path) ?? old;
-      out.set(ch.path, { created: prev?.created ?? change, lastChanged: change });
+      out.set(ch.path, { created: prev?.created ?? change, lastChanged: prev && isPureArchiveMove(ch) ? prev.lastChanged : change });
     }
   }
   return out;
@@ -370,8 +377,12 @@ export interface DocsExtract {
 
 export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
   const part = emptyPart();
-  const paths = await ctx.snap.listMarkdown();
+  const paths = await ctx.snap.listMarkdownByOriginalPath();
   const pathSet = new Set(paths);
+  for (const p of await ctx.snap.listMarkdown()) {
+    if (pathSet.has(p)) continue;
+    part.diagnostics.push(diag('warning', 'doc-archived-copy', `${p}: ${originalPath(p)} is still in place; the archived copy is not read`, ctx.src(p)));
+  }
   const [texts, log] = await Promise.all([
     Promise.all(paths.map(p => ctx.snap.readText(p))),
     ctx.build.firstParentLog(ctx.buildHead),
@@ -396,13 +407,14 @@ export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
     }
     docs.push(doc);
     shardInput.push({ id: doc.id, text });
-    addBacklinks(backlinks, doc.id, docRefs(path, md, { paths: pathSet, mainRepo: mainRepoOf(path) }));
+    addBacklinks(backlinks, doc.id, docRefs(path, md, { paths: pathSet, mainRepo: mainRepoOf(doc.id) }));
     searchDocs.push({ id: doc.id, kind: doc.kind, title: doc.title, ...(doc.project ? { project: doc.project } : {}), text: searchTextOf(md) });
   });
   const { shards, shardOf, oversized } = buildShards(shardInput);
   for (const d of docs) d.contentShard = shardOf.get(d.id) ?? '';
+  const pathOf = new Map(docs.map(d => [d.id, d.path]));
   for (const id of oversized) {
-    part.diagnostics.push(diag('info', 'doc-shard-oversized', `${id}: larger than the ${SHARD_LIMIT / 1024} KB shard limit; kept alone in shard ${shardOf.get(id)}`, ctx.src(id)));
+    part.diagnostics.push(diag('info', 'doc-shard-oversized', `${id}: larger than the ${SHARD_LIMIT / 1024} KB shard limit; kept alone in shard ${shardOf.get(id)}`, ctx.src(pathOf.get(id) ?? id)));
   }
   part.entities.push(...docs);
   return { part, shards, backlinks, searchDocs };

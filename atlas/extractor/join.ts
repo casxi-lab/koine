@@ -561,7 +561,7 @@ export function join(input: JoinInput): JoinOutput {
     a.lastChanged ??= pt.lastChanged;
   }
   for (const r of records) {
-    const pt = times[r.id];
+    const pt = times[r.path ?? r.id];   // by path: an archived record's id is not its path (lib/archive.ts)
     if (!pt) continue;
     r.addedAt ??= pt.created.t;
     if (!r.addedBy && pt.created.pr) r.addedBy = pt.created.pr;

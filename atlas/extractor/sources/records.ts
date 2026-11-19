@@ -1,4 +1,5 @@
-// History records (progress/history/**) and proposals (docs/proposals/*.md).
+// History records (progress/history/**) and proposals (docs/proposals/*.md), archived ones included
+// (lib/archive.ts).
 //
 // `parseRecord(path, text, ctx)` reads one record as committed at any casxi-build commit and returns
 // a HistoryRecord with a confidence per field (formats: casxi-atlas-survey history.md §1–§2,
@@ -20,6 +21,7 @@ import { normRepo, scanRefs, STREAMS } from '../../shared/ids.ts';
 import type {
   Artifact, Day, Diagnostic, Doc, EntityId, HistoryRecord, Md, ProjectId, RecordKind,
 } from '../../shared/model.ts';
+import { ARCHIVE_DIR, isArchiveMove, isPureArchiveMove, originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
@@ -188,8 +190,9 @@ export interface RecordPath {
   project: ProjectId;
 }
 
+/** Directory, name and project of a history record's path (by its original path, lib/archive.ts). */
 export function recordPathInfo(path: string): RecordPath | undefined {
-  const m = HISTORY_PATH.exec(path);
+  const m = HISTORY_PATH.exec(originalPath(path));
   if (!m) return undefined;
   const dir = m[1] ?? '';
   const name = m[2];
@@ -1360,7 +1363,7 @@ class RecordReader {
     const named = clauseRepo(text, at);
     if (named) return named;
     const component = this.repo && this.repo !== BUILD ? this.repo : undefined;
-    if (BUILD_DIRS.test(path) && (this.opts.paths === undefined || this.opts.paths.has(path))) return BUILD;
+    if (BUILD_DIRS.test(originalPath(path)) && (this.opts.paths === undefined || this.opts.paths.has(path))) return BUILD;
     // A component record's top-level files (`AGENTS.md`, `README.md`) are the component's.
     if (component) return component;
     if (this.opts.paths?.has(path)) return BUILD;
@@ -1445,7 +1448,7 @@ class RecordReader {
     const add = (a: Artifact) => {
       const key = `${a.repo}:${a.path}`;
       const prev = out.get(key);
-      if (!prev || (!prev.sha && a.sha)) out.set(key, { ...a, record: this.path });
+      if (!prev || (!prev.sha && a.sha)) out.set(key, { ...a, record: originalPath(this.path) });
     };
     // The record's merges per implementation repository (a single one gives the files their commit).
     const mergeOf = new Map<string, string[]>();
@@ -1511,8 +1514,10 @@ class RecordReader {
       if (!it.label || !ARTIFACT_LABEL.test(it.label)) continue;
       for (const link of this.md.links({ line: it.line, endLine: it.endLine })) {
         const target = resolveDocLink(this.path, link.url);
-        if (target && (target.startsWith('docs/proposals/') || target.startsWith('progress/data/'))) {
-          add({ repo: BUILD, path: target, role: target.startsWith('docs/proposals/') ? 'proposal' : 'data' });
+        if (!target) continue;
+        const original = originalPath(target);
+        if (original.startsWith('docs/proposals/') || original.startsWith('progress/data/')) {
+          add({ repo: BUILD, path: target, role: original.startsWith('docs/proposals/') ? 'proposal' : 'data' });
         }
       }
       const text = maskUrls(it.raw);
@@ -1995,7 +2000,7 @@ class RecordReader {
     const { adrs, cited: citedAdrs } = this.adrs(kind);
     const budgetStated = this.budgetStated(kind);
     const record: ParsedRecord = {
-      id: this.path,
+      id: originalPath(this.path),
       kind: 'record',
       title: this.h1Text || this.info.name,
       project: this.info.project,
@@ -2183,14 +2188,14 @@ export function inferRecordSeries(records: ParsedRecord[], ctx?: ParseCtx): Diag
         const last = Math.max(0, ...earlier.map(x => x.batch ?? 0));
         r.batch = last > 0 ? last + 1 : earlier.length + 1;
         r.fieldConfidence.batch = 'medium';
-        out.push(diag('info', 'record-batch-inferred', `${r.id}: batch ${r.batch} inferred from ${earlier.length} earlier batch record(s)`, ctx?.src(r.id, r.src?.line)));
+        out.push(diag('info', 'record-batch-inferred', `${r.id}: batch ${r.batch} inferred from ${earlier.length} earlier batch record(s)`, ctx?.src(r.src?.path ?? r.id, r.src?.line)));
       }
       if (r.extra.criteriaState === 'unchecked-uncounted' && r.unchecked === undefined) {
         let streak = 1;
         for (let k = earlier.length - 1; k >= 0 && earlier[k].checked.length === 0 && earlier[k].extra.criteriaLine; k--) streak++;
         r.unchecked = streak;
         r.fieldConfidence.criteria = 'medium';
-        out.push(diag('info', 'record-unchecked-inferred', `${r.id}: "本批未勾选判据" counted as the ${streak}. unchecked batch`, ctx?.src(r.id, r.extra.criteriaLine)));
+        out.push(diag('info', 'record-unchecked-inferred', `${r.id}: "本批未勾选判据" counted as the ${streak}. unchecked batch`, ctx?.src(r.src?.path ?? r.id, r.extra.criteriaLine)));
       }
     });
   }
@@ -2221,7 +2226,7 @@ export function dedupeFindingActs(records: ParsedRecord[], ctx?: ParseCtx): Diag
           first.set(id, r);
           keep.push(id);
         } else {
-          out.push(diag('info', 'record-finding-repeated', `${r.id}: ${id} is ${field === 'findings' ? 'registered' : 'resolved'} by the earlier ${owner.id}; dropped here`, ctx?.src(r.id, r.src?.line)));
+          out.push(diag('info', 'record-finding-repeated', `${r.id}: ${id} is ${field === 'findings' ? 'registered' : 'resolved'} by the earlier ${owner.id}; dropped here`, ctx?.src(r.src?.path ?? r.id, r.src?.line)));
         }
       }
       r[field] = keep;
@@ -2232,20 +2237,23 @@ export function dedupeFindingActs(records: ParsedRecord[], ctx?: ParseCtx): Diag
 }
 
 /**
- * Join casxi-build's first-parent log (oldest first, changes under progress/history): the PR and
- * time that added each record and the PRs (or direct commits) that amended it later. The adding
- * PR is removed from `prs` and `mentionedPrs` (it is not named in the record; metadata-schema §4
- * does not store it), except that a record whose adding PR carries its work (`selfPr`: "本 PR 中的
- * ADR-0038", a delivery item without a PR number) lists it first in `prs`.
+ * Join casxi-build's first-parent log (oldest first, changes under progress/history, archived or
+ * not): the PR and time that added each record and the PRs (or direct commits) that amended it
+ * later. An archive move (lib/archive.ts) does not add the record and amends it only when it changed
+ * the content. The adding PR is removed from `prs` and `mentionedPrs` (it is not named in the
+ * record; metadata-schema §4 does not store it), except that a record whose adding PR carries its
+ * work (`selfPr`: "本 PR 中的 ADR-0038", a delivery item without a PR number) lists it first in `prs`.
  */
 export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): void {
-  const byPath = new Map(records.map(r => [r.id, r]));
+  const byId = new Map(records.map(r => [r.id, r]));
   for (const c of commits) {
     const by = c.pr ? `${BUILD}#${c.pr.number}` : `${BUILD}@${c.sha.slice(0, 7)}`;
     for (const ch of c.changes) {
-      const r = byPath.get(ch.path);
+      const r = byId.get(originalPath(ch.path));
       if (!r) continue;
-      if (ch.status === 'A' || ch.status === 'R' || ch.status === 'C') {
+      if (isArchiveMove(ch)) {
+        if (!isPureArchiveMove(ch) && !r.amendedBy.includes(by)) r.amendedBy.push(by);
+      } else if (ch.status === 'A' || ch.status === 'R' || ch.status === 'C') {
         r.addedAt = c.t;
         if (c.pr) r.addedBy = by;
         else delete r.addedBy;
@@ -2497,7 +2505,7 @@ export function reconcileMerges(records: ParsedRecord[], index: MergeIndex, ctx?
     const dropped = r.merges.filter(m => !kept.includes(m));
     const at = (m: EntityId) => index.byCommit.get(m)?.ct ?? Number.MAX_SAFE_INTEGER;
     r.merges = [...kept, ...added].map((m, i) => ({ m, i })).sort((a, b) => at(a.m) - at(b.m) || a.i - b.i).map(x => x.m);
-    out.push(diag('info', 'record-merges-from-git', `${r.id}: merges of its own PRs (git)${dropped.length ? `; ${dropped.join(', ')} is another PR's` : ''}${added.length ? `; ${added.join(', ')} added` : ''}`, ctx?.src(r.id, r.src?.line)));
+    out.push(diag('info', 'record-merges-from-git', `${r.id}: merges of its own PRs (git)${dropped.length ? `; ${dropped.join(', ')} is another PR's` : ''}${added.length ? `; ${added.join(', ')} added` : ''}`, ctx?.src(r.src?.path ?? r.id, r.src?.line)));
   }
   return out;
 }
@@ -2514,17 +2522,17 @@ export async function repoTrees(ctx: ExtractCtx): Promise<Record<string, RepoTre
   return out;
 }
 
-/** HistoryRecord entities for progress/history/** and proposal Docs for docs/proposals/*.md. */
+/** HistoryRecord entities for progress/history/** and proposal Docs for docs/proposals/*.md (archived ones included). */
 export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
   const part = emptyPart();
   const all = await ctx.snap.list();
   const paths = new Set(all);
-  const recordPaths = (await ctx.snap.listMarkdown('progress/history/')).filter(p => HISTORY_PATH.test(p));
-  const proposalPaths = (await ctx.snap.listMarkdown('docs/proposals/')).filter(p => /^docs\/proposals\/[^/]+\.md$/.test(p));
+  const recordPaths = (await ctx.snap.listMarkdownByOriginalPath('progress/history/')).filter(p => HISTORY_PATH.test(originalPath(p)));
+  const proposalPaths = (await ctx.snap.listMarkdownByOriginalPath('docs/proposals/')).filter(p => /^docs\/proposals\/[^/]+\.md$/.test(originalPath(p)));
   const [texts, proposalTexts, log] = await Promise.all([
     Promise.all(recordPaths.map(p => ctx.snap.readText(p))),
     Promise.all(proposalPaths.map(p => ctx.snap.readText(p))),
-    ctx.build.firstParentLog(ctx.buildHead, { paths: ['progress/history'] }),
+    ctx.build.firstParentLog(ctx.buildHead, { paths: ['progress/history', `${ARCHIVE_DIR}progress/history`] }),
   ]);
   const [{ buildFloor, maxMerged, merges }, trees] = await Promise.all([prHints(ctx, log), repoTrees(ctx)]);
   const records: ParsedRecord[] = [];
