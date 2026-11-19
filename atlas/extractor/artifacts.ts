@@ -38,11 +38,27 @@ export interface ArtifactGit {
   head(repo: string): string | undefined;
 }
 
-/** ArtifactGit over the repositories of an ExtractCtx (casxi-build at `buildHead`), with caches. */
-export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repos' | 'infos'>): ArtifactGit {
+/** Whether `paths` has `path` (one with a trailing `/`, or a directory: a path under it). */
+const listed = (paths: ReadonlySet<string>, path: string) =>
+  path.endsWith('/') ? [...paths].some(p => p.startsWith(path)) : paths.has(path) || [...paths].some(p => p.startsWith(`${path}/`));
+
+/**
+ * ArtifactGit over the repositories of an ExtractCtx (casxi-build at `buildHead`), with caches.
+ * - A repository read at a named revision (`pinned`) answers `ever` from the refs it would have
+ *   with that revision as origin/main: every ref except origin/main and origin/HEAD, plus the head.
+ * - casxi-build read from a working tree (`snap.worktree`) also counts the working tree's tracked
+ *   files: a path among them exists at the head and was in the repository.
+ */
+export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repos' | 'infos'> & Partial<Pick<ExtractCtx, 'snap' | 'pinned'>>): ArtifactGit {
   const repoOf = (key: string): GitRepo | undefined => (key === BUILD ? ctx.build : ctx.repos[key]);
   const heads = new Map<string, string>(ctx.infos.map(i => [i.key, i.head]));
   heads.set(BUILD, ctx.buildHead);
+  let tracked: Promise<ReadonlySet<string>> | undefined;
+  const worktreeFiles = (key: string) => {
+    if (key !== BUILD || !ctx.snap?.worktree) return undefined;
+    tracked ??= ctx.snap.list().then(ps => new Set(ps));
+    return tracked;
+  };
   const full = new Map<string, Promise<string | undefined>>();
   const resolve = (key: string, rev: string) => {
     const k = `${key}\u0000${rev}`;
@@ -81,8 +97,9 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
       const commit = await resolve(key, rev);
       if (!repo || !commit) return undefined;
       const o = await repo.readObject(`${commit}:${path.replace(/\/$/, '')}`);
-      if (!o) return false;
-      return path.endsWith('/') ? o.type === 'tree' : o.type === 'blob' || o.type === 'tree';
+      const inCommit = !!o && (path.endsWith('/') ? o.type === 'tree' : o.type === 'blob' || o.type === 'tree');
+      const files = commit === heads.get(key) ? worktreeFiles(key) : undefined;
+      return inCommit || (files ? listed(await files, path) : false);
     },
     async lastAt(key, path) {
       const repo = repoOf(key);
@@ -98,7 +115,11 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
       let p = everCache.get(k);
       if (!p) {
         const repo = repoOf(key);
-        p = repo ? repo.tryRun(['log', '--all', '-1', '--format=%H', '--', path.replace(/\/$/, '')]).then(o => !!o?.trim()) : Promise.resolve(false);
+        const head = heads.get(key);
+        const refs = ctx.pinned?.has(key) && head ? ['--exclude=refs/remotes/origin/main', '--exclude=refs/remotes/origin/HEAD', '--all', head] : ['--all'];
+        const inGit = repo ? repo.tryRun(['log', ...refs, '-1', '--format=%H', '--', path.replace(/\/$/, '')]).then(o => !!o?.trim()) : Promise.resolve(false);
+        const files = worktreeFiles(key);
+        p = files ? Promise.all([files, inGit]).then(([f, g]) => listed(f, path) || g) : inGit;
         everCache.set(k, p);
       }
       return p;

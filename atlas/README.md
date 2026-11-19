@@ -38,7 +38,39 @@ npm run build     # static build in dist/
 ```
 
 Repositories are read from `$REPOSITORY_ROOT/projects/calculator/repos/` (default
-`REPOSITORY_ROOT=$HOME/Documents/Repository`), at `origin/main`, without touching their working trees.
+`REPOSITORY_ROOT=$HOME/Documents/Repository`), or from `$CASXI_REPOS/<repository>` when that is
+set, at `origin/main` (local `main`, with a warning, when there is no `origin/main`), without
+touching their working trees. The bundle goes to `--out <dir>/data` (else `$ATLAS_DATA_OUT`, else
+`public/data/`). Two options read other states; npm runs the script in `atlas/`, so relative paths
+are resolved from there:
+
+```sh
+npm run sync -- --ref casxi-build=3e71f3ca             # koine at a commit, the others at origin/main
+npm run sync -- --ref krepi=v0.1.0 --ref kalyx=main    # any revision, one per repository
+npm run sync -- --worktree ..                          # koine from this working tree
+npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
+```
+
+- `--ref <repository>=<revision>` reads one repository at `<revision>^{commit}`: a full or
+  abbreviated SHA, a branch, a tag or any other name git resolves to a commit. The repository keys
+  are `casxi-build` (the koine repository), `krepi`, `kalyx`, `kosmo`, `kyto`, `kamp`, `krino`,
+  `kyklo`, `casxi-cas` and `casxi-system`. The bundle is the one that reading that commit as
+  `origin/main` gives, except that `repos[].ref` in `core.json` and `manifest.json` is the revision
+  as written; the artifact check "was this path ever in the repository" reads every ref but
+  `origin/main` and `origin/HEAD`, plus the revision. A revision that does not resolve to a commit
+  is the error `repo-ref-missing`: that repository is not read, and the run exits 1.
+- `--worktree <dir>` reads koine from the working tree whose top level is `<dir>`: the files in
+  its index (staged new files included; untracked, ignored and deleted files not) at their
+  working-tree versions; `repos[].ref` is `worktree`. It cannot be combined with
+  `--ref casxi-build=…`. The extractor writes nothing to the working tree, its index or the
+  repository: it runs only read-only git commands (`ls-files`, `hash-object` without `-w`,
+  `cat-file`, `log`) with `GIT_OPTIONAL_LOCKS=0`, so the index is not refreshed either. Limits:
+  history (the timeline, record merges, document changes) is that of the working tree's HEAD;
+  every source reference names the HEAD commit, so its GitHub link shows the committed version; a
+  file only in the working tree has no history and gets the warning `timeline-path-unknown`.
+- Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
+  usage error (an unknown option or repository, a repository given twice, `--worktree` with
+  `--ref casxi-build=…`).
 
 ## Deployment
 

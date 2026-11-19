@@ -12,8 +12,12 @@ UI language: Chinese (labels as in koine). Code, comments and repo docs: English
 - Repositories are read under `$REPOSITORY_ROOT/projects/calculator/repos/<repo>` (default
   `REPOSITORY_ROOT=$HOME/Documents/Repository`); override with `CASXI_REPOS=<dir>`. Never hard-code
   user names or volume names.
-- Read **committed** content only, at `origin/main` (fallback `main`), through `git cat-file --batch`
-  and `git log`; never the working tree, never `git fetch`, never any state-changing git command.
+- Read **committed** content, at `origin/main` (fallback `main`) or at a revision named with
+  `--ref <repository>=<revision>`, through `git cat-file --batch` and `git log`. The one exception
+  is `--worktree <dir>`: koine's tracked files are read from that working tree at their
+  working-tree versions, with history still from its HEAD (`WorktreeSnapshot` in
+  `lib/context.ts`). Never `git fetch`, never any git command that writes to a repository, its
+  index or a working tree (`GIT_OPTIONAL_LOCKS=0`, so not even an index refresh).
 - Detailed format specifications (exact headings, columns, regexes, counts, edge cases) are in the
   survey files: `$REPOSITORY_ROOT/projects/calculator/artifacts/casxi-atlas-survey/{plans,status,adrs,history,git,components,governance,homelab,oldviz}.md`.
   Read the one for your module before writing a parser. The koine checker
@@ -31,7 +35,8 @@ shared/model.ts        data contract (owner: lead; changes only by the lead)
 shared/config.ts       presentation config
 extractor/
   main.ts              orchestration: read → parse → join → write bundle (lead/integrator)
-  lib/git.ts           git access: refs, first-parent commits, changed files, cat-file batch reader
+  lib/git.ts           git access: refs, first-parent commits, changed files, cat-file batch reader,
+                       a working tree's tracked files
   lib/md.ts            remark/mdast helpers: sections by heading, tables by header, links, line numbers
   lib/ids.ts           ID regexes, ranges, normalisation, mention scanning (ASCII look-arounds)
   lib/frontmatter.ts   front matter split + YAML parse (package `yaml`)

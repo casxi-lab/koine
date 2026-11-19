@@ -1,0 +1,44 @@
+// The reading options of `npm run sync` (extractor/main.ts parseSyncArgs): `--ref <key>=<rev>` and
+// `--worktree <dir>`, and the usage errors (exit code 2).
+
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { parseSyncArgs, UsageError } from '../../extractor/main.ts';
+
+describe('npm run sync options', () => {
+  it('reads every repository at its default head without options', () => {
+    expect(parseSyncArgs([])).toEqual({ revs: {} });
+    expect(parseSyncArgs(['--out', 'x/data'])).toEqual({ out: 'x/data', revs: {} });
+  });
+
+  it('takes one --ref <key>=<rev> per repository, any revision name', () => {
+    expect(parseSyncArgs(['--ref', 'casxi-build=3e71f3ca', '--ref=krepi=v0.1.0', '--ref', 'kalyx=origin/main~2']).revs)
+      .toEqual({ 'casxi-build': '3e71f3ca', krepi: 'v0.1.0', kalyx: 'origin/main~2' });
+  });
+
+  it('resolves --worktree from the current directory', () => {
+    expect(parseSyncArgs(['--worktree', 'wt'])).toEqual({ revs: {}, worktree: resolve('wt') });
+    expect(parseSyncArgs(['--worktree', '/abs/wt', '--ref', 'krepi=main'])).toEqual({ revs: { krepi: 'main' }, worktree: '/abs/wt' });
+  });
+
+  it('rejects unknown and repeated repositories, malformed values and unknown options', () => {
+    const bad: [string[], RegExp][] = [
+      [['--ref', 'kyma=main'], /unknown repository kyma/],
+      [['--ref', 'casxi-build=a', '--ref', 'casxi-build=b'], /casxi-build is given more than once/],
+      [['--ref', 'casxi-build'], /expected <repository>=<revision>/],
+      [['--ref', 'casxi-build='], /expected <repository>=<revision>/],
+      [['--ref', '=abc'], /expected <repository>=<revision>/],
+      [['--ref'], /argument missing/],
+      [['--commit', 'abc'], /Unknown option '--commit'/],
+      [['positional'], /Unexpected argument 'positional'/],
+    ];
+    for (const [argv, why] of bad) {
+      expect(() => parseSyncArgs(argv), argv.join(' ')).toThrow(UsageError);
+      expect(() => parseSyncArgs(argv), argv.join(' ')).toThrow(why);
+    }
+  });
+
+  it('rejects --worktree with a revision of casxi-build', () => {
+    expect(() => parseSyncArgs(['--worktree', 'wt', '--ref', 'casxi-build=main'])).toThrow(/cannot be combined with --ref casxi-build/);
+  });
+});

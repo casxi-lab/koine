@@ -3,8 +3,9 @@
 // Repositories live under `$REPOSITORY_ROOT/projects/calculator/repos/<key>` (default
 // `REPOSITORY_ROOT=$HOME/Documents/Repository`), or under `$CASXI_REPOS/<key>` when that is set.
 // The head that is read is `origin/main`, falling back to local `main` (with a warning: local main
-// can be stale). Owner and name come from the `origin` URL. A missing repository is a diagnostic,
-// never an exception.
+// can be stale). ReadOptions change that per repository: a named revision instead of origin/main,
+// or, for casxi-build, a working tree at its HEAD. Owner and name come from the `origin` URL. A
+// missing repository or revision is a diagnostic, never an exception.
 
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -74,26 +75,63 @@ export interface OpenedRepo {
   diagnostics: Diagnostic[];
 }
 
+/** How repositories are read instead of at their default heads (the extractor's options). */
+export interface ReadOptions {
+  /**
+   * Revisions by repository key: any name of a commit (full or abbreviated SHA, branch, tag,
+   * `origin/main~3`), read as `<rev>^{commit}` instead of origin/main. RepoInfo.ref is the name.
+   */
+  revs?: Readonly<Record<string, string>>;
+  /**
+   * The top level of a working tree of casxi-build: its tracked files are read at their
+   * working-tree versions (WorktreeSnapshot), its history from its HEAD. RepoInfo.ref is `worktree`.
+   */
+  worktree?: string;
+}
+
+/** RepoInfo.ref of a repository read from a working tree. */
+const WORKTREE_REF = 'worktree';
+
 /**
- * Open one repository and read its RepoInfo. casxi-build missing is an `error`; any other
- * repository missing is a `warning`.
+ * Open one repository and read its RepoInfo: at `read.rev` when given, the working tree
+ * `read.worktree` when given, else origin/main (fallback main). A repository missing or without a
+ * head is an `error` for casxi-build and for a repository named by an option, else a `warning`; a
+ * revision that does not resolve to a commit is an `error` (`repo-ref-missing`), and the
+ * repository is then not read.
  */
-export async function readRepoInfo(key: string, env: NodeJS.ProcessEnv = process.env): Promise<OpenedRepo> {
-  const dir = repoDir(key, env);
+export async function readRepoInfo(key: string, env: NodeJS.ProcessEnv = process.env, read: { rev?: string; worktree?: string } = {}): Promise<OpenedRepo> {
+  const dir = read.worktree ?? repoDir(key, env);
   const diagnostics: Diagnostic[] = [];
-  const level = key === 'casxi-build' ? 'error' : 'warning';
+  const level = key === 'casxi-build' || read.rev !== undefined || read.worktree !== undefined ? 'error' : 'warning';
   if (!isRepo(dir)) {
     diagnostics.push({ level, code: 'repo-missing', message: `repository ${key} not found at ${dir}` });
     return { key, dir, diagnostics };
   }
   const repo = new GitRepo(dir, key);
-  const head = await repo.resolveHead();
-  if (!head) {
-    diagnostics.push({ level, code: 'repo-no-head', message: `${key}: neither origin/main nor main resolves in ${dir}` });
-    return { key, dir, repo, diagnostics };
-  }
-  if (head.ref !== 'origin/main') {
-    diagnostics.push({ level: 'warning', code: 'repo-local-main', message: `${key}: origin/main is missing; reading local ${head.ref} (may be stale)` });
+  let head: { ref: string; sha: string } | undefined;
+  if (read.worktree !== undefined) {
+    const sha = await repo.resolveRef('HEAD');
+    if (!sha) {
+      diagnostics.push({ level, code: 'repo-no-head', message: `${key}: HEAD of the working tree ${dir} does not resolve` });
+      return { key, dir, repo, diagnostics };
+    }
+    head = { ref: WORKTREE_REF, sha };
+  } else if (read.rev !== undefined) {
+    const sha = await repo.resolveRef(read.rev);
+    if (!sha) {
+      diagnostics.push({ level: 'error', code: 'repo-ref-missing', message: `${key}: ${JSON.stringify(read.rev)} does not resolve to a commit in ${dir}; not read` });
+      return { key, dir, repo, diagnostics };
+    }
+    head = { ref: read.rev, sha };
+  } else {
+    head = await repo.resolveHead();
+    if (!head) {
+      diagnostics.push({ level, code: 'repo-no-head', message: `${key}: neither origin/main nor main resolves in ${dir}` });
+      return { key, dir, repo, diagnostics };
+    }
+    if (head.ref !== 'origin/main') {
+      diagnostics.push({ level: 'warning', code: 'repo-local-main', message: `${key}: origin/main is missing; reading local ${head.ref} (may be stale)` });
+    }
   }
   const url = (await repo.tryRun(['config', '--get', 'remote.origin.url']))?.trim() ?? '';
   let remote = parseRemoteUrl(url);
@@ -114,13 +152,19 @@ export async function readRepoInfo(key: string, env: NodeJS.ProcessEnv = process
   return { key, dir, repo, info, diagnostics };
 }
 
-/** Open all `keys` (in parallel). Repositories without a head are left out of `infos`. */
-export async function openRepos(keys: readonly string[] = REPO_KEYS, env: NodeJS.ProcessEnv = process.env): Promise<{
+/**
+ * Open all `keys` (in parallel), as `read` says. Repositories without a head are left out of
+ * `infos`.
+ */
+export async function openRepos(keys: readonly string[] = REPO_KEYS, env: NodeJS.ProcessEnv = process.env, read: ReadOptions = {}): Promise<{
   repos: Record<string, GitRepo | undefined>;
   infos: RepoInfo[];
   diagnostics: Diagnostic[];
 }> {
-  const opened = await Promise.all(keys.map(k => readRepoInfo(k, env)));
+  const opened = await Promise.all(keys.map(k => readRepoInfo(k, env, {
+    ...(read.revs && Object.hasOwn(read.revs, k) ? { rev: read.revs[k] } : {}),
+    ...(k === 'casxi-build' && read.worktree !== undefined ? { worktree: read.worktree } : {}),
+  })));
   const repos: Record<string, GitRepo | undefined> = {};
   const infos: RepoInfo[] = [];
   const diagnostics: Diagnostic[] = [];

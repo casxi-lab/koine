@@ -65,7 +65,7 @@ describe.skipIf(!isRepo(BUILD_DIR))('real repositories', () => {
   it('reads RepoInfo of casxi-build at origin/main', async () => {
     const { info, diagnostics, repo } = await readRepoInfo('casxi-build');
     expect(diagnostics).toEqual([]);
-    expect(info).toEqual(expect.objectContaining({ key: 'casxi-build', owner: 'erthoaers', name: 'casxi-build', ref: 'origin/main', url: 'https://github.com/erthoaers/casxi-build' }));
+    expect(info).toEqual(expect.objectContaining({ key: 'casxi-build', owner: 'casxi-lab', name: 'koine', ref: 'origin/main', url: 'https://github.com/casxi-lab/koine' }));
     expect(info?.head).toMatch(/^[0-9a-f]{40}$/);
     expect(info?.headTime).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
     repo?.close();

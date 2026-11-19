@@ -1,6 +1,8 @@
 // Extractor entry point (`npm run sync`): read the repositories, parse, join, write the bundle.
 //
-// 1. Open the repositories (lib/context.ts) at origin/main (fallback main).
+// 1. Open the repositories (lib/context.ts) at origin/main (fallback main), or as the options say:
+//    `--ref <key>=<rev>` reads a repository at a revision, `--worktree <dir>` reads casxi-build's
+//    tracked files from a working tree (history from its HEAD).
 // 2. Run the extractors concurrently: plans, status, ADRs, records, documents, components and the
 //    timeline replay. They share the per-repository cat-file readers; the timeline and the status
 //    pages are cached on disk by blob SHA (lib/cache.ts), so a warm run reads little.
@@ -11,16 +13,18 @@
 //
 // Prints the repository heads, timings per stage, entity counts per stage plan and a diagnostics
 // summary by level and code. Exit code 1 when casxi-build cannot be read or any error diagnostic
-// remains.
+// remains (a `--ref` revision that does not resolve is one), 2 on a usage error.
 //
 // Output: public/data/, or the directory given by `--out <dir>` or the ATLAS_DATA_OUT environment
 // variable (`--out` wins). The directory must be named `data`: the writer clears it first.
 
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
-import { createContext, sourceRef, type ExtractCtx } from './lib/context.ts';
+import { BUILD, createContext, sourceRef, type ExtractCtx } from './lib/context.ts';
+import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
 import { extractComponents } from './sources/components.ts';
@@ -123,18 +127,73 @@ function countsByStage(entities: Entity[]): string[] {
 const kb = (n: number) => `${(n / 1024).toFixed(0).padStart(6)} KB`;
 
 /** Bundle directory: `--out <dir>`, else ATLAS_DATA_OUT, else public/data (relative paths from the cwd). */
-export function outputDir(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): string {
-  const i = argv.indexOf('--out');
-  if (i >= 0 && argv[i + 1]) return resolve(argv[i + 1]);
+export function outputDir(out: string | undefined, env: Readonly<Record<string, string | undefined>>): string {
+  if (out) return resolve(out);
   if (env.ATLAS_DATA_OUT) return resolve(env.ATLAS_DATA_OUT);
   return resolve(ROOT, 'public/data');
 }
 
-async function main(argv: string[]): Promise<number> {
+const USAGE = 'usage: npm run sync -- [--out <dir>/data] [--ref <repository>=<revision>]... [--worktree <dir>]';
+
+/** The options of `npm run sync`. */
+export interface SyncOptions {
+  /** `--out <dir>`. */
+  out?: string;
+  /** `--ref <key>=<rev>`, at most once per repository key. */
+  revs: Record<string, string>;
+  /** `--worktree <dir>`, resolved from the cwd: a working tree of casxi-build. */
+  worktree?: string;
+}
+
+/** A command line `parseSyncArgs` rejects; the message says why. */
+export class UsageError extends Error {}
+
+/** Parse the command line of `npm run sync`; throws UsageError. */
+export function parseSyncArgs(argv: readonly string[]): SyncOptions {
+  let values: { out?: string; ref?: string[]; worktree?: string };
+  try {
+    ({ values } = parseArgs({
+      args: [...argv],
+      options: { out: { type: 'string' }, ref: { type: 'string', multiple: true }, worktree: { type: 'string' } },
+      strict: true,
+      allowPositionals: false,
+    }));
+  } catch (e) {
+    throw new UsageError((e as Error).message);
+  }
+  const revs: Record<string, string> = {};
+  for (const spec of values.ref ?? []) {
+    const eq = spec.indexOf('=');
+    const key = spec.slice(0, Math.max(eq, 0)), rev = eq < 0 ? '' : spec.slice(eq + 1);
+    if (key === '' || rev === '') throw new UsageError(`--ref ${spec}: expected <repository>=<revision>`);
+    if (!(REPO_KEYS as readonly string[]).includes(key)) throw new UsageError(`--ref ${spec}: unknown repository ${key} (known: ${REPO_KEYS.join(', ')})`);
+    if (Object.hasOwn(revs, key)) throw new UsageError(`--ref ${spec}: ${key} is given more than once`);
+    revs[key] = rev;
+  }
+  if (values.worktree !== undefined && Object.hasOwn(revs, BUILD)) {
+    throw new UsageError(`--worktree reads ${BUILD} from a working tree; it cannot be combined with --ref ${BUILD}=…`);
+  }
+  return {
+    ...(values.out !== undefined ? { out: values.out } : {}),
+    revs,
+    ...(values.worktree !== undefined ? { worktree: resolve(values.worktree) } : {}),
+  };
+}
+
+/** `npm run sync` with `argv` (the arguments after the script) and `env`; returns the exit code. */
+export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = process.env): Promise<number> {
   const started = performance.now();
-  const outDir = outputDir(argv, process.env);
+  let opts: SyncOptions;
+  try {
+    opts = parseSyncArgs(argv);
+  } catch (e) {
+    if (!(e instanceof UsageError)) throw e;
+    console.error(`${e.message}\n${USAGE}`);
+    return 2;
+  }
+  const outDir = outputDir(opts.out, env);
   const timings: Timing[] = [];
-  const opened = await timed(timings, 'open repositories', () => createContext());
+  const opened = await timed(timings, 'open repositories', () => createContext({ env, revs: opts.revs, ...(opts.worktree !== undefined ? { worktree: opts.worktree } : {}) }));
   const { ctx, close } = opened;
   try {
     for (const d of opened.diagnostics) console.warn(`${d.level}: ${d.code}: ${d.message}`);
@@ -145,6 +204,7 @@ async function main(argv: string[]): Promise<number> {
     for (const info of ctx.infos) {
       console.log(`${info.key.padEnd(13)} ${info.ref.padEnd(11)} ${info.head.slice(0, 7)} ${info.headTime ?? ''} ${info.url}`);
     }
+    if (opts.worktree !== undefined) console.log(`${BUILD} read from the working tree ${opts.worktree} (history from its HEAD)`);
 
     const generatedAt = laTime(Math.floor(Date.now() / 1000));
     const out = await buildBundle(ctx, { generatedAt, diagnostics: opened.diagnostics, timings });
@@ -180,7 +240,7 @@ async function main(argv: string[]): Promise<number> {
   }
 }
 
-// Run only as the entry point (tests import readHistoricalRegisters).
+// Run only as the entry point (tests import readHistoricalRegisters, buildBundle and sync).
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  process.exitCode = await main(process.argv.slice(2));
+  process.exitCode = await sync(process.argv.slice(2));
 }
