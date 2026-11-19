@@ -13,7 +13,7 @@
 | koine/0.1/G00 | IN PROGRESS | NOT RUN | 4 个任务；T00、T01、T02 COMPLETE，T03 IN PROGRESS |
 | koine/0.1/G01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
-| koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00 IN PROGRESS |
+| koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00 COMPLETE |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，空闲（已处置 3 项） |
 | koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00 COMPLETE |
 
@@ -29,7 +29,7 @@
 | koine/0.1/G01/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
 | koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
-| koine/0.1/A01/T00 | IN PROGRESS | NOT RUN | D1、D2 勾选；[开工](../history/koine/2026-11-19-a01-t00-start.md)、[批 1](../history/koine/2026-11-19-a01-t00-batch1.md)；纳入 DD-03，登记 DD-21；预算 2 个 `atlas/` 的 PR，用 1 |
+| koine/0.1/A01/T00 | COMPLETE | PASS | D1–D5 勾选；[开工](../history/koine/2026-11-19-a01-t00-start.md)、[批 1](../history/koine/2026-11-19-a01-t00-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t00-close.md)；纳入 DD-03，登记 DD-21、DD-26；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
@@ -45,7 +45,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
-1. `koine/0.1/A01/T00`（A 线，已开工）：批 2 → D3、D4；剩余预算 1 个 `atlas/` 的 PR。
+1. `koine/0.1/A01/T01`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
 2. `koine/0.1/G00/T03`（G/C 线，已开工）：批 2 → D1–D5；剩余预算 1 批。
 
 ## 待负责人决定
@@ -87,6 +87,7 @@
 | DD-19 | 2026-11-19 | OPEN | `koine/0.1/G00/T03` 开工 | `koine/0.1/G00/T03` D3 的 9 份 legacy 承接后冻结时，指向它们的现行链接有 12 处在 `koine/0.1/C00/T03` 的判据之外（其 D1–D3 只改架构页，D6 只改 CONTRIBUTING 与 AGENTS）：根 `README.md` 第 21、24 行 4 处（两份 pi5 页与两份 2026-10 内核研究），`docs/governance/tracking.md` 第 61 行与 `repositories.md` 第 54 行各 1 处，`progress/linear.md` 第 45、63 行，以及 `plans/krepi-target-v0.4.md` 第 39 行、`v0.6.md` 第 45–46 行、`v0.8.md` 第 47 行共 4 处（以 `runtime-integration` 的平台适配层与 `system-recovery` 的关机协议为依据）。迁移只改路径，这些页仍把现行读者引到冻结材料（同 DD-08），`koine/0.1/A02/T00` D4 的诊断也会报它们。另有不带提交的 `路径:行` 引文 40 处（kosmo、kyto 的目标研究 9 份与 krepi 0.1 状态页的 KD-22），按 ADR-0055 决策 12 只改路径，所引的行冻结后不变，不在这 12 处之内 | `koine/0.1/C00/T03` 开工时纳入或拒绝：koine 自己的四页随承接改指承接者；krepi 目标全集的三页改指承接者会改变依据，按 [项目边界](../../plans/koine.md#项目边界) 另登 DD 交 krepi，随 `koine/0.1/G00/T03` 批 2 交出的承接条目一并告知 | `koine/0.1/C00/T03` |
 | DD-20 | 2026-11-19 | OPEN | `koine/0.1/A02/T01` 批 3（DD-16 的作者报告与审查） | 站点读不到普通改名（不是迁入 `archive/`）之前的 PR：整文件实体的编号随普通改名取新路径，PR 的 `files` 写当时的路径，数据包中没有改名的对应（`koine@c3894d69` 的 `atlas/shared/model.ts` 中 Doc 只有沿改名追溯的 `created`），`Atlas.fileAt` 只认 `archive/<编号>`；文档页的“修改历史”缺改名之前的 PR，PR 页“改动的文件”中写旧路径的行没有站内链接。推送 `20261119T082202Z` 的数据包（koine `662966db`）上以 `c3894d69` 的站点代码读：27 份文件在 git 中有普通改名，其中 17 份（System、CAS 与 kyma 的计划与状态页，先改名到 `plans/archive/`、`progress/archive/`，后迁入 `archive/`）的修改历史共缺 239 行，如 `progress/archive/cas-0.5.md` 缺 77 行、4 份 kyma 文档缺 casxi-build#256 等，其中 7 份页首“创建”的 PR 不在修改历史中；未移动树 `c0b177a8` 上修复前的站点同为 27 份、239 行，不是迁移引起的。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a02-t01/batch3-scratch/`）：`python3 -I scripts/renamed_docs.py live/bundle/data measure/live0822-merge.jsonl <koine 的 checkout> 662966db`，末行输出“absent rows 239” | 负责人决定是否由某个任务承接；补上要由抽取器在数据包中给出普通改名的对应（数据契约 `shared/model.ts` 加字段），属预留行“不含”的新功能，不是文档结构变化或数据引起的修复，不归预留行；0.1 其余任务行的判据都不含它；不影响推送程序 | — |
 | DD-21 | 2026-11-19 | OPEN | `koine/0.1/A01/T00` 开工 | 抽取器的 `build` 项目（协调仓库）自 koine#473 起没有出处与仓库：`atlas/extractor/sources/plans-projects.ts` 按 `docs/governance/repositories.md` 仓库表中 `casxi-build` 一行取出处与仓库，koine#473 把该行改写为 `casxi-lab/koine`（原 `casxi-build`）之后读不到。`koine@fe6113de` 的数据包中 `build` 的 `src` 是该页第 28 行、`repo` 为 `casxi-lab/casxi-build`；`koine@79756225` 上两者都没有，标题仍为 casxi-build，站点的 `atlas/shared/config.ts` 另写 `erthoaers/casxi-build`。`atlas/tests/plans/real.test.ts` 的“当前 head”一例因此失败（DD-03 的三例之一）。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a01-t00/start-scratch/`，两份数据包由 main 的抽取器在模拟镜像上生成）：`python3 -I build_project.py base-fe6113de*/data base-79756225*/data`，前一行 `src` 为 `docs/governance/repositories.md:28`，后一行 `src` 与 `repo` 都是 `None` | 负责人决定 ADR-0054 之后 `build` 的含义：保留为只改协调仓库规则时的项目键、以 `casxi-lab/koine` 一行为出处，还是并入 koine；定了之后再定承接任务。`koine/0.1/A01/T00` 批 1 只把该例改为对 `build` 之外的实体断言出处，不改抽取器（其 D5 要求默认运行与 main 相同）；不影响推送程序 | — |
+| DD-26 | 2026-11-19 | OPEN | `koine/0.1/A01/T00` 批 2（koine#522 的审查） | `npm run sync` 的程序 `atlas/extractor/main.ts` 以经过符号链接的路径指名时什么都不做：`koine@05997f92` 中该文件第 244 行的入口判断（`casxi-atlas@ae3cb031` 起）比较解析过符号链接的模块 URL 与原样的 `process.argv[1]`，两者不等时不读、不写、没有输出，退出码 0。cwd 总是物理路径，所以经相对路径运行不受影响：`npm run sync` 在经链接的目录中照常运行，推送程序以 cwd 为 `atlas/`、相对路径 `extractor/main.ts` 调用（同一提交的 `atlas/deploy/atlas_pusher/pusher.py` 第 333 行）。koine#522 把查询命令的同一判断改为比较真实路径。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a01-t00/close-scratch/`）：`bash bin/sync-link.sh <atlas 目录> <经符号链接的同一目录>`，以未知选项运行 6 种入口，经链接的绝对路径一种退出码 0、输出 0 字节，其余 5 种（物理 cwd 与经链接的 cwd 中的相对路径与 `npm run -s sync`、物理绝对路径）都是用法错误、退出码 2 | `koine/0.1/A01/T01` 开工时纳入或拒绝（它加同样的命令行入口）；不影响推送程序 | `koine/0.1/A01/T01` |
 
 ### 已处置
 
