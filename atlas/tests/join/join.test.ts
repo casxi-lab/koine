@@ -851,3 +851,33 @@ describe('archived records (extractor/lib/archive.ts)', () => {
     expect(r.lastChanged).toMatchObject({ pr: 'casxi-build#6' });
   });
 });
+
+describe('backlinks', () => {
+  // A link to an ADR's file is a mention of its path and of its id (sources/docs.ts docRefs); text
+  // names only the id. Both keys re-key to the ADR id. The documents give the id key first.
+  const PATH = 'docs/decisions/0042-demo.md';
+  const docs = [doc(PATH, 'adr'), doc('plans/a.md'), doc('plans/b.md'), doc('plans/c.md')];
+  const byIdKey = [{ from: 'plans/a.md', line: 2 }, { from: PATH, line: 3 }, { from: 'plans/b.md', line: 5 }, { from: 'plans/b.md', line: 7 }];
+  const byPathKey = [{ from: 'plans/b.md', line: 7 }, { from: 'plans/c.md', line: 1 }];
+  const keyOrders: [string, JoinInput['docs']['backlinks']][] = [
+    ['id key first', { 'ADR-0042': byIdKey, [PATH]: byPathKey }],
+    ['path key first', { [PATH]: byPathKey, 'ADR-0042': byIdKey }],
+  ];
+
+  for (const [order, backlinks] of keyOrders) {
+    it(`merges the mentions of an ADR by file and by id, once each, in reading order (${order})`, () => {
+      const out = join(input({ adrs: [adr(42)], docs, backlinks }));
+      // The ADR's own mention of itself (line 3) is not a backlink.
+      expect(out.backlinks['ADR-0042']).toEqual([
+        { from: 'plans/a.md', line: 2 }, { from: 'plans/b.md', line: 5 }, { from: 'plans/b.md', line: 7 }, { from: 'plans/c.md', line: 1 },
+      ]);
+      expect(Object.keys(out.backlinks)).toEqual(['ADR-0042']);
+    });
+  }
+
+  it('keeps a single list as the documents gave it', () => {
+    const out = join(input({ adrs: [adr(42)], docs, backlinks: { [PATH]: byPathKey, 'plans/a.md': [{ from: 'plans/c.md', line: 4 }, { from: 'plans/b.md', line: 1 }] } }));
+    expect(out.backlinks['ADR-0042']).toEqual(byPathKey);
+    expect(out.backlinks['plans/a.md']).toEqual([{ from: 'plans/c.md', line: 4 }, { from: 'plans/b.md', line: 1 }]);
+  });
+});

@@ -3,7 +3,8 @@
 //
 // What the join does (each step is a function below, unit-tested in tests/join/):
 // - one entity per id: Doc fields fold into history records, proposals and ADRs (an ADR keeps its
-//   `ADR-NNNN` id and its text is re-keyed in the shard; the 0008 alias stub keeps its path);
+//   `ADR-NNNN` id, its text is re-keyed in the shard and its mentions by file and by id are one
+//   backlink list; the 0008 alias stub keeps its path);
 // - status pages onto tasks, milestones, R stages and checkpoints; status history from the
 //   timeline; started/closed from start/close records, else from the status history;
 // - active slots per TS-17 (first 3 runnable queue items per stage), cross-checked against the
@@ -1208,9 +1209,19 @@ export function join(input: JoinInput): JoinOutput {
   // Scope items are named, not numbered: 「名称」 in any document mentions the item of that name.
   const merged: Backlinks = { ...backlinks };
   for (const [t, list] of Object.entries(scopeNameMentions(input.docs.shards, all<ScopeItem>('scope-item')))) merged[t] = [...(merged[t] ?? []), ...list];
+  // An ADR is mentioned under two keys: its file path (links to the file) and its id (text, and
+  // links too: sources/docs.ts docRefs). Both re-key to the ADR id, so their lists are merged in
+  // reading order (document id, then line) instead of the later one replacing the earlier.
+  const readingOrder = (a: Backlinks[string][number], b: Backlinks[string][number]) =>
+    (a.from < b.from ? -1 : a.from > b.from ? 1 : (a.line ?? 0) - (b.line ?? 0));
+  const lists = new Map<EntityId, Backlinks[string]>();
   for (const [target, list] of Object.entries(merged)) {
     const t = rekey.get(target) ?? target;
     if (!byId.has(t)) { droppedTargets++; continue; }
+    const before = lists.get(t);
+    lists.set(t, before ? [...before, ...list].sort(readingOrder) : list);
+  }
+  for (const [t, list] of lists) {
     const seen = new Set<string>();
     const out: Backlinks[string] = [];
     for (const b of list) {
