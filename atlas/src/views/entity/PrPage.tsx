@@ -1,8 +1,9 @@
 // The PR page (/e/casxi-build#295, /e/krepi#2): repository, number, title, branch, merge time and
 // commit; for casxi-build PRs the files it changed (grouped by area, each file opening its in-site
-// document; 新增 when the file entered the bundle with this PR) and what the merge changed on the
-// status pages (task and register events); the tasks and records it belongs to; for component PRs
-// the task batches that list it; and who mentions it. "在 GitHub 打开" goes to the PR itself.
+// document, also when the file has since moved to the archive directory; 新增 when the file entered
+// the bundle with this PR) and what the merge changed on the status pages (task and register
+// events); the tasks and records it belongs to; for component PRs the task batches that list it;
+// and who mentions it. "在 GitHub 打开" goes to the PR itself.
 
 import { ExternalLink, GitBranch, GitMerge } from 'lucide-react';
 import { useMemo } from 'react';
@@ -12,7 +13,7 @@ import { EntityChip } from '@/components/EntityChip';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip } from '@/components/ui/tooltip';
-import { entityHref, isDoc, useAtlas } from '@/data';
+import { entityHref, useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
 import { pathUrl } from '@/lib/github';
@@ -21,6 +22,7 @@ import { RecordChip } from '@/views/task/links';
 import { useParamState } from '@/views/task/url-state';
 import { StateChip } from '@/views/asof-ui';
 import { ChangesSection, useEvents } from './changes';
+import { changedFiles, type ChangedFile } from './indexes';
 import { MentionsSection } from './Mentions';
 import type { NavSection } from './nav';
 import { actionBtn, AsideBadges, AsideCard, AsideRow, EntityHeader, EntityShell } from './Shell';
@@ -208,13 +210,14 @@ function areaOf(path: string): string {
 function FilesSection({ pr }: { pr: PullRequest }) {
   const atlas = useAtlas();
   const files = pr.files ?? [];
+  const rows = useMemo(() => changedFiles(atlas, pr), [atlas, pr]);
   const areas = useMemo(() => {
     const m = new Map<string, number>();
     for (const f of files) m.set(areaOf(f), (m.get(areaOf(f)) ?? 0) + 1);
     return [...m.entries()].map(([a, n]) => ({ a, n })).sort((x, y) => y.n - x.n || x.a.localeCompare(y.a));
   }, [files]);
   const [area, setArea] = useParamState<string>('dir', 'all', ['all', ...areas.map(x => x.a)]);
-  const shown = area === 'all' ? files : files.filter(f => areaOf(f) === area);
+  const shown = area === 'all' ? rows : rows.filter(f => areaOf(f.path) === area);
   const max = Math.max(1, ...areas.map(x => x.n));
 
   return (
@@ -260,13 +263,13 @@ function FilesSection({ pr }: { pr: PullRequest }) {
           <div className="overflow-hidden rounded-xl border border-line bg-surface">
             <VirtualRows
               items={shown}
-              getKey={f => f}
+              getKey={f => f.path}
               estimate={44}
               threshold={40}
               maxHeight="30rem"
               label="改动的文件"
               className="divide-y divide-line"
-              render={f => <FileRow path={f} pr={pr} entity={atlas.entityByPath.get(f)?.id} />}
+              render={f => <FileRow file={f} pr={pr} />}
             />
           </div>
         </div>
@@ -275,11 +278,9 @@ function FilesSection({ pr }: { pr: PullRequest }) {
   );
 }
 
-function FileRow({ path, pr, entity }: { path: string; pr: PullRequest; entity?: EntityId }) {
+function FileRow({ file, pr }: { file: ChangedFile; pr: PullRequest }) {
   const atlas = useAtlas();
-  const e = entity ? atlas.get(entity) : undefined;
-  const doc = e && isDoc(e) ? e : atlas.docByPath.get(path);
-  const added = doc?.created?.pr === pr.id;
+  const { path, entity: e, doc, added } = file;
   const gh = pathUrl('casxi-build', pr.mergeCommit, path, atlas.repos);
   return (
     <div className="flex min-h-11 min-w-0 items-center gap-2.5 px-3.5 py-2 md:min-h-10 md:px-4">
@@ -287,7 +288,7 @@ function FileRow({ path, pr, entity }: { path: string; pr: PullRequest; entity?:
       <span className="min-w-0 flex-1 font-mono text-[12px] [overflow-wrap:anywhere]">
         {doc ? (
           <>
-            <Link to={entityHref(entity ?? doc.id)} className="text-ink-1 underline decoration-line-strong underline-offset-2 hover:decoration-ink-1">
+            <Link to={entityHref((e ?? doc).id)} className="text-ink-1 underline decoration-line-strong underline-offset-2 hover:decoration-ink-1">
               <BreakPath path={path} />
             </Link>
             {(e ?? doc).title && !path.endsWith(`${(e ?? doc).title}.md`) && (
