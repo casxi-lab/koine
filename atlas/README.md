@@ -109,9 +109,11 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
 - Exit status: 0 when the argument names an entity, even when the answer is empty; 1 when it
   names nothing (one line on standard error, nothing on standard output); 2 on a usage error (an
   unknown command, option, edge kind, direction or level, or an option of another command) or when
-  there is no bundle.
+  there is no bundle (`core.json`, and `backlinks.json` for `backlinks`, missing, unreadable, or
+  not JSON of a bundle's shape).
 - Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 5,900 entities
-  (`core.json` about 10 MB) each command takes 0.2–0.5 s.
+  (`core.json` about 10 MB) each command takes 0.2–0.4 s, the first run after a while up to about
+  0.6 s.
 
 ## Deployment
 

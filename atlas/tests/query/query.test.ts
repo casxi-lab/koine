@@ -8,7 +8,7 @@
 
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -376,6 +376,25 @@ describe('npm run query usage and bundle errors', () => {
     expectUnknown(await query(['backlinks', 'KD-99', '--data', coreOnly], {}), 'KD-99');
   });
 
+  it('exits 2 when a bundle file is JSON of another shape', async () => {
+    const cores = ['null', '[]', '{"schema":1}', '{"schema":1,"repos":[],"entities":[],"edges":[],"diagnostics":null}'];
+    for (const [i, text] of cores.entries()) {
+      const dir = join(tmp, `shape-${i}`, 'data');
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, 'core.json'), text);
+      expect(await query(['entity', 'KD-72', '--data', dir], {}), text).toEqual({
+        code: 2, stdout: '', stderr: `no bundle in ${dir}: core.json is not an object with the lists repos, entities, edges and diagnostics\n`,
+      });
+    }
+    const dir = await bundle('backlinks-shape', { entities: [{ id: 'KD-72', kind: 'finding', title: 'x' } as unknown as Entity] });
+    for (const text of ['[]', '{"KD-72":5}']) {
+      await writeFile(join(dir, 'backlinks.json'), text);
+      expect(await query(['backlinks', 'KD-72', '--data', dir], {}), text).toEqual({
+        code: 2, stdout: '', stderr: `no bundle in ${dir}: backlinks.json is not an object of lists\n`,
+      });
+    }
+  });
+
   it('reads ATLAS_DATA_OUT when --data is not given', async () => {
     const dir = await bundle('env', { entities: [{ id: 'KD-72', kind: 'finding', title: 'from env' } as unknown as Entity] });
     expect((await query(['entity', 'KD-72'], { ATLAS_DATA_OUT: dir })).stdout).toBe('KD-72  finding  from env\n');
@@ -401,5 +420,16 @@ describe('the query entry point', () => {
     const usage = await exec(TSX, ['query/main.ts', 'neighbors', 'KD-72', '--edge', 'nope', '--data', data]);
     expect(usage.code).toBe(2);
     expect(usage.stdout).toBe('');
+  });
+
+  it('runs when the script is named through a symbolic link', async () => {
+    // As when the checkout is reached through a linked directory: the module's own URL is the
+    // real path, the script path as given is not.
+    const link = join(tmp, 'atlas-link');
+    await symlink(ROOT, link, 'dir');
+    const r = await exec(TSX, [join(link, 'query', 'main.ts'), 'entity', 'KD-72', '--data', data, '--json']);
+    expect(r.code).toBe(0);
+    expect(r.stderr).toBe('');
+    expect(JSON.parse(r.stdout)).toMatchObject({ command: 'entity', id: 'KD-72' });
   });
 });
