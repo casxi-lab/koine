@@ -1,6 +1,6 @@
 # 用户空间标准库与程序移植
 
-本文落实 [ADR-0007：用户空间标准库与原生应用平台](../decisions/0007-userspace-standard-libraries.md)。Rust `std`、C/C++ 与 Go 标准库，以及完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架，均为 Casxi 最终应用平台的必需交付，用于 UI/CAS、Lean 和其他通用应用；桌面应用框架由 kosmo 交付（[ADR-0033](../decisions/0033-kosmo-long-term-plan.md)）。它们属于 [CAP-22](../product/capabilities.md)；提供者组合见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，版本与配置由 system 的源锁和 target contract 固定，不影响必需属性。最小静态程序闭环可以先完成，不能据此关闭完整平台目标。ADR 保存架构决定与理由，本文维护技术设计与验收契约；实际进度只在 [System 项目记录](../../archive/progress/archive/system.md) 维护。
+本文落实 [ADR-0007：用户空间标准库与原生应用平台](../decisions/0007-userspace-standard-libraries.md)。Rust `std`、C/C++ 与 Go 标准库，以及完整 POSIX/GNU 扩展、Linux syscall/二进制兼容、通用 shell、动态链接器/共享库/`dlopen` 插件、完整网络/TLS 库和桌面应用框架，均为 Casxi 最终应用平台的必需交付，用于 UI/CAS、Lean 和其他通用应用；桌面应用框架由 kosmo 交付（[ADR-0033](../decisions/0033-kosmo-long-term-plan.md)）。它们属于 [CAP-22](../product/capabilities.md)；提供者组合见 [ADR-0009](../decisions/0009-native-runtime-providers.md)，版本与配置由 system（krepi）的源锁和 target contract 固定，不影响必需属性。最小静态程序闭环可以先完成，不能据此关闭完整平台目标。ADR 保存架构决定与理由，本文维护技术设计与验收契约；实际进度只在 [krepi 0.1 阶段状态](../../progress/projects/krepi-0.1.md) 维护。
 
 ## 系统边界
 
@@ -36,10 +36,11 @@ libc++ 的 ABI 库、异常、RTTI、文件系统及线程后端需要成套配�
 
 ## Casxi 需要的基础库清单
 
-以下按 Casxi 应用需要的能力记录，不照搬 Linux 的软件包或共享库文件名。“必需”表示最终交付责任，实施按 system/M07、system/M10–M14 分期；已选运行时提供者遵循 ADR-0009，其他上游实现按依赖审计固定。
+以下按 Casxi 应用需要的能力记录，不照搬 Linux 的软件包或共享库文件名。“必需”表示最终交付责任，实施按原 system/M07、原 system/M10–M14 分期；已选运行时提供者遵循 ADR-0009，其他上游实现按依赖审计固定。
 
 ### 必需的平台基础
 
+本表“归属与验收落点”一列的 system/… 编号是归档编号，只说明来源，system 由 krepi 承担。
 | 部分 | Casxi 交付范围 | 归属与验收落点 |
 | --- | --- | --- |
 | Rust/C/C++/Go 标准库 | 前节定义的 Rust `std`、libc/libm、C++ 标准库及 Go 标准库/runtime；数学函数及浮点行为纳入 C/C++ 测试 | system 适配，system/M07/T02–T04、system/M07/T06–T14；`libm` 是基础数值函数，不能替代自研 CAS 的精确数与符号语义 |
@@ -54,6 +55,7 @@ compiler runtime、原子库、C++ ABI 库与 unwinder 的组合需匹配实际�
 
 ### 随应用需求选择的库
 
+本表“责任”一列的 system 由 krepi 承担。
 | 能力或依赖 | 触发条件与边界 | 责任 |
 | --- | --- | --- |
 | Python 基础模块与证明工具运行库 | Python 和本地形式化链路仍必需；随选定引擎固定真实导入、I/O、数学和运行需求。主机 CPython 标准库清单不自动变成设备模块承诺 | 引擎组件负责移植与模块测试，system 提供 PAL 和联合验收；按 PY、PF-C/PF-R/PF-K 验收 |
@@ -65,7 +67,7 @@ compiler runtime、原子库、C++ ABI 库与 unwinder 的组合需匹配实际�
 
 ### 最终必需的兼容与桌面环境
 
-以下能力全部进入最终交付，不作为 system/M07/T01–T02 最小闭环的前置条件。实际应用决定实现顺序和测试负载，不能成为取消这些能力的条件；静态链接或裁剪引擎配置只满足相应阶段，不能代替动态链接、Linux 二进制兼容或完整环境的验收。
+以下能力全部进入最终交付，不作为原 system/M07/T01–T02 最小闭环的前置条件；下表“工作包与归属”一列的 system/… 编号是归档编号，只说明来源，system 由 krepi 承担。实际应用决定实现顺序和测试负载，不能成为取消这些能力的条件；静态链接或裁剪引擎配置只满足相应阶段，不能代替动态链接、Linux 二进制兼容或完整环境的验收。
 
 | 必需能力 | 交付与验收要求 | 工作包与归属 |
 | --- | --- | --- |
@@ -76,7 +78,7 @@ compiler runtime、原子库、C++ ABI 库与 unwinder 的组合需匹配实际�
 | 完整网络与 TLS 库 | 网络设备/驱动、网络栈、IPv4/IPv6、TCP/UDP/socket、DNS、超时/异步等待，以及 TLS 协议库、密码依赖、熵源、时间和证书信任配置；按固定协议/库版本验证客户端与服务端通信、证书/主机名校验、失败与断连恢复。此处 TLS 指传输层安全，区别于线程本地存储 | system/M12；system/驱动与网络库适配，真实设备联网另验 |
 | 桌面应用框架 | kosmo 的桌面应用框架与框架 SDK（控件、布局、文字与字体、渲染、输入与焦点、命令、撤销与剪贴板、无障碍、主题、应用模型，以及模板工程与开发文档），经 kosmo 的显示协议接入窗口/surface、事件循环、剪贴板、文件与系统服务；未修改的 Linux 桌面程序经 kosmo 的 Wayland 兼容服务接入，X11 与 D-Bus 的范围见 [IF-22](interfaces.md#初始接口清单)；Qt、GTK 等成熟工具包不作原生移植目标，其程序经 Linux 兼容以未修改的二进制运行，工具包原生后端只写 SDL3 与 winit；必需的开发能力不待定。实际开发和移植桌面应用，验证多窗口交互、文件往返、后台任务、故障隔离与资源回收 | kosmo 交付框架、SDK、显示协议与兼容服务（版本见 [kosmo 目标全集](../../plans/kosmo-target-scope.md)）；krepi 提供驱动与设备服务、共享缓冲与 IPC、运行时与平台 SDK、兼容所需的 Linux ABI 机制（Linux 用户态组件的打包是 kosmo 的需求，由 krepi 打包并审查许可；负责人已定，2026-11-16，ADR-0052 决策 45），以及 kosmo 端口在设备上的实现，依赖 system/M10–M12 中所需能力；原 system/M13 的框架选型与平台后端由 [ADR-0033](../decisions/0033-kosmo-long-term-plan.md) 改划（修订 ADR-0007 决策 5 的读法） |
 
-标准版本、GNU 扩展、Linux UAPI/glibc 组合、shell/工具与上游测试由 system/M10/T05 选型并冻结为清单，网络协议栈与 TLS 库由 system/M12/T06 提出比较，由负责人决定；桌面应用框架的路线（在基础 crate 上自建）与第三方工具包、X11、D-Bus 的范围已由 ADR-0033 决定，框架架构与显示协议的设计分别由 kosmo 的框架设计 ADR 与显示栈设计 ADR 决定，显示与输入栈中 krepi 一侧的部分（开发显示路径、驱动的形态、渲染路径的硬件一侧）由 `krepi/0.1/F01/T04` 比较、负责人决定；system/M07/T00 只把既有审计记录机械汇总为登记簿，这些兼容行 HANDOFF 到 system/M10–system/M14 的接收任务（TS-12）。版本/架构基线用于使兼容承诺可验证，不能把已确认的完整目标缩成“恰好够一个样例”；未完成项由冻结清单上的具名任务承接，任何范围收缩需重新记录产品决策。
+标准版本、GNU 扩展、Linux UAPI/glibc 组合、shell/工具与上游测试由原 system/M10/T05 选型并冻结为清单，网络协议栈与 TLS 库由原 system/M12/T06 提出比较，由负责人决定；桌面应用框架的路线（在基础 crate 上自建）与第三方工具包、X11、D-Bus 的范围已由 ADR-0033 决定，框架架构与显示协议的设计分别由 kosmo 的框架设计 ADR 与显示栈设计 ADR 决定，显示与输入栈中 krepi 一侧的部分（开发显示路径、驱动的形态、渲染路径的硬件一侧）由 `krepi/0.1/F01/T04` 比较、负责人决定；原 system/M07/T00 只把既有审计记录机械汇总为登记簿，这些兼容行 HANDOFF 到原 system/M10–原 system/M14 的接收任务（TS-12）。版本/架构基线用于使兼容承诺可验证，不能把已确认的完整目标缩成“恰好够一个样例”；未完成项由冻结清单上的具名任务承接，任何范围收缩需重新记录产品决策。
 
 ### Lean 与桌面应用的联合验证
 
@@ -86,7 +88,7 @@ Lean/Lake 本地构建、运行、证明检查及依赖/插件联合流程统一
 
 桌面应用另需使用 kosmo 框架的真实程序验证开发工具链、动态依赖、GUI/文件/网络和生命周期，未修改的 Linux 桌面程序经 kosmo 的兼容服务另行验证；离屏演示或主机预览不能代替设备桌面应用支持。Linux 兼容测试与 Casxi 原生移植分别记录，重新编译成功不算未修改二进制通过。
 
-Go 标准库与配套 runtime 是必需交付；Java 等其他语言运行时仍按后续产品需求决定。各依赖的版本/配置、所需 API 与上游测试在接收实现任务的 D1 冻结（TS-12）；system/M07/T00 登记簿只汇总既有记录并逐行处置为 KNOWN、HANDOFF 或 UNKNOWN。库的并行、分配与取消策略同时遵循 [CAS 与系统协同设计](cas-system-codesign.md)。
+Go 标准库与配套 runtime 是必需交付；Java 等其他语言运行时仍按后续产品需求决定。各依赖的版本/配置、所需 API 与上游测试在接收实现任务的 D1 冻结（TS-12）；原 system/M07/T00 登记簿只汇总既有记录并逐行处置为 KNOWN、HANDOFF 或 UNKNOWN。库的并行、分配与取消策略同时遵循 [CAS 与系统协同设计](cas-system-codesign.md)。
 
 ### Go runtime 与系统边界
 
@@ -96,7 +98,7 @@ Go 的 G/M/P 调度在 EL0 内运行，M 对应的系统线程、内存映射、
 
 需要实现堆 reserve/commit/decommit、栈增长/复制、栈扫描与写屏障、GC safe point/stop-the-world、异步抢占及 fault/signal 适配、线程 park/unpark、定时器与 netpoll。内核抢占只能让出 CPU，不能假称已经完成 Go 的 GC 安全停止。`debug.SetMemoryLimit` 是 runtime 软限制，不能替代系统配额。正常返回可运行 defer；强制杀进程不保证 defer/finalizer，系统仍须撤权、停线程、排空并回收。
 
-原生运行与未修改 Linux Go 程序分别验收；后者需要真实 mmap、线程/信号、futex、事件轮询、socket 等 Linux 语义，不以设置 `GOOS=linux` 代替。纯 Go 与 cgo 分列，cgo 的回调、外部线程、锁定线程、指针寿命及阻塞退出另测。网络/DNS/TLS 依赖 system/M12，插件依赖 system/M11，工具与 shell/进程依赖 system/M10；这些依赖不缩减完整标准库目标。
+原生运行与未修改 Linux Go 程序分别验收；后者需要真实 mmap、线程/信号、futex、事件轮询、socket 等 Linux 语义，不以设置 `GOOS=linux` 代替。纯 Go 与 cgo 分列，cgo 的回调、外部线程、锁定线程、指针寿命及阻塞退出另测。网络/DNS/TLS 依赖原 system/M12，插件依赖原 system/M11，工具与 shell/进程依赖原 system/M10；这些依赖不缩减完整标准库目标。
 
 先验证交叉构建的 Go 程序，板上 Go 工具链自举另记；上游测试、真实第三方程序、取消/OOM/进程故障后的重复回收，以及 Pi 5 1/2/4 核和满载交互均保留。主机 `GOMAXPROCS=1/4`、回环 TLS 与 Linux 交叉构建只提供参考。参考 [Go runtime 约束](https://go.dev/src/runtime/HACKING.md)、[GC 指南](https://go.dev/doc/gc-guide) 和 [工具链构建](https://go.dev/doc/install/source)。
 
@@ -124,7 +126,7 @@ Go 的 G/M/P 调度在 EL0 内运行，M 对应的系统线程、内存映射、
 
 ## 验证与交付入口
 
-任务、依赖与关闭条件统一见 [System 计划](../../archive/plans/archive/system.md)，旧 SL 编号见 [迁移对照](../../archive/plans/id-migration.md)。以下为共同验证规则。
+任务、依赖与关闭条件原统一见 [System 计划](../../archive/plans/archive/system.md)，现见 [krepi 0.1 阶段计划](../../plans/krepi-0.1.md) 与 [krepi 目标全集](../../plans/krepi-target-scope.md)，旧 SL 编号见 [迁移对照](../../archive/plans/id-migration.md)。以下为共同验证规则。
 
 每份结果固定工具链/库版本、配置、源码/制品身份、API 范围与缺口。正例覆盖动态集合、浮点/数学、真实文件往返、多线程/同步；反例覆盖 OOM、越权、失效资源、服务退出和重复装载/终止后资源基线。主机、交叉链接、QEMU 和 Pi 5 分别记录。
 
