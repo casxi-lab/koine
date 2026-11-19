@@ -1,0 +1,9 @@
+file	lines	passage	pr
+koine:docs/architecture/interfaces.md	:69	L1：接口清单“尚待决策”的“屏幕、键盘与形态”一行中横握的结论（两份形态 ADR 中后合入的一份关闭该行的形态部分）	ADR
+koine:plans/kyto-target-scope.md	:107	L2：「外壳首版」的前提中横握的部分	ADR
+koine:plans/kyto-target-scope.md	:101	L3：「CM5 载板首版」的前提中横握的部分	ADR
+kyto:docs/scope.md	:4–7	L4：首段中说明形态尚未选定的部分（同段 :7 后半句“kyto has no design files or models yet”不在其中）	kyto PR
+kyto:docs/scope.md	:92	L5：Structural design 一节的 “Paper and size mockups” 一行	kyto PR
+kyto:docs/scope.md	:161–167	L6：Open questions 的 “Form” 一条中横握的部分（暂不选定时只改这一处）	kyto PR
+kyto:README.md	:106–108	L7：Status 一节中说明形态尚未选定的部分（同节 :108–110 “Nothing has been designed or modelled yet”与 :147 不在其中）	kyto PR
+kyto:mockups/	新增	L8：选定形态的布局图与纸模记录（英文，只写技术内容，不写候选比较与决定）	kyto PR

@@ -1,0 +1,20 @@
+id	kind	source	revision	sha256	supports
+cm5-ds	官方	https://datasheets.raspberrypi.com/cm5/cm5-datasheet.pdf	Release 3（构建 2026-06-08）；2026-11-14 取得；沿用 E00/T00 的副本（kyto/0.1-e00-t00/sources/），起草时复核 SHA-256，有新版本时并写	80070fefd8db6e8abc6e146c8b7b5fb318ba129cc1e28826936d547fde79c863	机械图：外形与固定孔；§4.1.1：模块厚度；两种载板连接器与堆高下装上后的高度
+hw-platform	记录	koine@79756225:docs/architecture/hardware-platform.md:21–42	79756225	-	CM5 已核对的事实（:27 模块、:28 机械：裸模块深 4.6 mm，装上后 4.94 mm 或 7.44 mm，固定孔距边 3.5 mm）与出处的版本
+prop-screen	记录	koine@79756225:docs/proposals/kyto-screen-landscape.md	79756225	-	D1 格（有效显示区、分辨率、原生方向与横用旋转）与按 CP-3 写给本任务的结构配合项 P31（外形、厚度、安装方式、FPC 与开孔输入，:321–334），及各格所注的原始出处
+prop-keyboard	记录	koine@79756225:docs/proposals/kyto-keyboard-landscape.md	79756225	-	D1 格（类型与扫描路径）与结构配合项 P26（开关与模组的外形、键距与安装，:464–477）
+prop-power	记录	koine@79756225:docs/proposals/kyto-power.md	79756225	-	S1–S3 的 P32 配合项（电池组尺寸、载板器件占位、按钮与接口位置，:496、:900、:1342）与电芯型号
+adr-0039	记录	koine@79756225:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:54–58、:100	79756225	-	决策 1 的横握族；决策 13 的 CM5 尺寸来源与纸模的 CM5
+adr-0041	记录	koine@79756225:docs/decisions/0041-kyto-long-term-plan.md:128、:146、:161–186、:206、:275、:277、:310、:313、:314、:322、:326	79756225	-	决策 14（动手的执行人）、17 的锁定面表（服务口与测试接口的针序）、22–24、26、27、29、36；DB30、DB32、DB69、DB72、DB74、DB82；研究评审意见 DB73 交两族形态任务的开工记录
+adr-0049	记录	koine@79756225:docs/decisions/0049-krepi-display-input-connections.md:58	79756225	-	决策 4：扫描硬件做不到的旋转由 kosmo 在软件合成时执行
+adr-0050	记录	koine@79756225:docs/decisions/0050-kyto-dwc2-device-port.md:44、:69–70	79756225	-	决策 1：USB-C 充电口兼作 DWC2 的设备口；决策 5：充电口的位置决定 DWC2 走线长度，作 C19 评审意见的输入
+md-findings	记录	koine@79756225:progress/projects/kyto-0.1.md:77–80	79756225	-	MD-05、MD-06、MD-08、MD-10 的原文与建议归属
+e00-t00-r05	记录	koine@79756225:progress/data/kyto-0.1/e00-t00-readings.tsv（R05）	79756225	-	MD-05 的安装方向留给本任务的开工记录
+n-enclosure	记录	koine@79756225:docs/research/kyto-target/n-enclosure-assembly.md（N01 :107、N04 :377、N05 :454、N06 :536）	79756225	-	研究输入：形态的演进、屏幕窗口与盖板、载板固定与接口开孔、电池仓；研究的判断不作标称出处
+k-keyboard	记录	koine@79756225:docs/research/kyto-target/k-keyboard.md（K01 :125、K07 :725、K13 :1221）	79756225	-	研究输入：键位与布局、键盘结构、拇指可达与握持区
+w-power-thermal	记录	koine@79756225:docs/research/kyto-target/w-power-thermal.md（W01 :110、W10 :862）	79756225	-	研究输入：电芯形态、热设计与风扇
+research-92	记录	artifacts/kyto-long-term-2026-11-11/research/92-form-factor-options.md:56、:73、:173、:418	2026-11-11	779db2aa0489b628e39edb108329d90e353989f162431bd1a86da4a57d5cc875	FF-B 三个变体（FF-B5、FF-B5m、FF-Bw）与同类产品的外廓量级
+research-v2	记录	artifacts/kyto-long-term-2026-11-11/research/99-synthesis-v2.md:425、:765、:1139	2026-11-11	86d7c44091c6887262102739b81e26ef7566fea5f161760186de57f2d77b7de5	DB73 原文；CF41（DB66 与 DB73 的矛盾）；给本任务开工记录的评审意见
+research-v3	记录	artifacts/kyto-long-term-2026-11-11/research/99-synthesis-v3.md:1172	2026-11-11	5bc200bc11094f380f3c192c81a6731b573537c4e2e6196f7c4417c45983aebf	DB73 的修订句：变体不写死；纸模多记 CM5 叠层的替代块与风口位置
+dec-65-67	记录	artifacts/kyto/0.1-line/decisions.md:665–697（第 65–67 批）	2026-11-19（02:30 修改的文件）	6e84469ac2159023d02fd5593f4cf4f3972ff1dd4c42ae125c1ce3f87deee653	负责人开工本任务与先于 H00/T02；代理规模；候选各配不同组合；DB72 不改判据；部件配对；合并；合入后告知 kosmo 与 krepi
+kyto-docs	记录	kyto@2ae223e:docs/scope.md、README.md	2ae223e	-	D5 要改写的位置（m00-t01-doc-locations.tsv 的 L4–L7）
