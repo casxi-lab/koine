@@ -36,7 +36,7 @@
 | koine/0.1/A01/T04 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 0 项 |
-| koine/0.1/C00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-c00-t00-start.md)：D1 386、D2 950、D3 52 项；分批待 OD-D07；D4 待抽取器核对；预算 4 批，用 0 |
+| koine/0.1/C00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-18-c00-t00-start.md)：D1 386、D2 950、D3 52 项；分批待 OD-D07；各批等 DD-14 的修复上线（D4）；预算 4 批，用 0 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T03 | PLANNED | NOT RUN | — |
@@ -45,8 +45,9 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
-1. `koine/0.1/A01/T00`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/C00/T00`（G/C 线，已开工）：本批判据 D1–D3 的计数与 D4–D6（批 1）；剩余预算 4 批。
+1. `koine/0.1/A02/T01`（A 线，预留，优先）：本批判据 D1–D4（条目 DD-14）；剩余预算 6 个 `atlas/` 的 PR。
+2. `koine/0.1/A01/T00`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
+3. `koine/0.1/C00/T00`（G/C 线，已开工）：本批判据 D1–D3 的计数与 D4–D6（批 1）；剩余预算 4 批。
 
 ## 待负责人决定
 
@@ -82,6 +83,8 @@
 | DD-11 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 开工 | 四类文档插入 YAML 头之后，不带提交而指向它们的 `路径:行` 引文在 HEAD 上错位：`koine@8ffe3b73` 上 999 处、指向 45 个文件，其中现行页 6 个文件 28 处（krepi 0.1 与 kosmo 0.1 的状态页、`plans/kosmo-target-scope.md`、`plans/krepi-target-v0.2.md`、`plans/krepi-id-migration.md`、`docs/architecture/formula-conversion.md`）；钉住提交的 822 处不受影响 | `koine/0.1/C00/T01` 开工时纳入或拒绝：批次记录逐文件写出插入的行数，供按 HEAD 读的引文换算；引文的写法属目标全集 0.2 的 Y05；改写其他项目页面中的行号不在 `koine/0.1/C00/T01` 的判据中 | `koine/0.1/C00/T01` |
 | DD-12 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 批 2 | 抽取器的 `docProjectOf`（`atlas/extractor/sources/docs.ts`）按目录名把 `docs/research/cas-target/` 记为项目 `cas`，[ADR-0057](../../docs/decisions/0057-koine-document-fields.md) 决策 7 的组表记为 `kalyx`；kosmo、kyto 的代码表链接只读成文件级的一般链接，不按代码读出小节 | `koine/0.1/A02/T00` 开工时纳入或拒绝（其 D2 读四类文档的字段与组表）；不影响推送程序 | `koine/0.1/A02/T00` |
 | DD-13 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 批 2 | `AGENTS.md` 第 27 行写“ADR、提案、历史记录与模板的 YAML 头按文档元数据写”，ADR-0057 之后研究、架构、治理与产品文档也带 YAML 头；check-docs 会对新文件报错，但入口页的这一句不全 | `koine/0.1/G01/T01` 开工时纳入或拒绝（其 D3 把 AGENTS 收为路由、规则正文链接治理页） | `koine/0.1/G01/T01` |
+| DD-14 | 2026-11-18 | OPEN | `koine/0.1/C00/T00` 开工 | 抽取器（`koine@c0b177a8` 的 `atlas/`，与服务器报告的生成器 `koine@4d5d455d` 相同）按原路径前缀判定文件的角色与编号，不认识归档目录。触发的提交：草稿合并 `b9da80ca`，在 `koine@c0b177a8` 上把冻结清单的 386 个文件移入 `archive/` 并按迁移的例外改路径（由 `make-moves.sh` 生成，身份与日期固定，重跑得到同一 SHA；未推送）。其上 error 仍为 0、推送程序照常上传，但 344 份历史记录读成普通文档，冻结版本 `cas@0.5`、`kyma@0.1` 连同 24 个里程碑、144 个任务消失，`depends` 边少 386 条，时间线多出 566 条移除事件，135 个 kalyx 代码丢失名称，新增 3 条 `join-dangling-ref` warning；只移 System 的草稿合并 `b7982eb7` 上 224 份记录读成普通文档。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/c00-t00/scout/`）：经 `heavy.sh --short` 运行 `repro.sh <koine@c0b177a8 的 atlas/ 目录，npm ci 之后> b2`；或在 `koine@c0b177a8` 的 checkout 中 `git apply --include='atlas/tests/*' --include='atlas/extractor/lib/archive.ts' dd-a-archive-paths.patch` 后在 `atlas/` 运行 `npx vitest run tests/lib/archive.test.ts tests/join/join.test.ts`，12 个失败 | `koine/0.1/A02/T01` 的一个 `atlas/` PR：归档目录中的文件按原路径分类、以原路径为实体编号，`path`、`src` 与链接按实际路径读，只改路径的移动不算改动；原型与测试为同一目录的 `dd-a-archive-paths.patch`（SHA-256 `8625e2db…`），在现行 main 上输出不变。`koine/0.1/C00/T00` 的各批在修复上线之后合并（其 D4，[开工记录](../history/koine/2026-11-18-c00-t00-start.md)） | `koine/0.1/A02/T01` |
+| DD-15 | 2026-11-18 | OPEN | `koine/0.1/C00/T00` 开工 | 站点的文档浏览按路径前缀 `progress/history/` 区分历史记录（`koine@c0b177a8` 的 `atlas/src/views/lists/docs/model.ts` 第 72 行、`DocsView.tsx` 第 49、106 行）：迁入 `archive/` 的记录编号与种类不变、路径带 `archive/`，被放进目录树并计为文档；在草稿合并 `b9da80ca` 的数据包上（抽取器按 DD-14 的原型修复）文档数由 264 变为 608，历史记录仍为 676 份。复现：在 `koine@c0b177a8` 的 checkout 中 `git apply --include='atlas/tests/*' dd-b-site-docs-tree.patch`（DD-14 的同一目录）后在 `atlas/` 运行 `npx vitest run tests/site/docs-tree.test.ts`，1 个失败 | `koine/0.1/A02/T01` 的一个 `atlas/` PR：按种类 `record` 判定，原型与测试为 `dd-b-site-docs-tree.patch`（SHA-256 `15f4e976…`）；改站点，按共用判据 AT 在真实数据包上跑端到端测试。不影响抽取器与推送程序，不阻塞 `koine/0.1/C00/T00` 的合并；真实数据上在 DD-14 修复之后才显出，排在它之后 | `koine/0.1/A02/T01` |
 
 ### 已处置
 
