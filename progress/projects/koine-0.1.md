@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | koine/0.1/G00 | COMPLETE | PASS | 4 个任务；T00–T03 COMPLETE |
-| koine/0.1/G01 | PLANNED | NOT RUN | — |
+| koine/0.1/G01 | IN PROGRESS | NOT RUN | 2 个任务；T00 已开工 |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00、T01 COMPLETE |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，处置 DD-32、DD-33 中（已处置 4 项） |
@@ -25,7 +25,7 @@
 | koine/0.1/G00/T01 | COMPLETE | PASS | D1–D6 勾选；ADR-0057；[开工](../history/koine/2026-11-18-g00-t01-start.md)、[批 1](../history/koine/2026-11-18-g00-t01-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t01-close.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T02 | COMPLETE | PASS | D1–D5 勾选；ADR-0056；[开工](../history/koine/2026-11-18-g00-t02-start.md)、[批 1](../history/koine/2026-11-18-g00-t02-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t02-close.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T03 | COMPLETE | PASS | D1–D5 勾选；ADR-0058；[开工](../history/koine/2026-11-19-g00-t03-start.md)、[批 1](../history/koine/2026-11-19-g00-t03-batch1.md)、[关闭](../history/koine/2026-11-19-g00-t03-close.md)；登记 DD-19、DD-22–DD-25；预算 2 批，用 2 |
-| koine/0.1/G01/T00 | PLANNED | NOT RUN | — |
+| koine/0.1/G01/T00 | IN PROGRESS | NOT RUN | 已开工，判据未勾选；[开工](../history/koine/2026-11-19-g01-t00-start.md)：D1 88 项、D3 115 格，4 个问题待负责人回答；预算 2 批，用 0 |
 | koine/0.1/G01/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
 | koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
@@ -47,7 +47,7 @@
 
 1. `koine/0.1/A02/T01`（A 线，预留，优先，已开工）：本批判据 D1–D5 的计数（批 5 条目 DD-32，批 6 条目 DD-33）；剩余预算 2 个 `atlas/` 的 PR。
 2. `koine/0.1/A01/T04`（A 线，预留行处置之后进入活动位）：本批判据待开工记录；剩余预算 2 批。
-3. `koine/0.1/G01/T00`（G/C 线）：本批判据待开工记录；剩余预算 2 批。
+3. `koine/0.1/G01/T00`（G/C 线，已开工）：本批判据 D1–D6（批 1，待 4 个问题的回答）；剩余预算 2 批。
 
 ## 待负责人决定
 
