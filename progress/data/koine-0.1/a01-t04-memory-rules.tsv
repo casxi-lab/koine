@@ -5,6 +5,7 @@ rule	memory	checked	result
 磁盘清理的条件	disk-cleanup-policy	archive/ 与 atlas/ 之外全仓检索“磁盘清理”“清理条件”	DD-43
 “先停一下”是临时叫停，不记 BLOCKED	temporary-stop	docs/governance/task-scoping.md#排序与记录;archive/ 与 atlas/ 之外全仓检索“先停一下”	DD-44
 会话在检查通过后自行合并自己的 PR	merge-own-prs-after-checks	plans/koine.md#任务行与执行;plans/kalyx.md#任务行与执行;plans/kosmo.md#任务行与执行;plans/kyto.md#任务行与执行;plans/krepi.md;plans/krepi-0.1.md	koine、kalyx、kosmo、kyto 有“合并”一条，skill 链接它；krepi 没有：DD-45
+上一份记录（开工记录或上一批）的 PR 合并之后才开下一批	koine-01-line	AGENTS.md;CONTRIBUTING.md#分支与提交粒度;docs/governance/task-scoping.md#开工与执行;docs/governance/tracking.md#一次工作的记录流程;plans/koine.md#任务行与执行	DD-46
 重任务经 heavy.sh	heavy-jobs-lock	tools/heavy/README.md#usage;README.md	不登记：用法在仓库页，skill 链接它；哪些命令必须经锁写在项目组的 AGENTS.md“重任务”一节（不在仓库，也不只在会话记忆中），skill 以行内路径点名
 公开仓库在本机以 noreply 身份合并	public-merge-identity	progress/WORKSPACE.md;plans/kalyx.md#任务行与执行;plans/kosmo.md#任务行与执行;plans/kyto.md#任务行与执行	不登记：仓库中已有
 公开仓库不提私有仓库，推送前检索	public-repos-no-private-refs	plans/krepi.md#项目边界	不登记：仓库中已有，skill 链接它
