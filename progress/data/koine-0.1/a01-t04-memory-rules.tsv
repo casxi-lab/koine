@@ -1,0 +1,17 @@
+rule	memory	checked	result
+提交说明与 PR 正文不加 AI 署名	no-claude-coauthor-in-commits	CONTRIBUTING.md#提交信息;AGENTS.md;progress/WORKSPACE.md;docs/governance/;plans/;templates/;krepi、kalyx、kosmo、kyto 的 CONTRIBUTING.md 与 AGENTS.md（各自 origin/main）	DD-40
+共享的主 checkout 只取远端、读与建 worktree	no-checkout-in-shared-main-repo	progress/WORKSPACE.md;AGENTS.md;atlas/README.md#deployment;项目组 REPOSITORY-LAYOUT.md（不在仓库中）	DD-41
+临时文件与仓库副本不放 /tmp	system-disk-tmp-limits	AGENTS.md;CONTRIBUTING.md;progress/WORKSPACE.md;docs/governance/;plans/;templates/;tools/heavy/README.md;项目组 REPOSITORY-LAYOUT.md（不在仓库中）	DD-42
+磁盘清理的条件	disk-cleanup-policy	archive/ 与 atlas/ 之外全仓检索“磁盘清理”“清理条件”	DD-43
+“先停一下”是临时叫停，不记 BLOCKED	temporary-stop	docs/governance/task-scoping.md#排序与记录;archive/ 与 atlas/ 之外全仓检索“先停一下”	DD-44
+会话在检查通过后自行合并自己的 PR	merge-own-prs-after-checks	plans/koine.md#任务行与执行;plans/kalyx.md#任务行与执行;plans/kosmo.md#任务行与执行;plans/kyto.md#任务行与执行;plans/krepi.md;plans/krepi-0.1.md	koine、kalyx、kosmo、kyto 有“合并”一条，skill 链接它；krepi 没有：DD-45
+重任务经 heavy.sh	heavy-jobs-lock	tools/heavy/README.md#usage;README.md	不登记：用法在仓库页，skill 链接它；哪些命令必须经锁写在项目组的 AGENTS.md“重任务”一节（不在仓库，也不只在会话记忆中），skill 以行内路径点名
+公开仓库在本机以 noreply 身份合并	public-merge-identity	progress/WORKSPACE.md;plans/kalyx.md#任务行与执行;plans/kosmo.md#任务行与执行;plans/kyto.md#任务行与执行	不登记：仓库中已有
+公开仓库不提私有仓库，推送前检索	public-repos-no-private-refs	plans/krepi.md#项目边界	不登记：仓库中已有，skill 链接它
+负责人的选择以问题提出，推荐在前	owner-decisions-as-questions	plans/koine.md#任务行与执行;plans/koine-0.1.md#组织原则;plans/kalyx.md#精简规则	不登记：koine 已有，kalyx、kosmo、kyto 写附推荐默认值；skill 链接它们
+给 krepi 的告知经负责人转交	krepi-notices-via-owner	plans/koine.md#任务行与执行	不登记：“不在线的由负责人转交”已有；哪条线在哪个账号是现状，不是规则
+文档克制，每类事实一处	docs-restraint	CONTRIBUTING.md#文档信息归属	不登记：仓库中已有
+通用功能用锁定的现成包	use-crates-not-handwritten	plans/koine.md#仓库与工具	不登记：koine 已有（krepi 的写在它自己的 CONTRIBUTING）；skill 的步骤不用
+叠放的分支只开一个 PR	stacked-branches-one-pr	docs/governance/task-scoping.md#开工与执行	不登记：TS-09 定一批一个 PR、一个 Task ID，skill 照 TS-09
+对话用中文	reply-in-chinese	CONTRIBUTING.md#目录与语言	不登记：对话的语言，skill 的步骤不用；文档的语言已有
+YAML 头的写法	casxi-build-metadata-headers	docs/governance/metadata.md	不登记：仓库中已有
