@@ -329,16 +329,18 @@ const MENTION_AFTER = /^[^，,；。（(]*?(?:的合并|合并后|合入后|之�
 
 /**
  * Start of the innermost full-width or ASCII parenthetical still open at `col`, else -1; a link's
- * destination ("[#537](…)") is not a parenthetical.
+ * destination ("[#537](…)") is not a parenthetical, and parentheses in inline code ("`[0, 0x4000)`")
+ * do not count.
  */
 function openParen(text: string, col: number): number {
+  const plain = text.slice(0, col).replace(/`[^`]*`/g, m => ' '.repeat(m.length));
   let depth = 0;
   for (let i = col - 1; i >= 0; i--) {
-    const ch = text[i];
+    const ch = plain[i];
     if (ch === '）' || ch === ')') depth++;
     else if (ch === '（' || ch === '(') {
       if (depth > 0) depth--;
-      else if (!(ch === '(' && text[i - 1] === ']')) return i;
+      else if (!(ch === '(' && plain[i - 1] === ']')) return i;
     }
   }
   return -1;
@@ -356,10 +358,11 @@ function mentionClause(text: string, col: number, end: number, own?: EntityId): 
   if (/`[0-9a-f]{7,40}`\s*[（(]\s*$/.test(text.slice(0, col).replace(/(?:[a-z-]+\s*)?(?:PR\s*)?$/, ''))) return true;
   const start = Math.max(text.lastIndexOf('，', col - 1), text.lastIndexOf(',', col - 1), text.lastIndexOf('；', col - 1), text.lastIndexOf('。', col - 1), text.lastIndexOf('：', col - 1)) + 1;
   // "（期间合入了 #325、#326）", "（开工记录随 #315 合入）": a parenthetical that names a PR after some
-  // words explains the text before it, also after a parenthetical nested in it ("（分支 …，自
-  // main@`8e98234`（koine#537）开出；之后合并的 koine#538 …）"); "（#36、#37）" lists the PRs themselves.
+  // words of its own explains the text before it, also after a parenthetical nested in it ("（分支 …，自
+  // main@`8e98234`（koine#537）开出；之后合并的 koine#538 …）"); "（#36、#37）" and
+  // "（#36（实现）、#37（测试））" list the PRs themselves.
   const open = openParen(text, col);
-  if (open >= 0 && /[一-鿿]/.test(text.slice(open + 1, col))) return true;
+  if (open >= 0 && /[一-鿿]/.test(stripParens(text.slice(open + 1, col)))) return true;
   return MENTION_BEFORE.test(text.slice(start, col)) || MENTION_AFTER.test(paren ? after.slice(paren[0].length) : after);
 }
 
