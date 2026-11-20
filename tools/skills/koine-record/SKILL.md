@@ -21,7 +21,7 @@
 
 ## 批次记录
 
-10. 复制 [`templates/batch-record.md`](../../../templates/batch-record.md)，`kind` 写 `batch`；一批是一个 PR、一个 Task ID（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 的 TS-09）。
+10. 复制 [`templates/batch-record.md`](../../../templates/batch-record.md)，`kind` 写 `batch`；一批是一个 PR、一个 Task ID（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 的 TS-09）。上一份记录（开工记录或上一批）的 PR 还没合并时能不能开这一批，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
 11. 判据行写这一批勾了哪几条，或写第几次没有勾；推进了计数型判据就写 `criteria_progress`（[`docs/governance/metadata.md#批次记录`](../../../docs/governance/metadata.md#批次记录)）。
 12. 冻结清单以外新看到的问题，登记进状态页的发现登记，这个任务不处理（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 的 TS-08）；编号写进 YAML 头的 `findings`。
 13. 已经连续两批既没勾判据、也没推进计数型判据：改写停止记录（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 的 TS-07 第 2 项）。
