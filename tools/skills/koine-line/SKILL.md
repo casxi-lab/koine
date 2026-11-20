@@ -22,7 +22,7 @@
 ## 选任务
 
 5. 打开这条线的阶段状态页与阶段计划的推进队列；文件在哪里见 [`docs/governance/tracking.md#标识与职责`](../../../docs/governance/tracking.md#标识与职责)。
-6. 活动位的总则是 [`docs/governance/task-scoping.md#排序与记录`](../../../docs/governance/task-scoping.md#排序与记录) 的 TS-17、TS-18；各项目的读法在它的交付计划“任务行与执行”一节，koine 在 [`plans/koine.md#ts-规则的读法`](../../../plans/koine.md#ts-规则的读法)。只接活动位上的任务，一次只做一个。
+6. 活动位的总则是 [`docs/governance/task-scoping.md#排序与记录`](../../../docs/governance/task-scoping.md#排序与记录) 的 TS-17、TS-18；各项目的读法在它的交付计划“任务行与执行”一节，koine 在 [`docs/governance/task-scoping.md#读法表`](../../../docs/governance/task-scoping.md#读法表) 的 koine 一列。只接活动位上的任务，一次只做一个。
 7. 任务的范围只按任务行（[`docs/governance/task-scoping.md#任务行`](../../../docs/governance/task-scoping.md#任务行) 的 TS-01）；途中看到的别的问题去登记，不顺手改（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 的 TS-08）。
 
 ## 取上下文
