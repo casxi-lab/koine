@@ -27,20 +27,22 @@ Casxi（CASΞ / CΞ）的协调仓库 `casxi-lab/koine`（2026-11-17 由 `casxi-
 
 ## 目录职责
 
-```text
-docs/product/       最终需求与能力编号
-docs/architecture/  技术契约、接口与设计依据
-docs/decisions/     已采纳决策及其理由、替代关系
-docs/governance/    仓库、依赖、跟踪与同步规则
-docs/research/      有日期和边界的候选研究
-docs/proposals/     System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；CAS 提案记录（冻结前）
-plans/              交付范围、任务依赖、编号迁移；archive/plans/archive/ 为冻结的旧计划
-progress/projects/  项目聚合入口与各阶段唯一的当前状态
-progress/history/   已发生的验证与管理记录
-templates/          实际执行时使用的记录模板
-scripts/            本仓文档一致性检查
-tools/heavy/        本机共用的重任务锁 heavy.sh、配置、测试与部署说明
-```
+| 目录 | 说明 |
+| --- | --- |
+| [`docs/product/`](docs/product/) | 最终需求与能力编号 |
+| [`docs/architecture/`](docs/architecture/) | 技术契约、接口与设计依据 |
+| [`docs/decisions/`](docs/decisions/) | 已采纳决策及其理由、替代关系 |
+| [`docs/governance/`](docs/governance/) | 仓库、依赖、跟踪与同步规则 |
+| [`docs/research/`](docs/research/) | 有日期和边界的候选研究 |
+| [`docs/proposals/`](docs/proposals/) | System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；CAS 提案记录（冻结前） |
+| [`plans/`](plans/) | 交付范围、任务依赖、编号迁移；archive/plans/archive/ 为冻结的旧计划 |
+| [`progress/projects/`](progress/projects/) | 项目聚合入口与各阶段唯一的当前状态 |
+| [`progress/history/`](progress/history/) | 已发生的验证与管理记录 |
+| [`templates/`](templates/) | 实际执行时使用的记录模板 |
+| [`scripts/`](scripts/) | 本仓文档一致性检查 |
+| [`tests/`](tests/) | check-docs 的测试 |
+| [`tools/heavy/`](tools/heavy/) | 本机共用的重任务锁 heavy.sh、配置、测试与部署说明 |
+| [`.github/`](.github/) | CI 工作流与图像资源 |
 
 产品方向以 Rust/AArch64 自研微内核与 BCM2712 平台为基础：开发板为 Raspberry Pi 5 整板与 CM5（Raspberry Pi Compute Module 5），首个产品有横握手持直板与翻盖小本两个形态族，整机都用 CM5 加 kyto 自研载板（[ADR-0039](docs/decisions/0039-kyto-form-families-and-cm5-platform.md)）；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
 
