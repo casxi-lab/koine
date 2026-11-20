@@ -328,22 +328,24 @@ const MENTION_BEFORE = /(?:基于|变基|期间|依据|参照|对照|沿用|同�
 const MENTION_AFTER = /^[^，,；。（(]*?(?:的合并|合并后|合入后|之后|以后|之前|中的|所在|的批|的开工)/;
 
 /**
- * Start of the innermost full-width or ASCII parenthetical still open at `col`, else -1; a link's
- * destination ("[#537](…)") is not a parenthetical, and parentheses in inline code ("`[0, 0x4000)`")
- * do not count.
+ * The words of the innermost full-width or ASCII parenthetical still open at `col`: its text up to
+ * `col` without the parentheticals nested in it (either width closes either), else undefined. A
+ * link's destination ("[#537](…)") is not a parenthetical, and parentheses in inline code
+ * ("`[0, 0x4000)`") do not count.
  */
-function openParen(text: string, col: number): number {
+function openParenText(text: string, col: number): string | undefined {
   const plain = text.slice(0, col).replace(/`[^`]*`/g, m => ' '.repeat(m.length));
   let depth = 0;
+  let own = '';
   for (let i = col - 1; i >= 0; i--) {
     const ch = plain[i];
     if (ch === '）' || ch === ')') depth++;
     else if (ch === '（' || ch === '(') {
       if (depth > 0) depth--;
-      else if (!(ch === '(' && plain[i - 1] === ']')) return i;
-    }
+      else if (!(ch === '(' && plain[i - 1] === ']')) return own;
+    } else if (depth === 0) own = text[i] + own;
   }
-  return -1;
+  return undefined;
 }
 
 /**
@@ -361,8 +363,7 @@ function mentionClause(text: string, col: number, end: number, own?: EntityId): 
   // words of its own explains the text before it, also after a parenthetical nested in it ("（分支 …，自
   // main@`8e98234`（koine#537）开出；之后合并的 koine#538 …）"); "（#36、#37）" and
   // "（#36（实现）、#37（测试））" list the PRs themselves.
-  const open = openParen(text, col);
-  if (open >= 0 && /[一-鿿]/.test(stripParens(text.slice(open + 1, col)))) return true;
+  if (/[一-鿿]/.test(openParenText(text, col) ?? '')) return true;
   return MENTION_BEFORE.test(text.slice(start, col)) || MENTION_AFTER.test(paren ? after.slice(paren[0].length) : after);
 }
 

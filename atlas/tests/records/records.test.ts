@@ -669,6 +669,11 @@ describe('attribution', () => {
     expect(delivery('- 交付：本批的 krepi PR krepi#40（改 `split(` 一处）、krepi#41，以合并提交合并。').prs).toEqual(['krepi#40', 'krepi#41']);
     expect(delivery('- 交付：本批的 krepi PR krepi#40（只读 `[0, 0x4000_0000)` 之内，之后合并的 krepi#41 不改本批的文件）。')).toMatchObject({ prs: ['krepi#40'], mentionedPrs: ['krepi#41'] });
     expect(delivery('- 交付：本批的 krepi PR (分支 x，自 main@`8e982340`（krepi#38）开出；之后合并的 krepi#39 不改本批的文件)。')).toMatchObject({ prs: [], mentionedPrs: ['krepi#38', 'krepi#39'] });
+    // Nested parentheticals are those the depth counts: either width closes one, and parentheses in
+    // inline code neither open nor close one.
+    expect(delivery('- 交付：本批的 krepi PR（krepi#40（实现)、krepi#41（测试)），以合并提交合并。').prs).toEqual(['krepi#40', 'krepi#41']);
+    expect(delivery('- 交付：本批的 krepi PR（krepi#40 (`f)` 修正)、krepi#41），以合并提交合并。').prs).toEqual(['krepi#40', 'krepi#41']);
+    expect(delivery('- 交付：本批的 krepi PR krepi#40（`f(` 之后合并的 `)` krepi#41 不改本批的文件）。')).toMatchObject({ prs: ['krepi#40'], mentionedPrs: ['krepi#41'] });
   });
 
   it('本 PR: the adding PR carries the batch, and is the record\'s PR once git says which (data-adrs-records-3 b)', () => {
