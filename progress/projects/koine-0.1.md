@@ -14,7 +14,7 @@
 | koine/0.1/G01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00、T01 COMPLETE |
-| koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，空闲（已处置 4 项） |
+| koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，处置 DD-32、DD-33 中（已处置 4 项） |
 | koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00 COMPLETE；T03 已开工 |
 
 ## 任务
@@ -35,7 +35,7 @@
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T04 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
-| koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 4 项；[开工](../history/koine/2026-11-18-a02-t01-start.md)；批 [1](../history/koine/2026-11-18-a02-t01-batch1.md)、[2](../history/koine/2026-11-18-a02-t01-batch2.md)、[3](../history/koine/2026-11-19-a02-t01-batch3.md)、[4](../history/koine/2026-11-19-a02-t01-batch4.md)；D1–D5 各 4/4；`atlas/` 的 PR 用 4/6 |
+| koine/0.1/A02/T01 | IN PROGRESS | NOT RUN | 预留，处置 DD-32、DD-33 中；[开工](../history/koine/2026-11-18-a02-t01-start.md)；批 [1](../history/koine/2026-11-18-a02-t01-batch1.md)、[2](../history/koine/2026-11-18-a02-t01-batch2.md)、[3](../history/koine/2026-11-19-a02-t01-batch3.md)、[4](../history/koine/2026-11-19-a02-t01-batch4.md)；D1–D5 各 4/6；PR 用 4/6 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/C00/T02 | PLANNED | NOT RUN | — |
@@ -45,8 +45,9 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
-1. `koine/0.1/A01/T04`（A 线）：本批判据待开工记录；剩余预算 2 批。
-2. `koine/0.1/C00/T03`（G/C 线，已开工）：批 3（关闭）→ D1–D6；剩余预算 1 批。
+1. `koine/0.1/A02/T01`（A 线，预留，优先，已开工）：本批判据 D1–D5 的计数（批 5 条目 DD-32，批 6 条目 DD-33）；剩余预算 2 个 `atlas/` 的 PR。
+2. `koine/0.1/A01/T04`（A 线，预留行处置之后进入活动位）：本批判据待开工记录；剩余预算 2 批。
+3. `koine/0.1/C00/T03`（G/C 线，已开工）：批 3（关闭）→ D1–D6；剩余预算 1 批。
 
 ## 待负责人决定
 
@@ -88,6 +89,8 @@
 | DD-29 | 2026-11-19 | OPEN | `koine/0.1/A01/T01` 开工（独立审查） | [ADR-0056](../../docs/decisions/0056-koine-context-and-assignees.md) 复核条件的第 2 条（`koine/0.1/A01/T01` 的切片按 `context` 展开之后，必读层的中位数或最大值超过它冻结的上限时，复核 20 项与节锚点的写法）按开工时原型的读数已满足：上限 65,536 字节（其开工记录 D3），`koine@05997f92` 的推送数据包上带 `context` 的 3 份开工记录（`koine/0.1/G00/T03`、`koine/0.1/A01/T00`、`kyto/0.1/M00/T01`）的 `context` 展开后为 799,843、194,400、263,780 字节，`koine/0.1/A01/T01` 的开工记录在本 PR head 的 worktree 数据包上为 255,629 字节（`context` 249,976）；`context` 排在截断次序的末位，这些条目在切片中最先被截掉。复核结论按该节末句写入新的 ADR，0.1 没有任务行承担它。读数见项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a01-t01/` 的 `start-readings.md` 与 `final-scratch/out-head.jsonl` | 负责人或 G/C 线决定由谁、何时复核（结论写入新的 ADR）；切片命令不改冻结的上限与截断次序，批 2 的 PR 正文附按任务的截断统计供复核；不影响推送程序 | — |
 | DD-30 | 2026-11-19 | OPEN | `koine/0.1/C00/T03` 开工 | 两页改为索引（ADR-0058 决策 2）之后，不带提交、指向 `docs/architecture/microkernel.md` 与 `docs/architecture/kernel-formal-verification.md` 的 `路径:行` 引文指到索引：`koine@ea7f9aa9` 上现行页与研究中 53 处（krepi 0.1 状态页 6、`plans/krepi-id-migration.md` 1、kosmo 目标研究 10 份 46），ADR 与历史记录中另 18 处；[kosmo 目标研究的共用约定](../../docs/research/kosmo-target-foundations.md) 要求改写所引文字的提交同时更新引用 | 不在 `koine/0.1/C00/T03` 的判据中（TS-01）：同 DD-11，批 1 的记录写出旧版的钉住提交 `koine@ea7f9aa9` 供按旧版读；引文的写法属目标全集 0.2 的 Y05；要在本任务中改为钉住提交须负责人批准计划变更；告知 kosmo 与 krepi | — |
 | DD-31 | 2026-11-19 | OPEN | `koine/0.1/A01/T01` 关闭（koine#537 的作者报告与审查） | 切片命令的指针层取自必读层的全部段（截断之前，其开工记录 D2 的字面读法），含第 8 项的 `context` 段（连同被上限去掉的）与代码块中的示例。`koine@8e982340` 的数据包（组件仓库在推送 `20261120T001328Z` 的头，抽取器为合并后的 `atlas/`）上 214 个切片共 726 个指针：556 个由第 1–7 项在代码块之外引出；170 个只出自第 8 项，即带 `context` 的 5 个任务 178 个指针中的 170 个（`koine/0.1/C00/T03` 65 个中 64 个），其中 112 个只出自被上限去掉的段；只在代码块里出现的，第 1–7 项中 0 个，第 8 项中 1 个：`koine/0.1/A01/T01` 唯一的契约指针 `krepi@e099b40:docs/domains/memory/page-tables/contract.md`（88,646 字节）来自其 `context` 条目 `docs/governance/metadata.md#开工记录` 一节的 YAML 示例。这些是所引文档自己的引用，不是任务的；`koine/0.1/A01/T03` D2 的召回把指针层的覆盖计入。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a01-t01/close/`）：`python3 -I bin/pointer_origin.py runs/m8e98-slices.jsonl runs/m8e98/data mirrors`，首行输出“pointers by origin {'A': 556, 'C': 57, 'C-dropped': 112, 'C-in': 1} total 726” | `koine/0.1/A01/T03` 开工时纳入或拒绝（其 D2 的召回计入指针层，D6 写方法的限制），如按两种读法各报一次召回；改切片命令的指针读法会改 `koine/0.1/A01/T01` 已冻结的 D2 读法，0.1 其余任务行都不含，要改由负责人定；不是文档结构变化引起的，不归预留行；不影响推送程序 | `koine/0.1/A01/T03` |
+| DD-32 | 2026-11-19 | OPEN | `koine/0.1/C00/T03` 批 2（SC 对照） | 抽取器把组件的需求编号及其区间、列表中只写末段的成员读作路线图阶段 R00–R06（`FDT-R01`、`FDT-R01–R10`、`CTX-R01、R02、R03`、`FLD-R01 至 R04 与 R12`、`POWER-R05/R06`）：`koine@bf53cc21` 的 `atlas/shared/ids.ts` 第 100 行的 `RE_STAGE` 只要求前面不是 ASCII 单词字符，`extractor/sources/docs.ts` 第 228 行的 `docRefs` 据此写入 `backlinks.json`（阶段页的“被引用”、查询命令的 `backlinks`），站点正文（`src/components/markdown/plugins.ts` 第 86 行）把 `FDT-R01` 中的 R01 链到阶段页。批 2 第一次 SC 的合并 `b09143ff`（`8e982340` 加初稿 `53c5a888`）上，新索引页第 7 行的“FDT-R01–R10”成为 R01 的反向链接。`bf53cc21` 的数据包（组件仓库在推送 `20261120T010737Z` 的头）上 2,563 条阶段反向链接中 636 条（94 份文档）所在行的该阶段只出现在需求编号中：krepi、kalyx、kyto 的记录 45 份 97 条，三者的状态页 7 条，kalyx、krepi 的计划与 kalyx 0.2 的数据索引 38 条，其余 494 条在 ADR-0012、ADR-0025、冻结材料与 1 份 CAS 目标研究中；kosmo、koine 的文档没有；`7c46ca2a` 上（`atlas/` 未变）相同。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a02-t01-dd32/`）：`npx --prefix <koine@bf53cc21 的 atlas/ 目录，npm ci 之后> tsx bin/probe_stage.mts <同一 atlas/ 目录> tree-bf53cc21 runs/main/data/backlinks.json runs/stage-main.tsv`，末行“stage backlinks in backlinks.json 2563 (…); inside requirement ids only 636 in 94 documents; with a bare hit 1927” | 负责人 2026-11-19 以问题工具定“登记 DD，交预留行 A02/T01 先修”（推荐项）：`koine/0.1/A02/T01`（数据引起的抽取器修复，改 `shared/ids.ts`，站点随之改）；与 DD-33 根因不同，另为一条。不在内：单独写出、不接在带前缀编号之后的需求号（如“需求表 R06”“冻结 FLD-R 的 R06”“numbers 契约补写 R01、R02、R04”及括注之后的成员；`7c46ca2a` 上至少 11 行、15 处）要靠上下文；站点按 Markdown 节点逐个读，编号单独在代码段或强调中、成员在另一节点时（`` `TRM-R01`–`R05` ``），成员仍链到阶段，现有数据中这种写法的成员都不是 R00–R06。不影响推送程序 | `koine/0.1/A02/T01` |
+| DD-33 | 2026-11-19 | OPEN | `koine/0.1/C00/T03` 批 2（SC 对照） | 抽取器把记录中写的他方行为读作本记录的：`RecordReader` 判定本记录的行为与提及的同一读法缺两种标记，分在两个函数中。（甲）“交付”一条中说明本 PR 的括注里、在已闭合的嵌套括注之后写的 PR 读作本批的 PR：`koine@bf53cc21` 的 `atlas/extractor/sources/records.ts` 第 343–345 行（`mentionClause`）只比较 PR 之前最后一个左、右括号。（乙）以其他项目或非本记录任务开头的分句中的登记读作本记录登记了该发现：同文件第 665 行起的 `classifyFindingText`，第 705 行不看主语。批 2 第一次 SC 的合并 `b09143ff` 上，初稿第 17 行“本批的 koine PR（分支 …，自 main@`8e982340`（koine#537）开出；批 1 合并之后合并的 koine#538（…）与 koine#537（…）不改本批的文件）”使批 2 的 PR 读作 koine#538、koine#537（应为本 PR #539），第 58 行“kosmo 照告知的读法登记 UD-68（koine#538）”使 `join-finding-late-claim` 由 15 变为 16；在 `bf53cc21` 上以初稿措辞重放（合并 `cbd356bb`）同样为 #541、#538、#537 与 16。`bf53cc21` 上（甲）0 处；（乙）3 处，即 krepi V00/T12 与 V00/T13 两份计划变更记录中的 KD-188、KD-186、KD-190，都由 join 的晚登记一步去掉；`7c46ca2a` 上（`atlas/` 未变）相同。复现（同 DD-32 的目录）：`npx --prefix <koine@bf53cc21 的 atlas/ 目录，npm ci 之后> tsx bin/draft_readings.mts <同一 atlas/ 目录> progress/history/koine/2026-11-19-c00-t03-batch2.md drafts/batch2-53c5a888.md progress/data/krepi-0.1/README.md drafts/index-53c5a888.md`，首行“drafts/batch2-53c5a888.md: prs [casxi-build#538, casxi-build#537]; …; findings [UD-68]; resolves [DD-08]” | 负责人 2026-11-19 以问题工具定“登记 DD，交预留行 A02/T01 先修”（推荐项）：`koine/0.1/A02/T01`（数据引起的抽取器修复，只改 `records.ts`）；甲、乙在同一读法中，各改一处，不是同一缺陷；本行只余 2 个条目，为了让三处误读都归本行而不超出上限，合为一个条目、一个 PR。不在内：“交付”一条中不在说明性括注里、也没有提及字样的其他 PR 仍按设计读作本批的 PR；主语不在分句开头的写法（如“照 kosmo 的读法登记”）仍读作本记录登记。不影响推送程序 | `koine/0.1/A02/T01` |
 
 ### 已处置
 
