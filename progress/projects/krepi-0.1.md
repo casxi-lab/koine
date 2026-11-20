@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00–T03、T06–T08 已关闭，T04、T05 未开工 |
+| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00–T03、T06–T08 已关闭，T05 已开工，T04 未开工 |
 | krepi/0.1/F01 | IN PROGRESS | NOT RUN | 架构与安全基线（决策）；T00–T04、T06 已关闭（ADR-0020–ADR-0022、ADR-0034、ADR-0035、ADR-0049），T05、T07 未开工 |
 | krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5）；T00、T04 已关闭，T01 已开工，T02、T03 未开工 |
 | krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计）；T07–T09 已关闭，T00–T06、T10、T11 未开工 |
@@ -39,7 +39,7 @@
 | krepi/0.1/F00/T02 | COMPLETE | PASS | D1–D6 均已勾选；krepi #6 `80b53df`、kosmo #3 `e603a8b`、kalyx #3 `28b6f50`；三仓规则集已建，探测 PR 被拒；见 [关闭记录](../history/krepi/2026-11-05-f00-t02-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t02-start.md) |
 | krepi/0.1/F00/T03 | COMPLETE | PASS | D1–D6 均已勾选；krepi #8 `02d9ef4`、#9 `30ef0be`、#11 `93473d1`；QEMU 运行器在 CI 的 QEMU 8.2.2 上通过；见 [关闭记录](../history/krepi/2026-11-06-f00-t03-close.md)、[开工记录](../history/krepi/2026-11-05-f00-t03-start.md) |
 | krepi/0.1/F00/T04 | BLOCKED | NOT RUN | 队列第 23 位；负责人暂停（2026-11-10）：`kyto/0.1/H00` 的关闭记录合入前不开工、不占活动位；解除条件：该记录合入（[计划变更](../../plans/krepi-id-migration.md#拆分-krepi01f00t04-的计划变更2026-11-10)）；需要 Pi 5、继电器与 TFTP 主机（TS-11）；夜间 HIL 的固定维护人是负责人，夜间 FAIL、实验台故障、拒绝运行或收据不作证据时登记发现，在下一个工作会话内分派 |
-| krepi/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 26 位；依赖均已 COMPLETE，随 `krepi/0.1/F04/T08` 关闭进入活动位，未写开工记录 |
+| krepi/0.1/F00/T05 | IN PROGRESS | NOT RUN | 队列第 26 位；已开工，批 1 → D1–D4（krepi 1 个 PR，唯一一批）；见 [开工记录](../history/krepi/2026-11-20-f00-t05-start.md) |
 | krepi/0.1/F00/T06 | COMPLETE | PASS | D1–D6 均已勾选；krepi #21 `e88909c`、#23 `558a730`、#26 `cbcb10e`、#30 `3d3c62c`；见 [关闭记录](../history/krepi/2026-11-09-f00-t06-close.md)、[批 3 记录](../history/krepi/2026-11-09-f00-t06-batch3.md)、[开工记录](../history/krepi/2026-11-08-f00-t06-start.md) |
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t07-start.md) |
 | krepi/0.1/F00/T08 | COMPLETE | PASS | D1–D4 均已勾选；批 1 收紧三仓与组织的设置，改后 CodeQL krepi 42753020304、kosmo 42790738978、kalyx 42790749758 都为 success，未恢复；KD-26 已删去；见 [关闭记录](../history/krepi/2026-11-10-f00-t08-close.md)、[批 1 记录](../history/krepi/2026-11-09-f00-t08-batch1.md)、[开工记录](../history/krepi/2026-11-09-f00-t08-start.md) |
@@ -148,7 +148,7 @@ krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查�
 不是 linux-aarch64、缺 Docker 或缺固定镜像的主机，本机运行 `cargo xtask check --skip-formal` 与 `cargo xtask formal check`（krepi `AGENTS.md`）。每次开始推进 krepi 时，按 [证明驱动开发规范](../../docs/governance/proof-development.md#常设重验豁免与金丝雀) 查看上次之后的定时运行（金丝雀、校准、门的每周 fresh 运行），写入每周运行记录；上次查看见 [2026-11-17 的记录](../history/krepi/2026-11-17-weekly-runs.md)：门的首次每周 fresh 运行 44178103655 为 VERIFIED（有计划态陈述，记为 CURRENT, not fresh）；本库的定时一般晚 6–10 小时。
 
 1. `krepi/0.1/F00/T04`（第 23 位，依赖均已 COMPLETE，负责人暂停记 BLOCKED，`kyto/0.1/H00` 的关闭记录合入前不开工、不占活动位）：Pi 5 HIL 的版本登记表、回归清单与夜间运行，以「HIL 首版」的固定提交可用为判据级前提；预算 M，≤4 PR（krepi 与 ktema 合计）。
-2. `krepi/0.1/F00/T05`（第 26 位，依赖均已 COMPLETE，随 `krepi/0.1/F04/T08` 关闭进入活动位，未开工）：开工前写开工记录；已知失败台账、`cargo xtask check` 的台账检查与收据来源规则；预算 S，krepi 1 个 PR。
+2. `krepi/0.1/F00/T05`（第 26 位，IN PROGRESS）：批 1 → D1–D4：证据来源的说法，已知失败台账与 `cargo xtask check` 的读取，台账的生成子命令，main 上上传生成的台账；台账的 `finding` 写不透明编号（开工时的决定 2）。预算 S，krepi 1 个 PR，合并后写关闭记录。PR 改动 `xtask/`，在负责人批准的 head 上加 `full-check`。
 3. `krepi/0.1/F02/T01`（第 29 位，IN PROGRESS，[开工记录](../history/krepi/2026-11-19-f02-t01-start.md)）：批 1 已合并（krepi #63 `705310f`，勾选 D2，[批 1 记录](../history/krepi/2026-11-20-f02-t01-batch1.md)）。下一批是批 2（PR 2，D3，推进 D4、D6）：页表逻辑与页归属表、D3 与 D4 的主机测试和结果文件、page-tables 契约的 `paths` 块与 OPEN 路径行、3 个计划迭代器的 `next`（带 `spec`，注册表审查两名审查者加一名复核者、≤2 轮）、4 个编译失败用例、`page_tables.md` 与功能文档 `krepi.kernel.kernel-memory`（partial），经负责人批准 head 后加 `full-check` 合并；同一门运行的 `formal scoped` 做 3 次 attempt，取 Charon 墙钟的中位数按 A-R7 判断。Charon 的峰值内存另以 `/usr/bin/time -v` 测（开工时的决定 5），开工记录要在 linux-aarch64 的钉住镜像中运行，本机是 darwin-arm64、没有 Docker 与 GNU `time`：在哪里测待问负责人（KD-219）。批 2 的代理额度下一窗口再定（开工时的决定 6）；批 3 是 arch `mmu`、板级连线、默认镜像与 QEMU 用例。预算 M，≤4 PR，已用 1。
 4. `krepi/0.1/V00/T13`（第 30 位，依赖均已 COMPLETE，2026-11-18 计划变更新增，在活动位，未开工）：开工前写开工记录；金丝雀门一步的期限与作业上限在运行时由登记算出或按分片运行，`canary.rs` 不再写死，并加入 comparator 一步（KD-190、KD-186）；预算 S，krepi 1 个 PR，完整门 ≤2 次。
 5. `krepi/0.1/V02/T00`（第 36 位，依赖均已 COMPLETE，活动位由第 26、29、30 位占满，不在活动位，未开工）：开工前写开工记录；对象表的 Lean 规格、`specification.md` 与 `proof.md` 初稿与陈述哈希；预算 M，≤3 PR，完整门 ≤2 次，陈述与规格审查 ≤3 轮。
