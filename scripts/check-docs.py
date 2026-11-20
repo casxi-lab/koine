@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Validate local Markdown navigation, Casxi planning references, document front matter and categories.
+"""Validate local Markdown navigation, Casxi planning references, document front matter and categories,
+and the shape of the TS reading table (check_readings.py).
 
 Only the front matter check (check_metadata.py) needs a third-party package, PyYAML, pinned with hashes
 in requirements.txt and installed into the repository's .venv (ADR-0042).
@@ -22,6 +23,7 @@ from check_krepi_stages import (validate_kalyx_stages, validate_koine_stages, va
                                  validate_krepi_stages, validate_kyto_stages)
 from check_math import check_math
 from check_metadata import blank_front_matter, split_front_matter, validate_metadata
+from check_readings import validate_readings
 
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__", "node_modules"}
@@ -287,6 +289,9 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     if len(interface_ids) < 22 or set(interface_ids) != {f"IF-{number:02}" for number in range(1, len(interface_ids) + 1)}:
         errors.append("interface definitions must be unique/contiguous and retain IF-01 through IF-22")
     errors.extend(validate_decisions(root, docs))
+    # The TS reading table of docs/governance/task-scoping.md (ADR-0059).
+    reading_errors, reading_counts = validate_readings(root, docs)
+    errors.extend(reading_errors)
 
     cas_errors, cas_counts = validate_cas_tracks(root, docs)
     errors.extend(cas_errors)
@@ -312,7 +317,8 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
                     **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **kosmo_counts,
-                    **kyto_counts, **koine_counts, **record_counts, **metadata_counts, **document_counts}
+                    **kyto_counts, **koine_counts, **record_counts, **metadata_counts, **document_counts,
+                    **reading_counts}
 
 
 def main() -> int:

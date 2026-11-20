@@ -33,7 +33,7 @@
 
 ## 停止记录
 
-16. 对照 [`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 中 TS-07 的各项判断是不是要停；koine 的读法见 [`plans/koine.md#ts-规则的读法`](../../../plans/koine.md#ts-规则的读法)，其他项目见各自交付计划的“任务行与执行”。
+16. 对照 [`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 中 TS-07 的各项判断是不是要停；koine 的读法见 [`docs/governance/task-scoping.md#读法表`](../../../docs/governance/task-scoping.md#读法表) 的 koine 一列，其他项目见各自交付计划的“任务行与执行”。
 17. 仍用批次记录模板（[`templates/batch-record.md`](../../../templates/batch-record.md)），`kind` 写 `stop`，写清已勾与剩下的判据、受阻的原因与不超过 3 个处置选项。
 18. 状态页记 BLOCKED，写明依据与解除条件（[`docs/governance/task-scoping.md#排序与记录`](../../../docs/governance/task-scoping.md#排序与记录) 的 TS-18），然后结束这次工作。负责人只是叫暂停一下时不写这份记录，见 [`tools/skills/koine-line/SKILL.md#停下`](../koine-line/SKILL.md#停下)。
 

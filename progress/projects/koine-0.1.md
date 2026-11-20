@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | koine/0.1/G00 | COMPLETE | PASS | 4 个任务；T00–T03 COMPLETE |
-| koine/0.1/G01 | IN PROGRESS | NOT RUN | 2 个任务；T00 已开工 |
+| koine/0.1/G01 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00、T01 COMPLETE；T04 已开工 |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，空闲（已处置 6 项） |
@@ -25,7 +25,7 @@
 | koine/0.1/G00/T01 | COMPLETE | PASS | D1–D6 勾选；ADR-0057；[开工](../history/koine/2026-11-18-g00-t01-start.md)、[批 1](../history/koine/2026-11-18-g00-t01-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t01-close.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T02 | COMPLETE | PASS | D1–D5 勾选；ADR-0056；[开工](../history/koine/2026-11-18-g00-t02-start.md)、[批 1](../history/koine/2026-11-18-g00-t02-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t02-close.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T03 | COMPLETE | PASS | D1–D5 勾选；ADR-0058；[开工](../history/koine/2026-11-19-g00-t03-start.md)、[批 1](../history/koine/2026-11-19-g00-t03-batch1.md)、[关闭](../history/koine/2026-11-19-g00-t03-close.md)；登记 DD-19、DD-22–DD-25；预算 2 批，用 2 |
-| koine/0.1/G01/T00 | IN PROGRESS | NOT RUN | 已开工，判据未勾选；[开工](../history/koine/2026-11-19-g01-t00-start.md)：D1 88 项、D3 115 格，4 个问题已回答（OD-D09–OD-D12）；预算 2 批，用 0 |
+| koine/0.1/G01/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0059；[开工](../history/koine/2026-11-19-g01-t00-start.md)、[关闭](../history/koine/2026-11-20-g01-t00-close.md)；D1 88/88、D3 115/115；登记 DD-47；预算 2 批，用 1 |
 | koine/0.1/G01/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
 | koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
@@ -43,10 +43,9 @@
 
 ## 下一步
 
-按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
+按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
 1. `koine/0.1/A01/T04`（A 线，已开工）：本批判据 D1、D4（批 2，关闭）；剩余预算 1 批。
-2. `koine/0.1/G01/T00`（G/C 线，已开工）：本批判据 D1–D6（批 1）；剩余预算 2 批。
 
 ## 待负责人决定
 
@@ -67,11 +66,12 @@
 | OD-D06 | 2026-11-18 | 研究与目标全集代码的关系进 YAML、与代码表并存：目标研究的域文档写 `codes`，检查核对它与正文的代码小节和 krepi、kosmo、kyto 的代码表（负责人选“进 YAML，与代码表并存”，不是推荐项）；CAS 的 19 份只与正文核对（设计定，随 ADR 审阅） | [ADR-0057](../../docs/decisions/0057-koine-document-fields.md) 决策 6、7 |
 | OD-D07 | 2026-11-18 | `koine/0.1/C00/T00` 分两批：kyma 的 4 个文件一批，System、CAS 与工作区归档共 382 个文件一批；ADR-0055 决策 11 与规则页的“按项目分批”读作一个项目不拆到两批，即批准改 D5 分组的计划变更（负责人选“两批：kyma；System、CAS 与工作区归档 (Recommended)”） | [计划变更记录](../history/koine/2026-11-18-c00-t00-plan-change.md)；`koine/0.1/C00/T00` 的[开工记录](../history/koine/2026-11-18-c00-t00-start.md#冻结判据) D5 |
 | OD-D08 | 2026-11-19 | 内核的目标架构与形式化验证的组织以 krepi 的 `docs/architecture.md` 与 `docs/formal-verification.md` 为准；koine 的 `docs/architecture/microkernel.md` 与 `kernel-formal-verification.md` 在 krepi 承接其独有的内容（DD-22）之后改为索引，承接之前以钉住的旧版指向未承接的节（负责人选“以 krepi 为准，koine 两页改为索引 (Recommended)”）；kalyx、kosmo、kyto 的分界为设计定，随 ADR 审阅 | [ADR-0058](../../docs/decisions/0058-koine-architecture-split.md) 决策 1–4 |
-| OD-D09 | 2026-11-19 | 读法表中 kyto 的 TS-06 同 kalyx、kosmo：迁移对照读作该次计划变更的历史记录（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；批 1 写入 ADR |
-| OD-D10 | 2026-11-19 | kalyx 的 TS-07 第 8 项同 krepi，并推及会签判据上的等待：决策任务在 ADR 判据上等负责人决定、在会签判据上等 krepi 答复时都仍为 IN PROGRESS、占住活动位；会签不可用时照 kalyx 0.2 计划按 TS-11 记 BLOCKED，同时定 kalyx 的 TS-11 一格（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；批 1 写入 ADR |
-| OD-D11 | 2026-11-19 | TS-03 的末两句保留各项目现行口径，读法表逐格写明，不改任何任务的预算（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；批 1 写入 ADR |
-| OD-D12 | 2026-11-19 | koine 列的 TS-02、TS-04 写 koine 计划中的现行读法（同 krepi），注“规则推出”（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；批 1 写入 ADR |
+| OD-D09 | 2026-11-19 | 读法表中 kyto 的 TS-06 同 kalyx、kosmo：迁移对照读作该次计划变更的历史记录（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 7 |
+| OD-D10 | 2026-11-19 | kalyx 的 TS-07 第 8 项同 krepi，并推及会签判据上的等待：决策任务在 ADR 判据上等负责人决定、在会签判据上等 krepi 答复时都仍为 IN PROGRESS、占住活动位；会签不可用时照 kalyx 0.2 计划按 TS-11 记 BLOCKED，同时定 kalyx 的 TS-11 一格（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 8 |
+| OD-D11 | 2026-11-19 | TS-03 的末两句保留各项目现行口径，读法表逐格写明，不改任何任务的预算（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 9 |
+| OD-D12 | 2026-11-19 | koine 列的 TS-02、TS-04 写 koine 计划中的现行读法（同 krepi），注“规则推出”（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 10 |
 | OD-D13 | 2026-11-19 | skill 的源文件在 koine 仓库中版本化，在 `tools/skills/<名称>/SKILL.md`；`Calculator/.claude/skills/` 的五个条目链接到专用只读 worktree `worktrees/koine/skills-live`（detached 在 `origin/main`），合并后以 ff-only 更新；它长期保留，是磁盘清理的例外（负责人选推荐项）；`SKILL.md` 不写 YAML 头、不改类别表（规则推出）；快进由合并的会话做并核对树 ID（设计定） | `koine/0.1/A01/T04` 的[开工记录](../history/koine/2026-11-20-a01-t04-start.md#负责人的决定) D1 |
+| OD-D14 | 2026-11-20 | 读法表中 kalyx 的 TS-03、TS-10 照现稿写 kalyx 0.2 计划的“完整门的计数”：只计任务行点名的收口运行，PR 推送时的形式化运行不计，不按继承来的 krepi 计法；写死 0.2 的格随 kalyx 0.3 实例化的计划变更 PR 改（负责人选推荐项） | `koine/0.1/G01/T00` 的[关闭记录](../history/koine/2026-11-20-g01-t00-close.md#征询审查与批准)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 15 |
 
 ## 发现登记
 
@@ -106,6 +106,7 @@
 | DD-44 | 2026-11-20 | OPEN | `koine/0.1/A01/T04` 批 1 | 负责人说“先停一下”是临时叫停：停下在跑的工作，一两句确认，等下一个指示；不按 TS-18 记 BLOCKED、不重算活动位、不提议改状态页（负责人 2026-11-12 对 kalyx 线的说明）：只在会话记忆中；[任务边界规则](../../docs/governance/task-scoping.md#排序与记录) 的 TS-18 只写负责人暂停的任务记 BLOCKED，没有区分临时叫停。`koine-line` 第 23 步要用 | 负责人 2026-11-20 定（[批 1 记录](../history/koine/2026-11-20-a01-t04-batch1.md#负责人的决定) 的 (b)）：写进项目组的 `AGENTS.md`（`/Volumes/Repository/projects/calculator/AGENTS.md`，不在仓库中，同 heavy.sh 的规则，各账号从 `Calculator/` 开工的会话都加载）；项目组 AGENTS 载有本条之后，`koine/0.1/A01/T04` 的下一份记录把它记为 RESOLVED | `koine/0.1/A01/T04` |
 | DD-45 | 2026-11-20 | OPEN | `koine/0.1/A01/T04` 批 1 | [krepi 交付计划](../../plans/krepi.md#任务行与执行) 没有 kalyx、kosmo、kyto 交付计划“任务行与执行”中那样的“合并”一条（负责人批准哪些 PR，其余由会话在什么条件下、以什么身份合并）；[工作区](../WORKSPACE.md) 只写 krepi 的提交身份与在本机合并。本账号会话记忆中自行合并的授权只写到 casxi-cas、casxi-build 与 casxi-system（2026-10-14、10-15、10-26），krepi 线的做法（负责人批准 head 之后以 noreply 身份在本机 `--no-ff` 合并）只见于该线的记录、`krepi/0.1/V01/T00` 开工冻结的流程读法 S05（[附表](../data/krepi-0.1/v01-t00-sp.tsv)，依据写“krepi 公开仓库的合并惯例”）、交接材料与记忆。`koine-line` 第 20 步与 `koine-impl-pr` 第 11 步要用 | 交 krepi：合并规则是 krepi 交付计划的内容，koine 不改含义（[项目边界](../../plans/koine.md#项目边界)）；告知 krepi 线，它接收时在自己的发现登记中另登一条，本条记 TRANSFERRED | — |
 | DD-46 | 2026-11-20 | OPEN | `koine/0.1/A01/T04` 批 1（独立审查） | 上一份记录（开工记录或上一批）的 PR 合并之后才开下一批（负责人 2026-11-18 指出 `koine/0.1/G00/T00` 的开工记录与批 1 没有合并就做了批 2，要求改正）只在会话记忆中：[AGENTS](../../AGENTS.md) 第 29 行只写“先提交并推送，再推进下一批”；[任务边界规则](../../docs/governance/task-scoping.md#开工与执行) 的 TS-06 只要求先有开工记录，TS-09 只定一批一个 PR；[koine 交付计划](../../plans/koine.md#任务行与执行)、[CONTRIBUTING](../../CONTRIBUTING.md#分支与提交粒度) 与 [记录流程](../../docs/governance/tracking.md#一次工作的记录流程) 都没有写。较早的一条记忆（叠放的分支只开一个 PR，2026-10-15，casxi-cas 时期）与它相反，[附表](../data/koine-0.1/a01-t04-memory-rules.tsv) 按 TS-09 不登记。`koine-record` 第 10 步要用 | 交负责人决定落点（批 1 记录“负责人的决定”的 (b) 只含 DD-40–DD-44） | — |
+| DD-47 | 2026-11-20 | OPEN | `koine/0.1/G01/T00` 批 1 | [koine 0.1 阶段计划](../../plans/koine-0.1.md) 第 74 行（共用判据 SR）与第 218 行以文字写“koine 交付计划 TS-17 一行”“按 TS-17 一行计算”；读法表合入后，koine 活动位规则在 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格（ADR-0059 决策 11）。两处不是链接，不在开工记录 D3 改写的单元内，本批不改；koine 交付计划“TS 规则的读法”一节指向该格，读者照旧找得到 | 下一次改 koine 0.1 阶段计划的 koine 任务顺带只改写法（不改含义），不另建任务行；承接任务写“—”（ADR-0056 决策 9） | — |
 
 ### 已处置
 
