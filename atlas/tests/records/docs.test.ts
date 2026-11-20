@@ -125,6 +125,27 @@ describe('references', () => {
     ]);
   });
 
+  it('reads requirement ids, with their ranges and lists, as no roadmap stage', () => {
+    // progress/history/krepi/2026-11-16-v01-t00-start.md:113, 114 and 128 (shortened); the kalyx
+    // and kyto records and ADR-0025 write the other shapes.
+    const path = 'progress/history/krepi/2026-11-16-v01-t00-start.md';
+    const text = [
+      '    - 冻结需求清单为表 R 的 22 条：FDT-R01–R10、PGT-R01–R12。',
+      '    - 对应表中 PGT-R05–R07、R09 关于适配层硬件效果的部分列为未覆盖。',
+      '    - FDT-R02（不 panic）与 FDT-R10（确定性）的反例 STP。',
+      '- D1：`TRM-R01`–`R05`；D3：CTX-R01、R02、R03、R04；需求 FLD-R01 至 R04 与 R12；POWER-R05/R06 一行。',
+      '| ① | X2：FUN-R01、R02、R04–R06 | 调用 |',
+      '- R04（硬件侧的器件选型）与 R05 阶段；R00–R06 的验收。',
+    ].join('\n');
+    const stages = docRefs(path, parseMd(text)).filter(r => /^R0\d$/.test(r.target));
+    expect(stages).toEqual([
+      { target: 'R00', line: 6 },
+      { target: 'R04', line: 6 },
+      { target: 'R05', line: 6 },
+      { target: 'R06', line: 6 },
+    ]);
+  });
+
   it('reads a real record', () => {
     const path = 'progress/history/maintenance/2026-11-10-kyto-public.md';
     const refs = docRefs(path, parseMd(fixture('maintenance__2026-11-10-kyto-public.md')));

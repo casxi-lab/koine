@@ -98,6 +98,10 @@ const RE_OD = new RegExp(`${NB}OD-[KCUMD]?\\d{2}${NA}`, 'g');
 const RE_CAP = new RegExp(`${NB}CAP-\\d{2}${NA}`, 'g');
 const RE_IF = new RegExp(`${NB}IF-\\d{2}${NA}`, 'g');
 const RE_STAGE = new RegExp(`${NB}R0[0-6]${NA}`, 'g');
+// Requirement ids of a component contract ("FDT-R01", "`TRM-R02`") and the members a range or a
+// list names by their last segment ("FDT-R01–R10", "`TRM-R01`–`R05`", "CTX-R01、R02、R03",
+// "FLD-R01 至 R04 与 R12", "POWER-R05/R06"): no member is a roadmap stage.
+const RE_REQUIREMENT = new RegExp(`${NB}[A-Z][0-9A-Z]*-R\\d{2,3}${NA}(?:\`?(?:–|、|/|\\s*(?:至|与)\\s*)\`?R\\d{2,3}${NA})*`, 'g');
 // "krepi PR #34", "krepi #34", "krepi#34", "casxi-build #319"; and bare "PR #314" / "#314" (casxi-build).
 const RE_PR_REPO = new RegExp(`${NB}(${REPOS})(?: PR)? ?#(\\d+)${NA}`, 'g');
 const RE_PR_BARE = new RegExp(`(?<![0-9A-Za-z_/#-])(?:PR )?#(\\d{1,4})${NA}`, 'g');
@@ -133,6 +137,7 @@ export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: strin
     for (const id of members) push({ kind: 'work', id, start: s, end: e, raw: m[0], range: true });
     claim(s, e);
   }
+  for (const m of text.matchAll(RE_REQUIREMENT)) claim(m.index!, m.index! + m[0].length);
   const simple: [RegExp, RefKind, (m: RegExpMatchArray) => string][] = [
     [RE_WORK, 'work', m => m[0]],
     [RE_ADR, 'adr', m => `ADR-${m[1]}`],
