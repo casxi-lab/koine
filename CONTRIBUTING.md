@@ -108,7 +108,7 @@ git config --local core.hooksPath .githooks
 git config --local --get core.hooksPath
 ```
 
-`.githooks/commit-msg` 必须为可执行文件。钩子文件会随 Git 版本化，`core.hooksPath` 是每个 checkout 的本地配置；克隆或创建子模块后仍需在相应仓库检查。父仓钩子不代替子仓钩子。
+[`.githooks/commit-msg`](.githooks/commit-msg) 必须为可执行文件。钩子文件会随 Git 版本化，`core.hooksPath` 是每个 checkout 的本地配置；克隆或创建子模块后仍需在相应仓库检查。父仓钩子不代替子仓钩子。
 
 新 casxi 仓库首次提交前，复制该钩子、将示例改成相应项目用语并启用本地配置。不要通过全局 hooksPath 或跳过钩子来替代仓库规则。
 

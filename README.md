@@ -20,30 +20,32 @@ Casxi（CASΞ / CΞ）的协调仓库 `casxi-lab/koine`（2026-11-17 由 `casxi-
 | 理解设计 | [总体架构](docs/architecture/overview.md) → 其中的专题入口 |
 | 开发 Pi 5：发布镜像与控制电源 | [无卡网络启动](docs/architecture/pi5-network-boot.md)、[LCUS-1 继电器控制](docs/architecture/pi5-relay-control.md) |
 | 推进内核形式化 | [分层精化与可信边界](docs/architecture/kernel-formal-verification.md) → [krepi 形式化验证的组织](plans/krepi.md#形式化验证的组织) → [0.1 形式化验证里程碑](plans/krepi-0.1.md#形式化验证里程碑)；规格先行，与功能路线交错推进，应用侧 Lean/Lake 运行分别验收 |
-| 提案、设计与功能证明验收 | [证明驱动开发规范](docs/governance/proof-development.md) → [功能提案模板](templates/feature-proposal.md) → [实际对象等待提案](archive/docs/proposals/object-wait.md) |
+| 提案、设计与功能证明验收 | [证明驱动开发规范](docs/governance/proof-development.md) → [功能提案模板](templates/feature-proposal.md) |
 | 阅读内核研究与候选实验 | [2026-10 内核研究](docs/research/kernel-research-2026-10.md) → [实验矩阵](docs/research/kernel-experiments-2026-10.md)；研究不代表已采纳或验收 |
 | 确认责任与记录位置 | [工作约定](AGENTS.md)、[开发约定](CONTRIBUTING.md)、[仓库地图](docs/governance/repositories.md)、[跟踪规则](docs/governance/tracking.md) |
 | 查看进度与历史 | [阶段总览](progress/README.md)、[System 证据入口（冻结）](archive/progress/archive/system.md#证据索引)、[Linear 登记](progress/linear.md) |
 
 ## 目录职责
 
-```text
-docs/product/       最终需求与能力编号
-docs/architecture/  技术契约、接口与设计依据
-docs/decisions/     已采纳决策及其理由、替代关系
-docs/governance/    仓库、依赖、跟踪与同步规则
-docs/research/      有日期和边界的候选研究
-docs/proposals/     System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；CAS 提案记录（冻结前）
-plans/              交付范围、任务依赖、编号迁移；archive/plans/archive/ 为冻结的旧计划
-progress/projects/  项目聚合入口与各阶段唯一的当前状态
-progress/history/   已发生的验证与管理记录
-templates/          实际执行时使用的记录模板
-scripts/            本仓文档一致性检查
-tools/heavy/        本机共用的重任务锁 heavy.sh、配置、测试与部署说明
-```
+| 目录 | 说明 |
+| --- | --- |
+| [`docs/product/`](docs/product/) | 最终需求与能力编号 |
+| [`docs/architecture/`](docs/architecture/) | 技术契约、接口与设计依据 |
+| [`docs/decisions/`](docs/decisions/) | 已采纳决策及其理由、替代关系 |
+| [`docs/governance/`](docs/governance/) | 仓库、依赖、跟踪与同步规则 |
+| [`docs/research/`](docs/research/) | 有日期和边界的候选研究 |
+| [`docs/proposals/`](docs/proposals/) | System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；CAS 提案记录（冻结前） |
+| [`plans/`](plans/) | 交付范围、任务依赖、编号迁移；archive/plans/archive/ 为冻结的旧计划 |
+| [`progress/projects/`](progress/projects/) | 项目聚合入口与各阶段唯一的当前状态 |
+| [`progress/history/`](progress/history/) | 已发生的验证与管理记录 |
+| [`templates/`](templates/) | 实际执行时使用的记录模板 |
+| [`scripts/`](scripts/) | 本仓文档一致性检查 |
+| [`tests/`](tests/) | check-docs 的测试 |
+| [`tools/heavy/`](tools/heavy/) | 本机共用的重任务锁 heavy.sh、配置、测试与部署说明 |
+| [`.github/`](.github/) | CI 工作流与图像资源 |
 
 产品方向以 Rust/AArch64 自研微内核与 BCM2712 平台为基础：开发板为 Raspberry Pi 5 整板与 CM5（Raspberry Pi Compute Module 5），首个产品有横握手持直板与翻盖小本两个形态族，整机都用 CM5 加 kyto 自研载板（[ADR-0039](docs/decisions/0039-kyto-form-families-and-cm5-platform.md)）；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
 
-首次运行先用 `python3 -m venv .venv` 创建本仓环境，再用 `.venv/bin/python -m pip install --require-hashes -r requirements.txt` 装入锁定版本与哈希的 PyYAML；文档维护后运行 `.venv/bin/python scripts/check-docs.py` 和 `git diff --check`。只有 YAML 头的检查用 PyYAML（[文档元数据](docs/governance/metadata.md)），其余检查只用 Python 标准库；不跨仓共享环境，每个 worktree 各建一个。
+首次运行先用 `python3 -m venv .venv` 创建本仓环境（[`.gitignore`](.gitignore) 忽略 `.venv/`），再用 `.venv/bin/python -m pip install --require-hashes -r requirements.txt` 装入 [`requirements.txt`](requirements.txt) 锁定版本与哈希的 PyYAML；文档维护后运行 `.venv/bin/python scripts/check-docs.py` 和 `git diff --check`。只有 YAML 头的检查用 PyYAML（[文档元数据](docs/governance/metadata.md)），其余检查只用 Python 标准库；不跨仓共享环境，每个 worktree 各建一个。
 
 三个仓库共用的重任务锁 `heavy.sh` 及其配置在 `tools/heavy/`，用法见 [README](tools/heavy/README.md)，部署与回退见 [DEPLOY](tools/heavy/DEPLOY.md)；本机安装在项目组的 `artifacts/casxi-cas/locks/`，与这里逐字节相同，更新时整体替换。
