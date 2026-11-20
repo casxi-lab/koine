@@ -126,8 +126,8 @@ describe('references', () => {
   });
 
   it('reads requirement ids, with their ranges and lists, as no roadmap stage', () => {
-    // progress/history/krepi/2026-11-16-v01-t00-start.md:113, 114 and 128; the kalyx, kyto and
-    // kyma records and ADR-0025 write the other shapes.
+    // progress/history/krepi/2026-11-16-v01-t00-start.md:113, 114 and 128 (shortened); the kalyx
+    // and kyto records and ADR-0025 write the other shapes.
     const path = 'progress/history/krepi/2026-11-16-v01-t00-start.md';
     const text = [
       '    - 冻结需求清单为表 R 的 22 条：FDT-R01–R10、PGT-R01–R12。',
