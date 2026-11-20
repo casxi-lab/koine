@@ -71,6 +71,7 @@
 | OD-D11 | 2026-11-19 | TS-03 的末两句保留各项目现行口径，读法表逐格写明，不改任何任务的预算（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 9 |
 | OD-D12 | 2026-11-19 | koine 列的 TS-02、TS-04 写 koine 计划中的现行读法（同 krepi），注“规则推出”（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 10 |
 | OD-D13 | 2026-11-19 | skill 的源文件在 koine 仓库中版本化，在 `tools/skills/<名称>/SKILL.md`；`Calculator/.claude/skills/` 的五个条目链接到专用只读 worktree `worktrees/koine/skills-live`（detached 在 `origin/main`），合并后以 ff-only 更新；它长期保留，是磁盘清理的例外（负责人选推荐项）；`SKILL.md` 不写 YAML 头、不改类别表（规则推出）；快进由合并的会话做并核对树 ID（设计定） | `koine/0.1/A01/T04` 的[开工记录](../history/koine/2026-11-20-a01-t04-start.md#负责人的决定) D1 |
+| OD-D14 | 2026-11-20 | 读法表中 kalyx 的 TS-03、TS-10 照现稿写 kalyx 0.2 计划的“完整门的计数”：只计任务行点名的收口运行，PR 推送时的形式化运行不计，不按继承来的 krepi 计法；写死 0.2 的格随 kalyx 0.3 实例化的计划变更 PR 改（负责人选推荐项） | `koine/0.1/G01/T00` 的[关闭记录](../history/koine/2026-11-20-g01-t00-close.md#征询审查与批准)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 15 |
 
 ## 发现登记
 
