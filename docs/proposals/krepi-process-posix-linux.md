@@ -24,7 +24,7 @@ decided_by: [ADR-0034]
 | `sa` | [`archive/plans/archive/system.md`][sa] | `ifc` | [`docs/architecture/interfaces.md`][ifc] |
 | `st` | [`progress/projects/krepi-0.1.md`][st] | `sls` | [`docs/architecture/standard-library-support.md`][sls] |
 | `a05` | [`docs/decisions/0005-rust-microkernel.md`][a05] | `csc` | [`docs/architecture/cas-system-codesign.md`][csc] |
-| `a07` | [`docs/decisions/0007-userspace-standard-libraries.md`][a07] | `kres` | [`docs/research/kernel-research-2026-10.md`][kres] |
+| `a07` | [`docs/decisions/0007-userspace-standard-libraries.md`][a07] | `kres` | [`archive/docs/research/kernel-research-2026-10.md`][kres] |
 | `a09` | [`docs/decisions/0009-native-runtime-providers.md`][a09] | `h1013` | [`archive/progress/history/system/2026-10-13-glibc-native-configuration.md`][h1013] |
 | `a20` | [`docs/decisions/0020-krepi-threat-model-integrity.md`][a20] | `h1015` | [`archive/progress/history/system/2026-10-15-glibc-linux-layer-decisions.md`][h1015] |
 | `a21` | [`docs/decisions/0021-krepi-object-abi-vm-execution.md`][a21] | `h1101` | [`archive/progress/history/system/2026-11-01-plan-archive.md`][h1101] |
@@ -710,7 +710,7 @@ ADR 合并时：“待负责人决定”删去 OD-K04（[`st:152`][st]，按停�
 [ifc]: ../architecture/interfaces.md
 [sls]: ../architecture/standard-library-support.md
 [csc]: ../architecture/cas-system-codesign.md
-[kres]: ../research/kernel-research-2026-10.md
+[kres]: ../../archive/docs/research/kernel-research-2026-10.md
 [h1013]: ../../archive/progress/history/system/2026-10-13-glibc-native-configuration.md
 [h1015]: ../../archive/progress/history/system/2026-10-15-glibc-linux-layer-decisions.md
 [h1101]: ../../archive/progress/history/system/2026-11-01-plan-archive.md

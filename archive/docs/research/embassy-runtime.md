@@ -1,14 +1,14 @@
 # Embassy 异步运行时与 CAS 服务设计参考
 
-研究日期：2026-10-08。本文保存后续 system 服务层与 CAS 开发可复用的设计参考；依赖选型和候选实验均未验收。当前未向实现仓库加入 Embassy，也未创建 `casxi-cas`。实际工作进度只在 [工作区](../../progress/WORKSPACE.md) 与 [System 项目记录](../../archive/progress/archive/system.md) 维护。
+研究日期：2026-10-08。本文保存后续 system 服务层与 CAS 开发可复用的设计参考；依赖选型和候选实验均未验收。当前未向实现仓库加入 Embassy，也未创建 `casxi-cas`。实际工作进度只在 [工作区](../../../progress/WORKSPACE.md) 与 [System 项目记录](../../progress/archive/system.md) 维护。
 
 ## 适用边界
 
-建议保留 Casxi 自研微内核，以 Embassy 的异步任务、通知、定时和有界通信作为用户态服务的参考，并在具备基础机制后评估复用。数学核心保持运行时无关；采用 async 与否不改变 [微内核架构](../architecture/microkernel.md) 的保护域和权限边界。
+建议保留 Casxi 自研微内核，以 Embassy 的异步任务、通知、定时和有界通信作为用户态服务的参考，并在具备基础机制后评估复用。数学核心保持运行时无关；采用 async 与否不改变 [微内核架构](../../../docs/architecture/microkernel.md) 的保护域和权限边界。
 
 Embassy executor 0.10.0 提供静态任务存储、按唤醒就绪任务执行及自定义平台入口；其 `platform-cortex-ar` 面向特权态裸机，文档列明单核限制，不提供该平台的 interrupt executor。这个平台能力不等同于 Pi 5 的启动、BCM2712/RP1 驱动或 Casxi EL0 适配。[官方 executor 0.10.0 文档](https://docs.embassy.dev/embassy-executor/0.10.0/std/index.html)
 
-`embassy-rp` 0.10.0 的目标是 RP2040/RP235x 微控制器。它可作为未来外设协处理器固件的候选，但不能当成 Raspberry Pi 5 的 HAL；Pi 5 的 BCM2712、RP1、PCIe 与设备中断仍按 [硬件基线](../decisions/0004-raspberry-pi-5-platform.md) 独立适配。[官方 RP HAL 0.10.0 文档](https://docs.embassy.dev/embassy-rp/0.10.0/rp235xb/index.html)
+`embassy-rp` 0.10.0 的目标是 RP2040/RP235x 微控制器。它可作为未来外设协处理器固件的候选，但不能当成 Raspberry Pi 5 的 HAL；Pi 5 的 BCM2712、RP1、PCIe 与设备中断仍按 [硬件基线](../../../docs/decisions/0004-raspberry-pi-5-platform.md) 独立适配。[官方 RP HAL 0.10.0 文档](https://docs.embassy.dev/embassy-rp/0.10.0/rp235xb/index.html)
 
 ## 两层调度与系统接口
 
@@ -26,7 +26,7 @@ IRQ 顶半部只完成必要的设备确认、状态发布和通知；耗时解�
 
 ## CAS 核心的可移植性与预算
 
-`casxi-cas` 按普通 Rust 库与用户态程序设计，数学核心和服务正常使用 `std` 与生态依赖，不要求 `no_std`。数学核心、作业状态和平台适配分开组织，不要求立即建立多个 crate；算法不绑定 Embassy、设备 HAL 或特定 syscall，主机数学测试与 Casxi 用户态运行共用算法。Casxi 用户态标准库与平台接入由 system 提供，见 [标准库支持](../architecture/standard-library-support.md)。作业配额、表达式膨胀和取消仍属于 CAS 的应用行为，独立于标准库选择。
+`casxi-cas` 按普通 Rust 库与用户态程序设计，数学核心和服务正常使用 `std` 与生态依赖，不要求 `no_std`。数学核心、作业状态和平台适配分开组织，不要求立即建立多个 crate；算法不绑定 Embassy、设备 HAL 或特定 syscall，主机数学测试与 Casxi 用户态运行共用算法。Casxi 用户态标准库与平台接入由 system 提供，见 [标准库支持](../../../docs/architecture/standard-library-support.md)。作业配额、表达式膨胀和取消仍属于 CAS 的应用行为，独立于标准库选择。
 
 长计算可采用候选接口 `EvaluationJob::step(work_budget)`，返回继续、完成、取消或资源耗尽。预算分别约束操作步数、表达式节点、大整数位长、递归/显式栈深度与中间存储；步数预算不直接等于真实时间上限。每个检查点保持可恢复状态，临时结果在成功后提交。难以切分的算法可放进独立、可抢占的工作线程或进程。
 

@@ -134,7 +134,7 @@ c \xrightarrow{\;o\;} c' \text{ at } v' ,\quad c' \xrightarrow{\;\mathrm{undo}\;
 | kalyx | 交出自洽的编码字节，解码受检 | 存储与介质 | kalyx 的往返与模糊测试 |
 | kosmo | 文档真相不在视图，重启后只从文档重建视图；耐久代次确认之前不显示“已保存”；提交带请求身份，结果未知时按身份查询，不以新身份重放；旧版本结果不显示为当前 | 未提交的编辑；主机预览不证明任何断电行为 | kosmo 的替身测试；设备上的联合测试归 krepi |
 
-出处：IF-06 的 krepi 一侧 `plans/krepi-target-scope.md:93`「写完成、原子可见与耐久分开，结果未知可查询」；旧树的恢复契约 `docs/architecture/system-recovery.md:25`「阶段结果未知时重新挂载并核对持久状态，不凭超时假定回滚，也不使用新操作身份盲重放。」；kosmo 的视图规则 `kosmo:docs/scope.md:77-79`「After a restart, kosmo rebuilds its views. Documents and jobs never depend……are not guaranteed to survive.」；预览的限度 `docs/architecture/application-platform.md:119`「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试。」
+出处：IF-06 的 krepi 一侧 `plans/krepi-target-scope.md:93`「写完成、原子可见与耐久分开，结果未知可查询」；旧树的恢复契约 `archive/docs/architecture/system-recovery.md:25`「阶段结果未知时重新挂载并核对持久状态，不凭超时假定回滚，也不使用新操作身份盲重放。」；kosmo 的视图规则 `kosmo:docs/scope.md:77-79`「After a restart, kosmo rebuilds its views. Documents and jobs never depend……are not guaranteed to survive.」；预览的限度 `docs/architecture/application-platform.md:119`「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试。」
 
 ### 替身、端口与契约测试
 
@@ -814,7 +814,7 @@ pub enum ServiceEvent { EpochChanged(Epoch), Invalidated(Vec<RegionId>) }
 **工程要点**
 
 1. 耐久代次确认之前不显示“已保存”；tmpfs 阶段显示“未持久”。
-2. “结果未知”是一种可见的状态，按请求身份查询，不以新身份重放（`docs/architecture/system-recovery.md:25`「不凭超时假定回滚，也不使用新操作身份盲重放。」）。
+2. “结果未知”是一种可见的状态，按请求身份查询，不以新身份重放（`archive/docs/architecture/system-recovery.md:25`「不凭超时假定回滚，也不使用新操作身份盲重放。」）。
 3. 视图只从文档重建，视图状态可丢；文档与作业不依赖视图中的指针。
 4. 缓存结果按引擎版本与输入摘要核对，不符的标为过期；大文档重开时的重算按后台策略排队，不可见页面只标过期、显示时再算。
 5. 按停顿提交（B62）：停顿的判定经注入的时钟；kosmo `docs/scope.md` 中“未提交的编辑不保证保留”一句随之改为“最后一次停顿之后的编辑不保证保留”（研究的建议，改 kosmo 文字的是承接任务）。
@@ -1462,7 +1462,7 @@ IF-06 的参与方含 ui：`docs/architecture/interfaces.md:16`「EL0 VFS/bundle
 
 1. 文档只经文档服务读写：kosmo 不直接写文档文件；保存、打开、重命名、删除文档都是文档服务的请求，崩溃一致性只在一处实现。
 2. 保存状态的四种结果：写完成、原子可见、耐久、结果未知，界面分别表达；tmpfs 阶段显示“未持久”；结果未知时按请求身份查询。
-3. 受控关机与低电量：收到“请保存”的请求后提交未提交的编辑并请求保存，等到耐久代次再确认（`docs/architecture/system-recovery.md:31`「请求应用保存版本化文档，等待文件服务返回耐久代次。」）；低电保存的时限由 krepi 的电源服务给出。
+3. 受控关机与低电量：收到“请保存”的请求后提交未提交的编辑并请求保存，等到耐久代次再确认（`archive/docs/architecture/system-recovery.md:31`「请求应用保存版本化文档，等待文件服务返回耐久代次。」）；低电保存的时限由 krepi 的电源服务给出。
 4. 文件组织界面：设备管理中的文件列表、容量与配额经 VFS 与命名空间服务，受目录授权约束，kosmo 只显示被授权的部分。
 5. 导入与导出：图片导入 Notes、文档与电脑交换经文件服务，做版本、大小与类型校验；受限模式下由服务拒绝，kosmo 只显示结果与原因。
 6. 主机预览：kosmo 在主机上不建文档文件格式；测试样例与导出可以写在被忽略的产物目录中，但不作为可以再打开的文档。

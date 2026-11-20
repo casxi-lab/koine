@@ -556,7 +556,7 @@ DR23 要求“区分校验与认证”（C10）。本提案用五个词，下面
 [kfv]: ../architecture/kernel-formal-verification.md
 [mk]: ../architecture/microkernel.md
 [ap]: ../architecture/application-platform.md
-[sr]: ../architecture/system-recovery.md
+[sr]: ../../archive/docs/architecture/system-recovery.md
 [ri]: ../architecture/runtime-integration.md
 [sls]: ../architecture/standard-library-support.md
 [cap]: ../product/capabilities.md

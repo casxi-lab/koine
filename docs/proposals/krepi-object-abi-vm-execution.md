@@ -18,7 +18,7 @@ decided_by: [ADR-0021]
 | 缩写 | 文件 | 缩写 | 文件 |
 | --- | --- | --- | --- |
 | `plan` | [`plans/krepi-0.1.md`][plan] | `mk` | [`docs/architecture/microkernel.md`][mk] |
-| `scope` | [`plans/krepi-target-scope.md`][ts] | `mc` | [`docs/architecture/multicore.md`][mc] |
+| `scope` | [`plans/krepi-target-scope.md`][ts] | `mc` | [`archive/docs/architecture/multicore.md`][mc] |
 | `krepi-plan` | [`plans/krepi.md`][kp] | `ap` | [`docs/architecture/application-platform.md`][ap] |
 | `adr17` | [`docs/decisions/0017-krepi-refoundation.md`][a17] | `ifc` | [`docs/architecture/interfaces.md`][ifc] |
 | `adr18` | [`docs/decisions/0018-krepi-0.1-plan-change.md`][a18] | `kfv` | [`docs/architecture/kernel-formal-verification.md`][kfv] |
@@ -539,7 +539,7 @@ D5 要求同一提交改写与选定模型不一致的内核栈说明；开工�
 [kp]: ../../plans/krepi.md
 [mig]: ../../plans/krepi-id-migration.md
 [mk]: ../architecture/microkernel.md
-[mc]: ../architecture/multicore.md
+[mc]: ../../archive/docs/architecture/multicore.md
 [ap]: ../architecture/application-platform.md
 [ifc]: ../architecture/interfaces.md
 [kfv]: ../architecture/kernel-formal-verification.md

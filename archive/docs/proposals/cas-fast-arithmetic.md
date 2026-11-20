@@ -6,7 +6,7 @@
 - 功能任务 / 证明任务：cas/0.5/F08/T00–T06；cas/0.5/V09/T00–T03（[0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f08-渐近快速算术) 的 cas/0.5/F08 与 [cas/0.5/V09](../../plans/archive/cas-0.5.md#cas05v09-渐近快速算术)）。任务状态只维护在 [0.5 阶段状态](../../progress/archive/cas-0.5.md)。
 - 提案工作状态：IN PROGRESS（版本 1 已接受，规格经 casxi-cas [PR #31](https://github.com/erthoaers/casxi-cas/pull/31) 合并（`b401d4b`），审查见 [地基组件的规格](../../progress/history/cas/2026-10-14-component-specs.md)；规格模块登记在 casxi-cas `verification/targets.json` 的 `specifications` 中，由门构建并审计；机器字素域、中国剩余、有理重建、多模方法与稠密/稀疏快速算法的实现属于 cas/0.5/F08，提取资格与精化证明属于 cas/0.5/V09/T01–T03）。
 - 迁移说明：版本 1 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `566c568` 的版本（`git show 566c568:docs/proposals/cas-fast-arithmetic.md`）；自 casxi-cas 合并提交 `f2450a6` 起，这些内容只在 casxi-cas 维护。
-- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`。需求依据中留在本仓库的是 [0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f08-渐近快速算术) 对 cas/0.5/F08 的要求、[横切前置工程](../../../docs/research/cas-target/x-cross-cutting.md) 与 [ADR-0010](../../../docs/decisions/0010-cas-foundations-and-formal-verification.md)；功能文档与既有代码的依据见 casxi-cas `requirements.md` 的 Sources。
+- 流程依据：[CAS 证明驱动开发规范](../governance/cas-proof-development.md) 与 [CAS 形式化验证契约](../architecture/cas-formal-verification.md)；证明工程与固定工具见 casxi-cas 的 `docs/formal-verification.md`。需求依据中留在本仓库的是 [0.5 阶段计划](../../plans/archive/cas-0.5.md#cas05f08-渐近快速算术) 对 cas/0.5/F08 的要求、[横切前置工程](../../../docs/research/cas-target/x-cross-cutting.md) 与 [ADR-0010](../../../docs/decisions/0010-cas-foundations-and-formal-verification.md)；功能文档与既有代码的依据见 casxi-cas `requirements.md` 的 Sources。
 
 ## 需求索引
 

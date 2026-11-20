@@ -60,7 +60,7 @@ koine 两页只写跨项目的约束与验收：保护域与职责的分工、GU
 
 | 项目 | 实现仓库的页（为准的内容） | koine 的对应页（为准的内容） | 依据 |
 | --- | --- | --- | --- |
-| kalyx | `docs/architecture.md`（组件与验证等级、项表示、系数域、Context API、错误种类）、`docs/formal-verification.md`、`docs/semantics.md`、组件的 `contract.md` | [协同设计](../architecture/cas-system-codesign.md)：CAS 负载对内核、标准库、服务与 UI 的要求（IF-02、IF-21）；[CAS 形式化验证契约](../architecture/cas-formal-verification.md) 冻结 | CONTRIBUTING 已写 CAS 组件语义以 kalyx 的 `contract.md` 为准；kalyx 的 `docs/architecture.md` 不写内核与标准库的要求（9 节都是库内设计） |
+| kalyx | `docs/architecture.md`（组件与验证等级、项表示、系数域、Context API、错误种类）、`docs/formal-verification.md`、`docs/semantics.md`、组件的 `contract.md` | [协同设计](../architecture/cas-system-codesign.md)：CAS 负载对内核、标准库、服务与 UI 的要求（IF-02、IF-21）；[CAS 形式化验证契约](../../archive/docs/architecture/cas-formal-verification.md) 冻结 | CONTRIBUTING 已写 CAS 组件语义以 kalyx 的 `contract.md` 为准；kalyx 的 `docs/architecture.md` 不写内核与标准库的要求（9 节都是库内设计） |
 | kosmo | `docs/architecture.md`（编辑结构、版本、宿主作业层、框架、渲染、显示栈）、`docs/scope.md`、`docs/requirements/display-and-devices.md` | [应用平台](../architecture/application-platform.md)：应用模型、统一作业契约与 GUI 接入；[IF-03 公式转换约定](../architecture/formula-conversion.md)；[接口清单](../architecture/interfaces.md) 的 IF-23、IF-24 | `formula-conversion.md` 页首已写两方规则各在自己的仓库，本页只写分界；kosmo 的宿主作业层是 kosmo 一侧的实现 |
 | kyto | 没有 `docs/architecture.md`；`docs/scope.md`（目标范围与规则）、`docs/bench/` 的需求、契约与格式（实验台工具） | [Pi 5 与 CM5 平台契约](../architecture/hardware-platform.md)：krepi 与 kyto 共用的板级约束，CM5 一节为一处之家；两份 pi5 页冻结 | ADR-0041 决策 42 定 CM5 一节为一处之家；kyto 的 `docs/scope.md` 不写 CM5 的细节 |
 

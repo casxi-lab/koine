@@ -778,7 +778,7 @@ IF-20 要的“输入到呈现”是 $t_6 - t_0$，其中 $t_5 - t_0$ 是软件�
 **理论基础**
 
 - presentation-time 把呈现时刻定义为内容第一次在主输出上变成光的时刻，并用 `vsync`、`hw_clock`、`hw_completion`、`zero_copy` 标志说明时刻的来源与性质；`discarded` 表示从未显示。
-- 协同设计要求显示提交与实际呈现分开：`docs/architecture/cas-system-codesign.md:110`「显示提交与实际呈现分开，尚无实际呈现测量路径时明确只测到提交」；内核实验的规则 `docs/research/kernel-experiments-2026-10.md:144`「若只取得 compositor 提交时间，必须标为软件路径子项」。
+- 协同设计要求显示提交与实际呈现分开：`docs/architecture/cas-system-codesign.md:110`「显示提交与实际呈现分开，尚无实际呈现测量路径时明确只测到提交」；内核实验的规则 `archive/docs/research/kernel-experiments-2026-10.md:144`「若只取得 compositor 提交时间，必须标为软件路径子项」。
 - 全链路追踪：`docs/architecture/interfaces.md:46`「全链路追踪分别记录排队、计算、传输、版本提交、布局/显示提交和实际呈现」。
 
 **实际应用**

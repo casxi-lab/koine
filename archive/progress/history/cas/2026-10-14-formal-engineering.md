@@ -1,6 +1,6 @@
 # 2026-10-14 CAS 形式化工程起步（cas/0.5/V00）
 
-用户要求开始 CAS 0.5.0 的形式化验证。按 [0.5 阶段计划](../../../plans/archive/cas-0.5.md#cas05v00-形式化工程与准入流程) 与 [CAS 形式化验证契约](../../../../docs/architecture/cas-formal-verification.md)，本次从 cas/0.5/V00 着手：固定工具链并做资格回归（T00），对实际源码做提取试验、确定提取边界并建立外部模型（T01），建立证明工程、目标登记与收据（T02），把 required 门、变更影响检查与变异负例接入 `cargo xtask check`（T03），建立遗留清单（T05）。为了让门有真实的证明可查，选取素数域机器字运算作为试点目标。本记录是执行记录；技术说明在 casxi-cas 的 `docs/formal-verification.md`。
+用户要求开始 CAS 0.5.0 的形式化验证。按 [0.5 阶段计划](../../../plans/archive/cas-0.5.md#cas05v00-形式化工程与准入流程) 与 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md)，本次从 cas/0.5/V00 着手：固定工具链并做资格回归（T00），对实际源码做提取试验、确定提取边界并建立外部模型（T01），建立证明工程、目标登记与收据（T02），把 required 门、变更影响检查与变异负例接入 `cargo xtask check`（T03），建立遗留清单（T05）。为了让门有真实的证明可查，选取素数域机器字运算作为试点目标。本记录是执行记录；技术说明在 casxi-cas 的 `docs/formal-verification.md`。
 
 ## 范围
 

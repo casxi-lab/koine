@@ -11,7 +11,7 @@ decided_by: [ADR-0017]
 - 责任仓库 / 支持配置：system 交付独立工具探测与有限指令证明；build 维护需求和跨层契约。AArch64 64 位、EL1、实际 soft-float 目标；本轮不改生产实现。
 - 对应功能 / 证明任务：`system/M08/T00–T04`、`system/V03/T06`、`system/V04/T00`；不新增编号，不缩减既有关闭条件。
 - 提案工作状态：实验设计；任务成绩以 [system 项目页](../../progress/archive/system.md) 为准。
-- 需求依据：实际 CPU/console lease、开发分支的 transaction/publication/CPU-local 以及并发所有权契约；参见 [多核架构](../../../docs/architecture/multicore.md)、[形式化架构](../../../docs/architecture/kernel-formal-verification.md)。
+- 需求依据：实际 CPU/console lease、开发分支的 transaction/publication/CPU-local 以及并发所有权契约；参见 [多核架构](../architecture/multicore.md)、[形式化架构](../../../docs/architecture/kernel-formal-verification.md)。
 
 ## 需求与非目标
 

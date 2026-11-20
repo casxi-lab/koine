@@ -87,7 +87,7 @@ BCM2712 内设备和经 PCIe 连接的 RP1 分开适配。先建立独立调试 
 | [微内核](microkernel.md) | 保护域、对象/权限、IPC、预算、设备与恢复、故障/性能准则 |
 | [Pi 5 与 CM5 平台](hardware-platform.md) | 启动/固件、地址、BCM2712/RP1、DMA、供电散热；CM5 的已核对事实 |
 | [无卡网络启动](pi5-network-boot.md) / [继电器控制](pi5-relay-control.md) | 开发镜像发布、EEPROM/TFTP、维护恢复与 UART 先行的冷启动流程 |
-| [多核与并行](multicore.md) | per-CPU/共享所有权、启动/迁移/回收、功能竞争和 1/2/4 核测量 |
+| [多核与并行](../../archive/docs/architecture/multicore.md) | per-CPU/共享所有权、启动/迁移/回收、功能竞争和 1/2/4 核测量 |
 | [应用平台](application-platform.md) | ABI/服务分层、App/Job、文档版本与 GUI 接入 |
 | [标准库和兼容环境](standard-library-support.md) | target/CRT/sysroot、Rust/C/C++/Go、完整 POSIX/GNU/Linux、动态库/网络/桌面依赖 |
 | [运行时集成](runtime-integration.md) | Python、形式化/PAL、PY/PF-C/PF-R/PF-K、Lean/Lake 本地链路 |
