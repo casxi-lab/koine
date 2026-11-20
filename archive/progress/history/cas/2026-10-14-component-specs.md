@@ -1,6 +1,6 @@
 # 2026-10-14 CAS 地基组件的规格（cas/0.5/V02–V09 的 T00）
 
-用户决定在 cas/0.5/V00/T04 的实现与证明之前，先完成各地基组件的规格任务（cas/0.5/V02/T00 至 cas/0.5/V09/T00）。按 [0.5 阶段计划](../../../plans/archive/cas-0.5.md#形式化验证任务与验收依赖) 与 [CAS 形式化验证契约](../../../../docs/architecture/cas-formal-verification.md) 的“组件规格的写法”要求，每个组件交付一份 `CAS-` 提案（本仓库 `docs/proposals/`）与一个登记在 casxi-cas `verification/targets.json` `specifications` 中的 Lean 规格模块，由门构建并做公理审计。本记录是执行记录；规格本身在 casxi-cas。
+用户决定在 cas/0.5/V00/T04 的实现与证明之前，先完成各地基组件的规格任务（cas/0.5/V02/T00 至 cas/0.5/V09/T00）。按 [0.5 阶段计划](../../../plans/archive/cas-0.5.md#形式化验证任务与验收依赖) 与 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md) 的“组件规格的写法”要求，每个组件交付一份 `CAS-` 提案（本仓库 `docs/proposals/`）与一个登记在 casxi-cas `verification/targets.json` `specifications` 中的 Lean 规格模块，由门构建并做公理审计。本记录是执行记录；规格本身在 casxi-cas。
 
 ## 范围
 

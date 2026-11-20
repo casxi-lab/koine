@@ -1,6 +1,6 @@
 # 服务更新与关机恢复联合验收
 
-日期：2026-10-11（America/Los_Angeles）。归属 `system/M06/T05`，按 [恢复契约](../../../../docs/architecture/system-recovery.md) 在 [持久文件与块服务](2026-10-11-persistent-files.md) 之后实施。有界单核范围 COMPLETE / PASS；T00–T05 已按既定顺序完成，M06 聚合为 COMPLETE / QUALIFIED，限定栈仍 QUALIFIED、最坏界 NOT_PROVEN。当前状态以 [System 项目页](../../archive/system.md) 为准。
+日期：2026-10-11（America/Los_Angeles）。归属 `system/M06/T05`，按 [恢复契约](../../../docs/architecture/system-recovery.md) 在 [持久文件与块服务](2026-10-11-persistent-files.md) 之后实施。有界单核范围 COMPLETE / PASS；T00–T05 已按既定顺序完成，M06 聚合为 COMPLETE / QUALIFIED，限定栈仍 QUALIFIED、最坏界 NOT_PROVEN。当前状态以 [System 项目页](../../archive/system.md) 为准。
 
 ## 实现与身份
 

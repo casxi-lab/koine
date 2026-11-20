@@ -116,7 +116,7 @@ PR：[PR #59](https://github.com/erthoaers/casxi-cas/pull/59)，合并提交 `eb
 
 ## CFV-03 的解释
 
-[CAS 形式化验证契约](../../../../docs/architecture/cas-formal-verification.md#通用验收门) 的 CFV-03（证明检查）要求交付“实际重新提取与生成、干净的自有证明重建、全部公开定理及其传递公理依赖的审计、前置条件与语义假设审查、源码稳定性和有意义的变异负例”，拒绝条件是“`sorry`、未批准的公理、隐藏前提或缩小输入域、旧生成物、只证明成功分支、工具失败冒充有效反例或冒充通过”。[可信边界](../../../../docs/architecture/cas-formal-verification.md#外部依赖与可信边界) 中“Lean 内核与 Mathlib”一行把“Lake 与预编译缓存”列为可信项，其检测与缩小途径包括“干净重建与包版本固定”。
+[CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#通用验收门) 的 CFV-03（证明检查）要求交付“实际重新提取与生成、干净的自有证明重建、全部公开定理及其传递公理依赖的审计、前置条件与语义假设审查、源码稳定性和有意义的变异负例”，拒绝条件是“`sorry`、未批准的公理、隐藏前提或缩小输入域、旧生成物、只证明成功分支、工具失败冒充有效反例或冒充通过”。[可信边界](../../../docs/architecture/cas-formal-verification.md#外部依赖与可信边界) 中“Lean 内核与 Mathlib”一行把“Lake 与预编译缓存”列为可信项，其检测与缩小途径包括“干净重建与包版本固定”。
 
 种子机制下这一条仍然成立：
 
@@ -126,7 +126,7 @@ PR：[PR #59](https://github.com/erthoaers/casxi-cas/pull/59)，合并提交 `eb
 - **共享构件缓存对每次 Lake 调用关闭。** Lake 4.31 默认会从本机与其他构建共享的构件缓存恢复模块，`--no-cache` 只挡住下载。这一隐患早于本分支，原模块文档 “no earlier build output is reused” 并未被强制。但它当时只是潜在的：审查者指出 Lake 在门的环境中会用的两个缓存目录 `~/.elan/toolchains/leanprover--lean4---v4.31.0/lake/cache` 与 `~/.cache/lake` 在审查时与写本记录时都不存在，它们所在的已有目录（该工具链目录与 `~/.cache`）的修改时间停在 2026-10-11，此后没有增删条目，所以此前的门运行（包括基线 `20261026T074048Z`）没有读到外部缓存。`64c7e1a` 让门运行中的每一次 Lake 调用都带 `LAKE_ARTIFACT_CACHE=false`，把这一点变成强制。现在项目自有的模块只来自本次运行；预编译的只有 Aeneas 库与 Mathlib，来自固定安装，与改动之前相同。
 - **种子不变的检查。** 种子目录在全部变异之后重新哈希，内容、大小有变或增删文件即工具失败；收据记录种子清单与每个变异的来源，事后可以核对。
 
-因此本分支既没有使用旧生成物，也没有跨运行复用项目自有 Lean 模块的构建产物或证明结果；它改变的是同一次运行内的构建次序，不改变 CFV-03 的含义。casxi-cas `docs/formal-verification.md` 新增的一段写明了这一点。门的输入（`xtask/src/`）变了，按 [构建与变更纪律](../../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 须取得绑定当前输入的完整新收据，即 [分支顶端的完整检查](#分支顶端的完整检查)，其门收据为 CURRENT。
+因此本分支既没有使用旧生成物，也没有跨运行复用项目自有 Lean 模块的构建产物或证明结果；它改变的是同一次运行内的构建次序，不改变 CFV-03 的含义。casxi-cas `docs/formal-verification.md` 新增的一段写明了这一点。门的输入（`xtask/src/`）变了，按 [构建与变更纪律](../../../docs/architecture/cas-formal-verification.md#构建与变更纪律) 须取得绑定当前输入的完整新收据，即 [分支顶端的完整检查](#分支顶端的完整检查)，其门收据为 CURRENT。
 
 ## 证据
 

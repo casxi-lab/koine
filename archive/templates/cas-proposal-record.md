@@ -8,7 +8,7 @@
 - 功能任务 / 证明任务：cas/<阶段>/F../T..；cas/<阶段>/V../T..，写完整 ID 并链接计划中的里程碑。任务状态只维护在对应阶段的状态页，例如 [0.5 阶段状态](../progress/archive/cas-0.5.md)。
 - 提案工作状态：PLANNED / IN PROGRESS / COMPLETE 取一个值；括注已接受的版本、casxi-cas 合并提交与审查记录的链接，不写任务状态。
 - 迁移说明：版本 1–N 的需求、规格设计与证明方案全文，见本文件在 casxi-build 提交 `<sha>` 的版本（`git show <sha>:docs/proposals/<文件>`）；自 casxi-cas 合并提交 `<merge>` 起，这些内容只在 casxi-cas 维护。直接按本模板新建的记录写“不适用：自版本 1 起只在 casxi-cas 维护”。
-- 流程依据：[CAS 证明驱动开发规范](../docs/governance/cas-proof-development.md)；适用时另列 [CAS 形式化验证契约](../../docs/architecture/cas-formal-verification.md)、相关 ADR 与计划，以及留在本仓库的需求依据（研究文档、IF 接口需求）。
+- 流程依据：[CAS 证明驱动开发规范](../docs/governance/cas-proof-development.md)；适用时另列 [CAS 形式化验证契约](../docs/architecture/cas-formal-verification.md)、相关 ADR 与计划，以及留在本仓库的需求依据（研究文档、IF 接口需求）。
 
 ## 需求索引
 

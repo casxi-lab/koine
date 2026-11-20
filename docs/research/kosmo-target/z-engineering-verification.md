@@ -1045,8 +1045,8 @@ L = t_{\mathrm{scan}} + t_{\mathrm{drv}} + t_{\mathrm{route}} + t_{\mathrm{app}}
 
 - krepi 的 HIL 方法 (a)：注入按键、采集外部显示（`docs/decisions/0031-kyma-kyto-hardware-line.md:98`「负责人 Mac 上的实验台脚本控制 USB HID 注入器，并采集外部显示」），收据记录从输入到呈现、从取消到终态的时间戳；QEMU 对应物经 QMP 进 CI。
 - Wayland 的 presentation-time 协议给客户端每一帧实际呈现的时间与方式（已读原文），是 kosmo 显示协议呈现反馈（S09）的对照。
-- 统计口径：`docs/architecture/cas-system-codesign.md:115`「输入到呈现、取消确认、停止计算与回收的 p50/p95/p99/max，并报告样本数/重复次数」；GUI 门要真实界面：`docs/architecture/multicore.md:19`「GUI 门需要真实界面，串口响应只验收控制路径子项」。
-- 只测到提交时要标明：`docs/research/kernel-experiments-2026-10.md:144`「若只取得 compositor 提交时间，必须标为软件路径子项。」
+- 统计口径：`docs/architecture/cas-system-codesign.md:115`「输入到呈现、取消确认、停止计算与回收的 p50/p95/p99/max，并报告样本数/重复次数」；GUI 门要真实界面：`archive/docs/architecture/multicore.md:19`「GUI 门需要真实界面，串口响应只验收控制路径子项」。
+- 只测到提交时要标明：`archive/docs/research/kernel-experiments-2026-10.md:144`「若只取得 compositor 提交时间，必须标为软件路径子项。」
 
 **接口与结果**
 
@@ -1172,7 +1172,7 @@ Pi 5 四核满载、一个长 CAS 作业在运行；使用者改输入。旧结�
 **接口与结果**
 
 - 追踪同 Z13，另计“在布局之前丢弃的过期结果数”；supervisor 向 kosmo 发停止进度的通知，外壳显示进度。
-- 结果：满载与空载下回显、结果呈现与停止各阶段的分布（p50、p95、p99、max），与样本数、满载条件、温度与降频一起记录（`docs/architecture/multicore.md:19`「同时记录输入到呈现、取消到终态的 p50/p95/p99/max」）。
+- 结果：满载与空载下回显、结果呈现与停止各阶段的分布（p50、p95、p99、max），与样本数、满载条件、温度与降频一起记录（`archive/docs/architecture/multicore.md:19`「同时记录输入到呈现、取消到终态的 p50/p95/p99/max」）。
 
 **前置条件**
 

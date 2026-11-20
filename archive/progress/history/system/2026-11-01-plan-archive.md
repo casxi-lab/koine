@@ -82,7 +82,7 @@ V 是形式化验证专用的独立编号，与功能路线 M00–M20 并行管�
 
 ### 研究吸收后的执行切片
 
-根据 [内核研究](../../../../docs/research/kernel-research-2026-10.md) 和 [实验矩阵](../../../../docs/research/kernel-experiments-2026-10.md)，采用以下执行顺序。E 编号仍是实验索引，不新增正式任务，也不将研究结论记作实现通过。
+根据 [内核研究](../../../docs/research/kernel-research-2026-10.md) 和 [实验矩阵](../../../docs/research/kernel-experiments-2026-10.md)，采用以下执行顺序。E 编号仍是实验索引，不新增正式任务，也不将研究结论记作实现通过。
 
 | 顺序 | 对应任务/实验 | 本步交付与边界 | 后续入口 |
 | --- | --- | --- | --- |
@@ -251,7 +251,7 @@ system/M00–M03 不为此次文档整理补造新 Task 或测试成绩。原 M0
 | system/M06/T02 | 标准流、时间与随机 | `system/M06/T00`、`system/M05/T05` | 会话 stdin/out/err、EOF/背压/输入取消，单调时间/截止及挂钟不可用状态；真实熵依赖或明确失败，无假成功桩，等待不占 GUI。 |
 | system/M06/T03 | Pi 5 普通驱动交接 | `system/M06/T00`、`system/M05/T10`、`system/M04/T06` | 已支持 UART/RP1 等普通驱动迁入 EL0，证明旧驱动停止、新实例唯一拥有；MMIO/IRQ/复位/时钟权限，首次 DMA 前核实隔离/一致性/停止与排空。 |
 | system/M06/T04 | 持久存储与掉电恢复 | `system/M06/T01`、`system/M06/T03` | QEMU VirtIO 块与 Pi 5 存储分别实现，固定格式；写完成/原子可见/耐久、真实 flush/断电恢复、满盘/损坏/取消在途 I/O，服务/设备引用未排空不复用缓冲；关联 R06。 |
-| system/M06/T05 | 更新与系统恢复 | `system/M06/T04` | 按 [恢复契约](../../../../docs/architecture/system-recovery.md) 校验版本化包/文档，更新权限与普通运行分开；更新中断/失败恢复、保存→停算→关机的服务协议，真实电源切断由 R05/R06 联合验收。 |
+| system/M06/T05 | 更新与系统恢复 | `system/M06/T04` | 按 [恢复契约](../../../docs/architecture/system-recovery.md) 校验版本化包/文档，更新权限与普通运行分开；更新中断/失败恢复、保存→停算→关机的服务协议，真实电源切断由 R05/R06 联合验收。 |
 
 T03 的 RP1 中断子范围使用 GPIO17→1kΩ→GPIO27 固定夹具，经内部 PCIe legacy INTA（GIC INTID 261）交付原生通知。MSI/MSI-X、所有入站窗口及 bus mastering 保持禁用。软件门包含 GIC 字段/写失败、外来源拒绝、序列/代次、通知权限、停止读回失败与日志变异测试；QEMU 验证通用机制及 RP1 明确不可用，不能代替板级中断验收。实机门预先固定为同一精确镜像三次独立冷启动：每次两个正常 owner 各消费四个 GPIO 边沿，第三 owner 在已捕获未消费时故障；确认屏蔽/排空/通知回收/永久隔离、定时器与既有等待继续进展。新 owner 不继承旧序列，设备 IRQ 通过后才结案 T03 并进入 T04；首次 DMA 仍另设停止、一致性及引用排空门。
 
@@ -407,7 +407,7 @@ Pi 5 产品外设与 DMA。按 [微内核契约](../../../../docs/architecture/m
 
 ### system/M18 持久化、包与更新安全
 
-M06 已交付的有界快照与 A/B 映像选择之外的持久化与更新安全。[恢复契约](../../../../docs/architecture/system-recovery.md) 明确排除的签名、任意代码安装、引导与固件更新在此承接。
+M06 已交付的有界快照与 A/B 映像选择之外的持久化与更新安全。[恢复契约](../../../docs/architecture/system-recovery.md) 明确排除的签名、任意代码安装、引导与固件更新在此承接。
 
 | Task ID | 成果 | 验收依赖 | 必须验证的行为 |
 | --- | --- | --- | --- |
@@ -619,7 +619,7 @@ V03/T06 的探测已确认现有低层后端不能表达 DAIF 读写、acquire/r
 
 - [内核形式化](../../../../docs/architecture/kernel-formal-verification.md)：实际源码精化、可信计算基、required 目标、负向敏感性、顺序/并发/架构/二进制及发布声明边界；采纳方向见 [ADR-0008](../../../../docs/decisions/0008-kernel-formal-verification.md)。
 - [微内核](../../../../docs/architecture/microkernel.md)：MK-01–04、PERF-01–03、授权/撤权、恢复和 Rust 可信边界。
-- [平台硬件](../../../../docs/architecture/hardware-platform.md) 与 [多核](../../../../docs/architecture/multicore.md)：缓存、地址/设备/DMA、1/2/4 vCPU 功能与无 icount 多线程 TCG 竞争、Pi 5 独立验收。
+- [平台硬件](../../../../docs/architecture/hardware-platform.md) 与 [多核](../../../docs/architecture/multicore.md)：缓存、地址/设备/DMA、1/2/4 vCPU 功能与无 icount 多线程 TCG 竞争、Pi 5 独立验收。
 - [应用服务](../../../../docs/architecture/application-platform.md)、[标准库](../../../../docs/architecture/standard-library-support.md) 与 [运行时](../../../../docs/architecture/runtime-integration.md)：Job/文档/PAL、完整兼容矩阵、PY/PF-C/PF-R/PF-K 以及可信检查结果。
 - [CAS 协同设计](../../../../docs/architecture/cas-system-codesign.md)：普通 Rust std、总预算、嵌套并行、数据/缓存/所有权、热点汇编、真实负载和持续能耗。数学语义不进入 EL1。
 

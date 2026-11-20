@@ -78,6 +78,7 @@
 | CAS 提案记录的模板 | `templates/cas-proposal-record.md` | ADR-0055 决策 9 |
 | System 的底层证明研究 | `docs/research/low-level-proof-feasibility.md` | ADR-0055 决策 9 |
 | System 的路线图记录 | `progress/history/roadmap/R01-system-foundation.md` | ADR-0055 决策 9 |
+| 承接后冻结的页 | `docs/architecture/cas-formal-verification.md`、`docs/architecture/multicore.md`、`docs/architecture/system-recovery.md`、`docs/research/embassy-runtime.md`、`docs/research/kernel-experiments-2026-10.md`、`docs/research/kernel-research-2026-10.md` | ADR-0058 决策 6、10、11 |
 
 不冻结的相关文件：CAS 目标研究（`docs/research/cas-target/` 与 `docs/research/cas-target-foundations.md`）是 `reference`，它们仍是 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的定义来源，kalyx 与 kosmo 对它们的引用不动；[krepi 旧编号对照](../../plans/krepi-id-migration.md) 是现行的登记处，为 `active`（ADR-0055 决策 8）；kyma 与 kyto 共用的 [立项记录](../../progress/history/kyma/2026-11-08-founding.md) 也是 kyto 的立项记录，按 [ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md) 决策 2 留在原处，为 `reference`（ADR-0055 决策 7）。
 

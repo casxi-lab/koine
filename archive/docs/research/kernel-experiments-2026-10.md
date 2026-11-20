@@ -1,6 +1,6 @@
 # Casxi 内核候选实验矩阵
 
-日期：2026-10-10（UTC）。本文配套 [内核研究参考](kernel-research-2026-10.md)，把论文启发转成可执行的实验设计。**E01–E08 是候选实验定义**，不表示新增 Task、已采纳接口或测试通过；实际执行范围只在项目记录维护。正式依赖、验收门与执行状态分别见 [System 计划](../../archive/plans/archive/system.md)、[微内核架构](../architecture/microkernel.md) 和 [System 项目记录](../../archive/progress/archive/system.md)。
+日期：2026-10-10（UTC）。本文配套 [内核研究参考](kernel-research-2026-10.md)，把论文启发转成可执行的实验设计。**E01–E08 是候选实验定义**，不表示新增 Task、已采纳接口或测试通过；实际执行范围只在项目记录维护。正式依赖、验收门与执行状态分别见 [System 计划](../../plans/archive/system.md)、[微内核架构](../../../docs/architecture/microkernel.md) 和 [System 项目记录](../../progress/archive/system.md)。
 
 ## 实验总览
 

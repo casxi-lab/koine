@@ -486,7 +486,7 @@ L = t_{\mathrm{travel}} + t_{\mathrm{debounce}} + t_{\mathrm{scan}} + t_{\mathrm
 - ClockworkPi uConsole：官方键盘固件基于 Arduino 的 STM32 支持包，社区有 QMK 移植（检索摘要）。
 - MNT Pocket Reform：键盘控制器 RP2040，“全部源码公开”（已核对）；手册写 MNT 的多数软件以 GPL v3 或更新版本发布、电子设计另有 CERN-OHL-S 2.0（检索摘要）。
 - Pinebook Pro 的键盘控制器 SH61F83 只能写 8 次（研究 91 §6 规律 5，标注照研究 91）：写入寿命与恢复手段是自带固件的风险。
-- 本仓库的 Embassy 研究把 `embassy-rp` 列为“未来外设协处理器固件的候选”（`docs/research/embassy-runtime.md:11`「它可作为未来外设协处理器固件的候选」）。
+- 本仓库的 Embassy 研究把 `embassy-rp` 列为“未来外设协处理器固件的候选”（`archive/docs/research/embassy-runtime.md:11`「它可作为未来外设协处理器固件的候选」）。
 
 **接口与结果**
 
@@ -1602,7 +1602,7 @@ K16 是两线共用的一份约定（研究 ffb §2.2 新增，研究 v3 §1.2�
 - FreeBSD，`share/misc/usb_hid_usages`（HID 用法表的转录），读取于 2026，https://cgit.freebsd.org/src/plain/share/misc/usb_hid_usages （已核对键盘页 0x01–0x03、0x68–0x73 与 LED 页 1–5 的条目；USB-IF 用法表原文未逐字核对）。
 - MNT Research，“MNT Pocket Reform Handbook”（许可一节），读取于 2026，https://mntre.com/documentation/pocket-reform-handbook.pdf （检索摘要）。
 - HID 1.11 附录 B（启动协议报告）：同 K03 的 [G2-31]。研究 K 域原把这一条记为未核对（“启动协议只携带键盘页用法”是按报告格式推出的判断）；研究 g2 §6 随后读到原文，标为已核对，本文按 g2 的记录引用。
-- ClockworkPi uConsole：同 K03；Raspberry Pi 400、500：同 K01、K02；本仓库 `docs/research/embassy-runtime.md:11`。
+- ClockworkPi uConsole：同 K03；Raspberry Pi 400、500：同 K01、K02；本仓库 `archive/docs/research/embassy-runtime.md:11`。
 
 **K05 背光与键盘指示**
 

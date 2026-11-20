@@ -741,7 +741,7 @@ casxi-cas PR #57（`main@35b91a5`）合入了语法匹配器（cas/0.5/F04/T01 �
   - [CAS-REWRITE-001](../../../docs/proposals/cas-rewrite-engine.md) 仍有三处以 cas/0.5/F02/T03 为模式中次数只能是字面量这一收窄的解除条件：目标 `rewrite-matcher` 一行（义务的前提 S10）、S10 的差异一行与 S9、S10 的未覆盖一行。cas/0.5/F02/T03 已结案，casxi-cas 的重写组件文档已删去这一条件（见“待决定事项”）。这三处由提案的负责人连同那项范围决定一起更新，本批没有改。
   - C 线对重写组件文档、`Rewriting.lean` 三处文档注释与资格 crate 两处注释的最小改动，已由匹配器的两次审查与最终的证明审查对照新布局核对。
 - 功能域文档第二批会迁移 `docs/conventions/` 下的数值求值器、系数域与函数注册表三份契约，本批改动的段落随之迁移。
-- 本仓库的 [CAS 形式化验证契约](../../../../docs/architecture/cas-formal-verification.md#外部依赖与可信边界) 列出可信边界的各类项目，还没有写入 D2 引入的跨目标前提（消费目标以另一目标证明的定理为前提）。补写时以 casxi-cas `docs/formal-verification.md` 的“The charge laws”一节与其审查清单为准；本批没有改动该契约。
+- 本仓库的 [CAS 形式化验证契约](../../../docs/architecture/cas-formal-verification.md#外部依赖与可信边界) 列出可信边界的各类项目，还没有写入 D2 引入的跨目标前提（消费目标以另一目标证明的定理为前提）。补写时以 casxi-cas `docs/formal-verification.md` 的“The charge laws”一节与其审查清单为准；本批没有改动该契约。
 - 遗留的工作树与临时目录：A 线可信边界第二视角的工作树 `worktrees/casxi-cas/tb-externals-lens2`、`artifacts/casxi-cas/scratch/tb-externals-lens2` 与 `scratch/field-ops-fix` 在 2026-10-26 核对时已不在盘上；本批的工作树、`scratch/C-matcher-fix` 与各工作树中的检查输出已于合并后清理，收据已归档，见 [工作树清理](#工作树清理)。停下的 A 线修订者的 `scratch/A-fix` 仍在，没有删除。
 - 工具：第五批转告的变异 `named-skips-last-byte` 的 `fails` 仍待收紧。
 - 没有同步 Linear。

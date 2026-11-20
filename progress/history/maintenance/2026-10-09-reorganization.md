@@ -35,7 +35,7 @@ date: 2026-10-09
 | `docs/microkernel-architecture.md` | docs/architecture/microkernel.md | 保留机制/恢复/验证契约，跨核细节引用专题，去除失效状态句 |
 | `docs/product-goals.md` | docs/product/capabilities.md | 保留 CAP-01–23 和原官方来源；技术/排期重复移出 |
 | `docs/repository-map.md` | docs/governance/repositories.md | 保留独立仓库/测试责任和新仓规则，更新引用与范围 |
-| `docs/research/embassy-runtime.md` | 原路径 | 保留有日期的候选研究与采用边界，修复引用 |
+| `archive/docs/research/embassy-runtime.md` | 原路径 | 保留有日期的候选研究与采用边界，修复引用 |
 | `docs/roadmap.md` | plans/roadmap.md | 仅保留跨项目交付与能力映射，移除重复 System 排期 |
 | `docs/standard-library-support.md` | docs/architecture/standard-library-support.md | 完整要求/候选保留；SL 计划统一迁入 Task，Lean 流程引用运行时专题 |
 | `docs/submodules.md` | docs/governance/submodules.md | 保留固定提交、单向依赖、锁文件与联合复现规则 |

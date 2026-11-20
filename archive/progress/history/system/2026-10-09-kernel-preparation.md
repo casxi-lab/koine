@@ -4,7 +4,7 @@
 
 ## 影响审查
 
-审查 [ADR-0006](../../../../docs/decisions/0006-required-multicore-parallelism.md)、[ADR-0007](../../../../docs/decisions/0007-userspace-standard-libraries.md)、[多核契约](../../../../docs/architecture/multicore.md)、[标准库支持](../../../../docs/architecture/standard-library-support.md)、[CAS/系统协同设计](../../../../docs/architecture/cas-system-codesign.md)、接口与重排后的 System 计划。结论：当前单核/cache-off 的 Pi 5 完整内核接入可继续；这些文件扩展必需交付，不把现有原型升级为最终平台。
+审查 [ADR-0006](../../../../docs/decisions/0006-required-multicore-parallelism.md)、[ADR-0007](../../../../docs/decisions/0007-userspace-standard-libraries.md)、[多核契约](../../../docs/architecture/multicore.md)、[标准库支持](../../../../docs/architecture/standard-library-support.md)、[CAS/系统协同设计](../../../../docs/architecture/cas-system-codesign.md)、接口与重排后的 System 计划。结论：当前单核/cache-off 的 Pi 5 完整内核接入可继续；这些文件扩展必需交付，不把现有原型升级为最终平台。
 
 | 约束 | 对当前实现的影响与处理 |
 | --- | --- |

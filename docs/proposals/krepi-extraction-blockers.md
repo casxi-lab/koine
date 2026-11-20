@@ -196,7 +196,7 @@ krepi `docs/conventions/provable-subset.md` 用英文写，不写任务号、ADR
 [ts]: ../governance/task-scoping.md#范围归属
 [ts7]: ../governance/task-scoping.md#开工与执行
 [kfv]: ../architecture/kernel-formal-verification.md
-[cfv]: ../architecture/cas-formal-verification.md
+[cfv]: ../../archive/docs/architecture/cas-formal-verification.md
 [agents]: ../../AGENTS.md
 [refo]: ../../progress/history/krepi/2026-11-03-refoundation.md
 [d1011]: ../../archive/progress/history/system/2026-10-11-aeneas-failure-diagnosis.md
