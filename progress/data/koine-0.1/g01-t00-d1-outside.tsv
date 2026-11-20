@@ -1,0 +1,12 @@
+location	cells	note
+docs/governance/proof-development.md:3	krepi:TS-13	指向 krepi 条文对应，不是新读法
+docs/governance/proof-development.md:116	krepi:TS-06;krepi:TS-17;krepi:TS-18	同 K11 的复述
+docs/governance/metadata.md:296	krepi:TS-17;koine:TS-17	预留行改按承接任务列判定的生效点（ADR-0056 决策 11、12，OD-D05）；格的内容取它
+plans/krepi-0.1.md:155	krepi:TS-17;krepi:TS-18	同 K11、K19
+plans/krepi-0.1.md:156	krepi:TS-06	同 K11
+progress/projects/krepi-0.1.md:158	krepi:TS-07 第 8 项	同 K13 的复述
+plans/kalyx-0.2.md:342	kalyx:TS-07 第 8 项;kalyx:TS-11	D2 问题 2 的依据：kalyx 0.2 的做法；会签不可用时按 TS-11 记 BLOCKED
+plans/kosmo-0.1.md:410	kosmo:TS-03	D2 问题 3 的依据：决策任务的 ≤2 PR 计入 ADR 的 koine PR
+plans/koine.md:64	koine:TS-06	同 N03
+plans/koine.md:87	koine:TS-04	D2 问题 4 的依据
+plans/koine-0.1.md:48	koine:TS-02	D2 问题 4 的依据

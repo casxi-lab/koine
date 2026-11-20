@@ -1,0 +1,89 @@
+id	origin	location	project	cells	reading	provenance
+T01	I	docs/governance/task-scoping.md:5	krepi	TS-06;TS-07 第 5 项;TS-07 第 8 项;TS-08;TS-11;TS-13;TS-16	条文中指向 System 的部分按 krepi 的条文对应读：M/V 任务指 F/V 任务；项目页的发现登记与决策表指当前阶段状态页两节；迁移对照指 krepi 旧编号对照；具体 system/… 编号只说明来由	ADR-0017；ADR-0018 决策 5–7、9
+T02	I	docs/governance/task-scoping.md:5	krepi	TS-02;TS-03;TS-06;TS-10;TS-11;TS-13;TS-17;TS-18	krepi 对这八条的读法另见 ADR-0018 与条文对应（指向）	ADR-0018 决策 5–7、9
+T03	I	docs/governance/task-scoping.md:5	krepi	TS-07 第 8 项	决策任务交付提案、在 ADR 判据上等负责人决定时仍为 IN PROGRESS，不记 BLOCKED；在 krepi 中优先于 TS-07 的总述	负责人 2026-11-08（OD-K20，krepi 2026-11-08 计划变更记录）
+T04	I	docs/governance/task-scoping.md:5	krepi	TS-03 末句	koine 的 PR 都不计入预算，只改 koine 的任务改计批次；在 krepi 中优先于 TS-03 的末句	负责人 2026-11-08（krepi 旧编号对照 2026-11-08 一节）
+T05	I	docs/governance/task-scoping.md:5	krepi	TS-13	交叉门表与正式功能准入属于归档的 System 计划，krepi 不设；入口提案就是契约行	ADR-0018 决策 5
+T06	I	docs/governance/task-scoping.md:5	kosmo	TS-07 第 8 项;TS-17;TS-18	同 krepi，推及会签与参与任务的等待，在 kosmo 中优先于总述；线数与另持有的上限见 kosmo 计划；在跨项目前提上等待时记 BLOCKED 并离开活动位	ADR-0030 决策 13；ADR-0033 决策 24
+T07	I	docs/governance/task-scoping.md:5	kyto	TS-07 第 8 项;TS-17;TS-18	同 krepi，等负责人决定的决策任务占住活动位但不占硬件线；在判据级前提上等待时记 BLOCKED 并离开活动位；在 kyto 中优先于总述	ADR-0031 决策 6、8；ADR-0036 决策 8、14
+T08	I	docs/governance/task-scoping.md:5	koine	TS-07 第 8 项;TS-17	koine 对第 8 项、TS-17 与其余各条的读法只写在 koine 交付计划的读法表，在 koine 中优先于总述（指向）	ADR-0054 决策 7
+K01	I	plans/krepi.md:116	krepi	TS-07 第 8 项	预算用尽等停止条件下记 BLOCKED，决策任务在 ADR 判据上等负责人决定时除外（指向条文对应）	负责人 2026-11-08（OD-K20）
+K02	I	plans/krepi.md:116	krepi	TS-03;TS-03 末句	预算只计实现仓库的 PR，koine 的 PR（提案、ADR、开工与批次记录、状态行）都不计；只改 koine 的任务写批次上限，每批一个 koine PR；只记录负责人决定的 PR 不计入批次上限	负责人 2026-11-08（krepi 旧编号对照 2026-11-08 一节）
+K03	I	plans/krepi.md:116	krepi	TS-03	形式化任务另写完整门次数上限（默认 2 次）；规格行、精化行与组合行另写审查轮次上限（默认 3 轮）	ADR-0018 决策 2、7
+K04	I	plans/krepi.md:117	krepi	TS-03;TS-10	计入完整门上限的只有为本任务判据在下一个要合并的 head 上发起的完整运行；其余运行不计	ADR-0018 决策 7；ADR-0023
+K05	I	plans/krepi.md:118	krepi	TS-04	当前阶段不设纲要行，纲要只在实例化之前存在于目标全集	ADR-0018
+K06	I+C	plans/krepi.md:131	krepi	TS-07 第 8 项;TS-08	项目页的发现登记与决策表指当前阶段状态页的发现登记与待负责人决定	ADR-0017
+K07	C	plans/krepi.md:132	krepi	TS-08;TS-13	M 任务与 V 任务指 F 任务与 V 任务	ADR-0017；ADR-0018
+K08	I+C	plans/krepi.md:133	krepi	TS-02	共用模板展开后每行仍不超过 6 条判据	ADR-0018 决策 7
+K09	I+C	plans/krepi.md:134	krepi	TS-03;TS-10	完整门的计数见“完整门的计数”一条	ADR-0018 决策 7
+K10	I+C	plans/krepi.md:134	krepi	TS-03 末句	TS-03 末句在 krepi 中不适用：koine 的 PR 都不计入预算，这类任务改计批次	负责人 2026-11-08
+K11	I+C	plans/krepi.md:135	krepi	TS-06;TS-17;TS-18	预留行的分母按条目追加；空闲时为 PLANNED，不占活动位，不记 BLOCKED	ADR-0018 决策 6；ADR-0056 决策 11、12（按承接任务列判定）
+K12	I+C	plans/krepi.md:136	krepi	TS-07 第 5 项	以工具或后端为交付物的任务指交付证明工具或门的 V 任务（0.1 为八个具名任务）	ADR-0018；ADR-0023
+K13	I+C	plans/krepi.md:136	krepi	TS-07 第 8 项	决策任务交付比较提案之后、在 ADR 判据上等负责人决定时不记 BLOCKED，仍为 IN PROGRESS 并占住活动位；与 ADR-0016 决策 6 对 System 的读法不同	负责人 2026-11-08（OD-K20）
+K14	I+C	plans/krepi.md:137	krepi	TS-11	Pi 5 特有问题改为登记发现；形式化宿主读作托管 arm64 runner 加封存运行镜像，计费的更大 runner 属于付费 CI	ADR-0018 决策 9
+K15	I+C	plans/krepi.md:138	krepi	TS-13	入口提案就是契约行或无 V 任务组件行内的契约判据；不设交叉门表与正式功能准入；登记 M 侧任务读作缺陷与重设计通道 (a)、(c)；证明 PR 不改 Rust 源码	ADR-0018 决策 5；ADR-0022
+K16	I+C	plans/krepi.md:139	krepi	TS-06	迁移对照指 krepi 旧编号对照	ADR-0017
+K17	C	plans/krepi.md:140	krepi	TS-16	触发检查中点名的 system 任务：新建的 S 级重验或再资格行建在当前阶段的 V 里程碑（固件复验在 F 里程碑），各检查的 krepi 对应	ADR-0018；ADR-0023
+K18	I	plans/krepi-0.1.md:120	krepi	TS-02	共用判据 CT、XG、OP 与 SR 的内容计入引用它的那一条判据，不另增判据条数	ADR-0018 决策 7
+K19	I	plans/krepi-0.1.md:589	krepi	TS-17;TS-18	三个预留任务只在有归属它的未处置条目时可执行，空闲时不占活动位，也不记 BLOCKED	ADR-0018 决策 6
+K20	I	AGENTS.md:14	krepi	TS-14	规范没有覆盖的工具拒绝由负责人在修工具（单个缺陷 ≤2 个 PR，超限按 TS-14）与增补规范之间选择，不弱化规格	ADR-0022 决策 3
+L01	I	plans/kalyx.md:32	kalyx	TS-06	不设旧编号对照，迁移对照读作该次计划变更的历史记录	ADR-0024
+L02	I	plans/kalyx.md:65	kalyx	TS-02;TS-03;TS-04;TS-07 第 8 项;TS-10	继承 krepi 的任务行与执行（判据、完整门的计数、阶段内全为完整任务行等），下列各项不同；是否含 krepi 条文对应的第 8 项读法不明（D2 问题 2）	ADR-0024 决策 5、7
+L03	I	plans/kalyx.md:67	kalyx	TS-03;TS-03 末句	规模与 PR 上限按 TS-03 原文，用尽按 TS-07 停止；不设任务时限，不按有效日计；实例化后超出 1.5 倍做计划变更	ADR-0024 决策 5、7
+L04	I	plans/kalyx.md:69	kalyx	TS-06;TS-17;TS-18	0.1、0.2 不设预留行，krepi 的预留行读法不适用	ADR-0024；ADR-0028
+L05	I	plans/kalyx.md:69	kalyx	TS-16	地基缺陷登记为发现，需要修复时按 TS-16 新建 S 级任务行，由负责人排入推进队列	ADR-0024；ADR-0028
+L06	I	plans/kalyx.md:70	kalyx	TS-17	v0.1.0 之前 1 条线，之后至多 2 条线（krepi 至少保留 1 条），取活动位中位次最靠前的条目	ADR-0024
+L07	I+C	plans/kalyx.md:73	kalyx	TS-07 第 8 项;TS-08	发现登记与决策表指当前版本状态页的 CD 与 OD-C	ADR-0024
+L08	C	plans/kalyx.md:74	kalyx	TS-08;TS-13	M 任务与 V 任务指 F 任务与 V 任务	ADR-0024
+L09	I+C	plans/kalyx.md:75	kalyx	TS-11	没有实机；需要外部授权的判据（如打标签）不可用时记 NOT RUN	ADR-0024
+L10	I+C	plans/kalyx.md:76	kalyx	TS-13	入口提案指组件 contract.md 中的需求与入口登记	ADR-0024 决策 14
+L11	I+C	plans/kalyx.md:77	kalyx	TS-07 第 5 项;TS-14;TS-16	TS-07 第 5 项、TS-14 与触发检查自首个 A3 目标登记起按 krepi 的读法；以工具为交付物的只有照抄与同步形式化工具的任务	ADR-0028 决策 7
+L12	I+C	plans/kalyx.md:78	kalyx	TS-14	照抄的工具副本中的缺陷不修补（TS-14 的修补不适用），登记发现并告知 krepi，由下一次同步取回；阻断 A2 登记或资格回归时按 TS-07 停下	ADR-0028 决策 2、7
+L13	I	plans/kalyx.md:98	kalyx	TS-19	状态行第 4 列 ≤300 字符、批次记录 ≤8 KB 之外，开工记录 ≤3 KB，只写冻结清单、预算与特有停止条件	ADR-0024 决策 7
+L14	I	plans/kalyx-0.2.md:340	kalyx	TS-17	每条线取位次最靠前、尚无人持有的可执行条目；一条线可在长任务两批之间另持有一个决策任务，IN PROGRESS ≤3、都在活动位上	ADR-0028 决策 19
+L15	I	progress/projects/kalyx-0.2.md:93	kalyx	TS-07 第 8 项	待负责人决定的事项，涉及的任务在决定前停在对应判据（没有写是否记 BLOCKED）	ADR-0024
+M01	I	plans/kosmo.md:114	kosmo	TS-06	同 kalyx：不设旧编号对照，迁移对照读作该次计划变更的历史记录	ADR-0030 决策 13
+M02	I	plans/kosmo.md:162	kosmo	TS-02;TS-03;TS-03 末句;TS-04;TS-06;TS-10;TS-16;TS-17;TS-18	继承 kalyx 的任务行与执行（预算、决策任务、不设预留行，及其继承的 krepi 各条），下列各项不同	ADR-0030 决策 2、13；ADR-0033
+M03	I	plans/kosmo.md:165	kosmo	TS-17	1 条线，取位次最靠前的可执行条目；两批之间可另持有至多 2 个决策、会签或参与任务，至少 1 个纯等待；IN PROGRESS ≤3、都在活动位上	ADR-0030 决定 2；ADR-0033 决策 24
+M04	I	plans/kosmo.md:166	kosmo	TS-07 第 8 项	决策、会签与参与任务等负责人或对方答复时，按 krepi 的读法不记 BLOCKED，仍为 IN PROGRESS 并占住活动位；只要求告知的不等答复；对方不在线时会签由负责人代审	ADR-0030 决策 13；ADR-0033 决策 24
+M05	I	plans/kosmo.md:167	kosmo	TS-18	跨项目前提写在判据里不写进依赖列；未满足时保留已完成判据，记 BLOCKED 并离开活动位，解除条件写所等的对象	ADR-0033
+M06	I	plans/kosmo.md:167	kosmo	TS-16	跨项目 ADR 或分界复核改变已登记接口的假设时，按 TS-16 由计划变更新建 S 级复核行，不预建	ADR-0033
+M07	I	plans/kosmo.md:168	kosmo	TS-02	版本计划可设七条共用判据（VM、GD、VS、RB、DP、KX、UC），展开后每行仍不超过 6 条判据	ADR-0033
+M08	I+C	plans/kosmo.md:178	kosmo	TS-07 第 8 项;TS-08	发现登记与决策表指当前版本状态页的 UD 与 OD-U	ADR-0030 决策 13
+M09	C	plans/kosmo.md:179	kosmo	TS-08;TS-13	M 任务与 V 任务指 F 任务与 V 任务，V 任务自 0.4 起	ADR-0033
+M10	I+C	plans/kosmo.md:180	kosmo	TS-11	没有实机；外部授权（打标签、发布）或外部答复（会签）不可用时记 NOT RUN；设备结果由 krepi 收据证明，不是 kosmo 的判据；Pi 5 参考测量不进收据	ADR-0030；ADR-0033
+M11	I+C	plans/kosmo.md:181	kosmo	TS-13	入口提案指组件 feature 文档的接口一节（含显示协议的对象与端口）	ADR-0033
+M12	I+C	plans/kosmo.md:182	kosmo	TS-07 第 5 项;TS-14;TS-16	0.4 的 V00 之前不适用；V00 起适用于 display/ 的可信核心，读法同 kalyx	ADR-0033
+M13	I	plans/kosmo.md:203	kosmo	TS-19	记录长度同 kalyx 精简规则（开工记录 ≤3 KB 等）	ADR-0030 决策 13
+M14	I	plans/kosmo-0.1.md:409	kosmo	TS-03 末句	只改 koine 的两个任务按 TS-03 以 koine 的 PR 计，各 1 批	ADR-0033
+Y00	I	plans/kyto.md:76	kyto	TS-06	计划变更的登记同 kosmo，不设旧编号对照（没有写 TS-06）；重新实例化的对照写在重新实例化记录	ADR-0036 决策 3
+Y01	I	plans/kyto.md:137	kyto	TS-02;TS-03;TS-03 末句;TS-04;TS-06;TS-10;TS-16;TS-17;TS-18	继承 kalyx 的任务行与执行（预算、不设预留行），下列各项不同；kosmo 另有的条目不适用	ADR-0036
+Y02	I	plans/kyto.md:139	kyto	TS-03;TS-03 末句	决策任务的比较提案与 ADR 按本仓库（koine）的 PR 计，kyto 文档的 PR 计入；只记录负责人决定的 ADR PR 不计	ADR-0036；ADR-0039（推荐默认）
+Y03	I	plans/kyto.md:140	kyto	TS-03 末句	HIL 工具任务按预算列写明的仓库计 PR；ktema 只提交收据的提交不计；koine 的记录 PR 不另计	ADR-0036
+Y04	I	plans/kyto.md:140	kyto	TS-13	A1 部分的 requirements.md 与 contract.md 由所在任务行自身的契约判据登记	ADR-0036
+Y05	I	plans/kyto.md:142	kyto	TS-02	共用判据分两组（CP-1–CP-4；CP-T1、CP-T2、CP-F1、CP-F2、CP-W），每行只展开一组，展开后仍 ≤6 条	ADR-0039；ADR-0041
+Y06	I	plans/kyto.md:148	kyto	TS-18	判据级前提（跨项目、项目内选型与形态之间）写在判据里；未满足时保留已完成判据，记 BLOCKED 并离开活动位	ADR-0031 决策 8；ADR-0036 决策 14
+Y07	I	plans/kyto.md:149	kyto	TS-07 第 8 项;TS-17	硬件线 1 条；等负责人决定的决策任务 IN PROGRESS、占活动位但不占线；3 个活动位；判据级前提上 BLOCKED 的既不占线也不占活动位	ADR-0031 决策 6；ADR-0036 决策 8；ADR-0041 决策 13
+Y08	I	plans/kyto.md:150	kyto	TS-07 第 8 项	决策任务等负责人决定时按 krepi 的读法不记 BLOCKED，仍为 IN PROGRESS 并占住活动位；级 3 转审 krepi 不是会签	ADR-0031 决策 6；ADR-0036 决策 8
+Y09	I+C	plans/kyto.md:153	kyto	TS-07 第 8 项;TS-08	发现登记与决策表指当前版本状态页的 MD 与 OD-M	ADR-0031；ADR-0036
+Y10	I+C	plans/kyto.md:154	kyto	TS-08;TS-13	M 任务读作 kyto 的 E、M、H 三条主线的任务；kyto 没有 V 任务	ADR-0036
+Y11	I+C	plans/kyto.md:155	kyto	TS-11	读作采购与外部联系、样件、动手的步骤三条；写入固件、EEPROM 或存储介质逐次授权；不可逆写入不实现；Pi 5 特有问题改为登记发现；实验台自身问题由 H00/T02、T03 处理	ADR-0036 决策 4；ADR-0041 决策 23、25
+Y12	I+C	plans/kyto.md:156	kyto	TS-07 第 5 项;TS-13;TS-14;TS-16	TS-13 的入口提案、TS-07 第 5 项、TS-14 与触发检查不适用；A1 由任务行自身的契约判据登记	ADR-0036
+Y13	I	plans/kyto.md:178	kyto	TS-19	记录长度同 kalyx 精简规则（开工记录 ≤3 KB 等）	ADR-0036；ADR-0041 决策 19
+N01	K	plans/koine.md:107	koine	TS-06;TS-07 第 8 项;TS-08;TS-13	M 任务指 G、C、A 三条主线的任务；V 任务与交叉门表没有对应；发现登记与决策表指 DD 与 OD-D；迁移对照指计划变更的历史记录	ADR-0054 决策 7（规则推出）
+N02	K	plans/koine.md:108	koine	TS-03;TS-03 末句	只改仓库根的任务按批数，改工具的任务按 atlas/ 的 PR 数；记录 PR 不另计；不设完整门次数上限	ADR-0054 决策 8
+N03	K	plans/koine.md:109	koine	TS-06	迁移对照读作计划变更的历史记录；预留行的分母按条目追加	ADR-0054 决策 7
+N04	K	plans/koine.md:110	koine	TS-07 第 5 项	需要修改仓库根的检查脚本或 atlas/ 的抽取器而不属本任务判据；A 主线与 G 的 ADR PR 不受此限；其余登记归属 A02/T01 的发现	ADR-0054 决策 7（规则推出）
+N05	K	plans/koine.md:111	koine	TS-07 第 7 项	所需的门读作 koine main 的 required 检查与 atlas/ 的镜像工作流	ADR-0054 决策 7（规则推出）
+N06	K	plans/koine.md:112	koine	TS-07 第 8 项	决策任务等负责人决定时仍为 IN PROGRESS、写纯等待负责人决定，是 G/C 线另持的纯等待任务，不占活动位	ADR-0054 决策 7（设计定）
+N07	K	plans/koine.md:113	koine	TS-08	唯一例外中的 M 任务指 koine 的任一任务；抽取器缺陷按第 5 项；改其他项目页面时的含义问题登记 DD 并告知	ADR-0054 决策 2、7（规则推出）
+N08	K	plans/koine.md:114	koine	TS-10	批内检查：仓库根为 check-docs、git diff --check 与所改脚本的测试；atlas/ 为类型检查、单元测试与 deploy 测试	ADR-0054 决策 7（规则推出）
+N09	K	plans/koine.md:115	koine	TS-11	没有实机；外部授权指凭据、GitHub 仓库设置、付费 CI、koine 的标签与 homelab 中镜像的固定	ADR-0054 决策 7（规则推出）
+N10	K	plans/koine.md:116	koine	TS-12	盘点类判据按 TS-12 在开工记录中冻结分母，每项一种处置	ADR-0054 决策 7（规则推出）
+N11	K	plans/koine.md:117	koine	TS-13	不适用：规则变更的提案就是 G 主线的 ADR	ADR-0054 决策 7（规则推出）
+N12	K	plans/koine.md:118	koine	TS-14	不适用：不用证明工具；抽取器与检查脚本的缺陷按 TS-07 第 5 项与 TS-08	ADR-0054 决策 7（规则推出）
+N13	K	plans/koine.md:119	koine	TS-15	C 主线的整治任务就是本条的独立任务，批准计划即视为确认	ADR-0054 决策 7（规则推出）
+N14	K	plans/koine.md:120	koine	TS-16	0.1 没有自己的触发检查；抽取器出错登记归属 A02/T01 的发现，超出上限时新建 S 级行	ADR-0054 决策 7（设计定）
+N15	K	plans/koine.md:121	koine	TS-17	活动位按线取（A 线、G/C 线各一）；G/C 线另可持 1 个纯等待或决定后收尾的决策任务；合计 ≤3；预留行优先取得 A 线活动位；下一步按线列出	ADR-0054 决策 7（负责人已定与设计定）
+N16	K	plans/koine.md:122	koine	TS-18	不在活动位按两个活动位判断；纯等待与决定后收尾的决策任务不记 BLOCKED；为预留行让位的 A 任务记 BLOCKED	ADR-0054 决策 7（规则推出与设计定）
+N17	K	plans/koine.md:123	koine	TS-06;TS-17;TS-18	A02/T01 只在有归属它、未处置的 DD 条目时可执行，优先取得 A 线活动位；分母按条目追加；空闲时 PLANNED 不占活动位不记 BLOCKED	ADR-0054 决策 7（设计定）；ADR-0056 决策 11、12
