@@ -1,0 +1,89 @@
+id	location	project	cells	source
+T01	docs/governance/task-scoping.md:5	krepi	TS-06;TS-07 第 5 项;TS-07 第 8 项;TS-08;TS-11;TS-13;TS-16	取代
+T02	docs/governance/task-scoping.md:5	krepi	TS-02;TS-03;TS-06;TS-10;TS-11;TS-13;TS-17;TS-18	取代
+T03	docs/governance/task-scoping.md:5	krepi	TS-07 第 8 项	取代
+T04	docs/governance/task-scoping.md:5	krepi	TS-03 末句	取代
+T05	docs/governance/task-scoping.md:5	krepi	TS-13	取代
+T06	docs/governance/task-scoping.md:5	kosmo	TS-07 第 8 项;TS-17;TS-18	取代
+T07	docs/governance/task-scoping.md:5	kyto	TS-07 第 8 项;TS-17;TS-18	取代
+T08	docs/governance/task-scoping.md:5	koine	TS-07 第 8 项;TS-17	取代
+K01	plans/krepi.md:116	krepi	TS-07 第 8 项	保留
+K02	plans/krepi.md:116	krepi	TS-03;TS-03 末句	保留
+K03	plans/krepi.md:116	krepi	TS-03	保留
+K04	plans/krepi.md:117	krepi	TS-03;TS-10	保留
+K05	plans/krepi.md:118	krepi	TS-04	保留
+K06	plans/krepi.md:131	krepi	TS-07 第 8 项;TS-08	取代
+K07	plans/krepi.md:132	krepi	TS-08;TS-13	取代
+K08	plans/krepi.md:133	krepi	TS-02	取代
+K09	plans/krepi.md:134	krepi	TS-03;TS-10	取代
+K10	plans/krepi.md:134	krepi	TS-03 末句	取代
+K11	plans/krepi.md:135	krepi	TS-06;TS-17;TS-18	取代
+K12	plans/krepi.md:136	krepi	TS-07 第 5 项	取代
+K13	plans/krepi.md:136	krepi	TS-07 第 8 项	取代
+K14	plans/krepi.md:137	krepi	TS-11	取代
+K15	plans/krepi.md:138	krepi	TS-13	取代
+K16	plans/krepi.md:139	krepi	TS-06	取代
+K17	plans/krepi.md:140	krepi	TS-16	保留
+K18	plans/krepi-0.1.md:120	krepi	TS-02	保留
+K19	plans/krepi-0.1.md:589	krepi	TS-17;TS-18	保留
+K20	AGENTS.md:14	krepi	TS-14	保留
+L01	plans/kalyx.md:32	kalyx	TS-06	保留
+L02	plans/kalyx.md:65	kalyx	TS-02;TS-03;TS-04;TS-07 第 8 项;TS-10	保留
+L03	plans/kalyx.md:67	kalyx	TS-03;TS-03 末句	保留
+L04	plans/kalyx.md:69	kalyx	TS-06;TS-17;TS-18	保留
+L05	plans/kalyx.md:69	kalyx	TS-16	保留
+L06	plans/kalyx.md:70	kalyx	TS-17	保留
+L07	plans/kalyx.md:73	kalyx	TS-07 第 8 项;TS-08	取代
+L08	plans/kalyx.md:74	kalyx	TS-08;TS-13	取代
+L09	plans/kalyx.md:75	kalyx	TS-11	取代
+L10	plans/kalyx.md:76	kalyx	TS-13	取代
+L11	plans/kalyx.md:77	kalyx	TS-07 第 5 项;TS-14;TS-16	取代
+L12	plans/kalyx.md:78	kalyx	TS-14	取代
+L13	plans/kalyx.md:98	kalyx	TS-19	保留
+L14	plans/kalyx-0.2.md:340	kalyx	TS-17	保留
+L15	progress/projects/kalyx-0.2.md:93	kalyx	TS-07 第 8 项	保留
+M01	plans/kosmo.md:114	kosmo	TS-06	保留
+M02	plans/kosmo.md:162	kosmo	TS-02;TS-03;TS-03 末句;TS-04;TS-06;TS-10;TS-16;TS-17;TS-18	保留
+M03	plans/kosmo.md:165	kosmo	TS-17	保留
+M04	plans/kosmo.md:166	kosmo	TS-07 第 8 项	保留
+M05	plans/kosmo.md:167	kosmo	TS-18	保留
+M06	plans/kosmo.md:167	kosmo	TS-16	保留
+M07	plans/kosmo.md:168	kosmo	TS-02	保留
+M08	plans/kosmo.md:178	kosmo	TS-07 第 8 项;TS-08	取代
+M09	plans/kosmo.md:179	kosmo	TS-08;TS-13	取代
+M10	plans/kosmo.md:180	kosmo	TS-11	取代
+M11	plans/kosmo.md:181	kosmo	TS-13	取代
+M12	plans/kosmo.md:182	kosmo	TS-07 第 5 项;TS-14;TS-16	取代
+M13	plans/kosmo.md:203	kosmo	TS-19	保留
+M14	plans/kosmo-0.1.md:409	kosmo	TS-03 末句	保留
+Y00	plans/kyto.md:76	kyto	TS-06	保留
+Y01	plans/kyto.md:137	kyto	TS-02;TS-03;TS-03 末句;TS-04;TS-06;TS-10;TS-16;TS-17;TS-18	保留
+Y02	plans/kyto.md:139	kyto	TS-03;TS-03 末句	保留
+Y03	plans/kyto.md:140	kyto	TS-03 末句	保留
+Y04	plans/kyto.md:140	kyto	TS-13	保留
+Y05	plans/kyto.md:142	kyto	TS-02	保留
+Y06	plans/kyto.md:148	kyto	TS-18	保留
+Y07	plans/kyto.md:149	kyto	TS-07 第 8 项;TS-17	保留
+Y08	plans/kyto.md:150	kyto	TS-07 第 8 项	保留
+Y09	plans/kyto.md:153	kyto	TS-07 第 8 项;TS-08	取代
+Y10	plans/kyto.md:154	kyto	TS-08;TS-13	取代
+Y11	plans/kyto.md:155	kyto	TS-11	取代
+Y12	plans/kyto.md:156	kyto	TS-07 第 5 项;TS-13;TS-14;TS-16	取代
+Y13	plans/kyto.md:178	kyto	TS-19	保留
+N01	plans/koine.md:107	koine	TS-06;TS-07 第 8 项;TS-08;TS-13	取代
+N02	plans/koine.md:108	koine	TS-03;TS-03 末句	取代
+N03	plans/koine.md:109	koine	TS-06	取代
+N04	plans/koine.md:110	koine	TS-07 第 5 项	取代
+N05	plans/koine.md:111	koine	TS-07 第 7 项	取代
+N06	plans/koine.md:112	koine	TS-07 第 8 项	取代
+N07	plans/koine.md:113	koine	TS-08	取代
+N08	plans/koine.md:114	koine	TS-10	取代
+N09	plans/koine.md:115	koine	TS-11	取代
+N10	plans/koine.md:116	koine	TS-12	取代
+N11	plans/koine.md:117	koine	TS-13	取代
+N12	plans/koine.md:118	koine	TS-14	取代
+N13	plans/koine.md:119	koine	TS-15	取代
+N14	plans/koine.md:120	koine	TS-16	取代
+N15	plans/koine.md:121	koine	TS-17	取代
+N16	plans/koine.md:122	koine	TS-18	取代
+N17	plans/koine.md:123	koine	TS-06;TS-17;TS-18	取代
