@@ -677,9 +677,10 @@ const FUTURE_BEFORE = /(?:合并|合入|关闭|完成|开工|结案|批准|之|�
 /**
  * The project or task a clause opens with, its subject: "kosmo 照告知的读法登记 UD-68",
  * "krepi/0.1/V00/T05 关闭时登记 KD-188" (backticks removed). Another project or a task that is not
- * the record's registers there, not the record.
+ * the record's registers there, not the record. A possessive opening names where the record acts,
+ * not who: "krepi 的页：…、新登记 KD-72".
  */
-const OPENING_ACTOR = new RegExp(`^[\\s*]*((?:${Object.keys(STREAMS).join('|')})(?:/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?)?)(?![0-9A-Za-z_/.#@-])`);
+const OPENING_ACTOR = new RegExp(`^[\\s*]*((?:${Object.keys(STREAMS).join('|')})(?:/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?)?)(?![0-9A-Za-z_/.#@-]|[\\s*]*的)`);
 
 /** The record a finding text belongs to: its project and its task (classifyFindingText). */
 interface FindingOwner { project: string; task?: EntityId }

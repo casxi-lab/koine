@@ -717,10 +717,10 @@ describe('attribution', () => {
       '# 批次记录：koine/0.1/C00/T03 批 2', '', '本批未勾选（第 2 次）', '',
       '- **告知**：koine#536 于 16:05:48 PST 合并为 `b9a39719`。kosmo 照告知的读法登记 UD-68（koine#538）。',
       '- 发现：登记 DD-90；koine 登记 DD-91。',
-      '- 发现：照 kosmo 的读法登记 DD-92。',
+      '- 发现：照 kosmo 的读法登记 DD-92；按 kosmo 告知登记 DD-93。',
     ]).r;
-    // A subject later in the clause is not one ("照 kosmo 的读法"): the record registers.
-    expect(koine.findings).toEqual(['DD-90', 'DD-91', 'DD-92']);
+    // A subject later in the clause is not one ("照 kosmo 的读法", "按 kosmo 告知"): the record registers.
+    expect(koine.findings).toEqual(['DD-90', 'DD-91', 'DD-92', 'DD-93']);
     // krepi/2026-11-14-v00-t12-plan-change.md:13 and krepi/2026-11-18-v00-t13-plan-change.md:13.
     const krepi = parse('krepi/2026-11-18-v00-t13-plan-change.md', [
       '# krepi 0.1 计划变更：krepi/0.1/V00/T13（2026-11-18）', '',
@@ -731,6 +731,12 @@ describe('attribution', () => {
       '', '| 项 | 说明 |', '| --- | --- |', '| 1 | `krepi/0.1/V00/T05` 批 3 登记 KD-187 |', '| 2 | 登记 KD-198 |',
     ]).r;
     expect(krepi).toMatchObject({ task: 'krepi/0.1/V00/T13', findings: ['KD-195', 'KD-196', 'KD-198'] });
+    // A possessive opening names where the record registers (kosmo/2026-11-09-long-term-plan.md:43, shortened).
+    const where = parse('kosmo/2026-11-09-long-term-plan.md', [
+      '# kosmo 长期规划与 0.1 的重新实例化（2026-11-09）', '',
+      '- krepi 的页：称呼与覆盖矩阵、KD-66 的处置、新登记 KD-72。',
+    ]).r;
+    expect(where.findings).toEqual(['KD-72']);
   });
 
   it('a baseline commit takes the repository of its 基线 clause, `owner/repo` in backticks included', () => {
