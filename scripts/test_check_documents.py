@@ -35,6 +35,9 @@ FROZEN = """
 | 旧记录 | `progress/history/system/**` | 决策 |
 | 旧计划 | `plans/archive/**`、`plans/legacy.md` | 决策 |
 """
+# Since koine/0.1/C00/T03 closed (its D5), an unreachable file is an error; the tests of the other checks set
+# these errors apart.
+UNREACHABLE = ": not reachable through links from README.md"
 FILES = ["README.md", "plans/a.md", "plans/legacy.md", "plans/archive/s.md", "progress/history/koine/x.md",
          "progress/history/system/y.md", "scripts/check.py", "tools/heavy/heavy.sh", "tools/heavy/tests/t.sh"]
 
@@ -54,6 +57,9 @@ class Fixture(unittest.TestCase):
     def check(self, files, rules=CATEGORIES + FROZEN, docs=None, reachable=None):
         self.write(RULES_PAGE, rules)
         return validate_documents(self.root, docs or {}, reachable or set(), files)
+
+    def structural(self, errors):
+        return [error for error in errors if not error.endswith(UNREACHABLE)]
 
     def assertError(self, errors, message):
         self.assertTrue(any(message in error for error in errors), errors)
@@ -134,8 +140,9 @@ class RulesPage(unittest.TestCase):
 class Categories(Fixture):
     def test_every_file_matches_exactly_one_category(self):
         errors, warnings, counts = self.check(FILES)
-        self.assertEqual(errors, [])
-        self.assertEqual(len(warnings), counts["document_unreachable"])
+        self.assertEqual(self.structural(errors), [])
+        self.assertEqual(warnings, [])
+        self.assertEqual(len(errors), counts["document_unreachable"])
         self.assertEqual(counts["document_unreachable"], 3)
         self.assertEqual(counts["document_files"], len(FILES))
         self.assertEqual(counts["document_categories"], 5)
@@ -154,7 +161,7 @@ class Categories(Fixture):
         files = [path for path in FILES if path not in {"plans/archive/s.md", "progress/history/system/y.md"}]
         files += ["archive/plans/archive/s.md", "archive/progress/history/system/y.md"]
         errors, _, counts = self.check(files)
-        self.assertEqual(errors, [])
+        self.assertEqual(self.structural(errors), [])
         self.assertEqual((counts["document_frozen"], counts["document_archived"]), (1, 2))
         errors, _, _ = self.check(files + ["archive/plans/a.md", "archive/README.md"])
         self.assertError(errors, "archive/plans/a.md: the archive directory holds only frozen material")
@@ -166,7 +173,8 @@ class Categories(Fixture):
         # Each path rule of a row counts: a misspelt or missing file in a row that lists files is an error
         # even when the other rules of the row match.
         errors, _, _ = self.check([path for path in FILES if path != "plans/legacy.md"])
-        self.assertEqual(errors, [f"{RULES_PAGE}:14: frozen-list entry 旧计划 matches no file: plans/legacy.md"])
+        self.assertEqual(self.structural(errors),
+                         [f"{RULES_PAGE}:14: frozen-list entry 旧计划 matches no file: plans/legacy.md"])
 
     def test_lifecycle_order(self):
         errors: list[str] = []
@@ -220,19 +228,19 @@ class Reachability(Fixture):
         self.assertEqual(unreachable_files(files, bodies, {"README.md"}), ["tools/t.sh", "other.txt", "root.txt"])
         self.assertEqual(unreachable_files(files, bodies, {"README.md", "docs/hidden.md"}), ["other.txt", "root.txt"])
 
-    def test_warnings_until_the_switch(self):
+    def test_errors_since_the_switch(self):
         readme = self.write("README.md", "[检查](scripts/check.py)\n")
         docs = {readme: "[检查](scripts/check.py)\n"}
         files = FILES
         errors, warnings, counts = self.check(files, docs=docs, reachable={readme})
-        self.assertEqual(errors, [])
-        self.assertEqual(sorted(warnings), ["tools/heavy/heavy.sh: not reachable through links from README.md",
-                                            "tools/heavy/tests/t.sh: not reachable through links from README.md"])
-        self.assertEqual(counts["document_unreachable"], 2)
-        with mock.patch.object(check_documents, "REACHABILITY_ERRORS", True):
-            errors, warnings, _ = self.check(files, docs=docs, reachable={readme})
-        self.assertEqual(len(errors), 2)
         self.assertEqual(warnings, [])
+        self.assertEqual(sorted(errors), ["tools/heavy/heavy.sh: not reachable through links from README.md",
+                                          "tools/heavy/tests/t.sh: not reachable through links from README.md"])
+        self.assertEqual(counts["document_unreachable"], 2)
+        with mock.patch.object(check_documents, "REACHABILITY_ERRORS", False):
+            errors, warnings, _ = self.check(files, docs=docs, reachable={readme})
+        self.assertEqual(len(warnings), 2)
+        self.assertEqual(errors, [])
 
 
 class LinkTargets(Fixture):
@@ -277,7 +285,7 @@ class LinkTargets(Fixture):
         warnings: list[str] = []
         errors, _ = _check_docs.validate(repository, warnings)
         self.assertTrue(any("unknown.txt: no document category matches" in error for error in errors), errors)
-        self.assertIn("scripts/check.py: not reachable through links from README.md", warnings)
+        self.assertIn("scripts/check.py: not reachable through links from README.md", errors)
 
 
 if __name__ == "__main__":

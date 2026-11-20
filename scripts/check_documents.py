@@ -17,7 +17,7 @@ applies them, so the rules page is the only place where they are written:
   check-docs.py found reachable from README.md links to it or to a directory that contains it (not the
   repository root), with a Markdown link, a reference definition or an HTML src, srcset or href attribute.
   Markdown files stay with the existing check of check-docs.py (file-to-file Markdown links, an error).
-  Unreachable files are warnings until koine/0.1/C00/T03 closes and sets REACHABILITY_ERRORS (its D5);
+  Unreachable files are errors since koine/0.1/C00/T03 set REACHABILITY_ERRORS when it closed (its D5);
 - link targets: check-docs.py rejects a local link whose path is absolute or leaves the repository
   (outside_repository), so that a link resolves the same in every checkout and in CI.
 
@@ -43,8 +43,8 @@ CATEGORY_HEADER = ["类别", "名称", "路径规则", "不含", "默认生命�
 FROZEN_HEADER = ["组", "路径规则", "依据"]
 # frozen comes from the frozen list and archived from the archive directory, never from a category.
 DEFAULT_LIFECYCLES = ("active", "reference", "legacy")
-# Unreachable files that are not Markdown are warnings until koine/0.1/C00/T03 closes (its D5).
-REACHABILITY_ERRORS = False
+# Unreachable files that are not Markdown are errors since koine/0.1/C00/T03 closed (its D5).
+REACHABILITY_ERRORS = True
 
 CATEGORY_KEY = re.compile(r"[a-z][a-z0-9-]*")
 CODE = re.compile(r"`([^`]+)`")
