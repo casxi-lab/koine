@@ -15,10 +15,10 @@
 
 ## ADR
 
-7. 决策任务怎样交付：koine 见 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 的“决策任务”一条，0.1 的共用内容是 [`plans/koine-0.1.md#共用判据`](../../../plans/koine-0.1.md#共用判据) 中的 DA；krepi 见 [`plans/krepi.md#任务行与执行`](../../../plans/krepi.md#任务行与执行) 的“预算”一条。
-8. 候选不止一个、需要比较时，先写比较提案：YAML 头照 [`docs/governance/metadata.md#提案`](../../../docs/governance/metadata.md#提案)，版式参照 [`templates/feature-proposal.md`](../../../templates/feature-proposal.md)。
-9. 问负责人：koine 照 [`plans/koine-0.1.md#组织原则`](../../../plans/koine-0.1.md#组织原则) 中“决策用选择题”一条；回答原文存进项目组工件目录，ADR 的“依据”引它。
+7. 决策任务怎样交付：koine 见 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 的“决策任务”一条，0.1 的共用内容是 [`plans/koine-0.1.md#共用判据`](../../../plans/koine-0.1.md#共用判据) 中的 DA；krepi 见 [`plans/krepi.md#任务行与执行`](../../../plans/krepi.md#任务行与执行) 的“预算”一条；kalyx、kosmo、kyto 见各自交付计划“任务行与执行”中的“决策任务”一条（[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）。
+8. 上一步所引的那一条要求比较提案时，先写提案：YAML 头照 [`docs/governance/metadata.md#提案`](../../../docs/governance/metadata.md#提案)，版式参照 [`templates/feature-proposal.md`](../../../templates/feature-proposal.md)。
+9. 问负责人：koine 照 [`plans/koine-0.1.md#组织原则`](../../../plans/koine-0.1.md#组织原则) 中“决策用选择题”一条，其他线见 [`tools/skills/koine-record/SKILL.md#决定记录`](../koine-record/SKILL.md#决定记录) 第 20 步；回答怎样写进 ADR，见下一步模板中的“依据”一条。
 10. 复制 [`templates/adr.md`](../../../templates/adr.md)；键、关系的种类与被关系一方的注记照 [`docs/governance/metadata.md#adr`](../../../docs/governance/metadata.md#adr)。编号在开 PR 之前与合并之前各查一次空号。
 11. ADR 改了某条规则：规则页、模板、检查脚本与测试在同一个 PR 中改（[`docs/governance/metadata.md`](../../../docs/governance/metadata.md) 页首一段）。
 12. 影响其他项目写法的：送审之前征询各线，合并之前告知；koine 能改到什么程度见 [`plans/koine.md#项目边界`](../../../plans/koine.md#项目边界)。
-13. 合并要负责人批准（这条线交付计划中的“合并”一条）；随附的历史记录调用 `koine-record`（[`tools/skills/koine-record/SKILL.md`](../koine-record/SKILL.md)）写。
+13. 合并之前的审查调用 `koine-review`（[`tools/skills/koine-review/SKILL.md`](../koine-review/SKILL.md)）；合并要负责人批准（这条线交付计划中的“合并”一条）；随附的历史记录调用 `koine-record`（[`tools/skills/koine-record/SKILL.md`](../koine-record/SKILL.md)）写。

@@ -7,7 +7,7 @@
 ## 第一步
 
 1. 存储盘与目录约定：照 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 页首一段核对，盘不在就停。
-2. koine 主 checkout 只用来取远端：`git -C <主 checkout> fetch origin`。主 checkout 上别的操作能不能做，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
+2. 取远端：`git -C <主 checkout> fetch origin`。主 checkout 上还能做哪些操作，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
 3. 比较 skill 的两个树 ID：
 
    ```sh
@@ -42,8 +42,8 @@
 
 ## 续作文件
 
-11. 头一次开工时，把 [续作模板](resume-template.md)（在会话中是 `${CLAUDE_SKILL_DIR}/resume-template.md`）复制到项目组工件目录，例如 `artifacts/<用途>/STATE.md`；它不进任何仓库。
-12. 每换一步就整段改写“当前位置”；“日志”只往末尾加，一行一件事，开头写 UTC 时间（两节的格式见 [续作模板](resume-template.md)）。
+11. 头一次开工时，把续作模板 [`tools/skills/koine-line/resume-template.md`](resume-template.md)（在会话中是 `${CLAUDE_SKILL_DIR}/resume-template.md`）复制到项目组工件目录，例如 `artifacts/<用途>/STATE.md`；它不进任何仓库。
+12. 每换一步就整段改写“当前位置”；“日志”只往末尾加，一行一件事，开头写 UTC 时间（两节的格式见 [`tools/skills/koine-line/resume-template.md`](resume-template.md)）。
 13. 临时文件、仓库副本与原始输出放在哪里，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
 
 ## 按手上的事转到别的 skill
@@ -57,7 +57,7 @@
 
 18. 检查：koine 照 [`CONTRIBUTING.md#提交前检查`](../../../CONTRIBUTING.md#提交前检查)；实现仓库照它自己的 README。重任务经 heavy.sh，用法见 [`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“重任务”一节，不在仓库中）。
 19. 改共享页面（哪些页算，见 [`plans/koine.md#用语`](../../../plans/koine.md#用语)）的 PR，告知与合并的时机照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条。
-20. 合并：照这条线交付计划“任务行与执行”中的“合并”一条（[koine](../../../plans/koine.md#任务行与执行)、[kalyx](../../../plans/kalyx.md#任务行与执行)、[kosmo](../../../plans/kosmo.md#任务行与执行)、[kyto](../../../plans/kyto.md#任务行与执行)）；krepi 的这一条仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。合并的 PR 动了 `tools/skills/`，接着照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`。
+20. 合并：照这条线交付计划“任务行与执行”中的“合并”一条（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行)、[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）；krepi 的这一条仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。合并的 PR 动了 `tools/skills/`，接着照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`。
 21. 清理用过的 worktree：清理的条件仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）；`skills-live` 不在清理之列，见 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 中它的一行。
 
 ## 停下
