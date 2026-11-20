@@ -1,0 +1,116 @@
+rule	project	status	items	decision
+TS-01	krepi	照原文	-	-
+TS-01	kalyx	照原文	-	-
+TS-01	kosmo	照原文	-	-
+TS-01	kyto	照原文	-	-
+TS-01	koine	照原文	-	-
+TS-02	krepi	读法	T02;K08;K18	-
+TS-02	kalyx	继承	L02	-
+TS-02	kosmo	读法	M02;M07	-
+TS-02	kyto	读法	Y01;Y05	-
+TS-02	koine	照原文	-	OD-D12
+TS-03	krepi	读法	T02;K02;K03;K04;K09	-
+TS-03	kalyx	读法	L02;L03	OD-D11
+TS-03	kosmo	继承	M02	OD-D11
+TS-03	kyto	读法	Y01;Y02	OD-D11
+TS-03	koine	读法	N02	-
+TS-03 末句	krepi	读法	T04;K02;K10	OD-D11
+TS-03 末句	kalyx	读法	L03	OD-D11
+TS-03 末句	kosmo	读法	M02;M14	OD-D11
+TS-03 末句	kyto	读法	Y01;Y02;Y03	OD-D11
+TS-03 末句	koine	读法	N02	OD-D11
+TS-04	krepi	读法	K05	-
+TS-04	kalyx	继承	L02	-
+TS-04	kosmo	继承	M02	-
+TS-04	kyto	继承	Y01	-
+TS-04	koine	照原文	-	OD-D12
+TS-05	krepi	照原文	-	-
+TS-05	kalyx	照原文	-	-
+TS-05	kosmo	照原文	-	-
+TS-05	kyto	照原文	-	-
+TS-05	koine	照原文	-	-
+TS-06	krepi	读法	T01;T02;K11;K16	-
+TS-06	kalyx	读法	L01;L04	-
+TS-06	kosmo	读法	M01;M02	-
+TS-06	kyto	读法	Y00;Y01	OD-D09
+TS-06	koine	读法	N01;N03;N17	-
+TS-07	krepi	照原文	-	-
+TS-07	kalyx	照原文	-	-
+TS-07	kosmo	照原文	-	-
+TS-07	kyto	照原文	-	-
+TS-07	koine	照原文	-	-
+TS-07 第 5 项	krepi	读法	T01;K12	-
+TS-07 第 5 项	kalyx	读法	L11	-
+TS-07 第 5 项	kosmo	读法	M12	-
+TS-07 第 5 项	kyto	读法	Y12	-
+TS-07 第 5 项	koine	读法	N04	-
+TS-07 第 7 项	krepi	照原文	-	-
+TS-07 第 7 项	kalyx	照原文	-	-
+TS-07 第 7 项	kosmo	照原文	-	-
+TS-07 第 7 项	kyto	照原文	-	-
+TS-07 第 7 项	koine	读法	N05	-
+TS-07 第 8 项	krepi	读法	T01;T03;K01;K06;K13	-
+TS-07 第 8 项	kalyx	读法	L02;L07;L15	OD-D10
+TS-07 第 8 项	kosmo	读法	T06;M04;M08	-
+TS-07 第 8 项	kyto	读法	T07;Y07;Y08;Y09	-
+TS-07 第 8 项	koine	读法	T08;N01;N06	-
+TS-08	krepi	读法	T01;K06;K07	-
+TS-08	kalyx	读法	L07;L08	-
+TS-08	kosmo	读法	M08;M09	-
+TS-08	kyto	读法	Y09;Y10	-
+TS-08	koine	读法	N01;N07	-
+TS-09	krepi	照原文	-	-
+TS-09	kalyx	照原文	-	-
+TS-09	kosmo	照原文	-	-
+TS-09	kyto	照原文	-	-
+TS-09	koine	照原文	-	-
+TS-10	krepi	读法	T02;K04;K09	-
+TS-10	kalyx	继承	L02	-
+TS-10	kosmo	继承	M02	-
+TS-10	kyto	继承	Y01	-
+TS-10	koine	读法	N08	-
+TS-11	krepi	读法	T01;T02;K14	-
+TS-11	kalyx	读法	L09	OD-D10
+TS-11	kosmo	读法	M10	-
+TS-11	kyto	读法	Y11	-
+TS-11	koine	读法	N09	-
+TS-12	krepi	照原文	-	-
+TS-12	kalyx	照原文	-	-
+TS-12	kosmo	照原文	-	-
+TS-12	kyto	照原文	-	-
+TS-12	koine	读法	N10	-
+TS-13	krepi	读法	T01;T02;T05;K07;K15	-
+TS-13	kalyx	读法	L08;L10	-
+TS-13	kosmo	读法	M09;M11	-
+TS-13	kyto	读法	Y04;Y10;Y12	-
+TS-13	koine	读法	N01;N11	-
+TS-14	krepi	读法	K20	-
+TS-14	kalyx	读法	L11;L12	-
+TS-14	kosmo	读法	M12	-
+TS-14	kyto	读法	Y12	-
+TS-14	koine	读法	N12	-
+TS-15	krepi	照原文	-	-
+TS-15	kalyx	照原文	-	-
+TS-15	kosmo	照原文	-	-
+TS-15	kyto	照原文	-	-
+TS-15	koine	读法	N13	-
+TS-16	krepi	读法	T01;K17	-
+TS-16	kalyx	读法	L05;L11	-
+TS-16	kosmo	读法	M02;M06;M12	-
+TS-16	kyto	读法	Y01;Y12	-
+TS-16	koine	读法	N14	-
+TS-17	krepi	读法	T02;K11;K19	-
+TS-17	kalyx	读法	L04;L06;L14	-
+TS-17	kosmo	读法	T06;M02;M03	-
+TS-17	kyto	读法	T07;Y01;Y07	-
+TS-17	koine	读法	T08;N15;N17	-
+TS-18	krepi	读法	T02;K11;K19	-
+TS-18	kalyx	读法	L04	-
+TS-18	kosmo	读法	T06;M02;M05	-
+TS-18	kyto	读法	T07;Y01;Y06	-
+TS-18	koine	读法	N16;N17	-
+TS-19	krepi	照原文	-	-
+TS-19	kalyx	读法	L13	-
+TS-19	kosmo	继承	M13	-
+TS-19	kyto	继承	Y13	-
+TS-19	koine	照原文	-	-

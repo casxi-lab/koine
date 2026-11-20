@@ -1,0 +1,12 @@
+id	location	reason
+X01	plans/krepi.md:130	条文对应的引导句，不是读法；D3 改写时随该条处置
+X02	plans/kalyx.md:72	同上
+X03	plans/kosmo.md:177	同上
+X04	plans/kyto.md:152	同上
+X05	plans/koine.md:103	koine 读法表的导言：表中没有的条文按原文执行，即 koine 列的“照原文”格；不是对某条的读法
+X06	CONTRIBUTING.md:120	盘点第 3 节 TS-09 一格引用；TS-09 的复述（只写 krepi），不是读法
+X07	AGENTS.md:25	盘点第 3 节引用；TS-12 的复述
+X08	plans/kalyx.md:71	盘点第 3 节点名；TS-15 的复述
+X09	plans/kosmo.md:176	同上
+X10	plans/kyto.md:151	同上
+X11	progress/projects/krepi-0.1.md:5	盘点第 3 节 TS-19 一格“状态页页首复述”；复述
