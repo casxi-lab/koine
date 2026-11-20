@@ -1,18 +1,18 @@
 # Python、形式化与本地工具链契约
 
-Python 以及本地形式化编译、运行、检查为必需交付；Lean/Lake 是明确的兼容目标。版本与引擎选择不改变要求，[System 计划](../../archive/plans/archive/system.md) 统一定义任务、依赖和稳定 ABI 门。
+Python 以及本地形式化编译、运行、检查为必需交付；Lean/Lake 是明确的兼容目标。版本与引擎选择不改变要求，原由 [System 计划](../../archive/plans/archive/system.md)、现由 [krepi 目标全集 0.4](../../plans/krepi-target-v0.4.md) 与 [0.8](../../plans/krepi-target-v0.8.md) 的 Python 与 Lean 各行统一定义任务、依赖和稳定 ABI 门。
 
 ## Python 与形式化运行时准入
 
-Python 支持与本地形式化编译、运行、检查均为必需交付，不能以预留接口代替。引擎审计登记（system/M14/T00）按 ADR-0013 决策 6 暂停，解除后只机械汇总既有记录；首个垂直样例（配置冻结 system/M14/T08，主机参考 system/M14/T01，设备运行 system/M14/T02、system/M14/T10）先使用实验 ABI/PAL，验证后再形成稳定兼容基线。
+Python 支持与本地形式化编译、运行、检查均为必需交付，不能以预留接口代替。引擎审计登记（原 system/M14/T00）按 ADR-0013 决策 6 暂停，解除后只机械汇总既有记录；首个垂直样例（配置冻结原 system/M14/T08，主机参考原 system/M14/T01，设备运行原 system/M14/T02、原 system/M14/T10）先使用实验 ABI/PAL，验证后再形成稳定兼容基线。
 
 开发机 `.venv` 仅用于构建/测试脚本，与设备上的 Python 解释器是两件事。
 
 MicroPython 官方提供嵌入示例和移植接口，可以作为先验证的候选；它的 C 运行时需通过受控 C ABI 适配 Rust 系统。先验证裸机编译、GC 根/栈扫描、堆上限、异常跳转边界、运行停止、I/O 与文件导入，再决定是否采用。不允许 C 异常跳转跨越未设计的 Rust 栈帧；隔离其调用边界。MicroPython 只承担可选轻量运行环境，不能满足或替代 [CAP-13](../product/capabilities.md#文档交互与编程工作台) 要求的完整 CPython 生态。[MicroPython embedding](https://github.com/micropython/micropython/blob/master/examples/embedding/README.md)、[移植指南](https://docs.micropython.org/en/v1.27.0/develop/porting.html)。
 
-完整 CPython 生态是必需目标。固定 CPython 版本和 AArch64 目标配置后，标准库及可选扩展按 system/M14/T03 冻结的模块分区与测试清单（取自 system/M14/T00 登记簿的 HANDOFF 行）逐行验收，不以裁剪模块关闭完整目标；仅上游明确不适用该平台的接口可标为不适用，并说明原因。必需链路包含 `venv`、`ensurepip`／`pip`、包索引与 TLS／证书、源码包和 wheel 安装、隔离构建及其构建后端、CPython C API／稳定 ABI 与 C/C++ 扩展的动态装载、线程／子进程／同步及资源回收。其他语言生成的扩展还需其实际工具链与运行库依赖。
+完整 CPython 生态是必需目标。固定 CPython 版本和 AArch64 目标配置后，标准库及可选扩展按原 system/M14/T03 冻结的模块分区与测试清单（取自原 system/M14/T00 登记簿的 HANDOFF 行）逐行验收，不以裁剪模块关闭完整目标；仅上游明确不适用该平台的接口可标为不适用，并说明原因。必需链路包含 `venv`、`ensurepip`／`pip`、包索引与 TLS／证书、源码包和 wheel 安装、隔离构建及其构建后端、CPython C API／稳定 ABI 与 C/C++ 扩展的动态装载、线程／子进程／同步及资源回收。其他语言生成的扩展还需其实际工具链与运行库依赖。
 
-以 NumPy、SymPy 等真实包作为生态联合验收，覆盖纯 Python 包、原生扩展、数值库依赖、安装／导入／执行和失败回收；这些样例不缩小通用包与扩展机制的完整目标。兼容声明绑定包版本、目标 ABI、构建配置和测试，不能把有限样例通过外推为任意第三方包已兼容。引擎与包的既有审计记录由 system/M14/T00 登记簿汇总，公共 sysroot／标准库／装载与工具链的由 system/M07/T00 登记簿汇总，逐行处置为 KNOWN、HANDOFF 或 UNKNOWN（TS-12）；UNKNOWN 登记为发现，不使登记任务保持开放，已明确但尚未实现的机制 HANDOFF 给具名实现任务。
+以 NumPy、SymPy 等真实包作为生态联合验收，覆盖纯 Python 包、原生扩展、数值库依赖、安装／导入／执行和失败回收；这些样例不缩小通用包与扩展机制的完整目标。兼容声明绑定包版本、目标 ABI、构建配置和测试，不能把有限样例通过外推为任意第三方包已兼容。引擎与包的既有审计记录由原 system/M14/T00 登记簿汇总，公共 sysroot／标准库／装载与工具链的由原 system/M07/T00 登记簿汇总，逐行处置为 KNOWN、HANDOFF 或 UNKNOWN（TS-12）；UNKNOWN 登记为发现，不使登记任务保持开放，已明确但尚未实现的机制 HANDOFF 给具名实现任务。
 
 形式化模块保留通用适配；Lean/Lake 已纳入明确兼容目标，版本/库集及其他证明引擎仍待选定。接口区分以下能力，每项单独记录支持范围和测试结果：
 
@@ -41,7 +41,7 @@ PF-C 仅获源码/依赖只读和私有 scratch，子编译器/链接器/构建�
 
 PAL 先按真实引擎和标准库需要实现以下接口，完整 POSIX/GNU 按标准库设计中的全量基线补齐；应用样例决定顺序，不决定是否实现完整目标：
 
-标准库本身也是必需消费者；完整标准库所需文件、线程/TLS 和同步语义不能推迟到某个可选引擎提出需求后才规划。通用标准库适配由 system 统一提供，避免各引擎维护互不一致的 libc/文件描述符/线程语义。
+标准库本身也是必需消费者；完整标准库所需文件、线程/TLS 和同步语义不能推迟到某个可选引擎提出需求后才规划。通用标准库适配由 system（krepi）统一提供，避免各引擎维护互不一致的 libc/文件描述符/线程语义。
 
 | 服务 | 必须明确的边界 |
 | --- | --- |

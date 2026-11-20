@@ -1,160 +1,72 @@
 # 内核形式化验证契约
 
-内核形式化是 krepi 设计、实现和构建验收的主要目标。采用 Lean 4 + Charon/Aeneas 作为 Rust 实现精化主线：Charon 提取 krepi 的生产源码，Aeneas 生成 Lean 定义，证明这些生成定义精化由需求与契约独立写出的可执行规格。不维护活动 Verus 对照工程；casxi-system 时期的同源对照及其失败/成功证据保留历史（该树冻结在 `legacy/2026-11-03`），不计为 krepi 的证据，也不作为每次构建的双工具要求。提取配置与工具缺口先诊断修复，再按相同契约和源码负例验收；允许维护经固定与回归审查的窄工具适配，所有执行变换、builtin 编码和 sysroot 差异都须披露，不能由单次提取失败排除可变 Rust 路线。每次扩大范围，都补齐真实代码与规格之间的对应关系；日常开发遵循 [证明驱动流程](../governance/proof-development.md)。决策理由见 [ADR-0008](../decisions/0008-kernel-formal-verification.md)，它对 krepi 的适用方式与 2026-11-03 的计划变更见 [ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)；任务与依赖见 [krepi 交付计划](../../plans/krepi.md) 与 [0.1 阶段计划](../../plans/krepi-0.1.md)，后续阶段的证明范围见 [目标全集](../../plans/krepi-target-scope.md)，实际完成范围只读 [0.1 阶段状态](../../progress/projects/krepi-0.1.md)；本页规则的调研依据见 [已验证内核的开发流程调研](../research/verified-kernel-processes.md)。
+本页是索引（[ADR-0058](../decisions/0058-koine-architecture-split.md) 决策 1、2）：内核形式化验证的组织以 krepi 的 `docs/formal-verification.md` 为准，各节保留原标题，只写指向（`krepi@5448b88:路径#节`、本仓库的计划，或改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#节`）、相关 ADR 与跨项目的分工；KFV-01–KFV-06 的编号留在“通用验收门”一节，各指向承接它的节。决策理由见 [ADR-0008](../decisions/0008-kernel-formal-verification.md)，它对 krepi 的适用方式与 2026-11-03 的计划变更见 [ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)；任务与依赖见 [krepi 交付计划](../../plans/krepi.md) 与 [0.1 阶段计划](../../plans/krepi-0.1.md)，后续阶段的证明范围见 [目标全集](../../plans/krepi-target-scope.md)，实际完成范围只读 [0.1 阶段状态](../../progress/projects/krepi-0.1.md)；本页规则的调研依据见 [已验证内核的开发流程调研](../research/verified-kernel-processes.md)。
 
 ## 最终目标与范围
 
-最终目标是对指定配置的特权内核建立可复现、可维护的功能正确性和系统安全论证，逐步覆盖 Rust 实现、必要架构/汇编路径、并发适配和实际交付二进制的对应关系。每个结论必须携带配置、输入范围、环境前提和剩余可信边界。普通 EL0 服务和第三方运行时是内核的客户；其隔离、授权接口及内核交互属于系统证明边界，各自应用逻辑的完整证明不由内核结论自动包含。EL0 组件按角色定级（A0–A4），EL0 可信基至少做到可执行规格（A2），见 [验证分级](../../plans/krepi.md#验证分级)（[ADR-0019](../decisions/0019-krepi-layout-tiers-checkpoints.md)）。
-
-这条主线与让 Lean/Lake 在 Casxi 上本地编译、运行和检查证明的应用能力分别验收；后者由 [运行时集成](runtime-integration.md) 与目标全集 0.8「Lean 与形式化工作台」负责。SMP、真实应用并行、完整标准库及兼容环境继续是必需目标；顺序证明应提供后续并发实现的事务规范。
-
-“全内核已验证”只有在声明配置的全部特权可达路径、初始化和组合关系均纳入论证后才能使用。未证明的普通内核逻辑不得仅通过改标“可信代码”来关闭缺口。硬件模型与实际器件的一致性仍需要明确假设和独立验证，不能承诺一个没有任何物理假设的系统。
+见 `krepi@5448b88:docs/formal-verification.md`。相关 ADR：[ADR-0019](../decisions/0019-krepi-layout-tiers-checkpoints.md)。
 
 ## 证明层次
 
-| 层 | 证明对象 | 必须连接到的实际对象 | 不由这一层自动得到的结论 |
-| --- | --- | --- | --- |
-| 需求与安全规范 | 主体、权限、对象、观察、资源预算、失败与终止语义 | 组件的 `requirements.md` 与 `contract.md`、实际 ABI/服务要求、威胁模型和受支持配置 | 规范充分性仍需审查；规范自证不等于实现符合 |
-| 声明式性质 | 横切性质，例如权利只减不增、配额守恒、转借期间预算总额不变、撤权后没有可用派生 | 在可执行状态机上证明（`Krepi/SpecProperties`），审查先看这一层 | 只覆盖清单列出的性质，不代替逐操作语义 |
-| 可执行抽象状态机 | 进程与线程、capability、IPC、等待、资源与调度的转换；不变量及其保持定理 | 可计算的 `def`（`Krepi/Spec`）；规格测试定理与冻结向量的重放（`Krepi/SpecTests`） | 有限状态枚举与向量重放不是任意轨迹证明 |
-| 顺序实现精化 | Charon/Aeneas 生成的实际 Rust 语义与 Lean 精化证明 | 同一份生产源、机器整数、错误分支、可失败行为；以规格不变量为前提，经表示关系连接 | 编译器、未提取 wrapper 和并发执行不自动包含 |
-| 组合与接口精化 | 构造、身份查找、快照/写回、事务提交、syscall 路径 | 真实调用关系、frame property、计数/引用与全局不变量 | 单模块通过不自动证明跨模块顺序或失败原子性 |
-| 并发实现精化 | 每核状态、共享事务、发布、取消、停止、失效与回收 | 实际锁/原子操作/IRQ 路径与线性化点 | 独占 `&mut` 的顺序模型不覆盖弱内存或真实多核 |
-| 架构与二进制对应 | unsafe 边界、汇编、上下文、页表/缓存/TLB 与交付镜像 | 固定 CPU/ISA/编译参数/链接布局及精确二进制 | QEMU 或板上样例不等于机器语义证明；器件/固件仍有假设 |
-
-声明式性质与可执行状态机都独立于代码写出：前者承担抽象规格的作用，后者承担可执行规格的作用，生成定义只对可执行状态机证明精化。不变量先于精化：规格任务先交付状态机、不变量清单与保持定理，精化任务才开始。这些层构成依赖图，内存纯逻辑与 SMP 协议可以提前并行。跨层必须给出状态关系、动作对应和前提保持；证明工具或语言不同不是省略连接定理的理由。
+见 `krepi@5448b88:docs/formal-verification.md#proof-layers`。
 
 ## 通用验收门
 
-| 门 | 必交付内容 | 拒绝条件 |
-| --- | --- | --- |
-| KFV-01 目标契约 | 源码入口、抽象状态、不变量与性质清单、输入/配置、公开定理、归属模块、前提、TCB、排除项和相关集成测试 | 只有工具名、定理数量或覆盖率百分比，没有精确声明 |
-| KFV-02 同源验证输入 | 固定工具/依赖、生产调用连接、实际类型/函数体及哈希；Charon 的 LLBC、Aeneas 生成定义与原始生产输入对应 | 手写镜像实现、未匹配提取根、未审查执行语义改写、生成代码手工修改、未解释的 opaque/builtin/external_body |
-| KFV-03 证明检查 | 实际重新生成输入、干净的自有证明重建（每次门运行都是 fresh，0.1 不设结果库）、全量义务审计、源稳定性和有意义变异负例；通过 [校验阶梯](#证明的校验阶梯)，审计所有公开定理及传递公理依赖，检查前置条件与语义假设 | `sorry`、隐藏假设或前置条件缩域、白名单外的公理、未登记的 `native_decide` 类使用、`leanchecker` 或 comparator 失败、取用先前运行的结果、只抽取成功、旧生成物、工具失败冒充有效反例 |
-| KFV-04 组合闭包 | 真实初始化、身份/权限、成功与失败 frame、生命周期、引用/计数、调用前提与环境动作 | 忽略 wrapper、`unwrap/expect/debug_assert` 前提、外部动作破坏不变量 |
-| KFV-05 并发与架构 | 实际共享适配、弱内存/IRQ 条件、唯一执行与总预算、停止/失效/排空协议 | 把本核关 IRQ 当 SMP 锁、布尔确认桩、未接入次核的协议证明冒充多核 |
-| KFV-06 制品与声明 | 特定配置的证明/源码/工具/二进制身份关联、可复现收据、剩余边界与拒绝策略；提取配置（三元组、features、`cfg`）与发布 profile 逐项对照（`krepi/0.1/F04/T04` D2） | 提取主机目标等同裸机目标、提取配置与发布 profile 不一致、文档检查代替证明、改变配置后复用旧 PASS |
+见改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#通用验收门`。
 
-KFV 编号仅为技术验收门，不承担工作状态。形式化任务在每个阶段按 V 主线管理：0.1 的 `krepi/0.1/V00` 是证明工程、CI 门与声明，`krepi/0.1/V01` 至 `krepi/0.1/V11` 按组件各有规格任务与精化任务；后续阶段的证明范围写在目标全集，阶段开始时实例化。metadata 检查、各后端 proof、Rust tests、QEMU、Pi 5 与性能验收分别记录。有限 trace 的安全性质与无限执行的公平性、最终完成、WCET/响应上界分别立项，不从无 panic 或首赢家结论推导活性。
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
+
+| 门 | 指向 |
+| --- | --- |
+| KFV-01 目标契约 | `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#通用验收门` |
+| KFV-02 同源验证输入 | `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#通用验收门` |
+| KFV-03 证明检查 | `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#通用验收门` |
+| KFV-04 组合闭包 | `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#通用验收门` |
+| KFV-05 并发与架构 | `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#通用验收门` |
+| KFV-06 制品与声明 | `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#通用验收门` |
 
 ## 证明的校验阶梯
 
-Lean 的检查分级执行，每一级覆盖上一级发现不了的问题：
+见 [krepi 交付计划的“形式化验证的组织”](../../plans/krepi.md#形式化验证的组织) 与改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#证明的校验阶梯`。相关 ADR：[ADR-0023](../decisions/0023-krepi-proof-gate.md)、[ADR-0024](../decisions/0024-kalyx-refoundation.md)。
 
-1. `lake build`：生成定义与证明以“警告即错误”通过类型检查。它发现不了依赖中的 `sorry` 与自定义公理。
-2. 公理白名单：按 Lean module system 组织，证明体 private；陈述与证明的文件划分由 `krepi/0.1/V00/T00` D4 按 [ADR-0023](../decisions/0023-krepi-proof-gate.md) 决策 3 选定，见 krepi 交付计划的 [Lean 布局](../../plans/krepi.md#形式化验证的组织) 一条。`#print axioms` 在 module 文件内不可用，所以在导入根模块（由 xtask 生成，导入每个工程内模块）的非 module 审计文件中运行，对象是 krepi 自写模块的全部公开定理。只允许 `propext`、`Classical.choice`、`Quot.sound`，以及 `verification/axioms.json` 逐条登记（写来源与理由）的 Aeneas 库公理，目标定理另许本目标登记为 `unconstrained` 或 `opaque` 的生成声明，以及 `verification/tcb.json` 登记的项（[ADR-0023](../decisions/0023-krepi-proof-gate.md) G-22）；其他公理与 `sorryAx` 使门失败。计划态陈述（检查点已合入、证明尚未合入）不进这一报告，只由 `cargo xtask formal guard` 比对哈希；阶段关闭时计划态为 0。
-3. `leanchecker`（模式按 [ADR-0023](../decisions/0023-krepi-proof-gate.md) 决策 4）在 CI 中对全部 krepi 模块运行，版本写入收据；失败即门失败。
-4. `native_decide`、`decide +native`、`bv_decide` 默认禁止，除非在 `verification/tcb.json` 登记为可信基项。0.1 的目标证明可以使用 `bv_tac` 与 `bv_mod_size` 引理（负责人 2026-11-08 决定）。Aeneas 库自带的 6 条原生判定公理（5 个 `bv_mod_size` 引理各 1 条，`bv_tac` 经化简集合用到这些引理；库内 1 个测试 1 条）由第一个用到 `bv_tac` 或 `bv_mod_size` 引理的目标在它的登记 PR 中登记为可信基项，该 PR 带 `spec` 标签，按 [ADR-0023](../decisions/0023-krepi-proof-gate.md) G-47 审查；`krepi/0.1/V00/T10` D1 冻结它们的分类。其余预期为 0。证明模块中的原生判定（含 `bv_tac` 进入 SAT 阶段时 `bv_decide` 按每处使用生成的私有公理）挑战写不出，0.1 中登记了也过不了第 5 项的 comparator；第一个需要它的目标先经计划变更另立 S 级行（负责人 2026-11-14 决定）。
-5. comparator：挑战取已证的陈述，`permitted_axioms` 取该目标已证定理在同一运行的公理审计（第 2 项）中报告并放行的公理，另加 `propext`、`Classical.choice`、`Quot.sound`，`sorryAx` 与证明模块的私有名字除外，是该目标放行集合（[ADR-0023](../decisions/0023-krepi-proof-gate.md) G-22）的子集。挑战写不出的名字不另放行：证明模块中的原生判定（第 4 项）判 REJECTED 或工具失败，被用到而只在挑战导入之外声明的受信公理或 `axioms.json` 公理判工具失败（负责人 2026-11-14 决定，ADR-0023 页首对 G-25 的读法注记）。它与公理报告、`leanchecker`、`cargo xtask formal guard` 一起是 required 硬门。
-6. 阶段声明之前，在声明任务的待合并 head 上用 comparator 加一个最新版本的外部 checker 复查声明的目标集一次，同日核对 Lean、Aeneas、Charon 的安全公告。
-
-**工具版本**：krepi 固定 Lean v4.35.0（下限 ≥4.32.2 不变；Aeneas 的 `lean-toolchain` 没有指向过 4.32.x–4.34.x），加开工当日 Aeneas 主线的提交。v4.32.2（2026-07-28）修复了 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用；此前的 4.32.1 修复了另一个 kernel 问题（#14484）。Aeneas 的 Lean 工程必须使用其 `backends/lean/lean-toolchain`，所以 krepi 同时换用与之一致的 Aeneas 提交，以及该提交钉住的 Charon 与 Rust nightly。CAS 项目冻结后不再两边对照：kalyx 用 krepi 的工具与资格用例（DR40，[ADR-0024](../decisions/0024-kalyx-refoundation.md)），[触发检查](../governance/proof-development.md#触发检查) 第 8 行不再触发；安全公告按第 11 行处理。
-
-**证明脆性**：从第一天起，收据记录每个目标的墙钟与每个声明的心跳数；新增调高 `maxHeartbeats` 而没有审查编号时 `cargo xtask formal guard` 失败。PR 摘要的心跳增量、心跳阈值与超阈拒绝在目标全集 0.2「证明门的预算、复用与进展登记」。
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
 
 ## 实际代码的推进顺序
 
-krepi 的源码路径在首批代码入库时确定，写在 krepi 的 `docs/architecture.md` 与各组件 `contract.md` 的入口表中；内核工作区的 crate 划分见 [ADR-0032](../decisions/0032-krepi-kernel-crate-layout.md)，可证明子集的模块都在核心 `kernel/src/` 中。下表按组件列出 0.1 的证明对象，对应关系以 [0.1 阶段计划](../../plans/krepi-0.1.md) 的“功能与证明的对应”一节为准；它是证明对象定位，不是已完成声明。
+见 [krepi 0.1 阶段计划的“功能与证明的对应”](../../plans/krepi-0.1.md#功能与证明的对应)。相关 ADR：[ADR-0032](../decisions/0032-krepi-kernel-crate-layout.md)。
 
-| 范围 | 规格任务 / 精化任务 | 首要性质和下一层连接 |
-| --- | --- | --- |
-| FDT 有界解析与页表逻辑 | `krepi/0.1/V01/T00` / `krepi/0.1/V01/T01` | 不可信 DTB 的有界解析与拒绝；描述符、W^X 与块映射的地址算术；页表良构、页归属唯一，每次写入后抽象映射按契约变化。下一层是 cache/TLB 原语与 break-before-make 顺序（0.3「证明：cache/TLB 原语与缓存维护范围」） |
-| 对象表 | `krepi/0.1/V02/T00` / `krepi/0.1/V02/T01`；差分随机测试试点 `krepi/0.1/V02/T02` | 身份与代次、容量；配额守恒（各域占用互不相交，总和等于已分配）；(pool, slot, generation) 引用无悬空；写集事务失败时表与配额不变 |
-| 上下文校验 | `krepi/0.1/V03/T00` / `krepi/0.1/V03/T01` | PC、SP、PSTATE 的合法性与默认 FPCR；切换汇编的保存、恢复与清理义务逐条 OPEN，承接 0.3「证明：上下文、用户拷贝与私有 VM」 |
-| 调度预算账本 | `krepi/0.1/V04/T00` / `krepi/0.1/V04/T01` | 先写补充与债务结算的终止条件和预算总和守恒，再写扣减、补充、借出与归还；超额进入 debt；控制保留 |
-| capability | `krepi/0.1/V05/T00` / `krepi/0.1/V05/T01` | 权利只减不增；两阶段撤权与级联，续作进度是状态的一部分；伪造、越界与旧代次句柄；撤权完成后没有可用派生 |
-| IPC 与预算转借 | `krepi/0.1/V06/T00` / `krepi/0.1/V06/T01`；组合 `krepi/0.1/V06/T02` | call、receive、reply 状态机与一次性 reply；badge 不可伪造；结算之后才唤醒；转借期间预算总额不变与单一赢家由组合定理证明 |
-| 通知、超时与 wait set | `krepi/0.1/V07/T00` / `krepi/0.1/V07/T01` | 置位与消费合并；超时只表示调用者停止等待；到期与事件同时发生、多个截止同时到期时，按确定规则各只报告一种结果；单一赢家 |
-| SVC 分派与装载复验 | `krepi/0.1/V08/T00` / `krepi/0.1/V08/T01` | 按操作号表泛化的拒绝与参数校验顺序；失败不改状态；装载复验对配置上限参数化 |
-| 创建语义 | `krepi/0.1/V09/T00` / `krepi/0.1/V09/T01` | 配额扣减、权利检查、中途失败回滚、容量 |
-| 单线程 VM | `krepi/0.1/V10/T00` / `krepi/0.1/V10/T01` | 五种操作的状态机与两阶段撤权；提交上限与 VA 窗口对配置参数化；W^X 沿用页表的描述符定义 |
-| 进程生命周期 | `krepi/0.1/V11/T00` / `krepi/0.1/V11/T01` | Alive、Dying、Dead、Reaped 状态机，先到者为准；reap 以无活跃引用为门控；销毁分步续作；死亡通知只投递一次；强杀幂等 |
-| 其余特权路径 | 0.1 没有 V 任务，登记为 OPEN | 每进程地址空间与 EL0 入口、异常入口与返回、SDK 的内核前提承接 0.3「证明：上下文、用户拷贝与私有 VM」；启动与板级汇编、`unsafe` 站点承接 0.3「证明：启动、板级汇编与 unsafe 站点」；cache/TLB 原语与入口缓存维护范围承接 0.3「证明：cache/TLB 原语与缓存维护范围」；设备授权与 IRQ 路由承接 0.2「证明：设备授权与 IRQ 路由」；调度策略组件的运行队列选择与抢占承接 0.2「证明：对象生命周期、等待与顺序组合」；栈上界承接 0.2「证明门的预算、复用与进展登记」 |
-
-先尝试直接提取实际私有定义。只有工具限制有实际诊断时，才考虑抽出生产使用的私有叶模块；权限构造器保持私有，公开接口不为工具改变。若只能证明 helper 或某个固定容量实例，按这个范围登记，不能声称整个 wrapper 或所有 const-generic 容量均已证明。
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
 
 ## 可证明设计规则
 
-进入证明目标的模块从该模块的第一个 F PR 起遵守下列规则。规则正文、违反示例与替代写法写在 krepi 的 `docs/conventions/provable-subset.md`，组件契约逐项引用；拒绝写法的处置与三条通道见 [ADR-0022](../decisions/0022-krepi-extraction-blockers.md)；`static mut`、内部可变性类型、改变代码形状的 `cfg` 与编译期守卫由 `cargo xtask check` 机械检查。
-
-- **检查与执行两阶段**：全部检查在第一次写入之前完成；写入阶段只允许契约列出的失败（容量、配额），失败时回滚到操作前。
-- **运行期不分配**：容量在启动时确定，元数据按调用域扣配额；规格证明配额守恒。
-- **平坦关系**：对象之间的关系一律用 (pool, slot, generation) 索引；结构不变量写成对全表的量词式；每个操作配一条“保持良构”引理，与功能定理分开；每个处理入口接收唯一的 `&mut` 内核根。
-- **有界工作与续作**：契约写出每个入口的循环上界；长操作（级联撤权、进程销毁）把进度存进对象，分步续作。
-- **确定性**：内部选择（槽位、唤醒顺序、到期与事件同时发生、多个截止同时到期的结果）写成确定规则或由调用者指定；规格允许非确定的地方，逐项登记在 krepi `docs/security.md` 允许的非确定一节，规则见 [ADR-0020](../decisions/0020-krepi-threat-model-integrity.md)。
-- **可抽象性**：证明需要的抽象信息（派生关系、代次、配额归属）以具体字段存在，否则在定理中写成显式参数加关系；Aeneas 是纯翻译，没有可擦除的 ghost 字段。
-- **编译期守卫**：Aeneas 看不到的证明前提（句柄类型不可 Clone/Copy、构造器私有等）以编译期断言固定，并登记到目标的前提清单；每个组件 1 个编译失败负例。
-- **不改变代码形状的配置**：平台差异不用改变代码形状的 `cfg` 区分，数值配置用不展开的常量；资格用例覆盖 `cfg` 与 const generic 的代码形状。
-- **无内部可变性**：证明目标模块不用内部可变性；per-CPU 状态经显式的 `&mut` 传入，per-CPU 取址与 IRQ 屏蔽放在证明目标之外的适配层，登记为 OPEN，承接目标全集 0.3「证明：SMP 原语与并发后端」。
-- **`unsafe` 站点**：每个站点登记为 OPEN，写明是否读写已验证状态与承接者。
-- **内核执行模型**：[ADR-0021](../decisions/0021-krepi-object-abi-vm-execution.md) 决策 4 选定 (a)：事件驱动、每 CPU 单内核栈，阻塞以重新执行或续作表示，每个阻塞调用的契约写明用哪一种；`krepi/0.1/F03` 的第一个实现行开工前生效；这一模型写进顺序证明的环境前提。
+见 `krepi@5448b88:docs/formal-verification.md#code-shapes-and-the-provable-subset`。相关 ADR：[ADR-0020](../decisions/0020-krepi-threat-model-integrity.md)、[ADR-0021](../decisions/0021-krepi-object-abi-vm-execution.md)、[ADR-0022](../decisions/0022-krepi-extraction-blockers.md)。
 
 ## Lean 提取资格与状态连接
 
-参考 [Atmosphere 论文](https://mars-research.github.io/doc/2025-sosp-atmo.pdf) 的操作规范、结构/功能不变量分离、平坦权限表和显式权限义务，不照搬其裸指针布局，也不把大锁当作终点。krepi 的数组对象池首先保留实际 Rust 表示；未经实际需要不为工具重写生产结构。可证明子集规范覆盖的写法（[ADR-0022](../decisions/0022-krepi-extraction-blockers.md) 决策 1）不属于这里的生产结构。
-
-- 实际模块先冻结独立契约、全部输入量词、机器位宽、错误优先级和全状态 frame，再提取生产实现并证明。缺支持、缺定理、改写后实现和完整原实现证明分别记录；一个版本的阻碍不能推广到整个工具的永久能力。
-- Lean/Aeneas 保留独立状态机、有限轨迹和实际源码精化。未知外部函数被生成为公理不构成完成证明；必须消除缺口，或将该实现范围保持未证明。固定工具的透明提取失败应保存原诊断。无未知公理不等于提取器或手写 builtin 已经形式化验证；标准库源码分支审查、局部生成 helper 等价和写回负例是工具资格证据，不能称作固定标准库已精化。
-- 窄工具补丁须绑定上游 base、完整 diff/hash、依赖与实际二进制/backend 身份，验证支持和拒绝的类型形状、错误路径与回写。版本、stdlib、MIR 或模型变化后重新做资格检查；缺工具、sysroot 静默 fallback、类型失败和未知错误均不能作为业务证明反例。工具运行期稳定性、生成物未修改和冻结规格分别校验。
-- 对象、capability、IPC 与等待的顺序组合采用 Lean+Aeneas，组合需要的实际切片放入一致提取环境证明。casxi-system 时期的 Verus 比较结果仅保留历史；不要求同步双份规格、适配器或求解器。低层 unsafe、并发和机器语义仍须单独验证方法可行性。
-- 两种环境中写出同名或文字相同的规格，不形成连接定理。跨工具组合须给出类型/整数/错误/状态关系、前置条件保持和逐操作对应，并由可检查证据连接；可选做法是在组合所用后端重证必要切片。即使都用 Lean，不同生成 namespace/类型副本、工具配置和库模型仍需真实状态关系与操作连接，不能以语言相同代替证明。桥接未完成时，各侧定理独立成立，系统组合保持 OPEN，不能用文档对照冒充证明。
-- 原型进入 required 构建门需独立登记目标、完整收据校验、源变化失效和负向拒绝。干净工具 bootstrap 与真实 CI 仍独立验收；本机已有工具运行不代替这些门。
-
-casxi-system 时期，后端首轮资格由已关闭的 system/V05 完成，再资格与并发后端原由 system/V07、system/V08 承担；这些编号只用于阅读历史。krepi 中，工具升级后的再资格按 [触发检查](../governance/proof-development.md#触发检查) 第 1 行在当前阶段的 V00 新建任务行；并发与 AArch64 系统语义后端在目标全集 0.3「证明：SMP 原语与并发后端」的先行部分（0.2）比较与选定，同一后端服务 0.3「证明：启动、板级汇编与 unsafe 站点」与「证明：cache/TLB 原语与缓存维护范围」。unsafe、原子、IRQ 与 AArch64 弱内存应先以实际代表原语验证方法可行，再扩大 SMP 覆盖；顺序对象池成功不构成低层方案已选定。
+见 `krepi@5448b88:docs/formal-verification.md#extraction` 与 `krepi@5448b88:docs/formal-verification.md#qualification`。相关 ADR：[ADR-0022](../decisions/0022-krepi-extraction-blockers.md)。
 
 ## 组合规范中的关键约束
 
-- **身份**：同一池内代次不复用与池实例 ID 的全局非复用是不同条件。旧句柄拒绝须同时覆盖 pool、slot、generation 与权限。prepare 回调的外部副作用不能由内核内存回滚推定恢复。
-- **生命周期**：`active` 指向匹配的 Running/Dying 线程；已分配数、尚未 finish 数和仍可接纳工作的数量分别定义。扩展到真实 quiesce 后，终态性质应允许 Dying→Dead，禁止返回 Ready/Running/Blocked；不能扩大解释等待核心原有的“终态字段不变”定理。
-- **错误与 frame**：逐操作列出允许修改的字段。失败时业务状态不变与允许递增审计计数分别陈述；其他线程、父进程、外部引用和 active 的保持都要证明。
-- **预算**：采用最简单的预算与转借模型，规格先写补充与债务结算的终止条件和全局不变量。定时抢占可能晚于预算截止，实际 overshoot 必须全额进入 debt；不能把每一瞬间实际消费不超额度设成不符合实现的不变量。删除、迁移或重建不得清掉已消费账目。
-- **资源回收**：退出元数据、停止执行、TLB/缓存失效和设备引用排空是不同事实。允许回收必须对应真实确认，不用一个自由设置的 `quiescent` 布尔值替代。
-- **权限与信息流**：权限安全/完整性先建立，保密性非干扰另定义可观察输出、调度可观察性、错误/资源行为和 declassification；确定性规则与可观察输出的定义从 0.1 起写进 krepi `docs/security.md`，规则见 [ADR-0020](../decisions/0020-krepi-threat-model-integrity.md)。缓存、时序、功耗等侧信道不由功能非干扰结论自动覆盖。
+见改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#组合规范中的关键约束`。相关 ADR：[ADR-0020](../decisions/0020-krepi-threat-model-integrity.md)。
+
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
 
 ## SMP 的证明与实施交接
 
-0.1 只在单核上执行，内核数据结构按多核设计。顺序证明在下列交接规则之下写成，0.3 的并发证明只需补上锁与发布的连接，不重写顺序结论：
+见 `krepi@5448b88:docs/conventions/smp.md` 与改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#smp-的证明与实施交接`。
 
-1. 顺序核心定义完整事务、允许错误、修改集合和资源关系。每个状态字段在组件 `contract.md` 中写明三项：类别（每 CPU、每线程、每进程、共享）、保护它的锁或所有者、线性化点；锁序在开通共享访问之前固定。Lean 规格把共享对象写成持有令牌才能执行的事务：0.1 单核时令牌由唯一的执行者平凡提供，0.3 只需证明真实的锁提供该令牌。
-2. Owner、Ledger、Retirement 的协议证明可提前开展，状态明确区分尚未请求、在途与完成；CPU 集合/epoch 在一次回收中不能随意缩小。
-3. 并发适配证明实际 guard 提供独占前提，真实原子与屏障提供发布关系，IRQ 路径不重入禁止的事务锁；逐操作指定线性化点。证明目标模块不用内部可变性，per-CPU 状态经显式的 `&mut` 传入，per-CPU 取址与 IRQ 屏蔽放在适配层并登记为 OPEN（承接目标全集 0.3「证明：SMP 原语与并发后端」）。
-4. 将实际调度、取消、借贷、TLB shootdown、页/对象复用连接到协议。超时或离线 CPU 不得被当作已确认；失败保持不可回收或显式隔离。从 0.1 起，页表与共享发布代码遵守 wDRF 式规则：内核自身映射只写空项；新子表完全初始化后一次性发布；unmap 或 remap 后先过屏障再做 TLBI；内核不依赖用户内存的内容，先复制再校验。
-5. 任意交错/弱内存论证与 QEMU/Pi 5 的 1/2/4 核功能、真实并行收益、满载控制响应共同验收。固定 TCG 顺序执行和四条上线日志只覆盖其观察范围。并发义务仍为 OPEN 期间，对按多核设计的共享结构在主机上做有界交错检查，作为补充证据，不计为证明（目标全集 0.3「共享结构的主机有界交错检查」）。
-
-字段写法与 wDRF 式规则的违反示例写在 krepi 的 `docs/conventions/smp.md`。SMP 的推进按保证阶梯：大锁或静态分区的多内核先给出可证明的中间点，细粒度锁在后；锁原语单独做弱内存检查；并发证明方案先写设计文档，经多名审查者审查后再动手。这些选项在目标全集 0.3「证明：SMP 原语与并发后端」的先行部分（0.2）比较。
-
-Aeneas 的顺序值语义不能自动承担 atomics、unsafe 和汇编证明。进入这些边界前，针对真实原语做提取/语义探测，选择可核验的架构/内存模型及证明方案；更换工具时仍须交付到上层契约的明确对应；未证明的连接义务保持 OPEN，不得改列可信项后关闭组合任务。
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
 
 ## 构建与变更纪律
 
-每个实际证明目标在 krepi 的 `verification/targets.json` 登记生产输入、proof 输入、提取根、公开义务和可信边界；未证明的生产函数登记在 `verification/open.json`，每项写明承接者（`legacy.json` 按设计为空）；影响路径用于提醒配套验证，不能当作已证明源码。完整门由 `cargo xtask formal run` 执行：CI 上按目标分片，以 premises 相连的目标放在同一分片，资格作业与分片并行，由 `cargo xtask formal merge` 核对同一提交并合并；只有提交与树、镜像摘要和资格作业都一致，且目标并集等于注册表时，才给出完整门结论。分片与合并是对 casxi-cas 的偏离，经一次独立审查；每个分片都是 fresh 运行，所以分片门满足 KFV-03。`cargo xtask formal check` 只返回 metadata 结果；`--target` 运行记为 SCOPED，不是合并证据。工具不受支持和实际证明失败必须分开呈现。
+见 [krepi 交付计划的“形式化验证的组织”](../../plans/krepi.md#形式化验证的组织)。
 
-- **路径限定跳过**：PR 不改动门输入（内核工作区的提取输入、`verification/`、工具链清单、xtask 的目录树与 `.github/workflows/`，定义见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)）时，xtask 只比较路径（不做改名检测），机械判定为不受影响并跳过完整门；改动任一类门输入的 PR 不被跳过（负例），阶段关闭的运行经强制完整运行的入口，阶段关闭与 main 每周的运行仍是 fresh 完整运行（`krepi/0.1/V00/T05` D2）。
-- 0.1 不设结果库，读取复用在目标全集 0.2「证明门的预算、复用与进展登记」在 0.4 的余部决定。
-- 已登记 required 目标的生产实现、规范、投影、工具、脚本或公开义务变化，必须取得绑定当前输入的完整新收据。默认实际重跑；显式复核旧收据也必须核对文件集合和内容。阶段关闭提交与发布候选经 `formal receipt --require-fresh` 核对。
-- 规范或定理陈述改变走陈述 PR，做语义审查（[规格审查](../governance/proof-development.md#规格审查)）。仅检查定理名称存在不能发现 `True` 等弱化；删除义务、缩小输入范围、新增 TCB 或降级 required 目标必须作为范围变更显式评审。
-- 新机制先定义所有权、不变量、错误/frame 和证明入口，再实现生产路径。未提取/未证明的新增特权路径登记为 OPEN，写明承接者，阶段不晚于下一阶段，并计入声明的未证部分；探索仍可继续，遗留未覆盖代码不伪标为失败证明。准入还需检查契约、变化影响和依赖闭包，required 重证不能独自代替。
-- 工具准备与验证分开，版本、下载摘要与依赖固定。CI 宿主为 GitHub 托管的 linux-aarch64 runner，运行时取自只从 main 发布、按摘要固定的封存镜像；本地迭代宿主为 darwin-arm64；两份清单用同一组精确版本。第二个合格的证据宿主在 0.2。分片粒度在托管 runner 上实测单个目标的时间、内存与磁盘之后才写定。没有实际 runner 的 CI 保持 NOT RUN，不虚构作业已可用。工具链金丝雀作业不是 required，只记录破坏。
-- required proof、本地测试、目标构建和相关 QEMU 都是发布候选的必要证据；快速编译仍可单独运行，但不是完整验收。硬件相关改动继续遵循先模拟后真机的精确制品门。
+本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
+
+跨项目的分工：
+
 - 源码、规格、证明、runner 和测试保存在 krepi；计划、决策、当前状态与证据引用保存在 build；Pi 5 的 HIL 收据由固定提交的 kyto HIL 工具运行得到，保存在私有实验室实例库 `casxi-lab/ktema`（[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md)）。原始日志及生成模型放各自 artifacts，不能用跨仓任意 checkout 作为隐式依赖。
 
 ## 可信边界与关闭条件
 
-可信基按 `verification/tcb.json` 的 12 类冻结（`krepi/0.1/V00/T10`）：每项写明提供者、版本或提交、行数（代码项由 xtask 统计）、影响的定理、检测方式与缩小途径；阶段声明（0.1 为 `krepi/0.1/V00/T04`）引用这份清单，并写明本 profile 是否用到每一项。规格本身的充分性不是可信基项，由规格审查、规格测试定理、变异与差分测试处理。
-
-| 类别 | 必须显式记录 | 缩小边界的后续证据 |
-| --- | --- | --- |
-| rustc/LLVM 与链接器 | 固定版本、目标三元组、优化与链接参数、发布 profile | 提取配置与发布 profile 对照；二进制对应在 0.6「证明：二进制对应与发布声明」 |
-| Charon | 固定提交；beta 状态；按该提交审查 limitations 文档列出的已知 unsoundness，逐项写结论 | 固定版本回归、资格用例、生产调用和源码对应审计、失败即停止 |
-| Aeneas 及其 Lean 库 | 固定提交与补丁、builtin 编码、`axioms.json` 中登记的库公理及理由 | 资格用例与局部生成 helper 的等价检查；提取/编码正确性不能由 kernel 检查推定 |
-| Lean kernel | 固定版本与已知安全公告 | 校验阶梯：`leanchecker`（模式按 ADR-0023 决策 4）、comparator、阶段声明前的最新外部 checker 复查；公告按触发检查第 11 行处理 |
-| `native_decide` 类 | 每次使用登记为可信基项；Aeneas 库自带的 6 条原生判定公理由第一个用到 `bv_tac` 或 `bv_mod_size` 引理的目标登记（校验阶梯第 4 项），其余预期为 0 | 改写为由 kernel 检查的证明后移出 |
-| `externals/`、opaque 模型与 `trusted_axioms` | 每项的理由、建模对象与影响的目标 | 建模 MMIO、系统寄存器与屏障的项在 QEMU 与 Pi 5 上与真实行为做差分测试（`krepi/0.1/V00/T10` D3）；实际源码精化后逐项移出 |
-| 启动、异常向量与上下文切换汇编 | 逐文件行数；异常入口、返回与上下文保存、恢复、清理规则逐条登记为 OPEN 义务，每条配 1 个测试 | 异常返回时寄存器清理的测试；0.3「证明：启动、板级汇编与 unsafe 站点」「证明：上下文、用户拷贝与私有 VM」 |
-| 启动与内核初始化代码 | 行数；声明写明启动代码与 root 初始化不在验证范围内 | 第一个 EL0 之前的可执行不变量检查作为运行证据（`krepi/0.1/F04/T10` D1）；系统初始化的证明方法在 0.6「证明：二进制对应与发布声明」比较 |
-| MMU/TLB/cache 假设 | 逐项显式假设：unmap 后的 TLB 失效顺序、break-before-make、ASID 寿命、内核固定映射区不产生 fault、入口缓存维护范围（DR05） | 各配 QEMU 与 Pi 5 负例测试；0.3「证明：cache/TLB 原语与缓存维护范围」 |
-| 固件 | DR11 的 cache 处理（固件一致性约定，[ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md) 决策 10）与 mailbox 接口；受信 EL0 固件 mailbox 服务：独占 mailbox 的寄存器、中断与属性缓冲，只转发清单为各客户列出的标签，EL0 可信基，至少 A2（决策 11，决策 15 的 C3）；版本登记表行 | 升级复验（触发检查第 6 行）；板上行为与失效模式测试；mailbox 服务的标签白名单负例（0.2 实例化时写定），A2 承接 0.6「EL0 可信基可执行规格」（先行部分在 0.2、0.3、0.5） |
-| DMA | 没有其他 bus master 写内核内存，DR22 的例外（含 VirtIO 固定区）照写 | 0.2「证明：设备授权与 IRQ 路由」；0.6「证明：内存、页表、设备与 DMA」（dma-authority 的证明在它 0.3 的先行部分） |
-| 侧信道 | 明确排除：缓存、时序、功耗 | 不由功能正确性或非干扰结论覆盖；需要时另立需求 |
-
-每个可信基项写清由谁提供、何时使用、破坏时影响哪些定理、怎样检测或进一步消除；工具缺口与未证明的普通内核逻辑不转为可信项，`unsafe` 站点也不单列为可信基，而是逐个登记为 OPEN。声明以已闭合的输入/配置为单位，写明配置、性质、假设与 OPEN，逐组件写明验证等级，不使用“内核已验证”一类说法，并写出顺序证明的环境前提：单核；EL1 不嵌套中断；按 ADR-0021 决策 4 选定的执行模型 (a)，入口运行到完成，只在返回 EL0 前与显式抢占点调度；没有其他 bus master 写内核内存（DR22 的例外照写）；固件按 DR11 处理 cache。每个 OPEN 写明承接的条目，阶段不晚于下一阶段（0.1 的声明中，「证明：上下文、用户拷贝与私有 VM」「证明：启动、板级汇编与 unsafe 站点」「证明：cache/TLB 原语与缓存维护范围」「证明：SMP 原语与并发后端」四个条目名下的不晚于 0.3，其余不晚于 0.2；见 [交付计划](../../plans/krepi.md#任务行与执行) 的“OPEN 的时限”）。既有 host、QEMU、Pi 5 或模型 PASS 不因后续新增定理而追溯升级。
+见 `krepi@5448b88:docs/formal-verification.md#trusted-boundary`。相关 ADR：[ADR-0021](../decisions/0021-krepi-object-abi-vm-execution.md)、[ADR-0023](../decisions/0023-krepi-proof-gate.md)、[ADR-0035](../decisions/0035-krepi-storage-boot-device-trust.md)。

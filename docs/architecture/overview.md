@@ -2,12 +2,12 @@
 
 ## 已确认方向
 
-- 开发板：Raspberry Pi 5 整板（实物配置以 System 项目页为准），以及 Raspberry Pi Compute Module 5（CM5）加官方 CM5 IO Board；kyto 0.1「HIL 首版」与 krepi 0.1 只用 Pi 5，CM5 从 kyto 0.2 进 HIL、从 krepi 0.4 起进 krepi 的范围（不要实物的板级底座在 0.2）。首个产品有横握手持直板（简称横握：5–6.9″ 横屏、拇指 QWERTY）与翻盖小本（简称翻盖：7–8.8″ 屏、紧凑 QWERTY、数学键在 Fn 层）两个形态族，横握领先一版；两族的首版整机样机都用 CM5 加 kyto 自研载板。变更与约束见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md) 与 [ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)。
+- 开发板：Raspberry Pi 5 整板（实物配置以已冻结的 System 项目页为准，2026-11-03 冻结，不再更新），以及 Raspberry Pi Compute Module 5（CM5）加官方 CM5 IO Board；kyto 0.1「HIL 首版」与 krepi 0.1 只用 Pi 5，CM5 从 kyto 0.2 进 HIL、从 krepi 0.4 起进 krepi 的范围（不要实物的板级底座在 0.2）。首个产品有横握手持直板（简称横握：5–6.9″ 横屏、拇指 QWERTY）与翻盖小本（简称翻盖：7–8.8″ 屏、紧凑 QWERTY、数学键在 Fn 层）两个形态族，横握领先一版；两族的首版整机样机都用 CM5 加 kyto 自研载板。变更与约束见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md) 与 [ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)。
 - 主要语言：Rust；启动与必要 CPU 操作可用少量 AArch64 汇编。
 - CPU 利用：SMP 与应用并行是必需目标，按 [ADR-0006](../decisions/0006-required-multicore-parallelism.md) 实现全部核心的受控执行、跨核同步/回收及计算任务拆分；单核是阶段基线，满载吞吐与 GUI/停止响应共同验收。
 - 执行环境：裸机，自研 Rust 微内核与板级支持，不以 Linux 内核作为系统底座；Linux syscall/用户态二进制兼容另由兼容环境实现。EL1/EL0 的保护域、权限和恢复以 [ADR-0005](../decisions/0005-rust-microkernel.md) 与 [微内核架构](microkernel.md) 为准。
 - 内核形式化是主要工程目标：按 [ADR-0008](../decisions/0008-kernel-formal-verification.md) 采用实际 Rust 分层精化，采用 Lean 4 + Charon/Aeneas 实现证明主线，显式证明真实状态与调用连接，逐步覆盖组合、并发、架构与交付二进制；具体门见 [内核形式化契约](kernel-formal-verification.md)。
-- Python 与本地形式化编译/运行/检查为必需交付；引擎选择与功能要求分开。以 [底层实现计划](../../archive/plans/archive/system.md) 反向约束文件、内存、调度、装载与 ABI。
+- Python 与本地形式化编译/运行/检查为必需交付；引擎选择与功能要求分开。原以 [底层实现计划](../../archive/plans/archive/system.md)，现以 [krepi 目标全集](../../plans/krepi-target-scope.md) 反向约束文件、内存、调度、装载与 ABI。
 - 用户空间按 [ADR-0007](../decisions/0007-userspace-standard-libraries.md) 必需提供 Rust `std`、C/C++ 与 Go 标准库、完整 POSIX/GNU、Linux syscall/二进制兼容、通用 shell、动态链接/共享库/`dlopen`、完整网络/TLS 与桌面应用框架（由 kosmo 交付；Qt、GTK 不作原生移植目标，其程序经 Linux 兼容以未修改的二进制运行，见 [ADR-0033](../decisions/0033-kosmo-long-term-plan.md)），支持 UI/CAS、Lean 及通用应用；完整环境后于最小闭环交付，内核保持 `no_std`。具体依赖、工具链与分期验收见 [标准库支持](standard-library-support.md)。
 - 数学系统：自研 CAS，平台需扩展到绘图、Python、形式化证明编译/运行及配套计算器应用；具体引擎与基础库逐项验证。
 - 应用平台方向与接口契约见 [ADR-0003](../decisions/0003-extensible-application-platform.md) 和 [应用平台设计](application-platform.md)。
@@ -17,7 +17,7 @@
 
 ## 启动与运行层次
 
-R01 先用 QEMU virt 独立验证 AArch64 系统基础；实际 CPU/核数配置与结果见 System 项目页。该模拟平台直接装载 ELF；以下 Raspberry Pi 固件链属于后续 Raspberry Pi 5 BSP，不能把模拟入口地址、EL 或 UART 配置直接用于真机。
+R01 先用 QEMU virt 独立验证 AArch64 系统基础；实际 CPU/核数配置与结果见已冻结的 System 项目页（2026-11-03 冻结，不再更新）。该模拟平台直接装载 ELF；以下 Raspberry Pi 固件链属于后续 Raspberry Pi 5 BSP，不能把模拟入口地址、EL 或 UART 配置直接用于真机。
 
 ```text
 Pi 5 Boot ROM / EEPROM 启动固件 / 已核验的 ARM 入口
@@ -48,7 +48,7 @@ BCM2712 内设备和经 PCIe 连接的 RP1 分开适配。先建立独立调试 
 | 集成入口 | 应用登记、生命周期、文档/作业协议与平台适配；kosmo 定义的设备端口与传输端口在设备上的实现（输入分发在 kosmo 显示服务器） | 版本化服务、资源配额、更新/恢复、多应用集成 |
 | 扩展运行时 | 定义绘图、Python、证明/编译的统一接入要求 | 独立组件移植和准入验收，不由内核直接实现语言 |
 
-算法模块先作为 CAS 仓库内部模块。界面的可编辑结构与 CAS 的语义结构分开，允许 `1/□` 等未完成输入，避免化简改变正在编辑的结构和光标。
+算法模块先作为 CAS（kalyx）仓库内部模块。界面的可编辑结构与 CAS 的语义结构分开，允许 `1/□` 等未完成输入，避免化简改变正在编辑的结构和光标。
 
 各层围绕同一批真实 CAS 负载协同设计，详见 [CAS 与系统组件协同设计](cas-system-codesign.md)：内核保证资源/隔离机制，标准库统一线程与等待，作业服务协调总预算和结果生命周期，CAS/UI 完成增量计算与有界呈现，硬件/机械参与持续性能和能耗验收。相关契约从内核接口设计开始落实。
 
@@ -94,4 +94,4 @@ BCM2712 内设备和经 PCIe 连接的 RP1 分开适配。先建立独立调试 
 | [CAS 协同](cas-system-codesign.md) | 总预算/嵌套并行、内存和增量结果、热点汇编、真实负载与能耗 |
 | [接口与未决项](interfaces.md) | IF 索引、跨组件边界、尚待冻结的选型 |
 
-技术设计不维护当前成绩；[System 项目](../../archive/progress/archive/system.md) 提供执行结果，[System 计划](../../archive/plans/archive/system.md) 提供任务与依赖。
+技术设计不维护当前成绩；[进度总览](../../progress/README.md) 所列各项目的阶段状态提供执行结果，各项目的阶段计划提供任务与依赖。
