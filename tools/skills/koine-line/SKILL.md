@@ -1,4 +1,4 @@
-推进 casξ 的一条任务线（krepi、kalyx、kosmo、kyto 或 koine 的阶段任务）时先调用：开工与续作的第一步、取任务切片、续作文件，再按手上的事转到另外四个 skill。
+推进 casξ 的一条任务线（krepi、kalyx、kosmo、kyto 或 koine 的阶段任务）时先调用：开工与续作的第一步、取任务切片、续作文件，再按手上的事转到另外五个 skill。
 
 # koine-line：推进线
 
@@ -17,7 +17,7 @@
    ```
 
    两者不同，照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`；快进不成，就在本次的报告中写明 skill 落后于 main，再接着做。
-4. 每个要动的仓库都看一遍根目录、分支、HEAD 与未提交的改动（[`AGENTS.md`](../../../AGENTS.md) 第一条）；别的会话留下的东西不碰。
+4. 每个要动的仓库都看一遍根目录、分支、HEAD 与未提交的改动（[`AGENTS.md`](../../../AGENTS.md) 第一条）；别的会话留下的东西不碰。接手别人交出的线时，做完这一步转到 `koine-handoff` 的“接手”一节（[`tools/skills/koine-handoff/SKILL.md#接手`](../koine-handoff/SKILL.md#接手)）。
 
 ## 选任务
 
@@ -64,4 +64,4 @@
 
 22. 碰到 TS-07 的任一停止条件（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行)）：调用 `koine-record` 写停止记录。
 23. 负责人只是叫暂停一下：怎样处理，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
-24. 一个工作窗口结束：koine 照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“额度”一条报告用量；再改写续作文件的“当前位置”，代理用量一项也写上。
+24. 一个工作窗口结束：koine 照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“额度”一条报告用量；再改写续作文件的“当前位置”，代理用量一项也写上。要把线交给别的会话或账号，接着调用 `koine-handoff`，照它的“交出”一节做（[`tools/skills/koine-handoff/SKILL.md#交出`](../koine-handoff/SKILL.md#交出)）。

@@ -1,0 +1,32 @@
+要把 casξ 的一条任务线交给别的会话或账号，或接手别人交出的线时调用：交出方停在哪里、交接说明写哪几项、告诉谁，接手方核对什么、从哪一步接着做。
+
+# koine-handoff：交接
+
+这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径，在 koine 的任务 worktree 中打开（读法同 [`tools/skills/koine-line/SKILL.md`](../koine-line/SKILL.md) 开头一段）。标“仓库中还没有权威页”的步骤，所用规则登记在 [`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记) 中来源为 `koine/0.1/A01/T04` 批 2 的条目里。交接说明放在哪里、怎样与续作文件互相链接，见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“会话规则”一节中“交接说明”一条，不在仓库中）。
+
+## 交出
+
+1. 手上的这一步：做完，或停在一处说得清的地方，交接说明与续作文件都写明是哪一种、停在哪里。碰到 TS-07 的停止条件，或负责人只是叫暂停一下，先照 [`tools/skills/koine-line/SKILL.md#停下`](../koine-line/SKILL.md#停下) 的第 22、23 步做。
+2. 在跑的东西：工作流、子代理与后台作业，等它结束或停下；经 heavy.sh 跑的作业用 `--status` 查看，停下之后留下的进程见 [`tools/heavy/README.md#leftover-processes`](../../heavy/README.md#leftover-processes)。停不下的逐个写进交接说明：是什么、结果在哪里看、结束后接手方做什么。本会话设的定时提醒也逐个写上（ID、触发时刻、要做的事），之后不再由本会话处理的就删去，免得触发时又唤醒本会话。
+3. 各仓库的改动：提交照 [`CONTRIBUTING.md#提交信息`](../../../CONTRIBUTING.md#提交信息)，署名照项目组 `AGENTS.md`“会话规则”一节中“不加 AI 署名”一条；要推送的，往 `casxi-lab` 下的仓库推之前照 [`tools/skills/koine-impl-pr/SKILL.md`](../koine-impl-pr/SKILL.md) 第 6 步检索；不推送的，在交接说明里逐个写出 worktree、分支与还没推送的提交。
+4. 续作文件：照 [`tools/skills/koine-line/SKILL.md#续作文件`](../koine-line/SKILL.md#续作文件) 第 12 步整段改写“当前位置”，再在“日志”末尾加一行交接，写上交接说明的路径。
+5. 交接说明：建在项目组的 `artifacts/handoff/<线>/<UTC 日期>-<任务>.md`，开头写续作文件的路径，然后写下面几项（续作文件里已有的照交接时刻再写一遍，接手方据此核对）：
+   - 谁交给谁（还不知道由哪个会话接手的，写“由负责人指定”）、为什么交出、交接时刻（UTC），以及负责人对接手的会话说哪一句就表示接这条线；
+   - 线、任务与工作状态，本批要勾的判据，停在哪一步（第 1 步），下一步；
+   - 每个仓库：worktree、分支、HEAD、还没推送的提交、未提交的文件（第 3 步）；
+   - 开着的 PR：仓库与编号、head、检查与审查到了哪一步、在等什么；
+   - 等负责人回答的事：已登进这条线阶段状态页“待负责人决定”一表的写编号（表的写法见 [`docs/governance/metadata.md#计划与状态页的表`](../../../docs/governance/metadata.md#计划与状态页的表)），只在对话中问过的写原题、候选与提问时刻；
+   - 与别的线之间：已发出、还没回复的告知与征询，收到了、还没处理的；
+   - 第 2 步留下的作业与定时提醒；
+   - 只在本账号会话记忆中、接手方要用的做法；仓库或项目组 `AGENTS.md` 已经写了的，只写链接或路径；
+   - 用量：本窗口用了多少，额度何时恢复（koine 照 [`tools/skills/koine-line/SKILL.md#停下`](../koine-line/SKILL.md#停下) 第 24 步报告）。
+6. 告诉负责人交接说明的路径、交给谁，以及还要负责人做的事（另开会话、转交告知等）；用量照第 5 步最后一项一并报告。交出时要不要告知别的线、告知什么，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。交出之后本会话还收到给这条线的告知，追记在交接说明末尾，并告诉负责人。
+
+## 接手
+
+7. 照 [`tools/skills/koine-line/SKILL.md#第一步`](../koine-line/SKILL.md#第一步) 做第 1–4 步（从推进线 skill 转来的，已经做过）。
+8. 先读交接说明（路径由负责人给出，或取 `artifacts/handoff/<线>/` 下最新的一份），再读它开头所写的续作文件（项目组 `AGENTS.md`“会话规则”一节中“交接说明”一条）；交接说明末尾的追记也要看。然后在续作文件的“日志”末尾加一行接手（格式见 [`tools/skills/koine-line/resume-template.md`](../koine-line/resume-template.md)）。
+9. 逐个仓库核对：交接说明写的 worktree、分支、HEAD、未推送的提交与未提交的文件，对照实时 Git（`git -C <worktree> status -sb`、`git -C <worktree> log --oneline origin/main..HEAD`）。对不上的写进续作文件的日志，先问交出方或负责人，不去改它。交接说明列出的 worktree 由接手方接着用，没有列出的照 [`tools/skills/koine-line/SKILL.md#第一步`](../koine-line/SKILL.md#第一步) 第 4 步不碰。
+10. 开着的 PR、在跑的作业与定时提醒：逐个看 PR 的 head、检查与审查是否同交接说明相符（`gh pr view <编号> -R casxi-lab/<仓库>`）；经 heavy.sh 跑的作业用 `heavy.sh --status` 查看（[`tools/heavy/README.md#usage`](../../heavy/README.md#usage)），交出方在别的账号时它的工作流与子代理看不到，结果到交接说明所写的位置取。定时提醒在本会话中另设，或问负责人是否还要；交出方的旧提醒还在时，请交出方删去，交出方已经不在的告诉负责人。
+11. 负责人与别的线：等负责人回答的事照交接说明接着等或再问（问法见 [`tools/skills/koine-record/SKILL.md#决定记录`](../koine-record/SKILL.md#决定记录) 第 20 步）；告诉负责人已经接手，以及第 9、10 步核对出的不一致。要不要告诉别的线现在由谁推进这条线，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
+12. 照 [`tools/skills/koine-line/SKILL.md#续作文件`](../koine-line/SKILL.md#续作文件) 第 12 步改写续作文件的“当前位置”，然后从 [`tools/skills/koine-line/SKILL.md#选任务`](../koine-line/SKILL.md#选任务) 第 5 步起接着做：已有的 worktree 不再新建，切片照推进线 skill 的第 9 步重取，之后的事写进续作文件。
