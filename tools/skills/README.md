@@ -1,0 +1,60 @@
+# koine 的工作流 skill
+
+本目录是 casξ 各任务线所用 Claude Code skill 的源文件：五个 skill，加上推进线用的续作文件模板，由 `koine/0.1/A01/T04` 交付（[开工记录](../../progress/history/koine/2026-11-20-a01-t04-start.md)）。源文件在 koine 中版本化、本机经链接装进 `Calculator/.claude/skills/`，这是负责人的决定 OD-D13（[`progress/projects/koine-0.1.md#已决定`](../../progress/projects/koine-0.1.md#已决定)）。会话从 [`AGENTS.md`](../../AGENTS.md) 中指向推进线的一行进入。
+
+## 五个 skill
+
+| skill | 什么时候调用 | 覆盖的事 |
+| --- | --- | --- |
+| [`koine-line`](koine-line/SKILL.md) | 每次开工或续作 | 第一步、取切片、续作文件（[模板](koine-line/resume-template.md)）、转到其余四个 |
+| [`koine-record`](koine-record/SKILL.md) | 写任务记录 | 开工、批次、关闭、停止、决定五种记录 |
+| [`koine-plan-change`](koine-plan-change/SKILL.md) | 改计划或写 ADR | 计划变更、ADR |
+| [`koine-impl-pr`](koine-impl-pr/SKILL.md) | 在实现仓库开 PR | 实现仓库的 PR，以及随后在 koine 写的记录 |
+| [`koine-review`](koine-review/SKILL.md) | 一轮审查 | 审查轮次 |
+
+## 写法
+
+- `SKILL.md` 没有 YAML 头：`tools/` 下的文件不带它（[`docs/governance/metadata.md#哪里必需`](../../docs/governance/metadata.md#哪里必需)）。第一个非空行是一句用途，Claude Code 拿它当 description；后面是唯一的一级标题。
+- 只写步骤与链接；规则的正文留在链接到的页面，改 skill 时也不把它抄进来。
+- 只在会话记忆中、仓库里还没有权威页的规则，skill 不写，登记在 [`progress/projects/koine-0.1.md#发现登记`](../../progress/projects/koine-0.1.md#发现登记)。
+- 用中文写（[`CONTRIBUTING.md#目录与语言`](../../CONTRIBUTING.md#目录与语言)）；skill 的名称、命令与路径用代码格式。
+- 不授予任何操作，也不改任何设置：不写 `allowed-tools`、`hooks` 一类字段，不写以感叹号加反引号开头、展开时就会执行的命令；安装与更新不动任何账号目录中的 `settings.json`、权限规则与记忆。
+
+## 安装
+
+合并本目录首个版本的会话做一次。`skills-live` 是只读的 worktree，detached 在 `origin/main`，不在里面提交，也不改其中的文件；`Calculator/.claude/skills/` 下五个条目各是一个符号链接，指向它的 `tools/skills/` 中的同名目录。
+
+```sh
+K=/Users/erthoaers/Documents/Repository/projects/calculator
+git -C $K/repos/koine fetch origin
+git -C $K/repos/koine worktree add --detach $K/worktrees/koine/skills-live origin/main
+mkdir -p /Users/erthoaers/Documents/Calculator/.claude/skills
+for s in koine-line koine-record koine-plan-change koine-impl-pr koine-review; do
+  ln -s $K/worktrees/koine/skills-live/tools/skills/$s /Users/erthoaers/Documents/Calculator/.claude/skills/$s
+done
+```
+
+## 更新
+
+每合并一个改了 `tools/skills/` 的 PR，由合并它的会话快进 `skills-live` 并核对两个树 ID；推进线 skill 的第一步做同样的比较。
+
+```sh
+K=/Users/erthoaers/Documents/Repository/projects/calculator
+git -C $K/repos/koine fetch origin
+test -z "$(git -C $K/worktrees/koine/skills-live status --porcelain)"
+git -C $K/worktrees/koine/skills-live merge --ff-only origin/main
+test "$(git -C $K/worktrees/koine/skills-live rev-parse HEAD:tools/skills)" = \
+     "$(git -C $K/repos/koine rev-parse origin/main:tools/skills)"
+```
+
+- 第二条不通过，说明有人改过这个 worktree：不快进，报告。
+- 新增或改名一个 skill 时，`Calculator/.claude/skills/` 下的链接随之增改。
+- 在线的会话没有看到改动时，用 `/reload-skills` 或新开一个会话。
+
+## 清理的例外
+
+`skills-live` 长期保留。按磁盘清理的条件它会被当作可以删的 worktree；例外写在 [`progress/WORKSPACE.md`](../../progress/WORKSPACE.md) 中它的一行，清理之前先看那一行。
+
+## 各账号能否加载
+
+四个账号从 `Calculator/` 开工的本机会话读的是同一个 `Calculator/.claude/skills/`。逐个账号的核对方法与判定照开工记录的 D1（[冻结判据](../../progress/history/koine/2026-11-20-a01-t04-start.md#冻结判据)）：由该账号自己的会话（或负责人为它新开的会话）回报所见的五个名称，并调用一次 `koine-line`；推进 koine 的会话不在账号目录里运行任何命令。结果写进该任务的关闭记录。
