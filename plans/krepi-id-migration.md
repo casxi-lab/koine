@@ -1757,3 +1757,39 @@ ADR-0050 决策 6 给 krepi 的其余输入（ROM 阶段与 mass-storage-gadget 
 - [kosmo 0.1 阶段计划](kosmo-0.1.md) 外部输入表中 krepi/0.1/F01/T05 的位次改为第 87 位，表头的取值日期改为 2026-11-19。kalyx 0.2 页面所引的 krepi 位次（第 77、81、82 位）不变；ADR、提案、研究、历史记录与 kalyx 0.1 页面中的位次是当时的记录，不改。
 - 本页“说明”一节中“krepi 编号的变更”一条。
 - 依赖与预算：验收依赖加 1 条（krepi/0.1/V00/T04 依赖 krepi/0.1/V00/T14），由 370 条到 371 条；`scripts/check_krepi_stages.py` 报告的依赖链深仍为 16（本行深 1；护栏 9 的上限 19），跨里程碑移交最多仍为 3；PR 预算上限合计加 1，完整门上限合计不变。
+
+## krepi/0.1/F02/T01 开工时的计划变更（2026-11-19）
+
+2026-11-19（America/Los_Angeles）：负责人在 krepi/0.1/F02/T01 开工前以结构化问题（两组，6 题 7 问）对开工记录草稿所留的问题作出决定（[开工记录](../progress/history/krepi/2026-11-19-f02-t01-start.md#开工时的决定2026-11-19)）。其中决定 1（KD-53：两份功能文档）、决定 2（编译失败用例按守卫计）、决定 3a（KD-120 并入 D1）、决定 3b（KD-85 并入 D5）与决定 4（默认镜像也运行启动接线；不是推荐项，推荐的是只在测试镜像中开）改写任务行，都取所列的推荐项，决定 4 除外；决定 5（Charon 的峰值内存另以 `/usr/bin/time -v` 测量）与决定 6（开工记录合并后停，两个带 `spec` 的注册表 PR 各用两名审查者加一名复核者、≤2 轮）不改任务行。下文“改动的任务行”中有三处是执行者按回答补写的，随本 PR 请负责人一并批准：D1 中功能文档的一句（决定 1）、D5 中默认镜像的一句（决定 4），以及 D4 按 KD-92 的改写（不来自任何一问；KD-92 写明由下一次计划变更改写 D4 的措辞）。按 TS-06 登记于此。变更与开工记录在同一个 PR 中提交，只记录负责人决定，按 TS-03 不计入任何任务预算，不另写 ADR。只改 1 个任务行（`plans/krepi-0.1.md:264`，行数不变），它由本次开工，分母按改写后的任务行冻结。判据条数（6 条，TS-02）、依赖列与验收依赖、不含列、预算（M，≤4 PR）与推进队列的位次（第 29 位）都不变；没有新增或作废编号，旧编号的去向不变；`scripts/check_krepi_stages.py` 通过，依赖链深不变。
+
+### 改动的任务行
+
+下文 BR:n 指 krepi `docs/domains/boot-platform/boot/requirements.md`@`5448b88` 第 n 行，QB:n 指同一提交的 `docs/features/platform/qemu-virt-boot.md`。
+
+- 交付物（决定 1、4）：原文“……可证明核心的根包 `krepi-kernel` 及其三项清单与命令检查（ADR-0032）”之后加“；krepi 的两份功能文档 `krepi.platform.device-tree` 与 `krepi.kernel.kernel-memory`；QEMU virt 默认镜像运行启动接线、开 MMU 而缓存保持关闭，随之改写 boot 组件 `requirements.md` 的三处（:58–60、:96–101、:653–655）与功能文档 `krepi.platform.qemu-virt-boot` 的两处（:50–52、:380–382，都 @ krepi `5448b88`）”。依据：
+  - 决定 1：krepi 约定要求每个机制恰有一份功能文档，随首个提供它的变更写出，源文件带 `Feature:` 行（krepi `docs/conventions/documentation.md:3–5`、:21–24、:101–105）；原任务行没有功能文档（KD-53）。ID 与范围写在开工记录“执行者写定”第 8 项；未选的做法是合并为一份 `krepi.kernel.boot-memory`，或以一条共用判据为 0.1 的每个实现行写功能文档。
+  - 决定 4：fdt、objects 与 vm 三份契约把启动时的 `unsafe` 站点写在默认镜像的 `image` 模块（`kernel/boards/qemu-virt/src/main.rs#image::device_tree`、`#image::object_storage`、`#image::frame_metadata`），page-tables 契约把 `kernel_map`、`direct_map` 与 `enable` 写成启动接线的入口；而 BR:58–60（Configurations 的 Test images 一条：其余镜像 MMU 与缓存关闭）、BR:96–101（BOOT-R01 的 Evidence：不显示 MMU 与缓存打开时的行为）、BR:653–655（Scope：MMU 与缓存关闭，不读设备树）、QB:50–52（Summary）与 QB:380–382（Limitations）都写默认镜像不读设备树、不开 MMU。这些是已合入的文字，由已结案的 krepi/0.1/F02/T00 交付，按 TS-01 只能经任务行改；TS-05 不重开它，改动与复核由发起变更的本任务承担。未选的做法（推荐项）是只在测试镜像中运行启动接线，FDC 的 OPEN 行移到测试镜像，boot 组件的文字不改。
+- D1（决定 3a、1）：第一个 PR 的清单之中，在“krepi `docs/architecture.md` 与 `docs/conventions/testing.md` 中这三项检查的‘计划中’改为现行说法”一点之前加一点“manifests 步骤对仓库根与 `kernel/` 下被跟踪的 Cargo 配置只允许 `[alias]` 与 `[target.aarch64-unknown-none-softfloat]` 的 `rustflags`，`[profile.*]`、`[build]` 与其他 `[target.*]` 各 1 个负例（KD-120）”；清单之后加一句“交付物中的两份功能文档先以 `status: partial` 写出，最后一个 PR 改为 `implemented`，`theorems` 为 `none`；移植记录的 `features` 与源文件的 `Feature:` 行写它们的 ID”。依据：KD-120 写明由负责人在并入本任务第一个 PR 与另立 S 级行之间选择；提取按 dev profile 构建（KD-64），快照中的 Cargo 配置是门允许的，而 manifests 步骤只拒绝其中的 `--extern` 与 `-L`。检查写在 `xtask/src/manifests.rs`（ADR-0032 决策 17），不改 `xtask/src/formal/run.rs`。功能文档一句同 krepi/0.1/F02/T00 开工时的计划变更（2026-11-08）的写法；`theorems` 为 `none` 与不改 `verification/targets.json` 的 `feature` 字段、Lean 定理的文档字符串是决定 1 的一部分（登记 KD-220）。
+- D4（KD-92）：“内核直接映射覆盖 FDT 给出的 RAM”改为“内核直接映射覆盖 FDT 给出的 RAM 中启动内存图的可用范围（page-tables 契约写定的排除区间之外，KD-92）”，D4 其余文字不变。依据：FDT 给出的 RAM 含 `no-map` 固件保留区，按 DTSpec 与 page-tables 契约的 Kernel direct map 一节不映射，映像、设备树与启动包也不进直接映射，原文不能按字面成立（KD-92；[krepi/0.1/F02/T04 开工时的计划变更](#krepi01f02t04-开工时的计划变更2026-11-09) 只改了型号与容量）。改写只按契约写定的范围读，不减少应映射的页。
+- D5（决定 3b、4）：“`krepi/0.1/F02/T00` 与本任务的 QEMU 套件加入 `krepi/0.1/F00/T06` 的 QEMU 套件清单文件”之后加“，`.github/scripts/` 加入选全部套件的路径前缀（KD-85，1 个单元测试）；QEMU virt 默认镜像在启动记录之后运行启动接线、开 MMU 而缓存保持关闭（`cold-boot-echo` 的期望不变），交付物所列 boot 组件与功能文档的 5 处随之改写”。依据：KD-85 写由下一个改动套件映射的任务（本任务 D5）需要时经计划变更加入；各线的主命令都经 `.github/scripts/deadline.sh` 运行，只改这个脚本的 PR 只运行冒烟用例。默认镜像一句见交付物的依据。
+- D6（决定 2）：“编译期守卫：……以编译期断言固定，每个组件 1 个编译失败负例（用 `krepi/0.1/V00/T09` D4 的机制；守卫清单为空的组件在历史记录中写明）”改为“……每条守卫 1 个编译失败负例，fdt 2 个、page-tables 4 个，各取一个代表类型（用 `krepi/0.1/V00/T09` D4 的机制；没有守卫的一项在历史记录中写明）”。依据：fdt 与 page-tables 两份 `proof.md` 的 Compile-time guards 一节各有 2、4 条守卫（fdt 的第 3 项是空守卫），按每个类型一例约 28 例；krepi `docs/conventions/provable-subset.md:1029–1030` 的审查查没有用例的守卫。未选的做法：每个类型 1 例；照原文每个组件 1 例。两份 `proof.md` 中每个类型一例的写法登记为 KD-218，由 krepi/0.1/V01/T01 的 `proof.md` 定稿改写。
+- 核对后不改：
+  - 共用判据 XG（[0.1 阶段计划](krepi-0.1.md#共用判据)）的“每个组件 1 个编译失败负例”：它对其他引用它的任务行照旧有效；本行与 F02、F03 的其他任务行一样把对应内容逐条写出，按行内文字（该节导言）。
+  - krepi/0.1/V01/T01（`plans/krepi-0.1.md:402`）：D1 的 `start_from` 与 D2 的向量对照不变；KD-217、KD-218、KD-220 由它的开工记录对照。
+  - krepi/0.1/V00/T07（`:381`，已结案）：D6 的“这一测量由 krepi/0.1/F02/T01 D6 的计划态目标运行承担”按字面成立：墙钟取门的 3 次 attempt，峰值内存另测（决定 5）。
+  - krepi/0.1/F02/T02（`:265`）：开缓存仍是它的 D2（cache-on）；D1 的“MMU 与缓存关闭”是 Pi 5 入口契约的进入状态，与本行默认镜像开 MMU 无关。
+  - krepi/0.1/V00/T10（`:388`）：D2 直接引用本任务的 QEMU 用例，不改。
+  - krepi/0.1/F02/T00、krepi/0.1/F00/T06（已结案，TS-05）：任务行不改。
+
+### 任务行以外的文字
+
+- 核对后不改：[0.1 阶段计划](krepi-0.1.md) F02 节导言与“关闭的需求”中 DR07、DR09 的写法；[目标全集](krepi-target-scope.md) 与 [krepi 交付计划](krepi.md) 都没有写本行的功能文档、默认镜像是否开 MMU 与编译失败用例的条数。
+- [0.1 状态](../progress/projects/krepi-0.1.md)：本行的任务行、krepi/0.1/F02 的里程碑行与“下一步”第 3 项随开工改写，“下一步”公共说明中红 `formal scoped` 作业的一条随开工记录“执行者写定”第 18 项改写；发现登记随开工记录改动（下节）。
+- 依赖与预算：验收依赖不变；PR 预算上限合计不变。
+
+### 发现登记的改动
+
+- KD-53：本任务的部分由交付物与 D1 的改写处置；其后各实现行的功能文档仍 OPEN，建议归属一栏注明。
+- KD-120、KD-85：由 D1、D5 的改写纳入，记 ABSORBED；本任务关闭时改为 RESOLVED。
+- KD-92：由 D4 的改写解决，记 RESOLVED。
+- 新登记：KD-218（两份 `proof.md` 按每个类型一例，决定 2）、KD-219（收据没有每条命令的内存，决定 5）、KD-220（`feature` 字段、定理文档字符串与 `proof.md` 的 Feature 一行，决定 1）。同一 PR 随开工记录登记的 KD-217，以及其他各条的纳入、部分纳入与拒绝（开工记录“发现登记的对照”），与本节的任务行改动无关。
