@@ -647,6 +647,23 @@ describe('attribution', () => {
     expect(close).toMatchObject({ batch: 2, prs: ['krepi#39'], mentionedPrs: ['krepi#34'] });
   });
 
+  it('own PRs: a parenthetical that explains the delivery still does after one nested in it', () => {
+    // The first draft of koine/2026-11-19-c00-t03-batch2.md:17 (koine@53c5a888), shortened.
+    const { r } = parse('koine/2026-11-19-c00-t03-batch2.md', [
+      '# 批次记录：koine/0.1/C00/T03 批 2', '', '本批未勾选（第 2 次）', '',
+      '- 交付：本批的 koine PR（分支 `koine/c00-t03-batch2`，自 main@`8e982340`（koine#537）开出；批 1 合并之后合并的 koine#538（kosmo 的关闭记录与 kosmo 0.1 状态页）与 koine#537（只改 `atlas/`）不改本批的文件），内容提交 `a5472232`（目录表）；以合并提交合并。',
+    ]);
+    expect(r).toMatchObject({ prs: [], mentionedPrs: ['casxi-build#537', 'casxi-build#538'], extra: { selfPr: true } });
+    // A PR the delivery names before the parenthetical stays own; a link's destination is no parenthetical.
+    const own = parse('koine/2026-11-19-a02-t01-batch4.md', [
+      '# 批次记录：koine/0.1/A02/T01 批 4', '', '本批未勾选（第 4 次）', '',
+      '- 交付：条目的 `atlas/` PR [koine#527](https://github.com/casxi-lab/koine/pull/527)（分支 `koine/a02-t01-dd27`，基点 main@`7aedb70f`（koine#525）；其间合并的 [koine#526](https://github.com/casxi-lab/koine/pull/526)（只改记录）不改 `atlas/`），以合并提交合并为 main@`4e75e604`。',
+    ]).r;
+    // A link's URL gives `koine#N` beside the text's `casxi-build#N`; the PR entity is the latter.
+    const one = (prs: string[] = []) => [...new Set(prs.map(p => p.replace(/^koine#/, 'casxi-build#')))];
+    expect([one(own.prs), one(own.mentionedPrs)]).toEqual([['casxi-build#527'], ['casxi-build#525', 'casxi-build#526']]);
+  });
+
   it('本 PR: the adding PR carries the batch, and is the record\'s PR once git says which (data-adrs-records-3 b)', () => {
     const { r } = parse('kalyx/2026-11-11-f00-t01-batch1.md', [
       '# 批次记录：kalyx/0.2/F00/T01 批 1', '', '本批勾选：D1–D4。', '',
@@ -685,6 +702,25 @@ describe('attribution', () => {
       '- 发现：KD-16、KD-25 已处置，从发现登记删去；KD-12 由本记录删去。',
     ]);
     expect(r.resolves).toEqual(['KD-12', 'KD-16', 'KD-25', 'OD-M01']);
+  });
+
+  it('another project or task that opens the clause registers there, not the record', () => {
+    // The first draft of koine/2026-11-19-c00-t03-batch2.md:58 (koine@53c5a888), shortened.
+    const koine = parse('koine/2026-11-19-c00-t03-batch2.md', [
+      '# 批次记录：koine/0.1/C00/T03 批 2', '', '本批未勾选（第 2 次）', '',
+      '- **告知**：koine#536 于 16:05:48 PST 合并为 `b9a39719`。kosmo 照告知的读法登记 UD-68（koine#538）。',
+      '- 发现：登记 DD-90；koine 登记 DD-91。',
+    ]).r;
+    expect(koine.findings).toEqual(['DD-90', 'DD-91']);
+    // krepi/2026-11-14-v00-t12-plan-change.md:13 and krepi/2026-11-18-v00-t13-plan-change.md:13.
+    const krepi = parse('krepi/2026-11-18-v00-t13-plan-change.md', [
+      '# krepi 0.1 计划变更：krepi/0.1/V00/T13（2026-11-18）', '',
+      '- 性质：负责人批准的计划变更（TS-06）。',
+      '  - `krepi/0.1/V00/T05` 批 3 登记 KD-186，归属是下一个改动陈述的任务。',
+      '  - `krepi/0.1/V00/T12` 开工时登记 KD-190，建议归属写明由计划变更定。',
+      '  - `krepi/0.1/V00/T13` 开工时登记 KD-195；krepi 登记 KD-196。',
+    ]).r;
+    expect(krepi).toMatchObject({ task: 'krepi/0.1/V00/T13', findings: ['KD-195', 'KD-196'] });
   });
 
   it('a baseline commit takes the repository of its 基线 clause, `owner/repo` in backticks included', () => {

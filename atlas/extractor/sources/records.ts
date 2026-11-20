@@ -328,6 +328,23 @@ const MENTION_BEFORE = /(?:基于|变基|期间|依据|参照|对照|沿用|同�
 const MENTION_AFTER = /^[^，,；。（(]*?(?:的合并|合并后|合入后|之后|以后|之前|中的|所在|的批|的开工)/;
 
 /**
+ * Start of the innermost full-width or ASCII parenthetical still open at `col`, else -1; a link's
+ * destination ("[#537](…)") is not a parenthetical.
+ */
+function openParen(text: string, col: number): number {
+  let depth = 0;
+  for (let i = col - 1; i >= 0; i--) {
+    const ch = text[i];
+    if (ch === '）' || ch === ')') depth++;
+    else if (ch === '（' || ch === '(') {
+      if (depth > 0) depth--;
+      else if (!(ch === '(' && text[i - 1] === ']')) return i;
+    }
+  }
+  return -1;
+}
+
+/**
  * Whether the PR at [col, end) of `text` sits in a clause that only mentions it (see the words
  * above), explains a commit ("合入 main `08f863e`（krepi #27）") or is another task's ("krepi #21
  * （`krepi/0.1/F00/T06` 批 1）"). `own` is the record's task.
@@ -339,10 +356,10 @@ function mentionClause(text: string, col: number, end: number, own?: EntityId): 
   if (/`[0-9a-f]{7,40}`\s*[（(]\s*$/.test(text.slice(0, col).replace(/(?:[a-z-]+\s*)?(?:PR\s*)?$/, ''))) return true;
   const start = Math.max(text.lastIndexOf('，', col - 1), text.lastIndexOf(',', col - 1), text.lastIndexOf('；', col - 1), text.lastIndexOf('。', col - 1), text.lastIndexOf('：', col - 1)) + 1;
   // "（期间合入了 #325、#326）", "（开工记录随 #315 合入）": a parenthetical that names a PR after some
-  // words explains the text before it; "（#36、#37）" lists the PRs themselves.
-  const open = Math.max(text.lastIndexOf('（', col - 1), text.lastIndexOf('(', col - 1));
-  const shut = Math.max(text.lastIndexOf('）', col - 1), text.lastIndexOf(')', col - 1));
-  if (open > shut && /[一-鿿]/.test(text.slice(open + 1, col))) return true;
+  // words explains the text before it, also after a parenthetical nested in it ("（分支 …，自
+  // main@`8e98234`（koine#537）开出；之后合并的 koine#538 …）"); "（#36、#37）" lists the PRs themselves.
+  const open = openParen(text, col);
+  if (open >= 0 && /[一-鿿]/.test(text.slice(open + 1, col))) return true;
   return MENTION_BEFORE.test(text.slice(start, col)) || MENTION_AFTER.test(paren ? after.slice(paren[0].length) : after);
 }
 
@@ -655,14 +672,31 @@ interface FindingActs { registered: string[]; resolved: string[]; sawRegister: b
 const FUTURE_BEFORE = /(?:合并|合入|关闭|完成|开工|结案|批准|之|以)后|(?<!随)后\s*$|届时|由(?!本)[^，,；。]{0,12}?(?:记录|批\s*\d+|任务)\s*$/;
 
 /**
+ * The project or task a clause opens with, its subject: "kosmo 照告知的读法登记 UD-68",
+ * "krepi/0.1/V00/T05 关闭时登记 KD-188" (backticks removed). Another project or a task that is not
+ * the record's registers there, not the record.
+ */
+const OPENING_ACTOR = new RegExp(`^[\\s*]*((?:${Object.keys(STREAMS).join('|')})(?:/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?)?)(?![0-9A-Za-z_/.#@-])`);
+
+/** The record a finding text belongs to: its project and its task (classifyFindingText). */
+interface FindingOwner { project: string; task?: EntityId }
+
+function otherActor(clause: string, owner: FindingOwner | undefined): boolean {
+  const m = owner ? OPENING_ACTOR.exec(clause) : null;
+  if (!m) return false;
+  return m[1] !== (m[1].includes('/') ? owner!.task : owner!.project);
+}
+
+/**
  * Classify the clauses of one unit of text (a list item's own text, a paragraph line or a table
  * cell). In each `，`-clause every verb acts on the id run right after it; the run that opens the
  * clause binds to the first verb after it; a clause without a verb hands its opening run to the
  * first verb of the next clause. Skip verbs ("不变", "仍在") and negations consume their ids. A
  * clause that is only a list of ids registers them when `pureRegisters` (inside a 发现 bullet or
- * section). Parentheticals are dropped first (they explain, they do not act).
+ * section). Parentheticals are dropped first (they explain, they do not act). A registering verb in
+ * a clause that opens with another project or task (`owner`, otherActor) consumes its ids.
  */
-function classifyFindingText(text: string, pure?: 'register' | 'resolve', summaryRegisters = false): FindingActs {
+function classifyFindingText(text: string, pure?: 'register' | 'resolve', summaryRegisters = false, owner?: FindingOwner): FindingActs {
   const acts: FindingActs = { registered: [], resolved: [], sawRegister: false };
   const unticked = text.replace(/`/g, '');
   for (const m of unticked.matchAll(REGISTER_PAREN)) {
@@ -702,6 +736,8 @@ function classifyFindingText(text: string, pure?: 'register' | 'resolve', summar
           used.add(lead);
         }
         if (!ids && i === 0 && carried && !ownObject) ids = carried;
+        // Another party registers: its ids are consumed, the record registers nothing.
+        if (REGISTER_VERBS.has(v.word) && otherActor(clause, owner)) return;
         if (REGISTER_VERBS.has(v.word) || (summaryRegisters && SUMMARY_VERBS.has(v.word))) {
           acts.sawRegister = true;
           if (ids) acts.registered.push(...ids);
@@ -1651,13 +1687,14 @@ class RecordReader {
     return undefined;
   }
 
-  findings(kind: RecordKind, tasks: EntityId[] = []): { findings: EntityId[]; resolves: EntityId[]; findingTasks?: Record<EntityId, EntityId> } {
+  findings(kind: RecordKind, tasks: EntityId[] = [], task?: EntityId): { findings: EntityId[]; resolves: EntityId[]; findingTasks?: Record<EntityId, EntityId> } {
     const summary = kind === 'founding' || kind === 'instantiation';
     const registered: string[] = [];
     const resolved: string[] = [];
     // A record about several tasks registers a finding for the task whose section names it.
     const several = tasks.filter(t => TASK_ID.test(t)).length > 1;
     const sectionOf: Record<EntityId, EntityId> = {};
+    const owner: FindingOwner = { project: this.info.project, task };
     let line = 0;
     const take = (acts: FindingActs) => {
       const ids = acts.registered.filter(id => FINDINGS_ONLY.test(id));
@@ -1682,7 +1719,7 @@ class RecordReader {
       if (t.startsWith('|')) {
         // Table cells are units of their own (owner-decision tables of plan changes).
         if (/^\|[\s:|-]+\|?$/.test(t)) continue;
-        for (const cell of t.split(/(?<!\\)\|/).slice(1, -1)) take(classifyFindingText(cell, undefined, summary));
+        for (const cell of t.split(/(?<!\\)\|/).slice(1, -1)) take(classifyFindingText(cell, undefined, summary, owner));
         continue;
       }
       const section = this.sectionKind(n);
@@ -1712,7 +1749,7 @@ class RecordReader {
       if (def && (section === 'new' || parent?.registerCtx || (def[2] && /新登记|新增/.test(def[2])))) {
         acts = { registered: [def[1]], resolved: [], sawRegister: true };
       } else {
-        acts = classifyFindingText(content, labelVerb ?? (region ? 'register' : undefined), summary);
+        acts = classifyFindingText(content, labelVerb ?? (region ? 'register' : undefined), summary, owner);
       }
       take(acts);
       if (m) stack.push({ indent, region, registerCtx: acts.sawRegister || (section === 'new' && indent === 0) || (labelled && /登记/.test(label!.label)) });
@@ -1994,7 +2031,7 @@ class RecordReader {
       if (Object.keys(progress).length > 0 || looseProgress.length > 0) this.fc.progress = 'low';
     }
     const { own: prs, mentioned: mentionedPrs, self: selfPr } = this.prSplit(kind, batch, crit, task);
-    const { findings, resolves, findingTasks } = this.findings(kind, tasks);
+    const { findings, resolves, findingTasks } = this.findings(kind, tasks, task);
     const ticks = this.statedTicks(kind, task, crit, closes);
     const denominators = kind === 'start' ? this.denominators() : undefined;
     const { adrs, cited: citedAdrs } = this.adrs(kind);
