@@ -13,7 +13,7 @@
 | koine/0.1/G00 | COMPLETE | PASS | 4 个任务；T00–T03 COMPLETE |
 | koine/0.1/G01 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
-| koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00、T01 COMPLETE；T04 已开工 |
+| koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01 COMPLETE；T04 已开工 |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，空闲（已处置 6 项） |
 | koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00、T03 COMPLETE |
 
@@ -34,6 +34,7 @@
 | koine/0.1/A01/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T04 | IN PROGRESS | NOT RUN | D3、D5、D6 勾选，D2 重开；[开工](../history/koine/2026-11-20-a01-t04-start.md)、[批 1](../history/koine/2026-11-20-a01-t04-batch1.md)、[计划变更](../history/koine/2026-11-20-a01-t04-plan-change.md)；五个 skill 在 `tools/skills/`（OD-D13），第六个 `koine-handoff` 在批 2（OD-D15）；登记 DD-40–DD-46；预算 2 批，用 1 |
+| koine/0.1/A01/T05 | PLANNED | NOT RUN | 承接 DD-50–DD-54；[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md) |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 6 项；[开工](../history/koine/2026-11-18-a02-t01-start.md)；批 [1](../history/koine/2026-11-18-a02-t01-batch1.md)–[6](../history/koine/2026-11-19-a02-t01-batch6.md)；D1–D5 各 6/6；`atlas/` 的 PR 用 6/6 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
@@ -73,6 +74,8 @@
 | OD-D13 | 2026-11-19 | skill 的源文件在 koine 仓库中版本化，在 `tools/skills/<名称>/SKILL.md`；`Calculator/.claude/skills/` 的五个条目链接到专用只读 worktree `worktrees/koine/skills-live`（detached 在 `origin/main`），合并后以 ff-only 更新；它长期保留，是磁盘清理的例外（负责人选推荐项）；`SKILL.md` 不写 YAML 头、不改类别表（规则推出）；快进由合并的会话做并核对树 ID（设计定） | `koine/0.1/A01/T04` 的[开工记录](../history/koine/2026-11-20-a01-t04-start.md#负责人的决定) D1 |
 | OD-D14 | 2026-11-20 | 读法表中 kalyx 的 TS-03、TS-10 照现稿写 kalyx 0.2 计划的“完整门的计数”：只计任务行点名的收口运行，PR 推送时的形式化运行不计，不按继承来的 krepi 计法；写死 0.2 的格随 kalyx 0.3 实例化的计划变更 PR 改（负责人选推荐项） | `koine/0.1/G01/T00` 的[关闭记录](../history/koine/2026-11-20-g01-t00-close.md#征询审查与批准)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 15 |
 | OD-D15 | 2026-11-20 | `koine/0.1/A01/T04` 加第六个 skill `koine-handoff`：分“交出”与“接手”两节，用途一句写交出或接手一条线时调用，`koine-line` 的第一步与第 24 步各加一句指向它；在本任务内以计划变更做：D2 的覆盖加“交接（交出与接手）”，skill 为六个，预算仍 ≤2 批，与关闭一同在批 2 交付，D1、D4 不变（负责人选推荐项） | [计划变更记录](../history/koine/2026-11-20-a01-t04-plan-change.md) |
+| OD-D16 | 2026-11-20 | DD-50（`koine-plan-change` 计划变更一节的五处缺漏）现在以计划变更新建 S 级任务行承接，没有选推荐的“留到下次再定”：`koine/0.1/A01/T05`，在 A01、依赖 `koine/0.1/A01/T04`（规则推出）；推进队列排在 `koine/0.1/A02/T00` 之前（第 9 位），没有选推荐的“紧接 A02/T00 之后”；起草时另找到的四处缺漏并入本行（DD-51–DD-54，D1 共 9 项，仍 S 级 1 批），止损线的取整属规则页，另登 DD-55、承接“—”（这一题选推荐项） | [计划变更记录](../history/koine/2026-11-20-a01-t05-plan-change.md) |
+| OD-D17 | 2026-11-20 | `koine/0.1/A01/T04` 开工记录 D1 的“不改”：批 1 安装之前没有取读数，以修改时间作代替读数，算满足；限度：排除不了删除，也看不出当天在时段之后又被会话改过的 6 个记忆文件在时段内的改写；安装第六个链接时照原规定取前后读数，对不上即登记发现（负责人选推荐项，两题） | [计划变更记录](../history/koine/2026-11-20-a01-t05-plan-change.md#koine01a01t04-开工记录的读法) |
 
 ## 发现登记
 
@@ -108,6 +111,12 @@
 | DD-45 | 2026-11-20 | OPEN | `koine/0.1/A01/T04` 批 1 | [krepi 交付计划](../../plans/krepi.md#任务行与执行) 没有 kalyx、kosmo、kyto 交付计划“任务行与执行”中那样的“合并”一条（负责人批准哪些 PR，其余由会话在什么条件下、以什么身份合并）；[工作区](../WORKSPACE.md) 只写 krepi 的提交身份与在本机合并。本账号会话记忆中自行合并的授权只写到 casxi-cas、casxi-build 与 casxi-system（2026-10-14、10-15、10-26），krepi 线的做法（负责人批准 head 之后以 noreply 身份在本机 `--no-ff` 合并）只见于该线的记录、`krepi/0.1/V01/T00` 开工冻结的流程读法 S05（[附表](../data/krepi-0.1/v01-t00-sp.tsv)，依据写“krepi 公开仓库的合并惯例”）、交接材料与记忆。`koine-line` 第 20 步与 `koine-impl-pr` 第 11 步要用 | 交 krepi：合并规则是 krepi 交付计划的内容，koine 不改含义（[项目边界](../../plans/koine.md#项目边界)）；告知 krepi 线，它接收时在自己的发现登记中另登一条，本条记 TRANSFERRED | — |
 | DD-46 | 2026-11-20 | OPEN | `koine/0.1/A01/T04` 批 1（独立审查） | 上一份记录（开工记录或上一批）的 PR 合并之后才开下一批（负责人 2026-11-18 指出 `koine/0.1/G00/T00` 的开工记录与批 1 没有合并就做了批 2，要求改正）只在会话记忆中：[AGENTS](../../AGENTS.md) 第 29 行只写“先提交并推送，再推进下一批”；[任务边界规则](../../docs/governance/task-scoping.md#开工与执行) 的 TS-06 只要求先有开工记录，TS-09 只定一批一个 PR；[koine 交付计划](../../plans/koine.md#任务行与执行)、[CONTRIBUTING](../../CONTRIBUTING.md#分支与提交粒度) 与 [记录流程](../../docs/governance/tracking.md#一次工作的记录流程) 都没有写。较早的一条记忆（叠放的分支只开一个 PR，2026-10-15，casxi-cas 时期）与它相反，[附表](../data/koine-0.1/a01-t04-memory-rules.tsv) 按 TS-09 不登记。`koine-record` 第 10 步要用 | 交负责人决定落点（批 1 记录“负责人的决定”的 (b) 只含 DD-40–DD-44） | — |
 | DD-47 | 2026-11-20 | OPEN | `koine/0.1/G01/T00` 批 1 | [koine 0.1 阶段计划](../../plans/koine-0.1.md) 第 74 行（共用判据 SR）与第 218 行以文字写“koine 交付计划 TS-17 一行”“按 TS-17 一行计算”；读法表合入后，koine 活动位规则在 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格（ADR-0059 决策 11）。两处不是链接，不在开工记录 D3 改写的单元内，本批不改；koine 交付计划“TS 规则的读法”一节指向该格，读者照旧找得到 | 下一次改 koine 0.1 阶段计划的 koine 任务顺带只改写法（不改含义），不另建任务行；承接任务写“—”（ADR-0056 决策 9） | — |
+| DD-50 | 2026-11-20 | OPEN | `koine/0.1/A01/T04` 批 2 的备料（koine#555 作者照 `koine-plan-change` 做时的核对；由[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)登记） | `koine-plan-change` 的计划变更一节有五处缺漏：(1) 第 6 步“经负责人批准才合并”把 TS-06 要的变更批准与各线交付计划“合并”一条管的 PR 合并混写，链接的却只有 TS-03；(2) 没有写开工记录已经合并时怎样做（不改开工记录正文与 YAML 头，分母的变化与判定的改读写在计划变更记录中，先例 `koine/0.1/G00/T00` 与 `koine/0.1/A01/T04` 的计划变更）；(3) 没有写负责人的回答登进状态页“已决定”、编号查空号；(4) 状态页只写了重开的判据改回未勾选，没有写“下一步”的本批判据随之改、状态行与阶段计划都链接这份记录；(5) 没有转到告知（阶段计划与状态页是共享页面，`koine-line` 第 19 步）与审查（第 13 步只说 ADR） | `koine/0.1/A01/T05`：负责人 2026-11-20 定以计划变更新建这一 S 级任务承接（OD-D16）；0.1 计划中原先只有 `koine/0.1/A01/T04` 交付 `tools/skills/`，它关闭之后改 skill 要有承接的任务 | `koine/0.1/A01/T05` |
+| DD-51 | 2026-11-20 | OPEN | `koine/0.1/A01/T05` 的[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)起草时照 `koine-plan-change` 做的核对 | `koine-plan-change` 第 1 步列的触发只有扩大分母或增改判据（TS-06、TS-07 第 3 项）、细化纲要行（TS-04）与触发条件新建任务行（TS-16），没有负责人决定新建任务行（如 OD-D16）与推进队列插入条目（阶段计划的 [推进队列](../../plans/koine-0.1.md#推进队列) 导言：插入条目是计划变更）两种 | `koine/0.1/A01/T05` 的 D1 第 (6) 项：负责人 2026-11-20 定并入（OD-D16） | `koine/0.1/A01/T05` |
+| DD-52 | 2026-11-20 | OPEN | `koine/0.1/A01/T05` 的[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)起草时照 `koine-plan-change` 做的核对 | `koine-plan-change` 第 2 步要每个受影响的任务各取一次切片，没有写新建的任务在 main 的数据包上没有切片，要在改动之后的数据包上取（抽取器以 `--worktree` 读分支） | `koine/0.1/A01/T05` 的 D1 第 (7) 项（OD-D16） | `koine/0.1/A01/T05` |
+| DD-53 | 2026-11-20 | OPEN | `koine/0.1/A01/T05` 的[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)起草时照 `koine-plan-change` 做的核对 | 新增任务行时随之要改的派生内容没有清单：里程碑表与退出条件、阶段门与共用判据 SR 的计数、依赖图与链深、预算表与止损、任务总数、交付计划与目标全集的计数与落点、状态页的里程碑行与任务表；`koine-plan-change` 与规则页都没有列出（新建 `koine/0.1/A01/T05` 时逐处改的，见[附表](../data/koine-0.1/a01-t05-plan-change.tsv)） | `koine/0.1/A01/T05` 的 D1 第 (8) 项（OD-D16） | `koine/0.1/A01/T05` |
+| DD-54 | 2026-11-20 | OPEN | `koine/0.1/A01/T05` 的[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)起草时照 `koine-plan-change` 做的核对 | `koine-plan-change` 第 5 步只转到护栏 9 的脚本检查，没有转到阶段计划 [推进队列](../../plans/koine-0.1.md#推进队列) 一节“计划变更的检查”要求的活动位核对：抽取器按读法表 TS-17 一格算出每条线的活动位，与“下一步”核对（诊断 `active-slot-mismatch`） | `koine/0.1/A01/T05` 的 D1 第 (9) 项（OD-D16） | `koine/0.1/A01/T05` |
+| DD-55 | 2026-11-20 | OPEN | `koine/0.1/A01/T05` 的[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)起草时照 `koine-plan-change` 做的核对 | 止损线是实例化预算的 1.5 倍（[koine 交付计划](../../plans/koine.md#版本)“止损”一条），没有写结果不是整数时怎样写：新建 `koine/0.1/A01/T05` 后仓库根的批为 31 批、1.5 倍为 46.5 批，[预算与止损](../../plans/koine-0.1.md#预算与止损) 照 kalyx 0.1 预算一条的“超过 37 个”写“超过 46 批即超出”。这是规则页的缺漏，不属 skill | 交负责人：写法属 koine 交付计划（规则页）；负责人 2026-11-20 定另登，不并入计划变更 skill 的任务（OD-D16） | — |
 
 ### 已处置
 
