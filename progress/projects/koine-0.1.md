@@ -1,6 +1,6 @@
 # koine 0.1 阶段：当前状态
 
-- 更新时间：2026-11-19（America/Los_Angeles）。
+- 更新时间：2026-11-20（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/koine-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/koine-0.1.md)；项目总则、线数、TS 规则的读法与护栏见 [koine 交付计划](../../plans/koine.md)；0.2 及以后的版本与代码见 [目标全集](../../plans/koine-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。
 
@@ -13,7 +13,7 @@
 | koine/0.1/G00 | COMPLETE | PASS | 4 个任务；T00–T03 COMPLETE |
 | koine/0.1/G01 | IN PROGRESS | NOT RUN | 2 个任务；T00 已开工 |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
-| koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00、T01 COMPLETE |
+| koine/0.1/A01 | IN PROGRESS | NOT RUN | 5 个任务；T00、T01 COMPLETE；T04 已开工 |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，空闲（已处置 6 项） |
 | koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00、T03 COMPLETE |
 
@@ -33,7 +33,7 @@
 | koine/0.1/A01/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-19-a01-t01-start.md)、[批 1](../history/koine/2026-11-19-a01-t01-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t01-close.md)；纳入 DD-26，登记 DD-27–DD-29、DD-31；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
-| koine/0.1/A01/T04 | PLANNED | NOT RUN | — |
+| koine/0.1/A01/T04 | IN PROGRESS | NOT RUN | 已开工，判据未勾选；[开工](../history/koine/2026-11-20-a01-t04-start.md)：D1 4 项、D2 5 项，D1 的存放位置已定（OD-D13）；预算 2 批，用 0 |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 6 项；[开工](../history/koine/2026-11-18-a02-t01-start.md)；批 [1](../history/koine/2026-11-18-a02-t01-batch1.md)–[6](../history/koine/2026-11-19-a02-t01-batch6.md)；D1–D5 各 6/6；`atlas/` 的 PR 用 6/6 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
@@ -45,7 +45,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与 koine 交付计划 [TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-17 一行投影，按线列出。
 
-1. `koine/0.1/A01/T04`（A 线）：本批判据待开工记录；剩余预算 2 批。
+1. `koine/0.1/A01/T04`（A 线，已开工）：本批判据 D2、D3、D5、D6（批 1）；剩余预算 2 批。
 2. `koine/0.1/G01/T00`（G/C 线，已开工）：本批判据 D1–D6（批 1）；剩余预算 2 批。
 
 ## 待负责人决定
@@ -71,6 +71,7 @@
 | OD-D10 | 2026-11-19 | kalyx 的 TS-07 第 8 项同 krepi，并推及会签判据上的等待：决策任务在 ADR 判据上等负责人决定、在会签判据上等 krepi 答复时都仍为 IN PROGRESS、占住活动位；会签不可用时照 kalyx 0.2 计划按 TS-11 记 BLOCKED，同时定 kalyx 的 TS-11 一格（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；批 1 写入 ADR |
 | OD-D11 | 2026-11-19 | TS-03 的末两句保留各项目现行口径，读法表逐格写明，不改任何任务的预算（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；批 1 写入 ADR |
 | OD-D12 | 2026-11-19 | koine 列的 TS-02、TS-04 写 koine 计划中的现行读法（同 krepi），注“规则推出”（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；批 1 写入 ADR |
+| OD-D13 | 2026-11-19 | skill 的源文件在 koine 仓库中版本化，在 `tools/skills/<名称>/SKILL.md`；`Calculator/.claude/skills/` 的五个条目链接到专用只读 worktree `worktrees/koine/skills-live`（detached 在 `origin/main`），合并后以 ff-only 更新；它长期保留，是磁盘清理的例外（负责人选推荐项）；`SKILL.md` 不写 YAML 头、不改类别表（规则推出）；快进由合并的会话做并核对树 ID（设计定） | `koine/0.1/A01/T04` 的[开工记录](../history/koine/2026-11-20-a01-t04-start.md#负责人的决定) D1 |
 
 ## 发现登记
 
