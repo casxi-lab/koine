@@ -2,7 +2,7 @@
 
 # koine-impl-pr：实现仓库的 PR
 
-这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径，在 koine 的任务 worktree 中打开（读法同 [`tools/skills/koine-line/SKILL.md`](../koine-line/SKILL.md) 开头一段）。标“仓库中还没有权威页”的步骤，所用规则登记在 [`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记) 中来源为 `koine/0.1/A01/T04` 批 1 的条目里。
+这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径，在 koine 的任务 worktree 中打开（读法同 [`tools/skills/koine-line/SKILL.md`](../koine-line/SKILL.md) 开头一段）。标“仓库中还没有权威页”的步骤，所用规则登记在该步链接的发现登记中。
 
 1. 取切片：`npm run -s slice -- <任务编号> --data <数据包>`（数据包见 [`tools/skills/koine-line/SKILL.md#取上下文`](../koine-line/SKILL.md#取上下文)），确认这个 PR 是哪一批、要勾哪几条判据。
 2. 在 `worktrees/<仓库>/<主题>/` 从 `origin/main` 建 worktree；该仓库的主 checkout、远端、钩子与提交身份见 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 中它的一行。
@@ -14,5 +14,5 @@
 8. krepi 的规格与证明：陈述 PR 与证明 PR 怎样分见 [`plans/krepi.md#任务行与执行`](../../../plans/krepi.md#任务行与执行)；代理写证明时受的限制见 [`docs/governance/proof-development.md#ai-agent-参与证明`](../../../docs/governance/proof-development.md#ai-agent-参与证明)；改到已登记义务覆盖的代码时看 [`docs/governance/proof-development.md#触发检查`](../../../docs/governance/proof-development.md#触发检查)。
 9. 跨仓库的引用与 submodule 指针按什么次序更新：[`docs/governance/submodules.md#开发与更新顺序`](../../../docs/governance/submodules.md#开发与更新顺序)。
 10. 审查：调用 `koine-review`（[`tools/skills/koine-review/SKILL.md`](../koine-review/SKILL.md)）。
-11. 合并：kalyx、kosmo、kyto 照各自交付计划“任务行与执行”中的“合并”一条（[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）；krepi 的这一条仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
+11. 合并：kalyx、kosmo、kyto 照各自交付计划“任务行与执行”中的“合并”一条（[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）；krepi 的这一条仓库中还没有权威页（[`progress/projects/krepi-0.1.md#发现登记`](../../../progress/projects/krepi-0.1.md#发现登记) 的 KD-235）。
 12. 合并以后：原始输出留在实现仓库，koine 里只写引用（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程)）；批次或关闭记录调用 `koine-record`（[`tools/skills/koine-record/SKILL.md`](../koine-record/SKILL.md)）写，这份 koine 的记录 PR 怎样计预算见 TS-03（[`docs/governance/task-scoping.md#任务行`](../../../docs/governance/task-scoping.md#任务行)）。
