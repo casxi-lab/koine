@@ -1,0 +1,24 @@
+location	before	after	basis
+plans/koine-0.1.md:3	页首一段：6 个里程碑、19 个任务	19 个任务之后注明 2026-11-20 的计划变更加 koine/0.1/A01/T05、共 20 个	规则推出
+plans/koine-0.1.md:19	阶段门第 1 项：本页的 19 个任务全部 COMPLETE	20 个	规则推出
+plans/koine-0.1.md:33	里程碑表 koine/0.1/A01 一行：5 个任务全部 COMPLETE	6 个	规则推出
+plans/koine-0.1.md:77	共用判据 SR 的关闭条件：0.1 的其余 18 个任务	其余 19 个	规则推出
+plans/koine-0.1.md:105	-	依赖图加 koine/0.1/A01/T04 到 koine/0.1/A01/T05 的边	规则推出
+plans/koine-0.1.md:108	链深一句：第二条链止于 koine/0.1/G01/T01	其后注明“或 2026-11-20 计划变更加入的 koine/0.1/A01/T05”，最大仍为 4	规则推出
+plans/koine-0.1.md:153	koine/0.1/A01 的退出条件：本节 5 个任务	6 个	规则推出
+plans/koine-0.1.md:162	-	新行 koine/0.1/A01/T05：D1 九项（DD-50 的五处与 DD-51–DD-54 各一处），D2 照 koine/0.1/A01/T04 的 D2，D3 把 skill 的改动限在 tools/skills/；不含只指向发现登记；依赖 koine/0.1/A01/T04；S，1 批	⑳;㉒;规则推出;设计定
+plans/koine-0.1.md:194	“排序”一句	句末加 koine/0.1/A01/T05 的位次，链接记录的“推进队列”一节	㉑
+plans/koine-0.1.md:207	推进队列第 9–19 位	第 9 位插入 koine/0.1/A01/T05；原第 9–19 位顺延为第 10–20 位（第 208–218 行），次序不变	㉑
+plans/koine-0.1.md:229	仓库根的批：30 批，S / M / L 为 1 / 11 / 0，止损线 45 批	任务一格加 koine/0.1/A01/T05；31 批，2 / 11 / 0，46 批	规则推出;DD-55
+plans/koine-0.1.md:233	任务总数为 19（S 2、M 16、L 1）	20（S 3、M 16、L 1）；写明 30 批变为 31 批，1.5 倍为 46.5 批，超过 46 批即超出	规则推出;DD-55
+plans/koine.md:72	版本表 0.1 一行：6 个里程碑、19 个任务	20 个任务	规则推出
+plans/koine-target-scope.md:93	L01 的落点：0.1（koine/0.1/A01/T04）	加 koine/0.1/A01/T05	规则推出
+plans/koine-target-scope.md:119	0.1 一节：已实例化 6 个里程碑、19 个任务	20 个任务，注明 2026-11-20 的计划变更	规则推出
+progress/projects/koine-0.1.md:16	里程碑表 koine/0.1/A01 一行：5 个任务	6 个任务	规则推出
+progress/projects/koine-0.1.md:37	-	任务表加 koine/0.1/A01/T05：PLANNED / NOT RUN，承接 DD-50–DD-54，链接记录	规则推出
+progress/projects/koine-0.1.md:77	-	已决定加 OD-D16	⑳;㉑;㉒
+progress/projects/koine-0.1.md:78	-	已决定加 OD-D17，链接记录的“koine/0.1/A01/T04 开工记录的读法”一节	⑲;㉓
+progress/projects/koine-0.1.md:114	-	发现登记加 DD-50：发现一格照原文，只把“本任务”写明为 koine/0.1/A01/T04；承接 koine/0.1/A01/T05	⑳
+progress/projects/koine-0.1.md:115	-	发现登记加 DD-51–DD-54（第 115–118 行），承接 koine/0.1/A01/T05	㉒
+progress/projects/koine-0.1.md:119	-	发现登记加 DD-55，承接“—”，交负责人	㉒
+progress/data/koine-0.1/README.md:17	-	文件表加本表一行	规则推出
