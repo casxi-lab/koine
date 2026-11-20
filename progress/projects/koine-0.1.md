@@ -33,7 +33,7 @@
 | koine/0.1/A01/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-19-a01-t01-start.md)、[批 1](../history/koine/2026-11-19-a01-t01-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t01-close.md)；纳入 DD-26，登记 DD-27–DD-29、DD-31；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
-| koine/0.1/A01/T04 | IN PROGRESS | NOT RUN | D2、D3、D5、D6 勾选；[开工](../history/koine/2026-11-20-a01-t04-start.md)、[批 1](../history/koine/2026-11-20-a01-t04-batch1.md)；五个 skill 在 `tools/skills/`（OD-D13）；登记 DD-40–DD-46；预算 2 批，用 1 |
+| koine/0.1/A01/T04 | IN PROGRESS | NOT RUN | D3、D5、D6 勾选，D2 重开；[开工](../history/koine/2026-11-20-a01-t04-start.md)、[批 1](../history/koine/2026-11-20-a01-t04-batch1.md)、[计划变更](../history/koine/2026-11-20-a01-t04-plan-change.md)；五个 skill 在 `tools/skills/`（OD-D13），第六个 `koine-handoff` 在批 2（OD-D15）；登记 DD-40–DD-46；预算 2 批，用 1 |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 6 项；[开工](../history/koine/2026-11-18-a02-t01-start.md)；批 [1](../history/koine/2026-11-18-a02-t01-batch1.md)–[6](../history/koine/2026-11-19-a02-t01-batch6.md)；D1–D5 各 6/6；`atlas/` 的 PR 用 6/6 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
@@ -45,7 +45,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
-1. `koine/0.1/A01/T04`（A 线，已开工）：本批判据 D1、D4（批 2，关闭）；剩余预算 1 批。
+1. `koine/0.1/A01/T04`（A 线，已开工）：本批判据 D1、D2、D4（批 2，关闭）；剩余预算 1 批。
 
 ## 待负责人决定
 
@@ -72,6 +72,7 @@
 | OD-D12 | 2026-11-19 | koine 列的 TS-02、TS-04 写 koine 计划中的现行读法（同 krepi），注“规则推出”（负责人选推荐项） | `koine/0.1/G01/T00` 的[开工记录](../history/koine/2026-11-19-g01-t00-start.md#负责人的决定)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 10 |
 | OD-D13 | 2026-11-19 | skill 的源文件在 koine 仓库中版本化，在 `tools/skills/<名称>/SKILL.md`；`Calculator/.claude/skills/` 的五个条目链接到专用只读 worktree `worktrees/koine/skills-live`（detached 在 `origin/main`），合并后以 ff-only 更新；它长期保留，是磁盘清理的例外（负责人选推荐项）；`SKILL.md` 不写 YAML 头、不改类别表（规则推出）；快进由合并的会话做并核对树 ID（设计定） | `koine/0.1/A01/T04` 的[开工记录](../history/koine/2026-11-20-a01-t04-start.md#负责人的决定) D1 |
 | OD-D14 | 2026-11-20 | 读法表中 kalyx 的 TS-03、TS-10 照现稿写 kalyx 0.2 计划的“完整门的计数”：只计任务行点名的收口运行，PR 推送时的形式化运行不计，不按继承来的 krepi 计法；写死 0.2 的格随 kalyx 0.3 实例化的计划变更 PR 改（负责人选推荐项） | `koine/0.1/G01/T00` 的[关闭记录](../history/koine/2026-11-20-g01-t00-close.md#征询审查与批准)；[ADR-0059](../../docs/decisions/0059-koine-ts-reading-table.md) 决策 15 |
+| OD-D15 | 2026-11-20 | `koine/0.1/A01/T04` 加第六个 skill `koine-handoff`：分“交出”与“接手”两节，用途一句写交出或接手一条线时调用，`koine-line` 的第一步与第 24 步各加一句指向它；在本任务内以计划变更做：D2 的覆盖加“交接（交出与接手）”，skill 为六个，预算仍 ≤2 批，与关闭一同在批 2 交付，D1、D4 不变（负责人选推荐项） | [计划变更记录](../history/koine/2026-11-20-a01-t04-plan-change.md) |
 
 ## 发现登记
 
