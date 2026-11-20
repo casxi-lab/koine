@@ -1,0 +1,11 @@
+# krepi 0.1 的数据文件
+
+本目录放 [krepi 0.1 计划](../../../plans/krepi-0.1.md) 中开工记录冻结的长清单，现有 `krepi/0.1/V01/T00` 的 [开工记录](../../history/krepi/2026-11-16-v01-t00-start.md) 的五份表：该记录“基线”一条以简称表 R、E、V、M、S 指它们，“分母清单”一节写明哪几份是计数型判据的分母。数据文件都是 UTF-8 的 TSV：制表符分列，第 1 行是表头。
+
+| 文件 | 内容 | 列 | 维护 |
+| --- | --- | --- | --- |
+| [v01-t00-requirements.tsv](v01-t00-requirements.tsv) | 表 R：`krepi/0.1/V01/T00` D1 的冻结需求清单，fdt 10 条、页表逻辑 12 条 | `id`、`component`、`line`、`title`、`entries` | 开工记录冻结，共 22 项（D1 的分母） |
+| [v01-t00-entries.tsv](v01-t00-entries.tsv) | 表 E：同一任务 D4 的冻结入口，fdt 11 行、页表逻辑 11 行，另有 1 行按 D4 排除 | `row`、`component`、`line`、`names`、`kind`、`names_count`、`target`、`note` | 开工记录冻结，共 22 项（D4 的分母） |
+| [v01-t00-vectors.tsv](v01-t00-vectors.tsv) | 表 V：同一任务 D3 的冻结向量，fdt 90 条、页表逻辑 53 条 | `id`、`component`、`contract`、`legacy`、`test`、`entry`、`replay`、`note` | 开工记录冻结，共 143 项（D3 的分母） |
+| [v01-t00-files.tsv](v01-t00-files.tsv) | 表 M：同一任务的文件与规模的规划，41 行 | `id`、`component`、`path`、`side`、`batch`、`estimate`、`cap`、`imports`、`criterion`、`content` | 随开工记录冻结，不是计数型判据的分母；P14 行的 `cap` 由 [计划变更](../../history/krepi/2026-11-19-v01-t00-cap-plan-change.md) 改为 22,000 |
+| [v01-t00-sp.tsv](v01-t00-sp.tsv) | 表 S：同一任务的流程读法，16 项 | `id`、`item`、`reading`、`source`、`basis`、`criterion` | 随开工记录冻结，不是计数型判据的分母 |
