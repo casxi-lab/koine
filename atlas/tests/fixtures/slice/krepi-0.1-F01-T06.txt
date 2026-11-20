@@ -1,0 +1,43 @@
+krepi/0.1/F01/T06  SMP 规则、可证明子集与可证明设计规则
+bytes  11691 in 13 segments, kept 11691, cap 65536
+context  none: progress/history/krepi/2026-11-04-f01-t06-start.md has no context key
+=== task-row  casxi-build plans/krepi-0.1.md:250 @0ac94b3  5567 bytes
+| krepi/0.1/F01/T06 | SMP 设计规则、可证明 Rust 子集编码规范（`docs/conventions/provable-subset.md`）与可证明设计规则（krepi `docs/conventions/`，英文），`docs/conventions/porting.md` 子集规则的改写，以及负责人 ADR（原 OD-02 的处理，含不改变行为的改写与缺陷、重设计通道）；krepi `docs/architecture.md` 中对应条目改为指向这两份规范的链接 | `krepi/0.1/F00/T00` | D1：SMP 设计规则入库：状态分为每 CPU、每线程、每进程与共享四类，共享状态的同步原语与内存序约定，跨核回收只在确认后进行，单核运行时也按分类写；每条规则附一个违反示例。另含两项，各附 1 个违反示例：<br>• `contract.md` 状态字段表的写法：每个字段写类别、保护它的锁或所有者、线性化点；<br>• 页表与共享发布代码的 wDRF 式规则：内核自身映射只写空项；新子表完全初始化后一次性发布；unmap 或 remap 后先过屏障再做 TLBI；内核不依赖用户内存的内容，先复制再校验。<br>• 同一 PR 修订 krepi `docs/conventions/documentation.md` 的组件文档表与 Contract 一条：`contract.md` 另含共用判据 CT 所列各节（入口表、检查与执行两阶段、工作量上界、确定性、状态字段表、OPEN 表与冻结的 legacy 测试向量清单），`proof.md` 的 Unclosed dependencies 一节引用 OPEN 表。<br>D2：`provable-subset.md` 入库，Aeneas 拒绝的写法冻结为清单，来源为 `system/V07/T00` D1 的阻断与 DR34（带高阶或晚绑定生命周期的函数项如 `Option::is_some`、`Iterator::any` 与 `flatten`、未限定闭包、生命周期停止路径上的借用合并，Lean 侧的全局实例名冲突与私有枚举），每项给出替代写法。可证明设计规则冻结为下列 9 条，每条附 1 个违反示例与替代写法：<br>• (1) 检查与执行两阶段：检查都在第一次写入之前完成，写入阶段只允许契约列出的失败（容量、配额），失败时回滚到操作前；<br>• (2) 运行期不做动态分配：容量在启动时确定，元数据按调用域扣配额；<br>• (3) 对象之间的关系一律用 `(pool, slot, generation)` 索引，结构不变量写成对全表的量词式，每个操作配一条与功能定理分开的“保持良构”引理；每个处理入口接收唯一的 `&mut` 内核根，证明目标模块不用 `static mut`；<br>• (4) 每个入口的工作量有界：契约写出循环上界，长操作（级联撤权、进程销毁）分步续作，进度存在对象中；<br>• (5) 可抽象性：证明需要的抽象信息（派生关系、代次、配额归属）以具体字段存在，否则作为定理的显式参数；<br>• (6) Aeneas 看不到的证明前提（句柄类型不可 Clone 或 Copy、构造器私有）以编译期断言固定；<br>• (7) 不用改变代码形状的 `cfg` 区分平台，数值配置用不展开的常量；<br>• (8) 证明目标模块不用内部可变性：per-CPU 状态经显式 `&mut` 传入，per-CPU 取址与 IRQ 屏蔽放在证明目标之外的适配层，并登记为 OPEN；<br>• (9) 每个 `unsafe` 站点登记是否读写已验证状态。<br>D3：负责人决策已记录（ADR）：证明目标内遇到工具不支持的写法时，按规范改写源码，还是按 TS-14 修工具；ADR 同时消除“修工具、不为工具改生产 Rust”与提取阻断之间的冲突。ADR 另外规定三条通道：<br>• V 任务在冻结范围内可做不改变行为的改写：单独 1 个 PR，以逐字副本做差分与回归测试，对照返回值、错误码与状态改动；<br>• 会改变行为的修复走缺陷通道（`krepi/0.1/F03/T10`）；<br>• 设计阻碍证明的走重设计通道（`krepi/0.1/F03/T11`）。<br>D4：约束范围与机械检查。<br>• 规范只约束 `provable-subset.md` 的模块清单，共 13 项（fdt、页表逻辑、objects、上下文 `validate`、调度账本、capabilities、ipc、waits/notifications、abi 分派、loader `validate`、创建、vm、生命周期状态机），取自本页“功能与证明的对应”中有规格任务各行的模块；规范写明清单以该节为准，该节改动时同步更新。<br>• 规则自该模块的第一个 F 任务 PR 起生效，不以证明目标是否已登记为条件。<br>• 拒绝写法清单每项注明 casxi-cas `verification/qualification/cases.json` 中对应的资格用例名与 casxi-cas `docs/formal-verification.md` 的 “Code shapes” 一节（@ `bc5e9de`），没有对应用例的项单独标出。<br>• 改写 krepi `docs/conventions/porting.md:113–115`：“Rules for a port”中的子集规则同样约束重写的代码。<br>• 规范列出交给 `krepi/0.1/V00/T09` D4 做机械检查的 4 项：`static mut`、内部可变性类型、改变代码形状的 `cfg`、编译期守卫的编译失败负例。<br>D5：V：无（不新增内核入口）。<br>D6：krepi `docs/architecture.md` 的 Open design questions 中 SMP 设计规则与可证明 Rust 子集一条，改为指向 `docs/conventions/` 中这两份规范的链接，不复述内容，与 D1、D2 在同一个 krepi PR 中。 | 工具修补（触发检查第 1 行）；规则的机械检查（`krepi/0.1/V00/T09`）；SMP 机制实现（目标全集 0.2「SMP 内核与合并镜像」）；并发与 AArch64 系统语义后端选型（目标全集 0.2「证明：SMP 原语与并发后端」） | M；≤2 PR（护栏 4 例外） |
+=== shared-criteria CT  casxi-build plans/krepi-0.1.md:122-134 @0ac94b3  1711 bytes
+**CT：契约任务的共用内容**（适用 `krepi/0.1/F02/T04`、`krepi/0.1/F03/T07`、`krepi/0.1/F03/T08`、`krepi/0.1/F03/T09`、`krepi/0.1/F04/T08`，以及 `krepi/0.1/F04/T06` 行内的设备授权契约）
+
+- 每个组件的 `contract.md` 含下列各节，相对链接失效数为 0：
+  - 入口表（含将进入 v1 清单的操作）与 Extractability 节；
+  - 检查与执行两阶段：全部检查在第一次写入之前完成；写入阶段只允许契约列出的失败（容量、配额），失败时回滚到操作前；
+  - 工作量上界：每个入口的循环上界；长操作（级联撤权、进程销毁等）的续作点，进度存在对象中；
+  - 确定性：内部选择（槽位、唤醒顺序、到期与事件同时发生、多个截止同时到期的结果）写成确定规则或由调用者指定；规格允许非确定的地方，逐项指向 krepi `docs/security.md` 允许的非确定一节中的登记（按锚点）；
+  - 状态字段表：每个字段写类别（每 CPU、每线程、每进程、共享）、保护它的锁或所有者、线性化点；
+  - OPEN 义务及承接者（按 OP）；
+  - 冻结的 legacy 测试向量清单：文件 @ `legacy/2026-11-03` 与条数，含期望输出。它是规格任务 D3 的向量重放、F 实现任务的主机测试（XG）与精化任务 D2 的向量对照的共同输入。
+- 规则来源列出 legacy 文档 @ `legacy/2026-11-03`。
+- 组件所在域的域页面（`docs/domains/<域>/README.md`）在 main 上不存在时，由该契约任务建立，并链接自域索引 `docs/domains/README.md`。
+- 契约任务依赖 `krepi/0.1/F01/T00`（确定性登记）与 `krepi/0.1/F01/T06`（规则）。
+=== status-row  casxi-build progress/projects/krepi-0.1.md:52 @0ac94b3  292 bytes
+| krepi/0.1/F01/T06 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0022；krepi PR #3 合并为 `032ccbd`（`docs/conventions/smp.md`、`provable-subset.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t06-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t06-start.md) |
+=== record  casxi-build progress/history/krepi/2026-11-05-f01-t06-batch1.md:11 @0ac94b3  34 bytes; batch record 2026-11-05, file 2565 bytes
+本批未勾选（第 1 次）。
+=== record  casxi-build progress/history/krepi/2026-11-05-f01-decisions.md:10 @0ac94b3  35 bytes; plan-change record 2026-11-05, file 7961 bytes
+# F01 决策记录（2026-11-05）
+=== record  casxi-build progress/history/krepi/2026-11-05-f01-t06-close.md:13 @0ac94b3  38 bytes; close record 2026-11-05, file 2670 bytes
+本批勾选：D1、D2、D4、D5、D6
+=== finding KD-34  casxi-build progress/projects/krepi-0.1.md:191 @0ac94b3  576 bytes
+| KD-34 | 2026-11-06 | OPEN | `krepi/0.1/V00/T00` 批 3 | krepi `docs/conventions/provable-subset.md:115–118`（@`c880c4c`）写 R1 的提取“generates no Lean”；资格用例 `r1-function-item-value` 在固定工具链与 CAS 的旧工具链（Charon 0.1.281、Aeneas `d119a47`）上都是 Aeneas 以 1 退出、仍写出部分 `Funs.lean`，其中 `any_active` 的函数体为 `sorry`（[批 3 记录](../history/krepi/2026-11-06-v00-t00-batch3.md)） | 负责人决定是否经计划变更改写该项（ADR-0022 决策 1；`krepi/0.1/F01/T06` 已结案，TS-05） |
+=== finding KD-08  casxi-build progress/projects/krepi-0.1.md:333 @0ac94b3  479 bytes
+| KD-08 | 2026-11-04 | RESOLVED | `krepi/0.1/F01/T06` 批 1 | 共用判据 CT（`plans/krepi-0.1.md:134`）要求契约任务依赖 `krepi/0.1/F01/T06`，`krepi/0.1/F03/T08` 的依赖列（:278）没有它，只经 `krepi/0.1/F03/T07` 间接依赖；`krepi/0.1/F01/T06` 开工时发现 | 下一次计划变更；已处置：2026-11-08 计划变更在 `krepi/0.1/F03/T08` 的依赖列加 `krepi/0.1/F01/T06`（[计划变更记录](../history/krepi/2026-11-08-plan-change.md)） |
+=== finding KD-15  casxi-build progress/projects/krepi-0.1.md:339 @0ac94b3  733 bytes
+| KD-15 | 2026-11-04 | RESOLVED | `krepi/0.1/F01/T06` 批 1 | [krepi 交付计划](../../plans/krepi.md#任务行与执行)“预算”一条写决策类任务的规则写进 krepi `docs/architecture.md` 的 Open design questions 条目、不新建文件；`krepi/0.1/F01/T06` 的任务行另建两份 `docs/conventions/` 规范（按 TS-01 以任务行为准），两处文字不一致 | 下一次计划变更；已处置：计划变更在 [krepi 交付计划](../../plans/krepi.md#任务行与执行)“预算”一条写明任务行另行指定页面的写在该页，含 `krepi/0.1/F01/T06` 的两份 `docs/conventions/` 规范（casxi-build #180，[计划变更记录](../history/krepi/2026-11-05-f01-t00-security-page.md)） |
+=== dependency krepi/0.1/F00/T00 row  casxi-build plans/krepi-0.1.md:223 @0ac94b3  1832 bytes
+| krepi/0.1/F00/T00 | `casxi-lab` 下 krepi、kosmo、kalyx 三个仓库的初始提交：面向使用者的英文 README、AGENTS.md、CONTRIBUTING.md、文档骨架、Conventional Commits 提交钩子、`.gitignore`；krepi 另含形式化注册表空骨架 | — | D1：三个仓库在 `casxi-lab` 下建立，默认分支 main，初始提交已推送，三个提交 SHA 写入状态页；建库需要负责人授权，不可用时本条记 NOT RUN（TS-11）。D2：每个 README 用英文，从使用者角度写明产品是什么、能做什么、当前状态（没有可构建或可运行的内容时如实写明）、构建运行命令（只列当前可执行的命令，没有则写明没有）与文档入口；三个仓库的文档不含里程碑编号、agent 过程与历史台账。D3：每个仓库含 AGENTS.md、CONTRIBUTING.md、`.gitignore` 与 `.githooks/commit-msg`；启用 `core.hooksPath=.githooks` 后，一条不符合 Conventional Commits 的提交说明被钩子拒绝（每仓 1 个负例，记入历史记录）。D4：文档骨架按开工记录冻结的文件清单入库，krepi 至少含 `docs/domains/README.md`、`docs/features/README.md`、`docs/formal-verification.md` 与 `docs/conventions/` 下的文档、测试、移植三份约定；三个仓库的相对链接失效数为 0。D5：krepi 的 `verification/targets.json`、`models.json`、`legacy.json` 是合法 JSON 的空注册表，`docs/formal-verification.md` 把尚未建立的部分标为计划中。D6：V：无（不新增内核入口）。 | 固定工具链与 `cargo xtask`（`krepi/0.1/F00/T01`）；CI 与分支保护（`krepi/0.1/F00/T02`）；形式化工具与 Lake 工程（`krepi/0.1/V00/T00`）；CAS 代码迁入 kalyx（OD-K06）；许可证文件（OD-K07） | S；每仓 1 次初始推送，合计按 1 个 PR 计 |
+=== dependency krepi/0.1/F00/T00 status  casxi-build progress/projects/krepi-0.1.md:37 @0ac94b3  295 bytes
+| krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 均已勾选；`casxi-lab` 三仓 `main`：krepi `ac5b5f0`、kosmo `f123dcd`、kalyx `772b04f`；D1、D6 见 [关闭记录](../history/krepi/2026-11-03-f00-t00-close.md)，D2–D5 见 [开工记录](../history/krepi/2026-11-03-f00-t00-start.md) |
+=== dependency krepi/0.1/F00/T00 record  casxi-build progress/history/krepi/2026-11-03-f00-t00-start.md:9 @0ac94b3  35 bytes; start record 2026-11-03, file 5141 bytes
+# 开工记录：krepi/0.1/F00/T00
+=== dependency krepi/0.1/F00/T00 record  casxi-build progress/history/krepi/2026-11-03-f00-t00-close.md:12 @0ac94b3  64 bytes; close record 2026-11-03, file 6345 bytes
+本批勾选：D1、D6（D2–D5 已在开工记录中取得）
+pointers  1
+pointer  adr ADR-0022  casxi-build docs/decisions/0022-krepi-extraction-blockers.md @0ac94b3  17368 bytes  krepi 提取阻断的处置与三条通道

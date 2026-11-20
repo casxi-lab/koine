@@ -14,7 +14,8 @@
     "e2e": "playwright test --trace off",
     "fixture": "tsx scripts/write-fixture-bundle.ts",
     "query": "tsx query/main.ts",
-    "slice": "tsx slice/main.ts"
+    "slice": "tsx slice/main.ts",
+    "slice:golden": "tsx scripts/write-slice-golden.ts"
   },
   "engines": {
     "node": ">=24"

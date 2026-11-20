@@ -3,8 +3,8 @@
 // has it and one that does not; the order of the segments; the cap (exactly at it, one byte over,
 // cut at a whole line, a multi-byte line, a one-line segment that does not fit); text and --json
 // output (the types of shared/slice.ts); exit codes 0, 1 (unknown id, not a task) and 2 (usage
-// errors, no bundle). Inputs: small bundles built here (core.json and text shards); no repository
-// is read.
+// errors, no bundle). Inputs: small bundles built here (core.json and text shards); CASXI_REPOS is
+// an empty directory, so no repository is read. Context entries and pointers: context.test.ts.
 
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -13,13 +13,13 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Core, Entity } from '../../shared/model.ts';
+import type { Entity } from '../../shared/model.ts';
 import type { Slice, SliceSegment } from '../../shared/slice.ts';
 import { applyCap, CAP, sharedRefs, slice, type Draft, type SliceRun } from '../../slice/main.ts';
+import { at, doc, record, SHA, writeBundle, type DocSpec } from './bundle.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TSX = join(ROOT, 'node_modules', '.bin', 'tsx');
-const SHA = '0123456789abcdef0123456789abcdef01234567';
 
 /** Run a program; resolves with its exit code and output (never rejects on a non-zero exit). */
 function exec(file: string, args: string[]): Promise<SliceRun> {
@@ -42,8 +42,12 @@ async function hashes(dir: string): Promise<Record<string, string>> {
 }
 
 let tmp: string;
+/** The environment of every run: no repository to read. */
+let ENV: Record<string, string>;
 beforeAll(async () => {
   tmp = await mkdtemp(join(tmpdir(), 'atlas-slice-'));
+  await mkdir(join(tmp, 'no-repos'));
+  ENV = { CASXI_REPOS: join(tmp, 'no-repos') };
 });
 afterAll(async () => {
   await rm(tmp, { recursive: true, force: true });
@@ -51,35 +55,6 @@ afterAll(async () => {
 
 // ------------------------------------------------------------------------------------------------
 // A small bundle
-
-const at = (path: string, line?: number) => ({ repo: 'casxi-build', path, sha: SHA, ...(line !== undefined ? { line } : {}) });
-
-/** A document of the bundle: its entity (with the Doc fields; `fields` adds or overrides) and text. */
-interface DocSpec { entity: Entity; text: string }
-function doc(id: string, lines: string[], fields: Record<string, unknown> = {}, path = id): DocSpec {
-  const headings = lines.flatMap((l, i) => {
-    const m = /^(#{1,6}) (.*)$/.exec(l);
-    return m ? [{ depth: m[1].length, text: m[2], anchor: m[2].toLowerCase(), line: i + 1 }] : [];
-  });
-  const text = `${lines.join('\n')}\n`;
-  const entity = {
-    id, kind: 'doc', title: id, path, docKind: 'other', headings, bytes: Buffer.byteLength(text),
-    contentShard: path.startsWith('progress/history/') ? 'history-0' : 'docs-0', src: at(path), ...fields,
-  } as unknown as Entity;
-  return { entity, text };
-}
-
-/** A history record: front matter, then the H1, then (when given) the criteria line. */
-function record(path: string, kind: string, day: string, task: string, criteria?: string): DocSpec {
-  const lines = ['---', `kind: ${kind}`, `date: ${day}`, `task: ${task}`, '---', '', `# ${kind} record of ${task}`, ''];
-  if (criteria) lines.push(criteria, '');
-  lines.push('Body.');
-  return doc(path, lines, {
-    kind: 'record', dir: 'krepi', day, recordKind: kind, task, tasks: [task], checked: [], progress: {}, closes: false,
-    prs: [], merges: [], baseline: [], artifacts: [], adrs: [], findings: [], resolves: [], amendedBy: [],
-    fromFrontMatter: true, confidence: 'front-matter', src: at(path, 7), ...(criteria ? { criteriaLine: 9 } : {}),
-  });
-}
 
 const T00 = 'krepi/0.1/F00/T00', T01 = 'krepi/0.1/F00/T01', T02 = 'krepi/0.1/F00/T02';
 
@@ -205,22 +180,7 @@ const ENTITIES: Entity[] = [
 ];
 
 /** Write core.json and the text shards of `docs` into a new directory under the temporary one. */
-async function bundle(name: string, entities: Entity[], docs: DocSpec[]): Promise<string> {
-  const dir = join(tmp, name, 'data');
-  await mkdir(join(dir, 'docs'), { recursive: true });
-  const core: Core = {
-    schema: 1, generatedAt: '2026-11-19T00:00:00-08:00', edges: [], diagnostics: [], entities,
-    repos: [{ key: 'casxi-build', owner: 'casxi-lab', name: 'koine', head: SHA, ref: 'origin/main', url: 'https://github.com/casxi-lab/koine' }],
-  };
-  await writeFile(join(dir, 'core.json'), JSON.stringify(core));
-  const shards: Record<string, Record<string, string>> = {};
-  for (const d of docs) {
-    const shard = (d.entity as unknown as { contentShard: string }).contentShard;
-    (shards[shard] ??= {})[d.entity.id] = d.text;
-  }
-  for (const [name, shard] of Object.entries(shards)) await writeFile(join(dir, 'docs', `${name}.json`), JSON.stringify(shard));
-  return dir;
-}
+const bundle = (name: string, entities: Entity[], docs: DocSpec[]) => writeBundle(join(tmp, name, 'data'), entities, docs);
 
 /** The expected source fields and size of lines `line`–`endLine` of a document. */
 function lines(path: string, all: string[], line: number, endLine = line) {
@@ -249,7 +209,7 @@ function expectFail(r: SliceRun, code: number, why: RegExp) {
 describe('npm run slice on a small bundle', () => {
   let data: string;
   let before: Record<string, string>;
-  const run = (...argv: string[]) => slice([...argv, '--data', data], {});
+  const run = (...argv: string[]) => slice([...argv, '--data', data], ENV);
   async function json(id: string): Promise<Slice> {
     const r = await run(id, '--json');
     expect(r.stderr).toBe('');
@@ -298,13 +258,13 @@ describe('npm run slice on a small bundle', () => {
     // The start record is the fourth from the end, so not in the slice above.
     expect((await json(T01)).segments.some(x => x.id === RECORDS.start.entity.id)).toBe(false);
     const only = await bundle('first-h1', ENTITIES.map(e => (e.id === T01 ? { ...e, records: [RECORDS.start.entity.id] } as unknown as Entity : e)), DOCS);
-    const r = JSON.parse((await slice([T01, '--data', only, '--json'], {})).stdout) as Slice;
+    const r = JSON.parse((await slice([T01, '--data', only, '--json'], ENV)).stdout) as Slice;
     expect(r.segments.filter(x => x.kind === 'record')).toEqual([{ kind: 'record', ...recLine(RECORDS.start, 'start', '2026-11-02') }]);
     expect(r.segments.find(x => x.kind === 'record')!.text).toBe('# start record of krepi/0.1/F00/T01\n');
     // A record with neither has no line to quote.
     const bare = { ...RECORDS.start.entity, headings: [] } as unknown as Entity;
     const none = await bundle('no-line', ENTITIES.map(e => (e.id === T01 ? { ...e, records: [bare.id] } as unknown as Entity : e.id === bare.id ? bare : e)), DOCS);
-    expect((JSON.parse((await slice([T01, '--data', none, '--json'], {})).stdout) as Slice).segments.filter(x => x.kind === 'record')).toEqual([]);
+    expect((JSON.parse((await slice([T01, '--data', none, '--json'], ENV)).stdout) as Slice).segments.filter(x => x.kind === 'record')).toEqual([]);
   });
 
   it('gives a task without these only its row', async () => {
@@ -337,7 +297,7 @@ describe('npm run slice on a small bundle', () => {
       task(K00, 7, { project: 'kyma', version: 'kyma@0.1', milestone: 'kyma/0.1/F00', src: at(planPath, 7) }),
       finding('MD-01', statusPath, 9, [K00]), ...docs.map(d => d.entity),
     ], docs);
-    const s = JSON.parse((await slice([K00, '--data', data, '--json'], {})).stdout) as Slice;
+    const s = JSON.parse((await slice([K00, '--data', data, '--json'], ENV)).stdout) as Slice;
     expect(s.segments).toEqual([
       { kind: 'task-row', id: K00, ...lines(planPath, PLAN_A, 7) },
       { kind: 'status-row', id: K00, ...lines(statusPath, STATUS_A, 5) },
@@ -352,18 +312,20 @@ describe('npm run slice on a small bundle', () => {
     const out = r.stdout.split('\n');
     const s = await json(T01);
     expect(out[0]).toBe(`${T01}  task T01`);
-    expect(out[1]).toBe(`bytes  ${s.bytes} in 18 segments, cap 65536`);
-    expect(out[2]).toBe(`=== task-row  casxi-build plans/krepi-0.1.md:22 @0123456  ${plan(22).bytes} bytes`);
-    expect(out[3]).toBe(PLAN[21]);
-    expect(out[4]).toBe(`=== shared-criteria XG  casxi-build plans/krepi-0.1.md:12-14 @0123456  ${plan(12, 14).bytes} bytes`);
-    expect(out.slice(5, 8)).toEqual(PLAN.slice(11, 14));
+    // The bytes kept are written whether or not the layer is over the cap.
+    expect(out[1]).toBe(`bytes  ${s.bytes} in 18 segments, kept ${s.bytes}, cap 65536`);
+    expect(out[2]).toBe('context  skipped: the front matter of templates/task-start.md in the bundle has no context key');
+    expect(out[3]).toBe(`=== task-row  casxi-build plans/krepi-0.1.md:22 @0123456  ${plan(22).bytes} bytes`);
+    expect(out[4]).toBe(PLAN[21]);
+    expect(out[5]).toBe(`=== shared-criteria XG  casxi-build plans/krepi-0.1.md:12-14 @0123456  ${plan(12, 14).bytes} bytes`);
+    expect(out.slice(6, 9)).toEqual(PLAN.slice(11, 14));
     expect(out).toContain(`=== record  casxi-build ${RECORDS.b1.entity.id}:9 @0123456  ${recLine(RECORDS.b1, 'batch', '2026-11-03').bytes} bytes; batch record 2026-11-03, file ${(RECORDS.b1.entity as unknown as { bytes: number }).bytes} bytes`);
     expect(out).toContain(`=== finding DD-01  casxi-build progress/projects/koine-0.1.md:7 @0123456  ${koine(7).bytes} bytes`);
     expect(out).toContain(`=== dependency ${T00} status  casxi-build progress/projects/krepi-0.1.md:7 @0123456  ${status(7).bytes} bytes`);
-    // Every quoted line as written, once, after its source line.
+    // Every quoted line as written, once, after its source line; then the pointers (none here).
     const quoted = s.segments.flatMap(x => x.text.split('\n').slice(0, -1));
-    expect(out.filter(l => !l.startsWith('=== ') && !l.startsWith('bytes  ')).slice(1, -1)).toEqual(quoted);
-    expect(r.stdout.endsWith('\n')).toBe(true);
+    expect(out.slice(3, -2).filter(l => !l.startsWith('=== '))).toEqual(quoted);
+    expect(out.slice(-2)).toEqual(['pointers  0', '']);
   });
 
   it('exits 1 for an unknown id and for an id that is not a task', async () => {
@@ -422,7 +384,7 @@ describe('shared-criteria blocks', () => {
       t('kyto/0.1/E00/T00', 'kyto@0.1', 'plans/kyto-0.1.md', 20), t('kyto/0.1/E00/T01', 'kyto@0.1', 'plans/kyto-0.1.md', 21),
       t('kalyx/0.2/F01/T00', 'kalyx@0.2', 'plans/kalyx-0.2.md', 14), ...docs.map(d => d.entity),
     ], docs);
-    const shared = async (id: string) => (JSON.parse((await slice([id, '--data', data, '--json'], {})).stdout) as Slice)
+    const shared = async (id: string) => (JSON.parse((await slice([id, '--data', data, '--json'], ENV)).stdout) as Slice)
       .segments.filter(s => s.kind === 'shared-criteria').map(s => [s.id, s.line, s.endLine, s.text]);
     // CP-9 names no block; one line per list item; no status page, so no status row.
     expect(await shared('kyto/0.1/E00/T00')).toEqual([
@@ -505,18 +467,18 @@ describe('the cap', () => {
       version('krepi@0.1', { statusPage: 'progress/projects/krepi-0.1.md' }),
       task('krepi/0.1/F01/T00', 11), ...docs.map(d => d.entity),
     ], docs);
-    const r = await slice(['krepi/0.1/F01/T00', '--data', data, '--json'], {});
+    const r = await slice(['krepi/0.1/F01/T00', '--data', data, '--json'], ENV);
     expect(r.code).toBe(0);
     const s = JSON.parse(r.stdout) as Slice;
     expect(s.segments.map(x => [x.kind, x.cut, x.bytes, x.keptBytes])).toEqual([
       ['task-row', undefined, 30001, 30001], ['shared-criteria', 'truncated', 60003, 20001], ['status-row', 'dropped', rowBytes, 0],
     ]);
     expect(s).toMatchObject({ bytes: 90004 + rowBytes, keptBytes: 50002, truncated: true });
-    const text = (await slice(['krepi/0.1/F01/T00', '--data', data], {})).stdout.split('\n');
-    expect(text[1]).toBe(`bytes  ${90004 + rowBytes} in 3 segments, cap 65536: over the cap, kept 50002; 1 truncated, 1 dropped (listed at the end)`);
-    expect(text[4]).toBe('=== shared-criteria BG  casxi-build plans/krepi-0.1.md:5-7 @0123456  truncated: lines 5 kept, 20001 of 60003 bytes');
-    expect(text[5]).toBe(BIG_PLAN[4]);
-    expect(text.slice(6)).toEqual([`dropped  status-row  casxi-build progress/projects/krepi-0.1.md:1 @0123456  ${rowBytes} bytes`, '']);
+    const text = (await slice(['krepi/0.1/F01/T00', '--data', data], ENV)).stdout.split('\n');
+    expect(text[1]).toBe(`bytes  ${90004 + rowBytes} in 3 segments, kept 50002, cap 65536: over the cap; 1 truncated, 1 dropped (listed after the segments)`);
+    expect(text[5]).toBe('=== shared-criteria BG  casxi-build plans/krepi-0.1.md:5-7 @0123456  truncated: lines 5 kept, 20001 of 60003 bytes');
+    expect(text[6]).toBe(BIG_PLAN[4]);
+    expect(text.slice(7)).toEqual([`dropped  status-row  casxi-build progress/projects/krepi-0.1.md:1 @0123456  ${rowBytes} bytes`, 'pointers  0', '']);
   });
 });
 
@@ -527,39 +489,39 @@ describe('npm run slice usage and bundle errors', () => {
   };
 
   it('exits 2 on a usage error', async () => {
-    usage(await slice([], {}), /missing task id/);
-    usage(await slice([T01, T02], {}), /unexpected argument krepi\/0\.1\/F00\/T02/);
-    usage(await slice([T01, '--format', 'json'], {}), /Unknown option '--format'/);
-    usage(await slice([T01, '--data'], {}), /argument missing/);
+    usage(await slice([], ENV), /missing task id/);
+    usage(await slice([T01, T02], ENV), /unexpected argument krepi\/0\.1\/F00\/T02/);
+    usage(await slice([T01, '--format', 'json'], ENV), /Unknown option '--format'/);
+    usage(await slice([T01, '--data'], ENV), /argument missing/);
   });
 
   it('exits 2 without a bundle or with a broken one', async () => {
     const empty = join(tmp, 'empty', 'data');
     await mkdir(empty, { recursive: true });
-    expect(await slice([T01, '--data', empty], {})).toEqual({ code: 2, stdout: '', stderr: `no bundle in ${empty}: core.json is missing; run npm run sync\n` });
+    expect(await slice([T01, '--data', empty], ENV)).toEqual({ code: 2, stdout: '', stderr: `no bundle in ${empty}: core.json is missing; run npm run sync\n` });
 
     const notJson = join(tmp, 'not-json', 'data');
     await mkdir(notJson, { recursive: true });
     await writeFile(join(notJson, 'core.json'), '{"schema":');
-    expectFail(await slice([T01, '--data', notJson], {}), 2, /core\.json is not JSON/);
+    expectFail(await slice([T01, '--data', notJson], ENV), 2, /core\.json is not JSON/);
 
     // A shard missing, a shard without the document, a line past the end of the document.
     const noShard = await bundle('no-shard', ENTITIES, []);
-    expectFail(await slice([T02, '--data', noShard], {}), 2, /docs\/docs-0\.json is missing/);
+    expectFail(await slice([T02, '--data', noShard], ENV), 2, /docs\/docs-0\.json is missing/);
     const noText = await bundle('no-text', ENTITIES, DOCS.filter(d => d.entity.id !== 'plans/krepi-0.1.md'));
-    expectFail(await slice([T02, '--data', noText], {}), 2, /docs\/docs-0\.json has no text for plans\/krepi-0\.1\.md/);
+    expectFail(await slice([T02, '--data', noText], ENV), 2, /docs\/docs-0\.json has no text for plans\/krepi-0\.1\.md/);
     const short = await bundle('short', ENTITIES, DOCS.map(d => (d.entity.id === 'plans/krepi-0.1.md' ? { ...d, text: 'one line\n' } : d)));
-    expectFail(await slice([T02, '--data', short], {}), 2, /plans\/krepi-0\.1\.md has no line 23/);
+    expectFail(await slice([T02, '--data', short], ENV), 2, /plans\/krepi-0\.1\.md has no line 23/);
     // An unknown id is still exit code 1 when the shards are missing.
-    expectFail(await slice(['krepi/0.1/F00/T09', '--data', noShard], {}), 1, /unknown task/);
+    expectFail(await slice(['krepi/0.1/F00/T09', '--data', noShard], ENV), 1, /unknown task/);
   });
 
   it('reads ATLAS_DATA_OUT when --data is not given', async () => {
     const dir = await bundle('env', ENTITIES, DOCS);
-    const r = await slice([T02, '--json'], { ATLAS_DATA_OUT: dir });
+    const r = await slice([T02, '--json'], { ...ENV, ATLAS_DATA_OUT: dir });
     expect(r.code).toBe(0);
     expect((JSON.parse(r.stdout) as Slice).segments.map(s => s.kind)).toEqual(['task-row']);
-    expect((await slice([T02, '--data', join(tmp, 'empty', 'data')], { ATLAS_DATA_OUT: dir })).code).toBe(2);
+    expect((await slice([T02, '--data', join(tmp, 'empty', 'data')], { ...ENV, ATLAS_DATA_OUT: dir })).code).toBe(2);
   });
 });
 

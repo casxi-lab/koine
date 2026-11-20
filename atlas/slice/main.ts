@@ -1,33 +1,47 @@
-// Slice command (`npm run slice -- <task-id>`): the mandatory layer of the context one task needs,
-// read from an existing bundle. It never runs the extractor and never writes to the bundle.
+// Slice command (`npm run slice -- <task-id>`): the context one task needs, read from an existing
+// bundle and, for the files the bundle does not hold, from the repositories through read-only git.
+// It never runs the extractor and never writes to the bundle or a repository.
 //
-// The layer is a list of segments, each a run of consecutive lines of one document as written,
-// with its repository, path, first and last line and commit; the kinds and their order are in
-// shared/slice.ts (SegmentKind): the task's plan row, the shared-criteria blocks it names, its
-// status row, its last three records, the owner decisions and findings that are its, and its
-// dependencies' rows and records. The layer's size is the UTF-8 bytes of the segments' lines,
-// each with its newline; over CAP, segments are kept in order while they fit, the first that does
-// not fit is cut after its last whole line within the cap (dropped when not even one line fits)
-// and every later one is dropped.
+// The mandatory layer is a list of segments, each a run of consecutive lines of one document as
+// written, with its repository, path, first and last line and commit; the kinds and their order are
+// in shared/slice.ts (SegmentKind): the task's plan row, the shared-criteria blocks it names, its
+// status row, its last three records, the owner decisions and findings that are its, its
+// dependencies' rows and records, and the entries of its latest start record's `context` key. The
+// layer's size is the UTF-8 bytes of the segments' lines, each with its newline; over CAP, segments
+// are kept in order while they fit, the first that does not fit is cut after its last whole line
+// within the cap (dropped when not even one line fits) and every later one is dropped. The pointer
+// layer lists, without their text, the ADRs, architecture and research documents and contracts the
+// segments cite (all of them, before the cap), and the context entries that could not be read.
 //
 // Output is text, or with --json one Slice of shared/slice.ts. Exit code 0 with a slice (a
 // truncated one too), 1 when the argument is not a task of the bundle (one line on standard error,
 // nothing on standard output), 2 on a usage error or when there is no bundle (core.json or a text
 // shard it needs missing, unreadable, not JSON or not of a bundle's shape, or without a line the
-// layer quotes).
+// layer quotes). A file that git cannot give is never an error: it is noted in the output.
 //
 // The bundle is the directory given by --data, else the ATLAS_DATA_OUT environment variable, else
 // public/data (where `npm run sync` writes it), as for the query command; relative paths are
 // resolved from the cwd. It reads core.json and the shards under docs/ that hold the documents it
-// quotes.
+// quotes. Repositories are found as the extractor finds them (CASXI_REPOS, else under
+// REPOSITORY_ROOT; extractor/lib/repos.ts) and read with git rev-parse, cat-file and ls-tree only.
 
+import { posix } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { Doc, DocShard, Entity, EntityId, HistoryRecord, Task } from '../shared/model.ts';
-import { parseWorkId, scanRefs } from '../shared/ids.ts';
-import type { DependencyPart, SegmentKind, Slice, SliceSegment } from '../shared/slice.ts';
+import { normRepo, parseWorkId, scanRefs } from '../shared/ids.ts';
+import type {
+  DependencyPart, NoteReason, PointerKind, SegmentKind, Slice, SliceContext, SliceNote, SlicePointer, SliceSegment,
+} from '../shared/slice.ts';
 import { buildAtlas, isDoc, type Atlas } from '../src/data/atlas.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
+import { GitRepo } from '../extractor/lib/git.ts';
+import { parseMd } from '../extractor/lib/md.ts';
+import { isRepo, repoDir } from '../extractor/lib/repos.ts';
+import { normalizeFragment } from '../extractor/lib/slug.ts';
 import { dataDir, isCore, isObject, NoBundleError, readBundleFile } from '../query/main.ts';
+
+/** The environment a run reads (`--data` defaults, where the repositories are). */
+export type Env = Readonly<Record<string, string | undefined>>;
 
 /** The cap of the mandatory layer, in bytes. */
 export const CAP = 65_536;
@@ -95,6 +109,181 @@ export function shardLines(dir: string): LinesOf {
 }
 
 // ------------------------------------------------------------------------------------------------
+// Files through git
+
+/** A file of a repository at a commit, or why git could not give it. */
+export type GitFile =
+  | { ok: true; sha: string; text: string; bytes: number }
+  | { ok: false; sha?: string; note: SliceNote };
+
+const note = (reason: NoteReason, text: string): SliceNote => ({ reason, text });
+const short = (sha: string) => sha.slice(0, 7);
+
+/**
+ * Files of the repositories at commits, read with `git rev-parse` and `git cat-file`, and the
+ * contract paths of a commit with `git ls-tree` (contractEndingWith), from the directories where
+ * the extractor finds the repositories (extractor/lib/repos.ts); nothing is fetched or written.
+ * Each file is read once per run.
+ */
+export class RepoFiles {
+  private readonly repos = new Map<string, GitRepo | undefined>();
+  private readonly files = new Map<string, Promise<GitFile>>();
+  private readonly titles = new Map<string, string | undefined>();
+  private readonly contracts = new Map<string, Promise<string[]>>();
+
+  constructor(private readonly env: Env) {}
+
+  /** `path` in repository `key` at the commit `rev` (a full or abbreviated SHA). */
+  read(key: string, rev: string, path: string): Promise<GitFile> {
+    const k = `${key}\0${rev}\0${path}`;
+    let f = this.files.get(k);
+    if (!f) {
+      f = this.load(key, rev, path);
+      this.files.set(k, f);
+    }
+    return f;
+  }
+
+  /**
+   * The one `<dir>/contract.md` at `sha` whose path ends with `/<path>` (`boot/contract.md` names
+   * `docs/domains/boot-platform/boot/contract.md`), or undefined when there is none or more than one.
+   */
+  async contractEndingWith(key: string, sha: string, path: string): Promise<string | undefined> {
+    const k = `${key}\0${sha}`;
+    let all = this.contracts.get(k);
+    if (!all) {
+      const repo = this.repo(key);
+      all = repo ? repo.lsTree(sha).then(es => es.map(e => e.path).filter(p => p.endsWith('/contract.md')), () => []) : Promise.resolve([]);
+      this.contracts.set(k, all);
+    }
+    const found = (await all).filter(p => p.endsWith(`/${path}`));
+    return found.length === 1 ? found[0] : undefined;
+  }
+
+  /** The plain text of a contract's first H1 (lib/md.ts), parsed once per file. */
+  title(key: string, f: GitFile & { ok: true }, path: string): string | undefined {
+    const k = `${key}\0${f.sha}\0${path}`;
+    if (!this.titles.has(k)) this.titles.set(k, parseMd(f.text).title);
+    return this.titles.get(k);
+  }
+
+  private repo(key: string): GitRepo | undefined {
+    if (!this.repos.has(key)) {
+      const dir = repoDir(key, this.env as NodeJS.ProcessEnv);
+      this.repos.set(key, isRepo(dir) ? new GitRepo(dir, key) : undefined);
+    }
+    return this.repos.get(key);
+  }
+
+  private async load(key: string, rev: string, path: string): Promise<GitFile> {
+    const repo = this.repo(key);
+    if (!repo) return { ok: false, note: note('repository-unreadable', `repository ${key} is not readable: there is no git checkout of it`) };
+    const sha = await repo.resolveRef(rev);
+    if (!sha) return { ok: false, note: note('commit-missing', `commit ${rev} is not in repository ${key}`) };
+    const o = path.includes('\n') ? undefined : await repo.readObject(`${sha}:${path}`);
+    if (!o || o.type !== 'blob') return { ok: false, sha, note: note('file-missing', `${path} is not a file of ${key} at ${short(sha)}`) };
+    return { ok: true, sha, text: o.data.toString('utf8'), bytes: o.data.length };
+  }
+
+  /** Stop the git children. */
+  close(): void {
+    for (const r of this.repos.values()) r?.close();
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Context entries
+
+/** The start-record template; its front matter has the `context` key from the commit that added it. */
+const TEMPLATE = 'templates/task-start.md';
+
+/** A context entry: koine's path, or another repository's `<key>@<commit>:<path>`, then `#anchor`. */
+export interface ContextEntry {
+  entry: string;
+  /** Repository key (koine is `casxi-build`). */
+  repo: string;
+  /** The commit another repository's entry names. */
+  rev?: string;
+  path: string;
+  anchor?: string;
+}
+
+const OTHER_REPOSITORY = /^([a-z][a-z0-9-]*)@([0-9a-f]{7,40}):(.+)$/;
+
+/** An entry's path without a leading `./`, which the check lets through (`./plans/koine.md` is
+ *  `plans/koine.md`): the bundle, the files a context entry names and git all take it bare. */
+const entryPath = (path: string) => path.replace(/^(?:\.\/)+/, '');
+
+/** Split a context entry as written (docs/governance/metadata.md, 上下文条目). */
+export function parseContextEntry(entry: string): ContextEntry {
+  const hash = entry.indexOf('#');
+  const target = hash < 0 ? entry : entry.slice(0, hash);
+  const m = OTHER_REPOSITORY.exec(target);
+  return {
+    entry,
+    ...(m ? { repo: normRepo(m[1]), rev: m[2], path: entryPath(m[3]) } : { repo: 'casxi-build', path: entryPath(target) }),
+    ...(hash < 0 ? {} : { anchor: entry.slice(hash + 1) }),
+  };
+}
+
+/** The number of lines of a text split at newlines: the empty string after a final newline is not one. */
+const lineCount = (lines: readonly string[]) => (lines.at(-1) === '' ? lines.length - 1 : lines.length);
+
+type Heading = { depth: number; anchor: string; line: number };
+
+/** The section whose heading has `anchor`: from it to the line before the next heading of the same or
+ *  a higher level, else to `last`. */
+export function sectionOf(headings: readonly Heading[], anchor: string, last: number): { line: number; endLine: number } | undefined {
+  const want = normalizeFragment(anchor);
+  const k = headings.findIndex(h => h.anchor === want);
+  if (k < 0) return undefined;
+  const next = headings.slice(k + 1).find(h => h.depth <= headings[k].depth);
+  return { line: headings[k].line, endLine: next ? next.line - 1 : last };
+}
+
+// ------------------------------------------------------------------------------------------------
+// Pointers
+
+/** The implementation repositories whose contracts are pointers. */
+const IMPLEMENTATION = new Set(['krepi', 'kalyx', 'kosmo', 'kyto']);
+/** Document kinds whose backticked contract paths name the page's project's repository. */
+const PLAN_KINDS = new Set(['stage-plan', 'project-plan', 'target-scope', 'status']);
+const POINTER_ORDER: PointerKind[] = ['adr', 'architecture', 'research', 'contract', 'context'];
+
+const DIR_CONTRACT = String.raw`(?:[0-9A-Za-z_.-]+/)+contract\.md`;
+/** `<repository>@<commit>:<dir>/contract.md` (the commit may be backticked). */
+const CONTRACT_AT = new RegExp(String.raw`(?<![0-9A-Za-z_.-])(krepi|kalyx|kosmo|kyto)@\x60?([0-9a-f]{7,40})\x60?:(${DIR_CONTRACT})(?![0-9A-Za-z_.-])`, 'g');
+/** A GitHub file link: owner, name, revision (one path segment) and path (URL characters only). */
+const GITHUB_FILE = /https:\/\/github\.com\/([0-9A-Za-z_.-]+)\/([0-9A-Za-z_.-]+)\/blob\/([0-9A-Za-z_.-]+)\/([0-9A-Za-z_.~%\/-]+)/g;
+/** The destination of an inline link `[text](destination "title")`. */
+const INLINE_LINK = /\]\(\s*<?([^()\s<>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+const CODE_SPAN = /`([^`\n]+)`/g;
+const IS_CONTRACT_PATH = new RegExp(String.raw`^${DIR_CONTRACT}$`);
+
+/** The repository path a relative link in the file at `from` names (no scheme, no fragment). */
+export function linkTarget(from: string, url: string): string | undefined {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('#') || url.startsWith('//')) return undefined;
+  let target = url.replace(/[#?].*$/s, '');
+  try {
+    target = decodeURIComponent(target);
+  } catch { /* kept as written */ }
+  if (target === '') return undefined;
+  const p = posix.normalize(target.startsWith('/') ? target.slice(1) : posix.join(posix.dirname(from), target));
+  return p === '.' || p.startsWith('../') || p === '..' ? undefined : p;
+}
+
+/** A backticked path: without a leading `./`, a `#anchor` or a `:<line>` / `:<first>–<last>` suffix. */
+export function codePath(span: string): string | undefined {
+  const s = span.trim().replace(/^\.\//, '').replace(/#.*$/s, '').replace(/:\d+(?:[–-]\d+)?$/, '');
+  return s !== '' && !/\s/.test(s) && !s.includes('@') && !s.includes('://') ? s : undefined;
+}
+
+/** What a segment cites, before it is looked up: a koine entity, or a contract at a revision. */
+type Citation =
+  | { kind: 'adr' | 'doc'; id: EntityId }
+  | { kind: 'contract'; repo: string; rev?: string; path: string; short?: true };
+
+// ------------------------------------------------------------------------------------------------
 // Segments
 
 /** A segment before the cap: its lines and what it is. */
@@ -117,12 +306,14 @@ function rowOf(lines: string[], id: EntityId): number | undefined {
 /** The cells of a table row, split on unescaped `|`. */
 const cells = (row: string) => row.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim());
 
-/** The first line of the table that line `n` (1-based) is in: its header. */
-function headerOf(lines: string[], n: number): string {
+/** The line number (1-based) of the first line of the table that line `n` is in: its header. */
+export function tableHeaderLine(lines: readonly string[], n: number): number {
   let i = n - 1;
   while (i > 0 && lines[i - 1].startsWith('|')) i--;
-  return lines[i];
+  return i + 1;
 }
+
+const headerOf = (lines: readonly string[], n: number) => lines[tableHeaderLine(lines, n) - 1];
 
 /** Task ids in a 承接任务 cell (backticked ids separated by 、, or —). */
 const tasksIn = (cell: string) =>
@@ -137,11 +328,10 @@ const BLOCK_STARTS: { re: RegExp; oneLine: boolean }[] = [
   { re: /^- \*\*(CP-[A-Z0-9]+)[ 。]/, oneLine: true },   // - **CP-1 候选。** …
 ];
 
-/** The blocks of the plan's 共用判据 section by code. */
-function sharedBlocks(doc: Doc, lines: string[]): Map<string, Block> {
-  const blocks = new Map<string, Block>();
+/** The plan's 共用判据 section (the lines after its heading) and the lines where its blocks start. */
+export function sharedSection(doc: Doc, lines: readonly string[]): { first: number; last: number; starts: { n: number; code: string; oneLine: boolean }[] } | undefined {
   const k = doc.headings.findIndex(h => h.depth === 2 && h.text.trim() === '共用判据');
-  if (k < 0) return blocks;
+  if (k < 0) return undefined;
   const first = doc.headings[k].line + 1;
   const next = doc.headings.slice(k + 1).find(h => h.depth <= 2);
   const last = next ? next.line - 1 : lines.length;
@@ -152,6 +342,15 @@ function sharedBlocks(doc: Doc, lines: string[]): Map<string, Block> {
       if (m) starts.push({ n, code: m[1], oneLine });
     }
   }
+  return { first, last, starts };
+}
+
+/** The blocks of the plan's 共用判据 section by code. */
+function sharedBlocks(doc: Doc, lines: string[]): Map<string, Block> {
+  const blocks = new Map<string, Block>();
+  const section = sharedSection(doc, lines);
+  if (!section) return blocks;
+  const { last, starts } = section;
   starts.forEach((s, i) => {
     let end = s.oneLine ? s.n : (starts[i + 1]?.n ?? last + 1) - 1;
     while (end > s.n && lines[end - 1].trim() === '') end--;
@@ -179,9 +378,18 @@ export function sharedRefs(row: string): string[] {
   return [...new Set(found.flatMap(f => f.codes))];
 }
 
-/** Builds the segments of one task's layer from a loaded bundle. */
+/** The drafts of one task's layer, how its context key was read, and what the layer cites. */
+export interface Layer {
+  drafts: Draft[];
+  context: SliceContext;
+  pointers: SlicePointer[];
+}
+
+/** Builds the segments and pointers of one task's slice from a loaded bundle. */
 class Slicer {
-  constructor(private readonly atlas: Atlas, private readonly linesOf: LinesOf, private readonly dir: string) {}
+  constructor(
+    private readonly atlas: Atlas, private readonly linesOf: LinesOf, private readonly dir: string, private readonly files: RepoFiles,
+  ) {}
 
   private broken(what: string): never {
     throw new NoBundleError(`no bundle in ${this.dir}: ${what}`);
@@ -237,6 +445,22 @@ class Slicer {
     return this.draft(kind, id, rec, n, n, { ...extra, record });
   }
 
+  /** The head the bundle read for a repository. */
+  private head(repo: string): string | undefined {
+    return this.atlas.repos.get(repo)?.head;
+  }
+
+  async layer(task: Task): Promise<Layer> {
+    const drafts = await this.segments(task);
+    const noted: SlicePointer[] = [];
+    const named = new Set<string>();
+    const context = await this.context(task, drafts, noted, named);
+    const pointers = [...await this.pointers(drafts, named), ...noted];
+    pointers.sort((a, b) => POINTER_ORDER.indexOf(a.kind) - POINTER_ORDER.indexOf(b.kind));
+    return { drafts, context, pointers };
+  }
+
+  /** Items 1-7 of the layer. */
   async segments(task: Task): Promise<Draft[]> {
     const out: Draft[] = [];
     const push = (d: Draft | undefined) => { if (d) out.push(d); };
@@ -291,6 +515,187 @@ class Slicer {
     }
     return out;
   }
+
+  /**
+   * Item 8: the entries of the `context` key of the task's latest start record, appended to `out`
+   * as segments; an entry that cannot be read goes to `noted` as a pointer. Every file an entry
+   * names is added to `named` (`<repository>:<document id or path>`).
+   */
+  private async context(task: Task, out: Draft[], noted: SlicePointer[], named: Set<string>): Promise<SliceContext> {
+    const template = this.atlas.fileAt(TEMPLATE)?.doc;
+    if (!template?.frontMatter || !Object.hasOwn(template.frontMatter, 'context')) {
+      return { state: 'skipped', text: `skipped: the front matter of ${TEMPLATE} in the bundle has no context key` };
+    }
+    const start = task.records
+      .map(id => this.atlas.get(id))
+      .filter((r): r is HistoryRecord & Doc => r?.kind === 'record' && (r as HistoryRecord).recordKind === 'start')
+      .at(-1);
+    if (!start) return { state: 'no-start-record', text: 'none: the task has no start record' };
+    const raw = start.frontMatter?.context;
+    if (!Array.isArray(raw)) return { state: 'no-context', record: start.id, text: `none: ${start.id} has no context key` };
+    let expanded = 0;
+    for (const entry of raw.map(e => String(e))) {
+      const got = await this.contextEntry(parseContextEntry(entry));
+      named.add(got.key);
+      if (got.draft) {
+        out.push(got.draft);
+        expanded++;
+      } else {
+        noted.push(got.pointer);
+      }
+    }
+    const left = raw.length - expanded;
+    return {
+      state: 'expanded', record: start.id, entries: raw.length, expanded,
+      text: `${raw.length} entries of ${start.id}: ${expanded} expanded${left > 0 ? `, ${left} not (listed as pointers)` : ''}`,
+    };
+  }
+
+  /** One context entry: a segment, or a pointer that says why it is not one. */
+  private async contextEntry(e: ContextEntry): Promise<{ key: string; draft: Draft; pointer?: undefined } | { key: string; draft?: undefined; pointer: SlicePointer }> {
+    // koine's documents: the bundle's text and headings.
+    const doc = e.rev === undefined && e.repo === 'casxi-build' ? this.atlas.fileAt(e.path)?.doc : undefined;
+    if (doc) {
+      const src = { repo: 'casxi-build', path: doc.path, sha: this.sha(doc), bytes: doc.bytes, title: doc.title };
+      return { key: `casxi-build:${doc.id}`, ...this.section(e, src, 'bundle', await this.linesOf(doc), () => doc.headings) };
+    }
+    // Anything else through git: koine at the head the bundle read, other repositories at the commit named.
+    const key = `${e.repo}:${e.path}`;
+    const rev = e.rev ?? this.head(e.repo);
+    const f: GitFile = rev === undefined
+      ? { ok: false, note: note('repository-unreadable', `the bundle did not read repository ${e.repo}`) }
+      : await this.files.read(e.repo, rev, e.path);
+    if (!f.ok) return { key, pointer: { kind: 'context', id: e.entry, repo: e.repo, path: e.path, ...(f.sha ? { sha: f.sha } : {}), note: f.note } };
+    let md: ReturnType<typeof parseMd> | undefined;
+    const parsed = () => (md ??= parseMd(f.text));
+    const src = { repo: e.repo, path: e.path, sha: f.sha, bytes: f.bytes, title: () => parsed().title };
+    return { key, ...this.section(e, src, 'git', f.text.split('\n'), () => parsed().headings) };
+  }
+
+  /** The entry's lines (`lines` is the whole text split at newlines), or a pointer when its anchor is not found. */
+  private section(
+    e: ContextEntry, src: { repo: string; path: string; sha: string; bytes: number; title: string | (() => string | undefined) },
+    read: 'bundle' | 'git', lines: string[], headings: () => readonly Heading[],
+  ): { draft: Draft; pointer?: undefined } | { draft?: undefined; pointer: SlicePointer } {
+    const last = lineCount(lines);
+    let span = { line: 1, endLine: last };
+    if (e.anchor !== undefined) {
+      const s = sectionOf(headings(), e.anchor, last);
+      if (!s) {
+        const title = typeof src.title === 'function' ? src.title() : src.title;
+        return {
+          pointer: {
+            kind: 'context', id: e.entry, ...(title !== undefined ? { title } : {}), repo: src.repo, path: src.path, sha: src.sha, bytes: src.bytes,
+            note: note('anchor-not-found', `no heading of ${src.path} has the anchor ${e.anchor}`),
+          },
+        };
+      }
+      span = s;
+    }
+    return {
+      draft: {
+        kind: 'context', id: e.entry, read, ...(e.anchor !== undefined ? { anchor: e.anchor } : {}),
+        repo: src.repo, path: src.path, sha: src.sha, ...span, lines: lines.slice(span.line - 1, span.endLine),
+      },
+    };
+  }
+
+  /** What one segment cites, in the order of the text (shared/slice.ts, PointerKind). */
+  private citations(d: Draft): Citation[] {
+    const text = d.lines.join('\n');
+    const found: { at: number; c: Citation }[] = [];
+    const add = (at: number, c: Citation | undefined) => { if (c) found.push({ at, c }); };
+    const koine = d.repo === 'casxi-build';
+    const page = koine ? this.atlas.fileAt(d.path)?.doc : undefined;
+    /** A koine path: an ADR, or a document (kept when an architecture or research document). */
+    const koinePath = (p: string): Citation | undefined => {
+      const f = this.atlas.fileAt(p);
+      if (f?.entity?.kind === 'adr') return { kind: 'adr', id: f.entity.id };
+      const kind = f?.doc?.docKind;
+      return f?.doc && (kind === 'architecture' || kind === 'research') ? { kind: 'doc', id: f.doc.id } : undefined;
+    };
+    for (const m of text.matchAll(CONTRACT_AT)) add(m.index, { kind: 'contract', repo: m[1], rev: m[2], path: m[3] });
+    for (const m of text.matchAll(GITHUB_FILE)) {
+      const repo = [...this.atlas.repos.values()].find(r => r.url.toLowerCase() === `https://github.com/${m[1]}/${m[2]}`.toLowerCase());
+      if (!repo) continue;
+      let path = m[4];
+      try {
+        path = decodeURIComponent(path);
+      } catch { /* kept as written */ }
+      if (repo.key === 'casxi-build') {
+        if (koine) add(m.index, koinePath(path));
+      } else if (IMPLEMENTATION.has(repo.key) && IS_CONTRACT_PATH.test(path)) {
+        // A link to a branch or tag names no fixed commit: read the head the bundle read.
+        add(m.index, { kind: 'contract', repo: repo.key, ...(/^[0-9a-f]{7,40}$/.test(m[3]) ? { rev: m[3] } : {}), path });
+      }
+    }
+    if (koine) {
+      for (const r of scanRefs(text, { bareNumbers: false })) {
+        if (r.kind === 'adr' && this.atlas.getAs(r.id, 'adr')) add(r.start, { kind: 'adr', id: r.id });
+      }
+      for (const m of text.matchAll(INLINE_LINK)) {
+        const p = linkTarget(d.path, m[1]);
+        if (p !== undefined) add(m.index, koinePath(p));
+      }
+      for (const m of text.matchAll(CODE_SPAN)) {
+        const p = codePath(m[1]);
+        if (p === undefined) continue;
+        const c = koinePath(p);
+        if (c?.kind === 'doc') add(m.index, c);
+        else if (page && PLAN_KINDS.has(page.docKind) && page.project && IMPLEMENTATION.has(page.project) && IS_CONTRACT_PATH.test(p)) {
+          add(m.index, { kind: 'contract', repo: page.project, path: p, short: true });
+        }
+      }
+    }
+    return found.sort((a, b) => a.at - b.at).map(f => f.c);
+  }
+
+  /** The pointers of every draft, each once, in the order first cited; not the files in `named`. */
+  private async pointers(drafts: readonly Draft[], named: ReadonlySet<string>): Promise<SlicePointer[]> {
+    const out: SlicePointer[] = [];
+    const seen = new Set<string>();
+    const koineHead = this.head('casxi-build') ?? '';
+    for (const c of drafts.flatMap(d => this.citations(d))) {
+      if (c.kind === 'contract') {
+        if (named.has(`${c.repo}:${c.path}`)) continue;
+        const rev = c.rev ?? this.head(c.repo);
+        const k = `contract\0${c.repo}\0${rev ?? ''}\0${c.path}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        let path = c.path;
+        let f: GitFile = rev === undefined
+          ? { ok: false, note: note('repository-unreadable', `the bundle did not read repository ${c.repo}`) }
+          : await this.files.read(c.repo, rev, path);
+        // A backticked path on a page may name a contract by its last directories only.
+        if (!f.ok && f.sha && c.short) {
+          const full = await this.files.contractEndingWith(c.repo, f.sha, path);
+          if (full !== undefined) {
+            if (named.has(`${c.repo}:${full}`)) continue;
+            path = full;
+            f = await this.files.read(c.repo, f.sha, path);
+          }
+        }
+        const at = f.sha ?? rev;
+        const id = at === undefined ? `${c.repo}:${path}` : `${c.repo}@${at}:${path}`;
+        if (out.some(p => p.kind === 'contract' && p.id === id)) continue;
+        if (f.ok) {
+          const title = this.files.title(c.repo, f, path);
+          out.push({ kind: 'contract', id, ...(title !== undefined ? { title } : {}), repo: c.repo, path, sha: f.sha, bytes: f.bytes });
+        } else {
+          out.push({ kind: 'contract', id, repo: c.repo, path, ...(f.sha ? { sha: f.sha } : {}), note: f.note });
+        }
+        continue;
+      }
+      const k = `${c.kind}\0${c.id}`;
+      if (seen.has(k) || named.has(`casxi-build:${c.id}`)) continue;
+      seen.add(k);
+      const e = this.atlas.get(c.id);
+      if (!e || !isDoc(e)) continue;
+      const kind: PointerKind = c.kind === 'adr' ? 'adr' : e.docKind === 'research' ? 'research' : 'architecture';
+      out.push({ kind, id: e.id, title: e.title, repo: 'casxi-build', path: e.path, sha: koineHead, bytes: e.bytes });
+    }
+    return out;
+  }
 }
 
 /** Keep the drafts in order within CAP bytes (see the head of this file). */
@@ -316,12 +721,16 @@ export function applyCap(drafts: readonly Draft[]): SliceSegment[] {
   });
 }
 
-/** The slice of `task` from a loaded bundle. */
-export async function sliceTask(atlas: Atlas, task: Task, linesOf: LinesOf, dir: string): Promise<Slice> {
-  const segments = applyCap(await new Slicer(atlas, linesOf, dir).segments(task));
+/** The slice of `task` from a loaded bundle; `files` reads what the bundle does not hold. */
+export async function sliceTask(atlas: Atlas, task: Task, linesOf: LinesOf, dir: string, files: RepoFiles): Promise<Slice> {
+  const layer = await new Slicer(atlas, linesOf, dir, files).layer(task);
+  const segments = applyCap(layer.drafts);
   const bytes = segments.reduce((s, x) => s + x.bytes, 0);
   const keptBytes = segments.reduce((s, x) => s + x.keptBytes, 0);
-  return { task: task.id, title: task.title, cap: CAP, bytes, keptBytes, truncated: bytes > keptBytes, segments };
+  return {
+    task: task.id, title: task.title, cap: CAP, bytes, keptBytes, truncated: bytes > keptBytes, segments,
+    context: layer.context, pointers: layer.pointers,
+  };
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -346,23 +755,35 @@ function label(s: SliceSegment): string {
 
 const recordNote = (s: SliceSegment) => (s.record ? `; ${s.record.kind} record${s.record.day ? ` ${s.record.day}` : ''}, file ${s.record.bytes} bytes` : '');
 
+/** A pointer's name: its kind and, for an ADR or a context entry, its id. */
+const pointerLabel = (p: SlicePointer) => (p.kind === 'adr' || p.kind === 'context' ? `${p.kind} ${p.id}` : p.kind);
+
+/** One pointer line: name, source, size, title and note. */
+function pointerLine(p: SlicePointer): string {
+  const at = p.sha ? ` @${short(p.sha)}` : '';
+  const size = p.bytes !== undefined ? `${p.bytes} bytes` : 'unknown bytes';
+  return `pointer  ${pointerLabel(p)}  ${p.repo} ${p.path}${at}  ${size}${p.title !== undefined ? `  ${p.title}` : ''}${p.note ? `; ${p.note.text}` : ''}`;
+}
+
 /**
- * The text output: the task, the byte counts, then each kept segment as a line starting `=== `
- * (its name, source and bytes) followed by its lines as written; dropped segments are listed at
- * the end, one per line.
+ * The text output: the task; the byte counts; how the context key was read; each kept segment as a
+ * line starting `=== ` (its name, source and bytes) followed by its lines as written; the dropped
+ * segments, one per line; then the pointers, one per line.
  */
 export function formatText(slice: Slice): string {
   const out = [`${slice.task}  ${slice.title}`];
   const cut = slice.segments.filter(s => s.cut === 'truncated').length;
   const dropped = slice.segments.filter(s => s.cut === 'dropped');
-  out.push(`bytes  ${slice.bytes} in ${slice.segments.length} segments, cap ${slice.cap}${slice.truncated
-    ? `: over the cap, kept ${slice.keptBytes}; ${cut} truncated, ${dropped.length} dropped (listed at the end)` : ''}`);
+  out.push(`bytes  ${slice.bytes} in ${slice.segments.length} segments, kept ${slice.keptBytes}, cap ${slice.cap}${slice.truncated
+    ? `: over the cap; ${cut} truncated, ${dropped.length} dropped (listed after the segments)` : ''}`);
+  out.push(`context  ${slice.context.text}`);
   for (const s of slice.segments) {
     if (s.cut === 'dropped') continue;
     const size = s.cut === 'truncated' ? `truncated: lines ${range(s.line, s.keptEndLine!)} kept, ${s.keptBytes} of ${s.bytes} bytes` : `${s.bytes} bytes`;
     out.push(`=== ${label(s)}  ${where(s)}  ${size}${recordNote(s)}`, ...s.text.split('\n').slice(0, -1));
   }
   for (const s of dropped) out.push(`dropped  ${label(s)}  ${where(s)}  ${s.bytes} bytes${recordNote(s)}`);
+  out.push(`pointers  ${slice.pointers.length}`, ...slice.pointers.map(pointerLine));
   return `${out.join('\n')}\n`;
 }
 
@@ -377,7 +798,7 @@ export interface SliceRun {
 }
 
 /** `npm run slice` with `argv` (the arguments after the script) and `env`. */
-export async function slice(argv: readonly string[], env: Readonly<Record<string, string | undefined>> = process.env): Promise<SliceRun> {
+export async function slice(argv: readonly string[], env: Env = process.env): Promise<SliceRun> {
   let opts: SliceOptions;
   try {
     opts = parseSliceArgs(argv);
@@ -386,17 +807,20 @@ export async function slice(argv: readonly string[], env: Readonly<Record<string
     return { code: 2, stdout: '', stderr: `${e.message}\n${USAGE}\n` };
   }
   const dir = dataDir(opts.data, env);
+  const files = new RepoFiles(env);
   try {
     const core = await readBundleFile(dir, 'core.json', isCore, 'an object with the lists repos, entities, edges and diagnostics');
     const atlas = buildAtlas(core);
     const e: Entity | undefined = atlas.get(opts.task);
     if (!e) return { code: 1, stdout: '', stderr: `unknown task: ${opts.task}\n` };
     if (e.kind !== 'task') return { code: 1, stdout: '', stderr: `not a task: ${opts.task} is a ${e.kind}\n` };
-    const s = await sliceTask(atlas, e, shardLines(dir), dir);
+    const s = await sliceTask(atlas, e, shardLines(dir), dir, files);
     return { code: 0, stdout: opts.json ? `${JSON.stringify(s, null, 2)}\n` : formatText(s), stderr: '' };
   } catch (e) {
     if (!(e instanceof NoBundleError)) throw e;
     return { code: 2, stdout: '', stderr: `${e.message}\n` };
+  } finally {
+    files.close();
   }
 }
 
