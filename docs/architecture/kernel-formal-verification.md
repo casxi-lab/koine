@@ -33,7 +33,7 @@
 
 ## 实际代码的推进顺序
 
-见 [krepi 0.1 阶段计划的“功能与证明的对应”](../../plans/krepi-0.1.md#功能与证明的对应)。相关 ADR：[ADR-0032](../decisions/0032-krepi-kernel-crate-layout.md)。
+见 [krepi 0.1 阶段计划的“功能与证明的对应”](../../plans/krepi-0.1.md#功能与证明的对应) 与改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#实际代码的推进顺序`。相关 ADR：[ADR-0032](../decisions/0032-krepi-kernel-crate-layout.md)。
 
 本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
 
@@ -59,7 +59,7 @@
 
 ## 构建与变更纪律
 
-见 [krepi 交付计划的“形式化验证的组织”](../../plans/krepi.md#形式化验证的组织)。
+见 [krepi 交付计划的“形式化验证的组织”](../../plans/krepi.md#形式化验证的组织) 与改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#构建与变更纪律`。
 
 本节交 `krepi/0.1/V00/T14`（KD-212）处置：它合并之后，按其关闭记录的对照表改指本节对应的 krepi 锚点，或照写“不承接”及去处；在此之前读上面的指向。
 
