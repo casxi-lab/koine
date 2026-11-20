@@ -1,6 +1,6 @@
 # Pi 5 无卡网络启动
 
-本文定义开发环境的 EEPROM/TFTP 启动、镜像发布与恢复流程；配合 [LCUS-1 电源控制](pi5-relay-control.md) 可免去日常插拔 microSD 和手动上电。板级约束见 [Pi 5 平台](hardware-platform.md)，当前部署与验证结果见 [System 项目页](../../archive/progress/archive/system.md#硬件基线)，精确制品与原始收据见 [无卡启动记录](../../archive/progress/history/system/2026-10-11-network-boot.md)。
+本文定义开发环境的 EEPROM/TFTP 启动、镜像发布与恢复流程；配合 [LCUS-1 电源控制](pi5-relay-control.md) 可免去日常插拔 microSD 和手动上电。板级约束见 [Pi 5 平台](hardware-platform.md)，当前部署与验证结果见已冻结的 [System 项目页](../../archive/progress/archive/system.md#硬件基线)，精确制品与原始收据见已冻结的 [无卡启动记录](../../archive/progress/history/system/2026-10-11-network-boot.md)（2026-11-03 冻结，不再更新）。
 
 ## 启动边界
 
@@ -117,9 +117,9 @@ EEPROM 工具和恢复流程以 [官方固件文档](https://www.raspberrypi.com
 
 ## 发布新镜像
 
-先在 `casxi-system` 完成候选自身的软件/模拟验证与适用栈审查，用其 `scripts/prepare-pi5-kernel-boot.py` 生成新的冻结包。按包内的配置、DTB、overlay 和镜像整体发布，不能只替换 `.img`；不要把旧有限探针的 DTB 地址覆盖进完整内核包。
+先在 `casxi-system`（冻结在 `legacy/2026-11-03`，现行的工具见 kyto 的实验台工具）完成候选自身的软件/模拟验证与适用栈审查，用其 `scripts/prepare-pi5-kernel-boot.py` 生成新的冻结包。按包内的配置、DTB、overlay 和镜像整体发布，不能只替换 `.img`；不要把旧有限探针的 DTB 地址覆盖进完整内核包。
 
-现有本机发布器的位置由 [部署记录](../../archive/progress/history/system/2026-10-11-network-boot.md#操作入口与原始证据) 定位。它是宿主辅助文件，不是 build 仓库交付的通用安装器。设置明确路径后，可从 `casxi-system` 根目录执行：
+现有本机发布器的位置由已冻结的 [部署记录](../../archive/progress/history/system/2026-10-11-network-boot.md#操作入口与原始证据)（2026-11-03 冻结，不再更新）定位。它是宿主辅助文件，不是 build 仓库交付的通用安装器。设置明确路径后，可从 `casxi-system`（冻结在 `legacy/2026-11-03`，现行的工具见 kyto 的实验台工具）根目录执行：
 
 ```sh
 # Set both paths to existing, inspected artifacts before running.
@@ -128,7 +128,7 @@ PI5_BUNDLE=/absolute/path/to/frozen-pi5-bundle
 .venv/bin/python -B "$NETBOOT_PUBLISHER" "$PI5_BUNDLE"
 ```
 
-发布器依赖该 Mac 的 `~/Documents/Repository` 挂载入口、`casxi-system` 自有 `.venv` 和已安装的 TFTP 客户端目录；在另一台机器上先检查并适配这些假设。不要混用 build 与 system 的 Python 环境。
+发布器依赖该 Mac 的 `~/Documents/Repository` 挂载入口、`casxi-system`（冻结在 `legacy/2026-11-03`，现行的工具见 kyto 的实验台工具）自有 `.venv` 和已安装的 TFTP 客户端目录；在另一台机器上先检查并适配这些假设。不要混用 build 与 system（冻结在 `legacy/2026-11-03`）的 Python 环境。
 
 发布应满足以下契约：
 
@@ -146,9 +146,9 @@ PI5_BUNDLE=/absolute/path/to/frozen-pi5-bundle
 2. 先独占打开 Pi UART，确认采集就绪，再发送继电器 ON。保留本次全新原始日志和开关时间，不能用旧日志或单次回显代替冷启动。
 3. 核对固件进入 `NETWORK (02)`、目标 TFTP 地址、`current/` 下的内核完整读取，以及预期 `CASXI_BUILD build_id=...` 和 `CASXI_READY`；不得把退回 SD 后的启动算成网络通过。
 4. 通过同一个 UART 所有者发送新的 `?`，核对新 `CASXI_STATS`，保存完整启动链和新鲜响应。此项仅验启动与存活。
-5. 若目标是完整内核硬件验收，使用 system 的 `tests/pi5_kernel_hardware.py --bundle <冻结包> --port <Pi串口>`，按其文档完成独立冷启动及全部适用负载门；READY/一次状态响应不能代替三次冷启动与完整回归。
+5. 若目标是完整内核硬件验收，使用 system（冻结在 `legacy/2026-11-03`，现行的工具见 kyto 的实验台工具）的 `tests/pi5_kernel_hardware.py --bundle <冻结包> --port <Pi串口>`，按其文档完成独立冷启动及全部适用负载门；READY/一次状态响应不能代替三次冷启动与完整回归。
 
-只收日志可用 system 的 `.venv/bin/python scripts/serial_capture.py --port <Pi串口> --seconds 120`；该工具为只读采集，结束后才报告结果，不发送 `?`，也不打印 `PORT_OPEN`。可通过 `lsof` 确认其已占用选定端口；完整硬件 runner 则会先打印 `PORT_OPEN`。不得同时打开第二个工具争抢同一 UART。
+只收日志可用 system（冻结在 `legacy/2026-11-03`，现行的工具见 kyto 的实验台工具）的 `.venv/bin/python scripts/serial_capture.py --port <Pi串口> --seconds 120`；该工具为只读采集，结束后才报告结果，不发送 `?`，也不打印 `PORT_OPEN`。可通过 `lsof` 确认其已占用选定端口；完整硬件 runner 则会先打印 `PORT_OPEN`。不得同时打开第二个工具争抢同一 UART。
 
 ## 故障与维修
 

@@ -1,6 +1,6 @@
 # LCUS-1 控制 Pi 5 电源
 
-本文规定本开发夹具的接线、串口帧和冷启动顺序，与 [无卡网络启动](pi5-network-boot.md) 配套。实际测试结果、串口身份与收据见 [部署记录](../../archive/progress/history/system/2026-10-11-network-boot.md)，当前硬件状态见 [System 项目页](../../archive/progress/archive/system.md#硬件基线)。
+本文规定本开发夹具的接线、串口帧和冷启动顺序，与 [无卡网络启动](pi5-network-boot.md) 配套。实际测试结果、串口身份与收据见已冻结的 [部署记录](../../archive/progress/history/system/2026-10-11-network-boot.md)，当前硬件状态见已冻结的 [System 项目页](../../archive/progress/archive/system.md#硬件基线)（2026-11-03 冻结，不再更新）。
 
 ## 接线与电气边界
 
@@ -34,7 +34,7 @@ ioreg -r -n 'USB Serial' -l -w0
 ioreg -r -n 'FT232R USB UART' -l -w0
 ```
 
-在 system 仓库也可用 `.venv/bin/python scripts/serial_capture.py --list` 列出候选。用 `lsof` 检查选定设备的 `cu.*`、`tty.*` 两个别名，确认没有已有控制者；不要终止别人的采集会话。独占标记只能阻止后续打开，不能撤销已经打开的文件描述符。
+在 system 仓库（冻结在 `legacy/2026-11-03`，现行的工具见 kyto 的实验台工具）也可用 `.venv/bin/python scripts/serial_capture.py --list` 列出候选。用 `lsof` 检查选定设备的 `cu.*`、`tty.*` 两个别名，确认没有已有控制者；不要终止别人的采集会话。独占标记只能阻止后续打开，不能撤销已经打开的文件描述符。
 
 ## 开关命令
 
@@ -123,4 +123,4 @@ PY
 5. **向 LCUS-1 发送一次 ON。** 按网络启动文档检查新鲜固件启动链、内核传输、build-id、READY 和运行响应。失败后先保存和检查日志，不自动无限重试开关。
 6. **按任务要求结束。** 若要求关机，完成停机检查后发送 OFF，记录结果并保持断电；关机请求不暗含随后再次 ON。
 
-每次会话保留两端 USB 身份、端口/设置、开关帧与时间、采集就绪时刻、断电间隔、启动包/发布代、是否插卡及原始 UART。原始产物放项目共享 artifacts 或 system 的产物目录，build 只保存结果和证据引用。没有硬件反馈的字段明确记为未测，不能用命令发送成功填充物理验收。
+每次会话保留两端 USB 身份、端口/设置、开关帧与时间、采集就绪时刻、断电间隔、启动包/发布代、是否插卡及原始 UART。原始产物放项目共享 artifacts 或 system（冻结在 `legacy/2026-11-03`，现行的工具见 kyto 的实验台工具）的产物目录，build 只保存结果和证据引用。没有硬件反馈的字段明确记为未测，不能用命令发送成功填充物理验收。
