@@ -1,0 +1,67 @@
+推进 casξ 的一条任务线（krepi、kalyx、kosmo、kyto 或 koine 的阶段任务）时先调用：开工与续作的第一步、取任务切片、续作文件，再按手上的事转到另外四个 skill。
+
+# koine-line：推进线
+
+这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径：到任务的 worktree 里按这个路径打开，或用 `git -C <koine 主 checkout> show origin/main:<路径>` 读；别从本文件所在的目录出发解析相对链接，经 `Calculator/.claude/skills/` 解析会打开 `Calculator/` 下另一份同名文件。安装、更新与各账号的加载核对见 [`tools/skills/README.md`](../README.md)。标“仓库中还没有权威页”的步骤，所用规则登记在 [`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记) 中来源为 `koine/0.1/A01/T04` 批 1 的条目里。
+
+## 第一步
+
+1. 存储盘与目录约定：照 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 页首一段核对，盘不在就停。
+2. 取远端：`git -C <主 checkout> fetch origin`。主 checkout 上还能做哪些操作，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
+3. 比较 skill 的两个树 ID：
+
+   ```sh
+   K=/Users/erthoaers/Documents/Repository/projects/calculator
+   git -C $K/worktrees/koine/skills-live rev-parse HEAD:tools/skills
+   git -C $K/repos/koine rev-parse origin/main:tools/skills
+   ```
+
+   两者不同，照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`；快进不成，就在本次的报告中写明 skill 落后于 main，再接着做。
+4. 每个要动的仓库都看一遍根目录、分支、HEAD 与未提交的改动（[`AGENTS.md`](../../../AGENTS.md) 第一条）；别的会话留下的东西不碰。
+
+## 选任务
+
+5. 打开这条线的阶段状态页与阶段计划的推进队列；文件在哪里见 [`docs/governance/tracking.md#标识与职责`](../../../docs/governance/tracking.md#标识与职责)。
+6. 活动位的总则是 [`docs/governance/task-scoping.md#排序与记录`](../../../docs/governance/task-scoping.md#排序与记录) 的 TS-17、TS-18；各项目的读法在它的交付计划“任务行与执行”一节，koine 在 [`plans/koine.md#ts-规则的读法`](../../../plans/koine.md#ts-规则的读法)。只接活动位上的任务，一次只做一个。
+7. 任务的范围只按任务行（[`docs/governance/task-scoping.md#任务行`](../../../docs/governance/task-scoping.md#任务行) 的 TS-01）；途中看到的别的问题去登记，不顺手改（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 的 TS-08）。
+
+## 取上下文
+
+8. 在 `worktrees/<仓库>/<主题>/` 从 `origin/main` 新建 worktree（位置见 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md)）。记录都写在 koine，所以总要一个 koine 的 worktree；动实现仓库时另建那个仓库的。
+9. 在 koine worktree 的 `atlas/` 中取切片，命令与选项见 [`atlas/README.md#use`](../../../atlas/README.md#use)：
+
+   ```sh
+   cd <koine worktree>/atlas
+   npm ci
+   npm run sync -- --worktree .. --out <工件目录>/data
+   npm run -s slice -- <任务编号> --data <工件目录>/data > <工件目录>/slice.txt
+   ```
+
+   `npm ci` 每个 worktree 做一次；不改 koine 时，也可以把推送程序的数据包（`artifacts/atlas-pusher/work/data/`）复制一份到工件目录，作 `--data`。
+10. 先读切片的必读层，再读开工记录 `context` 所列、切片没有给全的节。切片已知的两处限制见 [`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记) 的 DD-29（上限截断）与 DD-31（指针的来源）。
+
+## 续作文件
+
+11. 头一次开工时，把续作模板 [`tools/skills/koine-line/resume-template.md`](resume-template.md)（在会话中是 `${CLAUDE_SKILL_DIR}/resume-template.md`）复制到项目组工件目录，例如 `artifacts/<用途>/STATE.md`；它不进任何仓库。
+12. 每换一步就整段改写“当前位置”；“日志”只往末尾加，一行一件事，开头写 UTC 时间（两节的格式见 [`tools/skills/koine-line/resume-template.md`](resume-template.md)）。
+13. 临时文件、仓库副本与原始输出放在哪里，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
+
+## 按手上的事转到别的 skill
+
+14. 写开工、批次、关闭、停止或决定记录：调用 `koine-record`（[`tools/skills/koine-record/SKILL.md`](../koine-record/SKILL.md)）。
+15. 改计划或写 ADR：调用 `koine-plan-change`（[`tools/skills/koine-plan-change/SKILL.md`](../koine-plan-change/SKILL.md)）。
+16. 在实现仓库开 PR、合并：调用 `koine-impl-pr`（[`tools/skills/koine-impl-pr/SKILL.md`](../koine-impl-pr/SKILL.md)）。
+17. 发起或回应一轮审查：调用 `koine-review`（[`tools/skills/koine-review/SKILL.md`](../koine-review/SKILL.md)）。
+
+## 检查、合并与收尾
+
+18. 检查：koine 照 [`CONTRIBUTING.md#提交前检查`](../../../CONTRIBUTING.md#提交前检查)；实现仓库照它自己的 README。重任务经 heavy.sh，用法见 [`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“重任务”一节，不在仓库中）。
+19. 改共享页面（哪些页算，见 [`plans/koine.md#用语`](../../../plans/koine.md#用语)）的 PR，告知与合并的时机照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条。
+20. 合并：照这条线交付计划“任务行与执行”中的“合并”一条（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行)、[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）；krepi 的这一条仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。合并的 PR 动了 `tools/skills/`，接着照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`。
+21. 清理用过的 worktree：清理的条件仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）；`skills-live` 不在清理之列，见 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 中它的一行。
+
+## 停下
+
+22. 碰到 TS-07 的任一停止条件（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行)）：调用 `koine-record` 写停止记录。
+23. 负责人只是叫暂停一下：怎样处理，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
+24. 一个工作窗口结束：koine 照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“额度”一条报告用量；再改写续作文件的“当前位置”，代理用量一项也写上。
