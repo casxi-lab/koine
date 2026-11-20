@@ -7,7 +7,7 @@
 1. 取切片：`npm run -s slice -- <任务编号> --data <数据包>`（数据包见 [`tools/skills/koine-line/SKILL.md#取上下文`](../koine-line/SKILL.md#取上下文)），确认这个 PR 是哪一批、要勾哪几条判据。
 2. 在 `worktrees/<仓库>/<主题>/` 从 `origin/main` 建 worktree；该仓库的主 checkout、远端、钩子与提交身份见 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 中它的一行。
 3. 读那个仓库自己的 `AGENTS.md`、`CONTRIBUTING.md` 与 `README.md`（在那个仓库里）；各实现仓库共同遵守的见 [`CONTRIBUTING.md#实现仓库文档与初始化要求`](../../../CONTRIBUTING.md#实现仓库文档与初始化要求)。
-4. 钩子与提交说明：[`CONTRIBUTING.md#本地启用`](../../../CONTRIBUTING.md#本地启用)、[`CONTRIBUTING.md#提交信息`](../../../CONTRIBUTING.md#提交信息)。提交说明与 PR 正文的署名，仓库中还没有权威页（[`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记)）。
+4. 钩子与提交说明：[`CONTRIBUTING.md#本地启用`](../../../CONTRIBUTING.md#本地启用)、[`CONTRIBUTING.md#提交信息`](../../../CONTRIBUTING.md#提交信息)。提交说明与 PR 正文的署名，见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“会话规则”一节中“不加 AI 署名”一条，不在仓库中）。
 5. 一个 PR 只装一个 Task ID 的一批（[`CONTRIBUTING.md#分支与提交粒度`](../../../CONTRIBUTING.md#分支与提交粒度)、[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 的 TS-09）；和判据无关的改动占多少为限，见 [`docs/governance/task-scoping.md#范围归属`](../../../docs/governance/task-scoping.md#范围归属) 的 TS-15。
 6. 往 `casxi-lab` 下的仓库推送之前，对要推的提交跑私有名称的检索；规则与检索模式写在 [`plans/krepi.md#项目边界`](../../../plans/krepi.md#项目边界) 中以“文档语言与角度”开头的那一条。
 7. 检查：入口照该仓库的 README；重任务经 heavy.sh（[`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见 [`tools/skills/koine-line/SKILL.md#检查合并与收尾`](../koine-line/SKILL.md#检查合并与收尾)）。
