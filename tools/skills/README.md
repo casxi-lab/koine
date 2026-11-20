@@ -58,4 +58,4 @@ test "$(git -C $K/worktrees/koine/skills-live rev-parse HEAD:tools/skills)" = \
 
 ## 各账号能否加载
 
-四个账号从 `Calculator/` 开工的本机会话读的是同一个 `Calculator/.claude/skills/`。逐个账号的核对方法与判定照开工记录的 D1（[冻结判据](../../progress/history/koine/2026-11-20-a01-t04-start.md#冻结判据)）：由该账号自己的会话（或负责人为它新开的会话）回报所见的六个名称，并调用一次 `koine-line`；推进 koine 的会话不在账号目录里运行任何命令。结果写进该任务的关闭记录。
+四个账号从 `Calculator/` 开工的本机会话读的是同一个 `Calculator/.claude/skills/`。逐个账号的核对方法与判定照开工记录的 D1（[冻结判据](../../progress/history/koine/2026-11-20-a01-t04-start.md#冻结判据)）：由该账号自己的会话（或负责人为它新开的会话）回报所见的 skill 名称，并调用一次 `koine-line`；推进 koine 的会话不在账号目录里运行任何命令。结果写进该任务的关闭记录。
