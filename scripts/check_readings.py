@@ -6,6 +6,7 @@ module checks its shape only, not what the cells say:
 - the page has exactly one "## 读法表" section, and the section exactly one table;
 - the header is exactly HEADER: the rule column and the five projects, in this order;
 - the rows are exactly the labels of ROWS, in this order: no row is missing, repeated or unknown;
+- the delimiter row has as many cells as the header (GitHub does not render the table otherwise);
 - every row has as many cells as the header, and no cell is empty.
 
 Changing the rows or the columns of the table changes ROWS or HEADER and the tests in the same PR (the
@@ -86,6 +87,9 @@ def check_reading_table(text: str) -> list[str]:
     if len(table) < 2 or not SEPARATOR.match(table[1][1]):
         errors.append(f"{RULES_PAGE}:{number}: reading table has no separator row")
         return errors
+    separator = cells(table[1][1])
+    if len(separator) != len(HEADER):
+        errors.append(f"{RULES_PAGE}:{table[1][0]}: separator row has {len(separator)} cells, expected {len(HEADER)}")
     labels = []
     for number, line in table[2:]:
         row = cells(line)

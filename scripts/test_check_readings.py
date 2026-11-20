@@ -59,6 +59,10 @@ class Shape(unittest.TestCase):
         rows = [row(label) for label in ROWS]
         rows[2] = row(ROWS[2], ["照原文"] * 4)
         self.rejects(page(rows), "has 5 cells, expected 6")
+        # A delimiter row narrower than the header: GitHub then shows no table at all.
+        separator = "|" + " --- |" * len(HEADER)
+        self.rejects(page().replace(separator, "|" + " --- |" * (len(HEADER) - 1), 1),
+                     "separator row has 5 cells, expected 6")
 
     def test_rejects_columns_out_of_order(self):
         header = ["规则", "kalyx", "krepi", "kosmo", "kyto", "koine"]
