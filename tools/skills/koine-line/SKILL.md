@@ -48,6 +48,8 @@
 
 ## 按手上的事转到别的 skill
 
+把下面这些事交给工作流或子代理做时，提示中写什么、结果怎样核对，见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“会话规则”一节中“工作流与子代理也调用 skill”一条，不在仓库中）。
+
 14. 写开工、批次、关闭、停止或决定记录：调用 `koine-record`（[`tools/skills/koine-record/SKILL.md`](../koine-record/SKILL.md)）。
 15. 改计划或写 ADR：调用 `koine-plan-change`（[`tools/skills/koine-plan-change/SKILL.md`](../koine-plan-change/SKILL.md)）。
 16. 在实现仓库开 PR、合并：调用 `koine-impl-pr`（[`tools/skills/koine-impl-pr/SKILL.md`](../koine-impl-pr/SKILL.md)）。
