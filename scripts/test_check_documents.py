@@ -85,7 +85,7 @@ class RulesPage(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(len(rules), 21)
         self.assertEqual(len({rule.key for rule in rules}), 21)
-        self.assertEqual(len(frozen), 12)
+        self.assertEqual(len(frozen), 13)
         self.assertTrue(all(entry for _, _, entry in frozen))
 
     def test_repository_frozen_list_keeps_the_shared_founding_record_in_place(self):
