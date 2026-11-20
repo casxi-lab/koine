@@ -1793,3 +1793,11 @@ ADR-0050 决策 6 给 krepi 的其余输入（ROM 阶段与 mass-storage-gadget 
 - KD-120、KD-85：由 D1、D5 的改写纳入，记 ABSORBED；本任务关闭时改为 RESOLVED。
 - KD-92：由 D4 的改写解决，记 RESOLVED。
 - 新登记：KD-218（两份 `proof.md` 按每个类型一例，决定 2）、KD-219（收据没有每条命令的内存，决定 5）、KD-220（`feature` 字段、定理文档字符串与 `proof.md` 的 Feature 一行，决定 1）。同一 PR 随开工记录登记的 KD-217，以及其他各条的纳入、部分纳入与拒绝（开工记录“发现登记的对照”），与本节的任务行改动无关。
+
+## krepi/0.1/F02/T01 批 1 的规范增补（2026-11-19）
+
+2026-11-19（America/Los_Angeles）：krepi #63 第 1 轮审查（[krrv5](../progress/history/krepi/2026-11-19-f02-t01-review-krrv5.md)）以固定的工具实测，发现 Aeneas 拒绝两种 krepi `docs/conventions/provable-subset.md` 没有覆盖的写法（KD-229）。负责人以结构化问题按 [ADR-0022](../docs/decisions/0022-krepi-extraction-blockers.md) 决策 3 的 (ii) 选择增补规范（[批 1 记录](../progress/history/krepi/2026-11-20-f02-t01-batch1.md#负责人的决定)回答 6），按 TS-06 登记于此。
+
+- 增补：该页 “Constructs the tools do not support” 第 5 点的两种写法及替代写法；资格用例 `option-slice-join`、`byte-string-return`（rejected）与 `option-slice-arms`、`byte-string-slice`（translated）。它们是 krepi 自写的用例，没有对应的 CAS 项目用例名。
+- 承载者：`krepi/0.1/F02/T01` 的 PR 1（krepi #63，合并为 `705310f`），即决策 3 (ii) 所举“在同一 krepi PR 中增补清单项与资格用例”。
+- 不改任何任务行、判据条数、依赖、预算与推进队列；只记录负责人决定，按 TS-03 不计入预算，不另写 ADR。负责人在同一窗口内决定，该项不登记到状态页的“待负责人决定”。
