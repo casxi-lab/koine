@@ -1,6 +1,6 @@
 # LCUS-1 控制 Pi 5 电源
 
-本文规定本开发夹具的接线、串口帧和冷启动顺序，与 [无卡网络启动](pi5-network-boot.md) 配套。实际测试结果、串口身份与收据见已冻结的 [部署记录](../../archive/progress/history/system/2026-10-11-network-boot.md)，当前硬件状态见已冻结的 [System 项目页](../../archive/progress/archive/system.md#硬件基线)（2026-11-03 冻结，不再更新）。
+本文规定本开发夹具的接线、串口帧和冷启动顺序，与 [无卡网络启动](pi5-network-boot.md) 配套。实际测试结果、串口身份与收据见已冻结的 [部署记录](../../archive/progress/history/system/2026-10-11-network-boot.md)，当前硬件状态见已冻结的 [System 项目页](../../archive/progress/archive/system.md#硬件基线)（2026-11-03 冻结，不再更新）。本页为 legacy（[ADR-0058](../decisions/0058-koine-architecture-split.md) 决策 10）：承接者是 kyto 的实验台工具（`kyto@2ae223e:docs/bench/formats.md` 的 `power` 驱动 `lcus-1` 与 `kyto@2ae223e:docs/scope.md` 的 Rules every bench follows 一节），其中“接线与电气边界”“区分两个 USB 串口”两节等 kyto 写进 `docs/bench/` 并合并（kyto 0.1 的 MD-26，由 `kyto/0.1/H00/T03` 的开工记录纳入或拒绝），合并之后冻结并迁入归档。
 
 ## 接线与电气边界
 
