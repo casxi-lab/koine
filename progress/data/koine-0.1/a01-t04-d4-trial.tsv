@@ -5,6 +5,7 @@ koine-line	5–7	照做	`krepi/0.1/F00/T05` 在活动位；负责人定本窗口
 koine-line	8	照做	koine worktree 从 `origin/main` 新建
 koine-line	9	照做	`npm ci`、`npm run sync`、`npm run -s slice`，切片 4,088 字节、7 段。回报的两处都是设计如此，不登记：仓库键 `casxi-build` 即 koine 仓库（`atlas/README.md#use`）；kyto 重新实例化记录的 YAML 头 `tasks` 含本任务（那次计划变更改过本任务行的文字），切片照取任务的最近三份记录
 koine-line	11–12	照做	续作文件由模板复制到 `artifacts/krepi/f00-t05/STATE.md`，`${CLAUDE_SKILL_DIR}` 展开的路径能打开；“当前位置”六项按次序都在，“日志”每行以 UTC 时间开头。其中 20:20Z、20:25Z、20:35Z 三行写的是开工 PR 提交（20:19:13Z）之前的事，时刻不准，不属 skill 的问题
+koine-line	13	照做	试用时第 13 步写“仓库中还没有权威页”，会话照交接说明把临时文件放在项目组工件目录、不用 `/tmp`；`3ee35e5b` 已改指项目组 AGENTS“不用 `/tmp`”一条（DD-42）
 koine-line	14–16	照做	转到 `koine-record`（开工、关闭记录）、`koine-plan-change`（开工时改写 D1）与 `koine-impl-pr`（krepi#64）
 koine-line	17	偏离	开工记录与关闭记录的核对用工作流与复核代理，没有调用 `koine-review`：它第 2 步的 krepi 一项没有这类核对的级别与人数，登记 DD-57
 koine-line	18	偏离	新 worktree 没有 `.venv`，借主 checkout 的 `.venv` 跑 check-docs，回报 skill 没写；`CONTRIBUTING.md#提交前检查` 第 1 项已写每个 worktree 建一次，`2a368613` 在第 18 步写明先照它建
