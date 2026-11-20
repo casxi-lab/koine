@@ -31,7 +31,7 @@ basis: [progress/history/koine/2026-11-19-g01-t00-start.md]
   - **改变 [ADR-0018](0018-krepi-0.1-plan-change.md) 的读法，正文不改。** 页首“状态”一条“规则、护栏与条文对应以 krepi 交付计划为准”中的条文对应读作 krepi 的读法以读法表 krepi 一列为准（决策 12）。页首注记随本 PR 加入。
   - **改变 [ADR-0030](0030-kosmo-project.md) 的读法，正文不改。** 决策 2“TS 条文的读法……写在 kosmo 交付计划，其中对 TS-07 第 8 项的读法另写进任务边界规则第二段”读作 kosmo 的读法以读法表 kosmo 一列为准（决策 12）。页首注记随本 PR 加入。
   - ADR-0018、ADR-0030、[ADR-0031](0031-kyma-kyto-hardware-line.md) 与 [ADR-0033](0033-kosmo-long-term-plan.md) 的“关系”一节记的是当时的改动，不改读法；ADR-0031 与 ADR-0033 不加注记（决策 13）。上列 ADR 的正文都不改。
-- 基线：koine main@`f1bf14cd`（开工，读法的行号以它为准）；写作时 main@`334849c1`，两者之间是 koine#545–koine#547（`atlas/` 的修复、`koine/0.1/A02/T01` 批 5、6 的记录与本任务的开工记录），读法所在的页都没有改动；合并前变基到 main@`74387110`，其间 koine#548–koine#552 同样没有改动这些页，koine#551 加入的 `tools/skills/` 有两步链接 koine 的读法表（决策 6）。不改实现仓库。
+- 基线：koine main@`f1bf14cd`（开工，读法的行号以它为准）；写作时 main@`334849c1`，两者之间是 koine#545–koine#547（`atlas/` 的修复、`koine/0.1/A02/T01` 批 5、6 的记录与本任务的开工记录），读法所在的页都没有改动；合并前变基到 main@`74387110`，其间 koine#548–koine#552 没有改动读法所在的行（AGENTS 开头多了一行，第 14 行的一项移到第 15 行，文字不变）；koine#551 加入的 `tools/skills/` 有两步链接 koine 的读法表（决策 6）。不改实现仓库。
 - 公开性：本 ADR 与读法表都在私有的 koine 仓库中，不写进公开仓库；读法表只约束各项目在 koine 中的计划与记录。
 
 ## 背景
