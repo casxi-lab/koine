@@ -23,7 +23,7 @@
 
 ## 安装
 
-合并本目录首个版本的会话做一次。`skills-live` 是只读的 worktree，detached 在 `origin/main`，不在里面提交，也不改其中的文件；`Calculator/.claude/skills/` 下六个条目各是一个符号链接，指向它的 `tools/skills/` 中的同名目录。
+合并本目录首个版本的会话做一次，装过之后不再重跑。`skills-live` 是只读的 worktree，detached 在 `origin/main`，不在里面提交，也不改其中的文件；`Calculator/.claude/skills/` 下六个条目各是一个符号链接，指向它的 `tools/skills/` 中的同名目录。
 
 ```sh
 K=/Users/erthoaers/Documents/Repository/projects/calculator
@@ -31,9 +31,11 @@ git -C $K/repos/koine fetch origin
 git -C $K/repos/koine worktree add --detach $K/worktrees/koine/skills-live origin/main
 mkdir -p /Users/erthoaers/Documents/Calculator/.claude/skills
 for s in koine-line koine-record koine-plan-change koine-impl-pr koine-review koine-handoff; do
-  ln -s $K/worktrees/koine/skills-live/tools/skills/$s /Users/erthoaers/Documents/Calculator/.claude/skills/$s
+  ln -sn $K/worktrees/koine/skills-live/tools/skills/$s /Users/erthoaers/Documents/Calculator/.claude/skills/$s
 done
 ```
+
+循环用 `ln -sn`：链接已经在的，只报 File exists。用 `ln -s` 重跑会跟着已有的链接，在 `skills-live` 的 `tools/skills/<名称>/` 里再建一个链接，它的 `status --porcelain` 就不再为空，下一节的核对不通过。
 
 ## 更新
 
@@ -49,8 +51,14 @@ test "$(git -C $K/worktrees/koine/skills-live rev-parse HEAD:tools/skills)" = \
 ```
 
 - 第二条不通过，说明有人改过这个 worktree：不快进，报告。
-- 新增或改名一个 skill 时，`Calculator/.claude/skills/` 下的链接随之增改。
+- 合并的 PR 新增了一个 skill：快进之后只给它加一个链接（下面的命令），不要重跑“安装”一节的循环。改名的，先删去 `Calculator/.claude/skills/` 下旧名的那个链接，再给新名加链接。
 - 在线的会话没有看到改动时，用 `/reload-skills` 或新开一个会话。
+
+```sh
+K=/Users/erthoaers/Documents/Repository/projects/calculator
+s=<新 skill 的名称>
+ln -sn $K/worktrees/koine/skills-live/tools/skills/$s /Users/erthoaers/Documents/Calculator/.claude/skills/$s
+```
 
 ## 清理的例外
 
