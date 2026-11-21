@@ -1,29 +1,29 @@
 # koine 仓库（原 casxi-build）工作约定
 
-- 开始/续作先读 [工作区](progress/WORKSPACE.md)、[仓库责任](docs/governance/repositories.md) 及相关项目页/计划；修改前核对 Git 根目录、分支、HEAD 和未提交改动，保留已有工作。
-- 推进任务线（开工、续作、批次、关闭、停止、决定、计划变更、ADR、实现仓库的 PR、审查、交接）时先调用 skill `koine-line`；做法、其余五个 skill 与安装见 [推进线 skill](tools/skills/koine-line/SKILL.md)。
-- krepi、kalyx、kosmo、kyto 与 koine 任务遵循 [任务边界与防扩张规则](docs/governance/task-scoping.md)：只处理当前阶段推进队列（[krepi 0.1](plans/krepi-0.1.md#推进队列)、[kalyx 0.2](plans/kalyx-0.2.md#推进队列)、[kosmo 0.1](plans/kosmo-0.1.md#推进队列)、[kyto 0.1](plans/kyto-0.1.md#推进队列)、[koine 0.1](plans/koine-0.1.md#推进队列)）活动位上的任务；开工前按 [开工记录模板](templates/task-start.md) 冻结判据与分母；任务行即全部范围，新发现写进阶段状态页的发现登记（[krepi 0.1](progress/projects/krepi-0.1.md#发现登记)、[kalyx 0.2](progress/projects/kalyx-0.2.md#发现登记)、[kosmo 0.1](progress/projects/kosmo-0.1.md#发现登记)、[kyto 0.1](progress/projects/kyto-0.1.md#发现登记)、[koine 0.1](progress/projects/koine-0.1.md#发现登记)）；出现 TS-07 的停止条件就记 BLOCKED、写记录并上报，不自行寻找替代工作或扩大清单。项目总则、护栏与收据规则见 [krepi 交付计划](plans/krepi.md)，kalyx 与它的差异见 [kalyx 交付计划](plans/kalyx.md)，kosmo 的见 [kosmo 交付计划](plans/kosmo.md)，kyto 的见 [kyto 交付计划](plans/kyto.md)，koine 的见 [koine 交付计划](plans/koine.md)。
-- `Calculator/` 是独立仓库的父目录；build（即协调仓库 `casxi-lab/koine` 的根目录，原 casxi-build，见 [ADR-0054](docs/decisions/0054-koine-project.md) 决策 1）只协调目标、架构、接口、计划与证据引用，实现/测试/夹具/原始产物留在组件仓库（例外是本仓库的 `atlas/` 工具目录，ADR-0054 决策 3）。不要预建未开始的空仓库或 Project；kosmo 与 kalyx 是 [ADR-0017](docs/decisions/0017-krepi-refoundation.md) 批准的例外，kamp、krino 与 kyklo 是 [ADR-0029](docs/decisions/0029-kamp-krino-kyklo-repositories.md) 批准的例外（只建仓，不建 Project）。产品名与仓库见 [仓库地图](docs/governance/repositories.md#产品名)。
-- System 计划（system/M00–M20、system/V00–V09）已冻结在 [计划归档](archive/plans/archive/system.md) 与 [状态归档](archive/progress/archive/system.md)，不再新增或修改；`erthoaers/casxi-system` 冻结在标签 `legacy/2026-11-03`，不再接受改动。向 krepi 搬运代码时按 krepi 的 `docs/conventions/porting.md` 写移植记录；旧树的测试、证明与实机收据不计为 krepi 的证据。
-- CAS 计划（cas/…）已冻结在 [计划归档](archive/plans/archive/cas.md) 与 [状态归档](archive/progress/archive/cas.md)，不再新增或修改；`erthoaers/casxi-cas` 冻结在 `f2d2fba`，标签 `legacy/2026-11-05` 在 [ADR-0024](docs/decisions/0024-kalyx-refoundation.md) 合并后打，只作参考与答案向量来源。CAS 在 kalyx 从地基重建，搬运按 kalyx 的 `PORTING.md` 逐文件记录；旧树的测试与证明不计为 kalyx 的证据。
-- 信息归属与提交规则以 [CONTRIBUTING](CONTRIBUTING.md) 为准；每类事实只维护一个权威位置。当前状态不复制进架构、ADR、README 或 WORKSPACE。
-- 层级与编号遵循 [跟踪约定](docs/governance/tracking.md)：CAP 是需求、R 是跨项目阶段；krepi、kalyx、kosmo、kyto 与 koine 按版本阶段编号，主线 F 功能、V 形式化验证、P 性能，kyto 的主线是 E 电气设计、M 结构设计、H HIL（不用 F、V、P），koine 的主线是 G 治理规则、C 语料整治、A 工具、X 外部文档，如 `krepi/0.1/F00`、`krepi/0.1/V00`、`kalyx/0.1/F00`、`kosmo/0.1/F00`、`kyto/0.1/E00`、`koine/0.1/G00`；Task 写完整前缀如 `krepi/0.1/F00/T02`、`kalyx/0.1/F01/T02`、`kosmo/0.1/F01/T00`、`kyto/0.1/H00/T00`、`koine/0.1/A01/T01`。System 的 M/V 编号与 CAS 的编号（0.4 及以前的 F/P 与 cas/0.5/…）已归档，只用于引用历史；kyma 的编号（kyma/…）随 kyma 并入 kyto 作废、不复用，kyma 的计划冻结在 [计划归档](archive/plans/archive/kyma.md)，旧新编号对照见 [重新实例化记录](progress/history/kyto/2026-11-10-reinstantiation.md)（[ADR-0036](docs/decisions/0036-kyma-into-kyto-and-hil.md)）；旧编号按 [krepi 旧编号对照](plans/krepi-id-migration.md)、[System 迁移表](archive/plans/id-migration.md) 与 [CAS 迁移表](archive/plans/cas-id-migration.md) 理解，不重写历史证据。
-- 设计采用自研 Rust/AArch64 微内核，EL1 只保留保护/调度/通信机制；普通驱动、VFS、通用装载器在 EL0；内核的目标架构以 krepi 的 `docs/architecture.md` 为准，本仓库的 [微内核架构](docs/architecture/microkernel.md) 是它的索引（[ADR-0058](docs/decisions/0058-koine-architecture-split.md)）。Pi 5 临时 EL1 bring-up 与用户态驱动验收分开，CPU 保护与 DMA 隔离分开。
-- CAS 数学核心与 kosmo（显示服务器、GUI 框架、桌面环境与第一方应用）按普通 Rust `std` 用户程序开发；内核 `no_std`。Rust/C/C++/Go 标准库与完整 POSIX/GNU/Linux 兼容、shell、动态库/插件、网络/TLS、桌面应用框架（kosmo）和 Lean/Lake 均属必需目标，具体约束见 [ADR-0007](docs/decisions/0007-userspace-standard-libraries.md)，桌面应用框架的读法由 [ADR-0033](docs/decisions/0033-kosmo-long-term-plan.md) 修订。
-- 完整 CPython 生态及本地形式化编译/运行/检查为必需功能；MicroPython 不能替代 CPython 生态，版本待定不表示目标可选，SDK/mock、主机预编译或 checker-only 不代替完整链路。稳定 ABI 需经过真实运行时门。
-- 内核形式化是主要工程目标，每个阶段的 V 主线与 F 主线交错推进：需求、契约与规格先行，有证明任务的组件依次交付契约、规格、实现与精化（[ADR-0018](docs/decisions/0018-krepi-0.1-plan-change.md)）；规格、证明、模型与文档按 casxi-cas 的方式组织，见 [形式化验证的组织](plans/krepi.md#形式化验证的组织)。按推进队列推进相关证明，持续性规则按 [触发检查](docs/governance/proof-development.md#触发检查) 执行，后续证明范围写在 [目标全集](plans/krepi-target-scope.md)、阶段开始时实例化，遵循 krepi 的 `docs/formal-verification.md`（本仓库的 [形式化契约](docs/architecture/kernel-formal-verification.md) 是它的索引）与 [ADR-0008](docs/decisions/0008-kernel-formal-verification.md)。组件按角色定 [验证等级](plans/krepi.md#验证分级)（A0–A4，ADR-0019），EL0 可信基至少 A2，A2 只能声明“规格已检查”。已覆盖实现变更需重验实际源码精化；模型、测试、并发与机器层结论分别记录，应用侧 Lean/Lake 运行能力另验。
-- 新增/修改内核行为先在组件的 `requirements.md` 与 `contract.md` 登记入口、错误码与 OPEN 义务（每个 OPEN 写明承接者，阶段不晚于下一阶段），V 任务据此写出独立的可执行规格（TS-13 的 [条文对应](plans/krepi.md#任务行与执行)）；F 任务按自身判据关闭，规格、证明与门由 V 任务交付。Lean 4 + Charon/Aeneas 为实现精化主线，证明对象是生产源码生成的定义，Verus 对照只保留历史证据。发现违反既定需求的实现缺陷按 TS-08 登记，走缺陷与重设计通道（ADR-0018）：会改变行为的缺陷由 F 侧预留行修复生产 Rust 并重证影响闭包（0.1 为 `krepi/0.1/F03/T10`）；V 任务只在冻结范围内做不改变行为的改写，单独 1 个 PR，依据 `krepi/0.1/F01/T06` 的 ADR；设计阻碍证明时由负责人决定是否走重设计行（0.1 为 `krepi/0.1/F03/T11`）；证明 PR 不改 Rust 源码、规格、公开定理陈述与公理。可证明子集规范覆盖的写法按规范改写；规范没有覆盖的工具拒绝由负责人在修工具（单个缺陷不超过 2 个 PR，超限按 TS-14 处置）与增补规范之间选择（ADR-0022），不能弱化规格。遗留未证明范围、实验与正式验收分开，CI/远端门只记录实际部署结果。
-- kalyx 组件的需求与契约以 kalyx 各组件的 `contract.md` 为唯一来源，冻结树 casxi-cas 的 `docs/domains/` 只作输入（[ADR-0024](docs/decisions/0024-kalyx-refoundation.md) 决策 14）；本仓库的 CAS 提案记录只用于历史，研究文档是背景；[CAS 证明驱动开发规范](archive/docs/governance/cas-proof-development.md) 只适用于冻结的 casxi-cas。
-- SMP 与实际应用并行必须交付，见 krepi 的 `docs/architecture.md`（Multicore by design 一节）与 `docs/conventions/smp.md`，验收规则见 [krepi 目标全集](plans/krepi-target-scope.md) 的 CAP-23 一行及各版的对应行。新增状态声明并发所有权，跨核总预算、取消和回收不得沿用本核关 IRQ 假设；真实 1/2/4 核收益与满载交互共同验收。
-- 内核、标准库、CAS、服务、kosmo 与整机遵循 [协同设计](docs/architecture/cas-system-codesign.md)，核对总额度、嵌套并行、版本、所有权与取消；热点汇编以正确性和完整负载实测准入。
-- 先模拟再验新硬件范围。主机、交叉构建、QEMU、真机、真实 GUI、电气/PCB 和装配结论独立；工作状态与 PASS/QUALIFIED/FAILED/NOT RUN 分开，保留失败与未覆盖范围。
-- 实现仓库的文档与注释使用英文，只描述技术设计、支持范围、限制与可复现操作；不写 agent 过程、Milestone 编号或历史台账。`casxi-lab` 下各仓库（krepi、kosmo、kalyx、kamp、krino、kyklo、kyto）的 README 从使用者角度写：产品是什么、能做什么、当前状态（如实，不夸大）、怎样构建运行（只写真实可执行的命令）、文档入口。build 继续使用中文协调记录。完整适用范围和新仓规则见 CONTRIBUTING。
-- krepi 顶层按 [ADR-0019](docs/decisions/0019-krepi-layout-tiers-checkpoints.md) 分为内核工作区、`verification/` 与用户态工作区（两个工作区各有 `Cargo.lock`，用户态只经 ABI crate 依赖内核），见 [仓库内部布局与拆仓触发](plans/krepi.md#仓库内部布局与拆仓触发)；内核工作区的 crate 布局由 [ADR-0032](docs/decisions/0032-krepi-kernel-crate-layout.md) 确定，用户态工作区的 crate 与模块布局仍在首批代码入库时确定，都写进 krepi `docs/architecture.md`；测试与工具只用 Rust，经 `cargo test` 与 `cargo xtask check` 运行。用户态 sysroot 独立构建。依赖按 [submodule 规则](docs/governance/submodules.md) 锁定，不依赖任意版本兄弟 checkout，不建循环依赖。
-- kosmo 是 krepi 系统的桌面环境与桌面应用 GUI 开发框架：显示协议与显示服务器、GUI 框架与 SDK、桌面环境与核心第一方应用在 kosmo，显示与输入驱动、共享缓冲与 IPC 在 krepi（[ADR-0033](docs/decisions/0033-kosmo-long-term-plan.md)）。kosmo 仓库按子功能分 crate，三个产品工作区 `display/`、`framework/`、`desktop/` 各有 `Cargo.lock`，仓库内 crate 之间（含跨工作区的导出 crate）只按布局表的方向用 path 依赖，外部依赖只用 crates.io 上精确锁定的包，不用 git 依赖，不依赖 krepi 的 crate；krepi 的集成入口以 submodule 锁定 kosmo 的标签提交、实现 kosmo 定义的端口，见 [仓库内部布局与拆仓触发](plans/kosmo.md#仓库内部布局与拆仓触发)。
-- Python 工具使用所属仓库自己的 `.venv`，不依赖全局第三方包或跨仓环境。
-- 仓库记录先行；当前任务授权 Linear 同步时遵循 [同步规则](docs/governance/linear.md)，回读完整分页并登记，不把本地重排说成远程已同步。krepi 编号尚未登记到 Linear，恢复同步还是停用待 OD-K05，决定前不写入。
-- 新仓以 `main` 初始化，采用英文 Conventional Commits、72 字符标题及本地提交钩子，不改全局配置，不重写正常历史。不由规划自动触发采购、远程创建、发布或写卡。
-- 随重新立项取消：system/M20/T05–T08、ADR-0013 决策 6 的生态审计暂停、system/M07/T00 与 system/M14/T00 的审计登记（ADR-0017）。审计记录留在旧树，按需查阅；此后审计只在实现任务开工时做，只产出 KNOWN、HANDOFF、UNKNOWN 记录（TS-12）。执行顺序只以当前阶段的 [推进队列](plans/krepi-0.1.md#推进队列) 为准。
-- 文档中的数学式用 LaTeX（行内 `$...$`、独立公式用 `math` 围栏），代码格式只留给输入语法、程序输出与代码项，规则见 [CONTRIBUTING](CONTRIBUTING.md#数学式)。
-- 文档变更运行 `.venv/bin/python scripts/check-docs.py` 与 `git diff --check`；check-docs 用本仓 `.venv` 中按 `requirements.txt` 装的 PyYAML 检查 YAML 头，ADR、提案、历史记录与模板的 YAML 头按 [文档元数据](docs/governance/metadata.md) 写；变更提交钩子才重测其有效、非法和边界标题。
-- krepi、kalyx、kosmo、kyto 与 koine 每批对应一个 Task ID 与一个 PR，记录在 YAML 头之后的第一行写明本批勾选的判据，并写进 YAML 头；完成适用验证后先提交并推送，再推进下一批。未完成的审计、形式化或目标运行范围须保留明确状态；预算用尽，或连续 2 批既未勾选判据也未推进计数型判据，即停止并上报。
+本页只写两样：什么工作先读哪页、调用哪个 skill，以及几条硬规则；规则的正文都在所链的页面。各账号从 `Calculator/` 开工的会话另守项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（不在本仓库中）。两份的分工：项目组的只写本机环境的规则（本机存储、重任务与“会话规则”的前四条）与指向；koine 的流程规则以本仓库中的所属页为准。
+
+## 路由
+
+| 要做的事 | 先读 | skill |
+| --- | --- | --- |
+| 开工、续作、选任务 | [工作区](progress/WORKSPACE.md)、[进度总览](progress/README.md) 所链的阶段状态页、[任务边界与防扩张规则](docs/governance/task-scoping.md) | [`koine-line`](tools/skills/koine-line/SKILL.md)；六个 skill 与安装见 [skill 说明](tools/skills/README.md) |
+| 写开工、批次、关闭、停止或决定记录 | [跟踪约定](docs/governance/tracking.md)、[文档元数据](docs/governance/metadata.md) | [`koine-record`](tools/skills/koine-record/SKILL.md) |
+| 改计划、写 ADR | 所属项目的交付计划：[krepi](plans/krepi.md)、[kalyx](plans/kalyx.md)、[kosmo](plans/kosmo.md)、[kyto](plans/kyto.md)、[koine](plans/koine.md) | [`koine-plan-change`](tools/skills/koine-plan-change/SKILL.md) |
+| 在实现仓库开 PR、合并 | [开发约定](CONTRIBUTING.md)、[仓库地图](docs/governance/repositories.md)、[submodule 规则](docs/governance/submodules.md) | [`koine-impl-pr`](tools/skills/koine-impl-pr/SKILL.md) |
+| 发起或回应一轮审查 | 所属项目交付计划的“审查”一条 | [`koine-review`](tools/skills/koine-review/SKILL.md) |
+| 交出或接手一条线 | [记录流程](docs/governance/tracking.md#一次工作的记录流程) 的“交接说明”一条 | [`koine-handoff`](tools/skills/koine-handoff/SKILL.md) |
+| 产品目标与设计 | [能力目录](docs/product/capabilities.md)、[总体架构](docs/architecture/overview.md)、[ADR](docs/decisions/)；内核的目标架构以 krepi 的 `docs/architecture.md` 为准 | — |
+| 内核形式化与证明 | [形式化验证的组织](plans/krepi.md#形式化验证的组织)、[功能与证明联合验收](docs/governance/tracking.md#功能与证明联合验收)、[证明驱动开发规范](docs/governance/proof-development.md)、[证明驱动的功能开发](CONTRIBUTING.md#证明驱动的功能开发)、[ADR-0008](docs/decisions/0008-kernel-formal-verification.md) | — |
+| 编号、状态值、证据与 Linear | [跟踪约定](docs/governance/tracking.md)、[Linear 同步规则](docs/governance/linear.md) | — |
+| 仓库、产品名、冻结的旧树与测试归属 | [仓库地图](docs/governance/repositories.md) | — |
+| 文档的归属、写法与检查 | [开发约定](CONTRIBUTING.md)、[文档类别与生命周期](docs/governance/documents.md)、[文档元数据](docs/governance/metadata.md) | — |
+
+## 硬规则
+
+1. 修改前核对 Git 根目录、分支、HEAD 与未提交的改动，保留已有工作（[记录流程](docs/governance/tracking.md#一次工作的记录流程)）。
+2. 只做当前阶段推进队列活动位上的任务；任务行即全部范围，新发现登记，出现 TS-07 的停止条件就停（[任务边界与防扩张规则](docs/governance/task-scoping.md)）。
+3. 每类事实只在一处维护，当前状态只写在阶段状态页（[文档信息归属](CONTRIBUTING.md#文档信息归属)）。
+4. 每批一个 Task ID、一个 PR，验证之后先提交并推送；上一份记录的 PR 合并之后才开下一批；不由规划自动触发采购、远程创建、发布或写卡（[分支与提交粒度](CONTRIBUTING.md#分支与提交粒度)、[记录流程](docs/governance/tracking.md#一次工作的记录流程)）。
+5. 文档变更运行 check-docs 与 `git diff --check`，YAML 头照 [文档元数据](docs/governance/tracking.md#文档元数据)；Python 工具用所属仓库自己的 `.venv`（[提交前检查](CONTRIBUTING.md#提交前检查)）。
+6. 冻结的 System、CAS 与 kyma 不再新增或修改（[仓库地图](docs/governance/repositories.md#仓库)、[冻结清单](docs/governance/documents.md#冻结清单)）。
+7. 实现仓库的文档与注释用英文，不写 agent 过程、里程碑编号与历史台账（[实现仓库文档与初始化要求](CONTRIBUTING.md#实现仓库文档与初始化要求)）。
