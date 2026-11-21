@@ -1,0 +1,97 @@
+id	location	piece	disposition	deleted	authority	destination	note	text
+W01	progress/WORKSPACE.md:3	1	保留	-	-	-	页面元数据；日期随本批改为 2026-11-20	更新时间：2026-11-17（America/Los_Angeles）。
+W02	progress/WORKSPACE.md:3	2	保留（删去部分）	和续作入口	progress/README.md	表下一句（其余事实所在的权威页）	页面范围句，改写为“本页只定位 checkout、worktree 与本机路径”；续作入口在总览	本页只定位 checkout 和续作入口；
+W03	progress/WORKSPACE.md:3	3	删去	全段	docs/governance/tracking.md#一次工作的记录流程	页首一句（本页不记当前提交，开始工作时核对实时 Git）	记录流程第 1 步要求核对实际仓库、分支、HEAD 与未提交改动	开始工作仍须检查实时 Git 状态。
+W04	progress/WORKSPACE.md:3	4	保留	-	-	-	本机路径	存储遵循项目组新的目录约定：稳定入口 `~/Documents/Repository`，主 checkout 在 `projects/calculator/repos/`，worktree 在 `projects/calculator/worktrees/<repo>/<topic>/`；
+W05	progress/WORKSPACE.md:3	5	保留	-	-	-	本机路径的可用条件；koine-line 第 1 步链接它	存储盘未挂载时停止，旧路径仅作兼容，历史收据路径保留。
+W06	progress/WORKSPACE.md:3	6	保留	-	-	-	定位归档的工作树行	2026-11-08 之前登记的工作树行与清理记录已移到 [工作区归档]，只供查阅。
+W07	progress/WORKSPACE.md:7	1	保留	-	-	-	用途	koine 主 checkout（原 casxi-build）
+W08	progress/WORKSPACE.md:7	2	保留	-	-	-	本机路径	`/Users/erthoaers/Documents/Repository/projects/calculator/repos/koine`（旧路径 `repos/casxi-build` 是指向它的兼容链接）
+W09	progress/WORKSPACE.md:7	3	保留（删去部分）	（private）	docs/governance/repositories.md#仓库	-	分支与远端保留；可见性见仓库地图 koine 一行	`main`，远端 `casxi-lab/koine`（private）；
+W10	progress/WORKSPACE.md:7	4	保留	-	-	-	worktree 的位置规则	新任务的 worktree 在 `/Volumes/Repository/projects/calculator/worktrees/koine/<topic>/`，此前的 `worktrees/casxi-build/<topic>/` 保留原名；
+W11	progress/WORKSPACE.md:7	5	删去	全段	docs/governance/repositories.md#仓库;plans/koine.md#仓库与工具	表下一句（其余事实所在的权威页）	仓库地图 koine 一行与 koine 交付计划写 atlas/ 原为 casxi-atlas	`atlas/` 是 casxi-atlas；
+W12	progress/WORKSPACE.md:7	6	删去	全段	docs/governance/tracking.md#一次工作的记录流程	页首一句（本页不记当前提交，开始工作时核对实时 Git）	同 W03；所链的 ADR-0054 决策 10 不再从本页链接	续作核对实时 Git（[ADR-0054] 决策 10）
+W13	progress/WORKSPACE.md:8	1	保留	-	-	-	用途	koine skill 的只读 worktree（`skills-live`）
+W14	progress/WORKSPACE.md:8	2	保留	-	-	-	本机路径	`/Users/erthoaers/Documents/Repository/projects/calculator/worktrees/koine/skills-live`
+W15	progress/WORKSPACE.md:8	3	保留（删去部分）	不在其中提交、不改文件	tools/skills/README.md#安装	本行链接 tools/skills/README.md#安装	detached 与只读保留；细则在安装一节	detached 在 `origin/main`，只读：不在其中提交、不改文件；
+W16	progress/WORKSPACE.md:8	4	保留	-	-	-	本机路径（六个条目与链接位置）	`/Users/erthoaers/Documents/Calculator/.claude/skills/` 下的六个条目是指向它 `tools/skills/` 中同名目录的符号链接，建立与快进见 [skill 的安装与更新]；
+W17	progress/WORKSPACE.md:8	5	保留	-	-	-	OD-D13 的例外写在本行（A01/T04 开工记录）；项目组 AGENTS 磁盘清理一条指向本行	长期保留，是磁盘清理的例外：满足清理条件也不删（OD-D13，[开工记录]）
+W18	progress/WORKSPACE.md:9	1	保留	-	-	-	用途	krepi、kosmo、kalyx 主 checkout
+W19	progress/WORKSPACE.md:9	2	保留	-	-	-	本机路径	`/Users/erthoaers/Documents/Repository/projects/calculator/repos/krepi`、`/Users/erthoaers/Documents/Repository/projects/calculator/repos/kosmo`、`/Users/erthoaers/Documents/Repository/projects/calculator/repos/kalyx`
+W20	progress/WORKSPACE.md:9	3	保留（删去部分）	（public）	docs/governance/repositories.md#仓库	-	分支与远端保留；可见性见仓库地图	均为 `main`，远端在 `casxi-lab`（public）；
+W21	progress/WORKSPACE.md:9	4	删去	全段	progress/history/krepi/2026-11-05-f00-t02-close.md;plans/kalyx.md#项目边界	-	三仓的规则集由 krepi/0.1/F00/T02 设定，见其关闭记录；kalyx 交付计划的 CI 一条	三仓 main 受规则集保护，要求 `cargo xtask check` 通过（[关闭记录]）；
+W22	progress/WORKSPACE.md:9	5	删去	全段	CONTRIBUTING.md#实现仓库文档与初始化要求	表下一句（其余事实所在的权威页）	工具链与检查入口见各实现仓库的 README 与 rust-toolchain.toml	三仓的 `rust-toolchain.toml` 都固定 1.99.0，检查入口 `cargo xtask check`；
+W23	progress/WORKSPACE.md:9	6	删去	全段	CONTRIBUTING.md#本地启用;plans/kalyx.md#任务行与执行;plans/kosmo.md#任务行与执行;docs/governance/repositories.md#仓库	页首一句（钩子与提交身份）;docs/governance/repositories.md#仓库 krepi 一行（合并一句）	钩子与提交身份合为页首一句；合并：kalyx、kosmo 见交付计划的“合并”一条，krepi 没有权威页（DD-45，krepi 的 KD-235 仍 OPEN），“合并在本机完成（经 API 合并的提交作者是账号主邮箱）”原文移到仓库地图 krepi 一行	已设 `core.hooksPath=.githooks`，提交身份为仓库内设置的 GitHub noreply 地址，合并在本机完成（经 API 合并的提交作者是账号主邮箱）；
+W24	progress/WORKSPACE.md:9	7	删去	全段	progress/README.md;docs/governance/tracking.md#一次工作的记录流程	页首一句（本页不记当前提交，开始工作时核对实时 Git）	状态页由总览链接；“续作核对实时 Git”同 W03	当前提交见 [krepi 0.1 状态]、[kalyx 0.2 状态] 与 [kosmo 0.1 状态]，续作核对实时 Git
+W25	progress/WORKSPACE.md:10	1	保留	-	-	-	用途	kamp、krino、kyklo 主 checkout
+W26	progress/WORKSPACE.md:10	2	保留	-	-	-	本机路径	`/Users/erthoaers/Documents/Repository/projects/calculator/repos/kamp`、`/Users/erthoaers/Documents/Repository/projects/calculator/repos/krino`、`/Users/erthoaers/Documents/Repository/projects/calculator/repos/kyklo`
+W27	progress/WORKSPACE.md:10	3	保留（删去部分）	（private），初始提交分别为 `1d11cc0`、`ccea756`、`dca28ef`（[建仓记录]）	docs/governance/repositories.md#仓库	-	分支与远端保留；可见性见仓库地图，初始提交见其所链的建仓记录	均为 `main`，远端在 `casxi-lab`（private），初始提交分别为 `1d11cc0`、`ccea756`、`dca28ef`（[建仓记录]）；
+W28	progress/WORKSPACE.md:10	4	删去	全段	progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md;docs/governance/repositories.md#仓库	-	建仓记录（仓库地图三行所链）	main 受规则集保护，要求 `cargo xtask check` 通过；
+W29	progress/WORKSPACE.md:10	5	删去	全段	CONTRIBUTING.md#实现仓库文档与初始化要求	表下一句（其余事实所在的权威页）	同 W22	`rust-toolchain.toml` 固定 1.99.0；
+W30	progress/WORKSPACE.md:10	6	删去	全段	CONTRIBUTING.md#本地启用	页首一句（钩子与提交身份）	本机 checkout 的 Git 配置	已设 `core.hooksPath=.githooks`，提交身份为仓库内设置的 GitHub noreply 地址；
+W31	progress/WORKSPACE.md:10	7	删去	全段	docs/governance/repositories.md#仓库	-	仓库地图三行写“没有产品代码”	没有产品代码；
+W32	progress/WORKSPACE.md:10	8	删去	全段	docs/governance/tracking.md#一次工作的记录流程	页首一句（本页不记当前提交，开始工作时核对实时 Git）	同 W03	续作核对实时 Git
+W33	progress/WORKSPACE.md:11	1	保留	-	-	-	用途	kyto 主 checkout
+W34	progress/WORKSPACE.md:11	2	保留	-	-	-	本机路径	`/Users/erthoaers/Documents/Repository/projects/calculator/repos/kyto`
+W35	progress/WORKSPACE.md:11	3	保留（删去部分）	（public，2026-11-10 转公开，见 [转公开记录]），初始提交 `c2a2c7d`（[建仓记录]），电气与 HIL 文档于 2026-11-10 并入（main@`5c3a799`，[归档记录]）	docs/governance/repositories.md#仓库	-	分支与远端保留；可见性、转公开、初始提交与并入见仓库地图 kyto 一行及其所链记录	`main`，远端在 `casxi-lab`（public，2026-11-10 转公开，见 [转公开记录]），初始提交 `c2a2c7d`（[建仓记录]），电气与 HIL 文档于 2026-11-10 并入（main@`5c3a799`，[归档记录]）；
+W36	progress/WORKSPACE.md:11	4	删去	全段	docs/governance/repositories.md#仓库;progress/history/maintenance/2026-11-08-kyma-kyto-repositories.md	-	建仓记录（仓库地图 kyto 一行所链）	main 受规则集保护，要求 `cargo xtask check` 通过；
+W37	progress/WORKSPACE.md:11	5	删去	全段	CONTRIBUTING.md#实现仓库文档与初始化要求	表下一句（其余事实所在的权威页）	同 W22	`rust-toolchain.toml` 固定 1.99.0；
+W38	progress/WORKSPACE.md:11	6	删去	全段	CONTRIBUTING.md#本地启用	页首一句（钩子与提交身份）	同 W30	已设 `core.hooksPath=.githooks`，提交身份为仓库内设置的 GitHub noreply 地址；
+W39	progress/WORKSPACE.md:11	7	删去	全段	progress/projects/kyto-0.1.md	-	设计文件的进度在 kyto 0.1 状态页	还没有设计文件；
+W40	progress/WORKSPACE.md:11	8	删去	全段	docs/governance/tracking.md#一次工作的记录流程	页首一句（本页不记当前提交，开始工作时核对实时 Git）	同 W03	续作核对实时 Git
+W41	progress/WORKSPACE.md:12	1	保留	-	-	-	用途	ktema 主 checkout
+W42	progress/WORKSPACE.md:12	2	保留	-	-	-	本机路径	`/Users/erthoaers/Documents/Repository/projects/calculator/repos/ktema`
+W43	progress/WORKSPACE.md:12	3	保留（删去部分）	（private，2026-11-13 由 `kyto/0.1/H00/T02` 建立，初始提交 `a37ff60`，见 [批 1 记录]）	docs/governance/repositories.md#仓库	-	分支与远端保留；可见性、建立与初始提交见仓库地图 ktema 一行	`main`，远端在 `casxi-lab`（private，2026-11-13 由 `kyto/0.1/H00/T02` 建立，初始提交 `a37ff60`，见 [批 1 记录]）；
+W44	progress/WORKSPACE.md:12	4	删去	全段	docs/governance/repositories.md#仓库	-	仓库地图 ktema 一行写 Actions 与规则集	Actions 关闭，规则集只禁默认分支的删除与强推；
+W45	progress/WORKSPACE.md:12	5	删去	全段	CONTRIBUTING.md#本地启用	页首一句（钩子与提交身份）	同 W30	已设 `core.hooksPath=.githooks`，提交身份为仓库内设置的 GitHub noreply 地址；
+W46	progress/WORKSPACE.md:12	6	删去	全段	docs/governance/repositories.md#仓库	docs/governance/repositories.md#仓库 ktema 一行	没有权威页（ktema 自己的 README 也没有）；原文移到仓库地图 ktema 一行，只改位置	收据直接提交到 `main`，实例配置与仓库文件经 PR；
+W47	progress/WORKSPACE.md:12	7	删去	全段	docs/governance/tracking.md#一次工作的记录流程	页首一句（本页不记当前提交，开始工作时核对实时 Git）	同 W03	续作核对实时 Git
+W48	progress/WORKSPACE.md:13	1	保留	-	-	-	用途	casxi-atlas 旧 checkout
+W49	progress/WORKSPACE.md:13	2	保留	-	-	-	本机路径	`/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-atlas`
+W50	progress/WORKSPACE.md:13	3	保留	-	-	-	远端与只读（核对基线）	远端 `erthoaers/casxi-atlas` 已归档（只读）；
+W51	progress/WORKSPACE.md:13	4	保留（删去部分）	代码在 koine 的 `atlas/`，	docs/governance/repositories.md#仓库	-	“推送程序从 repos/koine/atlas/deploy 运行”是本机路径，保留	代码在 koine 的 `atlas/`，推送程序从 `repos/koine/atlas/deploy` 运行；
+W52	progress/WORKSPACE.md:13	5	删去	全段	plans/koine.md#项目边界;docs/governance/repositories.md#仓库	表下一句（其余事实所在的权威页）	网站的部署在 homelab 与 homelab-build；仓库地图 casxi-atlas 一行同写	镜像与部署记录在 homelab-build
+W53	progress/WORKSPACE.md:14	1	保留	-	-	-	用途	kyma 归档树
+W54	progress/WORKSPACE.md:14	2	保留	-	-	-	本机路径	`/Users/erthoaers/Documents/Repository/projects/calculator/repos/kyma`
+W55	progress/WORKSPACE.md:14	3	保留（删去部分）	（初始提交 `43d1d4b`）	docs/governance/repositories.md#仓库;progress/history/maintenance/2026-11-08-kyma-kyto-repositories.md	-	核对基线 3dd6dd9 保留；初始提交见仓库地图 kyma 一行所链的建仓记录	停在 `3dd6dd9`（初始提交 `43d1d4b`）；
+W56	progress/WORKSPACE.md:14	4	删去	全段	docs/governance/repositories.md#仓库	表下一句（其余事实所在的权威页）	仓库地图 kyma 一行	GitHub 上已归档（只读、private，[归档记录]）；
+W57	progress/WORKSPACE.md:14	5	删去	全段	docs/governance/repositories.md#仓库	表下一句（其余事实所在的权威页）	仓库地图写 kyma “不再接受改动”	只作查阅，不再在其中开发
+W58	progress/WORKSPACE.md:15	1	保留	-	-	-	用途	casxi-system 冻结树
+W59	progress/WORKSPACE.md:15	2	保留	-	-	-	本机路径	`/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-system`
+W60	progress/WORKSPACE.md:15	3	保留	-	-	-	核对基线（标签）	冻结在注释标签 `legacy/2026-11-03`（标签对象 `c64de41`，指向 `ec8305c`）；
+W61	progress/WORKSPACE.md:15	4	删去	全段	docs/governance/repositories.md#仓库	表下一句（其余事实所在的权威页）	仓库地图 casxi-system 一行	冻结说明经 PR #56 合入 `main@b832507`（[关闭记录]）；
+W62	progress/WORKSPACE.md:15	5	删去	全段	docs/governance/repositories.md#仓库	表下一句（其余事实所在的权威页）	仓库地图写 casxi-system “不再接受改动”	只作查阅与搬运来源，不再在其中开发
+W63	progress/WORKSPACE.md:16	1	保留	-	-	-	用途	casxi-cas 冻结树
+W64	progress/WORKSPACE.md:16	2	保留	-	-	-	本机路径	`/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-cas`
+W65	progress/WORKSPACE.md:16	3	保留	-	-	-	核对基线（提交与标签）	冻结在 PR #78 的合并提交 `f2d2fba`，注释标签 `legacy/2026-11-05`（标签对象 `64b3b8b`）已推送（[ADR-0024]）；
+W66	progress/WORKSPACE.md:16	4	保留（删去部分）	只作参考与答案向量来源，;，不再在其中开发	docs/governance/repositories.md#仓库	-	“查阅时检出该标签”是读这个 checkout 的方式，保留；其余见仓库地图 casxi-cas 一行	只作参考与答案向量来源，查阅时检出该标签，不再在其中开发
+W67	progress/WORKSPACE.md:18	1	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 krepi 一行与 System 一段	[krepi 0.1 当前状态与下一步]；
+W68	progress/WORKSPACE.md:18	2	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 krepi 一行与 System 一段	[0.1 任务/依赖计划]；
+W69	progress/WORKSPACE.md:18	3	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 krepi 一行与 System 一段	[阶段总览]。
+W70	progress/WORKSPACE.md:18	4	删去	全段	progress/README.md;docs/governance/repositories.md#仓库	表下一句（其余事实所在的权威页）	总览的 System 一段链接两份归档；仓库地图 casxi-system 一行	冻结的 System 状态与计划见 [状态归档] 与 [计划归档]。
+W71	progress/WORKSPACE.md:19	1	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 kalyx 一行	[kalyx 0.2 当前状态与下一步]；
+W72	progress/WORKSPACE.md:19	2	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 kalyx 一行	[0.2 任务/依赖计划]；
+W73	progress/WORKSPACE.md:19	3	删去	全段	progress/README.md;plans/kalyx.md#版本	表下一句（其余事实所在的权威页）	kalyx 的版本与 0.1 的关闭见交付计划的版本表	0.1 已关闭，见 [0.1 状态]；
+W74	progress/WORKSPACE.md:19	4	删去	全段	plans/kalyx.md	表下一句（其余事实所在的权威页）	kalyx 交付计划页首：在主机上开发	主机开发独立于系统接入。
+W75	progress/WORKSPACE.md:19	5	删去	全段	progress/README.md;docs/governance/repositories.md#仓库	表下一句（其余事实所在的权威页）	总览的 CAS 一段；仓库地图 casxi-cas 一行	CAS 已冻结（[ADR-0024]）：状态与计划见 [CAS 状态归档] 与 [计划归档]；
+W76	progress/WORKSPACE.md:19	6	删去	全段	docs/governance/repositories.md#仓库;archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建	表下一句（其余事实所在的权威页）	仓库地图 casxi-cas 一行；在途工作的登记见 CAS 迁移表	casxi-cas 只在 `f2d2fba` 处查阅，不再在其中开发，[工作区归档] 中 casxi-cas 工作树的在途工作只按 SHA 登记为 kalyx 的输入（[CAS 迁移表]），不再续作。
+W77	progress/WORKSPACE.md:20	1	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 kosmo 一行	[kosmo 0.1 当前状态与下一步]；
+W78	progress/WORKSPACE.md:20	2	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 kosmo 一行	[0.1 任务/依赖计划]；
+W79	progress/WORKSPACE.md:20	3	删去	全段	plans/kosmo-0.1.md;plans/kosmo.md#仓库内部布局与拆仓触发	表下一句（其余事实所在的权威页）	kosmo 0.1 计划：只在主机上；仓库布局见交付计划	0.1 只在主机上开发（[ADR-0030]，按 [ADR-0033] 重新实例化），仓库布局见 [仓库内部布局与拆仓触发]；
+W80	progress/WORKSPACE.md:20	4	删去	全段	plans/kosmo.md#跨项目关系;plans/kosmo-0.1.md	表下一句（其余事实所在的权威页）	kosmo 交付计划的跨项目关系与 0.1 计划的依赖一条	kalyx 取自 crates.io 的 `kalyx 0.1.0`。
+W81	progress/WORKSPACE.md:21	1	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 kyto 一行	[kyto 0.1 当前状态与下一步]；
+W82	progress/WORKSPACE.md:21	2	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 kyto 一行	[kyto 0.1 任务计划]；
+W83	progress/WORKSPACE.md:21	3	删去	全段	docs/governance/repositories.md#仓库;progress/README.md	表下一句（其余事实所在的权威页）	仓库地图 kyto 与 kyma 两行；总览的 kyma 一段	kyto 按 [ADR-0031] 于 2026-11-08 建立，2026-11-10 按 [ADR-0036] 并入 kyma（kyma 的计划与状态见 [计划归档] 与 [状态归档]），主 checkout 见上表；
+W84	progress/WORKSPACE.md:21	4	删去	全段	plans/kyto.md#任务行与执行	表下一句（其余事实所在的权威页）	kyto 交付计划的任务行与执行	纸模、样件开箱、测量与实验台的接线由负责人或其指定的人动手（ADR-0031 决策 14，见 kyto 交付计划的 [任务行与执行]）。
+W85	progress/WORKSPACE.md:22	1	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 koine 一行	[koine 0.1 当前状态与下一步]；
+W86	progress/WORKSPACE.md:22	2	删去	全段	progress/README.md	表下一句（其余事实所在的权威页）	续作入口：总览的 koine 一行	[0.1 任务/依赖计划]；
+W87	progress/WORKSPACE.md:22	3	删去	全段	progress/README.md;plans/koine.md#仓库与工具	表下一句（其余事实所在的权威页）	总览 koine 一行链接立项 ADR 与立项记录；规则与记录在本仓库见交付计划	koine 按 [ADR-0054] 于 2026-11-17 立项，规则与记录在本仓库；
+W88	progress/WORKSPACE.md:22	4	删去	全段	plans/koine.md#仓库与工具;docs/governance/repositories.md#仓库	表下一句（其余事实所在的权威页）	koine 交付计划与仓库地图 koine 一行	本仓库即 `casxi-lab/koine`，casxi-atlas 在其 `atlas/`（决策 1、10）。
+W89	progress/WORKSPACE.md:23	1	删去	全段	CONTRIBUTING.md#实现仓库文档与初始化要求	表下一句（其余事实所在的权威页）	构建与测试入口由各仓库的 README 写明	krepi、kosmo、kalyx、kamp、krino、kyklo、kyto 与 `atlas/` 的构建与测试入口以各自的 README 为准。
+W90	progress/WORKSPACE.md:23	2	删去	全段	docs/governance/repositories.md#仓库	表下一句（其余事实所在的权威页）	与 casxi-system 一行的核对基线重复；仓库地图 casxi-system 一行	冻结的旧树按 `casxi-system/README.md` 在标签 `legacy/2026-11-03` 处查阅，不再在其中开发；
+W91	progress/WORKSPACE.md:23	3	删去	全段	docs/governance/repositories.md#设计和证据归属	-	设计与证据归属	测试与原始输出留在各自仓库，使用其自己的环境。
+W92	progress/WORKSPACE.md:24	1	删去	全段	docs/governance/repositories.md#仓库	表下一句（其余事实所在的权威页）	仓库清单与创建状态	仓库清单与创建状态以 [仓库地图] 为准；
+W93	progress/WORKSPACE.md:24	2	删去	全段	docs/governance/tracking.md#一次工作的记录流程;docs/governance/repositories.md#新仓库创建清单	页首一句（本页不记当前提交，开始工作时核对实时 Git）	前半并入页首一句；后半见新仓库创建清单	远端与 submodule 以各仓实时 Git 配置为准，其他组件按 [仓库规则] 在工作启动时建立。
+W94	progress/WORKSPACE.md:25	1	删去	全段	progress/README.md	-	硬件配置与验收制品在各阶段状态页，由总览链接	硬件配置、已装卡/验收制品和未验证范围统一见项目页；
+W95	progress/WORKSPACE.md:25	2	删去	全段	progress/WORKSPACE.md	-	页首的页面范围句已说明本页只定位 checkout、worktree 与本机路径	本文不推定实时电源、串口或存储卡状态。
+W96	progress/WORKSPACE.md:26	1	删去	全段	docs/governance/tracking.md#编号与变更;progress/linear.md	-	旧编号见编号与变更一节所链的迁移对照；外部登记见 Linear 一页	旧编号见 [迁移表]，外部登记见 [Linear]。
