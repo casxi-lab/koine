@@ -516,6 +516,13 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     }
   }
 
+  // ---- reserved rows: the tasks the `**SR：` line names (共用判据 SR; whether they are runnable is the join's) ----
+  const sr = /^\*\*SR：.*$/m.exec(doc.text);
+  if (sr) {
+    const named = new Set(scanRefs(sr[0], { bareNumbers: false }).filter(r => r.kind === 'work').map(r => r.id));
+    for (const t of out.tasks) if (named.has(t.id)) t.reserved = { runnable: false };
+  }
+
   // ---- structured prerequisite tables ----
   for (const t of doc.findTables({ headers: ['等待的判据', '前提'] })) out.edges.push(...criterionPrereqTable(t, project, path, ctx, out.diagnostics));
   for (const t of doc.findTables({ headers: h => h.includes('消费方') && h.some(x => /的落点$/.test(x)) })) {

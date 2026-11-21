@@ -27,8 +27,8 @@
 
 import { posix } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { Doc, DocShard, Entity, EntityId, HistoryRecord, Task } from '../shared/model.ts';
-import { normRepo, parseWorkId, scanRefs } from '../shared/ids.ts';
+import type { ContextEntry, Doc, DocShard, Entity, EntityId, HistoryRecord, Task } from '../shared/model.ts';
+import { scanRefs } from '../shared/ids.ts';
 import type {
   DependencyPart, NoteReason, PointerKind, SegmentKind, Slice, SliceContext, SliceNote, SlicePointer, SliceSegment,
 } from '../shared/slice.ts';
@@ -197,35 +197,6 @@ export class RepoFiles {
 /** The start-record template; its front matter has the `context` key from the commit that added it. */
 const TEMPLATE = 'templates/task-start.md';
 
-/** A context entry: koine's path, or another repository's `<key>@<commit>:<path>`, then `#anchor`. */
-export interface ContextEntry {
-  entry: string;
-  /** Repository key (koine is `casxi-build`). */
-  repo: string;
-  /** The commit another repository's entry names. */
-  rev?: string;
-  path: string;
-  anchor?: string;
-}
-
-const OTHER_REPOSITORY = /^([a-z][a-z0-9-]*)@([0-9a-f]{7,40}):(.+)$/;
-
-/** An entry's path without a leading `./`, which the check lets through (`./plans/koine.md` is
- *  `plans/koine.md`): the bundle, the files a context entry names and git all take it bare. */
-const entryPath = (path: string) => path.replace(/^(?:\.\/)+/, '');
-
-/** Split a context entry as written (docs/governance/metadata.md, 上下文条目). */
-export function parseContextEntry(entry: string): ContextEntry {
-  const hash = entry.indexOf('#');
-  const target = hash < 0 ? entry : entry.slice(0, hash);
-  const m = OTHER_REPOSITORY.exec(target);
-  return {
-    entry,
-    ...(m ? { repo: normRepo(m[1]), rev: m[2], path: entryPath(m[3]) } : { repo: 'casxi-build', path: entryPath(target) }),
-    ...(hash < 0 ? {} : { anchor: entry.slice(hash + 1) }),
-  };
-}
-
 /** The number of lines of a text split at newlines: the empty string after a final newline is not one. */
 const lineCount = (lines: readonly string[]) => (lines.at(-1) === '' ? lines.length - 1 : lines.length);
 
@@ -302,22 +273,6 @@ function rowOf(lines: string[], id: EntityId): number | undefined {
   const i = lines.findIndex(l => row.test(l));
   return i < 0 ? undefined : i + 1;
 }
-
-/** The cells of a table row, split on unescaped `|`. */
-const cells = (row: string) => row.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim());
-
-/** The line number (1-based) of the first line of the table that line `n` is in: its header. */
-export function tableHeaderLine(lines: readonly string[], n: number): number {
-  let i = n - 1;
-  while (i > 0 && lines[i - 1].startsWith('|')) i--;
-  return i + 1;
-}
-
-const headerOf = (lines: readonly string[], n: number) => lines[tableHeaderLine(lines, n) - 1];
-
-/** Task ids in a 承接任务 cell (backticked ids separated by 、, or —). */
-const tasksIn = (cell: string) =>
-  [...new Set(scanRefs(cell, { bareNumbers: false }).filter(r => r.kind === 'work' && parseWorkId(r.id)?.isTask).map(r => r.id))];
 
 /** A shared-criteria block: its first and last line (1-based). */
 interface Block { line: number; endLine: number }
@@ -485,24 +440,13 @@ class Slicer {
       if (!od.present || !od.src?.line || !od.tasks.includes(task.id)) continue;
       push(await this.draft('owner-decision', od.id, this.doc(od.src.path, od.id), od.src.line, od.src.line));
     }
-    // 6: findings the task owns.
+    // 6: findings the task owns: by the 承接任务 column where the table has it (Finding.assignees,
+    // which ownerTasks then is), else by the tasks 建议归属 names.
     for (const f of this.atlas.ofKind('finding')) {
-      if (!f.present || !f.src?.line) continue;
+      if (!f.present || !f.src?.line || !f.ownerTasks.includes(task.id)) continue;
       const doc = this.doc(f.src.path, f.id);
-      const lines = await this.linesOf(doc);
-      if (f.src.line > lines.length) this.broken(`${doc.path} has no line ${f.src.line} (for ${f.id})`);
-      const header = cells(headerOf(lines, f.src.line));
-      let owners: EntityId[];
-      let via: 'column' | 'owner-tasks';
-      if (header.at(-1) === '承接任务') {
-        const c = cells(lines[f.src.line - 1]);
-        owners = c.length === header.length ? tasksIn(c.at(-1)!) : [];
-        via = 'column';
-      } else {
-        owners = f.ownerTasks;
-        via = 'owner-tasks';
-      }
-      if (owners.includes(task.id)) push(await this.draft('finding', f.id, doc, f.src.line, f.src.line, { via }));
+      const via = f.assignees !== undefined ? 'column' : 'owner-tasks';
+      push(await this.draft('finding', f.id, doc, f.src.line, f.src.line, { via }));
     }
     // 7: dependencies.
     for (const id of task.deps) {
@@ -531,11 +475,11 @@ class Slicer {
       .filter((r): r is HistoryRecord & Doc => r?.kind === 'record' && (r as HistoryRecord).recordKind === 'start')
       .at(-1);
     if (!start) return { state: 'no-start-record', text: 'none: the task has no start record' };
-    const raw = start.frontMatter?.context;
-    if (!Array.isArray(raw)) return { state: 'no-context', record: start.id, text: `none: ${start.id} has no context key` };
+    const raw = start.context;
+    if (!raw) return { state: 'no-context', record: start.id, text: `none: ${start.id} has no context key` };
     let expanded = 0;
-    for (const entry of raw.map(e => String(e))) {
-      const got = await this.contextEntry(parseContextEntry(entry));
+    for (const entry of raw) {
+      const got = await this.contextEntry(entry);
       named.add(got.key);
       if (got.draft) {
         out.push(got.draft);

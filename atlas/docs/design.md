@@ -23,7 +23,9 @@ UI language: Chinese (labels as in koine). Code, comments and repo docs: English
   Read the one for your module before writing a parser. The koine checker
   `scripts/check_krepi_stages.py` encodes the authoritative ID, range and table rules; port its
   logic (IDs use ASCII look-arounds, ranges use EN DASH, cells split on unescaped `|`).
-- Front matter (docs/metadata-schema.md) is preferred when present; otherwise derive.
+- Front matter (koine's `docs/governance/metadata.md`, the only source of the keys, kinds and
+  relation types the extractor knows: `extractor/lib/metadata.ts` reads its tables at the commit
+  read) is preferred when present; otherwise derive.
   Record `fromFrontMatter` and a confidence level.
 - Parse tables by **header text**, not position. Header or vocabulary drift goes to
   `diagnostics` (never throw for a single bad row; never silently drop).
@@ -42,6 +44,7 @@ extractor/
   lib/md.ts            remark/mdast helpers: sections by heading, tables by header, links, line numbers
   lib/ids.ts           ID regexes, ranges, normalisation, mention scanning (ASCII look-arounds)
   lib/frontmatter.ts   front matter split + YAML parse (package `yaml`)
+  lib/metadata.ts      the tables of koine's docs/governance/metadata.md at the commit read (keys, kinds, groups)
   lib/slug.ts          GitHub-compatible heading anchors (github-slugger)
   sources/plans.ts     stage plans, project plans, target scopes, roadmap, capabilities
   sources/status.ts    status pages, progress/README, registers

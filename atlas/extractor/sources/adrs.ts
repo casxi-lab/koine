@@ -8,16 +8,17 @@
 // delivered task criteria (交付 …), concluded owner decisions (对 OD-… 作出结论, 结案 OD-…), basis
 // records and proposals (links in 依据), baselines (基线) and authority pointers (状态 "以 [X] 为准").
 //
-// Front matter (docs/metadata-schema.md §3) is preferred when present: date, status, projects,
-// relations, delivers, concludes and basis then come from it (structured), the prose is still read
-// for the header, decisions and diagnostics. Without front matter, relations are derived from the
+// Front matter (koine's docs/governance/metadata.md#adr) is preferred when present: date, status,
+// projects, relations, delivers, concludes and basis then come from it (structured), the prose is
+// still read for the header, decisions and diagnostics; its keys and relation types are those of the
+// page's two tables at the commit read (lib/metadata.ts), not checked without the page. Without
+// front matter, relations are derived from the
 // 关系 bullet (and the legacy keys 替代范围, 细化范围, 关联), from the title and decision-title
 // parentheticals, and from other ADRs' 后续变更 notes: a verb table, bracket constructions
 // (与 … 一致, 在 … 之内, 把 … 推广), post-ref phrases (… 的读法, … 适用, … 不变), a negation and
 // boilerplate filter (不修订, 正文不改, 先例, 无关), and quoted text ignored. One relation per
 // (type, target ADR); parts (决策 3 的 P2, ① 的 R-T5、R-T6, 复核条件第 1 条 …) are merged. These are
-// heuristics (structured = false); `deriveAdrFrontMatter` turns the result into a backfill block
-// with per-field confidence.
+// heuristics (structured = false).
 //
 // Decision schemes (survey adrs.md §5): prose (one decision), numbered (`1. text`), bold
 // (`1. **标题。**`), grouped (bold items under `### group`, numbering continuous), circled
@@ -37,6 +38,7 @@ import { originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../lib/md.ts';
+import { readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 
 /** Bump when the parse result changes shape or meaning (cache keys, consumers). */
 export const ADR_PARSER_VERSION = 1;
@@ -1136,25 +1138,9 @@ function stepsOf(all: MdListItem[], item: MdListItem, key: string): { n: number;
 }
 
 // ---------------------------------------------------------------------------------------------
-// Front matter (docs/metadata-schema.md §3)
+// Front matter (docs/governance/metadata.md#adr)
 
-export const ADR_FRONT_MATTER_KEYS = ['kind', 'date', 'status', 'projects', 'relations', 'delivers', 'concludes', 'basis'] as const;
-export const ADR_FM_RELATION_TYPES: AdrRelationType[] = [
-  'revises', 'reinterprets', 'supersedes', 'partially-supersedes', 'supplements', 'refines', 'extends', 'generalizes',
-  'implements', 'within', 'applies', 'consistent-with', 'overlaps', 'related',
-];
 const FM_STATUSES = ['proposed', 'accepted', 'superseded', 'partially-superseded'];
-
-export interface AdrFrontMatter {
-  kind: 'adr';
-  date: Day;
-  status: 'proposed' | 'accepted' | 'superseded' | 'partially-superseded';
-  projects: ProjectId[];
-  relations?: { type: AdrRelationType; adr: EntityId; part?: string }[];
-  delivers?: EntityId[];
-  concludes?: EntityId[];
-  basis?: EntityId[];
-}
 
 interface FmRead {
   date?: Day;
@@ -1169,7 +1155,7 @@ interface FmRead {
 const strings = (v: unknown): string[] | undefined =>
   Array.isArray(v) && v.every(x => typeof x === 'string' || typeof x === 'number') ? v.map(String) : undefined;
 
-function readFrontMatter(md: MdDoc, adr: EntityId, srcf: SrcFn, diagnostics: Diagnostic[]): FmRead | undefined {
+function readFrontMatter(md: MdDoc, adr: EntityId, srcf: SrcFn, diagnostics: Diagnostic[], rules?: MetadataRules): FmRead | undefined {
   const fm = md.frontMatter;
   if (fm.error) {
     diagnostics.push(diag('warning', 'adr-front-matter-invalid', `${adr}: front matter ignored: ${fm.error}`, srcf(fm.errorLine ?? 1)));
@@ -1183,7 +1169,7 @@ function readFrontMatter(md: MdDoc, adr: EntityId, srcf: SrcFn, diagnostics: Dia
     warn(`kind is ${JSON.stringify(d.kind)}, expected "adr"; ignored`);
     return undefined;
   }
-  for (const k of Object.keys(d)) if (!(ADR_FRONT_MATTER_KEYS as readonly string[]).includes(k)) warn(`has unknown key ${k}`);
+  if (rules?.adrKeys) for (const k of Object.keys(d)) if (!rules.adrKeys.has(k)) warn(`has unknown key ${k}`);
   const out: FmRead = {};
   if (typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) out.date = d.date;
   else warn('date is missing or not YYYY-MM-DD');
@@ -1204,7 +1190,8 @@ function readFrontMatter(md: MdDoc, adr: EntityId, srcf: SrcFn, diagnostics: Dia
     else for (const r of d.relations as unknown[]) {
       const o = r as Record<string, unknown>;
       const type = o?.type as AdrRelationType, to = o?.adr;
-      if (!ADR_FM_RELATION_TYPES.includes(type) || typeof to !== 'string' || !/^ADR-\d{4}$/.test(to)) {
+      const known = typeof type === 'string' && (rules?.adrRelationTypes?.has(type) ?? true);
+      if (!known || typeof to !== 'string' || !/^ADR-\d{4}$/.test(to)) {
         warn(`relation ${JSON.stringify(r)} is not {type, adr, part?} with a known type`);
         continue;
       }
@@ -1231,7 +1218,7 @@ function readFrontMatter(md: MdDoc, adr: EntityId, srcf: SrcFn, diagnostics: Dia
  * ParseCtx. Relations are this ADR's outgoing relations; inbound ones and relations noted in other
  * ADRs' 后续变更 are added by `linkAdrs`.
  */
-export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx): ParsedAdr {
+export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx, rules?: MetadataRules): ParsedAdr {
   const srcf = srcFactory(path, at);
   const md = parseMd(text);
   const diagnostics: Diagnostic[] = [];
@@ -1278,7 +1265,7 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx): 
     }
   }
 
-  const fm = readFrontMatter(md, id, srcf, diagnostics);
+  const fm = readFrontMatter(md, id, srcf, diagnostics, rules);
 
   // 日期
   const dateB = one('日期');
@@ -1592,7 +1579,7 @@ export interface AdrsPart extends Part {
 
 export async function extractAdrs(ctx: ExtractCtx): Promise<AdrsPart> {
   const paths = (await ctx.snap.list(DECISIONS_DIR)).filter(p => /^docs\/decisions\/[^/]+\.md$/.test(p));
-  const texts = await Promise.all(paths.map(p => ctx.snap.readText(p)));
+  const [texts, { rules }] = await Promise.all([Promise.all(paths.map(p => ctx.snap.readText(p))), readMetadataRules(ctx)]);
   const parsed: ParsedAdr[] = [];
   const diagnostics: Diagnostic[] = [];
   paths.forEach((path, i) => {
@@ -1601,7 +1588,7 @@ export async function extractAdrs(ctx: ExtractCtx): Promise<AdrsPart> {
       diagnostics.push(diag('error', 'adr-unreadable', `${path}: listed but not readable`, ctx.src(path)));
       return;
     }
-    parsed.push(parseAdr(text, path, ctx));
+    parsed.push(parseAdr(text, path, ctx, rules));
   });
   try {
     const log = await ctx.build.firstParentLog(ctx.buildHead, { paths: [DECISIONS_DIR.slice(0, -1)] });
@@ -1612,86 +1599,4 @@ export async function extractAdrs(ctx: ExtractCtx): Promise<AdrsPart> {
   const part = linkAdrs(parsed, ctx);
   part.diagnostics.unshift(...diagnostics);
   return { ...part, adrs: parsed.map(p => p.adr) };
-}
-
-// ---------------------------------------------------------------------------------------------
-// Front matter backfill
-
-export type Confidence = 'high' | 'heuristic' | 'owner';
-
-export interface DerivedAdrFrontMatter {
-  data: AdrFrontMatter;
-  confidence: Record<keyof AdrFrontMatter, Confidence>;
-}
-
-const fmPart = (p: string) => p.replace(/`/g, '').replace(/\$/g, '').trim();
-
-/**
- * The front matter block (docs/metadata-schema.md §3) for an ADR, with a confidence per field:
- * 'high' (read mechanically), 'heuristic' (derived from prose; review), 'owner' (curated; needs the
- * owner). Undefined for the redirect stub, which never gets front matter.
- */
-export function deriveAdrFrontMatter(adr: AdrX): DerivedAdrFrontMatter | undefined {
-  if (adr.status === 'redirect' || !adr.day) return undefined;
-  const fromFm = adr.fromFrontMatter;
-  const relations = adr.relations
-    .filter(r => r.type !== 'keeps' && ADR_FM_RELATION_TYPES.includes(r.type))
-    .map(r => {
-      const part = r.parts.map(fmPart).filter(Boolean).join('；');
-      return { type: r.type, adr: r.to, ...(part ? { part } : {}) };
-    });
-  const data: AdrFrontMatter = {
-    kind: 'adr',
-    date: adr.day,
-    status: adr.status === 'proposed' || adr.status === 'superseded' || adr.status === 'partially-superseded' ? adr.status : 'accepted',
-    projects: adr.projects,
-    ...(relations.length > 0 ? { relations } : {}),
-    ...(adr.delivers.length > 0 ? { delivers: adr.delivers } : {}),
-    ...(adr.concludes.length > 0 ? { concludes: adr.concludes } : {}),
-    ...(adr.basis.length > 0 ? { basis: adr.basis } : {}),
-  };
-  const h = (c: Confidence): Confidence => (fromFm ? 'high' : c);
-  const confidence: Record<keyof AdrFrontMatter, Confidence> = {
-    kind: 'high',
-    date: h(adr.dateText && parseAdrDate(adr.dateText).exact ? 'high' : 'heuristic'),
-    status: h(adr.statusHead ? 'high' : 'heuristic'),
-    projects: h(adr.projectsFrom === 'curated' ? 'owner' : 'heuristic'),
-    relations: h('heuristic'),
-    delivers: h('high'),
-    concludes: h('heuristic'),
-    basis: h('high'),
-  };
-  return { data, confidence };
-}
-
-const YAML_PLAIN_BAD = /[：#[\]{},"'`\\]|: |^[@*&!|>%?\-\s]|\s$|^$/;
-const YAML_SPECIAL = /^(?:true|false|yes|no|on|off|null|~|[-+]?\d[\d_.:eE+-]*)$/i;
-
-/** A YAML scalar for the block: plain when safe (and docs/metadata-schema.md §1 allows), else double-quoted. */
-export function yamlScalar(s: string, opts: { allowDate?: boolean } = {}): string {
-  if (opts.allowDate && /^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  if (!YAML_PLAIN_BAD.test(s) && !YAML_SPECIAL.test(s)) return s;
-  return `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-}
-
-const flowList = (xs: string[]) => `[${xs.map(x => yamlScalar(x)).join(', ')}]`;
-
-/**
- * Render the block: `---`, keys in schema order, lists in flow style, relations as a block list of
- * flow mappings, `---`. Ends with a newline; the file continues with one blank line and the H1.
- */
-export function renderAdrFrontMatter(fm: AdrFrontMatter): string {
-  const lines = ['---', `kind: ${fm.kind}`, `date: ${yamlScalar(fm.date, { allowDate: true })}`, `status: ${fm.status}`, `projects: ${flowList(fm.projects)}`];
-  if (fm.relations && fm.relations.length > 0) {
-    lines.push('relations:');
-    for (const r of fm.relations) {
-      lines.push(`  - {type: ${r.type}, adr: ${r.adr}${r.part ? `, part: "${r.part.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` : ''}}`);
-    }
-  }
-  for (const k of ['delivers', 'concludes', 'basis'] as const) {
-    const v = fm[k];
-    if (v && v.length > 0) lines.push(`${k}: ${flowList(v)}`);
-  }
-  lines.push('---');
-  return `${lines.join('\n')}\n`;
 }

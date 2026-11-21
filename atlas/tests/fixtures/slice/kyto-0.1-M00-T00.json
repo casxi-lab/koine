@@ -2,8 +2,8 @@
   "task": "kyto/0.1/M00/T00",
   "title": "工具链的比较与 ADR",
   "cap": 65536,
-  "bytes": 4622,
-  "keptBytes": 4622,
+  "bytes": 5643,
+  "keptBytes": 5643,
   "truncated": false,
   "segments": [
     {
@@ -116,6 +116,19 @@
       "bytes": 389,
       "keptBytes": 389,
       "text": "| OD-M02 | 2026-11-15 | 推荐项：工具链取 KiCad 10.0.8 与 build123d 0.13.0（组合 3）；四项规则照提案的推荐默认，含补充改写的版本固定；试跑与 ADR-0047 决策 3 不同的两处照实记录，不补 | [ADR-0048](../../docs/decisions/0048-kyto-cad-toolchain.md)；[决策记录](../history/kyto/2026-11-15-m00-t00-decision.md)：`kyto/0.1/M00/T00` D5 |\n"
+    },
+    {
+      "kind": "finding",
+      "id": "MD-07",
+      "via": "owner-tasks",
+      "repo": "casxi-build",
+      "path": "progress/projects/kyto-0.1.md",
+      "sha": "0ac94b306c068a141ee1f98ce5df83f7801b74cf",
+      "line": 95,
+      "endLine": 95,
+      "bytes": 1021,
+      "keptBytes": 1021,
+      "text": "| MD-07 | 2026-11-11 | ABSORBED | `casxi-build#339` | [ADR-0041](../../docs/decisions/0041-kyto-long-term-plan.md) 决策 19、20：带 CM5 连接器的板从 0.2 的起步载板起外协制板与贴片，电气设计源 PR 另设一级评审，DRC 与 ERC 的结果另记；`kyto/0.1/M00/T00` 的 D1、D3 写了命令行导出与规则检查能否无界面运行，没有写外协贴片所要的制造输出与这一级评审所要的 DRC、ERC 输出 | 已处置：纳入 `kyto/0.1/M00/T00` 的 [开工记录](../history/kyto/2026-11-15-m00-t00-start.md)（读法 R07、R11、R12、R23）：外协制板与贴片所要的制造输出（制板数据、BOM、贴片坐标、装配图）作 D1 的细化，DRC、ERC 的无界面命令、报告格式与退出状态作 D3 的细化（结果按护栏 4 作入库记录另记，D5 不加项），结构模型 PR 的 CI 可重现检查作 D3 的读法；外协本身、选板厂、逐次授权与投板前的外部评审不纳入（负责人另定，TS-11）；判据不改 |\n"
     }
   ],
   "context": {
@@ -150,6 +163,15 @@
       "path": "docs/decisions/0048-kyto-cad-toolchain.md",
       "sha": "0ac94b306c068a141ee1f98ce5df83f7801b74cf",
       "bytes": 14286
+    },
+    {
+      "kind": "adr",
+      "id": "ADR-0041",
+      "title": "kyto 长期规划与版本结构",
+      "repo": "casxi-build",
+      "path": "docs/decisions/0041-kyto-long-term-plan.md",
+      "sha": "0ac94b306c068a141ee1f98ce5df83f7801b74cf",
+      "bytes": 176698
     }
   ]
 }

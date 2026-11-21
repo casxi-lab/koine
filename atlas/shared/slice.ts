@@ -28,9 +28,9 @@ import type { Day, EntityId, RecordKind } from './model.ts';
  *   line, else its first H1.
  * - `owner-decision`: every owner-decision row on a status page (open table or 已决定) whose tasks
  *   include the task, in bundle order.
- * - `finding`: every finding row on a status page (the register or 已处置) the task owns, in bundle
- *   order: by the 承接任务 column in a table whose last column it is, else by `Finding.ownerTasks`
- *   (tasks named in 建议归属, except those read as declining it).
+ * - `finding`: every finding row on a status page (the register or 已处置) the task owns
+ *   (`Finding.ownerTasks`), in bundle order: by the 承接任务 column in a table that has it
+ *   (`Finding.assignees`), else by the tasks named in 建议归属, except those read as declining it.
  * - `dependency`: for each task of `Task.deps` (milestones and ranges expanded), in that order, its
  *   plan row, its status row and one line per record (as for `record`, every record).
  * - `context`: each entry of the `context` key of the task's latest start record, in the order
@@ -61,8 +61,8 @@ export interface SliceSegment {
   /** `record` segments and `dependency` record parts: the record's kind, day and file size in
    *  bytes. Not counted in the layer's bytes. */
   record?: { kind: RecordKind; day?: Day; bytes: number };
-  /** `finding` segments: how the task's ownership was read (`column`: the 承接任务 column;
-   *  `owner-tasks`: `Finding.ownerTasks`). */
+  /** `finding` segments: how the task's ownership was read (`column`: the 承接任务 column,
+   *  `Finding.assignees`; `owner-tasks`: the tasks 建议归属 names). */
   via?: 'column' | 'owner-tasks';
   /** `context` segments: where the text was read (`bundle`: the bundle's text shard; `git`: the
    *  repository's file at `sha`), and the entry's anchor, when it names a section. */

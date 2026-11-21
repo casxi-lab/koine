@@ -152,9 +152,10 @@ function task(id: string, line: number, fields: Record<string, unknown> = {}): E
     statusHistory: [], records: [], batches: [], prs: [], adrs: [], findings: [], artifacts: [], src: at('plans/krepi-0.1.md', line), ...fields,
   } as unknown as Entity;
 }
-const finding = (id: string, page: string, line: number, ownerTasks: string[], present = true) => ({
+/** A finding; `assignees` (its 承接任务 cell, in a table with the column) is then also `ownerTasks`, as the extractor reads it. */
+const finding = (id: string, page: string, line: number, ownerTasks: string[], present = true, assignees?: string[]) => ({
   id, kind: 'finding', title: id, project: 'krepi', number: id, text: '', owner: '', state: 'open', stateSource: 'column',
-  ownerTasks, present, src: at(page, line),
+  ownerTasks: assignees ?? ownerTasks, ...(assignees ? { assignees } : {}), present, src: at(page, line),
 }) as unknown as Entity;
 const od = (id: string, line: number, tasks: string[], present = true) => ({
   id, kind: 'owner-decision', title: id, project: 'krepi', number: id, question: '', concerns: '', tasks, state: 'open', present,
@@ -174,8 +175,8 @@ const ENTITIES: Entity[] = [
   od('OD-K01', 14, [T01]), od('OD-K04', 15, [T00]), od('OD-K02', 21, [T01]), od('OD-K03', 30, [T01], false),
   finding('KD-01', 'progress/projects/krepi-0.1.md', 27, [T01]), finding('KD-02', 'progress/projects/krepi-0.1.md', 28, [T00]),
   finding('KD-03', 'progress/projects/krepi-0.1.md', 40, [T01], false),
-  finding('DD-01', 'progress/projects/koine-0.1.md', 7, [T00]), finding('DD-02', 'progress/projects/koine-0.1.md', 8, [T01]),
-  finding('DD-03', 'progress/projects/koine-0.1.md', 14, []),
+  finding('DD-01', 'progress/projects/koine-0.1.md', 7, [T00], true, [T01]), finding('DD-02', 'progress/projects/koine-0.1.md', 8, [T01], true, []),
+  finding('DD-03', 'progress/projects/koine-0.1.md', 14, [], true, [T00, T01]),
   ...DOCS.map(d => d.entity),
 ];
 

@@ -8,7 +8,8 @@ finding, owner decision, record, document and PR.
 
 - Design: [docs/design.md](docs/design.md)
 - Data contract: [shared/model.ts](shared/model.ts)
-- koine metadata schema: [docs/metadata-schema.md](docs/metadata-schema.md)
+- Metadata rules (front matter keys, register columns): koine's
+  [docs/governance/metadata.md](../docs/governance/metadata.md), read at the commit the extractor reads
 
 This directory is the `atlas/` part of the private `casxi-lab/koine` repository (the coordination
 repository, formerly `casxi-build`); the site's own history before the move is the second parent of
@@ -75,6 +76,29 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
   `--ref casxi-build=…`).
+- Rules read from koine at the commit read, never kept here: the front matter kinds and keys of
+  history records and ADRs, the ADR relation types, the fields of the research, architecture,
+  governance and product documents and the target-research groups are the tables of koine's
+  `docs/governance/metadata.md` (`extractor/lib/metadata.ts`). A key or kind outside them is a
+  warning (`record-front-matter-key`, `record-front-matter-value`, `adr-front-matter-field`,
+  `doc-front-matter-key`; a `kind` other than the document's category, `doc-front-matter-kind`);
+  a table not where the page puts it is `table-header-drift`, a row the extractor cannot read (a
+  适用 term it does not know, a group row that is not a directory and a project key) is
+  `metadata-rules-unread`, and a commit without the page gets the one info
+  `metadata-rules-missing`. Without its table no key, relation type or field is checked and a
+  record's `kind` is checked only against the record kinds the site models; a document's `kind`
+  is checked against its category either way. A target-research document belongs to its group's
+  project (`docs/research/cas-target/` to kalyx).
+- Findings registers: the 承接任务 column, where a table has it, names the tasks that handle a
+  finding (`Finding.assignees`, then also `ownerTasks`); a cell that is not `—` or backticked task
+  ids joined by `、` is the warning `finding-assignee-format` and names none, an id no stage plan
+  defines (or a cancelled task) is the warning `finding-assignee-unknown`. Without the column the
+  tasks are read from 建议归属. A reserved row is a task its stage plan's `**SR：` line names
+  (`Task.reserved`); while PLANNED it is runnable only when a finding it handles is open: by the
+  column of an OPEN row of its own status page where that page has the column
+  (`Version.assigneeColumn`), else by 建议归属 of an open finding of any page. Where the page has
+  the column, `active-slot-mismatch` also reports an idle reserved row that 下一步 lists and an
+  IN PROGRESS one it does not.
 
 `npm run query` answers questions about one entity from a bundle that already exists; it never
 runs the extractor and never writes to the bundle:
@@ -141,15 +165,13 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
      the criteria its batch ticks), else by its first H1; the record's kind, day and file size
      come with it.
   5. `owner-decision`: the owner-decision rows, open or decided, whose tasks include the task.
-  6. `finding`: the findings register rows, open or disposed, that are the task's: by the
-     承接任务 column in a table whose last column it is, else by the tasks the extractor reads
-     from 建议归属 (`Finding.ownerTasks`). Limit: that reading can take a backticked task id for
-     one that declines the finding when a later clause of the cell declines something else; such
-     a row is not in that task's slice until its page has the column.
+  6. `finding`: the findings register rows, open or disposed, that are the task's
+     (`Finding.ownerTasks`): by the 承接任务 column where the table has it, else by the tasks the
+     extractor reads from 建议归属.
   7. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
      row, its status row and one line of each of its records (as in 4).
   8. `context`: the entries of the `context` key of the task's latest start record, in the order
-     written (see below).
+     written (`HistoryRecord.context`, which the extractor reads from the front matter; see below).
 - Context entries (the 上下文条目 of koine's `docs/governance/metadata.md`): a koine path, or
   another repository's `<repository>@<commit>:<path>`, either followed by `#` and the anchor of a
   Markdown heading. An entry gives the whole file, or the section from the heading with that
