@@ -13,7 +13,7 @@
 | koine/0.1/G00 | COMPLETE | PASS | 4 个任务；T00–T03 COMPLETE |
 | koine/0.1/G01 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
-| koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01、T04 COMPLETE |
+| koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01、T04 COMPLETE；T05 已开工 |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，空闲（已处置 6 项） |
 | koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00、T03 COMPLETE |
 
