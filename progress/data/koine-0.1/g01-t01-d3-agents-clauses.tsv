@@ -95,6 +95,6 @@ C093	AGENTS.md:28	1	重复	CONTRIBUTING.md#提交前检查	-	文档变更运行 
 C094	AGENTS.md:28	2	重复	CONTRIBUTING.md#提交前检查;docs/governance/tracking.md#文档元数据	DD-13：本句列的种类不全	check-docs 用本仓 `.venv` 中按 `requirements.txt` 装的 PyYAML 检查 YAML 头，ADR、提案、历史记录与模板的 YAML 头按 [文档元数据] 写；
 C095	AGENTS.md:28	3	重复	CONTRIBUTING.md#提交前检查 第 3 项	-	变更提交钩子才重测其有效、非法和边界标题。
 C096	AGENTS.md:29	1	重复	docs/governance/task-scoping.md TS-09;CONTRIBUTING.md#分支与提交粒度	-	krepi、kalyx、kosmo、kyto 与 koine 每批对应一个 Task ID 与一个 PR，记录在 YAML 头之后的第一行写明本批勾选的判据，并写进 YAML 头；
-C097	AGENTS.md:29	2	只在 AGENTS	目标：CONTRIBUTING.md#分支与提交粒度 批次一条	盘点 F3 3.2；项目组 AGENTS“一份记录合并后再开下一批”更严，不在仓库中	完成适用验证后先提交并推送，再推进下一批。
+C097	AGENTS.md:29	2	只在 AGENTS	目标：CONTRIBUTING.md#分支与提交粒度 单起一条（适用五个项目，不并入只写 krepi 的批次一条）	盘点 F3 3.2；项目组 AGENTS“一份记录合并后再开下一批”更严，不在仓库中	完成适用验证后先提交并推送，再推进下一批。
 C098	AGENTS.md:29	3	重复	docs/governance/tracking.md#工作状态与验证结果、#功能与证明联合验收;docs/governance/task-scoping.md TS-12	按同义计	未完成的审计、形式化或目标运行范围须保留明确状态；
 C099	AGENTS.md:29	4	重复	docs/governance/task-scoping.md TS-07 第 1、2 项	-	预算用尽，或连续 2 批既未勾选判据也未推进计数型判据，即停止并上报。
