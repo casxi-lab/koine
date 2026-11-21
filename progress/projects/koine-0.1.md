@@ -13,7 +13,7 @@
 | koine/0.1/G00 | COMPLETE | PASS | 4 个任务；T00–T03 COMPLETE |
 | koine/0.1/G01 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
-| koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01、T04 COMPLETE |
+| koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01、T04 COMPLETE；T05 已开工 |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 2 个任务；T01（预留）已开工，空闲（已处置 6 项） |
 | koine/0.1/C00 | IN PROGRESS | NOT RUN | 4 个任务；T00、T03 COMPLETE |
 
@@ -34,7 +34,7 @@
 | koine/0.1/A01/T02 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T04 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-20-a01-t04-start.md)、[批 1](../history/koine/2026-11-20-a01-t04-batch1.md)、[计划变更](../history/koine/2026-11-20-a01-t04-plan-change.md)、[关闭](../history/koine/2026-11-20-a01-t04-close.md)；六个 skill（OD-D13、OD-D15）；登记 DD-40–DD-46、DD-48、DD-49、DD-56–DD-59；预算 2 批，用 2 |
-| koine/0.1/A01/T05 | PLANNED | NOT RUN | 承接 DD-50–DD-54、DD-59；[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)、[计划变更 2](../history/koine/2026-11-20-g01-t01-plan-change.md) |
+| koine/0.1/A01/T05 | IN PROGRESS | NOT RUN | 已开工，判据未勾选；承接 DD-50–DD-54、DD-59；[开工](../history/koine/2026-11-20-a01-t05-start.md)：D1 10 项、D2 2 项、D3 1 项；[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)、[计划变更 2](../history/koine/2026-11-20-g01-t01-plan-change.md)；预算 1 批，用 0 |
 | koine/0.1/A02/T00 | PLANNED | NOT RUN | — |
 | koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 6 项；[开工](../history/koine/2026-11-18-a02-t01-start.md)；批 [1](../history/koine/2026-11-18-a02-t01-batch1.md)–[6](../history/koine/2026-11-19-a02-t01-batch6.md)；D1–D5 各 6/6；`atlas/` 的 PR 用 6/6 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
@@ -46,7 +46,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
-1. `koine/0.1/A01/T05`（A 线）：本批判据待开工记录；剩余预算 1 批。
+1. `koine/0.1/A01/T05`（A 线，已开工）：本批判据 D1–D3（批 1，关闭）；剩余预算 1 批。
 2. `koine/0.1/G01/T01`（G/C 线）：本批判据待开工记录；剩余预算 4 批。
 
 ## 待负责人决定
@@ -114,7 +114,6 @@
 | DD-54 | 2026-11-20 | OPEN | `koine/0.1/A01/T05` 的[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)起草时照 `koine-plan-change` 做的核对 | `koine-plan-change` 第 5 步只转到护栏 9 的脚本检查，没有转到阶段计划 [推进队列](../../plans/koine-0.1.md#推进队列) 一节“计划变更的检查”要求的活动位核对：抽取器按读法表 TS-17 一格算出每条线的活动位，与“下一步”核对（诊断 `active-slot-mismatch`） | `koine/0.1/A01/T05` 的 D1 第 (9) 项（OD-D16） | `koine/0.1/A01/T05` |
 | DD-55 | 2026-11-20 | OPEN | `koine/0.1/A01/T05` 的[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)起草时照 `koine-plan-change` 做的核对 | 止损线是实例化预算的 1.5 倍（[koine 交付计划](../../plans/koine.md#版本)“止损”一条），没有写结果不是整数时怎样写：新建 `koine/0.1/A01/T05` 后仓库根的批为 31 批、1.5 倍为 46.5 批，[预算与止损](../../plans/koine-0.1.md#预算与止损) 照 kalyx 0.1 预算一条的“超过 37 个”写“超过 46 批即超出”。这是规则页的缺漏，不属 skill | 交负责人：写法属 koine 交付计划（规则页）；负责人 2026-11-20 定另登，不并入计划变更 skill 的任务（OD-D16） | — |
 | DD-56 | 2026-11-20 | OPEN | `koine/0.1/A01/T04` 批 2（D4 试用：`krepi/0.1/F00/T05`） | `koine-plan-change` 第 4 步对每次计划变更都要复制 [计划变更记录模板](../../templates/plan-change-record.md)，krepi 另登进 [旧编号对照](../../plans/krepi-id-migration.md)；没有随开工记录 PR 一起做的计划变更这一形式。krepi 开工时的计划变更自 `krepi/0.1/F02/T00`（2026-11-08）起共 8 次，最近两次是 `krepi/0.1/F02/T01`（2026-11-19）与 `krepi/0.1/F00/T05`（2026-11-20，koine#556），都只在旧编号对照加一节“开工时的计划变更”、与开工记录同一个 PR，开工记录写负责人的决定，没有另写记录；[读法表](../../docs/governance/task-scoping.md#读法表) TS-06 一行与 [跟踪约定](../../docs/governance/tracking.md#编号与变更) 也没有写这种情形要不要另写记录。与 DD-50 第 (2) 项（开工记录合并之后的计划变更）不同 | 交负责人：先定规则页（读法表 TS-06 一行）怎样写，skill 再照它改；`koine/0.1/A01/T05` 的 D1 已冻结为十项（OD-D16、OD-D19），纳入它要经计划变更，或另定承接 | — |
-| DD-57 | 2026-11-20 | OPEN | `koine/0.1/A01/T04` 批 2（D4 试用：`krepi/0.1/F00/T05`） | `koine-review` 第 2 步定要不要审、几个人审，krepi 一项只链到陈述 PR、A2 规格与[规格审查](../../docs/governance/proof-development.md#规格审查)（其中另有精化行、组合行的实现审查）；[krepi 交付计划](../../plans/krepi.md#任务行与执行) 没有写开工与关闭记录的核对、其余 krepi PR（如 krepi#64）的审查级别与人数，kalyx 的 [评审分级](../../plans/kalyx.md#精简规则) 有记录的级 0 与代码的级 1，kosmo、kyto 照它。试用中这几处的核对人数都由会话自定，没有调用 `koine-review` | 交 krepi：评审规则是 krepi 交付计划的内容，koine 不改含义（[项目边界](../../plans/koine.md#项目边界)）；告知 krepi 线，它接收时在自己的发现登记中另登一条，本条记 TRANSFERRED；规则写定之后 `koine-review` 第 2 步的 krepi 一项加链接，由届时改 skill 的任务做 | — |
 | DD-59 | 2026-11-20 | OPEN | `koine/0.1/A01/T04` 批 2（D4 试用：`krepi/0.1/F00/T05` 的关闭记录，koine#559） | [krepi 0.1 状态页](krepi-0.1.md#下一步)“下一步”第 4 项写 `krepi/0.1/V02/T00`“`krepi/0.1/F00/T05` 关闭后进入活动位”，F00/T05 却已在同一 PR 关闭；抽取器照“…后进入活动位”读作不在活动位，与按 TS-17 算出的不符，main@`83235eca` 上 `active-slot-mismatch` 为 1。`koine-record` 第 4 步只链到投影的规则，没有转到抽取器的活动位核对（同 DD-54 之于计划变更） | 措辞交 krepi 线，下一份 krepi 记录改写（经负责人转告）；skill 一侧为 `koine/0.1/A01/T05` 的 D1 第 (10) 项：负责人 2026-11-20 定并入（OD-D19） | `koine/0.1/A01/T05` |
 
 ### 已处置
@@ -150,3 +149,4 @@
 | DD-48 | 2026-11-20 | RESOLVED | `koine/0.1/A01/T04` 批 2（`koine-handoff` 草稿的独立审查） | 交出与接手一条线时要不要告知别的线、告知什么、别的线怎样找到接手的会话，以及交出之后交出方是否就不再推进这条线、不再动交接说明列出的 worktree，仓库与项目组的 `AGENTS.md`（`/Volumes/Repository/projects/calculator/AGENTS.md`，不在仓库中）都没有写：项目组 AGENTS“会话规则”一节的“交接说明”一条只定位置与互相链接，[koine 交付计划](../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条只管改共享页面的 PR。实例：2026-11-19 发给“Kalyx 0.2”会话的几份告知与征询没有送到 11-14 交接之后的 kalyx 会话，改由负责人转达；kalyx 11-14 的交接说明写明 krepi 线已转到另一账号，给 krepi 的通知交负责人转发。`koine-handoff` 第 6、11 步要用，skill 只写“仓库中还没有权威页” | 交负责人决定落点，候选是写进项目组 AGENTS“会话规则”一节的“交接说明”一条（同 DD-40–DD-44 的落点；不属于 koine 仓库，[项目边界](../../plans/koine.md#项目边界)）；写入之后 skill 的两步改指该条；已处置：负责人 2026-11-20 定写进项目组 AGENTS，写入它的“会话规则”一节“交接说明”一条；`koine-handoff` 第 6、11 步改指该条，第 5 步交接说明的各项加有往来的线（`koine/0.1/A01/T04` [关闭记录](../history/koine/2026-11-20-a01-t04-close.md)） | — |
 | DD-49 | 2026-11-20 | RESOLVED | `koine/0.1/A01/T04` 批 2（`koine-handoff` 草稿的独立审查） | 项目组 AGENTS“会话规则”一节的“交接说明”一条只给路径模式 `artifacts/handoff/<线>/<UTC 日期>-<任务>.md`：`<线>` 与 `<任务>` 怎样写没有例子（koine 一个会话同时持有 A 与 G/C 两条线；kalyx 11-14 的交接写作“kalyx 0.2 线”），同一天同一任务第二次交接时文件名重复（kosmo 2026-11-18 的交接当晚交回原账号，追记在同一份的末节），追记还是另起一份也没有写。`koine-handoff` 第 5、8 步照抄占位写法，没有自定 | 交负责人决定写法，写进项目组 AGENTS 的“交接说明”一条；skill 不自定写法，定下之后照该条改第 5、8 步的例子（如需要）。与 DD-48 分开登记：一条是要不要告知的规则，一条是已有规则中的写法，可以分别定；已处置：负责人 2026-11-20 定写法，写入项目组 AGENTS“会话规则”一节的“交接说明”一条；`koine-handoff` 第 5 步改指该条，第 8 步原已指向该条，两步都不写例子（`koine/0.1/A01/T04` [关闭记录](../history/koine/2026-11-20-a01-t04-close.md)） | — |
 | DD-58 | 2026-11-20 | RESOLVED | `koine/0.1/A01/T04` 批 2（本线的偏离） | 2026-11-20 本线的协调会话与它派出的工作流代理在 `koine/0.1/A01/T05` 计划变更的起草、本任务批 2 的备料与 `koine/0.1/A02/T00`、`koine/0.1/G01/T01` 两份开工草稿中只读了 `SKILL.md`，没有用 Skill 工具调用 skill（负责人问起后补调用，之后的工作流在提示中要求调用）；仓库与项目组的 `AGENTS.md`（`/Volumes/Repository/projects/calculator/AGENTS.md`，不在仓库中）都没有写交给工作流或子代理的工作也要调用 skill | 已处置：负责人 2026-11-20 定写进项目组 AGENTS，写入它的“会话规则”一节“工作流与子代理也调用 skill”一条；`koine-line`“按手上的事转到别的 skill”一节开头加一句指向该条（`koine/0.1/A01/T04` [关闭记录](../history/koine/2026-11-20-a01-t04-close.md)） | — |
+| DD-57 | 2026-11-20 | TRANSFERRED | `koine/0.1/A01/T04` 批 2（D4 试用：`krepi/0.1/F00/T05`） | `koine-review` 第 2 步定要不要审、几个人审，krepi 一项只链到陈述 PR、A2 规格与[规格审查](../../docs/governance/proof-development.md#规格审查)（其中另有精化行、组合行的实现审查）；[krepi 交付计划](../../plans/krepi.md#任务行与执行) 没有写开工与关闭记录的核对、其余 krepi PR（如 krepi#64）的审查级别与人数，kalyx、kosmo、kyto 的交付计划各有评审分级的表（[kalyx](../../plans/kalyx.md#精简规则)、[kosmo](../../plans/kosmo.md#精简规则)、[kyto](../../plans/kyto.md#精简规则)），三家相同的只有记录为级 0（1 轮、1 个视角）。试用中这几处的核对人数都由会话自定，没有调用 `koine-review` | 交 krepi：评审规则是 krepi 交付计划的内容，koine 不改含义（[项目边界](../../plans/koine.md#项目边界)）；告知 krepi 线，它接收时在自己的发现登记中另登一条，本条记 TRANSFERRED；规则写定之后 `koine-review` 第 2 步的 krepi 一项加链接，由届时改 skill 的任务做；已移交：krepi 0.1 的 KD-236（[发现登记](krepi-0.1.md#发现登记)；koine#561，`e88e9cef`）；“发现”一格中评审分级一句照 krepi 的指正改正（[开工记录](../history/koine/2026-11-20-a01-t05-start.md#dd-57-的移交)） | — |
