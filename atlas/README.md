@@ -208,9 +208,12 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
 - Lifecycles (the documents' `lifecycle`, see above; nothing changes for a bundle without them): a
   context entry that names a frozen or archived document is not expanded but listed as a `context`
   pointer with its lifecycle and the note that the default reading leaves such documents out; a
-  segment or pointer of a legacy document carries `lifecycle` and its `successor`s, and a pointer
-  to a frozen or archived document its `lifecycle`. Only documents of the bundle have a lifecycle:
-  another koine file a context entry names is read through git as before.
+  `context` segment or a pointer of a legacy document carries `lifecycle` and its `successor`s, and
+  a pointer to a frozen or archived document its `lifecycle`. Only documents of the bundle have a
+  lifecycle: another koine file a context entry names is read through git as before. The other
+  segments (1–7) are the task's own plan row, status row, records and so on: a task of an archived
+  project (cas, kyma) has them in archived files, and they are sliced as before, with no lifecycle
+  (koine's `docs/governance/documents.md#生命周期`: lifecycles do not change the two layers).
 - Context entries (the 上下文条目 of koine's `docs/governance/metadata.md`): a koine path, or
   another repository's `<repository>@<commit>:<path>`, either followed by `#` and the anchor of a
   Markdown heading. An entry gives the whole file, or the section from the heading with that
@@ -270,9 +273,10 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   is abbreviated to 7 characters (a pointer without one has no `@<commit>`); `<size>` is
   `<bytes> bytes`, for a truncated segment the lines and bytes kept of the whole, for a pointer of
   unknown size `unknown bytes`; a record's line ends with its kind, day and file size; a pointer
-  has its title when it has one and its note when it has one. A segment or pointer of a legacy,
-  frozen or archived document then has `; <lifecycle>` (a legacy one `; legacy, successor <a>, <b>`
-  when its front matter names them), before a pointer's note. With `--json`, one object of the
+  has its title when it has one and its note when it has one. A `context` segment of a legacy
+  document, and a pointer of a legacy, frozen or archived document, then has `; <lifecycle>` (a
+  legacy one `; legacy, successor <a>, <b>` when its front matter names them), before a pointer's
+  note; other segments have none, also when their file is archived. With `--json`, one object of the
   types in [shared/slice.ts](shared/slice.ts): the task, the cap, the bytes and the bytes kept,
   every segment in order with its kind, source, bytes, whether it was cut, and the text kept, how
   the context key was read, and the pointers with their notes.
