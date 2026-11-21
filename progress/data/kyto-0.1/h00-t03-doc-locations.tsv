@@ -7,5 +7,4 @@ docs/scope.md	:108	Bench self-test 一行：planned 改为按实的状态，写�
 README.md	:102–126	Status：工具已能做的加上自检，:124–126 的 “It has no bench self-test…” 改写，尚不能做的照实（D6）	1
 CONTRIBUTING.md	:251–262	Hardware-in-the-loop bench 开头：只在批 1 给出自检的运行方法时改	1
 CONTRIBUTING.md	:424–437	Tool 一条的成员与职责：只在批 1 加成员或目录时改	1
-CONTRIBUTING.md	:21–40	Building and checking：只在批 1 加 Rust 目标或检查步骤时改	1
 AGENTS.md	:107–110	Cargo 工作区与 tools/ 的说明：只在批 1 加成员时改	1
