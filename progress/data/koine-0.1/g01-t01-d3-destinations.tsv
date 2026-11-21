@@ -1,0 +1,100 @@
+id	location	class	destination	home	reach	note
+C001	AGENTS.md:3	路由	路由：开工、续作、选任务	progress/WORKSPACE.md;docs/governance/repositories.md	progress/WORKSPACE.md：直接;docs/governance/repositories.md：经 progress/WORKSPACE.md	-
+C002	AGENTS.md:3	重复	硬规则 1	docs/governance/tracking.md#一次工作的记录流程 第 1 步;CONTRIBUTING.md#分支与提交粒度 末条	docs/governance/tracking.md：直接;CONTRIBUTING.md：未达	“保留已有工作”对“不改写其他任务的工作”按同义计
+C003	AGENTS.md:4	路由	路由：开工、续作、选任务	tools/skills/koine-line/SKILL.md	tools/skills/koine-line/SKILL.md：直接	A01/T04 关闭批改写本行
+C004	AGENTS.md:4	路由	路由：开工、续作、选任务	tools/skills/README.md	tools/skills/README.md：直接	A01/T04 关闭批改写本行
+C005	AGENTS.md:5	重复	硬规则 2	docs/governance/task-scoping.md TS-17	docs/governance/task-scoping.md：直接	-
+C006	AGENTS.md:5	重复	硬规则 2	docs/governance/task-scoping.md TS-06	docs/governance/task-scoping.md：直接	-
+C007	AGENTS.md:5	重复	硬规则 2	docs/governance/task-scoping.md TS-01、TS-08	docs/governance/task-scoping.md：直接	-
+C008	AGENTS.md:5	重复	硬规则 2	docs/governance/task-scoping.md TS-07（含“然后结束本次工作”与第 3 项）	docs/governance/task-scoping.md：直接	-
+C009	AGENTS.md:5	路由	路由：改计划、写 ADR	plans/krepi.md;plans/kalyx.md;plans/kosmo.md;plans/kyto.md;plans/koine.md	plans/krepi.md：直接;plans/kalyx.md：直接;plans/kosmo.md：直接;plans/kyto.md：直接;plans/koine.md：直接	-
+C010	AGENTS.md:6	重复	路由：仓库、产品名、冻结的旧树与测试归属	docs/governance/repositories.md 页首	docs/governance/repositories.md：直接	-
+C011	AGENTS.md:6	重复	路由：仓库、产品名、冻结的旧树与测试归属	docs/governance/repositories.md#设计和证据归属;CONTRIBUTING.md#实现仓库文档与初始化要求;plans/koine.md#仓库与工具	docs/governance/repositories.md：直接;CONTRIBUTING.md：经 docs/governance/repositories.md;plans/koine.md：未达	-
+C012	AGENTS.md:6	重复	路由：仓库、产品名、冻结的旧树与测试归属	docs/governance/repositories.md 页首;docs/governance/linear.md#建立与维护	docs/governance/repositories.md：直接;docs/governance/linear.md：未达	-
+C013	AGENTS.md:6	重复	路由：仓库、产品名、冻结的旧树与测试归属	docs/governance/repositories.md 页首、#新仓库创建清单 第 1 条、#仓库	docs/governance/repositories.md：直接	-
+C014	AGENTS.md:6	路由	路由：仓库、产品名、冻结的旧树与测试归属	docs/governance/repositories.md#产品名	docs/governance/repositories.md：直接	-
+C015	AGENTS.md:7	重复	硬规则 6	plans/krepi.md 的“旧计划”一条	plans/krepi.md：经 docs/governance/repositories.md	-
+C016	AGENTS.md:7	重复	硬规则 6	docs/governance/repositories.md#仓库 casxi-system 一行	docs/governance/repositories.md：直接	-
+C017	AGENTS.md:7	重复	路由：仓库、产品名、冻结的旧树与测试归属	plans/krepi.md 的“搬运带移植记录”一条	plans/krepi.md：经 docs/governance/repositories.md	-
+C018	AGENTS.md:7	重复	路由：仓库、产品名、冻结的旧树与测试归属	docs/governance/tracking.md#功能与证明联合验收;docs/governance/repositories.md#仓库	docs/governance/tracking.md：未达;docs/governance/repositories.md：直接	-
+C019	AGENTS.md:8	重复	硬规则 6	CONTRIBUTING.md#文档信息归属 冻结材料一行;docs/governance/documents.md#生命周期	CONTRIBUTING.md：经 docs/governance/documents.md;docs/governance/documents.md：直接	-
+C020	AGENTS.md:8	重复	硬规则 6	docs/governance/repositories.md#仓库 casxi-cas 一行	docs/governance/repositories.md：直接	AGENTS 写“在 ADR-0024 合并后打”是过时的将来时（盘点 F3 3.13）
+C021	AGENTS.md:8	重复	路由：仓库、产品名、冻结的旧树与测试归属	plans/kalyx.md 的移植记录一条	plans/kalyx.md：经 docs/governance/repositories.md	-
+C022	AGENTS.md:8	重复	硬规则 6	docs/governance/repositories.md#仓库 casxi-cas 一行	docs/governance/repositories.md：直接	-
+C023	AGENTS.md:9	路由	路由：文档的归属、写法与检查	CONTRIBUTING.md	CONTRIBUTING.md：直接	-
+C024	AGENTS.md:9	重复	硬规则 3	CONTRIBUTING.md#文档信息归属 表下第一句	CONTRIBUTING.md：直接	-
+C025	AGENTS.md:9	重复	硬规则 3	CONTRIBUTING.md#文档信息归属 两行;docs/governance/tracking.md#一次工作的记录流程 第 4 步	CONTRIBUTING.md：直接;docs/governance/tracking.md：经 CONTRIBUTING.md	-
+C026	AGENTS.md:10	重复	路由：编号、状态值、证据与 Linear	docs/governance/tracking.md#标识与职责	docs/governance/tracking.md：直接	-
+C027	AGENTS.md:10	重复	路由：编号、状态值、证据与 Linear	docs/governance/tracking.md#标识与职责	docs/governance/tracking.md：直接	-
+C028	AGENTS.md:10	重复	路由：编号、状态值、证据与 Linear	docs/governance/tracking.md#标识与职责	docs/governance/tracking.md：直接	-
+C029	AGENTS.md:10	重复	路由：编号、状态值、证据与 Linear	docs/governance/tracking.md#标识与职责 末段	docs/governance/tracking.md：直接	-
+C030	AGENTS.md:10	重复	路由：编号、状态值、证据与 Linear	docs/governance/tracking.md#标识与职责 末段	docs/governance/tracking.md：直接	-
+C031	AGENTS.md:10	重复	路由：编号、状态值、证据与 Linear	docs/governance/tracking.md#编号与变更	docs/governance/tracking.md：直接	-
+C032	AGENTS.md:11	重复	路由：产品目标与设计	docs/decisions/0005-rust-microkernel.md 决策 1;docs/architecture/overview.md#已确认方向	docs/decisions/0005-rust-microkernel.md：直接;docs/architecture/overview.md：直接	-
+C033	AGENTS.md:11	重复	路由：产品目标与设计	docs/decisions/0005-rust-microkernel.md 决策 1、2	docs/decisions/0005-rust-microkernel.md：直接	-
+C034	AGENTS.md:11	重复	路由：产品目标与设计	CONTRIBUTING.md#文档信息归属;docs/architecture/microkernel.md	CONTRIBUTING.md：未达;docs/architecture/microkernel.md：经 docs/architecture/overview.md	-
+C035	AGENTS.md:11	重复	路由：产品目标与设计	docs/architecture/overview.md#运行约束;docs/decisions/0005-rust-microkernel.md	docs/architecture/overview.md：直接;docs/decisions/0005-rust-microkernel.md：直接	-
+C036	AGENTS.md:12	重复	路由：产品目标与设计	docs/architecture/overview.md#运行约束;docs/governance/repositories.md#系统仓库内的边界;plans/kosmo.md 第 3 行;docs/decisions/0007-userspace-standard-libraries.md 决策 3	docs/architecture/overview.md：直接;docs/governance/repositories.md：经 docs/architecture/overview.md;plans/kosmo.md：未达;docs/decisions/0007-userspace-standard-libraries.md：直接	D3 逐条复核后补出处：前两页只写 UI 可用 std，kosmo 一半在 kosmo 交付计划第 3 行与 ADR-0007 决策 3；冻结表不改
+C037	AGENTS.md:12	重复	路由：产品目标与设计	docs/architecture/overview.md#运行约束	docs/architecture/overview.md：直接	-
+C038	AGENTS.md:12	重复	路由：产品目标与设计	docs/decisions/0007-userspace-standard-libraries.md;docs/architecture/overview.md#已确认方向	docs/decisions/0007-userspace-standard-libraries.md：直接;docs/architecture/overview.md：直接	-
+C039	AGENTS.md:13	重复	路由：产品目标与设计	docs/product/capabilities.md CAP-13;docs/architecture/interfaces.md 第 77 行;docs/decisions/0009-native-runtime-providers.md;docs/architecture/overview.md#已确认方向	docs/product/capabilities.md：直接;docs/architecture/interfaces.md：经 docs/architecture/overview.md;docs/decisions/0009-native-runtime-providers.md：直接;docs/architecture/overview.md：直接	D3 逐条复核后改出处：原列的 ADR-0003 决策 6 是原始决定、写 MicroPython 为引擎候选，不含“完整 CPython 生态”；总览只留“本地形式化必需”；冻结表不改
+C040	AGENTS.md:13	重复	路由：产品目标与设计	docs/decisions/0009-native-runtime-providers.md;docs/architecture/interfaces.md 第 77 行;docs/architecture/standard-library-support.md 第 66 行;docs/product/capabilities.md CAP-22	docs/decisions/0009-native-runtime-providers.md：直接;docs/architecture/interfaces.md：经 docs/architecture/overview.md;docs/architecture/standard-library-support.md：经 docs/architecture/overview.md;docs/product/capabilities.md：直接	D3 逐条复核后改出处：原列的 runtime-integration.md 为 legacy（ADR-0058 决策 10），ADR-0003 决策 6 为原始决定；冻结表不改
+C041	AGENTS.md:13	重复	路由：产品目标与设计	docs/decisions/0005-rust-microkernel.md 实施与证据;docs/architecture/runtime-integration.md	docs/decisions/0005-rust-microkernel.md：直接;docs/architecture/runtime-integration.md：经 docs/architecture/overview.md	-
+C042	AGENTS.md:14	重复	路由：内核形式化与证明	plans/krepi.md#形式化验证的组织;docs/governance/tracking.md#编号与变更	plans/krepi.md：直接;docs/governance/tracking.md：直接	-
+C043	AGENTS.md:14	重复	路由：内核形式化与证明	docs/governance/tracking.md#功能与证明联合验收	docs/governance/tracking.md：直接	-
+C044	AGENTS.md:14	重复	路由：内核形式化与证明	docs/governance/tracking.md#编号与变更;docs/governance/proof-development.md#触发检查	docs/governance/tracking.md：直接;docs/governance/proof-development.md：直接	-
+C045	AGENTS.md:14	重复	路由：内核形式化与证明	plans/krepi.md#验证分级	plans/krepi.md：直接	-
+C046	AGENTS.md:14	重复	路由：内核形式化与证明	docs/governance/proof-development.md#需求到执行路径的追踪	docs/governance/proof-development.md：直接	-
+C047	AGENTS.md:14	重复	路由：内核形式化与证明	docs/product/capabilities.md 内核形式化一段;docs/decisions/0008-kernel-formal-verification.md	docs/product/capabilities.md：经 docs/governance/tracking.md;docs/decisions/0008-kernel-formal-verification.md：直接	-
+C048	AGENTS.md:15	重复	路由：内核形式化与证明	docs/governance/tracking.md#编号与变更、#功能与证明联合验收	docs/governance/tracking.md：直接	-
+C049	AGENTS.md:15	重复	路由：内核形式化与证明	docs/governance/tracking.md#功能与证明联合验收;docs/governance/task-scoping.md TS-13	docs/governance/tracking.md：直接;docs/governance/task-scoping.md：经 CONTRIBUTING.md	-
+C050	AGENTS.md:15	重复	路由：内核形式化与证明	CONTRIBUTING.md#证明驱动的功能开发;docs/architecture/overview.md#已确认方向	CONTRIBUTING.md：直接;docs/architecture/overview.md：未达	-
+C051	AGENTS.md:15	重复	路由：内核形式化与证明	plans/krepi.md#任务行与执行 缺陷与重设计通道;docs/governance/proof-development.md#证明驱动修复 第 5 步;CONTRIBUTING.md#证明驱动的功能开发 第 2 段	plans/krepi.md：直接;docs/governance/proof-development.md：直接;CONTRIBUTING.md：直接	D3 逐条复核后补出处：通道 (a) 只写最小反例、修复与回归；“重证影响闭包”与缺陷的一般写法在后两处；冻结表不改
+C052	AGENTS.md:15	重复	路由：内核形式化与证明	plans/krepi.md#任务行与执行 缺陷与重设计通道	plans/krepi.md：直接	-
+C053	AGENTS.md:15	重复	路由：内核形式化与证明	plans/krepi.md#任务行与执行 缺陷与重设计通道	plans/krepi.md：直接	-
+C054	AGENTS.md:15	重复	路由：内核形式化与证明	docs/governance/proof-development.md#规格审查、#ai-agent-参与证明	docs/governance/proof-development.md：直接	-
+C055	AGENTS.md:15	重复	路由：内核形式化与证明	docs/governance/proof-development.md#证明驱动修复	docs/governance/proof-development.md：直接	-
+C056	AGENTS.md:15	重复	路由：内核形式化与证明	docs/governance/proof-development.md#证明驱动修复;docs/governance/task-scoping.md#读法表 TS-14	docs/governance/proof-development.md：直接;docs/governance/task-scoping.md：经 CONTRIBUTING.md	-
+C057	AGENTS.md:15	重复	路由：内核形式化与证明	docs/governance/proof-development.md#功能准入与遗留范围	docs/governance/proof-development.md：直接	-
+C058	AGENTS.md:16	重复	路由：文档的归属、写法与检查	CONTRIBUTING.md#文档信息归属 技术语义一行	CONTRIBUTING.md：直接	-
+C059	AGENTS.md:16	重复	路由：文档的归属、写法与检查	CONTRIBUTING.md#文档信息归属 CAS 提案记录一行;docs/governance/documents.md#类别表	CONTRIBUTING.md：直接;docs/governance/documents.md：直接	“研究文档是背景”与 documents.md#冻结清单 末段（CAS 目标研究仍是 kalyx 目标全集的定义来源）字面不一；改写后只留链接
+C060	AGENTS.md:16	重复	硬规则 6	docs/governance/documents.md#冻结清单	docs/governance/documents.md：直接	-
+C061	AGENTS.md:17	重复	路由：产品目标与设计	krepi@5448b88:docs/architecture.md#multicore-by-design;docs/product/capabilities.md CAP-23;plans/krepi-target-scope.md	krepi docs/architecture.md：本行行内路径;docs/product/capabilities.md：直接;plans/krepi-target-scope.md：经 docs/architecture/overview.md	-
+C062	AGENTS.md:17	重复	路由：产品目标与设计	krepi@5448b88:docs/conventions/smp.md;docs/architecture/cas-system-codesign.md	krepi docs/conventions/smp.md：未达;docs/architecture/cas-system-codesign.md：经 docs/architecture/overview.md	-
+C063	AGENTS.md:17	重复	路由：产品目标与设计	docs/architecture/overview.md#已确认方向;docs/decisions/0006-required-multicore-parallelism.md;plans/krepi-target-scope.md CAP-23 一行;docs/product/capabilities.md CAP-23	docs/architecture/overview.md：直接;docs/decisions/0006-required-multicore-parallelism.md：直接;plans/krepi-target-scope.md：经 docs/architecture/overview.md;docs/product/capabilities.md：直接	D3 逐条复核后补出处：前两处不写 1/2/4 核，ADR-0006 后续变更写明验收以 krepi 目标全集 CAP-23 一行为准；冻结表不改
+C064	AGENTS.md:18	重复	路由：产品目标与设计	docs/architecture/cas-system-codesign.md	docs/architecture/cas-system-codesign.md：经 docs/architecture/overview.md	-
+C065	AGENTS.md:18	重复	路由：产品目标与设计	docs/architecture/cas-system-codesign.md#高频调用模块的汇编优化	docs/architecture/cas-system-codesign.md：经 docs/architecture/overview.md	-
+C066	AGENTS.md:19	重复	路由：产品目标与设计	docs/decisions/0004-raspberry-pi-5-platform.md;docs/decisions/0039-kyto-form-families-and-cm5-platform.md 第 147 行;plans/krepi.md#功能验收的共同要求	docs/decisions/0004-raspberry-pi-5-platform.md：直接;docs/decisions/0039-kyto-form-families-and-cm5-platform.md：直接;plans/krepi.md：经 docs/product/capabilities.md	D3 逐条复核后改出处：原列的 ADR-0003 决策 1 在“当时的决策”一节，不在“已采纳的 ADR”口径内；冻结表不改
+C067	AGENTS.md:19	重复	路由：编号、状态值、证据与 Linear	docs/governance/tracking.md#工作状态与验证结果	docs/governance/tracking.md：直接	-
+C068	AGENTS.md:19	重复	路由：编号、状态值、证据与 Linear	docs/governance/tracking.md#工作状态与验证结果	docs/governance/tracking.md：直接	-
+C069	AGENTS.md:20	重复	硬规则 7	CONTRIBUTING.md#实现仓库文档与初始化要求	CONTRIBUTING.md：直接	-
+C070	AGENTS.md:20	重复	硬规则 7	CONTRIBUTING.md#实现仓库文档与初始化要求	CONTRIBUTING.md：直接	-
+C071	AGENTS.md:20	重复	路由：在实现仓库开 PR、合并	plans/krepi.md 的“文档语言与角度”一条;docs/governance/repositories.md#新仓库创建清单 第 6 条	plans/krepi.md：经 CONTRIBUTING.md;docs/governance/repositories.md：直接	-
+C072	AGENTS.md:20	重复	硬规则 7	CONTRIBUTING.md#实现仓库文档与初始化要求 首段末句;plans/koine.md#仓库与工具;CONTRIBUTING.md#目录与语言	CONTRIBUTING.md：直接;plans/koine.md：未达;CONTRIBUTING.md：直接	D3 逐条复核后补出处：#目录与语言 回指 AGENTS，不回指的是前两处；冻结表不改
+C073	AGENTS.md:20	路由	硬规则 7	CONTRIBUTING.md	CONTRIBUTING.md：直接	-
+C074	AGENTS.md:21	重复	路由：在实现仓库开 PR、合并	docs/governance/repositories.md#系统仓库内的边界;plans/krepi.md#仓库内部布局与拆仓触发	docs/governance/repositories.md：直接;plans/krepi.md：经 CONTRIBUTING.md	-
+C075	AGENTS.md:21	重复	路由：在实现仓库开 PR、合并	docs/governance/repositories.md#系统仓库内的边界	docs/governance/repositories.md：直接	-
+C076	AGENTS.md:21	重复	路由：在实现仓库开 PR、合并	docs/governance/repositories.md#系统仓库内的边界	docs/governance/repositories.md：直接	-
+C077	AGENTS.md:21	重复	路由：在实现仓库开 PR、合并	docs/governance/repositories.md#系统仓库内的边界	docs/governance/repositories.md：直接	-
+C078	AGENTS.md:21	重复	路由：在实现仓库开 PR、合并	docs/governance/submodules.md	docs/governance/submodules.md：直接	-
+C079	AGENTS.md:22	重复	路由：在实现仓库开 PR、合并	docs/governance/repositories.md#系统仓库内的边界;docs/decisions/0033-kosmo-long-term-plan.md	docs/governance/repositories.md：直接;docs/decisions/0033-kosmo-long-term-plan.md：经 docs/governance/repositories.md	-
+C080	AGENTS.md:22	重复	路由：在实现仓库开 PR、合并	plans/kosmo.md 的“依赖”一条;docs/governance/repositories.md#仓库	plans/kosmo.md：经 docs/governance/repositories.md;docs/governance/repositories.md：直接	-
+C081	AGENTS.md:22	重复	路由：在实现仓库开 PR、合并	docs/governance/repositories.md#系统仓库内的边界	docs/governance/repositories.md：直接	-
+C082	AGENTS.md:23	只在 AGENTS	硬规则 5	CONTRIBUTING.md#提交前检查 第 1 项（批 3 移入）	CONTRIBUTING.md：直接	只以硬规则一句摘要出现
+C083	AGENTS.md:24	重复	路由：编号、状态值、证据与 Linear	docs/governance/linear.md#建立与维护	docs/governance/linear.md：直接	-
+C084	AGENTS.md:24	重复	路由：编号、状态值、证据与 Linear	docs/governance/linear.md#同步与回读	docs/governance/linear.md：直接	-
+C085	AGENTS.md:24	重复	路由：编号、状态值、证据与 Linear	docs/governance/tracking.md#编号与变更	docs/governance/tracking.md：直接	-
+C086	AGENTS.md:25	重复	路由：在实现仓库开 PR、合并	CONTRIBUTING.md#实现仓库文档与初始化要求、#提交信息、#本地启用;docs/governance/repositories.md#新仓库创建清单 第 3 条	CONTRIBUTING.md：直接;docs/governance/repositories.md：直接	“不改全局配置”按 #本地启用 的“不要通过全局 hooksPath”计
+C087	AGENTS.md:25	只在 AGENTS	硬规则 4	CONTRIBUTING.md#分支与提交粒度 末条（批 3 移入）	CONTRIBUTING.md：直接	只以硬规则一句摘要出现
+C088	AGENTS.md:26	重复	路由：改计划、写 ADR	plans/krepi.md 的“随重新立项取消的工作”一条	plans/krepi.md：直接	-
+C089	AGENTS.md:26	重复	路由：改计划、写 ADR	plans/krepi.md 同一条	plans/krepi.md：直接	-
+C090	AGENTS.md:26	重复	路由：改计划、写 ADR	plans/krepi.md 同一条;docs/governance/task-scoping.md TS-12	plans/krepi.md：直接;docs/governance/task-scoping.md：经 plans/kalyx.md	-
+C091	AGENTS.md:26	重复	硬规则 2	docs/governance/task-scoping.md TS-17	docs/governance/task-scoping.md：直接	-
+C092	AGENTS.md:27	重复	路由：文档的归属、写法与检查	CONTRIBUTING.md#数学式	CONTRIBUTING.md：直接	-
+C093	AGENTS.md:28	重复	硬规则 5	CONTRIBUTING.md#提交前检查	CONTRIBUTING.md：直接	-
+C094	AGENTS.md:28	重复	硬规则 5	CONTRIBUTING.md#提交前检查;docs/governance/tracking.md#文档元数据	CONTRIBUTING.md：直接;docs/governance/tracking.md：直接	DD-13：硬规则 5 链接跟踪约定的“文档元数据”一节，不再列种类
+C095	AGENTS.md:28	重复	硬规则 5	CONTRIBUTING.md#提交前检查 第 3 项	CONTRIBUTING.md：直接	-
+C096	AGENTS.md:29	重复	硬规则 4	docs/governance/task-scoping.md TS-09;CONTRIBUTING.md#分支与提交粒度	docs/governance/task-scoping.md：经 CONTRIBUTING.md;CONTRIBUTING.md：直接	-
+C097	AGENTS.md:29	只在 AGENTS	硬规则 4	CONTRIBUTING.md#分支与提交粒度 单起一条（批 3 移入）	CONTRIBUTING.md：直接	只以硬规则一句摘要出现
+C098	AGENTS.md:29	重复	路由：编号、状态值、证据与 Linear	docs/governance/tracking.md#工作状态与验证结果、#功能与证明联合验收;docs/governance/task-scoping.md TS-12	docs/governance/tracking.md：直接;docs/governance/task-scoping.md：经 docs/governance/tracking.md	按同义计
+C099	AGENTS.md:29	重复	硬规则 2	docs/governance/task-scoping.md TS-07 第 1、2 项	docs/governance/task-scoping.md：直接	-
