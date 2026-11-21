@@ -26,7 +26,7 @@
 | koine/0.1/G00/T02 | COMPLETE | PASS | D1–D5 勾选；ADR-0056；[开工](../history/koine/2026-11-18-g00-t02-start.md)、[批 1](../history/koine/2026-11-18-g00-t02-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t02-close.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T03 | COMPLETE | PASS | D1–D5 勾选；ADR-0058；[开工](../history/koine/2026-11-19-g00-t03-start.md)、[批 1](../history/koine/2026-11-19-g00-t03-batch1.md)、[关闭](../history/koine/2026-11-19-g00-t03-close.md)；登记 DD-19、DD-22–DD-25；预算 2 批，用 2 |
 | koine/0.1/G01/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0059；[开工](../history/koine/2026-11-19-g01-t00-start.md)、[关闭](../history/koine/2026-11-20-g01-t00-close.md)；D1 88/88、D3 115/115；登记 DD-47；预算 2 批，用 1 |
-| koine/0.1/G01/T01 | IN PROGRESS | NOT RUN | D1 勾选；[开工](../history/koine/2026-11-20-g01-t01-start.md)、[批 1](../history/koine/2026-11-20-g01-t01-batch1.md)、[计划变更](../history/koine/2026-11-20-g01-t01-plan-change.md)：D3 7 项；纳入 DD-13，登记 DD-65；预算 4 批，用 1 |
+| koine/0.1/G01/T01 | IN PROGRESS | NOT RUN | D1、D2 勾选；[开工](../history/koine/2026-11-20-g01-t01-start.md)、[批 1](../history/koine/2026-11-20-g01-t01-batch1.md)、[批 2](../history/koine/2026-11-20-g01-t01-batch2.md)、[计划变更](../history/koine/2026-11-20-g01-t01-plan-change.md)：D3 7 项；纳入 DD-13，登记 DD-65、DD-70；预算 4 批，用 2 |
 | koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
 | koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T00 | COMPLETE | PASS | D1–D5 勾选；[开工](../history/koine/2026-11-19-a01-t00-start.md)、[批 1](../history/koine/2026-11-19-a01-t00-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t00-close.md)；纳入 DD-03，登记 DD-21、DD-26；预算 2 个 `atlas/` 的 PR，用 2 |
@@ -48,7 +48,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
 1. `koine/0.1/A02/T00`（A 线，已开工）：本批判据 D2、D3（批 1）；剩余预算 3 个 `atlas/` 的 PR。
-2. `koine/0.1/G01/T01`（G/C 线，已开工）：本批判据 D2（批 2）；剩余预算 3 批。
+2. `koine/0.1/G01/T01`（G/C 线，已开工）：本批判据 D3（批 3）；剩余预算 2 批。
 
 ## 待负责人决定
 
@@ -114,6 +114,7 @@
 | DD-64 | 2026-11-20 | OPEN | `koine/0.1/A01/T05` 关闭（`kosmo/0.1/F02/T01` 的 skill 试用回报，见[关闭记录](../history/koine/2026-11-20-a01-t05-close.md#试用回报)） | `koine-review` 第 6 步要把每条意见的处置写进批次记录，与第 5 步所引的 [kosmo 评审规则](../../plans/kosmo.md#精简规则)（历史记录只写审查结论、轮数、视角数与链接）和 TS-19 的约 8 KB 相冲：`kosmo/0.1/F02/T01` 批 1 的记录改后到 8,211 字节，再压到 8,051。处置明细可放的数据文件目录（如 [kosmo 0.1 的数据文件](../data/kosmo-0.1/README.md)）与批次记录模板“剩余判据与下一批”一节，`koine-review` 与 `koine-record` 都没有转到，交给下一批的事项只记在了续作文件 | 改 skill 的下一个 koine 任务：`koine-review` 第 6 步照第 5 步所引的各线规则写，并转到数据文件目录；`koine-record` 的批次记录一节转到模板的该节；不在本任务的十项之内 | — |
 | DD-65 | 2026-11-20 | OPEN | `koine/0.1/G01/T01` 批 1 | 总览项目行工作状态的规则（[跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，本批加入）由 `scripts/check_krepi_stages.py` 与抽取器两处核对：两边在 PLANNED、IN PROGRESS 两个值上判定的行相同（批 1 head、开工提交 `koine@705135de` 与 `casxi-build@ae0f6469` 上），另有两处不同，真实数据上都没有出现：(1) 写 BLOCKED、COMPLETE 或 CANCELLED 时检查报错，`atlas/extractor/sources/status.ts` 的 `extractStatus` 只在写 PLANNED 或 IN PROGRESS 时比较，`readme-state-stale` 不报；(2) 行的第一个链接不是阶段状态页时检查报错，同一文件的 `parseProgressReadme` 取该行任一指向 `progress/projects/` 的链接，`sources/plans-projects.ts` 的 `parseProjects` 取第一个链接、不合格式时不设当前版本（由 join 从版本补上），都不报。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/g01-t01/batch1/`）：在批 1 的 worktree 中把 kosmo 一行改写 BLOCKED、kyto 一行的前两个链接对调，检查报 2 条 error，`npm run sync -- --worktree ..` 的数据包中没有 `readme-*` 诊断（`raw/control-check.txt`） | `koine/0.1/A02/T02`：抽取器随规则对齐，照 [检查的唯一来源](../../plans/koine.md#仓库与工具) 两边结果一致。原应归预留行，但它的条目已满 6 个上限（共用判据 SR），照 SR 的“超限”与 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-16 由计划变更新建 S 级任务行承接；负责人 2026-11-20（America/Los_Angeles）定由新建一个 S 级任务承接（㉛，OD-D20），即同日[计划变更](../history/koine/2026-11-20-a02-t02-plan-change.md)新建的这一行；不影响推送程序，来源任务的 D1 不因它停止（其开工记录） | `koine/0.1/A02/T02` |
 | DD-66 | 2026-11-20 | OPEN | `koine/0.1/A02/T00` 开工 | DD-12 的 kyto 一半：[kyto 目标全集](../../plans/kyto-target-scope.md#代码目录) 的“代码目录”一节（8 个域、133 个代码，每个代码格链接 `docs/research/kyto-target/` 中它的小节）不被抽取器读成代码条目：`koine@ad2567b9` 的 `atlas/extractor/sources/plans-scope.ts` 中 `parseKytoScope` 按「条目名」读 kyto 的目标全集，代码格的链接只读成文件级的一般链接（kosmo 的代码表由同一文件的 `parseCodeScope` 读成代码条目）。[文档元数据](../../docs/governance/metadata.md#代码) 的“与代码表”一条对三组同样要求 `codes` 中的代码在本组代码表中恰有一行、首格链接它的小节，抽取器读 kyto 研究的 `codes` 时因此对不到代码条目 | 把这一节读成代码条目是新读一张表，站点上 kyto 的目标全集随之多出 133 个条目，不在 `koine/0.1/A02/T00` D2“读四类文档的 YAML 字段”之内（TS-01），其[开工记录](../history/koine/2026-11-20-a02-t00-start.md#发现)不纳入（设计定）；交负责人决定由哪个任务承接；是新的读法，属预留行“不含”的新功能，不归预留行；不影响推送程序 | — |
+| DD-70 | 2026-11-20 | OPEN | `koine/0.1/G01/T01` 批 2 | `koine-impl-pr` 第 2 步写“该仓库的主 checkout、远端、钩子与提交身份见 `progress/WORKSPACE.md` 中它的一行”；本批照开工记录 D2 把各行的钩子与提交身份合为 [工作区](../WORKSPACE.md) 页首一句，各行只留用途、路径、分支、远端与核对基线，这一步所说的“它的一行”不再有钩子与提交身份 | 改 skill 的下一个 koine 任务把这一步改为“页首与它的一行”；skill 不在 `koine/0.1/G01/T01` 内（其开工记录“不含”），读者经页首一句仍找得到 | — |
 
 ### 已处置
 
