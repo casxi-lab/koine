@@ -1,0 +1,17 @@
+id	criterion	kind	check
+C01	D1	单元测试	用 fixture 的规则页覆盖：路径规则的每种写法、“不含”、archive/ 前缀、命中 0 行与 2 行、取值次序的每一步；切片中 context 指向归档文件、必读层链到 legacy 文件；搜索的默认排除与开关
+C02	D1	真实数据	PR head 的数据包中，每份 Markdown 的类别与 scripts/check_documents.py 的 categorise、生命周期与它的 lifecycle 逐份相同，差异为 0；该函数不读四类文档的 lifecycle 字段，写了这个字段的文件改与字段值比对（基线上 0 份）
+C03	D1	真实数据	Node 与 Python 两份 glob 实现在 PR head 的全部文件上逐文件比对，差异为 0；docKind 与类别的对照表写进 PR 正文；koine/0.1/A01/T01 的切片金样如有变化，逐行说明
+C04	D1	CI	CI 用 Node 24：PR 2 的 CI 运行中 path.posix.matchesGlob 不出警告（本机 Node 26 不出）
+C05	D2	单元测试	用 fixture 覆盖：两种表头；本列的各种写法与错写；scripts/test_krepi_stages.py 的 S1–S12 改成同样场景的 fixture 与期望；DD-28 的两种写法，修复前失败；四类的 7 个键与组表；跨项目编号的核对（DD-10）
+C06	D2	真实数据	五个阶段状态页逐项比对，抽取器与 check_krepi_stages.py 的函数在同一提交上差异为 0：每页的表头种类；有本列的页上每行本列的值与 OPEN 行承接的任务集合；每条预留行的状态、有没有 OPEN 承接行、依赖是否都 COMPLETE，以及该脚本对它的要求（必须列在“下一步”、不得列出或不要求）
+C07	D2	真实数据	旧表头的四页检查脚本不按本列计算（ADR-0056 决策 14、17）：比对两边都认作旧表头、检查对其预留行没有要求；抽取器照原读法的结果单列进 PR 正文，加列之后由 koine/0.1/C00/T02 D3、D4 按列比对
+C08	D2	其他	带 context 的开工记录（开工提交上 13 份）读出的值与它们的 YAML 逐项相同；在 PR head 的临时 worktree 中把 scripts/fixtures/four-kinds/ 的 3 份放回原路径（不提交），以 --worktree 读，读出的值与 YAML 逐键相同
+C09	D3	单元测试	fixture 的 metadata.md 只在共用键表中加一个键：带这个键的记录不再报 record-front-matter-key；ADR 的键表同样做一例；去掉一个键时会报出，这是反例
+C10	D3	检索与真实数据	git grep 在 atlas/ 中找不到 RECORD_FM_KEYS、ADR_FRONT_MATTER_KEYS、ADR_FM_RELATION_TYPES 与 metadata-schema；真实数据上 record-front-matter-key 不再报表中已有的键（开工提交上 13 条都是 context），另有报出的逐条说明
+C11	D4	单元测试	(a) 在临时 git 仓库中，内容改动、只改链接路径、纯改名各一例；(b) 不钉住、钉住、标明历史、reference 页中的链接各一例
+C12	D4	真实数据	PR head 上 (a)、(b) 报出的逐条列进 PR 正文，条数不是判据（基线上 (a) 0 处、(b) 29 处，附表 a02-t00-lists.tsv 的 L18、L19）
+C13	D6	单元测试	用 fixture 数据包覆盖：每个字段；每种状态；待人定；退出码
+C14	D6	真实数据	四类文档：覆盖冻结的 84 份；到 PR head 已删去或移走的写明去向（TS-06），新增的同样输出、单独列出；每份按候选值写进临时副本的 YAML 头，要人填写的键与待人定的值用占位值补上，跑 check_metadata.py：kind、date、baseline、codes 四个键的报错为 0；待人定的行逐条列出
+C15	D6	真实数据	承接任务：覆盖冻结的五页两张表的 424 行，增减的写法同 C14
+C16	D6	重跑与用途	同一数据包运行两次，输出逐字节相同；数据包与输出的 SHA-256 写进 PR 正文；koine/0.1/C00/T01 与 koine/0.1/C00/T02 对输出的要求见工件目录 start-details.md 第 9 节

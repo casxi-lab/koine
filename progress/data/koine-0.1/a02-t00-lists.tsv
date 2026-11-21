@@ -1,0 +1,23 @@
+id	list	criteria	source	baseline	start	command
+L01	阶段状态页的发现登记：krepi 0.1	D2;D6	progress/projects/krepi-0.1.md	旧表头；主表 148 行、已处置 87 行（OPEN 148、RESOLVED 75、ABSORBED 11、TRANSFERRED 1）；在 LEGACY_FINDING_HEADER 中	-	final/scripts/readings.py 的 status pages 一节
+L02	同上：kalyx 0.2	D2;D6	progress/projects/kalyx-0.2.md	旧表头；22 行、4 行（OPEN 22、RESOLVED 2、DEFERRED 2）；在 LEGACY_FINDING_HEADER 中	-	同 L01
+L03	同上：kosmo 0.1	D2;D6	progress/projects/kosmo-0.1.md	旧表头；39 行、32 行（OPEN 39、RESOLVED 28、ABSORBED 3、TRANSFERRED 1）；在 LEGACY_FINDING_HEADER 中	-	同 L01
+L04	同上：kyto 0.1	D2;D6	progress/projects/kyto-0.1.md	旧表头；11 行、15 行（OPEN 11、ABSORBED 12、RESOLVED 3）；在 LEGACY_FINDING_HEADER 中	-	同 L01
+L05	同上：koine 0.1	D2;D6	progress/projects/koine-0.1.md	新表头；28 行、37 行（OPEN 28、RESOLVED 28、TRANSFERRED 6、ABSORBED 3）；不在 LEGACY_FINDING_HEADER 中	26 行、40 行（DD-10、DD-12、DD-28 移入已处置，登记 DD-66）	同 L01
+L06	五页两张表合计	D2;D6	L01–L05	423 行	424 行	同 L01
+L07	koine 0.1 中 OPEN 行按承接任务列承接的任务	D2	progress/projects/koine-0.1.md#发现登记	koine/0.1/A01/T03：DD-31；koine/0.1/A02/T00：DD-10、DD-12、DD-18、DD-28；koine/0.1/C00/T01：DD-11；koine/0.1/C00/T02：DD-09；含 koine/0.1/A02/T01 的 0 行；已处置中含本任务的 0 行	koine/0.1/A01/T03：DD-31；koine/0.1/C00/T01：DD-11；koine/0.1/C00/T02：DD-09；含本任务或 koine/0.1/A02/T01 的 OPEN 行 0	同 L01 的 OPEN assignee 行
+L08	预留行（各阶段计划的 SR 一条）	D2	plans/krepi-0.1.md;plans/kalyx-0.2.md;plans/kosmo-0.1.md;plans/kyto-0.1.md;plans/koine-0.1.md;plans/kalyx-0.1.md	4 条：krepi/0.1/F03/T10、krepi/0.1/F03/T11、krepi/0.1/V00/T08；koine/0.1/A02/T01（PLANNED，预留，已处置 6 项）；kalyx 0.2、kosmo 0.1、kyto 0.1 与已关闭的 kalyx 0.1 没有 SR 一条	-	final/scripts/readings.py 的 reserved rows 一节（五份计划都读，另读 kalyx 0.1）
+L09	类别表与冻结清单	D1	docs/governance/documents.md#类别表;docs/governance/documents.md#冻结清单	21 类；13 组；check_documents.load_rules 读取 0 错	-	final/scripts/readings.py 前三节
+L10	atlas/ 之外的文件的类别与生命周期	D1;D4	git ls-files	1,199 个，未归类与多重命中 0；生命周期（不读 YAML 字段）active 122、reference 685、archived 392、frozen 0、legacy 0	1,202 个；reference 688（加本记录与两份附表）	final/scripts/readings.py 第 4–6 节
+L11	四类文档（不含 frozen 与 archived）	D2;D6	docs/governance/documents.md#类别表	84 份：研究 63（域文档 58、共用约定页 4、专题 1）、架构 12、治理 8、产品 1；有 YAML 头的 0 份，写了 lifecycle 的 0 份	-	final/scripts/readings.py 的 four kinds 两节;final/scripts/d6_readings.py
+L12	数据包中 docKind 与类别的对照	D1	main/data/core.json	带 docKind 的 Markdown 1,011 份，32 种组合，19 种 docKind 对 18 个类别	1,012 份（加本记录），组合不变	final/scripts/crosstab.py
+L13	metadata.md 的表	D2;D3	docs/governance/metadata.md#adr;docs/governance/metadata.md#历史记录;docs/governance/metadata.md#研究架构治理与产品	ADR 的键 8、关系种类 14；记录的种类 17、共用键 11、另有的键 14；提案的键 7；四类文档能机械填写 4 个、要人填写 3 个；研究的组表 4 行	-	final/scripts/readings.py 的 metadata.md 各节
+L14	抽取器中另写的键表	D3	atlas/extractor/sources/records.ts:2325;atlas/extractor/sources/records.ts:161;atlas/extractor/sources/adrs.ts:1141;atlas/extractor/sources/adrs.ts:1142;atlas/docs/metadata-schema.md	RECORD_FM_KEYS 24 个（缺 context）；RECORD_KINDS 17 种（缺 step、integration，另有派生的 ledger、evidence）；ADR_FRONT_MATTER_KEYS 8 个；ADR_FM_RELATION_TYPES 14 种；英文副本 1 份	-	git grep -n 的四个常量名，见 start-details.md 第 7 节
+L15	带 context 的开工记录	D2;D3	progress/history/	12 份：koine 8、krepi 2、kosmo 1、kyto 1	13 份（加本记录）	final/scripts/readings.py 末节
+L16	抽取器中的诊断种类（静态）	D4;D5	atlas/extractor/**/*.ts	210 个：按出现过的最高级别 error 30、warning 111、info 69；其中 9 个只经辅助函数 say 或变量级别写出：artifact-dropped、artifact-not-at-head、artifact-path-resolved、artifact-pin-dropped、artifact-pinned-last、artifact-repinned、join-dangling-ref、repo-missing、repo-no-head	-	final/scripts/diag_codes.py（并入审查补的两种写法）
+L17	数据包中的诊断	D3;D4;D5	main/data/core.json	44 种，error 0；warning 2 种 13 条：record-front-matter-key 12（都是 context）、search-budget 1；info 42 种	record-front-matter-key 13（加本记录）	final/scripts/diag_summary.py
+L18	D4 (a)：冻结或归档的文件在 main 上被改	D4	main 首父链 4df2bbb9..ad2567b9	改动归档文件 163 处（koine#505 4、#509 121、#543 38），按迁移的例外归一之后实质改动 0	-	final/scripts/frozen_edits.py <worktree> 4df2bbb9
+L19	D4 (b)：现行页不钉住提交地链接冻结文件	D4	生命周期为 active 的页	链到 frozen 或 archived 文件的 Markdown 链接 141 处，在 30 个文件中；同一行没有标明历史的 29 处，在 27 行（含 DD-39 的两处与 docs/architecture/cas-system-codesign.md:130）	-	final/scripts/frozen_refs.py;final/scripts/frozen_basis.py
+L20	D6：研究的可机械填写字段	D6	docs/research/	有日期行 62 份，缺 1 份（docs/research/cas-target/a-special-functions.md）；有快照提交 60 份，按份去重 101 个，页首写作 main@ 的 104 处；域文档 58 份，代码小节 885 个	-	final/scripts/d6_readings.py
+L21	D6：旧表头四页的承接任务候选	D6	L01–L04	358 行；“建议归属”推出承接任务的 253 行，带拒绝的 22 行	-	final/scripts/d6_readings.py
+L22	atlas/ 的测试基线	D5	atlas/	typecheck 通过；vitest（CASXI_REPOS 指向空目录）507 个通过、79 个跳过；atlas/deploy 的 unittest 61 个 OK；npm run build 通过	-	heavy.sh --short，日志在 final/logs/
