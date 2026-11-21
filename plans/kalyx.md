@@ -68,6 +68,7 @@ kalyx 从 0.1 起算；casxi-cas 的版本序列止于 v0.4.0。0.1 对应路线
 - **决策任务**：交付附候选表的负责人 ADR（每项 ≤3 个候选、≤1 个原型，原型不进 kalyx），不另写比较提案；ADR 定下的规则由同一任务写进 kalyx 的 `docs/architecture.md` 或 `docs/conventions/`，这个 kalyx PR 计入预算。
 - **不设预留行**：0.1、0.2 不设预留行（0.1 也不设 V 里程碑）。地基缺陷登记为发现（TS-08），需要修复时按 TS-16 新建 S 级任务行，由负责人排入推进队列。
 - **线数**：标签 `v0.1.0` 之前 kalyx 只开 1 条线，取活动位中位次最靠前的条目；之后至多 2 条线，krepi 至少保留 1 条。
+- **活动位核对**：改了阶段状态页的“下一步”之后，在改好的 koine worktree 上以 `atlas/` 的抽取器重做数据包（[用法](../atlas/README.md#use)），看诊断 `active-slot-mismatch` 中有没有 kalyx 的条目（消息以 `kalyx/` 开头；其他项目的条目不归 kalyx 处理）。有 kalyx 的条目时按 [读法表](../docs/governance/task-scoping.md#读法表) kalyx 一列 TS-17 一格核对：“下一步”写错的，改好后重做数据包，直到没有 kalyx 的条目才合并；“下一步”无误、抽取器算错的，登记为发现并告知 koine 会话，记录写明那条诊断与发现编号，然后照常合并（负责人 2026-11-21，[计划变更](../progress/history/kalyx/2026-11-21-slot-check-plan-change.md)）。
 - **合并**：负责人只批准 ADR（立项与决策任务的）、命令入口契约与标签；能力任务只在命令入口契约的操作名索引加一行，不算契约改动（[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)）。其余 PR 在 CI 通过、按所属级别审完之后，由会话以 noreply 身份在本机 `--no-ff` 合并；负责人可以随时收回这项授权。一个 PR 对应一个 Task ID，与判据无关的改动不超过改动行数的 20%（TS-15）。
 - **条文对应**：TS 规则中指向 System 或 krepi 的部分与 kalyx 对各条的读法，见 [任务边界规则](../docs/governance/task-scoping.md#读法表) 读法表的 kalyx 一列，现行读法以该表为准（[ADR-0059](../docs/decisions/0059-koine-ts-reading-table.md)）。
 
