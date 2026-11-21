@@ -1,6 +1,6 @@
 # kalyx 0.2 阶段：当前状态
 
-- 更新时间：2026-11-15（America/Los_Angeles）。
+- 更新时间：2026-11-21（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kalyx-0.2.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](../../archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；0.1 的状态见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。kalyx 至多开 2 条线，krepi 至少保留 1 条（见推进队列）。
 
@@ -100,6 +100,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
 | OD-C02 | 2026-11-14 | `kalyx/0.2/V01/T00` 的性质 P06 对含 `piecewise` 的输入按选项 1′ 陈述（偏离冻结的 P06 与任务行 D2 的一句）；特许第 4 轮 A2 审查（第 3 轮为流程失误）。第 2 次 REJECT 后处置选项没有先写入上表（`sp` S05 漏做的一步），负责人在会话中被直接问到后作出决定 | [P06 计划变更](../history/kalyx/2026-11-14-v01-t00-p06-plan-change.md) |
+| OD-C03 | 2026-11-21 | kalyx 接收 koine 的征询（[koine 0.1 发现登记](koine-0.1.md#发现登记) DD-61）：改了本页“下一步”之后，以 `atlas/` 的抽取器核对活动位（诊断 `active-slot-mismatch` 中没有 kalyx 的条目），写进 kalyx 交付计划，现在就做计划变更（三个选项中的推荐项）。负责人此前定由各线自己决定 | [计划变更](../history/kalyx/2026-11-21-slot-check-plan-change.md)、[kalyx 交付计划](../../plans/kalyx.md#任务行与执行) |
 
 ## 发现登记
 
@@ -138,3 +139,4 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | CD-11 | 2026-11-11 | DEFERRED | `kalyx/0.2/V00/T01` 批 1 | 项核心试提取（`kalyx/0.2/V00/T01` D3）中要截断、但不属于契约偏差的项：`term/display.rs:194` 的 `str::strip_prefix(char)` 经 `Pattern` 使 Aeneas 致命退出，`Debug for Term` 的 `fmt`（`term.rs:603`）报 Unimplemented；项核心契约的 Extractability 节写明 display 与 `Debug` 不属于规范形，但没有写提取时要把它们切为不透明。另有库模型缺口：num-bigint `U64Digits` 的 `Iterator` 实现生成 `rev` 字段，安装的 Aeneas Lean 库的 `Iterator` 结构没有该字段（由 `number::power::leading_word` 引入），生成的 `Funs.lean` 因此有 1 个错误。8 个切点见 [批 1](../history/kalyx/2026-11-11-v00-t01-close.md)。 | 本版不处理：以后提取项核心的任务按批 1 记录的切点取用；`rev` 的库模型缺口归目标全集 0.3 的 ENG-FORMAL A3 承接部分的库模型差分（`kalyx/0.2/V00/T01` 的“不含”列） |
 | CD-14 | 2026-11-11 | DEFERRED | `kalyx/0.2/F03/T00` | 有理数的加、减、比较的交叉乘积与 num-rational 内部的约分在 0.2 仍各计 1（kalyx numbers 契约 `docs/components/numbers/contract.md:153–154`、`:244–247` @ `0cd7971`），不随字数增长；同时调大 `max_integer_bits` 时，`max_work` 约束不住这些运算的 CPU 时间，与 0.1 的 CD-03 同类。`kalyx/0.2/F03/T00` D3 只列乘法、除法、GCD 步与幂的平方（乘除含 `Rational`，负责人 2026-11-11 认可这一读法）。`kalyx/0.2/F03/T00` 开工时的发现。 | 0.2 不处理：默认限额下由位数上界约束规模。建议归目标全集 0.4 的 X8（渐近快速算术重写这些运算时一并改为按字计费） |
 | CD-30 | 2026-11-14 | RESOLVED | `kalyx/0.2/V01/T00` 批 4 | 公开库中出现性质表编号：kalyx@f4d2956 的合并提交主题行（“Merge pull request #47 from casxi-lab/spec/term-core-p02”）与仍在公开远端的 kalyx#47 head 分支 `spec/term-core-p02` 含小写的 p02（P02）；公开库检索脚本（工件 `artifacts/kalyx/0.2-v01-t00/scan_public.sh`）的编号模式区分大小写、不查分支名，所以 [批 3](../history/kalyx/2026-11-14-v01-t00-batch3.md) 的检索报 0 命中。`kalyx/0.2/V01/T00` 结案审计中的发现。 | 负责人 2026-11-14 决定保留并登记：main 的历史不改写，分支不删；检索脚本改为编号不分大小写，并以 `SCAN_BRANCH` 查分支名（以 `ee563e9..f4d2956` 加该分支试为 2 命中，kalyx#48 为 0），以后的检索都用新版；私有名模式照 [krepi 计划](../../plans/krepi.md)“文档语言与角度”不变，私有的 casxi-atlas 不在其中，要另查（见 [结案](../history/kalyx/2026-11-14-v01-t00-close.md)） |
+| CD-31 | 2026-11-21 | RESOLVED | koine#576 之后 koine 的征询（DD-61） | 改了阶段状态页“下一步”之后要以 `atlas/` 的抽取器核对活动位（诊断 `active-slot-mismatch`）的，只有 koine 写成了规则（[koine 0.1 阶段计划](../../plans/koine-0.1.md#推进队列)“计划变更的检查”、读法表 koine 一列 TS-17 一格），kalyx 的交付计划与读法表 kalyx 一列都没有写，抽取器却也对 kalyx 计算。koine 不改其他项目的含义，征询各线是否接收。 | 负责人 2026-11-21 选接收（OD-C03）：[计划变更](../history/kalyx/2026-11-21-slot-check-plan-change.md) 在 [kalyx 交付计划](../../plans/kalyx.md#任务行与执行)“任务行与执行”加“活动位核对”一条；读法表不改 |
