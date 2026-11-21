@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | koine/0.1/G00 | COMPLETE | PASS | 4 个任务；T00–T03 COMPLETE |
-| koine/0.1/G01 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE；T01 已开工 |
+| koine/0.1/G01 | COMPLETE | PASS | 2 个任务；T00、T01 COMPLETE |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01、T04、T05 COMPLETE |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 3 个任务；T00 已开工；T01（预留）已开工，空闲（已处置 6 项） |
@@ -26,7 +26,7 @@
 | koine/0.1/G00/T02 | COMPLETE | PASS | D1–D5 勾选；ADR-0056；[开工](../history/koine/2026-11-18-g00-t02-start.md)、[批 1](../history/koine/2026-11-18-g00-t02-batch1.md)、[关闭](../history/koine/2026-11-18-g00-t02-close.md)；预算 2 批，用 2 |
 | koine/0.1/G00/T03 | COMPLETE | PASS | D1–D5 勾选；ADR-0058；[开工](../history/koine/2026-11-19-g00-t03-start.md)、[批 1](../history/koine/2026-11-19-g00-t03-batch1.md)、[关闭](../history/koine/2026-11-19-g00-t03-close.md)；登记 DD-19、DD-22–DD-25；预算 2 批，用 2 |
 | koine/0.1/G01/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0059；[开工](../history/koine/2026-11-19-g01-t00-start.md)、[关闭](../history/koine/2026-11-20-g01-t00-close.md)；D1 88/88、D3 115/115；登记 DD-47；预算 2 批，用 1 |
-| koine/0.1/G01/T01 | IN PROGRESS | NOT RUN | D1、D2 勾选；[开工](../history/koine/2026-11-20-g01-t01-start.md)、批 [1](../history/koine/2026-11-20-g01-t01-batch1.md)–[3](../history/koine/2026-11-20-g01-t01-batch3.md)、[计划变更](../history/koine/2026-11-20-g01-t01-plan-change.md)：D3 7/7 移入；纳入 DD-13，登记 DD-65、DD-70、DD-76；预算 4 批，用 3 |
+| koine/0.1/G01/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-20-g01-t01-start.md)、批 [1](../history/koine/2026-11-20-g01-t01-batch1.md)–[3](../history/koine/2026-11-20-g01-t01-batch3.md)、[关闭](../history/koine/2026-11-21-g01-t01-close.md)；纳入 DD-13，登记 DD-65、DD-70、DD-76–DD-78；预算 4 批，用 4 |
 | koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
 | koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T00 | COMPLETE | PASS | D1–D5 勾选；[开工](../history/koine/2026-11-19-a01-t00-start.md)、[批 1](../history/koine/2026-11-19-a01-t00-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t00-close.md)；纳入 DD-03，登记 DD-21、DD-26；预算 2 个 `atlas/` 的 PR，用 2 |
@@ -48,7 +48,6 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
 1. `koine/0.1/A02/T00`（A 线，已开工）：本批判据 D1、D4（批 2）；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/G01/T01`（G/C 线，已开工）：本批判据 D3–D6（批 4，关闭；D5 经负责人批准后合并）；剩余预算 1 批。
 
 ## 待负责人决定
 
@@ -118,6 +117,8 @@
 | DD-70 | 2026-11-20 | OPEN | `koine/0.1/G01/T01` 批 2 | `koine-impl-pr` 第 2 步写“该仓库的主 checkout、远端、钩子与提交身份见 `progress/WORKSPACE.md` 中它的一行”；本批照开工记录 D2 把各行的钩子与提交身份合为 [工作区](../WORKSPACE.md) 页首一句，各行只留用途、路径、分支、远端与核对基线，这一步所说的“它的一行”不再有钩子与提交身份 | 改 skill 的下一个 koine 任务把这一步改为“页首与它的一行”；skill 不在 `koine/0.1/G01/T01` 内（其开工记录“不含”），读者经页首一句仍找得到 | — |
 | DD-71 | 2026-11-20 | OPEN | `koine/0.1/A02/T00` 批 1（atlas PR 1 的真实数据对照；由[计划变更](../history/koine/2026-11-20-a02-t02-dd71-plan-change.md)登记） | `krepi/0.1/F00/T00` 的[开工记录](../history/krepi/2026-11-03-f00-t00-start.md)把三仓的初始提交 krepi@`ac5b5f0`、kosmo@`f123dcd`、kalyx@`772b04f` 钉为产物的提交，三个提交都不在各仓库现在的 main 上（krepi 的根提交现为 `4eff5f6`）。本机 `repos/` 下的 checkout 还有它们，推送程序的镜像没有：推送 `20261121T063410Z` 的数据包对这份记录给 26 条 info `artifact-pin-dropped`（krepi 15、kosmo 6、kalyx 5），站点上这些产物没有钉住的提交；`atlas/tests/join/real.test.ts` 的“artifacts the records name …”一例断言这三个提交，`CASXI_REPOS` 指向推送程序的镜像时失败（`koine@afea2cda` 的 `atlas/` 上同样失败），指向本机 checkout 时通过。复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a02-t00/pr1/`）：`git -C <镜像>/krepi cat-file -t ac5b5f0` 报不是对象；`logs/vitest-pusher-mirror.log`、`logs/vitest-mirror-base-joinreal.log` | `koine/0.1/A02/T02`：负责人 2026-11-20（America/Los_Angeles）定并入这一行（㉟，OD-D21），同日[计划变更](../history/koine/2026-11-20-a02-t02-dd71-plan-change.md)给它加 D6：同为抽取器一侧的小修，`real.test.ts` 那一例改为断言 main 上可达的提交，krepi 的记录原文不改。原应归预留行（数据引起的抽取器测试修复），但它的条目已满 6 个上限（共用判据 SR）；推送程序的运行与它的镜像不属于 koine（项目边界）；不影响推送程序（info 级），来源任务不因此让出 A 线（其开工记录“停止条件”末项） | `koine/0.1/A02/T02` |
 | DD-76 | 2026-11-20 | OPEN | `koine/0.1/G01/T01` 批 3 | skill 中指向项目组 AGENTS 所移 4 条的 8 处（`koine-line` 第 23 步与“按手上的事转到别的 skill”一节开头、`koine-record` 第 10 步、`koine-handoff` 导言与第 5、6、8、11 步）仍写“见项目组的 `AGENTS.md`（‘会话规则’一节中……一条，不在仓库中）”；本批把这 4 条移进 [跟踪约定](../../docs/governance/tracking.md#一次工作的记录流程) 各为同名一条，合并之后项目组 AGENTS 原处只留同名指向，经指向仍可达，但要多读一页，规则已有仓库中的所属页 | 改 skill 的下一个 koine 任务把这 8 处改为直接链接跟踪约定的“一次工作的记录流程”与同名一条；skill 不在 `koine/0.1/G01/T01` 内（其开工记录“不含”），同 DD-70 | — |
+| DD-77 | 2026-11-21 | OPEN | `koine/0.1/G01/T01` 批 4（关闭） | [共用判据](../../plans/koine-0.1.md#共用判据) SC 第 2 项写“在并行会话少的时段变基，变基后重跑检查再合并”，[koine 交付计划](../../plans/koine.md#任务行与执行)“共享页面的改动”一条写“变基合并”；koine#568–#570 与 #573（`koine/0.1/A02/T00` 开工、`koine/0.1/G01/T01` 批 2、3 在内）都是在 PR 开出之后把 main 合进分支（不强推）再合并，本任务批 4 也照此做，写法与做法不一致 | 下一次改 koine 交付计划或 0.1 阶段计划的计划变更改写法（改为把 main 合进分支，或写明 PR 开出前变基、开出后合入），交负责人；两处都是计划条文，不在 `koine/0.1/G01/T01` 内 | — |
+| DD-78 | 2026-11-21 | OPEN | `koine/0.1/G01/T01` 批 4（关闭） | 抽取器以 `--worktree` 读分支时，时间线只读 HEAD 的第一父链：把 main 合进分支之后，经第二父进来的 main 的 PR 不成 PR 实体，它们改过的实体归到本分支的提交，多出 info 级 `join-backlink-unresolved`、`join-dangling-ref`、`record-pr-implausible` 的差别（`koine/0.1/G01/T01` 批 3 的记录与 PR 正文已写明）；SC 的对照因此要另行去掉这层归属 | `atlas/` 的抽取器；预留行 `koine/0.1/A02/T01` 的 6 个名额已用满，照共用判据 SR 的超限由计划变更新建 S 级行或另定，交负责人 | — |
 
 ### 已处置
 
