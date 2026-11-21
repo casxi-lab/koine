@@ -1,0 +1,17 @@
+id	kind	source	revision	sha256	supports
+fw-dtb	上游文件	raspberrypi/firmware@dcca4969e53d2a25e688f0f228a09486786d54c0:boot/bcm2712-rpi-5-b.dtb	dcca4969（2026-09-29），78770 B；2026-11-21 流式重算	03ce4742452ad52e3e8ec2259a0c705b496970e2b75e6e0b4e5446475ea1b926	自检载荷的 DTB（R02、R03）；与 legacy-netboot 所用的文件相同
+fw-overlay	上游文件	raspberrypi/firmware@dcca4969e53d2a25e688f0f228a09486786d54c0:boot/overlays/bcm2712d0.dtbo	dcca4969，1363 B；2026-11-21 流式重算	b73210c9256ff4b4963365f9acc49c0f7449f17eeddf21355e23dd011da899ec	D0 变体的 overlay（R02、R03）
+linux-dts	上游源码	raspberrypi/linux@703bc4e92a9f98d797f0289bf2adb1e8b04c4bbb 的 bcm2712-rpi-5-b.dts、bcm2712.dtsi、bcm2712d0-overlay.dts	703bc4e9（GitHub API 读取，2026-11-21）	-	SPDX：前两者 (GPL-2.0 OR MIT)，overlay GPL-2.0，所以两个上游文件不入 kyto（R02）
+kyto-self-test	本任务	kyto 的 tools/self-test/（批 1）	批 1 的合并提交	批 1 记录写	自检内核与 config.txt 的来源（R03、R04）
+rcpt-1	收据	ktema@b45d1df:receipts/raspberry-pi-5-a/20261121T071620Z-power-confirmation/receipt.json	b45d1df（H00/T02 整定 1）	ad0a77fdd5f8efffa2ead374f5be6ed1ef58933e428a8d95a87ee25471bef7ab	时序窗口（R10、R11）；MD-27 的启动循环（R18）
+rcpt-2	收据	ktema@4668bcb:receipts/raspberry-pi-5-a/20261121T073820Z-power-confirmation/receipt.json	4668bcb（整定 2）	e7a5714b3b5c8fb8094cd01207992cbf2a7b132aa11809462ad9f35f1027622b	同上
+rcpt-3	收据	ktema@08c032e:receipts/raspberry-pi-5-a/20261121T085617Z-power-confirmation/receipt.json	08c032e（正式 1）	36e1c3fe1028efff24a983d7dd9d89665c9bf0e7b5f49edfa71212b694068bac	同上
+rcpt-4	收据	ktema@f7ced06:receipts/raspberry-pi-5-a/20261121T090005Z-power-confirmation/receipt.json	f7ced06（正式 2）	5211d6a1ed8300f1315201485ea974e122089a4355e89c52e9b5d17bf81429b1	同上
+rcpt-5	收据	ktema@f6a6ef9:receipts/raspberry-pi-5-a/20261121T090242Z-power-confirmation/receipt.json	f6a6ef9（正式 3，boot.fallback）	ea059972c8869b1a805546719f50aeafd79470da897a71b90a376adf0e143f68	同上；MD-27 的一例
+legacy-netboot	实机观察	项目组工件目录 pi5-network-boot/20261011T063545Z/no-card-20261011T071320Z/boot/uart.txt	2026-10-11，EEPROM 2026/09/25	3a6117716b5c35a68846f2c6b29d0b8f1a94bb81573ccfdadfc4d93ee9b5204a	fw-dtb 与 fw-overlay 在这块板上网络启动走到 Starting OS 与 BL31（R03）
+legacy-tftp-silent	实机观察	casxi-system 未入库的 artifacts/pi5-ab/20261102T030029Z-6a751eba/1-P-20261102T030032Z-69e08c62/capture/raw.bin	2026-11-02（tftpd 未起）	ace7c1ca43b59178c8b82e6c7b84eeb7ffde22cb237e407a067dc35fafeded3c	TFTP 不应答时约 73 s 进 SD（R11）；GPT 卡的 GUID 行（MD-30）
+recorded-fallback	录制转录	kyto@851950c:tools/kyto-bench/tests/data/recorded/fallback-to-sd.bin	851950c（来源见 h00-t01-sources.tsv）	e9bb6a6cb18951fab5ae81b63e38854db987b86c8f6b339fd1f2040522d21189	维护卡 2026-10-11 带自更新文件、SD 行到 Starting OS 约 4.4 s（R12、R14）
+rpi-docs	官方文档	raspberrypi/documentation@21d772e 的 boot-eeprom.adoc、eeprom-bootloader.adoc、config_txt/boot.adoc	21d772e（2026-11-21 读取）	-	ENABLE_SELF_UPDATE、bootloader_update=0、TFTP_FILE_TIMEOUT、rpi-eeprom-update 服务（R12–R14）
+rpi-eeprom	上游源码	raspberrypi/rpi-eeprom@3831e51:rpi-eeprom-update	3831e51（2026-11-21 读取）	-	BCM2712 上默认立即写 SPI 闪存（R14）
+network-boot-doc	本仓库	docs/architecture/pi5-network-boot.md	koine@2ae35743	-	BOOT_ORDER 0xf12、TFTP 服务的加载与检查（R10、R13）
+owner	负责人决定	项目组工件目录 kyto/0.1-line/decisions.md 第 64、86、88、89、90 批	2026-11-18–21	-	R03–R06、R12–R15、R20、R23；第 90 批为本记录的问题

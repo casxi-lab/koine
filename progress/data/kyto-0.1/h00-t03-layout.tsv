@@ -1,0 +1,11 @@
+path	kind	crate	role	level	pr
+kyto：tools/self-test/（新目录）的内核源与 config.txt	自检镜像	-	最小回显内核（交接后打印就绪行，收到一行回一行）与 config.txt，MIT；内核字节可由源重现（R03、R04、R06）；DTB 与 overlay 不入库（R02）	A0，级 2	1
+kyto：tools/self-test/ 的自检计划	数据	-	运行计划格式 v1 的自检计划，2 个条目，payload_pin = "self-test"，不含实验台的值（R01、R05、R07）	A0，级 2	1
+kyto：写出或核对内核字节的代码（位置在批 1 定，tools/ 工作区内）	模块	批 1 定	由源得到内核文件并核对其 SHA-256；不加 crates.io 以外的外部工具（R04）	A0，级 2	1
+kyto：tools/kyto-bench/tests/ 的新测试	测试	kyto-bench	X01–X03	A0，级 2	1
+kyto：tools/examples/ 的示例实例与合成的示例转录	数据	-	只在 X02、X03 需要时加 self-test 一组与合成转录，文档取值（MD-17 不触发，R22）	A0，级 2	1
+kyto：h00-t03-doc-locations.tsv 所列文档	文档	-	D6 与批 1 使之不实的段落	级 0（随所在 PR）	1
+ktema：instances/raspberry-pi-5-a.toml	ktema PR	-	[[pins]] self-test（R02）、pcb_version（R19）；[devices] 不动	级 0，回读	2
+ktema：plans/faults.toml	ktema PR	-	D3 的两个条目（R10）	级 0，回读	2
+ktema：plans/sd-fallback.toml	ktema PR	-	D4 的一个条目（R11）	级 0，回读	2
+ktema：receipts/raspberry-pi-5-a/<UTC 开始时刻>-<计划>/	收据	-	D2、D3、D4 与 P4 的收据，一次运行一个提交，直接推到 main（R23）	-	关闭
