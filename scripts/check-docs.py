@@ -20,7 +20,7 @@ from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
 from check_documents import RULES_PAGE, outside_repository, validate_documents
 from check_krepi_stages import (validate_kalyx_stages, validate_koine_stages, validate_kosmo_stages,
-                                 validate_krepi_stages, validate_kyto_stages)
+                                 validate_krepi_stages, validate_kyto_stages, validate_overview)
 from check_math import check_math
 from check_metadata import blank_front_matter, split_front_matter, validate_metadata
 from check_readings import validate_readings
@@ -307,6 +307,9 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     errors.extend(kyto_errors)
     koine_errors, koine_counts = validate_koine_stages(root, docs)
     errors.extend(koine_errors)
+    # The work states of the progress overview's project table (docs/governance/tracking.md).
+    overview_errors, overview_counts = validate_overview(root, docs)
+    errors.extend(overview_errors)
     record_errors, record_counts = validate_cas_records(root, docs)
     errors.extend(record_errors)
     metadata_errors, metadata_warnings, metadata_counts = validate_metadata(root, texts, docs)
@@ -317,8 +320,8 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
                     **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **kosmo_counts,
-                    **kyto_counts, **koine_counts, **record_counts, **metadata_counts, **document_counts,
-                    **reading_counts}
+                    **kyto_counts, **koine_counts, **overview_counts, **record_counts, **metadata_counts,
+                    **document_counts, **reading_counts}
 
 
 def main() -> int:

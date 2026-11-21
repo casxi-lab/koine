@@ -61,10 +61,17 @@ entry names in 承接任务 is idle and starts no item while PLANNED; one IN PRO
 projects of RESERVED_PRIORITY a PLANNED one that an OPEN entry names, with its dependencies COMPLETE, takes its
 line's active slot ahead of the queue, so it starts an item too. Elsewhere (krepi) such a task waits for its queue
 position; that belongs to the complete active-slot computation of the extractor (koine/0.1/A02/T00).
+
+The project table of the progress overview (OVERVIEW_PAGE, header OVERVIEW_HEADER) is checked against the stage status
+pages (validate_overview, docs/governance/tracking.md#工作状态与验证结果): the first link of each row's record cell
+names the current stage status page, and the row's work state is PLANNED when every status row of that page is
+PLANNED, else IN PROGRESS. Another value, a value other than the derived one, and a first link that is not a stage
+status page are errors.
 """
 from __future__ import annotations
 
 from pathlib import Path
+import posixpath
 import re
 
 # Milestone streams of each project: F feature, P performance and V verification work; kyto has E electrical
@@ -120,6 +127,13 @@ ASSIGNEES = re.compile(rf"—|{ASSIGNEE}(?:、{ASSIGNEE})*")
 # "下一步" and the task ID that starts each of its numbered items.
 NEXT_HEADING = re.compile(r"(?m)^##[ \t]+下一步[ \t]*$")
 NEXT_ITEM = re.compile(r"(?m)^\d+\.\s+`([^`]+)`")
+# The project table of the progress overview, the two work states of its rows, the first link of a record cell and the
+# stage status page it names (validate_overview).
+OVERVIEW_PAGE = Path("progress/README.md")
+OVERVIEW_HEADER = ["Project", "工作状态", "当前权威记录"]
+OVERVIEW_STATES = ("PLANNED", "IN PROGRESS")
+OVERVIEW_LINK = re.compile(r"\]\(([^)\s]+)\)")
+STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-\d+\.\d+\.md")
 # Projects whose reserved task, once an OPEN finding names it and its dependencies are COMPLETE, takes its line's
 # active slot ahead of the queue (plans/koine.md, the TS-17 and 预留行 rows). In krepi it waits for its queue
 # position among the first three runnable entries (ADR-0018 decision 6, TS-17).
@@ -716,3 +730,46 @@ def validate_kyto_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], 
 
 def validate_koine_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
     return validate_stages(root, docs, KOINE)
+
+
+def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
+    """Check the work state of each row of the overview's project table against the stage status page that the first
+    link of its record cell names (docs/governance/tracking.md#工作状态与验证结果)."""
+    path = (root / OVERVIEW_PAGE).resolve()
+    if path not in docs:
+        return [], {}
+    lines = docs[path].splitlines()
+    header = next((index for index, line in enumerate(lines[:-1])
+                   if cells_of(line) == OVERVIEW_HEADER and TABLE_RULE.fullmatch(lines[index + 1])), None)
+    if header is None:
+        return [f"{OVERVIEW_PAGE}: no project table with the header {' | '.join(OVERVIEW_HEADER)}"], {"overview_rows": 0}
+    errors: list[str] = []
+    count = 0
+    for index in range(header + 2, len(lines)):
+        line = lines[index]
+        if not (line.startswith("|") and line.endswith("|")):
+            break
+        count += 1
+        where = f"{OVERVIEW_PAGE}:{index + 1}"
+        cells = cells_of(line)
+        if len(cells) != len(OVERVIEW_HEADER):
+            errors.append(f"{where}: a project row has the cells {' | '.join(OVERVIEW_HEADER)}")
+            continue
+        project, written, record = cells
+        link = OVERVIEW_LINK.search(record)
+        target = (posixpath.normpath(posixpath.join(OVERVIEW_PAGE.parent.as_posix(), link[1].split("#", 1)[0]))
+                  if link else "")
+        page = (root / target).resolve() if STATUS_PAGE.fullmatch(target) else None
+        if page not in docs:
+            errors.append(f"{where}: the first link of the record cell of {project} is not a stage status page "
+                          "progress/projects/<project>-<stage>.md")
+            continue
+        states = [row[1] for _, row in rows(docs[page]) if len(row) >= 2 and IDENT.fullmatch(row[0])]
+        derived = "PLANNED" if all(state == "PLANNED" for state in states) else "IN PROGRESS"
+        reason = "every status row of it is PLANNED" if derived == "PLANNED" else "it has started work"
+        if written not in OVERVIEW_STATES:
+            errors.append(f"{where}: {project} is written {written}, but a project row is PLANNED or IN PROGRESS; "
+                          f"{target} gives {derived} ({reason})")
+        elif written != derived:
+            errors.append(f"{where}: {project} is written {written}, but {target} gives {derived} ({reason})")
+    return errors, {"overview_rows": count}
