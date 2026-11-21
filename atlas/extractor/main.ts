@@ -4,8 +4,9 @@
 //    `--ref <key>=<rev>` reads a repository at a revision, `--worktree <dir>` reads casxi-build's
 //    tracked files from a working tree (history from its HEAD).
 // 2. Run the extractors concurrently: plans, status, ADRs, records, documents, components and the
-//    timeline replay. They share the per-repository cat-file readers; the timeline and the status
-//    pages are cached on disk by blob SHA (lib/cache.ts), so a warm run reads little.
+//    timeline replay. They share the per-repository cat-file readers and the tables of
+//    docs/governance/metadata.md (lib/metadata.ts, read once); the timeline and the status pages are
+//    cached on disk by blob SHA (lib/cache.ts), so a warm run reads little.
 // 3. Read the register rows that exist only in git history (findings deleted from a status page):
 //    the last page version that held each row, parsed with the status parser.
 // 4. Join (extractor/join.ts, pure), check the tasks' unpinned artifacts against git
@@ -25,6 +26,7 @@ import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } f
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
 import { BUILD, createContext, sourceRef, type ExtractCtx } from './lib/context.ts';
 import { isEntryPoint } from './lib/entry.ts';
+import { readMetadataRules } from './lib/metadata.ts';
 import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
@@ -103,9 +105,10 @@ export async function buildBundle(ctx: ExtractCtx, opts: { generatedAt: Time; di
     timed(timings, '  timeline', () => buildTimeline(ctx)),
   ]));
   const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status));
+  const rules = await readMetadataRules(ctx);
   const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, timeline, history,
-    diagnostics: opts.diagnostics ?? [],
+    diagnostics: [...(opts.diagnostics ?? []), ...rules.diagnostics],
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
   out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));

@@ -9,18 +9,16 @@
 // Front matter cases are built in the tests by prepending a block to a fixture.
 
 import { readFileSync } from 'node:fs';
-import { parseDocument } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { HistoryRecord } from '../../shared/model.ts';
 import { createContext, parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { scanRefs } from '../../shared/ids.ts';
-import { splitFrontMatter } from '../../extractor/lib/frontmatter.ts';
+import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../../extractor/lib/repos.ts';
 import {
-  affirmedWorkIds, artifactPaths, attachRecordGit, isPlanning, cjkNumber, dedupeFindingActs, deriveRecordFrontMatter, detectKind, expandCriteria,
-  expandFindingRange, extractRecords, findCriteriaLine, formatArtifactRef, inferRecordSeries, parseArtifactRef,
-  parseDayValue, parseProgress, parseProposal, parseRecord, prHints, reconcileMerges, recordPathInfo, renderRecordFrontMatter, repoTree,
-  RECORD_FM_KEYS, type MergeIndex, type ParsedRecord, type ProposalDoc, type RecordOptions,
+  affirmedWorkIds, artifactPaths, attachRecordGit, isPlanning, cjkNumber, dedupeFindingActs, detectKind, expandCriteria,
+  expandFindingRange, extractRecords, findCriteriaLine, inferRecordSeries, parseArtifactRef, parseContextEntry,
+  parseDayValue, parseProgress, parseProposal, parseRecord, prHints, reconcileMerges, recordPathInfo, repoTree,
+  type MergeIndex, type ParsedRecord, type ProposalDoc, type RecordOptions,
 } from '../../extractor/sources/records.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
@@ -98,7 +96,6 @@ describe('helpers', () => {
     // koine is casxi-build renamed (casxi-build ADR-0054): its references keep the casxi-build ids.
     expect(parseArtifactRef('koine@0123abc:plans/koine.md')).toMatchObject({ repo: 'casxi-build', sha: '0123abc', path: 'plans/koine.md' });
     expect(scanRefs('koine#470 与 koine@0123abcd').map(r => r.id)).toEqual(['casxi-build#470', 'casxi-build@0123abc']);
-    expect(formatArtifactRef({ repo: 'kalyx', path: 'src/number.rs' })).toBe('kalyx:src/number.rs');
   });
 
   it('detects kinds in the survey order', () => {
@@ -384,52 +381,14 @@ describe('records across files', () => {
 });
 
 describe('front matter', () => {
-  it('derives schema keys in order and renders YAML that reads back the same in YAML 1.2 and 1.1', () => {
-    const { r } = record('krepi__2026-11-11-f04-t08-batch1.md');
-    const { data, confidence, applicable } = deriveRecordFrontMatter(r);
-    expect(applicable).toBe(true);
-    expect(data).toEqual({
-      kind: 'batch', date: '2026-11-11', task: 'krepi/0.1/F04/T08', batch: 1, criteria_checked: ['D3'],
-      criteria_progress: { D5: '7/28、1/4', D6: '1/3' }, prs: ['krepi#43'], merges: ['krepi@540baf6'],
-      // The batch merged one krepi PR, so the generated `verification/open.json` is pinned to its merge too.
-      artifacts: ['krepi@540baf6:verification/open.json', 'krepi@540baf6:docs/domains/memory/vm/requirements.md', 'krepi@540baf6:docs/domains/memory/vm/contract.md'],
-      findings: ['KD-161', 'KD-162', 'KD-163'],
-    });
-    expect(confidence).toMatchObject({ kind: 'high', task: 'high', criteria_progress: 'low', findings: 'medium' });
-    const yaml = renderRecordFrontMatter(data);
-    expect(yaml).toBe([
-      '---',
-      'kind: batch',
-      'date: 2026-11-11',
-      'task: krepi/0.1/F04/T08',
-      'batch: 1',
-      'criteria_checked: [D3]',
-      'criteria_progress: {D5: "7/28、1/4", D6: "1/3"}',
-      'prs: ["krepi#43"]',
-      'merges: [krepi@540baf6]',
-      'artifacts: ["krepi@540baf6:verification/open.json", "krepi@540baf6:docs/domains/memory/vm/requirements.md", "krepi@540baf6:docs/domains/memory/vm/contract.md"]',
-      'findings: [KD-161, KD-162, KD-163]',
-      '---',
-      '',
-    ].join('\n'));
-    const fm = splitFrontMatter(`${yaml}\n# x\n`);
-    expect(fm.error).toBeUndefined();
-    expect(fm.warnings).toBeUndefined();
-    expect(fm.data).toEqual(data);
-    const v11 = parseDocument(yaml.split('\n').slice(1, -2).join('\n'), { version: '1.1' }).toJS() as Record<string, unknown>;
-    expect({ ...v11, date: data.date }).toEqual(data);
-    expect(Object.keys(fm.data!)).toEqual(RECORD_FM_KEYS.filter(k => k in data));
-  });
-
-  it('quotes anything YAML could read as another type', () => {
-    expect(renderRecordFrontMatter({ kind: 'sample', sample: 'CM5 与官方 CM5 IO Board', tasks: ['yes', '0.1', '1234567', '2026-11-11'], closes: true, denominators: { D3: 34 } }))
-      .toBe('---\nkind: sample\ntasks: ["yes", "0.1", "1234567", "2026-11-11"]\nsample: "CM5 与官方 CM5 IO Board"\ncloses: true\ndenominators: {D3: 34}\n---\n');
-  });
+  /** The rules of a copy of koine's docs/governance/metadata.md (tests/fixtures/lib/metadata.md). */
+  const RULES = parseMetadataRules(readFileSync(new URL('../fixtures/lib/metadata.md', import.meta.url), 'utf8'), ctx).rules;
+  const WITH_RULES: RecordOptions = { ...HINTS, rules: RULES };
 
   it('a record with front matter takes its fields from it and reports drift', () => {
     const { r } = record('krepi__2026-11-11-f04-t08-batch1.md');
     const text = `---\nkind: batch\ndate: 2026-11-11\ntask: krepi/0.1/F04/T08\nbatch: 1\ncriteria_checked: [D4]\nprs: ["krepi#43", "casxi-build#999"]\nartifacts: ["krepi@540baf6:docs/domains/memory/vm/contract.md"]\nfindings: [KD-161]\nunknown_key: 1\n---\n\n${fixture('krepi__2026-11-11-f04-t08-batch1.md')}`;
-    const { record: f, diagnostics } = parseRecord(r.id, text, ctx, HINTS);
+    const { record: f, diagnostics } = parseRecord(r.id, text, ctx, WITH_RULES);
     expect(f).toMatchObject({ fromFrontMatter: true, confidence: 'front-matter', checked: ['D4'], prs: ['krepi#43', 'casxi-build#999'], findings: ['KD-161'], batch: 1 });
     expect(f!.artifacts).toEqual([{ repo: 'krepi', sha: '540baf6', path: 'docs/domains/memory/vm/contract.md', role: 'contract', record: r.id }]);
     expect(f!.fieldConfidence).toMatchObject({ criteria: 'front-matter', prs: 'front-matter', kind: 'front-matter', progress: 'low' });
@@ -438,29 +397,48 @@ describe('front matter', () => {
     // The criteria line is found after the block; line numbers are those of the file.
     expect(f!.extra.criteriaLine).toBe(r.extra.criteriaLine! + 12);
     expect(diagnostics.map(d => d.code).sort()).toEqual(['record-front-matter-differs', 'record-front-matter-key']);
+    // Without the rules page the keys are not checked.
+    expect(parseRecord(r.id, text, ctx, HINTS).diagnostics.map(d => d.code)).toEqual(['record-front-matter-differs']);
   });
 
   it('accepts criteria_reopened, a plan-change key of the metadata rules (2026-11-15)', () => {
     const { r } = record('krepi__2026-11-11-f04-t08-batch1.md');
     const text = `---\nkind: plan-change\ndate: 2026-11-15\ntasks: [kyto/0.1/M00/T00]\ncriteria_reopened:\n  - {task: kyto/0.1/M00/T00, after_batch: 2, criteria: [D2, D3]}\n---\n\n# 计划变更\n`;
-    const { diagnostics } = parseRecord(r.id, text, ctx, HINTS);
+    const { diagnostics } = parseRecord(r.id, text, ctx, WITH_RULES);
     expect(diagnostics.filter(d => d.code === 'record-front-matter-key')).toEqual([]);
   });
 
-  it('round trip: derived front matter prepended to the record reads back the same facts', () => {
-    for (const name of ['krepi__2026-11-11-f03-t08-close.md', 'kalyx__2026-11-11-f03-t00-start.md', 'kyto__2026-11-11-cm5-arrival.md', 'kalyx__2026-11-07-checkpoint-v0.1.0.md']) {
-      const { r } = record(name);
-      const yaml = renderRecordFrontMatter(deriveRecordFrontMatter(r).data);
-      const { record: back, diagnostics } = parseRecord(r.id, `${yaml}\n${fixture(name)}`, ctx, HINTS);
-      expect(diagnostics.filter(d => d.code.startsWith('record-front-matter'))).toEqual([]);
-      const facts = (x: HistoryRecord) => ({ kind: x.recordKind, day: x.day, task: x.task, tasks: x.tasks, batch: x.batch, checked: x.checked, closes: x.closes, prs: x.prs, merges: x.merges, adrs: x.adrs, findings: x.findings, resolves: x.resolves, baseline: x.baseline, artifacts: x.artifacts.map(formatArtifactRef) });
-      expect(back!.fromFrontMatter).toBe(true);
-      expect(facts(back!)).toEqual(facts(r));
-    }
+  it('reads the context key of a start record, a leading ./ dropped', () => {
+    const path = 'progress/history/koine/2026-11-20-a02-t00-start.md';
+    const text = '---\nkind: start\ndate: 2026-11-20\ntask: koine/0.1/A02/T00\nbaseline: [koine@ad2567b9, krepi@e099b40]\ncontext:\n'
+      + '  - "docs/governance/metadata.md#历史记录"\n  - ./plans/koine.md\n  - krepi@e099b40:docs/formal-verification.md#test-vectors\n---\n\n# 开工记录：koine/0.1/A02/T00\n';
+    const { record: f, diagnostics } = parseRecord(path, text, ctx, WITH_RULES);
+    expect(diagnostics.filter(d => d.code.startsWith('record-front-matter'))).toEqual([]);
+    expect(f!.extra.context).toEqual([
+      { entry: 'docs/governance/metadata.md#历史记录', repo: 'casxi-build', path: 'docs/governance/metadata.md', anchor: '历史记录' },
+      { entry: './plans/koine.md', repo: 'casxi-build', path: 'plans/koine.md' },
+      { entry: 'krepi@e099b40:docs/formal-verification.md#test-vectors', repo: 'krepi', rev: 'e099b40', path: 'docs/formal-verification.md', anchor: 'test-vectors' },
+    ]);
+    // A start record without the key has none.
+    expect(parseRecord(path, text.replace(/context:\n(?: {2}.*\n)+/, ''), ctx, WITH_RULES).record!.extra.context).toBeUndefined();
   });
 
-  it('legacy records are not front matter candidates', () => {
-    expect(deriveRecordFrontMatter(record('system__2026-10-11-local-irq-state.md').r).applicable).toBe(false);
+  it('splits context entries', () => {
+    expect(parseContextEntry('plans/koine.md#ts-规则的读法')).toEqual({ entry: 'plans/koine.md#ts-规则的读法', repo: 'casxi-build', path: 'plans/koine.md', anchor: 'ts-规则的读法' });
+    expect(parseContextEntry('atlas/query/main.ts')).toEqual({ entry: 'atlas/query/main.ts', repo: 'casxi-build', path: 'atlas/query/main.ts' });
+    expect(parseContextEntry('koine@0123abcd:plans/koine.md')).toEqual({ entry: 'koine@0123abcd:plans/koine.md', repo: 'casxi-build', rev: '0123abcd', path: 'plans/koine.md' });
+    expect(parseContextEntry('./plans/koine.md#x')).toEqual({ entry: './plans/koine.md#x', repo: 'casxi-build', path: 'plans/koine.md', anchor: 'x' });
+    expect(parseContextEntry('krepi@e099b40:././docs/x.md')).toEqual({ entry: 'krepi@e099b40:././docs/x.md', repo: 'krepi', rev: 'e099b40', path: 'docs/x.md' });
+  });
+
+  it('takes the kinds from the rules page: step is one, ledger is derived, not a front matter value', () => {
+    const path = 'progress/history/krepi/2026-11-11-f04-t08-step1.md';
+    const kinds = (kind: string, opts: RecordOptions) => parseRecord(path, `---\nkind: ${kind}\ndate: 2026-11-11\ntask: krepi/0.1/F04/T08\n---\n\n# 步骤记录\n`, ctx, opts)
+      .diagnostics.filter(d => d.code.startsWith('record-front-matter')).map(d => [d.level, d.code]);
+    expect(kinds('step', WITH_RULES)).toEqual([['info', 'record-front-matter-differs']]);
+    expect(kinds('ledger', WITH_RULES)).toEqual([['warning', 'record-front-matter-value']]);
+    expect(kinds('ledger', HINTS)).toEqual([['warning', 'record-front-matter-value']]);
+    expect(kinds('batch', WITH_RULES).map(([, c]) => c)).not.toContain('record-front-matter-value');
   });
 });
 

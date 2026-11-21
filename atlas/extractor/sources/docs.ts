@@ -11,14 +11,15 @@
 // folds the Doc fields into them, so every id appears once in the bundle.
 
 import { posix } from 'node:path';
-import { scanRefs } from '../../shared/ids.ts';
+import { normRepo, scanRefs } from '../../shared/ids.ts';
 import type {
-  Backlinks, Diagnostic, Doc, DocKind, DocShard, Entity, EntityId, ProjectId, SearchDoc, Time,
+  Backlinks, Diagnostic, Doc, DocKind, DocMetadata, DocShard, Entity, EntityId, ProjectId, SearchDoc, Time,
 } from '../../shared/model.ts';
 import { isPureArchiveMove, originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainOf, type MdDoc } from '../lib/md.ts';
+import { docScopeOf, fieldApplies, METADATA_PAGE, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 
 /** Upper bound of one text shard (JSON bytes). */
 export const SHARD_LIMIT = 512 * 1024;
@@ -93,23 +94,27 @@ export interface DocResult {
 
 /**
  * Doc entity of one Markdown file (contentShard is filled by `buildShards`; created/lastChanged by
- * `docHistory`). Id, kind and project are those of the original path (lib/archive.ts).
+ * `docHistory`). Id, kind and project are those of the original path (lib/archive.ts); a
+ * target-research document's project is its group's (`rules`, lib/metadata.ts). A research,
+ * architecture, governance or product document with front matter gets its `fields`.
  */
-export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = parseMd(text)): DocResult {
+export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = parseMd(text), rules?: MetadataRules): DocResult {
   const id = originalPath(path);
   const diagnostics: Diagnostic[] = [];
   const fm = md.frontMatter;
   if (fm.error) {
     diagnostics.push(diag('warning', 'front-matter-invalid', `${path}: front matter ignored: ${fm.error}`, ctx.src(path, fm.errorLine ?? 1)));
   } else if (fm.warnings) {
-    diagnostics.push(diag('warning', 'front-matter-forbidden', `${path}: front matter uses ${fm.warnings.join(', ')} (docs/metadata-schema.md §1)`, ctx.src(path, 1, fm.endLine)));
+    diagnostics.push(diag('warning', 'front-matter-forbidden', `${path}: front matter uses ${fm.warnings.join(', ')} (${METADATA_PAGE}#块的写法)`, ctx.src(path, 1, fm.endLine)));
   }
   const h1s = md.headings.filter(h => h.depth === 1);
   if (h1s.length !== 1) {
     diagnostics.push(diag('warning', 'doc-title-count', `${path}: ${h1s.length} H1 headings (expected exactly one)`, ctx.src(path, h1s[1]?.line ?? 1)));
   }
   const h1 = h1s[0];
-  const project = docProjectOf(id);
+  const scope = docScopeOf(id, rules?.researchGroups);
+  const project = scope.project ?? docProjectOf(id);
+  const fields = fm.data && scope.scope ? docFields(fm.data, scope.scope, rules, ctx.src(path, 1, fm.endLine), diagnostics) : undefined;
   const doc: Doc = {
     id,
     kind: docEntityKind(id),
@@ -121,9 +126,54 @@ export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = 
     headings: md.headings.map(h => ({ depth: h.depth, text: h.text, anchor: h.anchor, line: h.line })),
     bytes: Buffer.byteLength(text, 'utf8'),
     ...(fm.data ? { frontMatter: fm.data } : {}),
+    ...(fields ? { fields } : {}),
     contentShard: '',
   };
   return { doc, md, diagnostics };
+}
+
+const SCOPE_TEXT: Record<NonNullable<ReturnType<typeof docScopeOf>['scope']>, string> = {
+  'research-domain': 'a target-research domain document', 'research-foundations': 'a target-research shared-conventions page',
+  'research-topic': 'topic research', research: 'research', architecture: 'architecture', governance: 'governance', product: 'product',
+};
+
+const strings = (v: unknown): string[] | undefined => (Array.isArray(v) && v.every(x => typeof x === 'string') ? v as string[] : undefined);
+
+/**
+ * The fields of a research, architecture, governance or product document's front matter: the keys
+ * of the two field tables of docs/governance/metadata.md, as written (`koine@…` commits under the
+ * repository key `casxi-build`, as records read them). A `kind` other than the document's category
+ * and a key that is not in the tables for its kind are warnings; without the tables (`rules`) keys
+ * are not checked.
+ */
+function docFields(d: Record<string, unknown>, scope: NonNullable<ReturnType<typeof docScopeOf>['scope']>, rules: MetadataRules | undefined,
+  at: ReturnType<ParseCtx['src']>, diagnostics: Diagnostic[]): DocMetadata {
+  const category = scope.startsWith('research') ? 'research' : scope;
+  const out: DocMetadata = {};
+  if (rules?.docFields) {
+    const known = new Map(rules.docFields.map(f => [f.key, f]));
+    for (const key of Object.keys(d)) {
+      const rule = known.get(key);
+      if (!rule || !fieldApplies(rule, scope)) {
+        diagnostics.push(diag('warning', 'doc-front-matter-key', `${at.path}: front matter key ${key} is not a field of ${SCOPE_TEXT[scope]}`, at));
+      }
+    }
+  }
+  if (typeof d.kind === 'string') {
+    out.kind = d.kind;
+    if (d.kind !== category) diagnostics.push(diag('warning', 'doc-front-matter-kind', `${at.path}: front matter kind ${d.kind}, the category is ${category}`, at));
+  }
+  if (typeof d.date === 'string') out.date = d.date;
+  const baseline = strings(d.baseline);
+  if (baseline) out.baseline = baseline.map(x => x.replace(/^([a-z][a-z-]*)(?=@)/, k => normRepo(k)));
+  const codes = strings(d.codes);
+  if (codes) out.codes = codes;
+  if (typeof d.lifecycle === 'string') out.lifecycle = d.lifecycle;
+  const successor = strings(d.successor);
+  if (successor) out.successor = successor;
+  const projects = strings(d.projects);
+  if (projects) out.projects = projects;
+  return out;
 }
 
 /** `text` cut to at most `limit` UTF-8 bytes at a code point boundary. */
@@ -377,6 +427,7 @@ export interface DocsExtract {
 
 export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
   const part = emptyPart();
+  const { rules } = await readMetadataRules(ctx);
   const paths = await ctx.snap.listMarkdownByOriginalPath();
   const pathSet = new Set(paths);
   for (const p of await ctx.snap.listMarkdown()) {
@@ -398,7 +449,7 @@ export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
       part.diagnostics.push(diag('error', 'doc-unreadable', `${path}: blob listed but not readable`, ctx.src(path)));
       return;
     }
-    const { doc, md, diagnostics } = parseDoc(path, text, ctx);
+    const { doc, md, diagnostics } = parseDoc(path, text, ctx, undefined, rules);
     part.diagnostics.push(...diagnostics);
     const h = history.get(path);
     if (h) {

@@ -130,6 +130,12 @@ export interface Version extends EntityBase {
   instantiated: boolean;     // has a stage plan (plans/<p>-<v>.md)
   plan?: EntityId;           // doc id of the stage plan
   statusPage?: EntityId;     // doc id of the status page
+  /**
+   * Whether the findings register of its status page has the 承接任务 column (koine's
+   * docs/governance/metadata.md#计划与状态页的表); absent without a page or a register. With the
+   * column the reserved task is runnable by that column only (Task.reserved).
+   */
+  assigneeColumn?: boolean;
   checkpoints: EntityId[];
   milestones: EntityId[];
   scopeItems: EntityId[];    // target-scope items assigned to this version
@@ -271,6 +277,13 @@ export interface Task extends EntityBase {
   cancelled?: { day?: Day; successor?: Md };
   /** Text written before D1 in 完成判据 (krepi/0.1/V00/T08 reserved-row preamble). */
   criteriaLead?: Md;
+  /**
+   * The task is a reserved row: its stage plan's `**SR：` line names it. `runnable`: a finding it
+   * handles is open, which a PLANNED reserved row needs to take a slot. Where its version's status
+   * page has the 承接任务 column (Version.assigneeColumn), an OPEN row of that page names it in the
+   * column; elsewhere an open finding of any page names it in 建议归属 (Finding.ownerTasks).
+   */
+  reserved?: { runnable: boolean };
   /** Finding events stated in the status note ("KD-129 新登记", "KD-103 改写", kosmo "建议归本任务的发现"). */
   findingEvents?: { finding: EntityId; event: 'registered' | 'deleted' | 'rewritten' | 'suggested' }[];
 }
@@ -453,7 +466,12 @@ export interface Finding extends EntityBase {
   owner: Md;                     // 建议归属
   state: FindingState;
   stateSource: 'column' | 'prose' | 'deleted' | 'none';
-  ownerTasks: EntityId[];        // tasks named in 建议归属 (or 归属任务 column), except `rejectedBy`
+  /** The tasks that handle it: its 承接任务 cell where the table has that column (`assignees`), else the
+   *  tasks named in 建议归属 except `rejectedBy`. */
+  ownerTasks: EntityId[];
+  /** The 承接任务 cell's tasks, in a table that has the column ([] for "—", and for a cell that is not
+   *  "—" or backticked task ids separated by "、": the warning finding-assignee-format). */
+  assignees?: EntityId[];
   /** Tasks 建议归属 names only to say they did not take it: "开工时拒绝", "开工时不纳入", "不承接",
    *  "`X` 不改 …", a superseded "原建议 X" (KD-61: F02/T00, F02/T04, F03/T07, F03/T08, F03/T09, F04/T08). */
   rejectedBy?: EntityId[];
@@ -595,6 +613,8 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   }[];
   /** Finding → task, when the record registers findings in per-task sections. */
   findingTasks?: Record<EntityId, EntityId>;
+  /** Start records: the entries of the front matter `context` key, in the order written. */
+  context?: ContextEntry[];
   fileDay?: Day;                  // date in the file name
   slug?: string;                  // file name without the date and .md
   nature?: string;                // first clause of 性质 / 类型
@@ -606,6 +626,37 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   sample?: string;                // sample: model as written
   event?: 'ordered' | 'arrived' | 'unboxed';
   addedCommit?: string;           // casxi-build commit that added the file (full SHA)
+}
+
+/**
+ * One entry of a start record's `context` key (the 上下文条目 of koine's docs/governance/metadata.md):
+ * a koine path, or another repository's `<repository>@<commit>:<path>`, either followed by `#` and a
+ * heading anchor. A leading `./` of the path is dropped.
+ */
+export interface ContextEntry {
+  /** The entry as written. */
+  entry: string;
+  /** Repository key (koine is `casxi-build`). */
+  repo: string;
+  /** The commit another repository's entry names. */
+  rev?: string;
+  path: string;
+  anchor?: string;
+}
+
+/**
+ * The front matter fields of a research, architecture, governance or product document (koine's
+ * docs/governance/metadata.md#研究架构治理与产品), as written; a `koine@` commit of `baseline` is
+ * named under the repository key `casxi-build`, as everywhere in the bundle.
+ */
+export interface DocMetadata {
+  kind?: string;
+  date?: Day;
+  baseline?: EntityId[];
+  codes?: string[];
+  lifecycle?: string;
+  successor?: string[];
+  projects?: string[];
 }
 
 export type DocKind =
@@ -633,6 +684,8 @@ export interface ProposalInfo {
 export interface Doc extends EntityBase, DocFields {
   kind: 'doc' | 'record' | 'adr';
   proposal?: ProposalInfo;
+  /** Research, architecture, governance and product documents with front matter: its fields. */
+  fields?: DocMetadata;
 }
 
 export interface PullRequest extends EntityBase {
@@ -704,7 +757,7 @@ export interface ScopeItem extends EntityBase {
   attachedText?: Md;
   /** krepi codes: 验证等级 (A0–A4, ADR-0019 tiers). */
   assurance?: string;
-  /** krepi codes: the research section that defines the code. */
+  /** krepi and kosmo codes: the research section that defines the code (the link of the code cell). */
   research?: { path: string; anchor?: string };
   /** krepi items: every code they carry, in any part. */
   codes?: EntityId[];

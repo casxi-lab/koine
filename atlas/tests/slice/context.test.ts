@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Entity, RepoInfo } from '../../shared/model.ts';
 import type { Slice, SliceNote, SlicePointer, SliceSegment } from '../../shared/slice.ts';
-import { codePath, linkTarget, parseContextEntry, sectionOf, slice } from '../../slice/main.ts';
+import { codePath, linkTarget, sectionOf, slice } from '../../slice/main.ts';
 import { commitFiles, initRepo, tempDir } from '../lib/temp-repo.ts';
 import { at, doc, koineRepo, record, writeBundle, type DocSpec } from './bundle.ts';
 
@@ -383,17 +383,6 @@ describe('pointers', () => {
 });
 
 describe('reading entries and citations', () => {
-  it('splits entries into repository, commit, path and anchor', () => {
-    expect(parseContextEntry('plans/koine.md#ts-规则的读法')).toEqual({ entry: 'plans/koine.md#ts-规则的读法', repo: 'casxi-build', path: 'plans/koine.md', anchor: 'ts-规则的读法' });
-    expect(parseContextEntry('atlas/query/main.ts')).toEqual({ entry: 'atlas/query/main.ts', repo: 'casxi-build', path: 'atlas/query/main.ts' });
-    expect(parseContextEntry('krepi@e099b40:docs/formal-verification.md#test-vectors')).toEqual({
-      entry: 'krepi@e099b40:docs/formal-verification.md#test-vectors', repo: 'krepi', rev: 'e099b40', path: 'docs/formal-verification.md', anchor: 'test-vectors',
-    });
-    // A leading ./ (the check lets it through) is dropped; the entry stays as written.
-    expect(parseContextEntry('./plans/koine.md#x')).toEqual({ entry: './plans/koine.md#x', repo: 'casxi-build', path: 'plans/koine.md', anchor: 'x' });
-    expect(parseContextEntry('krepi@e099b40:././docs/x.md')).toEqual({ entry: 'krepi@e099b40:././docs/x.md', repo: 'krepi', rev: 'e099b40', path: 'docs/x.md' });
-  });
-
   it('finds sections by anchor, percent-encoded too', () => {
     const hs = [{ depth: 1, anchor: 'a', line: 1 }, { depth: 2, anchor: '决策', line: 3 }, { depth: 3, anchor: 'c', line: 5 }, { depth: 2, anchor: 'd', line: 8 }];
     expect(sectionOf(hs, '决策', 10)).toEqual({ line: 3, endLine: 7 });

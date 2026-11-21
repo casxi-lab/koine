@@ -1,7 +1,7 @@
 # kyto 0.2 阶段：当前状态
 
 - 更新时间：2026-12-01（America/Los_Angeles）。
-- 规则：合成的测试页，按 docs/metadata-schema.md §6 的登记表格式写成，不是 casxi-build 的文件。
+- 规则：合成的测试页，按 docs/governance/metadata.md 中“计划与状态页的表”一节的登记表格式写成，不是 casxi-build 的文件。
 
 ## 里程碑
 

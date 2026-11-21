@@ -1,4 +1,4 @@
-// YAML front matter (docs/metadata-schema.md §1).
+// YAML front matter (koine's docs/governance/metadata.md#块的写法).
 //
 // The block starts at line 1 with `---` and ends at the next line that is exactly `---`. Its
 // content is YAML parsed with the `yaml` package (YAML 1.2 core schema: `2026-11-11` stays a string,
@@ -14,7 +14,7 @@ export interface FrontMatter {
   error?: string;
   /** File line (1-based) of the first parse error, when known. */
   errorLine?: number;
-  /** Features docs/metadata-schema.md §1 forbids but YAML accepts (anchors, aliases, tags, comments). */
+  /** Features docs/governance/metadata.md#块的写法 forbids but YAML accepts (anchors, aliases, tags, comments). */
   warnings?: string[];
   /** Text after the closing `---` line (the whole text when there is no block). */
   body: string;

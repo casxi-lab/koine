@@ -4,6 +4,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Core, Entity, RepoInfo } from '../../shared/model.ts';
+import { parseContextEntry } from '../../extractor/sources/records.ts';
 
 export const SHA = '0123456789abcdef0123456789abcdef01234567';
 
@@ -30,7 +31,8 @@ export function doc(id: string, lines: string[], fields: Record<string, unknown>
   return { entity, text };
 }
 
-/** A history record: front matter (`extra` lines added to it), then the H1, then (when given) the criteria line. */
+/** A history record: front matter (`extra` lines added to it), then the H1, then (when given) the criteria line.
+ *  A `context` list in `frontMatter` is also the record's `context`, as the extractor reads it. */
 export function record(path: string, kind: string, day: string, task: string, criteria?: string, frontMatter: Record<string, unknown> = {}, extra: string[] = []): DocSpec {
   const lines = ['---', `kind: ${kind}`, `date: ${day}`, `task: ${task}`, ...extra, '---', '', `# ${kind} record of ${task}`, ''];
   const h1 = lines.indexOf(`# ${kind} record of ${task}`) + 1;
@@ -41,6 +43,7 @@ export function record(path: string, kind: string, day: string, task: string, cr
     prs: [], merges: [], baseline: [], artifacts: [], adrs: [], findings: [], resolves: [], amendedBy: [],
     fromFrontMatter: true, confidence: 'front-matter', src: at(path, h1), ...(criteria ? { criteriaLine: h1 + 2 } : {}),
     frontMatter: { kind, date: day, task, ...frontMatter },
+    ...(Array.isArray(frontMatter.context) ? { context: frontMatter.context.map(e => parseContextEntry(String(e))) } : {}),
   });
 }
 

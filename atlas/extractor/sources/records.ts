@@ -2,30 +2,31 @@
 // (lib/archive.ts).
 //
 // `parseRecord(path, text, ctx)` reads one record as committed at any casxi-build commit and returns
-// a HistoryRecord with a confidence per field (formats: casxi-atlas-survey history.md §1–§2,
-// docs/metadata-schema.md §4). `extractRecords(ctx)` reads every record at the head, fills the
+// a HistoryRecord with a confidence per field (formats: casxi-atlas-survey history.md §1–§2, koine's
+// docs/governance/metadata.md#历史记录). `extractRecords(ctx)` reads every record at the head, fills the
 // fields that need neighbouring records (`inferRecordSeries`: batch numbers of the early krepi
 // closes, unchecked streaks), joins git (`attachRecordGit`: the casxi-build PR that added each
 // record and later amendments; `reconcileMerges`: the merge commits of each record's own PRs),
 // checks the artifacts against the component repositories (extractor/artifacts.ts) and adds the
 // proposals as Doc entities with derived metadata.
-// `deriveRecordFrontMatter` and `renderRecordFrontMatter` turn a record into the front matter of
-// metadata-schema §4 for the casxi-build backfill.
 //
 // Front matter is preferred when present (`fromFrontMatter`, confidence 'front-matter'); every
-// other field is derived from the H1, the header bullets, the criteria line and fixed phrases.
-// Drift is reported as diagnostics, never thrown.
+// other field is derived from the H1, the header bullets, the criteria line and fixed phrases. The
+// kinds and keys the front matter may have are those of the page's tables at the commit read
+// (lib/metadata.ts); without the page they are not checked. Drift is reported as diagnostics,
+// never thrown.
 
 import { posix } from 'node:path';
 import { normRepo, scanRefs, STREAMS } from '../../shared/ids.ts';
 import type {
-  Artifact, Day, Diagnostic, Doc, EntityId, HistoryRecord, Md, ProjectId, RecordKind,
+  Artifact, ContextEntry, Day, Diagnostic, Doc, EntityId, HistoryRecord, Md, ProjectId, RecordKind,
 } from '../../shared/model.ts';
 import { ARCHIVE_DIR, isArchiveMove, isPureArchiveMove, originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
 import { parseMd, plainText, type MdDoc, type MdHeading } from '../lib/md.ts';
+import { readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
 import { checkRecordArtifacts, confirmCandidates, gitArtifacts } from '../artifacts.ts';
 
@@ -65,6 +66,8 @@ export interface RecordExtra {
   findingTasks?: Record<EntityId, EntityId>;
   /** The casxi-build PR that adds the record carries its work ("本 PR 中的 ADR-0038"); see `attachRecordGit`. */
   selfPr?: true;
+  /** The entries of the front matter `context` key (start records). */
+  context?: ContextEntry[];
 }
 
 /**
@@ -99,6 +102,8 @@ export interface RecordOptions {
   prs?: PrHints;
   /** Component repositories at their heads (relative artifact paths; see `RecordReader.resolvePaths`). */
   trees?: Readonly<Record<string, RepoTree>>;
+  /** The front matter kinds and keys (lib/metadata.ts); without them the keys are not checked. */
+  rules?: MetadataRules;
 }
 
 /** The files and directories of a repository at one commit. */
@@ -163,6 +168,8 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   'checkpoint', 'sample', 'maintenance', 'review', 'reply', 'directive', 'ledger', 'evidence',
 ];
 const KIND_SET = new Set<string>(RECORD_KINDS);
+/** Kinds the extractor derives itself (a ledger page, an evidence file); never front matter values. */
+const DERIVED_KINDS = new Set<RecordKind>(['ledger', 'evidence']);
 /** Kinds about one task's execution (the task comes from the H1 or the header). */
 const TASK_KINDS = new Set<RecordKind>(['start', 'batch', 'close', 'stop', 'decision', 'directive', 'review']);
 
@@ -1944,15 +1951,20 @@ class RecordReader {
     r.fromFrontMatter = true;
     const fm = (field: RecordField) => { this.fc[field] = 'front-matter'; };
     const strs = (v: unknown): string[] | undefined => (Array.isArray(v) && v.every(x => typeof x === 'string') ? v as string[] : undefined);
-    const known = new Set<string>(RECORD_FM_KEYS);
-    for (const key of Object.keys(d)) if (!known.has(key)) this.warn('warning', 'record-front-matter-key', `unknown front matter key ${key}`, 1);
+    const rules = this.opts.rules;
+    if (rules?.recordKeys) {
+      for (const key of Object.keys(d)) if (!rules.recordKeys.has(key)) this.warn('warning', 'record-front-matter-key', `unknown front matter key ${key}`, 1);
+    }
     if (typeof d.kind === 'string') {
-      if (KIND_SET.has(d.kind)) {
+      const own = KIND_SET.has(d.kind) && !DERIVED_KINDS.has(d.kind as RecordKind);
+      if (rules?.recordKinds ? !rules.recordKinds.has(d.kind) : !own) {
+        this.warn('warning', 'record-front-matter-value', `unknown kind ${d.kind}`, 1);
+      } else if (!own) {
+        this.warn('info', 'record-front-matter-differs', `front matter kind ${d.kind} has no record kind of its own here; read as ${r.recordKind}`, 1);
+      } else {
         if (d.kind !== r.recordKind) this.warn('info', 'record-front-matter-differs', `front matter kind ${d.kind}, derived ${r.recordKind}`, 1);
         r.recordKind = d.kind as RecordKind;
         fm('kind');
-      } else {
-        this.warn('warning', 'record-front-matter-value', `unknown kind ${d.kind}`, 1);
       }
     } else {
       this.warn('warning', 'record-front-matter-value', 'front matter without kind', 1);
@@ -2001,6 +2013,8 @@ class RecordReader {
     if (typeof d.commit === 'string') { r.extra.commit = d.commit; fm('commit'); }
     if (typeof d.sample === 'string') { r.extra.sample = d.sample; fm('sample'); }
     if (d.event === 'ordered' || d.event === 'arrived' || d.event === 'unboxed') { r.extra.event = d.event; fm('event'); }
+    const context = strs(d.context);
+    if (context) r.extra.context = context.map(parseContextEntry);
   }
 
   private extraCriteria?: string[];
@@ -2193,10 +2207,25 @@ export function parseArtifactRef(s: string): Artifact {
   return { repo: BUILD, path: s, ...roleOf(s) };
 }
 
-/** `Artifact` → the front matter form of metadata-schema §2. */
-export function formatArtifactRef(a: Artifact): string {
-  if (a.repo === BUILD) return a.path;
-  return a.sha ? `${a.repo}@${a.sha}:${a.path}` : `${a.repo}:${a.path}`;
+// ---- context entries ----
+
+const OTHER_REPOSITORY = /^([a-z][a-z0-9-]*)@([0-9a-f]{7,40}):(.+)$/;
+
+/**
+ * Split a `context` entry as written (docs/governance/metadata.md, 上下文条目): the repository (koine is
+ * `casxi-build`), the commit another repository's entry names, the path without a leading `./`
+ * (which the check lets through: `./plans/koine.md` is `plans/koine.md`) and the anchor.
+ */
+export function parseContextEntry(entry: string): ContextEntry {
+  const hash = entry.indexOf('#');
+  const target = hash < 0 ? entry : entry.slice(0, hash);
+  const m = OTHER_REPOSITORY.exec(target);
+  const bare = (path: string) => path.replace(/^(?:\.\/)+/, '');
+  return {
+    entry,
+    ...(m ? { repo: normRepo(m[1]), rev: m[2], path: bare(m[3]) } : { repo: BUILD, path: bare(target) }),
+    ...(hash < 0 ? {} : { anchor: entry.slice(hash + 1) }),
+  };
 }
 
 // ---- public parse ----
@@ -2285,7 +2314,7 @@ export function dedupeFindingActs(records: ParsedRecord[], ctx?: ParseCtx): Diag
  * not): the PR and time that added each record and the PRs (or direct commits) that amended it
  * later. An archive move (lib/archive.ts) does not add the record and amends it only when it changed
  * the content. The adding PR is removed from `prs` and `mentionedPrs` (it is not named in the
- * record; metadata-schema §4 does not store it), except that a record whose adding PR carries its
+ * record; docs/governance/metadata.md does not store it), except that a record whose adding PR carries its
  * work (`selfPr`: "本 PR 中的 ADR-0038", a delivery item without a PR number) lists it first in `prs`.
  */
 export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): void {
@@ -2317,114 +2346,6 @@ export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): 
       if (r.mentionedPrs.length === 0) delete r.mentionedPrs;
     }
   }
-}
-
-// ---- front matter (metadata-schema §4) ----
-
-/** Keys in schema order (common keys, with the kind-specific ones after `tasks`). */
-export const RECORD_FM_KEYS = [
-  'kind', 'date', 'date_end', 'task', 'tasks', 'projects', 'tag', 'commit', 'sample', 'event', 'batch',
-  'criteria_checked', 'criteria_unchecked', 'criteria_progress', 'criteria_reopened', 'closes', 'prs', 'merges', 'artifacts',
-  'adrs', 'findings', 'resolves', 'baseline', 'denominators',
-] as const;
-export type RecordFmKey = (typeof RECORD_FM_KEYS)[number];
-
-/** Kinds metadata-schema §4 allows in front matter. */
-const FM_KINDS = new Set<RecordKind>(RECORD_KINDS.filter(k => k !== 'ledger' && k !== 'evidence'));
-/** Directories whose records are backfilled (metadata-schema §7). */
-const FM_DIRS = new Set(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma', 'maintenance']);
-
-export interface DerivedFrontMatter {
-  data: Partial<Record<RecordFmKey, unknown>>;
-  confidence: Partial<Record<RecordFmKey, Confidence>>;
-  /** False for records metadata-schema §7 never gives front matter (legacy, ledgers). */
-  applicable: boolean;
-}
-
-/** Front matter of a record per metadata-schema §4, with a confidence per key. */
-export function deriveRecordFrontMatter(r: ParsedRecord): DerivedFrontMatter {
-  const data: Partial<Record<RecordFmKey, unknown>> = {};
-  const confidence: Partial<Record<RecordFmKey, Confidence>> = {};
-  const fc = r.fieldConfidence;
-  const set = (key: RecordFmKey, value: unknown, c: Confidence | undefined) => {
-    if (value === undefined || (Array.isArray(value) && value.length === 0)) return;
-    if (value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0) return;
-    data[key] = value;
-    confidence[key] = c ?? 'medium';
-  };
-  set('kind', r.recordKind, fc.kind);
-  set('date', r.day, fc.date);
-  set('date_end', r.dayEnd, fc.date);
-  set('task', r.task, fc.task);
-  set('tasks', r.tasks.filter(t => t !== r.task), fc.tasks);
-  if (r.recordKind === 'founding' || r.recordKind === 'instantiation') set('projects', r.extra.projects, fc.projects);
-  if (r.recordKind === 'checkpoint') {
-    set('tag', r.extra.tag, fc.tag);
-    set('commit', r.extra.commit, fc.commit);
-  }
-  if (r.recordKind === 'sample') {
-    set('sample', r.extra.sample, fc.sample);
-    set('event', r.extra.event, fc.event);
-  }
-  set('batch', r.batch, fc.batch);
-  if (r.checked.length > 0) set('criteria_checked', r.checked, fc.criteria);
-  else if (r.unchecked !== undefined) set('criteria_unchecked', r.unchecked, fc.criteria);
-  set('criteria_progress', r.progress, fc.progress);
-  if (r.closes) set('closes', true, fc.closes);
-  set('prs', r.prs, fc.prs);
-  set('merges', r.merges, fc.merges);
-  set('artifacts', r.artifacts.map(formatArtifactRef), fc.artifacts);
-  set('adrs', r.adrs, fc.adrs);
-  set('findings', r.findings, fc.findings);
-  set('resolves', r.resolves, fc.resolves);
-  set('baseline', r.baseline, fc.baseline);
-  if (r.denominators) {
-    const totals = Object.fromEntries(Object.entries(r.denominators).filter(([, v]) => v.total !== undefined).map(([k, v]) => [k, v.total]));
-    set('denominators', totals, fc.denominators);
-  }
-  return { data, confidence, applicable: FM_DIRS.has(r.dir) && FM_KINDS.has(r.recordKind) };
-}
-
-const YAML_PLAIN = /^[A-Za-z0-9_][A-Za-z0-9_./@+-]*$/;
-const YAML_SPECIAL = /^(?:true|false|yes|no|on|off|y|n|null|~)$/i;
-const YAML_NUMBER = /^[-+]?(?:\d[\d_]*(?:\.\d*)?(?:[eE][-+]?\d+)?|\.\d+|0x[0-9a-fA-F]+|0o[0-7]+|\.inf|\.nan)$/i;
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function yamlString(s: string, key?: string): string {
-  const clean = s.replace(/[`$]/g, '').replace(/\s+/g, ' ').trim();
-  if ((key === 'date' || key === 'date_end') && DAY_RE.test(clean)) return clean;
-  if (YAML_PLAIN.test(clean) && !YAML_SPECIAL.test(clean) && !YAML_NUMBER.test(clean) && !/^\d{4}-\d{1,2}-\d{1,2}/.test(clean)) return clean;
-  return `"${clean.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-}
-
-function yamlScalar(v: unknown, key?: string): string {
-  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
-  return yamlString(String(v), key);
-}
-
-function yamlValue(v: unknown, key: string): string {
-  if (Array.isArray(v)) return `[${v.map(x => yamlScalar(x)).join(', ')}]`;
-  if (v && typeof v === 'object') {
-    return `{${Object.entries(v as Record<string, unknown>).map(([k, x]) => `${yamlString(k)}: ${key === 'criteria_progress' ? `"${String(x).replace(/"/g, '\\"')}"` : yamlScalar(x)}`).join(', ')}}`;
-  }
-  return yamlScalar(v, key);
-}
-
-/**
- * Render front matter (`---` block with a trailing newline): keys in schema order, flow lists and
- * flow mappings, strings double-quoted whenever YAML (1.1 or 1.2) could read them as anything but
- * a plain string, no comments.
- */
-export function renderRecordFrontMatter(data: Partial<Record<string, unknown>>): string {
-  const keys = [...RECORD_FM_KEYS.filter(k => k in data), ...Object.keys(data).filter(k => !(RECORD_FM_KEYS as readonly string[]).includes(k))];
-  const lines = ['---'];
-  for (const k of keys) {
-    const v = data[k];
-    if (v === undefined) continue;
-    lines.push(`${k}: ${yamlValue(v, k)}`);
-  }
-  lines.push('---');
-  return `${lines.join('\n')}\n`;
 }
 
 // ---- proposals ----
@@ -2578,7 +2499,7 @@ export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
     Promise.all(proposalPaths.map(p => ctx.snap.readText(p))),
     ctx.build.firstParentLog(ctx.buildHead, { paths: ['progress/history', `${ARCHIVE_DIR}progress/history`] }),
   ]);
-  const [{ buildFloor, maxMerged, merges }, trees] = await Promise.all([prHints(ctx, log), repoTrees(ctx)]);
+  const [{ buildFloor, maxMerged, merges }, trees, { rules }] = await Promise.all([prHints(ctx, log), repoTrees(ctx), readMetadataRules(ctx)]);
   const records: ParsedRecord[] = [];
   const candidates = new Map<EntityId, ArtifactCandidate[]>();
   recordPaths.forEach((path, i) => {
@@ -2588,7 +2509,7 @@ export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
       return;
     }
     const dir = recordPathInfo(path)?.dir ?? '';
-    const { record, diagnostics, candidates: c } = parseRecord(path, text, ctx, { paths, prs: { buildFloor: buildFloor[dir], maxMerged }, trees });
+    const { record, diagnostics, candidates: c } = parseRecord(path, text, ctx, { paths, prs: { buildFloor: buildFloor[dir], maxMerged }, trees, rules });
     part.diagnostics.push(...diagnostics);
     if (record) records.push(record);
     if (record && c) candidates.set(record.id, c);

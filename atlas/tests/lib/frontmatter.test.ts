@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { frontMatterSpan, splitFrontMatter } from '../../extractor/lib/frontmatter.ts';
 
 describe('splitFrontMatter', () => {
-  it('parses a valid block (docs/metadata-schema.md §1)', () => {
+  it('parses a valid block (docs/governance/metadata.md#块的写法)', () => {
     const text = readFileSync(new URL('../fixtures/lib/record-front-matter.md', import.meta.url), 'utf8');
     const fm = splitFrontMatter(text);
     expect(fm.error).toBeUndefined();

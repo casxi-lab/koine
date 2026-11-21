@@ -8,9 +8,8 @@
 // quoted, the owner decisions and findings that are theirs, their dependencies and the versions of
 // those, the latest start records, the start-record template, and the ADRs and documents of the
 // pointers); and the text shards of the documents quoted and the status pages read, in which each
-// document keeps only the lines the slices quote, its headings, the lines where its 共用判据 blocks
-// start and the header of every table a finding is read from (the rows between are kept as a bare
-// `|`), every other line emptied, so line numbers do not change. Then it writes each task's text and
+// document keeps only the lines the slices quote, its headings and the lines where its 共用判据 blocks
+// start, every other line emptied, so line numbers do not change. Then it writes each task's text and
 // JSON slice of the cut bundle as <task id with / as ->.txt and .json.
 //
 // Slices are taken as the test takes them, with CASXI_REPOS an empty directory, so nothing is read
@@ -29,7 +28,7 @@ import type { Slice } from '../shared/slice.ts';
 import { buildAtlas, isDoc, type Atlas } from '../src/data/atlas.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { dataDir, isCore, isObject, NoBundleError, readBundleFile } from '../query/main.ts';
-import { sharedSection, slice, tableHeaderLine } from '../slice/main.ts';
+import { sharedSection, slice } from '../slice/main.ts';
 
 /** The golden tasks: one closed task of each implementation project. */
 export const GOLDEN = ['krepi/0.1/F01/T06', 'kalyx/0.2/V01/T00', 'kosmo/0.1/F00/T03', 'kyto/0.1/M00/T00'] as const;
@@ -51,19 +50,19 @@ async function outputs(task: string, dir: string, env: Record<string, string>): 
   return { text: text.stdout, json: json.stdout };
 }
 
-/** What the slices read: entities, and per document the lines kept and the lines kept as `|`. */
+/** What the slices read: entities, and per document the lines kept. */
 class Reads {
   readonly entities = new Set<EntityId>();
-  /** Documents whose text the slices read, by id: the lines kept, the finding rows read (their
-   *  tables' headers are kept) and whether it is a plan whose 共用判据 block starts are kept. */
-  readonly docs = new Map<EntityId, { keep: Set<number>; findings: number[]; plan: boolean }>();
+  /** Documents whose text the slices read, by id: the lines kept and whether it is a plan whose
+   *  共用判据 block starts are kept. */
+  readonly docs = new Map<EntityId, { keep: Set<number>; plan: boolean }>();
 
   constructor(private readonly atlas: Atlas) {}
 
   private text(doc: Doc) {
     let d = this.docs.get(doc.id);
     if (!d) {
-      d = { keep: new Set(doc.headings.map(h => h.line)), findings: [], plan: false };
+      d = { keep: new Set(doc.headings.map(h => h.line)), plan: false };
       this.docs.set(doc.id, d);
     }
     this.entities.add(doc.id);
@@ -101,7 +100,6 @@ class Reads {
       if (seg.kind === 'record' || seg.kind === 'owner-decision' || seg.kind === 'finding' || (seg.kind === 'dependency' && seg.part === 'record')) {
         this.entities.add(seg.id);
       }
-      if (seg.kind === 'finding') d.findings.push(seg.line);
       if (seg.kind === 'task-row' || seg.kind === 'shared-criteria') d.plan = true;
     }
     // The pointers' titles and sizes come from their entities.
@@ -112,18 +110,12 @@ class Reads {
     }
   }
 
-  /** The cut text of a document: kept lines as written, rows kept as `|`, other lines empty. */
+  /** The cut text of a document: kept lines as written, other lines empty. */
   cut(doc: Doc, lines: string[]): string {
     const d = this.docs.get(doc.id)!;
     const keep = new Set(d.keep);
-    const bar = new Set<number>();
     if (d.plan) for (const b of sharedSection(doc, lines)?.starts ?? []) keep.add(b.n);
-    for (const n of d.findings) {
-      const header = tableHeaderLine(lines, n);
-      keep.add(header);
-      for (let i = header + 1; i < n; i++) bar.add(i);
-    }
-    return lines.map((l, i) => (keep.has(i + 1) ? l : bar.has(i + 1) ? '|' : '')).join('\n');
+    return lines.map((l, i) => (keep.has(i + 1) ? l : '')).join('\n');
   }
 }
 

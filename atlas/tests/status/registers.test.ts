@@ -95,6 +95,17 @@ describe('ownerTaskSplit', () => {
     expect(ownerTaskSplit(KD04)).toEqual({ owners: ['krepi/0.1/F01/T03'], rejected: ['krepi/0.1/F02/T02'] });
   });
 
+  it('ends the predicate of a backticked task at the next clause (DD-28: MD-07, MD-16)', () => {
+    // progress/projects/kyto-0.1.md at koine 05997f92, lines 94 (MD-07) and 100 (MD-16): the task
+    // that took the finding in, and a later clause declining something else.
+    const MD07 = '已处置：纳入 `kyto/0.1/M00/T00` 的 [开工记录](../history/kyto/2026-11-15-m00-t00-start.md)（读法 R07、R11、R12、R23）：外协制板与贴片所要的制造输出（制板数据、BOM、贴片坐标、装配图）作 D1 的细化，DRC、ERC 的无界面命令、报告格式与退出状态作 D3 的细化（结果按护栏 4 作入库记录另记，D5 不加项），结构模型 PR 的 CI 可重现检查作 D3 的读法；外协本身、选板厂、逐次授权与投板前的外部评审不纳入（负责人另定，TS-11）；判据不改';
+    const MD16 = '已处置：部分纳入 `kyto/0.1/H00/T02` 的 [开工记录](../history/kyto/2026-11-13-h00-t02-start.md)（读法 R12）：POWER-R04 在标准错误输出上的说明与 POWER-R05 的消息作为 D1 的细化；构建出的程序的退出码 101 与 PROV-R08 跨构建不纳入，留在 `contract.md` 的开放义务（负责人 2026-11-13 选定）';
+    expect(ownerTaskSplit(MD07)).toEqual({ owners: ['kyto/0.1/M00/T00'], rejected: [] });
+    expect(ownerTaskSplit(MD16)).toEqual({ owners: ['kyto/0.1/H00/T02'], rejected: [] });
+    // The task's own predicate after the closing backtick still declines.
+    expect(ownerTaskSplit('`kyto/0.1/M00/T00` 开工时不纳入；外协另定')).toEqual({ owners: [], rejected: ['kyto/0.1/M00/T00'] });
+  });
+
   it('rejects only a task every mention of which rejects, and shares a predicate across a list', () => {
     expect(ownerTaskSplit('`krepi/0.1/F00/T01`、`krepi/0.1/F00/T02` 开工时拒绝（TS-01）')).toEqual({ owners: [], rejected: ['krepi/0.1/F00/T01', 'krepi/0.1/F00/T02'] });
     expect(ownerTaskSplit('`krepi/0.1/F00/T01` 开工时拒绝；经计划变更交给 `krepi/0.1/F00/T01` D2')).toEqual({ owners: ['krepi/0.1/F00/T01'], rejected: [] });

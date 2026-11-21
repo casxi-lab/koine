@@ -4,7 +4,7 @@
 // - krepi-0.1-excerpt.md: progress/projects/krepi-0.1.md at c7bdb98, lines 1–14, 17, 31–37, 41–42, 66–67, 79, 120–161, 165, 171–173, 178, 209, 259
 // - progress-README.md: progress/README.md at c7bdb98; progress-README-0164816.md: the same file at 0164816 (first version)
 // - system-0c4b2f1.md: progress/projects/system.md at 0c4b2f1 (the `| 引用 | Linear 显示名 | … |` header)
-// - future-format.md: SYNTHETIC page in the register format of docs/metadata-schema.md §6 (not a casxi-build file)
+// - future-format.md: SYNTHETIC page in the register format of docs/governance/metadata.md#计划与状态页的表 (not a casxi-build file)
 
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -326,7 +326,7 @@ describe('historical and future formats', () => {
     expect(p.diagnostics.filter(d => d.level === 'error')).toEqual([]);
   });
 
-  it('reads the metadata-schema §6 registers (synthetic page)', () => {
+  it('reads the registers of docs/governance/metadata.md#计划与状态页的表 (synthetic page)', () => {
     const p = page('future-format.md', 'progress/projects/kyto-0.2.md');
     expect(p.status.get('kyto/0.2/H00/T00')).toEqual(expect.objectContaining({
       work: 'COMPLETE', findingEvents: [{ finding: 'MD-21', event: 'registered' }, { finding: 'MD-22', event: 'registered' }],

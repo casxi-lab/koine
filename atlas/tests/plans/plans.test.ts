@@ -381,7 +381,7 @@ describe('project plans: version tables', () => {
     expect(k.versions.map(v => [v.id, v.version, v.instantiated])).toEqual([['kyto@0.1', '0.1', true], ['kyto@0.2+', '0.2 起', false]]);
   });
 
-  it('reads the relation grammar of docs/metadata-schema.md §6', () => {
+  it('reads the relation grammar of docs/governance/metadata.md#计划与状态页的表', () => {
     const diags: Diagnostic[] = [];
     const edges = parseRelations('锁定 kalyx `v0.3.0`；与 kosmo 0.4 配对；前提：kyto「HIL 的 CM5 板型」；门在 kalyx `v0.3.0` 发布到 crates.io 之后；krepi 0.1 期间', 'krepi@0.2', 'krepi', 'plans/krepi.md', 64, ctx, diags);
     expect(edges.map(e => [e.kind, e.to, e.label])).toEqual([
@@ -532,6 +532,28 @@ describe('target scopes', () => {
     expect(s01.text).toMatch(/^0\.1：路线与对象模型的决定/);
     expect(r.items.find(i => i.code === 'S02')).toMatchObject({ version: 'kosmo@0.1' });
     expect(r.items.every(i => /^[SK]\d{2}$/.test(i.code!))).toBe(true);
+    // The code cell links the code's research section.
+    expect(s01.research).toEqual({ path: 'docs/research/kosmo-target/s-display-server.md', anchor: 's01-显示协议-v0-与-wayland-对照表' });
+  });
+
+  it('kosmo: the code cell links the research section that defines the code', () => {
+    // plans/kosmo-target-scope.md at koine ad2567b9, lines 74, 157 and 161–164 (the 代码目录 heading, the C heading, a table).
+    const text = [
+      '# kosmo 目标全集', '', '## 代码目录', '', '### C 通用控件与内容控件', '',
+      '| 代码 | 名称 | 落点 |', '| --- | --- | --- |',
+      '| [C01](../docs/research/kosmo-target/c-controls.md#c01-基础控件集) | 基础控件集 | 0.1、0.2 |',
+      '| [C02](../docs/research/kosmo-target/c-controls.md#c02-文字框与多行文字区) | 文字框与多行文字区 | 0.2、0.5 |',
+      '| C03 | 菜单、对话框、弹出层与命令面板 | 0.2 |',
+      '| [C04](../README.md) | 滑杆与数值控件 | 0.5 |',
+    ].join('\n');
+    const r = parseKosmoScope(text, 'plans/kosmo-target-scope.md', ctx);
+    expect(r.items.map(i => [i.code, i.research])).toEqual([
+      ['C01', { path: 'docs/research/kosmo-target/c-controls.md', anchor: 'c01-基础控件集' }],
+      ['C02', { path: 'docs/research/kosmo-target/c-controls.md', anchor: 'c02-文字框与多行文字区' }],
+      ['C03', undefined],
+      // A link outside docs/research/ is not a research section.
+      ['C04', undefined],
+    ]);
   });
 });
 

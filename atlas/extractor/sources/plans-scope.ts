@@ -420,9 +420,13 @@ function parseCodeScope(project: ProjectId, text: string, path: string, ctx: Par
       const versions = landingVersions(project, plain(landing));
       const split = parts.get(code);
       if (versions.length > 1 && split === undefined) out.diagnostics.push(diag('info', 'scope-split-missing', `${path}: ${code} lands in ${versions.length} versions but has no 拆分的代码 row`, ctx.src(path, row.line)));
+      // The code cell links the research section that defines the code (as krepi's catalogue).
+      const link = row.links.find(l => l.cell === 0);
+      const research = link ? researchRef(path, link.url) : undefined;
       out.items.push(item(project, code, `${code} ${plain(name)}`, {
         code, text: split ?? content ?? name, versions, landing, summary: name,
         ...(domain ? { domain } : {}),
+        ...(research?.path.startsWith('docs/research/') ? { research } : {}),
       }, ctx.src(path, row.line)));
     }
   }
