@@ -82,10 +82,13 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `docs/governance/metadata.md` (`extractor/lib/metadata.ts`). A key or kind outside them is a
   warning (`record-front-matter-key`, `record-front-matter-value`, `adr-front-matter-field`,
   `doc-front-matter-key`; a `kind` other than the document's category, `doc-front-matter-kind`);
-  a table not where the page puts it is `table-header-drift`, and what depends on it is not
-  checked; at a commit without the page none of these is checked (the info
-  `metadata-rules-missing`). A target-research document belongs to its group's project
-  (`docs/research/cas-target/` to kalyx).
+  a table not where the page puts it is `table-header-drift`, a row the extractor cannot read (a
+  适用 term it does not know, a group row that is not a directory and a project key) is
+  `metadata-rules-unread`, and a commit without the page gets the one info
+  `metadata-rules-missing`. Without its table no key, relation type or field is checked and a
+  record's `kind` is checked only against the record kinds the site models; a document's `kind`
+  is checked against its category either way. A target-research document belongs to its group's
+  project (`docs/research/cas-target/` to kalyx).
 - Findings registers: the 承接任务 column, where a table has it, names the tasks that handle a
   finding (`Finding.assignees`, then also `ownerTasks`); a cell that is not `—` or backticked task
   ids joined by `、` is the warning `finding-assignee-format` and names none, an id no stage plan

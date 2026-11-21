@@ -261,6 +261,9 @@ describe('reserved rows (S7–S12)', () => {
     const fs = [finding('DD-01', KOINE_PAGE, { ...assigned([A1]), state: 'absorbed' })];
     expect(slotWarnings(koine({ work: 'IN PROGRESS' }, fs, [A0, G0]))).toEqual([`${A1}: TS-17 over the queue gives an active slot, but 下一步 does not list it`]);
     expect(slotWarnings(koine({ work: 'IN PROGRESS' }, fs, [A1, G0]))).toEqual([]);
+    // Outside the active slots (a dependency is not COMPLETE) it is still IN PROGRESS: 下一步 lists it.
+    expect(slotWarnings(koine({ work: 'IN PROGRESS', deps: [G0] }, fs, [A0, G0]))).toEqual([`${A1}: the reserved row is IN PROGRESS, but 下一步 does not list it`]);
+    expect(slotWarnings(koine({ work: 'IN PROGRESS', deps: [G0] }, fs, [A0, A1, G0]))).toEqual([]);
   });
 
   it('a column row of another stage\'s page does not make it runnable', () => {

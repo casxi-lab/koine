@@ -84,6 +84,15 @@ describe('the tables of docs/governance/metadata.md', () => {
     expect(recordKeyWarnings(startRecord('owner_note: "x"\n'), page)).toEqual([]);
   });
 
+  it('reports a 适用 term or a group row it cannot read and leaves it out', () => {
+    const term = rulesOf(PAGE.replace('| `codes` | 目标研究的域文档 |', '| `codes` | 目标研究的附录 |'));
+    expect(term.diagnostics.map(d => [d.level, d.code])).toEqual([['warning', 'metadata-rules-unread']]);
+    expect(term.rules.docFields!.find(f => f.key === 'codes')!.scopes).toEqual([]);
+    const group = rulesOf(PAGE.replace('| `docs/research/kyto-target/` | `kyto` |', '| `docs/research/kyto-target` | `kyto` |'));
+    expect(group.diagnostics.map(d => [d.level, d.code])).toEqual([['warning', 'metadata-rules-unread']]);
+    expect(group.rules.researchGroups!.map(g => g.project)).toEqual(['krepi', 'kosmo', 'kalyx']);
+  });
+
   it('without the page: one info, and no key is checked', async () => {
     const missing = { snap: { readText: async () => undefined }, src: ctx.src } as unknown as ExtractCtx;
     const got = await readMetadataRules(missing);
