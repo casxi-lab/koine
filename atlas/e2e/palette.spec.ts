@@ -118,6 +118,19 @@ test('archived documents are found only with the toggle on', async ({ page }) =>
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(listed).toBe(false);
+  // From the keyboard: Tab reaches the toggle, and Enter or Space presses it; neither opens a hit.
+  const url = page.url();
+  await page.keyboard.press('Tab');
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => items(page).first().getAttribute('data-value')).toBe(id);
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(listed).toBe(false);
+  await expect(page.getByTestId('palette')).toBeVisible();
+  await expect(toggle).toBeFocused();
+  expect(page.url()).toBe(url);
   expect(errors).toEqual([]);
 });
 

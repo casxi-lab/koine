@@ -9,9 +9,9 @@
 //
 // Keyboard: the highlight moves to the first item whenever the list changes (cmdk would keep an
 // item of an earlier query that is still listed), and Enter typed before the results of the
-// current query arrive opens their top hit once they do. Text typed after ⌘K before this input had
-// focus waits in the shell's typeahead (src/shell/typeahead.ts); the input takes it over when it
-// takes focus, caret at the end, never selected, so the next key appends.
+// current query arrive opens their top hit once they do; on the toggle, Enter presses it. Text typed
+// after ⌘K before this input had focus waits in the shell's typeahead (src/shell/typeahead.ts); the
+// input takes it over when it takes focus, caret at the end, never selected, so the next key appends.
 
 import { Command } from 'cmdk';
 import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
@@ -283,6 +283,11 @@ export default function CommandPalette() {
               // Keep the focus in the input.
               onMouseDown={e => e.preventDefault()}
               onClick={() => setFrozen(f => !f)}
+              // Enter and Space press the button. The list's Enter (cmdk's, which opens the highlighted
+              // item and prevents the click, and onKeyDown above) is the input's, not the button's.
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+              }}
               className={cn(
                 'inline-flex h-7 shrink-0 items-center rounded-md border px-2 text-[12px] transition-colors max-md:h-9',
                 frozen ? 'border-ink-1 bg-ink-1 text-surface' : 'border-line text-ink-3 hover:border-line-strong',
