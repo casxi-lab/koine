@@ -118,11 +118,12 @@ git config --local --get core.hooksPath
 - 后续按交付目标使用 `docs/`、`work/`、`fix/`、`refactor/` 等主题分支；一个里程碑可以包含多次提交。
 - 跨仓库改动各自提交；先提交和验证被依赖仓库，再更新直接父仓的 submodule 指针。
 - 建立远程协作后，krepi 任务的一个 PR 对应一个 Task ID 的一批，批次记录在 YAML 头之后的第一行写明本批勾选的判据，同时写进 YAML 头（[TS-09](docs/governance/task-scoping.md#开工与执行)），并在进度记录交叉引用；提交、推送、合并、镜像生成和真机验收分别记录。
-- 不改写其他任务的工作，不默认创建远程仓库或推送。远程操作按实际任务授权范围执行。
+- krepi、kalyx、kosmo、kyto 与 koine 的任务完成一批的适用验证之后，先提交并推送，再推进下一批。
+- 不改写其他任务的工作，不默认创建远程仓库或推送。远程操作按实际任务授权范围执行。不由规划自动触发采购、远程创建、发布或写卡。
 
 ## 提交前检查
 
-1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。首次运行用 `python3 -m venv .venv` 建立本仓环境，再用 `.venv/bin/python -m pip install --require-hashes -r requirements.txt` 装入锁定版本与哈希的 PyYAML（每个 worktree 各一次）：YAML 头的检查 `scripts/check_metadata.py` 用它，其余脚本只用标准库；升级 PyYAML 时版本与全部哈希在同一个 PR 中改（[ADR-0042](docs/decisions/0042-document-metadata.md)）。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改 krepi、kalyx、kosmo 或 kyto 阶段编号、状态或推进队列的校验逻辑时，另运行 `.venv/bin/python scripts/test_krepi_stages.py`。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。修改 [文档元数据](docs/governance/metadata.md) 的规则或 YAML 头的检查时，另运行 `.venv/bin/python scripts/test_check_metadata.py`。修改 [文档类别与生命周期](docs/governance/documents.md) 的类别表、冻结清单或它们的检查（含入口可达与链接的目标）时，另运行 `.venv/bin/python scripts/test_check_documents.py`。
+1. 检查本次变更与仓库职责是否一致；运行 `.venv/bin/python scripts/check-docs.py` 检查链接、锚点、任务/状态和依赖。本仓库与各实现仓库的 Python 工具都用所属仓库自己的 `.venv`，不依赖全局安装的第三方包，也不跨仓库共用环境。首次运行用 `python3 -m venv .venv` 建立本仓环境，再用 `.venv/bin/python -m pip install --require-hashes -r requirements.txt` 装入锁定版本与哈希的 PyYAML（每个 worktree 各一次）：YAML 头的检查 `scripts/check_metadata.py` 用它，其余脚本只用标准库；升级 PyYAML 时版本与全部哈希在同一个 PR 中改（[ADR-0042](docs/decisions/0042-document-metadata.md)）。修改 CAS 编号/状态校验逻辑时，另运行 `.venv/bin/python scripts/test_cas_tracks.py` 验证正常迁移及重复、缺依赖、错误结案、历史别名与版本覆盖反例。修改 krepi、kalyx、kosmo 或 kyto 阶段编号、状态或推进队列的校验逻辑时，另运行 `.venv/bin/python scripts/test_krepi_stages.py`。修改数学式检查时，另运行 `.venv/bin/python scripts/test_check_math.py`。修改 CAS 提案记录校验时，另运行 `.venv/bin/python scripts/test_cas_records.py`。修改 [文档元数据](docs/governance/metadata.md) 的规则或 YAML 头的检查时，另运行 `.venv/bin/python scripts/test_check_metadata.py`。修改 [文档类别与生命周期](docs/governance/documents.md) 的类别表、冻结清单或它们的检查（含入口可达与链接的目标）时，另运行 `.venv/bin/python scripts/test_check_documents.py`。在 worktree 中可用 `atlas/` 的查询命令核对改动：在 `atlas/` 中 `npm run sync -- --worktree .. --out <工件目录>/data` 读本 worktree，再以 `npm run -s query -- diagnostics <路径> --data <工件目录>/data` 查看所改文件的诊断（[用法](atlas/README.md#use)）。
 2. 在本仓库运行 `git diff --check`；暂存后运行 `git diff --cached --check`。
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。
