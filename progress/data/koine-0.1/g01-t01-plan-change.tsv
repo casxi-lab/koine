@@ -1,0 +1,25 @@
+location	before	after	basis
+plans/koine-0.1.md:105	依赖图 koine/0.1/A01/T05 的节点名：计划变更 skill 的缺漏	计划变更与记录 skill 的缺漏；边不变	㉘
+plans/koine-0.1.md:134	koine/0.1/G01/T01 交付物：三页的去重改写、CONTRIBUTING 一句、总览状态的核对与测试	加项目组 AGENTS（仓库外）“会话规则”一节中 koine 流程规则的搬迁，链接本记录	㉔
+plans/koine-0.1.md:134	同行 D3：只在 AGENTS 出现的规则先移到所属页，未移去的为 0，收缩前后的字节数写入批次记录	句末加：项目组 AGENTS“会话规则”一节中的 4 条 koine 流程规则（一份记录合并后再开下一批；交接说明，含 DD-48、DD-49；工作流与子代理也调用 skill；“先停一下”）移到 koine 仓库中所属的治理页或交付计划，落点由开工记录写定，未移去的为 0	㉔
+plans/koine-0.1.md:134	-	同条：该节只留本机环境规则（不加 AI 署名、共享主 checkout、不用 /tmp、磁盘清理）；仓库根 AGENTS.md 与项目组 AGENTS 都写明两者的分工	㉔
+plans/koine-0.1.md:134	-	同条：移走的 4 条各在原处留一句同名的指向，写出所属页的仓库路径	㉔;设计定
+plans/koine-0.1.md:134	-	同条：项目组 AGENTS 的“本机存储”“重任务”两节不改；改动在载有落点的 PR 合并之后做；改前改后的副本留在项目组工件目录，两者的 SHA-256 写入批次记录（同 koine/0.1/A01/T04）	㉔;设计定
+plans/koine-0.1.md:134	同行不含：……；skill（koine/0.1/A01/T04）	加：skill 中指向项目组 AGENTS 所移 4 条的步骤（经留下的同名指向仍可达；要改为直接链接所属页的，登记为发现，TS-08）	设计定
+plans/koine-0.1.md:134	同行预算：M；≤3 批（三页各 1 批）	M；≤4 批（三页各 1 批，项目组 AGENTS 的搬迁 1 批）	㉔
+plans/koine-0.1.md:162	koine/0.1/A01/T05 交付物：koine-plan-change 计划变更一节的九处缺漏	加：记录 skill koine-record 第 4 步的一处缺漏，即 DD-59 的 skill 一侧，链接本记录	㉘
+plans/koine-0.1.md:162	同行 D1：DD-50 的五处与 DD-51–DD-54 的四处，共 9 项，各落到计划变更一节	加 DD-59 的一处，共 10 项，各落到所在 skill：第 (1)–(9) 项在 koine-plan-change 的计划变更一节，第 (10) 项在 koine-record；新加第 (10) 项：koine-record 第 4 步改完状态页“下一步”之后转到抽取器的活动位核对	㉘
+plans/koine-0.1.md:162	同行 D2：对本 skill 重做；九项中仓库没有权威页的规则	对这两个 skill 重做；十项中	规则推出
+plans/koine-0.1.md:162	同行 D3：即本 skill 与因本 skill 的步号变化而要改的引用；与九项无关的步骤不改	即 koine-plan-change 与 koine-record 两个 skill 与因这两个 skill 的步号变化而要改的引用；与十项无关的步骤不改	规则推出
+plans/koine-0.1.md:162	同行不含：其他 skill 的缺漏（登记为发现，TS-08）	十项之外的 skill 缺漏（登记为发现，TS-08）；加 krepi 0.1 状态页“下一步”中的措辞（交 krepi 线，不属于 koine（项目边界））	规则推出;㉘
+plans/koine-0.1.md:207	推进队列第 9 位的目标：计划变更 skill 的九处缺漏（DD-50–DD-54）	计划变更 skill 的九处缺漏与记录 skill 的一处（DD-50–DD-54、DD-59）；位次不变	㉘
+plans/koine-0.1.md:229	预算表仓库根的批：31 批，S / M / L 为 2 / 11 / 0，止损线 46 批	32 批，2 / 11 / 0，48 批	规则推出
+plans/koine-0.1.md:233	表下一段：31 批，1.5 倍为 46.5 批，超过 46 批即超出	写明同日另一次计划变更把 koine/0.1/G01/T01 由 ≤3 批改为 ≤4 批后为 32 批，链接本记录；1.5 倍为 48 批	规则推出
+progress/projects/koine-0.1.md:29	koine/0.1/G01/T01 一行第 4 列：—	链接本记录	规则推出
+progress/projects/koine-0.1.md:37	koine/0.1/A01/T05 一行：承接 DD-50–DD-54，链接 A01/T05 的计划变更	承接加 DD-59，另加“计划变更 2”链接本记录	规则推出
+progress/projects/koine-0.1.md:50	下一步第 2 项：koine/0.1/G01/T01 剩余预算 3 批	4 批	规则推出
+progress/projects/koine-0.1.md:80	-	已决定加 OD-D18	㉔
+progress/projects/koine-0.1.md:81	-	已决定加 OD-D19	㉘
+progress/projects/koine-0.1.md:116	DD-56 建议归属：koine/0.1/A01/T05 的 D1 已冻结为九项（OD-D16）	十项（OD-D16、OD-D19）；其余文字不变	规则推出
+progress/projects/koine-0.1.md:118	DD-59 建议归属：措辞交 krepi 线；skill 一侧交负责人，可随 DD-54 并入 koine/0.1/A01/T05 或另定；承接任务 —	措辞一句照旧；skill 一侧为 koine/0.1/A01/T05 的 D1 第 (10) 项（OD-D19）；承接任务 koine/0.1/A01/T05	㉘
+progress/data/koine-0.1/README.md:21	-	文件表加本表一行	规则推出
