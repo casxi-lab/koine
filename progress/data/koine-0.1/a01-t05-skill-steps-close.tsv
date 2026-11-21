@@ -1,0 +1,42 @@
+location	skill	step	base_step	change	item	pages	no_page	shared	note
+tools/skills/koine-plan-change/SKILL.md:1	koine-plan-change	0	0	不变	-	tools/skills/koine-line/SKILL.md	-	0	-
+tools/skills/koine-plan-change/SKILL.md:9	koine-plan-change	1	1	改写	(6) DD-51	docs/governance/metadata.md#历史记录;docs/governance/task-scoping.md#任务行;docs/governance/task-scoping.md#开工与执行;docs/governance/task-scoping.md#范围归属;plans/koine-0.1.md#推进队列	-	0	加负责人决定新建任务行与推进队列插入条目两种触发
+tools/skills/koine-plan-change/SKILL.md:10	koine-plan-change	2	2	改写	(7) DD-52	atlas/README.md#use;tools/skills/koine-line/SKILL.md#取上下文	-	0	新建的任务在 main 的数据包里查不到，以 --worktree 重做数据包
+tools/skills/koine-plan-change/SKILL.md:11	koine-plan-change	3	3	不变	-	docs/governance/tracking.md#编号与变更	-	0	-
+tools/skills/koine-plan-change/SKILL.md:12	koine-plan-change	4	-	新加	(8) DD-53	progress/data/koine-0.1/a01-t05-plan-change.tsv;progress/projects/koine-0.1.md#发现登记	DD-60	0	派生的各处没有权威页；以新建本任务时的附表为例
+tools/skills/koine-plan-change/SKILL.md:13	koine-plan-change	5	4	顺延	-	docs/governance/metadata.md#历史记录;plans/krepi-id-migration.md;templates/plan-change-record.md	-	0	正文不变
+tools/skills/koine-plan-change/SKILL.md:14	koine-plan-change	6	-	新加	(2) DD-50	CONTRIBUTING.md#文档信息归属;docs/governance/task-scoping.md#读法表;progress/projects/koine-0.1.md#发现登记	DD-60	0	正文不改写链 CONTRIBUTING；YAML 头没有权威页；分母与判定的改读登在 TS-06 的迁移对照
+tools/skills/koine-plan-change/SKILL.md:15	koine-plan-change	7	-	新加	(3) DD-50	docs/governance/metadata.md#计划与状态页的表;docs/governance/tracking.md#编号与变更	-	0	已决定子表与编号查空号
+tools/skills/koine-plan-change/SKILL.md:16	koine-plan-change	8	-	新加	(4) DD-50	docs/governance/metadata.md#历史记录;docs/governance/task-scoping.md#排序与记录;templates/plan-change-record.md;tools/skills/koine-line/SKILL.md#选任务	-	0	状态行与阶段计划链接记录、下一步随之改；原第 6 步末句（重开的判据改回未勾选）移入，加链接
+tools/skills/koine-plan-change/SKILL.md:17	koine-plan-change	9	5	改写	(9) DD-54	atlas/README.md#use;plans/kalyx.md#护栏;plans/koine-0.1.md#推进队列;plans/koine.md#护栏;plans/krepi.md#护栏;progress/projects/koine-0.1.md#发现登记	DD-61	0	护栏 9 的句子不变，加活动位核对；koine 之外的线没有权威页
+tools/skills/koine-plan-change/SKILL.md:18	koine-plan-change	10	-	新加	(5) DD-50	plans/koine.md#任务行与执行;plans/koine.md#用语;tools/skills/koine-review/SKILL.md	-	0	共享页面的告知与审查
+tools/skills/koine-plan-change/SKILL.md:19	koine-plan-change	11	6	改写	(1) DD-50	docs/governance/task-scoping.md#任务行;docs/governance/task-scoping.md#开工与执行;plans/kalyx.md#任务行与执行;plans/koine.md#任务行与执行;plans/kosmo.md#任务行与执行;plans/kyto.md#任务行与执行;progress/projects/krepi-0.1.md#发现登记	KD-235	0	批准（TS-06）与合并（各线“合并”一条）分开；krepi 的合并没有权威页；末句移到第 8 步
+tools/skills/koine-plan-change/SKILL.md:23	koine-plan-change	12	7	顺延	-	plans/kalyx.md#任务行与执行;plans/koine-0.1.md#共用判据;plans/koine.md#任务行与执行;plans/kosmo.md#任务行与执行;plans/krepi.md#任务行与执行;plans/kyto.md#任务行与执行	-	0	正文不变
+tools/skills/koine-plan-change/SKILL.md:24	koine-plan-change	13	8	顺延	-	docs/governance/metadata.md#提案;templates/feature-proposal.md	-	0	正文不变
+tools/skills/koine-plan-change/SKILL.md:25	koine-plan-change	14	9	顺延	-	plans/koine-0.1.md#组织原则;tools/skills/koine-record/SKILL.md#决定记录	-	0	正文不变；互指 koine-record 第 20 步，该步号不变
+tools/skills/koine-plan-change/SKILL.md:26	koine-plan-change	15	10	顺延	-	docs/governance/metadata.md#adr;templates/adr.md	-	0	正文不变
+tools/skills/koine-plan-change/SKILL.md:27	koine-plan-change	16	11	顺延	-	docs/governance/metadata.md	-	0	正文不变
+tools/skills/koine-plan-change/SKILL.md:28	koine-plan-change	17	12	顺延	-	plans/koine.md#项目边界	-	0	正文不变
+tools/skills/koine-plan-change/SKILL.md:29	koine-plan-change	18	13	顺延	-	tools/skills/koine-record/SKILL.md;tools/skills/koine-review/SKILL.md	-	0	正文不变
+tools/skills/koine-record/SKILL.md:1	koine-record	0	0	不变	-	tools/skills/koine-line/SKILL.md	-	0	-
+tools/skills/koine-record/SKILL.md:9	koine-record	1	1	不变	-	docs/governance/task-scoping.md#排序与记录;tools/skills/koine-line/SKILL.md#取上下文	-	0	-
+tools/skills/koine-record/SKILL.md:10	koine-record	2	2	不变	-	docs/governance/metadata.md#引用的写法	-	0	-
+tools/skills/koine-record/SKILL.md:11	koine-record	3	3	不变	-	docs/governance/metadata.md#历史记录;docs/governance/metadata.md#批次记录	-	0	-
+tools/skills/koine-record/SKILL.md:12	koine-record	4	4	改写	(10) DD-59	atlas/README.md#use;docs/governance/metadata.md#计划与状态页的表;docs/governance/task-scoping.md#读法表;docs/governance/tracking.md#工作状态与验证结果;progress/projects/koine-0.1.md#发现登记;tools/skills/koine-line/SKILL.md#选任务	DD-61	0	句末加活动位核对，不加步；koine 之外的项目没有权威页
+tools/skills/koine-record/SKILL.md:13	koine-record	5	5	不变	-	CONTRIBUTING.md#提交信息;CONTRIBUTING.md#提交前检查;docs/governance/task-scoping.md#开工与执行	-	0	-
+tools/skills/koine-record/SKILL.md:17	koine-record	6	6	不变	-	docs/governance/task-scoping.md#开工与执行	-	0	-
+tools/skills/koine-record/SKILL.md:18	koine-record	7	7	不变	-	docs/governance/metadata.md#开工记录;templates/task-start.md	-	0	-
+tools/skills/koine-record/SKILL.md:19	koine-record	8	8	不变	-	docs/governance/task-scoping.md#开工与执行	-	0	-
+tools/skills/koine-record/SKILL.md:20	koine-record	9	9	不变	-	docs/governance/tracking.md#工作状态与验证结果	-	0	-
+tools/skills/koine-record/SKILL.md:24	koine-record	10	10	不变	-	docs/governance/task-scoping.md#开工与执行;templates/batch-record.md	-	1	共有串 1 处：开工记录（基点上的语料）照抄了本步指向项目组 AGENTS 的写法，本步自 koine/0.1/A01/T04 起未改
+tools/skills/koine-record/SKILL.md:25	koine-record	11	11	不变	-	docs/governance/metadata.md#批次记录	-	0	-
+tools/skills/koine-record/SKILL.md:26	koine-record	12	12	不变	-	docs/governance/task-scoping.md#开工与执行	-	0	-
+tools/skills/koine-record/SKILL.md:27	koine-record	13	13	不变	-	docs/governance/task-scoping.md#开工与执行	-	0	-
+tools/skills/koine-record/SKILL.md:31	koine-record	14	14	不变	-	docs/governance/task-scoping.md#开工与执行;templates/batch-record.md	-	0	-
+tools/skills/koine-record/SKILL.md:32	koine-record	15	15	不变	-	docs/governance/tracking.md#工作状态与验证结果	-	0	-
+tools/skills/koine-record/SKILL.md:36	koine-record	16	16	不变	-	docs/governance/task-scoping.md#开工与执行;docs/governance/task-scoping.md#读法表	-	0	-
+tools/skills/koine-record/SKILL.md:37	koine-record	17	17	不变	-	templates/batch-record.md	-	0	-
+tools/skills/koine-record/SKILL.md:38	koine-record	18	18	不变	-	docs/governance/task-scoping.md#排序与记录;tools/skills/koine-line/SKILL.md#停下	-	0	-
+tools/skills/koine-record/SKILL.md:42	koine-record	19	19	不变	-	templates/batch-record.md	-	0	-
+tools/skills/koine-record/SKILL.md:43	koine-record	20	20	不变	-	plans/kalyx.md#精简规则;plans/koine.md#任务行与执行	-	0	-
+tools/skills/koine-record/SKILL.md:44	koine-record	21	21	不变	-	tools/skills/koine-plan-change/SKILL.md	-	0	-
