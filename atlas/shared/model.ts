@@ -360,10 +360,32 @@ export interface StatusChange {
   removed?: true;
 }
 
+/**
+ * The lifecycle of a koine file (koine's docs/governance/documents.md#生命周期): `archived` in the
+ * archive directory, `frozen` on the frozen list, else the `lifecycle` field of a research,
+ * architecture, governance or product document, else its category's default.
+ */
+export type Lifecycle = 'active' | 'reference' | 'legacy' | 'frozen' | 'archived';
+
+/**
+ * The lifecycles the default reading leaves out (documents.md#生命周期, 切片与搜索): a slice lists
+ * such a document as a pointer instead of expanding it, and search returns it only when asked to.
+ */
+export const HIDDEN_LIFECYCLES: ReadonlySet<Lifecycle> = new Set<Lifecycle>(['frozen', 'archived']);
+
 /** The fields every document entity carries (Doc, and HistoryRecord / Adr in the bundle). */
 export interface DocFields {
   path: string;
   docKind: DocKind;
+  /**
+   * Category key of the category table of koine's docs/governance/documents.md (by the original
+   * path); absent when the commit read has no such table or the path matches no row or several.
+   */
+  category?: string;
+  /** Lifecycle (see Lifecycle); absent when the commit read has no category table or frozen list. */
+  lifecycle?: Lifecycle;
+  /** A legacy document's successors, as its front matter `successor` names them. */
+  successor?: string[];
   headings: { depth: number; text: string; anchor: string; line: number }[];
   bytes: number;
   lastChanged?: { t: Time; commit: string; pr?: EntityId };

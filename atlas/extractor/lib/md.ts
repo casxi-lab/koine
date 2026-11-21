@@ -320,6 +320,18 @@ export class MdDoc {
     return this.findTables(q)[0];
   }
 
+  /**
+   * Where the document's links point, as written: each inline link and autolink, and each reference
+   * definition (`[x]: url`; a reference link names no destination of its own), in document order.
+   */
+  destinations(): { url: string; line: number; definition: boolean }[] {
+    const out: { url: string; line: number; definition: boolean }[] = [];
+    walkLines(this.root, (n, line) => {
+      if (n.type === 'link' || n.type === 'definition') out.push({ url: n.url, line, definition: n.type === 'definition' });
+    });
+    return out;
+  }
+
   /** Links in document order, optionally only those inside `within` (a section or a line range). */
   links(within?: MdSection | { line: number; endLine: number }): MdLink[] {
     const out: MdLink[] = [];

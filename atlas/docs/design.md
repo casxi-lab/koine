@@ -45,12 +45,14 @@ extractor/
   lib/ids.ts           ID regexes, ranges, normalisation, mention scanning (ASCII look-arounds)
   lib/frontmatter.ts   front matter split + YAML parse (package `yaml`)
   lib/metadata.ts      the tables of koine's docs/governance/metadata.md at the commit read (keys, kinds, groups)
+  lib/documents.ts     the tables of koine's docs/governance/documents.md at the commit read (categories,
+                       frozen list) and a file's category and lifecycle
   lib/slug.ts          GitHub-compatible heading anchors (github-slugger)
   sources/plans.ts     stage plans, project plans, target scopes, roadmap, capabilities
   sources/status.ts    status pages, progress/README, registers
   sources/adrs.ts      ADRs and decisions
   sources/records.ts   history records and proposals
-  sources/docs.ts      document index + text shards for every Markdown file
+  sources/docs.ts      document index + text shards for every Markdown file; the frozen-material warnings
   sources/components.ts component repositories (tags, merges, krepi verification registers)
   timeline.ts          first-parent reconstruction: status changes, register add/remove, events, burn-up
   join.ts              cross-entity joins (task ← records/batches/criteria/PRs/findings), edges, backlinks
@@ -100,7 +102,8 @@ static hosting without SPA fallback):
 | `/quality` | 数据质量: diagnostics, unresolved references, records without metadata |
 
 Global:
-- ⌘K / Ctrl-K command palette: search all entities and documents (MiniSearch, CJK bigram tokenizer).
+- ⌘K / Ctrl-K command palette: search all entities and documents (MiniSearch, CJK bigram tokenizer);
+  frozen and archived documents only when the toggle beside the input asks for them, legacy ones marked.
 - "As of" time travel: a global date control re-evaluates statuses at a past commit (status history).
 - Every entity reference in any text renders as an `EntityChip` (hover card preview on desktop,
   long-press/tap opens a bottom sheet on touch).

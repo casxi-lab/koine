@@ -11,8 +11,13 @@
 // cut after its last whole line within the cap (or dropped when not even its first line fits),
 // and every later segment is dropped. The pointer layer (Slice.pointers) lists the ADRs,
 // architecture and research documents and contracts that the segments cite, without their text.
+//
+// Lifecycles (koine's docs/governance/documents.md#生命周期, as the bundle's documents carry them):
+// a context entry that names a frozen or archived document is not expanded but listed as a pointer;
+// a segment or pointer of a legacy document names its successors, and a pointer to a frozen or
+// archived document says so.
 
-import type { Day, EntityId, RecordKind } from './model.ts';
+import type { Day, EntityId, Lifecycle, RecordKind } from './model.ts';
 
 /**
  * The kinds of segment, in output (and truncation) order:
@@ -36,7 +41,8 @@ import type { Day, EntityId, RecordKind } from './model.ts';
  * - `context`: each entry of the `context` key of the task's latest start record, in the order
  *   written, that could be read: the whole file, or with `#anchor` the section from the heading
  *   with that anchor up to the next heading of the same or a higher level (SliceContext). An
- *   entry that could not be read is a `context` pointer instead.
+ *   entry that could not be read, or that names a frozen or archived document, is a `context`
+ *   pointer instead.
  */
 export type SegmentKind =
   | 'task-row' | 'shared-criteria' | 'status-row' | 'record' | 'owner-decision' | 'finding' | 'dependency'
@@ -68,6 +74,9 @@ export interface SliceSegment {
    *  repository's file at `sha`), and the entry's anchor, when it names a section. */
   read?: 'bundle' | 'git';
   anchor?: string;
+  /** A legacy document's lifecycle and the successors its front matter names (`context` segments). */
+  lifecycle?: Lifecycle;
+  successor?: string[];
   /** Source: repository key, path where the file is now (an archived file's archive path), the
    *  commit read (the head the bundle read for that repository, a worktree bundle's HEAD; for a
    *  `context` entry of another repository, the commit it names), and the first and last line
@@ -95,7 +104,8 @@ export type NoteReason =
   | 'repository-unreadable'  // no git checkout of the repository, or the bundle did not read it
   | 'commit-missing'         // the commit does not resolve in the checkout
   | 'file-missing'           // the path is not a file at that commit
-  | 'anchor-not-found';      // no heading of the file has the anchor (context entries only)
+  | 'anchor-not-found'       // no heading of the file has the anchor (context entries only)
+  | 'lifecycle';             // the file is frozen or archived: the default reading does not expand it
 
 export interface SliceNote {
   reason: NoteReason;
@@ -133,7 +143,8 @@ export interface SliceContext {
  * - `contract`: a `contract.md` below a directory of krepi, kalyx, kosmo or kyto, named as
  *   `repository@commit:path`, by a GitHub file link, or as a backticked path on a plan or status
  *   page (read at the head the bundle read for the page's project).
- * - `context`: a context entry that could not be read (`note` says why).
+ * - `context`: a context entry that could not be read or names a frozen or archived document
+ *   (`note` says why).
  * Files that a context entry names are not listed as `adr`, `architecture`, `research` or
  * `contract` pointers.
  */
@@ -156,6 +167,9 @@ export interface SlicePointer {
   sha?: string;
   /** The file's size in bytes; absent when unknown (`note` says why). */
   bytes?: number;
+  /** The document's lifecycle when it is legacy, frozen or archived, and a legacy one's successors. */
+  lifecycle?: Lifecycle;
+  successor?: string[];
   /** Why the size is unknown, or why a context entry was not expanded. */
   note?: SliceNote;
 }

@@ -1,7 +1,13 @@
 // Document index for every Markdown file in casxi-build: Doc entities (kind by path, H1 title,
-// heading anchors and lines, size, front matter, the commits that created and last changed the
-// file), text shards the site loads on demand, plain-text search documents and the backlink index
-// (entity IDs and links to other documents, with line numbers).
+// heading anchors and lines, size, front matter, category and lifecycle, the commits that created
+// and last changed the file), text shards the site loads on demand, plain-text search documents and
+// the backlink index (entity IDs and links to other documents, with line numbers).
+//
+// Category and lifecycle come from the tables of koine's docs/governance/documents.md
+// (lib/documents.ts). Two warnings watch the frozen material: `doc-frozen-edited` when a commit of
+// the first-parent history changed a frozen or archived file beyond the migration exception
+// (`frozenEdits`), `doc-frozen-basis` when an active or legacy document links to one without a
+// pinned commit and without marking the link as history (`frozenBasis`).
 //
 // The pure parts (`parseDoc`, `docRefs`, `searchTextOf`, `buildShards`, `docHistory`) work on any
 // commit's text; `extractDocs(ctx)` reads casxi-build at its head.
@@ -13,10 +19,11 @@
 import { posix } from 'node:path';
 import { normRepo, scanRefs } from '../../shared/ids.ts';
 import type {
-  Backlinks, Diagnostic, Doc, DocKind, DocMetadata, DocShard, Entity, EntityId, ProjectId, SearchDoc, Time,
+  Backlinks, Diagnostic, Doc, DocKind, DocMetadata, DocShard, Entity, EntityId, Lifecycle, ProjectId, SearchDoc, Time,
 } from '../../shared/model.ts';
-import { isPureArchiveMove, originalPath } from '../lib/archive.ts';
+import { ARCHIVE_DIR, isPureArchiveMove, originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { DOCUMENTS_PAGE, isFrozenMaterial, lifecycleOf, parseDocumentRules, readDocumentRules, type DocumentRules } from '../lib/documents.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainOf, type MdDoc } from '../lib/md.ts';
 import { docScopeOf, fieldApplies, METADATA_PAGE, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
@@ -96,9 +103,11 @@ export interface DocResult {
  * Doc entity of one Markdown file (contentShard is filled by `buildShards`; created/lastChanged by
  * `docHistory`). Id, kind and project are those of the original path (lib/archive.ts); a
  * target-research document's project is its group's (`rules`, lib/metadata.ts). A research,
- * architecture, governance or product document with front matter gets its `fields`.
+ * architecture, governance or product document with front matter gets its `fields`. With the tables
+ * of documents.md (`documents`) it gets its category and lifecycle, and a legacy one its successors;
+ * a path that matches no category row or several is an info (`doc-category-count`).
  */
-export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = parseMd(text), rules?: MetadataRules): DocResult {
+export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = parseMd(text), rules?: MetadataRules, documents?: DocumentRules): DocResult {
   const id = originalPath(path);
   const diagnostics: Diagnostic[] = [];
   const fm = md.frontMatter;
@@ -115,6 +124,11 @@ export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = 
   const scope = docScopeOf(id, rules?.researchGroups);
   const project = scope.project ?? docProjectOf(id);
   const fields = fm.data && scope.scope ? docFields(fm.data, scope.scope, rules, ctx.src(path, 1, fm.endLine), diagnostics) : undefined;
+  const life = documents ? lifecycleOf(path, documents, fields?.lifecycle) : undefined;
+  if (life && life.categories.length !== 1) {
+    const rows = life.categories.length > 0 ? ` (${life.categories.join(', ')})` : '';
+    diagnostics.push(diag('info', 'doc-category-count', `${path}: matches ${life.categories.length} rows${rows} of the category table of ${DOCUMENTS_PAGE}, expected exactly one`, ctx.src(path)));
+  }
   const doc: Doc = {
     id,
     kind: docEntityKind(id),
@@ -123,6 +137,9 @@ export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = 
     src: ctx.src(path),
     path,
     docKind: docKindOf(id),
+    ...(life?.category !== undefined ? { category: life.category } : {}),
+    ...(life?.lifecycle !== undefined ? { lifecycle: life.lifecycle } : {}),
+    ...(life?.lifecycle === 'legacy' && fields?.successor ? { successor: fields.successor } : {}),
     headings: md.headings.map(h => ({ depth: h.depth, text: h.text, anchor: h.anchor, line: h.line })),
     bytes: Buffer.byteLength(text, 'utf8'),
     ...(fm.data ? { frontMatter: fm.data } : {}),
@@ -300,6 +317,115 @@ export function addBacklinks(into: Backlinks, from: EntityId, refs: DocRef[]): v
   for (const r of refs) (into[r.target] ??= []).push({ from, line: r.line });
 }
 
+// ---- frozen material ----
+
+/**
+ * A line with what the migration exception (documents.md#迁移的例外) lets a move rewrite replaced by
+ * placeholders: link destinations and reference-definition targets, and paths (a run of segments
+ * with a slash that ends in a file name with an extension, or in a slash), as written in backticks
+ * or as the path part of a `路径:行` quote, whose line number stays.
+ */
+export function migrationMasked(line: string): string {
+  return line
+    .replace(/\]\((?:<[^>]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+"[^"]*")?\)/g, '](·)')
+    .replace(/^(\s*\[[^\]]+\]:\s*)\S+/, '$1·')
+    .replace(/(?<![\w./-])(?:[\w.-]+\/)+(?:[\w-][\w.-]*\.[A-Za-z][A-Za-z0-9]*)?(?![\w/-])/g, '·');
+}
+
+/** Whether `after` differs from `before` only within the migration exception (same lines, masked alike). */
+export function onlyMigrationChanges(before: string, after: string): boolean {
+  const a = before.split('\n'), b = after.split('\n');
+  return a.length === b.length && a.every((x, i) => x === b[i] || migrationMasked(x) === migrationMasked(b[i]));
+}
+
+/** A commit that changed frozen material beyond the migration exception. */
+export interface FrozenEdit {
+  commit: string;
+  pr?: EntityId;
+  /** The file's path after the change, and before it when the change moved it. */
+  path: string;
+  oldPath?: string;
+}
+
+/**
+ * The changes of casxi-build's first-parent history (`log`, oldest first) to files that were frozen
+ * material before the commit: in the archive directory, or on the frozen list of documents.md as it
+ * was before the commit (`rulesAt(sha)`: the tables at a commit that changed the page), whose content
+ * changed beyond the migration exception. A move that keeps the content is no change; a deletion is
+ * not reported; the commit that puts a file on the list or moves it into the archive directory
+ * counts only for a file that was already frozen.
+ */
+export async function frozenEdits(
+  log: readonly GitCommit[], readBlob: (sha: string) => Promise<string | undefined>, rulesAt: (sha: string) => Promise<DocumentRules | undefined>,
+): Promise<FrozenEdit[]> {
+  const out: FrozenEdit[] = [];
+  let rules: DocumentRules | undefined;
+  for (const c of log) {
+    for (const ch of c.changes) {
+      if (ch.status !== 'M' && ch.status !== 'R') continue;
+      const before = ch.oldPath ?? ch.path;
+      const frozen = before.startsWith(ARCHIVE_DIR) || (rules !== undefined && isFrozenMaterial(before, rules));
+      if (!frozen || ch.blob === ch.oldBlob) continue;
+      const [a, b] = await Promise.all([readBlob(ch.oldBlob), readBlob(ch.blob)]);
+      if (a !== undefined && b !== undefined && onlyMigrationChanges(a, b)) continue;
+      out.push({ commit: c.sha, ...(c.pr ? { pr: `${BUILD}#${c.pr.number}` } : {}), path: ch.path, ...(ch.oldPath !== undefined ? { oldPath: ch.oldPath } : {}) });
+    }
+    if (c.changes.some(ch => ch.path === DOCUMENTS_PAGE || ch.oldPath === DOCUMENTS_PAGE)) rules = await rulesAt(c.sha);
+  }
+  return out;
+}
+
+/**
+ * Words that mark a line's link to frozen material as a historical pointer rather than a basis
+ * (`frozenBasis`); they are looked for in the line with its link destinations masked.
+ */
+export const HISTORY_MARKERS = /冻结|归档|历史|旧|已结束|archive|legacy|只作参考|只用于引用/;
+
+/** A GitHub link into koine: its revision and path. */
+const KOINE_FILE_URL = /^https:\/\/github\.com\/(?:casxi-lab\/koine|erthoaers\/casxi-build)\/(?:blob|tree|raw)\/([^/]+)\/([^?#]+)/;
+
+/** A link of a document to frozen or archived material taken as a basis. */
+export interface FrozenBasis {
+  line: number;
+  target: string;
+  lifecycle: Lifecycle;
+}
+
+/**
+ * The links of the document at `path` to frozen or archived files that pin no commit and whose line
+ * does not mark them as history (HISTORY_MARKERS): relative links, reference definitions and GitHub
+ * links into koine at a branch (a link at a commit is pinned, as is a `koine@<commit>:<path>`, which
+ * is no link). `lifecycleAt(p)` is the lifecycle of the file at `p` of the commit read (undefined
+ * when there is no such file). One per line and target.
+ */
+export function frozenBasis(path: string, md: MdDoc, lifecycleAt: (p: string) => Lifecycle | undefined): FrozenBasis[] {
+  const out: FrozenBasis[] = [];
+  const seen = new Set<string>();
+  for (const d of md.destinations()) {
+    let target: string | undefined;
+    const gh = KOINE_FILE_URL.exec(d.url);
+    if (gh) {
+      if (/^[0-9a-f]{7,40}$/.test(gh[1])) continue;
+      try {
+        target = posix.normalize(decodeURIComponent(gh[2]));
+      } catch {
+        target = posix.normalize(gh[2]);
+      }
+    } else {
+      target = resolveDocLink(path, d.url);
+    }
+    if (target === undefined) continue;
+    const lifecycle = lifecycleAt(target);
+    if (lifecycle !== 'frozen' && lifecycle !== 'archived') continue;
+    if (HISTORY_MARKERS.test(maskUrls(md.lines[d.line - 1] ?? ''))) continue;
+    const key = `${d.line}\0${target}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ line: d.line, target, lifecycle });
+  }
+  return out;
+}
+
 // ---- shards ----
 
 /** Shard group of a path: documents that are read together share shards. */
@@ -427,7 +553,8 @@ export interface DocsExtract {
 
 export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
   const part = emptyPart();
-  const { rules } = await readMetadataRules(ctx);
+  const [{ rules }, documents] = await Promise.all([readMetadataRules(ctx), readDocumentRules(ctx)]);
+  part.diagnostics.push(...documents.diagnostics);
   const paths = await ctx.snap.listMarkdownByOriginalPath();
   const pathSet = new Set(paths);
   for (const p of await ctx.snap.listMarkdown()) {
@@ -440,6 +567,7 @@ export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
   ]);
   const history = docHistory(log);
   const docs: Doc[] = [];
+  const mds = new Map<string, MdDoc>();
   const backlinks: Backlinks = {};
   const searchDocs: SearchDoc[] = [];
   const shardInput: { id: EntityId; text: string }[] = [];
@@ -449,8 +577,9 @@ export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
       part.diagnostics.push(diag('error', 'doc-unreadable', `${path}: blob listed but not readable`, ctx.src(path)));
       return;
     }
-    const { doc, md, diagnostics } = parseDoc(path, text, ctx, undefined, rules);
+    const { doc, md, diagnostics } = parseDoc(path, text, ctx, undefined, rules, documents.rules);
     part.diagnostics.push(...diagnostics);
+    mds.set(path, md);
     const h = history.get(path);
     if (h) {
       doc.created = h.created;
@@ -467,6 +596,33 @@ export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
   for (const id of oversized) {
     part.diagnostics.push(diag('info', 'doc-shard-oversized', `${id}: larger than the ${SHARD_LIMIT / 1024} KB shard limit; kept alone in shard ${shardOf.get(id)}`, ctx.src(pathOf.get(id) ?? id)));
   }
+  if (documents.rules) part.diagnostics.push(...await frozenDiagnostics(ctx, documents.rules, log, docs, mds));
   part.entities.push(...docs);
   return { part, shards, backlinks, searchDocs };
+}
+
+/** The two warnings on frozen material (`frozenEdits`, `frozenBasis`) at the commit `ctx` reads. */
+async function frozenDiagnostics(ctx: ExtractCtx, rules: DocumentRules, log: readonly GitCommit[], docs: readonly Doc[], mds: ReadonlyMap<string, MdDoc>): Promise<Diagnostic[]> {
+  const out: Diagnostic[] = [];
+  const files = new Set(await ctx.snap.list());
+  const docAt = new Map(docs.map(d => [d.path, d]));
+  const lifecycleAt = (p: string): Lifecycle | undefined => (docAt.has(p) ? docAt.get(p)!.lifecycle : files.has(p) ? lifecycleOf(p, rules).lifecycle : undefined);
+  const rulesAt = async (sha: string) => {
+    const text = await ctx.build.readFile(sha, DOCUMENTS_PAGE);
+    return text === undefined ? undefined : parseDocumentRules(text, ctx).rules;
+  };
+  for (const e of await frozenEdits(log, sha => ctx.build.readBlob(sha), rulesAt)) {
+    const now = [e.path, `${ARCHIVE_DIR}${e.path}`].find(p => files.has(p));
+    const moved = e.oldPath !== undefined ? ` (moved from ${e.oldPath})` : '';
+    out.push(diag('warning', 'doc-frozen-edited', `${e.path}: frozen material, changed by ${e.commit.slice(0, 7)}${e.pr ? ` (${e.pr})` : ''}${moved} beyond the migration exception (${DOCUMENTS_PAGE}#迁移的例外)`, now ? ctx.src(now) : undefined));
+  }
+  for (const d of docs) {
+    if (d.lifecycle !== 'active' && d.lifecycle !== 'legacy') continue;
+    const md = mds.get(d.path);
+    if (!md) continue;
+    for (const b of frozenBasis(d.path, md, lifecycleAt)) {
+      out.push(diag('warning', 'doc-frozen-basis', `${d.path}:${b.line}: links to ${b.target} (${b.lifecycle}) without a pinned commit; pin it (koine@<commit>:<path>) or say on the line that it points to history`, ctx.src(d.path, b.line)));
+    }
+  }
+  return out;
 }
