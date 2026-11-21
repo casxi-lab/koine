@@ -1,0 +1,23 @@
+location	before	after	basis
+plans/koine-0.1.md:3	页首一段：19 个任务，2026-11-20 的计划变更加 koine/0.1/A01/T05、共 20 个	加“同日另一次计划变更加 koine/0.1/A02/T02”，共 21 个，链接本记录	规则推出
+plans/koine-0.1.md:19	阶段门第 1 项：本页的 20 个任务全部 COMPLETE	21 个	规则推出
+plans/koine-0.1.md:34	里程碑表 koine/0.1/A02 一行的关闭条件：koine/0.1/A02/T00 COMPLETE	koine/0.1/A02/T00、koine/0.1/A02/T02 COMPLETE；预留行照旧按 SR 关闭	规则推出
+plans/koine-0.1.md:64	共用判据 AT 的适用：……、koine/0.1/A02/T00、koine/0.1/A02/T01	加 koine/0.1/A02/T02	规则推出
+plans/koine-0.1.md:77	共用判据 SR 的关闭条件：0.1 的其余 19 个任务	其余 20 个	规则推出
+plans/koine-0.1.md:106	-	依赖图加 koine/0.1/A02/T00 到 koine/0.1/A02/T02 的边	设计定;㉜
+plans/koine-0.1.md:109	链深一句：（未完成的任务、含自身）最大为 4，列两条立项时的链，第一条止于 koine/0.1/C00/T01（或 koine/0.1/C00/T02），第二条止于 koine/0.1/G01/T01（或 2026-11-20 计划变更加入的 koine/0.1/A01/T05）	改为立项时为 4，两条链照立项时写（去掉 koine/0.1/A01/T05 的括注）；加一句：本变更加入 koine/0.1/A02/T02 时为 2（检查脚本的 koine_stage_depth），两条链中 koine/0.1/A02/T00、koine/0.1/G01/T01 之前的任务与 koine/0.1/A01/T05 都已 COMPLETE，最长的是 koine/0.1/A02/T00 → koine/0.1/C00/T01（或 koine/0.1/C00/T02，或 koine/0.1/A02/T02），链接本记录；跨线依赖一句不变	规则推出;㉝
+plans/koine-0.1.md:169	koine/0.1/A02 的退出条件：koine/0.1/A02/T00 COMPLETE	koine/0.1/A02/T00、koine/0.1/A02/T02 COMPLETE；部分关闭的目标全集代码不变（只有 Y04 的抽取器一侧）	规则推出;设计定
+plans/koine-0.1.md:175	-	新行 koine/0.1/A02/T02：D1 第三个值、D2 第一个链接（两处都只取第一个链接）、D3 测试（DD-65 的复现作回归用例）、D4 与 check_krepi_stages.py 逐项一致（检查脚本总览用例中两类，开工时冻结，本变更时 10 项；加真实数据）、D5 按共用判据 AT；不含只指向发现登记、同里程碑的 koine/0.1/A02/T00、目标全集 0.2 的 K04 与项目边界；依赖 koine/0.1/A02/T00；S，1 个 atlas/ 的 PR	㉛;㉜;设计定;规则推出
+plans/koine-0.1.md:196	“排序”一句	句末加 koine/0.1/A02/T02 紧接其依赖 koine/0.1/A02/T00 之后，经负责人批准本变更排入（TS-16），链接本记录的“推进队列”一节	设计定
+plans/koine-0.1.md:211	推进队列第 11–20 位	第 11 位插入 koine/0.1/A02/T02；原第 11–20 位顺延为第 12–21 位（第 212–221 行），次序不变	设计定
+plans/koine-0.1.md:224	推进队列一节“计划变更的检查”一条：链深（0.1 为 4）	链深（0.1 立项时为 4，2026-11-20 为 2，链接“依赖”一节）	规则推出;㉝
+plans/koine-0.1.md:233	预算表 atlas/ 的 PR：任务一格至 koine/0.1/A02/T00，12 个，S / M / L 为 1 / 5 / 0，止损线 18 个	任务一格加 koine/0.1/A02/T02；13 个，2 / 5 / 0，19 个	规则推出;DD-55
+plans/koine-0.1.md:236	表下一段：任务总数为 20（S 3、M 16、L 1）；只写仓库根的批	21（S 4、M 16、L 1）；句末加 atlas/ 的 PR 由 12 个变为 13 个，1.5 倍为 19.5 个，照 kalyx 0.1 的写法超过 19 个即超出，取整的写法属规则页、DD-55 仍待负责人	规则推出;DD-55
+plans/koine.md:72	版本表 0.1 一行：6 个里程碑、20 个任务	21 个任务	规则推出
+plans/koine-target-scope.md:119	0.1 一节：已实例化 6 个里程碑、20 个任务（2026-11-20 的计划变更加 koine/0.1/A01/T05）	21 个任务，加“同日另一次计划变更加 koine/0.1/A02/T02”，链接本记录	规则推出
+plans/koine-target-scope.md:127	里程碑表 koine/0.1/A02 一行的代码：Y04 的抽取器一侧；预留行	加“预留行超限新建的 koine/0.1/A02/T02（不关闭代码）”	设计定
+progress/projects/koine-0.1.md:17	里程碑表 koine/0.1/A02 一行：2 个任务	3 个任务	规则推出
+progress/projects/koine-0.1.md:40	-	任务表加 koine/0.1/A02/T02：PLANNED / NOT RUN，承接 DD-65，链接本记录	规则推出
+progress/projects/koine-0.1.md:83	-	已决定加 OD-D20（㉛ 建行，㉜ 保留依赖，㉝ 链深两处），链接本记录	㉛;㉜;㉝
+progress/projects/koine-0.1.md:118	DD-65 建议归属：负责人定由新建一个 S 级任务承接（㉛），计划变更待做，本行承接任务列在它建行之后再改；承接任务 —	建议归属以 koine/0.1/A02/T02 起首，那一句改为“（㉛，OD-D20），即同日计划变更新建的这一行”，链接本记录，其余文字不变；承接任务 koine/0.1/A02/T02	㉛
+progress/data/koine-0.1/README.md:25	-	文件表加本表一行	规则推出
