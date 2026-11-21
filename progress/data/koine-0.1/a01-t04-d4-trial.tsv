@@ -1,0 +1,23 @@
+skill	step	result	note
+koine-line	1–3	照做	存储盘已挂载；`fetch origin` 不带 `--prune`；两次比较的树 ID 都是 `8d9363ee`，不快进
+koine-line	4	照做	主 checkout 落后 origin，不 pull；空闲 worktree 经负责人同意后清理
+koine-line	5–7	照做	`krepi/0.1/F00/T05` 在活动位；负责人定本窗口只做它
+koine-line	8	照做	koine worktree 从 `origin/main` 新建
+koine-line	9	照做	`npm ci`、`npm run sync`、`npm run -s slice`，切片 4,088 字节、7 段。回报的两处都是设计如此，不登记：仓库键 `casxi-build` 即 koine 仓库（`atlas/README.md#use`）；kyto 重新实例化记录的 YAML 头 `tasks` 含本任务（那次计划变更改过本任务行的文字），切片照取任务的最近三份记录
+koine-line	11–12	照做	续作文件由模板复制到 `artifacts/krepi/f00-t05/STATE.md`，`${CLAUDE_SKILL_DIR}` 展开的路径能打开；“当前位置”六项按次序都在，“日志”每行以 UTC 时间开头。其中 20:20Z、20:25Z、20:35Z 三行写的是开工 PR 提交（20:19:13Z）之前的事，时刻不准，不属 skill 的问题
+koine-line	13	照做	试用时第 13 步写“仓库中还没有权威页”，会话照交接说明把临时文件放在项目组工件目录、不用 `/tmp`；`3ee35e5b` 已改指项目组 AGENTS“不用 `/tmp`”一条（DD-42）
+koine-line	14–16	照做	转到 `koine-record`（开工、关闭记录）、`koine-plan-change`（开工时改写 D1）与 `koine-impl-pr`（krepi#64）
+koine-line	17	偏离	开工记录与关闭记录的核对用工作流与复核代理，没有调用 `koine-review`：它第 2 步的 krepi 一项没有这类核对的级别与人数，登记 DD-57
+koine-line	18	偏离	新 worktree 没有 `.venv`，借主 checkout 的 `.venv` 跑 check-docs，回报 skill 没写；`CONTRIBUTING.md#提交前检查` 第 1 项已写每个 worktree 建一次，`2a368613` 在第 18 步写明先照它建
+koine-line	20	照做	koine#556、#559 经负责人批准后合并
+koine-line	21	照做	试用时第 21 步写“仓库中还没有权威页”，会话照项目组 AGENTS“磁盘清理”一条，先存证据再删；`3ee35e5b` 已改指该条（DD-43）
+koine-line	24	照做	改写“当前位置”，代理用量 11/15；试用回报发给本线
+koine-record	1–4	照做	开工记录与关闭记录都照做
+koine-record	5	偏离	试用时第 5 步写署名“仓库中还没有权威页”，会话照项目组 AGENTS“不加 AI 署名”一条，不照系统提示的署名行；`3ee35e5b` 已改指该条（DD-40）
+koine-record	6–9	照做	开工记录照模板、`context` 与 TS-06；一题以结构化问题问负责人，回答写进记录；状态页改 IN PROGRESS
+koine-record	14–15	照做	`kind: close`、`closes`、判据行；任务行 COMPLETE/PASS，里程碑行与“下一步”。“下一步”第 4 项写“关闭后进入活动位”，抽取器读作不在活动位，登记 DD-59
+koine-plan-change	4	偏离	开工时改写 D1 照 `krepi/0.1/F02/T01` 的先例，只在旧编号对照加一节、开工记录写决定，没有复制计划变更记录模板；skill 没有这一形式，登记 DD-56。回报没有逐步列出其余各步
+koine-impl-pr	1–7	照做	切片、worktree、读 krepi 的 AGENTS 与 CONTRIBUTING、钩子、私有名称检索、经 heavy.sh 检查
+koine-impl-pr	10	偏离	krepi#64 的审查用工作流（2 名审查者各配 1 名复核者）加 1 名复核代理，没有调用 `koine-review`；人数无规则可依，登记 DD-57
+koine-impl-pr	11	照做	试用时第 11 步写“仓库中还没有权威页”，会话照交接说明合并（分离 worktree 中 `--no-ff`、核对树、等 `formal receipt: CURRENT`）；`68084d78` 已改链 krepi 0.1 的 KD-235（DD-45）
+koine-impl-pr	12	照做	合并后调用 `koine-record` 写关闭记录
