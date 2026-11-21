@@ -72,6 +72,20 @@ describe('path rules', () => {
       ['progress/history/roadmap/R00-planning.md', 'progress/history/*/r*.md', false],
       ['DOCS/A.MD', 'DOCS/*.md', false],
       ['DOCS/A.md', 'DOCS/*.md', true],
+      // Ranges across the case of letters, as fnmatch reads them: [0-Z] is 0-9, :;<=>?@ and A-Z;
+      // [a-Z] is empty; [Z-a] is Z, [\]^_` and a; a - first or last is itself.
+      ['docs/Abc.md', 'docs/[0-Z]*.md', true],
+      ['docs/abc.md', 'docs/[0-Z]*.md', false],
+      ['docs/_x.md', 'docs/[0-Z]*.md', false],
+      ['docs/abc.md', 'docs/[a-Z]*.md', false],
+      ['docs/Abc.md', 'docs/[a-Z]*.md', false],
+      ['docs/_x.md', 'docs/[Z-a]*.md', true],
+      ['docs/b.md', 'docs/[Z-a]*.md', false],
+      ['docs/中.md', 'docs/[A-z]*.md', false],
+      ['docs/-x.md', 'docs/[-a]*.md', true],
+      ['docs/-x.md', 'docs/[a-]*.md', true],
+      ['docs/b.md', 'docs/[!a-c]*.md', false],
+      ['docs/d.md', 'docs/[!a-c]*.md', true],
     ];
     for (const [path, pattern, want] of cases) expect(globMatch(path, pattern), `${path} ~ ${pattern}`).toBe(want);
   });
@@ -113,6 +127,12 @@ describe('documents', () => {
     expect(archived.successor).toBeUndefined();
     const plain = parseDoc('docs/governance/x.md', '# x\n', ctx, undefined, undefined, RULES).doc;
     expect([plain.category, plain.lifecycle]).toEqual(['governance', 'active']);
+    // Only the four kinds read the field: a record or a template that writes it keeps its category's.
+    const front = '---\nkind: research\nlifecycle: legacy\nsuccessor: [krepi:docs/x.md]\n---\n\n# x\n';
+    for (const [path, category, lifecycle] of [['progress/history/koine/x.md', 'record', 'reference'], ['templates/x.md', 'template', 'active']]) {
+      const other = parseDoc(path, front, ctx, undefined, undefined, RULES).doc;
+      expect([other.category, other.lifecycle, other.successor], path).toEqual([category, lifecycle, undefined]);
+    }
   });
 
   it('report a path that matches no category row or two; without the tables nothing is given', () => {
@@ -130,11 +150,16 @@ describe('documents', () => {
 });
 
 describe('the migration exception', () => {
-  it('masks link destinations, reference targets and paths, not other words or line numbers', () => {
+  it('masks link destinations, reference targets, backticked paths and 路径:行 paths, nothing else', () => {
     expect(onlyMigrationChanges('见 [a](../x.md#y)。', '见 [a](../../archive/x.md#y)。')).toBe(true);
     expect(onlyMigrationChanges('[a]: ../x.md', '[a]: ../../x.md')).toBe(true);
     expect(onlyMigrationChanges('见 `progress/history/cas/x.md:12`。', '见 `archive/progress/history/cas/x.md:12`。')).toBe(true);
-    expect(onlyMigrationChanges('见 progress/history/cas/ 下。', '见 archive/progress/history/cas/ 下。')).toBe(true);
+    expect(onlyMigrationChanges('见 `progress/history/cas/` 下。', '见 `archive/progress/history/cas/` 下。')).toBe(true);
+    expect(onlyMigrationChanges('见 progress/history/cas/x.md:12。', '见 archive/progress/history/cas/x.md:12。')).toBe(true);
+    // A path in the text that is neither backticked nor a 路径:行 quote, and a pinned reference's path.
+    expect(onlyMigrationChanges('见 progress/history/cas/ 下。', '见 archive/progress/history/cas/ 下。')).toBe(false);
+    expect(onlyMigrationChanges('见 `koine@abc1234:docs/a.md`。', '见 `koine@abc1234:docs/b.md`。')).toBe(false);
+    expect(onlyMigrationChanges('见 koine@abc1234:docs/a.md:3。', '见 koine@abc1234:docs/b.md:3。')).toBe(false);
     expect(onlyMigrationChanges('见 `progress/history/cas/x.md:12`。', '见 `progress/history/cas/x.md:13`。')).toBe(false);
     expect(onlyMigrationChanges('任务 krepi/0.1/F00/T01。', '任务 krepi/0.1/F00/T02。')).toBe(false);
     expect(onlyMigrationChanges('见 [a](x.md)。', '见 [b](x.md)。')).toBe(false);

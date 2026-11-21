@@ -319,17 +319,25 @@ export function addBacklinks(into: Backlinks, from: EntityId, refs: DocRef[]): v
 
 // ---- frozen material ----
 
+/** A path: a run of segments with a slash that ends in a file name with an extension, or in a slash. */
+const PATH = String.raw`(?:[\w.-]+\/)+(?:[\w-][\w.-]*\.[A-Za-z][A-Za-z0-9]*)?`;
+/** Where a path starts: not within a longer one, and not after the commit of a pinned reference. */
+const PATH_START = String.raw`(?<![\w./-])(?<!@[0-9a-f]{7,40}:)`;
+const CODE_PATH = new RegExp(String.raw`${PATH_START}${PATH}(?![\w/-])`, 'g');
+const QUOTE_PATH = new RegExp(String.raw`${PATH_START}${PATH}(?=:\d)`, 'g');
+
 /**
  * A line with what the migration exception (documents.md#迁移的例外) lets a move rewrite replaced by
- * placeholders: link destinations and reference-definition targets, and paths (a run of segments
- * with a slash that ends in a file name with an extension, or in a slash), as written in backticks
- * or as the path part of a `路径:行` quote, whose line number stays.
+ * placeholders: link destinations and reference-definition targets, and paths (PATH) as written in
+ * backticks or as the path part of a `路径:行` quote, whose line number stays. The path of a pinned
+ * reference (`koine@<commit>:<path>`) is not masked: the exception does not rewrite it.
  */
 export function migrationMasked(line: string): string {
   return line
     .replace(/\]\((?:<[^>]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+"[^"]*")?\)/g, '](·)')
     .replace(/^(\s*\[[^\]]+\]:\s*)\S+/, '$1·')
-    .replace(/(?<![\w./-])(?:[\w.-]+\/)+(?:[\w-][\w.-]*\.[A-Za-z][A-Za-z0-9]*)?(?![\w/-])/g, '·');
+    .replace(/`[^`]*`/g, code => code.replace(CODE_PATH, '·'))
+    .replace(QUOTE_PATH, '·');
 }
 
 /** Whether `after` differs from `before` only within the migration exception (same lines, masked alike). */
@@ -352,8 +360,9 @@ export interface FrozenEdit {
  * material before the commit: in the archive directory, or on the frozen list of documents.md as it
  * was before the commit (`rulesAt(sha)`: the tables at a commit that changed the page), whose content
  * changed beyond the migration exception. A move that keeps the content is no change; a deletion is
- * not reported; the commit that puts a file on the list or moves it into the archive directory
- * counts only for a file that was already frozen.
+ * not reported, nor a move git does not see as a rename (a deletion and an addition); the commit
+ * that puts a file on the list or moves it into the archive directory counts only for a file that
+ * was already frozen.
  */
 export async function frozenEdits(
   log: readonly GitCommit[], readBlob: (sha: string) => Promise<string | undefined>, rulesAt: (sha: string) => Promise<DocumentRules | undefined>,

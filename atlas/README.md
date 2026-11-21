@@ -94,20 +94,24 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
-  `[0-9]` a set; case matters), an archived file by its original path. Every document (`Doc`, and the
-  records, proposals and ADRs that carry its fields) gets `category` and `lifecycle`: `archived` in
-  `archive/`, `frozen` on the frozen list, else the `lifecycle` field of a research, architecture,
-  governance or product document, else the category's default; a legacy one also gets `successor`
-  from its front matter. A document that matches no category row or several has no category (the
-  info `doc-category-count`), and a commit without the page or either table gives no category or
+  `[0-9]` a set, its ranges as fnmatch reads them; case matters), an archived file by its original
+  path. Every document (`Doc`, and the records, proposals and ADRs that carry its fields) gets
+  `category` and `lifecycle`: `archived` in `archive/`, `frozen` on the frozen list, else the
+  `lifecycle` field of a research, architecture, governance or product document (no other document's
+  field is read), else the category's default; a legacy one also gets `successor` from its front
+  matter. A document that matches no category row or several has no category (the info
+  `doc-category-count`), and a commit without the page or either table gives no category or
   lifecycle at all and the one info `documents-rules-missing`. Two warnings watch the frozen
   material:
   - `doc-frozen-edited`: a commit of koine's first-parent history changed a file that was frozen
     before it (in `archive/`, or on the frozen list as the page stood before that commit) beyond the
-    migration exception: the file's lines, with link destinations, reference-definition targets and
-    paths (segments with a slash ending in a file name with an extension, or in a slash; the line
-    number of a `path:line` quote stays) masked, differ. A move that keeps the content, a deletion
-    and the commit that freezes a file are not reported.
+    migration exception: the file's lines differ with link destinations (all of them, not only
+    those to moved files), reference-definition targets and paths masked, a path being segments
+    with a slash ending in a file name with an extension, or in a slash, written in backticks or as
+    the path of a `path:line` quote (whose line number stays); the path of a pinned
+    `koine@<commit>:<path>` is not masked. A move that keeps the content, a deletion, a move git
+    does not see as a rename (a deletion and an addition) and the commit that freezes a file are not
+    reported.
   - `doc-frozen-basis`: an active or legacy document links to a frozen or archived file without a
     pinned commit (a relative link or reference definition, or a GitHub link into koine at a branch;
     a link at a commit and a `koine@<commit>:<path>` are pinned), and the line, its link destinations

@@ -8,8 +8,9 @@
 // - The frozen list (`| 组 | 路径规则 | 依据 |`): the frozen material, by the same path rules.
 //
 // Path rules are globs matched segment by segment: `*` within one segment (a leading dot too), `**`
-// any number of segments (none too), `[0-9]` one character of a set; case matters. Each segment is
-// matched with Node's `path.posix.matchesGlob`, `**` is expanded here (globMatch).
+// any number of segments (none too), `[0-9]` one character of a set (its ranges as fnmatch reads
+// them); case matters. Each segment is matched with Node's `path.posix.matchesGlob`, `**` is
+// expanded here (globMatch).
 //
 // Without the page or either table nothing here is known: documents get no category or lifecycle
 // and nothing is filtered by it; one info says so (`documents-rules-missing`).
@@ -51,17 +52,61 @@ export interface DocumentRules {
 
 // ---- globs ----
 
+/** An ASCII character as a private-use one (no case, not a dot, no glob meaning); others stay. */
+const caseless = (c: string) => (c.charCodeAt(0) < 0x80 ? String.fromCharCode(0xe000 + c.charCodeAt(0)) : c);
+
 /**
- * A segment as matched: `path.posix.matchesGlob` skips a leading dot for `*` and, on macOS and
- * Windows, ignores the case of a segment with wildcards. Both sides get the same prefix (so no
- * segment starts with a dot) and upper-case letters become private-use characters (which have no
- * case), so the result is fnmatch's on every platform.
+ * The set that starts at `pattern[start]` (just after a `[`) as fnmatch reads it: a leading `!`
+ * negates; a `]` right after `[` or `[!` is a member; `a-z` is a range (an empty one has no
+ * member), a `-` first or last a member. Undefined when no `]` closes it: the `[` is a character.
  */
-const asMatched = (s: string) => `_${s.replace(/[A-Z]/g, c => String.fromCharCode(0xe000 + c.charCodeAt(0)))}`;
+function setAt(pattern: string, start: number): { negate: boolean; members: string[]; end: number } | undefined {
+  let i = start;
+  const negate = pattern[i] === '!';
+  if (negate) i++;
+  const close = pattern.indexOf(']', pattern[i] === ']' ? i + 1 : i);
+  if (close < 0) return undefined;
+  const members: string[] = [];
+  for (let k = i; k < close;) {
+    if (pattern[k + 1] === '-' && k + 2 < close) {
+      for (let c = pattern.charCodeAt(k); c <= pattern.charCodeAt(k + 2); c++) members.push(String.fromCharCode(c));
+      k += 3;
+    } else members.push(pattern[k++]);
+  }
+  return { negate, members, end: close + 1 };
+}
+
+/**
+ * A segment pattern as matched (undefined when it can match nothing): `path.posix.matchesGlob`
+ * skips a leading dot for `*` and, on macOS and Windows, ignores the case of a segment with
+ * wildcards. So every ASCII character becomes a private-use one, on both sides, except the
+ * pattern's `*`, `?` and sets, and a set is written out member by member (ranges expanded): then,
+ * for the ASCII patterns the page allows, the result is fnmatch's on every platform.
+ */
+function asPattern(pattern: string): string | undefined {
+  let out = '';
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    const set = c === '[' ? setAt(pattern, i + 1) : undefined;
+    if (!set) {
+      out += c === '*' || c === '?' ? c : caseless(c);
+      continue;
+    }
+    const members = [...new Set(set.members.map(caseless))].join('');
+    if (!members && !set.negate) return undefined;
+    out += members ? `[${set.negate ? '!' : ''}${members}]` : '?';
+    i = set.end - 1;
+  }
+  return out;
+}
+
+const asPatterns = new Map<string, string | undefined>();
 
 function segmentMatches(segment: string, pattern: string): boolean {
   if (!/[*?[]/.test(pattern)) return segment === pattern;
-  return posix.matchesGlob(asMatched(segment), asMatched(pattern));
+  if (!asPatterns.has(pattern)) asPatterns.set(pattern, asPattern(pattern));
+  const matched = asPatterns.get(pattern);
+  return matched !== undefined && posix.matchesGlob([...segment].map(caseless).join(''), matched);
 }
 
 /** Whether the relative POSIX `path` matches the path rule `pattern` (see the head of this file). */
