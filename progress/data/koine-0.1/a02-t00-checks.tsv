@@ -1,5 +1,5 @@
 id	criterion	kind	check
-C01	D1	单元测试	用 fixture 的规则页覆盖：路径规则的每种写法、“不含”、archive/ 前缀、命中 0 行与 2 行、取值次序的每一步；切片中 context 指向归档文件、必读层链到 legacy 文件；搜索的默认排除与开关
+C01	D1	单元测试	用 fixture 的规则页覆盖：路径规则的每种写法、“不含”、archive/ 前缀、命中 0 行与 2 行、取值次序的每一步；切片中 context 指向归档文件与 legacy 文件、必读层链到 legacy 文件；搜索的默认排除与开关
 C02	D1	真实数据	PR head 的数据包中，每份 Markdown 的类别与 scripts/check_documents.py 的 categorise、生命周期与它的 lifecycle 逐份相同，差异为 0；该函数不读四类文档的 lifecycle 字段，写了这个字段的文件改与字段值比对（基线上 0 份）
 C03	D1	真实数据	Node 与 Python 两份 glob 实现在 PR head 的全部文件上逐文件比对，差异为 0；docKind 与类别的对照表写进 PR 正文；koine/0.1/A01/T01 的切片金样如有变化，逐行说明
 C04	D1	CI	CI 用 Node 24：PR 2 的 CI 运行中 path.posix.matchesGlob 不出警告（本机 Node 26 不出）
