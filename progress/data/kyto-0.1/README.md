@@ -49,3 +49,8 @@
 | [m00-t01-parameters.tsv](m00-t01-parameters.tsv) | 同一任务提案中每个形态候选逐项写的参数（布局、尺寸表、布局图、交期与到位条件、纸模记录各项）与出处规则 | `id`、`criterion`、`parameter`、`source_rule`、`basis` | 开工记录冻结，此后只减不增 |
 | [m00-t01-sources.tsv](m00-t01-sources.tsv) | 同一任务提案须引用的出处：CM5 数据手册沿用 E00/T00 的副本，三份横握提案、ADR、硬件平台契约与研究文档带本仓库提交，项目组工件带日期与 SHA-256；人体测量资料写在提案中 | `id`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增 |
 | [m00-t01-doc-locations.tsv](m00-t01-doc-locations.tsv) | D4 的 ADR 提交要改的位置（koine@`79756225` 的行号）与 D5 要改写的 kyto 文档位置（kyto@`2ae223e` 的行号）及所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增；行号在该 PR 时重写，处数不变 |
+| [h00-t03-readings.tsv](h00-t03-readings.tsv) | `kyto/0.1/H00/T03` D1–D6 的细化与读法、负责人第 90 批的回答及发现的处置 | `id`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
+| [h00-t03-sources.tsv](h00-t03-sources.tsv) | 同一任务的出处：自检载荷的上游文件与许可（带提交与 SHA-256）、定时序的 ktema 收据（带提交与 SHA-256）、旧原型的实机观察与 kyto 的录制转录（带 SHA-256）；官方文档与源码只带提交，本仓库与负责人决定只带提交或日期 | `id`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增；`kyto-self-test` 一行的提交与 SHA-256 由批 1 记录填写 |
+| [h00-t03-layout.tsv](h00-t03-layout.tsv) | 同一任务在 kyto 与 ktema 新增与改动的文件：路径、所属 crate、职责、验证等级与所在 PR | `path`、`kind`、`crate`、`role`、`level`、`pr` | 开工记录冻结，此后只减不增 |
+| [h00-t03-tests.tsv](h00-t03-tests.tsv) | 同一任务各判据对应的测试、回读与实机运行及所在批次 | `id`、`criterion`、`kind`、`test`、`place`、`batch` | 开工记录冻结，此后只减不增 |
+| [h00-t03-doc-locations.tsv](h00-t03-doc-locations.tsv) | D6 与批 1 使之不实的 kyto 文档位置（kyto@`851950c` 的行号）与所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增；只在批 1 有相应改动时才改的各行，不需要时移出 |

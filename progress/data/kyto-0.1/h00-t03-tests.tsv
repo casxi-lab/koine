@@ -1,0 +1,11 @@
+id	criterion	kind	test	place	batch
+X01	D1	检查	内核字节由 kyto 的源重现，其 SHA-256 等于所记的值（测试名在批 1 定）	tools/kyto-bench/tests/ 或批 1 所定的成员	1
+X02	D1	检查	自检计划通过计划检查：对含 self-test 一组的实例，payload_pin 有着落，只用 board.* 与自检载荷自己的标记，不开写入	tools/kyto-bench/tests/	1
+X03	D2	例	自检计划在模拟设备上回放合成的示例转录判 PASS：两个条目各 1 次冷启动，echo 的 1 个发送得到回显	tools/kyto-bench/tests/	1
+X04	D1	回读	ktema PR 合并后实例与两份计划的 SHA-256；实例 [devices] 的 SHA-256 仍为 adb2539b…	批 2 记录	2
+X05	D2	实机	自检计划的一次调用判 PASS，收据提交到 ktema（R09）	关闭记录	关闭
+X06	D3	实机	plans/faults.toml 的一次调用：两条目的失败集合各为 boot.end 与 boot.network，断电都由读数确认（R10）	关闭记录	关闭
+X07	D4	实机	plans/sd-fallback.toml 的一次调用：失败集合为 boot.fallback，断电由读数确认；插卡、停用与恢复服务、取卡的 UTC 时刻与照片（R11–R14）	关闭记录	关闭
+X08	D4	实机	P4：D4 之后自检计划再一次，引导程序版本、启动顺序与前缀不变（R14）	关闭记录	关闭
+X09	D5	记录	每次运行的 ktema 提交、receipt.json 与公开版本的 SHA-256、工具提交与程序 SHA-256、实验台硬件版本、实例 SHA-256（R15）	关闭记录	关闭
+X10	D6	检查	h00-t03-doc-locations.tsv 各处按实改写；kyto 改动中无任务、计划与决策编号，无 ktema 的名称与路径，无本机取值	批 1 记录	1
