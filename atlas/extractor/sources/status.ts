@@ -5,11 +5,11 @@
 // 验证结果… column, so the historical headers `| 引用 | Linear 显示名 | 工作状态 | 验证结果与验收条件 |`,
 // `| Task ID | 工作状态 | 验证结果 | 证据与边界 |`, `| ID | … | 当前范围与缺口 |` and `| ID | … | 判据与证据 |`
 // read too), version checkpoint receipts, the 下一步 list, owner decisions (open rows of both header
-// variants, the `### 已决定` sub-table of docs/metadata-schema.md §6, and decided items that survive
-// only in the section's intro prose), findings (the current 4-column and the future 6-column
-// format with 状态 and 来源, plus a `### 已处置` sub-table), the kyto sample register and the page's
-// 更新时间. From progress/README.md: the project overview rows, the frozen/archived/repo-only
-// paragraphs and the R-stage table.
+// variants, the `### 已决定` sub-table of koine's docs/governance/metadata.md#计划与状态页的表, and
+// decided items that survive only in the section's intro prose), findings (the early 4-column
+// format, the 6-column one with 状态 and 来源, and the 7-column one that adds 承接任务, plus a
+// `### 已处置` sub-table), the kyto sample register and the page's 更新时间. From progress/README.md:
+// the project overview rows, the frozen/archived/repo-only paragraphs and the R-stage table.
 //
 // All parsers are pure (text + a SourceRef for the file at its commit in, model objects out), so
 // they work on any commit's version of a page. Columns are chosen by header text; a free-text
@@ -18,7 +18,7 @@
 
 import { posix } from 'node:path';
 import type { Nodes } from 'mdast';
-import { parseWorkId, scanRefs } from '../../shared/ids.ts';
+import { parseWorkId, scanRefs, STREAMS } from '../../shared/ids.ts';
 import type {
   Budget, Day, Diagnostic, EntityId, Finding, FindingState, Md, OwnerDecision, Project, ProjectId, Result, Sample,
   SourceRef, Work,
@@ -159,6 +159,8 @@ export interface StatusPageInfo {
   /** Banner `> **已冻结（YYYY-MM-DD）。**` / `> **已归档（YYYY-MM-DD）**`. */
   frozen?: Day;
   sections: { title: string; anchor: string; line: number }[];
+  /** Whether the first findings table has the 承接任务 column (absent: no findings table). */
+  assigneeColumn?: boolean;
 }
 
 export interface StatusPage {
@@ -341,10 +343,13 @@ const MENTION_SEPARATOR = /^[\s`]*(?:、|，|,|和|与)[\s`]*$/;
  * What the text says about the mention that ends at `from`: the text up to the next `；` or `。`,
  * the end of the parenthetical the mention sits in, or `to` (the next mention), with the
  * parentheticals that open after the mention left out (their asides are about something else:
- * "开工记录（D2 … 写定单个目标的拒绝方式）").
+ * "开工记录（D2 … 写定单个目标的拒绝方式）"). A mention in a code span ends before its closing
+ * backtick, which is skipped: read as an opening one, it would hide the `；` that ends the predicate
+ * ("纳入 `kyto/0.1/M00/T00` 的开工记录……；外协本身……不纳入").
  */
 function predicateAfter(text: string, from: number, to: number): string {
   let out = '', depth = 0, tick = false;
+  if (text[from] === '`' && (text.slice(0, from).match(/`/g)?.length ?? 0) % 2 === 1) from++;
   for (let i = from; i < to; i++) {
     const c = text[i];
     if (c === '`') tick = !tick;
@@ -575,7 +580,9 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
   result.checkpoints = parseCheckpoints(ctx);
   result.next = parseNext(ctx);
   result.ownerDecisions = parseOwnerDecisions(ctx);
-  result.findings = parseFindings(ctx);
+  const register = parseFindings(ctx);
+  result.findings = register.findings;
+  if (register.assigneeColumn !== undefined) page.assigneeColumn = register.assigneeColumn;
   result.samples = parseSamples(ctx);
   return result;
 }
@@ -910,7 +917,7 @@ function parseOwnerDecisions(ctx: PageCtx): OwnerDecisionX[] {
     }
   }
 
-  // `### 已决定` rows (docs/metadata-schema.md §6).
+  // `### 已决定` rows (docs/governance/metadata.md#计划与状态页的表).
   for (const t of doc.findTables({ headers: ['编号', '决定日期'] })) {
     const anchor = t.section?.anchor;
     for (const row of t.rows) {
@@ -1090,20 +1097,46 @@ function introSources(ctx: PageCtx, section: MdSection): Map<string, SourceHint>
 
 const ACTIVE_DIRS = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\//;
 
-function parseFindings(ctx: PageCtx): FindingX[] {
+/** The findings table headers read: the early one, the one with 状态 and 来源, and that one with 承接任务. */
+const FINDING_HEADERS = new Set([
+  '编号 | 日期 | 发现 | 建议归属', '编号 | 日期 | 状态 | 来源 | 发现 | 建议归属', '编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务',
+]);
+/** A task id in a 承接任务 cell: backticked, of a project with stages (kyma ids are retired, ADR-0036). */
+const STAGE_STREAMS = Object.entries(STREAMS).filter(([p]) => p !== 'kyma');
+const ASSIGNEE = `\`(?:${STAGE_STREAMS.map(([p]) => p).join('|')})/\\d+\\.\\d+/[${[...new Set(STAGE_STREAMS.map(([, l]) => l).join(''))].join('')}]\\d{2}/T\\d{2}\``;
+/** A 承接任务 cell (docs/governance/metadata.md#计划与状态页的表): — or task ids joined by 、 without spaces. */
+const ASSIGNEE_CELL = new RegExp(`^(?:—|${ASSIGNEE}(?:、${ASSIGNEE})*)$`);
+
+/**
+ * The tasks of a 承接任务 cell as written, or a warning (`finding-assignee-format`) and none when the
+ * cell is not — or backticked task ids joined by 、, or names a task twice.
+ */
+export function assigneesOf(cell: string): { tasks: EntityId[]; problem?: string } {
+  const v = cell.trim();
+  if (!ASSIGNEE_CELL.test(v)) return { tasks: [], problem: `is — or backticked task ids separated by 、, not ${JSON.stringify(v)}` };
+  const tasks = [...v.matchAll(/`([^`]+)`/g)].map(m => m[1]);
+  const twice = [...new Set(tasks.filter((t, i) => tasks.indexOf(t) !== i))];
+  if (twice.length > 0) return { tasks: [], problem: `names ${twice.join(', ')} twice` };
+  return { tasks };
+}
+
+function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: boolean } {
   const { doc, at, diagnostics } = ctx;
   const out: FindingX[] = [];
   const seen = new Set<string>();
   const section = doc.allSections().find(s => s.depth === 2 && s.title === '发现登记');
   const hints = section ? introSources(ctx, section) : new Map<string, SourceHint>();
+  let assigneeColumn: boolean | undefined;
   for (const t of doc.findTables({ headers: ['编号', '发现', '建议归属'] })) {
     const anchor = (section && section.contains(t.line) ? section.anchor : t.section?.anchor) ?? '';
     const resolvedTable = t.sectionPath.some(s => s === '已处置');
     const stateCol = t.col('状态');
     const sourceCol = t.col('来源');
     const textCol = t.col('发现');
+    const assigneeCol = t.headers.at(-1) === '承接任务' ? t.headers.length - 1 : -1;
+    assigneeColumn ??= assigneeCol !== -1;
     const header = t.headers.join(' | ');
-    if (header !== '编号 | 日期 | 发现 | 建议归属' && header !== '编号 | 日期 | 状态 | 来源 | 发现 | 建议归属') {
+    if (!FINDING_HEADERS.has(header)) {
       diagnostics.push(diag('info', 'table-header-variant', `findings table header "${header}"`, at(t.line, undefined, anchor)));
     }
     for (const row of t.rows) {
@@ -1149,12 +1182,21 @@ function parseFindings(ctx: PageCtx): FindingX[] {
         }
       }
 
-      const { owners, rejected } = ownerTaskSplit(owner);
+      const split = ownerTaskSplit(owner);
+      let assignees: EntityId[] | undefined;
+      if (assigneeCol !== -1) {
+        const a = assigneesOf(row.cells[assigneeCol] ?? '');
+        if (a.problem) diagnostics.push(diag('warning', 'finding-assignee-format', `${number}: 承接任务 ${a.problem}`, src));
+        assignees = a.tasks;
+      }
+      // With the column, it alone names the tasks that handle the finding; 建议归属 still says which declined it.
+      const owners = assignees ?? split.owners;
+      const rejected = split.rejected.filter(id => !owners.includes(id));
       const f: FindingX = {
         id: number, kind: 'finding', title: truncate(textCol !== -1 ? row.plain[textCol] : '', 60) || number,
         project: ctx.project, ...(ctx.version ? { version: ctx.version } : {}), number,
         ...(DAY.test(day) ? { day } : {}),
-        text, owner, state, stateSource, ownerTasks: owners, present: true, src,
+        text, owner, state, stateSource, ownerTasks: owners, ...(assignees ? { assignees } : {}), present: true, src,
       };
       if (rejected.length > 0) f.rejectedBy = rejected;
       if (resolvedTable) f.resolvedTable = true;
@@ -1199,7 +1241,7 @@ function parseFindings(ctx: PageCtx): FindingX[] {
     }
   }
   inheritSameAs(out);
-  return out;
+  return { findings: out, ...(assigneeColumn !== undefined ? { assigneeColumn } : {}) };
 }
 
 /** `f03-t00` for `kalyx/0.2/F03/T00` (history record slugs omit the stage). */

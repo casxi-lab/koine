@@ -151,9 +151,9 @@ describe('small rules', () => {
 
   it('computes koine active slots by line (ADR-0054 decision 7)', () => {
     const work: Record<string, string> = {};
-    const t = (id: string, queue: number, w: 'PLANNED' | 'IN PROGRESS' | 'BLOCKED', deps: string[] = [], note?: string) => {
+    const t = (id: string, queue: number, w: 'PLANNED' | 'IN PROGRESS' | 'BLOCKED', deps: string[] = [], note?: string, reserved?: true) => {
       work[id] = w;
-      return { id, queue, work: w, deps, ...(note ? { note } : {}) };
+      return { id, queue, work: w, deps, ...(note ? { note } : {}), ...(reserved ? { reserved: { runnable: false } } : {}) };
     };
     const tasks = [
       t('koine/0.1/A00/T00', 1, 'PLANNED'),
@@ -170,14 +170,14 @@ describe('small rules', () => {
     tasks[1] = t('koine/0.1/G00/T00', 2, 'IN PROGRESS', [], '决定后收尾，D6 待合并');
     expect(computeActiveSlots(tasks, w, { line })).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/G00/T02']);
     // A runnable reserved row takes the A slot first; a started A task stays listed.
-    const withReserved = [...tasks, t('koine/0.1/A02/T01', 19, 'PLANNED', [], '预留，已处置 0 项')];
+    const withReserved = [...tasks, t('koine/0.1/A02/T01', 19, 'PLANNED', [], '预留，已处置 0 项', true)];
     expect(computeActiveSlots(withReserved, w, { line, reservedRunnable: id => id === 'koine/0.1/A02/T01' }))
       .toEqual(['koine/0.1/A02/T01', 'koine/0.1/G00/T00', 'koine/0.1/G00/T02']);
     withReserved[0] = t('koine/0.1/A00/T00', 1, 'IN PROGRESS');
     expect(computeActiveSlots(withReserved, w, { line, reservedRunnable: id => id === 'koine/0.1/A02/T01' }))
       .toEqual(['koine/0.1/A02/T01', 'koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/G00/T02']);
     // While the reserved row runs it keeps the slot; the A task it displaced is BLOCKED (TS-18), not listed.
-    withReserved[withReserved.length - 1] = t('koine/0.1/A02/T01', 19, 'IN PROGRESS', [], '预留，DD-03 处置中');
+    withReserved[withReserved.length - 1] = t('koine/0.1/A02/T01', 19, 'IN PROGRESS', [], '预留，DD-03 处置中', true);
     withReserved[0] = t('koine/0.1/A00/T00', 1, 'BLOCKED', [], '为预留行让出活动位，按 TS-18 记 BLOCKED，解除条件：预留行处置 DD-03');
     expect(computeActiveSlots(withReserved, w, { line, reservedRunnable: id => id === 'koine/0.1/A02/T01' }))
       .toEqual(['koine/0.1/A02/T01', 'koine/0.1/G00/T00', 'koine/0.1/G00/T02']);
@@ -196,7 +196,7 @@ describe('small rules', () => {
       { id: 'D', queue: 2, work: 'BLOCKED' as const, deps: [], note: '负责人暂停' },
       { id: 'B', queue: 3, work: 'IN PROGRESS' as const, deps: ['A'] },
       { id: 'C', queue: 4, work: 'PLANNED' as const, deps: ['B'] },            // dep not complete
-      { id: 'E', queue: 5, work: 'PLANNED' as const, deps: [], note: '预留行，已处置 0 项' },  // idle reserved row
+      { id: 'E', queue: 5, work: 'PLANNED' as const, deps: [], reserved: { runnable: false } },  // idle reserved row (SR line)
       { id: 'F', queue: 6, work: 'PLANNED' as const, deps: ['A'] },
       { id: 'G', queue: 7, work: 'PLANNED' as const, deps: [] },
       { id: 'H', queue: 8, work: 'PLANNED' as const, deps: [] },                // fourth runnable: no slot

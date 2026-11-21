@@ -4,20 +4,19 @@
 // - 0025-excerpt.md: 0025-kalyx-foundation-interfaces.md lines 1–20, 77–80, 135–138, 327–330, 367–369
 // - 0037-excerpt.md: 0037-kalyx-term-core-extension-and-algebraic-numbers.md lines 1–29, 86–109,
 //   182–200, 321–330, 467–470, 491–493
-// - synthetic-front-matter.md: SYNTHETIC ADR with the front matter of docs/metadata-schema.md §3
+// - synthetic-front-matter.md: SYNTHETIC ADR with the front matter of docs/governance/metadata.md#adr
 //   (no casxi-build ADR has front matter yet)
 // Oracle for the real-repository tests: casxi-atlas-survey/adrs.md tables A and B and §5.
 
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createContext, parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
-import { splitFrontMatter } from '../../extractor/lib/frontmatter.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import {
-  adrHistory, decisionAnchor, deriveAdrFrontMatter, expandNumberList, extractAdrs, linkAdrs, parseAdr, parseAdrDate,
-  parseAdrStatus, parseBaselines, parseConcludes, parseDelivers, partOf, proseRelations, renderAdrFrontMatter, resolveAdrLink,
-  titleProjects, yamlScalar, ADR_FRONT_MATTER_KEYS, type AdrsPart, type AdrX, type DecisionX, type ParsedAdr,
+  adrHistory, decisionAnchor, expandNumberList, extractAdrs, linkAdrs, parseAdr, parseAdrDate,
+  parseAdrStatus, parseBaselines, parseConcludes, parseDelivers, partOf, proseRelations, resolveAdrLink,
+  titleProjects, type AdrsPart, type AdrX, type DecisionX, type ParsedAdr,
 } from '../../extractor/sources/adrs.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
@@ -202,7 +201,6 @@ describe('ADR files', () => {
       redirectTo: 'ADR-0009', title: '原生运行时提供者决策的历史入口', decisions: [],
     }));
     expect(alias.diagnostics).toEqual([]);
-    expect(deriveAdrFrontMatter(alias.adr)).toBeUndefined();
     const nine = parse('0009-native-runtime-providers.md');
     expect(nine.adr).toEqual(expect.objectContaining({ id: 'ADR-0009', day: '2026-10-13', statusHead: '采纳设计', scheme: 'prose', decisionCount: 1 }));
     expect(rels(nine.adr)).toEqual([['related', 'ADR-0007', '']]);
@@ -294,7 +292,7 @@ describe('ADR files', () => {
     expect(rels(adr)).toEqual([['within', 'ADR-0025', '①'], ['related', 'ADR-0028', '决策 19']]);
   });
 
-  it('reads ADR-0040: title relation merged with 关系, front matter derived and rendered', () => {
+  it('reads ADR-0040: title relation merged with 关系', () => {
     const p = parse('0040-krepi-child-initial-capabilities.md');
     expect(rels(p.adr)).toEqual([
       ['revises', 'ADR-0020', '决策 3 的 P2'], ['within', 'ADR-0021', 'OM-2、OM-3、OM-7'], ['within', 'ADR-0034', '决策 1'],
@@ -303,26 +301,6 @@ describe('ADR files', () => {
     expect(p.decisions.map(d => d.tag)).toEqual(['负责人已定', '规则推出']);
     expect(p.adr.laterChanges).toBe('暂无。');
     expect(p.adr.laterChangeEntries).toEqual([]);
-    const fm = deriveAdrFrontMatter(p.adr)!;
-    expect(fm.confidence).toEqual({
-      kind: 'high', date: 'high', status: 'high', projects: 'heuristic', relations: 'heuristic', delivers: 'high', concludes: 'heuristic', basis: 'high',
-    });
-    const text = renderAdrFrontMatter(fm.data);
-    expect(text).toBe([
-      '---',
-      'kind: adr',
-      'date: 2026-11-11',
-      'status: accepted',
-      'projects: [krepi]',
-      'relations:',
-      '  - {type: revises, adr: ADR-0020, part: "决策 3 的 P2"}',
-      '  - {type: within, adr: ADR-0021, part: "OM-2、OM-3、OM-7"}',
-      '  - {type: within, adr: ADR-0034, part: "决策 1"}',
-      'basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]',
-      '---',
-      '',
-    ].join('\n'));
-    expect(splitFrontMatter(`${text}\n# x\n`).data).toEqual(fm.data);
   });
 
   it('prefers front matter (synthetic ADR)', () => {
@@ -340,7 +318,6 @@ describe('ADR files', () => {
     expect(p.decisions[1].steps?.map(s => [s.line, s.anchor])).toEqual([[28, 'd2-s1'], [29, 'd2-s2']]);
     // The prose names another relation: reported, not used.
     expect(p.diagnostics.map(d => d.code)).toEqual(['adr-front-matter-relations']);
-    expect(deriveAdrFrontMatter(p.adr)!.confidence.projects).toBe('high');
   });
 
   it('reports drift instead of throwing', () => {
@@ -383,11 +360,6 @@ describe('ADR files', () => {
     expect(h.get('docs/decisions/0001-x.md')).toEqual({ added: { commit: 'a'.repeat(40), t: '2026-11-01T00:00:00-07:00' }, amended: [expect.objectContaining({ pr: 'casxi-build#4' })] });
     expect(h.get('docs/decisions/0037-y.md')?.added?.pr).toBe('casxi-build#4');
     expect(h.has('docs/decisions/0038-y.md')).toBe(false);
-  });
-
-  it('quotes YAML scalars as docs/metadata-schema.md §1 requires', () => {
-    expect(['ADR-0020', 'krepi/0.1/F01/T00#D3', 'OD-K14', 'a, b', '决策：x', 'true', '12', ''].map(s => yamlScalar(s)))
-      .toEqual(['ADR-0020', '"krepi/0.1/F01/T00#D3"', 'OD-K14', '"a, b"', '"决策：x"', '"true"', '"12"', '""']);
   });
 });
 
@@ -560,22 +532,6 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractAdrs on casxi-build at c7bdb98', () 
     for (const n of [4, 7, 18, 20, 30, 31, 36]) {
       const noted = r.adrs.flatMap(a => a.relations).filter(x => x.to === pad(n) && ['revises', 'supersedes'].includes(x.type));
       expect(noted.length === 0 || noted.some(x => x.noted)).toBe(true);
-    }
-  });
-
-  it('derives a valid front matter block for every numbered ADR', () => {
-    const allowed = new Set<string>(ADR_FRONT_MATTER_KEYS);
-    for (const a of byN.values()) {
-      const d = deriveAdrFrontMatter(a)!;
-      const text = renderAdrFrontMatter(d.data);
-      const fm = splitFrontMatter(`${text}\n# ADR\n`);
-      expect([a.id, fm.error, fm.warnings]).toEqual([a.id, undefined, undefined]);
-      expect(fm.data).toEqual(d.data);
-      expect(Object.keys(fm.data!).every(k => allowed.has(k))).toBe(true);
-      expect(Object.keys(fm.data!)).toEqual(ADR_FRONT_MATTER_KEYS.filter(k => k in fm.data!));
-      expect(text).not.toMatch(/[`$]|\]\(/);
-      expect(d.data.projects.length).toBeGreaterThan(0);
-      expect(d.confidence.projects).toBe(a.number <= 9 ? 'owner' : 'heuristic');
     }
   });
 });

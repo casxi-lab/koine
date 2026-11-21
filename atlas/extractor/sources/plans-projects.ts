@@ -118,7 +118,7 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
 }
 
 /**
- * The 配对与外部前提 grammar (docs/metadata-schema.md §6): clauses separated by "；", each naming one
+ * The 配对与外部前提 grammar (docs/governance/metadata.md#计划与状态页的表): clauses separated by "；", each naming one
  * other-project version (`kosmo 0.4`), tag (kalyx `v0.3.0`) or target-scope item (kyto「…」),
  * introduced by 与 … 配对 (pairs), 锁定 … (locks), 前提：…, 门在 … 之后 (version-prereq). Timing
  * clauses — `X 期间`, `X 后段`, `X 门前后` — are version-prereq edges with `timing` set: they place the

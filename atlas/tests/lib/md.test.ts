@@ -2,7 +2,7 @@
 // - kyto-0.1-status.md: progress/projects/kyto-0.1.md (whole file)
 // - kyto-0.1-plan.md: plans/kyto-0.1.md lines 1–31, 51–84 and 128–155
 // - adr-0036-head.md: docs/decisions/0036-kyma-into-kyto-and-hil.md lines 1–40
-// - record-front-matter.md: a synthetic batch record with front matter (docs/metadata-schema.md §4)
+// - record-front-matter.md: a synthetic batch record with front matter (docs/governance/metadata.md#历史记录)
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

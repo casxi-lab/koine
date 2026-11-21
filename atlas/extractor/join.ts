@@ -361,13 +361,16 @@ export interface SlotTask {
   work: Work;
   note?: string;
   deps: EntityId[];
+  /** A reserved row (Task.reserved). */
+  reserved?: unknown;
 }
 
 /**
  * TS-17 active slots of one stage: walking the 推进队列 order, the first `slots` runnable items.
  * Runnable: not COMPLETE/CANCELLED, not BLOCKED (unless it is a started task blocked only because
- * it is outside the active slots, TS-18), all deps COMPLETE, and not an idle reserved row (krepi
- * 预留行: runnable only while a finding owned by the row is open). IN PROGRESS items are runnable.
+ * it is outside the active slots, TS-18), all deps COMPLETE, and not an idle reserved row (a task
+ * the stage plan's SR line names, runnable while PLANNED only when `reservedRunnable` says a finding
+ * it handles is open). IN PROGRESS items are runnable.
  */
 export function computeActiveSlots(
   tasks: readonly SlotTask[], workOf: (id: EntityId) => Work | undefined,
@@ -379,18 +382,18 @@ export function computeActiveSlots(
     t.work !== 'COMPLETE' && t.work !== 'CANCELLED'
     && (t.work !== 'BLOCKED' || blockedOnlyBySlot(t.note))
     && t.deps.every(d => workOf(d) === 'COMPLETE')
-    && !(t.work === 'PLANNED' && /预留/.test(t.note ?? '') && !(opts.reservedRunnable?.(t.id) ?? false));
+    && !(t.work === 'PLANNED' && t.reserved !== undefined && !(opts.reservedRunnable?.(t.id) ?? false));
   const out: EntityId[] = [];
   if (opts.line) {
     // Slots by line (koine, ADR-0054 decision 7 and the TS-17 row of plans/koine.md): each line's
-    // first runnable item. A runnable reserved row (it owns an open finding) takes its line's slot
-    // first, also while it runs (its status note keeps 预留); a task already IN PROGRESS stays listed
+    // first runnable item. A runnable reserved row (a finding it handles is open) takes its line's slot
+    // first, also while it runs; a task already IN PROGRESS stays listed
     // while it finishes its batch, and one it displaced is BLOCKED under TS-18 and not listed. A decision task
     // whose status note says it waits purely on the owner (纯等待负责人决定) or closes after the
     // owner's decision (决定后收尾) is listed but does not take its line's slot.
     const taken = new Set<string>();
     for (const t of queued) {
-      if ((t.work === 'PLANNED' || t.work === 'IN PROGRESS') && /预留/.test(t.note ?? '') && runnable(t)) {
+      if ((t.work === 'PLANNED' || t.work === 'IN PROGRESS') && t.reserved !== undefined && runnable(t)) {
         taken.add(opts.line(t.id));
         out.push(t.id);
       }
@@ -1091,15 +1094,24 @@ export function join(input: JoinInput): JoinOutput {
   }
   for (const m of milestones) m.counts = countTasks(m.tasks.map(id => get<Task>(id, 'task')).filter((t): t is Task => !!t));
 
-  // Active slots (TS-17), cross-checked with 下一步.
+  // Active slots (TS-17), cross-checked with 下一步. A reserved row is runnable by the 承接任务 column
+  // of its own status page where the page has it (ADR-0056 decision 11), else by the tasks the
+  // findings of any page name in 建议归属 (the reading before the column; krepi: ADR-0018 decision 6).
   const nextOf = new Map<EntityId, NextItem>();
   for (const n of input.status.nextItems) if (!nextOf.has(n.task)) nextOf.set(n.task, n);
-  const openOwned = (id: EntityId) => findings.some(f => f.present && f.state === 'open' && f.ownerTasks.includes(id));
+  const columnOf = new Map<EntityId, boolean>();
+  for (const p of input.status.pages) if (p.version && !p.archived && p.assigneeColumn !== undefined) columnOf.set(p.version, p.assigneeColumn);
+  for (const v of versions) if (columnOf.has(v.id)) v.assigneeColumn = columnOf.get(v.id);
+  const reservedRunnable = (t: Task) => (columnOf.get(t.version)
+    ? findings.some(f => f.present && f.version === t.version && f.state === 'open' && f.stateSource === 'column' && (f.assignees ?? []).includes(t.id))
+    : findings.some(f => f.present && f.state === 'open' && f.ownerTasks.includes(t.id)));
+  for (const t of tasks) if (t.reserved) t.reserved.runnable = reservedRunnable(t);
+  const runnableReserved = (id: EntityId) => get<Task>(id, 'task')?.reserved?.runnable ?? false;
   for (const v of versions) {
     const vt = tasks.filter(t => t.version === v.id && t.work !== 'CANCELLED');
     if (vt.length === 0 || frozen.has(v.id)) continue;
     const byLine = v.project === 'koine' ? { line: (id: EntityId) => (parseWorkId(id)?.stream === 'A' ? 'A' : 'G/C') } : {};
-    const computed = new Set(computeActiveSlots(vt, workOf, { reservedRunnable: openOwned, ...byLine }));
+    const computed = new Set(computeActiveSlots(vt, workOf, { reservedRunnable: runnableReserved, ...byLine }));
     for (const t of vt) {
       const n = nextOf.get(t.id);
       const isComputed = computed.has(t.id);
@@ -1112,9 +1124,22 @@ export function join(input: JoinInput): JoinOutput {
       t.active = flagged ?? isComputed;
       if (flagged !== undefined && flagged !== isComputed) {
         note('warning', 'active-slot-mismatch', `${t.id}: 下一步 says ${flagged ? 'in an active slot' : 'not in an active slot'}, TS-17 over the queue gives ${isComputed ? 'active' : 'not active'}`, n!.src);
+      } else if (n && v.assigneeColumn && t.reserved && t.work === 'PLANNED' && !t.reserved.runnable) {
+        // With the 承接任务 column an idle reserved row starts no 下一步 item, whatever the item's tags say.
+        note('warning', 'active-slot-mismatch', `${t.id}: 下一步 lists it, but the reserved row is idle: no OPEN finding names it in 承接任务`, n.src);
       } else if (!n && isComputed) {
         note('warning', 'active-slot-mismatch', `${t.id}: TS-17 over the queue gives an active slot, but 下一步 does not list it`, st[t.id]?.src ?? t.src);
+      } else if (!n && v.assigneeColumn && t.reserved && t.work === 'IN PROGRESS') {
+        note('warning', 'active-slot-mismatch', `${t.id}: the reserved row is IN PROGRESS, but 下一步 does not list it`, st[t.id]?.src ?? t.src);
       }
+    }
+  }
+  // 承接任务 names tasks the stage plans of any project define (cancelled ones are not defined).
+  const defined = new Set(tasks.filter(t => t.work !== 'CANCELLED').map(t => t.id));
+  for (const f of findings) {
+    if (!f.present) continue;
+    for (const id of f.assignees ?? []) {
+      if (!defined.has(id)) note('warning', 'finding-assignee-unknown', `${f.id}: 承接任务 names ${id}, ${get(id, 'task') ? 'a cancelled task' : 'which no stage plan defines'}`, f.src);
     }
   }
 
