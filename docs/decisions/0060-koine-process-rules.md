@@ -10,7 +10,7 @@ relations:
   - {type: consistent-with, adr: ADR-0054, part: "决策 2"}
 delivers: [koine/0.1/G02/T00#D1, koine/0.1/G02/T00#D2]
 concludes: [OD-D30, OD-D31, OD-D32, OD-D33, OD-D34, OD-D35, OD-D36, OD-D37, OD-D38]
-basis: [progress/history/koine/2026-11-21-g02-t00-start.md, progress/history/koine/2026-11-21-g02-t00-batch1.md, docs/proposals/koine-process-rules.md]
+basis: [progress/history/koine/2026-11-21-g02-t00-start.md, progress/history/koine/2026-11-21-g02-t00-batch1.md, docs/proposals/koine-process-rules.md, progress/history/koine/2026-11-22-g02-t00-batch2.md]
 ---
 
 # ADR-0060：计划变更与记录流程的四处规则
@@ -23,7 +23,7 @@ basis: [progress/history/koine/2026-11-21-g02-t00-start.md, progress/history/koi
   1. 负责人 2026-11-21（America/Los_Angeles；UTC 2026-11-22T01:38Z–01:42Z）在协调会话中以问题工具回答比较提案 [待负责人决定](../proposals/koine-process-rules.md#待负责人决定) 一节的题，都选推荐项，登记为 [已决定](../../progress/projects/koine-0.1.md#已决定) 的 OD-D30–OD-D33、OD-D35–OD-D38（括号中是续作文件的题号，对照见 [批 1 记录](../../progress/history/koine/2026-11-21-g02-t00-batch1.md#负责人的决定)）：第 (1) 项 OD-D30（(58)）“跟踪约定“编号与变更” (推荐)”，另两项为“各交付计划各写”“计划变更记录模板“核对”一节”；第 (2) 项 OD-D31（(59)）“不改 (推荐)”，另两项为“只改计数键”“不改，计划变更记录加新键”；第 (3) 项 OD-D32（(60)）“开工记录模板加“审查”一条 (推荐)”，另两项为“写在开工 PR 正文”“各线自定”；第 (4) 项 OD-D33（(61)）“读法表 TS-06 一行 (推荐)”，另两项为“跟踪约定“编号与变更””“由开工记录承担”，D2 由此触发；读法表 TS-06 一行的 kalyx、kosmo、kyto、koine 四格 OD-D35–OD-D38（(63)–(66)）都选“写明另写记录，可同 PR (推荐)”，另两项为“以开工记录中一节作迁移对照”“不加字”。
   2. krepi 一格（OD-D34，共三题，都选推荐项）：(62)（01:40Z）选“照现行写明 (推荐)”，其说明为“与开工记录同一个 PR，在旧编号对照加一节作迁移对照、不另写记录；照 8 次先例写明”，另两项为“另写计划变更记录”“不加字”。随后核对者指出提案所写 krepi 11 节“开工后的计划变更”中另写记录的是 4 节、不是 2 节，会话据此认定 (62) 的题面“都在旧编号对照加一节、不另写记录”（这一句原在 (61) 的题干中）不准，01:48:30Z 更正并重问，即 (73)：负责人改选“加一节必写，另写记录可选 (推荐)”，其说明为“旧编号对照加一节作迁移对照；另写计划变更记录不强求，写就放同一 PR”，另两项为“只加一节、不另写记录”（即 (62) 原选）与“另写计划变更记录”。第 2 轮审查之后的核对查明，更正所举的 4 节都是开工记录合并之后另开 PR 的变更，与开工记录同一个 PR 的 10 次都没有另写记录，(62) 题面的前提对本题成立；03:34:36Z 会话再更正，即 (74)，负责人仍选“加一节必写，另写记录可选 (推荐)”（另两项同 (73)），确认 (73)。OD-D34 以 (73)、(74) 为准，(62) 被取代。
   3. 题面、选项说明与回答的全文在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/doc-governance-2026-11-17/koine-01/g02-t00/batch1/owner-questions.md`（不入库，SHA-256 `96ed2a0c2df2c7ee64f354aa22bac833e064c9350c36668debaae15cc6b0bfea`）；本批的征询稿、核对脚本与输出在同级的 `batch2/`。
-  4. 征询（共用判据 DA）的答复、独立审查与负责人的批准：写入本任务批 2 的批次记录，随本 PR 加入。
+  4. 征询（共用判据 DA）的答复、独立审查与负责人的批准：写入本任务 [批 2 的批次记录](../../progress/history/koine/2026-11-22-g02-t00-batch2.md) 的“征询、审查与批准”一节，随本 PR 加入。
 - 关系：
   - **补充 [ADR-0042](0042-document-metadata.md)。** 决策 3 写进它所定的 [文档元数据](../governance/metadata.md#开工记录) 的开工记录一节，不增改种类、键或枚举值；决策 5 给它决策 12 加了 YAML 头的开工记录模板加一条正文，模板的键不变。决策 12 中“模板的页首条目与章节不变”记的是该 PR 当时对模板的改动，不规定以后不改（判断的标准同 ADR-0059 决策 13），不是关系。不加注记。
   - **补充 [ADR-0059](0059-koine-ts-reading-table.md)。** 读法表 TS-06 一行的五格各加一句开工时的计划变更（决策 7–10），表的行、列与形状不变，各格原有的读法与出处不变；格的写法照它的决策 2，“现行读法以本表为准”照它的决策 3。它的决策 7 所定 kyto 的迁移对照（OD-D09）不变，kyto 一格新加的一句接在其后。不加注记。
