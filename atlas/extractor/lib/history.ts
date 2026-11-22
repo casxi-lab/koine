@@ -15,7 +15,9 @@
 //   the commit's base, is merged line by line (`mergeLines`): the base is the page at the commit's
 //   first parent (at the second parent for a merge of main), one side is the commit's page, the
 //   other the replayed page, and lines both sides changed take the commit's. So no line main changed
-//   is changed back, however many times the branch merged main in.
+//   is changed back, however many times the branch merged main in, except in a run both sides
+//   changed that does not pair up line by line (other than lines both only added): such a run takes
+//   the commit's lines.
 // A merged page that is no commit's blob is held in memory under the blob SHA git would give it
 // (GitRepo.remember). Every command is read-only; nothing is written to the object database.
 

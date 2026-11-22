@@ -87,10 +87,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   - a status page such a commit changes, while the replayed page has moved on from the commit's
     base, is merged line by line: the base is the page at the commit's first parent (at the second
     parent for a merge of main), one side the commit's page, the other the replayed page. A run of
-    lines one side changed takes that side; a run both changed takes the commit's lines, line by line
-    where neither side added or removed lines there, and lines both sides only added are all kept.
-    So a line main changed is not changed back, however often the branch merged main in. The
-    merged page is held in memory, not written to the repository.
+    lines one side changed takes that side. In a run both changed where neither side added or
+    removed lines, a line the commit changed takes the commit's and any other the replayed one;
+    lines both sides only added are all kept, the commit's first; any other such run takes the
+    commit's lines. So a line main changed is not changed back, however often the branch merged
+    main in, except in a run of that last kind. The merged page is held in memory, not written to
+    the repository.
 
   A branch without such a merge, and HEAD on `origin/main`, are read from HEAD's first-parent log.
   A data file that a record on the branch lists (`artifacts`) and that the branch changed

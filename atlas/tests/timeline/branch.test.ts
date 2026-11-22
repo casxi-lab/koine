@@ -267,6 +267,8 @@ describe('a branch merges main in twice; the first merge resolved a conflict on 
       [TASK(1), 'PLANNED → COMPLETE', 'casxi-build#21'],
       [TASK(0), 'BLOCKED → IN PROGRESS', s.own[0].slice(0, 7)],
     ]);
+    // Regression of DD-78: the three diagnostics by exact number, and the same as the merge's.
+    expect(Object.values(dd78(wt.core.diagnostics)).map(d => d.n)).toEqual([1, 3, 0]);
     expect(dd78(wt.core.diagnostics)).toEqual(dd78(merged.core.diagnostics));
   });
 });
