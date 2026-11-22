@@ -1,0 +1,11 @@
+id	class	test	subtest	change	checker_rows	extractor_rows_main	input_sha256
+W1	工作状态	test_a_third_value_is_an_error	value=BLOCKED	kosmo 一行写 BLOCKED（kosmo 页已开工）	7	-	8fec37b36f6cf6c2e7723dc6ff96c2ce6b3ac384496c46a49da791ffd72e5df5
+W2	工作状态	test_a_third_value_is_an_error	value=COMPLETE	kosmo 一行写 COMPLETE（kosmo 页已开工）	7	-	3a8e4ec31733ab6a2d20e54c150842829e2e71c7157e091cff613e0d26e7eb17
+W3	工作状态	test_casxi_build_467_regression	-	casxi-build#467 改正前的两行：kosmo、kyto 写 PLANNED，两页都已开工（ae0f6469 的摘录）	7;8	7;8	06ef773387429aacf51eb5c002afdfa567ab2e45e17af41f9c7b82b242699fde
+W4	工作状态	test_fixture_is_valid	-	样例原样：kosmo 写 IN PROGRESS（页已开工），koine 写 PLANNED（页的状态行全为 PLANNED）	-	-	f745bd04b07fe43782d9bb30963ad014369fa219dc42f373839cef7ccc9aeb31
+W5	工作状态	test_planned_page_written_in_progress	-	koine 一行写 IN PROGRESS（页的状态行全为 PLANNED）	8	8	e43c26c5d124e7a79a9dcfeb942adfef1d571184098f5e124b5f4964abe763cc
+W6	工作状态	test_started_page_written_planned	-	kosmo 一行写 PLANNED（页已开工）	7	7	cf98d418ca5a4d12bf6d68c6b70102052af315ae04033db6c377286fd4c0da89
+L1	第一个链接	test_the_first_link_names_a_status_page	written=kosmo 0.1 状态	kosmo 一行的记录格没有链接	7	-	bdc79b723b64f30aff54d9e7b11b6fd06435eb2cc289a825d07b85d090438021
+L2	第一个链接	test_the_first_link_names_a_status_page	written=[0.1 阶段计划](../plans/kosmo-0.1.md)；[kosmo 0.1 状态](projects/kosmo-0.1.md)	kosmo 一行的前两个链接对调，第一个是阶段计划	7	-	100dd5bbf05c4db1c4dc92f0fb81e214e3d58bfe614c317c8888db9bb46fcf1c
+L3	第一个链接	test_the_first_link_names_a_status_page	written=[kosmo 0.2 状态](projects/kosmo-0.2.md)	kosmo 一行的第一个链接指向不存在的阶段状态页 projects/kosmo-0.2.md	7	-	13096e1e921c59aeb138f476589b7f359651dc5e150edb099b53ea225dbb6c7a
+L4	第一个链接	test_the_first_link_names_a_status_page	written=[kosmo 交付计划](../plans/kosmo.md)	kosmo 一行的第一个链接指向交付计划 ../plans/kosmo.md	7	-	2e0e62921a9535ae8c82672aaf5f138ed06559897a8b2035831254c09ca3bec1
