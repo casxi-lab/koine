@@ -191,7 +191,7 @@ context:
 ---
 ```
 
-**开工记录合并之后的计划变更。** 扩大分母、增改判据的计划变更（TS-06）不改已合并的开工记录的 YAML 头，`denominators` 照开工时冻结的值；原有正文也不改写，正文末尾可以追加一节、链接迁移对照，这不算改写。变更后的分母与冻结判定的读法只写在 TS-06 所说的迁移对照，判定以它为准：krepi 为 [旧编号对照](../../plans/krepi-id-migration.md) 中该次的一节，kalyx、kosmo、kyto 与 koine 为该次计划变更记录（[读法表](task-scoping.md#读法表) 的 TS-06 一行）。预留行的分母按同一行 krepi、koine 两格在开工记录中追加冻结，不是计划变更，不在此列；与开工记录同一个 PR 的计划变更照同一行各格写。依据与 krepi 先例的读法见 [ADR-0060](../decisions/0060-koine-process-rules.md) 决策 3、4。
+**开工记录合并之后的计划变更。** 扩大分母、增减或改写判据的计划变更（TS-06）不改已合并的开工记录的 YAML 头，`denominators` 照开工时冻结的值；原有正文也不改写，正文末尾可以追加一节、链接迁移对照，这不算改写。变更后的分母与冻结判定的读法只写在 TS-06 所说的迁移对照，判定以它为准：krepi 为 [旧编号对照](../../plans/krepi-id-migration.md) 中该次的一节，kalyx、kosmo、kyto 与 koine 为该次计划变更记录（[读法表](task-scoping.md#读法表) 的 TS-06 一行）。预留行的分母按同一行 krepi、koine 两格在开工记录中追加冻结，不是计划变更，不在此列；与开工记录同一个 PR 的计划变更照同一行各格写。依据与 krepi 先例的读法见 [ADR-0060](../decisions/0060-koine-process-rules.md) 决策 3、4。
 
 ### 批次记录
 
