@@ -1820,3 +1820,11 @@ ADR-0050 决策 6 给 krepi 的其余输入（ROM 阶段与 mass-storage-gadget 
 - [0.1 状态](../progress/projects/krepi-0.1.md)：本行的任务行、krepi/0.1/F00 的里程碑行与“下一步”第 2 项随开工改写。
 - 本页“说明”一节中“krepi 编号的变更”一条。
 - 依赖与预算：验收依赖不变；PR 预算上限合计不变。负责人在同一窗口内决定，该项不登记到状态页的“待负责人决定”。
+
+## krepi/0.1/F02/T01 批 2 的规范增补（2026-11-21）
+
+2026-11-21（America/Los_Angeles）：krepi #65 的实现以固定的工具实测，遇到三种 krepi `docs/conventions/provable-subset.md` 没有覆盖的写法（KD-239）：前两种 Charon 与 Aeneas 翻译完整，生成定义在 Lean 中类型检查失败；第三种 Aeneas 拒绝。负责人以结构化问题按 [ADR-0022](../docs/decisions/0022-krepi-extraction-blockers.md) 决策 3 的 (ii) 选择增补规范，并为前两种加 Lean 阶段失败的用例（[批 2 记录](../progress/history/krepi/2026-11-21-f02-t01-batch2.md#负责人的决定)回答 9、10），按 TS-06 登记于此。
+
+- 增补：该页 “Constructs the tools do not support” 新加的一点，三种写法各附实测诊断与替代写法：以比较结尾、不作 `if` 条件也不在返回值中的 `||` 链；`match` 各臂给出比较或取反、其余臂给出字面量或比较，再被测试或作实参的 `bool`；在经数组下标到达的位置上绑定枚举变体字段的 `match` 或 `if let`。该节第一点的范围句随之改为 “the constructs of the last two points below”；三种写法的条件按第 1 轮审查（[krrv7](../progress/history/krepi/2026-11-21-f02-t01-review-krrv7.md)）的 B2 改为实测范围。资格用例 `or-chain-let`、`negation-flag`（ill-typed）、`element-enum-match`（rejected）与替代写法的 `or-chain-helper`、`negation-in-condition`、`element-enum-by-value`（translated）；它们是 krepi 自写的用例，没有对应的 CAS 项目用例名。
+- 承载者：`krepi/0.1/F02/T01` 的 PR 2（krepi #65，合并为 `3128d4a`），即决策 3 (ii) 所举“在同一 krepi PR 中增补清单项与资格用例”。
+- 不改任何任务行、判据条数、依赖、预算与推进队列；只记录负责人决定，按 TS-03 不计入预算，不另写 ADR。负责人在同一窗口内决定，该项不登记到状态页的“待负责人决定”。
