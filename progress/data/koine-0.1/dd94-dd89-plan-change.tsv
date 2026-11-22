@@ -1,0 +1,29 @@
+location	before	after	basis
+plans/koine-0.1.md:3	页首一段：……共 7 个里程碑、24 个任务	括注末加：同日另一次计划变更加 koine/0.1/C00/T04，共 25 个任务，链接本记录	规则推出
+plans/koine-0.1.md:19	阶段门第 1 项：本页的 24 个任务全部 COMPLETE	25 个	规则推出
+plans/koine-0.1.md:36	里程碑表 koine/0.1/C00 一行的关闭条件：4 个任务全部 COMPLETE	5 个；成果一格不改	规则推出
+plans/koine-0.1.md:58	共用判据 SC 的适用：koine/0.1/C00/T00–koine/0.1/C00/T03、koine/0.1/G01/T00、koine/0.1/G01/T01	koine/0.1/C00/T00–koine/0.1/C00/T04、……	规则推出;设计定
+plans/koine-0.1.md:78	共用判据 SR 的关闭条件：0.1 的其余 23 个任务	其余 24 个	规则推出
+plans/koine-0.1.md:98	-	依赖图加 koine/0.1/G00/T00 到 koine/0.1/C00/T04 的边，节点名“现行页对冻结文件的依据”	(75)
+plans/koine-0.1.md:114	链深一句：2026-11-21 的计划变更加入三行时仍为 2	其后加：同日另一次计划变更加入 koine/0.1/C00/T04 时仍为 2，它只依赖已 COMPLETE 的 koine/0.1/G00/T00，链接本记录；跨线依赖与没有验收依赖的两句不变	规则推出
+plans/koine-0.1.md:192	koine/0.1/A02/T04 的交付物：……另承接 DD-79–DD-82……（同一次计划变更并入）	句末加：另承接 DD-94，artifacts 中由记录所在的 PR 加入或改动的文件不因只在 merges 上找而丢弃，记录以 GitHub 链接写的 koine PR 与 koine#<n> 读法相同，链接本记录	(67)
+plans/koine-0.1.md:192	同一行 D6 的开头：记录所写仓库的提交（DD-79–DD-82），三处按记录写的仓库读提交	记录所写仓库的提交与 PR（DD-79–DD-82、DD-94），四处按记录写的仓库读，koine 的 PR 归 koine 仓库的 PR 实体（casxi-build#<n>）	(67);设计定
+plans/koine-0.1.md:192	同一行 D6：(a)–(c) 三处；三处各有最小复现的单元测试	(c) 之后加 (d) 读记录自己的 PR（DD-94，本变更时 records.ts 的 prs() 不归一 GitHub 链接、prSplit 的 selfPr 为空、artifacts.ts 只在 merges 上找、不看记录所在的 PR）：一是以 GitHub 链接写 koine 的 PR 与写 koine#<n> 读法相同，二是本记录所在的 PR 加入或改动的 artifacts 照 metadata.md 不因只在 merges 上找而丢弃，第二项凡在该仓库有 merges 的记录都适用，处理方式写入开工记录；改为四处各有单元测试	(67);设计定
+plans/koine-0.1.md:192	同一行 D6 的真实数据：(a)–(c) 的清单	(c) 之后加 (d)：本变更时因只在 merges 上找而被丢弃的 2 处（都在 koine 记录中：progress/history/koine/2026-11-21-a02-t00-batch2.md 的两份附表）修复后不丢弃；读法随 (d) 改变的记录（开工时冻结，本变更时 13 份 A 线的批次与关闭记录）逐份列出 prs 与 selfPr 的前后，所属批次的 Batch.prs 修复前后相同、记录 PR 不进入（进入的逐份说明），各任务的 atlas/ PR 数不变（TS-03 末句一格），budgetUse 对 koine 恒为 0、不用作这个量；D1–D5、不含与预算不改	(67);设计定
+plans/koine-0.1.md:200	koine/0.1/C00 的退出条件：本节 4 个任务全部 COMPLETE	5 个；关闭的目标全集代码不变	规则推出
+plans/koine-0.1.md:208	-	新行 koine/0.1/C00/T04：交付物承接 DD-89，koine 的页照改，kalyx、krepi 的页先征询两线、只改写法；依赖 koine/0.1/G00/T00；D1 清单（开工时冻结，本变更时 koine@85452625 上 29 条：koine 20、kalyx 7、krepi 2）；D2 改为钉住提交或同一行标明历史，照 HISTORY_MARKERS 的现行判定（OD-D29），不靠同一行中无关的字（DD-93）；D3 征询 kalyx 0.2、krepi 0.1（先例 DD-19），只改写法，不同意的不改、登进待负责人决定，本行按 TS-07 停止、记 BLOCKED，D4 不放宽，不按 TS-06 自行减分母，减去或改由他线承接由负责人定、走计划变更；D4 本批 PR 合并前最后一次重跑检查的 head 上（SC 第 2 项）D1 清单的 doc-frozen-basis 为 0；D5 按共用判据 SC 与护栏“只改写法”；不含改含义、开工后新出现的条目、字表的改法（K03）、写法规则（Y05）与 atlas/；S，1 批	(68);(70);(75);设计定
+plans/koine-0.1.md:214	“排序”一句：……koine/0.1/G02/T00 排在 koine/0.1/C00/T02 之前	句末加：koine/0.1/C00/T04 紧接 koine/0.1/G02/T00 之后、koine/0.1/C00/T02 之前，链接本记录的“推进队列”一节	设计定
+plans/koine-0.1.md:229	推进队列第 11 位的目标：……记录中 koine 的基线与 main@ 引用按所写仓库的归属（DD-78–DD-82）	……koine 的基线、main@ 引用与自己的 PR 按所写仓库的归属（DD-78–DD-82、DD-94）；位次不变	(67)
+plans/koine-0.1.md:232	推进队列第 14–24 位	第 14 位插入 koine/0.1/C00/T04（G/C 线，DD-89）；原第 14–24 位顺延为第 15–25 位（第 233–243 行），次序不变	设计定;(70)
+plans/koine-0.1.md:254	预算表仓库根的批：C00 4 项，35 批，2 / 12 / 0，止损线 52 批	C00 5 项，36 批，3 / 12 / 0，54 批	规则推出;(70)
+plans/koine-0.1.md:258	表下一段：任务总数为 24（S 6、M 17、L 1）；仓库根的批 35 批，超过 52 批即超出	25（S 7、M 17、L 1）；加 koine/0.1/C00/T04（S，1 批）后 36 批，1.5 倍为 54 批，超过 54 批即超出，链接本记录的“预算”一节；atlas/ 的 PR 一句不变	规则推出
+plans/koine.md:72	版本表 0.1 一行：7 个里程碑、24 个任务	25 个任务；里程碑列举不变	规则推出
+plans/koine-target-scope.md:120	0.1 一节：已实例化 7 个里程碑、24 个任务	25 个任务，括注末加同日另一次计划变更加 koine/0.1/C00/T04，链接本记录	规则推出
+plans/koine-target-scope.md:130	里程碑表 koine/0.1/C00 一行：M03 的执行、M04 的处置、Y01 的回填、Y03 的回填、D07 的执行	句末加：以及承接发现新建的 koine/0.1/C00/T04（不关闭代码）	设计定
+progress/projects/koine-0.1.md:19	里程碑表 koine/0.1/C00 一行：4 个任务	5 个任务；状态不变	规则推出
+progress/projects/koine-0.1.md:44	koine/0.1/A02/T04 一行第 4 列：承接 DD-78–DD-82；[计划变更]	承接 DD-78–DD-82、DD-94；计划变更 [1]、[2]，[2] 链接本记录；状态不变	规则推出;(67)
+progress/projects/koine-0.1.md:49	-	任务表加 koine/0.1/C00/T04：PLANNED / NOT RUN，承接 DD-89，链接本记录	规则推出;(70)
+progress/projects/koine-0.1.md:107	-	已决定加 OD-D39（(67)(68)(70)(75)，共四题；(71) 的批准写在本记录，不另登），链接本记录	(67);(68);(70);(75)
+progress/projects/koine-0.1.md:152	DD-89：建议归属为改写不在 koine/0.1/A02/T00，koine 自己的 20 条交负责人指定承接任务，kalyx、krepi 的只改写法；承接 —	以 koine/0.1/C00/T04 起首，写负责人定（OD-D39）与本记录新建的这一行，其后以“登记时的建议：”接原文；承接 koine/0.1/C00/T04；状态 OPEN 不变	(68);(70)
+progress/projects/koine-0.1.md:156	DD-94：建议归属为原应归预留行、超限新建 S 级行要计划变更，交负责人；承接 —	以 koine/0.1/A02/T04 起首，写负责人定并入、本记录给 D6 加第 (d) 项（OD-D39），其后以“登记时的建议：”接原文；承接 koine/0.1/A02/T04；状态 OPEN 不变	(67)
+progress/data/koine-0.1/README.md:37	-	文件表加本表一行	规则推出
