@@ -1,6 +1,6 @@
 ---
 kind: adr
-date: 2026-11-21
+date: 2026-11-22
 status: accepted
 projects: [koine, build, krepi, kalyx, kosmo, kyto]
 relations:
@@ -15,8 +15,8 @@ basis: [progress/history/koine/2026-11-21-g02-t00-start.md, progress/history/koi
 
 # ADR-0060：计划变更与记录流程的四处规则
 
-- 日期：2026-11-21（America/Los_Angeles）；负责人的决定作于 2026-11-21。
-- 编号：0060。写作时 main（`72cc7058`，koine#594 的合并提交）上最大的编号是 0059（[ADR-0059](0059-koine-ts-reading-table.md)）；本机各 worktree、本地分支与 origin 的分支中没有占用 0060 的草稿，开着的 PR 1 个（koine#592，只改 krepi 的页，不加 ADR）。检查脚本要求编号连续；开 PR 与合并前再查一次，先合并者取号：被占时本 ADR 顺延，同一 PR 替换全部引用（规则页、模板、提案、记录与本页的文件名）。
+- 日期：2026-11-22（America/Los_Angeles）；负责人的决定作于 2026-11-21 至 11-22。
+- 编号：0060。写作时 main（`72cc7058`，koine#594 的合并提交）上最大的编号是 0059（[ADR-0059](0059-koine-ts-reading-table.md)）；本机各 worktree、本地分支与 origin 的分支中没有占用 0060 的草稿，开着的 PR 1 个（koine#592，只改 krepi 的页，不加 ADR）；变基到 main@`0af464a5`（koine#596 的合并提交）时再查，main 上最大仍是 0059，本机各 worktree、本地与 origin 的分支中只有本分支有 0060，开着的 PR 0 个。检查脚本要求编号连续；开 PR 与合并前再查一次，先合并者取号：被占时本 ADR 顺延，同一 PR 替换全部引用（规则页、模板、提案、记录与本页的文件名）。
 - 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自 OD-D30–OD-D38 的回答，写法照所选的比较提案候选；标“规则推出”的各条由回答、任务行、开工记录或现行规则推出；标“设计定，随本 ADR 审阅”的是起草时自定、没有单独提问的取舍，负责人批准本 ADR 即接受，也可以逐条否决。规则以所写的规则页为准：派生各处以 [跟踪约定](../governance/tracking.md#编号与变更) 为准，开工记录的 YAML 头以 [文档元数据](../governance/metadata.md#开工记录) 为准，开工记录的审查一条以 [开工记录模板](../../templates/task-start.md) 为准，开工时的计划变更以 [读法表](../governance/task-scoping.md#读法表) 的 TS-06 一行为准；执行状态、发现与待负责人决定以 [koine 0.1 阶段状态](../../progress/projects/koine-0.1.md) 为准。
 - 后续变更：暂无。
 - 依据：
@@ -30,7 +30,7 @@ basis: [progress/history/koine/2026-11-21-g02-t00-start.md, progress/history/koi
   - **落实 [ADR-0054](0054-koine-project.md) 决策 2 的例外。** TS-06 一行五格中缺失的每一格以选择题问负责人、登记为 OD-D34–OD-D38，回答写入本 ADR（决策 8、9），合并前告知受影响的线（决策 14）。不加注记。
   - **与 [ADR-0054](0054-koine-project.md) 决策 2 一致。** 涉及其他项目页面的各条只改写法与位置：“别线引用”一类只改别线页面的位次与编号，含义交该项目（决策 1）；kalyx、kosmo、kyto 开工 PR 的审查写在哪里由三线自定，三线的 TS-19 一格不改（决策 6）；本 PR 不改其他项目的计划与状态页（决策 13）。不加注记。
   - 上列 ADR 的正文都不改。
-- 基线：koine main@`70f7d69c`（开工）；写作时 main@`72cc7058`，两者之间合并的是 koine#589、#590、#588、#591、#593、#594（本任务的 DD-86 计划变更、开工记录与批 1，A 线的 `atlas/` PR 与记录，DD-94/DD-89 的计划变更；koine#592 写作时没有合并），本 ADR 所改的三个规则页与两个模板都没有改动，`tools/skills/` 也没有。不改实现仓库与 `atlas/`。
+- 基线：koine main@`70f7d69c`（开工）；写作时 main@`72cc7058`，两者之间合并的是 koine#589、#590、#588、#591、#593、#594（本任务的 DD-86 计划变更、开工记录与批 1，A 线的 `atlas/` PR 与记录，DD-94/DD-89 的计划变更；koine#592 写作时没有合并），本 ADR 所改的三个规则页与两个模板都没有改动，`tools/skills/` 也没有；变基到 main@`0af464a5` 时，其间合并的 koine#592、#595、#596（krepi 的批次与审查记录，A 线的 `atlas/` PR 与关闭记录）同样不改这些页与 `tools/skills/`，koine#592 在旧编号对照加的一节是规范增补，不改任务行、判据与分母，背景第 3、5 项的计数不变。不改实现仓库与 `atlas/`。
 - 公开性：本 ADR 与所改的规则页、模板都在私有的 koine 仓库中，只约束各项目在 koine 中的计划与记录，不写进公开仓库。
 
 ## 背景
