@@ -1,0 +1,194 @@
+// casxi-build's first-parent history as the extractor replays it (timeline, records, documents, ADRs).
+//
+// Read at a commit (origin/main or `--ref`), it is `git log --first-parent` of that commit, as
+// before. A working tree (`--worktree`) whose branch merged main in, that is whose HEAD is not on
+// origin/main's first-parent chain and whose own first-parent commits include a merge with its
+// second parent on that chain, is replayed as main and then the branch:
+// - origin/main's first-parent chain up to K, the newest commit of that chain HEAD contains, exactly
+//   as `--ref casxi-build=<K>` reads it: the pull requests merged there are pull requests, and the
+//   changes they made are theirs;
+// - then HEAD's first-parent commits after K (`K..HEAD`), oldest first, which stay commits. One that
+//   is not a merge replays its changes against its first parent. A merge of main into the branch
+//   replays only the paths that differ from both its parents (it resolved them); a path equal to its
+//   second parent's came from main and is already replayed. Other merges are replayed as before.
+// - A status page (`isTrackedPage`) such a commit changes, while the replayed page has moved on from
+//   the commit's base, is merged line by line (`mergeLines`): the base is the page at the commit's
+//   first parent (at the second parent for a merge of main), one side is the commit's page, the
+//   other the replayed page, and lines both sides changed take the commit's. So no line main changed
+//   is changed back, however many times the branch merged main in.
+// A merged page that is no commit's blob is held in memory under the blob SHA git would give it
+// (GitRepo.remember). Every command is read-only; nothing is written to the object database.
+
+import { originalPath } from './archive.ts';
+import { ZERO_SHA, type GitChange, type GitCommit, type GitRepo, type LogOptions } from './git.ts';
+
+/** Status pages: the pages whose rows the timeline replays (any path whose original path is one). */
+export function isTrackedPage(path: string): boolean {
+  const p = originalPath(path);
+  return /^progress\/(?:projects|archive|milestones)\/[^/]+\.md$/.test(p) || p === 'progress/README.md';
+}
+
+/** Where the branch of a working tree's HEAD leaves origin/main. */
+export interface BranchBase {
+  /** K: the newest commit of origin/main's first-parent chain that HEAD contains (HEAD itself when on it). */
+  base: string;
+  /** Whether HEAD's first-parent commits after K include a merge of main (second parent on the chain). */
+  mergesMain: boolean;
+  /** origin/main's first-parent chain. */
+  main: ReadonlySet<string>;
+}
+
+/**
+ * The BranchBase of `head` against origin/main (else local main), or undefined when neither
+ * resolves or `head` contains no commit of that chain.
+ */
+export async function branchBase(repo: GitRepo, head: string): Promise<BranchBase | undefined> {
+  const tip = await repo.resolveHead();
+  if (!tip) return undefined;
+  const lines = (out: string) => out.split('\n').filter(l => l !== '');
+  const [chain, ancestors] = await Promise.all([
+    repo.run(['rev-list', '--first-parent', '--end-of-options', tip.sha]).then(lines),
+    repo.run(['rev-list', '--end-of-options', head]).then(o => new Set(lines(o))),
+  ]);
+  const base = chain.find(sha => ancestors.has(sha));
+  if (!base) return undefined;
+  const main = new Set(chain);
+  const own = base === head ? [] : lines(await repo.run(['rev-list', '--first-parent', '--parents', '--end-of-options', head, `^${base}`]));
+  return { base, mergesMain: own.some(l => { const second = l.split(' ')[2]; return second !== undefined && main.has(second); }), main };
+}
+
+/** Lines of `text`, each with its line break. */
+const linesOf = (text: string): string[] => text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+
+/** Index pairs of a longest common subsequence of `a` and `b`, as a map from `a`'s index to `b`'s. */
+function commonLines(a: readonly string[], b: readonly string[]): Map<number, number> {
+  const out = new Map<number, number>();
+  let pre = 0;
+  while (pre < a.length && pre < b.length && a[pre] === b[pre]) out.set(pre, pre++);
+  let suf = 0;
+  while (suf < a.length - pre && suf < b.length - pre && a[a.length - 1 - suf] === b[b.length - 1 - suf]) suf++;
+  const n = a.length - pre - suf, m = b.length - pre - suf, w = m + 1;
+  // len[i * w + j]: length of the longest common subsequence of a[pre + i ..] and b[pre + j ..] (middle only).
+  const len = new Uint32Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      len[i * w + j] = a[pre + i] === b[pre + j] ? len[(i + 1) * w + j + 1] + 1 : Math.max(len[(i + 1) * w + j], len[i * w + j + 1]);
+    }
+  }
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (a[pre + i] === b[pre + j]) out.set(pre + i++, pre + j++);
+    else if (len[(i + 1) * w + j] >= len[i * w + j + 1]) i++;
+    else j++;
+  }
+  for (let k = 0; k < suf; k++) out.set(a.length - suf + k, b.length - suf + k);
+  return out;
+}
+
+const sameLines = (x: readonly string[], y: readonly string[]) => x.length === y.length && x.every((l, k) => l === y[k]);
+
+/**
+ * Line-based three-way merge of `ours` and `theirs` against `base`. A run of lines only one side
+ * changed takes that side's lines. In a run both sides changed, line by line when neither side
+ * added or removed lines there (a line `ours` changed takes `ours`, any other `theirs`); lines both
+ * sides only added are all kept, `ours` first; any other such run takes `ours`.
+ */
+export function mergeLines(base: string, ours: string, theirs: string): string {
+  const b = linesOf(base), o = linesOf(ours), t = linesOf(theirs);
+  const mo = commonLines(b, o), mt = commonLines(b, t);
+  const out: string[] = [];
+  let i = 0, io = 0, it = 0;
+  for (;;) {
+    // Lines that are unchanged on both sides.
+    while (i < b.length && mo.get(i) === io && mt.get(i) === it) {
+      out.push(b[i]);
+      i++; io++; it++;
+    }
+    // The next base line both sides kept (or the end) closes a changed run.
+    let j = i;
+    while (j < b.length && !(mo.has(j) && mt.has(j))) j++;
+    const eo = j < b.length ? mo.get(j)! : o.length, et = j < b.length ? mt.get(j)! : t.length;
+    const bb = b.slice(i, j), ob = o.slice(io, eo), tb = t.slice(it, et);
+    if (sameLines(ob, bb)) out.push(...tb);
+    else if (sameLines(tb, bb) || sameLines(ob, tb)) out.push(...ob);
+    else if (bb.length === 0) out.push(...ob, ...tb);
+    else if (ob.length === bb.length && tb.length === bb.length) out.push(...bb.map((l, k) => (ob[k] !== l ? ob[k] : tb[k])));
+    else out.push(...ob);
+    if (j >= b.length) break;
+    i = j; io = eo; it = et;
+  }
+  return out.join('');
+}
+
+/** A file's blob at a path of a tree map, ZERO_SHA when absent. */
+const at = (tree: ReadonlyMap<string, string>, path: string) => tree.get(path) ?? ZERO_SHA;
+
+/**
+ * casxi-build's first-parent history at `head`, replayed as main and then the branch when `branch`
+ * says HEAD's branch merged main in (see the header); else `git log --first-parent` of `head`.
+ * Options as for GitRepo.firstParentLog. With `paths`, a merge of main that changes none of them
+ * once its main-side paths are left out is left out too.
+ */
+export class History {
+  private readonly logs = new Map<string, Promise<GitCommit[]>>();
+  private readonly trees = new Map<string, Promise<Map<string, string>>>();
+
+  constructor(readonly repo: GitRepo, readonly head: string, readonly branch?: BranchBase) {}
+
+  log(opts: LogOptions = {}): Promise<GitCommit[]> {
+    if (!this.branch?.mergesMain) return this.repo.firstParentLog(this.head, opts);
+    const key = JSON.stringify(opts);
+    let p = this.logs.get(key);
+    if (!p) {
+      p = this.replay(this.branch, opts);
+      this.logs.set(key, p);
+    }
+    return p.then(log => log.map(c => ({ ...c, changes: [...c.changes] })));
+  }
+
+  /** Blobs of the tree of `commit` by path (memoised). */
+  private tree(commit: string): Promise<Map<string, string>> {
+    let p = this.trees.get(commit);
+    if (!p) {
+      p = this.repo.lsTree(commit).then(es => new Map(es.map(e => [e.path, e.blob])));
+      this.trees.set(commit, p);
+    }
+    return p;
+  }
+
+  private async replay(branch: BranchBase, opts: LogOptions): Promise<GitCommit[]> {
+    const [main, own] = await Promise.all([
+      this.repo.firstParentLog(branch.base, opts),
+      this.repo.firstParentLog(`${branch.base}..${this.head}`, opts),
+    ]);
+    const out = [...main];
+    // Status pages whose replayed blob is no longer K's (ZERO_SHA: deleted).
+    const pages = new Map<string, string>();
+    const pageNow = async (path: string) => pages.get(path) ?? at(await this.tree(branch.base), path);
+    for (const c of own) {
+      const ofMain = c.parents.length > 1 && branch.main.has(c.parents[1]);
+      const second = ofMain && c.changes.length > 0 ? await this.tree(c.parents[1]) : undefined;
+      const changes: GitChange[] = [];
+      for (const ch0 of c.changes) {
+        let ch = ch0;
+        if (second && at(second, ch.path) === ch.blob && (ch.oldPath === undefined || ch.oldPath === ch.path || !second.has(ch.oldPath))) continue;
+        if ((c.parents.length === 1 || second) && ch.status === 'M' && isTrackedPage(ch.path)) {
+          const base = second ? at(second, ch.path) : ch.oldBlob;
+          const now = await pageNow(ch.path);
+          if (base !== ZERO_SHA && now !== ZERO_SHA && now !== base && now !== ch.blob) {
+            const [b, o, t] = await Promise.all([this.repo.readBlob(base), this.repo.readBlob(ch.blob), this.repo.readBlob(now)]);
+            if (b !== undefined && o !== undefined && t !== undefined) {
+              const text = mergeLines(b, o, t);
+              ch = { ...ch, oldBlob: now, blob: text === o ? ch.blob : await this.repo.remember(text) };
+            }
+          }
+        }
+        if (ch.oldPath !== undefined && ch.oldPath !== ch.path && isTrackedPage(ch.oldPath)) pages.set(ch.oldPath, ZERO_SHA);
+        if (isTrackedPage(ch.path)) pages.set(ch.path, ch.status === 'D' ? ZERO_SHA : ch.blob);
+        changes.push(ch);
+      }
+      if (ofMain && changes.length === 0 && opts.paths && opts.paths.length > 0) continue;
+      out.push({ ...c, changes });
+    }
+    return out;
+  }
+}

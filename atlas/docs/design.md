@@ -42,6 +42,8 @@ extractor/
   main.ts              orchestration: read → parse → join → write bundle (lead/integrator)
   lib/git.ts           git access: refs, first-parent commits, changed files, cat-file batch reader,
                        a working tree's tracked files
+  lib/history.ts       the first-parent history every reader replays (a working tree's branch that
+                       merged main in: main up to K, then the branch; status pages merged by line)
   lib/md.ts            remark/mdast helpers: sections by heading, tables by header, links, line numbers
   lib/ids.ts           ID regexes, ranges, normalisation, mention scanning (ASCII look-arounds)
   lib/frontmatter.ts   front matter split + YAML parse (package `yaml`)

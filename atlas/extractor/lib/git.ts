@@ -11,7 +11,9 @@
 //   still from its HEAD.
 // - Nothing here writes, fetches or changes a working tree, its index or the object database:
 //   every command is read-only (`ls-files`, `hash-object` without `-w`) and runs with
-//   `GIT_OPTIONAL_LOCKS=0`, so none refreshes the index either.
+//   `GIT_OPTIONAL_LOCKS=0`, so none refreshes the index either. Text the extractor makes itself (a
+//   status page merged line by line, lib/history.ts) is held in memory under the blob SHA git would
+//   give it (`remember`), and read back like any blob.
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { lstat, readFile, readlink } from 'node:fs/promises';
@@ -319,6 +321,8 @@ export interface LogOptions {
 
 export class GitRepo {
   private batch?: CatFileBatch;
+  /** Blobs held in memory by `remember`, by SHA. */
+  private readonly memory = new Map<string, Buffer>();
 
   /** `key` is the repository key (casxi-build, krepi, …); defaults to the directory name. */
   constructor(readonly dir: string, readonly key: string = basename(dir)) {}
@@ -391,8 +395,20 @@ export class GitRepo {
     return parseLog(await this.run(args));
   }
 
+  /**
+   * Hold `text` in memory as a blob and return the SHA git would give it (`git hash-object
+   * --stdin`, which stores nothing); `readObject` and `readBlob` then answer that SHA from memory.
+   */
+  async remember(text: string): Promise<string> {
+    const sha = (await this.run(['hash-object', '--stdin'], text)).trim();
+    this.memory.set(sha, Buffer.from(text, 'utf8'));
+    return sha;
+  }
+
   /** Raw object bytes and type (`blob`, `tree`, `commit`, `tag`), or undefined when missing. */
   async readObject(spec: string): Promise<{ type: string; data: Buffer } | undefined> {
+    const held = this.memory.get(spec);
+    if (held) return { type: 'blob', data: held };
     this.batch ??= new CatFileBatch(this.dir);
     return this.batch.request(spec);
   }

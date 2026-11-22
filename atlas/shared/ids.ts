@@ -107,6 +107,10 @@ const RE_PR_REPO = new RegExp(`${NB}(${REPOS})(?: PR)? ?#(\\d+)${NA}`, 'g');
 const RE_PR_BARE = new RegExp(`(?<![0-9A-Za-z_/#-])(?:PR )?#(\\d{1,4})${NA}`, 'g');
 // "krepi@`dc973a0`", "krepi@dc973a0", "main@`c7bdb98`" (repository from context).
 const RE_COMMIT = new RegExp(`${NB}(${REPOS}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
+// The repository written before `main@` ("krepi main@…", "`casxi-lab/kyto` 的 main@…", "kalyx
+// origin/main@…"): a name (an owner prefix such as `casxi-lab/` before it is allowed), then only
+// whitespace, backticks, "的" and "origin/" up to `main@`.
+const RE_MAIN_REPO = new RegExp(`${NB}(${REPOS})(?:\\s|\`|的|origin/)+$`);
 
 // koine is casxi-build transferred and renamed (casxi-build ADR-0054): one repository, one PR and commit
 // sequence, so its references keep the casxi-build ids that 3,900 earlier references already use.
@@ -121,8 +125,9 @@ function overlaps(taken: [number, number][], s: number, e: number) {
  * Find references in plain text (Markdown source is fine: backticks around IDs are tolerated).
  * Options: `prRepo` names the repository of bare `#N` / `PR #N` numbers (casxi-build when omitted:
  * that is what casxi-build documents mean by them); `mainRepo` names the repository of `main@sha`
- * (casxi-build when omitted; a record about krepi work usually means krepi); `bareNumbers: false`
- * disables bare `#N` matching.
+ * (casxi-build when omitted; a record about krepi work usually means krepi) unless the text writes a
+ * repository before it (RE_MAIN_REPO: "krepi main@…", koine and build read as casxi-build);
+ * `bareNumbers: false` disables bare `#N` matching.
  */
 export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: string; bareNumbers?: boolean } = {}): Ref[] {
   const out: Ref[] = [];
@@ -173,8 +178,9 @@ export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: strin
   for (const m of text.matchAll(RE_COMMIT)) {
     const s = m.index!, e = s + m[0].length;
     if (overlaps(taken, s, e)) continue;
-    const inferred = m[1] === 'main';
-    const repo = inferred ? (opts.mainRepo ?? 'casxi-build') : normRepo(m[1]);
+    const written = m[1] === 'main' ? RE_MAIN_REPO.exec(text.slice(0, s))?.[1] : m[1];
+    const inferred = written === undefined;
+    const repo = inferred ? (opts.mainRepo ?? 'casxi-build') : normRepo(written);
     push({ kind: 'commit', id: `${repo}@${m[2].slice(0, 7)}`, start: s, end: e, raw: m[0], inferredRepo: inferred });
     claim(s, e);
   }

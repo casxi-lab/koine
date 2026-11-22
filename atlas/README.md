@@ -71,11 +71,41 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   working-tree versions; `repos[].ref` is `worktree`. It cannot be combined with
   `--ref casxi-build=…`. The extractor writes nothing to the working tree, its index or the
   repository: it runs only read-only git commands (`ls-files` without a file system monitor,
-  `hash-object` without `-w`, `cat-file`, `log`) with `GIT_OPTIONAL_LOCKS=0`, so the index is not
-  refreshed either. Limits: history (the timeline, record merges, document changes) is that of
-  the working tree's HEAD; every source reference names the HEAD commit, so its GitHub link shows
-  the committed version; a file only in the working tree has no history and gets the warning
-  `timeline-path-unknown`.
+  `hash-object` without `-w`, `cat-file`, `log`, `rev-list`, `ls-tree`) with `GIT_OPTIONAL_LOCKS=0`,
+  so the index is not refreshed either. History (the timeline, the records' additions and
+  amendments, document and ADR changes) is that of the working tree's HEAD
+  (`extractor/lib/history.ts`). When HEAD is a branch that merged main in, that is HEAD is not on
+  `origin/main`'s first-parent chain and one of its own first-parent commits is a merge whose second
+  parent is on that chain, the history is replayed as main and then the branch:
+  - `origin/main`'s first-parent chain up to K, the newest commit of that chain that HEAD contains,
+    exactly as `--ref casxi-build=<K>` reads it: the PRs merged there are PRs, and the entities,
+    status changes and path times they changed are theirs;
+  - then HEAD's own first-parent commits after K, oldest first; they stay commits. One that is not
+    a merge replays its changes against its first parent. A merge of main into the branch replays
+    only the paths that differ from both its parents (its conflict resolutions): a path equal to
+    its second parent's came from main and is not replayed again;
+  - a status page such a commit changes, while the replayed page has moved on from the commit's
+    base, is merged line by line: the base is the page at the commit's first parent (at the second
+    parent for a merge of main), one side the commit's page, the other the replayed page. A run of
+    lines one side changed takes that side; a run both changed takes the commit's lines, line by line
+    where neither side added or removed lines there, and lines both sides only added are all kept.
+    So a line main changed is not changed back, however often the branch merged main in. The
+    merged page is held in memory, not written to the repository.
+
+  A branch without such a merge, and HEAD on `origin/main`, are read from HEAD's first-parent log.
+  A data file that a record on the branch lists (`artifacts`) and that the branch changed
+  since K is kept, unpinned. Limits: every source reference names the HEAD commit, so its GitHub
+  link shows the committed version; a file only in the working tree has no history and gets the
+  warning `timeline-path-unknown`.
+- Commits and PRs are read in the repository the text writes, koine, casxi-build and build being
+  one repository (`casxi-build@<sha>`, `casxi-build#<n>`): `main@<sha>` after a repository name
+  (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks, 的 or
+  `origin/`) is that repository's commit in every document (`shared/ids.ts`); without one it is
+  the component's in a component's history record and koine's elsewhere. A link to a koine PR
+  reads as `koine#<n>`. A record whose own PRs include another koine PR is that PR's work: the PR
+  that added the record is not one of its PRs. An unpinned koine file a record lists that is at
+  none of its merges is kept, pinned to the merge of the PR that added the record, when that PR
+  changed it.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
   `--ref casxi-build=…`).

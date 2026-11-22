@@ -22,7 +22,7 @@ import type {
   Artifact, ContextEntry, Day, Diagnostic, Doc, EntityId, HistoryRecord, Md, ProjectId, RecordKind,
 } from '../../shared/model.ts';
 import { ARCHIVE_DIR, isArchiveMove, isPureArchiveMove, originalPath } from '../lib/archive.ts';
-import { BUILD, diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
 import { parseMd, plainText, type MdDoc, type MdHeading } from '../lib/md.ts';
@@ -1033,7 +1033,8 @@ class RecordReader {
         const m = /^(.+)#(\d+)$/.exec(g.id);
         // The text after a link's URL is the PR's context: end after the closing parenthesis.
         const close = this.lines[n - 1].indexOf(')', g.index);
-        if (m && KNOWN_REPOS.has(m[1])) explicit.push({ id: g.id, repo: normRepo(m[1]), n: Number(m[2]), line: n, col: g.index, end: close >= 0 ? close + 1 : g.index, inferred: false });
+        // A link to a koine PR names a casxi-build PR, as `koine#N` does (normRepo).
+        if (m && KNOWN_REPOS.has(m[1])) explicit.push({ id: `${normRepo(m[1])}#${m[2]}`, repo: normRepo(m[1]), n: Number(m[2]), line: n, col: g.index, end: close >= 0 ? close + 1 : g.index, inferred: false });
       }
       const lineBare: { n: number; start: number; end: number; pr: boolean; queue: boolean }[] = [];
       for (const r of scanRefs(masked, { bareNumbers: true })) {
@@ -1372,8 +1373,8 @@ class RecordReader {
 
   baseline(): EntityId[] {
     const out: EntityId[] = [];
-    const REPO = '(casxi-build|casxi-cas|casxi-system|krepi|kalyx|kosmo|kyto|kyma|build|system)';
-    const norm = (r: string) => ({ build: BUILD, system: 'casxi-system' } as Record<string, string>)[r] ?? r;
+    const REPO = '(casxi-build|casxi-cas|casxi-system|koine|krepi|kalyx|kosmo|kyto|kyma|build|system)';
+    const norm = normRepo;
     for (const it of this.items()) {
       if (it.label !== '基线' || it.depth > 0) continue;
       // Line by line: a nested bullet's subject ("  - casxi-build main@`f478324`（…）。…变基到
@@ -2316,6 +2317,9 @@ export function dedupeFindingActs(records: ParsedRecord[], ctx?: ParseCtx): Diag
  * the content. The adding PR is removed from `prs` and `mentionedPrs` (it is not named in the
  * record; docs/governance/metadata.md does not store it), except that a record whose adding PR carries its
  * work (`selfPr`: "本 PR 中的 ADR-0038", a delivery item without a PR number) lists it first in `prs`.
+ * A record whose own PRs include another casxi-build PR is that PR's work: it is not `selfPr`, and
+ * the adding PR stays out of `prs` (an `atlas/` PR of a koine batch, a koine PR a component
+ * record's front matter names).
  */
 export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): void {
   const byId = new Map(records.map(r => [r.id, r]));
@@ -2338,8 +2342,11 @@ export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): 
     }
   }
   for (const r of records) {
+    if (r.addedBy) r.prs = r.prs.filter(p => p !== r.addedBy);
+    // Another casxi-build PR of its own carries the work, whether the adding PR is known or not yet
+    // (a record on a branch read from a working tree).
+    if (r.extra.selfPr && r.prs.some(p => p.startsWith(`${BUILD}#`))) delete r.extra.selfPr;
     if (!r.addedBy) continue;
-    r.prs = r.prs.filter(p => p !== r.addedBy);
     if (r.extra.selfPr) r.prs.unshift(r.addedBy);
     if (r.mentionedPrs) {
       r.mentionedPrs = r.mentionedPrs.filter(p => p !== r.addedBy);
@@ -2435,7 +2442,7 @@ export async function prHints(ctx: ExtractCtx, historyLog: GitCommit[]): Promise
   await Promise.all(Object.entries(ctx.repos).map(async ([key, repo]) => {
     const info = infos.get(key);
     if (!repo || !info) return;
-    const log = await repo.firstParentLog(key === BUILD ? ctx.buildHead : info.head, { changes: false });
+    const log = key === BUILD ? await firstParentHistory(ctx, { changes: false }) : await repo.firstParentLog(info.head, { changes: false });
     const max = Math.max(0, ...log.map(c => c.pr?.number ?? 0));
     if (max > 0) maxMerged[key] = max;
     if (key === BUILD) return;
@@ -2497,7 +2504,7 @@ export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
   const [texts, proposalTexts, log] = await Promise.all([
     Promise.all(recordPaths.map(p => ctx.snap.readText(p))),
     Promise.all(proposalPaths.map(p => ctx.snap.readText(p))),
-    ctx.build.firstParentLog(ctx.buildHead, { paths: ['progress/history', `${ARCHIVE_DIR}progress/history`] }),
+    firstParentHistory(ctx, { paths: ['progress/history', `${ARCHIVE_DIR}progress/history`] }),
   ]);
   const [{ buildFloor, maxMerged, merges }, trees, { rules }] = await Promise.all([prHints(ctx, log), repoTrees(ctx), readMetadataRules(ctx)]);
   const records: ParsedRecord[] = [];
