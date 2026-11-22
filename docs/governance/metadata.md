@@ -191,6 +191,8 @@ context:
 ---
 ```
 
+**开工记录合并之后的计划变更。** 扩大分母、增减或改写判据的计划变更（TS-06）不改已合并的开工记录的 YAML 头，`denominators` 照开工时冻结的值；原有正文也不改写，正文末尾可以追加一节、链接迁移对照，这不算改写。变更后的分母与冻结判定的读法只写在 TS-06 所说的迁移对照，判定以它为准：krepi 为 [旧编号对照](../../plans/krepi-id-migration.md) 中该次的一节，kalyx、kosmo、kyto 与 koine 为该次计划变更记录（[读法表](task-scoping.md#读法表) 的 TS-06 一行）。预留行的分母按同一行 krepi、koine 两格在开工记录中追加冻结，不是计划变更，不在此列；与开工记录同一个 PR 的计划变更照同一行各格写。依据与 krepi 先例的读法见 [ADR-0060](../decisions/0060-koine-process-rules.md) 决策 3、4。
+
 ### 批次记录
 
 判据行（TS-09）：批次、关闭、停止与决策记录在 YAML 头之后空一行，第一行写“本批勾选：Dk”（多条用“、”分隔，连续的可写作“D1–D3”）或“本批未勾选（第 n 次）”，之后空一行再写标题。`criteria_checked` 列出同样的判据键，或 `criteria_unchecked` 写同一个 n；检查脚本核对两者一致。ADR-0042 之前写成的记录由回填把判据行移到 YAML 头之后，文字不变；文件名日期早于 `REQUIRED_FROM` 的记录中两种旧写法照旧有效：判据行写作旧式的“本批未勾选判据”，YAML 头写 `criteria_unchecked`（该任务连续未勾选的批数）；停止记录没有判据行、只在页首条目写“已勾选判据：无”，YAML 头同样写 `criteria_unchecked`，YAML 头之后空一行就是标题，检查脚本以这一条目代替判据行（负责人 2026-11-12 的决定，见 [维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-relax.md)）。之后写的记录照常写判据行。
