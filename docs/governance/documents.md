@@ -30,7 +30,7 @@
 | `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`.github/workflows/*.yml` | — | `active` |
 | `asset` | 图像资源 | `.github/assets/*` | — | `active` |
 
-- **与“哪里必需”的关系。** [文档元数据](metadata.md#哪里必需) 中带 YAML 头的各类都在同名类别中：ADR 在 `decision`，提案在 `proposal`，历史记录在 `record`，模板在 `template`，研究、架构、治理与产品文档在 `research`、`architecture`、`governance` 与 `product`（它们的 `kind` 就是类别键，[ADR-0057](../decisions/0057-koine-document-fields.md)）；同一类别中不要求 YAML 头的文件只因只用于冻结项目，或是该表写明的个例。“哪里必需”的条文不由本页改。
+- **与“哪里必需”的关系。** [文档元数据](metadata.md#哪里必需) 中带 YAML 头的各类都在同名类别中：ADR 在 `decision`，提案在 `proposal`，历史记录在 `record`，模板在 `template`，研究、架构、治理与产品文档在 `research`、`architecture`、`governance` 与 `product`（它们的 `kind` 就是类别键，[ADR-0057](../decisions/0057-koine-document-fields.md)）；同一类别中不要求 YAML 头的文件只因只用于冻结项目，或是该表写明的个例；`proposal` 中的布局图（`docs/proposals/*/*.svg`）不是 Markdown，不带 YAML 头。“哪里必需”的条文不由本页改。
 - **与抽取器的关系。** 抽取器的文档种类（`atlas/shared/model.ts` 的 `DocKind`）中 `archive` 是位置，不是角色，它的文件按本表归入各类别，归档由生命周期表达；`governance` 中的 AGENTS 与 CONTRIBUTING 归 `entry`；`readme` 与 `other` 中 `tools/heavy/` 下的两页归 `tool`。抽取器改读本表由 `koine/0.1/A02/T00` 做。逐类的对照见 ADR-0055 决策 2。
 
 ## 生命周期
