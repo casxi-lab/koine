@@ -1,0 +1,274 @@
+// A working tree whose branch merged main in (`npm run sync -- --worktree <dir>`, lib/history.ts),
+// against two invented repositories built with fixed identities and dates (tests/lib/temp-repo.ts).
+// In each, main merges pull requests after the branch left it, the branch merges main in, and the
+// branch is then merged as a pull request; the working tree of the branch is read and compared with
+// that merge commit read as `--ref casxi-build=<merge>`.
+// - First repository: a commit of the branch that is not a merge changes the status page that main
+//   changed after the branch left it (other rows), and adds a batch record that names main's PRs.
+// - Second repository: the branch merges main in twice; the first merge resolves a conflict on the
+//   status page, and main changes that page again before the second.
+
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ChangeEvent, Core, Diagnostic } from '../../shared/model.ts';
+import { gitArtifacts } from '../../extractor/artifacts.ts';
+import { createContext, firstParentHistory } from '../../extractor/lib/context.ts';
+import { GitRepo } from '../../extractor/lib/git.ts';
+import { branchBase, mergeLines } from '../../extractor/lib/history.ts';
+import { buildBundle } from '../../extractor/main.ts';
+import { commitFiles, git, initRepo, tempDir, writeFiles } from '../lib/temp-repo.ts';
+
+const PAGE = 'progress/projects/koine-0.1.md';
+const TASK = (n: number) => `koine/0.1/A00/T0${n}`;
+
+/** The task table of a koine status page: one row per task, in order. */
+function page(states: string[]): string {
+  return [
+    '# koine 0.1 阶段状态', '', '## 任务', '',
+    '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+    ...states.map((s, i) => `| ${TASK(i)} | ${s} | NOT RUN | — |`), '',
+  ].join('\n');
+}
+
+/** Merge `branch` into the checked-out branch of `dir` as GitHub merges pull request `n`; returns the merge. */
+function mergePr(dir: string, n: number, branch: string): string {
+  git(dir, 'merge', '--quiet', '--no-ff', '-m', `Merge pull request #${n} from casxi-lab/${branch}`, '-m', `pull request ${n}`, branch);
+  return git(dir, 'rev-parse', 'HEAD').trim();
+}
+
+/** A pull request branched from main in `dir` (main checked out), with one commit, merged back. */
+function pr(dir: string, n: number, files: Record<string, string>): string {
+  git(dir, 'checkout', '--quiet', '-b', `p${n}`);
+  commitFiles(dir, files, `change of #${n}`);
+  git(dir, 'checkout', '--quiet', 'main');
+  return mergePr(dir, n, `p${n}`);
+}
+
+/** Merge main into the branch checked out in `wt`; a conflict is resolved with `resolved`. */
+function mergeMain(wt: string, resolved?: Record<string, string>): string {
+  try {
+    git(wt, 'merge', '--quiet', '--no-ff', '-m', "Merge branch 'main' into work", 'main');
+  } catch {
+    if (!resolved) throw new Error('unexpected merge conflict');
+    writeFiles(wt, resolved);
+    git(wt, 'add', '--all');
+    git(wt, 'commit', '--quiet', '--no-verify', '--no-edit');
+  }
+  return git(wt, 'rev-parse', 'HEAD').trim();
+}
+
+interface Sample {
+  tmp: ReturnType<typeof tempDir>;
+  build: string;
+  wt: string;
+  env: NodeJS.ProcessEnv;
+  /** Merge commits of main by PR number, and the branch's own commits in order. */
+  merges: Record<number, string>;
+  own: string[];
+}
+
+function sample(name: string): Sample {
+  const tmp = tempDir(`branch-${name}`);
+  const root = join(tmp.dir, 'repos');
+  const build = join(root, 'casxi-build');
+  return { tmp, build, wt: join(tmp.dir, 'wt'), env: { CASXI_REPOS: root }, merges: {}, own: [] };
+}
+
+/** Bundle of `s` read from the branch's working tree and from the merge of PR `n`. */
+async function readBoth(s: Sample, n: number): Promise<{ wt: Awaited<ReturnType<typeof buildBundle>>; merged: Awaited<ReturnType<typeof buildBundle>> }> {
+  const read = async (opts: Parameters<typeof createContext>[0]) => {
+    const opened = await createContext({ keys: ['casxi-build'], env: s.env, ...opts });
+    try {
+      expect(opened.diagnostics).toEqual([]);
+      return await buildBundle(opened.ctx!, { generatedAt: '2026-11-01T12:00:00-08:00' });
+    } finally {
+      opened.close();
+    }
+  };
+  return { wt: await read({ worktree: s.wt }), merged: await read({ revs: { 'casxi-build': s.merges[n] } }) };
+}
+
+const prIds = (core: Core) => core.entities.filter(e => e.kind === 'pr').map(e => e.id).sort();
+const commitIds = (core: Core) => core.entities.filter(e => e.kind === 'commit').map(e => e.id).sort();
+/** Task status events: [task, from → to (work states), the PR or commit it is attributed to]. */
+const statusEvents = (events: readonly ChangeEvent[]) => events.filter(e => e.kind === 'task-status')
+  .map(e => [e.entity, `${e.from} → ${e.to}`.replace(/ \/ NOT RUN/g, ''), e.pr ?? e.commit.slice(0, 7)]);
+/** The three diagnostics DD-78 names, by code: their number and messages. */
+const dd78 = (ds: readonly Diagnostic[]) => Object.fromEntries(['join-backlink-unresolved', 'join-dangling-ref', 'record-pr-implausible'].map(code => {
+  const hits = ds.filter(d => d.code === code);
+  return [code, { n: hits.length, messages: hits.map(d => d.message).sort() }];
+}));
+
+const cacheBefore = process.env.ATLAS_CACHE;
+beforeAll(() => { process.env.ATLAS_CACHE = 'off'; });
+afterAll(() => {
+  if (cacheBefore === undefined) delete process.env.ATLAS_CACHE;
+  else process.env.ATLAS_CACHE = cacheBefore;
+});
+
+describe('mergeLines', () => {
+  const t = (...rows: string[]) => rows.map(r => `${r}\n`).join('');
+  it('takes the side that changed a run; in a run both changed, line by line, else ours', () => {
+    expect(mergeLines(t('a', 'b', 'c'), t('a', 'B', 'c'), t('a', 'b', 'C'))).toBe(t('a', 'B', 'C'));
+    // Adjacent rows changed on different sides: neither is changed back.
+    expect(mergeLines(t('a', 'P', 'P', 'z'), t('a', 'X', 'P', 'z'), t('a', 'Y', 'C', 'z'))).toBe(t('a', 'X', 'C', 'z'));
+    // Rows both sides added at the same place are both kept, ours first.
+    expect(mergeLines(t('a', 'z'), t('a', 'x', 'z'), t('a', 'y', 'z'))).toBe(t('a', 'x', 'y', 'z'));
+    // A run both changed that does not line up takes ours.
+    expect(mergeLines(t('a', 'b', 'z'), t('a', 'B1', 'B2', 'z'), t('a', 'c', 'z'))).toBe(t('a', 'B1', 'B2', 'z'));
+    expect(mergeLines('a\nb', 'a\nB', 'A\nb')).toBe('A\nB');
+  });
+});
+
+describe('a branch commit changes the status page main changed after the branch left it', () => {
+  const s = sample('one');
+  const RECORD = 'progress/history/koine/2026-11-03-a00-t00-batch1.md';
+  const DATA = 'progress/data/koine-0.1/a00-t00-batch1.tsv';
+  beforeAll(() => {
+    initRepo(s.build, 'https://github.com/casxi-lab/koine.git');
+    commitFiles(s.build, { 'README.md': '# koine\n', [PAGE]: page(['PLANNED', 'PLANNED', 'PLANNED']) }, 'first');
+    s.merges[5] = pr(s.build, 5, { 'docs/five.md': '# five\n' });
+    git(s.build, 'worktree', 'add', '--quiet', '-b', 'work', s.wt, 'main');
+    s.merges[20] = pr(s.build, 20, { [PAGE]: page(['PLANNED', 'PLANNED', 'COMPLETE']) });
+    s.merges[21] = pr(s.build, 21, { 'docs/twenty-one.md': '# twenty-one\n' });
+    s.own.push(commitFiles(s.wt, {
+      [PAGE]: page(['IN PROGRESS', 'PLANNED', 'PLANNED']),
+      [RECORD]: ['# 批次记录：koine/0.1/A00/T00 批 1', '', '本批勾选：D1。', '', '- 交付：koine#20、koine#21。', ''].join('\n'),
+      [DATA]: 'id\tvalue\n',
+    }, 'start koine/0.1/A00/T00'));
+    s.own.push(mergeMain(s.wt));
+    git(s.build, 'update-ref', 'refs/remotes/origin/main', s.merges[21]);
+    s.merges[22] = mergePr(s.build, 22, 'work');
+  });
+  afterAll(() => s.tmp.remove());
+
+  it('finds K, the newest commit of origin/main the branch contains, and the merge of main', async () => {
+    const repo = new GitRepo(s.wt, 'casxi-build');
+    try {
+      const head = git(s.wt, 'rev-parse', 'HEAD').trim();
+      const b = await branchBase(repo, head);
+      expect(b).toMatchObject({ base: s.merges[21], mergesMain: true });
+      expect(await branchBase(repo, s.merges[21])).toMatchObject({ base: s.merges[21], mergesMain: false });
+    } finally {
+      repo.close();
+    }
+  });
+
+  it('replays main up to K, then the branch: main\'s PRs are PRs, the merge of main replays only what it resolved', async () => {
+    const opened = await createContext({ keys: ['casxi-build'], env: s.env, worktree: s.wt });
+    try {
+      const log = await firstParentHistory(opened.ctx!);
+      expect(log.map(c => c.pr?.number ?? c.subject)).toEqual(['first', 5, 20, 21, 'start koine/0.1/A00/T00', "Merge branch 'main' into work"]);
+      // The branch's page change is merged line by line onto the replayed page: row T02 stays COMPLETE.
+      const own = log[4].changes.find(c => c.path === PAGE)!;
+      expect(await opened.ctx!.build.readBlob(own.blob)).toBe(page(['IN PROGRESS', 'PLANNED', 'COMPLETE']));
+      // The merge of main: docs/twenty-one.md is main's (as at its second parent) and is not replayed;
+      // the page differs from both parents (git merged it) and is replayed as it is, which changes nothing.
+      expect(log.at(-1)!.changes.map(c => [c.path, c.blob])).toEqual([[PAGE, own.blob]]);
+      // The records history (path-limited) leaves out the merge of main, which changed none of them.
+      expect((await firstParentHistory(opened.ctx!, { paths: ['progress/history'] })).map(c => c.sha)).toEqual([s.own[0]]);
+    } finally {
+      opened.close();
+    }
+  });
+
+  it('says which files the branch changed for a record that is still on it (artifacts)', async () => {
+    const opened = await createContext({ keys: ['casxi-build'], env: s.env, worktree: s.wt });
+    const plain = await createContext({ keys: ['casxi-build'], env: s.env, revs: { 'casxi-build': s.merges[22] } });
+    try {
+      const g = gitArtifacts(opened.ctx!);
+      expect(await g.branchChanged!('casxi-build', RECORD, DATA)).toBe(true);
+      expect(await g.branchChanged!('casxi-build', RECORD, 'progress/data/')).toBe(true);
+      // main's file, unchanged since K.
+      expect(await g.branchChanged!('casxi-build', RECORD, 'docs/twenty-one.md')).toBe(false);
+      // A record already at K is not on the branch; a commit read with --ref has no branch.
+      expect(await g.branchChanged!('casxi-build', 'docs/five.md', DATA)).toBe(false);
+      expect(await gitArtifacts(plain.ctx!).branchChanged!('casxi-build', RECORD, DATA)).toBe(false);
+    } finally {
+      opened.close();
+      plain.close();
+    }
+  });
+
+  it('reads the branch as the merge of its PR reads it, but for the branch\'s own attribution', async () => {
+    const { wt, merged } = await readBoth(s, 22);
+    expect(prIds(merged.core)).toEqual(['casxi-build#20', 'casxi-build#21', 'casxi-build#22', 'casxi-build#5']);
+    expect(prIds(wt.core)).toEqual(['casxi-build#20', 'casxi-build#21', 'casxi-build#5']);
+    // The branch's commits are commits; main's first commit is one in both.
+    const first = git(s.build, 'rev-list', '--max-parents=0', 'main').trim().slice(0, 7);
+    expect(commitIds(merged.core)).toEqual([`casxi-build@${first}`]);
+    expect(commitIds(wt.core)).toEqual([first, ...s.own.map(c => c.slice(0, 7))].map(c => `casxi-build@${c}`).sort());
+    expect(statusEvents(merged.timeline.events)).toEqual([
+      [TASK(2), 'PLANNED → COMPLETE', 'casxi-build#20'],
+      [TASK(0), 'PLANNED → IN PROGRESS', 'casxi-build#22'],
+    ]);
+    expect(statusEvents(wt.timeline.events)).toEqual([
+      [TASK(2), 'PLANNED → COMPLETE', 'casxi-build#20'],
+      [TASK(0), 'PLANNED → IN PROGRESS', s.own[0].slice(0, 7)],
+    ]);
+    const record = (core: Core) => core.entities.find(e => e.id === RECORD) as { prs: string[]; addedBy?: string } | undefined;
+    expect(record(merged.core)).toMatchObject({ prs: ['casxi-build#20', 'casxi-build#21'], addedBy: 'casxi-build#22' });
+    expect(record(wt.core)?.prs).toEqual(['casxi-build#20', 'casxi-build#21']);
+    // Regression of DD-78: the three diagnostics of the branch's reading, and the merge's. The only
+    // difference is the merge's own PR #22 (its tasks); main's PRs #20 and #21 add none.
+    const archived = (where: string, n: number, ids: string) => `${where}: ${n} ids of archived namespaces (system/…, cas/… before 0.5, DS-, OD-NN), e.g. ${ids}`;
+    const common = [
+      archived('event.task-added', 3, `${TASK(0)}, ${TASK(1)}, ${TASK(2)}`),
+      archived('event.task-status', 2, `${TASK(2)}, ${TASK(0)}`),
+      archived('record.task', 1, TASK(0)),
+      archived('record.tasks', 1, TASK(0)),
+      'timeline.burnup: 1 ids that are not entities, e.g. koine@0.1',
+    ];
+    expect(dd78(wt.core.diagnostics)).toEqual({
+      'join-backlink-unresolved': { n: 1, messages: ['3 mentioned ids are not entities (backlinks dropped)'] },
+      'join-dangling-ref': { n: 5, messages: common },
+      'record-pr-implausible': { n: 0, messages: [] },
+    });
+    expect(dd78(merged.core.diagnostics)).toEqual({
+      'join-backlink-unresolved': { n: 1, messages: ['3 mentioned ids are not entities (backlinks dropped)'] },
+      'join-dangling-ref': { n: 6, messages: [...common, archived('pr.tasks', 1, TASK(0))].sort() },
+      'record-pr-implausible': { n: 0, messages: [] },
+    });
+  });
+});
+
+describe('a branch merges main in twice; the first merge resolved a conflict on the status page', () => {
+  const s = sample('two');
+  beforeAll(() => {
+    initRepo(s.build, 'https://github.com/casxi-lab/koine.git');
+    commitFiles(s.build, { 'README.md': '# koine\n', [PAGE]: page(['PLANNED', 'PLANNED', 'PLANNED', 'PLANNED']) }, 'first');
+    s.merges[5] = pr(s.build, 5, { 'docs/five.md': '# five\n' });
+    git(s.build, 'worktree', 'add', '--quiet', '-b', 'work', s.wt, 'main');
+    s.own.push(commitFiles(s.wt, { [PAGE]: page(['IN PROGRESS', 'PLANNED', 'PLANNED', 'PLANNED']) }, 'start T00'));
+    s.merges[20] = pr(s.build, 20, { [PAGE]: page(['BLOCKED', 'PLANNED', 'COMPLETE', 'PLANNED']) });
+    // T00 conflicts: the branch keeps its own row and takes main's T02.
+    s.own.push(mergeMain(s.wt, { [PAGE]: page(['IN PROGRESS', 'PLANNED', 'COMPLETE', 'PLANNED']) }));
+    s.merges[21] = pr(s.build, 21, { [PAGE]: page(['BLOCKED', 'COMPLETE', 'COMPLETE', 'PLANNED']) });
+    // T00 and T01 are adjacent rows changed on the two sides: git reports a conflict.
+    s.own.push(mergeMain(s.wt, { [PAGE]: page(['IN PROGRESS', 'COMPLETE', 'COMPLETE', 'PLANNED']) }));
+    git(s.build, 'update-ref', 'refs/remotes/origin/main', s.merges[21]);
+    s.merges[22] = mergePr(s.build, 22, 'work');
+  });
+  afterAll(() => s.tmp.remove());
+
+  it('changes no row of main back: T01 is COMPLETE from #21 on, T02 from #20 on', async () => {
+    const { wt, merged } = await readBoth(s, 22);
+    expect(prIds(wt.core)).toEqual(['casxi-build#20', 'casxi-build#21', 'casxi-build#5']);
+    expect(statusEvents(merged.timeline.events)).toEqual([
+      [TASK(0), 'PLANNED → BLOCKED', 'casxi-build#20'],
+      [TASK(2), 'PLANNED → COMPLETE', 'casxi-build#20'],
+      [TASK(1), 'PLANNED → COMPLETE', 'casxi-build#21'],
+      [TASK(0), 'BLOCKED → IN PROGRESS', 'casxi-build#22'],
+    ]);
+    // The branch's own commit changes only its own row; the two merges of main change nothing.
+    expect(statusEvents(wt.timeline.events)).toEqual([
+      [TASK(0), 'PLANNED → BLOCKED', 'casxi-build#20'],
+      [TASK(2), 'PLANNED → COMPLETE', 'casxi-build#20'],
+      [TASK(1), 'PLANNED → COMPLETE', 'casxi-build#21'],
+      [TASK(0), 'BLOCKED → IN PROGRESS', s.own[0].slice(0, 7)],
+    ]);
+    // Regression of DD-78: the three diagnostics by exact number, and the same as the merge's.
+    expect(Object.values(dd78(wt.core.diagnostics)).map(d => d.n)).toEqual([1, 3, 0]);
+    expect(dd78(wt.core.diagnostics)).toEqual(dd78(merged.core.diagnostics));
+  });
+});

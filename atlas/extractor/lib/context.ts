@@ -6,7 +6,8 @@
 
 import type { Diagnostic, Edge, Entity, RepoInfo, SourceRef } from '../../shared/model.ts';
 import { byOriginalPath, originalPath } from './archive.ts';
-import type { GitRepo, GitTreeEntry } from './git.ts';
+import type { GitCommit, GitRepo, GitTreeEntry, LogOptions } from './git.ts';
+import { branchBase, History, type BranchBase } from './history.ts';
 import { openRepos, REPO_KEYS, type ReadOptions } from './repos.ts';
 
 export const BUILD = 'casxi-build';
@@ -26,6 +27,21 @@ export interface ExtractCtx extends ParseCtx {
   snap: Snapshot;
   /** Keys of the repositories read at a revision ReadOptions named, not at origin/main. */
   pinned?: ReadonlySet<string>;
+  /** casxi-build read from a working tree: where its HEAD's branch leaves origin/main (lib/history.ts). */
+  branch?: BranchBase;
+  /** casxi-build's first-parent history as the extractor replays it; read it with `firstParentHistory`. */
+  history?: History;
+}
+
+/**
+ * casxi-build's first-parent history at the head, oldest first (lib/history.ts: a working tree's
+ * branch that merged main in is replayed as main and then the branch). Every reader of that history
+ * (timeline, records, documents, ADRs) uses this one. A context whose `buildHead` is not the one its
+ * History was opened at (a copy pointed at another commit) reads that commit's first-parent log.
+ * Options as for GitRepo.firstParentLog.
+ */
+export function firstParentHistory(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'history'>, opts: LogOptions = {}): Promise<GitCommit[]> {
+  return ctx.history && ctx.history.head === ctx.buildHead ? ctx.history.log(opts) : ctx.build.firstParentLog(ctx.buildHead, opts);
 }
 
 /** What every parser returns. */
@@ -163,8 +179,8 @@ export interface OpenedContext {
 
 /**
  * Open the repositories (REPO_KEYS by default) as `read` says and build the ExtractCtx at
- * casxi-build's head (a WorktreeSnapshot with `read.worktree`). `read.worktree` and a revision of
- * casxi-build exclude each other.
+ * casxi-build's head (a WorktreeSnapshot with `read.worktree`, and its BranchBase). `read.worktree`
+ * and a revision of casxi-build exclude each other.
  */
 export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv } & ReadOptions = {}): Promise<OpenedContext> {
   if (opts.worktree !== undefined && opts.revs && Object.hasOwn(opts.revs, BUILD)) {
@@ -178,6 +194,7 @@ export async function createContext(opts: { keys?: readonly string[]; env?: Node
   if (!build || !info) return { diagnostics, close };
   const snap = opts.worktree !== undefined ? new WorktreeSnapshot(build, info.head) : new Snapshot(build, info.head);
   const pinned = new Set(infos.filter(i => opts.revs && Object.hasOwn(opts.revs, i.key)).map(i => i.key));
+  const branch = opts.worktree !== undefined ? await branchBase(build, info.head) : undefined;
   const ctx: ExtractCtx = {
     build,
     buildHead: info.head,
@@ -186,6 +203,8 @@ export async function createContext(opts: { keys?: readonly string[]; env?: Node
     snap,
     src: (path, line, endLine, anchor) => snap.src(path, line, endLine, anchor),
     ...(pinned.size > 0 ? { pinned } : {}),
+    ...(branch ? { branch } : {}),
+    history: new History(build, info.head, branch),
   };
   return { ctx, diagnostics, close };
 }

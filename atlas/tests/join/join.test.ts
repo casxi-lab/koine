@@ -13,7 +13,8 @@ import {
 } from '../../extractor/join.ts';
 import { buildSearchDocs, searchPlain } from '../../extractor/search.ts';
 import type { FindingX, NextItem, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
-import type { ParsedRecord } from '../../extractor/sources/records.ts';
+import { parseCtx } from '../../extractor/lib/context.ts';
+import { attachRecordGit, parseRecord, type ParsedRecord } from '../../extractor/sources/records.ts';
 import type { RegisterTimes, StatusChangeX } from '../../extractor/timeline.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
@@ -826,6 +827,29 @@ describe('attribution', () => {
     const r = (id: string, addedBy: string, addedAt: string) => record(id, { addedBy, addedAt });
     expect(registrar(f, [r('x', 'casxi-build#1', '2026-11-01T00:00:00Z')], [r('x', 'casxi-build#1', '2026-11-01T00:00:00Z'), r('y', 'casxi-build#2', '2026-11-02T00:00:00Z')], [{ from: 'y' }])).toMatchObject({ record: { id: 'y' }, samePr: true });
     expect(registrar(f, [r('x', 'casxi-build#1', '2026-11-01T00:00:00Z')], [], [])).toMatchObject({ record: { id: 'x' }, samePr: false });
+  });
+
+  it('a batch of a record whose own PRs include another casxi-build PR leaves out the PR that added the record (DD-97)', () => {
+    const T = 'krepi/0.1/F00/T01';
+    const path = 'progress/history/krepi/2026-11-02-f00-t01-stop.md';
+    const { record: r } = parseRecord(path, [
+      '---', 'kind: stop', 'date: 2026-11-02', `task: ${T}`, 'batch: 1', 'criteria_checked: [D1]', 'prs: [koine#448]', '---', '',
+      `# 停止记录：${T} 批 1`, '', '- 检查：本 PR 的 `scripts/check-docs.py` 通过。',
+    ].join('\n'), parseCtx(SHA), { prs: { buildFloor: 160, maxMerged: { 'casxi-build': 620, krepi: 44 } } });
+    attachRecordGit([r!], [{
+      sha: 'f'.repeat(40), parents: [], t: '2026-11-02T12:00:00-08:00', ct: 1, author: '', authorEmail: '', subject: 'Merge pull request #449 from casxi-lab/x',
+      body: '', pr: { number: 449 }, changes: [{ status: 'A', path, blob: 'b'.repeat(40), oldBlob: '0'.repeat(40), mode: '100644', oldMode: '000000' }],
+    }]);
+    const out = join(input({
+      plans: [project(), version(), milestone({ tasks: [T] }), task(1), criterion(T, 'D1'), criterion(T, 'D2')],
+      status: { [T]: status(T, { work: 'BLOCKED' }) },
+      records: [r!],
+      timelineEntities: [pr('casxi-build#448', { mergedAt: '2026-11-02T10:00:00-08:00' }), pr('casxi-build#449', { mergedAt: '2026-11-02T12:00:00-08:00' })],
+    }));
+    const e = byId(out);
+    expect(e.get(path)).toMatchObject({ prs: ['casxi-build#448'], addedBy: 'casxi-build#449' });
+    expect((e.get(path) as HistoryRecord).selfPr).toBeUndefined();
+    expect((e.get(T) as Task).batches.map(b => [b.n, b.prs])).toEqual([[1, ['casxi-build#448']]]);
   });
 
   it('names the task in an ADR\'s 状态 or header', () => {

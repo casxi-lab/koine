@@ -22,7 +22,7 @@ import type {
   Backlinks, Diagnostic, Doc, DocKind, DocMetadata, DocShard, Entity, EntityId, Lifecycle, ProjectId, SearchDoc, Time,
 } from '../../shared/model.ts';
 import { ARCHIVE_DIR, isPureArchiveMove, originalPath } from '../lib/archive.ts';
-import { BUILD, diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { DOCUMENTS_PAGE, isFrozenMaterial, lifecycleOf, parseDocumentRules, readDocumentRules, type DocumentRules } from '../lib/documents.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainOf, type MdDoc } from '../lib/md.ts';
@@ -265,7 +265,7 @@ export interface DocRefOptions {
   paths?: ReadonlySet<string>;
   /** Repository of bare `#N` / `PR #N` (casxi-build when omitted). */
   prRepo?: string;
-  /** Repository of `main@sha` (casxi-build when omitted). */
+  /** Repository of `main@sha` the text writes no repository before (casxi-build when omitted). */
   mainRepo?: string;
 }
 
@@ -306,10 +306,13 @@ export function docRefs(path: string, md: MdDoc, opts: DocRefOptions = {}): DocR
   return out.sort((a, b) => a.line - b.line || (a.target < b.target ? -1 : a.target > b.target ? 1 : 0));
 }
 
-/** Repository whose `main@sha` a document means: the component of a component history record. */
+/**
+ * Repository whose `main@sha` a document means when the text writes none before it: the component
+ * of a component history record, casxi-build for a koine record (koine is casxi-build, normRepo).
+ */
 export function mainRepoOf(path: string): string | undefined {
   const m = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\//.exec(path);
-  return m?.[1];
+  return m ? normRepo(m[1]) : undefined;
 }
 
 /** Add one document's refs to a Backlinks map. */
@@ -572,7 +575,7 @@ export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
   }
   const [texts, log] = await Promise.all([
     Promise.all(paths.map(p => ctx.snap.readText(p))),
-    ctx.build.firstParentLog(ctx.buildHead),
+    firstParentHistory(ctx),
   ]);
   const history = docHistory(log);
   const docs: Doc[] = [];

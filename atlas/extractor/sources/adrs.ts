@@ -35,7 +35,7 @@ import type {
   Adr, AdrRelation, AdrRelationType, Day, Decision, Diagnostic, Edge, EntityId, Md, ProjectId, SourceRef,
 } from '../../shared/model.ts';
 import { originalPath } from '../lib/archive.ts';
-import { BUILD, diag, emptyPart, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../lib/md.ts';
 import { readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
@@ -1591,7 +1591,7 @@ export async function extractAdrs(ctx: ExtractCtx): Promise<AdrsPart> {
     parsed.push(parseAdr(text, path, ctx, rules));
   });
   try {
-    const log = await ctx.build.firstParentLog(ctx.buildHead, { paths: [DECISIONS_DIR.slice(0, -1)] });
+    const log = await firstParentHistory(ctx, { paths: [DECISIONS_DIR.slice(0, -1)] });
     applyAdrHistory(parsed, adrHistory(log));
   } catch (e) {
     diagnostics.push(diag('warning', 'adr-git-history', `ADR history not read: ${(e as Error).message}`));

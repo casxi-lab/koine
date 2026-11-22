@@ -10,8 +10,11 @@
 //   pin the repository does not have is dropped; an unpinned file is pinned to the record's latest
 //   merge in its repository that has it (records.ts `reconcileMerges`: the merges of its own PRs),
 //   or checked at the head when the record merged nothing there (a deleted file is pinned to the
-//   last commit that has it). An artifact that is at none of the record's merges, or was never in
-//   the repository, is dropped. Each change is an info diagnostic.
+//   last commit that has it). A casxi-build file at none of the record's merges is still the
+//   record's when the PR that added the record changed it (docs/governance/metadata.md: "或本记录所
+//   在的 PR"): pinned to that PR's merge commit, or, with a working tree whose branch still holds the
+//   record, kept unpinned when the branch changed it. Any other artifact that is at none of the
+//   record's merges, or was never in the repository, is dropped. Each change is an info diagnostic.
 // - `checkTaskArtifacts` (after the join): an unpinned artifact of a task is linked at the task's
 //   last merge in its repository; it is pinned to the latest merge of the task that has it, or
 //   dropped from the task when none has it.
@@ -36,6 +39,12 @@ export interface ArtifactGit {
   lastAt(repo: string, path: string): Promise<string | undefined>;
   /** The head commit that was read (full SHA). */
   head(repo: string): string | undefined;
+  /**
+   * casxi-build read from a working tree (`--worktree`) whose branch still holds the record at
+   * `recordPath` (it is not at K, lib/history.ts): whether `path` differs between K and the working
+   * tree. False (or absent) in every other case.
+   */
+  branchChanged?(repo: string, recordPath: string, path: string): Promise<boolean>;
 }
 
 /** Whether `paths` has `path` (one with a trailing `/`, or a directory: a path under it). */
@@ -49,7 +58,7 @@ const listed = (paths: ReadonlySet<string>, path: string) =>
  * - casxi-build read from a working tree (`snap.worktree`) also counts the working tree's tracked
  *   files: a path among them exists at the head and was in the repository.
  */
-export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repos' | 'infos'> & Partial<Pick<ExtractCtx, 'snap' | 'pinned'>>): ArtifactGit {
+export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repos' | 'infos'> & Partial<Pick<ExtractCtx, 'snap' | 'pinned' | 'branch'>>): ArtifactGit {
   const repoOf = (key: string): GitRepo | undefined => (key === BUILD ? ctx.build : ctx.repos[key]);
   const heads = new Map<string, string>(ctx.infos.map(i => [i.key, i.head]));
   heads.set(BUILD, ctx.buildHead);
@@ -71,8 +80,20 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
   };
   const changedCache = new Map<string, Promise<ReadonlySet<string> | undefined>>();
   const everCache = new Map<string, Promise<boolean>>();
+  let baseTree: Promise<Map<string, string>> | undefined, worktreeTree: Promise<Map<string, string>> | undefined;
   return {
     head: key => heads.get(key),
+    async branchChanged(key, recordPath, path) {
+      const base = ctx.branch?.base, snap = ctx.snap;
+      if (key !== BUILD || !base || !snap?.worktree) return false;
+      if ((await ctx.build.readObject(`${base}:${recordPath}`))?.type === 'blob') return false;
+      baseTree ??= ctx.build.lsTree(base).then(es => new Map(es.map(e => [e.path, e.blob])));
+      worktreeTree ??= snap.entries().then(es => new Map(es.map(e => [e.path, e.blob])));
+      const [k, w] = await Promise.all([baseTree, worktreeTree]);
+      const under = (p: string) => (path.endsWith('/') ? p.startsWith(path) : p === path || p.startsWith(`${path}/`));
+      const paths = new Set([...k.keys(), ...w.keys()].filter(under));
+      return [...paths].some(p => k.get(p) !== w.get(p));
+    },
     changed(key, sha) {
       const k = `${key}\u0000${sha}`;
       let p = changedCache.get(k);
@@ -274,6 +295,13 @@ export async function checkRecordArtifacts(records: readonly HistoryRecord[], gi
         }
       }
       if (placed) continue;
+      // A casxi-build file the PR that added the record changed (see the header).
+      if (a.repo === BUILD) {
+        const added = (r as { extra?: { addedCommit?: string } }).extra?.addedCommit ?? r.addedCommit;
+        const changed = r.addedBy && added ? await git.changed(BUILD, added) : undefined;
+        if (added && changed && covers(changed, a.path)) { kept.push(withSha(a, added.slice(0, 8))); continue; }
+        if (await git.branchChanged?.(BUILD, r.src?.path ?? r.id, a.path)) { kept.push(a); continue; }
+      }
       const ever = await git.ever(a.repo, a.path);
       say(r, 'artifact-dropped', `${label()} is at none of the record's merges in ${a.repo} (${shas.join(', ')})${ever ? '' : ' and was never in the repository'}; dropped`);
     }

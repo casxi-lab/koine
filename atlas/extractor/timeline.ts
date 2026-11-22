@@ -28,9 +28,10 @@ import type {
   StatusChange, Time, Timeline, Work,
 } from '../shared/model.ts';
 import { isArchiveMove, isPureArchiveMove, originalPath } from './lib/archive.ts';
-import { BUILD, diag, emptyPart, sourceRef, type ExtractCtx, type Part } from './lib/context.ts';
+import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type Part } from './lib/context.ts';
 import { splitFrontMatter } from './lib/frontmatter.ts';
 import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
+import { isTrackedPage } from './lib/history.ts';
 import { parseMd, plainText, type MdRow, type MdTable } from './lib/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
 import { inheritSameAs, odTitle, proseState, sameAsOf } from './sources/status.ts';
@@ -399,11 +400,8 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
   return snap;
 }
 
-/** Paths whose status tables the timeline follows (by original path). */
-export function isTrackedPage(path: string): boolean {
-  const p = originalPath(path);
-  return /^progress\/(?:projects|archive|milestones)\/[^/]+\.md$/.test(p) || p === 'progress/README.md';
-}
+/** Paths whose status tables the timeline follows (by original path); defined with the history it replays. */
+export { isTrackedPage };
 
 /** Lower is preferred when one id is on several pages at once. */
 function pageRank(page: string): number {
@@ -694,7 +692,8 @@ class Union {
 
 /**
  * Replay first-parent history (oldest first). `log` must be the output of
- * `GitRepo.firstParentLog(head)` (changes against the first parent, renames detected).
+ * `GitRepo.firstParentLog(head)` or `firstParentHistory(ctx)` (changes against the first parent,
+ * renames detected; lib/history.ts).
  */
 export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: ReplayOptions = {}): Promise<Replay> {
   const repo = opts.repo ?? BUILD;
@@ -1203,7 +1202,7 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
  * of every Markdown path and the lifetime of every finding and owner decision.
  */
 export async function buildTimeline(ctx: ExtractCtx, opts: ReplayOptions = {}): Promise<TimelineResult> {
-  const log = await ctx.build.firstParentLog(ctx.buildHead);
+  const log = await firstParentHistory(ctx);
   const replay = await replayHistory(log, gitReplayIO(ctx.build), { repo: ctx.build.key, ...opts });
   const info = ctx.infos.find(i => i.key === ctx.build.key) ?? { key: ctx.build.key, url: '' };
   // Titles of merges with an empty body (12 krepi merges of 2026-11-08): the oldest branch commit.
