@@ -21,3 +21,7 @@ item	place	skill	step	location	finding	now	target
 10	8	koine-handoff	11	tools/skills/koine-handoff/SKILL.md:34	DD-76	项目组 AGENTS.md“会话规则”一节“交接说明”一条（不在仓库中）	docs/governance/tracking.md#一次工作的记录流程 的“交接说明”一条
 11	1	koine-plan-change	9	tools/skills/koine-plan-change/SKILL.md:17	DD-61	其他线要不要核对活动位：仓库中还没有权威页（DD-61）	krepi 的 KD-237、kalyx 的 CD-31、kosmo 的 UD-73、kyto 的 MD-29；已写进该线交付计划的链接那一条（开工时只有 kalyx：plans/kalyx.md#任务行与执行 的“活动位核对”一条，CD-31 RESOLVED）
 11	2	koine-record	4	tools/skills/koine-record/SKILL.md:12	DD-61	其他项目要不要这样核对：仓库中还没有权威页（DD-61）	同上一行
+12	1	koine-review	1	tools/skills/koine-review/SKILL.md:7	DD-86	取切片以 --data 指向数据包（数据包见 koine-line 的“取上下文”）；没有写没有 koine worktree 的只读审查者	任务行未点名页：步内写以 --data 指向作者的数据包；koine-line 第 9 步不改
+13	1	koine-record	4	tools/skills/koine-record/SKILL.md:12	DD-87	改完“下一步”再在改好的 worktree 上重做数据包（查询命令见 atlas/README.md#use）；没有写先提交	atlas/README.md#use 中讲 --worktree 的一段（读索引中的文件，历史只到 HEAD）；写先在分支上提交，再 sync 与 query；与第 (11) 项第 2 处同句
+13	2	koine-plan-change	9	tools/skills/koine-plan-change/SKILL.md:17	DD-87	在改好的 worktree 上重做数据包（查询命令见 atlas/README.md#use）；没有写先提交	同上一行；与第 (11) 项第 1 处同句
+14	1	koine-review	2	tools/skills/koine-review/SKILL.md:8	DD-88	定要不要审、几个人审、最多几轮（kalyx、kosmo、kyto 转到各自“精简规则”的评审分级）；没有写一批的代理预算含不含记录 PR 的审查	progress/projects/koine-0.1.md#发现登记 的 DD-88：写“仓库中还没有权威页”（只加链接，规则由各线自定）
