@@ -48,7 +48,7 @@
 
 ## 按手上的事转到别的 skill
 
-把下面这些事交给工作流或子代理做时，提示中写什么、结果怎样核对，见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“会话规则”一节中“工作流与子代理也调用 skill”一条，不在仓库中）。
+把下面这些事交给工作流或子代理做时，提示中写什么、结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”一条。
 
 14. 写开工、批次、关闭、停止或决定记录：调用 `koine-record`（[`tools/skills/koine-record/SKILL.md`](../koine-record/SKILL.md)）。
 15. 改计划或写 ADR：调用 `koine-plan-change`（[`tools/skills/koine-plan-change/SKILL.md`](../koine-plan-change/SKILL.md)）。
@@ -65,5 +65,5 @@
 ## 停下
 
 22. 碰到 TS-07 的任一停止条件（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行)）：调用 `koine-record` 写停止记录。
-23. 负责人只是叫暂停一下：怎样处理，见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“会话规则”一节中讲“先停一下”的一条，不在仓库中）。
+23. 负责人只是叫暂停一下：怎样处理，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中讲“先停一下”的一条。
 24. 一个工作窗口结束：koine 照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“额度”一条报告用量；再改写续作文件的“当前位置”，代理用量一项也写上。要把线交给别的会话或账号，接着调用 `koine-handoff`，照它的“交出”一节做（[`tools/skills/koine-handoff/SKILL.md#交出`](../koine-handoff/SKILL.md#交出)）。
