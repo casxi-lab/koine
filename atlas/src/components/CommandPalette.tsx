@@ -1,5 +1,7 @@
 // Command palette (⌘K / Ctrl-K, "/"): full-text search over every entity and document, grouped by
-// kind; with an empty query it lists recently opened entities and the site's pages. Loaded lazily
+// kind; with an empty query it lists recently opened entities and the site's pages. Frozen and
+// archived documents are left out unless the toggle beside the input (off by default) includes them;
+// legacy documents are marked. Loaded lazily
 // by the shell on first open, so cmdk and MiniSearch stay out of the entry chunk; the index is
 // built then, in a Web Worker (src/data/search.ts), and queries are answered there, so typing never
 // waits for the index or a search on the main thread. On touch devices the index exists only while
@@ -7,15 +9,15 @@
 //
 // Keyboard: the highlight moves to the first item whenever the list changes (cmdk would keep an
 // item of an earlier query that is still listed), and Enter typed before the results of the
-// current query arrive opens their top hit once they do. Text typed after ⌘K before this input had
-// focus waits in the shell's typeahead (src/shell/typeahead.ts); the input takes it over when it
-// takes focus, caret at the end, never selected, so the next key appends.
+// current query arrive opens their top hit once they do; on the toggle, Enter presses it. Text typed
+// after ⌘K before this input had focus waits in the shell's typeahead (src/shell/typeahead.ts); the
+// input takes it over when it takes focus, caret at the end, never selected, so the next key appends.
 
 import { Command } from 'cmdk';
 import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
-import type { EntityKind } from '@shared/model';
+import type { EntityKind, Lifecycle } from '@shared/model';
 import { DATA_BASE, entityHref, useAtlas, useUi, type Atlas } from '@/data';
 import { openSearch, type SearchHit, type SearchIndex } from '@/data/search';
 import { cn } from '@/lib/cn';
@@ -95,23 +97,24 @@ function useSearchIndex(open: boolean): SearchIndex | undefined {
 const NO_HITS: SearchHit[] = [];
 
 /**
- * Hits of the latest query; results of superseded queries are dropped, and the previous hits stay
- * on screen until the new ones arrive (`settled` is false meanwhile). Hits of another index (one
- * released when the palette closed on a touch device) are never shown.
+ * Hits of the latest query (with frozen and archived documents when `frozen`); results of
+ * superseded queries are dropped, and the previous hits stay on screen until the new ones arrive
+ * (`settled` is false meanwhile). Hits of another index (one released when the palette closed on a
+ * touch device) are never shown.
  */
-function useHits(index: SearchIndex | undefined, query: string): { hits: SearchHit[]; settled: boolean } {
-  const [result, setResult] = useState<{ index?: SearchIndex; query: string; hits: SearchHit[] }>({ query: '', hits: [] });
+function useHits(index: SearchIndex | undefined, query: string, frozen: boolean): { hits: SearchHit[]; settled: boolean } {
+  const [result, setResult] = useState<{ index?: SearchIndex; query: string; frozen: boolean; hits: SearchHit[] }>({ query: '', frozen: false, hits: [] });
   const q = query.trim();
   useEffect(() => {
     if (!index || !q) return;
     let live = true;
-    void index.search(q, 80).then(hits => live && setResult({ index, query: q, hits }));
+    void index.search(q, 80, { frozen }).then(hits => live && setResult({ index, query: q, frozen, hits }));
     return () => {
       live = false;
     };
-  }, [index, q]);
+  }, [index, q, frozen]);
   const current = !!index && result.index === index;
-  return { hits: q && current ? result.hits : NO_HITS, settled: !q || (current && result.query === q) };
+  return { hits: q && current ? result.hits : NO_HITS, settled: !q || (current && result.query === q && result.frozen === frozen) };
 }
 
 const PER_GROUP = 8;
@@ -149,12 +152,14 @@ export default function CommandPalette() {
   // The first render shows what the typeahead holds; the input takes it over on focus.
   const [query, setQuery] = useState(() => (open ? peekTypeahead() ?? '' : ''));
   const inputRef = useRef<HTMLInputElement>(null);
+  // Frozen and archived documents are searched only when asked for (documents.md#生命周期).
+  const [frozen, setFrozen] = useState(false);
 
   useEffect(() => {
     if (!open) setQuery('');
   }, [open]);
 
-  const { hits, settled } = useHits(index, query);
+  const { hits, settled } = useHits(index, query, frozen);
   const groups = useMemo(() => groupHits(hits), [hits]);
   const q = query.trim();
 
@@ -271,6 +276,26 @@ export default function CommandPalette() {
               data-testid="palette-input"
             />
             {!index && <LoaderCircle className="size-4 shrink-0 animate-spin text-ink-3" aria-label="正在建立索引" />}
+            <button
+              type="button"
+              aria-pressed={frozen}
+              title="搜索结果包含冻结与归档的文档"
+              // Keep the focus in the input.
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => setFrozen(f => !f)}
+              // Enter and Space press the button. The list's Enter (cmdk's, which opens the highlighted
+              // item and prevents the click, and onKeyDown above) is the input's, not the button's.
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+              }}
+              className={cn(
+                'inline-flex h-7 shrink-0 items-center rounded-md border px-2 text-[12px] transition-colors max-md:h-9',
+                frozen ? 'border-ink-1 bg-ink-1 text-surface' : 'border-line text-ink-3 hover:border-line-strong',
+              )}
+              data-testid="palette-frozen"
+            >
+              含归档
+            </button>
             <Kbd className="max-md:hidden">Esc</Kbd>
           </div>
           <Command.List className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
@@ -321,7 +346,7 @@ export default function CommandPalette() {
                 {g.hits.map(h => (
                   <Command.Item key={h.id} value={h.id} onSelect={() => go(entityHref(h.id), h.id)} className={itemClass} data-testid="palette-item">
                     <KindIcon kind={h.kind} className="size-4 shrink-0 text-ink-3" />
-                    <HitBody id={h.id} kind={h.kind} title={h.title} project={h.project} />
+                    <HitBody id={h.id} kind={h.kind} title={h.title} project={h.project} lifecycle={h.lifecycle} />
                   </Command.Item>
                 ))}
               </Command.Group>
@@ -346,7 +371,7 @@ export default function CommandPalette() {
   );
 }
 
-function HitBody({ id, kind, title, project }: { id: string; kind: EntityKind; title: string; project?: string }) {
+function HitBody({ id, kind, title, project, lifecycle }: { id: string; kind: EntityKind; title: string; project?: string; lifecycle?: Lifecycle }) {
   const atlas = useAtlas();
   const shown = displayId(id, atlas.get(id));
   const sameAsTitle = shown === title;
@@ -355,6 +380,11 @@ function HitBody({ id, kind, title, project }: { id: string; kind: EntityKind; t
       <span className={cn('shrink-0 font-mono text-[12px]', sameAsTitle ? 'text-ink-1' : 'text-ink-2')}>{shown}</span>
       {!sameAsTitle && <span className="min-w-0 flex-1 truncate">{title}</span>}
       {sameAsTitle && <span className="flex-1" />}
+      {lifecycle === 'legacy' && (
+        <span className="shrink-0 rounded border border-line px-1 text-[11px] text-ink-3" title="为冻结项目写成、等承接的文档" data-testid="palette-legacy">
+          legacy
+        </span>
+      )}
       {project && <ProjectBadge project={project} size="sm" className="shrink-0 max-sm:hidden" />}
       <span className="sr-only">{KIND_LABEL[kind]}</span>
     </span>

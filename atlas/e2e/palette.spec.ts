@@ -1,7 +1,7 @@
 // ⌘K palette (src/components/CommandPalette.tsx, src/data/search.ts): Enter opens the top hit of
 // the query on screen, never an item left highlighted from an earlier query (review finding
-// ux-desktop-1); entities the query names rank first (ux-desktop-5). Desktop only: the keyboard
-// paths are the subject.
+// ux-desktop-1); entities the query names rank first (ux-desktop-5); archived documents only with
+// the toggle on. Desktop only: the keyboard paths are the subject.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -94,6 +94,43 @@ test('entities the query names come first', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('palette-input')).toHaveCount(0);
   }
+  expect(errors).toEqual([]);
+});
+
+// ---- Lifecycles (koine's docs/governance/documents.md#生命周期): frozen and archived documents are
+// searched only with the toggle beside the input, which is off by default.
+
+test('archived documents are found only with the toggle on', async ({ page }) => {
+  const errors = watchErrors(page);
+  const archived = core().entities.find(e => e.kind === 'doc' && (e as { lifecycle?: string }).lifecycle === 'archived');
+  test.skip(!archived, 'needs a bundle whose documents carry lifecycles');
+  const id = archived!.id;
+  const listed = async () => (await items(page).evaluateAll(els => els.map(el => el.getAttribute('data-value')))).includes(id);
+  await openPalette(page);
+  const toggle = page.getByTestId('palette-frozen');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await page.getByTestId('palette-input').fill(id);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('palette-input')).toBeFocused();
+  // Named by its id, it comes first once included, and goes when the toggle is off again.
+  await expect.poll(() => items(page).first().getAttribute('data-value')).toBe(id);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(listed).toBe(false);
+  // From the keyboard: Tab reaches the toggle, and Enter or Space presses it; neither opens a hit.
+  const url = page.url();
+  await page.keyboard.press('Tab');
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => items(page).first().getAttribute('data-value')).toBe(id);
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(listed).toBe(false);
+  await expect(page.getByTestId('palette')).toBeVisible();
+  await expect(toggle).toBeFocused();
+  expect(page.url()).toBe(url);
   expect(errors).toEqual([]);
 });
 

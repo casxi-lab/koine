@@ -112,7 +112,11 @@ describe('documents in the archive directory', () => {
     expect(await b.snap.listMarkdownByOriginalPath('progress/history/')).toEqual([REC]);
     const out = await extractDocs(b);
     expect((out.part.entities as Doc[]).map(d => [d.id, d.path])).toEqual([['README.md', 'README.md'], [REC, REC]]);
-    expect(out.part.diagnostics).toEqual([expect.objectContaining({ level: 'warning', code: 'doc-archived-copy', src: expect.objectContaining({ path: AREC }) })]);
+    // The invented commit has no docs/governance/documents.md, which one info says.
+    expect(out.part.diagnostics).toEqual([
+      expect.objectContaining({ level: 'info', code: 'documents-rules-missing' }),
+      expect.objectContaining({ level: 'warning', code: 'doc-archived-copy', src: expect.objectContaining({ path: AREC }) }),
+    ]);
   });
 });
 

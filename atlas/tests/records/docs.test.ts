@@ -226,7 +226,9 @@ describe.skipIf(!isRepo(BUILD_DIR))('casxi-build at c7bdb98', () => {
   it('indexes all 699 Markdown files', () => {
     const docs = out.part.entities as Doc[];
     expect(docs).toHaveLength(699);
-    expect(out.part.diagnostics).toEqual([]);
+    // c7bdb98 predates docs/governance/documents.md: no categories or lifecycles, which one info says.
+    expect(out.part.diagnostics).toEqual([expect.objectContaining({ level: 'info', code: 'documents-rules-missing' })]);
+    expect(docs.some(d => d.category !== undefined || d.lifecycle !== undefined)).toBe(false);
     const kinds: Record<string, number> = {};
     for (const d of docs) kinds[d.docKind] = (kinds[d.docKind] ?? 0) + 1;
     expect(kinds).toEqual({

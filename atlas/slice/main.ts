@@ -12,6 +12,9 @@
 // within the cap (dropped when not even one line fits) and every later one is dropped. The pointer
 // layer lists, without their text, the ADRs, architecture and research documents and contracts the
 // segments cite (all of them, before the cap), and the context entries that could not be read.
+// Lifecycles are those the bundle's documents carry (koine's docs/governance/documents.md): a context
+// entry naming a frozen or archived document is a pointer, not a segment; segments and pointers of
+// legacy documents name their successors, pointers of frozen and archived ones say so.
 //
 // Output is text, or with --json one Slice of shared/slice.ts. Exit code 0 with a slice (a
 // truncated one too), 1 when the argument is not a task of the bundle (one line on standard error,
@@ -27,7 +30,7 @@
 
 import { posix } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { ContextEntry, Doc, DocShard, Entity, EntityId, HistoryRecord, Task } from '../shared/model.ts';
+import { HIDDEN_LIFECYCLES, type ContextEntry, type Doc, type DocShard, type Entity, type EntityId, type HistoryRecord, type Lifecycle, type Task } from '../shared/model.ts';
 import { scanRefs } from '../shared/ids.ts';
 import type {
   DependencyPart, NoteReason, PointerKind, SegmentKind, Slice, SliceContext, SliceNote, SlicePointer, SliceSegment,
@@ -118,6 +121,13 @@ export type GitFile =
 
 const note = (reason: NoteReason, text: string): SliceNote => ({ reason, text });
 const short = (sha: string) => sha.slice(0, 7);
+
+/** What a segment or pointer of a document says of its lifecycle: legacy (and its successors), frozen or archived. */
+export function lifecycleNote(doc: { lifecycle?: Lifecycle; successor?: string[] } | undefined): { lifecycle?: Lifecycle; successor?: string[] } {
+  const l = doc?.lifecycle;
+  if (l !== 'legacy' && l !== 'frozen' && l !== 'archived') return {};
+  return { lifecycle: l, ...(l === 'legacy' && doc?.successor?.length ? { successor: doc.successor } : {}) };
+}
 
 /**
  * Files of the repositories at commits, read with `git rev-parse` and `git cat-file`, and the
@@ -501,7 +511,18 @@ class Slicer {
     const doc = e.rev === undefined && e.repo === 'casxi-build' ? this.atlas.fileAt(e.path)?.doc : undefined;
     if (doc) {
       const src = { repo: 'casxi-build', path: doc.path, sha: this.sha(doc), bytes: doc.bytes, title: doc.title };
-      return { key: `casxi-build:${doc.id}`, ...this.section(e, src, 'bundle', await this.linesOf(doc), () => doc.headings) };
+      const key = `casxi-build:${doc.id}`;
+      // A frozen or archived document is not part of the default reading: listed, not expanded.
+      if (doc.lifecycle && HIDDEN_LIFECYCLES.has(doc.lifecycle)) {
+        return {
+          key,
+          pointer: {
+            kind: 'context', id: e.entry, title: doc.title, repo: src.repo, path: src.path, sha: src.sha, bytes: src.bytes, ...lifecycleNote(doc),
+            note: note('lifecycle', `not expanded: the default reading leaves out ${doc.lifecycle} documents`),
+          },
+        };
+      }
+      return { key, ...this.section(e, src, 'bundle', await this.linesOf(doc), () => doc.headings, lifecycleNote(doc)) };
     }
     // Anything else through git: koine at the head the bundle read, other repositories at the commit named.
     const key = `${e.repo}:${e.path}`;
@@ -519,7 +540,7 @@ class Slicer {
   /** The entry's lines (`lines` is the whole text split at newlines), or a pointer when its anchor is not found. */
   private section(
     e: ContextEntry, src: { repo: string; path: string; sha: string; bytes: number; title: string | (() => string | undefined) },
-    read: 'bundle' | 'git', lines: string[], headings: () => readonly Heading[],
+    read: 'bundle' | 'git', lines: string[], headings: () => readonly Heading[], life: ReturnType<typeof lifecycleNote> = {},
   ): { draft: Draft; pointer?: undefined } | { draft?: undefined; pointer: SlicePointer } {
     const last = lineCount(lines);
     let span = { line: 1, endLine: last };
@@ -529,7 +550,7 @@ class Slicer {
         const title = typeof src.title === 'function' ? src.title() : src.title;
         return {
           pointer: {
-            kind: 'context', id: e.entry, ...(title !== undefined ? { title } : {}), repo: src.repo, path: src.path, sha: src.sha, bytes: src.bytes,
+            kind: 'context', id: e.entry, ...(title !== undefined ? { title } : {}), repo: src.repo, path: src.path, sha: src.sha, bytes: src.bytes, ...life,
             note: note('anchor-not-found', `no heading of ${src.path} has the anchor ${e.anchor}`),
           },
         };
@@ -538,7 +559,7 @@ class Slicer {
     }
     return {
       draft: {
-        kind: 'context', id: e.entry, read, ...(e.anchor !== undefined ? { anchor: e.anchor } : {}),
+        kind: 'context', id: e.entry, read, ...(e.anchor !== undefined ? { anchor: e.anchor } : {}), ...life,
         repo: src.repo, path: src.path, sha: src.sha, ...span, lines: lines.slice(span.line - 1, span.endLine),
       },
     };
@@ -636,7 +657,7 @@ class Slicer {
       const e = this.atlas.get(c.id);
       if (!e || !isDoc(e)) continue;
       const kind: PointerKind = c.kind === 'adr' ? 'adr' : e.docKind === 'research' ? 'research' : 'architecture';
-      out.push({ kind, id: e.id, title: e.title, repo: 'casxi-build', path: e.path, sha: koineHead, bytes: e.bytes });
+      out.push({ kind, id: e.id, title: e.title, repo: 'casxi-build', path: e.path, sha: koineHead, bytes: e.bytes, ...lifecycleNote(e) });
     }
     return out;
   }
@@ -699,6 +720,10 @@ function label(s: SliceSegment): string {
 
 const recordNote = (s: SliceSegment) => (s.record ? `; ${s.record.kind} record${s.record.day ? ` ${s.record.day}` : ''}, file ${s.record.bytes} bytes` : '');
 
+/** `; <lifecycle>` for a legacy, frozen or archived document, with a legacy one's successors. */
+const lifeText = (x: { lifecycle?: string; successor?: string[] }) =>
+  (x.lifecycle ? `; ${x.lifecycle}${x.successor?.length ? `, successor ${x.successor.join(', ')}` : ''}` : '');
+
 /** A pointer's name: its kind and, for an ADR or a context entry, its id. */
 const pointerLabel = (p: SlicePointer) => (p.kind === 'adr' || p.kind === 'context' ? `${p.kind} ${p.id}` : p.kind);
 
@@ -706,7 +731,7 @@ const pointerLabel = (p: SlicePointer) => (p.kind === 'adr' || p.kind === 'conte
 function pointerLine(p: SlicePointer): string {
   const at = p.sha ? ` @${short(p.sha)}` : '';
   const size = p.bytes !== undefined ? `${p.bytes} bytes` : 'unknown bytes';
-  return `pointer  ${pointerLabel(p)}  ${p.repo} ${p.path}${at}  ${size}${p.title !== undefined ? `  ${p.title}` : ''}${p.note ? `; ${p.note.text}` : ''}`;
+  return `pointer  ${pointerLabel(p)}  ${p.repo} ${p.path}${at}  ${size}${p.title !== undefined ? `  ${p.title}` : ''}${lifeText(p)}${p.note ? `; ${p.note.text}` : ''}`;
 }
 
 /**
@@ -724,9 +749,9 @@ export function formatText(slice: Slice): string {
   for (const s of slice.segments) {
     if (s.cut === 'dropped') continue;
     const size = s.cut === 'truncated' ? `truncated: lines ${range(s.line, s.keptEndLine!)} kept, ${s.keptBytes} of ${s.bytes} bytes` : `${s.bytes} bytes`;
-    out.push(`=== ${label(s)}  ${where(s)}  ${size}${recordNote(s)}`, ...s.text.split('\n').slice(0, -1));
+    out.push(`=== ${label(s)}  ${where(s)}  ${size}${recordNote(s)}${lifeText(s)}`, ...s.text.split('\n').slice(0, -1));
   }
-  for (const s of dropped) out.push(`dropped  ${label(s)}  ${where(s)}  ${s.bytes} bytes${recordNote(s)}`);
+  for (const s of dropped) out.push(`dropped  ${label(s)}  ${where(s)}  ${s.bytes} bytes${recordNote(s)}${lifeText(s)}`);
   out.push(`pointers  ${slice.pointers.length}`, ...slice.pointers.map(pointerLine));
   return `${out.join('\n')}\n`;
 }

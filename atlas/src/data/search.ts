@@ -11,6 +11,10 @@
 // has three or more terms, documents matching at least two thirds of them follow, so a long
 // record whose capped text lacks one term is still found.
 //
+// Lifecycle (koine's docs/governance/documents.md#生命周期): frozen and archived documents are left
+// out of the results unless the query asks for them (`SearchOptions.frozen`); a hit carries its
+// document's lifecycle, so a legacy one can be marked.
+//
 // Ranking (`rankHits`, on the page, which holds the atlas): entities the query names come before the
 // text hits — an exact id in any case, the short forms the site prints on its chips ("F04/T08",
 // "krepi F04/T08", "kosmo 0.1", "ADR-40", "PR 338", "#338", "KD61", a commit SHA prefix), then an
@@ -20,7 +24,7 @@
 // search.json, so both sides read text the same way.
 
 import MiniSearch, { type SearchResult } from 'minisearch';
-import type { Entity, EntityId, EntityKind, Phase, ProjectId, SearchDoc } from '@shared/model';
+import { HIDDEN_LIFECYCLES, type DocFields, type Entity, type EntityId, type EntityKind, type Lifecycle, type Phase, type ProjectId, type SearchDoc } from '@shared/model';
 import { isCjkTerm, tokenize } from '../../extractor/lib/search-terms.ts';
 import type { Atlas } from './atlas';
 
@@ -31,6 +35,7 @@ interface IndexedDoc {
   kind: EntityKind;
   title: string;
   project?: ProjectId;
+  lifecycle?: Lifecycle;
   text: string;
 }
 
@@ -39,11 +44,21 @@ export interface SearchHit {
   kind: EntityKind;
   title: string;
   project?: ProjectId;
+  /** The document's lifecycle (documents only). */
+  lifecycle?: Lifecycle;
   score: number;
 }
 
+export interface SearchOptions {
+  /** Also return frozen and archived documents (left out by default). */
+  frozen?: boolean;
+}
+
+/** Whether the default reading leaves an entity or hit out of the results (a frozen or archived document). */
+export const hiddenByDefault = (x: { lifecycle?: Lifecycle }) => x.lifecycle !== undefined && HIDDEN_LIFECYCLES.has(x.lifecycle);
+
 export interface SearchIndex {
-  search(query: string, limit?: number): Promise<SearchHit[]>;
+  search(query: string, limit?: number, opts?: SearchOptions): Promise<SearchHit[]>;
   /** Documents indexed (every entity, plus documents without one). */
   size: number;
   /** Milliseconds from start to a usable index (fetching search.json included). */
@@ -55,18 +70,21 @@ export interface SearchIndex {
   dispose(): void;
 }
 
-/** What the index takes from core.json for every entity: id, kind, title, project. */
-export type EntityRow = [EntityId, EntityKind, string, ProjectId | undefined];
+/** What the index takes from core.json for every entity: id, kind, title, project, and a document's lifecycle. */
+export type EntityRow = [EntityId, EntityKind, string, ProjectId | undefined, Lifecycle?];
 
 export function entityRows(atlas: Atlas): EntityRow[] {
-  return [...atlas.byId.values()].map(e => [e.id, e.kind, e.title, e.project]);
+  return [...atlas.byId.values()].map(e => {
+    const lifecycle = (e as Partial<DocFields>).lifecycle;
+    return lifecycle ? [e.id, e.kind, e.title, e.project, lifecycle] : [e.id, e.kind, e.title, e.project];
+  });
 }
 
 /** AND hits below this number are followed by partial (two-thirds) matches. */
 const FILL = 8;
 
 export interface Engine {
-  search(query: string, limit: number): SearchHit[];
+  search(query: string, limit: number, opts?: SearchOptions): SearchHit[];
   size: number;
 }
 
@@ -83,7 +101,7 @@ export async function createEngine(
   const ms = new MiniSearch<IndexedDoc>({
     idField: 'id',
     fields: ['id', 'title', 'text'],
-    storeFields: ['kind', 'title', 'project'],
+    storeFields: ['kind', 'title', 'project', 'lifecycle'],
     tokenize,
     processTerm: t => t,
     searchOptions: {
@@ -96,7 +114,7 @@ export async function createEngine(
     },
   });
   const byId = new Map<EntityId, IndexedDoc>();
-  for (const [id, kind, title, project] of rows) byId.set(id, { id, kind, title, ...(project ? { project } : {}), text: '' });
+  for (const [id, kind, title, project, lifecycle] of rows) byId.set(id, { id, kind, title, ...(project ? { project } : {}), ...(lifecycle ? { lifecycle } : {}), text: '' });
   for (const d of docs) {
     const prev = byId.get(d.id);
     if (prev) prev.text = d.text;
@@ -111,19 +129,21 @@ export async function createEngine(
     }
   } else ms.addAll(all);
   const hit = (r: SearchResult): SearchHit => ({
-    id: r.id as EntityId, kind: r.kind as EntityKind, title: r.title as string, project: r.project as ProjectId | undefined, score: r.score,
+    id: r.id as EntityId, kind: r.kind as EntityKind, title: r.title as string, project: r.project as ProjectId | undefined,
+    ...(r.lifecycle ? { lifecycle: r.lifecycle as Lifecycle } : {}), score: r.score,
   });
   return {
     size: byId.size,
-    search(query, limit) {
+    search(query, limit, opts = {}) {
       const q = query.trim();
       if (!q) return [];
-      const results = ms.search(q);
+      const filter = opts.frozen ? undefined : (r: SearchResult) => !hiddenByDefault(r as { lifecycle?: Lifecycle });
+      const results = ms.search(q, filter ? { filter } : {});
       const terms = new Set(tokenize(q)).size;
       if (results.length < FILL && terms >= 3) {
         const seen = new Set(results.map(r => r.id));
         const need = Math.ceil((terms * 2) / 3);
-        for (const r of ms.search(q, { combineWith: 'OR' })) {
+        for (const r of ms.search(q, { combineWith: 'OR', ...(filter ? { filter } : {}) })) {
           if (results.length >= limit) break;
           if (!seen.has(r.id) && new Set(r.queryTerms).size >= need) results.push(r);
         }
@@ -155,7 +175,7 @@ async function fetchDocs(url: string, signal?: AbortSignal): Promise<SearchDoc[]
 
 type ToWorker =
   | { type: 'build'; url: string; rows: EntityRow[] }
-  | { type: 'search'; id: number; query: string; limit: number };
+  | { type: 'search'; id: number; query: string; limit: number; frozen: boolean };
 type FromWorker =
   | { type: 'ready'; size: number; ms: number; textMissing: boolean }
   | { type: 'result'; id: number; hits: SearchHit[] }
@@ -177,7 +197,7 @@ if (inWorker) {
     scheduled = false;
     const q = pending;
     pending = undefined;
-    if (q && engine) scope.postMessage({ type: 'result', id: q.id, hits: engine.search(q.query, q.limit) });
+    if (q && engine) scope.postMessage({ type: 'result', id: q.id, hits: engine.search(q.query, q.limit, { frozen: q.frozen }) });
   };
   const schedule = () => {
     if (scheduled || !engine || !pending) return;
@@ -348,13 +368,18 @@ export function namedBy(atlas: RankSource, query: string): Entity[] {
   return out;
 }
 
-/** The search hits with the entities the query names moved to the front. */
-export function rankHits(atlas: RankSource, query: string, hits: SearchHit[]): SearchHit[] {
-  const named = namedBy(atlas, query);
+/**
+ * The search hits with the entities the query names moved to the front; frozen and archived
+ * documents among those only when `opts.frozen` asks for them, as for the hits.
+ */
+export function rankHits(atlas: RankSource, query: string, hits: SearchHit[], opts: SearchOptions = {}): SearchHit[] {
+  const named = namedBy(atlas, query)
+    .map(e => ({ e, lifecycle: (e as Partial<DocFields>).lifecycle }))
+    .filter(x => opts.frozen || !hiddenByDefault(x));
   if (!named.length) return hits;
-  const first = new Set(named.map(e => e.id));
+  const first = new Set(named.map(x => x.e.id));
   return [
-    ...named.map(e => ({ id: e.id, kind: e.kind, title: e.title, project: e.project, score: Infinity })),
+    ...named.map(({ e, lifecycle }) => ({ id: e.id, kind: e.kind, title: e.title, project: e.project, ...(lifecycle ? { lifecycle } : {}), score: Infinity })),
     ...hits.filter(h => !first.has(h.id)),
   ];
 }
@@ -406,12 +431,12 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
           buildMs: performance.now() - started,
           offMainThread: true,
           textMissing: m.textMissing,
-          search(query, limit = 60) {
+          search(query, limit = 60, opts = {}) {
             if (!query.trim()) return Promise.resolve([]);
             const id = ++seq;
             return new Promise(res => {
-              waiting.set(id, hits => res(rankHits(atlas, query, hits)));
-              worker.postMessage({ type: 'search', id, query, limit } satisfies ToWorker);
+              waiting.set(id, hits => res(rankHits(atlas, query, hits, opts)));
+              worker.postMessage({ type: 'search', id, query, limit, frozen: !!opts.frozen } satisfies ToWorker);
             });
           },
           dispose: () => worker.terminate(),
@@ -443,7 +468,7 @@ async function mainThreadIndex(atlas: Atlas, url: string, started: number, signa
     buildMs: performance.now() - started,
     offMainThread: false,
     textMissing: !docs,
-    search: async (query, limit = 60) => (engine ? rankHits(atlas, query, engine.search(query, limit)) : []),
+    search: async (query, limit = 60, opts = {}) => (engine ? rankHits(atlas, query, engine.search(query, limit, opts), opts) : []),
     dispose: () => {
       engine = undefined;
     },

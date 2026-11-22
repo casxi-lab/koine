@@ -10,6 +10,8 @@ finding, owner decision, record, document and PR.
 - Data contract: [shared/model.ts](shared/model.ts)
 - Metadata rules (front matter keys, register columns): koine's
   [docs/governance/metadata.md](../docs/governance/metadata.md), read at the commit the extractor reads
+- Document categories and lifecycles: koine's
+  [docs/governance/documents.md](../docs/governance/documents.md), read at the commit the extractor reads
 
 This directory is the `atlas/` part of the private `casxi-lab/koine` repository (the coordination
 repository, formerly `casxi-build`); the site's own history before the move is the second parent of
@@ -89,6 +91,37 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   record's `kind` is checked only against the record kinds the site models; a document's `kind`
   is checked against its category either way. A target-research document belongs to its group's
   project (`docs/research/cas-target/` to kalyx).
+- Categories and lifecycles are read from the category table and the frozen list of koine's
+  `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
+  matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
+  `[0-9]` a set, its ranges as fnmatch reads them; case matters), an archived file by its original
+  path. Every document (`Doc`, and the records, proposals and ADRs that carry its fields) gets
+  `category` and `lifecycle`: `archived` in `archive/`, `frozen` on the frozen list, else the
+  `lifecycle` field of a research, architecture, governance or product document (no other document's
+  field is read), else the category's default; a legacy one also gets `successor` from its front
+  matter. A document that matches no category row or several has no category (the info
+  `doc-category-count`), and a commit without the page or either table gives no category or
+  lifecycle at all and the one info `documents-rules-missing`. Two warnings watch the frozen
+  material:
+  - `doc-frozen-edited`: a commit of koine's first-parent history changed a file that was frozen
+    before it (in `archive/`, or on the frozen list as the page stood before that commit) beyond the
+    migration exception: the file's lines differ with link destinations (all of them, not only
+    those to moved files), reference-definition targets and paths masked, a path being segments
+    with a slash ending in a file name with an extension, or in a slash, written in backticks or as
+    the path of a `path:line` quote (whose line number stays); the path of a pinned
+    `koine@<commit>:<path>` is not masked. A move that keeps the content, a deletion, a move git
+    does not see as a rename (a deletion and an addition) and the commit that freezes a file are not
+    reported.
+  - `doc-frozen-basis`: an active or legacy document links to a frozen or archived file without a
+    pinned commit (a relative link or reference definition, or a GitHub link into koine at a branch;
+    a link at a commit and a `koine@<commit>:<path>` are pinned), and the line, its link destinations
+    masked, has none of the words that mark it as history: 冻结, 归档, 历史, 旧, 已结束, archive,
+    legacy, 只作参考, 只用于引用 (`HISTORY_MARKERS` in `extractor/sources/docs.ts`). One per line
+    and target; documents of the other lifecycles (records, ADRs, proposals and research are
+    reference unless their front matter says otherwise) are not checked.
+- Search: the site's ⌘K palette leaves frozen and archived documents out of its results (named ids
+  too) unless the toggle 含归档 beside the input is on (it is off when the page loads), and marks
+  legacy documents; `search.json` holds every document either way.
 - Findings registers: the 承接任务 column, where a table has it, names the tasks that handle a
   finding (`Finding.assignees`, then also `ownerTasks`); a cell that is not `—` or backticked task
   ids joined by `、` is the warning `finding-assignee-format` and names none, an id no stage plan
@@ -172,6 +205,15 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
      row, its status row and one line of each of its records (as in 4).
   8. `context`: the entries of the `context` key of the task's latest start record, in the order
      written (`HistoryRecord.context`, which the extractor reads from the front matter; see below).
+- Lifecycles (the documents' `lifecycle`, see above; nothing changes for a bundle without them): a
+  context entry that names a frozen or archived document is not expanded but listed as a `context`
+  pointer with its lifecycle and the note that the default reading leaves such documents out; a
+  `context` segment or a pointer of a legacy document carries `lifecycle` and its `successor`s, and
+  a pointer to a frozen or archived document its `lifecycle`. Only documents of the bundle have a
+  lifecycle: another koine file a context entry names is read through git as before. The other
+  segments (1–7) are the task's own plan row, status row, records and so on: a task of an archived
+  project (cas, kyma) has them in archived files, and they are sliced as before, with no lifecycle
+  (koine's `docs/governance/documents.md#生命周期`: lifecycles do not change the two layers).
 - Context entries (the 上下文条目 of koine's `docs/governance/metadata.md`): a koine path, or
   another repository's `<repository>@<commit>:<path>`, either followed by `#` and the anchor of a
   Markdown heading. An entry gives the whole file, or the section from the heading with that
@@ -231,7 +273,10 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   is abbreviated to 7 characters (a pointer without one has no `@<commit>`); `<size>` is
   `<bytes> bytes`, for a truncated segment the lines and bytes kept of the whole, for a pointer of
   unknown size `unknown bytes`; a record's line ends with its kind, day and file size; a pointer
-  has its title when it has one and its note when it has one. With `--json`, one object of the
+  has its title when it has one and its note when it has one. A `context` segment of a legacy
+  document, and a pointer of a legacy, frozen or archived document, then has `; <lifecycle>` (a
+  legacy one `; legacy, successor <a>, <b>` when its front matter names them), before a pointer's
+  note; other segments have none, also when their file is archived. With `--json`, one object of the
   types in [shared/slice.ts](shared/slice.ts): the task, the cap, the bytes and the bytes kept,
   every segment in order with its kind, source, bytes, whether it was cut, and the text kept, how
   the context key was read, and the pointers with their notes.

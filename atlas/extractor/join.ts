@@ -1438,7 +1438,9 @@ export function flattenRecord(r: ParsedRecord): HistoryRecord {
   return out;
 }
 
-const DOC_FIELDS: (keyof DocFields)[] = ['path', 'docKind', 'headings', 'bytes', 'lastChanged', 'created', 'frontMatter', 'contentShard'];
+const DOC_FIELDS: (keyof DocFields)[] = [
+  'path', 'docKind', 'category', 'lifecycle', 'successor', 'headings', 'bytes', 'lastChanged', 'created', 'frontMatter', 'contentShard',
+];
 
 /**
  * Fold a Doc into the entity of the same file. Records and ADRs keep their own fields and gain the
