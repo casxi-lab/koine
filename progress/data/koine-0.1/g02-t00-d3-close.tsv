@@ -1,0 +1,27 @@
+item	place	skill	base_step	step	location	change	pages	no_page	outside	note
+1	1	koine-plan-change	4	4	tools/skills/koine-plan-change/SKILL.md:12	改写	docs/governance/tracking.md#编号与变更	-	-	去掉“仓库中还没有权威页”与 DD-60、先例附表的链接；派生各处有哪几类、常在哪里、逐处清单写到哪里，改链跟踪约定讲新增任务行的一段与八类的表（ADR-0060 决策 1、2）
+2	1	koine-plan-change	6	6	tools/skills/koine-plan-change/SKILL.md:14	改写	docs/governance/metadata.md#开工记录;docs/governance/task-scoping.md#读法表	-	-	YAML 头与正文改不改、末尾能加什么、新分母与判定写在哪里，改链文档元数据“开工记录合并之后的计划变更”一段（ADR-0060 决策 3、4）；去掉 DD-60 与 CONTRIBUTING 的链接（该段已含正文不改写）；“上一步”两处仍指第 5 步；迁移对照照旧链 TS-06 一行
+3	1	koine-plan-change	计划变更一节：批 3 定为第 5 步	5	tools/skills/koine-plan-change/SKILL.md:13	加一句	docs/governance/task-scoping.md#读法表	-	-	开工时做、随开工记录同一个 PR 合并的计划变更：这份记录写不写、迁移对照在哪里，链读法表 TS-06 一行中该线的一格（ADR-0060 决策 7–10）；不加步
+4	1	koine-review	4	4	tools/skills/koine-review/SKILL.md:13	加一句	templates/task-start.md;progress/projects/koine-0.1.md#发现登记	DD-100	-	开工记录的审查每一轮看的对象怎样记（含未提交的草稿）：koine、krepi 链开工记录模板的“审查”一条（ADR-0060 决策 5），kalyx、kosmo、kyto 写“仓库中还没有权威页”并链 DD-100（决策 6）
+4	2	koine-review	5	5	tools/skills/koine-review/SKILL.md:14	加一句	templates/task-start.md;progress/projects/koine-0.1.md#发现登记	DD-100	-	开工记录的审查写在哪里：koine、krepi 写在开工记录的“审查”一条（链模板），kalyx、kosmo、kyto 写“仓库中还没有权威页”并链 DD-100
+5	1	koine-impl-pr	11	11	tools/skills/koine-impl-pr/SKILL.md:17	加一句	-	-	~/Documents/Repository/projects/calculator/AGENTS.md#会话规则/共享主 checkout	本机合并时不动该仓库的主 checkout：能做哪几样操作、合并在哪里另建 worktree，指向项目组 AGENTS.md 的“共享主 checkout”一条（不在仓库中，写出路径与节名）
+6	1	koine-record	0：批 3 定为导言	0	tools/skills/koine-record/SKILL.md:5	加一句	docs/governance/tracking.md#一次工作的记录流程	-	-	导言末尾加一句：记录交给工作流或子代理写时，指向跟踪约定的“工作流与子代理也调用 skill”一条
+6	2	koine-impl-pr	0：批 3 定为导言	0	tools/skills/koine-impl-pr/SKILL.md:5	加一句	docs/governance/tracking.md#一次工作的记录流程	-	-	导言末尾加一句，同上
+6	3	koine-review	0：批 3 定为导言	0	tools/skills/koine-review/SKILL.md:5	加一句	docs/governance/tracking.md#一次工作的记录流程	-	-	导言末尾加一句，同上，另点出审查者先调用哪些 skill 也在那一条
+7	1	koine-review	6	6	tools/skills/koine-review/SKILL.md:15	改写	progress/data/kosmo-0.1/README.md;progress/projects/koine-0.1.md#发现登记;tools/skills/koine-record/SKILL.md	DD-100	-	处置写在第 5 步所说的那份记录里、写多少照第 5 步所引该线的规则；明细放进数据文件目录时转到该目录的 README（如 kosmo 0.1）；kalyx、kosmo、kyto 开工 PR 审查的处置同第 5 步，链 DD-100；新加 3 处“第 5 步”（同一 skill，指第 5 步）
+8	1	koine-record	批次记录一节：批 3 定为第 11 步	11	tools/skills/koine-record/SKILL.md:25	加一句	templates/batch-record.md#剩余判据与下一批	-	-	未勾的判据、留给下一批的事与剩余预算写在哪一节，转到批次记录模板的“剩余判据与下一批”；不加步
+9	1	koine-impl-pr	2	2	tools/skills/koine-impl-pr/SKILL.md:8	改写	progress/WORKSPACE.md	-	-	“它的一行”改为“页首与该仓库的一行”；句首“该仓库的”移到句末（开工时的写法与 DD-70 所引的原句有 24 字以上的共有串）
+10	1	koine-line	23	23	tools/skills/koine-line/SKILL.md:68	改写	docs/governance/tracking.md#一次工作的记录流程	-	-	项目组 AGENTS.md 的指向改为直接链接跟踪约定的“先停一下”一条
+10	2	koine-line	“按手上的事转到别的 skill”一节的导言	“按手上的事转到别的 skill”一节的导言	tools/skills/koine-line/SKILL.md:51	改写	docs/governance/tracking.md#一次工作的记录流程	-	-	改为直接链接“工作流与子代理也调用 skill”一条
+10	3	koine-record	10	10	tools/skills/koine-record/SKILL.md:24	改写	docs/governance/tracking.md#一次工作的记录流程	-	-	改为直接链接“一份记录合并后再开下一批”一条
+10	4	koine-handoff	0	0	tools/skills/koine-handoff/SKILL.md:5	改写	docs/governance/tracking.md#一次工作的记录流程	-	-	改为直接链接“交接说明”一条
+10	5	koine-handoff	5	5	tools/skills/koine-handoff/SKILL.md:15	改写	docs/governance/tracking.md#一次工作的记录流程	-	-	改为直接链接“交接说明”一条
+10	6	koine-handoff	6	6	tools/skills/koine-handoff/SKILL.md:26	改写	docs/governance/tracking.md#一次工作的记录流程	-	-	改为直接链接“交接说明”一条；“第 5 步”不变
+10	7	koine-handoff	8	8	tools/skills/koine-handoff/SKILL.md:31	改写	docs/governance/tracking.md#一次工作的记录流程	-	-	改为直接链接“交接说明”一条
+10	8	koine-handoff	11	11	tools/skills/koine-handoff/SKILL.md:34	改写	docs/governance/tracking.md#一次工作的记录流程	-	-	改为直接链接“交接说明”一条；“koine-record 第 20 步”“第 9、10 步”不变
+11	1	koine-plan-change	9	9	tools/skills/koine-plan-change/SKILL.md:17	改写	plans/kalyx.md#任务行与执行;progress/projects/krepi-0.1.md#发现登记;progress/projects/kosmo-0.1.md#发现登记;progress/projects/kyto-0.1.md#发现登记	KD-237;UD-73;MD-29	-	DD-61 的链接改指四线：kalyx 已写进交付计划，链“活动位核对”一条（CD-31 RESOLVED）；krepi、kosmo、kyto 在批 3 基点上仍没写，写“仓库中还没有权威页”并链 KD-237、UD-73、MD-29
+11	2	koine-record	4	4	tools/skills/koine-record/SKILL.md:12	改写	plans/kalyx.md#任务行与执行;progress/projects/krepi-0.1.md#发现登记;progress/projects/kosmo-0.1.md#发现登记;progress/projects/kyto-0.1.md#发现登记	KD-237;UD-73;MD-29	-	同上一行
+12	1	koine-review	1	1	tools/skills/koine-review/SKILL.md:7	加一句	atlas/README.md#use	-	-	只读、没有 koine worktree 的审查者以 --data 指向作者已建的数据包（路径由作者给出）；koine-line 第 9 步不改
+13	1	koine-record	4	4	tools/skills/koine-record/SKILL.md:12	加一句	atlas/README.md#use	-	-	与第 (11) 项第 2 处同句：先在分支上提交，再重做数据包与查询；指明 atlas 的用法中讲 --worktree 的一段（读哪些文件、历史到哪个提交为止）
+13	2	koine-plan-change	9	9	tools/skills/koine-plan-change/SKILL.md:17	加一句	atlas/README.md#use	-	-	与第 (11) 项第 1 处同句：同上一行
+14	1	koine-review	2	2	tools/skills/koine-review/SKILL.md:10	加一句	progress/projects/koine-0.1.md#发现登记	DD-88	-	kalyx、kosmo、kyto 一项加：一批的代理预算含不含这一批记录 PR 的审查，写“仓库中还没有权威页”并链 DD-88（只加链接）
