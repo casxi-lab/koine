@@ -1,0 +1,315 @@
+id	item	location	written	now	after	note
+A1	a	progress/history/kalyx/2026-11-21-slot-check-plan-change.md:13	koine main@2ae35743	kalyx@2ae3574（错建的提交实体）	casxi-build@2ae3574	YAML 头没有 baseline；修复后 kalyx@2ae3574 不再由本条建出
+A2	a	progress/history/krepi/2026-11-18-v00-t13-plan-change.md:17	koine main@3798196	krepi@3798196（错建的提交实体）	casxi-build@3798196	YAML 头没有 baseline；修复后 krepi@3798196 不再由本条建出
+A3	a	progress/history/krepi/2026-11-19-v00-t14-plan-change.md:18	koine main@0d0900a4	krepi@0d0900a（错建的提交实体）	casxi-build@0d0900a	YAML 头没有 baseline；修复后 krepi@0d0900a 不再由本条建出
+A4	a	progress/history/krepi/2026-11-19-v01-t00-cap-plan-change.md:15	koine main@d4a7f693	krepi@d4a7f69（错建的提交实体）	casxi-build@d4a7f69	YAML 头没有 baseline；修复后 krepi@d4a7f69 不再由本条建出
+A5	a	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md:17	koine main@240190ac	kyto@240190a（错建的提交实体）	casxi-build@240190a	YAML 头没有 baseline；修复后 kyto@240190a 不再由本条建出
+A6	a	progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md:14	koine main@4e75e604	kyto@4e75e60（错建的提交实体）	casxi-build@4e75e60	YAML 头没有 baseline；修复后 kyto@4e75e60 不再由本条建出
+B01	b	progress/history/koine/2026-11-19-a02-t01-batch5.md:19	main@	koine@02c186b（反向链接丢弃）	casxi-build@02c186b	由正文的提及新建（join.ts 第 7 步）；1 处
+B02	b	progress/history/koine/2026-11-20-g01-t00-close.md:19	main@	koine@053992b（反向链接丢弃）	casxi-build@053992b	已有实体；1 处
+B03	b	progress/history/koine/2026-11-19-a01-t00-close.md:19	main@	koine@05997f9（反向链接丢弃）	casxi-build@05997f9	已有实体；1 处
+B04	b	progress/history/koine/2026-11-19-a01-t01-close.md:36;progress/history/koine/2026-11-19-c00-t03-batch1.md:17	main@	koine@0ac94b3（反向链接丢弃）	casxi-build@0ac94b3	已有实体；2 处
+B05	b	progress/history/koine/2026-11-22-g02-t00-batch2.md:18;progress/history/koine/2026-11-22-g02-t00-batch2.md:20	main@	koine@0af464a（反向链接丢弃）	casxi-build@0af464a	已有实体；2 处
+B06	b	progress/history/koine/2026-11-19-a01-t00-batch1.md:17;progress/history/koine/2026-11-19-a01-t00-close.md:34	main@	koine@0c02126（反向链接丢弃）	casxi-build@0c02126	已有实体；2 处
+B07	b	progress/history/koine/2026-11-19-c00-t03-batch1.md:17	main@	koine@0d0900a（反向链接丢弃）	casxi-build@0d0900a	由正文的提及新建（join.ts 第 7 步）；1 处
+B08	b	progress/history/koine/2026-11-21-a02-t00-batch2.md:19;progress/history/koine/2026-11-21-a02-t00-batch2.md:29	koine main@;main@	koine@0efdaeb（反向链接丢弃）	casxi-build@0efdaeb	已有实体；2 处
+B09	b	progress/history/koine/2026-11-19-a01-t01-batch1.md:17;progress/history/koine/2026-11-19-a01-t01-close.md:31	main@	koine@166f0a0（反向链接丢弃）	casxi-build@166f0a0	由正文的提及新建（join.ts 第 7 步）；2 处
+B10	b	progress/history/koine/2026-11-18-a02-t01-batch1.md:19	main@	koine@1b4fa24（反向链接丢弃）	casxi-build@1b4fa24	已有实体；1 处
+B11	b	progress/history/koine/2026-11-18-g00-t02-close.md:53	main@	koine@240190a（反向链接丢弃）	casxi-build@240190a	已有实体；1 处
+B12	b	progress/history/koine/2026-11-18-g00-t00-batch1.md:15	main@	koine@278de36（反向链接丢弃）	casxi-build@278de36	由正文的提及新建（join.ts 第 7 步）；1 处
+B13	b	progress/history/koine/2026-11-20-a01-t04-batch1.md:16;progress/history/koine/2026-11-20-a01-t04-batch1.md:18	main@	koine@27b7811（反向链接丢弃）	casxi-build@27b7811	由正文的提及新建（join.ts 第 7 步）；2 处
+B14	b	progress/history/koine/2026-11-17-founding.md:13	casxi-atlas main@	koine@2d93946（反向链接丢弃）	casxi-atlas@2d93946	仍连不上；1 处；写的是 casxi-atlas，按所写的仓库读（DD-84）
+B15	b	progress/history/koine/2026-11-19-c00-t03-close.md:19	main@	koine@309cd29（反向链接丢弃）	casxi-build@309cd29	已有实体；1 处
+B16	b	progress/history/koine/2026-11-20-a01-t04-start.md:33	koine main@	koine@334849c（反向链接丢弃）	casxi-build@334849c	已有实体；1 处
+B17	b	progress/history/koine/2026-11-18-a00-t00-close.md:18;progress/history/koine/2026-11-18-a00-t00-start.md:13;progress/history/koine/2026-11-18-g00-t00-batch1.md:15;progress/history/koine/2026-11-18-g00-t00-batch1.md:17;progress/history/koine/2026-11-18-g00-t00-start.md:13	koine main@;main@	koine@3798196（反向链接丢弃）	casxi-build@3798196	已有实体；5 处
+B18	b	progress/history/koine/2026-11-19-a01-t01-batch1.md:32	main@	koine@3e5f2b1（反向链接丢弃）	casxi-build@3e5f2b1	由正文的提及新建（join.ts 第 7 步）；1 处
+B19	b	progress/history/koine/2026-11-17-founding.md:13;progress/history/koine/2026-11-17-founding.md:55	casxi-build main@;main@	koine@3e71f3c（反向链接丢弃）	casxi-build@3e71f3c	已有实体；2 处
+B20	b	progress/history/koine/2026-11-21-a02-t00-batch1.md:17	main@	koine@41500e6（反向链接丢弃）	casxi-build@41500e6	已有实体；1 处
+B21	b	progress/history/koine/2026-11-18-g00-t02-batch1.md:15;progress/history/koine/2026-11-18-g00-t02-start.md:12	koine main@;main@	koine@4df2bbb（反向链接丢弃）	casxi-build@4df2bbb	已有实体；2 处
+B22	b	progress/history/koine/2026-11-19-a02-t01-batch4.md:19	main@	koine@4e75e60（反向链接丢弃）	casxi-build@4e75e60	已有实体；1 处
+B23	b	progress/history/koine/2026-11-21-a02-t00-close.md:20	main@	koine@52304dc（反向链接丢弃）	casxi-build@52304dc	已有实体；1 处
+B24	b	progress/history/koine/2026-11-18-a00-t00-close.md:18;progress/history/koine/2026-11-18-a00-t00-close.md:30	main@	koine@5b5b4fc（反向链接丢弃）	casxi-build@5b5b4fc	由正文的提及新建（join.ts 第 7 步）；2 处
+B25	b	progress/history/koine/2026-11-18-g00-t01-batch1.md:15	main@	koine@5bcfc68（反向链接丢弃）	casxi-build@5bcfc68	由正文的提及新建（join.ts 第 7 步）；1 处
+B26	b	progress/history/koine/2026-11-19-a02-t01-batch6.md:19	main@	koine@5c0446a（反向链接丢弃）	casxi-build@5c0446a	已有实体；1 处
+B27	b	progress/history/koine/2026-11-19-a01-t01-batch1.md:33	main@	koine@651abd0（反向链接丢弃）	casxi-build@651abd0	由正文的提及新建（join.ts 第 7 步）；1 处
+B28	b	progress/history/koine/2026-11-19-a02-t01-batch3.md:20;progress/history/koine/2026-11-19-g00-t03-batch1.md:15;progress/history/koine/2026-11-19-g00-t03-start.md:34	koine main@;main@	koine@662966d（反向链接丢弃）	casxi-build@662966d	已有实体；3 处
+B29	b	progress/history/koine/2026-11-21-g02-t00-dd86-plan-change.md:14;progress/history/koine/2026-11-21-g02-t00-dd86-plan-change.md:52	koine main@	koine@6d59201（反向链接丢弃）	casxi-build@6d59201	已有实体；2 处
+B30	b	progress/history/koine/2026-11-19-a01-t00-close.md:19;progress/history/koine/2026-11-19-a01-t00-close.md:21	main@	koine@6f56073（反向链接丢弃）	casxi-build@6f56073	由正文的提及新建（join.ts 第 7 步）；2 处
+B31	b	progress/history/koine/2026-11-18-a02-t01-batch2.md:20	main@	koine@71ab13b（反向链接丢弃）	casxi-build@71ab13b	已有实体；1 处
+B32	b	progress/history/koine/2026-11-18-a02-t01-batch2.md:20;progress/history/koine/2026-11-18-a02-t01-start.md:64	main@	koine@728656b（反向链接丢弃）	casxi-build@728656b	由正文的提及新建（join.ts 第 7 步）；2 处
+B33	b	progress/history/koine/2026-11-21-a02-t00-close.md:20;progress/history/koine/2026-11-22-g02-t00-batch2.md:18;progress/history/koine/2026-11-22-g02-t00-batch2.md:53	main@	koine@72cc705（反向链接丢弃）	casxi-build@72cc705	已有实体；3 处
+B34	b	progress/history/koine/2026-11-21-findings-plan-change.md:21;progress/history/koine/2026-11-21-findings-plan-change.md:81	koine main@	koine@7364cd9（反向链接丢弃）	casxi-build@7364cd9	已有实体；2 处
+B35	b	progress/history/koine/2026-11-20-g01-t00-close.md:19	main@	koine@7438711（反向链接丢弃）	casxi-build@7438711	已有实体；1 处
+B36	b	progress/history/koine/2026-11-19-a01-t00-start.md:32;progress/history/koine/2026-11-19-g00-t03-close.md:20	koine main@;main@	koine@7975622（反向链接丢弃）	casxi-build@7975622	已有实体；2 处
+B37	b	progress/history/koine/2026-11-19-a02-t01-batch4.md:19	main@	koine@7aedb70（反向链接丢弃）	casxi-build@7aedb70	由正文的提及新建（join.ts 第 7 步）；1 处
+B38	b	progress/history/koine/2026-11-18-a02-t01-start.md:84;progress/history/koine/2026-11-19-c00-t03-close.md:19	main@	koine@7c46ca2（反向链接丢弃）	casxi-build@7c46ca2	由正文的提及新建（join.ts 第 7 步）；2 处
+B39	b	progress/history/koine/2026-11-20-a01-t04-close.md:19;progress/history/koine/2026-11-20-a01-t04-close.md:21;progress/history/koine/2026-11-20-a01-t04-close.md:32	main@	koine@83235ec（反向链接丢弃）	casxi-build@83235ec	已有实体；3 处
+B40	b	progress/history/koine/2026-11-19-a01-t00-batch1.md:17	main@	koine@848db09（反向链接丢弃）	casxi-build@848db09	由正文的提及新建（join.ts 第 7 步）；1 处
+B41	b	progress/history/koine/2026-11-21-a02-t00-batch2.md:19;progress/history/koine/2026-11-21-dd94-dd89-plan-change.md:20	koine main@;main@	koine@8545262（反向链接丢弃）	casxi-build@8545262	已有实体；2 处
+B42	b	progress/history/koine/2026-11-20-a02-t02-dd71-plan-change.md:15;progress/history/koine/2026-11-21-g01-t01-close.md:18	koine main@;main@	koine@88f2e1d（反向链接丢弃）	casxi-build@88f2e1d	已有实体；2 处
+B43	b	progress/history/koine/2026-11-19-a01-t01-close.md:19;progress/history/koine/2026-11-19-c00-t03-batch2.md:17	main@	koine@8e98234（反向链接丢弃）	casxi-build@8e98234	已有实体；2 处
+B44	b	progress/history/koine/2026-11-20-a01-t05-plan-change.md:21;progress/history/koine/2026-11-20-a01-t05-plan-change.md:66;progress/history/koine/2026-11-20-a01-t05-plan-change.md:67	koine main@;main@	koine@8f8f2ea（反向链接丢弃）	casxi-build@8f8f2ea	已有实体；3 处
+B45	b	progress/history/koine/2026-11-18-g00-t01-batch1.md:15;progress/history/koine/2026-11-18-g00-t01-start.md:13	koine main@;main@	koine@8ffe3b7（反向链接丢弃）	casxi-build@8ffe3b7	已有实体；2 处
+B46	b	progress/history/koine/2026-11-19-g00-t03-batch1.md:15	main@	koine@9c9ada9（反向链接丢弃）	casxi-build@9c9ada9	由正文的提及新建（join.ts 第 7 步）；1 处
+B47	b	progress/history/koine/2026-11-18-c00-t00-batch1.md:29	main@	koine@9faf1b8（反向链接丢弃）	casxi-build@9faf1b8	由正文的提及新建（join.ts 第 7 步）；1 处
+B48	b	progress/history/koine/2026-11-17-founding.md:13;progress/history/koine/2026-11-17-founding.md:55	main@	koine@a569d1b（反向链接丢弃）	casxi-build@a569d1b	已有实体；2 处
+B49	b	progress/history/koine/2026-11-20-a02-t00-start.md:35;progress/history/koine/2026-11-20-a02-t02-plan-change.md:14;progress/history/koine/2026-11-20-g01-t01-batch2.md:16	koine main@;main@	koine@ad2567b（反向链接丢弃）	casxi-build@ad2567b	已有实体；3 处
+B50	b	progress/history/koine/2026-11-18-g00-t01-close.md:20	main@	koine@ad6a635（反向链接丢弃）	casxi-build@ad6a635	已有实体；1 处
+B51	b	progress/history/koine/2026-11-19-a01-t01-close.md:19	main@	koine@ae9b28b（反向链接丢弃）	casxi-build@ae9b28b	由正文的提及新建（join.ts 第 7 步）；1 处
+B52	b	progress/history/koine/2026-11-21-a02-t00-batch1.md:17;progress/history/koine/2026-11-21-a02-t00-batch1.md:32	main@	koine@afea2cd（反向链接丢弃）	casxi-build@afea2cd	已有实体；2 处
+B53	b	progress/history/koine/2026-11-19-a01-t00-batch1.md:29	main@	koine@b0896ce（反向链接丢弃）	casxi-build@b0896ce	由正文的提及新建（join.ts 第 7 步）；1 处
+B54	b	progress/history/koine/2026-11-20-a01-t05-close.md:19;progress/history/koine/2026-11-20-a01-t05-close.md:21;progress/history/koine/2026-11-20-g01-t01-batch1.md:16	main@	koine@b312cfb（反向链接丢弃）	casxi-build@b312cfb	由正文的提及新建（join.ts 第 7 步）；3 处
+B55	b	progress/history/koine/2026-11-19-c00-t03-batch2.md:17;progress/history/koine/2026-11-19-c00-t03-batch2.md:54	main@	koine@bf53cc2（反向链接丢弃）	casxi-build@bf53cc2	已有实体；2 处
+B56	b	progress/history/koine/2026-11-21-dd94-dd89-plan-change.md:20;progress/history/koine/2026-11-21-dd94-dd89-plan-change.md:78;progress/history/koine/2026-11-21-g02-t00-batch1.md:15	koine main@	koine@c06e47d（反向链接丢弃）	casxi-build@c06e47d	已有实体；3 处
+B57	b	progress/history/koine/2026-11-18-a02-t01-start.md:13;progress/history/koine/2026-11-18-c00-t00-plan-change.md:13;progress/history/koine/2026-11-18-c00-t00-plan-change.md:35;progress/history/koine/2026-11-18-c00-t00-start.md:13	koine main@;main@	koine@c0b177a（反向链接丢弃）	casxi-build@c0b177a	已有实体；4 处
+B58	b	progress/history/koine/2026-11-19-a02-t01-batch3.md:20	main@	koine@c3894d6（反向链接丢弃）	casxi-build@c3894d6	已有实体；1 处
+B59	b	progress/history/koine/2026-11-18-a00-t00-close.md:32;progress/history/koine/2026-11-18-g00-t00-close.md:20;progress/history/koine/2026-11-18-g00-t00-plan-change.md:13	koine main@;main@	koine@c3c7c02（反向链接丢弃）	casxi-build@c3c7c02	已有实体；3 处
+B60	b	progress/history/koine/2026-11-20-a01-t04-plan-change.md:17;progress/history/koine/2026-11-20-a01-t04-plan-change.md:55	koine main@;main@	koine@c7ba27b（反向链接丢弃）	casxi-build@c7ba27b	已有实体；2 处
+B61	b	progress/history/koine/2026-11-22-g02-t00-close.md:18;progress/history/koine/2026-11-22-g02-t00-close.md:49	main@	koine@cc8e787（反向链接丢弃）	casxi-build@cc8e787	由正文的提及新建（join.ts 第 7 步）；2 处
+B62	b	progress/history/koine/2026-11-17-founding.md:74	main@	koine@d0d702a（反向链接丢弃）	casxi-build@d0d702a	已有实体；1 处
+B63	b	progress/history/koine/2026-11-17-founding.md:13	main@	koine@d53fb0b（反向链接丢弃）	casxi-build@d53fb0b	已有实体；1 处
+B64	b	progress/history/koine/2026-11-18-a02-t01-batch1.md:19	main@	koine@d7374bb（反向链接丢弃）	casxi-build@d7374bb	已有实体；1 处
+B65	b	progress/history/koine/2026-11-19-a01-t01-batch1.md:17	main@	koine@e083dc3（反向链接丢弃）	casxi-build@e083dc3	已有实体；1 处
+B66	b	progress/history/koine/2026-11-20-g01-t01-plan-change.md:18	koine main@	koine@e3f885f（反向链接丢弃）	casxi-build@e3f885f	已有实体；1 处
+B67	b	progress/history/koine/2026-11-20-a01-t05-start.md:62	main@	koine@e88e9ce（反向链接丢弃）	casxi-build@e88e9ce	由正文的提及新建（join.ts 第 7 步）；1 处
+B68	b	progress/history/koine/2026-11-18-c00-t00-batch1.md:15	main@	koine@e96a6db（反向链接丢弃）	casxi-build@e96a6db	已有实体；1 处
+B69	b	progress/history/koine/2026-11-19-a01-t01-start.md:34;progress/history/koine/2026-11-19-c00-t03-start.md:35	koine main@	koine@ea7f9aa（反向链接丢弃）	casxi-build@ea7f9aa	已有实体；2 处
+B70	b	progress/history/koine/2026-11-20-a01-t04-batch1.md:16	main@	koine@f013b76（反向链接丢弃）	casxi-build@f013b76	由正文的提及新建（join.ts 第 7 步）；1 处
+B71	b	progress/history/koine/2026-11-19-a02-t01-batch5.md:19;progress/history/koine/2026-11-19-a02-t01-batch6.md:19;progress/history/koine/2026-11-19-g01-t00-start.md:34	koine main@;main@	koine@f1bf14c（反向链接丢弃）	casxi-build@f1bf14c	已有实体；3 处
+B72	b	progress/history/koine/2026-11-18-c00-t00-close.md:17	main@	koine@f2023b1（反向链接丢弃）	casxi-build@f2023b1	由正文的提及新建（join.ts 第 7 步）；1 处
+B73	b	progress/history/koine/2026-11-20-a01-t05-start.md:32;progress/history/koine/2026-11-20-g01-t01-start.md:35	koine main@	koine@f43ff06（反向链接丢弃）	casxi-build@f43ff06	已有实体；2 处
+B74	b	progress/history/koine/2026-11-18-g00-t02-close.md:20	main@	koine@f97ea3e（反向链接丢弃）	casxi-build@f97ea3e	已有实体；1 处
+C001	c	archive/progress/history/cas/2026-10-13-target-scope-planning.md:7	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）；归档目录
+C002	c	archive/progress/history/cas/2026-10-14-documentation-and-testing-conventions.md:7	casxi-cas main@（隔 origin/）	casxi-build@9d14d31（反向链接丢弃）	casxi-cas@9d14d31	由正文的提及新建（join.ts 第 7 步）；归档目录
+C003	c	archive/progress/history/cas/2026-10-14-formal-toolchain-probe.md:7	casxi-system main@（隔 origin/）	casxi-build@75dd5e1（反向链接丢弃）	casxi-system@75dd5e1	由正文的提及新建（join.ts 第 7 步）；归档目录
+C004	c	archive/progress/history/cas/2026-10-14-rust-only-acceptance.md:7	casxi-cas main@（隔反引号）	casxi-build@cb073fe（反向链接丢弃）	casxi-cas@cb073fe	由正文的提及新建（join.ts 第 7 步）；归档目录
+C005	c	archive/progress/history/cas/2026-10-16-context-spec-review.md:7	casxi-cas main@（隔反引号）	casxi-build@bda63ec（反向链接丢弃）	casxi-cas@bda63ec	由正文的提及新建（join.ts 第 7 步）；归档目录
+C006	c	archive/progress/history/cas/2026-10-18-component-spec-rereview.md:7	casxi-cas main@（隔反引号）	casxi-build@b3cb469（反向链接丢弃）	casxi-cas@b3cb469	由正文的提及新建（join.ts 第 7 步）；归档目录
+C007	c	archive/progress/history/system/2026-10-26-rust-test-rewrite-plan.md:9	casxi-system main@（隔反引号）	casxi-build@841663a（反向链接丢弃）	casxi-system@841663a	由正文的提及新建（join.ts 第 7 步）；归档目录
+C008	c	archive/progress/history/system/2026-10-31-plan-gap-review.md:8	casxi-cas main@（隔反引号）	casxi-build@095ceee（反向链接丢弃）	casxi-cas@095ceee	已有实体；归档目录
+C009	c	archive/progress/history/system/2026-10-31-plan-gap-review.md:8	casxi-system main@（隔反引号）	casxi-build@bcdc1ac（反向链接丢弃）	casxi-system@bcdc1ac	已有实体；归档目录
+C010	c	archive/progress/history/system/2026-11-01-m20-t02-tests-handoff.md:3	casxi-system main@	casxi-build@bcdc1ac（反向链接丢弃）	casxi-system@bcdc1ac	已有实体；归档目录
+C011	c	archive/progress/history/system/2026-11-01-m20-t03-scripts-ownership.md:3	casxi-system main@	casxi-build@bcdc1ac（反向链接丢弃）	casxi-system@bcdc1ac	已有实体；归档目录
+C012	c	progress/history/kalyx/2026-11-06-refoundation.md:16	krepi main@	kalyx@02d9ef4（反向链接丢弃）	krepi@02d9ef4	已有实体
+C013	c	progress/history/kalyx/2026-11-12-f03-t02-plan-change.md:14	casxi-build main@	kalyx@191edbc（反向链接丢弃）	casxi-build@191edbc	已有实体
+C014	c	progress/history/kalyx/2026-11-14-v01-t00-p06-plan-change.md:14	casxi-build main@	kalyx@79b0ffb（反向链接丢弃）	casxi-build@79b0ffb	已有实体
+C015	c	progress/history/kalyx/2026-11-14-v01-t00-plan-change.md:14	casxi-build main@	kalyx@4507987（反向链接丢弃）	casxi-build@4507987	已有实体
+C016	c	progress/history/kalyx/2026-11-14-v01-t00-proof-budget-plan-change.md:13	casxi-build main@	kalyx@c3c1207（反向链接丢弃）	casxi-build@c3c1207	已有实体
+C017	c	progress/history/kalyx/2026-11-17-krepi-adr0052-plan-change.md:13	casxi-build main@	kalyx@d044c54（反向链接丢弃）	casxi-build@d044c54	已有实体
+C018	c	progress/history/kalyx/2026-11-21-slot-check-plan-change.md:13	koine main@	kalyx@2ae3574（连到错建的实体）	casxi-build@2ae3574	已有实体
+C019	c	progress/history/kalyx/2026-11-21-slot-check-plan-change.md:30	koine main@	kalyx@2ae3574（连到错建的实体）	casxi-build@2ae3574	已有实体
+C020	c	progress/history/kosmo/2026-11-08-founding.md:15	kalyx main@	kosmo@f9ca441（反向链接丢弃）	kalyx@f9ca441	已有实体
+C021	c	progress/history/kosmo/2026-11-09-long-term-plan.md:16	krepi main@	kosmo@73b8aaa（反向链接丢弃）	krepi@73b8aaa	已有实体
+C022	c	progress/history/kosmo/2026-11-11-f04-t02-batch1.md:16	casxi-build main@	kosmo@7ed97f3（反向链接丢弃）	casxi-build@7ed97f3	已有实体
+C023	c	progress/history/kosmo/2026-11-11-f04-t02-start.md:13	casxi-build main@	kosmo@7ed97f3（反向链接丢弃）	casxi-build@7ed97f3	已有实体
+C024	c	progress/history/kosmo/2026-11-12-f00-t01-start.md:15	casxi-build main@	kosmo@2711d64（反向链接丢弃）	casxi-build@2711d64	已有实体
+C025	c	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md:16	casxi-build main@	kosmo@833f55d（反向链接丢弃）	casxi-build@833f55d	已有实体
+C026	c	progress/history/kosmo/2026-11-13-f00-t00-start.md:13	casxi-build main@	kosmo@18f291c（反向链接丢弃）	casxi-build@18f291c	已有实体
+C027	c	progress/history/kosmo/2026-11-13-f00-t02-start.md:14	casxi-build main@	kosmo@946a28a（反向链接丢弃）	casxi-build@946a28a	已有实体
+C028	c	progress/history/kosmo/2026-11-13-version-column.md:15	casxi-build main@	kosmo@c41e64e（反向链接丢弃）	casxi-build@c41e64e	已有实体
+C029	c	progress/history/kosmo/2026-11-15-f00-t03-start.md:14	casxi-build main@	kosmo@634c85f（反向链接丢弃）	casxi-build@634c85f	已有实体
+C030	c	progress/history/kosmo/2026-11-15-f01-t00-start.md:14	casxi-build main@	kosmo@7b8e2de（反向链接丢弃）	casxi-build@7b8e2de	已有实体
+C031	c	progress/history/kosmo/2026-11-15-f04-t00-batch1.md:17	casxi-build main@	kosmo@3b1ea82（反向链接丢弃）	casxi-build@3b1ea82	已有实体
+C032	c	progress/history/kosmo/2026-11-15-f04-t00-start.md:14	casxi-build main@	kosmo@97b95e0（反向链接丢弃）	casxi-build@97b95e0	已有实体
+C033	c	progress/history/kosmo/2026-11-15-f04-t00-start.md:16	kalyx main@	kosmo@fb5f365（反向链接丢弃）	kalyx@fb5f365	已有实体
+C034	c	progress/history/kosmo/2026-11-16-f00-t03-batch1.md:18	casxi-build main@	kosmo@b381b74（反向链接丢弃）	casxi-build@b381b74	已有实体
+C035	c	progress/history/kosmo/2026-11-16-f04-t04-batch1.md:16	casxi-build main@	kosmo@09e2f91（反向链接丢弃）	casxi-build@09e2f91	由正文的提及新建（join.ts 第 7 步）
+C036	c	progress/history/kosmo/2026-11-16-f04-t04-start.md:15	casxi-build main@	kosmo@08a9aa2（反向链接丢弃）	casxi-build@08a9aa2	已有实体
+C037	c	progress/history/kosmo/2026-11-16-f04-t04-start.md:17	krepi main@	kosmo@e099b40（反向链接丢弃）	krepi@e099b40	已有实体
+C038	c	progress/history/kosmo/2026-11-17-adr0052-plan-change.md:15	casxi-build main@	kosmo@a569d1b（反向链接丢弃）	casxi-build@a569d1b	已有实体
+C039	c	progress/history/kosmo/2026-11-17-f01-t01-start.md:14	casxi-build main@	kosmo@35e390a（反向链接丢弃）	casxi-build@35e390a	已有实体
+C040	c	progress/history/kosmo/2026-11-18-f02-t00-start.md:14	koine main@	kosmo@4df2bbb（反向链接丢弃）	casxi-build@4df2bbb	已有实体
+C041	c	progress/history/kosmo/2026-11-18-f02-t00-start.md:28	kalyx main@	kosmo@146cb00（反向链接丢弃）	kalyx@146cb00	已有实体
+C042	c	progress/history/krepi/2026-11-03-f00-t00-start.md:14	build main@	krepi@58fe415（反向链接丢弃）	casxi-build@58fe415	已有实体
+C043	c	progress/history/krepi/2026-11-03-f00-t00-start.md:14	casxi-system main@	krepi@ec8305c（反向链接丢弃）	casxi-system@ec8305c	已有实体
+C044	c	progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md:12	casxi-build main@	krepi@2544a88（反向链接丢弃）	casxi-build@2544a88	已有实体
+C045	c	progress/history/krepi/2026-11-03-plan-change.md:13	casxi-build main@	krepi@a63d88b（反向链接丢弃）	casxi-build@a63d88b	已有实体
+C046	c	progress/history/krepi/2026-11-03-plan-change.md:13	casxi-cas main@（隔 origin/）	krepi@bc5e9de（反向链接丢弃）	casxi-cas@bc5e9de	已有实体
+C047	c	progress/history/krepi/2026-11-03-refoundation.md:12	casxi-system main@	krepi@154566a（反向链接丢弃）	casxi-system@154566a	已有实体
+C048	c	progress/history/krepi/2026-11-03-refoundation.md:12	casxi-build main@	krepi@28a9f5b（反向链接丢弃）	casxi-build@28a9f5b	已有实体
+C049	c	progress/history/krepi/2026-11-03-refoundation.md:12	casxi-cas main@	krepi@29226d1（反向链接丢弃）	casxi-cas@29226d1	已有实体
+C050	c	progress/history/krepi/2026-11-04-f00-t01-start.md:13	casxi-build main@	krepi@1a5847e（反向链接丢弃）	casxi-build@1a5847e	已有实体
+C051	c	progress/history/krepi/2026-11-04-f00-t07-close.md:18	kalyx main@	krepi@af403dd（反向链接丢弃）	kalyx@af403dd	仍连不上
+C052	c	progress/history/krepi/2026-11-04-f00-t07-close.md:18	kosmo main@	krepi@d3eb41c（反向链接丢弃）	kosmo@d3eb41c	仍连不上
+C053	c	progress/history/krepi/2026-11-04-f00-t07-start.md:13	kalyx main@	krepi@31bf04c（反向链接丢弃）	kalyx@31bf04c	已有实体
+C054	c	progress/history/krepi/2026-11-04-f00-t07-start.md:13	casxi-build main@	krepi@3882452（反向链接丢弃）	casxi-build@3882452	已有实体
+C055	c	progress/history/krepi/2026-11-04-f00-t07-start.md:13	kosmo main@	krepi@6b4f633（反向链接丢弃）	kosmo@6b4f633	已有实体
+C056	c	progress/history/krepi/2026-11-04-f01-t00-start.md:13	casxi-build main@	krepi@0581d0f（反向链接丢弃）	casxi-build@0581d0f	已有实体
+C057	c	progress/history/krepi/2026-11-04-f01-t01-start.md:13	casxi-build main@	krepi@0581d0f（反向链接丢弃）	casxi-build@0581d0f	已有实体
+C058	c	progress/history/krepi/2026-11-04-f01-t06-start.md:13	casxi-build main@	krepi@0581d0f（反向链接丢弃）	casxi-build@0581d0f	已有实体
+C059	c	progress/history/krepi/2026-11-05-f00-t02-start.md:13	kalyx main@	krepi@4bdc6db（反向链接丢弃）	kalyx@4bdc6db	已有实体
+C060	c	progress/history/krepi/2026-11-05-f00-t02-start.md:13	casxi-build main@	krepi@5fe751c（反向链接丢弃）	casxi-build@5fe751c	已有实体
+C061	c	progress/history/krepi/2026-11-05-f00-t02-start.md:13	kosmo main@	krepi@d69db12（反向链接丢弃）	kosmo@d69db12	已有实体
+C062	c	progress/history/krepi/2026-11-05-f00-t03-start.md:14	casxi-build main@	krepi@498c8ad（反向链接丢弃）	casxi-build@498c8ad	已有实体
+C063	c	progress/history/krepi/2026-11-05-proof-gate-plan-change.md:14	casxi-build main@	krepi@c5c17af（反向链接丢弃）	casxi-build@c5c17af	已有实体
+C064	c	progress/history/krepi/2026-11-05-v00-t00-start.md:17	casxi-build main@	krepi@eabe4f6（反向链接丢弃）	casxi-build@eabe4f6	已有实体
+C065	c	progress/history/krepi/2026-11-07-v00-t09-start.md:17	casxi-build main@	krepi@6ad4453（反向链接丢弃）	casxi-build@6ad4453	已有实体
+C066	c	progress/history/krepi/2026-11-08-f00-t06-start.md:15	casxi-build main@	krepi@d3c97da（反向链接丢弃）	casxi-build@d3c97da	已有实体
+C067	c	progress/history/krepi/2026-11-08-f00-t06-start.md:17	kosmo main@	krepi@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+C068	c	progress/history/krepi/2026-11-08-f00-t06-start.md:17	kalyx main@	krepi@f9ca441（反向链接丢弃）	kalyx@f9ca441	已有实体
+C069	c	progress/history/krepi/2026-11-08-f01-t02-batch1.md:16	casxi-build main@	krepi@864a4a6（反向链接丢弃）	casxi-build@864a4a6	已有实体
+C070	c	progress/history/krepi/2026-11-08-f01-t02-start.md:16	casxi-build main@	krepi@92a4736（反向链接丢弃）	casxi-build@92a4736	已有实体
+C071	c	progress/history/krepi/2026-11-08-f02-t00-start.md:16	casxi-build main@	krepi@d3c97da（反向链接丢弃）	casxi-build@d3c97da	已有实体
+C072	c	progress/history/krepi/2026-11-08-plan-change.md:13	casxi-build main@	krepi@802b60b（反向链接丢弃）	casxi-build@802b60b	已有实体
+C073	c	progress/history/krepi/2026-11-09-f00-t08-start.md:15	casxi-build main@	krepi@57e383d（反向链接丢弃）	casxi-build@57e383d	已有实体
+C074	c	progress/history/krepi/2026-11-09-f00-t08-start.md:17	kosmo main@	krepi@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+C075	c	progress/history/krepi/2026-11-09-f00-t08-start.md:17	kalyx main@	krepi@f9ca441（反向链接丢弃）	kalyx@f9ca441	已有实体
+C076	c	progress/history/krepi/2026-11-09-f01-t02-batch2.md:16	casxi-build main@	krepi@960cc1a（反向链接丢弃）	casxi-build@960cc1a	已有实体
+C077	c	progress/history/krepi/2026-11-09-f01-t02-decisions.md:18	casxi-build main@	krepi@892cd44（反向链接丢弃）	casxi-build@892cd44	已有实体
+C078	c	progress/history/krepi/2026-11-09-f01-t03-batch1.md:17	casxi-build main@	krepi@fb262b1（反向链接丢弃）	casxi-build@fb262b1	已有实体
+C079	c	progress/history/krepi/2026-11-09-f01-t03-batch2.md:17	casxi-build main@	krepi@fb262b1（反向链接丢弃）	casxi-build@fb262b1	已有实体
+C080	c	progress/history/krepi/2026-11-09-f01-t03-decisions.md:18	casxi-build main@	krepi@5d6ba28（反向链接丢弃）	casxi-build@5d6ba28	已有实体
+C081	c	progress/history/krepi/2026-11-09-f01-t03-start.md:16	casxi-build main@	krepi@57e383d（反向链接丢弃）	casxi-build@57e383d	已有实体
+C082	c	progress/history/krepi/2026-11-09-f02-t04-start.md:17	casxi-build main@	krepi@57e383d（反向链接丢弃）	casxi-build@57e383d	已有实体
+C083	c	progress/history/krepi/2026-11-10-f03-t07-start.md:16	casxi-build main@	krepi@eb4593d（反向链接丢弃）	casxi-build@eb4593d	已有实体
+C084	c	progress/history/krepi/2026-11-10-f03-t08-start.md:16	casxi-build main@	krepi@8db578a（反向链接丢弃）	casxi-build@8db578a	已有实体
+C085	c	progress/history/krepi/2026-11-10-f03-t09-start.md:17	casxi-build main@	krepi@eb4593d（反向链接丢弃）	casxi-build@eb4593d	已有实体
+C086	c	progress/history/krepi/2026-11-10-v00-t06-start.md:17	casxi-build main@	krepi@eb4593d（反向链接丢弃）	casxi-build@eb4593d	已有实体
+C087	c	progress/history/krepi/2026-11-11-f04-t08-start.md:19	casxi-build main@	krepi@f478324（反向链接丢弃）	casxi-build@f478324	已有实体
+C088	c	progress/history/krepi/2026-11-12-v00-t07-start.md:15	casxi-build main@	krepi@2711d64（反向链接丢弃）	casxi-build@2711d64	已有实体
+C089	c	progress/history/krepi/2026-11-13-v00-t05-start.md:16	casxi-build main@	krepi@5d25c43（反向链接丢弃）	casxi-build@5d25c43	已有实体
+C090	c	progress/history/krepi/2026-11-14-plan-change.md:14	casxi-build main@	krepi@ad6f324（反向链接丢弃）	casxi-build@ad6f324	已有实体
+C091	c	progress/history/krepi/2026-11-14-v00-t12-plan-change.md:16	casxi-build main@	krepi@47ab431（反向链接丢弃）	casxi-build@47ab431	已有实体
+C092	c	progress/history/krepi/2026-11-15-f01-t04-batch1.md:22	casxi-build main@	krepi@3b1ea82（反向链接丢弃）	casxi-build@3b1ea82	已有实体
+C093	c	progress/history/krepi/2026-11-15-f01-t04-batch2.md:22	casxi-build main@	krepi@b0d1a76（反向链接丢弃）	casxi-build@b0d1a76	已有实体
+C094	c	progress/history/krepi/2026-11-15-f01-t04-decisions.md:20	casxi-build main@	krepi@a926033（反向链接丢弃）	casxi-build@a926033	已有实体
+C095	c	progress/history/krepi/2026-11-15-f01-t04-start.md:15	casxi-build main@	krepi@6c6c60a（反向链接丢弃）	casxi-build@6c6c60a	已有实体
+C096	c	progress/history/krepi/2026-11-15-v00-t12-start.md:17	casxi-build main@	krepi@13c1708（反向链接丢弃）	casxi-build@13c1708	已有实体
+C097	c	progress/history/krepi/2026-11-16-long-term-plan.md:14	casxi-build main@	krepi@d09ad4e（反向链接丢弃）	casxi-build@d09ad4e	已有实体
+C098	c	progress/history/krepi/2026-11-16-v01-t00-start.md:18	casxi-build main@	krepi@fd36320（反向链接丢弃）	casxi-build@fd36320	已有实体
+C099	c	progress/history/krepi/2026-11-18-v00-t13-plan-change.md:17	koine main@	krepi@3798196（连到错建的实体）	casxi-build@3798196	已有实体
+C100	c	progress/history/krepi/2026-11-19-f02-t01-start.md:40	koine main@	krepi@0ac94b3（反向链接丢弃）	casxi-build@0ac94b3	已有实体
+C101	c	progress/history/krepi/2026-11-19-v00-t14-plan-change.md:18	koine main@	krepi@0d0900a（连到错建的实体）	casxi-build@0d0900a	由正文的提及新建（join.ts 第 7 步）
+C102	c	progress/history/krepi/2026-11-19-v01-t00-cap-plan-change.md:15	koine main@	krepi@d4a7f69（连到错建的实体）	casxi-build@d4a7f69	由正文的提及新建（join.ts 第 7 步）
+C103	c	progress/history/krepi/2026-11-19-v01-t00-cap-plan-change.md:35	koine main@	krepi@d4a7f69（连到错建的实体）	casxi-build@d4a7f69	由正文的提及新建（join.ts 第 7 步）
+C104	c	progress/history/kyto/2026-11-10-reinstantiation.md:13	krepi main@	kyto@8af7f86（反向链接丢弃）	krepi@8af7f86	已有实体
+C105	c	progress/history/kyto/2026-11-11-e00-owner-pause.md:12	casxi-build main@	kyto@4906823（反向链接丢弃）	casxi-build@4906823	已有实体
+C106	c	progress/history/kyto/2026-11-11-h01-first-segment-plan-change.md:12	casxi-build main@	kyto@1606402（反向链接丢弃）	casxi-build@1606402	已有实体
+C107	c	progress/history/kyto/2026-11-11-hil-receipt-plan-change.md:13	casxi-build main@	kyto@c414c63（反向链接丢弃）	casxi-build@c414c63	已有实体
+C108	c	progress/history/kyto/2026-11-11-long-term-plan.md:134	casxi-build main@	kyto@833f55d（反向链接丢弃）	casxi-build@833f55d	已有实体
+C109	c	progress/history/kyto/2026-11-11-m00-t01-owner-pause.md:12	casxi-build main@	kyto@8ebfa53（反向链接丢弃）	casxi-build@8ebfa53	已有实体
+C110	c	progress/history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md:16	casxi-build main@	kyto@5bb064f（反向链接丢弃）	casxi-build@5bb064f	已有实体
+C111	c	progress/history/kyto/2026-11-15-m00-t00-decision.md:19	casxi-build main@	kyto@8924fb7（反向链接丢弃）	casxi-build@8924fb7	已有实体
+C112	c	progress/history/kyto/2026-11-15-m00-t00-runner-plan-change.md:16	casxi-build main@	kyto@13c1708（反向链接丢弃）	casxi-build@13c1708	已有实体
+C113	c	progress/history/kyto/2026-11-16-scope-plan-change.md:18	casxi-build main@	kyto@549794a（反向链接丢弃）	casxi-build@549794a	已有实体
+C114	c	progress/history/kyto/2026-11-17-krepi-renumber-plan-change.md:16	casxi-build main@	kyto@d044c54（反向链接丢弃）	casxi-build@d044c54	已有实体
+C115	c	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md:17	koine main@	kyto@240190a（连到错建的实体）	casxi-build@240190a	已有实体
+C116	c	progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md:14	koine main@	kyto@4e75e60（连到错建的实体）	casxi-build@4e75e60	已有实体
+N01	c-doc	archive/plans/archive/cas-target-scope.md:5	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）；归档目录
+N02	c-doc	docs/decisions/0023-krepi-proof-gate.md:24	krepi main@	casxi-build@80b53df（反向链接丢弃）	krepi@80b53df	已有实体
+N03	c-doc	docs/decisions/0024-kalyx-refoundation.md:41	kalyx main@	casxi-build@28b6f50（反向链接丢弃）	kalyx@28b6f50	已有实体
+N04	c-doc	docs/decisions/0028-kalyx-0.2-instantiation.md:33	kalyx main@	casxi-build@f9ca441（反向链接丢弃）	kalyx@f9ca441	已有实体
+N05	c-doc	docs/decisions/0030-kosmo-project.md:33	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N06	c-doc	docs/decisions/0030-kosmo-project.md:33	kalyx main@	casxi-build@f9ca441（反向链接丢弃）	kalyx@f9ca441	已有实体
+N07	c-doc	docs/decisions/0032-krepi-kernel-crate-layout.md:29	krepi main@	casxi-build@e88909c（反向链接丢弃）	krepi@e88909c	已有实体
+N08	c-doc	docs/decisions/0032-krepi-kernel-crate-layout.md:35	krepi main@	casxi-build@e88909c（反向链接丢弃）	krepi@e88909c	已有实体
+N09	c-doc	docs/decisions/0032-krepi-kernel-crate-layout.md:35	kalyx main@	casxi-build@f9ca441（反向链接丢弃）	kalyx@f9ca441	已有实体
+N10	c-doc	docs/decisions/0033-kosmo-long-term-plan.md:51	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N11	c-doc	docs/decisions/0033-kosmo-long-term-plan.md:51	krepi main@	casxi-build@e88909c（反向链接丢弃）	krepi@e88909c	已有实体
+N12	c-doc	docs/decisions/0036-kyma-into-kyto-and-hil.md:36	kyma main@	casxi-build@3dd6dd9（反向链接丢弃）	kyma@3dd6dd9	仍连不上
+N13	c-doc	docs/decisions/0036-kyma-into-kyto-and-hil.md:36	kyto main@	casxi-build@af28bc5（反向链接丢弃）	kyto@af28bc5	由正文的提及新建（join.ts 第 7 步）
+N14	c-doc	docs/decisions/0039-kyto-form-families-and-cm5-platform.md:40	kyto main@	casxi-build@5c3a799（反向链接丢弃）	kyto@5c3a799	已有实体
+N15	c-doc	docs/decisions/0040-krepi-child-initial-capabilities.md:29	krepi main@	casxi-build@7b131a5（反向链接丢弃）	krepi@7b131a5	已有实体
+N16	c-doc	docs/decisions/0041-kyto-long-term-plan.md:46	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N17	c-doc	docs/decisions/0047-kyto-design-tool-runners.md:22	kyto main@	casxi-build@f447c36（反向链接丢弃）	kyto@f447c36	已有实体
+N18	c-doc	docs/decisions/0048-kyto-cad-toolchain.md:28	kyto main@	casxi-build@f447c36（反向链接丢弃）	kyto@f447c36	已有实体
+N19	c-doc	docs/decisions/0053-kosmo-adr0052-plan-change.md:37	kosmo main@	casxi-build@59a3d6b（反向链接丢弃）	kosmo@59a3d6b	已有实体
+N20	c-doc	docs/decisions/0054-koine-project.md:44	casxi-atlas main@	casxi-build@2d93946（连到该实体）	casxi-atlas@2d93946	仍连不上
+N21	c-doc	docs/governance/metadata.md:258	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N22	c-doc	docs/proposals/krepi-connections.md:12	krepi main@（隔反引号）	casxi-build@177503e（反向链接丢弃）	krepi@177503e	已有实体
+N23	c-doc	docs/proposals/krepi-device-trust.md:13	krepi main@（隔反引号）	casxi-build@3d3c62c（反向链接丢弃）	krepi@3d3c62c	已有实体
+N24	c-doc	docs/proposals/krepi-display-input.md:12	krepi main@（隔反引号）	casxi-build@177503e（反向链接丢弃）	krepi@177503e	已有实体
+N25	c-doc	docs/proposals/krepi-extraction-blockers.md:13	krepi main@	casxi-build@786f3f4（反向链接丢弃）	krepi@786f3f4	已有实体
+N26	c-doc	docs/proposals/krepi-object-abi-vm-execution.md:13	krepi main@（隔反引号）	casxi-build@786f3f4（反向链接丢弃）	krepi@786f3f4	已有实体
+N27	c-doc	docs/proposals/krepi-posix-baseline.md:13	krepi main@（隔反引号）	casxi-build@e88909c（反向链接丢弃）	krepi@e88909c	已有实体
+N28	c-doc	docs/proposals/krepi-process-posix-linux.md:13	krepi main@（隔反引号）	casxi-build@73b8aaa（反向链接丢弃）	krepi@73b8aaa	已有实体
+N29	c-doc	docs/proposals/krepi-proof-gate.md:16	krepi main@	casxi-build@80b53df（反向链接丢弃）	krepi@80b53df	已有实体
+N30	c-doc	docs/proposals/krepi-storage-boot.md:13	krepi main@（隔反引号）	casxi-build@3d3c62c（反向链接丢弃）	krepi@3d3c62c	已有实体
+N31	c-doc	docs/proposals/krepi-threat-model-integrity.md:13	krepi main@	casxi-build@786f3f4（反向链接丢弃）	krepi@786f3f4	已有实体
+N32	c-doc	docs/research/cas-target/a-functions.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N33	c-doc	docs/research/cas-target/b-simplification.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N34	c-doc	docs/research/cas-target/c-symbolic-calculus.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N35	c-doc	docs/research/cas-target/d-equations.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N36	c-doc	docs/research/cas-target/e-differential-equations.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N37	c-doc	docs/research/cas-target/f-algebra-number-theory.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N38	c-doc	docs/research/cas-target/g-linear-algebra.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N39	c-doc	docs/research/cas-target/h-vector-tensor.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N40	c-doc	docs/research/cas-target/i-numerical-approximation.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N41	c-doc	docs/research/cas-target/j-optimization.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N42	c-doc	docs/research/cas-target/k-numerical-differential-equations.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N43	c-doc	docs/research/cas-target/l-units-constants.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N44	c-doc	docs/research/cas-target/m-statistics.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N45	c-doc	docs/research/cas-target/n-finance-dates.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N46	c-doc	docs/research/cas-target/o-language-workflow.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N47	c-doc	docs/research/cas-target/p-interchange.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N48	c-doc	docs/research/cas-target/q-graphics-geometry.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N49	c-doc	docs/research/cas-target/x-cross-cutting.md:3	casxi-cas main@（隔反引号）	casxi-build@d87d2bc（反向链接丢弃）	casxi-cas@d87d2bc	由正文的提及新建（join.ts 第 7 步）
+N50	c-doc	docs/research/kosmo-target-foundations.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N51	c-doc	docs/research/kosmo-target/c-controls.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N52	c-doc	docs/research/kosmo-target/c-controls.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N53	c-doc	docs/research/kosmo-target/e-math-editing.md:3	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N54	c-doc	docs/research/kosmo-target/g-rendering-text.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N55	c-doc	docs/research/kosmo-target/h-desktop-environment.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N56	c-doc	docs/research/kosmo-target/h-desktop-environment.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N57	c-doc	docs/research/kosmo-target/i-platform-integration.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N58	c-doc	docs/research/kosmo-target/j-sdk-compat.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N59	c-doc	docs/research/kosmo-target/k-input-focus.md:3	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N60	c-doc	docs/research/kosmo-target/n-documents-linked-values.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N61	c-doc	docs/research/kosmo-target/n-documents-linked-values.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N62	c-doc	docs/research/kosmo-target/s-display-server.md:3	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N63	c-doc	docs/research/kosmo-target/u-views-first-party-apps.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N64	c-doc	docs/research/kosmo-target/u-views-first-party-apps.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N65	c-doc	docs/research/kosmo-target/w-framework-core.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N66	c-doc	docs/research/kosmo-target/y-math-typesetting.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N67	c-doc	docs/research/kosmo-target/z-engineering-verification.md:5	krepi main@	casxi-build@73b8aaa（反向链接丢弃）	krepi@73b8aaa	已有实体
+N68	c-doc	docs/research/kosmo-target/z-engineering-verification.md:5	kosmo main@	casxi-build@deecfee（反向链接丢弃）	kosmo@deecfee	已有实体
+N69	c-doc	docs/research/kyto-target-foundations.md:3	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N70	c-doc	docs/research/kyto-target-foundations.md:5	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N71	c-doc	docs/research/kyto-target-foundations.md:173	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N72	c-doc	docs/research/kyto-target-foundations.md:201	kyto main@	casxi-build@5c3a799（反向链接丢弃）	kyto@5c3a799	已有实体
+N73	c-doc	docs/research/kyto-target-foundations.md:201	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N74	c-doc	docs/research/kyto-target/b-bench-test.md:3	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N75	c-doc	docs/research/kyto-target/c-carrier-interconnect.md:6	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N76	c-doc	docs/research/kyto-target/c-carrier-interconnect.md:8	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N77	c-doc	docs/research/kyto-target/d-acquisition-expansion.md:3	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N78	c-doc	docs/research/kyto-target/k-keyboard.md:3	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N79	c-doc	docs/research/kyto-target/n-enclosure-assembly.md:3	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N80	c-doc	docs/research/kyto-target/s-display.md:3	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N81	c-doc	docs/research/kyto-target/w-power-thermal.md:5	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N82	c-doc	docs/research/kyto-target/w-power-thermal.md:7	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N83	c-doc	docs/research/kyto-target/z-product-maturity.md:3	kyto main@	casxi-build@69c5268（反向链接丢弃）	kyto@69c5268	已有实体
+N84	c-doc	plans/krepi-0.1.md:230	krepi main@	casxi-build@e823ddc（反向链接丢弃）	krepi@e823ddc	已有实体
+N85	c-doc	plans/krepi-id-migration.md:1153	krepi main@	casxi-build@e823ddc（反向链接丢弃）	krepi@e823ddc	已有实体
+N86	c-doc	plans/krepi-id-migration.md:1204	krepi main@	casxi-build@e823ddc（反向链接丢弃）	krepi@e823ddc	已有实体
+N87	c-doc	progress/projects/koine-0.1.md:141	casxi-atlas main@	casxi-build@2d93946（连到该实体）	casxi-atlas@2d93946	仍连不上
+N88	c-doc	progress/projects/koine-0.1.md:142	casxi-atlas main@	casxi-build@2d93946（连到该实体）	casxi-atlas@2d93946	仍连不上
+D1	d-artifact	progress/history/koine/2026-11-21-a02-t00-batch2.md:16	progress/data/koine-0.1/a02-t00-batch2-checks.tsv	artifact-dropped（merges 只有 85452625）	保留，钉在 c06e47d9	加入本记录的 PR koine#591 的合并提交 c06e47d9 加入了该文件
+D2	d-artifact	progress/history/koine/2026-11-21-a02-t00-batch2.md:16	progress/data/koine-0.1/a02-t00-batch2-review.tsv	artifact-dropped（merges 只有 85452625）	保留，钉在 c06e47d9	加入本记录的 PR koine#591 的合并提交 c06e47d9 加入了该文件
+D3	d-artifact	progress/history/koine/2026-11-21-a02-t00-close.md:17	progress/data/koine-0.1/a02-t00-close-d5.tsv	artifact-dropped（merges 只有 52304dce）	保留，钉在 0af464a5	加入本记录的 PR koine#596 的合并提交 0af464a5 加入了该文件
+D4	d-artifact	progress/history/koine/2026-11-21-a02-t00-close.md:17	progress/data/koine-0.1/a02-t00-close-review.tsv	artifact-dropped（merges 只有 52304dce）	保留，钉在 0af464a5	加入本记录的 PR koine#596 的合并提交 0af464a5 加入了该文件
+R01	d-record	progress/history/koine/2026-11-18-a00-t00-close.md	链接 koine#479、koine#482、koine#483、koine#485、koine#484、koine#486、koine#487	prs casxi-build#479、casxi-build#482，selfPr 否，Batch.prs casxi-build#479、casxi-build#482	prs casxi-build#479、casxi-build#482，selfPr 否，Batch.prs casxi-build#479、casxi-build#482	加入本记录的 PR casxi-build#488；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#488；正文自己的 PR casxi-build#479、koine#479、casxi-build#482、koine#482、casxi-build#483、koine#483、casxi-build#485、koine#485、casxi-build#484、koine#484、casxi-build#486、koine#486、casxi-build#487、koine#487 → casxi-build#479、casxi-build#482、casxi-build#483、casxi-build#485、casxi-build#484、casxi-build#486、casxi-build#487
+R02	d-record	progress/history/koine/2026-11-18-a02-t01-batch1.md	链接 koine#499	prs casxi-build#499，selfPr 否，Batch.prs casxi-build#499	prs casxi-build#499，selfPr 否，Batch.prs casxi-build#499	加入本记录的 PR casxi-build#504；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#504；正文自己的 PR casxi-build#499、koine#499 → casxi-build#499
+R03	d-record	progress/history/koine/2026-11-18-a02-t01-batch2.md	链接 koine#506	prs casxi-build#506，selfPr 否，Batch.prs casxi-build#506	prs casxi-build#506，selfPr 否，Batch.prs casxi-build#506	加入本记录的 PR casxi-build#508；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#508；正文自己的 PR casxi-build#506、koine#506 → casxi-build#506
+R04	d-record	progress/history/koine/2026-11-19-a01-t00-batch1.md	链接 koine#519	prs casxi-build#519，selfPr 否，Batch.prs casxi-build#519	prs casxi-build#519，selfPr 否，Batch.prs casxi-build#519	加入本记录的 PR casxi-build#521；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#521；正文自己的 PR casxi-build#519、koine#519 → casxi-build#519
+R05	d-record	progress/history/koine/2026-11-19-a01-t00-close.md	链接 koine#522、koine#519	prs casxi-build#522，selfPr 否，Batch.prs casxi-build#522	prs casxi-build#522，selfPr 否，Batch.prs casxi-build#522	加入本记录的 PR casxi-build#523；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#523；正文自己的 PR casxi-build#522、koine#522、casxi-build#519、koine#519 → casxi-build#522、casxi-build#519
+R06	d-record	progress/history/koine/2026-11-19-a01-t01-batch1.md	链接 koine#533	prs casxi-build#533，selfPr 否，Batch.prs casxi-build#533	prs casxi-build#533，selfPr 否，Batch.prs casxi-build#533	加入本记录的 PR casxi-build#534；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#534；正文自己的 PR casxi-build#533、koine#533 → casxi-build#533
+R07	d-record	progress/history/koine/2026-11-19-a01-t01-close.md	链接 koine#537、koine#533	prs casxi-build#537，selfPr 否，Batch.prs casxi-build#537	prs casxi-build#537，selfPr 否，Batch.prs casxi-build#537	加入本记录的 PR casxi-build#540；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#540；正文自己的 PR casxi-build#537、koine#537、casxi-build#533、koine#533 → casxi-build#537、casxi-build#533
+R08	d-record	progress/history/koine/2026-11-19-a02-t01-batch3.md	链接 koine#510	prs casxi-build#510，selfPr 否，Batch.prs casxi-build#510	prs casxi-build#510，selfPr 否，Batch.prs casxi-build#510	加入本记录的 PR casxi-build#511；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#511；正文自己的 PR casxi-build#510、koine#510、casxi-build#304 → casxi-build#510、casxi-build#304
+R09	d-record	progress/history/koine/2026-11-19-a02-t01-batch4.md	链接 koine#527	prs casxi-build#527，selfPr 否，Batch.prs casxi-build#527	prs casxi-build#527，selfPr 否，Batch.prs casxi-build#527	加入本记录的 PR casxi-build#530；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#530；正文自己的 PR casxi-build#527、koine#527 → casxi-build#527
+R10	d-record	progress/history/koine/2026-11-19-a02-t01-batch5.md	链接 koine#544	prs casxi-build#544，selfPr 否，Batch.prs casxi-build#544	prs casxi-build#544，selfPr 否，Batch.prs casxi-build#544	加入本记录的 PR casxi-build#547；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#547；正文自己的 PR casxi-build#544、koine#544 → casxi-build#544
+R11	d-record	progress/history/koine/2026-11-19-a02-t01-batch6.md	链接 koine#545	prs casxi-build#545，selfPr 否，Batch.prs casxi-build#545	prs casxi-build#545，selfPr 否，Batch.prs casxi-build#545	加入本记录的 PR casxi-build#547；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#547；正文自己的 PR casxi-build#545、koine#545、casxi-build#542 → casxi-build#545、casxi-build#542
+R12	d-record	progress/history/koine/2026-11-21-a02-t00-batch1.md	链接 koine#572	prs casxi-build#572，selfPr 否，Batch.prs casxi-build#572	prs casxi-build#572，selfPr 否，Batch.prs casxi-build#572	加入本记录的 PR casxi-build#575；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#575；正文自己的 PR casxi-build#572、koine#572 → casxi-build#572
+R13	d-record	progress/history/koine/2026-11-21-a02-t00-batch2.md	链接 koine#588	prs casxi-build#588，selfPr 否，Batch.prs casxi-build#588	prs casxi-build#588，selfPr 否，Batch.prs casxi-build#588	加入本记录的 PR casxi-build#591；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#591；正文自己的 PR casxi-build#588、koine#588 → casxi-build#588
+R14	d-record	progress/history/koine/2026-11-21-a02-t00-close.md	链接 koine#595	prs casxi-build#595，selfPr 否，Batch.prs casxi-build#595	prs casxi-build#595，selfPr 否，Batch.prs casxi-build#595	加入本记录的 PR casxi-build#596；归一后照现行规则 selfPr 是，Batch.prs 会多出 casxi-build#596；正文自己的 PR casxi-build#595、koine#595、casxi-build#572、casxi-build#588 → casxi-build#595、casxi-build#572、casxi-build#588
+S01	d-self	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md	自己的另一份 koine PR casxi-build#339	prs casxi-build#341、casxi-build#339，selfPr 是	prs casxi-build#339，selfPr 否	加入本记录的 PR casxi-build#341；review，不是批次记录，只改 prs
+S02	d-self	progress/history/kosmo/2026-11-15-f04-t00-batch1.md	自己的另一份 koine PR casxi-build#436	prs casxi-build#438、casxi-build#436，selfPr 是，Batch.prs casxi-build#438、casxi-build#436	prs casxi-build#436，selfPr 否，Batch.prs casxi-build#436	加入本记录的 PR casxi-build#438；batch；kosmo/0.1/F04/T00 的 budgetUse（components）不计 koine 的 PR，不变
+S03	d-self	progress/history/kosmo/2026-11-16-f00-t03-batch1.md	自己的另一份 koine PR casxi-build#454	prs casxi-build#455、casxi-build#454，selfPr 是，Batch.prs casxi-build#455、casxi-build#454	prs casxi-build#454，selfPr 否，Batch.prs casxi-build#454	加入本记录的 PR casxi-build#455；batch；kosmo/0.1/F00/T03 的 budgetUse（with-build）用 3 → 2，记录所写为用 2
+S04	d-self	progress/history/kyto/2026-11-14-e00-t00-stop.md	自己的另一份 koine PR casxi-build#414	prs casxi-build#415、casxi-build#414，selfPr 是，Batch.prs casxi-build#415、casxi-build#414	prs casxi-build#414，selfPr 否，Batch.prs casxi-build#414	加入本记录的 PR casxi-build#415；stop；kyto/0.1/E00/T00 的 budgetUse（components）不计 koine 的 PR，不变
+S05	d-self	progress/history/kyto/2026-11-15-e00-t01-stop.md	自己的另一份 koine PR casxi-build#418	prs casxi-build#419、casxi-build#418，selfPr 是，Batch.prs casxi-build#419、casxi-build#418	prs casxi-build#418，selfPr 否，Batch.prs casxi-build#418	加入本记录的 PR casxi-build#419；stop；kyto/0.1/E00/T01 的 budgetUse（components）不计 koine 的 PR，不变
+S06	d-self	progress/history/kyto/2026-11-15-e00-t02-stop.md	自己的另一份 koine PR casxi-build#448	prs casxi-build#449、casxi-build#448，selfPr 是，Batch.prs casxi-build#449、casxi-build#448	prs casxi-build#448，selfPr 否，Batch.prs casxi-build#448	加入本记录的 PR casxi-build#449；stop；kyto/0.1/E00/T02 的 budgetUse（components）不计 koine 的 PR，不变
+S07	d-self	progress/history/kyto/2026-11-15-m00-t00-batch1.md	自己的另一份 koine PR casxi-build#421	prs casxi-build#422、casxi-build#421，selfPr 是，Batch.prs casxi-build#422、casxi-build#421	prs casxi-build#421，selfPr 否，Batch.prs casxi-build#421	加入本记录的 PR casxi-build#422；batch；kyto/0.1/M00/T00 的 budgetUse（components）不计 koine 的 PR，不变
+S08	d-self	progress/history/kyto/2026-11-15-m00-t00-batch2.md	自己的另一份 koine PR casxi-build#425	prs casxi-build#426、casxi-build#425，selfPr 是，Batch.prs casxi-build#426、casxi-build#425	prs casxi-build#425，selfPr 否，Batch.prs casxi-build#425	加入本记录的 PR casxi-build#426；batch；kyto/0.1/M00/T00 的 budgetUse（components）不计 koine 的 PR，不变
+S09	d-self	progress/history/kyto/2026-11-18-e00-t03-stop.md	自己的另一份 koine PR casxi-build#498	prs casxi-build#501、casxi-build#498，selfPr 是，Batch.prs casxi-build#501、casxi-build#498	prs casxi-build#498，selfPr 否，Batch.prs casxi-build#498	加入本记录的 PR casxi-build#501；stop；kyto/0.1/E00/T03 的 budgetUse（components）不计 koine 的 PR，不变
+S10	d-self	progress/history/kyto/2026-11-18-e00-t04-stop.md	自己的另一份 koine PR casxi-build#500	prs casxi-build#502、casxi-build#500，selfPr 是，Batch.prs casxi-build#502、casxi-build#500	prs casxi-build#500，selfPr 否，Batch.prs casxi-build#500	加入本记录的 PR casxi-build#502；stop；kyto/0.1/E00/T04 的 budgetUse（components）不计 koine 的 PR，不变
+S11	d-self	progress/history/kyto/2026-11-22-e00-t02-stop.md	自己的另一份 koine PR casxi-build#598	prs casxi-build#599、casxi-build#598，selfPr 是，Batch.prs casxi-build#599、casxi-build#598	prs casxi-build#598，selfPr 否，Batch.prs casxi-build#598	加入本记录的 PR casxi-build#599；stop；kyto/0.1/E00/T02 的 budgetUse（components）不计 koine 的 PR，不变
+S12	d-self	progress/history/maintenance/2026-11-18-atlas-rename.md	自己的另一份 koine PR casxi-build#474、casxi-build#476	prs casxi-build#478、casxi-build#474、casxi-build#476，selfPr 是	prs casxi-build#474、casxi-build#476，selfPr 否	加入本记录的 PR casxi-build#478；maintenance，不是批次记录，只改 prs
