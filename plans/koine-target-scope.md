@@ -117,7 +117,7 @@
 
 ### 0.1 规则、工具、回填与归档
 
-已实例化：7 个里程碑、24 个任务（2026-11-20 的计划变更加 `koine/0.1/A01/T05`，同日另一次[计划变更](../progress/history/koine/2026-11-20-a02-t02-plan-change.md)加 `koine/0.1/A02/T02`；2026-11-21 的[计划变更](../progress/history/koine/2026-11-21-findings-plan-change.md)加里程碑 `koine/0.1/G02` 与 `koine/0.1/G02/T00`、`koine/0.1/A02/T03`、`koine/0.1/A02/T04`），任务行、推进队列与阶段门见 [0.1 阶段计划](koine-0.1.md)。
+已实例化：7 个里程碑、25 个任务（2026-11-20 的计划变更加 `koine/0.1/A01/T05`，同日另一次[计划变更](../progress/history/koine/2026-11-20-a02-t02-plan-change.md)加 `koine/0.1/A02/T02`；2026-11-21 的[计划变更](../progress/history/koine/2026-11-21-findings-plan-change.md)加里程碑 `koine/0.1/G02` 与 `koine/0.1/G02/T00`、`koine/0.1/A02/T03`、`koine/0.1/A02/T04`；同日另一次[计划变更](../progress/history/koine/2026-11-21-dd94-dd89-plan-change.md)加 `koine/0.1/C00/T04`），任务行、推进队列与阶段门见 [0.1 阶段计划](koine-0.1.md)。
 
 | 里程碑 | 名称 | 代码 |
 | --- | --- | --- |
@@ -127,7 +127,7 @@
 | `koine/0.1/A00` | CI 与门 | K01、K02 |
 | `koine/0.1/A01` | 查询与切片 | Q01–Q05、L01、L02 |
 | `koine/0.1/A02` | 模型对齐 | Y04 的抽取器一侧；预留行，以及承接发现新建的 `koine/0.1/A02/T02`–`koine/0.1/A02/T04`（不关闭代码） |
-| `koine/0.1/C00` | 回填与归档 | M03 的执行、M04 的处置、Y01 的回填、Y03 的回填、D07 的执行 |
+| `koine/0.1/C00` | 回填与归档 | M03 的执行、M04 的处置、Y01 的回填、Y03 的回填、D07 的执行；以及承接发现新建的 `koine/0.1/C00/T04`（不关闭代码） |
 
 ### 0.2 结构与门
 
