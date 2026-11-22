@@ -37,6 +37,7 @@ npm ci
 npm run sync      # read the repositories, write public/data/
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run slice -- <task-id>            # the context one task needs, from public/data/
+npm run candidates -- four-kinds      # backfill values, from public/data/
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -295,6 +296,70 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   them byte for byte. Both slice with an empty `CASXI_REPOS`, so nothing is read through git; the
   command checks the cut bundle's slices against the real bundle's and writes nothing when they
   differ. Run it when the slice's output changes on purpose, and review the diff.
+
+`npm run candidates` gives the values a backfill writes: the front matter fields of the research,
+architecture, governance and product documents that can be filled in mechanically, and the
+承接任务 cell of the findings registers. Each value comes with what it rests on, and a value the
+reading cannot decide is `?`. Like the query command it reads a bundle that already exists, never
+runs the extractor and never writes to the bundle or a repository:
+
+```sh
+npm run -s candidates -- four-kinds                                   # text
+npm run -s candidates -- assignees --page progress/projects/krepi-0.1.md
+npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
+```
+
+- `four-kinds`: every document of the bundle whose category is research, architecture, governance
+  or product and whose lifecycle is not frozen or archived, by path; for each, in this order:
+  - `kind`: its category (`category`); the basis names the category table row and the path rule
+    that matches.
+  - `date` (research): the date of the date line, the first non-empty line of the lead (the lines
+    between the title and the first `##` heading) when it opens with a label ending in 日期, a
+    full-width colon and `YYYY-MM-DD`; else `?`, since research without a date line still writes
+    `date`.
+  - `baseline` (research whose lead names commits): the lead's snapshot commits, in the order first
+    written, each once: `@` and 7–40 hexadecimal digits, in backticks or not, not followed by `:`
+    (that is a quotation `repo@commit:path`, left out). An item is `<key>@<commit>` when the
+    repository key nearest before the commit on its line (the keys of the 仓库键 sentence of
+    koine's `docs/governance/metadata.md`) and the local checkouts agree: the commit is in exactly
+    one checkout, and that is the checkout of the key (`koine` and `casxi-build` are the koine
+    checkout); otherwise the item is `?@<commit>` and the basis says why.
+  - `codes` (a domain document of a target-research group of `metadata.md`): the codes of the code
+    sections (level-2 or level-3 headings whose text starts with one or two capital letters and one
+    or two digits), in their order. They are `?` when there is no code section, a code is there
+    twice or does not start with the file name's domain (its part before the first `-`, in
+    capitals), or, for a group whose 代码表 cell links a section, that code table (its rows
+    `| [<code>](<link>) |`) does not list each code exactly once with a link to its section here
+    (anchors as `scripts/check-docs.py` makes them) or links a code to this document that it lacks.
+  - The text is read as `scripts/check_metadata.py` reads it: front matter and fenced code blocks
+    are blank lines. The fields to be filled in by people (`lifecycle`, `successor`, `projects`) are
+    not given.
+- `assignees`: every row of the findings register and its 已处置 table of each current stage status
+  page (the status page of each project's current version), by page path, then line; `--page`
+  keeps one page. The candidate comes from 建议归属, read as the extractor reads it
+  (`ownerTaskSplit` in `extractor/sources/status.ts`): the one task it assigns the finding to,
+  backticked; `—` when it names none, only tasks it says did not take it (拒绝, 不纳入, 不承接, 不改,
+  原建议), only tasks in an example (例如, 比如), or leaves the finding to the owner (交负责人); `?`
+  when it names a milestone, a task no stage plan defines (or a cancelled one), or several tasks.
+  On a page whose register has the 承接任务 column, the cell as written is `written` and the row
+  says whether it matches the candidate (`matches` or `differs`).
+- Text output: a header line `target`, `field`, `candidate`, `basis`, then one line per row with
+  those four fields, separated by tabs (a tab or line break inside a field is a space). `target` is
+  the document's path or the finding's id; `field` is `kind`, `date`, `baseline`, `codes` or `承接任务`;
+  `candidate` is written as front matter writes it (`2026-11-16`, `[krepi@ab35317]`, `[AP01, AP02]`)
+  or as the column writes it (`` `krepi/0.1/F02/T00` ``, `—`). With `--json`, one object of the
+  types in [shared/candidates.ts](shared/candidates.ts): the subcommand, the repositories' keys and
+  heads, the page, and the rows, each with the file and line of its basis and its status:
+  `mechanical`, `needs-owner` (the candidate has a `?`), `matches` or `differs`.
+- The same bundle and checkouts give the same output, byte for byte: there is no time in it.
+- The bundle is read from `--data <dir>` (else `$ATLAS_DATA_OUT`, else `public/data/`): `core.json`
+  and the text shards of the documents read. Checkouts are those the extractor reads, asked with
+  `git rev-parse --verify <commit>^{commit}` only; nothing is fetched. To read another commit or a
+  working tree, first write a bundle with `npm run sync -- --ref …` or `--worktree …` and `--out`.
+- Exit status: 0 with the rows, also when some need the owner or there are none; 1 when `--page` is
+  not a current stage status page of the bundle (one line on standard error that lists them,
+  nothing on standard output); 2 on a usage error (`--page` with `four-kinds` included) or when
+  there is no bundle.
 
 ## Deployment
 

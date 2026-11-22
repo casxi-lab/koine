@@ -48,9 +48,27 @@ describe('the tables of docs/governance/metadata.md', () => {
     ]);
     expect(rules.docFields!.find(f => f.key === 'projects')!.scopes).toEqual(['research-topic', 'architecture', 'governance', 'product']);
     expect(rules.researchGroups).toEqual([
-      { dir: 'docs/research/krepi-target/', project: 'krepi' }, { dir: 'docs/research/kosmo-target/', project: 'kosmo' },
-      { dir: 'docs/research/kyto-target/', project: 'kyto' }, { dir: 'docs/research/cas-target/', project: 'kalyx' },
+      { dir: 'docs/research/krepi-target/', project: 'krepi', codeTable: { path: 'plans/krepi-target-codes.md', anchor: '代码目录' } },
+      { dir: 'docs/research/kosmo-target/', project: 'kosmo', codeTable: { path: 'plans/kosmo-target-scope.md', anchor: '代码目录' } },
+      { dir: 'docs/research/kyto-target/', project: 'kyto', codeTable: { path: 'plans/kyto-target-scope.md', anchor: '代码目录' } },
+      // The CAS target research: the cell links a page, not a section, so there is no code table.
+      { dir: 'docs/research/cas-target/', project: 'kalyx' },
     ]);
+    expect(rules.repoKeys).toEqual([
+      'casxi-build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'ktema', 'casxi-cas', 'casxi-system',
+      'casxi-atlas', 'koine',
+    ]);
+  });
+
+  it('reads a code table only from a link to a section, and the keys only from the 仓库键 sentence', () => {
+    const krepi = '| `docs/research/krepi-target/` | `krepi` | [krepi 代码目录](../../plans/krepi-target-codes.md#代码目录) 一节 |';
+    const noAnchor = rulesOf(PAGE.replace(krepi, '| `docs/research/krepi-target/` | `krepi` | [krepi 代码目录](../../plans/krepi-target-codes.md) |'));
+    expect(noAnchor.diagnostics).toEqual([]);
+    expect(noAnchor.rules.researchGroups![0]).toEqual({ dir: 'docs/research/krepi-target/', project: 'krepi' });
+    const encoded = rulesOf(PAGE.replace(krepi, '| `docs/research/krepi-target/` | `krepi` | [x](https://example.org/a#b)、[y](../../plans/krepi-target-codes.md#%E4%BB%A3%E7%A0%81%E7%9B%AE%E5%BD%95) |'));
+    expect(encoded.rules.researchGroups![0].codeTable).toEqual({ path: 'plans/krepi-target-codes.md', anchor: '代码目录' });
+    const keys = PAGE.split('\n').find(l => l.startsWith('仓库键：'))!;
+    expect(rulesOf(PAGE.replace(keys, keys.replace('仓库键：', '仓库的键：'))).rules.repoKeys).toBeUndefined();
   });
 
   it('knows a record key only when the page\'s table has it', () => {
