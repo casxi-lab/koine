@@ -8,7 +8,11 @@
 export type CandidateKind = 'four-kinds' | 'assignees';
 
 /**
- * - `mechanical`: the candidate follows from the reading alone and can be written as it is.
+ * - `mechanical`: the candidate follows from the reading alone. A four-kinds value can be written
+ *   as it is. An assignees value on a page without the 承接任务 column is what the extractor's
+ *   reading of 建议归属 (ownerTaskSplit) gives: a task it names is an inference that can take a
+ *   task the cell names for another reason, so koine/0.1/C00/T02 checks each row before writing
+ *   it (its D2).
  * - `needs-owner`: the reading cannot decide; the candidate is `?`, or has `?` where it cannot
  *   decide (a baseline item `?@<commit>`), and the basis says why.
  * - `matches`, `differs`: a findings row of a page with the 承接任务 column; `written` is the cell

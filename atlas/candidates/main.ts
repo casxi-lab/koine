@@ -31,7 +31,7 @@ import { GitRepo } from '../extractor/lib/git.ts';
 import { parseMd } from '../extractor/lib/md.ts';
 import { docScopeOf, METADATA_PAGE, parseMetadataRules, type MetadataRules, type ResearchGroup } from '../extractor/lib/metadata.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
-import { ownerTaskSplit, workIds } from '../extractor/sources/status.ts';
+import { assigneesOf, ownerTaskSplit, workIds } from '../extractor/sources/status.ts';
 import { dataDir, isCore, NoBundleError, readBundleFile } from '../query/main.ts';
 import { shardLines, type Env, type LinesOf } from '../slice/main.ts';
 
@@ -412,21 +412,34 @@ export function stagePages(inp: Input): { path: string; column: boolean }[] {
 /** `—`, or the tasks backticked and joined by `、` (the column's writing). */
 const cell = (tasks: readonly string[]) => (tasks.length === 0 ? '—' : tasks.map(t => `\`${t}\``).join('、'));
 
-/** What 建议归属 gives for the column: the reading of the extractor (ownerTaskSplit) and the column's rules. */
+/**
+ * What 建议归属 gives for the column: the reading of the extractor (ownerTaskSplit) and the column's rules.
+ * `mechanical` means the reading alone decides; a task it names is the extractor's inference, which
+ * can name a task the cell does not assign the finding to, so koine/0.1/C00/T02 checks each row.
+ */
 export function fromOwner(owner: string, defined: ReadonlySet<string>): { candidate: string; mechanical: boolean; basis: string } {
   const { owners, rejected } = ownerTaskSplit(owner);
   const named = workIds(owner);
   const examples = named.filter(id => !owners.includes(id) && !rejected.includes(id));
   const text = owner.replace(/\]\([^)]*\)/g, ']').replace(/`/g, '');
-  /** The words around `text[i]`: 20 characters before it, 40 after the `n` it names. */
-  const around = (i: number, n: number) => quote(`${i > 20 ? '…' : ''}${text.slice(Math.max(0, i - 20), i + n + 40)}`, 80);
-  const at = (id: string) => (text.includes(id) ? around(text.indexOf(id), id.length) : quote(text));
+  /** The words from 20 characters before `text[i]` to 40 after the `n` characters from there, cut to `max`. */
+  const around = (i: number, n: number, max = 80) => quote(`${i > 20 ? '…' : ''}${text.slice(Math.max(0, i - 20), i + n + 40)}`, max);
+  /** The words around the ids as written (a range's inner ids are not), else the whole cell. */
+  const at = (...ids: string[]) => {
+    const found = ids.map(id => ({ i: text.indexOf(id), n: id.length })).filter(x => x.i !== -1);
+    if (found.length === 0) return quote(text);
+    const from = Math.min(...found.map(x => x.i)), to = Math.max(...found.map(x => x.i + x.n));
+    return around(from, to - from, Math.max(80, to - from + 62));
+  };
   const tasks = owners.filter(id => parseWorkId(id)?.isTask);
   const others = owners.filter(id => !parseWorkId(id)?.isTask);
   if (others.length > 0) return { candidate: '?', mechanical: false, basis: `建议归属 names ${others.join(', ')}, which is not a task: ${at(others[0])}` };
+  // The column names only tasks of krepi, kalyx, kosmo, kyto and koine (assigneesOf, check_krepi_stages.py).
+  const offColumn = tasks.filter(id => assigneesOf(`\`${id}\``).problem !== undefined);
+  if (offColumn.length > 0) return { candidate: '?', mechanical: false, basis: `建议归属 names ${offColumn.join(', ')}, which the 承接任务 column cannot name: ${at(offColumn[0])}` };
   const unknown = tasks.filter(id => !defined.has(id));
   if (unknown.length > 0) return { candidate: '?', mechanical: false, basis: `建议归属 names ${unknown.join(', ')}, which no stage plan defines (or it is cancelled): ${at(unknown[0])}` };
-  if (tasks.length > 1) return { candidate: '?', mechanical: false, basis: `建议归属 names ${tasks.length} tasks, ${tasks.join(', ')}: which of them handle it is judged row by row (ADR-0056 复核条件)` };
+  if (tasks.length > 1) return { candidate: '?', mechanical: false, basis: `建议归属 names ${tasks.length} tasks, ${tasks.join(', ')}: which of them handle it is judged row by row (ADR-0056 复核条件): ${at(...tasks)}` };
   if (tasks.length === 1) return { candidate: cell(tasks), mechanical: true, basis: `建议归属 names ${tasks[0]}: ${at(tasks[0])}` };
   if (rejected.length > 0) return { candidate: '—', mechanical: true, basis: `建议归属 names ${rejected.join(', ')} only to say ${rejected.length > 1 ? 'they' : 'it'} did not take it: ${at(rejected[0])}` };
   if (examples.length > 0) return { candidate: '—', mechanical: true, basis: `建议归属 names ${examples.join(', ')} only in an example: ${at(examples[0])}` };
@@ -502,7 +515,7 @@ export async function candidates(argv: readonly string[], env: Env = process.env
       let chosen = pages;
       if (opts.page !== undefined) {
         const p = posix.normalize(opts.page.replace(/^\.\//, ''));
-        chosen = pages.filter(x => x.path === p || originalPath(x.path) === p);
+        chosen = pages.filter(x => x.path === p);
         if (chosen.length === 0) return { code: 1, stdout: '', stderr: `not a current stage status page: ${opts.page} (pages: ${pages.map(x => x.path).join(', ')})\n` };
         page = chosen[0].path;
       }

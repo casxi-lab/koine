@@ -36,7 +36,7 @@ const tmp = tempDir('candidates');
 afterAll(() => tmp.remove());
 
 /** Commits of the invented checkouts, filled in beforeAll. */
-const sha: Record<'build' | 'krepi' | 'kalyx' | 'shared', string> = { build: '', krepi: '', kalyx: '', shared: '' };
+const sha: Record<'build' | 'krepi' | 'kalyx' | 'shared' | 'shared2', string> = { build: '', krepi: '', kalyx: '', shared: '', shared2: '' };
 const short = (s: string) => s.slice(0, 7);
 let repos: string;
 
@@ -51,8 +51,11 @@ const docEntity = (d: DocSpec, shard: string): Entity => ({
   headings: [], bytes: d.text.length, contentShard: shard,
 } as unknown as Entity);
 
+/** What a variant bundle leaves out of the rules pages. */
+interface Variant { noRepoKeys?: boolean; noDocumentsPage?: boolean }
+
 /** The research and other documents of the bundle (texts use the checkouts' commits). */
-function documents(): DocSpec[] {
+function documents(variant: Variant = {}): DocSpec[] {
   const ap = [
     '# krepi 目标域 AP：应用平台服务',
     '',
@@ -82,7 +85,7 @@ function documents(): DocSpec[] {
     '',
     `快照 main@\`${short(sha.krepi)}\`；kalyx 写 main@\`fedcba98\` 不是同一个；`,
     `kalyx 快照 main@${short(sha.kalyx)}，krepi 快照 main@${short(sha.kalyx)}，kosmo 快照 main@\`${short(sha.shared)}\`。`,
-    `另一行 krepi 快照 main@\`${short(sha.shared)}\`。`,
+    `另一行 krepi 快照 main@\`${short(sha.shared2)}\`，再写一次 main@\`${short(sha.shared)}\`。`,
     '',
     '## X01 横切一',
     '',
@@ -95,9 +98,10 @@ function documents(): DocSpec[] {
     '## X03 横切三',
     '',
   ].join('\n');
+  const metadata = variant.noRepoKeys ? METADATA.split('\n').filter(l => !l.startsWith('仓库键：')).join('\n') : METADATA;
   return [
-    { path: 'docs/governance/metadata.md', category: 'governance', lifecycle: 'active', text: METADATA },
-    { path: 'docs/governance/documents.md', category: 'governance', lifecycle: 'active', text: DOCUMENTS },
+    { path: 'docs/governance/metadata.md', category: 'governance', lifecycle: 'active', text: metadata },
+    ...(variant.noDocumentsPage ? [] : [{ path: 'docs/governance/documents.md', category: 'governance', lifecycle: 'active', text: DOCUMENTS }]),
     { path: 'docs/architecture/overview.md', category: 'architecture', lifecycle: 'active', text: '# 总体架构\n\n日期：2026-11-01\n' },
     { path: 'docs/product/capabilities.md', category: 'product', lifecycle: 'legacy', text: '# 能力目录\n' },
     { path: 'docs/research/krepi-target/ap-application.md', category: 'research', lifecycle: 'reference', text: ap },
@@ -154,10 +158,10 @@ const finding = (id: string, page: string, line: number, owner: string, extra: R
 const task = (id: string, extra: Record<string, unknown> = {}): Entity => ({ id, kind: 'task', title: id, work: 'PLANNED', ...extra } as unknown as Entity);
 
 /** Write the bundle to `<dir>/data` (core.json and one shard per document); returns the data directory. */
-function writeBundle(dir: string): string {
+function writeBundle(dir: string, variant: Variant = {}): string {
   const data = join(dir, 'data');
   mkdirSync(join(data, 'docs'), { recursive: true });
-  const docs = documents();
+  const docs = documents(variant);
   docs.push({ path: KOINE_PAGE, category: 'status', lifecycle: 'active', text: koinePage });
   docs.push({ path: KREPI_PAGE, category: 'status', lifecycle: 'active', text: '# krepi 0.1 阶段状态\n' });
   docs.push({ path: 'progress/projects/kalyx-0.1.md', category: 'status', lifecycle: 'active', text: '# kalyx 0.1\n' });
@@ -179,6 +183,8 @@ function writeBundle(dir: string): string {
     // kalyx 0.2 has no status page in this bundle: the project has no current stage status page.
     { id: 'kalyx@0.2', kind: 'version', title: 'kalyx 0.2', project: 'kalyx' } as unknown as Entity,
     task('krepi/0.1/F02/T00'), task('krepi/0.1/F02/T01'), task('krepi/0.1/F03/T07'), task('koine/0.1/A02/T00'),
+    // A task of the archived cas 0.5: defined, but not one the 承接任务 column can name.
+    task('cas/0.5/F00/T00', { work: 'COMPLETE' }),
     task('krepi/0.1/F01/T09', { work: 'CANCELLED', cancelled: { day: '2026-11-10' } }),
     { id: 'krepi/0.1/F02', kind: 'milestone', title: 'F02' } as unknown as Entity,
     // krepi: no column; the rows in the order of their lines, the 已处置 table after the main table.
@@ -191,6 +197,10 @@ function writeBundle(dir: string): string {
     finding('KD-07', KREPI_PAGE, 15, '`krepi/0.1/F01/T09` 开工时纳入'),
     finding('KD-08', KREPI_PAGE, 16, '是否改写交负责人决定'),
     finding('KD-09', KREPI_PAGE, 17, '已处置：随 [记录](../history/x.md) 改写'),
+    finding('KD-12', KREPI_PAGE, 19, '`krepi/0.1/F02/T00` 是否改写交负责人决定'),
+    finding('KD-13', KREPI_PAGE, 20, '`krepi/0.1/F02/T00`–`T01` 开工时纳入'),
+    finding('KD-14', KREPI_PAGE, 21, '`cas/0.5/F00/T00` 开工时纳入'),
+    finding('KD-15', KREPI_PAGE, 22, '`krepi/0.1/F02/T00` 开工时纳入；它关闭之前仍未纳入的，改由同一里程碑中下一个开工、并且会改动这一页的发现登记与下一步两处的任务纳入，现在看是 `krepi/0.1/F02/T01` 纳入'),
     finding('KD-10', KREPI_PAGE, 40, '`krepi/0.1/F02/T01` 开工时纳入', { resolvedTable: true, state: 'resolved' }),
     finding('KD-11', KREPI_PAGE, 18, '`krepi/0.1/F02/T00` 开工时纳入', { present: false }),
     // koine: the column, rows on the lines of koinePage.
@@ -230,6 +240,7 @@ beforeAll(() => {
   // One commit in two checkouts: a root commit on another branch of krepi, which kosmo clones alone.
   git(join(repos, 'krepi'), 'checkout', '--quiet', '--orphan', 'shared');
   sha.shared = commitFiles(join(repos, 'krepi'), { 'b.md': 'b\n' }, 'shared');
+  sha.shared2 = commitFiles(join(repos, 'krepi'), { 'c.md': 'c\n' }, 'shared 2');
   git(join(repos, 'krepi'), 'checkout', '--quiet', 'main');
   git(repos, 'clone', '--quiet', '--no-local', '--single-branch', '--branch', 'shared', join(repos, 'krepi'), join(repos, 'kosmo'));
   data = writeBundle(join(tmp.dir, 'bundle'));
@@ -311,17 +322,19 @@ describe('four-kinds', () => {
   it('gives the snapshot commits under the repository the line names and only that checkout has', async () => {
     const c = await json('four-kinds');
     const baseline = (t: string) => c.rows.find(r => r.target === t && r.field === 'baseline');
-    const [b, k, l, s] = [short(sha.build), short(sha.krepi), short(sha.kalyx), short(sha.shared)];
+    const [b, k, l, s, s2] = [short(sha.build), short(sha.krepi), short(sha.kalyx), short(sha.shared), short(sha.shared2)];
     expect(baseline('docs/research/krepi-target/ap-application.md')).toEqual({
       target: 'docs/research/krepi-target/ap-application.md', field: 'baseline', candidate: `[casxi-build@${b}, krepi@${k}]`,
       status: 'mechanical', path: 'docs/research/krepi-target/ap-application.md', line: 5,
       basis: `snapshot commits of the lead: ${b} line 5 casxi-build, ${k} line 5 krepi; the repository is the key nearest before the commit on its line and the only checkout that has it; 1 quotation repo@commit:path left out`,
     });
     expect(baseline('docs/research/krepi-target/x-cross.md')).toMatchObject({
-      candidate: `[?@${k}, ?@fedcba98, kalyx@${l}, ?@${s}]`, status: 'needs-owner', line: 8,
+      candidate: `[?@${k}, ?@fedcba98, kalyx@${l}, ?@${s}, ?@${s2}]`, status: 'needs-owner', line: 8,
       basis: `snapshot commits of the lead: ${k} line 8 ? (no repository key before it on line 8), `
         + `fedcba98 line 8 ? (line 8 names kalyx; checkouts that have it: none), ${l} line 9 kalyx, `
-        + `${s} line 9 ? (line 9 names kosmo; checkouts that have it: krepi, kosmo); `
+        + `${s} line 9 ? (line 9 names kosmo; checkouts that have it: krepi, kosmo), `
+        // The key's checkout has it, but so does another: not the only one.
+        + `${s2} line 10 ? (line 10 names krepi; checkouts that have it: krepi, kosmo); `
         + 'the repository is the key nearest before the commit on its line and the only checkout that has it',
     });
     // koine is the koine checkout (the renamed casxi-build).
@@ -331,6 +344,25 @@ describe('four-kinds', () => {
     expect(baseline('docs/research/cas-target/a-functions.md')!.basis).toContain('line 4 names casxi-cas; checkouts that have it: casxi-build');
     // No commit in the lead: no baseline row.
     expect(baseline('docs/research/krepi-target/b-empty.md')).toBeUndefined();
+  });
+
+  it('writes ?@ without the 仓库键 sentence, and reads kind from the bundle without documents.md', async () => {
+    const other = writeBundle(join(tmp.dir, 'variant'), { noRepoKeys: true, noDocumentsPage: true });
+    const r = await candidates(['four-kinds', '--json', '--data', other], env());
+    expect([r.code, r.stderr]).toEqual([0, '']);
+    const c = JSON.parse(r.stdout) as Candidates;
+    const row = (t: string, field: string) => c.rows.find(x => x.target === t && x.field === field);
+    const [b, k] = [short(sha.build), short(sha.krepi)];
+    expect(row('docs/research/krepi-target/ap-application.md', 'baseline')).toMatchObject({
+      candidate: `[?@${b}, ?@${k}]`, status: 'needs-owner',
+      basis: `snapshot commits of the lead: ${b} line 5 ? (metadata.md names no repository keys), ${k} line 5 ? (metadata.md names no repository keys); `
+        + 'the repository is the key nearest before the commit on its line and the only checkout that has it; 1 quotation repo@commit:path left out',
+    });
+    expect(row('docs/research/krepi-target/ap-application.md', 'kind')).toEqual({
+      target: 'docs/research/krepi-target/ap-application.md', field: 'kind', candidate: 'research', status: 'mechanical',
+      path: 'docs/governance/documents.md', basis: 'category research of the bundle',
+    });
+    expect(row('docs/governance/documents.md', 'kind')).toBeUndefined();
   });
 
   it('gives the codes of a domain document, checked against the code table', async () => {
@@ -372,6 +404,7 @@ describe('assignees', () => {
     expect(c.rows.map(r => [r.target, r.candidate, r.status])).toEqual([
       ['KD-01', '—', 'mechanical'], ['KD-02', '—', 'mechanical'], ['KD-04', '?', 'needs-owner'], ['KD-05', '?', 'needs-owner'],
       ['KD-06', '?', 'needs-owner'], ['KD-07', '?', 'needs-owner'], ['KD-08', '—', 'mechanical'], ['KD-09', '—', 'mechanical'],
+      ['KD-12', '`krepi/0.1/F02/T00`', 'mechanical'], ['KD-13', '?', 'needs-owner'], ['KD-14', '?', 'needs-owner'], ['KD-15', '?', 'needs-owner'],
       ['KD-03', '`krepi/0.1/F02/T00`', 'mechanical'], ['KD-10', '`krepi/0.1/F02/T01`', 'mechanical'],
     ]);
     const basis = Object.fromEntries(c.rows.map(r => [r.target, r.basis]));
@@ -379,11 +412,21 @@ describe('assignees', () => {
     expect(basis['KD-02']).toBe('建议归属 names krepi/0.1/F03/T07 only in an example: "宜在 main 上处理，例如已由 krepi/0.1/F03/T07 条目承接的豁免目标"');
     expect(basis['KD-03']).toBe('建议归属 names krepi/0.1/F02/T00: "krepi/0.1/F02/T00 开工时纳入或拒绝"');
     expect(basis['KD-04']).toBe('建议归属 names krepi/0.1/F02, which is not a task: "krepi/0.1/F02 的某个任务"');
-    expect(basis['KD-05']).toBe('建议归属 names 2 tasks, krepi/0.1/F02/T00, krepi/0.1/F02/T01: which of them handle it is judged row by row (ADR-0056 复核条件)');
+    expect(basis['KD-05']).toBe('建议归属 names 2 tasks, krepi/0.1/F02/T00, krepi/0.1/F02/T01: which of them handle it is judged row by row (ADR-0056 复核条件): '
+      + '"krepi/0.1/F02/T00 或 krepi/0.1/F02/T01 开工时纳入"');
     expect(basis['KD-06']).toBe('建议归属 names krepi/0.1/F09/T00, which no stage plan defines (or it is cancelled): "krepi/0.1/F09/T00 开工时纳入"');
     expect(basis['KD-07']).toMatch(/^建议归属 names krepi\/0\.1\/F01\/T09, which no stage plan defines \(or it is cancelled\)/);
     expect(basis['KD-08']).toBe('建议归属 names no task and leaves it to the owner: "是否改写交负责人决定"');
     expect(basis['KD-09']).toBe('建议归属 names no task: "已处置：随 [记录] 改写"');
+    // A task named and the decision left to the owner as well: the reading names the task.
+    expect(basis['KD-12']).toBe('建议归属 names krepi/0.1/F02/T00: "krepi/0.1/F02/T00 是否改写交负责人决定"');
+    // A range is the tasks in it; only the first is written out, so the quotation is around it.
+    expect(basis['KD-13']).toBe('建议归属 names 2 tasks, krepi/0.1/F02/T00, krepi/0.1/F02/T01: which of them handle it is judged row by row (ADR-0056 复核条件): '
+      + '"krepi/0.1/F02/T00–T01 开工时纳入"');
+    expect(basis['KD-14']).toBe('建议归属 names cas/0.5/F00/T00, which the 承接任务 column cannot name: "cas/0.5/F00/T00 开工时纳入"');
+    // Tasks far apart: the quotation runs from before the first to after the last, uncut.
+    expect(basis['KD-15']).toBe('建议归属 names 2 tasks, krepi/0.1/F02/T00, krepi/0.1/F02/T01: which of them handle it is judged row by row (ADR-0056 复核条件): '
+      + '"krepi/0.1/F02/T00 开工时纳入；它关闭之前仍未纳入的，改由同一里程碑中下一个开工、并且会改动这一页的发现登记与下一步两处的任务纳入，现在看是 krepi/0.1/F02/T01 纳入"');
     expect(c.rows.every(r => r.path === KREPI_PAGE && r.written === undefined)).toBe(true);
     expect(c.rows.find(r => r.target === 'KD-10')!.line).toBe(40);
   });
@@ -405,7 +448,7 @@ describe('assignees', () => {
     const c = await json('assignees');
     expect(c.page).toBeUndefined();
     expect([...new Set(c.rows.map(r => r.path))]).toEqual([KOINE_PAGE, KREPI_PAGE]);
-    expect(c.rows).toHaveLength(14);
+    expect(c.rows).toHaveLength(18);
   });
 });
 
