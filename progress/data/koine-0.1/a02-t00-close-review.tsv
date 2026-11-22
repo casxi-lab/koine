@@ -17,9 +17,9 @@ R15	审查者二	记录	atlas/tests/candidates/candidates.test.ts	几支没有�
 R16	审查者二	记录	-	审查期间 origin/main 前进到 ee148612，merge-tree 干净，atlas/ 没有改动	同 R08	-
 R17	审查者二	记录	atlas/candidates/main.ts	proseLines、leadLines 与 check_metadata.py 逐个相同	无需处置	-
 V01	核对者	不阻塞	-	PR 正文“新增的用例”的分组仍写 four-kinds“四例”，应为“五例”	已改 PR 正文	-
-V02	核对者	不阻塞	atlas/README.md	assignees 一条点名“koine 0.1, the one page with the column”，koine/0.1/C00/T02 回填之后会过时	不改：留给 koine/0.1/C00/T02 用到时再定	-
-V03	核对者	不阻塞	atlas/README.md	Use 一节没写 assignees 的依据会引“建议归属”原文，也没写多个任务时引文的范围	不改：留给 koine/0.1/C00/T02 用到时再定	-
-V04	核对者	不阻塞	atlas/candidates/main.ts	引文在最后一个编号之后 40 字处截断时不加“…”	不改：留给 koine/0.1/C00/T02 用到时再定	-
-V05	核对者	不阻塞	atlas/tests/candidates/candidates.test.ts	documents.md 不在数据包里时 kind 行仍给出它的路径（a0e1ad40 原有的行为，真实数据不会触发）	不改：留给 koine/0.1/C00/T01 用到时再定	-
+V02	核对者	不阻塞	atlas/README.md	assignees 一条点名“koine 0.1, the one page with the column”，koine/0.1/C00/T02 回填之后会过时	不改，记录在案（koine/0.1/C00/T02 用到时可参照）	-
+V03	核对者	不阻塞	atlas/README.md	Use 一节没写 assignees 的依据会引“建议归属”原文，也没写多个任务时引文的范围	不改，记录在案（koine/0.1/C00/T02 用到时可参照）	-
+V04	核对者	不阻塞	atlas/candidates/main.ts	引文在最后一个编号之后 40 字处截断时不加“…”	不改，记录在案（koine/0.1/C00/T02 用到时可参照）	-
+V05	核对者	不阻塞	atlas/tests/candidates/candidates.test.ts	documents.md 不在数据包里时 kind 行仍给出它的路径（a0e1ad40 原有的行为，真实数据不会触发）	不改，记录在案（koine/0.1/C00/T01 用到时可参照）	-
 V06	核对者	不阻塞	-	修复前失败直接只证明了 KD-14 一处，KD-05、KD-13、KD-15 的引文改动由作者的变异间接证明	记录，不处置	-
 V07	核对者	不阻塞	-	核对者因 swap 超过 8 GB 没有重跑变异，“变异 A 现被抓到”只靠读代码与作者的日志	记录，不处置	-
