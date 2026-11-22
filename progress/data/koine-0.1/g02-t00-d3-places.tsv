@@ -1,0 +1,27 @@
+item	place	skill	step	location	finding	now	target
+1	1	koine-plan-change	4	tools/skills/koine-plan-change/SKILL.md:12	DD-60	要跟着改的各处有哪几类：仓库中还没有权威页（DD-60），链接先例附表	D1 第 (1) 项的规则页（ADR 定）
+2	1	koine-plan-change	6	tools/skills/koine-plan-change/SKILL.md:14	DD-60	开工记录的 YAML 头改不改：仓库中还没有权威页（DD-60）	D1 第 (2) 项的规则页（ADR 定）
+3	1	koine-plan-change	计划变更一节（落在哪一步或哪一句由批 3 定）	tools/skills/koine-plan-change/SKILL.md:7	DD-56	没有写开工时的计划变更	D1 第 (4) 项的规则页（ADR 定）
+4	1	koine-review	4	tools/skills/koine-review/SKILL.md:13	DD-62	每一轮记下它看的是哪个提交；没有写审未提交的草稿	D1 第 (3) 项的规则页（ADR 定）
+4	2	koine-review	5	tools/skills/koine-review/SKILL.md:14	DD-62	其余写在那一批记录的“审查”一条；没有写开工记录	D1 第 (3) 项的规则页（ADR 定）
+5	1	koine-impl-pr	11	tools/skills/koine-impl-pr/SKILL.md:17	DD-63	转到 kalyx、kosmo、kyto 交付计划的“合并”一条；没有提共享主 checkout	项目组 AGENTS.md“会话规则”一节“共享主 checkout”一条（不在仓库中，写出路径与节名）
+6	1	koine-record	落在哪一步或哪一句由批 3 定	tools/skills/koine-record/SKILL.md:5	DD-63	没有指向这一条	docs/governance/tracking.md#一次工作的记录流程 的“工作流与子代理也调用 skill”一条
+6	2	koine-impl-pr	落在哪一步或哪一句由批 3 定	tools/skills/koine-impl-pr/SKILL.md:5	DD-63	没有指向这一条	docs/governance/tracking.md#一次工作的记录流程 的“工作流与子代理也调用 skill”一条
+6	3	koine-review	落在哪一步或哪一句由批 3 定	tools/skills/koine-review/SKILL.md:5	DD-63	没有指向这一条	docs/governance/tracking.md#一次工作的记录流程 的“工作流与子代理也调用 skill”一条
+7	1	koine-review	6	tools/skills/koine-review/SKILL.md:15	DD-64	每条意见的处置写进批次记录	第 5 步所引各线的规则；数据文件目录（如 progress/data/kosmo-0.1/README.md）
+8	1	koine-record	批次记录一节（第 10–13 步）	tools/skills/koine-record/SKILL.md:22	DD-64	没有转到批次记录模板的“剩余判据与下一批”	templates/batch-record.md#剩余判据与下一批
+9	1	koine-impl-pr	2	tools/skills/koine-impl-pr/SKILL.md:8	DD-70	主 checkout、远端、钩子与提交身份见 progress/WORKSPACE.md 中它的一行	progress/WORKSPACE.md 的页首与它的一行
+10	1	koine-line	23	tools/skills/koine-line/SKILL.md:68	DD-76	项目组 AGENTS.md“会话规则”一节讲“先停一下”的一条（不在仓库中）	docs/governance/tracking.md#一次工作的记录流程 的“先停一下”一条
+10	2	koine-line	“按手上的事转到别的 skill”一节的导言	tools/skills/koine-line/SKILL.md:51	DD-76	项目组 AGENTS.md“会话规则”一节“工作流与子代理也调用 skill”一条（不在仓库中）	docs/governance/tracking.md#一次工作的记录流程 的“工作流与子代理也调用 skill”一条
+10	3	koine-record	10	tools/skills/koine-record/SKILL.md:24	DD-76	项目组 AGENTS.md“会话规则”一节“一份记录合并后再开下一批”一条（不在仓库中）	docs/governance/tracking.md#一次工作的记录流程 的“一份记录合并后再开下一批”一条
+10	4	koine-handoff	0	tools/skills/koine-handoff/SKILL.md:5	DD-76	项目组 AGENTS.md“会话规则”一节“交接说明”一条（不在仓库中）	docs/governance/tracking.md#一次工作的记录流程 的“交接说明”一条
+10	5	koine-handoff	5	tools/skills/koine-handoff/SKILL.md:15	DD-76	项目组 AGENTS.md“会话规则”一节“交接说明”一条（不在仓库中）	docs/governance/tracking.md#一次工作的记录流程 的“交接说明”一条
+10	6	koine-handoff	6	tools/skills/koine-handoff/SKILL.md:26	DD-76	项目组 AGENTS.md“会话规则”一节“交接说明”一条（不在仓库中）	docs/governance/tracking.md#一次工作的记录流程 的“交接说明”一条
+10	7	koine-handoff	8	tools/skills/koine-handoff/SKILL.md:31	DD-76	项目组 AGENTS.md“会话规则”一节“交接说明”一条（不在仓库中）	docs/governance/tracking.md#一次工作的记录流程 的“交接说明”一条
+10	8	koine-handoff	11	tools/skills/koine-handoff/SKILL.md:34	DD-76	项目组 AGENTS.md“会话规则”一节“交接说明”一条（不在仓库中）	docs/governance/tracking.md#一次工作的记录流程 的“交接说明”一条
+11	1	koine-plan-change	9	tools/skills/koine-plan-change/SKILL.md:17	DD-61	其他线要不要核对活动位：仓库中还没有权威页（DD-61）	krepi 的 KD-237、kalyx 的 CD-31、kosmo 的 UD-73、kyto 的 MD-29；已写进该线交付计划的链接那一条（开工时只有 kalyx：plans/kalyx.md#任务行与执行 的“活动位核对”一条，CD-31 RESOLVED）
+11	2	koine-record	4	tools/skills/koine-record/SKILL.md:12	DD-61	其他项目要不要这样核对：仓库中还没有权威页（DD-61）	同上一行
+12	1	koine-review	1	tools/skills/koine-review/SKILL.md:7	DD-86	取切片以 --data 指向数据包（数据包见 koine-line 的“取上下文”）；没有写没有 koine worktree 的只读审查者	任务行未点名页：步内写以 --data 指向作者的数据包；koine-line 第 9 步不改
+13	1	koine-record	4	tools/skills/koine-record/SKILL.md:12	DD-87	改完“下一步”再在改好的 worktree 上重做数据包（查询命令见 atlas/README.md#use）；没有写先提交	atlas/README.md#use 中讲 --worktree 的一段（读索引中的文件，历史只到 HEAD）；写先在分支上提交，再 sync 与 query；与第 (11) 项第 2 处同句
+13	2	koine-plan-change	9	tools/skills/koine-plan-change/SKILL.md:17	DD-87	在改好的 worktree 上重做数据包（查询命令见 atlas/README.md#use）；没有写先提交	同上一行；与第 (11) 项第 1 处同句
+14	1	koine-review	2	tools/skills/koine-review/SKILL.md:8	DD-88	定要不要审、几个人审、最多几轮（kalyx、kosmo、kyto 转到各自“精简规则”的评审分级）；没有写一批的代理预算含不含记录 PR 的审查	progress/projects/koine-0.1.md#发现登记 的 DD-88：写“仓库中还没有权威页”（只加链接，规则由各线自定）

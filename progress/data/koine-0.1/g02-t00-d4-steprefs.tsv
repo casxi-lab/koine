@@ -1,0 +1,28 @@
+id	location	ref	target	class
+X01	tools/skills/koine-handoff/SKILL.md:11	第 22、23 步	koine-line 第 22、23 步	其他 skill
+X02	tools/skills/koine-handoff/SKILL.md:13	第 6 步	koine-impl-pr 第 6 步	其他 skill
+X03	tools/skills/koine-handoff/SKILL.md:14	第 12 步	koine-line 第 12 步	其他 skill
+X04	tools/skills/koine-handoff/SKILL.md:25	第 24 步	koine-line 第 24 步	其他 skill
+X05	tools/skills/koine-handoff/SKILL.md:30	第 1–4 步	koine-line 第 1–4 步	其他 skill
+X06	tools/skills/koine-handoff/SKILL.md:32	第 4 步	koine-line 第 4 步	其他 skill
+X07	tools/skills/koine-handoff/SKILL.md:34	第 20 步	koine-record 第 20 步	其他 skill
+X08	tools/skills/koine-handoff/SKILL.md:35	第 12 步	koine-line 第 12 步	其他 skill
+X09	tools/skills/koine-handoff/SKILL.md:35	第 5 步	koine-line 第 5 步	其他 skill
+X10	tools/skills/koine-plan-change/SKILL.md:16	第 6 步	koine-line 第 6 步	其他 skill
+X11	tools/skills/koine-plan-change/SKILL.md:25	第 20 步	koine-record 第 20 步	其他 skill
+X12	tools/skills/koine-record/SKILL.md:12	第 6 步	koine-line 第 6 步	其他 skill
+S01	tools/skills/koine-handoff/SKILL.md:9	第 5 步	koine-handoff 第 5 步	同一 skill
+S02	tools/skills/koine-handoff/SKILL.md:17	第 1 步	koine-handoff 第 1 步	同一 skill
+S03	tools/skills/koine-handoff/SKILL.md:18	第 3 步	koine-handoff 第 3 步	同一 skill
+S04	tools/skills/koine-handoff/SKILL.md:22	第 2 步	koine-handoff 第 2 步	同一 skill
+S05	tools/skills/koine-handoff/SKILL.md:26	第 5 步	koine-handoff 第 5 步	同一 skill
+S06	tools/skills/koine-handoff/SKILL.md:34	第 9、10 步	koine-handoff 第 9、10 步	同一 skill
+S07	tools/skills/koine-record/SKILL.md:12	第 1 步	koine-record 第 1 步	同一 skill
+S08	tools/skills/koine-record/SKILL.md:13	第 4 步	koine-record 第 4 步	同一 skill
+S09	tools/skills/koine-record/SKILL.md:17	第 1 步	koine-record 第 1 步	同一 skill
+S10	tools/skills/koine-record/SKILL.md:19	第 20 步	koine-record 第 20 步	同一 skill
+S11	tools/skills/koine-review/SKILL.md:14	第 2 步	koine-review 第 2 步	同一 skill
+S12	tools/skills/koine-plan-change/SKILL.md:14	上一步（“上一步的记录”）	koine-plan-change 第 5 步	同一 skill
+S13	tools/skills/koine-plan-change/SKILL.md:14	上一步（“上一步的旧编号对照”）	koine-plan-change 第 5 步	同一 skill
+S14	tools/skills/koine-plan-change/SKILL.md:24	上一步（“上一步所引的那一条”）	koine-plan-change 第 12 步	同一 skill
+S15	tools/skills/koine-plan-change/SKILL.md:25	下一步（“下一步模板”）	koine-plan-change 第 15 步	同一 skill

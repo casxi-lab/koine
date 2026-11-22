@@ -1,0 +1,10 @@
+id	criterion	finding	subject	start	status	candidates
+D1-1	D1	DD-60	新增任务行之后，阶段计划、交付计划、目标全集与状态页中由任务数、依赖或预算算出、要跟着改的各处有哪几类（DD-60 (a)）	没有一页列出；koine-plan-change 第 4 步写“仓库中还没有权威页”并链接 DD-60 与先例附表 progress/data/koine-0.1/a01-t05-plan-change.tsv	没有权威页	docs/governance/tracking.md#编号与变更;各交付计划
+D1-2	D1	DD-60	开工记录合并之后的计划变更，开工记录的 YAML 头（如 denominators）改不改（DD-60 (b)）	CONTRIBUTING.md#文档信息归属 只说正文不改写；koine/0.1/G00/T00 与 koine/0.1/A01/T04 的计划变更都没有改；koine-plan-change 第 6 步写“仓库中还没有权威页”	没有权威页	docs/governance/metadata.md#历史记录;docs/governance/tracking.md
+D1-3	D1	DD-62	开工记录的审查结论写在哪里；审的是未提交的草稿时每一轮记什么	templates/task-start.md 没有“审查”一条；koine-review 第 4 步要每一轮记所看的提交，第 5 步说写在那一批记录的“审查”一条；kosmo 写在开工 PR 的正文	没有权威页	templates/task-start.md;各线的评审规则
+D1-4	D1	DD-56	开工时的计划变更（与开工记录同一个 PR、只登旧编号对照、不另写记录）这一形式怎样写	krepi 自 krepi/0.1/F02/T00 起共 8 次，plans/krepi-id-migration.md 第 796、988、1019、1096、1289、1561、1761、1805 行各一节“开工时的计划变更”；读法表 TS-06 一行与 tracking.md#编号与变更 都没有写	没有权威页	docs/governance/task-scoping.md#读法表 的 TS-06 一行;docs/governance/tracking.md#编号与变更
+D2-krepi	D2	DD-56	docs/governance/task-scoping.md:71 读法表 TS-06 一行 krepi 一格	迁移对照指 krepi 旧编号对照，预留行的分母追加冻结；没有写开工时的计划变更（做法见 D1-4）	缺失	-
+D2-kalyx	D2	DD-56	docs/governance/task-scoping.md:71 读法表 TS-06 一行 kalyx 一格	不设旧编号对照，迁移对照读作该次计划变更的历史记录；没有写开工时的计划变更	缺失	-
+D2-kosmo	D2	DD-56	docs/governance/task-scoping.md:71 读法表 TS-06 一行 kosmo 一格	不设旧编号对照，迁移对照读作该次计划变更的历史记录；没有写开工时的计划变更	缺失	-
+D2-kyto	D2	DD-56	docs/governance/task-scoping.md:71 读法表 TS-06 一行 kyto 一格	不设旧编号对照，迁移对照读作该次计划变更的历史记录（同 kalyx、kosmo）；没有写开工时的计划变更	缺失	-
+D2-koine	D2	DD-56	docs/governance/task-scoping.md:71 读法表 TS-06 一行 koine 一格	迁移对照读作该次计划变更的历史记录（规则推出）；没有写开工时的计划变更	缺失	-
