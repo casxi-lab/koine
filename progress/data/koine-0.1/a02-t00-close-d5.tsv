@@ -1,0 +1,31 @@
+pr	item	result	evidence
+koine#572	AT1-本机	满足	head 9deaf9eb，经 heavy.sh --short：typecheck、npm run build 通过；vitest（CASXI_REPOS 指向空目录）532 通过、78 跳过（开工时 507/79）；atlas/deploy 的 unittest 61 个 OK；变基前后 atlas/ 树相同（54812c23），检查在变基后重跑（批 1 记录）
+koine#572	AT1-镜像	满足（以本机对象的镜像为准，OD-D21）	从本机 checkout 克隆的镜像上 608 通过、2 跳过，没有失败；推送程序的镜像上 tests/join/real.test.ts 一例失败、其余 607 通过，main 上同样失败（DD-71，koine/0.1/A02/T02 的 D6 承接）
+koine#572	AT1-新用例	满足	tests/lib/metadata.test.ts（fixture 的 metadata.md 加一个键后不再报，去掉 context 一行时报出）与 tests/join/assignees.test.ts 17 个用例（照 scripts/test_krepi_stages.py 的 S1–S12）；DD-28 的用例去掉修复行时失败；审查补的两项新诊断用例删去该分支即失败
+koine#572	AT2-真实数据	满足	main@afea2cda 上 main 与本分支的生成器各一次，组件钉在推送 20261121T063410Z 的头：实体 6,235、边 2,149 不变，error 0；warning 14 → 1（record-front-matter-key 13 → 0），info 284 → 282（table-header-variant 2 → 0），active-slot-mismatch 0 → 0；其余是新字段与 DD-12、DD-28、ownerTasks 取本列的变化，与开工记录“预算与批次”批 1 一条相符
+koine#572	AT3-端到端	不适用	不改 src/
+koine#572	AT4-英文与用法	满足	新增的代码、注释与文档为英文，不含任务编号；没有新命令，README 写明读取的规则页与没有规则页时的诊断
+koine#572	CI-PR	success	head 9deaf9eb：check 44883820932、atlas-image.yml 44883820973
+koine#572	合并	完成	2026-11-21T08:43:31Z 以合并提交合并为 main@41500e67
+koine#572	CI-main	success	main 41500e67：check 44886210642、atlas-image.yml 44886210560
+koine#572	镜像摘要	已记录	sha256:2bd2303411d7489d8b7e8f32d2e3daaa41b435ad9588a24f324c185105fa3367（atlas-image.yml 44886210560 的“Publish the tested image and record its digest”一步）
+koine#588	AT1-本机	满足	head d3463381，经 heavy.sh --short：typecheck、npm run build 通过；vitest（空目录）550 通过、78 跳过（main 532/78）；atlas/deploy 的 unittest 61 个 OK（批 2 记录）
+koine#588	AT1-镜像	满足（以本机对象的镜像为准，OD-D21）	本机对象的镜像上 626 通过、2 跳过，没有失败；推送程序的镜像上 tests/join/real.test.ts 一例失败、625 个通过，main 上同样（DD-71）
+koine#588	AT1-新用例	满足	tests/lib/documents.test.ts 等 18 个用例与 e2e/palette.spec.ts 的开关用例，放进 main 0efdaeba 的 atlas/ 时逐个失败；变异 38 个，抓到 37 个，1 个不可区分
+koine#588	AT2-真实数据	满足	koine main@0efdaeba，组件钉在推送 20261121T202635Z 的头，main 与本分支的生成器各一次：实体 6,321、边 2,154 不变，error 0，warning 1 → 30（只多 doc-frozen-basis 29 条），info 284 不变，active-slot-mismatch 0 → 0；1,026 份文档带上类别与生命周期，搜索默认少 392 份归档文档；与开工记录批 2 一条相符
+koine#588	AT3-端到端	满足	b5312a29 一轮与基线 worktree 用同一真实数据包，通过/失败/跳过 514/30/32 对 512/31/31，DD-17 的两例各在一边失败、按名重跑两边相同；d3463381 用自己的数据包 516/28/32，28 个失败都在基线清单中，没有新增失败（两边都失败的见 DD-90）
+koine#588	AT4-英文与用法	满足	文档与注释为英文，不含任务编号；README 写搜索的“含归档”开关、切片的生命周期标注与 D4 两个诊断的字表；C04：CI 的 Node v24.22.3 上 matchesGlob 没有实验性警告
+koine#588	CI-PR	success	d3463381：check 44967875241、atlas-image.yml 44967875286；update-branch b82600bd：check 44968150866、atlas-image.yml 44968150862
+koine#588	合并	完成	2026-11-22T00:47:29Z 以合并提交合并为 main@85452625
+koine#588	CI-main	success	main 85452625：check 44968339125、atlas-image.yml 44968339332
+koine#588	镜像摘要	已记录	sha256:cfa62cadfd7f18543d5a9a76f91a2748538eb017078bb0fa94ba07d38b6afc64（atlas-image.yml 44968339332 的同一步）；ErthoAers/homelab#208 把服务器固定到这个镜像（DD-91）
+koine#595	AT1-本机	满足	改正后 d92b0d24（作者 a0e1ad40），经 heavy.sh --short：npm ci、typecheck、npm run build 通过；vitest（空目录）566 通过、78 跳过（a0e1ad40 565/78，main 72cc7058 550/78）；atlas/deploy 的 unittest 61 个 OK（a0e1ad40 上，此后 deploy/ 未改）；核对者在 d92b0d24 上重跑 typecheck、两种 vitest 与 build，结果相同
+koine#595	AT1-镜像	满足（以本机对象的镜像为准，OD-D21）	本机对象的镜像（krepi、kalyx、kosmo 为本机主 checkout 的 git worktree，koine 为基线 worktree，其余为推送程序的镜像）上 642 通过、2 跳过，没有失败（a0e1ad40 641/2，main 626/2）；推送程序的镜像上 tests/join/real.test.ts 的 data-adrs-records-4 一例失败、641 个通过，main 上同样（DD-71）
+koine#595	AT1-新用例	满足	tests/candidates/candidates.test.ts 15 个用例，tests/lib/metadata.test.ts 加 1 个、改 1 个；放进 main 72cc7058 的 atlas/ 时 candidates.test.ts 整个文件失败、metadata.test.ts 两例失败；改正的用例放在 a0e1ad40 的代码上 KD-14 一例失败；变异 27 个都被抓到（d92b0d24 上重跑同样），改正另做 7 个都被抓到
+koine#595	AT2-真实数据	满足	koine 都读 main@72cc7058，组件钉在推送 20261122T044304Z 的头：93 个文件中只有 core.json 与 manifest.json 不同，去掉 generatedAt 之后 core.json 相同：实体 6,375、边 2,155、诊断 317（error 0、warning 30、info 287），active-slot-mismatch 0；预期“没有变化”（开工记录批 3 一条）；作者在 a0e1ad40 上做，核对者在 d92b0d24 上重做相同
+koine#595	AT3-端到端	不适用	不改 src/
+koine#595	AT4-英文与用法	满足	README 的 Use 一节写 candidates 的用法、两种读法、输出格式、退出码、可复现与读契约，docs/design.md 的模块表加两行；文档与注释为英文，不含任务编号
+koine#595	CI-PR	success	d92b0d24：check 44992970002、atlas-image.yml 44992969880；update-branch aabc49e4：check 44993148363、atlas-image.yml 44993148339
+koine#595	合并	完成	2026-11-22T06:20:59Z 以合并提交合并为 main@52304dce；d92b0d24、aabc49e4 与 52304dce 的 atlas/ 树相同（d2cb00ab）
+koine#595	CI-main	success	main 52304dce：check 44993318243（atlas/ 566 通过、78 跳过，deploy OK）、atlas-image.yml 44993318242
+koine#595	镜像摘要	已记录	sha256:9154622375e006700cbcf11096d25490385176e8896b3b53ee9400564772829a（atlas-image.yml 44993318242 的同一步）
