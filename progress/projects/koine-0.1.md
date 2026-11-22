@@ -16,7 +16,7 @@
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01、T04、T05 COMPLETE |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 5 个任务；T00、T04 COMPLETE；T01（预留）已开工，空闲（已处置 6 项） |
-| koine/0.1/C00 | IN PROGRESS | NOT RUN | 5 个任务；T00、T03 COMPLETE |
+| koine/0.1/C00 | IN PROGRESS | NOT RUN | 5 个任务；T00、T03 COMPLETE；T04 已开工 |
 
 ## 任务
 
@@ -46,14 +46,14 @@
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md) |
 | koine/0.1/C00/T02 | PLANNED | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md) |
 | koine/0.1/C00/T03 | COMPLETE | PASS | D1–D6 勾选；6 份迁入 `archive/`；[开工](../history/koine/2026-11-19-c00-t03-start.md)、[批 1](../history/koine/2026-11-19-c00-t03-batch1.md)、[批 2](../history/koine/2026-11-19-c00-t03-batch2.md)、[关闭](../history/koine/2026-11-19-c00-t03-close.md)；纳入 DD-06、DD-08、DD-19，登记 DD-30、DD-34–DD-39；预算 3 批，用 3 |
-| koine/0.1/C00/T04 | PLANNED | NOT RUN | 承接 DD-89；[计划变更](../history/koine/2026-11-21-dd94-dd89-plan-change.md) |
+| koine/0.1/C00/T04 | IN PROGRESS | NOT RUN | 承接 DD-89；[计划变更](../history/koine/2026-11-21-dd94-dd89-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t04-start.md)（登记 DD-101）；预算 1 批，用 0 |
 
 ## 下一步
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
 1. `koine/0.1/A02/T02`（A 线）：本批判据待开工记录；剩余预算 1 个 `atlas/` 的 PR。
-2. `koine/0.1/C00/T04`（G/C 线）：本批判据待开工记录；剩余预算 1 批。
+2. `koine/0.1/C00/T04`（G/C 线，已开工）：本批判据 D1–D5（批 1，关闭）；剩余预算 1 批。
 
 ## 待负责人决定
 
@@ -143,6 +143,7 @@
 | DD-95 | 2026-11-21 | OPEN | `koine/0.1/A02/T00` 批 3（koine#595 的 C15 真实数据与两名审查者） | 抽取器读旧表头发现登记“建议归属”的 `ownerTaskSplit`（`koine@52304dce` 的 `atlas/extractor/sources/status.ts:379`）把为别的原因提到的任务也读作点名。有承接任务列、可以对照的 koine 0.1 页上，这一读法点名一个任务的 61 行中 20 行本列写“—”，另 3 行本列写“—”而读成 `?`（点了多个），反方向（本列点名而读作“—”或另一个任务）0 行；这些行多是“不属于 X 的判据”“不在 X 的判据中”“承接任务写‘—’”、交负责人与记录链接中顺带提到的任务。旧表头四页（krepi 0.1、kalyx 0.2、kosmo 0.1、kyto 0.1）上的“点名一个任务”因此只是推断：koine#595 的读数为 179 行（合并提交 `52304dce` 上 183 行），审查者一另抽看到时点（UD-51、KD-162）、以“如”引出的例子（KD-65）、括号里引别的任务的判据（UD-66、KD-215）与交负责人定而只提时间点（KD-30）。369 行候选值与抽取器的 `ownerTasks` 全部一致，是读法本身的问题：影响旧表头页 `ownerTasks` 的推断（站点与切片按它取发现）与 `npm run candidates -- assignees` 的候选值，不影响有本列的页。逐条在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-01/a02-t00/batch3/c14/koine-differs.txt` | 承接任务写“—”：改这一读法会改变抽取器的实体，不在 `koine/0.1/A02/T00` 的 D6 之内（TS-08）；原应归预留行（数据引起的抽取器修复），它的条目已满 6 个上限（共用判据 SR），照 SR 的“超限”新建 S 级行要计划变更，交负责人（同 DD-65、DD-94）；负责人 2026-11-21（America/Los_Angeles）定登记、不新建任务修读法，由 `koine/0.1/C00/T02` 的 D2 逐条核对兜住（OD-D40）：该任务回填四页之后各页按列读，这一读法不再决定归属（DD-28），只剩候选值命令与该任务 D4 的对照两个用处，本条可在它关闭时记 DEFERRED 或 RESOLVED；它只核对、不改读法，不写进本列；不影响推送程序 | — |
 | DD-98 | 2026-11-22 | OPEN | `koine/0.1/A02/T04` [开工](../history/koine/2026-11-22-a02-t04-start.md#发现)（开工 PR 的第 2 轮复核） | [0.1 阶段计划](../../plans/koine-0.1.md#推进队列)“推进队列”一节“计划变更的检查”一条写链深“0.1 立项时为 4，2026-11-20 起为 2”；`koine/0.1/A02/T00` 关闭（koine#596）之后，检查脚本的 `koine_stage_depth` 为 1。“依赖”一节逐次写计划变更时的值，仍然准确 | 下一次改 0.1 阶段计划的计划变更顺带改这一条：照检查脚本当时的值写，或不写当前值、只链到“依赖”一节；不是 A02/T04 引起的，它的任务行不含这一条 | — |
 | DD-100 | 2026-11-22 | OPEN | `koine/0.1/G02/T00` 批 2（征询答复） | kalyx、kosmo、kyto 开工 PR 的审查（审查者、结论、轮次与处置）写在哪里，三线的规则都没有写：[ADR-0060](../../docs/decisions/0060-koine-process-rules.md) 决策 6 交三线自定，批 2 征询三线都答“暂不定”、不在本线登记（现行做法：kosmo、kyto 写在 koine 开工 PR 的正文、报告全文放项目组工件目录，kalyx 记在工件目录的会话笔记；三线的开工记录照 [读法表](../../docs/governance/task-scoping.md#读法表) TS-19 一格不写“审查”一条）。`koine-review` 第 4、5 步对三线照开工记录 D4 (b) 写“仓库中还没有权威页”，要链接一条登记 | 规则属三线各自的评审规则，koine 不定其含义（[项目边界](../../plans/koine.md#项目边界)）；`koine/0.1/G02/T00` 批 3 在 `koine-review` 第 4、5 步链接本条（开工记录 D4 (b)），不处置它；某线定下时在自己的发现登记另登并告知 koine，三线都另登之后本条记 TRANSFERRED（同 DD-61）；不影响推送程序 | — |
+| DD-101 | 2026-11-22 | OPEN | `koine/0.1/C00/T04` [开工](../history/koine/2026-11-22-c00-t04-start.md#发现)（开工时在基线上的试改） | 抽取器的文档反向链接只读相对链接（`koine@0d68b462` 的 `atlas/extractor/sources/docs.ts`，`docRefs`）：钉住提交的 GitHub 链接（`https://github.com/casxi-lab/koine/blob/<提交>/<路径>`）与 `koine@<提交>:<路径>` 都不进 `backlinks.json`。`koine/0.1/C00/T04` 照开工记录 D2 钉住 20 处之后，反向链接由 75,238 条变为 75,218 条，归档文件的反向链接中不再列这 20 处现行页；`doc-frozen-basis` 要的正是钉住（[文档类别与生命周期](../../docs/governance/documents.md#生命周期) frozen 一行），诊断与其他读数不受影响 | `atlas/` 的读法，不在 `koine/0.1/C00/T04`（“不含”有 `atlas/` 的改动）；0.1 的任务行都不含它，承接由负责人定；不影响推送程序 | — |
 
 ### 已处置
 
