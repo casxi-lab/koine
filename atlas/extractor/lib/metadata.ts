@@ -16,7 +16,7 @@
 import { posix } from 'node:path';
 import type { Diagnostic, ProjectId } from '../../shared/model.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
-import { parseMd, type MdDoc, type MdTable } from './md.ts';
+import { parseMd, type MdDoc, type MdRow, type MdTable } from './md.ts';
 
 export const METADATA_PAGE = 'docs/governance/metadata.md';
 
@@ -51,6 +51,12 @@ export interface ResearchGroup {
   /** `docs/research/krepi-target/` (with the trailing slash). */
   dir: string;
   project: ProjectId;
+  /**
+   * The group's code table: the section a link of the 代码表 cell names by its anchor
+   * (`plans/krepi-target-codes.md#代码目录`). Absent when the cell links no section (the CAS
+   * target research, which has no code-by-code table).
+   */
+  codeTable?: { path: string; anchor: string };
 }
 
 export interface MetadataRules {
@@ -66,6 +72,8 @@ export interface MetadataRules {
   docFields?: readonly DocFieldRule[];
   /** Target-research groups. */
   researchGroups?: readonly ResearchGroup[];
+  /** The repository keys (the 仓库键 sentence under `## 引用的写法`), as the page lists them. */
+  repoKeys?: readonly string[];
 }
 
 const firstCells = (t: MdTable) => t.rows.map(r => (r.plain[0] ?? '').replace(/`/g, '').trim()).filter(x => x !== '');
@@ -125,11 +133,38 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
         diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: target-research group row "${dir}" | "${project}" is not a docs/research/<dir>/ directory and a project key`, ctx.src(METADATA_PAGE, row.line)));
         continue;
       }
-      found.push({ dir, project: project as ProjectId });
+      const codeTable = codeTableOf(groups, row);
+      found.push({ dir, project: project as ProjectId, ...(codeTable ? { codeTable } : {}) });
     }
     rules.researchGroups = found;
   }
+  const refs = doc.section('引用的写法', 2);
+  const keyLine = refs ? doc.lines.slice(refs.line, refs.endLine).find(l => l.startsWith('仓库键：')) : undefined;
+  const keys = [...(/^仓库键：([^。]*)。/.exec(keyLine ?? '')?.[1] ?? '').matchAll(/`([a-z][a-z0-9-]*)`/g)].map(m => m[1]);
+  if (keys.length > 0) rules.repoKeys = keys;
   return { rules, diagnostics };
+}
+
+const decode = (s: string) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+
+/** The koine page and anchor of the first relative link of a group row's 代码表 cell that names a section. */
+function codeTableOf(t: MdTable, row: MdRow): { path: string; anchor: string } | undefined {
+  const cell = t.col('代码表');
+  for (const l of row.links) {
+    if (l.cell !== cell || /^[a-z][a-z0-9+.-]*:/i.test(l.url)) continue;
+    const hash = l.url.indexOf('#');
+    if (hash <= 0 || hash === l.url.length - 1) continue;
+    const path = posix.normalize(posix.join(posix.dirname(METADATA_PAGE), decode(l.url.slice(0, hash))));
+    if (path.startsWith('..')) continue;
+    return { path, anchor: decode(l.url.slice(hash + 1)) };
+  }
+  return undefined;
 }
 
 const memo = new WeakMap<ExtractCtx, Promise<{ rules?: MetadataRules; diagnostics: Diagnostic[] }>>();
