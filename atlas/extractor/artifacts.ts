@@ -7,10 +7,11 @@
 //   that merge; a path written relative to a directory the text does not state is resolved by the
 //   unique changed path that ends with it.
 // - `checkRecordArtifacts`, the safety net: every artifact of a record must exist at its commit. A
-//   pin the repository does not have is dropped; an unpinned file is pinned to the record's latest
-//   merge in its repository that has it (records.ts `reconcileMerges`: the merges of its own PRs),
-//   or checked at the head when the record merged nothing there (a deleted file is pinned to the
-//   last commit that has it). A casxi-build file at none of the record's merges is still the
+//   pin to a commit that the head read for its repository does not reach is dropped, whether or
+//   not the clone still holds the object (`gitArtifacts`); an unpinned file is pinned to the
+//   record's latest merge in its repository that has it (records.ts `reconcileMerges`: the merges
+//   of its own PRs), or checked at the head when the record merged nothing there (a deleted file is
+//   pinned to the last commit that has it). A casxi-build file at none of the record's merges is still the
 //   record's when the PR that added the record changed it (docs/governance/metadata.md: "或本记录所
 //   在的 PR"): pinned to that PR's merge commit, or, with a working tree whose branch still holds the
 //   record, kept unpinned when the branch changed it. Any other artifact that is at none of the
@@ -26,11 +27,15 @@ import type { ArtifactCandidate } from './sources/records.ts';
 
 /** What the checks ask git (an interface so tests can answer without repositories). */
 export interface ArtifactGit {
-  /** Paths `sha` changed against its first parent (every path of a root commit); undefined when unknown. */
+  /**
+   * Paths `sha` changed against its first parent (every path of a root commit); undefined when
+   * unknown, as for `exists`.
+   */
   changed(repo: string, sha: string): Promise<ReadonlySet<string> | undefined>;
   /**
    * Whether `path` exists at `rev` (a path with a trailing `/` must be a directory); undefined
-   * when the repository cannot be read or `rev` is not one of its commits.
+   * when the repository cannot be read or `rev` is not one of its commits: a commit counts only
+   * when it is reachable from the head that was read (`head`).
    */
   exists(repo: string, rev: string, path: string): Promise<boolean | undefined>;
   /** Whether `path` was ever in the repository (any ref). */
@@ -53,6 +58,11 @@ const listed = (paths: ReadonlySet<string>, path: string) =>
 
 /**
  * ArtifactGit over the repositories of an ExtractCtx (casxi-build at `buildHead`), with caches.
+ * - A revision is a commit of the repository only when it is reachable from the head read for it:
+ *   `origin/main` by default, the revision of `--ref`, the working tree's HEAD with `--worktree`.
+ *   A commit the clone holds but that head does not contain (history rewritten since, an unmerged
+ *   branch) is treated like one the clone does not have, so the answers do not depend on which
+ *   objects a clone happens to keep. One read-only `git merge-base --is-ancestor` per commit.
  * - A repository read at a named revision (`pinned`) answers `ever` from the refs it would have
  *   with that revision as origin/main: every ref except origin/main and origin/HEAD, plus the head.
  * - casxi-build read from a working tree (`snap.worktree`) also counts the working tree's tracked
@@ -68,12 +78,29 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
     tracked ??= ctx.snap.list().then(ps => new Set(ps));
     return tracked;
   };
+  const reachable = new Map<string, Promise<boolean>>();
+  const fromHead = (repo: GitRepo, key: string, commit: string) => {
+    const head = heads.get(key);
+    if (!head) return Promise.resolve(false);
+    if (commit === head) return Promise.resolve(true);
+    const k = `${key}\u0000${commit}`;
+    let p = reachable.get(k);
+    if (!p) {
+      p = repo.tryRun(['merge-base', '--is-ancestor', commit, head]).then(o => o !== undefined);
+      reachable.set(k, p);
+    }
+    return p;
+  };
   const full = new Map<string, Promise<string | undefined>>();
+  /** Full SHA of `rev` when it is a commit reachable from the head read, else undefined. */
   const resolve = (key: string, rev: string) => {
     const k = `${key}\u0000${rev}`;
     let p = full.get(k);
     if (!p) {
-      p = repoOf(key)?.resolveRef(rev) ?? Promise.resolve(undefined);
+      const repo = repoOf(key);
+      p = repo
+        ? repo.resolveRef(rev).then(async c => (c && (await fromHead(repo, key, c)) ? c : undefined))
+        : Promise.resolve(undefined);
       full.set(k, p);
     }
     return p;
@@ -235,7 +262,7 @@ export async function checkRecordArtifacts(records: readonly HistoryRecord[], gi
       if (a.sha) {
         const at = await git.exists(a.repo, a.sha, a.path);
         if (at === undefined) {
-          say(r, 'artifact-pin-dropped', `${label()}: ${a.sha} is not a commit of ${a.repo}; the pin is dropped`);
+          say(r, 'artifact-pin-dropped', `${label()}: ${a.sha} is not a commit reachable from the ${a.repo} head; the pin is dropped`);
           a = withSha(a, undefined);
         } else if (!at) {
           const changed = await git.changed(a.repo, a.sha);

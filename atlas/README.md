@@ -108,6 +108,25 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   that added the record is not one of its PRs. An unpinned koine file a record lists that is at
   none of its merges is kept, pinned to the merge of the PR that added the record, when that PR
   changed it.
+- A record's artifact pinned to a commit is checked at that commit only when the commit is
+  reachable from the head read for its repository (`origin/main`, the `--ref` revision, or koine's
+  HEAD with `--worktree`; `git merge-base --is-ancestor`, once per commit). A commit that head does
+  not reach is treated like one the repository does not have, whether or not the clone still holds
+  the object (history rewritten since, a branch never merged): the pin is dropped, the info
+  `artifact-pin-dropped` says the commit "is not a commit reachable from the <repository> head",
+  and the file is read as an unpinned one, so a fresh clone and an old one give the same bundle.
+  The merges of a record and of a task count only when reachable in the same way. Repositories the
+  extractor does not read keep their pins as written.
+- The project table of `progress/README.md` is judged as `scripts/check_krepi_stages.py`
+  (`validate_overview`) judges it, each row once, as a warning. A row's status page is the first
+  link of its 当前权威记录 cell only; when that link is not a stage status page read here
+  (`progress/projects/<project>-<x.y>.md`), the row is `readme-record-link` and nothing else is
+  judged on it. A row written BLOCKED, COMPLETE or CANCELLED is `readme-state-value` (a project
+  row is PLANNED or IN PROGRESS; the message gives what the page gives: PLANNED when every status
+  row of it is PLANNED, or it has none, else IN PROGRESS). PLANNED on a page that has started work,
+  and IN PROGRESS on a page whose status rows are all PLANNED, are `readme-state-stale` (the
+  site's project page marks it); a page without status rows is not compared there, and a cell is
+  read by its leading value.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
   `--ref casxi-build=…`).
