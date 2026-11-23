@@ -1,13 +1,16 @@
 // Artifacts checked against git (extractor/artifacts.ts) with an invented repository: `files` lists
 // the tree of each commit, `changes` the paths each commit changed against its first parent. The
 // cases are the ones the verifier found (casxi-atlas-scratch/verify/data.md, data-adrs-records-4
-// and regressions); the real-data counterparts are in tests/join/real.test.ts.
+// and regressions); the real-data counterparts are in tests/join/real.test.ts. The last block reads
+// an invented repository (tests/lib/temp-repo.ts) whose history was rewritten.
 
-import { describe, expect, it } from 'vitest';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Artifact, HistoryRecord, Task } from '../../shared/model.ts';
 import { checkRecordArtifacts, checkTaskArtifacts, confirmCandidates, gitArtifacts, type ArtifactGit } from '../../extractor/artifacts.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
+import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 function fakeGit(files: Record<string, Record<string, string[]>>, changes: Record<string, string[]> = {}, heads: Record<string, string> = { krepi: 'head' }): ArtifactGit {
   const has = (tree: string[], path: string) => (path.endsWith('/') ? tree.some(f => f.startsWith(path)) : tree.includes(path) || tree.some(f => f.startsWith(`${path}/`)));
@@ -128,5 +131,90 @@ describe('artifacts against git', () => {
     } finally {
       krepi.close();
     }
+  });
+});
+
+// krepi's history rewritten: main restarts from a new root, and the commit the old root was stays in
+// the object store on no ref, as in a clone made before the rewrite (a fresh clone does not have it).
+// A pin to it must read as a pin to a commit the repository does not have, whatever the clone holds.
+describe('pins to commits the head cannot reach', () => {
+  const tmp = tempDir('unreachable');
+  const dir = join(tmp.dir, 'krepi');
+  const MISSING = 'deadbee';
+  let old = '', root = '', head = '';
+  let repo: GitRepo;
+  let git_: ArtifactGit;
+
+  beforeAll(() => {
+    initRepo(dir, 'https://github.com/casxi-lab/krepi.git');
+    old = commitFiles(dir, { 'AGENTS.md': '# old\n', 'docs/scope.md': '# old\n' }, 'initial');
+    git(dir, 'checkout', '--quiet', '--orphan', 'rewritten');
+    root = commitFiles(dir, { 'AGENTS.md': '# new\n', 'docs/scope.md': '# new\n', 'NOTES.md': '# notes\n' }, 'initial');
+    head = commitFiles(dir, { 'README.md': '# krepi\n' }, 'second');
+    git(dir, 'branch', '--quiet', '-f', 'main', 'rewritten');
+    git(dir, 'checkout', '--quiet', 'main');
+    git(dir, 'branch', '--quiet', '-D', 'rewritten');
+    git(dir, 'update-ref', 'refs/remotes/origin/main', head);
+    repo = new GitRepo(dir, 'krepi');
+    git_ = gitArtifacts({ build: repo, buildHead: head, repos: { krepi: repo }, infos: [{ key: 'krepi', head } as never] });
+  });
+  afterAll(() => {
+    repo.close();
+    tmp.remove();
+  });
+
+  it('the old root is an object on no ref, and no object has the missing abbreviation', () => {
+    expect(git(dir, 'cat-file', '-t', old).trim()).toBe('commit');
+    expect(git(dir, 'for-each-ref', '--contains', old)).toBe('');
+    expect(() => git(dir, 'rev-parse', '--verify', '--quiet', `${MISSING}^{commit}`)).toThrow();
+  });
+
+  it('answers "unknown" for both, and as before for a commit the head reaches', async () => {
+    for (const sha of [old, old.slice(0, 7), MISSING]) {
+      expect(await git_.exists('krepi', sha, 'AGENTS.md')).toBeUndefined();
+      expect(await git_.changed('krepi', sha)).toBeUndefined();
+    }
+    expect(await git_.exists('krepi', root.slice(0, 7), 'AGENTS.md')).toBe(true);
+    expect(await git_.exists('krepi', root, 'README.md')).toBe(false);
+    expect([...(await git_.changed('krepi', root))!].sort()).toEqual(['AGENTS.md', 'NOTES.md', 'docs/scope.md']);
+  });
+
+  it('drops the pin of a record artifact the same way, and reads the file at the head', async () => {
+    const pins = (sha: string): Artifact[] => [{ repo: 'krepi', path: 'AGENTS.md', sha }, { repo: 'krepi', path: 'docs/scope.md', sha }];
+    const unreachable = rec('2026-11-03-f00-t00-start', [], pins(old.slice(0, 7)));
+    const missing = rec('2026-11-03-f00-t00-copy', [], pins(MISSING));
+    const reachable = rec('2026-11-03-f00-t00-reachable', [], pins(root.slice(0, 7)));
+    const diags = await checkRecordArtifacts([unreachable, missing, reachable], git_);
+    const show = (r: HistoryRecord) => r.artifacts.map(a => `${a.repo}${a.sha ? `@${a.sha}` : ''}:${a.path}`);
+    expect(show(unreachable)).toEqual(['krepi:AGENTS.md', 'krepi:docs/scope.md']);
+    expect(show(missing)).toEqual(show(unreachable));
+    expect(show(reachable)).toEqual([`krepi@${root.slice(0, 7)}:AGENTS.md`, `krepi@${root.slice(0, 7)}:docs/scope.md`]);
+    expect(diags.map(d => [d.level, d.code, d.message])).toEqual([
+      ...['AGENTS.md', 'docs/scope.md'].map(p => ['info', 'artifact-pin-dropped',
+        `progress/history/krepi/2026-11-03-f00-t00-start.md: krepi:${p}: ${old.slice(0, 7)} is not a commit reachable from the krepi head; the pin is dropped`]),
+      ...['AGENTS.md', 'docs/scope.md'].map(p => ['info', 'artifact-pin-dropped',
+        `progress/history/krepi/2026-11-03-f00-t00-copy.md: krepi:${p}: ${MISSING} is not a commit reachable from the krepi head; the pin is dropped`]),
+    ]);
+  });
+
+  it('does not confirm a candidate at, or pin a task artifact to, a merge the head cannot reach', async () => {
+    const candidate = { path: 'AGENTS.md', repos: ['krepi'], line: 5 };
+    const byOld = rec('2026-11-04-f00-t01-close', [`krepi@${old.slice(0, 7)}`], []);
+    const byMissing = rec('2026-11-04-f00-t01-copy', [`krepi@${MISSING}`], []);
+    const byRoot = rec('2026-11-04-f00-t01-root', [`krepi@${root.slice(0, 7)}`], []);
+    const added = await confirmCandidates([byOld, byMissing, byRoot], new Map([byOld, byMissing, byRoot].map(r => [r.id, [candidate]])), git_);
+    expect(added).toBe(1);
+    expect([byOld.artifacts, byMissing.artifacts]).toEqual([[], []]);
+    expect(byRoot.artifacts.map(a => `${a.repo}@${a.sha}:${a.path}`)).toEqual([`krepi@${root.slice(0, 7)}:AGENTS.md`]);
+    // NOTES.md is at the first merge only; the last merge is the old root (or a missing commit).
+    const task = (last: string) => ({
+      id: 'krepi/0.1/F00/T01', kind: 'task', artifacts: [{ repo: 'krepi', path: 'NOTES.md' }],
+      batches: [{ n: 1, merges: [`krepi@${root.slice(0, 7)}`] }, { n: 2, merges: [`krepi@${last}`] }],
+    } as unknown as Task);
+    const tOld = task(old.slice(0, 7)), tMissing = task(MISSING);
+    expect(await checkTaskArtifacts([tOld], git_)).toEqual([]);
+    expect(await checkTaskArtifacts([tMissing], git_)).toEqual([]);
+    expect(tOld.artifacts).toEqual([{ repo: 'krepi', path: 'NOTES.md' }]);
+    expect(tMissing.artifacts).toEqual(tOld.artifacts);
   });
 });

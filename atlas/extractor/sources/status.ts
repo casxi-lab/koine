@@ -183,7 +183,10 @@ export interface ProjectOverview {
   state: Project['state'];
   /** 当前权威记录 cell, raw. */
   record?: Md;
-  /** First progress/projects/*.md link of the record cell. */
+  /**
+   * The first link of the record cell, when it is a stage status page path
+   * (progress/projects/<project>-<x.y>.md); the cell's other links are not read for it.
+   */
   statusPage?: EntityId;
   /** Resolved link targets (casxi-build paths, ADR ids). */
   links: EntityId[];
@@ -1294,6 +1297,9 @@ function parseSamples(ctx: PageCtx): Sample[] {
 // ---------------------------------------------------------------------------------------------
 // progress/README.md
 
+/** A stage status page path, as the overview's record cell must link it first. */
+const STATUS_PAGE_PATH = /^progress\/projects\/[a-z]+-\d+\.\d+\.md$/;
+
 function projectKey(displayName: string): ProjectId | undefined {
   const m = /·\s*(\S+)\s*$/.exec(displayName) ?? /^(\S+)$/.exec(displayName.trim());
   const key = m?.[1].toLowerCase();
@@ -1323,8 +1329,11 @@ export function parseProgressReadme(text: string, src: SourceRef): ProgressReadm
       }
       const wt = leadingToken<Work>(projectTable.getPlain(row, '工作状态') ?? '', WORK_TOKEN);
       if (!wt) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: work state "${projectTable.getPlain(row, '工作状态')}" is not in the vocabulary`, rsrc));
-      const links = linkTargets(pctx, row.links.filter(l => recordCol === -1 || l.cell === recordCol));
-      const statusPage = links.find(l => l.startsWith('progress/projects/'));
+      const recordLinks = row.links.filter(l => recordCol === -1 || l.cell === recordCol);
+      const links = linkTargets(pctx, recordLinks);
+      // docs/governance/tracking.md#工作状态与验证结果: the row's status page is the first link of the cell.
+      const first = recordLinks[0] ? resolveLink(src.path, recordLinks[0].url) : undefined;
+      const statusPage = first && STATUS_PAGE_PATH.test(first.path) ? targetId(first.path) : undefined;
       projects.set(key, {
         project: key, displayName, ...(wt ? { work: wt.value } : {}),
         state: wt?.value === 'PLANNED' ? 'planned' : 'active',
@@ -1499,11 +1508,28 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     out.projects = r.projects;
     out.stages = r.stages;
     out.diagnostics.push(...r.diagnostics);
+    // The overview's project rows, as scripts/check_krepi_stages.py (validate_overview) judges them:
+    // the first link of the record cell must be a status page read here, else that is the row's one
+    // diagnostic; a row is PLANNED or IN PROGRESS, never a third value. PLANNED and IN PROGRESS are
+    // compared with the page's status rows only when it has some.
+    const statusPages = new Set(out.pages.filter(pg => !pg.archived).map(pg => pg.path));
     for (const p of r.projects) {
-      if (!p.statusPage || !p.work) continue;
+      if (p.record === undefined) continue;   // a paragraph, not a row of the table
+      if (!p.statusPage || !statusPages.has(p.statusPage)) {
+        out.diagnostics.push(diag('warning', 'readme-record-link',
+          `${readmePath}: the first link of the record cell of ${p.project} is not a stage status page progress/projects/<project>-<stage>.md`, p.src));
+        continue;
+      }
+      if (!p.work) continue;
       const rows = Object.values(out.status).filter(s => s.page === p.statusPage);
-      if (rows.length === 0) continue;
       const started = rows.some(s => s.work !== 'PLANNED');
+      if (p.work !== 'PLANNED' && p.work !== 'IN PROGRESS') {
+        const derived = started ? 'IN PROGRESS (it has started work)' : 'PLANNED (every status row of it is PLANNED)';
+        out.diagnostics.push(diag('warning', 'readme-state-value',
+          `${readmePath} shows ${p.project} as ${p.work}, but a project row is PLANNED or IN PROGRESS; ${p.statusPage} gives ${derived}`, p.src));
+        continue;
+      }
+      if (rows.length === 0) continue;
       if (p.work === 'PLANNED' && started) {
         out.diagnostics.push(diag('warning', 'readme-state-stale',
           `${readmePath} shows ${p.project} as PLANNED, but ${p.statusPage} has started work`, p.src));

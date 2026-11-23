@@ -254,7 +254,7 @@ describe.skipIf(!available)('the joined bundle at casxi-build f0b5f3e', () => {
     expect(get<Task>('krepi/0.1/F03/T09').budgetUse).toMatchObject({ scope: 'components', used: 2, prs: ['krepi#34', 'krepi#39'] });
   });
 
-  it('artifacts the records name, with the repository and the merge commit (data-adrs-records-4)', () => {
+  it('artifacts the records name, with the repository and the merge commit (data-adrs-records-4)', async () => {
     const paths = (id: string) => get<Task>(id).artifacts.map(a => `${a.repo}${a.sha ? `@${a.sha}` : ''}:${a.path}`);
     expect(paths('kalyx/0.1/F01/T04')).toEqual(expect.arrayContaining([
       'kalyx@0869cb7:src/term.rs', 'kalyx@0869cb7:src/term/', 'kalyx@0869cb7:docs/components/terms/contract.md', 'kalyx@0869cb7:tests/term_properties.rs',
@@ -281,8 +281,18 @@ describe.skipIf(!available)('the joined bundle at casxi-build f0b5f3e', () => {
     expect(paths('krepi/0.1/F03/T07').some(p => /:(?:objects|capabilities)\//.test(p))).toBe(false);
     // "`src/number/migration.rs` 的 2 例不在分母内": not an artifact.
     expect(paths('kalyx/0.1/F01/T03').some(p => p.endsWith('migration.rs'))).toBe(false);
-    // The initial commits of the repository-creation task (the start record's 仓库 | 提交 | 文件 table).
-    expect(paths('krepi/0.1/F00/T00')).toEqual(expect.arrayContaining(['krepi@ac5b5f0:AGENTS.md', 'kosmo@f123dcd:docs/scope.md', 'kalyx@772b04f:README.md']));
+    // The repository-creation task (the start record's 仓库 | 提交 | 文件 table) pins the three
+    // repositories' initial commits, which their main no longer reaches since the history was
+    // rewritten: the pins are dropped whether or not a clone still holds those objects, and the files
+    // are read at each repository's head.
+    expect(paths('krepi/0.1/F00/T00')).toEqual(expect.arrayContaining(['krepi:AGENTS.md', 'kosmo:docs/scope.md', 'kalyx:README.md']));
+    const unreachable: string[] = [];
+    for (const a of get<Task>('krepi/0.1/F00/T00').artifacts.filter(x => x.sha)) {
+      const git = new GitRepo(repoDir(a.repo), a.repo);
+      if ((await git.tryRun(['merge-base', '--is-ancestor', a.sha!, 'origin/main'])) === undefined) unreachable.push(`${a.repo}@${a.sha}:${a.path}`);
+      git.close();
+    }
+    expect(unreachable).toEqual([]);
     // Basenames under a directory named elsewhere are not top-level files.
     expect(out.core.entities.filter((e): e is Task => e.kind === 'task').flatMap(t => t.artifacts).some(a => /^(?:lib|main|mod)\.rs$/.test(a.path))).toBe(false);
     // 24 of 44 had none before. This one names its file only as a basename (`positive_compare_tests.rs`).
