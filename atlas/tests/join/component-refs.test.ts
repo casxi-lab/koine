@@ -87,6 +87,12 @@ describe('references in a text', () => {
     expect(textRefs(t, { repo: 'krepi' }).map(r => [r.line, r.path])).toEqual([[8, 'docs/architecture.md']]);
   });
 
+  it('reads no other repository\'s at form or link', () => {
+    const t = 'casxi-cas@f2d2fba:docs/domains/x/contract.md https://github.com/casxi-lab/casxi-cas/blob/main/docs/architecture.md '
+      + 'https://github.com/casxi-lab/koine/blob/main/docs/architecture.md';
+    expect(textRefs(t, { repo: 'krepi' })).toEqual([]);
+  });
+
   it('reads `组件` names only when asked', () => {
     expect(textRefs('page-tables 组件', { repo: 'krepi' })).toEqual([]);
     expect(textRefs('page-tables 组件、`Boot` 组件', { repo: 'krepi', names: true }).map(r => [r.form, r.path, r.backticked ?? false])).toEqual([
@@ -132,6 +138,14 @@ describe('the components a task names', () => {
       { component: 'component:krepi/page-tables', refs: [{ source: 'record', record: R, form: 'path', line: 7 }] },
       { component: 'component:kalyx/polynomials', refs: [{ source: 'context', record: R, form: 'context' }] },
     ]);
+  });
+
+  it('reads no unbackticked directory 组件, no koine artifact and no koine context entry', () => {
+    const r = taskComponents(task('krepi/0.1/F01/T01', 'boot-platform/boot 组件'), [], [rec('progress/history/krepi/c.md', {
+      artifacts: [{ repo: 'casxi-build', path: 'docs/domains/memory/page-tables/contract.md' }],
+      context: [{ entry: 'docs/architecture.md#layers', repo: 'casxi-build', path: 'docs/architecture.md', anchor: 'layers' }],
+    })], index);
+    expect(r).toEqual({ components: [], unresolved: [], none: true });
   });
 
   it('reads a backticked path of a record in its own directory\'s repository, and none in a koine record', () => {
