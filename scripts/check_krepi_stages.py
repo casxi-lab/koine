@@ -117,9 +117,8 @@ FINDINGS_HEADING = re.compile(r"(?m)^##[ \t]+发现登记[ \t]*$")
 DISPOSED_HEADING = re.compile(r"(?m)^###[ \t]+已处置[ \t]*$")
 FINDING_HEADER = ("编号", "日期", "状态", "来源", "发现", "建议归属", "承接任务")
 OLD_FINDING_HEADER = FINDING_HEADER[:-1]
-LEGACY_FINDING_HEADER = {Path("progress/projects/kalyx-0.1.md"), Path("progress/projects/kalyx-0.2.md"),
-                         Path("progress/projects/kosmo-0.1.md"), Path("progress/projects/krepi-0.1.md"),
-                         Path("progress/projects/kyto-0.1.md")}
+LEGACY_FINDING_HEADER = {Path("progress/projects/kalyx-0.1.md"), Path("progress/projects/kosmo-0.1.md"),
+                         Path("progress/projects/krepi-0.1.md"), Path("progress/projects/kyto-0.1.md")}
 TABLE_RULE = re.compile(r"\|(?:\s*:?-{3,}:?\s*\|)+")
 # A 承接任务 cell: — or backticked task IDs of any project, separated by 、 without spaces.
 ASSIGNEE = rf"`(?:{'|'.join(STREAMS)})/\d+\.\d+/[{LETTERS}]\d{{2}}/T\d{{2}}`"
