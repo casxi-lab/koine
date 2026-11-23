@@ -1,6 +1,6 @@
 # koine 0.1 阶段：当前状态
 
-- 更新时间：2026-11-22（America/Los_Angeles）。
+- 更新时间：2026-11-23（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/koine-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/koine-0.1.md)；项目总则、线数、TS 规则的读法与护栏见 [koine 交付计划](../../plans/koine.md)；0.2 及以后的版本与代码见 [目标全集](../../plans/koine-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。
 
@@ -44,7 +44,7 @@
 | koine/0.1/A02/T04 | COMPLETE | PASS | D1–D6 勾选；计划变更 [1](../history/koine/2026-11-21-findings-plan-change.md)、[2](../history/koine/2026-11-21-dd94-dd89-plan-change.md)、[3](../history/koine/2026-11-22-a02-t04-plan-change.md)；[开工](../history/koine/2026-11-22-a02-t04-start.md)、[关闭](../history/koine/2026-11-22-a02-t04-close.md)；预算 1 个 PR，用 1 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md) |
-| koine/0.1/C00/T02 | IN PROGRESS | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t02-start.md)（拒绝 DD-09）、[批 1](../history/koine/2026-11-22-c00-t02-batch1.md)（kalyx 0.2）、[批 2](../history/koine/2026-11-22-c00-t02-batch2.md)（kosmo 0.1）；D1 100/380，D5 2/4；预算 4 批，用 2 |
+| koine/0.1/C00/T02 | IN PROGRESS | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t02-start.md)（拒绝 DD-09）、批 [1](../history/koine/2026-11-22-c00-t02-batch1.md)–[3](../history/koine/2026-11-23-c00-t02-batch3.md)；D1 132/380，D5 3/4；预算 4 批，用 3 |
 | koine/0.1/C00/T03 | COMPLETE | PASS | D1–D6 勾选；6 份迁入 `archive/`；[开工](../history/koine/2026-11-19-c00-t03-start.md)、[批 1](../history/koine/2026-11-19-c00-t03-batch1.md)、[批 2](../history/koine/2026-11-19-c00-t03-batch2.md)、[关闭](../history/koine/2026-11-19-c00-t03-close.md)；纳入 DD-06、DD-08、DD-19，登记 DD-30、DD-34–DD-39；预算 3 批，用 3 |
 | koine/0.1/C00/T04 | COMPLETE | PASS | D1–D5 勾选；D1 29/29；[计划变更](../history/koine/2026-11-21-dd94-dd89-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t04-start.md)、[关闭](../history/koine/2026-11-22-c00-t04-close.md)；处置 DD-89，登记 DD-101；预算 1 批，用 1 |
 
@@ -53,7 +53,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
 1. `koine/0.1/A01/T02`（A 线，已开工）：本批判据 D1、D2、D4（批 1）；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/C00/T02`（G/C 线，已开工）：本批判据 D1–D6 的 kyto 0.1 一页（批 3）；剩余预算 2 批。
+2. `koine/0.1/C00/T02`（G/C 线，已开工）：本批判据 D1–D6 的 krepi 0.1 一页（批 4，关闭批），开之前先告知 krepi 的两个会话，等它核对该页的 248 行、答复空闲（`krepi/0.1/V00/T13` 关闭记录的 PR 合并之后）；剩余预算 1 批。
 
 ## 待负责人决定
 
