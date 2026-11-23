@@ -44,7 +44,7 @@
 | koine/0.1/A02/T04 | COMPLETE | PASS | D1–D6 勾选；计划变更 [1](../history/koine/2026-11-21-findings-plan-change.md)、[2](../history/koine/2026-11-21-dd94-dd89-plan-change.md)、[3](../history/koine/2026-11-22-a02-t04-plan-change.md)；[开工](../history/koine/2026-11-22-a02-t04-start.md)、[关闭](../history/koine/2026-11-22-a02-t04-close.md)；预算 1 个 PR，用 1 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md) |
-| koine/0.1/C00/T02 | IN PROGRESS | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t02-start.md)（拒绝 DD-09）、[批 1](../history/koine/2026-11-22-c00-t02-batch1.md)（kalyx 0.2）；D1 27/380，D5 1/4；预算 4 批，用 1 |
+| koine/0.1/C00/T02 | IN PROGRESS | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t02-start.md)（拒绝 DD-09）、[批 1](../history/koine/2026-11-22-c00-t02-batch1.md)（kalyx 0.2）、[批 2](../history/koine/2026-11-22-c00-t02-batch2.md)（kosmo 0.1）；D1 100/380，D5 2/4；预算 4 批，用 2 |
 | koine/0.1/C00/T03 | COMPLETE | PASS | D1–D6 勾选；6 份迁入 `archive/`；[开工](../history/koine/2026-11-19-c00-t03-start.md)、[批 1](../history/koine/2026-11-19-c00-t03-batch1.md)、[批 2](../history/koine/2026-11-19-c00-t03-batch2.md)、[关闭](../history/koine/2026-11-19-c00-t03-close.md)；纳入 DD-06、DD-08、DD-19，登记 DD-30、DD-34–DD-39；预算 3 批，用 3 |
 | koine/0.1/C00/T04 | COMPLETE | PASS | D1–D5 勾选；D1 29/29；[计划变更](../history/koine/2026-11-21-dd94-dd89-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t04-start.md)、[关闭](../history/koine/2026-11-22-c00-t04-close.md)；处置 DD-89，登记 DD-101；预算 1 批，用 1 |
 
@@ -53,7 +53,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
 1. `koine/0.1/A01/T02`（A 线，已开工）：本批判据 D1、D2、D4（批 1）；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/C00/T02`（G/C 线，已开工）：本批判据 D1–D6 的 kosmo 0.1 一页（批 2）；剩余预算 3 批。
+2. `koine/0.1/C00/T02`（G/C 线，已开工）：本批判据 D1–D6 的 kyto 0.1 一页（批 3）；剩余预算 2 批。
 
 ## 待负责人决定
 
@@ -113,6 +113,7 @@
 | OD-D45 | 2026-11-22 | `koine/0.1/A02/T02` 批 1：代理为作者 1 + 复核 1，复核有改正时另加 1 名核对，一次只跑一个代理（负责人选“作者 1 + 复核 1，现在开 (Recommended)”，另两项为“作者 1 + 审查者 2”“先不开，等额度恢复”）；`koine/0.1/C00/T02` 在该批合并之后开工（选“A02/T02 批 1 合并后再开 (Recommended)”，另两项为“现在开工记录，与 A02/T02 批 1 串行”“暂不开工”）；已合并的 5 个 worktree（koine 的 `c00-t04-start`、`c00-t04-batch1`、`a02-t02-start`，homelab 与 homelab-build 各一个 `casxi-atlas-a02-t04-pin`）空闲满 90 分钟后都删，koine 的 3 个照磁盘清理规则、homelab 与 homelab-build 的 2 个照 code 项目组的归档流程，由协调会话办理，不属任务（选“空闲满 90 分钟后都删 (Recommended)”，另两项为“只删 koine 的 3 个”“都先留着”）；DD-99 与 DD-101 都留到 0.2，两条记 DEFERRED，koine 0.2 实例化时由负责人定承接任务，同 DD-96（OD-D41）的先例（选“两条都留到 0.2 (Recommended)”，另两项为“DD-99 并入 A02/T02（计划变更）”“只登记，承接待定”）；共四题 | `koine/0.1/A02/T02` 的[关闭记录](../history/koine/2026-11-22-a02-t02-close.md#负责人的决定) |
 | OD-D46 | 2026-11-22 | `koine/0.1/C00/T02` 开工：OPEN 行点名的承接任务已 COMPLETE 时本列照“建议归属”写，完成了的也写（负责人选“照建议归属写，完成了的也写 (Recommended)”，另一项为“去掉已 COMPLETE 的任务，没有剩下的写“—””）；DD-09 留到 0.2，记 DEFERRED（选“留到 0.2，记 DEFERRED (Recommended)”，另两项为“并入 C00/T02（计划变更）”“保持 OPEN，承接待定”）；`koine/0.1/A01/T02` 在该开工记录合并之后开工；会话此前未先调用 `koine-record` 的五处补核对（只读）；`koine/0.1/A02/T02` 留下的 koine worktree 空闲满 90 分钟后照规则删；该任务的镜像等后面的 `atlas/` 任务一起换；共六题，都选推荐项 | [开工](../history/koine/2026-11-22-c00-t02-start.md#负责人的决定) |
 | OD-D47 | 2026-11-22 | `koine/0.1/A01/T02` 开工：组件的节在切片必读层中排在 finding 之后、dependency 之前（负责人选“finding 之后、dependency 之前 (Recommended)”，另两项为“排在最后（context 之后）”“dependency 之后、context 之前”）；kosmo、kyto 另 5 份不叫五种文件名的契约类文档照任务行不读、记入“不含”（选“照任务行不读，记入“不含” (Recommended)”，另两项为“开工时做计划变更，D1 加这 5 份”“照任务行不读，另登记一条发现”）；记录长度超过 TS-19 登记 DD-103、留到 0.2（选“登记 DD，承接“—”，留到 0.2 (Recommended)”）；`record-batch-missing` 的噪声登记 DD-104、留到 0.2（选“登记 info 级 DD，留到 0.2 (Recommended)”）；共四题，都选推荐项 | [开工](../history/koine/2026-11-22-a01-t02-start.md#负责人的决定) |
+| OD-D48 | 2026-11-22 | 已用完的 koine worktree 的清理：`c00-t02-start`、`a01-t02-start`、`c00-t02-batch1` 与 `retro-check` 空闲满 90 分钟后删；以后 PR 已合并、干净、在 main 里的 koine worktree 与协调会话建的辅助 worktree 照同样办法删、不再逐批问，有未提交文件或本机独有提交的先存档（负责人选“这 4 个空闲满 90 分钟后删，以后同类的照做 (Recommended)”，另两项为“这 4 个删，以后仍逐批问”“先都留着”） | [批 2](../history/koine/2026-11-22-c00-t02-batch2.md#负责人的决定) |
 
 ## 发现登记
 

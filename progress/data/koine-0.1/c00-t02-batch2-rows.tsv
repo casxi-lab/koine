@@ -1,0 +1,74 @@
+row	id	table	state	location	source	reading	value	before	after	d4	reply	basis
+R276	UD-04	主表	OPEN	progress/projects/kosmo-0.1.md:107	附表	点名	`kosmo/0.1/F04/T00`	kalyx/0.2/F00/T01;kosmo/0.1/F04/T00	kosmo/0.1/F04/T00	是	同意（逐行对过原文）	建议归属点名所写的任务承接本条或其一部分；F04/T00 开工时纳入答复；kalyx F00/T01 只收到意见；点名的任务已 COMPLETE，照 OD-D46 第 1 题仍写；是否仍 OPEN 由 kosmo 在下一份记录或计划变更里定
+R277	UD-13	主表	OPEN	progress/projects/kosmo-0.1.md:108	附表	点名	`kosmo/0.1/F04/T01`	kosmo/0.1/F04/T01	kosmo/0.1/F04/T01	否	同意	建议归属点名所写的任务承接本条或其一部分
+R278	UD-16	主表	OPEN	progress/projects/kosmo-0.1.md:109	附表	上下文	—	krepi/0.1/F01/T05;kosmo/0.1/F04/T02	-	是	同意（逐行对过原文）	任务只作上下文出现；krepi F01/T05 只作输入、不改判据；kosmo F04/T02 列为未定项
+R279	UD-20	主表	OPEN	progress/projects/kosmo-0.1.md:110	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R280	UD-21	主表	OPEN	progress/projects/kosmo-0.1.md:111	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R281	UD-22	主表	OPEN	progress/projects/kosmo-0.1.md:112	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R282	UD-23	主表	OPEN	progress/projects/kosmo-0.1.md:113	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R283	UD-24	主表	OPEN	progress/projects/kosmo-0.1.md:114	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R284	UD-26	主表	OPEN	progress/projects/kosmo-0.1.md:115	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R285	UD-27	主表	OPEN	progress/projects/kosmo-0.1.md:116	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R286	UD-28	主表	OPEN	progress/projects/kosmo-0.1.md:117	附表	上下文	—	krepi/0.1/F01/T04	-	是	同意（逐行对过原文）	任务只作上下文出现；krepi F01/T04 只作比较输入、不作判据
+R287	UD-29	主表	OPEN	progress/projects/kosmo-0.1.md:118	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R288	UD-36	主表	OPEN	progress/projects/kosmo-0.1.md:119	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R289	UD-38	主表	OPEN	progress/projects/kosmo-0.1.md:120	附表	点名	`kosmo/0.1/F00/T01`、`kosmo/0.1/F00/T02`	kosmo/0.1/F00/T01;kosmo/0.1/F00/T02	kosmo/0.1/F00/T01;kosmo/0.1/F00/T02	否	同意	建议归属点名所写的任务承接本条或其一部分；两任务各处置一部分，余下的执行者待定；点名的任务已 COMPLETE，照 OD-D46 第 1 题仍写；是否仍 OPEN 由 kosmo 在下一份记录或计划变更里定
+R290	UD-40	主表	OPEN	progress/projects/kosmo-0.1.md:121	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R291	UD-41	主表	OPEN	progress/projects/kosmo-0.1.md:122	附表	点名	`kosmo/0.1/F08/T03`	kosmo/0.1/F08/T03	kosmo/0.1/F08/T03	否	同意	建议归属点名所写的任务承接本条或其一部分；余下的一处是 F08/T03 D2
+R292	UD-46	主表	OPEN	progress/projects/kosmo-0.1.md:123	附表	点名	`kosmo/0.1/F00/T02`	kosmo/0.1/F00/T02;kosmo/0.1/F06/T01	kosmo/0.1/F00/T02	是	同意（逐行对过原文）	建议归属点名所写的任务承接本条或其一部分；F00/T02 处置一部分；F06/T01 只是选项之一，执行者未定；点名的任务已 COMPLETE，照 OD-D46 第 1 题仍写；是否仍 OPEN 由 kosmo 在下一份记录或计划变更里定；kosmo 答复写 kosmo/0.1/F00/T02 即可，F06/T01 只是选项之一，不写进列
+R293	UD-47	主表	OPEN	progress/projects/kosmo-0.1.md:124	附表	交负责人	—	kosmo/0.1/F06/T06;kosmo/0.1/F07/T00;kosmo/0.1/F06/T00	-	是	同意（逐行对过原文）	交负责人或计划变更，任务不作承接者；F06/T06、F07/T00、F06/T00 只是计划变更或负责人的选项
+R294	UD-48	主表	OPEN	progress/projects/kosmo-0.1.md:125	附表	点名	`kosmo/0.1/F03/T00`	kosmo/0.1/F03/T00	kosmo/0.1/F03/T00	否	同意	建议归属点名所写的任务承接本条或其一部分
+R295	UD-49	主表	OPEN	progress/projects/kosmo-0.1.md:126	附表	点名	`kosmo/0.1/F06/T04`	kosmo/0.1/F06/T04	kosmo/0.1/F06/T04	否	同意	建议归属点名所写的任务承接本条或其一部分
+R296	UD-50	主表	OPEN	progress/projects/kosmo-0.1.md:127	附表	点名	`kosmo/0.1/F06/T01`	kosmo/0.1/F06/T01;kosmo/0.1/F00/T02	kosmo/0.1/F06/T01	是	同意（逐行对过原文）	建议归属点名所写的任务承接本条或其一部分；F00/T02 D2 是所照的读法
+R297	UD-51	主表	OPEN	progress/projects/kosmo-0.1.md:128	附表	时点	—	krepi/0.1/F05/T00	-	是	同意（逐行对过原文）	任务只作时点或条件出现；krepi F05/T00 COMPLETE 是计划变更的时点
+R298	UD-52	主表	OPEN	progress/projects/kosmo-0.1.md:129	附表	点名	`kosmo/0.1/F06/T02`	kosmo/0.1/F06/T02;kosmo/0.1/F00/T04	kosmo/0.1/F06/T02	是	同意（逐行对过原文）	建议归属点名所写的任务承接本条或其一部分；不改 F00/T04 的判据
+R299	UD-53	主表	OPEN	progress/projects/kosmo-0.1.md:130	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R300	UD-54	主表	OPEN	progress/projects/kosmo-0.1.md:131	附表	交负责人	—	kosmo/0.1/F08/T03	-	是	同意（逐行对过原文）	交负责人或计划变更，任务不作承接者；F08/T03 D2 只出现在计划变更或负责人的选项中
+R301	UD-55	主表	OPEN	progress/projects/kosmo-0.1.md:132	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R302	UD-58	主表	OPEN	progress/projects/kosmo-0.1.md:133	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R303	UD-59	主表	OPEN	progress/projects/kosmo-0.1.md:134	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R304	UD-60	主表	OPEN	progress/projects/kosmo-0.1.md:135	附表	交负责人	—	kosmo/0.1/F01/T01;kosmo/0.1/F02/T00	-	是	同意（逐行对过原文）	交负责人或计划变更，任务不作承接者；由计划变更改 F01/T01 D4 与 F02/T00 D1，两任务是改动的对象
+R305	UD-61	主表	OPEN	progress/projects/kosmo-0.1.md:136	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R306	UD-62	主表	OPEN	progress/projects/kosmo-0.1.md:137	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R307	UD-63	主表	OPEN	progress/projects/kosmo-0.1.md:138	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R308	UD-64	主表	OPEN	progress/projects/kosmo-0.1.md:139	附表	交负责人	—	kosmo/0.1/F02/T00;kosmo/0.1/F06/T06	-	是	同意（逐行对过原文）	交负责人或计划变更，任务不作承接者；由计划变更处理；F02/T00、F06/T06 是对象或选项
+R309	UD-65	主表	OPEN	progress/projects/kosmo-0.1.md:140	附表	点名	`kosmo/0.1/F03/T02`、`kosmo/0.1/F06/T06`	kosmo/0.1/F03/T02;kosmo/0.1/F06/T06	kosmo/0.1/F03/T02;kosmo/0.1/F06/T06	否	同意	建议归属点名所写的任务承接本条或其一部分
+R310	UD-66	主表	OPEN	progress/projects/kosmo-0.1.md:141	附表	时点	—	kyto/0.1/E00/T03	-	是	同意（逐行对过原文）	任务只作时点或条件出现；kyto E00/T03 D5 的选型 ADR 是条件（若选定）
+R311	UD-67	主表	OPEN	progress/projects/kosmo-0.1.md:142	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R312	UD-68	主表	OPEN	progress/projects/kosmo-0.1.md:143	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R313	UD-70	主表	OPEN	progress/projects/kosmo-0.1.md:144	附表	不承接	—	kosmo/0.1/F02/T01	-	是	同意（逐行对过原文）	格中写明所写的任务不承接本条；写明不属 F02/T01
+R314	UD-71	主表	OPEN	progress/projects/kosmo-0.1.md:145	附表	点名	`kosmo/0.1/F02/T01`	kosmo/0.1/F02/T01	kosmo/0.1/F02/T01	否	同意	建议归属点名所写的任务承接本条或其一部分；F02/T01 批 2 改了架构页两处；ADR-0044 一句交负责人；点名的任务已 COMPLETE，照 OD-D46 第 1 题仍写；是否仍 OPEN 由 kosmo 在下一份记录或计划变更里定
+R315	UD-72	主表	OPEN	progress/projects/kosmo-0.1.md:146	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R316	UD-73	主表	OPEN	progress/projects/kosmo-0.1.md:147	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R317	UD-01	已处置	RESOLVED	progress/projects/kosmo-0.1.md:153	附表	点名	`kosmo/0.1/F04/T00`	kosmo/0.1/F04/T00	kosmo/0.1/F04/T00	否	同意	建议归属点名所写的任务承接本条或其一部分；已处置：F04/T00 D5 按事实改字
+R318	UD-02	已处置	RESOLVED	progress/projects/kosmo-0.1.md:154	附表	点名	`kosmo/0.1/F00/T00`	kosmo/0.1/F00/T00	kosmo/0.1/F00/T00	否	同意	建议归属点名所写的任务承接本条或其一部分
+R319	UD-07	已处置	RESOLVED	progress/projects/kosmo-0.1.md:155	附表	点名	`kosmo/0.1/F04/T02`	kyto/0.1/E00/T01;kyto/0.1/E00/T04;kyto/0.1/E00/T00;kyto/0.1/E00/T03;kosmo/0.1/F04/T02	kosmo/0.1/F04/T02	是	同意（逐行对过原文）	建议归属点名所写的任务承接本条或其一部分；已处置于 F04/T02 批 1；kyto 的任务只收到意见、不作判据
+R320	UD-08	已处置	RESOLVED	progress/projects/kosmo-0.1.md:156	附表	点名	`kosmo/0.1/F00/T00`	kosmo/0.1/F00/T00	kosmo/0.1/F00/T00	否	同意	建议归属点名所写的任务承接本条或其一部分
+R321	UD-09	已处置	RESOLVED	progress/projects/kosmo-0.1.md:157	附表	点名	`kosmo/0.1/F00/T00`	kosmo/0.1/F00/T00	kosmo/0.1/F00/T00	否	同意	建议归属点名所写的任务承接本条或其一部分
+R322	UD-10	已处置	RESOLVED	progress/projects/kosmo-0.1.md:158	附表	点名	`kosmo/0.1/F00/T00`	kosmo/0.1/F00/T00	kosmo/0.1/F00/T00	否	同意	建议归属点名所写的任务承接本条或其一部分
+R323	UD-11	已处置	RESOLVED	progress/projects/kosmo-0.1.md:159	附表	点名	`kosmo/0.1/F00/T00`	kosmo/0.1/F00/T00	kosmo/0.1/F00/T00	否	同意	建议归属点名所写的任务承接本条或其一部分
+R324	UD-12	已处置	RESOLVED	progress/projects/kosmo-0.1.md:160	附表	点名	`kosmo/0.1/F00/T04`	kosmo/0.1/F00/T04	kosmo/0.1/F00/T04	否	同意	建议归属点名所写的任务承接本条或其一部分
+R325	UD-14	已处置	RESOLVED	progress/projects/kosmo-0.1.md:161	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R326	UD-18	已处置	RESOLVED	progress/projects/kosmo-0.1.md:162	附表	点名	`kosmo/0.1/F04/T00`	kosmo/0.1/F04/T00	kosmo/0.1/F04/T00	否	同意	建议归属点名所写的任务承接本条或其一部分
+R327	UD-25	已处置	TRANSFERRED	progress/projects/kosmo-0.1.md:163	附表	移交	—	krepi/0.1/F01/T04	-	是	同意（逐行对过原文）	已移交，格中只写接收方的建议归属；移交 krepi：krepi/0.1/F01/T04 是 KD-72 的建议归属（同 DD-22 的先例）
+R328	UD-34	已处置	RESOLVED	progress/projects/kosmo-0.1.md:164	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R329	UD-35	已处置	RESOLVED	progress/projects/kosmo-0.1.md:165	附表	点名	`kosmo/0.1/F04/T02`	kyto/0.1/E00/T00;kyto/0.1/E00/T01;kyto/0.1/E00/T03;kyto/0.1/E00/T04;kosmo/0.1/F04/T02	kosmo/0.1/F04/T02	是	同意（逐行对过原文）	建议归属点名所写的任务承接本条或其一部分；kyto 的编号是改正的内容
+R330	UD-37	已处置	RESOLVED	progress/projects/kosmo-0.1.md:166	附表	点名	`kosmo/0.1/F00/T03`	kosmo/0.1/F00/T03	kosmo/0.1/F00/T03	否	同意	建议归属点名所写的任务承接本条或其一部分
+R331	UD-33	已处置	RESOLVED	progress/projects/kosmo-0.1.md:167	附表	点名	`kosmo/0.1/F00/T03`	kosmo/0.1/F00/T03	kosmo/0.1/F00/T03	否	同意	建议归属点名所写的任务承接本条或其一部分
+R332	UD-03	已处置	RESOLVED	progress/projects/kosmo-0.1.md:168	附表	点名	`kosmo/0.1/F04/T04`	kosmo/0.1/F04/T04	kosmo/0.1/F04/T04	否	同意	建议归属点名所写的任务承接本条或其一部分
+R333	UD-05	已处置	RESOLVED	progress/projects/kosmo-0.1.md:169	附表	点名	`kosmo/0.1/F04/T04`	kosmo/0.1/F04/T04	kosmo/0.1/F04/T04	否	同意	建议归属点名所写的任务承接本条或其一部分
+R334	UD-30	已处置	RESOLVED	progress/projects/kosmo-0.1.md:170	附表	点名	`kosmo/0.1/F04/T04`	kosmo/0.1/F04/T04	kosmo/0.1/F04/T04	否	同意	建议归属点名所写的任务承接本条或其一部分
+R335	UD-31	已处置	RESOLVED	progress/projects/kosmo-0.1.md:171	附表	点名	`kosmo/0.1/F04/T04`	kosmo/0.1/F04/T04	kosmo/0.1/F04/T04	否	同意	建议归属点名所写的任务承接本条或其一部分
+R336	UD-32	已处置	RESOLVED	progress/projects/kosmo-0.1.md:172	附表	点名	`kosmo/0.1/F04/T04`	kosmo/0.1/F04/T04	kosmo/0.1/F04/T04	否	同意	建议归属点名所写的任务承接本条或其一部分
+R337	UD-39	已处置	RESOLVED	progress/projects/kosmo-0.1.md:173	附表	点名	`kosmo/0.1/F04/T04`	kosmo/0.1/F04/T04	kosmo/0.1/F04/T04	否	同意	建议归属点名所写的任务承接本条或其一部分
+R338	UD-06	已处置	RESOLVED	progress/projects/kosmo-0.1.md:174	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R339	UD-15	已处置	RESOLVED	progress/projects/kosmo-0.1.md:175	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R340	UD-17	已处置	RESOLVED	progress/projects/kosmo-0.1.md:176	附表	上下文	—	kosmo/0.1/F00/T01	-	是	同意（逐行对过原文）	任务只作上下文出现；F00/T01 D3 是不改的原因；由 ADR-0052 处置
+R341	UD-42	已处置	RESOLVED	progress/projects/kosmo-0.1.md:177	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R342	UD-43	已处置	RESOLVED	progress/projects/kosmo-0.1.md:178	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R343	UD-56	已处置	RESOLVED	progress/projects/kosmo-0.1.md:179	附表	不承接	—	-	-	否	同意	格中写明所写的任务不承接本条；F04/T04 不改
+R344	UD-57	已处置	RESOLVED	progress/projects/kosmo-0.1.md:180	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R345	UD-19	已处置	ABSORBED	progress/projects/kosmo-0.1.md:181	附表	点名	`kosmo/0.1/F01/T01`	kosmo/0.1/F01/T01	kosmo/0.1/F01/T01	否	同意	建议归属点名所写的任务承接本条或其一部分
+R346	UD-44	已处置	ABSORBED	progress/projects/kosmo-0.1.md:182	附表	点名	`kosmo/0.1/F02/T01`	kosmo/0.1/F02/T01	kosmo/0.1/F02/T01	否	同意	建议归属点名所写的任务承接本条或其一部分
+R347	UD-45	已处置	ABSORBED	progress/projects/kosmo-0.1.md:183	附表	点名	`kosmo/0.1/F02/T01`	kosmo/0.1/F02/T01	kosmo/0.1/F02/T01	否	同意	建议归属点名所写的任务承接本条或其一部分
+R348	UD-69	已处置	RESOLVED	progress/projects/kosmo-0.1.md:184	附表	时点	—	kosmo/0.1/F02/T01	-	是	同意（逐行对过原文）	任务只作时点或条件出现；“自 F02/T01 的开工记录起”是时点
