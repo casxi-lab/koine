@@ -141,8 +141,8 @@ krepi 的规格与证明由负责人与 AI agent 共同完成。已有实例显�
 
 下列提案写于 casxi-system 时期，按当时的流程用实际代码跑通；它们只说明当时的范围，不是 krepi 的需求来源，其中的编号按 [krepi 旧编号对照](../../plans/krepi-id-migration.md) 理解。
 
-- [SYS-WAIT-001：对象等待功能](../../archive/docs/proposals/object-wait.md)：实际 Thread 初始化、snapshot/apply、身份查找和 ObjectPool begin/complete/take。
-- [固定共享线程整组取消提案](../../archive/docs/proposals/shared-thread-cancellation.md)：实验范围的实际停止、预算结算与退休义务。
-- [固定共享线程真实故障提案](../../archive/docs/proposals/shared-thread-fault.md)：真实 EL0 abort、精确兄弟停止、原预算结算及一次共享退休。
-- [SYS-ACT-001：激活准入修复与独立规格采纳](../../archive/docs/proposals/activation-admission.md)：既有 owner／原始 CPU 检查语义与两个实际入口的精化义务。
-- [共享线程组停止提案](../../archive/docs/proposals/shared-group-stop.md)：整组故障/取消的真实捕获、预算和回收。
+- [SYS-WAIT-001：对象等待功能](../../archive/docs/proposals/object-wait.md)（已归档）：实际 Thread 初始化、snapshot/apply、身份查找和 ObjectPool begin/complete/take。
+- [固定共享线程整组取消提案](../../archive/docs/proposals/shared-thread-cancellation.md)（已归档）：实验范围的实际停止、预算结算与退休义务。
+- [固定共享线程真实故障提案](../../archive/docs/proposals/shared-thread-fault.md)（已归档）：真实 EL0 abort、精确兄弟停止、原预算结算及一次共享退休。
+- [SYS-ACT-001：激活准入修复与独立规格采纳](../../archive/docs/proposals/activation-admission.md)（已归档）：既有 owner／原始 CPU 检查语义与两个实际入口的精化义务。
+- [共享线程组停止提案](../../archive/docs/proposals/shared-group-stop.md)（已归档）：整组故障/取消的真实捕获、预算和回收。
