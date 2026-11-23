@@ -199,14 +199,15 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   Every ATX heading of these files (outside code blocks and the front matter) is a `section`
   (`section:<repository>:<path>#<anchor>`), from its line to the line before the next ATX heading of
   the same or a higher level, else to the last line; `bytes` counts those lines with their
-  newlines; the anchor is GitHub's (`-1`, `-2` for repeats; setext headings and headings in block
-  quotes or list items are not sections but count for repeats). A component lists its files (path,
-  kind, bytes, SHA-256) and its sections; the text is not in the bundle, only the commit read
-  (`src.sha`), so git gives it back. `search.json` has a document for each component (with its
-  section titles), none for sections. The repositories are only read: one `git ls-tree` per
-  repository and the files through `git cat-file`, with `GIT_OPTIONAL_LOCKS=0`; nothing is
-  fetched or written. A repository that is not there is not read (its references below are not
-  judged either).
+  newlines; the anchor is GitHub's (`-1`, `-2` for repeats). A heading in a list item is a section
+  when its line opens with the `#` (at most three spaces before it); setext headings and headings
+  after a quote mark or a list marker are not sections and end none, but count for repeats. A
+  component lists its files (path, kind, bytes, SHA-256) and its sections; the text is not in the
+  bundle, only the commit read (`src.sha`), so git gives it back. `search.json` has a document for
+  each component (with its section titles), none for sections. The repositories are only read: one
+  `git ls-tree` per repository and the files through `git cat-file`, with `GIT_OPTIONAL_LOCKS=0`;
+  nothing is fetched or written. A repository that is not there is not read (its references below
+  are not judged either).
 - Components a task names (`Task.components`, `extractor/component-refs.ts`): read in the task
   row's 交付物 and D1…Dn (not 不含), then in each of the task's own records (whose `task` it is),
   in order: the record's `artifacts`, its text (front matter and fenced code blocks left out), the

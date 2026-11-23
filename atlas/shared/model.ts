@@ -882,7 +882,8 @@ export interface ComponentFile {
 /**
  * A section of a contract-type document: an ATX heading of any level with the lines it governs,
  * from the heading line to the line before the next ATX heading of the same or a higher level, else
- * to the last line (as the slice command reads a heading anchor). `title` is the heading's plain text;
+ * to the last line (as the slice command reads a heading anchor where every heading of the file is
+ * an ATX line; sources/contracts.ts). `title` is the heading's plain text;
  * `bytes` the UTF-8 bytes of those lines, each with its newline; `src` the repository, path, the head
  * read, the lines and the anchor (GitHub's, `-1`, `-2` for repeats).
  */

@@ -12,11 +12,13 @@
 // `component-name-duplicate`).
 //
 // Each ATX heading of a file (a line that opens with at most three spaces and one to six `#`, as
-// lib/md.ts parses it: not in a code block or the front matter) is a section, from its line to the
-// line before the next ATX heading of the same or a higher level, else to the last line, the way
-// the slice command reads a heading anchor. Its bytes are the UTF-8 bytes of those lines, each with
-// its newline (a last line without one counts one too). Setext headings and headings inside block
-// quotes or list items are not sections; their anchors still count for repeats, as on GitHub.
+// lib/md.ts parses it: not in a code block or the front matter; inside a list item too, when its
+// line opens that way) is a section, from its line to the line before the next ATX heading of the
+// same or a higher level, else to the last line. Its bytes are the UTF-8 bytes of those lines, each
+// with its newline (a last line without one counts one too). Setext headings and headings whose line
+// does not open that way (after a quote mark or a list marker) are not sections and end none; their
+// anchors still count for repeats, as on GitHub. The slice command's heading anchors end at the next
+// heading of any of these kinds, so the two agree where every heading of a file is an ATX line.
 //
 // Read only: one `git ls-tree` per repository and the blobs through the `git cat-file --batch`
 // reader (lib/git.ts), both with GIT_OPTIONAL_LOCKS=0; no fetch, and nothing written to the
