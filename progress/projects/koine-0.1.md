@@ -16,7 +16,7 @@
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
 | koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01、T04、T05 COMPLETE |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 5 个任务；T00、T02、T04 COMPLETE；T01（预留）已开工，空闲（已处置 6 项） |
-| koine/0.1/C00 | IN PROGRESS | NOT RUN | 5 个任务；T00、T03、T04 COMPLETE |
+| koine/0.1/C00 | IN PROGRESS | NOT RUN | 5 个任务；T00、T03、T04 COMPLETE；T02 已开工 |
 
 ## 任务
 
@@ -44,7 +44,7 @@
 | koine/0.1/A02/T04 | COMPLETE | PASS | D1–D6 勾选；计划变更 [1](../history/koine/2026-11-21-findings-plan-change.md)、[2](../history/koine/2026-11-21-dd94-dd89-plan-change.md)、[3](../history/koine/2026-11-22-a02-t04-plan-change.md)；[开工](../history/koine/2026-11-22-a02-t04-start.md)、[关闭](../history/koine/2026-11-22-a02-t04-close.md)；预算 1 个 PR，用 1 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md) |
-| koine/0.1/C00/T02 | PLANNED | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md) |
+| koine/0.1/C00/T02 | IN PROGRESS | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t02-start.md)（拒绝 DD-09）；D1 0/380，D5 0/4；预算 4 批，用 0 |
 | koine/0.1/C00/T03 | COMPLETE | PASS | D1–D6 勾选；6 份迁入 `archive/`；[开工](../history/koine/2026-11-19-c00-t03-start.md)、[批 1](../history/koine/2026-11-19-c00-t03-batch1.md)、[批 2](../history/koine/2026-11-19-c00-t03-batch2.md)、[关闭](../history/koine/2026-11-19-c00-t03-close.md)；纳入 DD-06、DD-08、DD-19，登记 DD-30、DD-34–DD-39；预算 3 批，用 3 |
 | koine/0.1/C00/T04 | COMPLETE | PASS | D1–D5 勾选；D1 29/29；[计划变更](../history/koine/2026-11-21-dd94-dd89-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t04-start.md)、[关闭](../history/koine/2026-11-22-c00-t04-close.md)；处置 DD-89，登记 DD-101；预算 1 批，用 1 |
 
@@ -53,7 +53,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
 1. `koine/0.1/A01/T02`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/C00/T02`（G/C 线）：本批判据待开工记录；剩余预算 4 批。
+2. `koine/0.1/C00/T02`（G/C 线，已开工）：本批判据 D1–D6 的 kalyx 0.2 一页（批 1）；剩余预算 4 批。
 
 ## 待负责人决定
 
@@ -119,7 +119,7 @@
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
 | DD-02 | 2026-11-18 | OPEN | `koine/0.1/A00/T00` 开工 | koine 仓库的 Actions 设置为 `allowed_actions: all`、`sha_pinning_required: false`；krepi、kalyx、kosmo 为 `selected` 与 `true`，kamp、kyto、krino、kyklo 与 koine 相同（只读 API，2026-11-18）；工作流中的 action 都按 SHA 钉住，但设置不强制 | 负责人决定是否照 krepi、kalyx、kosmo 收紧（GitHub 仓库设置要负责人批准）；不属于 `koine/0.1/A00/T00` 的判据 | — |
-| DD-09 | 2026-11-18 | OPEN | `koine/0.1/G00/T02` 批 2（独立审查） | ADR-0056 决策 9 只写了承接任务列在登记与开工拒绝时怎样改，没有写一条 OPEN 的发现被另一任务的 PR 改归时本列怎样改（DD-01 经 koine#479 改归即这种情形） | `koine/0.1/C00/T02`（回填各页时写定并补进 metadata.md） | `koine/0.1/C00/T02` |
+| DD-09 | 2026-11-18 | OPEN | `koine/0.1/G00/T02` 批 2（独立审查） | ADR-0056 决策 9 只写了承接任务列在登记与开工拒绝时怎样改，没有写一条 OPEN 的发现被另一任务的 PR 改归时本列怎样改（DD-01 经 koine#479 改归即这种情形） | 原建议 `koine/0.1/C00/T02`（回填各页时写定并补进 metadata.md）；该任务开工时拒绝（[开工记录](../history/koine/2026-11-22-c00-t02-start.md#发现)）：写定改归时本列的改法是改规则页 metadata.md，不在其 D1–D6（TS-01；规则先于整治），0.1 的 G 任务都已 COMPLETE，0.1 的任务行都不含它；去向交负责人（OD-D46 第 2 题） | — |
 | DD-11 | 2026-11-18 | OPEN | `koine/0.1/G00/T01` 开工 | 四类文档插入 YAML 头之后，不带提交而指向它们的 `路径:行` 引文在 HEAD 上错位：`koine@8ffe3b73` 上 999 处、指向 45 个文件，其中现行页 6 个文件 28 处（krepi 0.1 与 kosmo 0.1 的状态页、`plans/kosmo-target-scope.md`、`plans/krepi-target-v0.2.md`、`plans/krepi-id-migration.md`、`docs/architecture/formula-conversion.md`）；钉住提交的 822 处不受影响 | `koine/0.1/C00/T01` 开工时纳入或拒绝：批次记录逐文件写出插入的行数，供按 HEAD 读的引文换算；引文的写法属目标全集 0.2 的 Y05；改写其他项目页面中的行号不在 `koine/0.1/C00/T01` 的判据中 | `koine/0.1/C00/T01` |
 | DD-17 | 2026-11-18 | OPEN | `koine/0.1/A02/T01` 批 2（DD-15 的审查） | `atlas/` 的端到端测试中有与改动无关地失败或不稳定的用例：`koine@71ab13b4` 的 `atlas/e2e/graph.spec.ts:187`（第 210 行的摘要 10 秒内未更新、第 211 行的 `count()` 不等待；DD-15 审查的重跑中 head 14 次失败 6 次、基点 14 次失败 2 次），`atlas/e2e/refresh.spec.ts:27`（“有新数据”的标记，在推送程序的真实数据包上读到“刷新”，单独重跑时基点与 head 都失败）。共用判据 AT 只要求与基线 worktree 的同一运行对照、不新增失败，没有判据依赖它们 | 负责人决定是否由某个任务承接；不是文档结构变化引起的，不归预留行 | — |
 | DD-18 | 2026-11-18 | OPEN | `koine/0.1/A02/T01` 批 2（`koine/0.1/C00/T00` 批 1 报告中的观察，本批核对） | 抽取器把 koine 任务的预算用量读作 `components`、0：`koine@71ab13b4` 的 `atlas/extractor/join.ts` 的 `budgetUse` 只从预算格认出 casxi-build 的两种写法，其余记为 `components`（只计实现仓库的 PR，`casxi-build#` 的 PR 不计）；koine 的预算按仓库根的批或 `atlas/` 的 PR 计（[TS 规则的读法](../../plans/koine.md#ts-规则的读法) 的 TS-03 一行），这些 PR 都在 koine 仓库。推送 `20261119T064248Z` 的数据包（生成器 `d7374bb6`，koine `728656bf`）上，有 `budgetUse` 的 6 个 koine 任务（`koine/0.1/G00/T00`–`koine/0.1/G00/T02`、`koine/0.1/A00/T00`、`koine/0.1/A02/T01`、`koine/0.1/C00/T00`）都是 `components`、`used` 0、`prs` 为空，`atlas/` 的 PR koine#499 也不计；记录没有写用量的 `koine/0.1/A00/T00` 与 `koine/0.1/C00/T00`（各用 1 批）在站点上显示用 0 | `koine/0.1/A02/T00` 开工时纳入或拒绝（它让抽取器随 koine 的规则对齐）；要给抽取器新增 koine 的计数口径（仓库根的批、`atlas/` 的 PR），属预留行“不含”的新功能，不是文档结构变化或数据引起的修复，不归预留行；不影响推送程序；`koine/0.1/A02/T00` 开工时拒绝（[开工记录](../history/koine/2026-11-20-a02-t00-start.md#发现)）：预算的计数口径不在其 D1–D6 之内（TS-01），交负责人决定由谁承接 | — |
