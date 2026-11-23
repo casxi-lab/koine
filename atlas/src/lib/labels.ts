@@ -23,13 +23,15 @@ export const KIND_LABEL: Record<EntityKind, string> = {
   interface: '接口',
   'scope-item': '目标全集条目',
   sample: '样件',
+  component: '组件',
+  section: '节',
 };
 
 /** Order of kinds in grouped lists (search results, backlinks). */
 export const KIND_ORDER: EntityKind[] = [
   'project', 'version', 'checkpoint', 'milestone', 'task', 'criterion', 'stage', 'scope-item',
   'adr', 'decision', 'finding', 'owner-decision', 'record', 'doc', 'pr', 'commit', 'tag',
-  'capability', 'interface', 'sample',
+  'capability', 'interface', 'sample', 'component', 'section',
 ];
 
 export const EDGE_LABEL: Record<EdgeKind, { out: string; in: string }> = {
@@ -296,4 +298,16 @@ export const FIELD_LABEL: Record<string, string> = {
   label: '标签',
   value: '内容',
   ref: '引用',
+  components: '组件',
+  component: '组件',
+  documents: '文档',
+  sections: '节',
+  domain: '域',
+  doc: '文件种类',
+  depth: '级别',
+  sha256: 'SHA-256',
+  refs: '出处',
+  source: '来源',
+  cell: '格',
+  form: '写法',
 };

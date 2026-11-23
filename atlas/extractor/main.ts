@@ -3,7 +3,8 @@
 // 1. Open the repositories (lib/context.ts) at origin/main (fallback main), or as the options say:
 //    `--ref <key>=<rev>` reads a repository at a revision, `--worktree <dir>` reads casxi-build's
 //    tracked files from a working tree (history from its HEAD).
-// 2. Run the extractors concurrently: plans, status, ADRs, records, documents, components and the
+// 2. Run the extractors concurrently: plans, status, ADRs, records, documents, the component
+//    repositories, the contract-type documents of the implementation repositories and the
 //    timeline replay. They share the per-repository cat-file readers and the tables of
 //    docs/governance/metadata.md (lib/metadata.ts, read once); the timeline and the status pages are
 //    cached on disk by blob SHA (lib/cache.ts), so a warm run reads little.
@@ -31,6 +32,7 @@ import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
 import { extractComponents } from './sources/components.ts';
+import { extractContracts } from './sources/contracts.ts';
 import { extractDocs } from './sources/docs.ts';
 import { extractPlans } from './sources/plans.ts';
 import { extractRecords } from './sources/records.ts';
@@ -95,19 +97,20 @@ export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: Timelin
 /** Run every extractor on `ctx` (concurrently), read the historical register rows and join. */
 export async function buildBundle(ctx: ExtractCtx, opts: { generatedAt: Time; diagnostics?: Diagnostic[]; timings?: Timing[] }): Promise<JoinOutput> {
   const timings = opts.timings ?? [];
-  const [plans, status, adrs, records, docs, components, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
+  const [plans, status, adrs, records, docs, components, contracts, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
     timed(timings, '  plans', () => extractPlans(ctx)),
     timed(timings, '  status', () => extractStatus(ctx)),
     timed(timings, '  adrs', () => extractAdrs(ctx)),
     timed(timings, '  records', () => extractRecords(ctx)),
     timed(timings, '  docs', () => extractDocs(ctx)),
     timed(timings, '  components', () => extractComponents(ctx)),
+    timed(timings, '  contracts', () => extractContracts(ctx)),
     timed(timings, '  timeline', () => buildTimeline(ctx)),
   ]));
   const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status));
   const rules = await readMetadataRules(ctx);
   const out = await timed(timings, 'join + search', async () => join({
-    generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, timeline, history,
+    generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
     diagnostics: [...(opts.diagnostics ?? []), ...rules.diagnostics],
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).

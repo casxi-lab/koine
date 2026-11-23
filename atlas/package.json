@@ -16,7 +16,8 @@
     "query": "tsx query/main.ts",
     "slice": "tsx slice/main.ts",
     "candidates": "tsx candidates/main.ts",
-    "slice:golden": "tsx scripts/write-slice-golden.ts"
+    "slice:golden": "tsx scripts/write-slice-golden.ts",
+    "contracts:golden": "tsx scripts/write-contract-golden.ts"
   },
   "engines": {
     "node": ">=24"

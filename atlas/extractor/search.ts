@@ -5,7 +5,8 @@
 // (sources/docs.ts). `project` is left out (core.json has it).
 //
 // A task's criteria are searched as part of the task (criteria have no SearchDoc; their ids and
-// titles are indexed from core.json), so a criterion's words find its task; an ADR's decisions
+// titles are indexed from core.json), so a criterion's words find its task; likewise a component's
+// section titles are searched as part of the component (sections have none); an ADR's decisions
 // have their own SearchDocs and are left out of the ADR's text.
 //
 // The text is compacted (lib/search-terms.ts): Markdown markup dropped, every term once in order of
@@ -34,7 +35,7 @@ export const SEARCH_BUDGET = 2_450_000;
 export const RECORD_TEXT = { min: 1024, max: 4096 } as const;
 
 /** Kinds searched as part of their parent (no SearchDoc of their own). */
-const FOLDED: ReadonlySet<EntityKind> = new Set(['criterion']);
+const FOLDED: ReadonlySet<EntityKind> = new Set(['criterion', 'section']);
 
 /** Markdown source to search text: links to their text, no code ticks, emphasis, `<br>`, HTML or math delimiters. */
 export function searchPlain(md: string): string {
@@ -49,7 +50,7 @@ export function searchPlain(md: string): string {
 
 type Fields = (string | undefined)[];
 
-/** Key text fields of an entity, by kind (`textOf` gives the text of a folded child, a task's criteria). */
+/** Key text fields of an entity, by kind (`textOf` gives the text of a folded child: a task's criteria, a component's sections). */
 export function entityFields(e: Entity, textOf: (id: EntityId) => string | undefined = () => undefined): Fields {
   const f: Fields = [e.summary];
   switch (e.kind) {
@@ -71,6 +72,7 @@ export function entityFields(e: Entity, textOf: (id: EntityId) => string | undef
     case 'capability': case 'interface': f.push(e.text, e.acceptance); break;
     case 'scope-item': f.push(e.name, e.code, e.text, e.landing, ...e.prerequisites); break;
     case 'sample': f.push(e.basis, e.quantity, e.state); break;
+    case 'component': f.push(e.name, e.path, e.domain, ...e.documents.map(x => x.path), ...e.sections.map(textOf)); break;
     default: break;
   }
   return f;
@@ -93,7 +95,7 @@ export function buildSearch(entities: readonly Entity[], docs: readonly SearchDo
   const docText = new Map(docs.map(d => [d.id, d.text]));
   const textOf = (id: EntityId) => {
     const e = byId.get(id);
-    return e?.kind === 'criterion' ? `${e.key} ${e.text}` : undefined;
+    return e?.kind === 'criterion' ? `${e.key} ${e.text}` : e?.kind === 'section' ? e.title : undefined;
   };
   // Texts an ADR's decisions index themselves.
   const childText = new Map<EntityId, string[]>();

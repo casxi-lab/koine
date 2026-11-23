@@ -1,6 +1,6 @@
 import {
-  Boxes, ClipboardList, Cpu, FileText, Flag, GitBranch, GitCommitHorizontal, GitPullRequest, Gavel, Layers, Lightbulb,
-  ListChecks, MessageCircleQuestionMark, Milestone, Plug, Puzzle, Scale, ScrollText, Tag, Target, type LucideIcon,
+  Boxes, ClipboardList, Component, Cpu, FileText, Flag, GitBranch, GitCommitHorizontal, GitPullRequest, Gavel, Layers, Lightbulb,
+  ListChecks, MessageCircleQuestionMark, Milestone, Pilcrow, Plug, Puzzle, Scale, ScrollText, Tag, Target, type LucideIcon,
   type LucideProps,
 } from 'lucide-react';
 import type { EntityKind } from '@shared/model';
@@ -27,6 +27,8 @@ export const KIND_ICON: Record<EntityKind, LucideIcon> = {
   interface: Plug,
   'scope-item': Target,
   sample: Cpu,
+  component: Component,
+  section: Pilcrow,
 };
 
 export function KindIcon({ kind, title, ...props }: { kind: EntityKind; title?: string } & LucideProps) {
