@@ -6,13 +6,13 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Component, Section } from '../../shared/model.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { contractDoc, contractSections, extractContracts, readContracts } from '../../extractor/sources/contracts.ts';
-import { commitFiles, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
+import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const ARCH = [
   '---',
@@ -72,6 +72,9 @@ describe('contract-type documents', () => {
   let part: Awaited<ReturnType<typeof readContracts>>;
   beforeAll(async () => {
     initRepo(dir, 'https://github.com/casxi-lab/krepi.git');
+    // A committed symbolic link with one of the four names (mode 120000) is not a document.
+    mkdirSync(join(dir, 'docs/linked'), { recursive: true });
+    symlinkSync('../domains/memory/page-tables/contract.md', join(dir, 'docs/linked/contract.md'));
     head = commitFiles(dir, FILES, 'documents');
     const repo = new GitRepo(dir, 'krepi');
     try {
@@ -98,6 +101,8 @@ describe('contract-type documents', () => {
     expect(contractDoc('docs/a/requirements.md')).toBe('requirements');
     expect(contractDoc('docs/a/README.md')).toBeUndefined();
     expect(contractDoc('src/architecture.md')).toBeUndefined();
+    // The link is in the commit, as a link, and was left out above.
+    expect(git(dir, 'ls-tree', head, 'docs/linked/contract.md')).toMatch(/^120000 blob /);
   });
 
   it('makes a component of each directory and the repository-level architecture, with ids, names and files', () => {
@@ -159,6 +164,14 @@ describe('contract-type documents', () => {
     ]);
     expect(contractSections('')).toEqual([]);
     expect(contractSections('no heading\n')).toEqual([]);
+  });
+
+  it('takes a heading that opens its line inside a list item, not one after a list marker or a quote mark', () => {
+    const text = '# A\n\n- item\n\n  ## In the item\n- ## After the marker\n\n> ## Quoted\n';
+    expect(contractSections(text).map(s => [s.depth, s.title, s.line, s.endLine])).toEqual([
+      [1, 'A', 1, 8],
+      [2, 'In the item', 5, 8],
+    ]);
   });
 
   it('reads only the repositories the context has, and says which', async () => {
