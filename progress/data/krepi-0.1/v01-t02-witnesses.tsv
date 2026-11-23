@@ -1,0 +1,58 @@
+id	theorem	entry	kind	proved_in
+W01	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryOk	Fdt::discover_pi5_boot_memory	成功	陈述 PR（规格模块内以 decide 证完）
+W02	Krepi.Spec.Fdt.Witnesses.pi5RamOk	Pi5BootMemory::ram	成功	陈述 PR（规格模块内以 decide 证完）
+W03	Krepi.Spec.Fdt.Witnesses.pi5ReservedOk	Pi5BootMemory::reserved	成功	陈述 PR（规格模块内以 decide 证完）
+W04	Krepi.Spec.Fdt.Witnesses.pi5DynamicOk	Pi5BootMemory::dynamic	成功	陈述 PR（规格模块内以 decide 证完）
+W05	Krepi.Spec.Fdt.Witnesses.pi5DynamicOne	Pi5BootMemory::dynamic	成功	陈述 PR（规格模块内以 decide 证完）
+W06	Krepi.Spec.Fdt.Witnesses.pi5DtbOk	Pi5BootMemory::dtb	成功	陈述 PR（规格模块内以 decide 证完）
+W07	Krepi.Spec.Fdt.Witnesses.pi5ImageOk	Pi5BootMemory::image	成功	陈述 PR（规格模块内以 decide 证完）
+W08	Krepi.Spec.Fdt.Witnesses.pi5RamBytesOk	Pi5BootMemory::ram_bytes	成功	陈述 PR（规格模块内以 decide 证完）
+W09	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryLimitExceeded	Fdt::discover_pi5_boot_memory	拒绝：LimitExceeded	陈述 PR（规格模块内以 decide 证完）
+W10	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryBadAlignment	Fdt::discover_pi5_boot_memory	拒绝：BadAlignment	陈述 PR（规格模块内以 decide 证完）
+W11	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryBadProperty	Fdt::discover_pi5_boot_memory	拒绝：BadProperty	陈述 PR（规格模块内以 decide 证完）
+W12	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryUnsupportedCells	Fdt::discover_pi5_boot_memory	拒绝：UnsupportedCells	陈述 PR（规格模块内以 decide 证完）
+W13	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryMissingProperty	Fdt::discover_pi5_boot_memory	拒绝：MissingProperty	陈述 PR（规格模块内以 decide 证完）
+W14	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryBadString	Fdt::discover_pi5_boot_memory	拒绝：BadString	陈述 PR（规格模块内以 decide 证完）
+W15	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryOverflow	Fdt::discover_pi5_boot_memory	拒绝：Overflow	陈述 PR（规格模块内以 decide 证完）
+W16	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryEmptyRegion	Fdt::discover_pi5_boot_memory	拒绝：EmptyRegion	陈述 PR（规格模块内以 decide 证完）
+W17	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryOverlap	Fdt::discover_pi5_boot_memory	拒绝：Overlap	陈述 PR（规格模块内以 decide 证完）
+W18	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryUnmapped	Fdt::discover_pi5_boot_memory	拒绝：Unmapped	陈述 PR（规格模块内以 decide 证完）
+W19	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryNoMemory	Fdt::discover_pi5_boot_memory	拒绝：NoMemory	陈述 PR（规格模块内以 decide 证完）
+W20	Krepi.Spec.Fdt.Witnesses.discoverPi5BootMemoryAmbiguousMapping	Fdt::discover_pi5_boot_memory	拒绝：AmbiguousMapping	陈述 PR（规格模块内以 decide 证完）
+W21	Krepi.Spec.Fdt.Witnesses.pi5IsAvailableOk	Pi5BootMemory::is_available	成功	陈述 PR（规格模块内以 decide 证完）
+W22	Krepi.Spec.Fdt.Witnesses.pi5IsAvailableEmptyRegion	Pi5BootMemory::is_available	拒绝：EmptyRegion	陈述 PR（规格模块内以 decide 证完）
+W23	Krepi.Spec.Fdt.Witnesses.pi5IsAvailableOverflow	Pi5BootMemory::is_available	拒绝：Overflow	陈述 PR（规格模块内以 decide 证完）
+W24	Krepi.Spec.Fdt.Witnesses.findAvailableOk	Pi5BootMemory::find_available	成功	陈述 PR（规格模块内以 decide 证完）
+W25	Krepi.Spec.Fdt.Witnesses.findAvailableEmptyRegion	Pi5BootMemory::find_available	拒绝：EmptyRegion	陈述 PR（规格模块内以 decide 证完）
+W26	Krepi.Spec.Fdt.Witnesses.findAvailableBadAlignment	Pi5BootMemory::find_available	拒绝：BadAlignment	陈述 PR（规格模块内以 decide 证完）
+W27	Krepi.Spec.Fdt.Witnesses.findAvailableOverflow	Pi5BootMemory::find_available	拒绝：Overflow	陈述 PR（规格模块内以 decide 证完）
+W28	Krepi.Spec.Fdt.Witnesses.discoverCpusOk	Fdt::discover_cpus	成功	陈述 PR（规格模块内以 decide 证完）
+W29	Krepi.Spec.Fdt.Witnesses.discoverCpusMissingProperty	Fdt::discover_cpus	拒绝：MissingProperty	陈述 PR（规格模块内以 decide 证完）
+W30	Krepi.Spec.Fdt.Witnesses.discoverCpusBadProperty	Fdt::discover_cpus	拒绝：BadProperty	陈述 PR（规格模块内以 decide 证完）
+W31	Krepi.Spec.Fdt.Witnesses.discoverCpusUnsupportedCells	Fdt::discover_cpus	拒绝：UnsupportedCells	陈述 PR（规格模块内以 decide 证完）
+W32	Krepi.Spec.Fdt.Witnesses.discoverCpusBadString	Fdt::discover_cpus	拒绝：BadString	陈述 PR（规格模块内以 decide 证完）
+W33	Krepi.Spec.Fdt.Witnesses.discoverCpusAmbiguousMapping	Fdt::discover_cpus	拒绝：AmbiguousMapping	陈述 PR（规格模块内以 decide 证完）
+W34	Krepi.Spec.Fdt.Witnesses.countOk	CpuTopology::count	成功	陈述 PR（规格模块内以 decide 证完）
+W35	Krepi.Spec.Fdt.Witnesses.profileOk	CpuTopology::profile	成功	陈述 PR（规格模块内以 decide 证完）
+W36	Krepi.Spec.Fdt.Witnesses.affinityOk	CpuTopology::affinity	成功	陈述 PR（规格模块内以 decide 证完）
+W37	Krepi.Spec.Fdt.Witnesses.validateQemuTimersOk	CpuTopology::validate_qemu_timers	成功	陈述 PR（规格模块内以 decide 证完）
+W38	Krepi.Spec.Fdt.Witnesses.validateQemuTimersBadProperty	CpuTopology::validate_qemu_timers	拒绝：BadProperty	陈述 PR（规格模块内以 decide 证完）
+W39	Krepi.Spec.Fdt.Witnesses.logicalIdOk	CpuProfile::logical_id	成功	陈述 PR（规格模块内以 decide 证完）
+W40	Krepi.Spec.Fdt.Witnesses.affinityShiftOk	CpuProfile::affinity_shift	成功	陈述 PR（规格模块内以 decide 证完）
+W41	Krepi.Spec.Fdt.Witnesses.conduitOk	CpuProfile::conduit	成功	陈述 PR（规格模块内以 decide 证完）
+W42	Krepi.Spec.Fdt.Witnesses.fromPi5Ok	MemoryPlan::from_pi5	成功	陈述 PR（规格模块内以 decide 证完）
+W43	Krepi.Spec.Fdt.Witnesses.fromPi5InvalidRange	MemoryPlan::from_pi5	拒绝：InvalidRange	陈述 PR（规格模块内以 decide 证完）
+W44	Krepi.Spec.Fdt.Witnesses.fromPi5Overflow	MemoryPlan::from_pi5	拒绝：Overflow	陈述 PR（规格模块内以 decide 证完）
+W45	Krepi.Spec.Fdt.Witnesses.fromPi5Alignment	MemoryPlan::from_pi5	拒绝：Alignment	陈述 PR（规格模块内以 decide 证完）
+W46	Krepi.Spec.Fdt.Witnesses.fromPi5ArenaTooLarge	MemoryPlan::from_pi5	拒绝：ArenaTooLarge	陈述 PR（规格模块内以 decide 证完）
+W47	Krepi.Spec.Fdt.Witnesses.fromPi5Capacity	MemoryPlan::from_pi5	拒绝：Capacity	陈述 PR（规格模块内以 decide 证完）
+W48	Krepi.Spec.Fdt.Witnesses.fromPi5Overlap	MemoryPlan::from_pi5	拒绝：Overlap	陈述 PR（规格模块内以 decide 证完）
+W49	Krepi.Spec.Fdt.Witnesses.fromPi5OutsideRam	MemoryPlan::from_pi5	拒绝：OutsideRam	陈述 PR（规格模块内以 decide 证完）
+W50	Krepi.Spec.Fdt.Witnesses.priorityStep5	Fdt::discover_pi5_boot_memory	错误优先级	陈述 PR（规格模块内以 decide 证完）
+W51	Krepi.Spec.Fdt.Witnesses.priorityStep6	Fdt::discover_cpus	错误优先级	陈述 PR（规格模块内以 decide 证完）
+W52	Krepi.Spec.Fdt.Witnesses.priorityStep8	Pi5BootMemory::find_available	错误优先级	陈述 PR（规格模块内以 decide 证完）
+W53	Krepi.Spec.Fdt.Witnesses.notAlwaysRejecting	全部冻结入口	否定“一律拒绝”或“一律成功”	陈述 PR（规格模块内以项证完）
+W54	Krepi.Spec.Fdt.Witnesses.notAlwaysSucceeding	全部冻结入口	否定“一律拒绝”或“一律成功”	陈述 PR（规格模块内以项证完）
+W55	Krepi.Proofs.Fdt.Witnesses.discoverPi5BootMemoryNoBadTree	Fdt::discover_pi5_boot_memory	不可达分支（登记的陈述）	证明 PR（计划态登记）
+W56	Krepi.Proofs.Fdt.Witnesses.cpuRegNoUnsupportedCells	Fdt::discover_cpus	不可达分支（登记的陈述）	证明 PR（计划态登记）
+W57	Krepi.Proofs.Fdt.Witnesses.findAvailableNoLimitExceeded	Pi5BootMemory::find_available	不可达分支（登记的陈述）	证明 PR（计划态登记）
