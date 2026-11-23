@@ -1,0 +1,6 @@
+id	form	operation	variable	enters	writes	positive
+S1	`<表达式>`：不以 `:` 开头的行，含 0 字节的行	eval	空（kalyx 不读）	整行	一行：结果，或 `input error: …`	D2-1
+S2	`:expand <变量> <表达式>`	expand	`<变量>`	`<表达式>`	一行：结果，或 `input error: …`	D2-2
+S3	`:diff <变量> <表达式>`	diff	`<变量>`	`<表达式>`	一行：结果，或 `input error: …`	D2-3
+S4	`:history`	-	-	-	每个历史条目一行，从旧到新；没有条目时不写	D2-4
+S5	`:quit`	-	-	-	不写；不再读入，关闭作业层，退出码 0	D2-5
