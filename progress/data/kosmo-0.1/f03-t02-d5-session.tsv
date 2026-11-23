@@ -1,0 +1,6 @@
+id	input	output	covers
+L1	:diff x x^2	value (source 3, settings 0): 2*x	R04 例 1：`x^2` 对 `x` 求导并提交；写入 3 个字符，源版本 3，写出之后清空为 4
+L2	:diff x x^3	value (source 7, settings 0): 3*x^2	R04 例 1：改成 `x^3` 再提交；结果属于源版本 7
+L3	1/	input error: MissingOperand at position 2	一个未完成输入：不提交；源版本 10，写出之后清空为 11
+L4	:dif x x^2	input error: UnknownCommand	一个写法错误的行：不写当前行、不提交，循环继续
+L5	:history	job 1: :diff x x^2 => value (source 3, settings 0): 2*x\njob 2: :diff x x^3 => value (source 7, settings 0): 3*x^2	两个条目各带自己的源版本，`x^2` 那一条仍是 `2*x`；之后输入结束，退出码 0
