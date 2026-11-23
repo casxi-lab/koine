@@ -939,7 +939,7 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 
 | 需要方 | 内容 | kosmo 落点 | 登记 |
 | --- | --- | --- | --- |
-| krepi 0.2「文档服务与应用平台」（原「文档与 GUI 桥接」） | IF-12：kosmo 的值表示需求。逐版登记（B28）：每个改变保存或交换内容的 kosmo 版本更新需求文档并在本行之下追加登记行；krepi 0.2 实例化之前自由更新，之后按接口变更流程并经 krepi 确认；kosmo 登记框架与 kosmo 仓库内应用的需求，kamp、kyklo、krino 与数据应用在各自立项时补登 | N17：v1 在 `kosmo/0.1/F04/T01`；0.2 起逐版；v2 按 kalyx 0.3 的 P3 在 0.3 | v1 由 `kosmo/0.1/F04/T01` D3 写入 |
+| krepi 0.2「文档服务与应用平台」（原「文档与 GUI 桥接」） | IF-12：kosmo 的值表示需求。逐版登记（B28）：每个改变保存或交换内容的 kosmo 版本更新需求文档并在本行之下追加登记行；krepi 0.2 实例化之前自由更新，之后按接口变更流程并经 krepi 确认；kosmo 登记框架与 kosmo 仓库内应用的需求，kamp、kyklo、krino 与数据应用在各自立项时补登 | N17：v1 在 `kosmo/0.1/F04/T01`；0.2 起逐版；v2 按 kalyx 0.3 的 P3 在 0.3 | v1：`kosmo@0596d5e7698b199d1791e82ab5c1fdcc0e027f6d:docs/requirements/typed-values.md`，9 条；[“以后”各行](#if-12-值表示需求-v1-的以后各行) |
 | krepi 0.2 前复核的 ADR；krepi 0.2「设备权限、输入与显示」 | IF-23 显示协议（ui / 各应用 / system，由 ui 规定）：v0（暂定）以固定提交登记，写明对象与消息的条数（含外壳特权扩展）与复核条件；v0 在 0.4 的 `v0.4.0-dev.1` 冻结，v1 在 1.0 冻结 | S01：`kosmo/0.1/F04/T03` D1 | 由该任务写入 |
 | 同上 | IF-24 显示与输入设备服务（system / ui，由 system 规定）的 kosmo 一侧消费方假设与设备端口 trait，不占 IF-24 的版本：kosmo 的显示服务器是输入设备服务唯一的持有者，也是显示设备服务的持有者；krepi 0.6 的门之前另加 krepi 的最小恢复客户端作为第二持有者；krepi 0.2 先实现最小帧缓冲子集（单平面、固定模式、更新区域列表、完成通知、单一持有者）（PR #263 第 2 条） | I08：`kosmo/0.1/F04/T03` D2；0.4 对照冻结的子集 | 由该任务写入 |
 | krepi 0.2 前复核与实例化 | 对 krepi 的显示与设备需求 v1：设备服务的操作与最小帧缓冲子集；共享缓冲上的撤权与租约；应用描述的显示字段（见应用平台设计的应用模型）；停止键路由与前台会话的登记；内存压力信号；策略摘要短码；受限模式进出时剪贴板、通知与截屏的处理（B58）；显示服务器作为受 supervisor 管理的服务的 epoch 与重连；IF-20 的服务器追踪点；USB 指点设备；兼容所需的 krepi 0.9 内容；依赖集对齐（UD-03）。需求 v2 按 ADR-0051 复核条件第 1 条触发；需求 v2 或逐版更新登记时，krepi 一侧照它的目标全集 [kosmo 需求 v1 的去向](krepi-target-scope.md#kosmo-需求-v1-的去向) 做增量核对，不另写 ADR（ADR-0052 决策 53）。下一次逐版更新在 krepi 0.2 实例化之前登记作业回报的等待形式：回报落在可与显示协议的 IPC 端点、定时器一并等待的就绪源上，平台的等待直接返回（作业一面属 IF-11；负责人 2026-11-17 定；UD-59） | I09、I08、H03、W17、H10：`kosmo/0.1/F04/T04`；v2 在 0.2 的 I12 | v1：`kosmo@59a3d6b2c03de5fa46357434b65b50dd38bd81b9:docs/requirements/display-and-devices.md`，64 条；[对照](#对-krepi-的显示与设备需求-v1-的对照) |
@@ -1030,6 +1030,25 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 | 64 | N64 | krepi 0.9 的门第 4 项（登记时写作现行 0.5 的阶段门）：kosmo 的界面部分只作输入，不作判据（ADR-0052 决策 53） | 0.8：`plans/kosmo-target-scope.md:952` |
 | 期望记录（联合验收输入，以后） | — | — | Z16：0.4 登记，0.8 联合验收（`plans/kosmo-target-scope.md:793`） |
 | 区域摘要（联合验收输入，以后） | — | — | Z16：0.4 登记，0.8 联合验收（`plans/kosmo-target-scope.md:793`） |
+
+### IF-12 值表示需求 v1 的“以后”各行
+
+需求 v1 由 `kosmo/0.1/F04/T01` 登记在上表；逐版登记的规则见上表 IF-12 一行。以后各版的登记行写版次、固定提交（`kosmo@<40 位 SHA>:<路径>`）、条数与相对上一版的增删改。下表是需求文档 “Later content” 一节的各行，不编号、不计入条数，由开工清单 [f04-t01-d2-later.tsv](../progress/data/kosmo-0.1/f04-t01-d2-later.tsv) 生成；依据的行号按 koine `38147935`，原文在清单。
+
+| 需求文档中的一行 | 目标全集的版本与代码 | 定义者 | 依据 |
+| --- | --- | --- | --- |
+| Approximate values（L01） | 0.3 的 Y07（近似显示）；编码随 0.3 的 N17（IF-12 v2，按 kalyx 0.3 的 P3） | kalyx | `plans/kosmo-target-scope.md:213`；`plans/kosmo-target-scope.md:474` |
+| Quantities with units（L02） | 结构化数学版的 Y10（单位与量值的显示）与 U01（单位与设置） | kalyx（L 域） | `plans/kosmo-target-scope.md:216`；`plans/kosmo-target-scope.md:592`；`plans/kalyx-target-scope.md:311`；`plans/krepi-target-scope.md:42` |
+| Vectors and matrices（L03） | 0.3 的 E10（编辑模型）；结构化数学版的 E10（结构化输入） | kalyx（G0a 在 kalyx 0.4） | `plans/kosmo-target-scope.md:743`；`docs/research/kosmo-target/e-math-editing.md:1078`；`kosmo@3b77fc2:docs/architecture.md:156` |
+| Table columns（L04） | 结构化数学版的 U09（数据表视图与数据应用）与 C05（表格网格） | 数据组件：表格组件 kanabo 或 kosmo 的数据应用，归属待定（OD-U07） | `plans/kosmo-target-scope.md:261`；`plans/kosmo-target-scope.md:881`；`plans/krepi-target-scope.md:45` |
+| Sample sequences（L05） | 结构化数学版的 U02（绘图数据的接收）与 C06（坐标平面与版本化视口）；视图数据契约 IF-25 | 绘图数据的提供方（IF-25 的规定者由分界 ADR 定）；krepi 一侧随 krepi 0.9 的 IF-15 规格 | `plans/kosmo-target-scope.md:254`；`plans/kosmo-target-scope.md:923`；`plans/krepi-target-scope.md:606`；`kosmo@3b77fc2:docs/scope.md:121` |
+| Complex numbers（L06） | 0.3 的 E12（随 kalyx 0.2 的升级）与 N17（IF-12 v2，按 P3 的编码）；结构化数学版的 Y06（与 P1 的分界）与 Y08（O8：复数域模式；复数的显示形式是纯呈现选项） | kalyx | `docs/architecture/application-platform.md:107`；`plans/kalyx-target-scope.md:87`；`plans/kosmo-target-scope.md:449`；`plans/kosmo-target-scope.md:590`；`docs/research/kosmo-target/y-math-typesetting.md:777` |
+| Geometric objects（L07） | 结构化数学版的 U07（几何视图的宿主与交互分工）与 C06；视图数据契约 IF-25 | kyklo（kalyx 0.7 的 Q 域只做数学内核） | `plans/kosmo-target-scope.md:259`；`plans/kosmo-target-scope.md:880`；`plans/krepi-target-scope.md:44`；`docs/research/kosmo-target/n-documents-linked-values.md:1438` |
+| Proof objects（L08） | 编程与证明版的 U08（证明区域与检查记录）与 C12（诊断列表与证明目标视图）；视图数据契约 IF-25 | krino | `plans/kosmo-target-scope.md:260`；`plans/kosmo-target-scope.md:896`；`docs/research/kosmo-target/u-views-first-party-apps.md:796` |
+| Document structure（L09） | 0.4 的 N07（最小结构）；0.5 的 N07（导航） | krepi 的文档服务 | `plans/kosmo-target-scope.md:759`；`docs/research/kosmo-target/n-documents-linked-values.md:1421` |
+| Commit history（L10） | 0.5 的 N12（文档级撤销与重做） | krepi 的文档服务 | `plans/kosmo-target-scope.md:239`；`docs/research/kosmo-target/n-documents-linked-values.md:1422` |
+| Copying from the Scratchpad（L11） | 0.4 的 N06（显式保存为文档与变量冲突） | kosmo（复制计划）；krepi 的文档服务（提交） | `plans/kosmo-target-scope.md:233`；`docs/research/kosmo-target/n-documents-linked-values.md:1421` |
+| Settings hierarchy（L12） | 0.3 的 Y08（O8 之前的单区域模型）；0.5 的逐版登记（设置的作用域层次，含 N15 的每框设置；没有专属代码）；结构化数学版的 Y08（O8） | kosmo（层次与持有者）；kalyx（O8 的语义设置） | `plans/kosmo-target-scope.md:752`；`docs/research/kosmo-target/y-math-typesetting.md:783`；`docs/research/kosmo-target/n-documents-linked-values.md:1277` |
 
 ## 决定与边界
 
