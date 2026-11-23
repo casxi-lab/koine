@@ -383,30 +383,34 @@ DigiKey、Mouser、Online Components 拒绝访问，没有保存，不取值。
 ## 补充一：6.0″、18:9 的 DSI 裸面板
 
 - **性质**：`kyto/0.1/E00/T00` 批 2 的第一份补充（[横握重做的计划变更记录](../../progress/history/kyto/2026-11-23-landscape-redo-plan-change.md) 会话推出 1；该记录文件名中的日期按 UTC 误写，实为 2026-11-22，见 [ADR-0061 的计划变更记录](../../progress/history/kyto/2026-11-22-landscape-7in-plan-change.md)“更正”一节）。按任务行 D1 的补充一句另列 3 个 6.0″、18:9 的原生 DSI 裸面板，D2、D3 对它们同样写；交负责人作选型 ADR（D5）的比较输入，选型 ADR 在原提案与两份补充的全部候选中选定。本节不改原提案的候选、[推荐默认](#推荐默认)与其他已合入的各节。按 ADR-0061 的计划变更记录会话推出 1，批 2 不勾判据；D1–D4 在第二份补充（批 3，对角线大于 6.9″、不大于 7.3″，另一节，不在本节）合入后的记录中勾选。本节只比较，不采购，不发询价或索样请求（CP-4）；[补充一内的比较](#补充一内的比较)是起草建议，不是决定。
-- **判据与读法**：任务行 `plans/kyto-0.1.md:108` 中 D1 的补充一句（第一份补充列 ≤3 个 6.0″、18:9 的原生 DSI 裸面板，另写面板外形与有效显示区的四边余量与面板总厚），共用判据 CP-1–CP-4（`plans/kyto-0.1.md:38–41`），开工记录冻结的读法 R01–R26 与参数 P01–P33（P22 已删去）。横握重做记录会话推出 1 的改读（`progress/history/kyto/2026-11-23-landscape-redo-plan-change.md:67`）：R01 读作原生竖屏 720 × 1440、横用 1440 × 720 的原生 DSI 裸面板；按 R03 与 R18 筛选；四边余量与总厚写在 P05、P31 两格；R02 的筛选底稿不引用；R15 按已合入的 ADR-0049 决策 1–5 核对，不再用后备；R20 的级 1 照样适用。ADR-0061 决策 4（`docs/decisions/0061-kyto-landscape-screen-range.md:41–45`）：每份补充 ≤3 个候选；“至多 1 个非原生”按整份提案计，原提案已有这 1 个（HDMI 输入模块），所以本补充只列原生 DSI 裸面板。
-- **基线与日期**：koine `main@933e9357`，本节所引 koine 文件的行号都按这个提交（原提案其他各节的行号仍按 `211815f`）。候选资料、渠道页面与目录页的查询日期都是 2026-11-22（America/Los_Angeles）：制造商资料于 15:38–15:49 与 19:08–19:15 下载，渠道页面与目录页由负责人于 18:46–19:04 在浏览器（Safari）中存为 PDF（时刻都是 PST）。平台资料与参考源码沿用原提案 2026-11-14 的副本，id 同原提案的[出处](#出处)；本节用到的 `ili9881c`、`linux-panel-ea17ae0` 于 2026-11-22 复算 SHA-256，与原提案所记相同。
+- **判据与读法**：任务行 `plans/kyto-0.1.md:108` 中 D1 的补充一句（第一份补充列 ≤3 个 6.0″、18:9 的原生 DSI 裸面板，另写面板外形与有效显示区的四边余量与面板总厚），共用判据 CP-1–CP-4（`plans/kyto-0.1.md:38–41`），开工记录冻结的读法 R01–R26 与参数 P01–P33（P22 已删去）。横握重做记录会话推出 1 的改读（`progress/history/kyto/2026-11-23-landscape-redo-plan-change.md:67`）：R01 读作原生竖屏 720 × 1440、横用 1440 × 720 的原生 DSI 裸面板；按 R03 与 R18 筛选；四边余量与总厚写在 P05、P31 两格；R02 的筛选底稿不引用；R15 按已合入的 ADR-0049 决策 1–5 核对，不再用后备；R20 的级 1 照样适用。本补充只列原生 DSI 裸面板，依据是任务行 D1 中第一份补充一句的原文；“至多 1 个非原生”按整份提案计（`docs/decisions/0061-kyto-landscape-screen-range.md:43`、`:63`），原提案已有这 1 个（HDMI 输入模块）。ADR-0061 决策 4 中适用于本补充的是候选数一项：原提案与两份补充各 ≤3 个（`:45`）。
+- **基线与日期**：koine `main@933e9357`，本节所引 koine 文件的行号都按这个提交（原提案其他各节的行号仍按 `211815f`）。候选资料、渠道页面与目录页的查询日期都是 2026-11-22（America/Los_Angeles）：制造商资料于 15:38–15:48 与 19:08–19:09 下载（Reshine 的目录页与产品页同为下载所得），渠道页面与经销商目录页由负责人于 18:46–19:04 在浏览器（Safari）中存为 PDF（时刻都是 PST）。平台资料与参考源码沿用原提案 2026-11-14 的副本，id 同原提案的[出处](#出处)；本节用到的 `ili9881c`、`linux-panel-ea17ae0` 于 2026-11-22 复算 SHA-256，与原提案所记相同。
 - **写法**：同本提案开头的“写法”一条（每格写出处 id 与页、节、表、图区或行；“标称”“参考（源码）”“计算”与“未知”的用法；两值并存都写）。另照翻盖屏提案的写法：图上读出的值标“读图”，由两份资料推出的结论标“读法”。图纸的区号照各图框的字母与数字写：`e60ra-n` 的图框为列 A–G、行 1–7，`e60ra-ca` 为列 1–6、行 A–D；`reshine-dwg` 横置在 A4 上，按转正后的图框写（列 1–8、行 A–D，行 D 在上）；`dm-dwg` 上下是同一图纸的两份，按上一份的图框写（列 A–G、行 1–7）。“左、右、上、下”按各图纸的正视图：原生竖屏、FPC 在下沿。驱动 IC 与触摸 IC 的数据手册 `ili9881c-ds`、`gt911` 每页印有保密字样，都由 Focus 的规格书或产品页给出的链接直接下载，不需账户；同原提案对 `nv3051f`、`ft5426g` 的做法，只引标称值，不转载原文。D1 未列的参数（亮度、对比度、视角等）不入比较表（R04）。
 - **用途**：P19 一列供 `krepi/0.1/F01/T04` 之后的 krepi 工作读取；krepi 的显示接口假设以 ADR-0049 为准，本节不替 krepi 定。[D3 的结构配合项](#补充一的结构配合项p31)写成横握形态提案 `kyto/0.1/M00/T01` 可直接取作输入的表（R19）。本节合入后由会话告知 krepi 会话（R26）。
-- **负责人的决定与落点**（见下表；原文与题面在项目组工件目录 `kyto/0.1-line/decisions.md`，见[补充一的出处](#补充一的出处)的 `dec-104-113`；已定的不重议）：
+- **负责人的决定与落点**（见下表；原文与题面在项目组工件目录 `kyto/0.1-line/decisions.md`，见[补充一的出处](#补充一的出处)的 `dec-104-116`；已定的不重议）：
 
 | 批次 | 所选或所答（照原文） | 本节的落点 |
 | --- | --- | --- |
 | 第 104 批（`:1120`） | “6-6.9”，屏幕黑边一定要小，尽量选 16:9 的，机器不要给屏幕边框留太大的范围” | 四边余量与面板总厚作比较的主要一维（P05、P31，[补充一内的比较](#补充一内的比较)） |
+| 第 105 批（`:1133`） | 屏比例：“16:9 优先，允许接近的比例 (Recommended)” | 18:9 读作 16:9 的接近比例（[补充一内的比较](#补充一内的比较)）；8:3 一类条屏不列（[所查的范围](#补充一所查的范围与不取的件)） |
 | 第 107 批（`:1158`） | “6.0″ 18:9（1440 × 720） (Recommended)” | 本节的范围：6.0″、18:9 |
 | 第 108 批（`:1175`） | “按无触摸的薄面板画，触摸作变体 (Recommended)” | Focus 以无触摸的型号为基本型、带触摸的型号作变体；P31 的表先写基本型 |
 | 第 111 批（`:1205`） | “我存 7 页，存好告诉你 (Recommended)” | 负责人 2026-11-22 在浏览器保存的渠道页与目录页（P28、[所查的范围](#补充一所查的范围与不取的件)）；DigiKey 上没有 -CA，负责人改存了 -C 的页面（第 112 批 `:1212`） |
 | 第 113 批（`:1235`） | AMOLED：“算，列作第 3 个候选 (Recommended)” | DisplayModule DMKDO06001BCA 列作第 3 个候选：6.01″ 读作 6.0″，1080 × 2160 读作 18:9；OLED 的代价与外接电源 IC 照写，时序、初始化命令与功耗写“未知” |
 | 第 113 批（`:1236`） | 触摸变体：“-N 为基本型，-CA 作触摸变体 (Recommended)” | Focus E60RA 作 1 个候选，E60RA-I-MW560-N 为基本型、E60RA-I-MW480-CA 为触摸变体，D1 各项凡两份资料不同的分写；CP-2 注明同族只有 -C 有货 |
+| 第 116 批（`:1269`） | Reshine 页：“算制造商的产品资料 (Recommended)” | Reshine 的产品页按 R03 读作制造商的产品资料：P04 写两值，P08 的 16M 色只见于它 |
+| 第 116 批（`:1270`） | 背光调光：“照第 58 批的读法写 (Recommended)” | [D2](#补充一-d2驱动路径) 的“背光调光”一条与各候选的 P19、P27 |
+| 第 116 批（`:1271`） | 起草建议：“保留 Focus -N，写明代价 (Recommended)” | [补充一内的比较](#补充一内的比较)的起草建议与改选的条件 |
 
 ### 补充一所查的范围与不取的件
 
-筛选规则：改读后的 R01（6.0″、18:9，原生竖屏 720 × 1440 的原生 DSI 裸面板）；R03（参数取自制造商公开的资料，不需账户、保密协议、询价或索样；经销商与商店页面只用于 CP-2；本节另用两份经销商目录只说明所查的范围）；CP-1（≤3 个，型号取自制造商的资料）；ADR-0061 决策 4（只列原生 DSI 裸面板）。
+筛选规则：改读后的 R01（6.0″、18:9 的原生 DSI 裸面板；改读的括注为原生竖屏 720 × 1440，负责人第 113 批另把 DMKDO06001BCA 的 1080 × 2160 读作 18:9）；R03（参数取自制造商公开的资料，不需账户、保密协议、询价或索样；经销商与商店页面只用于 CP-2；本节另用 Unisystem（经销商）与 BuyDisplay（EastRising 自营商店）两份目录，只说明所查的范围）；CP-1（≤3 个，型号取自制造商的资料）；任务行 D1 的第一份补充一句（只列原生 DSI 裸面板）。
 
 | 范围 | 所见 | 6.0″、18:9 的原生 DSI 裸面板 | 出处 |
 | --- | --- | --- | --- |
 | Focus LCDs 的 E60RA 一族 | 三个型号的规格书：E60RA-I-MW560-N（无触摸）、E60RA-I-MW480-CA（窄盖板的电容触摸）、E60RA-I-MW480-C（大盖板的电容触摸）；-N 另有制造商的 4 线 MIPI 初始化代码 | 三型都是；取 -N 与 -CA，-C 不取（下表） | `e60ra-n`；`e60ra-ca`；`e60ra-c`；`e60ra-n-code` |
 | Reshine 的 MIPI TFT 目录（制造商站） | 6–6.9″ 的只有 RXL060087-A | RXL060087-A | `reshine-cat`；`reshine-page` |
-| DisplayModule | DMKDO06001BCA（6.01″ AMOLED）的规格书、机械图与商店页；DM-TFT60-430（6.0″ TFT）的规格书；产品目录（`products.json`）于 2026-11-22 返回 403 与浏览器校验页，未绕过，其余型号未查 | DMKDO06001BCA（6.01″、1080 × 2160，负责人第 113 批读作 6.0″、18:9）；DM-TFT60-430 不取（下表） | `dm-ds`；`dm-dwg`；`cp2-dm`；`dm-tft60` |
+| DisplayModule | DMKDO06001BCA（6.01″ AMOLED）的规格书、机械图与商店页；DM-TFT60-430（6.0″ TFT）的规格书；产品目录（`products.json`）于 2026-11-22 返回 403 与浏览器校验页，未绕过，其余型号未查 | DMKDO06001BCA（6.01″、1080 × 2160，负责人第 113 批读作 6.0″、18:9，放宽改读括注中的 720 × 1440）；DM-TFT60-430 不取（下表） | `dm-ds`；`dm-dwg`；`cp2-dm`；`dm-tft60` |
 | Unisystem 的 MIPI LCD-TFT 目录（经销商；负责人所存第 1、2 页，按尺寸递增） | 第 1 页为 1.6–7″，其中 6–6.9″ 的只有 Winstar 两件 6.75″、480 × 1280；第 2 页为 7–8.88″。第 3 页未存（本机请求返回 429 与安全校验页，未绕过），按次序在 8.88″ 以上，未核对 | 没有 | `cat-unisystem-1`；`cat-unisystem-2` |
 | BuyDisplay（EastRising）的 MIPI 目录（负责人所存，共 8 件） | 2.1–8″；6–6.9″ 的只有 6.9″、280 × 1424 的条屏；另有 6.95″、1024 × 600 一件 | 没有 | `cat-buydisplay` p.2 |
 
@@ -418,15 +422,17 @@ DigiKey、Mouser、Online Components 拒绝访问，没有保存，不取值。
 | BuyDisplay 6.9″ 280 × 1424 | 6.9″，280 × 1424 | 条屏，同上 | `cat-buydisplay` p.2 |
 | 两份目录中 6.95″ 与 7″ 的件 | 6.95–7″ | 对角线大于 6.9″，属第二份补充（ADR-0061 决策 4），不在本节 | `cat-unisystem-1`；`cat-unisystem-2`；`cat-buydisplay` |
 
-三个候选都由负责人第 113 批定下，计划变更所说“通过筛选的候选少于 3 个时照写所查的范围”一条不适用。
+三个候选都由负责人第 113 批定下；横握重做的计划变更记录对候选不足的处置（通过筛选的候选少于 3 个或一个也没有时，照写所查的范围与不过的规则）不适用。
 
 ### 补充一的候选
 
 | 候选 | 制造商与型号 | 类别 | 取它的理由 | 主要代价 |
 | --- | --- | --- | --- | --- |
 | Focus E60RA | Focus Display Solutions, Inc.（Focus LCDs）：E60RA-I-MW560-N（基本型，无触摸）与 E60RA-I-MW480-CA（触摸变体，电容触摸加盖板） | 原生 DSI（4 线）；裸面板（LCM，没有控制板）；透射式 TFT LCD | 负责人第 113 批定作 1 个候选。三个候选中资料最全：规格书含 MIPI 的 LP 与 HS 特性，-N 另有制造商的初始化代码与时序参数，驱动 IC ILI9881C 的数据手册可公开取得（P11、P25）；-N 在制造商商店与 DigiKey 两个渠道都有货（P28） | 四边余量 3.50 / 3.50 / 3.50 / 8.05 mm，三者中最宽；面板总厚 2.35 mm（-CA 4.43 mm）（P05、P31）；-CA 缺货、没有初始化代码（P25、P28）；两块开发板上都要转接板与约 24 V、60 mA 的恒流背光（P24）；生产期限无出处（P29） |
-| Reshine | Reshine Display (HK) Technology Co., Limited：RXL060087-A（只有无触摸一型） | 原生 DSI（4 线）；裸面板；透射式 TFT LCD | Reshine 目录中 6–6.9″ 唯一的件，720 × 1440；三个 LCD 中最窄、最薄：四边余量 1.10 / 1.10 / 1.10 / 5.25 mm，厚 1.51 mm（P05、P31） | 资料只有一页 2018 年的图纸与产品页：刷新方式、时序、像素时钟、IOVCC 电压、各轨电流与初始化序列都未知（P10、P11、P16、P17、P25）；没有经销商与价格，样件要向制造商询价（P28、P30） |
+| Reshine | Reshine Display (HK) Technology Co., Limited：RXL060087-A（只有无触摸一型） | 原生 DSI（4 线）；裸面板；透射式 TFT LCD | Reshine 目录中 6–6.9″ 唯一的件，720 × 1440；两个 LCD 候选中最窄、最薄：四边余量 1.10 / 1.10 / 1.10 / 5.25 mm，厚 1.51 mm（P05、P31） | 资料只有一页 2018 年的图纸与产品页：刷新方式、时序、像素时钟、IOVCC 电压、各轨电流与初始化序列都未知（P10、P11、P16、P17、P25）；没有经销商与价格，样件要向制造商询价（P28、P30） |
 | DisplayModule | DisplayModule（规格书的 Vendor）：DMKDO06001BCA（只有带 on-cell 触摸的一型） | 原生 DSI（4 线）；裸面板（AMOLED 面板加 FPC，没有控制板）；OLED | 负责人第 113 批定作第 3 个候选（6.01″ 读作 6.0″，1080 × 2160 读作 18:9）。三者中最窄、最薄：四边余量 0.905 / 0.905 / 0.905 / 4.88 mm，厚 0.78 mm（P05、P31） | OLED：寿命 30000 h（最小值，条件未写），烧屏数据未知（P03）；要外接 AMOLED 电源 IC，型号未写（P16）；时序、初始化命令与功耗未公开（P11、P17、P25），样件到货后要向供货方取得初始化命令才能点亮（P30）；像素数是 720 × 1440 的 2.25 倍（计算，P06） |
+
+显示技术（R08）：S01 的五类（`docs/research/kyto-target/s-display.md:75`）中，补充一的候选有两个属透射式 TFT LCD（Focus、Reshine），一个属 OLED（DisplayModule，取它的理由与代价见其 P03）。原提案[显示技术](#显示技术)一节所说“本提案的候选中没有 OLED”只指原提案的三个候选。半透反射式、MIP 与电泳式在补充一中同样没有候选，理由同该节。
 
 前提：三个候选的标称对角线为 6.0″（Focus、Reshine，另一值 5.99″）与 6.01″（DisplayModule），都在 ADR-0039 决策 1 的 5–6.9″ 与 ADR-0061 决策 1 的 5–7.3″ 之内，都横向使用；都是原生 DSI（决策 9）；Focus 的触摸变体与 DisplayModule 的 on-cell 触摸都不需要 1.0 前的触摸驱动，三者的显示都不依赖触摸（P15、P25）；SoC 一侧都是 RP1 的 MIPI DSI，在 ADR-0049 决策 5 的显示接口一句之内（P19）。本节不改原提案的[前提](#前提)一节（其中决策 1 一条随第二份补充加写 ADR-0061，ADR-0061 的计划变更记录会话推出 1）。
 
@@ -458,32 +464,32 @@ DigiKey、Mouser、Online Components 拒绝访问，没有保存，不取值。
 | 编号 | 参数 | 标称（制造商） | 出处 | 参考（源码）或计算（不进标称列） |
 | --- | --- | --- | --- | --- |
 | P01 | 制造商与型号 | Focus Display Solutions, Inc.（Focus LCDs）；E60RA-I-MW560-N（No Touch Panel，基本型）与 E60RA-I-MW480-CA（Capacitive Touch Panel，触摸变体）。面板厂：未写，未知。两型的关系：制造商没有写它们是同一面板的有无触摸两型；两份规格书的有效显示区、背光框外形、背光标签 BL0601201 与 30 针 TFT 座的针序相同，电气、光学值与推荐连接器不同（下列各格分写） | `e60ra-n` p.1、p.2、p.3 区 D2–F5（背视图）、p.5；`e60ra-ca` p.1、p.2、p.3 区 A3–C5（背视图）、p.5 | — |
-| P02 | 资料 | -N：规格书 15 页，没有版本字段（图纸修订栏空白），PDF 元数据修改 2021-07-08；初始化代码文件（纯文本，没有版本字段）。-CA：规格书 15 页，外形图修订栏 Rev 1.0 “First” 05/26/2024，PDF 元数据修改 2025-01-03。驱动 IC 数据手册 ILI9881C Version V092（Document No ILI9881C_IDT_V092_20141105）；触摸 IC 数据手册 GT911 Rev.09（March 11, 2015）。链接、查询日期与 SHA-256 见[补充一的出处](#补充一的出处) | `e60ra-n` p.3 区 F1–G1；`e60ra-ca` p.3 区 A4–A6；`ili9881c-ds` 封面；`gt911` 封面 | — |
+| P02 | 资料 | -N：规格书 15 页，无版本字段（图纸修订栏空白），PDF 元数据修改 2021-07-08；初始化代码文件（纯文本，无版本字段）。-CA：规格书 15 页，外形图修订栏 Rev 1.0 “First” 05/26/2024，PDF 元数据修改 2025-01-03。驱动 IC 数据手册 ILI9881C Version V092（Document No ILI9881C_IDT_V092_20141105）；触摸 IC 数据手册 GT911 Rev.09（March 11, 2015）。链接、查询日期与 SHA-256 见[补充一的出处](#补充一的出处) | `e60ra-n` p.3 区 F1–G1；`e60ra-ca` p.3 区 A4–A6；`ili9881c-ds` 封面；`gt911` 封面 | — |
 | P03 | 类别 | 原生 DSI（4-lane MIPI）；裸面板：规格书写本件由透射式 TFT-LCD 面板、驱动电路与背光组成（-CA 另有电容触摸），没有控制板，面板座直接是 MIPI、电源与背光 LED 两端（P32）。a-Si TFT，Transmissive / Normally Black，封面写 IPS；属 S01 的透射式 TFT LCD | `e60ra-n` p.1、p.2 Description 与 Display mode；`e60ra-ca` p.1、p.2 | — |
 | P04 | 对角线 | -N：同一文档两值：6.0″（封面与规格表）；5.99″（图注 1 “5.99"HD(9:18)”）。-CA：6.0″（封面、规格表与图注 1） | `e60ra-n` p.1、p.2、p.3 注 1（区 A6）；`e60ra-ca` p.1、p.2、p.3 注 1（区 D1） | 计算：由有效显示区，√(68.04² + 136.08²) ≈ 152.14 mm，即 5.99″ |
 | P05 | 有效显示区；四边余量 | 68.04 (H) × 136.08 (V) mm（两型同）；-CA 另有 CTP View Area 68.84 × 136.88 mm。四边余量见[补充一的四边余量与面板总厚](#补充一的四边余量与面板总厚p05p31) | `e60ra-n` p.2、p.3 区 A1–C4（正视图）；`e60ra-ca` p.2、p.3 区 A1–C2（正视图） | 计算：有效显示区占背光框外形面积 68.04 × 136.08 / (75.04 × 147.63) ≈ 83.6 % |
 | P06 | 分辨率 | 720 (RGB) × 1440；RGB vertical stripe。像素间距：-N 0.0945 × 0.0945 mm；-CA 规格表印作 0.945 × 0.945 mm（与有效显示区不合，两值都记） | `e60ra-n` p.2；`e60ra-ca` p.2 | 计算：68.04 / 720 = 0.0945 mm；25.4 / 0.0945 ≈ 268.8 ppi |
-| P07 | 原生方向；横用所需的旋转；控制器能否交换行列 | 原生竖屏：正视图写 720 RGB(H) × 1440(V)，720 沿 68.04 mm 的短边，FPC 在下沿。横用转 90° 或 270°，取哪一个看整机的安装方向，不在本任务（R05）。控制器：ILI9881C 的 Memory Access Control（36h）只有 BGR 一位；第 1 页的 22h 只有 `BGR_PANEL`、`REV_PANEL`、`SS_PANEL`（源极输出的扫描方向）与 `GS_PANEL`（栅极输出的扫描方向）；数据手册中没有交换行列的位，横用的 90° 或 270° 由主机一侧做（读法）。-N 的初始化代码在第 1 页写 22h = 0Ah，行注照录为 “BGR SS GS 09-180，0A-0”，即 09h 为 180°、0Ah 为 0°（SS、GS 两位同时翻转得 180°，读法） | `e60ra-n` p.3 区 B3；`e60ra-ca` p.3 区 B2；`ili9881c-ds` §5.3.21 p.145、§5.4.2 p.192；`e60ra-n-code:461–467` | 横用时为 1440 × 720，有效显示区为 136.08 × 68.04 mm |
+| P07 | 原生方向；横用所需的旋转；控制器能否交换行列 | 原生竖屏：正视图写 720 RGB(H) × 1440(V)，720 沿 68.04 mm 的短边，FPC 在下沿。横用转 90° 或 270°，取哪一个看整机的安装方向，不在本任务（R05）。控制器：ILI9881C 的 Memory Access Control（36h）只有 BGR 一位；第 1 页的 22h 除 EPF[1:0]（数据格式）外，只有 `BGR_PANEL`、`REV_PANEL`、`SS_PANEL`（源极输出的扫描方向）与 `GS_PANEL`（栅极输出的扫描方向）；数据手册中没有交换行列的位，横用的 90° 或 270° 由主机一侧做（读法）。-N 的初始化代码在第 1 页写 22h = 0Ah，行注照录为 “BGR SS GS 09-180，0A-0”，即 09h 为 180°、0Ah 为 0°（SS、GS 两位同时翻转得 180°，读法） | `e60ra-n` p.3 区 B3；`e60ra-ca` p.3 区 B2；`ili9881c-ds` §5.3.21 p.145、§5.4.2 p.192；`e60ra-n-code:461–467` | 横用时为 1440 × 720，有效显示区为 136.08 × 68.04 mm |
 | P08 | 像素格式 | 面板 16.7M 色（Display Colors）；驱动 IC 经 MIPI DSI 支持 16、18、24 位三种数据类型，另有 2 色的 Idle 模式 | `e60ra-n` p.2；`e60ra-ca` p.2；`ili9881c-ds` §1 p.17、§2 p.18 | 参考（源码）：RP1 的 DSI 驱动接受 RGB888、RGB666、RGB666_PACKED、RGB565（`linux-rp1-dsi:352–356`） |
 | P09 | 接口与 DSI 通道数 | MIPI DSI 4 线（D0–D3 加时钟，引脚表第 7–20 脚）。驱动 IC：DSI 1.01、D-PHY 1.00；2 线 ≤ 850、3 线 ≤ 650、4 线 ≤ 550 Mbit/s | `e60ra-n` p.1、p.2、p.5；`e60ra-ca` p.1、p.2、p.5；`ili9881c-ds` §1 p.17、§2 p.18 | — |
 | P10 | 刷新方式与更新范围 | 两份规格书都没写。驱动 IC：封面写 Without Internal GRAM；特性一节另写只供 2 色低功耗模式用的带压缩的显示 RAM；§7.1 写 Idle 模式的整帧数据经命令模式写入，退出 Idle 模式后回到 Video Mode operation。读法：正常显示为视频模式、整帧，不能按窗口局部更新 | `ili9881c-ds` 封面、§2 p.18、§7.1 p.270 | 参考（源码）：RP1 的 DSI 只以视频模式送像素（`linux-rp1-dsi:158–159`、`:178–179`） |
 | P11 | 刷新率与像素时钟；与 RP1 DSI 的 200 MHz 上限对照 | 两份规格书都没有时序表（-CA §6 只指向 ILI9881C 数据手册 p.298–307）。-N：制造商的初始化代码文件写 `vertical_sync_active=4`、`vertical_backporch=20`、`vertical_frontporch=10`、`horizontal_sync_active=4`、`horizontal_backporch=120`、`horizontal_frontporch=20`，`RGB_CLOCK=(76.4)`、`MIPI_CLOCK=(460)`、`Frame Rate=60HZ`，只此一组，最小与最大：未知；-N 规格书的 HS 特性写 UI Instantaneous 2–12.5 ns。-CA：所存的产品页（`cp2-focus-ca`）没有代码文件的链接，刷新率与像素时钟：未知 | `e60ra-n-code:12–21`；`e60ra-n` §6.3 p.12；`e60ra-ca` §6.1–6.6 p.12 | 计算（-N）：htotal 720 + 4 + 120 + 20 = 864，vtotal 1440 + 4 + 20 + 10 = 1474，864 × 1474 × 60 ≈ 76.41 MHz，与代码的 76.4 一致；每线 76.4 × 24 / 4 ≈ 458 Mbit/s；UI 2–12.5 ns 即每线 80–500 Mbit/s，ILI9881C 四线 ≤ 550 Mbit/s，458 Mbit/s 在两者之内。参考（源码）：76.4 MHz 低于 `RP1DSI_DPI_MAX_KHZ` 200000（`linux-rp1-dsi-host:451`），458 Mbit/s 在 80–1500 Mbit/s 之内（`:306`） |
-| P12 | TE 是否接到面板座 | 接到：第 25 脚 TE（Tearing effect output，不用时悬空）。-N 的代码在 Sleep Out 之前写 35h（参数 00h），即 Tearing Effect Line ON。按 P10 的读法为视频模式，不用 TE | `e60ra-n` p.5；`e60ra-ca` p.5；`e60ra-n-code:626–627`；`ili9881c-ds` §5.3.20 p.143 | — |
+| P12 | TE 是否接到面板座 | 不适用（视频模式，P10 的读法）。面板座有 TE：第 25 脚（Tearing effect output，不用时悬空）；-N 的代码在 Sleep Out 之前写 35h（参数 00h），即 Tearing Effect Line ON | `e60ra-n` p.5；`e60ra-ca` p.5；`e60ra-n-code:626–627`；`ili9881c-ds` §5.3.20 p.143 | — |
 | P13 | 驱动 IC 与其数据手册版本 | ILI9881C（COG，-N 图注 4；-CA 图注 3 另写 CTP DRIVER IC: GT911）；数据手册 V092（ILI9881C_IDT_V092_20141105）。同一数据手册两种写法：引言写最大 800 (RGB) × 1280；特性一节写 720 (RGB) × (480 + 4 × NL) 等四种分辨率 | `e60ra-n` p.2、p.3 注 4；`e60ra-ca` p.2、p.3 注 3；`ili9881c-ds` 封面、§1 p.17、§2 p.18 | 计算：1440 行时 NL = (1440 − 480) / 4 = 240 |
 | P14 | 背光与控制方式 | 侧光式（edge-lighting），24 颗白光 LED；电路图为 3 串并联、每串 8 颗（A1、A2 与 K1、K2，读图）。-N：IF 60 mA、VF 24 V（典型，表）；图注 8 写 24LED，60mA，24.0 ± 0.4V。-CA：IF 60 mA；VF 两值：表写 40 V（典型），图注 8 写 VF = 24.0 ± 0.4V。规格书建议恒流驱动。控制方式：面板只引出 LEDA（第 4 脚）与 LEDK（第 2 脚），没有使能或 PWM 输入，也没有微控制器，恒流驱动与调光都在载板上；PWM 调光的方式与频率：未知（规格书未写）。驱动 IC 的 LEDPWM 输出（背光控制 PWM）没有引到 30 针座。控制协议：不适用 | `e60ra-n` p.3 注 8 与电路图（区 C6–E7）、p.5、p.10 §5.3；`e60ra-ca` p.3 注 8 与电路图（区 D3–D4）、p.5、p.11 §5.3；`ili9881c-ds` §3.3 p.22 | — |
 | P15 | 触摸层 | -N：无。-CA：电容触摸（5-point and Gestures）加盖板；控制器 GT911；I²C（SCL、SDA）、中断 INT、复位 RST（低有效），走单独的 8 针 0.5 mm FPC。GT911 有 0xBA/0xBB 与 0x28/0x29 两组从地址（8 位写法），上电初始化时由复位与 INT 的状态选择；INT 由寄存器的 INT 位选上升沿或下降沿；I²C 建议 ≤ 400 kbit/s。1.0 不接触摸驱动（ADR-0039 决策 8） | `e60ra-n` p.1；`e60ra-ca` p.1、p.2、p.6 §3.2、p.13–14 §7.4–7.8；`gt911` §6.1 p.9、§8.2 p.16 | 计算：7 位地址 0x5D 或 0x14 |
 | P16 | 供电（各电源轨） | VCI 2.5 / 3.3 / 6.0 V（最小、典型、最大）；IOVCC 1.65 / 1.8 / 3.3 V（两型同）；图注写 VCI 3.3V（TYP）、IOVCC 1.65–3.3V（-N）或 SUPPLY VOLTAGE 3.3V（-CA）；-N 的代码文件开头注 `VCC=3.3V,IOVCC=1.8-3.3V`。背光见 P14。-CA 的触摸 VDD：绝对最大一表写 2.66–3.47 V；直流特性的条件为 AVDD = 2.8V、VDDIO = 1.8V 或 VDDIO = AVDD | `e60ra-n` p.9 §5.2、p.3 注 6；`e60ra-ca` p.10 §5.2、p.3 注 4、p.13 §7.1–7.2；`e60ra-n-code:10` | — |
-| P17 | 标称功耗 | 未知（规格书只给电流）。-N：IDD 40 mA（典型，Normal Mode Current；表中没有写对应哪一轨），背光 IF 60 mA。-CA：IDD 25 mA（典型），背光 60 mA，触摸 Normal Mode 8 mA（典型）、14.5 mA（最大） | `e60ra-n` p.9 §5.2、p.10 §5.3；`e60ra-ca` p.10 §5.2、p.11 §5.3、p.13 §7.2 | 计算（典型）：-N 背光 24 × 0.060 = 1.44 W，IDD 按 VCI 3.3 V 计约 0.13 W，合计约 1.57 W；-CA 背光按图注 24 V 为 1.44 W、按表 40 V 为 2.40 W，IDD 约 0.08 W，触摸按 2.8 V 约 0.02 W，合计约 1.55 W 或 2.51 W。IDD 按 3.3 V 计只作量级 |
+| P17 | 标称功耗 | 未知（规格书只给电流）。-N：IDD 40 mA（典型，Normal Mode Current；表中没有写对应哪一轨），背光 IF 60 mA。-CA：IDD 25 mA（典型），背光 60 mA，触摸 Normal Mode 8 mA（典型）、14.5 mA（最大） | `e60ra-n` p.9 §5.2、p.10 §5.3；`e60ra-ca` p.10 §5.2、p.11 §5.3、p.13 §7.2 | 计算（典型）：-N 背光 24 × 0.060 = 1.44 W，IDD 按 VCI 3.3 V 计约 0.13 W，合计约 1.57 W；-CA 背光按图注 24 V 为 1.44 W、按表 40 V 为 2.40 W，IDD 约 0.08 W，触摸按 2.8 V 约 0.02 W，合计约 1.54 W 或 2.50 W。IDD 按 3.3 V 计只作量级 |
 | P18 | 工作温度与存储温度 | 工作 −20 至 +70 °C；存储 −30 至 +80 °C（两型同；-CA 触摸层同） | `e60ra-n` p.2、p.9 §5.1；`e60ra-ca` p.2、p.10 §5.1、p.13 §7.1 | — |
 
 ### 补充一 D1：Reshine RXL060087-A
 
-`reshine-dwg` 是一页图纸；`reshine-page` 是制造商自己的产品页，没有版本字段，按 R03 读作制造商的产品资料（负责人第 116 批），只有 P04 的 6.0″ 与 P08 的 16M 色是图纸没写、只见于它的值。
+`reshine-dwg` 是一页图纸；`reshine-page` 是制造商自己的产品页，无版本字段，按 R03 读作制造商的产品资料（负责人第 116 批），只有 P04 的 6.0″ 与 P08 的 16M 色是图纸没写、只见于它的值。
 
 | 编号 | 参数 | 标称（制造商） | 出处 | 参考（源码）或计算（不进标称列） |
 | --- | --- | --- | --- | --- |
 | P01 | 制造商与型号 | Reshine Display (HK) Technology Co., Limited；RXL060087-A（图号与项目号同）。只有无触摸一型（图纸没有触摸层与触摸引脚）。面板：参数表 Main driver IC 一栏写 CPT+ILI9881C-0DT00GA，正视图的标签写 5.99inch CPT；“CPT”的含义资料没写，未知 | `reshine-dwg` 区 A6–A8（标题栏）、区 B6–A8（参数表）、区 D2（正视图标签）；`reshine-page` | — |
-| P02 | 资料 | 图纸一页 MODULE SPEC：DRAWING NO. RXL060087-A，VER. A；修订栏一行“第一次出图”，签 LQ，日期 20181026；图上印“由 Autodesk 教育版产品制作”。产品页：没有版本字段 | `reshine-dwg` 区 A2–A4（修订栏）、区 A7–A8（图号）；`reshine-page` | — |
+| P02 | 资料 | 图纸一页 MODULE SPEC：DRAWING NO. RXL060087-A，VER. A；修订栏一行“第一次出图”，签 LQ，日期 20181026；图上印“由 Autodesk 教育版产品制作”。产品页：无版本字段 | `reshine-dwg` 区 A2–A4（修订栏）、区 A7–A8（图号）；`reshine-page` | — |
 | P03 | 类别 | 原生 DSI（4 线，P09）；裸面板（LCM 带 FPC，没有控制板）。参数表 Display Type 写 TFT、NORMAL BLACK、TRANSMISSIVE；产品页 Display Mode: Normal Black。是否 IPS：未知（正视图标签写 ALL DIRECTION，产品页写 Viewing Direction:ALL）。属 S01 的透射式 TFT LCD | `reshine-dwg` 区 B6–A8、区 D2；`reshine-page` | — |
 | P04 | 对角线 | 两份资料两值：6.0 inch（产品页）；5.99inch（图纸正视图的标签） | `reshine-page`；`reshine-dwg` 区 D2 | 计算：由有效显示区约 5.99″ |
 | P05 | 有效显示区；四边余量 | 68.04 × 136.08 mm（图纸 AA；产品页 LCD viewing area 同值）。四边余量见[补充一的四边余量与面板总厚](#补充一的四边余量与面板总厚p05p31) | `reshine-dwg` 区 D1–B2（正视图）；`reshine-page` | 计算：有效显示区占背光框外形面积 68.04 × 136.08 / (70.24 × 142.43) ≈ 92.5 % |
@@ -493,7 +499,7 @@ DigiKey、Mouser、Online Components 拒绝访问，没有保存，不取值。
 | P09 | 接口与 DSI 通道数 | MIPI DSI 4 线：引脚表 TDP0–TDP3、TDN0–TDN3 与 CLKP、CLKN；产品页 Interface: 4Lane MIPI。参数表的 Interface 与 Connector 两格空白 | `reshine-dwg` 区 D8–C8（引脚表）、区 B6–A8；`reshine-page` | — |
 | P10 | 刷新方式与更新范围 | 未知（本件资料未写）。驱动 IC 一级同 Focus 的 P10（没有 GRAM，正常显示为视频模式，读法） | `ili9881c-ds` 封面、§7.1 p.270 | — |
 | P11 | 刷新率与像素时钟；与 RP1 DSI 的 200 MHz 上限对照 | 未知（没有时序表，也没有初始化代码）；与上限的对照：未知 | — | — |
-| P12 | TE 是否接到面板座 | 接到：第 04 脚 TE。按 P10 的读法不用 | `reshine-dwg` 区 D8 | — |
+| P12 | TE 是否接到面板座 | 不适用（视频模式，P10 的读法）。面板座有 TE：第 04 脚 | `reshine-dwg` 区 D8 | — |
 | P13 | 驱动 IC 与其数据手册版本 | ILI9881C：参数表写 CPT+ILI9881C-0DT00GA，大标题写 CPT+ILI9881C；产品页 Driver IC:ILI9881C。所装 IC 的数据手册版本：本件资料未给，未知 | `reshine-dwg` 区 B6–A8、区 D5–D6（大标题）；`reshine-page` | — |
 | P14 | 背光与控制方式 | 白光 LED；LED 电路图为 2 串并联、每串 8 颗（读图），If: 20*2=40mA，Vf: 24±1.2V；参数表 Vf=24V(TYP)(IF=40mA)。面板只引出 LEDA（第 01 脚）与 LEDK（第 02 脚），没有使能或 PWM 脚，也没有微控制器；调光的方式与频率：未知。控制协议：不适用 | `reshine-dwg` 区 A2–A4（LED 电路图）、区 B6–A8、区 D8 | — |
 | P15 | 触摸层 | 无 | `reshine-dwg`（没有触摸层，引脚表没有触摸脚） | — |
@@ -543,7 +549,7 @@ DigiKey、Mouser、Online Components 拒绝访问，没有保存，不取值。
 | --- | --- | --- | --- | --- |
 | Focus -N | 2.35 ± 0.2 mm（LCM；规格表 Depth 2.35 mm） | 侧视图的下沿一段另标 4.02MAX，所指部位图上没有文字（照录）；另一侧视图标 1.14MAX（照录） | FPC 0.13 ± 0.03；器件高 1.50MAX；导电布加补强 0.30 ± 0.03 | `e60ra-n` p.2 Mechanical Information、p.3 区 C1–D6（侧视图） |
 | Focus -CA | 4.43 ± 0.3 mm（TOTAL；规格表 Depth 4.43 mm），其中 LCM 2.35 ± 0.2、盖板 1.10；其余 0.98 mm 的叠层图上未注（计算：4.43 − 2.35 − 1.10）；盖板四边 Right Angle 0.15 | 另一侧视图标 1.14MAX（照录） | 两条 FPC 上器件高 1.5 MAX；侧视图标 TAPE Bonding | `e60ra-ca` p.2、p.3 区 A3–C3（侧视图） |
-| Reshine | 1.51 ± 0.05 mm（EXCLUD FPC） | — | PI+FPC 0.20 ± 0.03；FPC 弯折后的参考图：背光焊盘加黄色绝缘胶，焊锡高度 T=0.4MM（MAX）；钢片补强 T=0.1mm；双面胶与导电双面胶 T=0.05mm | `reshine-dwg` 区 D3–B3（侧视图）、区 D4–B5（背视图）、区 D6–B7（弯折后参考图） |
+| Reshine | 1.51 ± 0.05 mm（EXCLUD FPC） | — | PI+FPC 0.20 ± 0.03；弯折后的参考图（区 D6–B7）：背光焊盘加黄色绝缘胶，焊锡高度 T=0.4MM（MAX）；背视图（区 D4–B5）：钢片补强 T=0.1mm，双面胶与导电双面胶 T=0.05mm | `reshine-dwg` 区 D3–B3（侧视图）、区 D4–B5（背视图）、区 D6–B7（弯折后参考图） |
 | DisplayModule | 0.78 ± 0.15 mm（不含保护膜与离型膜）；Detail A 的括注参考尺寸为 POL 0.125、Encap + Cell Seal 0.255、LTPS 0.2、Cushion 0.2（和为 0.78，计算） | — | 弯折示意图（仅供参考）：泡棉表面到连接器表面最高 1.4 mm（双面胶 0.05 + FPC 0.15 + 焊锡 0.1 + 连接器 1.1）；TP 器件区最高 1.11 mm；Driver 器件区最高 1.06 mm | `dm-dwg` 区 C2–C4（侧视图）、区 D1–D2（Detail A）、区 E2–F4（弯折示意图） |
 
 计算：DisplayModule 的面板加弯折后的连接器区约 0.78 + 1.4 = 2.18 mm（参考图的值）。
@@ -554,6 +560,7 @@ DigiKey、Mouser、Online Components 拒绝访问，没有保存，不取值。
 | --- | --- | --- | --- | --- |
 | Focus -N | 对角线（P04） | 6.0″（`e60ra-n` p.1、p.2） | 5.99″（`e60ra-n` p.3 注 1） | 是 |
 | Focus -CA | 背光 VF（P14） | 40 V 典型（`e60ra-ca` p.11 §5.3） | 24.0 ± 0.4 V（`e60ra-ca` p.3 注 8） | 是 |
+| Focus -N | IOVCC 范围（P16） | 1.65–3.3 V（`e60ra-n` p.9 §5.2、p.3 注 6） | 1.8–3.3 V（`e60ra-n-code:10`） | 否 |
 | Focus -CA | 像素间距（P06） | 0.945 × 0.945 mm（`e60ra-ca` p.2） | 68.04 / 720 = 0.0945 mm（计算；`e60ra-n` p.2 印 0.0945） | 否 |
 | Focus | 每线速率的上限（P11） | -N 规格书 UI ≥ 2 ns，即每线 ≤ 500 Mbit/s（`e60ra-n` §6.3 p.12，换算为计算） | ILI9881C 四线 ≤ 550 Mbit/s（`ili9881c-ds` §1 p.17） | 否 |
 | Focus、Reshine | 驱动 IC 的分辨率（P13） | 最大 800 (RGB) × 1280（`ili9881c-ds` §1 p.17） | 720 (RGB) × (480 + 4 × NL)（§2 p.18），1440 行时 NL = 240（计算） | 是 |
@@ -570,7 +577,7 @@ DigiKey、Mouser、Online Components 拒绝访问，没有保存，不取值。
 平台事实沿用原提案的[平台一侧](#平台一侧)：原生 DSI 的各条（`docs/proposals/kyto-screen-landscape.md:195–203`）与开发板一节（`:212–223`），不另抄。该节末的核对依据（`:225`）是开工时 `krepi/0.1/F01/T04` 未合入 ADR 的后备，本节按横握重做记录对 R15 的改读不再用它，改按已合入的 [ADR-0049](../decisions/0049-krepi-display-input-connections.md) 决策 1–5 核对（同翻盖屏提案的 R15）。每个候选写五项：① 与开发显示路径（决策 1：Pi 5 的 HDMI0 经 HVS 与像素阀 0）是否相同；② 由哪一个显示设备服务驱动（决策 2）；③ 扫描路径对 CPU 软件渲染、每个输出一个平面的限制（决策 3，RP1 DSI 仍单平面），只写官方资料有出处的，不写渲染性能；④ 旋转（决策 4）；⑤ 是否在决策 5 的显示接口一句之内（`docs/decisions/0049-krepi-display-input-connections.md:41`、`:47–48`、`:53`、`:57`、`:58`、`:59–60`）。
 
 - **三个候选的共同处。** 都是 4 线的原生 DSI，SoC 一侧都是 RP1 的 MIPI DSI，用满一个 MIPI 口的 4 条数据线与时钟；都不占 HDMI，两路 HDMI 都留给外接显示，产品屏加两路外接 HDMI 正好三屏（原提案 `:203`），P23 对三者都不适用。
-- **背光调光。** Focus 与 Reshine 的背光恒流驱动在载板上（P14）。经 RP1 的 GPIO 开关背光，在决策 5 的显示接口一句之内；调光若用 RP1 的 PWM 模块，句中只列 RP1 的 I²C 与 GPIO，按字面在句外（同翻盖屏提案所记负责人第 58 批的读法，`docs/proposals/kyto-screen-clamshell.md:36`；横握照此写，负责人第 116 批）。本节不因此判任何候选不通过，告知 krepi 时附上这一点（R26）。DisplayModule 的亮度经 DSI 命令 51h（P14），在句内；它的外接电源 IC 由面板的 `AVDD_EN` 与 SWIRE 控制（P16），不经 RP1。
+- **背光调光。** Focus 与 Reshine 的背光恒流驱动在载板上（P14）。经 RP1 的 GPIO 开关背光，在决策 5 的显示接口一句之内；调光若用 RP1 的 PWM 模块，句中只列 RP1 的 I²C 与 GPIO，按字面在句外（同翻盖屏提案所记负责人第 58 批的读法，`docs/proposals/kyto-screen-clamshell.md:36`；横握照此写，负责人第 116 批）。选型 ADR 要用 PWM 调光时，先经计划变更或新 ADR 改决策 5，或改用经 I²C 调光的背光驱动芯片（句内）；是否放宽由 krepi 定。本节不因此判任何候选不通过，告知 krepi 时附上这一点（R26）。DisplayModule 的亮度经 DSI 命令 51h（P14），在句内；它的外接电源 IC 由面板的 `AVDD_EN` 与 SWIRE 控制（P16），不经 RP1。
 - **TE。** Focus 与 Reshine 按 P10 的读法为视频模式，不用 TE。DisplayModule 的刷新方式未知（P10）：若要用 TE，原提案 `:201` 的观察适用：CM5IO 的两个 MIPI 座上没有 TE 针；用 MIPI1 的 TE（GPIO17）会与首个实验台上 GPIO17 与 GPIO27 的回环冲突，MIPI0 的 TE（GPIO16）可避开。不做引脚分配。
 - **核对的结论。** 官方资料对 RP1 DSI 扫描路径的限制与 HVS 能否送 RP1 的 DSI 都没有写，是“未知”，不是与分界不合；本节没有发现与已定分界不合的硬件事实，不按 TS-08 登记。
 
@@ -636,7 +643,7 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 | FPC 与连接器的位置 | -N：TFT FPC 从下沿引出，自背光框下沿到 FPC 端部 48.32 ± 0.5 mm；端部宽 15.50 ± 0.1，30 针，P0.5 × 29 = 14.50，针宽 0.30；FPC 尾段左缘距背光框左缘 29.77、器件区左缘距 13.08；器件区 50.71 ± 0.2 宽、10.98 高（读图，`e60ra-n` p.3 区 A4–C6）。-CA：TFT FPC 48.82 ± 0.5 mm，端部 15.50 ± 0.1；触摸 FPC 58.70 ± 0.5 mm，端部 4.50 ± 0.1，8 针，P0.5 × (8 − 1) = 3.50 ± 0.05（`e60ra-ca` p.3 区 C1–C2）。FPC 弯到背面后：TFT FPC 端部距背光框下沿 45.32 ± 0.5、距背视图右缘 29.77 ± 0.5；-CA 的触摸 FPC 端部距下沿 53.29 ± 0.5、距右缘 13.93 ± 0.5（读图，`e60ra-n` p.3 区 E2–F5；`e60ra-ca` p.3 区 B4–C5） | FPC 从下沿引出，自背光框下沿到端部 106.31 ± 0.5 mm（读图：尺寸线起于背光框下沿）；端部宽 7.80，25 针，端部标 FH26-25S-0.3SHW；有白色对位丝印线（`reshine-dwg` 区 C1–B2、区 B5）。弯折后的参考图：FPC 端部距下沿 104.71 mm（区 D6–B7） | FPC 在下沿，展平时伸出外形下沿 (23.28) mm；39 针；连接器高 Max1.1mm，型号未写；Driver 器件高 Max0.7mm，TP 器件高 Max0.6mm（`dm-dwg` 区 B4–C5） |
 | 弯折要求 | 背视图画出 FPC 弯到背面后的位置，弯折处伸出背光框下沿 0.80MAX（读图）；-CA 图中写 FPC bending diagram 与 Product FPC unfold shipment（展平出货）。允许的弯折半径与次数：未知。FPC 在下侧，不得受力（`e60ra-n` p.15 §7.2 第 5 条） | 弯折后的参考图：弯折处伸出下沿 0.60MAX；FPC 展开出货；弯折半径与次数：未知（`reshine-dwg` 区 D6–B7） | 弯折示意图（仅供参考）：弯折处伸出外形下沿 (Max1.2)(T-FPC) 与 (Max1.0)(D-FPC)；弯折后的厚度见总厚表；模组出货状态为 FPC 展平；允许的弯折半径与禁区：未写（`dm-dwg` 区 E2–F4、区 C5–E5） |
 | 所需空间 | 外形与厚度见上；下沿另加 FPC 弯折的 0.80 与背面的 FPC 与器件；载板上的 30 针座（-CA 另加 8 针座） | 外形与厚度见上；下沿另加 0.60 与背面的 FPC；载板上的 25 针座 | 外形与厚度见上；下沿另加 1.2；背面连接器区最高 1.4；载板上的 39 针座与外接电源 IC |
-| 屏幕窗口开孔的输入 | AA 68.04 × 136.08；LCD 玻璃 70.04 × 141.90；偏光片的开口：图纸未注，未知。-CA：盖板可视区 68.84 × 136.88（LENS V.A），距背光框右、上 (3.10) | AA 68.04 × 136.08；偏光片 69.54 × 138.24；注 4 的泡棉要压进玻璃单边 ≥ 0.3 | AA 68.256 × 136.512；POL 69.766 × 138.067 |
+| 屏幕窗口开孔的输入 | AA 68.04 × 136.08；LCD 玻璃 70.04 × 141.90；偏光片的开口：图纸未注，未知。-CA：盖板可视区 68.84 × 136.88（LENS V.A），距背光框右、上 (3.10) | AA 68.04 × 136.08；偏光片 69.54 × 138.24；注 4：机壳上的泡棉须伸入玻璃边缘以内，单边 ≥ 0.3（防漏光） | AA 68.256 × 136.512；POL 69.766 × 138.067 |
 | 图注与公差 | -N：未注公差 X.X ± 0.3、X.XX ± 0.2；-CA：General Tol ±0.3，图框写不得量图（DO NOT SCALE OFF THIS DRAWING），以 PDF 图纸为母版 | GENERAL TOLERANCE: ±0.2；(…) 为参考尺寸（注 1、2） | 未注公差 ±0.2（注 6）；标题栏 X.X ± 0.3、X.XX ± 0.2 |
 
 #### 补充一的面板座与信号组（P32）
@@ -670,14 +677,15 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 | --- | --- | --- | --- |
 | 黑边（横用：长边各、远端短边、FPC 一侧，P05） | 3.50、3.50、8.05 mm | 1.10、1.10、5.25 mm | 0.905、0.905、4.88 mm |
 | 面板总厚（P31） | 2.35 mm（4.43 mm） | 1.51 mm | 0.78 mm（加弯折后的连接器区约 2.18 mm，计算） |
-| 能否凭公开资料在开发板上点亮（P11、P25） | -N 能：有初始化代码与时序参数、驱动 IC 的数据手册；-CA 没有代码 | 不能：初始化序列与时序都未知 | 不能：初始化命令与时序未公开，另要外接电源 IC |
+| 点亮所需的面板资料是否公开（P11、P25） | -N：初始化代码、时序参数与驱动 IC 的数据手册都公开，各条命令所用的 DSI 包类型未知；-CA 没有代码 | 否：初始化序列与时序都未知 | 否：初始化命令与时序未公开，另要外接电源 IC |
 | CP-2（P28） | -N 两个渠道有货；-CA 缺货 | 只有询价页，价格未知 | 商店有价，库存与交期未写 |
 | 显示技术的代价（P03） | 透射式 LCD，要载板的恒流背光 | 同左 | OLED：寿命 30000 h（条件未写），烧屏数据未知 |
-| 标称功耗（P17，计算） | 约 1.57 W（-CA 约 1.55 或 2.51 W） | 背光 0.96 W，逻辑一轨未知 | 未知 |
+| 标称功耗（P17，计算） | 约 1.57 W（-CA 约 1.54 或 2.50 W） | 背光 0.96 W，逻辑一轨未知 | 未知 |
 
 - **比例。** 三者都是 18:9，按负责人第 105 批读作 16:9 的“接近的比例”。同为 6.0″ 时，16:9 的有效显示区约为 132.83 × 74.72 mm（计算：6.0 × 25.4 × 16 / √(16² + 9²) 与 × 9 / √(16² + 9²)），Focus 与 Reshine 的 136.08 × 68.04 mm（横用）宽约 3.3 mm、矮约 6.7 mm（计算）。
-- **起草建议：本档取 Focus E60RA-I-MW560-N（负责人第 116 批准许保留，写明代价）。** 理由：三个候选中只有它能凭制造商公开的资料在两块开发板上点亮（初始化代码与时序参数、驱动 IC 的数据手册），可以按 DB20 在 Pi 5 与 CM5IO 上分别记录样件；两个渠道有货（P28）；工作温度与另两个相同。代价：黑边三者中最宽（FPC 一侧 8.05 mm）、最厚（2.35 mm），与第 104 批“黑边一定要小”差得最多；触摸变体 -CA 缺货、没有代码；生产期限无出处。
-- **改选的条件。** 横握形态 ADR（`kyto/0.1/M00/T01` D4）若把给屏的边框余量放在首位，而负责人授权向制造商询价并取得初始化序列，Reshine 是 LCD 中更合第 104 批目标的一个（黑边与厚度都小于 Focus）。DisplayModule 黑边最窄、最薄，但 OLED 的寿命与烧屏数据不足、要外接电源 IC、初始化命令要向供货方取得，起草不建议作本档的首选；负责人若接受这些代价，它对第 104 批的目标最合。
+- **起草建议：本档取 Focus E60RA-I-MW560-N（负责人第 116 批准许保留，写明代价）。** 理由：三个候选中只有它公开了点亮所需的面板资料（制造商的初始化代码与时序参数、驱动 IC 的数据手册；各条命令所用的 DSI 包类型未知，P25），样件到货后可以按 DB20 在 Pi 5 与 CM5IO 上分别试点亮、分别记录；两个渠道有货（P28）；工作温度与另两个相同。代价：黑边三者中最宽（FPC 一侧 8.05 mm）、最厚（2.35 mm），与第 104 批“黑边一定要小”差得最多；触摸变体 -CA 缺货、没有代码；生产期限无出处。
+- **改选的条件（负责人第 116 批）。** 取得初始化序列与时序之后，可以改选 Reshine 或 DisplayModule：Reshine 要向制造商询价，DisplayModule 要向供货方取得，都要负责人授权（R18，起草不询价、不索样）。
+- **改选时还要权衡的（起草的判断）。** Reshine 是两个 LCD 候选中更合第 104 批目标的一个（黑边与厚度都小于 Focus），横握形态 ADR（`kyto/0.1/M00/T01` D4）若把给屏的边框余量放在首位，它的分量更重。DisplayModule 黑边最窄、最薄，对第 104 批的目标最合；代价是 OLED 的寿命与烧屏数据不足、要外接电源 IC。
 - **受影响的判据**：D5（选定的候选与样件清单）；D3 的 P30（样件数量与询价）与 P31（`kyto/0.1/M00/T01` 的输入）；D6 中 Product screen 一行的横握部分。
 
 ### 补充一的出处
@@ -688,15 +696,15 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 
 | id | 类别 | 标题与文档号或版本 | 链接 | 查询日期 | 本地副本 | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `e60ra-n` | 制造商 | Focus LCDs，TFT Display Module Part Number E60RA-I-MW560-N（规格书，15 页；页脚印的页码与 PDF 页号相同）；没有版本字段（图纸修订栏空白），PDF 元数据修改 2021-07-08 | https://focuslcds.com/wp-content/uploads/Specs/E60RA-I-MW560-N_Spec.pdf （产品页所链的 https://focuslcds.com/wp-content/uploads/2025/08/E60RA-I-MW560-N_Spec.pdf 内容相同） | 2026-11-22（15:41） | `focuslcds-e60ra-i-mw560-n-20261122/E60RA-I-MW560-N_Spec.pdf` | `2873f8973c1b05d1c295983ad8102c1b142d8924d284523427afdbe5e60eda41` |
-| `e60ra-n-code` | 制造商 | E60RA-I-MW560-N 4 Lane MIPI Code（初始化代码与时序参数，纯文本，CRLF；注释中的中文标点为 GBK 编码；行号按文件的行）；没有版本字段 | https://focuslcds.com/wp-content/uploads/2025/09/E60RA-I-MW560-N-4LANE-MIPI-CODE.txt （`cp2-focus-n` 所存产品页 Code 一栏所链） | 2026-11-22（19:08） | `focuslcds-e60ra-i-mw560-n-docs-20261123/E60RA-I-MW560-N-4LANE-MIPI-CODE.txt` | `68bd2e1ce1b060ba3adff4597395577ca1e03a86960114b43bbe3c694374a9b0` |
+| `e60ra-n` | 制造商 | Focus LCDs，TFT Display Module Part Number E60RA-I-MW560-N（规格书，15 页；页脚印的页码与 PDF 页号相同）；无版本字段（图纸修订栏空白），PDF 元数据修改 2021-07-08 | https://focuslcds.com/wp-content/uploads/Specs/E60RA-I-MW560-N_Spec.pdf （产品页所链的 https://focuslcds.com/wp-content/uploads/2025/08/E60RA-I-MW560-N_Spec.pdf 内容相同） | 2026-11-22（15:41） | `focuslcds-e60ra-i-mw560-n-20261122/E60RA-I-MW560-N_Spec.pdf` | `2873f8973c1b05d1c295983ad8102c1b142d8924d284523427afdbe5e60eda41` |
+| `e60ra-n-code` | 制造商 | E60RA-I-MW560-N 4 Lane MIPI Code（初始化代码与时序参数，纯文本，CRLF；注释中的中文标点为 GBK 编码；行号按文件的行）；无版本字段 | https://focuslcds.com/wp-content/uploads/2025/09/E60RA-I-MW560-N-4LANE-MIPI-CODE.txt （`cp2-focus-n` 所存产品页 Code 一栏所链） | 2026-11-22（19:08） | `focuslcds-e60ra-i-mw560-n-docs-20261123/E60RA-I-MW560-N-4LANE-MIPI-CODE.txt` | `68bd2e1ce1b060ba3adff4597395577ca1e03a86960114b43bbe3c694374a9b0` |
 | `e60ra-ca` | 制造商 | Focus LCDs，TFT Display Module Part Number E60RA-I-MW480-CA（规格书，15 页；页码同 `e60ra-n`）；外形图修订栏 Rev 1.0 First 05/26/2024，PDF 元数据修改 2025-01-03 | https://focuslcds.com/wp-content/uploads/2025/09/E60RA-I-MW480-CA_Spec.pdf | 2026-11-22（15:38） | `focuslcds-e60ra-i-mw480-ca-20261122/E60RA-I-MW480-CA_Spec.pdf` | `cd016cfb6b9b101bea637e2e13574ae9a7f9722245f9e72d1096515c9a782d58` |
-| `e60ra-c` | 制造商（只用于所查的范围与不取的理由） | Focus LCDs，TFT Display Module Part Number E60RA-I-MW480-C（规格书，19 页）；没有版本字段，PDF 元数据修改 2021-07-08 | https://focuslcds.com/wp-content/uploads/Specs/E60RA-I-MW480-C_Spec.pdf | 2026-11-22（15:41） | `focuslcds-e60ra-i-mw480-c-20261122/E60RA-I-MW480-C_Spec.pdf` | `938a4cae289691a14452d065ddb50281a106c73d8470fa9c1d19adcd6aff2e57` |
+| `e60ra-c` | 制造商（只用于所查的范围与不取的理由） | Focus LCDs，TFT Display Module Part Number E60RA-I-MW480-C（规格书，19 页）；无版本字段，PDF 元数据修改 2021-07-08 | https://focuslcds.com/wp-content/uploads/Specs/E60RA-I-MW480-C_Spec.pdf | 2026-11-22（15:41） | `focuslcds-e60ra-i-mw480-c-20261122/E60RA-I-MW480-C_Spec.pdf` | `938a4cae289691a14452d065ddb50281a106c73d8470fa9c1d19adcd6aff2e57` |
 | `ili9881c-ds` | 制造商（驱动 IC，ILI Technology Corp.） | ILI9881C a-Si TFT LCD Single-Chip Driver，800(RGB) x 1280 Resolution，16.7M-color，Without Internal GRAM，Specification，320 页；页脚印 Page n of 320，与 PDF 页号相同；每页印 ILI 的保密说明；由 `e60ra-ca` §6 与两型产品页所链，不需账户；Reshine 的资料没有指向它。Version V092，Document No ILI9881C_IDT_V092_20141105 | https://focuslcds.com/wp-content/uploads/Drivers/ILI9881C.pdf | 2026-11-22（15:46） | `focuslcds-ili9881c-20261122/ILI9881C.pdf` | `57b146b880b0ab446cf67a0f73e4e7bda4f271a0acc95b28086a3471f8db7ebf` |
 | `gt911` | 制造商（触摸 IC，GOODIX） | GT911: 5-Point Capacitive Touch Controller for Small-Sized MID，Rev.09（March 11, 2015），印刷页码与 PDF 页号相同；每页印 GOODIX 的保密字样与水印；-CA 规格书 §7.4–7.8 写的链接为 https://focuslcds.com/content/GT911.pdf ，本副本取自右列的链接，即 `cp2-focus-ca` 所存产品页中 GT911 Specification Sheet 的链接；与翻盖屏提案的 `gt911` 是同一文件（SHA-256 相同） | https://focuslcds.com/wp-content/uploads/Drivers/GT911.pdf | 2026-11-22（19:09） | `focuslcds-e60ra-i-mw480-ca-docs-20261123/GT911.pdf` | `3ac5cd4518950da0f2b1aa21a723915f873fceacd39268f25cf8b9f9cc503a42` |
 | `reshine-dwg` | 制造商 | Reshine Display (HK) Technology Co., Limited，MODULE SPEC RXL060087-A（图纸 1 页，A4 横置；区号按转正后的图框）；DRAWING NO. RXL060087-A，VER. A，第一次出图 20181026 | https://www.reshine-display.com/phoenix/admin/download?fileId=BRApfYbetTzj&dp=GvUApKfKKUAU （产品页的下载链接，跳转到 ldycdn.com 上的文件） | 2026-11-22（15:40） | `reshine-rxl060087-a-20261122/RXL060087-A-Model.pdf` | `e9fb588f9c1adf65fd85c68e5a3553890528e0c5ab71f58c3cad46881ad5f6e9` |
-| `reshine-page` | 制造商（产品页；没有价格与购物功能，同时是 CP-2 唯一的供货信息） | 6.0 Inch Mipi Lcd Display（Reshine 产品页，Model RXL060087-A）；没有版本字段；下载时 curl 报分块传输读不完（退出码 23），所存文件以 `</html>` 结束，两次下载相同 | https://www.reshine-display.com/6-0-inch-mipi-lcd-display.html | 2026-11-22（15:48） | `reshine-rxl060087-a-20261122/product-page.html` | `9e7e7facbd2cd1df92066be89e14583438a3e163b81049daa9c959246c1d89ff` |
-| `reshine-cat` | 目录（制造商站；只用于所查的范围与库存的另一说法） | Mipi Tft Lcd Display（Reshine 的目录页）；没有版本字段 | https://www.reshine-display.com/mipi-tft-lcd-display.html | 2026-11-22（15:40） | `reshine-catalog-20261122/mipi-tft-lcd-display.html` | `e1552ebbd0931847f1bfcdbe20091da28a397397f3319855ed9d001a7e77627e` |
+| `reshine-page` | 制造商（产品页；没有价格与购物功能，同时是 CP-2 唯一的供货信息） | 6.0 Inch Mipi Lcd Display（Reshine 产品页，Model RXL060087-A）；无版本字段；下载时 curl 报分块传输读不完（退出码 23），所存文件以 `</html>` 结束，两次下载相同 | https://www.reshine-display.com/6-0-inch-mipi-lcd-display.html | 2026-11-22（15:48） | `reshine-rxl060087-a-20261122/product-page.html` | `9e7e7facbd2cd1df92066be89e14583438a3e163b81049daa9c959246c1d89ff` |
+| `reshine-cat` | 目录（制造商站；只用于所查的范围与库存的另一说法） | Mipi Tft Lcd Display（Reshine 的目录页）；无版本字段 | https://www.reshine-display.com/mipi-tft-lcd-display.html | 2026-11-22（15:40） | `reshine-catalog-20261122/mipi-tft-lcd-display.html` | `e1552ebbd0931847f1bfcdbe20091da28a397397f3319855ed9d001a7e77627e` |
 | `dm-ds` | 制造商（品牌方；面板厂未写明） | DisplayModule Product Specification，SKU DMKDO06001BCA，39 页（封面不印页码，PDF 页号 = 印刷页码 + 1；由 Google Docs 导出）；V1.0.1（Nov 18, 2026，Update color gamut and voltage；V1.0.0 Jul 1, 2025） | https://cdn.shopify.com/s/files/1/0264/7629/files/DMKDO06001BCA_Datasheet_V1.0.1.pdf?v=1794991582 （`cp2-dm` 所存商店页 Resources & Downloads 所链） | 2026-11-22（19:09） | `displaymodule-dmkdo06001bca-20261123/DMKDO06001BCA_Datasheet_V1.0.1.pdf` | `319097ef27729d3e9942c015ae0de31ad037c25ee906fc07becbfbf30d8155e9` |
 | `dm-dwg` | 制造商 | DMKDO06001BCA 机械图（文件名 .webp，内容为 JPEG，3472 × 4911 像素；上下两份同一图纸，上为黑白、下为彩色，区号按上一份的图框）；PARTS NO. 97060001A，修订 V0 FIRST、V1 Update the model，都是 2024.07.16 | https://cdn.shopify.com/s/files/1/0264/7629/files/DMKDO06001BCA.webp?v=1755070387 （同上） | 2026-11-22（19:09） | `displaymodule-dmkdo06001bca-20261123/DMKDO06001BCA.webp` | `86254343b0995d8915aece2c33faa03e36e96ec56e358297e010326d81604c19` |
 | `dm-tft60` | 制造商（只用于所查的范围与不取的理由） | DisplayModule DM-TFT60-430，6.0" IPS 720X1440 Display Panel with Capacitive Touch – MIPI（19 页，页脚印 n / 19）；修订记录 2022-04-18 First release | https://cdn.shopify.com/s/files/1/0264/7629/files/DM-TFT60-430_Datasheet.pdf | 2026-11-22（15:38） | `dm-tft60-430-20261122/DM-TFT60-430_Datasheet.pdf` | `2d1c1d76a028e8ef16e3a9c71dab7058b98567728d603754b800cc559e42d5d8` |
@@ -731,7 +739,7 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 | 本提案 | 写法（开头一条）；平台一侧（:195–203，开发板 :212–223）；原生 2 的 P24（:248）；`:225` 的后备不用 | `933e9357` |
 | [翻盖屏提案](kyto-screen-clamshell.md) | 背光调光按 ADR-0049 决策 5 字面的读法（:36，负责人第 58 批） | `933e9357` |
 | [`docs/research/kyto-target/s-display.md`](../research/kyto-target/s-display.md) | S01 的五类（:75）；OLED 候选要写寿命与烧屏数据（:88） | `933e9357` |
-| `dec-104-113` | 项目组工件目录 `kyto/0.1-line/decisions.md`：第 104 批（:1120）、第 107 批（:1158）、第 108 批（:1175）、第 111 批（:1205）、第 112 批（:1212）、第 113 批（:1235–1236）；不入库 | 2026-11-22 19:58 修改的文件，SHA-256 `6bfa8b411f1f5fef8dd608c408a7164183db05a51ad90138ea0a5eaed5c7a873` |
+| `dec-104-116` | 项目组工件目录 `kyto/0.1-line/decisions.md`：第 104 批（:1120）、第 105 批（:1133）、第 107 批（:1158）、第 108 批（:1175）、第 111 批（:1205）、第 112 批（:1212）、第 113 批（:1235–1236）、第 116 批（:1269–1271）；不入库 | 2026-11-22 20:50 修改的文件，SHA-256 `cc78f8174c04ecf440e2f95726e1a0ca87320d9e23254b9b6d6c5bf780cf119a` |
 
 ## 出处
 
