@@ -44,7 +44,7 @@
 | koine/0.1/A02/T04 | COMPLETE | PASS | D1–D6 勾选；计划变更 [1](../history/koine/2026-11-21-findings-plan-change.md)、[2](../history/koine/2026-11-21-dd94-dd89-plan-change.md)、[3](../history/koine/2026-11-22-a02-t04-plan-change.md)；[开工](../history/koine/2026-11-22-a02-t04-start.md)、[关闭](../history/koine/2026-11-22-a02-t04-close.md)；预算 1 个 PR，用 1 |
 | koine/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；386 个文件迁入 `archive/`；[开工](../history/koine/2026-11-18-c00-t00-start.md)、[批 1](../history/koine/2026-11-18-c00-t00-batch1.md)、[关闭](../history/koine/2026-11-18-c00-t00-close.md)、[计划变更](../history/koine/2026-11-18-c00-t00-plan-change.md)；预算 4 批，用 2 |
 | koine/0.1/C00/T01 | PLANNED | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md) |
-| koine/0.1/C00/T02 | IN PROGRESS | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t02-start.md)（拒绝 DD-09）；D1 0/380，D5 0/4；预算 4 批，用 0 |
+| koine/0.1/C00/T02 | IN PROGRESS | NOT RUN | 共用判据 SC 第 2 项改写：[计划变更](../history/koine/2026-11-21-findings-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t02-start.md)（拒绝 DD-09）、[批 1](../history/koine/2026-11-22-c00-t02-batch1.md)（kalyx 0.2）；D1 27/380，D5 1/4；预算 4 批，用 1 |
 | koine/0.1/C00/T03 | COMPLETE | PASS | D1–D6 勾选；6 份迁入 `archive/`；[开工](../history/koine/2026-11-19-c00-t03-start.md)、[批 1](../history/koine/2026-11-19-c00-t03-batch1.md)、[批 2](../history/koine/2026-11-19-c00-t03-batch2.md)、[关闭](../history/koine/2026-11-19-c00-t03-close.md)；纳入 DD-06、DD-08、DD-19，登记 DD-30、DD-34–DD-39；预算 3 批，用 3 |
 | koine/0.1/C00/T04 | COMPLETE | PASS | D1–D5 勾选；D1 29/29；[计划变更](../history/koine/2026-11-21-dd94-dd89-plan-change.md)；[开工](../history/koine/2026-11-22-c00-t04-start.md)、[关闭](../history/koine/2026-11-22-c00-t04-close.md)；处置 DD-89，登记 DD-101；预算 1 批，用 1 |
 
@@ -53,7 +53,7 @@
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
 1. `koine/0.1/A01/T02`（A 线，已开工）：本批判据 D1、D2、D4（批 1）；剩余预算 2 个 `atlas/` 的 PR。
-2. `koine/0.1/C00/T02`（G/C 线，已开工）：本批判据 D1–D6 的 kalyx 0.2 一页（批 1）；剩余预算 4 批。
+2. `koine/0.1/C00/T02`（G/C 线，已开工）：本批判据 D1–D6 的 kosmo 0.1 一页（批 2）；剩余预算 3 批。
 
 ## 待负责人决定
 

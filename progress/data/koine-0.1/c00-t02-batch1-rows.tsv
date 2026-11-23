@@ -1,0 +1,28 @@
+row	id	table	state	location	source	reading	value	before	after	d4	reply	basis
+R249	CD-05	主表	OPEN	progress/projects/kalyx-0.2.md:111	附表	点名	`kalyx/0.2/V01/T00`、`kalyx/0.2/V02/T00`、`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00`	kalyx/0.2/V01/T00;kalyx/0.2/V02/T00;kalyx/0.2/V02/T01;kalyx/0.2/V03/T00;kalyx/0.2/V00/T00	kalyx/0.2/V01/T00;kalyx/0.2/V02/T00;kalyx/0.2/V02/T01;kalyx/0.2/V03/T00	是	同意	建议归属点名所写的任务承接本条或其一部分；四个规格行的 PR 写齐字段；V00/T00 D6 只引用本条；V01/T00、V02/T00 已 COMPLETE，照 OD-D46 第 1 题仍写；kalyx 定本行保持 OPEN
+R250	CD-06	主表	OPEN	progress/projects/kalyx-0.2.md:112	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R251	CD-07	主表	OPEN	progress/projects/kalyx-0.2.md:113	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R252	CD-08	主表	OPEN	progress/projects/kalyx-0.2.md:114	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R253	CD-10	主表	OPEN	progress/projects/kalyx-0.2.md:115	附表	点名	`kalyx/0.2/F01/T03`	kalyx/0.2/F01/T03	kalyx/0.2/F01/T03	否	同意	建议归属点名所写的任务承接本条或其一部分
+R254	CD-12	主表	OPEN	progress/projects/kalyx-0.2.md:116	附表	点名	`kalyx/0.2/F03/T04`	kalyx/0.2/F03/T04;kalyx/0.2/F03/T00	kalyx/0.2/F03/T04	是	同意	建议归属点名所写的任务承接本条或其一部分；F03/T00 只运行归它的 22 项，是上下文
+R255	CD-13	主表	OPEN	progress/projects/kalyx-0.2.md:117	附表	点名	`kalyx/0.2/F03/T02`、`kalyx/0.2/F03/T05`	kalyx/0.2/F03/T05	kalyx/0.2/F03/T02;kalyx/0.2/F03/T05	是	同意	建议归属点名所写的任务承接本条或其一部分；F03/T02 已处置素数特征一组，其余 3 组归 F03/T05；F03/T02 已 COMPLETE，照 OD-D46 第 1 题仍写；kalyx 定本行保持 OPEN
+R256	CD-15	主表	OPEN	progress/projects/kalyx-0.2.md:118	附表	例句	—	kalyx/0.2/F03/T05;kalyx/0.2/F04/T00	-	是	同意，另提写法	任务只作例子出现；F03/T05、F04/T00 是“如”引出的同型入口例子；kalyx 另提写 `kalyx/0.2/F03/T05`、`kalyx/0.2/F04/T00`，说两种都接受、由 koine 取舍；照 D2 的例句一项写“—”（批次记录“CD-15 的取舍”）
+R257	CD-16	主表	OPEN	progress/projects/kalyx-0.2.md:119	附表	点名	`kalyx/0.2/F03/T05`	kalyx/0.2/F03/T05	kalyx/0.2/F03/T05	否	同意	建议归属点名所写的任务承接本条或其一部分
+R258	CD-17	主表	OPEN	progress/projects/kalyx-0.2.md:120	附表	点名	`kalyx/0.2/F06/T01`、`kalyx/0.2/F06/T03`、`kalyx/0.2/F07/T00`、`kalyx/0.2/F02/T00`	kalyx/0.2/F06/T01;kalyx/0.2/F06/T03;kalyx/0.2/F07/T00;kalyx/0.2/F02/T00	kalyx/0.2/F06/T01;kalyx/0.2/F06/T03;kalyx/0.2/F07/T00;kalyx/0.2/F02/T00	否	同意	建议归属点名所写的任务承接本条或其一部分
+R259	CD-18	主表	OPEN	progress/projects/kalyx-0.2.md:121	附表	点名	`kalyx/0.2/V02/T01`	kalyx/0.2/V02/T01	kalyx/0.2/V02/T01	否	同意	建议归属点名所写的任务承接本条或其一部分
+R260	CD-19	主表	OPEN	progress/projects/kalyx-0.2.md:122	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R261	CD-20	主表	OPEN	progress/projects/kalyx-0.2.md:123	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R262	CD-21	主表	OPEN	progress/projects/kalyx-0.2.md:124	附表	点名	`kalyx/0.2/F03/T04`	kalyx/0.2/F03/T04	kalyx/0.2/F03/T04	否	同意	建议归属点名所写的任务承接本条或其一部分；负责人决定登记为 F03/T04 的承接项
+R263	CD-22	主表	OPEN	progress/projects/kalyx-0.2.md:125	附表	点名	`kalyx/0.2/V00/T02`	kalyx/0.2/V00/T02	kalyx/0.2/V00/T02	否	同意	建议归属点名所写的任务承接本条或其一部分
+R264	CD-23	主表	OPEN	progress/projects/kalyx-0.2.md:126	附表	点名	`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00`	kalyx/0.2/V02/T00;kalyx/0.2/V02/T01;kalyx/0.2/V03/T00;kalyx/0.2/V01/T00	kalyx/0.2/V02/T01;kalyx/0.2/V03/T00	是	同意	建议归属点名所写的任务承接本条或其一部分；V02/T00、V01/T00 只给出先后
+R265	CD-24	主表	OPEN	progress/projects/kalyx-0.2.md:127	附表	点名	`kalyx/0.2/F01/T03`	kalyx/0.2/F01/T03	kalyx/0.2/F01/T03	否	同意	建议归属点名所写的任务承接本条或其一部分
+R266	CD-25	主表	OPEN	progress/projects/kalyx-0.2.md:128	附表	点名	`kalyx/0.2/F01/T03`	kalyx/0.2/F01/T03	kalyx/0.2/F01/T03	否	同意	建议归属点名所写的任务承接本条或其一部分
+R267	CD-26	主表	OPEN	progress/projects/kalyx-0.2.md:129	附表	点名	`kalyx/0.2/F02/T00`	kalyx/0.2/F02/T00	kalyx/0.2/F02/T00	否	同意	建议归属点名所写的任务承接本条或其一部分
+R268	CD-27	主表	OPEN	progress/projects/kalyx-0.2.md:130	附表	点名	`kalyx/0.2/F01/T03`	kalyx/0.2/F01/T03	kalyx/0.2/F01/T03	否	同意	建议归属点名所写的任务承接本条或其一部分
+R269	CD-28	主表	OPEN	progress/projects/kalyx-0.2.md:131	附表	点名	`kalyx/0.2/F01/T03`	kalyx/0.2/F01/T03	kalyx/0.2/F01/T03	否	同意	建议归属点名所写的任务承接本条或其一部分；负责人决定与 CD-27 一并由 F01/T03 处理
+R270	CD-29	主表	OPEN	progress/projects/kalyx-0.2.md:132	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R271	CD-09	已处置	RESOLVED	progress/projects/kalyx-0.2.md:138	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R272	CD-11	已处置	DEFERRED	progress/projects/kalyx-0.2.md:139	附表	上下文	—	kalyx/0.2/V00/T01	-	是	同意	任务只作上下文出现；V00/T01 只作“不含”列的出处
+R273	CD-14	已处置	DEFERRED	progress/projects/kalyx-0.2.md:140	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R274	CD-30	已处置	RESOLVED	progress/projects/kalyx-0.2.md:141	附表	未点名	—	-	-	否	同意	格中没有任务编号
+R275	CD-31	已处置	RESOLVED	progress/projects/kalyx-0.2.md:142	附表	未点名	—	-	-	否	同意	格中没有任务编号
