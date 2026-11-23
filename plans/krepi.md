@@ -171,7 +171,7 @@
 
 ## 形式化验证的组织
 
-形式化验证的规格、证明、模型与文档组织参照 casxi-cas（[CAS 形式化验证契约](../archive/docs/architecture/cas-formal-verification.md)）；krepi 的补充与偏离记在 ADR-0018 与 ADR-0023：
+形式化验证的规格、证明、模型与文档组织参照 casxi-cas（[CAS 形式化验证契约](https://github.com/casxi-lab/koine/blob/0d68b4621eedac11ac664b4cb66e408e4483de03/archive/docs/architecture/cas-formal-verification.md)）；krepi 的补充与偏离记在 ADR-0018 与 ADR-0023：
 
 | 位置（krepi 仓库） | 内容 |
 | --- | --- |

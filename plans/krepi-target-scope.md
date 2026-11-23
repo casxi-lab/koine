@@ -796,7 +796,7 @@ kosmo 的对照子表另有末两行：`casxi-build@d09ad4e:plans/kosmo-target-s
 | kosmo 0.8（与 krepi 0.9 配对） | Linux 兼容的机制（本地套接字、描述符传递、memfd 与封存、与显示有关的路径）与打包好的 Linux 用户态；USB 指点设备；小组件的脚本运行时 | 0.9「Linux 兼容」「采集、外设控制与小组件」；指点设备是「设备权限、输入与显示」在 0.9 的余部 | 0.9，排在前部，赶在 kosmo 0.8 的兼容联调之前；装载属性的映射规则先在 0.8；Linux 用户态由 krepi 打包并审查许可，kosmo 只交兼容服务与 portal（负责人已定，2026-11-16，D65；ADR-0052 决策 45） |
 | kosmo | 显示与设备需求 v1，64 项 | 见 [kosmo 需求 v1 的去向](#kosmo-需求-v1-的去向) | ADR-0052 决策 53；kosmo 登记需求 v2 或逐版更新时做增量核对（决策 50） |
 | kalyx | 四个接口（IF-02、IF-11、IF-12、IF-21）的版本 | 0.8「平台 ABI/SDK v1 稳定契约」 | 0.8 的门是最晚时点；IF-12 读作 kalyx 一侧的值编码、纯计算缓存键规范与依赖提取，以及 kalyx 1.0 的环境快照格式与恢复语义；不含文档的内部格式，它在 krepi 1.0 冻结（设计定，kalyx 会话 2026-11-17 评审后改写） |
-| kalyx | Python 引擎的选型（[CAS 目标全集](../archive/plans/archive/cas-target-scope.md#决定事项) 第 13 项交给 System） | 0.4「并行作业，Python 与 Lean 首样例」在 0.2 的先行部分（Python 与 Lean 的引擎和版本决定） | 0.2 |
+| kalyx | Python 引擎的选型（[CAS 目标全集](https://github.com/casxi-lab/koine/blob/0d68b4621eedac11ac664b4cb66e408e4483de03/archive/plans/archive/cas-target-scope.md#决定事项) 第 13 项交给 System） | 0.4「并行作业，Python 与 Lean 首样例」在 0.2 的先行部分（Python 与 Lean 的引擎和版本决定） | 0.2 |
 | kalyx | 文档保存并恢复常数集版次（CAS 目标全集改动清单第 12 项） | 0.2「文档服务与应用平台」的文档格式 | 0.2 |
 | kalyx | Python 绑定 | 0.8「完整 CPython 生态」在 1.1 的余部（LG13） | 归 krepi 实现，排在 1.1（D66；ADR-0052 决策 47） |
 | kalyx | 证明工具与资格用例 | 每版例行（不挂条目） | krepi 一侧保持证明工具镜像公开与所钉的摘要，处置兄弟项目报回的工具缺陷；kalyx 在固定的 krepi 提交上照抄（ADR-0028） |

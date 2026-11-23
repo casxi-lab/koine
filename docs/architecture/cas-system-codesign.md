@@ -1,6 +1,6 @@
 # CAS 与系统组件协同设计
 
-本文件将 CAS 工作负载转成内核、标准库、系统服务、UI 和整机的共同设计要求，接入既有 [路线图](../../plans/roadmap.md)、[krepi 目标全集](../../plans/krepi-target-scope.md)、[kalyx 目标全集](../../plans/kalyx-target-scope.md)（原为 [System 工作包](../../archive/plans/archive/system.md)）与 [性能门](microkernel.md)。这里定义计划和验收方法，实际状态只在 [krepi 0.1 阶段状态](../../progress/projects/krepi-0.1.md) 与 [kalyx 0.2 阶段状态](../../progress/projects/kalyx-0.2.md) 维护；设计参考不构成本项目的性能证据。
+本文件将 CAS 工作负载转成内核、标准库、系统服务、UI 和整机的共同设计要求，接入既有 [路线图](../../plans/roadmap.md)、[krepi 目标全集](../../plans/krepi-target-scope.md)、[kalyx 目标全集](../../plans/kalyx-target-scope.md)（原为 已归档的[System 工作包](../../archive/plans/archive/system.md)）与 [性能门](microkernel.md)。这里定义计划和验收方法，实际状态只在 [krepi 0.1 阶段状态](../../progress/projects/krepi-0.1.md) 与 [kalyx 0.2 阶段状态](../../progress/projects/kalyx-0.2.md) 维护；设计参考不构成本项目的性能证据。
 
 CAS 库 `kalyx` 按普通 Rust `std` 库和程序开发，主机数学验证可以独立推进。内核提供受保护的线程、页、等待、通信和资源计量；CAS 负责表达式、算法和数学语义；EL0 作业服务协调资源、生命周期与结果提交。Rust/C/C++ 标准库适配由 system（krepi）统一承担，遵循 [ADR-0007](../decisions/0007-userspace-standard-libraries.md)；多核与真实应用并行遵循 [ADR-0006](../decisions/0006-required-multicore-parallelism.md)。
 
@@ -69,9 +69,9 @@ CAS 应分别测量大量小表达式节点的分配/遍历、大整数 limb 和
 7. **能力记录**：目标契约记录实际启用的 CPU 浮点特性、新上下文的初始 FPCR 值、确切的工具链与 target 版本；HWCAP 如实，不宣告未支持的扩展。
 8. **联合一致性**：CAS 交付 binary64 逐位夹具（原 cas/0.5/F06/T07）后，System（现由 krepi 承担）在 QEMU 与 Pi 5 上运行它们，时间点为真实 CAS 集成（原 system/M07/T04）以及此后任何浮点上下文处理的变更之后；结果按平台分别记录，QEMU 不代替 Pi 5。
 9. **并行确定性**：作业授予的 worker 数可以变化；CAS 保证归约次序与 worker 数无关，System（现由 krepi 承担）不得改变 worker 线程的浮点环境。上文“FMA/并行归约改变结果时必须通过所声明的数学准则”对其他数值路径仍然适用；CAS 的 binary64 路径更严格：不做隐式合并，归约次序固定，结果逐位一致。
-10. **形式化联系**：CAS 的精化证明把原语的行为作为假设，而不是公理；在可检查的连接定理建立之前（[CAS 形式化验证契约](../../archive/docs/architecture/cas-formal-verification.md)），第 1–5 项是该假设在 System（现由 krepi 承担）一侧的前提，属于原 cas/0.5/V07 的可信项；System 的原 system/V02/T02（上下文对应，含 FP/SIMD 布局与 FPCR/FPSR 保存连接）是将来建立这一联系的自然位置；用户边界另归原 system/V02/T11、原 system/V02/T12。
+10. **形式化联系**：CAS 的精化证明把原语的行为作为假设，而不是公理；在可检查的连接定理建立之前（[CAS 形式化验证契约](https://github.com/casxi-lab/koine/blob/0d68b4621eedac11ac664b4cb66e408e4483de03/archive/docs/architecture/cas-formal-verification.md)），第 1–5 项是该假设在 System（现由 krepi 承担）一侧的前提，属于原 cas/0.5/V07 的可信项；System 的原 system/V02/T02（上下文对应，含 FP/SIMD 布局与 FPCR/FPSR 保存连接）是将来建立这一联系的自然位置；用户边界另归原 system/V02/T11、原 system/V02/T12。
 
-System（现由 krepi 承担）已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项；验收位置原以 [System 计划](../../archive/plans/archive/system.md) 中标注“IF-21 第 N 项”的任务为准，第 10 项的连接位置为原 system/V02/T02。实际适配与测试仍按 [接口变更流程](interfaces.md#接口变更流程) 提交，写入验收条件本身不构成验收结果。
+System（现由 krepi 承担）已按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 接受第 1–9 项；验收位置原以 已归档的[System 计划](../../archive/plans/archive/system.md) 中标注“IF-21 第 N 项”的任务为准，第 10 项的连接位置为原 system/V02/T02。实际适配与测试仍按 [接口变更流程](interfaces.md#接口变更流程) 提交，写入验收条件本身不构成验收结果。
 
 ### 高频调用模块的汇编优化
 
@@ -121,13 +121,13 @@ R02 先在 CAS（kalyx）仓库建立可复现输入、数学参考答案/误差
 
 ## 交付入口
 
-组件启动顺序见 [路线图](../../plans/roadmap.md)，系统任务与依赖原见 [System 计划](../../archive/plans/archive/system.md)，现见 [krepi 目标全集](../../plans/krepi-target-scope.md) 与 [kalyx 目标全集](../../plans/kalyx-target-scope.md)。R02 主机真实负载/参考实现可独立推进；系统实现从资源作用域、可靠等待和并发所有权开始满足本文契约。设计或微基准通过不代替真实 CAS、跨核及整机性能验收。
+组件启动顺序见 [路线图](../../plans/roadmap.md)，系统任务与依赖原见 已归档的[System 计划](../../archive/plans/archive/system.md)，现见 [krepi 目标全集](../../plans/krepi-target-scope.md) 与 [kalyx 目标全集](../../plans/kalyx-target-scope.md)。R02 主机真实负载/参考实现可独立推进；系统实现从资源作用域、可靠等待和并发所有权开始满足本文契约。设计或微基准通过不代替真实 CAS、跨核及整机性能验收。
 
 ## 研究依据
 
 以下资料提供机制与库行为依据；上述分工、接口要求和优先级是针对 Casxi 的设计建议，尚不构成库选型。
 
-数学算法、数值表示与临时对象策略的对应分析见 [成熟数值库与 CAS 优化研究](../../archive/docs/research/cas-optimization.md)。该研究区分可直接验证的小路径优化、需改变内部表示的实验及后续批量求值方向。
+数学算法、数值表示与临时对象策略的对应分析见 [成熟数值库与 CAS 优化研究](https://github.com/casxi-lab/koine/blob/0d68b4621eedac11ac664b4cb66e408e4483de03/archive/docs/research/cas-optimization.md)。该研究区分可直接验证的小路径优化、需改变内部表示的实验及后续批量求值方向。
 
 - [seL4 MCS](https://docs.sel4.systems/Tutorials/mcs.html)：显式 CPU 预算和同步调用中的调度上下文转借，支持把“服务替谁消耗 CPU”纳入设计。Casxi 自行验证其预算与恢复语义，不继承 seL4 的性能或验证结论。
 - [Linux PI-futex](https://docs.kernel.org/locking/pi-futex.html) 与 [futex 接口手册](https://man7.org/linux/man-pages/man2/futex.2.html)：用户态无竞争路径、原子比较并阻塞，以及带所有者/优先级继承的竞争处理；供标准库等待机制设计参考。
