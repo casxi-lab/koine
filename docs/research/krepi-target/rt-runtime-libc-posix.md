@@ -1,3 +1,10 @@
+---
+kind: research
+date: 2026-11-16
+baseline: [casxi-build@d09ad4e, krepi@ab35317]
+codes: [RT01, RT02, RT03, RT04, RT05, RT06, RT07, RT08, RT09, RT10, RT11, RT12, RT13, RT14, RT15, RT16, RT17, RT18, RT19, RT20, RT21, RT22, RT23, RT24, RT25]
+---
+
 # krepi 目标域 RT：运行时、libc、动态装载与原生 POSIX/GNU
 
 整理日期：2026-11-16（America/Los_Angeles）。本文展开 [代码目录页](../../../plans/krepi-target-codes.md#rt-运行时libc动态装载与原生-posixgnu) 中 RT 域的 25 个代码（RT01 至 RT25），每个代码写功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项。代码的名称、所挂条目与版本落点以代码目录页与 [目标全集](../../../plans/krepi-target-scope.md) 各版一节为准，本文只展开；两者不一致时以目标全集为准，并修正本文。本文是候选研究，不代表方案已被采纳或任何功能已验收；版本结构与本文所依的决定记在 [ADR-0052](../../decisions/0052-krepi-long-term-plan.md)。各域共同的读法与写法见 [krepi 目标研究：共用约定与基础](../krepi-target-foundations.md)，版本落点的读法见其中的 [版本落点](../krepi-target-foundations.md#版本落点)。

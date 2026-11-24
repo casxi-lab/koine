@@ -1,3 +1,10 @@
+---
+kind: research
+date: 2026-11-16
+baseline: [krepi@ab35317, casxi-build@d09ad4e]
+codes: [KM01, KM02, KM03, KM04, KM05, KM06, KM07, KM08, KM09, KM10, KM11, KM12, KM13, KM14, KM15, KM16, KM17, KM18, KM19, KM20, KM21, KM22, KM23, KM24]
+---
+
 # krepi 目标域 KM：内存：VM 对象、地址空间与页表
 
 整理日期：2026-11-16（America/Los_Angeles）。本文展开 [代码目录页](../../../plans/krepi-target-codes.md#km-内存vm-对象地址空间与页表) 中 KM 域的 24 个代码（KM01 至 KM24），每个代码写功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项。代码的名称、所挂条目与版本落点以代码目录页与 [目标全集](../../../plans/krepi-target-scope.md) 各版一节为准，本文只展开；两者不一致时以目标全集为准，并修正本文。本文是候选研究，不代表方案已被采纳或任何功能已验收；版本结构与本文所依的决定记在 [ADR-0052](../../decisions/0052-krepi-long-term-plan.md)。各域共同的读法与写法见 [krepi 目标研究：共用约定与基础](../krepi-target-foundations.md)。

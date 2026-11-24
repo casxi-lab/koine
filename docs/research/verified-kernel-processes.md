@@ -1,3 +1,9 @@
+---
+kind: research
+date: 2026-11-03
+projects: [krepi]
+---
+
 # 已验证内核与证明工程的开发流程调研
 
 研究日期：2026-11-03（America/Los_Angeles）。状态：背景研究。采纳的规则以 [ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)、[0.1 阶段计划](../../plans/krepi-0.1.md)、[证明驱动开发规范](../governance/proof-development.md) 与 [内核形式化验证契约](../architecture/kernel-formal-verification.md) 为准；本页不给任何任务增加交付物或判据（TS-01）。

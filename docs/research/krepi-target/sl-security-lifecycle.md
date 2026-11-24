@@ -1,3 +1,10 @@
+---
+kind: research
+date: 2026-11-16
+baseline: [casxi-build@3b869cb, krepi@ab35317, casxi-build@d09ad4e]
+codes: [SL01, SL02, SL03, SL04, SL05, SL06, SL07, SL08, SL09, SL10, SL11, SL12, SL13, SL14, SL15, SL16, SL17, SL18, SL19, SL20, SL21, SL22, SL23, SL24]
+---
+
 # krepi 目标域 SL：安全生命周期
 
 整理日期：2026-11-16（America/Los_Angeles）。本文展开 [krepi 目标全集代码目录页](../../../plans/krepi-target-codes.md#sl-安全生命周期) 中 SL 域的 24 个代码（SL01 至 SL24），每个代码写功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险。代码的名称、所挂条目与版本落点以代码目录页与 [目标全集](../../../plans/krepi-target-scope.md) 各版一节为准，本文只展开；版本结构与本文所依的决定记在 [ADR-0052](../../decisions/0052-krepi-long-term-plan.md)。本文是候选研究，不代表方案已被采纳、选型已确定或任何功能已验收。负责人已定的事项写作“负责人 2026-11-16 已定（ADR-0052 决策 n）”，负责人整体认可的推荐默认写作“推荐默认（ADR-0052 决策 48 的 B2-38）”这样，已采纳的其他 ADR 直接写 ADR 与决策号；其余写作“研究的推荐”“研究的判断”的只是推荐或判断，并写明由哪一版的实例化提问。研究的问题编号（写作“域键-QA 序号”“域键-QB 序号”）照录，在每一节第一次出现处括注去向，读法见 [共用约定页的“研究的问题编号”](../krepi-target-foundations.md#研究的问题编号)；其余的写法、记号与核对标注见 [共用约定页的“出处、题号与核对标注”](../krepi-target-foundations.md#出处题号与核对标注)，版本落点的读法见 [共用约定页的“版本落点”](../krepi-target-foundations.md#版本落点)。

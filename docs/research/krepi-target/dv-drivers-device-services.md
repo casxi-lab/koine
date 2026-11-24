@@ -1,3 +1,10 @@
+---
+kind: research
+date: 2026-11-16
+baseline: [casxi-build@3b869cb, krepi@ab35317, casxi-build@d09ad4e]
+codes: [DV01, DV02, DV03, DV04, DV05, DV06, DV07, DV08, DV09, DV10, DV11, DV12, DV13, DV14, DV15, DV16, DV17, DV18, DV19, DV20, DV21, DV22, DV23, DV24]
+---
+
 # krepi 目标域 DV：驱动框架、设备授权与设备服务
 
 整理日期：2026-11-16（America/Los_Angeles）。本文展开 [krepi 目标全集代码目录页](../../../plans/krepi-target-codes.md#dv-驱动框架设备授权与设备服务) 中 DV 域的 24 个代码（DV01 至 DV24），每个代码写功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险。代码的名称、所挂条目与版本落点以代码目录页与 [目标全集](../../../plans/krepi-target-scope.md) 各版一节为准，本文只展开；版本结构与本文所依的决定记在 [ADR-0052](../../decisions/0052-krepi-long-term-plan.md)。本文是候选研究，不代表方案已被采纳、器件已选定或任何功能已验收。负责人已定的事项写作“负责人 2026-11-16 已定（ADR-0052 决策 n）”，负责人整体认可的推荐默认写作“推荐默认（ADR-0052 决策 48 的 B2-18）”这样，已采纳的其他 ADR 直接写 ADR 与决策号；其余写作“研究的推荐”“研究的判断”的只是推荐或判断，并写明由哪一版的实例化提问。研究的问题编号（DV-QA、DV-QB 与别的域的同类编号）照录，在每一节第一次出现处括注去向，读法见 [共用约定页的“研究的问题编号”](../krepi-target-foundations.md#研究的问题编号)；其余的写法、记号与核对标注见 [共用约定页的“出处、题号与核对标注”](../krepi-target-foundations.md#出处题号与核对标注)，版本落点的读法见 [共用约定页的“版本落点”](../krepi-target-foundations.md#版本落点)。
