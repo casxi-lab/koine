@@ -169,6 +169,9 @@ describe('kyto target research codes against the code entries', () => {
     // S12's entry links s-display.md#s12-户外可读显示变体; the excerpt has no S12 heading.
     const text = edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S02, S03, S12]']);
     expect(unmatched([doc(text)])).toEqual([`${RESEARCH}: codes lists S12, but the file has no section for S12 (a level-2 or level-3 heading that starts with it)`]);
+    // A level-4 heading is no code section, nor is a heading whose first word only begins with the code.
+    const deeper = edit(research, ['### S02 显示接口与驱动路径', '#### S02 显示接口与驱动路径'], ['### S03 分辨率', '### S03x 分辨率']);
+    expect(unmatched([doc(deeper)])).toEqual(['S02', 'S03'].map(c => `${RESEARCH}: codes lists ${c}, but the file has no section for ${c} (a level-2 or level-3 heading that starts with it)`));
   });
 
   it('checks only the kyto group, and only with the group table', () => {
