@@ -15,7 +15,7 @@ relations:
   - {type: consistent-with, adr: ADR-0019, part: "决策 2"}
   - {type: consistent-with, adr: ADR-0004}
   - {type: consistent-with, adr: ADR-0039}
-  - {type: related, adr: ADR-0023, part: "第 2.1 节的 Layout 与第 1.2 节的 G-01"}
+  - {type: related, adr: ADR-0023, part: "第 2.1 节的 Layout"}
 basis: [progress/history/krepi/2026-11-24-portability.md]
 ---
 
@@ -23,12 +23,12 @@ basis: [progress/history/krepi/2026-11-24-portability.md]
 
 - 日期：2026-11-24（America/Los_Angeles）；负责人的决定作于 2026-11-23 至 2026-11-24：方向与第 37、38 项作于 2026-11-23（2026-11-24T04:53Z），各题的回答作于 2026-11-24。
 - 编号：0065。写作时 main（`94194945`，koine #644 的合并提交）上最大的编号是 0064（[ADR-0064](0064-krepi-target-budget-wall-clock.md)）；本机各 worktree、共享主检出的全部本地分支与 origin 引用（790 个）中都没有占用 0065 的草稿，本机所见的 origin/main 已前进到 `14f9895b`（koine #645，只给研究文档加 YAML 头），其中同样没有。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。需求号 DR49 同样：main 上 DR 最大是 DR48，开 PR 前再查。
-- 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自下列回答，写明题号；标“规则推出”的各条由决定按规则或先例推出，所依的题写在标签里；标“推荐默认”的各条是起草时的推荐，负责人没有单独作答，批准本 ADR 即接受，以后可以否决某一条；标“读法”的一条是写作时对回答没有覆盖之处的读法；标“设计定”的是写作时自定、没有单独提问的写法，同样随本 ADR 审阅。规则以本 ADR 为准；成文的规则句以 [krepi 交付计划](../../plans/krepi.md) 为准，范围以 [目标全集](../../plans/krepi-target-scope.md) 为准。过程见 [计划变更记录](../../progress/history/krepi/2026-11-24-portability.md)。
+- 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自下列回答，写明题号；标“规则推出”的各条由决定按规则或先例推出，所依的题写在标签里；标“推荐默认”的各条是起草时的推荐，负责人没有单独作答，批准本 ADR 即接受，以后可以否决某一条；标“读法”的一条是写作时对回答没有覆盖之处的读法；标“设计定”的是写作时自定、没有单独提问的写法，同样随本 ADR 审阅。负责人在工具中看到的是所选项的简述（依据 5），标“负责人已定”的各条中简述没有写出的小点（如决策 5 中 SoC 一层的四种放法与“有且只有一处”、决策 10 的缺项由板 crate 写死的表给出、决策 14 对子集规则 7 的读法与一个提取三元组不成立时的退路、决策 17 规则句的括注、决策 20 的“写明在哪一档”与“不另提问”）是起草时的写法，属规则推出或设计定，随本 ADR 审阅。规则以本 ADR 为准；成文的规则句以 [krepi 交付计划](../../plans/krepi.md) 为准，范围以 [目标全集](../../plans/krepi-target-scope.md) 为准。过程见 [计划变更记录](../../progress/history/krepi/2026-11-24-portability.md)。
 - 后续变更：暂无。
 - 依据：下文“`art:`”指项目组工件目录 `~/Documents/Repository/projects/calculator/artifacts/`（不入库）。
   1. 负责人原话（2026-11-23 America/Los_Angeles，即 2026-11-24T04:53Z，对 krepi 0.1 的协调会话 `krau1`）：“因为未来的 krepi 不只是 casxi 的内核，还应该保留扩展到更多板和架构的可能性（初步目标 SpacemiT K3-CoM260、Arduino VENTUNO Q、Hardkernel H5），我在思考如何尽可能的做抽象和通过某种模式支持更多的开发版”。
   2. 第 37 项（推荐项）：`art:krepi/v01-t01/owner-answers.md:43`「下一步选“交给目标全集规划会话做调研与 ADR 草案”（推荐项）」。
-  3. 第 38 项（推荐项）：`art:krepi/v01-t01/owner-answers.md:44`「可移植性 ADR 定下之前，krepi 0.1 选“只登记为发现，不改 0.1”（推荐项）」；未选的一项是“现在照 ADR-0063 的做法立‘核心不按架构命名、不新增架构假设’的规则（要 ADR 与计划变更）”。
+  3. 第 38 项（推荐项）：`art:krepi/v01-t01/owner-answers.md:44`「可移植性 ADR 定下之前，krepi 0.1 选“只登记为发现，不改 0.1”（推荐项）」；未选：“现在照 ADR-0063 的做法立‘核心不按架构命名、不新增架构假设’的规则（要 ADR 与计划变更）”；“什么都不动”。
   4. 发现 KD-259：`koine@94194945:progress/projects/krepi-0.1.md:327`「可移植性 ADR 定下之前 0.1 只登记本条，任务行、判据与预算不变；ADR 定下后 0.1 剩余任务要不要照它的原则改，由负责人批准的计划变更定」。
   5. 负责人 2026-11-24 在规划会话中以提问工具作的回答，记在 `art:krepi-portability-2026-11-24/decisions.md` 的 D101 至 D104（同 [ADR-0052](0052-krepi-long-term-plan.md) 的答复编号是同一会话的同一串）。第 1–5、7 题的题面与选项说明在同一目录的 `draft/owner-questions.md`；第 1 题所选引出第 2 批的题 A–C（题 A 是草稿的条件题，题 B、C 是新题，原第 6 题并入题 B），题 D 是原第 5 题，第 2 批各题的推荐项由主会话加。负责人在工具中看到的是简述，照录如下，所选是简述所指的那一项：
      - 第 1 题（范围）：选“第二种 ISA 排在 1.0 之后”，**不是推荐项**（推荐的是“只登记、不排版”）。工具中的说明：“写进目标范围但排在 1.0 之后；ADR 合入即触发 kernel/arch 按 ISA 拆分（ADR-0032 的约定），而 1.0 之前没有任务用它。之后加问先做哪块板”。未选：只登记、不排版；同 ISA 的 VENTUNO Q 先行；第二种 ISA 排进 1.0 之前。
@@ -48,7 +48,8 @@ basis: [progress/history/krepi/2026-11-24-portability.md]
   - 改变 [ADR-0032](0032-krepi-kernel-crate-layout.md) 决策 3 的读法：本 ADR 把第二种指令集架构列为具名目标，即决策 3 所说的“某份 ADR 把第二种指令集架构加入目标范围”；“时，才拆成 `kernel/arch/<isa>`”读作由其后第一次版本实例化的计划变更拆，所以 0.1 不动、0.2 实例化时拆；决策 6 中“arch 为 `kernel/arch`”随拆分读作 `kernel/arch/<isa>`（决策 7）。ADR-0032 复核条件第 2 条（“某份 ADR 把第二种指令集架构加入目标范围时”）的复核就是本 ADR。补充 ADR-0032 决策 4、5、11、12（决策 5、6、8、14）。ADR-0032 的正文不改，页首“后续变更”注记随本 PR 加入（该页原来没有这一条，本 PR 新建）。
   - 推广 [ADR-0063](0063-krepi-board-neutral-core.md) 决策 1、2、3、6、7（决策 10、11、15）；补充 [ADR-0052](0052-krepi-long-term-plan.md) 决策 9（板的档次，决策 17）、决策 31（声明的矩阵，决策 16）与决策 47（1.1 之后的登记，决策 1），并按它决策 48 的 B3-15 新编 DR49（决策 1）；1.1 一页与 ADR-0052 的其余决策不改。
   - 补充 [ADR-0021](0021-krepi-object-abi-vm-execution.md) 的 AB-1、AB-2、AB-5 与 VM-3（决策 8、9）；补充 [ADR-0035](0035-krepi-storage-boot-device-trust.md) 决策 10（决策 12）；补充 [ADR-0005](0005-rust-microkernel.md) 决策首段的用语（决策 4）。
-  - 同 [ADR-0019](0019-krepi-layout-tiers-checkpoints.md) 决策 2 一致（决策 17）；同 [ADR-0004](0004-raspberry-pi-5-platform.md) 与 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md) 的产品硬件一致（决策 3）；与 [ADR-0023](0023-krepi-proof-gate.md) 的 `Layout` 与 G-01 关联（决策 14）。
+  - 同 [ADR-0019](0019-krepi-layout-tiers-checkpoints.md) 决策 2 一致（决策 17）；同 [ADR-0004](0004-raspberry-pi-5-platform.md) 与 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md) 的产品硬件一致（决策 3）；与 [ADR-0023](0023-krepi-proof-gate.md) 的 `Layout` 关联（决策 14）。
+  - 对 ADR-0005、ADR-0021、ADR-0035 决策 10、ADR-0032 决策 5 与 ADR-0052 决策 31，本 ADR 只为别的指令集架构补上对应的规则（决策 4、6、8、12、16），这些条在 AArch64 上的含义与适用都不变，所以是补充、不是改变读法；ADR-0032 决策 3 不同，本 ADR 改了“时，才拆成”所指的时点，所以记作改变读法。
   - 除 ADR-0032 外，上列 ADR 的正文都不改；推广、补充、按……执行、一致与关联都不要求被关系的 ADR 加注记（[文档元数据](../governance/metadata.md#adr)），本 PR 不给它们加注记。
 - 基线：koine main@`94194945`；krepi main@`06996705`（krepi #69 的合并，`krepi/0.1/V01/T02` 批 1）。koine 的引文写作 `koine@94194945:路径:行`，krepi 的写作 `krepi@06996705:路径:行`；调研时 koine 的导出是 main@`a04bd240`，所引的文件在两者之间没有改动。上游源码树的基线见调研的“范围与方法”。本 ADR 不改 krepi。
 - 公开性：本 ADR 在私有的 koine 仓库中。以后写进 krepi 公开文档的文字（架构页的分层、可证明子集规则 7 的读法、移植约定、板的档次）照 [krepi 交付计划](../../plans/krepi.md#项目边界) 的“文档语言与角度”一条只写规则本身：不写本 ADR、任务、发现与需求的编号，不写设计来由，不提私有仓库；三块板的名字是公开的产品名，可以写。
@@ -94,13 +95,13 @@ basis: [progress/history/krepi/2026-11-24-portability.md]
    - 目标全集“1.1 之后：登记”一节的“其他板与指令集架构”一项登记具名目标：第二种指令集架构 RISC-V，初步目标板 SpacemiT K3-CoM260，具体板型排入时复核（题 A）；写法同该节“细粒度并发列为 1.0 之后的具名目标”：带需求号、不分配版本，由负责人的 ADR 排入（题 B）。
    - 第 1 题的“排在 1.0 之后”由题 B 写定为“1.1 之后”：1.1 是条件版本，它的内容不改；0.2 至 1.1 各版的内容、门项、检查点与规模都不变。本 ADR 只补充 ADR-0052（决策 47 的“1.1 之后只登记”的各项，题 B 的说明），不改 1.1。
    - 新设需求 DR49（保留扩展到更多板与指令集架构的可能），照 ADR-0052 决策 48 的 B3-15 由本 ADR 在同一提交登记进目标全集的需求目录（新设“可移植性”一小节）与覆盖矩阵（规则推出：交付计划护栏 1）。
-   - 排入要负责人的 ADR：那份 ADR 定版本、板型（题 A 的复核）、档次（决策 17）与决策 14 的实测，并照决策 7 已经拆好的 `kernel/arch/<isa>` 加 RISC-V 一份。
+   - 排入要负责人的 ADR：那份 ADR 定版本、板型（题 A 的复核）、档次（决策 17）与决策 14 的实测，并照决策 7 已经拆好的 `kernel/arch/<isa>` 加 RISC-V 一份；目标全集代码目录中它的子功能代码由那次计划变更新编，现在不编（设计定：代码目录的每个代码链接到域研究文档的同名一节，RISC-V 的子功能还没有这样的研究）。
 2. **三块板是抽象的设计范围；VENTUNO Q 与 ODROID-H5 只作设计范围登记（读法：题 A 只点名 RISC-V，另两块板怎样写负责人没有单独作答）。**
    - 本 ADR 的抽象按三块板覆盖的范围设计：三种指令集架构（AArch64、RV64、x86-64）、两种硬件描述（FDT、ACPI 静态表）、三类交接（寄存器里交 DTB；UEFI 交 DT；UEFI 交 ACPI）、三种入口特权级与各自的常驻固件（背景 2）。
    - VENTUNO Q 与 ODROID-H5 不是具名目标，不另编需求号，写进目标全集“1.1 之后：登记”同一项与 DR49 的发现一栏。它们同“以后更多板”一样，有使用者时按决策 17 的档次进入：同为 AArch64 的板（如 VENTUNO Q）不涉及新的指令集架构，由负责人批准的计划变更进三档，进一档要负责人 ADR；x86-64 是第三种指令集架构，排入同第二种一样要负责人 ADR。
-   - 三块板只是初步目标，不是承诺；“以后更多板”读作任何新板都按决策 17 的档次进入。
+   - 三块板只是初步目标，不是承诺；“以后更多板”读作任何新板都按决策 17 的档次进入。三块板现在都不在任何一档；一块板进三档，由版本实例化的计划变更（决策 20 的核对一句写明排入的新板与档次）或负责人批准的计划变更写定（规则推出）。决策 17 中三档的“只登记”指这块板列入了档次、krepi 不保证能构建，不同于目标全集“1.1 之后：登记”一节的登记。
 3. **casξ 的产品硬件不变（推荐默认）。** 三块板是 krepi 的移植目标，不是 casξ 产品的硬件平台：开发板与整机照 [ADR-0004](0004-raspberry-pi-5-platform.md) 与 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md)（Pi 5、CM5 加官方 IO 板、kyto 自研载板），kyto 的载板与形态族不受本 ADR 影响。理由：依据 1 的“未来的 krepi 不只是 casxi 的内核”说的是 krepi 的适用范围。
-4. **用语（规则推出，第 1 题）。** 交付计划首段 `koine@94194945:plans/krepi.md:3`「AArch64 上用 Rust 编写的微内核、QEMU virt 与 Raspberry Pi 5 的板级支持」不改字，首段末尾加一句：AArch64 是首个指令集架构，RISC-V 是 1.1 之后的具名目标。ADR-0005 的 `koine@94194945:docs/decisions/0005-rust-microkernel.md:19`「Casxi 自研 Rust/AArch64 微内核，以 MMU 和 EL0/EL1 权限构成保护域边界」与计划、ADR、krepi 文档中的 EL0、EL1，在别的指令集架构上读作用户态与内核态（RISC-V 的 U 与 S 模式，x86 的 ring 3 与 ring 0），都不改字。0.2 至 1.1 只有 AArch64，现有文字在这些版本里的读法不变。
+4. **用语（规则推出，第 1 题）。** 交付计划首段 `koine@94194945:plans/krepi.md:3`「AArch64 上用 Rust 编写的微内核、QEMU virt 与 Raspberry Pi 5 的板级支持」不改字，首段末尾加一句：AArch64 是首个指令集架构，RISC-V 是 1.1 之后的具名目标。ADR-0005 的 `koine@94194945:docs/decisions/0005-rust-microkernel.md:19`「Casxi 自研 Rust/AArch64 微内核，以 MMU 和 EL0/EL1 权限构成保护域边界」与计划、ADR、krepi 文档中的 EL0、EL1 照旧指 AArch64 的特权级，都不改字；补充：别的指令集架构上与它们对应的是用户态与内核态（RISC-V 的 U 与 S 模式，x86 的 ring 3 与 ring 0），由引入那种指令集架构的那一版写进文档。0.2 至 1.1 只有 AArch64，现有文字在这些版本里的含义不变。
 
 ### 分层（第 2 题、题 C）
 
@@ -108,12 +109,12 @@ basis: [progress/history/krepi/2026-11-24-portability.md]
    - 四层：指令集架构（`kernel/arch`）；SoC（中断控制器之外的厂商件：UART、时钟与复位、PCIe、DMA 与 IOMMU、PMIC 一类的驱动与启动期代码）；模组（内存配置、存储与 PMIC 的接法）；载板与整机（连接器、外设的接法、overlay）。
    - 模组与载板写成描述数据（设备树的 dtsi、dts 片段、overlay 或板 crate 的常量表），不设 crate 层（背景 5）。
    - SoC 一层的代码有且只有一处共用的落点。Q-057 的题面扩为“板 crate 与 SoC 一层”，选项是调研 [描述值的四个维度与三个候选](../research/krepi-portability.md#描述值的四个维度与三个候选) 中 SoC 一层的四种：SoC 代码进 arch 中单列的 SoC 模块（ADR-0032 决策 11 原样，研究 BP04 的第一种）；一个按 SoC 命名的板 crate 产出多块板的镜像、板差异是数据表（第二种）；新设 `kernel/soc/<SoC 或 SoC 族>`，板 crate 依赖它（第三种）；新设按驱动种类的 `kernel/drivers/<种类>`，板按描述值选实例。答 Q-057 时按“多个 SoC、多种指令集架构”的范围比较，而不只按 BCM2712；答案若改 ADR-0032 决策 6、11（第二种还改决策 1 的“板 crate：连线、平台值与那块板唯一的镜像”），由那次实例化的 ADR 修订（规则推出）。
-6. **arch 的指令集架构部分只放体系结构标准件（推荐默认）。** 属指令集架构层的是体系结构定义或体系结构规范定义、由 SoC 实例化的部件：AArch64 的 GIC 与通用计时器，RISC-V 的 AIA（APLIC、IMSIC）与 Sstc，x86-64 的 LAPIC、x2APIC 与 TSC deadline；异常、上下文切换、MMU、TLB 与 cache 原语、原子与屏障。厂商件不进指令集架构部分；Q-057 选第一种时，SoC 代码在 arch 中单列 SoC 模块，不混进指令集架构部分。ADR-0032 决策 5 的“各板共用的 ARM 中断控制器与计时器”照此读，GIC-400 与通用计时器是标准件，现状不变。生效时点同决策 21（规则推出：第 7 题定 0.1 照旧）：0.1 内 `krepi/0.1/F02/T02` 照 ADR-0032 决策 5、11 决定控制台的去向（两块板共用时移入 arch），不受本条约束；arch 里已有的厂商件在 0.2 实例化答 Q-057 时随答案移出。
+6. **arch 的指令集架构部分只放体系结构标准件（推荐默认）。** 属指令集架构层的是体系结构定义或体系结构规范定义、由 SoC 实例化的部件：AArch64 的 GIC 与通用计时器，RISC-V 的 AIA（APLIC、IMSIC）与 Sstc，x86-64 的 LAPIC、x2APIC 与 TSC deadline；异常、上下文切换、MMU、TLB 与 cache 原语、原子与屏障。厂商件不进指令集架构部分；Q-057 选第一种时，SoC 代码在 arch 中单列 SoC 模块，不混进指令集架构部分。ADR-0032 决策 5 放进 arch 的“各板共用的 ARM 中断控制器与计时器”（GIC-400 与通用计时器）正是这类标准件，本条与它一致，现状不变。生效时点同决策 21（规则推出：第 7 题定 0.1 照旧）：0.1 内 `krepi/0.1/F02/T02` 照 ADR-0032 决策 5、11 决定控制台的去向（两块板共用时移入 arch），不受本条约束；arch 里已有的厂商件在 0.2 实例化答 Q-057 时随答案移出。
 7. **`kernel/arch` 在 0.2 实例化时拆（负责人已定，题 C；对 ADR-0032 决策 3 的读法为规则推出）。**
    - 0.1 不动；0.2 实例化的计划变更排一项：`kernel/arch` 拆成 `kernel/arch/<isa>`，现有内容成为 `kernel/arch/aarch64`，移植记录 `arch.md` 改名、路径（ADR-0032 估约 36 行）到时重算。0.2 一页的“范围说明”登记这一项。
    - 读法：本 ADR 把第二种指令集架构列为具名目标，就是 ADR-0032 决策 3 所说的“某份 ADR 把第二种指令集架构加入目标范围”（第 1 题的说明写明“ADR 合入即触发”）；“时，才拆成”读作由其后第一次版本实例化的计划变更拆，不改正在做的版本，所以 0.1 不动、0.2 实例化时拆。这改变决策 3 的读法、不改它的触发条件（未选的“排入第二种 ISA 的那一版再拆”才是修订触发），ADR-0032 页首随本 PR 加注记。
    - 随拆分（规则推出）：ADR-0032 决策 6 的依赖边检查中“arch 为 `kernel/arch`”读作 `kernel/arch/<isa>`，允许的边不变（arch → 核心，板 → arch 与核心）；crate 名、`members`、manifests 的依赖边检查与移植记录名由那次计划变更写明，并照 ADR-0032 决策 10 的 A-R8 与决策 11 的“各内核 crate 的模块名互不相同”复核模块名。拆分只改目录与名字，不改核心、门与证明；改名代价计入 0.2 的那次计划变更。
-8. **ABI 的寄存器绑定（推荐默认）。** ABI 的操作号、版本、参数与结果是抽象槽，每种指令集架构一份寄存器绑定；ADR-0021 的 AB-1、AB-2（`koine@94194945:docs/decisions/0021-krepi-object-abi-vm-execution.md:76`「x7 为调用方构建时的主版本」）与 AB-5（`koine@94194945:docs/decisions/0021-krepi-object-abi-vm-execution.md:79`「原生用 `svc #0`」）读作 AArch64 的绑定，原文不改。`krepi-abi` 照旧是叶子、核心照旧不依赖它（ADR-0032 决策 4），所以每种指令集架构的绑定同操作号与错误码一样有两份：核心的分派一份，`krepi-abi` 为用户态一份，由 xtask 的一致性检查对齐（规则推出：ADR-0032 决策 4；具体放法在引入第二种指令集架构时定）。生效时点是引入第二种指令集架构的那一版；0.1 的分派规格照现行契约写（决策 21）。
+8. **ABI 的寄存器绑定（推荐默认）。** ABI 的操作号、版本、参数与结果是抽象槽，每种指令集架构一份寄存器绑定；ADR-0021 的 AB-1、AB-2（`koine@94194945:docs/decisions/0021-krepi-object-abi-vm-execution.md:76`「x7 为调用方构建时的主版本」）与 AB-5（`koine@94194945:docs/decisions/0021-krepi-object-abi-vm-execution.md:79`「原生用 `svc #0`」）是 AArch64 的那一份绑定，原文与含义都不变；本条为别的指令集架构补上各自的一份。`krepi-abi` 照旧是叶子、核心照旧不依赖它（ADR-0032 决策 4），所以每种指令集架构的绑定同操作号与错误码一样有两份：核心的分派一份，`krepi-abi` 为用户态一份，由 xtask 的一致性检查对齐（规则推出：ADR-0032 决策 4；具体放法在引入第二种指令集架构时定）。生效时点是引入第二种指令集架构的那一版；0.1 的分派规格照现行契约写（决策 21）。
 9. **设备授权的资源种类（推荐默认）。** ADR-0021 VM-3 的“设备授权的 MMIO 页”照旧（`koine@94194945:docs/decisions/0021-krepi-object-abi-vm-execution.md:83`「设备授权的 MMIO 页」）；x86 的端口 I/O（如 ODROID-H5 的 COM1 在 `0x3f8`，B47）到 x86 排入时作为设备目录的另一类资源，由内核代办或经 I/O 位图授予，在那次 ADR 定（Microkit 的 `ioport` 是先例，P27）。
 
 ### 硬件描述（第 3 题）
@@ -123,10 +124,10 @@ basis: [progress/history/krepi/2026-11-24-portability.md]
     - 谁转换：FDT 由核心的 fdt 解析，照旧在可证明核心里并证明；ACPI 静态表的解析器进核心并证明，还是放核心外列为可信项、核心只核对它的输出，到 x86 的板排入时定（复核条件），放核心外时它是新的可信项，同 Zircon 的 boot shim 一类（P30）；固件描述缺项时（如 K3 的上游 DT 还没有 PCIe、UFS、IOMMU 节点，B1），缺的值由板 crate 写死的表给出，作为期望的一部分，同 ADR-0063 决策 7 一样在证明之外、由板的测试与 HIL 核对。
     - 运行时的内存发现保留：Pi 5 的五种内存型号照旧一份镜像（`koine@94194945:plans/krepi.md:150`「每块板一个镜像承载全部产品功能」不变）；纯构建时的描述会把内存型号变成镜像变体，Microkit 把 Raspberry Pi 4B 按内存分成四个板（P28）。
     - “实际对期望”的核对没有找到同形的先例，核对规则本身在第一块需要它的新板排入时设计与证明。
-11. **CPU 描述值按指令集架构分形（规则推出，第 3 题与 ADR-0063 的复核条件）。** CPU 的身份每种指令集架构一种（AArch64 的 MPIDR affinity、RISC-V 的 hartid、x86 的 APIC ID），上线方式每种一种（PSCI；SBI HSM；INIT-SIPI-SIPI），同 Zircon 按架构分形的拓扑条目（P29）。「SMP 内核与合并镜像」（条目归属 0.3，先行部分在 0.2；ADR-0063 的复核条件照旧写作“目标全集 0.2「SMP 内核与合并镜像」”，按条目名读）照 ADR-0063 复核 CPU 描述值的 5 项时（`koine@94194945:docs/decisions/0063-krepi-board-neutral-core.md:141`「两块板的 CPU 描述值要写进板 crate 时」），把现有的 affinity 写成“AArch64 的 CPU 身份”一种，不预先加别的指令集架构的变体（推荐默认）。VENTUNO Q 一类同为 AArch64 的板（`arm,cortex-a78c` 与 `arm,cortex-a55`，8 核，B31）照 ADR-0063 的复核条件给 CPU 描述值加字段，不必等第二种指令集架构。
+11. **CPU 描述值按指令集架构分形（规则推出，第 3 题与 ADR-0063 的复核条件）。** CPU 的身份每种指令集架构一种（AArch64 的 MPIDR affinity、RISC-V 的 hartid、x86 的 APIC ID），上线方式每种一种（PSCI；SBI HSM；INIT-SIPI-SIPI），同 Zircon 按架构分形的拓扑条目（P29）。「SMP 内核与合并镜像」（条目归属 0.3，先行部分在 0.2；ADR-0063 的复核条件照旧写作“目标全集 0.2「SMP 内核与合并镜像」”，按条目名读）照 ADR-0063 复核 CPU 描述值的 5 项时（`koine@94194945:docs/decisions/0063-krepi-board-neutral-core.md:141`「两块板的 CPU 描述值要写进板 crate 时」），把现有的 affinity 写成“AArch64 的 CPU 身份”一种，不预先加别的指令集架构的变体（推荐默认）；那时 CPU 描述值算 0.3 的部分还是 0.2 的先行部分，由 0.2 实例化的计划变更照 ADR-0063 决策 8 定（规则推出）。VENTUNO Q 一类同为 AArch64 的板（`arm,cortex-a78c` 与 `arm,cortex-a55`，8 核，B31）照 ADR-0063 的复核条件给 CPU 描述值加字段，不必等第二种指令集架构。
 12. **不执行 AML；每类交接一份固件一致性约定（推荐默认）。**
     - 核心与平台层只读 ACPI 静态表（MADT、MCFG、SPCR 或 DBG2、DMAR 等，具体有哪些要实物 `acpidump` 确认），不执行 AML；需要 AML 才能得到的行为（如 `\_S5` 关机，推断）由板 crate 写死或交用户态服务，在 x86 排入时定。seL4 的内核只读静态表（P6）；Zircon 的内核用 `acpi_lite` 读表（P31），它不执行 AML 属推断。
-    - 每类交接一份固件一致性约定，补充 ADR-0035 决策 10 的 `koine@94194945:docs/decisions/0035-krepi-storage-boot-device-trust.md:112`「约定按 Linux arm64 启动协议」：寄存器里交 DTB（Linux arm64 与 RISC-V 的启动协议，B25）、UEFI 交 DT、UEFI 交 ACPI（UEFI 2.10 第 2.3 节各架构的交接状态，P51）。现行约定读作第一类的 AArch64 一份；RISC-V 一份由排入它的那一版写。
+    - 每类交接一份固件一致性约定，补充 ADR-0035 决策 10 的 `koine@94194945:docs/decisions/0035-krepi-storage-boot-device-trust.md:112`「约定按 Linux arm64 启动协议」：寄存器里交 DTB（Linux arm64 与 RISC-V 的启动协议，B25）、UEFI 交 DT、UEFI 交 ACPI（UEFI 2.10 第 2.3 节各架构的交接状态，P51）。现行约定就是第一类在 AArch64 上的一份，原文不变；RISC-V 一份由排入它的那一版写。
 13. **平台清单的原则，其余另定（推荐默认）。**
     - 原则：清单分两层，一层是 SoC 或板有哪些外设（地址、大小、中断），一层是整机怎样分配（哪个 EL0 驱动进程用哪些设备、root 授予什么），同 Hubris 的 `chip.toml` 与 `app.toml`（P35）；中断与 I/O 的条目留按指令集架构的变体（中断号、IOAPIC pin 或 MSI、端口 I/O，P27）。落点是 krepi 现有的两处：root 从启动包读的服务清单（`krepi@06996705:docs/architecture.md:59`「The root reads the service manifest from the read-only boot bundle,」）与内核启动时建的设备目录（`krepi@06996705:docs/architecture.md:176`「The kernel at boot; only the root holds it」）。
     - 另定：清单的文件格式、两层在构建时是否合并、启动时是否同交接树核对（先例都不核对，核对的好处是错配在启动时被发现）。由第一块非 BCM2712 SoC 的板排入时的计划变更提问；0.2「设备权限、输入与显示」照现行写法，不因本条改变。
@@ -142,7 +143,7 @@ basis: [progress/history/krepi/2026-11-24-portability.md]
     - 汇编与 `unsafe` 站点逐指令集架构列为证明对象或可信项；常驻固件逐平台列为可信项（决策 16）。
     - 门照旧一个提取三元组（`krepi@06996705:verification/extraction.toml:38`「triple = "aarch64-unknown-none"」）。“各指令集架构的镜像三元组编出的核心与提取所见一致”写成可信项，引入第二种指令集架构时实测；不成立时改为每种指令集架构一次提取，另写 ADR 修订 ADR-0023 的 `Layout`（`koine@94194945:docs/decisions/0023-krepi-proof-gate.md:281`「内核工作区路径、Lean 命名空间、提取三元组与注册表路径定义为一个 `Layout` 结构」）。没有先例：seL4 每种架构单独解析与证明（P12）。
 15. **核心的命名（推荐默认，第 4 题的推论）。** ADR-0063 决策 1（`koine@94194945:docs/decisions/0063-krepi-board-neutral-core.md:47`「入口、类型、方法、变体、常量、模块与私有辅助项的名字都不含板名」）推广到 SoC 名；指令集架构名只出现在指令集架构专有模块的名字与其中的项里。现有以 Arm 术语命名的中立入口与类型（如 `krepi@06996705:kernel/src/fdt.rs:368`「pub enum PsciConduit {」）在引入第二种指令集架构时随决策 14 的移动改名，现在不改。生效时点同决策 21：0.1 的落码与审查不因本条多一项核对；第 38 项负责人没有选的正是“现在照 ADR-0063 的做法立‘核心不按架构命名’的规则”（规则推出）。
-16. **可信项与声明按平台列（规则推出，决策 14 与 ADR-0052 决策 31）。** ADR-0052 决策 31 的 `koine@94194945:docs/decisions/0052-krepi-long-term-plan.md:783`「按镜像、板型、验证等级的矩阵写」中的“板型”含指令集架构与平台一维，同 seL4 的已验证配置按架构、平台与特性分列（P9）；只有一档的板进声明（决策 17）。可信项按平台列常驻固件：BL31（Pi 5、CM5）；OpenSBI（K3 一类）；QTEE 与 Gunyah（VENTUNO Q 一类）；SMM 与 CSME（x86 一类，推断）。交接之前运行、不常驻的启动链固件另列一栏：厂商 FSBL（K3 一类）；XBL 与 UEFI 的厂商部分（VENTUNO Q 一类）；FSP 与 AMI UEFI（x86 一类）。在 0.6 首个发布声明之前没有新板进一档时，矩阵只有现有三个镜像，写法照旧。
+16. **可信项与声明按平台列（规则推出，决策 14 与 ADR-0052 决策 31）。** ADR-0052 决策 31 的 `koine@94194945:docs/decisions/0052-krepi-long-term-plan.md:783`「按镜像、板型、验证等级的矩阵写」原文不变；补充：别的指令集架构的板进一档时，矩阵的“板型”按指令集架构与平台分列，同 seL4 的已验证配置按架构、平台与特性分列（P9）；只有一档的板进声明（决策 17）。可信项按平台列常驻固件：BL31（Pi 5、CM5）；OpenSBI（K3 一类）；QTEE 与 Gunyah（VENTUNO Q 一类）；SMM 与 CSME（x86 一类，推断）。交接之前运行、不常驻的启动链固件另列一栏：厂商 FSBL（K3 一类）；XBL 与 UEFI 的厂商部分（VENTUNO Q 一类）；FSP 与 AMI UEFI（x86 一类）。在 0.6 首个发布声明之前没有新板进一档时，矩阵只有现有三个镜像，写法照旧。
 
 ### 板的档次（题 D）
 
@@ -152,7 +153,7 @@ basis: [progress/history/krepi/2026-11-24-portability.md]
 
     - 一档的板照 ADR-0052 决策 9 的主验收板：进一档的那份 ADR 写明进不进主验收板，否则 0.5 起板上回归的机时再成倍（`koine@94194945:docs/decisions/0052-krepi-long-term-plan.md:464`「0.5 至 0.9 各版板上回归的机时与负责人的动手步骤约翻倍」）。
     - 验证等级（A0–A4，`koine@94194945:docs/decisions/0019-krepi-layout-tiers-checkpoints.md:52`「A0 测试：主机、QEMU 与 HIL 的收据」）按组件定，同板的档次正交：板在哪一档不改组件的等级，声明按板分列（seL4 的平台表另列 Proofs 两列，P10）。
-18. **档次登记在哪里（规则推出，题 D、第 7 题）。** 交付计划“阶段”一节在“主验收板”一条之后加“板的档次”一条（决策 17 的规则句），“验证分级”加一条写正交；目标全集的“分配规则”只列条名。版本登记表的“档次”一列即规划时的评审意见 RC-22 所说的“板型分档”的列（RC-22 不在 koine 中，只在规划工件里：`art:krepi-long-term-2026-11-13/design/questions.json:4987`「登记表预留板型分档与整机配置号的列」）；加列的时点：护栏 7 管着 0.1 的 `krepi/0.1/F00/T04`，它的 D1 逐列写定了登记表的列、没有档次一列（`koine@94194945:plans/krepi-0.1.md:230`「每行记：板卡；EEPROM 版本与提交」），第 7 题定 0.1 照旧，所以本 PR 不改护栏 7，护栏 7 与登记表的这一列由第一块进二、三档的板排入时的计划变更一并加。在那之前登记的板都是一档，这一列没有信息。其他平台的固件列（OpenSBI、UEFI 等）同样等该板进二档以上时由那次计划变更加。
+18. **档次登记在哪里（规则推出，题 D、第 7 题）。** 交付计划“阶段”一节在“主验收板”一条之后加“板的档次”一条（决策 17 的规则句），“验证分级”加一条写正交；目标全集的“分配规则”只列条名。版本登记表的“档次”一列即规划时的评审意见 RC-22 所说的“板型分档”的列（RC-22 不在 koine 中，只在规划工件里：`art:krepi-long-term-2026-11-13/design/questions.json:4988`「登记表预留板型分档与整机配置号的列」）；加列的时点：护栏 7 管着 0.1 的 `krepi/0.1/F00/T04`，它的 D1 逐列写定了登记表的列、没有档次一列（`koine@94194945:plans/krepi-0.1.md:230`「每行记：板卡；EEPROM 版本与提交」），第 7 题定 0.1 照旧，所以本 PR 不改护栏 7，护栏 7 与登记表的这一列由第一块进二、三档的板排入时的计划变更一并加。在那之前登记的板都是一档，这一列没有信息。其他平台的固件列（OpenSBI、UEFI 等）同样等该板进二档以上时由那次计划变更加。
 
 ### 时机（第 38 项、题 B、第 7 题）
 
@@ -163,14 +164,14 @@ basis: [progress/history/krepi/2026-11-24-portability.md]
 
 ### 跨项目
 
-23. **kyto（规则推出）。** 产品硬件不变（决策 3）。新板要进 HIL 时，由 kyto 的计划变更加板型，照 ADR-0036 的复核条件复核板型描述的抽象，[ADR-0041](0041-kyto-long-term-plan.md) 决策 35 的实例数由 kyto 另议（`koine@94194945:docs/decisions/0041-kyto-long-term-plan.md:203`「0.2 起一台主机两个实例（Pi 5 与 CM5IO 各一）」）；krepi 一侧只定哪一档要 HIL（决策 17：二档的 HIL 冒烟可选；一档中的实物板照主验收板的规则要 HIL 收据，QEMU virt 不要）。版本登记表的档次一列宜与 kyto 的板型描述用同一套词（RC-22 对回归清单的能力名提过同类的要求：与 kyto 的工具共用词表），由送审时同 kyto 的会话商定（设计定）。
+23. **kyto（规则推出；写 kyto 一侧的部分待 kyto 会话评审）。** 产品硬件不变（决策 3）。新板要进 HIL 时，由 kyto 的计划变更加板型，照 ADR-0036 的复核条件复核板型描述的抽象，[ADR-0041](0041-kyto-long-term-plan.md) 决策 35 的实例数由 kyto 另议（`koine@94194945:docs/decisions/0041-kyto-long-term-plan.md:203`「0.2 起一台主机两个实例（Pi 5 与 CM5IO 各一）」）；krepi 一侧只定哪一档要 HIL（决策 17：二档的 HIL 冒烟可选；一档中的实物板照主验收板的规则要 HIL 收据，QEMU virt 不要）。版本登记表的档次一列宜与 kyto 的板型描述用同一套词（RC-22 对回归清单的能力名提过同类的要求：与 kyto 的工具共用词表），由送审时同 kyto 的会话商定（设计定）。
 24. **kosmo 与 kalyx（设计定，待各会话评审）。**
     - kosmo：新指令集架构进一档时，SDK 与 Rust target 按指令集架构各加一份；显示与输入驱动按板新增（K3 的 DP 与 MIPI DSI、VENTUNO Q 经 ADV7535 的 HDMI、ODROID-H5 的 Intel UHD）；IF-24 的最小帧缓冲子集与能力位不随指令集架构变（推断）。二、三档的板不承诺 kosmo 的设备收据。
-    - kalyx：IF-21 的写法是 AArch64 的（FPCR、FMADD 与 FSQRT 的反汇编检查，`koine@94194945:plans/krepi-target-scope.md:131`「反汇编确认 `mul_add` 为 FMADD、`sqrt` 为 FSQRT」），另一种指令集架构进一档时按指令集架构改写（RISC-V 的 `fcsr`、x86 的 MXCSR，推断），CAS 的逐位夹具在该板上另跑一份；kalyx 照抄的门在决策 14 之下不变（一个三元组），改为每种指令集架构一次提取时按 ADR-0028 的复核条件另议。
+    - kalyx：IF-21 的写法是 AArch64 的（FPCR、FMADD 与 FSQRT 的反汇编检查，`koine@94194945:plans/krepi-target-scope.md:132`「反汇编确认 `mul_add` 为 FMADD、`sqrt` 为 FSQRT」），另一种指令集架构进一档时按指令集架构改写（RISC-V 的 `fcsr`、x86 的 MXCSR，推断），CAS 的逐位夹具在该板上另跑一份；kalyx 照抄的门在决策 14 之下不变（一个三元组），改为每种指令集架构一次提取时按 ADR-0028 的复核条件另议。
 
 ### 研究入库
 
-25. **调研压缩成一份研究文档入库（负责人已定，D104 的第 3 问；不是推荐项）。** 三份调研压缩成 [krepi 可移植性调研](../research/krepi-portability.md)，放在 `docs/research/` 顶层，是专题研究（[文档元数据](../governance/metadata.md#研究架构治理与产品)），同 ADR-0052 的研究入库。它是背景研究，只留三块板的事实表（每项带出处、可信度，未证实的写明）、先例的要点与对照、krepi 现状里的 aarch64 假设盘点与 0.1 剩余任务里的 17 处；不含选项的取舍与推荐，与计划不一致时以计划为准，板的事实随实物核对与上游变化会过时，排入 RISC-V 或答 Q-057 时随那次计划变更复核（设计定）。研究原稿、出处表与下载的数据留在项目组工件目录，不入库。
+25. **调研压缩成一份研究文档入库（负责人已定，D104 的第 3 问；不是推荐项）。** 三份调研压缩成 [krepi 可移植性调研](../research/krepi-portability.md)，放在 `docs/research/` 顶层，是专题研究（[文档元数据](../governance/metadata.md#研究架构治理与产品)），同 ADR-0052 的研究入库。它是背景研究，只留三块板的事实表（每项带出处、可信度，未证实的写明）、先例的要点与对照、krepi 现状里的 aarch64 假设盘点与 0.1 剩余任务里的 17 处；只留调研的判断（先例对照与候选的利弊），不含给负责人的题面、推荐项与负责人的取舍（取舍以本 ADR 为准），与计划不一致时以计划为准，板的事实随实物核对与上游变化会过时，排入 RISC-V 或答 Q-057 时随那次计划变更复核（设计定）。研究原稿、出处表与下载的数据留在项目组工件目录，不入库。
 
 ## 不采纳的方案
 

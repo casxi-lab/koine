@@ -74,7 +74,7 @@ projects: [krepi]
 
 - 入口：`krepi@06996705:docs/architecture.md:95`「The Pi 5 firmware enters at EL2 with the MMU off.」；QEMU virt 已有 EL1 入口：`krepi@06996705:docs/domains/boot-platform/README.md:86`「at EL1 when the machine has the secure state」。
 - 中断与多核：`krepi@06996705:docs/architecture.md:99`「The BCM2712 uses a GIC-400, not a GICv3.」；`krepi@06996705:docs/architecture.md:112`「PSCI uses SMC on the Pi 5 and HVC on QEMU virt.」。
-- 交接与常驻固件：`krepi@06996705:docs/architecture.md:138`「the kernel takes the address of the」；`krepi@06996705:docs/domains/boot-platform/README.md:91`「BL31 stays resident at EL3 with the PSCI services.」。
+- 交接与常驻固件：`krepi@06996705:docs/architecture.md:138`「the kernel takes the address of the」；`krepi@06996705:docs/domains/boot-platform/README.md:91–92`「BL31 stays resident at EL3 with the PSCI services.」。
 - IOMMU：`krepi@06996705:docs/architecture.md:1118`「the IOMMUs of the BCM2712 and the inbound windows of」。
 
 ### 合起来的范围
@@ -143,7 +143,7 @@ projects: [krepi]
 
 - **甲 构建时生成**（seL4、Zephyr、Hubris 式）：核心输入最少，同 seL4 的“平台验证几乎为零成本”同路；x86 的内存布局与 ACPI 只能运行时取，不成立；Pi 5 的五种内存型号要多镜像或保留运行时内存发现；生成器成为可信项。
 - **乙 运行时由平台层转换**（Zircon 式）：一份镜像覆盖同类板的型号差异，x86 与 UEFI 类的板最顺；ADR-0063 的描述值要改读为转换器的产出，`fdt::cpus` 由“按板描述值核对”改为“产出描述值”，CPU 一侧的陈述要重写。
-- **丙 二者结合**：保留现有证明与“一份镜像多型号”，ADR-0063 的交接检查原样可用（它本来就是固件树对描述值的核对）；代价是两套机制，“实际对期望”的核对规则要自己设计与证明，没有找到同形的先例。负责人取丙（ADR-0065 决策 10）。
+- **丙 二者结合**：保留现有证明与“一份镜像多型号”，ADR-0063 的交接检查原样可用（它本来就是固件树对描述值的核对）；代价是两套机制，“实际对期望”的核对规则要自己设计与证明，没有找到同形的先例。取舍见 ADR-0065 决策 10。
 
 三个候选在页表一侧的代价相同：描述符格式、页表形状与 TLB 语义按指令集架构各一份。
 
@@ -151,7 +151,7 @@ projects: [krepi]
 
 ### 计数与可证明核心
 
-- 可证明核心（`kernel/src`）没有 `cfg(target_arch)`，只有 4 处 `#[cfg(test)]`（如 `krepi@06996705:kernel/src/fdt.rs:53`「#[cfg(test)]」）；`cfg(all(target_arch = "aarch64", target_os = "none"))` 共 96 处、19 个文件，都在 `kernel/arch` 与板。核心之外，`.S` 文件 2 个，`msr`、`mrs` 共 94 处。`kernel/abi` 还没有接口：`krepi@06996705:kernel/abi/src/lib.rs:4`「depend on. No interface is defined yet.」。
+- 可证明核心（`kernel/src`）没有 `cfg(target_arch)`，只有 4 处 `#[cfg(test)]`（如 `krepi@06996705:kernel/src/fdt.rs:53`「#[cfg(test)]」）；按 aarch64 裸机目标写的 `cfg`（`cfg(all(target_arch = "aarch64", target_os = "none"))` 及其含 `not` 与 `cfg_attr` 的写法）所在约 96 行、19 个文件，都在 `kernel/arch` 与板。核心之外，`.S` 文件 2 个，`msr`、`mrs` 共 94 处。`kernel/abi` 还没有接口：`krepi@06996705:kernel/abi/src/lib.rs:4`「depend on. No interface is defined yet.」。
 - 核心里与指令集架构无关、可只证一次的部分是大头，依赖 aarch64 的集中在三处（非测试代码行数；“命中”数 Arm 与板相关的词，如 PSCI、MPIDR、`arm,`、AP、AttrIndx、TLBI、EL0、Pi 5）：
 
 | 部分 | 非测试行 | 命中 | 判断 |
@@ -196,7 +196,7 @@ projects: [krepi]
 | B6 | 内存图与容量按 Pi 5 定 | b、c | 内 | `krepi@06996705:docs/domains/memory/README.md:25`「most 16 GiB in at most 32 banks, the largest Pi 5 model」 | 引入时 |
 | B7 | 早期控制台与 UART | b | 外 | `krepi@06996705:kernel/boards/qemu-virt/src/lib.rs:33`「pub const UART_BASE: usize = 0x0900_0000;」 | 引入时 |
 | B8 | 设备授权只有 MMIO 页 | b | 设计 | `krepi@06996705:docs/architecture.md:177`「An MMIO window and an IRQ binding」 | x86 排入时 |
-| B9 | 固件服务：PSCI 与常驻 BL31 | b | 外与可信项 | `krepi@06996705:docs/domains/boot-platform/README.md:91`「BL31 stays resident at EL3 with the PSCI services.」 | 引入时 |
+| B9 | 固件服务：PSCI 与常驻 BL31 | b | 外与可信项 | `krepi@06996705:docs/domains/boot-platform/README.md:91–92`「BL31 stays resident at EL3 with the PSCI services.」 | 引入时 |
 | B10 | IOMMU 不用于隔离 | b | 设计 | `krepi@06996705:docs/architecture.md:1118`「the IOMMUs of the BCM2712 and the inbound windows of」 | 引入时 |
 | B11 | SoC 共用的代码没有落点 | b | 布局 | `krepi@06996705:docs/conventions/porting.md:86`「separate driver layer: the drivers of EL1 are in the architecture crate and」 | 0.2 实例化答 Q-057 时 |
 | B12 | 协处理器（RP1；RT24、A100；MCU、R52、DSP） | b | 外 | `krepi@06996705:docs/architecture.md:1035`「On the Pi 5, PCIe and RP1 bring-up uses the independent reset controller」 | 引入时 |
