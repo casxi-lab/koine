@@ -338,9 +338,10 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   `context` segment or a pointer of a legacy document carries `lifecycle` and its `successor`s, and
   a pointer to a frozen or archived document its `lifecycle`. Only documents of the bundle have a
   lifecycle: another koine file a context entry names is read through git as before. The other
-  segments (1–7) are the task's own plan row, status row, records and so on: a task of an archived
-  project (cas, kyma) has them in archived files, and they are sliced as before, with no lifecycle
-  (koine's `docs/governance/documents.md#生命周期`: lifecycles do not change the two layers).
+  segments (1–8) have no lifecycle: the task's own plan row, status row, records and so on (a task
+  of an archived project, cas or kyma, has them in archived files, and they are sliced as before),
+  and the component sections, which come from the implementation repositories (koine's
+  `docs/governance/documents.md#生命周期`: lifecycles do not change the two layers).
 - Context entries (the 上下文条目 of koine's `docs/governance/metadata.md`): a koine path, or
   another repository's `<repository>@<commit>:<path>`, either followed by `#` and the anchor of a
   Markdown heading. An entry gives the whole file, or the section from the heading with that
@@ -356,7 +357,7 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   a file at that commit. The key is not read at all, and the output says so, when the bundle's
   start-record template (`templates/task-start.md`) has no `context` key in its front matter: the
   bundle was read at a commit from before the key. A task without a start record, or whose latest
-  start record has no `context` key, has no item 8; the output says which. A leading `./` of an
+  start record has no `context` key, has no item 9; the output says which. A leading `./` of an
   entry's path is dropped (`./plans/koine.md` is `plans/koine.md`).
 - Pointers: what the segments (all of them, before the cap) cite, each once, in the order first
   cited, without the text: its title, path, commit and size in bytes. In this order:
