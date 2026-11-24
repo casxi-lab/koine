@@ -195,7 +195,8 @@ describe('the coverage of a counted pair', () => {
       seg('component', 'docs/domains/m/pt/contract.md', '## Entry points\n', { repo: 'krepi' }),
       seg('status-row', 'progress/projects/krepi-0.1.md', '| t | `docs/unique.md` |\n', { cut: 'dropped', keptBytes: 0, text: '' }),
       seg('dependency', 'progress/history/krepi/2026-11-01-f00-t09-start.md', '# dropped\n', { cut: 'dropped', keptBytes: 0, text: '' }),
-    ], [ptr('adr', 'docs/decisions/0001-a.md'), ptr('architecture', 'archive/docs/architecture/overview.md'), ptr('contract', 'docs/c/contract.md', 'kalyx'), ptr('context', 'docs/research/r.md')]);
+    ], [ptr('adr', 'docs/decisions/0001-a.md'), ptr('architecture', 'archive/docs/architecture/overview.md'), ptr('contract', 'docs/c/contract.md', 'kalyx'),
+      ptr('contract', 'docs/domains/m/pt/contract.md', 'krepi'), ptr('context', 'docs/research/r.md')]);
     const pairs: ReplayPair[] = [
       counted('casxi-build', 'docs/decisions/0001-a.md'), counted('casxi-build', 'progress/history/krepi/2026-11-01-f00-t00-start.md'),
       counted('casxi-build', 'docs/old.md'), counted('casxi-build', 'docs/architecture/overview.md'), counted('casxi-build', 'docs/proposals/p.md'),
@@ -212,7 +213,7 @@ describe('the coverage of a counted pair', () => {
       ['docs/proposals/p.md', 'named', undefined, false, ['task-row']],
       ['docs/unique.md', 'uncovered', undefined, false, []],                    // only in a dropped segment
       ['docs/research/r.md', 'uncovered', undefined, false, []],                // a context pointer is no coverage
-      ['docs/domains/m/pt/contract.md', 'segment', 'component', true, undefined],
+      ['docs/domains/m/pt/contract.md', 'segment', 'component', true, undefined],  // a segment before a pointer of the same file
       ['docs/c/contract.md', 'pointer', 'contract', false, undefined],
       ['docs/n.md', 'named', undefined, false, undefined],
       ['AGENTS.md', undefined, undefined, undefined, undefined],                // not counted: not judged
