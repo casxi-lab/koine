@@ -16,6 +16,13 @@
 // - `contentShard` is the shard name WITHOUT ".json"; the text is in data/docs/<shard>.json under
 //   the entity id (so an ADR's text is keyed `ADR-NNNN`, a record's by its path).
 // - Optional fields are left out when unknown (never null); lists are present and may be empty.
+//
+// "Component" has two meanings here. The component repositories are the implementation and frozen
+// repositories other than casxi-build (krepi, kalyx, …, casxi-system: extractor/sources/components.ts,
+// COMPONENT_KEYS, the `component-pr` events and the PRs and tags read from them). The entity kind
+// 'component' (Component) is one directory of contract-type documents inside one of the four
+// implementation repositories krepi, kalyx, kosmo and kyto, or such a repository's architecture
+// document (extractor/sources/contracts.ts); its headings are Section entities.
 
 /** Project keys. Frozen and archived predecessors are projects too, shown as frozen lanes or nodes. */
 export type ProjectId =
@@ -65,7 +72,8 @@ export type EntityKind =
   | 'stage'                           // R00–R06
   | 'capability' | 'interface'        // CAP-01–23, IF-01–…
   | 'scope-item'                      // target-scope entry (「名称」) not yet instantiated
-  | 'sample';                         // kyto 样件登记 rows
+  | 'sample'                          // kyto 样件登记 rows
+  | 'component' | 'section';          // contract-type documents of krepi, kalyx, kosmo, kyto and their headings
 
 /**
  * Entity identifiers (also the URL key after /e/):
@@ -85,6 +93,8 @@ export type EntityKind =
  *   without a PR are `casxi-build@<sha7>`); tag `tag:kalyx/v0.1.0` (`tag:<repo>/<name>`)
  * - stage `R03`; capability `CAP-13`; interface `IF-12`
  * - scope item `scope:krepi:CM5 板级支持`; sample `sample:<project>:<n>`
+ * - component `component:<repo>/<name>` (`component:krepi/page-tables`, `component:kosmo/architecture`);
+ *   section `section:<repo>:<path>#<anchor>` (`section:krepi:docs/domains/memory/page-tables/contract.md#entry-points`)
  */
 export type EntityId = string;
 
@@ -286,6 +296,38 @@ export interface Task extends EntityBase {
   reserved?: { runnable: boolean };
   /** Finding events stated in the status note ("KD-129 新登记", "KD-103 改写", kosmo "建议归本任务的发现"). */
   findingEvents?: { finding: EntityId; event: 'registered' | 'deleted' | 'rewritten' | 'suggested' }[];
+  /**
+   * The components (Component) the task names, in order of first mention: its row (交付物, then
+   * D1…Dn; not 不含), then each of its own records (HistoryRecord.task is the task) in order — the
+   * record's `artifacts`, its text, its `context` key. Absent when it names none (extractor/component-refs.ts).
+   */
+  components?: TaskComponent[];
+}
+
+/** One component a task names (Task.components). */
+export interface TaskComponent {
+  component: EntityId;
+  /** Where the task names it: one entry per source, cell or record, and form, at its first line. */
+  refs: ComponentRef[];
+}
+
+/**
+ * How a task names a component. `form`: 'at' `<repo>@<commit>:<path>`; 'url' a GitHub file or
+ * directory link into the repository; 'path' a backticked path with a `/` (read in the repository
+ * of the task's project in its row, of the record's directory in a record; never in a koine
+ * record); 'artifact' an entry of the record's `artifacts`; 'context' an entry of the record's
+ * `context` key; 'name' (row only) `<name> 组件` or `` `<name>` 组件`` (a component name of the
+ * task's repository other than `architecture`, any case) or `` `<dir>` 组件`` (a directory path).
+ */
+export interface ComponentRef {
+  source: 'row' | 'record' | 'context';
+  /** source 'row': the cell, `deliverable` or a criterion key (`D3`). */
+  cell?: string;
+  /** source 'record' and 'context': the record. */
+  record?: EntityId;
+  form: 'at' | 'url' | 'path' | 'artifact' | 'context' | 'name';
+  /** Line of the record's file (source 'record', forms 'at', 'url' and 'path'). */
+  line?: number;
 }
 
 export interface Criterion extends EntityBase {
@@ -799,9 +841,69 @@ export interface Sample extends EntityBase {
   basis: Md; quantity: Md; state: Md; records: EntityId[];
 }
 
+/**
+ * The kinds of contract-type documents: a file named `contract.md`, `requirements.md`,
+ * `specification.md` or `proof.md` anywhere in an implementation repository, and the repository's
+ * `docs/architecture.md`.
+ */
+export type ContractDoc = 'contract' | 'requirements' | 'specification' | 'proof' | 'architecture';
+
+/**
+ * A component of an implementation repository (krepi, kalyx, kosmo, kyto), read at the head the
+ * extractor reads there (not a component repository; see the note at the top): the directory that
+ * holds one or more of the four file names (`docs/domains/memory/page-tables`, named by its last
+ * segment), or the repository-level component `architecture`, the file `docs/architecture.md`.
+ * Within one repository a later component (by path) whose name an earlier one has is named by its
+ * path instead (warning `component-name-duplicate`). The text is not in the bundle: read it at
+ * `src.sha` through git.
+ */
+export interface Component extends EntityBase {
+  kind: 'component';
+  project: ProjectId;
+  repo: string;
+  name: string;
+  /** The directory, or `docs/architecture.md` for `architecture`. */
+  path: string;
+  /** krepi: the domain, for a directory `docs/domains/<domain>/<component>`. */
+  domain?: string;
+  /** Its files, in the order contract, requirements, specification, proof, architecture. */
+  documents: ComponentFile[];
+  /** Its sections (Section ids), file by file in `documents` order, each file's by line. */
+  sections: EntityId[];
+}
+
+export interface ComponentFile {
+  path: string;
+  doc: ContractDoc;
+  bytes: number;
+  sha256: string;
+}
+
+/**
+ * A section of a contract-type document: an ATX heading of any level with the lines it governs,
+ * from the heading line to the line before the next ATX heading of the same or a higher level, else
+ * to the last line (as the slice command reads a heading anchor where every heading of the file is
+ * an ATX line; sources/contracts.ts). `title` is the heading's plain text;
+ * `bytes` the UTF-8 bytes of those lines, each with its newline; `src` the repository, path, the head
+ * read, the lines and the anchor (GitHub's, `-1`, `-2` for repeats).
+ */
+export interface Section extends EntityBase {
+  kind: 'section';
+  project: ProjectId;
+  component: EntityId;
+  doc: ContractDoc;
+  depth: number;
+  anchor: string;
+  line: number;
+  endLine: number;
+  bytes: number;
+  src: SourceRef;
+}
+
 export type Entity =
   | Project | Version | Checkpoint | Milestone | Task | Criterion | Adr | Decision | Finding
-  | OwnerDecision | HistoryRecord | Doc | PullRequest | Commit | Tag | Stage | Capability | ScopeItem | Sample;
+  | OwnerDecision | HistoryRecord | Doc | PullRequest | Commit | Tag | Stage | Capability | ScopeItem | Sample
+  | Component | Section;
 
 /**
  * Typed relation. Directions:
@@ -957,7 +1059,8 @@ export interface DocShard { [docId: EntityId]: string }
 
 /**
  * data/search.json: prebuilt search documents (the site builds the index in a worker). Criteria have no
- * document of their own (their text is folded into their task's); `project` is omitted for entities
+ * document of their own (their text is folded into their task's), nor have sections (their titles are
+ * folded into their component's); `project` is omitted for entities
  * (the site reads it from core.json); entity fields and document text share one document.
  */
 export interface SearchDoc { id: EntityId; kind: EntityKind; title: string; project?: ProjectId; text: string }
