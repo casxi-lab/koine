@@ -1,3 +1,8 @@
+---
+kind: governance
+projects: [build]
+---
+
 # Linear 同步规则
 
 本仓的计划、当前状态和历史证据是工程依据，Linear 只保存管理摘要。实体标识与最近实际回读见 [Linear 登记](../../progress/linear.md)，层级/命名/编号见 [跟踪约定](tracking.md)。本页是否冻结等 krepi 0.1 的 OD-K05（[ADR-0058](../decisions/0058-koine-architecture-split.md) 决策 10、14）：选停用时承接者是 [跟踪约定](tracking.md) 中写停用的一句，本页冻结并迁入归档；选恢复同步时本页仍为 active，由恢复同步的任务按 krepi 改写。

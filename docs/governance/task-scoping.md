@@ -1,3 +1,8 @@
+---
+kind: governance
+projects: [build, krepi, kalyx, kosmo, kyto, koine]
+---
+
 # 任务边界与防扩张规则
 
 本规则适用于 krepi、kalyx、kosmo、kyto 与 koine 各阶段计划中的全部任务（`krepi/<阶段>/<主线><序号>/T<序号>`、`kalyx/<版本>/<主线><序号>/T<序号>`、`kosmo/<版本>/<主线><序号>/T<序号>`、`kyto/<版本>/<主线><序号>/T<序号>`、`koine/<版本>/<主线><序号>/T<序号>`，主线 F、V、P，kyto 为 E、M、H，koine 为 G、C、A、X），约束任务怎样定义、怎样开工、每批做什么、什么时候必须停下。它补充 [跟踪约定](tracking.md)、[krepi 交付计划](../../plans/krepi.md)、[kalyx 交付计划](../../plans/kalyx.md)、[kosmo 交付计划](../../plans/kosmo.md)、[kyto 交付计划](../../plans/kyto.md) 与 [koine 交付计划](../../plans/koine.md)；规则冲突时以本页为准。决策理由见 [ADR-0016](../decisions/0016-system-task-scoping.md)；[ADR-0017](../decisions/0017-krepi-refoundation.md) 把适用范围从 System 扩到 krepi，[ADR-0024](../decisions/0024-kalyx-refoundation.md) 决策 7 再扩到 kalyx，[ADR-0030](../decisions/0030-kosmo-project.md) 决策 2 再扩到 kosmo，[ADR-0031](../decisions/0031-kyma-kyto-hardware-line.md) 决策 12 再扩到硬件项目（[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md) 把 kyma 并入 kyto），[ADR-0054](../decisions/0054-koine-project.md) 决策 1 再扩到 koine，TS-01–TS-19 的内容不变。各项目对 TS 条文的现行读法见下文 [读法表](#读法表)；kalyx、kosmo、kyto 与 koine 适用的 krepi 护栏子集见各自交付计划的护栏一节（[kalyx](../../plans/kalyx.md#护栏)、[kosmo](../../plans/kosmo.md#护栏)、[kyto](../../plans/kyto.md#护栏)、[koine](../../plans/koine.md#护栏)）。

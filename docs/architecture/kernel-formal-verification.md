@@ -1,3 +1,8 @@
+---
+kind: architecture
+projects: [krepi]
+---
+
 # 内核形式化验证契约
 
 本页是索引（[ADR-0058](../decisions/0058-koine-architecture-split.md) 决策 1、2）：内核形式化验证的组织以 krepi 的 `docs/formal-verification.md` 为准，各节保留原标题，只写指向（`krepi@5448b88:路径#节`、本仓库的计划，或改写之前的旧版 `koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md#节`）、相关 ADR 与跨项目的分工；KFV-01–KFV-06 的编号留在“通用验收门”一节，各指向承接它的节。决策理由见 [ADR-0008](../decisions/0008-kernel-formal-verification.md)，它对 krepi 的适用方式与 2026-11-03 的计划变更见 [ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)；任务与依赖见 [krepi 交付计划](../../plans/krepi.md) 与 [0.1 阶段计划](../../plans/krepi-0.1.md)，后续阶段的证明范围见 [目标全集](../../plans/krepi-target-scope.md)，实际完成范围只读 [0.1 阶段状态](../../progress/projects/krepi-0.1.md)；本页规则的调研依据见 [已验证内核的开发流程调研](../research/verified-kernel-processes.md)。

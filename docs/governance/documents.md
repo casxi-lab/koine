@@ -1,3 +1,8 @@
+---
+kind: governance
+projects: [build, koine]
+---
+
 # 文档类别与生命周期
 
 本页是 koine 仓库根（`atlas/` 之外）文件的类别、生命周期、冻结清单、归档目录、迁移的例外、入口可达与链接目标的唯一规则，决策理由见 [ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)。YAML 头与计划、状态页中结构化的表见 [文档元数据](metadata.md)；`atlas/` 照实现仓库的规则，不在本页。[类别表](#类别表) 与 [冻结清单](#冻结清单) 两张表由 [`scripts/check_documents.py`](../../scripts/check_documents.py) 直接读取，检查在 check-docs 中运行（见 [检查](#检查)），规则的文字只在本页；抽取器怎样读这两张表由 `koine/0.1/A02/T00` 做。改两张表的列或路径规则的写法时，在同一个 PR 中改本页、检查脚本与测试。
