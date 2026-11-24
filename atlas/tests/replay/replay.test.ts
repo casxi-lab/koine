@@ -92,6 +92,7 @@ beforeAll(() => {
   step('t01-start', {
     [`${H}/2026-11-04-f00-t01-start.md`]: record('start', T(1), [
       `- 依赖：\`${T00_START}\`；决定：[决定](2026-11-03-f00-t01-decision.md)。`, '- 见 [架构](../../../docs/architecture/a.md) 与 ADR-0002。',
+      '- krepi 中的 `docs/w.md`（这份记录没有 `baseline`）。',
     ]),
   });
   step('t01-close', { [`${H}/2026-11-05-f00-t01-close.md`]: record('close', T(1), ['Closed.']) });
@@ -186,6 +187,7 @@ describe('a replay of invented repositories', () => {
       c('docs/decisions/0002-b.md', { status: 'counted', coverage: 'pointer', kind: 'adr', coveredB: false, namedBy: ['shared-criteria'] }),
       c(T00_START, { status: 'counted', coverage: 'segment', kind: 'dependency', coveredB: true, namedBy: [] }),
       c(`${H}/2026-11-03-f00-t01-decision.md`, { status: 'own' }),               // the task's own record, before the start
+      { repo: 'krepi', path: 'docs/w.md', form: 'backtick', status: 'unreadable' },  // no commit: the record has no baseline
     ]);
     expect(pairsOf(T(4))).toEqual([
       c('docs/decisions/0001-a.md', { ...uncovered, namedBy: [] }),
@@ -211,7 +213,7 @@ describe('a replay of invented repositories', () => {
     const krepi = r.projects[0];
     expect(r.projects.map(p => [p.project, p.tasks, p.excluded])).toEqual([['krepi', 3, 1], ['kalyx', 0, 0], ['kosmo', 0, 0], ['kyto', 0, 0], ['koine', 0, 0]]);
     expect(krepi).toEqual(expect.objectContaining({
-      pairs: { counted: 10, own: 4, routine: 2, unreadable: 2 }, coverage: { segment: 1, pointer: 3, named: 1, uncovered: 5 },
+      pairs: { counted: 10, own: 4, routine: 2, unreadable: 3 }, coverage: { segment: 1, pointer: 3, named: 1, uncovered: 5 },
       recall: { covered: 4, counted: 10, percent: 40 }, recallB: { covered: 3, counted: 10, percent: 30 },
       koine: { covered: 4, counted: 7, percent: 57.14 }, repos: { covered: 0, counted: 3, percent: 0 }, truncated: 0,
     }));
@@ -226,7 +228,7 @@ describe('a replay of invented repositories', () => {
     expect(t.code).toBe(0);
     const lines = t.stdout.split('\n');
     expect(lines[0]).toBe(`replay  casxi-build@${C}  pinned krepi@${K2}  not read kalyx kosmo kyto kamp krino kyklo casxi-cas casxi-system`);
-    expect(lines[1]).toMatch(/^project  krepi  tasks 3, excluded 1  pairs counted 10, own 4, routine 2, unreadable 2  coverage segment 1, pointer 3, named 1, uncovered 5  recall A 40\.00% \(4\/10\), B 30\.00% \(3\/10\); koine 57\.14% \(4\/7\), repositories 0\.00% \(0\/3\)  bytes median \d+, max \d+, truncated 0  kept median \d+, max \d+  must-read median \d+, max \d+ \(krepi\/0\.1\/F00\/T0\d\)$/);
+    expect(lines[1]).toMatch(/^project  krepi  tasks 3, excluded 1  pairs counted 10, own 4, routine 2, unreadable 3  coverage segment 1, pointer 3, named 1, uncovered 5  recall A 40\.00% \(4\/10\), B 30\.00% \(3\/10\); koine 57\.14% \(4\/7\), repositories 0\.00% \(0\/3\)  bytes median \d+, max \d+, truncated 0  kept median \d+, max \d+  must-read median \d+, max \d+ \(krepi\/0\.1\/F00\/T0\d\)$/);
     expect(lines[2]).toMatch(/^project  kalyx  tasks 0, excluded 0  .* recall A - \(0\/0\), B - \(0\/0\); .* must-read median -, max -$/);
     expect(lines[6]).toMatch(/^total  tasks 3, excluded 1  /);
     expect(lines[7]).toBe('summary  recall 40.00% (4/10), the five projects, reading A');
