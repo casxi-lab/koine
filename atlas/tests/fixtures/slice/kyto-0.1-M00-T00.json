@@ -136,6 +136,7 @@
     "record": "progress/history/kyto/2026-11-15-m00-t00-start.md",
     "text": "none: progress/history/kyto/2026-11-15-m00-t00-start.md has no context key"
   },
+  "components": [],
   "pointers": [
     {
       "kind": "adr",

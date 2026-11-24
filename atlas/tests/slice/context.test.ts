@@ -1,4 +1,4 @@
-// The slice command's item 8 (the entries of the latest start record's `context` key) and its
+// The slice command's item 9 (the entries of the latest start record's `context` key) and its
 // pointer layer (slice/main.ts, shared/slice.ts): each form of context entry (a koine document in
 // the bundle, whole or a section; a koine file the bundle does not hold; another repository's file
 // at a commit, whole or a section), each reason an entry is not expanded (anchor not found in the
@@ -195,7 +195,7 @@ const brief = (x: SliceSegment) => [x.id, x.read, x.repo, x.path, x.sha, x.line,
 
 // ------------------------------------------------------------------------------------------------
 
-describe('context entries (item 8)', () => {
+describe('context entries (item 9)', () => {
   it('expands each entry in the order written: bundle sections and files, git sections and files', async () => {
     const s = await sliceOf(T01) as Slice;
     expect(s.context).toEqual({
@@ -220,7 +220,7 @@ describe('context entries (item 8)', () => {
     ]);
     const use = contextSegs(s)[4];
     expect(use).toMatchObject({ kind: 'context', anchor: 'use', keptBytes: use.bytes, text: text(README.slice(4, 12)) });
-    // Item 8 comes after items 1-7.
+    // Item 9 comes after items 1-8.
     expect(s.segments.findIndex(x => x.kind === 'context')).toBe(s.segments.length - 9);
     expect(s.bytes).toBe(s.segments.reduce((t, x) => t + x.bytes, 0));
   });

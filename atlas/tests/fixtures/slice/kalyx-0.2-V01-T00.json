@@ -723,6 +723,85 @@
     "record": "progress/history/kalyx/2026-11-14-v01-t00-start.md",
     "text": "none: progress/history/kalyx/2026-11-14-v01-t00-start.md has no context key"
   },
+  "components": [
+    {
+      "component": "component:kalyx/terms",
+      "refs": [
+        {
+          "source": "record",
+          "record": "progress/history/kalyx/2026-11-14-v01-t00-batch1.md",
+          "form": "artifact"
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kalyx/2026-11-14-v01-t00-review-kxrv3.md",
+          "form": "path",
+          "line": 14
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kalyx/2026-11-14-v01-t00-review-kxrv4.md",
+          "form": "path",
+          "line": 14
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kalyx/2026-11-14-v01-t00-review-kxrv5.md",
+          "form": "path",
+          "line": 14
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kalyx/2026-11-14-v01-t00-review-kxrv6.md",
+          "form": "path",
+          "line": 15
+        }
+      ],
+      "sections": 2
+    },
+    {
+      "component": "component:kalyx/architecture",
+      "refs": [
+        {
+          "source": "record",
+          "record": "progress/history/kalyx/2026-11-14-v01-t00-review-kxrv3.md",
+          "form": "path",
+          "line": 33
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kalyx/2026-11-14-v01-t00-review-kxrv4.md",
+          "form": "path",
+          "line": 33
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kalyx/2026-11-14-v01-t00-review-kxrv5.md",
+          "form": "path",
+          "line": 34
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kalyx/2026-11-14-v01-t00-review-kxrv6.md",
+          "form": "path",
+          "line": 34
+        }
+      ],
+      "sections": 0
+    },
+    {
+      "component": "component:kalyx/numbers",
+      "refs": [
+        {
+          "source": "record",
+          "record": "progress/history/kalyx/2026-11-14-v01-t00-review-kxrv3.md",
+          "form": "path",
+          "line": 33
+        }
+      ],
+      "sections": 2
+    }
+  ],
   "pointers": [
     {
       "kind": "adr",
@@ -750,6 +829,62 @@
       "path": "docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md",
       "sha": "0ac94b306c068a141ee1f98ce5df83f7801b74cf",
       "bytes": 73454
+    },
+    {
+      "kind": "component",
+      "id": "section:kalyx:docs/components/terms/contract.md#interface",
+      "title": "Interface",
+      "repo": "kalyx",
+      "path": "docs/components/terms/contract.md",
+      "bytes": 3286,
+      "component": "component:kalyx/terms",
+      "take": "heading",
+      "note": {
+        "reason": "repository-unreadable",
+        "text": "repository kalyx is not readable: there is no git checkout of it"
+      }
+    },
+    {
+      "kind": "component",
+      "id": "section:kalyx:docs/components/terms/contract.md#current-deviations",
+      "title": "Current deviations",
+      "repo": "kalyx",
+      "path": "docs/components/terms/contract.md",
+      "bytes": 77,
+      "component": "component:kalyx/terms",
+      "take": "heading",
+      "note": {
+        "reason": "repository-unreadable",
+        "text": "repository kalyx is not readable: there is no git checkout of it"
+      }
+    },
+    {
+      "kind": "component",
+      "id": "section:kalyx:docs/components/numbers/contract.md#interface",
+      "title": "Interface",
+      "repo": "kalyx",
+      "path": "docs/components/numbers/contract.md",
+      "bytes": 4015,
+      "component": "component:kalyx/numbers",
+      "take": "heading",
+      "note": {
+        "reason": "repository-unreadable",
+        "text": "repository kalyx is not readable: there is no git checkout of it"
+      }
+    },
+    {
+      "kind": "component",
+      "id": "section:kalyx:docs/components/numbers/contract.md#current-deviations",
+      "title": "Current deviations",
+      "repo": "kalyx",
+      "path": "docs/components/numbers/contract.md",
+      "bytes": 77,
+      "component": "component:kalyx/numbers",
+      "take": "heading",
+      "note": {
+        "reason": "repository-unreadable",
+        "text": "repository kalyx is not readable: there is no git checkout of it"
+      }
     }
   ]
 }

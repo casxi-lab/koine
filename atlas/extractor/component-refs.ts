@@ -31,9 +31,15 @@
 // records are history (a file moved since, a path of another repository), and a component a
 // PLANNED task is to create does not exist yet. References into a repository the extractor did not
 // read, and the tasks of such a repository, are left out of both.
+//
+// The references written with `#anchor` that name a component file (TaskRefs.anchors) are what the
+// slice command takes sections by (slice/main.ts, the `component` segments); the join does not
+// use them. The anchor is read as GitHub writes it (percent-escapes decoded) without the characters
+// at its end that no GitHub anchor has (sectionAnchor: `#scope,` and `#scope。` name `scope`).
 
 import type { Artifact, Component, ComponentRef, ContextEntry, Criterion, EntityId, SourceRef, Task, TaskComponent } from '../shared/model.ts';
 import { frontMatterSpan } from './lib/frontmatter.ts';
+import { normalizeFragment } from './lib/slug.ts';
 import { CONTRACT_FILES, CONTRACT_REPOS } from './sources/contracts.ts';
 
 const REPOS: ReadonlySet<string> = new Set(CONTRACT_REPOS);
@@ -100,6 +106,33 @@ export function resolveComponent(index: ComponentIndex, repo: string, raw: strin
   const hits = new Set<EntityId>();
   for (const [path, id] of index.paths.get(repo) ?? []) if (path.endsWith(`/${p}`)) hits.add(id);
   return hits.size === 1 ? [...hits][0] : undefined;
+}
+
+/**
+ * The component file `path` names in `repo` at the head read (as resolveComponent reads it, but a
+ * file only), or undefined: the path is a component file, or exactly one component file or
+ * directory ends with `/<path>` and it is a file.
+ */
+export function resolveFile(index: ComponentIndex, repo: string, raw: string): string | undefined {
+  const p = refPath(raw);
+  const id = resolveComponent(index, repo, raw);
+  if (!id) return undefined;
+  if (index.files.get(`${repo}\u0000${p}`) === id) return p;
+  const ends = (index.paths.get(repo) ?? []).filter(([path]) => path.endsWith(`/${p}`));
+  return ends.length === 1 && index.files.get(`${repo}\u0000${ends[0][0]}`) === id ? ends[0][0] : undefined;
+}
+
+/**
+ * The heading anchor a reference writes after its first `#`: percent-escapes decoded
+ * (lib/slug.ts normalizeFragment), then without the characters at its end that no GitHub anchor
+ * has (an anchor holds letters, marks, numbers, `-` and `_` only), such as a sentence's `,`, `.`,
+ * `；` or `。`. Undefined without a `#` or when nothing is left.
+ */
+export function sectionAnchor(raw: string): string | undefined {
+  const k = raw.indexOf('#');
+  if (k < 0) return undefined;
+  const a = normalizeFragment(raw.slice(k + 1)).replace(/[^\p{L}\p{M}\p{N}_-]+$/u, '');
+  return a === '' ? undefined : a;
 }
 
 /** Whether an unresolved path is reported: a directory and one of the four file names, or `docs/architecture.md`. */
@@ -189,11 +222,27 @@ export interface OwnRecord {
   text?: string;
 }
 
+/** A reference written with `#anchor` that names a component file (the slice command's anchors). */
+export interface AnchorRef {
+  component: EntityId;
+  repo: string;
+  /** The component file, as the head read has it. */
+  path: string;
+  /** The anchor (sectionAnchor). */
+  anchor: string;
+  /** Where it is written: the row, or a record (its text at `line`, its artifacts or its context key). */
+  source: ComponentRef['source'];
+  record?: EntityId;
+  line?: number;
+}
+
 export interface TaskRefs {
   components: TaskComponent[];
   unresolved: UnresolvedRef[];
   /** A task of a repository read that names no component. */
   none: boolean;
+  /** The references that name a component file with `#anchor`, in the order written. */
+  anchors: AnchorRef[];
 }
 
 /** The text with its front matter replaced by blank lines (line numbers kept), and the lines it spanned. */
@@ -224,6 +273,7 @@ export function taskComponents(
   const order: EntityId[] = [];
   const refs = new Map<EntityId, Map<string, ComponentRef>>();
   const unresolved: UnresolvedRef[] = [];
+  const anchors: AnchorRef[] = [];
   const hit = (id: EntityId, ref: ComponentRef) => {
     let m = refs.get(id);
     if (!m) {
@@ -237,8 +287,17 @@ export function taskComponents(
   const take = (repo: string, path: string, ref: ComponentRef, where: string, src: SourceRef | undefined, report = namesContractFile(path)) => {
     if (!index.read.has(repo)) return;
     const id = resolveComponent(index, repo, path);
-    if (id) hit(id, ref);
-    else if (report) unresolved.push({ repo, path, form: ref.form, where, ...(src ? { src } : {}) });
+    if (id) {
+      hit(id, ref);
+      const anchor = sectionAnchor(path);
+      const file = anchor === undefined ? undefined : resolveFile(index, repo, path);
+      if (anchor !== undefined && file !== undefined) {
+        anchors.push({
+          component: id, repo, path: file, anchor, source: ref.source,
+          ...(ref.record !== undefined ? { record: ref.record } : {}), ...(ref.line !== undefined ? { line: ref.line } : {}),
+        });
+      }
+    } else if (report) unresolved.push({ repo, path, form: ref.form, where, ...(src ? { src } : {}) });
   };
   const own = REPOS.has(task.project) ? task.project : undefined;
 
@@ -278,5 +337,5 @@ export function taskComponents(
   }
 
   const components = order.map(id => ({ component: id, refs: [...refs.get(id)!.values()] }));
-  return { components, unresolved, none: components.length === 0 && own !== undefined && index.read.has(own) };
+  return { components, unresolved, none: components.length === 0 && own !== undefined && index.read.has(own), anchors };
 }
