@@ -1,3 +1,10 @@
+---
+kind: architecture
+projects: [krepi, krino]
+lifecycle: legacy
+successor: [KD-214, plans/krepi-target-v0.4.md, plans/krepi-target-v0.8.md, krino:docs/scope.md]
+---
+
 # Python、形式化与本地工具链契约
 
 Python 以及本地形式化编译、运行、检查为必需交付；Lean/Lake 是明确的兼容目标。版本与引擎选择不改变要求，原由 [System 计划](../../archive/plans/archive/system.md)、现由 [krepi 目标全集 0.4](../../plans/krepi-target-v0.4.md) 与 [0.8](../../plans/krepi-target-v0.8.md) 的 Python 与 Lean 各行统一定义任务、依赖和稳定 ABI 门。本页为 legacy（[ADR-0058](../decisions/0058-koine-architecture-split.md) 决策 10）：平台适配层的七类边界与必需验收门的承接者是 krepi 的 `application-services` 域，验收的承接者是上述 krepi 目标全集 0.4 与 0.8 的 Python 与 Lean 各行，Lean/Lake 工作台一侧在 `krino@91e00a4:docs/scope.md`；冻结等 krepi 的 `application-services` 域页合并（krepi 0.1 的 KD-214：域页最早随 krepi 0.2 的「文档服务与应用平台」建立），合并之后冻结并迁入归档。

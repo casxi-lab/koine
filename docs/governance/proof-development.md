@@ -1,3 +1,8 @@
+---
+kind: governance
+projects: [krepi, kalyx]
+---
+
 # 以证明约束内核功能开发
 
 本规范适用于 krepi 的新增内核行为及对既有内核行为的修改。2026-11-03 之前它约束已冻结的 casxi-system，归档计划与当时的历史记录引用本页时，指当时的版本。krepi 采用规格先行：有证明任务的组件，先由契约行写出组件的 `requirements.md` 与 `contract.md`，再由规格任务写出可执行的 Lean 规格、不变量与性质，然后才实现与精化；Lean 4 + Charon/Aeneas 是 Rust 实现精化主线。F 任务与 V 任务按各自任务行分别关闭（[TS-13](task-scoping.md#范围归属)，krepi 的读法见 [条文对应](../../plans/krepi.md#任务行与执行)）。技术证明边界见 [形式化契约](../architecture/kernel-formal-verification.md)，责任见 [仓库地图](repositories.md)，任务与依赖见 [krepi 交付计划](../../plans/krepi.md) 与 [0.1 阶段计划](../../plans/krepi-0.1.md)，2026-11-03 计划变更的决定见 [ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)，规则的调研依据见 [已验证内核的开发流程调研](../research/verified-kernel-processes.md)。本规范是版本化开发要求，不代表远端 CI、分支保护或全量覆盖已经部署；实际状态只读 [0.1 阶段状态](../../progress/projects/krepi-0.1.md)。

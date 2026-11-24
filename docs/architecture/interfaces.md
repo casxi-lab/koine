@@ -1,3 +1,8 @@
+---
+kind: architecture
+projects: [krepi, kalyx, kosmo, kyto, kamp, krino, kyklo]
+---
+
 # 跨仓库接口与未决项
 
 本文件协调接口语义和配合要求。具体 Rust 类型、电路和机械模型随所属仓库维护；每次联合验收记录它们的精确版本。

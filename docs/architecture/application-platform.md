@@ -1,3 +1,8 @@
+---
+kind: architecture
+projects: [krepi, kosmo]
+---
+
 # 可扩展应用平台设计
 
 本设计落实 [ADR-0003](../decisions/0003-extensible-application-platform.md) 与 [ADR-0005](../decisions/0005-rust-microkernel.md)。微内核保护域、启动授权、IPC/共享缓冲及故障恢复由 [微内核架构](microkernel.md) 统一定义；本文维护应用与服务语义。架构方向已采纳；内核 ABI 的版本规则见 ADR-0021（第一版为 v1），服务协议与文档格式仍是草案；它描述未来交付，不能据此推断任何接口或应用已实现。实际验收见 [krepi 0.1 阶段状态](../../progress/projects/krepi-0.1.md) 与 [kosmo 0.1 阶段状态](../../progress/projects/kosmo-0.1.md)，具体实现顺序、源码落点与必需验收门见 [krepi 目标全集](../../plans/krepi-target-scope.md) 与 [kosmo 目标全集](../../plans/kosmo-target-scope.md)。

@@ -1,3 +1,8 @@
+---
+kind: product
+projects: [krepi, kalyx, kosmo, kyto, kamp, krino, kyklo]
+---
+
 # 最终产品目标与 TI-Nspire 功能对照
 
 - 确认日期：2026-10-08。

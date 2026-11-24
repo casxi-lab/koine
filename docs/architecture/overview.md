@@ -1,3 +1,8 @@
+---
+kind: architecture
+projects: [krepi, kalyx, kosmo, kyto]
+---
+
 # 总体施工图
 
 ## 已确认方向

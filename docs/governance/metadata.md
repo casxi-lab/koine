@@ -1,3 +1,8 @@
+---
+kind: governance
+projects: [build, krepi, kalyx, kosmo, kyto, koine]
+---
+
 # 文档元数据
 
 本页是协调仓库（koine，原 casxi-build）文档中结构化元数据的唯一规则：ADR、提案、历史记录、模板与研究、架构、治理、产品文档开头的 YAML 头（front matter），以及计划与状态页中结构化的表。决策理由见 [ADR-0042](../decisions/0042-document-metadata.md)；研究、架构、治理与产品文档的字段见 [ADR-0057](../decisions/0057-koine-document-fields.md)。YAML 头由 `scripts/check_metadata.py` 检查，它在 `scripts/check-docs.py` 的检查链中运行；本仓库 `atlas/` 中的抽取器（atlas）读取这些数据生成项目追踪网站，生成的索引只在网站的数据包中，不写入仓库的文档（[ADR-0054](../decisions/0054-koine-project.md) 决策 3）。增改种类、键或枚举值时，在同一个 PR 中改本页、模板、检查脚本与测试，并写一份维护记录。文件的类别、生命周期、冻结清单与归档目录不在本页，见 [文档类别与生命周期](documents.md)（[ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)）。
@@ -308,12 +313,12 @@ successor: [krepi:docs/conventions/smp.md]
 | `docs/proposals/` 中 `cas-*.md` 以外的文件 | 必需（提案回填之前，ADR-0042 合并时已有的提案可以没有） |
 | `progress/history/` 下 krepi、kalyx、kosmo、kyto、koine、kyma 与 maintenance 目录中以日期开头的记录 | 必需（记录回填之前只要求文件名日期不早于 `REQUIRED_FROM` 的，kyma 的可以有） |
 | `templates/`（不含 `cas-proposal-record.md`） | 必需 |
-| `docs/research/`、`docs/architecture/`、`docs/governance/` 与 `docs/product/`（冻结清单中的除外） | 加入日期不早于 `FOUR_KINDS_FROM` 的与还没有提交的必需；其余有就检查，`koine/0.1/C00/T01` 回填之后全部必需 |
+| `docs/research/`、`docs/architecture/`、`docs/governance/` 与 `docs/product/`（冻结清单中的除外） | 必需（`koine/0.1/C00/T01` 回填之前只要求加入日期不早于 `FOUR_KINDS_FROM` 的与还没有提交的） |
 | 其他 Markdown 文件，包括计划、状态页、冻结的归档、冻结清单中的四类文档与 System、CAS 的历史记录 | 不用 |
 
 `ADR_REQUIRED_FROM` 原为 ADR-0042 的编号，ADR 回填后为 1；`REQUIRED_FROM` 是 ADR-0042 合并日的次日，记录回填之后不再决定哪里必需，只用来区分 ADR-0042 之前写成的记录：文件名日期早于它的记录才可以保留 [批次记录](#批次记录) 所说的两种旧写法。两者都是 `scripts/check_metadata.py` 中的常量；ADR-0042 合并时已有的提案曾列在常量 `PROPOSALS_WITHOUT_METADATA` 中，提案回填后按 ADR-0042 决策 14 删去（[维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-require.md)）。`LATER_CHANGE_ERRORS` 自 ADR 回填起为真，缺少“后续变更”注记是错误。
 
-研究、架构、治理与产品文档的文件名没有日期，以 git 中的加入日期区分新旧（[ADR-0057](../decisions/0057-koine-document-fields.md) 决策 14、16）：`FOUR_KINDS_FROM` 是 ADR-0057 合并日的次日；加入日期是最近一次加入该路径的非合并提交的作者日期（America/Los_Angeles，变基不改它），只由合并提交加入的（解决冲突时加入，各父提交都没有它）取该合并提交的作者日期，改名按新路径算加入；还没有提交（未跟踪或只暂存）的文件算新增。浅克隆读不到加入日期，这时不要求并给一条警告；CI 的检出带完整历史。`koine/0.1/C00/T01` 回填之后把要求扩到全部（其 D4）。
+研究、架构、治理与产品文档的文件名没有日期，回填之前以 git 中的加入日期区分新旧（[ADR-0057](../decisions/0057-koine-document-fields.md) 决策 14、16）：加入日期不早于 `FOUR_KINDS_FROM`（ADR-0057 合并日的次日）的与还没有提交的必需，其余有就检查。`koine/0.1/C00/T01` 回填了此前加入的文件，并把要求扩到这四类中不在冻结清单上的全部文件（其 D4）：`FOUR_KINDS_FROM` 与从 git 读取加入日期的部分随之从 `scripts/check_metadata.py` 删去，已提交、还没有提交与浅克隆中的文件一样检查，浅克隆也不再给警告。
 
 开工记录的 `context` 不是必填键（[ADR-0056](../decisions/0056-koine-context-and-assignees.md) 决策 1、16）：同一脚本中的常量 `CONTEXT_FROM` 是 ADR-0056 合并日的次日；文件名日期不早于它的开工记录照 [开工记录](#开工记录) 写，没有可列的不写；早于它的写成于这条规则之前，不回填，有这个键是错误。
 

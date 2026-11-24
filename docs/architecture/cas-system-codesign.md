@@ -1,3 +1,8 @@
+---
+kind: architecture
+projects: [krepi, kalyx]
+---
+
 # CAS 与系统组件协同设计
 
 本文件将 CAS 工作负载转成内核、标准库、系统服务、UI 和整机的共同设计要求，接入既有 [路线图](../../plans/roadmap.md)、[krepi 目标全集](../../plans/krepi-target-scope.md)、[kalyx 目标全集](../../plans/kalyx-target-scope.md)（原为 已归档的[System 工作包](../../archive/plans/archive/system.md)）与 [性能门](microkernel.md)。这里定义计划和验收方法，实际状态只在 [krepi 0.1 阶段状态](../../progress/projects/krepi-0.1.md) 与 [kalyx 0.2 阶段状态](../../progress/projects/kalyx-0.2.md) 维护；设计参考不构成本项目的性能证据。

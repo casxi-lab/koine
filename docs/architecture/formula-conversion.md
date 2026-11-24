@@ -1,3 +1,8 @@
+---
+kind: architecture
+projects: [kalyx, kosmo]
+---
+
 # IF-03 公式转换约定
 
 本页是 [接口清单](interfaces.md) 中 IF-03 的约定，参与方是 kosmo（ui）与 kalyx（cas）。它覆盖四件事：编辑结构到 kalyx 输入文本的转换，结果的读取与显示，光标与未完成输入，精确与近似显示。

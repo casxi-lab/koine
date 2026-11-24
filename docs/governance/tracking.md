@@ -1,3 +1,8 @@
+---
+kind: governance
+projects: [build, krepi, kalyx, kosmo, kyto, koine]
+---
+
 # 项目、里程碑、任务与证据约定
 
 ## 标识与职责
