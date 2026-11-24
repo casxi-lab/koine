@@ -18,8 +18,8 @@
 // Exit code 0 with the figures; 1 when koine cannot be read at C, a `--ref` revision does not
 // resolve, or a bundle at some S cannot be made (the extractor fails, or the slice command finds no
 // bundle there); 2 on a usage error. Standard error gets one line per bundle as the run goes; the
-// output has no time and no local path, so the same C and pins give it byte for byte. `env` is also
-// the extractor's environment (PATH included).
+// output has no time, no local path and not the revisions as given, so the same C and pinned
+// commits give it byte for byte. `env` is also the extractor's environment (PATH included).
 //
 // The citation forms and the coverage rules follow the inventory's replay prototype pair by pair
 // (its regular expressions, Python's `\b` and `\d` included), so that its figures can be compared.
@@ -572,10 +572,10 @@ export async function openHeads(revs: Readonly<Record<string, string>>, env: Env
     const rev = revs[key];
     if (rev !== undefined) {
       const sha = await repo.resolveRef(rev);
-      return sha ? { key, ref: rev, head: sha } : { error: `${key}: ${JSON.stringify(rev)} does not resolve to a commit` };
+      return sha ? { key, head: sha } : { error: `${key}: ${JSON.stringify(rev)} does not resolve to a commit` };
     }
     const h = await repo.resolveHead();
-    return h ? { key, ref: h.ref, head: h.sha } : undefined;
+    return h ? { key, head: h.sha } : undefined;
   };
   const c = await head(koine, BUILD);
   if (!c || 'error' in c) {

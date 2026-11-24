@@ -12,10 +12,12 @@ import type { PointerKind, SegmentKind } from './slice.ts';
 /** The five projects whose tasks are replayed, in output order. */
 export type ReplayProject = 'krepi' | 'kalyx' | 'kosmo' | 'kyto' | 'koine';
 
-/** A repository the run read: its key, the revision as given (`origin/main` by default) and the commit. */
+/**
+ * A repository the run read: its key and the commit (C for koine, the pinned head for the others).
+ * The revision as given is not written, so the same commits written otherwise give the same JSON.
+ */
 export interface ReplayRepo {
   key: string;
-  ref: string;
   head: string;
 }
 

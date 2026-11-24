@@ -502,8 +502,9 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
   projects' recall (reading A) and krepi's largest must-read; then one line per task (start
   record, A, S, bytes, must-read, pairs, covered in A and B) and one per excluded task. With
   `--json`, one object of the types in [shared/replay.ts](shared/replay.ts), with every pair and
-  its status and coverage. Neither has a time or a local path: the same C, pins and refs give
-  the same output byte for byte, whether the bundles were reused or made again.
+  its status and coverage. Neither has a time, a local path or the revisions as given: the same C
+  and pinned commits give the same output byte for byte, however the revisions are written and
+  whether the bundles were reused or made again.
 - Exit status: 0 with the figures; 1 when koine cannot be read at C, a `--ref` revision does not
   resolve (or names a repository without a checkout), or a bundle cannot be made (the extractor
   exits non-zero; its log is named on standard error); 2 on a usage error (an unknown option or

@@ -6,7 +6,8 @@
 // only on a side branch. It checks the tasks, A and S, the excluded task, every pair's status and
 // coverage against the real extractor and slice command at S, the must-read, the figures and the
 // text output; that a second run reuses the bundles and a run in a new work directory makes them
-// again, both giving the same JSON byte for byte; that the work directory holds only the bundles
+// again, both giving the same JSON byte for byte (the latter with the same commits written
+// otherwise); that the work directory holds only the bundles
 // and the parse cache and the repositories are unchanged; and the exit codes (a bundle the extractor
 // cannot make, koine missing, a revision that does not resolve, a usage error).
 
@@ -144,7 +145,7 @@ describe('a replay of invented repositories', () => {
   it('exits 0 and reads koine at origin/main and krepi at its origin/main', () => {
     expect(first.stderr).toBe('');
     expect(first.code).toBe(0);
-    expect(r.repos).toEqual([{ key: 'casxi-build', ref: 'origin/main', head: C }, { key: 'krepi', ref: 'origin/main', head: K2 }]);
+    expect(r.repos).toEqual([{ key: 'casxi-build', head: C }, { key: 'krepi', head: K2 }]);
     expect(r.unread).toEqual(['kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'casxi-cas', 'casxi-system']);
     expect(first.progress).toEqual([
       expect.stringMatching(/^bundle 1\/4 [0-9a-f]{8} made in /), expect.stringMatching(/^bundle 2\/4 /), expect.stringMatching(/^bundle 3\/4 /), expect.stringMatching(/^bundle 4\/4 /),
@@ -246,8 +247,8 @@ describe('a replay of invented repositories', () => {
     expect(again.stdout).toBe(first.stdout);
     const fresh = await run(['--work', join(tmp.dir, 'work-2'), '--json', '--ref', `krepi=${K2}`, '--ref', 'casxi-build=origin/main']);
     expect(fresh.progress.every(l => / made in /.test(l))).toBe(true);
-    // The refs as given differ; nothing else does.
-    expect(JSON.parse(fresh.stdout)).toEqual({ ...r, repos: [{ ...r.repos[0] }, { ...r.repos[1], ref: K2 }] });
+    // The same commits written otherwise: the same JSON.
+    expect(fresh.stdout).toBe(first.stdout);
   }, 120_000);
 
   it('writes only the bundles and the parse cache, and changes nothing in the repositories', () => {
@@ -260,7 +261,7 @@ describe('a replay of invented repositories', () => {
   it('pins a repository at a revision for every bundle', async () => {
     const k1 = await run(['--work', join(tmp.dir, 'work-3'), '--json', '--ref', `krepi=${K1.slice(0, 8)}`]);
     const out = JSON.parse(k1.stdout) as Replay;
-    expect(out.repos[1]).toEqual({ key: 'krepi', ref: K1.slice(0, 8), head: K1 });
+    expect(out.repos[1]).toEqual({ key: 'krepi', head: K1 });
     // At K1 the blob link's commit K2 is not reachable from the head.
     expect(out.pairs.find(p => p.path === 'docs/z.md')?.status).toBe('unreadable');
     // Other pins are other bundles, also in a work directory that has bundles of the same S.
