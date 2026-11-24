@@ -34,7 +34,7 @@
 | koine/0.1/A01/T00 | COMPLETE | PASS | D1–D5 勾选；[开工](../history/koine/2026-11-19-a01-t00-start.md)、[批 1](../history/koine/2026-11-19-a01-t00-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t00-close.md)；纳入 DD-03，登记 DD-21、DD-26；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-19-a01-t01-start.md)、[批 1](../history/koine/2026-11-19-a01-t01-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t01-close.md)；纳入 DD-26，登记 DD-27–DD-29、DD-31；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T02 | COMPLETE | PASS | D1–D6 勾选；D1 49/49；[开工](../history/koine/2026-11-22-a01-t02-start.md)、[批 1](../history/koine/2026-11-23-a01-t02-batch1.md)、[关闭](../history/koine/2026-11-23-a01-t02-close.md)；登记 DD-103–DD-106、DD-109；预算 2 个 `atlas/` 的 PR，用 2 |
-| koine/0.1/A01/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-24-a01-t03-start.md)（纳入 DD-31）；D1 0/249；D3 待负责人决定（OD-D54）；预算 1 个 `atlas/` 的 PR，用 0 |
+| koine/0.1/A01/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-24-a01-t03-start.md)（纳入 DD-31）；D1 0/249；D3 召回 20%、krepi 必读量 ≤1,310,720 字节（OD-D55）；预算 1 个 `atlas/` 的 PR，用 0 |
 | koine/0.1/A01/T04 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-20-a01-t04-start.md)、[批 1](../history/koine/2026-11-20-a01-t04-batch1.md)、[计划变更](../history/koine/2026-11-20-a01-t04-plan-change.md)、[关闭](../history/koine/2026-11-20-a01-t04-close.md)；六个 skill（OD-D13、OD-D15）；登记 DD-40–DD-46、DD-48、DD-49、DD-56–DD-59；预算 2 批，用 2 |
 | koine/0.1/A01/T05 | COMPLETE | PASS | D1–D3 勾选；[开工](../history/koine/2026-11-20-a01-t05-start.md)、[关闭](../history/koine/2026-11-20-a01-t05-close.md)；[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)、[计划变更 2](../history/koine/2026-11-20-g01-t01-plan-change.md)；处置 DD-50–DD-54、DD-59，登记 DD-60–DD-64；预算 1 批，用 1 |
 | koine/0.1/A02/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-20-a02-t00-start.md)、批 [1](../history/koine/2026-11-21-a02-t00-batch1.md)、[2](../history/koine/2026-11-21-a02-t00-batch2.md)、[关闭](../history/koine/2026-11-21-a02-t00-close.md)；纳入 DD-10、DD-12、DD-28，拒绝 DD-18，登记 DD-66、DD-89–DD-96；预算 3 个 `atlas/` 的 PR，用 3 |
@@ -52,7 +52,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
-1. `koine/0.1/A01/T03`（A 线，已开工）：本批判据 D1–D6（批 1，关闭：回放命令；D3 待负责人决定，OD-D54）；剩余预算 1 个 `atlas/` 的 PR。
+1. `koine/0.1/A01/T03`（A 线，已开工）：本批判据 D1–D6（批 1，关闭：回放命令；D3 已冻结，OD-D55）；剩余预算 1 个 `atlas/` 的 PR。
 2. `koine/0.1/C00/T01`（G/C 线，已开工）：本批判据 D1–D6（批 2，关闭：架构、治理与产品 21 份与 D4）；剩余预算 2 批。
 
 ## 待负责人决定
@@ -61,7 +61,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-D54 | `koine/0.1/A01/T03` D3：0.1 阶段门第 3 项的两个目标值：召回目标（五个项目合计、读法 A，关闭时在 main 上的回放不低于它）与 krepi 开工必读量上限（krepi 各任务切片保留的字节加常读文档之和的最大值，不超过它）；候选与依据见[开工记录](../history/koine/2026-11-24-a01-t03-start.md#d3-的候选与追加冻结) | `koine/0.1/A01/T03` D3、D4 | 推荐召回目标 20%、上限 1,310,720 字节（开工读数 21.46%、1,171,304 字节）；回答之前不开批 1 的 `atlas/` PR，回答追加冻结在开工记录末尾 |
 
 ### 已决定
 
@@ -120,6 +119,7 @@
 | OD-D51 | 2026-11-23 | 开 PR 之前问两题，都选推荐项：`koine/0.1/A01/T02` 批 2 的 `atlas/` PR（koine#641）正文的 7 条执行者定都接受，含锚点去掉末尾句末标点、中间不截（负责人选“都接受 (Recommended)”，另一项为“第 1 条另定”）；`context` 已给出的节不重取、而 `context` 段常被上限截掉，登记为 DD-109、承接“—”、留给 0.2（选“登记，承接“—”，留给 0.2 (Recommended)”，另两项为“登记并记 DEFERRED”“不登记”） | [A01/T02 关闭](../history/koine/2026-11-23-a01-t02-close.md#负责人的决定) |
 | OD-D52 | 2026-11-23 | `koine/0.1/C00/T01` 开工，复核与核对之后问三题，都选推荐项：第 1 组 Q1 `docs/research/cas-target/a-special-functions.md` 的 `date` 写 2026-10-13（负责人选“2026-10-13 (Recommended)”，另一项为“2026-10-15”）；Q2 `docs/research/verified-kernel-processes.md` 的 `projects` 写 `[krepi]`（选“[krepi] (Recommended)”，另一项为“[build, krepi]”）；DD-110、DD-111 都登记、承接“—”、留给 0.2（选“都登记，承接“—”，留给 0.2 (Recommended)”，另两项为“都登记并记 DEFERRED”“只登记 DD-110”）；第 2 组在批 2 之前问 | [开工](../history/koine/2026-11-23-c00-t01-start.md#负责人的决定) |
 | OD-D53 | 2026-11-24 | `koine/0.1/C00/T01` 开工记录合并之后问两题，都选推荐项：批 1 现在开，作者 1 + 复核 1（复核即“审查”一条要的那 1 个代理审查），复核提交改正时另加 1 名核对（负责人选“现在开，作者 1 + 复核 1 (Recommended)”，另两项为“现在开，作者 1 + 审查者 2”“先不开”）；`koine/0.1/A01/T03` 在 `koine/0.1/C00/T01` 批 1 合并之后再开工（选“C00/T01 批 1 合并后再开 (Recommended)”，另两项为“现在与批 1 交替进行”“暂不开”） | [C00/T01 批 1](../history/koine/2026-11-24-c00-t01-batch1.md#负责人的决定) |
+| OD-D55 | 2026-11-24 | `koine/0.1/A01/T03` D3，复核与核对之后、开 PR 之前问三题，都选推荐项：0.1 阶段门第 3 项的召回目标 20%（五个项目合计、读法 A；负责人选“20% (Recommended)”，另两项为“21%”“15%”）；krepi 开工必读量上限 1,310,720 字节（选“1,310,720 字节 (Recommended)”，另两项为“1,200,000 字节”“1,572,864 字节”）；开工记录 PR 含召回目标，检查通过后由会话合并（选“检查通过后由会话合并 (Recommended)”，另一项为“你先看 PR 再定”） | [开工](../history/koine/2026-11-24-a01-t03-start.md#追加冻结2026-11-24d3) |
 
 ## 发现登记
 
