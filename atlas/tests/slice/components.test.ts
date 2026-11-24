@@ -324,6 +324,10 @@ describe('component segments', () => {
     const t3 = (await slice([T3, '--data', data], { CASXI_REPOS: repos })).stdout.split('\n');
     expect(t3).toContain(`=== component ${boot.id}  krepi ${boot.src.path}:3-6 @${K1.slice(0, 7)}  truncated: lines 3-4 kept, 17 of 26 bytes; component:krepi/boot, by heading`);
     expect(t3.filter(l => l.startsWith('dropped  dependency'))).toHaveLength(3);
+    // With dropped segments too, the component line comes after their lines and before the pointers.
+    const bootLine = t3.indexOf('component  component:krepi/boot  1 section; row deliverable name');
+    expect(bootLine).toBe(t3.findLastIndex(l => l.startsWith('dropped  ')) + 1);
+    expect(t3[bootLine + 1]).toMatch(/^pointers {2}\d+$/);
   });
 
   it('has an empty component list for a task that names none', async () => {
