@@ -1,0 +1,37 @@
+id	statement	theorem	component	reason	side	disposition	after_statement_pr
+S01	Krepi.SpecProperties.Fdt.CheckPi5BootMemoryConsistent	Krepi.Proofs.Fdt.Checks.checkPi5BootMemoryConsistent	fdt	名称点名 Pi 5	内存一侧	随入口改名为 CheckBootMemoryConsistent，按新入口重写	planned
+S02	Krepi.SpecProperties.Fdt.CheckCpuTopologySupported	Krepi.Proofs.Fdt.Checks.checkCpuTopologySupported	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S03	Krepi.SpecProperties.Fdt.CheckBootStateWellFormed	Krepi.Proofs.Fdt.Checks.checkBootStateWellFormed	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S04	Krepi.SpecProperties.Fdt.CheckBootStateFromHandOver	Krepi.Proofs.Fdt.Checks.checkBootStateFromHandOver	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S05	Krepi.SpecProperties.Fdt.CheckBootStateStartOrder	Krepi.Proofs.Fdt.Checks.checkBootStateStartOrder	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S06	Krepi.SpecProperties.Fdt.DiscoverPi5BootMemoryWellFormed	Krepi.Proofs.Fdt.Discovery.discoverPi5BootMemoryWellFormed	fdt	名称点名 Pi 5	内存一侧	随入口改名为 DiscoverBootMemoryWellFormed，按新入口重写	planned
+S07	Krepi.SpecProperties.Fdt.DiscoverPi5BootMemoryConsistent	Krepi.Proofs.Fdt.Discovery.discoverPi5BootMemoryConsistent	fdt	名称点名 Pi 5	内存一侧	随入口改名为 DiscoverBootMemoryConsistent，按新入口重写	planned
+S08	Krepi.SpecProperties.Fdt.UnreadValuesIgnored	Krepi.Proofs.Fdt.Discovery.unreadValuesIgnored	fdt	命题所用的定义经改写	内存一侧、CPU 一侧	名称不变，按改写后的定义重写	planned
+S09	Krepi.SpecProperties.Fdt.FindAvailableWellFormed	Krepi.Proofs.Fdt.Pi5.findAvailableWellFormed	fdt	定理在 Krepi.Proofs.Fdt.Pi5	内存一侧	名称不变，按新类型重写；定理移出以板命名的证明模块	planned
+S10	Krepi.SpecProperties.Fdt.FindAvailableLowest	Krepi.Proofs.Fdt.Pi5.findAvailableLowest	fdt	定理在 Krepi.Proofs.Fdt.Pi5	内存一侧	名称不变，按新类型重写；定理移出以板命名的证明模块	planned
+S11	Krepi.SpecProperties.Fdt.DiscoverCpusSupported	Krepi.Proofs.Fdt.Cpus.discoverCpusSupported	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S12	Krepi.SpecProperties.Fdt.AffinityRoundTrip	Krepi.Proofs.Fdt.Cpus.affinityRoundTrip	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S13	Krepi.SpecProperties.Fdt.FromPi5WellFormed	Krepi.Proofs.Fdt.Plan.fromPi5WellFormed	fdt	名称点名 Pi 5	内存一侧	随入口改名为 FromBootMemoryWellFormed，按新入口重写	planned
+S14	Krepi.SpecProperties.Fdt.ColdEntryWellFormed	Krepi.Proofs.Fdt.Boot.coldEntryWellFormed	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S15	Krepi.SpecProperties.Fdt.ColdEntryFromHandOver	Krepi.Proofs.Fdt.Boot.coldEntryFromHandOver	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S16	Krepi.SpecProperties.Fdt.ColdEntryStartOrder	Krepi.Proofs.Fdt.Boot.coldEntryStartOrder	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S17	Krepi.SpecProperties.Fdt.PublishPlanFromHandOver	Krepi.Proofs.Fdt.Boot.publishPlanFromHandOver	fdt	命题所用的定义经改写	内存一侧、CPU 一侧	名称不变，按改写后的定义重写	planned
+S18	Krepi.SpecProperties.Fdt.PublishPlanStartOrder	Krepi.Proofs.Fdt.Boot.publishPlanStartOrder	fdt	命题所用的定义经改写	内存一侧、CPU 一侧	名称不变，按改写后的定义重写	planned
+S19	Krepi.SpecProperties.Fdt.PublishTopologyFromHandOver	Krepi.Proofs.Fdt.Boot.publishTopologyFromHandOver	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S20	Krepi.SpecProperties.Fdt.PublishTopologyStartOrder	Krepi.Proofs.Fdt.Boot.publishTopologyStartOrder	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S21	Krepi.SpecProperties.Fdt.StartSecondariesFromHandOver	Krepi.Proofs.Fdt.Boot.startSecondariesFromHandOver	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S22	Krepi.SpecProperties.Fdt.StartSecondariesStartOrder	Krepi.Proofs.Fdt.Boot.startSecondariesStartOrder	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S23	Krepi.SpecProperties.Fdt.PublishPlanWellFormed	Krepi.Proofs.Fdt.Boot.publishPlanWellFormed	fdt	命题所用的定义经改写	内存一侧、CPU 一侧	名称不变，按改写后的定义重写	planned
+S24	Krepi.SpecProperties.Fdt.PublishTopologyWellFormed	Krepi.Proofs.Fdt.Boot.publishTopologyWellFormed	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S25	Krepi.SpecProperties.Fdt.StartSecondariesWellFormed	Krepi.Proofs.Fdt.Boot.startSecondariesWellFormed	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S26	Krepi.SpecProperties.Fdt.NoChoiceAmongDuplicates	Krepi.Proofs.Fdt.Duplicates.noChoiceAmongDuplicates	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S27	Krepi.SpecTests.Fdt.Pi5AcceptsTreeAtLimit	Krepi.Proofs.Fdt.Stp.pi5AcceptsTreeAtLimit	fdt	名称点名 Pi 5	内存一侧	名称不变（点名的是输入所属的板），以该板的描述值调用板中立入口重写，输入与期望不变	planned
+S28	Krepi.SpecTests.Fdt.Pi5RejectsTreeAboveLimit	Krepi.Proofs.Fdt.Stp.pi5RejectsTreeAboveLimit	fdt	名称点名 Pi 5	内存一侧	名称不变（点名的是输入所属的板），以该板的描述值调用板中立入口重写，输入与期望不变	planned
+S29	Krepi.SpecTests.Fdt.Pi5ModelsBuildBootMemoryMaps	Krepi.Proofs.Fdt.Stp.pi5ModelsBuildBootMemoryMaps	fdt	名称点名 Pi 5	内存一侧	名称不变（点名的是输入所属的板），以该板的描述值调用板中立入口重写，输入与期望不变	planned
+S30	Krepi.SpecTests.Fdt.BootMemoryMapRejectsRamAboveCapacity	Krepi.Proofs.Fdt.Stp.bootMemoryMapRejectsRamAboveCapacity	fdt	命题所用的定义经改写	内存一侧	名称不变，按改写后的定义重写	planned
+S31	Krepi.SpecTests.Fdt.CpusAcceptsQemuPair	Krepi.Proofs.Fdt.Stp.cpusAcceptsQemuPair	fdt	名称点名 QEMU	CPU 一侧	名称不变（点名的是输入所属的板），以该板的描述值调用板中立入口重写，输入与期望不变	planned
+S32	Krepi.SpecTests.Fdt.CpusRejectsRepeatedId	Krepi.Proofs.Fdt.Stp.cpusRejectsRepeatedId	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S33	Krepi.Spec.Fdt.Witnesses.DiscoverPi5BootMemoryNoBadTree	Krepi.Proofs.Fdt.Witnesses.discoverPi5BootMemoryNoBadTree	fdt	名称点名 Pi 5	内存一侧	随入口改名为 DiscoverBootMemoryNoBadTree，按新入口重写	planned
+S34	Krepi.Spec.Fdt.Witnesses.CpuRegNoUnsupportedCells	Krepi.Proofs.Fdt.Witnesses.cpuRegNoUnsupportedCells	fdt	命题所用的定义经改写	CPU 一侧	名称不变，按改写后的定义重写	planned
+S35	Krepi.Spec.Fdt.Witnesses.FindAvailableNoLimitExceeded	Krepi.Proofs.Fdt.Witnesses.findAvailableNoLimitExceeded	fdt	命题所用的定义经改写	内存一侧	名称不变，按改写后的定义重写	planned
+S36	Krepi.SpecTests.PageTables.DirectMapCountsOfPi5Models	Krepi.Proofs.PageTables.Stp.directMapCountsOfPi5Models	page-tables	名称点名 Pi 5	无（命题不用 16 项的规格定义）	核对后不改：命题经 MemoryPlan.allRam，不用改写的定义；按决定 5 不改名	proved（不变）

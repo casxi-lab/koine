@@ -38,6 +38,7 @@ npm run sync      # read the repositories, write public/data/
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run candidates -- four-kinds      # backfill values, from public/data/
+npm run contracts:golden              # rewrite the contract reader's golden samples (see below)
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -184,6 +185,57 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (`Version.assigneeColumn`), else by 建议归属 of an open finding of any page. Where the page has
   the column, `active-slot-mismatch` also reports an idle reserved row that 下一步 lists and an
   IN PROGRESS one it does not.
+- Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
+  the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
+  trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the
+  `component-pr` events); the entity kind `component` is one component of an implementation
+  repository as its contract-type documents define it. In krepi, kalyx, kosmo and kyto, at the
+  head read (`--ref` pins it), every file named `contract.md`, `requirements.md`,
+  `specification.md` or `proof.md` and the file `docs/architecture.md` is read. The directory of
+  one of the four names is a component, named by its last segment (`component:krepi/page-tables`;
+  krepi's `docs/domains/<domain>/<component>/` also gives `domain`); `docs/architecture.md` is
+  the repository-level component `architecture`. Taken in path order, a component whose name an
+  earlier one of the same repository has is named by its path (warning `component-name-duplicate`).
+  Every ATX heading of these files (outside code blocks and the front matter) is a `section`
+  (`section:<repository>:<path>#<anchor>`), from its line to the line before the next ATX heading of
+  the same or a higher level, else to the last line; `bytes` counts those lines with their
+  newlines; the anchor is GitHub's (`-1`, `-2` for repeats). A heading in a list item is a section
+  when its line opens with the `#` (at most three spaces before it); setext headings and headings
+  after a quote mark or a list marker are not sections and end none, but count for repeats. A
+  component lists its files (path, kind, bytes, SHA-256) and its sections; the text is not in the
+  bundle, only the commit read (`src.sha`), so git gives it back. `search.json` has a document for
+  each component (with its section titles), none for sections. The repositories are only read: one
+  `git ls-tree` per repository and the files through `git cat-file`, with `GIT_OPTIONAL_LOCKS=0`;
+  nothing is fetched or written. A repository that is not there is not read (its references below
+  are not judged either).
+- Components a task names (`Task.components`, `extractor/component-refs.ts`): read in the task
+  row's 交付物 and D1…Dn (not 不含), then in each of the task's own records (whose `task` it is),
+  in order: the record's `artifacts`, its text (front matter and fenced code blocks left out), the
+  `context` key. Forms: `<repository>@<commit>:<path>` and GitHub `blob`/`tree` links into
+  krepi, kalyx, kosmo or kyto; a backticked path with a `/`, read in the repository of the task's
+  project in its row and of the record's directory (`progress/history/<project>/`) in a record,
+  never in a koine record (so a path a record quotes from a frozen tree is read as the record's
+  repository's); the `artifacts` and `context` entries of those repositories; and, in the row
+  only, `<name> 组件` or `` `<name>` 组件`` (a component name of the task's repository, any case,
+  not `architecture`) or `` `<dir>` 组件``. A path resolves at the head read, whatever commit it
+  names: a component file, a component directory or a path inside one; else, as the end of a
+  path, when exactly one component file or directory ends with `/<path>`. A file name without a
+  directory, a domain directory and its README are not references. Each component comes once,
+  in order of first mention, with one ref per source, cell or record and form (`ComponentRef`).
+  Two info diagnostics: `component-ref-unresolved`, for each place a path with one of the four file
+  names after a directory, or `docs/architecture.md`, or a backticked `<dir>` 组件 resolves to no
+  component (at the task row, or the record's line); `task-component-none`, for each task of
+  krepi, kalyx, kosmo or kyto, whatever its state, that names none (at the task row). Both stay
+  info: records are history, and a component a task is to create does not exist yet.
+- Golden samples of the reader: `npm run contracts:golden` reads one component of each
+  implementation repository (`GOLDEN` in `scripts/write-contract-golden.ts`, each at a fixed
+  commit) from the local checkouts with read-only git, writes its files to
+  `tests/fixtures/contracts/<repository>/` with only the heading lines kept (every other non-blank
+  line is `x`, so the line numbers stay), checks that the samples' headings are the originals'
+  (and writes nothing when one is not), then reads a repository built from the samples and writes
+  the component and its sections as `tests/fixtures/contracts/<repository>-<name>.json`. The test
+  reads the samples the same way and compares byte for byte, with an empty `CASXI_REPOS`. Run it
+  when the reader's output changes on purpose, and review the diff.
 
 `npm run query` answers questions about one entity from a bundle that already exists; it never
 runs the extractor and never writes to the bundle:

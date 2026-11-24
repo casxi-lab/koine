@@ -20,6 +20,8 @@
 // - version phases and counts (cancelled tasks apart), the phase history of frozen versions,
 //   project state from the versions (README's state kept as readmeState when it differs),
 //   checkpoint and milestone counts, version tags from component tags;
+// - the components of the implementation repositories each task names (Task.components; the info
+//   diagnostics component-ref-unresolved and task-component-none; component-refs.ts);
 // - start and close marks on task events (ChangeEvent.marks, the 开工 / 关闭 counts);
 // - edges deduplicated, edges to undefined entities dropped (counted per kind), ADR edges for
 //   delivers / concludes / basis; diagnostics merged and deduplicated;
@@ -29,15 +31,17 @@
 //   backlinks (`checkReferences`).
 
 import type {
-  Adr, Artifact, Backlinks, Batch, ChangeEvent, Checkpoint, Commit, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
+  Adr, Artifact, Backlinks, Batch, ChangeEvent, Checkpoint, Commit, Component, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
   Doc, DocFields, DocShard, Edge, Entity, EntityId, Finding, FindingState, HistoryRecord, Milestone, OwnerDecision,
   Phase, Project, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
   Version, Work,
 } from '../shared/model.ts';
 import { parseWorkId, scanRefs } from '../shared/ids.ts';
 import { diag } from './lib/context.ts';
+import { componentIndex, taskComponents } from './component-refs.ts';
 import type { AdrsPart } from './sources/adrs.ts';
 import type { ComponentsResult } from './sources/components.ts';
+import type { ContractsPart } from './sources/contracts.ts';
 import type { DocsExtract } from './sources/docs.ts';
 import type { ParsedRecord, RecordExtra, StatedTick } from './sources/records.ts';
 import { workIds, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
@@ -63,6 +67,8 @@ export interface JoinInput {
   records: Part;
   docs: DocsExtract;
   components: ComponentsResult;
+  /** Components and sections of the implementation repositories (sources/contracts.ts); without it no task names a component. */
+  contracts?: ContractsPart;
   timeline: TimelineResult;
   history?: HistoricalRegisters;
   /** Diagnostics of the run itself (repository context). */
@@ -508,6 +514,7 @@ export function join(input: JoinInput): JoinOutput {
   for (const e of copy(input.status.entities)) put(e, 'status');
   for (const e of copy(input.adrs.entities)) put(e, 'adrs');
   for (const e of copy(input.components.part.entities)) put(e, 'components');
+  for (const e of copy(input.contracts?.entities ?? [])) put(e, 'contracts');
   for (const e of copy(input.timeline.part.entities)) put(e, 'timeline');
   for (const e of copy(input.records.entities)) {
     if (e.kind === 'record') put(flattenRecord(e as ParsedRecord), 'records');
@@ -856,6 +863,31 @@ export function join(input: JoinInput): JoinOutput {
         const firstComplete = t.statusHistory.find(h => h.work === 'COMPLETE');
         if (firstComplete) t.started = dayOf(firstComplete.t);
       }
+    }
+  }
+
+  // ---- 3b. components the tasks name (component-refs.ts) -------------------------------------
+  if (input.contracts) {
+    const index = componentIndex(all<Component>('component'), input.contracts.repos);
+    const textOfDoc = (id: EntityId): string | undefined => {
+      const shard = (byId.get(id) as Partial<DocFields> | undefined)?.contentShard;
+      return shard ? input.docs.shards[shard]?.[id] : undefined;
+    };
+    for (const t of tasks) {
+      const own = (primaryOf.get(t.id) ?? []).map(r => {
+        const text = textOfDoc(r.id);
+        return {
+          id: r.id, dir: r.dir, artifacts: r.artifacts, ...(r.context ? { context: r.context } : {}), ...(r.src ? { src: r.src } : {}),
+          ...(text !== undefined ? { text } : {}),
+        };
+      });
+      const cs = t.criteria.map(id => criteria.get(id)).filter((c): c is Criterion => !!c);
+      const res = taskComponents(t, cs, own, index);
+      if (res.components.length > 0) t.components = res.components;
+      for (const u of res.unresolved) {
+        note('info', 'component-ref-unresolved', `${t.id}: ${u.repo}:${u.path} (${u.form}, ${u.where}) is no component file or directory at the ${u.repo} head`, u.src);
+      }
+      if (res.none) note('info', 'task-component-none', `${t.id}: its row, its own records and their context name no component`, t.src);
     }
   }
 
@@ -1280,7 +1312,7 @@ export function join(input: JoinInput): JoinOutput {
   note(search.bytes > SEARCH_BUDGET ? 'warning' : 'info', 'search-budget', `search.json ${search.bytes} bytes of ${SEARCH_BUDGET}; history records capped at ${search.recordCap} bytes of compacted text each`);
   const allDiagnostics = mergeDiagnostics([
     input.diagnostics ?? [], input.plans.diagnostics, input.status.diagnostics, input.adrs.diagnostics,
-    input.records.diagnostics, input.docs.part.diagnostics, input.components.part.diagnostics,
+    input.records.diagnostics, input.docs.part.diagnostics, input.components.part.diagnostics, input.contracts?.diagnostics ?? [],
     input.timeline.part.diagnostics, diagnostics,
   ]);
   allDiagnostics.push(...checkReferences(entities, edges, timeline, outBacklinks));
@@ -1345,6 +1377,7 @@ type Refs = [field: string, ids: (EntityId | undefined)[]][];
 const STRICT_FIELDS = new Set([
   'project.versions', 'version.checkpoints', 'version.milestones', 'checkpoint.version', 'checkpoint.tasks', 'milestone.version',
   'milestone.tasks', 'task.version', 'task.milestone', 'task.criteria', 'task.checkpoint', 'criterion.task', 'decision.adr', 'adr.decisions',
+  'component.sections', 'section.component',
 ]);
 
 /** The entity-id fields of an entity, by field path. */
@@ -1360,6 +1393,7 @@ function refsOf(e: Entity): Refs {
       ['batches.record', e.batches.map(b => b.record)], ['batches.findings', e.batches.flatMap(b => b.findings)], ['batches.prs', e.batches.flatMap(b => b.prs)],
       ['findingEvents', (e.findingEvents ?? []).map(x => x.finding)], ['adrLinks.record', (e.adrLinks ?? []).map(l => l.record)],
       ['budgetUse.prs', e.budgetUse?.prs ?? []], ['budgetUse.stated.record', [e.budgetUse?.stated?.record]],
+      ['components', (e.components ?? []).flatMap(c => [c.component, ...c.refs.map(r => r.record)])],
     ];
     case 'criterion': return [['task', [e.task]], ['checked.record', [e.checked?.record]], ['checked.prs', e.checked?.prs ?? []], ['checked.statedIn', [e.checked?.statedIn]],
       ['denominator.record', [e.denominator?.record]], ['progress.record', e.progress.map(p => p.record)]];
@@ -1385,6 +1419,8 @@ function refsOf(e: Entity): Refs {
       ['version', [e.version]], ['versions', e.versions ?? []], ['instantiatedAs', e.instantiatedAs ?? []], ['items', e.items ?? []], ['codes', e.codes ?? []],
     ];
     case 'sample': return [['records', e.records]];
+    case 'component': return [['sections', e.sections]];
+    case 'section': return [['component', [e.component]]];
     default: return [];
   }
 }
@@ -1662,6 +1698,7 @@ function mergeTimelineEvents(a: ChangeEvent[], b: ChangeEvent[]): ChangeEvent[] 
 const KIND_ORDER = [
   'project', 'version', 'checkpoint', 'milestone', 'task', 'criterion', 'stage', 'capability', 'interface',
   'scope-item', 'adr', 'decision', 'finding', 'owner-decision', 'sample', 'record', 'doc', 'pr', 'tag', 'commit',
+  'component', 'section',
 ];
 
 /** Stable bundle order: by kind, then as the sources listed them. */
