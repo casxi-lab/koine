@@ -1,6 +1,6 @@
 # krepi 交付计划
 
-项目键 `krepi`，显示名 `casξ · krepi`，实现仓库 `casxi-lab/krepi`。krepi（κρηπίς，神庙台基）是 casξ 的操作系统：AArch64 上用 Rust 编写的微内核、QEMU virt 与 Raspberry Pi 5 的板级支持（Raspberry Pi Compute Module 5（CM5）自 0.4 起，不要实物的板级底座在 0.2，见目标全集 0.4「CM5 板级支持」，[ADR-0039](../docs/decisions/0039-kyto-form-families-and-cm5-platform.md)）、EL0 驱动与服务、用户态库与 SDK，以及内核的形式化验证。负责人于 2026-11-03 决定重新立项（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../progress/history/krepi/2026-11-03-refoundation.md)）：原 System 计划整体冻结归档，代码在新仓库重建。同日的 0.1 计划变更（[ADR-0018](../docs/decisions/0018-krepi-0.1-plan-change.md)，过程见 [计划变更记录](../progress/history/krepi/2026-11-03-plan-change.md)）改为规格先行，扩大 0.1 的证明覆盖，把三个实现仓库公开，并把 CI 改到 GitHub 托管 runner。同日的 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md)（过程见 [布局、分级与检查点记录](../progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md)）确定 0.1 期间单仓可拆的内部布局、按角色的验证分级，以及 0.1 内的五个版本检查点。里程碑按版本阶段编号，每个阶段有自己的计划页与状态页；当前状态从 [0.1 阶段状态](../progress/projects/krepi-0.1.md) 进入。0.2 起的版本结构由负责人于 2026-11-14 至 2026-11-16 定为十版（0.2 至 0.9、1.0 与条件版本 1.1），各版的范围与门写在 [目标全集](krepi-target-scope.md)（[ADR-0052](../docs/decisions/0052-krepi-long-term-plan.md)，过程见 [长期规划记录](../progress/history/krepi/2026-11-16-long-term-plan.md)）。
+项目键 `krepi`，显示名 `casξ · krepi`，实现仓库 `casxi-lab/krepi`。krepi（κρηπίς，神庙台基）是 casξ 的操作系统：AArch64 上用 Rust 编写的微内核、QEMU virt 与 Raspberry Pi 5 的板级支持（Raspberry Pi Compute Module 5（CM5）自 0.4 起，不要实物的板级底座在 0.2，见目标全集 0.4「CM5 板级支持」，[ADR-0039](../docs/decisions/0039-kyto-form-families-and-cm5-platform.md)）、EL0 驱动与服务、用户态库与 SDK，以及内核的形式化验证。负责人于 2026-11-03 决定重新立项（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../progress/history/krepi/2026-11-03-refoundation.md)）：原 System 计划整体冻结归档，代码在新仓库重建。同日的 0.1 计划变更（[ADR-0018](../docs/decisions/0018-krepi-0.1-plan-change.md)，过程见 [计划变更记录](../progress/history/krepi/2026-11-03-plan-change.md)）改为规格先行，扩大 0.1 的证明覆盖，把三个实现仓库公开，并把 CI 改到 GitHub 托管 runner。同日的 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md)（过程见 [布局、分级与检查点记录](../progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md)）确定 0.1 期间单仓可拆的内部布局、按角色的验证分级，以及 0.1 内的五个版本检查点。里程碑按版本阶段编号，每个阶段有自己的计划页与状态页；当前状态从 [0.1 阶段状态](../progress/projects/krepi-0.1.md) 进入。0.2 起的版本结构由负责人于 2026-11-14 至 2026-11-16 定为十版（0.2 至 0.9、1.0 与条件版本 1.1），各版的范围与门写在 [目标全集](krepi-target-scope.md)（[ADR-0052](../docs/decisions/0052-krepi-long-term-plan.md)，过程见 [长期规划记录](../progress/history/krepi/2026-11-16-long-term-plan.md)）。AArch64 是首个指令集架构：负责人于 2026-11-24 定下保留扩展到更多板与指令集架构的原则与决定点，第二种指令集架构 RISC-V 是 1.1 之后的具名目标，不分配版本（[ADR-0065](../docs/decisions/0065-krepi-portability.md)，过程见 [计划变更记录](../progress/history/krepi/2026-11-24-portability.md)）；计划与 ADR 中的 EL0、EL1 照旧指 AArch64 的特权级，别的指令集架构上与它们对应的是用户态与内核态。
 
 ## 项目边界
 
@@ -23,7 +23,7 @@
 
   两个工作区的根目录互不包含，也都不是仓库根；xtask 与主机工具 crate 在两个工作区目录树之外。两个工作区的目录名、ABI crate 名，以及 xtask 与主机工具 crate 的位置，由 `krepi/0.1/F00/T01` D5 写定并写进 krepi `docs/architecture.md`。
 - **依赖方向。** 内核工作区的 crate 不依赖内核工作区目录树之外的 crate，所以也不依赖用户态工作区的 crate；用户态工作区的 crate 只经 ABI crate 依赖内核工作区。`cargo xtask check` 机械检查这两条（`krepi/0.1/F00/T01` D4）。
-- **内核工作区的 crate 划分。** 决定见 [ADR-0032](../docs/decisions/0032-krepi-kernel-crate-layout.md)。可证明核心 `krepi-kernel` 是 `kernel/` 的根包，源码在 `kernel/src/`：不依赖任何 crate，禁止 `unsafe`，除 `#[cfg(test)]` 外不写 `cfg`，每个组件一个模块。`kernel/arch`（`krepi-arch`）放汇编、系统寄存器、cache/TLB 原语、适配层与各板共用的 GICv2 和通用计时器，只依赖核心；每块板一个 crate `kernel/boards/<板>`（`krepi-<板>`），只依赖 arch 与核心；`kernel/abi`（`krepi-abi`）是叶子，核心也不依赖它。依赖边与根清单的形状由 manifests 步骤与门机械核对。作用于内核工作区的 cargo 命令写 `-p` 或 `--workspace`（`cargo fmt` 写 `--all`，门的 Charon 调用除外）：`cargo xtask check` 的命令步骤与默认镜像的构建命令由测试核对，CI 与文档中的命令由审查核对。规则写进 krepi `docs/architecture.md`。用户态工作区的布局在首批代码入库时确定。
+- **内核工作区的 crate 划分。** 决定见 [ADR-0032](../docs/decisions/0032-krepi-kernel-crate-layout.md)。可证明核心 `krepi-kernel` 是 `kernel/` 的根包，源码在 `kernel/src/`：不依赖任何 crate，禁止 `unsafe`，除 `#[cfg(test)]` 外不写 `cfg`，每个组件一个模块。`kernel/arch`（`krepi-arch`）放汇编、系统寄存器、cache/TLB 原语、适配层与各板共用的 GICv2 和通用计时器，只依赖核心；每块板一个 crate `kernel/boards/<板>`（`krepi-<板>`），只依赖 arch 与核心；`kernel/abi`（`krepi-abi`）是叶子，核心也不依赖它。依赖边与根清单的形状由 manifests 步骤与门机械核对。作用于内核工作区的 cargo 命令写 `-p` 或 `--workspace`（`cargo fmt` 写 `--all`，门的 Charon 调用除外）：`cargo xtask check` 的命令步骤与默认镜像的构建命令由测试核对，CI 与文档中的命令由审查核对。规则写进 krepi `docs/architecture.md`。用户态工作区的布局在首批代码入库时确定。0.2 实例化的计划变更把 `kernel/arch` 拆成 `kernel/arch/<isa>`，现有内容成为 `kernel/arch/aarch64`，0.1 不动；自 0.2 实例化起，arch 的指令集架构部分只放体系结构标准件，SoC 的厂商件另有共用的落点，形状由 0.2 实例化答 Q-057 时定（[ADR-0065](../docs/decisions/0065-krepi-portability.md) 决策 5–7）。
 - **三组输入。**
   - 提取输入：内核工作区目录树下的全部已跟踪文件，加仓库根的 `rust-toolchain.toml` 与 `.cargo/`。
   - 镜像构建输入：提取输入，加用户态工作区目录树下的全部已跟踪文件（含 worker crate 与锁定 CAS 提交的 submodule 指针）。阶段门第 1 项与 `krepi/0.1/V00/T04` D5 按这组输入逐文件绑定镜像与阶段关闭提交，所以用户态代码同样受绑定。两个工作区目录树之外的 `verification/`、`docs/`、xtask、主机工具 crate 与 CI 配置不属于镜像构建输入。
@@ -74,7 +74,7 @@
 
 0.2–1.1 只写进 [目标全集](krepi-target-scope.md)，代码的名称、所挂条目与版本落点在目标全集的 [代码目录页](krepi-target-codes.md)，各版的内容、前提与门在目标全集的各版一页（`krepi-target-v0.2.md` 至 `krepi-target-v1.1.md`）；版本结构见 [ADR-0052](../docs/decisions/0052-krepi-long-term-plan.md)。这些阶段不分配编号，阶段开始时按 [目标全集与里程碑实例化](#目标全集与里程碑实例化) 建立里程碑。
 
-下列用语与规则由负责人于 2026-11-16 定下（[ADR-0052](../docs/decisions/0052-krepi-long-term-plan.md)，各条注它的决策号；其中几句是规则推出或负责人整体认可的推荐默认，决策 9 里“每版”从 0.5 起算与只写一块板的门项两句为设计定，随 ADR-0052 审阅），成文以本页为准，该 ADR 照抄同一句，目标全集写到的各句也照抄同一句（每版的规模上限与各用语，目标全集只指向本页）：
+下列用语与规则由负责人于 2026-11-16 定下（[ADR-0052](../docs/decisions/0052-krepi-long-term-plan.md)，各条注它的决策号；其中几句是规则推出或负责人整体认可的推荐默认，决策 9 里“每版”从 0.5 起算与只写一块板的门项两句为设计定，随 ADR-0052 审阅），成文以本页为准，该 ADR 照抄同一句，目标全集写到的各句也照抄同一句（每版的规模上限与各用语，目标全集只指向本页）；“板的档次”一条由负责人于 2026-11-24 定下（[ADR-0065](../docs/decisions/0065-krepi-portability.md) 决策 17），同样以本页为准、该 ADR 照抄同一句，目标全集只列条名：
 
 - **用语。** 下列各词以这里的定义为准（决策 8、10、15、18）：
   - **先行部分、余部**：条目名下早于条目归属版本交付的那一部分叫先行部分，晚于归属版本交付的那一部分叫余部。
@@ -86,6 +86,7 @@
 - **门的七类与证明判据（决策 3）。** 门项按七类写：用户能力、组件证据、跨项目收据、证明与未证义务、设备与整机收据、覆盖型义务、其他；逐项写明在哪块板上取得。门只核对已有收据，不另行运行。每道门另有同一句证明判据：上一版登记的未证义务已关闭；本版新入口有证明，或已登记并写明下一版的承接条目；阶段关闭的完整证明运行不复用结论。
 - **等别的项目到位的内容分三类写（决策 8）。** 等别的项目到位的内容分三类写：主题门项、队尾门项、浮动内容。各项的归类在所在版本实例化时再确认；到 0.9 过门时仍未到位的浮动内容，由负责人以 ADR 限定关闭并写明去向。
 - **主验收板（决策 9）。** 0.5 起各版的矩阵与完整场景门项，在 Pi 5 与 CM5 加官方 IO 板上各取一份收据；只写一块板的门项在门项里逐项写明，不属此类；横握整机验整机流程，并照回归分层（DB80）跑核心项与形态项；矩阵与完整场景不在横握整机上跑。
+- **板的档次（ADR-0065 决策 17）。** 板分三档，只管在哪里测、谁维护与发布承诺：一档进门项与发布声明（按现行计划是 QEMU virt、Pi 5、CM5 加官方 IO 板与 kyto 的整机），板上的门项照“主验收板”一条；二档在 CI 构建并跑回归子集（QEMU 机型或 HIL 冒烟），不进门项与发布声明；三档只保证 CI 能构建，或只登记。新板先进三档，升到二档由负责人批准的计划变更定，进一档要负责人 ADR，并写明它进不进主验收板。验证等级另列，不进档次的定义。
 - **条目与代码不在同一版时的六条读法（决策 10）。** 条目与代码不在同一版时照六条读：（一）条目的版本号是归属；（二）代码按自己的落点实例化；（三）跨版的条目写“部分实例化”并附分期表（其中一部分实例化之后），早于归属版本的叫先行部分，晚于的叫余部；（四）条目在归属版本的门上关闭，余部不挡门；（五）未证义务跟着代码走；（六）不为消除跨版而新设条目。
 - **单核版与跨核版（决策 11）。** 每个机制的跨核版本不晚于它的单核版本的下一版交付；这一条只用于 0.2 与 0.3 之间，0.3 起各版新增的机制单核版与跨核版仍同版。
 - **阶段串行与三句读法（决策 12）。** 版本串行，上一版过门才实例化下一版。0.2 只剩外部收据时不提前实例化 0.3，由负责人批准的计划变更把 0.3 里不依赖 R04 收据的内容纳入 0.2 的最后一个检查点，次核启动与内核锁只有在那次计划变更写得出启用开关与声明写法时才纳入；0.3 只剩证明收尾时，下一版里不等外部的内容可以作为先行部分纳入 0.3 的最后一个检查点；上一版只剩证明收尾或等外部的门项时，下一版队首的决策任务与对外接口规格可以先起草与批准，任务行仍等过门才写。
@@ -235,6 +236,7 @@
 - **升级。** 从 A2 升到 A3 只对“纯核心”：不用内部可变性、不用 `unsafe`、不依赖 std 的状态机或计算。组件按“纯核心加外壳”编写。
 - **审查。** A2 的规格由一名未参与编写的审查者从需求出发审查，负责人抽查，先审性质层。A2 的规格 PR 仍是陈述 PR：带 `spec` 标签，PR 描述写 A2 审查记录的编号，`formal guard` 照常比对陈述哈希，只是不适用陈述 PR 的两名审查者、复核者与负责人逐个批准。A3 与 A4 沿用 [陈述 PR 与证明 PR](#任务行与执行) 的规则。A2 的审查强度在 `v0.1.0-dev.2` 复核。
 - **声明。** 阶段声明逐组件写明等级（0.1 为 `krepi/0.1/V00/T04` D4）；EL0 可信基组件当期未达 A2 的，写明当前等级与承接条目。
+- **与板的档次。** 验证等级按组件定，同板的档次（[阶段](#阶段) 一节的“板的档次”一条）正交：板在哪一档不改组件的等级，声明按板分列（[ADR-0065](../docs/decisions/0065-krepi-portability.md) 决策 17）。
 
 ### 门的运行与成本
 
