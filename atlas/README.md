@@ -145,6 +145,23 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   record's `kind` is checked only against the record kinds the site models; a document's `kind`
   is checked against its category either way. A target-research document belongs to its group's
   project (`docs/research/cas-target/` to kalyx).
+- kyto's code catalogue: each row of the `## 代码目录` tables of `plans/kyto-target-scope.md`
+  (`| 代码 | 名称 | 归属 | 落点 |`, one table per domain) is a code entry `scope:kyto:<code>`, read
+  as kosmo's (`extractor/sources/plans-scope.ts`): the name, the domain (the `###` heading), the
+  research section the code cell links and the 拆分的代码 cell as text. 落点 is kept as written and
+  gives no version, 归属 is not read, and the 代码 column of the 条目 table stays unread. Each row
+  that cannot be read, or not fully, is one warning: a row of a table whose first header is 代码 but
+  whose header is another (`table-header-drift`, not read), a first cell that is no code
+  (`scope-code`), a code read before (`scope-duplicate`), a code cell that links no file under
+  `docs/research/` (`scope-code-research`, read without research). A section without such a table
+  is one `table-header-drift`, a stated total (清单共 N 个代码) other than the codes read
+  `scope-count-mismatch`; a commit without the section has no codes and nothing reported. Each
+  code in the `codes` field of a domain document of the kyto target-research group must be the
+  code entry whose research link is the file's section for that code (its first level-2 or
+  level-3 heading that starts with the code); else the warning `research-code-unmatched` at the
+  file, one per file and code (no such entry, no such section, or the entry links no research
+  section, another file or another anchor). The other groups are not checked, nor is anything
+  without the group table.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;

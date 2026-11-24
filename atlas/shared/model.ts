@@ -804,15 +804,16 @@ export interface ScopeItem extends EntityBase {
   text: Md;
   prerequisites: Md[];
   versions?: EntityId[];           // every version it lands in
-  code?: string;                   // kalyx, kosmo and krepi codes
+  code?: string;                   // kalyx, kosmo, koine, kyto and krepi codes
   landing?: Md;                    // 落点 as written
   status?: Md;                     // 状态 as written (krepi, kyto)
   covers?: Md;                     // requirements covered
-  domain?: string;                 // code domain (kosmo, krepi)
+  domain?: string;                 // code domain (kosmo, kyto, krepi)
   instantiatedAs?: EntityId[];     // milestones/tasks that instantiate it
   /**
    * 'code': a code under the items (krepi since ADR-0052: 「名称」 items carry codes, listed in
-   * plans/krepi-target-codes.md). Top-level entries (items, and the kalyx and kosmo codes) have none.
+   * plans/krepi-target-codes.md). Top-level entries (items, and the kalyx, kosmo, koine and kyto
+   * codes) have none.
    */
   level?: 'code';
   /** krepi codes: the items they hang on (所挂条目). */
@@ -821,7 +822,7 @@ export interface ScopeItem extends EntityBase {
   attachedText?: Md;
   /** krepi codes: 验证等级 (A0–A4, ADR-0019 tiers). */
   assurance?: string;
-  /** krepi and kosmo codes: the research section that defines the code (the link of the code cell). */
+  /** krepi, kosmo and kyto codes: the research section that defines the code (the link of the code cell). */
   research?: { path: string; anchor?: string };
   /** krepi items: every code they carry, in any part. */
   codes?: EntityId[];

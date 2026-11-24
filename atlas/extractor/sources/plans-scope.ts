@@ -9,21 +9,27 @@
 //   the same, with a 内容 column between 名称 and 落点 (代码 | 名称 | 内容 | 落点);
 // - kyto: items keyed by 「name」 (条目 | 内容 | … | 前提 | 落点（横握；翻盖；共用） | 状态); older commits
 //   had no 落点 column (前提与最早承接时点 instead of 前提): then 状态 says which are instantiated in 0.1
-//   and the rest go to the open-ended version.
+//   and the rest go to the open-ended version. The 代码 column of that table is not read. The
+//   代码目录 tables (代码 | 名称 | 归属 | 落点, since ADR-0041) give one code entry per row, read as
+//   kosmo's (name, domain, research section, the 拆分的代码 cell as text) but without versions: 落点 is
+//   kept as written and 归属 is not read (parseKytoCodes). Each code in the `codes` field of a domain
+//   document of the kyto target-research group must be the code entry that links the file's section
+//   for it, else `research-code-unmatched` (kytoResearchCodes, on the bundle's documents).
 //
 // Relations (scopeRelations, krepiCrossProject): 「name」 references in 前提 cells and the krepi
 // 跨项目条目 table become target-scope edges between scope items, tasks and milestones.
 
 import { posix } from 'node:path';
-import type { Diagnostic, Edge, EntityId, Md, ProjectId, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
+import type { Diagnostic, Edge, Entity, EntityId, Md, ProjectId, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { parseMd, type MdDoc, type MdSection, type MdTable } from '../lib/md.ts';
+import { docScopeOf, type ResearchGroup } from '../lib/metadata.ts';
 import { cell, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, NONE, plain, splitTop, uniq } from './plans-util.ts';
 
 /** A scope item with the fields the model does not have yet (see model_requests). */
 export interface PlanScopeItem extends ScopeItem {
-  /** Code (kalyx, kosmo); krepi and kyto items have none. */
+  /** Code (kalyx, kosmo, koine and kyto codes, krepi codes); 「name」 items have none. */
   code?: string;
   /** Every version the item lands in (split codes and partly instantiated items have several). */
   versions: EntityId[];
@@ -33,7 +39,7 @@ export interface PlanScopeItem extends ScopeItem {
   status?: Md;
   /** Requirements covered (覆盖需求, 需求编号). */
   covers?: Md;
-  /** Code domain (kosmo: the ### heading of its code table, e.g. "S 显示协议与显示服务器"). */
+  /** Code domain (kosmo, kyto: the ### heading of its code table, e.g. "S 显示协议与显示服务器"). */
   domain?: string;
   /** Milestones or tasks that instantiate it (状态 "已实例化：`kyto/0.1/E00`", kalyx 整体落点 notes). */
   instantiatedAs?: EntityId[];
@@ -275,11 +281,20 @@ export function rangeVersions(project: string, raw: string, order: readonly Enti
 }
 
 /**
- * kyto items. `order` is kyto's version ids in table order (to expand landing ranges); `openVersion`
- * (the "0.2 起" row of older commits) takes what is not instantiated when the table has no 落点 column.
+ * kyto: the 「name」 items, then the codes of ## 代码目录 (parseKytoCodes). `order` is kyto's version
+ * ids in table order (to expand landing ranges); `openVersion` (the "0.2 起" row of older commits)
+ * takes what is not instantiated when the table has no 落点 column.
  */
 export function parseKytoScope(text: string, path: string, ctx: ParseCtx, openVersion?: EntityId, order: readonly EntityId[] = []): ScopeParse {
   const doc = parseMd(text);
+  const out = kytoItems(doc, path, ctx, openVersion, order);
+  const codes = parseKytoCodes(doc, path, ctx);
+  out.items.push(...codes.items);
+  out.diagnostics.push(...codes.diagnostics);
+  return out;
+}
+
+function kytoItems(doc: MdDoc, path: string, ctx: ParseCtx, openVersion: EntityId | undefined, order: readonly EntityId[]): ScopeParse {
   const out: ScopeParse = { items: [], diagnostics: [] };
   const t = doc.findTable({ headers: ['条目', '内容', '状态'] });
   if (!t) {
@@ -307,6 +322,104 @@ export function parseKytoScope(text: string, path: string, ctx: ParseCtx, openVe
     }, ctx.src(path, row.line)));
   }
   dupes(out, path, ctx);
+  return out;
+}
+
+const KYTO_CODE_HEADERS = ['代码', '名称', '归属', '落点'];
+
+/**
+ * kyto's code catalogue: the tables of ## 代码目录 whose first header is 代码, written
+ * `| 代码 | 名称 | 归属 | 落点 |` under one ### heading per domain. Each row is a code entry
+ * `scope:kyto:<code>` as kosmo reads its rows: title "<code> <名称>", 名称 as summary, the ### heading
+ * as domain, the research section its code cell links, its 拆分的代码 cell (else 名称) as text and 落点
+ * as written. It has no versions: kyto's version entities do not list codes, and 归属 is not read.
+ * A row that cannot be read, or not fully, is one warning: the rows of a table whose first header is
+ * 代码 but whose header is another (`table-header-drift`, not read), a first cell that is no code
+ * (`scope-code`), a code read before in the section (`scope-duplicate`, the first row kept), a code
+ * cell that links no file under docs/research/ (`scope-code-research`, read without research). Once
+ * per page: no table whose first header is 代码 (`table-header-drift`) and a stated total that is not
+ * the number of codes read (`scope-count-mismatch`). Without the section (commits before ADR-0041)
+ * there are no codes and nothing is reported.
+ */
+export function parseKytoCodes(doc: MdDoc, path: string, ctx: ParseCtx): ScopeParse {
+  const out: ScopeParse = { items: [], diagnostics: [] };
+  const cat = doc.section('代码目录', 2);
+  if (!cat) return out;
+  const split = doc.findTable({ headers: ['代码', '名称', '各部分的落点'] });
+  const parts = new Map<string, Md>();
+  for (const row of split?.rows ?? []) parts.set(plain(row.cells[0] ?? ''), split!.get(row, '各部分的落点') ?? '');
+  const header = `| ${KYTO_CODE_HEADERS.join(' | ')} |`;
+  const tables = doc.tables(cat).filter(t => t.headers[0] === '代码');
+  if (tables.length === 0) out.diagnostics.push(diag('warning', 'table-header-drift', `${path}: no ${header} tables under ## 代码目录`, ctx.src(path, cat.line)));
+  const seen = new Set<string>();
+  for (const t of tables) {
+    if (t.headers.join('|') !== KYTO_CODE_HEADERS.join('|')) {
+      for (const row of t.rows) {
+        out.diagnostics.push(diag('warning', 'table-header-drift', `${path}: a row of a | ${t.headers.join(' | ')} | table under ## 代码目录, expected ${header}; not read`, ctx.src(path, row.line)));
+      }
+      continue;
+    }
+    const domain = t.section?.title;
+    for (const row of t.rows) {
+      const code = plain(row.cells[0] ?? '');
+      if (!/^[A-Z]\d{2}$/.test(code)) {
+        out.diagnostics.push(diag('warning', 'scope-code', `${path}: ${JSON.stringify(code)} is not a code`, ctx.src(path, row.line)));
+        continue;
+      }
+      if (seen.has(code)) {
+        out.diagnostics.push(diag('warning', 'scope-duplicate', `${path}: ${scopeId('kyto', code)} appears twice`, ctx.src(path, row.line)));
+        continue;
+      }
+      seen.add(code);
+      const name = t.get(row, '名称') ?? '';
+      const link = row.links.find(l => l.cell === 0);
+      const research = link ? researchRef(path, link.url) : undefined;
+      const linked = research?.path.startsWith('docs/research/') ? research : undefined;
+      if (!linked) out.diagnostics.push(diag('warning', 'scope-code-research', `${path}: ${code} links no file under docs/research/; read without a research section`, ctx.src(path, row.line)));
+      out.items.push(item('kyto', code, `${code} ${plain(name)}`, {
+        code, text: parts.get(code) ?? name, versions: [], landing: t.get(row, '落点') ?? '', summary: name,
+        ...(domain ? { domain } : {}),
+        ...(linked ? { research: linked } : {}),
+      }, ctx.src(path, row.line)));
+    }
+  }
+  checkTotal(doc, out, path, ctx);
+  return out;
+}
+
+/**
+ * The `codes` of the kyto target research against the code entries: for each domain document of a
+ * target-research group of docs/governance/metadata.md whose project is kyto (`groups`), each code C
+ * of its `codes` field must be the entry `scope:kyto:C` whose research link is this file at the
+ * anchor of the file's section for C (its first level-2 or level-3 heading that starts with C, by the
+ * Doc's heading anchors). Every (file, code) that is not is one warning `research-code-unmatched` at
+ * the file, saying why: no such entry, no such section in the file, or the entry links no research
+ * section, another file or another anchor. The other groups are not checked; without the group
+ * table (`groups` undefined) nothing is.
+ */
+export function kytoResearchCodes(docs: readonly Entity[], entities: readonly Entity[], groups: readonly ResearchGroup[] | undefined): Diagnostic[] {
+  const out: Diagnostic[] = [];
+  if (!groups?.some(g => g.project === 'kyto')) return out;
+  const codes = new Map<EntityId, ScopeItem>();
+  for (const e of entities) if (e.kind === 'scope-item' && e.project === 'kyto' && e.code) codes.set(e.id, e);
+  for (const d of docs) {
+    if (d.kind !== 'doc' || !d.fields?.codes) continue;
+    const at = docScopeOf(d.id, groups);
+    if (at.scope !== 'research-domain' || at.project !== 'kyto') continue;
+    for (const code of uniq(d.fields.codes)) {
+      const id = scopeId('kyto', code);
+      const entry = codes.get(id);
+      const section = d.headings.find(h => (h.depth === 2 || h.depth === 3) && (h.text === code || h.text.startsWith(`${code} `)));
+      const link = entry?.research ? `${entry.research.path}${entry.research.anchor ? `#${entry.research.anchor}` : ''}` : '';
+      const why = !entry ? `there is no code entry ${id}`
+        : !section ? `the file has no section for ${code} (a level-2 or level-3 heading that starts with it)`
+          : !entry.research ? `${id} links no research section`
+            : entry.research.path !== d.id ? `${id} links another file (${link})`
+              : entry.research.anchor !== section.anchor ? `${id} links another anchor (${link}, the section is #${section.anchor})`
+                : undefined;
+      if (why) out.push(diag('warning', 'research-code-unmatched', `${d.path}: codes lists ${code}, but ${why}`, d.src));
+    }
+  }
   return out;
 }
 
