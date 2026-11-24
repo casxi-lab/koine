@@ -534,6 +534,20 @@ export function stats(project: ReplayProject | 'total', tasks: readonly ReplayTa
   };
 }
 
+/** One task's line: its slice's bytes, the must-read (bytes kept plus `routineBytes`) and its pairs' counts. */
+export function taskFigures(c: Candidate, added: string, s: string, sl: Slice, pairs: readonly ReplayPair[], routineBytes: number): ReplayTask {
+  const counts = zeroPairs(), coverage = zeroCoverage();
+  for (const p of pairs) {
+    counts[p.status]++;
+    if (p.coverage) coverage[p.coverage]++;
+  }
+  return {
+    task: c.task, project: c.task.split('/')[0] as ReplayProject, start: c.start, records: c.records.length, added, s,
+    bytes: sl.bytes, keptBytes: sl.keptBytes, truncated: sl.truncated, routineBytes, mustRead: sl.keptBytes + routineBytes,
+    pairs: counts, coverage, coveredB: pairs.filter(p => p.coveredB).length,
+  };
+}
+
 // ------------------------------------------------------------------------------------------------
 // The run
 
@@ -644,17 +658,7 @@ export async function measure(heads: Heads, treeC: Tree, candidates: readonly Ca
         const mine = await taskPairs(c, (await treeC.text(c.start)) ?? '', treeC, treeS, new Set(routine), repos);
         judge(mine, sl, treeS);
         pairs.push(...mine);
-        const counts = zeroPairs(), coverage = zeroCoverage();
-        for (const p of mine) {
-          counts[p.status]++;
-          if (p.coverage) coverage[p.coverage]++;
-        }
-        const routineBytes = routine.reduce((sum, p) => sum + treeS.sizes.get(p)!, 0);
-        tasks.push({
-          task: c.task, project: project(c.task), start: c.start, records: c.records.length, added, s,
-          bytes: sl.bytes, keptBytes: sl.keptBytes, truncated: sl.truncated, routineBytes, mustRead: sl.keptBytes + routineBytes,
-          pairs: counts, coverage, coveredB: mine.filter(p => p.coveredB).length,
-        });
+        tasks.push(taskFigures(c, added, s, sl, mine, routine.reduce((sum, p) => sum + treeS.sizes.get(p)!, 0)));
       }
     }
     const order = (a: { task: string }, b: { task: string }) => byCode(a.task, b.task);

@@ -261,7 +261,12 @@ describe('a replay of invented repositories', () => {
     expect(out.repos[1]).toEqual({ key: 'krepi', ref: K1.slice(0, 8), head: K1 });
     // At K1 the blob link's commit K2 is not reachable from the head.
     expect(out.pairs.find(p => p.path === 'docs/z.md')?.status).toBe('unreadable');
-  }, 120_000);
+    // Other pins are other bundles, also in a work directory that has bundles of the same S.
+    const other = await run(['--work', work(), '--json', '--ref', `krepi=${K1}`]);
+    expect(other.progress.every(l => / made in /.test(l))).toBe(true);
+    expect(JSON.parse(other.stdout).pairs).toEqual(out.pairs);
+    expect((await run(['--work', work(), '--json'])).progress.every(l => / reused$/.test(l))).toBe(true);
+  }, 180_000);
 });
 
 describe('exit codes', () => {

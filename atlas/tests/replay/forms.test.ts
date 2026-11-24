@@ -11,8 +11,8 @@ import { describe, expect, it } from 'vitest';
 import type { ReplayPair, ReplayTask } from '../../shared/replay.ts';
 import type { Slice, SlicePointer, SliceSegment } from '../../shared/slice.ts';
 import {
-  backtickRefs, citations, closedTasks, judge, koineRefs, parseReplayArgs, repoRefs, routineFiles, share, spread, stats, stripFences,
-  Tree, UsageError, type Paths,
+  backtickRefs, citations, closedTasks, judge, koineRefs, parseReplayArgs, RepoReader, repoRefs, routineFiles, share, spread, stats, stripFences,
+  taskFigures, taskPairs, Tree, UsageError, type Paths,
 } from '../../replay/main.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 
@@ -149,6 +149,29 @@ describe('the tasks replayed', () => {
   });
 });
 
+describe('the status of a pair', () => {
+  it('is own for the task\'s records and what S does not have, routine for the routine reading, else counted', async () => {
+    const S = paths(['AGENTS.md', 'plans/krepi-0.1.md', 'docs/unique.md', 'archive/docs/old.md', 'progress/history/krepi/2026-11-01-f00-t00-start.md',
+      'progress/history/krepi/2026-10-30-f00-t00-decision.md']);
+    const routine = new Set(routineFiles(S, 'krepi/0.1/F00/T00'));
+    const text = ['---', 'task: krepi/0.1/F00/T00', '---', '',
+      '[a](../../../AGENTS.md) [b](../../../docs/unique.md) [c](../../../archive/docs/old.md) [d](../../../docs/proposals/p.md)',
+      '[e](2026-11-01-f00-t00-start.md) [f](2026-10-30-f00-t00-decision.md)'].join('\n');
+    const C = paths([...KOINE.sizes.keys(), 'progress/history/krepi/2026-10-30-f00-t00-decision.md']);
+    const c = { task: 'krepi/0.1/F00/T00', start: 'progress/history/krepi/2026-11-01-f00-t00-start.md',
+      records: ['progress/history/krepi/2026-11-01-f00-t00-start.md', 'progress/history/krepi/2026-10-30-f00-t00-decision.md'] };
+    const pairs = await taskPairs(c, text, C, S, routine, new RepoReader(new Map(), {}));
+    expect(pairs.map(p => [p.path, p.status])).toEqual([
+      ['AGENTS.md', 'routine'],
+      ['docs/old.md', 'counted'],                                         // archived at C and at S, by its original path
+      ['docs/proposals/p.md', 'own'],                                      // not at S
+      ['docs/unique.md', 'counted'],
+      ['progress/history/krepi/2026-10-30-f00-t00-decision.md', 'own'],    // the task's record, also at S
+      ['progress/history/krepi/2026-11-01-f00-t00-start.md', 'own'],
+    ]);
+  });
+});
+
 // ------------------------------------------------------------------------------------------------
 // Coverage
 
@@ -171,12 +194,14 @@ describe('the coverage of a counted pair', () => {
       seg('dependency', 'archive/docs/old.md', '# old\n'),
       seg('component', 'docs/domains/m/pt/contract.md', '## Entry points\n', { repo: 'krepi' }),
       seg('status-row', 'progress/projects/krepi-0.1.md', '| t | `docs/unique.md` |\n', { cut: 'dropped', keptBytes: 0, text: '' }),
+      seg('dependency', 'progress/history/krepi/2026-11-01-f00-t09-start.md', '# dropped\n', { cut: 'dropped', keptBytes: 0, text: '' }),
     ], [ptr('adr', 'docs/decisions/0001-a.md'), ptr('architecture', 'archive/docs/architecture/overview.md'), ptr('contract', 'docs/c/contract.md', 'kalyx'), ptr('context', 'docs/research/r.md')]);
     const pairs: ReplayPair[] = [
       counted('casxi-build', 'docs/decisions/0001-a.md'), counted('casxi-build', 'progress/history/krepi/2026-11-01-f00-t00-start.md'),
       counted('casxi-build', 'docs/old.md'), counted('casxi-build', 'docs/architecture/overview.md'), counted('casxi-build', 'docs/proposals/p.md'),
       counted('casxi-build', 'docs/unique.md'), counted('casxi-build', 'docs/research/r.md'), counted('krepi', 'docs/domains/m/pt/contract.md'),
       counted('kalyx', 'docs/c/contract.md'), counted('krepi', 'docs/n.md'), { ...counted('casxi-build', 'AGENTS.md'), status: 'routine' },
+      counted('casxi-build', 'progress/history/krepi/2026-11-01-f00-t09-start.md'),
     ];
     judge(pairs, s, KOINE);
     expect(pairs.map(p => [p.path, p.coverage, p.kind, p.coveredB, p.namedBy])).toEqual([
@@ -191,6 +216,7 @@ describe('the coverage of a counted pair', () => {
       ['docs/c/contract.md', 'pointer', 'contract', false, undefined],
       ['docs/n.md', 'named', undefined, false, undefined],
       ['AGENTS.md', undefined, undefined, undefined, undefined],                // not counted: not judged
+      ['progress/history/krepi/2026-11-01-f00-t09-start.md', 'uncovered', undefined, false, []],  // its only segment was dropped
     ]);
   });
 
@@ -212,6 +238,15 @@ const task = (id: string, mustRead: number, bytes = 10, truncated = false): Repl
 });
 
 describe('the figures', () => {
+  it('give a task the bytes kept plus the routine bytes as its must-read, not the whole slice', () => {
+    const sl = { task: 't', title: 't', cap: 65_536, bytes: 70_000, keptBytes: 65_000, truncated: true, segments: [], context: { state: 'skipped', text: '' }, components: [], pointers: [] } as Slice;
+    const pairs: ReplayPair[] = [{ ...counted('casxi-build', 'a.md'), coverage: 'pointer', coveredB: false }, { ...counted('krepi', 'b.md'), status: 'own' }];
+    expect(taskFigures({ task: 'krepi/0.1/F00/T00', start: 's.md', records: ['s.md', 'c.md'] }, 'a', 'b', sl, pairs, 1_000)).toEqual({
+      task: 'krepi/0.1/F00/T00', project: 'krepi', start: 's.md', records: 2, added: 'a', s: 'b', bytes: 70_000, keptBytes: 65_000, truncated: true,
+      routineBytes: 1_000, mustRead: 66_000, pairs: { counted: 1, own: 1, routine: 0, unreadable: 0 }, coverage: { segment: 0, pointer: 1, named: 0, uncovered: 0 }, coveredB: 0,
+    });
+  });
+
   it('take the median of the middle two for an even count', () => {
     expect(spread([5, 1, 3])).toEqual({ median: 3, max: 5 });
     expect(spread([4, 1, 2, 3])).toEqual({ median: 2.5, max: 4 });
