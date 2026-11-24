@@ -404,11 +404,12 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   the commit is abbreviated to 7 characters (a pointer without one has no `@<commit>`); `<size>`
   is `<bytes> bytes`, for a truncated segment the lines and bytes kept of the whole, for a pointer of
   unknown size `unknown bytes`; a record's line ends with its kind, day and file size; a
-  `component` segment's line and pointer end with `; <component>, by <heading or anchor>`; a
-  pointer has its title when it has one and its note when it has one. Before the line `pointers`,
-  each component the task names is a line
-  `component  <component>  <n> sections; <ref>, <ref>, …`, a ref being `row <cell> <form>`,
-  `record <record>[:<line>] <form>` or `context <record>`. A `context` segment of a legacy
+  `component` segment's line ends with `; <component>, by <heading or anchor>`, and a `component`
+  pointer has the same before its note; a pointer has its title when it has one and its note when
+  it has one (a `component` pointer always has one). Before the line `pointers`, each component
+  the task names is a line `component  <component>  <n> sections; <ref>, <ref>, …` (`1 section`
+  for one), a ref being `row <cell> <form>`, `record <record>[:<line>] <form>` or
+  `context <record>`. A `context` segment of a legacy
   document, and a pointer of a legacy, frozen or archived document, then has `; <lifecycle>` (a
   legacy one `; legacy, successor <a>, <b>` when its front matter names them), before a pointer's
   note; other segments have none, also when their file is archived. With `--json`, one object of the
