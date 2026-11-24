@@ -14,7 +14,7 @@
 | koine/0.1/G01 | COMPLETE | PASS | 2 个任务；T00、T01 COMPLETE |
 | koine/0.1/G02 | COMPLETE | PASS | 1 个任务；T00 COMPLETE |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
-| koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01、T04、T05 COMPLETE；T02 已开工 |
+| koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01、T02、T04、T05 COMPLETE |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 5 个任务；T00、T02、T04 COMPLETE；T01（预留）已开工，空闲（已处置 6 项） |
 | koine/0.1/C00 | IN PROGRESS | NOT RUN | 5 个任务；T00、T02、T03、T04 COMPLETE |
 
@@ -33,7 +33,7 @@
 | koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T00 | COMPLETE | PASS | D1–D5 勾选；[开工](../history/koine/2026-11-19-a01-t00-start.md)、[批 1](../history/koine/2026-11-19-a01-t00-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t00-close.md)；纳入 DD-03，登记 DD-21、DD-26；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-19-a01-t01-start.md)、[批 1](../history/koine/2026-11-19-a01-t01-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t01-close.md)；纳入 DD-26，登记 DD-27–DD-29、DD-31；预算 2 个 `atlas/` 的 PR，用 2 |
-| koine/0.1/A01/T02 | IN PROGRESS | NOT RUN | D1、D2、D4 勾选；[开工](../history/koine/2026-11-22-a01-t02-start.md)、[批 1](../history/koine/2026-11-23-a01-t02-batch1.md)；D1 49/49；预算 2 个 `atlas/` 的 PR，用 1 |
+| koine/0.1/A01/T02 | COMPLETE | PASS | D1–D6 勾选；D1 49/49；[开工](../history/koine/2026-11-22-a01-t02-start.md)、[批 1](../history/koine/2026-11-23-a01-t02-batch1.md)、[关闭](../history/koine/2026-11-23-a01-t02-close.md)；登记 DD-103–DD-106、DD-109；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T03 | PLANNED | NOT RUN | — |
 | koine/0.1/A01/T04 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-20-a01-t04-start.md)、[批 1](../history/koine/2026-11-20-a01-t04-batch1.md)、[计划变更](../history/koine/2026-11-20-a01-t04-plan-change.md)、[关闭](../history/koine/2026-11-20-a01-t04-close.md)；六个 skill（OD-D13、OD-D15）；登记 DD-40–DD-46、DD-48、DD-49、DD-56–DD-59；预算 2 批，用 2 |
 | koine/0.1/A01/T05 | COMPLETE | PASS | D1–D3 勾选；[开工](../history/koine/2026-11-20-a01-t05-start.md)、[关闭](../history/koine/2026-11-20-a01-t05-close.md)；[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)、[计划变更 2](../history/koine/2026-11-20-g01-t01-plan-change.md)；处置 DD-50–DD-54、DD-59，登记 DD-60–DD-64；预算 1 批，用 1 |
@@ -52,7 +52,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
-1. `koine/0.1/A01/T02`（A 线，已开工）：本批判据 D3、D5、D6（批 2，关闭批）；剩余预算 1 个 `atlas/` 的 PR。
+1. `koine/0.1/A01/T03`（A 线）：本批判据待开工记录；剩余预算 1 个 `atlas/` 的 PR。
 2. `koine/0.1/C00/T01`（G/C 线）：本批判据待开工记录；剩余预算 3 批。
 
 ## 待负责人决定
@@ -115,6 +115,8 @@
 | OD-D47 | 2026-11-22 | `koine/0.1/A01/T02` 开工：组件的节在切片必读层中排在 finding 之后、dependency 之前（负责人选“finding 之后、dependency 之前 (Recommended)”，另两项为“排在最后（context 之后）”“dependency 之后、context 之前”）；kosmo、kyto 另 5 份不叫五种文件名的契约类文档照任务行不读、记入“不含”（选“照任务行不读，记入“不含” (Recommended)”，另两项为“开工时做计划变更，D1 加这 5 份”“照任务行不读，另登记一条发现”）；记录长度超过 TS-19 登记 DD-103、留到 0.2（选“登记 DD，承接“—”，留到 0.2 (Recommended)”）；`record-batch-missing` 的噪声登记 DD-104、留到 0.2（选“登记 info 级 DD，留到 0.2 (Recommended)”）；共四题，都选推荐项 | [开工](../history/koine/2026-11-22-a01-t02-start.md#负责人的决定) |
 | OD-D48 | 2026-11-22 | 已用完的 koine worktree 的清理：`c00-t02-start`、`a01-t02-start`、`c00-t02-batch1` 与 `retro-check` 空闲满 90 分钟后删；以后 PR 已合并、干净、在 main 里的 koine worktree 与协调会话建的辅助 worktree 照同样办法删、不再逐批问，有未提交文件或本机独有提交的先存档（负责人选“这 4 个空闲满 90 分钟后删，以后同类的照做 (Recommended)”，另两项为“这 4 个删，以后仍逐批问”“先都留着”） | [批 2](../history/koine/2026-11-22-c00-t02-batch2.md#负责人的决定) |
 | OD-D49 | 2026-11-23 | 站点按路径不分仓库找文档登记为 DD-105、留给以后（负责人选“登记 DD-105，留给以后 (Recommended)”，另两项为“并进 A01/T02 批 2 一起修”“不登记”）；krepi 新条文的 skill 链接登记为 DD-106、由下一个改 `tools/skills/` 的 G 线任务承接（选“登记 DD-106，下一个 G 任务承接 (Recommended)”，另两项为“C00/T02 批 4 顺带改”“另开一个小的 koine 维护 PR”）；`koine/0.1/C00/T02` 批 4 现在开、作者 1 + 复核 1（选推荐项，另一项为“等 A01/T02 批 1 合并之后再开”）；`koine/0.1/A01/T02` 批 1 的镜像等该任务关闭之后一起换（选推荐项，另一项为“批 1 合并后就换”） | [A01/T02 批 1](../history/koine/2026-11-23-a01-t02-batch1.md#负责人的决定) |
+| OD-D50 | 2026-11-23 | 接手之后问三题，都选推荐项：`koine/0.1/A01/T02` 批 2 照批 1，作者 1（接着做完停下的作者的工作）+ 独立复核 1，复核提交改正时另加 1 名核对（负责人选“照批 1 (Recommended)”，另一项为“作者 1 + 会话自审”）；`koine/0.1/C00/T01` 在 `koine/0.1/A01/T02` 关闭之后开工（选“A01/T02 关闭后 (Recommended)”，另两项为“现在交替进行”“暂不开”）；`koine/0.1/C00/T01` 的开工记录由作者 1 + 复核 1 编写（选“作者 1 + 复核 1 (Recommended)”，另一项为“作者 1 + 会话自审”） | [A01/T02 关闭](../history/koine/2026-11-23-a01-t02-close.md#负责人的决定) |
+| OD-D51 | 2026-11-23 | 开 PR 之前问两题，都选推荐项：`koine/0.1/A01/T02` 批 2 的 `atlas/` PR（koine#641）正文的 7 条执行者定都接受，含锚点去掉末尾句末标点、中间不截（负责人选“都接受 (Recommended)”，另一项为“第 1 条另定”）；`context` 已给出的节不重取、而 `context` 段常被上限截掉，登记为 DD-109、承接“—”、留给 0.2（选“登记，承接“—”，留给 0.2 (Recommended)”，另两项为“登记并记 DEFERRED”“不登记”） | [A01/T02 关闭](../history/koine/2026-11-23-a01-t02-close.md#负责人的决定) |
 
 ## 发现登记
 
@@ -149,6 +151,7 @@
 | DD-106 | 2026-11-23 | OPEN | `koine/0.1/A01/T02` [批 1](../history/koine/2026-11-23-a01-t02-batch1.md#发现)（krepi 线在 koine#634 告知中列出） | koine#634 在 [krepi 交付计划](../../plans/krepi.md#任务行与执行)加了“合并”“审查”“活动位核对”“规模上限的读法”四条；`koine-impl-pr` 第 11 步、`koine-line` 第 20 步、`koine-plan-change` 第 9、11 步、`koine-review` 第 2 步与 `koine-record` 第 4 步对 krepi 还没有链接它们（`koine-record` 第 4 步写“仓库中还没有权威页”），[`repositories.md`](../../docs/governance/repositories.md) krepi 一行的“合并在本机完成”可选改链 | 下一个改 `tools/skills/` 的 G 线任务承接（负责人 2026-11-23 定，OD-D49）；0.1 的 G 主线任务都已 COMPLETE，余下的 `koine/0.1/C00/T01` 不改 skill，所以归 koine 0.2 的 G 线任务；不影响推送程序 | — |
 | DD-107 | 2026-11-23 | OPEN | `koine/0.1/C00/T02` [关闭](../history/koine/2026-11-23-c00-t02-close.md#发现)（开工记录“不含”所列） | [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)“承接任务列”一条的“过渡”仍写常量 `LEGACY_FINDING_HEADER` 所列的页是 krepi 0.1、kalyx 0.2、kosmo 0.1、kyto 0.1 与已关闭的 kalyx 0.1、由 `koine/0.1/C00/T02` 逐页删去；该任务关闭之后常量只剩 kalyx 0.1，这一句过时；`scripts/check_krepi_stages.py` 页首说明与旧表头的报错仍写到该任务为止（第 57–58、331–332 行） | 下一个改 `docs/governance/metadata.md` 的 G 线任务把这一句改为现状（只有已关闭的 kalyx 0.1 仍认旧表头），检查脚本的两处文字随之改；规则页，`koine/0.1/C00/T02` 的 D6 不许改（其开工记录“不含”）；0.1 的 G 主线任务都已 COMPLETE，余下的 `koine/0.1/C00/T01` 不改这一节；不影响推送程序 | — |
 | DD-108 | 2026-11-23 | OPEN | `koine/0.1/C00/T02` [关闭](../history/koine/2026-11-23-c00-t02-close.md#发现)（开工记录“不含”所列，koine#595 的核对者所提） | `atlas/README.md` Use 一节 `assignees` 一条写 “koine 0.1, the one page with the column”：`koine/0.1/C00/T02` 批 1 起别的页陆续加列，该任务关闭之后五个现行阶段状态页都有承接任务列，这一句过时 | 下一个改 `atlas/README.md` 这一节的 A 线任务顺带改；`koine/0.1/C00/T02` 的 D6 不许改（其开工记录“不含”）；只是文档，不是数据引起的抽取器修复，不归预留行；不影响推送程序 | — |
+| DD-109 | 2026-11-23 | OPEN | `koine/0.1/A01/T02` [关闭](../history/koine/2026-11-23-a01-t02-close.md#发现)（续作作者、独立复核与核对所见） | 开工记录 `context` 已给出的节，照 `koine/0.1/A01/T02` D3 的“不重取”不再取作切片的 `component` 段，而 `context` 段排在必读层最后、常被 65,536 字节的上限截掉，这些节在保留的部分中两处都没有：koine `f61e4c24` 上 krepi/0.1/V01/T01 的 fdt 与 page-tables 两组件的 Entry points、Open obligations 由 `context` 写了同一锚点，不取作组件段，4 个 `context` 段都被截掉 | koine 0.2 的 A 线任务（例如不重取只算保留下来的 `context` 段，或让被截掉的 `context` 段所给的节回到组件段）；改它要动冻结的 D3 或 `koine/0.1/A01/T01` 的截断次序，本任务内不改（负责人 2026-11-23 定，OD-D51）；不影响推送程序 | — |
 
 ### 已处置
 
