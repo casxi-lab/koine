@@ -3,7 +3,7 @@
 // close record at the replay commit C, it finds A, the oldest commit of C's history that adds the
 // task's start record, and S, A's first parent ("before the start"); runs the extractor at S with
 // the other repositories pinned, into the work directory; slices the task there with the slice
-// command (slice/main.ts, unchanged: its D-reading is what is measured); and judges each document
+// command (slice/main.ts, called as it is: its reading is what is measured); and judges each document
 // the start record cites, read at C, against that slice. The figures (shared/replay.ts) are per
 // project and for the five together: the recall, the pairs by status and coverage, the slice's
 // bytes and the must-read (the bytes kept plus the routine documents' bytes at S).
@@ -18,7 +18,8 @@
 // Exit code 0 with the figures; 1 when koine cannot be read at C, a `--ref` revision does not
 // resolve, or a bundle at some S cannot be made (the extractor fails, or the slice command finds no
 // bundle there); 2 on a usage error. Standard error gets one line per bundle as the run goes; the
-// output has no time and no local path, so the same C and pins give it byte for byte.
+// output has no time and no local path, so the same C and pins give it byte for byte. `env` is also
+// the extractor's environment (PATH included).
 //
 // The citation forms and the coverage rules follow the inventory's replay prototype pair by pair
 // (its regular expressions, Python's `\b` and `\d` included), so that its figures can be compared.
@@ -562,7 +563,7 @@ export interface Heads {
   unread: string[];
 }
 
-/** Open koine at C and resolve the other repositories' heads; undefined members of `error` say why not. */
+/** Open koine at C and resolve the other repositories' heads, or say why not. */
 export async function openHeads(revs: Readonly<Record<string, string>>, env: Env): Promise<Heads | { error: string }> {
   const dir = repoDir(BUILD, env as NodeJS.ProcessEnv);
   if (!isRepo(dir)) return { error: `koine cannot be read: there is no git checkout at ${dir}` };
