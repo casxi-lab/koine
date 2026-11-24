@@ -34,8 +34,8 @@ docs/governance/documents.md places it in the category of that name and it is no
 no front matter. Research repeats a few facts of its body that this module compares: date with the date line of the
 lead, baseline with the snapshot commits of the lead, and, in the domain documents of the four target groups (the
 subdirectories of TARGET_GROUPS), codes with the code sections of the body and with the group's code table
-(TARGET_GROUPS). The four kinds need front matter when added on or after FOUR_KINDS_FROM or not committed yet; the
-add date is read from git (added_dates), and koine/0.1/C00/T01 backfills the files added before.
+(TARGET_GROUPS). Since the backfill of koine/0.1/C00/T01 (its D4) every file of the four kinds that is not frozen
+material needs front matter; the add date of a file no longer matters and is not read from git.
 
 check-docs.py replaces the block by empty lines before its body checks (title count, math, links,
 tables and identifier references), so those checks do not see the front matter and their line
@@ -44,11 +44,9 @@ numbers stay those of the file; this module checks the block instead.
 from __future__ import annotations
 
 import datetime
-import os
 from pathlib import Path
 import posixpath
 import re
-import subprocess
 from urllib.parse import unquote
 
 from check_documents import ARCHIVE, RULES_PAGE, categorise, is_frozen_material, load_rules, normalise
@@ -79,10 +77,6 @@ REQUIRED_FROM = datetime.date(2026, 11, 13)
 CONTEXT_FROM = datetime.date(2026, 11, 19)
 # At most this many context entries (ADR-0056 decision 5); large Markdown files are listed by section anchors.
 CONTEXT_LIMIT = 20
-# The day after the merge of ADR-0057 (decisions 14 and 16): research, architecture, governance and product files
-# added on or after it, or not committed yet, need front matter; the ones added before may lack it until
-# koine/0.1/C00/T01 backfills them and extends the requirement to all of them (its D4).
-FOUR_KINDS_FROM = datetime.date(2026, 11, 19)
 # History directories whose dated records carry front matter (all of them since the record backfill;
 # the list of proposals without front matter went with the proposal backfill, ADR-0042 decision 14).
 RECORD_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "koine", "kyma", "maintenance")
@@ -163,8 +157,6 @@ SAMPLE_EVENTS = ("ordered", "arrived", "unboxed")
 
 # The four document kinds of ADR-0057: their kind is the key of their category in docs/governance/documents.md.
 FOUR_KINDS = ("research", "architecture", "governance", "product")
-# The directories of the four kinds, for the add dates read from git.
-FOUR_KIND_DIRS = ("docs/research", "docs/architecture", "docs/governance", "docs/product")
 LIFECYCLES = ("active", "reference", "legacy")
 # The target research groups (ADR-0057 decisions 6 and 7): the subdirectory of docs/research/, its project and its
 # code table, the section CODE_SECTION_HEADING of a plan page whose rows link each code to its section. The CAS
@@ -752,60 +744,6 @@ def four_kind_place(relative: Path, rules: list, frozen: list) -> str:
     return "frozen" if is_frozen_material(path, frozen) else keys[0]
 
 
-def added_dates(root: Path) -> tuple[dict[str, datetime.date] | None, set[str], str | None]:
-    """The add dates of the committed files of the four kinds (ADR-0057 decision 16), the committed paths and a
-    warning.
-
-    The add date of a path is the author date (America/Los_Angeles) of the most recent non-merge commit that added
-    it; a path that only merge commits added (in a conflict resolution) takes the date of the most recent merge none
-    of whose parents had it. That is git log -c, which lists for a merge only the files that differ from all its
-    parents: git log -m compares each parent in turn, so every later merge of a branch that forked before the path
-    existed would list it again and move its date. Renames count as additions of the new path. Outside a git
-    checkout whose top level is `root` (test fixtures) nothing is read; in a shallow clone the add dates are unknown
-    and a warning says so. In both cases the dates are None, and no file of the four kinds is required to carry
-    front matter."""
-    def git(*args: str) -> str:
-        env = dict(os.environ, TZ="America/Los_Angeles")
-        return subprocess.run(["git", "-C", str(root), "-c", "core.quotepath=off", *args], capture_output=True,
-                              text=True, check=True, env=env).stdout
-    try:
-        if Path(git("rev-parse", "--show-toplevel").strip()).resolve() != root.resolve():
-            return None, set(), None
-        if git("rev-parse", "--is-shallow-repository").strip() == "true":
-            return None, set(), (f"shallow clone: the add dates of research, architecture, governance and product "
-                                 f"files are unknown, so none is required to carry front matter ({GUIDE}#哪里必需)")
-        committed = set(git("ls-tree", "-r", "--name-only", "HEAD", "--", *FOUR_KIND_DIRS).splitlines())
-        log = git("log", "-c", "--diff-filter=A", "--no-renames", "--name-only", "--no-show-signature", "--no-color",
-                  "--date=format-local:%Y-%m-%d", "--format=@%P %ad", "--", *FOUR_KIND_DIRS)
-    except (OSError, subprocess.CalledProcessError):
-        return None, set(), None
-    plain: dict[str, datetime.date] = {}
-    merged: dict[str, datetime.date] = {}
-    merge, day = False, None
-    for line in log.splitlines():
-        if line.startswith("@"):
-            parts = line[1:].split()
-            merge, day = len(parts) > 2, datetime.date.fromisoformat(parts[-1])
-        elif line and day is not None:
-            (merged if merge else plain).setdefault(line, day)  # the log lists the most recent commit first
-    return {**merged, **plain}, committed, None
-
-
-def four_kind_missing(relative: Path, added: tuple[dict[str, datetime.date] | None, set[str], str | None]) -> str | None:
-    """Why a file of the four kinds without front matter must have it, or None (ADR-0057 decision 14): it is not
-    committed yet, or git added it on or after FOUR_KINDS_FROM. Without add dates nothing is required."""
-    dates, committed, _ = added
-    path = relative.as_posix()
-    if dates is None:
-        return None
-    if path not in committed:
-        return "the file is not committed yet, and new research, architecture, governance and product files carry it"
-    day = dates.get(path)
-    if day is not None and day >= FOUR_KINDS_FROM:
-        return f"added on {day.isoformat()}, on or after {FOUR_KINDS_FROM.isoformat()}"
-    return None
-
-
 def research_place(path: str) -> tuple[str, str | None]:
     """Where a research path is (ADR-0057 decision 1): ("domain", group) in a target group directory,
     ("foundations", group) for the foundations page of a group, ("topical", None) for the other files of
@@ -1128,7 +1066,6 @@ def validate_metadata(root: Path, texts: dict[Path, str],
     warnings: list[str] = []
     found: list[tuple[Path, Path, str, str, list[str], int]] = []
     rules, frozen = document_rules(root)
-    added = None
     for path in sorted(texts):
         relative = path.relative_to(root)
         text = texts[path]
@@ -1147,13 +1084,7 @@ def validate_metadata(root: Path, texts: dict[Path, str],
             elif place in {"adr", "proposal", "record", "template"} and required(relative, place):
                 errors.append(f"{relative}:1: missing front matter (ADR-0042; see {GUIDE})")
             elif place in FOUR_KINDS:
-                if added is None:
-                    added = added_dates(root)
-                    if added[2]:
-                        warnings.append(added[2])
-                message = four_kind_missing(relative, added)
-                if message:
-                    errors.append(f"{relative}:1: missing front matter: {message} (ADR-0057; see {GUIDE}#哪里必需)")
+                errors.append(f"{relative}:1: missing front matter (ADR-0057; see {GUIDE}#哪里必需)")
             continue
         if place == "alias":
             errors.append(f"{relative}:1: the historical decision alias carries no front matter")

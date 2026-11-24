@@ -741,8 +741,14 @@ class MetadataChecks(Harness):
 
 
 # Research, architecture, governance and product pages (ADR-0057). The rules page places them by category and
-# lists the frozen material; the code tables of krepi and kosmo link codes to research sections.
-DOCUMENT_RULES = """# 文档类别与生命周期
+# lists the frozen material; it is a governance page itself and, since the backfill of koine/0.1/C00/T01, carries
+# front matter. The code tables of krepi and kosmo link codes to research sections.
+DOCUMENT_RULES = """---
+kind: governance
+projects: [build, koine]
+---
+
+# 文档类别与生命周期
 
 ## 类别表
 
@@ -819,14 +825,6 @@ class FourKindChecks(Harness):
         self.write("docs/governance/documents.md", DOCUMENT_RULES)
         self.write("plans/krepi-target-codes.md", KREPI_CODES)
         self.write("plans/kosmo-target-scope.md", KOSMO_SCOPE)
-        # No add dates by default: nothing of the four kinds is required to carry front matter.
-        self.added = (None, set(), None)
-        patch = mock.patch.object(check_metadata, "added_dates", lambda root: self.added)
-        patch.start()
-        self.addCleanup(patch.stop)
-        patch = mock.patch.object(check_metadata, "FOUR_KINDS_FROM", datetime.date(2026, 11, 20))
-        patch.start()
-        self.addCleanup(patch.stop)
 
     # F1, F5: accepted blocks.
 
@@ -961,37 +959,24 @@ class FourKindChecks(Harness):
                 self.assertRejected(f"{relative}:1: frozen material carries no front matter")
                 (self.root / relative).unlink()
 
-    # F12–F14: where front matter is required (add dates are injected; AddDates reads them from git).
+    # F12–F14: where front matter is required. Since the backfill of koine/0.1/C00/T01 (its D4) every file of the four
+    # kinds needs it, whenever it was added; frozen material carries none (test_frozen_material_carries_no_front_matter).
 
-    def test_required_from_the_add_date(self):
-        self.write("docs/architecture/old.md", page(None))
-        self.write("docs/architecture/new.md", page(None))
-        self.write("docs/research/kosmo-target/c-controls.md", page(None))
+    def test_every_file_of_the_four_kinds_requires_front_matter(self):
+        missing = ("docs/architecture/old.md", "docs/governance/rules.md", "docs/product/p.md",
+                   "docs/research/kernel-notes.md", "docs/research/kosmo-target/c-controls.md")
+        for relative in missing:
+            self.write(relative, page(None))
         self.write("docs/governance/cas-proof.md", page(None))
-        committed = {"docs/architecture/old.md", "docs/architecture/new.md", "docs/governance/documents.md",
-                     "docs/governance/cas-proof.md"}
-        self.added = ({"docs/architecture/old.md": datetime.date(2026, 11, 19),
-                       "docs/architecture/new.md": datetime.date(2026, 11, 20),
-                       "docs/governance/documents.md": datetime.date(2026, 11, 18),
-                       "docs/governance/cas-proof.md": datetime.date(2026, 11, 25)}, committed, None)
-        errors, _ = self.run_check()
+        self.write("archive/docs/research/cas-optimization.md", page(None))
+        errors, warnings = self.run_check()
         self.assertEqual(sorted(errors), [
-            "docs/architecture/new.md:1: missing front matter: added on 2026-11-20, on or after 2026-11-20 (ADR-0057; "
-            "see docs/governance/metadata.md#哪里必需)",
-            "docs/research/kosmo-target/c-controls.md:1: missing front matter: the file is not committed yet, and new "
-            "research, architecture, governance and product files carry it (ADR-0057; see docs/governance/metadata.md#哪里必需)"])
+            f"{relative}:1: missing front matter (ADR-0057; see docs/governance/metadata.md#哪里必需)" for relative in missing])
+        self.assertEqual(warnings, [])
 
     def test_old_files_with_front_matter_are_checked(self):
-        self.added = ({KO: datetime.date(2026, 11, 16)}, {KO}, None)
         self.write(KO, research(KO_FRONT.replace("codes: [KO01, KO02]", "codes: [KO01]")))
         self.assertRejected("the code section KO02 is not listed in codes")
-
-    def test_unknown_add_dates_require_nothing(self):
-        self.added = (None, set(), "shallow clone: the add dates of research, architecture, governance and product files are unknown")
-        self.write("docs/architecture/new.md", page(None))
-        errors, warnings = self.run_check()
-        self.assertEqual(errors, [])
-        self.assertTrue(any(warning.startswith("shallow clone") for warning in warnings), warnings)
 
     # F15: the template.
 
@@ -1081,8 +1066,10 @@ def git_env(date: str) -> dict[str, str]:
                 GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
 
 
-class AddDates(unittest.TestCase):
-    """The add dates read from git (ADR-0057 decision 16), in a repository the test builds."""
+class NoAddDates(unittest.TestCase):
+    """Since the backfill of koine/0.1/C00/T01 (its D4) the requirement does not read git: in a repository the test
+    builds, files of the four kinds without front matter are errors whether committed (before or after the old date
+    constant), not committed yet or in a shallow clone, and no warning is given."""
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -1093,61 +1080,35 @@ class AddDates(unittest.TestCase):
     def git(self, *args: str, date: str = "2026-11-01T12:00:00-08:00") -> None:
         subprocess.run(["git", "-C", str(self.root), *args], env=git_env(date), check=True, capture_output=True)
 
-    def commit(self, relative: str, date: str, message: str) -> None:
+    def commit(self, relative: str, text: str, date: str, message: str) -> None:
         path = self.root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("# 甲\n")
+        path.write_text(text)
         self.git("add", relative, date=date)
         self.git("commit", "-q", "-m", message, date=date)
 
-    def test_add_dates(self):
+    @staticmethod
+    def errors(root: Path) -> tuple[list[str], list[str]]:
+        texts = {path.resolve(): path.read_text() for path in sorted(root.rglob("*.md")) if ".git" not in path.parts}
+        docs = {path: prose(text, path.relative_to(root), []) for path, text in texts.items()}
+        errors, warnings, _ = validate_metadata(root, texts, docs)
+        return sorted(errors), warnings
+
+    def test_committed_uncommitted_and_shallow_alike(self):
         self.git("init", "-q", "-b", "main")
-        self.commit("docs/research/a.md", "2026-11-10T12:00:00-08:00", "docs: add a")
-        self.git("branch", "old")
-        self.git("checkout", "-q", "-b", "topic")
-        self.commit("docs/research/b.md", "2026-11-18T12:00:00-08:00", "docs: add b")
-        self.git("checkout", "-q", "main")
-        # 05:00 UTC on 11-26 is 21:00 on 11-25 in America/Los_Angeles.
-        self.commit("docs/governance/c.md", "2026-11-26T05:00:00+00:00", "docs: add c")
-        # A merge that adds a file of its own, as a conflict resolution can.
-        self.git("merge", "-q", "--no-ff", "--no-commit", "topic", date="2026-11-27T12:00:00-08:00")
-        (self.root / "docs/architecture").mkdir(parents=True)
-        (self.root / "docs/architecture/d.md").write_text("# 丁\n")
-        self.git("add", "docs/architecture/d.md")
-        self.git("commit", "-q", "-m", "Merge branch topic", date="2026-11-27T12:00:00-08:00")
+        self.commit("docs/governance/documents.md", DOCUMENT_RULES, "2026-11-01T12:00:00-08:00", "docs: add the rules")
+        self.commit("docs/research/a.md", "# 甲\n", "2026-11-10T12:00:00-08:00", "docs: add a")
+        self.commit("docs/architecture/d.md", "# 丁\n", "2026-11-27T12:00:00-08:00", "docs: add d")
         (self.root / "docs/product").mkdir(parents=True)
         (self.root / "docs/product/e.md").write_text("# 戊\n")
-        dates, committed, warning = check_metadata.added_dates(self.root)
-        self.assertIsNone(warning)
-        self.assertEqual(dates, {"docs/research/a.md": datetime.date(2026, 11, 10),
-                                 # The branch commit that added it, not the merge that brought it to main.
-                                 "docs/research/b.md": datetime.date(2026, 11, 18),
-                                 "docs/governance/c.md": datetime.date(2026, 11, 25),
-                                 "docs/architecture/d.md": datetime.date(2026, 11, 27)})
-        self.assertEqual(committed, set(dates))
-        self.assertIsNone(check_metadata.four_kind_missing(Path("docs/research/b.md"), (dates, committed, None)))
-        self.assertIn("not committed yet", check_metadata.four_kind_missing(Path("docs/product/e.md"),
-                                                                            (dates, committed, None)))
-        # A later merge of a branch that forked before d.md lacks d.md in one parent; the merge did not add it, so
-        # its add date stays (git log -m would move it to the later merge).
-        self.git("checkout", "-q", "old")
-        self.commit("docs/research/f.md", "2026-11-28T12:00:00-08:00", "docs: add f")
-        self.git("checkout", "-q", "main")
-        self.git("merge", "-q", "--no-ff", "-m", "Merge branch old", "old", date="2026-11-30T12:00:00-08:00")
-        dates, committed, _ = check_metadata.added_dates(self.root)
-        self.assertEqual(dates["docs/architecture/d.md"], datetime.date(2026, 11, 27))
-        self.assertEqual(dates["docs/research/f.md"], datetime.date(2026, 11, 28))
-        self.assertEqual(committed, set(dates))
-        # A shallow clone does not know the add dates; outside a checkout nothing is read.
+        message = "{}:1: missing front matter (ADR-0057; see docs/governance/metadata.md#哪里必需)"
+        self.assertEqual(self.errors(self.root), ([message.format(path) for path in (
+            "docs/architecture/d.md", "docs/product/e.md", "docs/research/a.md")], []))
         shallow = self.root.parent / "shallow"
         subprocess.run(["git", "clone", "-q", "--depth", "1", self.root.as_uri(), str(shallow)], env=git_env(
             "2026-11-28T12:00:00-08:00"), check=True, capture_output=True)
-        dates, _, warning = check_metadata.added_dates(shallow)
-        self.assertIsNone(dates)
-        self.assertTrue(warning.startswith("shallow clone"), warning)
-        plain = self.root.parent / "plain"
-        plain.mkdir()
-        self.assertEqual(check_metadata.added_dates(plain), (None, set(), None))
+        self.assertEqual(self.errors(shallow), ([message.format(path) for path in (
+            "docs/architecture/d.md", "docs/research/a.md")], []))
 
 
 # D5 of koine/0.1/G00/T01 (ADR-0057 decision 20): copies of a research, an architecture and a governance page with
