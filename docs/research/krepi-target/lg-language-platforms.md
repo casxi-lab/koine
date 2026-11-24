@@ -1,3 +1,10 @@
+---
+kind: research
+date: 2026-11-16
+baseline: [krepi@ab35317, casxi-build@d09ad4e]
+codes: [LG01, LG02, LG03, LG04, LG05, LG06, LG07, LG08, LG09, LG10, LG11, LG12, LG13, LG14, LG15, LG16, LG17, LG18, LG19, LG20, LG21, LG22, LG23, LG24]
+---
+
 # krepi 目标域 LG：语言平台
 
 整理日期：2026-11-16（America/Los_Angeles）。本文展开 [代码目录页](../../../plans/krepi-target-codes.md#lg-语言平台) 中 LG 域的 24 个代码（LG01 至 LG24），每个代码写功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项。代码的名称、所挂条目与版本落点以代码目录页与 [目标全集](../../../plans/krepi-target-scope.md) 各版一节为准，本文只展开；两者不一致时以目标全集为准，并修正本文。本文是候选研究，不代表方案已被采纳或任何功能已验收；版本结构与本文所依的决定记在 [ADR-0052](../../decisions/0052-krepi-long-term-plan.md)。各域共同的读法与写法见 [krepi 目标研究：共用约定与基础](../krepi-target-foundations.md)。

@@ -1,3 +1,10 @@
+---
+kind: research
+date: 2026-11-16
+baseline: [krepi@ab35317, casxi-build@d09ad4e]
+codes: [KS01, KS02, KS03, KS04, KS05, KS06, KS07, KS08, KS09, KS10, KS11, KS12, KS13, KS14, KS15, KS16, KS17, KS18, KS19, KS20, KS21, KS22]
+---
+
 # krepi 目标域 KS：调度、预算与时间
 
 整理日期：2026-11-16（America/Los_Angeles）。本文展开 [代码目录页](../../../plans/krepi-target-codes.md#ks-调度预算与时间) 中 KS 域的 22 个代码（KS01 至 KS22），每个代码写功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项。代码的名称、所挂条目与版本落点以代码目录页与 [目标全集](../../../plans/krepi-target-scope.md) 各版一节为准，本文只展开；两者不一致时以目标全集为准，并修正本文。本文是候选研究，不代表方案已被采纳或任何功能已验收；版本结构与本文所依的决定记在 [ADR-0052](../../decisions/0052-krepi-long-term-plan.md)。各域共同的读法与写法见 [krepi 目标研究：共用约定与基础](../krepi-target-foundations.md)。

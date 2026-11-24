@@ -1,3 +1,10 @@
+---
+kind: research
+date: 2026-11-09
+baseline: [kosmo@deecfee, kamp@1d11cc0, krino@ccea756, kyklo@dca28ef]
+codes: [C01, C02, C03, C04, C05, C06, C07, C08, C09, C10, C11, C12, C13]
+---
+
 # kosmo 目标域 C：通用控件与内容控件
 
 整理日期：2026-11-09（America/Los_Angeles）。本文展开 [kosmo 目标全集](../../../plans/kosmo-target-scope.md) 中 C 域的代码 C01–C13，每个代码一节，按功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项写。本文是候选研究，不代表方案已被采纳或任何功能已验收；负责人已定的事项注明出处：“方向 n”指负责人 2026-11-08 在对话中给出的五个方向，“A3 的 (a)”“B65”一类题号指负责人 2026-11-09 对研究问题清单 A 组与 B 组的回答（B 组 74 条整体按推荐默认接受），这些回答随 ADR-0033（`docs/decisions/0033-kosmo-long-term-plan.md`）入库；标“设计定，随 ADR-0033 审阅”的是设计阶段自定、交负责人审阅的事项；其余写作“研究的推荐”的，只是推荐，由写明的任务或实例化时决定。代码的名称与版本落点以目标全集为准，“版本落点”一项照录。跨域的读法与共同先例见共用约定 `docs/research/kosmo-target-foundations.md`。

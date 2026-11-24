@@ -1,3 +1,10 @@
+---
+kind: research
+date: 2026-10-13
+baseline: [casxi-cas@d87d2bc5]
+codes: [I1, I2, I3, I4, I5, I6, I7]
+---
+
 # CAS 目标域 I：数值逼近求积与变换
 
 整理日期：2026-10-13（America/Los_Angeles）。本文展开 [CAS 目标功能全集](../../../archive/plans/archive/cas-target-scope.md#i-数值逼近求积与变换) 中 I 域的每个子功能：功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点和验证方法。纳入范围以全集文档为准；本文是候选研究，不代表算法已被采纳或任何功能已验收。文献按作者、题名和年份给出，整理时没有逐一在线核对版本与链接。实现现状依据 `casxi-cas` 的 `main@d87d2bc5`。
