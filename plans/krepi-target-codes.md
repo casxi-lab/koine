@@ -156,7 +156,7 @@ KP01 至 KP20，共 20 个。范围：次核启动、每 CPU 状态、迁移、�
 
 ### BP 板级、固件与启动
 
-BP01 至 BP21，共 21 个。范围：QEMU virt、Pi 5、CM5、kyto 载板整机；固件、EEPROM、BL31、PSCI、设备树、GIC、PCIe 与 RP1、单板单镜像、版本登记。研究文档：[krepi 目标域 BP：板级、固件与启动](../docs/research/krepi-target/bp-board-firmware-boot.md)。
+BP01 至 BP21，共 21 个。范围：QEMU virt、Pi 5、CM5、kyto 载板整机；固件、EEPROM、BL31、PSCI、设备树、GIC、PCIe 与 RP1、单板单镜像、版本登记。其他板与指令集架构（第二种指令集架构 RISC-V 是 1.1 之后的具名目标，VENTUNO Q 与 ODROID-H5 只作设计范围登记，见目标全集的 [1.1 之后：登记](krepi-target-scope.md#11-之后登记)，[ADR-0065](../docs/decisions/0065-krepi-portability.md) 决策 1、2）现在不编代码；排入时板级代码落在本域，代码由排入的计划变更新编。研究文档：[krepi 目标域 BP：板级、固件与启动](../docs/research/krepi-target/bp-board-firmware-boot.md)。
 
 | 代码 | 名称 | 所挂条目 | 验证等级 | 落点 |
 | --- | --- | --- | --- | --- |
