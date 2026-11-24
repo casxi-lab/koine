@@ -1219,7 +1219,7 @@ CP-2 的数值只作比较输入，不作承诺；D5 之前不重查，ADR 引�
 
 #### 补充二所引的本仓库记录与项目组工件
 
-平台资料（`cm5-ds`、`cm5io-ds`、`rp1-periph`、`pi5-brief`、`rpi-docs`）与参考源码（`linux-rp1-dsi`、`linux-rp1-dsi-host`、`linux-cm5-dts`、`linux-panel-ea17ae0`、`ili9881c`）沿用原提案的[出处](#出处)，不另列；`e60ra-n-code` 与 `ili9881c-ds` 见[补充一的出处](#补充一的出处)。ADR-0062（修订 ADR-0061 决策 3，候选数 ≤5 个，负责人第 122 批；决策 4 写 CDTech S070BWX86EP 作第 5 个候选）由会话另起草（koine#622），在本节进级 1 之前合入；本节写作时它还没有合入，所以不加链接。
+平台资料（`cm5-ds`、`cm5io-ds`、`rp1-periph`、`pi5-brief`、`rpi-docs`）与参考源码（`linux-rp1-dsi`、`linux-rp1-dsi-host`、`linux-cm5-dts`、`linux-panel-ea17ae0`、`ili9881c`）沿用原提案的[出处](#出处)，不另列；`e60ra-n-code` 与 `ili9881c-ds` 见[补充一的出处](#补充一的出处)。ADR-0062（修订 ADR-0061 决策 3，候选数 ≤5 个，负责人第 122 批；决策 4 写 CDTech S070BWX86EP 作第 5 个候选）由会话另起草，经 koine#622 于 2026-11-23 合入（[ADR-0062](../decisions/0062-kyto-second-screen-supplement-count.md)；本节的行号基线 `69257e89` 早于它，引它时不写行号）。
 
 | id 或位置 | 内容 | 版本 |
 | --- | --- | --- |
