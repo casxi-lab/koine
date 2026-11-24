@@ -14,7 +14,7 @@
 | koine/0.1/G01 | COMPLETE | PASS | 2 个任务；T00、T01 COMPLETE |
 | koine/0.1/G02 | COMPLETE | PASS | 1 个任务；T00 COMPLETE |
 | koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
-| koine/0.1/A01 | IN PROGRESS | NOT RUN | 6 个任务；T00、T01、T02、T04、T05 COMPLETE；T03 已开工 |
+| koine/0.1/A01 | COMPLETE | PASS | 6 个任务；T00–T05 COMPLETE |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 5 个任务；T00、T02、T04 COMPLETE；T01（预留）已开工，空闲（已处置 6 项） |
 | koine/0.1/C00 | COMPLETE | PASS | 5 个任务；T00–T04 COMPLETE |
 
@@ -34,7 +34,7 @@
 | koine/0.1/A01/T00 | COMPLETE | PASS | D1–D5 勾选；[开工](../history/koine/2026-11-19-a01-t00-start.md)、[批 1](../history/koine/2026-11-19-a01-t00-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t00-close.md)；纳入 DD-03，登记 DD-21、DD-26；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-19-a01-t01-start.md)、[批 1](../history/koine/2026-11-19-a01-t01-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t01-close.md)；纳入 DD-26，登记 DD-27–DD-29、DD-31；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T02 | COMPLETE | PASS | D1–D6 勾选；D1 49/49；[开工](../history/koine/2026-11-22-a01-t02-start.md)、[批 1](../history/koine/2026-11-23-a01-t02-batch1.md)、[关闭](../history/koine/2026-11-23-a01-t02-close.md)；登记 DD-103–DD-106、DD-109；预算 2 个 `atlas/` 的 PR，用 2 |
-| koine/0.1/A01/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-24-a01-t03-start.md)（纳入 DD-31）；D1 0/249；D3 召回 20%、krepi 必读量 ≤1,310,720 字节（OD-D55）；预算 1 个 `atlas/` 的 PR，用 0 |
+| koine/0.1/A01/T03 | COMPLETE | PASS | D1–D6 勾选；D1 249/249；[开工](../history/koine/2026-11-24-a01-t03-start.md)（纳入 DD-31）、[关闭](../history/koine/2026-11-24-a01-t03-close.md)；D4 在 main@`40acd5b5` 上召回 21.70%（≥20%）、krepi 必读量 1,120,290 字节（≤1,310,720，OD-D55）；预算 1 个 `atlas/` 的 PR，用 1 |
 | koine/0.1/A01/T04 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-20-a01-t04-start.md)、[批 1](../history/koine/2026-11-20-a01-t04-batch1.md)、[计划变更](../history/koine/2026-11-20-a01-t04-plan-change.md)、[关闭](../history/koine/2026-11-20-a01-t04-close.md)；六个 skill（OD-D13、OD-D15）；登记 DD-40–DD-46、DD-48、DD-49、DD-56–DD-59；预算 2 批，用 2 |
 | koine/0.1/A01/T05 | COMPLETE | PASS | D1–D3 勾选；[开工](../history/koine/2026-11-20-a01-t05-start.md)、[关闭](../history/koine/2026-11-20-a01-t05-close.md)；[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)、[计划变更 2](../history/koine/2026-11-20-g01-t01-plan-change.md)；处置 DD-50–DD-54、DD-59，登记 DD-60–DD-64；预算 1 批，用 1 |
 | koine/0.1/A02/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-20-a02-t00-start.md)、批 [1](../history/koine/2026-11-21-a02-t00-batch1.md)、[2](../history/koine/2026-11-21-a02-t00-batch2.md)、[关闭](../history/koine/2026-11-21-a02-t00-close.md)；纳入 DD-10、DD-12、DD-28，拒绝 DD-18，登记 DD-66、DD-89–DD-96；预算 3 个 `atlas/` 的 PR，用 3 |
@@ -52,7 +52,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
-1. `koine/0.1/A01/T03`（A 线，已开工）：本批判据 D1–D6（批 1，关闭：回放命令；D3 已冻结，OD-D55）；剩余预算 1 个 `atlas/` 的 PR。
+1. `koine/0.1/A02/T03`（A 线）：本批判据待开工记录；剩余预算 1 个 `atlas/` 的 PR。
 
 ## 待负责人决定
 
@@ -121,6 +121,8 @@
 | OD-D54 | 2026-11-24 | `koine/0.1/C00/T01` 第 2 组（批 2 的 21 个 `projects`）在批 2 开出之前问三题，都选推荐项：Q3 架构 12 页照逐页建议表（负责人选“照逐页建议表 (Recommended)”，另一项为“照盘点 2.3 节的推断”）；Q4 治理 8 页照逐页建议表（选“照逐页建议表 (Recommended)”，另两项为“都写 [build]”“照盘点 2.3 节的推断”）；Q5 `docs/product/capabilities.md` 写七个产品仓库（选“七个产品仓库 (Recommended)”，另一项为“四个实现项目”） | [关闭](../history/koine/2026-11-24-c00-t01-close.md#负责人的决定) |
 | OD-D55 | 2026-11-24 | `koine/0.1/A01/T03` D3，复核与核对之后、开 PR 之前问三题，都选推荐项：0.1 阶段门第 3 项的召回目标 20%（五个项目合计、读法 A；负责人选“20% (Recommended)”，另两项为“21%”“15%”）；krepi 开工必读量上限 1,310,720 字节（选“1,310,720 字节 (Recommended)”，另两项为“1,200,000 字节”“1,572,864 字节”）；开工记录 PR 含召回目标，检查通过后由会话合并（选“检查通过后由会话合并 (Recommended)”，另一项为“你先看 PR 再定”） | [开工](../history/koine/2026-11-24-a01-t03-start.md#追加冻结2026-11-24d3) |
 | OD-D56 | 2026-11-24 | `koine/0.1/C00/T01` 批 2 开出之前问两题，都选推荐项：作者 1 + 复核 1，复核提交改正时另加 1 名核对（负责人选“作者 1 + 复核 1 (Recommended)”，另一项为“作者 1 + 会话自审”）；homelab 与 homelab-build 各一个已合并的 `casxi-atlas-a01-t02-pin` worktree 照 code 项目组的归档流程清理，由协调会话办理，不属任务（选“照 code 项目组的归档流程清 (Recommended)”，另一项为“先都留着”） | [关闭](../history/koine/2026-11-24-c00-t01-close.md#负责人的决定) |
+| OD-D57 | 2026-11-24 | `koine/0.1/A01/T03` 开工记录合并之后问一题，选推荐项：批 1 现在开，作者 1 + 复核 1，复核提交改正时另加 1 名核对（负责人选“现在开，作者 1 + 复核 1 (Recommended)”，另两项为“现在开，作者 1 + 会话自审”“本窗口到此”） | [关闭](../history/koine/2026-11-24-a01-t03-close.md#负责人的决定) |
+| OD-D58 | 2026-11-24 | `koine/0.1/A01/T03` 批 1 的 `atlas/` PR（koine#650）正文的 10 条执行者定都接受（YAML 头用抽取器的解析器读、原型的正则照样移植、数据包的目录与印记、解析缓存放进 `--work`、抽取器作为子进程、没有 checkout 的仓库不钉、另三种除外、一份文档的两种路径、输出的名称与版式、`tsconfig.node.json` 纳入 `replay/`；负责人选“都接受 (Recommended)”，另一项为“某条另定”） | [A01/T03 关闭](../history/koine/2026-11-24-a01-t03-close.md#负责人的决定) |
 
 ## 发现登记
 
