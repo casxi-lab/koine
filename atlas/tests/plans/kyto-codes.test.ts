@@ -89,15 +89,16 @@ describe('kyto code catalogue (## 代码目录)', () => {
   it('reports each row it cannot read, or not fully, once', () => {
     const s01 = catalogue.split('\n')[20];
     const r = parseKytoScope(edit(catalogue,
-      // K's table has another header: its row is not read.
+      // K's table has another header: none of its rows (K01 and an added K02, lines 33 and 34) is read.
       ['| 代码 | 名称 | 归属 | 落点 |\n| --- | --- | --- | --- |\n| [K01]', '| 代码 | 名称 | 归属 | 版本 |\n| --- | --- | --- | --- |\n| [K01]'],
-      // Not a code (line 24).
-      ['| [S12](', '| [S-12]('],
+      ['| 0.1、0.2、0.3、0.4、0.5、1.0、1.1 |', '| 0.1、0.2、0.3、0.4、0.5、1.0、1.1 |\n| [K02](../docs/research/kyto-target/k-keyboard.md#k02-按键开关类型寿命与手感) | 按键开关：类型、寿命与手感 | 两线各一份 | 0.1、0.2、0.4、0.5、1.0、1.1 |'],
+      // Not a code (line 24): two letters, which scripts/check_metadata.py would take.
+      ['| [S12](', '| [SS12]('],
       // S01 again (line 25): the first row is kept.
       ['户外可读显示变体 | 两线共用（条件内容） | 1.0 之后 |', `户外可读显示变体 | 两线共用（条件内容） | 1.0 之后 |\n${s01}`],
       // No link (line 22), a link outside docs/research/ (line 23): read without research.
       ['| [S02](../docs/research/kyto-target/s-display.md#s02-显示接口与驱动路径) |', '| S02 |'],
-      ['| [S03](../docs/research/kyto-target/s-display.md#s03-分辨率像素格式与刷新局部更新) |', '| [S03](../README.md) |'],
+      ['| [S03](../docs/research/kyto-target/s-display.md#s03-分辨率像素格式与刷新局部更新) |', '| [S03](../docs/governance/metadata.md#代码) |'],
       ['清单共 5 个代码', '清单共 3 个代码'],
     ), SCOPE, ctx);
     expect(codesOf(r.items)).toEqual(['S01', 'S02', 'S03']);
@@ -105,23 +106,24 @@ describe('kyto code catalogue (## 代码目录)', () => {
     expect(r.items.filter(i => i.code && i.code !== 'S01').map(i => i.research)).toEqual([undefined, undefined]);
     expect(brief(r.diagnostics)).toEqual([
       'warning scope-code-research 22', 'warning scope-code-research 23', 'warning scope-code 24', 'warning scope-duplicate 25',
-      'warning table-header-drift 33',
+      'warning table-header-drift 33', 'warning table-header-drift 34',
     ]);
+    const drift = `${SCOPE}: a row of a | 代码 | 名称 | 归属 | 版本 | table under ## 代码目录, expected | 代码 | 名称 | 归属 | 落点 |; not read`;
     expect(r.diagnostics.map(d => d.message)).toEqual([
       `${SCOPE}: S02 links no file under docs/research/; read without a research section`,
       `${SCOPE}: S03 links no file under docs/research/; read without a research section`,
-      `${SCOPE}: "S-12" is not a code`,
+      `${SCOPE}: "SS12" is not a code`,
       `${SCOPE}: scope:kyto:S01 appears twice`,
-      `${SCOPE}: a row of a | 代码 | 名称 | 归属 | 版本 | table under ## 代码目录, expected | 代码 | 名称 | 归属 | 落点 |; not read`,
+      drift, drift,
     ]);
   });
 
   it('reports a section without code tables and a stated total that differs, once per page', () => {
     const noTable = parseKytoScope(edit(catalogue,
-      ['| 代码 | 名称 | 归属 | 落点 |', '| 编号 | 名称 | 归属 | 落点 |'], ['| 代码 | 名称 | 归属 | 落点 |', '| 编号 | 名称 | 归属 | 落点 |'],
+      ['| 代码 | 名称 | 归属 | 落点 |', '| 编号 | 名称 | 归属 | 落点 |'], ['| 代码 | 名称 | 归属 | 落点 |', '| 名称 | 代码 | 归属 | 落点 |'],
       ['清单共 5 个代码。', ''],
     ), SCOPE, ctx);
-    // Tables whose first header is not 代码 are not code tables: not read, their rows not reported.
+    // Tables whose first header is not 代码 (even with a 代码 column) are not code tables: not read, their rows not reported.
     expect(codesOf(noTable.items)).toEqual([]);
     expect(brief(noTable.diagnostics)).toEqual(['warning table-header-drift 11']);
     expect(noTable.diagnostics[0].message).toBe(`${SCOPE}: no | 代码 | 名称 | 归属 | 落点 | tables under ## 代码目录`);
@@ -145,10 +147,13 @@ describe('kyto target research codes against the code entries', () => {
 
   it('maps each code of the file to the entry that links its section', () => {
     expect(unmatched([doc(research)])).toEqual([]);
+    // A level-2 heading is a code section too.
+    expect(unmatched([doc(edit(research, ['### S01 ', '## S01 ']))])).toEqual([]);
   });
 
   it('reports a code without an entry', () => {
-    const text = edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S02, S03, S04]'], ['### S03 分辨率、像素格式与刷新、局部更新', '### S03 分辨率、像素格式与刷新、局部更新\n\n### S04 背光与亮度控制']);
+    // S04 is listed twice: one warning per file and code.
+    const text = edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S02, S03, S04, S04]'], ['### S03 分辨率、像素格式与刷新、局部更新', '### S03 分辨率、像素格式与刷新、局部更新\n\n### S04 背光与亮度控制']);
     expect(unmatched([doc(text)])).toEqual([`${RESEARCH}: codes lists S04, but there is no code entry scope:kyto:S04`]);
   });
 
