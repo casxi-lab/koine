@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00–T03、T05–T08 已关闭，T04 未开工 |
 | krepi/0.1/F01 | IN PROGRESS | NOT RUN | 架构与安全基线（决策）；T00–T04、T06 已关闭（ADR-0020–ADR-0022、ADR-0034、ADR-0035、ADR-0049），T05、T07 未开工 |
-| krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5）；T00、T01、T04 已关闭，T02、T03、T05 未开工 |
+| krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5）；T00、T01、T04 已关闭，T05 已开工，T02、T03 未开工 |
 | krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计）；T07–T09 已关闭，T00–T06、T10、T11 未开工 |
 | krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；T08 已关闭，T00–T07、T09、T10 未开工 |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时 |
@@ -56,7 +56,7 @@
 | krepi/0.1/F02/T02 | PLANNED | NOT RUN | 队列第 37 位；Pi 5 判据经 HIL；验收依赖加 `krepi/0.1/F02/T05`（[计划变更](../../plans/krepi-id-migration.md#krepi01v01t01-开工时的计划变更2026-11-23)） |
 | krepi/0.1/F02/T03 | PLANNED | NOT RUN | 队列第 77 位；Pi 5 判据经 HIL |
 | krepi/0.1/F02/T04 | COMPLETE | PASS | D1–D5 均已勾选；krepi #31 `271f80a`（布局文档）、#32 `8fe0bee`（fdt 与 page-tables 两份契约，冻结向量 90、53 项）；KD-10 已删去，KD-103、KD-104 新登记；见 [关闭记录](../history/krepi/2026-11-10-f02-t04-close.md)、[开工记录](../history/krepi/2026-11-09-f02-t04-start.md)、[批 1](../history/krepi/2026-11-09-f02-t04-batch1.md) |
-| krepi/0.1/F02/T05 | PLANNED | NOT RUN | 队列第 33 位；依赖均已 COMPLETE，在活动位，未写开工记录；KD-233 的实现：fdt 核心入口的板中立改写（负责人 2026-11-23 决定，[计划变更](../../plans/krepi-id-migration.md#krepi01v01t01-开工时的计划变更2026-11-23)） |
+| krepi/0.1/F02/T05 | IN PROGRESS | NOT RUN | 队列第 33 位；D1–D5 未勾选；批 1 未开（krepi PR 0/2）；KD-233 的实现：fdt 核心入口的板中立改写；见 [开工记录](../history/krepi/2026-11-24-f02-t05-start.md)、[计划变更](../../plans/krepi-id-migration.md#krepi01v01t01-开工时的计划变更2026-11-23) |
 | krepi/0.1/F03/T00 | PLANNED | NOT RUN | 队列第 39 位 |
 | krepi/0.1/F03/T01 | PLANNED | NOT RUN | 队列第 51 位 |
 | krepi/0.1/F03/T02 | PLANNED | NOT RUN | 队列第 53 位 |
@@ -151,7 +151,7 @@ krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查�
 
 1. `krepi/0.1/F00/T04`（第 23 位，依赖均已 COMPLETE，在活动位，未开工；负责人的暂停已于 2026-11-21 随 `kyto/0.1/H00` 的关闭记录 koine#586 合入而解除）：Pi 5 HIL 的版本登记表、回归清单与夜间运行，以「HIL 首版」的固定提交可用为判据级前提；预算 M，≤4 PR（krepi 与 ktema 合计）。
 2. `krepi/0.1/V01/T01`（第 31 位，BLOCKED，不在活动位）：批 2（krepi #70 → `314ce16`）合并后按 TS-07 第 2 项与停止条件 13 停下，解除条件、处置选项与剩余预算（krepi 5 个 PR，完整门 2 次，陈述审查 3 轮）见 [停止记录](../history/krepi/2026-11-24-v01-t01-stop.md)：`krepi/0.1/V01/T02` 已 COMPLETE，还等 `krepi/0.1/F02/T05` COMPLETE 与重写 fdt 的根、变异与分母的计划变更合并，之后从批 3 陈述 PR 续做。第一个登记正式目标的 PR 合并后，金丝雀第一次有分片行（KD-252）。
-3. `krepi/0.1/F02/T05`（第 33 位，依赖均已 COMPLETE，在活动位，未开工）：开工前写开工记录；fdt 核心入口的板中立实现，板 crate 的调用者随改，行为、向量与资格不变；预算 M，≤2 PR。
+3. `krepi/0.1/F02/T05`（第 33 位，IN PROGRESS）：批 1（krepi PR 1）→ D1–D4：入口清单 24 项与名字检索 0 处、183 个主机测试与差分、结果文件逐字节相同与 QEMU 一次运行、fdt 与 page-tables 的 SCOPED、`open.json`；剩余预算 krepi 2 个 PR（[开工记录](../history/krepi/2026-11-24-f02-t05-start.md)）。
 4. `krepi/0.1/V02/T00`（第 38 位，依赖均已 COMPLETE，在活动位，未开工）：第 31 位按 TS-07 停下后取得活动位（第 32 位已关闭，第 34–36 位预留行空闲，第 37 位还依赖第 23、33 位）；开工前写开工记录；对象表的 Lean 规格、`specification.md` 与 `proof.md` 初稿与陈述哈希；预算 M，≤3 PR，完整门 ≤2 次，陈述与规格审查 ≤3 轮。
 
 ## 待负责人决定
