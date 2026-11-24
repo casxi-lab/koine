@@ -257,7 +257,7 @@ V255	F68	docs/architecture/interfaces.md	projects	?	owner	needs-owner	要人填�
 V256	F69	docs/architecture/kernel-formal-verification.md	kind	architecture	candidates	mechanical	category table row architecture, path rule docs/architecture/*.md	docs/governance/documents.md:14	-	-
 V257	F69	docs/architecture/kernel-formal-verification.md	projects	?	owner	needs-owner	要人填写的字段（metadata.md 的“要人填写的字段”）；候选值命令不给，规则与 ADR 都没有定	-	Q3	[krepi]
 V258	F70	docs/architecture/microkernel.md	kind	architecture	candidates	mechanical	category table row architecture, path rule docs/architecture/*.md	docs/governance/documents.md:14	-	-
-V259	F70	docs/architecture/microkernel.md	projects	?	owner	needs-owner	要人填写的字段（metadata.md 的“要人填写的字段”）；候选值命令不给，规则与 ADR 都没有定	-	Q3	[krepi]
+V259	F70	docs/architecture/microkernel.md	projects	?	owner	needs-owner	要人填写的字段（metadata.md 的“要人填写的字段”）；候选值命令不给，规则与 ADR 都没有定	-	Q3	[krepi, kosmo]
 V260	F71	docs/architecture/overview.md	kind	architecture	candidates	mechanical	category table row architecture, path rule docs/architecture/*.md	docs/governance/documents.md:14	-	-
 V261	F71	docs/architecture/overview.md	projects	?	owner	needs-owner	要人填写的字段（metadata.md 的“要人填写的字段”）；候选值命令不给，规则与 ADR 都没有定	-	Q3	[krepi, kalyx, kosmo, kyto]
 V262	F72	docs/architecture/pi5-network-boot.md	kind	architecture	candidates	mechanical	category table row architecture, path rule docs/architecture/*.md	docs/governance/documents.md:14	-	-
