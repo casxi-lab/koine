@@ -4,8 +4,9 @@
 // paths of an implementation project's records, outside code blocks, not koine files), each with
 // what is not one; the population (start and close records, the first start record by path); the
 // routine documents; the coverage of a counted pair from a slice (segment, pointer, named, uncovered;
-// a dropped segment; reading B with a citation only in a code block); and the figures (median of an
-// even and an odd count, the must-read, the shares). Inputs: invented paths, texts and slices.
+// a truncated and a dropped segment; reading B with a citation only in a code block); and the
+// figures (median of an even and an odd count, the must-read, the shares). Inputs: invented paths,
+// texts and slices.
 
 import { describe, expect, it } from 'vitest';
 import type { ReplayPair, ReplayTask } from '../../shared/replay.ts';
@@ -193,6 +194,7 @@ describe('the coverage of a counted pair', () => {
       seg('dependency', 'progress/history/krepi/2026-11-01-f00-t00-start.md', '# start\n'),
       seg('dependency', 'archive/docs/old.md', '# old\n'),
       seg('component', 'docs/domains/m/pt/contract.md', '## Entry points\n', { repo: 'krepi' }),
+      seg('dependency', 'progress/history/krepi/2026-11-01-f00-t08-start.md', '# kept\n', { cut: 'truncated', bytes: 40 }),
       seg('status-row', 'progress/projects/krepi-0.1.md', '| t | `docs/unique.md` |\n', { cut: 'dropped', keptBytes: 0, text: '' }),
       seg('dependency', 'progress/history/krepi/2026-11-01-f00-t09-start.md', '# dropped\n', { cut: 'dropped', keptBytes: 0, text: '' }),
     ], [ptr('adr', 'docs/decisions/0001-a.md'), ptr('architecture', 'archive/docs/architecture/overview.md'), ptr('contract', 'docs/c/contract.md', 'kalyx'),
@@ -203,6 +205,7 @@ describe('the coverage of a counted pair', () => {
       counted('casxi-build', 'docs/unique.md'), counted('casxi-build', 'docs/research/r.md'), counted('krepi', 'docs/domains/m/pt/contract.md'),
       counted('kalyx', 'docs/c/contract.md'), counted('krepi', 'docs/n.md'), { ...counted('casxi-build', 'AGENTS.md'), status: 'routine' },
       counted('casxi-build', 'progress/history/krepi/2026-11-01-f00-t09-start.md'),
+      counted('casxi-build', 'progress/history/krepi/2026-11-01-f00-t08-start.md'),
     ];
     judge(pairs, s, KOINE);
     expect(pairs.map(p => [p.path, p.coverage, p.kind, p.coveredB, p.namedBy])).toEqual([
@@ -218,6 +221,7 @@ describe('the coverage of a counted pair', () => {
       ['docs/n.md', 'named', undefined, false, undefined],
       ['AGENTS.md', undefined, undefined, undefined, undefined],                // not counted: not judged
       ['progress/history/krepi/2026-11-01-f00-t09-start.md', 'uncovered', undefined, false, []],  // its only segment was dropped
+      ['progress/history/krepi/2026-11-01-f00-t08-start.md', 'segment', 'dependency', true, []],   // a truncated segment covers
     ]);
   });
 

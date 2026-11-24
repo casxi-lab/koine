@@ -1,15 +1,16 @@
 // The replay command end to end (replay/main.ts, `npm run replay`), against invented repositories
 // (tests/lib/temp-repo.ts) as CASXI_REPOS: koine with five krepi tasks (two closed ones citing in
-// every form, one depending on the other; one with a start record only; one whose start record
-// came with its plan row; one with two start records added in the opposite order of their paths)
-// and a later commit that archives a cited document; krepi with a commit on main, the head, and one
-// only on a side branch. It checks the tasks, A and S, the excluded task, every pair's status and
-// coverage against the real extractor and slice command at S, the must-read, the figures and the
-// text output; that a second run reuses the bundles and a run in a new work directory makes them
-// again, both giving the same JSON byte for byte (the latter with the same commits written
-// otherwise); that the work directory holds only the bundles
-// and the parse cache and the repositories are unchanged; and the exit codes (a bundle the extractor
-// cannot make, koine missing, a revision that does not resolve, a usage error).
+// every form, one depending on the other, whose start record came on a side branch merged after
+// main moved on and was later removed and added again; one with a start record only; one whose
+// start record came with its plan row; one with two start records added in the opposite order of
+// their paths) and a later commit that archives a cited document; krepi with a commit on main, the
+// head, and one only on a side branch. It checks the tasks, A and S, the excluded task, every
+// pair's status and coverage against the real extractor and slice command at S, the must-read, the
+// figures and the text output; that a second run reuses the bundles and a run in a new work
+// directory makes them again, both giving the same JSON byte for byte (the latter with the same
+// commits written otherwise); that the work directory holds only the bundles and the parse cache
+// and the repositories are unchanged; and the exit codes (a bundle the extractor cannot make, koine
+// missing, a revision that does not resolve, a usage error).
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -66,6 +67,11 @@ const t00Start = (k1: string, k2: string, ks: string, other: string) => record('
   `- 实现仓库：krepi@${k1.slice(0, 7)}:docs/x.md、krepi@${k1.slice(0, 7)}:docs/gone.md、krepi@${ks.slice(0, 7)}:docs/side.md、krepi@abcdef0:docs/x2.md、`
     + `https://github.com/casxi-lab/krepi/blob/${k2}/docs/z.md，以及 \`docs/y.md\`。`,
 ], [`baseline: [krepi@${k1.slice(0, 7)}]`]);
+const T01_START = `${H}/2026-11-04-f00-t01-start.md`;
+const T01_START_TEXT = record('start', T(1), [
+  `- 依赖：\`${T00_START}\`；决定：[决定](2026-11-03-f00-t01-decision.md)。`, '- 见 [架构](../../../docs/architecture/a.md) 与 ADR-0002。',
+  '- krepi 中的 `docs/w.md`（这份记录没有 `baseline`）。',
+]);
 
 const tmp = tempDir('replay');
 const root = join(tmp.dir, 'repos');
@@ -90,12 +96,13 @@ beforeAll(() => {
   step('t00-start', { [T00_START]: t00Start(K1, K2, KS, 'docs/other.md'), 'docs/new.md': '# new\n' });
   step('t00-close', { [`${H}/2026-11-03-f00-t00-close.md`]: record('close', T(0), ['Closed.']) });
   step('t01-decision', { [`${H}/2026-11-03-f00-t01-decision.md`]: record('decision', T(1), ['Decided.']) });
-  step('t01-start', {
-    [`${H}/2026-11-04-f00-t01-start.md`]: record('start', T(1), [
-      `- 依赖：\`${T00_START}\`；决定：[决定](2026-11-03-f00-t01-decision.md)。`, '- 见 [架构](../../../docs/architecture/a.md) 与 ADR-0002。',
-      '- krepi 中的 `docs/w.md`（这份记录没有 `baseline`）。',
-    ]),
-  });
+  // T01's start record comes on a side branch, merged after main has moved on: A is off the
+  // first-parent chain, and S is A's parent, not the merge's first parent.
+  git(koine, 'checkout', '--quiet', '-b', 't01');
+  step('t01-start', { [T01_START]: T01_START_TEXT });
+  git(koine, 'checkout', '--quiet', 'main');
+  step('main-moves', { 'docs/unrelated.md': '# Unrelated\n' });
+  git(koine, 'merge', '--quiet', '--no-ff', '-m', 'merge t01', 't01');
   step('t01-close', { [`${H}/2026-11-05-f00-t01-close.md`]: record('close', T(1), ['Closed.']) });
   step('t02-start', { [`${H}/2026-11-05-f00-t02-start.md`]: record('start', T(2), ['ADR-0001.']) });
   step('t03-start', { 'plans/krepi-0.1.md': plan([0, 1, 2, 3, 4]), [`${H}/2026-11-06-f00-t03-start.md`]: record('start', T(3), ['ADR-0001.']) });
@@ -104,6 +111,10 @@ beforeAll(() => {
   step('t04-start-b', { [`${H}/2026-11-08-f00-t04-start.md`]: record('start', T(4), ['Second.']) });
   step('t04-start-a', { [`${H}/2026-11-07-f00-t04-start.md`]: record('start', T(4), [`见 [另一份](2026-11-08-f00-t04-start.md) 与 ADR-0001。`]) });
   step('t04-close', { [`${H}/2026-11-09-f00-t04-close.md`]: record('close', T(4), ['Closed.']) });
+  // T01's start record is removed and added again: A is still the oldest commit that adds it.
+  git(koine, 'rm', '--quiet', T01_START);
+  step('t01-start-removed', {});
+  step('t01-start-again', { [T01_START]: T01_START_TEXT });
   // The other document is archived; the record's link follows it.
   git(koine, 'rm', '--quiet', 'docs/other.md');
   step('archive', { 'archive/docs/other.md': '# Other\n', [T00_START]: t00Start(K1, K2, KS, 'archive/docs/other.md') });
