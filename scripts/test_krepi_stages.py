@@ -4,7 +4,9 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
+import check_krepi_stages
 from check_krepi_stages import (DEPTH_LIMIT, HANDOFF_LIMIT, KALYX, KOINE, KOSMO, KYTO, validate_kalyx_stages,
                                 validate_koine_stages, validate_kosmo_stages, validate_krepi_stages,
                                 validate_kyto_stages, validate_overview)
@@ -1326,12 +1328,15 @@ class KrepiFindings(Findings, Fixture, unittest.TestCase):
                      '| krepi/0.1/F00/T00 | PLANNED | NOT RUN | 预留，已处置 0 项 |')
 
     def test_legacy_pages_accept_both_headers(self):
-        # S3: krepi 0.1 is in LEGACY_FINDING_HEADER until koine/0.1/C00/T02 adds the column.
+        # S3: koine/0.1/C00/T02 added the column to krepi 0.1 and took it out of LEGACY_FINDING_HEADER, so the old
+        # header is an error there; a page of the list (kalyx 0.1 only, here the fixture page in its place) accepts both.
         self.page(register([finding('KD-01', assignee=None)], header=OLD_HEADER))
-        self.assertEqual(self.errors(), [])
-        self.reset()
-        self.page(register([finding('KD-01')]))
-        self.assertEqual(self.errors(), [])
+        self.assertError('progress/projects/krepi-0.1.md:11: the findings register lacks the 承接任务 column (ADR-0056)')
+        with mock.patch.object(check_krepi_stages, 'LEGACY_FINDING_HEADER', {Path(STATE)}):
+            self.assertEqual(self.errors(), [])
+            self.reset()
+            self.page(register([finding('KD-01')]))
+            self.assertEqual(self.errors(), [])
 
     def test_runnable_krepi_reserved_task_waits_for_its_position(self):
         # S7, krepi: whether it is in the active slot depends on the runnable entries before it.
@@ -1349,9 +1354,11 @@ class KrepiFindings(Findings, Fixture, unittest.TestCase):
         self.assertError('reserved task krepi/0.1/F00/T00 is idle')
 
     def test_old_header_is_not_computed(self):
-        # S11: during the transition the reserved task of a page with the old header is not checked.
+        # S11: the reserved task of a page with the old header (a page of LEGACY_FINDING_HEADER; the fixture page
+        # stands in for kalyx 0.1) is not checked.
         self.page(next_steps('krepi/0.1/F00/T00'), register([finding('KD-01', assignee=None)], header=OLD_HEADER))
-        self.assertEqual(self.errors(), [])
+        with mock.patch.object(check_krepi_stages, 'LEGACY_FINDING_HEADER', {Path(STATE)}):
+            self.assertEqual(self.errors(), [])
 
 
 README = 'progress/README.md'
