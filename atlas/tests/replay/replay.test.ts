@@ -1,0 +1,319 @@
+// The replay command end to end (replay/main.ts, `npm run replay`), against invented repositories
+// (tests/lib/temp-repo.ts) as CASXI_REPOS: koine with five krepi tasks (two closed ones citing in
+// every form, one depending on the other, whose start record came on a side branch merged after
+// main moved on and was later removed and added again; one with a start record only; one whose
+// start record came with its plan row; one with two start records added in the opposite order of
+// their paths) and a later commit that archives a cited document; krepi with a commit on main, the
+// head, and one only on a side branch. It checks the tasks, A and S, the excluded task, every
+// pair's status and coverage against the real extractor and slice command at S, the must-read, the
+// figures and the text output; that a second run reuses the bundles and a run in a new work
+// directory makes them again, both giving the same JSON byte for byte (the latter with the same
+// commits written otherwise); that the work directory holds only the bundles and the parse cache
+// and the repositories are unchanged; and the exit codes (a bundle the extractor cannot make, koine
+// missing, a revision that does not resolve, a usage error).
+
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Replay, ReplayPair } from '../../shared/replay.ts';
+import type { Slice } from '../../shared/slice.ts';
+import { replay, type ReplayRun } from '../../replay/main.ts';
+import { slice } from '../../slice/main.ts';
+import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
+
+const T = (n: number) => `krepi/0.1/F00/T0${n}`;
+const H = 'progress/history/krepi';
+const text = (lines: string[]) => `${lines.join('\n')}\n`;
+
+const PROJECT_PLAN = text([
+  '# krepi 交付计划', '', '## 版本', '',
+  '| 版本 | 主题 | 内容 | 计划与状态 |', '| --- | --- | --- | --- |',
+  '| 0.1 | 一 | 二 | [0.1 阶段计划](krepi-0.1.md)、[0.1 阶段状态](../progress/projects/krepi-0.1.md) |',
+]);
+const ROWS: Record<number, string> = {
+  0: `| ${T(0)} | 基座 | — | D1：照 ADR-0001，见 [提案](../docs/proposals/p.md)。 | — | S；1 PR |`,
+  1: `| ${T(1)} | 第二 | \`${T(0)}\` | D1：见 [架构](../docs/architecture/a.md)；按共用判据 AT。 | — | S；1 PR |`,
+  2: `| ${T(2)} | 第三 | — | D1：写。 | — | S；1 PR |`,
+  3: `| ${T(3)} | 第四 | — | D1：写。 | — | S；1 PR |`,
+  4: `| ${T(4)} | 第五 | — | D1：写。 | — | S；1 PR |`,
+};
+/** The stage plan with the rows of `tasks`; its 共用判据 block AT cites ADR-0002 in a code block only. */
+const plan = (tasks: number[]) => text([
+  '# krepi 0.1 阶段里程碑', '', '## 共用判据', '', '**AT：** 测试。', '', '```text', 'ADR-0002', '```', '',
+  '## 功能里程碑', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| krepi/0.1/F00 | 基座 | 全部 COMPLETE |', '',
+  '## 功能任务', '', '### krepi/0.1/F00 基座', '',
+  '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', ...tasks.map(n => ROWS[n]), '',
+  '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', ...tasks.map((n, i) => `| ${i + 1} | \`${T(n)}\` | 第 ${n} |`),
+]);
+const STATUS = text(['# krepi 0.1 阶段状态', '', '| Task ID | 状态 | 结果 | 说明 |', '| --- | --- | --- | --- |',
+  ...[0, 1, 2, 3, 4].map(n => `| ${T(n)} | PLANNED | NOT RUN | — |`)]);
+const record = (kind: string, task: string, body: string[], fm: string[] = []) =>
+  text(['---', `kind: ${kind}`, 'date: 2026-11-02', `task: ${task}`, ...fm, '---', '', `# ${kind} record of ${task}`, '', ...body]);
+
+/** The files of the first commit. */
+const BASE: Record<string, string> = {
+  'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n', 'plans/krepi.md': PROJECT_PLAN, 'plans/krepi-0.1.md': plan([0, 1, 2, 4]),
+  'progress/projects/krepi-0.1.md': STATUS, 'docs/decisions/0001-a.md': '---\nkind: decision\n---\n\n# ADR-0001：a\n',
+  'docs/decisions/0002-b.md': '---\nkind: decision\n---\n\n# ADR-0002：b\n', 'docs/architecture/a.md': '# A\n\nArch.\n',
+  'docs/proposals/p.md': '# P\n', 'docs/other.md': '# Other\n', 'docs/governance/g.md': '# G\n',
+  'templates/task-start.md': '---\nkind: start\ncontext: []\n---\n\n# 开工记录\n',
+};
+const T00_START = `${H}/2026-11-02-f00-t00-start.md`;
+const t00Start = (k1: string, k2: string, ks: string, other: string) => record('start', T(0), [
+  `- 照 ADR-0001，见 [提案](../../../docs/proposals/p.md)、[其他](../../../${other})、\`docs/new.md\`。`,
+  '- 常读：[AGENTS](../../../AGENTS.md)、`plans/krepi-0.1.md`。',
+  `- 实现仓库：krepi@${k1.slice(0, 7)}:docs/x.md、krepi@${k1.slice(0, 7)}:docs/gone.md、krepi@${ks.slice(0, 7)}:docs/side.md、krepi@abcdef0:docs/x2.md、`
+    + `https://github.com/casxi-lab/krepi/blob/${k2}/docs/z.md，以及 \`docs/y.md\`。`,
+], [`baseline: [krepi@${k1.slice(0, 7)}]`]);
+const T01_START = `${H}/2026-11-04-f00-t01-start.md`;
+const T01_START_TEXT = record('start', T(1), [
+  `- 依赖：\`${T00_START}\`；决定：[决定](2026-11-03-f00-t01-decision.md)。`, '- 见 [架构](../../../docs/architecture/a.md) 与 ADR-0002。',
+  '- krepi 中的 `docs/w.md`（这份记录没有 `baseline`）。',
+]);
+
+const tmp = tempDir('replay');
+const root = join(tmp.dir, 'repos');
+const koine = join(root, 'casxi-build');
+const krepiDir = join(root, 'krepi');
+const ENV = () => ({ ...process.env, CASXI_REPOS: root });
+let C = '', K1 = '', K2 = '', KS = '';
+const commits: Record<string, string> = {};
+
+beforeAll(() => {
+  initRepo(krepiDir, 'https://github.com/casxi-lab/krepi.git');
+  K1 = commitFiles(krepiDir, { 'docs/x.md': '# x\n', 'docs/y.md': '# y\n' }, 'one');
+  git(krepiDir, 'checkout', '--quiet', '-b', 'side');
+  KS = commitFiles(krepiDir, { 'docs/side.md': '# side\n' }, 'side');
+  git(krepiDir, 'checkout', '--quiet', 'main');
+  K2 = commitFiles(krepiDir, { 'docs/z.md': '# z\n' }, 'two');
+  git(krepiDir, 'update-ref', 'refs/remotes/origin/main', K2);
+
+  initRepo(koine, 'https://github.com/casxi-lab/koine.git');
+  const step = (name: string, files: Record<string, string>) => { commits[name] = commitFiles(koine, files, name); };
+  step('base', BASE);
+  step('t00-start', { [T00_START]: t00Start(K1, K2, KS, 'docs/other.md'), 'docs/new.md': '# new\n' });
+  step('t00-close', { [`${H}/2026-11-03-f00-t00-close.md`]: record('close', T(0), ['Closed.']) });
+  step('t01-decision', { [`${H}/2026-11-03-f00-t01-decision.md`]: record('decision', T(1), ['Decided.']) });
+  // T01's start record comes on a side branch, merged after main has moved on: A is off the
+  // first-parent chain, and S is A's parent, not the merge's first parent.
+  git(koine, 'checkout', '--quiet', '-b', 't01');
+  step('t01-start', { [T01_START]: T01_START_TEXT });
+  git(koine, 'checkout', '--quiet', 'main');
+  step('main-moves', { 'docs/unrelated.md': '# Unrelated\n' });
+  git(koine, 'merge', '--quiet', '--no-ff', '-m', 'merge t01', 't01');
+  step('t01-close', { [`${H}/2026-11-05-f00-t01-close.md`]: record('close', T(1), ['Closed.']) });
+  step('t02-start', { [`${H}/2026-11-05-f00-t02-start.md`]: record('start', T(2), ['ADR-0001.']) });
+  step('t03-start', { 'plans/krepi-0.1.md': plan([0, 1, 2, 3, 4]), [`${H}/2026-11-06-f00-t03-start.md`]: record('start', T(3), ['ADR-0001.']) });
+  step('t03-close', { [`${H}/2026-11-06-f00-t03-close.md`]: record('close', T(3), ['Closed.']) });
+  // T04: the start record later by path is added first.
+  step('t04-start-b', { [`${H}/2026-11-08-f00-t04-start.md`]: record('start', T(4), ['Second.']) });
+  step('t04-start-a', { [`${H}/2026-11-07-f00-t04-start.md`]: record('start', T(4), [`见 [另一份](2026-11-08-f00-t04-start.md) 与 ADR-0001。`]) });
+  step('t04-close', { [`${H}/2026-11-09-f00-t04-close.md`]: record('close', T(4), ['Closed.']) });
+  // T01's start record is removed and added again: A is still the oldest commit that adds it.
+  git(koine, 'rm', '--quiet', T01_START);
+  step('t01-start-removed', {});
+  step('t01-start-again', { [T01_START]: T01_START_TEXT });
+  // The other document is archived; the record's link follows it.
+  git(koine, 'rm', '--quiet', 'docs/other.md');
+  step('archive', { 'archive/docs/other.md': '# Other\n', [T00_START]: t00Start(K1, K2, KS, 'archive/docs/other.md') });
+  C = commits.archive;
+  git(koine, 'update-ref', 'refs/remotes/origin/main', C);
+});
+afterAll(() => tmp.remove());
+
+/** What git shows of a repository (read with GIT_OPTIONAL_LOCKS=0). */
+function gitState(dir: string): string[] {
+  const run = (...args: string[]) => execFileSync('git', ['-c', 'core.fsmonitor=false', ...args], { cwd: dir, env: { ...GIT_ENV, GIT_OPTIONAL_LOCKS: '0' } }).toString();
+  const index = readFileSync(run('rev-parse', '--path-format=absolute', '--git-path', 'index').trim());
+  return [run('status', '--porcelain=v2', '--branch', '--untracked-files=all'), run('for-each-ref', '--format=%(refname) %(objectname)'), run('rev-parse', 'HEAD'),
+    createHash('sha256').update(index).digest('hex'), run('count-objects', '-v')];
+}
+
+async function run(argv: string[], env: NodeJS.ProcessEnv = ENV()): Promise<ReplayRun & { progress: string[] }> {
+  const progress: string[] = [];
+  const r = await replay(argv, env, line => progress.push(line));
+  return { ...r, progress };
+}
+
+describe('a replay of invented repositories', () => {
+  let first: ReplayRun & { progress: string[] };
+  let r: Replay;
+  let before: string[][];
+  const work = () => join(tmp.dir, 'work');
+  const pairsOf = (task: string) => r.pairs.filter(p => p.task === task).map(p => {
+    const { task: _t, ...rest } = p;
+    return rest;
+  });
+
+  beforeAll(async () => {
+    before = [gitState(koine), gitState(krepiDir)];
+    first = await run(['--work', work(), '--json']);
+    r = JSON.parse(first.stdout) as Replay;
+  }, 120_000);
+
+  it('exits 0 and reads koine at origin/main and krepi at its origin/main', () => {
+    expect(first.stderr).toBe('');
+    expect(first.code).toBe(0);
+    expect(r.repos).toEqual([{ key: 'casxi-build', head: C }, { key: 'krepi', head: K2 }]);
+    expect(r.unread).toEqual(['kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'casxi-cas', 'casxi-system']);
+    expect(first.progress).toEqual([
+      expect.stringMatching(/^bundle 1\/4 [0-9a-f]{8} made in /), expect.stringMatching(/^bundle 2\/4 /), expect.stringMatching(/^bundle 3\/4 /), expect.stringMatching(/^bundle 4\/4 /),
+    ]);
+  });
+
+  it('replays the tasks with a start and a close record, the first start record by path, and A and S', () => {
+    expect(r.tasks.map(t => [t.task, t.start, t.records, t.added, t.s])).toEqual([
+      [T(0), T00_START, 2, commits['t00-start'], commits.base],
+      [T(1), `${H}/2026-11-04-f00-t01-start.md`, 3, commits['t01-start'], commits['t01-decision']],
+      [T(4), `${H}/2026-11-07-f00-t04-start.md`, 3, commits['t04-start-a'], commits['t04-start-b']],
+    ]);
+    // T02 has no close record; T03's row came with its start record, so S has no such task.
+    expect(r.excluded).toEqual([{
+      task: T(3), project: 'krepi', start: `${H}/2026-11-06-f00-t03-start.md`, added: commits['t03-start'], s: commits['t02-start'], reason: `unknown task: ${T(3)}`,
+    }]);
+  });
+
+  it('gives every pair its status and coverage', () => {
+    const c = (path: string, fields: Partial<ReplayPair>): Partial<ReplayPair> => ({ repo: 'casxi-build', path, form: 'text', ...fields });
+    const k = (path: string, commit: string, fields: Partial<ReplayPair>, form: ReplayPair['form'] = 'commit'): Partial<ReplayPair> => ({ repo: 'krepi', path, form, commit, ...fields });
+    const uncovered = { status: 'counted' as const, coverage: 'uncovered' as const, coveredB: false };
+    expect(pairsOf(T(0))).toEqual([
+      c('AGENTS.md', { status: 'routine' }),
+      c('docs/decisions/0001-a.md', { status: 'counted', coverage: 'pointer', kind: 'adr', coveredB: true, namedBy: ['task-row'] }),
+      c('docs/new.md', { status: 'own' }),                                        // added with the start record: not before it
+      c('docs/other.md', { ...uncovered, namedBy: [] }),                           // archived at C, cited by its archive path
+      c('docs/proposals/p.md', { status: 'counted', coverage: 'named', coveredB: false, namedBy: ['task-row'] }),
+      c('plans/krepi-0.1.md', { status: 'routine' }),
+      k('docs/gone.md', K1.slice(0, 7), { status: 'own' }),                        // not at the commit named
+      k('docs/side.md', KS.slice(0, 7), { status: 'unreadable' }),                 // a commit the head does not reach
+      k('docs/x.md', K1.slice(0, 7), uncovered),
+      k('docs/x2.md', 'abcdef0', { status: 'unreadable' }),                        // no such commit
+      k('docs/y.md', K1.slice(0, 7), uncovered, 'backtick'),                       // at the baseline's commit
+      k('docs/z.md', K2, uncovered),                                               // a blob link
+    ]);
+    expect(pairsOf(T(1))).toEqual([
+      c('docs/architecture/a.md', { status: 'counted', coverage: 'pointer', kind: 'architecture', coveredB: true, namedBy: ['task-row'] }),
+      // Cited only in the shared-criteria block's code: a pointer in reading A, not in reading B.
+      c('docs/decisions/0002-b.md', { status: 'counted', coverage: 'pointer', kind: 'adr', coveredB: false, namedBy: ['shared-criteria'] }),
+      c(T00_START, { status: 'counted', coverage: 'segment', kind: 'dependency', coveredB: true, namedBy: [] }),
+      c(`${H}/2026-11-03-f00-t01-decision.md`, { status: 'own' }),               // the task's own record, before the start
+      { repo: 'krepi', path: 'docs/w.md', form: 'backtick', status: 'unreadable' },  // no commit: the record has no baseline
+    ]);
+    expect(pairsOf(T(4))).toEqual([
+      c('docs/decisions/0001-a.md', { ...uncovered, namedBy: [] }),
+      c(`${H}/2026-11-08-f00-t04-start.md`, { status: 'own' }),
+    ]);
+  });
+
+  it('gives each task its slice bytes, routine bytes and must-read', async () => {
+    const routine = ['AGENTS.md', 'README.md', 'docs/governance/g.md', 'plans/krepi-0.1.md', 'plans/krepi.md', 'progress/projects/krepi-0.1.md', 'templates/task-start.md'];
+    const bytes = routine.reduce((n, p) => n + Buffer.byteLength(BASE[p]), 0);
+    const t0 = r.tasks[0];
+    const bundles = readdirSync(join(work(), 'bundles'));
+    const data = join(work(), 'bundles', bundles.find(b => b.startsWith(commits.base))!, 'data');
+    const s = JSON.parse((await slice([T(0), '--json', '--data', data], ENV())).stdout) as Slice;
+    expect(t0).toEqual(expect.objectContaining({
+      bytes: s.bytes, keptBytes: s.keptBytes, truncated: false, routineBytes: bytes, mustRead: s.keptBytes + bytes,
+      pairs: { counted: 6, own: 2, routine: 2, unreadable: 2 }, coverage: { segment: 0, pointer: 1, named: 1, uncovered: 4 }, coveredB: 1,
+    }));
+    expect(s.bytes).toBeGreaterThan(0);
+  });
+
+  it('sums the figures per project and for the five', () => {
+    const krepi = r.projects[0];
+    expect(r.projects.map(p => [p.project, p.tasks, p.excluded])).toEqual([['krepi', 3, 1], ['kalyx', 0, 0], ['kosmo', 0, 0], ['kyto', 0, 0], ['koine', 0, 0]]);
+    expect(krepi).toEqual(expect.objectContaining({
+      pairs: { counted: 10, own: 4, routine: 2, unreadable: 3 }, coverage: { segment: 1, pointer: 3, named: 1, uncovered: 5 },
+      recall: { covered: 4, counted: 10, percent: 40 }, recallB: { covered: 3, counted: 10, percent: 30 },
+      koine: { covered: 4, counted: 7, percent: 57.14 }, repos: { covered: 0, counted: 3, percent: 0 }, truncated: 0,
+    }));
+    expect({ ...r.total, project: 'krepi' }).toEqual(krepi);
+    expect(r.projects[1].recall).toEqual({ covered: 0, counted: 0, percent: null });
+    const top = [...r.tasks].sort((a, b) => b.mustRead - a.mustRead)[0];
+    expect(r.summary).toEqual({ recall: krepi.recall, krepiMustRead: { max: top.mustRead, task: top.task } });
+  });
+
+  it('writes the same figures as text', async () => {
+    const t = await run(['--work', work()]);
+    expect(t.code).toBe(0);
+    const lines = t.stdout.split('\n');
+    expect(lines[0]).toBe(`replay  casxi-build@${C}  pinned krepi@${K2}  not read kalyx kosmo kyto kamp krino kyklo casxi-cas casxi-system`);
+    expect(lines[1]).toMatch(/^project  krepi  tasks 3, excluded 1  pairs counted 10, own 4, routine 2, unreadable 3  coverage segment 1, pointer 3, named 1, uncovered 5  recall A 40\.00% \(4\/10\), B 30\.00% \(3\/10\); koine 57\.14% \(4\/7\), repositories 0\.00% \(0\/3\)  bytes median \d+, max \d+, truncated 0  kept median \d+, max \d+  must-read median \d+, max \d+ \(krepi\/0\.1\/F00\/T0\d\)$/);
+    expect(lines[2]).toMatch(/^project  kalyx  tasks 0, excluded 0  .* recall A - \(0\/0\), B - \(0\/0\); .* must-read median -, max -$/);
+    expect(lines[6]).toMatch(/^total  tasks 3, excluded 1  /);
+    expect(lines[7]).toBe('summary  recall 40.00% (4/10), the five projects, reading A');
+    expect(lines[8]).toMatch(/^summary  krepi must-read max \d+ bytes \(krepi\/0\.1\/F00\/T0\d\)$/);
+    expect(lines[9]).toMatch(new RegExp(`^task  ${T(0)}  ${T00_START}  added ${commits['t00-start'].slice(0, 8)}  s ${commits.base.slice(0, 8)}  bytes \\d+, kept \\d+, routine \\d+, must-read \\d+  pairs counted 6, own 2, routine 2, unreadable 2  covered A 1, B 1$`));
+    expect(lines.slice(10)).toEqual([
+      expect.stringMatching(new RegExp(`^task  ${T(1)}  .*covered A 3, B 2$`)), expect.stringMatching(new RegExp(`^task  ${T(4)}  .*covered A 0, B 0$`)),
+      `excluded  ${T(3)}  ${H}/2026-11-06-f00-t03-start.md  added ${commits['t03-start'].slice(0, 8)}  s ${commits['t02-start'].slice(0, 8)}  unknown task: ${T(3)}`, '',
+    ]);
+  });
+
+  it('reuses the bundles, or makes them again in a new work directory, with the same JSON byte for byte', async () => {
+    const again = await run(['--work', work(), '--json']);
+    expect(again.progress.every(l => / reused$/.test(l))).toBe(true);
+    expect(again.stdout).toBe(first.stdout);
+    const fresh = await run(['--work', join(tmp.dir, 'work-2'), '--json', '--ref', `krepi=${K2}`, '--ref', 'casxi-build=origin/main']);
+    expect(fresh.progress.every(l => / made in /.test(l))).toBe(true);
+    // The same commits written otherwise: the same JSON.
+    expect(fresh.stdout).toBe(first.stdout);
+  }, 120_000);
+
+  it('writes only the bundles and the parse cache, and changes nothing in the repositories', () => {
+    expect(readdirSync(work()).sort()).toEqual(['bundles', 'cache']);
+    expect(readdirSync(join(work(), 'bundles')).every(b => /^[0-9a-f]{40}-[0-9a-f]{12}$/.test(b))).toBe(true);
+    expect(readdirSync(join(work(), 'bundles', readdirSync(join(work(), 'bundles'))[0])).sort()).toEqual(['data', 'sync.json', 'sync.log']);
+    expect([gitState(koine), gitState(krepiDir)]).toEqual(before);
+  });
+
+  it('pins a repository at a revision for every bundle', async () => {
+    const k1 = await run(['--work', join(tmp.dir, 'work-3'), '--json', '--ref', `krepi=${K1.slice(0, 8)}`]);
+    const out = JSON.parse(k1.stdout) as Replay;
+    expect(out.repos[1]).toEqual({ key: 'krepi', head: K1 });
+    // At K1 the blob link's commit K2 is not reachable from the head.
+    expect(out.pairs.find(p => p.path === 'docs/z.md')?.status).toBe('unreadable');
+    // Other pins are other bundles, also in a work directory that has bundles of the same S.
+    const other = await run(['--work', work(), '--json', '--ref', `krepi=${K1}`]);
+    expect(other.progress.every(l => / made in /.test(l))).toBe(true);
+    expect(JSON.parse(other.stdout).pairs).toEqual(out.pairs);
+    expect((await run(['--work', work(), '--json'])).progress.every(l => / reused$/.test(l))).toBe(true);
+  }, 180_000);
+});
+
+describe('exit codes', () => {
+  it('is 2 on a usage error', async () => {
+    const r = await run(['--json']);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toMatch(/^missing --work <dir>\nusage: npm run replay -- /);
+    expect((await run(['--work', 'w', '--ref', 'kyma=main'])).code).toBe(2);
+  });
+
+  it('is 1 when koine is missing or a revision does not resolve', async () => {
+    const none = await run(['--work', join(tmp.dir, 'w-none')], { ...process.env, CASXI_REPOS: join(tmp.dir, 'no-repos') });
+    expect([none.code, none.stdout]).toEqual([1, '']);
+    expect(none.stderr).toMatch(/^koine cannot be read: there is no git checkout at /);
+    const c = await run(['--work', join(tmp.dir, 'w-c'), '--ref', 'casxi-build=no-such-rev']);
+    expect([c.code, c.stderr]).toEqual([1, 'koine cannot be read: casxi-build: "no-such-rev" does not resolve to a commit\n']);
+    const k = await run(['--work', join(tmp.dir, 'w-k'), '--ref', 'krepi=no-such-rev']);
+    expect([k.code, k.stderr]).toEqual([1, 'krepi: "no-such-rev" does not resolve to a commit\n']);
+    const gone = await run(['--work', join(tmp.dir, 'w-g'), '--ref', 'kalyx=main']);
+    expect(gone.code).toBe(1);
+    expect(gone.stderr).toMatch(/^kalyx: there is no git checkout at /);
+  });
+
+  it('is 1 when the extractor cannot make a bundle at S', async () => {
+    const other = join(tmp.dir, 'bad');
+    const k = join(other, 'casxi-build');
+    initRepo(k, 'https://github.com/casxi-lab/koine.git');
+    // A stage plan without a milestone table or a queue is an error of the extractor.
+    commitFiles(k, { 'plans/krepi-0.1.md': `# krepi 0.1\n\n| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n${ROWS[0]}\n` }, 'base');
+    commitFiles(k, { [T00_START]: record('start', T(0), ['x']) }, 'start');
+    const head = commitFiles(k, { [`${H}/2026-11-03-f00-t00-close.md`]: record('close', T(0), ['x']) }, 'close');
+    const r = await run(['--work', join(tmp.dir, 'w-bad'), '--ref', `casxi-build=${head}`], { ...process.env, CASXI_REPOS: other });
+    expect([r.code, r.stdout]).toEqual([1, '']);
+    expect(r.stderr).toMatch(/^the extractor exited 1 at casxi-build@[0-9a-f]{40} \(log: .*sync\.log\)\n$/);
+  }, 60_000);
+});
