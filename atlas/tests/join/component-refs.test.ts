@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Component, Criterion, Entity, SourceRef, Task } from '../../shared/model.ts';
-import { componentIndex, namesContractFile, resolveComponent, taskComponents, textRefs, type OwnRecord } from '../../extractor/component-refs.ts';
+import { componentIndex, namesContractFile, resolveComponent, resolveFile, taskComponents, textRefs, type OwnRecord } from '../../extractor/component-refs.ts';
 import { join, type JoinInput } from '../../extractor/join.ts';
 import type { ParsedRecord } from '../../extractor/sources/records.ts';
 
@@ -145,7 +145,7 @@ describe('the components a task names', () => {
       artifacts: [{ repo: 'casxi-build', path: 'docs/domains/memory/page-tables/contract.md' }],
       context: [{ entry: 'docs/architecture.md#layers', repo: 'casxi-build', path: 'docs/architecture.md', anchor: 'layers' }],
     })], index);
-    expect(r).toEqual({ components: [], unresolved: [], none: true });
+    expect(r).toEqual({ components: [], unresolved: [], none: true, anchors: [] });
   });
 
   it('reads a backticked path of a record in its own directory\'s repository, and none in a koine record', () => {
@@ -194,8 +194,35 @@ describe('the components a task names', () => {
   it('leaves out repositories that were not read and their tasks', () => {
     const krepiOnly = componentIndex(COMPONENTS.filter(c => c.repo === 'krepi'), ['krepi']);
     const r = taskComponents(task('kalyx/0.2/F01/T00', 'kalyx@146cb00:docs/components/polynomials/contract.md', 'kalyx'), [], [], krepiOnly);
-    expect(r).toEqual({ components: [], unresolved: [], none: false });
+    expect(r).toEqual({ components: [], unresolved: [], none: false, anchors: [] });
     expect(taskComponents(task('krepi/0.1/F01/T01', '—'), [], [], krepiOnly).none).toBe(true);
+  });
+});
+
+describe('the references with an anchor (the slice takes sections by them)', () => {
+  it('resolves a component file only: as written, or as the end of exactly one path', () => {
+    expect(resolveFile(index, 'krepi', 'docs/domains/memory/page-tables/contract.md#entry-points')).toBe('docs/domains/memory/page-tables/contract.md');
+    expect(resolveFile(index, 'krepi', 'boot/requirements.md#scope')).toBe('docs/domains/boot-platform/boot/requirements.md');
+    expect(resolveFile(index, 'krepi', 'docs/architecture.md#layers')).toBe('docs/architecture.md');
+    // A directory, a path inside one, several ends, another repository.
+    expect(resolveFile(index, 'krepi', 'docs/domains/memory/page-tables#x')).toBeUndefined();
+    expect(resolveFile(index, 'krepi', 'docs/domains/memory/page-tables/notes.md#x')).toBeUndefined();
+    expect(resolveFile(index, 'krepi', 'shared/contract.md#x')).toBeUndefined();
+    expect(resolveFile(index, 'kalyx', 'docs/architecture.md#layers')).toBeUndefined();
+  });
+
+  it('lists them in the order written, with where they are, the anchor read without a trailing comma', () => {
+    const r = taskComponents(task('krepi/0.1/F01/T01', '见 `docs/architecture.md#layers`、`docs/domains/memory/page-tables#x`'),
+      [{ key: 'D1', text: 'krepi@61d38d3:docs/domains/memory/page-tables/contract.md#entry-points, 与 `docs/architecture.md`' }], [rec('progress/history/krepi/a.md', {
+        text: 'Line one.\nSee https://github.com/casxi-lab/krepi/blob/main/docs/domains/boot-platform/boot/requirements.md#%E8%8C%83%E5%9B%B4。\n',
+        context: [{ entry: 'krepi@61d38d3:docs/architecture.md#limits', repo: 'krepi', rev: '61d38d3', path: 'docs/architecture.md', anchor: 'limits' }],
+      })], index);
+    expect(r.anchors).toEqual([
+      { component: 'component:krepi/architecture', repo: 'krepi', path: 'docs/architecture.md', anchor: 'layers', source: 'row' },
+      { component: 'component:krepi/page-tables', repo: 'krepi', path: 'docs/domains/memory/page-tables/contract.md', anchor: 'entry-points', source: 'row' },
+      { component: 'component:krepi/boot', repo: 'krepi', path: 'docs/domains/boot-platform/boot/requirements.md', anchor: '范围', source: 'record', record: 'progress/history/krepi/a.md', line: 2 },
+      { component: 'component:krepi/architecture', repo: 'krepi', path: 'docs/architecture.md', anchor: 'limits', source: 'context', record: 'progress/history/krepi/a.md' },
+    ]);
   });
 });
 

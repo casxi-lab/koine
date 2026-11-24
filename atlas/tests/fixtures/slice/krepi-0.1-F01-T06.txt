@@ -39,5 +39,6 @@ context  none: progress/history/krepi/2026-11-04-f01-t06-start.md has no context
 # 开工记录：krepi/0.1/F00/T00
 === dependency krepi/0.1/F00/T00 record  casxi-build progress/history/krepi/2026-11-03-f00-t00-close.md:12 @0ac94b3  64 bytes; close record 2026-11-03, file 6345 bytes
 本批勾选：D1、D6（D2–D5 已在开工记录中取得）
+component  component:krepi/architecture  0 sections; row deliverable path, row D6 path, record progress/history/krepi/2026-11-04-f01-t06-start.md:26 path, record progress/history/krepi/2026-11-05-f01-t06-close.md artifact, record progress/history/krepi/2026-11-05-f01-t06-close.md:24 path
 pointers  1
 pointer  adr ADR-0022  casxi-build docs/decisions/0022-krepi-extraction-blockers.md @0ac94b3  17368 bytes  krepi 提取阻断的处置与三条通道

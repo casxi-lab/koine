@@ -7,13 +7,16 @@
 // repository and only the entities the slices of GOLDEN read (the tasks, their versions, the records
 // quoted, the owner decisions and findings that are theirs, their dependencies and the versions of
 // those, the latest start records, the start-record template, and the ADRs and documents of the
-// pointers); and the text shards of the documents quoted and the status pages read, in which each
-// document keeps only the lines the slices quote, its headings and the lines where its 共用判据 blocks
-// start, every other line emptied, so line numbers do not change. Then it writes each task's text and
-// JSON slice of the cut bundle as <task id with / as ->.txt and .json.
+// pointers; for a task that names components, also those components, the sections taken of them,
+// its criteria and its own records, which the slice reads the anchors from again); and the text
+// shards of the documents quoted and the status pages read, in which each document keeps only the
+// lines the slices quote, its headings, the lines where its 共用判据 blocks start and, of the own
+// records, the lines that write an anchor of a component file, every other line emptied, so line
+// numbers do not change. Then it writes each task's text and JSON slice of the cut bundle as
+// <task id with / as ->.txt and .json.
 //
 // Slices are taken as the test takes them, with CASXI_REPOS an empty directory, so nothing is read
-// through git: the contracts' sizes are unknown. Before anything is written, the cut bundle's slices
+// through git: the contracts' sizes are unknown, and the component sections are pointers. Before anything is written, the cut bundle's slices
 // are checked to be byte for byte those of the real bundle; the command exits 1 when they are not,
 // and leaves tests/fixtures/slice/ as it was. The real bundle is only read. Exit code 2: a usage
 // error or no bundle.
@@ -25,10 +28,11 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { Core, Doc, DocShard, EntityId, Task } from '../shared/model.ts';
 import type { Slice } from '../shared/slice.ts';
+import type { TaskRefs } from '../extractor/component-refs.ts';
 import { buildAtlas, isDoc, type Atlas } from '../src/data/atlas.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { dataDir, isCore, isObject, NoBundleError, readBundleFile } from '../query/main.ts';
-import { sharedSection, slice } from '../slice/main.ts';
+import { componentRefs, shardLines, sharedSection, slice } from '../slice/main.ts';
 
 /** The golden tasks: one closed task of each implementation project. */
 export const GOLDEN = ['krepi/0.1/F01/T06', 'kalyx/0.2/V01/T00', 'kosmo/0.1/F00/T03', 'kyto/0.1/M00/T00'] as const;
@@ -77,8 +81,8 @@ class Reads {
     if (page) this.text(page);           // its rows are searched even when the task has none
   }
 
-  /** Everything one slice of `task` reads. */
-  add(task: Task, s: Slice) {
+  /** Everything one slice of `task` reads; `refs`: what its row and own records name (componentRefs). */
+  add(task: Task, s: Slice, refs: TaskRefs) {
     this.entities.add(task.id);
     this.version(task.version);
     for (const id of task.deps) {
@@ -91,7 +95,22 @@ class Reads {
     if (start) this.entities.add(start);
     const template = this.atlas.fileAt('templates/task-start.md')?.doc;
     if (template) this.entities.add(template.id);
+    // The components it names, read again from its criteria and own records (the lines with an anchor kept).
+    if (task.components?.length) {
+      for (const c of task.components) this.entities.add(c.component);
+      for (const id of task.criteria) if (this.atlas.get(id)) this.entities.add(id);
+      for (const id of task.records) {
+        const r = this.atlas.getAs(id, 'record');
+        if (!r || r.task !== task.id || !isDoc(r)) continue;
+        const d = this.text(r);
+        for (const a of refs.anchors) if (a.record === r.id && a.line !== undefined) d.keep.add(a.line);
+      }
+    }
     for (const seg of s.segments) {
+      if (seg.kind === 'component') {
+        this.entities.add(seg.id);
+        continue;
+      }
       if (seg.kind === 'context' && seg.read === 'git') continue;
       const doc = this.atlas.fileAt(seg.path)?.doc;
       if (!doc) throw new Error(`${task.id}: no document at ${seg.path}`);
@@ -104,6 +123,7 @@ class Reads {
     }
     // The pointers' titles and sizes come from their entities.
     for (const p of s.pointers) {
+      if (p.kind === 'component') this.entities.add(p.id);
       if (p.repo !== 'casxi-build') continue;
       const e = p.kind === 'context' ? this.atlas.fileAt(p.path)?.doc : this.atlas.get(p.id);
       if (e) this.entities.add(e.id);
@@ -126,10 +146,11 @@ async function cutBundle(dir: string, env: Record<string, string>): Promise<{ co
   const core = await readBundleFile(dir, 'core.json', isCore, 'an object with the lists repos, entities, edges and diagnostics');
   const atlas = buildAtlas(core);
   const reads = new Reads(atlas);
+  const linesOf = shardLines(dir);
   for (const id of GOLDEN) {
     const task = atlas.getAs(id, 'task');
     if (!task) throw new NoBundleError(`no bundle in ${dir}: ${id} is not a task of it`);
-    reads.add(task, JSON.parse((await outputs(id, dir, env)).json) as Slice);
+    reads.add(task, JSON.parse((await outputs(id, dir, env)).json) as Slice, await componentRefs(atlas, task, linesOf));
   }
   const shards = new Map<string, DocShard>();
   const source = new Map<string, Promise<DocShard>>();
