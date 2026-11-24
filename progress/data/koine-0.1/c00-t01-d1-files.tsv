@@ -1,0 +1,96 @@
+id	path	kind	place	group	lifecycle	front_matter	excluded	reason	batch	lines	bytes	sha256
+F01	docs/research/cas-target-foundations.md	research	foundations	cas-target	reference	无	否	-	1	392	58716	e56fd0baa40131064b0c3a9a461596044a448d78da7f8cfc9a618997a9558523
+F02	docs/research/cas-target/a-functions.md	research	domain	cas-target	reference	无	否	-	1	482	73930	e7a282e170a2be776fc0a0ba21a8315ef7c2a2e0ef94f354001ba9b181c8b9e8
+F03	docs/research/cas-target/a-special-functions.md	research	domain	cas-target	reference	无	否	-	1	536	74127	d15ff4db8a640f03d6cde6ef8adbbe056c7afa6aac817b91559ae843e7a582f8
+F04	docs/research/cas-target/b-simplification.md	research	domain	cas-target	reference	无	否	-	1	862	119505	63ecd40e79dbebcfed45734cc4550648373c0b2c6f0af346b47358939807b9f6
+F05	docs/research/cas-target/c-symbolic-calculus.md	research	domain	cas-target	reference	无	否	-	1	955	108042	7e85e32f6f2412509e5b901e0b0f257d2b2b45c30e15f441a6240146af5df13d
+F06	docs/research/cas-target/d-equations.md	research	domain	cas-target	reference	无	否	-	1	672	81447	35e812ed5991a0c26b1be61227fc0d7aaf82d10b0f350d1ac279201d6ed74234
+F07	docs/research/cas-target/e-differential-equations.md	research	domain	cas-target	reference	无	否	-	1	940	106932	0bfa8e1ad12356b5ec2b84014ef97bcbc7abb40831bf3121297b1ba4d1cc86a5
+F08	docs/research/cas-target/f-algebra-number-theory.md	research	domain	cas-target	reference	无	否	-	1	898	111829	79a00e3e3e2d1cc6d35ea272957a700b3d7f33c8abf9999252187948956642c4
+F09	docs/research/cas-target/g-linear-algebra.md	research	domain	cas-target	reference	无	否	-	1	829	104241	2282def3dea0d72d91272f12b2c440556b5a706dd63fe3cfd41e0da9436250b5
+F10	docs/research/cas-target/h-vector-tensor.md	research	domain	cas-target	reference	无	否	-	1	691	75927	adb4f3e6bf9bcf8bae35c5ce82f572c80625929afd849fa0582cbaf7cc80aec8
+F11	docs/research/cas-target/i-numerical-approximation.md	research	domain	cas-target	reference	无	否	-	1	654	72283	7a9d8cb9724ea3bf58990f2d92821e5a556ccc58c938c145685d33867845eb7f
+F12	docs/research/cas-target/j-optimization.md	research	domain	cas-target	reference	无	否	-	1	603	70756	c8c45bc62ccf96ceb022e1fc401291ce309cbb904ddc1529f5a3bec0b5def039
+F13	docs/research/cas-target/k-numerical-differential-equations.md	research	domain	cas-target	reference	无	否	-	1	879	95756	5c412a69bf34953d9a8631379152200d2897eff86786cc3c95ed933230e3c0eb
+F14	docs/research/cas-target/l-units-constants.md	research	domain	cas-target	reference	无	否	-	1	830	91064	96b0abdc7c156d1e0961b7662c863a92bfbac120f6ab700e03fa95f318196573
+F15	docs/research/cas-target/m-statistics.md	research	domain	cas-target	reference	无	否	-	1	887	99685	65a5b79acfe2ba8a690aeec9d6b3639648311ad1ac5eedefa9d34d10b80c08a4
+F16	docs/research/cas-target/n-finance-dates.md	research	domain	cas-target	reference	无	否	-	1	770	74806	e8baa186d0417db7e66a0619ce4f57ce6dcd12541fa24e227413285989d9cc0c
+F17	docs/research/cas-target/o-language-workflow.md	research	domain	cas-target	reference	无	否	-	1	709	74846	b6abcde0e5d7917eca4cb85b38b69ff17c69357610dc2bdfe1279c9436a5e30b
+F18	docs/research/cas-target/p-interchange.md	research	domain	cas-target	reference	无	否	-	1	796	81245	af2ed839d98efe890068df238d1b32d8336467a871c50fa4ecef61989186bdb7
+F19	docs/research/cas-target/q-graphics-geometry.md	research	domain	cas-target	reference	无	否	-	1	734	71093	76db8b35a3a70c5f9bbda33a51ae5710548e1baf1eae526663faf219622d69eb
+F20	docs/research/cas-target/x-cross-cutting.md	research	domain	cas-target	reference	无	否	-	1	945	90105	c3a3e2fa731bc237b4c3eee71c953a2ec7c12cfef008682a30ea8b9222f4dc58
+F21	docs/research/kosmo-target-foundations.md	research	foundations	kosmo-target	reference	无	否	-	1	404	100666	a858dfcc5853bf574cc92e6b393d8c08e59739d2b025d59b8ad325a36e9397dd
+F22	docs/research/kosmo-target/c-controls.md	research	domain	kosmo-target	reference	无	否	-	1	1399	144655	10b83d23db25dd7dce146219d4239a3cf235e790d5fe92e44ea724edf2a502dd
+F23	docs/research/kosmo-target/e-math-editing.md	research	domain	kosmo-target	reference	无	否	-	1	1598	155316	4b95335ed7629d69c435b896b1131dc610907302ce4cc8556f737dd672ab7fd0
+F24	docs/research/kosmo-target/g-rendering-text.md	research	domain	kosmo-target	reference	无	否	-	1	748	93548	c116c0c423610325f95aa0b86b99218ba46d5c5822b5e55b142a783a207e7ce7
+F25	docs/research/kosmo-target/h-desktop-environment.md	research	domain	kosmo-target	reference	无	否	-	1	1532	163140	cb017f21b5c5463c0aeac200d0f4a7c61399b4df087bce91de7515eadbaa4097
+F26	docs/research/kosmo-target/i-platform-integration.md	research	domain	kosmo-target	reference	无	否	-	1	1217	134513	3c10482584f7af391b75f46ca35e73edea3bd9e964ca38b6435d48f371e6ab8b
+F27	docs/research/kosmo-target/j-sdk-compat.md	research	domain	kosmo-target	reference	无	否	-	1	1279	147643	c34e60ac647bc19671e938d35bc26e4c558f0643aad0ca13406db108577d6dc8
+F28	docs/research/kosmo-target/k-input-focus.md	research	domain	kosmo-target	reference	无	否	-	1	1146	117091	b70008a2f370f2076c884324e6680ad931077c1babaad82ef059c3bb0907405e
+F29	docs/research/kosmo-target/n-documents-linked-values.md	research	domain	kosmo-target	reference	无	否	-	1	1699	167588	b953fd59733efd1219b487f60bd7906616114844facdd86ca504d8677235753e
+F30	docs/research/kosmo-target/s-display-server.md	research	domain	kosmo-target	reference	无	否	-	1	1694	173448	14d8fc9791b298b300dfd4a97439072e1e7ec950b2f42af5d512d6ae967de3d8
+F31	docs/research/kosmo-target/u-views-first-party-apps.md	research	domain	kosmo-target	reference	无	否	-	1	2036	195358	f921cb564c6d7f613252e2d391aea689a5f9d497c27aca2ab1da68d542fc5fc3
+F32	docs/research/kosmo-target/w-framework-core.md	research	domain	kosmo-target	reference	无	否	-	1	1585	154381	6e7a7e062324975e43a6a7d0074f1b3123907244f0cda50d420f38093b0599fe
+F33	docs/research/kosmo-target/y-math-typesetting.md	research	domain	kosmo-target	reference	无	否	-	1	1542	148819	a30b04ea3f12d1fa34e1c5787c2e9a92d9f1e95651df1e0763175bd8d4806e51
+F34	docs/research/kosmo-target/z-engineering-verification.md	research	domain	kosmo-target	reference	无	否	-	1	1753	182488	b9cd8b9a19e3a8bbec4780c06159f65b88e94fc8f7276dc693927e6e475ea115
+F35	docs/research/krepi-target-foundations.md	research	foundations	krepi-target	reference	无	否	-	1	470	120963	f8819c2330b20d4bceee77142940e44a8903a1e9fef6020c95060171ee4154e9
+F36	docs/research/krepi-target/ap-application-platform-services.md	research	domain	krepi-target	reference	无	否	-	1	1649	300004	3ad31c662188c4c2c067a8ba175814ce73a5a2f3290c50d188398962d757afd0
+F37	docs/research/krepi-target/bp-board-firmware-boot.md	research	domain	krepi-target	reference	无	否	-	1	1423	285448	135803225cb8e3b0613675f36a3496c67a2f92f1f773188206fbbde6be3cc055
+F38	docs/research/krepi-target/dv-drivers-device-services.md	research	domain	krepi-target	reference	无	否	-	1	1659	289752	4ba2e6951eabd432e925dc15af1628a39f544ebd6c82a62c12ea10e784c4bb67
+F39	docs/research/krepi-target/fv-formal-concurrency-lowlevel.md	research	domain	krepi-target	reference	无	否	-	1	1504	274931	301d022d763bea6291e7b88eee89ebaab07f9a5cb6d6ed637986dc5be026b7a8
+F40	docs/research/krepi-target/fv-formal-scope-methods.md	research	domain	krepi-target	reference	无	否	-	1	1484	272953	a473640645387bf387d36adc107c145ca704af9ee958858d761cbd2f8df4d867
+F41	docs/research/krepi-target/ki-ipc-waits-threads.md	research	domain	krepi-target	reference	无	否	-	1	1499	265646	cc54ded45cb85d12cf7de9c48fdc5bd4782c2dbf2c598e4f010afb3725b15d67
+F42	docs/research/krepi-target/km-memory-vm.md	research	domain	krepi-target	reference	无	否	-	1	1649	292100	44473a482a97081e4e89df4b0f552d05c80546d0be0b8757ab2fdd08640bab8d
+F43	docs/research/krepi-target/ko-objects-capabilities.md	research	domain	krepi-target	reference	无	否	-	1	1736	304011	6bfdcb0dda4b3d9959e7da636596cfb8a4867aafbcac5ef09bcd0dfce6c86abd
+F44	docs/research/krepi-target/kp-smp-concurrency.md	research	domain	krepi-target	reference	无	否	-	1	1511	295901	835fd0751d84fe63685138360ecfe9cc2c1b2fe8aecab65ebc78f8c4cf66a9c0
+F45	docs/research/krepi-target/ks-scheduling-time.md	research	domain	krepi-target	reference	无	否	-	1	1536	295856	cb29620b008cd10a133c0ddae1cd10e54256e1458ab98f40d6d2c519ba0f4e0f
+F46	docs/research/krepi-target/lg-language-platforms.md	research	domain	krepi-target	reference	无	否	-	1	1659	286798	f5bbeed9138e9ae51350776f9bc04f5c838bb5a66dbab55a2fa7ce9d5cfc6c38
+F47	docs/research/krepi-target/lx-linux-compat.md	research	domain	krepi-target	reference	无	否	-	1	1421	253888	c50a2047b15774917510b90a5d636133e5f2d41a8367cdea5d8933d2dd94a011
+F48	docs/research/krepi-target/nw-network-tls-companion.md	research	domain	krepi-target	reference	无	否	-	1	1504	260454	2fcdee2001dcfe3ee2d4b3188ba99b2701c704bd99541ac4ca33117010ea4664
+F49	docs/research/krepi-target/pw-power-thermal-lifecycle.md	research	domain	krepi-target	reference	无	否	-	1	1626	275524	897150cc04c980885022fb46e8f3c1b2b5767af350dbfef26ea570ef81105796
+F50	docs/research/krepi-target/qe-quality-performance-release.md	research	domain	krepi-target	reference	无	否	-	1	1600	297304	2448f474f0c6a3e48a1eac474ade10c5bdd5eec65ac6da0e0cd0effca28da1bf
+F51	docs/research/krepi-target/rt-runtime-libc-posix.md	research	domain	krepi-target	reference	无	否	-	1	1649	298800	b863abee9f5d729916558c61ea34041438e6687db12c7a09daa893c941b5c6f6
+F52	docs/research/krepi-target/sl-security-lifecycle.md	research	domain	krepi-target	reference	无	否	-	1	1562	279576	a11a04f2c444dc3bf02c6e9af1ef8e3c51bf000ccd71363464afbfe9192a72c6
+F53	docs/research/krepi-target/st-storage-filesystems.md	research	domain	krepi-target	reference	无	否	-	1	1472	251036	e109111955d3b3186bc8a56228642e100c6b551a0aa9e9a4e2eea0bc0e49c2a9
+F54	docs/research/kyto-target-foundations.md	research	foundations	kyto-target	reference	无	否	-	1	952	221141	54d1202132780b4e0036dbb09c9b9cb688df68e86d78a87a1222faa1c9b8154a
+F55	docs/research/kyto-target/b-bench-test.md	research	domain	kyto-target	reference	无	否	-	1	1539	215949	9c81436560b1401e77af179f9b6b87e866c2bb5029dde8d877ea2f6af4b0b63a
+F56	docs/research/kyto-target/c-carrier-interconnect.md	research	domain	kyto-target	reference	无	否	-	1	1989	239362	2b2372a1612830101a73c1fa5991eac04d5cdbd8ee55faf27e5897f0afc3b625
+F57	docs/research/kyto-target/d-acquisition-expansion.md	research	domain	kyto-target	reference	无	否	-	1	1038	120187	0528cd8f7ff68bf4f396d6e273f1914e4c2d04f89c4455d79b9756052bffb909
+F58	docs/research/kyto-target/k-keyboard.md	research	domain	kyto-target	reference	无	否	-	1	1684	200594	f5c48ef66bd1a1105687795800116ba09430df3b30fe0da6cfa6e6ec8dbe0648
+F59	docs/research/kyto-target/n-enclosure-assembly.md	research	domain	kyto-target	reference	无	否	-	1	1925	228940	33b64d2c0d6f87f0f02b8dcd2fc633c6f3f8056f5ce251a20f149220d1986c9a
+F60	docs/research/kyto-target/s-display.md	research	domain	kyto-target	reference	无	否	-	1	1312	183372	5f0703e82f9b68bf2ed9192d93971442720b7f6bf13bd1b547fe95fa97d9e3bd
+F61	docs/research/kyto-target/w-power-thermal.md	research	domain	kyto-target	reference	无	否	-	1	1645	229835	3c1a4f544182544c7670bc4902fc9cf0dd70476f241824d1a125902dddc7245b
+F62	docs/research/kyto-target/z-product-maturity.md	research	domain	kyto-target	reference	无	否	-	1	1967	273183	3c3536ba9804e8347d763c1f81b4f39c8da28b93510508963e24d6b68938da7d
+F63	docs/research/verified-kernel-processes.md	research	topical	-	reference	无	否	-	1	215	26151	e7eb71268f10981d8c4def8a505cc3f4cea6c4690df68e3ac356873ddb5104f7
+F64	docs/architecture/application-platform.md	architecture	-	-	active	无	否	-	2	127	18972	a6df6d1765eecc6fc493b2ec9ae38e8c1825e852fcf69c4e7ccfc2eba5e99ec7
+F65	docs/architecture/cas-system-codesign.md	architecture	-	-	active	无	否	-	2	139	28110	cef78fa56175154c28b047fa4adfa16d87d40384461bc66ce07312dbd72a7873
+F66	docs/architecture/formula-conversion.md	architecture	-	-	active	无	否	-	2	74	11124	30b91616eaa7e382452dbe685be4de0b94b733de127b9bcae81012830caf0ce3
+F67	docs/architecture/hardware-platform.md	architecture	-	-	active	无	否	-	2	56	16950	1915fb3da442adb839801eaeaea12e00a4b7bdb7b832000959f4caee8d645400
+F68	docs/architecture/interfaces.md	architecture	-	-	active	无	否	-	2	80	30412	14102deaecb19a6009b4e10c07f0829e4ab231abfae5d25f1cee12ec4d3e5e1f
+F69	docs/architecture/kernel-formal-verification.md	architecture	-	-	active	无	否	-	2	72	6079	0e751d644a196c4fe89bacca45e24a6bf83cc39408f8a49fb0a9cde6b7ca7635
+F70	docs/architecture/microkernel.md	architecture	-	-	active	无	否	-	2	83	7750	d245e8048748d08b16386529d5d3a8e9fef52f551b0aea48ebf89abc54f1156c
+F71	docs/architecture/overview.md	architecture	-	-	active	无	否	-	2	97	13501	cd559def06831a87a4e19d3945a76a2c2dc9aff020937e9c43831e7a98d01876
+F72	docs/architecture/pi5-network-boot.md	architecture	-	-	active	无	否	-	2	164	14020	5478d8884555ce8330d08d2edcc7d8ca4800c130d6447fb1284ef39846e5134c
+F73	docs/architecture/pi5-relay-control.md	architecture	-	-	active	无	否	-	2	126	8873	84051234ce11fd6e7910286cf0ed78b7da215cf3582bc55a1a036b6725648409
+F74	docs/architecture/runtime-integration.md	architecture	-	-	active	无	否	-	2	74	12091	cac61a219efd10670a20efd1646dcb30d828724190bbd6376d9e9c1bf172b4c2
+F75	docs/architecture/standard-library-support.md	architecture	-	-	active	无	否	-	2	137	25639	e288aeb452f31ef5c7f2b2433c0a0e9014f72f655869fce2b1b020580c9e24da
+F76	docs/governance/documents.md	governance	-	-	active	无	否	-	2	130	18697	7254b71047e25e8049a33605c211f242436d9c3d21d7aa5e923fa9b5afe09e4f
+F77	docs/governance/linear.md	governance	-	-	active	无	否	-	2	20	2218	c248f1ca78cff4675cbe8e7b7831a4efe1d937728ed599460c8fd9a076540e32
+F78	docs/governance/metadata.md	governance	-	-	active	无	否	-	2	331	33668	82a27d0f2917cf0ac3e394dc793dddd081d4b3b27627d6285c146a04fafa7158
+F79	docs/governance/proof-development.md	governance	-	-	active	无	否	-	2	148	32822	33f26e6eb8874b479acb4b89e41b91abd9974e054db5e3ef18446fdd735413a8
+F80	docs/governance/repositories.md	governance	-	-	active	无	否	-	2	78	32416	fd5e836a0b25fcd494ccc1b5ad61222456addaf6535ca192e1be1639aa642bf6
+F81	docs/governance/submodules.md	governance	-	-	active	无	否	-	2	59	5918	2e70ae1000e81f0bdc06b1802d6dbe07b4e18873c8354f31c22ac3f148ce20ad
+F82	docs/governance/task-scoping.md	governance	-	-	active	无	否	-	2	87	47803	c537480cfaf74b1544d1873b929a678cbfbabaf755589b0a462653ebc431c55a
+F83	docs/governance/tracking.md	governance	-	-	active	无	否	-	2	91	22650	f265b99460bdf7f008ef2ea3fb9c20f9cca320a1f996e9097b799ec1d9e5b011
+F84	docs/product/capabilities.md	product	-	-	active	无	否	-	2	137	22008	825760391e08770d69455f880eb6d289357b656677e06799fd217e28f1f7e7c2
+F85	archive/docs/research/cas-advanced-functions.md	research	topical	-	archived	无	是	archive/ 中的冻结材料（冻结清单“CAS 的两份专题研究”一组）	-	46	6240	a3b96f93b19e7ebb1cdfd99f0c470ca852ef6a1a6db5a7729dc59804102a74fb
+F86	archive/docs/research/cas-optimization.md	research	topical	-	archived	无	是	archive/ 中的冻结材料（冻结清单“CAS 的两份专题研究”一组）	-	57	11120	6cac695285a791b36bce01c9d149c15afa3eae358eddb02535e6b660fdea409c
+F87	archive/docs/research/embassy-runtime.md	research	topical	-	archived	无	是	archive/ 中的冻结材料（冻结清单“承接后冻结的页”一组）	-	89	10555	99b04fd57b5c6da0e10e1b69e858ee9fe3abc4a20b1a42a45e3a7e3f385fc57d
+F88	archive/docs/research/kernel-experiments-2026-10.md	research	topical	-	archived	无	是	archive/ 中的冻结材料（冻结清单“承接后冻结的页”一组）	-	179	17870	845b653c8995bfe1eccc497edb857d5be555068918863f4a1aedc12fec0b6dee
+F89	archive/docs/research/kernel-research-2026-10.md	research	topical	-	archived	无	是	archive/ 中的冻结材料（冻结清单“承接后冻结的页”一组）	-	289	30239	b556f716ac87f7bfa16be1db49cf70455ef01de9552c4cbcd015858386a81fd6
+F90	archive/docs/research/low-level-proof-feasibility.md	research	topical	-	archived	无	是	archive/ 中的冻结材料（冻结清单“System 的底层证明研究”一组）	-	126	21369	101d7b61b5c456b28e399db34385f6faa17130353514ef2c9c7295742dfc9a45
+F91	archive/docs/architecture/cas-formal-verification.md	architecture	-	-	archived	无	是	archive/ 中的冻结材料（冻结清单“承接后冻结的页”一组）	-	158	48459	f8fcb563171b4e800d55d3bce91118022449e6c494fde2c96abbfe77eb21824e
+F92	archive/docs/architecture/multicore.md	architecture	-	-	archived	无	是	archive/ 中的冻结材料（冻结清单“承接后冻结的页”一组）	-	25	3396	500ecd6bbd51c07a8d093c716411b5aeed173da1f65834bc075590da866c1e52
+F93	archive/docs/architecture/system-recovery.md	architecture	-	-	archived	无	是	archive/ 中的冻结材料（冻结清单“承接后冻结的页”一组）	-	42	4273	64a23a0a5cd24df902e63ad2666dfb502a52053e1282eb9892e0af3c173ba850
+F94	archive/docs/governance/cas-documentation-and-testing.md	governance	-	-	archived	无	是	archive/ 中的冻结材料（冻结清单“CAS 治理页”一组）	-	142	15342	fed1cc1b8e2547de62cc55c6cf067147b8aa2b3034ee5dd8858224d72132f7fe
+F95	archive/docs/governance/cas-proof-development.md	governance	-	-	archived	无	是	archive/ 中的冻结材料（冻结清单“CAS 治理页”一组）	-	50	10100	c1a03798f8f58b47c7ddc8c94b3cf3ff28fce24f5c0cb3aa87bdd922b8e9c8b8
