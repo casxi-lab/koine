@@ -37,6 +37,7 @@ npm ci
 npm run sync      # read the repositories, write public/data/
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run slice -- <task-id>            # the context one task needs, from public/data/
+npm run replay -- --work <dir>        # how well slices cover what start records cite
 npm run candidates -- four-kinds      # backfill values, from public/data/
 npm run contracts:golden              # rewrite the contract reader's golden samples (see below)
 npm run dev       # local site
@@ -434,6 +435,103 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   slice reads the anchors from again. The command checks the cut bundle's slices against the real
   bundle's and writes nothing when they differ. Run it when the slice's output changes on purpose,
   and review the diff.
+
+`npm run replay` measures how well the slice covers what start records cite. It runs the
+extractor on the commit just before each start record was added, slices the task there with the
+slice command (unchanged), and judges every document the start record cites against that slice.
+The bundles go to a work directory and are reused; the repositories are read with read-only git:
+
+```sh
+npm run replay -- --work /path/to/scratch/replay                         # koine at origin/main
+npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path/to/scratch/replay --json
+```
+
+- Tasks: at the replay commit C (`--ref casxi-build=<revision>`, default `origin/main`, else
+  `main`), every task with both a start and a close record among the history records of krepi,
+  kalyx, kosmo, kyto and koine (`progress/history/<project>/<date>-….md`, by the `task` and `kind`
+  of their front matter). The start record is the first by path. A is the oldest commit of C's
+  history that adds it (`git log --diff-filter=A C -- <path>`, the last line), and S, A's first
+  parent, is "before the start". A task the bundle at S does not have (the slice command exits 1:
+  its plan row came with its start record) is excluded and listed with the command's message.
+- Bundles: one per S, written by the extractor (`npm run sync -- --ref casxi-build=<S> --ref
+  <repository>=<commit> … --out …`) into `<work>/bundles/<S>-<pins>/data`, with its output in
+  `sync.log` and the commits it read in `sync.json`; a directory whose `sync.json` names the same
+  S and the same pinned commits is reused. The other repositories are pinned for every bundle at
+  the heads read when the run starts (`origin/main`, else `main`, or `--ref <repository>=<revision>`);
+  a repository without a checkout or a head is not read (`unread` in the JSON). The extractor's
+  parse cache is `<work>/cache` (its `ATLAS_CACHE`); nothing else is written. Each bundle takes one
+  extractor run: 9 to 60 seconds on the real repositories, about 40 minutes for a commit with 90
+  different S, so run it in a slot of its own.
+- Pairs: each (task, document) the start record at C cites, in its whole text (front matter and
+  code blocks included), each document once:
+  - koine documents: an inline link resolved from the record's directory, a backticked `.md`
+    path (a `:<line>` suffix allowed; a bare file name when exactly one `.md` file at C has it),
+    `ADR-NNNN` (the first file of the number under `docs/decisions/`, but not
+    `…native-runtime-providers…`), and the koine entries of the `context` key (anchor dropped); any
+    type of file at C. An archived file is the document of its original path.
+  - files of krepi, kalyx, kosmo and kyto: `<repository>@<commit>:<path>` (not after a letter, a
+    number or `_`) and GitHub `blob` links into them (the link's revision is the commit), anchor
+    and `:<line>` dropped, any type of file; and in a record of one of these projects, outside
+    its front matter and code blocks, a backticked `.md` path with a `/` that is not a koine file
+    at C (by its path or its archive path), read in the project's repository at the commit its
+    `baseline` names for it.
+- Status of a pair: `own` when it is the task's own record (its `task` is the task) or did not
+  exist before the start (a koine document at neither its path nor its archive path at S; a file
+  not at the commit named); `routine` when it is, at S, `AGENTS.md`, `CONTRIBUTING.md`,
+  `README.md`, `progress/WORKSPACE.md`, `progress/README.md`, the project's plan, the stage's
+  plan or status page, or a file under `docs/governance/` or `templates/` (implementation
+  repositories have none); `unreadable` when its commit is not reachable from the head read for
+  that repository (`git merge-base --is-ancestor`) or the record's `baseline` names none: left out
+  and reported apart; else `counted`.
+- Coverage of a counted pair, by file: `segment` when a kept or truncated segment of the slice at
+  S is of the file (a dropped one is not; a `component` segment is its file); else `pointer` when
+  an `adr`, `architecture` or `research` pointer (by original path) or a `contract` or
+  `component` pointer (by repository and path) names it; else `named` when the kept segments'
+  text cites it in the forms above (koine documents resolved at S), which is not coverage; else
+  `uncovered`. Recall (reading A) is the pairs covered by a segment or a pointer over the counted
+  pairs, summed over pairs. Reading B counts a pointer only when the kept text outside code blocks
+  cites it in those forms (or as a backticked path ending in the contract's path); it is for
+  comparison only.
+- Bytes: each slice's `bytes` and `keptBytes`; the must-read of a task is its `keptBytes` plus the
+  bytes at S of its routine documents. Medians take the mean of the middle two for an even count.
+- Text output: a line `replay  casxi-build@<C>  pinned <repository>@<commit> …` (and
+  `not read …`); one line per project (krepi, kalyx, kosmo, kyto, koine) and a line `total`, each
+  with the tasks and those excluded, the pairs by status, the counted ones by coverage, recall A
+  and B, the koine and the repositories' parts, the slices' bytes (median, maximum, truncated),
+  the bytes kept and the must-read (median, maximum and its task); two lines `summary`, the five
+  projects' recall (reading A) and krepi's largest must-read; then one line per task (start
+  record, A, S, bytes, must-read, pairs, covered in A and B) and one per excluded task. With
+  `--json`, one object of the types in [shared/replay.ts](shared/replay.ts), with every pair and
+  its status and coverage. Neither has a time or a local path: the same C, pins and refs give
+  the same output byte for byte, whether the bundles were reused or made again.
+- Exit status: 0 with the figures; 1 when koine cannot be read at C, a `--ref` revision does not
+  resolve (or names a repository without a checkout), or a bundle cannot be made (the extractor
+  exits non-zero; its log is named on standard error); 2 on a usage error (an unknown option or
+  repository, a repository given twice, no `--work`). Standard error gets one line per bundle.
+- Compared with the inventory's replay prototype: on koine `3e71f3ca` the command finds its 64
+  tasks and the 249 counted pairs of koine documents (46 own, 188 routine) pair by pair; the
+  prototype hit 97 of them directly by a structured position (38.96%), the slice covers 82
+  (32.93%). Most of the difference: proposals, records and plans named in the slice's text are
+  not pointers, and the slice's status row is the task's own row only.
+- Limits of the method:
+  - A citation only approximates "needed": a record may cite what it did not need to read, and
+    need what it does not cite.
+  - Coverage is by file: sections and anchors are not compared.
+  - "Before the start" rebuilds koine only: the other repositories are read at the pinned heads,
+    so components and sections are those of the heads, not as they were at the start. S is the
+    parent of the commit that added the start record, which may be on a branch, not the state of
+    `main` then. The start record is not at S, so the slices have no `context` segments.
+  - Only the start record is read, and only the forms above: not reference links or backlinks;
+    backticked implementation paths only in the implementation projects' records and only `.md`;
+    a commit the head does not reach is unreadable.
+  - Only tasks with both a start and a close record; the archived projects (cas, kyma) are not
+    counted.
+  - The routine documents are a fixed list, so the stage plan and status page make most of the
+    must-read (about two thirds of krepi's at koine `14f9895b`).
+  - The pointer layer lists ADRs, architecture and research documents, contracts and component
+    sections only: a proposal, history record or plan named in the mandatory layer's text is
+    `named`, not covered. A segment the cap dropped covers nothing. Reading B checks only where a
+    pointer is cited, with the forms above rather than the slice's own reading.
 
 `npm run candidates` gives the values a backfill writes: the front matter fields of the research,
 architecture, governance and product documents that can be filled in mechanically, and the

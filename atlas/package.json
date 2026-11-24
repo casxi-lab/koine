@@ -15,6 +15,7 @@
     "fixture": "tsx scripts/write-fixture-bundle.ts",
     "query": "tsx query/main.ts",
     "slice": "tsx slice/main.ts",
+    "replay": "tsx replay/main.ts",
     "candidates": "tsx candidates/main.ts",
     "slice:golden": "tsx scripts/write-slice-golden.ts",
     "contracts:golden": "tsx scripts/write-contract-golden.ts"
