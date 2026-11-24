@@ -1,0 +1,134 @@
+id	location	domain	code	name	research	status	reason	diagnostic	check_metadata
+R001	plans/kyto-target-scope.md:136	S 显示	S01	屏的类型与技术取舍	docs/research/kyto-target/s-display.md#s01-屏的类型与技术取舍	read	-	-	S01 docs/research/kyto-target/s-display.md#s01-屏的类型与技术取舍
+R002	plans/kyto-target-scope.md:137	S 显示	S02	显示接口与驱动路径	docs/research/kyto-target/s-display.md#s02-显示接口与驱动路径	read	-	-	S02 docs/research/kyto-target/s-display.md#s02-显示接口与驱动路径
+R003	plans/kyto-target-scope.md:138	S 显示	S03	分辨率、像素格式与刷新、局部更新	docs/research/kyto-target/s-display.md#s03-分辨率像素格式与刷新局部更新	read	-	-	S03 docs/research/kyto-target/s-display.md#s03-分辨率像素格式与刷新局部更新
+R004	plans/kyto-target-scope.md:139	S 显示	S04	背光与亮度控制	docs/research/kyto-target/s-display.md#s04-背光与亮度控制	read	-	-	S04 docs/research/kyto-target/s-display.md#s04-背光与亮度控制
+R005	plans/kyto-target-scope.md:140	S 显示	S05	触摸	docs/research/kyto-target/s-display.md#s05-触摸	read	-	-	S05 docs/research/kyto-target/s-display.md#s05-触摸
+R006	plans/kyto-target-scope.md:141	S 显示	S06	转接板与 FPC/连接器	docs/research/kyto-target/s-display.md#s06-转接板与-fpc连接器	read	-	-	S06 docs/research/kyto-target/s-display.md#s06-转接板与-fpc连接器
+R007	plans/kyto-target-scope.md:142	S 显示	S07	屏的结构安装与窗口	docs/research/kyto-target/s-display.md#s07-屏的结构安装与窗口	read	-	-	S07 docs/research/kyto-target/s-display.md#s07-屏的结构安装与窗口
+R008	plans/kyto-target-scope.md:143	S 显示	S08	显示模块原型	docs/research/kyto-target/s-display.md#s08-显示模块原型	read	-	-	S08 docs/research/kyto-target/s-display.md#s08-显示模块原型
+R009	plans/kyto-target-scope.md:144	S 显示	S09	产品化：供货、替代件、寿命、光学贴合	docs/research/kyto-target/s-display.md#s09-产品化供货替代件寿命光学贴合	read	-	-	S09 docs/research/kyto-target/s-display.md#s09-产品化供货替代件寿命光学贴合
+R010	plans/kyto-target-scope.md:145	S 显示	S10	显示相关的测量与验收	docs/research/kyto-target/s-display.md#s10-显示相关的测量与验收	read	-	-	S10 docs/research/kyto-target/s-display.md#s10-显示相关的测量与验收
+R011	plans/kyto-target-scope.md:146	S 显示	S11	外接显示（桌面使用）	docs/research/kyto-target/s-display.md#s11-外接显示桌面使用	read	-	-	S11 docs/research/kyto-target/s-display.md#s11-外接显示桌面使用
+R012	plans/kyto-target-scope.md:147	S 显示	S12	户外可读显示变体	docs/research/kyto-target/s-display.md#s12-户外可读显示变体	read	-	-	S12 docs/research/kyto-target/s-display.md#s12-户外可读显示变体
+R013	plans/kyto-target-scope.md:148	S 显示	S13	两族屏幕接口的共用约定	docs/research/kyto-target/s-display.md#s13-两族屏幕接口的共用约定	read	-	-	S13 docs/research/kyto-target/s-display.md#s13-两族屏幕接口的共用约定
+R014	plans/kyto-target-scope.md:156	K 键盘与按键机构	K01	键位与布局	docs/research/kyto-target/k-keyboard.md#k01-键位与布局	read	-	-	K01 docs/research/kyto-target/k-keyboard.md#k01-键位与布局
+R015	plans/kyto-target-scope.md:157	K 键盘与按键机构	K02	按键开关：类型、寿命与手感	docs/research/kyto-target/k-keyboard.md#k02-按键开关类型寿命与手感	read	-	-	K02 docs/research/kyto-target/k-keyboard.md#k02-按键开关类型寿命与手感
+R016	plans/kyto-target-scope.md:158	K 键盘与按键机构	K03	矩阵、扫描与到 CM5 的输入路径	docs/research/kyto-target/k-keyboard.md#k03-矩阵扫描与到-cm5-的输入路径	read	-	-	K03 docs/research/kyto-target/k-keyboard.md#k03-矩阵扫描与到-cm5-的输入路径
+R017	plans/kyto-target-scope.md:159	K 键盘与按键机构	K04	键盘控制器固件	docs/research/kyto-target/k-keyboard.md#k04-键盘控制器固件	read	-	-	K04 docs/research/kyto-target/k-keyboard.md#k04-键盘控制器固件
+R018	plans/kyto-target-scope.md:160	K 键盘与按键机构	K05	背光与键盘指示	docs/research/kyto-target/k-keyboard.md#k05-背光与键盘指示	read	-	-	K05 docs/research/kyto-target/k-keyboard.md#k05-背光与键盘指示
+R019	plans/kyto-target-scope.md:161	K 键盘与按键机构	K06	键帽与按键机构	docs/research/kyto-target/k-keyboard.md#k06-键帽与按键机构	read	-	-	K06 docs/research/kyto-target/k-keyboard.md#k06-键帽与按键机构
+R020	plans/kyto-target-scope.md:162	K 键盘与按键机构	K07	键盘结构、装配与防护	docs/research/kyto-target/k-keyboard.md#k07-键盘结构装配与防护	read	-	-	K07 docs/research/kyto-target/k-keyboard.md#k07-键盘结构装配与防护
+R021	plans/kyto-target-scope.md:163	K 键盘与按键机构	K08	键盘模块原型	docs/research/kyto-target/k-keyboard.md#k08-键盘模块原型	read	-	-	K08 docs/research/kyto-target/k-keyboard.md#k08-键盘模块原型
+R022	plans/kyto-target-scope.md:164	K 键盘与按键机构	K09	产品化：定制件、模具与供货	docs/research/kyto-target/k-keyboard.md#k09-产品化定制件模具与供货	read	-	-	K09 docs/research/kyto-target/k-keyboard.md#k09-产品化定制件模具与供货
+R023	plans/kyto-target-scope.md:165	K 键盘与按键机构	K10	键盘的测量与验证	docs/research/kyto-target/k-keyboard.md#k10-键盘的测量与验证	read	-	-	K10 docs/research/kyto-target/k-keyboard.md#k10-键盘的测量与验证
+R024	plans/kyto-target-scope.md:166	K 键盘与按键机构	K11	矩阵注入与按压夹具	docs/research/kyto-target/k-keyboard.md#k11-矩阵注入与按压夹具	read	-	-	K11 docs/research/kyto-target/k-keyboard.md#k11-矩阵注入与按压夹具
+R025	plans/kyto-target-scope.md:167	K 键盘与按键机构	K12	指点设备（预留与可选）	docs/research/kyto-target/k-keyboard.md#k12-指点设备预留与可选	read	-	-	K12 docs/research/kyto-target/k-keyboard.md#k12-指点设备预留与可选
+R026	plans/kyto-target-scope.md:168	K 键盘与按键机构	K13	拇指可达与握持区	docs/research/kyto-target/k-keyboard.md#k13-拇指可达与握持区	read	-	-	K13 docs/research/kyto-target/k-keyboard.md#k13-拇指可达与握持区
+R027	plans/kyto-target-scope.md:169	K 键盘与按键机构	K14	键帽印字的本地化、符号集与可达性	docs/research/kyto-target/k-keyboard.md#k14-键帽印字的本地化符号集与可达性	read	-	-	K14 docs/research/kyto-target/k-keyboard.md#k14-键帽印字的本地化符号集与可达性
+R028	plans/kyto-target-scope.md:170	K 键盘与按键机构	K15	可换键盘模块的接口	docs/research/kyto-target/k-keyboard.md#k15-可换键盘模块的接口	read	-	-	K15 docs/research/kyto-target/k-keyboard.md#k15-可换键盘模块的接口
+R029	plans/kyto-target-scope.md:171	K 键盘与按键机构	K16	两族的物理码分配与键盘接口共用	docs/research/kyto-target/k-keyboard.md#k16-两族的物理码分配与键盘接口共用	read	-	-	K16 docs/research/kyto-target/k-keyboard.md#k16-两族的物理码分配与键盘接口共用
+R030	plans/kyto-target-scope.md:179	W 电源与热	W01	电池化学体系、形态与电芯安全	docs/research/kyto-target/w-power-thermal.md#w01-电池化学体系形态与电芯安全	read	-	-	W01 docs/research/kyto-target/w-power-thermal.md#w01-电池化学体系形态与电芯安全
+R031	plans/kyto-target-scope.md:180	W 电源与热	W02	充电	docs/research/kyto-target/w-power-thermal.md#w02-充电	read	-	-	W02 docs/research/kyto-target/w-power-thermal.md#w02-充电
+R032	plans/kyto-target-scope.md:181	W 电源与热	W03	电量计与电池状态	docs/research/kyto-target/w-power-thermal.md#w03-电量计与电池状态	read	-	-	W03 docs/research/kyto-target/w-power-thermal.md#w03-电量计与电池状态
+R033	plans/kyto-target-scope.md:182	W 电源与热	W04	向 CM5 的 5 V 供电路径	docs/research/kyto-target/w-power-thermal.md#w04-向-cm5-的-5-v-供电路径	read	-	-	W04 docs/research/kyto-target/w-power-thermal.md#w04-向-cm5-的-5-v-供电路径
+R034	plans/kyto-target-scope.md:183	W 电源与热	W05	电源按钮、开关机与关机流程	docs/research/kyto-target/w-power-thermal.md#w05-电源按钮开关机与关机流程	read	-	-	W05 docs/research/kyto-target/w-power-thermal.md#w05-电源按钮开关机与关机流程
+R035	plans/kyto-target-scope.md:184	W 电源与热	W06	异常断电、欠压与掉电预警	docs/research/kyto-target/w-power-thermal.md#w06-异常断电欠压与掉电预警	read	-	-	W06 docs/research/kyto-target/w-power-thermal.md#w06-异常断电欠压与掉电预警
+R036	plans/kyto-target-scope.md:185	W 电源与热	W07	RTC、待机与唤醒	docs/research/kyto-target/w-power-thermal.md#w07-rtc待机与唤醒	read	-	-	W07 docs/research/kyto-target/w-power-thermal.md#w07-rtc待机与唤醒
+R037	plans/kyto-target-scope.md:186	W 电源与热	W08	功耗预算与测量方法	docs/research/kyto-target/w-power-thermal.md#w08-功耗预算与测量方法	read	-	-	W08 docs/research/kyto-target/w-power-thermal.md#w08-功耗预算与测量方法
+R038	plans/kyto-target-scope.md:187	W 电源与热	W09	续航模型	docs/research/kyto-target/w-power-thermal.md#w09-续航模型	read	-	-	W09 docs/research/kyto-target/w-power-thermal.md#w09-续航模型
+R039	plans/kyto-target-scope.md:188	W 电源与热	W10	热设计：散热、风扇、风道与温度限制	docs/research/kyto-target/w-power-thermal.md#w10-热设计散热风扇风道与温度限制	read	-	-	W10 docs/research/kyto-target/w-power-thermal.md#w10-热设计散热风扇风道与温度限制
+R040	plans/kyto-target-scope.md:189	W 电源与热	W11	电源与热的原型与测量	docs/research/kyto-target/w-power-thermal.md#w11-电源与热的原型与测量	read	-	-	W11 docs/research/kyto-target/w-power-thermal.md#w11-电源与热的原型与测量
+R041	plans/kyto-target-scope.md:190	W 电源与热	W12	电源产品化	docs/research/kyto-target/w-power-thermal.md#w12-电源产品化	read	-	-	W12 docs/research/kyto-target/w-power-thermal.md#w12-电源产品化
+R042	plans/kyto-target-scope.md:191	W 电源与热	W13	合盖与姿态检测的电气一侧	docs/research/kyto-target/w-power-thermal.md#w13-合盖与姿态检测的电气一侧	read	-	-	W13 docs/research/kyto-target/w-power-thermal.md#w13-合盖与姿态检测的电气一侧
+R043	plans/kyto-target-scope.md:192	W 电源与热	W14	换电不断电	docs/research/kyto-target/w-power-thermal.md#w14-换电不断电	read	-	-	W14 docs/research/kyto-target/w-power-thermal.md#w14-换电不断电
+R044	plans/kyto-target-scope.md:193	W 电源与热	W15	外置宽压与太阳能适配器	docs/research/kyto-target/w-power-thermal.md#w15-外置宽压与太阳能适配器	read	-	-	W15 docs/research/kyto-target/w-power-thermal.md#w15-外置宽压与太阳能适配器
+R045	plans/kyto-target-scope.md:194	W 电源与热	W16	CM5 电源控制接口与上电、断电时序	docs/research/kyto-target/w-power-thermal.md#w16-cm5-电源控制接口与上电断电时序	read	-	-	W16 docs/research/kyto-target/w-power-thermal.md#w16-cm5-电源控制接口与上电断电时序
+R046	plans/kyto-target-scope.md:195	W 电源与热	W17	两族电池构型与共用电源核心的匹配	docs/research/kyto-target/w-power-thermal.md#w17-两族电池构型与共用电源核心的匹配	read	-	-	W17 docs/research/kyto-target/w-power-thermal.md#w17-两族电池构型与共用电源核心的匹配
+R047	plans/kyto-target-scope.md:203	C 承载板与互连	C01	承载板（整机主板）的架构与演进	docs/research/kyto-target/c-carrier-interconnect.md#c01-承载板整机主板的架构与演进	read	-	-	C01 docs/research/kyto-target/c-carrier-interconnect.md#c01-承载板整机主板的架构与演进
+R048	plans/kyto-target-scope.md:204	C 承载板与互连	C02	CM5 接口与引脚资源分配	docs/research/kyto-target/c-carrier-interconnect.md#c02-cm5-接口与引脚资源分配	read	-	-	C02 docs/research/kyto-target/c-carrier-interconnect.md#c02-cm5-接口与引脚资源分配
+R049	plans/kyto-target-scope.md:205	C 承载板与互连	C03	承载板的供电分配与上电时序	docs/research/kyto-target/c-carrier-interconnect.md#c03-承载板的供电分配与上电时序	read	-	-	C03 docs/research/kyto-target/c-carrier-interconnect.md#c03-承载板的供电分配与上电时序
+R050	plans/kyto-target-scope.md:206	C 承载板与互连	C04	连接器与线缆	docs/research/kyto-target/c-carrier-interconnect.md#c04-连接器与线缆	read	-	-	C04 docs/research/kyto-target/c-carrier-interconnect.md#c04-连接器与线缆
+R051	plans/kyto-target-scope.md:207	C 承载板与互连	C05	CM5 调试 UART 的引出与 RP1 外设分开	docs/research/kyto-target/c-carrier-interconnect.md#c05-cm5-调试-uart-的引出与-rp1-外设分开	read	-	-	C05 docs/research/kyto-target/c-carrier-interconnect.md#c05-cm5-调试-uart-的引出与-rp1-外设分开
+R052	plans/kyto-target-scope.md:208	C 承载板与互连	C06	整机对外接口的电气与预留	docs/research/kyto-target/c-carrier-interconnect.md#c06-整机对外接口的电气与预留	read	-	-	C06 docs/research/kyto-target/c-carrier-interconnect.md#c06-整机对外接口的电气与预留
+R053	plans/kyto-target-scope.md:209	C 承载板与互连	C07	连接方式硬件：无线、USB 设备模式与以太网	docs/research/kyto-target/c-carrier-interconnect.md#c07-连接方式硬件无线usb-设备模式与以太网	read	-	-	C07 docs/research/kyto-target/c-carrier-interconnect.md#c07-连接方式硬件无线usb-设备模式与以太网
+R054	plans/kyto-target-scope.md:210	C 承载板与互连	C08	存储介质的硬件一侧	docs/research/kyto-target/c-carrier-interconnect.md#c08-存储介质的硬件一侧	read	-	-	C08 docs/research/kyto-target/c-carrier-interconnect.md#c08-存储介质的硬件一侧
+R055	plans/kyto-target-scope.md:211	C 承载板与互连	C09	指示灯、蜂鸣与音频	docs/research/kyto-target/c-carrier-interconnect.md#c09-指示灯蜂鸣与音频	read	-	-	C09 docs/research/kyto-target/c-carrier-interconnect.md#c09-指示灯蜂鸣与音频
+R056	plans/kyto-target-scope.md:212	C 承载板与互连	C10	ESD、EMC 与布局规则	docs/research/kyto-target/c-carrier-interconnect.md#c10-esdemc-与布局规则	read	-	-	C10 docs/research/kyto-target/c-carrier-interconnect.md#c10-esdemc-与布局规则
+R057	plans/kyto-target-scope.md:213	C 承载板与互连	C11	PCB 设计流程、规则检查、制造输出与修订号	docs/research/kyto-target/c-carrier-interconnect.md#c11-pcb-设计流程规则检查制造输出与修订号	read	-	-	C11 docs/research/kyto-target/c-carrier-interconnect.md#c11-pcb-设计流程规则检查制造输出与修订号
+R058	plans/kyto-target-scope.md:214	C 承载板与互连	C12	BOM 管理与替代料	docs/research/kyto-target/c-carrier-interconnect.md#c12-bom-管理与替代料	read	-	-	C12 docs/research/kyto-target/c-carrier-interconnect.md#c12-bom-管理与替代料
+R059	plans/kyto-target-scope.md:215	C 承载板与互连	C13	PCBA 打样与组装	docs/research/kyto-target/c-carrier-interconnect.md#c13-pcba-打样与组装	read	-	-	C13 docs/research/kyto-target/c-carrier-interconnect.md#c13-pcba-打样与组装
+R060	plans/kyto-target-scope.md:216	C 承载板与互连	C14	板卡验收测试	docs/research/kyto-target/c-carrier-interconnect.md#c14-板卡验收测试	read	-	-	C14 docs/research/kyto-target/c-carrier-interconnect.md#c14-板卡验收测试
+R061	plans/kyto-target-scope.md:217	C 承载板与互连	C15	分板与板间互连	docs/research/kyto-target/c-carrier-interconnect.md#c15-分板与板间互连	read	-	-	C15 docs/research/kyto-target/c-carrier-interconnect.md#c15-分板与板间互连
+R062	plans/kyto-target-scope.md:218	C 承载板与互连	C17	可换 I/O 护套与服务口	docs/research/kyto-target/c-carrier-interconnect.md#c17-可换-io-护套与服务口	read	-	-	C17 docs/research/kyto-target/c-carrier-interconnect.md#c17-可换-io-护套与服务口
+R063	plans/kyto-target-scope.md:219	C 承载板与互连	C18	CM5 模块接口：连接器、堆高与固定	docs/research/kyto-target/c-carrier-interconnect.md#c18-cm5-模块接口连接器堆高与固定	read	-	-	C18 docs/research/kyto-target/c-carrier-interconnect.md#c18-cm5-模块接口连接器堆高与固定
+R064	plans/kyto-target-scope.md:220	C 承载板与互连	C19	USB 拓扑与端口分配	docs/research/kyto-target/c-carrier-interconnect.md#c19-usb-拓扑与端口分配	read	-	-	C19 docs/research/kyto-target/c-carrier-interconnect.md#c19-usb-拓扑与端口分配
+R065	plans/kyto-target-scope.md:221	C 承载板与互连	C20	引导、刷写与恢复的硬件路径	docs/research/kyto-target/c-carrier-interconnect.md#c20-引导刷写与恢复的硬件路径	read	-	-	C20 docs/research/kyto-target/c-carrier-interconnect.md#c20-引导刷写与恢复的硬件路径
+R066	plans/kyto-target-scope.md:222	C 承载板与互连	C21	CM5 接口的实现取舍	docs/research/kyto-target/c-carrier-interconnect.md#c21-cm5-接口的实现取舍	read	-	-	C21 docs/research/kyto-target/c-carrier-interconnect.md#c21-cm5-接口的实现取舍
+R067	plans/kyto-target-scope.md:223	C 承载板与互连	C33	共用 CM5 核心：电路块清单、设计输入与核心接口说明	docs/research/kyto-target/c-carrier-interconnect.md#c33-共用-cm5-核心电路块清单设计输入与核心接口说明	read	-	-	C33 docs/research/kyto-target/c-carrier-interconnect.md#c33-共用-cm5-核心电路块清单设计输入与核心接口说明
+R068	plans/kyto-target-scope.md:224	C 承载板与互连	C34	两族载板的修订与变体管理	docs/research/kyto-target/c-carrier-interconnect.md#c34-两族载板的修订与变体管理	read	-	-	C34 docs/research/kyto-target/c-carrier-interconnect.md#c34-两族载板的修订与变体管理
+R069	plans/kyto-target-scope.md:232	D 采集与扩展	D01	采集链路的分层与接入路径	docs/research/kyto-target/d-acquisition-expansion.md#d01-采集链路的分层与接入路径	read	-	-	D01 docs/research/kyto-target/d-acquisition-expansion.md#d01-采集链路的分层与接入路径
+R070	plans/kyto-target-scope.md:233	D 采集与扩展	D02	扩展控制器与采样时基	docs/research/kyto-target/d-acquisition-expansion.md#d02-扩展控制器与采样时基	read	-	-	D02 docs/research/kyto-target/d-acquisition-expansion.md#d02-扩展控制器与采样时基
+R071	plans/kyto-target-scope.md:234	D 采集与扩展	D03	模拟输入前端	docs/research/kyto-target/d-acquisition-expansion.md#d03-模拟输入前端	read	-	-	D03 docs/research/kyto-target/d-acquisition-expansion.md#d03-模拟输入前端
+R072	plans/kyto-target-scope.md:235	D 采集与扩展	D04	数字传感器口与计时输入	docs/research/kyto-target/d-acquisition-expansion.md#d04-数字传感器口与计时输入	read	-	-	D04 docs/research/kyto-target/d-acquisition-expansion.md#d04-数字传感器口与计时输入
+R073	plans/kyto-target-scope.md:236	D 采集与扩展	D05	受控输出与停止后安全态	docs/research/kyto-target/d-acquisition-expansion.md#d05-受控输出与停止后安全态	read	-	-	D05 docs/research/kyto-target/d-acquisition-expansion.md#d05-受控输出与停止后安全态
+R074	plans/kyto-target-scope.md:237	D 采集与扩展	D06	保护、隔离与对外供电	docs/research/kyto-target/d-acquisition-expansion.md#d06-保护隔离与对外供电	read	-	-	D06 docs/research/kyto-target/d-acquisition-expansion.md#d06-保护隔离与对外供电
+R075	plans/kyto-target-scope.md:238	D 采集与扩展	D07	探头识别、校准数据与发现	docs/research/kyto-target/d-acquisition-expansion.md#d07-探头识别校准数据与发现	read	-	-	D07 docs/research/kyto-target/d-acquisition-expansion.md#d07-探头识别校准数据与发现
+R076	plans/kyto-target-scope.md:239	D 采集与扩展	D08	外置采集盒的结构与工业 I/O 变体	docs/research/kyto-target/d-acquisition-expansion.md#d08-外置采集盒的结构与工业-io-变体	read	-	-	D08 docs/research/kyto-target/d-acquisition-expansion.md#d08-外置采集盒的结构与工业-io-变体
+R077	plans/kyto-target-scope.md:240	D 采集与扩展	D09	商用智能探头经 USB 与蓝牙接入的硬件一侧	docs/research/kyto-target/d-acquisition-expansion.md#d09-商用智能探头经-usb-与蓝牙接入的硬件一侧	read	-	-	D09 docs/research/kyto-target/d-acquisition-expansion.md#d09-商用智能探头经-usb-与蓝牙接入的硬件一侧
+R078	plans/kyto-target-scope.md:241	D 采集与扩展	D10	采集的实验台验证与参考件	docs/research/kyto-target/d-acquisition-expansion.md#d10-采集的实验台验证与参考件	read	-	-	D10 docs/research/kyto-target/d-acquisition-expansion.md#d10-采集的实验台验证与参考件
+R079	plans/kyto-target-scope.md:249	N 外壳与装配	N01	形态的演进与定版门	docs/research/kyto-target/n-enclosure-assembly.md#n01-形态的演进与定版门	read	-	-	N01 docs/research/kyto-target/n-enclosure-assembly.md#n01-形态的演进与定版门
+R080	plans/kyto-target-scope.md:250	N 外壳与装配	N02	参数化模型与 CAD 流程	docs/research/kyto-target/n-enclosure-assembly.md#n02-参数化模型与-cad-流程	read	-	-	N02 docs/research/kyto-target/n-enclosure-assembly.md#n02-参数化模型与-cad-流程
+R081	plans/kyto-target-scope.md:251	N 外壳与装配	N03	外壳材料与工艺路线	docs/research/kyto-target/n-enclosure-assembly.md#n03-外壳材料与工艺路线	read	-	-	N03 docs/research/kyto-target/n-enclosure-assembly.md#n03-外壳材料与工艺路线
+R082	plans/kyto-target-scope.md:252	N 外壳与装配	N04	屏幕窗口与盖板	docs/research/kyto-target/n-enclosure-assembly.md#n04-屏幕窗口与盖板	read	-	-	N04 docs/research/kyto-target/n-enclosure-assembly.md#n04-屏幕窗口与盖板
+R083	plans/kyto-target-scope.md:253	N 外壳与装配	N05	CM5 载板的固定、接口开孔与维护空间	docs/research/kyto-target/n-enclosure-assembly.md#n05-cm5-载板的固定接口开孔与维护空间	read	-	-	N05 docs/research/kyto-target/n-enclosure-assembly.md#n05-cm5-载板的固定接口开孔与维护空间
+R084	plans/kyto-target-scope.md:254	N 外壳与装配	N06	电池仓与电池安全结构	docs/research/kyto-target/n-enclosure-assembly.md#n06-电池仓与电池安全结构	read	-	-	N06 docs/research/kyto-target/n-enclosure-assembly.md#n06-电池仓与电池安全结构
+R085	plans/kyto-target-scope.md:255	N 外壳与装配	N07	装配与可维修性	docs/research/kyto-target/n-enclosure-assembly.md#n07-装配与可维修性	read	-	-	N07 docs/research/kyto-target/n-enclosure-assembly.md#n07-装配与可维修性
+R086	plans/kyto-target-scope.md:256	N 外壳与装配	N08	耐用性与环境	docs/research/kyto-target/n-enclosure-assembly.md#n08-耐用性与环境	read	-	-	N08 docs/research/kyto-target/n-enclosure-assembly.md#n08-耐用性与环境
+R087	plans/kyto-target-scope.md:257	N 外壳与装配	N09	人机工程：姿态、重量与重心	docs/research/kyto-target/n-enclosure-assembly.md#n09-人机工程姿态重量与重心	read	-	-	N09 docs/research/kyto-target/n-enclosure-assembly.md#n09-人机工程姿态重量与重心
+R088	plans/kyto-target-scope.md:258	N 外壳与装配	N10	外观、表面处理与标签铭牌	docs/research/kyto-target/n-enclosure-assembly.md#n10-外观表面处理与标签铭牌	read	-	-	N10 docs/research/kyto-target/n-enclosure-assembly.md#n10-外观表面处理与标签铭牌
+R089	plans/kyto-target-scope.md:259	N 外壳与装配	N11	打印验证与试装的记录方法	docs/research/kyto-target/n-enclosure-assembly.md#n11-打印验证与试装的记录方法	read	-	-	N11 docs/research/kyto-target/n-enclosure-assembly.md#n11-打印验证与试装的记录方法
+R090	plans/kyto-target-scope.md:260	N 外壳与装配	N12	产品化：DFM、公差链、供应商、首件	docs/research/kyto-target/n-enclosure-assembly.md#n12-产品化dfm公差链供应商首件	read	-	-	N12 docs/research/kyto-target/n-enclosure-assembly.md#n12-产品化dfm公差链供应商首件
+R091	plans/kyto-target-scope.md:261	N 外壳与装配	N13	铰链与开合机构	docs/research/kyto-target/n-enclosure-assembly.md#n13-铰链与开合机构	read	-	-	N13 docs/research/kyto-target/n-enclosure-assembly.md#n13-铰链与开合机构
+R092	plans/kyto-target-scope.md:262	N 外壳与装配	N14	整机叠层与厚度预算	docs/research/kyto-target/n-enclosure-assembly.md#n14-整机叠层与厚度预算	read	-	-	N14 docs/research/kyto-target/n-enclosure-assembly.md#n14-整机叠层与厚度预算
+R093	plans/kyto-target-scope.md:263	N 外壳与装配	N15	屏幕保护与携带件	docs/research/kyto-target/n-enclosure-assembly.md#n15-屏幕保护与携带件	read	-	-	N15 docs/research/kyto-target/n-enclosure-assembly.md#n15-屏幕保护与携带件
+R094	plans/kyto-target-scope.md:264	N 外壳与装配	N16	风扇噪声与整机声学	docs/research/kyto-target/n-enclosure-assembly.md#n16-风扇噪声与整机声学	read	-	-	N16 docs/research/kyto-target/n-enclosure-assembly.md#n16-风扇噪声与整机声学
+R095	plans/kyto-target-scope.md:265	N 外壳与装配	N17	密封与防护结构	docs/research/kyto-target/n-enclosure-assembly.md#n17-密封与防护结构	read	-	-	N17 docs/research/kyto-target/n-enclosure-assembly.md#n17-密封与防护结构
+R096	plans/kyto-target-scope.md:266	N 外壳与装配	N18	外壳变体与配件	docs/research/kyto-target/n-enclosure-assembly.md#n18-外壳变体与配件	read	-	-	N18 docs/research/kyto-target/n-enclosure-assembly.md#n18-外壳变体与配件
+R097	plans/kyto-target-scope.md:267	N 外壳与装配	N19	散热件与风道结构	docs/research/kyto-target/n-enclosure-assembly.md#n19-散热件与风道结构	read	-	-	N19 docs/research/kyto-target/n-enclosure-assembly.md#n19-散热件与风道结构
+R098	plans/kyto-target-scope.md:268	N 外壳与装配	N20	两族的结构共用件与 CAD 库	docs/research/kyto-target/n-enclosure-assembly.md#n20-两族的结构共用件与-cad-库	read	-	-	N20 docs/research/kyto-target/n-enclosure-assembly.md#n20-两族的结构共用件与-cad-库
+R099	plans/kyto-target-scope.md:276	B 实验台与测试	B01	输入注入与显示采集	docs/research/kyto-target/b-bench-test.md#b01-输入注入与显示采集	read	-	-	B01 docs/research/kyto-target/b-bench-test.md#b01-输入注入与显示采集
+R100	plans/kyto-target-scope.md:277	B 实验台与测试	B02	板型描述的扩展与第二种板型	docs/research/kyto-target/b-bench-test.md#b02-板型描述的扩展与第二种板型	read	-	-	B02 docs/research/kyto-target/b-bench-test.md#b02-板型描述的扩展与第二种板型
+R101	plans/kyto-target-scope.md:278	B 实验台与测试	B03	多实验台、排队调度与夜间回归规模化	docs/research/kyto-target/b-bench-test.md#b03-多实验台排队调度与夜间回归规模化	read	-	-	B03 docs/research/kyto-target/b-bench-test.md#b03-多实验台排队调度与夜间回归规模化
+R102	plans/kyto-target-scope.md:279	B 实验台与测试	B04	测量自动化	docs/research/kyto-target/b-bench-test.md#b04-测量自动化	read	-	-	B04 docs/research/kyto-target/b-bench-test.md#b04-测量自动化
+R103	plans/kyto-target-scope.md:280	B 实验台与测试	B05	实验台硬件与 bench 设计文件	docs/research/kyto-target/b-bench-test.md#b05-实验台硬件与-bench-设计文件	read	-	-	B05 docs/research/kyto-target/b-bench-test.md#b05-实验台硬件与-bench-设计文件
+R104	plans/kyto-target-scope.md:281	B 实验台与测试	B06	整机测试：装进外壳之后的 HIL	docs/research/kyto-target/b-bench-test.md#b06-整机测试装进外壳之后的-hil	read	-	-	B06 docs/research/kyto-target/b-bench-test.md#b06-整机测试装进外壳之后的-hil
+R105	plans/kyto-target-scope.md:282	B 实验台与测试	B07	可靠性与寿命测试台	docs/research/kyto-target/b-bench-test.md#b07-可靠性与寿命测试台	read	-	-	B07 docs/research/kyto-target/b-bench-test.md#b07-可靠性与寿命测试台
+R106	plans/kyto-target-scope.md:283	B 实验台与测试	B08	生产测试与烧录	docs/research/kyto-target/b-bench-test.md#b08-生产测试与烧录	read	-	-	B08 docs/research/kyto-target/b-bench-test.md#b08-生产测试与烧录
+R107	plans/kyto-target-scope.md:284	B 实验台与测试	B09	开源可复现的实验台	docs/research/kyto-target/b-bench-test.md#b09-开源可复现的实验台	read	-	-	B09 docs/research/kyto-target/b-bench-test.md#b09-开源可复现的实验台
+R108	plans/kyto-target-scope.md:285	B 实验台与测试	B10	HIL 工具的验证等级与长期维护	docs/research/kyto-target/b-bench-test.md#b10-hil-工具的验证等级与长期维护	read	-	-	B10 docs/research/kyto-target/b-bench-test.md#b10-hil-工具的验证等级与长期维护
+R109	plans/kyto-target-scope.md:286	B 实验台与测试	B11	防护与耐用试验的实验台	docs/research/kyto-target/b-bench-test.md#b11-防护与耐用试验的实验台	read	-	-	B11 docs/research/kyto-target/b-bench-test.md#b11-防护与耐用试验的实验台
+R110	plans/kyto-target-scope.md:287	B 实验台与测试	B12	测量仪器与实验台设备：种类、精度要求与校准	docs/research/kyto-target/b-bench-test.md#b12-测量仪器与实验台设备种类精度要求与校准	read	-	-	B12 docs/research/kyto-target/b-bench-test.md#b12-测量仪器与实验台设备种类精度要求与校准
+R111	plans/kyto-target-scope.md:288	B 实验台与测试	B13	计算模块的引导控制与写入路径（实验台一侧）	docs/research/kyto-target/b-bench-test.md#b13-计算模块的引导控制与写入路径实验台一侧	read	-	-	B13 docs/research/kyto-target/b-bench-test.md#b13-计算模块的引导控制与写入路径实验台一侧
+R112	plans/kyto-target-scope.md:289	B 实验台与测试	B14	两台整机的 HIL 配置与回归分配	docs/research/kyto-target/b-bench-test.md#b14-两台整机的-hil-配置与回归分配	read	-	-	B14 docs/research/kyto-target/b-bench-test.md#b14-两台整机的-hil-配置与回归分配
+R113	plans/kyto-target-scope.md:297	Z 整机成型与横切工程	Z01	整机成熟度阶段与阶段门	docs/research/kyto-target/z-product-maturity.md#z01-整机成熟度阶段与阶段门	read	-	-	Z01 docs/research/kyto-target/z-product-maturity.md#z01-整机成熟度阶段与阶段门
+R114	plans/kyto-target-scope.md:298	Z 整机成型与横切工程	Z02	整机版本、硬件修订与标签	docs/research/kyto-target/z-product-maturity.md#z02-整机版本硬件修订与标签	read	-	-	Z02 docs/research/kyto-target/z-product-maturity.md#z02-整机版本硬件修订与标签
+R115	plans/kyto-target-scope.md:299	Z 整机成型与横切工程	Z03	产品分发方式的选项	docs/research/kyto-target/z-product-maturity.md#z03-产品分发方式的选项	read	-	-	Z03 docs/research/kyto-target/z-product-maturity.md#z03-产品分发方式的选项
+R116	plans/kyto-target-scope.md:300	Z 整机成型与横切工程	Z04	计算模块的变体与平台监视	docs/research/kyto-target/z-product-maturity.md#z04-计算模块的变体与平台监视	read	-	-	Z04 docs/research/kyto-target/z-product-maturity.md#z04-计算模块的变体与平台监视
+R117	plans/kyto-target-scope.md:301	Z 整机成型与横切工程	Z05	合规适用性判定与合规档案	docs/research/kyto-target/z-product-maturity.md#z05-合规适用性判定与合规档案	read	-	-	Z05 docs/research/kyto-target/z-product-maturity.md#z05-合规适用性判定与合规档案
+R118	plans/kyto-target-scope.md:302	Z 整机成型与横切工程	Z06	电磁兼容与无线合规	docs/research/kyto-target/z-product-maturity.md#z06-电磁兼容与无线合规	read	-	-	Z06 docs/research/kyto-target/z-product-maturity.md#z06-电磁兼容与无线合规
+R119	plans/kyto-target-scope.md:303	Z 整机成型与横切工程	Z07	电气、电池与运输安全	docs/research/kyto-target/z-product-maturity.md#z07-电气电池与运输安全	read	-	-	Z07 docs/research/kyto-target/z-product-maturity.md#z07-电气电池与运输安全
+R120	plans/kyto-target-scope.md:304	Z 整机成型与横切工程	Z08	材料、回收与电池法规	docs/research/kyto-target/z-product-maturity.md#z08-材料回收与电池法规	read	-	-	Z08 docs/research/kyto-target/z-product-maturity.md#z08-材料回收与电池法规
+R121	plans/kyto-target-scope.md:305	Z 整机成型与横切工程	Z09	考试模式与考试认可	docs/research/kyto-target/z-product-maturity.md#z09-考试模式与考试认可	read	-	-	Z09 docs/research/kyto-target/z-product-maturity.md#z09-考试模式与考试认可
+R122	plans/kyto-target-scope.md:306	Z 整机成型与横切工程	Z10	制造路线与工艺选择	docs/research/kyto-target/z-product-maturity.md#z10-制造路线与工艺选择	read	-	-	Z10 docs/research/kyto-target/z-product-maturity.md#z10-制造路线与工艺选择
+R123	plans/kyto-target-scope.md:307	Z 整机成型与横切工程	Z11	物料、供应链与成本模型	docs/research/kyto-target/z-product-maturity.md#z11-物料供应链与成本模型	read	-	-	Z11 docs/research/kyto-target/z-product-maturity.md#z11-物料供应链与成本模型
+R124	plans/kyto-target-scope.md:308	Z 整机成型与横切工程	Z12	生产测试与出厂检验	docs/research/kyto-target/z-product-maturity.md#z12-生产测试与出厂检验	read	-	-	Z12 docs/research/kyto-target/z-product-maturity.md#z12-生产测试与出厂检验
+R125	plans/kyto-target-scope.md:309	Z 整机成型与横切工程	Z13	整机可靠性、追溯与退货分析	docs/research/kyto-target/z-product-maturity.md#z13-整机可靠性追溯与退货分析	read	-	-	Z13 docs/research/kyto-target/z-product-maturity.md#z13-整机可靠性追溯与退货分析
+R126	plans/kyto-target-scope.md:310	Z 整机成型与横切工程	Z14	用户、组装与维修文档	docs/research/kyto-target/z-product-maturity.md#z14-用户组装与维修文档	read	-	-	Z14 docs/research/kyto-target/z-product-maturity.md#z14-用户组装与维修文档
+R127	plans/kyto-target-scope.md:311	Z 整机成型与横切工程	Z15	开源硬件发布、认证与归档	docs/research/kyto-target/z-product-maturity.md#z15-开源硬件发布认证与归档	read	-	-	Z15 docs/research/kyto-target/z-product-maturity.md#z15-开源硬件发布认证与归档
+R128	plans/kyto-target-scope.md:312	Z 整机成型与横切工程	Z16	跨项目的整机验收边界	docs/research/kyto-target/z-product-maturity.md#z16-跨项目的整机验收边界	read	-	-	Z16 docs/research/kyto-target/z-product-maturity.md#z16-跨项目的整机验收边界
+R129	plans/kyto-target-scope.md:313	Z 整机成型与横切工程	Z17	使用环境规格与产品级声明	docs/research/kyto-target/z-product-maturity.md#z17-使用环境规格与产品级声明	read	-	-	Z17 docs/research/kyto-target/z-product-maturity.md#z17-使用环境规格与产品级声明
+R130	plans/kyto-target-scope.md:314	Z 整机成型与横切工程	Z18	附件、随附物与包装运输	docs/research/kyto-target/z-product-maturity.md#z18-附件随附物与包装运输	read	-	-	Z18 docs/research/kyto-target/z-product-maturity.md#z18-附件随附物与包装运输
+R131	plans/kyto-target-scope.md:315	Z 整机成型与横切工程	Z19	外购件变动监视与 1.0 之后的硬件维护	docs/research/kyto-target/z-product-maturity.md#z19-外购件变动监视与-10-之后的硬件维护	read	-	-	Z19 docs/research/kyto-target/z-product-maturity.md#z19-外购件变动监视与-10-之后的硬件维护
+R132	plans/kyto-target-scope.md:316	Z 整机成型与横切工程	Z20	产品方向与产品线登记	docs/research/kyto-target/z-product-maturity.md#z20-产品方向与产品线登记	read	-	-	Z20 docs/research/kyto-target/z-product-maturity.md#z20-产品方向与产品线登记
+R133	plans/kyto-target-scope.md:317	Z 整机成型与横切工程	Z21	双产品线的版本与门	docs/research/kyto-target/z-product-maturity.md#z21-双产品线的版本与门	read	-	-	Z21 docs/research/kyto-target/z-product-maturity.md#z21-双产品线的版本与门
