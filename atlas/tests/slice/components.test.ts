@@ -71,6 +71,10 @@ const PT_CONTRACT = [
   '## Current deviations ##',                // 35: a closing sequence; the text is "Current deviations"
   '',
   '- none',                                  // 37
+  '',
+  '## Open Obligations',                     // 39: another case, so not a heading of the table
+  '',
+  '- O2',                                    // 41
 ];
 const PT_REQ = [
   '# Scope',                                 // 1: level 1, not taken
@@ -260,8 +264,9 @@ describe('component segments', () => {
     expect(s.segments.filter(x => x.kind === 'component')).toEqual([
       seg(S('docs/domains/boot-platform/boot/contract.md', 'entry-points'), 'heading', BOOT),
       // By heading: every heading of the table, in file order (contract, requirements, specification,
-      // proof) and by line; not "Entry points (draft)", "Design", the level-1 or level-3 "Scope", or
-      // "Not proved", which a context entry gives by its anchor.
+      // proof) and by line; not "Entry points (draft)", "Design", "Open Obligations" (the table's
+      // text in another case), the level-1 or level-3 "Scope", or "Not proved", which a context
+      // entry gives by its anchor.
       seg(S(`${PT}/contract.md`, 'entry-points'), 'heading', PT_CONTRACT),
       seg(S(`${PT}/contract.md`, 'interface'), 'heading', PT_CONTRACT),
       seg(S(`${PT}/contract.md`, 'state-fields'), 'heading', PT_CONTRACT),
