@@ -1,0 +1,24 @@
+id	kind	fixture	expected	counted	source
+B01	负例	未登记类别的库 crate，`src/lib.rs`：`use std::io::Write;`	报 `std::io`，文件与行	yes	plans/kosmo.md:76「检查解析源码、展开 `use` 树，按文件与行报出全部命中」；docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「禁用清单（核心库 `src/`，含单元测试）」
+B02	负例	`use std::{fs, io::Read};`	报 `std::fs` 与 `std::io` 两处	no	plans/kosmo.md:76「检查解析源码、展开 `use` 树，按文件与行报出全部命中」
+B03	负例	`use std::fs as files;` 再用 `files::read`	报 `std::fs`	no	plans/kosmo.md:76「检查解析源码、展开 `use` 树，按文件与行报出全部命中」
+B04	负例	函数体中 `::std::path::Path::new("x")`，没有 `use`	报 `std::path`	no	plans/kosmo.md:76「检查解析源码、展开 `use` 树，按文件与行报出全部命中」
+B05	负例	`use std::net::*;`	报 `std::net`	no	plans/kosmo.md:76「检查解析源码、展开 `use` 树，按文件与行报出全部命中」
+B06	负例	`use std as s;` 再用 `s::thread::spawn`	报 `std::thread`	no	plans/kosmo.md:76「检查解析源码、展开 `use` 树，按文件与行报出全部命中」
+B07	负例	`#[cfg(test)] mod tests { use std::time::Instant; }`	报 `std::time::Instant`（含单元测试）	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「禁用清单（核心库 `src/`，含单元测试）」
+B08	负例	内联模块 `mod inner { use std::process::Command; }`	报 `std::process`	no	plans/kosmo.md:76「检查解析源码、展开 `use` 树，按文件与行报出全部命中」
+B09	负例	`println!`、`eprint!`、`dbg!` 各一处	报三处宏	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「`std::io` 全部与 `print!`、`println!`、`eprint!`、`eprintln!`、`dbg!`」
+B10	负例	`thread_local!` 一处	报 `thread_local!`	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「`std::thread` 与 `thread_local!`」
+B11	负例	`std::env::var("X")`	报 `std::env`	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「`std::process`、`std::env`（编译期 `env!` 除外）」
+B12	负例	`use std::ffi::{OsStr, OsString};`	报 `OsStr`、`OsString`	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「`std::fs`、`std::path`、`std::ffi::OsStr`、`OsString`」
+B13	负例	`std::time::SystemTime::now()` 与 `std::time::UNIX_EPOCH`	报两处	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「`std::time::Instant`、`SystemTime`、`UNIX_EPOCH`」
+B14	负例	`kalyx::Context::new(...)` 与 `use kalyx::MonotonicClock;`	报两处	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「kalyx `MonotonicClock` 与在内部构造它的 `kalyx::Context::new`」
+B15	负例	`use std::os::unix::net::UnixStream;`	报 `std::os`	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「`std::net`、`std::os`」
+B16	负例	登记 `threads` 的夹具 crate 用 `std::fs::read`	报 `std::fs`：不在所登记类别之内	no	plans/kosmo.md:76「登记了类别的 crate 只用所登记类别的类型」
+B17	负例	布局表中 `platform = ["windows"]`（类别集合之外）	布局一步报未知的类别	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「只有在布局表“平台边界”一列登记了平台类别的 crate 才能用对应的类型」
+B18	负例	标为纯核心的夹具 crate 带类别 `threads`	布局一步报纯核心不能登记类别	no	plans/kosmo.md:69「标为纯核心的 crate 有 `#![no_std]`（可以用 `alloc`）与 `#![forbid(unsafe_code)]`」
+B19	正例	`env!("CARGO_PKG_VERSION")`	不报	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「（编译期 `env!` 除外）」
+B20	正例	文档注释、`compile_fail` 示例与字符串字面量中的 `std::fs`	不报	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:160「解析核心库 `src/`、展开 `use` 树、按清单报出文件与行」（注释与字面量不是解析出的路径，执行者写定）
+B21	正例	登记 `threads` 的 crate 用 `std::thread::Builder`；登记四类的 crate 用 `std::io`、`std::env::args_os`、`std::process::ExitCode` 与 `std::time::Instant`	不报	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:159「边界为 `kosmo`（标准流、参数、退出码、真实时钟）与 `kosmo-jobs`（线程）」
+B22	正例	`core::`、`alloc::`、`std::sync::`、`std::collections::BTreeMap` 与自有类型的同名项	不报（不在清单）	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:157「默认哈希器的 `HashMap`、`HashSet` 不在清单」
+B23	局限	`macro_rules!` 体内拼出的 `std::fs` 路径；经其他 crate 再导出取得的禁用项	不报；写进布局表说明与 CONTRIBUTING 的局限	no	docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:160「局限（宏生成的路径、依赖自身的用法）写进 CONTRIBUTING」
