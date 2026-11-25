@@ -1,8 +1,12 @@
-# koine 仓库的必过检查，在精确的候选提交上运行：目标为 main 的 PR 的 head，或推送到 main 的提交。
-# 仓库根的检查每次都运行：按 requirements.txt 以 --require-hashes 装 .venv，运行
-# scripts/check-docs.py、对本次改动的 git diff --check 与 scripts/ 下的 test_*.py。atlas/ 或本文件
-# 有改动时另运行 atlas/ 的类型检查、单元测试与 atlas/deploy 的服务器与推送程序测试；镜像的构建、
-# 冒烟与发布仍由 atlas-image.yml 承担，本文件不调用它。规则集要求的是作业 check。
+# koine 仓库的必过检查，两个作业并行；规则集要求作业 check 与 extractor。
+# 作业 check 在精确的候选提交上运行：目标为 main 的 PR 的 head，或推送到 main 的提交。仓库根的检查
+# 每次都运行：按 requirements.txt 以 --require-hashes 装 .venv，运行 scripts/check-docs.py、对本次
+# 改动的 git diff --check 与 scripts/ 下的 test_*.py。atlas/ 或本文件有改动时另运行 atlas/ 的类型检查、
+# 单元测试与 atlas/deploy 的服务器与推送程序测试；镜像的构建、冒烟与发布仍由 atlas-image.yml 承担，
+# 本文件不调用它。
+# 作业 extractor 每次都运行 atlas/ 的抽取器（入口 atlas/ci/main.ts）：PR 上读 GitHub 为它建的测试合并
+# 提交（github.sha，第一父为 main 的头，第二父为 PR 的 head），推送时读推送到 main 的提交；另以匿名
+# 克隆读四个公开的组件仓库，error 级诊断为 0 才通过，warning 与 info 不挡。
 # action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
@@ -128,3 +132,33 @@ jobs:
         if: ${{ !cancelled() && steps.range.outputs.atlas == 'true' }}
         working-directory: atlas/deploy
         run: python3 -m unittest discover -s tests -t .
+
+  # 抽取器的检查：所读的提交见文件头；用法见 atlas/README.md 的 Use 一节。
+  extractor:
+    name: extractor
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # 完整历史：抽取器以所读提交的第一父链为历史。
+      - name: 检出所读的提交及其历史
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 装 Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: atlas/ 按锁文件安装
+        working-directory: atlas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # 匿名克隆 krepi、kalyx、kosmo 与 kyto，以抽取器的退出码结束；warning 逐条写进日志。
+      - name: 抽取器
+        working-directory: atlas
+        run: npm run -s ci-extract -- --rev "$GITHUB_SHA" --work "$RUNNER_TEMP/atlas-ci"
