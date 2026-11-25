@@ -1,0 +1,37 @@
+id	before	disposition	tasks	criterion	basis
+DD-02	OPEN	纳入	koine/0.2/A00/T00	D5	OD-D70 第 1 题；是必过检查的供应链一侧；与 K03 同改 CI，一次批准、一次回读；工作流已钉住 SHA，收紧不改工作流
+DD-17	OPEN	DEFERRED；解除条件：站点的端到端测试列入目标全集某版的代码或进入 CI	-	-	OD-D70 第 1 题；0.2 的代码与门都不含端到端测试（读法表 koine 一列 TS-10：端到端只在任务行要求时运行）；与 DD-90 同类；不加代码，照目标全集“0.4 之后不预分配代码”
+DD-18	OPEN	DEFERRED；解除条件：站点要按 koine 的口径显示预算用量时	-	-	OD-D70 第 1 题；新的计数口径是新功能，0.2 的代码不含；状态行与记录写明用量，判据不读 budgetUse（koine/0.1/A02/T04 D6 已写明不用作这个量）
+DD-20	OPEN	DEFERRED；解除条件：数据契约要给出普通改名的对应时	-	-	OD-D70 第 1 题；数据契约加字段的新功能，不在 0.2 的结构与门之内；不影响推送程序与 0.2 的判据
+DD-21	OPEN	纳入；含义取保留 build 为只改协调仓库规则时的项目键，出处与仓库取 casxi-lab/koine 一行	koine/0.2/A01/T00	D4	OD-D70 第 1 题；metadata.md 的项目键已写 build（只改协调仓库规则时）；只改抽取器一处，docs/governance/ 各页的 projects: [build, …] 不动；含义在本表中定，不另开决策
+DD-29	OPEN	纳入	koine/0.2/G00/T00	D5	OD-D70 第 1 题；与 D05 的复核同用 koine/0.1/A01/T03 的切片与回放数据；0.2 唯一的复核 ADR 承担“写入新的 ADR”；结论先于 DD-109 的修法
+DD-30	OPEN	纳入	koine/0.2/G01/T00	D4	OD-D70 第 1 题；krepi 状态页与 kosmo 研究各只动一次（与状态页的改写同项目同批）；规则先由 Y05 定；ADR 与历史记录不改写
+DD-34	OPEN	DEFERRED；解除条件：krepi/0.1/V00/T14 合并	-	-	OD-D70 第 1 题；触发在 krepi（krepi 0.1 推进队列第 85 位，未开工）；koine 的任务不以其他项目的任务为依赖；写明解除条件，不悬在已关闭的页上
+DD-35	OPEN	DEFERRED；解除条件：krepi/0.1/V00/T14 合并	-	-	OD-D70 第 1 题；同 DD-34
+DD-37	OPEN	DEFERRED；解除条件：krepi 合并 application-services 域页	-	-	OD-D70 第 1 题；承接不早于 krepi 0.2，0.2 期间未必发生
+DD-38	OPEN	DEFERRED；解除条件：krepi 的 OD-K05 有决定	-	-	OD-D70 第 1 题；依赖 krepi 的负责人决定，0.2 不能预定
+DD-39	OPEN	纳入	koine/0.2/G01/T00	D4	OD-D70 第 1 题；前提已满足，不等 krepi/0.1/V00/T14；只改指针，是写法；指向的写法照 Y05，与 DD-30 同属改指
+DD-47	OPEN	RESOLVED；实例化 PR 只改写法	-	-	OD-D70 第 1 题；0.1 已关闭，之后不会再有改 0.1 计划的任务；实例化 PR 本就改 koine 的计划；只改写法、不改含义
+DD-85	OPEN	纳入	koine/0.2/A01/T00	D1	OD-D70 第 1 题；数据引起的抽取器修复；0.1 的预留行已关闭；与 DD-111、DD-21 同属提交与仓库键的读法
+DD-88	OPEN	保持 OPEN；告知中征询 kyto、kalyx、kosmo，各线另登之后记 TRANSFERRED	-	-	OD-D70 第 1 题；评审分级与预算属各线交付计划的“精简规则”，koine 不定含义（项目边界）；告知本来就要发，不另开任务
+DD-90	OPEN	DEFERRED；解除条件：同 DD-17	-	-	OD-D70 第 1 题；同 DD-17；0.2 的共用判据 AT 写明这两条所列的用例只作对照、不计为新增失败
+DD-92	OPEN	纳入	koine/0.2/A01/T00	D5	OD-D70 第 1 题；登记时写的前提（回填出 legacy 文档）已满足，测试可写；是小的站点测试补充
+DD-98	OPEN	RESOLVED；实例化 PR 只改写法	-	-	OD-D70 第 1 题；实例化即这样的计划变更；不写现值，以后不再过时
+DD-100	OPEN	保持 OPEN；三线都另登之后记 TRANSFERRED，告知中再提一次	-	-	OD-D70 第 1 题；规则属三线各自的评审规则（项目边界）；skill 已链接本条，链接继续有效
+DD-102	OPEN	纳入	koine/0.2/A00/T01	D3	OD-D70 第 1 题；正是两个解析器的一致性（K04）
+DD-105	OPEN	纳入	koine/0.2/A01/T00	D5	OD-D70 第 1 题；建议归属点名 koine 0.2 的 atlas/ 任务；改动只在站点找文档的一处，与 DD-92 同改站点
+DD-106	OPEN	纳入	koine/0.2/G00/T01	D5	OD-D70 第 1 题；0.2 中第一个改 tools/skills/ 的 G 线任务是 D06 的退役（它要改提到旧编号对照的 skill 步骤），照 OD-D49
+DD-107	OPEN	纳入	koine/0.2/G00/T02	D3	OD-D70 第 1 题；推进队列中第一个改 metadata.md 的 G 线任务是 Y05（改“引用的写法”一节）；它同时承接同一条的 DD-09
+DD-108	OPEN	纳入	koine/0.2/A01/T01	D3	OD-D70 第 1 题；koine/0.2/A01/T01 为 DD-96 的退出码与回放选项改 Use 一节
+DD-109	OPEN	纳入	koine/0.2/A01/T01	D1	OD-D70 第 1 题；改它要动截断次序，先由 DD-29 的复核定规则，不改两次；归 A 线（OD-D51）
+DD-110	OPEN	纳入；改归 A 线	koine/0.2/A00/T01	D3	OD-D70 第 1 题；规则页已写清锚点的生成法，差异是 Python 一侧偏离已有规则，是两个解析器的同一判定不一致（K04），不要新规则；改归 A 线（与登记时的建议不同），随本表请负责人确认
+DD-111	OPEN	纳入	koine/0.2/A01/T00	D2	OD-D70 第 1 题；提交引用的读法，与 DD-85 同改抽取器；照 OD-D52
+DD-112	OPEN	DEFERRED；解除条件：kyto 线要站点按落点给代码条目取版本或读条目表的代码一列时	-	-	OD-D70 第 1 题；站点显示的加深，不在 0.2 的结构与门之内；会改 kyto 的版本实体，读法要按 kyto 线的需要定
+DD-113	OPEN	纳入	koine/0.2/A00/T01	D3	OD-D70 第 1 题；同一规则在两个解析器中覆盖的组不同，正是 K04
+DD-09	DEFERRED	到期，由 0.2 任务承接；行留在已处置子表，开工时改 ABSORBED	koine/0.2/G00/T02	D4	OD-D70 第 1 题；同一条规则，koine/0.2/G00/T02 改 metadata.md；实例化 PR 自己就要这样改归，规则应尽早补
+DD-93	DEFERRED	到期，由 0.2 任务承接；行留在已处置子表，开工时改 ABSORBED	koine/0.2/A00/T00	D4	OD-D70 第 1 题；照 OD-D29 的“等 K03 时再定”；K03 的登记表正好处理改判定后新出现的 warning
+DD-96	DEFERRED	到期，由 0.2 任务承接，改法取入口捕获其他异常、另给一个退出码；行留在已处置子表，开工时改 ABSORBED	koine/0.2/A01/T01	D2	OD-D70 第 1 题；skill 与工作流调用这些命令，要分得出“没有指到实体”与其他失败；改动只在三个入口
+DD-99	DEFERRED	到期，由 0.2 任务承接；行留在已处置子表，开工时改 ABSORBED	koine/0.2/A00/T01	D3	OD-D70 第 1 题；K04 的比较项（进度总览各项目行的工作状态）
+DD-101	DEFERRED	到期，由 0.2 任务承接；行留在已处置子表，开工时改 ABSORBED	koine/0.2/A01/T00	D3	OD-D70 第 1 题；Y05 之后钉住的写法会更多；抽取器读法的修正
+DD-103	DEFERRED	到期，由 0.2 任务承接；行留在已处置子表，开工时改 ABSORBED	koine/0.2/G00/T01	D4	OD-D70 第 1 题；koine/0.2/G00/T01 本来就改读法表（krepi TS-06 一格），同一 PR 改 koine 的 TS-19 一格
+DD-104	DEFERRED	到期，由 0.2 任务承接；行留在已处置子表，开工时改 ABSORBED	koine/0.2/A01/T00	D4	OD-D70 第 1 题；抽取器与模板之间的噪声，照 OD-D47 的建议归属；K03 启用之后诊断更显眼
