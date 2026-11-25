@@ -15,7 +15,7 @@
 | koine/0.1/G02 | COMPLETE | PASS | 1 个任务；T00 COMPLETE |
 | koine/0.1/A00 | COMPLETE | PASS | 2 个任务；T00、T01 COMPLETE |
 | koine/0.1/A01 | COMPLETE | PASS | 6 个任务；T00–T05 COMPLETE |
-| koine/0.1/A02 | IN PROGRESS | NOT RUN | 5 个任务；T00、T02–T04 COMPLETE；T01（预留）已开工，空闲（已处置 6 项） |
+| koine/0.1/A02 | COMPLETE | PASS | 5 个任务；T00–T04 COMPLETE |
 | koine/0.1/C00 | COMPLETE | PASS | 5 个任务；T00–T04 COMPLETE |
 
 ## 任务
@@ -38,7 +38,7 @@
 | koine/0.1/A01/T04 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-20-a01-t04-start.md)、[批 1](../history/koine/2026-11-20-a01-t04-batch1.md)、[计划变更](../history/koine/2026-11-20-a01-t04-plan-change.md)、[关闭](../history/koine/2026-11-20-a01-t04-close.md)；六个 skill（OD-D13、OD-D15）；登记 DD-40–DD-46、DD-48、DD-49、DD-56–DD-59；预算 2 批，用 2 |
 | koine/0.1/A01/T05 | COMPLETE | PASS | D1–D3 勾选；[开工](../history/koine/2026-11-20-a01-t05-start.md)、[关闭](../history/koine/2026-11-20-a01-t05-close.md)；[计划变更](../history/koine/2026-11-20-a01-t05-plan-change.md)、[计划变更 2](../history/koine/2026-11-20-g01-t01-plan-change.md)；处置 DD-50–DD-54、DD-59，登记 DD-60–DD-64；预算 1 批，用 1 |
 | koine/0.1/A02/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-20-a02-t00-start.md)、批 [1](../history/koine/2026-11-21-a02-t00-batch1.md)、[2](../history/koine/2026-11-21-a02-t00-batch2.md)、[关闭](../history/koine/2026-11-21-a02-t00-close.md)；纳入 DD-10、DD-12、DD-28，拒绝 DD-18，登记 DD-66、DD-89–DD-96；预算 3 个 `atlas/` 的 PR，用 3 |
-| koine/0.1/A02/T01 | PLANNED | NOT RUN | 预留，已处置 6 项；[开工](../history/koine/2026-11-18-a02-t01-start.md)；批 [1](../history/koine/2026-11-18-a02-t01-batch1.md)–[6](../history/koine/2026-11-19-a02-t01-batch6.md)；D1–D5 各 6/6；`atlas/` 的 PR 用 6/6 |
+| koine/0.1/A02/T01 | COMPLETE | PASS | 预留，已处置 6 项；D1–D5 各 6/6；[开工](../history/koine/2026-11-18-a02-t01-start.md)；批 [1](../history/koine/2026-11-18-a02-t01-batch1.md)–[6](../history/koine/2026-11-19-a02-t01-batch6.md)、[关闭](../history/koine/2026-11-24-a02-t01-close.md)；`atlas/` 的 PR 用 6/6 |
 | koine/0.1/A02/T02 | COMPLETE | PASS | D1–D6 勾选；D4 10/10，D6 26/26；[计划变更](../history/koine/2026-11-20-a02-t02-plan-change.md)、[计划变更 2](../history/koine/2026-11-20-a02-t02-dd71-plan-change.md)；[开工](../history/koine/2026-11-22-a02-t02-start.md)、[关闭](../history/koine/2026-11-22-a02-t02-close.md)；处置 DD-65、DD-71，登记 DD-99、DD-102；预算 1 个 PR，用 1 |
 | koine/0.1/A02/T03 | COMPLETE | PASS | D1–D5 勾选；D1 133/133，D4 8/8；[计划变更](../history/koine/2026-11-21-findings-plan-change.md)；[开工](../history/koine/2026-11-24-a02-t03-start.md)（纳入 DD-66，登记 DD-112、DD-113）、[关闭](../history/koine/2026-11-24-a02-t03-close.md)；预算 1 个 `atlas/` 的 PR，用 1 |
 | koine/0.1/A02/T04 | COMPLETE | PASS | D1–D6 勾选；计划变更 [1](../history/koine/2026-11-21-findings-plan-change.md)、[2](../history/koine/2026-11-21-dd94-dd89-plan-change.md)、[3](../history/koine/2026-11-22-a02-t04-plan-change.md)；[开工](../history/koine/2026-11-22-a02-t04-start.md)、[关闭](../history/koine/2026-11-22-a02-t04-close.md)；预算 1 个 PR，用 1 |
@@ -52,7 +52,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
-两条线都没有可执行的条目：A 线预留行以外的条目与 G/C 线的条目都已 COMPLETE；预留行 `koine/0.1/A02/T01` 空闲（承接任务列含它的 OPEN 行为 0），不占活动位，已满足共用判据 SR 的关闭条件（其余 24 个任务都 COMPLETE、已追加的 6 项都已处置），关闭另写记录；之后是 [阶段门](../../plans/koine-0.1.md#阶段门)。
+0.1 的 25 个任务都已 COMPLETE，两条线都没有条目；下一步是 [阶段门](../../plans/koine-0.1.md#阶段门)：协调会话核对第 1–5 项的收据，第 6 项的注释标签 `v0.1.0` 经负责人授权才打（OD-D67）。
 
 ## 待负责人决定
 
@@ -131,6 +131,7 @@
 | OD-D64 | 2026-11-24 | `koine/0.1/A00/T01` 开工记录的 PR 开出之前问三题：CI 中的抽取器读四个公开的组件仓库、匿名克隆（负责人选“四个公开仓库匿名克隆 (Recommended)”，另一项为“只读 koine”）；DD-114 以[计划变更](../history/koine/2026-11-24-a00-t01-plan-change.md)并入本任务，任务行加 D6（选“计划变更并入批 1”，不是推荐项，另一项为推荐的“登记 DD-114，留给以后 (Recommended)”）；开工记录合并之后开批 1，作者 1 + 复核 1，复核提交改正时另加 1 名核对（选“合并后开批 1，作者 1 + 复核 1 (Recommended)”，另一项为“合并后本窗口到此”） | [A00/T01 开工](../history/koine/2026-11-24-a00-t01-start.md#负责人的决定)、[计划变更](../history/koine/2026-11-24-a00-t01-plan-change.md) |
 | OD-D65 | 2026-11-24 | `koine/0.1/A00/T01` 批 1 的 PR（koine#659）检查通过之后问两题，都选推荐项：批准合并（负责人选“批准合并 (Recommended)”，另一项为“先不合并”）；PR 正文的 11 条执行者定都接受，含 `atlas/docs/design.md` 目录表的一行与 CONTRIBUTING 新句的“PR 同样在它通过之后合并”（选“11 条都接受 (Recommended)”，另两项为“去掉 CONTRIBUTING 那半句”“去掉 design.md 那一行”） | [A00/T01 批 1](../history/koine/2026-11-24-a00-t01-batch1.md#负责人的决定) |
 | OD-D66 | 2026-11-24 | `koine/0.1/A00/T01` 批 1 合并之后问两题，都选推荐项：main 规则集 27544034 只加必过检查 `extractor`，D4 的告知之后 10 分钟写入（负责人选“批准，告知后 10 分钟写入 (Recommended)”，另两项为“批准，告知后立即写入”“先不写入”）；关闭记录由会话写、加 1 名独立核对（选“会话写，加 1 名独立核对 (Recommended)”，另一项为“会话写并自审”） | [A00/T01 关闭](../history/koine/2026-11-24-a00-t01-close.md#负责人的决定) |
+| OD-D67 | 2026-11-24 | `koine/0.1/A00/T01` 关闭之后问两题，都选推荐项：预留行 `koine/0.1/A02/T01` 的关闭记录现在写，会话写并自审（负责人选“现在写，会话写并自审 (Recommended)”，另两项为“现在写，加 1 名独立核对”“本窗口到此”）；它合并之后协调会话核对 0.1 阶段门第 1–5 项，再请负责人授权标签 `v0.1.0`，不满足的项就停下来报告（选“A02/T01 合并后核对第 1–5 项，再问你授权 (Recommended)”，另一项为“阶段门留到下个窗口”） | [A02/T01 关闭](../history/koine/2026-11-24-a02-t01-close.md#负责人的决定) |
 
 ## 发现登记
 
