@@ -1,6 +1,6 @@
 # kosmo 0.1 阶段：当前状态
 
-- 更新时间：2026-11-24（America/Los_Angeles）。
+- 更新时间：2026-11-25（America/Los_Angeles）。
 - 范围、依赖、完成判据、版本检查点与 [推进队列](../../plans/kosmo-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kosmo-0.1.md)；项目总则、护栏子集与评审分级见 [kosmo 交付计划](../../plans/kosmo.md)；0.2–1.0 的版本与子功能见 [目标全集](../../plans/kosmo-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写队列位次、判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
 
@@ -32,7 +32,7 @@
 | kosmo/0.1/F00/T02 | COMPLETE | PASS | D1–D6 勾选；ADR-0045（#390）；kosmo #10 → main `8c6830f`；登记 UD-47–UD-51；PR 用 2/2；[开工](../history/kosmo/2026-11-13-f00-t02-start.md)、[批 1](../history/kosmo/2026-11-13-f00-t02-batch1.md)、[结案](../history/kosmo/2026-11-14-f00-t02-close.md) |
 | kosmo/0.1/F00/T03 | COMPLETE | PASS | D1–D6 勾选；ADR-0051（#454）；kosmo #15 → main `e3523bd`；登记 UD-53–UD-55；PR 用 2/2；[开工](../history/kosmo/2026-11-15-f00-t03-start.md)、[批 1](../history/kosmo/2026-11-16-f00-t03-batch1.md)、[结案](../history/kosmo/2026-11-16-f00-t03-close.md) |
 | kosmo/0.1/F00/T04 | COMPLETE | PASS | D1–D6 勾选；kosmo #11 → main `1cf95eb`、#12 → main `147918b`；UD-12 已处置；PR 用 2/3；[开工](../history/kosmo/2026-11-14-f00-t04-start.md)、[批 1](../history/kosmo/2026-11-14-f00-t04-batch1.md)、[批 2](../history/kosmo/2026-11-14-f00-t04-batch2.md)、[结案](../history/kosmo/2026-11-14-f00-t04-close.md) |
-| kosmo/0.1/F00/T05 | PLANNED | NOT RUN | 队列第 18 位；dev.1；由[计划变更](../history/kosmo/2026-11-25-f00-t05-plan-change.md)新增 |
+| kosmo/0.1/F00/T05 | IN PROGRESS | NOT RUN | 队列第 18 位；dev.1；由[计划变更](../history/kosmo/2026-11-25-f00-t05-plan-change.md)新增；计入 D1 7、D2 1；批 1 → D1–D4；PR 用 0/1；[开工](../history/kosmo/2026-11-25-f00-t05-start.md) |
 | kosmo/0.1/F01/T00 | COMPLETE | PASS | D1–D6 勾选；kosmo #14 → main `760285d`；PR 用 1/2；评审级 1 两轮加复核；[开工](../history/kosmo/2026-11-15-f01-t00-start.md)、[结案](../history/kosmo/2026-11-15-f01-t00-close.md) |
 | kosmo/0.1/F01/T01 | COMPLETE | PASS | D1–D6 勾选（D1 的 N=24，D3 的 M=14，D4 计 47 条）；kosmo #18 → main `1079b26`；PR 用 1/2；纳入 UD-19，登记 UD-60–UD-63；评审级 1 两轮加复核，D5 的规则部分级 2 三轮；[开工](../history/kosmo/2026-11-17-f01-t01-start.md)、[结案](../history/kosmo/2026-11-17-f01-t01-close.md) |
 | kosmo/0.1/F02/T00 | COMPLETE | PASS | D1–D5 勾选（D1 47，UD-60）；kosmo #19 → main `7a01ac1`；登记 UD-64–UD-68；PR 用 1/1；[开工](../history/kosmo/2026-11-18-f02-t00-start.md)、[结案](../history/kosmo/2026-11-19-f02-t00-close.md) |
@@ -78,11 +78,11 @@
 
 按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。P0（ADR-0033 的计划变更）与随 ADR-0052 的计划变更（ADR-0053）都不是任务，不占活动位。各项开工前先写开工记录。
 
-1. `kosmo/0.1/F00/T05`（活动，未开工）：依赖已 COMPLETE；crate 目录名去掉 `kosmo-` 前缀与目录名的布局检查；评审按级 1；预算 S，1 PR，用 0。
+1. `kosmo/0.1/F00/T05`（活动，IN PROGRESS，线的主任务）：批 1 → D1–D4（7 个 crate 目录改名、布局一步的目录名核对与 1 个负例、规则与路径、托管 CI）；评审按级 1；预算 S，1 PR，用 0，余 1。
 2. `kosmo/0.1/F06/T01`（活动，未开工）：依赖已 COMPLETE；显示列表、CPU 光栅、像素格式与金样治理；评审按级 1（D4 的金样治理规则按级 2）；预算 M，≤3 PR，用 0。
 3. `kosmo/0.1/F08/T01`（活动，未开工）：依赖已 COMPLETE；可信核心纯核心一：视图树与焦点、停止键短按的服务器一段；评审按级 2；预算 M，≤3 PR，用 0。
 
-2026-11-25 的[计划变更](../history/kosmo/2026-11-25-f00-t05-plan-change.md)新增 `kosmo/0.1/F00/T05`，插在第 18 位，其后各位顺延；它的依赖都已 COMPLETE，与第 19 位的 `kosmo/0.1/F06/T01`、第 26 位的 `kosmo/0.1/F08/T01` 同为活动位；第 20–25 位与第 27 位起的条目都还要等 `kosmo/0.1/F06/T01` 或更后的任务。三项都不是决策、会签或参与任务，线不另持有它们；按位次线接着取 `kosmo/0.1/F00/T05`，开工前问负责人（负责人可另行指定）。活动位与另持有任务的走法见推进队列的“走法”一条。
+2026-11-25 的[计划变更](../history/kosmo/2026-11-25-f00-t05-plan-change.md)新增 `kosmo/0.1/F00/T05`，插在第 18 位，其后各位顺延；它的依赖都已 COMPLETE，与第 19 位的 `kosmo/0.1/F06/T01`、第 26 位的 `kosmo/0.1/F08/T01` 同为活动位；第 20–25 位与第 27 位起的条目都还要等 `kosmo/0.1/F06/T01` 或更后的任务。三项都不是决策、会签或参与任务，线不另持有它们；负责人 2026-11-25 选开工 `kosmo/0.1/F00/T05`（[开工记录](../history/kosmo/2026-11-25-f00-t05-start.md)），线一次只做这一项。活动位与另持有任务的走法见推进队列的“走法”一条。
 
 ## 待负责人决定
 
