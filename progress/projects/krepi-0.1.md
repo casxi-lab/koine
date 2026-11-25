@@ -98,7 +98,7 @@
 | krepi/0.1/V00/T13 | COMPLETE | PASS | D1–D4 均已勾选；krepi #67 `852b53a`（PR 1/1，完整门 1/2）；门 45121110608 VERIFIED，main 推送的收据复核为 CURRENT；金丝雀 45127764198 BROKEN at gate（KD-238）；KD-186、KD-190 已解决；见 [关闭记录](../history/krepi/2026-11-22-v00-t13-close.md)、[开工记录](../history/krepi/2026-11-22-v00-t13-start.md) |
 | krepi/0.1/V00/T14 | PLANNED | NOT RUN | 队列第 85 位；没有验收依赖，不在活动位，未写开工记录；承接 KD-212（koine 的 DD-22，ADR-0058 决策 3；[计划变更](../history/krepi/2026-11-19-v00-t14-plan-change.md)） |
 | krepi/0.1/V01/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #57 `16b05ca`、#59 `5a4e1c2`、#60 `1e664ce`、#61 `179b75c`、#62 `5448b88`；184 条陈述全部已证，门 44577607681 VERIFIED（完整门 1/2）；见 [关闭记录](../history/krepi/2026-11-19-v01-t00-close.md)、[开工记录](../history/krepi/2026-11-16-v01-t00-start.md) |
-| krepi/0.1/V01/T01 | BLOCKED | NOT RUN | 队列第 31 位；D1–D6 未勾选，D2 95/190；批 1–3 为 krepi #68、#70、#73（PR 3/7，完整门 2/4，陈述审查 2/3）；批 4 中停止条件 8：两条 fdt 精化陈述照原文证不出，负责人准许其余 22 条照写；解除：负责人选定处置；见 [停止记录](../history/krepi/2026-11-25-v01-t01-stop.md)、[开工记录](../history/krepi/2026-11-23-v01-t01-start.md) |
+| krepi/0.1/V01/T01 | BLOCKED | NOT RUN | 队列第 31 位；D1–D6 未勾选，D2 95/190；批 1–3 为 krepi #68、#70、#73（PR 3/7，完整门 2/4，陈述审查 2/3）；批 4 中停止条件 8：两条 fdt 精化陈述照原文证不出，负责人准许其余 22 条照写；解除：负责人选定处置，选 (b)、(c) 另需计划变更合并；见 [停止记录](../history/krepi/2026-11-25-v01-t01-stop.md)、[开工记录](../history/krepi/2026-11-23-v01-t01-start.md) |
 | krepi/0.1/V01/T02 | COMPLETE | PASS | D1–D5 均已勾选；krepi #69 `0699670`、#71 `5ffa296`；184 条陈述全部已证，门 45460535723 VERIFIED（完整门 1/2）；见 [关闭记录](../history/krepi/2026-11-24-v01-t02-close.md)、[开工记录](../history/krepi/2026-11-23-v01-t02-start.md) |
 | krepi/0.1/V02/T00 | PLANNED | NOT RUN | 队列第 38 位；依赖均已 COMPLETE；在活动位，未写开工记录 |
 | krepi/0.1/V02/T01 | PLANNED | NOT RUN | 队列第 40 位 |
