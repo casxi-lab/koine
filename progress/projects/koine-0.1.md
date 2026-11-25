@@ -13,7 +13,7 @@
 | koine/0.1/G00 | COMPLETE | PASS | 4 个任务；T00–T03 COMPLETE |
 | koine/0.1/G01 | COMPLETE | PASS | 2 个任务；T00、T01 COMPLETE |
 | koine/0.1/G02 | COMPLETE | PASS | 1 个任务；T00 COMPLETE |
-| koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE |
+| koine/0.1/A00 | IN PROGRESS | NOT RUN | 2 个任务；T00 COMPLETE；T01 已开工 |
 | koine/0.1/A01 | COMPLETE | PASS | 6 个任务；T00–T05 COMPLETE |
 | koine/0.1/A02 | IN PROGRESS | NOT RUN | 5 个任务；T00、T02–T04 COMPLETE；T01（预留）已开工，空闲（已处置 6 项） |
 | koine/0.1/C00 | COMPLETE | PASS | 5 个任务；T00–T04 COMPLETE |
@@ -30,7 +30,7 @@
 | koine/0.1/G01/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-20-g01-t01-start.md)、批 [1](../history/koine/2026-11-20-g01-t01-batch1.md)–[3](../history/koine/2026-11-20-g01-t01-batch3.md)、[关闭](../history/koine/2026-11-21-g01-t01-close.md)；纳入 DD-13，登记 DD-65、DD-70、DD-76–DD-78；预算 4 批，用 4 |
 | koine/0.1/G02/T00 | COMPLETE | PASS | D1–D5 勾选；计划变更 [1](../history/koine/2026-11-21-findings-plan-change.md)、[2](../history/koine/2026-11-21-g02-t00-dd86-plan-change.md)；[开工](../history/koine/2026-11-21-g02-t00-start.md)、批 [1](../history/koine/2026-11-21-g02-t00-batch1.md)–[3，关闭](../history/koine/2026-11-22-g02-t00-close.md)；预算 3 批，用 3 |
 | koine/0.1/A00/T00 | COMPLETE | PASS | D1–D6 勾选；规则集 27544034；[开工](../history/koine/2026-11-18-a00-t00-start.md)、[关闭](../history/koine/2026-11-18-a00-t00-close.md)；预算 1 批，用 1 |
-| koine/0.1/A00/T01 | PLANNED | NOT RUN | — |
+| koine/0.1/A00/T01 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-24-a00-t01-start.md)（登记 DD-114）；预算 2 个 `atlas/` 的 PR，用 0 |
 | koine/0.1/A01/T00 | COMPLETE | PASS | D1–D5 勾选；[开工](../history/koine/2026-11-19-a01-t00-start.md)、[批 1](../history/koine/2026-11-19-a01-t00-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t00-close.md)；纳入 DD-03，登记 DD-21、DD-26；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-11-19-a01-t01-start.md)、[批 1](../history/koine/2026-11-19-a01-t01-batch1.md)、[关闭](../history/koine/2026-11-19-a01-t01-close.md)；纳入 DD-26，登记 DD-27–DD-29、DD-31；预算 2 个 `atlas/` 的 PR，用 2 |
 | koine/0.1/A01/T02 | COMPLETE | PASS | D1–D6 勾选；D1 49/49；[开工](../history/koine/2026-11-22-a01-t02-start.md)、[批 1](../history/koine/2026-11-23-a01-t02-batch1.md)、[关闭](../history/koine/2026-11-23-a01-t02-close.md)；登记 DD-103–DD-106、DD-109；预算 2 个 `atlas/` 的 PR，用 2 |
@@ -52,7 +52,7 @@
 
 按 [推进队列](../../plans/koine-0.1.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出。
 
-1. `koine/0.1/A00/T01`（A 线）：本批判据待开工记录；剩余预算 2 个 `atlas/` 的 PR。
+1. `koine/0.1/A00/T01`（A 线）：批 1 → D1、D2、D5；剩余预算 2 个 `atlas/` 的 PR。
 
 ## 待负责人决定
 
@@ -127,6 +127,7 @@
 | OD-D60 | 2026-11-24 | `koine/0.1/A02/T03` 开工记录的两条设计定都接受：kyto 的代码条目不按“落点”读出版本、「条目」表的“代码”列不读（DD-112）；D2 的“对到”读作编号加研究链接、新诊断只核对 kyto 一组（DD-113）；两条留给以后（负责人选“都接受，DD-112、DD-113 留给以后 (Recommended)”，另一项为“要 kyto 代码带版本”） | [A02/T03 开工](../history/koine/2026-11-24-a02-t03-start.md#负责人的决定) |
 | OD-D61 | 2026-11-24 | `koine/0.1/A02/T03` 开工记录合并之后问一题，选推荐项：批 1 现在开，作者 1 + 复核 1，复核提交改正时另加 1 名核对；合并之后写关闭记录，协调会话在 homelab 钉住新镜像，作为先例（不是本任务的判据；负责人选“现在开，作者 1 + 复核 1 (Recommended)”，另两项为“现在开，作者 1 + 会话自审”“本窗口到此”） | [A02/T03 关闭](../history/koine/2026-11-24-a02-t03-close.md#负责人的决定) |
 | OD-D62 | 2026-11-24 | `koine/0.1/A02/T03` 批 1 的 `atlas/` PR（koine#655）正文的 11 条执行者定都接受（核对放在 `buildBundle`、没有「条目」表照读代码表、一行只报一条、按页的漂移指到标题行、新诊断的措辞与判定先后、代码小节的认法、按原路径比较并去重、没有 kyto 一行不核对、样例的取法、新测试单独成文件、`shared/model.ts` 只改注释；负责人选“都接受 (Recommended)”，另一项为“某条另定”） | [A02/T03 关闭](../history/koine/2026-11-24-a02-t03-close.md#负责人的决定) |
+| OD-D63 | 2026-11-24 | `koine/0.1/A02/T03` 关闭之后问两题，都选推荐项：`koine/0.1/A00/T01` 现在开工，开工记录由作者 1 + 复核 1 编写，复核提交改正时另加 1 名核对（负责人选“现在开工，作者 1 + 复核 1 (Recommended)”，另两项为“本窗口到此，写交接”“本窗口到此，不写交接”）；homelab 与 homelab-build 各一个已合并的 `casxi-atlas-a02-t03-pin` worktree 空闲满 90 分钟后照 code 项目组的归档流程清理，以后同类已合并的照做、不再逐次问，由协调会话办理，不属任务（选“空闲满 90 分钟后照归档流程清，以后同类照做 (Recommended)”，另两项为“这两个清，以后仍逐次问”“先都留着”） | [A00/T01 开工](../history/koine/2026-11-24-a00-t01-start.md#负责人的决定) |
 
 ## 发现登记
 
@@ -163,6 +164,7 @@
 | DD-111 | 2026-11-23 | OPEN | `koine/0.1/C00/T01` [开工](../history/koine/2026-11-23-c00-t01-start.md#发现)（复核所见） | 抽取器对同一提交按写出的短 SHA 长度建不同的提交实体，7 位与 8 位各一个（如 `casxi-build@0a7c2ef` 与 `casxi-build@0a7c2ef0`），同一提交的引用与反向链接分在两处：推送程序 2026-11-24T07:06:18Z 的数据包 `20261124T070618Z-739157b95abb`（生成器 `181284215d6b`，koine `85d29b14`）中 643 个提交实体有 51 对，`koine/0.1/C00/T01` 基线（koine `9cb92b47`）的数据包也有 51 对 | koine 0.2 的 A 线任务（例如以所读仓库的完整 SHA 合并提交实体）；抽取器不在 `koine/0.1/C00/T01` 的判据中（TS-01）；负责人 2026-11-23 定登记、承接“—”、留给 0.2（OD-D52）；不是文档结构变化引起的修复，不归预留行；不影响推送程序 | — |
 | DD-112 | 2026-11-24 | OPEN | `koine/0.1/A02/T03` [开工](../history/koine/2026-11-24-a02-t03-start.md#发现) | kyto 的代码条目不按“落点”列读出版本（`koine/0.1/A02/T03` 开工记录 D1，设计定）：站点上 kyto 各版本的页不列代码，kosmo 的代码条目按“落点”取版本、列在版本页上；kyto 照做会使 kyto 的版本实体改变，不在该任务 D4“差异只含代码条目、它们的边与随之改变的诊断”之内。同样，[条目表](../../plans/kyto-target-scope.md#条目)的“代码”一列（条目承接的主要代码）照旧不读，29 个条目不连到代码条目（krepi 的条目由“代码”一格带所承接的代码条目，`codes`）；该任务 D1 要按「条目名」读出的条目不变 | koine 0.2 的 A 线任务（按“落点”与“拆分的代码”给 kyto 代码条目取版本，含“1.0 之后”“浮动”“每版门”“规则”“不承接”的读法；读条目表的“代码”一列），或交负责人定；`koine/0.1/A02/T03` 的判据不含（TS-01）；不是文档结构变化引起的修复，不归预留行；不影响推送程序 | — |
 | DD-113 | 2026-11-24 | OPEN | `koine/0.1/A02/T03` [开工](../history/koine/2026-11-24-a02-t03-start.md#发现) | 抽取器只核对 kyto 目标研究的 `codes` 与代码条目（`koine/0.1/A02/T03` 开工记录 D2，设计定）：krepi、kosmo 两组照旧只由 `scripts/check_metadata.py` 按[文档元数据](../../docs/governance/metadata.md#代码)“与代码表”一条核对，`koine@0523d760` 的 `atlas/extractor/sources/docs.ts` 只把 `codes` 读作字段，对不上的代码抽取器不报；同一规则在两个解析器中覆盖的组不同 | koine 0.2 的 A 线任务把同一核对推到 krepi、kosmo 两组，或并入目标全集 0.2 的 K04（两个解析器的一致性测试）；`koine/0.1/A02/T03` 的任务行只说 kyto（TS-01）；不是文档结构变化引起的修复，不归预留行；不影响推送程序 | — |
+| DD-114 | 2026-11-24 | OPEN | `koine/0.1/A00/T01` [开工](../history/koine/2026-11-24-a00-t01-start.md#发现) | [开发约定](../../CONTRIBUTING.md#提交前检查)“提交前检查”一节末段只写 CI 工作流 `.github/workflows/check.yml` 的作业 `check`（`koine/0.1/A00/T00` 加入）：`koine/0.1/A00/T01` 在同一工作流加作业 `extractor`、规则集要求它之后，这一段少写一项必过检查（PR 还要它通过）；该任务的任务行不含 CONTRIBUTING（TS-01），`check.yml` 文件头的注释与 `atlas/README.md` 随它的批 1 改 | 负责人决定由谁改这一句：以计划变更并入 `koine/0.1/A00/T01`（同 `koine/0.1/A00/T00` 的 CONTRIBUTING 一句），或留给 koine 0.2 的 G 线；不是文档结构变化引起的抽取器修复，不归预留行；不影响推送程序 | — |
 
 ### 已处置
 
