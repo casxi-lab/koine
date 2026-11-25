@@ -1,0 +1,54 @@
+id	file	line	vector	feature	code	input	expected	replay	requirements	note
+V01	r02.tsv	7	binomial	-	-	(x+1)^5	x^5 + 5*x^4 + 10*x^3 + 10*x^2 + 5*x + 1	yes	R02、R08、R10、R12、R15	展开并转回规范项，与期望的规范项结构相等
+V02	r02.tsv	8	factor_product	-	-	(x-1)*(x+1)*(x^2+1)	x^4 - 1	yes	R08、R10、R12、R15	展开并转回规范项，与期望的规范项结构相等
+V03	r02.tsv	9	rational_coefficients	-	-	(x/2 + 1/3)^3	1/8*x^3 + 1/4*x^2 + 1/6*x + 1/27	yes	R02、R08、R10、R12	展开并转回规范项，与期望的规范项结构相等
+V04	r02.tsv	10	derivative	-	-	(x+1)^5	5*x^4 + 20*x^3 + 30*x^2 + 20*x + 5	yes	R11、R12	展开、求导并转回规范项，与期望的规范项结构相等
+V05	r02.tsv	11	named_variable	-	-	(t^3-2*t)/3	t^2 - 2/3	yes	R06、R11、R12	展开、求导并转回规范项，与期望的规范项结构相等；环的变量为 t
+V06	r02.tsv	12	cancellation	-	-	(x+1)^2-x^2-2*x-1	0	yes	R01、R08、R10、R12	抵消的系数不留项，得零多项式，转回为数 0
+V07	r02.tsv	33	dense_rational_8	-	-	(x/2+1/3)^8	1/256*x^8 + 1/48*x^7 + 7/144*x^6 + 7/108…（共 101 字符）	yes	R02、R08、R10、R12	展开并转回规范项，与期望的规范项结构相等
+V08	r02.tsv	34	derivative_8	-	-	(x+1)^8	8*x^7 + 56*x^6 + 168*x^5 + 280*x^4 + 280…（共 65 字符）	yes	R11、R12	展开、求导并转回规范项，与期望的规范项结构相等
+V09	r02.tsv	35	coefficient_cancellation_8	-	-	(x+1)^8-(x+1)^8	0	yes	R01、R08、R12	项核心先把同核单项合并（kalyx/0.2/V01/T00 P04）；展开得零多项式
+V10	r02.tsv	36	dense_rational_32	-	-	(x/2+1/3)^32	1/4294967296*x^32 + 1/201326592*x^31 + 3…（共 820 字符）	yes	R02、R08、R10、R12	展开并转回规范项，与期望的规范项结构相等
+V11	r02.tsv	37	derivative_32	-	-	(x+1)^32	32*x^31 + 992*x^30 + 14880*x^29 + 143840…（共 485 字符）	yes	R11、R12	展开、求导并转回规范项，与期望的规范项结构相等
+V12	r02.tsv	38	coefficient_cancellation_32	-	-	(x+1)^32-(x+1)^32	0	yes	R01、R08、R12	同 coefficient_cancellation_8
+V13	r02.tsv	39	dense_rational_64	-	-	(x/2+1/3)^64	1/18446744073709551616*x^64 + 1/43234556…（共 2802 字符）	yes	R02、R08、R10、R12	展开并转回规范项，与期望的规范项结构相等
+V14	r02.tsv	40	derivative_64	-	-	(x+1)^64	64*x^63 + 4032*x^62 + 124992*x^61 + 2541…（共 1445 字符）	yes	R11、R12	展开、求导并转回规范项，与期望的规范项结构相等
+V15	r02.tsv	41	coefficient_cancellation_64	-	-	(x+1)^64-(x+1)^64	0	yes	R01、R08、R12	同 coefficient_cancellation_8
+V16	r02.tsv	42	dense_rational_128	-	-	(x/2+1/3)^128	1/34028236692093846346337460743176821145…（共 10567 字符）	yes	R02、R08、R10、R12	展开并转回规范项，与期望的规范项结构相等；期望值较长，比较展开所得多项式的系数表
+V17	r02.tsv	43	derivative_128	-	-	(x+1)^128	128*x^127 + 16256*x^126 + 1024128*x^125 …（共 4749 字符）	yes	R11、R12	展开、求导并转回规范项，与期望的规范项结构相等；比较系数表
+V18	r02.tsv	44	coefficient_cancellation_128	-	-	(x+1)^128-(x+1)^128	0	yes	R01、R08、R12	同 coefficient_cancellation_8
+V19	r02.tsv	45	dense_product_8	-	-	(1+x+x^2+x^3+x^4+x^5+x^6+x^7+x^8)*(1+x+x…（共 67 字符）	x^16 + 2*x^15 + 3*x^14 + 4*x^13 + 5*x^12…（共 132 字符）	yes	R08、R12、R15	展开并转回规范项，与期望的规范项结构相等；输入由生成式写出
+V20	r02.tsv	46	dense_product_32	-	-	(1+x+x^2+x^3+x^4+x^5+x^6+x^7+x^8+x^9+x^1…（共 305 字符）	x^64 + 2*x^63 + 3*x^62 + 4*x^61 + 5*x^60…（共 611 字符）	yes	R08、R12、R15	展开并转回规范项，与期望的规范项结构相等；输入由生成式写出
+V21	r02.tsv	47	dense_product_64	-	-	(1+x+x^2+x^3+x^4+x^5+x^6+x^7+x^8+x^9+x^1…（共 625 字符）	x^128 + 2*x^127 + 3*x^126 + 4*x^125 + 5*…（共 1280 字符）	yes	R08、R12、R15	展开并转回规范项，与期望的规范项结构相等；输入由生成式写出
+V22	r02.tsv	48	sparse_product_8	-	-	(x^8+1)*(x^8-1)	x^16 - 1	yes	R08、R12	展开并转回规范项，与期望的规范项结构相等
+V23	r02.tsv	49	sparse_product_32	-	-	(x^32+1)*(x^32-1)	x^64 - 1	yes	R08、R12	展开并转回规范项，与期望的规范项结构相等
+V24	r02.tsv	50	sparse_product_128	-	-	(x^128+1)*(x^128-1)	x^256 - 1	yes	R07、R08、R12	展开并转回规范项，与期望的规范项结构相等；次数 256，默认 maxExponent 之内
+V25	r02.tsv	53	unknown_symbol_1	-	-	x+y	UnknownSymbol	yes	R08、R09、R12	y 不是环的变量，得 UnknownSymbol
+V26	r02.tsv	54	rational_function_1	-	-	(x^2-1)/(x-1)	NotPolynomial	yes	R08、R12	项核心保留 (x−1)⁻¹ 因子，展开得 NotPolynomial
+V27	r02.tsv	55	degree_limit_1	-	-	x^257	ResourceLimit	yes	R02、R07、R12	limits 列 max_exponent=256：项核心在该限额下构造 x^257 即报 ResourceLimit(Exponent)（kalyx/0.2/V01/T00 P07），在更宽限额下构造再以 256 展开同样报它（R02），比较种类与字段
+X01	cli_cases.tsv	47	algebra/compose-substitutes-inner-polynomial	cas.algebra.polynomials	F2	x^2\tx+1	x^2 + 2*x + 1	no	-	N-op：复合归 kalyx/0.2/F04/T00（A0），不在本行的运算中
+V28	cli_cases.tsv	59	algebra/diff-rejects-invalid-variable	cas.algebra.polynomial-calculus	X1	x\t--var\t!	Syntax	yes	R05、R06	变量名 ! 不合符号名规则，先于输入得 Syntax（kalyx/0.2/V01/T00 的 mkSymbol）
+V29	cli_cases.tsv	60	algebra/diff-with-named-variable	cas.algebra.polynomial-calculus	X1	t^3/3\t--var\tt	t^2	yes	R06、R11	展开、求导并转回规范项，与期望的规范项结构相等；环的变量为 t，输入为 (1/3)t³
+X02	cli_cases.tsv	61	algebra/discriminant-with-named-variable	cas.algebra.polynomials	F2	3*t^2+t+1\t--var\tt	-11	no	-	N-op：判别式与子结式结式归 kalyx/0.2/F04/T00（A0）
+V30	cli_cases.tsv	62	algebra/divrem-exact-division	cas.algebra.polynomials	F2	x^3+1\tx+1	quotient: x^2 - x + 1\nremainder: 0	yes	R16	Q 上的带余除法，比较商与余式的系数表
+X03	cli_cases.tsv	63	algebra/divrem-missing-divisor-is-a-usage-error	cas.algebra.polynomials	F2	x	usage	no	-	N-usage：命令行用法错误
+V31	cli_cases.tsv	64	algebra/divrem-rejects-zero-divisor	cas.algebra.polynomials	F2	1\t0	DivisionByZero	yes	R16	零除数得 DivisionByZero
+V32	cli_cases.tsv	65	algebra/divrem-with-remainder-and-named-variable	cas.algebra.polynomials	F2	t^2\tt+1\t--var\tt	quotient: t - 1\nremainder: 1	yes	R06、R16	Q 上的带余除法；变量 t 只影响转回的项
+V33	cli_cases.tsv	66	algebra/expand-binomial-cube	cas.algebra.polynomials	X1	(x+1)^3	x^3 + 3*x^2 + 3*x + 1	yes	R02、R08、R10	展开并转回规范项，与期望的规范项结构相等
+V34	cli_cases.tsv	67	algebra/expand-rejects-foreign-symbol	cas.algebra.polynomials	X1	x/y	UnknownSymbol	yes	R08、R09	x/y 的规范项为 x·y⁻¹，展开在 y 处得 UnknownSymbol
+V35	cli_cases.tsv	68	algebra/expand-rejects-polynomial-division	cas.algebra.polynomials	X1	x/x	NotPolynomial	yes	R08	x/x 的规范项保留 x·x⁻¹（项核心的见证），展开得 NotPolynomial
+X04	cli_cases.tsv	87	algebra/gcd-extra-operand-is-a-usage-error	cas.algebra.polynomials	F2	x\tx\textra	usage	no	-	N-usage：命令行用法错误
+V36	cli_cases.tsv	88	algebra/gcd-is-monic-common-factor	cas.algebra.polynomials	F2	x^2-1\tx^2-2*x+1	x - 1	yes	R17	首一 GCD；规格用 Euclid 算法，多模算法（kalyx/0.2/F04/T00）由唯一性得同一结果
+V37	cli_cases.tsv	89	algebra/gcd-of-zeros-is-zero	cas.algebra.polynomials	F2	0\t0	0	yes	R17	gcd(0, 0) = 0
+V38	cli_cases.tsv	90	algebra/gcd-rejects-foreign-symbol	cas.algebra.polynomials	F2	x\ty	UnknownSymbol	yes	R08	两个操作数各自展开，y 得 UnknownSymbol；读操作数的次序属命令面（kalyx/0.2/F04/T00），两种次序结果相同
+V39	cli_cases.tsv	91	algebra/gcdex-reports-bezout-coefficients	cas.algebra.polynomials	F2	x^2-1\tx-1	left: 0\nright: 1\ngcd: x - 1	yes	R18	余因子按需求表 R18 的次数界唯一：s = 0、t = 1、g = x − 1
+X05	cli_cases.tsv	146	algebra/resultant-missing-operand-fails	cas.algebra.polynomials	F2	x	usage	no	-	N-usage：命令行用法错误
+X06	cli_cases.tsv	147	algebra/resultant-of-quadratic-and-linear	cas.algebra.polynomials	F2	x^2-2\tx-1	-1	no	-	N-op：结式归 kalyx/0.2/F04/T00（A0）
+V40	library.tsv	424	i04_none_expand_w1000000	cas.symbolic.functions	X1	(-x)^2	(x)^(2)	yes	R02、R08、R10	展开并转回规范项，与期望的规范项结构相等；期望为冻结树的显示，按读入的规范项比较
+V41	library.tsv	968	i08_none_expand_w1000000	cas.symbolic.functions	X1	(x+x)^3	(8*(x)^(3))	yes	R02、R08、R10	同 V40
+V42	library.tsv	1104	i09_none_expand_w1000000	cas.symbolic.functions	X1	-x	(-1*x)	yes	R08、R10	同 V40
+V43	library.tsv	1240	i10_none_expand_w1000000	cas.symbolic.functions	X1	-x^3	(-1*(x)^(3))	yes	R08、R10	同 V40
+V44	library.tsv	1376	i11_none_expand_w1000000	cas.symbolic.functions	X1	0	0	yes	R01、R08、R10	零多项式转回为数 0
+V45	library.tsv	1648	i13_none_expand_w1000000	cas.symbolic.functions	X1	0^0	1	yes	R08、R10	项核心把 0^0 严格求值为 1（kalyx/0.2/V01/T00 P07 (d)），展开为常数 1
+V46	library.tsv	12047	i90_none_expand_w1000000	cas.symbolic.functions	X1	x	x	yes	R08、R10	同 V40
+V47	library.tsv	12183	i91_none_expand_w1000000	cas.symbolic.functions	X1	x+x-x	x	yes	R08、R10	项核心先合并为 x；同 V40
