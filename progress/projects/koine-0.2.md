@@ -56,7 +56,7 @@
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
-| DD-115 | 2026-11-24 | OPEN | koine 0.2 [实例化](../history/koine/2026-11-24-0.2-instantiation.md) | `tools/skills/` 中仍以 0.1 为当前版本的几处：`koine-plan-change` 第 9、12、14 步分别链接 [0.1 阶段计划](../../plans/koine-0.1.md) 的“计划变更的检查”、共用判据 DA 与组织原则的“决策用选择题”；`koine-line` 第 10 步写切片已知的限制是 0.1 的 DD-29（`koine/0.2/G00/T00` 处置 DD-29 之后过时）。实例化之后当前版本是 0.2；`tools/skills/README.md` 第 20 行（新发现登在哪一页）已在实例化 PR 中改为当前版本状态页。`koine-review` 第 2、4–6 步链接 0.1 的 DD-88、DD-100，两条留在 0.1 页、仍有效，不在本条 | `koine/0.2/G00/T01` 的 skill 批（它因 D06 要改 skill；负责人 2026-11-23 定由下一个改 `tools/skills/` 的 G 线任务承接同类条目，OD-D49）；不影响推送程序 | `koine/0.2/G00/T01` |
+| DD-115 | 2026-11-24 | OPEN | koine 0.2 [实例化](../history/koine/2026-11-24-0.2-instantiation.md) | `tools/skills/` 中仍以 0.1 为当前版本的几处：`koine-plan-change` 第 9、12、14 步分别链接 [0.1 阶段计划](../../plans/koine-0.1.md) 的“计划变更的检查”、共用判据 DA 与组织原则的“决策用选择题”；`koine-line` 第 10 步写切片已知的限制是 0.1 的 DD-29（`koine/0.2/G00/T00` 处置 DD-29 之后过时）。实例化之后当前版本是 0.2；`tools/skills/README.md` 第 20 行（新发现登在哪一页）已在实例化 PR 中改为当前版本状态页。`koine-review` 第 2、4–6 步链接 0.1 的 DD-88、DD-100，两条留在 0.1 页、仍有效，不在本条 | `koine/0.2/G00/T01` 的 skill 批（它因 D06 要改 skill；同类的 DD-106 由负责人 2026-11-23 定由下一个改 `tools/skills/` 的 G 线任务承接，OD-D49，本条照此）；不影响推送程序 | `koine/0.2/G00/T01` |
 
 ### 已处置
 

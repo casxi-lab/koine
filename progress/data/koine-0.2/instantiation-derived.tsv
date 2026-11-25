@@ -55,6 +55,8 @@ docs/governance/task-scoping.md:81	别线引用	TS-08：链接 koine 0.1 状态�
 docs/governance/task-scoping.md:89	别线引用	TS-16：koine 在 0.1 没有自己的触发检查；归属 koine/0.1/A02/T01	koine 的版本计划没有自己的触发检查；归属当前版本的预留行	设计定
 docs/governance/task-scoping.md:90	别线引用	TS-17：预留行 koine/0.1/A02/T01	当前版本计划共用判据 SR 点名的预留行	设计定
 plans/koine.md:5	别线引用	页首：0.1 的计划与状态；0.2 及以后以目标全集为准	0.1、0.2 各以其计划与状态页为准；0.3 及以后以目标全集为准	规则推出
+plans/koine-target-scope.md:5	别线引用	页首：0.1 的计划与状态	0.1、0.2 各以其计划与状态页为准	规则推出
+progress/projects/koine-0.1.md:4	别线引用	页首：0.2 及以后见目标全集	0.2 见 0.2 阶段计划与状态页，0.3 及以后见目标全集	规则推出
 plans/koine.md:60	别线引用	链接 koine 0.1 状态页	链接 koine 0.2 状态页	规则推出
 plans/koine.md:61	别线引用	链接 koine 0.1 状态页	链接 koine 0.2 状态页	规则推出
 plans/koine.md:94	别线引用	预留行 koine/0.1/A02/T01	当前版本的预留行（0.1、0.2 各一）	规则推出
