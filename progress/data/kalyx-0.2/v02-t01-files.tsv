@@ -1,0 +1,21 @@
+id	path	side	kind	source	imports	lines	criterion	note
+M01	verification/Kalyx/Spec/Polynomials/Basic.lean	陈述侧	新写	写法参考 Polynomials.lean:1981–2015	Mathlib、kalyx Spec/Fields/Laws、kalyx Spec/Terms/Basic（TermFault，kalyx/0.2/V01/T00 已合入的规格，同日计划变更补为依赖）	230	D1	稀疏表示（次数与系数的列表）、规范形谓词、唯一写入者（只在末项之上追加，系数先判零）、degree、zero、one、x 与常数；多项式环的父结构（系数环的父结构与变量名）；到 Mathlib Polynomial 的解释；结果类型新写（值、kalyx/0.2/V02/T00 的 FieldError、项核心的 TermFault、NotPolynomial 与 ResourceLimit），不改 kalyx/0.2/V01/T00 的 TermFault 与 kalyx/0.2/V02/T00 的 Outcome
+M02	verification/Kalyx/Spec/Polynomials/Storage.lean	陈述侧	新写	-	M01	140	D1、D4	存储公式（polynomials :213–245，architecture :1805–1813）；次数界 min(maxExponent, 2⁶³ − 1) 与存储检查（Nodes 先于 StorageBytes），都以显式参数陈述，不 import 上下文的规格
+M03	verification/Kalyx/Spec/Polynomials/Arithmetic.lean	陈述侧	新写	-	M01、M02	320	D1	取负、加、减（按次数合并）、乘（项少的一方给行，部分和逐个检查）、幂（先查指数与次数，再重复平方）与求导；以 CoefficientRing 为参数
+M04	verification/Kalyx/Spec/Polynomials/Division.lean	陈述侧	借用、新写	Polynomials.lean:57–119、:121–237、:499–586、:938–975 的陈述与思路	M01–M03	330	D1、D4	带余除法、只求余式、首一化、Euclid GCD、扩展 GCD（余因子次数界）与 power_mod，以 CoefficientField 为参数；冻结段在 Mathlib 的 K[X] 上不可计算，定义改写为可计算的列表算法，借用的定理陈述放进 M08，证明体由证明作者移到 M11
+M05	verification/Kalyx/Spec/Polynomials/Evaluate.lean	陈述侧	新写	-	M01、M03	60	D1	求值，以 CoefficientRing 为参数
+M06	verification/Kalyx/Spec/Polynomials/Maps.lean	陈述侧	借用、新写	Polynomials.lean:2268–2330、:2336–2348、:2369–2390	M01、kalyx Spec/Fields/Maps	90	D1	沿 CoefficientMap 的逐系数映射（CD-18）：notInDomain，像为零的系数不留项；不借请求上下文下的部分（Polynomials.lean:2417–2538）与多元常数映射、代数数的映射对象（:2558–2750，依赖 Monomials、AlgebraicNumbers）
+M07	verification/Kalyx/Spec/Polynomials/Terms.lean	陈述侧	新写	-	M01–M03、kalyx Spec/Terms 的 Term、Call（mkSymbol）、Sum、Product、Power（kalyx/0.2/V01/T00 已合入的规格，同日计划变更补为依赖）	330	D1	环的构造（变量名按 mkSymbol 的规则）；展开（入口查深度，按存储次序访问，UnknownSymbol 与 NotPolynomial）；转回项（经项核心的构造器）；项的求导；请求层的 expand 与 diff（先查变量）；不改 kalyx/0.2/V01/T00 的 Spec/Terms
+M08	verification/Kalyx/Statements/Polynomials.lean	陈述侧	新写	-	M01–M07、kalyx Spec/Terms/Semantics、Mathlib	700	D2、D3、D4	P01–P09、T01–T42 共 51 个 `def … : Prop`，登记进 statements.json；P07 用 kalyx/0.2/V01/T00 的 Term.denote
+M09	verification/Kalyx/SpecTests/Polynomials.lean	陈述侧	新写	-	`public meta import` M01–M07（kalyx/0.2/V01/T00 SpecTests/Terms 的写法）	380	D3	V01–V47 的 `#guard`；测试内只供输入用的语法树经项核心的构造器建出；r02 的长输入由生成式写出，长期望比系数表
+M10	verification/Kalyx/Proofs/Polynomials/Arithmetic.lean	证明侧	新写	-	M08	1300	D2	P01、P05；规格 PR 中为 sorry 桩；估计依据见 M10–M14 的合计：陈述侧定义 M01–M07 约 1,500 行，按 kalyx/0.2/V02/T00（证明与定义之比约 0.8，借用证明）与 kalyx/0.2/V01/T00（约 3.1，新写）之间取约 2 倍，加 M14，合计约 3,300（2,500–5,000）；批 2 首个证明模块实测后重推
+M11	verification/Kalyx/Proofs/Polynomials/Division.lean	证明侧	新写、借用	M04 借用段中的定理证明	M08	1000	D2	P02、P03、P04、P08；规格 PR 中为 sorry 桩
+M12	verification/Kalyx/Proofs/Polynomials/Terms.lean	证明侧	新写	-	M08、Mathlib	500	D2	P07；规格 PR 中为 sorry 桩
+M13	verification/Kalyx/Proofs/Polynomials/Maps.lean	证明侧	新写、借用	M06 借用段中的定理证明	M08	200	D2	P06、P09；规格 PR 中为 sorry 桩
+M14	verification/Kalyx/Proofs/Polynomials/Examples.lean	证明侧	新写	-	M08	300	D3	T01–T42；规格 PR 中为 sorry 桩
+M15	verification/Kalyx/Proofs/Polynomials/（M10–M14 之外的文件）	证明侧	新写（可选）	-	M08、Mathlib	-	D2	证明作者另建的辅助模块，只放不登记的引理，不触发“files 表之外的文件”一条停止条件；行数计入 M10–M14 的估计，实测写入批次记录
+M16	verification/statements.json	登记	修订	-	-	-	D4、D5	陈述哈希与 51 条登记；规格 PR 中为 planned，证明 PR 改 proved
+M17	docs/components/polynomials/contract.md	文档	修订	-	-	-	D1、D4	Requirements 改为编号列表 R01–R21（FLD-R01、R03、R04、R08、R09、R11、R12 沿用冻结编号，其余为 POL-R01–R14，执行者读法；R16–R21 新增，标明计划实现）与需求—规格对应表（新增）；Status 句写成与证明状态无关；Scope 的 Excluded 中带余除法、GCD 与共享算法一条改为指向规格与 kalyx/0.2/F03/T05（范围）；“Parents and elements”与 FLD-R05 一句不动（CD-33）；逐处分类（SP）
+M18	docs/formal-verification.md	文档	修订	-	-	-	D4	布局与状态段加 Spec/Polynomials、Statements、SpecTests 与 Proofs/Polynomials，以 kalyx@146cb00 的文字为底，状态句同 M17
+M19	PORTING.md	文档	修订	-	-	-	D4	M04、M06 各一行在规格 PR；M11、M13 移植冻结树的证明时由证明作者在证明 PR 中加一行；来源 cas-project@f2d2fba26cbf09474e6df8e59650014ae58dec78:verification/Casxi/Spec/Polynomials.lean
+M20	README.md	文档	修订	-	-	-	D4	只在规格 PR 中改，且只在需要时：状态句写成与证明状态无关（指向 docs/formal-verification.md），同 kalyx/0.2/V01/T00 的 M25
