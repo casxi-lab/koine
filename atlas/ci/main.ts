@@ -1,0 +1,184 @@
+// CI entry of the extractor (`npm run -s ci-extract -- --rev <commit> --work <dir>`), the job
+// `extractor` of the repository's .github/workflows/check.yml. It reads koine at one commit of the
+// checkout that holds this atlas/, with the public component repositories cloned next to it:
+//
+// 1. Create `<work>/repos/`, with `casxi-build` a symbolic link to the top level of that checkout.
+// 2. Clone krepi, kalyx, kosmo and kyto anonymously into `<work>/repos/<key>`:
+//    `git -c credential.helper= clone --quiet --no-checkout https://github.com/casxi-lab/<key>.git`
+//    with GIT_TERMINAL_PROMPT=0 and full history; they are read at their origin/main as cloned. A
+//    clone that fails is logged and that repository is absent, like the private ones (kamp, krino,
+//    kyklo, casxi-cas, casxi-system), which are never cloned: the extractor reports each as the
+//    warning `repo-missing`, which does not fail the run.
+// 3. Run the extractor in this process as `npm run sync -- --ref casxi-build=<rev> --out
+//    <work>/data` with CASXI_REPOS=<work>/repos.
+// 4. Log every warning diagnostic of the bundle, one per line, then exit with the extractor's exit
+//    code: 0 without error diagnostics, 1 when koine cannot be read or an error diagnostic remains;
+//    an exception (git failing) ends the process with Node's status 1 and a stack trace.
+//
+// Exit code 2 on a usage error (an unknown option, `--rev` or `--work` missing, empty or given
+// twice, or a work directory that exists and is not an empty directory), before anything is
+// created. The work directory must be new or empty so that the bundle and the clones are this
+// run's. The clone source and the extractor can be replaced (CiDeps) so that tests run without
+// network access.
+
+import { execFile, execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import type { Core, Diagnostic } from '../shared/model.ts';
+import { BUILD } from '../extractor/lib/context.ts';
+import { isEntryPoint } from '../extractor/lib/entry.ts';
+import { REPO_KEYS } from '../extractor/lib/repos.ts';
+import { sync } from '../extractor/main.ts';
+
+const ATLAS = fileURLToPath(new URL('..', import.meta.url));
+
+/** The component repositories the entry clones: the public ones, read without credentials. */
+export const CLONED = ['krepi', 'kalyx', 'kosmo', 'kyto'] as const;
+
+/** Where a repository is cloned from by default. */
+export const githubCloneUrl = (key: string) => `https://github.com/casxi-lab/${key}.git`;
+
+/** The git command line (after `git`) that clones `url` into `dir`: no credentials, no checkout, full history. */
+export function cloneArgs(url: string, dir: string): string[] {
+  return ['-c', 'credential.helper=', 'clone', '--quiet', '--no-checkout', url, dir];
+}
+
+const USAGE = 'usage: npm run -s ci-extract -- --rev <commit> --work <new or empty directory>';
+
+/** The options of `npm run ci-extract`. */
+export interface CiOptions {
+  /** `--rev <commit>`: the koine commit read, as given (any name git resolves in the checkout). */
+  rev: string;
+  /** `--work <dir>`, resolved from the cwd. */
+  work: string;
+}
+
+/** A command line `parseCiArgs` rejects; the message says why. */
+export class UsageError extends Error {}
+
+/** Parse the command line of `npm run ci-extract`; throws UsageError. */
+export function parseCiArgs(argv: readonly string[]): CiOptions {
+  let values: { rev?: string[]; work?: string[] };
+  try {
+    ({ values } = parseArgs({
+      args: [...argv],
+      options: { rev: { type: 'string', multiple: true }, work: { type: 'string', multiple: true } },
+      strict: true,
+      allowPositionals: false,
+    }));
+  } catch (e) {
+    throw new UsageError((e as Error).message);
+  }
+  const one = (name: 'rev' | 'work'): string => {
+    const given = values[name] ?? [];
+    if (given.length === 0) throw new UsageError(`--${name} is missing`);
+    if (given.length > 1) throw new UsageError(`--${name} is given more than once`);
+    if (given[0] === '') throw new UsageError(`--${name} is empty`);
+    return given[0];
+  };
+  return { rev: one('rev'), work: resolve(one('work')) };
+}
+
+/** What `ciExtract` uses besides its arguments; tests replace these. */
+export interface CiDeps {
+  /** The koine checkout linked as casxi-build; default the top level of the checkout that holds atlas/. */
+  checkout?: string;
+  /** Where each repository of CLONED is cloned from; default githubCloneUrl. */
+  cloneUrl?: (key: string) => string;
+  /** The extractor, called as `npm run sync -- <argv>` with `env`; default extractor/main.ts sync. */
+  extract?: (argv: readonly string[], env: NodeJS.ProcessEnv) => Promise<number>;
+}
+
+/** Top level of the git checkout that holds `dir`, or undefined when it is in none. */
+export function checkoutTop(dir: string = ATLAS): string | undefined {
+  try {
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Clone `url` into `dir`; resolves to undefined on success, else to why it failed. */
+function clone(url: string, dir: string, env: NodeJS.ProcessEnv): Promise<string | undefined> {
+  return new Promise(done => {
+    execFile('git', cloneArgs(url, dir), { env: { ...env, GIT_TERMINAL_PROMPT: '0' }, encoding: 'utf8', maxBuffer: 1 << 20 }, (err, _stdout, stderr) => {
+      if (!err) return done(undefined);
+      const last = stderr.split('\n').map(l => l.trim()).filter(Boolean).at(-1);
+      const code = typeof err.code === 'number' ? `exit ${err.code}` : String(err.code ?? err.message);
+      done(`${code}${last ? `: ${last}` : ''}`);
+    });
+  });
+}
+
+/** One diagnostic as a log line: `<level>: <code>: <message> (<repository>:<path>:<line>)`. */
+export function diagnosticLine(d: Diagnostic): string {
+  const at = d.src ? ` (${d.src.repo}:${d.src.path}${d.src.line ? `:${d.src.line}` : ''})` : '';
+  return `${d.level}: ${d.code}: ${d.message}${at}`;
+}
+
+const say = (line: string) => console.log(`ci-extract: ${line}`);
+
+/** `npm run ci-extract` with `argv` (the arguments after the script) and `env`; returns the exit code. */
+export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv = process.env, deps: CiDeps = {}): Promise<number> {
+  let opts: CiOptions;
+  try {
+    opts = parseCiArgs(argv);
+    if (existsSync(opts.work) && (!statSync(opts.work).isDirectory() || readdirSync(opts.work).length > 0)) {
+      throw new UsageError(`--work ${opts.work}: exists and is not an empty directory; give a new one`);
+    }
+  } catch (e) {
+    if (!(e instanceof UsageError)) throw e;
+    console.error(`${e.message}\n${USAGE}`);
+    return 2;
+  }
+  const checkout = deps.checkout ?? checkoutTop();
+  if (checkout === undefined) {
+    console.error(`ci-extract: ${ATLAS} is not in a git checkout; koine cannot be read`);
+    return 1;
+  }
+  const repos = join(opts.work, 'repos');
+  const data = join(opts.work, 'data');
+  mkdirSync(repos, { recursive: true });
+
+  symlinkSync(checkout, join(repos, BUILD), 'dir');
+  say(`${BUILD} is the checkout ${checkout} (${join(repos, BUILD)}), read at ${opts.rev}`);
+
+  const cloneUrl = deps.cloneUrl ?? githubCloneUrl;
+  for (const key of CLONED) {
+    const url = cloneUrl(key);
+    const started = performance.now();
+    const failed = await clone(url, join(repos, key), env);
+    const took = `${((performance.now() - started) / 1000).toFixed(1)} s`;
+    if (failed === undefined) say(`cloned ${key} from ${url} (${took})`);
+    else say(`could not clone ${key} from ${url} (${failed}, ${took}); ${key} is absent`);
+  }
+  const other = REPO_KEYS.filter(k => k !== BUILD && !(CLONED as readonly string[]).includes(k));
+  say(`not cloned (private): ${other.join(', ')}`);
+
+  const syncArgs = ['--ref', `${BUILD}=${opts.rev}`, '--out', data];
+  say(`CASXI_REPOS=${repos} npm run sync -- ${syncArgs.join(' ')}`);
+  const code = await (deps.extract ?? sync)(syncArgs, { ...env, CASXI_REPOS: repos });
+
+  let diagnostics: Diagnostic[] | undefined;
+  try {
+    diagnostics = (JSON.parse(readFileSync(join(data, 'core.json'), 'utf8')) as Core).diagnostics;
+  } catch {
+    diagnostics = undefined;
+  }
+  if (diagnostics === undefined) {
+    say('no bundle was written, so there is no warning list');
+  } else {
+    const warnings = diagnostics.filter(d => d.level === 'warning');
+    say(`warning diagnostics: ${warnings.length}`);
+    for (const d of warnings) console.log(diagnosticLine(d));
+  }
+  say(`the extractor exited ${code}`);
+  return code;
+}
+
+// Run only as the entry point (tests import ciExtract).
+if (isEntryPoint(import.meta.url)) {
+  process.exitCode = await ciExtract(process.argv.slice(2));
+}

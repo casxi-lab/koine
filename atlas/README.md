@@ -35,6 +35,7 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 ```sh
 npm ci
 npm run sync      # read the repositories, write public/data/
+npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
@@ -255,6 +256,44 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the component and its sections as `tests/fixtures/contracts/<repository>-<name>.json`. The test
   reads the samples the same way and compares byte for byte, with an empty `CASXI_REPOS`. Run it
   when the reader's output changes on purpose, and review the diff.
+
+`npm run ci-extract` is the extractor check of the repository's CI (the job `extractor` of
+`.github/workflows/check.yml`, which gives the commit it was started for and a new directory under
+the runner's temporary directory). It reads koine at one commit of the checkout that holds this
+`atlas/`, with the four public component repositories cloned next to it, so it needs network access
+to GitHub but no credentials. Run it the same way to reproduce the check; the work directory must
+not exist yet or be empty:
+
+```sh
+npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/ci-extract
+```
+
+- Steps: it creates `<work>/repos/` with `casxi-build` a symbolic link to the top level of the
+  checkout (`git rev-parse --show-toplevel` in `atlas/`); clones krepi, kalyx, kosmo and kyto, one
+  after another, with `git -c credential.helper= clone --quiet --no-checkout
+  https://github.com/casxi-lab/<repository>.git <work>/repos/<repository>` and
+  `GIT_TERMINAL_PROMPT=0` (full history, nothing checked out); then runs the extractor in the same
+  process as `npm run sync -- --ref casxi-build=<rev> --out <work>/data` with
+  `CASXI_REPOS=<work>/repos`. The parse cache is the extractor's (`ATLAS_CACHE`), so a local run
+  may reuse it; the CI job starts without one.
+- Repositories: koine at `<rev>` (any name git resolves to a commit in the checkout; CI passes a
+  full SHA: for a pull request the test merge commit GitHub makes, whose first parent is `main`,
+  for a push to `main` the commit pushed), the four clones at their `origin/main`. kamp, krino,
+  kyklo, casxi-cas and casxi-system are private and never cloned, and a clone that fails (no
+  network, a repository no longer public) is logged and leaves that repository out in the same
+  way: each is the warning `repo-missing`, the run goes on, and records' artifacts in it keep their
+  pins as written.
+- Output: one line per step (`ci-extract: …`, with each clone's time), the extractor's own output,
+  then the number of warning diagnostics of the bundle and each of them on a line of its own
+  (`warning: <code>: <message> (<repository>:<path>:<line>)`, the source when it has one), and
+  the extractor's exit status. Error diagnostics are the lines the extractor prints itself.
+- Exit status: the extractor's, so 0 when the bundle is written without error diagnostics (warning
+  and info diagnostics do not count) and 1 when koine cannot be read at `<rev>` (a revision that
+  does not resolve is `repo-ref-missing`) or an error diagnostic remains; any other failure (git,
+  the file system) ends with Node's status 1 and a stack trace. 1 also when `atlas/` is in no git
+  checkout. 2 on a usage error (an unknown option, `--rev` or `--work` missing, empty or given
+  twice, or a work directory that exists and is not an empty directory), before anything is
+  created or cloned.
 
 `npm run query` answers questions about one entity from a bundle that already exists; it never
 runs the extractor and never writes to the bundle:
