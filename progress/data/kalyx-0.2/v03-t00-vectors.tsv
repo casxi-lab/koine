@@ -1,0 +1,28 @@
+id	file	line	vector	feature	code	input	expected	replay	requirements	note
+V01	requirements.md	369	ex1-lex	cas.algebra.multivariate	-	x^2+x*z^2+y^2*z	x^2	yes	R01、R02、R04、R07–R09	环 Q[x,y,z]、序 lex：项经展开（R09）得规范形后取首项，比较指数向量 (2, 0, 0) 与系数 1
+V02	requirements.md	369	ex1-grlex	cas.algebra.multivariate	-	x^2+x*z^2+y^2*z	x*z^2	yes	R01、R02、R04、R07–R09	序 grlex：两个 3 次项领先，lex 取 xz²，指数向量 (1, 0, 2)
+V03	requirements.md	369	ex1-grevlex	cas.algebra.multivariate	-	x^2+x*z^2+y^2*z	y^2*z	yes	R01、R02、R04、R07–R09	序 grevlex：两个 3 次项领先，末个变量 z 的指数小者为大，指数向量 (0, 2, 1)
+V04	requirements.md	369	ex7-block1	cas.algebra.multivariate	-	x*y+x*z^2+y^4	x*z^2	yes	R01、R02、R04、R07–R09	序 block(1)：xy 与 xz² 在第一块（x）相等而大于 y⁴，第二块（y、z）的 grevlex 取 xz²
+X01	cli_cases.tsv	101	algebra/mcancel-keeps-domain	cas.algebra.multivariate	B1	Q[x,y]:lex\t(x^2-y^2)/(x-y)	x + y; domain: (x - y) != 0	no	-	N-op：多元有理函数（目标全集 0.4 的 B1、X1-EXT，kalyx/0.2/F04/T02 的“不含”）
+X02	cli_cases.tsv	102	algebra/mdiff-partial-derivative	cas.algebra.multivariate	C7	Q[x,y]:lex\tx^2*y\tx	2*x*y	no	-	N-op：偏导的实现在 kalyx/0.2/F03/T06 D3、命令在 kalyx/0.2/F04/T02，不在本行的规格（CD-37）
+X03	cli_cases.tsv	103	algebra/mdiv-ordered-division	cas.algebra.multivariate	F2	Q[x,y]:lex\tx*y^2\tx*y-1\ty^2-1	quotients: [y; 0]\nremainder: y	no	-	N-op：有序多元除法的规格归目标全集 0.4 的 F3（任务行“不含”），命令在 kalyx/0.2/F04/T02
+X04	cli_cases.tsv	104	algebra/mdiv-rejects-zero-divisor	cas.algebra.multivariate	F2	Q[x,y]:lex\t0\t0	DivisionByZero	no	-	N-op：有序多元除法的规格归目标全集 0.4 的 F3（任务行“不含”），命令在 kalyx/0.2/F04/T02
+X05	cli_cases.tsv	105	algebra/mfactor-lists-difference	cas.algebra.multivariate	F2	Q[x,y]:lex\t(x+y)^2*(x-y)\t--work\t1000000	ring: Q[x,y]; order: lex\ncoefficient: 1…（共 76 字符）	no	-	N-op：多元分解（kalyx/0.2/F04/T02）
+X06	cli_cases.tsv	106	algebra/mfactor-lists-squared-sum	cas.algebra.multivariate	F2	Q[x,y]:lex\t(x+y)^2*(x-y)\t--work\t1000000	ring: Q[x,y]; order: lex\ncoefficient: 1…（共 76 字符）	no	-	N-op：多元分解（kalyx/0.2/F04/T02）
+X07	cli_cases.tsv	107	algebra/mfactor-prints-five-lines	cas.algebra.multivariate	F2	Q[x,y]:lex\t(x+y)^2*(x-y)\t--work\t1000000	ring: Q[x,y]; order: lex\ncoefficient: 1…（共 76 字符）	no	-	N-op：多元分解（kalyx/0.2/F04/T02）
+X08	cli_cases.tsv	108	algebra/mfactor-work-limit	cas.algebra.multivariate	F2	Q[x,y]:lex\tx+y\t--work\t0	ResourceLimit	no	-	N-op：多元分解（kalyx/0.2/F04/T02）；工作量限额属计费
+X09	cli_cases.tsv	109	algebra/mgcd-common-factor	cas.algebra.multivariate	F2	Q[x,y]:lex\tx^2-y^2\tx+y	x + y	no	-	N-op：多元 GCD（kalyx/0.2/F04/T02）
+X10	cli_cases.tsv	112	algebra/mint-partial-antiderivative	cas.algebra.multivariate	C1	Q[x,y]:lex\t2*x*y\ty	x*y^2	no	-	N-op：多元积分（目标全集 0.5 的 C1，kalyx/0.2/F04/T02 的“不含”）
+X11	cli_cases.tsv	117	algebra/mp-at-in-ring-without-variables	cas.algebra.multivariate	F2	Q[]:lex\t1/2	1/2	no	-	N-op：求值的实现在 kalyx/0.2/F03/T06 D3、命令在 kalyx/0.2/F04/T02，不在本行的规格（CD-37）
+X12	cli_cases.tsv	118	algebra/mp-at-rational-point	cas.algebra.multivariate	F2	Q[x,y]:lex\t(x+y)^3\t1/2\t-2/3	-1/216	no	-	N-op：求值的实现在 kalyx/0.2/F03/T06 D3、命令在 kalyx/0.2/F04/T02，不在本行的规格（CD-37）
+X13	cli_cases.tsv	119	algebra/mp-at-rejects-missing-value	cas.algebra.multivariate	F2	Q[x,y]:lex\t1\t0	DimensionMismatch	no	-	N-op：求值的实现在 kalyx/0.2/F03/T06 D3、命令在 kalyx/0.2/F04/T02，不在本行的规格（CD-37）；错误种类见 CD-38
+V05	cli_cases.tsv	120	algebra/mpoly-expands-square	cas.algebra.multivariate	F2	Q[x,y]:lex\t(x+y)^2	x^2 + 2*x*y + y^2	yes	R02、R07–R10	环 Q[x,y]、序 lex：(x + y)² 经展开（R09）得规范形，比系数表（y²、2xy、x² 三项，末项 x² 为首项），再转回项（R10），与期望文本经项核心构造器建出的规范项比较；把参数读成环与项、显示文本属命令面（kalyx/0.2/F04/T02）
+X14	cli_cases.tsv	121	algebra/mpoly-rejects-unknown-order	cas.algebra.multivariate	F2	Q[x,y]:bogus\tx	Syntax	no	-	N-parse：序名的读取属请求层（architecture :1413–1418，kalyx/0.2/F04/T02 D2）；本规格的序是枚举，没有名字
+X15	cli_cases.tsv	122	algebra/mrat-at-cancelled-function	cas.algebra.multivariate	B1	Q[x,y]:lex\t(x^2-y^2)/(x-y)\t2\t1	3	no	-	N-op：多元有理函数（目标全集 0.4 的 B1、X1-EXT，kalyx/0.2/F04/T02 的“不含”）
+X16	cli_cases.tsv	123	algebra/mrat-at-rejects-excluded-point	cas.algebra.multivariate	B1	Q[x,y]:lex\t0/(x-y)\t1\t1	OutsideDomain	no	-	N-op：多元有理函数（目标全集 0.4 的 B1、X1-EXT，kalyx/0.2/F04/T02 的“不含”）
+X17	cli_cases.tsv	124	algebra/mrat-diff-keeps-domain	cas.algebra.multivariate	B1	Q[x,y]:lex\t(x^2-y^2)/(x-y)\tx	1; domain: (x - y) != 0	no	-	N-op：多元有理函数（目标全集 0.4 的 B1、X1-EXT，kalyx/0.2/F04/T02 的“不含”）
+X18	cli_cases.tsv	125	algebra/mrat-subs-swaps-variables	cas.algebra.multivariate	B1	Q[x,y]:lex\tx/y\tx=y\ty=x	(y)/(x); domain: (x) != 0	no	-	N-op：多元有理函数（目标全集 0.4 的 B1、X1-EXT，kalyx/0.2/F04/T02 的“不含”）
+X19	cli_cases.tsv	126	algebra/msubs-is-simultaneous	cas.algebra.multivariate	F2	Q[x,y]:lex\tx+2*y\tx=y\ty=x	2*x + y	no	-	N-op：代入的实现在 kalyx/0.2/F03/T06 D3、命令在 kalyx/0.2/F04/T02，不在本行的规格（CD-37）
+X20	cli_cases.tsv	127	algebra/msubs-rejects-duplicate-binding	cas.algebra.multivariate	F2	Q[x,y]:lex\tx\tx=1\tx=2	InvalidBinding	no	-	N-op：代入的实现在 kalyx/0.2/F03/T06 D3、命令在 kalyx/0.2/F04/T02，不在本行的规格（CD-37）；绑定的检查属命令面
+V06	cli_cases.tsv	133	algebra/poly-ring-rejects-repeated-variable	cas.algebra.multivariate	F2	x,x\tlex	Syntax	yes	R03	变量 [x, x]、序 lex 建环得 Syntax；把参数读成名字表与序属请求层，测试直接给出名字表与序
+V07	cli_cases.tsv	134	algebra/poly-ring-with-grevlex-order	cas.algebra.multivariate	F2	x,y\tgrevlex	Q[x,y]; order: grevlex	yes	R03	变量 [x, y]、序 grevlex 的 Q 上的环建成，比较所建环的变量表与序；显示文本属命令面（kalyx/0.2/F04/T02）

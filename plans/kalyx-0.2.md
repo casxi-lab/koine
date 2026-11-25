@@ -121,6 +121,7 @@ flowchart LR
     V00 --> V02
     V02 --> V01
     V02 --> V03
+    V01 --> V03
     V01 --> F01
     F03 --> F01
     V02 --> F03
@@ -331,7 +332,7 @@ X1 新接口与 $\mathbb{Q}[x]$ 的 A2，含素域（负责人决定 5）。两�
 
 | Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
 | --- | --- | --- | --- | --- | --- |
-| kalyx/0.2/V03/T00 | kalyx `verification/` 下单项式序（lex、grlex、grevlex 与两块各用 grevlex 的块消元序）与多元多项式形式的 Lean 规格；多元多项式 `contract.md` 的编号需求与规格对应表；陈述哈希；`docs/architecture.md` 组件表由系数域一行拆出的“多元多项式与单项式序”一行。冻结树 `Monomials.lean` 的可借用部分照移植 | `kalyx/0.2/V02/T00` | D1：来源与可执行规格：需求编号列表（FLD-R06 与多元形式的需求；清单在开工记录中冻结，共 N 条）；单项式序与多元形式写成可计算的 `def`；冻结 `Monomials.lean` 对 `Fields.lean` 的 import 改为 `kalyx/0.2/V02/T00` 的系数域模块；`docs/architecture.md` 组件表新起“多元多项式与单项式序”一行（等级 A2，由系数域一行拆出，按 ADR-0028 的组件划分）。<br>D2：性质层：全序、与乘法相容、良基、常数单项式最小、块序的消元性质，清单 ≤10 条，在规格上证明；`sorry` 为 0。<br>D3：规格测试与向量重放：每条需求 1 条正例与 1 条反例；FLD-R06 的例子与全量导出中多元多项式相关的行（清单在开工记录中冻结）以 `#guard` 在规格上重放，结果等于期望值。<br>D4：规模与写法：估计 2,000 行，超过 3,000 行（1.5 倍）拆版，上限 5,000 行（2.5 倍）；module 文件，`--wfail` 构建；规格对应表使每条需求指向 ≥1 个登记定理；monomial-orders 的 A3 陈述不在本行。<br>D5：按共用判据 SP。<br>D6：V：A2（规格已检查）；monomial-orders 的 A3 记 OPEN（`kalyx/0.2/V00/T02`）。 | 多元环与单项式序的实现（`kalyx/0.2/F03/T06`）；monomial-orders 的 A3 精化（目标全集 0.3 的 ENG-FORMAL A3 承接部分）；有序多元除法与 Groebner 基的规格（目标全集 0.4 的 F3） | M；≤3 PR；完整门 ≤2 次；评审按 A2 规格一级（≤3 轮，审查时长单列）；用尽按 TS-07 停止 |
+| kalyx/0.2/V03/T00 | kalyx `verification/` 下单项式序（lex、grlex、grevlex 与两块各用 grevlex 的块消元序）与多元多项式的形式、环运算（加、减、乘、幂）及与项的互转（由项展开为多元多项式、多元多项式转回项）的 Lean 规格；多元多项式 `contract.md` 的编号需求与规格对应表；陈述哈希；`docs/architecture.md` 组件表由系数域一行拆出的“多元多项式与单项式序”一行。冻结树 `Monomials.lean` 的可借用部分照移植 | `kalyx/0.2/V02/T00`、`kalyx/0.2/V01/T00` | D1：来源与可执行规格：需求编号列表（FLD-R06 与多元形式、环运算及与项互转的需求；清单在开工记录中冻结，共 N 条）；单项式序、多元形式、环运算与项的互转写成可计算的 `def`；冻结 `Monomials.lean` 对 `Fields.lean` 的 import 改为 `kalyx/0.2/V02/T00` 的系数域模块，项取 `kalyx/0.2/V01/T00` 的项核心规格；`docs/architecture.md` 组件表新起“多元多项式与单项式序”一行（等级 A2，由系数域一行拆出，按 ADR-0028 的组件划分）。<br>D2：性质层：全序、与乘法相容、良基、常数单项式最小、块序的消元性质、环运算的解释、展开与项的语义一致，清单 ≤10 条，在规格上证明；`sorry` 为 0。<br>D3：规格测试与向量重放：每条需求 1 条正例与 1 条反例；FLD-R06 的例子与全量导出中多元多项式相关的行（清单在开工记录中冻结）以 `#guard` 在规格上重放，结果等于期望值。<br>D4：规模与写法：估计 6,500 行，计本行新增的全部 `.lean`（含 `verification/Kalyx/Proofs/` 下的证明）：超过 9,750 行（1.5 倍）拆版，上限 16,250 行（2.5 倍）（[计划变更](../progress/history/kalyx/2026-11-25-v03-t00-plan-change.md)）；module 文件，`--wfail` 构建；规格对应表使每条需求指向 ≥1 个登记定理；monomial-orders 的 A3 陈述不在本行。<br>D5：按共用判据 SP。<br>D6：V：A2（规格已检查）；monomial-orders 的 A3 记 OPEN（`kalyx/0.2/V00/T02`）。 | 多元环与单项式序的实现（`kalyx/0.2/F03/T06`）；monomial-orders 的 A3 精化（目标全集 0.3 的 ENG-FORMAL A3 承接部分）；有序多元除法与 Groebner 基的规格（目标全集 0.4 的 F3） | M；≤3 PR；完整门 ≤2 次；评审按 A2 规格一级（≤3 轮，审查时长单列）；用尽按 TS-07 停止 |
 
 ## 推进队列
 
