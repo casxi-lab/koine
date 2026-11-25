@@ -1,0 +1,64 @@
+location	category	before	after	basis
+plans/koine-0.2.md:3	计数与摘要	-	页首：4 个里程碑、9 个任务，不设检查点，阶段门即 v0.2.0 的门	规则推出
+plans/koine-0.2.md:19	计数与摘要	-	阶段门第 1 项：9 个任务；由 0.2 任务承接的 0.1 发现 23 条	规则推出;OD-D70 第 1 题
+plans/koine-0.2.md:32	计数与摘要	-	里程碑表 G00：3 个任务全部 COMPLETE	规则推出
+plans/koine-0.2.md:33	计数与摘要	-	里程碑表 G01：koine/0.2/G01/T00 COMPLETE	规则推出
+plans/koine-0.2.md:34	计数与摘要	-	里程碑表 A00：2 个任务全部 COMPLETE	规则推出
+plans/koine-0.2.md:35	计数与摘要	-	里程碑表 A01：T00、T01 COMPLETE，T02 按 SR 关闭	规则推出
+plans/koine-0.2.md:109	计数与摘要	-	G00 退出条件：3 个任务；D06、Y05 与 D05 的复核部分	规则推出
+plans/koine-0.2.md:121	计数与摘要	-	G01 退出条件：D03、D04	规则推出
+plans/koine-0.2.md:133	计数与摘要	-	A00 退出条件：2 个任务；K03、K04 与 Y04 的检查脚本一侧	规则推出
+plans/koine-0.2.md:144	计数与摘要	-	A01 退出条件：不关闭代码	规则推出
+plans/koine-0.2.md:77	计数与摘要	-	SR 的关闭条件：其余 8 个任务	规则推出
+plans/koine.md:68	计数与摘要	0.1 已实例化；0.2–0.4 的版本号暂记	0.1、0.2 已实例化；0.3、0.4 的版本号暂记	规则推出
+plans/koine.md:73	计数与摘要	0.2 行：要点为目标全集的内容，未实例化	4 个里程碑、9 个任务（G00、G01、A00、A01），v0.2.0；链接 0.2 阶段计划与状态	规则推出
+plans/koine.md:74	计数与摘要	计划与状态：同上	计划与状态：目标全集，未实例化（上一行不再是目标全集）	规则推出
+plans/koine-target-scope.md:26	计数与摘要	状态：未实例化	已实例化：四个里程碑编号，链接 0.2 阶段计划	规则推出
+plans/koine-target-scope.md:134	计数与摘要	-	0.2 一节：4 个里程碑、9 个任务与里程碑—代码表	规则推出
+progress/projects/koine-0.2.md:13	计数与摘要	-	里程碑表 4 行（G00 3 个任务、G01 1、A00 2、A01 3），PLANNED / NOT RUN	规则推出
+progress/README.md:13	计数与摘要	IN PROGRESS；第一个链接 koine 0.1 状态	PLANNED（0.2 状态页全为 PLANNED）；第一个链接 koine 0.2 状态，第二个 0.2 阶段计划	规则推出
+plans/koine-0.2.md:50	适用范围	-	DA：koine/0.2/G00/T00–T02（3 个）	设计定
+plans/koine-0.2.md:57	适用范围	-	SC：koine/0.2/G01/T00 与 koine/0.2/G00/T01 的一部分	设计定
+plans/koine-0.2.md:64	适用范围	-	AT：A00/T00 的 atlas/ 部分、A00/T01、A01/T00–T02（5 个）	设计定
+plans/koine-0.2.md:72	适用范围	-	SR：koine/0.2/A01/T02	设计定
+plans/koine-0.2.md:84	依赖	-	依赖图：9 个节点、5 条边	设计定;OD-D70 第 4 题
+plans/koine-0.2.md:95	依赖	-	链深 2，上限 6，没有环	规则推出
+plans/koine-0.2.md:184	依赖	-	链深不写现值，只链“依赖”一节（同 0.1 的 DD-98 的改法）	设计定
+plans/koine-0.2.md:160	排序	-	排序的五条理由	设计定
+plans/koine-0.2.md:173	排序	-	推进队列：P0 与 9 位（第 1 位 G00/T00，第 2 位 A00/T00）	设计定
+progress/projects/koine-0.2.md:36	排序	-	下一步 A 线：koine/0.2/A00/T00	规则推出
+progress/projects/koine-0.2.md:37	排序	-	下一步 G/C 线：koine/0.2/G00/T00	规则推出
+progress/projects/koine-0.1.md:53	排序	0.2 按滚动实例化另行实例化	0.2 已实例化，当前的条目见 0.2 状态页的下一步	规则推出
+README.md:14	排序	koine 0.1 当前状态	koine 0.2 当前状态	规则推出
+README.md:16	排序	koine 交付计划 → koine 0.1 阶段	koine 交付计划 → koine 0.2 阶段（上一阶段见 koine 0.1 阶段）	规则推出
+plans/koine-0.2.md:192	预算	-	仓库根 11 批，S/M/L 0/3/1，超过 16 批即超出	规则推出
+plans/koine-0.2.md:193	预算	-	atlas/ 的 PR 10 个，S/M/L 0/4/0，超过 15 个即超出	规则推出
+plans/koine-0.2.md:194	预算	-	预留行 6 个，不计入	设计定
+plans/koine-0.2.md:196	预算	-	任务总数 9（S 0、M 7、L 2）	规则推出
+plans/koine-target-scope.md:64	落点	0.2	0.2（koine/0.2/G01/T00）	规则推出
+plans/koine-target-scope.md:65	落点	0.2	0.2（koine/0.2/G01/T00）	规则推出
+plans/koine-target-scope.md:66	落点	0.2	0.2：复核 koine/0.2/G00/T00；实施按其 ADR	规则推出;OD-D70 第 3 题
+plans/koine-target-scope.md:67	落点	0.2	0.2（koine/0.2/G00/T01）	规则推出
+plans/koine-target-scope.md:86	落点	0.2	0.2（koine/0.2/A00/T00）	规则推出
+plans/koine-target-scope.md:87	落点	0.2	0.2（koine/0.2/A00/T01）	规则推出
+plans/koine-target-scope.md:56	落点	0.2	0.2（koine/0.2/G00/T02）	规则推出
+plans/koine-target-scope.md:55	落点	0.2：检查脚本一侧	0.2：检查脚本一侧 koine/0.2/A00/T01	规则推出
+plans/koine-target-scope.md:114	落点	拆分的代码 Y04：0.2 检查脚本一侧	加 koine/0.2/A00/T01	规则推出
+progress/data/koine-0.2/README.md:7	索引	-	处置表一行	规则推出
+progress/data/koine-0.2/README.md:8	索引	-	D05 的数据一行	规则推出
+progress/data/koine-0.2/README.md:9	索引	-	本表一行	规则推出
+docs/governance/task-scoping.md:71	别线引用	TS-02：0.1 为 DA、SC、AT、SR	当前版本计划的共用判据	设计定
+docs/governance/task-scoping.md:76	别线引用	TS-06：预留行 koine/0.1/A02/T01；0.1 的其余任务	当前版本计划共用判据 SR 点名的预留行；该版本的其余任务	设计定
+docs/governance/task-scoping.md:78	别线引用	TS-07 第 5 项：归属 koine/0.1/A02/T01	归属当前版本计划共用判据 SR 点名的预留行	设计定
+docs/governance/task-scoping.md:80	别线引用	TS-07 第 8 项：链接 koine 0.1 状态页的待负责人决定	koine 交付计划版本表所列的当前版本状态页	设计定
+docs/governance/task-scoping.md:81	别线引用	TS-08：链接 koine 0.1 状态页的发现登记	koine 交付计划版本表所列的当前版本状态页	设计定
+docs/governance/task-scoping.md:89	别线引用	TS-16：koine 在 0.1 没有自己的触发检查；归属 koine/0.1/A02/T01	koine 的版本计划没有自己的触发检查；归属当前版本的预留行	设计定
+docs/governance/task-scoping.md:90	别线引用	TS-17：预留行 koine/0.1/A02/T01	当前版本计划共用判据 SR 点名的预留行	设计定
+plans/koine.md:5	别线引用	页首：0.1 的计划与状态；0.2 及以后以目标全集为准	0.1、0.2 各以其计划与状态页为准；0.3 及以后以目标全集为准	规则推出
+plans/koine.md:60	别线引用	链接 koine 0.1 状态页	链接 koine 0.2 状态页	规则推出
+plans/koine.md:61	别线引用	链接 koine 0.1 状态页	链接 koine 0.2 状态页	规则推出
+plans/koine.md:94	别线引用	预留行 koine/0.1/A02/T01	当前版本的预留行（0.1、0.2 各一）	规则推出
+plans/koine.md:96	别线引用	跨线协调：归属 koine/0.1/A02/T01	归属当前版本预留行（0.2 为 koine/0.2/A01/T02）	规则推出
+plans/koine.md:97	别线引用	合并：0.1 的 ADR 与 GitHub 设置	加 0.2 的 ADR（G00/T00–T02）与 A00/T00 D5 的 Actions 设置	规则推出
+plans/koine.md:103	别线引用	TS 规则的读法：预留行 koine/0.1/A02/T01	当前版本预留行（0.2 为 koine/0.2/A01/T02）	规则推出
+tools/skills/README.md:20	别线引用	登记在 koine-0.1 的发现登记	登记在当前版本状态页的发现登记（版本表）	设计定

@@ -1,0 +1,9 @@
+# koine 0.2 的数据文件
+
+本目录放 [koine 0.2 计划](../../../plans/koine-0.2.md) 中实例化记录、开工记录冻结的长清单与批次记录的附表。它是数据文件目录，不是历史记录：文件不受 TS-19 的约 8 KB 限制，随所属记录的 PR 合入，不另开 PR；记录链接这里的文件，写条数与整个文件的 SHA-256。写法同 [koine 0.1 的数据文件](../koine-0.1/README.md)：UTF-8 的 TSV，制表符分列，第 1 行是表头，没有注释行与空行，空值写 `-`；字段中不含制表符、换行、回车与反斜杠，列表列的各项以 `;` 分隔。位置写作 `路径:行`，相对仓库根，行号在加入该表的提交上。
+
+| 文件 | 内容 | 列 | 维护 |
+| --- | --- | --- | --- |
+| [instantiation-findings.tsv](instantiation-findings.tsv) | 0.2 [实例化记录](../../history/koine/2026-11-24-0.2-instantiation.md) 的附表：负责人以 OD-D70 第 1 题批准的 0.1 发现的处置，0.1 状态页 OPEN 的 29 行与“已处置”子表中解除条件为 0.2 实例化的 7 行 | `id`、`before`、`disposition`、`tasks`、`criterion`、`basis` | 随该记录合入，不再改，共 36 行；`before` 是实例化之前的状态（`OPEN` 或 `DEFERRED`）；`disposition` 是处置，DEFERRED 的写解除条件的摘要；`tasks` 与 `criterion` 是承接的 0.2 任务与判据，不承接的为 `-`；`basis` 是批准的题号与设计小组处置表的理由 |
+| [instantiation-conflicts.tsv](instantiation-conflicts.tsv) | 同一记录“D05 的数据”一节的读数：13 页在两个窗口的四级计数、开放期重叠的 PR 对与其分类、冲突与近冲突的逐次清单、各页的阅读量与 krepi 常读文档的字节 | `section`、`window`、`page`、`measure`、`value` | 随该记录合入，不再改，共 597 行；方法见该记录，所读提交 `d5f9e471`；`section` 为 `window`（窗口的起止、天数与合并数）、`pair-sections`（重叠对共有的二级节与对数）、`page`（每页每窗口的计数，`measure` 见下）、`event`（每次冲突或近冲突，`measure` 写种类、合并的种类与提交，`value` 写时间、分类与共有的区）、`volume`（`d5f9e471` 上的字节）或 `routine`（krepi 常读文档的字节，`window` 为当天的日期或 `ref`，`measure` 写所读提交）；`page` 一节的 `measure`：`prs`、`prs_per_day`，`edit_`、`concurrent_`、`conflict_`、`near_` 各分 `pr`（PR 的合并）与 `branch`（分支上的合并），`conflict_or_near_` 加分类，`pairs` 与其分类，`pairs_later_rewritten`（后合并者改写过的对） |
+| [instantiation-derived.tsv](instantiation-derived.tsv) | 同一记录的附表：随 0.2 的 9 个新任务行改的派生内容，八类逐处 | `location`、`category`、`before`、`after`、`basis` | 随该记录合入，不再改；`location` 的行号在加入本表的提交上；`category` 是 [跟踪约定](../../../docs/governance/tracking.md#编号与变更) 的八类之一；`before` 与 `after` 是摘要，不是正文，新文件的行 `before` 为 `-`；`basis` 是 `规则推出`、`设计定`，或负责人回答的题号（如 `OD-D70 第 2 题`） |
