@@ -2,7 +2,7 @@
 kind: checkpoint
 date: 2026-11-24
 tag: koine@v0.1.0
-commit: koine@aa8e3e6a
+commit: koine@aa8e3e6
 ---
 
 # 检查点记录：koine v0.1.0（阶段门）
