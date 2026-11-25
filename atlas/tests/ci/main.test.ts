@@ -95,6 +95,17 @@ describe('npm run ci-extract options', () => {
   });
 });
 
+describe('the warning lines', () => {
+  it('write the level, code, message and source of a diagnostic', () => {
+    const src = { repo: 'casxi-build', path: 'plans/roadmap.md', sha: A };
+    expect(diagnosticLine({ level: 'warning', code: 'table-header-drift', message: 'no table', src: { ...src, line: 12 } }))
+      .toBe('warning: table-header-drift: no table (casxi-build:plans/roadmap.md:12)');
+    expect(diagnosticLine({ level: 'warning', code: 'scope-code', message: 'not a code', src: { ...src, repo: 'kalyx' } }))
+      .toBe('warning: scope-code: not a code (kalyx:plans/roadmap.md)');
+    expect(diagnosticLine({ level: 'warning', code: 'search-budget', message: 'over' })).toBe('warning: search-budget: over');
+  });
+});
+
 describe('npm run ci-extract', () => {
   it('exits 2 on a usage error before it creates, clones or extracts anything', async () => {
     const extract = vi.fn(async () => 0);
@@ -182,9 +193,9 @@ describe('npm run ci-extract', () => {
     expect(cloneArgs('https://github.com/casxi-lab/krepi.git', '/w/repos/krepi'))
       .toEqual(['-c', 'credential.helper=', 'clone', '--quiet', '--no-checkout', 'https://github.com/casxi-lab/krepi.git', '/w/repos/krepi']);
 
-    // git on PATH records each command line and GIT_TERMINAL_PROMPT, then runs the real git;
-    // GitHub's URLs are rewritten to the local sources, and only the file protocol is allowed, so
-    // nothing reaches the network.
+    // git on PATH records each command line and GIT_TERMINAL_PROMPT (given as 1, so the entry must
+    // set it), then runs the real git; GitHub's URLs are rewritten to the local sources, and only
+    // the file protocol is allowed, so nothing reaches the network.
     const bin = join(tmp.dir, 'bin');
     const calls = join(tmp.dir, 'git-calls.txt');
     mkdirSync(bin, { recursive: true });
@@ -192,6 +203,7 @@ describe('npm run ci-extract', () => {
     chmodSync(join(bin, 'git'), 0o755);
     const env: NodeJS.ProcessEnv = {
       ...GIT_ENV,
+      GIT_TERMINAL_PROMPT: '1',
       PATH: `${bin}:${process.env.PATH}`,
       GIT_CONFIG_COUNT: '1',
       GIT_CONFIG_KEY_0: `url.file://${sources}/.insteadOf`,
