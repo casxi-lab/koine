@@ -17,7 +17,7 @@
 
 - `SKILL.md` 没有 YAML 头：`tools/` 下的文件不带它（[`docs/governance/metadata.md#哪里必需`](../../docs/governance/metadata.md#哪里必需)）。第一个非空行是一句用途，Claude Code 拿它当 description；后面是唯一的一级标题。
 - 只写步骤与链接；规则的正文留在链接到的页面，改 skill 时也不把它抄进来。
-- 只在会话记忆中、仓库里还没有权威页的规则，skill 不写，登记在 [`progress/projects/koine-0.1.md#发现登记`](../../progress/projects/koine-0.1.md#发现登记)。
+- 只在会话记忆中、仓库里还没有权威页的规则，skill 不写，登记在 koine 当前版本状态页的发现登记（哪一页见 [`plans/koine.md#版本`](../../plans/koine.md#版本) 的版本表）。
 - 用中文写（[`CONTRIBUTING.md#目录与语言`](../../CONTRIBUTING.md#目录与语言)）；skill 的名称、命令与路径用代码格式。
 - 不授予任何操作，也不改任何设置：不写 `allowed-tools`、`hooks` 一类字段，不写以感叹号加反引号开头、展开时就会执行的命令；安装与更新不动任何账号目录中的 `settings.json`、权限规则与记忆。
 
