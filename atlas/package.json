@@ -6,6 +6,7 @@
   "description": "Metadata-driven tracker for the casξ project, generated from casxi-build and the component repositories",
   "scripts": {
     "sync": "tsx extractor/main.ts",
+    "ci-extract": "tsx ci/main.ts",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host",
