@@ -179,7 +179,7 @@ basis: [progress/history/krepi/2026-11-26-v00-t15-plan-change.md, progress/histo
     8. 不带 `--shard` 的整体运行（本地迭代与金丝雀，T07S:49）的根模块：一个全局根，或逐道运行；它照旧不作合并证据。
 
     各目标的 k、分法与每个部分的预算由登记它的精化行写定（`krepi/0.1/V01/T01` 为 fdt 与 page-tables）。
-20. **适用范围（规则推出）。** 本 ADR 只约束 krepi 的门。kalyx 照抄 krepi 的形式化工具（KP:279；A64:101），照抄的工具停在它的照抄基线，下次同步时带来分道、部分与源码变异的新范围，是否照用由 kalyx 同步时另定；本 ADR 不改 kalyx 的计划与仓库。
+20. **适用范围（规则推出）。** 本 ADR 只约束 krepi 的门。kalyx 照抄 krepi 的形式化工具（KP:279；A64:101），照抄的工具停在它的照抄基线，kalyx 0.3 实例化时对照 krepi main 同步（[kalyx 交付计划](../../plans/kalyx.md)“滚动实例化”一条），带来分道、部分与源码变异的新范围，是否照用由 kalyx 同步时另定；本 ADR 不改 kalyx 的计划与仓库。
 
 ### 第 1.2 节条目的修订
 
