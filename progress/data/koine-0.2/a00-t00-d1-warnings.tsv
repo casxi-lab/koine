@@ -1,0 +1,7 @@
+code	source	message	finding	date	runner_message	baseline_01
+repo-missing	-	repository kamp not found at <work>/repos/kamp	DD-116	2026-11-25	repository kamp not found at /home/runner/work/_temp/atlas-ci/repos/kamp	1
+repo-missing	-	repository krino not found at <work>/repos/krino	DD-116	2026-11-25	repository krino not found at /home/runner/work/_temp/atlas-ci/repos/krino	2
+repo-missing	-	repository kyklo not found at <work>/repos/kyklo	DD-116	2026-11-25	repository kyklo not found at /home/runner/work/_temp/atlas-ci/repos/kyklo	3
+repo-missing	-	repository casxi-cas not found at <work>/repos/casxi-cas	DD-116	2026-11-25	repository casxi-cas not found at /home/runner/work/_temp/atlas-ci/repos/casxi-cas	4
+repo-missing	-	repository casxi-system not found at <work>/repos/casxi-system	DD-116	2026-11-25	repository casxi-system not found at /home/runner/work/_temp/atlas-ci/repos/casxi-system	5
+search-budget	-	search.json # bytes of #; history records capped at # bytes of compacted text each	DD-117	2026-11-25	search.json 3740268 bytes of 2450000; history records capped at 1024 bytes of compacted text each	6
