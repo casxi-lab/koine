@@ -104,7 +104,7 @@
 | krepi/0.1/V02/T00 | PLANNED | NOT RUN | 队列第 39 位；依赖均已 COMPLETE；在活动位，未写开工记录 |
 | krepi/0.1/V02/T01 | PLANNED | NOT RUN | 队列第 41 位 |
 | krepi/0.1/V02/T02 | PLANNED | NOT RUN | 队列第 44 位；差分随机测试试点，是否推广由 0.2 决定 |
-| krepi/0.1/V02/T03 | PLANNED | NOT RUN | 队列第 42 位；须在 `krepi/0.1/V03/T01`、`krepi/0.1/V05/T00`、`krepi/0.1/V06/T00`、`krepi/0.1/V07/T00` 开工之前完成计划复核 |
+| krepi/0.1/V02/T03 | PLANNED | NOT RUN | 队列第 42 位；须在 `krepi/0.1/V03/T01`、`krepi/0.1/V05/T00`、`krepi/0.1/V06/T00`、`krepi/0.1/V07/T00` 开工之前完成计划复核；承接 KD-275 |
 | krepi/0.1/V03/T00 | PLANNED | NOT RUN | 队列第 45 位；依赖均已 COMPLETE；不在活动位（第 31 位 `krepi/0.1/V00/T15` 取得活动位），未写开工记录 |
 | krepi/0.1/V03/T01 | PLANNED | NOT RUN | 队列第 47 位 |
 | krepi/0.1/V04/T00 | PLANNED | NOT RUN | 队列第 48 位 |
@@ -151,7 +151,7 @@ krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查�
 不是 linux-aarch64、缺 Docker 或缺固定镜像的主机，本机运行 `cargo xtask check --skip-formal` 与 `cargo xtask formal check`（krepi `AGENTS.md`）。每次开始推进 krepi 时，按 [证明驱动开发规范](../../docs/governance/proof-development.md#常设重验豁免与金丝雀) 查看上次之后的定时运行（金丝雀、校准、门的每周 fresh 运行），写入每周运行记录；上次查看见 [2026-11-24 的记录](../history/krepi/2026-11-24-weekly-runs.md)：门的每周 fresh 运行 45503542779 为 VERIFIED（计划态陈述为 0，记为 CURRENT and fresh）；本库的定时一般晚 6–10 小时。
 
 1. `krepi/0.1/F00/T04`（第 23 位，依赖均已 COMPLETE，在活动位，未开工；负责人的暂停已于 2026-11-21 随 `kyto/0.1/H00` 的关闭记录 koine#586 合入而解除）：Pi 5 HIL 的版本登记表、回归清单与夜间运行，以「HIL 首版」的固定提交可用为判据级前提；预算 M，≤4 PR（krepi 与 ktema 合计）。
-2. `krepi/0.1/V00/T15`（第 31 位，依赖均已 COMPLETE，在活动位，未开工）：门按分道与目标的部分运行、源码变异的范围与心跳副本的插入位置（触发检查第 9 行，承接 KD-270、KD-269、KD-274；负责人 2026-11-25 定 OD-K32 (a)、2026-11-26 定 OD-K33，[ADR-0067](../../docs/decisions/0067-krepi-gate-lanes-and-parts.md)，[计划变更记录](../history/krepi/2026-11-26-v00-t15-plan-change.md)）；开工前写开工记录，冻结分道计划、部分计划、ADR-0067 决策 19 的数值与该 ADR 第 1.2 节修订表中交付列为本任务的测试（D1）；本批判据 D1–D6：资格作业与分道、目标的部分、源码变异的作业（各含负例），心跳副本（KD-269），交付最后一项的 PR 的 head 上计入的门运行 VERIFIED、每个作业的门秒数与合成墙钟都 ≤2,450 s；预算 L，≤6 个 krepi PR，完整门 ≤3 次（待负责人确认），审查为两名审查者加一名复核者、≤2 轮。它 COMPLETE 时 `krepi/0.1/V01/T01` 解除。
+2. `krepi/0.1/V00/T15`（第 31 位，依赖均已 COMPLETE，在活动位，未开工）：门按分道与目标的部分运行、源码变异的范围与心跳副本的插入位置（触发检查第 9 行，承接 KD-270、KD-269、KD-274；负责人 2026-11-25 定 OD-K32 (a)、2026-11-26 定 OD-K33，[ADR-0067](../../docs/decisions/0067-krepi-gate-lanes-and-parts.md)，[计划变更记录](../history/krepi/2026-11-26-v00-t15-plan-change.md)）；开工前写开工记录，冻结分道计划、部分计划、ADR-0067 决策 19 的数值与该 ADR 第 1.2 节修订表中交付列为本任务的测试（D1）；本批判据 D1–D6：资格作业与分道、目标的部分、源码变异的作业（各含负例），心跳副本（KD-269），本任务最后一个 krepi PR 的 head 上计入的门运行 VERIFIED、每个作业的门秒数与合成墙钟都 ≤2,450 s；预算 L，≤6 个 krepi PR，完整门 ≤3 次（待负责人确认），审查为两名审查者加一名复核者、≤2 轮。它 COMPLETE 时 `krepi/0.1/V01/T01` 解除。
 3. `krepi/0.1/V01/T01`（第 32 位，BLOCKED，不在活动位）：D2 159/190；停止条件 4、2 由 OD-K32 (a) 的[计划变更](../history/krepi/2026-11-25-v01-t01-plan-change.md)处置，验收依赖加 `krepi/0.1/V00/T15`；OD-K33 的[计划变更](../history/krepi/2026-11-26-v00-t15-plan-change.md)恢复 fdt 的 29 个登记变异与 `equality`，登记预算与 t 按部分计，源码变异按算子或点的区间分次，D3 的分母由 44 恢复为 62；`krepi/0.1/V00/T15` COMPLETE 之前按 TS-18 以依赖记 BLOCKED，之后回到活动位、开批 6（page-tables 证明 PR，证明作者 `krau2`）。剩余预算：krepi 2 个 PR、完整门 2 次、陈述审查 1 轮；改写名额已用。第一个登记正式目标的 PR 合并后，金丝雀第一次有分片行（KD-252）。
 4. `krepi/0.1/V02/T00`（第 39 位，依赖均已 COMPLETE，在活动位，未开工）：活动位为第 23、31 位与本项（第 32 位以依赖记 BLOCKED，第 33、34 位已关闭，第 35–37 位预留行空闲，第 38 位还依赖第 23 位）；开工前写开工记录；对象表的 Lean 规格、`specification.md` 与 `proof.md` 初稿与陈述哈希；预算 M，≤3 PR，完整门 ≤2 次，陈述与规格审查 ≤3 轮。
 

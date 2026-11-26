@@ -6,7 +6,7 @@ plans/krepi-0.1.md:404	其他	V01/T01 D1 第 3 点：每个目标一份登记预
 plans/krepi-0.1.md:404	其他	V01/T01 D3 第 1 点：page-tables 29 个，fdt 只登记 11 个；第 2 点：跑一次，fdt 的 equality 移出	两个目标各 29 个，按部分；每个点恰跑一次，按算子或点的区间分次，fdt 的 equality 恢复	第78项;第79项
 plans/krepi-0.1.md:628	其他	推进队列第 31 位的标题：资格作业的提速与心跳副本的插入位置	门按分道与目标的部分运行、源码变异的范围与心跳副本的插入位置；位次不变	规则推出
 plans/krepi-id-migration.md:13	其他	“说明”一节的“krepi 编号的变更”止于 2026-11-25	加 2026-11-26 一句，链接新一节	规则推出
-plans/krepi-id-migration.md:2192–2246	其他	-	新一节“krepi/0.1/V00/T15 扩大范围的计划变更（2026-11-26）”：读法、改动的任务行、冻结分母与判定、任务行以外的文字、发现登记的改动	规则推出
+plans/krepi-id-migration.md:2192–2247	其他	-	新一节“krepi/0.1/V00/T15 扩大范围的计划变更（2026-11-26）”：读法、改动的任务行、冻结分母与判定、任务行以外的文字、发现登记的改动	规则推出
 progress/data/krepi-0.1/README.md:3	索引	导言列到 2026-11-25 计划变更记录的附表	两份附表，加本记录	规则推出
 progress/data/krepi-0.1/README.md:15	其他	表 A 的“维护”：D3 第 1 点现为 40 个（fdt 11、页表逻辑 29）	18 个 fdt 行恢复登记，note 前加标注；D3 第 1 点现为 58 个（29、29）	第78项
 progress/data/krepi-0.1/README.md:17	索引	-	新增本附表一行	规则推出
@@ -14,6 +14,7 @@ progress/data/krepi-0.1/v01-t01-mutants.tsv:3、4、6–8、10、12–14、17、
 progress/history/krepi/2026-11-23-v01-t01-start.md:359–361	其他	-	末尾追加“V00/T15 扩大范围的计划变更（2026-11-26）”一节：一句摘要，不写变更后的分母，链接旧编号对照	规则推出
 progress/projects/krepi-0.1.md:100	其他	V00/T15：承接 KD-270、KD-269，链接 2026-11-25 的计划变更	加承接 KD-274；OD-K33 扩为 L，链接 ADR-0067 与本记录	第78项
 progress/projects/krepi-0.1.md:102	其他	V01/T01：停止条件 4、2 经 OD-K32 (a) 处置后依赖 V00/T15，链接 2026-11-25 的计划变更	依赖 V00/T15（OD-K32、OD-K33）未 COMPLETE，解除条件不变，链接本记录	规则推出
+progress/projects/krepi-0.1.md:107	其他	V02/T03：队列第 42 位与计划复核的时限	加“承接 KD-275”	规则推出
 progress/projects/krepi-0.1.md:154	其他	“下一步”第 2 项：资格作业的提速，D4 ≤2,450 s，预算 S	门按分道与目标的部分运行，本批判据 D1–D6，预算 L（≤6 个 PR，完整门 ≤3 次，待确认）	第78项
 progress/projects/krepi-0.1.md:155	其他	“下一步”第 3 项：fdt 的登记变异减为 11 个、equality 移出，D3 由 62 改为 44	恢复 fdt 的 29 个与 equality，按部分与分次，D3 由 44 恢复为 62	第78项;第79项
 progress/projects/krepi-0.1.md:174	其他	-	“已决定”加 OD-K33（第 78–80 项）	第78项;第79项;第80项
@@ -28,4 +29,4 @@ plans/krepi.md:260	其他	每次门运行：leanchecker 检查全部模块	每�
 docs/governance/proof-development.md:114	其他	触发检查第 9 行：最慢分片与资格作业中较长者，加合并；冻结清单	最长 needs 链之和加合并；分片含分道与部分；冻结清单加第 4 项	第78项
 docs/decisions/0023-krepi-proof-gate.md:16	其他	“后续变更”止于 ADR-0064	加 ADR-0067 的注记	规则推出
 docs/decisions/0064-krepi-target-budget-wall-clock.md:16	其他	“后续变更”：暂无	ADR-0067 修订决策 6、7 的注记	规则推出
-docs/decisions/0067-krepi-gate-lanes-and-parts.md:1–264	其他	-	新 ADR：门按分道与目标的部分运行，源码变异接在同一运行的资格作业之后	第78项;第79项
+docs/decisions/0067-krepi-gate-lanes-and-parts.md:1–274	其他	-	新 ADR：门按分道与目标的部分运行，源码变异接在同一运行的资格作业之后	第78项;第79项
