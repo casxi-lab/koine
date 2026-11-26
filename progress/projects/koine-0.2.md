@@ -19,7 +19,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.2/G00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-25-g00-t00-start.md)（纳入 0.1 的 [DD-29](koine-0.1.md#已处置)）；判据未勾选；预算 2 批，用 0 |
+| koine/0.2/G00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-25-g00-t00-start.md)（纳入 0.1 的 [DD-29](koine-0.1.md#已处置)）；[批 1](../history/koine/2026-11-25-g00-t00-batch1.md) 勾选 D1、D2，交付[比较提案](../../docs/proposals/koine-page-split.md)；D3–D5 待 OD-D74–OD-D76；预算 2 批，用 1 |
 | koine/0.2/G00/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-103、DD-106](koine-0.1.md#发现登记) 与本页的 DD-115 |
 | koine/0.2/G00/T02 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-09、DD-107](koine-0.1.md#发现登记) |
 | koine/0.2/G01/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-30、DD-39](koine-0.1.md#发现登记) |
@@ -34,7 +34,7 @@
 按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出；P0（实例化 PR）不是任务，不占活动位。
 
 1. `koine/0.2/A00/T00`（A 线，活动，未开工）：开工记录与批 1，D1、D2、D6；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
-2. `koine/0.2/G00/T00`（G/C 线，活动，已开工）：批 1（比较提案与数据），D1、D2；剩余预算 M，≤2 批，用 0。
+2. `koine/0.2/G00/T00`（G/C 线，活动，已开工）：批 2（ADR），D3–D6；剩余预算 M，≤2 批，用 1。
 
 ## 待负责人决定
 
@@ -42,6 +42,9 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| OD-D74 | 大页面拆不拆、怎样拆（目标全集 D05 的复核）：krepi 0.1 的计划与状态页按里程碑拆；五个当前阶段状态页的“已处置”子表移出常读文档；不拆（[比较提案](../../docs/proposals/koine-page-split.md#拆分d3)） | `koine/0.2/G00/T00` D3；定“拆”时 `koine/0.2/G01/T00` D1 由随附的计划变更改写 | 推荐 krepi 0.1 两页按里程碑拆：开工提交上 krepi 的必读量现值 1,232,276 降到 819,227，按两种日增到上限 20.41 / 26.65 天，不拆为 3.26 / 4.25 天；决定前批 2 不开，其余任务照常 |
+| OD-D75 | koine 的线数（ADR-0054 复核条件第 1 条）：维持至多 2 条线；改为 1 条线（[比较提案](../../docs/proposals/koine-page-split.md#线数d4)） | `koine/0.2/G00/T00` D4 | 推荐维持至多 2 条线：W1 中 koine 0.1 状态页的文本冲突 6 次、跨线 5 次，都在分支上的合并中解决，PR 的合并上并发为 0；决定前照读法表 koine 一列 TS-17 一格 |
+| OD-D76 | `context` 的规则（0.1 的 DD-29，ADR-0056 复核条件第 2 条）：不改；截断次序改为 `context` 先于组件与依赖；大的 Markdown 文件只以节锚点列入并加检查（[比较提案](../../docs/proposals/koine-page-split.md#上下文清单d5)） | `koine/0.2/G00/T00` D5；`koine/0.2/A01/T01` D1 照结论改切片 | 推荐不改：36 份中 31 份的 `context` 被截，原因是 65,536 字节的切片上限，不是条数；决定前 `koine/0.2/A01/T01` 不开工（它依赖本任务） |
 
 ### 已决定
 
@@ -59,6 +62,7 @@
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
 | DD-115 | 2026-11-24 | OPEN | koine 0.2 [实例化](../history/koine/2026-11-24-0.2-instantiation.md) | `tools/skills/` 中仍以 0.1 为当前版本的几处：`koine-plan-change` 第 9、12、14 步分别链接 [0.1 阶段计划](../../plans/koine-0.1.md) 的“计划变更的检查”、共用判据 DA 与组织原则的“决策用选择题”；`koine-line` 第 10 步写切片已知的限制是 0.1 的 DD-29（`koine/0.2/G00/T00` 处置 DD-29 之后过时）。实例化之后当前版本是 0.2；`tools/skills/README.md` 第 20 行（新发现登在哪一页）已在实例化 PR 中改为当前版本状态页。`koine-review` 第 2、4–6 步链接 0.1 的 DD-88、DD-100，两条留在 0.1 页、仍有效，不在本条 | `koine/0.2/G00/T01` 的 skill 批（它因 D06 要改 skill；同类的 DD-106 由负责人 2026-11-23 定由下一个改 `tools/skills/` 的 G 线任务承接，OD-D49，本条照此）；不影响推送程序 | `koine/0.2/G00/T01` |
+| DD-120 | 2026-11-25 | OPEN | `koine/0.2/G00/T00` [批 1](../history/koine/2026-11-25-g00-t00-batch1.md) | 开工记录 `context` 中的非 Markdown 文件（`atlas/`、`scripts/` 的源码与测试，实现仓库的代码与工作流）只能整份列出：锚点只用于 `.md`，也不写行号（[ADR-0056](../../docs/decisions/0056-koine-context-and-assignees.md) 决策 3）。`koine@a5ab88d9` 上 36 份带 `context` 的开工记录的切片中，这类条目 130 项、4,150,833 字节，保留 78,129 字节（1.9%）；读数见 [比较提案](../../docs/proposals/koine-page-split.md#上下文清单d5) 的补充 | `koine/0.2/G00/T02` D1 定开工记录 `context` 的行号读法（ADR-0056 复核条件第 4 条）时以此为据；`koine/0.2/G00/T00` 的 D5 只复核 20 项上限、节锚点与截断次序，不处理；不影响推送程序 | `koine/0.2/G00/T02` |
 
 ### 已处置
 
