@@ -1,0 +1,21 @@
+section	window	page	measure	frozen	new	why
+volume	-	progress/projects/krepi-0.1.md	bytes	353840	355521	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#673 (c45e28b6)
+volume	-	progress/projects/krepi-0.1.md	findings_bytes	318316	320060	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#673 (c45e28b6)
+volume	-	plans/kalyx-0.2.md	bytes	176853	177335	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#676 (a5ab88d9)
+volume	-	plans/kalyx-0.2.md	task_table_bytes	129084	129550	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#676 (a5ab88d9)
+volume	-	progress/projects/kalyx-0.2.md	bytes	52390	57830	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#676 (a5ab88d9)、koine#671 (c82b47a3)
+volume	-	progress/projects/kalyx-0.2.md	findings_bytes	35853	40500	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#676 (a5ab88d9)、koine#671 (c82b47a3)
+volume	-	progress/projects/kalyx-0.2.md	disposed_bytes	5045	8529	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#676 (a5ab88d9)、koine#671 (c82b47a3)
+volume	-	plans/kosmo-0.1.md	bytes	134840	138090	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#674 (3f23c028)
+volume	-	plans/kosmo-0.1.md	task_table_bytes	89280	91687	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#674 (3f23c028)
+volume	-	progress/projects/kosmo-0.1.md	bytes	101075	105392	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#675 (076ad174)、koine#674 (3f23c028)、koine#672 (c88104fa)
+volume	-	progress/projects/kosmo-0.1.md	findings_bytes	75810	77285	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#675 (076ad174)、koine#674 (3f23c028)、koine#672 (c88104fa)
+volume	-	plans/koine-0.1.md	bytes	89340	89483	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#670 (e93e4ad8)
+volume	-	progress/projects/koine-0.1.md	bytes	202862	214292	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#670 (e93e4ad8)
+volume	-	progress/projects/koine-0.1.md	findings_bytes	145703	157236	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#670 (e93e4ad8)
+volume	-	progress/projects/koine-0.1.md	disposed_bytes	114089	133188	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#670 (e93e4ad8)
+volume	-	progress/README.md	bytes	6371	6367	所读提交由 d5f9e471 换成 a5ab88d9；其间改该页的 PR：koine#670 (e93e4ad8)
+routine	ref	-	bytes@d5f9e4713f	1164022	-	旧表的 ref 行（d5f9e471）；所读提交换成 a5ab88d9 后 d5f9e471 是 11-24 末，同一读数见新表 2026-11-24 一行
+routine	2026-11-10	-	bytes@cee291c45f	793342	-	所读提交的日子由 11-24 换成 11-25，14 个快照前移一天：11-10 末不再在内
+routine	ref	-	bytes@a5ab88d955	-	1166826	新表的 ref 行（a5ab88d9，开工提交）
+routine	2026-11-24	-	bytes@d5f9e4713f	-	1164022	所读提交的日子由 11-24 换成 11-25，14 个快照前移一天：新增 11-24 末（d5f9e471，值同旧表 ref 行）

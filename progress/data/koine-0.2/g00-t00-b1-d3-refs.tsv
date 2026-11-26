@@ -1,0 +1,181 @@
+page	measure	key	files	occurrences
+plans/kalyx-0.2.md	category	ALL	84	240
+plans/kalyx-0.2.md	category	archive	1	8
+plans/kalyx-0.2.md	category	atlas code	2	2
+plans/kalyx-0.2.md	category	atlas tests/fixtures	14	59
+plans/kalyx-0.2.md	category	history records	35	46
+plans/kalyx-0.2.md	category	other Markdown	14	35
+plans/kalyx-0.2.md	category	progress/data	17	89
+plans/kalyx-0.2.md	category	scripts tests/fixtures	1	1
+plans/koine-0.2.md	category	ALL	7	35
+plans/koine-0.2.md	category	history records	1	3
+plans/koine-0.2.md	category	other Markdown	4	7
+plans/koine-0.2.md	category	progress/data	2	25
+plans/kosmo-0.1.md	category	ALL	109	694
+plans/kosmo-0.1.md	category	atlas tests/fixtures	14	46
+plans/kosmo-0.1.md	category	history records	35	41
+plans/kosmo-0.1.md	category	other Markdown	22	249
+plans/kosmo-0.1.md	category	progress/data	36	350
+plans/kosmo-0.1.md	category	scripts tests/fixtures	2	8
+plans/krepi-0.1.md	category	ALL	190	663
+plans/krepi-0.1.md	category	archive	1	1
+plans/krepi-0.1.md	category	atlas code	3	4
+plans/krepi-0.1.md	category	atlas tests/fixtures	38	116
+plans/krepi-0.1.md	category	history records	53	95
+plans/krepi-0.1.md	category	other Markdown	73	323
+plans/krepi-0.1.md	category	progress/data	19	100
+plans/krepi-0.1.md	category	scripts tests/fixtures	3	24
+plans/krepi-id-migration.md	category	ALL	184	492
+plans/krepi-id-migration.md	category	archive	3	3
+plans/krepi-id-migration.md	category	atlas tests/fixtures	28	48
+plans/krepi-id-migration.md	category	history records	71	133
+plans/krepi-id-migration.md	category	other Markdown	65	206
+plans/krepi-id-migration.md	category	progress/data	14	95
+plans/krepi-id-migration.md	category	scripts code	1	2
+plans/krepi-id-migration.md	category	scripts tests/fixtures	2	5
+plans/kyto-0.1.md	category	ALL	117	434
+plans/kyto-0.1.md	category	archive	4	6
+plans/kyto-0.1.md	category	atlas tests/fixtures	27	79
+plans/kyto-0.1.md	category	history records	39	80
+plans/kyto-0.1.md	category	other Markdown	33	139
+plans/kyto-0.1.md	category	progress/data	13	120
+plans/kyto-0.1.md	category	scripts tests/fixtures	1	10
+progress/projects/kalyx-0.2.md	category	ALL	40	188
+progress/projects/kalyx-0.2.md	category	atlas code	1	1
+progress/projects/kalyx-0.2.md	category	atlas tests/fixtures	12	43
+progress/projects/kalyx-0.2.md	category	history records	7	17
+progress/projects/kalyx-0.2.md	category	other Markdown	11	22
+progress/projects/kalyx-0.2.md	category	progress/data	9	105
+progress/projects/koine-0.2.md	category	ALL	6	12
+progress/projects/koine-0.2.md	category	atlas tests/fixtures	1	1
+progress/projects/koine-0.2.md	category	other Markdown	4	8
+progress/projects/koine-0.2.md	category	progress/data	1	3
+progress/projects/kosmo-0.1.md	category	ALL	63	344
+progress/projects/kosmo-0.1.md	category	atlas tests/fixtures	11	33
+progress/projects/kosmo-0.1.md	category	history records	3	8
+progress/projects/kosmo-0.1.md	category	other Markdown	25	44
+progress/projects/kosmo-0.1.md	category	progress/data	22	251
+progress/projects/kosmo-0.1.md	category	scripts tests/fixtures	2	8
+progress/projects/krepi-0.1.md	category	ALL	152	1199
+progress/projects/krepi-0.1.md	category	archive	1	1
+progress/projects/krepi-0.1.md	category	atlas code	1	2
+progress/projects/krepi-0.1.md	category	atlas tests/fixtures	35	105
+progress/projects/krepi-0.1.md	category	history records	27	32
+progress/projects/krepi-0.1.md	category	other Markdown	67	197
+progress/projects/krepi-0.1.md	category	progress/data	19	858
+progress/projects/krepi-0.1.md	category	scripts tests/fixtures	2	4
+progress/projects/kyto-0.1.md	category	ALL	78	315
+progress/projects/kyto-0.1.md	category	archive	4	5
+progress/projects/kyto-0.1.md	category	atlas tests/fixtures	17	53
+progress/projects/kyto-0.1.md	category	history records	4	10
+progress/projects/kyto-0.1.md	category	other Markdown	30	61
+progress/projects/kyto-0.1.md	category	progress/data	22	182
+progress/projects/kyto-0.1.md	category	scripts tests/fixtures	1	4
+plans/krepi-0.1.md	anchor	推进队列	7	11
+plans/krepi-0.1.md	anchor	版本检查点	7	9
+plans/krepi-0.1.md	anchor	共用判据	5	5
+plans/krepi-0.1.md	anchor	krepi01f00-仓库与工程基座	3	3
+plans/krepi-0.1.md	anchor	功能与证明的对应	2	2
+plans/krepi-0.1.md	anchor	a	1	1
+plans/krepi-0.1.md	anchor	f00-工具链与检查门	1	1
+plans/krepi-0.1.md	anchor	krepi01f01-架构与安全基线决策	1	1
+plans/krepi-0.1.md	anchor	krepi01v00-证明工程ci-门与声明	1	1
+plans/krepi-0.1.md	anchor	依赖	1	1
+plans/krepi-0.1.md	anchor	取消的任务	1	1
+plans/krepi-0.1.md	anchor	形式化验证里程碑	1	1
+plans/krepi-0.1.md	anchor	组织原则	1	1
+plans/krepi-0.1.md	anchor	阶段目标	1	1
+plans/krepi-0.1.md	anchor	阶段门	1	1
+progress/projects/krepi-0.1.md	anchor	发现登记	23	44
+progress/projects/krepi-0.1.md	anchor	待负责人决定	14	26
+progress/projects/krepi-0.1.md	anchor	下一步	2	2
+progress/projects/krepi-0.1.md	anchor	版本检查点	1	1
+plans/kalyx-0.2.md	anchor	推进队列	10	16
+plans/kalyx-0.2.md	anchor	共用判据	13	14
+plans/kalyx-0.2.md	anchor	阶段门	3	8
+plans/kalyx-0.2.md	anchor	组织原则	5	7
+plans/kalyx-0.2.md	anchor	kalyx02f00-基座全量向量两项决策与输出规则	2	2
+plans/kalyx-0.2.md	anchor	依赖	1	1
+progress/projects/kalyx-0.2.md	anchor	发现登记	7	7
+progress/projects/kalyx-0.2.md	anchor	待负责人决定	4	4
+progress/projects/kalyx-0.2.md	anchor	版本检查点	2	2
+progress/projects/kalyx-0.2.md	anchor	下一步	1	1
+plans/kosmo-0.1.md	anchor	推进队列	6	9
+plans/kosmo-0.1.md	anchor	预算与止损	3	3
+plans/kosmo-0.1.md	anchor	显示栈-adr-的复核	1	2
+plans/kosmo-0.1.md	anchor	版本检查点	2	2
+plans/kosmo-0.1.md	anchor	锁定面归属	1	2
+plans/kosmo-0.1.md	anchor	crate-与工作区的出现时点	1	1
+plans/kosmo-0.1.md	anchor	kosmo01f04-跨项目接口if-03-约定if-12-v1显示栈与-gui-需求提案协议-v0-与设备端口-v0-的登记对-krepi-的显示与设备需求-v1	1	1
+plans/kosmo-0.1.md	anchor	暂定隔离	1	1
+progress/projects/kosmo-0.1.md	anchor	发现登记	12	18
+progress/projects/kosmo-0.1.md	anchor	待负责人决定	7	8
+progress/projects/kosmo-0.1.md	anchor	版本检查点	1	1
+plans/kyto-0.1.md	anchor	推进队列	20	25
+plans/kyto-0.1.md	anchor	kyto01e00-两族产品屏键盘与电源的比较与选型	5	5
+plans/kyto-0.1.md	anchor	kyto01h00-hil-首版	5	5
+plans/kyto-0.1.md	anchor	依赖	2	4
+plans/kyto-0.1.md	anchor	kyto01m00-工具与结构草模	2	2
+plans/kyto-0.1.md	anchor	共用判据	2	2
+plans/kyto-0.1.md	anchor	任务	1	1
+progress/projects/kyto-0.1.md	anchor	发现登记	11	15
+progress/projects/kyto-0.1.md	anchor	待负责人决定	9	10
+progress/projects/kyto-0.1.md	anchor	样件登记	8	10
+progress/projects/kyto-0.1.md	anchor	下一步	1	1
+progress/projects/kyto-0.1.md	anchor	已处置	1	1
+plans/koine-0.2.md	anchor	推进队列	2	3
+plans/koine-0.2.md	anchor	阶段门	1	1
+progress/projects/koine-0.2.md	anchor	发现登记	2	2
+progress/projects/koine-0.2.md	anchor	下一步	1	1
+progress/projects/koine-0.2.md	anchor	待负责人决定	1	1
+plans/krepi-id-migration.md	anchor	随-kosmo-显示栈定位的计划变更2026-11-09	32	41
+plans/krepi-id-migration.md	anchor	拆分-krepi01f00t04-的计划变更2026-11-10	7	12
+plans/krepi-id-migration.md	anchor	krepi01v01t01-开工时的计划变更2026-11-23	5	10
+plans/krepi-id-migration.md	anchor	krepi01f04t08-开工时的计划变更2026-11-11	4	9
+plans/krepi-id-migration.md	anchor	krepi01v01t01-批-1-中的计划变更2026-11-23	7	8
+plans/krepi-id-migration.md	anchor	krepi01v01t02-开工时的计划变更2026-11-23	5	8
+plans/krepi-id-migration.md	anchor	f01-决策2026-11-05	7	7
+plans/krepi-id-migration.md	anchor	krepi01f02t01-开工时的计划变更2026-11-19	2	7
+plans/krepi-id-migration.md	anchor	kyto-长期版本-adr-的随附变更2026-11-11	5	7
+plans/krepi-id-migration.md	anchor	2026-11-06-随-kalyx-立项的随附变更	4	6
+plans/krepi-id-migration.md	anchor	krepi01v00t05-批-3-之前的计划变更2026-11-14	5	6
+plans/krepi-id-migration.md	anchor	随硬件线启动的计划变更2026-11-08	5	6
+plans/krepi-id-migration.md	anchor	01-计划变更2026-11-08	4	5
+plans/krepi-id-migration.md	anchor	2026-11-08-随-kalyx-02-实例化的随附变更	4	5
+plans/krepi-id-migration.md	anchor	krepi01f02t04-开工时的计划变更2026-11-09	2	5
+plans/krepi-id-migration.md	anchor	casxi-build-的-pr-不计预算2026-11-08	4	4
+plans/krepi-id-migration.md	anchor	krepi01f01t04-d4-的停止条件读法2026-11-15	3	4
+plans/krepi-id-migration.md	anchor	内核工作区-crate-布局的计划变更2026-11-08	3	4
+plans/krepi-id-migration.md	anchor	随-kosmo-长期规划的随附变更2026-11-09	4	4
+plans/krepi-id-migration.md	anchor	f01t00-的规则单独成页2026-11-05	3	3
+plans/krepi-id-migration.md	anchor	krepi-长期规划与版本结构2026-11-17	2	3
+plans/krepi-id-migration.md	anchor	krepi01f00t06-与-krepi01f02t00-批-1-期间的计划变更2026-11-08	3	3
+plans/krepi-id-migration.md	anchor	krepi01f02t00-开工时的计划变更2026-11-08	2	3
+plans/krepi-id-migration.md	anchor	krepi01f02t01-批-3-中的计划变更2026-11-21	3	3
+plans/krepi-id-migration.md	anchor	krepi01f03t08-开工时的计划变更2026-11-10	1	3
+plans/krepi-id-migration.md	anchor	krepi01f04t08-批-3-中的计划变更2026-11-12	3	3
+plans/krepi-id-migration.md	anchor	krepi01v01t01-续做前的计划变更2026-11-24	3	3
+plans/krepi-id-migration.md	anchor	可移植性的原则与-risc-v-具名目标2026-11-24	2	3
+plans/krepi-id-migration.md	anchor	改写三仓历史2026-11-04	3	3
+plans/krepi-id-migration.md	anchor	krepi01f00t05-开工时的计划变更2026-11-20	2	2
+plans/krepi-id-migration.md	anchor	krepi01f02t01-批-2-的规范增补2026-11-21	2	2
+plans/krepi-id-migration.md	anchor	krepi01f03t09-开工时的计划变更2026-11-10	1	2
+plans/krepi-id-migration.md	anchor	krepi01v01t00-页表逻辑证明侧的上限2026-11-19	2	2
+plans/krepi-id-migration.md	anchor	公开仓库不写私有仓库检索2026-11-04	2	2
+plans/krepi-id-migration.md	anchor	补登-krepi01f00t08actions-设置收紧2026-11-08	2	2
+plans/krepi-id-migration.md	anchor	证明门按需求清单渐进实现2026-11-05	1	2
+plans/krepi-id-migration.md	anchor	随-kyma-并入-kyto-的计划变更2026-11-10	2	2
+plans/krepi-id-migration.md	anchor	01-计划变更2026-11-03	1	1
+plans/krepi-id-migration.md	anchor	adr-0039-的随附变更2026-11-11	1	1
+plans/krepi-id-migration.md	anchor	adr-0050-满足-adr-0049-决策-8-的前提2026-11-16	1	1
+plans/krepi-id-migration.md	anchor	f01-决策结论写入-krepi-架构页2026-11-04	1	1
+plans/krepi-id-migration.md	anchor	formal-calibration-每周结果交-krepi01v00t052026-11-10	1	1
+plans/krepi-id-migration.md	anchor	krepi01f00t06-批-3-之前的计划变更2026-11-09	1	1
+plans/krepi-id-migration.md	anchor	krepi01f00t08-d3-的计划变更2026-11-10	1	1
+plans/krepi-id-migration.md	anchor	krepi01f02t01-批-1-的规范增补2026-11-19	1	1
+plans/krepi-id-migration.md	anchor	krepi01v01t00-开工时的计划变更2026-11-16	1	1
+plans/krepi-id-migration.md	anchor	宿主工具用成熟-crate2026-11-05	1	1
+plans/krepi-id-migration.md	anchor	文字修正2026-11-08	1	1
+plans/krepi-id-migration.md	anchor	新增-krepi01v00t12已提交登记的测试2026-11-14	1	1
+plans/krepi-id-migration.md	anchor	新增-krepi01v00t13金丝雀的期限与上限随登记2026-11-18	1	1
+plans/krepi-id-migration.md	anchor	新增-krepi01v00t14koine-旧架构页交来的内核与形式化文档2026-11-19	1	1
