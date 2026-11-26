@@ -101,6 +101,11 @@ describe('the findings a bundle defines', () => {
     const deleted = entities.map(e => ({ ...e, present: false })) as Entity[];
     expect(definedFindings(deleted).size).toBe(0);
     expect(definedFindings([...deleted, entities[0]])).toEqual(new Set([(entities[0] as { number: string }).number]));
+    // A row moved to the sub-table of disposed rows is still on its page; an owner decision is no finding.
+    const disposed = { ...entities[0], state: 'resolved', resolvedTable: true } as Entity;
+    expect(definedFindings([disposed])).toEqual(new Set([(entities[0] as { number: string }).number]));
+    const decision = { ...entities[0], kind: 'owner-decision', state: 'decided' } as unknown as Entity;
+    expect(definedFindings([decision]).size).toBe(0);
   });
 });
 
