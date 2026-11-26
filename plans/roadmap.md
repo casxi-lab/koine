@@ -44,3 +44,5 @@ UI 侧自 2026-11-08 由 kosmo 立项承担（[ADR-0030](../docs/decisions/0030-
 - R04 的草图、R05 的纸模/尺寸研究可提前，纸模与尺寸草模已在 kyto 0.1；真实硬件、设计规则、电气和试装分别验证。整机的供电/散热/接口空间按 CM5 与 kyto 载板确定（ADR-0039），不能沿用 Pi 5 整板或旧板的假设。
 - [CAS 协同设计](../docs/architecture/cas-system-codesign.md) 从 R02 负载画像与参考实现开始，随后验收系统总预算、标准同步/嵌套并行、数据生命周期、增量呈现及汇编后端；R05/R06 加入持续热/能耗对照。
 - 启动对应工作时再创建组件仓库和 Project，kosmo 与 kalyx 是 ADR-0017 批准的例外，kamp、krino 与 kyklo 是 ADR-0029 批准的例外（只建仓）；kyto 随硬件线启动立项并建仓（ADR-0031；kyma 已于 2026-11-10 并入，ADR-0036），不是例外；不把 CAP 自动变成仓库，也不为每个提交/测试新建 Milestone。采购、制板、发布按实际任务范围执行。
+
+探测（不合并）：[System 计划](../archive/plans/archive/system.md)。
