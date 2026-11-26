@@ -106,6 +106,9 @@ describe('the findings a bundle defines', () => {
     expect(definedFindings([disposed])).toEqual(new Set([(entities[0] as { number: string }).number]));
     const decision = { ...entities[0], kind: 'owner-decision', state: 'decided' } as unknown as Entity;
     expect(definedFindings([decision]).size).toBe(0);
+    // Every stage status page counts, another project's and another stage's as well.
+    const elsewhere = { ...entities[0], project: 'krepi', version: 'krepi@0.1' } as Entity;
+    expect(definedFindings([elsewhere])).toEqual(new Set([(entities[0] as { number: string }).number]));
   });
 });
 
