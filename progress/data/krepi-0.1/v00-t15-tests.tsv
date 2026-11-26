@@ -12,7 +12,7 @@ T10	G-25	陈述被换	负例	D2	lanes	单元测试（comparator，按道）：�
 T11	G-25	多一条公理	负例	D2	lanes	单元测试（comparator，按道）：本道的 comparator 单元 REJECTED
 T12	G-25	一条已证陈述不在任何一道的 comparator 单元中	负例	D2	lanes	单元测试（`formal merge`）：合并有问题，不给出完整门结论
 T13	G-25	一条已证陈述在两道的 comparator 单元中	负例	D2	lanes	单元测试（`formal merge`）：同 T12
-T14	G-25	`permitted_axioms` 取自另一道的收据	负例	D2	lanes	单元测试（comparator，按道）：运行目录中另有一道的收据时，本道只取本道的审计；取了别道的即 TOOL_FAILURE
+T14	G-25	`permitted_axioms` 取自另一道的收据	负例	D2	lanes	单元测试（comparator，按道）：运行目录中另有一道的基础轮记录时，本道的 comparator 只读本道的那一份，`permitted_axioms` 取自它的审计；本道的记录缺失、不止一份或道名不符即 TOOL_FAILURE
 T15	G-38	校准目标上运行 1 次并写出结果文件	例	D4	mutants	源码变异 PR 的 head 上 `formal-calibration` 的源码变异作业（标签）运行 1 次，上传存活清单
 T16	G-38	存活变异未分类	负例	D4	mutants	单元测试（`formal check`）
 T17	G-38	资格收据属于另一次运行	负例	D4	mutants	单元测试：不运行变异，判 TOOL_FAILURE，不判 VERIFIED
@@ -57,4 +57,4 @@ T55	G-43	目标单元在两个部分都有结论	负例	D3	parts	单元测试（
 T56	G-43	以 `needs` 串接的两个作业按和计入合成墙钟	例	D2	lanes	单元测试（`formal merge`，依赖表中有一条串接）
 T57	G-43	一道的门秒数超过 2,880 s 时标出	例	D2	lanes	单元测试（`formal merge`）
 T58	G-45	在标准 `ubuntu-24.04-arm` 上测资格作业、各道、校准目标的部分与 PR 形式化作业的磁盘峰值、墙钟与内存（测量 1 次）	测量	D6	close	D6 的运行（资格作业与各道）、部分 PR 上的校准运行（校准目标的部分）与最后一个 PR 上的 `formal fast`、`formal guard` 作业；读数写入关闭记录
-T59	G-45	k = 2 的校准目标两个部分合并后，单元与结论与 k = 1 时相同（第 4 项机制的测试）	例	D3	parts	单元测试（校准布局的夹具，假工具）；部分 PR 上的校准运行（k = 3）与 main 上最近一次每周校准（k = 1）的单元与结论逐项相同，作旁证
+T59	G-45	k = 2 的校准目标两个部分合并后，单元与结论与 k = 1 时相同（第 4 项机制的测试）	例	D3	parts	单元测试（校准布局的夹具，假工具）；部分 PR 上的校准运行（k = 3）与 PR 3 合并之前 main 上最近一次每周校准（k = 1）的单元与结论逐项相同，作旁证（运行号写入批 3 记录）
