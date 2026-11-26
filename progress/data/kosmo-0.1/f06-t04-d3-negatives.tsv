@@ -4,6 +4,7 @@ U1	D3	no	同上	`src/` 中 `#[cfg(test)] mod tests` 里 `use std::thread;` 之�
 U2	D3	no	同上	`kosmo-testkit` 的 `src/` 中 `use std::time::SystemTime;` 之后 `SystemTime::now()`	报出 1 处（testkit 整个 `src/` 算测试代码）	koine@5f304da8:plans/kosmo-0.1.md:295「kosmo 测试代码中 `std::thread::sleep` 与 `SystemTime::now` 的调用为 0（由检查核对，1 个负例）」
 U3	D3	no	同上	`#[cfg(test)] mod tests;` 声明的 `src/x/tests.rs` 中 `std::thread::sleep(d)`	报出 1 处（模块文件随声明计入）	koine@5f304da8:plans/kosmo-0.1.md:295「kosmo 测试代码中 `std::thread::sleep` 与 `SystemTime::now` 的调用为 0（由检查核对，1 个负例）」
 U4	D3	no	同上	`SystemTime` 只作类型（文件修改时间）	不报（正例）	kosmo@7f1d039:framework/scratchpad/tests/memory_only.rs:12「use std::time::SystemTime;」
-U5	D3	no	同上	注释与字符串字面量中的 `std::thread::sleep` 与 `SystemTime::now()`	不报（正例；xtask 自身的夹具字符串照旧）	kosmo@7f1d039:xtask/src/layout/tests.rs:3089「let _ = std::time::SystemTime::now();」
+U5	D3	no	同上	普通注释与字符串字面量中的 `std::thread::sleep` 与 `SystemTime::now()`	不报（正例；xtask 自身的夹具字符串照旧）；文档测试的代码块除外（U8）	kosmo@7f1d039:xtask/src/layout/tests.rs:3089「let _ = std::time::SystemTime::now();」
 U6	D3	no	同上	非测试代码（`#[cfg(test)]` 之外的 `src/`）中的 `std::thread::sleep`	本核对不报（核心库由 K16 拒绝 `std::thread`，边界 crate 靠评审）	koine@5f304da8:plans/kosmo.md:76「K16 平台边界」
 U7	D3	no	同上	PR head 与 main 上的全部测试代码	0 处（判据的“调用为 0”，以 PR 上 check 通过判断）	koine@5f304da8:plans/kosmo-0.1.md:295「kosmo 测试代码中 `std::thread::sleep` 与 `SystemTime::now` 的调用为 0（由检查核对，1 个负例）」
+U8	D3	no	同上	`src/` 中 `///` 代码块（文档测试）里的 `std::thread::sleep(d)`	报出 1 处	kosmo@7f1d039:xtask/src/layout/tests.rs:3089「let _ = std::time::SystemTime::now();」

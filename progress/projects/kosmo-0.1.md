@@ -50,7 +50,7 @@
 | kosmo/0.1/F06/T01 | COMPLETE | PASS | D1–D6 勾选；D5 由[计划变更](../history/kosmo/2026-11-25-f06-t01-plan-change.md)改写；PR 用 3/3；[开工](../history/kosmo/2026-11-25-f06-t01-start.md)、[批 1](../history/kosmo/2026-11-25-f06-t01-batch1.md)、[批 2](../history/kosmo/2026-11-26-f06-t01-batch2.md)、[结案](../history/kosmo/2026-11-26-f06-t01-close.md) |
 | kosmo/0.1/F06/T02 | PLANNED | NOT RUN | 队列第 21 位；dev.1 |
 | kosmo/0.1/F06/T03 | PLANNED | NOT RUN | 队列第 22 位；dev.1 |
-| kosmo/0.1/F06/T04 | IN PROGRESS | NOT RUN | 队列第 20 位；dev.1；纳入 UD-49，登记 UD-90–UD-92；PR 用 0/3；[开工](../history/kosmo/2026-11-26-f06-t04-start.md) |
+| kosmo/0.1/F06/T04 | IN PROGRESS | NOT RUN | 队列第 20 位；dev.1；计入 D1 17、D2 9、D3 1、D5 6；纳入 UD-49，登记 UD-90–UD-93；批 1 → D1、D3，推进 D5；PR 用 0/3；[开工](../history/kosmo/2026-11-26-f06-t04-start.md) |
 | kosmo/0.1/F06/T05 | PLANNED | NOT RUN | 队列第 23 位；dev.1 |
 | kosmo/0.1/F06/T06 | PLANNED | NOT RUN | 队列第 24 位；dev.1；D4 随[计划变更](../history/kosmo/2026-11-24-f06-t06-d4-plan-change.md)改写 |
 | kosmo/0.1/F07/T00 | PLANNED | NOT RUN | 队列第 25 位；dev.1；建议归本任务的发现：UD-74 |
@@ -78,7 +78,7 @@
 
 按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。P0（ADR-0033 的计划变更）与随 ADR-0052 的计划变更（ADR-0053）都不是任务，不占活动位。各项开工前先写开工记录。
 
-1. `kosmo/0.1/F06/T04`（活动，IN PROGRESS，线的主任务）：批 1 → D1、D3；评审按级 1（放行项与放行清单按级 2）；预算 M，≤3 PR，用 0。
+1. `kosmo/0.1/F06/T04`（活动，IN PROGRESS，线的主任务）：批 1 → D1、D3，推进 D5（M1、M2、M5、N1）；评审按级 1（放行项与放行清单按级 2）；预算 M，≤3 PR，用 0。
 2. `kosmo/0.1/F06/T02`（活动，未开工）：依赖已 COMPLETE；文字整形、两款字体、字形缓存与字体覆盖检查；评审按级 1；预算 M，≤3 PR，用 0。
 3. `kosmo/0.1/F08/T01`（活动，未开工）：依赖已 COMPLETE；可信核心纯核心一：视图树与焦点、停止键短按的服务器一段；评审按级 2；预算 M，≤3 PR，用 0。
 
@@ -164,9 +164,10 @@
 | UD-87 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T01` 批 2 | ADR-0045 决策 38 第 3 点 (a)「vello_cpu 在 S2、S5、S6 的全部局部重画都与整帧重画逐字节相同」与决策 50 的局部重画数据出自原型的画法：每个损伤矩形一个矩形尺寸、平移到矩形左上角的 render context。这种画法只在源不透明时与整帧相同：vello_cpu 的 u8 管线在形状内部与边缘的合成公式不同，哪些像素算边缘取决于从 context 原点起算的 tile 网格，kosmo 的合成场景中单像素损伤有 1,985 处差 1。kosmo 改为以目标尺寸记录一次、按矩形以 `RasterizerSettings::offset` 光栅 cut-out（`kosmo@aca7fb7:framework/render/src/vello.rs`，逐字节相同，读作仍是“库的默认画法”、不带 mask），每次调用都记录整个列表一次，帧时间没有测过 | ADR 加不加注记、要不要补测 cut-out 画法的帧时间（只作参考），由下一次 kosmo 计划变更定 | — |
 | UD-88 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T01` 批 2 | 绘制遍为每个画东西的控件加 2 条组命令，为每个有可见子盒的盒再加 2 条，都计入显示列表的命令数上限 16,384（[上限表](../data/kosmo-0.1/f06-t01-d6-bounds.tsv) B1）；B1 的理由只按场景的绘制命令估计，没有计入组：排成完全二叉树的 4,096 个各画 1 个矩形的控件恰为 16,384 条，56 条 63 层的链共 3,529 个控件（在控件树的上限之内）已超出。kosmo 的文档写明组计入上限、超出时绘制遍返回错误 | `kosmo/0.1/F06/T03` 接入布局遍时核对一轮的命令数在上限之内（必要时在盒不需要裁剪与平移时省去它的组；改上限要经计划变更），或下一次 kosmo 计划变更定 | `kosmo/0.1/F06/T03` |
 | UD-89 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T01` 批 2 | `kosmo-ui` 的公开签名带 `kosmo-render` 的类型：`DrawContext::draw` 收 `Command`，绘制遍返回 `DisplayList`，它的错误带 `ListError`。门面以后再导出 `kosmo-ui` 时，要么也再导出 `kosmo-render`（`kosmo/0.1/F06/T01` 开工记录的停止条件），要么由 `kosmo-ui` 再导出这些类型；两种都让 vello_cpu 一支进入 desktop 的锁文件与放行清单，UD-74 写死的数随之变 | 门面再导出 `kosmo-ui` 的任务开工时与 UD-74 一并处置，写明选哪种做法与对 desktop 锁文件、放行清单的影响 | `kosmo/0.1/F07/T00` |
-| UD-90 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 开工 | ADR-0045 决策 48 写外壳在第一轮之前经 P8 取两款字体、交给 `kosmo-text` 的字体集构造函数（`docs/decisions/0045-kosmo-framework-rendering-determinism.md:410`），而 `kosmo-text` 由排在 `kosmo/0.1/F06/T04` 之后的 `kosmo/0.1/F06/T02` 建立，它的任务行（`plans/kosmo-0.1.md:293`）只有字体资产目录与资产清单，没有经 P8 取入、接到外壳这一步；`kosmo/0.1/F06/T04` 只写通用的启动取资源（[读法](../data/kosmo-0.1/f06-t04-readings.tsv) RD11、RD25） | `kosmo/0.1/F06/T02` 开工记录纳入（外壳启动时取到的字体字节交给字体集构造函数；无头后端的资源表取资产目录的字节，`include_bytes!` 或边界 crate 读文件由它定），或下一次 kosmo 计划变更指定 | `kosmo/0.1/F06/T02` |
-| UD-91 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 开工 | `kosmo/0.1/F06/T00` D5 的 `compile_fail` 三例以替身类型核对绘制入口拿不到平台句柄（ADR-0045 决策 26 第 4 点的读法），同一点建议 `kosmo-platform` 建立之后换成真实端口类型（`docs/decisions/0045-kosmo-framework-rendering-determinism.md:225`「建议之后换成真实端口类型」），没有任务行承接；`kosmo/0.1/F06/T04` 不改已验收的测试（TS-15，[读法](../data/kosmo-0.1/f06-t04-readings.tsv) RD23） | 下一次 kosmo 计划变更决定由哪个任务换成真实类型（并入某个 F06 任务或新建 S 级行），或写明替身已足够 | — |
+| UD-90 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 开工 | ADR-0045 决策 48 写外壳在第一轮之前经 P8 取两款字体、交给 `kosmo-text` 的字体集构造函数（`docs/decisions/0045-kosmo-framework-rendering-determinism.md:410`），而 `kosmo-text` 由排在 `kosmo/0.1/F06/T04` 之后的 `kosmo/0.1/F06/T02` 建立，它的任务行（`plans/kosmo-0.1.md:293`）只有字体资产目录与资产清单，没有经 P8 取入、接到外壳这一步；`kosmo/0.1/F06/T04` 只写通用的启动取资源（[读法](../data/kosmo-0.1/f06-t04-readings.tsv) RD11、RD25） | `kosmo/0.1/F06/T02` 开工记录纳入（外壳启动时取到的字体字节交给字体集构造函数；无头后端的资源表取资产目录的字节，`include_bytes!` 嵌入或在边界 crate 中读文件由构造后端的任务定：`kosmo/0.1/F06/T02` 的测试、`kosmo/0.1/F07/T00` 的装配处），或下一次 kosmo 计划变更指定 | `kosmo/0.1/F06/T02` |
+| UD-91 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 开工 | `kosmo/0.1/F06/T00` D5 的 `compile_fail` 三例以替身类型核对绘制入口拿不到平台句柄（ADR-0045 决策 26 第 4 点的读法），同一点建议 `kosmo-platform` 建立之后换成真实端口类型（`docs/decisions/0045-kosmo-framework-rendering-determinism.md:225`「建议之后换成真实端口类型」），没有任务行承接；`kosmo/0.1/F06/T04` 的判据不含这一步（TS-01，[读法](../data/kosmo-0.1/f06-t04-readings.tsv) RD23） | 下一次 kosmo 计划变更决定由哪个任务换成真实类型（并入某个 F06 任务或新建 S 级行），或写明替身已足够 | — |
 | UD-92 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 开工 | [kosmo 交付计划](../../plans/kosmo.md) 的检查表 K1–K18（`plans/kosmo.md:57`「三步执行下表各项」）只列 layout、fetch 与 deps 三步执行的项；`kosmo/0.1/F06/T01` 的金样核对（goldens 一步）与 `kosmo/0.1/F06/T04` 的测试时钟核对（D3）、探针依赖核对（D5，都在 layout 一步）都是 `cargo xtask check` 的检查，却没有 K 行，计划页上看不到它们与交付任务（[读法](../data/kosmo-0.1/f06-t04-readings.tsv) RD24） | 下一次 kosmo 计划变更为这三项加 K 行，或在检查表前写明它只收依赖与布局规则的检查 | — |
+| UD-93 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 开工 | `kosmo/0.1/F07/T00` D3 的调用关系测试要运行 `desktop/` 中的 `kosmo-calc`，只能放在 `desktop/`，而 `desktop/` 的应用层只经门面依赖 `framework/`（`kosmo@7f1d039:layout.toml:68`、`:73`）；`kosmo-testkit` 不是导出 crate、又带 sha2，`kosmo-calc` 的测试开不了框架 crate 的 `call-probes`，也拿不到探针的核对函数，只能由门面转开特性并再导出探针接口，sha2 一支（含 libc）随之进入 `desktop/` 的锁文件与放行清单；`kosmo/0.1/F06/T04` 的探针一遍只在有带探针 crate 或调用关系测试的工作区跑（[读法](../data/kosmo-0.1/f06-t04-readings.tsv) RD18，[探针表](../data/kosmo-0.1/f06-t04-d5-probes.tsv) M6） | `kosmo/0.1/F07/T00` 开工记录与 UD-74、UD-89 一并处置：门面怎样转开 `call-probes` 并再导出 testkit 的探针接口，`desktop/` 的锁文件与放行清单因此加哪些包，以及探针一遍是否在 `desktop/` 跑 | `kosmo/0.1/F07/T00` |
 
 ### 已处置
 
