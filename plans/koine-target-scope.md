@@ -131,14 +131,14 @@
 
 ### 0.2 结构与门
 
-已实例化：4 个里程碑、9 个任务（[实例化记录](../progress/history/koine/2026-11-24-0.2-instantiation.md)）；2026-11-25 的 [计划变更](../progress/history/koine/2026-11-25-g00-t00-plan-change.md) 加 `koine/0.2/C00` 与 `koine/0.2/C00/T00`，共 5 个里程碑、10 个任务。任务行、推进队列与阶段门见 [0.2 阶段计划](koine-0.2.md)。
+已实例化：4 个里程碑、9 个任务（[实例化记录](../progress/history/koine/2026-11-24-0.2-instantiation.md)）；2026-11-25 的 [计划变更](../progress/history/koine/2026-11-25-g00-t00-plan-change.md) 加 `koine/0.2/C00` 与 `koine/0.2/C00/T00`，共 5 个里程碑、10 个任务；同日 DD-117 的 [计划变更](../progress/history/koine/2026-11-25-dd117-plan-change.md) 加 `koine/0.2/A01/T03`，共 5 个里程碑、11 个任务。任务行、推进队列与阶段门见 [0.2 阶段计划](koine-0.2.md)。
 
 | 里程碑 | 名称 | 代码 |
 | --- | --- | --- |
 | `koine/0.2/G00` | 复核与写法（决策） | D05 的复核部分（定“不拆”时含实施部分）、D06、Y05 |
 | `koine/0.2/G01` | 状态页的去重与引文的改指 | D03、D04（krepi 0.1 的页在 `koine/0.2/C00`） |
 | `koine/0.2/A00` | 门 | K03、K04、Y04 的检查脚本一侧 |
-| `koine/0.2/A01` | 修复与预留 | 承接 0.1 的发现与预留行（不关闭代码） |
+| `koine/0.2/A01` | 修复与预留 | 承接 0.1 的发现与预留行，以及承接本版发现 DD-117 新建的 `koine/0.2/A01/T03`（不关闭代码） |
 | `koine/0.2/C00` | 大页面的拆分 | D05 的实施部分；D03、D04 在 krepi 0.1 页上的部分 |
 
 D05 定“拆”时，实施部分由 `koine/0.2/G00/T00` 的 ADR 随附的计划变更新建任务行，本表随之加行：[ADR-0066](../docs/decisions/0066-koine-page-split-review.md) 定“拆”，加 `koine/0.2/C00` 一行。
