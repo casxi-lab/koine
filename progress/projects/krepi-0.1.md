@@ -98,7 +98,7 @@
 | krepi/0.1/V00/T13 | COMPLETE | PASS | D1–D4 均已勾选；krepi #67 `852b53a`（PR 1/1，完整门 1/2）；门 45121110608 VERIFIED，main 推送的收据复核为 CURRENT；金丝雀 45127764198 BROKEN at gate（KD-238）；KD-186、KD-190 已解决；见 [关闭记录](../history/krepi/2026-11-22-v00-t13-close.md)、[开工记录](../history/krepi/2026-11-22-v00-t13-start.md) |
 | krepi/0.1/V00/T14 | PLANNED | NOT RUN | 队列第 85 位；没有验收依赖，不在活动位，未写开工记录；承接 KD-212（koine 的 DD-22，ADR-0058 决策 3；[计划变更](../history/krepi/2026-11-19-v00-t14-plan-change.md)） |
 | krepi/0.1/V01/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #57 `16b05ca`、#59 `5a4e1c2`、#60 `1e664ce`、#61 `179b75c`、#62 `5448b88`；184 条陈述全部已证，门 44577607681 VERIFIED（完整门 1/2）；见 [关闭记录](../history/krepi/2026-11-19-v01-t00-close.md)、[开工记录](../history/krepi/2026-11-16-v01-t00-start.md) |
-| krepi/0.1/V01/T01 | IN PROGRESS | NOT RUN | 队列第 31 位；D1–D6 未勾选，D2 95/190；批 1–3 为 krepi #68、#70、#73（PR 3/7，完整门 2/4，陈述审查 2/3）；批 4 中停止条件 8 的处置取 (a)：批 5 改写 PR 先于批 4 合并；见 [决策记录](../history/krepi/2026-11-25-v01-t01-decision.md)、[停止记录](../history/krepi/2026-11-25-v01-t01-stop.md)、[开工记录](../history/krepi/2026-11-23-v01-t01-start.md) |
+| krepi/0.1/V01/T01 | IN PROGRESS | NOT RUN | 队列第 31 位；D1–D6 未勾选，D2 95/190；批 1–3、5 为 krepi #68、#70、#73、#74（PR 4/7，完整门 2/4，陈述审查 2/3）；批 5 改写已合并（[批 5 记录](../history/krepi/2026-11-25-v01-t01-batch5.md)），下一批是批 4 的 fdt 证明 PR；见 [决策记录](../history/krepi/2026-11-25-v01-t01-decision.md)、[开工记录](../history/krepi/2026-11-23-v01-t01-start.md) |
 | krepi/0.1/V01/T02 | COMPLETE | PASS | D1–D5 均已勾选；krepi #69 `0699670`、#71 `5ffa296`；184 条陈述全部已证，门 45460535723 VERIFIED（完整门 1/2）；见 [关闭记录](../history/krepi/2026-11-24-v01-t02-close.md)、[开工记录](../history/krepi/2026-11-23-v01-t02-start.md) |
 | krepi/0.1/V02/T00 | PLANNED | NOT RUN | 队列第 38 位；依赖均已 COMPLETE；在活动位，未写开工记录 |
 | krepi/0.1/V02/T01 | PLANNED | NOT RUN | 队列第 40 位 |
@@ -150,7 +150,7 @@ krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查�
 不是 linux-aarch64、缺 Docker 或缺固定镜像的主机，本机运行 `cargo xtask check --skip-formal` 与 `cargo xtask formal check`（krepi `AGENTS.md`）。每次开始推进 krepi 时，按 [证明驱动开发规范](../../docs/governance/proof-development.md#常设重验豁免与金丝雀) 查看上次之后的定时运行（金丝雀、校准、门的每周 fresh 运行），写入每周运行记录；上次查看见 [2026-11-24 的记录](../history/krepi/2026-11-24-weekly-runs.md)：门的每周 fresh 运行 45503542779 为 VERIFIED（计划态陈述为 0，记为 CURRENT and fresh）；本库的定时一般晚 6–10 小时。
 
 1. `krepi/0.1/F00/T04`（第 23 位，依赖均已 COMPLETE，在活动位，未开工；负责人的暂停已于 2026-11-21 随 `kyto/0.1/H00` 的关闭记录 koine#586 合入而解除）：Pi 5 HIL 的版本登记表、回归清单与夜间运行，以「HIL 首版」的固定提交可用为判据级前提；预算 M，≤4 PR（krepi 与 ktema 合计）。
-2. `krepi/0.1/V01/T01`（第 31 位，IN PROGRESS，在活动位）：批 4 中停止条件 8 的处置取 (a)（[决策记录](../history/krepi/2026-11-25-v01-t01-decision.md)）。下一批是批 5，即 `krau1` 的改写 PR：`from_boot_memory` 与 `find_node` 改为不在长度加常数时溢出，陈述不动；证明会话写完 U9–U11 后再开。之后是批 4，即 `krau2` 的 fdt 证明 PR（64/64，D2 到 159/190），再照开工记录第 17 项重推。剩余预算：krepi 4 个 PR、完整门 2 次、陈述审查 1 轮。第一个登记正式目标的 PR 合并后，金丝雀第一次有分片行（KD-252）。
+2. `krepi/0.1/V01/T01`（第 31 位，IN PROGRESS，在活动位）：批 5 改写 PR krepi #74 已合并为 `0b78025`（[批 5 记录](../history/krepi/2026-11-25-v01-t01-batch5.md)）。下一批是批 4，即 `krau2` 的 fdt 证明 PR（64/64，D2 到 159/190），在批 5 记录合并后开，再照开工记录第 17 项重推。剩余预算：krepi 3 个 PR、完整门 2 次、陈述审查 1 轮；改写名额已用。第一个登记正式目标的 PR 合并后，金丝雀第一次有分片行（KD-252）。
 3. `krepi/0.1/V02/T00`（第 38 位，依赖均已 COMPLETE，在活动位，未开工）：活动位为第 23、31 位与本项（第 32、33 位已关闭，第 34–36 位预留行空闲，第 37 位还依赖第 23 位）；开工前写开工记录；对象表的 Lean 规格、`specification.md` 与 `proof.md` 初稿与陈述哈希；预算 M，≤3 PR，完整门 ≤2 次，陈述与规格审查 ≤3 轮。
 
 ## 待负责人决定
