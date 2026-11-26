@@ -34,6 +34,7 @@ progress/projects/krepi-0.1.md:277	排序	KD-171：F02/T02 为第 37 位	第 38 
 progress/projects/krepi-0.1.md:288	排序	KD-184：V01/T01 为队列第 31 位	第 32 位	规则推出
 progress/projects/krepi-0.1.md:332–333	其他	KD-269、KD-270 的承接任务为“—”	V00/T15	第75项
 progress/projects/krepi-0.1.md:334	其他	-	新登记 KD-271（fdt 源码变异移出 equality，停止条件 5）	第75项;规则推出
+progress/projects/krepi-0.1.md:335	其他	-	新登记 KD-272（D3 第 1 点减少的 18 个 fdt 登记变异的去向，TS-06）	规则推出
 plans/kalyx-0.2.md:351	别线引用	krepi 到达预警：F04/T07 第 79 位、F06/T00 第 83 位、F06/T01 第 84 位	第 80、84、85 位	规则推出
 progress/projects/kalyx-0.2.md:80	别线引用	F04/T07 第 79 位、F06/T00 第 83 位、F06/T01 第 84 位	第 80、84、85 位	规则推出
 plans/kosmo-0.1.md:124	别线引用	外部输入表的取值：2026-11-23 计划变更后的推进队列	2026-11-25 计划变更（新增 V00/T15）后的推进队列	规则推出

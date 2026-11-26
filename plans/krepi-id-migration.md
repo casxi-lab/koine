@@ -2158,7 +2158,7 @@ krepi/0.1/V01/T01（`plans/krepi-0.1.md:403`）只改下列各处，判据其余
 krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准：
 
 - **基线。** krepi main `162103f`（批 4 的合并）；`0b78025..162103f` 只改 `verification/`，生产代码与批 5 的合并 `0b78025` 相同，表 A 的锚点在 `162103f` 上都恰出现一次。
-- **第 13 项、D1 第 3 点与 D3 第 1 点。** 登记变异由 58 个改为 40 个：page-tables 照旧 29 个；fdt 只登记 11 个，即 `parse-depth-off-by-one`、`find-node-first-sibling`、`memory-ranges-off-by-one`、`hand-over-size-off-by-one`、`find-available-touch-at-end`、`cpus-repeated-id-accepted`、`translate-first-window`、`plan-boot-storage-off-by-one`、`available-ranges-past-reservation`、`span-contains-end-off-by-one`、`max-blob-size-off-by-one`。第 13 项的 `mutants`（29 + 29）读作 11 + 29；D1 第 3 点的“登记变异各 29 个”读作 fdt 11 个、page-tables 29 个；D3 第 1 点的“58 个登记变异”读作这 40 个。[表 A](../progress/data/krepi-0.1/v01-t01-mutants.tsv) 的其余 18 个 fdt 行，`note` 一格以“2026-11-25 计划变更移出登记”开头，不登记。登记 PR 定稿 FDP（第 13 项）时，Mutants 一节的个数与“每个入口行 1 到 3 个”一句照此改写（每行 1 个），不登记的 18 个移出变异表或写明不登记，由登记 PR 写定。选法与推算见记录。
+- **第 13 项、D1 第 3 点与 D3 第 1 点。** 登记变异由 58 个改为 40 个：page-tables 照旧 29 个；fdt 只登记 11 个，即 `parse-depth-off-by-one`、`find-node-first-sibling`、`memory-ranges-off-by-one`、`hand-over-size-off-by-one`、`find-available-touch-at-end`、`cpus-repeated-id-accepted`、`translate-first-window`、`plan-boot-storage-off-by-one`、`available-ranges-past-reservation`、`span-contains-end-off-by-one`、`max-blob-size-off-by-one`。第 13 项的 `mutants`（29 + 29）读作 11 + 29；D1 第 3 点的“登记变异各 29 个”读作 fdt 11 个、page-tables 29 个；D3 第 1 点的“58 个登记变异”读作这 40 个。[表 A](../progress/data/krepi-0.1/v01-t01-mutants.tsv) 的其余 18 个 fdt 行，`note` 一格以“2026-11-25 计划变更移出登记”开头，不登记。登记 PR 定稿 FDP（第 13 项）时，Mutants 一节的个数与“每个入口行 1 到 3 个”一句照此改写（每行 1 个），不登记的 18 个移出变异表或写明不登记，由登记 PR 写定。照 TS-06，减少的这 18 项的去向是发现登记 KD-272（只登记）。选法与推算见记录。
 - **第 8 项与 D3 第 2 点。** fdt 的源码变异只用 `logical` 与 `method`（`cargo xtask formal mutants fdt --operator logical --operator method`）；page-tables 照旧三个算子。krepi `162103f` 上 fdt 由 235 点（`equality` 113、`logical` 104、`method` 18）减为 122 点。停止条件 5 照旧适用于第 17 项的作业在临时分支上的那次运行：仍装不进 14,400 s 时下一个移出 `logical`，只剩 `method` 仍装不进即停止；这次移出的理由登记为 KD-271（停止条件 5 的“写明理由并登记发现”）。
 - **第 17 项与停止条件 2。** 照第 17 项在批 4 之后的重推见停止记录；本变更按同一方法定个数（记录“个数”一节），fdt 不再有证明 PR，批 6 之前不再重推。t 的实测照第 7 项在登记 PR 的临时分支上，t > 1,440 s 时按停止条件 4。page-tables 不改：第 17 项与停止条件 2 只对 fdt，page-tables 还没有证明模块的构建读数，它的 t 照第 7 项实测（理由见记录）。
 - **停止条件 2 末句与停止条件 4。** 不开的批 6 在 krepi/0.1/V00/T15 COMPLETE 之后开；停止条件 4 照旧适用于批 6、批 7 的门运行。
@@ -2173,7 +2173,7 @@ krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准�
   - 推进队列在第 31 位插入 krepi/0.1/V00/T15，原第 31–89 位各加一，共 90 项；队列导言加排序的一句；版本检查点表 `v0.1.0-dev.1` 的任务列加 krepi/0.1/V00/T15，改为 30 项，各检查点的位次列随之顺延（`v0.1.0-dev.1` 为 #1–#16、#21–#24、#26–#34、#38）。
 - [0.1 状态](../progress/projects/krepi-0.1.md)：
   - krepi/0.1/V00 的里程碑行与 krepi/0.1/V00/T15 的状态行（PLANNED，在活动位）；本任务一行（以依赖记 BLOCKED）；原第 31 位起各处的“第 n 位”加一（任务行、“下一步”、OD-K08 一行与发现登记中的位次；“已决定”子表与“已处置”子表是当时的记录，不改）；krepi/0.1/V03/T00 的状态行改为不在活动位；“下一步”第 2–4 项为 krepi/0.1/V00/T15、本任务与 krepi/0.1/V02/T00，原第 4 项（krepi/0.1/V03/T00）删去。
-  - OD-K32 由“待负责人决定”移入“已决定”子表；KD-269、KD-270 的承接任务改为 krepi/0.1/V00/T15，仍为 OPEN；新登记 KD-271；KD-46 引用 krepi/0.1/V00/T04 任务行的 `:390` 顺延为 `:391`。
+  - OD-K32 由“待负责人决定”移入“已决定”子表；KD-269、KD-270 的承接任务改为 krepi/0.1/V00/T15，仍为 OPEN；新登记 KD-271、KD-272；KD-46 引用 krepi/0.1/V00/T04 任务行的 `:390` 顺延为 `:391`。
 - [数据文件](../progress/data/krepi-0.1/README.md)：表 A 的 18 行 `note` 与目录中表 A 一行的“维护”一格；新增附表 `v00-t15-plan-change.tsv` 与它的一行。
 - [任务边界规则](../docs/governance/task-scoping.md#读法表)：读法表 TS-07 第 5 项 krepi 一格的工具与门任务列表加 krepi/0.1/V00/T15。
 - [目标全集](krepi-target-scope.md)：“证明工程与门”一行的 0.1 任务加 krepi/0.1/V00/T15。
@@ -2186,3 +2186,4 @@ krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准�
 
 - KD-269、KD-270：承接任务由“—”改为 krepi/0.1/V00/T15，仍为 OPEN，由它关闭时解决；建议归属一格不改（两条都写明由所选处置新建的 S 级行承接）。
 - KD-271（新登记，OPEN，承接任务“—”）：fdt 的源码变异移出 `equality` 的理由与代价（停止条件 5）。
+- KD-272（新登记，OPEN，承接任务“—”）：D3 第 1 点减少的 18 个 fdt 登记变异与它们不再检验的错误类别（TS-06 减少分母的去向）。
