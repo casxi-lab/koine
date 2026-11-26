@@ -1,0 +1,10 @@
+id	criterion	counted	check	fixture	expected	source
+G1	D4	yes	xtask 的金样核对（静态，只读已跟踪的文件）	内存夹具：`fill-rect` 的金样文件改了 1 个字节，清单未改（手改）	失败 1 条：`framework/render/tests/golden/fill-rect.px: SHA-256 <摘要> differs from MANIFEST; goldens change only through cargo xtask golden`（消息草稿）	koine@cc2f78e2:plans/kosmo-0.1.md:292「手改金样、未引用金样与清单不一致各 1 个负例」
+G2	D4	yes	xtask 的金样核对（静态，只读已跟踪的文件）	内存夹具：清单与文件都有 `orphan`，crate 的测试中没有一处引用这个名字	失败 1 条：`…/MANIFEST: golden orphan is not referenced by any test`（消息草稿）	koine@cc2f78e2:plans/kosmo-0.1.md:292「没有未被引用的金样」
+G3	D4	yes	xtask 的金样核对（静态，只读已跟踪的文件）	内存夹具：清单列出 `missing`，金样目录中没有它的文件	失败 1 条：`…/MANIFEST: golden missing has no file`（消息草稿）	koine@cc2f78e2:plans/kosmo-0.1.md:292「清单的 SHA-256 与文件一致」
+U1	D4	no	xtask 的金样核对（静态，只读已跟踪的文件）	金样目录中有文件 `extra.px`，清单没有它	失败 1 条	koine@cc2f78e2:plans/kosmo-0.1.md:292「清单的 SHA-256 与文件一致」
+U2	D4	no	xtask 的金样核对（静态，只读已跟踪的文件）	清单一行的摘要不是 64 位小写十六进制、字段数不对，或名字不合 `[a-z0-9-]+`	每行失败 1 条	koine@cc2f78e2:plans/kosmo-0.1.md:292「清单的 SHA-256 与文件一致」
+U3	D4	no	xtask 的金样核对（静态，只读已跟踪的文件）	清单中同一名字出现两次，或各行未按名字排序	失败 1 条	koine@cc2f78e2:plans/kosmo-0.1.md:292「清单的 SHA-256 与文件一致」
+U4	D4	no	xtask 的金样核对（静态，只读已跟踪的文件）	测试以金样辅助引用清单中没有的名字 `nowhere`	失败 1 条	koine@cc2f78e2:plans/kosmo-0.1.md:292「没有未被引用的金样」
+U5	D4	no	`kosmo-render` 的金样比较辅助	渲染结果与金样只差 1 个字节	测试失败，报出第一个不同像素的位置与两边的值；比较没有容差参数；摘要由 `cargo xtask golden --verify` 打印	koine@cc2f78e2:plans/kosmo-0.1.md:292「像素金样容差为 0」
+U6	D4	no	`cargo xtask golden`	代码不变时连跑两次更新命令	第二次之后 `git status --porcelain` 为空（本机核对，写进批次记录）	koine@cc2f78e2:plans/kosmo-0.1.md:292「金样只经显式更新命令产生」

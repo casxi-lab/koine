@@ -10,7 +10,7 @@
 
 - 制表符分列，第 1 行是表头，没有注释行与空行，空值写 `-`。
 - 字段中的反斜杠、制表符、换行与回车写作 `\\`、`\t`、`\n`、`\r`。
-- 引文中的 kosmo 位置写作 `kosmo@<提交>:路径:行`，koine 位置相对仓库根。
+- 引文中的 kosmo 位置写作 `kosmo@<提交>:路径:行`，koine 位置相对仓库根；要钉住提交的 koine 引文写作 `koine@<提交>:路径:行`（koine 的行号会随页面改动错位）。
 
 | 文件 | 内容 | 列 | 维护 |
 | --- | --- | --- | --- |
@@ -61,3 +61,13 @@
 | [f06-t00-readings.tsv](f06-t00-readings.tsv) | `kosmo/0.1/F06/T00` 的读法与落点 RD01–RD29：crate 与层、`display/` 工作区、共享类型、几何与确定性、焦点代次与 epoch、`NamedKey`、遍数与一轮函数、控件树的上限、不变式与随机测试、结果槽、时钟与定时、脚本与事件处理记录、焦点核对、传播、命中测试、键位表、平台边界一列与类别、K16、`compile_fail`、UD-75 与 UD-61、UD-62、评审级别、D6 与组件表、批次、随改的 kosmo 文档、开工时的 check 用时 | `id`、`criterion`、`item`、`reading`、`source` | 开工记录冻结，共 29 项，此后不放宽；改读法先经级 1 评审，改写判据的按 TS-06 走计划变更，涉及 L2、L4–L7 已定文字的按开工记录的停止条件交负责人；引文中 koine 的行号按 `735923c8` |
 | [f00-t05-plan-change.tsv](f00-t05-plan-change.tsv) | 2026-11-25 新增 `kosmo/0.1/F00/T05` 的[计划变更](../../history/kosmo/2026-11-25-f00-t05-plan-change.md)要跟着改的各处，按跟踪约定的八类与另三类（任务行、规则、决定）逐处列出 | `id`、`class`、`file`、`place`、`change` | 随计划变更记录冻结，C01–C36 |
 | [f00-t05-readings.tsv](f00-t05-readings.tsv) | `kosmo/0.1/F00/T05` 的读法与落点 RD01–RD08：改名清单、不变的部分、检查的判定、测试夹具、规则写在哪里、检索、批次与 TS-15、check 用时 | `id`、`criterion`、`item`、`reading`、`source` | 开工记录冻结，共 8 项，此后不放宽；改读法先经级 1 评审，改写判据的按 TS-06 走计划变更 |
+| [f06-t01-d1-primitives.tsv](f06-t01-d1-primitives.tsv) | `kosmo/0.1/F06/T01` D1 的显示列表图元 P1–P6 与整表用例 L1（两次光栅化）、L2（1,000 组随机损伤） | `id`、`criterion`、`counted`、`kind`、`name`、`command`、`semantics`、`golden`、`consumer`、`source` | 开工记录冻结，共 8 项，全部计入 D1（N = 6），此后只减不增；命令名是暂名；koine 的引文钉在 `cc2f78e2` |
+| [f06-t01-d2-scenes.tsv](f06-t01-d2-scenes.tsv) | `kosmo/0.1/F06/T01` D2 的渲染器接口场景 R1–R6：vello_cpu 与逐像素参考实现逐字节比较 | `id`、`criterion`、`counted`、`name`、`content`、`commands`、`why`、`source` | 开工记录冻结，共 6 项（M），全部计入 D2，此后只减不增 |
+| [f06-t01-d2-entries.tsv](f06-t01-d2-entries.tsv) | `kosmo/0.1/F06/T01` D2 的放行条目：ADR-0045 决策 49 第 1、5 行（E1 vello_cpu、E2 libm）与 guillotiere 的许可例外（E3） | `id`、`criterion`、`counted`、`kind`、`package`、`version`、`default_features`、`features`、`resolved_features`、`crate`、`note`、`source` | 开工记录冻结，共 3 项，E1、E2 计入 D2；换版本或特性照决策 49 的冻结含义单独成 PR |
+| [f06-t01-d2-closure.tsv](f06-t01-d2-closure.tsv) | `kosmo/0.1/F06/T01` 加入 E1、E2 之后 `framework/` 按两个目标解析的 crates.io 包 A01–A43，与 xtask 为 `sha2` 新增的 XT01–XT09：许可、构建脚本、过程宏、解析后特性、`crates`、是否编译、相对开工时的改动与所在工作区 | `id`、`criterion`、`counted`、`package`、`version`、`license`、`build_script`、`proc_macro`、`resolved_features`、`crates`、`compiled`、`change`、`workspace` | 开工记录冻结，共 52 项，不计入；2026-11-25 以 Cargo 1.99.0 的 `cargo metadata --all-features --filter-platform` 与 `cargo tree` 实测，传递依赖取 ADR 测量的版本（读法 RD03）；批 1 的放行清单与它不同即按开工记录的停止条件处理 |
+| [f06-t01-d3-formats.tsv](f06-t01-d3-formats.tsv) | `kosmo/0.1/F06/T01` D3 的像素格式 F1–F4：每像素字节数、字节或位布局与核对 | `id`、`criterion`、`counted`、`format`、`bpp`、`layout`、`check`、`source` | 开工记录冻结，共 4 项（K），全部计入 D3；增删格式是 L7 的改动 |
+| [f06-t01-d4-negatives.tsv](f06-t01-d4-negatives.tsv) | `kosmo/0.1/F06/T01` D4 金样治理的负例：计入的 G1–G3（手改金样、未引用金样、清单不一致）与不计入的 U1–U6 | `id`、`criterion`、`counted`、`check`、`fixture`、`expected`、`source` | 开工记录冻结，共 9 项，`counted` 为 `yes` 的 3 项计入 D4，此后只减不增；消息片段与文件名是草稿 |
+| [f06-t01-d5-rules.tsv](f06-t01-d5-rules.tsv) | `kosmo/0.1/F06/T01` D5 的跨主机确定性规则 X1–X12（ADR-0045 决策 47，X1 即决策 44）：规则、落点与核对 | `id`、`criterion`、`counted`、`rule`、`landing`、`check`、`source` | 开工记录冻结，共 12 项（J），全部计入 D5 |
+| [f06-t01-d5-checks.tsv](f06-t01-d5-checks.tsv) | `kosmo/0.1/F06/T01` D5 的确定性检查（UD-46）的夹具 C1–C12 | `id`、`criterion`、`counted`、`check`、`fixture`、`expected`、`source` | 随同一 PR 的计划变更与开工记录冻结，共 12 项，`counted` 为 `yes` 的 10 项计入 D5；夹具是草稿 |
+| [f06-t01-d6-bounds.tsv](f06-t01-d6-bounds.tsv) | `kosmo/0.1/F06/T01` D6 的上限 B1–B6：命令数、缓冲尺寸、负载、损伤矩形数、坐标范围与 NaN，各写理由与负例 | `id`、`criterion`、`counted`、`bound`、`value`、`reason`、`negative`、`source` | 开工记录冻结，共 6 项，B2 的负例计入 D6（任务行计 1 个负例），B1 的负例照测、不计入，此后不放宽 |
+| [f06-t01-readings.tsv](f06-t01-readings.tsv) | `kosmo/0.1/F06/T01` 的读法与落点 RD01–RD29：crate 与层、放行与闭包、传递依赖的版本、渲染器接口、参考实现、图元与金样、格式与缓冲、损伤区域、转换、金样治理、规则文档、跨主机比较、确定性检查、上限、feature 文档与范围页、绘制遍、各发现的处置、评审级别、批次与 check 用时 | `id`、`criterion`、`item`、`reading`、`source` | 开工记录冻结，共 29 项，此后不放宽；改读法先经级 1 评审（D4 的金样规则级 2），改写判据的按 TS-06 走计划变更 |
