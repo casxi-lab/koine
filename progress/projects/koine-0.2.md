@@ -10,31 +10,33 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.2/G00 | IN PROGRESS | NOT RUN | 复核与写法（决策）；3 个任务；T00 已开工 |
+| koine/0.2/G00 | IN PROGRESS | NOT RUN | 复核与写法（决策）；3 个任务；T00 COMPLETE |
 | koine/0.2/G01 | PLANNED | NOT RUN | 状态页的去重与引文的改指；1 个任务 |
 | koine/0.2/A00 | IN PROGRESS | NOT RUN | 门；2 个任务；T00 已开工 |
 | koine/0.2/A01 | PLANNED | NOT RUN | 修复与预留；3 个任务（T02 为预留行） |
+| koine/0.2/C00 | PLANNED | NOT RUN | 大页面的拆分；1 个任务（[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)新建） |
 
 ## 任务
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.2/G00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-25-g00-t00-start.md)（纳入 0.1 的 [DD-29](koine-0.1.md#已处置)）；[批 1](../history/koine/2026-11-25-g00-t00-batch1.md) 勾选 D1、D2，交付[比较提案](../../docs/proposals/koine-page-split.md)；D3–D5 待 OD-D74–OD-D76；预算 2 批，用 1 |
+| koine/0.2/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0066；[开工](../history/koine/2026-11-25-g00-t00-start.md)（纳入 0.1 的 DD-29）、[批 1](../history/koine/2026-11-25-g00-t00-batch1.md)、[关闭](../history/koine/2026-11-25-g00-t00-close.md)、[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)；登记 DD-120、DD-121、DD-130、DD-131；预算 2 批，用 2 |
 | koine/0.2/G00/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-103、DD-106](koine-0.1.md#发现登记) 与本页的 DD-115 |
 | koine/0.2/G00/T02 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-09、DD-107](koine-0.1.md#发现登记) |
-| koine/0.2/G01/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-30、DD-39](koine-0.1.md#发现登记) |
+| koine/0.2/G01/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-30、DD-39](koine-0.1.md#发现登记)；krepi 0.1 的页改由 `koine/0.2/C00/T00`（[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)） |
 | koine/0.2/A00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-25-a00-t00-start.md)（纳入 0.1 的 [DD-02、DD-93](koine-0.1.md#已处置)）；判据未勾选；预算 ≤2 个 `atlas/` 的 PR，用 0 |
 | koine/0.2/A00/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-99、DD-102、DD-110、DD-113](koine-0.1.md#发现登记) |
 | koine/0.2/A01/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-21、DD-85、DD-92、DD-101、DD-104、DD-105、DD-111](koine-0.1.md#发现登记) |
 | koine/0.2/A01/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-96、DD-108、DD-109](koine-0.1.md#发现登记) |
 | koine/0.2/A01/T02 | PLANNED | NOT RUN | 预留，已处置 0 项 |
+| koine/0.2/C00/T00 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)新建（[ADR-0066](../../docs/decisions/0066-koine-page-split-review.md)）；承接 0.1 的 [DD-30](koine-0.1.md#发现登记) 中 krepi 的 7 处 |
 
 ## 下一步
 
 按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出；P0（实例化 PR）不是任务，不占活动位。
 
 1. `koine/0.2/A00/T00`（A 线，活动，已开工）：批 1（登记表与门），D1、D2、D6；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
-2. `koine/0.2/G00/T00`（G/C 线，活动，已开工）：批 2（ADR），D3–D6；剩余预算 M，≤2 批，用 1。
+2. `koine/0.2/G00/T02`（G/C 线，活动，未开工）：开工记录与批 1（比较提案：D1、D2、D4 的候选）；剩余预算 M，≤2 批，用 0。
 
 ## 待负责人决定
 
@@ -42,9 +44,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-D74 | 大页面拆不拆、怎样拆（目标全集 D05 的复核）：krepi 0.1 的计划与状态页按里程碑拆；五个当前阶段状态页的“已处置”子表移出常读文档；不拆（[比较提案](../../docs/proposals/koine-page-split.md#拆分d3)） | `koine/0.2/G00/T00` D3；定“拆”时 `koine/0.2/G01/T00` D1 由随附的计划变更改写 | 推荐 krepi 0.1 两页按里程碑拆：开工提交上 krepi 的必读量现值 1,232,276 降到 819,227，按两种日增到上限 20.41 / 26.65 天，不拆为 3.26 / 4.25 天；决定前批 2 不开，其余任务照常 |
-| OD-D75 | koine 的线数（ADR-0054 复核条件第 1 条）：维持至多 2 条线；改为 1 条线（[比较提案](../../docs/proposals/koine-page-split.md#线数d4)） | `koine/0.2/G00/T00` D4 | 推荐维持至多 2 条线：W1 中 koine 0.1 状态页的文本冲突 6 次、跨线 5 次，都在分支上的合并中解决，PR 的合并上并发为 0；决定前照读法表 koine 一列 TS-17 一格 |
-| OD-D76 | `context` 的规则（0.1 的 DD-29，ADR-0056 复核条件第 2 条）：不改；截断次序改为 `context` 先于组件与依赖；大的 Markdown 文件只以节锚点列入并加检查（[比较提案](../../docs/proposals/koine-page-split.md#上下文清单d5)） | `koine/0.2/G00/T00` D5；`koine/0.2/A01/T01` D1 照结论改切片 | 推荐不改：36 份中 31 份的 `context` 被截，原因是 65,536 字节的切片上限，不是条数；决定前 `koine/0.2/A01/T01` 不开工（它依赖本任务） |
 
 ### 已决定
 
@@ -55,6 +54,11 @@
 | OD-D71 | 2026-11-25 | 实例化 PR（koine#670）检查通过之后问一题，选推荐项：批准合并，含写作者加的 `koine/0.2/G00/T02` 写 ADR-0056 复核条件第 4 条的结论（负责人选“批准合并，含 ADR-0056 第 4 条那一处 (Recommended)”，另两项为“批准，但去掉 ADR-0056 第 4 条那一处”“先不合并”） | [实例化记录](../history/koine/2026-11-24-0.2-instantiation.md#负责人的决定) |
 | OD-D72 | 2026-11-25 | `koine/0.2/G00/T00` 开工之前问两题，都选推荐项：先开 `koine/0.2/G00/T00`（另两项为“两条线依次都开”“先开 `koine/0.2/A00/T00`”）；开工记录用作者 1 + 复核 1，复核提交改正时另加 1 名核对（另两项为“会话自己写 + 复核 1”“作者 1 + 复核 2”） | [开工记录](../history/koine/2026-11-25-g00-t00-start.md#负责人的决定) |
 | OD-D73 | 2026-11-25 | `koine/0.2/G00/T00` 批 1 之前问两题，都选推荐项：该批用数据 1 + 写作 1 + 复核 1，复核提交改正时另加 1 名核对（另两项为“作者 1 + 复核 1”“数据 1 + 2 份独立提案 + 评委 1 + 复核 1”）；`koine/0.2/A00/T00` 的开工记录在该批的工作流运行时同时写，作者 1 + 复核 1，复核提交改正时另加 1 名核对（另两项为“等 G00/T00 批 1 合并之后”“先不开 A 线”） | [开工记录](../history/koine/2026-11-25-a00-t00-start.md#负责人的决定) |
+| OD-D74 | 2026-11-25 | `koine/0.2/G00/T00` 批 1 之后问 D3（拆分），选推荐项：krepi 0.1 的阶段计划与状态页按里程碑拆，原路径留作索引页，编号与锚点不变，实施由计划变更新建 C 主线任务（负责人选“krepi 0.1 两页按里程碑拆 (Recommended)”，另两项为“‘已处置’子表移出常读文档”“不拆”） | [ADR-0066](../../docs/decisions/0066-koine-page-split-review.md) 决策 1–11 |
+| OD-D75 | 2026-11-25 | 同一次问 D4（线数），选推荐项：维持至多 2 条线，读法表 koine 一列 TS-17 一格不改，下一版以同法再复核（负责人选“维持至多 2 条线 (Recommended)”，另一项为“改为 1 条线”） | [ADR-0066](../../docs/decisions/0066-koine-page-split-review.md) 决策 12、13 |
+| OD-D76 | 2026-11-25 | 同一次问 D5（`context`，0.1 的 DD-29），选推荐项：20 项上限、节锚点与截断次序都不改，`koine/0.2/A01/T01` 照默认改法，DD-120 交 `koine/0.2/G00/T02`（负责人选“不改 (Recommended)”，另两项为“截断次序改为 context 先于组件与依赖”“大的 Markdown 文件只以节锚点列入并加检查”） | [ADR-0066](../../docs/decisions/0066-koine-page-split-review.md) 决策 14–16 |
+| OD-D79 | 2026-11-25 | 与 OD-D74–OD-D76 同一次问 DD-116、DD-117 的处置：选“现在为 DD-117 加任务行”，不是推荐项（推荐项为“维持 OPEN，到 0.3 实例化时处置 (Recommended)”，另一项为“为 DD-116 给 CI 读私有仓库的凭据”）；DD-117 的任务行（A 线）由之后的计划变更新建，DD-116 维持 OPEN | [关闭记录](../history/koine/2026-11-25-g00-t00-close.md#负责人的决定) |
+| OD-D80 | 2026-11-25 | 批 2 之前问三题，都选推荐项：批 2 用作者 1 + 审查 1，审查提交改正时再加 1 名核对（另两项为“作者 1 + 审查 2”“会话自己写 + 审查 1”）；DD-117 的计划变更在批 2 合并之后再写（另两项为“与批 2 同时写”“并进批 2 随附的同一份计划变更”）；那份计划变更用作者 1 + 复核 1，复核提交改正时再加 1 名核对（另两项为“会话自己写 + 复核 1”“作者 1，会话自审”） | [关闭记录](../history/koine/2026-11-25-g00-t00-close.md#负责人的决定) |
 
 ## 发现登记
 
@@ -63,10 +67,12 @@
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
 | DD-115 | 2026-11-24 | OPEN | koine 0.2 [实例化](../history/koine/2026-11-24-0.2-instantiation.md) | `tools/skills/` 中仍以 0.1 为当前版本的几处：`koine-plan-change` 第 9、12、14 步分别链接 [0.1 阶段计划](../../plans/koine-0.1.md) 的“计划变更的检查”、共用判据 DA 与组织原则的“决策用选择题”；`koine-line` 第 10 步写切片已知的限制是 0.1 的 DD-29（`koine/0.2/G00/T00` 处置 DD-29 之后过时）。实例化之后当前版本是 0.2；`tools/skills/README.md` 第 20 行（新发现登在哪一页）已在实例化 PR 中改为当前版本状态页。`koine-review` 第 2、4–6 步链接 0.1 的 DD-88、DD-100，两条留在 0.1 页、仍有效，不在本条 | `koine/0.2/G00/T01` 的 skill 批（它因 D06 要改 skill；同类的 DD-106 由负责人 2026-11-23 定由下一个改 `tools/skills/` 的 G 线任务承接，OD-D49，本条照此）；不影响推送程序 | `koine/0.2/G00/T01` |
-| DD-116 | 2026-11-25 | OPEN | `koine/0.2/A00/T00` [开工](../history/koine/2026-11-25-a00-t00-start.md#发现) | 作业 `extractor` 不读私有的 kamp、krino、kyklo、casxi-cas 与 casxi-system（`koine/0.1/A00/T01` 只匿名克隆四个公开仓库，OD-D64 第 1 题），每个仓库每次一条 warning `repo-missing`（`repository <键> not found at <work>/repos/<键>`）；开工提交 `cc2f78e2` 上 5 条，即 0.1 的 warning 基线第 1–5 条；没有发现编号 | 作为登记表 `extractor-warnings.tsv` 前 5 行的依据（`koine/0.2/A00/T00` D1）；是 CI 只读公开仓库的结果，不是缺陷；CI 改读私有仓库要另加凭据，交负责人决定，不属于 0.2 的任务；某个仓库改为公开并加入克隆时，同一 PR 删去它的登记行；不影响推送程序（本机读 10 个仓库） | — |
-| DD-117 | 2026-11-25 | OPEN | `koine/0.2/A00/T00` [开工](../history/koine/2026-11-25-a00-t00-start.md#发现) | 抽取器的 `search.json` 超出预算：开工提交 `cc2f78e2` 上 3,740,268 字节，预算 2,450,000 字节（`atlas/extractor/search.ts` 的 `SEARCH_BUDGET`），历史记录的搜索文本已在下限 1,024 字节，于是给 warning `search-budget`；即 0.1 的 warning 基线第 6 条（当时 3,672,132 字节）；没有发现编号 | 作为登记表 `extractor-warnings.tsv` 第 6 行的依据（`koine/0.2/A00/T00` D1）；修法（预算、搜索文本的取法或站点的加载）是新的工具工作，不是文档结构变化引起的，不归预留行 `koine/0.2/A01/T02`，也不在 0.2 其他任务的判据之内，交负责人排；修好、warning 消失的 PR 同时删去登记行；warning 级，不挡推送程序 | — |
+| DD-116 | 2026-11-25 | OPEN | `koine/0.2/A00/T00` [开工](../history/koine/2026-11-25-a00-t00-start.md#发现) | 作业 `extractor` 不读私有的 kamp、krino、kyklo、casxi-cas 与 casxi-system（`koine/0.1/A00/T01` 只匿名克隆四个公开仓库，OD-D64 第 1 题），每个仓库每次一条 warning `repo-missing`（`repository <键> not found at <work>/repos/<键>`）；开工提交 `cc2f78e2` 上 5 条，即 0.1 的 warning 基线第 1–5 条；没有发现编号 | 作为登记表 `extractor-warnings.tsv` 前 5 行的依据（`koine/0.2/A00/T00` D1）；是 CI 只读公开仓库的结果，不是缺陷；CI 改读私有仓库要另加凭据，交负责人决定，不属于 0.2 的任务；某个仓库改为公开并加入克隆时，同一 PR 删去它的登记行；不影响推送程序（本机读 10 个仓库）。负责人 2026-11-25 没有选给 CI 凭据（OD-D79，[关闭记录](../history/koine/2026-11-25-g00-t00-close.md#负责人的决定)），本条维持 OPEN | — |
+| DD-117 | 2026-11-25 | OPEN | `koine/0.2/A00/T00` [开工](../history/koine/2026-11-25-a00-t00-start.md#发现) | 抽取器的 `search.json` 超出预算：开工提交 `cc2f78e2` 上 3,740,268 字节，预算 2,450,000 字节（`atlas/extractor/search.ts` 的 `SEARCH_BUDGET`），历史记录的搜索文本已在下限 1,024 字节，于是给 warning `search-budget`；即 0.1 的 warning 基线第 6 条（当时 3,672,132 字节）；没有发现编号 | 作为登记表 `extractor-warnings.tsv` 第 6 行的依据（`koine/0.2/A00/T00` D1）；修法（预算、搜索文本的取法或站点的加载）是新的工具工作，不是文档结构变化引起的，不归预留行 `koine/0.2/A01/T02`，也不在 0.2 其他任务的判据之内，交负责人排；修好、warning 消失的 PR 同时删去登记行；warning 级，不挡推送程序。负责人 2026-11-25 定现在加任务行（OD-D79，不是推荐项）：以计划变更在 0.2 新建一个 A 线任务（改预算、搜索文本的取法或站点的加载，消掉 `search-budget`），那份计划变更在 `koine/0.2/G00/T00` 批 2 合并之后另写（OD-D80，[关闭记录](../history/koine/2026-11-25-g00-t00-close.md#负责人的决定)），承接任务列届时填 | — |
 | DD-120 | 2026-11-25 | OPEN | `koine/0.2/G00/T00` [批 1](../history/koine/2026-11-25-g00-t00-batch1.md) | 开工记录 `context` 中的非 Markdown 文件（`atlas/`、`scripts/` 的源码与测试，实现仓库的代码与工作流）只能整份列出：锚点只用于 `.md`，也不写行号（[ADR-0056](../../docs/decisions/0056-koine-context-and-assignees.md) 决策 3）。`koine@a5ab88d9` 上 36 份带 `context` 的开工记录的切片中，这类条目 130 项、4,150,833 字节，保留 78,129 字节（1.9%）；读数见 [比较提案](../../docs/proposals/koine-page-split.md#上下文清单d5) 的补充 | `koine/0.2/G00/T02` D1 定开工记录 `context` 的行号读法（ADR-0056 复核条件第 4 条）时以此为据；`koine/0.2/G00/T00` 的 D5 只复核 20 项上限、节锚点与截断次序，不处理；不影响推送程序 | `koine/0.2/G00/T02` |
 | DD-121 | 2026-11-25 | OPEN | `koine/0.2/G00/T00` [批 1](../history/koine/2026-11-25-g00-t00-batch1.md)（协调会话合 main 之后的 `--worktree` 数据包） | 以 `--worktree` 读一个把 main 合进来的分支时，抽取器把分支上的提交按行合并到重放的状态页上（`atlas/README.md` Use 一节 `--worktree` 一条），两侧在同一处各加的行全保留、提交一侧在前：批 1 的分支先在 `DD-115` 之后加 `DD-120`，合 main（`DD-116`、`DD-117`）时取两边、`DD-120` 排在最后（合并提交 `74d96bfa`），重放出的页上 `DD-120` 有两行，给 warning `finding-duplicate`（`progress/projects/koine-0.2.md:69`，页上实际只有一行）。复现：本分支 `9fcde741` 上 `npm run -s sync -- --worktree ..`；读同一内容的提交（`--ref`）不重放分支，不出现 | 不影响 CI 与 main（作业 `extractor` 以 `--ref` 读 PR 的测试合并提交与 main 的第一父链）与推送程序，只影响本机以 `--worktree` 核对的读数；`koine/0.2/A00/T00` 的门启用之后，本机核对会把它当作未登记的 warning。建议：A 线的抽取器修复（同一行两侧都加时去重），归预留行还是另定由负责人定；在此之前，合 main 时把两侧加的行按重放的次序排 | — |
+| DD-130 | 2026-11-25 | OPEN | `koine/0.2/G00/T00` [关闭](../history/koine/2026-11-25-g00-t00-close.md#发现) | 交付计划 [任务行与执行](../../plans/koine.md#任务行与执行) 的“跨线协调”一条写 C 主线任务的抽取器改动“先登记归属当前版本预留行的发现，由 A 线修好并上线之后，C 线的这一批才合并”，没有写判据本身要求解析器与拆页同批改的情形（`koine/0.2/G00/T00` 任务行 D3、目标全集 D05，krepi 的要求 (b)）；`koine/0.2/C00/T00` 照 [ADR-0066](../../docs/decisions/0066-koine-page-split-review.md) 决策 8 在同一 PR 改 `atlas/`，以 PR 基点上的抽取器读 head 代替“上线之后再合并”。正文与任务行不一致，以任务行为准（TS-01） | 下一个改 koine 交付计划规则的 G 线任务在该条写明这一情形（只改说法，含义照 ADR-0066 决策 8），或由负责人另定；`koine/0.2/G00/T00` 的 D6 不改交付计划的规则，不处理；不影响推送程序 | — |
+| DD-131 | 2026-11-25 | OPEN | `koine/0.2/G00/T00` [关闭](../history/koine/2026-11-25-g00-t00-close.md#发现) | 不带提交、指向 `plans/krepi-0.1.md` 或 `progress/projects/krepi-0.1.md` 的 `路径:行` 引文，除 krepi 的开工记录与在途记录之外，在 `koine/0.2/C00/T00` 拆分之后行号不再指原文：写作时 main `1ce5c39a` 上现行页 135 处（krepi 0.1 状态页 44、旧编号对照 56、kyto 0.1 状态页 2、kosmo 与 kyto 的目标研究 14、提案 19），kyto 的开工记录 2 处、koine 的 `koine/0.1/C00/T02` 关闭记录 1 处，ADR-0033 与 ADR-0060 各 1 处；[ADR-0066](../../docs/decisions/0066-koine-page-split-review.md) 决策 6 的例外只许改 krepi 的两类记录。kosmo 目标研究的 [共用约定](../../docs/research/kosmo-target-foundations.md) 要求改写所引文字的提交同时更新引用，拆分只移动文字 | 不改写：这两页每次编辑这些行号本来就会漂移；写法属 Y05，由 `koine/0.2/G00/T02` 的 D2 在其开工提交上列为已知；kosmo 研究的 9 处是否随拆分改，由 `koine/0.2/C00/T00` 照共用判据 SC 告知 kosmo 线时问，要改的另作决定；不影响推送程序 | — |
 
 ### 已处置
 

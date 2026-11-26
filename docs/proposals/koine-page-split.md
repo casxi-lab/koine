@@ -1,14 +1,16 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: koine/0.2/G00/T00
 batch: 1
 criteria: [D1, D2, D3, D4, D5]
+decided_by: [ADR-0066]
 ---
 
 # koine 大页面的拆分、线数与上下文清单的复核：比较提案
 
 - **性质**：`koine/0.2/G00/T00` 批 1 的比较提案（[koine 交付计划](../../plans/koine.md#任务行与执行) 的“决策任务”一条）：D3 的候选，各候选对 11 页、两个解析器、回放常读清单与其他文件中链接的影响，对 D1 必读量与 D2 冲突的预计，定“拆”时的规则要点与实施规模；另列 D4 线数与 D5 `context` 的候选与所用读数。三题以选择题问负责人（OD-D74–OD-D76，见 [待负责人决定](#待负责人决定)），回答写进批 2 的 ADR。本提案不是决定，推荐项是起草建议；它不改语料与 `atlas/`，不增加任何任务的交付物或判据（TS-01）。
+- **决定**：负责人 2026-11-25 的回答与采纳见 [ADR-0066](../decisions/0066-koine-page-split-review.md)：OD-D74 取候选 1（读法 (i)），OD-D75 取维持至多 2 条线，OD-D76 取不改，都是推荐项；拆分的规则照下文候选 1 的要点定稿，另加 krepi 线答复的三点要求（ADR-0066 决策 5–7），实施由随附的 [计划变更](../../progress/history/koine/2026-11-25-g00-t00-plan-change.md) 新建 `koine/0.2/C00/T00`，与 `koine/0.2/G01/T00` 对 krepi 页的改写并成一批（ADR-0066 决策 9）。
 - **判据与分母**：任务行见 [0.2 阶段计划](../../plans/koine-0.2.md#koine02g00-复核与写法决策)；细化与分母见 [开工记录](../../progress/history/koine/2026-11-25-g00-t00-start.md#冻结判据)：D1 为 25 个文件，D3 为 11 页（[`g00-t00-d3-pages.tsv`](../../progress/data/koine-0.2/g00-t00-d3-pages.tsv)），D5 为 36 份开工记录。
 - **基线**：下文的读数都在开工提交 koine@`a5ab88d9` 上，九个组件仓库钉在开工记录“基线”一条所列的提交；行号也在这一提交上。
 - **证据**：数据代理照开工记录的口径读出（只读的 git 命令与 `atlas/` 的回放、切片，经 `heavy.sh`），原始输出、脚本与各组的 `summary.md` 在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-02/g00-t00/b1/readings/`（不入库）；长清单入库为 `progress/data/koine-0.2/g00-t00-b1-*.tsv`（[数据目录](../../progress/data/koine-0.2/README.md)），出处与 SHA-256 见 [批 1 记录](../../progress/history/koine/2026-11-25-g00-t00-batch1.md)。标“补充”的数不在开工记录的口径内，只作对照；写作者另算的补充在同一工件目录的 `writer/`。

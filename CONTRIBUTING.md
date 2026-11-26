@@ -26,7 +26,7 @@ koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md
 | 一次操作/验证的事实 | `progress/history/` | 项目页链接准确条目；原始测试工程与产物留在所属仓库 |
 | 外部 ID 与最近同步 | `progress/linear.md` | 旧同步回读归历史，未同步的本地安排明确标注 |
 
-先找到已有的权威专题再补充；同一事实不再追加到多个文件。移动内容后更新所有内部引用；新增文件必须从入口链可达（检查见 [入口可达](docs/governance/documents.md#入口可达)），未来任务不预建空记录。过长的历史按技术主题拆分，原日期/编号/提交/制品身份及限制保持。历史记录与 ADR 的正文不改写；与之并列的例外是迁移冻结材料时，指向被移动文件的链接与反引号路径、不带提交而指向被移动文件的 `路径:行` 引文，以及被移动文件中指向不移动文件的链接只改路径部分，其余文字不动，钉住提交的引用不改（[迁移的例外](docs/governance/documents.md#迁移的例外)，[ADR-0055](docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 12）。
+先找到已有的权威专题再补充；同一事实不再追加到多个文件。移动内容后更新所有内部引用；新增文件必须从入口链可达（检查见 [入口可达](docs/governance/documents.md#入口可达)），未来任务不预建空记录。过长的历史按技术主题拆分，原日期/编号/提交/制品身份及限制保持。历史记录与 ADR 的正文不改写；与之并列的例外是迁移冻结材料时，指向被移动文件的链接与反引号路径、不带提交而指向被移动文件的 `路径:行` 引文，以及被移动文件中指向不移动文件的链接只改路径部分，其余文字不动，钉住提交的引用不改（[迁移的例外](docs/governance/documents.md#迁移的例外)，[ADR-0055](docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 12）；拆分 krepi 0.1 两页的那一批另有一项（同一节第 4 项，[ADR-0066](docs/decisions/0066-koine-page-split-review.md) 决策 6）。
 
 ## 数学式
 
