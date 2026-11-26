@@ -1,15 +1,22 @@
 // The CI entry of the extractor (ci/main.ts, `npm run ci-extract`), against invented repositories
-// and without network access: a koine checkout with a clean commit A and a commit B that adds an
-// ADR whose title the extractor rejects (an error diagnostic), and four component repositories
-// cloned from local directories, the source the tests give in place of GitHub.
+// and without network access. The koine checkout has a commit A without a warning register; a
+// commit C that adds two samples of tests/fixtures/ci/: the copy of the register (six rows) and a
+// status page with the copy of a findings register; a commit D whose register is the sample of
+// the warnings the extractor gives on this invented koine; a commit B that adds an ADR whose title
+// the extractor rejects (an error diagnostic); and a commit E whose register cannot be read. Four
+// component repositories are cloned from local directories, the source the tests give in place of
+// GitHub, or through GitHub's URLs rewritten to them, so that their origins are GitHub's. Where
+// the extractor is replaced, it writes a bundle of the samples' diagnostics and findings, with
+// the run's work directory in the messages.
 
 import { execFile } from 'node:child_process';
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { checkoutTop, ciExtract, CLONED, cloneArgs, diagnosticLine, githubCloneUrl, parseCiArgs, UsageError } from '../../ci/main.ts';
-import type { Core } from '../../shared/model.ts';
+import { checkoutTop, ciExtract, CLONED, cloneArgs, diagnosticLine, githubCloneUrl, parseCiArgs, registerAt, UsageError } from '../../ci/main.ts';
+import { keyText, parseRegister, REGISTER } from '../../ci/warnings.ts';
+import type { Core, Diagnostic, Entity } from '../../shared/model.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const ATLAS = fileURLToPath(new URL('../..', import.meta.url));
@@ -21,24 +28,62 @@ const koine = join(tmp.dir, 'koine');
 const sources = join(tmp.dir, 'sources');
 const source = (key: string) => join(sources, `${key}.git`);
 const heads: Record<string, string> = {};
-let A = '', B = '';
+let A = '', B = '', C = '', D = '', E = '';
 let runs = 0;
 /** A new work directory for each run (the entry wants a new or empty one). */
 const newWork = () => join(tmp.dir, 'work', String(++runs));
 const cacheBefore = process.env.ATLAS_CACHE;
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const fixture = (name: string) => readFileSync(new URL(`../fixtures/ci/${name}`, import.meta.url), 'utf8');
+/** The work directory of the CI job, as in the samples' messages. */
+const RUNNER = '/home/runner/work/_temp/atlas-ci';
+const sampleRows = parseRegister(fixture(REGISTER)).rows;
+
+/**
+ * An extractor that writes a bundle of the samples `diagnostics` and `findings` (file names in
+ * tests/fixtures/ci/), the runner's work directory in the messages replaced by the run's, and
+ * returns `code`.
+ */
+function sampleExtract(diagnostics: string, findings: string, code = 0) {
+  return vi.fn(async (argv: readonly string[], _env: NodeJS.ProcessEnv) => {
+    const out = argv[argv.indexOf('--out') + 1];
+    const work = dirname(out);
+    const diags = (JSON.parse(fixture(diagnostics)) as Diagnostic[]).map(d => ({ ...d, message: d.message.split(RUNNER).join(work) }));
+    const core = { schema: 1, generatedAt: '2026-11-01T12:00:00Z', repos: [], entities: JSON.parse(fixture(findings)) as Entity[], edges: [], diagnostics: diags };
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, 'core.json'), JSON.stringify(core));
+    return code;
+  });
+}
+
 beforeAll(() => {
   // Keep the invented repositories' parses out of the shared parse cache.
   process.env.ATLAS_CACHE = 'off';
   initRepo(koine, 'https://github.com/casxi-lab/koine.git');
   A = commitFiles(koine, { 'README.md': '# koine\n' }, 'first');
+  C = commitFiles(koine, { [REGISTER]: fixture(REGISTER), 'progress/projects/koine-0.2.md': fixture('koine-0.2-findings.md') }, 'a register and a findings register');
+  D = commitFiles(koine, { [REGISTER]: fixture('register-invented.tsv') }, 'the warnings of the invented koine');
   B = commitFiles(koine, { 'docs/decisions/0001-sample.md': '# Not an ADR title\n' }, 'an ADR the extractor cannot read');
+  E = commitFiles(koine, { [REGISTER]: fixture('register-bad-rows.tsv') }, 'a register that cannot be read');
   for (const key of CLONED) {
     initRepo(source(key), `https://github.com/casxi-lab/${key}.git`);
     commitFiles(source(key), { 'README.md': `# ${key}\n` }, `${key} one`);
     heads[key] = commitFiles(source(key), { 'docs/notes.md': 'notes\n' }, `${key} two`);
   }
+});
+
+/**
+ * An environment in which git clones https://github.com/casxi-lab/<key>.git from the local
+ * sources: only the file protocol is allowed, so nothing reaches the network, and the clones'
+ * origin is GitHub's URL as in CI.
+ */
+const viaGithub = (): NodeJS.ProcessEnv => ({
+  ...GIT_ENV,
+  GIT_CONFIG_COUNT: '1',
+  GIT_CONFIG_KEY_0: `url.file://${sources}/.insteadOf`,
+  GIT_CONFIG_VALUE_0: 'https://github.com/casxi-lab/',
+  GIT_ALLOW_PROTOCOL: 'file',
 });
 
 afterAll(() => {
@@ -156,7 +201,8 @@ describe('npm run ci-extract', () => {
     const work = newWork();
     const extract = vi.fn(async (_argv: readonly string[], _env: NodeJS.ProcessEnv) => 0);
     const run = await captured(() => ciExtract(['--rev', A, '--work', work], { ...GIT_ENV, KEEP: 'kept' }, { checkout: koine, cloneUrl: source, extract }));
-    expect(run.result).toBe(0);
+    // The extractor writes no bundle here, so there are no warnings to compare: 1.
+    expect(run.result).toBe(1);
 
     const repos = join(work, 'repos');
     expect(readdirSync(repos).sort()).toEqual(['casxi-build', 'kalyx', 'kosmo', 'krepi', 'kyto']);
@@ -184,6 +230,7 @@ describe('npm run ci-extract', () => {
       `ci-extract: CASXI_REPOS=${repos} npm run sync -- --ref casxi-build=${A} --out ${join(work, 'data')}`,
       'ci-extract: no bundle was written, so there is no warning list',
       'ci-extract: the extractor exited 0',
+      'ci-extract: the warnings cannot be compared with extractor-warnings.tsv without a bundle; exit 1',
     ]);
   });
 
@@ -201,21 +248,16 @@ describe('npm run ci-extract', () => {
     mkdirSync(bin, { recursive: true });
     writeFileSync(join(bin, 'git'), `#!/bin/sh\nprintf '%s\\n' "GIT_TERMINAL_PROMPT=$GIT_TERMINAL_PROMPT $*" >> '${calls}'\nPATH='${process.env.PATH}' exec git "$@"\n`);
     chmodSync(join(bin, 'git'), 0o755);
-    const env: NodeJS.ProcessEnv = {
-      ...GIT_ENV,
-      GIT_TERMINAL_PROMPT: '1',
-      PATH: `${bin}:${process.env.PATH}`,
-      GIT_CONFIG_COUNT: '1',
-      GIT_CONFIG_KEY_0: `url.file://${sources}/.insteadOf`,
-      GIT_CONFIG_VALUE_0: 'https://github.com/casxi-lab/',
-      GIT_ALLOW_PROTOCOL: 'file',
-    };
+    const env: NodeJS.ProcessEnv = { ...viaGithub(), GIT_TERMINAL_PROMPT: '1', PATH: `${bin}:${process.env.PATH}` };
     const work = newWork();
-    const run = await captured(() => ciExtract(['--rev', A, '--work', work], env, { checkout: koine, extract: async () => 0 }));
+    const run = await captured(() => ciExtract(['--rev', C, '--work', work], env, { checkout: koine, extract: sampleExtract('diagnostics.json', 'findings.json') }));
     expect(run.result).toBe(0);
     const repos = join(work, 'repos');
-    expect(readFileSync(calls, 'utf8').trim().split('\n')).toEqual(
-      CLONED.map(key => `GIT_TERMINAL_PROMPT=0 -c credential.helper= clone --quiet --no-checkout https://github.com/casxi-lab/${key}.git ${join(repos, key)}`));
+    expect(readFileSync(calls, 'utf8').trim().split('\n')).toEqual([
+      ...CLONED.map(key => `GIT_TERMINAL_PROMPT=0 -c credential.helper= clone --quiet --no-checkout https://github.com/casxi-lab/${key}.git ${join(repos, key)}`),
+      // Then the register at the revision.
+      `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:${REGISTER}`,
+    ]);
     for (const key of CLONED) {
       expect(run.log, key).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(githubCloneUrl(key))} `)));
       expect(git(join(repos, key), 'config', '--get', 'remote.origin.url').trim(), key).toBe(`https://github.com/casxi-lab/${key}.git`);
@@ -223,50 +265,164 @@ describe('npm run ci-extract', () => {
     }
   });
 
-  it('logs every warning diagnostic one per line and exits 0 without error diagnostics', async () => {
+  it('logs every warning diagnostic one per line and exits 0 when they match the register', async () => {
     const work = newWork();
-    const run = await captured(() => ciExtract(['--rev', A, '--work', work], GIT_ENV, { checkout: koine, cloneUrl: source }));
+    const run = await captured(() => ciExtract(['--rev', D, '--work', work], viaGithub(), { checkout: koine }));
     expect(run.result).toBe(0);
     const core = JSON.parse(readFileSync(join(work, 'data', 'core.json'), 'utf8')) as Core;
     expect(core.repos.map(r => [r.key, r.ref, r.head])).toEqual([
-      ['casxi-build', A, A], ...CLONED.map(key => [key, 'origin/main', heads[key]]),
+      ['casxi-build', D, D], ...CLONED.map(key => [key, 'origin/main', heads[key]]),
     ]);
     expect(core.diagnostics.filter(d => d.level === 'error')).toEqual([]);
 
     const warnings = bundleWarnings(work);
-    const missing = warnings.filter(d => d.code === 'repo-missing');
-    expect(missing.map(d => d.message)).toEqual(PRIVATE.map(key => `repository ${key} not found at ${join(work, 'repos', key)}`));
-    const at = run.log.indexOf(`ci-extract: warning diagnostics: ${warnings.length}`);
+    expect(warnings.filter(d => d.code === 'repo-missing').map(d => d.message)).toEqual(PRIVATE.map(key => `repository ${key} not found at ${join(work, 'repos', key)}`));
+    const rows = parseRegister(fixture('register-invented.tsv')).rows;
+    const at = run.log.indexOf(`ci-extract: warning diagnostics: ${rows.length}`);
     expect(at).toBeGreaterThan(0);
-    expect(run.log.slice(at + 1)).toEqual([...warnings.map(diagnosticLine), 'ci-extract: the extractor exited 0']);
+    expect(run.log.slice(at + 1)).toEqual([
+      ...warnings.map(diagnosticLine),
+      'ci-extract: the extractor exited 0',
+      `ci-extract: extractor-warnings.tsv at ${D}: ${rows.length} row(s); warning diagnostics: ${rows.length}`,
+      'ci-extract: unregistered warnings: 0',
+      'ci-extract: stale rows: 0',
+      'ci-extract: rows with an undefined finding: 0',
+      'ci-extract: the warnings match extractor-warnings.tsv',
+    ]);
     expect(run.log).toContain(`warning: repo-missing: repository kamp not found at ${join(work, 'repos', 'kamp')}`);
   });
 
-  it('reads a clone that fails as an absence: logged, repo-missing, and the run goes on', async () => {
+  it('fails on the warnings of another register, each listed: unregistered and stale', async () => {
+    // At C the register is the copy of koine's: the invented koine gives the five repo-missing
+    // warnings it registers, not its search-budget warning, and seven warnings of its own.
+    const work = newWork();
+    const run = await captured(() => ciExtract(['--rev', C, '--work', work], viaGithub(), { checkout: koine }));
+    expect(run.result).toBe(1);
+    const own = parseRegister(fixture('register-invented.tsv')).rows.filter(r => r.code !== 'repo-missing');
+    const at = run.log.indexOf('ci-extract: the extractor exited 0');
+    expect(run.log.slice(at + 1)).toEqual([
+      `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: 12`,
+      `ci-extract: unregistered warnings: ${own.length}`,
+      ...own.map(r => `unregistered: ${keyText(r)}`),
+      'ci-extract: stale rows: 1',
+      `stale: extractor-warnings.tsv:7: ${keyText(sampleRows[5])}`,
+      'ci-extract: rows with an undefined finding: 0',
+      expect.stringMatching(/^ci-extract: the warnings do not match extractor-warnings\.tsv; /),
+    ]);
+  });
+
+  it('reads a clone that fails as an absence: logged, repo-missing, and an unregistered warning', async () => {
     const work = newWork();
     const nowhere = join(tmp.dir, 'nowhere', 'kalyx');
-    const cloneUrl = (key: string) => (key === 'kalyx' ? nowhere : source(key));
-    const run = await captured(() => ciExtract(['--rev', A, '--work', work], GIT_ENV, { checkout: koine, cloneUrl }));
-    expect(run.result).toBe(0);
+    const cloneUrl = (key: string) => (key === 'kalyx' ? nowhere : githubCloneUrl(key));
+    const run = await captured(() => ciExtract(['--rev', D, '--work', work], viaGithub(), { checkout: koine, cloneUrl }));
+    expect(run.result).toBe(1);
     expect(run.log).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: could not clone kalyx from ${literal(nowhere)} \\(exit 128: .+, \\d+\\.\\d s\\); kalyx is absent$`)));
     expect(existsSync(join(work, 'repos', 'kalyx'))).toBe(false);
     const missing = bundleWarnings(work).filter(d => d.code === 'repo-missing').map(d => d.message);
     expect(missing).toEqual(['kalyx', ...PRIVATE].map(key => `repository ${key} not found at ${join(work, 'repos', key)}`));
     expect(run.log).toContain(`warning: repo-missing: repository kalyx not found at ${join(work, 'repos', 'kalyx')}`);
+    const at = run.log.indexOf('ci-extract: unregistered warnings: 1');
+    expect(at).toBeGreaterThan(0);
+    expect(run.log.slice(at, at + 3)).toEqual([
+      'ci-extract: unregistered warnings: 1',
+      'unregistered: repo-missing\t-\trepository kalyx not found at <work>/repos/kalyx',
+      'ci-extract: stale rows: 0',
+    ]);
   });
 
-  it('exits 1 when an error diagnostic remains, and when koine cannot be read at the revision', async () => {
+  it('exits 1 without comparing when an error diagnostic remains, and when koine cannot be read at the revision', async () => {
     const work = newWork();
     const run = await captured(() => ciExtract(['--rev', B, '--work', work], GIT_ENV, { checkout: koine, cloneUrl: source }));
     expect(run.result).toBe(1);
     expect(run.error).toContainEqual(expect.stringMatching(/^error: adr-title: docs\/decisions\/0001-sample\.md: /));
-    expect(run.log.at(-1)).toBe('ci-extract: the extractor exited 1');
+    expect(run.log.slice(-2)).toEqual(['ci-extract: the extractor exited 1', 'ci-extract: the warnings are not compared with extractor-warnings.tsv, since the extractor failed']);
     expect(run.log).toContain(`ci-extract: warning diagnostics: ${bundleWarnings(work).length}`);
+    expect(run.log.some(l => l.startsWith('ci-extract: unregistered'))).toBe(false);
 
     const gone = newWork();
     const unread = await captured(() => ciExtract(['--rev', 'no-such-rev', '--work', gone], GIT_ENV, { checkout: koine, cloneUrl: source }));
     expect(unread.result).toBe(1);
     expect(unread.warn).toContainEqual(expect.stringMatching(/^error: repo-ref-missing: casxi-build: "no-such-rev" does not resolve/));
-    expect(unread.log.slice(-2)).toEqual(['ci-extract: no bundle was written, so there is no warning list', 'ci-extract: the extractor exited 1']);
+    expect(unread.log.slice(-3)).toEqual([
+      'ci-extract: no bundle was written, so there is no warning list',
+      'ci-extract: the extractor exited 1',
+      'ci-extract: the warnings are not compared with extractor-warnings.tsv, since the extractor failed',
+    ]);
+  });
+});
+
+describe('the warning register in npm run ci-extract', () => {
+  /** A run at `rev` whose extractor writes the samples `diagnostics` and `findings` and returns `code`. */
+  const sampleRun = (rev: string, diagnostics: string, findings: string, code = 0) => {
+    const work = newWork();
+    return captured(() => ciExtract(['--rev', rev, '--work', work], GIT_ENV, { checkout: koine, cloneUrl: source, extract: sampleExtract(diagnostics, findings, code) }));
+  };
+  const tail = (log: string[]) => log.slice(log.indexOf('ci-extract: the extractor exited 0') + 1);
+
+  it('reads the register at the revision with git show, not from the working tree', () => {
+    expect(registerAt(koine, C, GIT_ENV)).toBe(fixture(REGISTER));
+    expect(readFileSync(join(koine, REGISTER), 'utf8')).toBe(fixture('register-bad-rows.tsv'));
+    expect(registerAt(koine, A, GIT_ENV)).toEqual({ problem: `git show cannot read it (fatal: path '${REGISTER}' exists on disk, but not in '${A}')` });
+    // git's wording of this message has changed between versions.
+    expect(registerAt(koine, 'no-such-rev', GIT_ENV)).toEqual({ problem: expect.stringMatching(/^git show cannot read it \(fatal: .*'no-such-rev'.*\)$/) });
+  });
+
+  it('exits 0 when each warning pairs with a row and each row\'s finding is defined', async () => {
+    const run = await sampleRun(C, 'diagnostics.json', 'findings.json');
+    expect(run.result).toBe(0);
+    expect(tail(run.log)).toEqual([
+      `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: 6`,
+      'ci-extract: unregistered warnings: 0',
+      'ci-extract: stale rows: 0',
+      'ci-extract: rows with an undefined finding: 0',
+      'ci-extract: the warnings match extractor-warnings.tsv',
+    ]);
+  });
+
+  it('exits 1 on an unregistered warning', async () => {
+    const run = await sampleRun(C, 'diagnostics-new-warning.json', 'findings.json');
+    expect(run.result).toBe(1);
+    expect(tail(run.log).slice(1, 3)).toEqual([
+      'ci-extract: unregistered warnings: 1',
+      'unregistered: doc-frozen-basis\tcasxi-build:progress/projects/koine-0.2.md\tprogress/projects/koine-#.#.md:#: links to plans/archive/system.md (frozen) without a pinned commit; pin it (koine@<commit>:<path>) or say on the line that it points to history',
+    ]);
+  });
+
+  it('exits 1 on a stale row', async () => {
+    const run = await sampleRun(C, 'diagnostics-budget-fixed.json', 'findings.json');
+    expect(run.result).toBe(1);
+    expect(tail(run.log).slice(2, 4)).toEqual(['ci-extract: stale rows: 1', `stale: extractor-warnings.tsv:7: ${keyText(sampleRows[5])}`]);
+  });
+
+  it('exits 1 on a row whose finding is not on a status page', async () => {
+    const run = await sampleRun(C, 'diagnostics.json', 'findings-before-registration.json');
+    expect(run.result).toBe(1);
+    const lines = tail(run.log);
+    expect(lines.slice(1, 4)).toEqual(['ci-extract: unregistered warnings: 0', 'ci-extract: stale rows: 0', 'ci-extract: rows with an undefined finding: 6']);
+    expect(lines.slice(4, 10)).toEqual(sampleRows.map(r => `undefined finding: extractor-warnings.tsv:${r.line}: ${r.finding} is not a finding on a status page`));
+  });
+
+  it('exits 1 when the register is not at the revision or cannot be read, before comparing', async () => {
+    const missing = await sampleRun(A, 'diagnostics.json', 'findings.json');
+    expect(missing.result).toBe(1);
+    expect(tail(missing.log)).toEqual([
+      `ci-extract: extractor-warnings.tsv at ${A}: git show cannot read it (fatal: path 'extractor-warnings.tsv' exists on disk, but not in '${A}')`,
+      'ci-extract: extractor-warnings.tsv cannot be read, so the warnings are not compared; exit 1',
+    ]);
+    const bad = await sampleRun(E, 'diagnostics.json', 'findings.json');
+    expect(bad.result).toBe(1);
+    expect(tail(bad.log)).toEqual([
+      `ci-extract: extractor-warnings.tsv at ${E}: line 3 has 4 field(s), not 5`,
+      `ci-extract: extractor-warnings.tsv at ${E}: line 5: date "2026-11-31" is not a day written YYYY-MM-DD`,
+      `ci-extract: extractor-warnings.tsv at ${E}: line 7: date "25.11.2026" is not a day written YYYY-MM-DD`,
+      'ci-extract: extractor-warnings.tsv cannot be read, so the warnings are not compared; exit 1',
+    ]);
+  });
+
+  it('passes on the extractor\'s exit code other than 0 without comparing', async () => {
+    const run = await sampleRun(C, 'diagnostics-new-warning.json', 'findings.json', 1);
+    expect(run.result).toBe(1);
+    expect(run.log.slice(-2)).toEqual(['ci-extract: the extractor exited 1', 'ci-extract: the warnings are not compared with extractor-warnings.tsv, since the extractor failed']);
   });
 });
