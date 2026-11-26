@@ -1,0 +1,29 @@
+location	category	before	after	basis
+plans/koine-0.2.md:156	变更	-	新建 koine/0.2/A01/T03 一行：消掉 warning search-budget（DD-117）；依赖 koine/0.2/A00/T00；D1 读数、D2 候选与决定、D3 消掉与 14 天余量、D4 代价、D5 共用判据 AT 与数据包检查；S，1 个 atlas/ 的 PR	OD-D79;设计定
+plans/koine-0.2.md:3	计数与摘要	4 个里程碑、9 个任务（加 C00 与 C00/T00，共 5 个里程碑、10 个任务）	另加同日按 OD-D79 的计划变更新建的 koine/0.2/A01/T03，共 5 个里程碑、11 个任务	规则推出
+plans/koine-0.2.md:9	计数与摘要	A 主线修好 0.1 留下的抽取器、站点、切片与命令的发现	另加本阶段登记的 search.json 超出预算（DD-117，计划变更新建）	规则推出
+plans/koine-0.2.md:19	计数与摘要	本页的 10 个任务	本页的 11 个任务	规则推出
+plans/koine-0.2.md:35	计数与摘要	成果：读法、切片与命令、预留；关闭条件 A01/T00、A01/T01 COMPLETE，A01/T02 按 SR	成果加搜索的预算（DD-117）；关闭条件加 A01/T03	规则推出
+plans/koine-0.2.md:65	适用范围	koine/0.2/A01/T00–koine/0.2/A01/T02	koine/0.2/A01/T00–koine/0.2/A01/T03	规则推出
+plans/koine-0.2.md:78	计数与摘要	其余 9 个任务（含 C00/T00）	其余 10 个任务（含两次计划变更新建的 C00/T00 与 A01/T03）	规则推出
+plans/koine-0.2.md:94	依赖	-	依赖图加节点 koine/0.2/A01/T03 与边 A00/T00 → A01/T03	设计定
+plans/koine-0.2.md:98	依赖	计划变更之后为 3	DD-117 的计划变更之后仍为 3，A01/T03 为 2	规则推出
+plans/koine-0.2.md:104	依赖	-	加一条：A01/T03 依赖 A00/T00，D3 以它的登记表与门（K03）判定	设计定
+plans/koine-0.2.md:105	依赖	各任务的移交数	加一句：DD-117 的计划变更不加移交	规则推出
+plans/koine-0.2.md:106	依赖	A00/T00 BLOCKED 时下游 2	DD-117 的计划变更时 A00/T00 已关闭（koine#690），A01/T03 不增加传递下游，其余不变	规则推出
+plans/koine-0.2.md:147	计数与摘要	A01 一节的导言：读法、切片与命令、预留	加搜索的预算（DD-117，计划变更新建 A01/T03）	规则推出
+plans/koine-0.2.md:149	计数与摘要	A01/T00、A01/T01 COMPLETE；A01/T02 按 SR	加 A01/T03	规则推出
+plans/koine-0.2.md:183	排序	-	“排序”加第 6 条：A01/T03 排在 A01/T01 之后、预留行之前及其理由	设计定
+plans/koine-0.2.md:185	排序	C00/T00 在第 8 位插入	另加：DD-117 的计划变更在第 10 位插入 A01/T03，原第 10 位顺延为第 11 位，“下一步”不变	设计定
+plans/koine-0.2.md:199	排序	第 10 位为 koine/0.2/A01/T02	第 10 位为 koine/0.2/A01/T03	设计定
+plans/koine-0.2.md:200	排序	-	预留行顺延为第 11 位	规则推出
+plans/koine-0.2.md:212	预算	11 个，1 / 4 / 0，超过 16 个即超出	加 A01/T03（1）：12 个，2 / 4 / 0，超过 18 个即超出	规则推出
+plans/koine-0.2.md:215	预算	任务总数 10（S 1、M 8、L 1）	任务总数 11（S 2、M 8、L 1）；表下加本变更的前后两个值	规则推出
+plans/koine.md:73	计数与摘要	5 个里程碑、10 个任务（计划变更加 C00）	5 个里程碑、11 个任务（两次计划变更加 C00 与 koine/0.2/A01/T03）	规则推出
+plans/koine-target-scope.md:134	计数与摘要	共 5 个里程碑、10 个任务	另加 DD-117 的计划变更新建 A01/T03，共 5 个里程碑、11 个任务	规则推出
+plans/koine-target-scope.md:141	落点	承接 0.1 的发现与预留行（不关闭代码）	加承接 DD-117 新建的 koine/0.2/A01/T03（不关闭代码）	规则推出
+progress/projects/koine-0.2.md:16	计数与摘要	3 个任务（T02 为预留行）	4 个任务（T03 由计划变更新建）	规则推出
+progress/projects/koine-0.2.md:32	变更	-	任务表加 A01/T03 一行：PLANNED、NOT RUN，链接本记录，承接 DD-117	规则推出
+progress/projects/koine-0.2.md:75	变更	承接任务列为 —，建议归属写“承接任务列届时填”	承接任务列为 koine/0.2/A01/T03，建议归属末句改为计划变更新建它	OD-D79
+progress/projects/koine-0.2.md:35	排序	A 线 koine/0.2/A00/T00，G/C 线 koine/0.2/G00/T02	不变：A01/T03 不进活动位	规则推出
+progress/data/koine-0.2/README.md:26	索引	-	加本附表一行	规则推出
