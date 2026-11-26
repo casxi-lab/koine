@@ -32,7 +32,7 @@ projects: [build, koine]
 | `template` | 模板 | `templates/*.md` | — | `active` |
 | `check` | 检查脚本与测试 | `scripts/*.py`、`tests/*.py`、`scripts/fixtures/**` | — | `active` |
 | `tool` | 本机工具 | `tools/*/**` | — | `active` |
-| `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`.github/workflows/*.yml` | — | `active` |
+| `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`extractor-warnings.tsv`、`.github/workflows/*.yml` | — | `active` |
 | `asset` | 图像资源 | `.github/assets/*` | — | `active` |
 
 - **与“哪里必需”的关系。** [文档元数据](metadata.md#哪里必需) 中带 YAML 头的各类都在同名类别中：ADR 在 `decision`，提案在 `proposal`，历史记录在 `record`，模板在 `template`，研究、架构、治理与产品文档在 `research`、`architecture`、`governance` 与 `product`（它们的 `kind` 就是类别键，[ADR-0057](../decisions/0057-koine-document-fields.md)）；同一类别中不要求 YAML 头的文件只因只用于冻结项目，或是该表写明的个例；`proposal` 中的布局图（`docs/proposals/*/*.svg`）不是 Markdown，不带 YAML 头。“哪里必需”的条文不由本页改。
