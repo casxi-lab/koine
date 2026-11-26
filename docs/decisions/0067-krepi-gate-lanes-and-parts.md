@@ -7,7 +7,7 @@ relations:
   - {type: revises, adr: ADR-0023, part: "第 1.2 节 G-21、G-24、G-25、G-38、G-39、G-41、G-42 的读法、G-43、G-45，第 1.3 节 N-19 的理由，决策 4 与决策 7"}
   - {type: revises, adr: ADR-0064, part: "决策 6、7"}
 concludes: [OD-K33]
-basis: [progress/history/krepi/2026-11-25-v01-t01-limits-stop.md, progress/history/krepi/2026-11-25-v01-t01-plan-change.md, progress/history/krepi/2026-11-23-v01-t01-start.md, progress/history/krepi/2026-11-12-v00-t07-start.md]
+basis: [progress/history/krepi/2026-11-26-v00-t15-plan-change.md, progress/history/krepi/2026-11-25-v01-t01-limits-stop.md, progress/history/krepi/2026-11-25-v01-t01-plan-change.md, progress/history/krepi/2026-11-23-v01-t01-start.md, progress/history/krepi/2026-11-12-v00-t07-start.md]
 ---
 
 # ADR-0067：krepi 证明门按分道与目标的部分运行，源码变异接在同一运行的资格作业之后（修订 ADR-0023、ADR-0064）
@@ -259,6 +259,6 @@ ADR-0023 第 1.2 节下列条目改为下表（写法同其第 1.1 节：要求�
 
 ## 执行与证据
 
-- 本 ADR 与 `krepi/0.1/V00/T15` 的计划变更在同一个 koine PR 中提交，像 ADR-0064 与它的决策记录那样。同一 PR 还有：KP:248、:249、:260 与 PD:114 的改动（[文档元数据](../governance/metadata.md) 页首：规则页随 ADR 同 PR 改），ADR-0023、ADR-0064 页首的注记，计划变更记录及其随改（任务行、旧编号对照新的一节、状态页的“已决定”与发现登记）。只记录负责人决定，按 TS-03 不计入任何任务预算。
+- 本 ADR 与 `krepi/0.1/V00/T15` 的 [计划变更记录](../../progress/history/krepi/2026-11-26-v00-t15-plan-change.md) 在同一个 koine PR 中提交，像 ADR-0064 与它的决策记录那样。同一 PR 还有：KP:248、:249、:260 与 PD:114 的改动（[文档元数据](../governance/metadata.md) 页首：规则页随 ADR 同 PR 改），ADR-0023、ADR-0064 页首的注记，计划变更记录及其随改（任务行、旧编号对照新的一节、状态页的“已决定”与发现登记）。只记录负责人决定，按 TS-03 不计入任何任务预算。
 - 审查（第 80 项）：起草之后由 1 名没有参与起草的核对者核对，修订；kalyx 照抄 krepi 的工具（A64:101），送审之前征询 Kalyx 0.2 的会话。之后经负责人批准合并；PR 由协调会话开出，开出时照 [koine 交付计划](../../plans/koine.md#任务行与执行) “共享页面的改动”一条告知各线，另告知 Koine 0.2：PR 开着时挡住它的拆分，合并后告知拆分可以继续。
 - 合入后：`krepi/0.1/V00/T15` 写开工记录（M–L），冻结决策 19 所列的数值与第 1.2 节条目的修订表中交付列为它的条目的测试列（A23 第 1.1 节的冻结句），实现决策 1–17，krepi `docs/formal-verification.md` 随改；它 COMPLETE 之后，`krepi/0.1/V01/T01` 开批 6。

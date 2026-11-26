@@ -1,32 +1,32 @@
 target	name	file	line	at_852b53a	find	fails	moved	note
 fdt	parse-depth-off-by-one	kernel/src/fdt/parser.rs	393	kernel/src/fdt/parser.rs:393	if walk.open >= DEPTH {	Fdt::parse	no	—
-fdt	parse-name-padding-unchecked	kernel/src/fdt/parser.rs	315	kernel/src/fdt/parser.rs:315	padded_end(structure, nul + 1, true)	Fdt::parse	no	2026-11-25 计划变更移出登记
-fdt	parse-reservation-overlap-unchecked	kernel/src/fdt/parser.rs	240	kernel/src/fdt/parser.rs:240	if overlaps_earlier(blob, layout.reservations, cursor, span)? {	Fdt::parse	no	2026-11-25 计划变更移出登记
+fdt	parse-name-padding-unchecked	kernel/src/fdt/parser.rs	315	kernel/src/fdt/parser.rs:315	padded_end(structure, nul + 1, true)	Fdt::parse	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
+fdt	parse-reservation-overlap-unchecked	kernel/src/fdt/parser.rs	240	kernel/src/fdt/parser.rs:240	if overlaps_earlier(blob, layout.reservations, cursor, span)? {	Fdt::parse	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	find-node-first-sibling	kernel/src/fdt/nodes.rs	209	kernel/src/fdt/nodes.rs:209	                    if seen {	Fdt::find_node	no	—
-fdt	enabled-rejects-ok	kernel/src/fdt/nodes.rs	400	kernel/src/fdt/nodes.rs:400	|| same_bytes(structure, start, end, b"ok"))	Node::enabled	no	2026-11-25 计划变更移出登记
-fdt	address-cells-inherited	kernel/src/fdt/nodes.rs	433	kernel/src/fdt/nodes.rs:433	cells_at(structure, strings, node, b"#address-cells", 2)	Node::address_cells	no	2026-11-25 计划变更移出登记
-fdt	memory-overlap-unchecked	kernel/src/fdt/discovery.rs	124	kernel/src/fdt/discovery.rs:124	if touches_any(prefix(&map.ram, map.ram_count), span) {	Fdt::discover_memory	no	2026-11-25 计划变更移出登记
+fdt	enabled-rejects-ok	kernel/src/fdt/nodes.rs	400	kernel/src/fdt/nodes.rs:400	|| same_bytes(structure, start, end, b"ok"))	Node::enabled	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
+fdt	address-cells-inherited	kernel/src/fdt/nodes.rs	433	kernel/src/fdt/nodes.rs:433	cells_at(structure, strings, node, b"#address-cells", 2)	Node::address_cells	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
+fdt	memory-overlap-unchecked	kernel/src/fdt/discovery.rs	124	kernel/src/fdt/discovery.rs:124	if touches_any(prefix(&map.ram, map.ram_count), span) {	Fdt::discover_memory	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	memory-ranges-off-by-one	kernel/src/fdt/discovery.rs	127	kernel/src/fdt/discovery.rs:127	if map.ram_count >= RAM_RANGES {	Fdt::discover_memory	no	—
-fdt	dynamic-not-counted	kernel/src/fdt/discovery.rs	303	kernel/src/fdt/discovery.rs:303	map.dynamic += 1;	Fdt::discover_memory	no	2026-11-25 计划变更移出登记
+fdt	dynamic-not-counted	kernel/src/fdt/discovery.rs	303	kernel/src/fdt/discovery.rs:303	map.dynamic += 1;	Fdt::discover_memory	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	hand-over-size-off-by-one	kernel/src/fdt/hand_over.rs	210	kernel/src/fdt/pi5.rs:152	if tree.total_size() > hand_over.max_blob_size {	Fdt::discover_boot_memory	yes	#72 改写：上限由常量 PI5_MAX_BLOB_SIZE 改为描述值的 max_blob_size；V01/T02 改名（原 pi5-size-off-by-one）
-fdt	hand-over-image-on-tree-unchecked	kernel/src/fdt/hand_over.rs	236	kernel/src/fdt/pi5.rs:178	if touches(image, dtb) {	Fdt::discover_boot_memory	yes	2026-11-25 计划变更移出登记；#72 改写；V01/T02 改名（原 pi5-image-on-tree-unchecked）
-fdt	is-available-ignores-tree	kernel/src/fdt/hand_over.rs	69	kernel/src/fdt/pi5.rs:68	|| touches(self.dtb, span)	BootMemory::is_available	yes	2026-11-25 计划变更移出登记；#72 改写（BootMemory，原 Pi5BootMemory）
-fdt	find-available-unaligned	kernel/src/fdt/hand_over/selection.rs	79	kernel/src/fdt/pi5/selection.rs:79	start = align_up(furthest, alignment)?	BootMemory::find_available	yes	2026-11-25 计划变更移出登记；#72 改写（模块 hand_over，原 pi5）
+fdt	hand-over-image-on-tree-unchecked	kernel/src/fdt/hand_over.rs	236	kernel/src/fdt/pi5.rs:178	if touches(image, dtb) {	Fdt::discover_boot_memory	yes	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；#72 改写；V01/T02 改名（原 pi5-image-on-tree-unchecked）
+fdt	is-available-ignores-tree	kernel/src/fdt/hand_over.rs	69	kernel/src/fdt/pi5.rs:68	|| touches(self.dtb, span)	BootMemory::is_available	yes	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；#72 改写（BootMemory，原 Pi5BootMemory）
+fdt	find-available-unaligned	kernel/src/fdt/hand_over/selection.rs	79	kernel/src/fdt/pi5/selection.rs:79	start = align_up(furthest, alignment)?	BootMemory::find_available	yes	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；#72 改写（模块 hand_over，原 pi5）
 fdt	find-available-touch-at-end	kernel/src/fdt/hand_over/selection.rs	45	kernel/src/fdt/pi5/selection.rs:45	if touches(span, candidate) && (!touched || span.start + span.size > end) {	BootMemory::find_available	yes	#72 改写；末端相接的比较在 span.rs:53 的 below_end，经 overlaps、touches 由 selection.rs:34、:38、:45 调用，touches 另由 hand_over.rs:69、:236 调用；锚点取调用处（保留区一处）
 fdt	cpus-repeated-id-accepted	kernel/src/fdt/cpus.rs	196	kernel/src/fdt/cpus.rs:193	if ids & (1 << id) != 0 {	Fdt::discover_cpus	yes	#72 改写 cpus.rs（CpuProfile 由枚举改为结构）
-fdt	logical-id-unmasked	kernel/src/fdt/cpus.rs	79	kernel/src/fdt/cpus.rs:79	id_of(self, mpidr & AFFINITY_MASK)	CpuProfile::logical_id	yes	2026-11-25 计划变更移出登记；#72 改写 cpus.rs；行号未变
-fdt	cells-high-cell-dropped	kernel/src/fdt.rs	515	kernel/src/fdt.rs:458	    format::u64_at(bytes, 0)	cells_u64	no	2026-11-25 计划变更移出登记
+fdt	logical-id-unmasked	kernel/src/fdt/cpus.rs	79	kernel/src/fdt/cpus.rs:79	id_of(self, mpidr & AFFINITY_MASK)	CpuProfile::logical_id	yes	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；#72 改写 cpus.rs；行号未变
+fdt	cells-high-cell-dropped	kernel/src/fdt.rs	515	kernel/src/fdt.rs:458	    format::u64_at(bytes, 0)	cells_u64	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	translate-first-window	kernel/src/fdt/translation.rs	229	kernel/src/fdt/translation.rs:229	            if seen {	AddressMap::to_parent	no	—
-fdt	reg-low-4gib-unchecked	kernel/src/fdt/translation.rs	43	kernel/src/fdt/translation.rs:43	    check_width(span, address_cells)?;	Reg::new	no	2026-11-25 计划变更移出登记；check_width 的调用处只在 reg_entry（Reg::new 经 check_reg 到达）
+fdt	reg-low-4gib-unchecked	kernel/src/fdt/translation.rs	43	kernel/src/fdt/translation.rs:43	    check_width(span, address_cells)?;	Reg::new	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；check_width 的调用处只在 reg_entry（Reg::new 经 check_reg 到达）
 fdt	plan-boot-storage-off-by-one	kernel/src/fdt/plan.rs	195	kernel/src/fdt/plan.rs:195	|| count > BOOT_SPANS	MemoryPlan::all_ram	no	—
-fdt	plan-boot-storage-inward	kernel/src/fdt/plan.rs	150	kernel/src/fdt/plan.rs:150	let pages = pages_of(boot[index])?;	MemoryPlan::all_ram	no	2026-11-25 计划变更移出登记；pages_of 另由 add_firmware 调用；锚点取启动存储一处
-fdt	plan-window-outside-ram	kernel/src/fdt/plan.rs	230	kernel/src/fdt/plan.rs:230	if !plan.contains_ram(window) {	MemoryPlan::new	no	2026-11-25 计划变更移出登记
+fdt	plan-boot-storage-inward	kernel/src/fdt/plan.rs	150	kernel/src/fdt/plan.rs:150	let pages = pages_of(boot[index])?;	MemoryPlan::all_ram	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；pages_of 另由 add_firmware 调用；锚点取启动存储一处
+fdt	plan-window-outside-ram	kernel/src/fdt/plan.rs	230	kernel/src/fdt/plan.rs:230	if !plan.contains_ram(window) {	MemoryPlan::new	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	available-ranges-past-reservation	kernel/src/fdt/plan/available.rs	39	kernel/src/fdt/plan/available.rs:39	let start = reservations[index].start;	MemoryPlan::available_ranges	no	—
-fdt	permits-backing-all-banks	kernel/src/fdt/plan.rs	360	kernel/src/fdt/plan.rs:361	in_one_range(self.managed_banks(), range) && self.is_available(range)	MemoryPlan::permits_backing	no	2026-11-25 计划变更移出登记
-fdt	managed-bytes-of-banks	kernel/src/fdt/plan.rs	344	kernel/src/fdt/plan.rs:345	sum_sizes(self.managed_banks())	MemoryPlan::managed_bytes	no	2026-11-25 计划变更移出登记
-fdt	span-new-wraps	kernel/src/fdt/span.rs	16	kernel/src/fdt/span.rs:16	        match start.checked_add(size) {	Span::new	no	2026-11-25 计划变更移出登记
+fdt	permits-backing-all-banks	kernel/src/fdt/plan.rs	360	kernel/src/fdt/plan.rs:361	in_one_range(self.managed_banks(), range) && self.is_available(range)	MemoryPlan::permits_backing	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
+fdt	managed-bytes-of-banks	kernel/src/fdt/plan.rs	344	kernel/src/fdt/plan.rs:345	sum_sizes(self.managed_banks())	MemoryPlan::managed_bytes	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
+fdt	span-new-wraps	kernel/src/fdt/span.rs	16	kernel/src/fdt/span.rs:16	        match start.checked_add(size) {	Span::new	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	span-contains-end-off-by-one	kernel/src/fdt/span.rs	35	kernel/src/fdt/span.rs:35	Ok(self.start <= other.start && other_end <= end)	Span::contains	no	—
-fdt	max-property-name-off-by-one	kernel/src/fdt.rs	74	kernel/src/fdt.rs:73	pub const MAX_PROPERTY_NAME: u64 = 64;	Fdt::parse	no	2026-11-25 计划变更移出登记
+fdt	max-property-name-off-by-one	kernel/src/fdt.rs	74	kernel/src/fdt.rs:73	pub const MAX_PROPERTY_NAME: u64 = 64;	Fdt::parse	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	max-blob-size-off-by-one	kernel/src/fdt.rs	58	kernel/src/fdt.rs:57	pub const MAX_BLOB_SIZE: u64 = 0x20_0000;	Fdt::parse	no	—
 page-tables	read-write-executable	kernel/src/page_tables/encoding.rs	55	kernel/src/page_tables/encoding.rs:55	Kind::ReadWrite => INNER_SHAREABLE | NORMAL | ACCESS | PXN | UXN,	page_tables::descriptor	no	—
 page-tables	direct-address-limit-off-by-one	kernel/src/page_tables.rs	565	kernel/src/page_tables.rs:565	if range.end() <= VA_LIMIT {	page_tables::direct_address	no	—

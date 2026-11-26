@@ -1,0 +1,31 @@
+location	class	before	after	basis
+plans/krepi-0.1.md:89	计数与摘要	里程碑表 V00 一行的成果列：资格作业的提速	门按分道与目标的部分运行；任务数不变（13 个）	规则推出
+plans/krepi-0.1.md:371	计数与摘要	V00 一节导言：缩短资格作业的门秒数与合成墙钟	把门改为按分道与目标的部分运行（链接 ADR-0067）	规则推出
+plans/krepi-0.1.md:386	其他	V00/T15：资格作业的提速，三类候选，D1–D6，S（1 个 PR，完整门 ≤2 次）	门按分道与目标的部分运行（ADR-0067）：交付物、D1–D6、不含改写；L（≤6 个 PR，完整门 ≤3 次）；依赖不变	第78项;第79项;设计定
+plans/krepi-0.1.md:404	其他	V01/T01 D1 第 3 点：每个目标一份登记预算，读目标的 seconds	每个目标的登记变异分到 k ≤4 个部分，每个部分一份预算，各部分之和 ≤7,200 s	第78项
+plans/krepi-0.1.md:404	其他	V01/T01 D3 第 1 点：page-tables 29 个，fdt 只登记 11 个；第 2 点：跑一次，fdt 的 equality 移出	两个目标各 29 个，按部分；每个点恰跑一次，按算子或点的区间分次，fdt 的 equality 恢复	第78项;第79项
+plans/krepi-0.1.md:628	其他	推进队列第 31 位的标题：资格作业的提速与心跳副本的插入位置	门按分道与目标的部分运行、源码变异的范围与心跳副本的插入位置；位次不变	规则推出
+plans/krepi-id-migration.md:13	其他	“说明”一节的“krepi 编号的变更”止于 2026-11-25	加 2026-11-26 一句，链接新一节	规则推出
+plans/krepi-id-migration.md:2192–2246	其他	-	新一节“krepi/0.1/V00/T15 扩大范围的计划变更（2026-11-26）”：读法、改动的任务行、冻结分母与判定、任务行以外的文字、发现登记的改动	规则推出
+progress/data/krepi-0.1/README.md:3	索引	导言列到 2026-11-25 计划变更记录的附表	两份附表，加本记录	规则推出
+progress/data/krepi-0.1/README.md:15	其他	表 A 的“维护”：D3 第 1 点现为 40 个（fdt 11、页表逻辑 29）	18 个 fdt 行恢复登记，note 前加标注；D3 第 1 点现为 58 个（29、29）	第78项
+progress/data/krepi-0.1/README.md:17	索引	-	新增本附表一行	规则推出
+progress/data/krepi-0.1/v01-t01-mutants.tsv:3、4、6–8、10、12–14、17、18、20、22、23、25–27、29	其他	18 个 fdt 行的 note 以“2026-11-25 计划变更移出登记”开头	前加“2026-11-26 计划变更恢复登记；”，原文保留	第78项
+progress/history/krepi/2026-11-23-v01-t01-start.md:359–361	其他	-	末尾追加“V00/T15 扩大范围的计划变更（2026-11-26）”一节：一句摘要，不写变更后的分母，链接旧编号对照	规则推出
+progress/projects/krepi-0.1.md:100	其他	V00/T15：承接 KD-270、KD-269，链接 2026-11-25 的计划变更	加承接 KD-274；OD-K33 扩为 L，链接 ADR-0067 与本记录	第78项
+progress/projects/krepi-0.1.md:102	其他	V01/T01：停止条件 4、2 经 OD-K32 (a) 处置后依赖 V00/T15，链接 2026-11-25 的计划变更	依赖 V00/T15（OD-K32、OD-K33）未 COMPLETE，解除条件不变，链接本记录	规则推出
+progress/projects/krepi-0.1.md:154	其他	“下一步”第 2 项：资格作业的提速，D4 ≤2,450 s，预算 S	门按分道与目标的部分运行，本批判据 D1–D6，预算 L（≤6 个 PR，完整门 ≤3 次，待确认）	第78项
+progress/projects/krepi-0.1.md:155	其他	“下一步”第 3 项：fdt 的登记变异减为 11 个、equality 移出，D3 由 62 改为 44	恢复 fdt 的 29 个与 equality，按部分与分次，D3 由 44 恢复为 62	第78项;第79项
+progress/projects/krepi-0.1.md:174	其他	-	“已决定”加 OD-K33（第 78–80 项）	第78项;第79项;第80项
+progress/projects/krepi-0.1.md:175	其他	OD-K32 的结论止于落实	加注“部分由 OD-K33 修订”	第78项
+progress/projects/krepi-0.1.md:335	其他	-	新登记 KD-274（资格作业的提取余量 E 固定 600 s），承接 V00/T15	规则推出
+progress/projects/krepi-0.1.md:336	其他	-	新登记 KD-275（分道随导入锥增长、每道的库重放），承接 V02/T03	规则推出
+progress/projects/krepi-0.1.md:463–464	其他	KD-271、KD-272 为 OPEN，在发现登记的主表	RESOLVED，移入“已处置”子表，建议归属加处置	第78项;第79项
+progress/projects/krepi-0.1.md:465	其他	-	新登记 KD-273（上一份计划变更与停止记录的源码变异推算没有扣前缀），RESOLVED，在“已处置”子表	规则推出
+plans/krepi.md:248	其他	时限与预算一行：每个目标一份预算；合成墙钟取最慢分片与资格作业中较长者	目标的登记变异可分到至多 4 个部分；分道；合成墙钟取最长 needs 链之和；交付任务加 V00/T15	第78项;第79项
+plans/krepi.md:249	其他	工作进程与副本一行：效率机制三项	加第 4 项（分到多个部分）；交付任务加 V00/T15	第78项
+plans/krepi.md:260	其他	每次门运行：leanchecker 检查全部模块	每道对本道根模块、资格作业对资格用例的证明各恰好一次 --fresh	第78项
+docs/governance/proof-development.md:114	其他	触发检查第 9 行：最慢分片与资格作业中较长者，加合并；冻结清单	最长 needs 链之和加合并；分片含分道与部分；冻结清单加第 4 项	第78项
+docs/decisions/0023-krepi-proof-gate.md:16	其他	“后续变更”止于 ADR-0064	加 ADR-0067 的注记	规则推出
+docs/decisions/0064-krepi-target-budget-wall-clock.md:16	其他	“后续变更”：暂无	ADR-0067 修订决策 6、7 的注记	规则推出
+docs/decisions/0067-krepi-gate-lanes-and-parts.md:1–264	其他	-	新 ADR：门按分道与目标的部分运行，源码变异接在同一运行的资格作业之后	第78项;第79项
