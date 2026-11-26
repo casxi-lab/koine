@@ -2,7 +2,6 @@
 kind: plan-change
 date: 2026-11-26
 tasks: [krepi/0.1/V00/T15]
-prs: ["krepi#76"]
 ---
 
 # krepi 0.1 计划变更（2026-11-26）：krepi/0.1/V00/T15 批 1 加入快速线 check 作业时限的临时处置
