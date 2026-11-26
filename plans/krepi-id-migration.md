@@ -2248,11 +2248,11 @@ krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准�
 
 ## krepi/0.1/V00/T15 批 1 中的计划变更（2026-11-26）
 
-2026-11-26（America/Los_Angeles）：krepi/0.1/V00/T15 批 1 的 krepi PR 1（krepi #76）在 head `34c3963` 上，快速线 `cargo xtask check` 作业跑到 17 min 13 s 时在作业时限 17 min 处取消（测试已通过，之后的 QEMU 启动套件没有跑完），required 的 `cargo xtask check` 与 `check summary` 因此失败。这是发现登记 KD-267 所述的情形，负责人第 57 项定为真超时时再问。负责人同日以结构化问题选“临时调时限”（第 87 项，非推荐项；推荐的是照 KD-267 另立 S 级提速行；未选：先看重跑），见 [计划变更记录](../progress/history/krepi/2026-11-26-v00-t15-check-limit-plan-change.md)。
+2026-11-26（America/Los_Angeles）：krepi/0.1/V00/T15 批 1 的 krepi PR 1（krepi #76）在 head `34c3963` 上，快速线 `cargo xtask check` 作业跑到 17 min 13 s 时在作业时限 17 min 处取消（测试与之后的 QEMU 启动套件都已打印通过，0.02 s 后到时限），required 的 `cargo xtask check` 与 `check summary` 因此失败。这是发现登记 KD-267 所述的情形，负责人第 57 项定为真超时时再问。负责人同日以结构化问题选“临时调时限”（第 87 项，非推荐项；推荐的是照 KD-267 另立 S 级提速行；未选：先看重跑），见 [计划变更记录](../progress/history/krepi/2026-11-26-v00-t15-check-limit-plan-change.md)。
 
 ### 改动的任务行
 
-- krepi/0.1/V00/T15（`:386`）：交付物末尾加 KD-267 的临时处置：krepi `.github/workflows/check.yml` 中 `cargo xtask check` 作业的 `timeout-minutes` 由 17 改为 19、它的 `deadline.sh` 截止由 12 min 改为 14 min（仍在拉镜像的 3 min 之后、作业时限前 2 min，照 krepi `xtask/src/check/ci.rs` 的截止规则），`check summary` 的 `timeout-minutes` 由 3 改为 1；PR 线的最长链仍为 20 min（`ci.rs` 的 `PULL_REQUEST_LIMIT`），全量线的 60 min 不变。判据、分母、不含（快速线的提速仍不含，KD-267）、依赖与预算不变。
+- krepi/0.1/V00/T15（`:386`）：交付物末尾加 KD-267 的临时处置：krepi `.github/workflows/check.yml` 中 `cargo xtask check` 作业的 `timeout-minutes` 由 17 改为 19、它的 `deadline.sh` 截止由 12 min 改为 14 min（仍在拉镜像的 3 min 之后、作业时限前 2 min，照 krepi `xtask/src/check/ci.rs` 的截止规则），`check summary` 的 `timeout-minutes` 由 3 改为 1，krepi `docs/conventions/testing.md` 中对应的一句随改；PR 线的最长链仍为 20 min（`ci.rs` 的 `PULL_REQUEST_LIMIT`），全量线的 60 min 不变。判据、分母、不含（快速线的提速仍不含，KD-267）、依赖与预算不变。
 
 ### 读法
 
@@ -2262,7 +2262,7 @@ krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准�
 
 ### 任务行以外的文字
 
-- [0.1 状态](../progress/projects/krepi-0.1.md)：“下一步”第 2 项；发现登记 KD-267 的建议归属一格加第 87 项的临时处置，状态 OPEN 与承接任务“—”不变（快速线的提速仍待另立任务行）。
+- [0.1 状态](../progress/projects/krepi-0.1.md)：krepi/0.1/V00/T15 一行加本变更记录的链接；“下一步”第 2 项；发现登记 KD-267 的建议归属一格加第 87 项的临时处置，状态 OPEN 与承接任务“—”不变（快速线的提速仍待另立任务行）。
 - krepi/0.1/V00/T15 [开工记录](../progress/history/krepi/2026-11-26-v00-t15-start.md) 末尾追加“V00/T15 批 1 中的计划变更（2026-11-26）”一节：一句摘要并链接本节；YAML 头与原有正文不改。
 - 本页“说明”一节中“krepi 编号的变更”一条。
 - 依赖、依赖链深（15）、跨里程碑移交（最多 3）、BLOCKED（1 个）、PR 与完整门的上限合计都不变。
