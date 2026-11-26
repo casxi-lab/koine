@@ -2161,7 +2161,7 @@ krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准�
 - **基线。** krepi main `162103f`（批 4 的合并）；`0b78025..162103f` 只改 `verification/`，生产代码与批 5 的合并 `0b78025` 相同，表 A 的锚点在 `162103f` 上都恰出现一次。
 - **第 13 项、D1 第 3 点与 D3 第 1 点。** 登记变异由 58 个改为 40 个：page-tables 照旧 29 个；fdt 只登记 11 个，即 `parse-depth-off-by-one`、`find-node-first-sibling`、`memory-ranges-off-by-one`、`hand-over-size-off-by-one`、`find-available-touch-at-end`、`cpus-repeated-id-accepted`、`translate-first-window`、`plan-boot-storage-off-by-one`、`available-ranges-past-reservation`、`span-contains-end-off-by-one`、`max-blob-size-off-by-one`。第 13 项的 `mutants`（29 + 29）读作 11 + 29；D1 第 3 点的“登记变异各 29 个”读作 fdt 11 个、page-tables 29 个；D3 第 1 点的“58 个登记变异”读作这 40 个。[表 A](../progress/data/krepi-0.1/v01-t01-mutants.tsv) 的其余 18 个 fdt 行，`note` 一格以“2026-11-25 计划变更移出登记”开头，不登记。登记 PR 定稿 FDP（第 13 项）时，Mutants 一节的个数与“每个入口行 1 到 3 个”一句照此改写（每行 1 个），不登记的 18 个移出变异表或写明不登记，由登记 PR 写定。照 TS-06，减少的这 18 项的去向是发现登记 KD-272（只登记）。选法与推算见记录。
 - **第 8 项与 D3 第 2 点。** fdt 的源码变异只用 `logical` 与 `method`（`cargo xtask formal mutants fdt --operator logical --operator method`）；page-tables 照旧三个算子。krepi `162103f` 上 fdt 由 235 点（`equality` 113、`logical` 104、`method` 18）减为 122 点。停止条件 5 照旧适用于第 17 项的作业在临时分支上的那次运行：仍装不进 14,400 s 时下一个移出 `logical`，只剩 `method` 仍装不进即停止；这次移出的理由登记为 KD-271（停止条件 5 的“写明理由并登记发现”）。
-- **第 17 项与停止条件 2。** 照第 17 项在批 4 之后的重推见停止记录；本变更按同一方法定个数（记录“个数”一节），fdt 不再有证明 PR，批 6 之前不再重推。t 的实测照第 7 项在登记 PR 的临时分支上，t > 1,440 s 时按停止条件 4。page-tables 不改：第 17 项与停止条件 2 只对 fdt，page-tables 还没有证明模块的构建读数，它的 t 照第 7 项实测（理由见记录）。
+- **第 17 项与停止条件 2。** 照第 17 项在批 4 之后的重推见停止记录；本变更按同一方法定个数（记录“个数”一节），fdt 不再有证明 PR，批 6 之前不再重推，源码变异一支也是：它在读法 2 下仍超 14,400 s 54 s，由临时分支上的实测与停止条件 5 处理（理由见记录“源码变异”一节）。t 的实测照第 7 项在登记 PR 的临时分支上，t > 1,440 s 时按停止条件 4。page-tables 不改：第 17 项与停止条件 2 只对 fdt，page-tables 还没有证明模块的构建读数，它的 t 照第 7 项实测（理由见记录）。
 - **停止条件 2 末句与停止条件 4。** 不开的批 6 在 krepi/0.1/V00/T15 COMPLETE 之后开；停止条件 4 照旧适用于批 6、批 7 的门运行。
 - **分母。** D1 2 个目标；D2 190；D3 44，即登记变异 40 个（fdt 11、page-tables 29）加人工规格变异 4 条（FDP、PTP 各 2 条，不变）；D5 4 条路径行。D3 缩小，不扩大。
 - **状态与预算。** 本变更合并后，本任务的验收依赖 krepi/0.1/V00/T15 未 COMPLETE，按 TS-18 以依赖记 BLOCKED，不在活动位；它 COMPLETE 后回到 IN PROGRESS 与活动位，开批 6（page-tables 证明 PR，`krau2`），批 7 为登记 PR（关闭批）。剩余预算不变：krepi 2 个 PR、完整门 2 次、陈述审查 1 轮。
@@ -2179,7 +2179,7 @@ krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准�
 - [任务边界规则](../docs/governance/task-scoping.md#读法表)：读法表 TS-07 第 5 项 krepi 一格的工具与门任务列表加 krepi/0.1/V00/T15。
 - [目标全集](krepi-target-scope.md)：“证明工程与门”一行的 0.1 任务加 krepi/0.1/V00/T15。
 - [kalyx 0.2 阶段计划](kalyx-0.2.md#推进队列) 的“krepi 到达预警”一条与 [kalyx 0.2 状态](../progress/projects/kalyx-0.2.md) 中 krepi 任务的队列位次各加一（krepi/0.1/F04/T07、krepi/0.1/F06/T00、krepi/0.1/F06/T01 为第 80、84、85 位）；[kosmo 0.1 阶段计划](kosmo-0.1.md) 外部输入表中 krepi/0.1/F01/T05、krepi/0.1/F06/T00、krepi/0.1/F05/T00 的位次改为第 90、84、77 位，表头的取值改为本次计划变更。ADR、提案、研究、历史记录与 kalyx 0.1 页面中的位次是当时的记录，不改。
-- 开工记录末尾追加“批 4 之后的计划变更（2026-11-25）”一节，只链接本节；YAML 头与原有正文不改。
+- 开工记录末尾追加“批 4 之后的计划变更（2026-11-25）”一节：一句摘要（不写变更后的分母与个数）并链接本节；YAML 头与原有正文不改。
 - 本页“说明”一节中“krepi 编号的变更”一条。
 - 依赖与预算：验收依赖加 3 条（krepi/0.1/V00/T15 依赖 krepi/0.1/V00/T05 与 krepi/0.1/V00/T07；krepi/0.1/V01/T01 依赖 krepi/0.1/V00/T15），由 377 条到 380 条；`scripts/check_krepi_stages.py` 报告的依赖链深仍为 15（护栏 9 的上限 19），跨里程碑移交最多仍为 3，BLOCKED 仍为 1 个（本任务）；PR 预算上限合计加 1，完整门上限合计加 1。
 

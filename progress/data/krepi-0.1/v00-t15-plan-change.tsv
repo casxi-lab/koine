@@ -11,14 +11,14 @@ plans/krepi-0.1.md:404	其他	V01/T01 D3 第 1 点：变异表逐项登记；第
 plans/krepi-0.1.md:594	排序	推进队列导言的排序句	加 V00/T15 紧排在 V01/T01 之前、批 6 在它 COMPLETE 之后才开	第75项
 plans/krepi-0.1.md:628–687	排序	推进队列第 31–89 位	第 31 位插入 V00/T15；原第 31–89 位顺延为第 32–90 位，次序不变	第75项;规则推出
 plans/krepi-id-migration.md:13	其他	“说明”一节的“krepi 编号的变更”止于 2026-11-24	加 2026-11-25 一句，链接新一节	规则推出
-plans/krepi-id-migration.md:2136–2188	其他	-	新一节“krepi/0.1/V01/T01 批 4 之后的计划变更（2026-11-25）”：新增编号、偏离与读法、改动的任务行、冻结分母与判定、任务行以外的文字、发现登记的改动	规则推出
+plans/krepi-id-migration.md:2136–2190	其他	-	新一节“krepi/0.1/V01/T01 批 4 之后的计划变更（2026-11-25）”：新增编号、偏离与读法、改动的任务行、冻结分母与判定、任务行以外的文字、发现登记的改动	规则推出
 plans/krepi-target-scope.md:77	落点	“证明工程与门”一行的 0.1 任务止于 V00/T13	加 V00/T15	规则推出
 docs/governance/task-scoping.md:78	适用范围	读法表 TS-07 第 5 项 krepi 一格的工具与门任务止于 V00/T13	加 V00/T15 与它的依据（OD-K32，记录）	规则推出
 progress/data/krepi-0.1/README.md:3	索引	导言列到表 A	加本记录的附表	规则推出
 progress/data/krepi-0.1/README.md:15	其他	表 A 的“维护”：共 58 项（D3 第 1 点的登记变异）	只登记 fdt 的 11 个，18 行的 note 标出，D3 第 1 点现为 40 个	第75项
 progress/data/krepi-0.1/README.md:16	索引	-	新增本附表一行	规则推出
 progress/data/krepi-0.1/v01-t01-mutants.tsv:3–29	其他	18 个 fdt 行的 note	前加“2026-11-25 计划变更移出登记”	第75项
-progress/history/krepi/2026-11-23-v01-t01-start.md:355	其他	-	末尾追加“批 4 之后的计划变更（2026-11-25）”一节，只链接旧编号对照	规则推出
+progress/history/krepi/2026-11-23-v01-t01-start.md:355	其他	-	末尾追加“批 4 之后的计划变更（2026-11-25）”一节：一句摘要，不写变更后的分母，链接旧编号对照	规则推出
 progress/projects/krepi-0.1.md:20	计数与摘要	里程碑行 V00：T04、T08、T10、T11、T14 未开工	加 T15	规则推出
 progress/projects/krepi-0.1.md:51–126	排序	任务表各行的“队列第 n 位”（n ≥ 31）	各加一（55 行只改位次）；第 100、102、108 行另列	规则推出
 progress/projects/krepi-0.1.md:100	排序	-	新状态行 V00/T15：PLANNED，队列第 31 位，在活动位，承接 KD-270、KD-269	规则推出
