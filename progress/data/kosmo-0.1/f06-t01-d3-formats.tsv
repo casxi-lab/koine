@@ -1,0 +1,5 @@
+id	criterion	counted	format	bpp	layout	check	source
+F1	D3	yes	Rgba8Premul	4	内存依次为 R、G、B、A，颜色分量已乘 A；光栅库画出的格式，`kosmo-render` 的上一帧	已知颜色的字节次序 1 例；与 F2–F4 往返各 1 例	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:359「`Rgba8Premul` 依次为 R、G、B、A，颜色分量已乘 A」
+F2	D3	yes	Xrgb8888	4	小端 32 位字，自高位起 X、R、G、B，内存依次为 B、G、R、X；X 恒写 `0xFF`	已知颜色的字节次序 1 例；与 F1 往返 1 例（不透明色无损）	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:359「`Xrgb8888` 内存中依次为 B、G、R、X」
+F3	D3	yes	Rgb565	2	小端 16 位字，R 占第 15–11 位、G 第 10–5 位、B 第 4–0 位；位数减少 `(c × 31 + 127) / 255`、`(c × 63 + 127) / 255`，增加 `(v × 255 + m / 2) / m`	已知颜色的位布局 1 例；全部 5 位与 6 位值经增加再减少不变 1 例	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:359「`Rgb565` 是 16 位字，R 占第 15–11 位、G 第 10–5 位、B 第 4–0 位」；koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:361「位数减少时 5 位为 `(c × 31 + 127) / 255`」
+F4	D3	yes	Argb8888Premul	4	小端 32 位字，自高位起 A、R、G、B，内存依次为 B、G、R、A，颜色分量已乘 A；0.1 只有转换调用	已知颜色的字节次序 1 例；与 F1 往返 1 例（只换字节次序）	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:359「`Argb8888Premul` 依次为 B、G、R、A，颜色分量已乘 A」

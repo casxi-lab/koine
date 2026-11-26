@@ -1,0 +1,13 @@
+id	criterion	counted	check	fixture	expected	source
+C1	D5	yes	Clippy（根 `clippy.toml` 的 `disallowed-methods`，工作区设为 `deny`）	夹具 crate 中 `x.sin()`（`x: f32`）	报出 1 条	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:381「负例 6 个（方法调用、路径调用、函数指针、`algebraic_*`、`min`/`max`/`clamp`、包装之外的 `libm`），正例 1 个（自有类型的 `sin`）」
+C2	D5	yes	Clippy（根 `clippy.toml` 的 `disallowed-methods`，工作区设为 `deny`）	`f64::powf(a, b)`	报出 1 条	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:381「路径调用」
+C3	D5	yes	Clippy（根 `clippy.toml` 的 `disallowed-methods`，工作区设为 `deny`）	`let f: fn(f32) -> f32 = f32::exp;`	报出 1 条	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:381「函数指针」
+C4	D5	yes	Clippy（根 `clippy.toml` 的 `disallowed-methods`，工作区设为 `deny`）	`a.algebraic_add(b)`	报出 1 条	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:380「`algebraic_add`、`algebraic_sub`、`algebraic_mul`、`algebraic_div`、`algebraic_rem`」
+C5	D5	yes	Clippy（根 `clippy.toml` 的 `disallowed-methods`，工作区设为 `deny`）	`a.max(b)`（`f32`）	报出 1 条	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:380「以及 `min`、`max`、`clamp`」
+C6	D5	yes	Clippy 加布局一步	`det_math` 之外调用 `libm::sinf`	报出 1 条	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:378「包装模块之外不直接调用 `libm`、`core_maths` 一类」
+C7	D5	yes	Clippy（根 `clippy.toml` 的 `disallowed-methods`，工作区设为 `deny`）	自有类型的方法 `sin`（正例）	不报	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:381「正例 1 个（自有类型的 `sin`）」
+C8	D5	yes	Clippy（`disallowed-types`）	确定性路径的夹具中 `std::collections::HashMap`	报出 1 条	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:395「核对：`disallowed-types`，负例 1 个」
+C9	D5	yes	deps 一步（放行清单的 features）	内存夹具：解析后 vello_common 多了 `std`，放行清单照旧	失败 1 条：放行清单的条目与解析不符	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:384「由特性表（K6）加按解析后特性的核对（负例 1 个）执行」
+C10	D5	yes	deps 一步（放行项的 resolved-features）	内存夹具：`kosmo-render` 的 vello_cpu 多开 `multithreading`	失败 1 条：放行项与解析不符	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:396「核对：K16；K6 的特性表（建议负例 1 个）」
+C11	D5	no	布局一步	确定性路径的 crate 中 `#[allow(clippy::disallowed_methods)]`（`det_math` 之外）	失败 1 条	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:388「layout 一步拒绝范围内的 `allow`、`expect`（包装模块的一处除外）与根之外的 `clippy.toml`」
+C12	D5	no	布局一步	`framework/render/clippy.toml`	失败 1 条	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:388「与根之外的 `clippy.toml`」
