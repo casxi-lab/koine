@@ -1,6 +1,7 @@
 // CI entry of the extractor (`npm run -s ci-extract -- --rev <commit> --work <dir>`), the job
 // `extractor` of the repository's .github/workflows/check.yml. It reads koine at one commit of the
-// checkout that holds this atlas/, with the public component repositories cloned next to it:
+// checkout that holds this atlas/, with the public component repositories cloned next to it, and
+// compares the bundle's warnings with koine's warning register at that commit:
 //
 // 1. Create `<work>/repos/`, with `casxi-build` a symbolic link to the top level of that checkout.
 // 2. Clone krepi, kalyx, kosmo and kyto anonymously into `<work>/repos/<key>`:
@@ -8,29 +9,34 @@
 //    with GIT_TERMINAL_PROMPT=0 and full history; they are read at their origin/main as cloned. A
 //    clone that fails is logged and that repository is absent, like the private ones (kamp, krino,
 //    kyklo, casxi-cas, casxi-system), which are never cloned: the extractor reports each as the
-//    warning `repo-missing`, which does not fail the run.
+//    warning `repo-missing`.
 // 3. Run the extractor in this process as `npm run sync -- --ref casxi-build=<rev> --out
 //    <work>/data` with CASXI_REPOS=<work>/repos.
-// 4. Log every warning diagnostic of the bundle, one per line, then exit with the extractor's exit
-//    code: 0 without error diagnostics, 1 when koine cannot be read or an error diagnostic remains;
-//    an exception (git failing) ends the process with Node's status 1 and a stack trace.
+// 4. Log every warning diagnostic of the bundle, one per line, and the extractor's exit code: 0
+//    without error diagnostics, 1 when koine cannot be read or an error diagnostic remains. When
+//    it is not 0, exit with it and compare nothing.
+// 5. Read the register `extractor-warnings.tsv` at `<rev>` from the checkout (`git show`, not the
+//    working tree) and compare it with the warning diagnostics (ci/warnings.ts); log the counts
+//    and each unregistered warning, stale row and row with an undefined finding. Exit 0 when they
+//    match, else 1; 1 also when there is no bundle or the register cannot be read.
 //
-// Exit code 2 on a usage error (an unknown option, `--rev` or `--work` missing, empty or given
-// twice, or a work directory that exists and is not an empty directory), before anything is
-// created. The work directory must be new or empty so that the bundle and the clones are this
-// run's. The clone source and the extractor can be replaced (CiDeps) so that tests run without
-// network access.
+// An exception (git failing) ends the process with Node's status 1 and a stack trace. Exit code 2
+// on a usage error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a
+// work directory that exists and is not an empty directory), before anything is created. The
+// work directory must be new or empty so that the bundle and the clones are this run's. The clone
+// source and the extractor can be replaced (CiDeps) so that tests run without network access.
 
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import type { Core, Diagnostic } from '../shared/model.ts';
+import type { Core, Diagnostic, Entity } from '../shared/model.ts';
 import { BUILD } from '../extractor/lib/context.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { REPO_KEYS } from '../extractor/lib/repos.ts';
 import { sync } from '../extractor/main.ts';
+import { compareWarnings, comparisonLines, definedFindings, matches, parseRegister, REGISTER } from './warnings.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 
@@ -161,21 +167,51 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
   say(`CASXI_REPOS=${repos} npm run sync -- ${syncArgs.join(' ')}`);
   const code = await (deps.extract ?? sync)(syncArgs, { ...env, CASXI_REPOS: repos });
 
-  let diagnostics: Diagnostic[] | undefined;
+  let bundle: { diagnostics: Diagnostic[]; entities: Entity[] } | undefined;
   try {
-    diagnostics = (JSON.parse(readFileSync(join(data, 'core.json'), 'utf8')) as Core).diagnostics;
+    const core = JSON.parse(readFileSync(join(data, 'core.json'), 'utf8')) as Core;
+    bundle = { diagnostics: core.diagnostics, entities: core.entities };
   } catch {
-    diagnostics = undefined;
+    bundle = undefined;
   }
-  if (diagnostics === undefined) {
+  if (bundle === undefined) {
     say('no bundle was written, so there is no warning list');
   } else {
-    const warnings = diagnostics.filter(d => d.level === 'warning');
+    const warnings = bundle.diagnostics.filter(d => d.level === 'warning');
     say(`warning diagnostics: ${warnings.length}`);
     for (const d of warnings) console.log(diagnosticLine(d));
   }
   say(`the extractor exited ${code}`);
-  return code;
+  if (code !== 0) {
+    say(`the warnings are not compared with ${REGISTER}, since the extractor failed`);
+    return code;
+  }
+  if (bundle === undefined) {
+    say(`the warnings cannot be compared with ${REGISTER} without a bundle; exit 1`);
+    return 1;
+  }
+
+  const text = registerAt(checkout, opts.rev, env);
+  const register = typeof text === 'string' ? parseRegister(text) : { rows: [], problems: [text.problem] };
+  if (register.problems.length > 0) {
+    for (const p of register.problems) say(`${REGISTER} at ${opts.rev}: ${p}`);
+    say(`${REGISTER} cannot be read, so the warnings are not compared; exit 1`);
+    return 1;
+  }
+  const comparison = compareWarnings(register.rows, bundle.diagnostics, definedFindings(bundle.entities), opts.work);
+  for (const line of comparisonLines(comparison, opts.rev)) console.log(line);
+  return matches(comparison) ? 0 : 1;
+}
+
+/** The register's text at `rev` of `checkout` (`git show`, not the working tree), or why it cannot be read. */
+export function registerAt(checkout: string, rev: string, env: NodeJS.ProcessEnv = process.env): string | { problem: string } {
+  try {
+    return execFileSync('git', ['show', '--no-textconv', `${rev}:${REGISTER}`], { cwd: checkout, env: { ...env, GIT_OPTIONAL_LOCKS: '0' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 24 });
+  } catch (e) {
+    const stderr = String((e as { stderr?: unknown }).stderr ?? '');
+    const last = stderr.split('\n').map(l => l.trim()).filter(Boolean).at(-1);
+    return { problem: `git show cannot read it${last ? ` (${last})` : ''}` };
+  }
 }
 
 // Run only as the entry point (tests import ciExtract).

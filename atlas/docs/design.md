@@ -72,7 +72,8 @@ replay/main.ts         replay command: the slice at the commit before each start
 candidates/main.ts     candidates command: backfill values of the four document kinds' front matter and
                        of the 承接任务 column, from a bundle (and read-only git for snapshot commits)
 ci/main.ts             CI entry of the extractor: koine at one commit of this checkout, the public
-                       component repositories cloned anonymously, the warnings listed, its exit code
+                       component repositories cloned anonymously, the warnings listed and compared
+                       with koine's warning register at that commit (ci/warnings.ts)
 scripts/               fixture bundle for the site, golden samples of the slice command and of the
                        contract reader (write-slice-golden.ts, write-contract-golden.ts)
 tests/                 vitest unit tests, fixtures copied from real docs

@@ -261,8 +261,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 `.github/workflows/check.yml`, which gives the commit it was started for and a new directory under
 the runner's temporary directory). It reads koine at one commit of the checkout that holds this
 `atlas/`, with the four public component repositories cloned next to it, so it needs network access
-to GitHub but no credentials. Run it the same way to reproduce the check; the work directory must
-not exist yet or be empty:
+to GitHub but no credentials, and compares the bundle's warnings with koine's warning register at
+that commit. Run it the same way to reproduce the check; the work directory must not exist yet or
+be empty:
 
 ```sh
 npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/ci-extract
@@ -283,17 +284,47 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   network, a repository no longer public) is logged and leaves that repository out in the same
   way: each is the warning `repo-missing`, the run goes on, and records' artifacts in it keep their
   pins as written.
+- Warning register: `extractor-warnings.tsv` at the top level of koine, read at `<rev>` with
+  `git show <rev>:extractor-warnings.tsv` (never from the working tree, so commit a change to it
+  before a local run). It is a TSV file: UTF-8, tab-separated, the header line `code`, `source`,
+  `message`, `finding`, `date`, no comment or blank lines, `-` for an empty value; one row per
+  warning, so a warning that occurs twice has two rows. The first three columns identify a
+  warning (`ci/warnings.ts`):
+  - `code`: the diagnostic code;
+  - `source`: `<repository>:<path>` of its source without the line (the repository keys of
+    `--ref`, so koine is `casxi-build`), or `-` when it has none;
+  - `message`: the message with the work directory written as `<work>`, then every run of ASCII
+    digits written as `#`, in that order (the digits of a local work directory do not matter, and
+    a count or a line number in a message does not either; a `#` in a message stays as it is).
+
+  `finding` is the finding the row is registered under: the number of a finding still on a stage
+  status page of the bundle, in its findings register or the sub-table of disposed rows (a row
+  deleted from the page no longer counts). `date` is the day the row was added, `YYYY-MM-DD`.
+  Which warnings may be registered, and when a row is added or deleted, is koine's rule
+  (CONTRIBUTING.md), not this tool's.
+- Comparison: each warning diagnostic is paired with one row of the same identity; info and error
+  diagnostics are not compared. It fails on a warning that no row pairs with (unregistered,
+  including the `repo-missing` of a public repository whose clone failed), on a row that no
+  warning pairs with (stale) and on a row whose finding is not defined. The register cannot be
+  read when it is not at `<rev>`, its first line is not that header, a row does not have five
+  fields, or a `date` is not a calendar day; the problems are listed and nothing is compared.
+  Nothing is compared either when the extractor exits with a status other than 0.
 - Output: one line per step (`ci-extract: …`, with each clone's time), the extractor's own output,
   then the number of warning diagnostics of the bundle and each of them on a line of its own
   (`warning: <code>: <message> (<repository>:<path>:<line>)`, the source when it has one), and
-  the extractor's exit status. Error diagnostics are the lines the extractor prints itself.
-- Exit status: the extractor's, so 0 when the bundle is written without error diagnostics (warning
-  and info diagnostics do not count) and 1 when koine cannot be read at `<rev>` (a revision that
-  does not resolve is `repo-ref-missing`) or an error diagnostic remains; any other failure (git,
-  the file system) ends with Node's status 1 and a stack trace. 1 also when `atlas/` is in no git
-  checkout. 2 on a usage error (an unknown option, `--rev` or `--work` missing, empty or given
-  twice, or a work directory that exists and is not an empty directory), before anything is
-  created or cloned.
+  the extractor's exit status. Error diagnostics are the lines the extractor prints itself. Then
+  the comparison: `ci-extract: extractor-warnings.tsv at <rev>: <n> row(s); warning diagnostics:
+  <n>`, a count line each for unregistered warnings, stale rows and rows with an undefined
+  finding, each followed by its items (`unregistered: <code>\t<source>\t<message>`, the identity
+  as a row would write it; `stale: extractor-warnings.tsv:<line>: …`; `undefined finding:
+  extractor-warnings.tsv:<line>: <finding> …`), and a last line that says whether they match.
+- Exit status: 0 when the bundle is written without error diagnostics and its warnings match the
+  register; 1 when koine cannot be read at `<rev>` (a revision that does not resolve is
+  `repo-ref-missing`), an error diagnostic remains, no bundle was written, the register cannot be
+  read, or the warnings do not match it; any other failure (git, the file system) ends with
+  Node's status 1 and a stack trace. 1 also when `atlas/` is in no git checkout. 2 on a usage
+  error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a work directory
+  that exists and is not an empty directory), before anything is created or cloned.
 
 `npm run query` answers questions about one entity from a bundle that already exists; it never
 runs the extractor and never writes to the bundle:
