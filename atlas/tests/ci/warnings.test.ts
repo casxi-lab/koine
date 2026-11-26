@@ -55,8 +55,9 @@ describe('the register', () => {
       'line 5: date "2026-11-31" is not a day written YYYY-MM-DD',
       'line 7: date "25.11.2026" is not a day written YYYY-MM-DD',
     ]);
-    // A blank line and a carriage return are rows of the wrong width or dates that are not days.
+    // A field too many, a blank line and a carriage return are rows of the wrong width or dates that are not days.
     const lines = text('extractor-warnings.tsv').split('\n');
+    expect(parseRegister([lines[0], `${lines[1]}\tmore`].join('\n')).problems).toEqual(['line 2 has 6 field(s), not 5']);
     expect(parseRegister([lines[0], lines[1], '', lines[2]].join('\n')).problems).toEqual(['line 3 has 1 field(s), not 5']);
     expect(parseRegister(lines.join('\r\n')).problems).toEqual(['line 1 is "code\\tsource\\tmessage\\tfinding\\tdate\\r", not the header code, source, message, finding, date separated by tabs']);
   });
