@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | koine/0.2/G00 | IN PROGRESS | NOT RUN | 复核与写法（决策）；3 个任务；T00 COMPLETE |
 | koine/0.2/G01 | PLANNED | NOT RUN | 状态页的去重与引文的改指；1 个任务 |
-| koine/0.2/A00 | IN PROGRESS | NOT RUN | 门；2 个任务；T00 已开工 |
+| koine/0.2/A00 | IN PROGRESS | NOT RUN | 门；2 个任务；T00 COMPLETE |
 | koine/0.2/A01 | PLANNED | NOT RUN | 修复与预留；4 个任务（T02 为预留行，T03 由[计划变更](../history/koine/2026-11-25-dd117-plan-change.md)新建） |
 | koine/0.2/C00 | PLANNED | NOT RUN | 大页面的拆分；1 个任务（[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)新建） |
 
@@ -24,7 +24,7 @@
 | koine/0.2/G00/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-103、DD-106](koine-0.1.md#发现登记) 与本页的 DD-115 |
 | koine/0.2/G00/T02 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-09、DD-107](koine-0.1.md#发现登记) |
 | koine/0.2/G01/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-30、DD-39](koine-0.1.md#发现登记)；krepi 0.1 的页改由 `koine/0.2/C00/T00`（[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)） |
-| koine/0.2/A00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-25-a00-t00-start.md)（纳入 0.1 的 [DD-02、DD-93](koine-0.1.md#已处置)）；[批 1](../history/koine/2026-11-25-a00-t00-batch1.md) 勾选 D1、D4、D6，D2 待运行 ID；预算 ≤2 个 `atlas/` 的 PR，用 1 |
+| koine/0.2/A00/T00 | COMPLETE | PASS | [开工](../history/koine/2026-11-25-a00-t00-start.md)（纳入 0.1 的 [DD-02、DD-93](koine-0.1.md#已处置)）；[批 1](../history/koine/2026-11-25-a00-t00-batch1.md) 勾选 D1、D4、D6；[关闭](../history/koine/2026-11-25-a00-t00-close.md) 勾选 D2、D3、D5；预算 ≤2 个 `atlas/` 的 PR，用 1 |
 | koine/0.2/A00/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-99、DD-102、DD-110、DD-113](koine-0.1.md#发现登记) |
 | koine/0.2/A01/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-21、DD-85、DD-92、DD-101、DD-104、DD-105、DD-111](koine-0.1.md#发现登记) |
 | koine/0.2/A01/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-96、DD-108、DD-109](koine-0.1.md#发现登记) |
@@ -36,7 +36,7 @@
 
 按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出；P0（实例化 PR）不是任务，不占活动位。
 
-1. `koine/0.2/A00/T00`（A 线，活动，已开工）：关闭（运行 ID、探测 PR 与 Actions 设置），D2、D3、D5；剩余预算 M，≤2 个 `atlas/` 的 PR，用 1。
+1. `koine/0.2/A00/T01`（A 线，活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
 2. `koine/0.2/G00/T02`（G/C 线，活动，未开工）：开工记录与批 1（比较提案：D1、D2、D4 的候选）；剩余预算 M，≤2 批，用 0。
 
 ## 待负责人决定
@@ -62,6 +62,8 @@
 | OD-D78 | 2026-11-25 | `koine/0.2/A00/T00` 批 1 之前问两题，都选推荐项：该批用作者 1 + 复核 1，复核提交改正时另加 1 名核对（另两项为“作者 1 + 复核 2”“会话自己写 + 复核 1”）；该批的 PR 合并之前经负责人批准，同 0.1 的 OD-D65（另一项为“检查通过后由会话合并”） | [批 1](../history/koine/2026-11-25-a00-t00-batch1.md#负责人的决定) |
 | OD-D79 | 2026-11-25 | 与 OD-D74–OD-D76 同一次问 DD-116、DD-117 的处置：选“现在为 DD-117 加任务行”，不是推荐项（推荐项为“维持 OPEN，到 0.3 实例化时处置 (Recommended)”，另一项为“为 DD-116 给 CI 读私有仓库的凭据”）；DD-117 的任务行（A 线）由之后的计划变更新建，DD-116 维持 OPEN | [关闭记录](../history/koine/2026-11-25-g00-t00-close.md#负责人的决定) |
 | OD-D80 | 2026-11-25 | 批 2 之前问三题，都选推荐项：批 2 用作者 1 + 审查 1，审查提交改正时再加 1 名核对（另两项为“作者 1 + 审查 2”“会话自己写 + 审查 1”）；DD-117 的计划变更在批 2 合并之后再写（另两项为“与批 2 同时写”“并进批 2 随附的同一份计划变更”）；那份计划变更用作者 1 + 复核 1，复核提交改正时再加 1 名核对（另两项为“会话自己写 + 复核 1”“作者 1，会话自审”） | [关闭记录](../history/koine/2026-11-25-g00-t00-close.md#负责人的决定) |
+| OD-D81 | 2026-11-25 | `koine/0.2/A00/T00` 批 1 合并之前问三题，都选推荐项：批准写入 D5 的 Actions 设置（写入后回读、重跑 koine#686 的检查，都过了才合并；以后升级任一 action 都要再经批准改设置；另一项为“暂不写入”）；批准合并 koine#686（另一项为“先不合并”）；koine#686 正文“执行者定”的 7 条都接受，同 0.1 的 OD-D65 第 2 题（另一项为“去掉 design.md 那一行的改写”） | [关闭记录](../history/koine/2026-11-25-a00-t00-close.md#负责人的决定) |
+| OD-D82 | 2026-11-25 | `koine/0.2/A00/T00` 关闭之前问一题，选推荐项：关闭这一批用作者 1 + 复核 1，复核提交改正时另加 1 名核对；探测 PR 由会话推送与关闭（另两项为“会话自己写 + 复核 1”“作者 1，会话自审”） | [关闭记录](../history/koine/2026-11-25-a00-t00-close.md#负责人的决定) |
 | OD-D83 | 2026-11-25 | 批 2（koine#688）检查通过之后问一题，选推荐项：批准合并 ADR-0066 与随附的计划变更，含设计定各条（文件名、索引页的留法、读法 (i)、`koine/0.2/C00/T00` 排在 `koine/0.2/G01/T00` 之后并与 krepi 状态页的改写并成一批、S 规模、推送程序的核对）与开工记录 D6 文件清单的读法（另两项为“批准，但拆分排在 G01/T00 之前”“先不合并”） | [关闭记录](../history/koine/2026-11-25-g00-t00-close.md) |
 
 ## 发现登记
