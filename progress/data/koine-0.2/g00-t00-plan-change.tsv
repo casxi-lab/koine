@@ -1,0 +1,49 @@
+location	category	before	after	basis
+plans/koine-0.2.md:3	计数与摘要	页首：4 个里程碑、9 个任务	页首：加 C00 与 C00/T00，共 5 个里程碑、10 个任务；计划变更新建的 C 里程碑见语料整治任务	规则推出
+plans/koine-0.2.md:9	计数与摘要	阶段目标：A、G 两条主线	加 C 主线：按 ADR-0066 拆 krepi 0.1 两页，与 krepi 页的改写并成一批	规则推出
+plans/koine-0.2.md:11	计数与摘要	不含：拆分的实施（D05 的实施部分，由计划变更新建任务行）	不含：krepi 0.1 两页以外的拆分（ADR-0066 决策 1）	规则推出
+plans/koine-0.2.md:19	计数与摘要	阶段门第 1 项：9 个任务与由计划变更新建的任务	10 个任务与以后由计划变更新建的任务	规则推出
+plans/koine-0.2.md:20	计数与摘要	阶段门第 2 项：拆分任务改过的常读清单	写明是 koine/0.2/C00/T00 照 ADR-0066 决策 5 改过的	规则推出
+plans/koine-0.2.md:22	计数与摘要	阶段门第 4 项：DD-30 由 G01/T00 改写	由 G01/T00 与 C00/T00 改写，krepi 的 7 处在后者	规则推出
+plans/koine-0.2.md:23	计数与摘要	阶段门第 5 项：G01/T00 的关闭记录列出每页所在的批	krepi 0.1 的页在 C00/T00 的关闭记录中	规则推出
+plans/koine-0.2.md:25	计数与摘要	阶段门第 7 项：按它新建的任务行	写明新建的是 koine/0.2/C00/T00	规则推出
+plans/koine-0.2.md:36	计数与摘要	-	里程碑表加 C00 一行：koine/0.2/C00/T00 COMPLETE	规则推出
+plans/koine-0.2.md:40	排序	组织原则门先行：G01/T00 依赖两道门	C00/T00 经 G01/T00 依赖两道门	规则推出
+plans/koine-0.2.md:41	计数与摘要	组织原则规则先于整治：定“拆”时新建 C 主线的里程碑与任务行	写明 ADR-0066 与本记录新建 C00、C00/T00	规则推出
+plans/koine-0.2.md:42	排序	组织原则热点页面：G01/T00 排在 G/C 线最后	G01/T00 与 C00/T00 排在最后，krepi 的一批在 C00/T00（OD-D70 第 4 题）	OD-D70 第 4 题;设计定
+plans/koine-0.2.md:58	适用范围	SC：G01/T00 与 G00/T01 的一部分	加 koine/0.2/C00/T00	设计定
+plans/koine-0.2.md:65	适用范围	AT：A00/T00 的 atlas/ 部分、A00/T01、A01/T00–T02	加 koine/0.2/C00/T00 中 atlas/ 的改动	设计定
+plans/koine-0.2.md:78	计数与摘要	SR 的关闭条件：其余 8 个任务	其余 9 个任务（含 C00/T00）	规则推出
+plans/koine-0.2.md:94	依赖	依赖图：9 个节点	加 C00/T00 节点与 G01/T00 → C00/T00 一条边	设计定
+plans/koine-0.2.md:97	依赖	链深 2	计划变更之后 3（C00/T00 3、G01/T00 2，其余 1）	规则推出
+plans/koine-0.2.md:99	依赖	G01/T00 依赖 G00/T00 的理由：拆时与拆分同页一批	定“拆”之后 krepi 页的改写并进拆分的一批	OD-D70 第 4 题
+plans/koine-0.2.md:100	依赖	-	C00/T00 依赖 G01/T00 一条	设计定
+plans/koine-0.2.md:103	依赖	移交：G01/T00 3，A01/T00、A01/T01、G00/T00 各 1；拆分任务不再出现在 G01/T00 的不含中	另有 C00/T00、G00/T01、A01/T02 各 1；拆分任务的不含不写 G01/T00	规则推出
+plans/koine-0.2.md:104	依赖	下游：G00/T00 为 2，其余至多 1	计划变更之后 A00/T00、A00/T01、G00/T02 各 2，G01/T00 1，其余 0	规则推出
+plans/koine-0.2.md:124	计数与摘要	G01 退出条件：D03、D04	D03、D04 的规则与四个项目的页；krepi 0.1 的页由 C00 关闭	规则推出
+plans/koine-0.2.md:128	变更	G01/T00：五个状态页；D4 含 krepi 的 7 处；D5 含 krepi 一批；不含写目标全集 D05；L ≤5 批	krepi 0.1 的页移出（C00/T00）；D4 只余 kosmo 46 处；D5 kalyx、kosmo、kyto；不含写 C00/T00；M ≤4 批	OD-D70 第 4 题;G01/T00 D1 末句;规则推出
+plans/koine-0.2.md:157	变更	语料整治任务：实例化时没有	写明 ADR-0066 与本记录新建下面一节	OD-D74
+plans/koine-0.2.md:159	变更	-	C00 一节：标题、导言与退出条件（D05 的实施部分，D03、D04 在 krepi 0.1 页上的部分）	OD-D74;规则推出
+plans/koine-0.2.md:167	变更	-	C00/T00 一行：交付物、依赖 G01/T00、D1–D6、不含、S 1 个 atlas/ 的 PR	OD-D74;ADR-0066 决策 1–9
+plans/koine-0.2.md:178	排序	排序第 4 条：G01/T00 是 G/C 线的末项	G01/T00 与 C00/T00 是末两项，C00/T00 依赖 G01/T00	设计定
+plans/koine-0.2.md:181	排序	表上一段：按该变更插入	写明第 8 位插入 C00/T00，原第 8、9 位顺延	设计定
+plans/koine-0.2.md:192	排序	第 7 位目标：D03、D04	加：krepi 0.1 的页在第 8 位	规则推出
+plans/koine-0.2.md:193	排序	第 8 位：koine/0.2/A01/T01	第 8 位：koine/0.2/C00/T00（G/C）	设计定
+plans/koine-0.2.md:194	排序	第 8 位	第 9 位（顺延）	规则推出
+plans/koine-0.2.md:195	排序	第 9 位	第 10 位（顺延）	规则推出
+plans/koine-0.2.md:206	预算	11 批，G01/T00（5），0/3/1，超过 16 批即超出	10 批，G01/T00（4），0/4/0，超过 15 批即超出	规则推出
+plans/koine-0.2.md:207	预算	10 个，0/4/0，超过 15 个即超出	11 个，加 C00/T00（1），1/4/0，超过 16 个即超出	规则推出
+plans/koine-0.2.md:210	预算	任务总数 9（S 0、M 7、L 2）	10（S 1、M 8、L 1），写前后两个值	规则推出
+plans/koine.md:73	计数与摘要	0.2 行：4 个里程碑、9 个任务（G00、G01、A00、A01）	5 个里程碑、10 个任务，加 C00	规则推出
+plans/koine-target-scope.md:26	计数与摘要	版本结构 0.2：四个里程碑编号	加 koine/0.2/C00	规则推出
+plans/koine-target-scope.md:64	落点	0.2（koine/0.2/G01/T00）	加：krepi 0.1 的页 koine/0.2/C00/T00	规则推出
+plans/koine-target-scope.md:65	落点	0.2（koine/0.2/G01/T00）	加：krepi 0.1 的页 koine/0.2/C00/T00	规则推出
+plans/koine-target-scope.md:66	落点	0.2：复核 G00/T00；实施按其 ADR	复核 G00/T00（ADR-0066）；实施 koine/0.2/C00/T00	规则推出
+plans/koine-target-scope.md:134	计数与摘要	0.2 一节：4 个里程碑、9 个任务	加 C00 与 C00/T00，共 5 个里程碑、10 个任务	规则推出
+plans/koine-target-scope.md:139	计数与摘要	G01：D03、D04	D03、D04（krepi 0.1 的页在 C00）	规则推出
+plans/koine-target-scope.md:142	计数与摘要	-	里程碑表加 C00：D05 的实施部分；D03、D04 在 krepi 0.1 页上的部分	规则推出
+plans/koine-target-scope.md:144	计数与摘要	定“拆”时本表随之加行	写明 ADR-0066 定“拆”，加 C00 一行	规则推出
+progress/projects/koine-0.2.md:17	计数与摘要	-	里程碑表加 C00 一行，PLANNED / NOT RUN	规则推出
+progress/projects/koine-0.2.md:26	变更	未开工；承接 DD-30、DD-39	加：krepi 0.1 的页改由 C00/T00，链接本记录	规则推出
+progress/projects/koine-0.2.md:32	变更	-	任务表加 C00/T00 一行，PLANNED / NOT RUN，链接本记录与 ADR-0066	规则推出
+progress/data/koine-0.2/README.md:24	索引	-	本表一行	规则推出
