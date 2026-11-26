@@ -19,7 +19,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.2/G00/T00 | IN PROGRESS | NOT RUN | 承接 0.1 的 [DD-29](koine-0.1.md#发现登记)；[开工](../history/koine/2026-11-25-g00-t00-start.md)；判据未勾选；预算 2 批，用 0 |
+| koine/0.2/G00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-25-g00-t00-start.md)（纳入 0.1 的 [DD-29](koine-0.1.md#已处置)）；判据未勾选；预算 2 批，用 0 |
 | koine/0.2/G00/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-103、DD-106](koine-0.1.md#发现登记) 与本页的 DD-115 |
 | koine/0.2/G00/T02 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-09、DD-107](koine-0.1.md#发现登记) |
 | koine/0.2/G01/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-30、DD-39](koine-0.1.md#发现登记) |
