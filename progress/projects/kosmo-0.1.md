@@ -50,7 +50,7 @@
 | kosmo/0.1/F06/T01 | COMPLETE | PASS | D1–D6 勾选；D5 由[计划变更](../history/kosmo/2026-11-25-f06-t01-plan-change.md)改写；PR 用 3/3；[开工](../history/kosmo/2026-11-25-f06-t01-start.md)、[批 1](../history/kosmo/2026-11-25-f06-t01-batch1.md)、[批 2](../history/kosmo/2026-11-26-f06-t01-batch2.md)、[结案](../history/kosmo/2026-11-26-f06-t01-close.md) |
 | kosmo/0.1/F06/T02 | PLANNED | NOT RUN | 队列第 21 位；dev.1 |
 | kosmo/0.1/F06/T03 | PLANNED | NOT RUN | 队列第 22 位；dev.1 |
-| kosmo/0.1/F06/T04 | IN PROGRESS | NOT RUN | 队列第 20 位；dev.1；计入 D1 17、D2 9、D3 1、D5 6；纳入 UD-49，登记 UD-90–UD-94；批 1 勾 D1、D3，D5 3/6；批 2 → D2；PR 用 1/3；[开工](../history/kosmo/2026-11-26-f06-t04-start.md)、[批 1](../history/kosmo/2026-11-26-f06-t04-batch1.md) |
+| kosmo/0.1/F06/T04 | IN PROGRESS | NOT RUN | 队列第 20 位；dev.1；计入 D1 17、D2 9、D3 1、D5 6；纳入 UD-49，登记 UD-90–UD-94；批 1 勾 D1、D3，D5 3/6；批 2 → D2，推进 D5；PR 用 1/3；[开工](../history/kosmo/2026-11-26-f06-t04-start.md)、[批 1](../history/kosmo/2026-11-26-f06-t04-batch1.md) |
 | kosmo/0.1/F06/T05 | PLANNED | NOT RUN | 队列第 23 位；dev.1 |
 | kosmo/0.1/F06/T06 | PLANNED | NOT RUN | 队列第 24 位；dev.1；D4 随[计划变更](../history/kosmo/2026-11-24-f06-t06-d4-plan-change.md)改写 |
 | kosmo/0.1/F07/T00 | PLANNED | NOT RUN | 队列第 25 位；dev.1；建议归本任务的发现：UD-74 |
@@ -78,7 +78,7 @@
 
 按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。P0（ADR-0033 的计划变更）与随 ADR-0052 的计划变更（ADR-0053）都不是任务，不占活动位。各项开工前先写开工记录。
 
-1. `kosmo/0.1/F06/T04`（活动，IN PROGRESS，线的主任务）：批 2 → D2，推进 D5（M3）：外壳、呈现函数、显示列表的文本写出、运行器与脚本、像素摘要、运行器入口与单轮入口的探针；评审按级 1（sha2 的放行项与放行清单按级 2）；预算 M，≤3 PR，用 1。
+1. `kosmo/0.1/F06/T04`（活动，IN PROGRESS，线的主任务）：批 2 → D2，推进 D5（M3）；评审按级 1（sha2 的放行项与放行清单按级 2）；预算 M，≤3 PR，用 1。
 2. `kosmo/0.1/F06/T02`（活动，未开工）：依赖已 COMPLETE；文字整形、两款字体、字形缓存与字体覆盖检查；评审按级 1；预算 M，≤3 PR，用 0。
 3. `kosmo/0.1/F08/T01`（活动，未开工）：依赖已 COMPLETE；可信核心纯核心一：视图树与焦点、停止键短按的服务器一段；评审按级 2；预算 M，≤3 PR，用 0。
 
@@ -168,7 +168,7 @@
 | UD-91 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 开工 | `kosmo/0.1/F06/T00` D5 的 `compile_fail` 三例以替身类型核对绘制入口拿不到平台句柄（ADR-0045 决策 26 第 4 点的读法），同一点建议 `kosmo-platform` 建立之后换成真实端口类型（`docs/decisions/0045-kosmo-framework-rendering-determinism.md:225`「建议之后换成真实端口类型」），没有任务行承接；`kosmo/0.1/F06/T04` 的判据不含这一步（TS-01，[读法](../data/kosmo-0.1/f06-t04-readings.tsv) RD23） | 下一次 kosmo 计划变更决定由哪个任务换成真实类型（并入某个 F06 任务或新建 S 级行），或写明替身已足够 | — |
 | UD-92 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 开工 | [kosmo 交付计划](../../plans/kosmo.md) 的检查表 K1–K18（`plans/kosmo.md:57`「三步执行下表各项」）只列 layout、fetch 与 deps 三步执行的项；`kosmo/0.1/F06/T01` 的金样核对（goldens 一步）与 `kosmo/0.1/F06/T04` 的测试时钟核对（D3）、探针依赖核对（D5，都在 layout 一步）都是 `cargo xtask check` 的检查，却没有 K 行，计划页上看不到它们与交付任务（[读法](../data/kosmo-0.1/f06-t04-readings.tsv) RD24） | 下一次 kosmo 计划变更为这三项加 K 行，或在检查表前写明它只收依赖与布局规则的检查 | — |
 | UD-93 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 开工 | `kosmo/0.1/F07/T00` D3 的调用关系测试要运行 `desktop/` 中的 `kosmo-calc`，只能放在 `desktop/`，而 `desktop/` 的应用层只经门面依赖 `framework/`（`kosmo@7f1d039:layout.toml:68`、`:73`）；`kosmo-testkit` 不是导出 crate、又带 sha2，`kosmo-calc` 的测试开不了框架 crate 的 `call-probes`，也拿不到探针的核对函数，只能由门面转开特性并再导出探针接口，sha2 一支（含 libc）随之进入 `desktop/` 的锁文件与放行清单；`kosmo/0.1/F06/T04` 的探针一遍只在有带探针 crate 或调用关系测试的工作区跑（[读法](../data/kosmo-0.1/f06-t04-readings.tsv) RD18，[探针表](../data/kosmo-0.1/f06-t04-d5-probes.tsv) M6） | `kosmo/0.1/F07/T00` 开工记录与 UD-74、UD-89 一并处置：门面怎样转开 `call-probes` 并再导出 testkit 的探针接口，`desktop/` 的锁文件与放行清单因此加哪些包，以及探针一遍是否在 `desktop/` 跑 | `kosmo/0.1/F07/T00` |
-| UD-94 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 批 1 | 一致性套件与其他要测试钩子的测试文件以 `#![cfg(feature = "test-hooks")]` 限定，check 只对 `FEATURE_PASSES`（`kosmo@6c43aa4:xtask/src/check.rs`）列出的（包，特性）另跑一遍开特性；不在其中的包，这些文件在全部运行中编成空的，套件静默不跑（评审以 `extra = []` 与 `#![cfg(feature = "extra")]` 实测，检查通过）。显示服务器后端建立时若不加入，它的一致性套件同样被跳过；阻塞的 `wait` 也只会让套件卡住，报不成失败（[批 1](../history/kosmo/2026-11-26-f06-t04-batch1.md)） | `kosmo/0.1/F08/T04` 开工记录纳入：把显示服务器后端加入 `FEATURE_PASSES`，或加一条布局核对（每个以 `#![cfg(feature = …)]` 限定的测试文件，它的（包，特性）都在其中），对它跑套件时加超时；或下一次 kosmo 计划变更指定 | `kosmo/0.1/F08/T04` |
+| UD-94 | 2026-11-26 | OPEN | `kosmo/0.1/F06/T04` 批 1 | 一致性套件与其他要测试钩子的测试文件以 `#![cfg(feature = "test-hooks")]` 限定，check 只对 `FEATURE_PASSES`（`kosmo@6c43aa4:xtask/src/check.rs:25`「`pub const FEATURE_PASSES: [(&str, &str, &str); 1] =`」）列出的（包，特性）另跑一遍开特性；不在其中的包，这些文件在全部运行中编成空的，套件静默不跑（评审以 `extra = []` 与 `#![cfg(feature = "extra")]` 实测，检查通过）。`kosmo/0.1/F08/T04` D3 要显示服务器后端通过同一套件（`plans/kosmo-0.1.md:326`「`kosmo/0.1/F06/T04` D1 的后端一致性套件对它与无头后端同样通过」），它建立时若不加入，套件同样被跳过；阻塞的 `wait` 也只会让套件卡住，报不成失败（[批 1](../history/kosmo/2026-11-26-f06-t04-batch1.md)） | `kosmo/0.1/F08/T04` 开工记录纳入：把显示服务器后端加入 `FEATURE_PASSES`，或加一条布局核对（每个以 `#![cfg(feature = …)]` 限定的测试文件，它的（包，特性）都在其中），对它跑套件时加超时；或下一次 kosmo 计划变更指定 | `kosmo/0.1/F08/T04` |
 
 ### 已处置
 
