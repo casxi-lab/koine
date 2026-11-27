@@ -50,7 +50,7 @@
 | kosmo/0.1/F06/T01 | COMPLETE | PASS | D1–D6 勾选；D5 由[计划变更](../history/kosmo/2026-11-25-f06-t01-plan-change.md)改写；PR 用 3/3；[开工](../history/kosmo/2026-11-25-f06-t01-start.md)、[批 1](../history/kosmo/2026-11-25-f06-t01-batch1.md)、[批 2](../history/kosmo/2026-11-26-f06-t01-batch2.md)、[结案](../history/kosmo/2026-11-26-f06-t01-close.md) |
 | kosmo/0.1/F06/T02 | PLANNED | NOT RUN | 队列第 21 位；dev.1 |
 | kosmo/0.1/F06/T03 | PLANNED | NOT RUN | 队列第 22 位；dev.1 |
-| kosmo/0.1/F06/T04 | COMPLETE | PASS | D1–D5 勾选（D4 不计数）；纳入 UD-49，登记 UD-90–UD-96；PR 用 3/3；[开工](../history/kosmo/2026-11-26-f06-t04-start.md)、[批 1](../history/kosmo/2026-11-26-f06-t04-batch1.md)、[批 2](../history/kosmo/2026-11-26-f06-t04-batch2.md)、[关闭](../history/kosmo/2026-11-26-f06-t04-close.md) |
+| kosmo/0.1/F06/T04 | COMPLETE | PASS | D1–D5 勾选（D4 不计数）；纳入 UD-49，登记 UD-90–UD-96；PR 用 3/3；[开工](../history/kosmo/2026-11-26-f06-t04-start.md)、[批 1](../history/kosmo/2026-11-26-f06-t04-batch1.md)、[批 2](../history/kosmo/2026-11-26-f06-t04-batch2.md)、[结案](../history/kosmo/2026-11-26-f06-t04-close.md) |
 | kosmo/0.1/F06/T05 | PLANNED | NOT RUN | 队列第 23 位；dev.1 |
 | kosmo/0.1/F06/T06 | PLANNED | NOT RUN | 队列第 24 位；dev.1；D4 随[计划变更](../history/kosmo/2026-11-24-f06-t06-d4-plan-change.md)改写 |
 | kosmo/0.1/F07/T00 | PLANNED | NOT RUN | 队列第 25 位；dev.1；建议归本任务的发现：UD-74 |
@@ -82,7 +82,7 @@
 2. `kosmo/0.1/F06/T05`（活动，未开工）：依赖已 COMPLETE；无障碍树与测试查询；评审按级 1；预算 M，≤2 PR，用 0。
 3. `kosmo/0.1/F08/T01`（活动，未开工）：依赖已 COMPLETE；可信核心纯核心一：视图树与焦点、停止键短按的服务器一段；评审按级 2；预算 M，≤3 PR，用 0。
 
-活动位是第 21 位的 `kosmo/0.1/F06/T02`、第 23 位的 `kosmo/0.1/F06/T05` 与第 26 位的 `kosmo/0.1/F08/T01`；第 28 位的 `kosmo/0.1/F08/T00` 依赖已 COMPLETE，是第 4 个可执行条目，等活动位空出；第 22 位、第 24–25 位、第 27 位与第 29 位起的条目都还要等它们或更后的任务。三项都不是决策、会签或参与任务，线不另持有它们；`kosmo/0.1/F06/T04` 于 2026-11-26 关闭（[关闭记录](../history/kosmo/2026-11-26-f06-t04-close.md)），下一项的开工等负责人定。活动位与另持有任务的走法见推进队列的“走法”一条。
+活动位是第 21 位的 `kosmo/0.1/F06/T02`、第 23 位的 `kosmo/0.1/F06/T05` 与第 26 位的 `kosmo/0.1/F08/T01`；第 28 位的 `kosmo/0.1/F08/T00` 依赖已 COMPLETE，是第 4 个可执行条目，等活动位空出；第 22 位、第 24–25 位、第 27 位与第 29 位起的条目都还要等它们或更后的任务。三项都不是决策、会签或参与任务，线不另持有它们；`kosmo/0.1/F06/T04` 于 2026-11-26 关闭（[关闭记录](../history/kosmo/2026-11-26-f06-t04-close.md)）；照推进队列的“一条线”，线下一步取活动位中位次最靠前的 `kosmo/0.1/F06/T02`，开工前问负责人。活动位与另持有任务的走法见推进队列的“走法”一条。
 
 ## 待负责人决定
 
