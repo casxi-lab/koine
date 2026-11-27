@@ -1,0 +1,88 @@
+id	criterion	counted	package	version	license	build_script	proc_macro	resolved_features	crates	compiled	in_kosmo_text	change	workspace
+B01	D6	no	accesskit	0.25.2	MIT OR Apache-2.0	false	false	-	kosmo-platform	true	false	不变	framework
+B02	D6	no	arrayvec	0.7.8	MIT OR Apache-2.0	false	false	-	kosmo-render	true	true	不变	framework
+B03	D6	no	autocfg	1.5.1	Apache-2.0 OR MIT	false	false	-	kosmo-math-kalyx、kosmo-render	true	true	不变	framework
+B04	D6	no	bitflags	2.13.2	MIT OR Apache-2.0	false	false	-	kosmo-text	true	true	新增	framework
+B05	D6	no	block-buffer	0.12.1	MIT OR Apache-2.0	false	false	-	kosmo-testkit	true	false	不变	framework
+B06	D6	no	bytemuck	1.25.2	Zlib OR Apache-2.0 OR MIT	false	false	bytemuck_derive、derive、extern_crate_alloc、min_const_generics	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B07	D6	no	bytemuck_derive	1.12.1	Zlib OR Apache-2.0 OR MIT	false	true	-	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B08	D6	no	cfg-if	1.0.5	MIT OR Apache-2.0	false	false	-	kosmo-testkit	true	false	不变	framework
+B09	D6	no	color	0.3.3	Apache-2.0 OR MIT	false	false	bytemuck、libm	kosmo-render	true	true	不变	framework
+B10	D6	no	core_maths	0.1.1	MIT	false	false	-	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B11	D6	no	cpufeatures	0.3.1	MIT OR Apache-2.0	false	false	-	kosmo-testkit	true	false	不变	framework
+B12	D6	no	crypto-common	0.2.2	MIT OR Apache-2.0	false	false	-	kosmo-testkit	true	false	不变	framework
+B13	D6	no	digest	0.11.3	MIT OR Apache-2.0	false	false	block-api、default	kosmo-testkit	true	false	不变	framework
+B14	D6	no	displaydoc	0.2.7	MIT OR Apache-2.0	false	true	-	kosmo-text	true	true	新增	framework
+B15	D6	no	euclid	0.22.14	MIT OR Apache-2.0	false	false	libm	kosmo-render	true	true	不变	framework
+B16	D6	no	fearless_simd	1.2.0	Apache-2.0 OR MIT	false	false	libm	kosmo-render	true	true	不变	framework
+B17	D6	no	fearless_simd_macros	0.1.0	Apache-2.0 OR MIT	false	true	-	kosmo-render	true	true	不变	framework
+B18	D6	no	foldhash	0.2.0	Zlib	false	false	-	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B19	D6	no	font-types	0.12.7	MIT OR Apache-2.0	false	false	bytemuck	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B20	D6	no	fontique	0.13.0	Apache-2.0 OR MIT	false	false	libm	kosmo-text	true	true	新增	framework
+B21	D6	no	glifo	0.5.0	Apache-2.0 OR MIT	false	false	libm	kosmo-render	false	false	不变	framework
+B22	D6	no	guillotiere	0.7.0	MIT/Apache-2.0	false	false	-	kosmo-render	true	true	不变	framework
+B23	D6	no	harfrust	0.15.0	MIT	false	false	libm	kosmo-text	true	true	新增	framework
+B24	D6	no	hashbrown	0.17.1	MIT OR Apache-2.0	false	false	default-hasher、raw-entry	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B25	D6	no	hybrid-array	0.4.15	MIT OR Apache-2.0	false	false	-	kosmo-testkit	true	false	不变	framework
+B26	D6	no	icu_collections	2.3.0	Unicode-3.0	false	false	-	kosmo-text	true	true	新增	framework
+B27	D6	no	icu_locale_core	2.4.0	Unicode-3.0	false	false	alloc、zerovec	kosmo-text	true	true	新增	framework
+B28	D6	no	icu_locale_fallback	2.3.0	Unicode-3.0	false	false	compiled_data	kosmo-text	true	true	新增	framework
+B29	D6	no	icu_locale_fallback_data	2.3.0	Unicode-3.0	true	false	-	kosmo-text	true	true	新增	framework
+B30	D6	no	icu_normalizer	2.3.0	Unicode-3.0	false	false	compiled_data	kosmo-text	true	true	新增	framework
+B31	D6	no	icu_normalizer_data	2.3.0	Unicode-3.0	true	false	-	kosmo-text	true	true	新增	framework
+B32	D6	no	icu_properties	2.3.0	Unicode-3.0	false	false	compiled_data	kosmo-text	true	true	新增	framework
+B33	D6	no	icu_properties_data	2.3.0	Unicode-3.0	true	false	-	kosmo-text	true	true	新增	framework
+B34	D6	no	icu_provider	2.4.0	Unicode-3.0	false	false	alloc、baked	kosmo-text	true	true	新增	framework
+B35	D6	no	icu_segmenter	2.3.0	Unicode-3.0	false	false	compiled_data	kosmo-text	true	true	新增	framework
+B36	D6	no	icu_segmenter_data	2.3.0	Unicode-3.0	true	false	-	kosmo-text	true	true	新增	framework
+B37	D6	no	kalyx	0.1.0	MIT	false	false	-	kosmo-math-kalyx	true	false	不变	framework
+B38	D6	no	kurbo	0.13.1	Apache-2.0 OR MIT	false	false	libm	kosmo-render	true	true	不变	framework
+B39	D6	no	libc	0.2.191	MIT OR Apache-2.0	true	false	-	kosmo-testkit	true	false	不变	framework
+B40	D6	no	libm	0.2.16	MIT	true	false	arch、default	kosmo-math-kalyx、kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B41	D6	no	linebender_resource_handle	0.1.1	Apache-2.0 OR MIT	false	false	-	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B42	D6	no	litemap	0.8.3	Unicode-3.0	false	false	alloc	kosmo-text	true	true	新增	framework
+B43	D6	no	log	0.4.35	MIT OR Apache-2.0	false	false	-	kosmo-render	true	true	不变	framework
+B44	D6	no	num-bigint	0.4.8	MIT OR Apache-2.0	false	false	default、std	kosmo-math-kalyx	true	false	不变	framework
+B45	D6	no	num-integer	0.1.47	MIT OR Apache-2.0	false	false	i128、std	kosmo-math-kalyx	true	false	不变	framework
+B46	D6	no	num-rational	0.4.2	MIT OR Apache-2.0	false	false	default、num-bigint、std	kosmo-math-kalyx	true	false	不变	framework
+B47	D6	no	num-traits	0.2.19	MIT OR Apache-2.0	true	false	default、i128、libm、std	kosmo-math-kalyx、kosmo-render	true	true	不变	framework
+B48	D6	no	once_cell	1.21.4	MIT OR Apache-2.0	false	false	alloc、race	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B49	D6	no	parlance	0.1.1	Apache-2.0 OR MIT	false	false	-	kosmo-text	true	true	新增	framework
+B50	D6	no	parley	0.13.0	Apache-2.0 OR MIT	false	false	libm	kosmo-text	true	true	新增	framework
+B51	D6	no	parley_data	0.13.0	Apache-2.0 OR MIT	false	false	-	kosmo-text	true	true	新增	framework
+B52	D6	no	parley_emoji	0.13.0	MIT	false	false	-	kosmo-text	true	true	新增	framework
+B53	D6	no	parley_engine	0.13.0	Apache-2.0 OR MIT	false	false	libm	kosmo-text	true	true	新增	framework
+B54	D6	no	peniko	0.6.1	Apache-2.0 OR MIT	false	false	bytemuck、libm	kosmo-render	true	true	不变	framework
+B55	D6	no	polycool	0.4.0	MIT OR Apache-2.0	false	false	libm	kosmo-render	true	true	不变	framework
+B56	D6	no	potential_utf	0.1.6	Unicode-3.0	false	false	alloc、writeable、zerovec	kosmo-text	true	true	新增	framework
+B57	D6	no	proc-macro2	1.0.107	MIT OR Apache-2.0	true	false	default、proc-macro	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B58	D6	no	quote	1.0.47	MIT OR Apache-2.0	true	false	default、proc-macro	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B59	D6	no	read-fonts	0.46.0	MIT OR Apache-2.0	false	false	libm	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B60	D6	no	serde	1.0.229	MIT OR Apache-2.0	true	false	alloc、derive、serde_derive	kosmo-text	false	false	新增	framework
+B61	D6	no	serde_core	1.0.229	MIT OR Apache-2.0	true	false	alloc、result	kosmo-text	false	false	新增	framework
+B62	D6	no	serde_derive	1.0.229	MIT OR Apache-2.0	false	true	default	kosmo-text	false	false	新增	framework
+B63	D6	no	sha2	0.11.1	MIT OR Apache-2.0	false	false	-	kosmo-testkit	true	false	不变	framework
+B64	D6	no	skrifa	0.49.0	MIT OR Apache-2.0	false	false	autohint_shaping、libm	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B65	D6	no	smallvec	1.16.5	MIT OR Apache-2.0	false	false	const_generics、const_new、union	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B66	D6	no	spin	0.12.3	MIT	false	false	once	kosmo-text	true	true	新增	framework
+B67	D6	no	stable_deref_trait	1.2.1	MIT OR Apache-2.0	false	false	alloc	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B68	D6	no	syn	3.0.10	MIT OR Apache-2.0	false	false	clone-impls、default、derive、extra-traits、fold、full、parsing、printing、proc-macro、visit	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B69	D6	no	synstructure	0.14.0	MIT	false	false	default、proc-macro	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B70	D6	no	thiserror	2.0.21	MIT OR Apache-2.0	true	false	-	kosmo-render	true	true	不变	framework
+B71	D6	no	thiserror-impl	2.0.21	MIT OR Apache-2.0	false	true	-	kosmo-render	true	true	不变	framework
+B72	D6	no	tinystr	0.8.5	Unicode-3.0	false	false	alloc、zerovec	kosmo-text	true	true	新增	framework
+B73	D6	no	typenum	1.20.1	MIT OR Apache-2.0	false	false	const-generics	kosmo-testkit	true	false	不变	framework
+B74	D6	no	unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	false	false	-	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B75	D6	no	utf8_iter	1.1.0	Apache-2.0 OR MIT	false	false	-	kosmo-text	true	true	新增	framework
+B76	D6	no	utf_types	1.0.0	Apache-2.0 OR MIT	false	false	-	kosmo-text	true	true	新增	framework
+B77	D6	no	uuid	1.29.2	Apache-2.0 OR MIT	false	false	-	kosmo-platform	true	false	不变	framework
+B78	D6	no	vello_common	0.4.0	Apache-2.0 OR MIT	false	false	libm	kosmo-render	true	true	不变	framework
+B79	D6	no	vello_cpu	0.4.0	Apache-2.0 OR MIT	false	false	libm、u8_pipeline	kosmo-render	true	true	不变	framework
+B80	D6	no	writeable	0.6.4	Unicode-3.0	false	false	alloc	kosmo-text	true	true	新增	framework
+B81	D6	no	yoke	0.8.4	Unicode-3.0	false	false	alloc、default、derive、zerofrom	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B82	D6	no	yoke-derive	0.8.4	Unicode-3.0	false	true	-	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B83	D6	no	zerofrom	0.1.8	Unicode-3.0	false	false	alloc、derive	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B84	D6	no	zerofrom-derive	0.1.8	Unicode-3.0	false	true	-	kosmo-render、kosmo-text	true	true	改动：crates 加 kosmo-text	framework
+B85	D6	no	zerotrie	0.2.5	Unicode-3.0	false	false	alloc、yoke、zerofrom	kosmo-text	true	true	新增	framework
+B86	D6	no	zerovec	0.11.9	Unicode-3.0	false	false	alloc、derive、yoke	kosmo-text	true	true	新增	framework
+B87	D6	no	zerovec-derive	0.11.7	Unicode-3.0	false	true	-	kosmo-text	true	true	新增	framework
