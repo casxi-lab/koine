@@ -1,6 +1,6 @@
 # kalyx 0.2 阶段：当前状态
 
-- 更新时间：2026-11-25（America/Los_Angeles）。
+- 更新时间：2026-11-26（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kalyx-0.2.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](https://github.com/casxi-lab/koine/blob/0d68b4621eedac11ac664b4cb66e408e4483de03/archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；0.1 的状态见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。kalyx 至多开 2 条线，krepi 至少保留 1 条（见推进队列）。
 
@@ -22,7 +22,7 @@
 | kalyx/0.2/V00 | IN PROGRESS | NOT RUN | 证明工程：照抄的门、校准与 A3 结论；3 个任务；T00、T01 COMPLETE |
 | kalyx/0.2/V01 | COMPLETE | PASS | 项核心规范形的规格；1 个任务；T00 COMPLETE |
 | kalyx/0.2/V02 | COMPLETE | PASS | 系数域与单变量多项式的规格；2 个任务；T00、T01 COMPLETE |
-| kalyx/0.2/V03 | IN PROGRESS | NOT RUN | 多元多项式与单项式序的规格；1 个任务；T00 已开工 |
+| kalyx/0.2/V03 | IN PROGRESS | NOT RUN | 多元多项式与单项式序的规格；1 个任务；T00 批 1 已合并 |
 
 ## 任务
 
@@ -67,7 +67,7 @@
 | kalyx/0.2/V01/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #45–#48，收口运行 43664145282；PR 用 4/4，完整门 1/2；登记 CD-24–CD-30；[开工](../history/kalyx/2026-11-14-v01-t00-start.md)、[结案](../history/kalyx/2026-11-14-v01-t00-close.md)、审查 [kxrv3](../history/kalyx/2026-11-14-v01-t00-review-kxrv3.md)–[kxrv7](../history/kalyx/2026-11-14-v01-t00-review-kxrv7.md) |
 | kalyx/0.2/V02/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #42–#44（main `a7f9b4e`），收口运行 43575829404；PR 用 3/3，完整门 1/2；登记 CD-18–CD-22；[开工](../history/kalyx/2026-11-13-v02-t00-start.md)、[批 1](../history/kalyx/2026-11-13-v02-t00-batch1.md)、[批 2](../history/kalyx/2026-11-14-v02-t00-batch2.md)、[结案](../history/kalyx/2026-11-14-v02-t00-close.md) |
 | kalyx/0.2/V02/T01 | COMPLETE | PASS | D1–D6 勾选；kalyx #51、#52（main `e4270e8`），收口运行 45567236844；PR 用 2/3，完整门 1/2；登记 CD-32–CD-34；[开工](../history/kalyx/2026-11-24-v02-t01-start.md)、[结案](../history/kalyx/2026-11-24-v02-t01-close.md)、审查 [kxrv8](../history/kalyx/2026-11-24-v02-t01-review-kxrv8.md) |
-| kalyx/0.2/V03/T00 | IN PROGRESS | NOT RUN | 未勾选；批 1（规格 PR，D1）待开；PR 用 0/3，完整门 0/2；范围、依赖与 D4 经同日 [计划变更](../history/kalyx/2026-11-25-v03-t00-plan-change.md)；纳入 CD-23，登记 CD-37、CD-38；[开工](../history/kalyx/2026-11-25-v03-t00-start.md) |
+| kalyx/0.2/V03/T00 | IN PROGRESS | NOT RUN | D1 勾选，D3 计 7/27；kalyx #53（`795a87b`）；PR 用 1/3，完整门 0/2；登记 CD-37–CD-40；[开工](../history/kalyx/2026-11-25-v03-t00-start.md)、[批 1](../history/kalyx/2026-11-26-v03-t00-batch1.md)、[kxrv9](../history/kalyx/2026-11-26-v03-t00-review-kxrv9.md)、[kxrv10](../history/kalyx/2026-11-26-v03-t00-review-kxrv10.md) |
 
 ## 版本检查点
 
@@ -83,7 +83,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务），三者也都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`（同一例外，两条线），两者都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F01/T01` 与 `kalyx/0.2/F01/T02`（同一例外，两条线），两者都已 COMPLETE；2026-11-12 负责人指示推进 `kalyx/0.2/F03/T02`（活动位第 1 位），已 COMPLETE；2026-11-13 负责人指示推进 `kalyx/0.2/F00/T03`（活动位第 1 位），已 COMPLETE；同日又指示推进 `kalyx/0.2/V02/T00`（活动位第 1 位），并允许同一会话在其证明阶段并行开工 `kalyx/0.2/V01/T00`（TS-17 中负责人另行指定的例外，两行的规格 PR 串行合并），`kalyx/0.2/V02/T00` 已于 2026-11-14 COMPLETE；`kalyx/0.2/V01/T00` 由负责人 2026-11-13 指示同一会话开工，2026-11-14 开工（D4 先经 [计划变更](../history/kalyx/2026-11-14-v01-t00-plan-change.md)），同日 COMPLETE；负责人 2026-11-14 决定 A2 规格行的规格 PR 串行合并，每行在前一行的收口运行 VERIFIED 之后合并（`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00` 在 `kalyx/0.2/V01/T00` 之后，CD-23）；2026-11-15 负责人指示推进 `kalyx/0.2/F03/T03`（活动位第 1 位），已 COMPLETE；其余各项开工前先写开工记录。
 
-1. `kalyx/0.2/V03/T00`（IN PROGRESS）：批 1 → 规格 PR，判据 D1（10 条需求，[开工记录](../history/kalyx/2026-11-25-v03-t00-start.md)；范围、依赖与 D4 按同日 [计划变更](../history/kalyx/2026-11-25-v03-t00-plan-change.md)）；CD-23 已纳入 [sp 表](../data/kalyx-0.2/v03-t00-sp.tsv) S07，`kalyx/0.2/V02/T01` 的收口运行 45567236844 已 VERIFIED，规格 PR 不再等；剩余预算 ≤3 PR，完整门 ≤2 次，A2 审查 ≤3 轮。
+1. `kalyx/0.2/V03/T00`（IN PROGRESS，批 1 已合并）：批 2 → 证明 PR（证明会话“Kalyx 0.2 证明”，`kxau2`，交接见 [批 1 记录](../history/kalyx/2026-11-26-v03-t00-batch1.md)），D4 计全部 `.lean`，证明侧（含替换掉的桩）至多约 8,036 行不越拆版线 9,750；需要时批 3 为第二个证明 PR，最后一个 PR 所在批为结案、其合并提交上的收口运行须 VERIFIED；D2、D4–D6 在该批勾选，D3 其余 20 条随证完的批计入；剩余预算 ≤3 PR 用 1 个，完整门 ≤2 次用 0 次，A2 审查 ≤3 轮用 2 轮。
 2. `kalyx/0.2/F03/T04`（活动，未开工）： $\mathbb{Z}$、 $\mathbb{Z}/n$ 的父结构与约化映射，开工时处置 CD-12、CD-21；预算 M，≤3 PR，用 0 个。
 3. `kalyx/0.2/F01/T03`（活动，未开工）：项核心扩展：调用节点与常量（含 0.1 的 CD-01），开工时纳入或拒绝 CD-10、CD-24、CD-25、CD-27，与 CD-27 一并处理 CD-28；预算 M，≤4 PR，用 0 个。
 4. `kalyx/0.2/F05/T01`（第 26 位，可执行，不在活动位）：共享结果类型（二）：`Completeness`；预算 S，1 PR，用 0 个。
@@ -136,6 +136,8 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | CD-36 | 2026-11-25 | OPEN | koine 的征询（2026-11-25，DD-100） | kalyx 开工 PR 的审查（审查者、结论、轮次与处置）写在哪里没有权威页（koine 的 skill 写“仓库中还没有权威页”）。 | 负责人 2026-11-25 定：开工 PR 正文写审查摘要；该任务第一份批次记录的“审查”一条写结论、轮数、视角数与链接，全文在工件目录；开工记录的 3 KB 限长不变；下一次改 kalyx 交付计划的计划变更写进精简规则 | — |
 | CD-37 | 2026-11-25 | OPEN | `kalyx/0.2/V03/T00` | `kalyx/0.2/F03/T06` D3 交付多元多项式的加、减、乘、幂、对一个变量求导、求值与代入、与项的互转、存储公式、`measure` 与 `same_parent`，其 D6 写“A2 规格见 `kalyx/0.2/V03/T00`”；本行经同日 [计划变更](../history/kalyx/2026-11-25-v03-t00-plan-change.md) 加入环运算（加、减、乘、幂）与项的互转（由项展开、转回项），连同单项式序、存储形式与规范形、规范化、首项与首一、环的父结构与同一性在本行陈述（[需求表](../data/kalyx-0.2/v03-t00-requirements.tsv)）。仍没有 A2 规格行承接的是：对一个变量求导、求值与代入；存储公式、限额与存储检查、逐步计费；作为 trait 方法的 `measure` 与 `same_parent`（多元环实现 `CoefficientRing` 的部分，同 CD-32），含成对检查的 `VariableMismatch`。`kalyx/0.2/V03/T00` 开工时的发现。 | `kalyx/0.2/F03/T06` 开工时处置：其契约写明 D6 所指的 A2 规格不含上列各项；这些项的 A2 规格由负责人定去向（如本规格的下一版，0.3 实例化时排入），同 CD-32 的处置 | `kalyx/0.2/F03/T06` |
 | CD-38 | 2026-11-25 | OPEN | `kalyx/0.2/V03/T00` | 冻结树对多元环的维数错误报 `DimensionMismatch`：块序的第一块长于变量表（冻结树 `docs/domains/cross-cutting/coefficient-fields/contract.md`:206、:1115–1117，`docs/features/algebra/multivariate.md`:454–455、:593–594），指数向量的长度不对与求值的值数不对（同一功能文档 :473–474、:485–486；`kalyx@e4270e8:vectors/cli_cases.tsv` 第 119 行 `mp-at-rejects-missing-value`）；kalyx 把 `DimensionMismatch` 排在 0.3（`kalyx@e4270e8:docs/components/errors/contract.md:391`、`kalyx@e4270e8:docs/architecture.md:2010`），`kalyx/0.2/F03/T06` 与 `kalyx/0.2/F04/T02` 的任务行都没有写 0.2 报什么。本行的规格以类型排除这些输入（分割 $k \le n$、长 $n$ 的指数向量），不陈述错误种类。`kalyx/0.2/V03/T00` 开工时的发现。 | `kalyx/0.2/F03/T06` 开工时为建环与指数向量定错误种类（经 errors 契约提前追加 `DimensionMismatch`，或改报已有的种类），`kalyx/0.2/F04/T02` 开工时照此处理求值的值数与该行的切片差异；改错误种类表的交负责人决定 | `kalyx/0.2/F03/T06`、`kalyx/0.2/F04/T02` |
+| CD-39 | 2026-11-26 | OPEN | `kalyx/0.2/V03/T00` 批 1 | kalyx 单变量多项式契约的 Scope 一节（`kalyx@795a87b:docs/components/polynomials/contract.md`:60–63）仍把多元环与单项式序（连同有理数与素域以外的系数环、`PolynomialRing<K>` 对 `CoefficientRing` 的实现）记作 Excluded、归“the coefficient fields of release 0.2”；本行已新建多元多项式契约（`kalyx@795a87b:docs/components/multivariate/contract.md`），组件表也已拆出“多元多项式与单项式序”一行，这一句中多元环与单项式序的归属已过时。该文件在本行 [文件表](../data/kalyx-0.2/v03-t00-files.tsv) 之外，按停止条件本行不改。A2 审查 [kxrv9](../history/kalyx/2026-11-26-v03-t00-review-kxrv9.md) 观察 13 的建议，`kalyx/0.2/V03/T00` 批 1 中的发现。 | `kalyx/0.2/F03/T06` 开工时纳入或拒绝：补全多元契约时把该条中的多元环与单项式序改指多元多项式契约，其余各项的归属不变；拒绝时交负责人定去向 | `kalyx/0.2/F03/T06` |
+| CD-40 | 2026-11-26 | OPEN | `kalyx/0.2/V03/T00` 批 1 | 照抄的 formal 工作流（`kalyx@795a87b:.github/workflows/formal.yml`:13、:44–46，源 `krepi@73b8aaa:.github/workflows/formal.yml`:17、:49–50；krepi main 上同样是 `types` 含 `labeled` 与 `cancel-in-progress` 的并发组）对同一 PR 的 opened、labeled 等事件各起一次运行，同组排队、后来的取消先前的，guard 读的是该次事件快照中的标签（`artifacts/formal/event.json`）。开 PR 时同带标签（`gh pr create --label`），opened 与各 labeled 事件的运行同时排队，留下哪一次取决于排队先后；留下 opened 时 guard 读不到标签而判失败：kalyx#53 留下的是 opened 的 45911172641，labels 为空，proof-of-registered-statements 与 statement-change-needs-spec 判 FAILED，labeled 的 45911172501、45911172219 被取消（[批 1](../history/kalyx/2026-11-26-v03-t00-batch1.md)）。绕法：开 PR 后去掉再加回一个标签（或开出后再加标签），看收据中 `guard.txt` 的 labels 行。`kalyx/0.2/V03/T00` 批 1 中的发现。 | 按 [0.2 阶段计划](../../plans/kalyx-0.2.md)“副本中的工具缺陷不修补，登记发现并告知 krepi 会话”：副本不改，已告知 krepi 会话（主会话另发），由 krepi 决定是否登记与修改；kalyx 此后的 PR 照上述绕法，0.3 实例化同步时核对同步带回的工作流 | — |
 
 ### 已处置
 
