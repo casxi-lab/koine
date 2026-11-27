@@ -13,7 +13,7 @@ basis: [progress/history/krepi/2026-11-27-f00-t09-plan-change.md]
 
 - 日期：2026-11-27（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：0068。写作时 main（`cc7ff1a0`，koine #709 的合并提交）上最大的编号是 0067（[ADR-0067](0067-krepi-gate-lanes-and-parts.md)）；本机各 worktree、本地分支与 origin 的全部分支中都没有占用 0068 的草稿。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。
-- 状态：已采纳（经负责人批准后合并，第 116 项）。标“负责人已定”的各条直接来自负责人第 108、112、114、115 项（OD-K34），写明题号；标“规则推出”的各条由决定按 ADR-0023 与 krepi `docs/conventions/testing.md` 的现行规则推出。
+- 状态：已采纳（经负责人批准后合并，第 116 项）。标“负责人已定”的各条直接来自负责人第 108、112、114、115 项（OD-K34），写明题号；决策 4、5 标“规则推出”，由第 116 项以该次回答为准批准 ADR 的内容一并确认；标“规则推出”的各条由决定按 ADR-0023 与 krepi `docs/conventions/testing.md` 的现行规则推出。
 - 后续变更：暂无。
 - 依据：负责人 2026-11-27 在协调会话（`krau1`）中以结构化问题作出的决定。回答原文在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/krepi/v01-t01/owner-answers.md`（不入库），所据的时长分析在 `artifacts/krepi/kd267/timing.md`。与本 ADR 有关的各项照录如下（第 108–113 项的未选项在同一文件的“补记”一条，据提问原文补写），其余见 [计划变更记录](../../progress/history/krepi/2026-11-27-f00-t09-plan-change.md)：
   1. 第 108 项：“提速做法：选‘套件与形式化各成作业’（非推荐项；推荐的是只把 QEMU 启动套件移成并行作业）。QEMU 启动套件与形式化一步（含拉镜像）各移成 check 工作流中的单独作业；已告知负责人这与‘形式化一步必须在 check 收据里’的现行规则相抵、可能要 ADR、超出 S 级。”
@@ -21,8 +21,8 @@ basis: [progress/history/krepi/2026-11-27-f00-t09-plan-change.md]
   3. 第 114 项（核对之后另问，与第 115、116 项同问）：两个新作业的时限选“形式化 17，套件 10”（推荐项）：“check 作业 17 min，形式化作业 17 min，QEMU 启动套件作业 10 min，check summary 3 min，最长链 17+3=20 min；各作业命令的截止照 ci.rs 的规则（作业时限前 1–2 min，拉镜像的作业另扣 3 min）。”
   4. 第 115 项：ADR-0068 的读法选“同意两处”（推荐项）：“(1) G-51：一次运行只在形式化作业的收据中形式化一步为 passed、且 check summary 成功时才算通过；只运行指定分道的 check 不是 --skip-formal，未运行的分道记 not run 并注明选项，这样的收据单独不作证据。(2) G-47：只是 formal check 与 formal vectors 移进 check 工作流的形式化作业；formal guard 与 formal fast 照旧在 formal 工作流；‘计入 20 min’在 check 工作流里读作沿 needs 的最长链。”
   5. 第 116 项：合并选“审完后自行合并”（推荐项）：“以本次回答为准批准 ADR-0068 的内容；核对意见改入、CI 通过后由协调会话合并，之后停下。”
-- 关系：改变 [ADR-0023](0023-krepi-proof-gate.md) 第 1.2 节 G-47、G-51 的读法（决策 2、3），条文不改；ADR-0023 的其余需求不改。第 112 项说的是“修订 G-51 的 CI 读法”，它所选的写法是 `--skip-formal` 仍记 NOT_RUN、CI 仍不接受，即条文照旧、只改怎样读；[文档元数据](../governance/metadata.md#adr) 的关系表中这是 `reinterprets`（“改变……的读法，正文不改”），不是改写条文的 `revises`。ADR-0023 的正文不改，页首“后续变更”一条的注记随本 PR 加入。本 ADR 只记录负责人决定，按 TS-03 不计入任何任务预算。
-- 基线：koine main@`cc7ff1a0`；krepi main@`d6d66bd`（`krepi/0.1/V00/T15` 批 4 的合并）。A23:n 指 koine 上述提交中 ADR-0023 的第 n 行，KP:n 指同一提交的 [krepi 交付计划](../../plans/krepi.md)；KT:n 指 krepi `docs/conventions/testing.md` 在 `d6d66bd` 上的第 n 行，CK:n、FM:n 指同一提交的 `.github/workflows/check.yml`、`formal.yml`，CI:n 指 `xtask/src/check/ci.rs`。
+- 关系：改变 [ADR-0023](0023-krepi-proof-gate.md) 第 1.2 节 G-47、G-51 的读法（决策 2、3），条文不改；ADR-0023 的其余需求不改。第 112 项说的是“修订 ADR-0023 G-51 的 CI 读法”，它所选的写法是 `--skip-formal` 仍记 NOT_RUN、CI 仍不接受，即条文照旧、只改怎样读；[文档元数据](../governance/metadata.md#adr) 的关系表中这是 `reinterprets`（“改变……的读法，正文不改”），不是改写条文的 `revises`。ADR-0023 的正文不改，页首“后续变更”一条的注记随本 PR 加入。本 ADR 只记录负责人决定，按 TS-03 不计入任何任务预算。
+- 基线：koine main@`cc7ff1a0`；krepi main@`d6d66bd`（`krepi/0.1/V00/T15` 批 4 的合并）。A23:n 指 koine 上述提交中 ADR-0023 的第 n 行，KP:n 指同一提交的 [krepi 交付计划](../../plans/krepi.md)；KT:n 指 krepi `docs/conventions/testing.md` 在 `d6d66bd` 上的第 n 行，CK:n、FM:n 指同一提交的 `.github/workflows/check.yml`、`formal.yml`，CI:n 指同一提交的 `xtask/src/check/ci.rs`。
 - 公开性：本 ADR 在私有的 koine 仓库中。krepi 中的文字照它自己的文档规则写，不写本 ADR 的编号、计划编号与私有名称。
 
 ## 背景
@@ -34,7 +34,7 @@ basis: [progress/history/krepi/2026-11-27-f00-t09-plan-change.md]
 
 ## 决策
 
-1. **形式化作业**（负责人已定，第 108、114 项）。PR 线与 main 线（`check.yml`）中，拉证明工具镜像、只运行 `cargo xtask check` 的形式化一道，并要求收据中的形式化一步为 passed，这三步在同一工作流中一个单独的作业里进行；`cargo xtask check` 作业运行其余各道，不拉镜像。`check summary` 在形式化作业之后运行，要求它成功。QEMU 启动套件另成作业，同样由 `check summary` 等待；它不涉及 ADR-0023 的条文，由 [计划变更记录](../../progress/history/krepi/2026-11-27-f00-t09-plan-change.md) 所立的任务行写定。各作业的时限：`cargo xtask check` 作业与形式化作业各 17 min，QEMU 启动套件作业 10 min，`check summary` 3 min，各作业命令的截止照 `ci.rs` 的截止规则（第 114 项）。
+1. **形式化作业**（负责人已定，第 108、112、114 项）。PR 线与 main 线（`check.yml`）中，拉证明工具镜像、只运行 `cargo xtask check` 的形式化一道，并要求收据中的形式化一步为 passed，这三步在同一工作流中一个单独的作业里进行；`cargo xtask check` 作业运行其余各道，不拉镜像。`check summary` 在形式化作业之后运行，要求它成功。QEMU 启动套件另成作业，同样由 `check summary` 等待；它不涉及 ADR-0023 的条文，由 [计划变更记录](../../progress/history/krepi/2026-11-27-f00-t09-plan-change.md) 所立的任务行写定。各作业的时限：`cargo xtask check` 作业与形式化作业各 17 min，QEMU 启动套件作业 10 min，`check summary` 3 min，各作业命令的截止照 `ci.rs` 的截止规则（第 114 项）。
 2. **G-51 的读法**（负责人已定，第 112、115 项）。条文不改，读作：
    - `--skip-formal` 照旧记 NOT_RUN，任何 workflow 都不写它；
    - “CI 不接受”读作：PR 线与 main 线的一次运行，只在它的形式化作业的收据中形式化一步为 passed、且 `check summary` 成功时才算通过；
@@ -75,5 +75,5 @@ basis: [progress/history/krepi/2026-11-27-f00-t09-plan-change.md]
 ## 执行与证据
 
 - 本 ADR 与 `krepi/0.1/F00/T09` 的 [计划变更记录](../../progress/history/krepi/2026-11-27-f00-t09-plan-change.md) 在同一个 koine PR 中提交。同一 PR 还有 ADR-0023 页首的注记、KP:247 的改写（[文档元数据](../governance/metadata.md) 页首：规则页随 ADR 同 PR 改）、新的任务行与推进队列、旧编号对照新的一节、状态页的“已决定”与发现登记。只记录负责人决定，按 TS-03 不计入任何任务预算。
-- 审查：起草之后由 1 名没有参与起草的核对者核对（修订后可提交），核对出的、要负责人定的几处以第 114–116 项问过，其余由协调会话改入。照第 116 项，CI 通过后由协调会话合并。PR 开出时照 [koine 交付计划](../../plans/koine.md#任务行与执行)“共享页面的改动”一条告知各线，推送之前已告知 Koine 0.2。
+- 审查：起草之后由 1 名没有参与起草的核对者核对（修订后可提交），核对出的、要负责人定的几处以第 114–116 项问过，其余由协调会话改入；改入后由另 1 名确认者确认（修订后可提交，各条由协调会话改入）。照第 116 项，CI 通过后由协调会话合并。PR 开出时照 [koine 交付计划](../../plans/koine.md#任务行与执行)“共享页面的改动”一条告知各线，推送之前已告知 Koine 0.2。
 - 合入后：`krepi/0.1/F00/T09` 写开工记录；krepi 的 PR 1 移 QEMU 启动套件并恢复时限，PR 2 实现决策 1 中形式化作业的部分与决策 2、5；krepi `docs/conventions/testing.md` 与 `docs/formal-verification.md` 随改。

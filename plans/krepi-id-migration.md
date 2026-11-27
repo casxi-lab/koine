@@ -2269,21 +2269,21 @@ krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准�
 
 ## 新增 krepi/0.1/F00/T09：快速线的作业拆分（2026-11-27）
 
-2026-11-27（America/Los_Angeles）：krepi/0.1/V00/T15 关闭之后，快速线 `cargo xtask check` 作业在 19 min 的临时时限下只余约 2 min（main `d6d66bd` 上 17 min 07 s，KD-267）。负责人第 102 项定在下一窗口开头经计划变更另立提速行；同日以结构化问题定 OD-K34（第 108–116 项）：QEMU 启动套件与形式化一步各移成 check 工作流中的单独作业，撤销临时时限（`cargo xtask check` 作业与形式化作业各 17 min，QEMU 启动套件作业 10 min，`check summary` 3 min），判据读数为各作业低于时限的 80%，编号 krepi/0.1/F00/T09，排在 krepi/0.1/V01/T01 之前，另写 [ADR-0068](../docs/decisions/0068-krepi-fast-line-jobs.md) 改变 ADR-0023 G-47、G-51 的读法，预算 M（≤2 个 krepi PR），审完后由协调会话合并。依据、时长分析与估计见 [计划变更记录](../progress/history/krepi/2026-11-27-f00-t09-plan-change.md)，随之改的每一处见它的附表。
+2026-11-27（America/Los_Angeles）：krepi/0.1/V00/T15 关闭之后，快速线 `cargo xtask check` 作业在 19 min 的临时时限下只余约 2 min（main `d6d66bd` 上 17 min 07 s，KD-267）。负责人第 102 项定在下一窗口开头经计划变更另立提速行；同日以结构化问题定 OD-K34（第 108–116 项）：QEMU 启动套件与形式化一步各移成 check 工作流中的单独作业，撤销临时时限（`cargo xtask check` 作业与形式化作业各 17 min，QEMU 启动套件作业 10 min，`check summary` 3 min），判据读数为本行改动的作业低于时限的 80%，编号 krepi/0.1/F00/T09，排在 krepi/0.1/V01/T01 之前，另写 [ADR-0068](../docs/decisions/0068-krepi-fast-line-jobs.md) 改变 ADR-0023 G-47、G-51 的读法，预算 M（≤2 个 krepi PR），审完后由协调会话合并。依据、时长分析与估计见 [计划变更记录](../progress/history/krepi/2026-11-27-f00-t09-plan-change.md)，随之改的每一处见它的附表。
 
 ### 新增编号
 
 | 新编号 | 来源 | 交付物 |
 | --- | --- | --- |
-| krepi/0.1/F00/T09 | 新增（负责人 2026-11-27 决定 OD-K34；TS-16，KD-267） | krepi `check.yml`（PR 线与 main 线）中 QEMU 启动套件与形式化一步各移到单独作业，`check summary` 等待它们；只运行指定分道的 check 选项与收据；`ci.rs` 的规则与测试；撤销 krepi/0.1/V00/T15 批 1 的临时时限（`cargo xtask check` 作业与形式化作业各 17 min，QEMU 启动套件作业 10 min，`check summary` 3 min）；判据 5 条，D4 要求每个 PR 的待合并 head 与合并后 main 的推送运行上各作业低于时限的 80%；预算 M（≤2 个 krepi PR），依赖 krepi/0.1/F00/T06、krepi/0.1/V00/T15 |
+| krepi/0.1/F00/T09 | 新增（负责人 2026-11-27 决定 OD-K34；TS-16，KD-267） | krepi `check.yml`（PR 线与 main 线）中 QEMU 启动套件与形式化一步各移到单独作业，`check summary` 等待它们；只运行指定分道的 check 选项与收据；`ci.rs` 的规则与测试；撤销 krepi/0.1/V00/T15 批 1 的临时时限（`cargo xtask check` 作业与形式化作业各 17 min，QEMU 启动套件作业 10 min，`check summary` 3 min）；判据 5 条，D4 要求每个 PR 的待合并 head 与合并后 main 的推送运行上，本行改动的三个作业低于各自时限的 80%；预算 M（≤2 个 krepi PR），依赖 krepi/0.1/F00/T06、krepi/0.1/V00/T15 |
 
 ### 偏离与读法
 
 - **G-47、G-51。** 按 ADR-0068 决策 2、3 读（第 115 项）：PR 线与 main 线的一次运行，只在形式化作业的收据中形式化一步为 passed、且 `check summary` 成功时算通过；只运行指定分道的 check 不是 `--skip-formal`。G-47 的四条命令中只有 `formal check` 与 `formal vectors` 移进 check 工作流的形式化作业，`formal guard` 与 `formal fast` 照旧在 `formal` 工作流；[krepi 交付计划](krepi.md#门的运行与成本)“分层”一行随之改写。完整线、夜间线与 `cache` 工作流照原读法（决策 5）。
 - **已结案的任务行。** krepi/0.1/F00/T06 D1（三道并行）、D2（快速线跑 `cargo xtask check` 加 QEMU 套件）与 D3（快速线的阻塞作业 ≤20 min）照旧成立：本机的 check 照旧三道并行，PR 线照旧运行两者，D3 的 20 min 照 ADR-0068 决策 3 按最长链读。krepi/0.1/V00/T05 D2、D4 的“`--skip-formal` 记 NOT_RUN、CI 不接受”照决策 2 读。三行都已结案（TS-05），不改写。
-- **80% 的读数与 KD-47。** 新行 D4 的 80% 是负责人第 110 项为本行定的判据读数（提问时写的是“check 作业与新作业”），只对本行改动的三个作业、本行的 PR 与合并后的 main；`image` 与 `suite` 本行不改，时长只记录。作业超过 80% 时摘要怎样标出仍照 KD-47，形式化一步与 QEMU 启动套件内部的提速登记为 KD-280，新行的“不含”分别指向它们。
+- **80% 的读数与 KD-47。** 新行 D4 的 80% 是负责人第 110 项为本行定的判据读数（所选选项的说明写的是“check 作业与新作业”，提问原文见 owner-answers 的“补记”），只对本行改动的三个作业、本行的 PR 与合并后的 main；`image` 与 `suite` 本行不改，时长只记录。作业超过 80% 时摘要怎样标出仍照 KD-47，形式化一步与 QEMU 启动套件内部的提速登记为 KD-280，新行的“不含”分别指向它们。
 - **预算 M。** TS-16 写的是新建 S 级行；负责人第 113 项选 M，≤2 个 krepi PR（非推荐项），是负责人定的偏离。
-- **时限。** 第 109 项原文是 check 作业 17 min、截止 12 min、`check summary` 3 min、新作业 10 min，是按只移套件、只有一个新作业写的。两者都移之后，第 114 项定形式化作业 17 min、QEMU 启动套件作业 10 min，各作业命令的截止照 `ci.rs` 的截止规则（作业时限前 1–2 min，拉镜像的作业另扣 3 min）；PR 2 之后 `cargo xtask check` 作业不再拉镜像，它的截止随之后移，不再是 12 min。
+- **时限。** 第 109 项原文是 check 作业 17 min、截止 12 min、`check summary` 3 min、新作业 10 min；它与第 108 项同问，第 108 项的推荐项只有一个新作业（提问原文见 owner-answers 的“补记”）。两者都移之后，第 114 项定形式化作业 17 min、QEMU 启动套件作业 10 min，各作业命令的截止照 `ci.rs` 的截止规则（作业时限前 1–2 min，拉镜像的作业另扣 3 min）；PR 2 之后 `cargo xtask check` 作业不再拉镜像，它的截止随之后移，不再是 12 min。
 
 ### 改动的任务行
 
