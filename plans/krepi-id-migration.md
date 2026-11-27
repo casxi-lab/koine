@@ -2308,7 +2308,7 @@ krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准�
 
 ## krepi/0.1/V01/T01 批 6 中的计划变更（2026-11-27）
 
-2026-11-27（America/Los_Angeles）：krepi/0.1/V01/T01 批 6（page-tables 的证明 PR，证明作者 `krau2`）在开 PR 之前按停止条件 8 停下：`KernelMap` 与 `DirectMap` 照原文不成立，`check_leaf`（krepi `d6d66bd` 的 `kernel/src/page_tables/boot.rs:139–144`）在 `used > N` 时溢出，属实现缺陷；处置要第 2 个改写 PR，又触停止条件 9，见 [停止记录](../progress/history/krepi/2026-11-27-v01-t01-b6-stop.md)。负责人在证明会话中选 (a)，改写 `check_leaf` 与 `MapCheck`、从 0 数新表，陈述不改；又定改写范围的读法（协调会话第 120 项）。依据见 [计划变更记录](../progress/history/krepi/2026-11-27-v01-t01-b6-plan-change.md)。
+2026-11-27（America/Los_Angeles）：krepi/0.1/V01/T01 批 6（page-tables 的证明 PR，证明作者 `krau2`）在开 PR 之前按停止条件 8 停下：`KernelMap` 与 `DirectMap` 照原文不成立，`check_leaf`（krepi `d6d66bd` 的 `kernel/src/page_tables/boot.rs:139–144`）在 `used > N` 时溢出，属实现缺陷；处置要第 2 个改写 PR，又触停止条件 9，见 [停止记录](../progress/history/krepi/2026-11-27-v01-t01-stop.md)。负责人在证明会话中选 (a)，改写 `check_leaf` 与 `MapCheck`、从 0 数新表，陈述不改；又定改写范围的读法（协调会话第 120 项）。依据见 [计划变更记录](../progress/history/krepi/2026-11-27-v01-t01-plan-change.md)。
 
 ### 改动的任务行
 
@@ -2316,10 +2316,16 @@ krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准�
 
 ### 偏离与读法
 
-- **改写的范围（负责人第 120 项）。** ADR-0022 决策 4 第 2 项只许改开工记录冻结的函数清单中的函数体，并要求数据表示不变。本次改写在 krepi `kernel/src/page_tables/boot.rs`、`boot/layout.rs`、`boot/direct.rs` 中改 `check_leaf`、`write_phase`、`check_layout`、`check_usable` 的函数体与私有类型 `MapCheck`（计数从 0 起，`MapCheck::new` 去掉参数）。读作：冻结的函数清单含 `kernel_map`、`direct_map` 的内部函数；数据表示不变指契约与规格中的类型不变（`MapCheck` 两处都没有）。31 个根与 `check_leaf`、`write_phase` 的签名、错误类型、陈述与规格不变。只适用于这一次改写。
-- **批号。** 照批 4 的先例（[批 4 的决策记录](../progress/history/krepi/2026-11-25-v01-t01-decision.md)“批号”一条）：改写取下一个批号，批 7 为改写 PR，合并在批 6 之前；原定为批 7 的登记 PR（关闭批）改为批 8。开工记录“预算与批次”中批 5 的说法（登记 PR 为关闭批）照此按批 8 读。
+- **改写的范围（负责人第 120 项）。** ADR-0022 决策 4 第 2 项只许改开工记录冻结的函数清单中的函数体，并要求数据表示不变。本次改写在 krepi `kernel/src/page_tables/boot.rs`、`boot/layout.rs`、`boot/direct.rs` 中改 `check_leaf`、`write_phase`、`check_layout`、`check_usable` 的函数体与私有类型 `MapCheck`（计数从 0 起；`MapCheck::new` 去掉参数，负责人第 122 项）。读作：冻结的函数清单含 `kernel_map`、`direct_map` 的内部函数；数据表示不变指契约与规格中的类型不变（`MapCheck` 两处都没有）。31 个根与 `check_leaf`、`write_phase` 的签名、错误类型、陈述与规格不变。只适用于这一次改写。
+- **批号。** 照批 4 的先例（[批 4 的决策记录](../progress/history/krepi/2026-11-25-v01-t01-decision.md)“批号”一条）：
+  - 改写取下一个批号，批 7 为改写 PR，合并在批 6 之前；原定为批 7 的登记 PR（关闭批）改为批 8。开工记录“预算与批次”中批 5 的说法（登记 PR 为关闭批）照此按批 8 读；已合并的文字中把登记 PR 叫“批 7”的各处（本页 krepi/0.1/V01/T01 批 4 之后的计划变更与 krepi/0.1/V00/T15 扩大范围的计划变更两节，[批 5 记录](../progress/history/krepi/2026-11-25-v01-t01-batch5.md)、[批 4 的停止记录（停止条件 4）](../progress/history/krepi/2026-11-25-v01-t01-limits-stop.md)、批 4 的决策记录与 [V00/T15 的关闭记录](../progress/history/krepi/2026-11-27-v00-t15-close.md)）都读作批 8，原文不改。
+  - 偏离：[文档元数据](../docs/governance/metadata.md#历史记录)写“批号决定先后”，批 7 先于批 6 合并，同批 5 先于批 4 合并的先例；批号按开出的次序取，记录按合并的次序写。
+  - 两份后续记录的判据行：批 7 的批次记录写“本批未勾选（第 7 次）”；批 6 的证明 PR 合并之后写批次记录（不另写停止记录），D2 到 190/190 即照开工记录勾 D2。
+  - TS-07 第 2 项：按合并次序，批 6 的本停止记录与批 7 的改写都不推进判据，接着的批 6 证明 PR 推进 D2，所以不会连续两批既不勾选也不推进（同批 4 停止记录“批号”一条的推理）。
+  - “一份记录合并后再开下一批”照合并次序读：本 PR 合并后开批 7 的改写 PR，批 7 的记录合并后再开批 6 的证明 PR。
 - **停止条件 9。** 读作：需要第 3 个门改动 PR、第 3 个证明 PR、第 3 个改写 PR 或第 9 个 krepi PR，或第 5 次计入的完整门时停止。第 9 个 krepi PR 超出 L 的上限 8。
-- **状态。** 停止记录与本变更同一 PR 合并，停止的解除条件（处置选定；补名额的计划变更合并）在合并时满足，状态行仍为 IN PROGRESS，不经 BLOCKED（停止记录“状态与活动位”）。
+- **状态（负责人第 121 项）。** 停止记录与本变更同一 PR 合并，停止的解除条件（处置选定；补名额的计划变更合并）在合并时满足，状态行仍为 IN PROGRESS，不经 BLOCKED。这偏离 TS-07 的原文（停止时把任务记为 BLOCKED）与 `koine-record` 第 18 步，由负责人定；活动位不变（停止记录“状态与活动位”）。
+- **“单独 1 个 PR”。** [krepi 交付计划](krepi.md#任务行与执行)“缺陷与重设计通道”一条 (b) 的“单独 1 个 PR”照 ADR-0022 决策 4 第 3 项读作每个停止点 1 个，同改写后的 D6 第 1 点；该条原文不改。
 
 ### 冻结分母与判定
 
