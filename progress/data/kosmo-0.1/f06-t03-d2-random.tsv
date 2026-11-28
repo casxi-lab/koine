@@ -1,0 +1,17 @@
+id	criterion	counted	item	value	check	source
+Q1	D2	no	种子	`SEED = 0x6b6f_736d_6f00_0303`（暂名）；第 n 组用 `SEED + n`，以 SplitMix64 生成，同 `kosmo/0.1/F06/T00` 的随机轮	失败时报出种子与组号	kosmo@8b03d53:framework/ui/src/random.rs:29「const SEED: u64 = 0x6b6f_736d_6f00_0300;」
+Q2	D2	no	组数	1,000，命名常量（暂名 `GROUPS`）	-	koine@21b08619:plans/kosmo-0.1.md:294「固定种子 1,000 组随机约束下不 panic、子项不越界」；kosmo@8b03d53:framework/ui/src/random.rs:32「const GROUPS: u64 = 1_000;」
+Q3	D2	no	树	每组 1–48 个节点、深度至多 12；种类按权：行 20%、列 20%、滚动 10%、文字叶子 25%、定尺寸叶子 25%；行的对齐取起、中、止、基线，列取起、中、止；间距与内边距各取“无”或 K01–K04；滚动轴取 x、y	-	koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:79「0.1 只有行、列与滚动，自写，不加通用布局库」
+Q4	D2	no	叶子	定尺寸叶子的边长取 0、1 个单位、0–64 像素、64 像素至 2^18 像素与恰为 2^18 像素；文字叶子取 `kosmo/0.1/F06/T02` D5 的界面字符串 U1–U8 中至多 24 个字符的片段（可含换行），字体取 Sans、Mono，字号取 K05–K07，颜色取 K09；每组至多 8 个文字叶子	-	koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:368「布局输入（约束、内容尺寸、滚动偏移）的绝对值不超过 2^18 像素」
+Q5	D2	no	根约束	0 ≤ 最小 ≤ 最大 ≤ 2^18 像素，含紧约束、零与恰为上限；每 16 组有 1 组故意越界：某个输入为 2^18 像素加 1 个单位，或最小大于最大	越界的组见 C5	koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:368「布局输入（约束、内容尺寸、滚动偏移）的绝对值不超过 2^18 像素」；koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:368「越界时整次布局或绘制返回可区分的错误，不 panic」
+Q6	D2	no	滚动请求	偏移请求在 −2^18 到 2^18 像素之间，含两端与 0	见 C4	koine@21b08619:plans/kosmo-0.1.md:294「内容超出时滚动偏移有界，滚动后命中测试落在期望的控件（2 例）」
+C1	D2	no	不 panic	每组的布局在 `catch_unwind` 中运行	没有 panic；失败时报出种子与组号	koine@21b08619:plans/kosmo-0.1.md:294「固定种子 1,000 组随机约束下不 panic、子项不越界」
+C2	D2	no	尺寸在约束内	每个盒	两轴都有最小 ≤ 尺寸 ≤ 最大	koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:79「父节点向子节点传最小与最大尺寸，子节点报尺寸与可选的基线，位置由父节点定」
+C3	D2	no	子项不越界	每个子盒	在父盒的内容区（父盒减内边距）之内，父盒在该轴标了溢出的除外；滚动容器的子盒在主轴上落在内容范围之内，交叉轴照同一规则	koine@21b08619:plans/kosmo-0.1.md:294「固定种子 1,000 组随机约束下不 panic、子项不越界」；koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:79「溢出在布局结果中标明，不静默裁掉」
+C4	D2	no	偏移有界	每个滚动容器	0 ≤ 偏移 ≤ max(0, 内容 − 视口)	koine@21b08619:plans/kosmo-0.1.md:294「内容超出时滚动偏移有界，滚动后命中测试落在期望的控件（2 例）」
+C5	D2	no	越界的输入	Q5 的越界组	返回可区分的错误、不出布局树，不 panic	koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:368「越界时整次布局或绘制返回可区分的错误，不 panic」
+C6	D2	no	两次相同	每组布局两次	两次的布局树序列化（d1 表 G1 的格式）逐字节相同	koine@21b08619:plans/kosmo-0.1.md:294「同一输入两次布局逐字节相同」
+C7	D2	no	增量等于整棵（P3）	每组布局后随机改一处（控件值、子项、呈现状态或根约束）再布局	增量布局与从空的运行时整棵重排逐字节相同（不计入）	koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:79「只对脏子树重新布局，只依赖父约束就能定尺寸的节点是边界」
+E1	D2	yes	同一输入两次	L01–L18 各布局两次；另以同一字节构造的第二个字体集再布局一次（后者不计入）	金样序列逐字节相同；计入 D2 的 1 项	koine@21b08619:plans/kosmo-0.1.md:294「同一输入两次布局逐字节相同」；koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:399「只依赖输入，不读区域设置与环境变量」
+R1	D2	yes	1,000 组随机约束	Q1–Q6	C1–C6 在全部 1,000 组成立；计入 D2 的 1 项	koine@21b08619:plans/kosmo-0.1.md:294「固定种子 1,000 组随机约束下不 panic、子项不越界」；koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:804「`kosmo/0.1/F06/T03` D2 的随机测试覆盖」
+U1	D2	no	用时	随机测试单独计时，写入批次记录	用时过长时只减文字叶子的份额，组数与核对不减	kosmo@8b03d53:CONTRIBUTING.md:1185「Fuzz tests and bounded exhaustive tests take their number of cases from named」

@@ -1,0 +1,11 @@
+id	criterion	counted	item	setup	expected	check	source
+SC1	D4	yes	界内滚动后命中	`C(100×50, 100×50)`；`Scroll(y)[Column[F(100×20) × 6]]`，行的 key 为 0–5，隔行以 K11、K08 画；偏移请求 30 像素	偏移 30；`hit_test` 在 (10, 5) 得 [滚动容器, 列, 行 1]，在 (10, 45) 得 [滚动容器, 列, 行 3]	计入 D4 的 1 例	koine@21b08619:plans/kosmo-0.1.md:294「内容超出时滚动偏移有界，滚动后命中测试落在期望的控件（2 例）」；koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:155「盒按祖先的滚动偏移平移并受全部祖先裁剪，左闭右开、上闭下开」
+SC2	D4	yes	越界请求夹到界上后命中	同 SC1，偏移请求 500 像素	偏移 70（= 120 − 50）；(10, 45) 得行 5，(10, 0) 得行 3	计入 D4 的 1 例	koine@21b08619:plans/kosmo-0.1.md:294「内容超出时滚动偏移有界，滚动后命中测试落在期望的控件（2 例）」；koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:155「盒按祖先的滚动偏移平移并受全部祖先裁剪，左闭右开、上闭下开」
+U1	D4	no	负的请求	同 SC1，偏移请求 −30 像素	偏移 0；(10, 5) 得行 0	不计入	koine@21b08619:plans/kosmo-0.1.md:294「内容超出时滚动偏移有界，滚动后命中测试落在期望的控件（2 例）」
+U2	D4	no	内容不超出视口	同 SC1，根约束 `C(100×200, 100×200)`	偏移上界 0，任何请求都得 0	不计入	koine@21b08619:plans/kosmo-0.1.md:294「内容超出时滚动偏移有界，滚动后命中测试落在期望的控件（2 例）」
+U3	D4	no	视口之外的点	SC1 滚动后取 (10, 50)	不命中任何行（上闭下开，受祖先裁剪）	不计入	koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:155「盒按祖先的滚动偏移平移并受全部祖先裁剪，左闭右开、上闭下开」
+U4	D4	no	经一轮	Q1 取 (a) 时 SC1、SC2 经一轮跑：测试控件以测试绑定的命令改偏移请求，命中测试读一轮的布局遍产出的布局结果	与直接调用布局函数的结果相同	不计入	koine@21b08619:progress/data/kosmo-0.1/f06-t00-readings.tsv:10「布局、绘制、无障碍与呈现的产物由 `kosmo/0.1/F06/T03`、`kosmo/0.1/F06/T01`、`kosmo/0.1/F06/T05`、`kosmo/0.1/F06/T04` 加进输出」
+F1	D4	no	feature 文档	`docs/features/framework/layout.md`（暂名）：布局协议、行列滚动与基线、设计记号、布局树金样、编号需求各附测试名、Limits 与运行命令	相对链接有效	不计入	koine@21b08619:plans/kosmo-0.1.md:294「`docs/scope.md` 中对应本 feature 的行改为 `partial` 并链接 feature 文档（B40；行名写入开工记录，没有对应行的写“无对应行”）」
+F2	D4	no	范围页行	“Framework runtime and application model”，已是 `partial`	保持 `partial`，加布局与记号一句与链接（RD24），与 F1 同一个 PR	不计入	koine@21b08619:plans/kosmo-0.1.md:294「`docs/scope.md` 中对应本 feature 的行改为 `partial` 并链接 feature 文档（B40；行名写入开工记录，没有对应行的写“无对应行”）」；kosmo@8b03d53:docs/scope.md:98「| Framework runtime and application model |」
+F3	D4	no	组件表	架构页组件表的 Layout 一行	`planned` 换成 feature 文档与测试的位置	不计入	kosmo@8b03d53:docs/architecture.md:4167「| Layout (rows, columns and scrolling; hit testing) | `kosmo-ui` | Framework core | A0 | `planned` |」
+C1	D4	no	托管 CI	PR 与 main 上的 `cargo xtask check`	通过，运行 ID 写入批次记录	不计入	koine@21b08619:plans/kosmo-0.1.md:294「PR 与 main 上的托管 CI 通过。V：无（A0）」
