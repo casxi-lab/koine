@@ -14,7 +14,7 @@ basis: [progress/history/krepi/2026-11-28-v00-t16-start.md, progress/history/kre
 
 - 日期：2026-11-28（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：0069。写作时 main（`13e7d7e8`，koine #722 的合并提交）上最大的编号是 0068（[ADR-0068](0068-krepi-fast-line-jobs.md)）；本机各 worktree、本地分支与 origin 的全部分支中都没有占用 0069 的草稿。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。
-- 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自负责人第 140、141、146、148、150–152 项（OD-K37、OD-K38），写明题号；标“规则推出”的各条由决定按 ADR-0023、ADR-0067、krepi `docs/formal-verification.md` 的现行规则与 `krepi/0.1/V00/T16` 的任务行推出；标“设计定”的是起草时为使两种情形能机械地区分而作的选择（生成文件装不进 stage 归哪一种、判别规则 U1–U9 的条目、字段与原因的写法、`formal check` 的几项核对、收据不升 `schema`），没有单独问负责人，负责人批准本 ADR 即确认它们。本 ADR 与 `krepi/0.1/V00/T16` 的[开工记录](../../progress/history/krepi/2026-11-28-v00-t16-start.md)在同一个 PR 中提交（第 148 项）；规则以本 ADR 为准，该任务的 krepi PR 合并后，对使用者以 krepi `docs/formal-verification.md` 的 Mutants、Judging the build of a mutant、Source mutants and survivors 与 Receipt 各节为准。
+- 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自负责人第 140、141、146、148、150–154 项（OD-K37、OD-K38），写明题号；标“规则推出”的各条由决定按 ADR-0023、ADR-0067、krepi `docs/formal-verification.md` 的现行规则与 `krepi/0.1/V00/T16` 的任务行推出；标“设计定”的是起草时为使两种情形能机械地区分而作的选择（生成文件装不进 stage 归哪一种、判别规则 U1–U9 的条目、字段与原因的写法、上限按一个作业计、`formal check` 的几项核对），随本 ADR 审阅批准：负责人第 154 项在审阅时逐条列出、全部批准，收据不升 `schema` 另由第 153 项定。本 ADR 与 `krepi/0.1/V00/T16` 的[开工记录](../../progress/history/krepi/2026-11-28-v00-t16-start.md)在同一个 PR 中提交（第 148 项）；规则以本 ADR 为准，该任务的 krepi PR 合并后，对使用者以 krepi `docs/formal-verification.md` 的 Mutants、Judging the build of a mutant、Source mutants and survivors 与 Receipt 各节为准。
 - 后续变更：暂无。
 - 依据：负责人 2026-11-28 在协调会话（`krau1`）中以结构化问题作出的决定。回答原文在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/krepi/v01-t01/owner-answers.md`（不入库），照录如下；第 142–145、147、149 项属排位、停点、代理额度、`krepi/0.1/V01/T01` 的预算与重跑范围，见 [计划变更记录](../../progress/history/krepi/2026-11-28-v01-t01-plan-change.md) 与开工记录：
   1. 第 140 项：“2026-11-28T11:0xZ（批 8 测量运行 46126482939 的源码变异）：fdt `logical` 103 个中 102 个被杀死、0 存活、1 个不确定（`cpus.rs:144:55`，`&&` 改 `||`，生成的 `Funs.lean` 缺 `Decidable «matches»` 建不起来），该次判 REJECTED、不写存活清单，D3 第 2 点在 fdt 上缺 `logical`；选“停止，先改门再重跑”（非推荐项；推荐的是记偏离接受、登记发现）：照 TS-07 第 5 项停在 D3 第 2 点、记 BLOCKED；计划变更新建 S 级行，把这种变异像 `cargo check` 建不起来那样计数；它合并后在临时分支上另发一次手动运行重跑 fdt `logical`，再继续批 8。未选：记偏离接受；按区间重跑缩小缺口。”
@@ -24,6 +24,8 @@ basis: [progress/history/krepi/2026-11-28-v00-t16-start.md, progress/history/kre
   5. 第 150 项：“2026-11-28T13:0xZ（V00/T16 开工前的 ADR 设计①）：源码变异中提取不完整或生成定义在证明模块之外建不起来的，选“另设一类 untranslated”（推荐项）：清单与收据新加计数 `untranslated` 与同名列表（每项点位、算子、`find`、`replace`、所在运行的收据 SHA-256、原因；原因以 `extraction` 或 `generated build` 开头，写出生成文件与位置），不算杀死、存活或 `unbuildable`；生成数 = 杀死 + 存活 + `unbuildable` + `untranslated`；清单 schema 2 → 3。未选：并入 unbuildable。”
   6. 第 151 项：“同时（ADR②）：登记变异的同类情形选“状态不变，原因改头”（推荐项）：状态仍是 REJECTED，原因由 `inconclusive` 开头改为 `untranslated` 开头，写明是提取不完整还是生成定义建不起来、所在文件与行；合并、收据与金丝雀的状态集合不动。未选：新增状态 UNTRANSLATED。”
   7. 第 152 项：“同时（ADR③）：源码变异的 `untranslated` 选“设上限 5%”（推荐项）：一次运行中超过生成数的 5%（至少允许 1 个），单元不为 VERIFIED、不写清单。未选：固定上限 3 个；不设上限。”
+  8. 第 153 项：“（V00/T16 开工记录核对的 M3）：收据的 `source_mutants` 加 `untranslated` 列表，选“就地扩展 schema 7”（推荐项）：照 `source_mutants` 已有的例外就地加字段，旧收据缺这个字段时读作空列表，FV 写明是同一例外。未选：升到 schema 8。”
+  9. 第 154 项：“同时：ADR-0069 中起草时定的其余设计（判别规则 U1–U9；生成文件装不进 stage 归 `extraction`；上限按一个源码变异作业计 max(1, ⌊g/20⌋)；计数即列表长度；`formal check` 另核对算子归属与每次运行的上限；登记变异 Rust 编译不过时也写成 `untranslated, extraction`、照旧使运行失败）选“全部批准”（推荐项）。未选：登记变异一条另定（`does not compile`）。”
 - 关系：
   - 修订 [ADR-0023](0023-krepi-proof-gate.md) 第 1.2 节的 G-37 与 G-38（G-38 为经 [ADR-0067](0067-krepi-gate-lanes-and-parts.md) 第 1.2 节条目的修订表改写后的文字），见决策 12。
   - 修订 ADR-0067 的决策 11 与它第 1.2 节条目的修订表中的 G-38 一行，见决策 12、13。
@@ -52,23 +54,23 @@ basis: [progress/history/krepi/2026-11-28-v00-t16-start.md, progress/history/kre
 ### 类与两种情形（第 141、150、151 项）
 
 1. **另设一类 `untranslated`（负责人已定，第 150、151 项）。** 变异的翻译（提取、装入与生成定义的构建）不成、证明模块因此无从判定的，归 `untranslated`，分两种，名字即原因的开头：`extraction` 与 `generated build`。它们不是被杀、存活或 `unbuildable`，也不是其余的 inconclusive。源码变异照决策 6–10 计数，登记变异照决策 11 写结论。
-2. **`extraction`：提取不完整与生成文件装不进 stage（负责人已定：“提取不完整”，第 141、151 项；生成文件装不进 stage 归这一种为设计定）。**
+2. **`extraction`：提取不完整与生成文件装不进 stage（负责人已定：“提取不完整”，第 141、151 项；生成文件装不进 stage 归这一种为设计定，第 154 项批准）。**
    - 提取不完整：FV“Extraction”的 Complete 不成立，而提取的命令（Charon、Aeneas）都不是工具失败、没有碰到预算（这两种照旧使单元为 TOOL_FAILURE 或 BUDGET，FV“Results”）。
    - 生成文件装不进 stage：`externals::install` 给出内层错误（审阅过的外部声明文件缺失、声明了模板没有的公理、用 `sorry`、定义了没有模型提供的声明）；外层错误（读写文件失败）照旧是工具失败。
    - 理由：两者都在任何 Lean 构建之前，由提取的产物决定（Aeneas 给出的模板与审阅文件不合，是这次提取的产物与登记的外部声明不合），证明模块都没有构建；归 `generated build` 则那一种的“文件与位置”指不到 Lean 的消息。
-3. **`generated build`：生成定义在证明模块之外建不起来（负责人已定：第 141、151 项；判别的条目为设计定）。** 变异的证明构建失败，Lake 与它运行的 Lean 进程都不是被杀或超时，日志不满足 FV:3561–3583 的第 1–10 条，而满足下列全部各条时，为 `generated build`。条目与第 1–10 条并列，`krepi/0.1/V00/T16` 把它们写成 FV“Judging the build of a mutant”一节中第 1–10 条之后的另一组编号的条目：
+3. **`generated build`：生成定义在证明模块之外建不起来（负责人已定：第 141、151 项；判别的条目为设计定，第 154 项批准）。** 变异的证明构建失败，Lake 与它运行的 Lean 进程都不是被杀或超时，日志不满足 FV:3561–3583 的第 1–10 条，而满足下列全部各条时，为 `generated build`。条目与第 1–10 条并列，`krepi/0.1/V00/T16` 把它们写成 FV“Judging the build of a mutant”一节中第 1–10 条之后的另一组编号的条目：
    - U1：Lake 以 1 退出（同第 1 条）；
    - U2：没有一行是 `error: Lean exited with code <n>`（同第 2 条）；
    - U3：没有一行是 `info: stdout:`、`info: stderr:` 或 `info: stdout/stderr:`（同第 3 条）；
-   - U4：每条带位置的 `error:` 与 `warning:` 消息都在本目标的生成模块的文件中，即 stage 中 `KrepiGen/<module path>/` 下的文件（`<module path>` 是注册表中本目标的 `module` 换成路径，fdt 为 `KrepiGen/Fdt/`；含代替模板装入的审阅过的外部声明），其中至少一条是 `error:`；
-   - U5：标 `⚠` 或 `✖` 的作业行都是本目标的生成模块，其中至少一行是 `✖`；
+   - U4：每条带位置的 `error:` 与 `warning:` 消息都在本目标的生成模块的文件中，即 stage 中 `KrepiGen/<module path>/` 下的文件（`<module path>` 是注册表中本目标的 `module` 换成路径，fdt 为 `KrepiGen/Fdt/`，路径含末尾的斜杠；含代替模板装入的审阅过的外部声明），其中至少一条是 `error:`；
+   - U5：标 `⚠` 或 `✖` 的作业行都是本目标的生成模块，即模块名以 `KrepiGen.<module>.` 开头（含末尾的点，校准的 `KrepiGen.Calibration.` 因此不含 `KrepiGen.CalibrationPlanned.` 下的模块），其中至少一行是 `✖`；
    - U6：每个 `✖` 作业在它的作业行之后、下一行作业行之前，有一条在它自己文件中的 `error:`（同第 6 条）；
    - U7：除最后的 `error: build failed` 外，没有别的不带位置的 `error:` 或 `warning:` 行（同第 7 条）；
    - U8：日志有失败摘要 `Some required targets logged failures:`（同第 8 条）；
-   - U9：摘要只列本目标的生成模块，所列的每个都有一个 `✖` 作业，且有在它的文件中的 `error:`（对应第 9、10 条）。
+   - U9：摘要只列本目标的生成模块（同 U5 按模块名的前缀认），所列的每个都有一个 `✖` 作业，且有在它的文件中的 `error:`（对应第 9、10 条）。
 
    作业行、`trace:` 行、其余 `info:` 行与续行的读法同第 10 条之后的一段（FV:3584–3585）。第 1–10 条要求失败只在证明模块中，U4、U5、U9 要求失败只在生成模块中，两组不会同时成立。U9 比第 10 条严：摘要所列的生成模块只有 `⚠`、没有 error 时不在其内，照旧 inconclusive，不放宽现有的判定。日志 L 满足 U1–U9，判为 `generated build`。
-4. **判别读的是什么（设计定）。** 只读这一个变异自己的产物：提取的结果（Complete 与诊断）、`install` 的内层错误，以及证明构建这一条命令的退出状态与日志（标准输出之后接标准错误，同 `process.rs` 中命令的 `output`）。不读别的运行、别的命令，不重跑 Lean，也不查 Lean 环境。
+4. **判别读的是什么（设计定，第 154 项批准）。** 只读这一个变异自己的产物：提取的结果（Complete 与诊断）、`install` 的内层错误，以及证明构建这一条命令的退出状态与日志（标准输出之后接标准错误，同 `process.rs` 中命令的 `output`）。不读别的运行、别的命令，不重跑 Lean，也不查 Lean 环境。
 5. **照旧的情形（负责人已定：任务行 D1 末句与第 146 项；逐项为规则推出）。**
    - 日志不满足第 1–10 条，也不满足 U1–U9：照旧 inconclusive，例如 Lean 不以 1 结束（U2）、有进程输出（U3）、消息在生成模块与证明模块以外的文件（规格、模型、资格用例、别的目标的生成模块等）、证明模块与生成模块都有失败、没有失败摘要；原因照旧以 “inconclusive, the build did not fail in the proofs alone” 开头。登记变异照旧 REJECTED，源码变异照旧使单元不为 `VERIFIED`、不写清单。
    - 被杀或超时（含 `error: Lean exited with code N` 且 N 大于 128）照旧判 TOOL_FAILURE（G-08）；单元中有命令为工具失败或碰到预算时，照旧为 TOOL_FAILURE 或 BUDGET。
@@ -77,21 +79,21 @@ basis: [progress/history/krepi/2026-11-28-v00-t16-start.md, progress/history/kre
 
 ### 源码变异（第 150、152 项）
 
-6. **计数与清单（负责人已定，第 150 项；字段的写法为设计定）。**
+6. **计数与清单（负责人已定，第 150 项；字段的写法为设计定，第 154 项批准）。**
    - 属于两种情形的源码变异不判为杀死或存活，计入 `untranslated`。生成数 = 杀死 + 存活 + `unbuildable` + `untranslated`；`not_unique` 照旧不在生成数中。
    - 存活清单的 `schema` 由 2 改为 3，加一个字段 `untranslated`：每个这样的变异一条，依运行、再依点的次序，字段为 `point`（`<file>:<line>:<column>`，同存活者）、`operator`、`find`、`replace`、`receipt_sha256`（所在运行的收据，同存活者）与 `reason`。其余字段不变；`runs` 的各项不加字段，每次运行的条数由 `receipt_sha256` 数出。
    - “计数 `untranslated` 与同名列表”读作：计数是列表 `untranslated` 的长度，同存活数是 `survivors` 的长度；同一 JSON 对象中不能有两个同名的键。打印与作业摘要中写出这个数（决策 10）。
    - 原因：`extraction: not complete: <诊断>`（提取的诊断，以 `; ` 连接；提取不完整时多半没有生成文件，位置只有诊断中 Charon 与 Aeneas 报出的那些）；`extraction: generated files cannot be installed: <原因>`（`install` 的内层错误，写出审阅文件与声明）；`generated build: <文件>:<行>:<列>: <消息>`，逐条写日志中在生成模块文件里的带位置的 `error:`（消息取该行位置之后的文字），依日志次序以 `; ` 连接，多于三条时写前三条与 `…`。日志 L 的原因为 `generated build: KrepiGen/Fdt/Funs.lean:1619:5: failed to synthesize`。
    - 上限之内（决策 7），其余变异都被杀死、存活或 `unbuildable` 时，单元为 `VERIFIED`，命令照常写清单、打印各计数、以 0 退出；单元的原因为 `null`。
-7. **上限按一次运行计（负责人已定：5%、至少允许 1 个，第 152 项；按一次运行计为规则推出）。**
+7. **上限按一次运行计（负责人已定：5%、至少允许 1 个，第 152 项；按一次运行即一个源码变异作业计为设计定，第 154 项批准）。**
    - 一次运行生成 g 个变异，允许的 `untranslated` 为 a = max(1, ⌊g / 20⌋)；多于 a 个即超过“生成数的 5%（至少允许 1 个）”。例：g = 103 时 a = 5，g = 16 时 a = 1。
    - 超过时，这一次运行的这类变异照其余 inconclusive 处理：单元为 REJECTED（状态集合不变），原因写 `<n> untranslated mutants, more than the <a> that <g> generated mutants allow: ` 与各条的 `<point>: <reason>`（以 `; ` 连接）；与其余 “tell nothing” 的变异同时出现时两段依次写出、以 `; ` 隔开；不写草稿与清单，命令以 1 退出。收据照样逐条列出它们（决策 8）。
    - 一次运行是一条 `formal mutants` 命令，即 A67 决策 11 的矩阵中的一个作业（一组算子，或一个算子的一个区间 `--part i/k`）。理由：第 152 项的“单元不为 VERIFIED、不写清单”说的是一次运行的单元与它写的清单，只有一次运行能决定；一个目标的清单由各作业的清单在它们结束后人工合成（背景 4），合成时各次的单元早已定了；`formal check` 在合成的清单上逐次核对同一上限（决策 9）。
    - 后果：一份 r 次运行的清单至多有 Σ max(1, ⌊gᵢ / 20⌋) 条，运行小时可多于全部生成数的 5%。按运行 46126482939 的生成数，fdt 三个作业至多 5 + 5 + 1 = 11 条（227 个中约 4.8%），page-tables 至多 5 条；按 `--part` 分成 k 次时，每次至少允许 1 个。
-8. **收据（规则推出；不升 `schema` 为设计定）。**
+8. **收据（负责人已定：收据加列表为第 150 项，就地扩展 schema 7 为第 153 项）。**
    - `source_mutants` 记录加 `untranslated`：这一次运行中属于两种情形的每个源码变异，依点的次序，字段为 `point`、`operator`、`find`、`replace` 与 `reason`（收据不能写自己的 SHA-256，所以不带 `receipt_sha256`）；超过上限或单元因别的原因不为 `VERIFIED` 时照样列出；没有时为空列表。
    - 收据的 `schema` 仍为 7，照 FV:2776–2780 已有的做法就地扩展：扩展之前写的收据没有这个字段，读作空。这样读不会错：扩展之前这类变异从不计数，只会使单元为 REJECTED。不升为 8 的理由：第 150 项只写了清单的 schema 改动；升 schema 要连带改 `formal merge` 的 schema 核对、金丝雀与校准的读取，它们的含义都不变，超出两种情形（任务行“不含”的末项）。源码变异的运行是 SCOPED，不进合并，合并不读 `source_mutants`。
-9. **`formal check` 的核对（负责人已定：和的核对为任务行 D2；其余为设计定）。** 在 `list_problems` 现有各项之外：
+9. **`formal check` 的核对（负责人已定：和的核对为任务行 D2；其余为设计定，第 154 项批准）。** 在 `list_problems` 现有各项之外：
    - 只认 schema 3：schema 2 的清单与缺 `untranslated` 字段的清单都被拒绝（报 schema 不符或不能解析）；
    - `generated` 等于 `killed`、`survivors` 的个数、`unbuildable` 与 `untranslated` 的个数之和；
    - `untranslated` 的每一条：`reason` 不为空白，且以 `extraction` 或 `generated build` 开头；`receipt_sha256` 是清单中一次运行的收据；`operator` 是该次运行的算子之一；
@@ -110,8 +112,8 @@ basis: [progress/history/krepi/2026-11-28-v00-t16-start.md, progress/history/kre
 
 | 编号 | 要求 | 防什么 | 来源 | 首用（交付） | 测试 |
 | --- | --- | --- | --- | --- | --- |
-| G-37 | 变异判定：变异的模式在文件中恰好出现一次；`fails` 中的名字都是本目标登记、并在证明模块中存在的顶层定理。只有构建失败只发生在证明模块、错误按 Lean 记录的声明范围落在点名的定理内、Lake 日志满足冻结的限定规则（Lake 状态为 1、Lean 以 1 退出、没有 `info: stdout:` 或 `info: stderr:` 等，共 N 条）时，变异才算被拒。提取不完整或生成文件装不进 stage（`extraction`），或构建只因本目标的生成模块失败、日志满足 ADR-0069 决策 3 的 U1–U9（`generated build`）的，是 `untranslated`：登记变异的结论为 REJECTED，原因以 `untranslated` 开头，写明哪一种与所在的文件与位置；源码变异照 G-38 计数。其余不能判定的为 INCONCLUSIVE，被杀或超时为工具失败。登记变异除被拒之外的结论（ACCEPTED、`untranslated`、INCONCLUSIVE、被杀）都使门失败 | ADR-0023 原列；生成代码建不起来被当成关于证明的结论（被拒或存活）；登记变异建不起来时原因与其余不确定混在一起，看不出是登记有误还是门有问题；生成模块以外的失败（手写模块、进程输出、Lean 异常退出）被当成翻译不成而放过 | ADR-0023 原列的来源；负责人第 141、146、150、151 项；运行 46126482939 中 `kernel/src/fdt/cpus.rs:144:55` 的构建日志（SR） | `krepi/0.1/V01/T01` #34 的重跑（交付 `krepi/0.1/V00/T16` #33） | ADR-0023 原列的测试照旧；登记变异两种情形各 1 例，其余 inconclusive 的原因与结论不变 1 个负例；`generated build` 以运行 46126482939 的构建日志作夹具 1 例（与 G-38 共用） |
-| G-38 | 源码变异与存活分类：`cargo xtask formal mutants <目标>` 按开工记录冻结的算子清单对冻结入口生成变异，经 G-37 的判定逐个运行（SCOPED，单独的作业）。这个作业以 `needs` 接在同一 workflow 运行的资格作业之后，读同一运行的资格收据：它的提交、树与镜像摘要等于本次检出，资格作业已完成、资格用例的单元都成立，否则不运行变异、判 TOOL_FAILURE；所读收据的 SHA-256 写入本次收据。它不跑资格回归，也不跑全部组件的基础轮，只提取本目标（与导入锥所需的目标）并构建本目标证明模块的导入锥作为种子。`formal.yml` 的源码变异作业按输入的目标与分次（算子组或点的区间）展开为矩阵，同一次手动运行可以跑多个目标、每个目标多次，各作业以 `needs` 接在同一个资格作业之后，制品名互不相同；一次可以只跑一部分算子，单个算子可以按点的区间分次；每次 ≤14,400 s；同一目标的各次属同一次运行（同一 `run_id`），点集两两不交、合起来等于全部点。G-37 判为 `untranslated` 的变异不判为杀死或存活，也不计入 `unbuildable`，计入 `untranslated`，在存活清单（schema 3）中逐个写出点位、算子、`find`、`replace`、所在运行的收据 SHA-256 与原因，在收据中逐个写出点位、算子、`find`、`replace` 与原因；生成数等于杀死、存活、`unbuildable` 与 `untranslated` 之和。一次运行的 `untranslated` 不超过 max(1, ⌊生成数 / 20⌋) 时，单元不因它们而不为 VERIFIED、照常写清单；超过时单元为 REJECTED、不写清单。合并后的存活者与 `untranslated` 连同提交、算子清单与每次收据的摘要写入 `verification/mutants/<目标>.json`；每个存活者归入缺引理、无任何定理、语义等价之一，有未分类的、各次的区间相交、缺段，生成数不等于四项之和，`untranslated` 的一条缺原因或原因不以 `extraction`、`generated build` 开头、不属清单中的运行，或一次运行的条数超过上限，即 `formal check` 失败；“无任何定理”类的函数计入覆盖棘轮的报告。不读其他运行或其他提交的结论 | ADR-0067 所列；一个翻译不成的变异使整次运行没有存活清单（KD-281）；翻译不成的变异被当成存活或杀死；清单的计数与条目对不上；翻译不成的变异多到源码变异名存实亡 | ADR-0067 所列的来源；负责人第 140、141、150、152 项；收据 M | `krepi/0.1/V01/T01` #34 的 D3 第 2 点（交付 `krepi/0.1/V00/T16` #33） | ADR-0067 所列的测试照旧；两种情形各 1 例（`generated build` 一例照运行 46126482939 的构建日志构造）；构建日志有 `error: Lean exited with code <n>` 或进程输出时照旧 inconclusive、单元不为 VERIFIED 1 个负例；计数之和不符或缺原因的清单被 `formal check` 拒绝 1 个负例；被杀或超时的构建照旧判 TOOL_FAILURE 1 个负例；一次运行超出上限时单元不为 VERIFIED、不写清单，清单中一次运行的条数超出上限时 `formal check` 拒绝，1 个负例 |
+| G-37 | 变异判定：变异的模式在文件中恰好出现一次；`fails` 中的名字都是本目标登记、并在证明模块中存在的顶层定理。只有构建失败只发生在证明模块、错误按 Lean 记录的声明范围落在点名的定理内、Lake 日志满足冻结的限定规则（Lake 状态为 1、Lean 以 1 退出、没有 `info: stdout:` 或 `info: stderr:` 等，共 N 条）时，变异才算被拒。提取不完整或生成文件装不进 stage（`extraction`），或构建只因本目标的生成模块失败、日志满足 ADR-0069 决策 3 的 U1–U9（`generated build`）的，是 `untranslated`：登记变异的结论为 REJECTED，原因以 `untranslated` 开头，写明哪一种与所在的文件与位置；源码变异照 G-38 计数。其余不能判定的为 INCONCLUSIVE，被杀或超时为工具失败。登记变异除被拒之外的结论（ACCEPTED、`untranslated`、INCONCLUSIVE、被杀）都使门失败 | ADR-0023 原列；生成代码建不起来被当成关于证明的结论（被拒或存活）；登记变异建不起来时原因与其余不确定混在一起，看不出是登记有误还是门有问题；生成模块目录以外的失败（其余手写模块、进程输出、Lean 异常退出）被当成翻译不成而放过 | ADR-0023 原列的来源；负责人第 141、146、150、151 项；运行 46126482939 中 `kernel/src/fdt/cpus.rs:144:55` 的构建日志（SR） | `krepi/0.1/V01/T01` #34 的重跑（交付 `krepi/0.1/V00/T16` #33） | ADR-0023 原列的测试照旧；登记变异两种情形各 1 例，其余 inconclusive 的原因与结论不变 1 个负例；`generated build` 以运行 46126482939 的构建日志作夹具 1 例（与 G-38 共用） |
+| G-38 | 源码变异与存活分类：`cargo xtask formal mutants <目标>` 按开工记录冻结的算子清单对冻结入口生成变异，经 G-37 的判定逐个运行（SCOPED，单独的作业）。这个作业以 `needs` 接在同一 workflow 运行的资格作业之后，读同一运行的资格收据：它的提交、树与镜像摘要等于本次检出，资格作业已完成、资格用例的单元都成立，否则不运行变异、判 TOOL_FAILURE；所读收据的 SHA-256 写入本次收据。它不跑资格回归，也不跑全部组件的基础轮，只提取本目标（与导入锥所需的目标）并构建本目标证明模块的导入锥作为种子。`formal.yml` 的源码变异作业按输入的目标与分次（算子组或点的区间）展开为矩阵，同一次手动运行可以跑多个目标、每个目标多次，各作业以 `needs` 接在同一个资格作业之后，制品名互不相同；一次可以只跑一部分算子，单个算子可以按点的区间分次；每次 ≤14,400 s；同一目标的各次属同一次运行（同一 `run_id`），点集两两不交、合起来等于全部点。G-37 判为 `untranslated` 的变异不判为杀死或存活，也不计入 `unbuildable`，计入 `untranslated`，在存活清单（schema 3）中逐个写出点位、算子、`find`、`replace`、所在运行的收据 SHA-256 与原因，在收据中逐个写出点位、算子、`find`、`replace` 与原因；生成数等于杀死、存活、`unbuildable` 与 `untranslated` 之和。每一次（一个源码变异作业）的 `untranslated` 不超过 max(1, ⌊生成数 / 20⌋) 时，单元不因它们而不为 VERIFIED、照常写清单；超过时单元为 REJECTED、不写清单。合并后的存活者与 `untranslated` 连同提交、算子清单与每次收据的摘要写入 `verification/mutants/<目标>.json`；每个存活者归入缺引理、无任何定理、语义等价之一，有未分类的、各次的区间相交、缺段，生成数不等于四项之和，`untranslated` 的一条缺原因或原因不以 `extraction`、`generated build` 开头、不属清单中的运行，或每一次（一个源码变异作业）的条数超过上限，即 `formal check` 失败；“无任何定理”类的函数计入覆盖棘轮的报告。不读其他运行或其他提交的结论 | ADR-0067 所列；一个翻译不成的变异使整次运行没有存活清单（KD-281）；翻译不成的变异被当成存活或杀死；清单的计数与条目对不上；翻译不成的变异多到源码变异名存实亡 | ADR-0067 所列的来源；负责人第 140、141、150、152 项；收据 M | `krepi/0.1/V01/T01` #34 的 D3 第 2 点（交付 `krepi/0.1/V00/T16` #33） | ADR-0067 所列的测试照旧；两种情形各 1 例（`generated build` 一例照运行 46126482939 的构建日志构造）；构建日志有 `error: Lean exited with code <n>` 或进程输出时照旧 inconclusive、单元不为 VERIFIED 1 个负例；计数之和不符或缺原因的清单被 `formal check` 拒绝 1 个负例；被杀或超时的构建照旧判 TOOL_FAILURE 1 个负例；一个作业超出上限时单元不为 VERIFIED、不写清单，清单中每一次的条数超出上限时 `formal check` 拒绝，1 个负例 |
 
 13. **ADR-0067 决策 11（规则推出）。** 第 3 点中“各次的存活清单合并后写进 `verification/mutants/<目标>.json`，连同提交、算子清单与每次收据的摘要；`formal check` 核对区间不交、不缺”之后加：各次的 `untranslated` 条目一并合并，每条带所在运行的收据 SHA-256；`untranslated` 的上限按每一次（一个作业）计（决策 7），`formal check` 在合并的清单上逐次核对，并核对生成数等于杀死、存活、`unbuildable` 与 `untranslated` 之和（决策 9）。决策 11 的其余各点与决策 10、12 不变。
 
@@ -124,11 +126,12 @@ basis: [progress/history/krepi/2026-11-28-v00-t16-start.md, progress/history/kre
 - **第 140 项的推荐项与另一未选项。** 记偏离接受、登记发现：fdt 缺一份 `logical` 的清单，同类变异在 page-tables 与以后的精化行还会出现；按区间重跑：缺口缩小但不消失（SR“处置选项”）。
 - **第 141 项的推荐项“S、1 PR、计入 `unbuildable`”与未选的“S 另设一类”。** 负责人选连登记变异一起改，预算 M。
 - **第 146 项未选的“登记变异也不使运行失败”。** 每个登记变异要在点名的定理处失败，建不起来说明登记本身有误，不能只计数（[计划变更记录](../../progress/history/krepi/2026-11-28-v01-t01-plan-change.md)“判据的拟法”）。
-- **第 148 项未选的“现在就写进计划变更的 PR”。**
+- **第 148 项未选的“现在就写进计划变更的 PR”。** 设计要等开工时以结构化问题定下，写进计划变更的 PR 会拖慢停止记录的合并（[计划变更记录](../../progress/history/krepi/2026-11-28-v01-t01-plan-change.md)“负责人对起草的确认”）。
 - **第 150 项未选的“并入 `unbuildable`”。** `unbuildable` 是 Rust 源码 `cargo check` 不过；混在一起就看不出翻译不成的有多少，上限也无从设。
 - **第 151 项未选的“新增状态 UNTRANSLATED”。** 要改合并、收据与金丝雀的状态集合与各处的读取。
 - **第 152 项未选的“固定上限 3 个”“不设上限”。** 固定个数不随运行的大小变化；不设上限则翻译不成的变异多少都不使运行失败。
-- **设计中没有取的做法（设计定，没有作为选项）：**
+- **第 153 项未选的“升到 schema 8”与第 154 项未选的“登记变异一条另定（`does not compile`）”。**
+- **设计中没有取的做法（设计定，没有作为选项，第 154 项随本 ADR 批准）：**
   - 上限按一份清单计：一次运行定不了自己的单元，只能由 `formal check` 在合成之后拒绝，那时各作业已结束（决策 7）。
   - 收据升为 schema 8（决策 8）。
   - 证明模块与生成模块都有失败的日志也算 `generated build`：证明模块的失败可能正是变异被拒，混合时不能机械地说证明没有被判定，照旧 inconclusive（决策 5）。
@@ -176,6 +179,6 @@ basis: [progress/history/krepi/2026-11-28-v00-t16-start.md, progress/history/kre
 
 ## 执行与证据
 
-- 本 ADR 与 `krepi/0.1/V00/T16` 的 [开工记录](../../progress/history/krepi/2026-11-28-v00-t16-start.md) 在同一个 koine PR 中提交（第 148 项，同 `krepi/0.1/V01/T02` 与 [ADR-0063](0063-krepi-board-neutral-core.md) 的先例）。同一 PR 还有：ADR-0023、ADR-0067 页首的注记，状态页的本行、“下一步”与“已决定”子表的 OD-K38。koine 的规则页不改（“未改变的事项”）。只记录负责人决定，按 TS-03 不计入任何任务预算。
+- 本 ADR 与 `krepi/0.1/V00/T16` 的 [开工记录](../../progress/history/krepi/2026-11-28-v00-t16-start.md) 在同一个 koine PR 中提交（第 148 项，同 `krepi/0.1/V01/T02` 与 [ADR-0063](0063-krepi-board-neutral-core.md) 的先例）。同一 PR 还有：ADR-0023、ADR-0067 页首的注记；开工时的计划变更，即任务行 D2 加上限的一句与[旧编号对照](../../plans/krepi-id-migration.md#krepi01v00t16-开工时的计划变更2026-11-28)的一节（第 152 项）；状态页的本行、“下一步”与“已决定”子表的 OD-K38。koine 的规则页不改（“未改变的事项”）。只记录负责人决定，按 TS-03 不计入任何任务预算。
 - 审查：照 [krepi 交付计划](../../plans/krepi.md#任务行与执行)“审查”表的开工记录一行，1 名没有参与起草的核对者，另对照负责人第 140–152 项、[ADR 模板](../../templates/adr.md)、[文档元数据](../governance/metadata.md#adr)、ADR-0023 G-37、G-38 与 ADR-0067 决策 11 逐条审本 ADR；修订之后 1 名确认者。kalyx 照抄 krepi 的工具，送审之前征询 Kalyx 0.2 的会话（同 ADR-0067）：2026-11-28 答复没有意见，kalyx main 的照抄工具没有搬变异的部分，`targets.json` 还没有登记目标，0.2 内不再同步；0.3 同步时直接取本 ADR 之后的版本，不另过渡，合并前不必再告知。之后经负责人批准合并；PR 由协调会话开出，开出时照 [koine 交付计划](../../plans/koine.md#任务行与执行) “共享页面的改动”一条告知各线。
 - 合入后：`krepi/0.1/V00/T16` 的批 1 照本 ADR 实现决策 1–13，krepi `docs/formal-verification.md` 随改，在它的 PR 上跑一次校准与计入的门；它 COMPLETE 之后，`krepi/0.1/V01/T01` 回到活动位，照 MIG 重测与重跑。
