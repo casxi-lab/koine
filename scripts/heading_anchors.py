@@ -106,8 +106,9 @@ _INLINE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 _AUTOLINK = re.compile(r"<([A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*|[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9]"
                        r"(?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)>")
 _ATTRIBUTE = r"""(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)"""
-_HTML = re.compile(rf"<[A-Za-z][A-Za-z0-9-]*{_ATTRIBUTE}*\s*/?>|</[A-Za-z][A-Za-z0-9-]*\s*>|<!-->|<!--->"
-                   r"|<!--.*?-->|<\?.*?\?>|<![A-Za-z][^>]*>|<!\[CDATA\[.*?\]\]>", re.S)
+# The raw HTML of CommonMark (check_krepi_stages.py's OVERVIEW_LINKS skips it too).
+RAW_HTML = re.compile(rf"<[A-Za-z][A-Za-z0-9-]*{_ATTRIBUTE}*\s*/?>|</[A-Za-z][A-Za-z0-9-]*\s*>|<!-->|<!--->"
+                      r"|<!--.*?-->|<\?.*?\?>|<![A-Za-z][^>]*>|<!\[CDATA\[.*?\]\]>", re.S)
 # Placeholders for code spans and escaped characters while links and HTML are read (private-use code points).
 _HOLD = "\ue000"
 
@@ -129,7 +130,7 @@ def heading_text(raw: str) -> str:
     text = _ESCAPE.sub(lambda found: hold(found[1]), text)
     text = _INLINE.sub(lambda found: found[1], text)
     text = _AUTOLINK.sub(lambda found: hold(found[1]), text)
-    text = _HTML.sub("", text)
+    text = RAW_HTML.sub("", text)
     while _HOLD in text:
         text = re.sub(rf"{_HOLD}(\d+){_HOLD}", lambda found: held[int(found[1])], text)
     return text.strip()

@@ -1483,8 +1483,9 @@ class OverviewStates(Fixture, unittest.TestCase):
                 self.replace(README, record, f'{first}；{record}')
                 self.replace(README, README_STAGES, README_STAGES + '\n[repo]: https://github.com/casxi-lab/kosmo\n')
                 self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
-        # Code spans, images and undefined labels are no links; the status page after them is the first link.
-        for before in ('`<https://x.example>`', '![图](../plans/kosmo-0.1.md)', '[未定义]', 'ahttps://x.example'):
+        # Code spans, raw HTML, images and undefined labels are no links; the status page after them is the first link.
+        for before in ('`<https://x.example>`', '![图](../plans/kosmo-0.1.md)', '[未定义]', 'ahttps://x.example',
+                       '<a href="https://github.com/casxi-lab/kosmo">仓库</a>', '<!-- https://x.example -->'):
             with self.subTest(before=before):
                 self.docs = dict(original)
                 self.replace(README, record, f'{before}；{record}')
@@ -1507,9 +1508,13 @@ class OverviewStates(Fixture, unittest.TestCase):
         self.replace(README, README_STAGES, README_STAGES + '\n[p]: ../plans/kosmo-0.1.md\n')
         self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
         # The other ways CommonMark writes the same first link: a definition indented by up to three spaces, a link text
-        # with escaped or balanced brackets, spaces around the destination and a title in "", '' or ().
+        # with escaped or balanced brackets (nested too) or with a code span or raw HTML holding a bracket, spaces
+        # around the destination and a title in "", '' or ().
         for written in ('[kosmo 0.1 状态][t]', '[kosmo \\] 状态](projects/kosmo-0.1.md)',
-                        '[kosmo [0.1] 状态](projects/kosmo-0.1.md)', '[kosmo 0.1 状态]( projects/kosmo-0.1.md )',
+                        '[kosmo [0.1] 状态](projects/kosmo-0.1.md)', '[kosmo [0.1 [甲]] 状态](projects/kosmo-0.1.md)',
+                        '[kosmo `]` 状态](projects/kosmo-0.1.md)', '[kosmo `[` 状态](projects/kosmo-0.1.md)',
+                        '[<span title="]">kosmo</span>](projects/kosmo-0.1.md)',
+                        '[kosmo 0.1 状态]( projects/kosmo-0.1.md )',
                         '[kosmo 0.1 状态](projects/kosmo-0.1.md "kosmo")',
                         "[kosmo 0.1 状态](projects/kosmo-0.1.md 'kosmo')",
                         '[kosmo 0.1 状态](projects/kosmo-0.1.md (kosmo))'):
@@ -1518,6 +1523,11 @@ class OverviewStates(Fixture, unittest.TestCase):
                 self.replace(README, record, f'{written}；[0.1 阶段计划](../plans/kosmo-0.1.md)')
                 self.replace(README, README_STAGES, README_STAGES + '\n   [t]: projects/kosmo-0.1.md\n')
                 self.assertEqual(self.errors(), [])
+        # A line with more after the destination and its title defines no label; the plan is then the first link.
+        self.docs = dict(original)
+        self.replace(README, record, '[kosmo 0.1 状态][u]；[0.1 阶段计划](../plans/kosmo-0.1.md)')
+        self.replace(README, README_STAGES, README_STAGES + '\n[u]: projects/kosmo-0.1.md "kosmo" 另有文字\n')
+        self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
 
     def test_k5_a_status_page_has_its_stage_plan(self):
         # DD-141 (2), answered by OD-D90: only a page with the stage plan of the same name is a stage status page.

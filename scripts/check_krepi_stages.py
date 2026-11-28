@@ -77,6 +77,8 @@ import posixpath
 import re
 from urllib.parse import unquote, urlsplit
 
+from heading_anchors import RAW_HTML
+
 # Milestone streams of each project: F feature, P performance and V verification work; kyto has E electrical
 # design, M mechanical design and H HIL work instead (owner decision of 2026-11-10, plans/kyto.md); koine has
 # G governance rules, C corpus work, A tooling and X external documentation (owner decision of 2026-11-17,
@@ -130,25 +132,43 @@ NEXT_HEADING = re.compile(r"(?m)^##[ \t]+下一步[ \t]*$")
 NEXT_ITEM = re.compile(r"(?m)^\d+\.\s+`([^`]+)`")
 # The project table of the progress overview, the two work states of its rows, the links of a record cell and the
 # stage status page the first one names (validate_overview). OVERVIEW_LINKS finds, in the order they are written, code
-# spans and images (no links), inline links (a link text may hold escaped and balanced brackets; the destination may
-# be wrapped in spaces and followed by a title in "", '' or ()), reference links (full, collapsed or shortcut: links
-# only when the page defines the label, DEFINITION, indented by up to three spaces), autolinks (URI and email) and the
-# extended autolinks of GFM (http://, https:// and www.).
+# spans, raw HTML and images (no links), inline links (a link text may hold escaped and balanced brackets, and code
+# spans and raw HTML that hold brackets, _link_text; the destination may be wrapped in spaces and followed by a title
+# in "", '' or ()), reference links (full, collapsed or shortcut: links only when the page defines the label,
+# DEFINITION, indented by up to three spaces and with nothing after its destination and title), autolinks (URI and
+# email) and the extended autolinks of GFM (http://, https:// and www.).
 OVERVIEW_PAGE = Path("progress/README.md")
 OVERVIEW_HEADER = ["Project", "工作状态", "当前权威记录"]
 OVERVIEW_STATES = ("PLANNED", "IN PROGRESS")
-_LINK_TEXT = r"(?:\\.|[^\[\]\\]|\[(?:\\.|[^\[\]\\])*\])*"
+
+
+def _link_text(name: str, depth: int = 3) -> str:
+    """The text of a link or an image as CommonMark matches its brackets: a backslash escapes the next character, code
+    spans and raw HTML bind more tightly than the brackets (a run of backticks that no run of the same length closes is
+    text), and brackets nest in pairs, here up to `depth` deep. The groups of the backtick runs are named after
+    `name`."""
+    text = ""
+    for level in range(depth + 1):
+        ticks = f"{name}{level}"
+        closer = rf"(?<!`)(?P={ticks})(?!`)"
+        code = rf"(?P<{ticks}>`+)(?!`)(?>.*?{closer}|(?!.*{closer}))"
+        text = rf"(?:\\.|{code}|(?>{RAW_HTML.pattern})|[^\[\]\\`]" + (rf"|\[{text}\]" if text else "") + ")*"
+    return text
+
+
 OVERVIEW_LINKS = re.compile(
     r"(?P<code>(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`))"
-    rf"|(?P<image>!\[{_LINK_TEXT}\](?:\([^)]*\)|\[[^\]]*\])?)"
-    rf"|\[(?P<text>{_LINK_TEXT})\]"
+    rf"|(?P<html>{RAW_HTML.pattern})"
+    rf"|(?P<image>!\[{_link_text('alt')}\](?:\([^)]*\)|\[[^\]]*\])?)"
+    rf"|\[(?P<text>{_link_text('text')})\]"
     r"(?:\(\s*(?P<inline><[^<>\n]*>|[^)\s]*)(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)"
     r"|\[(?P<label>(?:\\.|[^\[\]\\])*)\])?"
     r"|<(?P<auto>[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*)>"
     r"|<(?P<email>[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
     r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)>"
     r"|(?P<bare>(?<![A-Za-z])https?://[^\s<]+|(?:^|(?<=[\s(*_\[\]~]))www\.[^\s<]+)")
-DEFINITION = re.compile(r"(?m)^ {0,3}\[((?:\\.|[^\[\]\\])+)\]:[ \t]*\n?[ \t]*(?:<([^<>\n]*)>|([^\s<][^\s]*))")
+DEFINITION = re.compile(r"(?m)^ {0,3}\[((?:\\.|[^\[\]\\])+)\]:[ \t]*\n?[ \t]*(?:<([^<>\n]*)>|([^\s<][^\s]*))"
+                        r"(?:[ \t]+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?[ \t]*$")
 STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-\d+\.\d+\.md")
 # Projects whose reserved task, once an OPEN finding names it and its dependencies are COMPLETE, takes its line's
 # active slot ahead of the queue (plans/koine.md, the TS-17 and 预留行 rows). In krepi it waits for its queue
@@ -756,7 +776,7 @@ def normal_label(label: str) -> str:
 def overview_link(cell: str, definitions: dict[str, str]) -> str | None:
     """The destination of the first link of a record cell (OVERVIEW_LINKS), or None when it has no link."""
     for found in OVERVIEW_LINKS.finditer(cell):
-        if found["code"] or found["image"]:
+        if found["code"] or found["html"] or found["image"]:
             continue
         if found["auto"] or found["bare"]:
             return found["auto"] or found["bare"]
