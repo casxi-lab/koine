@@ -267,6 +267,10 @@ describe('reading a document as check_metadata.py does', () => {
   it('makes anchors as check-docs.py does', () => {
     const a = headingAnchors(['## AP01 应用登记', '## AP01 应用登记', '### [链接](x.md) 与 <b>标签</b>：甲、乙', '#### A–B (c) d_e', 'x', '#没有空格']);
     expect([...a]).toEqual([[1, 'ap01-应用登记'], [2, 'ap01-应用登记-1'], [3, '链接-与-标签甲乙'], [4, 'ab-c-d_e']]);
+    // GitHub's anchors, as scripts/heading_anchors.py makes them: circled digits are dropped, text in angle brackets
+    // that is no tag stays, code spans keep their content, and a repeat skips an anchor already used.
+    const b = headingAnchors(['## ① 项表示', '## a', '## a', '## a-1', '# CAS-<主题>-<序号>：<标题>', '## `Vec<T>` 与 [x](y.md)']);
+    expect([...b]).toEqual([[1, '-项表示'], [2, 'a'], [3, 'a-1'], [4, 'a-1-1'], [5, 'cas-主题-序号标题'], [6, 'vect-与-x']]);
   });
 });
 

@@ -60,6 +60,32 @@ describe('the tables of docs/governance/metadata.md', () => {
     ]);
   });
 
+  it('reads the project keys from the 项目键 sentence (koine/0.2/A00/T01 D3, R2)', () => {
+    expect(rulesOf(PAGE).rules.projectKeys).toEqual([
+      'build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'ktema', 'koine', 'system', 'cas',
+    ]);
+    const sentence = PAGE.split('\n').find(l => l.includes('项目键（`projects` 的值）：'))!;
+    expect(rulesOf(PAGE.replace(sentence, sentence.replace('项目键（`projects` 的值）：', '项目的键：'))).rules.projectKeys).toBeUndefined();
+  });
+
+  it('R2: an ADR may name every project key of the page, ktema too, and no other', () => {
+    const text = adr('').replace('projects: [koine]', 'projects: [koine, ktema]');
+    // ktema is a project key of the page (the checker's) though no project of the site: no warning, no project.
+    expect(adrKeyWarnings(text, PAGE)).toEqual([]);
+    expect(parseAdr(text, ADR_PATH, ctx, rulesOf(PAGE).rules).adr.projects).toEqual(['koine']);
+    const sentence = PAGE.split('\n').find(l => l.includes('项目键（`projects` 的值）：'))!;
+    const [head, tail] = sentence.split('项目键（');
+    const without = (key: string) => PAGE.replace(sentence, `${head}项目键（${tail.replace(`、\`${key}\``, '')}`);
+    expect(adrKeyWarnings(text, without('ktema'))).toEqual(['ADR-0099: front matter projects names an unknown project ktema']);
+    expect(adrKeyWarnings(text, without('koine'))).toEqual(['ADR-0099: front matter projects names an unknown project koine']);
+    expect(adrKeyWarnings(adr('').replace('projects: [koine]', 'projects: [koine, gui]'), PAGE)).toEqual([
+      'ADR-0099: front matter projects names an unknown project gui']);
+    // The old repository keys are aliases (DD-149); a name every object has is no alias.
+    expect(adrKeyWarnings(adr('').replace('projects: [koine]', 'projects: [koine, casxi-build, constructor, toString]'), PAGE)).toEqual([
+      'ADR-0099: front matter projects names an unknown project constructor',
+      'ADR-0099: front matter projects names an unknown project toString']);
+  });
+
   it('reads a code table only from a link to a section, and the keys only from the 仓库键 sentence', () => {
     const krepi = '| `docs/research/krepi-target/` | `krepi` | [krepi 代码目录](../../plans/krepi-target-codes.md#代码目录) 一节 |';
     const noAnchor = rulesOf(PAGE.replace(krepi, '| `docs/research/krepi-target/` | `krepi` | [krepi 代码目录](../../plans/krepi-target-codes.md) |'));
@@ -91,6 +117,16 @@ describe('the tables of docs/governance/metadata.md', () => {
     const rel = (type: string) => adr(`relations:\n  - {type: ${type}, adr: ADR-0042}\n`);
     expect(adrKeyWarnings(rel('implements'), PAGE)).toEqual([]);
     expect(adrKeyWarnings(rel('implements'), withoutRow('| `implements` |'))).toHaveLength(1);
+  });
+
+  it('knows a field of the four kinds only when the page\'s table has it', () => {
+    // D4 of koine/0.2/A00/T01: the same row added to the sample page makes the key known to the checker
+    // too (scripts/test_check_metadata.py, RulesFromThePage).
+    const fieldWarnings = (page: string) => parseDoc('docs/architecture/x.md', '---\nkind: architecture\nprojects: [krepi]\nowner: koine\n---\n\n# x\n', ctx, undefined, rulesOf(page).rules)
+      .diagnostics.filter(d => d.code === 'doc-front-matter-key').map(d => d.message);
+    expect(fieldWarnings(PAGE)).toEqual(['docs/architecture/x.md: front matter key owner is not a field of architecture']);
+    const successor = PAGE.split('\n').find(l => l.startsWith('| `successor` | 四类 |'))!;
+    expect(fieldWarnings(withRow(successor, '| `owner` | 架构 | 否 | 负责的项目 |'))).toEqual([]);
   });
 
   it('reports a table it cannot find and checks nothing that depends on it', () => {

@@ -78,6 +78,13 @@ def start(front: str, title: str = "# 开工记录：krepi/0.1/F00/T01") -> str:
     return record(front, line=None, title=title)
 
 
+# The rules page: check_metadata.py reads the kinds, keys and values from its tables (koine/0.2/A00/T01 D4). The tests
+# copy this repository's page into each temporary repository; RULES is the page without its front matter, for
+# repositories without the category table, where a governance page needs none.
+RULES_PAGE_TEXT = (Path(__file__).resolve().parents[1] / check_metadata.GUIDE).read_text()
+RULES = "".join(RULES_PAGE_TEXT.splitlines(keepends=True)[split_front_matter(RULES_PAGE_TEXT)[1] + 1:])
+
+
 class Harness(unittest.TestCase):
     """A temporary repository with a stage plan, the System plan archive and ADR-0001; no tests of its own."""
 
@@ -88,6 +95,7 @@ class Harness(unittest.TestCase):
         self.write("plans/krepi-0.1.md", PLAN)
         self.write("archive/plans/archive/system.md", SYSTEM)
         self.write("docs/decisions/0001-first.md", adr(None, 1))
+        self.write(check_metadata.GUIDE, RULES)
         for patch in (mock.patch.object(check_metadata, "ADR_REQUIRED_FROM", 2),
                       mock.patch.object(check_metadata, "REQUIRED_FROM", datetime.date(2026, 11, 15)),
                       mock.patch.object(check_metadata, "CONTEXT_FROM", datetime.date(2026, 11, 20))):
@@ -112,6 +120,13 @@ class Harness(unittest.TestCase):
     def assertRejected(self, fragment: str):
         errors, _ = self.run_check()
         self.assertTrue(any(fragment in error for error in errors), errors)
+
+    def edit_rules(self, old: str, new: str) -> None:
+        """Change the copy of the rules page in the temporary repository."""
+        path = self.root / check_metadata.GUIDE
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1))
 
 
 class MetadataChecks(Harness):
@@ -823,6 +838,8 @@ class FourKindChecks(Harness):
     def setUp(self):
         super().setUp()
         self.write("docs/governance/documents.md", DOCUMENT_RULES)
+        # With the category table the rules page is a governance page and carries its front matter.
+        self.write(check_metadata.GUIDE, RULES_PAGE_TEXT)
         self.write("plans/krepi-target-codes.md", KREPI_CODES)
         self.write("plans/kosmo-target-scope.md", KOSMO_SCOPE)
 
@@ -1058,6 +1075,123 @@ class FourKindChecks(Harness):
         self.assertRejected("codes: A1 is not a code of this document's domain J")
 
 
+class RulesFromThePage(Harness):
+    """D4 of koine/0.2/A00/T01 (Y04): the kinds, keys and values come from the tables and sentences of the rules page,
+    so a key or value added there alone is known, a table missing there is an error naming it, and check_metadata.py
+    keeps none of the 17 key tables it had (progress/data/koine-0.2/a00-t01-d4-tables.tsv)."""
+
+    # The constants of the start commit that listed kinds, keys or values (the D4 list).
+    REMOVED = ("REPOS", "PROJECT_KEYS", "ADR_STATUS", "PROPOSAL_STATUS", "RELATION_TYPES", "NOTED_RELATIONS",
+               "RELATION_KEYS", "REOPENED_KEYS", "TICKING_KINDS", "SAMPLE_EVENTS", "FOUR_KINDS", "LIFECYCLES",
+               "TARGET_GROUPS", "CODE_SECTION_HEADING", "RECORD_KEYS", "BATCH_KEYS", "SCHEMAS")
+
+    def setUp(self):
+        super().setUp()
+        self.write("docs/governance/documents.md", DOCUMENT_RULES)
+        self.write(check_metadata.GUIDE, RULES_PAGE_TEXT)
+        self.write("plans/krepi-target-codes.md", KREPI_CODES)
+
+    def test_no_key_tables_in_the_module(self):
+        self.assertEqual([name for name in self.REMOVED if hasattr(check_metadata, name)], [])
+        self.assertFalse(hasattr(check_metadata, "RECORD_KINDS"))
+
+    def test_the_page_gives_what_the_constants_gave(self):
+        rules, errors = check_metadata.read_rules(prose(RULES_PAGE_TEXT, Path(check_metadata.GUIDE), []))
+        self.assertEqual(errors, [])
+        self.assertEqual(len(rules.repos), 14)
+        self.assertEqual(len(rules.project_keys), 13)
+        self.assertIn("ktema", rules.project_keys)
+        self.assertEqual(rules.adr_status, ("proposed", "accepted", "superseded", "partially-superseded"))
+        self.assertEqual(rules.proposal_status, ("open", "decided", "superseded", "withdrawn"))
+        self.assertEqual(len(rules.relation_types), 14)
+        self.assertEqual(rules.noted_relations, ("revises", "reinterprets", "supersedes", "partially-supersedes"))
+        self.assertEqual((rules.relation_keys, rules.relation_required), ({"type", "adr", "part"}, ("type", "adr")))
+        self.assertEqual(rules.reopened_keys, {"task", "after_batch", "criteria"})
+        self.assertEqual(rules.ticking_kinds, ("batch", "close", "stop", "decision"))
+        self.assertEqual(rules.sample_events, ("ordered", "arrived", "unboxed"))
+        self.assertEqual(rules.four_kinds, ("research", "architecture", "governance", "product"))
+        self.assertEqual(rules.lifecycles, ("active", "reference", "legacy"))
+        self.assertEqual(rules.target_groups, {
+            "krepi-target": ("krepi", "plans/krepi-target-codes.md", "代码目录"),
+            "kosmo-target": ("kosmo", "plans/kosmo-target-scope.md", "代码目录"),
+            "kyto-target": ("kyto", "plans/kyto-target-scope.md", "代码目录"),
+            "cas-target": ("kalyx", None, None)})
+        self.assertEqual(len(rules.record_kinds), 17)
+        self.assertEqual(len(rules.schemas), 23)
+        close = rules.schemas["close"]
+        self.assertEqual(close.required, {"date", "task", "batch", "closes"})
+        self.assertTrue(close.criteria)
+        self.assertEqual(rules.schemas["plan-change"].required, {"date"})
+        self.assertIn("criteria_reopened", rules.schemas["plan-change"].allowed)
+        self.assertEqual(rules.schemas["research"].required, {"date"})
+        self.assertEqual(rules.schemas["architecture"].required, {"projects"})
+        self.assertIn("codes", rules.schemas["research"].allowed)
+
+    def test_a_key_added_to_the_page_alone_is_known(self):
+        # An ADR, a history record and an architecture page that use a key the page does not have yet.
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "reviewers: [KD-12]\n"))
+        self.write(RECORD, record(BATCH + "audience: [KD-12]\n"))
+        self.write("docs/architecture/a.md", page("kind: architecture\nprojects: [krepi]\nowner: koine\n"))
+        errors, _ = self.run_check()
+        self.assertEqual(sorted(error.split(": ", 1)[1] for error in errors), [
+            "unknown keys for kind adr: reviewers", "unknown keys for kind architecture: owner",
+            "unknown keys for kind batch: audience"])
+        self.edit_rules("| `basis` | 否 |", "| `reviewers` | 否 | 审阅者 |\n| `basis` | 否 |")
+        self.edit_rules("| `resolves` | 本记录解决的发现与负责人决定项 |",
+                        "| `resolves` | 本记录解决的发现与负责人决定项 |\n| `audience` | 读者 |")
+        self.edit_rules("| `successor` | 四类 |", "| `owner` | 架构 | 否 | 负责的项目 |\n| `successor` | 四类 |")
+        self.assertAccepted()
+
+    def test_values_added_to_the_page_alone_are_known(self):
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT.replace("accepted", "deferred")
+                                                        .replace("[build]", "[build, kodex]")))
+        self.write("docs/architecture/a.md", page("kind: architecture\nprojects: [krepi]\nlifecycle: retired\n"))
+        self.write(RECORD, record(BATCH + "prs: [kodex#3]\n"))
+        errors, _ = self.run_check()
+        self.assertEqual(sorted(error.split(": ", 2)[2].split(" is not ")[0] for error in errors),
+                         ["'deferred'", "'kodex#3'", "'kodex'", "'retired'"])
+        self.edit_rules("`superseded` 或 `partially-superseded`；", "`superseded`、`partially-superseded` 或 `deferred`；")
+        self.edit_rules("`ktema`、`koine`、`system`、`cas`。", "`ktema`、`koine`、`system`、`cas`、`kodex`。")
+        self.edit_rules("`casxi-atlas`、`koine`。", "`casxi-atlas`、`koine`、`kodex`。")
+        self.edit_rules("`active`、`reference` 或 `legacy`，", "`active`、`reference`、`legacy` 或 `retired`，")
+        self.assertAccepted()
+
+    def test_a_group_added_to_the_page_alone_is_known(self):
+        relative = "docs/research/kamp-target/ka-apps.md"
+        self.write(relative, research(KO_FRONT.replace("codes: [KO01, KO02]", "codes: [KA01]"),
+                                      sections=("KA01 应用",)))
+        self.assertRejected("docs/research/kamp-target/ is not a target group directory")
+        self.edit_rules("| `docs/research/cas-target/` |",
+                        "| `docs/research/kamp-target/` | `kamp` | [kamp 代码](../../plans/kamp-codes.md#代码) |\n"
+                        "| `docs/research/cas-target/` |")
+        self.assertRejected(f"{relative}:1: codes: KA01 is missing from the code table of kamp (plans/kamp-codes.md#代码)")
+        self.write("plans/kamp-codes.md", "# kamp 代码\n\n## 代码\n\n| 代码 | 名称 |\n| --- | --- |\n"
+                                          "| [KA01](../docs/research/kamp-target/ka-apps.md#ka01-应用) | 应用 |\n")
+        self.assertAccepted()
+
+    def test_a_table_the_page_lacks_is_named(self):
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT))
+        self.edit_rules("| `type` | 正文中的说法 | 被关系的 ADR 要加注记 |", "| `type` | 说法 | 注记 |")
+        self.edit_rules("项目键（`projects` 的值）：", "项目的键：")
+        errors, _ = self.run_check()
+        self.assertEqual(errors, [
+            "docs/governance/metadata.md: no project key sentence (项目键：… under ## 引用的写法)",
+            "docs/governance/metadata.md: no ADR relation type table (| type | 正文中的说法 | 被关系的 ADR 要加注记 | "
+            "under ## ADR)"])
+
+    def test_without_the_page_nothing_is_checked(self):
+        (self.root / check_metadata.GUIDE).unlink()
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "unknown: x\n"))
+        errors, _ = self.run_check()
+        self.assertEqual(errors, ["docs/governance/metadata.md is missing: the kinds, keys and values of front "
+                                  "matter are read from it"])
+        (self.root / "docs/decisions/0002-second.md").unlink()
+        for path in self.root.rglob("*.md"):
+            if path.read_text().startswith("---\n"):
+                path.unlink()
+        self.assertEqual(self.run_check(), ([], []))
+
+
 def git_env(date: str) -> dict[str, str]:
     """An environment for git commands in a test repository: no global or system configuration, fixed identity
     and the given author and committer date."""
@@ -1097,6 +1231,7 @@ class NoAddDates(unittest.TestCase):
     def test_committed_uncommitted_and_shallow_alike(self):
         self.git("init", "-q", "-b", "main")
         self.commit("docs/governance/documents.md", DOCUMENT_RULES, "2026-11-01T12:00:00-08:00", "docs: add the rules")
+        self.commit(check_metadata.GUIDE, RULES_PAGE_TEXT, "2026-11-01T12:00:00-08:00", "docs: add the metadata rules")
         self.commit("docs/research/a.md", "# 甲\n", "2026-11-10T12:00:00-08:00", "docs: add a")
         self.commit("docs/architecture/d.md", "# 丁\n", "2026-11-27T12:00:00-08:00", "docs: add d")
         (self.root / "docs/product").mkdir(parents=True)
@@ -1163,8 +1298,11 @@ class FixtureDocuments(unittest.TestCase):
         target = (root / relative).resolve()
 
         def metadata(root, texts, docs):
-            # The stubs are scaffolding: only the fixture's front matter is checked.
-            return validate_metadata(root, {path: text for path, text in texts.items() if path == target}, docs)
+            # The stubs are scaffolding: only the fixture's front matter is checked, by the rules of this repository's
+            # page, which is not a file of the temporary repository (its links would need stubs too).
+            rules = {(root / check_metadata.GUIDE).resolve(): prose(RULES_PAGE_TEXT, Path(check_metadata.GUIDE), [])}
+            return validate_metadata(root, {path: text for path, text in texts.items() if path == target},
+                                     docs | rules)
         none = mock.MagicMock(return_value=([], {}))
         with (mock.patch.object(_check_docs, "validate_cas_tracks", none),
               mock.patch.object(_check_docs, "validate_cas_stages", none),

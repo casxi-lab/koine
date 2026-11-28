@@ -236,7 +236,7 @@ merges: [krepi@7b131a5]
 | `docs/research/kyto-target/` | `kyto` | [kyto 目标全集](../../plans/kyto-target-scope.md#代码目录) 的“代码目录”一节 |
 | `docs/research/cas-target/` | `kalyx` | 无逐个代码的表：[kalyx 目标全集](../../plans/kalyx-target-scope.md) 的导言整体引用这些研究与归档的 CAS 目标功能全集，`codes` 只与正文核对 |
 
-`docs/research/` 下的其他子目录不是目标研究的目录，其中的文件是错误；新加一组时先在上表加一行，同一 PR 改检查脚本的常量 `TARGET_GROUPS`。
+`docs/research/` 下的其他子目录不是目标研究的目录，其中的文件是错误；新加一组时先在上表加一行，检查脚本与抽取器都从上表读出各组，不另有常量。
 
 ### 能机械填写的字段
 

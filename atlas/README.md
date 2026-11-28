@@ -122,14 +122,17 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   extractor does not read keep their pins as written.
 - The project table of `progress/README.md` is judged as `scripts/check_krepi_stages.py`
   (`validate_overview`) judges it, each row once, as a warning. A row's status page is the first
-  link of its 当前权威记录 cell only; when that link is not a stage status page read here
-  (`progress/projects/<project>-<x.y>.md`), the row is `readme-record-link` and nothing else is
-  judged on it. A row written BLOCKED, COMPLETE or CANCELLED is `readme-state-value` (a project
-  row is PLANNED or IN PROGRESS; the message gives what the page gives: PLANNED when every status
-  row of it is PLANNED, or it has none, else IN PROGRESS). PLANNED on a page that has started work,
-  and IN PROGRESS on a page whose status rows are all PLANNED, are `readme-state-stale` (the
-  site's project page marks it); a page without status rows is not compared there, and a cell is
-  read by its leading value.
+  link of its 当前权威记录 cell only (an inline or reference link, an autolink or a bare URL); when
+  that link is not a stage status page, a page `progress/projects/<project>-<x.y>.md` of the commit
+  with the stage plan `plans/<project>-<x.y>.md` of the same name, the row is `readme-record-link`
+  and nothing else is judged on it. A 工作状态 cell other than exactly PLANNED or IN PROGRESS
+  (BLOCKED, COMPLETE, CANCELLED, or a value with more text after it) is `readme-state-value`; the
+  message gives what the page gives: PLANNED when every status row of it is PLANNED, also when it
+  has none, else IN PROGRESS. PLANNED on a page that has started work, and IN PROGRESS on a page
+  whose status rows are all PLANNED or that has none, are `readme-state-stale` (the site's project
+  page marks it). The status rows of a page are those read for its project; a project whose pages
+  are not otherwise read (`pageMeta`) has them read as the checker reads them: each table row whose
+  first cell is a milestone or task ID gives its second cell.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
   `--ref casxi-build=…`).
@@ -161,8 +164,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   code entry whose research link is the file's section for that code (its first level-2 or
   level-3 heading that starts with the code); else the warning `research-code-unmatched` at the
   file, one per file and code (no such entry, no such section, or the entry links no research
-  section, another file or another anchor). The other groups are not checked, nor is anything
-  without the group table.
+  section, another file or another anchor). The krepi and kosmo groups are checked the same way
+  against their code entries; a group whose 代码表 cell links no section (the CAS target research)
+  is not, nor is anything without the group table.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
@@ -654,11 +658,11 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
     twice or does not start with the file name's domain (its part before the first `-`, in
     capitals), or, for a group whose 代码表 cell links a section, that code table (its rows
     `| [<code>](<link>) |`) does not list each code exactly once with a link to its section here
-    (anchors as `scripts/check-docs.py` makes them) or links a code to this document that it lacks.
+    (GitHub's anchors of its heading lines, as `scripts/check-docs.py` makes them) or links a code to
+    this document that it lacks.
     A group whose 代码表 cell links no section is read like the CAS group, from the body only, and
     a linked page or section missing from the bundle makes the codes `?`. The groups and tables
-    come from `metadata.md`, while `check_metadata.py` names them in `TARGET_GROUPS`; when the two
-    disagree, so do the candidates and the check.
+    come from `metadata.md`, from which `check_metadata.py` reads them too.
   - The text is read as `scripts/check_metadata.py` reads it: front matter and fenced code blocks
     are blank lines. The fields to be filled in by people (`lifecycle`, `successor`, `projects`) are
     not given.
