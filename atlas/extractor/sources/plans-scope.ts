@@ -12,9 +12,11 @@
 //   and the rest go to the open-ended version. The 代码 column of that table is not read. The
 //   代码目录 tables (代码 | 名称 | 归属 | 落点, since ADR-0041) give one code entry per row, read as
 //   kosmo's (name, domain, research section, the 拆分的代码 cell as text) but without versions: 落点 is
-//   kept as written and 归属 is not read (parseKytoCodes). Each code in the `codes` field of a domain
-//   document of the kyto target-research group must be the code entry that links the file's section
-//   for it, else `research-code-unmatched` (kytoResearchCodes, on the bundle's documents).
+//   kept as written and 归属 is not read (parseKytoCodes).
+//
+// Each code in the `codes` field of a domain document of a target-research group with a code table
+// (krepi, kosmo and kyto) must be the code entry that links the file's section for it, else
+// `research-code-unmatched` (researchCodes, on the bundle's documents).
 //
 // Relations (scopeRelations, krepiCrossProject): 「name」 references in 前提 cells and the krepi
 // 跨项目条目 table become target-scope edges between scope items, tasks and milestones.
@@ -388,26 +390,29 @@ export function parseKytoCodes(doc: MdDoc, path: string, ctx: ParseCtx): ScopePa
 }
 
 /**
- * The `codes` of the kyto target research against the code entries: for each domain document of a
- * target-research group of docs/governance/metadata.md whose project is kyto (`groups`), each code C
- * of its `codes` field must be the entry `scope:kyto:C` whose research link is this file at the
+ * The `codes` of the target research against the code entries (docs/governance/metadata.md#代码,
+ * "与代码表"): for each domain document of a target-research group of docs/governance/metadata.md
+ * whose 代码表 cell links a code table (`groups` with `codeTable`: krepi, kosmo and kyto), each code C
+ * of its `codes` field must be the entry `scope:<project>:C` whose research link is this file at the
  * anchor of the file's section for C (its first level-2 or level-3 heading that starts with C, by the
  * Doc's heading anchors). Every (file, code) that is not is one warning `research-code-unmatched` at
  * the file, saying why: no such entry, no such section in the file, or the entry links no research
- * section, another file or another anchor. The other groups are not checked; without the group
- * table (`groups` undefined) nothing is.
+ * section, another file or another anchor. A group without a code table (the CAS target research) is
+ * not checked; without the group table (`groups` undefined) nothing is. The other direction (a row of
+ * the code table that links the file with a code its `codes` lacks) is not checked here.
  */
-export function kytoResearchCodes(docs: readonly Entity[], entities: readonly Entity[], groups: readonly ResearchGroup[] | undefined): Diagnostic[] {
+export function researchCodes(docs: readonly Entity[], entities: readonly Entity[], groups: readonly ResearchGroup[] | undefined): Diagnostic[] {
   const out: Diagnostic[] = [];
-  if (!groups?.some(g => g.project === 'kyto')) return out;
+  const tabled = new Set((groups ?? []).filter(g => g.codeTable).map(g => g.project));
+  if (tabled.size === 0) return out;
   const codes = new Map<EntityId, ScopeItem>();
-  for (const e of entities) if (e.kind === 'scope-item' && e.project === 'kyto' && e.code) codes.set(e.id, e);
+  for (const e of entities) if (e.kind === 'scope-item' && tabled.has(e.project) && e.code) codes.set(e.id, e);
   for (const d of docs) {
     if (d.kind !== 'doc' || !d.fields?.codes) continue;
     const at = docScopeOf(d.id, groups);
-    if (at.scope !== 'research-domain' || at.project !== 'kyto') continue;
+    if (at.scope !== 'research-domain' || !at.project || !tabled.has(at.project)) continue;
     for (const code of uniq(d.fields.codes)) {
-      const id = scopeId('kyto', code);
+      const id = scopeId(at.project, code);
       const entry = codes.get(id);
       const section = d.headings.find(h => (h.depth === 2 || h.depth === 3) && (h.text === code || h.text.startsWith(`${code} `)));
       const link = entry?.research ? `${entry.research.path}${entry.research.anchor ? `#${entry.research.anchor}` : ''}` : '';

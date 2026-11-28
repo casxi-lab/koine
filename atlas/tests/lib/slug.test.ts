@@ -1,4 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
+import { regex as githubSluggerRegex } from 'github-slugger/regex.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { parseMd, type MdDoc } from '../../extractor/lib/md.ts';
@@ -28,6 +30,42 @@ describe('slug', () => {
     expect(normalizeFragment('#%E6%94%B9%E5%8A%A8-1')).toBe('改动-1');
     expect(normalizeFragment('改动')).toBe('改动');
     expect(normalizeFragment('%E0%A4%A')).toBe('%E0%A4%A');
+  });
+});
+
+// koine's scripts/heading_anchors.py, which check-docs.py and check_metadata.py use, keeps the code
+// points github-slugger drops as a list of ranges (REMOVED). It must be this github-slugger's set:
+// every code point is checked against regex.js (the whole of it, surrogate pairs included).
+const PY_ANCHORS = new URL('../../../scripts/heading_anchors.py', import.meta.url);
+
+describe.skipIf(!existsSync(PY_ANCHORS))('scripts/heading_anchors.py', () => {
+  it('drops exactly the code points github-slugger drops', () => {
+    const source = readFileSync(PY_ANCHORS, 'utf8');
+    const block = /^REMOVED = \(\n([\s\S]*?)\n\)$/m.exec(source)?.[1];
+    expect(block).toBeDefined();
+    const listed = [...block!.matchAll(/"([^"]*)"/g)].map(m => m[1]).join('').split(/\s+/).filter(x => x !== '');
+    const ranges = listed.map(item => {
+      const [first, last = first] = item.split('-').map(x => parseInt(x, 16));
+      return [first, last] as const;
+    });
+    const removed = (cp: number) => {
+      let lo = 0, hi = ranges.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (cp < ranges[mid][0]) hi = mid - 1;
+        else if (cp > ranges[mid][1]) lo = mid + 1;
+        else return true;
+      }
+      return false;
+    };
+    const whole = new RegExp(`^(?:${githubSluggerRegex.source})$`);
+    const differ: string[] = [];
+    for (let cp = 0; cp <= 0x10ffff; cp++) {
+      if (cp >= 0xd800 && cp <= 0xdfff) continue;
+      if (whole.test(String.fromCodePoint(cp)) !== removed(cp)) differ.push(cp.toString(16));
+    }
+    expect(differ.slice(0, 20)).toEqual([]);
+    expect(ranges.length).toBeGreaterThan(700);
   });
 });
 
