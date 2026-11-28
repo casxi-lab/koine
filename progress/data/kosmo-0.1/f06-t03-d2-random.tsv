@@ -7,7 +7,7 @@ Q5	D2	no	根约束	0 ≤ 最小 ≤ 最大 ≤ 2^18 像素，含紧约束、零�
 Q6	D2	no	滚动请求	偏移请求在 −2^18 到 2^18 像素之间，含两端与 0	见 C4	koine@21b08619:plans/kosmo-0.1.md:294「内容超出时滚动偏移有界，滚动后命中测试落在期望的控件（2 例）」
 C1	D2	no	不 panic	每组的布局在 `catch_unwind` 中运行	没有 panic；失败时报出种子与组号	koine@21b08619:plans/kosmo-0.1.md:294「固定种子 1,000 组随机约束下不 panic、子项不越界」
 C2	D2	no	尺寸在约束内	每个盒	两轴都有最小 ≤ 尺寸 ≤ 最大	koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:79「父节点向子节点传最小与最大尺寸，子节点报尺寸与可选的基线，位置由父节点定」
-C3	D2	no	子项不越界	每个子盒	在父盒的内容区（父盒减内边距）之内，父盒在该轴标了溢出的除外；滚动容器的子盒在主轴上落在内容范围之内，交叉轴照同一规则	koine@21b08619:plans/kosmo-0.1.md:294「固定种子 1,000 组随机约束下不 panic、子项不越界」；koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:79「溢出在布局结果中标明，不静默裁掉」
+C3	D2	no	子项不越界	每个子盒	在父盒的内容区（父盒减内边距）之内；父盒在该轴标了溢出时，子盒仍不早于内容区的起点、不超出父盒的自然尺寸，且父盒恰在自然尺寸超过约束最大值时标溢出（d1 表 P5）；滚动容器的子盒在主轴上落在内容范围之内，交叉轴照同一规则	koine@21b08619:plans/kosmo-0.1.md:294「固定种子 1,000 组随机约束下不 panic、子项不越界」；koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:79「溢出在布局结果中标明，不静默裁掉」
 C4	D2	no	偏移有界	每个滚动容器	0 ≤ 偏移 ≤ max(0, 内容 − 视口)	koine@21b08619:plans/kosmo-0.1.md:294「内容超出时滚动偏移有界，滚动后命中测试落在期望的控件（2 例）」
 C5	D2	no	越界的输入	Q5 的越界组	返回可区分的错误、不出布局树，不 panic	koine@21b08619:docs/decisions/0045-kosmo-framework-rendering-determinism.md:368「越界时整次布局或绘制返回可区分的错误，不 panic」
 C6	D2	no	两次相同	每组布局两次	两次的布局树序列化（d1 表 G1 的格式）逐字节相同	koine@21b08619:plans/kosmo-0.1.md:294「同一输入两次布局逐字节相同」
