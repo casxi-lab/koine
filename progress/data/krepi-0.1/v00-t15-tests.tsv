@@ -1,0 +1,60 @@
+id	entry	test	kind	criterion	stage	judged_by
+T01	G-21	一个不被其他模块导入的证明文件仍在本道被构建与审计	例	D2	lanes	单元测试（基础轮，按道）：该文件出现在本道生成的根模块中，有构建与审计的命令
+T02	G-21	前缀之外的模块	负例	D2	lanes	单元测试（基础轮，按道）：`Krepi` 与生成命名空间之外的模块使本道的基础轮 REJECTED
+T03	G-21	不在任何组件目录、也没有登记到道的手写模块	负例	D2	lanes-static	单元测试（`formal check`）：分道登记之外的手写模块报一个问题
+T04	G-24	不经内核检查加入声明的夹具在一个非根的证明模块中，位于不是第一道的一道	负例	D2	lanes	单元测试：该道的 `leanchecker --fresh` 失败，硬门 `leanchecker` 不通过
+T05	G-24	同一夹具在一个 externals 文件中，位于不是第一道的一道	负例	D2	lanes	单元测试：同 T04
+T06	G-24	一道的收据没有重放	负例	D2	lanes	单元测试（`formal merge`）：硬门 `leanchecker` 不通过
+T07	G-24	一道的收据有两次 `--fresh` 重放	负例	D2	lanes	单元测试（`formal merge`）：硬门 `leanchecker` 不通过
+T08	G-24	一道重放的不是本道的根模块	负例	D2	lanes	单元测试（`formal merge`）：硬门 `leanchecker` 不通过
+T09	G-24	每道重放的墙钟与内存写入收据	测量	D2	lanes	分道 PR 的门运行（合并证据）中每张分道收据的 `base.leanchecker` 有秒数与最大 RSS；D6 的运行复核
+T10	G-25	陈述被换	负例	D2	lanes	单元测试（comparator，按道）：本道的 comparator 单元 REJECTED
+T11	G-25	多一条公理	负例	D2	lanes	单元测试（comparator，按道）：本道的 comparator 单元 REJECTED
+T12	G-25	一条已证陈述不在任何一道的 comparator 单元中	负例	D2	lanes	单元测试（`formal merge`）：合并有问题，不给出完整门结论
+T13	G-25	一条已证陈述在两道的 comparator 单元中	负例	D2	lanes	单元测试（`formal merge`）：同 T12
+T14	G-25	`permitted_axioms` 取自另一道的收据	负例	D2	lanes	单元测试（comparator，按道）：运行目录中另有一道的基础轮记录时，本道的 comparator 只读本道的那一份，`permitted_axioms` 取自它的审计；本道的记录缺失、不止一份或道名不符即 TOOL_FAILURE
+T15	G-38	校准目标上运行 1 次并写出结果文件	例	D4	mutants	源码变异 PR 的 head 上 `formal-calibration` 的源码变异作业（标签）运行 1 次，上传存活清单
+T16	G-38	存活变异未分类	负例	D4	mutants	单元测试（`formal check`）
+T17	G-38	资格收据属于另一次运行	负例	D4	mutants	单元测试：不运行变异，判 TOOL_FAILURE，不判 VERIFIED
+T18	G-38	资格收据属于另一提交（树或镜像不同）	负例	D4	mutants	单元测试：同 T17
+T19	G-38	资格作业失败或未完成	负例	D4	mutants	单元测试：同 T17
+T20	G-38	缺资格收据	负例	D4	mutants	单元测试：同 T17
+T21	G-38	运行的阶段不含资格回归与其他组件的基础轮	例	D4	mutants	单元测试（阶段序列）；T15 那次运行的收据只有提取、种子与 `targets` 阶段
+T22	G-38	同一目标两次的点区间相交	负例	D4	mutants	单元测试（`formal check`）
+T23	G-38	同一目标的点区间缺一段	负例	D4	mutants	单元测试（`formal check`）
+T24	G-38	同一目标的各次属于不同的运行	负例	D4	mutants	单元测试（`formal check`）
+T25	G-38	一次手动运行按输入展开为两个目标、一个目标两次的源码变异作业，各以 `needs` 接在同一个资格作业之后、制品名互不相同	例	D4	mutants	工作流同源测试（`cargo xtask check` 的 CI 检查）
+T26	G-39	一个部分超出它的登记预算	负例	D3	parts	单元测试：该部分判 BUDGET 类失败
+T27	G-39	一个目标登记的变异超过 30 个	负例	D3	parts	单元测试（`formal check`），现有测试照按部分的注册表改写
+T28	G-39	k = 5	负例	D3	parts	单元测试（`formal check`）
+T29	G-39	一个目标各部分的预算之和超过 7,200 s	负例	D3	parts	单元测试（`formal check`）
+T30	G-39	一个变异不属于任何部分	负例	D3	parts	单元测试（`formal check`）
+T31	G-39	一个变异属于两个部分	负例	D3	parts	单元测试（`formal check`）
+T32	G-41	W=2、3,300 s < b ≤ 6,600 s 的部分被拒绝（ADR-0064 决策 4 改写的负例）	负例	D2	lanes	单元测试（`formal check` 与 `formal limits` 的同源测试），对象为部分 `target/<名>/1`
+T33	G-41	分道的预算加提取余量超过分片上限	负例	D2	lanes-static	单元测试（`formal check`）与 `formal limits` 的同源测试
+T34	G-41	分道收据的截止等于启动加 S、本道的登记预算与 E 之和	例	D2	lanes	单元测试（运行的截止）
+T35	G-42	引用其他提交的资格收据	负例	D2	lanes	单元测试（`formal merge`），现有测试照新的部分集合改写
+T36	G-42	资格收据中陈述哈希的计算值不等于 `statements.json` 时合并不给出 VERIFIED	负例	D2	lanes	单元测试（资格作业与 `formal merge`）
+T37	G-42	一张分道收据含资格用例的单元	负例	D2	lanes	单元测试（`formal merge`）
+T38	G-43	各收据的提交不同	负例	D2	lanes	单元测试（`formal merge`），照新的部分集合
+T39	G-43	各收据的镜像不同	负例	D2	lanes	同 T38
+T40	G-43	资格收据属于其他提交	负例	D2	lanes	同 T38
+T41	G-43	缺部分	负例	D2	lanes	同 T38
+T42	G-43	缺一个变异的结论	负例	D2	lanes	同 T38
+T43	G-43	目标并集不等于注册表中的正式目标	负例	D2	lanes	同 T38
+T44	G-43	合成墙钟超过 2,880 s 时标出	例	D2	lanes	单元测试（`formal merge`）
+T45	G-43	缺一道的收据	负例	D2	lanes	单元测试（`formal merge`）
+T46	G-43	多一张未登记部分的收据	负例	D2	lanes	单元测试（`formal merge`）
+T47	G-43	一个手写模块不属于任何一道	负例	D2	lanes	单元测试（`formal merge`，覆盖核对）
+T48	G-43	一个模块属于两道	负例	D2	lanes	单元测试（`formal merge`，覆盖核对）
+T49	G-43	各道清单之并不等于全局清单	负例	D2	lanes	单元测试（`formal merge`，覆盖核对）
+T50	G-43	两道中有同名的公开常量	负例	D2	lanes	单元测试（`formal merge`，名字核对）
+T51	G-43	一道留出的模块与闭包不符	负例	D2	lanes	单元测试（`formal merge`，豁免核对）
+T52	G-43	一个未被豁免的正式目标没有被它所在的道提取	负例	D2	lanes	单元测试（`formal merge`，提取核对）
+T53	G-43	同一目标两个部分的生成文件 SHA-256 不同	负例	D3	parts	单元测试（`formal merge`，种子核对）
+T54	G-43	一个部分的种子构建失败	负例	D3	parts	单元测试（`formal merge`，种子核对）
+T55	G-43	目标单元在两个部分都有结论	负例	D3	parts	单元测试（`formal merge`）
+T56	G-43	以 `needs` 串接的两个作业按和计入合成墙钟	例	D2	lanes	单元测试（`formal merge`，依赖表中有一条串接）
+T57	G-43	一道的门秒数超过 2,880 s 时标出	例	D2	lanes	单元测试（`formal merge`）
+T58	G-45	在标准 `ubuntu-24.04-arm` 上测资格作业、各道、校准目标的部分与 PR 形式化作业的磁盘峰值、墙钟与内存（测量 1 次）	测量	D6	close	D6 的运行（资格作业与各道）、部分 PR 上的校准运行（校准目标的部分）与最后一个 PR 上的 `formal fast`、`formal guard` 作业；读数写入关闭记录
+T59	G-45	k = 2 的校准目标两个部分合并后，单元与结论与 k = 1 时相同（第 4 项机制的测试）	例	D3	parts	单元测试（校准布局的夹具，假工具）；部分 PR 上的校准运行（k = 3）与 PR 3 合并之前 main 上最近一次每周校准（k = 1）的单元与结论逐项相同，作旁证（运行号写入批 3 记录）
