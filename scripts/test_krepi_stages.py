@@ -1398,11 +1398,18 @@ REGRESSION_KYTO = ('# kyto 0.1 阶段：当前状态\n\n' + STATUS_HEADER
                    + '| kyto/0.1/H00/T03 | PLANNED | NOT RUN | 队列第 4 位；… |\n')
 
 
+# A status page is a page of progress/projects/ with the stage plan of the same name (OD-D90, the answer to DD-141).
+STAGE_PLAN = '# 阶段计划\n'
+NOT_A_STATUS_PAGE = ('progress/README.md:7: the first link of the record cell of casξ · kosmo is not a stage status '
+                     'page progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md')
+
+
 class OverviewStates(Fixture, unittest.TestCase):
     """The work state of each overview row against the stage status page its first link names."""
 
     FILES = ((README, README_FIXTURE), ('progress/projects/kosmo-0.1.md', STARTED_PAGE),
-             ('progress/projects/koine-0.1.md', PLANNED_PAGE))
+             ('progress/projects/koine-0.1.md', PLANNED_PAGE), ('plans/kosmo-0.1.md', STAGE_PLAN),
+             ('plans/koine-0.1.md', STAGE_PLAN), ('plans/kyto-0.1.md', STAGE_PLAN))
     validate = staticmethod(validate_overview)
 
     def test_fixture_is_valid(self):
@@ -1447,9 +1454,70 @@ class OverviewStates(Fixture, unittest.TestCase):
             with self.subTest(written=written):
                 self.docs = dict(original)
                 self.replace(README, record, written)
-                self.assertEqual(self.errors(), [
-                    'progress/README.md:7: the first link of the record cell of casξ · kosmo is not a stage status '
-                    'page progress/projects/<project>-<stage>.md'])
+                self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+
+    # D3 of koine/0.2/A00/T01 (progress/data/koine-0.2/a00-t01-d3-differences.tsv).
+
+    def test_k1_a_page_without_status_rows_gives_planned(self):
+        # DD-141 (1), answered by OD-D90: such a page gives PLANNED, as "every status row is PLANNED" reads.
+        self.write('progress/projects/koine-0.1.md', '# koine 0.1\n\n暂无状态行。\n')
+        self.assertEqual(self.errors(), [])
+        self.replace(README, '| casξ · koine | PLANNED |', '| casξ · koine | IN PROGRESS |')
+        self.assertEqual(self.errors(), ['progress/README.md:8: casξ · koine is written IN PROGRESS, but '
+                                         'progress/projects/koine-0.1.md gives PLANNED (every status row of it is '
+                                         'PLANNED)'])
+
+    def test_k2_text_after_the_state_is_a_third_value(self):
+        self.replace(README, '| casξ · kosmo | IN PROGRESS |', '| casξ · kosmo | IN PROGRESS（试） |')
+        self.assertEqual(self.errors(), [
+            'progress/README.md:7: casξ · kosmo is written IN PROGRESS（试）, but a project row is PLANNED or '
+            'IN PROGRESS; progress/projects/kosmo-0.1.md gives IN PROGRESS (it has started work)'])
+
+    def test_k3_an_autolink_is_the_first_link(self):
+        record = '[kosmo 0.1 状态](projects/kosmo-0.1.md#下一步)'
+        original = dict(self.docs)
+        for first in ('<https://github.com/casxi-lab/kosmo>', 'https://github.com/casxi-lab/kosmo',
+                      '仓库 www.example.com', '[仓库][repo]'):
+            with self.subTest(first=first):
+                self.docs = dict(original)
+                self.replace(README, record, f'{first}；{record}')
+                self.replace(README, README_STAGES, README_STAGES + '\n[repo]: https://github.com/casxi-lab/kosmo\n')
+                self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+        # Code spans, images and undefined labels are no links; the status page after them is the first link.
+        for before in ('`<https://x.example>`', '![图](../plans/kosmo-0.1.md)', '[未定义]', 'ahttps://x.example'):
+            with self.subTest(before=before):
+                self.docs = dict(original)
+                self.replace(README, record, f'{before}；{record}')
+                self.assertEqual(self.errors(), [])
+
+    def test_k4_a_reference_link_is_the_first_link(self):
+        record = '[kosmo 0.1 状态](projects/kosmo-0.1.md#下一步)；[0.1 阶段计划](../plans/kosmo-0.1.md)'
+        original = dict(self.docs)
+        for written in ('[kosmo 0.1 状态][s]；[0.1 阶段计划](../plans/kosmo-0.1.md)',
+                        '[KOSMO 0.1 状态][]；[0.1 阶段计划](../plans/kosmo-0.1.md)',
+                        '[kosmo  0.1 状态]；[0.1 阶段计划](../plans/kosmo-0.1.md)'):
+            with self.subTest(written=written):
+                self.docs = dict(original)
+                self.replace(README, record, written)
+                self.replace(README, README_STAGES, README_STAGES + '\n[s]: projects/kosmo-0.1.md\n'
+                                                    '[kosmo 0.1 状态]: <projects/kosmo-0.1.md#下一步>\n')
+                self.assertEqual(self.errors(), [])
+        self.docs = dict(original)
+        self.replace(README, record, '[kosmo 0.1 计划][p]；[kosmo 0.1 状态](projects/kosmo-0.1.md)')
+        self.replace(README, README_STAGES, README_STAGES + '\n[p]: ../plans/kosmo-0.1.md\n')
+        self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+
+    def test_k5_a_status_page_has_its_stage_plan(self):
+        # DD-141 (2), answered by OD-D90: only a page with the stage plan of the same name is a stage status page.
+        del self.docs[(self.root / 'plans/kosmo-0.1.md').resolve()]
+        self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+        # A project the extractor reads no other pages of: its page is a status page when its stage plan exists.
+        self.write('progress/projects/kamp-0.1.md', '# kamp 0.1\n\n' + STATUS_HEADER
+                   + '| kamp/0.1/F00 | IN PROGRESS | NOT RUN | — |\n')
+        self.replace(README, '[kosmo 0.1 状态](projects/kosmo-0.1.md#下一步)', '[kamp 0.1 状态](projects/kamp-0.1.md)')
+        self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+        self.write('plans/kamp-0.1.md', STAGE_PLAN)
+        self.assertEqual(self.errors(), [])
 
     def test_rows_keep_three_cells(self):
         self.replace(README, '| casξ · koine | PLANNED |', '| casξ · koine | PLANNED | — |')
