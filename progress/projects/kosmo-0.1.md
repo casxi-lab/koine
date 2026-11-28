@@ -51,7 +51,7 @@
 | kosmo/0.1/F06/T02 | COMPLETE | PASS | D1–D6 勾选（D1 5、D2 22、D3 1、D4 2、D5 9、D6 3）；纳入 UD-52、UD-82、UD-90，登记 UD-97、UD-98；PR 用 3/3；[开工](../history/kosmo/2026-11-26-f06-t02-start.md)、[批 1](../history/kosmo/2026-11-27-f06-t02-batch1.md)、[批 2](../history/kosmo/2026-11-27-f06-t02-batch2.md)、[结案](../history/kosmo/2026-11-27-f06-t02-close.md) |
 | kosmo/0.1/F06/T03 | COMPLETE | PASS | D1–D5 勾选（D1 18、D2 2、D3 14、D4 2、D5 1）；纳入 UD-88、UD-98 与 UD-83 绘制一半，登记 UD-99、UD-100；PR 用 3/3；[开工](../history/kosmo/2026-11-27-f06-t03-start.md)、[批 1](../history/kosmo/2026-11-27-f06-t03-batch1.md)、[批 2](../history/kosmo/2026-11-28-f06-t03-batch2.md)、[结案](../history/kosmo/2026-11-28-f06-t03-close.md) |
 | kosmo/0.1/F06/T04 | COMPLETE | PASS | D1–D5 勾选（D4 不计数）；纳入 UD-49，登记 UD-90–UD-96；PR 用 3/3；[开工](../history/kosmo/2026-11-26-f06-t04-start.md)、[批 1](../history/kosmo/2026-11-26-f06-t04-batch1.md)、[批 2](../history/kosmo/2026-11-26-f06-t04-batch2.md)、[结案](../history/kosmo/2026-11-26-f06-t04-close.md) |
-| kosmo/0.1/F06/T05 | IN PROGRESS | NOT RUN | 队列第 23 位；dev.1；批 1 → D1；纳入 UD-83 无障碍一半与 UD-96；PR 用 0/2；[开工](../history/kosmo/2026-11-28-f06-t05-start.md) |
+| kosmo/0.1/F06/T05 | IN PROGRESS | NOT RUN | 队列第 23 位；dev.1；分母 D1 9、D2 2、D3 1；批 1 → D1；纳入 UD-83 无障碍一半与 UD-96；PR 用 0/2；[开工](../history/kosmo/2026-11-28-f06-t05-start.md) |
 | kosmo/0.1/F06/T06 | PLANNED | NOT RUN | 队列第 24 位；dev.1；D4 随[计划变更](../history/kosmo/2026-11-24-f06-t06-d4-plan-change.md)改写 |
 | kosmo/0.1/F07/T00 | PLANNED | NOT RUN | 队列第 25 位；dev.1；建议归本任务的发现：UD-74 |
 | kosmo/0.1/F07/T01 | PLANNED | NOT RUN | 队列第 32 位；`v0.1.0` |
