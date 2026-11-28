@@ -80,6 +80,10 @@ describe('the tables of docs/governance/metadata.md', () => {
     expect(adrKeyWarnings(text, without('koine'))).toEqual(['ADR-0099: front matter projects names an unknown project koine']);
     expect(adrKeyWarnings(adr('').replace('projects: [koine]', 'projects: [koine, gui]'), PAGE)).toEqual([
       'ADR-0099: front matter projects names an unknown project gui']);
+    // The old repository keys are aliases (DD-149); a name every object has is no alias.
+    expect(adrKeyWarnings(adr('').replace('projects: [koine]', 'projects: [koine, casxi-build, constructor, toString]'), PAGE)).toEqual([
+      'ADR-0099: front matter projects names an unknown project constructor',
+      'ADR-0099: front matter projects names an unknown project toString']);
   });
 
   it('reads a code table only from a link to a section, and the keys only from the 仓库键 sentence', () => {

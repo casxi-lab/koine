@@ -658,7 +658,8 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
     twice or does not start with the file name's domain (its part before the first `-`, in
     capitals), or, for a group whose 代码表 cell links a section, that code table (its rows
     `| [<code>](<link>) |`) does not list each code exactly once with a link to its section here
-    (anchors as `scripts/check-docs.py` makes them) or links a code to this document that it lacks.
+    (GitHub's anchors of its heading lines, as `scripts/check-docs.py` makes them) or links a code to
+    this document that it lacks.
     A group whose 代码表 cell links no section is read like the CAS group, from the body only, and
     a linked page or section missing from the bundle makes the codes `?`. The groups and tables
     come from `metadata.md`, from which `check_metadata.py` reads them too.

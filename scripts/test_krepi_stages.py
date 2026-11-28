@@ -1477,7 +1477,7 @@ class OverviewStates(Fixture, unittest.TestCase):
         record = '[kosmo 0.1 状态](projects/kosmo-0.1.md#下一步)'
         original = dict(self.docs)
         for first in ('<https://github.com/casxi-lab/kosmo>', 'https://github.com/casxi-lab/kosmo',
-                      '仓库 www.example.com', '[仓库][repo]'):
+                      '仓库 www.example.com', '[仓库][repo]', '<kosmo@example.com>'):
             with self.subTest(first=first):
                 self.docs = dict(original)
                 self.replace(README, record, f'{first}；{record}')
@@ -1506,6 +1506,18 @@ class OverviewStates(Fixture, unittest.TestCase):
         self.replace(README, record, '[kosmo 0.1 计划][p]；[kosmo 0.1 状态](projects/kosmo-0.1.md)')
         self.replace(README, README_STAGES, README_STAGES + '\n[p]: ../plans/kosmo-0.1.md\n')
         self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+        # The other ways CommonMark writes the same first link: a definition indented by up to three spaces, a link text
+        # with escaped or balanced brackets, spaces around the destination and a title in "", '' or ().
+        for written in ('[kosmo 0.1 状态][t]', '[kosmo \\] 状态](projects/kosmo-0.1.md)',
+                        '[kosmo [0.1] 状态](projects/kosmo-0.1.md)', '[kosmo 0.1 状态]( projects/kosmo-0.1.md )',
+                        '[kosmo 0.1 状态](projects/kosmo-0.1.md "kosmo")',
+                        "[kosmo 0.1 状态](projects/kosmo-0.1.md 'kosmo')",
+                        '[kosmo 0.1 状态](projects/kosmo-0.1.md (kosmo))'):
+            with self.subTest(written=written):
+                self.docs = dict(original)
+                self.replace(README, record, f'{written}；[0.1 阶段计划](../plans/kosmo-0.1.md)')
+                self.replace(README, README_STAGES, README_STAGES + '\n   [t]: projects/kosmo-0.1.md\n')
+                self.assertEqual(self.errors(), [])
 
     def test_k5_a_status_page_has_its_stage_plan(self):
         # DD-141 (2), answered by OD-D90: only a page with the stage plan of the same name is a stage status page.

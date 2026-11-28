@@ -130,18 +130,25 @@ NEXT_HEADING = re.compile(r"(?m)^##[ \t]+下一步[ \t]*$")
 NEXT_ITEM = re.compile(r"(?m)^\d+\.\s+`([^`]+)`")
 # The project table of the progress overview, the two work states of its rows, the links of a record cell and the
 # stage status page the first one names (validate_overview). OVERVIEW_LINKS finds, in the order they are written, code
-# spans and images (no links), inline links, reference links (full, collapsed or shortcut: links only when the page
-# defines the label, DEFINITION), autolinks and the extended autolinks of GFM (http://, https:// and www.).
+# spans and images (no links), inline links (a link text may hold escaped and balanced brackets; the destination may
+# be wrapped in spaces and followed by a title in "", '' or ()), reference links (full, collapsed or shortcut: links
+# only when the page defines the label, DEFINITION, indented by up to three spaces), autolinks (URI and email) and the
+# extended autolinks of GFM (http://, https:// and www.).
 OVERVIEW_PAGE = Path("progress/README.md")
 OVERVIEW_HEADER = ["Project", "工作状态", "当前权威记录"]
 OVERVIEW_STATES = ("PLANNED", "IN PROGRESS")
+_LINK_TEXT = r"(?:\\.|[^\[\]\\]|\[(?:\\.|[^\[\]\\])*\])*"
 OVERVIEW_LINKS = re.compile(
     r"(?P<code>(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`))"
-    r"|(?P<image>!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])?)"
-    r"|\[(?P<text>[^\]]*)\](?:\((?P<inline><[^>]*>|[^)\s]*)(?:\s+\"[^\"]*\")?\)|\[(?P<label>[^\]]*)\])?"
+    rf"|(?P<image>!\[{_LINK_TEXT}\](?:\([^)]*\)|\[[^\]]*\])?)"
+    rf"|\[(?P<text>{_LINK_TEXT})\]"
+    r"(?:\(\s*(?P<inline><[^<>\n]*>|[^)\s]*)(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)"
+    r"|\[(?P<label>(?:\\.|[^\[\]\\])*)\])?"
     r"|<(?P<auto>[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*)>"
+    r"|<(?P<email>[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)>"
     r"|(?P<bare>(?<![A-Za-z])https?://[^\s<]+|(?:^|(?<=[\s(*_\[\]~]))www\.[^\s<]+)")
-DEFINITION = re.compile(r"(?m)^\[([^\]]+)\]:\s*<?([^\s>]+)>?")
+DEFINITION = re.compile(r"(?m)^ {0,3}\[((?:\\.|[^\[\]\\])+)\]:[ \t]*\n?[ \t]*(?:<([^<>\n]*)>|([^\s<][^\s]*))")
 STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-\d+\.\d+\.md")
 # Projects whose reserved task, once an OPEN finding names it and its dependencies are COMPLETE, takes its line's
 # active slot ahead of the queue (plans/koine.md, the TS-17 and 预留行 rows). In krepi it waits for its queue
@@ -753,6 +760,8 @@ def overview_link(cell: str, definitions: dict[str, str]) -> str | None:
             continue
         if found["auto"] or found["bare"]:
             return found["auto"] or found["bare"]
+        if found["email"]:
+            return f"mailto:{found['email']}"
         if found["inline"] is not None:
             return found["inline"].removeprefix("<").removesuffix(">")
         label = found["label"] or found["text"]
@@ -773,8 +782,8 @@ def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dic
     if header is None:
         return [f"{OVERVIEW_PAGE}: no project table with the header {' | '.join(OVERVIEW_HEADER)}"], {"overview_rows": 0}
     definitions: dict[str, str] = {}
-    for label, url in DEFINITION.findall(docs[path]):
-        definitions.setdefault(normal_label(label), url)
+    for label, angle, url in DEFINITION.findall(docs[path]):
+        definitions.setdefault(normal_label(label), url or angle)
     errors: list[str] = []
     count = 0
     for index in range(header + 2, len(lines)):
