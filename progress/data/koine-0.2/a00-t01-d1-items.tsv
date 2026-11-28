@@ -4,7 +4,7 @@ stage-tasks	各阶段的里程碑与任务编号	（阶段，任务编号）	同
 deps	验收依赖	（任务，依赖的任务）	同上任务行第 3 列中本项目的编号（`Project.reference`）	同上任务实体的 `deps` 中本项目的编号	608	608	0	0
 queue	推进队列的次序	（阶段，位次，任务）	`scripts/check_krepi_stages.py` `queue_entries`：阶段计划“推进队列”一节中首格为数字的行	同上任务实体的 `queue`	234	234	0	0
 cancelled	取消的编号	（阶段，编号）	阶段计划“取消的任务”一节中四列的行（`CANCELLED_HEADING`、`CANCELLED_COLUMNS`）	`work` 为 `CANCELLED` 的任务实体	3	3	0	0
-work-milestones	状态页任务行与里程碑行的工作状态	（里程碑，工作状态）	`scripts/check_krepi_stages.py`：同名状态页 `progress/projects/<项目>-<x.y>.md` 中四列、工作状态与验证结果都是标准值的行，同一编号取第一行；没有状态行的为 PLANNED	里程碑实体的 `work`（`extractor/sources/status.ts`）	61	61	0	0
+work-milestones	状态页任务行与里程碑行的工作状态	（里程碑，工作状态）	`scripts/check_krepi_stages.py`：同名状态页 `progress/projects/<项目>-<x.y>.md` 中四列、工作状态与验证结果都是标准值的行；同一编号有两行时 check-docs 报重复（`validate_stages` 中后一行覆盖前一行），比较取第一行，同抽取器；没有状态行的为 PLANNED	里程碑实体的 `work`（`extractor/sources/status.ts`）	61	61	0	0
 work-tasks	状态页任务行与里程碑行的工作状态	（任务，工作状态）	同上，任务行	任务实体（取消的除外）的 `work`	234	234	0	0
 findings	发现登记的编号、状态与承接任务	（阶段，编号，状态）	`scripts/check_krepi_stages.py` `finding_tables`：状态页“发现登记”与“已处置”两表中格数等于表头的行，首格与第 3 格	`kind` 为 `finding`、`present` 为真的实体的 `number` 与 `state`（大写）	568	568	0	0
 finding-assignees	发现登记的编号、状态与承接任务	（阶段，编号，承接任务的列表）	同上，表头为七列（`FINDING_HEADER`）的页，末格中加反引号的编号	同上实体的 `assignees`	564	564	0	0
