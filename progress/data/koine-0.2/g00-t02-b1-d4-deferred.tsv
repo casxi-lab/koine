@@ -1,0 +1,18 @@
+page	id	table	assignee	release_met	release_clauses
+progress/projects/koine-0.1.md	DD-36	disposed	—	False	解除条件：kyto 合并五节，届时由负责人定承接的 koine 任务照上述做法冻结（[计划变更](../history/koine/2026-11-21-findings-plan-change.md)）
+progress/projects/koine-0.1.md	DD-96	disposed	—	True	解除条件：koine 0.2 实例化，届时由负责人定承接任务与上述两种改法之一（`koine/0.1/G02/T00` [批 2](../history/koine/2026-11-22-g02-t00-batch2.md)） ‖ 解除条件已满足：koine 0.2 实例化时负责人定由 `koine/0.2/A01/T01` D2 承接，改法取入口捕获其他异常、另给一个退出码，候选值命令一并改（OD-D70，[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)），该任务开工时把本条改为 ABSORBED
+progress/projects/koine-0.1.md	DD-101	disposed	—	True	解除条件：koine 0.2 实例化，届时由负责人定承接任务（`koine/0.1/A02/T02` [关闭](../history/koine/2026-11-22-a02-t02-close.md)） ‖ 解除条件已满足：koine 0.2 实例化时负责人定由 `koine/0.2/A01/T00` D3 承接（OD-D70，[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)），该任务开工时把本条改为 ABSORBED
+progress/projects/koine-0.1.md	DD-103	disposed	—	True	解除条件：koine 0.2 实例化，届时由负责人定承接任务 ‖ 解除条件已满足：koine 0.2 实例化时负责人定由 `koine/0.2/G00/T01` D4 承接，三种读法由负责人在该任务中选（OD-D70，[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)），该任务开工时把本条改为 ABSORBED
+progress/projects/koine-0.1.md	DD-104	disposed	—	True	解除条件：koine 0.2 实例化，届时由负责人定承接任务 ‖ 解除条件已满足：koine 0.2 实例化时负责人定由 `koine/0.2/A01/T00` D4 承接（OD-D70，[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)），该任务开工时把本条改为 ABSORBED
+progress/projects/koine-0.1.md	DD-17	disposed	—	False	解除条件：站点的端到端测试列入目标全集某版的代码或进入 CI，届时由负责人定承接任务（[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)）
+progress/projects/koine-0.1.md	DD-18	disposed	—	False	解除条件：站点要按 koine 的口径（仓库根的批、`atlas/` 的 PR）显示预算用量时（负责人提出或某版的代码含它），届时由负责人定承接任务（[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)）
+progress/projects/koine-0.1.md	DD-20	disposed	—	False	解除条件：数据契约要给出普通改名的对应时（某版的代码含它，或负责人排入），届时由负责人定承接任务（[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)）
+progress/projects/koine-0.1.md	DD-34	disposed	—	False	照 DD-36 的先例写解除条件 ‖ 解除条件：`krepi/0.1/V00/T14` 合并，届时由负责人定一个 koine 任务与 DD-35 一并改指（只改指针）（[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)）
+progress/projects/koine-0.1.md	DD-35	disposed	—	False	解除条件：`krepi/0.1/V00/T14` 合并，届时由负责人定一个 koine 任务与 DD-34 一并改指（只改指针）（[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)）
+progress/projects/koine-0.1.md	DD-37	disposed	—	False	解除条件：krepi 合并 `application-services` 域页，届时由负责人定承接的 koine 任务照 `koine/0.1/C00/T03` 批 3 的做法冻结本页（[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)）
+progress/projects/koine-0.1.md	DD-38	disposed	—	False	解除条件：krepi 的 OD-K05 有决定，届时由负责人定承接的 koine 任务（停用时冻结本页并处理 DD-19 的 3 处）（[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)）
+progress/projects/koine-0.1.md	DD-90	disposed	—	False	解除条件：同 DD-17：站点的端到端测试列入目标全集某版的代码或进入 CI，届时由负责人定承接任务（[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)）
+progress/projects/koine-0.1.md	DD-112	disposed	—	False	解除条件：kyto 线要站点按落点给代码条目取版本或读条目表的“代码”一列时（kyto 线提出或负责人排入当时版本的 A 线任务），届时由负责人定承接任务（[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)）
+progress/projects/kalyx-0.2.md	CD-11	disposed	—	False	-
+progress/projects/kalyx-0.2.md	CD-14	disposed	—	False	-
+progress/projects/kyto-0.1.md	MD-26	disposed	—	False	-
