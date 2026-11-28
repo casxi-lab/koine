@@ -1,0 +1,19 @@
+id	criterion	counted	item	value	check	source
+Q1	D1	no	种子	`SEED = 0x6b6f_736d_6f00_0305`（暂名）；第 n 组用 `SEED + n`，以 SplitMix64 生成，同 `kosmo/0.1/F06/T00` 与 `kosmo/0.1/F06/T03` 的随机测试	失败时报出种子、组号与轮号	kosmo@f1151ee:framework/ui/src/random.rs:29「const SEED: u64 = 0x6b6f_736d_6f00_0300;」
+Q2	D1	no	组数	1,000，命名常量（暂名 `GROUPS`）	-	koine@5efab769:plans/kosmo-0.1.md:296「无障碍树随控件树更新，不一致为 0（固定种子 1,000 组性质测试）」；kosmo@f1151ee:framework/ui/src/random.rs:32「const GROUPS: u64 = 1_000;」
+Q3	D1	no	轮与树	每组至多 64 轮；模型树 1–48 个节点、深度至多 12；每轮随机增删、移动、换种类与值、重排、改焦点标记（含无）与区域标记，约每 16 轮有 1 轮的视图过深被拒；种类取 d1-kinds 表 K1–K8 与行、列	被拒的轮控件树不变、不推送	kosmo@f1151ee:framework/ui/src/random.rs:35「const MAX_ROUNDS: usize = 64;」；kosmo@f1151ee:framework/ui/src/random.rs:38「const MAX_NODES: usize = 48;」
+Q4	D1	no	名字、值与状态	名字与值取一个含重复与空串的小字符串池；`disabled`、`selected`、`read_only`、`busy` 由测试绑定的命令经 `Context::state_mut` 翻转；每组至多 8 个文字叶子，字体 Sans、Mono，字号 K05–K07	-	koine@5efab769:progress/data/kosmo-0.1/f06-t03-d2-random.tsv:5「每组至多 8 个文字叶子」
+Q5	D1	no	surface	1 或 2 个 surface，尺寸在 1×1 到 800×480 之间，组内会变；约每 8 轮有 1 轮某个 surface 不给尺寸（不布局、不推送）	每个有布局的 surface 各一棵树	koine@5efab769:progress/data/kosmo-0.1/f06-t03-readings.tsv:10「按 `SurfaceId` 次序为每个有尺寸的 surface 各布局一次」；kosmo@f1151ee:framework/platform/src/lib.rs:99「pub const MAX_SURFACES: usize = 4;」
+Q6	D1	no	滚动请求	偏移请求在 −2^18 到 2^18 像素之间，含两端与 0	见 C7	koine@5efab769:progress/data/kosmo-0.1/f06-t03-d2-random.tsv:7「偏移请求在 −2^18 到 2^18 像素之间，含两端与 0」
+Q7	D1	no	推送失败	每 16 组有 1 组在某一轮丢掉一个 surface 的增量（不应用），并照 RD08 告诉运行时	下一次推送含整棵树，之后照常核对	kosmo@f1151ee:framework/ui/src/shell.rs:396「platform.update(*surface, update.clone())?;」
+C1	D1	no	不 panic	每组在 `catch_unwind` 中运行	没有 panic	koine@5efab769:plans/kosmo-0.1.md:296「固定种子 1,000 组性质测试」
+C2	D1	no	增量被接受	每个 surface 的第一次推送以 `AccessibilityTree::new`、之后以 `apply` 应用（无头后端保存树用的同一类型）	都返回 `Ok`	kosmo@f1151ee:framework/platform/src/a11y.rs:77「*self = build(info, self.nodes.clone(), update)?;」；kosmo@f1151ee:framework/backend-headless/src/lib.rs:413「surface.tree = Some(AccessibilityTree::new(update)?);」
+C3	D1	no	节点与控件一一对应	每轮之后每个有树的 surface	节点集合恰为各活控件的 `NodeId(id.to_bits())`，根是控件树的根；组内离开过树的标识不再出现	koine@5efab769:docs/decisions/0045-kosmo-framework-rendering-determinism.md:262「节点标识由控件标识确定地编成、一一对应、不复用」
+C4	D1	no	结构	每个节点	子节点表等于控件在树中的子项，次序相同	koine@5efab769:docs/decisions/0045-kosmo-framework-rendering-determinism.md:88「每个控件记父标识与有序的子标识表，次序即视图树中的次序」
+C5	D1	no	增量等于整棵	每轮之后	平台一侧的树与新的运行时对同一控件树、布局与焦点建出的整棵树逐节点相同（角色、名字、值、状态、边界框、滚动）	koine@5efab769:docs/research/kosmo-target/w-framework-core.md:717「增量推送，不每帧重建」
+C6	D1	no	焦点	每轮之后	`AccessibilityTree::focus()` 是视图标为焦点的控件的节点，没有时是根	accesskit@0.25.2:src/lib.rs:3254「has keyboard focus, this must be set to the root」
+C7	D1	no	边界框与滚动	每个节点	`bounds` 等于该控件的盒照 RD09 换算的矩形；滚动容器的偏移与范围等于布局的值	koine@5efab769:docs/decisions/0045-kosmo-framework-rendering-determinism.md:262「边界框由 26.6 精确换成浮点」
+C8	D1	no	推送的时机	每轮每个 surface	第一次与推送失败之后含全部节点与 `TreeInfo`；节点与焦点都没变的轮不推送；其余只含变了的节点（RD07）	koine@5efab769:docs/decisions/0045-kosmo-framework-rendering-determinism.md:265「每个有变化的 surface 推送一次 AccessKit 的 `TreeUpdate`，第一次含整棵树」
+C9	D1	no	两次相同	每组跑两次	两次的增量序列（调试形式）逐字节相同	koine@5efab769:docs/research/kosmo-target/w-framework-core.md:194「同一事件脚本运行两次，视图模型记录、显示列表与无障碍树逐字节相同」
+R1	D1	yes	1,000 组性质测试	Q1–Q7	C1–C9 在全部 1,000 组成立；计入 D1 的 1 项	koine@5efab769:plans/kosmo-0.1.md:296「无障碍树随控件树更新，不一致为 0（固定种子 1,000 组性质测试）」；koine@5efab769:docs/decisions/0045-kosmo-framework-rendering-determinism.md:269「`kosmo/0.1/F06/T05` D1 的“不一致为 0”在何处做由该任务定」
+U1	D1	no	用时	性质测试单独计时，写入批次记录	用时过长时只减文字叶子与第二个 surface 的份额，组数与核对不减	kosmo@f1151ee:CONTRIBUTING.md:1211「Fuzz tests and bounded exhaustive tests take their number of cases from named」
