@@ -1,0 +1,31 @@
+location	category	before	after	basis
+plans/koine-0.2.md:143	变更	6 条判据（D1–D6）	加 D7（DD-142）：抽取器照 metadata.md“与代码表”一条核对反向，krepi、kosmo、kyto 三组，以正向的诊断报出；三组各有在修复前失败的样例用例；反向进入 D1 的比较项 code-unmatched（D1 的分母不变），交付它的 PR 的 head 上该项差异 0	OD-D91;OD-D92;设计定
+plans/koine-0.2.md:143	变更	另承接 0.1 的 DD-99、DD-102、DD-110、DD-113	另加本阶段的 DD-142（OD-D91，链接本记录）	OD-D91
+plans/koine-0.2.md:143	变更	不含：warning 的门（koine/0.2/A00/T00）；比较项之外的判定差异与规则页含义的改动	加 Y04 中抽取器的三种枚举（DD-143，koine/0.2/A01/T00）	OD-D91;设计定
+plans/koine-0.2.md:153	变更	6 条判据（D1–D6）	加 D7（DD-143）：三种枚举只从 metadata.md 读出，抽取器的值表（开工时检索冻结，共 N 处）删去；shared/model.ts 的三个类型不改，读出的值不在类型之内时报 error 级诊断、不写入实体；站点不改；每种枚举一个在修复前失败的样例用例	OD-D91;设计定
+plans/koine-0.2.md:153	变更	抽取器与站点的七处读法修正，承接 0.1 的七条	另承接本阶段的 DD-143：Y04 的抽取器三种枚举改由 metadata.md 读出（OD-D91，链接本记录）	OD-D91
+plans/koine-0.2.md:138	变更	关闭 K03、K04 与 Y04 的检查脚本一侧（Y04 至此关闭）	关闭 K03、K04 与 Y04 的检查脚本一侧；不再写“Y04 至此关闭”，注明抽取器三种枚举由 koine/0.2/A01 关闭并链接本记录	OD-D91
+plans/koine-0.2.md:149	变更	三个任务 COMPLETE，A01/T02 按 SR 关闭；不关闭代码	另关闭 Y04 的抽取器三种枚举（koine/0.2/A01/T00，Y04 至此关闭）；其余不关闭代码	OD-D91
+plans/koine-0.2.md:147	计数与摘要	A01 一节的导言：读法、切片与命令、预留、搜索的预算	加抽取器的三种元数据枚举（DD-143，本记录交 koine/0.2/A01/T00）	规则推出
+plans/koine-0.2.md:9	计数与摘要	A 主线：检查脚本的键表取自 metadata.md	检查脚本的键表与抽取器余下的三种元数据枚举取自 metadata.md（后者为 DD-143，计划变更交 koine/0.2/A01/T00）	规则推出
+plans/koine-0.2.md:35	计数与摘要	A01 的成果：读法、切片与命令、预留、搜索的预算	加抽取器的三种元数据枚举（Y04，DD-143）；关闭条件不变	规则推出
+plans/koine-0.2.md:65	适用范围	AT 适用 koine/0.2/A00/T01 与 koine/0.2/A01/T00–koine/0.2/A01/T03 等	不变：两行都已在 AT 的适用之内，D7 按 AT 核对站点	规则推出
+plans/koine-0.2.md:98	依赖	链深：DD-117 的计划变更之后仍为 3	加一句：本变更不改依赖，仍为 3	规则推出
+plans/koine-0.2.md:105	依赖	跨里程碑移交：koine/0.2/A01/T00 1（koine/0.2/G00/T02）	加一句：本变更加 1 项，koine/0.2/A00/T01 的“不含”写 koine/0.2/A01/T00，后者为 2，在上限 3 之内；最大值仍为 3（koine/0.2/G01/T00）	规则推出
+plans/koine-0.2.md:106	依赖	BLOCKED 的传递下游：koine/0.2/A00/T01 若 BLOCKED 为 2	加一句：本变更不改依赖，各任务的传递下游不变	规则推出
+plans/koine-0.2.md:192	计数与摘要	第 3 位的目标：K04、Y04 的检查脚本一侧、0.1 的四条	目标加 DD-142；位次不变	规则推出
+plans/koine-0.2.md:195	计数与摘要	第 6 位的目标：抽取器与站点的读法（0.1 的七条）	目标加 Y04 的抽取器三种枚举（DD-143）；位次不变	规则推出
+plans/koine-0.2.md:212	预算	12 个（2 / 4 / 0），超过 18 个即超出；两行各 ≤3 个	不变：两行的规模与上限都不变，理由见本记录“新判据”	设计定
+plans/koine-target-scope.md:26	落点	0.2 的代码：另有 Y04 的检查脚本一侧	另有 Y04 的检查脚本一侧与抽取器三种枚举	OD-D91;规则推出
+plans/koine-target-scope.md:55	落点	Y04 的落点：0.1 抽取器一侧 koine/0.1/A02/T00；0.2 检查脚本一侧 koine/0.2/A00/T01	0.2 另有抽取器三种枚举（ADR 的 status、四类的 lifecycle 与样件记录的 event，0.1 只取了键）koine/0.2/A01/T00	OD-D91;规则推出
+plans/koine-target-scope.md:114	落点	拆分的代码 Y04：0.1 抽取器一侧；0.2 检查脚本一侧（koine/0.2/A00/T01）	0.2 另有抽取器三种枚举（koine/0.2/A01/T00），链接本记录	OD-D91;规则推出
+plans/koine-target-scope.md:141	落点	0.2 一节里程碑表 A01：承接 0.1 的发现与预留行、A01/T03（不关闭代码）	加 Y04 的抽取器三种枚举（koine/0.2/A01/T00，承接 DD-143）；其余不关闭代码	OD-D91;规则推出
+plans/koine-target-scope.md:147	落点	0.2 的内容：Y04 的检查脚本一侧	另加抽取器三种枚举（抽取器自持的 ADR status、lifecycle 与样件记录 event 改由 metadata.md 给出）	OD-D91;规则推出
+progress/projects/koine-0.2.md:28	变更	A00/T01 的状态行：开工、纳入与登记、判据未勾选、预算	加链接本记录（加 D7，承接 DD-142）；234 个字符	规则推出
+progress/projects/koine-0.2.md:29	变更	A01/T00 的状态行：未开工，承接 0.1 的七条	承接加本页的 DD-143，链接本记录（加 D7）；159 个字符	规则推出
+progress/projects/koine-0.2.md:39	排序	A 线 koine/0.2/A00/T01，G/C 线 koine/0.2/G00/T02	不变：本变更不插入条目、不改位次；D7 在 A00/T01 的批 2，批 1 不变（OD-D92）	规则推出;OD-D92
+progress/projects/koine-0.2.md:72	变更	-	“已决定”加 OD-D91（DD-142、DD-143 的处置），放在 OD-D87 之后	OD-D91
+progress/projects/koine-0.2.md:73	变更	-	“已决定”加 OD-D92（本变更的做法与批次）	OD-D92
+progress/projects/koine-0.2.md:90	变更	承接任务列为 —；建议归属写由负责人定	承接任务列为 koine/0.2/A00/T01；建议归属末尾写 OD-D91（不是推荐项）、OD-D92 与本记录；状态仍为 OPEN	OD-D91;OD-D92
+progress/projects/koine-0.2.md:91	变更	承接任务列为 —；建议归属写由负责人定	承接任务列为 koine/0.2/A01/T00；建议归属末尾写 OD-D91 与本记录；状态仍为 OPEN	OD-D91
+progress/data/koine-0.2/README.md:31	索引	-	加本附表一行	规则推出
