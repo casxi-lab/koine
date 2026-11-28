@@ -1,6 +1,6 @@
 # koine 0.2 阶段：当前状态
 
-- 更新时间：2026-11-25（America/Los_Angeles）。
+- 更新时间：2026-11-28（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/koine-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/koine-0.2.md)；项目总则、线数、TS 规则的读法与护栏见 [koine 交付计划](../../plans/koine.md)；0.3 及以后的版本与代码见 [目标全集](../../plans/koine-target-scope.md)；0.1 的状态与发现见 [0.1 阶段状态](koine-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。
 
