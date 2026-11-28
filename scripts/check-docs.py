@@ -9,7 +9,6 @@ in requirements.txt and installed into the repository's .venv (ADR-0042).
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 from pathlib import Path
 import re
 import sys
@@ -19,6 +18,7 @@ from check_cas_records import validate_cas_records
 from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
 from check_documents import RULES_PAGE, outside_repository, validate_documents
+from heading_anchors import heading_anchors
 from check_krepi_stages import (validate_kalyx_stages, validate_koine_stages, validate_kosmo_stages,
                                  validate_krepi_stages, validate_kyto_stages, validate_overview)
 from check_math import check_math
@@ -74,16 +74,8 @@ def prose(text: str, path: Path, errors: list[str]) -> str:
 
 
 def anchors(text: str) -> set[str]:
-    result = set(re.findall(r'<a\s+[^>]*(?:id|name)=[\"\']([^\"\']+)', text))
-    seen: Counter[str] = Counter()
-    for heading in re.findall(r"(?m)^#{1,6}\s+(.+?)\s*#*\s*$", text):
-        heading = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", heading)
-        heading = re.sub(r"<[^>]+>", "", heading)
-        slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
-        suffix = f"-{seen[slug]}" if seen[slug] else ""
-        seen[slug] += 1
-        result.add(slug + suffix)
-    return result
+    """The anchors of a prose body: <a id|name> anchors and GitHub's heading anchors (heading_anchors.py)."""
+    return set(re.findall(r'<a\s+[^>]*(?:id|name)=[\"\']([^\"\']+)', text)) | set(heading_anchors(text).values())
 
 
 def table_rows(text: str):

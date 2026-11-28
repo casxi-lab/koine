@@ -7,6 +7,8 @@
 // - `## 研究、架构、治理与产品`: the two field tables (`| 键 | 适用 | 必填 | 值 |`) of the research,
 //   architecture, governance and product documents, and the target-research groups
 //   (`| 目录 | 项目 | 代码表 |`).
+// - `## 引用的写法`: the repository keys (the 仓库键 sentence) and the project keys (the 项目键
+//   sentence, the values of `projects`).
 //
 // Each table is read on its own: a table that is not where the page puts it is reported
 // (`table-header-drift`) and only what depends on it goes unchecked. Without the page (a commit
@@ -74,6 +76,8 @@ export interface MetadataRules {
   researchGroups?: readonly ResearchGroup[];
   /** The repository keys (the 仓库键 sentence under `## 引用的写法`), as the page lists them. */
   repoKeys?: readonly string[];
+  /** The project keys, the values of `projects` (the 项目键 sentence under `## 引用的写法`), as the page lists them. */
+  projectKeys?: readonly string[];
 }
 
 const firstCells = (t: MdTable) => t.rows.map(r => (r.plain[0] ?? '').replace(/`/g, '').trim()).filter(x => x !== '');
@@ -142,6 +146,9 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
   const keyLine = refs ? doc.lines.slice(refs.line, refs.endLine).find(l => l.startsWith('仓库键：')) : undefined;
   const keys = [...(/^仓库键：([^。]*)。/.exec(keyLine ?? '')?.[1] ?? '').matchAll(/`([a-z][a-z0-9-]*)`/g)].map(m => m[1]);
   if (keys.length > 0) rules.repoKeys = keys;
+  const refsText = refs ? doc.lines.slice(refs.line, refs.endLine).join('\n') : '';
+  const projectKeys = [...(/项目键(?:（[^）\n]*）)?：([^。\n]*)。/.exec(refsText)?.[1] ?? '').matchAll(/`([a-z][a-z0-9-]*)`/g)].map(m => m[1]);
+  if (projectKeys.length > 0) rules.projectKeys = projectKeys;
   return { rules, diagnostics };
 }
 

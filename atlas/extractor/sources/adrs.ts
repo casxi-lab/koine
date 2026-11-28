@@ -1179,9 +1179,13 @@ function readFrontMatter(md: MdDoc, adr: EntityId, srcf: SrcFn, diagnostics: Dia
   if (projects) {
     out.projects = [];
     for (const p of projects) {
+      // The project keys are metadata.md's (its 项目键 sentence; PROJECT_IDS only for a commit whose page
+      // has none). A key there that is no ProjectId (ktema) is known and gives the ADR no project. The aliases are
+      // PROJECT_ALIASES's own keys (not the names an object inherits, such as constructor).
+      const known = rules?.projectKeys ? rules.projectKeys.includes(p) || Object.hasOwn(PROJECT_ALIASES, p) : normProject(p) !== undefined;
       const n = normProject(p);
-      if (n) out.projects.push(n);
-      else warn(`projects names an unknown project ${p}`);
+      if (!known) warn(`projects names an unknown project ${p}`);
+      else if (n) out.projects.push(n);
     }
   } else warn('projects is missing or not a list');
   if (d.relations !== undefined) {

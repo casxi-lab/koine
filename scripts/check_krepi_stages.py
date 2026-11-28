@@ -65,14 +65,19 @@ position; that belongs to the complete active-slot computation of the extractor 
 The project table of the progress overview (OVERVIEW_PAGE, header OVERVIEW_HEADER) is checked against the stage status
 pages (validate_overview, docs/governance/tracking.md#工作状态与验证结果): the first link of each row's record cell
 names the current stage status page, and the row's work state is PLANNED when every status row of that page is
-PLANNED, else IN PROGRESS. Another value, a value other than the derived one, and a first link that is not a stage
-status page are errors.
+PLANNED (also when it has none), else IN PROGRESS. Another value, a value other than the derived one, and a first link
+that is not a stage status page are errors. The first link is the first of the cell's inline links, reference links,
+autolinks and extended autolinks (overview_link); a stage status page is progress/projects/<project>-<x.y>.md with the
+stage plan plans/<project>-<x.y>.md of the same name (the owner's answer of 2026-11-28 to DD-141, OD-D90).
 """
 from __future__ import annotations
 
 from pathlib import Path
 import posixpath
 import re
+from urllib.parse import unquote, urlsplit
+
+from heading_anchors import RAW_HTML
 
 # Milestone streams of each project: F feature, P performance and V verification work; kyto has E electrical
 # design, M mechanical design and H HIL work instead (owner decision of 2026-11-10, plans/kyto.md); koine has
@@ -125,12 +130,45 @@ ASSIGNEES = re.compile(rf"—|{ASSIGNEE}(?:、{ASSIGNEE})*")
 # "下一步" and the task ID that starts each of its numbered items.
 NEXT_HEADING = re.compile(r"(?m)^##[ \t]+下一步[ \t]*$")
 NEXT_ITEM = re.compile(r"(?m)^\d+\.\s+`([^`]+)`")
-# The project table of the progress overview, the two work states of its rows, the first link of a record cell and the
-# stage status page it names (validate_overview).
+# The project table of the progress overview, the two work states of its rows, the links of a record cell and the
+# stage status page the first one names (validate_overview). OVERVIEW_LINKS finds, in the order they are written, code
+# spans, raw HTML and images (no links), inline links (a link text may hold escaped and balanced brackets, and code
+# spans and raw HTML that hold brackets, _link_text; the destination may be wrapped in spaces and followed by a title
+# in "", '' or ()), reference links (full, collapsed or shortcut: links only when the page defines the label,
+# DEFINITION, indented by up to three spaces and with nothing after its destination and title), autolinks (URI and
+# email) and the extended autolinks of GFM (http://, https:// and www.).
 OVERVIEW_PAGE = Path("progress/README.md")
 OVERVIEW_HEADER = ["Project", "工作状态", "当前权威记录"]
 OVERVIEW_STATES = ("PLANNED", "IN PROGRESS")
-OVERVIEW_LINK = re.compile(r"\]\(([^)\s]+)\)")
+
+
+def _link_text(name: str, depth: int = 3) -> str:
+    """The text of a link or an image as CommonMark matches its brackets: a backslash escapes the next character, code
+    spans and raw HTML bind more tightly than the brackets (a run of backticks that no run of the same length closes is
+    text), and brackets nest in pairs, here up to `depth` deep. The groups of the backtick runs are named after
+    `name`."""
+    text = ""
+    for level in range(depth + 1):
+        ticks = f"{name}{level}"
+        closer = rf"(?<!`)(?P={ticks})(?!`)"
+        code = rf"(?P<{ticks}>`+)(?!`)(?>.*?{closer}|(?!.*{closer}))"
+        text = rf"(?:\\.|{code}|(?>{RAW_HTML.pattern})|[^\[\]\\`]" + (rf"|\[{text}\]" if text else "") + ")*"
+    return text
+
+
+OVERVIEW_LINKS = re.compile(
+    r"(?P<code>(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`))"
+    rf"|(?P<html>{RAW_HTML.pattern})"
+    rf"|(?P<image>!\[{_link_text('alt')}\](?:\([^)]*\)|\[[^\]]*\])?)"
+    rf"|\[(?P<text>{_link_text('text')})\]"
+    r"(?:\(\s*(?P<inline><[^<>\n]*>|[^)\s]*)(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)"
+    r"|\[(?P<label>(?:\\.|[^\[\]\\])*)\])?"
+    r"|<(?P<auto>[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*)>"
+    r"|<(?P<email>[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)>"
+    r"|(?P<bare>(?<![A-Za-z])https?://[^\s<]+|(?:^|(?<=[\s(*_\[\]~]))www\.[^\s<]+)")
+DEFINITION = re.compile(r"(?m)^ {0,3}\[((?:\\.|[^\[\]\\])+)\]:[ \t]*\n?[ \t]*(?:<([^<>\n]*)>|([^\s<][^\s]*))"
+                        r"(?:[ \t]+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?[ \t]*$")
 STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-\d+\.\d+\.md")
 # Projects whose reserved task, once an OPEN finding names it and its dependencies are COMPLETE, takes its line's
 # active slot ahead of the queue (plans/koine.md, the TS-17 and 预留行 rows). In krepi it waits for its queue
@@ -730,6 +768,28 @@ def validate_koine_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
     return validate_stages(root, docs, KOINE)
 
 
+def normal_label(label: str) -> str:
+    """A link reference label as CommonMark matches it: case-folded, inner whitespace collapsed."""
+    return " ".join(label.split()).casefold()
+
+
+def overview_link(cell: str, definitions: dict[str, str]) -> str | None:
+    """The destination of the first link of a record cell (OVERVIEW_LINKS), or None when it has no link."""
+    for found in OVERVIEW_LINKS.finditer(cell):
+        if found["code"] or found["html"] or found["image"]:
+            continue
+        if found["auto"] or found["bare"]:
+            return found["auto"] or found["bare"]
+        if found["email"]:
+            return f"mailto:{found['email']}"
+        if found["inline"] is not None:
+            return found["inline"].removeprefix("<").removesuffix(">")
+        label = found["label"] or found["text"]
+        if normal_label(label) in definitions:
+            return definitions[normal_label(label)]
+    return None
+
+
 def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
     """Check the work state of each row of the overview's project table against the stage status page that the first
     link of its record cell names (docs/governance/tracking.md#工作状态与验证结果)."""
@@ -741,6 +801,9 @@ def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dic
                    if cells_of(line) == OVERVIEW_HEADER and TABLE_RULE.fullmatch(lines[index + 1])), None)
     if header is None:
         return [f"{OVERVIEW_PAGE}: no project table with the header {' | '.join(OVERVIEW_HEADER)}"], {"overview_rows": 0}
+    definitions: dict[str, str] = {}
+    for label, angle, url in DEFINITION.findall(docs[path]):
+        definitions.setdefault(normal_label(label), url or angle)
     errors: list[str] = []
     count = 0
     for index in range(header + 2, len(lines)):
@@ -754,13 +817,15 @@ def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dic
             errors.append(f"{where}: a project row has the cells {' | '.join(OVERVIEW_HEADER)}")
             continue
         project, written, record = cells
-        link = OVERVIEW_LINK.search(record)
-        target = (posixpath.normpath(posixpath.join(OVERVIEW_PAGE.parent.as_posix(), link[1].split("#", 1)[0]))
-                  if link else "")
+        link = overview_link(record, definitions)
+        parsed = urlsplit(link or "")
+        target = ("" if not link or parsed.scheme or parsed.netloc else
+                  posixpath.normpath(posixpath.join(OVERVIEW_PAGE.parent.as_posix(), unquote(parsed.path))))
         page = (root / target).resolve() if STATUS_PAGE.fullmatch(target) else None
-        if page not in docs:
+        plan = (root / "plans" / posixpath.basename(target)).resolve() if page else None
+        if page not in docs or plan not in docs:
             errors.append(f"{where}: the first link of the record cell of {project} is not a stage status page "
-                          "progress/projects/<project>-<stage>.md")
+                          "progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md")
             continue
         states = [row[1] for _, row in rows(docs[page]) if len(row) >= 2 and IDENT.fullmatch(row[0])]
         derived = "PLANNED" if all(state == "PLANNED" for state in states) else "IN PROGRESS"
