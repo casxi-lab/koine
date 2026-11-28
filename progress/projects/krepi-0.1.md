@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00–T03、T05–T08 已关闭，T04、T09 未开工 |
+| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；T00–T03、T05–T08 已关闭，T09 进行中，T04 未开工 |
 | krepi/0.1/F01 | IN PROGRESS | NOT RUN | 架构与安全基线（决策）；T00–T04、T06 已关闭（ADR-0020–ADR-0022、ADR-0034、ADR-0035、ADR-0049），T05、T07 未开工 |
 | krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5）；T00、T01、T04、T05 已关闭，T02、T03 未开工 |
 | krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计）；T07–T09 已关闭，T00–T06、T10、T11 未开工 |
@@ -43,7 +43,7 @@
 | krepi/0.1/F00/T06 | COMPLETE | PASS | D1–D6 均已勾选；krepi #21 `e88909c`、#23 `558a730`、#26 `cbcb10e`、#30 `3d3c62c`；见 [关闭记录](../history/krepi/2026-11-09-f00-t06-close.md)、[批 3 记录](../history/krepi/2026-11-09-f00-t06-batch3.md)、[开工记录](../history/krepi/2026-11-08-f00-t06-start.md) |
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../history/krepi/2026-11-04-f00-t07-start.md) |
 | krepi/0.1/F00/T08 | COMPLETE | PASS | D1–D4 均已勾选；批 1 收紧三仓与组织的设置，改后 CodeQL krepi 42753020304、kosmo 42790738978、kalyx 42790749758 都为 success，未恢复；KD-26 已删去；见 [关闭记录](../history/krepi/2026-11-10-f00-t08-close.md)、[批 1 记录](../history/krepi/2026-11-09-f00-t08-batch1.md)、[开工记录](../history/krepi/2026-11-09-f00-t08-start.md) |
-| krepi/0.1/F00/T09 | PLANNED | NOT RUN | 队列第 32 位；依赖均已 COMPLETE，在活动位，未写开工记录；承接 KD-267（OD-K34，[ADR-0068](../../docs/decisions/0068-krepi-fast-line-jobs.md)，[计划变更](../history/krepi/2026-11-27-f00-t09-plan-change.md)） |
+| krepi/0.1/F00/T09 | IN PROGRESS | NOT RUN | 队列第 32 位；D1–D5 未勾选；PR 0/2；下一批为批 1（PR 1，QEMU 启动套件作业）；承接 KD-267；见 [开工记录](../history/krepi/2026-11-27-f00-t09-start.md)、[计划变更](../history/krepi/2026-11-27-f00-t09-plan-change.md) |
 | krepi/0.1/F01/T00 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0020；krepi PR #4 合并为 `2c8928a`（`docs/security.md`）；见 [关闭记录](../history/krepi/2026-11-05-f01-t00-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t00-start.md) |
 | krepi/0.1/F01/T01 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0021，执行模型 (a) 在 `krepi/0.1/F03` 的实现行开工前生效；krepi PR #5 合并为 `a598edd`；见 [关闭记录](../history/krepi/2026-11-05-f01-t01-close.md)、[开工记录](../history/krepi/2026-11-04-f01-t01-start.md) |
 | krepi/0.1/F01/T02 | COMPLETE | PASS | D1–D5 均已勾选；ADR-0034；krepi PR #28 合并为 `c3a40c7`（`docs/architecture.md`）；见 [关闭记录](../history/krepi/2026-11-09-f01-t02-close.md)、[开工记录](../history/krepi/2026-11-08-f01-t02-start.md)、[决策记录](../history/krepi/2026-11-09-f01-t02-decisions.md) |
@@ -154,7 +154,7 @@ krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查�
 快速线 `cargo xtask check` 作业在 19 min 的时限下只余约 2 min（`krepi/0.1/V00/T15` 批 4 的 head `634e1c6` 上 17 min 05 s、main `d6d66bd` 上 17 min 07 s，KD-267）；负责人 2026-11-27 定 OD-K34：由 `krepi/0.1/F00/T09`（第 32 位）把 QEMU 启动套件与形式化一步各移成单独作业，并撤销临时时限（[ADR-0068](../../docs/decisions/0068-krepi-fast-line-jobs.md)，[计划变更](../history/krepi/2026-11-27-f00-t09-plan-change.md)）；在它的 PR 1 合并之前照 KD-267 一行的处理。
 
 1. `krepi/0.1/F00/T04`（第 23 位，依赖均已 COMPLETE，在活动位，未开工；负责人的暂停已于 2026-11-21 随 `kyto/0.1/H00` 的关闭记录 koine#586 合入而解除）：Pi 5 HIL 的版本登记表、回归清单与夜间运行，以「HIL 首版」的固定提交可用为判据级前提；预算 M，≤4 PR（krepi 与 ktema 合计）。
-2. `krepi/0.1/F00/T09`（第 32 位，依赖均已 COMPLETE，在活动位，未开工）：快速线的作业拆分（KD-267，OD-K34，[ADR-0068](../../docs/decisions/0068-krepi-fast-line-jobs.md)）；开工前写开工记录。PR 1 把 QEMU 启动套件移成单独作业，`cargo xtask check` 作业的时限恢复为 17 min、`check summary` 为 3 min；PR 2 把形式化一步移成单独作业；判据的读数是每个 PR 的待合并 head 与合并后 main 的推送运行上，本行改动的三个作业（`cargo xtask check`、形式化与 QEMU 启动套件作业）低于各自时限的 80%。预算 M，≤2 PR（krepi）。活动位为第 23 位、本项与第 33 位；第 40 位的 `krepi/0.1/V02/T00`（依赖均已 COMPLETE，未开工）离开活动位（第 31、34、35 位已关闭，第 36–38 位预留行空闲，第 39 位还依赖第 23 位）。
+2. `krepi/0.1/F00/T09`（第 32 位，IN PROGRESS，在活动位）：快速线的作业拆分（KD-267，[ADR-0068](../../docs/decisions/0068-krepi-fast-line-jobs.md)，[开工记录](../history/krepi/2026-11-27-f00-t09-start.md)）。本批为批 1：PR 1 把 QEMU 启动套件移成单独作业 `qemu-boot`，`cargo xtask check` 作业恢复 17 min、`check summary` 3 min，勾 D1，推进 D3 与 D4（2/4）；批 2（关闭批）为 PR 2，加 `--lanes` 与形式化作业。剩余预算：krepi 2 个 PR。活动位为第 23 位、本项与第 33 位；第 40 位的 `krepi/0.1/V02/T00`（依赖均已 COMPLETE，未开工）离开活动位（第 31、34、35 位已关闭，第 36–38 位预留行空闲，第 39 位还依赖第 23 位）。
 3. `krepi/0.1/V01/T01`（第 33 位，IN PROGRESS，在活动位）：D2 已勾选（190/190）。批 6 的 page-tables 证明 PR krepi #81 已合并为 krepi main `6b0e9fd`（[批 6 记录](../history/krepi/2026-11-27-v01-t01-batch6.md)）。下一批为批 8（关闭批）：登记 PR（`krau1`）用 `parts` 写每个目标的 k、分法与每个部分的预算，第 7 项的测量运行用源码变异的矩阵与 `@i/k` 输入；删去批 5、批 7 与 KD-265 的副本与差分测试，改表 A 的行号与 `note`（[批 7 记录](../history/krepi/2026-11-27-v01-t01-batch7.md)）；OD-K33 之后的读法见[计划变更](../history/krepi/2026-11-26-v00-t15-plan-change.md)与[旧编号对照](../../plans/krepi-id-migration.md#krepi01v00t15-扩大范围的计划变更2026-11-26)。剩余预算：krepi 1 个 PR（登记）、完整门 2 次、陈述审查 1 轮；改写名额 2/2 已用尽。第一个登记正式目标的 PR 合并后，金丝雀第一次有分片行（KD-252）。
 
 ## 待负责人决定
