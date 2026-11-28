@@ -1,0 +1,18 @@
+name	location	lists	page_table
+REPOS	scripts/check_metadata.py:95	仓库键 14 个	`docs/governance/metadata.md` 的`引用的写法` 一节“仓库键：”一句
+PROJECT_KEYS	scripts/check_metadata.py:97	项目键 13 个	`docs/governance/metadata.md` 的同一节“项目键”一句
+ADR_STATUS	scripts/check_metadata.py:143	ADR 的 `status` 4 个值	`docs/governance/metadata.md` 的`ADR` 一节键表 `status` 一行的值
+PROPOSAL_STATUS	scripts/check_metadata.py:144	提案的 `status` 4 个值	`docs/governance/metadata.md` 的`提案` 一节键表 `status` 一行的值
+RELATION_TYPES	scripts/check_metadata.py:145	`relations` 的 `type` 14 个	`docs/governance/metadata.md` 的`ADR` 一节关系表的 `type` 列
+NOTED_RELATIONS	scripts/check_metadata.py:149	要加注记的 4 种关系	`docs/governance/metadata.md` 的同一表“被关系的 ADR 要加注记”列
+RELATION_KEYS	scripts/check_metadata.py:150	`relations` 每项的键 `type`、`adr`、`part`（第 539 行的必有子集 `type`、`adr` 在内）	`docs/governance/metadata.md` 的`ADR` 一节键表 `relations` 一行的值
+REOPENED_KEYS	scripts/check_metadata.py:153	`criteria_reopened` 每项的键 3 个	`docs/governance/metadata.md` 的`历史记录` 一节表下“`criteria_reopened`”一段与“各种类另有的键”表
+TICKING_KINDS	scripts/check_metadata.py:155	写判据行的种类 4 个	`docs/governance/metadata.md` 的`历史记录` 一节种类表（必填“同 `batch`”的各行）与“各种类另有的键”表 `batch` 一行的种类
+SAMPLE_EVENTS	scripts/check_metadata.py:156	`event` 3 个值	`docs/governance/metadata.md` 的“各种类另有的键”表 `event` 一行的值
+FOUR_KINDS	scripts/check_metadata.py:159	四类的 `kind` 4 个值	`docs/governance/metadata.md` 的`能机械填写的字段` 表 `kind` 一行的值
+LIFECYCLES	scripts/check_metadata.py:160	`lifecycle` 3 个值	`docs/governance/metadata.md` 的`要人填写的字段` 表 `lifecycle` 一行的值
+TARGET_GROUPS	scripts/check_metadata.py:165	目标研究的 4 组：目录、项目与代码表页	`docs/governance/metadata.md` 的`研究、架构、治理与产品` 一节“目录 | 项目 | 代码表”表
+CODE_SECTION_HEADING	scripts/check_metadata.py:171	代码表所在的节 `## 代码目录`	`docs/governance/metadata.md` 的同一表“代码表”列链接的锚点 `#代码目录`
+RECORD_KEYS	scripts/check_metadata.py:184	各种类共用的键 11 个	`docs/governance/metadata.md` 的`历史记录` 一节“各种类共用的键”表
+BATCH_KEYS	scripts/check_metadata.py:186	批次一类记录另有的键 4 个	`docs/governance/metadata.md` 的“各种类另有的键”表中种类为 `batch`、`close`、`stop`、`decision` 的行
+SCHEMAS	scripts/check_metadata.py:202	23 个种类各自另可用与必填的键（含第 193 行的 `kind` 与第 198 行 `record` 的必填 `date`）	`docs/governance/metadata.md` 的`ADR`、`提案` 两节的键表，`历史记录` 一节的种类表与两张键表，四类的两张字段表（“适用”“必填”列）
