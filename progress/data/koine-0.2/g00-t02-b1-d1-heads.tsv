@@ -1,0 +1,175 @@
+path	group	rows	kind	commits	commits_resolve	key	head_lines	body_lines	sentence
+archive/progress/archive/system.md	record	1	none	-	-	-	-	-	-
+archive/progress/history/cas/2026-10-27-check-speed-round2-plan.md	record	12	none	-	-	-	-	-	-
+archive/progress/history/system/2026-11-01-m20-t02-tests-handoff.md	record	2	none	-	-	-	6	-	-
+archive/progress/history/system/2026-11-01-m20-t03-scripts-ownership.md	record	2	none	-	-	-	5	-	-
+docs/architecture/formula-conversion.md	current	1	none	-	-	-	-	-	-
+docs/decisions/0022-krepi-extraction-blockers.md	record	3	none	-	-	-	-	23	-
+docs/decisions/0033-kosmo-long-term-plan.md	record	11	live	-	-	-	51	-	本 ADR 中 casxi-build 的路径相对仓库根，行号按本 ADR 所在的提交核对，引的是本次计划变更改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/decisions/0041-kyto-long-term-plan.md	record	9	fixed	c7bdb98	True	casxi-build	46	-	本 ADR 中 casxi-build 的路径相对仓库根，行号按 `c7bdb98` 核对，引的是本 PR 改写之前的原文时写作 `casxi-build@c7bdb98:路径:行`
+docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md	record	43	fixed	2711d64;e4f4c4f;deecfee	False	casxi-build	38	-	下文路径相对仓库根，casxi-build 文件的行号按本 PR 的树：ADR-0033 的行号已按插入的 19 行平移
+docs/decisions/0044-kosmo-host-stub-single-worker.md	record	3	fixed	185eba4	True	casxi-build	26	-	- 基线：casxi-build main@`185eba4`，下文行号按这个提交
+docs/decisions/0045-kosmo-framework-rendering-determinism.md	record	308	fixed	18a0d8e;3b869cb	True	casxi-build	40	-	- 基线：casxi-build main@`18a0d8e`，行号按它，到定稿时的 origin/main@`3b869cb` 所引文件未变
+docs/decisions/0047-kyto-design-tool-runners.md	record	1	none	-	-	-	-	-	-
+docs/decisions/0048-kyto-cad-toolchain.md	record	2	none	-	-	-	-	-	-
+docs/decisions/0050-kyto-dwc2-device-port.md	record	1	none	-	-	-	-	137	-
+docs/decisions/0051-kosmo-display-stack.md	record	572	fixed	b381b74	True	casxi-build	43	-	- 基线：casxi-build main@`b381b74`，行号按它
+docs/decisions/0052-krepi-long-term-plan.md	record	18	live	-	-	-	38,39,196	935	本 ADR 中 casxi-build 的路径相对仓库根，行号按本 ADR 所在的提交核对，引的是本 PR 改写之前的原文时写作 `casxi-build@d09ad4e:路径:行`（同 ADR-0033、ADR-0041 的写法）
+docs/decisions/0053-kosmo-adr0052-plan-change.md	record	51	none	-	-	-	-	89,94	-
+docs/decisions/0059-koine-ts-reading-table.md	record	3	fixed	f1bf14cd	True	koine	34	-	- 基线：koine main@`f1bf14cd`（开工，读法的行号以它为准）
+docs/decisions/0060-koine-process-rules.md	record	1	none	-	-	-	-	39	-
+docs/decisions/0061-kyto-landscape-screen-range.md	record	3	none	-	-	-	-	-	-
+docs/proposals/koine-process-rules.md	current	8	fixed	85452625	True	koine	15	33	- **基线**：koine main@`85452625`（koine#588 的合并提交），下文的行号都在这一提交上
+docs/proposals/kosmo-display-stack.md	current	60	fixed	7ed97f3	True	casxi-build	12	-	- **基线**：casxi-build `main@7ed97f3`（PR #324 的合并提交，含 PR #263、P1 的 PR #265 与 P0 的 PR #267），本文 casxi-build 文件的行号都按这个提交
+docs/proposals/krepi-display-input.md	current	2	fixed	5ae0f45;177503e	False	none	12	-	`6c6c60a`（开工记录的基线）之后只改了记录、状态页与元数据检查，所引计划、ADR 与提案的行号不变
+docs/proposals/krepi-extraction-blockers.md	current	14	fixed	0581d0f	True	casxi-build	13	-	- 基线：casxi-build main@`0581d0f`，文中 casxi-build 文件的行号都指这个提交
+docs/proposals/krepi-object-abi-vm-execution.md	current	2	fixed	0581d0f	True	casxi-build	13	-	- **基线**：casxi-build `main@0581d0f`，本文 casxi-build 文件的行号都按这个提交
+docs/proposals/kyto-cad-tools.md	current	47	fixed	bb4fb9b	True	casxi-build	14,17	658	- **基线**：casxi-build `main@bb4fb9b`，本文 casxi-build 文件的行号都按这个提交
+docs/proposals/kyto-form-landscape.md	current	137	fixed	52c4a30b	True	koine	13	-	- **基线**：koine `main@52c4a30b`，本文 koine 文件的行号都按这个提交
+docs/proposals/kyto-keyboard-clamshell.md	current	107	fixed	7e2c453f	True	koine	13,16	718	- **基线**：koine `main@7e2c453f`，本文 koine 文件的行号都按这个提交
+docs/proposals/kyto-keyboard-landscape.md	current	72	fixed	d1e1034	True	casxi-build	13,16	572,573,578,600	- **基线**：casxi-build `main@d1e1034`，本文 casxi-build 文件的行号都按这个提交
+docs/proposals/kyto-power.md	current	50	fixed	128cadd	True	casxi-build	13,16	81	- **基线**：casxi-build `main@128cadd`，本文 casxi-build 文件的行号都按这个提交
+docs/proposals/kyto-screen-clamshell.md	current	29	fixed	7e2c453f	True	koine	13	-	- **基线**：koine `main@7e2c453f`，本文 koine 文件的行号都按这个提交
+docs/proposals/kyto-screen-landscape.md	current	50	fixed	211815f	True	casxi-build	13	387	- **基线**：casxi-build `main@211815f`，本文 casxi-build 文件的行号都按这个提交
+docs/research/kosmo-target-foundations.md	current	46	live	-	-	-	11	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/c-controls.md	current	38	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/e-math-editing.md	current	33	live	-	-	-	10	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/g-rendering-text.md	current	15	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/h-desktop-environment.md	current	83	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/i-platform-integration.md	current	30	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/j-sdk-compat.md	current	28	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/k-input-focus.md	current	23	live	-	-	-	10	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/n-documents-linked-values.md	current	104	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/s-display-server.md	current	58	live	-	-	-	10	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/u-views-first-party-apps.md	current	68	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/w-framework-core.md	current	49	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/y-math-typesetting.md	current	48	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kosmo-target/z-engineering-verification.md	current	98	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`
+docs/research/kyto-target-foundations.md	current	2	live	-	-	-	11	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对
+docs/research/kyto-target/b-bench-test.md	current	14	fixed	c7bdb98	True	casxi-build	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按 main@`c7bdb98` 核对
+docs/research/kyto-target/c-carrier-interconnect.md	current	13	live	-	-	-	15	-	- **内部引用**写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对
+docs/research/kyto-target/d-acquisition-expansion.md	current	23	fixed	c7bdb98	True	casxi-build	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按 main@`c7bdb98` 核对
+docs/research/kyto-target/k-keyboard.md	current	9	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对
+docs/research/kyto-target/n-enclosure-assembly.md	current	4	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对
+docs/research/kyto-target/s-display.md	current	9	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对
+docs/research/kyto-target/w-power-thermal.md	current	17	fixed	c7bdb98	True	casxi-build	14	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按 main@`c7bdb98` 核对
+docs/research/kyto-target/z-product-maturity.md	current	6	live	-	-	-	12	-	内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对
+plans/kosmo-target-scope.md	current	189	none	-	-	-	-	963,1036	-
+plans/kosmo.md	current	1	none	-	-	-	-	-	-
+plans/krepi-0.1.md	current	3	none	-	-	-	-	230	-
+plans/krepi-id-migration.md	current	76	none	-	-	-	-	1339,1616,1838,2048,2109	-
+plans/krepi-target-scope.md	current	3	none	-	-	-	-	-	-
+plans/krepi-target-v0.2.md	current	2	none	-	-	-	-	-	-
+progress/history/kalyx/2026-11-12-f01-t01-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kalyx/2026-11-12-f01-t02-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kalyx/2026-11-14-v02-t00-close.md	record	2	none	-	-	-	-	-	-
+progress/history/koine/2026-11-18-c00-t00-batch1.md	record	12	none	-	-	-	-	43	-
+progress/history/koine/2026-11-18-c00-t00-close.md	record	2	none	-	-	-	-	-	-
+progress/history/koine/2026-11-18-c00-t00-start.md	record	2	none	-	-	-	-	-	-
+progress/history/koine/2026-11-19-c00-t03-batch2.md	record	1	none	-	-	-	20	-	-
+progress/history/koine/2026-11-19-g01-t00-start.md	record	1	fixed	f1bf14cd	True	casxi-build	34	-	盘点的读法地图是项目组工件目录 `artifacts/doc-governance-2026-11-17/phase0/duplicates.md` 第 3 节（casxi-build `a569d1b`），其行号在开工提交上逐处重定位
+progress/history/koine/2026-11-20-g01-t01-batch3.md	record	10	none	-	-	-	-	-	-
+progress/history/koine/2026-11-22-c00-t02-batch1.md	record	1	none	-	-	-	-	27	-
+progress/history/koine/2026-11-22-c00-t02-batch2.md	record	1	none	-	-	-	-	27	-
+progress/history/koine/2026-11-22-c00-t04-close.md	record	36	none	-	-	-	-	27,113	-
+progress/history/koine/2026-11-22-c00-t04-start.md	record	3	none	-	-	-	-	61	-
+progress/history/koine/2026-11-23-c00-t02-batch3.md	record	1	none	-	-	-	19	26,27,63,99	-
+progress/history/koine/2026-11-23-c00-t02-close.md	record	1	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-11-f04-t02-batch1.md	record	2	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-11-f04-t02-close.md	record	2	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-11-f04-t02-start.md	record	2	none	-	-	-	-	56	-
+progress/history/kosmo/2026-11-12-f00-t01-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-14-f00-t04-batch2.md	record	1	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-14-f00-t04-close.md	record	4	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-15-kalyx-cosign-reply.md	record	3	none	-	-	-	-	18	-
+progress/history/kosmo/2026-11-16-f04-t04-start.md	record	7	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-17-adr0052-plan-change.md	record	2	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-17-f01-t01-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-18-f02-t00-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-20-f02-t01-batch1.md	record	1	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-23-f04-t01-close.md	record	3	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-24-f06-t06-d4-plan-change.md	record	8	none	-	-	-	-	-	-
+progress/history/kosmo/2026-11-25-f00-t05-plan-change.md	record	3	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-04-f00-t01-close.md	record	2	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-04-f00-t01-start.md	record	4	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-04-f00-t07-start.md	record	6	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-04-f01-t01-start.md	record	1	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-04-f01-t06-start.md	record	6	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-05-f00-t02-start.md	record	2	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-05-f00-t03-start.md	record	1	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-05-f01-decisions.md	record	2	none	-	-	-	16	-	-
+progress/history/krepi/2026-11-05-f01-t06-batch1.md	record	2	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-05-f01-t06-close.md	record	2	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-05-v00-t00-start.md	record	2	none	-	-	-	-	269	-
+progress/history/krepi/2026-11-07-v00-t09-start.md	record	5	none	-	-	-	-	63,220	-
+progress/history/krepi/2026-11-08-f00-t06-start.md	record	2	fixed	d3c97da	True	none	15	79,109,307	两者之间 `plans/krepi-0.1.md` 与 `plans/krepi.md` 只有行内改动，行号不变
+progress/history/krepi/2026-11-08-f01-t02-start.md	record	14	none	-	-	-	-	174	-
+progress/history/krepi/2026-11-08-f02-t00-batch1.md	record	3	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-08-f02-t00-start.md	record	8	fixed	d3c97da	True	none	16	-	状态页的行号按 `d3c97da` 写
+progress/history/krepi/2026-11-08-plan-change.md	record	2	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-09-f00-t08-start.md	record	3	fixed	57e383d	True	none	15	-	行号都取 `57e383d`
+progress/history/krepi/2026-11-09-f01-t02-decisions.md	record	1	fixed	892cd44;ae3debf	False	none	18	58	开工记录（`92a4736`）、提案一（`864a4a6`）、提案二（`960cc1a`）的行号到 `892cd44` 的对照在底稿 `artifacts/krepi/f01-t02/batch3-work/decision-rows.md`（不入库，sha256 `c3806453b40f9bc0bc809c522b
+progress/history/krepi/2026-11-09-f01-t03-batch1.md	record	1	fixed	fb262b1;3d3c62c;ec8305c	False	none	17	-	所引文件中只有 `plans/krepi-0.1.md` 的 :262、:264、:398 被原位改写、`plans/krepi-id-migration.md` 在末尾加了一节，开工记录中的 P:n、scope:n、A20:n 等行号照用，状态页按节引用
+progress/history/krepi/2026-11-09-f01-t03-batch2.md	record	2	fixed	fb262b1;3d3c62c;ec8305c;ef71464298cd2dd89f6d190c08e812296240281e	False	none	17,48	-	`57e383d..fb262b1` 只有 #277–#279（三份开工记录、`plans/krepi-0.1.md` 中 `krepi/0.1/F02/T04`、`krepi/0.1/F02/T01`、`krepi/0.1/V01/T00` 三行的原位改写、旧编号对照末尾的追加与状态页），提案所引文件除状态页外行号同
+progress/history/krepi/2026-11-09-f01-t03-decisions.md	record	1	fixed	5d6ba28;271f80a	False	none	18	79	`57e383d..5d6ba28` 没有改动目标全集、微内核架构、接口清单、内核形式化契约、`plans/krepi.md` 与所引 ADR（`git log` 为空），开工记录与两份提案中这些文件的行号照用
+progress/history/krepi/2026-11-09-f01-t03-start.md	record	4	none	-	-	-	-	70,75,256,311,312	-
+progress/history/krepi/2026-11-09-f02-t04-start.md	record	3	fixed	e88909c	False	none	18,20	226	任务行 D5 所说的 `provable-subset.md`@`e88909c` 与 `3d3c62c` 上的同一文件逐字相同（`git diff --quiet e88909c 3d3c62c -- docs/conventions/provable-subset.md docs/conventions/porti
+progress/history/krepi/2026-11-10-f00-t04-split.md	record	4	fixed	e823ddc	False	none	14	-	krepi 的行号按 main@`e823ddc`
+progress/history/krepi/2026-11-10-f02-t04-close.md	record	2	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-10-f03-t07-start.md	record	2	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-10-f03-t09-start.md	record	2	fixed	eb4593d	True	none	17	-	下文照抄的是改写后的任务行，其余 P:n 的行号不受影响
+progress/history/krepi/2026-11-10-v00-t06-close.md	record	1	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-10-v00-t06-start.md	record	3	fixed	eb4593d	True	none	17,18	304,398	行号都取 `eb4593d`
+progress/history/krepi/2026-11-11-f03-t08-close.md	record	1	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-15-f01-t04-batch1.md	record	1	fixed	3b1ea82;177503e	False	none	22	-	提案所引计划、ADR 与提案的行号不变
+progress/history/krepi/2026-11-15-f01-t04-start.md	record	4	none	-	-	-	-	36	-
+progress/history/krepi/2026-11-15-v00-t12-start.md	record	1	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-16-long-term-plan.md	record	9	none	-	-	-	-	41	-
+progress/history/krepi/2026-11-16-v01-t00-start.md	record	1	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-17-weekly-runs.md	record	1	none	-	-	-	-	-	-
+progress/history/krepi/2026-11-19-f02-t01-start.md	record	1	fixed	8e982340	True	koine	40	-	定稿时分支变基到 main@`8e982340`（koine #537 的合并），其间合入的 #536（koine 的两页内核架构文档改为索引，`AGENTS.md` 与 `CONTRIBUTING.md` 只改这两页的指向）、#538（kosmo）与 #537（atlas）都不改 P、ST、MIG、ADR-0032、
+progress/history/krepi/2026-11-21-f02-t01-batch2.md	record	1	none	-	-	-	-	134,190	-
+progress/history/krepi/2026-11-22-f02-t01-close.md	record	1	none	-	-	-	-	33,37,115,136,243	-
+progress/history/krepi/2026-11-24-portability.md	record	18	fixed	94194945;06996705;a04bd240;14f9895b	False	none	12	43,83,84	本 PR 改到与引到的文件在这几个提交之间都没有改动，行号相同
+progress/history/kyto/2026-11-11-form-platform-plan-change.md	record	1	fixed	a0c7045	True	casxi-build	17	-	- 基线：casxi-build 分支 `docs/kyto-form-platform-adr`，起点 main@`a0c7045`（PR #322 的合并提交，含 #318、#322 的两次负责人暂停），下文的行号都是该提交的行号
+progress/history/kyto/2026-11-11-long-term-plan.md	record	6	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-12-h00-t00-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-13-h00-t01-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md	record	1	fixed	5bb064f	True	casxi-build	16	-	- 基线：casxi-build main@`5bb064f`，下文的行号都是该提交的行号
+progress/history/kyto/2026-11-13-h00-t02-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-14-e00-t00-start.md	record	3	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-14-e00-t00-stop.md	record	3	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-14-e00-t01-start.md	record	3	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-15-e00-t01-stop.md	record	2	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-15-e00-t02-start.md	record	2	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-15-e00-t02-stop.md	record	2	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-15-m00-t00-batch1.md	record	1	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-15-m00-t00-close.md	record	2	none	-	-	-	-	25	-
+progress/history/kyto/2026-11-15-m00-t00-runner-plan-change.md	record	1	fixed	13c1708	True	casxi-build	16	-	- 基线：casxi-build main@`13c1708`，下文的行号都是该提交的行号
+progress/history/kyto/2026-11-15-m00-t00-start.md	record	4	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-16-scope-plan-change.md	record	7	fixed	549794a	True	casxi-build	18	-	- 基线：casxi-build main@`549794a`，下文的行号都是该提交的行号
+progress/history/kyto/2026-11-17-krepi-renumber-plan-change.md	record	1	fixed	d044c54d	True	casxi-build	16	55	- 基线：casxi-build main@`d044c54d`，下文的行号都是该提交的行号
+progress/history/kyto/2026-11-18-e00-t03-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-18-e00-t03-stop.md	record	2	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md	record	3	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-18-e00-t04-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-18-e00-t04-stop.md	record	2	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-19-m00-t01-start.md	record	2	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-19-m00-t01-stop.md	record	2	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-21-h00-t03-start.md	record	1	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-22-e00-t02-stop.md	record	2	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-22-landscape-7in-plan-change.md	record	2	fixed	f9ef3b5a	True	koine	13	-	- 基线：koine main@`f9ef3b5a`，下文的行号都是该提交的行号
+progress/history/kyto/2026-11-23-landscape-redo-plan-change.md	record	1	fixed	8e9114cd	True	koine	16	-	- 基线：koine main@`8e9114cd`，下文的行号都是该提交的行号
+progress/history/kyto/2026-11-23-m00-t01-stop.md	record	1	none	-	-	-	-	-	-
+progress/history/kyto/2026-11-23-supplement2-count-plan-change.md	record	1	fixed	1ce64dbe	True	koine	13	-	- 基线：koine main@`1ce64dbe`，下文的行号都是该提交的行号
+progress/history/maintenance/2026-11-12-adr-metadata-backfill.md	record	1	none	-	-	-	-	-	-
+progress/history/maintenance/2026-11-12-document-metadata.md	record	1	none	-	-	-	-	-	-
+progress/history/maintenance/2026-11-12-record-metadata-krepi.md	record	1	none	-	-	-	-	-	-
+progress/history/maintenance/2026-11-12-record-metadata-others.md	record	2	none	-	-	-	-	-	-
+progress/history/maintenance/2026-11-12-record-metadata-relax.md	record	1	none	-	-	-	-	-	-
+progress/history/maintenance/2026-11-13-version-table-relations.md	record	1	none	-	-	-	12	-	-
+progress/projects/koine-0.1.md	current	15	none	-	-	-	-	175,236	-
+progress/projects/koine-0.2.md	current	1	none	-	-	-	-	75,78	-
+progress/projects/kosmo-0.1.md	current	73	none	-	-	-	-	128,137,193	-
+progress/projects/krepi-0.1.md	current	114	none	-	-	-	-	187,237,258,294,310,318,363,431,445,452	-
+progress/projects/kyto-0.1.md	current	9	none	-	-	-	-	-	-

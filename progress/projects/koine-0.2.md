@@ -22,7 +22,7 @@
 | --- | --- | --- | --- |
 | koine/0.2/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0066；[开工](../history/koine/2026-11-25-g00-t00-start.md)（纳入 0.1 的 DD-29）、[批 1](../history/koine/2026-11-25-g00-t00-batch1.md)、[关闭](../history/koine/2026-11-25-g00-t00-close.md)、[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)；登记 DD-120、DD-121、DD-130、DD-131；预算 2 批，用 2 |
 | koine/0.2/G00/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-103、DD-106](koine-0.1.md#发现登记) 与本页的 DD-115 |
-| koine/0.2/G00/T02 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-25-g00-t02-start.md)（纳入 0.1 的 [DD-09、DD-107](koine-0.1.md#已处置) 与本页的 DD-120；登记 DD-138、DD-139）；判据未勾选；预算 ≤2 批，用 0 |
+| koine/0.2/G00/T02 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-25-g00-t02-start.md)（纳入 0.1 的 [DD-09、DD-107](koine-0.1.md#已处置) 与本页的 DD-120；登记 DD-138、DD-139）；[批 1](../history/koine/2026-11-28-g00-t02-batch1.md) 未勾选，交付[比较提案](../../docs/proposals/koine-line-citations.md)，登记 DD-144、DD-145；纯等待负责人决定（D1、D4）；预算 ≤2 批，用 1 |
 | koine/0.2/G01/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-30、DD-39](koine-0.1.md#发现登记)；krepi 0.1 的页改由 `koine/0.2/C00/T00`（[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)） |
 | koine/0.2/A00/T00 | COMPLETE | PASS | [开工](../history/koine/2026-11-25-a00-t00-start.md)（纳入 0.1 的 [DD-02、DD-93](koine-0.1.md#已处置)）；[批 1](../history/koine/2026-11-25-a00-t00-batch1.md) 勾选 D1、D4、D6；[关闭](../history/koine/2026-11-25-a00-t00-close.md) 勾选 D2、D3、D5；预算 ≤2 个 `atlas/` 的 PR，用 1 |
 | koine/0.2/A00/T01 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-28-a00-t01-start.md)（纳入 0.1 的 [DD-99、DD-102、DD-110、DD-113](koine-0.1.md#已处置)；登记 DD-141–DD-143）；判据未勾选；预算 ≤3 个 `atlas/` 的 PR，用 0 |
@@ -37,7 +37,8 @@
 按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出；P0（实例化 PR）不是任务，不占活动位。
 
 1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1（已知差异的修复与键表），D3、D4；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
-2. `koine/0.2/G00/T02`（G/C 线，活动，已开工）：批 1（比较提案：D1、D2、D4 的候选），不勾选判据；剩余预算 M，≤2 批，用 0。
+2. `koine/0.2/G00/T02`（G/C 线，纯等待负责人决定，已开工）：批 2（ADR），D1–D5；剩余预算 M，≤2 批，用 1。
+3. `koine/0.2/G00/T01`（G/C 线，活动，未开工）：开工记录与批 1（ADR 及其规则、模板、检查与 krepi 两页），D1–D4、D6；剩余预算 M，≤2 批，用 0。
 
 ## 待负责人决定
 
@@ -45,6 +46,8 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| 待分配 | 行号引文的写法（Y05）：(a) 钉提交，写作 `仓库@提交:路径:行`；(b) 行号只在钉提交时写，其余写 `路径#锚点`；(c) 钉住提交的 GitHub 链接（[比较提案](../../docs/proposals/koine-line-citations.md#写法d1)） | `koine/0.2/G00/T02` D1、D2、D5；ADR-0056 复核条件第 4 条 | 推荐 (a)：开工提交上钉提交的 4,468 处都是这种写法，带行号的链接 0 处；三个候选的检查都报清单之外、不钉提交的“路径:行”，只有 (a) 让 DD-120 中本仓库的 104 项（73% 的字节）可写行段；决定前批 2 不开，G/C 线的活动位交 `koine/0.2/G00/T01` |
+| 待分配 | 承接任务列的改归（0.1 的 DD-09）：(B) 解除条件满足、负责人指定承接任务的 DEFERRED 行移回上表，改 OPEN，本列写指定的任务；(A) 照 0.2 实例化 PR 的做法，这类行的本列不改；(C) 这类行留在“已处置”，本列写指定的任务（[比较提案](../../docs/proposals/koine-line-citations.md#承接任务列的改归d4)） | `koine/0.2/G00/T02` D4 | 推荐 (B)：被另一 PR 改归的 38 处都是把本列换成新值，三个候选相同；DEFERRED 一侧只有 (B) 把承接者放进检查与抽取器已读的 OPEN 行的本列，0.1 页补改 4 行；决定前批 2 不开 |
 
 ### 已决定
 
@@ -69,6 +72,7 @@
 | OD-D85 | 2026-11-25 | `koine/0.2/A00/T01` 开工之前问一题，选推荐项：现在开工，开工记录用作者 1 + 复核 1，复核提交改正时另加 1 名核对，与在跑的两个工作流并行（另两项为“等 DD-117 的计划变更合并之后再开”“本窗口到此”）；2026-11-26 “先停一下”时作者在跑、没有提交，2026-11-28 恢复后在 main `5efab769` 上重写 | [开工记录](../history/koine/2026-11-28-a00-t01-start.md#负责人的决定) |
 | OD-D86 | 2026-11-25 | DD-117 的计划变更（koine#691）检查通过之后问一题，选推荐项：批准合并，新建 `koine/0.2/A01/T03`（S，1 个 `atlas/` 的 PR，推进队列第 10 位），含设计定各条（另两项为“批准，但排在 A01/T00 之前（第 6 位）”“先不合并”） | [计划变更记录](../history/koine/2026-11-25-dd117-plan-change.md) |
 | OD-D87 | 2026-11-28 | `koine/0.2/G00/T02` 开工 PR 的复核之后问一题，选推荐项：开工之后 main 上的历史记录与 ADR 中新加、不能改写的不钉提交的“路径:行”引文，由批 2 的 ADR PR 随附计划变更逐处并入检查读的已知清单，不进分母 3,247，也不算“第 3,248 处”；开工记录“停止条件”第 2 条的前半照此改，后半（某线不同意改它页上的引文时停止）保留（另两项为“合并前在新 main 上重新冻结”“维持现状，批 2 停了再定”） | [开工记录](../history/koine/2026-11-25-g00-t02-start.md#负责人的决定) |
+| OD-D88 | 2026-11-28 | `koine/0.2/G00/T02` 批 1 之前问一题，选推荐项：该批用数据 1 + 写作 1 + 复核 1，复核提交改正时另加 1 名核对，检查通过后由会话合并（另两项为“作者 1 + 复核 1”“暂不开 G00/T02 批 1”） | [批 1](../history/koine/2026-11-28-g00-t02-batch1.md#负责人的决定) |
 
 ## 发现登记
 
@@ -87,6 +91,8 @@
 | DD-141 | 2026-11-28 | OPEN | `koine/0.2/A00/T01` [开工](../history/koine/2026-11-28-a00-t01-start.md#发现) | [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)中进度总览项目行的一句（“从该行第一个链接所指的当前阶段状态页推出：该页的状态行全为 PLANNED 时为 PLANNED，否则为 IN PROGRESS”）有两处没有写清，`scripts/check_krepi_stages.py` 的 `validate_overview` 与抽取器（`atlas/extractor/sources/status.ts` 的 `extractStatus`）判得不同：(1) 所指的页没有状态行时，检查按“全为 PLANNED”推出 PLANNED、对写 IN PROGRESS 的行报错，抽取器不判（0.1 的 DD-99 第 1 处）；(2) 哪些页算阶段状态页：检查认路径合 `progress/projects/<项目>-<x.y>.md` 的任何页，抽取器只认 `pageMeta` 所列八个项目键的页（0.1 的 DD-102 第 3 种）。开工提交 `5efab769` 上以样例复现（项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-02/a00-t01/r2/author/probe/`），真实数据上都没有 | `koine/0.2/A00/T01` 的 D3 以规则页的文字为准改不合的一边，这两处规则页没有写清，按其任务行交负责人（TS-07 第 8 项），负责人选定读法之后由该任务照改；补写跟踪约定的那一句是规则页的改动，不在该任务（其“不含”），由负责人另定；不影响推送程序 | `koine/0.2/A00/T01` |
 | DD-142 | 2026-11-28 | OPEN | `koine/0.2/A00/T01` [开工](../history/koine/2026-11-28-a00-t01-start.md#发现) | [文档元数据](../../docs/governance/metadata.md#代码)“与代码表”一条的后半（代码表中链接到本文件的行，其代码都在 `codes` 中）只有 `scripts/check_metadata.py` 的 `check_codes` 核对；抽取器的 `kytoResearchCodes`（`atlas/extractor/sources/plans-scope.ts`）只核对前半的正向（`codes` 中的代码有没有链接本文件该小节的条目），kyto 一组也不报反向的行；开工提交 `5efab769` 上三组都没有这样的数据。0.1 的 DD-113 只说两个解析器覆盖的组不同，不含这一点 | `koine/0.2/A00/T01` 的比较项 `code-unmatched` 只取两边都判的正向（其开工记录 D1），D3 只把正向推到 krepi、kosmo 两组；反向是比较项之外的判定差异（其任务行“不含”，TS-08），不在 0.2 任何任务的判据中，由负责人定是否以计划变更并入、交哪个 A 线任务或留给 0.3；不是文档结构变化引起的，不归预留行；不影响推送程序 | — |
 | DD-143 | 2026-11-28 | OPEN | `koine/0.2/A00/T01` [开工](../history/koine/2026-11-28-a00-t01-start.md#发现)（开工 PR 的复核） | 抽取器仍自持三种元数据枚举，不从[文档元数据](../../docs/governance/metadata.md)读：ADR 的 `status`（`atlas/extractor/sources/adrs.ts` 的 `FM_STATUSES`）、四类的 `lifecycle`（`atlas/extractor/lib/documents.ts` 的 `SET_LIFECYCLES`）与样件记录的 `event`（`atlas/extractor/sources/records.ts`），三者另是 `atlas/shared/model.ts` 中的类型；目标全集 Y04 要检查脚本与抽取器都从该页读、不各自维护键表，0.1 的抽取器一侧（`koine/0.1/A02/T00` D3）只取了键 | `koine/0.2/A00/T01` 只做 Y04 的检查脚本一侧（其 D4），比较项 `metadata-enums` 只比较两边的值（其开工记录 D1），项目键由其 D3 的 R2 改；另外三种不在 0.2 任何任务的判据中（TS-08），不改的话 `koine/0.2/A00` 退出条件的“Y04 至此关闭”在抽取器一侧不成立；由负责人定是否以计划变更并入、交哪个 A 线任务，或照 0.1 的范围读 Y04；不是文档结构变化引起的，不归预留行；不影响推送程序 | — |
+| DD-144 | 2026-11-28 | OPEN | `koine/0.2/G00/T02` [批 1](../history/koine/2026-11-28-g00-t02-batch1.md) | 回放的 `citations`（koine@91adf962:atlas/replay/main.ts:318–345）只认反引号中的本仓库路径与相对链接：钉提交的本仓库引文（`koine@` 或 `casxi-build@` 加提交、路径与行号）、`context` 中第一段含 `@` 的条目（第 329 行跳过）与 koine 的 https 链接都不计入开工记录所引的本仓库文件（数据代理的探针，项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-02/g00-t02/b1/readings/d1-code/probe.out`）。`koine/0.2/G00/T02` 的 D1 选 (a) 或 (c) 之后，新写的开工记录的行号引文都是这类写法，[阶段门](../../plans/koine-0.2.md#阶段门) 第 2 项以原样运行记下的召回（只记不判）会少计 | 回放读新写法是工具的改动，不在 `koine/0.2/G00/T02`（其开工记录“不含”）；回放的门上选项由 `koine/0.2/A01/T01` 加，它的判据不含这一点；由负责人在 D1 的 ADR 批准时定以计划变更并入 `koine/0.2/A01/T01` 或留给 0.3（召回只记不判，不挡阶段门）；选 (b) 时新写的引文可用锚点，影响小；不影响推送程序 | — |
+| DD-145 | 2026-11-28 | OPEN | `koine/0.2/G00/T02` [批 1](../history/koine/2026-11-28-g00-t02-batch1.md) | 抽取器与切片读不了带行号的 `context` 条目：`parseContextEntry`（koine@91adf962:atlas/extractor/sources/records.ts:2213–2230）把 `:57–58` 一类的行段留在路径中，切片按这个路径向 git 取文件，取不到，把条目列为 `context` 指针、原因 `file-missing`，退出码 0，没有 warning（koine@91adf962:atlas/slice/main.ts:636–665）；数据代理在复制的数据包上给一份开工记录加两项带行段的条目，21 项中 19 项展开、2 项成为指针（同一工件目录 `readings/d1-code/probe_slice.out`）。另：切片的 `codePath` 拒绝含 `@` 的反引号路径，正文中钉提交的本仓库引文不给出 ADR、架构与研究三类的指针（koine@91adf962:atlas/slice/main.ts:696–743）。`koine/0.2/G00/T02` 的 D1 选 (a)（两种条目）或 (b)（其他仓库的条目）时 `context` 可写行段 | 照 `koine/0.2/G00/T02` 开工记录“停止条件”中讲抽取器与切片的一条：规则与检查照写，ADR 写明行段在抽取器与切片能读之后才可用，抽取器一侧交 A 线；读行段可归预留行 `koine/0.2/A01/T02`（照共用判据 SR，填入本列即可执行）或以计划变更并入 `koine/0.2/A01/T01`（切片），由负责人在 ADR 批准时定，在此之前本列为“—”；选 (c) 时不用改，由该任务批 2 的记录处置；不影响推送程序 | — |
 
 ### 已处置
 
