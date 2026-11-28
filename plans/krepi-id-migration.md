@@ -2344,7 +2344,7 @@ krepi/0.1/V01/T01 开工记录的条目此后这样读，判定以本节为准�
 
 ## krepi/0.1/F00/T09 开工时的计划变更（2026-11-27）
 
-2026-11-27（America/Los_Angeles；回答的时刻为 UTC 的 11-28）：krepi/0.1/F00/T09 的开工记录核对时查出，PR 2 把形式化一步移到单独作业之后，`release` 工作流（krepi `.github/workflows/release.yml:87–95`@`6b0e9fd`）与 `cargo xtask release-assets` 取的 check 收据中形式化一步记为 `not run`，形式化作业自己的收据不进 release 资产，只保留 90 天。负责人第 130 项选“计划变更，并入 PR 2”（非推荐项；推荐的是登记发现、本任务不改）：把 `release` 工作流与 `cargo xtask release-assets` 加进本行，PR 2 让 release 资产一并带上形式化作业的收据；仍为 2 个 krepi PR，PR 2 的规模上限调高（[开工记录](../progress/history/krepi/2026-11-27-f00-t09-start.md#开工时的决定负责人-2026-11-27)第 5 项）。按 TS-06 登记于此。变更与开工记录在同一个 PR 中提交，迁移对照即本节，不另写计划变更记录。
+2026-11-27（America/Los_Angeles；回答的时刻为 UTC 的 11-28）：krepi/0.1/F00/T09 的开工记录核对时查出，PR 2 把形式化一步移到单独作业之后，`release` 工作流（krepi `.github/workflows/release.yml:87–95`@`6b0e9fd`）与 `cargo xtask release-assets` 取的 check 收据中形式化一步记为 `not run`，形式化作业自己的收据不进 release 资产，只保留 90 天。负责人第 130 项选“计划变更，并入 PR 2”（非推荐项；推荐的是登记发现、本任务不改）：把 `release` 工作流与 `cargo xtask release-assets` 加进本行，PR 2 让 release 资产一并带上形式化作业的收据；仍为 2 个 krepi PR，PR 2 的规模上限调高（[开工记录](../progress/history/krepi/2026-11-27-f00-t09-start.md#开工时的决定负责人-2026-11-27)第 5 项）。回答的时刻为 2026-11-28T04:5xZ。按 TS-06 登记于此。变更与开工记录在同一个 PR 中提交，迁移对照即本节，不另写计划变更记录（[读法表](../docs/governance/task-scoping.md#读法表) TS-06 的 krepi 一格）；只记录负责人决定，按 TS-03 不计入任何任务预算。只改 1 个任务行（`plans/krepi-0.1.md:232`，行数不变），它由本次开工，分母按改写后的任务行冻结；判据条数（5 条）、依赖列、不含列与推进队列的位次（第 32 位）都不变，没有新增或作废编号。D2 新加一点的措辞与 1 个负例由执行者按第 130 项写，写法同本行 D2 其余各点；分母 6 → 7 随本变更由第 130 项批准，PR 照第 89 项由协调会话合并。
 
 ### 改动的任务行
 
@@ -2365,3 +2365,4 @@ D2 的计数由 6 变为 7（新加的 1 个负例），在开工记录中冻结
 - [0.1 状态](../progress/projects/krepi-0.1.md)：本行的状态行与“下一步”第 2 项随开工改写，链接本节；“已决定”子表登 OD-K36。
 - 本页“说明”一节中“krepi 编号的变更”一条。
 - 依赖与预算：验收依赖不变；PR 预算上限的合计不变；`scripts/check_krepi_stages.py` 通过，check-docs 报告的依赖链深仍为 15。
+- 核对后不改：[krepi 交付计划](krepi.md#门的运行与成本)“门的运行与成本”表中“制品与缓存”一行（关闭收据与其绑定的镜像以 release asset 长期保存），PR 2 之后照旧成立；ADR-0068“后果与取舍”说读收据的地方是“已知失败台账、运行记录”，实际是已知失败台账与 `release`（运行记录不读制品），ADR 不追改，这一句按开工记录执行者写定第 4、8 项读。
