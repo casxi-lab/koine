@@ -25,8 +25,11 @@ file names that file (Context.exists). Files that have not moved are judged as b
 Start records may list the files and sections to read before the work in "context" (ADR-0056,
 docs/governance/metadata.md#开工记录): paths of this repository, atlas/ included, which must exist, and files of
 other repositories as repo@commit:path whose repo@commit is one of the record's baseline; either may end in a
-heading anchor of a Markdown file, and none names lines. The key is optional, left out when nothing is listed, and
-used from CONTEXT_FROM on: start records written before that day were not backfilled and do not carry it.
+heading anchor of a Markdown file. Since ADR-0070 (decision 4, OD-D93) an entry may name lines instead of an anchor,
+":line" or ":first–last": another repository's entry as repo@commit:path:lines, an entry of this repository as
+koine@commit:path:lines (or casxi-build@…) with that repo@commit one of baseline, the only form in which this
+repository's file is pinned. The key is optional, left out when nothing is listed, and used from CONTEXT_FROM on:
+start records written before that day were not backfilled and do not carry it.
 
 Research, architecture, governance and product pages carry front matter of their own kinds (ADR-0057,
 docs/governance/metadata.md#研究架构治理与产品): a file is one of these four kinds when the category table of
@@ -99,9 +102,10 @@ ADR_FILE = re.compile(r"(\d{4})-[a-z0-9.-]+\.md")
 DATED_FILE = re.compile(r"(\d{4})-(\d{2})-(\d{2})-[a-z0-9][a-z0-9.-]*\.md")
 
 # A context entry of a start record (ADR-0056 decisions 2 and 3): a file, optionally followed by # and a heading
-# anchor; another repository's file is repo@commit:path. Lines are not named (CONTEXT_LINES).
+# anchor; another repository's file is repo@commit:path. Since ADR-0070 decision 4 an entry may name lines instead
+# (CONTEXT_LINES, ":line" or ":first–last"); this repository's file is then pinned, koine@commit:path:lines.
 CONTEXT_OTHER = re.compile(r"([a-z][a-z0-9-]*)(?:@([^:]*))?:(.+)")
-CONTEXT_LINES = re.compile(r":\d+(?:[-–]\d+)?$")
+CONTEXT_LINES = re.compile(r":(\d+)(?:[-–](\d+))?$")
 CONTEXT_ANCHOR = re.compile(r"[^\s#]+")
 HEX_COMMIT = re.compile(r"[0-9a-f]{7,40}")
 # The repository keys of this repository: its files are written as repository paths.
@@ -589,22 +593,30 @@ class Document:
         return f"{value!r} is neither a document of this repository, repo:path, a task ID nor a finding ID"
 
     def context_ref(self, value) -> str | None:
-        """One entry of a start record's context (ADR-0056 decisions 2 and 3)."""
+        """One entry of a start record's context (ADR-0056 decisions 2 and 3, ADR-0070 decision 4)."""
         if not isinstance(value, str):
             return f"{value!r} is not a context entry (a repository path or repo@commit:path, as a string)"
         target, hashed, anchor = value.partition("#")
         if hashed and not CONTEXT_ANCHOR.fullmatch(anchor):
             return f"{value!r}: the anchor after # is a heading anchor without spaces"
-        if CONTEXT_LINES.search(target):
-            return f"{value!r}: context names files and sections, not lines"
+        lines = CONTEXT_LINES.search(target)
+        if lines:
+            if hashed:
+                return f"{value!r}: an entry names lines or a section, not both"
+            first, last = int(lines[1]), int(lines[2] or lines[1])
+            if first < 1 or last < first:
+                return f"{value!r}: the lines are a line number or an ascending range"
+            target = target[:lines.start()]
         other = CONTEXT_OTHER.fullmatch(target)
         if other:
             repo, commit, path = other[1], other[2], other[3]
             if repo not in self.ctx.meta.repos:
                 return f"{value!r}: {repo} is not a repository key"
-            if repo in THIS_REPOSITORY:
-                return f"{value!r}: write files of this repository as repository paths"
+            if repo in THIS_REPOSITORY and not lines:
+                return f"{value!r}: write files of this repository as repository paths; pin a commit only to name lines"
             if commit is None:
+                if repo in THIS_REPOSITORY:
+                    return f"{value!r}: write lines of this repository's file as {repo}@commit:path:lines"
                 return f"{value!r}: write another repository's file as repo@commit:path"
             if not HEX_COMMIT.fullmatch(commit):
                 return f"{value!r}: the commit is 7–40 lowercase hexadecimal digits"
@@ -613,12 +625,17 @@ class Document:
                 return f"{value!r}: {repo}@{commit} is not one of baseline"
             if path.startswith("/") or ".." in Path(path).parts or path.endswith("/"):
                 return f"{value!r}: the path is a file path inside {repo}"
+            if repo in THIS_REPOSITORY and not self.ctx.exists(path):
+                return f"{value!r}: {path} is not an existing file of this repository"
         else:
             path = target
             if path.startswith("/") or ".." in Path(path).parts:
                 return f"{value!r} is not a path inside this repository"
             if path.endswith("/"):
                 return f"{value!r} names a directory; list its files"
+            if lines:
+                return (f"{value!r}: write lines of this repository's file as koine@commit:path:lines, the commit one "
+                        "of baseline")
             if not self.ctx.exists(path):
                 return f"{value!r} is not an existing file of this repository"
         if hashed and not path.endswith(".md"):

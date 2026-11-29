@@ -1304,14 +1304,67 @@ class KoineFindings(Findings, Fixture, unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_reserved_task_in_progress_is_listed(self):
-        # S12
+        # S12 (the ABSORBED entry under ### 已处置, as ADR-0070 decision 15 requires)
         self.reserve('IN PROGRESS')
-        self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', 'ABSORBED', '`koine/0.1/A00/T01`')]))
+        self.page(next_steps('koine/0.1/A00/T00'),
+                  register(disposed=[finding('DD-01', 'ABSORBED', '`koine/0.1/A00/T01`')]))
         self.assertError('reserved task koine/0.1/A00/T01 is IN PROGRESS, but no item of 下一步 starts with it')
         self.reset()
         self.reserve('IN PROGRESS')
-        self.page(next_steps('koine/0.1/A00/T01'), register([finding('DD-01', 'ABSORBED', '`koine/0.1/A00/T01`')]))
+        self.page(next_steps('koine/0.1/A00/T01'),
+                  register(disposed=[finding('DD-01', 'ABSORBED', '`koine/0.1/A00/T01`')]))
         self.assertEqual(self.errors(), [])
+
+    # The 状态 of an entry and its table, and the two cases of reassignment (ADR-0070 decisions 13–15, OD-D94).
+
+    def test_states_match_their_tables(self):
+        self.page(next_steps('koine/0.1/A00/T00'), register(
+            [finding('DD-01')],
+            [finding(f'DD-0{n}', state) for n, state in enumerate(('ABSORBED', 'RESOLVED', 'TRANSFERRED', 'DEFERRED'), 2)]))
+        self.assertEqual(self.errors(), [])
+        for state in ('ABSORBED', 'RESOLVED', 'TRANSFERRED', 'DEFERRED', 'CLOSED'):
+            with self.subTest(state=state):
+                self.reset()
+                self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', state)]))
+                self.assertError(f"DD-01 is '{state}' in the open findings table; a disposed entry moves under ### 已处置")
+        for state in ('OPEN', 'CLOSED'):
+            with self.subTest(state=state):
+                self.reset()
+                self.page(next_steps('koine/0.1/A00/T00'), register(disposed=[finding('DD-01', state)]))
+                self.assertError(f"DD-01 is '{state}' under ### 已处置, which holds ABSORBED, RESOLVED, TRANSFERRED, "
+                                 "DEFERRED")
+
+    def test_reassigned_open_entry_stays_open(self):
+        # Case (i): another PR writes the new handling task, or —, into an OPEN entry; it stays in the open table.
+        for cell in ('`koine/0.1/G00/T00`', '—', '`krepi/0.1/F00/T02`'):
+            with self.subTest(cell=cell):
+                self.reset()
+                self.page(next_steps('koine/0.1/A00/T00'), register(
+                    [finding('DD-01', assignee=cell, owner='改归：`koine/0.1/C00/T00` → 新值（OD-D70，实例化记录）')]))
+                self.assertEqual(self.errors(), [])
+
+    def test_released_deferred_entry_moves_back_open(self):
+        # Case (ii), (B): moved back as OPEN with the named task, the entry makes the named reserved task runnable.
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T00'), register(
+            [finding('DD-01', assignee='`koine/0.1/A00/T01`', owner='解除条件已满足：由 `koine/0.1/A00/T01` 承接；移回本表')]))
+        self.assertError('reserved task koine/0.1/A00/T01 is runnable')
+        # Left under ### 已处置 as DEFERRED (the writing (B) replaces), it neither counts nor passes the state check
+        # once it is OPEN there.
+        self.reset()
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T00'), register(disposed=[finding('DD-01', 'DEFERRED', '`koine/0.1/A00/T01`')]))
+        self.assertEqual(self.errors(), [])
+        self.reset()
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T00'), register(disposed=[finding('DD-01', 'OPEN', '`koine/0.1/A00/T01`')]))
+        self.assertError("DD-01 is 'OPEN' under ### 已处置")
+
+    def test_old_columns_are_checked_for_states_too(self):
+        # kalyx 0.1 keeps the six columns; its states still match their tables.
+        self.page(register([finding('DD-01', 'RESOLVED', None)], header=OLD_HEADER))
+        with mock.patch.object(check_krepi_stages, 'LEGACY_FINDING_HEADER', {Path(self.STATE)}):
+            self.assertError("DD-01 is 'RESOLVED' in the open findings table")
 
 
 class KrepiFindings(Findings, Fixture, unittest.TestCase):
