@@ -168,6 +168,9 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   'checkpoint', 'sample', 'maintenance', 'review', 'reply', 'directive', 'ledger', 'evidence',
 ];
 const KIND_SET = new Set<string>(RECORD_KINDS);
+/** The `event` values of a sample record's front matter (docs/governance/metadata.md#历史记录); read by ci/facts.ts. */
+export const SAMPLE_EVENTS = ['ordered', 'arrived', 'unboxed'] as const;
+type SampleEvent = (typeof SAMPLE_EVENTS)[number];
 /** Kinds the extractor derives itself (a ledger page, an evidence file); never front matter values. */
 const DERIVED_KINDS = new Set<RecordKind>(['ledger', 'evidence']);
 /** Kinds about one task's execution (the task comes from the H1 or the header). */
@@ -2013,7 +2016,7 @@ class RecordReader {
     if (typeof d.tag === 'string') { r.extra.tag = d.tag; fm('tag'); }
     if (typeof d.commit === 'string') { r.extra.commit = d.commit; fm('commit'); }
     if (typeof d.sample === 'string') { r.extra.sample = d.sample; fm('sample'); }
-    if (d.event === 'ordered' || d.event === 'arrived' || d.event === 'unboxed') { r.extra.event = d.event; fm('event'); }
+    if (typeof d.event === 'string' && (SAMPLE_EVENTS as readonly string[]).includes(d.event)) { r.extra.event = d.event as SampleEvent; fm('event'); }
     const context = strs(d.context);
     if (context) r.extra.context = context.map(parseContextEntry);
   }

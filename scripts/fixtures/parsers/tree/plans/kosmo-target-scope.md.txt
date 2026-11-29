@@ -1,0 +1,12 @@
+# kosmo 目标全集
+
+样例（两个解析器的比较）：kosmo 一组的代码表。
+
+## 代码目录
+
+### C 控件
+
+| 代码 | 名称 | 落点 |
+| --- | --- | --- |
+| [C01](../docs/research/kosmo-target/c-controls.md#c01-基础控件集) | 基础控件集 | 0.1 |
+| [C02](../docs/research/kosmo-target/c-controls.md#c02-布局) | 布局 | 0.1 |

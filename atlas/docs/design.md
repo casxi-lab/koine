@@ -74,6 +74,8 @@ candidates/main.ts     candidates command: backfill values of the four document 
 ci/main.ts             CI entry of the extractor: koine at one commit of this checkout, the public
                        component repositories cloned anonymously, the warnings listed and compared
                        with koine's warning register at that commit (ci/warnings.ts)
+ci/compare.ts          CI entry of the comparison of the two parsers: the comparison items koine's
+                       scripts/parser_facts.py and the bundle give for one commit (ci/facts.ts)
 scripts/               fixture bundle for the site, golden samples of the slice command and of the
                        contract reader (write-slice-golden.ts, write-contract-golden.ts)
 tests/                 vitest unit tests, fixtures copied from real docs

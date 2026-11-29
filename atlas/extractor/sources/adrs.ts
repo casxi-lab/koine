@@ -1140,7 +1140,8 @@ function stepsOf(all: MdListItem[], item: MdListItem, key: string): { n: number;
 // ---------------------------------------------------------------------------------------------
 // Front matter (docs/governance/metadata.md#adr)
 
-const FM_STATUSES = ['proposed', 'accepted', 'superseded', 'partially-superseded'];
+/** The `status` values of an ADR's front matter the extractor accepts (read by ci/facts.ts, the comparison). */
+export const FM_STATUSES: readonly string[] = ['proposed', 'accepted', 'superseded', 'partially-superseded'];
 
 interface FmRead {
   date?: Day;
