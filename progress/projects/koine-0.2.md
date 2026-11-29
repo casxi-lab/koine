@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | koine/0.2/G00 | IN PROGRESS | NOT RUN | 复核与写法（决策）；3 个任务；T00、T02 COMPLETE，T01 已开工 |
 | koine/0.2/G01 | PLANNED | NOT RUN | 状态页的去重与引文的改指；1 个任务 |
-| koine/0.2/A00 | IN PROGRESS | NOT RUN | 门；2 个任务；T00 COMPLETE，T01 已开工 |
+| koine/0.2/A00 | COMPLETE | PASS | 门；2 个任务；T00、T01 COMPLETE |
 | koine/0.2/A01 | PLANNED | NOT RUN | 修复与预留；4 个任务（T02 为预留行，T03 由[计划变更](../history/koine/2026-11-25-dd117-plan-change.md)新建） |
 | koine/0.2/C00 | PLANNED | NOT RUN | 大页面的拆分；1 个任务（[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)新建） |
 
@@ -25,7 +25,7 @@
 | koine/0.2/G00/T02 | COMPLETE | PASS | D1–D5 勾选；ADR-0070；[开工](../history/koine/2026-11-25-g00-t02-start.md)、[批 1](../history/koine/2026-11-28-g00-t02-batch1.md)、[关闭](../history/koine/2026-11-28-g00-t02-close.md)、[计划变更](../history/koine/2026-11-28-g00-t02-b2-plan-change.md)；登记 DD-138、DD-139、DD-144、DD-145、DD-151–DD-153、DD-156；预算 2 批，用 2 |
 | koine/0.2/G01/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-30、DD-39](koine-0.1.md#发现登记)；krepi 0.1 的页改由 `koine/0.2/C00/T00`（[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)） |
 | koine/0.2/A00/T00 | COMPLETE | PASS | [开工](../history/koine/2026-11-25-a00-t00-start.md)（纳入 0.1 的 [DD-02、DD-93](koine-0.1.md#已处置)）；[批 1](../history/koine/2026-11-25-a00-t00-batch1.md) 勾选 D1、D4、D6；[关闭](../history/koine/2026-11-25-a00-t00-close.md) 勾选 D2、D3、D5；预算 ≤2 个 `atlas/` 的 PR，用 1 |
-| koine/0.2/A00/T01 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-28-a00-t01-start.md)；[批 1](../history/koine/2026-11-28-a00-t01-batch1.md) 勾选 D3、D4；[计划变更](../history/koine/2026-11-28-dd142-dd143-plan-change.md)加 DD-142；[批 2](../history/koine/2026-11-28-a00-t01-batch2.md) 勾选 D5、D6，处置 DD-142，登记 DD-157–DD-159；预算 ≤3 个 `atlas/` 的 PR，用 2 |
+| koine/0.2/A00/T01 | COMPLETE | PASS | [开工](../history/koine/2026-11-28-a00-t01-start.md)；[批 1](../history/koine/2026-11-28-a00-t01-batch1.md) 勾选 D3、D4；[批 2](../history/koine/2026-11-28-a00-t01-batch2.md) 勾选 D5、D6，处置 DD-142；[关闭](../history/koine/2026-11-28-a00-t01-close.md) 勾选 D1、D2，登记 DD-160；预算 ≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.2/A01/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-21、DD-85、DD-92、DD-101、DD-104、DD-105、DD-111](koine-0.1.md#发现登记) 与本页的 DD-143（[计划变更](../history/koine/2026-11-28-dd142-dd143-plan-change.md)并入 D6） |
 | koine/0.2/A01/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-96、DD-108、DD-109](koine-0.1.md#发现登记) |
 | koine/0.2/A01/T02 | PLANNED | NOT RUN | 预留，已处置 0 项 |
@@ -36,7 +36,7 @@
 
 按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出；P0（实例化 PR）不是任务，不占活动位。
 
-1. `koine/0.2/A00/T01`（A 线，活动，已开工）：关闭（合并之后 main 的 push 运行、探测 PR），D1、D2；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
+1. `koine/0.2/A01/T00`（A 线，活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
 2. `koine/0.2/G00/T01`（G/C 线，活动，已开工）：批 1（ADR 及其规则、模板、检查与 krepi 的页），D1–D4、D6；剩余预算 M，≤2 批，用 0。
 
 ## 待负责人决定
@@ -85,6 +85,8 @@
 | OD-D105 | 2026-11-28 | 同一次问 DD-139，选“计划变更并入 G01/T00”，不是推荐项（推荐项为“留在清单中，0.3 实例化时再定 (Recommended)”，另一项为“另开 0.2 的 C 主线任务”）：现行页中 DD-30 以外的不钉提交引文由 `koine/0.2/G01/T00` 各项目一批时同改（先征询该线），判据与规模随之扩，计划变更另写、经负责人批准 | [关闭记录](../history/koine/2026-11-28-g00-t02-close.md#负责人的决定) |
 | OD-D106 | 2026-11-28 | 同一次问 DD-144、DD-145，选推荐项：以计划变更并入 `koine/0.2/A01/T01`（该任务本就改切片与回放），另写、经负责人批准（另两项为“DD-145 归预留行，DD-144 留给 0.3”“都留给 0.3”） | [关闭记录](../history/koine/2026-11-28-g00-t02-close.md#负责人的决定) |
 | OD-D108 | 2026-11-28 | 负责人决定编号用到 OD-D107，而文档元数据“引用的写法”表与检查脚本、抽取器只认 2 位数字，以问题工具问一题，选推荐项：另开 koine 维护 PR（维护记录，不属任务、不计预算），负责人决定项的编号放宽为 2–3 位数字（同发现编号），规则页一格与检查脚本、抽取器的正则和测试同改；作者 1 + 复核 1，经负责人批准后合并，合并之后再合 koine#739 与后续记录；各线不受影响（另两项为“计划变更并入 A00/T01 批 2”“先不动，暂停写这些记录”） | [维护记录](../history/maintenance/2026-11-28-owner-decision-ids.md#负责人的决定) |
+| OD-D109 | 2026-11-28 | `koine/0.2/A00/T01` 批 2（koine#741）检查通过之后以问题工具问一题，选推荐项：批准合并，含设计定各条；先向四线发启用告知，再由会话合并，合并之后记录 main 的 push 运行、开探测 PR，再写关闭记录（D1、D2）（另两项为“批准，但先一并处理 DD-157”“先不合并”） | [关闭记录](../history/koine/2026-11-28-a00-t01-close.md#负责人的决定) |
+| OD-D110 | 2026-11-28 | `koine/0.2/A00/T01` 关闭之前以问题工具问四题（另三题不属本任务），第 1 题选推荐项：关闭这一批用作者 1 + 复核 1，复核提交改正时另加 1 名核对；探测 PR 由会话推送与关闭；检查通过后由会话合并，同 OD-D82（另两项为“会话自己写 + 复核 1”“作者 1，会话自审”） | [关闭记录](../history/koine/2026-11-28-a00-t01-close.md#负责人的决定) |
 | OD-D114 | 2026-11-28 | 维护 PR koine#743（负责人决定项编号放宽为 2–3 位）复核、核对与检查通过之后问一题，选推荐项：批准合并，含作者定的 5 处（无字母的归档编号一并放宽、抽取器缓存版本 2→3、规则页例格加 OD-D108、记录写 `resolves`、冻结的样例副本不改）（另两项为“批准，但不动无字母的归档编号”“先不合并”） | [维护记录](../history/maintenance/2026-11-28-owner-decision-ids.md#负责人的决定) |
 
 ## 发现登记
@@ -115,6 +117,7 @@
 | DD-157 | 2026-11-28 | OPEN | `koine/0.2/A00/T01` [批 2](../history/koine/2026-11-28-a00-t01-batch2.md) | 作业 `check` 只在 `atlas/` 或 `.github/workflows/check.yml` 有改动时运行 `atlas/` 的测试（koine@618e8ddc:.github/workflows/check.yml:66）；两个解析器的比较的样例集 `scripts/fixtures/parsers/`（`tree/` 与 `expected.json`）由 `scripts/test_parser_facts.py` 与 `atlas/tests/ci/facts.test.ts` 共用，只改样例集或 `scripts/` 的 PR 上后者不运行：使抽取器一侧的测试失败的样例改动在该 PR 上挡不住，到下一个改 `atlas/` 的 PR 才报出。作业 `extractor` 的比较一步每次都运行、读真实数据，不受影响 | 改作业 `check` 的路径不在 `koine/0.2/A00/T01`（其开工记录“不含”作业 `check`），TS-08；由负责人定是否把该目录加进该步的路径、交哪个任务，或留给 0.3；不是文档结构变化引起的，不归预留行；不影响推送程序 | — |
 | DD-158 | 2026-11-28 | OPEN | `koine/0.2/A00/T01` [批 2](../history/koine/2026-11-28-a00-t01-batch2.md) | 抽取器只在 `plans/krepi-target-scope.md` 存在时读 krepi 的代码目录 `plans/krepi-target-codes.md`（koine@618e8ddc:atlas/extractor/sources/plans.ts:140–143，作为 `parseKrepiScope` 的参数）；`scripts/check_metadata.py` 的 `Context.code_table`（koine@618e8ddc:scripts/check_metadata.py:478）按 [文档元数据](../../docs/governance/metadata.md#研究架构治理与产品)的组表读代码表，不看那一页。没有那一页的提交上比较项 `code-table` 的 krepi 一组只在 Python 一侧，`code-unmatched` 随之不同；真实数据上那一页一直在，两边相同（该批的样例集为此另放一页） | 比较项 `code-table` 之内、`koine/0.2/A00/T01` 冻结清单之外的读法差异（TS-08），该任务不改；出现时门报 `code-table` 不同；由负责人定是否改抽取器一侧、交哪个 A 线任务，或留给 0.3；不是文档结构变化引起的，不归预留行；不影响推送程序 | — |
 | DD-159 | 2026-11-28 | OPEN | `koine/0.2/A00/T01` [批 2](../history/koine/2026-11-28-a00-t01-batch2.md) | 待负责人决定的两种表，读出模块 `scripts/parser_facts.py` 照[文档元数据](../../docs/governance/metadata.md#计划与状态页的表)只读状态页“待负责人决定”一节中的（koine@618e8ddc:scripts/parser_facts.py:66），抽取器读该页任何位置表头以“编号 \| 待决定事项”“编号 \| 决定日期”开头的表，且不读编号不合 `OD-` 写法的行（koine@618e8ddc:atlas/extractor/sources/status.ts:897、908、926、931）。表写在该节之外或编号写错时，比较项 `od-open`、`od-decided` 两边不同；真实数据上两边相同 | 比较项之内、`koine/0.2/A00/T01` 冻结清单之外的读法差异（TS-08），该任务不改；出现时门报出；由负责人定是否统一、交哪个 A 线任务，或留给 0.3；不是文档结构变化引起的，不归预留行；不影响推送程序 | — |
+| DD-160 | 2026-11-28 | OPEN | `koine/0.2/A00/T01` [关闭](../history/koine/2026-11-28-a00-t01-close.md#发现) | 两个解析器的比较的样例集 `scripts/fixtures/parsers/`（两边共用）中推进队列只有一位数的位次（koine@ce28fe04:scripts/fixtures/parsers/expected.json:20–26，5 条，位次 1–3）：探测 PR koine#742 的提交 `4e9f0984` 只在 Python 一侧不读两位数的位次，作业 `check` 中 `scripts/test_parser_facts.py` 的 7 个用例照样通过，只由作业 `extractor` 的比较在真实数据上报出（运行 46214503009，`queue` 一项 171 条）；抽取器一侧读同一样例，同样不覆盖两位数的位次 | 样例集由 `koine/0.2/A00/T01` 批 2 交付，其冻结判据只要 19 项各至少一例（开工记录 D2 第 3 点），给样例加两位数的位次不在该任务的判据之内（TS-08）；由负责人定交哪个 A 线任务（改样例集与两边的测试）或留给 0.3；真实数据中有两位数位次的阶段在时比较一步照样挡住这类改动；不是文档结构变化引起的，不归预留行；不影响推送程序 | — |
 
 ### 已处置
 
