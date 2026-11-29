@@ -22,8 +22,10 @@
 // - code-table, research-codes, code-unmatched: the code entries of the groups of metadata.md that
 //   have a code table, the `codes` of the domain documents of those groups, and the diagnostics
 //   research-code-unmatched as (file, code, direction): "codes lists <code>, but" is forward, "the
-//   code table links <code> to this file" is reverse; a code the extractor reports as
-//   `scope-duplicate` (the code table lists it twice) is in neither, as in parser_facts.py;
+//   code table links <code> to this file" is reverse; a code the code table lists twice is in
+//   neither, as in parser_facts.py: the extractor reports it as `scope-duplicate` (the kosmo and
+//   kyto code tables) or, for krepi's code table, which the extractor does not check for repeated
+//   codes, as `join-duplicate-id` of the scope item at the code table page;
 // - metadata-kinds, metadata-keys, metadata-enums: parseMetadataRules on metadata.md, and the
 //   constants the extractor keeps for the ADR status, the lifecycles and the sample events;
 // - anchors: the heading anchors of every koine Markdown file of the bundle.
@@ -55,6 +57,8 @@ const OVERVIEW_VERDICTS = new Set(['record-link', 'state-value', 'state-stale'])
 const FORWARD = /^\S+: codes lists (\S+), but /;
 const REVERSE = /^\S+: the code table links (\S+) to this file /;
 const DUPLICATE = /: scope:([a-z]+):(\S+) appears twice$/;
+/** join-duplicate-id (extractor/join.ts) of a second code entry of one code, kept out like DUPLICATE. */
+const JOINED_DUPLICATE = /^scope:([a-z]+):(\S+) \(scope-item\) from \S+ duplicates an entity of kind scope-item; /;
 
 /** An empty set of facts. */
 export function emptyFacts(): Facts {
@@ -134,7 +138,9 @@ export function extractorFacts(entities: readonly Entity[], diagnostics: readonl
   }
   const duplicated = new Set<string>();
   for (const d of diagnostics) {
-    const m = d.code === 'scope-duplicate' ? DUPLICATE.exec(d.message) : null;
+    const m = d.code === 'scope-duplicate' ? DUPLICATE.exec(d.message)
+      : d.code === 'join-duplicate-id' && groups.some(g => g.codeTable?.path === d.src?.path) ? JOINED_DUPLICATE.exec(d.message)
+        : null;
     if (m) duplicated.add(`${m[1]}:${m[2]}`);
   }
   for (const d of diagnostics) {

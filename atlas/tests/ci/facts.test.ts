@@ -67,7 +67,10 @@ describe('the extractor on the sample tree', () => {
 describe('extractorFacts', () => {
   const src = (path: string, line?: number) => ({ repo: 'casxi-build', path, sha: 'x', ...(line ? { line } : {}) });
   const diag = (code: string, message: string, path: string, line?: number): Diagnostic => ({ level: 'warning', code, message, src: src(path, line) });
-  const groups = { researchGroups: [{ dir: 'docs/research/kyto-target/', project: 'kyto' as const, codeTable: { path: 'plans/kyto-target-scope.md', anchor: '代码目录' } }] };
+  const groups = { researchGroups: [
+    { dir: 'docs/research/kyto-target/', project: 'kyto' as const, codeTable: { path: 'plans/kyto-target-scope.md', anchor: '代码目录' } },
+    { dir: 'docs/research/krepi-target/', project: 'krepi' as const, codeTable: { path: 'plans/krepi-target-codes.md', anchor: '代码目录' } },
+  ] };
 
   it('takes stages from the five projects\' stage plans only, and their status pages', () => {
     const es = [
@@ -111,13 +114,22 @@ describe('extractorFacts', () => {
       diag('research-code-unmatched', 'docs/research/kyto-target/s-display.md: codes lists S05, but there is no code entry scope:kyto:S05', 'docs/research/kyto-target/s-display.md'),
       diag('scope-duplicate', 'plans/kyto-target-scope.md: scope:kyto:S05 appears twice', 'plans/kyto-target-scope.md'),
       diag('research-code-unmatched', 'docs/research/cas-target/a.md: codes lists A1, but there is no code entry scope:kalyx:A1', 'docs/research/cas-target/a.md'),
+      // krepi's code table: a second row of KO03 is dropped at the join (join-duplicate-id at the code table page).
+      diag('research-code-unmatched', 'docs/research/krepi-target/ko-objects.md: the code table links KO03 to this file (scope:krepi:KO03 → docs/research/krepi-target/ko-objects.md#ko03-端口), but codes does not list it', 'docs/research/krepi-target/ko-objects.md'),
+      diag('join-duplicate-id', 'scope:krepi:KO03 (scope-item) from plans duplicates an entity of kind scope-item; the first is kept', 'plans/krepi-target-codes.md', 12),
+      diag('research-code-unmatched', 'docs/research/krepi-target/ko-objects.md: codes lists KO04, but there is no code entry scope:krepi:KO04', 'docs/research/krepi-target/ko-objects.md'),
+      diag('research-code-unmatched', 'docs/research/krepi-target/ko-objects.md: the code table links KO05 to this file (scope:krepi:KO05 → docs/research/krepi-target/ko-objects.md#ko05), but codes does not list it', 'docs/research/krepi-target/ko-objects.md'),
+      diag('join-duplicate-id', 'scope:krepi:KO05 (scope-item) from plans duplicates an entity of kind scope-item; the first is kept', 'plans/krepi-target-scope.md', 3),
     ];
     const f = extractorFacts([], ds, groups);
     expect(f.overview).toEqual([[9, 'record-link'], [13, 'state-stale']]);
-    // S05 is listed twice in the code table; the CAS group has no code table.
+    // S05 and KO03 are listed twice in their code tables; KO05's duplicate is not a code table row; the CAS
+    // group has no code table.
     expect(f['code-unmatched']).toEqual([
       ['docs/research/kyto-target/s-display.md', 'S03', 'forward'],
       ['docs/research/kyto-target/s-display.md', 'S02', 'reverse'],
+      ['docs/research/krepi-target/ko-objects.md', 'KO04', 'forward'],
+      ['docs/research/krepi-target/ko-objects.md', 'KO05', 'reverse'],
     ]);
   });
 

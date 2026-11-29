@@ -387,7 +387,9 @@ npm run -s ci-compare -- --rev "$(git rev-parse HEAD)" --data /path/to/scratch/c
   | `anchors` | (file, heading anchors in order) | `heading_anchors` of every Markdown file check-docs reads | the `headings` of every koine file of the bundle |
 
   A code that the code table lists more than once is in neither direction of `code-unmatched` (each
-  side reports it as such: check_codes's "lists N times", the extractor's `scope-duplicate`).
+  side reports it as such: check_codes's "lists N times"; the extractor's `scope-duplicate` for the
+  kosmo and kyto code tables, and for krepi's, which it does not check for repeated codes,
+  `join-duplicate-id` of the scope item at `plans/krepi-target-codes.md`).
 - Output: one line per step (`ci-compare: …`), Python's last lines of standard error when it fails
   and the extractor side's `metadata.md` diagnostics, the time both sides took, then one line per
   item (`ci-compare: <item>: python <n>, extractor <n>, only python <n>, only extractor <n>`), then
