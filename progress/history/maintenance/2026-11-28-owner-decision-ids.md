@@ -6,7 +6,7 @@ resolves: [OD-D108]
 
 # 2026-11-28：负责人决定项的编号放宽为 2–3 位数字（OD-D108）
 
-- 日期/时区：2026-11-28（America/Los_Angeles）；下文的 UTC 时间取自命令输出，日期都是 2026-11-29。
+- 日期/时区：2026-11-28（America/Los_Angeles）。
 - 依据：负责人 2026-11-28 经提问的回答（OD-D108，见[负责人的决定](#负责人的决定)）。[文档元数据](../../../docs/governance/metadata.md) 首段要求：增改其中的规则时，在同一个 PR 中改规则页、模板、检查脚本与测试，并写一份维护记录；本记录即这一份。按负责人的决定，本 PR 作为维护项办理：不对应任何任务行，不占活动位，不计入任何任务的预算；不写 ADR。
 - 执行：作者代理（1 名）在负责人本机的 worktree `worktrees/koine/od-ids`（分支 `koine/owner-decision-ids`，基点 main@`ca3ebd08`）中执行：`a638a20c` 为规则页、检查脚本与测试，`815ddec4` 为抽取器与测试，其后的提交为本记录与状态页。PR 编号与合并提交由协调会话补写，`prs`、`merges` 不另写。原始输出、对照脚本与数据包在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-02/od-ids/`（不入库，下称工件目录）。
 - 工作状态：本分支的改动与作者一侧的检查已完成；复核 1 名（复核提交改正时另加 1 名核对）、负责人的批准与合并在后。合并之后 koine#739 与后续记录才合并。
@@ -51,7 +51,7 @@ koine 的负责人决定编号已用到 OD-D107（OD-D100 起的几项还只在�
 
 - 规则页与模板：`docs/governance/`、`templates/`、`CONTRIBUTING.md`、`AGENTS.md`、`README.md`、`plans/koine.md`、`plans/koine-0.2.md` 与 `tools/skills/` 中写到 OD 位数的只有上面这一格；`concludes` 与 `resolves` 两行和批次记录模板只说“负责人决定项”，不写位数；模板中没有 OD 编号。
 - `scripts/check_metadata.py` 的 `CONCRETE`（模板中像具体值的写法）只判 `OD-`、可选的字母与第一个数字，不限位数；`scripts/check_krepi_stages.py` 只在说明文字中提到 OD-D90，不判 OD 编号；`check-docs.py` 与其余脚本没有 OD 的模式。
-- `atlas/shared/model.ts` 中的 OD 只在注释与类型中；`timeline.ts` 的 `OD_PROJECT` 一处只取前缀字母；站点 `atlas/src/` 中只有 `views/lists/quality/model.ts` 的 `/^OD-\d+$/`（不限位数）；站点的排序都按数值（`DecisionsView.tsx` 的 `numOf`、`views/entity/related.ts` 的 `odNumber` 与 `views/overview/model.ts` 的 `openOwnerDecisions` 用 `numeric: true`），三位编号排在两位之后；端到端测试只用 `OD-K`、`OD-U` 的两位编号。站点不改，所以不跑端到端测试（共用判据 AT 的这一条只管改站点的 PR）。
+- `atlas/shared/model.ts` 中的 OD 只在注释与类型中；`timeline.ts` 的 `OD_PROJECT` 一处只取前缀字母；站点 `atlas/src/` 中只有 `views/lists/quality/model.ts` 的 `/^OD-\d+$/`（不限位数）；站点按编号排序的几处都比较数值（`views/lists/decisions/DecisionsView.tsx` 的 `numOf` 取编号末尾的数，`views/entity/related.ts` 的 `odNumber` 与 `views/overview/model.ts` 的 `openOwnerDecisions` 用 `numeric: true`），三位编号排在两位之后；端到端测试只用 `OD-K`、`OD-U` 的两位编号。站点不改，所以不跑端到端测试（共用判据 AT 的这一条只管改站点的 PR）。
 - `atlas/tests/fixtures/lib/metadata.md` 是 `metadata.md` 在 koine `10790da4` 上的副本（测试文件页首写明），其中同一格照旧，不跟着改。
 - koine#741 新加的 `scripts/parser_facts.py` 与 `atlas/ci/facts.ts`、`compare.ts` 还不在 main 上；照协调会话的核对，它们复用原有解析器、不另写 OD 的模式，比较一步待合并后由协调会话再核对。
 
@@ -90,7 +90,20 @@ koine 的负责人决定编号已用到 OD-D107（OD-D100 起的几项还只在�
 
 ## 检查
 
-（在本记录的提交上运行之后，由下一个提交填写。）
+在本记录的提交 `90c54a37` 上运行，重任务经 `heavy.sh --short`（工件目录 `checks-90c54a37/`；运行前后 `git status --porcelain` 都为空）：
+
+| 检查 | 结果 |
+| --- | --- |
+| `.venv/bin/python -B scripts/check-docs.py` | PASS（`markdown=1200`、`anchors=7265`、`metadata=753`、`document_unreachable=0`），无警告；本记录 `resolves` 中的 OD-D108 与状态页的 OD-D108 一行都没有报错 |
+| `git diff --check ca3ebd08 HEAD` | 无输出 |
+| `scripts/` 的 9 个 `test_*.py`，照 `check.yml` 逐个运行 | 都 OK，共 364 个 |
+| `atlas/` 的 `npm run typecheck` | 通过 |
+| `atlas/` 的 `npx vitest run` | 空的 `CASXI_REPOS` 下 730 个通过、78 个跳过；推送程序的镜像下 806 个通过、2 个跳过（镜像的各仓库头前后相同） |
+| `atlas/deploy` 的 `python3 -m unittest discover -s tests -t .` | 61 个 OK |
+| `ci-extract --rev 90c54a379`（工件目录 `ci-90c54a37/`） | 实体 8,717、边 2,301；warning 6 条与登记表相符（未登记 0、过期 0、未定义 0），没有 `od-bad-id` |
+| 数据包：`--worktree ..`，`ATLAS_CACHE=off`，读推送程序的镜像（工件目录 `data-90c54a37/`） | error 0，warning 只有 `search-budget`；`active-slot-mismatch` 0，`od-bad-id` 0；本记录、状态页与规则页都没有诊断；OD-D108 是已决定的实体，决定者为本记录，本记录的 `resolves` 为 OD-D108 |
+
+本节由之后的一个提交填写，那个提交只改本记录；它上面重跑的 check-docs、`git diff --check`、`ci-extract` 与数据包的读数写在 PR 正文。
 
 ## 审查
 
