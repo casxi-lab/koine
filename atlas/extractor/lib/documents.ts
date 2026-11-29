@@ -25,8 +25,8 @@ export const DOCUMENTS_PAGE = 'docs/governance/documents.md';
 
 const CATEGORY_HEADER = ['类别', '名称', '路径规则', '不含', '默认生命周期'];
 const FROZEN_HEADER = ['组', '路径规则', '依据'];
-/** The lifecycles a category or a document's front matter can give (frozen and archived cannot). */
-const SET_LIFECYCLES: ReadonlySet<string> = new Set(['active', 'reference', 'legacy']);
+/** The lifecycles a category or a document's front matter can give (frozen and archived cannot); read by ci/facts.ts. */
+export const SET_LIFECYCLES: ReadonlySet<string> = new Set(['active', 'reference', 'legacy']);
 
 /** One row of the category table. */
 export interface CategoryRule {
