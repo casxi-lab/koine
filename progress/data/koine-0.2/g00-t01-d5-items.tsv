@@ -1,0 +1,13 @@
+id	source	location	step	now	target
+D5-01	D3	tools/skills/koine-plan-change/SKILL.md:13	5	krepi 的变更还要登进 plans/krepi-id-migration.md	读法表 TS-06 一行（照 D2 改后的 krepi 一格）
+D5-02	D3	tools/skills/koine-plan-change/SKILL.md:14	6	那一段说的迁移对照，krepi 是上一步的旧编号对照	读法表 TS-06 一行（照 D2 改后的 krepi 一格）
+D5-03	DD-106	tools/skills/koine-impl-pr/SKILL.md:17	11	krepi 的合并一条仓库中还没有权威页（KD-235）	plans/krepi.md#任务行与执行 的合并一条
+D5-04	DD-106	tools/skills/koine-line/SKILL.md:62	20	krepi 的合并一条仓库中还没有权威页（KD-235）	plans/krepi.md#任务行与执行 的合并一条
+D5-05	DD-106	tools/skills/koine-plan-change/SKILL.md:17	9	krepi、kosmo、kyto 要不要做活动位核对仓库中还没有权威页（krepi 为 KD-237）	plans/krepi.md#任务行与执行 的活动位核对一条（kosmo、kyto 两处照旧）
+D5-06	DD-106	tools/skills/koine-plan-change/SKILL.md:19	11	krepi 的合并一条仓库中还没有权威页（KD-235）	plans/krepi.md#任务行与执行 的合并一条
+D5-07	DD-106	tools/skills/koine-review/SKILL.md:11	2	krepi 一项只链接陈述 PR、验证分级与规格审查，没有链接审查一条	plans/krepi.md#任务行与执行 的审查一条
+D5-08	DD-106	tools/skills/koine-record/SKILL.md:12	4	krepi、kosmo、kyto 要不要做活动位核对仓库中还没有权威页（krepi 为 KD-237）	plans/krepi.md#任务行与执行 的活动位核对一条（kosmo、kyto 两处照旧）
+D5-09	DD-115	tools/skills/koine-plan-change/SKILL.md:17	9	koine 照 plans/koine-0.1.md#推进队列 的计划变更的检查一条	当前版本计划推进队列的计划变更的检查一条
+D5-10	DD-115	tools/skills/koine-plan-change/SKILL.md:23	12	0.1 的共用内容是 plans/koine-0.1.md#共用判据 中的 DA	当前版本计划共用判据中的 DA
+D5-11	DD-115	tools/skills/koine-plan-change/SKILL.md:25	14	koine 照 plans/koine-0.1.md#组织原则 中决策用选择题一条	当前版本计划组织原则中决策用选择题一条
+D5-12	DD-115	tools/skills/koine-line/SKILL.md:41	10	切片已知的限制见 0.1 的 DD-29（上限截断）与 DD-31	DD-29 的处置（ADR-0066 决策 14–16）之后的现状
