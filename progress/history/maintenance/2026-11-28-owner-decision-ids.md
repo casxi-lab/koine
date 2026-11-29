@@ -107,4 +107,8 @@ koine 的负责人决定编号已用到 OD-D107（OD-D100 起的几项还只在�
 
 ## 审查
 
-待协调会话补写。
+照 OD-D108，作者 1 + 复核 1，复核提交改正时另加 1 名核对，都是没有参与编写的代理。
+
+1. 复核对准作者的 `a00a5ad8`，结论“改正之后通过”：意见 R1–R8；R1（“依据”一条把 `metadata.md` 首段的适用范围说宽了，改为照原文引述）、R2（各项目现行编号的读数钉到 main@`ca3ebd08`，补一句其后新加的 OD-D99、OD-M06 也是两位）改正于 `57fbddf5`，R3 改草稿；R4（在临时克隆中试合 main@`ce28fe04`：只有本页一处冲突，check-docs PASS，warning 门相符，`ci-compare` 19 项相同，`od-decided` 两边各 154 项、都含 OD-D99 与 OD-D108）、R5（旧抽取器对记录 `resolves` 中的三位编号另报 warning `join-dangling-ref`，与 `od-bad-id` 同源）、R6（各处 OD 字母类与边界的写法本 PR 之前就不一致，本 PR 只改位数）、R7（作者定的 5 处都同意）、R8（本 PR 自己的编号与合并提交不写进 YAML 头）不改。复核用 `git grep` 自己检索了 `scripts/`、`atlas/` 与规则页中判定或提取 OD 编号的各处（项目组工件目录 `koine-02/od-ids/review.md`）。
+2. 核对对准 `57fbddf5`，结论“通过”，没有另加改正（`verify.md`）。
+3. 协调会话（“Koine 0.2”）先用 Skill 工具调用 `koine-record`，核对三名代理都先调用了所列的 skill、读数与报告相符，补写本节，合入 main（`koine/0.2/A00/T01` 批 2 的比较门已在 main 上）后重跑检查与比较；照 OD-D108 经负责人批准后合并。
