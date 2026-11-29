@@ -1,0 +1,22 @@
+id	theorem	entry	kind	proved_in
+W01	Krepi.Spec.Context.Witnesses.newOk	Context::new	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W02	Krepi.Spec.Context.Witnesses.boundsNewOk	Bounds::new	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W03	Krepi.Spec.Context.Witnesses.boundsNewCodeRange	Bounds::new	拒绝 CodeRange（规则 1）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W04	Krepi.Spec.Context.Witnesses.boundsNewStackRange	Bounds::new	拒绝 StackRange（规则 2）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W05	Krepi.Spec.Context.Witnesses.validateOk	Context::validate	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W06	Krepi.Spec.Context.Witnesses.validateProgramCounter	Context::validate	拒绝 ProgramCounter（规则 3）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W07	Krepi.Spec.Context.Witnesses.validateStackPointer	Context::validate	拒绝 StackPointer（规则 4）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W08	Krepi.Spec.Context.Witnesses.validatePstate	Context::validate	拒绝 Pstate（规则 5）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W09	Krepi.Spec.Context.Witnesses.setReturnValuesOk	Context::set_return_values	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W10	Krepi.Spec.Context.Witnesses.setReturnValuesProgramCounter	Context::set_return_values	拒绝 ProgramCounter	规格 PR（规格模块内以 decide 或 rfl 证完）
+W11	Krepi.Spec.Context.Witnesses.setReturnValuesStackPointer	Context::set_return_values	拒绝 StackPointer	规格 PR（规格模块内以 decide 或 rfl 证完）
+W12	Krepi.Spec.Context.Witnesses.setReturnValuesPstate	Context::set_return_values	拒绝 Pstate	规格 PR（规格模块内以 decide 或 rfl 证完）
+W13	Krepi.Spec.Context.Witnesses.setReturnRegistersOk	Context::set_return_registers	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W14	Krepi.Spec.Context.Witnesses.setReturnRegistersProgramCounter	Context::set_return_registers	拒绝 ProgramCounter	规格 PR（规格模块内以 decide 或 rfl 证完）
+W15	Krepi.Spec.Context.Witnesses.setReturnRegistersStackPointer	Context::set_return_registers	拒绝 StackPointer	规格 PR（规格模块内以 decide 或 rfl 证完）
+W16	Krepi.Spec.Context.Witnesses.setReturnRegistersPstate	Context::set_return_registers	拒绝 Pstate	规格 PR（规格模块内以 decide 或 rfl 证完）
+W17	Krepi.Spec.Context.Witnesses.notAlwaysRejecting	目标 context	否定“一律拒绝”变体	规格 PR（规格模块内以 decide 或 rfl 证完）
+W18	Krepi.Spec.Context.Witnesses.notAlwaysSucceeding	目标 context	否定“一律成功”变体	规格 PR（规格模块内以 decide 或 rfl 证完）
+W19	Krepi.Spec.Context.Witnesses.boundsNewCodeBeforeStack	Bounds::new	错误优先级：规则 1 先于规则 2（执行者加，依据 krrv1 的 A4）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W20	Krepi.Spec.Context.Witnesses.validatePcBeforeSp	Context::validate	错误优先级：规则 3 先于规则 4（执行者加，依据 krrv1 的 A4）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W21	Krepi.Spec.Context.Witnesses.validateSpBeforePstate	Context::validate	错误优先级：规则 4 先于规则 5（执行者加，依据 krrv1 的 A4）	规格 PR（规格模块内以 decide 或 rfl 证完）
