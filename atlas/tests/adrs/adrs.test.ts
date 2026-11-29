@@ -28,6 +28,21 @@ const notInfo = (p: { diagnostics: { level: string }[] }) => p.diagnostics.filte
 const rel = (raw: string) => proseRelations(raw, { self: 'ADR-0099', label: '关系', source: 'relations', line: 1 }).map(r => [r.type, r.to, r.part]);
 
 describe('helpers', () => {
+  it('reads three-digit owner-decision ids in conclusions, not four-digit ones (OD-D108)', () => {
+    // OD_RE: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+    expect(parseConcludes('对 OD-D104 作出结论；OD-D99、OD-D105 由本 ADR 结案。')).toEqual(['OD-D104', 'OD-D99', 'OD-D105']);
+    expect(parseConcludes('结案 OD-D106、OD-D107。')).toEqual(['OD-D106', 'OD-D107']);
+    expect(parseConcludes('对 OD-D1000 作出结论；结案 OD-D1001。')).toEqual([]);
+  });
+
+  it('reads three-digit owner-decision ids in a decision title\'s note "（OD-… 的结论）", not four-digit ones (OD-D108)', () => {
+    const text = [
+      '# ADR-0099：演示', '', '- 日期：2026-11-28（America/Los_Angeles）。', '- 状态：已采纳。', '', '## 决策', '',
+      '1. **甲（OD-D104、OD-D105 的结论）。** 甲的正文。', '2. **乙（OD-D1000 的结论）。** 乙的正文。', '',
+    ].join('\n');
+    expect(parseAdr(text, 'docs/decisions/0099-demo.md', ctx).adr.concludes).toEqual(['OD-D104', 'OD-D105']);
+  });
+
   it('parses every 日期 variant', () => {
     expect(parseAdrDate('2026-10-07（America/Los_Angeles）')).toEqual({ day: '2026-10-07', exact: true });
     expect(parseAdrDate('2026-10-08。')).toEqual({ day: '2026-10-08', exact: true });

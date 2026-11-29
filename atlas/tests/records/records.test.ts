@@ -52,6 +52,7 @@ describe('helpers', () => {
     expect(expandFindingRange('UD-04', '06')).toEqual(['UD-04', 'UD-05', 'UD-06']);
     expect(expandFindingRange('OD-K02', 'OD-K04')).toEqual(['OD-K02', 'OD-K03', 'OD-K04']);
     expect(expandFindingRange('KD-10', 'CD-12')).toEqual(['KD-10', 'CD-12']);
+    expect(expandFindingRange('OD-D99', 'OD-D101')).toEqual(['OD-D99', 'OD-D100', 'OD-D101']);
     expect([cjkNumber('一'), cjkNumber('十'), cjkNumber('十二'), cjkNumber('二十二'), cjkNumber('七十'), cjkNumber('一百零五'), cjkNumber('x')])
       .toEqual([1, 10, 12, 22, 70, 105, undefined]);
   });
@@ -96,6 +97,13 @@ describe('helpers', () => {
     // koine is casxi-build renamed (casxi-build ADR-0054): its references keep the casxi-build ids.
     expect(parseArtifactRef('koine@0123abc:plans/koine.md')).toMatchObject({ repo: 'casxi-build', sha: '0123abc', path: 'plans/koine.md' });
     expect(scanRefs('koine#470 与 koine@0123abcd').map(r => r.id)).toEqual(['casxi-build#470', 'casxi-build@0123abc']);
+  });
+
+  it('scans three-digit owner-decision ids whole, not four-digit ones (OD-D108)', () => {
+    // shared/ids.ts RE_OD: OD-D104 is one id, not OD-D10 followed by 4; OD-D1000 is none.
+    const ods = (text: string) => scanRefs(text).filter(r => r.kind === 'owner-decision').map(r => r.id);
+    expect(ods('OD-D104、`OD-D99` 与 OD-K05')).toEqual(['OD-D104', 'OD-D99', 'OD-K05']);
+    expect(ods('OD-D1000 与 OD-D1')).toEqual([]);
   });
 
   it('detects kinds in the survey order', () => {
@@ -692,6 +700,16 @@ describe('attribution', () => {
       '- 发现：KD-16、KD-25 已处置，从发现登记删去；KD-12 由本记录删去。',
     ]);
     expect(r.resolves).toEqual(['KD-12', 'KD-16', 'KD-25', 'OD-M01']);
+  });
+
+  it('reads three-digit owner-decision ids and ranges across two and three digits, not four-digit ones (OD-D108)', () => {
+    // FINDING_ID: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+    const { r } = parse('koine/2026-11-28-x.md', [
+      '# 维护记录', '',
+      '- 发现：OD-D99–OD-D101 已处置，从待负责人决定删去；OD-D104 由本记录删去。',
+      '- 发现：OD-D1000 已处置。',
+    ]);
+    expect(r.resolves).toEqual(['OD-D99', 'OD-D100', 'OD-D101', 'OD-D104']);
   });
 
   it('another project or task that opens the clause registers there, not the record', () => {

@@ -36,8 +36,8 @@ import { parseMd, plainText, type MdRow, type MdTable } from './lib/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
 import { inheritSameAs, odTitle, proseState, sameAsOf } from './sources/status.ts';
 
-/** Bump when a cached parse result (page snapshot, record head) changes shape or meaning. */
-export const TIMELINE_PARSER_VERSION = 2;
+/** Bump when a cached parse result (page snapshot, record head) changes shape or meaning (3: three-digit owner-decision ids, OD-D108). */
+export const TIMELINE_PARSER_VERSION = 3;
 
 // ---------------------------------------------------------------------------------------------
 // Result types (local extensions of the model are listed in the module report)
@@ -214,7 +214,7 @@ const NOTE_HEADERS = ['说明', '当前范围与缺口', '证据与边界', '判
 const HISTORY_ID = /^(?:cas|system|krepi|kalyx|kosmo|kyto|koine|kyma)(?:\/\d+\.\d+)?\/[A-Z]\d{2}(?:\/T\d{2})?$/;
 const STAGE_CELL = /^(R\d{2})(?:\s|$)/;
 const FINDING_ID = /^(?:KD|CD|UD|MD|DD|ED|DS)-\d{2,3}$/;
-const OD_ID = /^OD-[A-Z]?\d{2}$/;
+const OD_ID = /^OD-[A-Z]?\d{2,3}$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TAG_RE = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;
 const FINDING_STATE_COLUMN: Record<string, FindingState> = {

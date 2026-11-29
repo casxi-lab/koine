@@ -317,6 +317,19 @@ class MetadataChecks(Harness):
             "artifacts: [\"koine:plans/koine-0.1.md\"]\n", title="# 批次记录：koine/0.1/G00/T00 批 1"))
         self.assertRejected("write files of this repository as repository paths")
 
+    def test_owner_decision_ids_take_two_or_three_digits(self):
+        # OD-D108: owner-decision IDs take 2–3 digits, as finding IDs do; OD-D104 is one ID, not OD-D10 and 4.
+        self.write(RECORD, record(BATCH + "resolves: [OD-D99, OD-D104, OD-K03, OD-108, DD-160]\n"))
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "concludes: [OD-D104, OD-D99]\n"))
+        self.assertAccepted()
+        for value in ("OD-D1000", "OD-D1", "OD-X104"):
+            with self.subTest(value=value):
+                self.write(RECORD, record(BATCH + f"resolves: [{value}]\n"))
+                self.assertRejected(f"resolves: '{value}' is neither a finding nor an owner-decision ID")
+        self.write(RECORD, record(BATCH))
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "concludes: [OD-D1000]\n"))
+        self.assertRejected("concludes: 'OD-D1000' is not an owner-decision ID")
+
     def test_criteria_line(self):
         cases = (
             (record(BATCH, line="本批勾选：D2"), "the criteria line ticks D2 but criteria_checked is ['D1']"),

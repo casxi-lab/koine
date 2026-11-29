@@ -623,7 +623,7 @@ export function parseDayValue(value: string): { day: Day; end?: Day } | undefine
 
 // ---- findings and owner decisions ----
 
-const FINDING_ID = '(?:(?:KD|CD|UD|MD|DD)-\\d{2,3}|OD-[KCUMD]?\\d{2})';
+const FINDING_ID = '(?:(?:KD|CD|UD|MD|DD)-\\d{2,3}|OD-[KCUMD]?\\d{2,3})';
 const ID_TOKEN = new RegExp(`${NB}(${FINDING_ID})(?:\\s*–\\s*(${FINDING_ID}|\\d{2,3}))?${NA}`, 'g');
 
 /** "KD-142"–"KD-144" (or "144") → KD-142, KD-143, KD-144. */
