@@ -1,0 +1,22 @@
+id	path	side	batch	estimate	cap	imports	criterion	content
+M01	verification/Krepi/Spec/Context/Basic.lean	陈述侧	1	180	400	Lean 核心	D1	Context（x 31 个 UInt64；sp、elr、spsr、tpidr、tpidrro、fpcr、fpsr 为 UInt64；q 32 个 BitVec 128）、Error 5 个变体、Bounds、USER_PSTATE、NZCV_MASK、DEFAULT_FPCR、DEFAULT_FPSR，与契约 Layout 表（9 个字段的偏移与字节数、816、16）
+M02	verification/Krepi/Spec/Context/Validate.lean	陈述侧	1	120	300	M01	D1	Bounds.new（规则 1、2）与 validate（规则 3–5）；区间末端以 Nat 计算；错误序
+M03	verification/Krepi/Spec/Context/Results.lean	陈述侧	1	80	250	M02	D1	setReturnValues、setReturnRegisters：先 validate，写入阶段不失败；修改集合
+M04	verification/Krepi/Spec/Context/Entry.lean	陈述侧	1	120	300	M01、M02	D1	适配层的抽象模型（负责人第 187 项）：每 CPU 的 FP/SIMD 与 TLS 寄存器、FPEN 与所处阶段，保存与恢复两个转换照契约的 7 条规则，恢复以 validate 通过为前提；不属目标 context，不作根，没有变异
+M05	verification/Krepi/Spec/Context/Witnesses.lean	陈述侧	1	250	450	M01–M03	D4	表 W 的 21 条，以 decide 或 rfl 证完
+M06	verification/Krepi/SpecProperties/Context/Invariants.lean	陈述侧	1	250	450	M01–M04	D2	不变量（含上下文帧良构、Bounds 良构与 M04 的 FP 窗口）、每条的可判定检查，建立、保持与保持良构的陈述
+M07	verification/Krepi/SpecProperties/Context/Properties.lean	陈述侧	1	200	400	M01–M06	D3	≤8 条横切性质的陈述
+M08	verification/Krepi/SpecTests/Context/Stp.lean	陈述侧	1	300	500	M01–M04	D3	14 条 STP 的陈述与具体输入；CTX-R06、R07 的 4 条在 M04 上
+M09	verification/Krepi/SpecTests/Context/Replay.lean	陈述侧	1	450	700	M01–M03	D3	replay 与表 V 中 G、P 各条至少 1 条 #guard
+M10	verification/Krepi/Proofs/Context/Invariants.lean	证明侧（计划态）	1、2	批 1 桩 120；批 2 约 700	批 1 200；批 2 1,050	Mathlib.Util.CountHeartbeats、M06	D2	建立、保持与保持良构的定理；批 1 只有 sorry 桩
+M11	verification/Krepi/Proofs/Context/Properties.lean	证明侧（计划态）	1、2	批 1 桩 60；批 2 约 400	批 1 120；批 2 600	Mathlib.Util.CountHeartbeats、M07	D3	性质的定理；批 1 只有 sorry 桩
+M12	verification/Krepi/Proofs/Context/Stp.lean	证明侧（计划态）	1、2	批 1 桩 100；批 2 约 500	批 1 160；批 2 750	Mathlib.Util.CountHeartbeats、M08	D3	STP 的定理；批 1 只有 sorry 桩
+M13	docs/domains/boot-platform/context/specification.md	文档	1	450	700	-	D1–D3	新建：Widths and quantifiers、Model（每个模块一节）、Design decisions（契约的读法表、向量记法与去向）、Contract correspondence、Requirement correspondence（CTX-R01–R07 各一节）、Dependencies
+M14	docs/domains/boot-platform/context/proof.md	文档	1	250	400	-	D4	新建：Targets（start_from、前提、编译期守卫、目标簇与预算）、Trusted boundary、Unclosed dependencies（指向契约 OPEN 表）、Mutants（变异表与人工规格变异计划）、Qualification（Code shapes）、Not proved
+M15	docs/domains/boot-platform/context/contract.md	文档	1	40（插入）	100	-	D3、D6	vectors 块；specification (planned) 两处改链接；KD-174 的 krepi@dc9fce0:docs/domains/boot-platform/context/contract.md:70 一格；读法引出的修订，逐处分类
+M16	docs/domains/boot-platform/context/requirements.md	文档	1	20（插入）	40	-	D1、D6	7 条需求的 Specification 与 Proof path 两行；KD-130 的 krepi@dc9fce0:docs/domains/boot-platform/context/requirements.md:245、KD-176 的 :258
+M17	docs/formal-verification.md	文档	1	10（插入）	25	-	D6	逐个列出道或组件、因本 PR 不再成立的句子（如 Lanes 一节 krepi@dc9fce0:docs/formal-verification.md:1093–1096）
+M18	verification/vectors/boot-platform/context.vectors	数据	1	约 130 行	-	-	D3	表 V 中 G、P 各条的用例，每个用例一行
+M19	verification/statements.json	数据	1	约 250 行	-	-	D2、D5	新陈述哈希；本组件的陈述，全部 planned
+M20	verification/targets.json	数据	1	约 60 行	-	-	D4	计划态目标 context 与各规格模块的 specifications 条目
+M21	verification/lanes.json	数据	1	约 8 行	-	-	D6	道 context（组件 Context，预算 2,400 s）
