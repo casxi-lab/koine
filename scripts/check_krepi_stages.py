@@ -54,8 +54,11 @@ A stage status page keeps its findings register under "## 发现登记": the ope
 under "### 已处置", both with the columns of FINDING_HEADER (docs/governance/metadata.md#计划与状态页的表,
 ADR-0056). The last column, 承接任务, names the tasks that handle an entry: — or backticked task IDs separated by
 、; this project's IDs there are defined and not cancelled, another project's IDs are checked by that project's
-run as in running text. The pages of LEGACY_FINDING_HEADER may keep the six columns of ADR-0042 until
-koine/0.1/C00/T02 adds the column. On a page with the new columns the reserved tasks of the plan's "**SR：" rule
+run as in running text. Only the closed kalyx 0.1 page (LEGACY_FINDING_HEADER) keeps the six columns of ADR-0042;
+every other status page has the 承接任务 column. The 状态 of an entry matches its table (ADR-0070, OD-D94): OPEN only
+in the open table, ABSORBED, RESOLVED, TRANSFERRED and DEFERRED only under "### 已处置"; a DEFERRED entry whose
+release condition is met and whose handling task the owner named moves back to the open table as OPEN, with that
+task in 承接任务. On a page with the new columns the reserved tasks of the plan's "**SR：" rule
 are checked against the first task ID of each "下一步" item (ADR-0056 decision 11): a reserved task that no OPEN
 entry names in 承接任务 is idle and starts no item while PLANNED; one IN PROGRESS starts an item; and in the
 projects of RESERVED_PRIORITY a PLANNED one that an OPEN entry names, with its dependencies COMPLETE, takes its
@@ -127,6 +130,9 @@ TABLE_RULE = re.compile(r"\|(?:\s*:?-{3,}:?\s*\|)+")
 # A 承接任务 cell: — or backticked task IDs of any project, separated by 、 without spaces.
 ASSIGNEE = rf"`(?:{'|'.join(STREAMS)})/\d+\.\d+/[{LETTERS}]\d{{2}}/T\d{{2}}`"
 ASSIGNEES = re.compile(rf"—|{ASSIGNEE}(?:、{ASSIGNEE})*")
+# The states of a findings entry and the table each belongs in (ADR-0070 decisions 14 and 15, OD-D94).
+OPEN_STATE = "OPEN"
+DISPOSED_STATES = ("ABSORBED", "RESOLVED", "TRANSFERRED", "DEFERRED")
 # "下一步" and the task ID that starts each of its numbered items.
 NEXT_HEADING = re.compile(r"(?m)^##[ \t]+下一步[ \t]*$")
 NEXT_ITEM = re.compile(r"(?m)^\d+\.\s+`([^`]+)`")
@@ -364,10 +370,22 @@ def check_register(relative: Path, text: str, project: Project, definitions: dic
             errors.append(f"{relative}:{number}: the {'disposed' if disposed else 'open'} findings table has other "
                           "columns than the first one")
             return None
+    for _, header, disposed, body in tables:
+        for number, cells in body:
+            if len(cells) != len(header):
+                continue
+            state = cells[2]
+            if disposed and state not in DISPOSED_STATES:
+                errors.append(f"{relative}:{number}: {cells[0]} is {state!r} under ### 已处置, which holds "
+                              f"{', '.join(DISPOSED_STATES)}; an entry that is OPEN again (a DEFERRED entry whose "
+                              "handling task the owner named) moves back to the open table (ADR-0070)")
+            elif not disposed and state != OPEN_STATE:
+                errors.append(f"{relative}:{number}: {cells[0]} is {state!r} in the open findings table; a disposed "
+                              "entry moves under ### 已处置 (ADR-0070)")
     if tuple(first) == OLD_FINDING_HEADER:
         if relative not in LEGACY_FINDING_HEADER:
             errors.append(f"{relative}:{tables[0][0]}: the findings register lacks the 承接任务 column (ADR-0056); "
-                          "only the pages of LEGACY_FINDING_HEADER keep the old columns until koine/0.1/C00/T02")
+                          "only the closed kalyx 0.1 page (LEGACY_FINDING_HEADER) keeps the old columns")
         return None
     assigned: set[str] = set()
     for _, _, _, body in tables:

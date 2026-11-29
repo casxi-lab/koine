@@ -32,7 +32,7 @@ projects: [build, koine]
 | `template` | 模板 | `templates/*.md` | — | `active` |
 | `check` | 检查脚本与测试 | `scripts/*.py`、`tests/*.py`、`scripts/fixtures/**` | — | `active` |
 | `tool` | 本机工具 | `tools/*/**` | — | `active` |
-| `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`extractor-warnings.tsv`、`.github/workflows/*.yml` | — | `active` |
+| `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`extractor-warnings.tsv`、`citations-known.tsv`、`.github/workflows/*.yml` | — | `active` |
 | `asset` | 图像资源 | `.github/assets/*` | — | `active` |
 
 - **与“哪里必需”的关系。** [文档元数据](metadata.md#哪里必需) 中带 YAML 头的各类都在同名类别中：ADR 在 `decision`，提案在 `proposal`，历史记录在 `record`，模板在 `template`，研究、架构、治理与产品文档在 `research`、`architecture`、`governance` 与 `product`（它们的 `kind` 就是类别键，[ADR-0057](../decisions/0057-koine-document-fields.md)）；同一类别中不要求 YAML 头的文件只因只用于冻结项目，或是该表写明的个例；`proposal` 中的布局图（`docs/proposals/*/*.svg`）不是 Markdown，不带 YAML 头。“哪里必需”的条文不由本页改。
@@ -102,7 +102,7 @@ projects: [build, koine]
 2. 不带提交、指向被移动文件的 `路径:行` 引文：只改路径，行号不变（迁移只移动文件，不改内容）；
 3. 被移动文件中指向不移动文件的链接（相对路径多一级 `../`）。
 
-冻结材料之间的链接因相对位置不变而不改；钉住提交的引用（`仓库@提交:路径`）指当时的文件，不改。指向不移动文件的引文不受迁移影响，它们的写法属目标全集 0.2 的 Y05。YAML 头中的路径值不在例外之内，迁移时不改（[归档目录](#归档目录)）。
+冻结材料之间的链接因相对位置不变而不改；钉住提交的引用（`仓库@提交:路径`）指当时的文件，不改。指向不移动文件的引文不受迁移影响；行号引文的写法与检查读的已知清单见 [引用的写法](metadata.md#引用的写法)（[ADR-0070](../decisions/0070-koine-line-citations.md)），第 2 项所说的引文在清单中有条目的，迁移的 PR 同改条目的路径。YAML 头中的路径值不在例外之内，迁移时不改（[归档目录](#归档目录)）。
 
 另一项例外只用于按里程碑拆 krepi 0.1 的阶段计划与状态页的那一批（[ADR-0066](../decisions/0066-koine-page-split-review.md) 决策 6，krepi 线的要求）：
 

@@ -601,11 +601,30 @@ class MetadataChecks(Harness):
                 self.write("requirements.txt", "PyYAML==6.0.3\n")
                 self.write_start(f"context: [{entry}]\n")
                 self.assertRejected(fragment)
-        # M11: no line numbers; their form is target scope 0.2 Y05.
-        for entry in ("plans/krepi-0.1.md:12", "krepi@1234567:src/lib.rs:10", "krepi@1234567:src/lib.rs:10-12"):
+
+    def test_context_lines(self):
+        # M11, as ADR-0070 decision 4 revises it (OD-D93, (a)): an entry may name lines instead of a section; this
+        # repository's file is then pinned to the commit of baseline, koine@commit:path:lines.
+        for entry in ("krepi@1234567:src/lib.rs:10", "krepi@1234567:src/lib.rs:10-12", '"krepi@1234567:src/lib.rs:10–12"',
+                      "koine@abcdef0:plans/krepi-0.1.md:12", '"koine@abcdef0:plans/krepi-0.1.md:3–9"'):
             with self.subTest(entry=entry):
                 self.write_start(f"context: [{entry}]\n")
-                self.assertRejected("context names files and sections, not lines")
+                self.assertAccepted()
+        for entry, fragment in (
+                ("plans/krepi-0.1.md:12", "write lines of this repository's file as koine@commit:path:lines"),
+                ("koine:plans/krepi-0.1.md:12", "write lines of this repository's file as koine@commit:path:lines"),
+                ("koine@1234567:plans/krepi-0.1.md:12", "koine@1234567 is not one of baseline"),
+                ("casxi-build@abcdef0:plans/krepi-0.1.md:12", "casxi-build@abcdef0 is not one of baseline"),
+                ("koine@abcdef0:plans/missing.md:12", "plans/missing.md is not an existing file of this repository"),
+                ("koine@abcdef0:plans/krepi-0.1.md", "pin a commit only to name lines"),
+                ("krepi:src/lib.rs:10", "write another repository's file as repo@commit:path"),
+                ('"krepi@1234567:docs/x.md:10#a"', "an entry names lines or a section, not both"),
+                ('"koine@abcdef0:plans/krepi-0.1.md:12#取消的任务"', "an entry names lines or a section, not both"),
+                ("krepi@1234567:src/lib.rs:12-10", "the lines are a line number or an ascending range"),
+                ("krepi@1234567:src/lib.rs:0", "the lines are a line number or an ascending range")):
+            with self.subTest(entry=entry):
+                self.write_start(f"context: [{entry}]\n")
+                self.assertRejected(fragment)
 
     def test_context_limit(self):
         # M13: at most 20 entries (ADR-0056 decision 5).
