@@ -53,7 +53,7 @@ koine 的负责人决定编号已用到 OD-D107（OD-D100 起的几项还只在�
 - `scripts/check_metadata.py` 的 `CONCRETE`（模板中像具体值的写法）只判 `OD-`、可选的字母与第一个数字，不限位数；`scripts/check_krepi_stages.py` 只在说明文字中提到 OD-D90，不判 OD 编号；`check-docs.py` 与其余脚本没有 OD 的模式。
 - `atlas/shared/model.ts` 中的 OD 只在注释与类型中；`timeline.ts` 的 `OD_PROJECT` 一处只取前缀字母；站点 `atlas/src/` 中只有 `views/lists/quality/model.ts` 的 `/^OD-\d+$/`（不限位数）；站点按编号排序的几处都比较数值（`views/lists/decisions/DecisionsView.tsx` 的 `numOf` 取编号末尾的数，`views/entity/related.ts` 的 `odNumber` 与 `views/overview/model.ts` 的 `openOwnerDecisions` 用 `numeric: true`），三位编号排在两位之后；端到端测试只用 `OD-K`、`OD-U` 的两位编号。站点不改，所以不跑端到端测试（共用判据 AT 的这一条只管改站点的 PR）。
 - `atlas/tests/fixtures/lib/metadata.md` 是 `metadata.md` 在 koine `10790da4` 上的副本（测试文件页首写明），其中同一格照旧，不跟着改。
-- koine#741 新加的 `scripts/parser_facts.py` 与 `atlas/ci/facts.ts`、`compare.ts` 还不在 main 上；照协调会话的核对，它们复用原有解析器、不另写 OD 的模式，比较一步待合并后由协调会话再核对。
+- koine#741 新加的 `scripts/parser_facts.py` 与 `atlas/ci/facts.ts`、`compare.ts` 不在本分支的基点上，本分支写作期间合入 main（`ce28fe04`）。照协调会话的核对，它们复用原有解析器、不另写 OD 的模式：`parser_facts.py` 取状态页两张待决表的首格，不判编号的形状；抽取器一侧只取 `OD_ID` 认得的行，本 PR 放宽之后，两边对三位编号的行相同。比较一步待协调会话把 main 合进本分支之后再核对。
 
 ## 测试
 
@@ -103,7 +103,7 @@ koine 的负责人决定编号已用到 OD-D107（OD-D100 起的几项还只在�
 | `ci-extract --rev 90c54a379`（工件目录 `ci-90c54a37/`） | 实体 8,717、边 2,301；warning 6 条与登记表相符（未登记 0、过期 0、未定义 0），没有 `od-bad-id` |
 | 数据包：`--worktree ..`，`ATLAS_CACHE=off`，读推送程序的镜像（工件目录 `data-90c54a37/`） | error 0，warning 只有 `search-budget`；`active-slot-mismatch` 0，`od-bad-id` 0；本记录、状态页与规则页都没有诊断；OD-D108 是已决定的实体，决定者为本记录，本记录的 `resolves` 为 OD-D108 |
 
-本节由之后的一个提交填写，那个提交只改本记录；它上面重跑的 check-docs、`git diff --check`、`ci-extract` 与数据包的读数写在 PR 正文。
+本节由之后的提交填写，之后的提交只改本记录；最后一个提交上重跑的 check-docs、`git diff --check`、`ci-extract` 与数据包的读数写在 PR 正文。
 
 ## 审查
 
