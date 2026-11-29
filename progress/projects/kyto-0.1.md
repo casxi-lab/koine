@@ -69,7 +69,7 @@
 | OD-M03 | 2026-11-22 | 横握重做：形态改为 uConsole 式平板机身（软包一路 ≤20 mm，圆柱一路 18650 ≤26、21700 ≤29、26650 ≤34 mm）；横握屏补 6.0″ 18:9 的 DSI 裸面板，横握键盘补穹顶片键盘；`kyto/0.1/M00/T01` 重开 D1、D2，取消第 66 批的配对（第 103–108 批） | [横握重做的计划变更记录](../history/kyto/2026-11-23-landscape-redo-plan-change.md) |
 | OD-M04 | 2026-11-22 | 横握的屏放宽到 5–7.3″（推荐项为 5–7.0″）；`kyto/0.1/E00/T00` 另加 7″ 一档的第二份补充，≤3 个（推荐项为补充仍 ≤3 个、腾出 1 个名额给 7″）；ADR 与计划变更同一 PR，级 0（第 112 批） | [ADR-0061](../../docs/decisions/0061-kyto-landscape-screen-range.md)；[7″ 补充的计划变更记录](../history/kyto/2026-11-22-landscape-7in-plan-change.md) |
 | OD-M05 | 2026-11-23 | `kyto/0.1/E00/T00` 第二份补充的候选放宽到 ≤5 个（第 121 批推荐项为替换 E70GA、仍 ≤3 个；第 122 批推荐项为 ≤4 个）；EastRising ER-TFT6.95-1 作第 4 个候选，CDTech S070BWX86EP 作第 5 个（第 123 批，推荐项为第 5 个名额空着）（第 121–123 批） | [ADR-0062](../../docs/decisions/0062-kyto-second-screen-supplement-count.md)；[候选数的计划变更记录](../history/kyto/2026-11-23-supplement2-count-plan-change.md) |
-| OD-M06 | 2026-11-28 | koine 会话为 `koine/0.2/G00/T02` 批 2 所作的征询与转告（行号引文的写法，koine 的 OD-D93 选 (a)）：kyto 目标研究共用约定的“内部引用”两处与 6 份研究页首照 (a) 改，由 kyto 线开级 0 文档 PR；负责人 2026-11-28 经提问选“像 kosmo 一样现在改”，未取推荐项“登一条 MD，随批 3 记录 PR”与“不改也不登”（第 130 批） | [答复记录](../history/kyto/2026-11-28-koine-g00-t02-reply.md) |
+| OD-M06 | 2026-11-28 | koine 会话为 `koine/0.2/G00/T02` 批 2 所作的征询与转告（行号引文的写法，koine 的 OD-D93 选 (a)）：kyto 目标研究共用约定的“内部引用”两处与 8 份研究页首照 (a) 改，由 kyto 线开级 0 文档 PR；负责人 2026-11-28 经提问选“像 kosmo 一样现在改”（推荐项为登一条 MD，随批 3 记录 PR）（第 130 批） | [答复记录](../history/kyto/2026-11-28-koine-g00-t02-reply.md) |
 
 ## 发现登记
 
