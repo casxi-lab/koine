@@ -3,8 +3,8 @@ fdt	parse-depth-off-by-one	kernel/src/fdt/parser.rs	393	kernel/src/fdt/parser.rs
 fdt	parse-name-padding-unchecked	kernel/src/fdt/parser.rs	315	kernel/src/fdt/parser.rs:315	padded_end(structure, nul + 1, true)	Fdt::parse	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	parse-reservation-overlap-unchecked	kernel/src/fdt/parser.rs	240	kernel/src/fdt/parser.rs:240	if overlaps_earlier(blob, layout.reservations, cursor, span)? {	Fdt::parse	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	find-node-first-sibling	kernel/src/fdt/nodes.rs	209	kernel/src/fdt/nodes.rs:209	                    if seen {	Fdt::find_node	no	—
-fdt	enabled-rejects-ok	kernel/src/fdt/nodes.rs	400	kernel/src/fdt/nodes.rs:400	|| same_bytes(structure, start, end, b"ok"))	Node::enabled	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
-fdt	address-cells-inherited	kernel/src/fdt/nodes.rs	433	kernel/src/fdt/nodes.rs:433	cells_at(structure, strings, node, b"#address-cells", 2)	Node::address_cells	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
+fdt	enabled-rejects-ok	kernel/src/fdt/nodes.rs	426	kernel/src/fdt/nodes.rs:400	|| same_bytes(structure, start, end, b"ok"))	Node::enabled	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
+fdt	address-cells-inherited	kernel/src/fdt/nodes.rs	459	kernel/src/fdt/nodes.rs:433	cells_at(structure, strings, node, b"#address-cells", 2)	Node::address_cells	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	memory-overlap-unchecked	kernel/src/fdt/discovery.rs	124	kernel/src/fdt/discovery.rs:124	if touches_any(prefix(&map.ram, map.ram_count), span) {	Fdt::discover_memory	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	memory-ranges-off-by-one	kernel/src/fdt/discovery.rs	127	kernel/src/fdt/discovery.rs:127	if map.ram_count >= RAM_RANGES {	Fdt::discover_memory	no	—
 fdt	dynamic-not-counted	kernel/src/fdt/discovery.rs	303	kernel/src/fdt/discovery.rs:303	map.dynamic += 1;	Fdt::discover_memory	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
@@ -12,9 +12,9 @@ fdt	hand-over-size-off-by-one	kernel/src/fdt/hand_over.rs	210	kernel/src/fdt/pi5
 fdt	hand-over-image-on-tree-unchecked	kernel/src/fdt/hand_over.rs	236	kernel/src/fdt/pi5.rs:178	if touches(image, dtb) {	Fdt::discover_boot_memory	yes	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；#72 改写；V01/T02 改名（原 pi5-image-on-tree-unchecked）
 fdt	is-available-ignores-tree	kernel/src/fdt/hand_over.rs	69	kernel/src/fdt/pi5.rs:68	|| touches(self.dtb, span)	BootMemory::is_available	yes	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；#72 改写（BootMemory，原 Pi5BootMemory）
 fdt	find-available-unaligned	kernel/src/fdt/hand_over/selection.rs	79	kernel/src/fdt/pi5/selection.rs:79	start = align_up(furthest, alignment)?	BootMemory::find_available	yes	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；#72 改写（模块 hand_over，原 pi5）
-fdt	find-available-touch-at-end	kernel/src/fdt/hand_over/selection.rs	45	kernel/src/fdt/pi5/selection.rs:45	if touches(span, candidate) && (!touched || span.start + span.size > end) {	BootMemory::find_available	yes	#72 改写；末端相接的比较在 span.rs:53 的 below_end，经 overlaps、touches 由 selection.rs:34、:38、:45 调用，touches 另由 hand_over.rs:69、:236 调用；锚点取调用处（保留区一处）
-fdt	cpus-repeated-id-accepted	kernel/src/fdt/cpus.rs	196	kernel/src/fdt/cpus.rs:193	if ids & (1 << id) != 0 {	Fdt::discover_cpus	yes	#72 改写 cpus.rs（CpuProfile 由枚举改为结构）
-fdt	logical-id-unmasked	kernel/src/fdt/cpus.rs	79	kernel/src/fdt/cpus.rs:79	id_of(self, mpidr & AFFINITY_MASK)	CpuProfile::logical_id	yes	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；#72 改写 cpus.rs；行号未变
+fdt	find-available-touch-at-end	kernel/src/fdt/hand_over/selection.rs	45	kernel/src/fdt/pi5/selection.rs:45	if touches(span, candidate) && (!touched || span.start + span.size > end) {	BootMemory::find_available	yes	#72 改写；末端相接的比较在 span.rs:53（below_end，自 :51 起），经 overlaps（:60）、touches（:65）由 selection.rs:34、:38、:45 调用，touches 另由 hand_over.rs:69、:236 调用；锚点取调用处（保留区一处）
+fdt	cpus-repeated-id-accepted	kernel/src/fdt/cpus.rs	193	kernel/src/fdt/cpus.rs:193	if ids & (1 << id) != 0 {	Fdt::discover_cpus	yes	#72 改写 cpus.rs（CpuProfile 由枚举改为结构）
+fdt	logical-id-unmasked	kernel/src/fdt/cpus.rs	76	kernel/src/fdt/cpus.rs:79	id_of(self, mpidr & AFFINITY_MASK)	CpuProfile::logical_id	yes	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；#72 改写 cpus.rs 时行号未变
 fdt	cells-high-cell-dropped	kernel/src/fdt.rs	515	kernel/src/fdt.rs:458	    format::u64_at(bytes, 0)	cells_u64	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	translate-first-window	kernel/src/fdt/translation.rs	229	kernel/src/fdt/translation.rs:229	            if seen {	AddressMap::to_parent	no	—
 fdt	reg-low-4gib-unchecked	kernel/src/fdt/translation.rs	43	kernel/src/fdt/translation.rs:43	    check_width(span, address_cells)?;	Reg::new	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；check_width 的调用处只在 reg_entry（Reg::new 经 check_reg 到达）
@@ -22,8 +22,8 @@ fdt	plan-boot-storage-off-by-one	kernel/src/fdt/plan.rs	195	kernel/src/fdt/plan.
 fdt	plan-boot-storage-inward	kernel/src/fdt/plan.rs	150	kernel/src/fdt/plan.rs:150	let pages = pages_of(boot[index])?;	MemoryPlan::all_ram	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记；pages_of 另由 add_firmware 调用；锚点取启动存储一处
 fdt	plan-window-outside-ram	kernel/src/fdt/plan.rs	230	kernel/src/fdt/plan.rs:230	if !plan.contains_ram(window) {	MemoryPlan::new	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	available-ranges-past-reservation	kernel/src/fdt/plan/available.rs	39	kernel/src/fdt/plan/available.rs:39	let start = reservations[index].start;	MemoryPlan::available_ranges	no	—
-fdt	permits-backing-all-banks	kernel/src/fdt/plan.rs	360	kernel/src/fdt/plan.rs:361	in_one_range(self.managed_banks(), range) && self.is_available(range)	MemoryPlan::permits_backing	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
-fdt	managed-bytes-of-banks	kernel/src/fdt/plan.rs	344	kernel/src/fdt/plan.rs:345	sum_sizes(self.managed_banks())	MemoryPlan::managed_bytes	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
+fdt	permits-backing-all-banks	kernel/src/fdt/plan.rs	365	kernel/src/fdt/plan.rs:361	in_one_range(self.managed_banks(), range) && self.is_available(range)	MemoryPlan::permits_backing	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
+fdt	managed-bytes-of-banks	kernel/src/fdt/plan.rs	349	kernel/src/fdt/plan.rs:345	sum_sizes(self.managed_banks())	MemoryPlan::managed_bytes	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	span-new-wraps	kernel/src/fdt/span.rs	16	kernel/src/fdt/span.rs:16	        match start.checked_add(size) {	Span::new	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
 fdt	span-contains-end-off-by-one	kernel/src/fdt/span.rs	35	kernel/src/fdt/span.rs:35	Ok(self.start <= other.start && other_end <= end)	Span::contains	no	—
 fdt	max-property-name-off-by-one	kernel/src/fdt.rs	74	kernel/src/fdt.rs:73	pub const MAX_PROPERTY_NAME: u64 = 64;	Fdt::parse	no	2026-11-26 计划变更恢复登记；2026-11-25 计划变更移出登记
@@ -39,9 +39,9 @@ page-tables	map-page-store-before-fence	kernel/src/page_tables/write.rs	126	kern
 page-tables	map-block-over-table	kernel/src/page_tables/write.rs	190	kernel/src/page_tables/write.rs:190	if is_valid(entry) && type_bits(entry) != BLOCK {	Tables::map_block	no	—
 page-tables	map-block-output-unaligned	kernel/src/page_tables/write.rs	166	kernel/src/page_tables/write.rs:166	check_physical(pa, BLOCK_SIZE, bits)?;	Tables::map_block	no	—
 page-tables	unmap-without-invalidate	kernel/src/page_tables/write.rs	214	kernel/src/page_tables/write.rs:214	Step::Invalidate(va)	Tables::unmap_page	no	—
-page-tables	unmap-page-of-block	kernel/src/page_tables/walk.rs	182	kernel/src/page_tables/walk.rs:182	if !is_valid(entry) || type_bits(entry) == BLOCK {	Tables::unmap_page	no	page_leaf 另由 lookup_page 调用
-page-tables	kernel-map-guard-unchecked	kernel/src/page_tables/boot.rs	135	kernel/src/page_tables/boot.rs:135	if pa < check.reach || guard {	page_tables::kernel_map	no	—
-page-tables	direct-map-tables-off-by-one	kernel/src/page_tables.rs	624	kernel/src/page_tables.rs:624	let check = direct::check_usable(set, memory.available_ranges(), base, bits)?;	page_tables::direct_map	no	锚点取 direct_map 的核对；写阶段的容量比较在 boot.rs:170 的 write_phase，kernel_map 共用
+page-tables	unmap-page-of-block	kernel/src/page_tables/walk.rs	182	kernel/src/page_tables/walk.rs:182	if !is_valid(entry) || type_bits(entry) == BLOCK {	Tables::unmap_page	no	page_leaf 另由 lookup_page 调用；登记的改法不在锚点处，在 write.rs:213 的 unmap_page（先查二级项，是块就清掉它并作废 va），lookup_page 不受影响
+page-tables	kernel-map-guard-unchecked	kernel/src/page_tables/boot.rs	136	kernel/src/page_tables/boot.rs:135	if pa < check.reach || guard {	page_tables::kernel_map	no	—
+page-tables	direct-map-tables-off-by-one	kernel/src/page_tables.rs	624	kernel/src/page_tables.rs:624	let check = direct::check_usable(set, memory.available_ranges(), base, bits)?;	page_tables::direct_map	no	锚点取 direct_map 的核对；写阶段的容量比较在 boot.rs:172 的 write_phase，kernel_map 共用；登记的改法在这一处
 page-tables	direct-map-block-past-range	kernel/src/page_tables/boot/direct.rs	21	kernel/src/page_tables/boot/direct.rs:21	if pa % BLOCK_SIZE == 0 && end - pa >= BLOCK_SIZE {	page_tables::direct_map	no	—
 page-tables	new-extents-off-by-one	kernel/src/page_tables/ownership.rs	269	kernel/src/page_tables/ownership.rs:269	if used >= E {	Ownership::new	no	—
 page-tables	new-exclusion-inward	kernel/src/page_tables/ownership.rs	220	kernel/src/page_tables/ownership.rs:220	let down = exclusion.start & !(PAGE_SIZE - 1);	Ownership::new	no	—
@@ -54,6 +54,6 @@ page-tables	initialized-ignores-failure	kernel/src/page_tables/ownership/receipt
 page-tables	publish-ignores-state	kernel/src/page_tables/ownership/receipts.rs	86	kernel/src/page_tables/ownership/receipts.rs:86	match self.find_held(owner, allocation, HoldState::Reserved) {	Ownership::publish	no	—
 page-tables	cancel-after-attempt	kernel/src/page_tables/ownership/receipts.rs	110	kernel/src/page_tables/ownership/receipts.rs:110	if reservation.attempted {	Ownership::cancel	no	—
 page-tables	release-without-merge	kernel/src/page_tables/ownership/receipts.rs	69	kernel/src/page_tables/ownership/receipts.rs:69	HoldState::Published)?;\n        self.extent_count = merge_freed(	Ownership::release	no	merge_freed 另由 cancel 调用；锚点含 release 的前一行
-page-tables	release-stale-generation	kernel/src/page_tables/ownership/receipts.rs	180	kernel/src/page_tables/ownership/receipts.rs:180	&& generation == allocation.generation	Ownership::release	no	holds_as 由 find_held 为 release、publish 与 cancel 共用
+page-tables	release-stale-generation	kernel/src/page_tables/ownership/receipts.rs	180	kernel/src/page_tables/ownership/receipts.rs:180	&& generation == allocation.generation	Ownership::release	no	holds_as 经 held_extent 由 find_held 为 validate、release、publish 与 cancel 共用
 page-tables	owner-last-excluder	kernel/src/page_tables/ownership.rs	369	kernel/src/page_tables/ownership.rs:369	if touches_page(record.range, page) && precedes(record.owner, first) {	Ownership::owner	no	—
 page-tables	stats-reserved-as-free	kernel/src/page_tables/ownership.rs	393	kernel/src/page_tables/ownership.rs:393	if is_free(extents[index].holding) {	Ownership::stats	no	—

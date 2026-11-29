@@ -1,0 +1,8 @@
+id	criterion	counted	item	location	change	check	source
+F1	D5	no	feature 文档	`docs/features/framework/controls.md`（暂名）	基础控件、公式编辑控件、结果视图三节，编号需求各附测试名；Limits（视图上限、空位画法、不处理的命令与滚动键）与运行命令；不写计划编号（RD21）	相对链接有效	koine@49149166:plans/kosmo-0.1.md:297「D5：feature 文档」；koine@49149166:plans/kosmo-0.1.md:75「kosmo 文档不写计划的任务、接口、能力、阶段编号与代码」
+F2	D5	no	范围页行	`docs/scope.md` 的 “Math input and formula editing”	已是 `partial`，加公式编辑控件一句与 F1 的链接	与 F1 同一个 PR	koine@49149166:plans/kosmo-0.1.md:297「`docs/scope.md` 的 Math input 与 Result display 两行的链接更新」；kosmo@881cc3a:docs/scope.md:101「| Math input and formula editing |」
+F3	D5	no	范围页行	“Result display”	`planned` 改为 `partial`，加结果视图一句与 F1 的链接	与 F1 同一个 PR	kosmo@881cc3a:docs/scope.md:102「| Result display |」
+F4	-	no	范围页行（随改）	“Controls”	`planned` 改为 `partial` 并链接 F1：kosmo 范围页自己的规则，不计入 D5（RD21）	与 F1 同一个 PR	kosmo@881cc3a:docs/scope.md:25「A change that delivers a feature document under」；kosmo@881cc3a:docs/scope.md:100「| Controls |」
+F5	D5	no	组件表	`docs/architecture.md` 的 Basic controls、Math controls 两行；Exact display 一行（UD-64，Q2，OD-U39）	`planned` 换成 F1 与测试的位置	-	kosmo@881cc3a:docs/architecture.md:4216「Evidence is `planned` until the component is delivered」；kosmo@881cc3a:docs/architecture.md:4243「| Basic controls |」；kosmo@881cc3a:docs/architecture.md:4229「| Exact display |」
+F6	-	no	随改的文档	架构页回退分支一句（UD-77）与 Framework 中控件一段；README、AGENTS 中列 crate 的 “so far” 一类说法；CONTRIBUTING 的 layout 与金样两节	与实现一致	-	kosmo@881cc3a:docs/architecture.md:178「fallback arm that reports "no linear form", unreachable in the first」；kosmo@881cc3a:docs/architecture.md:957「The formula editing control turns the commands of key presses into」
+C1	D5	no	托管 CI	PR 与 main 上的 `cargo xtask check`	通过，运行 ID 写入批次记录	-	koine@49149166:plans/kosmo-0.1.md:297「PR 与 main 上的托管 CI 通过。V：无（A0）」
