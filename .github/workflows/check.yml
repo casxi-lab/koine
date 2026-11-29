@@ -8,7 +8,9 @@
 # 提交（github.sha，第一父为 main 的头，第二父为 PR 的 head），推送时读推送到 main 的提交；另以匿名
 # 克隆读四个公开的组件仓库。error 级诊断为 0，且 warning 与所读提交上仓库根的登记表
 # extractor-warnings.tsv 逐条相符（登记表之外的 warning、过期的登记行与发现编号未定义的行都为 0）
-# 才通过；info 不挡。
+# 才通过；info 不挡。之后装 Python 与 .venv（写法同作业 check），运行两个解析器的比较（入口
+# atlas/ci/compare.ts）：仓库根的 scripts/parser_facts.py 与 atlas/ 从同一提交与上一步的数据包读出的
+# 比较项逐项相同才通过；步骤“抽取器”失败时比较照常运行，一次运行报出两道门的结果。
 # action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
@@ -165,3 +167,26 @@ jobs:
       - name: 抽取器
         working-directory: atlas
         run: npm run -s ci-extract -- --rev "$GITHUB_SHA" --work "$RUNNER_TEMP/atlas-ci"
+
+      # 以下三步在前面的步骤失败时照常运行。3.14 与 --only-binary 同作业 check 的两步。
+      - name: 装 Python 3.14
+        if: ${{ !cancelled() }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: 按 requirements.txt 装 .venv
+        id: venv
+        if: ${{ !cancelled() }}
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check --no-input \
+            --require-hashes --only-binary=:all: -r requirements.txt
+
+      # 取出所读提交的树，以 .venv 运行其中的 scripts/parser_facts.py，与上一步写出的数据包逐项比较；
+      # 每项一行，其后逐条列出只在一侧的元组，任一项不同、Python 一侧失败或没有数据包时以 1 结束。
+      - name: 两个解析器的比较
+        if: ${{ !cancelled() && steps.venv.outcome == 'success' }}
+        working-directory: atlas
+        run: npm run -s ci-compare -- --rev "$GITHUB_SHA" --data "$RUNNER_TEMP/atlas-ci/data" --work "$RUNNER_TEMP/atlas-compare"
