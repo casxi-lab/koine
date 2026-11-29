@@ -1,0 +1,154 @@
+location	category	disposition	reason
+README.md:16	entry	out	入口页的导航链接（所选为 (ii) 时照迁移的例外只改路径，D1）
+docs/architecture/application-platform.md:98	architecture	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+docs/architecture/interfaces.md:39	architecture	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+docs/architecture/interfaces.md:72	architecture	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+docs/architecture/microkernel.md:25	architecture	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+docs/architecture/standard-library-support.md:134	architecture	out	System 或 CAS 的旧编号对照（冻结、已归档），不是 krepi 的对照表
+docs/governance/documents.md:80	governance	out	System 或 CAS 的旧编号对照（冻结、已归档），不是 krepi 的对照表
+docs/governance/documents.md:88	governance	D3	说对照表是现行的登记处、生命周期 active；照 D1 所选改写
+docs/governance/metadata.md:199	governance	D3	开工记录合并之后的计划变更：krepi 的迁移对照为对照表中该次的一节；照 D2 改写
+docs/governance/proof-development.md:147	governance	out	查旧 System 编号或承接的旧任务的去向，退役之后照旧
+docs/governance/task-scoping.md:10	governance	out	任务边界规则的导言或读法表说明，不点名 krepi 对照表
+docs/governance/task-scoping.md:30	governance	out	TS-06 条文正文（任务行 D3：TS 条文正文不改）
+docs/governance/task-scoping.md:64	governance	out	任务边界规则的导言或读法表说明，不点名 krepi 对照表
+docs/governance/task-scoping.md:73	governance	out	TS-03 末句 krepi 一格引对照表 2026-11-08 一节作负责人决定的出处
+docs/governance/task-scoping.md:76	governance	D2	读法表 krepi 一列 TS-06 一格（同一行其他四格不涉及 krepi 对照表）
+docs/governance/tracking.md:29	governance	out	查旧 System 编号或承接的旧任务的去向，退役之后照旧
+docs/governance/tracking.md:39	governance	D3	kalyx、kosmo 与 kyto 不设旧编号对照、计划变更登记在历史记录一句以 krepi 登在对照表为对照；照 D2 改写
+docs/governance/tracking.md:54	governance	D3	取消的编号登记在阶段计划的取消的任务一节与旧编号对照；照 D2 改写
+plans/kalyx-0.2.md:356	stage-plan	out	记一次已做的随附变更登在对照表的节（已写成）
+plans/kalyx.md:32	project-plan	out	该项目自己的计划变更登记写法（不设旧编号对照）
+plans/kalyx.md:170	project-plan	out	记一次已做的随附变更登在对照表的节（已写成）
+plans/koine-0.1.md:11	stage-plan	out	koine 0.1 的不含与已关闭任务的任务行（不改）
+plans/koine-0.1.md:126	stage-plan	out	koine 0.1 的不含与已关闭任务的任务行（不改）
+plans/koine-0.1.md:150	stage-plan	out	koine 0.1 的不含与已关闭任务的任务行（不改）
+plans/koine-0.2.md:9	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:22	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:24	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:32	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:58	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:91	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:103	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:112	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:118	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:119	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:130	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:170	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-0.2.md:194	stage-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-target-scope.md:66	target-scope	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-target-scope.md:67	target-scope	D1	目标全集 D06 的按 M02 冻结一句：所选不是 frozen 时同一 PR 改（护栏 1）
+plans/koine-target-scope.md:147	target-scope	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/koine-target-scope.md:149	target-scope	D1	0.2 退出门的旧编号对照按 D06 冻结一句：与 D06 同一句话，随它改（设计定）
+plans/koine.md:64	project-plan	out	该项目自己的计划变更登记写法（不设旧编号对照）
+plans/koine.md:73	project-plan	out	koine 的阶段计划、交付计划或目标全集对本任务与对照表的提及（任务行、门与队列不改）
+plans/kosmo-0.1.md:13	stage-plan	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/kosmo-0.1.md:110	stage-plan	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/kosmo-target-scope.md:3	target-scope	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/kosmo.md:32	project-plan	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/kosmo.md:116	project-plan	out	该项目自己的计划变更登记写法（不设旧编号对照）
+plans/kosmo.md:229	project-plan	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/krepi-0.1.md:3	stage-plan	out	查旧 System 编号或承接的旧任务的去向，退役之后照旧
+plans/krepi-0.1.md:224	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-0.1.md:225	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-0.1.md:231	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-0.1.md:232	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-0.1.md:248	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-0.1.md:249	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-0.1.md:384	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-0.1.md:388	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-0.1.md:406	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-0.1.md:407	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-0.1.md:544	stage-plan	D3	作废编号只出现在本节与对照表的作废表中；照 D2 改写
+plans/krepi-0.1.md:596	stage-plan	out	krepi 0.1 的任务行或推进队列说明引对照表已写成的节作出处（任务行不改，D3 的脚本核对）
+plans/krepi-id-migration.md:1	ledger	D1	对照表的页首：写明退役的提交与以后的去处
+plans/krepi-id-migration.md:1215	ledger	out	对照表已写成的节（不含：不改写；不属于 koine（项目边界））
+plans/krepi-id-migration.md:1674	ledger	out	对照表已写成的节（不含：不改写；不属于 koine（项目边界））
+plans/krepi-id-migration.md:1678	ledger	out	对照表已写成的节（不含：不改写；不属于 koine（项目边界））
+plans/krepi-id-migration.md:1834	ledger	out	对照表已写成的节（不含：不改写；不属于 koine（项目边界））
+plans/krepi-id-migration.md:1875	ledger	out	对照表已写成的节（不含：不改写；不属于 koine（项目边界））
+plans/krepi-id-migration.md:1957	ledger	out	对照表已写成的节（不含：不改写；不属于 koine（项目边界））
+plans/krepi-id-migration.md:1991	ledger	out	对照表已写成的节（不含：不改写；不属于 koine（项目边界））
+plans/krepi-id-migration.md:2347	ledger	out	对照表已写成的节（不含：不改写；不属于 koine（项目边界））
+plans/krepi-id-migration.md:2431	ledger	out	对照表已写成的节（不含：不改写；不属于 koine（项目边界））
+plans/krepi-id-migration.md:2441	ledger	out	对照表已写成的节（不含：不改写；不属于 koine（项目边界））
+plans/krepi-target-scope.md:5	target-scope	out	查旧 System 编号或承接的旧任务的去向，退役之后照旧
+plans/krepi-target-scope.md:119	target-scope	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/krepi-target-scope.md:683	target-scope	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/krepi-target-scope.md:775	target-scope	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/krepi-target-v0.9.md:53	target-scope	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/krepi.md:11	project-plan	out	查旧 System 编号或承接的旧任务的去向，退役之后照旧
+plans/krepi.md:56	project-plan	D3	取消的编号只登记在取消的任务一节与对照表的作废编号表；照 D2 改写
+plans/krepi.md:57	project-plan	out	文件位置的说明（所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/krepi.md:260	project-plan	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/krepi.md:280	project-plan	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/kyto-0.1.md:112	stage-plan	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+plans/kyto-0.1.md:140	stage-plan	out	记一次已做的随附变更登在对照表的节（已写成）
+plans/kyto.md:76	project-plan	out	该项目自己的计划变更登记写法（不设旧编号对照）
+plans/kyto.md:196	project-plan	out	引对照表已写成的一节作出处（链接；所选为 (ii) 时照迁移的例外只改路径，D1）
+progress/README.md:15	overview	out	查旧 System 编号或承接的旧任务的去向，退役之后照旧
+progress/projects/koine-0.1.md:68	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:74	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:96	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:99	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:100	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:101	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:102	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:103	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:142	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:202	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:205	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:223	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.1.md:232	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.2.md:94	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/koine-0.2.md:95	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:4	status	out	状态页页首说作废编号见对照表，退役之后不全；本任务不改状态页，登记 DD-154
+progress/projects/krepi-0.1.md:41	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:56	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:57	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:158	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:159	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:163	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:177	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:179	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:202	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:215	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:220	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:228	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:233	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:245	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:286	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:293	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:295	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:370	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:375	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:379	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:391	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:402	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:404	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:406	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:418	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:429	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:437	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:438	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:446	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:455	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:460	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:464	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:467	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:468	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:478	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/krepi-0.1.md:479	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+progress/projects/kyto-0.1.md:108	status	out	状态页（不含：状态页的改写；0.2 计划依赖一节写 D06 不改状态页）
+scripts/check_krepi_stages.py:37	check	D2	check_krepi_stages.py 页首说明中作废编号的来源
+scripts/check_krepi_stages.py:219	check	D2	KREPI 的 cancelled_tables（对照表的作废编号一节）
+scripts/test_check_documents.py:79	check	out	类别表的测试用例，与登记处无关
+scripts/test_krepi_stages.py:64	check	D2	以对照表的作废编号表为样例的测试
+scripts/test_krepi_stages.py:65	check	D2	以对照表的作废编号表为样例的测试
+scripts/test_krepi_stages.py:468	check	D2	以对照表的作废编号表为样例的测试
+scripts/test_krepi_stages.py:801	check	D2	以对照表的作废编号表为样例的测试
+scripts/test_krepi_stages.py:1089	check	D2	以对照表的作废编号表为样例的测试
+templates/plan-change-record.md:12	template	D3	开工时的计划变更：krepi 在旧编号对照加一节、另写本记录可选；照 D2 改写
+templates/plan-change-record.md:27	template	D3	krepi 的变更另登记在对照表；照 D2 改写
+tools/skills/koine-plan-change/SKILL.md:13	tool	D5	koine-plan-change 第 5 步：krepi 的变更还要登进对照表（D5-01）
+tools/skills/koine-plan-change/SKILL.md:14	tool	D5	koine-plan-change 第 6 步：krepi 的迁移对照是对照表（D5-02）
