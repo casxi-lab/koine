@@ -1,0 +1,13 @@
+# krepi 目标全集：代码目录
+
+样例（两个解析器的比较）：krepi 一组的代码表。
+
+## 代码目录
+
+### KO 内核对象
+
+| 代码 | 名称 | 所挂条目 | 验证等级 | 落点 |
+| --- | --- | --- | --- | --- |
+| [KO01](../docs/research/krepi-target/ko-objects.md#ko01-对象接入) | 对象接入 | — | — | 0.2 |
+| [KO02](../docs/research/krepi-target/ko-objects.md#ko02-线程) | 线程对象 | — | — | 0.2 |
+| [KO03](../docs/research/krepi-target/ko-objects.md#ko03-端口) | 端口 | — | — | 0.2 |

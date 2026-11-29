@@ -1,0 +1,12 @@
+# kyto 目标全集
+
+样例（两个解析器的比较）：kyto 一组的代码表。
+
+## 代码目录
+
+### S 显示
+
+| 代码 | 名称 | 归属 | 落点 |
+| --- | --- | --- | --- |
+| [S01](../docs/research/kyto-target/s-display.md#s01-屏的类型) | 屏的类型 | 共用 | 0.1 |
+| [S02](../docs/research/kyto-target/s-display.md#s02-显示接口) | 显示接口 | 共用 | 0.1 |
