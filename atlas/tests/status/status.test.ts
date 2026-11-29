@@ -380,6 +380,32 @@ describe('historical and future formats', () => {
     expect(p.diagnostics).toEqual([]);
   });
 
+  // OD-D108: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+  const KOINE_02 = 'progress/projects/koine-0.2.md';
+  const odTables = (open: string[], decided: string[], intro: string[] = []) => [
+    '# koine 0.2 阶段：当前状态', '', '## 待负责人决定', '', ...intro, '',
+    '| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |', '| --- | --- | --- | --- |', ...open, '',
+    '### 已决定', '', '| 编号 | 决定日期 | 结论 | 记入 |', '| --- | --- | --- | --- |', ...decided, '',
+  ].join('\n');
+
+  it('reads three-digit owner-decision rows in both tables; a four-digit id is od-bad-id (OD-D108)', () => {
+    const p = parseStatusPage(odTables(
+      ['| OD-D109 | 甲还是乙 | `koine/0.2/A00/T01` D1 | 推荐甲 |', '| OD-D1000 | 丙 | — | — |'],
+      ['| OD-D98 | 2026-11-28 | 现在开工 | — |', '| OD-D108 | 2026-11-28 | 放宽为 2–3 位数字 | — |', '| `OD-D1001` | 2026-11-28 | 丁 | — |'],
+    ), sourceRef('casxi-build', SHA, KOINE_02));
+    expect(p.ownerDecisions.map(o => [o.id, o.state])).toEqual([['OD-D109', 'open'], ['OD-D98', 'decided'], ['OD-D108', 'decided']]);
+    expect(od(p, 'OD-D109').tasks).toEqual(['koine/0.2/A00/T01']);
+    expect(p.diagnostics.filter(d => d.code === 'od-bad-id').map(d => d.message)).toEqual(['owner decision id "OD-D1000"', 'owner decision id "OD-D1001"']);
+  });
+
+  it('expands an owner-decision range across two and three digits in the intro (OD-D108)', () => {
+    const p = parseStatusPage(odTables([], [], ['OD-D99–OD-D101 已由 [ADR-0066](../../docs/decisions/0066-koine-page-split-review.md) 作出结论。']),
+      sourceRef('casxi-build', SHA, KOINE_02));
+    expect(p.ownerDecisions.map(o => [o.id, o.state, o.decidedBy])).toEqual([
+      ['OD-D99', 'decided', ['ADR-0066']], ['OD-D100', 'decided', ['ADR-0066']], ['OD-D101', 'decided', ['ADR-0066']],
+    ]);
+  });
+
   it('takes project and stage from the options over the path', () => {
     const p = parseStatusPage(fixture('kyto-0.1.md'), sourceRef('casxi-build', SHA, 'snapshot.md'), { project: 'kyto', stage: '0.1', registers: false });
     expect(p.page.version).toBe('kyto@0.1');
@@ -536,7 +562,7 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractStatus on casxi-build at its head', 
       expect(r.diagnostics.filter(d => d.level === 'error')).toEqual([]);
       expect(Object.keys(r.status).length).toBeGreaterThan(200);
       expect(r.pages.filter(p => !p.archived).every(p => p.updated !== undefined && p.version !== undefined)).toBe(true);
-      for (const e of r.entities) expect(e.id).toMatch(/^(?:[A-Z]{2}-\d{2,3}|OD-[A-Z]?\d{2}|sample:[a-z]+:\d+)$/);
+      for (const e of r.entities) expect(e.id).toMatch(/^(?:[A-Z]{2}-\d{2,3}|OD-[A-Z]?\d{2,3}|sample:[a-z]+:\d+)$/);
     } finally {
       opened.close();
     }

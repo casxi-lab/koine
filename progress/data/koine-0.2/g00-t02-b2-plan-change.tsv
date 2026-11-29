@@ -1,0 +1,16 @@
+location	category	before	after	basis
+plans/koine-0.2.md:120	变更	D2：开工提交上已有的（清单 @ 开工提交，共 N 处；koine@ea7f9aa9 上现行页 53 处、ADR 与历史记录 18 处，见 0.1 的 DD-30）列为已知、不报	另含开工之后到批 2 的 head 之间新加在历史记录与 ADR 中、不能改写的（逐处列入附表 g00-t02-b2-merged.tsv，不进分母；OD-D87，链接本记录）；判据仍为 D1–D5，分母仍为 3,247	OD-D87
+citations-known.tsv:2967	变更	-	progress/history/krepi/2026-11-27-f00-t09-batch1.md 中 CONTRIBUTING.md:22–28（koine#720），origin 为 od-d87	OD-D87
+citations-known.tsv:2968	变更	-	progress/history/krepi/2026-11-27-f00-t09-start.md 中 CONTRIBUTING.md:22–28（koine#718），origin 为 od-d87	OD-D87
+citations-known.tsv:2969	变更	-	同上一行的第 2 处	OD-D87
+citations-known.tsv:2970	变更	-	同上一行的第 3 处	OD-D87
+citations-known.tsv:2971	变更	-	progress/history/krepi/2026-11-27-f00-t09-start.md 中 CONTRIBUTING.md:78–80（koine#718），origin 为 od-d87	OD-D87
+progress/projects/koine-0.2.md:25	变更	状态行链接开工、批 1 与比较提案	另链接本记录（与批 2 记录同一格）	规则推出
+plans/koine-0.2.md:19	计数与摘要	本页的 11 个任务	不变：不新增、不取消任务，里程碑与任务数不变（页首、阶段门、里程碑表、交付计划版本表、目标全集与状态页的里程碑表都不改）	规则推出
+plans/koine-0.2.md:51	适用范围	DA 适用 koine/0.2/G00/T00–koine/0.2/G00/T02	不变	规则推出
+plans/koine-0.2.md:98	依赖	链深 3（koine/0.2/C00/T00）	不变：不改验收依赖	规则推出
+plans/koine-0.2.md:193	排序	第 4 位 koine/0.2/G00/T02	不变：不插入条目、不改位次；“下一步”的改动属批 2 本身，不由本变更引起	规则推出
+plans/koine-0.2.md:211	预算	仓库根的批 10 批，koine/0.2/G00/T02（2）	不变：并入不另加批，本 PR 就是该任务的批 2	规则推出
+plans/koine-target-scope.md:56	落点	Y05：0.2（koine/0.2/G00/T02）	不变	规则推出
+progress/data/koine-0.2/README.md:45	索引	-	加本表一行（第 45 行）与 g00-t02-b2-merged.tsv 一行（第 46 行）；批 2 记录的三张附表另有各自的行	规则推出
+-	别线引用	-	不变：本变更不改编号与位次，其他项目的页面中按位次或编号引用本任务的各处不受影响	规则推出

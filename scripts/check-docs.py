@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Validate local Markdown navigation, Casxi planning references, document front matter and categories,
-and the shape of the TS reading table (check_readings.py).
+the shape of the TS reading table (check_readings.py) and the "path:line" citations (check_citations.py).
 
 Only the front matter check (check_metadata.py) needs a third-party package, PyYAML, pinned with hashes
 in requirements.txt and installed into the repository's .venv (ADR-0042).
@@ -15,6 +15,7 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 from check_cas_records import validate_cas_records
+from check_citations import validate_citations
 from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
 from check_documents import RULES_PAGE, outside_repository, validate_documents
@@ -308,12 +309,15 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     errors.extend(metadata_errors)
     if warnings is not None:
         warnings.extend(metadata_warnings)
+    # Unpinned "path:line" citations of this repository's files outside the known list (ADR-0070).
+    citation_errors, citation_counts = validate_citations(root, docs)
+    errors.extend(citation_errors)
     return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count,
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
                     **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **kosmo_counts,
                     **kyto_counts, **koine_counts, **overview_counts, **record_counts, **metadata_counts,
-                    **document_counts, **reading_counts}
+                    **document_counts, **reading_counts, **citation_counts}
 
 
 def main() -> int:

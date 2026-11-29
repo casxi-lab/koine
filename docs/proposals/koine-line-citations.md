@@ -1,9 +1,10 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: koine/0.2/G00/T02
 batch: 1
 criteria: [D1, D2, D4]
+decided_by: [ADR-0070]
 ---
 
 # koine 行号引文的写法与承接任务列的改归：比较提案
@@ -12,6 +13,7 @@ criteria: [D1, D2, D4]
 - **判据与分母**：任务行见 [0.2 阶段计划](../../plans/koine-0.2.md#koine02g00-复核与写法决策)；细化与分母见 [开工记录](../../progress/history/koine/2026-11-25-g00-t02-start.md#冻结判据)：D2 的已知清单 3,247 处（[`g00-t02-d2-known.tsv`](../../progress/data/koine-0.2/g00-t02-d2-known.tsv)）。三个候选、三处与 D4 两种情形的起点都照开工记录，本提案只写各格的内容。
 - **基线**：D1、D2 的识别与计数在开工提交 koine@`287e5dad` 上（`atlas/` 之外的 Markdown 1,140 份）；开工之后的重扫与配对、代码位置与 D4 的现状在 main koine@`91adf962` 上（1,187 份）。下文的行号引文都钉在所读的提交。
 - **证据**：数据代理照开工记录的口径读出（只读 git 对象，探针只导入 worktree 中原有的代码，不写仓库），命令、脚本副本、原始输出与 `sha256.txt` 在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-02/g00-t02/b1/readings/`（不入库）；长清单入库为 `progress/data/koine-0.2/g00-t02-b1-*.tsv`（[数据目录](../../progress/data/koine-0.2/README.md)），出处与 SHA-256 见 [批 1 记录](../../progress/history/koine/2026-11-28-g00-t02-batch1.md)。标“补充”的数不在开工记录的口径内，只作对照；写作者另算的补充在同一工件目录的 `writer/`。
+- **决定**：负责人 2026-11-28 选 D1 的 (a) 钉提交（OD-D93）与 D4 的 (B) DEFERRED 行移回上表（OD-D94），都是推荐项；写进 [ADR-0070](../decisions/0070-koine-line-citations.md)（`koine/0.2/G00/T02` 批 2）。本提案的正文照批 1 原样保留。
 - **用语**：“钉提交”指路径之前紧挨着 `[<键>@]<7–40 位十六进制>:`（开工记录 D2“钉了提交的”一条）；“清单”指 D2 的已知清单；“本仓库的引文”指路径解析得到本仓库文件的“路径:行”，其余的是“实现仓库的引文”；“页首钉住”指页首一句写明行号按某个提交（开工记录 D1 的读法，工件目录 `readings/d1-heads/page_heads.py`），分 fixed（写明提交）、live（写“行号按本文所在的提交核对”）与 none。
 
 ## 读数一览
