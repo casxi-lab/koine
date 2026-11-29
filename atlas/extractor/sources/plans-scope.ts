@@ -15,8 +15,9 @@
 //   kept as written and 归属 is not read (parseKytoCodes).
 //
 // Each code in the `codes` field of a domain document of a target-research group with a code table
-// (krepi, kosmo and kyto) must be the code entry that links the file's section for it, else
-// `research-code-unmatched` (researchCodes, on the bundle's documents).
+// (krepi, kosmo and kyto) must be the code entry that links the file's section for it, and each code
+// entry that links the file must have its code in `codes`, else `research-code-unmatched`
+// (researchCodes, on the bundle's documents).
 //
 // Relations (scopeRelations, krepiCrossProject): 「name」 references in 前提 cells and the krepi
 // 跨项目条目 table become target-scope edges between scope items, tasks and milestones.
@@ -397,9 +398,13 @@ export function parseKytoCodes(doc: MdDoc, path: string, ctx: ParseCtx): ScopePa
  * anchor of the file's section for C (its first level-2 or level-3 heading that starts with C, by the
  * Doc's heading anchors). Every (file, code) that is not is one warning `research-code-unmatched` at
  * the file, saying why: no such entry, no such section in the file, or the entry links no research
- * section, another file or another anchor. A group without a code table (the CAS target research) is
- * not checked; without the group table (`groups` undefined) nothing is. The other direction (a row of
- * the code table that links the file with a code its `codes` lacks) is not checked here.
+ * section, another file or another anchor. The other direction is checked too: each code entry of the
+ * group whose research link is this file (any anchor) must have its code in `codes`, else one warning
+ * `research-code-unmatched` per (file, code), "<file>: the code table links <code> to this file
+ * (<entry> → <link>), but codes does not list it". The two messages are what ci/facts.ts reads as the
+ * two directions of the comparison item code-unmatched, so their start is kept as it is. A group
+ * without a code table (the CAS target research) is not checked; without the group table (`groups`
+ * undefined) nothing is.
  */
 export function researchCodes(docs: readonly Entity[], entities: readonly Entity[], groups: readonly ResearchGroup[] | undefined): Diagnostic[] {
   const out: Diagnostic[] = [];
@@ -423,6 +428,15 @@ export function researchCodes(docs: readonly Entity[], entities: readonly Entity
               : entry.research.anchor !== section.anchor ? `${id} links another anchor (${link}, the section is #${section.anchor})`
                 : undefined;
       if (why) out.push(diag('warning', 'research-code-unmatched', `${d.path}: codes lists ${code}, but ${why}`, d.src));
+    }
+    const listed = new Set(d.fields.codes);
+    const linked = new Set<string>();
+    for (const entry of codes.values()) {
+      const code = entry.code;
+      if (entry.project !== at.project || !code || entry.research?.path !== d.id || listed.has(code) || linked.has(code)) continue;
+      linked.add(code);
+      const link = `${entry.research.path}${entry.research.anchor ? `#${entry.research.anchor}` : ''}`;
+      out.push(diag('warning', 'research-code-unmatched', `${d.path}: the code table links ${code} to this file (${entry.id} → ${link}), but codes does not list it`, d.src));
     }
   }
   return out;
