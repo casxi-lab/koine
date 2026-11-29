@@ -12,8 +12,9 @@
 //   milestone and task entities of the stage plans plans/<project>-<x.y>.md of krepi, kalyx,
 //   kosmo, kyto and koine (their source is the plan); cancelled tasks are those whose work is
 //   CANCELLED; deps are the task's dependencies on IDs of its own project;
-// - findings, finding-assignees: the finding entities present on the status pages of those stages
-//   (state upper-cased), and their assignees;
+// - findings, finding-assignees: the finding entities present on the status pages
+//   progress/projects/<project>-<x.y>.md of the stages whose plan file is in the bundle (state
+//   upper-cased), and their assignees;
 // - od-open, od-decided: the owner-decision entities present on those status pages, from an open
 //   row and from a `### 已决定` row;
 // - overview: the diagnostics readme-record-link, readme-state-value and readme-state-stale at
@@ -84,9 +85,12 @@ export function extractorFacts(entities: readonly Entity[], diagnostics: readonl
   const es = entities as readonly Loose[];
   const fromBuild = (e: { src?: { repo?: string } }) => e.src?.repo === BUILD;
 
+  // The stages are the stage plan files the bundle has (as parser_facts.py globs plans/), not only those
+  // whose milestones and tasks were read.
   const stages = new Set<string>();
   for (const e of es) {
-    if ((e.kind === 'milestone' || e.kind === 'task') && fromBuild(e) && planStage(e.project, e.src?.path) === e.version) stages.add(e.version);
+    const m = fromBuild(e) ? /^plans\/([a-z]+)-(\d+\.\d+)\.md$/.exec(e.src?.path ?? '') : null;
+    if (m && (COMPARED_PROJECTS as readonly string[]).includes(m[1])) stages.add(`${m[1]}@${m[2]}`);
   }
   for (const e of es) {
     if ((e.kind !== 'milestone' && e.kind !== 'task') || !fromBuild(e) || planStage(e.project, e.src?.path) !== e.version) continue;

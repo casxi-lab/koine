@@ -82,6 +82,12 @@ describe('extractorFacts', () => {
       { id: 'OD-M02', kind: 'owner-decision', project: 'kyto', number: 'OD-M02', present: true, stateSource: 'prose', src: src('progress/projects/kyto-0.1.md') },
       { id: 'OD-M03', kind: 'owner-decision', project: 'kyto', number: 'OD-M03', present: true, stateSource: 'decided-table', src: src('progress/projects/kyto-0.2.md') },
     ] as unknown as Entity[];
+    // A stage plan the bundle has, whose milestones and tasks were not read: its status page counts.
+    const empty = [
+      { id: 'plans/koine-0.9.md', kind: 'doc', project: 'koine', src: src('plans/koine-0.9.md') },
+      { id: 'DD-90', kind: 'finding', project: 'koine', version: 'koine@0.9', number: 'DD-90', state: 'deferred', present: true, src: src('progress/projects/koine-0.9.md') },
+    ] as unknown as Entity[];
+    expect(extractorFacts(empty, [], {}).findings).toEqual([['koine@0.9', 'DD-90', 'DEFERRED']]);
     const f = extractorFacts(es, [], {});
     expect(f['stage-milestones']).toEqual([['kyto@0.1', 'kyto/0.1/H00']]);
     expect(f['stage-tasks']).toEqual([['kyto@0.1', 'kyto/0.1/H00/T00']]);
