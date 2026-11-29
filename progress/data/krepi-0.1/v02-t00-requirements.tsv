@@ -1,0 +1,11 @@
+id	line	title	entries	contract	note
+OBJ-R01	52	Kinds and pools	ObjectTable::new、choose、counts	Object kinds and pools	-
+OBJ-R02	75	Generations and retirement	ObjectTable::choose、occupy、release、resolve、counts	Identities and generations	-
+OBJ-R03	98	Total resolution	ObjectTable::resolve、objects::validate_capacities	Identities and generations；Errors	-
+OBJ-R04	123	Choice of slots	ObjectTable::choose、occupy	Identities and generations；Determinism	-
+OBJ-R05	142	Capacity record	objects::validate_capacities、Capacities::allocations	Capacity record	检查 1 与 6 属 address-space 组件，启动接线中检查 1–2、5–6 的先后在启动接线（板 crate）中，不在本组件的入口内，对应表写明未覆盖的部分与承接者；检查 5 多取启动接线为其他持有者划出的页数（决定 2、4），本条“the storage fits the free memory”一句读作已含其他持有者，不改
+OBJ-R06	171	Storage carved at boot	Capacities::allocations、ObjectTable::new	Storage carved at boot	8 次分配的划出与 extent 的增量由启动接线做（契约 OPEN 表的 image::object_storage 一行），规格只给 allocations 的值；对应表写明未覆盖的部分与承接者
+OBJ-R07	197	Metadata quotas	QuotaRecord::check、charge、credit、split、merge、start_root、usage，Capacities::root_limits	Metadata quotas	-
+OBJ-R08	228	Conservation	QuotaRecord::charge、credit、split、merge、start_root、usage，ObjectTable::occupy、release	Metadata quotas	守恒的三句在组合层（表 OM 的 M22）的可达状态上无前提地陈述（决定 1）；occupy 与 release 自己不计费（契约 :515–519），计费在组合层的转换中
+OBJ-R09	252	Write-set transactions	WriteSet::stage、commit、discard 与表、配额记录的写入口	Write-set transactions；Check and execute	-
+OBJ-R10	275	No change on failure	入口表的每一行	Errors；Write-set transactions	-

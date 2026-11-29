@@ -1,0 +1,24 @@
+id	path	class	batch	estimate	cap	imports	criterion	content
+M01	verification/Krepi/Spec/Objects/Basic.lean	Lean 规格与性质	1	220	1,200	Lean 核心	D1	8 种对象、9 个错误、机器位宽（池号与代次 UInt64、槽号与容量字段 UInt32、配额 UInt64）、ObjectRef、Owner、分配类别、7 个配额项、常量 W = 64；8 个 owner 身份为参数，带“非零、两两不同”的前提
+M02	verification/Krepi/Spec/Objects/Capacities.lean	Lean 规格与性质	1	290	1,200	M01	D1	48 字节小端解码、检查 2–5 及其次序（检查 5 多取启动接线为其他持有者划出的页数，决定 2、4）、Capacities、allocations（8 次，条目大小与页大小为参数）、root_limits
+M03	verification/Krepi/Spec/Objects/Table.lean	Lean 规格与性质	1	380	1,200	M01、M02	D1	槽、池、计数、设备目录、ObjectTable.new、resolve、choose、occupy、release、counts
+M04	verification/Krepi/Spec/Objects/Quota.lean	Lean 规格与性质	1	260	1,200	M01	D1	QuotaRecord（7 项 × 上限、普通用量、控制用量）、check、charge、credit、split、merge、start_root、usage
+M05	verification/Krepi/Spec/Objects/WriteSet.lean	Lean 规格与性质	1	300	1,200	M03、M04	D1	键、条目、缓冲、stage、commit（带失败注入点参数）、discard、写回与审计计数
+M06	verification/Krepi/Spec/Objects/Tokens.lean	Lean 规格与性质	1	150	1,200	M05	D1	状态字段表 5 行“共享”字段写成持令牌的事务；单核时令牌由唯一的执行者平凡提供
+M07	verification/Krepi/Spec/Objects/Witnesses.lean	Lean 规格与性质	1	680	1,200	M01–M06	D4	成功见证 19、拒绝见证 20（表 OE）、错误优先级见证、“一律拒绝”“一律成功”的否定；检查 5 的新输入在边界上的见证；小输入以 decide 在本模块证完，登记为 specifications 条目（表 S 的 S13）
+M08	verification/Krepi/SpecProperties/Objects/Invariants.lean	Lean 规格与性质	1	830	1,200	M01–M06、M22	D2	不变量清单（结构良构与功能分开）；配额守恒的三句（占用互不相交、总和等于已分配、分出项的上限之和等于 root 的起始上限）在 M22 的可达状态上无前提地陈述（决定 1）；初始、保持与保持良构的陈述，组合层的每个转换各有保持定理
+M09	verification/Krepi/SpecProperties/Objects/Properties.lean	Lean 规格与性质	1	420	1,200	M01–M08、M22	D3	横切性质 ≤8 条的陈述，含“失败不改状态”（入口与组合层的转换都适用）
+M10	verification/Krepi/SpecTests/Objects/Builder.lean	Lean 规格测试	1	160	1,200	M01–M05、M22	D3	按契约 Notation 构造表：所设的容量字段，其余容量为 1、保留为 0，首个池号默认 1；另以组合层的转换构造可达状态
+M11	verification/Krepi/SpecTests/Objects/Stp.lean	Lean 规格测试	1	610	1,200	M01–M10、M22	D3	20 条 STP 的陈述（每条需求正反各 1）；OBJ-R08 的正反例取组合层的可达状态与只调 occupy、不计费的表（契约 :515–519）
+M12	verification/Krepi/SpecTests/Objects/Replay.lean	Lean 规格测试	1	650	1,200	M01–M10	D3	public def replay；每条适用向量至少 1 条 #guard（代表用例，字面输入与期望）；整份向量文件由重放驱动在本机核对（表 S 的 S14）
+M13	verification/Krepi/Proofs/Objects/	Lean 证明侧桩	1	550	830	Lean 核心、Mathlib（至少 Mathlib.Util.CountHeartbeats）、所证的规格模块（M01–M12、M22）	D2、D3、D5	规格 PR 只有计划态定理的 sorry 桩，按证明 PR 分在叶模块（执行者写定第 3 项），含组合层转换的保持定理
+M14	verification/Krepi/Proofs/Objects/	证明侧	2、3	8,000（6,000–12,000）	18,000	同 M13	D2、D3、D5	证明 PR 由 krau2 写；不在本窗口；组合层的保持定理与守恒约 +2,000 行（决定 1）
+M15	docs/domains/objects-capabilities/objects/specification.md	文档	1	1,050	1,600	-	D1、D2	Widths and quantifiers、Model（每个模块一节，含组合层与它不是目标的说明）、Design decisions（契约的读法、向量记法、向量处置）、Contract correspondence、Requirement correspondence（10 条）、Dependencies（组合层要由哪些组件的规格对齐）
+M16	docs/domains/objects-capabilities/objects/proof.md	文档	1	400	600	-	D4	Targets（objects，计划态；组合层不是目标）、前提、编译期守卫、代码形状、目标簇与预算、Trusted boundary、Unclosed dependencies、Mutants、Specification mutations、Qualification、Not proved
+M17	docs/domains/objects-capabilities/objects/contract.md	文档	1	约 90 行插入	135	-	D3、D6	vectors 块（新增类）与“没有 vectors 块”一句（文档类）；检查 5、validate_capacities 一段、错误表 InsufficientMemory 一行、测试义务的两处与 extent 记账（语义类，决定 2、4）；KD-145、KD-166、KD-174 中 objects 的几格与 KD-225 的 :104 一词（文档类，决定 2、7）；以及经审查的读法修订
+M18	docs/domains/objects-capabilities/objects/requirements.md	文档	1	约 30 行插入	45	-	D1	OBJ-R01–R10 的 Specification 与 Proof path 两栏（文档类，同 V01/T00 批 1）
+M19	docs/formal-verification.md	文档	1	约 20 行插入	30	-	D5、D6	Status、Lanes 与 Test vectors 中列举组件与道的句子
+M20	verification/vectors/objects-capabilities/objects.vectors	数据	1	约 230 行（objects-10 占 129）	350（只报告）	-	D3	每个适用用例一行（<vector>.<n>），数据，不计入陈述侧上限；契约的 vectors 块此时不写 replay
+M21	verification/statements.json、verification/targets.json、verification/lanes.json	登记	1	约 800 行	1,200（只报告）	-	D4、D5	计划态陈述约 105 条、计划态目标 objects（只填表 S 的 S10 所列字段，start_from 为表 OE 的 19 个根）、每个 Spec 模块（含 M22）的 specifications 条目、道 objects（组件 Objects，预算 2,400 s）
+M22	verification/Krepi/Spec/Objects/Kernel.lean	Lean 规格与性质	1	420	1,200	M01–M06	D1、D2	组合层（决定 1）：契约所说的内核入口在对象表与配额记录上的效果，K1–K6（执行者写定第 7 项），每个是 stage、写入口与 commit 或 discard 的组合；别的组件计数的三项以抽象计数代表；不是目标 objects 的入口，不进 start_from 与变异表，不由 V02/T01 精化；自己的成功与拒绝见证登记为它的 specifications 条目，不计入 D4
+M23	docs/domains/memory/vm/contract.md	文档	1	约 10 行插入	15	-	D6	入口表 check_config 一行的 Called by、运行时机一条与错误表该行的次序一格：改在容量记录的检查 1 之后、检查 2 之前运行（语义类，决定 4，开工时的计划变更）；其余不改
