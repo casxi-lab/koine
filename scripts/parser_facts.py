@@ -131,6 +131,8 @@ def stage_facts(root: Path, docs: dict[Path, str], facts: dict[str, list]) -> No
                     for dep in definitions[ident]:
                         facts["deps"].append([ident, dep])
                 for _, place, ident in ks.queue_entries(text) or []:
+                    if int(place) >= 10:  # probe: one-sided change, do not merge
+                        continue
                     facts["queue"].append([version, int(place), ident])
             if state_path in docs:
                 text = docs[state_path]
