@@ -30,7 +30,7 @@ basis: [progress/history/koine/2026-11-25-g00-t02-start.md, progress/history/koi
   2. OD-D87（2026-11-28，`koine/0.2/G00/T02` 开工 PR 复核之后，选推荐项）：开工之后新加在历史记录与 ADR 中、不能改写的不钉提交的“路径:行”由批 2 的 ADR PR 随附计划变更逐处并入检查读的已知清单，不进分母 3,247，也不算“第 3,248 处”（[开工记录](../../progress/history/koine/2026-11-25-g00-t02-start.md#负责人的决定)）。
   3. 题面的草稿在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/doc-governance-2026-11-17/koine-02/g00-t02/b1/owner-questions.md`（不入库，SHA-256 `186b91f45b24568053ae89f68245f917a49979ec2134448bf4e8e3337b6def56`）；工具中的题面、选项说明与回答在 `g00-t02/b2/owner-answers-d1-d4-b2.json`（不入库，SHA-256 `0a6a63e208cbc9ff673f8379ea78b8af3f6304cec18e45650d91cf97f8972670`）。
   4. 读数：[开工记录](../../progress/history/koine/2026-11-25-g00-t02-start.md#冻结判据) 冻结的识别与分母（开工提交 koine@`287e5dad`）、[批 1 记录](../../progress/history/koine/2026-11-28-g00-t02-batch1.md) 与 [比较提案](../proposals/koine-line-citations.md) 的读数（koine@`91adf962`），以及批 2 在 main koine@`8977aa64` 上的重扫（[批 2 记录](../../progress/history/koine/2026-11-28-g00-t02-batch2.md#本批的改动)）。
-  5. 征询（共用判据 DA）：kalyx、krepi、kyto 已答复，都写没有不能照 (a) 写的地方；krepi 同意本 PR 只改写法地改它两页的 22 处，要求开 PR 之前核对逐处清单；kosmo 写作时待答复。要点见 [批 2 记录](../../progress/history/koine/2026-11-28-g00-t02-batch2.md#征询da) 的“征询”一节，全文在工件目录 `g00-t02/b2/consult-replies.md`（不入库，写作时 SHA-256 `ce7d6fbcafc08bdc7872c47abcdae5b2eb3f0517f1ec09c79a383b171d998eb7`）。
+  5. 征询（共用判据 DA）：kalyx、krepi、kyto、kosmo 都已答复，都写没有不能照 (a) 写的地方；krepi 同意本 PR 只改写法地改它两页的 22 处，要求开 PR 之前核对逐处清单；kosmo 同意只改写法地改它状态页的 7 处，要求开 PR 时告知，共用约定的一句由 kosmo 线照 (a) 自改（DD-152）。要点见 [批 2 记录](../../progress/history/koine/2026-11-28-g00-t02-batch2.md#征询da) 的“征询”一节，全文在工件目录 `g00-t02/b2/consult-replies.md`（不入库，四线答复都在的一版 SHA-256 `53baa08f47288b05dc1b86145561a7b1cbdd5c66776672da82d3fc0120c525d4`）。
 - 关系：
   - **修订 [ADR-0056](0056-koine-context-and-assignees.md) 决策 2、3。** 开工记录 `context` 的条目可以写行号（决策 4）；本仓库的条目只在写行号时写 `koine@提交:路径:行`。决策 1、4–6 不变。
   - **修订 ADR-0056 决策 9 中“处置之后本列不改”。** 解除条件满足、负责人指定承接任务的 DEFERRED 行移回上表、改 OPEN、本列写指定的任务（决策 14）；其余处置之后的行照旧。
@@ -74,7 +74,7 @@ basis: [progress/history/koine/2026-11-25-g00-t02-start.md, progress/history/koi
 8. **检查读的清单（设计定，随本 ADR 审阅；开工记录 D2 交 ADR 写定路径与列）。** 仓库根的 [`citations-known.tsv`](../../citations-known.tsv)，类别 `repo-config`（同 `extractor-warnings.tsv` 的先例；[文档类别与生命周期](../governance/documents.md#类别表) 的类别表同一 PR 加路径）。UTF-8 的 TSV，第 1 行是表头，列为 `file`、`cited`、`target`、`group`（`current` 或 `record`）、`dd`（0.1 的 DD-30 或 0.2 的 DD-131 所列的写该编号，否则 `-`）与 `origin`（`g00-t02-d2` 或 `od-d87`），不写行号：配对不看行号，所在行移动不必改清单。初始内容是开工记录的附表 [`g00-t02-d2-known.tsv`](../../progress/data/koine-0.2/g00-t02-d2-known.tsv) 在批 2 head 上仍在的 3,231 行加上决策 10 并入的 5 行，共 3,236 行；附表冻结、不改。
 9. **清单的维护（设计定，随本 ADR 审阅；开工记录 D2 的“检查的配对与维护”）。** 改写或删去清单中的引文的 PR 同时删去条目（`koine/0.2/G01/T00` 与 `koine/0.2/C00/T00` 每改一处删一处，两者的任务行）；所在文件迁移的 PR 照 [迁移的例外](../governance/documents.md#迁移的例外) 同改条目的 `file` 与 `target`；在原处改了行号的引文，旧条目过期、新写的照决策 1 钉提交；加条目只经负责人批准的计划变更；新写的引文不加进清单。
 10. **OD-D87 的并入（负责人已定，OD-D87）。** 开工之后到批 2 head 之间新加在历史记录与 ADR 中、不能改写的不钉提交的引文由随附的 [计划变更](../../progress/history/koine/2026-11-28-g00-t02-b2-plan-change.md) 逐处并入清单（`origin` 为 `od-d87`），在 `8977aa64` 上为 5 处（[`g00-t02-b2-merged.tsv`](../../progress/data/koine-0.2/g00-t02-b2-merged.tsv)）；不进 D2 的分母 3,247，也不算“第 3,248 处”。合并之前 main 再前进而新加的这类引文，照同一计划变更在合并前的 head 上补列（协调会话合入 main 时重扫）。
-11. **开工之后新加在现行页的引文（规则推出：开工记录 D2 的“开工之后新加的”）。** 29 处照决策 1 只改写法：路径之前加 `koine@<提交>:`，所引的文件、行号与其余文字不变；提交取所引各行与写入时相同的提交（27 处为 `8977aa64`，旧编号对照的 2 处为写入它们的 PR 的合并提交 `6ef205bb`、`79af30ef`）。krepi 的 22 处经 krepi 线同意只改写法，开 PR 之前核对逐处清单；kosmo 的 7 处照征询预备，kosmo 不同意时照开工记录“停止条件”停止上报，不扩清单。逐处见 [`g00-t02-b2-rewrites.tsv`](../../progress/data/koine-0.2/g00-t02-b2-rewrites.tsv)。
+11. **开工之后新加在现行页的引文（规则推出：开工记录 D2 的“开工之后新加的”）。** 29 处照决策 1 只改写法：路径之前加 `koine@<提交>:`，所引的文件、行号与其余文字不变；提交取所引各行与写入时相同的提交（27 处为 `8977aa64`，旧编号对照的 2 处为写入它们的 PR 的合并提交 `6ef205bb`、`79af30ef`）。krepi 的 22 处经 krepi 线同意只改写法，开 PR 之前核对逐处清单；kosmo 的 7 处经 kosmo 线同意只改写法，开 PR 时告知。同一文件的续引（只写 `:行`）随所续的引文按所钉的提交读。逐处见 [`g00-t02-b2-rewrites.tsv`](../../progress/data/koine-0.2/g00-t02-b2-rewrites.tsv)。
 12. **阶段门第 4 项的读法（规则推出：开工记录 D2）。** “已知清单中 0.1 的 DD-30 所列、仍在现行页的条目”即 `citations-known.tsv` 中 `dd` 为 `DD-30`、`group` 为 `current` 的行（批 2 head 上 53 行；krepi 的 7 行由 `koine/0.2/C00/T00` 改）。
 
 ### 承接任务列的改归（D4）
@@ -116,7 +116,7 @@ basis: [progress/history/koine/2026-11-25-g00-t02-start.md, progress/history/koi
 ## 后果与取舍
 
 - **收益**：新写的行号引文指当时的文件，所引文件再改也不失准，krepi 状态页那种逐处改行号的维护不再需要；检查挡住清单之外的不钉提交引文，清单只减不增（除负责人批准的并入），阶段门第 4 项有可读的计数；`context` 可以只列代码文件的几行（抽取器能读之后）；承接任务列在两种改归下都放在检查与抽取器已读的位置。
-- **代价**：各线新写的引文要多写 `koine@<提交>:`；在原处改行号的旧做法改为钉提交；清单 3,236 行随改写与迁移维护；`context` 的行段在抽取器与切片能读之前不展开，回放少计钉提交的引文（DD-144、DD-145）；检查脚本与抽取器在状态与子表的核对上判得不同（DD-151）；kosmo 研究的共用约定中“改写所引文字的提交同时更新引用”在 (a) 下读作照新提交重钉，脚本核对摘录时要按所钉的提交读文件（征询中写明）。
+- **代价**：各线新写的引文要多写 `koine@<提交>:`；在原处改行号的旧做法改为钉提交；清单 3,236 行随改写与迁移维护；`context` 的行段在抽取器与切片能读之前不展开，回放少计钉提交的引文（DD-144、DD-145）；检查脚本与抽取器在状态与子表的核对上判得不同（DD-151）；kosmo 研究的共用约定中“改写所引文字的提交同时更新引用”在 (a) 下读作照新提交重钉，脚本核对摘录时要按所钉的提交读文件（征询中写明；kosmo 线答复照此自改，DD-152）。
 
 ## 复核条件
 
