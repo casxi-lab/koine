@@ -111,8 +111,9 @@ HEX_COMMIT = re.compile(r"[0-9a-f]{7,40}")
 # The repository keys of this repository: its files are written as repository paths.
 THIS_REPOSITORY = ("casxi-build", "koine")
 ADR_REF = re.compile(r"ADR-(\d{4})")
+# Finding and owner-decision IDs take 2–3 digits (docs/governance/metadata.md#引用的写法, OD-D108); used with fullmatch.
 FINDING = re.compile(r"(?:KD|CD|UD|MD|DD)-\d{2,3}")
-OWNER_DECISION = re.compile(r"OD-[KCUMD]?\d{2}")
+OWNER_DECISION = re.compile(r"OD-[KCUMD]?\d{2,3}")
 CRITERION_KEY = re.compile(r"D[1-9]\d*")
 PROPOSAL_ID = re.compile(r"(?:SYS|CAS)-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{3}")
 COUNT = re.compile(r"(\d+)/(\d+)")

@@ -44,7 +44,7 @@ import { writeBundle } from './write.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FINDING_ID = /^(KD|CD|UD|MD|DD)-\d{2,3}$/;
-const OD_ID = /^OD-[KCUMD]\d{2}$/;
+const OD_ID = /^OD-[KCUMD]\d{2,3}$/;
 
 export type Timing = [label: string, ms: number];
 

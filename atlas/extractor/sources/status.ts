@@ -249,14 +249,14 @@ const FINDING_STATES: Record<string, FindingState> = {
 };
 
 const FINDING_ID = /^[A-Z]{2}-\d{2,3}$/;
-const OD_ID = /^OD-[A-Z]?\d{2}$/;
+const OD_ID = /^OD-[A-Z]?\d{2,3}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const NB = '(?<![0-9A-Za-z_])';
 const NA = '(?![0-9A-Za-z_])';
 /** Finding ids and en-dash ranges (`KD-142–KD-144`, `UD-08–UD-11`). */
 const FINDING_REFS = new RegExp(`${NB}(KD|CD|UD|MD|DD|ED|DS)-(\\d{2,3})(?:–(?:(KD|CD|UD|MD|DD|ED|DS)-)?(\\d{2,3}))?${NA}`, 'g');
-/** Owner decision ids and ranges (`OD-K17–OD-K20`). */
-const OD_REFS = new RegExp(`${NB}OD-([A-Z]?)(\\d{2})(?:–OD-([A-Z]?)(\\d{2}))?${NA}`, 'g');
+/** Owner decision ids and ranges (`OD-K17–OD-K20`, `OD-D99–OD-D101`); 2–3 digits (docs/governance/metadata.md#引用的写法). */
+const OD_REFS = new RegExp(`${NB}OD-([A-Z]?)(\\d{2,3})(?:–OD-([A-Z]?)(\\d{2,3}))?${NA}`, 'g');
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const findingId = (prefix: string, n: number) => `${prefix}-${pad2(n)}`;
