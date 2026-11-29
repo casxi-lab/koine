@@ -865,7 +865,7 @@ export function parseDelivers(raw: string): EntityId[] {
   return [...new Set(out)];
 }
 
-const OD_RE = /OD-[A-Z]?\d{2}(?![0-9A-Za-z_])/g;
+const OD_RE = /OD-[A-Z]?\d{2,3}(?![0-9A-Za-z_])/g;
 
 // A verdict that follows the owner decisions it concludes: "OD-U03 由本 ADR 结案", "OD-K03 由此结案",
 // "OD-K06、OD-K09、OD-K10 按决策 14 结案", "OD-K10 随冻结结案", "…一次结案", "OD-K06 结案：…",
@@ -1126,7 +1126,7 @@ function parseDecisions(md: MdDoc, adr: EntityId, title: string, project: Projec
     });
     if (t.note) {
       relations.push(...proseRelations(t.note, { self: adr, strict: true, source: 'decision-title', line: item.line, decision: key }));
-      for (const m of t.note.matchAll(/((?:OD-[A-Z]?\d{2}[、，\s]*)+)的结论/g)) concludes.push(...(m[1].match(OD_RE) ?? []));
+      for (const m of t.note.matchAll(/((?:OD-[A-Z]?\d{2,3}[、，\s]*)+)的结论/g)) concludes.push(...(m[1].match(OD_RE) ?? []));
     }
   });
   return { scheme, decisions, count: items.length, diagnostics, relations, concludes };

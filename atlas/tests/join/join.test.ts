@@ -919,3 +919,26 @@ describe('backlinks', () => {
     expect(out.backlinks['plans/a.md']).toEqual([{ from: 'plans/c.md', line: 4 }, { from: 'plans/b.md', line: 1 }]);
   });
 });
+
+// OD-D108: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+describe('three-digit owner-decision ids (OD-D108)', () => {
+  const odX = (id: string): OwnerDecisionX => ({
+    id, kind: 'owner-decision', title: id, project: 'koine', number: id, question: `Q ${id}`, concerns: '', tasks: [],
+    state: 'open', present: true, stateSource: 'table', src: at(PAGE, 50),
+  });
+
+  it('keeps a deleted three-digit owner decision from the history and does not count it as archived (OD_ID)', () => {
+    const out = join(input({
+      history: { findings: [], ownerDecisions: [odX('OD-D104'), odX('OD-D1000')] },
+      registerTimes: { 'OD-D105': { kind: 'owner-decision', page: PAGE, states: [] } },
+    }));
+    const e = byId(out);
+    expect(e.get('OD-D104')).toMatchObject({ kind: 'owner-decision', state: 'decided', present: false, stateSource: 'history' });
+    expect(e.has('OD-D1000')).toBe(false);
+    expect(out.core.diagnostics.find(d => d.code === 'join-archived-register')).toBeUndefined();
+  });
+
+  it('takes a letterless three-digit owner decision as an archived System id, not a four-digit one (missingReason)', () => {
+    expect(['OD-01', 'OD-100', 'OD-1000', 'OD-D104'].map(id => missingReason(id, () => false))).toEqual(['archived', 'archived', 'unknown', 'unknown']);
+  });
+});

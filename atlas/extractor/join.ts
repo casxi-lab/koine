@@ -86,7 +86,7 @@ export interface JoinOutput {
 const WORKS: readonly Work[] = ['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE', 'CANCELLED'];
 const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision']);
 const FINDING_ID = /^(KD|CD|UD|MD|DD)-\d{2,3}$/;
-const OD_ID = /^OD-[KCUMD]\d{2}$/;
+const OD_ID = /^OD-[KCUMD]\d{2,3}$/;
 
 const uniq = <T>(xs: Iterable<T>): T[] => [...new Set(xs)];
 
@@ -1358,7 +1358,7 @@ export function missingReason(id: EntityId, exists: (id: EntityId) => boolean): 
   if (/^[a-z-]+#\d+$/.test(id)) return 'pr';                   // not merged, or a repository not read
   const w = parseWorkId(id.replace(/#D\d+$/, ''));              // a criterion by its task
   if (w) return w.stage && exists(`${w.project}@${w.stage}`) ? 'retired' : 'archived';
-  if (/^(?:DS-\d+|OD-\d{2})$/.test(id)) return 'archived';      // System registers (progress/archive/system.md)
+  if (/^(?:DS-\d+|OD-\d{2,3})$/.test(id)) return 'archived';      // System registers (progress/archive/system.md)
   if (/^(?:KD|CD|UD|MD|DD)-\d{2,3}$/.test(id)) return 'unregistered';
   return 'unknown';
 }
