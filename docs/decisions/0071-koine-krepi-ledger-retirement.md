@@ -18,7 +18,7 @@ basis: [progress/history/koine/2026-11-28-g00-t01-start.md, progress/history/koi
 
 # ADR-0071：krepi 旧编号对照的退役与 koine 记录的长度说明
 
-- 日期：2026-11-30（America/Los_Angeles）；负责人的决定作于 2026-11-28（OD-D100–OD-D102）。
+- 日期：2026-11-30（America/Los_Angeles）；负责人的决定作于 2026-11-28。
 - 编号：0071。写作时 main（`959e5ec2`，koine#759 的合并提交）上最大的编号是 0070（[ADR-0070](0070-koine-line-citations.md)）；本机各 koine worktree、本地分支与 origin 的 700 个分支中没有占用 0071 的草稿（2026-11-30 查）。检查脚本要求编号连续；开 PR 与合并前再查一次，先合并者取号：被占时本 ADR 顺延，同一 PR 替换全部引用（规则页、读法表两格、目标全集、krepi 两页与对照表的页首、计划变更记录模板、检查脚本的注释与报错、ADR-0055 与 ADR-0060 的注记、记录、状态页与本页的文件名）。
 - 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自 OD-D100–OD-D102 的回答；标“规则推出”的各条由回答、任务行、开工记录或现行规则推出；标“设计定，随本 ADR 审阅”的是开工记录写定或起草时自定、没有单独提问的取舍，负责人批准本 ADR 即接受，也可以逐条否决。检查的实现以 `scripts/check_krepi_stages.py` 为准；规则以 [文档类别与生命周期](../governance/documents.md) 与 [任务边界规则](../governance/task-scoping.md#读法表) 的读法表为准；执行状态、发现与待负责人决定以 [koine 0.2 阶段状态](../../progress/projects/koine-0.2.md) 为准。
 - 后续变更：暂无。
@@ -39,7 +39,7 @@ basis: [progress/history/koine/2026-11-28-g00-t01-start.md, progress/history/koi
   - **细化 [ADR-0054](0054-koine-project.md) 决策 1 中 TS-19 对 koine 的适用。** 该决策定 TS-01–TS-19 适用于 koine；读法表 koine 一列 TS-19 一格原为“照原文”，本 ADR 写定其中“约 8 KB”的读法（决策 8），条文与该决策的正文不变。不加注记。
   - **落实 ADR-0054 决策 2 的例外。** krepi 一格的改动以选择题问负责人（OD-D101），回答写入本 ADR（决策 5），合并前告知 krepi 0.1 线与证明会话。不加注记。
   - **按 ADR-0054 决策 8 写决策任务，重新确定它的适用。** ADR 与它的规则、模板、检查与测试同一 PR，维护记录由批次记录承担，经负责人批准后合并。不加注记。
-  - **按 [ADR-0059](0059-koine-ts-reading-table.md) 决策 2 写两格。** 格写读法并注出处（本 ADR 的决策号与 OD 编号）；表的行、列与形状不变，`scripts/check_readings.py` 与测试不改。不加注记。
+  - **按 [ADR-0059](0059-koine-ts-reading-table.md) 决策 2 执行。** 两格写读法并注出处（本 ADR 的决策号与 OD 编号）；表的行、列与形状不变，`scripts/check_readings.py` 与测试不改。不加注记。
   - 上列 ADR 中 ADR-0055、ADR-0060 加注记；各 ADR 的正文都不改。
 - 基线：koine main@`959e5ec2`（写作时）；检索与分母在开工提交 koine@`8977aa64` 上。本 ADR 不改实现仓库与 `atlas/`。
 - 公开性：本 ADR 与所改的页都在私有的 koine 仓库中；krepi 的公开仓库不受本 ADR 约束。
