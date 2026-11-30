@@ -62,7 +62,12 @@ FIXTURE_STATE = '''# krepi 0.1 状态
 FIXTURE_OVERVIEW = ('# krepi\n\n首个任务为 `krepi/0.1/F00/T00`，基座为 krepi/0.1/F00/T00–T02。\n\n'
                     f'9. 链深只计未完成任务、含自身，链深上限为 {DEPTH_LIMIT}。\n')
 MIGRATION = 'plans/krepi-id-migration.md'
+# The ledger keeps the IDs cancelled before it retired (ADR-0071); its header stands for the retired page's links,
+# code-span paths and path:line citations. LEDGER_DIGEST plays LEDGER_SHA256 for it (Fixture.setUp).
 FIXTURE_MIGRATION = '''# 旧编号对照
+
+本页已退役，见 [迁移的例外](../docs/governance/documents.md#迁移的例外) 与 [编号规则](krepi.md#里程碑编号)；
+目标全集 `plans/krepi-target-scope.md`，所引的行 `plans/krepi-0.1.md:3` 与 plans/krepi.md:5。
 
 ## 0.1 计划变更
 
@@ -265,6 +270,8 @@ KOINE_FIXTURE_STATE = '''# koine 0.1 状态
 '''
 
 KOINE_FIXTURE_OVERVIEW = f'# koine\n\n链深只计未完成任务、含自身，链深上限为 {KOINE.depth_limit}。\n'
+# The fixture ledger is the retired page of every fixture (ADR-0071).
+LEDGER_DIGEST = check_krepi_stages.ledger_digest(FIXTURE_MIGRATION, Path(MIGRATION))
 
 
 class Fixture:
@@ -279,6 +286,9 @@ class Fixture:
         self.docs = {}
         for name, body in self.FILES:
             self.write(name, body)
+        patcher = mock.patch.object(check_krepi_stages, 'LEDGER_SHA256', LEDGER_DIGEST)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def tearDown(self):
         self.directory.cleanup()
@@ -467,6 +477,18 @@ class FixtureStages(Fixture, unittest.TestCase):
         self.replace(MIGRATION, '### 新增编号\n\n无。', '### 新增编号\n\n继任 krepi/0.1/V00/T01 的任务。')
         self.assertError('plans/krepi-id-migration.md: cancelled krepi stage ID krepi/0.1/V00/T01 is named '
                          'outside the cancelled-task tables')
+
+    def test_cancellation_after_the_retirement_is_only_in_the_stage_plan(self):
+        # Since the ledger retired (ADR-0071) a cancellation is registered only in the stage plan; the ledger's
+        # table keeps the IDs registered before.
+        self.replace(PLAN, '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | `krepi/0.1/V00/T00` |\n',
+                     '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | `krepi/0.1/V00/T00` |\n'
+                     '| krepi/0.1/F00/T03 | 2026-11-30 | 旧 CI | `krepi/0.1/F00/T02` |\n')
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts['krepi_stage_cancelled'], 2)
+        self.replace(OVERVIEW, '首个任务为 `krepi/0.1/F00/T00`', '首个任务为 `krepi/0.1/F00/T03`')
+        self.assertError('plans/krepi.md: cancelled krepi stage ID krepi/0.1/F00/T03 is named outside')
 
     def test_range_must_not_contain_cancelled_ids(self):
         self.replace(OVERVIEW, 'krepi/0.1/F00/T00–T02', 'krepi/0.1/V00/T00–T01')
@@ -1611,6 +1633,108 @@ class OverviewStates(Fixture, unittest.TestCase):
         self.assertIs(_check_docs.validate_overview, validate_overview)
 
 
+class LedgerRetirement(Fixture, unittest.TestCase):
+    """The retired krepi ID ledger (ADR-0071): after the retirement it changes only by the migration exceptions and
+    by pinning its path:line citations (koine/0.2/G00/T01 start record, D1)."""
+
+    FILES = FixtureStages.FILES
+    validate = staticmethod(validate_krepi_stages)
+    ARCHIVED = 'archive/' + MIGRATION
+    RETIRED = 'plans/krepi-id-migration.md: the krepi ID ledger is retired since ADR-0071'
+
+    def ledger_errors(self):
+        return [error for error in self.errors() if 'krepi ID ledger' in error]
+
+    # Changes that the check reports.
+
+    def test_appended_section(self):
+        self.replace(MIGRATION, '### 新增编号\n\n无。\n', '### 新增编号\n\n无。\n\n## 0.2 计划变更\n\n无。\n')
+        self.assertError(self.RETIRED)
+
+    def test_table_cell_changed(self):
+        self.replace(MIGRATION, '| 旧证明目标 | krepi/0.1/V00/T00 |', '| 旧证明目的 | krepi/0.1/V00/T00 |')
+        self.assertError(self.RETIRED)
+
+    def test_line_number_changed(self):
+        self.replace(MIGRATION, '`plans/krepi-0.1.md:3`', '`plans/krepi-0.1.md:4`')
+        self.assertError(self.RETIRED)
+
+    def test_anchor_changed(self):
+        self.replace(MIGRATION, 'documents.md#迁移的例外', 'documents.md#冻结清单')
+        self.assertError(self.RETIRED)
+
+    def test_link_to_another_file(self):
+        self.replace(MIGRATION, '](krepi.md#里程碑编号)', '](krepi-0.1.md#里程碑编号)')
+        self.assertError(self.RETIRED)
+
+    def test_line_deleted(self):
+        self.replace(MIGRATION, '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | krepi/0.1/V00/T00 |\n', '')
+        self.assertError(self.RETIRED)
+
+    def test_message_gives_the_diff_command(self):
+        self.replace(MIGRATION, '### 新增编号\n\n无。', '### 新增编号\n\n有。')
+        self.assertError(f'git diff $(git log -1 --format=%H -S {LEDGER_DIGEST} -- scripts/check_krepi_stages.py) -- '
+                         f'{MIGRATION} {self.ARCHIVED}')
+
+    def test_both_places(self):
+        self.write(self.ARCHIVED, FIXTURE_MIGRATION)
+        self.assertEqual(self.ledger_errors(), [
+            f'{MIGRATION}: the retired krepi ID ledger stays at exactly one of {MIGRATION} and {self.ARCHIVED}, '
+            f'found {MIGRATION} and {self.ARCHIVED} (ADR-0071)'])
+
+    def test_neither_place(self):
+        del self.docs[(self.root / MIGRATION).resolve()]
+        self.assertEqual(self.ledger_errors(), [
+            f'{MIGRATION}: the retired krepi ID ledger stays at exactly one of {MIGRATION} and {self.ARCHIVED}, '
+            'found neither (ADR-0071)'])
+
+    # Changes that the check admits.
+
+    def test_unchanged(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_link_target_moved_into_archive(self):
+        self.replace(MIGRATION, '](../docs/governance/documents.md#', '](../archive/docs/governance/documents.md#')
+        self.assertEqual(self.errors(), [])
+
+    def test_code_span_path_moved_into_archive(self):
+        self.replace(MIGRATION, '`plans/krepi-target-scope.md`', '`archive/plans/krepi-target-scope.md`')
+        self.replace(MIGRATION, '`plans/krepi-0.1.md:3`', '`archive/plans/krepi-0.1.md:3`')
+        self.replace(MIGRATION, ' plans/krepi.md:5', ' archive/plans/krepi.md:5')
+        self.assertEqual(self.errors(), [])
+
+    def test_citations_pinned(self):
+        self.replace(MIGRATION, '`plans/krepi-0.1.md:3`', '`koine@0123abcd:plans/krepi-0.1.md:3`')
+        self.replace(MIGRATION, ' plans/krepi.md:5', ' koine@0123abcd:plans/krepi.md:5')
+        self.assertEqual(self.errors(), [])
+
+    def test_page_moved_into_archive(self):
+        # Moved under archive/, its links to files that stay are one ../ longer and same-directory links name
+        # plans/ (migration exception 3). The cancelled-ID table at the old path is another check's concern.
+        moved = (FIXTURE_MIGRATION.replace('](../docs/', '](../../docs/')
+                 .replace('](krepi.md#', '](../../plans/krepi.md#'))
+        self.assertNotEqual(moved, FIXTURE_MIGRATION)
+        del self.docs[(self.root / MIGRATION).resolve()]
+        (self.root / MIGRATION).unlink()
+        self.write(self.ARCHIVED, moved)
+        self.assertEqual(self.ledger_errors(), [])
+
+    def test_root_without_stage_plans(self):
+        for name in (PLAN, MIGRATION):
+            del self.docs[(self.root / name).resolve()]
+            (self.root / name).unlink()
+        self.assertEqual(self.ledger_errors(), [])
+
+    def test_normal_form(self):
+        # (1) links resolved from the page's directory without archive/, anchors kept; (2) archive/ dropped from
+        # code-span paths and before ":<line>"; (3) "<key>@<commit>:" before a path removed.
+        text = ('[a](../../archive/docs/x.md#b) [c](krepi.md) [d](#e) [f](https://example.org/g)\n'
+                '`archive/plans/x.md` archive/plans/y.md:3 `koine@0123abcd:plans/z.md:4` 见 archive/ 目录\n')
+        self.assertEqual(check_krepi_stages.ledger_normal(text, Path(self.ARCHIVED)),
+                         '[a](docs/x.md#b) [c](plans/krepi.md) [d](#e) [f](https://example.org/g)\n'
+                         '`plans/x.md` plans/y.md:3 `plans/z.md:4` 见 archive/ 目录')
+
+
 class RepositoryStages(unittest.TestCase):
     """The committed krepi, kalyx, kosmo, kyto and koine stage plans and status pages satisfy the same rules."""
 
@@ -1625,6 +1749,14 @@ class RepositoryStages(unittest.TestCase):
 
     def test_current_stage_files_are_valid(self):
         self.check(PLAN, validate_krepi_stages, 'krepi_stage_tasks')
+
+    def test_ledger_reads_the_same_in_check_docs(self):
+        # check-docs passes the ledger as prose (front matter and fences blanked); it has neither, so the digest is
+        # that of the file.
+        text = (ROOT / MIGRATION).read_text()
+        prose = _check_docs.prose(text, Path(MIGRATION), [])
+        self.assertEqual(check_krepi_stages.ledger_digest(prose, Path(MIGRATION)),
+                         check_krepi_stages.ledger_digest(text, Path(MIGRATION)))
 
     def test_current_kalyx_stage_files_are_valid(self):
         self.check(KALYX_PLAN, validate_kalyx_stages, 'kalyx_stage_tasks')

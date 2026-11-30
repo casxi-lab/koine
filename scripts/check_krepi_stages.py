@@ -33,8 +33,22 @@ The dependency graph is also checked against the plan guardrails of the project 
 A stage plan lists cancelled task IDs in its "## 取消的任务" section (four columns: ID, date,
 original scope, successor). Those rows are not definitions. A cancelled ID is never defined again,
 used as a dependency, queued or given a status row, and outside history and decisions it appears
-only in that section and in the project's cancelled-ID tables (for krepi the "### 作废编号" table of
-plans/krepi-id-migration.md; kalyx, kosmo, kyto and koine have none).
+only in that section and in the project's cancelled-ID tables. A cancellation is registered only in
+the stage plan; the one such table is the "### 作废编号" table of the retired krepi ID ledger
+plans/krepi-id-migration.md, which keeps the IDs cancelled before the ledger retired (ADR-0071) and
+receives no new ones (kalyx, kosmo, kyto and koine have none).
+
+The krepi ID ledger retired with ADR-0071 (koine/0.2/G00/T01): it stays at LEDGER as reference and
+nothing is appended to it. After the retirement it changes only by the migration exceptions
+(docs/governance/documents.md#迁移的例外: links and paths rewritten when it or a file it names moves into
+archive/) and by pinning its path:line citations (koine@<commit>:path:line, ADR-0070). ledger_normal removes
+exactly what those changes touch: (1) the relative targets of Markdown links and link reference
+definitions become repository paths, resolved from the page's directory, without a leading archive/ and
+with their #anchor; (2) a repository path in backticks or before ":<line>" loses a leading archive/;
+(3) a "<repository key>@<7–40 hex digits>:" right before a path is removed. Headings, tables, text, line
+numbers and anchors are all compared. Exactly one of LEDGER and archive/LEDGER exists, and the SHA-256 of
+its normalised text equals LEDGER_SHA256, the value at the retirement; any other change is an error. A root
+without krepi stage plans has no ledger to check.
 
 A project may retire identifiers that no stage plan defines (Project.retired): for kyto, the IDs of
 kyma, which was merged into kyto (ADR-0036), and kyto IDs of any stream other than E, M and H. A
@@ -75,6 +89,7 @@ stage plan plans/<project>-<x.y>.md of the same name (the owner's answer of 2026
 """
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 import posixpath
 import re
@@ -186,6 +201,22 @@ RETIRED_EXEMPT = {"history", "decisions", "archive", "research", "proposals"}
 RETIRED_LEDGER = "id-migration"
 # The proposals whose name starts with RETIRED_CURRENT are the current kyto proposals (plans/kyto.md), not exempt.
 RETIRED_CURRENT = "kyto-"
+# The retired krepi ID ledger (ADR-0071, koine/0.2/G00/T01, OD-D100): its path, the archive directory the migration
+# exceptions may move it or the files it names into, and the SHA-256 of ledger_normal() of the page at the retirement.
+# LEDGER_SHA256 was computed on the ADR's PR after the last merge of main into it; changing it changes the check, and
+# only an ADR the owner approves changes it.
+LEDGER = Path("plans/krepi-id-migration.md")
+ARCHIVE = "archive/"
+LEDGER_SHA256 = "432acf8a197d99c3c955d651c25f57ce953d64de68d1d89f9431952591f236c1"
+# The parts of the ledger that ledger_normal() rewrites: inline link destinations and link reference definitions
+# (as check-docs reads them), code spans, a repository path before ":<line>" that starts with archive/, and a
+# "<repository key>@<commit>:" right before a path.
+LEDGER_LINK = re.compile(r"(?P<head>\]\(|^ {0,3}\[(?:\\.|[^\[\]\\])+\]:[ \t]*)(?P<target><[^<>\n]*>|[^\s()<>]+)",
+                         re.M)
+LEDGER_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+LEDGER_LINE_PATH = re.compile(r"(?<![A-Za-z0-9_./\-@])archive/(?=[A-Za-z0-9_./\-]*:\d)")
+LEDGER_CODE_PATH = re.compile(r"(?<![A-Za-z0-9_./\-@])archive/")
+LEDGER_PIN = re.compile(r"(?<![A-Za-z0-9_.\-@])[a-z][a-z0-9-]*@[0-9a-f]{7,40}:(?=[A-Za-z0-9_./\-])")
 
 
 class Project:
@@ -193,7 +224,7 @@ class Project:
 
     def __init__(self, name: str, depth_limit: int, depth_rule: str,
                  cancelled_tables: dict[Path, re.Pattern] | None = None, own_dependencies_only: bool = False,
-                 retired: tuple[tuple[re.Pattern, str], ...] = ()):
+                 retired: tuple[tuple[re.Pattern, str], ...] = (), ledger: Path | None = None):
         self.name = name
         self.streams = STREAMS[name]
         self.overview = Path(f"plans/{name}.md")
@@ -206,6 +237,8 @@ class Project:
         self.own_dependencies_only = own_dependencies_only
         # Patterns of retired IDs and the reason each is retired.
         self.retired = retired
+        # The project's retired ID ledger, checked against LEDGER_SHA256 (check_ledger).
+        self.ledger = ledger
         self.stage_file = re.compile(rf"{name}-(\d+)\.(\d+)\.md")
         # The groups of IDENT, for this project's prefix and streams only.
         self.ident = re.compile(rf"{name}/(\d+)\.(\d+)/([{self.streams}])(\d{{2}})(?:/T(\d{{2}}))?")
@@ -221,8 +254,10 @@ class Project:
                                 r"(?![0-9A-Za-z_])")
 
 
+# krepi's cancelled-ID table is the "### 作废编号" section of the retired ledger: it keeps the IDs cancelled before
+# the retirement (ADR-0071), and a cancellation since then is registered only in the stage plan.
 KREPI = Project("krepi", DEPTH_LIMIT, "guardrail 9",
-                {Path("plans/krepi-id-migration.md"): re.compile(r"(?m)^###[ \t]+作废编号[ \t]*$")})
+                {LEDGER: re.compile(r"(?m)^###[ \t]+作废编号[ \t]*$")}, ledger=LEDGER)
 # kalyx adopts the krepi task rules; plans/kalyx.md states its depth limit, 12 when kalyx was founded.
 KALYX = Project("kalyx", 12, "the depth guardrail")
 # kosmo adopts the same rules (ADR-0030); plans/kosmo.md states its depth limit, 12 when kosmo was founded.
@@ -310,6 +345,59 @@ def outside(text: str, span: tuple[int, int] | None) -> str:
         return text
     lines = text.splitlines()
     return "\n".join(lines[:span[0] - 1] + lines[span[1]:])
+
+
+def unarchived(path: str) -> str:
+    """A repository path without a leading archive/ (the migration exceptions add or remove only that)."""
+    return path[len(ARCHIVE):] if path.startswith(ARCHIVE) else path
+
+
+def ledger_normal(text: str, relative: Path) -> str:
+    """The text of the ledger at `relative` without what the migration exceptions and pinning change (see the module
+    docstring): relative link targets resolved to repository paths without archive/, archive/ dropped from paths in
+    code spans and before ":<line>", and "<key>@<commit>:" before a path removed. Lines are joined by newlines, so a
+    page and its prose (check-docs blanks front matter and fences, which the ledger has none of) read the same."""
+    directory = relative.parent.as_posix()
+
+    def link(match: re.Match) -> str:
+        target = match["target"][1:-1] if match["target"].startswith("<") else match["target"]
+        path, hash_, anchor = target.partition("#")
+        if not path or urlsplit(target).scheme or path.startswith("/"):
+            return match[0]
+        return match["head"] + unarchived(posixpath.normpath(posixpath.join(directory, path))) + hash_ + anchor
+
+    def code(match: re.Match) -> str:
+        return match[1] + LEDGER_CODE_PATH.sub("", match[2]) + match[1]
+
+    text = "\n".join(text.splitlines())
+    text = LEDGER_LINK.sub(link, text)
+    text = LEDGER_PIN.sub("", text)
+    text = LEDGER_LINE_PATH.sub("", text)
+    return LEDGER_CODE.sub(code, text)
+
+
+def ledger_digest(text: str, relative: Path) -> str:
+    """The SHA-256 of ledger_normal(text, relative), the value LEDGER_SHA256 holds for the retired page."""
+    return hashlib.sha256(ledger_normal(text, relative).encode()).hexdigest()
+
+
+def check_ledger(root: Path, docs: dict[Path, str], ledger: Path) -> list[str]:
+    """Errors for the retired ID ledger (ADR-0071): exactly one of `ledger` and its path under archive/ exists, and
+    its normalised text is the text at the retirement (LEDGER_SHA256)."""
+    places = [relative for relative in (ledger, Path(ARCHIVE) / ledger) if (root / relative).resolve() in docs]
+    if len(places) != 1:
+        found = " and ".join(str(relative) for relative in places) or "neither"
+        return [f"{ledger}: the retired krepi ID ledger stays at exactly one of {ledger} and {ARCHIVE}{ledger}, found "
+                f"{found} (ADR-0071)"]
+    relative = places[0]
+    digest = ledger_digest(docs[(root / relative).resolve()], relative)
+    if digest == LEDGER_SHA256:
+        return []
+    return [f"{relative}: the krepi ID ledger is retired since ADR-0071 and may change only by the migration "
+            "exceptions (docs/governance/documents.md#迁移的例外) and by pinning its path:line citations; its "
+            f"normalised SHA-256 is {digest}, not {LEDGER_SHA256}; see the change with: git diff "
+            f"$(git log -1 --format=%H -S {LEDGER_SHA256} -- scripts/check_krepi_stages.py) -- {ledger} "
+            f"{ARCHIVE}{ledger}"]
 
 
 def cells_of(line: str) -> list[str]:
@@ -731,6 +819,9 @@ def validate_stages(root: Path, docs: dict[Path, str],
         path = (root / relative).resolve()
         if path in docs:
             allowed[path] = section_span(docs[path], heading)
+    # The retired ID ledger (ADR-0071); a root without the project's stage plans has none to check.
+    if project.ledger and stages:
+        errors.extend(check_ledger(root, docs, project.ledger))
     for path, body in docs.items():
         relative = path.relative_to(root)
         if project.retired and not retired_exempt(relative):
