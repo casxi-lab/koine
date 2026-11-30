@@ -36,13 +36,13 @@ docs/decisions/0052-krepi-long-term-plan.md:190	text	casxi-build	d09ad4e	docs/de
 docs/decisions/0052-krepi-long-term-plan.md:191	text	casxi-build	d09ad4e	docs/decisions/0049-krepi-display-input-connections.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:192	text	casxi-build	d09ad4e	docs/decisions/0050-kyto-dwc2-device-port.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:193	text	casxi-build	d09ad4e	docs/decisions/0051-kosmo-display-stack.md	absent
-docs/decisions/0052-krepi-long-term-plan.md:201	text	casxi-build	d09ad4e	plans/krepi-0.1.md	absent
+docs/decisions/0052-krepi-long-term-plan.md:201	text	casxi-build	d09ad4e	plans/krepi-0.1.md	same-line
 docs/decisions/0052-krepi-long-term-plan.md:201	text	casxi-build	d09ad4e	plans/krepi-id-migration.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:202	text	casxi-build	d09ad4e	docs/decisions/0017-krepi-refoundation.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:202	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:202	text	casxi-build	d09ad4e	plans/krepi-0.1.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:203	text	casxi-build	d09ad4e	docs/decisions/0017-krepi-refoundation.md	absent
-docs/decisions/0052-krepi-long-term-plan.md:203	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	absent
+docs/decisions/0052-krepi-long-term-plan.md:203	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	same-line
 docs/decisions/0052-krepi-long-term-plan.md:206	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:230	text	casxi-build	d09ad4e	docs/decisions/0017-krepi-refoundation.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:233	text	casxi-build	d09ad4e	docs/decisions/0017-krepi-refoundation.md	absent
@@ -68,9 +68,9 @@ docs/decisions/0052-krepi-long-term-plan.md:578	text	casxi-build	d09ad4e	plans/k
 docs/decisions/0052-krepi-long-term-plan.md:662	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:671	text	casxi-build	d09ad4e	plans/krepi-id-migration.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:696	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	absent
-docs/decisions/0052-krepi-long-term-plan.md:710	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	absent
+docs/decisions/0052-krepi-long-term-plan.md:710	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	same-line
 docs/decisions/0052-krepi-long-term-plan.md:711	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	absent
-docs/decisions/0052-krepi-long-term-plan.md:714	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	absent
+docs/decisions/0052-krepi-long-term-plan.md:714	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	same-line
 docs/decisions/0052-krepi-long-term-plan.md:721	text	casxi-build	d09ad4e	docs/decisions/0018-krepi-0.1-plan-change.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:791	text	casxi-build	d09ad4e	docs/decisions/0020-krepi-threat-model-integrity.md	absent
 docs/decisions/0052-krepi-long-term-plan.md:802	text	casxi-build	d09ad4e	plans/krepi-target-scope.md	absent
