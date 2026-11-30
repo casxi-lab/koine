@@ -30,8 +30,9 @@ basis: [progress/history/koine/2026-11-28-g00-t01-start.md, progress/history/koi
      - 同一次的第四题 OD-D103（批 1 的代理数）不属本 ADR，见 [批 1 记录](../../progress/history/koine/2026-11-30-g00-t01-batch1.md#负责人的决定)。
   2. 题面的草稿在项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/doc-governance-2026-11-17/koine-02/g00-t01/owner-questions.md`（不入库，SHA-256 `b09b3590526d6b01830b2aedf14d2b5645b282f98a5963ea6442c561ec09cd46`）；工具中的题面、选项说明与回答在 `koine-02/g00-t01/b1/owner-answers-d1-d2-d4-b1.json`（不入库，SHA-256 `c1c73b8419b0ce15fc6246b9318fbc3735a72c6d428e7c62344ef13ab7826f1d`）。
   3. 读数：[开工记录](../../progress/history/koine/2026-11-28-g00-t01-start.md#开工时的读数) 在开工提交 koine@`8977aa64` 上的读数与冻结的两张附表，以及批 1 在 main koine@`959e5ec2` 上的重扫（[批 1 记录](../../progress/history/koine/2026-11-30-g00-t01-batch1.md#本批的改动)）。
-  4. 征询（共用判据 DA）：D1、D2 的写法送审前发给 krepi 0.1 线会话，答复要点见 [批 1 记录](../../progress/history/koine/2026-11-30-g00-t01-batch1.md#征询da)。〈征询：发送时间与 krepi 0.1 线答复的要点，由协调会话填〉
-  5. 〈批准：负责人批准本 ADR 与随附计划变更合并的 OD 编号、日期（America/Los_Angeles 与 UTC）与所选项，由协调会话问后填〉
+  4. 征询（共用判据 DA）：D1、D2 的写法送审前发给 krepi 0.1 线会话，答复要点见 [批 1 记录](../../progress/history/koine/2026-11-30-g00-t01-batch1.md#征询da)：协调会话 2026-11-30T09:14Z 发出，对准分支的 `3a89b157`；krepi 0.1 线约 09:2xZ 答复，四处都可以照写。另提的两处不在本批改：skill 的两步属批 2 的 D5，`plans/krepi.md` 的“文件位置”一句开工附表定为不改。
+  5. 负责人 2026-11-30（America/Los_Angeles；UTC 2026-11-30T09:4xZ）以问题工具答审查意见 R1，登记为 OD-D118：选“写进已知的限度，这 1 处不钉 (Recommended)”，写进决策 3 的“已知的限度”；另一项为“改判法，照 check_citations 解析”（规范化把“路径:行”按仓库根、所在目录与 `archive/` 下同名解析为仓库内路径再比较，所引文件被删去时会误报）。题面与回答在 `koine-02/g00-t01/b1/owner-answers-r1.json`（不入库，SHA-256 `2066a382bc01bcb3de0b730ba6e11ed03e8f9c7544f1fb1a022c5865fb944306`）。
+  6. 〈批准：负责人批准本 ADR 与随附计划变更合并的 OD 编号、日期（America/Los_Angeles 与 UTC）与所选项，由协调会话问后填〉
 - 关系：
   - **修订 [ADR-0055](0055-koine-document-categories-lifecycle.md) 决策 8 中对照表的一句。** “`plans/krepi-id-migration.md` 不在候选组中，是现行的登记处，类别 `ledger`、生命周期 `active`”改为：对照表自本 ADR 退役，留在原处，类别 `ledger`、生命周期 `reference`（决策 1）；规则页类别表 `ledger` 一行的默认生命周期随之由 `active` 改为 `reference`（该表的形式与各行为 ADR-0055 决策 1 的设计定，其余各行不变）。决策 8 的三个候选组、冻结清单与 `frozen` 的定义（决策 4）都不变。注记随本 PR 加在 ADR-0055 页首的“后续变更”。
   - **修订 [ADR-0060](0060-koine-process-rules.md) 决策 8 的 krepi 一格。** “在旧编号对照加一节作迁移对照，这一节必写；另写计划变更记录不强求”改为另写计划变更记录、即迁移对照，必写、必须与开工记录同一个 PR（决策 5）；该格原有的“与开工记录同一个 PR”不变。
@@ -63,7 +64,7 @@ basis: [progress/history/koine/2026-11-28-g00-t01-start.md, progress/history/koi
    - **规范化。** 只去掉迁移的例外与只改写法的改动会动到的部分：(1) Markdown 链接与引用式链接定义中指向本仓库文件的相对目标，按对照表所在的目录解析为仓库内路径，去掉开头的 `archive/`，`#` 之后的锚点照留（迁移的例外第 1、3 项：对照表或所指的文件迁入归档目录只改相对路径，解析之后相同；改指另一文件则不同）；(2) 反引号中与“路径:行”中的本仓库路径去掉开头的 `archive/`（第 1、2 项）；(3) 紧挨在路径之前的 `<仓库键>@<7–40 位十六进制>:` 去掉（行号引文改为钉提交，[ADR-0070](0070-koine-line-citations.md) 决策 1）。标题、表格、正文、行号与锚点都参与比较。
    - **判定。** 原路径与 `archive/` 下的同名路径恰有一处存在，它规范化之后的 SHA-256 与常量不同即错误，消息写明对照表自本 ADR 退役、只许这两种改动，并给出与退役提交比较的 `git diff` 命令（以 `git log -S` 找出写入该常量的提交）；两处都存在或都不存在也是错误。没有 krepi 阶段计划的根目录（只含别的项目的测试夹具）不核对（设计定：与同一脚本中没有阶段文件时不检查该项目的做法相同）。
    - **测试。** `scripts/test_krepi_stages.py` 的 `LedgerRetirement`：报错的正例为加一节、改表格中的一个字、改一个行号、改一个锚点、链接改指另一文件、删去一行、两处都存在、两处都不存在；不报的反例为不改、链接目标改为 `archive/` 下的同名路径、反引号路径与“路径:行”加 `archive/`、“路径:行”改为 `koine@<提交>:路径:行`、对照表迁入 `archive/`（相对链接照迁移的例外第 3 项改写），以及没有阶段计划的根目录；另有规范化的逐项用例与 check-docs 读对照表与读文件得到同一摘要的用例。
-   - **已知的限度。** 规范化 (3) 去掉整个 `仓库@提交:` 前缀，所以已钉提交的引文改钉另一个提交或改写其仓库键时不报；这类改动不改所引的路径与行号，由审阅核对（设计定）。
+   - **已知的限度。** 规范化 (3) 去掉整个 `仓库@提交:` 前缀，所以已钉提交的引文改钉另一个提交或改写其仓库键时不报；这类改动不改所引的路径与行号，由审阅核对（设计定）。对照表中相对路径的“路径:行”只有 1 处，即 `koine@47ba9b8f:plans/krepi-id-migration.md:1010` 中的 `krepi-target-scope.md:152`（所指为 `plans/krepi-target-scope.md`）：规范化不把它与写成仓库内路径的钉提交形式认作相同，照 [ADR-0070](0070-koine-line-citations.md) 钉成 `koine@<提交>:plans/krepi-target-scope.md:152`，或所引文件照迁移的例外迁入归档目录时，检查都报错。这 1 处不钉提交，留在 `citations-known.tsv` 中；所引文件要迁入归档时，与常量一同经 ADR 改（负责人 2026-11-30，OD-D118）。
 4. **目标全集的说法（规则推出：所选不是 `frozen`，护栏 1；0.2 退出门的一句为同一句话，设计定）。** [目标全集](../../plans/koine-target-scope.md) D06 的“对照表停止追加并按 M02 冻结”改为“对照表停止追加，按 M02 留在原处为 `reference`，以检查禁止追加”，链接本 ADR；0.2 一节退出门的“旧编号对照按 D06 冻结”改为“按 D06 退役”。0.2 阶段计划阶段门第 6 项原已按“所定的不是 `frozen` 时”写，不改。
 
 ### krepi 的迁移对照（D2）
@@ -105,7 +106,7 @@ basis: [progress/history/koine/2026-11-28-g00-t01-start.md, progress/history/koi
 ## 后果与取舍
 
 - **收益**：krepi 的计划变更与其他四线一样只在历史记录中，对照表不再增长（写作时约 681 KiB，开工之后两天又加 4 节）；作废编号只有阶段计划一处；退役之后的改动由检查挡住，链接与切片都不动；koine 记录的长度有一条可查的写法。
-- **代价**：krepi 开工时的计划变更多写一份记录（原来只加一节）；检查的常量要在合并前最后一次合入 main 之后重算，合并之后 krepi 若误改对照表，CI 报错、要撤回改动；规范化 (3) 不报已钉提交的改钉（决策 3）。
+- **代价**：krepi 开工时的计划变更多写一份记录（原来只加一节）；检查的常量要在合并前最后一次合入 main 之后重算，合并之后 krepi 若误改对照表，CI 报错、要撤回改动；规范化 (3) 不报已钉提交的改钉与改仓库键；对照表中 1 处相对路径的引文不能照 ADR-0070 钉提交（决策 3，OD-D118）。
 
 ## 复核条件
 
@@ -117,6 +118,6 @@ basis: [progress/history/koine/2026-11-28-g00-t01-start.md, progress/history/koi
 
 ## 执行与证据
 
-- 本 ADR 随 `koine/0.2/G00/T01` 批 1 的 PR（koine#〈PR〉）合入。同一 PR：[文档类别与生命周期](../governance/documents.md)（类别表 `ledger` 一行、“不冻结的相关文件”一句）、[文档元数据](../governance/metadata.md#开工记录)、[跟踪约定](../governance/tracking.md#编号与变更) 两句、读法表两格、计划变更记录模板两处、[目标全集](../../plans/koine-target-scope.md) 两处、[krepi 交付计划](../../plans/krepi.md#里程碑编号) 与 [krepi 0.1 阶段计划](../../plans/krepi-0.1.md#取消的任务) 各一句、对照表的页首、`scripts/check_krepi_stages.py` 与 `scripts/test_krepi_stages.py`、ADR-0055 与 ADR-0060 的“后续变更”、随附的 [计划变更记录](../../progress/history/koine/2026-11-30-g00-t01-b1-plan-change.md) 与 0.2 阶段计划中该任务一行、[批 1 记录](../../progress/history/koine/2026-11-30-g00-t01-batch1.md)（写明元数据规则要求的维护记录不触发）与 0.2 状态页。ADR 与计划变更经负责人同一次批准后合并（koine 交付计划的“合并”一条）；审查照 OD-D103，作者 1 + 审查 1。
+- 本 ADR 随 `koine/0.2/G00/T01` 批 1 的 PR（koine#762）合入。同一 PR：[文档类别与生命周期](../governance/documents.md)（类别表 `ledger` 一行、“不冻结的相关文件”一句）、[文档元数据](../governance/metadata.md#开工记录)、[跟踪约定](../governance/tracking.md#编号与变更) 两句、读法表两格、计划变更记录模板两处、[目标全集](../../plans/koine-target-scope.md) 两处、[krepi 交付计划](../../plans/krepi.md#里程碑编号) 与 [krepi 0.1 阶段计划](../../plans/krepi-0.1.md#取消的任务) 各一句、对照表的页首、`scripts/check_krepi_stages.py` 与 `scripts/test_krepi_stages.py`、ADR-0055 与 ADR-0060 的“后续变更”、随附的 [计划变更记录](../../progress/history/koine/2026-11-30-g00-t01-b1-plan-change.md) 与 0.2 阶段计划中该任务一行、[批 1 记录](../../progress/history/koine/2026-11-30-g00-t01-batch1.md)（写明元数据规则要求的维护记录不触发）与 0.2 状态页。ADR 与计划变更经负责人同一次批准后合并（koine 交付计划的“合并”一条）；审查照 OD-D103：作者 1 + 审查 1，审查提交了改正，另加核对 1。
 - 只记录负责人决定的部分（ADR 与随附的计划行更新）按 TS-03 不计入预算；本 PR 作为该任务的批 1 计入，预算 ≤2 批，用 1。
 - 合入之后：check-docs 在每个 PR 上核对对照表；krepi 的计划变更照决策 5 写；批 2 照决策 9 与随附的计划变更改 skill 的 13 项。

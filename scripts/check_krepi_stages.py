@@ -207,7 +207,7 @@ RETIRED_CURRENT = "kyto-"
 # only an ADR the owner approves changes it.
 LEDGER = Path("plans/krepi-id-migration.md")
 ARCHIVE = "archive/"
-LEDGER_SHA256 = "432acf8a197d99c3c955d651c25f57ce953d64de68d1d89f9431952591f236c1"
+LEDGER_SHA256 = "97458c057512751142a97103761a29619691fc0e5865ab67d6ebef697deddaa3"
 # The parts of the ledger that ledger_normal() rewrites: inline link destinations and link reference definitions
 # (as check-docs reads them), code spans, a repository path before ":<line>" that starts with archive/, and a
 # "<repository key>@<commit>:" right before a path.
