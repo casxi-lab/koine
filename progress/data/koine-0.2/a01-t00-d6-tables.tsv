@@ -1,0 +1,4 @@
+name	location	values	page_row	used_at
+FM_STATUSES	atlas/extractor/sources/adrs.ts:1144	ADR 的 status：proposed;accepted;superseded;partially-superseded	docs/governance/metadata.md:58	atlas/extractor/sources/adrs.ts:1177;atlas/extractor/sources/adrs.ts:1178;atlas/ci/facts.ts:36;atlas/ci/facts.ts:173
+SET_LIFECYCLES	atlas/extractor/lib/documents.ts:29	四类的 lifecycle：active;reference;legacy	docs/governance/metadata.md:264	atlas/extractor/lib/documents.ts:156;atlas/extractor/lib/documents.ts:208;atlas/ci/facts.ts:34;atlas/ci/facts.ts:174
+SAMPLE_EVENTS	atlas/extractor/sources/records.ts:172	样件记录的 event：ordered;arrived;unboxed	docs/governance/metadata.md:172	atlas/extractor/sources/records.ts:173;atlas/extractor/sources/records.ts:2019;atlas/ci/facts.ts:37;atlas/ci/facts.ts:175
