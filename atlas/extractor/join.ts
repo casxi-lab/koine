@@ -1278,15 +1278,24 @@ export function join(input: JoinInput): JoinOutput {
     const before = lists.get(t);
     lists.set(t, before ? [...before, ...list].sort(readingOrder) : list);
   }
+  // One entry per document and line; a link pinned to a koine commit keeps the commit, also when
+  // the same line mentions the target without one (an ADR's id beside a pinned link to its file).
   for (const [t, list] of lists) {
-    const seen = new Set<string>();
+    const seen = new Map<string, Backlinks[string][number]>();
     const out: Backlinks[string] = [];
     for (const b of list) {
       const from = rekey.get(b.from) ?? b.from;
       const k = `${from}\u0000${b.line ?? ''}`;
-      if (from === t || seen.has(k)) continue;
-      seen.add(k);
-      out.push(b.line !== undefined ? { from, line: b.line } : { from });
+      if (from === t) continue;
+      const had = seen.get(k);
+      if (had) {
+        if (b.commit && !had.commit) had.commit = b.commit;
+        continue;
+      }
+      const entry: Backlinks[string][number] = b.line !== undefined ? { from, line: b.line } : { from };
+      if (b.commit) entry.commit = b.commit;
+      seen.set(k, entry);
+      out.push(entry);
     }
     if (out.length) outBacklinks[t] = out;
   }

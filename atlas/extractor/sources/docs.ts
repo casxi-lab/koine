@@ -258,6 +258,8 @@ export function resolveDocLink(from: string, url: string): string | undefined {
 export interface DocRef {
   target: EntityId;
   line: number;
+  /** The koine commit a pinned link names, as written (`koine@<commit>:<path>`, a GitHub link at a commit). */
+  commit?: string;
 }
 
 export interface DocRefOptions {
@@ -267,57 +269,144 @@ export interface DocRefOptions {
   prRepo?: string;
   /** Repository of `main@sha` the text writes no repository before (casxi-build when omitted). */
   mainRepo?: string;
+  /**
+   * Whether a SHA as written names a commit of koine's first-parent history read (`buildCommits`).
+   * Where `mainRepo` is a frozen tree's (casxi-cas, casxi-system), a `main@sha` the text writes no
+   * repository before is koine's when this says so: those records were written in the
+   * coordination repository, and some name its own commits.
+   */
+  buildCommit?: (sha: string) => boolean;
 }
 
 const ADR_FILE = /^docs\/decisions\/(\d{4})-[^/]*\.md$/;
+
+/**
+ * A pinned link to a koine file written as text: `koine@<commit>:<path>` or `casxi-build@…` (one
+ * repository, normRepo), the commit optionally in backticks, the path optionally followed by
+ * `:line`, `:line–line` or `#anchor` (not part of the path).
+ */
+const PINNED_TEXT = /(?<![A-Za-z0-9_.\-@/])(?:koine|casxi-build)@`?([0-9a-f]{7,40})`?:((?:\.\/)?[A-Za-z0-9_-][A-Za-z0-9_./-]*)/g;
+/** A GitHub link into koine at a commit (`blob`, `tree` or `raw`); the old addresses redirect to it. */
+const PINNED_GITHUB = /https:\/\/github\.com\/(?:casxi-lab\/koine|erthoaers\/casxi-build|casxi-lab\/casxi-build)\/(?:blob|tree|raw)\/([0-9a-f]{7,40})\/([^\s)#>\]?"]+)/g;
+
+/** The pinned links to koine files in a line: the commit as written and the path (decoded, trailing dots dropped). */
+export function pinnedRefs(line: string): { commit: string; path: string }[] {
+  const out: { commit: string; path: string }[] = [];
+  const add = (commit: string, path: string) => {
+    const p = path.replace(/^\.\//, '').replace(/\.+$/, '');
+    if (p) out.push({ commit, path: p });
+  };
+  for (const m of line.matchAll(PINNED_TEXT)) add(m[1], m[2]);
+  for (const m of line.matchAll(PINNED_GITHUB)) {
+    let path = m[2];
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      // keep as written
+    }
+    add(m[1], path);
+  }
+  return out;
+}
+
+/**
+ * The Markdown document a koine path names: the path itself or, once moved, its copy under
+ * `archive/` (lib/archive.ts); undefined for any other path (one not in `paths`, when given).
+ */
+function docAt(path: string, paths: ReadonlySet<string> | undefined): string | undefined {
+  if (!path.endsWith('.md')) return undefined;
+  if (!paths || paths.has(path)) return path;
+  return paths.has(`${ARCHIVE_DIR}${path}`) ? `${ARCHIVE_DIR}${path}` : undefined;
+}
 
 /**
  * Mentions in a document, one entry per (target, line): IDs found by scanRefs on every line
  * (link destinations masked, so anchors and URLs are not read as IDs), links to other Markdown
  * documents (an ADR file also counts as its `ADR-NNNN`) and GitHub PR/commit URLs. The document
  * itself is never a target. A linked document is named by its id (lib/archive.ts).
+ * A link pinned to a koine commit (`pinnedRefs`) is a link to the document it names too, and its
+ * entry keeps the commit as written (the first one, when a line pins one target twice); an entry
+ * of the same target and line without a commit (a relative link, an ADR id) takes it.
  */
 export function docRefs(path: string, md: MdDoc, opts: DocRefOptions = {}): DocRef[] {
   const out: DocRef[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, DocRef>();
   const self = originalPath(path);
-  const push = (target: EntityId, line: number) => {
+  const push = (target: EntityId, line: number, commit?: string) => {
     if (target === self) return;
     const key = `${target}\0${line}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ target, line });
+    const had = seen.get(key);
+    if (had) {
+      if (commit && !had.commit) had.commit = commit;
+      return;
+    }
+    const ref: DocRef = commit ? { target, line, commit } : { target, line };
+    seen.set(key, ref);
+    out.push(ref);
+  };
+  const pushDoc = (file: string, line: number, commit?: string) => {
+    push(originalPath(file), line, commit);
+    const adr = ADR_FILE.exec(file);
+    if (adr) push(`ADR-${adr[1]}`, line, commit);
   };
   const scan = { prRepo: opts.prRepo, mainRepo: opts.mainRepo };
+  const buildCommit = opts.mainRepo && FROZEN_TREE_REPOS.has(opts.mainRepo) ? opts.buildCommit : undefined;
   md.lines.forEach((raw, i) => {
     if (raw.trim() === '') return;
     const line = i + 1;
-    for (const r of scanRefs(maskUrls(raw), scan)) push(r.id, line);
+    for (const r of scanRefs(maskUrls(raw), scan)) {
+      const sha = buildCommit && r.kind === 'commit' && r.inferredRepo ? /@`?([0-9a-f]{7,40})/.exec(r.raw)?.[1] : undefined;
+      push(sha && buildCommit!(sha) ? `${BUILD}@${sha.slice(0, 7)}` : r.id, line);
+    }
     for (const g of githubRefs(raw)) push(g.id, line);
+    for (const p of pinnedRefs(raw)) {
+      const file = docAt(p.path, opts.paths);
+      if (file) pushDoc(file, line, p.commit);
+    }
   });
   for (const link of md.links()) {
     const target = resolveDocLink(path, link.url);
     if (!target || !target.endsWith('.md')) continue;
     if (opts.paths && !opts.paths.has(target)) continue;
-    push(originalPath(target), link.line);
-    const adr = ADR_FILE.exec(target);
-    if (adr) push(`ADR-${adr[1]}`, link.line);
+    pushDoc(target, link.line);
   }
   return out.sort((a, b) => a.line - b.line || (a.target < b.target ? -1 : a.target > b.target ? 1 : 0));
 }
 
 /**
- * Repository whose `main@sha` a document means when the text writes none before it: the component
- * of a component history record, casxi-build for a koine record (koine is casxi-build, normRepo).
+ * The frozen trees' history directories (`progress/history/cas/`, `progress/history/system/`, now
+ * under `archive/`) and the repository whose `main@sha` their records mean when the text writes none.
+ */
+const FROZEN_TREE_DIRS: Record<string, string> = { cas: 'casxi-cas', system: 'casxi-system' };
+const FROZEN_TREE_REPOS: ReadonlySet<string> = new Set(Object.values(FROZEN_TREE_DIRS));
+
+/**
+ * Repository whose `main@sha` a document means when the text writes none before it (`path` is the
+ * document's id, its original path): the component of a component history record, casxi-build for
+ * a koine record (koine is casxi-build, normRepo), casxi-cas and casxi-system for the frozen trees'
+ * records, where a commit of koine's first-parent history stays koine's (`DocRefOptions.buildCommit`).
  */
 export function mainRepoOf(path: string): string | undefined {
-  const m = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\//.exec(path);
-  return m ? normRepo(m[1]) : undefined;
+  const m = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine|cas|system)\//.exec(path);
+  return m ? FROZEN_TREE_DIRS[m[1]] ?? normRepo(m[1]) : undefined;
 }
 
-/** Add one document's refs to a Backlinks map. */
+/**
+ * A `DocRefOptions.buildCommit` over full SHAs (koine's first-parent history read): whether a SHA
+ * as written (7–40 hexadecimal digits) is a prefix of one of them.
+ */
+export function buildCommits(shas: Iterable<string>): (sha: string) => boolean {
+  const byShort = new Map<string, string[]>();
+  for (const s of shas) {
+    const k = s.slice(0, 7);
+    byShort.set(k, [...(byShort.get(k) ?? []), s]);
+  }
+  return sha => sha.length >= 7 && (byShort.get(sha.slice(0, 7)) ?? []).some(s => s.startsWith(sha));
+}
+
+/** Add one document's refs to a Backlinks map (a pinned link's entry with its commit). */
 export function addBacklinks(into: Backlinks, from: EntityId, refs: DocRef[]): void {
-  for (const r of refs) (into[r.target] ??= []).push({ from, line: r.line });
+  for (const r of refs) (into[r.target] ??= []).push(r.commit ? { from, line: r.line, commit: r.commit } : { from, line: r.line });
 }
 
 // ---- frozen material ----
@@ -578,6 +667,7 @@ export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
     firstParentHistory(ctx),
   ]);
   const history = docHistory(log);
+  const buildCommit = buildCommits(log.map(c => c.sha));
   const docs: Doc[] = [];
   const mds = new Map<string, MdDoc>();
   const backlinks: Backlinks = {};
@@ -599,7 +689,7 @@ export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
     }
     docs.push(doc);
     shardInput.push({ id: doc.id, text });
-    addBacklinks(backlinks, doc.id, docRefs(path, md, { paths: pathSet, mainRepo: mainRepoOf(doc.id) }));
+    addBacklinks(backlinks, doc.id, docRefs(path, md, { paths: pathSet, mainRepo: mainRepoOf(doc.id), buildCommit }));
     searchDocs.push({ id: doc.id, kind: doc.kind, title: doc.title, ...(doc.project ? { project: doc.project } : {}), text: searchTextOf(md) });
   });
   const { shards, shardOf, oversized } = buildShards(shardInput);
