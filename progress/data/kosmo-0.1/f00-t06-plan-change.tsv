@@ -12,7 +12,7 @@ C10	计数与摘要	progress/projects/kosmo-0.1.md	导言	规模改为 38 个任
 C11	计数与摘要	progress/projects/kosmo-0.1.md	里程碑表 `kosmo/0.1/F00` 一行	COMPLETE/PASS 改为 IN PROGRESS/NOT RUN，6 个任务改为 7 个，写明 T06 IN PROGRESS 与两次计划变更的链接
 C12	计数与摘要	progress/projects/kosmo-0.1.md	版本检查点一节	dev.1 改为 24 个任务、队列第 1–7、10–26 位；`v0.1.0` 的位次改为第 8、9、27–38 位
 C13	适用范围	-	-	不适用：0.1 阶段计划没有共用判据一节
-C14	依赖	plans/kosmo-0.1.md	依赖图下的说明	加“`kosmo/0.1/F00/T06` 依赖 `kosmo/0.1/F06/T02`、`kosmo/0.1/F07/T00`”；链深一句不改：两个依赖都已 COMPLETE，新行的链只有 `kosmo/0.1/F00/T06` → `kosmo/0.1/F05/T00` 两级，不在最长链上
+C14	依赖	plans/kosmo-0.1.md	依赖图下的说明	加“`kosmo/0.1/F00/T06` 依赖 `kosmo/0.1/F06/T02`、`kosmo/0.1/F07/T00`”；链深一句不改：两个依赖都已 COMPLETE，新行的链只有 `kosmo/0.1/F00/T06` → `kosmo/0.1/F05/T00` 两级，不在最长链上；推进队列“计划变更的检查”中的“0.1 为 10”同理不改（实例化时的值，脚本现报 7）
 C15	依赖	plans/kosmo-0.1.md	`kosmo/0.1/F05/T00` 任务行的依赖列	加 `kosmo/0.1/F00/T06`（新的末端任务）
 C16	依赖	plans/kosmo-0.1.md	“依赖列之外的前置”一条	“依赖 11 个末端任务，其余 36 个任务”改为 12 个、37 个
 C17	排序	plans/kosmo-0.1.md	推进队列	第 26 位插入 `kosmo/0.1/F00/T06`，原第 26–37 位顺延为第 27–38 位
@@ -30,6 +30,7 @@ C28	预算	plans/kosmo-0.1.md	预算表合计一行	37、79、10 / 27、118 改�
 C29	预算	plans/kosmo-0.1.md	“按检查点的早期提示”一条	dev.1 的提示线 73 个改为 75 个
 C30	落点	-	-	落在 0.1 已列的 Z06（0.1 的等级表）与 Z01，目标全集不改
 C31	索引	progress/data/kosmo-0.1/README.md	附表的表	加本附表与 f00-t06-readings.tsv 两行
-C32	别线引用	-	-	无：其他项目的页面中没有按位次引用 kosmo 0.1 第 26 位及以后的任务；ADR-0051 中的位次、研究文档中的第 9 位与 atlas 测试夹具中的位次是当时的记录或不受影响，不改
+C32	别线引用	-	-	无：其他项目的页面中没有按位次引用 kosmo 0.1 第 26 位及以后的任务；ADR-0051 中的位次与 atlas 测试夹具中的位次是当时的记录，不改；kosmo 目标研究中的位次（`koine@e15b147e:docs/research/kosmo-target/i-platform-integration.md:1111` 的第 9 位与第 35 位、`koine@e15b147e:docs/research/kosmo-target/h-desktop-environment.md:1391` 的第 32–34 位）是整理时的位次，页首写明承接任务以 0.1 阶段计划为准，不改
 C33	任务行	plans/kosmo-0.1.md	`kosmo/0.1/F00` 一节的任务表	加 `kosmo/0.1/F00/T06` 一行（S；1 PR；级 0；D1–D3）
 C34	决定	progress/projects/kosmo-0.1.md	已决定	加 OD-U50
+C35	计数与摘要	plans/kosmo-0.1.md	阶段目标“评审”一条	级 0 的列举加只改文档的 `kosmo/0.1/F00/T06`
