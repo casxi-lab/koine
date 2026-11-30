@@ -1,0 +1,47 @@
+id	theorem	entry	kind	proved_in
+W01	Krepi.Spec.BudgetLedger.Witnesses.newOk	Ledger::new	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W02	Krepi.Spec.BudgetLedger.Witnesses.admitRootOk	admit（root）	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W03	Krepi.Spec.BudgetLedger.Witnesses.admitOk	admit（线程）	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W04	Krepi.Spec.BudgetLedger.Witnesses.releaseOk	release	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W05	Krepi.Spec.BudgetLedger.Witnesses.chargeOk	charge	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W06	Krepi.Spec.BudgetLedger.Witnesses.replenishOk	replenish	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W07	Krepi.Spec.BudgetLedger.Witnesses.lendOk	lend	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W08	Krepi.Spec.BudgetLedger.Witnesses.withdrawOk	withdraw	成功（withdrawn）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W09	Krepi.Spec.BudgetLedger.Witnesses.availableOk	available	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W10	Krepi.Spec.BudgetLedger.Witnesses.cpuTimeOk	cpu_time	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W11	Krepi.Spec.BudgetLedger.Witnesses.newInvalidConfiguration	Ledger::new	拒绝 InvalidConfiguration	规格 PR（规格模块内以 decide 或 rfl 证完）
+W12	Krepi.Spec.BudgetLedger.Witnesses.newOverflow	Ledger::new	拒绝 Overflow	规格 PR（规格模块内以 decide 或 rfl 证完）
+W13	Krepi.Spec.BudgetLedger.Witnesses.admitRootWrongPool	admit（root）	拒绝 WrongPool	规格 PR（规格模块内以 decide 或 rfl 证完）
+W14	Krepi.Spec.BudgetLedger.Witnesses.admitRootStaleReference	admit（root）	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W15	Krepi.Spec.BudgetLedger.Witnesses.admitRootAdmissionRejected	admit（root）	拒绝 AdmissionRejected（root 标志已置）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W16	Krepi.Spec.BudgetLedger.Witnesses.admitInvalidConfiguration	admit（线程）	拒绝 InvalidConfiguration（检查 1）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W17	Krepi.Spec.BudgetLedger.Witnesses.admitWrongPool	admit（线程）	拒绝 WrongPool（检查 2）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W18	Krepi.Spec.BudgetLedger.Witnesses.admitStaleReference	admit（线程）	拒绝 StaleReference（检查 2）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W19	Krepi.Spec.BudgetLedger.Witnesses.admitAdmissionRejected	admit（线程）	拒绝 AdmissionRejected（检查 3）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W20	Krepi.Spec.BudgetLedger.Witnesses.releaseWrongPool	release	拒绝 WrongPool	规格 PR（规格模块内以 decide 或 rfl 证完）
+W21	Krepi.Spec.BudgetLedger.Witnesses.releaseStaleReference	release	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W22	Krepi.Spec.BudgetLedger.Witnesses.releaseOutstandingLoan	release	拒绝 OutstandingLoan	规格 PR（规格模块内以 decide 或 rfl 证完）
+W23	Krepi.Spec.BudgetLedger.Witnesses.chargeWrongPool	charge	拒绝 WrongPool	规格 PR（规格模块内以 decide 或 rfl 证完）
+W24	Krepi.Spec.BudgetLedger.Witnesses.chargeStaleReference	charge	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W25	Krepi.Spec.BudgetLedger.Witnesses.replenishWrongPool	replenish	拒绝 WrongPool	规格 PR（规格模块内以 decide 或 rfl 证完）
+W26	Krepi.Spec.BudgetLedger.Witnesses.replenishStaleReference	replenish	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W27	Krepi.Spec.BudgetLedger.Witnesses.lendWrongPool	lend	拒绝 WrongPool	规格 PR（规格模块内以 decide 或 rfl 证完）
+W28	Krepi.Spec.BudgetLedger.Witnesses.lendStaleReference	lend	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W29	Krepi.Spec.BudgetLedger.Witnesses.lendOutstandingLoan	lend	拒绝 OutstandingLoan	规格 PR（规格模块内以 decide 或 rfl 证完）
+W30	Krepi.Spec.BudgetLedger.Witnesses.lendLoanDepth	lend	拒绝 LoanDepth	规格 PR（规格模块内以 decide 或 rfl 证完）
+W31	Krepi.Spec.BudgetLedger.Witnesses.withdrawWrongPool	withdraw	拒绝 WrongPool（读法见表 E 的 E07）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W32	Krepi.Spec.BudgetLedger.Witnesses.withdrawStaleReference	withdraw	拒绝 StaleReference（读法见表 E 的 E07）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W33	Krepi.Spec.BudgetLedger.Witnesses.availableWrongPool	available	拒绝 WrongPool	规格 PR（规格模块内以 decide 或 rfl 证完）
+W34	Krepi.Spec.BudgetLedger.Witnesses.availableStaleReference	available	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W35	Krepi.Spec.BudgetLedger.Witnesses.cpuTimeWrongPool	cpu_time	拒绝 WrongPool	规格 PR（规格模块内以 decide 或 rfl 证完）
+W36	Krepi.Spec.BudgetLedger.Witnesses.cpuTimeStaleReference	cpu_time	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W37	Krepi.Spec.BudgetLedger.Witnesses.newFrequencyBeforeOverflow	Ledger::new	错误优先级：检查 1 先于 2	规格 PR（规格模块内以 decide 或 rfl 证完）
+W38	Krepi.Spec.BudgetLedger.Witnesses.newOverflowBeforePeriod	Ledger::new	错误优先级：检查 2 先于 3	规格 PR（规格模块内以 decide 或 rfl 证完）
+W39	Krepi.Spec.BudgetLedger.Witnesses.admitRootResolutionBeforeFlag	admit（root）	错误优先级：解析先于 root 标志（错误表的位次）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W40	Krepi.Spec.BudgetLedger.Witnesses.admitFormBeforeResolution	admit（线程）	错误优先级：检查 1 先于 2（budget 0 且 creator 失效时为 InvalidConfiguration）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W41	Krepi.Spec.BudgetLedger.Witnesses.admitResolutionBeforeHolding	admit（线程）	错误优先级：检查 2 先于 3	规格 PR（规格模块内以 decide 或 rfl 证完）
+W42	Krepi.Spec.BudgetLedger.Witnesses.releaseResolutionBeforeLoan	release	错误优先级：解析先于 OutstandingLoan	规格 PR（规格模块内以 decide 或 rfl 证完）
+W43	Krepi.Spec.BudgetLedger.Witnesses.lendResolutionBeforeLoan	lend	错误优先级：解析先于 OutstandingLoan	规格 PR（规格模块内以 decide 或 rfl 证完）
+W44	Krepi.Spec.BudgetLedger.Witnesses.lendLoanBeforeDepth	lend	错误优先级：OutstandingLoan 先于 LoanDepth	规格 PR（规格模块内以 decide 或 rfl 证完）
+W45	Krepi.Spec.BudgetLedger.Witnesses.notAlwaysRejecting	全部可失败的入口	否定“一律拒绝”	规格 PR（规格模块内以 decide 或 rfl 证完）
+W46	Krepi.Spec.BudgetLedger.Witnesses.notAlwaysSucceeding	全部可失败的入口	否定“一律成功”	规格 PR（规格模块内以 decide 或 rfl 证完）
