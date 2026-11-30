@@ -206,9 +206,14 @@ export function parseProjects(
     const repoTable = doc.findTable({ headers: ['仓库', '职责', '创建状态'] });
     if (!repoTable) diags.push(diag('warning', 'table-header-drift', `${REPOS}: no 仓库 table`, ctx.src(REPOS)));
     for (const row of repoTable?.rows ?? []) {
-      const full = stripTicks(repoTable!.get(row, '仓库') ?? '');
+      // The repository is the cell's first code span; a former name after it (`casxi-lab/koine`（原
+      // `casxi-build`）) that is a project's names the project of the row: the coordination project
+      // `build` keeps the repository it was renamed to (koine's own comes from its plan).
+      const cell = repoTable!.get(row, '仓库') ?? '';
+      const full = /`([^`]+)`/.exec(cell)?.[1].trim() ?? stripTicks(cell);
+      const former = /（原\s*`([^`]+)`）/.exec(cell)?.[1].trim();
       const [owner, name] = full.includes('/') ? full.split('/') : ['', full];
-      const key = NAME_TO_PROJECT[name];
+      const key = (former ? NAME_TO_PROJECT[former.split('/').pop()!] : undefined) ?? NAME_TO_PROJECT[name];
       if (!key) continue;
       const p = get(key);
       const state = plain(repoTable!.get(row, '创建状态') ?? '');

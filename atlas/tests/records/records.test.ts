@@ -409,6 +409,20 @@ describe('front matter', () => {
     expect(parseRecord(r.id, text, ctx, HINTS).diagnostics.map(d => d.code)).toEqual(['record-front-matter-differs']);
   });
 
+  it('takes a batch number from the front matter only: no record-batch-missing (TS-09)', () => {
+    // A close record whose H1 and header have no batch number reports it; with `batch` in the
+    // front matter the record has its number and the info is withdrawn.
+    const { r, codes } = record('krepi__2026-11-04-f00-t01-close.md');
+    expect(codes).toContain('record-batch-missing');
+    const text = `---\nkind: close\ndate: 2026-11-04\ntask: krepi/0.1/F00/T01\nbatch: 1\ncriteria_checked: [D1, D2, D3, D4, D5, D6]\ncloses: true\n---\n\n${fixture('krepi__2026-11-04-f00-t01-close.md')}`;
+    const { record: f, diagnostics } = parseRecord(r.id, text, ctx, WITH_RULES);
+    expect(f!.batch).toBe(1);
+    expect(f!.fieldConfidence.batch).toBe('front-matter');
+    expect(diagnostics.map(d => d.code)).not.toContain('record-batch-missing');
+    // Front matter without `batch` leaves the info.
+    expect(parseRecord(r.id, text.replace('batch: 1\n', ''), ctx, WITH_RULES).diagnostics.map(d => d.code)).toContain('record-batch-missing');
+  });
+
   it('accepts criteria_reopened, a plan-change key of the metadata rules (2026-11-15)', () => {
     const { r } = record('krepi__2026-11-11-f04-t08-batch1.md');
     const text = `---\nkind: plan-change\ndate: 2026-11-15\ntasks: [kyto/0.1/M00/T00]\ncriteria_reopened:\n  - {task: kyto/0.1/M00/T00, after_batch: 2, criteria: [D2, D3]}\n---\n\n# 计划变更\n`;
