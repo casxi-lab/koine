@@ -107,7 +107,7 @@
 | krepi/0.1/V02/T01 | PLANNED | NOT RUN | 队列第 43 位 |
 | krepi/0.1/V02/T02 | PLANNED | NOT RUN | 队列第 46 位；差分随机测试试点，是否推广由 0.2 决定 |
 | krepi/0.1/V02/T03 | PLANNED | NOT RUN | 队列第 44 位；须在 `krepi/0.1/V03/T01`、`krepi/0.1/V05/T00`、`krepi/0.1/V06/T00`、`krepi/0.1/V07/T00` 开工之前完成计划复核；承接 KD-275 |
-| krepi/0.1/V03/T00 | IN PROGRESS | NOT RUN | 队列第 47 位，在活动位；判据均未勾选；下一批为批 1（规格 PR，D1、D4）；见 [开工记录](../history/krepi/2026-11-29-v03-t00-start.md)、[开工时的计划变更](../../plans/krepi-id-migration.md#krepi01v03t00-开工时的计划变更2026-11-29) |
+| krepi/0.1/V03/T00 | IN PROGRESS | NOT RUN | 队列第 47 位，在活动位；批 1 勾 D1、D4，D3 29/29；krepi #90 `6da3fcf`（PR 1/2，完整门 0/2，审查 1/3）；下一批为批 2（证明 PR，`krau2`）；见 [批 1 记录](../history/krepi/2026-11-29-v03-t00-batch1.md)、[krrv14](../history/krepi/2026-11-29-v03-t00-review-krrv14.md)、[开工记录](../history/krepi/2026-11-29-v03-t00-start.md) |
 | krepi/0.1/V03/T01 | PLANNED | NOT RUN | 队列第 49 位 |
 | krepi/0.1/V04/T00 | PLANNED | NOT RUN | 队列第 50 位 |
 | krepi/0.1/V04/T01 | PLANNED | NOT RUN | 队列第 52 位 |
@@ -156,7 +156,7 @@ krepi main 的 ruleset 26662731 自 2026-11-14 22:24 UTC 起要求 8 个检查�
 
 1. `krepi/0.1/F00/T04`（第 23 位，IN PROGRESS，[开工记录](../history/krepi/2026-11-28-f00-t04-start.md)）：批 2（ktema PR 2）勾 D2、D3、D4，开工窗口由负责人另定（[批 1 记录](../history/krepi/2026-11-29-f00-t04-batch1.md#剩余判据与下一批)）。剩余预算：≤4 PR（krepi 与 ktema 合计），已用 1（krepi#88；#87 不计）。
 2. `krepi/0.1/V02/T00`（第 41 位，IN PROGRESS，[开工记录](../history/krepi/2026-11-29-v02-t00-start.md)）：批 1 的规格 PR krepi#89 合并为 `bf8437a`，勾 D1、D4，D3 的向量 36/36 已处置（[批 1 记录](../history/krepi/2026-11-29-v02-t00-batch1.md)、[krrv13](../history/krepi/2026-11-29-v02-t00-review-krrv13.md)）。下一批为批 2（与批 3）：证明 PR，由 `krau2` 在负责人另开的窗口写，勾 D2、D3、D5、D6 并关闭（[批 1 记录](../history/krepi/2026-11-29-v02-t00-batch1.md#剩余判据与下一批)）。剩余预算：krepi ≤3 PR，已用 1（#89），余 2 个给证明 PR；完整门 ≤2 次，已用 0；陈述与规格审查 ≤3 轮，已用 1。
-3. `krepi/0.1/V03/T00`（第 47 位，IN PROGRESS，在活动位，[开工记录](../history/krepi/2026-11-29-v03-t00-start.md)，D4 含[开工时的计划变更](../../plans/krepi-id-migration.md#krepi01v03t00-开工时的计划变更2026-11-29)）：上下文校验的规格。本批为批 1：规格 PR（检查点，陈述为计划态，审查编号 krrv14），勾 D1、D4，D3 的向量 29/29；规格 PR 与本记录、批 1 记录合并后本窗口停（负责人第 184 项）；批 2 的证明 PR 由 `krau2` 另开窗口。剩余预算：krepi ≤2 PR（已用 0），完整门 ≤2 次（已用 0），陈述与规格审查 ≤3 轮（已用 0）。活动位为第 23、41 位与本项：第 32 位 `krepi/0.1/F00/T09` 已关闭（[关闭记录](../history/krepi/2026-11-29-f00-t09-close.md)），第 31、33–36 位已关闭，第 37–39 位预留行空闲，第 40 位还依赖第 23 位，第 42–46 位的验收依赖未全部 COMPLETE。
+3. `krepi/0.1/V03/T00`（第 47 位，IN PROGRESS，在活动位，[开工记录](../history/krepi/2026-11-29-v03-t00-start.md)，D4 含[开工时的计划变更](../../plans/krepi-id-migration.md#krepi01v03t00-开工时的计划变更2026-11-29)）：上下文校验的规格。批 1 的规格 PR krepi #90 已合并为 `6da3fcf`，勾 D1、D4，D3 的向量 29/29（[批 1 记录](../history/krepi/2026-11-29-v03-t00-batch1.md)，审查 [krrv14](../history/krepi/2026-11-29-v03-t00-review-krrv14.md)）；本窗口在两份批 1 记录（`krepi/0.1/V02/T00` 与本项）合并后停（负责人第 184 项）。下一批为批 2：证明 PR，由 `krau2` 在负责人另开的窗口写，补证 40 条计划态陈述，勾 D2、D3、D5、D6，写关闭记录（[剩余判据与下一批](../history/krepi/2026-11-29-v03-t00-batch1.md#剩余判据与下一批)）。剩余预算：krepi ≤2 PR（已用 1），完整门 ≤2 次（已用 0），陈述与规格审查 ≤3 轮（已用 1，合并 main 之后的重批不计）。活动位为第 23、41 位与本项：第 32 位 `krepi/0.1/F00/T09` 已关闭（[关闭记录](../history/krepi/2026-11-29-f00-t09-close.md)），第 31、33–36 位已关闭，第 37–39 位预留行空闲，第 40 位还依赖第 23 位，第 42–46 位的验收依赖未全部 COMPLETE。
 
 ## 待负责人决定
 
