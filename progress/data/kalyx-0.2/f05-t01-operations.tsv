@@ -1,0 +1,2 @@
+id	type	operation	rule	criterion	source
+O1	Completeness	and	两部分的完整性：都是 Complete 得 Complete；都是 Unsolved 得 Unsolved；否则 PartialWithResidual（一部分已解出、另有未解出的残余）。不取 `Context`、不计费，`const fn`	D1、D2	“含未求解残余的结果是 PartialWithResidual；只有残余的结果是 Unsolved”，`koine@c3157e9c:docs/research/cas-target/d-equations.md:50`；“只有方法保证覆盖全部情形时才写 Complete”，`koine@c3157e9c:docs/research/cas-target/c-symbolic-calculus.md:32`；执行者读法，见开工记录 D2
