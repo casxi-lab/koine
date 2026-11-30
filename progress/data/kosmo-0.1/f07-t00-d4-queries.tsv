@@ -1,0 +1,8 @@
+id	criterion	counted	control	role	name	query	check	source
+Q1	D4	yes	根（列）	`Role::Window`	`Calculator`（暂名）	`find(tree, Role::Window, "Calculator")`	应用的控件枚举在根的无障碍入口写角色与名字（行列容器默认没有名字）；E1、E2 的末个检查点各查一次	kosmo@8cdd63c:framework/controls/src/lib.rs:21「`Role::GenericContainer`, without a name |」；koine@ad5a388c:progress/data/kosmo-0.1/f06-t05-d1-kinds.tsv:7「控件给的 `Main`」
+Q2	D4	yes	输入行（公式编辑控件）	`Role::TextInput`	`Input`（暂名）	`find(tree, Role::TextInput, "Input")`	值为当前行的文字；E2 中两次交付前后不变	kosmo@8cdd63c:framework/math-controls/src/formula.rs:325「node.set_role(Role::TextInput);」；kosmo@8cdd63c:docs/architecture.md:1285「the focused control: in the calculator, the input line. There is no focus」
+Q3	D4	yes	结果视图	`Role::Status`	`Result`（暂名）	`find(tree, Role::Status, "Result")`	值为结果视图显示的文字（E1、E2 末了都是乙的值）	kosmo@8cdd63c:framework/math-controls/src/result.rs:164「node.set_role(Role::Status);」
+Q4	D4	yes	历史列表	`Role::List`	`History`（暂名）	`find(tree, Role::List, "History")`	子节点数等于显示的条数	kosmo@8cdd63c:framework/controls/src/lib.rs:18「`Role::List`, named by its name |」
+Q5	D4	yes	历史条目	`Role::ListItem`	条目的文字	`find(tree, Role::ListItem, <E2 中甲那一条的文字>)`	恰找到一个，文字带甲的输入 `x^2` 与源版本 3	kosmo@8cdd63c:framework/controls/src/lib.rs:19「`Role::ListItem`, named by its text |」
+A1	D4	no	每个控件有角色与名字	-	-	遍历 `a11y_tree(main)` 的每个节点	E1、E2 的每个检查点：每个节点的角色不是 `Role::Unknown`、`label` 非空；一个断言，属 D4、不计入 M（RD15）	kosmo@8cdd63c:docs/architecture.md:1560「stay unnamed; the check that every control of an application has a role and a」；koine@ad5a388c:plans/kosmo-0.1.md:309「D4：每个控件有角色与名字，测试只经角色与名字查询（开工记录冻结 M 个查询）」
+U1	D4	no	只经角色与名字	-	-	-	D2–D4 的测试只经 `find` 定位控件，不写节点标识、树中位置或控件标识的字面值；评审核对	koine@ad5a388c:docs/decisions/0045-kosmo-framework-rendering-determinism.md:269「测试查询读 P9 一侧保存的树」
