@@ -20,7 +20,7 @@ basis: [progress/history/koine/2026-11-18-g00-t00-start.md, progress/history/koi
 - 日期：2026-11-18（America/Los_Angeles）；负责人的决定作于 2026-11-18。
 - 编号：0055。写作时 main（`c3c7c028`，koine#481 的合并提交）上最大的编号是 0054（[ADR-0054](0054-koine-project.md)）；本机各 worktree、本地分支与 origin 的分支中没有占用 0055 的草稿，origin 没有开着的 PR（`gh pr list -R casxi-lab/koine --search 0055` 为空）；krepi 0.1 线的本机状态文件把 0055 记为它的下一个空号（以 main 为准）。检查脚本要求编号连续；开 PR 与合并前再查一次，先合并者取号：被占时本 ADR 顺延，同一 PR 替换全部引用（规则页、记录、状态页与本页的文件名）。
 - 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自下列依据中的回答，写明题号与所选选项；标“规则推出”的各条由回答、任务行或现行规则推出；标“设计定，随本 ADR 审阅”的是起草时自定、没有单独提问的取舍，负责人批准本 ADR 即接受，也可以逐条否决。规则的正文只在 [文档类别与生命周期](../governance/documents.md)；执行状态、发现与待负责人决定以 [koine 0.1 阶段状态](../../progress/projects/koine-0.1.md) 为准。
-- 后续变更：2026-11-30 [ADR-0071](0071-koine-krepi-ledger-retirement.md)（krepi 旧编号对照的退役）修订决策 8 中 `plans/krepi-id-migration.md` 一句：本页退役、停止追加，留在原处为 `reference`（不冻结、不迁入归档），规则页类别表 `ledger` 一行的默认生命周期随之改为 `reference`，退役之后的改动由 `scripts/check_krepi_stages.py` 核对（ADR-0071 决策 1–3）；三个候选组、冻结清单与 `frozen` 的定义不变。原文保留决策历史，正文不改。
+- 后续变更：2026-11-30 [ADR-0071](0071-koine-krepi-ledger-retirement.md)（krepi 旧编号对照的退役）修订决策 8 中 `plans/krepi-id-migration.md` 一句：该页退役、停止追加，留在原处为 `reference`（不冻结、不迁入归档），规则页类别表 `ledger` 一行的默认生命周期随之改为 `reference`，退役之后的改动由 `scripts/check_krepi_stages.py` 核对（ADR-0071 决策 1–3）；三个候选组、冻结清单与 `frozen` 的定义不变。原文保留决策历史，正文不改。
 - 依据：负责人 2026-11-18 在协调会话中以结构化问题作答（标签照提问工具中所选选项的原文录，“(Recommended)”是工具中推荐项的标记，照原样保留）。题面用的是本任务分支上的编号（OD-D01、OD-D02a–c、OD-D03），koine#481 合并时顺延为 main 上的 OD-D02、OD-D03、OD-D04，下文照 main 写：
   1. OD-D02（D2，生命周期词表；约 10:58 UTC）：“五态 (Recommended)”：active、reference、legacy、frozen、archived，archived 由归档目录表达。
   2. OD-D03 第 1 组（D3，CAS 治理页 2 份；约 11:02 UTC）：“冻结归档 (Recommended)”。
