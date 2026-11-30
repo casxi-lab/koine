@@ -38,7 +38,7 @@
    ```
 
    `npm ci` 每个 worktree 做一次；不改 koine 时，也可以把推送程序的数据包（`artifacts/atlas-pusher/work/data/`）复制一份到工件目录，作 `--data`。
-10. 先读切片的必读层，再读开工记录 `context` 所列、切片没有给全的节。切片已知的两处限制见 [`progress/projects/koine-0.1.md#发现登记`](../../../progress/projects/koine-0.1.md#发现登记) 的 DD-29（上限截断）与 DD-31（指针的来源）。
+10. 先读切片的必读层，再读开工记录 `context` 所列、切片没有给全的节。切片已知的两处限制：上限截断，复核的结论见 [`docs/decisions/0066-koine-page-split-review.md#上下文清单d5`](../../../docs/decisions/0066-koine-page-split-review.md#上下文清单d5) 决策 14–16（0.1 的 DD-29）；指针的来源，见 [`progress/projects/koine-0.1.md#已处置`](../../../progress/projects/koine-0.1.md#已处置) 的 DD-31。
 
 ## 续作文件
 
@@ -59,7 +59,7 @@
 
 18. 检查：koine 照 [`CONTRIBUTING.md#提交前检查`](../../../CONTRIBUTING.md#提交前检查)，新建的 worktree 先照该节第 1 项建它自己的 `.venv`；实现仓库照它自己的 README。重任务经 heavy.sh，用法见 [`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“重任务”一节，不在仓库中）。
 19. 改共享页面（哪些页算，见 [`plans/koine.md#用语`](../../../plans/koine.md#用语)）的 PR，告知与合并的时机照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条。
-20. 合并：照这条线交付计划“任务行与执行”中的“合并”一条（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行)、[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）；krepi 的这一条仓库中还没有权威页（[`progress/projects/krepi-0.1.md#发现登记`](../../../progress/projects/krepi-0.1.md#发现登记) 的 KD-235）。合并的 PR 动了 `tools/skills/`，接着照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`。
+20. 合并：照这条线交付计划“任务行与执行”中的“合并”一条（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行)、[`plans/krepi.md#任务行与执行`](../../../plans/krepi.md#任务行与执行)、[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）。合并的 PR 动了 `tools/skills/`，接着照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`。
 21. 清理用过的 worktree：清理的条件见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“会话规则”一节中“磁盘清理”一条，不在仓库中）；`skills-live` 不在清理之列，见 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 中它的一行。
 
 ## 停下
