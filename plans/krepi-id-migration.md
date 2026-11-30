@@ -1,5 +1,7 @@
 # krepi 旧编号对照
 
+本页自 koine#762 的合并提交（[ADR-0071](../docs/decisions/0071-koine-krepi-ledger-retirement.md)，`koine/0.2/G00/T01`）起退役，此后停止追加：krepi 的计划变更只写在该次计划变更的历史记录（`progress/history/krepi/`，写法见 [读法表](../docs/governance/task-scoping.md#读法表) krepi 一列 TS-06 一格），作废的编号只登记在阶段计划的“取消的任务”一节。本页已写成的节不改写，照旧是退役之前各次变更的迁移对照；生命周期为 `reference`（[文档类别与生命周期](../docs/governance/documents.md#类别表)），退役之后只许 [迁移的例外](../docs/governance/documents.md#迁移的例外) 与只改写法的改动，由 `scripts/check_krepi_stages.py` 核对。
+
 2026-11-03（America/Los_Angeles），负责人决定把 System 重新立项为 krepi（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)，过程见 [重新立项记录](../progress/history/krepi/2026-11-03-refoundation.md)）。本页列出冻结的 System 编号在 krepi 中的去向：每个旧里程碑（已结案的 system/M00–M03 合为一行）、每个旧任务行和每项旧待决定事项各占一行。编号规则见 [krepi 交付计划](krepi.md)，0.1 阶段的任务见 [0.1 阶段计划](krepi-0.1.md)，后续阶段的条目见 [目标全集](krepi-target-scope.md)。同日的 0.1 计划变更（[ADR-0018](../docs/decisions/0018-krepi-0.1-plan-change.md)）改写了部分旧编号的去向，并按 TS-06 登记了 krepi 编号的作废、新增与改动，见 [0.1 计划变更（2026-11-03）](#01-计划变更2026-11-03)。
 
 本页只维护对应关系，不维护状态。krepi 任务的状态只看 [0.1 阶段状态](../progress/projects/krepi-0.1.md)；旧任务的状态、判据勾选与证据只看 [System 状态归档](../archive/progress/archive/system.md)。
