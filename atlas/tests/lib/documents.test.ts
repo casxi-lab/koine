@@ -7,7 +7,8 @@
 // it) and links of current pages to frozen material (not pinned, pinned, marked as history, on a
 // reference page, on a legacy page, a reference definition, a GitHub link at a branch).
 //
-// Fixture: tests/fixtures/lib/documents.md is docs/governance/documents.md at koine 0efdaeba.
+// Fixtures: tests/fixtures/lib/documents.md is docs/governance/documents.md at koine 0efdaeba; the
+// lifecycles a category or a field can give are those of tests/fixtures/lib/metadata.md (koine 10790da4).
 
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,18 +16,22 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Diagnostic, Doc } from '../../shared/model.ts';
 import { createContext, parseCtx, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { categoriesOf, globMatch, lifecycleOf, parseDocumentRules, readDocumentRules } from '../../extractor/lib/documents.ts';
+import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { extractDocs, migrationMasked, onlyMigrationChanges, parseDoc } from '../../extractor/sources/docs.ts';
 import { commitFiles, git, initRepo, tempDir } from './temp-repo.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const ctx = parseCtx(SHA);
 const PAGE = readFileSync(new URL('../fixtures/lib/documents.md', import.meta.url), 'utf8');
-const RULES = parseDocumentRules(PAGE, ctx).rules!;
+const METADATA = readFileSync(new URL('../fixtures/lib/metadata.md', import.meta.url), 'utf8');
+/** active, reference and legacy: the lifecycle row of metadata.md's field tables. */
+const LIFECYCLES = parseMetadataRules(METADATA, ctx).rules.lifecycle!.values;
+const RULES = parseDocumentRules(PAGE, ctx, LIFECYCLES).rules!;
 const GOV_ROW = '| CAS 治理页 | `docs/governance/cas-*.md` | ADR-0055 决策 8 |';
 
 describe('the tables of docs/governance/documents.md', () => {
   it('reads the category table and the frozen list', () => {
-    const { rules, diagnostics } = parseDocumentRules(PAGE, ctx);
+    const { rules, diagnostics } = parseDocumentRules(PAGE, ctx, LIFECYCLES);
     expect(diagnostics).toEqual([]);
     expect(rules!.categories.map(c => c.key)).toEqual([
       'entry', 'overview', 'product', 'architecture', 'governance', 'research', 'decision', 'proposal', 'project-plan', 'stage-plan',
@@ -38,6 +43,11 @@ describe('the tables of docs/governance/documents.md', () => {
     expect(rules!.categories.find(c => c.key === 'record')).toMatchObject({ exclusions: [], lifecycle: 'reference' });
     expect(rules!.frozen).toHaveLength(13);
     expect(rules!.frozen[0]).toMatchObject({ group: 'System 的历史记录', patterns: ['progress/history/system/**'] });
+    // Without metadata.md's lifecycles no default is read, and a field gives none either.
+    const bare = parseDocumentRules(PAGE, ctx).rules!;
+    expect(bare.categories.filter(c => c.lifecycle !== undefined)).toEqual([]);
+    expect(lifecycleOf('docs/research/x.md', bare, 'legacy')).toEqual({ category: 'research', categories: ['research'] });
+    expect(lifecycleOf('progress/history/cas/x.md', bare)).toMatchObject({ lifecycle: 'frozen' });
   });
 
   it('gives no rules and one info without either table or without the page', async () => {
@@ -205,6 +215,7 @@ beforeAll(async () => {
   initRepo(build, 'https://github.com/casxi-lab/koine.git');
   commits.first = commitFiles(build, {
     'README.md': '# koine\n',
+    'docs/governance/metadata.md': METADATA,
     'docs/governance/documents.md': PAGE.replace(`${GOV_ROW}\n`, ''),
     'docs/governance/x.md': '# x\n',
     'docs/governance/cas-a.md': '# CAS a\n\n第一版。\n',

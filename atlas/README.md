@@ -156,6 +156,18 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   record's `kind` is checked only against the record kinds the site models; a document's `kind`
   is checked against its category either way. A target-research document belongs to its group's
   project (`docs/research/cas-target/` to kalyx).
+- The values of three front matter keys are the page's too, read from the start of the 值 cell of
+  the key's row as `scripts/check_metadata.py` reads it (backticked values joined by `、` or `或`):
+  an ADR's `status` (the ADR key table), the `lifecycle` of a research, architecture, governance or
+  product document (the field tables; also the values a category's default lifecycle of
+  `documents.md` can take) and a sample record's `event` (the table of record keys by kind). A
+  front matter value the cell does not give is not written into the entity (an ADR's other
+  `status` is the warning `adr-front-matter-field`, and its 状态 bullet gives the status); a row
+  that gives no values is `metadata-rules-unread`, and then, as without the page, no value of that
+  key is read. A value the cell gives that the model's type does not have (`Adr['status']`,
+  `Lifecycle`, `HistoryRecord['event']` in `shared/model.ts`) is the error `metadata-value-untyped`
+  and is written into no entity, so a new value needs the type and the site changed in the same
+  change.
 - kyto's code catalogue: each row of the `## 代码目录` tables of `plans/kyto-target-scope.md`
   (`| 代码 | 名称 | 归属 | 落点 |`, one table per domain) is a code entry `scope:kyto:<code>`, read
   as kosmo's (`extractor/sources/plans-scope.ts`): the name, the domain (the `###` heading), the
@@ -185,7 +197,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   path. Every document (`Doc`, and the records, proposals and ADRs that carry its fields) gets
   `category` and `lifecycle`: `archived` in `archive/`, `frozen` on the frozen list, else the
   `lifecycle` field of a research, architecture, governance or product document (no other document's
-  field is read), else the category's default; a legacy one also gets `successor` from its front
+  field is read; one of the values `metadata.md` gives, above), else the category's default (one of
+  the same values); a legacy one also gets `successor` from its front
   matter. A document that matches no category row or several has no category (the info
   `doc-category-count`), and a commit without the page or either table gives no category or
   lifecycle at all and the one info `documents-rules-missing`. Two warnings watch the frozen
@@ -215,6 +228,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - Search: the site's ⌘K palette leaves frozen and archived documents out of its results (named ids
   too) unless the toggle 含归档 beside the input is on (it is off when the page loads), and marks
   legacy documents; `search.json` holds every document either way.
+- Entity pages show the document an entity was read from by its source's repository and path: only
+  an entity whose `src.repo` is koine's (`casxi-build`) takes the koine document at its `src.path`,
+  so a component or section of an implementation repository never shows a koine document that has
+  the same path.
 - Findings registers: the 承接任务 column, where a table has it, names the tasks that handle a
   finding (`Finding.assignees`, then also `ownerTasks`); a cell that is not `—` or backticked task
   ids joined by `、` is the warning `finding-assignee-format` and names none, an id no stage plan
@@ -395,7 +412,7 @@ npm run -s ci-compare -- --rev "$(git rev-parse HEAD)" --data /path/to/scratch/c
   | `code-unmatched` | (file, code, `forward` or `reverse`) | `check_codes`: a code of `codes` the code table does not give the file's section for (`forward`); a code-table row that links the file with a code `codes` lacks (`reverse`) | `research-code-unmatched`, by the start of its message (`codes lists <code>, but` or `the code table links <code> to this file`) |
   | `metadata-kinds` | (`record-kind`, kind) | `read_rules` on `metadata.md` | `parseMetadataRules` |
   | `metadata-keys` | (kind, key) | the keys of `adr`, `record` (all record kinds) and the four kinds | the same tables (`adrKeys`, `recordKeys`, `docFields` by 适用) |
-  | `metadata-enums` | (enumeration, value) | relation types, repository keys, groups, ADR status, lifecycles, sample events, project keys, from the page | the first three and the project keys from the page; ADR status, lifecycles and sample events are the extractor's constants |
+  | `metadata-enums` | (enumeration, value) | relation types, repository keys, groups, ADR status, lifecycles, sample events, project keys, from the page | the same, from the page (ADR status, lifecycles and sample events as the 值 cells enumerate them, values outside the model's types included) |
   | `anchors` | (file, heading anchors in order) | `heading_anchors` of every Markdown file check-docs reads | the `headings` of every koine file of the bundle |
 
   A code that the code table lists more than once is in neither direction of `code-unmatched` (each

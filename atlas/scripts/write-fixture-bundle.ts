@@ -15,7 +15,7 @@ import GithubSlugger from 'github-slugger';
 import { scanRefs } from '../shared/ids.ts';
 import type {
   Adr, Backlinks, ChangeEvent, Core, Criterion, Decision, Doc, DocKind, Edge, Entity, EntityId, Finding,
-  HistoryRecord, Milestone, OwnerDecision, Project, ProjectId, PullRequest, RecordKind, RepoInfo, Result, SearchDoc,
+  HistoryRecord, Lifecycle, Milestone, OwnerDecision, Project, ProjectId, PullRequest, RecordKind, RepoInfo, Result, SearchDoc,
   SourceRef, Stage, StatusChange, StatusCounts, Task, Timeline, Version, Work,
 } from '../shared/model.ts';
 
@@ -52,6 +52,8 @@ const ADR21 = 'docs/decisions/0021-toolchain-pinning.md';
 const REC_START = 'progress/history/krepi/2026-11-03-f00-t01-start.md';
 const REC_CLOSE = 'progress/history/krepi/2026-11-05-f00-t01-close.md';
 const REC_BATCH = 'progress/history/kalyx/2026-11-11-f03-t01-batch-1.md';
+/** A legacy document (lifecycle `legacy` in its front matter, waiting for its successor). */
+const LEGACY = 'docs/architecture/boot-chain.md';
 
 const texts: Record<string, string> = {};
 
@@ -208,6 +210,22 @@ day: 2026-11-11
 # kalyx/0.2/F03/T01 第 1 批
 
 进度：D1 8/16。依据 ADR-0036 决策 2 调整了测试预算。
+`;
+
+texts[LEGACY] = `---
+kind: architecture
+projects: [krepi]
+lifecycle: legacy
+successor: [krepi:docs/boot.md]
+---
+
+# 旧版启动链说明
+
+为冻结的项目写成的启动链说明，等 krepi 的启动文档承接；在承接之前仍可参考。
+
+## 启动顺序
+
+固件、引导程序、内核，依次校验下一级的签名。
 `;
 
 const lines = (path: string) => texts[path].split('\n');
@@ -504,7 +522,10 @@ pr(BUILD, 314, 'krepi/0.1/F00/T01 close record', '2026-11-05', ['krepi/0.1/F00/T
 // Doc entities for every text, one shard
 
 const SHARD = 'd000.json';
-const DOC_META: Record<string, { kind: Doc['kind']; docKind: DocKind; title: string; project?: ProjectId; created: string }> = {
+const DOC_META: Record<string, {
+  kind: Doc['kind']; docKind: DocKind; title: string; project?: ProjectId; created: string;
+  category?: string; lifecycle?: Lifecycle; successor?: string[];
+}> = {
   [PLAN_KREPI]: { kind: 'doc', docKind: 'stage-plan', title: 'krepi 0.1 阶段计划', project: 'krepi', created: '2026-10-28' },
   [STATUS_KREPI]: { kind: 'doc', docKind: 'status', title: 'krepi 0.1 状态', project: 'krepi', created: '2026-10-29' },
   [PLAN_KALYX]: { kind: 'doc', docKind: 'stage-plan', title: 'kalyx 0.2 阶段计划', project: 'kalyx', created: '2026-10-30' },
@@ -513,13 +534,19 @@ const DOC_META: Record<string, { kind: Doc['kind']; docKind: DocKind; title: str
   [REC_START]: { kind: 'record', docKind: 'record', title: 'krepi/0.1/F00/T01 开工', project: 'krepi', created: '2026-11-03' },
   [REC_CLOSE]: { kind: 'record', docKind: 'record', title: 'krepi/0.1/F00/T01 关闭', project: 'krepi', created: '2026-11-05' },
   [REC_BATCH]: { kind: 'record', docKind: 'record', title: 'kalyx/0.2/F03/T01 第 1 批', project: 'kalyx', created: '2026-11-11' },
+  [LEGACY]: {
+    kind: 'doc', docKind: 'architecture', title: '旧版启动链说明', created: '2026-11-02',
+    category: 'architecture', lifecycle: 'legacy', successor: ['krepi:docs/boot.md'],
+  },
 };
 const shard: Record<string, string> = {};
 for (const [path, m] of Object.entries(DOC_META)) {
   const text = texts[path];
   const fm = text.startsWith('---\n') ? Object.fromEntries(text.split('\n---\n')[0].split('\n').slice(1).map(l => l.split(': ')).map(([k, v]) => [k, v?.replace(/^"|"$/g, '')])) : undefined;
   add<Doc>({
-    id: path, kind: m.kind, title: m.title, project: m.project, path, docKind: m.docKind, headings: headingsOf(text),
+    id: path, kind: m.kind, title: m.title, project: m.project, path, docKind: m.docKind,
+    ...(m.category ? { category: m.category } : {}), ...(m.lifecycle ? { lifecycle: m.lifecycle } : {}), ...(m.successor ? { successor: m.successor } : {}),
+    headings: headingsOf(text),
     bytes: Buffer.byteLength(text), contentShard: SHARD, frontMatter: fm,
     created: { t: timeOn(m.created), commit: commitOn(m.created), pr: prOn(m.created) },
     lastChanged: { t: timeOn('2026-11-11'), commit: commitOn('2026-11-11'), pr: prOn('2026-11-11') },
