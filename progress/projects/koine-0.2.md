@@ -13,7 +13,7 @@
 | koine/0.2/G00 | COMPLETE | PASS | 复核与写法（决策）；3 个任务；T00–T02 COMPLETE |
 | koine/0.2/G01 | IN PROGRESS | NOT RUN | 状态页的去重与引文的改指；1 个任务；T00 IN PROGRESS |
 | koine/0.2/A00 | COMPLETE | PASS | 门；2 个任务；T00、T01 COMPLETE |
-| koine/0.2/A01 | IN PROGRESS | NOT RUN | 修复与预留；4 个任务；T00 IN PROGRESS |
+| koine/0.2/A01 | IN PROGRESS | NOT RUN | 修复与预留；4 个任务；T00 COMPLETE |
 | koine/0.2/C00 | PLANNED | NOT RUN | 大页面的拆分；1 个任务 |
 
 ## 任务
@@ -26,7 +26,7 @@
 | koine/0.2/G01/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-11-30-g01-t00-start.md)（纳入 0.1 的 [DD-39](koine-0.1.md#已处置)，与 [DD-30](koine-0.1.md#发现登记)、本页 DD-131、DD-139 中本任务的部分；拒绝 DD-138 的 6 处；登记 DD-164）；[批 1](../history/koine/2026-11-30-g01-t00-batch1.md) 未勾选（D1 16/135、D3 1/33、D4 26/1,669）；预算 M，≤4 批，用 1 |
 | koine/0.2/A00/T00 | COMPLETE | PASS | [开工](../history/koine/2026-11-25-a00-t00-start.md)（纳入 0.1 的 [DD-02、DD-93](koine-0.1.md#已处置)）；[批 1](../history/koine/2026-11-25-a00-t00-batch1.md) 勾选 D1、D4、D6；[关闭](../history/koine/2026-11-25-a00-t00-close.md) 勾选 D2、D3、D5；预算 ≤2 个 `atlas/` 的 PR，用 1 |
 | koine/0.2/A00/T01 | COMPLETE | PASS | [开工](../history/koine/2026-11-28-a00-t01-start.md)；[批 1](../history/koine/2026-11-28-a00-t01-batch1.md) 勾选 D3、D4；[批 2](../history/koine/2026-11-28-a00-t01-batch2.md) 勾选 D5、D6，处置 DD-142；[关闭](../history/koine/2026-11-28-a00-t01-close.md) 勾选 D1、D2，登记 DD-160；预算 ≤3 个 `atlas/` 的 PR，用 2 |
-| koine/0.2/A01/T00 | IN PROGRESS | NOT RUN | D1–D6 勾选；[开工](../history/koine/2026-11-30-a01-t00-start.md)、[计划变更](../history/koine/2026-11-30-dd138-dd139-dd144-dd145-dd154-dd161-plan-change.md)、[批 1](../history/koine/2026-11-30-a01-t00-batch1.md)、[批 2](../history/koine/2026-11-30-a01-t00-batch2.md)；登记 DD-161、DD-163、DD-165；预算 ≤3 个 `atlas/` PR，用 2 |
+| koine/0.2/A01/T00 | COMPLETE | PASS | [开工](../history/koine/2026-11-30-a01-t00-start.md)；[批 1](../history/koine/2026-11-30-a01-t00-batch1.md) 勾选 D1–D4；[批 2](../history/koine/2026-11-30-a01-t00-batch2.md) 勾选 D5、D6；[关闭](../history/koine/2026-12-01-a01-t00-close.md)；登记 DD-161、DD-163、DD-165；预算 ≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.2/A01/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-96、DD-108、DD-109](koine-0.1.md#发现登记) 与本页的 DD-144、DD-145（[计划变更](../history/koine/2026-11-30-dd138-dd139-dd144-dd145-dd154-dd161-plan-change.md)） |
 | koine/0.2/A01/T02 | PLANNED | NOT RUN | 预留，已处置 0 项 |
 | koine/0.2/A01/T03 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-11-25-dd117-plan-change.md)新建（OD-D79）；承接本页的 DD-117 |
@@ -36,7 +36,7 @@
 
 按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出；P0（实例化 PR）不是任务，不占活动位。
 
-1. `koine/0.2/A01/T00`（A 线，活动，已开工）：D1–D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
+1. `koine/0.2/A01/T01`（A 线，活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
 2. `koine/0.2/G01/T00`（G/C 线，活动，已开工）：批 2，D1–D6；剩余预算 M，≤4 批，用 1。
 
 ## 待负责人决定
@@ -112,6 +112,8 @@
 | OD-D128 | 2026-11-30 | 同一组题，选推荐项：`koine/0.2/A01/T00` 批 2（第 2 个 `atlas/` 的 PR，D5、D6）用作者 1 + 审查 1，审查提交改正时另加 1 名核对，同 OD-D125，检查通过之后由会话合并；合并之后写关闭记录，照 OD-D116 换 homelab 的 atlas 镜像之前再问负责人（另两项为“同上，但合并前经负责人批准”与“作者 1 + 审查 2，会话合并”） | [批 2](../history/koine/2026-11-30-a01-t00-batch2.md#负责人的决定) |
 | OD-D129 | 2026-11-30 | 两批并行之前以问题工具问一组题（2026-12-01T03:5xZ），本题选推荐项：`koine/0.2/G01/T00` 批 1（规则写进 `metadata.md`、`check_krepi_stages.py` 的检查与测试、koine 0.2 状态页的改写、DD-39 的两个链接与 koine 页上的引文）用作者 1 + 审查 1，审查提交改正时另加 1 名核对；写规则之前征询各线的答复写进批次记录，某线不同意照开工记录停下、记 BLOCKED；检查通过之后由会话合并（另两项为“同上，但合并前经负责人批准”“作者 1 + 审查 2，会话合并”） | [批 1](../history/koine/2026-11-30-g01-t00-batch1.md#负责人的决定) |
 | OD-D130 | 2026-11-30 | 同一组题（2026-12-01T03:5xZ），本题选推荐项：DD-164 另开维护 PR，不属任务、不计预算，钩子要求标题之后的一行为空，CONTRIBUTING“提交信息”一节加一句，加测试；作者 1 + 复核 1，检查通过之后由会话合并；协调会话告知各实现仓库的线，同名钩子由各线自改（另两项为“交 koine 下一个改仓库根规则的任务”“留到 0.3”） | [维护记录](../history/maintenance/2026-12-01-commit-msg-blank-line.md#负责人的决定) |
+| OD-D131 | 2026-12-01 | 负责人说“继续推进”之后，协调会话以问题工具问一组题（2026-12-01T22:32Z），本题选推荐项：这个窗口三件并行，DD-164 维护 PR 的收尾由会话自己做、不另起代理，`koine/0.2/A01/T00` 的关闭与 `koine/0.2/G01/T00` 批 2 各一个工作流，每个工作流一次 1 个代理，同时至多 2 个，同 OD-D127（另两项为“一次一件”“只做前两件”） | [关闭记录](../history/koine/2026-12-01-a01-t00-close.md#负责人的决定) |
+| OD-D132 | 2026-12-01 | 同一组题，选推荐项：`koine/0.2/A01/T00` 的关闭记录（两批的合并提交与 `atlas-image.yml` 发布的镜像摘要，任务 COMPLETE）用作者 1 + 审查 1，审查提交改正时另加 1 名核对，同 OD-D128，检查通过之后由会话合并；合并之后照 OD-D116 换 homelab 的 atlas 镜像之前再问负责人（另两项为“同上，合并前经你批准”与“作者 1 + 审查 2，会话合并”） | [关闭记录](../history/koine/2026-12-01-a01-t00-close.md#负责人的决定) |
 
 ## 发现登记
 
