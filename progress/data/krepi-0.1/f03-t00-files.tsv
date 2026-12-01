@@ -1,0 +1,13 @@
+id	batch	class	paths	reading	estimate	cap	criterion	content
+FM01	1	生产代码（核心）	kernel/src/objects.rs、kernel/src/objects/ 下的非测试文件	插入行	1,400–2,200	3,300	D2–D6	值类型、错误枚举、常量与 owner 身份；容量记录与检查 2–5、allocations、root_limits；ObjectTable 与池、resolve、choose、occupy、release、counts；QuotaRecord 的 7 个入口；WriteSet 的 stage、commit、discard 与审计计数；FaultPoint
+FM02	1	同上	同上	净增	+1,400–+2,200	+3,300	D2–D6	新文件，净增与插入相同；两种读数都报
+FM03	1	测试（核心）	kernel/src/objects/tests.rs 与 kernel/src/objects/tests/	插入行	2,500–4,000	6,000	D1–D5	表 FT 的 FT01、FT04–FT22；27 个向量 224 个用例的重放与结果文件；契约测试义务的各条（检查 2–5 的边界、allocations、代次、守恒的性质测试与独立模型、每个错误逐字段不变）
+FM04	1	编译失败用例	kernel/compile-fail/objects-*.toml	插入行	70–120	180	D6	OBP 守卫 1–3 的 7 个用例
+FM05	1	资格用例	verification/qualification/ 下的 crate、cases.json 与其移植记录	插入行	60–300	450	D6	KD-294 的一例与 PR 中对照出的其他新写法
+FM06	1	文档	docs/porting/objects.md、objects 契约（paths、OPEN 的两行 code、计划中标记）、proof.md 与架构页、FV 中因本 PR 不实的句子，KD-300 的两句	插入行	250–500	750	D5、D6	第 15 条；功能文档与因它而改的文档另计 FM11
+FM07	1	核心根文件	kernel/src/lib.rs	插入行	1–5	7	D6	pub mod objects
+FM08	2	生产代码（板）	kernel/boards/qemu-virt/src 的非测试文件与测试镜像	插入行	300–700	1,050	D1、D6	默认记录、启动接线（编码记录、validate_capacities、划出 8 次分配、ObjectTable::new）、main.rs 的 image::object_storage、FT02 与 FT03 的镜像
+FM09	2	同上	同上	净增	+250–+650	+975	D1、D6	main.rs 有改动，两种读数都报
+FM10	2	测试（板与工具）	板的主机测试；tools/src/qemu_boot.rs 的用例与判定；suites.toml	插入行	450–1,100	1,650	D1	默认记录通过检查、allocations 对默认记录与极限记录；FT02、FT03 的 QEMU 用例与期望的算法
+FM11	1	文档（功能文档，开工时的决定 2）	docs/features/kernel/object-table.md；docs/features/README.md 的一行；objects 的 requirements.md（features 与因此不实的句子）；objects-capabilities 域页面 Feature index 的五格	插入行	150–300	450	D1	第 21 条：krepi.kernel.object-table 以 status: partial 写出，theorems: none；Examples 的 exN_ 测试计入 FM03，proof.md 的 Feature 一行与移植记录的 features 计入 FM06，源文件的 Feature: 行计入 FM01
+FM12	2	文档	objects 契约 OPEN 的板一行；第 15 条为批 2 所列的 qemu-virt-boot 功能文档的两句、移植记录 qemu-virt.md 的 features 与一段、boot 组件 requirements.md 的两句、boot 组件 contract.md 的 Records 一节引言、记录表与测试义务一段（第 225 项及其延伸）；功能文档 docs/features/kernel/object-table.md 与 docs/features/README.md 的一行	插入行	90–290	435	D1、D6	功能文档改为 status: implemented，modules 加板的接线、suites 加 qemu-boot（约 10–40 行，第 21 条）；qemu-virt-boot 的 modules、tests 与 Verification 不改（第 15 条）；boot contract.md 几处约 +10–20 行，在估计区间之内，估计与上限不变
