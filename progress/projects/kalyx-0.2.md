@@ -13,7 +13,7 @@
 | kalyx/0.2/F00 | COMPLETE | PASS | 基座：全量向量、两项决策与输出规则；4 个任务；T00–T03 COMPLETE |
 | kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00、T01、T02 COMPLETE；T03 已开工 |
 | kalyx/0.2/F02 | PLANNED | NOT RUN | 函数表达式；6 个任务 |
-| kalyx/0.2/F03 | IN PROGRESS | NOT RUN | 系数域：整数、素域与多项式环；7 个任务；T00–T03 COMPLETE；T04 已开工 |
+| kalyx/0.2/F03 | IN PROGRESS | NOT RUN | 系数域：整数、素域与多项式环；7 个任务；T00–T04 COMPLETE |
 | kalyx/0.2/F04 | PLANNED | NOT RUN | 有理数域上的精确代数；3 个任务 |
 | kalyx/0.2/F05 | IN PROGRESS | NOT RUN | 数域与 Completeness 类型；2 个任务；T01 COMPLETE |
 | kalyx/0.2/F06 | PLANNED | NOT RUN | 实根与代数数；4 个任务 |
@@ -47,7 +47,7 @@
 | kalyx/0.2/F03/T01 | COMPLETE | PASS | D1–D4 勾选；kalyx #31（main `142397d`），CI 43133742494；PR 用 1/2；[开工](../history/kalyx/2026-11-11-f03-t01-start.md)、[结案](../history/kalyx/2026-11-11-f03-t01-close.md) |
 | kalyx/0.2/F03/T02 | COMPLETE | PASS | D1–D4 勾选；kalyx #37、#38（main `f715039`），CI 43411128343；PR 用 2/2；[开工](../history/kalyx/2026-11-12-f03-t02-start.md)、[计划变更](../history/kalyx/2026-11-12-f03-t02-plan-change.md)、[批 1](../history/kalyx/2026-11-13-f03-t02-batch1.md)、[结案](../history/kalyx/2026-11-13-f03-t02-close.md) |
 | kalyx/0.2/F03/T03 | COMPLETE | PASS | D1–D4 勾选；kalyx #49（main `af0d54d`），CI 43810127152、43812817840；PR 用 1/1；[开工](../history/kalyx/2026-11-15-f03-t03-start.md)、[结案](../history/kalyx/2026-11-15-f03-t03-close.md) |
-| kalyx/0.2/F03/T04 | IN PROGRESS | NOT RUN | D1 勾选（见证 8/8）；批 1 kalyx #56（main `83331b8`），CI 46570240907；批 2（D2–D4）待开；PR 用 1/3；纳入 CD-12、CD-21（OD-C08、OD-C10）；[开工](../history/kalyx/2026-11-30-f03-t04-start.md)、[批 1](../history/kalyx/2026-11-30-f03-t04-batch1.md) |
+| kalyx/0.2/F03/T04 | COMPLETE | PASS | D1–D4 勾选；kalyx #56、#58（main `4e04876`），CI 46598263148；N38 被杀死；PR 用 2/3；纳入 CD-12、CD-21；[开工](../history/kalyx/2026-11-30-f03-t04-start.md)、[批 1](../history/kalyx/2026-11-30-f03-t04-batch1.md)、[结案](../history/kalyx/2026-11-30-f03-t04-close.md) |
 | kalyx/0.2/F03/T05 | PLANNED | NOT RUN | 队列第 20 位 |
 | kalyx/0.2/F03/T06 | PLANNED | NOT RUN | 队列第 23 位 |
 | kalyx/0.2/F04/T00 | PLANNED | NOT RUN | 队列第 22 位 |
@@ -83,10 +83,10 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务），三者也都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`（同一例外，两条线），两者都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F01/T01` 与 `kalyx/0.2/F01/T02`（同一例外，两条线），两者都已 COMPLETE；2026-11-12 负责人指示推进 `kalyx/0.2/F03/T02`（活动位第 1 位），已 COMPLETE；2026-11-13 负责人指示推进 `kalyx/0.2/F00/T03`（活动位第 1 位），已 COMPLETE；同日又指示推进 `kalyx/0.2/V02/T00`（活动位第 1 位），并允许同一会话在其证明阶段并行开工 `kalyx/0.2/V01/T00`（TS-17 中负责人另行指定的例外，两行的规格 PR 串行合并），`kalyx/0.2/V02/T00` 已于 2026-11-14 COMPLETE；`kalyx/0.2/V01/T00` 由负责人 2026-11-13 指示同一会话开工，2026-11-14 开工（D4 先经 [计划变更](../history/kalyx/2026-11-14-v01-t00-plan-change.md)），同日 COMPLETE；负责人 2026-11-14 决定 A2 规格行的规格 PR 串行合并，每行在前一行的收口运行 VERIFIED 之后合并（`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00` 在 `kalyx/0.2/V01/T00` 之后，CD-23）；2026-11-15 负责人指示推进 `kalyx/0.2/F03/T03`（活动位第 1 位），已 COMPLETE；其余各项开工前先写开工记录。2026-11-30 负责人指定同一会话同时开工 `kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03` 与 `kalyx/0.2/F05/T01`（同一例外，三条线，OD-C07）。
 
-1. `kalyx/0.2/F03/T04`（IN PROGRESS）：批 2 → D2、D3、D4；剩余预算 ≤2 PR。
-2. `kalyx/0.2/F01/T03`（IN PROGRESS）：批 2 → 调用节点与常量，推进 D3（ $i^n$ 的四个余数类）；剩余预算 ≤3 PR。
+1. `kalyx/0.2/F01/T03`（IN PROGRESS）：批 2 → 调用节点与常量，推进 D3（ $i^n$ 的四个余数类）；剩余预算 ≤3 PR。
+2. `kalyx/0.2/F03/T05`（PLANNED）：验收依赖都已 COMPLETE，开工前先写开工记录；预算 ≤3 PR。
 
-`kalyx/0.2/F05/T01` 已于 2026-11-30 结案（[关闭记录](../history/kalyx/2026-11-30-f05-t01-close.md)）；第 20–40 位的验收依赖都未满足，队列中再没有其他可执行的条目，活动位只有上列两项。
+`kalyx/0.2/F05/T01` 与 `kalyx/0.2/F03/T04` 已于 2026-11-30 结案（[F05/T01](../history/kalyx/2026-11-30-f05-t01-close.md)、[F03/T04](../history/kalyx/2026-11-30-f03-t04-close.md)）；第 21–40 位的验收依赖都未满足，队列中再没有其他可执行的条目，活动位只有上列两项。
 
 ## 待负责人决定
 
