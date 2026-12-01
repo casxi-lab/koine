@@ -101,7 +101,11 @@ kamp、krino、kyklo 的 `origin/main` 也有同样的钩子与 `xtask/src/commi
 
 ## 告知
 
-〈告知：协调会话照 OD-D130 告知 krepi、kalyx、kosmo、kyto 四线同名钩子（及 kalyx、kosmo、kyto 的 `cargo xtask check` 提交信息一步）有同样的缺口、由各线自改的时间、方式与各线的答复〉
+协调会话（Koine 0.2 [cbaef1]）在 koine#796 开出之后、2026-12-01T22xZ 以会话消息告知 krepi、kalyx、kosmo、kyto 四线，各线不需回复（全文在项目组工件目录 `koine-02/dd164/coord/notice-open.txt`）：
+
+- 共享页面：本 PR 只改 koine 的钩子、测试、CONTRIBUTING 的一句、本记录与 koine 0.2 状态页，不改各项目的页面；CI 通过之后由会话合并。
+- 缺口：照 OD-D130，四线的同名钩子（及 kalyx、kosmo、kyto 的 `cargo xtask check` 提交信息一步）有同样的缺口，由各线自改，何时、怎样改、在哪个任务或维护项中改由各线自定；附上[实现仓库的同名钩子](#实现仓库的同名钩子)一节的读数与本 PR 的改法要点，以及“不改的”两处取舍（注释字符写死为 `#`；`-m`、`-F` 时 Git 保留以 `#` 开头的行），并提醒实现仓库中不提及、不链接 koine。
+- 合并之后另告知合并提交。
 
 ## 审查
 
