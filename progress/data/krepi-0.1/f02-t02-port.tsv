@@ -1,5 +1,5 @@
 id	group	path	lines	tests	disposition	destination	criterion	note
-P01	板（探针与内核）	src/board/pi5/boot.S	102	0	部分	arch `boot`（`kernel/arch/src/boot.S` 的 `_start`）	D1	取：在 EL1 或 EL2 进入的接受、保留固件给的 x0、SCTLR 的字节序、MMU 与缓存位的核对；不取：探针的向量与探针的 RAM 窗口
+P01	板（探针与内核）	src/board/pi5/boot.S	102	0	部分	arch `boot`（`kernel/arch/src/boot.S` 的 `_start`）	D1	取：在 EL1 或 EL2 进入的接受、保留固件给的 x0、`SCTLR_EL2` 或 `SCTLR_EL1` 的 EE、M、C、I 位的核对（同原型的第 25 位与掩码 0x1005，`boot.S:27–31`）与 `SCTLR_EL2` 读数的保留（表 PC 的 E1）；不取：探针的向量与探针的 RAM 窗口
 P02	板（探针与内核）	src/board/pi5/boot_memory.rs	140	0	部分	krepi-pi5 `handover`	D1	取：交接树的读法与启动内存的报告；选池的界改为不含映像加启动包的窗口与 DTB 窗口（KD-198，执行者写定第 9 条）；不取：探针的报告
 P03	板（探针与内核）	src/board/pi5/cpu.rs	121	0	部分	arch `cpu`	D1、D4	取：`REVIDR_EL1` 的读取（新函数）与 Cortex-A76 的身份核对；不取：探针的寄存器报告
 P04	板（探针与内核）	src/board/pi5/irq_report.rs	117	0	不搬	-	-	探针的有限中断核对与终止诊断；由 arch `fault` 的异常记录与默认镜像的中断记录（表 PC 的 E3）取代
@@ -21,7 +21,7 @@ P19	KD-51 第 (2) 项	src/arch/aarch64/gic/local.rs	191	0	不搬	-	-	每 CPU 的
 P20	KD-51 第 (2) 项	src/arch/aarch64/gic/local/routing.rs	41	0	不搬	-	-	SPI 的路由：`krepi/0.1/F02/T03` D1（RP1 INTA）
 P21	KD-51 第 (2) 项	src/arch/aarch64/physical_timer.rs	141	0	搬	arch `timer`	D1	物理计时器的停止与设定（`CNTP_CTL_EL0`、`CNTP_CVAL_EL0`），与虚拟计时器并列
 P22	KD-51 第 (2) 项	src/board/physical_irq.rs	346	0	部分	krepi-pi5 `interrupts`	D1	取：GIC-400 与物理计时器的连线（INTID 30）；不取：RP1 INTA、SMP 分支与 `irq_state` 的统计
-P23	KD-51 第 (2) 项	src/board/uncached.rs	31	0	不搬	-	-	缓存关闭的 Normal Non-cacheable 配置已由 arch `mmu` 的 QEMU virt 配置给出（`krepi/0.1/F02/T01` 取自 `cached.rs`）；Pi 5 开缓存（D2），不用它
+P23	KD-51 第 (2) 项	src/board/uncached.rs	31	0	不搬	-	-	ADR-0032 决策 13 定 `uncached.rs` 的落点为 arch `mmu`（同 `cached.rs`）；它的缓存关闭的 Normal Non-cacheable 配置已由 arch `mmu` 的 QEMU virt 配置给出（`krepi/0.1/F02/T01` 取自 `cached.rs`）；Pi 5 开缓存（D2），不用它
 P24	KD-89	src/platform/pi5.rs	101	0	搬	krepi-pi5 `resources`	D1	行为变化：DTB 地址不与常量比较（同 P06）；`rp1`、`sdio` 子模块的声明不取（`krepi/0.1/F02/T03`、KD-94）
 P25	KD-89	src/platform/devices.rs	60	0	搬	krepi-pi5 `resources`	D1	设备窗口
 P26	KD-89	src/platform/tests.rs	400	17	部分	krepi-pi5 `resources` 的测试	D1	取设备窗口的 4 项（:254、:261、:279、:285，表 PV 的 V19–V22）；内存规划的 13 项已由 `krepi/0.1/F02/T01` 搬入核心 fdt
@@ -31,10 +31,13 @@ P29	Pi 5 设备绑定（F02/T01 附录 A 不搬的一组）	src/fdt/pi5/interrup
 P30	Pi 5 设备绑定（F02/T01 附录 A 不搬的一组）	src/fdt/pi5/interrupts/tests/adversarial.rs	175	8	搬	krepi-pi5 `resources` 的测试	D1	表 PV 的 V08–V15
 P31	Pi 5 设备绑定（F02/T01 附录 A 不搬的一组）	src/fdt/pi5/interrupts/tests/firmware.rs	34	2	搬	krepi-pi5 `resources` 的测试	D1	表 PV 的 V16、V17：两项 `#[ignore]`，输入在仓库之外（KD-91，执行者写定第 6 条）
 P32	Pi 5 设备绑定（F02/T01 附录 A 不搬的一组）	src/fdt/pi5/tests/kernel.rs	133	3	搬	krepi-pi5 `resources` 的测试	D1	表 PV 的 V01–V03
-P33	符号化（D3 的搬运，不计入 D1 的分母）	tools/src/symbolize.rs	560	3	搬	tools `symbolize` 与 `cargo xtask symbolize`	D3	表 PV 的 S1–S3；所调用的外部工具照开工时的决定 4
-B1	配套（不计）	src/arch/aarch64/cache.rs	157	0	部分	arch `cache`	D2	取 `invalidate_handoff_image`（:28–61，经 `cache_range::handoff_lines`）；不取 `invalidate_at_reset`（:97–157）与 `line_sizes`（:13–16）：ADR-0035 决策 10 的入口维护按 VA，不按 set/way，行宽由 `cache_range` 从 `CTR_EL0` 取（KD-51 第 (1) 项改写的去向至此处置）
+P33	符号化（D3 的搬运，不计入 D1 的分母）	tools/src/symbolize.rs	560	3	搬	tools `symbolize` 与 `cargo xtask symbolize`	D3	表 PV 的 S1–S3；调用固定工具链 `llvm-tools` 组件中的 `llvm-objdump`（开工时的决定 4）
+B1	配套（不计）	src/arch/aarch64/cache.rs	157	0	部分	arch `cache`	D2	取 `invalidate_handoff_image`（:18–53，含文档；经 `cache_range::handoff_lines`）；不取 `invalidate_at_reset`（:91–157，含文档）与 `line_sizes`（:13–16）：ADR-0035 决策 10 的入口维护按 VA，不按 set/way，行宽由 `cache_range` 从 `CTR_EL0` 取（KD-51 第 (1) 项改写的去向至此处置）
 B2	配套（不计）	src/board/cached.rs	59	0	部分	arch `mmu`	D2	取开缓存的属性与 SCTLR 位（Normal 为 0xff，M、C、I 与 WXN）；开 MMU 的部分已由 `krepi/0.1/F02/T01` 搬入（其附录 B 的 B4）
 B3	配套（不计）	boot/pi5-kernel/config.txt	10	0	参考	`kernel/boards/pi5/config.txt`	D1	不照抄：装载项按 ADR-0035 决策 5（原型为 `device_tree_address=0x1000000`，另有 `dtoverlay=casxi-probe`）
 B4	配套（不计）	src/board/irq_state.rs	101	0	不取	-	-	中断统计；默认镜像只记 1 次计时器中断
 B5	配套（不计）	scripts/symbolize.py	319	0	不取	-	-	`symbolize.rs` 的 Python 镜像；krepi 不带 Python 工具
 B6	配套（不计）	docs/pi5-bring-up.md	393	0	参考	`docs/boards/pi5.md`	D6	SD 卡的准备与连接（:176–267）作板级说明的参考，不照抄
+B7	配套（不计）	src/fdt/pi5/tests/builder.rs	79	0	部分	krepi-pi5 `resources` 的测试模块	D1	测试树的构造器：照它在板 crate 的测试模块中另写一份（核心 `#[cfg(test)]` 的构造器板用不到，执行者写定第 6 条）；已列在 `fdt.md` 的 `paths`，板的移植记录同列
+B8	配套（不计）	src/fdt/pi5/tests.rs	177	4	部分	krepi-pi5 `resources` 的测试模块	D1	只取 V01–V03 所在的 `kernel.rs` 以 `use super::*` 用到的 `root()`、`ram()` 等辅助函数；4 项测试已由 `krepi/0.1/F02/T01` 搬入核心（`kernel/src/fdt/hand_over/tests.rs`），不计
+B9	配套（不计）	src/platform/mod.rs	37	0	部分	krepi-pi5 `resources`	D1	只取设备窗口所用的错误 `DeviceSize`（KD-89；不进核心 fdt 的错误表，执行者写定第 6 条）；内存规划的错误与 `range` 已由 `krepi/0.1/F02/T01` 搬入核心

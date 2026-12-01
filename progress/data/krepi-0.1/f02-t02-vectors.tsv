@@ -1,7 +1,7 @@
 id	contract	legacy	test	destination	disposition	note
-V01	fdt-pi5-kernel-1	src/fdt/pi5/tests/kernel.rs:68	full_kernel_resources_preserve_high_memory_and_actual_device_windows	krepi-pi5 主机测试	照搬	期望照 fdt 契约该行：3 个 bank，设备窗口在 0x107d001000 与 0x107fff9000（第三个大小 0x2000），高位页在 0x100000000
-V02	fdt-pi5-kernel-2	src/fdt/pi5/tests/kernel.rs:79	kernel_rejects_missing_disabled_or_incompatible_uart_handoff	krepi-pi5 主机测试	照搬	UART 缺失、compatible 不符、窗口 0x1000、UART 禁用：Pi 5 资源的 UART 错误；总线禁用：设备树错误 BadProperty
-V03	fdt-pi5-kernel-3	src/fdt/pi5/tests/kernel.rs:101	kernel_rejects_wrong_dtb_and_image_colliding_with_its_buffer	krepi-pi5 主机测试	部分（行为变化）	4 例中第 1 例（树地址比所期望的高 8 字节）不适用：D1 要 DTB 地址取固件经 x0 传入的值、不写死，板不再与常量比较，移植记录写进 Changes；其余 3 例（映像越过树、映像不在 0x80000、映像为空）照旧判交接错误，数值按 ADR-0035 决策 5 的布局改写（树在 0x1000_0000，越过的一例写作映像末尾超过所给的树地址 1 字节）
+V01	fdt-pi5-kernel-1	src/fdt/pi5/tests/kernel.rs:68	full_kernel_resources_preserve_high_memory_and_actual_device_windows	krepi-pi5 主机测试	照搬	期望照 fdt 契约该行：3 个 bank，设备窗口在 0x107d001000 与 0x107fff9000（第三个大小 0x2000），高位页在 0x100000000；以生产常量 `HAND_OVER` 运行（执行者写定第 9 条）
+V02	fdt-pi5-kernel-2	src/fdt/pi5/tests/kernel.rs:79	kernel_rejects_missing_disabled_or_incompatible_uart_handoff	krepi-pi5 主机测试	照搬	UART 缺失、compatible 不符、窗口 0x1000、UART 禁用：Pi 5 资源的 UART 错误；总线禁用：设备树错误 BadProperty；以生产常量 `HAND_OVER` 运行（执行者写定第 9 条）
+V03	fdt-pi5-kernel-3	src/fdt/pi5/tests/kernel.rs:101	kernel_rejects_wrong_dtb_and_image_colliding_with_its_buffer	krepi-pi5 主机测试	部分（1 例不适用）	4 例中第 1 例（树地址比所期望的高 8 字节）不适用：D1 要 DTB 地址取固件经 x0 传入的值、不写死，板不再与常量比较；移植记录写进 Changes，fdt 契约该行在批 1 随改，写明这一例对板不适用与理由（执行者写定第 6、17 条，停止条件 1 的例外只限这一例）；其余 3 例照 fdt 契约该行的输入与期望：给定的树地址取原型的 `PI5_DTB_ADDRESS`（0x100_0000，作测试数据），映像 `0x80000+0xf80001`、`0x81000+0x20000`、`0x80000+0x0` 都判交接错误；以生产常量 `HAND_OVER` 运行（第 9 条）
 V04	fdt-pi5-interrupts-1	src/fdt/pi5/interrupts/tests.rs:125	translates_gic_windows_and_decodes_nonsecure_physical_timer	krepi-pi5 主机测试	照搬	GIC 分发器 0x107fff9000+0x1000、CPU 接口 0x107fffa000+0x2000、非安全物理计时器 INTID 30、CPU 掩码 0xf、低电平
 V05	fdt-pi5-interrupts-2	src/fdt/pi5/interrupts/tests.rs:130	accepts_explicit_timer_parent_and_supported_binding_fallbacks	krepi-pi5 主机测试	照搬	-
 V06	fdt-pi5-interrupts-3	src/fdt/pi5/interrupts/tests.rs:154	accepts_deprecated_phandle_alias_only_when_unambiguous	krepi-pi5 主机测试	照搬	-
@@ -21,6 +21,6 @@ V19	-	src/platform/tests.rs:254	preserves_high_device_addresses_and_adjacent_gic
 V20	-	src/platform/tests.rs:261	device_windows_must_be_valid_disjoint_and_bounded	krepi-pi5 主机测试	照搬	设备窗口的错误 `DeviceSize` 随 `resources` 进板 crate，不进核心 fdt 的错误表
 V21	-	src/platform/tests.rs:279	devices_cannot_alias_ram_outside_the_managed_window	krepi-pi5 主机测试	照搬	-
 V22	-	src/platform/tests.rs:285	optional_controller_window_preserves_device_order_and_failure_is_atomic	krepi-pi5 主机测试	照搬	可选的控制器窗口在 0.1 只有测试使用；RP1 的窗口由 `krepi/0.1/F02/T03` 接上
-S1	-	tools/src/symbolize.rs:507	objdump_lines_are_recognized	tools 主机测试	照搬（D3）	外部工具的输出格式照开工时的决定 4；选纯 Rust 时这一项改写为对行表解析的同一组断言，移植记录写进 Changes
+S1	-	tools/src/symbolize.rs:507	objdump_lines_are_recognized	tools 主机测试	照搬（D3）	解析固定工具链中 `llvm-objdump` 的输出（开工时的决定 4）
 S2	-	tools/src/symbolize.rs:531	addresses_and_identities_are_validated	tools 主机测试	照搬（D3）	build-id 为 40 位十六进制，地址 4 字节对齐
-S3	-	tools/src/symbolize.rs:541	external_tool_output_time_and_exit_are_bounded	tools 主机测试	照搬（D3）	外部工具的时限与输出上限；选纯 Rust 时改为解析的输入上限，移植记录写明
+S3	-	tools/src/symbolize.rs:541	external_tool_output_time_and_exit_are_bounded	tools 主机测试	照搬（D3）	外部工具 `llvm-objdump` 的时限与输出上限
