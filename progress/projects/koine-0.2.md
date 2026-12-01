@@ -2,7 +2,7 @@
 
 - 更新时间：2026-11-30（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/koine-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/koine-0.2.md)；项目总则、线数、TS 规则的读法与护栏见 [koine 交付计划](../../plans/koine.md)；0.3 及以后的版本与代码见 [目标全集](../../plans/koine-target-scope.md)；0.1 的状态与发现见 [0.1 阶段状态](koine-0.1.md)。
-- 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。
+- 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
 0.2 于 2026-11-24 实例化（[实例化记录](../history/koine/2026-11-24-0.2-instantiation.md)；负责人定不写 ADR，OD-D69）；里程碑、任务、预算与链深见 [0.2 阶段计划](../../plans/koine-0.2.md)。
 
@@ -10,11 +10,11 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.2/G00 | COMPLETE | PASS | 复核与写法（决策）；3 个任务；T00、T01、T02 COMPLETE |
-| koine/0.2/G01 | IN PROGRESS | NOT RUN | 状态页的去重与引文的改指；1 个任务；T00 已开工 |
+| koine/0.2/G00 | COMPLETE | PASS | 复核与写法（决策）；3 个任务；T00–T02 COMPLETE |
+| koine/0.2/G01 | IN PROGRESS | NOT RUN | 状态页的去重与引文的改指；1 个任务；T00 IN PROGRESS |
 | koine/0.2/A00 | COMPLETE | PASS | 门；2 个任务；T00、T01 COMPLETE |
-| koine/0.2/A01 | IN PROGRESS | NOT RUN | 修复与预留；4 个任务（T02 为预留行，T03 由[计划变更](../history/koine/2026-11-25-dd117-plan-change.md)新建）；T00 已开工 |
-| koine/0.2/C00 | PLANNED | NOT RUN | 大页面的拆分；1 个任务（[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)新建） |
+| koine/0.2/A01 | IN PROGRESS | NOT RUN | 修复与预留；4 个任务；T00 IN PROGRESS |
+| koine/0.2/C00 | PLANNED | NOT RUN | 大页面的拆分；1 个任务 |
 
 ## 任务
 
@@ -36,7 +36,7 @@
 
 按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出；P0（实例化 PR）不是任务，不占活动位。
 
-1. `koine/0.2/A01/T00`（A 线，活动，已开工）：批 2（站点的 `docFor` 与 ⌘K 的端到端用例、DD-143 的三种枚举），D5、D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
+1. `koine/0.2/A01/T00`（A 线，活动，已开工）：批 2，D5、D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
 2. `koine/0.2/G01/T00`（G/C 线，活动，已开工）：批 1，D1–D6；剩余预算 M，≤4 批，用 0。
 
 ## 待负责人决定

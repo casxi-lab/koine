@@ -1,5 +1,6 @@
 """Regression checks for stage-scoped milestones in the krepi stage format (krepi/…, kalyx/…, kosmo/…, kyto/…
-and koine/…), and for the work states of the progress overview's project table."""
+and koine/…), for the work states of the progress overview's project table, and for the status rows and "下一步" of
+the current stage status pages."""
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -1735,13 +1736,367 @@ class LedgerRetirement(Fixture, unittest.TestCase):
                          '`plans/x.md` plans/y.md:3 `plans/z.md:4` 见 archive/ 目录')
 
 
+# The status rows and "下一步" of a current stage status page (koine/0.2/G01/T00, D2 and D3;
+# docs/governance/metadata.md#计划与状态页的表). The overview names progress/projects/koine-0.2.md as koine's current page.
+ROWS_PLAN = 'plans/koine-0.2.md'
+ROWS_STATE = 'progress/projects/koine-0.2.md'
+ROWS_FIXTURE_PLAN = '''# koine 0.2
+
+| ID | 成果 | 关闭条件 |
+| --- | --- | --- |
+| koine/0.2/G00 | 复核与写法（决策）：三份 ADR | 本节任务全部 COMPLETE |
+| koine/0.2/A00 | 门 | 本节任务全部 COMPLETE |
+| koine/0.2/C00 | 大页面的拆分 | 本节任务全部 COMPLETE |
+
+| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
+| --- | --- | --- | --- | --- | --- |
+| koine/0.2/G00/T00 | 拆分 ADR | — | D1：ADR | — | M |
+| koine/0.2/G00/T01 | 编号 ADR | — | D1：ADR | — | M |
+| koine/0.2/G00/T02 | 引文 ADR | — | D1：ADR | — | M |
+| koine/0.2/A00/T00 | 抽取器 | — | D1：读法 | — | M |
+| koine/0.2/A00/T01 | 比较 | `koine/0.2/A00/T00` | D1：比较 | — | M |
+| koine/0.2/C00/T00 | 拆分 | `koine/0.2/G00/T00` | D1：拆分 | — | M |
+
+## 推进队列
+
+| 位次 | Task ID | 目标 |
+| --- | --- | --- |
+| 1 | `koine/0.2/G00/T00` | 拆分 ADR |
+| 2 | `koine/0.2/A00/T00` | 抽取器 |
+| 3 | `koine/0.2/G00/T01` | 编号 ADR |
+| 4 | `koine/0.2/G00/T02` | 引文 ADR |
+| 5 | `koine/0.2/A00/T01` | 比较 |
+| 6 | `koine/0.2/C00/T00` | 拆分 |
+'''
+ROWS_FIXTURE_STATE = '''# koine 0.2 状态
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| koine/0.2/G00 | COMPLETE | PASS | 复核与写法（决策）；3 个任务；T00–T02 COMPLETE |
+| koine/0.2/A00 | IN PROGRESS | NOT RUN | 门；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
+| koine/0.2/C00 | PLANNED | NOT RUN | 大页面的拆分；1 个任务 |
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| koine/0.2/G00/T00 | COMPLETE | PASS | D1 勾选 |
+| koine/0.2/G00/T01 | COMPLETE | PASS | D1 勾选 |
+| koine/0.2/G00/T02 | COMPLETE | PASS | D1 勾选 |
+| koine/0.2/A00/T00 | COMPLETE | PASS | D1 勾选 |
+| koine/0.2/A00/T01 | IN PROGRESS | NOT RUN | 开工；判据未勾选；预算 M，≤2 批，用 0 |
+
+## 下一步
+
+按 [推进队列](../../plans/koine-0.2.md#推进队列) 与 TS-17 投影，按线列出；P0 不是任务。
+
+1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。
+2. `koine/0.2/C00/T00`（G/C 线，活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
+'''
+ROWS_README = ('# 进度总览\n\n' + README_TABLE
+               + '| casξ · koine | IN PROGRESS | [koine 0.2 状态](projects/koine-0.2.md)；'
+                 '[0.2 阶段计划](../plans/koine-0.2.md) |\n')
+ROWS_RULE = '(docs/governance/metadata.md#计划与状态页的表)'
+KOSMO_ROW = '| casξ · kosmo | IN PROGRESS | [kosmo 0.2 状态](projects/kosmo-0.2.md) |\n'
+
+
+class StatusRows(Fixture, unittest.TestCase):
+    """D2 of koine/0.2/G01/T00: no queue position in a task row's note; a milestone row's work state, result and note
+    as its tasks give them."""
+
+    FILES = ((ROWS_PLAN, ROWS_FIXTURE_PLAN), (ROWS_STATE, ROWS_FIXTURE_STATE), (KOINE_OVERVIEW, KOINE_FIXTURE_OVERVIEW),
+             (README, ROWS_README))
+    validate = staticmethod(validate_koine_stages)
+
+    def note_error(self, ident, note, expected):
+        return (f"{ROWS_STATE}:{self.line(ident)}: the note of {ident} is {note!r}, but its tasks give "
+                f"<name>；{expected}, the name naming no queue position or task count {ROWS_RULE}")
+
+    def line(self, ident):
+        text = self.docs[(self.root / ROWS_STATE).resolve()]
+        return next(number for number, line in enumerate(text.splitlines(), 1) if line.startswith(f'| {ident} |'))
+
+    def test_fixture_is_valid(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_only_current_pages_outside_the_transition_constant_are_checked(self):
+        self.replace(ROWS_STATE, '| 开工；判据未勾选；', '| 队列第 5 位；判据未勾选；')
+        self.assertEqual(len(self.errors()), 1)
+        # A page of the transition constant is not reported until its batch removes it (koine/0.2/G01/T00 D5).
+        with mock.patch.object(check_krepi_stages, 'UNREWRITTEN_STATUS_PAGES', {Path(ROWS_STATE)}):
+            self.assertEqual(self.errors(), [])
+        # Nor is a page the overview does not name: a closed stage, or a root without the overview.
+        self.replace(README, '[koine 0.2 状态](projects/koine-0.2.md)', '[koine 0.1 状态](projects/koine-0.1.md)')
+        self.assertEqual(self.errors(), [])
+        del self.docs[(self.root / README).resolve()]
+        self.assertEqual(self.errors(), [])
+
+    def test_the_constant_lists_the_pages_not_yet_rewritten(self):
+        self.assertEqual(check_krepi_stages.UNREWRITTEN_STATUS_PAGES, {
+            Path('progress/projects/kalyx-0.2.md'), Path('progress/projects/kosmo-0.1.md'),
+            Path('progress/projects/kyto-0.1.md'), Path('progress/projects/krepi-0.1.md')})
+
+    def test_a_task_note_names_no_queue_position(self):
+        original = dict(self.docs)
+        for note, position in (('队列第 5 位', '第 5 位'), ('推进队列第 5–7、11 位', '第 5–7、11 位'),
+                               ('第 24–36、41 位已关闭', '第 24–36、41 位')):
+            with self.subTest(note=note):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, '| 开工；判据未勾选；', f'| {note}；判据未勾选；')
+                self.assertEqual(self.errors(), [
+                    f"{ROWS_STATE}:{self.line('koine/0.2/A00/T01')}: the note of koine/0.2/A00/T01 names the queue "
+                    f"position {position!r}; the progress queue alone orders the tasks (TS-17, "
+                    "docs/governance/metadata.md#计划与状态页的表)"])
+        # A batch or an ordinal of something else is not a position.
+        self.docs = dict(original)
+        self.replace(ROWS_STATE, '| 开工；判据未勾选；', '| 开工；第 2 批；负责人第 118 项；判据未勾选；')
+        self.assertEqual(self.errors(), [])
+
+    def test_the_milestone_work_state_is_derived(self):
+        self.replace(ROWS_STATE, '| koine/0.2/A00 | IN PROGRESS |', '| koine/0.2/A00 | PLANNED |')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:6: koine/0.2/A00 is PLANNED NOT RUN, but its tasks give "
+                                         f"IN PROGRESS NOT RUN {ROWS_RULE}"])
+
+    def test_every_task_planned_or_complete(self):
+        self.replace(ROWS_STATE, '| koine/0.2/G00 | COMPLETE | PASS |', '| koine/0.2/G00 | IN PROGRESS | NOT RUN |')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:5: koine/0.2/G00 is IN PROGRESS NOT RUN, but its tasks give "
+                                         f"COMPLETE PASS {ROWS_RULE}"])
+        self.replace(ROWS_STATE, '| koine/0.2/G00 | IN PROGRESS | NOT RUN |', '| koine/0.2/G00 | COMPLETE | PASS |')
+        self.replace(ROWS_STATE, '| koine/0.2/C00 | PLANNED |', '| koine/0.2/C00 | IN PROGRESS |')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:7: koine/0.2/C00 is IN PROGRESS NOT RUN, but its tasks give "
+                                         f"PLANNED NOT RUN {ROWS_RULE}"])
+
+    def test_a_task_without_a_status_row_is_planned(self):
+        # C00/T00 has no status row: C00 is PLANNED; were it IN PROGRESS, the row would say so.
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '| koine/0.2/A00/T01 | IN PROGRESS | NOT RUN | 开工；判据未勾选；预算 M，≤2 批，用 0 |\n', '')
+        self.replace(ROWS_STATE, '| 门；2 个任务；T00 COMPLETE；T01 IN PROGRESS |', '| 门；2 个任务；T00 COMPLETE |')
+        self.assertEqual(self.errors(), [])
+
+    def test_the_result_is_derived(self):
+        # QUALIFIED when a task is QUALIFIED and none FAILED; NOT RUN until every task is COMPLETE.
+        self.replace(ROWS_STATE, '| koine/0.2/G00/T01 | COMPLETE | PASS |',
+                     '| koine/0.2/G00/T01 | COMPLETE | QUALIFIED |')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:5: koine/0.2/G00 is COMPLETE PASS, but its tasks give "
+                                         f"COMPLETE QUALIFIED {ROWS_RULE}"])
+        self.replace(ROWS_STATE, '| koine/0.2/G00 | COMPLETE | PASS |', '| koine/0.2/G00 | COMPLETE | QUALIFIED |')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '| koine/0.2/A00 | IN PROGRESS | NOT RUN |', '| koine/0.2/A00 | IN PROGRESS | PASS |')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:6: koine/0.2/A00 is IN PROGRESS PASS, but its tasks give "
+                                         f"IN PROGRESS NOT RUN {ROWS_RULE}"])
+
+    def test_the_note_writes_the_tasks_of_each_state(self):
+        # Sets are compared: a run, single tasks and mixed writing name the same tasks.
+        original = dict(self.docs)
+        for tasks in ('T00、T01、T02', 'T00、T01–T02', 'T02、T00、T01'):
+            with self.subTest(tasks=tasks):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, '；T00–T02 COMPLETE |', f'；{tasks} COMPLETE |')
+                self.assertEqual(self.errors(), [])
+        bad = {
+            '门；2 个任务；T00 COMPLETE；T01 已开工': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；3 个任务；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务；T00 COMPLETE': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务；T01 IN PROGRESS；T00 COMPLETE': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务；T00 COMPLETE；T01 IN PROGRESS；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务；T00 COMPLETE；T01 IN PROGRESS；T02 PLANNED': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务（T01 由计划变更新建）；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；队列第 2、5 位；2 个任务；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门（队列第 2 位）；2 个任务；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '2 个任务；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门，2 个任务；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务；T01–T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+        }
+        for note, expected in bad.items():
+            with self.subTest(note=note):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, '| 门；2 个任务；T00 COMPLETE；T01 IN PROGRESS |', f'| {note} |')
+                self.assertEqual(self.errors(), [self.note_error('koine/0.2/A00', note, expected)])
+
+    def test_runs_of_three_and_blocked_tasks(self):
+        # Five G00 tasks: T00 COMPLETE, T01 IN PROGRESS, T02–T04 BLOCKED; the rule writes the run, a mixed writing of
+        # the same set passes (the check compares sets), and the derived note names BLOCKED after IN PROGRESS.
+        self.replace(ROWS_PLAN, '| koine/0.2/G00/T02 | 引文 ADR | — | D1：ADR | — | M |\n',
+                     '| koine/0.2/G00/T02 | 引文 ADR | — | D1：ADR | — | M |\n'
+                     '| koine/0.2/G00/T03 | 读法 ADR | — | D1：ADR | — | M |\n'
+                     '| koine/0.2/G00/T04 | 线数 ADR | — | D1：ADR | — | M |\n')
+        self.replace(ROWS_PLAN, '| 6 | `koine/0.2/C00/T00` | 拆分 |\n',
+                     '| 6 | `koine/0.2/C00/T00` | 拆分 |\n| 7 | `koine/0.2/G00/T03` | 读法 ADR |\n'
+                     '| 8 | `koine/0.2/G00/T04` | 线数 ADR |\n')
+        self.replace(ROWS_STATE, '| koine/0.2/G00/T01 | COMPLETE | PASS | D1 勾选 |\n',
+                     '| koine/0.2/G00/T01 | IN PROGRESS | NOT RUN | 批 1 |\n')
+        self.replace(ROWS_STATE, '| koine/0.2/G00/T02 | COMPLETE | PASS | D1 勾选 |\n',
+                     '| koine/0.2/G00/T02 | BLOCKED | NOT RUN | 停在批 1 |\n'
+                     '| koine/0.2/G00/T03 | BLOCKED | NOT RUN | 停 |\n'
+                     '| koine/0.2/G00/T04 | BLOCKED | NOT RUN | 停 |\n')
+        expected = '5 个任务；T00 COMPLETE；T01 IN PROGRESS；T02–T04 BLOCKED'
+        self.replace(ROWS_STATE, '| koine/0.2/G00 | COMPLETE | PASS | 复核与写法（决策）；3 个任务；T00–T02 COMPLETE |',
+                     f'| koine/0.2/G00 | IN PROGRESS | NOT RUN | 复核与写法（决策）；{expected} |')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '；T02–T04 BLOCKED |', '；T02、T03–T04 BLOCKED |')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '；T01 IN PROGRESS；T02、T03–T04 BLOCKED |', '；T01 IN PROGRESS；T02、T03 BLOCKED |')
+        note = '复核与写法（决策）；5 个任务；T00 COMPLETE；T01 IN PROGRESS；T02、T03 BLOCKED'
+        self.assertEqual(self.errors(), [self.note_error('koine/0.2/G00', note, expected)])
+
+    def test_note_task_text_writes_runs_of_three(self):
+        self.assertEqual(check_krepi_stages.note_task_text({0, 1}), 'T00、T01')
+        self.assertEqual(check_krepi_stages.note_task_text({0, 1, 2, 4}), 'T00–T02、T04')
+        self.assertEqual(check_krepi_stages.note_task_text({0, 2, 3, 4, 7, 8}), 'T00、T02–T04、T07、T08')
+
+
+class PerformanceMilestone(Fixture, unittest.TestCase):
+    """A P milestone whose tasks are all COMPLETE and one FAILED is COMPLETE FAILED, as its rejected task is (the
+    exception of the COMPLETE rule reads for the milestone as for the task)."""
+
+    PLAN_TEXT = '''# kosmo 0.2
+
+| ID | 成果 | 关闭条件 |
+| --- | --- | --- |
+| kosmo/0.2/P00 | 性能实验 | 本节任务全部 COMPLETE |
+
+| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
+| --- | --- | --- | --- | --- | --- |
+| kosmo/0.2/P00/T00 | 实验甲 | — | D1：测量 | — | S |
+| kosmo/0.2/P00/T01 | 实验乙 | — | D1：测量 | — | S |
+
+## 推进队列
+
+| 位次 | Task ID | 目标 |
+| --- | --- | --- |
+| 1 | `kosmo/0.2/P00/T00` | 实验甲 |
+| 2 | `kosmo/0.2/P00/T01` | 实验乙 |
+'''
+    STATE_TEXT = '''# kosmo 0.2 状态
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kosmo/0.2/P00 | COMPLETE | FAILED | 性能实验；2 个任务；T00、T01 COMPLETE |
+| kosmo/0.2/P00/T00 | COMPLETE | PASS | D1 勾选 |
+| kosmo/0.2/P00/T01 | COMPLETE | FAILED | 候选被否决 |
+'''
+    FILES = (('plans/kosmo-0.2.md', PLAN_TEXT), ('progress/projects/kosmo-0.2.md', STATE_TEXT),
+             (KOSMO_OVERVIEW, f'# kosmo\n\n链深上限为 {KOSMO.depth_limit}。\n'),
+             (README, '# 进度总览\n\n' + README_TABLE + KOSMO_ROW))
+    validate = staticmethod(validate_kosmo_stages)
+
+    def test_failed_milestone(self):
+        self.assertEqual(self.errors(), [])
+        self.replace('progress/projects/kosmo-0.2.md', '| kosmo/0.2/P00 | COMPLETE | FAILED |',
+                     '| kosmo/0.2/P00 | COMPLETE | PASS |')
+        self.assertEqual(self.errors(), ['progress/projects/kosmo-0.2.md:5: kosmo/0.2/P00 is COMPLETE PASS, but its '
+                                         f'tasks give COMPLETE FAILED {ROWS_RULE}'])
+
+
+class NextSteps(Fixture, unittest.TestCase):
+    """D3 of koine/0.2/G01/T00: the shape and number of the items of "下一步"."""
+
+    FILES = StatusRows.FILES
+    validate = staticmethod(validate_koine_stages)
+
+    def line(self, text):
+        page = self.docs[(self.root / ROWS_STATE).resolve()]
+        return next(number for number, line in enumerate(page.splitlines(), 1) if line.startswith(text))
+
+    def test_fixture_is_valid(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_items_may_leave_out_the_tags_and_name_criteria_keys(self):
+        self.replace(ROWS_STATE, '`koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；', '`koine/0.2/A00/T01`：D1–D3、D5；')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '`koine/0.2/A00/T01`：D1–D3、D5；', '`koine/0.2/A00/T01`（纯等待负责人决定）：批 2，D4；')
+        self.assertEqual(self.errors(), [])
+
+    def test_a_section_without_items_or_an_introduction(self):
+        self.replace(ROWS_STATE, '按 [推进队列](../../plans/koine-0.2.md#推进队列) 与 TS-17 投影，按线列出；P0 不是任务。\n\n', '')
+        self.assertEqual(self.errors(), [])
+        page = self.docs[(self.root / ROWS_STATE).resolve()]
+        self.write(ROWS_STATE, page[:page.index('\n1. ')] + '\n')
+        self.assertEqual(self.errors(), [])
+
+    def test_the_introduction_is_one_sentence(self):
+        self.replace(ROWS_STATE, '按线列出；P0 不是任务。', '按线列出。P0 不是任务。')
+        self.assertEqual(self.errors(), [
+            f"{ROWS_STATE}:{self.line('## 下一步')}: the introduction of 下一步 has 2 sentences; it is at most one "
+            f"sentence of projection, the rest belongs in the history records or the plans {ROWS_RULE}"])
+
+    def test_the_introduction_is_one_paragraph(self):
+        original = dict(self.docs)
+        for added in ('\n负责人另行指定的经过见历史记录', '- 负责人另行指定的经过见历史记录'):
+            with self.subTest(added=added):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, '；P0 不是任务。\n', f'；P0 不是任务。\n{added}\n')
+                errors = self.errors()
+                self.assertIn(f"{ROWS_STATE}:{self.line(added.strip())}: 下一步 has more than one paragraph before its "
+                              f"list; the introduction is at most one sentence of projection {ROWS_RULE}", errors)
+
+    def test_nothing_after_the_list(self):
+        page = self.docs[(self.root / ROWS_STATE).resolve()]
+        after = '活动位只有上列两项。'
+        self.write(ROWS_STATE, page + f'\n{after}\n')
+        self.assertEqual(self.errors(), [
+            f"{ROWS_STATE}:{self.line(after)}: 下一步 has text after or between its items; each item is one line and "
+            f"the list ends the section {ROWS_RULE}"])
+        between = '   开工前先写开工记录。'
+        self.write(ROWS_STATE, page.replace('，用 0。\n2.', f'，用 0。\n{between}\n2.'))
+        self.assertEqual(self.errors(), [
+            f"{ROWS_STATE}:{self.line(between)}: 下一步 has text after or between its items; each item is one line and "
+            f"the list ends the section {ROWS_RULE}"])
+
+    def test_the_shape_of_an_item(self):
+        original = dict(self.docs)
+        item = '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。'
+        for written in ('1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1（抽取器的读法），D1；剩余预算 M，≤2 批，用 0。',
+                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；预算 M，≤2 批，用 0 个。',
+                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 ≤2 PR。',
+                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1 → D1；剩余预算 M，≤2 批，用 0。',
+                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1 的 N5 部分；剩余预算 M，≤2 批，用 0。',
+                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。另见记录。'):
+            with self.subTest(written=written):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, item, written)
+                self.assertEqual(self.errors(), [
+                    f"{ROWS_STATE}:{self.line('1. ')}: 下一步 item 1 is not n. `<Task ID>`（<tags>）：<criteria>；剩余预算 "
+                    f"<size>，<cap>，用 <n>。 {ROWS_RULE}"])
+
+    def test_tags_numbers_and_tasks(self):
+        self.replace(ROWS_STATE, '（A 线，活动，已开工）', '（A 线，活动，IN PROGRESS）')
+        self.assertEqual(self.errors(), [
+            f"{ROWS_STATE}:{self.line('1. ')}: 下一步 item 1 has the tag 'IN PROGRESS'; the tags are a line (<名>线) and "
+            f"活动、已开工、未开工、纯等待负责人决定、决定后收尾 {ROWS_RULE}"])
+        self.replace(ROWS_STATE, '（A 线，活动，IN PROGRESS）', '（A 线，活动，已开工）')
+        self.replace(ROWS_STATE, '\n2. `koine/0.2/C00/T00`', '\n3. `koine/0.2/C00/T00`')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:{self.line('3. ')}: 下一步 item 2 is numbered 3"])
+        self.replace(ROWS_STATE, '\n3. `koine/0.2/C00/T00`', '\n2. `koine/0.2/C00`')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:{self.line('2. ')}: 下一步 item 2 names koine/0.2/C00, not a "
+                                         "koine task"])
+
+    def test_koine_lists_at_most_two_items_per_line(self):
+        heading = self.line('## 下一步')
+        self.replace(ROWS_STATE, '（G/C 线，活动，未开工）', '（A 线）')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。\n',
+                     '剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。\n3. `koine/0.2/G00/T00`（A 线）：D1；剩余预算 M，≤2 批，用 2。\n')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:{heading}: 下一步 has 3 items of A 线, limit 2 per line (TS-17)"])
+
+    def test_at_most_five_items(self):
+        # kosmo lists at most five items, without lines.
+        items = ''.join(f'{number}. `kosmo/0.2/P00/T0{number % 2}`（活动）：D1；剩余预算 S，1 PR，用 0。\n'
+                        for number in range(1, 7))
+        self.write('plans/kosmo-0.2.md', PerformanceMilestone.PLAN_TEXT)
+        self.write('progress/projects/kosmo-0.2.md', PerformanceMilestone.STATE_TEXT + '\n## 下一步\n\n' + items)
+        self.write(KOSMO_OVERVIEW, f'# kosmo\n\n链深上限为 {KOSMO.depth_limit}。\n')
+        self.replace(README, '| casξ · koine |', KOSMO_ROW + '| casξ · koine |')
+        errors = validate_kosmo_stages(self.root, self.docs)[0]
+        self.assertEqual(errors, ['progress/projects/kosmo-0.2.md:9: 下一步 has 6 items, limit 5 (TS-17)'])
+
+
 class RepositoryStages(unittest.TestCase):
     """The committed krepi, kalyx, kosmo, kyto and koine stage plans and status pages satisfy the same rules."""
 
     def check(self, plan, validate, key):
         if not (ROOT / plan).exists():
             self.skipTest(f'{plan} does not exist')
-        files = sorted(ROOT.glob('plans/*.md')) + sorted(ROOT.glob('progress/projects/*.md'))
+        # The overview names the current stage status pages, whose status rows and "下一步" are checked too.
+        files = sorted(ROOT.glob('plans/*.md')) + sorted(ROOT.glob('progress/projects/*.md')) + [ROOT / README]
         docs = {path.resolve(): path.read_text() for path in files}
         errors, counts = validate(ROOT, docs)
         self.assertEqual(errors, [])

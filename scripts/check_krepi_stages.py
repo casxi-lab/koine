@@ -86,6 +86,24 @@ PLANNED (also when it has none), else IN PROGRESS. Another value, a value other 
 that is not a stage status page are errors. The first link is the first of the cell's inline links, reference links,
 autolinks and extended autolinks (overview_link); a stage status page is progress/projects/<project>-<x.y>.md with the
 stage plan plans/<project>-<x.y>.md of the same name (the owner's answer of 2026-11-28 to DD-141, OD-D90).
+
+The current stage status pages that the overview names, except those in UNREWRITTEN_STATUS_PAGES, follow the status-row
+and "下一步" rules of docs/governance/metadata.md#计划与状态页的表 (koine/0.2/G01/T00, D2 and D3; check_status_page):
+- a task row's note names no queue position (QUEUE_POSITION, "第 n 位" with runs and lists);
+- a milestone row's work state and result are derived from the work states and results of the milestone's tasks in
+  the stage plan (a task without a status row counts as PLANNED): every task PLANNED gives PLANNED, every task COMPLETE
+  gives COMPLETE, anything else IN PROGRESS; the result is NOT RUN until every task is COMPLETE, then FAILED when a task
+  FAILED, else QUALIFIED when a task is QUALIFIED, else PASS;
+- a milestone row's note is "<name>；<N> 个任务" and, for COMPLETE, IN PROGRESS and BLOCKED in this order,
+  "；<tasks> <state>" when some task has that state; the tasks are last segments ("T00") separated by 、, a run may be
+  written "Ta–Tb", and the sets are compared, not the way they are written; the name names no queue position and no
+  task count;
+- "下一步" has at most one paragraph of one sentence before its list and nothing after it; every item is one line,
+  n. `<Task ID>`（<tags>）：<criteria>；剩余预算 <size>，<cap>，用 <n>。, numbered from 1, with tags from NEXT_TAGS and
+  line names ("A 线"), and criteria "本批判据待开工记录", "批 n，<keys>" or "<keys>"; a page has at most NEXT_LIMIT items,
+  koine at most NEXT_LINE_LIMIT per line named in the tags.
+The pages in UNREWRITTEN_STATUS_PAGES are not reported until the batch of koine/0.2/G01/T00 that rewrites them removes
+them there (kalyx 0.2 in batch 2, kosmo 0.1 in batch 3, kyto 0.1 in batch 4); koine/0.2/C00/T00 removes krepi 0.1.
 """
 from __future__ import annotations
 
@@ -191,6 +209,33 @@ OVERVIEW_LINKS = re.compile(
 DEFINITION = re.compile(r"(?m)^ {0,3}\[((?:\\.|[^\[\]\\])+)\]:[ \t]*\n?[ \t]*(?:<([^<>\n]*)>|([^\s<][^\s]*))"
                         r"(?:[ \t]+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?[ \t]*$")
 STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-\d+\.\d+\.md")
+# The status-row and "下一步" rules of the current stage status pages (koine/0.2/G01/T00, D2 and D3;
+# docs/governance/metadata.md#计划与状态页的表). UNREWRITTEN_STATUS_PAGES is the transition constant of that task (D5):
+# the current pages not rewritten yet, which are not reported. Each batch of the task removes the page it rewrites
+# (kalyx 0.2 in batch 2, kosmo 0.1 in batch 3, kyto 0.1 in batch 4); krepi 0.1 stays until koine/0.2/C00/T00 splits and
+# rewrites it in one batch and removes it here.
+UNREWRITTEN_STATUS_PAGES = {Path("progress/projects/kalyx-0.2.md"), Path("progress/projects/kosmo-0.1.md"),
+                            Path("progress/projects/kyto-0.1.md"), Path("progress/projects/krepi-0.1.md")}
+# A queue position in a status note: "第 n 位", with runs and lists ("队列第 1–4 位", "第 24–36、41 位").
+QUEUE_POSITION = re.compile(r"第\s*\d+(?:\s*[–-]\s*\d+)?(?:\s*[、，,]\s*\d+(?:\s*[–-]\s*\d+)?)*\s*位")
+# The states a milestone note lists, in this order; PLANNED is not written.
+NOTE_STATES = ("COMPLETE", "IN PROGRESS", "BLOCKED")
+TASK_COUNT = re.compile(r"(\d+) 个任务")
+NOTE_TASKS = re.compile(r"T(\d{2})(?:–T(\d{2}))?")
+NOTE_SEGMENT = re.compile(r"(?P<tasks>T\d{2}(?:–T\d{2})?(?:、T\d{2}(?:–T\d{2})?)*) "
+                          rf"(?P<state>{'|'.join(NOTE_STATES)})")
+# A "下一步" item: its tags (the line, from "<名>线", and the active slot), its criteria (keys as the criteria line of a
+# record writes them) and its remaining budget (size, cap and use).
+NEXT_TAGS = ("活动", "已开工", "未开工", "纯等待负责人决定", "决定后收尾")
+NEXT_LINE = re.compile(r"[^\s，（）：；]+ ?线")
+CRITERIA_KEYS = r"D\d+(?:[、–]D\d+)*"
+NEXT_SHAPE = re.compile(r"(?P<number>\d+)\. `(?P<task>[^`]+)`(?:（(?P<tags>[^（）]+)）)?："
+                        rf"(?:本批判据待开工记录|批 \d+，{CRITERIA_KEYS}|{CRITERIA_KEYS})"
+                        r"；剩余预算 (?:XL|[SML])，[^；。]+，用 \d+。")
+NEXT_LIST_ITEM = re.compile(r"\d+\.\s")
+# TS-17: "下一步" lists at most five items; koine lists them per line, at most two each (the task-scoping reading table).
+NEXT_LIMIT = 5
+NEXT_LINE_LIMIT = {"koine": 2}
 # Projects whose reserved task, once an OPEN finding names it and its dependencies are COMPLETE, takes its line's
 # active slot ahead of the queue (plans/koine.md, the TS-17 and 预留行 rows). In krepi it waits for its queue
 # position among the first three runnable entries (ADR-0018 decision 6, TS-17).
@@ -500,6 +545,163 @@ def check_register(relative: Path, text: str, project: Project, definitions: dic
     return assigned
 
 
+def note_tasks(text: str) -> set[int] | None:
+    """The task numbers a milestone note writes for one state ("T00、T02–T04"), or None when a run goes backwards."""
+    numbers: set[int] = set()
+    for first, last in NOTE_TASKS.findall(text):
+        if last and int(last) < int(first):
+            return None
+        numbers.update(range(int(first), int(last or first) + 1))
+    return numbers
+
+
+def note_task_text(numbers: set[int]) -> str:
+    """The tasks as the rule writes them: runs of three or more as "Ta–Tb", the others one by one, separated by 、."""
+    runs: list[list[int]] = []
+    for number in sorted(numbers):
+        if runs and runs[-1][-1] == number - 1:
+            runs[-1].append(number)
+        else:
+            runs.append([number])
+    parts = []
+    for run in runs:
+        parts.extend([f"T{run[0]:02}–T{run[-1]:02}"] if len(run) >= 3 else [f"T{number:02}" for number in run])
+    return "、".join(parts)
+
+
+def derived_milestone(tasks: list[str], states: dict[str, tuple[str, str]]) -> tuple[str, str]:
+    """The work state and result of a milestone from those of its tasks (a task without a status row is PLANNED and
+    NOT RUN): PLANNED when every task is, COMPLETE when every task is, else IN PROGRESS; the result is NOT RUN until
+    every task is COMPLETE, then FAILED when a task FAILED, else QUALIFIED when a task is, else PASS."""
+    rows_of = [states.get(task, ("PLANNED", "NOT RUN")) for task in tasks]
+    if all(work == "PLANNED" for work, _ in rows_of):
+        return "PLANNED", "NOT RUN"
+    if not all(work == "COMPLETE" for work, _ in rows_of):
+        return "IN PROGRESS", "NOT RUN"
+    results = {result for _, result in rows_of}
+    return "COMPLETE", next((result for result in ("FAILED", "QUALIFIED") if result in results), "PASS")
+
+
+def milestone_note(note: str, tasks: list[str], states: dict[str, tuple[str, str]]) -> str | None:
+    """The note after its name that the tasks of a milestone give ("4 个任务；T00 IN PROGRESS"), or None when `note`
+    writes it: a name that names no queue position and no task count, the task count, then the tasks of each state of
+    NOTE_STATES that some task has, in that order, compared as sets."""
+    given = {state: {int(task[-2:]) for task in tasks if states.get(task, ("PLANNED",))[0] == state}
+             for state in NOTE_STATES}
+    given = {state: numbers for state, numbers in given.items() if numbers}
+    expected = "；".join([f"{len(tasks)} 个任务"] + [f"{note_task_text(numbers)} {state}"
+                                                    for state, numbers in given.items()])
+    name, _, rest = note.partition("；")
+    parts = rest.split("；") if rest else []
+    count = TASK_COUNT.fullmatch(parts[0]) if parts else None
+    written: dict[str, set[int] | None] = {}
+    for part in parts[1:]:
+        found = NOTE_SEGMENT.fullmatch(part)
+        if not found or found["state"] in written:
+            return expected
+        written[found["state"]] = note_tasks(found["tasks"])
+    if (not name.strip() or TASK_COUNT.search(name) or QUEUE_POSITION.search(name) or not count
+            or int(count[1]) != len(tasks) or written != given or list(written) != list(given)):
+        return expected
+    return None
+
+
+def check_next_steps(relative: Path, text: str, project: Project, errors: list[str]) -> None:
+    """Check the "下一步" section of a status page against the rule (D3 of koine/0.2/G01/T00): at most one paragraph of
+    at most one sentence before the list, nothing after it, items of NEXT_SHAPE numbered from 1 with known tags, and
+    at most NEXT_LIMIT items (NEXT_LINE_LIMIT per line for the projects listed there)."""
+    span = section_span(text, NEXT_HEADING)
+    if span is None:
+        return
+    rule = "docs/governance/metadata.md#计划与状态页的表"
+    lines = text.splitlines()
+    intro: list[str] = []
+    items: list[tuple[int, str]] = []
+    reported: set[str] = set()
+    blank = False
+    for number in range(span[0] + 1, min(span[1], len(lines)) + 1):
+        line = lines[number - 1]
+        if not line.strip():
+            blank = True
+            continue
+        if NEXT_LIST_ITEM.match(line):
+            items.append((number, line))
+        elif items:
+            if "after" not in reported:
+                reported.add("after")
+                errors.append(f"{relative}:{number}: 下一步 has text after or between its items; each item is one line "
+                              f"and the list ends the section ({rule})")
+        else:
+            if ((blank and intro) or re.match(r"\s*[-*+]\s", line)) and "intro" not in reported:
+                reported.add("intro")
+                errors.append(f"{relative}:{number}: 下一步 has more than one paragraph before its list; the "
+                              f"introduction is at most one sentence of projection ({rule})")
+            intro.append(line)
+        blank = False
+    sentences = [part for part in re.sub(r"`[^`]*`", "", " ".join(intro)).split("。") if part.strip()]
+    if len(sentences) > 1:
+        errors.append(f"{relative}:{span[0]}: the introduction of 下一步 has {len(sentences)} sentences; it is at most "
+                      f"one sentence of projection, the rest belongs in the history records or the plans ({rule})")
+    lines_of: dict[str, int] = {}
+    for place, (number, line) in enumerate(items, 1):
+        found = NEXT_SHAPE.fullmatch(line)
+        if not found:
+            errors.append(f"{relative}:{number}: 下一步 item {place} is not n. `<Task ID>`（<tags>）：<criteria>；剩余预算 "
+                          f"<size>，<cap>，用 <n>。 ({rule})")
+            continue
+        if int(found["number"]) != place:
+            errors.append(f"{relative}:{number}: 下一步 item {place} is numbered {found['number']}")
+        match = project.ident.fullmatch(found["task"])
+        if not match or match[5] is None:
+            errors.append(f"{relative}:{number}: 下一步 item {place} names {found['task']}, not a {project.name} task")
+        tags = found["tags"].split("，") if found["tags"] else []
+        for tag in tags:
+            if tag not in NEXT_TAGS and not NEXT_LINE.fullmatch(tag):
+                errors.append(f"{relative}:{number}: 下一步 item {place} has the tag {tag!r}; the tags are a line "
+                              f"(<名>线) and {'、'.join(NEXT_TAGS)} ({rule})")
+        line_name = next((tag for tag in tags if NEXT_LINE.fullmatch(tag)), "")
+        lines_of[line_name] = lines_of.get(line_name, 0) + 1
+    if len(items) > NEXT_LIMIT:
+        errors.append(f"{relative}:{span[0]}: 下一步 has {len(items)} items, limit {NEXT_LIMIT} (TS-17)")
+    limit = NEXT_LINE_LIMIT.get(project.name)
+    for line_name, count in sorted(lines_of.items()):
+        if limit is not None and count > limit:
+            errors.append(f"{relative}:{span[0]}: 下一步 has {count} items of {line_name or 'no line'}, limit {limit} "
+                          "per line (TS-17)")
+
+
+def check_status_page(relative: Path, text: str, project: Project, label: str, definitions: dict[str, list[str]],
+                      errors: list[str]) -> None:
+    """Check the status rows and "下一步" of a current stage status page (D2 and D3 of koine/0.2/G01/T00): no queue
+    position in a task row's note, and each milestone row's work state, result and note as its tasks in the stage plan
+    give them."""
+    rule = "docs/governance/metadata.md#计划与状态页的表"
+    written: dict[str, tuple[int, str, str, str]] = {}
+    for number, cells in rows(text):
+        match = project.ident.fullmatch(cells[0]) if cells else None
+        if (match and f"{match[1]}.{match[2]}" == label and len(cells) == 4 and cells[1] in WORK
+                and cells[2] in RESULT):
+            written.setdefault(cells[0], (number, cells[1], cells[2], cells[3]))
+    states = {ident: (work, result) for ident, (_, work, result, _) in written.items()}
+    for ident, (number, work, result, note) in written.items():
+        if is_task(ident):
+            found = QUEUE_POSITION.search(note)
+            if found:
+                errors.append(f"{relative}:{number}: the note of {ident} names the queue position {found[0]!r}; the "
+                              f"progress queue alone orders the tasks (TS-17, {rule})")
+            continue
+        tasks = sorted(dep for dep in definitions.get(ident, []) if is_task(dep))
+        derived = derived_milestone(tasks, states)
+        if (work, result) != derived:
+            errors.append(f"{relative}:{number}: {ident} is {work} {result}, but its tasks give {' '.join(derived)} "
+                          f"({rule})")
+        expected = milestone_note(note, tasks, states)
+        if expected is not None:
+            errors.append(f"{relative}:{number}: the note of {ident} is {note!r}, but its tasks give "
+                          f"<name>；{expected}, the name naming no queue position or task count ({rule})")
+    check_next_steps(relative, text, project, errors)
+
+
 def queue_entries(text: str) -> list[tuple[int, str, str]] | None:
     """Return (line, position, Task ID) rows of the "推进队列" section, which ends at the next level 1 or 2 heading."""
     heading = QUEUE_HEADING.search(text)
@@ -597,8 +799,9 @@ def validate_stages(root: Path, docs: dict[Path, str],
                     if len(cells[3]) > STATUS_NOTE_LIMIT:
                         errors.append(f"{relative}:{number}: status note for {ident} has "
                                       f"{len(cells[3])} characters, limit {STATUS_NOTE_LIMIT}")
-                    # A finished performance experiment may reject its candidate.
-                    rejected = match[3] == "P" and task and cells[2] == "FAILED"
+                    # A finished performance experiment may reject its candidate; a P milestone whose tasks are all
+                    # COMPLETE takes FAILED from such a task (derived_milestone).
+                    rejected = match[3] == "P" and cells[2] == "FAILED"
                     if cells[1] == "COMPLETE" and cells[2] not in {"PASS", "QUALIFIED"} and not rejected:
                         errors.append(f"{ident}: COMPLETE without a scoped passing result")
             if kind == "plan":
@@ -791,9 +994,13 @@ def validate_stages(root: Path, docs: dict[Path, str],
                 pending.append(child)
         downstream[ident] = len({child for child in waiting - {ident} if states.get(child) != "COMPLETE"})
 
-    # The findings register of each status page and, on a page with the 承接任务 column, its reserved tasks
-    # against "下一步" (ADR-0056 decisions 11 and 14).
+    # The status rows and "下一步" of the current stage status page (koine/0.2/G01/T00), the findings register of each
+    # status page and, on a page with the 承接任务 column, its reserved tasks against "下一步" (ADR-0056 decisions 11
+    # and 14).
+    current = current_status_pages(root, docs)
     for label, (relative, text) in state_pages.items():
+        if (root / relative).resolve() in current and relative not in UNREWRITTEN_STATUS_PAGES:
+            check_status_page(relative, text, project, label, definitions, errors)
         assigned = check_register(relative, text, project, definitions, cancelled, errors)
         rule = RESERVED_RULE.search(plans[label][1]) if label in plans else None
         if assigned is None or rule is None:
@@ -899,40 +1106,63 @@ def overview_link(cell: str, definitions: dict[str, str]) -> str | None:
     return None
 
 
-def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
-    """Check the work state of each row of the overview's project table against the stage status page that the first
-    link of its record cell names (docs/governance/tracking.md#工作状态与验证结果)."""
+def overview_table(root: Path, docs: dict[Path, str]) -> list[tuple[int, list[str], str, Path | None]] | None:
+    """The rows of the overview's project table as (line number, cells, target, page): target is the repository path
+    that the first link of the record cell names ("" when it names none or another site, and for a row whose cells are
+    not those of OVERVIEW_HEADER), page the stage status page it is (with its stage plan) or None. [] without the
+    overview, None when the overview has no project table."""
     path = (root / OVERVIEW_PAGE).resolve()
     if path not in docs:
-        return [], {}
+        return []
     lines = docs[path].splitlines()
     header = next((index for index, line in enumerate(lines[:-1])
                    if cells_of(line) == OVERVIEW_HEADER and TABLE_RULE.fullmatch(lines[index + 1])), None)
     if header is None:
-        return [f"{OVERVIEW_PAGE}: no project table with the header {' | '.join(OVERVIEW_HEADER)}"], {"overview_rows": 0}
+        return None
     definitions: dict[str, str] = {}
     for label, angle, url in DEFINITION.findall(docs[path]):
         definitions.setdefault(normal_label(label), url or angle)
-    errors: list[str] = []
-    count = 0
+    table: list[tuple[int, list[str], str, Path | None]] = []
     for index in range(header + 2, len(lines)):
         line = lines[index]
         if not (line.startswith("|") and line.endswith("|")):
             break
-        count += 1
-        where = f"{OVERVIEW_PAGE}:{index + 1}"
         cells = cells_of(line)
+        target, page = "", None
+        if len(cells) == len(OVERVIEW_HEADER):
+            link = overview_link(cells[2], definitions)
+            parsed = urlsplit(link or "")
+            target = ("" if not link or parsed.scheme or parsed.netloc else
+                      posixpath.normpath(posixpath.join(OVERVIEW_PAGE.parent.as_posix(), unquote(parsed.path))))
+            candidate = (root / target).resolve() if STATUS_PAGE.fullmatch(target) else None
+            plan = (root / "plans" / posixpath.basename(target)).resolve() if candidate else None
+            if candidate in docs and plan in docs:
+                page = candidate
+        table.append((index + 1, cells, target, page))
+    return table
+
+
+def current_status_pages(root: Path, docs: dict[Path, str]) -> set[Path]:
+    """The stage status pages that the overview's project rows name (the current stage of each project)."""
+    return {page for _, _, _, page in overview_table(root, docs) or [] if page is not None}
+
+
+def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
+    """Check the work state of each row of the overview's project table against the stage status page that the first
+    link of its record cell names (docs/governance/tracking.md#工作状态与验证结果)."""
+    if (root / OVERVIEW_PAGE).resolve() not in docs:
+        return [], {}
+    table = overview_table(root, docs)
+    if table is None:
+        return [f"{OVERVIEW_PAGE}: no project table with the header {' | '.join(OVERVIEW_HEADER)}"], {"overview_rows": 0}
+    errors: list[str] = []
+    for number, cells, target, page in table:
+        where = f"{OVERVIEW_PAGE}:{number}"
         if len(cells) != len(OVERVIEW_HEADER):
             errors.append(f"{where}: a project row has the cells {' | '.join(OVERVIEW_HEADER)}")
             continue
-        project, written, record = cells
-        link = overview_link(record, definitions)
-        parsed = urlsplit(link or "")
-        target = ("" if not link or parsed.scheme or parsed.netloc else
-                  posixpath.normpath(posixpath.join(OVERVIEW_PAGE.parent.as_posix(), unquote(parsed.path))))
-        page = (root / target).resolve() if STATUS_PAGE.fullmatch(target) else None
-        plan = (root / "plans" / posixpath.basename(target)).resolve() if page else None
-        if page not in docs or plan not in docs:
+        project, written, _ = cells
+        if page is None:
             errors.append(f"{where}: the first link of the record cell of {project} is not a stage status page "
                           "progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md")
             continue
@@ -944,4 +1174,4 @@ def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dic
                           f"{target} gives {derived} ({reason})")
         elif written != derived:
             errors.append(f"{where}: {project} is written {written}, but {target} gives {derived} ({reason})")
-    return errors, {"overview_rows": count}
+    return errors, {"overview_rows": len(table)}
