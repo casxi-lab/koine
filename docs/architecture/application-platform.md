@@ -57,7 +57,7 @@ MMU 页表、用户/内核权限、应用独立地址空间、栈保护、不可
 
 ### 多核与并行执行
 
-SMP、多作业并行和适用计算的作业内拆分必须交付，机制与测量规则见 [多核契约](https://github.com/casxi-lab/koine/blob/0d68b4621eedac11ac664b4cb66e408e4483de03/archive/docs/architecture/multicore.md)。Job 绑定父资源作用域，worker 总量共享受权额度；嵌套并行、取消/回收和浮点归约遵循 [协同设计](cas-system-codesign.md)。引擎分别声明单作业与多作业并行范围。
+SMP、多作业并行和适用计算的作业内拆分必须交付，机制与测量规则见 krepi 的 `docs/architecture.md`（Multicore by design 一节）与 `docs/conventions/smp.md`，验收规则见 [krepi 目标全集](../../plans/krepi-target-scope.md) 的 CAP-23 一行及各版的对应行。Job 绑定父资源作用域，worker 总量共享受权额度；嵌套并行、取消/回收和浮点归约遵循 [协同设计](cas-system-codesign.md)。引擎分别声明单作业与多作业并行范围。
 
 ## 应用、作业与资源
 
