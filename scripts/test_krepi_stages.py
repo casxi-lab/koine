@@ -1911,6 +1911,17 @@ class StatusRows(Fixture, unittest.TestCase):
                 self.replace(ROWS_STATE, '| 门；2 个任务；T00 COMPLETE；T01 IN PROGRESS |', f'| {note} |')
                 self.assertEqual(self.errors(), [self.note_error('koine/0.2/A00', note, expected)])
 
+    def test_the_name_may_be_the_whole_outcome(self):
+        # The name is the stage plan's 成果, usually the part before its first colon; the check does not read its text,
+        # so a whole 成果 with ； passes (kosmo/0.1/F00 keeps its own), and it still names no queue position.
+        note = '门：CI；抽取器；比较；2 个任务；T00 COMPLETE；T01 IN PROGRESS'
+        self.replace(ROWS_STATE, '| 门；2 个任务；T00 COMPLETE；T01 IN PROGRESS |', f'| {note} |')
+        self.assertEqual(self.errors(), [])
+        bad = '门：CI；队列第 2 位；2 个任务；T00 COMPLETE；T01 IN PROGRESS'
+        self.replace(ROWS_STATE, f'| {note} |', f'| {bad} |')
+        self.assertEqual(self.errors(), [self.note_error('koine/0.2/A00', bad,
+                                                         '2 个任务；T00 COMPLETE；T01 IN PROGRESS')])
+
     def test_runs_of_three_and_blocked_tasks(self):
         # Five G00 tasks: T00 COMPLETE, T01 IN PROGRESS, T02–T04 BLOCKED; the rule writes the run, a mixed writing of
         # the same set passes (the check compares sets), and the derived note names BLOCKED after IN PROGRESS.
@@ -1945,7 +1956,7 @@ class StatusRows(Fixture, unittest.TestCase):
 
 class PerformanceMilestone(Fixture, unittest.TestCase):
     """A P milestone whose tasks are all COMPLETE and one FAILED is COMPLETE FAILED, as its rejected task is (the
-    exception of the COMPLETE rule reads for the milestone as for the task)."""
+    exception of the COMPLETE rule reads for the milestone as for the task); in other streams both are reported."""
 
     PLAN_TEXT = '''# kosmo 0.2
 
@@ -1984,6 +1995,14 @@ class PerformanceMilestone(Fixture, unittest.TestCase):
                      '| kosmo/0.2/P00 | COMPLETE | PASS |')
         self.assertEqual(self.errors(), ['progress/projects/kosmo-0.2.md:5: kosmo/0.2/P00 is COMPLETE PASS, but its '
                                          f'tasks give COMPLETE FAILED {ROWS_RULE}'])
+        # The exception is the performance stream's: an F milestone and task COMPLETE / FAILED are still reported.
+        for name in ('plans/kosmo-0.2.md', 'progress/projects/kosmo-0.2.md'):
+            path = (self.root / name).resolve()
+            self.docs[path] = self.docs[path].replace('kosmo/0.2/P00', 'kosmo/0.2/F00')
+        self.replace('progress/projects/kosmo-0.2.md', '| kosmo/0.2/F00 | COMPLETE | PASS |',
+                     '| kosmo/0.2/F00 | COMPLETE | FAILED |')
+        self.assertEqual(self.errors(), ['kosmo/0.2/F00: COMPLETE without a scoped passing result',
+                                         'kosmo/0.2/F00/T01: COMPLETE without a scoped passing result'])
 
 
 class NextSteps(Fixture, unittest.TestCase):

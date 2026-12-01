@@ -97,7 +97,7 @@ and "下一步" rules of docs/governance/metadata.md#计划与状态页的表 (k
 - a milestone row's note is "<name>；<N> 个任务" and, for COMPLETE, IN PROGRESS and BLOCKED in this order,
   "；<tasks> <state>" when some task has that state; the tasks are last segments ("T00") separated by 、, a run may be
   written "Ta–Tb", and the sets are compared, not the way they are written; the name names no queue position and no
-  task count;
+  task count, and ends before the task count (a whole 成果 as the name may hold ；);
 - "下一步" has at most one paragraph of one sentence before its list and nothing after it; every item is one line,
   n. `<Task ID>`（<tags>）：<criteria>；剩余预算 <size>，<cap>，用 <n>。, numbered from 1, with tags from NEXT_TAGS and
   line names ("A 线"), and criteria "本批判据待开工记录", "批 n，<keys>" or "<keys>"; a page has at most NEXT_LIMIT items,
@@ -585,17 +585,19 @@ def derived_milestone(tasks: list[str], states: dict[str, tuple[str, str]]) -> t
 def milestone_note(note: str, tasks: list[str], states: dict[str, tuple[str, str]]) -> str | None:
     """The note after its name that the tasks of a milestone give ("4 个任务；T00 IN PROGRESS"), or None when `note`
     writes it: a name that names no queue position and no task count, the task count, then the tasks of each state of
-    NOTE_STATES that some task has, in that order, compared as sets."""
+    NOTE_STATES that some task has, in that order, compared as sets. The name ends before the first segment that is
+    the task count, so a whole 成果 written as the name may hold ；."""
     given = {state: {int(task[-2:]) for task in tasks if states.get(task, ("PLANNED",))[0] == state}
              for state in NOTE_STATES}
     given = {state: numbers for state, numbers in given.items() if numbers}
     expected = "；".join([f"{len(tasks)} 个任务"] + [f"{note_task_text(numbers)} {state}"
                                                     for state, numbers in given.items()])
-    name, _, rest = note.partition("；")
-    parts = rest.split("；") if rest else []
-    count = TASK_COUNT.fullmatch(parts[0]) if parts else None
+    parts = note.split("；")
+    at = next((index for index in range(1, len(parts)) if TASK_COUNT.fullmatch(parts[index])), len(parts))
+    name = "；".join(parts[:at])
+    count = TASK_COUNT.fullmatch(parts[at]) if at < len(parts) else None
     written: dict[str, set[int] | None] = {}
-    for part in parts[1:]:
+    for part in parts[at + 1:]:
         found = NOTE_SEGMENT.fullmatch(part)
         if not found or found["state"] in written:
             return expected
