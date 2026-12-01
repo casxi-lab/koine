@@ -150,9 +150,9 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
       expect(part.diagnostics.filter(d => d.level === 'error')).toEqual([]);
       expect(of(part.entities, 'task').length).toBeGreaterThan(100);
       expect(of(part.entities, 'version').length).toBeGreaterThan(10);
-      // Every entity but the coordination project `build` has a source at the head: that project's
-      // source is the repository table's `casxi-build` row, and the table now names casxi-lab/koine.
-      expect(part.entities.filter(e => e.id !== 'build').every(e => e.src?.sha === ctx!.buildHead)).toBe(true);
+      // Every entity has a source at the head, the coordination project `build` too: its source is
+      // the repository table's row of casxi-lab/koine (原 casxi-build).
+      expect(part.entities.filter(e => e.src?.sha !== ctx!.buildHead).map(e => e.id)).toEqual([]);
     } finally {
       close();
     }

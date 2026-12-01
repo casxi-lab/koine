@@ -1,0 +1,5 @@
+id	criterion	kind	test	place	check
+P1	D1、D2	unit	each_completeness_comes_out_of_a_combination	`src/shared.rs` 的 `#[cfg(test)] mod tests`	O1 得三个变体：Complete 与 Complete、Complete 与 Unsolved、Unsolved 与 Unsolved；0.2 没有公开产生者（根列表在 `kalyx/0.2/F06/T00`），同 `Evidence` 由 crate 内单元测试产生；测试中以不带通配分支的 `match` 列出恰三个变体
+C1	D1	compile_fail	-	`Completeness` 的文档注释	`compile_fail,E0004`：crate 外列出三个变体、没有通配分支的 `match` 编译失败
+R1	D1	root_names	the_crate_root_has_exactly_the_listed_public_names、every_public_enum_is_listed_and_non_exhaustive_but_the_exceptions	`tests/root_names.rs`	`api/root-names.txt` 加 `Completeness`，根名数取 main 上的数加 1（@ `b794939` 为 29）；`api/public-enums.txt` 加 `Completeness src/shared.rs`，公开枚举数取 main 上的数加 1（@ `b794939` 为 17，与 `kalyx/0.2/F03/T04` 共改）
+N1	D2	negative	combining_completeness_never_raises_it	`tests/shared_results.rs`	9 对穷举：O1 得 Complete 当且仅当两边都是 Complete，含 PartialWithResidual 或 Unsolved 的组合都不是 Complete；每对与另一序得同一结果，并等于 O1 规则在测试中另算的值
