@@ -1,0 +1,5 @@
+id	decision	change	place	test	criterion
+CD-13	三组都纳入（负责人 2026-11-30）	(a) remainder、首一化、扩展 GCD 与求值的计费进 D5 的计费与取消检查；(b) 求值与工具的逐系数模型一致；(c) 首一化、GCD 约定、对称与整除、 $\gcd(ac, bc)$、只求余式进 D1 的性质测试	`tests/coefficient.rs`、`tests/polynomial_algorithms.rs`	T06、T07、T19、T20	D1、D5
+CD-15	照负责人 2026-11-12“严格到底，全部登记”	本行的新入口中只写在文档中的约定登记为 `f01-t02-cd15.tsv` 的 E35–E39（首一化、GCD、扩展 GCD、power_mod、求值），多项式契约在规则处写明不遵循约定 17	`progress/data/kalyx-0.2/f01-t02-cd15.tsv`、多项式契约	-	D1
+CD-16	改写首句（负责人 2026-11-30）	context 契约 CTX-R07 首句改为“入口由操作数算出的结果位数上界不超过 `max_integer_bits` 时通过，否则以 `ResourceLimit` 拒绝”，Current deviations 仍为 None	context 契约	-	D4
+CD-32	本行交付 A2 规格（负责人 2026-11-30，计划变更）	D6 补入多项式环作系数环的 A2 规格，照共用判据 SP；多项式契约写明 FLD-R05、FLD-R20 的多项式环部分与陈述的对应	`verification/`、多项式契约	S1–S5	D6

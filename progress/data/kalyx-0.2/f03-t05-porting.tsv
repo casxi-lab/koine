@@ -1,0 +1,3 @@
+fixture	rows	sha256	source	kalyx	reader	header	note
+fixtures/polynomial_algorithms.tsv	320	83da30148f21cdb1bcdf4a76f556bdf43f3d2263be824999cd79207b37c0a2c8	冻结树（以 MIT 公开）	`tests/fixtures/polynomial_algorithms.tsv`	T16	改为中性出处，不写生成工具与私有来源	`PORTING.md` 一行；来源核对为冻结树
+fixtures/coefficients.tsv	141	0ca0805841546b2cb8db0f11ca11d0e74de7d7e3c9bead9c431ae16511b23053	冻结树（以 MIT 公开）	`tests/fixtures/coefficients.tsv`	T16	同上	`PORTING.md` 一行；来源核对为冻结树
