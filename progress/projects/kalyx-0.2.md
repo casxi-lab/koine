@@ -48,7 +48,7 @@
 | kalyx/0.2/F03/T02 | COMPLETE | PASS | D1–D4 勾选；kalyx #37、#38（main `f715039`），CI 43411128343；PR 用 2/2；[开工](../history/kalyx/2026-11-12-f03-t02-start.md)、[计划变更](../history/kalyx/2026-11-12-f03-t02-plan-change.md)、[批 1](../history/kalyx/2026-11-13-f03-t02-batch1.md)、[结案](../history/kalyx/2026-11-13-f03-t02-close.md) |
 | kalyx/0.2/F03/T03 | COMPLETE | PASS | D1–D4 勾选；kalyx #49（main `af0d54d`），CI 43810127152、43812817840；PR 用 1/1；[开工](../history/kalyx/2026-11-15-f03-t03-start.md)、[结案](../history/kalyx/2026-11-15-f03-t03-close.md) |
 | kalyx/0.2/F03/T04 | COMPLETE | PASS | D1–D4 勾选；kalyx #56、#58（main `4e04876`），CI 46598263148；N38 被杀死；PR 用 2/3；纳入 CD-12、CD-21；[开工](../history/kalyx/2026-11-30-f03-t04-start.md)、[批 1](../history/kalyx/2026-11-30-f03-t04-batch1.md)、[结案](../history/kalyx/2026-11-30-f03-t04-close.md) |
-| kalyx/0.2/F03/T05 | IN PROGRESS | NOT RUN | 未勾选（第 1 次）；批 1 kalyx #60（main `5d009bb`）：D6 的 A2 规格，7 条计划态，kxrv11、kxrv12；PR 用 1/5，完整门 0/1；纳入 CD-13、CD-16、CD-32（OD-C11–OD-C14）；[开工](../history/kalyx/2026-11-30-f03-t05-start.md)、[计划变更](../history/kalyx/2026-11-30-f03-t05-plan-change.md)、[批 1](../history/kalyx/2026-12-01-f03-t05-batch1.md) |
+| kalyx/0.2/F03/T05 | IN PROGRESS | NOT RUN | D4 勾选；批 2 kalyx #62（main `1576381`）：多项式环作系数环、逐系数映射、mark 与 restore；PR 用 2/5，完整门 0/1；纳入 CD-13、CD-16、CD-32（OD-C11–OD-C14）；[开工](../history/kalyx/2026-11-30-f03-t05-start.md)、[计划变更](../history/kalyx/2026-11-30-f03-t05-plan-change.md)、[批 2](../history/kalyx/2026-12-01-f03-t05-batch2.md) |
 | kalyx/0.2/F03/T06 | PLANNED | NOT RUN | 队列第 23 位 |
 | kalyx/0.2/F04/T00 | PLANNED | NOT RUN | 队列第 22 位 |
 | kalyx/0.2/F04/T01 | PLANNED | NOT RUN | 队列第 25 位 |
@@ -84,7 +84,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务），三者也都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`（同一例外，两条线），两者都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F01/T01` 与 `kalyx/0.2/F01/T02`（同一例外，两条线），两者都已 COMPLETE；2026-11-12 负责人指示推进 `kalyx/0.2/F03/T02`（活动位第 1 位），已 COMPLETE；2026-11-13 负责人指示推进 `kalyx/0.2/F00/T03`（活动位第 1 位），已 COMPLETE；同日又指示推进 `kalyx/0.2/V02/T00`（活动位第 1 位），并允许同一会话在其证明阶段并行开工 `kalyx/0.2/V01/T00`（TS-17 中负责人另行指定的例外，两行的规格 PR 串行合并），`kalyx/0.2/V02/T00` 已于 2026-11-14 COMPLETE；`kalyx/0.2/V01/T00` 由负责人 2026-11-13 指示同一会话开工，2026-11-14 开工（D4 先经 [计划变更](../history/kalyx/2026-11-14-v01-t00-plan-change.md)），同日 COMPLETE；负责人 2026-11-14 决定 A2 规格行的规格 PR 串行合并，每行在前一行的收口运行 VERIFIED 之后合并（`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00` 在 `kalyx/0.2/V01/T00` 之后，CD-23）；2026-11-15 负责人指示推进 `kalyx/0.2/F03/T03`（活动位第 1 位），已 COMPLETE；其余各项开工前先写开工记录。2026-11-30 负责人指定同一会话同时开工 `kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03` 与 `kalyx/0.2/F05/T01`（同一例外，三条线，OD-C07）。
 
 1. `kalyx/0.2/F01/T03`（IN PROGRESS）：批 4 → D4（N1–N4）与 D5（契约、RB B1–B4、组件表一行），合并后 D5 的 CI；剩余预算 ≤1 PR。
-2. `kalyx/0.2/F03/T05`（IN PROGRESS）：批 2 → O09–O14、T13–T15、T17、T18、T19 与 T20 的多项式环部分、CD-16；证明 PR 交会话“Kalyx 0.2 证明”，在批 2 记录之后合并；剩余预算 ≤4 PR，完整门 ≤1。
+2. `kalyx/0.2/F03/T05`（IN PROGRESS）：证明 PR（kxau5）在批 2 记录之后合并；批 3 → O01–O08、T01–T12、T16、T22、T19 与 T20 的 CD-13 (a) 部分、E35–E39；剩余预算 ≤3 PR，完整门 ≤1。
 
 `kalyx/0.2/F05/T01` 与 `kalyx/0.2/F03/T04` 已于 2026-11-30 结案（[F05/T01](../history/kalyx/2026-11-30-f05-t01-close.md)、[F03/T04](../history/kalyx/2026-11-30-f03-t04-close.md)）；第 21–40 位的验收依赖都未满足，队列中再没有其他可执行的条目，活动位只有上列两项。
 
