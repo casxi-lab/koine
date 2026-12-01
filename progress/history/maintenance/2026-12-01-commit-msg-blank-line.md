@@ -35,7 +35,7 @@ DD-164（[koine 0.2 状态](../../projects/koine-0.2.md#已处置)，`koine/0.2/
 | [CONTRIBUTING](../../../CONTRIBUTING.md#提交信息)“提交信息”一节 | 在“标题最多 72 个字符”一条之后加一条（一句）：有正文时标题之后空一行再写正文，Git 把第一段整个读作标题，钩子拒绝标题的下一行不是空行的提交信息（注释行与 `git commit -v` 剪刀线以下的内容不算） |
 | [koine 0.2 状态](../../projects/koine-0.2.md) | DD-164 改 RESOLVED，移到“已处置”子表末尾，“建议归属”末尾加 OD-D130 与本记录，承接任务列照旧为“—”；“已决定”在 OD-D129 之后加 OD-D130 一行；更新时间改为 2026-12-01 |
 
-**照旧的行为。** Merge、Revert、fixup!、squash! 开头的标题在各项核对之前放行（标题下一行不空也放行）；类型、空描述与 72 个字符的核对与报错不变，次序都在新的一条之前；标题之前的空行与注释行照旧略过；读不到文件照旧拒绝。[测试](#测试)中这些情形的 28 条在改动前的钩子上也都照预期。
+**照旧的行为。** Merge、Revert、fixup!、squash! 开头的标题在各项核对之前放行（标题下一行不空也放行）；类型、空描述与 72 个字符的核对与报错不变，次序都在新的一条之前；标题之前的空行与注释行照旧略过；读不到文件照旧拒绝。[测试](#测试)的提交信息表中，标题下一行不空的 4 条之外的 28 条在改动前的钩子上也都照预期。
 
 **钩子读法的三处，各自的理由。**
 
@@ -85,7 +85,19 @@ kamp、krino、kyklo 的 `origin/main` 也有同样的钩子与 `xtask/src/commi
 
 ## 检查
 
-〈检查：在本记录与状态页的提交上运行，由之后的提交填写〉
+在本记录与状态页的提交 `45852278` 上运行，重任务经 `heavy.sh --short`，临时目录在工件目录中（工件目录 `checks-45852278/`；运行前后 `git status --porcelain` 都为空）：
+
+| 检查 | 结果 |
+| --- | --- |
+| 钩子的 shell 语法：`sh -n`（本机为 bash 3.2）、`dash -n`、`bash -n` | 都通过；shellcheck 本机没有安装，没有运行 |
+| `.venv/bin/python -B scripts/check-docs.py` | PASS（`markdown=1252`、`anchors=7688`、`metadata=805`、`document_unreachable=0`、`citations_unlisted=0`），无警告 |
+| `git diff --check origin/main...HEAD`（`origin/main` 为 `a8929c24`） | 无输出 |
+| `scripts/` 的 12 个 `test_*.py`，照 `check.yml` 逐个运行 | 都 OK，共 444 个，其中 `test_commit_msg_hook.py` 5 个 |
+| `ci-extract --rev 45852278` | 实体 9,051、边 2,349；warning 6 条与登记表相符（未登记 0、过期 0、未定义 0） |
+| `ci-compare --rev 45852278` | 19 项都相同（差异 0 of 19）；`findings` 626、`od-decided` 204 |
+| 数据包：`--worktree ..`，`ATLAS_CACHE=off`，其他仓库读各主 checkout 的 `origin/main` | error 0，warning 只有 `search-budget`；`active-slot-mismatch` 0；本记录、状态页与 CONTRIBUTING 都没有诊断；DD-164 是“已处置”中 RESOLVED 的发现，OD-D130 是已决定的实体，决定者为本记录 |
+
+`atlas/` 没有改动，它的类型检查与单元测试不运行（CI 也只在它有改动时运行）。本节由之后的提交填写，之后的提交只改本记录；最后一个提交上重跑的 check-docs、`git diff --check`、`ci-extract` 与 `ci-compare` 的读数写在 PR 正文。
 
 ## 告知
 
