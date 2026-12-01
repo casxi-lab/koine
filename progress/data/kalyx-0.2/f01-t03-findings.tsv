@@ -1,0 +1,6 @@
+id	decision	change	place	test	criterion
+CD-10	纳入（负责人 2026-11-30）	`power::power_of_product`、`product::collect`、`sort::unique_sorted`、`sum::collect` 改为“循环前的 `?` 留在无循环的函数中，循环移入辅助函数”；契约的循环形状规则写明两种读法都禁止的形状	`src/term/`；terms 契约 Extractability	核对表逐项	D5、D6
+CD-24	纳入（负责人 2026-11-30）	按选项 1′ 改写架构“Negative-exponent invariant”“A known limit”与 terms 契约中“不隐藏输入无定义的点”的文字：含 `piecewise` 的输入照 P06 的读法，未核对的两种方式不写成函数值一层不受影响	架构、terms 契约	-	D5
+CD-25	保持字面读法（负责人 2026-11-30）	常量的幂作底时幂的幂照幂规则 7 的字面，不强制合并；terms 契约与架构“Constants”写明	terms 契约、架构	-	D5
+CD-27	纳入（负责人 2026-11-30，随 CD-28）	TRM-R02 写明重建要正的指数上限且限额接纳其指数；规格的模块文档（`Canonical.lean` 的那一段）留给规格侧下次改动，登记为 CD-42	terms 契约	-	D5
+CD-28	实现照规格（负责人 2026-11-30；r02 向量或 0.1 性质测试因此变化即按 TS-07 停下）	积中每个合并后的项目都查指数（单项目键、非幂因子的隐含指数 1、幂操作数的节点指数）；契约写明这是 0.1 行为的改变	`src/term/product.rs`；terms 契约	N5	D1、D5
