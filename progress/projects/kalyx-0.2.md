@@ -15,7 +15,7 @@
 | kalyx/0.2/F02 | PLANNED | NOT RUN | 函数表达式；6 个任务 |
 | kalyx/0.2/F03 | IN PROGRESS | NOT RUN | 系数域：整数、素域与多项式环；7 个任务；T00–T03 COMPLETE；T04 已开工 |
 | kalyx/0.2/F04 | PLANNED | NOT RUN | 有理数域上的精确代数；3 个任务 |
-| kalyx/0.2/F05 | IN PROGRESS | NOT RUN | 数域与 Completeness 类型；2 个任务；T01 已开工 |
+| kalyx/0.2/F05 | IN PROGRESS | NOT RUN | 数域与 Completeness 类型；2 个任务；T01 COMPLETE |
 | kalyx/0.2/F06 | PLANNED | NOT RUN | 实根与代数数；4 个任务 |
 | kalyx/0.2/F07 | PLANNED | NOT RUN | 不等式；1 个任务 |
 | kalyx/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾：差异接受、冻结清单与版本号；1 个任务 |
@@ -54,7 +54,7 @@
 | kalyx/0.2/F04/T01 | PLANNED | NOT RUN | 队列第 25 位 |
 | kalyx/0.2/F04/T02 | PLANNED | NOT RUN | 队列第 30 位 |
 | kalyx/0.2/F05/T00 | PLANNED | NOT RUN | 队列第 29 位 |
-| kalyx/0.2/F05/T01 | IN PROGRESS | NOT RUN | 未勾选；批 1（D1–D3）待开；PR 用 0/1；[开工](../history/kalyx/2026-11-30-f05-t01-start.md) |
+| kalyx/0.2/F05/T01 | COMPLETE | PASS | D1–D3 勾选；kalyx #55（main `0906e1a`），CI 46563901586；PR 用 1/1；登记 CD-43–CD-45；[开工](../history/kalyx/2026-11-30-f05-t01-start.md)、[结案](../history/kalyx/2026-11-30-f05-t01-close.md) |
 | kalyx/0.2/F06/T00 | PLANNED | NOT RUN | 队列第 27 位 |
 | kalyx/0.2/F06/T01 | PLANNED | NOT RUN | 队列第 33 位 |
 | kalyx/0.2/F06/T02 | PLANNED | NOT RUN | 队列第 36 位 |
@@ -85,7 +85,8 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 1. `kalyx/0.2/F03/T04`（IN PROGRESS）：批 1 → D1（含 CD-12 的 8 项见证）与 T13；剩余预算 ≤3 PR。
 2. `kalyx/0.2/F01/T03`（IN PROGRESS）：批 1 → D1 的 N5 与 D5、D6 的契约与可证明子集部分（CD-10、CD-24、CD-25、CD-27、CD-28），不勾选；剩余预算 ≤4 PR。
-3. `kalyx/0.2/F05/T01`（IN PROGRESS）：批 1 → D1–D3；剩余预算 1 PR。
+
+`kalyx/0.2/F05/T01` 已于 2026-11-30 结案（[关闭记录](../history/kalyx/2026-11-30-f05-t01-close.md)）；第 20–40 位的验收依赖都未满足，队列中再没有其他可执行的条目，活动位只有上列两项。
 
 ## 待负责人决定
 
@@ -137,6 +138,9 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | CD-40 | 2026-11-26 | OPEN | `kalyx/0.2/V03/T00` 批 1 | 照抄的 formal 工作流（`kalyx@795a87b:.github/workflows/formal.yml`:13、:44–46，源 `krepi@73b8aaa:.github/workflows/formal.yml`:17、:49–50；krepi main 上同样是 `types` 含 `labeled` 与 `cancel-in-progress` 的并发组）对同一 PR 的 opened、labeled 等事件各起一次运行，同组排队、后来的取消先前的，guard 读的是该次事件快照中的标签（`artifacts/formal/event.json`）。开 PR 时同带标签（`gh pr create --label`），opened 与各 labeled 事件的运行同时排队，留下哪一次取决于排队先后；留下 opened 时 guard 读不到标签而判失败：kalyx#53 留下的是 opened 的 45911172641，labels 为空，proof-of-registered-statements 与 statement-change-needs-spec 判 FAILED，labeled 的 45911172501、45911172219 被取消（[批 1](../history/kalyx/2026-11-26-v03-t00-batch1.md)）。绕法：开 PR 后去掉再加回一个标签（或开出后再加标签），看收据中 `guard.txt` 的 labels 行。`kalyx/0.2/V03/T00` 批 1 中的发现。 | 按 [0.2 阶段计划](../../plans/kalyx-0.2.md)“副本中的工具缺陷不修补，登记发现并告知 krepi 会话”：副本不改，已告知 krepi 会话（主会话另发），由 krepi 决定是否登记与修改；kalyx 此后的 PR 照上述绕法，0.3 实例化同步时核对同步带回的工作流 | — |
 | CD-41 | 2026-11-27 | OPEN | `kalyx/0.2/V03/T00` 批 2 | P06 的见证（`kalyx@b794939:verification/Kalyx/Proofs/Multivariate/Orders.lean` 的 `toMathlib`）对四种序统一用以序本身排的指数向量，没有照 [性质表](../data/kalyx-0.2/v03-t00-properties.tsv) P06 的 change 列与 [文件表](../data/kalyx-0.2/v03-t00-files.tsv) M08 的 note 让 lex、grlex 取 Mathlib 的 `MonomialOrder.lex`、`MonomialOrder.degLex`（`kalyx@b794939:PORTING.md:88` 写明）。陈述是存在式，判据满足；但库中没有命题说明 kalyx 的 lex、grlex 与这两个有名字的序一致：P08 对任一与环序一致的 `MonomialOrder` 成立，要用于它们须先证这一对应（A2 审查 kxrv9、kxrv10 的探针分别以 `Iff.rfl` 与约十行证得，未入库）。`kalyx/0.2/V03/T00` 结案审计中的发现。 | 以后需要这一对应的多元或 Groebner 基任务（如目标全集 0.4 F3 的有序多元除法与 Groebner 基的规格）开工时纳入：在证明侧补两条不登记的引理 `OrderKind.lex.Agrees MonomialOrder.lex`、`OrderKind.grlex.Agrees MonomialOrder.degLex`；或拒绝；尚无任务行 | — |
 | CD-42 | 2026-11-30 | OPEN | `kalyx/0.2/F01/T03` | CD-27 的规格侧部分：`kalyx@f4d2956:verification/Kalyx/Spec/Terms/Canonical.lean:32–35` 的模块文档说规范项在限额接纳其指数时重建得自身，没有写重建要正的指数上限（修正后的 P02 第 10 合取另要 `0 < maxExponent`）。`kalyx/0.2/F01/T03` 照负责人的决定只改 terms 契约 TRM-R02，不改 `verification/`（OD-C09）；改模块文档会改变陈述哈希、要再经 A2 审查，而 0.2 每个组件只出一个规格版本。`kalyx/0.2/F01/T03` 开工时的登记。 | 项核心规格的下一个版本开工时纳入（尚无任务行，0.3 阶段计划实例化时排入）；或本规格下一次改动陈述侧时一并改 | — |
+| CD-43 | 2026-11-30 | OPEN | `kalyx/0.2/F05/T01` | `kalyx@0906e1a:docs/components/command/contract.md:920–921` 写 “An answer whose completeness is unsolved, such as an incomplete list of roots, is a value”，与 `Completeness` 的定义不符：Unsolved 只有残余，不完整的根列表一般是 PartialWithResidual（共享结果类型契约）。该句在与 krepi 会签的 Table 1 一节，本行不改；架构中同义的两句已在 kalyx#55 改为 “partial or unsolved”。`kalyx/0.2/F05/T01` 评审中的发现。 | `kalyx/0.2/F06/T00` 交付根列表时改为 “partial or unsolved”，照命令入口契约的会签规则告知 krepi 会话 | `kalyx/0.2/F06/T00` |
+| CD-44 | 2026-11-30 | OPEN | `kalyx/0.2/F05/T01` | 钉住的 stable 工具链（1.99.0）的 rustdoc 只核对 `compile_fail` 文档测试不能编译，不核对标出的错误码（评审以错误码不符的探针在 stable 上通过、`RUSTC_BOOTSTRAP=1` 下失败核实）；kalyx 的 20 个 `compile_fail` 文档测试都标了错误码，`kalyx@0906e1a:docs/architecture.md:2018` 的 “with the expected error code checks this” 在 stable 上说过头。`#[non_exhaustive]` 另由 `tests/root_names.rs` 的公开枚举检查核对，只有错误码一项没有机械核对。`kalyx/0.2/F05/T01` 评审中的发现（`kalyx/0.2/F01/T02` 的关闭记录已注明这一点）。 | 交负责人定：改写架构那句、在贡献说明写明 stable 不核对错误码，或给文档测试加错误码核对（如另跑一次带 `RUSTC_BOOTSTRAP=1` 的文档测试）；属仓库规则与检查，不归任何能力行 | — |
+| CD-45 | 2026-11-30 | OPEN | `kalyx/0.2/F05/T01` | `Completeness::and`（[运算表](../data/kalyx-0.2/f05-t01-operations.tsv) O1）用在交集上时偏保守：一个已完整解出、没有成员的部分（如空集）与 Unsolved 的部分取交，O1 得 PartialWithResidual，而交集本身为空、可以是 Complete。O1 从不丢掉残余，结果可靠；共享结果类型契约给的理由按并集写。`kalyx/0.2/F05/T01` 评审中的观察。 | `kalyx/0.2/F07/T00`（RealSet，`ineq` 经过 `Completeness`）开工时核对交与并的完整性读法，需要另一种组合时登记并交负责人；改 O1 属 `kalyx/0.2/F05/T01` 已冻结的规则 | `kalyx/0.2/F07/T00` |
 
 ### 已处置
 
