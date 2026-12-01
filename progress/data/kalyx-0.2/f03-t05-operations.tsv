@@ -1,0 +1,15 @@
+id	entry	bound	check	charge	result	error	criterion	note
+O01	`PolynomialRing::divide_with_remainder(a, b, context)`	`K: CoefficientField<Undecided = Infallible>`	零除数先于一切检查与计费；每个结果照多项式的 admit 检查	每步 1 单位与系数运算的计费，减去移位倍式在同一循环中逐系数进行（冻结契约“Subtracting a shifted multiple runs in one loop over the coefficients”的修正）	商 $q$ 与余式 $r$， $a = qb + r$， $\deg r \lt \deg b$	`Fault(DivisionByZero)`；`ResourceLimit`	D1、D2	FLD-R08；稀疏表示，次数跨过 $2^{32}$ 时不分配与次数成比例的内存
+O02	`PolynomialRing::remainder(a, b, context)`	同 O01	同 O01	同 O01，不构造商	O01 的 $r$	同 O01	D1	FLD-R08 的只求余式；CD-13 (c)
+O03	`PolynomialRing::monic(a, context)`	同 O01	零多项式得零多项式	首项系数的逆与逐系数乘法	首项系数为 1 的倍式	`ResourceLimit`	D1	FLD-R09 的首一形式；CD-13 (c)
+O04	`PolynomialRing::gcd(a, b, context)`	同 O01	同 O01	Euclid 的每轮：只求余式，最后首一化	首一 GCD； $\gcd(0, 0) = 0$， $\gcd(p, 0)$ 为 $p$ 的首一形式，与非零常数的 GCD 为 1	`ResourceLimit`	D1	FLD-R09
+O05	`PolynomialRing::extended_gcd(a, b, context)`	同 O01	同 O01	扩展 Euclid 的每轮与余因子的运算	$(s, t, g)$， $sa + tb = g$，余因子次数最低（POL-R12 的四种情形）	`ResourceLimit`	D1	POL-R12
+O06	`PolynomialRing::power_mod(a, k, m, context)`	同 O01	$m$ 为零多项式先于一切检查与计费	重复平方的每步：一次乘法与一次只求余式	$a^k$ 除以 $m$ 的余式； $k = 0$ 为 1 的余式	`Fault(DivisionByZero)`；`ResourceLimit`	D1、D2	POL-R13；一种实现，不另有素域的版本
+O07	`PolynomialRing::evaluate(a, c, context)`	`K: CoefficientRing<Undecided = Infallible>`	-	逐项：幂与乘、加	$\sum_i c_i c^{d_i}$， $c^0 = 1$（ $c = 0$ 在内）	`ResourceLimit`	D1	POL-R14；CD-13 (b)
+O08	`PolynomialRing::derivative(a, context)`	同 O07	同 0.1	同 0.1	同 0.1	同 0.1	D1	0.1 已有的一份实现，以 `CoefficientRing` 为界；核对它仍是唯一的一份
+O09	`impl CoefficientRing for PolynomialRing<K>`：`zero`、`one`、`from_integer`、`negate`、`add`、`subtract`、`multiply`、`zero_test`	`K: CoefficientRing<Undecided = Infallible>`	同多项式的运算；`from_integer` 照系数环的 `from_integer` 与常数多项式的检查	同多项式的运算；`from_integer` 为系数环的 `from_integer` 与常数多项式的计费；`zero_test` 不计费	`Element = Polynomial<K>`，`Undecided = Infallible`，判零精确	同多项式的运算	D3、D5	CD-32；环运算与 0.1 的运算是同一份实现；多项式环不实现 `ExactDivision`、`UnitInverse` 与 `CoefficientField`
+O10	`CoefficientRing::same_parent`，`PolynomialRing<K>` 实现	同 O09	-	系数环的 `same_parent` 的计费，再按项核心比较名字的计费（较短名字每字节 1 单位）	系数环相同且变量相同时为 true	请求失败	D3	FLD-R05、FLD-R20 的多项式环部分（D6 的 A2 规格陈述它）
+O11	`CoefficientRing::measure`，`PolynomialRing<K>` 实现	同 O09	-	不计费	`docs/architecture.md` 存储公式表中多项式的公式，即 `PolynomialRing::storage`	-	D3	契约指向该条目，1 个测试
+O12	多项式沿 `CoefficientMap` 的逐系数映射，按次数递增	映射的源与目标为多项式的系数环	入口取 `mark`；建部分结果期间以一个帧（`enter_frame`，每建一项 `set_frame_cost` 为已建各项的成本）占用部分结果的存储	逐系数：映射与判零；帧照 context 契约计费	每个系数都在定义域内时为像的多项式（像为零的项去掉）；否则 `MapResult::NotInDomain`	结果过多项式的 admit 检查时 `ResourceLimit`；请求失败	D3、D4	FLD-R11 的多项式部分；以 `NotInDomain` 退出时 `restore` 入口的 mark，帧随之关闭；正常返回时照常 `leave_frame`
+O13	`Context::mark()`	-	-	不计费	可复制的 mark：开着的帧数、帧的代号（generation）与预留的临时存储	-	D4	context 契约中规划的 `mark`；级 2 审查
+O14	`Context::restore(mark)`	-	-	不计费（同 `leave_frame`）	关闭 mark 之后开的帧，临时存储回到 mark 时的值：`Context::retained()` 回到 mark 时的值；mark 之后发出的 `Frame` 按代号失效，`Reserved` 不再 `release`	-	D4	同 O13

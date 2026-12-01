@@ -1,0 +1,23 @@
+id	criterion	subject	where	setup	expected	note
+FT01	D1	进程池满容量 3 轮	主机	QEMU virt 的默认记录（开工时的决定 1）：ObjectTable::new，root 的一对以控制类占两池的保留槽、记在内核域的控制用量、start_root 写入 root_limits（子进程上限 63）；每轮由 root 以普通类创建子进程，照契约的检查次序（OBC 的 Order 一条，同 OBS 的 Kernel.spawn）先 check root 的配额，再以 choose 取两池普通类的空槽，然后在一个写集中 occupy 两槽、charge 与 split；创建到进程池普通范围的 63 槽全占、root 的子进程配额用满（下一次普通创建在 check 为 QuotaExceeded；以普通类 choose 进程池为 PoolExhausted），再逐个回收（merge、credit、release 两槽）；另以 threads=processes 的记录（threads 64，其余同默认记录）再做一遍（两池的普通范围都满，KD-107）	每轮 63 次创建都成功，第 64 次普通创建在 check 为 QuotaExceeded，表、计数、记录与缓冲逐字段不变；每轮之后各池的 free、allocated、retired 与各配额记录的上限、普通用量、控制用量逐项等于第 1 轮之前（allocated 只剩 root 的一对）；重用的槽每轮代次加 1；审计计数中释放的进程槽与线程槽每轮各增加 63	“满容量”照契约测试义务读作进程池满、线程随之（KD-107）；“满”照契约的检查次序定：创建先查配额再查共享容量，通过配额检查的普通创建只在控制类分配占了普通范围的槽或有槽退役时才得到 PoolExhausted（第 7 条）；“计数归零”读作等于第 1 轮之前（root 的一对留在表中）；期望由记录与契约公式算出，不取自先前的运行
+FT02	D1	测试镜像以默认记录启动建表，3 次冷启动	QEMU virt	测试镜像以 DEFAULT_CAPACITIES（开工时的决定 1）走板的同一启动接线启动：boot_memory::wire 之后编码并校验记录（validate_capacities）、照契约的次序划出 8 次分配、在自己的模块中照 image::object_storage 形成切片并以 ObjectTable::new 建表；转录写出 8 次分配各自的页数与所得的物理范围，以及建表成功	转录中的页数与范围等于由默认记录、运行器的 RAM 与镜像的 ELF 按契约的公式与划出次序算出的期望，不取自先前的运行；3 次冷启动的转录相同	开工时的计划变更（负责人第 221 项）：满容量 3 轮只在主机（FT01）；D1 的“以默认记录启动”由这一测试镜像满足，同 krepi/0.1/F02/T01 的 boot-memory 用例；默认镜像照样建表但不加转录，cold-boot-echo 等现有 14 个 qemu-boot 用例的期望不变（第 6 条）；QEMU 镜像在 objects 中只调用 A-R3 许可的三个入口；在实机内存上的反复创建与回收见 krepi/0.1/F04/T02 D3、krepi/0.1/F04/T05 D2；运行 ID 写进批次记录
+FT03	D1	记录超出可用内存	QEMU virt	测试镜像的容量记录通过检查 2–4、按契约公式在运行器 RAM 上不过检查 5（候选：capability_slots=65536，其余取默认）	启动在建表之前停下，按固定格式报告 objects 组件的 InsufficientMemory；1 次运行	记录的取值与期望的算法写进 PR 描述
+FT04	D2	进程	主机	占用一对后释放进程槽	持旧代次引用的 resolve 与 release 都为 StaleReference，表、计数与记录逐字段不变	-
+FT05	D2	线程	主机	同上，线程槽	同上	-
+FT06	D2	endpoint	主机	占用、释放一个 endpoint 槽	同上	-
+FT07	D2	notification	主机	占用、释放一个 notification 槽	同上	-
+FT08	D2	设备授权	主机	以 root 为 owner 占用、释放一个设备授权槽	同上	设备目录不释放（release 为 InvalidState），reply 与 VM 区域没有池（resolve 为 WrongPool），三者不适用，理由写在测试模块的说明
+FT09	D2	代次到上限即退役（KD-291 的读法）	主机	表 processes=2 threads=3，测试把各槽代次设为 2^64 - 1（测试模块内写私有字段），两对各占用一次再释放	≥2 次退役（进程槽 2 个、线程槽 2 个）；退役槽不被 choose 选中，其引用为 StaleReference；进程池全退役后为 PoolExhausted；每步之后 free+allocated+retired 等于容量；代次不回到 0	代次宽度不缩小，测试构建与生产构建的代码形状相同
+FT10	D3	子进程项	主机	创建者的子进程项普通用量等于上限	check 与 charge 为 QuotaExceeded；表、计数、两条记录与缓冲逐字段不变	线程随进程计在同一项
+FT11	D3	endpoint 项	主机	同上，endpoint 项	同上	-
+FT12	D3	notification 项	主机	同上，notification 项	同上	设备授权与设备目录不计项，reply、VM 区域不由本组件创建，不适用
+FT13	D4	注入点 P1：root 的启动	主机	规格 Kernel.bootRoot 的写集（两槽、两池计数、内核域记录），commit 带 P1	InjectedFault；各槽、计数、全部配额记录与审计计数逐字段等于操作前，缓冲为空	注入点是 commit 的参数（OBP 守卫 3）
+FT14	D4	注入点 P2：spawn	主机	规格 Kernel.spawn 的写集（子进程槽及其记录、线程槽、两池计数、创建者的进程槽），commit 带 P2	同 FT13	-
+FT15	D4	注入点 P3：创建 endpoint	主机	规格 Kernel.create endpoint 的写集	同 FT13	-
+FT16	D4	注入点 P4：创建 notification	主机	规格 Kernel.create notification 的写集	同 FT13	-
+FT17	D4	注入点 P5：释放 endpoint	主机	规格 Kernel.releaseObject endpoint 的写集（槽、计数、owner 的记录）	同 FT13	-
+FT18	D4	注入点 P6：释放 notification	主机	规格 Kernel.releaseObject notification 的写集	同 FT13	-
+FT19	D4	注入点 P7：回收一对	主机	规格 Kernel.reap 的写集（子进程槽、线程槽、两池计数、父进程槽）	同 FT13	-
+FT20	D4	注入点 P8：计数项的扣	主机	规格 Kernel.count（capability 槽项，扣）的写集	同 FT13	-
+FT21	D4	注入点 P9：计数项的还	主机	规格 Kernel.count（capability 槽项，还）的写集	同 FT13	-
+FT22	D4	注入点 P10：满缓冲	主机	W=64 个不同的键各 stage 并改动副本，commit 带 P10	同 FT13	另有非注入的一例：64 个键提交成功，第 65 个新键为 WriteSetFull
