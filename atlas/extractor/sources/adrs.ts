@@ -38,7 +38,7 @@ import { originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../lib/md.ts';
-import { readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 
 /** Bump when the parse result changes shape or meaning (cache keys, consumers). */
 export const ADR_PARSER_VERSION = 1;
@@ -1140,9 +1140,6 @@ function stepsOf(all: MdListItem[], item: MdListItem, key: string): { n: number;
 // ---------------------------------------------------------------------------------------------
 // Front matter (docs/governance/metadata.md#adr)
 
-/** The `status` values of an ADR's front matter the extractor accepts (read by ci/facts.ts, the comparison). */
-export const FM_STATUSES: readonly string[] = ['proposed', 'accepted', 'superseded', 'partially-superseded'];
-
 interface FmRead {
   date?: Day;
   status?: Adr['status'];
@@ -1174,8 +1171,10 @@ function readFrontMatter(md: MdDoc, adr: EntityId, srcf: SrcFn, diagnostics: Dia
   const out: FmRead = {};
   if (typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) out.date = d.date;
   else warn('date is missing or not YYYY-MM-DD');
-  if (typeof d.status === 'string' && FM_STATUSES.includes(d.status)) out.status = d.status as Adr['status'];
-  else warn(`status ${JSON.stringify(d.status)} is not one of ${FM_STATUSES.join(', ')}`);
+  // The values are metadata.md's (the status row of its ADR key table); without them none is read,
+  // and nothing is reported (metadata-rules-missing or metadata-rules-unread says why).
+  if (enumerated(rules?.adrStatus, d.status)) out.status = d.status;
+  else if (rules?.adrStatus) warn(`status ${JSON.stringify(d.status)} is not one of ${[...rules.adrStatus.values].join(', ')}`);
   const projects = strings(d.projects);
   if (projects) {
     out.projects = [];

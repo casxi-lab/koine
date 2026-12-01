@@ -1,7 +1,7 @@
 // The extractor's side of the two-parser comparison (ci/compare.ts, `npm run ci-compare`): the
-// comparison items read from the bundle the extractor wrote for one koine commit, from that
-// commit's docs/governance/metadata.md and from the extractor's own constants; and the comparison
-// of each item with the tuples koine's scripts/parser_facts.py reads from the same commit.
+// comparison items read from the bundle the extractor wrote for one koine commit and from that
+// commit's docs/governance/metadata.md; and the comparison of each item with the tuples koine's
+// scripts/parser_facts.py reads from the same commit.
 //
 // Each item is a set of tuples (JSON arrays); the two sides match on an item when the sets are
 // equal. The items, their tuples and where each side takes them from are listed in README.md
@@ -26,15 +26,13 @@
 //   neither, as in parser_facts.py: the extractor reports it as `scope-duplicate` (the kosmo and
 //   kyto code tables) or, for krepi's code table, which the extractor does not check for repeated
 //   codes, as `join-duplicate-id` of the scope item at the code table page;
-// - metadata-kinds, metadata-keys, metadata-enums: parseMetadataRules on metadata.md, and the
-//   constants the extractor keeps for the ADR status, the lifecycles and the sample events;
+// - metadata-kinds, metadata-keys, metadata-enums: parseMetadataRules on metadata.md (the ADR
+//   status, the lifecycles and the sample events as the page enumerates them, values outside the
+//   model's types included);
 // - anchors: the heading anchors of every koine Markdown file of the bundle.
 
 import { BUILD, parseCtx } from '../extractor/lib/context.ts';
-import { SET_LIFECYCLES } from '../extractor/lib/documents.ts';
 import { parseMetadataRules, type MetadataRules } from '../extractor/lib/metadata.ts';
-import { FM_STATUSES } from '../extractor/sources/adrs.ts';
-import { SAMPLE_EVENTS } from '../extractor/sources/records.ts';
 import type { Diagnostic, Entity } from '../shared/model.ts';
 
 /** The comparison items, in their order (scripts/parser_facts.py ITEMS). */
@@ -169,10 +167,9 @@ export function extractorFacts(entities: readonly Entity[], diagnostics: readonl
     ...[...(rules.adrRelationTypes ?? [])].map(t => ['relation-type', t]),
     ...(rules.repoKeys ?? []).map(k => ['repo-key', k]),
     ...(rules.researchGroups ?? []).map(g => ['research-group', `${g.dir.replace(/^docs\/research\//, '').replace(/\/$/, '')}=${g.project}:${g.codeTable?.path ?? '-'}`]),
-    // Not read from the page: the extractor's own values.
-    ...FM_STATUSES.map(v => ['adr-status', v]),
-    ...[...SET_LIFECYCLES].map(v => ['lifecycle', v]),
-    ...SAMPLE_EVENTS.map(v => ['sample-event', v]),
+    ...(rules.adrStatus?.read ?? []).map(v => ['adr-status', v]),
+    ...(rules.lifecycle?.read ?? []).map(v => ['lifecycle', v]),
+    ...(rules.sampleEvent?.read ?? []).map(v => ['sample-event', v]),
     ...(rules.projectKeys ?? []).map(k => ['project-key', k]),
   ];
 
