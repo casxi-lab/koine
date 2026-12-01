@@ -81,7 +81,7 @@ adrs: [ADR-0072]
 ## 核对
 
 - 开 PR 时（`2b307eb6`）：check-docs（本 worktree 的 `.venv`，PyYAML 照 `requirements.txt`）PASS；`git diff --check` 无输出；抽取器（`npm run sync -- --worktree ..`，在内容相同的 `bc05d033` 上）与同一时刻读 main@`22e4278c` 的数据包比较，诊断都是 379 条，差别只有原有的 warning `search-budget` 的字节数，没有 `active-slot-mismatch`。
-- 改正之后：待补。
+- 改正之后（`e57ed682`）：check-docs PASS；`git diff --check` 无输出；抽取器 `--worktree` 的数据包与 main@`22e4278c` 比较，诊断都是 379 条，差别是 `search-budget` 的字节数与两条 info（`join-dangling-ref` 的未合并 PR 由 28 个变为 29 个、`join-backlink-unresolved` 由 1,026 变为 1,027），都来自本记录提到的 koine#792 还不是已合并的 PR；没有新的 error 或 warning，没有 `active-slot-mismatch`。
 - 护栏 9 的依赖图检查：本变更不改任务行，check-docs 报 koine 的阶段数、里程碑、任务、链深与移交都不变（`koine_stage_tasks=36`、`koine_stage_depth=2`、`koine_stage_handoffs=3`）。
 - 人工核对：目标全集中 E01–E06、M05 的落点与“版本结构”“各版本的目标内容”一致；交付计划版本表的 0.3–0.5 三行与目标全集一致；L 域七个新代码都落在 0.3，代码总数 42。
 
