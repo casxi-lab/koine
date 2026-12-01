@@ -26,7 +26,7 @@ import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type Parse
 import type { GitCommit } from '../lib/git.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
 import { parseMd, plainText, type MdDoc, type MdHeading } from '../lib/md.ts';
-import { readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
 import { checkRecordArtifacts, confirmCandidates, gitArtifacts } from '../artifacts.ts';
 
@@ -168,9 +168,6 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   'checkpoint', 'sample', 'maintenance', 'review', 'reply', 'directive', 'ledger', 'evidence',
 ];
 const KIND_SET = new Set<string>(RECORD_KINDS);
-/** The `event` values of a sample record's front matter (docs/governance/metadata.md#历史记录); read by ci/facts.ts. */
-export const SAMPLE_EVENTS = ['ordered', 'arrived', 'unboxed'] as const;
-type SampleEvent = (typeof SAMPLE_EVENTS)[number];
 /** Kinds the extractor derives itself (a ledger page, an evidence file); never front matter values. */
 const DERIVED_KINDS = new Set<RecordKind>(['ledger', 'evidence']);
 /** Kinds about one task's execution (the task comes from the H1 or the header). */
@@ -2019,7 +2016,8 @@ class RecordReader {
     if (typeof d.tag === 'string') { r.extra.tag = d.tag; fm('tag'); }
     if (typeof d.commit === 'string') { r.extra.commit = d.commit; fm('commit'); }
     if (typeof d.sample === 'string') { r.extra.sample = d.sample; fm('sample'); }
-    if (typeof d.event === 'string' && (SAMPLE_EVENTS as readonly string[]).includes(d.event)) { r.extra.event = d.event as SampleEvent; fm('event'); }
+    // The values are metadata.md's (the event row of its table of keys by kind); without them none is read.
+    if (enumerated(rules?.sampleEvent, d.event)) { r.extra.event = d.event; fm('event'); }
     const context = strs(d.context);
     if (context) r.extra.context = context.map(parseContextEntry);
   }

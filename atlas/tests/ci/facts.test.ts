@@ -133,13 +133,20 @@ describe('extractorFacts', () => {
     ]);
   });
 
-  it('keeps the extractor\'s own values for the ADR status, the lifecycles and the sample events', () => {
-    const enums = extractorFacts([], [], {})['metadata-enums'].map(t => t.join(' '));
-    expect(enums).toEqual([
+  it('takes the ADR status, the lifecycles and the sample events from the page, as it gives them', () => {
+    const enums = (r: Parameters<typeof extractorFacts>[2]) => extractorFacts([], [], r)['metadata-enums'].map(t => t.join(' '))
+      .filter(t => /^(adr-status|lifecycle|sample-event) /.test(t));
+    expect(enums(rules.rules)).toEqual([
       'adr-status proposed', 'adr-status accepted', 'adr-status superseded', 'adr-status partially-superseded',
       'lifecycle active', 'lifecycle reference', 'lifecycle legacy',
       'sample-event ordered', 'sample-event arrived', 'sample-event unboxed',
     ]);
+    // A value the page takes out is gone; one outside the model's types is still compared (the
+    // extractor reports it as an error and writes it nowhere). Without the page there are none.
+    const page = sampleFiles()['docs/governance/metadata.md']
+      .replace('`ordered`、`arrived` 或 `unboxed`', '`ordered` 或 `returned`');
+    expect(enums(metadataRules(page, 'x').rules).filter(t => t.startsWith('sample-event'))).toEqual(['sample-event ordered', 'sample-event returned']);
+    expect(enums({})).toEqual([]);
   });
 });
 
