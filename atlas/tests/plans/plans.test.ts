@@ -416,6 +416,22 @@ describe('projects', () => {
     expect(facts.diagnostics).toEqual([]);
   });
 
+  it('reads the project build from the repository table\'s row of casxi-lab/koine (原 casxi-build)', () => {
+    // The table since the transfer (koine's docs/governance/repositories.md): the coordination
+    // repository's row names koine and its former name; build keeps it, koine does not take it.
+    const repositories = fixture('repositories-excerpt.md').replace(
+      '| `casxi-build` | 整体施工图、接口协调、阶段计划、进度与版本引用 | 文档链接、状态一致性、提交钩子 | 规划初始化 | 已建立，本地 |',
+      '| `casxi-lab/koine`（原 `casxi-build`） | 整体施工图、接口协调、阶段计划、进度与版本引用 | 文档链接、状态一致性、提交钩子 | 规划初始化 | 已建立，私有；2026-11-17 由 `erthoaers/casxi-build` 转移并改名 |',
+    );
+    expect(repositories).not.toBe(fixture('repositories-excerpt.md'));
+    const moved = parseProjects(fixture('progress-README.md'), repositories, plans, ctx, []);
+    const build = moved.projects.find(x => x.id === 'build')!;
+    expect(build).toMatchObject({ displayName: 'casxi-build', state: 'active', repo: { owner: 'casxi-lab', name: 'koine', visibility: 'private' } });
+    expect(build.src).toEqual(p('build').src);
+    expect(moved.projects.find(x => x.id === 'koine')).toBeUndefined();
+    expect(moved.diagnostics).toEqual([]);
+  });
+
   it('dates frozen predecessors and names their successors', () => {
     expect(p('system')).toMatchObject({ frozenAt: { day: '2026-11-03', ref: 'ec8305c', adr: 'ADR-0017' }, successor: 'krepi', role: '冻结的 System 原型树' });
     expect(p('cas')).toMatchObject({ frozenAt: { day: '2026-11-05', ref: 'f2d2fba', adr: 'ADR-0024' }, successor: 'kalyx' });

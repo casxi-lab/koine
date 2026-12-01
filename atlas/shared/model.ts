@@ -1042,9 +1042,11 @@ export interface Core {
 }
 
 /** data/backlinks.json: entity → documents/entities mentioning it (with line numbers). Scope items,
- *  which have no id in prose, are mentioned by their 「名称」 (not on their own row). */
+ *  which have no id in prose, are mentioned by their 「名称」 (not on their own row). A document
+ *  that links to another at a koine commit (`koine@<commit>:<path>`, a GitHub link at a commit)
+ *  carries that commit as written (`commit`). */
 export interface Backlinks {
-  [target: EntityId]: { from: EntityId; line?: number }[];
+  [target: EntityId]: { from: EntityId; line?: number; commit?: string }[];
 }
 
 /** data/timeline.json */

@@ -49,7 +49,8 @@ describe('kinds and projects by path', () => {
     expect(docProjectOf('docs/proposals/object-wait.md')).toBeUndefined();
     expect(docProjectOf('docs/decisions/0036-kyma-into-kyto-and-hil.md')).toBeUndefined();
     expect(docProjectOf('plans/roadmap.md')).toBeUndefined();
-    expect([mainRepoOf('progress/history/krepi/x.md'), mainRepoOf('progress/history/system/x.md')]).toEqual(['krepi', undefined]);
+    expect(['krepi', 'koine', 'cas', 'system', 'maintenance'].map(d => mainRepoOf(`progress/history/${d}/x.md`)))
+      .toEqual(['krepi', 'casxi-build', 'casxi-cas', 'casxi-system', undefined]);
   });
 });
 
@@ -123,6 +124,40 @@ describe('references', () => {
       { target: 'casxi-cas#52', line: 5 },
       { target: 'progress/history/krepi/2026-11-11-y.md', line: 5 },
     ]);
+  });
+
+  it('reads links pinned to a koine commit as links to the documents they name, with the commit', () => {
+    const path = 'docs/research/kosmo-shell.md';
+    const paths = new Set([path, 'docs/governance/metadata.md', 'docs/decisions/0042-x.md', 'archive/progress/history/cas/2026-10-10-x.md', 'plans/koine.md']);
+    const text = [
+      '# 研究', '',
+      '- koine@`8977aa64`:docs/governance/metadata.md:120 与 casxi-build@3b869cb:plans/koine.md#用语。',
+      '- [ADR-0042](https://github.com/casxi-lab/koine/blob/0d68b4621eedac11ac664b4cb66e408e4483de03/docs/decisions/0042-x.md) 与 ADR-0042。',
+      '- [归档](https://github.com/erthoaers/casxi-build/tree/0d68b462/progress/history/cas/2026-10-10-x.md)；koine@0d68b462:docs/research/kosmo-shell.md。',
+      '- 不是文档：koine@0d68b462:scripts/check-docs.py:10、koine@0d68b462:docs/missing.md、krepi@0d68b46:docs/x.md。',
+    ].join('\n');
+    const refs = docRefs(path, parseMd(text), { paths });
+    const pinned = refs.filter(r => r.commit !== undefined || /\.md$|^ADR-/.test(r.target));
+    expect(pinned).toEqual([
+      { target: 'docs/governance/metadata.md', line: 3, commit: '8977aa64' },
+      { target: 'plans/koine.md', line: 3, commit: '3b869cb' },
+      // The ADR's id on the same line takes the commit of the pinned link to its file.
+      { target: 'ADR-0042', line: 4, commit: '0d68b4621eedac11ac664b4cb66e408e4483de03' },
+      { target: 'docs/decisions/0042-x.md', line: 4, commit: '0d68b4621eedac11ac664b4cb66e408e4483de03' },
+      // An archived file by its original path; the document itself is never a target.
+      { target: 'progress/history/cas/2026-10-10-x.md', line: 5, commit: '0d68b462' },
+    ]);
+  });
+
+  it('reads main@ in the frozen trees\' records by directory, a commit of koine\'s first-parent history as koine\'s', () => {
+    const koine = 'ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12';
+    const text = ['# CAS 记录', '', '- 合并为 main@`27702c8c`；分支（自 main@`ab12cd34`）。', '- casxi-build main@`5555555`。'].join('\n');
+    const read = (path: string) => docRefs(path, parseMd(text), { mainRepo: mainRepoOf(path), buildCommit: sha => koine.startsWith(sha) })
+      .filter(r => /@[0-9a-f]{7}$/.test(r.target)).map(r => [r.line, r.target]);
+    expect(read('progress/history/cas/2026-10-10-x.md')).toEqual([[3, 'casxi-build@ab12cd3'], [3, 'casxi-cas@27702c8'], [4, 'casxi-build@5555555']]);
+    expect(read('progress/history/system/2026-10-10-x.md')).toEqual([[3, 'casxi-build@ab12cd3'], [3, 'casxi-system@27702c8'], [4, 'casxi-build@5555555']]);
+    // Elsewhere the lookup is not consulted: a component's record reads the component.
+    expect(read('progress/history/krepi/2026-11-10-x.md')).toEqual([[3, 'krepi@27702c8'], [3, 'krepi@ab12cd3'], [4, 'casxi-build@5555555']]);
   });
 
   it('reads requirement ids, with their ranges and lists, as no roadmap stage', () => {

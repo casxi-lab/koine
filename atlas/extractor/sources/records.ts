@@ -1014,7 +1014,10 @@ class RecordReader {
           return Number(m[1]);
         }
       }
-      if (kind === 'batch' || kind === 'close') this.warn('info', 'record-batch-missing', `no batch number in the H1 or header of a ${kind} record`, this.h1?.line);
+      if (kind === 'batch' || kind === 'close') {
+        this.warn('info', 'record-batch-missing', `no batch number in the H1 or header of a ${kind} record`, this.h1?.line);
+        this.batchMissing = this.diagnostics[this.diagnostics.length - 1];
+      }
       return undefined;
     }
     const arabic = /第\s*(\d+)\s*批/.exec(this.h1Text);
@@ -2022,6 +2025,8 @@ class RecordReader {
   }
 
   private extraCriteria?: string[];
+  /** The info `record-batch-missing` of `batch`, withdrawn when the front matter gives the number. */
+  private batchMissing?: Diagnostic;
 
   // -- everything --
 
@@ -2104,6 +2109,8 @@ class RecordReader {
       fieldConfidence: this.fc,
     };
     this.applyFrontMatter(record);
+    // A batch number read from the front matter is the record's batch number (TS-09): nothing is missing.
+    if (record.batch !== undefined && this.batchMissing) this.diagnostics.splice(this.diagnostics.indexOf(this.batchMissing), 1);
     if (this.md.frontMatter.error) this.warn('warning', 'record-front-matter-invalid', `front matter ignored: ${this.md.frontMatter.error}`, this.md.frontMatter.errorLine ?? 1);
     record.confidence = overallConfidence(record, kindR, this.legacy);
     return record;
@@ -2485,6 +2492,28 @@ export function reconcileMerges(records: ParsedRecord[], index: MergeIndex, ctx?
   return out;
 }
 
+/**
+ * One commit, one id: a commit a record's `merges` or `baseline` writes with more than 7 digits
+ * (`koine@0a7c2ef0` in the front matter) is named by its first 7, as text references, the timeline
+ * and the PRs' merge commits name it, when the repository read has it (`commit`: a full SHA, the
+ * commit reachable from the head read). One it does not have, or a repository that is not read
+ * (the private ones in CI), keeps the id as written. Run after the artifact checks, whose pins stay
+ * as they were found.
+ */
+export async function normalizeCommitIds(records: ParsedRecord[], commit: (repo: string, rev: string) => Promise<string | undefined>): Promise<void> {
+  const short = async (id: EntityId): Promise<EntityId> => {
+    const at = id.indexOf('@');
+    const repo = id.slice(0, at), sha = id.slice(at + 1);
+    if (at <= 0 || !/^[0-9a-f]{8,40}$/.test(sha)) return id;
+    const full = await commit(repo, sha);
+    return full?.startsWith(sha) ? `${repo}@${full.slice(0, 7)}` : id;
+  };
+  await Promise.all(records.map(async r => {
+    r.merges = uniq(await Promise.all(r.merges.map(short)));
+    r.baseline = uniq(await Promise.all(r.baseline.map(short)));
+  }));
+}
+
 /** The component repositories of the new projects at their heads (relative artifact paths). */
 export async function repoTrees(ctx: ExtractCtx): Promise<Record<string, RepoTree>> {
   const out: Record<string, RepoTree> = {};
@@ -2532,6 +2561,7 @@ export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
   const git = gitArtifacts(ctx);
   await confirmCandidates(records, candidates, git);
   part.diagnostics.push(...await checkRecordArtifacts(records, git, ctx));
+  await normalizeCommitIds(records, (repo, rev) => git.commit?.(repo, rev) ?? Promise.resolve(undefined));
   part.entities.push(...records);
   proposalPaths.forEach((path, i) => {
     const text = proposalTexts[i];

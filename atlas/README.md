@@ -107,7 +107,13 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   one repository (`casxi-build@<sha>`, `casxi-build#<n>`): `main@<sha>` after a repository name
   (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks, 的 or
   `origin/`) is that repository's commit in every document (`shared/ids.ts`); without one it is
-  the component's in a component's history record and koine's elsewhere. A link to a koine PR
+  the component's in a component's history record, the frozen tree's (`casxi-cas@`,
+  `casxi-system@`) in the records of `progress/history/cas/` and `progress/history/system/` (now
+  under `archive/`) unless koine's first-parent history read has the commit (those records were
+  written in koine; then it is koine's), and koine's elsewhere. A commit is one entity whose id
+  has the first 7 digits of its SHA: a record's `merges` or `baseline` that writes more (8 in the
+  front matter) names the same entity when the repository read has the commit (reachable from the
+  head read); a repository that is not read keeps the id as written. A link to a koine PR
   reads as `koine#<n>`. A record whose own PRs include another koine PR is that PR's work: the PR
   that added the record is not one of its PRs. An unpinned koine file a record lists that is at
   none of its merges is kept, pinned to the merge of the PR that added the record, when that PR
@@ -200,6 +206,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     legacy, 只作参考, 只用于引用 (`HISTORY_MARKERS` in `extractor/sources/docs.ts`). One per line
     and target; documents of the other lifecycles (records, ADRs, proposals and research are
     reference unless their front matter says otherwise) are not checked.
+- Backlinks (`backlinks.json`): each document's mentions of an entity, one per line, by the
+  entity's id (an ADR file by its ADR id). A link pinned to a koine commit, `koine@<commit>:<path>`
+  or `casxi-build@<commit>:<path>` (the commit may be in backticks; a line, a line range or an
+  anchor may follow the path) or a GitHub `blob`, `tree` or `raw` link into koine at a commit, is a
+  mention of the Markdown document at that path (or at `archive/<path>` once moved), and its entry
+  carries the commit as written (`commit`). The site does not show it.
 - Search: the site's ⌘K palette leaves frozen and archived documents out of its results (named ids
   too) unless the toggle 含归档 beside the input is on (it is off when the page loads), and marks
   legacy documents; `search.json` holds every document either way.
