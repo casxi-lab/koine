@@ -1,7 +1,7 @@
 id	operation	input	expected	work	storage	note
 B01	调用构造（奇偶）	$\sin(-2x)$	$-\sin(2x)$	实测	实测	经注册表记录
-B02	调用构造（主值根）	$\mathrm{rootn}(-27, 3)$ 与 $\sqrt{8}$	照架构“Principal roots of rationals”	实测	实测	-
+B02	调用构造（主值根）	$\mathrm{rootn}(64, 6)$；$\sqrt{-12}$；$\mathrm{rootn}(-4, 4)$	$2$（第 3 步两次后第 1 步）；$i \cdot \sqrt{12}$（第 4 步）；$1 + i$（第 5 步）	实测	实测	-
 B03	积（常量）	$i \cdot i \cdot x$	$-x$	实测	实测	R12 回到工作表
 B04	幂（常量）	$(\pi x)^3$	$\pi^3 x^3$	实测	实测	-
 B05	幂（根）	$\sqrt{x}^5$	$x^2 \sqrt{x}$	实测	实测	R11
-B06	深度	默认 `max_depth` 层嵌套的 $\sin$	建成，不溢出栈	实测	实测	2 MiB 测试线程栈
+B06	深度	`max_depth` 调到 100,000 以上，100,000 层嵌套的 $\sin$，最内层为 $\pi x$	建成、比较、显示并释放，不溢出栈	实测	实测	2 MiB 测试线程栈；接口约定第 15 条与 terms 契约的测试义务

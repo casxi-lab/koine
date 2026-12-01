@@ -1,36 +1,39 @@
 id	criterion	kind	test	place	check
 T01	D1	check	-	`vectors/r02.tsv`、`tests/term_properties.rs`	与 `v0.1.0` 标签提交上的文件逐字节相同（`git diff v0.1.0`），照旧通过
-T02	D1	property	calls_and_constants_uniqueness_every_order_and_grouping_gives_one_term	`tests/term_call_properties.rs`	七组之一，1,000 组固定种子，生成器加入常量与调用
-T03	D1	property	calls_and_constants_idempotence_rebuilding_gives_the_term	`tests/term_call_properties.rs`	同上
-T04	D1	property	calls_and_constants_order_increases_strictly	`tests/term_call_properties.rs`	同上
-T05	D1	property	calls_and_constants_merging_leaves_no_like_terms	`tests/term_call_properties.rs`	同上
-T06	D1	property	calls_and_constants_elimination_leaves_only_witnesses	`tests/term_call_properties.rs`	同上
-T07	D1	property	calls_and_constants_integer_powers_merge_and_keep_values	`tests/term_call_properties.rs`	同上
-T08	D1	property	calls_and_constants_keep_the_negative_bases_of_operands	`tests/term_call_properties.rs`	同上
-T09	D1	positive	calls_order_by_head_name_class_and_arguments	`tests/terms.rs`	等级 3；按头名字节、类别、参数、个数比较，不按注册表序号；参数有序、不排序
-T10	D1	positive	a_call_is_an_atom_of_sums_products_and_powers	`tests/terms.rs`	调用在和、积、幂中是原子
-T11	D2	positive	the_call_constructor_reads_its_rules_from_the_registry	`src/term/` 的单元测试	调用关系：构造器经注册表记录取规则
+T02	D1	property	calls_and_constants_uniqueness_every_order_and_grouping_gives_one_term	`tests/term_call_properties.rs`	七组之一，1,000 组固定种子；生成器加入 $\pi$、$i$、已登记函数的调用（含负数参数、根与其幂、$i$ 的幂等会触发规则的形状）；保值类性质（T05、T07）在 $\mathbb{Q}(i)$ 上取值，$\pi$ 与不经规则改写的调用当作原子、按结构取值；会触发规则的参数只进结构类性质
+T03	D1	property	calls_and_constants_idempotence_rebuilding_gives_the_term	`tests/term_call_properties.rs`	七组之一，1,000 组固定种子；生成器加入 $\pi$、$i$、已登记函数的调用（含负数参数、根与其幂、$i$ 的幂等会触发规则的形状）；保值类性质（T05、T07）在 $\mathbb{Q}(i)$ 上取值，$\pi$ 与不经规则改写的调用当作原子、按结构取值；会触发规则的参数只进结构类性质
+T04	D1	property	calls_and_constants_order_increases_strictly	`tests/term_call_properties.rs`	七组之一，1,000 组固定种子；生成器加入 $\pi$、$i$、已登记函数的调用（含负数参数、根与其幂、$i$ 的幂等会触发规则的形状）；保值类性质（T05、T07）在 $\mathbb{Q}(i)$ 上取值，$\pi$ 与不经规则改写的调用当作原子、按结构取值；会触发规则的参数只进结构类性质
+T05	D1	property	calls_and_constants_merging_leaves_no_like_terms	`tests/term_call_properties.rs`	七组之一，1,000 组固定种子；生成器加入 $\pi$、$i$、已登记函数的调用（含负数参数、根与其幂、$i$ 的幂等会触发规则的形状）；保值类性质（T05、T07）在 $\mathbb{Q}(i)$ 上取值，$\pi$ 与不经规则改写的调用当作原子、按结构取值；会触发规则的参数只进结构类性质
+T06	D1	property	calls_and_constants_elimination_leaves_only_witnesses	`tests/term_call_properties.rs`	七组之一，1,000 组固定种子；生成器加入 $\pi$、$i$、已登记函数的调用（含负数参数、根与其幂、$i$ 的幂等会触发规则的形状）；保值类性质（T05、T07）在 $\mathbb{Q}(i)$ 上取值，$\pi$ 与不经规则改写的调用当作原子、按结构取值；会触发规则的参数只进结构类性质
+T07	D1	property	calls_and_constants_integer_powers_merge_and_keep_values	`tests/term_call_properties.rs`	七组之一，1,000 组固定种子；生成器加入 $\pi$、$i$、已登记函数的调用（含负数参数、根与其幂、$i$ 的幂等会触发规则的形状）；保值类性质（T05、T07）在 $\mathbb{Q}(i)$ 上取值，$\pi$ 与不经规则改写的调用当作原子、按结构取值；会触发规则的参数只进结构类性质
+T08	D1	property	calls_and_constants_keep_the_negative_bases_of_operands	`tests/term_call_properties.rs`	七组之一，1,000 组固定种子；生成器加入 $\pi$、$i$、已登记函数的调用（含负数参数、根与其幂、$i$ 的幂等会触发规则的形状）；保值类性质（T05、T07）在 $\mathbb{Q}(i)$ 上取值，$\pi$ 与不经规则改写的调用当作原子、按结构取值；会触发规则的参数只进结构类性质
+T09	D1	positive	calls_order_by_head_name_class_and_arguments	`src/term/` 的单元测试	等级 3；按头名字节、类别、参数、个数比较，不按注册表序号；参数有序、不排序；类别：经调用构造器建的是 Registered（头名在注册表中），Formal 只由 crate 内测试建（`derivative`、`substitute` 的构造随 `kalyx/0.2/F02/T00`）；头名变长存储，成本照契约的公式
+T10	D1	positive	a_call_is_an_atom_of_sums_products_and_powers	`tests/terms.rs`	调用在和、积、幂中是原子，作底或核心，整体合并，不展开
+T11	D2	positive	the_call_constructor_reads_its_rules_from_the_registry	`src/term/` 的单元测试	调用关系：注册表规则（R04–R08、R10，R11 读 `root_pow`）经注册表记录取得
 T12	D2	positive	rule_results_return_to_the_merging_worklist	`tests/terms.rs`	规则产生的因子与单项回到同一个归并工作表
 T13	D2	positive	powers_of_roots_reduce_by_the_degree	`tests/terms.rs`	R11 的正例
-T14	D2	negative	powers_of_roots_apply_only_to_positive_exponents	`tests/terms.rs`	负 $k$ 不变
-T15	D3	positive	constants_have_rank_one_and_powers_of_i_reduce_modulo_four	`tests/terms.rs`	$i \cdot i = -1$；$i^n$ 的四个余数类各 1 例；$-i$ 只写成 $(-1) \cdot i$
-T16	D3	positive	pi_i_and_undefined_are_constants_of_rank_one	`tests/terms.rs`	三个常量的等级与次序；`undefined` 的等级照架构
-T18	D3	negative	a_wrong_number_of_arguments_fails_before_the_domain	`tests/terms.rs`	FUN-R02：报 `Syntax`，先于定义域检查
-T19	D3	negative	rootn_degrees_outside_the_positive_integers_fail	`tests/terms.rs`	次数 0、负数、非整数各 1 例，报 `OutsideDomain`；负例名写进注册表契约（冻结注册表契约第 2 条偏差）
+T14	D2	negative	powers_of_roots_apply_only_to_positive_exponents	`tests/terms.rs`	负 $k$ 不变（$\sqrt{x}^{-2}$ 保持）
+T15	D3	positive	powers_of_i_reduce_modulo_four	`tests/terms.rs`	$i \cdot i = -1$；$i^n$ 的四个余数类各 1 例，其中一例为负指数（$i^{-3} = i$）；$-i$ 只写成 $(-1) \cdot i$
+T16	D3	positive	pi_and_i_are_constants_of_rank_one	`tests/terms.rs`	$\pi$、$i$ 的等级为 1，等级内按名字的字节在先；`undefined` 不是项（见 T21）
+T17	D2、D4	negative	rule_boundary_examples_hold	`tests/terms.rs`	规则边界的 7 个例子：$s s s s$ 与 $(s s)(s s)$ 都得 $x^2$（$s = \sqrt{x}$）；`rootn(0, n)`（符号 $n$）保持；$\cos(x^{-1} - x^{-1})$ 保持为 $\cos(0 \cdot x^{-1})$；$\pi \cdot \pi^{-1} = 1$；$\sin(x - y) + \sin(y - x) = 0$；`asin(pi)` 建成调用；$\lvert -\lvert x \rvert \rvert = \lvert x \rvert$
+T18	D2、D3	negative	unknown_names_and_wrong_arities_fail_with_syntax_before_the_domain	`tests/terms.rs`	R01：未登记的名字报 `Syntax`；参数个数不符报 `Syntax`，先于定义域检查（FUN-R02）
+T19	D3	negative	rootn_degrees_outside_the_positive_integers_fail	`tests/terms.rs`	次数 0、负整数、非整数有理数、$\pi$、$i$ 各 1 例，报 `OutsideDomain`；符号次数照建调用（正例）；负例名写进注册表契约（冻结注册表契约第 2 条偏差）
 T20	D3	negative	rootn_degree_beyond_max_exponent_is_a_resource_limit	`tests/terms.rs`	次数上限并入 `max_exponent`，行为变化登记在注册表契约
-T21	D2	negative	an_undefined_argument_is_outside_the_domain	`tests/terms.rs`	R03
+T21	D3	negative	the_reserved_name_undefined_is_not_a_term	`tests/terms.rs`	`Term::symbol` 仍拒绝 `undefined`（`pi`、`i` 改由常量构造）
 T22	D2	positive	rootn_of_degree_one_or_two	`tests/terms.rs`	R04
-T23	D2	negative	calls_outside_their_domain_on_exact_arguments_fail	`tests/terms.rs`	R05 所列参数各 1 例；其他参数照建调用
+T23	D2	negative	calls_outside_their_domain_on_exact_arguments_fail	`tests/terms.rs`	R05 所列每类参数各 1 例（共 8 例，含零见证 $\log(0 \cdot x^{-1})$），另 1 例其他参数照建调用
 T24	D2	positive	parity_and_the_reflection_of_acos	`tests/terms.rs`	R06
 T25	D2	positive	point_values_quarter_turns_and_absolute_values	`tests/terms.rs`	R07、R08、R10
-T26	D3	positive	principal_roots_of_rationals_are_calls	`tests/terms.rs`	R09：`sqrt(q)`、`rootn(q, n)` 为规范形
-T27	D2	negative	rules_that_need_assumptions_or_change_domains_are_not_applied	`tests/terms.rs`	X01–X04 各 1 例，调用照建、不改写
-N1	D4	negative	products_stay_flat_with_distinct_operands	`tests/terms.rs`	$\sqrt{ab} \cdot \sqrt{ab} \cdot c$、$\sqrt{x} \cdot \sqrt{x} \cdot x$
+T26	D3	positive	principal_roots_of_rationals_are_calls	`tests/terms.rs`	R09：`sqrt(q)`、`rootn(q, n)` 为规范形，归一的五步各 1 例
+T27	D2	negative	rules_outside_the_constructor_are_not_applied	`tests/terms.rs`	X01–X04 各 1 例，调用照建、不改写：$\sin(x + 2\pi)$、$\sqrt{x^2}$、$\exp(\log x)$、$\exp(\log 2)$
+N1	D4	negative	products_stay_flat_with_distinct_operands	`tests/terms.rs`	$\sqrt{ab} \cdot \sqrt{ab} \cdot c$、$\sqrt{x} \cdot \sqrt{x} \cdot x$（也是冻结树积的规范形缺陷的原见证）
 N2	D4	negative	minus_i_built_in_the_library_gives_one_sine	`tests/terms.rs`	先构造 $(-1) \cdot i$ 再取 $\sin$ 与 $(-1) \cdot \sin(i)$ 同一规范形
-N3	D4	negative	frozen_tree_defects_do_not_recur	`tests/terms.rs`	积的规范形；$\sin(x+y) \cdot \sin(y+x) = \sin(x+y)^2$、$\exp(x+y) - \exp(y+x) = 0$
+N3	D4	negative	frozen_tree_defects_do_not_recur	`tests/terms.rs`	`expanded` 对和的指数不排序的原见证：$\sin(x+y) \cdot \sin(y+x) = \sin(x+y)^2$、$\exp(x+y) - \exp(y+x) = 0$（积的规范形的原见证即 N1）
 N4	D4	negative	scaling_a_sum_near_the_integer_bit_limit	`tests/terms.rs`	CD-01：`max_integer_bits` 为 64 时 $-(2^{63} y + z)$ 不提前报 IntegerBits，上限两侧各 1 例
 N5	D1	negative	exponent_limits_check_every_merged_item	`tests/terms.rs`	CD-28：`max_exponent` 为 0 时 $x y$、$-x$、$8x$、$x - y$ 报 ResourceLimit；限额 3 下 $x^5 y$ 同
-B1	D5	rb	representative_calls_and_constants_succeed_at_exact_limits_and_fail_one_below	`tests/terms.rs`	RB：代表输入表 B01–B05
-B2	D5	rb	cancellation_at_every_charge_point_of_calls_and_constants	`tests/terms.rs`	RB：每个代表输入的第 1 至第 K 次计费处各注入一次取消；输入值与 `Context::retained()` 不变
+N6	D5	negative	powers_of_constant_powers_follow_the_power_rule	`tests/terms.rs`	CD-25 的字面读法：$1/(1/\pi)$ 得 $(\pi^{-1})^{-1}$，不化为 $\pi$
+N7	D5	negative	a_negative_power_of_a_nonzero_constant_is_not_a_negative_power	`tests/terms.rs`	`has_negative_power` 的新读法：`pi^(-1)` 为假，$x^{-1}$ 为真
+B1	D5	rb	representative_calls_and_constants_succeed_at_exact_limits_and_fail_one_below	`tests/terms.rs`	RB：代表输入 B01–B05，工作量与存储恰为所需时通过、少 1 时得 ResourceLimit 并核对限额标识；失败后输入值与 `Context::retained()` 不变
+B2	D5	rb	cancellation_at_every_charge_point_of_calls_and_constants	`tests/terms.rs`	RB：每个代表输入的第 1 至第 K 次计费处各注入一次取消，得 Cancelled；输入值与 `Context::retained()` 不变
 B3	D5	rb	deeply_nested_calls_build_on_a_two_mebibyte_stack	`tests/terms.rs`	RB：B06
 B4	D5	rb	seeded_random_calls_and_constants_do_not_panic	`tests/terms.rs`	RB：1,000 条固定种子的随机项，经库入口

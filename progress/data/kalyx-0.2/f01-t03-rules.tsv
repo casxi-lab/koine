@@ -1,19 +1,19 @@
 id	row	rule	where	disposition	test	criterion
 R01	1	注册表没有的名字与参数个数不符报 `Syntax`，个数先于定义域	调用构造器	本行实现	T18	D2、D3
-R02	2	`rootn(u, n)` 的次数：字面正整数接受；0、负整数、非整数有理数、$\pi$、$i$ 报 `OutsideDomain`；超过 `max_exponent` 报 `ResourceLimit`；其他次数照建调用	调用构造器	本行实现	T19、T20	D3
-R03	3	参数 `undefined` 报 `OutsideDomain`	调用构造器	本行实现	T21	D2
+R02	2	`rootn(u, n)` 的次数：字面正整数接受；0、负整数、非整数有理数、$\pi$、$i$ 报 `OutsideDomain`；超过 `max_exponent` 报 `ResourceLimit`；其他次数照建调用	调用构造器	本行实现	T19、T20	D2、D3
+R03	3	参数 `undefined` 报 `OutsideDomain`	调用构造器	不含：`undefined` 不是项（TRM-R13），项层没有以它为参数的构造入口；`undefined` 的语义随条件与函数值归 `kalyx/0.2/F02/T00` D2、D6；本行只核对保留名仍不是项（T21）	T21	-
 R04	4	字面次数的 $\mathrm{rootn}(u, 2) = \sqrt{u}$、$\mathrm{rootn}(u, 1) = u$	调用构造器	本行实现	T22	D2
-R05	5	定义域只在所列参数上报 `OutsideDomain`（$\log 0$、$\tan$ 在半奇数倍 $\pi$、$\lvert q \rvert \gt 1$ 的 `asin`、`acos`、$c \cdot i$ 上的 `asin`、`acos`、`atan`；零见证计为 0）	调用构造器	本行实现	T23	D2
+R05	5	定义域只在所列参数上报 `OutsideDomain`（$\log 0$、$\tan$ 在 $q\pi$ 且 $2q$ 为奇数、$\lvert q \rvert \gt 1$ 的有理数上的 `asin`、`acos`、有理数 $c \ne 0$ 的 $c \cdot i$ 上的 `asin`、`acos`、`atan`；零见证计为 0）	调用构造器	本行实现	T23	D2
 R06	6	奇偶与 `acos` 的反射	调用构造器	本行实现	T24	D2
 R07	7	特殊值	调用构造器	本行实现	T25	D2
 R08	8	四分之一周的 `sin`、`cos`、`tan`	调用构造器	本行实现	T25	D2
-R09	9	有理数的主值根，按架构“Principal roots of rationals”一节归一	调用构造器	本行实现	T26	D3
+R09	9	有理数的主值根，按架构“Principal roots of rationals”一节归一	调用构造器	本行实现	T26	D2、D3
 R10	10	绝对值	调用构造器	本行实现	T25	D2
 R11	11	根的幂：字面次数 $n$、$k \ge 1$ 时 $(\sqrt[n]{u})^k = u^{\lfloor k/n \rfloor} (\sqrt[n]{u})^{k \bmod n}$，读注册表，因子回到同一工作表；负 $k$ 不变	项核心（头名触发）	本行实现	T13、T14	D2
-R12	12	$i^k = i^{k \bmod 4}$	项核心（常量触发）	本行实现	T15	D3
-P01	13	$\mathrm{piecewise}(\mathrm{true}, a, b) = a$ 与 false 一侧	项核心（头名触发）	不含：条件与 `piecewise` 的构造随 `kalyx/0.2/F02/T00`	-	-
-X01	14	去周期（含字面倍数）	`f-refine`	不进构造器，负例	T27	D2
-X02	15	要假设的规则（$\sqrt{u^2} = \lvert u \rvert$、$\log(\exp u) = u$、`abs` 的符号规则）	`f-refine`	不进构造器，负例	T27	D2
-X03	16	左边定义域更小的规则（$\exp(\log u) = u$ 与三角的反函数复合）	`f-refine`	不进构造器，负例	T27	D2
-X04	17	精确常量上的实例（$\exp(\log 2) = 2$、$\sqrt{\pi^2} = \pi$）	`f-refine`	不进构造器，负例	T27	D2
-X05	18	合并相同分支、按条件消去负指数	函数值	不含：`kalyx/0.2/F02/T00`	-	-
+R12	12	$i^k = i^{k \bmod 4}$	项核心（常量触发）	本行实现	T15	D2、D3
+P01	13	$\mathrm{piecewise}(\mathrm{true}, a, b) = a$ 与 false 一侧	项核心（头名触发）	不含：条件是等级 7 的新种类、`piecewise` 是条件为首参数的 Formal 调用（TRM-R15），随 `kalyx/0.2/F02/T00` D6（项核心契约写定条件与项的关系），例子在其 D2	-	-
+X01	14	去周期（含字面倍数）	`f-refine`	0.2 构造器不做，负例	T27	D2
+X02	15	要假设的规则（$\sqrt{u^2} = \lvert u \rvert$、$\log(\exp u) = u$、`abs` 的符号规则）	`f-refine`	0.2 构造器不做，负例	T27	D2
+X03	16	左边定义域更小的规则（$\exp(\log u) = u$ 与三角的反函数复合）	`f-refine`	0.2 构造器不做，负例	T27	D2
+X04	17	精确常量上的实例（$\exp(\log 2) = 2$、$\sqrt{\pi^2} = \pi$）	`f-refine`	0.2 构造器不做，负例	T27	D2
+X05	18	合并相同分支、按条件消去负指数	函数值	不含：`kalyx/0.2/F02/T00` D2	-	-

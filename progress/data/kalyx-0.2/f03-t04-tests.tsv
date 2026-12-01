@@ -3,14 +3,16 @@ T01	D1	positive	integer_exact_division_gives_a_quotient_or_inexact	`tests/coeffi
 T02	D1	positive	integer_unit_inverse_gives_the_inverse_or_a_non_unit	`tests/coefficient.rs`	$1$、$-1$ 得 Inverse；$6$、$-6$ 得 NonUnit(6)；$0$ 报 DivisionByZero
 T03	D1	positive	residue_inverses_give_the_inverse_a_factor_or_division_by_zero	`tests/coefficient.rs`	$\mathbb{Z}/9$ 中 2 得 Inverse(5)，3 得 NonUnit(3)，0 报 DivisionByZero；$\mathbb{Z}/1$ 中 0 得 Inverse(0)
 T04	D1	negative	residue_rings_reject_non_positive_moduli_and_unreduced_residues	`tests/coefficient.rs`	模数 0、$-3$ 报 OutsideDomain；$\mathbb{Z}/9$ 中给出 9 或 $-1$ 报 OutsideDomain
-T05	D1	positive	integers_and_residues_are_measured_by_their_bits	`tests/coefficient.rs`	两个父结构的 `measure` 等于契约的公式，各 1 例以上
+T05	D1	positive	integer_elements_are_measured_by_their_bits	`tests/coefficient.rs`	`Integers` 的 `measure` 等于契约的公式（1 个 `measure` 测试，阶段门第 8 项）
 T06	D1	positive	zero_tests_of_integers_and_residues_are_exact	`tests/coefficient.rs`	判零得 Zero 或 Nonzero，不计费
 T07	D1	positive	scalar_operations_and_maps_hold_no_frame_or_reservation	`tests/coefficient.rs`	每个标量运算与映射前后，上下文的帧与预留不变
-T08	D1	positive	the_stated_bounds_of_the_residue_and_map_witnesses_admit_their_results	`tests/coefficient.rs`	CD-12：见证表 W20、H01–H07 各在 `bits`、`nodes`、`bytes` 列的限额下运行，结果等于 `expected` 列
+T08	D1	positive	the_stated_bounds_of_the_residue_and_map_witnesses_admit_their_results	`tests/coefficient.rs`	CD-12：见证表 W20、H01–H05 各在 `bits`、`nodes`、`bytes` 列的限额下运行，结果等于 `expected` 列，`no_value` 列所写的位数下得不到值；其余限额与做法同 `tests/integers.rs` 中 `kalyx/0.2/F03/T00` 的见证测试；H04 的除法按“除数的单位逆、乘”组合
 T09	D2	negative	reduction_outside_its_domain_is_not_in_domain	`tests/coefficient.rs`	$1/7$ 经 $\mathbb{Q} \to \mathbb F_7$ 得 NotInDomain，不是错误；负例名写进 numbers 契约
-T10	D2、D3	property	every_edge_preserves_zero_one_sums_and_products	`tests/field_properties/`	四条边各保 0、1、加、乘（部分映射在定义域内），1,000 组固定种子，含计费与取消检查
+T10	D2、D3	property	every_edge_preserves_zero_one_sums_and_products	`tests/field_properties/`	四条边各保 0、1、加、乘（部分映射在定义域内）：$\mathbb{Z} \to \mathbb F_p$ 与 $\mathbb{Q} \to \mathbb F_p$ 取 `kalyx/0.2/F03/T02` D3 的 5 个素数，$\mathbb{Z} \to \mathbb{Z}/n$ 取 T13 的模数；1,000 组固定种子，含计费与取消检查
 T11	D2	property	parallel_paths_from_the_integers_agree	`tests/field_properties/`	$\mathbb{Z} \to \mathbb{Q} \to \mathbb F_p$ 与 $\mathbb{Z} \to \mathbb F_p$ 在固定种子的整数上一致，素数取 `kalyx/0.2/F03/T02` D3 的清单
-T12	D2	negative	residues_of_different_moduli_fail_with_variable_mismatch	`src/coefficient/tests.rs`	$\mathbb{Z}/6$ 与 $\mathbb{Z}/9$ 的成对检查报 VariableMismatch，先于零除数
-T13	D3	property	integer_and_residue_rings_satisfy_the_ring_laws	`tests/field_properties/`	$\mathbb{Z}$ 与 $\mathbb{Z}/n$（$n$ 取 1、2、6、9、12、65536、4294967297）跑性质测试中环的部分，1,000 组固定种子，含 `kalyx/0.2/F03/T01` D2 的计费与取消检查
+T12	D2	negative	residues_of_different_moduli_fail_with_variable_mismatch	`src/coefficient/tests.rs`	D2（OD-C10）：$\mathbb{Z}/6$ 与 $\mathbb{Z}/9$ 的成对检查报 VariableMismatch，先于零除数
+T13	D3	property	integer_and_residue_rings_satisfy_the_ring_laws	`tests/field_properties/`	$\mathbb{Z}$ 与 $\mathbb{Z}/n$（$n$ 取 2、6、9、12、65536、4294967297；零环 $\mathbb{Z}/1$ 由 T03、T04 覆盖，不进工具，因工具的环公理断言 $0 \ne 1$）跑性质测试中环的部分，1,000 组固定种子，含 `kalyx/0.2/F03/T01` D2 的计费与取消检查；工具的特征检查只认零或素数，合数模不跑
 T14	D3	property	residue_ring_polynomials_satisfy_the_ring_laws	`tests/polynomial_properties.rs`	合数模 $\mathbb{Z}/n$（$n$ 取 4、6、12）上多项式的环律，固定种子；杀死 N38
-M1	D3	mutant	N38	[变异表](f03-t02-mutants.tsv) N38	照该表重跑一次，预期被 T14 杀死；结果写入记录
+M1	D3	mutant	N38	变异表 `f03-t02-mutants.tsv` 的 N38	照该表的定义重跑一次，工具用 `artifacts/kalyx/0.2-f03-t02/mutants/tools/mutate.py`（定义逐字相同，聚焦集含 `polynomial_properties`）；预期被 T14 杀死；聚焦运行超过 240 秒时整组运行；结果写入记录
+T15	D1	positive	residues_are_measured_by_their_bits	`tests/coefficient.rs`	`ResidueRing` 的 `measure` 等于契约的公式（1 个 `measure` 测试，阶段门第 8 项）
+T16	D1	positive	residue_witnesses_of_the_pair_check	`src/coefficient/tests.rs`	CD-12：见证 H06、H07 在 crate 内按“成对检查、除数的单位逆、乘”组合，H07 在见证表的限额下报 VariableMismatch，H06 的第二例得 5
