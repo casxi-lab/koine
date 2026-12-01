@@ -36,34 +36,34 @@
 | kalyx/0.2/F01/T01 | COMPLETE | PASS | D1–D6 勾选；kalyx #35（main `40e8716`），CI 43355763926；PR 用 1/3；[开工](../history/kalyx/2026-11-12-f01-t01-start.md)、[结案](../history/kalyx/2026-11-12-f01-t01-close.md) |
 | kalyx/0.2/F01/T02 | COMPLETE | PASS | D1–D4 勾选；kalyx #36（main `414dfaf`），CI 43362745103；PR 用 1/1；CD-15 扩为 28 项、CD-16；[开工](../history/kalyx/2026-11-12-f01-t02-start.md)、[结案](../history/kalyx/2026-11-12-f01-t02-close.md) |
 | kalyx/0.2/F01/T03 | COMPLETE | PASS | D1–D6 勾选；kalyx #57、#59、#61、#64（main `dc22356`），CI 46748326990；PR 用 4/4；含 0.1 的 [CD-01](kalyx-0.1.md#发现登记) 的修正；OD-C15；登记 CD-53、CD-54；[开工](../history/kalyx/2026-11-30-f01-t03-start.md)、[批 3](../history/kalyx/2026-12-01-f01-t03-batch3.md)、[结案](../history/kalyx/2026-12-01-f01-t03-close.md) |
-| kalyx/0.2/F01/T04 | PLANNED | NOT RUN | 队列第 21 位 |
-| kalyx/0.2/F02/T00 | PLANNED | NOT RUN | 队列第 24 位 |
-| kalyx/0.2/F02/T01 | PLANNED | NOT RUN | 队列第 28 位 |
-| kalyx/0.2/F02/T02 | PLANNED | NOT RUN | 队列第 35 位 |
-| kalyx/0.2/F02/T03 | PLANNED | NOT RUN | 队列第 31 位 |
-| kalyx/0.2/F02/T04 | PLANNED | NOT RUN | 队列第 32 位 |
-| kalyx/0.2/F02/T05 | PLANNED | NOT RUN | 队列第 34 位 |
+| kalyx/0.2/F01/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F02/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F02/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F02/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F02/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F02/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F02/T05 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F03/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #32、#33、#34（main `28738af`），CI 43152223605；PR 用 3/3；含 0.1 的 [CD-03](kalyx-0.1.md#发现登记)；[开工](../history/kalyx/2026-11-11-f03-t00-start.md)、[批 1](../history/kalyx/2026-11-11-f03-t00-batch1.md)、[结案](../history/kalyx/2026-11-11-f03-t00-close.md) |
 | kalyx/0.2/F03/T01 | COMPLETE | PASS | D1–D4 勾选；kalyx #31（main `142397d`），CI 43133742494；PR 用 1/2；[开工](../history/kalyx/2026-11-11-f03-t01-start.md)、[结案](../history/kalyx/2026-11-11-f03-t01-close.md) |
 | kalyx/0.2/F03/T02 | COMPLETE | PASS | D1–D4 勾选；kalyx #37、#38（main `f715039`），CI 43411128343；PR 用 2/2；[开工](../history/kalyx/2026-11-12-f03-t02-start.md)、[计划变更](../history/kalyx/2026-11-12-f03-t02-plan-change.md)、[批 1](../history/kalyx/2026-11-13-f03-t02-batch1.md)、[结案](../history/kalyx/2026-11-13-f03-t02-close.md) |
 | kalyx/0.2/F03/T03 | COMPLETE | PASS | D1–D4 勾选；kalyx #49（main `af0d54d`），CI 43810127152、43812817840；PR 用 1/1；[开工](../history/kalyx/2026-11-15-f03-t03-start.md)、[结案](../history/kalyx/2026-11-15-f03-t03-close.md) |
 | kalyx/0.2/F03/T04 | COMPLETE | PASS | D1–D4 勾选；kalyx #56、#58（main `4e04876`），CI 46598263148；N38 被杀死；PR 用 2/3；纳入 CD-12、CD-21；[开工](../history/kalyx/2026-11-30-f03-t04-start.md)、[批 1](../history/kalyx/2026-11-30-f03-t04-batch1.md)、[结案](../history/kalyx/2026-11-30-f03-t04-close.md) |
 | kalyx/0.2/F03/T05 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 3 kalyx #63（证明）、#65（main `fec9952`）：共享算法、求值与夹具；PR 用 4/5，完整门 0/1；纳入 CD-13、CD-16、CD-32（OD-C11–OD-C14）；[开工](../history/kalyx/2026-11-30-f03-t05-start.md)、[批 2](../history/kalyx/2026-12-01-f03-t05-batch2.md)、[批 3](../history/kalyx/2026-12-01-f03-t05-batch3.md) |
-| kalyx/0.2/F03/T06 | PLANNED | NOT RUN | 队列第 23 位 |
-| kalyx/0.2/F04/T00 | PLANNED | NOT RUN | 队列第 22 位 |
-| kalyx/0.2/F04/T01 | PLANNED | NOT RUN | 队列第 25 位 |
-| kalyx/0.2/F04/T02 | PLANNED | NOT RUN | 队列第 30 位 |
-| kalyx/0.2/F05/T00 | PLANNED | NOT RUN | 队列第 29 位 |
+| kalyx/0.2/F03/T06 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F04/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F04/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F05/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F05/T01 | COMPLETE | PASS | D1–D3 勾选；kalyx #55（main `0906e1a`），CI 46563901586；PR 用 1/1；登记 CD-43–CD-45；[开工](../history/kalyx/2026-11-30-f05-t01-start.md)、[结案](../history/kalyx/2026-11-30-f05-t01-close.md) |
-| kalyx/0.2/F06/T00 | PLANNED | NOT RUN | 队列第 27 位 |
-| kalyx/0.2/F06/T01 | PLANNED | NOT RUN | 队列第 33 位 |
-| kalyx/0.2/F06/T02 | PLANNED | NOT RUN | 队列第 36 位 |
-| kalyx/0.2/F06/T03 | PLANNED | NOT RUN | 队列第 37 位 |
-| kalyx/0.2/F07/T00 | PLANNED | NOT RUN | 队列第 38 位 |
-| kalyx/0.2/F08/T00 | PLANNED | NOT RUN | 队列第 40 位；关闭后核对阶段门、打 `v0.2.0` |
+| kalyx/0.2/F06/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F06/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F06/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F06/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F07/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F08/T00 | PLANNED | NOT RUN | 未开工；关闭后核对阶段门、打 `v0.2.0` |
 | kalyx/0.2/V00/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #23、#24、#26（main `a9e8382`），形式化收口运行 42959307789 `VERIFIED`；PR 用 3/6，完整门 1/2；[开工](../history/kalyx/2026-11-08-v00-t00-start.md)、[结案](../history/kalyx/2026-11-10-v00-t00-close.md) |
 | kalyx/0.2/V00/T01 | COMPLETE | PASS | D1–D4 勾选（本机核对，D3 经负责人认可）；完整门 0；PR 用 1/1（casxi-build）；发现 CD-10、CD-11；[开工](../history/kalyx/2026-11-10-v00-t01-start.md)、[结案](../history/kalyx/2026-11-11-v00-t01-close.md) |
-| kalyx/0.2/V00/T02 | PLANNED | NOT RUN | 队列第 39 位 |
+| kalyx/0.2/V00/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/V01/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #45–#48，收口运行 43664145282；PR 用 4/4，完整门 1/2；登记 CD-24–CD-30；[开工](../history/kalyx/2026-11-14-v01-t00-start.md)、[结案](../history/kalyx/2026-11-14-v01-t00-close.md)、审查 [kxrv3](../history/kalyx/2026-11-14-v01-t00-review-kxrv3.md)–[kxrv7](../history/kalyx/2026-11-14-v01-t00-review-kxrv7.md) |
 | kalyx/0.2/V02/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #42–#44（main `a7f9b4e`），收口运行 43575829404；PR 用 3/3，完整门 1/2；登记 CD-18–CD-22；[开工](../history/kalyx/2026-11-13-v02-t00-start.md)、[批 1](../history/kalyx/2026-11-13-v02-t00-batch1.md)、[批 2](../history/kalyx/2026-11-14-v02-t00-batch2.md)、[结案](../history/kalyx/2026-11-14-v02-t00-close.md) |
 | kalyx/0.2/V02/T01 | COMPLETE | PASS | D1–D6 勾选；kalyx #51、#52（main `e4270e8`），收口运行 45567236844；PR 用 2/3，完整门 1/2；登记 CD-32–CD-34；[开工](../history/kalyx/2026-11-24-v02-t01-start.md)、[结案](../history/kalyx/2026-11-24-v02-t01-close.md)、审查 [kxrv8](../history/kalyx/2026-11-24-v02-t01-review-kxrv8.md) |
@@ -81,12 +81,10 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 ## 下一步
 
-按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。负责人 2026-11-08 指定同一会话并行推进 `kalyx/0.2/F00/T00` 与 `kalyx/0.2/V00/T00`，2026-11-10 同意同一会话持有 `kalyx/0.2/F00/T02`，三者都已 COMPLETE；2026-11-10 又指定同一会话同时开工 `kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01` 与 `kalyx/0.2/F01/T00`（TS-17 中负责人另行指定的例外，F00/T01 是一条线另持有的决策任务），三者也都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F03/T00` 与 `kalyx/0.2/F03/T01`（同一例外，两条线），两者都已 COMPLETE；2026-11-11 又指定同一会话同时开工 `kalyx/0.2/F01/T01` 与 `kalyx/0.2/F01/T02`（同一例外，两条线），两者都已 COMPLETE；2026-11-12 负责人指示推进 `kalyx/0.2/F03/T02`（活动位第 1 位），已 COMPLETE；2026-11-13 负责人指示推进 `kalyx/0.2/F00/T03`（活动位第 1 位），已 COMPLETE；同日又指示推进 `kalyx/0.2/V02/T00`（活动位第 1 位），并允许同一会话在其证明阶段并行开工 `kalyx/0.2/V01/T00`（TS-17 中负责人另行指定的例外，两行的规格 PR 串行合并），`kalyx/0.2/V02/T00` 已于 2026-11-14 COMPLETE；`kalyx/0.2/V01/T00` 由负责人 2026-11-13 指示同一会话开工，2026-11-14 开工（D4 先经 [计划变更](../history/kalyx/2026-11-14-v01-t00-plan-change.md)），同日 COMPLETE；负责人 2026-11-14 决定 A2 规格行的规格 PR 串行合并，每行在前一行的收口运行 VERIFIED 之后合并（`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00` 在 `kalyx/0.2/V01/T00` 之后，CD-23）；2026-11-15 负责人指示推进 `kalyx/0.2/F03/T03`（活动位第 1 位），已 COMPLETE；其余各项开工前先写开工记录。2026-11-30 负责人指定同一会话同时开工 `kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03` 与 `kalyx/0.2/F05/T01`（同一例外，三条线，OD-C07），三者都已 COMPLETE。
+按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。
 
-1. `kalyx/0.2/F03/T05`（IN PROGRESS）：批 4 → B1–B3 与组件表，合并后 CI 与收口运行；剩余预算 ≤1 PR，完整门 ≤1。
-2. `kalyx/0.2/F01/T04`（PLANNED）：验收依赖都已 COMPLETE，开工前先写开工记录；预算 ≤3 PR。
-
-`kalyx/0.2/F05/T01` 与 `kalyx/0.2/F03/T04` 已于 2026-11-30 结案（[F05/T01](../history/kalyx/2026-11-30-f05-t01-close.md)、[F03/T04](../history/kalyx/2026-11-30-f03-t04-close.md)），`kalyx/0.2/F01/T03` 已于 2026-12-01 结案（[F01/T03](../history/kalyx/2026-12-01-f01-t03-close.md)）；第 22–40 位中其余未结案的条目，验收依赖都未满足，队列中再没有其他可执行的条目，活动位只有上列两项。
+1. `kalyx/0.2/F03/T05`（活动，已开工）：批 4，D5、D6；剩余预算 L，≤5 PR、完整门 ≤1，用 4、0。
+2. `kalyx/0.2/F01/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
 

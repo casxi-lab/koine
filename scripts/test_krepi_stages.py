@@ -1830,9 +1830,10 @@ class StatusRows(Fixture, unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_the_constant_lists_the_pages_not_yet_rewritten(self):
+        # Batch 2 of koine/0.2/G01/T00 rewrote kalyx 0.2 and removed it; batches 3 and 4 remove kosmo 0.1 and kyto 0.1.
         self.assertEqual(check_krepi_stages.UNREWRITTEN_STATUS_PAGES, {
-            Path('progress/projects/kalyx-0.2.md'), Path('progress/projects/kosmo-0.1.md'),
-            Path('progress/projects/kyto-0.1.md'), Path('progress/projects/krepi-0.1.md')})
+            Path('progress/projects/kosmo-0.1.md'), Path('progress/projects/kyto-0.1.md'),
+            Path('progress/projects/krepi-0.1.md')})
 
     def test_a_task_note_names_no_queue_position(self):
         original = dict(self.docs)
@@ -2072,6 +2073,21 @@ class NextSteps(Fixture, unittest.TestCase):
             with self.subTest(written=written):
                 self.docs = dict(original)
                 self.replace(ROWS_STATE, item, written)
+                self.assertEqual(self.errors(), [
+                    f"{ROWS_STATE}:{self.line('1. ')}: 下一步 item 1 is not n. `<Task ID>`（<tags>）：<criteria>；剩余预算 "
+                    f"<size>，<cap>，用 <n>。 {ROWS_RULE}"])
+
+    def test_a_budget_with_two_caps_gives_both_uses(self):
+        # A budget of several caps (a kalyx task: PRs and full gate runs) gives the uses in the order of the caps.
+        item = '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。'
+        written = '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 4，D5、D6；剩余预算 L，≤5 PR、完整门 ≤1，用 4、0。'
+        self.replace(ROWS_STATE, item, written)
+        self.assertEqual(self.errors(), [])
+        original = dict(self.docs)
+        for wrong in ('用 4、。', '用 4，0。', '用 4、0 个。', '用 4/0。', '用 、0。'):
+            with self.subTest(wrong=wrong):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, written, written.replace('用 4、0。', wrong))
                 self.assertEqual(self.errors(), [
                     f"{ROWS_STATE}:{self.line('1. ')}: 下一步 item 1 is not n. `<Task ID>`（<tags>）：<criteria>；剩余预算 "
                     f"<size>，<cap>，用 <n>。 {ROWS_RULE}"])

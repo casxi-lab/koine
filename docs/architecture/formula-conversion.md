@@ -75,5 +75,5 @@ projects: [kalyx, kosmo]
 | N4 | 扩展只加不改：新的结果种类按名写出；已有种类的字段数不变；新信息以新的行种类或行尾的新字段出现 | 各版的 P0；0.1.0 的错误行已写“以后的种类按名写出”（`kalyx@f9ca441:docs/semantics.md:293-295`） | 已接受。0.2 的 `value`、`state`、`error` 三种行的字段与各栏写法同 0.1，错误消息的措辞除外（见 R2）；新信息放在新增的两种行（`kalyx@fb5f365:docs/semantics.md:270-271`；消息的例外见 ADR-0038 的 D2 中“哪种行”一条） | Y01 |
 | N5 | 近似值的显示：十进制中点与半径，或写明精度的有理端点，带保证等级与数学状态 | 0.3，P0 与 A0 的 `approx` | 留到 kalyx 0.3 实例化；kosmo 届时按 ADR-0033 的 B33 提出 | Y07 |
 | N6 | 引擎版本可确定：作业结果能确定是哪个 kalyx 版本产生的 | 0.3 的 O-CLI（其缓存键规范含引擎版本的取法，待 kalyx 0.3 实例化时定） | kalyx 一侧留到 0.3 实例化；Job 协议怎样携带归 krepi | Y01 |
-| N7 | 摘要：P1 的摘要以深度或项数为参数，标为不可往返 | 0.7，P1（摘要的出处是 CAS 域研究 `docs/research/cas-target/p-interchange.md:51`） | 留到 kalyx 0.7 实例化 | Y09、Y12 |
+| N7 | 摘要：P1 的摘要以深度或项数为参数，标为不可往返 | 0.7，P1（摘要的出处是 CAS 域研究 `casxi-build@c0168637:docs/research/cas-target/p-interchange.md:51`） | 留到 kalyx 0.7 实例化 | Y09、Y12 |
 | N8 | 函数的输出名：P1 的输出名槽登记后，与 kosmo 在 0.7 之前自维护的映射对照 | 0.7，P1 | 留到 kalyx 0.7 实例化 | Y02、Y12 |
