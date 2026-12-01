@@ -3,8 +3,8 @@ FM01	1	生产代码（核心）	kernel/src/objects.rs、kernel/src/objects/ 下�
 FM02	1	同上	同上	净增	+1,400–+2,200	+3,300	D2–D6	新文件，净增与插入相同；两种读数都报
 FM03	1	测试（核心）	kernel/src/objects/tests.rs 与 kernel/src/objects/tests/	插入行	2,500–4,000	6,000	D1–D5	表 FT 的 FT01、FT04–FT22；27 个向量 224 个用例的重放与结果文件；契约测试义务的各条（检查 2–5 的边界、allocations、代次、守恒的性质测试与独立模型、每个错误逐字段不变）
 FM04	1	编译失败用例	kernel/compile-fail/objects-*.toml	插入行	70–120	180	D6	OBP 守卫 1–3 的 7 个用例
-FM05	1	资格用例	verification/qualification/ 下的 crate、cases.json 与其移植记录	插入行	60–300	450	D6	KD-294 的一例与 PR 中对照出的其他新写法
-FM06	1	文档	docs/porting/objects.md、objects 契约（paths、OPEN 的两行 code、计划中标记）、proof.md 与架构页、FV 中因本 PR 不实的句子，KD-300 的两句	插入行	250–500	750	D5、D6	第 15 条；功能文档与因它而改的文档另计 FM11
+FM05	1	资格用例与子集规范	verification/qualification/ 下的 crate 与 cases.json，其移植记录 docs/porting/verification-qualification.md；xtask/src/formal/qualify.rs 中测试 the_committed_case_list_is_frozen 的冻结用例名单与计数（负责人第 235 项）；docs/conventions/provable-subset.md 的 Constructs the tools do not support 一节（负责人第 234、236 项）	插入行	60–300	740（负责人第 234 项，2026-12-01 计划变更按批 1 的实测 645 重定，原 450）	D6	KD-294 的一例与 PR 中对照出的其他新写法；DV1–DV3 三种被拒写法的用例 shared-table-read、shared-table-join、shared-storage-lengths，替代写法由 table-of-mut-slices 记录；冻结名单与计数随用例增加（先例 krepi 69da63e）；规范新加的一点写观察到的工具（固定版本）、三种被拒写法、诊断、替代写法与资格用例，没有对应的 CAS 项目用例名（同该节 fdt 与 page-tables 两点）；移植记录只为新加的用例写条目，自 krepi 69da63e 漏记的 6 个不补（KD-306）
+FM06	1	文档	docs/porting/objects.md、objects 契约（paths、OPEN 的两行 code、计划中标记）、proof.md 与架构页、FV 中因本 PR 不实的句子，KD-300 的两句；verification/open.json（由契约的 OPEN 表重新生成，第 14 条；2026-12-01 计划变更补列）	插入行	250–500	750	D5、D6	第 15 条；功能文档与因它而改的文档另计 FM11
 FM07	1	核心根文件	kernel/src/lib.rs	插入行	1–5	7	D6	pub mod objects
 FM08	2	生产代码（板）	kernel/boards/qemu-virt/src 的非测试文件与测试镜像	插入行	300–700	1,050	D1、D6	默认记录、启动接线（编码记录、validate_capacities、划出 8 次分配、ObjectTable::new）、main.rs 的 image::object_storage、FT02 与 FT03 的镜像
 FM09	2	同上	同上	净增	+250–+650	+975	D1、D6	main.rs 有改动，两种读数都报
