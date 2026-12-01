@@ -1,0 +1,4 @@
+id	operation	input	expected	work	storage	note
+B01	带余除法（ $\mathbb{Q}$）	$(x^5 - 3x^2 + 1/2) / (2x^2 + 1)$	商与余式照 O01	实测	实测	-
+B02	Euclid GCD（ $\mathbb F_7$）	$x^4 - 1$ 与 $x^3 + 2x^2 + 2x + 1$	首一 GCD	实测	实测	-
+B03	逐系数映射（ $\mathbb{Q} \to \mathbb F_7$）	$x^3/2 + x/3 + 5$； $5 + x/3 + x^2/7$	像的多项式；NotInDomain，在建出 $5$ 与 $x/3$ 的像之后（restore 入口的 mark）	实测	实测	按次数递增遍历
