@@ -229,10 +229,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   too) unless the toggle 含归档 beside the input is on (it is off when the page loads), and marks
   legacy documents. `search.json` (`extractor/search.ts`) has no text for frozen and archived
   documents, nor for any entity of a frozen or archived project (`Project.state`: system, cas and
-  kyma), so the palette finds these by their id and title only, with the toggle on or off. A
-  history record's text is capped at a fixed 1024 bytes; the whole file is checked against a
-  budget of 5,500,000 bytes (`SEARCH_BUDGET`), the diagnostic `search-budget` (info within it,
-  warning over it).
+  kyma), so the palette finds these by their id and title only, even with the toggle on (frozen
+  and archived documents, as above, only with it on). A history record's text is capped at a
+  fixed 1024 bytes; the whole file is checked against a budget of 5,500,000 bytes
+  (`SEARCH_BUDGET`), the diagnostic `search-budget` (info within it, warning over it).
 - Entity pages show the document an entity was read from by its source's repository and path: only
   an entity whose `src.repo` is koine's (`casxi-build`) takes the koine document at its `src.path`,
   so a component or section of an implementation repository never shows a koine document that has

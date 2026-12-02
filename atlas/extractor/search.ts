@@ -18,9 +18,9 @@
 // first appearance, and the terms of the id and title left out. A text over its cap (UTF-8 bytes,
 // looser for tasks with their criteria; for history records RECORD_TEXT, fixed at 1024 bytes so a
 // larger budget does not fill up with record text) keeps its beginning and then its rarest terms
-// across the texts of all entities and documents, title-only ones included (`selectPieces`). The whole file is checked against SEARCH_BUDGET
-// (the diagnostic search-budget, a warning when over). The site builds the MiniSearch index from
-// these in a Web Worker (src/data/search.ts).
+// across the texts of all entities and documents, title-only ones included (`selectPieces`). The
+// whole file is checked against SEARCH_BUDGET (the diagnostic search-budget, a warning when over).
+// The site builds the MiniSearch index from these in a Web Worker (src/data/search.ts).
 
 import { HIDDEN_LIFECYCLES, type DocFields, type Entity, type EntityId, type EntityKind, type ProjectId, type ProjectState, type SearchDoc } from '../shared/model.ts';
 import { selectPieces, termPieces, tokenize } from './lib/search-terms.ts';
