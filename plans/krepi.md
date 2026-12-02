@@ -140,7 +140,7 @@
 - **规模上限的读法**：开工记录“预算与批次”中的行数上限表写明每一行按净增（插入减删除）还是按插入行计，生产代码、测试与文档各按哪种；批次与关闭记录报告两种读数（负责人 2026-11-22 定、2026-11-23 定由本条写进，KD-250，[决策记录](../progress/history/krepi/2026-11-23-v01-t01-decision.md)）。
 - **条文对应**：TS 规则中指向 System 的部分与 krepi 对各条的读法，见 [任务边界规则](../docs/governance/task-scoping.md#读法表) 读法表的 krepi 一列，现行读法以该表为准（[ADR-0059](../docs/decisions/0059-koine-ts-reading-table.md)）。表中写不下的是下面两条子条，TS-16、TS-19 两格各链接一条：
   - [以证明约束功能开发](../docs/governance/proof-development.md) 的条文与 [触发检查](../docs/governance/proof-development.md#触发检查) 中点名的 system 任务：新建的 S 级重验或再资格任务行建在当前阶段的 V 里程碑；操作号登记的检查指 `krepi/0.1/F04/T00` D2 的清单一致性检查；`unsafe` 站点与未证生产函数的登记缺失由 `krepi/0.1/V00/T09` D1 的覆盖棘轮（`verification/open.json`）拒绝，`system/V04/T05` 的义务字段读作 `open.json` 的条目字段，拒绝未登记 `unsafe` 站点的独立检查在目标全集 0.3「证明：启动、板级汇编与 unsafe 站点」交付，交付前由 PR 审查核对；门状态文件读作 `krepi/0.1/V00/T05` D3 的豁免记录加 `krepi/0.1/V00/T08` 的常设重验；并发契约指 `krepi/0.1/F01/T06` 的 SMP 设计规则；Pi 5 固件升级后的复验按护栏 7 以 `krepi/0.1/F00/T04` 的版本登记表为准，新任务行建在当前阶段的 F 里程碑。触发检查第 8–12 行直接写 krepi 任务（第 12 行由拆分 `krepi/0.1/F00/T04` 的计划变更新增，其余由 0.1 计划变更新增）。
-  - TS-19：状态行第 4 列不超过 300 字符照原文（`scripts/check-docs.py` 核对）。“每批历史记录一个文件，不超过约 8 KB”在 krepi 读作参考值、不是上限：开工记录与批次、关闭、决定记录都不设硬上限；冻结的长清单（分母清单、逐项的盘点与处置明细）放进 `progress/data/krepi-0.1/` 的表，由记录链接；记录超过约 8 KB 时在记录中写明原因（负责人 2026-11-20 定由计划变更定读法、2026-11-23 选照现行做法写，KD-234，[决策记录](../progress/history/krepi/2026-11-23-v01-t01-decision.md)）。
+  - TS-19：状态行第 4 列不超过 300 字符照原文（`scripts/check-docs.py` 核对）。记录长度照原文：超过 8 KiB 给警告、超过 16 KiB 不通过（[ADR-0073](../docs/decisions/0073-koine-record-size.md) 决策 5）；此前读作参考值、超出时写明原因的读法（负责人 2026-11-20 定由计划变更定读法、2026-11-23 选照现行做法写，KD-234，[决策记录](../progress/history/krepi/2026-11-23-v01-t01-decision.md)）只适用于生效日之前的记录。冻结的长清单（分母清单、逐项的盘点与处置明细）照旧放进 `progress/data/krepi-0.1/` 的表，由记录链接。
 
 ### 护栏
 

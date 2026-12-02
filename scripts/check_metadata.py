@@ -31,6 +31,9 @@ koine@commit:path:lines (or casxi-build@…) with that repo@commit one of baseli
 repository's file is pinned. The key is optional, left out when nothing is listed, and used from CONTEXT_FROM on:
 start records written before that day were not backfilled and do not carry it.
 
+Dated records from SIZE_FROM on are measured (TS-19, ADR-0073): more than SIZE_WARNING bytes is a warning, more than
+SIZE_LIMIT bytes an error; the file is counted whole, front matter included. Earlier records are not measured.
+
 Research, architecture, governance and product pages carry front matter of their own kinds (ADR-0057,
 docs/governance/metadata.md#研究架构治理与产品): a file is one of these four kinds when the category table of
 docs/governance/documents.md places it in the category of that name and it is not frozen material, which carries
@@ -87,6 +90,12 @@ REQUIRED_FROM = datetime.date(2026, 11, 13)
 CONTEXT_FROM = datetime.date(2026, 11, 19)
 # At most this many context entries (ADR-0056 decision 5); large Markdown files are listed by section anchors.
 CONTEXT_LIMIT = 20
+# The day after the merge of ADR-0073 (decisions 1 and 2). Dated records from this day on are measured in bytes of
+# the file (UTF-8, front matter included): above SIZE_WARNING a warning, above SIZE_LIMIT an error. Long tables go to
+# data files under progress/data/, which are not records. Records dated earlier are not measured and not rewritten.
+SIZE_FROM = datetime.date(2026, 12, 2)
+SIZE_WARNING = 8 * 1024
+SIZE_LIMIT = 16 * 1024
 # History directories whose dated records carry front matter (all of them since the record backfill;
 # the list of proposals without front matter went with the proposal backfill, ADR-0042 decision 14).
 RECORD_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "koine", "kyma", "maintenance")
@@ -1128,6 +1137,22 @@ def legacy_stop(doc: Document, text: str) -> bool:
     return written_before_metadata(doc.relative) and bullet is not None and bool(LEGACY_STOP_BULLET.match(bullet))
 
 
+def record_size(relative: Path, text: str) -> tuple[str | None, str | None]:
+    """The error or the warning for the size of a dated record (TS-19, ADR-0073 decisions 1 and 2): records dated
+    SIZE_FROM or later over SIZE_LIMIT bytes are an error, over SIZE_WARNING bytes a warning; earlier ones pass."""
+    found = DATED_FILE.fullmatch(relative.name)
+    if not found or datetime.date(int(found[1]), int(found[2]), int(found[3])) < SIZE_FROM:
+        return None, None
+    size = len(text.encode("utf-8"))
+    remedy = ("write one line of evidence per criterion, move long tables and frozen lists to a data file under "
+              "progress/data/ and leave run details to the PR (TS-19, ADR-0073; docs/governance/metadata.md#历史记录)")
+    if size > SIZE_LIMIT:
+        return f"{relative}: the record has {size} bytes, more than {SIZE_LIMIT} (16 KiB); {remedy}", None
+    if size > SIZE_WARNING:
+        return None, f"{relative}: the record has {size} bytes, more than {SIZE_WARNING} (8 KiB); {remedy}"
+    return None, None
+
+
 def check_layout(doc: Document, text: str, size: int) -> None:
     """The lines after the block: an empty line, the criteria line and an empty line for batch, close,
     stop and decision records, then the H1. A stop record written before ADR-0042 may have no criteria
@@ -1313,6 +1338,10 @@ def validate_metadata(root: Path, texts: dict[Path, str],
             continue
         doc = check_document(ctx, relative, text, place, data)
         errors.extend(doc.errors)
+        if place == "record":
+            error, warning = record_size(relative, text)
+            errors.extend([error] if error else [])
+            warnings.extend([warning] if warning else [])
         if doc.kind == "adr" and not doc.template and not doc.errors:
             adrs.append(doc)
         if place == "record" and (not doc.errors or doc.kind in meta.ticking_kinds):
