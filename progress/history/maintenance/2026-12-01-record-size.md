@@ -6,9 +6,9 @@ adrs: [ADR-0073]
 
 # 2026-12-01：记录的体量上限与发现的分级（ADR-0073）
 
-- 日期：2026-12-01（America/Los_Angeles）；负责人的要求与决定在 UTC 2026-12-02 01:18Z 至 01:30Z。
+- 日期：2026-12-01（America/Los_Angeles）；负责人的要求与决定在 UTC 2026-12-02 01:18Z 至 02:18Z。
 - 执行：会话 calculator-d1（不在任何线上）在 `worktrees/koine/record-size`（分支 `docs/koine-record-size`，基点 main@`036c1059`）中执行，照 `koine-plan-change` 的 ADR 一节与 ADR-0072 的线外先例；不对应任务行，不占活动位，不计入任务预算（ADR-0073 执行与证据）。
-- 依据的文件：`art:` 指项目组工件目录 `artifacts/koine-data-layer-2026-12-01/`（不入库）。原话与题面以 `art:record-overhead/owner-record-overhead.json` 为准（SHA-256 `67d4727208916dd1b941d3056735d0cec59023b63b99d34a0c64bb0e04dea919`）；量值的复现脚本 `art:record-overhead/measure.sh`（SHA-256 `2a27ea5bf3670f4a0c4c16f50c037fb2e9357747b540b4e6f49d50d6d0153f00`），输出 `art:record-overhead/measure-output.txt`（SHA-256 `27918a713d322adfcd55de4f303b3831eb97199af89ea9cc2e871c7cdda30663`）。
+- 依据的文件：`art:` 指项目组工件目录 `artifacts/koine-data-layer-2026-12-01/`（不入库）。原话与题面以 `art:record-overhead/owner-record-overhead.json` 为准（SHA-256 `b6692bfb85fc305ec385acba36ee1ffbfe962856569709cc2878212f88ac0e26`）；量值的复现脚本 `art:record-overhead/measure.sh`（SHA-256 `2a27ea5bf3670f4a0c4c16f50c037fb2e9357747b540b4e6f49d50d6d0153f00`），输出 `art:record-overhead/measure-output.txt`（SHA-256 `27918a713d322adfcd55de4f303b3831eb97199af89ea9cc2e871c7cdda30663`）。
 - 检查：check-docs 与 `scripts/test_check_metadata.py`、`scripts/test_krepi_stages.py`，结果见 PR。
 
 ## 负责人的要求与决定
@@ -26,11 +26,13 @@ adrs: [ADR-0073]
    - 第 1 题选“放进第 1 项的 PR (Recommended)”（过渡规则）；未选“不放，全部等 0.3”。
    - 第 2 题选“放进一个数据文件，不计入上限 (Recommended)”；未选“整个文件都计入”“不计 YAML 头与表格”。
 
+5. 第 4 轮（02:18:13Z 回答）：第 1 题选“合并日的次日”，**不是推荐项**（推荐的是“固定为 12-03”，与各线按 12-03 的安排一致）；第 2 题选“批准，CI 通过后由你合并 (Recommended)”，未选“先不合，我要先看 PR”。
+
 题面与选项说明的全文在上列 JSON 中。第 1 轮选项说明中的“304 KB”与第 2 轮选项中“中位数约 12 KB”是起草时读了未更新的工作区所致，实为 465,093 与 8,864 字节（`art:input-record-overhead.md` 第 1 节的更正）。
 
 ## 改动
 
-ADR-0073，以及它“执行与证据”一节所列的规则页、模板、skill、两个检查脚本与测试、ADR-0016 与 ADR-0071 页首的注记。`SIZE_FROM` 与 `SEVERITY_FROM` 在合并时改为合并日的次日。
+ADR-0073，以及它“执行与证据”一节所列的规则页、模板、skill、两个检查脚本与测试、ADR-0016 与 ADR-0071 页首的注记。`SIZE_FROM` 与 `SEVERITY_FROM` 为合并日（2026-12-01）的次日 2026-12-02（第 4 轮第 1 题）；合并前已告知 koine 线与 krepi 线它们 12-02 的记录要照新规则写。
 
 ## 征询与审查
 

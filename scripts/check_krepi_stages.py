@@ -170,7 +170,7 @@ ASSIGNEES = re.compile(rf"—|{ASSIGNEE}(?:、{ASSIGNEE})*")
 # Entries dated SEVERITY_FROM or later (the day after the merge of ADR-0073, as check_metadata.SIZE_FROM) are high or
 # medium findings: the 发现 cell starts with （高） or （中）. Low findings are one line in the record and are not
 # registered (ADR-0073 decisions 6 and 7); earlier entries are not graded, the data-layer version (0.3) moves them.
-SEVERITY_FROM = datetime.date(2026, 12, 3)
+SEVERITY_FROM = datetime.date(2026, 12, 2)
 SEVERITY = ("（高）", "（中）")
 ENTRY_DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
 # The states of a findings entry and the table each belongs in (ADR-0070 decisions 14 and 15, OD-D94).

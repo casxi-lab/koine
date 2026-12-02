@@ -14,10 +14,10 @@ basis: [progress/history/maintenance/2026-12-01-record-size.md]
 
 - 日期：2026-12-01（America/Los_Angeles）；负责人的要求与决定作于 2026-12-01。
 - 编号：0073。写作时 main（`036c1059`）上最大的编号是 0072；本机各 koine worktree 与 origin 的分支中没有占用 0073 的草稿。数据层那一版（0.3）的范围 ADR 取 0074，叠在本 PR 上（koine#805），在本 PR 之后合并。
-- 状态：已采纳（经负责人批准后合并）。负责人的回答在 UTC 2026-12-02 01:18Z 至 01:30Z。标“负责人已定”的直接来自依据中写明题号的回答；标“规则推出”的由回答或现行规则推出，所依的写在标签里；标“设计定，随本 ADR 审阅”的是起草或按征询、审查改正时自定、没有单独提问的写法，负责人批准本 ADR 即接受，也可以逐条否决。
+- 状态：已采纳（经负责人批准后合并）。负责人的回答在 UTC 2026-12-02 01:18Z 至 02:18Z。标“负责人已定”的直接来自依据中写明题号的回答；标“规则推出”的由回答或现行规则推出，所依的写在标签里；标“设计定，随本 ADR 审阅”的是起草或按征询、审查改正时自定、没有单独提问的写法，负责人批准本 ADR 即接受，也可以逐条否决。
 - 后续变更：暂无。
-- 依据：`art:` 指项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/koine-data-layer-2026-12-01/`（不入库）。负责人的原话、提问工具的题面、全部选项与说明以 `art:record-overhead/owner-record-overhead.json` 为准（从会话 calculator-d1 的记录逐字取出，SHA-256 `67d4727208916dd1b941d3056735d0cec59023b63b99d34a0c64bb0e04dea919`），逐条摘录在 [维护记录](../../progress/history/maintenance/2026-12-01-record-size.md)，下文写作“第 n 轮第 k 题”；量值在 `art:input-record-overhead.md`（SHA-256 `b93200e4667a3822ddfc001b5c27f291312b90f56c0b6980cfbfd9be05611219`）第 1 节；五条线的征询答复全文在 `art:record-overhead/consult-replies.md`（SHA-256 `24b8c7fbe216db6d5eae6373425ccd199cddd5c09f99b9274249c24082f824ec`），下文写作“某线的答复”。
-- 关系：修订 [ADR-0016](0016-system-task-scoping.md) 决策 1 采用的 TS-08 与 TS-19 的原文；修订 [ADR-0071](0071-koine-krepi-ledger-retirement.md) 决策 8；两处的页首注记随本 PR 加入。补充 [ADR-0042](0042-document-metadata.md) 决策 16（发现登记的表），表的列不变。各 ADR 的正文不改。TS 条文与它在各项目的读法由负责人直接决定（第 1–3 轮），被改到的页面所属各线在征询中都同意；本 ADR 不是 koine 任务统一读法的例外做法，不另登 OD-D。
+- 依据：`art:` 指项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/koine-data-layer-2026-12-01/`（不入库）。负责人的原话、提问工具的题面、全部选项与说明以 `art:record-overhead/owner-record-overhead.json` 为准（从会话 calculator-d1 的记录逐字取出，SHA-256 `b6692bfb85fc305ec385acba36ee1ffbfe962856569709cc2878212f88ac0e26`），逐条摘录在 [维护记录](../../progress/history/maintenance/2026-12-01-record-size.md)，下文写作“第 n 轮第 k 题”；量值在 `art:input-record-overhead.md`（SHA-256 `b93200e4667a3822ddfc001b5c27f291312b90f56c0b6980cfbfd9be05611219`）第 1 节；五条线的征询答复全文在 `art:record-overhead/consult-replies.md`（SHA-256 `24b8c7fbe216db6d5eae6373425ccd199cddd5c09f99b9274249c24082f824ec`），下文写作“某线的答复”。
+- 关系：修订 [ADR-0016](0016-system-task-scoping.md) 决策 1 采用的 TS-08 与 TS-19 的原文；修订 [ADR-0071](0071-koine-krepi-ledger-retirement.md) 决策 8；两处的页首注记随本 PR 加入。补充 [ADR-0042](0042-document-metadata.md) 决策 16（发现登记的表），表的列不变。各 ADR 的正文不改。TS 条文与它在各项目的读法由负责人直接决定（第 1–4 轮），被改到的页面所属各线在征询中都同意；本 ADR 不是 koine 任务统一读法的例外做法，不另登 OD-D。
 - 基线：koine main@`036c1059`。
 - 公开性：本 ADR 与所改的页都在私有的 koine 仓库中，不写进公开仓库。
 
@@ -33,7 +33,7 @@ basis: [progress/history/maintenance/2026-12-01-record-size.md]
 ### 体量
 
 1. **上限（负责人已定，第 2 轮第 3 题，不是推荐项；适用的范围为设计定，随本 ADR 审阅）。** `progress/history/` 中以日期开头的记录（`check_metadata.RECORD_DIRS` 的各目录，含归档目录中的），整个文件的字节数（UTF-8，含 YAML 头）超过 8 KiB（8,192）给警告，超过 16 KiB（16,384）不通过；各种类的记录都适用，模板、ADR 与数据文件不量。`scripts/check_metadata.py` 核对。
-2. **生效（规则推出：背景第 2 项，存量不改写；常量的写法同 `CONTEXT_FROM`）。** 只核对文件名日期不早于 `SIZE_FROM` 的记录；`SIZE_FROM` 是本 PR 合并日的次日。日期都按 America/Los_Angeles，同 [文档元数据](../governance/metadata.md#引用的写法) 日期一行（krepi 线的答复）。
+2. **生效（负责人已定，第 4 轮第 1 题“合并日的次日”，不是推荐项；存量不改写为规则推出：背景第 2 项；常量的写法同 `CONTEXT_FROM`）。** 只核对文件名日期不早于 `SIZE_FROM` 的记录；`SIZE_FROM` 是本 PR 合并日的次日，本 PR 于 2026-12-01 合并，即 2026-12-02。日期都按 America/Los_Angeles，同 [文档元数据](../governance/metadata.md#引用的写法) 日期一行（krepi 线的答复）。
 3. **长表（负责人已定，第 3 轮第 2 题；所含的种类与写法为设计定，随本 ADR 审阅）。** 长表与冻结的清单（分母清单、逐项的盘点与处置明细、逐条的读法与停止条件）写成 `progress/data/<阶段>/` 下的 TSV、登进该目录的 README，记录写路径、条目数与 SHA-256；数据文件不计入上限。逐条读法与停止条件按 krepi 线的答复加入：krepi 开工记录的体量主要在这些正文。
 4. **瘦写法（负责人已定，第 1 轮第 1 题“记录硬上限加瘦模板 (Recommended)”，所选的说明为“每条判据只写一行证据链接，CI 编号、时间戳和逐提交表格都指向 PR”；例外为规则推出：TS-01、TS-06）。** 每条判据写一行结论与证据链接；逐提交的表、CI 运行编号、标签与时刻留在 PR。例外：判据、规则页（如 [证明驱动开发规范](../governance/proof-development.md) 的每周运行记录）、交付计划、阶段计划或开工记录冻结的读法要求写进记录的项（如运行编号与用时）照写，作该条的一行证据；要求写进记录的长表写成第 3 条的数据文件、由记录链接，即算照写（kalyx、kosmo、kyto 三线的答复）。规则写在 TS-19 与 [文档元数据](../governance/metadata.md#历史记录) 的“体量”一段，模板与 `koine-record` skill 链接它。
 5. **TS-19 与读法表（负责人已定，第 2 轮第 3 题：上限不再是参考值，是对 OD-D102 的改判）。** TS-19 原文改写为第 1–4 条；读法表 TS-19 一行的 krepi 与 koine 两格改为照原文：koine 一格不再写“长度”一条（修订 ADR-0071 决策 8）；krepi 一格与交付计划的“条文对应”子条不再读作参考值，KD-234 的读法只适用于生效日之前的记录。kalyx、kosmo、kyto 三格不改，它们的精简规则比本条严，照旧适用。
@@ -51,6 +51,7 @@ basis: [progress/history/maintenance/2026-12-01-record-size.md]
 - 第 2 轮第 2 题未选“完整流程，交给 koine 线”“完整流程，本会话做”。
 - 第 2 轮第 3 题未选“8 KB，沿用 TS-19 (Recommended)”与“12 KB”。
 - 第 3 轮第 1 题未选“不放，全部等 0.3”；第 2 题未选“整个文件都计入”“不计 YAML 头与表格”。
+- 第 4 轮第 1 题未选“固定为 12-03 (Recommended)”：与五条线按 12-03 安排的 12-02 记录一致；所选使 koine 线与 krepi 线 12-02 的记录照新规则写，合并前已告知两线。
 
 ## 未改变的事项
 
@@ -72,4 +73,4 @@ basis: [progress/history/maintenance/2026-12-01-record-size.md]
 
 ## 执行与证据
 
-本 ADR 随线外的 koine#804 合入（第 2 轮第 2 题），同一 PR 改 TS-08、TS-19 与读法表两格、krepi 交付计划的“条文对应”子条、`docs/governance/metadata.md`、批次记录与开工记录的模板、`koine-record` skill、`scripts/check_metadata.py` 与 `scripts/check_krepi_stages.py` 及其测试，加 ADR-0016、ADR-0071 页首的注记与 [维护记录](../../progress/history/maintenance/2026-12-01-record-size.md)。不属任何任务，不计入任务预算。征询了五条线，审查一轮 L1（两名代理），负责人批准后合并；合并时把 `SIZE_FROM` 与 `SEVERITY_FROM` 改为合并日的次日，快进 `skills-live`，并把合并提交告知五条线与数据层的会话。
+本 ADR 随线外的 koine#804 合入（第 2 轮第 2 题），同一 PR 改 TS-08、TS-19 与读法表两格、krepi 交付计划的“条文对应”子条、`docs/governance/metadata.md`、批次记录与开工记录的模板、`koine-record` skill、`scripts/check_metadata.py` 与 `scripts/check_krepi_stages.py` 及其测试，加 ADR-0016、ADR-0071 页首的注记与 [维护记录](../../progress/history/maintenance/2026-12-01-record-size.md)。不属任何任务，不计入任务预算。征询了五条线，审查一轮 L1（两名代理），负责人批准后合并；负责人以第 4 轮第 2 题批准合并（“批准，CI 通过后由你合并 (Recommended)”）；`SIZE_FROM` 与 `SEVERITY_FROM` 为 2026-12-02，合并后快进 `skills-live`，并把合并提交告知五条线与数据层的会话。
