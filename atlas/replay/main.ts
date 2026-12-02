@@ -798,7 +798,7 @@ export async function measureActive(heads: Heads, treeC: Tree, project: ReplayPr
 // ------------------------------------------------------------------------------------------------
 // Text output
 
-const pct =(s: Share) => `${s.percent === null ? '-' : `${s.percent.toFixed(2)}%`} (${s.covered}/${s.counted})`;
+const pct = (s: Share) => `${s.percent === null ? '-' : `${s.percent.toFixed(2)}%`} (${s.covered}/${s.counted})`;
 const num = (v: number | null) => (v === null ? '-' : String(v));
 const pairText = (c: PairCounts) => `pairs counted ${c.counted}, own ${c.own}, routine ${c.routine}, unreadable ${c.unreadable}`;
 
