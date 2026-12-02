@@ -1,7 +1,7 @@
 // The candidates command (candidates/main.ts, `npm run candidates`): the backfill values of the four
 // document kinds' front matter (kind, date, baseline, codes) and of the 承接任务 column, read from an
 // existing bundle; text or --json (shared/candidates.ts); exit codes 0, 1 (--page not a current
-// stage status page) and 2 (usage, no bundle); the same output on every run.
+// stage status page), 2 (usage, no bundle) and 3 (any other failure); the same output on every run.
 //
 // Inputs: a bundle built here and written to a temporary directory, with the rules pages
 // tests/fixtures/lib/metadata.md (koine 10790da4) and tests/fixtures/lib/documents.md (koine
@@ -498,6 +498,24 @@ describe('output, exit codes and runs', () => {
     const shardless = await candidates(['four-kinds', '--data', broken], env());
     expect([shardless.code, shardless.stdout]).toEqual([2, '']);
     expect(shardless.stderr).toMatch(/docs\/gone\.json is missing/);
+  });
+
+  it('exits 3 on any other failure, with the message and the stack trace (DD-96)', async () => {
+    // A finding of a current stage status page without 建议归属 (Finding.owner), which assignees reads.
+    const broken = writeBundle(join(tmp.dir, 'no-owner'));
+    const core = JSON.parse(readFileSync(join(broken, 'core.json'), 'utf8')) as Core;
+    for (const e of core.entities) if (e.id === 'DD-10') delete (e as { owner?: string }).owner;
+    writeFileSync(join(broken, 'core.json'), JSON.stringify(core));
+    const r = await candidates(['assignees', '--data', broken], env());
+    expect(r.code).toBe(3);
+    expect(r.stdout).toBe('');
+    const [message, first, ...rest] = r.stderr.split('\n');
+    expect(message).toMatch(/undefined/);
+    expect(first).toBe(`TypeError: ${message}`);
+    expect(rest[0]).toMatch(/^\s+at /);
+    // From the entry point too: the exit status is 3, not Node's 1 for an exception.
+    const e = await exec(TSX, ['candidates/main.ts', 'assignees', '--data', broken], { ...process.env, CASXI_REPOS: repos });
+    expect([e.code, e.stdout, e.stderr.split('\n')[0]]).toEqual([3, '', message]);
   });
 
   it('writes the same bytes on every run, also as the entry point', async () => {

@@ -2,8 +2,8 @@
 // read from an existing bundle. Each kind of segment, in each way it is written, with a task that
 // has it and one that does not; the order of the segments; the cap (exactly at it, one byte over,
 // cut at a whole line, a multi-byte line, a one-line segment that does not fit); text and --json
-// output (the types of shared/slice.ts); exit codes 0, 1 (unknown id, not a task) and 2 (usage
-// errors, no bundle). Inputs: small bundles built here (core.json and text shards); CASXI_REPOS is
+// output (the types of shared/slice.ts); exit codes 0, 1 (unknown id, not a task), 2 (usage
+// errors, no bundle) and 3 (any other failure). Inputs: small bundles built here (core.json and text shards); CASXI_REPOS is
 // an empty directory, so no repository is read. Context entries and pointers: context.test.ts.
 
 import { execFile } from 'node:child_process';
@@ -541,6 +541,24 @@ describe('the slice entry point', () => {
     const usage = await exec(TSX, ['slice/main.ts', T02, '--bogus', '--data', data]);
     expect(usage.code).toBe(2);
     expect(usage.stdout).toBe('');
+  });
+
+  it('exits 3 on any other failure, with the message and the stack trace (DD-96)', async () => {
+    // A task entity without the records it lists.
+    const broken = await bundle('no-records', ENTITIES.map(e => {
+      if (e.id !== T01) return e;
+      const { records: _, ...rest } = e as unknown as Record<string, unknown>;
+      return rest as unknown as Entity;
+    }), DOCS);
+    const r = await slice([T01, '--data', broken], ENV);
+    expect(r.code).toBe(3);
+    expect(r.stdout).toBe('');
+    const [message, first, ...rest] = r.stderr.split('\n');
+    expect(message).toMatch(/undefined/);
+    expect(first).toBe(`TypeError: ${message}`);
+    expect(rest[0]).toMatch(/^\s+at /);
+    const e = await exec(TSX, ['slice/main.ts', T01, '--data', broken]);
+    expect([e.code, e.stdout, e.stderr.split('\n')[0]]).toEqual([3, '', message]);
   });
 
   it('runs when the script is named through a symbolic link', async () => {

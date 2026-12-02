@@ -277,7 +277,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   krepi, kalyx, kosmo or kyto; a backticked path with a `/`, read in the repository of the task's
   project in its row and of the record's directory (`progress/history/<project>/`) in a record,
   never in a koine record (so a path a record quotes from a frozen tree is read as the record's
-  repository's); the `artifacts` and `context` entries of those repositories; and, in the row
+  repository's); the `artifacts` and `context` entries of those repositories (an entry's lines,
+  `:<line>` or `:<first>–<last>`, are not part of its path); and, in the row
   only, `<name> 组件` or `` `<name>` 组件`` (a component name of the task's repository, any case,
   not `architecture`) or `` `<dir>` 组件``. A path resolves at the head read, whatever commit it
   names: a component file, a component directory or a path inside one; else, as the end of a
@@ -478,7 +479,9 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
   names nothing (one line on standard error, nothing on standard output); 2 on a usage error (an
   unknown command, option, edge kind, direction or level, or an option of another command) or when
   there is no bundle (`core.json`, and `backlinks.json` for `backlinks`, missing, unreadable, or
-  not JSON of a bundle's shape).
+  not JSON of a bundle's shape); 3 on any other failure, such as an entity or an edge of the bundle
+  without a field the command reads: nothing on standard output, and on standard error the
+  exception's message on one line, then its stack trace.
 - Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 5,900 entities
   (`core.json` about 10 MB) each command takes 0.2–0.4 s, the first run after a while up to about
   0.6 s.
@@ -513,7 +516,8 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
      extractor reads from 建议归属.
   7. `component`: sections of the components the task names (`Task.components`, in that order;
      see "Components a task names" above), one section per segment, read through git at the
-     commit the bundle read (`Section.src.sha`); see below.
+     commit the bundle read (`Section.src.sha`); first those that a cut or dropped `context`
+     segment gives; see below.
   8. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
      row, its status row and one line of each of its records (as in 4).
   9. `context`: the entries of the `context` key of the task's latest start record, in the order
@@ -528,18 +532,27 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   anchor is read as written after the `#`, percent-escapes decoded, without the characters at its
   end that no GitHub anchor has (an anchor holds only letters, marks, numbers, `-` and `_`), so
   `…/contract.md#scope,` and `…#scope。` name `scope`. A section inside one already taken is not
-  taken again, nor one the `context` segments give: the same repository and path, the whole file
-  or the same anchor, whatever commit the entry names. Within a component, the sections by heading
-  come first, then those by anchor, each in file order (`contract.md`, `requirements.md`,
-  `specification.md`, `proof.md`, `docs/architecture.md`) and by line. A segment's `id` is the
-  section id, with its `component` and `take` (`heading` or `anchor`). A section git cannot give is
+  taken again, nor one that a `context` segment kept whole within the cap gives: the same
+  repository and path, the whole file or the same anchor, whatever commit the entry names (an
+  entry that names lines gives no section). Within a component, the sections by heading come
+  first, then those by anchor, each in file order (`contract.md`, `requirements.md`,
+  `specification.md`, `proof.md`, `docs/architecture.md`) and by line. Ahead of all of them come
+  the sections that a `context` segment cut or dropped by the cap gives (koine 0.1's DD-109): in
+  the order of the `context` key, for an anchor the section with it, for a whole file its sections
+  that would be taken by heading or by anchor, by line. These can only push later `context`
+  segments out of the cap, never bring one back, so the layer is recomputed with the segments kept
+  whole until they stay the same (at most once per entry). The cut `context` segments are still
+  listed as truncated or dropped. The cost: the sections taken back come before the others, which
+  the cap may then cut or drop. A segment's `id` is the section id, with its `component` and
+  `take` (`heading`, `anchor`, or `context` for a section taken back). A section git cannot give is
   not a segment but a `component` pointer that says why: the repository has no checkout, the commit
   or the file is not in it, or the file at that commit is shorter than the section. The JSON's
   `components` lists each component the task names, with its refs (`TaskComponent.refs`) and the
   number of sections taken (segments and pointers).
 - Lifecycles (the documents' `lifecycle`, see above; nothing changes for a bundle without them): a
-  context entry that names a frozen or archived document is not expanded but listed as a `context`
-  pointer with its lifecycle and the note that the default reading leaves such documents out; a
+  context entry that names a frozen or archived document, pinned to a commit or not, is not
+  expanded but listed as a `context` pointer with its lifecycle and the note that the default
+  reading leaves such documents out; a
   `context` segment or a pointer of a legacy document carries `lifecycle` and its `successor`s, and
   a pointer to a frozen or archived document its `lifecycle`. Only documents of the bundle have a
   lifecycle: another koine file a context entry names is read through git as before. The other
@@ -549,15 +562,19 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   `docs/governance/documents.md#生命周期`: lifecycles do not change the two layers).
 - Context entries (the 上下文条目 of koine's `docs/governance/metadata.md`): a koine path, or
   another repository's `<repository>@<commit>:<path>`, either followed by `#` and the anchor of a
-  Markdown heading. An entry gives the whole file, or the section from the heading with that
-  anchor up to the line before the next heading of the same or a higher level (else the end of the
-  file). A koine document the bundle holds is read from the bundle, with the bundle's headings;
-  any other file through git: a koine file (`atlas/`, scripts, any file the bundle does not hold)
-  at the head the bundle read, which for a worktree bundle is the working tree's HEAD, so a file
-  changed or added only in the working tree is read as committed, or not at all; another
-  repository's file at the commit the entry names. Anchors are GitHub's (`lib/slug.ts`, with the
-  headings of `lib/md.ts`), percent-encoded ones too. An entry that cannot be read is not a
-  segment but a `context` pointer that says why: no heading has the anchor, the repository has no
+  Markdown heading, or instead by lines, `:<line>` or `:<first>–<last>` (`-` too); a koine file
+  that names lines is pinned, `koine@<commit>:<path>:<lines>` (`casxi-build@` before the rename).
+  The extractor splits the lines from the path (`HistoryRecord.context`). An entry gives the
+  whole file, the section from the heading with that anchor up to the line before the next heading
+  of the same or a higher level (else the end of the file), or the lines it names. A koine
+  document the bundle holds is read from the bundle, with the bundle's headings; any other file
+  through git: a koine file (`atlas/`, scripts, any file the bundle does not hold) at the head the
+  bundle read, which for a worktree bundle is the working tree's HEAD, so a file changed or added
+  only in the working tree is read as committed, or not at all; a pinned koine file, whether the
+  bundle holds it or not, and another repository's file at the commit the entry names. Anchors are
+  GitHub's (`lib/slug.ts`, with the headings of `lib/md.ts`), percent-encoded ones too. An entry
+  that cannot be read is not a segment but a `context` pointer that says why: no heading has the
+  anchor, the file at that commit has fewer lines than the entry names, the repository has no
   checkout (or the bundle did not read it), the commit is not in the checkout, or the path is not
   a file at that commit. The key is not read at all, and the output says so, when the bundle's
   start-record template (`templates/task-start.md`) has no `context` key in its front matter: the
@@ -566,9 +583,13 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   entry's path is dropped (`./plans/koine.md` is `plans/koine.md`).
 - Pointers: what the segments (all of them, before the cap) cite, each once, in the order first
   cited, without the text: its title, path, commit and size in bytes. In this order:
-  - `adr`: an ADR named by its number (`ADR-0056`) or by a link to its file.
+  - `adr`: an ADR named by its number (`ADR-0056`) or by a link to its file, or whose file a
+    backticked citation pinned to a commit names (`koine@<commit>:<path>` or
+    `casxi-build@<commit>:<path>`, lines or an anchor after it), as a link to the path does.
   - `architecture`, `research`: a koine document under `docs/architecture/` or `docs/research/`
-    that a link or a backticked path names; an archived one by its original path.
+    that a link or a backticked path names, pinned to a commit or not; an archived one by its
+    original path. A pinned citation is read as its path at the head the bundle read; the commit
+    it names is not looked up.
   - `contract`: a `contract.md` below a directory of krepi, kalyx, kosmo or kyto, named as
     `<repository>@<commit>:<path>`, by a GitHub file link, or as a backticked path on a plan or
     status page; it is read through git (its size, and its first H1 as the title) at the commit
@@ -583,7 +604,8 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   Files a context entry names, at any commit, are not `adr`, `architecture`, `research` or
   `contract` pointers. Limits: links are read in koine documents only (relative ones from the
   document's directory) and only inline links (`[text](target)`) and GitHub URLs, not reference
-  links; ADR numbers and backticked document paths are read in koine documents only, a
+  links; ADR numbers and backticked document paths, pinned or not, are read in koine documents
+  only, a pinned citation outside backticks not at all, a
   `<repository>@<commit>:<path>` or a GitHub link to a contract in every segment; the backlinks of
   the bundle (`backlinks.json`) are not read. Repositories are the
   local checkouts the extractor reads (`$CASXI_REPOS/<repository>`, else under `$REPOSITORY_ROOT`),
@@ -609,7 +631,7 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   the commit is abbreviated to 7 characters (a pointer without one has no `@<commit>`); `<size>`
   is `<bytes> bytes`, for a truncated segment the lines and bytes kept of the whole, for a pointer of
   unknown size `unknown bytes`; a record's line ends with its kind, day and file size; a
-  `component` segment's line ends with `; <component>, by <heading or anchor>`, and a `component`
+  `component` segment's line ends with `; <component>, by <heading, anchor or context>`, and a `component`
   pointer has the same before its note; a pointer has its title when it has one and its note when
   it has one (a `component` pointer always has one). Before the line `pointers`, each component
   the task names is a line `component  <component>  <n> sections; <ref>, <ref>, …` (`1 section`
@@ -629,7 +651,9 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   the output); 1 when the argument is not a task of the bundle (an unknown id or the id of another
   kind of entity: one line on standard error, nothing on standard output); 2 on a usage error or
   when there is no bundle (`core.json`, or a shard it needs, missing, unreadable or not of a
-  bundle's shape, or without a line the slice quotes).
+  bundle's shape, or without a line the slice quotes); 3 on any other failure, such as a task
+  entity without a field the command reads: nothing on standard output, and on standard error
+  the exception's message on one line, then its stack trace.
 - Golden samples: `npm run slice:golden -- --data <dir>` cuts from a real bundle a small one with
   only what the slices of four closed tasks (one per implementation project) read, and writes it
   and their text and JSON slices to `tests/fixtures/slice/`; the test compares the command with
@@ -791,11 +815,13 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
   several tasks (a range counts as the tasks in it). On a page without the column the one task is
   that reading's inference, not the cell's assignment: the reading also takes as named a task the
   cell names for another reason, such as not among its criteria (不属于 X 的判据), a time (在 X 之后),
-  an example opened by 如, an aside in brackets or a record link, and koine 0.1, the one page with
-  the column, has rows whose column is `—` where the reading names a task. Such a row is
-  `mechanical` only in that the reading alone gives it; `koine/0.1/C00/T02` checks each row before
-  writing it (its D2). On a page whose register has the 承接任务 column, the cell as written is
-  `written` and the row says whether it matches the candidate (`matches` or `differs`).
+  an example opened by 如, an aside in brackets or a record link, and pages with the column have
+  rows whose column is `—` where the reading names a task. Such a row is `mechanical` only in that
+  the reading alone gives it; `koine/0.1/C00/T02` checks each row before writing it (its D2). On a
+  page whose register has the 承接任务 column, the cell as written is `written` and the row says
+  whether it matches the candidate (`matches` or `differs`). All five current stage status pages
+  (koine, krepi, kalyx, kosmo and kyto) have the column in their findings register and its 已处置
+  table, so the reading of a page without it applies to none of them now.
 - Text output: a header line `target`, `field`, `candidate`, `basis`, then one line per row with
   those four fields, separated by tabs (inside a field, each run of white space, tabs and line
   breaks included, is one space, and there is none at either end). `target` is the document's path
@@ -816,8 +842,9 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
 - Exit status: 0 with the rows, also when some need the owner or there are none; 1 when `--page` is
   not a current stage status page of the bundle (one line on standard error that lists them,
   nothing on standard output); 2 on a usage error (`--page` with `four-kinds` included) or when
-  there is no bundle. Any other failure (git, or an entity of the bundle without a field the
-  command reads) ends with Node's status 1 and a stack trace on standard error.
+  there is no bundle; 3 on any other failure (git, or an entity of the bundle without a field the
+  command reads): nothing on standard output, and on standard error the exception's message on one
+  line, then its stack trace.
 
 ## Deployment
 

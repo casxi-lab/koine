@@ -11,7 +11,9 @@
 // or with --json one object of the types in shared/query.ts. Exit code 0 when the argument names
 // an entity (whatever the answer holds), 1 when it names nothing (one line on standard error,
 // nothing on standard output), 2 on a usage error (an unknown edge kind or level included) or when
-// there is no bundle (a file it reads is missing, unreadable, not JSON or not of a bundle's shape).
+// there is no bundle (a file it reads is missing, unreadable, not JSON or not of a bundle's shape),
+// 3 on any other failure, such as an entity or edge of the bundle without a field it reads (nothing
+// on standard output; the message on one line, then the stack trace, on standard error).
 //
 // The bundle is the directory given by --data, else the ATLAS_DATA_OUT environment variable, else
 // public/data (where `npm run sync` writes it); relative paths are resolved from the cwd. Only
@@ -145,6 +147,20 @@ export function dataDir(data: string | undefined, env: Readonly<Record<string, s
 
 /** A bundle file that cannot be read or parsed, or is not of a bundle's shape (exit code 2). */
 export class NoBundleError extends Error {}
+
+/** The exit code of a failure that is neither a usage error, nor a missing bundle, nor an argument that names nothing. */
+export const OTHER_FAILURE = 3;
+
+/**
+ * The run of a command that failed otherwise (exit code 3; 0.1's DD-96): nothing on standard
+ * output; on standard error, the exception's message on one line, then its stack trace. The query,
+ * slice and candidates commands end so, rather than with Node's status 1 for an exception.
+ */
+export function otherFailure(e: unknown): { code: number; stdout: string; stderr: string } {
+  const message = e instanceof Error ? e.message : String(e);
+  const stack = e instanceof Error && e.stack !== undefined ? `${e.stack}\n` : '';
+  return { code: OTHER_FAILURE, stdout: '', stderr: `${message.replace(/\s*\n\s*/g, ' ')}\n${stack}` };
+}
 
 export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** The top level only: enough for the indexes and the answers not to fail on another JSON file. */
@@ -304,8 +320,16 @@ export interface QueryRun {
   stderr: string;
 }
 
-/** `npm run query` with `argv` (the arguments after the script) and `env`. */
+/** `npm run query` with `argv` (the arguments after the script) and `env`; any other failure is exit code 3. */
 export async function query(argv: readonly string[], env: Readonly<Record<string, string | undefined>> = process.env): Promise<QueryRun> {
+  try {
+    return await runQuery(argv, env);
+  } catch (e) {
+    return otherFailure(e);
+  }
+}
+
+async function runQuery(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): Promise<QueryRun> {
   let opts: QueryOptions;
   try {
     opts = parseQueryArgs(argv);

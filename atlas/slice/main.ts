@@ -7,14 +7,16 @@
 // in shared/slice.ts (SegmentKind): the task's plan row, the shared-criteria blocks it names, its
 // status row, its last three records, the owner decisions and findings that are its, sections of
 // the components it names (by the headings of COMPONENT_HEADINGS and by the anchors its references
-// write), its dependencies' rows and records, and the entries of its latest start record's
-// `context` key. The layer's size is the UTF-8 bytes of the segments' lines, each with its
-// newline; over CAP, segments are kept in order while they fit, the first that does not fit is cut
-// after its last whole line within the cap (dropped when not even one line fits) and every later
-// one is dropped. The pointer layer lists, without their text, the ADRs, architecture and research
-// documents and contracts the segments cite (all of them, before the cap), and the component
-// sections and context entries that could not be read. The components the task names come with the
-// number of sections taken of each (Slice.components).
+// write; first those that a context segment cut or dropped by the cap gives), its dependencies'
+// rows and records, and the entries of its latest start record's `context` key (a file, a section,
+// or lines, `:<line>` or `:<first>–<last>`, at the commit the entry names). The layer's size is the
+// UTF-8 bytes of the segments' lines, each with its newline; over CAP, segments are kept in order
+// while they fit, the first that does not fit is cut after its last whole line within the cap
+// (dropped when not even one line fits) and every later one is dropped. The pointer layer lists,
+// without their text, the ADRs, architecture and research documents and contracts the segments
+// cite (all of them, before the cap), and the component sections and context entries that could
+// not be read. The components the task names come with the number of sections taken of each
+// (Slice.components).
 // Lifecycles are those the bundle's documents carry (koine's docs/governance/documents.md): a context
 // entry naming a frozen or archived document is a pointer, not a segment; segments and pointers of
 // legacy documents name their successors, pointers of frozen and archived ones say so.
@@ -23,7 +25,9 @@
 // truncated one too), 1 when the argument is not a task of the bundle (one line on standard error,
 // nothing on standard output), 2 on a usage error or when there is no bundle (core.json or a text
 // shard it needs missing, unreadable, not JSON or not of a bundle's shape, or without a line the
-// layer quotes). A file that git cannot give is never an error: it is noted in the output.
+// layer quotes), 3 on any other failure (nothing on standard output; the message on one line, then
+// the stack trace, on standard error). A file that git cannot give is never an error: it is noted
+// in the output.
 //
 // The bundle is the directory given by --data, else the ATLAS_DATA_OUT environment variable, else
 // public/data (where `npm run sync` writes it), as for the query command; relative paths are
@@ -42,14 +46,14 @@ import type {
   DependencyPart, NoteReason, PointerKind, SectionTake, SegmentKind, Slice, SliceComponent, SliceContext, SliceNote, SlicePointer, SliceSegment,
 } from '../shared/slice.ts';
 import { buildAtlas, isDoc, type Atlas } from '../src/data/atlas.ts';
-import { componentIndex, taskComponents, type ComponentIndex, type OwnRecord, type TaskRefs } from '../extractor/component-refs.ts';
+import { componentIndex, taskComponents, type AnchorRef, type ComponentIndex, type OwnRecord, type TaskRefs } from '../extractor/component-refs.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
 import { parseMd } from '../extractor/lib/md.ts';
 import { isRepo, repoDir } from '../extractor/lib/repos.ts';
 import { normalizeFragment } from '../extractor/lib/slug.ts';
 import { CONTRACT_REPOS, DOC_ORDER } from '../extractor/sources/contracts.ts';
-import { dataDir, isCore, isObject, NoBundleError, readBundleFile } from '../query/main.ts';
+import { dataDir, isCore, isObject, NoBundleError, otherFailure, readBundleFile } from '../query/main.ts';
 
 /** The environment a run reads (`--data` defaults, where the repositories are). */
 export type Env = Readonly<Record<string, string | undefined>>;
@@ -275,9 +279,16 @@ export function linkTarget(from: string, url: string): string | undefined {
   return p === '.' || p.startsWith('../') || p === '..' ? undefined : p;
 }
 
-/** A backticked path: without a leading `./`, a `#anchor` or a `:<line>` / `:<first>–<last>` suffix. */
+/** A koine file pinned to a commit, as citations write it: `koine@<commit>:` or `casxi-build@<commit>:` before the path. */
+const PINNED_KOINE = /^(?:koine|casxi-build)@[0-9a-f]{7,40}:/;
+
+/**
+ * A backticked path: without a leading `./`, a `#anchor` or a `:<line>` / `:<first>–<last>` suffix;
+ * a koine file pinned to a commit (`koine@<commit>:<path>`, `casxi-build@<commit>:<path>`) by its
+ * path. Other repositories' `<repository>@<commit>:<path>` are not paths of koine.
+ */
 export function codePath(span: string): string | undefined {
-  const s = span.trim().replace(/^\.\//, '').replace(/#.*$/s, '').replace(/:\d+(?:[–-]\d+)?$/, '');
+  const s = span.trim().replace(PINNED_KOINE, '').replace(/^\.\//, '').replace(/#.*$/s, '').replace(/:\d+(?:[–-]\d+)?$/, '');
   return s !== '' && !/\s/.test(s) && !s.includes('@') && !s.includes('://') ? s : undefined;
 }
 
@@ -472,12 +483,28 @@ class Slicer {
   async layer(task: Task): Promise<Layer> {
     const own = await this.segments(task);
     const deps = await this.dependencies(task);
-    // The context entries first: the component sections they give are not taken again.
+    // The context entries first: the component sections they give are not taken again while their
+    // segments are kept whole within the cap. An entry that names lines gives no section.
     const ctx: Draft[] = [];
     const noted: SlicePointer[] = [];
     const named = new Set<string>();
-    const context = await this.context(task, ctx, noted, named);
-    const comp = await this.components(task, ctx);
+    const byLines = new Set<Draft>();
+    const context = await this.context(task, ctx, noted, named, byLines);
+    const gives = ctx.filter(d => !byLines.has(d));
+    const anchors = (task.components ?? []).length > 0 ? (await componentRefs(this.atlas, task, this.linesOf)).anchors : [];
+    // The sections a cut or dropped context segment gives come back to item 7, ahead of the others,
+    // and can only push later context segments out of the cap, never bring one back: so recompute
+    // with the context segments kept whole until they stay the same (at most once per entry).
+    let whole: ReadonlySet<Draft> = new Set(gives);
+    let comp = await this.components(task, gives, whole, anchors);
+    for (let n = 0; n < gives.length && comp.components.length > 0; n++) {
+      const segments = applyCap([...own, ...comp.drafts, ...deps, ...ctx]);
+      const first = own.length + comp.drafts.length + deps.length;
+      const kept = new Set(gives.filter(d => whole.has(d) && segments[first + ctx.indexOf(d)].cut === undefined));
+      if (kept.size === whole.size) break;
+      whole = kept;
+      comp = await this.components(task, gives, whole, anchors);
+    }
     const drafts = [...own, ...comp.drafts, ...deps, ...ctx];
     const pointers = [...await this.pointers(drafts, named), ...comp.pointers, ...noted];
     pointers.sort((a, b) => POINTER_ORDER.indexOf(a.kind) - POINTER_ORDER.indexOf(b.kind));
@@ -537,41 +564,54 @@ class Slicer {
 
   /**
    * Item 7: sections of the components the task names (shared/slice.ts, `component`): segments, and
-   * pointers for those git cannot give. `context` holds the context segments, whose files and
-   * sections are not taken again.
+   * pointers for those git cannot give. `gives` are the context segments that give files or
+   * sections (not those of lines), in the order of the key; `whole` those of them kept whole within
+   * the cap. A section a segment of `whole` gives is not taken again; one that only the others give
+   * comes back first, in the order of the key (a whole file's by line), as taken by `context`.
    */
-  private async components(task: Task, context: readonly Draft[]): Promise<{ drafts: Draft[]; pointers: SlicePointer[]; components: SliceComponent[] }> {
+  private async components(
+    task: Task, gives: readonly Draft[], whole: ReadonlySet<Draft>, anchors: readonly AnchorRef[],
+  ): Promise<{ drafts: Draft[]; pointers: SlicePointer[]; components: SliceComponent[] }> {
     const out = { drafts: [] as Draft[], pointers: [] as SlicePointer[], components: [] as SliceComponent[] };
     const names = task.components ?? [];
     if (names.length === 0) return out;
-    // What the context segments give, at any commit: whole files, and sections by anchor.
-    const given = new Set<string>();
-    for (const d of context) given.add(`${d.repo}\0${d.path}${d.anchor !== undefined ? `\0${normalizeFragment(d.anchor)}` : ''}`);
-    const anchors = (await componentRefs(this.atlas, task, this.linesOf)).anchors;
-    const taken: Section[] = [];
-    const skip = (s: Section) => given.has(`${s.src.repo}\0${s.src.path}`) || given.has(`${s.src.repo}\0${s.src.path}\0${s.anchor}`)
-      || taken.some(t => t.src.repo === s.src.repo && t.src.path === s.src.path && t.line <= s.line && s.endLine <= t.endLine);
-    for (const tc of names) {
+    // What a context segment gives, at any commit: the whole file, or the section with its anchor.
+    const gave = (d: Draft, s: Section) => d.repo === s.src.repo && d.path === s.src.path && (d.anchor === undefined || normalizeFragment(d.anchor) === s.anchor);
+    const kept = gives.filter(d => whole.has(d));
+    // Each component's sections in the order they are taken: by heading, then by anchor.
+    const lists = names.map(tc => {
       const c = this.atlas.getAs(tc.component, 'component');
       const sections = (c?.sections ?? []).map(id => this.atlas.getAs(id, 'section')).filter((s): s is Section => !!s);
       const rank = (s: Section) => DOC_ORDER.indexOf(s.doc);
       sections.sort((a, b) => rank(a) - rank(b) || (a.src.path < b.src.path ? -1 : a.src.path > b.src.path ? 1 : 0) || a.line - b.line);
-      const by: [SectionTake, Section[]][] = [
-        ['heading', sections.filter(s => s.depth === 2 && COMPONENT_HEADINGS[s.doc].includes(s.title.trim()))],
-        ['anchor', sections.filter(s => s.depth >= 2 && anchors.some(a => a.component === tc.component && a.repo === s.src.repo && a.path === s.src.path && a.anchor === s.anchor))],
+      const by: [SectionTake, Section][] = [
+        ...sections.filter(s => s.depth === 2 && COMPONENT_HEADINGS[s.doc].includes(s.title.trim())).map(s => ['heading', s] as [SectionTake, Section]),
+        ...sections.filter(s => s.depth >= 2 && anchors.some(a => a.component === tc.component && a.repo === s.src.repo && a.path === s.src.path && a.anchor === s.anchor))
+          .map(s => ['anchor', s] as [SectionTake, Section]),
       ];
-      let n = 0;
-      for (const [take, list] of by) {
-        for (const s of list) {
-          if (skip(s)) continue;
-          taken.push(s);
-          n++;
-          const got = await this.section(tc.component, s, take);
-          if (got.draft) out.drafts.push(got.draft);
-          else out.pointers.push(got.pointer);
-        }
-      }
-      out.components.push({ component: tc.component, refs: tc.refs, sections: n });
+      return { tc, by };
+    });
+    const taken: Section[] = [];
+    const count = new Map<EntityId, number>();
+    const skip = (s: Section) => kept.some(d => gave(d, s))
+      || taken.some(t => t.src.repo === s.src.repo && t.src.path === s.src.path && t.line <= s.line && s.endLine <= t.endLine);
+    const take = async (component: EntityId, s: Section, how: SectionTake) => {
+      if (skip(s)) return;
+      taken.push(s);
+      count.set(component, (count.get(component) ?? 0) + 1);
+      const got = await this.section(component, s, how);
+      if (got.draft) out.drafts.push(got.draft);
+      else out.pointers.push(got.pointer);
+    };
+    for (const d of gives) {
+      if (whole.has(d)) continue;
+      const back = lists.flatMap(({ tc, by }) => by.filter(([, s]) => gave(d, s)).map(([, s]) => ({ component: tc.component, s })));
+      back.sort((a, b) => a.s.line - b.s.line);
+      for (const { component, s } of back) await take(component, s, 'context');
+    }
+    for (const { tc, by } of lists) {
+      for (const [how, s] of by) await take(tc.component, s, how);
+      out.components.push({ component: tc.component, refs: tc.refs, sections: count.get(tc.component) ?? 0 });
     }
     return out;
   }
@@ -600,9 +640,10 @@ class Slicer {
   /**
    * Item 9: the entries of the `context` key of the task's latest start record, appended to `out`
    * as segments; an entry that cannot be read goes to `noted` as a pointer. Every file an entry
-   * names is added to `named` (`<repository>:<document id or path>`).
+   * names is added to `named` (`<repository>:<document id or path>`), and the segments of entries
+   * that name lines to `byLines`.
    */
-  private async context(task: Task, out: Draft[], noted: SlicePointer[], named: Set<string>): Promise<SliceContext> {
+  private async context(task: Task, out: Draft[], noted: SlicePointer[], named: Set<string>, byLines: Set<Draft>): Promise<SliceContext> {
     const template = this.atlas.fileAt(TEMPLATE)?.doc;
     if (!template?.frontMatter || !Object.hasOwn(template.frontMatter, 'context')) {
       return { state: 'skipped', text: `skipped: the front matter of ${TEMPLATE} in the bundle has no context key` };
@@ -620,6 +661,7 @@ class Slicer {
       named.add(got.key);
       if (got.draft) {
         out.push(got.draft);
+        if (entry.line !== undefined) byLines.add(got.draft);
         expanded++;
       } else {
         noted.push(got.pointer);
@@ -634,12 +676,12 @@ class Slicer {
 
   /** One context entry: a segment, or a pointer that says why it is not one. */
   private async contextEntry(e: ContextEntry): Promise<{ key: string; draft: Draft; pointer?: undefined } | { key: string; draft?: undefined; pointer: SlicePointer }> {
-    // koine's documents: the bundle's text and headings.
-    const doc = e.rev === undefined && e.repo === 'casxi-build' ? this.atlas.fileAt(e.path)?.doc : undefined;
-    if (doc) {
+    // koine's documents, named by their id at whatever commit: unpinned, the bundle's text and headings.
+    const doc = e.repo === 'casxi-build' ? this.atlas.fileAt(e.path)?.doc : undefined;
+    if (doc && (e.rev === undefined || (doc.lifecycle && HIDDEN_LIFECYCLES.has(doc.lifecycle)))) {
       const src = { repo: 'casxi-build', path: doc.path, sha: this.sha(doc), bytes: doc.bytes, title: doc.title };
       const key = `casxi-build:${doc.id}`;
-      // A frozen or archived document is not part of the default reading: listed, not expanded.
+      // A frozen or archived document is not part of the default reading: listed, not expanded, pinned or not.
       if (doc.lifecycle && HIDDEN_LIFECYCLES.has(doc.lifecycle)) {
         return {
           key,
@@ -651,8 +693,9 @@ class Slicer {
       }
       return { key, ...this.entrySection(e, src, 'bundle', await this.linesOf(doc), () => doc.headings, lifecycleNote(doc)) };
     }
-    // Anything else through git: koine at the head the bundle read, other repositories at the commit named.
-    const key = `${e.repo}:${e.path}`;
+    // Anything else through git: koine at the head the bundle read, any repository at the commit
+    // named (koine's own files too, `koine@<commit>:<path>:<lines>`).
+    const key = `${e.repo}:${doc?.id ?? e.path}`;
     const rev = e.rev ?? this.head(e.repo);
     const f: GitFile = rev === undefined
       ? { ok: false, note: note('repository-unreadable', `the bundle did not read repository ${e.repo}`) }
@@ -661,28 +704,37 @@ class Slicer {
     let md: ReturnType<typeof parseMd> | undefined;
     const parsed = () => (md ??= parseMd(f.text));
     const src = { repo: e.repo, path: e.path, sha: f.sha, bytes: f.bytes, title: () => parsed().title };
-    return { key, ...this.entrySection(e, src, 'git', f.text.split('\n'), () => parsed().headings) };
+    return { key, ...this.entrySection(e, src, 'git', f.text.split('\n'), () => parsed().headings, lifecycleNote(doc)) };
   }
 
-  /** The entry's lines (`lines` is the whole text split at newlines), or a pointer when its anchor is not found. */
+  /**
+   * The entry's lines (`lines` is the whole text split at newlines): the whole file, the section of
+   * its anchor or the lines it names; or a pointer when the anchor is not found or the file has
+   * fewer lines than it names.
+   */
   private entrySection(
     e: ContextEntry, src: { repo: string; path: string; sha: string; bytes: number; title: string | (() => string | undefined) },
     read: 'bundle' | 'git', lines: string[], headings: () => readonly Heading[], life: ReturnType<typeof lifecycleNote> = {},
   ): { draft: Draft; pointer?: undefined } | { draft?: undefined; pointer: SlicePointer } {
     const last = lineCount(lines);
     let span = { line: 1, endLine: last };
+    const unread = (why: SliceNote): { pointer: SlicePointer } => {
+      const title = typeof src.title === 'function' ? src.title() : src.title;
+      return {
+        pointer: {
+          kind: 'context', id: e.entry, ...(title !== undefined ? { title } : {}), repo: src.repo, path: src.path, sha: src.sha, bytes: src.bytes, ...life,
+          note: why,
+        },
+      };
+    };
     if (e.anchor !== undefined) {
       const s = sectionOf(headings(), e.anchor, last);
-      if (!s) {
-        const title = typeof src.title === 'function' ? src.title() : src.title;
-        return {
-          pointer: {
-            kind: 'context', id: e.entry, ...(title !== undefined ? { title } : {}), repo: src.repo, path: src.path, sha: src.sha, bytes: src.bytes, ...life,
-            note: note('anchor-not-found', `no heading of ${src.path} has the anchor ${e.anchor}`),
-          },
-        };
-      }
+      if (!s) return unread(note('anchor-not-found', `no heading of ${src.path} has the anchor ${e.anchor}`));
       span = s;
+    } else if (e.line !== undefined) {
+      const endLine = e.endLine ?? e.line;
+      if (endLine > last) return unread(note('lines-missing', `${src.path} at ${short(src.sha)} has ${last} lines, fewer than the entry's lines ${range(e.line, endLine)}`));
+      span = { line: e.line, endLine };
     }
     return {
       draft: {
@@ -733,7 +785,9 @@ class Slicer {
         const p = codePath(m[1]);
         if (p === undefined) continue;
         const c = koinePath(p);
-        if (c?.kind === 'doc') add(m.index, c);
+        // A citation pinned to a commit names its file as a link to the same path does: an ADR too.
+        if (PINNED_KOINE.test(m[1].trim())) add(m.index, c);
+        else if (c?.kind === 'doc') add(m.index, c);
         else if (page && PLAN_KINDS.has(page.docKind) && page.project && IMPLEMENTATION.has(page.project) && IS_CONTRACT_PATH.test(p)) {
           add(m.index, { kind: 'contract', repo: page.project, path: p, short: true });
         }
@@ -909,8 +963,16 @@ export interface SliceRun {
   stderr: string;
 }
 
-/** `npm run slice` with `argv` (the arguments after the script) and `env`. */
+/** `npm run slice` with `argv` (the arguments after the script) and `env`; any other failure is exit code 3. */
 export async function slice(argv: readonly string[], env: Env = process.env): Promise<SliceRun> {
+  try {
+    return await runSlice(argv, env);
+  } catch (e) {
+    return otherFailure(e);
+  }
+}
+
+async function runSlice(argv: readonly string[], env: Env): Promise<SliceRun> {
   let opts: SliceOptions;
   try {
     opts = parseSliceArgs(argv);
