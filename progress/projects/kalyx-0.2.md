@@ -13,7 +13,7 @@
 | kalyx/0.2/F00 | COMPLETE | PASS | 基座：全量向量、两项决策与输出规则；4 个任务；T00–T03 COMPLETE |
 | kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00–T03 COMPLETE |
 | kalyx/0.2/F02 | PLANNED | NOT RUN | 函数表达式；6 个任务 |
-| kalyx/0.2/F03 | IN PROGRESS | NOT RUN | 系数域：整数、素域与多项式环；7 个任务；T00–T04 COMPLETE；T05 IN PROGRESS |
+| kalyx/0.2/F03 | IN PROGRESS | NOT RUN | 系数域：整数、素域与多项式环；7 个任务；T00–T05 COMPLETE |
 | kalyx/0.2/F04 | PLANNED | NOT RUN | 有理数域上的精确代数；3 个任务 |
 | kalyx/0.2/F05 | IN PROGRESS | NOT RUN | 数域与 Completeness 类型；2 个任务；T01 COMPLETE |
 | kalyx/0.2/F06 | PLANNED | NOT RUN | 实根与代数数；4 个任务 |
@@ -48,7 +48,7 @@
 | kalyx/0.2/F03/T02 | COMPLETE | PASS | D1–D4 勾选；kalyx #37、#38（main `f715039`），CI 43411128343；PR 用 2/2；[开工](../history/kalyx/2026-11-12-f03-t02-start.md)、[计划变更](../history/kalyx/2026-11-12-f03-t02-plan-change.md)、[批 1](../history/kalyx/2026-11-13-f03-t02-batch1.md)、[结案](../history/kalyx/2026-11-13-f03-t02-close.md) |
 | kalyx/0.2/F03/T03 | COMPLETE | PASS | D1–D4 勾选；kalyx #49（main `af0d54d`），CI 43810127152、43812817840；PR 用 1/1；[开工](../history/kalyx/2026-11-15-f03-t03-start.md)、[结案](../history/kalyx/2026-11-15-f03-t03-close.md) |
 | kalyx/0.2/F03/T04 | COMPLETE | PASS | D1–D4 勾选；kalyx #56、#58（main `4e04876`），CI 46598263148；N38 被杀死；PR 用 2/3；纳入 CD-12、CD-21；[开工](../history/kalyx/2026-11-30-f03-t04-start.md)、[批 1](../history/kalyx/2026-11-30-f03-t04-batch1.md)、[结案](../history/kalyx/2026-11-30-f03-t04-close.md) |
-| kalyx/0.2/F03/T05 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 3 kalyx #63（证明）、#65（main `fec9952`）：共享算法、求值与夹具；PR 用 4/5，完整门 0/1；纳入 CD-13、CD-16、CD-32（OD-C11–OD-C14）；[开工](../history/kalyx/2026-11-30-f03-t05-start.md)、[批 2](../history/kalyx/2026-12-01-f03-t05-batch2.md)、[批 3](../history/kalyx/2026-12-01-f03-t05-batch3.md) |
+| kalyx/0.2/F03/T05 | COMPLETE | PASS | D1–D6 勾选；kalyx #60、#62、#63、#65、#66（main `ef55802`），收口运行 46777718446；PR 用 5/5，完整门 1/1；纳入 CD-13、CD-16、CD-32（OD-C11–OD-C13）；登记 CD-49、CD-52、CD-55、CD-56；[开工](../history/kalyx/2026-11-30-f03-t05-start.md)、[结案](../history/kalyx/2026-12-01-f03-t05-close.md) |
 | kalyx/0.2/F03/T06 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F04/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
@@ -83,8 +83,9 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，kalyx 至多开 2 条线。
 
-1. `kalyx/0.2/F03/T05`（活动，已开工）：批 4，D5、D6；剩余预算 L，≤5 PR、完整门 ≤1，用 4、0。
-2. `kalyx/0.2/F01/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+1. `kalyx/0.2/F01/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+2. `kalyx/0.2/F04/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+3. `kalyx/0.2/F03/T06`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 
 ## 待负责人决定
 
@@ -150,6 +151,8 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | CD-52 | 2026-12-01 | OPEN | `kalyx/0.2/F03/T05` 批 1 | 内外变量同名的嵌套多项式环：`kalyx@5d009bb:verification/Kalyx/Spec/Polynomials/Basic.lean` 的 `PolynomialRing` 接受任何变量名，多项式契约 POL-R01 只按符号名规则检查，POL-R15、FLD-R20 都没有排除 `(ℚ[x])[x]`；按 `PolynomialParentsCompareRingAndVariable` 它与自身同父，与 `(ℚ[y])[x]`、`(ℚ[x])[y]` 都不同父，代数上良定义，但显示与转回项时两个变量无法区分。A2 审查 kxrv11 的负责人事项 1，负责人 2026-12-01 定登记（OD-C14）。 | 第一个从请求或用户输入建嵌套环的任务开工时决定是否在建嵌套环时拒绝与系数环变量同名的变量；0.2 没有这样的入口 | — |
 | CD-53 | 2026-12-01 | OPEN | `kalyx/0.2/F01/T03` 批 4 | 近上限的提前拒绝仍有三类：`kalyx@dc22356:src/number.rs` 中 `Rational::multiply` 的位数上界不计约分；直接缩放中系数的部分积按操作数次序检查；积中另有数以外的因子时和仍先取本原部分。结果放得下时， $(2^{63} y + z)/2^{63}$、 $2 (2^{62} y + z)$、 $2^{63} \cdot 2 \cdot \frac{1}{2} \cdot (y + z)$、 $(2^{63} y + z) \cdot w$ 在 `max_integer_bits` 64 下仍得 ResourceLimit；`kalyx@dc22356:docs/components/terms/contract.md` 的 Near the limits 一条写明；`Rational::add` 的上界不计抵消， $(2^{63} y + z) - (2^{63} y + z)$ 结果为 0 却报 66。另有两处文档偏差：`kalyx@dc22356:src/term/sum.rs:428`（`scaled` 的 rustdoc 说每个积查缩放后数的位数，实际是上界），以及 Near the limits 末句把整数位数的例子放在 `max_nodes` 与 `max_storage_bytes` 之下。 | 数核（上界计入约分与抵消）与项核心：数核或项核心的下一次改动开工时纳入；未排入任务 | — |
 | CD-54 | 2026-12-01 | OPEN | `kalyx/0.2/F01/T03` 批 4 | 大复合次数的有理数主值根在默认限额下可能失败：`rootn(2^4094+1, 4096)` 在宽限额下计 615,148、默认限额得 ResourceLimit(Work)，因为约数搜索照试复合约数（作者决定 D-Q2，`kalyx@dc22356:src/term/root.rs`）；`kalyx@dc22356:docs/architecture.md` 说调用构造器 “normalizes it cheaply”，与此不尽相符；批 3 的范围外观察。 | 项核心（主值根的约数搜索）：`kalyx/0.2/F06/T02`（主值根对象）开工时纳入 | `kalyx/0.2/F06/T02` |
+| CD-55 | 2026-12-01 | OPEN | `kalyx/0.2/F03/T05` 批 4 | 提交信息的检查只读标题一行：`kalyx@ef55802:.githooks/commit-msg` 只核对第一个非空、非注释的行，`kalyx@ef55802:xtask/src/commits.rs:180–188`（`header`）也只取这一行；标题之后不空一行就写正文时两者都放行，而 Git 把整个第一段读作标题。koine 2026-12-01 告知同样的缺口（koine 自己的钩子已于 koine#796 修好，OD-D130 定同名钩子由各线自改）；收紧之后已有历史不会失败。 | kalyx 仓库工具（钩子与 `cargo xtask check` 的 commits 步）：照 koine#796 以维护 PR 改，还是排入任务，由负责人定；未排入任务 | — |
+| CD-56 | 2026-12-01 | OPEN | `kalyx/0.2/F03/T05` 批 4 | 共享算法的结果检查与 GCD 的计费缺少测试：第 1 轮评审的变异 GCD2（Euclid 后续各轮改用带余除法、保留商）与 GCD4（`kalyx@ef55802:src/polynomial/division.rs:433` 的 `monic` 不 `admit` 首一形，不查限额、不计结果费）跑全套测试都存活。RB 中除法与 GCD 两例的存储峰值都由入口处的操作数达到，看不出结果检查；T19 只核对计费的一致性；没有测试钉住 GCD 的工作量。在 $\mathbb{Q}$ 上首一形可能大于最后一个余式。 | 冻结 $\mathbb{Q}$ 上 GCD 的 RB 代表输入时，取结果大于操作数的输入，并钉一例 GCD 工作量，或在开工记录中写明不纳入 | `kalyx/0.2/F04/T00` |
 
 ### 已处置
 
