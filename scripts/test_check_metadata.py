@@ -542,6 +542,33 @@ class MetadataChecks(Harness):
         self.write_start("context: [plans/krepi-0.1.md]\n")
         self.assertAccepted()
 
+    def test_record_size_from_its_date(self):
+        # ADR-0073 decisions 1 and 2: from SIZE_FROM on the whole file counts (UTF-8, front matter included); more than
+        # 8 KiB is a warning, more than 16 KiB an error; records dated earlier are not measured.
+        def sized(size: int) -> str:
+            text = record(BATCH)
+            pad = size - len(text.encode("utf-8"))
+            return text + "甲" * (pad // 3) + "x" * (pad % 3)
+        cases = ((8192, None), (8193, "warning"), (16384, "warning"), (16385, "error"))
+        with mock.patch.object(check_metadata, "SIZE_FROM", datetime.date(2026, 11, 20)):
+            for size, outcome in cases:
+                with self.subTest(size=size):
+                    text = sized(size)
+                    self.assertEqual(len(text.encode("utf-8")), size)
+                    self.write(RECORD, text)
+                    errors, warnings = self.run_check()
+                    self.assertEqual([e for e in errors if "bytes" in e],
+                                     [f"{RECORD}: the record has {size} bytes, more than 16384 (16 KiB); move long "
+                                      "tables to a data file under progress/data/ and leave run details to the PR "
+                                      "(TS-19, ADR-0073)"] if outcome == "error" else [])
+                    self.assertEqual(warnings, [f"{RECORD}: the record has {size} bytes, more than 8192 (8 KiB); move "
+                                                "long tables to a data file under progress/data/ and leave run details "
+                                                "to the PR (TS-19)"] if outcome == "warning" else [])
+        with mock.patch.object(check_metadata, "SIZE_FROM", datetime.date(2026, 11, 21)):
+            self.write(RECORD, sized(40000))
+            errors, warnings = self.run_check()
+            self.assertEqual((errors, warnings), ([], []))
+
     def test_context_only_in_start_records(self):
         # M4
         self.write(RECORD, record(BATCH + "context: [plans/krepi-0.1.md]\n"))
