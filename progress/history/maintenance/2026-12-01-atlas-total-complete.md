@@ -86,4 +86,4 @@ resolves: [OD-D152, OD-D153]
 - R3（低）：“检查”一节 vitest 的数字是作者在 `public/data` 中有数据包时跑的；照 CI 的条件（没有 `public/data`）为 71 个文件通过、4 个跳过，783 例通过、78 例跳过，两种条件都通过。
 - R4（低）：即上面的（低）一行，不处理。
 
-核对对准 `6889f956`，以 7 个变异复核 R1 的改正，并在 `6889f956` 上重跑 typecheck、vitest、build、check-docs 与 `git diff --check`，都通过，结论“通过”，没有改正。检查与 CI 通过之后由会话合并。
+核对对准 `6889f956`，以 7 个变异复核 R1 的改正，并在 `6889f956` 上重跑 typecheck、vitest、build、check-docs 与 `git diff --check`，都通过，结论“通过”，没有改正。协调会话把 main（`26a75c45`，含 koine#813）合进分支（`5147b0f7`，OD-D149 取 main 的、排在 OD-D152 之前；main 自 `ddd65546` 起没有改 `atlas/`），在合并后的头上重跑 check-docs、`git diff --check`、`scripts/` 的 448 例、`ci-extract`（warning 与登记表相符）、`ci-compare`（0 of 19），都通过；`--worktree` 数据包 `active-slot-mismatch` 0，另有 2 条 `od-duplicate`（OD-D152、OD-D153），各提交上的页都只有一行，`ci-extract` 在同一 HEAD 上不报，是回放合 main 提交的读法所致（`koine/0.2/A01/T01` 批 2 的合并提交上同样出现），不登记。检查与 CI 通过之后由会话合并。
