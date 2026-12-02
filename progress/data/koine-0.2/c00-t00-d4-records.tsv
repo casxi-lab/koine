@@ -1,0 +1,56 @@
+record	kind	task	states	class	citations	cited	split
+progress/history/krepi/2026-11-03-f00-t00-start.md	start	krepi/0.1/F00/T00	krepi/0.1/F00/T00=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md	plan-change	-	krepi/0.1/F00/T01=COMPLETE,krepi/0.1/V00/T04=PLANNED,krepi/0.1/V00/T05=COMPLETE	open-other	0	-	-
+progress/history/krepi/2026-11-03-plan-change.md	plan-change	-	krepi/0.1/F00/T06=COMPLETE,krepi/0.1/F00/T07=COMPLETE,krepi/0.1/F01/T07=PLANNED,krepi/0.1/F02/T04=COMPLETE,krepi/0.1/F03/T05=PLANNED,krepi/0.1/F03/T06=PLANNED,krepi/0.1/F03/T07=COMPLETE,krepi/0.1/F03/T08=COMPLETE,krepi/0.1/F03/T09=COMPLETE,krepi/0.1/F03/T10=PLANNED,krepi/0.1/F03/T11=PLANNED,krepi/0.1/F04/T05=PLANNED,krepi/0.1/F04/T06=PLANNED,krepi/0.1/F04/T07=PLANNED,krepi/0.1/F04/T08=COMPLETE,krepi/0.1/F04/T09=PLANNED,krepi/0.1/F04/T10=PLANNED,krepi/0.1/F05/T02=PLANNED,krepi/0.1/V00/T06=COMPLETE,krepi/0.1/V00/T07=COMPLETE,krepi/0.1/V00/T08=PLANNED,krepi/0.1/V00/T09=COMPLETE,krepi/0.1/V00/T10=PLANNED,krepi/0.1/V00/T01=PLANNED,krepi/0.1/V00/T02=PLANNED,krepi/0.1/V00/T03=PLANNED	open-other	0	-	-
+progress/history/krepi/2026-11-04-f00-t01-start.md	start	krepi/0.1/F00/T01	krepi/0.1/F00/T01=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-04-f00-t07-start.md	start	krepi/0.1/F00/T07	krepi/0.1/F00/T07=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-04-f01-architecture-rules.md	plan-change	-	krepi/0.1/F01/T00=COMPLETE,krepi/0.1/F01/T01=COMPLETE,krepi/0.1/F01/T02=COMPLETE,krepi/0.1/F01/T03=COMPLETE,krepi/0.1/F01/T04=COMPLETE,krepi/0.1/F01/T05=PLANNED,krepi/0.1/F01/T06=COMPLETE	open-other	0	-	-
+progress/history/krepi/2026-11-04-f01-t00-start.md	start	krepi/0.1/F01/T00	krepi/0.1/F01/T00=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-04-f01-t01-start.md	start	krepi/0.1/F01/T01	krepi/0.1/F01/T01=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-04-f01-t06-start.md	start	krepi/0.1/F01/T06	krepi/0.1/F01/T06=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-05-f00-t02-start.md	start	krepi/0.1/F00/T02	krepi/0.1/F00/T02=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-05-f00-t03-start.md	start	krepi/0.1/F00/T03	krepi/0.1/F00/T03=COMPLETE	done-start	1	progress/history/krepi/2026-11-05-f00-t03-start.md:48 plans/krepi-0.1.md:219	moves to plans/krepi-0.1-f00.md
+progress/history/krepi/2026-11-05-proof-gate-plan-change.md	plan-change	-	krepi/0.1/F00/T06=COMPLETE,krepi/0.1/F02/T01=COMPLETE,krepi/0.1/F03/T00=IN PROGRESS,krepi/0.1/F03/T04=PLANNED,krepi/0.1/F03/T05=PLANNED,krepi/0.1/F03/T06=PLANNED,krepi/0.1/V00/T00=COMPLETE,krepi/0.1/V00/T05=COMPLETE,krepi/0.1/V00/T06=COMPLETE,krepi/0.1/V00/T07=COMPLETE,krepi/0.1/V00/T08=PLANNED,krepi/0.1/V00/T09=COMPLETE,krepi/0.1/V00/T11=PLANNED,krepi/0.1/V06/T02=PLANNED	open-other	0	-	-
+progress/history/krepi/2026-11-05-v00-t00-start.md	start	krepi/0.1/V00/T00	krepi/0.1/V00/T00=COMPLETE	done-start	1	progress/history/krepi/2026-11-05-v00-t00-start.md:17 plans/krepi-0.1.md:377	moves to plans/krepi-0.1-v00.md
+progress/history/krepi/2026-11-07-v00-t09-start.md	start	krepi/0.1/V00/T09	krepi/0.1/V00/T09=COMPLETE	done-start	1	progress/history/krepi/2026-11-07-v00-t09-start.md:17 plans/krepi-0.1.md:378	moves to plans/krepi-0.1-v00.md
+progress/history/krepi/2026-11-08-f00-t06-start.md	start	krepi/0.1/F00/T06	krepi/0.1/F00/T06=COMPLETE	done-start	1	progress/history/krepi/2026-11-08-f00-t06-start.md:15 plans/krepi-0.1.md:228	moves to plans/krepi-0.1-f00.md
+progress/history/krepi/2026-11-08-f01-t02-start.md	start	krepi/0.1/F01/T02	krepi/0.1/F01/T02=COMPLETE	done-start	1	progress/history/krepi/2026-11-08-f01-t02-start.md:16 plans/krepi-0.1.md:245	moves to plans/krepi-0.1-f01.md
+progress/history/krepi/2026-11-08-f02-t00-start.md	start	krepi/0.1/F02/T00	krepi/0.1/F02/T00=COMPLETE	done-start	1	progress/history/krepi/2026-11-08-f02-t00-start.md:16 plans/krepi-0.1.md:263	moves to plans/krepi-0.1-f02.md
+progress/history/krepi/2026-11-08-plan-change.md	plan-change	-	krepi/0.1/F00/T04=COMPLETE,krepi/0.1/F01/T02=COMPLETE,krepi/0.1/F03/T05=PLANNED,krepi/0.1/F03/T08=COMPLETE,krepi/0.1/F04/T07=PLANNED,krepi/0.1/V00/T04=PLANNED,krepi/0.1/V00/T10=PLANNED,krepi/0.1/V02/T03=PLANNED,krepi/0.1/V03/T01=PLANNED	open-other	0	-	-
+progress/history/krepi/2026-11-09-f00-t08-start.md	start	krepi/0.1/F00/T08	krepi/0.1/F00/T08=COMPLETE	done-start	1	progress/history/krepi/2026-11-09-f00-t08-start.md:15 plans/krepi-0.1.md:229	moves to plans/krepi-0.1-f00.md
+progress/history/krepi/2026-11-09-f01-t02-decisions.md	decision	krepi/0.1/F01/T02	krepi/0.1/F01/T02=COMPLETE	other	1	progress/history/krepi/2026-11-09-f01-t02-decisions.md:66 plans/krepi-0.1.md:245	moves to plans/krepi-0.1-f01.md
+progress/history/krepi/2026-11-09-f01-t03-start.md	start	krepi/0.1/F01/T03	krepi/0.1/F01/T03=COMPLETE	done-start	1	progress/history/krepi/2026-11-09-f01-t03-start.md:16 plans/krepi-0.1.md:247	moves to plans/krepi-0.1-f01.md
+progress/history/krepi/2026-11-09-f02-t04-start.md	start	krepi/0.1/F02/T04	krepi/0.1/F02/T04=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-10-f00-t04-split.md	plan-change	-	krepi/0.1/F00/T04=COMPLETE,krepi/0.1/F02/T02=IN PROGRESS	open-other	0	-	-
+progress/history/krepi/2026-11-10-f03-t07-start.md	start	krepi/0.1/F03/T07	krepi/0.1/F03/T07=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-10-f03-t08-start.md	start	krepi/0.1/F03/T08	krepi/0.1/F03/T08=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-10-f03-t09-start.md	start	krepi/0.1/F03/T09	krepi/0.1/F03/T09=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-10-v00-t06-start.md	start	krepi/0.1/V00/T06	krepi/0.1/V00/T06=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-11-f04-t08-start.md	start	krepi/0.1/F04/T08	krepi/0.1/F04/T08=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-12-v00-t07-start.md	start	krepi/0.1/V00/T07	krepi/0.1/V00/T07=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-13-v00-t05-start.md	start	krepi/0.1/V00/T05	krepi/0.1/V00/T05=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-15-f01-t04-start.md	start	krepi/0.1/F01/T04	krepi/0.1/F01/T04=COMPLETE	done-start	1	progress/history/krepi/2026-11-15-f01-t04-start.md:16 plans/krepi-0.1.md:248	moves to plans/krepi-0.1-f01.md
+progress/history/krepi/2026-11-15-v00-t12-start.md	start	krepi/0.1/V00/T12	krepi/0.1/V00/T12=COMPLETE	done-start	1	progress/history/krepi/2026-11-15-v00-t12-start.md:17 plans/krepi-0.1.md:383	moves to plans/krepi-0.1-v00.md
+progress/history/krepi/2026-11-16-v01-t00-start.md	start	krepi/0.1/V01/T00	krepi/0.1/V01/T00=COMPLETE	done-start	1	progress/history/krepi/2026-11-16-v01-t00-start.md:18 plans/krepi-0.1.md:399	moves to plans/krepi-0.1-v01.md
+progress/history/krepi/2026-11-17-weekly-runs.md	review	-	-	other	1	progress/history/krepi/2026-11-17-weekly-runs.md:25 plans/krepi-0.1.md:31	stays, same line
+progress/history/krepi/2026-11-19-f02-t01-start.md	start	krepi/0.1/F02/T01	krepi/0.1/F02/T01=COMPLETE	done-start	1	progress/history/krepi/2026-11-19-f02-t01-start.md:40 plans/krepi-0.1.md:264	moves to plans/krepi-0.1-f02.md
+progress/history/krepi/2026-11-19-v00-t14-plan-change.md	plan-change	-	krepi/0.1/V00/T14=PLANNED,krepi/0.1/V00/T04=PLANNED	open-other	0	-	-
+progress/history/krepi/2026-11-20-f00-t05-start.md	start	krepi/0.1/F00/T05	krepi/0.1/F00/T05=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-22-v00-t13-start.md	start	krepi/0.1/V00/T13	krepi/0.1/V00/T13=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-23-v01-t01-start.md	start	krepi/0.1/V01/T01	krepi/0.1/V01/T01=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-23-v01-t02-start.md	start	krepi/0.1/V01/T02	krepi/0.1/V01/T02=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-24-f02-t05-start.md	start	krepi/0.1/F02/T05	krepi/0.1/F02/T05=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-26-v00-t15-start.md	start	krepi/0.1/V00/T15	krepi/0.1/V00/T15=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-27-f00-t09-start.md	start	krepi/0.1/F00/T09	krepi/0.1/F00/T09=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-28-f00-t04-start.md	start	krepi/0.1/F00/T04	krepi/0.1/F00/T04=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-28-v00-t16-start.md	start	krepi/0.1/V00/T16	krepi/0.1/V00/T16=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-29-v02-t00-start.md	start	krepi/0.1/V02/T00	krepi/0.1/V02/T00=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-29-v03-t00-start.md	start	krepi/0.1/V03/T00	krepi/0.1/V03/T00=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-29-v04-t00-start.md	start	krepi/0.1/V04/T00	krepi/0.1/V04/T00=COMPLETE	done-start	0	-	-
+progress/history/krepi/2026-11-30-f03-t00-plan-change.md	plan-change	-	krepi/0.1/F03/T00=IN PROGRESS	open-other	0	-	-
+progress/history/krepi/2026-11-30-f03-t00-start.md	start	krepi/0.1/F03/T00	krepi/0.1/F03/T00=IN PROGRESS	open-start	0	-	-
+progress/history/krepi/2026-12-01-f02-t02-batch1.md	batch	krepi/0.1/F02/T02	krepi/0.1/F02/T02=IN PROGRESS	open-other	0	-	-
+progress/history/krepi/2026-12-01-f02-t02-plan-change.md	plan-change	-	krepi/0.1/F02/T02=IN PROGRESS	open-other	0	-	-
+progress/history/krepi/2026-12-01-f02-t02-start.md	start	krepi/0.1/F02/T02	krepi/0.1/F02/T02=IN PROGRESS	open-start	0	-	-
+progress/history/krepi/2026-12-01-f03-t00-batch1.md	batch	krepi/0.1/F03/T00	krepi/0.1/F03/T00=IN PROGRESS	open-other	0	-	-
+progress/history/krepi/2026-12-02-f02-t02-batch2.md	batch	krepi/0.1/F02/T02	krepi/0.1/F02/T02=IN PROGRESS	open-other	0	-	-
