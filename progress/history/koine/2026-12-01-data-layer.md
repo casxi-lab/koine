@@ -40,7 +40,9 @@ adrs: [ADR-0074]
 
 ## 核对
 
-待改正之后补。
+- 在改正后的 `86982439` 上（已合入 koine#804 的 `83a33296`）：check-docs PASS；`git diff --check` 无输出。
+- 抽取器 `--worktree` 的数据包与 main@`036c1059` 的比较：ADR-0074 没有诊断；多出的只属 ADR-0073 的两条 info，以及 koine#804 未合并引起的 `join-dangling-ref`、`join-backlink-unresolved` 各加 1；数据包中有 koine 的 S01–S12。
+- 护栏 9：不改任务行，koine 的任务数、链深与移交不变。
 
 ## 审查
 
