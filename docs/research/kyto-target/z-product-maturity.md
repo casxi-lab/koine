@@ -755,7 +755,7 @@ BOM 检查脚本：发布修订的每个 BOM 行都有声明引用（对外分�
 
 **功能描述**
 
-CAP-19 的受限使用模式是产品能力：`docs/product/capabilities.md:56`「只是产品能力，不代表自制设备取得任何考试认可」；能力目录的研究只研究限制机制：`docs/product/capabilities.md:114`「本轮研究功能限制机制，不作考试政策或资格结论」。Z09 不承接：不追求考试认可，不加硬件指示灯，不为准入分出硬件型号；改变要扩大范围的 ADR（推荐默认（DB44），负责人 2026-11-11 整体接受，ADR-0041 决策 43）。本节只登记研究读到的考试条件及其对硬件的含义，供以后有人提出时引用（g3 §4 补查，核对标注照录）：
+CAP-19 的受限使用模式是产品能力：`casxi-build@833f55df:docs/product/capabilities.md:56`「只是产品能力，不代表自制设备取得任何考试认可」；能力目录的研究只研究限制机制：`casxi-build@833f55df:docs/product/capabilities.md:114`「本轮研究功能限制机制，不作考试政策或资格结论」。Z09 不承接：不追求考试认可，不加硬件指示灯，不为准入分出硬件型号；改变要扩大范围的 ADR（推荐默认（DB44），负责人 2026-11-11 整体接受，ADR-0041 决策 43）。本节只登记研究读到的考试条件及其对硬件的含义，供以后有人提出时引用（g3 §4 补查，核对标注照录）：
 
 - **法国**（2015-178 号通函）：允许无字母数字存储的非可编程计算器，以及具“考试模式”的计算器；考试模式须暂时禁止访问或永久清除存储、阻断 Wi-Fi、蓝牙与任何远程通信、计算器顶边有闪烁的光信号；考试期间不可逆，退出须以线缆与电脑或另一台计算器物理连接；考生只在监考人员指示时开启（g3 X01，已核对，经法国农业部教育门户 2026 年的说明转述；通函原文检索摘要）。
 - **荷兰**（CvTE，havo、vwo 2027）：图形计算器只在数学 A、B、C 的中央考试中允许，清单含 CAS 机型（TI-Nspire CX II-T CAS 等）；存储与使技能变得多余的功能须由荷兰考试模式封锁；考试中任何时刻都须能在不打扰考生的情况下核对机器是否处于正确的考试模式；不得接市电或与其他设备连接；有 SD 卡槽的机器考试时不得插卡（g3 X02，已核对）。
@@ -763,7 +763,7 @@ CAP-19 的受限使用模式是产品能力：`docs/product/capabilities.md:56`�
 - **IB**（DP 2026）：允许部分 CAS 机型在关闭 CAS 并进入 Press-to-Test 时使用；“具有不受限或学生可访问的 WiFi 功能的设备不允许”（g3 X04，部分核对，转载件）。
 - **英国 JCQ**：计算器不得能提供符号代数、符号微分或积分、与其他机器或互联网通信；有考试模式的计算器在考试模式使其满足要求时可以使用（g3 X05，部分核对）。
 - **NumWorks 的做法**：自 2021 年起，非官方软件不能访问表示考试模式的指示灯；使用考试模式时机器重启并删除已安装的应用；机器内始终保存一份官方软件（NumWorks 博客 2021-06-28，已核对）。
-- **TI**：TI-Nspire 系列的 Press-to-Test（`docs/product/capabilities.md:114` 所引的 TI 知识库条目）。
+- **TI**：TI-Nspire 系列的 Press-to-Test（`casxi-build@833f55df:docs/product/capabilities.md:114` 所引的 TI 知识库条目）。
 
 研究的判断：这些条件有三类对硬件有直接含义：一个由可信路径控制、在规定位置可见的指示灯；无线（SAT 按“能力”禁止，法国、JCQ、荷兰按“阻断”或“不得连接”）；可拔插存储的限制。另有两类在硬件之外：机构对具体型号与系统版本的认可，以及对 CAS 的限制（SAT 与 JCQ 禁止符号代数，荷兰与 IB 允许经考试模式关闭 CAS 的机型；casξ 以 CAS 为核心能力）。
 
@@ -788,7 +788,7 @@ CAP-19 的受限使用模式是产品能力：`docs/product/capabilities.md:56`�
 **前置条件**
 
 - 推荐默认：DB44（不追求考试认可，ADR-0041 决策 43）；负责人 2026-11-11 已定：A37（带无线，决策 24）。
-- 已定的边界：`docs/product/capabilities.md:56`；kosmo 与 krepi 的受限模式（跨项目，只写出处）；kalyx 的 CAS 能否按考试关闭（跨项目，不在 kyto）。
+- 已定的边界：`casxi-build@833f55df:docs/product/capabilities.md:56`；kosmo 与 krepi 的受限模式（跨项目，只写出处）；kalyx 的 CAS 能否按考试关闭（跨项目，不在 kyto）。
 
 **工程要点**
 
@@ -1269,7 +1269,7 @@ Z16 写清 kyto 与 krepi、kosmo 在整机验收上的分工，避免“谁来�
 
 **示例**
 
-- 实际续航：kyto 提供电量计的精度说明、电池的标称容量与测量接线；krepi 定义使用场景与负载，记录续航；结论属于 krepi 的「整机验收」。kyto 的文档只引用这个结论，不自行给出续航数值（`docs/product/capabilities.md:55`「TI 的续航数值不作为 casxi 指标」同属“不借用别处数值”的规则）。
+- 实际续航：kyto 提供电量计的精度说明、电池的标称容量与测量接线；krepi 定义使用场景与负载，记录续航；结论属于 krepi 的「整机验收」。kyto 的文档只引用这个结论，不自行给出续航数值（`casxi-build@833f55df:docs/product/capabilities.md:55`「TI 的续航数值不作为 casxi 指标」同属“不借用别处数值”的规则）。
 - 满载降频：krepi 的整机验收报告横握在四核满载下温度触及阈值并降频；分诊确认原因是散热件与外壳的间隙；这条发现回流为横握设计验证（0.4）的输入，修订外壳。
 - 翻盖 0.5：翻盖的首版整机样机接入 HIL 晚于 krepi 0.5 的实例化，或该次实例化没有纳入翻盖的子集，krepi 对翻盖没有联测；翻盖的设计验证门写明“跨项目项未覆盖”及原因，翻盖停在已达到的成熟度，停顿计入落后量（A53）。纳入了子集时，子集的 HIL 收据就是这一项的联测。
 - 负例：krepi 在一台未登记修订的整机上取得结果；按 ADR-0036 决策 5 的同一原理，硬件版本不明的结果不是证据。
@@ -1878,7 +1878,7 @@ flowchart LR
 - International Baccalaureate，“Use of calculators in IB DP examinations 2026 – version 1.0”，学校网站转载，https://www.lo3.gdynia.pl/wp-content/uploads/2026/05/Use-of-calculators.pdf （g3 [R33]，部分核对）。
 - Joint Council for Qualifications，“Instructions for conducting examinations”，https://www.jcq.org.uk/wp-content/uploads/2025/08/JCQ-Instructions-for-conducting-examinations-2025_6_FINAL.pdf （g3 [R34]，部分核对；版本年度不一致）。
 - NumWorks，“NumWorks on the SAT® and PSAT®”，https://www.numworks.com/calculator/exams/sat/ ；“NumWorks for IB”，https://www.numworks.com/calculator/exams/international-baccalaureate （检索摘要）。
-- Texas Instruments，Press-to-Test 知识库条目：见 `docs/product/capabilities.md:114` 所引的链接（研究 Z 未重读）。
+- Texas Instruments，Press-to-Test 知识库条目：见 `casxi-build@833f55df:docs/product/capabilities.md:114` 所引的链接（研究 Z 未重读）。
 - 另见共用：NumWorks 的考试软件博客。
 
 **Z10 制造路线与工艺选择**

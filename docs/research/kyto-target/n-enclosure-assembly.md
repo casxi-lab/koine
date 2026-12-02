@@ -93,7 +93,7 @@ N 域负责两个形态族各自的外壳与整机装配：从形态 ADR 合入�
 | B 实验台与测试 | 实验台硬件与夹具（B05）；整机 HIL（B06）；寿命台（B07）；防护与耐用试验的实验台（B11）；仪器（B12） | 试验计划与记录（N07、N08、N11）借用这些设施；装回后的上电确认借用实验台 |
 | Z 整机成型 | 合规、电池与运输安全、材料与电池法规（Z05–Z08）；制造路线（Z10）；文档（Z14）；环境规格（Z17）；附件与包装（Z18）；维护（Z19） | 标签区与标识（N10）；产品化（N12）；电池仓的结构预留（N06） |
 
-**接口与需求来源。** 接口清单 IF-09 的 mechanical 一侧：`casxi-build@c7bdb98:docs/architecture/interfaces.md:19`「CM5 与 kyto 载板的板边/固定孔、堆高、端口、散热件/风扇、屏幕窗口；翻盖小本（简称翻盖）的铰链、穿过铰链的线缆与合盖检测，横握手持直板（简称横握）的单壳、屏幕护盖与握持区；限高、键程、线缆和维护空间」；IF-07 的按钮与接口位置、IF-20 的持续热与测量环境；产品能力 CAP-18 的升级与恢复（`docs/product/capabilities.md:55`「文件组织、容量管理、电量与充电状态、背光/自动休眠、受控关机、系统升级/恢复」）。交付范围：`casxi-build@c7bdb98:plans/kyto.md:11`「结构设计：整机装配、外壳、键帽与按键机构、散热结构、参数化设计与打印试件、纸模与尺寸草模；验证尺寸、干涉、键程、试装与打印」。验证的先后：`kyto@69c5268:docs/scope.md:38`「the actual parts. Paper mockups and partial prints verify the layout first;」、`kyto@69c5268:docs/scope.md:39`「the three-dimensional fit is checked before each carrier board is frozen;」、`kyto@69c5268:docs/scope.md:40`「each enclosure is frozen only after fit tests with the actual parts.」。共享尺寸：`kyto@69c5268:CONTRIBUTING.md:101`「- **Shared dimensions.** Board outlines, mounting holes, connector, button」，两侧在同一修订上核对后才能发布。生成文件不手改：`kyto@69c5268:CONTRIBUTING.md:96`「- **Generated files.** The files sent to a manufacturer, the STEP exports and」……`kyto@69c5268:CONTRIBUTING.md:99`「were generated from, and never edited by hand. Ordering boards, parts or」。取尺寸的规则：`kyto@69c5268:AGENTS.md:28`「measurements on it, never from older boards and never from one another.」。0.1 的边界：`casxi-build@c7bdb98:plans/kyto-0.1.md:9`「- 不含：0.1 不设计电路，不制板，不画外壳模型，不打印，不采购」。跨项目：krepi 目标全集的 kyto 行「装配与散热」写热设计是温控阈值的前提（`casxi-build@c7bdb98:plans/krepi-target-scope.md:528`「CM5 与 kyto 载板的固定孔、CM5 的散热件与风扇（风道两族各一套）、按钮与接口位置（IF-07、IF-09）；热设计决定温控阈值的前提」）；krepi 0.3「整机验收」的整机收据在横握的整机样机上取得（`casxi-build@c7bdb98:plans/krepi-target-scope.md:318`）；N04 的可见像素矩形是 kosmo 布局安全区的输入。
+**接口与需求来源。** 接口清单 IF-09 的 mechanical 一侧：`casxi-build@c7bdb98:docs/architecture/interfaces.md:19`「CM5 与 kyto 载板的板边/固定孔、堆高、端口、散热件/风扇、屏幕窗口；翻盖小本（简称翻盖）的铰链、穿过铰链的线缆与合盖检测，横握手持直板（简称横握）的单壳、屏幕护盖与握持区；限高、键程、线缆和维护空间」；IF-07 的按钮与接口位置、IF-20 的持续热与测量环境；产品能力 CAP-18 的升级与恢复（`casxi-build@833f55df:docs/product/capabilities.md:55`「文件组织、容量管理、电量与充电状态、背光/自动休眠、受控关机、系统升级/恢复」）。交付范围：`casxi-build@c7bdb98:plans/kyto.md:11`「结构设计：整机装配、外壳、键帽与按键机构、散热结构、参数化设计与打印试件、纸模与尺寸草模；验证尺寸、干涉、键程、试装与打印」。验证的先后：`kyto@69c5268:docs/scope.md:38`「the actual parts. Paper mockups and partial prints verify the layout first;」、`kyto@69c5268:docs/scope.md:39`「the three-dimensional fit is checked before each carrier board is frozen;」、`kyto@69c5268:docs/scope.md:40`「each enclosure is frozen only after fit tests with the actual parts.」。共享尺寸：`kyto@69c5268:CONTRIBUTING.md:101`「- **Shared dimensions.** Board outlines, mounting holes, connector, button」，两侧在同一修订上核对后才能发布。生成文件不手改：`kyto@69c5268:CONTRIBUTING.md:96`「- **Generated files.** The files sent to a manufacturer, the STEP exports and」……`kyto@69c5268:CONTRIBUTING.md:99`「were generated from, and never edited by hand. Ordering boards, parts or」。取尺寸的规则：`kyto@69c5268:AGENTS.md:28`「measurements on it, never from older boards and never from one another.」。0.1 的边界：`casxi-build@c7bdb98:plans/kyto-0.1.md:9`「- 不含：0.1 不设计电路，不制板，不画外壳模型，不打印，不采购」。跨项目：krepi 目标全集的 kyto 行「装配与散热」写热设计是温控阈值的前提（`casxi-build@c7bdb98:plans/krepi-target-scope.md:528`「CM5 与 kyto 载板的固定孔、CM5 的散热件与风扇（风道两族各一套）、按钮与接口位置（IF-07、IF-09）；热设计决定温控阈值的前提」）；krepi 0.3「整机验收」的整机收据在横握的整机样机上取得（`casxi-build@c7bdb98:plans/krepi-target-scope.md:318`）；N04 的可见像素矩形是 kosmo 布局安全区的输入。
 
 ## 域内共同约定
 
@@ -475,7 +475,7 @@ N04 不选屏幕（横握 `kyto/0.1/E00/T00`、翻盖 `kyto/0.1/E00/T03`），�
 
 **示例**
 
-- 恢复：打开服务口盖，经 DWC2 口接 usbboot 或插 USB-MSD 启动介质，不拆整机；这关系到 CAP-18 的升级与恢复（`docs/product/capabilities.md:55`）。哪些项在盖下、哪些要拆壳才可达，由形态 ADR 与 krepi 的恢复设计定。
+- 恢复：打开服务口盖，经 DWC2 口接 usbboot 或插 USB-MSD 启动介质，不拆整机；这关系到 CAP-18 的升级与恢复（`casxi-build@833f55df:docs/product/capabilities.md:55`）。哪些项在盖下、哪些要拆壳才可达，由形态 ADR 与 krepi 的恢复设计定。
 - 负例：沿用 Pi 5 或官方 CM5 IO Board 的开孔位置。被拒：`kyto@69c5268:AGENTS.md:28`「measurements on it, never from older boards and never from one another.」。
 - 负例：只按 CM5 数据手册的机械图开孔、不测实物。被拒：机械图只画俯视、不标厚度（硬件平台契约），配合尺寸以官方 CAD 与实物核对。
 - 负例：维修时要先拆键盘才能取下 CM5 与均热件。研究的判断：CM5 与均热件应在不拆键盘的路径上取下（cwn §4.1，取决于形态 ADR 的布局）；官方 CM5 Cooler 可以重装，但导热垫破损须更换（cwn F3C-17，已核对）。
@@ -816,7 +816,7 @@ N09 不定键位与键距（K 域与键盘选型），不定数值目标：重�
 
 **实际应用**
 
-- TI-Nspire CX II CAS（能力目录的参考设备，`docs/product/capabilities.md:5`）：TI 官方知识库列为 7.50 × 3.42 × 0.62 英寸、0.54 磅（已核对），换算约 190.5 × 86.9 × 15.7 mm、约 245 g（计算）。
+- TI-Nspire CX II CAS（能力目录的参考设备，`casxi-build@833f55df:docs/product/capabilities.md:5`）：TI 官方知识库列为 7.50 × 3.42 × 0.62 英寸、0.54 磅（已核对），换算约 190.5 × 86.9 × 15.7 mm、约 245 g（计算）。
 - NumWorks：约 8.2 × 16 × 1 cm、5.9 盎司（维基百科，未给出处，检索摘要）。
 - MNT Pocket Reform：20 × 12.6 × 4.5 cm、1100 g，翻盖形态（商店页，已核对）；其主站写作约 1 kg（检索摘要）。
 - 横握的同类：Pi Slate 165 × 140 × 33 mm、574 g（91 §2.2，已核对）；TI-92 Plus 约 208 × 119 × 30 mm、493 g（91 §3.8，检索摘要）。
@@ -1499,7 +1499,7 @@ v2 写作 A24 取 (a) 时只在 0.4 做防溅意图的部分；本文取它作�
 
 - 野外套件（研究举例）：一只防护箱，内衬按两族的外廓各做一块可换的衬块，另有放外置适配器（W15）与线缆的位置；整机放进去只为搬运与存放（94 §5.1）。
 - 负例：在箱壁上开孔接出接口，箱子就不再由自身保证防水（93 的判断，94 §2.1 转引）。
-- 负例：把整机固定在箱子里当作外壳使用。研究的判断：这样就离开了手持的形态，与“便携计算器目标保留”冲突（`docs/architecture/hardware-platform.md:56`「便携计算器目标保留，尺寸和续航指标尚未冻结」）。
+- 负例：把整机固定在箱子里当作外壳使用。研究的判断：这样就离开了手持的形态，与“便携计算器目标保留”冲突（`casxi-build@833f55df:docs/architecture/hardware-platform.md:56`「便携计算器目标保留，尺寸和续航指标尚未冻结」）。
 
 **理论基础**
 
