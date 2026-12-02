@@ -263,6 +263,49 @@ export function activeProjects(atlas: Atlas): Project[] {
   return ACTIVE_PROJECTS.map(id => atlas.getAs(id, 'project')).filter((p): p is Project => !!p);
 }
 
+/** Sum of task counts; missing counts (versions without tasks at the point) add nothing. */
+export const sumCounts = (cs: (StatusCounts | undefined)[]): StatusCounts =>
+  cs.reduce<StatusCounts>(
+    (a, c) => (c ? {
+      total: a.total + c.total, complete: a.complete + c.complete, inProgress: a.inProgress + c.inProgress,
+      blocked: a.blocked + c.blocked, planned: a.planned + c.planned,
+    } : a),
+    { total: 0, complete: 0, inProgress: 0, blocked: 0, planned: 0 },
+  );
+
+export interface TotalProgress {
+  /** Task counts of the counted versions, summed (cancelled rows left out). */
+  counts: StatusCounts;
+  /** The counted versions: those with at least one task that is not cancelled at the point. */
+  versions: Version[];
+  /** The projects of the counted versions. */
+  projects: Project[];
+}
+
+/**
+ * Tasks of every version of the active projects at the point (the overview's 总计完成): closed,
+ * current and later versions alike; frozen, archived and repo-only projects are not active. Each
+ * version is counted by versionState, as the current versions are for 当前版本完成, so with an
+ * as-of day the counts come from the same burn-up series and status histories.
+ */
+export function totalProgress(atlas: Atlas, asOf: Day | undefined, burnup: Timeline['burnup'] | undefined): TotalProgress {
+  const counted: StatusCounts[] = [];
+  const versions: Version[] = [];
+  const projects: Project[] = [];
+  for (const p of activeProjects(atlas)) {
+    const before = versions.length;
+    for (const id of p.versions) {
+      const v = atlas.getAs(id, 'version');
+      const c = v ? versionState(v, asOf, burnup, atlas).counts : undefined;
+      if (!v || !c?.total) continue;
+      counted.push(c);
+      versions.push(v);
+    }
+    if (versions.length > before) projects.push(p);
+  }
+  return { counts: sumCounts(counted), versions, projects };
+}
+
 /** Frozen and archived predecessors, and repositories without plans. */
 export function inactiveProjects(atlas: Atlas): { frozen: Project[]; repoOnly: Project[] } {
   const all = indexes(atlas).projects;

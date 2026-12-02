@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import type { Core } from '../shared/model.ts';
+import type { Core, Timeline } from '../shared/model.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 let coreCache: Core | undefined;
@@ -113,7 +113,7 @@ test('overview shows freshness, project cards, stages and registers', async ({ p
   await expect(page.locator('[data-od]').first()).toBeVisible();
   await expect(page.locator('[data-findings="krepi"]')).toBeVisible();
   await expect(page.locator('[data-pr]').first()).toBeVisible();
-  await expect(page.locator('[data-kpi]')).toHaveCount(6);
+  await expect(page.locator('[data-kpi]')).toHaveCount(7);
   expect(errors).toEqual([]);
 });
 
@@ -237,13 +237,13 @@ test('KPI tiles link to exactly the tasks they count', async ({ page }) => {
   // data-registers-2: 阻塞 opened a list of 116 tasks (the list's 待依赖 flag); 完成 included cancelled rows.
   await page.goto('/');
   await settle(page);
-  for (const key of ['blocked', 'progress', 'done']) {
+  for (const key of ['blocked', 'progress', 'done', 'total']) {
     const tile = page.locator(`[data-kpi="${key}"]`);
     // The tile reads "<label>\n<value>[/<total>]\n<note>".
     const lines = (await tile.innerText()).split('\n').map(l => l.trim()).filter(Boolean);
     const value = Number(lines.find(l => /^\d+(\/\d+)?$/.test(l))?.split('/')[0] ?? lines.find(l => /^\d+$/.test(l)));
     const suffix = (await tile.innerText()).match(/\/(\d+)/)?.[1];
-    const expected = key === 'done' ? Number(suffix) : value;
+    const expected = key === 'done' || key === 'total' ? Number(suffix) : value;
     const href = (await tile.getAttribute('href'))!;
     expect(href).toMatch(/[?&]v=/);
     await page.goto(href);
@@ -251,6 +251,101 @@ test('KPI tiles link to exactly the tasks they count', async ({ page }) => {
     await page.goto('/');
     await settle(page);
   }
+});
+
+// 总计完成: every version of the active projects (closed, current and later ones with task rows),
+// cancelled rows left out, frozen and repo-only projects left out; with an as-of day, that day's
+// counts. Expected values from the bundle: versions' counts now, the burn-up series on a past day.
+const ACTIVE = ['krepi', 'kosmo', 'kalyx', 'kyto', 'koine'];
+const COUNTED = ['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE'];
+let timelineCache: Timeline | undefined;
+function timeline(): Timeline {
+  timelineCache ??= JSON.parse(readFileSync(`${ROOT}public/data/timeline.json`, 'utf8')) as Timeline;
+  return timelineCache;
+}
+type Tally = { total: number; complete: number };
+function totalOf(day?: string) {
+  const byId = new Map(core().entities.map(e => [e.id, e as unknown as { versions?: string[]; counts?: Tally; phase?: string }]));
+  const at = (id: string): Tally | undefined => {
+    if (!day) return byId.get(id)?.counts;
+    const series = timeline().burnup[id] ?? [];
+    return [...series].reverse().find(p => p.day <= day);
+  };
+  const out = { complete: 0, total: 0, versions: [] as string[], projects: [] as string[] };
+  for (const p of ACTIVE) {
+    const vs = (byId.get(p)?.versions ?? []).filter(v => (at(v)?.total ?? 0) > 0);
+    for (const v of vs) {
+      out.complete += at(v)!.complete;
+      out.total += at(v)!.total;
+    }
+    out.versions.push(...vs);
+    if (vs.length) out.projects.push(p);
+  }
+  return out;
+}
+
+test('总计完成 sums every version of the active projects and lists exactly their tasks', async ({ page }) => {
+  const errors = watchErrors(page);
+  const want = totalOf();
+  const byId = new Map(core().entities.map(e => [e.id, e as unknown as { phase?: string; counts?: Tally }]));
+  // Beside 当前版本完成, which stays.
+  await page.goto('/');
+  await settle(page);
+  const tiles = page.locator('[data-kpi]');
+  await expect(tiles.nth(0)).toHaveAttribute('data-kpi', 'done');
+  await expect(tiles.nth(1)).toHaveAttribute('data-kpi', 'total');
+  await expect(tiles.nth(0)).toContainText('当前版本完成');
+  const tile = page.locator('[data-kpi="total"]');
+  await expect(tile).toContainText('总计完成');
+  await expect(tile).toContainText(`${want.complete}/${want.total}`);
+  await expect(tile).toContainText(`${want.projects.length} 个项目 ${want.versions.length} 个版本的任务合计（不含已取消）`);
+  await expect(tile.getByRole('img', { name: new RegExp(`已完成 ${want.complete} / 共 ${want.total}`) })).toBeVisible();
+  // At least the current versions: 总计 is never below 当前版本.
+  const done = Number((await tiles.nth(0).innerText()).match(/\/(\d+)/)?.[1]);
+  expect(want.total).toBeGreaterThanOrEqual(done);
+  // The link: exactly the counted versions in the four counted states.
+  const url = new URL((await tile.getAttribute('href'))!, 'http://x');
+  expect(url.pathname).toBe('/tasks');
+  expect(url.searchParams.get('v')!.split(',').sort()).toEqual([...want.versions].sort());
+  expect(url.searchParams.get('w')!.split(',')).toEqual(COUNTED);
+  await tile.click();
+  await expect(page).toHaveURL(/\/tasks\?v=/);
+  await settle(page);
+  await expect(page.getByTestId('task-count')).toContainText(`显示 ${want.total} /`);
+  await expect(page.getByTestId('task-count')).not.toContainText('含已取消');
+  // A closed version is counted, and the list shows its tasks.
+  const closed = want.versions.filter(v => byId.get(v)?.phase === 'done');
+  for (const v of closed) {
+    await page.goto(`/tasks?v=${encodeURIComponent(v)}&w=${COUNTED.map(encodeURIComponent).join(',')}`);
+    await settle(page);
+    await expect(page.getByTestId('task-count')).toContainText(`显示 ${byId.get(v)!.counts!.total} /`);
+  }
+  // A frozen or archived project's versions are not, though they have counted rows.
+  const frozen = core().entities
+    .filter(e => e.kind === 'project' && ['frozen', 'archived'].includes((e as unknown as { state: string }).state))
+    .flatMap(e => (e as unknown as { versions: string[] }).versions)
+    .filter(v => (byId.get(v)?.counts?.total ?? 0) > 0);
+  expect(frozen.length).toBeGreaterThan(0);
+  expect(url.searchParams.get('v')!.split(',').filter(v => frozen.includes(v))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('总计完成 as of a past day counts that day and its list agrees', async ({ page }) => {
+  const errors = watchErrors(page);
+  const day = '2026-11-20';
+  const want = totalOf(day);
+  await page.goto(`/?asof=${day}`);
+  await settle(page);
+  const tile = page.locator('[data-kpi="total"]');
+  await expect(tile).toContainText(`${want.complete}/${want.total}`);
+  await expect(tile).toContainText(`${want.projects.length} 个项目 ${want.versions.length} 个版本的任务合计`);
+  const url = new URL((await tile.getAttribute('href'))!, 'http://x');
+  expect(url.searchParams.get('v')!.split(',').sort()).toEqual([...want.versions].sort());
+  await tile.click();
+  await expect(page).toHaveURL(new RegExp(`/tasks\\?.*asof=${day}`));
+  await settle(page);
+  await expect(page.getByTestId('task-count')).toContainText(`显示 ${want.total} /`);
+  expect(errors).toEqual([]);
 });
 
 test('as-of day: predecessors and relative times follow that day', async ({ page }) => {
