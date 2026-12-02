@@ -1,6 +1,6 @@
 # kyto 0.1 阶段：当前状态
 
-- 更新时间：2026-11-23（America/Los_Angeles）。
+- 更新时间：2026-12-02（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kyto-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kyto-0.1.md)；项目总则、护栏子集与评审分级见 [kyto 交付计划](../../plans/kyto.md)；0.1 之后的范围见 [目标全集](../../plans/kyto-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符：任务行只写判据勾选、批次、阻塞与链接，叙述放在历史记录；里程碑行的工作状态、验证结果与说明由任务行推出，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表) 的“状态行”一条。硬件线 1 条，只属 kyto；在 ADR 判据上等负责人决定的任务占活动位、不占线（见推进队列）。
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | kyto/0.1/H00 | COMPLETE | PASS | HIL 首版；4 个任务；T00–T03 COMPLETE |
 | kyto/0.1/H01 | PLANNED | NOT RUN | HIL 输入注入与显示采集（第一段）；2 个任务 |
-| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00、T01 IN PROGRESS；T02–T04 BLOCKED |
+| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T01 IN PROGRESS；T00、T02–T04 BLOCKED |
 | kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00 COMPLETE；T01 BLOCKED |
 
 ## 任务
@@ -25,22 +25,22 @@
 | kyto/0.1/H00/T03 | COMPLETE | PASS | D1–D6 勾选；kyto #17（main `855423c`）、ktema #4（main `26b29a1`），实机运行 6 次的收据在 ktema；PR 用 2/3；[开工](../history/kyto/2026-11-21-h00-t03-start.md)、[批 1](../history/kyto/2026-11-21-h00-t03-batch1.md)、[批 2](../history/kyto/2026-11-21-h00-t03-batch2.md)、[关闭](../history/kyto/2026-11-21-h00-t03-close.md) |
 | kyto/0.1/H01/T00 | PLANNED | NOT RUN | 未开工；注入器与采集设备的比较与选型（两种板型通用）；验收依赖 `kyto/0.1/H00/T00`；设备采购由选型 ADR 写明是否授权 |
 | kyto/0.1/H01/T01 | PLANNED | NOT RUN | 未开工；注入与采集的设备抽象与模拟设备（A0）；验收依赖 `kyto/0.1/H01/T00` |
-| kyto/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1–D4 随 [横握重做](../history/kyto/2026-11-23-landscape-redo-plan-change.md) 重开；批 2 的补充一已合入，批 3 为补充二（6.9″ 以上至 7.3″，ADR-0061），级 1；PR 用 2/4；D5 等横握形态 ADR；[开工](../history/kyto/2026-11-14-e00-t00-start.md)、[停止](../history/kyto/2026-11-14-e00-t00-stop.md)、[批 2](../history/kyto/2026-11-22-e00-t00-batch2.md) |
+| kyto/0.1/E00/T00 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-landscape.md)及两份补充；PR 用 3/4；D5 等横握形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-14-e00-t00-start.md)、[停止](../history/kyto/2026-11-14-e00-t00-stop.md)、[批 2](../history/kyto/2026-11-22-e00-t00-batch2.md)、[批 3](../history/kyto/2026-12-02-e00-t00-stop.md) |
 | kyto/0.1/E00/T01 | IN PROGRESS | NOT RUN | D1–D4 随 [横握重做的计划变更](../history/kyto/2026-11-23-landscape-redo-plan-change.md) 重开，批 2 为补充（穹顶片键盘，级 1）；提案 casxi-build#418；PR 用 1/3；D5 等横握形态 ADR；[开工](../history/kyto/2026-11-14-e00-t01-start.md)、[停止记录](../history/kyto/2026-11-15-e00-t01-stop.md) |
 | kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-power.md)；PR 用 2/4；D5 等两族形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-15-e00-t02-start.md)、[批 1](../history/kyto/2026-11-15-e00-t02-stop.md)、[计划变更](../history/kyto/2026-11-19-e00-t02-pouch-plan-change.md)、[批 2](../history/kyto/2026-11-22-e00-t02-stop.md) |
 | kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md) koine#498（main `1b4fa24a`）；PR 用 1/2；D5 等翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入，不在活动位；[开工](../history/kyto/2026-11-18-e00-t03-start.md)、[停止记录](../history/kyto/2026-11-18-e00-t03-stop.md) |
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md) koine#500（main `e96a6dbb`）；PR 用 1/2；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25 的两句；[开工](../history/kyto/2026-11-18-e00-t04-start.md)、[停止记录](../history/kyto/2026-11-18-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | BLOCKED | NOT RUN | D1、D2 随 [横握重做的计划变更](../history/kyto/2026-11-23-landscape-redo-plan-change.md) 重开；D1 等横握屏两份、键盘一份补充合入；PR 用 1/4；[开工](../history/kyto/2026-11-19-m00-t01-start.md)、[批 1](../history/kyto/2026-11-22-m00-t01-batch1.md)、[批 2 停止记录](../history/kyto/2026-11-23-m00-t01-stop.md) |
+| kyto/0.1/M00/T01 | BLOCKED | NOT RUN | D1、D2 随 [横握重做的计划变更](../history/kyto/2026-11-23-landscape-redo-plan-change.md) 重开；D1 等横握键盘的补充合入；PR 用 1/4；[开工](../history/kyto/2026-11-19-m00-t01-start.md)、[批 1](../history/kyto/2026-11-22-m00-t01-batch1.md)、[批 2 停止记录](../history/kyto/2026-11-23-m00-t01-stop.md) |
 | kyto/0.1/M00/T02 | PLANNED | NOT RUN | 未开工；翻盖形态；D1 所等的翻盖产品屏、翻盖键盘与电源三份提案都已合入（电源的软包补充 koine#598）；D3 的纸模由负责人或其指定的人制作；开工记录处置 ADR-0050 决策 5 与 kosmo 像素宽高比的输入 |
 
 ## 下一步
 
 按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，硬件线取其中位次最靠前的一项。
 
-1. `kyto/0.1/E00/T00`（硬件线，活动，已开工）：批 3，D1–D4；剩余预算 M，≤4 PR，用 2。
-2. `kyto/0.1/E00/T01`（活动，已开工）：批 2，D1–D4；剩余预算 M，≤3 PR，用 1。
-3. `kyto/0.1/H01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
+1. `kyto/0.1/E00/T01`（硬件线，活动，已开工）：批 2，D1–D4；剩余预算 M，≤3 PR，用 1。
+2. `kyto/0.1/H01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
+3. `kyto/0.1/M00/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 样件登记
 
@@ -88,6 +88,9 @@
 | MD-30 | 2026-11-21 | OPEN | `kyto/0.1/H00/T03` 开工研究 | Pi 5 固件读 GPT 卡时打出一行 `GPT` 加 32 位十六进制的磁盘 GUID（2026-11-02 旧原型日志，板上当时插着 GPT 测试卡）；kyto 板型描述的敏感行形式（`tools/boards/raspberry-pi-5.toml` 的 sensitive 一节）没有这一形式，固件退回 GPT 卡的收据会把它留在公开版本中 | kyto 0.2 实例化的计划变更按目标全集的 B02（板型描述的扩展）纳入或拒绝；`kyto/0.1/H00/T03` 的 D4 不用 GPT 卡（开工记录读法 R12、R21） | — |
 | MD-31 | 2026-11-21 | OPEN | `kyto/0.1/H00/T03` 开工研究 | kyto `docs/bench/contract.md` 开放义务中 “`POWER-R01` on a real bench” 一行的关闭条件是在这些设备组成的实验台上的运行、随实验台的私有实例保存，`kyto/0.1/H00/T02` D5 的运行已是这样的运行（[关闭记录](../history/kyto/2026-11-21-h00-t02-close.md)），这一行仍列为开放；`docs/scope.md` 的 Run plans and receipts 一行引用开放义务。`kyto/0.1/H00/T03` D6 只点名 scope.md 四行与 README Status | 下一个改 `contract.md` 的 HIL 任务的开工记录纳入或拒绝；0.1 中没有这样的任务行，交 kyto 0.2 实例化的计划变更 | — |
 | MD-32 | 2026-11-21 | OPEN | `kyto/0.1/H00/T03` 开工评审 | 首个实验台实例的身份记录中 `soc_stepping` 为 unknown、`boot_files` 只有 `bcm2712-rpi-5-b.dtb`（H00/T02 的占位载荷读不到 overlay）；自检真正启动后，固件会加载 `bcm2712d0` overlay（本板 2026-10-11 的日志已加载过），收据读到的值与实例不一致。工具不比较这两项，`kyto/0.1/H00/T03` 只改 `pcb_version`（开工记录读法 R19） | 下一次改 ktema 实例的任务（或 kyto 0.2 实例化的计划变更）按收据改写这两项，改身份记录、不改 `[devices]`；或拒绝 | — |
+| MD-33 | 2026-12-02 | OPEN | koine 的 DD-88，由 kyto 接收（负责人 2026-11-24） | （中）一批的代理预算是否包括这一批记录 PR 的级 0 审查，[kyto 交付计划](../../plans/kyto.md#精简规则)的评审分级没有写；现在每批记录的级 0 审查都单问负责人代理数 | 由 kyto 的计划变更改“精简规则”的评审分级定；在那之前照现行做法单问负责人 | — |
+| MD-34 | 2026-12-02 | OPEN | `krepi/0.1/F00/T04` D4 的第 1 次上板（2026-12-01，ktema 收据 `5528a2a`） | （高）`kyto-bench` 运行前不核对 TFTP 服务在监听，也没有一条检查把“网络启动但一个文件也没读到”归为实验台故障；kyto 的 `docs/bench/formats.md`（实例配置）与 CONTRIBUTING 的 Hardware-in-the-loop bench 一节（Wiring a bench 的 Delivery 一条）也没写这项核对。实验台主机重启后 TFTP 没恢复监听，收据把实验台的故障判成被测板的 `FAIL`，不是 `BENCH FAULT`。krepi 已在 ktema 的 `krepi/nightly/tftp.sh` 做上电前的只读核对；另作参考：`krepi/0.1/F02/T02` 批 2 上板时，一次冷启动中固件报了 7 次 TFTP 超时后照常启动 | 负责人决定：工具在运行前核对 TFTP 服务，或把“没读到文件”归为实验台故障；可交 kyto 0.2 的 HIL 任务或另立任务行 | — |
+| MD-35 | 2026-12-02 | OPEN | koine#796 的告知（koine 自己的同类缺口） | （高）kyto 的 `.githooks/commit-msg` 与 `kyto@855423c:xtask/src/commits.rs:178–184` 的 `header` 只取第一个非空、非注释的行，标题后不空一行就写正文也放行，而 Git 把整个第一段读作标题；按“标题下一行为空”的规则读 kyto main 的历史，没有提交会被拒绝 | 负责人决定：另开 kyto 维护 PR，或并入下一个 kyto 代码任务；实现仓库中不提及或链接 koine | — |
 
 ### 已处置
 
