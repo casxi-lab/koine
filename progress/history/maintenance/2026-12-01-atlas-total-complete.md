@@ -47,7 +47,31 @@ resolves: [OD-D152, OD-D153]
 
 ## 检查
 
-〈检查：由下一个提交填写〉
+在本记录与状态页的提交 `d66afae4` 上运行（`atlas/` 同 `c8a62111`），经 `heavy.sh --short`（全套端到端经 `heavy.sh`），临时目录在工件目录中，运行前后 `git status --porcelain` 都为空（`checks-d66afae4/`）。本节由之后只改本记录的提交填写。
+
+| 检查 | 结果 |
+| --- | --- |
+| `npm run typecheck`；`npm run build`；`atlas/deploy` 的 `unittest` | 通过；通过；61 例 OK |
+| `npx vitest run`，`CASXI_REPOS` 为空目录（同 CI） | 72 个文件通过、3 个跳过；785 例通过、76 例跳过 |
+| 端到端，全套（`npm run e2e`，Chromium，两个项目），本提交的 `--worktree` 数据包 | 513 通过、36 失败、33 跳过（`e2e-full/head/`）。基点用同一数据包、带本分支的两个测试文件为 504/45/33：头上失败的 36 项基点上都失败（开工前就有的真实数据断言与超时，同 `koine/0.2/A01/T03` 批 1 所见）；只在基点失败的 9 项为新测试 6 处与 3 处时过时不过的（koine@d66afae4:atlas/e2e/graph.spec.ts:187、koine@d66afae4:atlas/e2e/lists.spec.ts:464、koine@d66afae4:atlas/e2e/refresh.spec.ts:27，桌面），没有新增失败 |
+| 其中 `overview.spec.ts` | 96 通过、6 失败，即 koine@c8a62111:atlas/e2e/overview.spec.ts:93、:144、:410 在两个项目；:93 停在 :109 的 krepi 活动位断言，卡片数 7（:116）由新测试与下面的站点读数覆盖 |
+| `scripts/check-docs.py` | PASS，`document_unreachable=0`、`citations_unlisted=0`、`citations_stale=0`，无警告 |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `scripts/` 的 12 个 `test_*.py`，逐个运行 | 都 OK，共 448 例 |
+| `ci-extract --rev HEAD` | 实体 9,309、边 2,371；warning 5 条与登记表相符（未登记 0、过期 0、未定义 0） |
+| `ci-compare --rev HEAD` | 差异 0 of 19；`findings` 658、`od-decided` 243 |
+| 数据包：`--worktree ..`，`ATLAS_CACHE=off`，其他 9 个仓库钉在各主 checkout 的 `origin/main`（`sync-base-repos.txt`） | error 0、warning 0，info 381（同基点）；`active-slot-mismatch` 0；本记录与状态页没有诊断；OD-D152、OD-D153 为已决定的实体 |
+
+**独立计数。** `bin/count.py` 从上面的数据包按各任务的状态史与各版本的燃尽序列各算一遍，与构建好的站点上读到的比较（`bin/build-read.sh`，`read/tiles.json`）：
+
+| 日子 | 独立计数（两法相同） | 站点的卡片 | 点开的列表 |
+| --- | --- | --- | --- |
+| 最新（2026-12-01） | 138/235，5 个项目 7 个版本 | 138/235，“5 个项目 7 个版本的任务合计（不含已取消）” | 显示 235 / 382 项 |
+| 按日 2026-11-20 | 84/213，5 个项目 6 个版本（koine 0.2 尚未实例化） | 84/213，“5 个项目 6 个版本…” | 显示 213 / 357 项 |
+
+“当前版本完成”同时为 98/195 与 57/177。截图 `read/overview-desktop-1440.png`（1440×900，deviceScaleFactor 2）。
+
+（低）2026-11-08、11-09 两天，kyto 0.1 的燃尽序列计 2 行，而它现有的 14 个任务按状态史都从 11-10 起才有，两块“完成”卡片这两天都比按任务状态史计的列表多 2（11-08：“总计完成” 25/153 对 151，“当前版本完成” 10/138 对 136）；序列与状态史的旧差，不是本 PR 引入的，不处理。
 
 ## 告知
 
