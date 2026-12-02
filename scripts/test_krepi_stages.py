@@ -1372,7 +1372,12 @@ class KoineFindings(Findings, Fixture, unittest.TestCase):
                 self.reset()
                 entry = finding('DD-01', 'RESOLVED' if disposed else 'OPEN', text=text, date=day)
                 self.page(next_steps('koine/0.1/A00/T00'), register(*(([], [entry]) if disposed else ([entry],))))
-                self.assertError(f'DD-01 is dated {day}; from {day} on its 发现 cell starts with （高） or （中）')
+                self.assertError(f'DD-01 is dated {day}, on or after {day}, so its 发现 cell starts with （高） or （中）')
+        for cell in ('2026-11-31', '2026-12-5', '2026-12-05（补登）', '`2026-12-05`'):
+            with self.subTest(cell=cell):
+                self.reset()
+                self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', text='（高）缺陷', date=cell)]))
+                self.assertError(f"DD-01 has the 日期 {cell!r}; write a valid date as YYYY-MM-DD")
 
     def test_reassigned_open_entry_stays_open(self):
         # Case (i): another PR writes the new handling task, or —, into an OPEN entry; it stays in the open table.

@@ -72,8 +72,9 @@ run as in running text. Only the closed kalyx 0.1 page (LEGACY_FINDING_HEADER) k
 every other status page has the 承接任务 column. The 状态 of an entry matches its table (ADR-0070, OD-D94): OPEN only
 in the open table, ABSORBED, RESOLVED, TRANSFERRED and DEFERRED only under "### 已处置"; a DEFERRED entry whose
 release condition is met and whose handling task the owner named moves back to the open table as OPEN, with that
-task in 承接任务. An entry dated SEVERITY_FROM or later is a high or medium finding and starts its 发现 cell with （高）
-or （中） (TS-08, ADR-0073); a low finding is one line in its record and has no entry. On a page with the new columns the reserved tasks of the plan's "**SR：" rule
+task in 承接任务. The 日期 cell is a valid YYYY-MM-DD date. An entry dated SEVERITY_FROM or later is a high or medium
+finding and starts its 发现 cell with （高） or （中） (TS-08, ADR-0073); a low finding is one line in its record and has
+no entry. On a page with the new columns the reserved tasks of the plan's "**SR：" rule
 are checked against the first task ID of each "下一步" item (ADR-0056 decision 11): a reserved task that no OPEN
 entry names in 承接任务 is idle and starts no item while PLANNED; one IN PROGRESS starts an item; and in the
 projects of RESERVED_PRIORITY a PLANNED one that an OPEN entry names, with its dependencies COMPLETE, takes its
@@ -488,6 +489,17 @@ def finding_tables(text: str) -> list[tuple[int, list[str], bool, list[tuple[int
     return tables
 
 
+def entry_date(cell: str) -> datetime.date | None:
+    """The date of a findings entry's 日期 cell written as YYYY-MM-DD, or None when it is not a valid date."""
+    found = ENTRY_DATE.fullmatch(cell)
+    if not found:
+        return None
+    try:
+        return datetime.date(int(found[1]), int(found[2]), int(found[3]))
+    except ValueError:
+        return None
+
+
 def next_step_tasks(text: str) -> set[str]:
     """The task IDs that start the numbered items of the "## 下一步" section."""
     span = section_span(text, NEXT_HEADING)
@@ -524,12 +536,14 @@ def check_register(relative: Path, text: str, project: Project, definitions: dic
             elif not disposed and state != OPEN_STATE:
                 errors.append(f"{relative}:{number}: {cells[0]} is {state!r} in the open findings table; a disposed "
                               "entry moves under ### 已处置 (ADR-0070)")
-            day = ENTRY_DATE.fullmatch(cells[1])
-            if (day and datetime.date(int(day[1]), int(day[2]), int(day[3])) >= SEVERITY_FROM
-                    and not cells[4].startswith(SEVERITY)):
-                errors.append(f"{relative}:{number}: {cells[0]} is dated {cells[1]}; from "
-                              f"{SEVERITY_FROM.isoformat()} on its 发现 cell starts with （高） or （中）, and a low "
-                              "finding is one line in the record, not an entry (TS-08, ADR-0073)")
+            day = entry_date(cells[1])
+            if day is None:
+                errors.append(f"{relative}:{number}: {cells[0]} has the 日期 {cells[1]!r}; write a valid date as "
+                              "YYYY-MM-DD (docs/governance/metadata.md)")
+            elif day >= SEVERITY_FROM and not cells[4].startswith(SEVERITY):
+                errors.append(f"{relative}:{number}: {cells[0]} is dated {cells[1]}, on or after "
+                              f"{SEVERITY_FROM.isoformat()}, so its 发现 cell starts with （高） or （中）; a low finding "
+                              "is one line in its record, not an entry (TS-08, ADR-0073)")
     if tuple(first) == OLD_FINDING_HEADER:
         if relative not in LEGACY_FINDING_HEADER:
             errors.append(f"{relative}:{tables[0][0]}: the findings register lacks the 承接任务 column (ADR-0056); "
