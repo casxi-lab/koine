@@ -13,7 +13,7 @@
 | koine/0.2/G00 | COMPLETE | PASS | 复核与写法（决策）；3 个任务；T00–T02 COMPLETE |
 | koine/0.2/G01 | IN PROGRESS | NOT RUN | 状态页的去重与引文的改指；1 个任务；T00 IN PROGRESS |
 | koine/0.2/A00 | COMPLETE | PASS | 门；2 个任务；T00、T01 COMPLETE |
-| koine/0.2/A01 | IN PROGRESS | NOT RUN | 修复与预留；4 个任务；T00 COMPLETE；T01、T03 IN PROGRESS |
+| koine/0.2/A01 | IN PROGRESS | NOT RUN | 修复与预留；4 个任务；T00、T03 COMPLETE；T01 IN PROGRESS |
 | koine/0.2/C00 | PLANNED | NOT RUN | 大页面的拆分；1 个任务 |
 
 ## 任务
@@ -29,7 +29,7 @@
 | koine/0.2/A01/T00 | COMPLETE | PASS | [开工](../history/koine/2026-11-30-a01-t00-start.md)；[批 1](../history/koine/2026-11-30-a01-t00-batch1.md) 勾选 D1–D4；[批 2](../history/koine/2026-11-30-a01-t00-batch2.md) 勾选 D5、D6；[关闭](../history/koine/2026-12-01-a01-t00-close.md)；登记 DD-161、DD-163、DD-165；预算 ≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.2/A01/T01 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-01-a01-t01-start.md)（纳入 0.1 的 [DD-96、DD-108、DD-109](koine-0.1.md#已处置) 与本页的 DD-144、DD-145）；判据未勾选；预算 M，≤2 个 `atlas/` 的 PR，用 0 |
 | koine/0.2/A01/T02 | PLANNED | NOT RUN | 预留，已处置 0 项 |
-| koine/0.2/A01/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-01-a01-t03-start.md)（负责人指定与 `koine/0.2/A01/T01` 同时开工，OD-D136；纳入 DD-117；D2 选搜索文本加预算，OD-D139）；[批 1](../history/koine/2026-12-01-a01-t03-batch1.md) 勾选 D1–D5，登记 DD-171；关闭记录待写（OD-D147）；预算 S，1 个 `atlas/` 的 PR，用 1 |
+| koine/0.2/A01/T03 | COMPLETE | PASS | [开工](../history/koine/2026-12-01-a01-t03-start.md)（负责人指定与 `koine/0.2/A01/T01` 同时开工，OD-D136；纳入 DD-117；D2 选搜索文本加预算，OD-D139）；[批 1](../history/koine/2026-12-01-a01-t03-batch1.md) 勾选 D1–D5，登记 DD-171；[关闭](../history/koine/2026-12-01-a01-t03-close.md)（OD-D147）；预算 S，1 个 `atlas/` 的 PR，用 1 |
 | koine/0.2/C00/T00 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)新建（[ADR-0066](../../docs/decisions/0066-koine-page-split-review.md)）；承接 0.1 的 [DD-30](koine-0.1.md#发现登记) 与本页 DD-131、DD-138、DD-139 中 krepi 的部分及 DD-154（[计划变更](../history/koine/2026-11-30-dd138-dd139-dd144-dd145-dd154-dd161-plan-change.md)） |
 
 ## 下一步
@@ -37,8 +37,7 @@
 按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出；P0（实例化 PR）不是任务，不占活动位。
 
 1. `koine/0.2/A01/T01`（A 线，活动，已开工）：批 1，D1–D3；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
-2. `koine/0.2/A01/T03`（A 线，已开工）：D1–D5；剩余预算 S，1 个 `atlas/` 的 PR，用 1。
-3. `koine/0.2/G01/T00`（G/C 线，活动，已开工）：批 4，D1–D6；剩余预算 M，≤4 批，用 3。
+2. `koine/0.2/G01/T00`（G/C 线，活动，已开工）：批 4，D1–D6；剩余预算 M，≤4 批，用 3。
 
 ## 待负责人决定
 
