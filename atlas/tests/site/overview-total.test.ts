@@ -142,6 +142,17 @@ describe('totalProgress (总计完成)', () => {
     const d10 = totalProgress(atlas, '2026-11-10', burnup);
     expect(d10.counts).toEqual({ total: 3 + 2 + 3, complete: 1 + 1, inProgress: 1, blocked: 1, planned: 1 + 1 + 2 });
     expect(ids(d10.versions)).toEqual(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2']);
+    // A version with a series is read from it even where its tasks' histories differ (as kyto 0.1's
+    // series has 2 rows on 2026-11-08, before its tasks have any): kalyx 0.1's series completes
+    // both rows on 11-07, and kalyx 0.2's starts that day with one row.
+    const ahead = {
+      ...burnup,
+      'kalyx@0.1': [point('2026-11-06', 2, 0, 1), point('2026-11-07', 2, 2)],
+      'kalyx@0.2': [point('2026-11-07', 1, 0), ...burnup['kalyx@0.2']],
+    } as unknown as Timeline['burnup'];
+    const a7 = totalProgress(atlas, '2026-11-07', ahead);
+    expect(a7.counts).toEqual({ total: 6, complete: 2, inProgress: 1, blocked: 0, planned: 3 });
+    expect(ids(a7.versions)).toEqual(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2']);
     // Before any row existed: nothing counted, no project named.
     const d1 = totalProgress(atlas, '2026-11-01', burnup);
     expect([d1.counts.total, d1.versions.length, d1.projects.length]).toEqual([0, 0, 0]);
