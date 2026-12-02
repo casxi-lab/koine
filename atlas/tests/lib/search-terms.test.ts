@@ -2,7 +2,7 @@
 // the search documents built from them (extractor/search.ts).
 
 import { describe, expect, it } from 'vitest';
-import type { Criterion, Decision, Entity, HistoryRecord, Project, Task } from '../../shared/model.ts';
+import type { Criterion, Decision, Entity, HistoryRecord, Project, SearchDoc, Task } from '../../shared/model.ts';
 import {
   compactTerms, piecesBytes, selectPieces, termPieces, tokenize, utf8Length,
 } from '../../extractor/lib/search-terms.ts';
@@ -154,6 +154,28 @@ describe('search documents', () => {
       'archive/progress/history/kyma/r.md', 'progress/history/krepi/old.md', 'docs/research/old.md', 'docs/research/cas-ref.md']);
     // Without the Project entities, only the lifecycles count.
     expect(entities.filter(titleOnly(entities.filter(e => e.kind !== 'project'))).map(e => e.id)).toEqual(['progress/history/krepi/old.md', 'docs/research/old.md']);
+  });
+
+  it('leaves the other search documents as they would be with nothing title-only', () => {
+    // A long krepi record and a CAS record that shares the middle of its terms.
+    const long = Array.from({ length: 300 }, (_, i) => `t${i}`).join(' ');
+    const shared = Array.from({ length: 100 }, (_, i) => `t${150 + i}`).join(' ');
+    const krepiRec = { ...rec, id: 'progress/history/krepi/long.md', title: 'long' } as HistoryRecord;
+    const casRec = { ...rec, id: 'progress/history/cas/old.md', title: 'old', project: 'cas' } as HistoryRecord;
+    const docs = [
+      { id: krepiRec.id, kind: 'record' as const, title: krepiRec.title, text: long },
+      { id: casRec.id, kind: 'record' as const, title: casRec.title, text: shared },
+    ];
+    const cas = (state: Project['state']) => ({ id: 'cas', kind: 'project', title: 'CAS', project: 'cas', displayName: 'casξ · CAS', role: '计算机代数', state, versions: [] }) as unknown as Project;
+    const frozen = buildSearchDocs([cas('frozen'), krepiRec, casRec], docs);
+    const active = buildSearchDocs([cas('active'), krepiRec, casRec], docs);
+    expect(frozen.map(d => d.id)).toEqual([krepiRec.id]);
+    expect(active.map(d => d.id)).toEqual(['cas', krepiRec.id, casRec.id]);
+    const text = (r: SearchDoc[]) => r.find(d => d.id === krepiRec.id)!.text;
+    expect(utf8Length(text(active))).toBeLessThanOrEqual(1024);
+    expect(text(frozen)).toBe(text(active));
+    // The shared terms are the commoner ones: the record keeps its last, rarer terms instead.
+    expect(terms(text(frozen)).has('t299')).toBe(true);
   });
 
   it('drops markup', () => {

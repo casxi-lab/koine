@@ -6,7 +6,8 @@
 //
 // Frozen and archived documents (lifecycle `frozen` or `archived`, HIDDEN_LIFECYCLES) and every
 // entity of a frozen or archived project (Project.state: system, cas and kyma) have none: the site
-// finds them by their id and title only (`titleOnly`).
+// finds them by their id and title only (`titleOnly`). Their text still counts in the document
+// frequencies below, so leaving them out changes nothing in the other search documents.
 //
 // A task's criteria are searched as part of the task (criteria have no SearchDoc; their ids and
 // titles are indexed from core.json), so a criterion's words find its task; likewise a component's
@@ -17,7 +18,7 @@
 // first appearance, and the terms of the id and title left out. A text over its cap (UTF-8 bytes,
 // looser for tasks with their criteria; for history records RECORD_TEXT, fixed at 1024 bytes so a
 // larger budget does not fill up with record text) keeps its beginning and then its rarest terms
-// across all search documents (`selectPieces`). The whole file is checked against SEARCH_BUDGET
+// across the texts of all entities and documents, title-only ones included (`selectPieces`). The whole file is checked against SEARCH_BUDGET
 // (the diagnostic search-budget, a warning when over). The site builds the MiniSearch index from
 // these in a Web Worker (src/data/search.ts).
 
@@ -123,21 +124,22 @@ export function buildSearch(entities: readonly Entity[], docs: readonly SearchDo
     const e = byId.get(id);
     return e?.kind === 'criterion' ? `${e.key} ${e.text}` : e?.kind === 'section' ? e.title : undefined;
   };
-  // Texts an ADR's decisions index themselves (those with a SearchDoc of their own).
+  // Texts an ADR's decisions index themselves (not a title-only decision's under an ADR that is not).
   const childText = new Map<EntityId, string[]>();
   for (const e of entities) {
-    if (e.kind !== 'decision' || !byId.has(e.adr) || hidden(e)) continue;
+    if (e.kind !== 'decision' || !byId.has(e.adr) || (hidden(e) && !hidden(byId.get(e.adr)!))) continue;
     (childText.get(e.adr) ?? childText.set(e.adr, []).get(e.adr)!).push(searchPlain([e.group, e.tag, e.text].filter(Boolean).join(' ')));
   }
-  // Every document's pieces, then the document frequency of every term over all of them.
-  const drafts: { doc: Omit<SearchDoc, 'text'>; pieces: string[]; limit: number }[] = [];
+  // Every document's pieces, then the document frequency of every term over all of them, the
+  // title-only ones included; those are then left out.
+  const drafts: { doc: Omit<SearchDoc, 'text'>; pieces: string[]; limit: number; titleOnly?: true }[] = [];
   for (const e of entities) {
-    if (FOLDED.has(e.kind) || hidden(e)) continue;
+    if (FOLDED.has(e.kind)) continue;
     const fields = searchPlain(entityFields(e, textOf).filter(Boolean).join(' '));
     const doc = docText.get(e.id);
     const pieces = termPieces(doc ? `${fields} ${doc}` : fields, [e.id, e.title, ...(childText.get(e.id) ?? [])]);
     if (pieces.length === 0) continue;
-    drafts.push({ doc: { id: e.id, kind: e.kind, title: e.title }, pieces, limit: SEARCH_TEXT_LIMITS[e.kind] ?? SEARCH_TEXT_LIMITS.default });
+    drafts.push({ doc: { id: e.id, kind: e.kind, title: e.title }, pieces, limit: SEARCH_TEXT_LIMITS[e.kind] ?? SEARCH_TEXT_LIMITS.default, ...(hidden(e) ? { titleOnly: true as const } : {}) });
   }
   for (const d of docs) {
     if (byId.has(d.id)) continue;
@@ -146,20 +148,21 @@ export function buildSearch(entities: readonly Entity[], docs: readonly SearchDo
   }
   const df = new Map<string, number>();
   for (const d of drafts) for (const t of new Set(d.pieces.flatMap(tokenize))) df.set(t, (df.get(t) ?? 0) + 1);
+  const kept = drafts.filter(d => !d.titleOnly);
   const freq = (t: string) => df.get(t) ?? 0;
   const done = (d: (typeof drafts)[number], limit: number): SearchDoc => ({ ...d.doc, text: selectPieces(d.pieces, limit, freq).join(' ') });
   const bytes = (d: SearchDoc) => Buffer.byteLength(JSON.stringify(d), 'utf8') + 1;   // with its comma
 
   const out = new Map<(typeof drafts)[number], SearchDoc>();
   let used = 2;
-  for (const d of drafts) {
+  for (const d of kept) {
     if (d.doc.kind === 'record') continue;
     const sd = done(d, d.limit);
     out.set(d, sd);
     used += bytes(sd);
   }
   // The largest record cap (to 64 bytes) whose records fit in what is left.
-  const records = drafts.filter(d => d.doc.kind === 'record');
+  const records = kept.filter(d => d.doc.kind === 'record');
   const at = (cap: number) => records.map(d => done(d, cap));
   const fits = (cap: number) => at(cap).reduce((n, sd) => n + bytes(sd), used) <= budget;
   let lo: number = RECORD_TEXT.min, hi: number = RECORD_TEXT.max;
@@ -171,6 +174,6 @@ export function buildSearch(entities: readonly Entity[], docs: readonly SearchDo
   }
   const fitted = at(lo);
   records.forEach((d, i) => out.set(d, fitted[i]));
-  const all = drafts.map(d => out.get(d)!);
+  const all = kept.map(d => out.get(d)!);
   return { docs: all, recordCap: lo, bytes: all.reduce((n, sd) => n + bytes(sd), 1) };
 }
