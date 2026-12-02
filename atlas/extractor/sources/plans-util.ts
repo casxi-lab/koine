@@ -8,6 +8,11 @@ export const ACTIVE: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 
 /** Projects with stage plans; kyma had them until it was merged into kyto (read for older commits). */
 export const STAGED: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma'];
 export const STAGE_FILE = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)-(\d+\.\d+)\.md$/;
+/**
+ * A milestone page of a stage plan split by milestone (ADR-0066 decisions 2, 3): plans/<p>-<x.y>-<milestone>.md
+ * beside the index page plans/<p>-<x.y>.md, <milestone> the last segment of the milestone ID in lower case.
+ */
+export const MILESTONE_PLAN_FILE = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)-(\d+\.\d+)-([a-z]\d{2})\.md$/;
 /** Stage plans archived with their project (plans/archive/cas-0.5.md, plans/archive/kyma-0.1.md): frozen versions. */
 export const ARCHIVED_STAGE_FILE = /^plans\/archive\/(krepi|kalyx|kosmo|kyto|koine|kyma|cas|system)-(\d+\.\d+)\.md$/;
 /** The krepi target scope's per-version pages (since ADR-0052; earlier its items were under ### 0.x). */

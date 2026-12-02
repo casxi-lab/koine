@@ -2145,6 +2145,164 @@ class NextSteps(Fixture, unittest.TestCase):
         self.assertEqual(errors, ['progress/projects/kosmo-0.2.md:9: 下一步 has 6 items, limit 5 (TS-17)'])
 
 
+# A stage split by milestone (ADR-0066 decisions 2–5; DD-176 of koine/0.2/A01/T02): the fixture stage as an index plan
+# and status page, and a plan page and a status page per milestone. The overview names the index status page.
+SPLIT_PLAN_F00 = 'plans/krepi-0.1-f00.md'
+SPLIT_PLAN_V00 = 'plans/krepi-0.1-v00.md'
+SPLIT_STATE_F00 = 'progress/projects/krepi-0.1-f00.md'
+SPLIT_STATE_V00 = 'progress/projects/krepi-0.1-v00.md'
+TASK_HEADER = '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n'
+SPLIT_FIXTURE_PLAN = '''# krepi 0.1
+
+| ID | 成果 | 关闭条件 |
+| --- | --- | --- |
+| krepi/0.1/F00 | 基座 | 本节任务全部 COMPLETE |
+| krepi/0.1/V00 | 证明 | 本节任务全部 COMPLETE |
+
+### krepi/0.1/F00 基座
+
+导言、退出条件与任务表见 [里程碑页](krepi-0.1-f00.md)。
+
+### krepi/0.1/V00 证明
+
+导言、退出条件与任务表见 [里程碑页](krepi-0.1-v00.md)。
+
+## 推进队列
+
+| 位次 | Task ID | 目标 |
+| --- | --- | --- |
+| 1 | `krepi/0.1/F00/T00` | 仓库 |
+| 2 | `krepi/0.1/F00/T01` | 工具链 |
+| 3 | `krepi/0.1/V00/T00` | 证明工程 |
+| 4 | `krepi/0.1/F00/T02` | CI |
+
+## 取消的任务
+
+| 取消的 ID | 取消日期 | 原范围 | 继任 |
+| --- | --- | --- | --- |
+| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | `krepi/0.1/V00/T00` |
+'''
+SPLIT_FIXTURE_PLAN_F00 = ('# krepi/0.1/F00 基座\n\n[krepi 0.1](krepi-0.1.md) 的里程碑页。\n\n' + TASK_HEADER
+                          + '| krepi/0.1/F00/T00 | 仓库 | — | D1：初始提交 | — | S |\n'
+                          '| krepi/0.1/F00/T01 | 工具链 | `krepi/0.1/F00/T00` | D1：固定版本 | — | M |\n'
+                          '| krepi/0.1/F00/T02 | CI | `krepi/0.1/F00/T01` | D1：required 检查 | — | M |\n')
+SPLIT_FIXTURE_PLAN_V00 = ('# krepi/0.1/V00 证明\n\n[krepi 0.1](krepi-0.1.md) 的里程碑页。\n\n' + TASK_HEADER
+                          + '| krepi/0.1/V00/T00 | 证明工程 | `krepi/0.1/F00/T01` | D1：布局 | — | M |\n')
+SPLIT_FIXTURE_STATE = ('# krepi 0.1 状态\n\n' + STATUS_HEADER
+                       + '| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座；3 个任务；T00 IN PROGRESS |\n'
+                       '| krepi/0.1/V00 | PLANNED | NOT RUN | 证明；1 个任务 |\n\n## 任务\n\n'
+                       '- [krepi/0.1/F00 基座](krepi-0.1-f00.md)\n- [krepi/0.1/V00 证明](krepi-0.1-v00.md)\n\n## 下一步\n\n'
+                       '按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影。\n\n'
+                       '1. `krepi/0.1/F00/T00`（活动，已开工）：批 1，D1；剩余预算 S，≤1 PR，用 0。\n')
+SPLIT_FIXTURE_STATE_F00 = ('# krepi/0.1/F00 基座\n\n[krepi 0.1 状态](krepi-0.1.md) 的里程碑页。\n\n' + STATUS_HEADER
+                           + '| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN | 开工 |\n')
+SPLIT_FIXTURE_STATE_V00 = ('# krepi/0.1/V00 证明\n\n[krepi 0.1 状态](krepi-0.1.md) 的里程碑页。\n\n' + STATUS_HEADER
+                           + '| krepi/0.1/V00/T00 | PLANNED | NOT RUN | 未开工 |\n')
+SPLIT_README = ('# 进度总览\n\n' + README_TABLE
+                + '| casξ · krepi | IN PROGRESS | [krepi 0.1 状态](projects/krepi-0.1.md)；'
+                  '[0.1 阶段计划](../plans/krepi-0.1.md) |\n')
+
+
+class SplitStages(Fixture, unittest.TestCase):
+    """ADR-0066 decisions 2–5 (DD-176 of koine/0.2/A01/T02): a stage split by milestone reads as its index pages and its
+    milestone pages, with the counts of the same stage unsplit (FixtureStages)."""
+
+    FILES = ((PLAN, SPLIT_FIXTURE_PLAN), (SPLIT_PLAN_F00, SPLIT_FIXTURE_PLAN_F00), (SPLIT_PLAN_V00, SPLIT_FIXTURE_PLAN_V00),
+             (STATE, SPLIT_FIXTURE_STATE), (SPLIT_STATE_F00, SPLIT_FIXTURE_STATE_F00),
+             (SPLIT_STATE_V00, SPLIT_FIXTURE_STATE_V00), (OVERVIEW, FIXTURE_OVERVIEW), (MIGRATION, FIXTURE_MIGRATION),
+             (README, SPLIT_README))
+    validate = staticmethod(validate_krepi_stages)
+
+    def setUp(self):
+        super().setUp()
+        # The fixture's status page is current and rewritten: its status rows and "下一步" are checked.
+        patcher = mock.patch.object(check_krepi_stages, 'UNREWRITTEN_STATUS_PAGES', set())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def remove(self, name):
+        del self.docs[(self.root / name).resolve()]
+
+    def test_split_stage_reads_as_the_unsplit_one(self):
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts, {'krepi_stages': 1, 'krepi_stage_milestones': 2, 'krepi_stage_tasks': 4,
+                                  'krepi_stage_depth': 3, 'krepi_stage_handoffs': 0, 'krepi_stage_blocked': 0,
+                                  'krepi_stage_cancelled': 1, 'krepi_stage_checkpoints': 0})
+
+    def test_stage_documents_follow_the_milestone_rows(self):
+        plan, state = check_krepi_stages.stage_documents(self.root, self.docs, self.root / PLAN)
+        self.assertEqual([(m, p.relative_to(self.root).as_posix()) for m, p in plan],
+                         [(None, PLAN), ('F00', SPLIT_PLAN_F00), ('V00', SPLIT_PLAN_V00)])
+        self.assertEqual([(m, p.relative_to(self.root).as_posix()) for m, p in state],
+                         [(None, STATE), ('F00', SPLIT_STATE_F00), ('V00', SPLIT_STATE_V00)])
+        # The milestone rows of the index plan give the order, not the file names.
+        rows = '| krepi/0.1/F00 | 基座 | 本节任务全部 COMPLETE |\n| krepi/0.1/V00 | 证明 | 本节任务全部 COMPLETE |\n'
+        self.replace(PLAN, rows, ''.join(reversed(rows.splitlines(keepends=True))))
+        plan, _ = check_krepi_stages.stage_documents(self.root, self.docs, self.root / PLAN)
+        self.assertEqual([m for m, _ in plan], [None, 'V00', 'F00'])
+
+    def test_a_task_on_a_milestone_page_is_defined(self):
+        self.remove(SPLIT_PLAN_V00)
+        self.assertError('queue entry krepi/0.1/V00/T00 is not a stage 0.1 task')
+
+    def test_a_milestone_page_holds_the_task_rows_of_its_milestone(self):
+        row = '| krepi/0.1/F00/T02 | CI | `krepi/0.1/F00/T01` | D1：required 检查 | — | M |\n'
+        self.replace(SPLIT_PLAN_F00, row, '')
+        self.replace(SPLIT_PLAN_V00, '| krepi/0.1/V00/T00 |', row + '| krepi/0.1/V00/T00 |')
+        self.assertError(f'{SPLIT_PLAN_V00}:7: krepi/0.1/F00/T02 is not a task of krepi/0.1/V00; a milestone page holds '
+                         'the task rows of its milestone (ADR-0066)')
+        # A milestone row belongs to the index page.
+        self.replace(SPLIT_STATE_V00, '| krepi/0.1/V00/T00 |', '| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n'
+                     '| krepi/0.1/V00/T00 |')
+        self.assertError(f'{SPLIT_STATE_V00}:7: krepi/0.1/V00 is not a task of krepi/0.1/V00')
+
+    def test_milestone_pages_come_in_pairs(self):
+        self.remove(SPLIT_STATE_V00)
+        self.assertError(f'{SPLIT_PLAN_V00}: the milestone page of krepi/0.1/V00 has no state page beside the status '
+                         'page (ADR-0066)')
+        self.write(SPLIT_STATE_V00, SPLIT_FIXTURE_STATE_V00)
+        self.remove(SPLIT_PLAN_F00)
+        self.assertError(f'{SPLIT_STATE_F00}: the milestone page of krepi/0.1/F00 has no plan page beside the stage '
+                         'plan (ADR-0066)')
+
+    def test_a_milestone_page_names_a_defined_milestone(self):
+        self.write('plans/krepi-0.1-f01.md', '# krepi/0.1/F01 补充\n')
+        self.write('progress/projects/krepi-0.1-f01.md', '# krepi/0.1/F01 补充\n')
+        self.assertError('plans/krepi-0.1-f01.md: milestone page of krepi/0.1/F01, which no milestone row of the stage '
+                         'plan defines (ADR-0066)')
+        self.assertError('progress/projects/krepi-0.1-f01.md: milestone page of krepi/0.1/F01')
+        # The pages of another stage are not this stage's.
+        self.remove('plans/krepi-0.1-f01.md')
+        self.remove('progress/projects/krepi-0.1-f01.md')
+        self.write('plans/krepi-0.2-f00.md', '# 另一阶段的里程碑页\n')
+        self.assertEqual(self.errors(), [])
+
+    def test_sections_are_read_on_the_index_page(self):
+        start, end = SPLIT_FIXTURE_PLAN.index('## 推进队列'), SPLIT_FIXTURE_PLAN.index('## 取消的任务')
+        queue = SPLIT_FIXTURE_PLAN[start:end]
+        self.replace(PLAN, queue, '')
+        self.docs[(self.root / SPLIT_PLAN_F00).resolve()] += '\n' + queue
+        self.assertError(f'{PLAN}: missing krepi stage progress queue')
+
+    def test_status_rows_on_milestone_pages_are_checked(self):
+        self.replace(SPLIT_STATE_F00, '| 开工 |', '| 队列第 1 位 |')
+        self.assertEqual(self.errors(), [f"{SPLIT_STATE_F00}:7: the note of krepi/0.1/F00/T00 names the queue position "
+                                         f"'第 1 位'; the progress queue alone orders the tasks (TS-17, "
+                                         f"docs/governance/metadata.md#计划与状态页的表)"])
+        # The milestone row on the index page is derived from the task rows on the milestone page.
+        self.replace(SPLIT_STATE_F00, '| IN PROGRESS | NOT RUN | 队列第 1 位 |', '| COMPLETE | PASS | D1 勾选 |')
+        self.assertError(f'{STATE}:5: the note of krepi/0.1/F00 is')
+
+    def test_the_overview_reads_the_milestone_pages(self):
+        # Only a task row on a milestone page has started work; the milestone rows of the index page say PLANNED.
+        self.replace(STATE, '| krepi/0.1/F00 | IN PROGRESS | NOT RUN |', '| krepi/0.1/F00 | PLANNED | NOT RUN |')
+        self.replace(README, '| casξ · krepi | IN PROGRESS |', '| casξ · krepi | PLANNED |')
+        errors, _ = validate_overview(self.root, self.docs)
+        self.assertEqual(errors, [f'{README}:5: casξ · krepi is written PLANNED, but progress/projects/krepi-0.1.md '
+                                  'gives IN PROGRESS (it has started work)'])
+
+
 class RepositoryStages(unittest.TestCase):
     """The committed krepi, kalyx, kosmo, kyto and koine stage plans and status pages satisfy the same rules."""
 

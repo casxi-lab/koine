@@ -464,6 +464,16 @@ class MetadataChecks(Harness):
                    record("kind: owner-pause\ndate: 2026-11-20\n", line=None, title="# 暂停"))
         self.assertRejected("missing keys for kind owner-pause: tasks")
 
+    def test_a_task_on_a_milestone_page_is_defined(self):
+        # A stage split by milestone defines its tasks on its milestone pages (ADR-0066; DD-176).
+        relative = "progress/history/kalyx/2026-11-20-release-each-tag.md"
+        self.write(relative, record("kind: plan-change\ndate: 2026-11-20\ntasks: [krepi/0.1/F09/T00]\n", line=None,
+                                    title="# 计划变更"))
+        self.assertRejected("undefined krepi stage ID krepi/0.1/F09/T00")
+        self.write("plans/krepi-0.1-f09.md", "# krepi/0.1/F09 补充\n\n| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n"
+                   "| --- | --- | --- | --- | --- | --- |\n| krepi/0.1/F09/T00 | 补充 | — | D1：甲 | — | S |\n")
+        self.assertAccepted()
+
     def test_plan_change_reopens_checked_criteria(self):
         task = "krepi/0.1/F00/T01"
         batch = "kind: batch\ndate: 2026-11-20\ntask: krepi/0.1/F00/T01\nbatch: {n}\ncriteria_checked: [{keys}]\n"

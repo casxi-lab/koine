@@ -397,7 +397,9 @@ npm run -s ci-compare -- --rev "$(git rev-parse HEAD)" --data /path/to/scratch/c
 - Items: 19, fixed by koine's tracking (the same list in `ci/facts.ts` and `scripts/parser_facts.py`,
   `ITEMS`). The stages are the stage plans `plans/<project>-<x.y>.md` of
   krepi, kalyx, kosmo, kyto and koine (not the frozen CAS and kyma) and their status pages
-  `progress/projects/<project>-<x.y>.md`. Python reads them with the loops of
+  `progress/projects/<project>-<x.y>.md`; a stage split by milestone (ADR-0066) adds the
+  milestone pages `<project>-<x.y>-<milestone>.md` beside both, whose rows count as the stage's
+  (the sections stay on the index pages). Python reads them with the loops of
   `check_krepi_stages.py`, the extractor's side is its bundle:
 
   | Item | Tuple | Python side | Extractor side |
@@ -715,7 +717,9 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
   exist before the start (a koine document at neither its path nor its archive path at S; a file
   not at the commit named); `routine` when it is, at S, `AGENTS.md`, `CONTRIBUTING.md`,
   `README.md`, `progress/WORKSPACE.md`, `progress/README.md`, the project's plan, the stage's
-  plan or status page, or a file under `docs/governance/` or `templates/` (implementation
+  plan or status page (in a stage split by milestone, both index pages and the two milestone pages
+  of the task's milestone, ADR-0066 decision 5), or a file under `docs/governance/` or
+  `templates/` (implementation
   repositories have none); `unreadable` when its commit is not reachable from the head read for
   that repository (`git merge-base --is-ancestor`) or the record's `baseline` names none: left out
   and reported apart; else `counted`.

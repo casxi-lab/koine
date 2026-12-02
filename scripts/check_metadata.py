@@ -63,7 +63,7 @@ from urllib.parse import unquote
 
 from check_documents import ARCHIVE, RULES_PAGE, categorise, is_frozen_material, load_rules, normalise
 from check_krepi_stages import (CANCELLED_HEADING, KALYX, KOINE, KOSMO, KREPI, KYTO, TABLE_RULE, cells_of,
-                                retired as is_retired, retired_exempt, rows, section_span)
+                                retired as is_retired, retired_exempt, rows, section_span, stage_documents)
 from heading_anchors import heading_anchors
 
 try:
@@ -457,10 +457,14 @@ class Context:
                 if text is None or not project.stage_file.fullmatch(plan.name):
                     continue
                 span = section_span(text, CANCELLED_HEADING)
-                for number, cells in rows(text):
-                    if cells and project.ident.fullmatch(cells[0]):
-                        cancelled = span is not None and span[0] <= number <= span[1]
-                        (self.cancelled if cancelled else self.defined).add(cells[0])
+                # A split stage defines its tasks on its milestone pages (ADR-0066); its cancelled tasks are on the
+                # index page.
+                parts = [docs[path] for _, path in stage_documents(root, docs, plan)[0][1:]]
+                for part, body in enumerate([text] + parts):
+                    for number, cells in rows(body):
+                        if cells and project.ident.fullmatch(cells[0]):
+                            cancelled = part == 0 and span is not None and span[0] <= number <= span[1]
+                            (self.cancelled if cancelled else self.defined).add(cells[0])
         system = docs.get((root / "archive/plans/archive/system.md").resolve(), "")
         self.system = {cells[0] for _, cells in rows(system) if cells and SYSTEM_ID.fullmatch(cells[0])}
         self.adrs: dict[int, Path] = {}
