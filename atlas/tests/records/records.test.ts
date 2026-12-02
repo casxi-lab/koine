@@ -453,6 +453,26 @@ describe('front matter', () => {
     expect(parseContextEntry('krepi@e099b40:././docs/x.md')).toEqual({ entry: 'krepi@e099b40:././docs/x.md', repo: 'krepi', rev: 'e099b40', path: 'docs/x.md' });
   });
 
+  it('splits the lines a context entry names from its path (DD-145)', () => {
+    // koine's own files pinned, under both keys: koine's repository at that commit.
+    expect(parseContextEntry('koine@4b001855:atlas/slice/main.ts:472–485')).toEqual({
+      entry: 'koine@4b001855:atlas/slice/main.ts:472–485', repo: 'casxi-build', rev: '4b001855', path: 'atlas/slice/main.ts', line: 472, endLine: 485,
+    });
+    expect(parseContextEntry('casxi-build@0123abcd:plans/koine.md:7')).toEqual({
+      entry: 'casxi-build@0123abcd:plans/koine.md:7', repo: 'casxi-build', rev: '0123abcd', path: 'plans/koine.md', line: 7, endLine: 7,
+    });
+    // Another repository's file, the range written with `-`.
+    expect(parseContextEntry('kyto@855423c:tools/boards/raspberry-pi-5.toml:121-364')).toEqual({
+      entry: 'kyto@855423c:tools/boards/raspberry-pi-5.toml:121-364', repo: 'kyto', rev: '855423c', path: 'tools/boards/raspberry-pi-5.toml', line: 121, endLine: 364,
+    });
+    // Not lines: an anchor too (the check rejects both), a line 0, a descending range.
+    for (const entry of ['krepi@e099b40:docs/x.md:3#a', 'krepi@e099b40:docs/x.md:0', 'krepi@e099b40:docs/x.md:9–3']) {
+      const e = parseContextEntry(entry);
+      expect(e.line).toBeUndefined();
+      expect(e.path).toBe(entry.slice('krepi@e099b40:'.length).replace(/#.*$/, ''));
+    }
+  });
+
   it('takes the kinds from the rules page: step is one, ledger is derived, not a front matter value', () => {
     const path = 'progress/history/krepi/2026-11-11-f04-t08-step1.md';
     const kinds = (kind: string, opts: RecordOptions) => parseRecord(path, `---\nkind: ${kind}\ndate: 2026-11-11\ntask: krepi/0.1/F04/T08\n---\n\n# 步骤记录\n`, ctx, opts)

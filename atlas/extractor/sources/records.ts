@@ -2219,21 +2219,36 @@ export function parseArtifactRef(s: string): Artifact {
 // ---- context entries ----
 
 const OTHER_REPOSITORY = /^([a-z][a-z0-9-]*)@([0-9a-f]{7,40}):(.+)$/;
+/** The lines an entry names at the end of its path (scripts/check_metadata.py CONTEXT_LINES). */
+const CONTEXT_LINES = /:(\d+)(?:[-–](\d+))?$/;
 
 /**
  * Split a `context` entry as written (docs/governance/metadata.md, 上下文条目): the repository (koine is
- * `casxi-build`), the commit another repository's entry names, the path without a leading `./`
- * (which the check lets through: `./plans/koine.md` is `plans/koine.md`) and the anchor.
+ * `casxi-build`, also when written `koine@<commit>:<path>`), the commit the entry names, the path
+ * without a leading `./` (which the check lets through: `./plans/koine.md` is `plans/koine.md`), and
+ * the anchor or the lines (ADR-0070 decision 4). The lines are a `:<line>` or `:<first>–<last>`
+ * (`-` too) at the end of an entry without an anchor, the first at least 1 and the last not before
+ * it, as the check reads them; anything else stays in the path.
  */
 export function parseContextEntry(entry: string): ContextEntry {
   const hash = entry.indexOf('#');
-  const target = hash < 0 ? entry : entry.slice(0, hash);
+  let target = hash < 0 ? entry : entry.slice(0, hash);
+  let lines: { line: number; endLine: number } | undefined;
+  const l = hash < 0 ? CONTEXT_LINES.exec(target) : null;
+  if (l) {
+    const line = Number(l[1]), endLine = Number(l[2] ?? l[1]);
+    if (line >= 1 && endLine >= line) {
+      lines = { line, endLine };
+      target = target.slice(0, l.index);
+    }
+  }
   const m = OTHER_REPOSITORY.exec(target);
   const bare = (path: string) => path.replace(/^(?:\.\/)+/, '');
   return {
     entry,
     ...(m ? { repo: normRepo(m[1]), rev: m[2], path: bare(m[3]) } : { repo: BUILD, path: bare(target) }),
     ...(hash < 0 ? {} : { anchor: entry.slice(hash + 1) }),
+    ...lines,
   };
 }
 
