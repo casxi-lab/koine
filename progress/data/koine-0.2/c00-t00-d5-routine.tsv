@@ -1,0 +1,88 @@
+entry	queue	work	file	bytes
+krepi/0.1/F02/T02	40	IN PROGRESS	AGENTS.md	4454
+krepi/0.1/F02/T02	40	IN PROGRESS	CONTRIBUTING.md	22478
+krepi/0.1/F02/T02	40	IN PROGRESS	README.md	8184
+krepi/0.1/F02/T02	40	IN PROGRESS	docs/governance/documents.md	19922
+krepi/0.1/F02/T02	40	IN PROGRESS	docs/governance/linear.md	2262
+krepi/0.1/F02/T02	40	IN PROGRESS	docs/governance/metadata.md	45123
+krepi/0.1/F02/T02	40	IN PROGRESS	docs/governance/proof-development.md	33139
+krepi/0.1/F02/T02	40	IN PROGRESS	docs/governance/repositories.md	32521
+krepi/0.1/F02/T02	40	IN PROGRESS	docs/governance/submodules.md	5989
+krepi/0.1/F02/T02	40	IN PROGRESS	docs/governance/task-scoping.md	51049
+krepi/0.1/F02/T02	40	IN PROGRESS	docs/governance/tracking.md	23669
+krepi/0.1/F02/T02	40	IN PROGRESS	plans/krepi-0.1.md	500566
+krepi/0.1/F02/T02	40	IN PROGRESS	plans/krepi.md	79744
+krepi/0.1/F02/T02	40	IN PROGRESS	progress/README.md	6371
+krepi/0.1/F02/T02	40	IN PROGRESS	progress/WORKSPACE.md	4293
+krepi/0.1/F02/T02	40	IN PROGRESS	progress/projects/krepi-0.1.md	468583
+krepi/0.1/F02/T02	40	IN PROGRESS	templates/adr.md	2920
+krepi/0.1/F02/T02	40	IN PROGRESS	templates/batch-record.md	3964
+krepi/0.1/F02/T02	40	IN PROGRESS	templates/document.md	1795
+krepi/0.1/F02/T02	40	IN PROGRESS	templates/feature-proposal.md	4668
+krepi/0.1/F02/T02	40	IN PROGRESS	templates/integration-record.md	2254
+krepi/0.1/F02/T02	40	IN PROGRESS	templates/krepi-spec-review.md	3288
+krepi/0.1/F02/T02	40	IN PROGRESS	templates/plan-change-record.md	2446
+krepi/0.1/F02/T02	40	IN PROGRESS	templates/step-record.md	1202
+krepi/0.1/F02/T02	40	IN PROGRESS	templates/task-start.md	3126
+krepi/0.1/F02/T02	40	IN PROGRESS	[routine total]	1334010
+krepi/0.1/F02/T02	40	IN PROGRESS	[slice bytes]	161565
+krepi/0.1/F02/T02	40	IN PROGRESS	[slice kept]	63781
+krepi/0.1/F02/T02	40	IN PROGRESS	[must-read]	1397791
+krepi/0.1/F03/T00	42	IN PROGRESS	AGENTS.md	4454
+krepi/0.1/F03/T00	42	IN PROGRESS	CONTRIBUTING.md	22478
+krepi/0.1/F03/T00	42	IN PROGRESS	README.md	8184
+krepi/0.1/F03/T00	42	IN PROGRESS	docs/governance/documents.md	19922
+krepi/0.1/F03/T00	42	IN PROGRESS	docs/governance/linear.md	2262
+krepi/0.1/F03/T00	42	IN PROGRESS	docs/governance/metadata.md	45123
+krepi/0.1/F03/T00	42	IN PROGRESS	docs/governance/proof-development.md	33139
+krepi/0.1/F03/T00	42	IN PROGRESS	docs/governance/repositories.md	32521
+krepi/0.1/F03/T00	42	IN PROGRESS	docs/governance/submodules.md	5989
+krepi/0.1/F03/T00	42	IN PROGRESS	docs/governance/task-scoping.md	51049
+krepi/0.1/F03/T00	42	IN PROGRESS	docs/governance/tracking.md	23669
+krepi/0.1/F03/T00	42	IN PROGRESS	plans/krepi-0.1.md	500566
+krepi/0.1/F03/T00	42	IN PROGRESS	plans/krepi.md	79744
+krepi/0.1/F03/T00	42	IN PROGRESS	progress/README.md	6371
+krepi/0.1/F03/T00	42	IN PROGRESS	progress/WORKSPACE.md	4293
+krepi/0.1/F03/T00	42	IN PROGRESS	progress/projects/krepi-0.1.md	468583
+krepi/0.1/F03/T00	42	IN PROGRESS	templates/adr.md	2920
+krepi/0.1/F03/T00	42	IN PROGRESS	templates/batch-record.md	3964
+krepi/0.1/F03/T00	42	IN PROGRESS	templates/document.md	1795
+krepi/0.1/F03/T00	42	IN PROGRESS	templates/feature-proposal.md	4668
+krepi/0.1/F03/T00	42	IN PROGRESS	templates/integration-record.md	2254
+krepi/0.1/F03/T00	42	IN PROGRESS	templates/krepi-spec-review.md	3288
+krepi/0.1/F03/T00	42	IN PROGRESS	templates/plan-change-record.md	2446
+krepi/0.1/F03/T00	42	IN PROGRESS	templates/step-record.md	1202
+krepi/0.1/F03/T00	42	IN PROGRESS	templates/task-start.md	3126
+krepi/0.1/F03/T00	42	IN PROGRESS	[routine total]	1334010
+krepi/0.1/F03/T00	42	IN PROGRESS	[slice bytes]	313392
+krepi/0.1/F03/T00	42	IN PROGRESS	[slice kept]	65507
+krepi/0.1/F03/T00	42	IN PROGRESS	[must-read]	1399517
+krepi/0.1/V00/T11	62	PLANNED	AGENTS.md	4454
+krepi/0.1/V00/T11	62	PLANNED	CONTRIBUTING.md	22478
+krepi/0.1/V00/T11	62	PLANNED	README.md	8184
+krepi/0.1/V00/T11	62	PLANNED	docs/governance/documents.md	19922
+krepi/0.1/V00/T11	62	PLANNED	docs/governance/linear.md	2262
+krepi/0.1/V00/T11	62	PLANNED	docs/governance/metadata.md	45123
+krepi/0.1/V00/T11	62	PLANNED	docs/governance/proof-development.md	33139
+krepi/0.1/V00/T11	62	PLANNED	docs/governance/repositories.md	32521
+krepi/0.1/V00/T11	62	PLANNED	docs/governance/submodules.md	5989
+krepi/0.1/V00/T11	62	PLANNED	docs/governance/task-scoping.md	51049
+krepi/0.1/V00/T11	62	PLANNED	docs/governance/tracking.md	23669
+krepi/0.1/V00/T11	62	PLANNED	plans/krepi-0.1.md	500566
+krepi/0.1/V00/T11	62	PLANNED	plans/krepi.md	79744
+krepi/0.1/V00/T11	62	PLANNED	progress/README.md	6371
+krepi/0.1/V00/T11	62	PLANNED	progress/WORKSPACE.md	4293
+krepi/0.1/V00/T11	62	PLANNED	progress/projects/krepi-0.1.md	468583
+krepi/0.1/V00/T11	62	PLANNED	templates/adr.md	2920
+krepi/0.1/V00/T11	62	PLANNED	templates/batch-record.md	3964
+krepi/0.1/V00/T11	62	PLANNED	templates/document.md	1795
+krepi/0.1/V00/T11	62	PLANNED	templates/feature-proposal.md	4668
+krepi/0.1/V00/T11	62	PLANNED	templates/integration-record.md	2254
+krepi/0.1/V00/T11	62	PLANNED	templates/krepi-spec-review.md	3288
+krepi/0.1/V00/T11	62	PLANNED	templates/plan-change-record.md	2446
+krepi/0.1/V00/T11	62	PLANNED	templates/step-record.md	1202
+krepi/0.1/V00/T11	62	PLANNED	templates/task-start.md	3126
+krepi/0.1/V00/T11	62	PLANNED	[routine total]	1334010
+krepi/0.1/V00/T11	62	PLANNED	[slice bytes]	9626
+krepi/0.1/V00/T11	62	PLANNED	[slice kept]	9626
+krepi/0.1/V00/T11	62	PLANNED	[must-read]	1343636

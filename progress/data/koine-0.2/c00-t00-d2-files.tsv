@@ -1,0 +1,14 @@
+file	group	in_adr	counted	expected	lines	reason
+atlas/extractor/sources/plans-util.ts	extractor	yes	yes	change	10,12	STAGE_FILE 只认 plans/<p>-<x.y>.md，里程碑页不算阶段计划
+atlas/extractor/sources/plans.ts	extractor	yes	yes	change	57,84,409	planPaths 与阶段计划的循环按 STAGE_FILE 选文件，要把索引页与里程碑页合读
+atlas/extractor/sources/plans-stage.ts	extractor	yes	yes	change	74,80	parseStagePlan 一次读一个文件；拆后里程碑、任务行与退出条件在里程碑页
+atlas/extractor/sources/docs.ts	extractor	yes	yes	change	49,53	文档种类：里程碑计划页不匹配 stage-plan 的正则（状态页按前缀认，不受影响）
+atlas/extractor/sources/status.ts	extractor	yes	yes	change	454,455,1307,1482	pageMeta 与 STATUS_PAGE_PATH 不认 <p>-<x.y>-<里程碑>.md；任务行拆到里程碑页
+atlas/extractor/timeline.ts	extractor	yes	yes	change	422,424,608	只改里程碑页的提交要记到 krepi 0.1（D2 末句）
+atlas/extractor/sources/plans-projects.ts	checked	no	no	no change	85,91,92,254	读交付计划版本表与进度总览中的链接，链接指索引页（原路径），里程碑页不被链接
+atlas/extractor/main.ts	checked	no	no	no change	83	历史登记行经 status.ts 的 pageMeta，随 status.ts 改
+atlas/slice/main.ts	checked	no	no	no change	257	按文档种类（docs.ts）判定，随 docs.ts 改
+scripts/check_krepi_stages.py	parser	yes	-	change	221,227,762	任务行明列；glob 会把里程碑页当作阶段计划；过渡常量删 krepi 0.1（D3 末句）
+atlas/replay/main.ts	routine	yes	-	change	342,344	任务行明列：读法 (i) 为两个索引页加本任务所在里程碑的两页
+atlas/ci/facts.ts	k04	no	no	change	70,76,94	K04 的抽取器一侧按 plans/<p>-<x.y>.md 认阶段；D5 要求 K04 从拆后的页读出 krepi 0.1
+scripts/parser_facts.py	k04	no	no	change	100,110	K04 的 Python 一侧只读与计划同名的状态页与计划文件本身的任务行；D5 同上
