@@ -2,7 +2,7 @@
 
 - 更新时间：2026-12-01（America/Los_Angeles）。
 - 范围、依赖、完成判据、版本检查点与 [推进队列](../../plans/kosmo-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kosmo-0.1.md)；项目总则、护栏子集与评审分级见 [kosmo 交付计划](../../plans/kosmo.md)；0.2–1.0 的版本与子功能见 [目标全集](../../plans/kosmo-target-scope.md)。
-- 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写队列位次、判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
+- 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
 
 负责人于 2026-11-08 决定在现有公开仓库 `casxi-lab/kosmo` 中为 kosmo 立项（[ADR-0030](../../docs/decisions/0030-kosmo-project.md)，过程见 [立项记录](../history/kosmo/2026-11-08-founding.md)）。2026-11-09 负责人回答长期规划的研究与设计问题之后，kosmo 的定位、版本结构与 0.1 的重新实例化由 [ADR-0033](../../docs/decisions/0033-kosmo-long-term-plan.md) 记录（过程见 [长期规划记录](../history/kosmo/2026-11-09-long-term-plan.md)）：kosmo 是 krepi 的桌面环境与桌面应用 GUI 开发框架，承接显示协议与显示服务器、GUI 框架与 SDK、桌面环境与系统界面；版本为 0.1–0.8 与 1.0。显示栈提案（[立场清单](../../docs/proposals/kosmo-display-stack.md)）已以只记录负责人决定的计划变更在 ADR-0033 之前合入（[记录](../history/kosmo/2026-11-09-display-stack-proposal.md)）。同日 `kosmo/0.1/F00/T03` 中停止键的措辞按 ADR-0033 决策 20 改写（[记录](../history/kosmo/2026-11-09-f00-t03-wording.md)）。2026-11-11 给 kyto 两族选型的评审意见改交两族的任务（[记录](../history/kosmo/2026-11-11-kyto-two-families.md)）。2026-11-12 kosmo 会话评审 kyto 的长期版本 ADR（ADR-0041，casxi-build PR #339，负责人批准后合入 `833f55d`）；按负责人的回答，翻盖的产品部分与合盖部分写进目标全集的编程与证明版（可移 0.8），0.1 不受影响（[记录](../history/kosmo/2026-11-12-kyto-adr0041-review.md)）。2026-11-13 kosmo 交付计划版本表的“配对与外部前提”一列按 ADR-0042 的语法改写两处（[记录](../history/kosmo/2026-11-13-version-column.md)）。2026-11-17 krepi 的长期规划 [ADR-0052](../../docs/decisions/0052-krepi-long-term-plan.md) 合入之后，kosmo 以 [ADR-0053](../../docs/decisions/0053-kosmo-adr0052-plan-change.md) 跟改版本表、配对与锚 R3–R5，复核 ADR-0033 复核条件第 2 条的前一半，并结案需求 53、UD-06、UD-15、UD-17、UD-42、UD-43、UD-56 与 OD-U08；0.1 的任务行与推进队列不变（[记录](../history/kosmo/2026-11-17-adr0052-plan-change.md)）。
 
@@ -12,15 +12,15 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.1/F00 | COMPLETE | PASS | 基座与设计决策：仓库规则、布局与供应链检查；编辑结构、版本、作业层与事件记录；框架；显示栈（v0 暂定）；7 个任务（T03 属 `v0.1.0`，其余属 dev.1）；T00–T06 COMPLETE；T05、T06 由计划变更新增（[T05](../history/kosmo/2026-11-25-f00-t05-plan-change.md)、[T06](../history/kosmo/2026-11-30-f00-t06-plan-change.md)） |
+| kosmo/0.1/F00 | COMPLETE | PASS | 基座与设计决策：仓库规则、布局与供应链检查；编辑结构、版本、作业层与事件记录；框架；显示栈（v0 暂定）；7 个任务；T00–T06 COMPLETE |
 | kosmo/0.1/F01 | COMPLETE | PASS | 一行输入与公式转换；2 个任务；T00、T01 COMPLETE |
 | kosmo/0.1/F02 | COMPLETE | PASS | 精确显示与主机作业层；2 个任务；T00、T01 COMPLETE |
 | kosmo/0.1/F03 | COMPLETE | PASS | Scratchpad、R04 例 1 的主机部分与行模式终端；3 个任务；T00–T02 COMPLETE |
-| kosmo/0.1/F04 | IN PROGRESS | NOT RUN | 跨项目接口：IF-03 约定、IF-12 v1、显示栈与 GUI 需求提案、协议 v0 与设备端口 v0 的登记、对 krepi 的显示与设备需求 v1；5 个任务（T03、T04 属 `v0.1.0`）；T00、T01、T02、T04 COMPLETE |
+| kosmo/0.1/F04 | IN PROGRESS | NOT RUN | 跨项目接口：IF-03 约定、IF-12 v1、显示栈与 GUI 需求提案、协议 v0 与设备端口 v0 的登记、对 krepi 的显示与设备需求 v1；5 个任务；T00–T02、T04 COMPLETE |
 | kosmo/0.1/F05 | PLANNED | NOT RUN | 0.1 收尾；1 个任务 |
 | kosmo/0.1/F06 | COMPLETE | PASS | 框架核心：共享类型、运行时、渲染、文字、布局、平台接口与无头后端、无障碍、基础与数学控件；7 个任务；T00–T06 COMPLETE |
-| kosmo/0.1/F07 | IN PROGRESS | NOT RUN | 第一个消费者：框架上的一行计算器，先经无头后端，再作为显示服务器的第一个客户端；2 个任务（T01 属 `v0.1.0`）；T00 COMPLETE |
-| kosmo/0.1/F08 | IN PROGRESS | NOT RUN | 显示协议 v0（暂定）、可信核心纯核心、无头与嵌套的服务器骨架、客户端库；6 个任务 |
+| kosmo/0.1/F07 | IN PROGRESS | NOT RUN | 第一个消费者：框架上的一行计算器，先经无头后端，再作为显示服务器的第一个客户端；2 个任务；T00 COMPLETE |
+| kosmo/0.1/F08 | IN PROGRESS | NOT RUN | 显示协议 v0（暂定）、可信核心纯核心、无头与嵌套的服务器骨架、客户端库；6 个任务；T01 IN PROGRESS |
 | kosmo/0.1/F09 | PLANNED | NOT RUN | 桌面环境策略核心：外壳骨架、窗口策略、切换与停止入口的模型、状态区与通知；3 个任务 |
 
 ## 任务
@@ -44,9 +44,9 @@
 | kosmo/0.1/F04/T00 | COMPLETE | PASS | D1–D5 勾选；约定 casxi-build#436 → main `c016863`（kalyx 会签，负责人批准）；kosmo #13 → main `b01ab20`；PR 用 2/2；UD-18 已处置；[开工](../history/kosmo/2026-11-15-f04-t00-start.md)、[批 1](../history/kosmo/2026-11-15-f04-t00-batch1.md)、[结案](../history/kosmo/2026-11-15-f04-t00-close.md) |
 | kosmo/0.1/F04/T01 | COMPLETE | PASS | D1–D4 勾选（D1 9、D2 12）；kosmo #24 → main `0596d5e`；IF-12 v1 登记 `koine#632`；纳入 UD-13，登记 UD-76–UD-78；PR 用 1/1；评审级 0；[开工](../history/kosmo/2026-11-23-f04-t01-start.md)、[批 1](../history/kosmo/2026-11-23-f04-t01-batch1.md)、[结案](../history/kosmo/2026-11-23-f04-t01-close.md) |
 | kosmo/0.1/F04/T02 | COMPLETE | PASS | D1–D4 勾选；提案修订经 PR #327 合入 main `00cd3d2`；1 批，用 1；告知 krepi、kyto 会话的提示词交负责人转交；UD-07、UD-35 已处置；[开工](../history/kosmo/2026-11-11-f04-t02-start.md)、[批 1](../history/kosmo/2026-11-11-f04-t02-batch1.md)、[结案](../history/kosmo/2026-11-11-f04-t02-close.md) |
-| kosmo/0.1/F04/T03 | PLANNED | NOT RUN | 队列第 37 位；`v0.1.0` |
+| kosmo/0.1/F04/T03 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kosmo/0.1/F04/T04 | COMPLETE | PASS | D1–D4 勾选（N=64）；kosmo #16 → main `59a3d6b`；需求 v1 登记（#458）；UD-03、UD-05、UD-30–UD-32、UD-39 已处置，登记 UD-56；PR 用 1/1；[开工](../history/kosmo/2026-11-16-f04-t04-start.md)、[批 1](../history/kosmo/2026-11-16-f04-t04-batch1.md)、[结案](../history/kosmo/2026-11-16-f04-t04-close.md) |
-| kosmo/0.1/F05/T00 | PLANNED | NOT RUN | 队列第 38 位；`v0.1.0` |
+| kosmo/0.1/F05/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kosmo/0.1/F06/T00 | COMPLETE | PASS | D1–D6 勾选（D1 16、D2 17、D3 9、D4 23、D5 4）；kosmo #26 → main `6dbdc86`、#27 → main `cff5396`；纳入 UD-61、UD-62 与 UD-75 的 `display/` 一半，UD-79 已处置；PR 用 2/3；[开工](../history/kosmo/2026-11-24-f06-t00-start.md)、[批 1](../history/kosmo/2026-11-24-f06-t00-batch1.md)、[结案](../history/kosmo/2026-11-25-f06-t00-close.md) |
 | kosmo/0.1/F06/T01 | COMPLETE | PASS | D1–D6 勾选；D5 由[计划变更](../history/kosmo/2026-11-25-f06-t01-plan-change.md)改写；PR 用 3/3；[开工](../history/kosmo/2026-11-25-f06-t01-start.md)、[批 1](../history/kosmo/2026-11-25-f06-t01-batch1.md)、[批 2](../history/kosmo/2026-11-26-f06-t01-batch2.md)、[结案](../history/kosmo/2026-11-26-f06-t01-close.md) |
 | kosmo/0.1/F06/T02 | COMPLETE | PASS | D1–D6 勾选（D1 5、D2 22、D3 1、D4 2、D5 9、D6 3）；纳入 UD-52、UD-82、UD-90，登记 UD-97、UD-98；PR 用 3/3；[开工](../history/kosmo/2026-11-26-f06-t02-start.md)、[批 1](../history/kosmo/2026-11-27-f06-t02-batch1.md)、[批 2](../history/kosmo/2026-11-27-f06-t02-batch2.md)、[结案](../history/kosmo/2026-11-27-f06-t02-close.md) |
@@ -55,16 +55,16 @@
 | kosmo/0.1/F06/T05 | COMPLETE | PASS | D1–D3 勾选（D1 9、D2 2、D3 1）；纳入 UD-83 无障碍一半与 UD-96；PR 用 2/2；[开工](../history/kosmo/2026-11-28-f06-t05-start.md)、[批 1](../history/kosmo/2026-11-28-f06-t05-batch1.md)、[结案](../history/kosmo/2026-11-28-f06-t05-close.md) |
 | kosmo/0.1/F06/T06 | COMPLETE | PASS | D1–D5 勾选（D1 5、D2 21、D3 4、D4 1）；D4 随[计划变更](../history/kosmo/2026-11-24-f06-t06-d4-plan-change.md)改写；纳入 UD-64、UD-65、UD-77，登记 UD-101–UD-104；PR 用 2/3；[开工](../history/kosmo/2026-11-28-f06-t06-start.md)、[批 1](../history/kosmo/2026-11-29-f06-t06-batch1.md)、[结案](../history/kosmo/2026-11-29-f06-t06-close.md) |
 | kosmo/0.1/F07/T00 | COMPLETE | PASS | D1–D5 勾选（D2 3、D3 8、D4 5）；纳入 UD-74、UD-89、UD-93、UD-102–UD-104，登记 UD-105–UD-107；PR 用 2/2；[开工](../history/kosmo/2026-11-29-f07-t00-start.md)、[批 1](../history/kosmo/2026-11-30-f07-t00-batch1.md)、[结案](../history/kosmo/2026-11-30-f07-t00-close.md) |
-| kosmo/0.1/F07/T01 | PLANNED | NOT RUN | 队列第 33 位；`v0.1.0` |
-| kosmo/0.1/F08/T00 | PLANNED | NOT RUN | 队列第 29 位；`v0.1.0` |
-| kosmo/0.1/F08/T01 | IN PROGRESS | NOT RUN | 队列第 27 位；`v0.1.0`；分母 D2 24、D4 5；D2 勾选；kosmo #48 → main `9ec9682`（含版本号 `0.1.0`）；登记 UD-109–UD-111；PR 用 1/3；[开工](../history/kosmo/2026-12-01-f08-t01-start.md)、[批 1](../history/kosmo/2026-12-01-f08-t01-batch1.md) |
-| kosmo/0.1/F08/T02 | PLANNED | NOT RUN | 队列第 28 位；`v0.1.0` |
-| kosmo/0.1/F08/T03 | PLANNED | NOT RUN | 队列第 30 位；`v0.1.0`；建议归本任务的发现：UD-41（末一处） |
-| kosmo/0.1/F08/T04 | PLANNED | NOT RUN | 队列第 31 位；`v0.1.0` |
-| kosmo/0.1/F08/T05 | PLANNED | NOT RUN | 队列第 32 位；`v0.1.0` |
-| kosmo/0.1/F09/T00 | PLANNED | NOT RUN | 队列第 34 位；`v0.1.0` |
-| kosmo/0.1/F09/T01 | PLANNED | NOT RUN | 队列第 35 位；`v0.1.0` |
-| kosmo/0.1/F09/T02 | PLANNED | NOT RUN | 队列第 36 位；`v0.1.0` |
+| kosmo/0.1/F07/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
+| kosmo/0.1/F08/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
+| kosmo/0.1/F08/T01 | IN PROGRESS | NOT RUN | `v0.1.0`；分母 D2 24、D4 5；D2 勾选；kosmo #48 → main `9ec9682`（含版本号 `0.1.0`）；登记 UD-109–UD-111；PR 用 1/3；[开工](../history/kosmo/2026-12-01-f08-t01-start.md)、[批 1](../history/kosmo/2026-12-01-f08-t01-batch1.md) |
+| kosmo/0.1/F08/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
+| kosmo/0.1/F08/T03 | PLANNED | NOT RUN | 未开工；`v0.1.0`；建议归本任务的发现：UD-41（末一处） |
+| kosmo/0.1/F08/T04 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
+| kosmo/0.1/F08/T05 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
+| kosmo/0.1/F09/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
+| kosmo/0.1/F09/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
+| kosmo/0.1/F09/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 
 ## 版本检查点
 
@@ -77,12 +77,10 @@
 
 ## 下一步
 
-按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。P0（ADR-0033 的计划变更）与随 ADR-0052 的计划变更（ADR-0053）都不是任务，不占活动位。各项开工前先写开工记录。
+按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
 
-1. `kosmo/0.1/F08/T01`（活动，IN PROGRESS）：可信核心纯核心一（视图树与焦点、停止键短按的服务器一段）；批 1 已勾 D2；批 2 → D1、D3–D6（`kosmo-focus`、焦点的有界穷举与冻结向量、`focus.md`）；评审按级 2；预算 M，≤3 PR，用 1。
-2. `kosmo/0.1/F08/T00`（活动，未开工）：依赖已 COMPLETE；协议 v0（暂定）编解码与一致性套件骨架；评审按级 2；预算 M，≤3 PR，用 0。
-
-活动位是第 27 位的 `kosmo/0.1/F08/T01` 与第 29 位的 `kosmo/0.1/F08/T00`；没有第 3 个可执行条目，第 28 位与第 30 位起的条目都还要等它们或更后的任务。两项都不是决策、会签或参与任务，线不另持有它们；`kosmo/0.1/F00/T06` 于 2026-11-30 关闭（[关闭记录](../history/kosmo/2026-11-30-f00-t06-close.md)），`v0.1.0-dev.1` 的 24 个任务都已 COMPLETE，`v0.1.0-dev.1` 已于同日经负责人授权打在 kosmo `1950a5a` 上（[检查点记录](../history/kosmo/2026-11-30-checkpoint-v0.1.0-dev.1.md)），标签之后 kosmo 的第一个合并（kosmo #48 → main `9ec9682`，`kosmo/0.1/F08/T01` 批 1）已把布局表各 crate 的版本改为 `0.1.0`（[版本号](../../plans/kosmo-0.1.md#版本检查点)）；照推进队列的“一条线”，线持 `kosmo/0.1/F08/T01`（[开工记录](../history/kosmo/2026-12-01-f08-t01-start.md)、[批 1 记录](../history/kosmo/2026-12-01-f08-t01-batch1.md)），批 2 的代理数开工前问负责人。活动位与另持有任务的走法见推进队列的“走法”一条。
+1. `kosmo/0.1/F08/T01`（活动，已开工）：批 2，D1、D3–D6；剩余预算 M，≤3 PR，用 1。
+2. `kosmo/0.1/F08/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
 
