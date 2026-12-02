@@ -215,8 +215,7 @@ STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-\d+\.\d+\.md")
 # the current pages not rewritten yet, which are not reported. Each batch of the task removes the page it rewrites
 # (kalyx 0.2 in batch 2, kosmo 0.1 in batch 3, kyto 0.1 in batch 4); krepi 0.1 stays until koine/0.2/C00/T00 splits and
 # rewrites it in one batch and removes it here.
-UNREWRITTEN_STATUS_PAGES = {Path("progress/projects/kosmo-0.1.md"), Path("progress/projects/kyto-0.1.md"),
-                            Path("progress/projects/krepi-0.1.md")}
+UNREWRITTEN_STATUS_PAGES = {Path("progress/projects/kyto-0.1.md"), Path("progress/projects/krepi-0.1.md")}
 # A queue position in a status note: "第 n 位", with runs and lists ("队列第 1–4 位", "第 24–36、41 位").
 QUEUE_POSITION = re.compile(r"第\s*\d+(?:\s*[–-]\s*\d+)?(?:\s*[、，,]\s*\d+(?:\s*[–-]\s*\d+)?)*\s*位")
 # The states a milestone note lists, in this order; PLANNED is not written.
