@@ -1,0 +1,10 @@
+id	category	property	parameters	requirements	frozen	change
+P01	规范形与环运算的解释	规范形在解释（到 Mathlib 的 Polynomial (K p)）下单射；zero、one、x、常数、取负、加、减、乘与幂的结果为规范形，解释为 Mathlib 的对应运算；幂 a⁰ = 1，k ≥ 1 时 0ᵏ = 0	系数环 R 与模型 M 满足 kalyx/0.2/V02/T00 的 RingLaws，判零精确（未定原因的类型无值）；限额足够大时都得值（R04 的单调性由 T07、T08 陈述）	R01、R02、R03、R14、R15	写法参考 Polynomials.lean:1981–2015（sparsePoly 以有限支撑函数表示，这里改为列表表示）	新写
+P02	带余除法（a = qb + r 且 deg r < deg b）	b 为零多项式得 DivisionByZero；否则 divRem a b 得规范的 (q, r)，解释满足 a = qb + r 且 deg r < deg b；满足这两条的 (q, r) 唯一；rem a b 等于其 r	系数域 F 与模型 M 满足 RingLaws 与 FieldLaws	R16	Polynomials.lean:57–119（divRem_spec、divRem_unique、divRemOp_eq_*）、:121–237（文档化的长除法与 longDivide_eq）	借用陈述；可计算的长除法新写
+P03	首一 GCD	gcd a b 规范；a、b 不全为零时首一，全为零时为零；整除 a 与 b，被每个公因式整除，满足这三条的多项式唯一；gcd p 0 为 p 的首一形；a、b 互素当且仅当 gcd a b = 1	同 P02	R17	Polynomials.lean:938–975（monicGcd_dvd_*、dvd_monicGcd、monicGcd_monic、monicGcd_zero_right、monicGcd_unique）、:1237（isRelPrime_iff_monicGcd_eq_one）	借用陈述；Euclid 算法新写
+P04	Bézout 等式	extendedGcd a b = (s, t, g) 时 g = gcd a b，s·a + t·b = g，余因子满足 R18 的次数界	同 P02	R18	Polynomials.lean:499–586（EuclidStep、euclidEnd_bezout 的不变式）	借用不变式；次数界新写
+P05	Leibniz 律与求导的解释	求导的结果为规范形，解释为 Mathlib 的 derivative（任意特征）；故 (ab)′ = a′b + ab′，求导线性	同 P01	R11、R14、R15	-	新写
+P06	求值是同态	eval p c 的解释为 Mathlib 的 eval（系数与点都经解释）；eval (a + b) c、eval (ab) c 与 eval 1 c 分别为和、积与 1	同 P01	R20	-	新写
+P07	展开与项的语义一致	expand 在变量 x 下把规范项 t 展开为 p 时，对每个赋值 ρ，kalyx/0.2/V01/T00 的 Term.denote I ρ t 有定义，且等于 p 在 ρ(x) 处的值（系数经 ℚ → ℂ）；toTerm p 的语义同样等于它，且 expand (toTerm p) = p	kalyx/0.2/V01/T00 的 Interp I 满足 Lawful	R08、R10	-	新写
+P08	power_mod	m 为零多项式时 powerMod a k m 得 DivisionByZero；否则得规范形，解释为 aᵏ 除以 m 的余式	同 P02	R19	-	新写
+P09	逐系数映射（CD-18）	沿实现部分同态 φ 的 CoefficientMap（kalyx/0.2/V02/T00 的 Realizes）：mapPoly p 为 notInDomain 当且仅当 p 有系数不在 φ 的定义域内，从不是错误；得像时为规范形，解释为各系数的像组成的多项式；定义域内保加与乘；全映射总得像，解释为 Mathlib 的 Polynomial.map	kalyx/0.2/V02/T00 Maps 的 5 条边	R21	Polynomials.lean:2268–2330（mapPoly、mapPoly_none_iff、mapPoly_eq_some_iff、mapPoly_add、mapPoly_mul）、:2336–2348（ofRingHom_mapPoly）、:2369–2390（mapPolyOp_*）	借用陈述；按 kalyx/0.2/V02/T00 的 CoefficientMap 改写

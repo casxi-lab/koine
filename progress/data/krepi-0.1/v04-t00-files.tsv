@@ -1,0 +1,29 @@
+id	path	side	batch	estimate	cap	imports	criterion	content
+M01	verification/Krepi/Spec/BudgetLedger/Basic.lean	陈述侧	1	200	400	Lean 核心；`Krepi.Spec.Objects.Table`（决定 1）	D1	三个类及其次序、按类的值、Parameters、错误（本组件 5 种与 objects 的 WrongPool、StaleReference）、MAX_LOAN_DEPTH = 8、周期下标 π、边界与周期末；位宽：时间与数量在入口为 UInt64，定义内以 Nat 计算
+M02	verification/Krepi/Spec/BudgetLedger/Ledger.lean	陈述侧	1	200	400	M01	D1	类账本、每 CPU 账本（epoch、周期、上限、余量、未分配持有量、root 标志）；Ledger.new 的换算（向下取整，余量向上取整）与检查 1–4 的次序
+M03	verification/Krepi/Spec/BudgetLedger/State.lean	陈述侧	1	220	450	M02	D1	预算记录的 9 个字段、Source（所有者与深度）、本组件的状态（账本、按线程槽的记录、只读的对象表，解析即 ObjectTable.resolve，决定 1）、修改集合的键（线程槽、类账本、未分配持有量）
+M04	verification/Krepi/Spec/BudgetLedger/Replenish.lean	陈述侧	1	150	300	M03	D1、D2	补齐（k 个边界一次算出）、replenish（线程或类）、available（四个值）；两个终止度量
+M05	verification/Krepi/Spec/BudgetLedger/Charge.lean	陈述侧	1	160	300	M04	D1	charge 的闭式（先补齐到 since，再按两种情形）、超额全额进入 debt、类账本同法、cpu 累加；cpu_time
+M06	verification/Krepi/Spec/BudgetLedger/Admission.lean	陈述侧	1	220	400	M04	D1	root 的 admit、线程的 admit（检查 1–3 与写入）、release（解析、OutstandingLoan、全数归还、清除记录）；控制保留（上限分开、余量不分配）
+M07	verification/Krepi/Spec/BudgetLedger/Lending.lean	陈述侧	1	150	300	M03	D1	lend（解析三个引用、OutstandingLoan 的三种情形、LoanDepth、有效类的规则）、withdraw（withdrawn 或 none）
+M08	verification/Krepi/Spec/BudgetLedger/Tokens.lean	陈述侧	1	120	250	M05、M06、M07	D1	“共享”两行写成持令牌的事务：source 与 effective 持借入者线程槽的令牌，pending 持所有者线程槽的令牌；单核时由唯一的执行者平凡提供，pending 恒为 0
+M09	verification/Krepi/Spec/BudgetLedger/Witnesses.lean	陈述侧	1	550	900	M08	D4	表 W 的 46 条见证，以 decide 或 rfl 证完；specifications 条目列出它们
+M10	verification/Krepi/SpecProperties/BudgetLedger/Invariants.lean	陈述侧	1	880	1400	M08、M27	D2	不变量清单 I（结构良构与功能分开，含预算总和守恒、按类持有、组合层的三条结构不变量与两个终止度量）、建立、保持与保持良构的陈述（计划态）；入口的保持定理与 L1–L6 的保持定理照执行者写定第 6 条分开，守恒与按类持有的可达陈述只以可达为前提（决定 2）
+M11	verification/Krepi/SpecProperties/BudgetLedger/Properties.lean	陈述侧	1	280	500	M08	D3	横切性质（≤8 条，计划态），如闭式等于逐 tick 模型、失败不改状态、借出不移额度、扣减只改一个记录与一个类账本
+M12	verification/Krepi/SpecTests/BudgetLedger/Builder.lean	陈述侧	1	180	350	M08	D3	按契约 Notation 构造账本、R 与“X admits T”“T runs from s to t”等步骤序列
+M13	verification/Krepi/SpecTests/BudgetLedger/Stp.lean	陈述侧	1	350	600	M12	D3	18 条 STP（每条需求正反各 1，计划态），输入为字面量
+M14	verification/Krepi/SpecTests/BudgetLedger/Replay.lean	陈述侧	1	550	900	M12	D3	replay 与 #guard（表 V 中 G、P 的 39 条各 ≥1 条代表用例）
+M15	verification/Krepi/Proofs/BudgetLedger/Invariants.lean	证明侧	1（桩）、2–3（证明）	桩 280；证明 2,600	桩 420；证明 3,200	M10、Mathlib.Util.CountHeartbeats	D2	叶模块；不被别的证明模块导入；共用引理放在不含登记定理的 *Lemmas 模块
+M16	verification/Krepi/Proofs/BudgetLedger/Properties.lean	证明侧	1（桩）、2–3（证明）	桩 60；证明 1,200	桩 100；证明 2,000	M11、Mathlib.Util.CountHeartbeats	D3	叶模块；闭式等于逐 tick 模型在这里证
+M17	verification/Krepi/Proofs/BudgetLedger/Stp.lean	证明侧	1（桩）、2–3（证明）	桩 140；证明 400	桩 200；证明 1,100	M13、Mathlib.Util.CountHeartbeats	D3	叶模块
+M18	docs/domains/scheduling/budget-ledger/specification.md	文档	1	830	1250	-	D1–D3	新建，照 documentation.md 的 Specification 一条与 objects、context 的先例；Model 含组合层一节，Dependencies 写四个组合组件的对齐义务
+M19	docs/domains/scheduling/budget-ledger/proof.md	文档	1	370	550	-	D4	新建：Targets、Premises、Compile-time guards、Cluster and budget、Trusted boundary、Unclosed dependencies、Mutants、Specification mutations、Qualification、Code shapes、Not proved（组合层的对齐义务；组合层不是目标、没有变异）
+M20	docs/domains/scheduling/budget-ledger/contract.md	文档	1	60	120	-	D3、D6	修订：引言与 Determinism 等处的链接（文档）、vectors 块只写 vectors 键（新增）、规格认定的读法（分类后送审）
+M21	docs/domains/scheduling/budget-ledger/requirements.md	文档	1	40	60	-	D1	9 条需求的 Specification 与 Proof path 两栏（文档）
+M22	docs/formal-verification.md	文档	1	25	45	-	D6	Status、Lanes、Test vectors 等处逐个列出组件、道或计划态目标的句子（文档）；Status 两句照执行者写定第 14 条把已证的 objects 与 context 一并写对（决定 3，KD-296、KD-297）
+M23	verification/vectors/scheduling/budget-ledger.vectors	数据	1	38750	-	-	D3	新建；表 V 的 G、P 各条，性质两条的期望由不调用规格的脚本生成；不设上限，只报告
+M24	verification/statements.json	数据	1	770	-	-	D5	计划态陈述（约 128 条）与新哈希；不设上限
+M25	verification/targets.json	数据	1	70	-	-	D4	计划态目标 budget-ledger 与各 Spec 模块（含 M27）的 specifications 条目
+M26	verification/lanes.json	数据	1	8	-	-	D4	道 budget-ledger（组件 BudgetLedger，2,400 s）
+M27	verification/Krepi/Spec/BudgetLedger/Composed.lean	陈述侧	1	370	700	M08	D1、D2	组合层（执行者写定第 7 条）：L1–L6，状态为本组件状态、对象表与两项抽象关系（creator、借出关系），线程槽的占用与释放用 objects 规格 Table 的 occupyCopy、releaseCopy；Action、apply、Step 与可达状态；约 12 条成功与拒绝见证以 decide 证完，登记为本模块的 specifications 条目，不计入 D4；不进目标、不作根、没有变异
+M28	verification/Krepi/Proofs/BudgetLedger/Composed.lean	证明侧	1（桩）、2–3（证明）	桩 260；证明 2,000	桩 390；证明 3,000	M10、Mathlib.Util.CountHeartbeats	D2	叶模块：L1–L6 的保持与保持良构、组合层初始状态与可达状态上的守恒与按类持有；不导入 M15–M17

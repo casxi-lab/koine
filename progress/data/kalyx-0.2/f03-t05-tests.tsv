@@ -1,0 +1,33 @@
+id	criterion	kind	test	place	check
+T01	D1	property	division_with_remainder_satisfies_its_identity_and_degree_bound	`tests/polynomial_algorithms.rs`	$\mathbb{Q}$ 与五个素数的 $\mathbb F_p$： $a = qb + r$ 且 $\deg r \lt \deg b$，1,000 组固定种子
+T02	D1	property	greatest_common_divisors_are_monic_and_satisfy_bezout	`tests/polynomial_algorithms.rs`	同上：GCD 首一（两入都为零时为零）， $sa + tb = g$，余因子次数照 POL-R12，1,000 组
+T03	D1	property	the_derivative_follows_leibniz	`tests/polynomial_algorithms.rs`	同上： $(pq)' = p'q + pq'$，1,000 组
+T04	D1	property	powers_agree_with_repeated_products	`tests/polynomial_algorithms.rs`	同上：`power` 与重复乘积一致，`power_mod` 与 $a^k$ 的余式一致，1,000 组
+T05	D1	property	evaluation_is_a_ring_homomorphism	`tests/polynomial_algorithms.rs`	同上：和、积与 1 的值，1,000 组
+T06	D1	property	monic_forms_and_gcd_conventions_hold	`tests/polynomial_algorithms.rs`	CD-13 (c)：首一化； $\gcd(0, 0) = 0$、 $\gcd(p, 0)$、与常数的 GCD；对称、整除、 $\gcd(ac, bc)$ 为 $c$ 的首一形式与 $\gcd(a, b)$ 之积；只求余式等于带余除法的余式，1,000 组
+T07	D1	property	evaluation_agrees_with_the_coefficient_model	`tests/polynomial_algorithms.rs`	CD-13 (b)：求值与工具的逐系数模型（Horner）一致，1,000 组
+T08	D1	negative	`compile_fail,E0599` 文档测试：`PrimeField` 没有自己的 `power_mod`	`src/polynomial.rs`	冻结契约“One implementation per univariate algorithm”的修正：素域不另有 power_mod 的循环，`power_mod` 只有多项式环一份；负例写进契约
+T09	D1	negative	division_subtracts_each_shifted_multiple_in_one_loop	`tests/polynomials.rs`	冻结契约“Subtracting a shifted multiple runs in one loop over the coefficients”的修正：一次带余除法的工作量等于逐系数一遍的计费，不是先乘后减；负例名写进契约
+T10	D2	negative	sparse_division_across_two_to_the_thirty_two_allocates_by_terms	`src/polynomial/tests.rs`	“ $2^{32}$ 长度守卫的负例不分配内存”：次数为 $2^{32} - 1$、 $2^{32}$、 $2^{32} + 1$ 而项数很少的带余除法不 panic，商与余式等于期望，结果项表的容量不超过项数；负例名写进契约
+T11	D2	negative	prime_field_division_by_more_than_two_to_the_thirty_two_coefficients_does_not_panic	`src/polynomial/tests.rs`	“除数超过 $2^{32}$ 个系数时素域长除法不 panic”：用 `push_with_cost` 构造成本，在任何中间分配之前得 `ResourceLimit`（`LimitId::Field(Nodes)`，作用域 `Value`）；负例名写进契约
+T12	D2	negative	division_by_the_zero_polynomial_fails_without_a_charge	`tests/polynomials.rs`	带余除法、只求余式与 `power_mod` 的零除数报 DivisionByZero，工作量为 0
+T13	D3	positive	polynomial_rings_compare_their_coefficient_rings_and_variables	`tests/polynomials.rs`	`same_parent`：系数环与变量都相同为 true，任一不同为 false，并计费
+T14	D3	positive	polynomial_rings_measure_by_the_storage_formula	`tests/polynomials.rs`	`measure` 等于存储公式（1 个测试）
+T15	D3	positive	coefficient_maps_extend_to_polynomials	`tests/polynomials.rs`	沿 `kalyx/0.2/F03/T04` 的四条边映射多项式；任一系数不在定义域时为 NotInDomain；定义域内保和、保积
+T16	D3	positive	the_polynomial_fixtures_agree_at_the_library_level	`tests/polynomials.rs`	搬运的 `polynomial_algorithms.tsv`（320 行：商、余式、首一 GCD）与 `coefficients.tsv`（141 行：乘积与导数）逐行对照
+T17	D4	positive	a_map_stopped_outside_its_domain_restores_the_entry_mark	`src/polynomial/tests.rs`	逐系数映射在建出部分结果之后以 NotInDomain 退出：退出前的一步 `Context::retained()` 高于入口值，退出后回到入口值，之后 `reserve` 恰为余量成功
+T18	D5	property	polynomial_rings_satisfy_the_ring_axioms_under_the_tool	`tests/coefficient.rs`	$\mathbb{Q}[x]$ 与五个素数的 $\mathbb F_p[x]$ 经性质测试工具：环公理与判零，1,000 组固定种子；模型为系数模型上的系数表
+T19	D5	property	polynomial_rings_are_charged_exactly_and_roll_back	`tests/coefficient.rs`	`kalyx/0.2/F03/T01` D2 的计费检查，1,000 组固定种子；含 CD-13 (a) 的 remainder、首一化、扩展 GCD 与求值
+T20	D5	property	polynomial_rings_are_cancelled_at_every_charge_point	`tests/coefficient.rs`	同 T19 的取消检查，1,000 组固定种子
+T21	D6	check	-	`vectors/r02.tsv`	expand 与 diff 例照旧通过
+B1	D5	rb	representative_polynomial_algorithms_succeed_at_exact_limits_and_fail_one_below	`tests/polynomials.rs`	RB：代表输入 B01–B03，工作量与存储恰为所需时通过、少 1 时得 ResourceLimit 并核对限额标识；失败后输入与 `Context::retained()` 不变
+B2	D5	rb	cancellation_at_every_charge_point_of_polynomial_algorithms	`tests/polynomials.rs`	RB：每个代表输入的第 1 至第 K 次计费处各注入一次取消，得 Cancelled；取消之后输入与 `Context::retained()` 不变
+B3	D5	rb	seeded_random_polynomial_algorithms_do_not_panic	`tests/polynomials.rs`	RB：1,000 组固定种子的随机输入经代表操作，不 panic；代表操作没有递归，不设深度用例
+S1	D6	statement	PolynomialRingAxioms	`verification/Kalyx/Statements/Polynomials.lean`（定义在 `verification/Kalyx/Spec/Polynomials/`）	POL-R15 的性质：`PolynomialRing<K>` 满足 `kalyx/0.2/V02/T00` 的系数环接口与环定律
+S2	D6	statement	PolynomialParentsCompareRingAndVariable	同 S1	FLD-R05、FLD-R20 多项式环部分的性质：`same_parent` 比较系数环与变量
+S3	D6	statement	PolynomialMeasureIsStorage	同 S1	POL-R15 的性质：`measure` 即单变量多项式规格的存储公式
+S4	D6	statement	PolynomialParentExamples	同 S1	FLD-R05 与 FLD-R20 的正例：两条需求的多项式环部分同是 `same_parent`，共用一对例子
+S5	D6	statement	PolynomialParentsDiffer	同 S1	FLD-R05 与 FLD-R20 的负例：系数环或变量不同
+S6	D6	statement	PolynomialRingExamples	同 S1	POL-R15 的正例：零、一、和、积与 `measure` 的例子
+S7	D6	statement	PolynomialRingIsNotAField	同 S1	POL-R15 的负例：$x$ 不是单位，多项式环只是环
+T22	D1	positive	shared_algorithms_reach_coefficients_only_through_the_trait	`tests/polynomial_algorithms.rs`	泛型辅助函数只经 trait 访问系数，同一函数实例化于 $\mathbb{Q}$ 与 $\mathbb F_p$；derivative、evaluate、power_mod 各只有一份实现

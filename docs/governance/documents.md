@@ -1,3 +1,8 @@
+---
+kind: governance
+projects: [build, koine]
+---
+
 # 文档类别与生命周期
 
 本页是 koine 仓库根（`atlas/` 之外）文件的类别、生命周期、冻结清单、归档目录、迁移的例外、入口可达与链接目标的唯一规则，决策理由见 [ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)。YAML 头与计划、状态页中结构化的表见 [文档元数据](metadata.md)；`atlas/` 照实现仓库的规则，不在本页。[类别表](#类别表) 与 [冻结清单](#冻结清单) 两张表由 [`scripts/check_documents.py`](../../scripts/check_documents.py) 直接读取，检查在 check-docs 中运行（见 [检查](#检查)），规则的文字只在本页；抽取器怎样读这两张表由 `koine/0.1/A02/T00` 做。改两张表的列或路径规则的写法时，在同一个 PR 中改本页、检查脚本与测试。
@@ -20,14 +25,14 @@
 | `stage-plan` | 阶段计划 | `plans/*-[0-9]*.md`、`plans/archive/*-[0-9]*.md`、`plans/archive/cas-features.md`、`plans/archive/cas-performance.md`、`plans/archive/cas-performance-next.md` | — | `active` |
 | `target-scope` | 目标全集 | `plans/*-target-*.md`、`plans/archive/*-target-*.md`、`plans/archive/cas-versions.md` | — | `active` |
 | `roadmap` | 路线图 | `plans/roadmap.md` | — | `active` |
-| `ledger` | 编号对照 | `plans/*id-migration.md` | — | `active` |
+| `ledger` | 编号对照 | `plans/*id-migration.md` | — | `reference` |
 | `status` | 状态页 | `progress/projects/*.md`、`progress/archive/*.md` | `progress/archive/workspace.md` | `active` |
 | `record` | 历史记录 | `progress/history/*.md`、`progress/history/*/*.md` | — | `reference` |
 | `data` | 数据表 | `progress/data/*/*` | — | `reference` |
 | `template` | 模板 | `templates/*.md` | — | `active` |
 | `check` | 检查脚本与测试 | `scripts/*.py`、`tests/*.py`、`scripts/fixtures/**` | — | `active` |
 | `tool` | 本机工具 | `tools/*/**` | — | `active` |
-| `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`.github/workflows/*.yml` | — | `active` |
+| `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`extractor-warnings.tsv`、`citations-known.tsv`、`.github/workflows/*.yml` | — | `active` |
 | `asset` | 图像资源 | `.github/assets/*` | — | `active` |
 
 - **与“哪里必需”的关系。** [文档元数据](metadata.md#哪里必需) 中带 YAML 头的各类都在同名类别中：ADR 在 `decision`，提案在 `proposal`，历史记录在 `record`，模板在 `template`，研究、架构、治理与产品文档在 `research`、`architecture`、`governance` 与 `product`（它们的 `kind` 就是类别键，[ADR-0057](../decisions/0057-koine-document-fields.md)）；同一类别中不要求 YAML 头的文件只因只用于冻结项目，或是该表写明的个例；`proposal` 中的布局图（`docs/proposals/*/*.svg`）不是 Markdown，不带 YAML 头。“哪里必需”的条文不由本页改。
@@ -80,7 +85,7 @@
 | System 的路线图记录 | `progress/history/roadmap/R01-system-foundation.md` | ADR-0055 决策 9 |
 | 承接后冻结的页 | `docs/architecture/cas-formal-verification.md`、`docs/architecture/multicore.md`、`docs/architecture/system-recovery.md`、`docs/research/embassy-runtime.md`、`docs/research/kernel-experiments-2026-10.md`、`docs/research/kernel-research-2026-10.md` | ADR-0058 决策 6、10、11 |
 
-不冻结的相关文件：CAS 目标研究（`docs/research/cas-target/` 与 `docs/research/cas-target-foundations.md`）是 `reference`，它们仍是 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的定义来源，kalyx 与 kosmo 对它们的引用不动；[krepi 旧编号对照](../../plans/krepi-id-migration.md) 是现行的登记处，为 `active`（ADR-0055 决策 8）；kyma 与 kyto 共用的 [立项记录](../../progress/history/kyma/2026-11-08-founding.md) 也是 kyto 的立项记录，按 [ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md) 决策 2 留在原处，为 `reference`（ADR-0055 决策 7）。
+不冻结的相关文件：CAS 目标研究（`docs/research/cas-target/` 与 `docs/research/cas-target-foundations.md`）是 `reference`，它们仍是 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的定义来源，kalyx 与 kosmo 对它们的引用不动；[krepi 旧编号对照](../../plans/krepi-id-migration.md) 自 [ADR-0071](../decisions/0071-koine-krepi-ledger-retirement.md) 起退役、停止追加，留在原处为 `reference`（类别表 `ledger` 一行），退役之后只许 [迁移的例外](#迁移的例外) 与只改写法的改动，由 `scripts/check_krepi_stages.py` 核对（ADR-0071 决策 1–3，修订 ADR-0055 决策 8）；kyma 与 kyto 共用的 [立项记录](../../progress/history/kyma/2026-11-08-founding.md) 也是 kyto 的立项记录，按 [ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md) 决策 2 留在原处，为 `reference`（ADR-0055 决策 7）。
 
 ## 归档目录
 
@@ -97,7 +102,13 @@
 2. 不带提交、指向被移动文件的 `路径:行` 引文：只改路径，行号不变（迁移只移动文件，不改内容）；
 3. 被移动文件中指向不移动文件的链接（相对路径多一级 `../`）。
 
-冻结材料之间的链接因相对位置不变而不改；钉住提交的引用（`仓库@提交:路径`）指当时的文件，不改。指向不移动文件的引文不受迁移影响，它们的写法属目标全集 0.2 的 Y05。YAML 头中的路径值不在例外之内，迁移时不改（[归档目录](#归档目录)）。
+冻结材料之间的链接因相对位置不变而不改；钉住提交的引用（`仓库@提交:路径`）指当时的文件，不改。指向不移动文件的引文不受迁移影响；行号引文的写法与检查读的已知清单见 [引用的写法](metadata.md#引用的写法)（[ADR-0070](../decisions/0070-koine-line-citations.md)），第 2 项所说的引文在清单中有条目的，迁移的 PR 同改条目的路径。YAML 头中的路径值不在例外之内，迁移时不改（[归档目录](#归档目录)）。
+
+另一项例外只用于按里程碑拆 krepi 0.1 的阶段计划与状态页的那一批（[ADR-0066](../decisions/0066-koine-page-split-review.md) 决策 6，krepi 线的要求）：
+
+4. krepi 的开工记录与在途记录（实施任务开工时经 krepi 线确认后冻结的清单）中，不带提交、指向 `plans/krepi-0.1.md` 或 `progress/projects/krepi-0.1.md` 的 `路径:行` 引文，所引的行移到里程碑页或在索引页上换了行号的，只改路径与行号，其余文字不动。
+
+钉住提交的引用与 YAML 头中的路径值同样不改；其他历史记录、ADR 与现行页中的这类引文不改。
 
 ## 入口可达
 
@@ -114,7 +125,7 @@ Markdown 链接与引用式链接定义只指向仓库之内：路径以 `/` 开
 
 ## 实现仓库的扩展
 
-本节只写形式，键表与各仓库的表属目标全集 0.3 的 M05，到时由该任务写定：
+本节只写形式，键表与各仓库的表属目标全集 0.5 的 M05，到时由该任务写定：
 
 - 每个实现仓库在自己的英文约定中写一张同形的表（路径规则、类别键、默认生命周期），`atlas/` 写在 [`atlas/README.md`](../../atlas/README.md) 的规则一节；
 - 类别键共用一个词表：本页的键之外由各仓库按需要加键（如契约、需求、规格、证明一类，只是示例）；

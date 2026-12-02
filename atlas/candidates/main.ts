@@ -15,7 +15,8 @@
 // --data, else ATLAS_DATA_OUT, else public/data. Snapshot commits are looked up in the local
 // checkouts the extractor reads (extractor/lib/repos.ts) with `git rev-parse` only. Exit code 0 with
 // the rows (some needing the owner, or none), 1 when --page is not a current stage status page of
-// the bundle, 2 on a usage error or when there is no bundle.
+// the bundle, 2 on a usage error or when there is no bundle, 3 on any other failure (nothing on
+// standard output; the message on one line, then the stack trace, on standard error).
 
 import { posix } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -31,8 +32,9 @@ import { GitRepo } from '../extractor/lib/git.ts';
 import { parseMd } from '../extractor/lib/md.ts';
 import { docScopeOf, METADATA_PAGE, parseMetadataRules, type MetadataRules, type ResearchGroup } from '../extractor/lib/metadata.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
+import { createSlugger } from '../extractor/lib/slug.ts';
 import { assigneesOf, ownerTaskSplit, workIds } from '../extractor/sources/status.ts';
-import { dataDir, isCore, NoBundleError, readBundleFile } from '../query/main.ts';
+import { dataDir, isCore, NoBundleError, otherFailure, readBundleFile } from '../query/main.ts';
 import { shardLines, type Env, type LinesOf } from '../slice/main.ts';
 
 const KIND_SET: Record<CandidateKind, true> = { 'four-kinds': true, assignees: true };
@@ -120,18 +122,17 @@ export function leadLines(prose: readonly string[]): { line: number; text: strin
 
 const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/u;
 
-/** The anchor of the heading on each line, as check-docs.py makes anchors (and -1, -2 … for repeats). */
+/**
+ * The anchor of the heading on each line, as check-docs.py makes anchors (koine's scripts/heading_anchors.py):
+ * GitHub's, github-slugger on the heading's rendered text, with -1, -2 … for repeats that skip anchors already used.
+ * The heading lines are check-docs.py's (ATX headings at the start of a line); their text is the one lib/md.ts renders.
+ */
 export function headingAnchors(prose: readonly string[]): Map<number, string> {
-  const seen = new Map<string, number>();
+  const next = createSlugger();
   const out = new Map<number, string>();
   prose.forEach((line, i) => {
     const h = HEADING.exec(line);
-    if (!h) return;
-    const text = h[2].replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '');
-    const slug = text.toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '').replaceAll(' ', '-');
-    const n = seen.get(slug) ?? 0;
-    out.set(i + 1, n > 0 ? `${slug}-${n}` : slug);
-    seen.set(slug, n + 1);
+    if (h) out.set(i + 1, next(parseMd(line).headings[0]?.text ?? h[2]));
   });
   return out;
 }
@@ -494,8 +495,16 @@ export interface CandidatesRun {
   stderr: string;
 }
 
-/** `npm run candidates` with `argv` (the arguments after the script) and `env`. */
+/** `npm run candidates` with `argv` (the arguments after the script) and `env`; any other failure is exit code 3. */
 export async function candidates(argv: readonly string[], env: Env = process.env): Promise<CandidatesRun> {
+  try {
+    return await runCandidates(argv, env);
+  } catch (e) {
+    return otherFailure(e);
+  }
+}
+
+async function runCandidates(argv: readonly string[], env: Env): Promise<CandidatesRun> {
   let opts: CandidatesOptions;
   try {
     opts = parseCandidatesArgs(argv);

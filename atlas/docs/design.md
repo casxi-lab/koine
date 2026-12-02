@@ -37,6 +37,7 @@ shared/model.ts        data contract (owner: lead; changes only by the lead)
 shared/config.ts       presentation config
 shared/query.ts        JSON output of the query command
 shared/slice.ts        JSON output of the slice command
+shared/replay.ts       JSON output of the replay command
 shared/candidates.ts   JSON output of the candidates command
 extractor/
   main.ts              orchestration: read → parse → join → write bundle (lead/integrator)
@@ -66,8 +67,15 @@ extractor/
 query/main.ts          query command: one entity, its edges, backlinks and diagnostics, from a bundle
 slice/main.ts          slice command: one task's mandatory layer and pointer layer, from a bundle and
                        read-only git for the context entries and contracts the bundle does not hold
+replay/main.ts         replay command: the slice at the commit before each start record against what
+                       that record cites (bundles from the extractor; read-only git)
 candidates/main.ts     candidates command: backfill values of the four document kinds' front matter and
                        of the 承接任务 column, from a bundle (and read-only git for snapshot commits)
+ci/main.ts             CI entry of the extractor: koine at one commit of this checkout, the public
+                       component repositories cloned anonymously, the warnings listed and compared
+                       with koine's warning register at that commit (ci/warnings.ts)
+ci/compare.ts          CI entry of the comparison of the two parsers: the comparison items koine's
+                       scripts/parser_facts.py and the bundle give for one commit (ci/facts.ts)
 scripts/               fixture bundle for the site, golden samples of the slice command and of the
                        contract reader (write-slice-golden.ts, write-contract-golden.ts)
 tests/                 vitest unit tests, fixtures copied from real docs

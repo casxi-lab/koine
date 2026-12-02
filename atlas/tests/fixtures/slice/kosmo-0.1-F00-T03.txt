@@ -31,6 +31,7 @@ context  none: progress/history/kosmo/2026-11-15-f00-t03-start.md has no context
 # 开工记录：kosmo/0.1/F04/T02
 === dependency kosmo/0.1/F04/T02 record  casxi-build progress/history/kosmo/2026-11-11-f04-t02-close.md:10 @0ac94b3  39 bytes; close record 2026-11-11, file 3065 bytes
 本批勾选：D4，任务 COMPLETE。
+component  component:kosmo/architecture  0 sections; row deliverable path, row D6 path, record progress/history/kosmo/2026-11-15-f00-t03-start.md:55 path, record progress/history/kosmo/2026-11-16-f00-t03-batch1.md:40 path, record progress/history/kosmo/2026-11-16-f00-t03-close.md artifact, record progress/history/kosmo/2026-11-16-f00-t03-close.md:31 path
 pointers  6
 pointer  adr ADR-0051  casxi-build docs/decisions/0051-kosmo-display-stack.md @0ac94b3  393148 bytes  kosmo 0.1 的显示栈：协议 v0、可信核心与执行模型、端口与主机形态
 pointer  adr ADR-0033  casxi-build docs/decisions/0033-kosmo-long-term-plan.md @0ac94b3  129262 bytes  kosmo 长期规划与 0.1 的重新实例化

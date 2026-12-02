@@ -45,6 +45,11 @@ export interface ArtifactGit {
   /** The head commit that was read (full SHA). */
   head(repo: string): string | undefined;
   /**
+   * Full SHA of `rev` when it is a commit of the repository, reachable from the head that was read
+   * (as for `exists`); undefined otherwise, and when the repository cannot be read.
+   */
+  commit?(repo: string, rev: string): Promise<string | undefined>;
+  /**
    * casxi-build read from a working tree (`--worktree`) whose branch still holds the record at
    * `recordPath` (it is not at K, lib/history.ts): whether `path` differs between K and the working
    * tree. False (or absent) in every other case.
@@ -110,6 +115,7 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
   let baseTree: Promise<Map<string, string>> | undefined, worktreeTree: Promise<Map<string, string>> | undefined;
   return {
     head: key => heads.get(key),
+    commit: (key, rev) => resolve(key, rev),
     async branchChanged(key, recordPath, path) {
       const base = ctx.branch?.base, snap = ctx.snap;
       if (key !== BUILD || !base || !snap?.worktree) return false;

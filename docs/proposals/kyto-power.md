@@ -9,13 +9,13 @@ criteria: [D1, D2, D3]
 # kyto 电池、充电与电源管理：比较提案
 
 - **性质**：`kyto/0.1/E00/T02` 批 1 的比较提案，覆盖判据 D1–D3，交负责人选型（D5）；D4 是本提案按级 1 审完并合入。一份提案覆盖横握手持直板与翻盖小本两族（ADR-0039 决策 11）。三个候选是三套电源方案：锂离子 1S 升压到 5 V、锂离子 2S 降压到 5 V 与磷酸铁锂，组成由负责人 2026-11-15 选定（第 40 批，`decisions:311`；读法 R01），各方案的器件按 R01 的筛选规则①–⑦选出（见[候选](#候选)）。本提案只比较，不采购，不发询价或索样请求（CP-4）；0.1 只对照规格，不上电，不测量（R14）；[推荐默认](#推荐默认)是起草建议，不是决定。候选的型号、价格与交期只写在本仓库（CP-4）。本提案不增加任何任务的交付物或判据（TS-01）。本提案在批 2 加软包补充（[计划变更记录](../../progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md)，见[软包电芯](#软包电芯)），D1–D4 随之重开；其他已合入的内容不动。
-- **判据与读法**：任务行 `plans/kyto-0.1.md:110`，共用判据 CP-1–CP-4（`plans/kyto-0.1.md:38–41`），[开工记录](../../progress/history/kyto/2026-11-15-e00-t02-start.md) 与它冻结的数据文件：读法 R01–R34（[e00-t02-readings.tsv](../../progress/data/kyto-0.1/e00-t02-readings.tsv)）、参数 P01–P32（[e00-t02-parameters.tsv](../../progress/data/kyto-0.1/e00-t02-parameters.tsv)）、平台、监管与记录出处（[e00-t02-sources.tsv](../../progress/data/kyto-0.1/e00-t02-sources.tsv)）。下文的“P12”“R01 ⑤”指这些数据文件中的条目；原理图的位号写作“电阻 R12”“开关 U6”，与读法编号区分。
+- **判据与读法**：任务行 `casxi-build@128cadd7:plans/kyto-0.1.md:110`，共用判据 CP-1–CP-4（`koine@ddd65546:plans/kyto-0.1.md:38–41`），[开工记录](../../progress/history/kyto/2026-11-15-e00-t02-start.md) 与它冻结的数据文件：读法 R01–R34（[e00-t02-readings.tsv](../../progress/data/kyto-0.1/e00-t02-readings.tsv)）、参数 P01–P32（[e00-t02-parameters.tsv](../../progress/data/kyto-0.1/e00-t02-parameters.tsv)）、平台、监管与记录出处（[e00-t02-sources.tsv](../../progress/data/kyto-0.1/e00-t02-sources.tsv)）。下文的“P12”“R01 ⑤”指这些数据文件中的条目；原理图的位号写作“电阻 R12”“开关 U6”，与读法编号区分。
 - **基线**：casxi-build `main@128cadd`，本文 casxi-build 文件的行号都按这个提交；它与开工记录 PR 的合并提交 `7b8e2de` 相比，本文所引的文件中只有 `plans/krepi-target-scope.md` 改过（ADR-0049），所引的 :314、:426、:443、:532 四行未变。资料的查询日期除注明者外都是 2026-11-15（America/Los_Angeles）。
 - **用途**：D5 负责人选型 ADR 的比较输入。各方案的结构配合项（P32）写成两族形态提案 `kyto/0.1/M00/T01`、`kyto/0.1/M00/T02` 可直接取作输入的表（R23）；各方案的 krepi 配合项（P23 的信号与驱动，P26 与 `krepi/0.1/F01/T05` D1 六项的对应）供 krepi 参考，提案合入后由会话告知 krepi 会话（R34）。
 - **写法**：
   - 每格写出处 id（见[出处](#出处)）与页、节、表或图。PDF 写页脚印的页码，记作“p.n”；文本文件写行号，记作“`id:行`”；casxi-build 文件写 `路径:行`，路径相对仓库根。
   - “标称”只取制造商公开的资料（制造商）、Raspberry Pi 的官方资料（官方）或监管机构公开的法规文本（监管）。“参考”是 Raspberry Pi 内核树的源码，写 仓库@提交:路径:行，只作佐证，不计作标称值（R03）。“计算”是由标称值算出的值，写输入，不进标称列；只用于筛选的假设效率标“假设，只用于筛选”（R01 ⑤）。查不到写“未知”，不估计，不推断（R04）。同一份资料或两份资料对同一参数给出两个值时，两值都写并注位置，不择一。
-  - 研究推算的量级（翻盖约 23–30 Wh、横握约 37 Wh 级，`docs/research/kyto-target/w-power-thermal.md:1396`）只作说明，不作容量目标（R05）；续航不写数值（R19）。
+  - 研究推算的量级（翻盖约 23–30 Wh、横握约 37 Wh 级，`casxi-build@128cadd7:docs/research/kyto-target/w-power-thermal.md:1396`）只作说明，不作容量目标（R05）；续航不写数值（R19）。
 
 ## 前提
 
@@ -368,8 +368,8 @@ S1 软包示例的保护在各块自带的 PCM（电池组一级），电量计�
 
 | 信号 | 引脚与电平 | 功能 | 出处 |
 | --- | --- | --- | --- |
-| `PWR_Button` | 脚 92，内部 10 kΩ 上拉到 5 V | 短拉开机或关机；拉低超过 5 s 强制关机（迁移说明写 7 s，两值并列）；运行中经 BCM2712 的 GPIO20（低有效）作 `KEY_POWER` 事件交给操作系统；`nRPIBOOT` 也在 GPIO20 上；运行中短拉时固件是否另有动作：未核对（`docs/architecture/hardware-platform.md:40`） | `cm5-ds` 表 3 p.14、表 4 p.19；`cm5-tr` p.4；`linux-cm5` `bcm2712-rpi-cm5.dtsi:385–398`（参考）；`docs/architecture/hardware-platform.md:30` |
-| `PMIC_Enable`（`PMIC_EN`） | 脚 99，内部 100 kΩ 上拉到 5 V | 拉低使 CM5 进入最低功耗的关断；建议只在操作系统关机后拉低；绕过操作系统，作硬关机时“(but unsafe)”；外部复位要用它（`docs/architecture/hardware-platform.md:30`） | `cm5-ds` 表 3 p.14、表 4 p.20；`cm5-tr` p.4–5 |
+| `PWR_Button` | 脚 92，内部 10 kΩ 上拉到 5 V | 短拉开机或关机；拉低超过 5 s 强制关机（迁移说明写 7 s，两值并列）；运行中经 BCM2712 的 GPIO20（低有效）作 `KEY_POWER` 事件交给操作系统；`nRPIBOOT` 也在 GPIO20 上；运行中短拉时固件是否另有动作：未核对（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:40`） | `cm5-ds` 表 3 p.14、表 4 p.19；`cm5-tr` p.4；`linux-cm5` `bcm2712-rpi-cm5.dtsi:385–398`（参考）；`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30` |
+| `PMIC_Enable`（`PMIC_EN`） | 脚 99，内部 100 kΩ 上拉到 5 V | 拉低使 CM5 进入最低功耗的关断；建议只在操作系统关机后拉低；绕过操作系统，作硬关机时“(but unsafe)”；外部复位要用它（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30`） | `cm5-ds` 表 3 p.14、表 4 p.20；`cm5-tr` p.4–5 |
 | `LED_nPWR` | 脚 95，3.3 V，低有效，须缓冲 | “When the board is powered but shut down, the LED lights up.” | `cm5-ds` §2.10 p.13、表 4 |
 | `VBUS_EN` | 脚 111，3.3 V，高有效，由 RP1 的 GPIO42 驱动 | 控制外部开关给两个 USB 3.0 口供电；CM5 关机时变低 | `cm5-ds` §2.4.1 p.8、表 4 p.20；`cm5io-ds` §3.5 p.6；`linux-cm5` `bcm2712-rpi-cm5.dtsi:678`、`:691–694`（参考） |
 | `CC1`、`CC2` | 脚 94、96 | 接 USB-C 座时由模块上的 PMIC 协商 5 V、5 A | `cm5-ds` §2.12.1 p.13、表 4 p.20 |
@@ -575,7 +575,7 @@ R01 ⑥（S3 的串数）、⑦（S2 的电芯）不适用于 S1，下表不再�
 | 横握（单壳） | 1S2P，LI INR21700JD-50E，同一电池组内并联 | 37.0 Wh（2 × 5.0 Ah × 3.7 V） | 21.4 × 42.8 × 70.8 mm | 148 g | 两端握持区，或屏后、键后；所在区域的内部厚度至少为电芯直径 21.4 mm（计算） |
 | 翻盖 | 1S2P，LI INR21700JD-40P，同一电池组内并联 | 29.6 Wh（2 × 4.0 Ah × 3.7 V） | 21.5 × 43.0 × 70.8 mm | 140 g | 底座（键盘一半）或盖（屏幕一半）；所在一半的内部厚度至少 21.5 mm（计算） |
 
-备选（不作示例）：翻盖 1S2P LI INR18650JD-30P，21.6 Wh、18.3 × 36.6 × 65.0 mm、94 g（计算）。研究推算的量级是翻盖约 23–30 Wh、横握约 37 Wh 级（`docs/research/kyto-target/w-power-thermal.md:1396`），只作说明，不作容量目标。
+备选（不作示例）：翻盖 1S2P LI INR18650JD-30P，21.6 Wh、18.3 × 36.6 × 65.0 mm、94 g（计算）。研究推算的量级是翻盖约 23–30 Wh、横握约 37 Wh 级（`casxi-build@128cadd7:docs/research/kyto-target/w-power-thermal.md:1396`），只作说明，不作容量目标。
 
 软包示例（容量、外廓与重量都是计算，只计电池组本体，写法与依据见[软包示例构型](#软包示例构型)）：
 
@@ -657,15 +657,15 @@ R01 ⑥（S3 的串数）、⑦（S2 的电芯）不适用于 S1，下表不再�
 
 | 负载 | 标称电流 | 出处 |
 | --- | --- | --- |
-| 横握产品屏：原生 1，Raspberry Pi Touch Display 2 – 5″ | 背光 5 V 250 mA；TFT 3.3 V 55 mA（经 DSI 座来还是由 5 V 变换：未知）；1.4 W | landscape-proposals：`docs/proposals/kyto-screen-landscape.md:104–105`（casxi-build@128cadd） |
+| 横握产品屏：原生 1，Raspberry Pi Touch Display 2 – 5″ | 背光 5 V 250 mA；TFT 3.3 V 55 mA（经 DSI 座来还是由 5 V 变换：未知）；1.4 W | landscape-proposals：`koine@ddd65546:docs/proposals/kyto-screen-landscape.md:104–105`（casxi-build@128cadd） |
 | 横握产品屏：原生 2，Newhaven NHD-6.8-4801280AF-ASXP(-CTP) | 不在 5 V 上：VDD 3.3 V 55 典型 / 72 最大 mA、背光 18 V 170 mA、触摸 3.3 V 12 mA，由载板变换；折到 5 V 的电流：未知（变换器未选） | 同上 `:129–130` |
 | 横握产品屏：HDMI，Newhaven NHD-5.0-HDMI-N-RSXP(-CTU) | 模块输入 5.0–7.0 V；5 V 时 560 典型 / 590 最大 mA | 同上 `:154–155` |
-| 横握键盘：分立 USB（RP2040） | 未知（提案写“键盘固件运行时：未知”） | `docs/proposals/kyto-keyboard-landscape.md:137` |
+| 横握键盘：分立 USB（RP2040） | 未知（提案写“键盘固件运行时：未知”） | `koine@ddd65546:docs/proposals/kyto-keyboard-landscape.md:137` |
 | 横握键盘：分立 I²C（TCA8418） | 不在 5 V 上：VCC 1.65–3.6 V，10 µA（振荡器关）至 153 µA（按 1 键，1 MHz，3.6 V） | 同上 `:161` |
 | 横握键盘：模组（KeebDeck Basic） | 未知（提案写“标称电流与待机电流：未知”） | 同上 `:209` |
 | 翻盖的屏与键盘 | 未知（翻盖的屏与键盘提案未合入） | R09 |
 | 风扇 | 未知（风扇未选，kyto 目标全集「装配与散热」） | R09 |
-| 对外 USB 口 | 未知（ADR-0041 决策 29：横握至少两个、翻盖至少一个口，额度由「调试与扩展接口」写明）；参考（CM5IO）：两个 USB 3.0 口合计约 1.2 A（cm5io-ds §2.3、§3.4），设计文件的 AP22653W6 与 R12 15 kΩ 按制造商数据典型 1.735 A，两值并列 | ADR-0041 决策 29（`docs/decisions/0041-kyto-long-term-plan.md:186`）；`cm5io-ds` §2.3、§3.4；`cm5io-kicad`；`ap22653` p.5 |
+| 对外 USB 口 | 未知（ADR-0041 决策 29：横握至少两个、翻盖至少一个口，额度由「调试与扩展接口」写明）；参考（CM5IO）：两个 USB 3.0 口合计约 1.2 A（cm5io-ds §2.3、§3.4），设计文件的 AP22653W6 与 R12 15 kΩ 按制造商数据典型 1.735 A，两值并列 | ADR-0041 决策 29（`koine@ddd65546:docs/decisions/0041-kyto-long-term-plan.md:186`）；`cm5io-ds` §2.3、§3.4；`cm5io-kicad`；`ap22653` p.5 |
 | 其余 | 未知 | — |
 
 合计（计算，与 2.5 A 预算相加，只计已知项；未知项不计，所以都是下界）：
@@ -688,8 +688,8 @@ CC 不接到 CM5：USB-C 座的 CC1、CC2 接 TPS25730（充电），CM5 的脚 
 
 ### S1 P18：电源按钮与使能
 
-- `PWR_Button`（脚 92，内部 10 kΩ 上拉到 5 V）：按钮一端接该脚、一端接地，与 CM5IO 的 SW1 相同（cm5-ds 表 4 p.19；cm5io-kicad `CM5_GPIO.kicad_sch:20117`）。关机时短拉开机；运行中经 BCM2712 的 GPIO20（低有效）作 KEY_POWER 事件交给操作系统；长拉由 PMIC 强制关机，时长两值：“more than 5 seconds”（cm5-ds 表 3）、“7 seconds”（cm5-tr p.4）（`docs/architecture/hardware-platform.md:30`；linux-cm5 `bcm2712-rpi-cm5.dtsi:385–398`，参考）。
-- `PMIC_EN`（脚 99，内部 100 kΩ 上拉到 5 V）：拉低即关，宜只在操作系统关机后拉低（cm5-ds 表 3 p.14、表 4 p.20）；由载板以开漏拉低，krepi 不驱动它（`plans/krepi-target-scope.md:314`）。
+- `PWR_Button`（脚 92，内部 10 kΩ 上拉到 5 V）：按钮一端接该脚、一端接地，与 CM5IO 的 SW1 相同（cm5-ds 表 4 p.19；cm5io-kicad `CM5_GPIO.kicad_sch:20117`）。关机时短拉开机；运行中经 BCM2712 的 GPIO20（低有效）作 KEY_POWER 事件交给操作系统；长拉由 PMIC 强制关机，时长两值：“more than 5 seconds”（cm5-ds 表 3）、“7 seconds”（cm5-tr p.4）（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30`；linux-cm5 `bcm2712-rpi-cm5.dtsi:385–398`，参考）。
+- `PMIC_EN`（脚 99，内部 100 kΩ 上拉到 5 V）：拉低即关，宜只在操作系统关机后拉低（cm5-ds 表 3 p.14、表 4 p.20）；由载板以开漏拉低，krepi 不驱动它（`casxi-build@128cadd7:plans/krepi-target-scope.md:314`）。
 - 所需的电源控制逻辑与能否不用微控制器：**做法甲（不撤 5 V）**：电池组保护闭合时升压常开，关机后靠 `POWER_OFF_ON_HALT=1`（CM5 默认）使 PMIC 进入 STANDBY（rpi-docs `eeprom-bootloader.adoc:60–69`），不需额外逻辑，不需微控制器。**做法乙（关机后撤 5 V 或拉低 `PMIC_EN`）**：需一个由按钮置位、由“关机已完成”信号（P22）复位的锁存去驱动 TPS61288 的 EN（逻辑高使能，VIH 1.2 V、VIL 0.4 V，内部 850 kΩ 下拉，p.6）或拉低 `PMIC_EN`；可用分立电路做（器件未选），不必用微控制器；用微控制器时按 ADR-0039 决策 7 与 DB71 写为代价。按钮若同时接到载板的锁存，接到 CM5 一侧须保持开漏，CM5 断电时不得给该脚加电压（cm5-ds §3.1、§4.2.1）。
 
 ### S1 P19：插拔充电器与 PD 重新协商时 5 V 轨是否保持
@@ -698,8 +698,8 @@ CC 不接到 CM5：USB-C 座的 CC1、CC2 接 TPS25730（充电），CM5 的脚 
 
 ### S1 P20：按键关机的信号顺序
 
-1. 运行中短按 → `PWR_Button` 低 → GPIO20 的 KEY_POWER（`docs/architecture/hardware-platform.md:30`）；运行中固件是否另有动作：未核对（`docs/architecture/hardware-platform.md:40`）。
-2. krepi 电源服务保存文档、停服务，经 PSCI SYSTEM_OFF 交固件关断（`plans/krepi-target-scope.md:314`）；`POWER_OFF_ON_HALT` 在 CM5 上默认 1，PMIC 进入 STANDBY（rpi-docs `eeprom-bootloader.adoc:60–69`）。
+1. 运行中短按 → `PWR_Button` 低 → GPIO20 的 KEY_POWER（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30`）；运行中固件是否另有动作：未核对（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:40`）。
+2. krepi 电源服务保存文档、停服务，经 PSCI SYSTEM_OFF 交固件关断（`casxi-build@128cadd7:plans/krepi-target-scope.md:314`）；`POWER_OFF_ON_HALT` 在 CM5 上默认 1，PMIC 进入 STANDBY（rpi-docs `eeprom-bootloader.adoc:60–69`）。
 3. 载板判断关机已完成（P22 的任一方式）。
 4. 做法甲：到此为止，5 V 与 `PMIC_EN` 都不动。做法乙：载板拉低 `PMIC_EN`（最低功耗），或撤 5 V（TPS61288 EN 低，是否真正断开见 P12）；数据手册把两者写作二选一，两者都做时的先后：未知（cm5-ds §3.2 p.15）。
 5. 再上电：做法甲，短按 `PWR_Button`（“power on from previous software powered off state”，cm5-ds 表 4）；做法乙，按钮先置位锁存使 5 V 单调升到 ≥ 4.75 V，再使 `PMIC_EN` 升起（内部上拉随 5 V 升起，或载板释放）（cm5-ds §3.1）。
@@ -733,8 +733,8 @@ CC 不接到 CM5：USB-C 座的 CC1、CC2 接 TPS25730（充电），CM5 的脚 
 | --- | --- | --- | --- |
 | I²C | BQ25895（地址 6AH）、BQ28Z610-R1（7 位 0x55，`bq28z610-trm` p.57）、TPS25730（0x20，可选，只读状态） | CM5 的一条 I²C（经 RP1 的 I²C 控制器；哪一条由载板设计定），上拉到 `CM5_3.3V`，使 CM5 断电时总线不带电（cm5-ds §2.9、§4.2.1） | RP1 I²C 控制器驱动；BQ25895 寄存器驱动（充电状态、故障、看门狗）；BQ28Z610 的命令集驱动（命令见 `bq28z610-trm`） |
 | 中断 | BQ25895 INT（开漏，低有效 256 µs 脉冲，p.4）；BQ28Z610 TS1/BTP（可选）；TPS25730 CAP_MIS（开漏，可选，p.5） | RP1 的 GPIO 输入，上拉到 `CM5_3.3V` | RP1 GPIO 与中断驱动 |
-| 电源键 | `PWR_Button` | 脚 92 → BCM2712 GPIO20（`docs/architecture/hardware-platform.md:30`） | BCM2712 GPIO 按键事件 |
-| 关机交接 | — | PSCI SYSTEM_OFF（`plans/krepi-target-scope.md:314`） | 固件调用 |
+| 电源键 | `PWR_Button` | 脚 92 → BCM2712 GPIO20（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30`） | BCM2712 GPIO 按键事件 |
+| 关机交接 | — | PSCI SYSTEM_OFF（`casxi-build@128cadd7:plans/krepi-target-scope.md:314`） | 固件调用 |
 
 ### S1 P24：关断、软件关机与 RTC 保持三种状态的标称电流
 
@@ -755,7 +755,7 @@ VBAT（脚 76）2.5–3.5 V、典型 3 V；Vin = 0 V 时 6 µA、Vin = 5 V 时 1
 | 电量 | BQ28Z610-R1，经 I²C（命令集见 `bq28z610-trm`） |
 | 充电状态 | BQ25895 的状态寄存器（CHRG_STAT 等）经 I²C，INT 脉冲提示变化（p.4、p.21）；PD 协商结果可选经 TPS25730 的 I²C 或 CAP_MIS |
 | 背光 | 见产品屏提案（不属本方案的器件） |
-| 自动休眠 | 本方案器件无关；按 `plans/krepi-target-scope.md:314`，截至 2026-11-11 未见官方文档说明 BCM2712 支持挂起到内存，只能是 CPU idle 加关屏，或关机、待机后由电源键或 RTC 闹钟唤醒（重新启动） |
+| 自动休眠 | 本方案器件无关；按 `casxi-build@128cadd7:plans/krepi-target-scope.md:314`，截至 2026-11-11 未见官方文档说明 BCM2712 支持挂起到内存，只能是 CPU idle 加关屏，或关机、待机后由电源键或 RTC 闹钟唤醒（重新启动） |
 | CPU 空闲 | 不适用 |
 | 低电保存关机 | 电量计告警（P21 第 1 步）→ krepi 保存与停止 → SYSTEM_OFF → 载板按 P22 判断后撤 5 V 或拉低 `PMIC_EN`；电池组过放保护为后备 |
 
@@ -831,7 +831,7 @@ $k$ 为从满充到 3.0 V 截止可用的能量比例（未知，待测）， $\
 ### S1 P31：更换方式
 
 - **工具可拆的电池组：** BQ28Z610-R1 随电池组（电池组一级保护与电量计，学习数据随组走），电池组接口为 PACK+、PACK−、SCL、SDA（可选 TS1）；要电池组连接器（型号与额定未选，须承载 P13 的电流：筛选点 7.74 A，25 W 时 ≥ 8.33 A）；电池组单独寄送或更换时按 UN 3480 一类（P28 的 PSDS）；外壳首版按“可开门”留电池仓（ADR-0041 决策 28，只作说明）。代价：连接器与锁扣的空间、接触电阻处的发热（数值未知）、电池组外壳与保护板要做成独立部件。
-- **内置电池：** 电芯与 BQ28Z610 可放在同一组件内、焊线或固定连接器接载板，也可把 BQ28Z610 放在载板一级（R07 允许）；更换要开壳；运输时随设备（含在设备中）。代价：维修与更换不便，与 A07 的“工具可拆的电池组”方向不同（`docs/decisions/0039-kyto-form-families-and-cm5-platform.md:83`）。
+- **内置电池：** 电芯与 BQ28Z610 可放在同一组件内、焊线或固定连接器接载板，也可把 BQ28Z610 放在载板一级（R07 允许）；更换要开壳；运输时随设备（含在设备中）。代价：维修与更换不便，与 A07 的“工具可拆的电池组”方向不同（`koine@ddd65546:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:83`）。
 - **软包示例：** 保护在各块的 PCM，随各块走；电量计 BQ27Z561-R2 在载板一级，学习数据不随电池走。工具可拆时：两块与热敏电阻做成一个可拆的组件（或两块各自可拆），连接器承载两块合计的电流（筛选点 7.74 A，25 W 时 ≥ 8.33 A，P13），每块 2 根 AWG18 引线（70 ± 3 mm）接到连接器；换上的电池组要由电量计重新学习（推理）；电池组外壳另做，厚度加在 9.0 / 9.7 mm 之上（数值未知）。内置时：引线经焊接或固定连接器接载板，更换要开壳。两种做法都只宜整组更换两块（推理，规格书写 “Do not mix batteries”，p.2）；规格书写 “Do not weld or solder directly to batteries”、“Do not deform batteries”（p.2），固定方式与允许的压力没有写，未知。
 - 结论由选型 ADR 写（A23、A07），不预选。两种做法都不改变 S1 筛选 1.7 选定的载板器件。
 
@@ -848,7 +848,7 @@ $k$ 为从满充到 3.0 V 截止可用的能量比例（未知，待测）， $\
 | 散热 | 升压损耗 $P_\text{loss} = P_\text{out}(1/\eta - 1)$ （计算式，η 未知）；TPS61288 的 RθJA 33.6 °C/W（EVM）与 71.4 °C/W（标准板）两值（p.5）；电芯放电温度上限 60 °C（50E）或 80 °C（40P）（P05）；软包示例：放电 −20–+60 °C、充电 0–+45 °C（`jauch-lp906090` p.1，P05 软包表），PCM 不测温，测温点为另贴在电池组表面的一颗热敏电阻（只测一处，位置未定，[软包示例的保护与电量计](#软包示例的保护与电量计)） | 同左 | `tps61288`；P05；`jauch-lp906090` |
 | 载板器件占位 | TPS61288 2.5 × 3.0 mm（QFN-11）；数据手册表 9-2 所列电感 10.0–11.5 × 10.3–11.5 × 4.0–6.0 mm；BQ25895 4.00 × 4.00 mm（WQFN-24）；TPS25730D 4.00 × 6.00 mm（QFN-38）；BQ28Z610 4 × 2.5 mm（VSON-12，在电池组内） | 同左 | `tps61288` p.1、p.15；`bq25895` p.1；`tps25730` p.1；`bq28z610` p.1 |
 | 按钮 | 一个电源按钮接 `PWR_Button`（可同时接载板锁存，P18）；所需空间：未知（按钮未选） | 同左 | `cm5-ds` 表 3、表 4 |
-| 接口位置 | 一个 USB-C 充电口（TPS25730）；电池组接口（工具可拆时为连接器）；对外 USB host 口至少两个（另由 C19 定）；所需空间：未知（USB-C 座、电池组连接器与 USB host 座未选） | USB-C 充电口；电池组接口；对外 USB host 口至少一个；所需空间：同左，未知 | ADR-0041 决策 29（`docs/decisions/0041-kyto-long-term-plan.md:186`） |
+| 接口位置 | 一个 USB-C 充电口（TPS25730）；电池组接口（工具可拆时为连接器）；对外 USB host 口至少两个（另由 C19 定）；所需空间：未知（USB-C 座、电池组连接器与 USB host 座未选） | USB-C 充电口；电池组接口；对外 USB host 口至少一个；所需空间：同左，未知 | ADR-0041 决策 29（`koine@ddd65546:docs/decisions/0041-kyto-long-term-plan.md:186`） |
 | krepi 配合项 | 引 P18–P26 | 同左 | — |
 
 ## S2：锂离子 2S，降压到 5 V
@@ -1013,7 +1013,7 @@ S2 没有通过筛选的软包电芯，见[软包电芯](#软包电芯)。
 | 横握（单壳） | 2S1P，LI INR21700JD-50E | 37.0 Wh（2 × 3.7 V × 5.0 Ah） | 并排 21.4 × 42.8 × 70.8 mm；或一字排开 21.4 × 21.4 × 141.6 mm | 148 g | 屏后、键后，或两端握持区（两节可分置两端，各一节，经机身串联连接）；所在区域的内部厚度至少为电芯直径 21.4 mm（计算） |
 | 翻盖 | 2S1P，LI INR21700JD-40P | 29.6 Wh（2 × 3.7 V × 4.0 Ah） | 并排 21.5 × 43.0 × 70.8 mm | 140 g | 底座（键盘一半）或盖（屏幕一半）；所在一半的内部厚度至少 21.5 mm（计算） |
 
-备选（不作示例）：翻盖 2S1P LI INR18650JD-30P，21.6 Wh、并排 18.3 × 36.6 × 65.0 mm、94 g（计算）。研究推算的量级是翻盖约 23–30 Wh、横握约 37 Wh 级（`docs/research/kyto-target/w-power-thermal.md:1396`），只作说明，不作容量目标。2S1P 与 S1 的 1S2P 用同样两节电芯，容量、外形与重量相同（计算）；差别在电压窗口、电池组电流、均衡与保护的串数。
+备选（不作示例）：翻盖 2S1P LI INR18650JD-30P，21.6 Wh、并排 18.3 × 36.6 × 65.0 mm、94 g（计算）。研究推算的量级是翻盖约 23–30 Wh、横握约 37 Wh 级（`casxi-build@128cadd7:docs/research/kyto-target/w-power-thermal.md:1396`），只作说明，不作容量目标。2S1P 与 S1 的 1S2P 用同样两节电芯，容量、外形与重量相同（计算）；差别在电压窗口、电池组电流、均衡与保护的串数。
 
 S2 没有通过筛选的软包电芯，见[软包电芯](#软包电芯)。
 
@@ -1090,15 +1090,15 @@ S2 没有通过筛选的软包电芯，见[软包电芯](#软包电芯)。
 
 | 负载 | 标称电流 | 出处 |
 | --- | --- | --- |
-| 横握产品屏：原生 1，Raspberry Pi Touch Display 2 – 5″ | 背光 5 V 250 mA；TFT 3.3 V 55 mA（经 DSI 座来还是由 5 V 变换：未知）；1.4 W | landscape-proposals：`docs/proposals/kyto-screen-landscape.md:104–105`（casxi-build@128cadd） |
+| 横握产品屏：原生 1，Raspberry Pi Touch Display 2 – 5″ | 背光 5 V 250 mA；TFT 3.3 V 55 mA（经 DSI 座来还是由 5 V 变换：未知）；1.4 W | landscape-proposals：`koine@ddd65546:docs/proposals/kyto-screen-landscape.md:104–105`（casxi-build@128cadd） |
 | 横握产品屏：原生 2，Newhaven NHD-6.8-4801280AF-ASXP(-CTP) | 不在 5 V 上：VDD 3.3 V 55 典型 / 72 最大 mA、背光 18 V 170 mA、触摸 3.3 V 12 mA，由载板变换；折到 5 V 的电流：未知（变换器未选） | 同上 `:129–130` |
 | 横握产品屏：HDMI，Newhaven NHD-5.0-HDMI-N-RSXP(-CTU) | 模块输入 5.0–7.0 V；5 V 时 560 典型 / 590 最大 mA | 同上 `:154–155` |
-| 横握键盘：分立 USB（RP2040） | 未知（提案写“键盘固件运行时：未知”） | `docs/proposals/kyto-keyboard-landscape.md:137` |
+| 横握键盘：分立 USB（RP2040） | 未知（提案写“键盘固件运行时：未知”） | `koine@ddd65546:docs/proposals/kyto-keyboard-landscape.md:137` |
 | 横握键盘：分立 I²C（TCA8418） | 不在 5 V 上：VCC 1.65–3.6 V，10 µA（振荡器关）至 153 µA（按 1 键，1 MHz，3.6 V） | 同上 `:161` |
 | 横握键盘：模组（KeebDeck Basic） | 未知（提案写“标称电流与待机电流：未知”） | 同上 `:209` |
 | 翻盖的屏与键盘 | 未知（翻盖的屏与键盘提案未合入） | R09 |
 | 风扇 | 未知（风扇未选，kyto 目标全集「装配与散热」） | R09 |
-| 对外 USB 口 | 未知（ADR-0041 决策 29：横握至少两个、翻盖至少一个口，额度由「调试与扩展接口」写明）；参考（CM5IO）：两个 USB 3.0 口合计约 1.2 A（cm5io-ds §2.3、§3.4），设计文件的 AP22653W6 与 R12 15 kΩ 按制造商数据典型 1.735 A，两值并列 | ADR-0041 决策 29（`docs/decisions/0041-kyto-long-term-plan.md:186`）；`cm5io-ds` §2.3、§3.4；`cm5io-kicad`；`ap22653` p.5 |
+| 对外 USB 口 | 未知（ADR-0041 决策 29：横握至少两个、翻盖至少一个口，额度由「调试与扩展接口」写明）；参考（CM5IO）：两个 USB 3.0 口合计约 1.2 A（cm5io-ds §2.3、§3.4），设计文件的 AP22653W6 与 R12 15 kΩ 按制造商数据典型 1.735 A，两值并列 | ADR-0041 决策 29（`koine@ddd65546:docs/decisions/0041-kyto-long-term-plan.md:186`）；`cm5io-ds` §2.3、§3.4；`cm5io-kicad`；`ap22653` p.5 |
 | 其余 | 未知 | — |
 
 合计（计算，与 2.5 A 预算相加，只计已知项；未知项不计，所以都是下界）：
@@ -1121,8 +1121,8 @@ S2 没有通过筛选的软包电芯，见[软包电芯](#软包电芯)。
 
 ### S2 P18：电源按钮与使能
 
-- `PWR_Button`（脚 92，内部 10 kΩ 上拉到 5 V）：按钮一端接该脚、一端接地，与 CM5IO 的 SW1 相同（cm5-ds 表 4 p.19；cm5io-kicad `CM5_GPIO.kicad_sch:20117`）。关机时短拉开机；运行中经 BCM2712 的 GPIO20（低有效）作 KEY_POWER 事件交给操作系统；长拉由 PMIC 强制关机，时长两值：“more than 5 seconds”（cm5-ds 表 3）、“7 seconds”（cm5-tr p.4）（`docs/architecture/hardware-platform.md:30`；linux-cm5 `bcm2712-rpi-cm5.dtsi:385–398`，参考）。
-- `PMIC_EN`（脚 99，内部 100 kΩ 上拉到 5 V）：拉低即关，宜只在操作系统关机后拉低（cm5-ds 表 3 p.14、表 4 p.20）；由载板以开漏拉低，krepi 不驱动它（`plans/krepi-target-scope.md:314`）。
+- `PWR_Button`（脚 92，内部 10 kΩ 上拉到 5 V）：按钮一端接该脚、一端接地，与 CM5IO 的 SW1 相同（cm5-ds 表 4 p.19；cm5io-kicad `CM5_GPIO.kicad_sch:20117`）。关机时短拉开机；运行中经 BCM2712 的 GPIO20（低有效）作 KEY_POWER 事件交给操作系统；长拉由 PMIC 强制关机，时长两值：“more than 5 seconds”（cm5-ds 表 3）、“7 seconds”（cm5-tr p.4）（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30`；linux-cm5 `bcm2712-rpi-cm5.dtsi:385–398`，参考）。
+- `PMIC_EN`（脚 99，内部 100 kΩ 上拉到 5 V）：拉低即关，宜只在操作系统关机后拉低（cm5-ds 表 3 p.14、表 4 p.20）；由载板以开漏拉低，krepi 不驱动它（`casxi-build@128cadd7:plans/krepi-target-scope.md:314`）。
 - 所需的电源控制逻辑与能否不用微控制器：**做法甲（不撤 5 V）**：电池组保护闭合时 LM61460 常开（EN 接 VIN 或接电池欠压分压），关机后靠 `POWER_OFF_ON_HALT=1`（CM5 默认）使 PMIC 进入 STANDBY（rpi-docs `eeprom-bootloader.adoc:60–69`），不需额外逻辑，不需微控制器。**做法乙（关机后撤 5 V 或拉低 `PMIC_EN`）**：需一个由按钮置位、由“关机已完成”信号（P22）复位的锁存，去驱动 LM61460 的 EN（上升阈值 `VEN` 1.263 V 典型，表中偏差 ±5%，正文写 “8.1% tolerance”，两值并列；回差为 `VEN` 的 24 / 28 / 32%；低于 0.4 V 为关断；须低于阈值超过 28 µs，p.5、§8.3.1 p.13）或拉低 `PMIC_EN`；可用分立电路做（器件未选），不必用微控制器；用微控制器时按 ADR-0039 决策 7 与 DB71 写为代价。按钮若同时接到载板的锁存，接到 CM5 一侧须保持开漏，CM5 断电时不得给该脚加电压（cm5-ds §3.1、§4.2.1）。
 - 充电器一侧另有的硬件动作（只记，不作电源按钮）：BQ25798 的 QON 拉低 `tRST`（典型 10 s）时关外接运输模式 FET `tRST_SFET`（典型 350 ms）再接通，作系统电源复位；拉低 `tSM_EXIT`（典型 1 s 或 15 ms）退出运输模式（§7.3.12 p.50–51）。前者不经操作系统关机，属硬断电，与 cm5-ds §3.2 的“先关操作系统”不同，只能作故障时的复位手段（判断）。
 
@@ -1132,8 +1132,8 @@ S2 没有通过筛选的软包电芯，见[软包电芯](#软包电芯)。
 
 ### S2 P20：按键关机的信号顺序
 
-1. 运行中短按 → `PWR_Button` 低 → GPIO20 的 KEY_POWER（`docs/architecture/hardware-platform.md:30`）；运行中固件是否另有动作：未核对（`docs/architecture/hardware-platform.md:40`）。
-2. krepi 电源服务保存文档、停服务，经 PSCI SYSTEM_OFF 交固件关断（`plans/krepi-target-scope.md:314`）；`POWER_OFF_ON_HALT` 在 CM5 上默认 1，PMIC 进入 STANDBY（rpi-docs `eeprom-bootloader.adoc:60–69`）。
+1. 运行中短按 → `PWR_Button` 低 → GPIO20 的 KEY_POWER（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30`）；运行中固件是否另有动作：未核对（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:40`）。
+2. krepi 电源服务保存文档、停服务，经 PSCI SYSTEM_OFF 交固件关断（`casxi-build@128cadd7:plans/krepi-target-scope.md:314`）；`POWER_OFF_ON_HALT` 在 CM5 上默认 1，PMIC 进入 STANDBY（rpi-docs `eeprom-bootloader.adoc:60–69`）。
 3. 载板判断关机已完成（P22 的任一方式）。
 4. 做法甲：到此为止，5 V 与 `PMIC_EN` 都不动。做法乙：载板拉低 `PMIC_EN`（最低功耗），或撤 5 V（LM61460 EN 低于阈值超过 28 µs，P18）；数据手册把两者写作二选一，两者都做时的先后：未知（cm5-ds §3.2 p.15）。
 5. 再上电：做法甲，短按 `PWR_Button`（“power on from previous software powered off state”，cm5-ds 表 4）；做法乙，按钮先置位锁存使 LM61460 软启动（`tSS` 3.5 / 5 / 7 ms，p.7）、5 V 单调升到 ≥ 4.75 V，再使 `PMIC_EN` 升起（内部上拉随 5 V 升起，或载板释放）（cm5-ds §3.1）。LM61460 软启动是否单调：数据手册写 “monotonic” 的位置：未查，未知。
@@ -1159,8 +1159,8 @@ S2 没有通过筛选的软包电芯，见[软包电芯](#软包电芯)。
 | --- | --- | --- | --- |
 | I²C | BQ25798（0x6B，p.54）、BQ28Z610-R1（7 位 0x55，`bq28z610-trm` p.57）、TPS25730（0x20，可选，只读状态） | CM5 的一条 I²C（经 RP1 的 I²C 控制器；哪一条由载板设计定），上拉到 `CM5_3.3V`，使 CM5 断电时总线不带电（cm5-ds §2.9、§4.2.1） | RP1 I²C 控制器驱动；BQ25798 寄存器驱动（充电状态 REG1C、ADC、故障、看门狗；与 S1 的 BQ25895 地址与寄存器表都不同）；BQ28Z610 的命令集驱动（命令见 `bq28z610-trm`） |
 | 中断 | BQ25798 INT（开漏，低有效 256 µs 脉冲，p.5）；BQ28Z610 TS1/BTP（可选）；TPS25730 CAP_MIS（开漏，可选，p.5）；LM61460 PGOOD（开漏，可选，p.6–7） | RP1 的 GPIO 输入，上拉到 `CM5_3.3V` | RP1 GPIO 与中断驱动 |
-| 电源键 | `PWR_Button` | 脚 92 → BCM2712 GPIO20（`docs/architecture/hardware-platform.md:30`） | BCM2712 GPIO 按键事件 |
-| 关机交接 | — | PSCI SYSTEM_OFF（`plans/krepi-target-scope.md:314`） | 固件调用 |
+| 电源键 | `PWR_Button` | 脚 92 → BCM2712 GPIO20（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30`） | BCM2712 GPIO 按键事件 |
+| 关机交接 | — | PSCI SYSTEM_OFF（`casxi-build@128cadd7:plans/krepi-target-scope.md:314`） | 固件调用 |
 | 载板一级的关断与运输模式脚（不到 CM5） | LM61460 EN（`VEN` 1.263 V，关断低于 0.4 V，p.5、p.13）；BQ25798 QON 与 SDRV（运输模式、关断模式与系统电源复位，§7.3.12 p.49–51；关断与运输模式也可经 I²C 的 SDRV_CTRL 进入，只能在没有输入时进入，p.49）；BQ25798 CE（低有效充电使能，p.5） | 由做法乙的锁存或按钮驱动（P18），不接 CM5 的引脚；经 I²C 写 SDRV_CTRL 时由 krepi 发出 | 写 SDRV_CTRL 的寄存器驱动（含在 BQ25798 驱动中）；是否由 krepi 进入运输模式：由选型 ADR 定 |
 
 ### S2 P24：关断、软件关机与 RTC 保持三种状态的标称电流
@@ -1181,7 +1181,7 @@ VBAT（脚 76）2.5–3.5 V、典型 3 V；Vin = 0 V 时 6 µA、Vin = 5 V 时 1
 | 电量 | BQ28Z610-R1，经 I²C（命令集见 `bq28z610-trm`）；BQ25798 的 ADC（REG3B、REG33）可作电压与电流的补充读数 |
 | 充电状态 | BQ25798 的 REG1C_Charger_Status_1 中 CHG_STAT[2:0]（p.43、p.87）经 I²C，INT 脉冲提示变化（p.5、p.48）；PD 协商结果可选经 TPS25730 的 I²C 或 CAP_MIS |
 | 背光 | 见产品屏提案（不属本方案的器件） |
-| 自动休眠 | 本方案器件无关；按 `plans/krepi-target-scope.md:314`，截至 2026-11-11 未见官方文档说明 BCM2712 支持挂起到内存，只能是 CPU idle 加关屏，或关机、待机后由电源键或 RTC 闹钟唤醒（重新启动） |
+| 自动休眠 | 本方案器件无关；按 `casxi-build@128cadd7:plans/krepi-target-scope.md:314`，截至 2026-11-11 未见官方文档说明 BCM2712 支持挂起到内存，只能是 CPU idle 加关屏，或关机、待机后由电源键或 RTC 闹钟唤醒（重新启动） |
 | CPU 空闲 | 不适用 |
 | 低电保存关机 | 电量计告警（P21 第 1 步）→ krepi 保存与停止 → SYSTEM_OFF → 载板按 P22 判断后撤 5 V 或拉低 `PMIC_EN`；LM61460 EN 的电池欠压关断与电池组过放保护为后备 |
 
@@ -1250,7 +1250,7 @@ S2 没有通过筛选的软包电芯，见[软包电芯](#软包电芯)。
 ### S2 P31：更换方式
 
 - **工具可拆的电池组：** BQ28Z610-R1 随电池组（电池组一级保护、均衡与电量计，学习数据随组走），两节之间的中点只在电池组内（P07），电池组接口为 PACK+、PACK−、SCL、SDA（可选 TS1）；要电池组连接器（型号与额定未选，须承载 P13 的电流：筛选点 3.87 A，25 W 时 ≥ 4.16 A，约为 S1 的一半）；电池组单独寄送或更换时按 UN 3480 一类（P28 的 PSDS）；外壳首版按“可开门”留电池仓（ADR-0041 决策 28，只作说明）。代价：连接器与锁扣的空间、接触电阻处的发热（数值未知）、电池组外壳与保护板要做成独立部件；两节须同批配对（P29），只换一节不可行（推理，由配对要求）。
-- **内置电池：** 电芯与 BQ28Z610 可放在同一组件内、焊线或固定连接器接载板，也可把 BQ28Z610 放在载板一级（R07 允许），此时中点（VC1）须作为第三根线接到载板（推理，由图 9-1 的接法）；更换要开壳；运输时随设备（含在设备中）。代价：维修与更换不便，与 A07 的“工具可拆的电池组”方向不同（`docs/decisions/0039-kyto-form-families-and-cm5-platform.md:83`）。
+- **内置电池：** 电芯与 BQ28Z610 可放在同一组件内、焊线或固定连接器接载板，也可把 BQ28Z610 放在载板一级（R07 允许），此时中点（VC1）须作为第三根线接到载板（推理，由图 9-1 的接法）；更换要开壳；运输时随设备（含在设备中）。代价：维修与更换不便，与 A07 的“工具可拆的电池组”方向不同（`koine@ddd65546:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:83`）。
 - **软包示例：** S2 没有通过筛选的软包电芯，见[软包电芯](#软包电芯)。
 - 结论由选型 ADR 写（A23、A07），不预选。两种做法都不改变 S2 筛选 1.7 选定的载板器件。
 
@@ -1263,7 +1263,7 @@ S2 没有通过筛选的软包电芯，见[软包电芯](#软包电芯)。
 | 散热 | 降压损耗 $P_\text{loss} = P_\text{out}(1/\eta - 1)$（计算式，η 未知）；LM61460 的 RθJA 25 °C/W（EVM）与 58.7 °C/W（JESD 51-7）两值（p.5）；BQ25798 RθJA 44.2 °C/W（p.8）；电芯放电温度上限 60 °C（50E）或 80 °C（40P）（P05） | 同左 | `lm61460`；`bq25798`；P05 |
 | 载板器件占位 | LM61460 4.00 × 3.50 mm（VQFN-HR-14），电感 4.7 µH（表 9-2，型号与尺寸未选）；BQ25798 4.0 × 4.0 mm（QFN-29），电感 1 µH（1.5 MHz）或 2.2 µH（750 kHz）（p.18，型号与尺寸未选）；TPS25730D 4.00 × 6.00 mm（QFN-38）；BQ28Z610 2.5 × 4 mm（VSON-12，在电池组内） | 同左 | `lm61460` p.1、p.29；`bq25798` p.1、p.18；`tps25730` p.1；`bq28z610` p.1 |
 | 按钮 | 一个电源按钮接 `PWR_Button`（可同时接载板锁存，P18）；所需空间：未知（按钮未选） | 同左 | `cm5-ds` 表 3、表 4 |
-| 接口位置 | 一个 USB-C 充电口（TPS25730）；电池组接口（工具可拆时为连接器）；对外 USB host 口至少两个（另由 C19 定）；所需空间：未知（USB-C 座、电池组连接器与 USB host 座未选） | USB-C 充电口；电池组接口；对外 USB host 口至少一个；所需空间：同左，未知 | ADR-0041 决策 29（`docs/decisions/0041-kyto-long-term-plan.md:186`） |
+| 接口位置 | 一个 USB-C 充电口（TPS25730）；电池组接口（工具可拆时为连接器）；对外 USB host 口至少两个（另由 C19 定）；所需空间：未知（USB-C 座、电池组连接器与 USB host 座未选） | USB-C 充电口；电池组接口；对外 USB host 口至少一个；所需空间：同左，未知 | ADR-0041 决策 29（`koine@ddd65546:docs/decisions/0041-kyto-long-term-plan.md:186`） |
 | krepi 配合项 | 引 P18–P26 | 同左 | — |
 
 S2 没有通过筛选的软包电芯，见[软包电芯](#软包电芯)。
@@ -1451,7 +1451,7 @@ Power-Sonic 同一型号在两份文档中的写法并列：18650EC 数据手册
 | 横握（单壳） | 3S1P，PSL-FP-IFR26650EC | 32.6 Wh（3 × 3.2 V × 3.4 Ah） | 并排 26.2 × 78.6 × 65.7 mm；或一字排开 26.2 × 26.2 × 197.1 mm | 255 g | 屏后、键后，或两端握持区（三节可分置，经机身串联连接）；所在区域的内部厚度至少为电芯直径 26.2 mm（计算） |
 | 翻盖 | 3S2P，PSL-FP-IFR18650EC，同一电池组内并联 | 28.8 Wh（3 × 3.2 V × 1.5 Ah × 2） | 单层并排 18.2 × 109.2 × 65.0 mm | 240 g | 底座（键盘一半）或盖（屏幕一半）；所在一半的内部厚度至少 18.2 mm（计算） |
 
-备选（不作示例）：横握 3S3P PSL-FP-IFR18650EC，薄一些，43.2 Wh、单层并排 18.2 × 163.8 × 65.0 mm、360 g（计算）。研究推算的量级是翻盖约 23–30 Wh、横握约 37 Wh 级（`docs/research/kyto-target/w-power-thermal.md:1396`），只作说明，不作容量目标。对照（计算）：S2 的横握示例 2S1P 21700-50E 为 37.0 Wh、148 g，本方案横握示例 32.6 Wh、255 g；同为约 30 Wh 级时，本方案的电芯重量约为 S2 的 1.7 倍（240 g 对 140 g，翻盖示例）。
+备选（不作示例）：横握 3S3P PSL-FP-IFR18650EC，薄一些，43.2 Wh、单层并排 18.2 × 163.8 × 65.0 mm、360 g（计算）。研究推算的量级是翻盖约 23–30 Wh、横握约 37 Wh 级（`casxi-build@128cadd7:docs/research/kyto-target/w-power-thermal.md:1396`），只作说明，不作容量目标。对照（计算）：S2 的横握示例 2S1P 21700-50E 为 37.0 Wh、148 g，本方案横握示例 32.6 Wh、255 g；同为约 30 Wh 级时，本方案的电芯重量约为 S2 的 1.7 倍（240 g 对 140 g，翻盖示例）。
 
 ### S3 P07：两族的串数与电池组接口；W17 三种做法
 
@@ -1528,15 +1528,15 @@ Power-Sonic 同一型号在两份文档中的写法并列：18650EC 数据手册
 
 | 负载 | 标称电流 | 出处 |
 | --- | --- | --- |
-| 横握产品屏：原生 1，Raspberry Pi Touch Display 2 – 5″ | 背光 5 V 250 mA；TFT 3.3 V 55 mA（经 DSI 座来还是由 5 V 变换：未知）；1.4 W | landscape-proposals：`docs/proposals/kyto-screen-landscape.md:104–105`（casxi-build@128cadd） |
+| 横握产品屏：原生 1，Raspberry Pi Touch Display 2 – 5″ | 背光 5 V 250 mA；TFT 3.3 V 55 mA（经 DSI 座来还是由 5 V 变换：未知）；1.4 W | landscape-proposals：`koine@ddd65546:docs/proposals/kyto-screen-landscape.md:104–105`（casxi-build@128cadd） |
 | 横握产品屏：原生 2，Newhaven NHD-6.8-4801280AF-ASXP(-CTP) | 不在 5 V 上：VDD 3.3 V 55 典型 / 72 最大 mA、背光 18 V 170 mA、触摸 3.3 V 12 mA，由载板变换；折到 5 V 的电流：未知（变换器未选） | 同上 `:129–130` |
 | 横握产品屏：HDMI，Newhaven NHD-5.0-HDMI-N-RSXP(-CTU) | 模块输入 5.0–7.0 V；5 V 时 560 典型 / 590 最大 mA | 同上 `:154–155` |
-| 横握键盘：分立 USB（RP2040） | 未知（提案写“键盘固件运行时：未知”） | `docs/proposals/kyto-keyboard-landscape.md:137` |
+| 横握键盘：分立 USB（RP2040） | 未知（提案写“键盘固件运行时：未知”） | `koine@ddd65546:docs/proposals/kyto-keyboard-landscape.md:137` |
 | 横握键盘：分立 I²C（TCA8418） | 不在 5 V 上：VCC 1.65–3.6 V，10 µA（振荡器关）至 153 µA（按 1 键，1 MHz，3.6 V） | 同上 `:161` |
 | 横握键盘：模组（KeebDeck Basic） | 未知（提案写“标称电流与待机电流：未知”） | 同上 `:209` |
 | 翻盖的屏与键盘 | 未知（翻盖的屏与键盘提案未合入） | R09 |
 | 风扇 | 未知（风扇未选，kyto 目标全集「装配与散热」） | R09 |
-| 对外 USB 口 | 未知（ADR-0041 决策 29：横握至少两个、翻盖至少一个口，额度由「调试与扩展接口」写明）；参考（CM5IO）：两个 USB 3.0 口合计约 1.2 A（cm5io-ds §2.3、§3.4），设计文件的 AP22653W6 与 R12 15 kΩ 按制造商数据典型 1.735 A，两值并列 | ADR-0041 决策 29（`docs/decisions/0041-kyto-long-term-plan.md:186`）；`cm5io-ds` §2.3、§3.4；`cm5io-kicad`；`ap22653` p.5 |
+| 对外 USB 口 | 未知（ADR-0041 决策 29：横握至少两个、翻盖至少一个口，额度由「调试与扩展接口」写明）；参考（CM5IO）：两个 USB 3.0 口合计约 1.2 A（cm5io-ds §2.3、§3.4），设计文件的 AP22653W6 与 R12 15 kΩ 按制造商数据典型 1.735 A，两值并列 | ADR-0041 决策 29（`koine@ddd65546:docs/decisions/0041-kyto-long-term-plan.md:186`）；`cm5io-ds` §2.3、§3.4；`cm5io-kicad`；`ap22653` p.5 |
 | 其余 | 未知 | — |
 
 合计（计算，与 2.5 A 预算相加，只计已知项；未知项不计，所以都是下界）：
@@ -1559,7 +1559,7 @@ Power-Sonic 同一型号在两份文档中的写法并列：18650EC 数据手册
 
 ### S3 P18：电源按钮与使能
 
-- `PWR_Button`（脚 92，内部 10 kΩ 上拉到 5 V）与 `PMIC_EN`（脚 99，内部 100 kΩ 上拉到 5 V）的接法与 S2 的 P18 相同（cm5-ds 表 3、表 4；cm5io-kicad `CM5_GPIO.kicad_sch:20117`；`docs/architecture/hardware-platform.md:30`；`plans/krepi-target-scope.md:314`）：按钮一端接 `PWR_Button`、一端接地；`PMIC_EN` 由载板以开漏拉低，宜只在操作系统关机后拉低，krepi 不驱动它；长拉强制关机两值 “more than 5 seconds”（cm5-ds 表 3）与 “7 seconds”（cm5-tr p.4）。
+- `PWR_Button`（脚 92，内部 10 kΩ 上拉到 5 V）与 `PMIC_EN`（脚 99，内部 100 kΩ 上拉到 5 V）的接法与 S2 的 P18 相同（cm5-ds 表 3、表 4；cm5io-kicad `CM5_GPIO.kicad_sch:20117`；`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30`；`casxi-build@128cadd7:plans/krepi-target-scope.md:314`）：按钮一端接 `PWR_Button`、一端接地；`PMIC_EN` 由载板以开漏拉低，宜只在操作系统关机后拉低，krepi 不驱动它；长拉强制关机两值 “more than 5 seconds”（cm5-ds 表 3）与 “7 seconds”（cm5-tr p.4）。
 - 所需的电源控制逻辑与能否不用微控制器：**做法甲（不撤 5 V）**：电池组保护闭合时 LM61460 常开（EN 接 VIN 或接电池欠压分压），关机后靠 `POWER_OFF_ON_HALT=1`（CM5 默认）使 PMIC 进入 STANDBY（rpi-docs `eeprom-bootloader.adoc:60–69`），不需额外逻辑，不需微控制器。**做法乙（关机后撤 5 V 或拉低 `PMIC_EN`）**：需一个由按钮置位、由“关机已完成”信号（P22）复位的锁存，去驱动 LM61460 的 EN（`VEN` 1.263 V 典型，偏差两种写法 ±5% 与 “8.1% tolerance” 并列，回差为 `VEN` 的 24 / 28 / 32%，低于 0.4 V 为关断，p.5、§8.3.1 p.13，与 S2 P18 相同）或拉低 `PMIC_EN`；可用分立电路做（器件未选），不必用微控制器；用微控制器时按 ADR-0039 决策 7 与 DB71 写为代价。按钮若同时接到载板的锁存，接到 CM5 一侧须保持开漏，CM5 断电时不得给该脚加电压（cm5-ds §3.1、§4.2.1）。
 - 保护器件一侧另有的硬件动作（只记，不作电源按钮）：BQ76942 的 DFETOFF、CFETOFF（或 BOTHOFF）脚可不经总线关断 DSG 或 CHG FET（§12.7 p.47）；RST_SHUT 拉高 1 s 进入 SHUTDOWN，关断保护 FET（§12.6 p.47）。这两者都直接断开电池组输出，不经操作系统关机，与 cm5-ds §3.2 的“先关操作系统”不同，只能作故障或运输时的手段（判断）。BQ25756 没有运输模式或系统电源复位脚（所读页未见）。
 
@@ -1571,8 +1571,8 @@ Power-Sonic 同一型号在两份文档中的写法并列：18650EC 数据手册
 
 与 S2 的 P20 相同（5 V 转换器同为 LM61460）：
 
-1. 运行中短按 → `PWR_Button` 低 → GPIO20 的 KEY_POWER（`docs/architecture/hardware-platform.md:30`）；运行中固件是否另有动作：未核对（`docs/architecture/hardware-platform.md:40`）。
-2. krepi 电源服务保存文档、停服务，经 PSCI SYSTEM_OFF 交固件关断（`plans/krepi-target-scope.md:314`）；`POWER_OFF_ON_HALT` 在 CM5 上默认 1，PMIC 进入 STANDBY（rpi-docs `eeprom-bootloader.adoc:60–69`）。
+1. 运行中短按 → `PWR_Button` 低 → GPIO20 的 KEY_POWER（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30`）；运行中固件是否另有动作：未核对（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:40`）。
+2. krepi 电源服务保存文档、停服务，经 PSCI SYSTEM_OFF 交固件关断（`casxi-build@128cadd7:plans/krepi-target-scope.md:314`）；`POWER_OFF_ON_HALT` 在 CM5 上默认 1，PMIC 进入 STANDBY（rpi-docs `eeprom-bootloader.adoc:60–69`）。
 3. 载板判断关机已完成（P22 的任一方式）。
 4. 做法甲：到此为止，5 V 与 `PMIC_EN` 都不动。做法乙：载板拉低 `PMIC_EN`（最低功耗），或撤 5 V（LM61460 EN 低于阈值超过 28 µs，P18）；数据手册把两者写作二选一，两者都做时的先后：未知（cm5-ds §3.2 p.15）。
 5. 再上电：做法甲，短按 `PWR_Button`（“power on from previous software powered off state”，cm5-ds 表 4）；做法乙，按钮先置位锁存使 LM61460 软启动（`tSS` 3.5 / 5 / 7 ms，p.7）、5 V 单调升到 ≥ 4.75 V，再使 `PMIC_EN` 升起（cm5-ds §3.1）。LM61460 软启动是否单调：未知（与 S2 P20 相同）。
@@ -1598,8 +1598,8 @@ Power-Sonic 同一型号在两份文档中的写法并列：18650EC 数据手册
 | --- | --- | --- | --- |
 | I²C | BQ25756（7 位 0x6B，p.35）、BQ76942（8 位写 0x10、读 0x11，即 7 位 0x08，可由配置改，p.53）、BQ34Z100-R2（7 位 0x55，`bq34z100r2-trm` p.42）、TPS25730（0x20，可选，只读状态） | CM5 的一条 I²C（经 RP1 的 I²C 控制器；哪一条由载板设计定），上拉到 `CM5_3.3V`，使 CM5 断电时总线不带电（cm5-ds §2.9、§4.2.1）；电池组侧的两颗在电池组内由 BQ76942 的 REG1 等供电时，CM5 断电而电池组仍上电，总线两侧的上拉与隔离方式须另定（推理；cm5-ds §4.2.1 的“断电时任何引脚不得有外部电压”） | RP1 I²C 控制器驱动；BQ25756 寄存器驱动（充电状态 REG0x21、ADC、故障、看门狗；与 S2 的 BQ25798 同址而寄存器表不同）；BQ76942 的命令与子命令驱动（见 `bq76942-trm`）；BQ34Z100-R2 的命令集驱动（标准与扩展数据命令见 `bq34z100r2-trm` §2.1–2.2，p.13、p.18） |
 | 中断 | BQ25756 INT（开漏，低有效 256 µs 脉冲，p.3）、PG、STAT1、STAT2（开漏，p.3）；BQ76942 ALERT（可设为高有效、低有效或开漏，p.47）；BQ34Z100-R2 ALERT（可选，P11）；TPS25730 CAP_MIS（开漏，可选，p.5）；LM61460 PGOOD（开漏，可选，p.3） | RP1 的 GPIO 输入，上拉到 `CM5_3.3V` | RP1 GPIO 与中断驱动 |
-| 电源键 | `PWR_Button` | 脚 92 → BCM2712 GPIO20（`docs/architecture/hardware-platform.md:30`） | BCM2712 GPIO 按键事件 |
-| 关机交接 | — | PSCI SYSTEM_OFF（`plans/krepi-target-scope.md:314`） | 固件调用 |
+| 电源键 | `PWR_Button` | 脚 92 → BCM2712 GPIO20（`casxi-build@128cadd7:docs/architecture/hardware-platform.md:30`） | BCM2712 GPIO 按键事件 |
+| 关机交接 | — | PSCI SYSTEM_OFF（`casxi-build@128cadd7:plans/krepi-target-scope.md:314`） | 固件调用 |
 | 电池组与载板一级的关断与运输模式脚（不到 CM5） | BQ76942 RST_SHUT（拉高 1 s 进 SHUTDOWN，p.47）、DFETOFF / CFETOFF（p.47），SHUTDOWN 的退出靠 TS2 拉低或 LD 加压（p.52），也可经 I²C 子命令进入（p.51）；LM61460 EN（P18）；BQ25756 CE（低有效充电使能）、ILIM_HIZ（HIZ，p.3–4） | 由做法乙的锁存、按钮或电池组接口驱动（P18），不接 CM5 的引脚；经 I²C 发 SHUTDOWN 子命令时由 krepi 发出 | 发 SHUTDOWN 子命令的驱动（含在 BQ76942 驱动中）；是否由 krepi 进入运输模式：由选型 ADR 定 |
 
 ### S3 P24：关断、软件关机与 RTC 保持三种状态的标称电流
@@ -1620,7 +1620,7 @@ VBAT（脚 76）2.5–3.5 V、典型 3 V；Vin = 0 V 时 6 µA、Vin = 5 V 时 1
 | 电量 | BQ34Z100-R2，经 I²C（命令集见 `bq34z100r2-trm` §2.1–2.2）；BQ76942 的单节电压、电流与库仑计（p.1）与 BQ25756 的 ADC（VBAT_ADC、IBAT_ADC，p.38）可作补充读数。LFP 的电量估计要匹配的化学 ID（P11），所选电芯有无：未知 |
 | 充电状态 | BQ25756 的 REG0x21 Charger_Status_1 中 CHARGE_STAT（p.23、p.38）经 I²C，INT 脉冲提示变化（p.31）；STAT1、STAT2、PG 脚可另接 GPIO（p.31）；PD 协商结果可选经 TPS25730 的 I²C 或 CAP_MIS |
 | 背光 | 见产品屏提案（不属本方案的器件） |
-| 自动休眠 | 本方案器件无关；按 `plans/krepi-target-scope.md:314`，截至 2026-11-11 未见官方文档说明 BCM2712 支持挂起到内存，只能是 CPU idle 加关屏，或关机、待机后由电源键或 RTC 闹钟唤醒（重新启动） |
+| 自动休眠 | 本方案器件无关；按 `casxi-build@128cadd7:plans/krepi-target-scope.md:314`，截至 2026-11-11 未见官方文档说明 BCM2712 支持挂起到内存，只能是 CPU idle 加关屏，或关机、待机后由电源键或 RTC 闹钟唤醒（重新启动） |
 | CPU 空闲 | 不适用 |
 | 低电保存关机 | 电量计告警（P21 第 1 步）→ krepi 保存与停止 → SYSTEM_OFF → 载板按 P22 判断后撤 5 V 或拉低 `PMIC_EN`；LM61460 EN 的电池欠压关断与 BQ76942 的 CUV、自动 SHUTDOWN 为后备 |
 
@@ -1634,7 +1634,7 @@ VBAT（脚 76）2.5–3.5 V、典型 3 V；Vin = 0 V 时 6 µA、Vin = 5 V 时 1
 | 风扇与温度和降频 | 风扇电流；SoC 温度与降频时的功率；LM61460、BQ25756 与电池组的温升 | 电源原型板加外壳样件 |
 | 关机与唤醒 | P24 三种状态与本方案待机项的合计；做法甲与做法乙的差别；BQ76942 SHUTDOWN 与唤醒 | 电源原型板 |
 | 降压效率 | 5.1 V 输出、电池节点 7.5–11 V、各负载电流下的效率（数据手册没有该曲线） | 电源原型板 |
-| 电量计与保护阈值 | LFP 平台段的电量读数（研究写 LFP 的开路电压中段很平、只测电压的方法分辨率低，研究标“未核对”，`docs/research/kyto-target/w-power-thermal.md:313`）；COV、CUV、OCD 的实际动作点与 P08 的窗口 | 电源原型板 |
+| 电量计与保护阈值 | LFP 平台段的电量读数（研究写 LFP 的开路电压中段很平、只测电压的方法分辨率低，研究标“未核对”，`casxi-build@128cadd7:docs/research/kyto-target/w-power-thermal.md:313`）；COV、CUV、OCD 的实际动作点与 P08 的窗口 | 电源原型板 |
 | 无电池时的供电 | 取下电池组或保护断开时插上充电器，电池节点与 5 V 的行为（P12、P19 的未知） | 电源原型板 |
 | 均衡 | 三节的电压差与均衡电流（外接电阻定） | 电源原型板 |
 
@@ -1695,7 +1695,7 @@ $k$ 为从满充到 7.5 V 截止可用的能量比例（未知，待测）， $\
 ### S3 P31：更换方式
 
 - **工具可拆的电池组：** BQ76942 与 BQ34Z100-R2 随电池组（电池组一级保护、均衡与电量计，学习数据与 OTP 设定随组走），两个中点只在电池组内；电池组接口为 PACK+、PACK−、SCL、SDA，可选 ALERT、BQ76942 的唤醒或关断线（P07、P23），比 S1、S2 多 1–3 根信号线（推理）；要电池组连接器（型号与额定未选，须承载 P13 的电流：筛选点 3.10 A，25 W 时 ≥ 3.33 A，比 S2 小）；电池组单独寄送或更换时按多节锂电池组（P30）；外壳首版按“可开门”留电池仓（ADR-0041 决策 28，只作说明）。代价：连接器与锁扣的空间、接触电阻处的发热（数值未知）、电池组外壳与保护板（TQFP-48 7 × 7 mm 加外接 FET）要做成独立部件。电芯级的更换：Power-Sonic 写 “End users should not replace cells”（p.3），只换电池组（判断）。
-- **内置电池：** 电芯与 BQ76942 可放在同一组件内、焊线或固定连接器接载板，也可把 BQ76942 放在载板一级（R07 允许），此时三节的单节电压线（VC0、VC1、VC2 与 VC10，未用的 VC 脚短接，p.35）与均衡电流要经线束接到载板（推理，由接法）；BQ34Z100-R2 放在载板侧；更换要开壳；运输时随设备。代价：维修与更换不便，与 A07 的“工具可拆的电池组”方向不同（`docs/decisions/0039-kyto-form-families-and-cm5-platform.md:83`）。
+- **内置电池：** 电芯与 BQ76942 可放在同一组件内、焊线或固定连接器接载板，也可把 BQ76942 放在载板一级（R07 允许），此时三节的单节电压线（VC0、VC1、VC2 与 VC10，未用的 VC 脚短接，p.35）与均衡电流要经线束接到载板（推理，由接法）；BQ34Z100-R2 放在载板侧；更换要开壳；运输时随设备。代价：维修与更换不便，与 A07 的“工具可拆的电池组”方向不同（`koine@ddd65546:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:83`）。
 - 结论由选型 ADR 写（A23、A07），不预选。两种做法都不改变 S3 筛选 1.7 选定的载板器件。
 
 ### S3 P32：CP-3 配合项
@@ -1707,7 +1707,7 @@ $k$ 为从满充到 7.5 V 截止可用的能量比例（未知，待测）， $\
 | 散热 | 降压损耗 $P_\text{loss} = P_\text{out}(1/\eta - 1)$（计算式，η 未知）；LM61460 的 RθJA 两值（S2 的 P32）；BQ25756 热关断 150 °C（p.11）；电芯放电温度上限 60 °C、表面上限 80 °C、推荐 15–35 °C（P05） | 同左 | `lm61460`；`bq25756`；P05 |
 | 载板器件占位 | LM61460 4.00 × 3.50 mm（VQFN-HR-14），电感 4.7 µH（型号与尺寸未选）；BQ25756 6.0 × 5.0 mm（VQFN-36，p.1），外接 4 颗 MOSFET、电感与两个检流电阻（型号与尺寸未选；图 7-1 的 10 µH 与 60 V MOSFET 是 4S、15 A 太阳能例，不适用）；TPS25730D 4.00 × 6.00 mm（QFN-38）；BQ34Z100-R2 5.00 × 4.40 mm（TSSOP-14，p.1，载板侧时）；BQ76942 7 × 7 mm（TQFP-48，p.1，在电池组内） | 同左 | `lm61460` p.1；`bq25756` p.1、p.59；`tps25730` p.1；`bq34z100r2` p.1；`bq76942` p.1 |
 | 按钮 | 一个电源按钮接 `PWR_Button`（可同时接载板锁存，P18）；BQ76942 的 SHUTDOWN 唤醒可用 TS2 接地的开关（p.52），是否另设按钮由形态提案定；所需空间：未知（按钮与开关未选） | 同左 | `cm5-ds` 表 3、表 4；`bq76942` |
-| 接口位置 | 一个 USB-C 充电口（TPS25730）；电池组接口（工具可拆时为连接器）；对外 USB host 口至少两个（另由 C19 定）；所需空间：未知（USB-C 座、电池组连接器与 USB host 座未选） | USB-C 充电口；电池组接口；对外 USB host 口至少一个；所需空间：同左，未知 | ADR-0041 决策 29（`docs/decisions/0041-kyto-long-term-plan.md:186`） |
+| 接口位置 | 一个 USB-C 充电口（TPS25730）；电池组接口（工具可拆时为连接器）；对外 USB host 口至少两个（另由 C19 定）；所需空间：未知（USB-C 座、电池组连接器与 USB host 座未选） | USB-C 充电口；电池组接口；对外 USB host 口至少一个；所需空间：同左，未知 | ADR-0041 决策 29（`koine@ddd65546:docs/decisions/0041-kyto-long-term-plan.md:186`） |
 | krepi 配合项 | 引 P18–P26 | 同左 | — |
 
 ## 推荐默认
@@ -1756,7 +1756,7 @@ $k$ 为从满充到 7.5 V 截止可用的能量比例（未知，待测）， $\
 - 电池放在两族外壳的何处（两族的形态任务，R05）；
 - IEC 62368-1 的受限电源与 PS2 的归类（R13）；
 - 开工阶段的市场初筛与平台事实（项目组工件目录 `kyto/0.1-e00-t02/`）是工作底稿，本提案不引用，参数都回到制造商与官方资料（R02）；
-- 充电口与 BCM2712 的 DWC2 口是否合用（kyto 目标全集 C19、C20，R25）。负责人 2026-11-15 在 `krepi/0.1/F01/T04` D4 选 USB 设备模式“需要”，[ADR-0049](../decisions/0049-krepi-display-input-connections.md) 决策 8 以 kyto 修订 ADR-0041 的 DB84 为生效前提；ADR-0049 写明决策 8 生效后，用户可达的 DWC2 口的供电角色交本任务复核（`docs/decisions/0049-krepi-display-input-connections.md:106`）；本提案写作时决策 8 未生效，本提案不复核，生效后由本任务的选型 ADR 或其后的记录按 ADR-0049 复核，口的分配照 R25 归 C19、C20；本提案的充电输入（各方案 P10）不依赖它。
+- 充电口与 BCM2712 的 DWC2 口是否合用（kyto 目标全集 C19、C20，R25）。负责人 2026-11-15 在 `krepi/0.1/F01/T04` D4 选 USB 设备模式“需要”，[ADR-0049](../decisions/0049-krepi-display-input-connections.md) 决策 8 以 kyto 修订 ADR-0041 的 DB84 为生效前提；ADR-0049 写明决策 8 生效后，用户可达的 DWC2 口的供电角色交本任务复核（`casxi-build@128cadd7:docs/decisions/0049-krepi-display-input-connections.md:106`）；本提案写作时决策 8 未生效，本提案不复核，生效后由本任务的选型 ADR 或其后的记录按 ADR-0049 复核，口的分配照 R25 归 C19、C20；本提案的充电输入（各方案 P10）不依赖它。
 
 
 ## 出处

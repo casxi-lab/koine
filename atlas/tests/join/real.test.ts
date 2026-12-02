@@ -13,6 +13,7 @@ import { GitRepo } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import type { JoinOutput } from '../../extractor/join.ts';
 import { buildBundle } from '../../extractor/main.ts';
+import { SEARCH_BUDGET, titleOnly } from '../../extractor/search.ts';
 
 const F0 = 'f0b5f3e0e43f89b3c6fa115017535b06ed71307b';
 const BUILD_DIR = repoDir('casxi-build');
@@ -389,10 +390,17 @@ describe.skipIf(!available)('the joined bundle at casxi-build f0b5f3e', () => {
     expect((out.backlinks['scope:kyto:HIL 的 CM5 板型'] ?? []).some(b => b.from === get<Entity>('scope:kyto:HIL 的 CM5 板型').src?.path && b.line === get<Entity>('scope:kyto:HIL 的 CM5 板型').src?.line)).toBe(false);
   });
 
-  it('search.json stays within its budget', () => {
+  it('search.json stays within its budget, without the entities of the frozen projects', () => {
     const bytes = Buffer.byteLength(JSON.stringify(out.searchDocs));
-    expect(bytes).toBeLessThanOrEqual(2_450_000);
+    expect(bytes).toBeLessThanOrEqual(SEARCH_BUDGET);
     expect(out.searchDocs.some(d => d.kind === 'criterion')).toBe(false);
     expect(out.core.diagnostics.find(d => d.code === 'search-budget')?.level).toBe('info');
+    // System and CAS are frozen: their entities are found by id and title only.
+    expect(['system', 'cas'].map(p => get<Entity & { state: string }>(p).state)).toEqual(['frozen', 'frozen']);
+    const hidden = titleOnly(out.core.entities);
+    expect(out.core.entities.filter(e => e.project === 'cas' && hidden(e)).length).toBeGreaterThan(100);
+    expect(out.searchDocs.filter(d => hidden(get<Entity>(d.id)))).toEqual([]);
+    expect(get<Task>('cas/0.5/F00/T00')?.kind).toBe('task');
+    expect(out.searchDocs.some(d => d.id === 'cas/0.5/F00/T00')).toBe(false);
   });
 });

@@ -78,6 +78,13 @@ def start(front: str, title: str = "# 开工记录：krepi/0.1/F00/T01") -> str:
     return record(front, line=None, title=title)
 
 
+# The rules page: check_metadata.py reads the kinds, keys and values from its tables (koine/0.2/A00/T01 D4). The tests
+# copy this repository's page into each temporary repository; RULES is the page without its front matter, for
+# repositories without the category table, where a governance page needs none.
+RULES_PAGE_TEXT = (Path(__file__).resolve().parents[1] / check_metadata.GUIDE).read_text()
+RULES = "".join(RULES_PAGE_TEXT.splitlines(keepends=True)[split_front_matter(RULES_PAGE_TEXT)[1] + 1:])
+
+
 class Harness(unittest.TestCase):
     """A temporary repository with a stage plan, the System plan archive and ADR-0001; no tests of its own."""
 
@@ -88,6 +95,7 @@ class Harness(unittest.TestCase):
         self.write("plans/krepi-0.1.md", PLAN)
         self.write("archive/plans/archive/system.md", SYSTEM)
         self.write("docs/decisions/0001-first.md", adr(None, 1))
+        self.write(check_metadata.GUIDE, RULES)
         for patch in (mock.patch.object(check_metadata, "ADR_REQUIRED_FROM", 2),
                       mock.patch.object(check_metadata, "REQUIRED_FROM", datetime.date(2026, 11, 15)),
                       mock.patch.object(check_metadata, "CONTEXT_FROM", datetime.date(2026, 11, 20))):
@@ -112,6 +120,13 @@ class Harness(unittest.TestCase):
     def assertRejected(self, fragment: str):
         errors, _ = self.run_check()
         self.assertTrue(any(fragment in error for error in errors), errors)
+
+    def edit_rules(self, old: str, new: str) -> None:
+        """Change the copy of the rules page in the temporary repository."""
+        path = self.root / check_metadata.GUIDE
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1))
 
 
 class MetadataChecks(Harness):
@@ -301,6 +316,19 @@ class MetadataChecks(Harness):
             "kind: batch\ndate: 2026-11-20\ntask: koine/0.1/G00/T00\nbatch: 1\ncriteria_checked: [D1]\n"
             "artifacts: [\"koine:plans/koine-0.1.md\"]\n", title="# 批次记录：koine/0.1/G00/T00 批 1"))
         self.assertRejected("write files of this repository as repository paths")
+
+    def test_owner_decision_ids_take_two_or_three_digits(self):
+        # OD-D108: owner-decision IDs take 2–3 digits, as finding IDs do; OD-D104 is one ID, not OD-D10 and 4.
+        self.write(RECORD, record(BATCH + "resolves: [OD-D99, OD-D104, OD-K03, OD-108, DD-160]\n"))
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "concludes: [OD-D104, OD-D99]\n"))
+        self.assertAccepted()
+        for value in ("OD-D1000", "OD-D1", "OD-X104"):
+            with self.subTest(value=value):
+                self.write(RECORD, record(BATCH + f"resolves: [{value}]\n"))
+                self.assertRejected(f"resolves: '{value}' is neither a finding nor an owner-decision ID")
+        self.write(RECORD, record(BATCH))
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "concludes: [OD-D1000]\n"))
+        self.assertRejected("concludes: 'OD-D1000' is not an owner-decision ID")
 
     def test_criteria_line(self):
         cases = (
@@ -514,6 +542,47 @@ class MetadataChecks(Harness):
         self.write_start("context: [plans/krepi-0.1.md]\n")
         self.assertAccepted()
 
+    def test_record_size_from_its_date(self):
+        # ADR-0073 decisions 1 and 2: from SIZE_FROM on the whole file counts (UTF-8, front matter included); more than
+        # 8 KiB is a warning, more than 16 KiB an error; records dated earlier are not measured.
+        def sized(size: int) -> str:
+            text = record(BATCH)
+            pad = size - len(text.encode("utf-8"))
+            return text + "甲" * (pad // 3) + "x" * (pad % 3)
+        cases = ((8192, None), (8193, "warning"), (16384, "warning"), (16385, "error"))
+        with mock.patch.object(check_metadata, "SIZE_FROM", datetime.date(2026, 11, 20)):
+            for size, outcome in cases:
+                with self.subTest(size=size):
+                    text = sized(size)
+                    self.assertEqual(len(text.encode("utf-8")), size)
+                    self.write(RECORD, text)
+                    errors, warnings = self.run_check()
+                    remedy = ("write one line of evidence per criterion, move long tables and frozen lists to a data "
+                              "file under progress/data/ and leave run details to the PR (TS-19, ADR-0073; "
+                              "docs/governance/metadata.md#历史记录)")
+                    self.assertEqual([e for e in errors if "bytes" in e],
+                                     [f"{RECORD}: the record has {size} bytes, more than 16384 (16 KiB); {remedy}"]
+                                     if outcome == "error" else [])
+                    self.assertEqual(warnings, [f"{RECORD}: the record has {size} bytes, more than 8192 (8 KiB); "
+                                                f"{remedy}"] if outcome == "warning" else [])
+        with mock.patch.object(check_metadata, "SIZE_FROM", datetime.date(2026, 11, 21)):
+            self.write(RECORD, sized(40000))
+            errors, warnings = self.run_check()
+            self.assertEqual((errors, warnings), ([], []))
+        # Templates and ADRs are not records and are not measured.
+        (self.root / RECORD).unlink()
+        with mock.patch.object(check_metadata, "SIZE_FROM", datetime.date(2000, 1, 1)):
+            self.write("templates/batch-record.md", "---\nkind: batch\ndate: \"待填写\"\ntask: \"待填写\"\nbatch: \"待填写\"\n"
+                       "criteria_checked: [\"待填写\"]\n---\n\n本批勾选：待填写\n\n# 批次记录\n\n" + "甲" * 6000 + "\n")
+            self.write("docs/decisions/0002-second.md", adr(ADR_FRONT) + "乙" * 6000 + "\n")
+            errors, warnings = self.run_check()
+            self.assertEqual(([e for e in errors if "bytes" in e], warnings), ([], []))
+
+    def test_size_and_severity_take_effect_on_the_same_day(self):
+        # ADR-0073 decision 2: both constants are the day after the merge and change together.
+        import check_krepi_stages
+        self.assertEqual(check_metadata.SIZE_FROM, check_krepi_stages.SEVERITY_FROM)
+
     def test_context_only_in_start_records(self):
         # M4
         self.write(RECORD, record(BATCH + "context: [plans/krepi-0.1.md]\n"))
@@ -573,11 +642,30 @@ class MetadataChecks(Harness):
                 self.write("requirements.txt", "PyYAML==6.0.3\n")
                 self.write_start(f"context: [{entry}]\n")
                 self.assertRejected(fragment)
-        # M11: no line numbers; their form is target scope 0.2 Y05.
-        for entry in ("plans/krepi-0.1.md:12", "krepi@1234567:src/lib.rs:10", "krepi@1234567:src/lib.rs:10-12"):
+
+    def test_context_lines(self):
+        # M11, as ADR-0070 decision 4 revises it (OD-D93, (a)): an entry may name lines instead of a section; this
+        # repository's file is then pinned to the commit of baseline, koine@commit:path:lines.
+        for entry in ("krepi@1234567:src/lib.rs:10", "krepi@1234567:src/lib.rs:10-12", '"krepi@1234567:src/lib.rs:10–12"',
+                      "koine@abcdef0:plans/krepi-0.1.md:12", '"koine@abcdef0:plans/krepi-0.1.md:3–9"'):
             with self.subTest(entry=entry):
                 self.write_start(f"context: [{entry}]\n")
-                self.assertRejected("context names files and sections, not lines")
+                self.assertAccepted()
+        for entry, fragment in (
+                ("plans/krepi-0.1.md:12", "write lines of this repository's file as koine@commit:path:lines"),
+                ("koine:plans/krepi-0.1.md:12", "write lines of this repository's file as koine@commit:path:lines"),
+                ("koine@1234567:plans/krepi-0.1.md:12", "koine@1234567 is not one of baseline"),
+                ("casxi-build@abcdef0:plans/krepi-0.1.md:12", "casxi-build@abcdef0 is not one of baseline"),
+                ("koine@abcdef0:plans/missing.md:12", "plans/missing.md is not an existing file of this repository"),
+                ("koine@abcdef0:plans/krepi-0.1.md", "pin a commit only to name lines"),
+                ("krepi:src/lib.rs:10", "write another repository's file as repo@commit:path"),
+                ('"krepi@1234567:docs/x.md:10#a"', "an entry names lines or a section, not both"),
+                ('"koine@abcdef0:plans/krepi-0.1.md:12#取消的任务"', "an entry names lines or a section, not both"),
+                ("krepi@1234567:src/lib.rs:12-10", "the lines are a line number or an ascending range"),
+                ("krepi@1234567:src/lib.rs:0", "the lines are a line number or an ascending range")):
+            with self.subTest(entry=entry):
+                self.write_start(f"context: [{entry}]\n")
+                self.assertRejected(fragment)
 
     def test_context_limit(self):
         # M13: at most 20 entries (ADR-0056 decision 5).
@@ -741,8 +829,14 @@ class MetadataChecks(Harness):
 
 
 # Research, architecture, governance and product pages (ADR-0057). The rules page places them by category and
-# lists the frozen material; the code tables of krepi and kosmo link codes to research sections.
-DOCUMENT_RULES = """# 文档类别与生命周期
+# lists the frozen material; it is a governance page itself and, since the backfill of koine/0.1/C00/T01, carries
+# front matter. The code tables of krepi and kosmo link codes to research sections.
+DOCUMENT_RULES = """---
+kind: governance
+projects: [build, koine]
+---
+
+# 文档类别与生命周期
 
 ## 类别表
 
@@ -817,16 +911,10 @@ class FourKindChecks(Harness):
     def setUp(self):
         super().setUp()
         self.write("docs/governance/documents.md", DOCUMENT_RULES)
+        # With the category table the rules page is a governance page and carries its front matter.
+        self.write(check_metadata.GUIDE, RULES_PAGE_TEXT)
         self.write("plans/krepi-target-codes.md", KREPI_CODES)
         self.write("plans/kosmo-target-scope.md", KOSMO_SCOPE)
-        # No add dates by default: nothing of the four kinds is required to carry front matter.
-        self.added = (None, set(), None)
-        patch = mock.patch.object(check_metadata, "added_dates", lambda root: self.added)
-        patch.start()
-        self.addCleanup(patch.stop)
-        patch = mock.patch.object(check_metadata, "FOUR_KINDS_FROM", datetime.date(2026, 11, 20))
-        patch.start()
-        self.addCleanup(patch.stop)
 
     # F1, F5: accepted blocks.
 
@@ -961,37 +1049,24 @@ class FourKindChecks(Harness):
                 self.assertRejected(f"{relative}:1: frozen material carries no front matter")
                 (self.root / relative).unlink()
 
-    # F12–F14: where front matter is required (add dates are injected; AddDates reads them from git).
+    # F12–F14: where front matter is required. Since the backfill of koine/0.1/C00/T01 (its D4) every file of the four
+    # kinds needs it, whenever it was added; frozen material carries none (test_frozen_material_carries_no_front_matter).
 
-    def test_required_from_the_add_date(self):
-        self.write("docs/architecture/old.md", page(None))
-        self.write("docs/architecture/new.md", page(None))
-        self.write("docs/research/kosmo-target/c-controls.md", page(None))
+    def test_every_file_of_the_four_kinds_requires_front_matter(self):
+        missing = ("docs/architecture/old.md", "docs/governance/rules.md", "docs/product/p.md",
+                   "docs/research/kernel-notes.md", "docs/research/kosmo-target/c-controls.md")
+        for relative in missing:
+            self.write(relative, page(None))
         self.write("docs/governance/cas-proof.md", page(None))
-        committed = {"docs/architecture/old.md", "docs/architecture/new.md", "docs/governance/documents.md",
-                     "docs/governance/cas-proof.md"}
-        self.added = ({"docs/architecture/old.md": datetime.date(2026, 11, 19),
-                       "docs/architecture/new.md": datetime.date(2026, 11, 20),
-                       "docs/governance/documents.md": datetime.date(2026, 11, 18),
-                       "docs/governance/cas-proof.md": datetime.date(2026, 11, 25)}, committed, None)
-        errors, _ = self.run_check()
+        self.write("archive/docs/research/cas-optimization.md", page(None))
+        errors, warnings = self.run_check()
         self.assertEqual(sorted(errors), [
-            "docs/architecture/new.md:1: missing front matter: added on 2026-11-20, on or after 2026-11-20 (ADR-0057; "
-            "see docs/governance/metadata.md#哪里必需)",
-            "docs/research/kosmo-target/c-controls.md:1: missing front matter: the file is not committed yet, and new "
-            "research, architecture, governance and product files carry it (ADR-0057; see docs/governance/metadata.md#哪里必需)"])
+            f"{relative}:1: missing front matter (ADR-0057; see docs/governance/metadata.md#哪里必需)" for relative in missing])
+        self.assertEqual(warnings, [])
 
     def test_old_files_with_front_matter_are_checked(self):
-        self.added = ({KO: datetime.date(2026, 11, 16)}, {KO}, None)
         self.write(KO, research(KO_FRONT.replace("codes: [KO01, KO02]", "codes: [KO01]")))
         self.assertRejected("the code section KO02 is not listed in codes")
-
-    def test_unknown_add_dates_require_nothing(self):
-        self.added = (None, set(), "shallow clone: the add dates of research, architecture, governance and product files are unknown")
-        self.write("docs/architecture/new.md", page(None))
-        errors, warnings = self.run_check()
-        self.assertEqual(errors, [])
-        self.assertTrue(any(warning.startswith("shallow clone") for warning in warnings), warnings)
 
     # F15: the template.
 
@@ -1073,6 +1148,123 @@ class FourKindChecks(Harness):
         self.assertRejected("codes: A1 is not a code of this document's domain J")
 
 
+class RulesFromThePage(Harness):
+    """D4 of koine/0.2/A00/T01 (Y04): the kinds, keys and values come from the tables and sentences of the rules page,
+    so a key or value added there alone is known, a table missing there is an error naming it, and check_metadata.py
+    keeps none of the 17 key tables it had (progress/data/koine-0.2/a00-t01-d4-tables.tsv)."""
+
+    # The constants of the start commit that listed kinds, keys or values (the D4 list).
+    REMOVED = ("REPOS", "PROJECT_KEYS", "ADR_STATUS", "PROPOSAL_STATUS", "RELATION_TYPES", "NOTED_RELATIONS",
+               "RELATION_KEYS", "REOPENED_KEYS", "TICKING_KINDS", "SAMPLE_EVENTS", "FOUR_KINDS", "LIFECYCLES",
+               "TARGET_GROUPS", "CODE_SECTION_HEADING", "RECORD_KEYS", "BATCH_KEYS", "SCHEMAS")
+
+    def setUp(self):
+        super().setUp()
+        self.write("docs/governance/documents.md", DOCUMENT_RULES)
+        self.write(check_metadata.GUIDE, RULES_PAGE_TEXT)
+        self.write("plans/krepi-target-codes.md", KREPI_CODES)
+
+    def test_no_key_tables_in_the_module(self):
+        self.assertEqual([name for name in self.REMOVED if hasattr(check_metadata, name)], [])
+        self.assertFalse(hasattr(check_metadata, "RECORD_KINDS"))
+
+    def test_the_page_gives_what_the_constants_gave(self):
+        rules, errors = check_metadata.read_rules(prose(RULES_PAGE_TEXT, Path(check_metadata.GUIDE), []))
+        self.assertEqual(errors, [])
+        self.assertEqual(len(rules.repos), 14)
+        self.assertEqual(len(rules.project_keys), 13)
+        self.assertIn("ktema", rules.project_keys)
+        self.assertEqual(rules.adr_status, ("proposed", "accepted", "superseded", "partially-superseded"))
+        self.assertEqual(rules.proposal_status, ("open", "decided", "superseded", "withdrawn"))
+        self.assertEqual(len(rules.relation_types), 14)
+        self.assertEqual(rules.noted_relations, ("revises", "reinterprets", "supersedes", "partially-supersedes"))
+        self.assertEqual((rules.relation_keys, rules.relation_required), ({"type", "adr", "part"}, ("type", "adr")))
+        self.assertEqual(rules.reopened_keys, {"task", "after_batch", "criteria"})
+        self.assertEqual(rules.ticking_kinds, ("batch", "close", "stop", "decision"))
+        self.assertEqual(rules.sample_events, ("ordered", "arrived", "unboxed"))
+        self.assertEqual(rules.four_kinds, ("research", "architecture", "governance", "product"))
+        self.assertEqual(rules.lifecycles, ("active", "reference", "legacy"))
+        self.assertEqual(rules.target_groups, {
+            "krepi-target": ("krepi", "plans/krepi-target-codes.md", "代码目录"),
+            "kosmo-target": ("kosmo", "plans/kosmo-target-scope.md", "代码目录"),
+            "kyto-target": ("kyto", "plans/kyto-target-scope.md", "代码目录"),
+            "cas-target": ("kalyx", None, None)})
+        self.assertEqual(len(rules.record_kinds), 17)
+        self.assertEqual(len(rules.schemas), 23)
+        close = rules.schemas["close"]
+        self.assertEqual(close.required, {"date", "task", "batch", "closes"})
+        self.assertTrue(close.criteria)
+        self.assertEqual(rules.schemas["plan-change"].required, {"date"})
+        self.assertIn("criteria_reopened", rules.schemas["plan-change"].allowed)
+        self.assertEqual(rules.schemas["research"].required, {"date"})
+        self.assertEqual(rules.schemas["architecture"].required, {"projects"})
+        self.assertIn("codes", rules.schemas["research"].allowed)
+
+    def test_a_key_added_to_the_page_alone_is_known(self):
+        # An ADR, a history record and an architecture page that use a key the page does not have yet.
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "reviewers: [KD-12]\n"))
+        self.write(RECORD, record(BATCH + "audience: [KD-12]\n"))
+        self.write("docs/architecture/a.md", page("kind: architecture\nprojects: [krepi]\nowner: koine\n"))
+        errors, _ = self.run_check()
+        self.assertEqual(sorted(error.split(": ", 1)[1] for error in errors), [
+            "unknown keys for kind adr: reviewers", "unknown keys for kind architecture: owner",
+            "unknown keys for kind batch: audience"])
+        self.edit_rules("| `basis` | 否 |", "| `reviewers` | 否 | 审阅者 |\n| `basis` | 否 |")
+        self.edit_rules("| `resolves` | 本记录解决的发现与负责人决定项 |",
+                        "| `resolves` | 本记录解决的发现与负责人决定项 |\n| `audience` | 读者 |")
+        self.edit_rules("| `successor` | 四类 |", "| `owner` | 架构 | 否 | 负责的项目 |\n| `successor` | 四类 |")
+        self.assertAccepted()
+
+    def test_values_added_to_the_page_alone_are_known(self):
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT.replace("accepted", "deferred")
+                                                        .replace("[build]", "[build, kodex]")))
+        self.write("docs/architecture/a.md", page("kind: architecture\nprojects: [krepi]\nlifecycle: retired\n"))
+        self.write(RECORD, record(BATCH + "prs: [kodex#3]\n"))
+        errors, _ = self.run_check()
+        self.assertEqual(sorted(error.split(": ", 2)[2].split(" is not ")[0] for error in errors),
+                         ["'deferred'", "'kodex#3'", "'kodex'", "'retired'"])
+        self.edit_rules("`superseded` 或 `partially-superseded`；", "`superseded`、`partially-superseded` 或 `deferred`；")
+        self.edit_rules("`ktema`、`koine`、`system`、`cas`。", "`ktema`、`koine`、`system`、`cas`、`kodex`。")
+        self.edit_rules("`casxi-atlas`、`koine`。", "`casxi-atlas`、`koine`、`kodex`。")
+        self.edit_rules("`active`、`reference` 或 `legacy`，", "`active`、`reference`、`legacy` 或 `retired`，")
+        self.assertAccepted()
+
+    def test_a_group_added_to_the_page_alone_is_known(self):
+        relative = "docs/research/kamp-target/ka-apps.md"
+        self.write(relative, research(KO_FRONT.replace("codes: [KO01, KO02]", "codes: [KA01]"),
+                                      sections=("KA01 应用",)))
+        self.assertRejected("docs/research/kamp-target/ is not a target group directory")
+        self.edit_rules("| `docs/research/cas-target/` |",
+                        "| `docs/research/kamp-target/` | `kamp` | [kamp 代码](../../plans/kamp-codes.md#代码) |\n"
+                        "| `docs/research/cas-target/` |")
+        self.assertRejected(f"{relative}:1: codes: KA01 is missing from the code table of kamp (plans/kamp-codes.md#代码)")
+        self.write("plans/kamp-codes.md", "# kamp 代码\n\n## 代码\n\n| 代码 | 名称 |\n| --- | --- |\n"
+                                          "| [KA01](../docs/research/kamp-target/ka-apps.md#ka01-应用) | 应用 |\n")
+        self.assertAccepted()
+
+    def test_a_table_the_page_lacks_is_named(self):
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT))
+        self.edit_rules("| `type` | 正文中的说法 | 被关系的 ADR 要加注记 |", "| `type` | 说法 | 注记 |")
+        self.edit_rules("项目键（`projects` 的值）：", "项目的键：")
+        errors, _ = self.run_check()
+        self.assertEqual(errors, [
+            "docs/governance/metadata.md: no project key sentence (项目键：… under ## 引用的写法)",
+            "docs/governance/metadata.md: no ADR relation type table (| type | 正文中的说法 | 被关系的 ADR 要加注记 | "
+            "under ## ADR)"])
+
+    def test_without_the_page_nothing_is_checked(self):
+        (self.root / check_metadata.GUIDE).unlink()
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "unknown: x\n"))
+        errors, _ = self.run_check()
+        self.assertEqual(errors, ["docs/governance/metadata.md is missing: the kinds, keys and values of front "
+                                  "matter are read from it"])
+        (self.root / "docs/decisions/0002-second.md").unlink()
+        for path in self.root.rglob("*.md"):
+            if path.read_text().startswith("---\n"):
+                path.unlink()
+        self.assertEqual(self.run_check(), ([], []))
+
+
 def git_env(date: str) -> dict[str, str]:
     """An environment for git commands in a test repository: no global or system configuration, fixed identity
     and the given author and committer date."""
@@ -1081,8 +1273,10 @@ def git_env(date: str) -> dict[str, str]:
                 GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
 
 
-class AddDates(unittest.TestCase):
-    """The add dates read from git (ADR-0057 decision 16), in a repository the test builds."""
+class NoAddDates(unittest.TestCase):
+    """Since the backfill of koine/0.1/C00/T01 (its D4) the requirement does not read git: in a repository the test
+    builds, files of the four kinds without front matter are errors whether committed (before or after the old date
+    constant), not committed yet or in a shallow clone, and no warning is given."""
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -1093,61 +1287,36 @@ class AddDates(unittest.TestCase):
     def git(self, *args: str, date: str = "2026-11-01T12:00:00-08:00") -> None:
         subprocess.run(["git", "-C", str(self.root), *args], env=git_env(date), check=True, capture_output=True)
 
-    def commit(self, relative: str, date: str, message: str) -> None:
+    def commit(self, relative: str, text: str, date: str, message: str) -> None:
         path = self.root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("# 甲\n")
+        path.write_text(text)
         self.git("add", relative, date=date)
         self.git("commit", "-q", "-m", message, date=date)
 
-    def test_add_dates(self):
+    @staticmethod
+    def errors(root: Path) -> tuple[list[str], list[str]]:
+        texts = {path.resolve(): path.read_text() for path in sorted(root.rglob("*.md")) if ".git" not in path.parts}
+        docs = {path: prose(text, path.relative_to(root), []) for path, text in texts.items()}
+        errors, warnings, _ = validate_metadata(root, texts, docs)
+        return sorted(errors), warnings
+
+    def test_committed_uncommitted_and_shallow_alike(self):
         self.git("init", "-q", "-b", "main")
-        self.commit("docs/research/a.md", "2026-11-10T12:00:00-08:00", "docs: add a")
-        self.git("branch", "old")
-        self.git("checkout", "-q", "-b", "topic")
-        self.commit("docs/research/b.md", "2026-11-18T12:00:00-08:00", "docs: add b")
-        self.git("checkout", "-q", "main")
-        # 05:00 UTC on 11-26 is 21:00 on 11-25 in America/Los_Angeles.
-        self.commit("docs/governance/c.md", "2026-11-26T05:00:00+00:00", "docs: add c")
-        # A merge that adds a file of its own, as a conflict resolution can.
-        self.git("merge", "-q", "--no-ff", "--no-commit", "topic", date="2026-11-27T12:00:00-08:00")
-        (self.root / "docs/architecture").mkdir(parents=True)
-        (self.root / "docs/architecture/d.md").write_text("# 丁\n")
-        self.git("add", "docs/architecture/d.md")
-        self.git("commit", "-q", "-m", "Merge branch topic", date="2026-11-27T12:00:00-08:00")
+        self.commit("docs/governance/documents.md", DOCUMENT_RULES, "2026-11-01T12:00:00-08:00", "docs: add the rules")
+        self.commit(check_metadata.GUIDE, RULES_PAGE_TEXT, "2026-11-01T12:00:00-08:00", "docs: add the metadata rules")
+        self.commit("docs/research/a.md", "# 甲\n", "2026-11-10T12:00:00-08:00", "docs: add a")
+        self.commit("docs/architecture/d.md", "# 丁\n", "2026-11-27T12:00:00-08:00", "docs: add d")
         (self.root / "docs/product").mkdir(parents=True)
         (self.root / "docs/product/e.md").write_text("# 戊\n")
-        dates, committed, warning = check_metadata.added_dates(self.root)
-        self.assertIsNone(warning)
-        self.assertEqual(dates, {"docs/research/a.md": datetime.date(2026, 11, 10),
-                                 # The branch commit that added it, not the merge that brought it to main.
-                                 "docs/research/b.md": datetime.date(2026, 11, 18),
-                                 "docs/governance/c.md": datetime.date(2026, 11, 25),
-                                 "docs/architecture/d.md": datetime.date(2026, 11, 27)})
-        self.assertEqual(committed, set(dates))
-        self.assertIsNone(check_metadata.four_kind_missing(Path("docs/research/b.md"), (dates, committed, None)))
-        self.assertIn("not committed yet", check_metadata.four_kind_missing(Path("docs/product/e.md"),
-                                                                            (dates, committed, None)))
-        # A later merge of a branch that forked before d.md lacks d.md in one parent; the merge did not add it, so
-        # its add date stays (git log -m would move it to the later merge).
-        self.git("checkout", "-q", "old")
-        self.commit("docs/research/f.md", "2026-11-28T12:00:00-08:00", "docs: add f")
-        self.git("checkout", "-q", "main")
-        self.git("merge", "-q", "--no-ff", "-m", "Merge branch old", "old", date="2026-11-30T12:00:00-08:00")
-        dates, committed, _ = check_metadata.added_dates(self.root)
-        self.assertEqual(dates["docs/architecture/d.md"], datetime.date(2026, 11, 27))
-        self.assertEqual(dates["docs/research/f.md"], datetime.date(2026, 11, 28))
-        self.assertEqual(committed, set(dates))
-        # A shallow clone does not know the add dates; outside a checkout nothing is read.
+        message = "{}:1: missing front matter (ADR-0057; see docs/governance/metadata.md#哪里必需)"
+        self.assertEqual(self.errors(self.root), ([message.format(path) for path in (
+            "docs/architecture/d.md", "docs/product/e.md", "docs/research/a.md")], []))
         shallow = self.root.parent / "shallow"
         subprocess.run(["git", "clone", "-q", "--depth", "1", self.root.as_uri(), str(shallow)], env=git_env(
             "2026-11-28T12:00:00-08:00"), check=True, capture_output=True)
-        dates, _, warning = check_metadata.added_dates(shallow)
-        self.assertIsNone(dates)
-        self.assertTrue(warning.startswith("shallow clone"), warning)
-        plain = self.root.parent / "plain"
-        plain.mkdir()
-        self.assertEqual(check_metadata.added_dates(plain), (None, set(), None))
+        self.assertEqual(self.errors(shallow), ([message.format(path) for path in (
+            "docs/architecture/d.md", "docs/research/a.md")], []))
 
 
 # D5 of koine/0.1/G00/T01 (ADR-0057 decision 20): copies of a research, an architecture and a governance page with
@@ -1202,8 +1371,11 @@ class FixtureDocuments(unittest.TestCase):
         target = (root / relative).resolve()
 
         def metadata(root, texts, docs):
-            # The stubs are scaffolding: only the fixture's front matter is checked.
-            return validate_metadata(root, {path: text for path, text in texts.items() if path == target}, docs)
+            # The stubs are scaffolding: only the fixture's front matter is checked, by the rules of this repository's
+            # page, which is not a file of the temporary repository (its links would need stubs too).
+            rules = {(root / check_metadata.GUIDE).resolve(): prose(RULES_PAGE_TEXT, Path(check_metadata.GUIDE), [])}
+            return validate_metadata(root, {path: text for path, text in texts.items() if path == target},
+                                     docs | rules)
         none = mock.MagicMock(return_value=([], {}))
         with (mock.patch.object(_check_docs, "validate_cas_tracks", none),
               mock.patch.object(_check_docs, "validate_cas_stages", none),

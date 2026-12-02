@@ -1,0 +1,37 @@
+id	legacy	line	test	entry	replay	dr06	note
+objects-1	src/objects/tests.rs	15	reusable_self_test_covers_the_same_contracts_without_host_facilities	stage、commit、discard、choose、occupy、release、QuotaRecord::check、resolve、counts	重放	-	组合向量；原型的其他步骤属其他组件，契约行已除去
+objects-2	src/objects/tests.rs	28	configuration_rejects_missing_capacity_or_invalid_reserve	validate_capacities、ObjectTable::new	重放	-	-
+objects-3	src/objects/tests.rs	52	failed_preparation_never_publishes_or_charges_objects	stage、commit、discard、choose、occupy、counts	重放	-	8 次 InjectedFault
+objects-4	src/objects/tests.rs	72	thread_exhaustion_leaves_free_process_slot_unpublished	choose、counts	重放	-	行为变化：线程池经控制保留耗尽
+objects-5	src/objects/tests.rs	86	control_reserve_requires_pool_bound_internal_authority	choose、occupy、counts	重放	-	原型的 PermissionDenied 一步不适用，契约行已除去
+objects-6	src/objects/tests.rs	110	bootstrap_is_explicit_and_all_reserved_pool_excludes_ordinary_allocations	ObjectTable::new、choose、occupy、resolve	重放	-	首个池号 13
+objects-7	src/objects/tests.rs	122	attenuated_receipts_cannot_regain_control_or_change_state	capabilities 组件	不适用	-	权利在 capability 条目中，由 capabilities 组件重放
+objects-8	src/objects/tests.rs	159	a_receipt_from_another_pool_cannot_name_a_matching_slot	resolve；等待票据属 waits 组件	部分	-	只重放两次 resolve；票据一例属 waits 组件
+objects-9	src/objects/tests.rs	257	all_wait_completion_orders_have_exactly_one_winner	waits 组件	不适用	-	-
+objects-10	src/objects/tests.rs	345	repeated_command_cycles_retain_the_root_and_never_reuse_generation	choose、occupy、release、resolve、counts	重放	-	性质类：objects-10.1–.129 共 129 行，期望行由不调用规格的脚本生成（表 S 的 S14）
+objects-11	src/objects/tests.rs	373	generation_exhaustion_never_wraps_or_commits_half_a_pair	choose、occupy、release、resolve、counts	重放	-	代次由测试设为 2^64 - 1
+objects-12	src/objects/tests.rs	396	wait_generation_exhaustion_does_not_reset_to_an_old_ticket	waits 组件	不适用	-	-
+objects-13	src/objects/tests.rs	412	activation_is_single_owner_and_never_schedules_a_blocked_or_dead_thread	调度器	不适用	-	-
+activation-legacy-1	src/objects/tests/activations.rs	288	missing_owner	resolve	重放	owner 缺失或越界	-
+activation-legacy-2	src/objects/tests/activations.rs	292	zero_process_capacity_is_an_ordinary_owner_rejection	validate_capacities、resolve	重放	P=0 的池	进程池为 0 的表不经 ObjectTable::new 直接构造
+activation-legacy-3	src/objects/tests/activations.rs	313	owner_slot_past_end	resolve	重放	owner 缺失或越界	-
+activation-legacy-4	src/objects/tests/activations.rs	317	owner_slot_maximum	resolve	重放	owner 缺失或越界	-
+activation-legacy-5	src/objects/tests/activations.rs	321	foreign_owner_pool	resolve	重放	接受错误的 owner key	-
+activation-legacy-6	src/objects/tests/activations.rs	325	owner_generation_mismatch	resolve	重放	接受错误的 owner key	-
+activation-legacy-7	src/objects/tests/activations.rs	329	occupant_key_slot_mismatch	-	不适用	接受错误的 owner key	槽不存自己的槽号，所伤字段不存在
+activation-legacy-8	src/objects/tests/activations.rs	333	another_live_slot_is_not_the_owner	resolve	重放	接受错误的 owner key	-
+activation-legacy-9	src/objects/tests/activations.rs	337	matching_foreign_owner_keys_are_rejected	resolve	重放	接受错误的 owner key	同 activation-legacy-5
+activation-legacy-10	src/objects/tests/activations.rs	417	owner_validation_precedes_exhaustion	resolve	重放	接受错误的 owner key	激活序号属调度器；同 activation-legacy-6
+activation-parallel-1	src/objects/tests/activations.rs	288	missing_owner	resolve	重放	owner 缺失或越界	与 activation-legacy-1 同
+activation-parallel-2	src/objects/tests/activations.rs	292	zero_process_capacity_is_an_ordinary_owner_rejection	validate_capacities、resolve	重放	P=0 的池	与 activation-legacy-2 同；进程池为 0 的表不经 ObjectTable::new 直接构造
+activation-parallel-3	src/objects/tests/activations.rs	313	owner_slot_past_end	resolve	重放	owner 缺失或越界	与 activation-legacy-3 同
+activation-parallel-4	src/objects/tests/activations.rs	317	owner_slot_maximum	resolve	重放	owner 缺失或越界	与 activation-legacy-4 同
+activation-parallel-5	src/objects/tests/activations.rs	321	foreign_owner_pool	resolve	重放	接受错误的 owner key	与 activation-legacy-5 同
+activation-parallel-6	src/objects/tests/activations.rs	325	owner_generation_mismatch	resolve	重放	接受错误的 owner key	与 activation-legacy-6 同
+activation-parallel-7	src/objects/tests/activations.rs	329	occupant_key_slot_mismatch	-	不适用	接受错误的 owner key	与 activation-legacy-7 同；槽不存自己的槽号，所伤字段不存在
+activation-parallel-8	src/objects/tests/activations.rs	333	another_live_slot_is_not_the_owner	resolve	重放	接受错误的 owner key	与 activation-legacy-8 同
+activation-parallel-9	src/objects/tests/activations.rs	337	matching_foreign_owner_keys_are_rejected	resolve	重放	接受错误的 owner key	与 activation-legacy-9 同；同 activation-legacy-5
+activation-parallel-10	src/objects/tests/activations.rs	417	owner_validation_precedes_exhaustion	resolve	重放	接受错误的 owner key	与 activation-legacy-10 同；激活序号属调度器；同 activation-legacy-6
+smp-1	src/smp/tests.rs	212	activation_migration_all_raw_cpu_values_have_total_entry_results	-	不适用	非法 CPU 下标	本组件没有入口取 CPU 号，每 CPU 状态经 &mut 传入；性质类
+smp-2	src/smp/tests.rs	252	activation_migration_invalid_cpu_precedes_nonlegacy_duplicate_busy	-	不适用	非法 CPU 下标	本组件没有入口取 CPU 号，每 CPU 状态经 &mut 传入
+smp-3	src/smp/tests.rs	299	activation_migration_invalid_cpu_precedes_serial_exhaustion	-	不适用	非法 CPU 下标	本组件没有入口取 CPU 号，每 CPU 状态经 &mut 传入

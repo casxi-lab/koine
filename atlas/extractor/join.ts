@@ -86,7 +86,7 @@ export interface JoinOutput {
 const WORKS: readonly Work[] = ['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE', 'CANCELLED'];
 const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision']);
 const FINDING_ID = /^(KD|CD|UD|MD|DD)-\d{2,3}$/;
-const OD_ID = /^OD-[KCUMD]\d{2}$/;
+const OD_ID = /^OD-[KCUMD]\d{2,3}$/;
 
 const uniq = <T>(xs: Iterable<T>): T[] => [...new Set(xs)];
 
@@ -1278,15 +1278,24 @@ export function join(input: JoinInput): JoinOutput {
     const before = lists.get(t);
     lists.set(t, before ? [...before, ...list].sort(readingOrder) : list);
   }
+  // One entry per document and line; a link pinned to a koine commit keeps the commit, also when
+  // the same line mentions the target without one (an ADR's id beside a pinned link to its file).
   for (const [t, list] of lists) {
-    const seen = new Set<string>();
+    const seen = new Map<string, Backlinks[string][number]>();
     const out: Backlinks[string] = [];
     for (const b of list) {
       const from = rekey.get(b.from) ?? b.from;
       const k = `${from}\u0000${b.line ?? ''}`;
-      if (from === t || seen.has(k)) continue;
-      seen.add(k);
-      out.push(b.line !== undefined ? { from, line: b.line } : { from });
+      if (from === t) continue;
+      const had = seen.get(k);
+      if (had) {
+        if (b.commit && !had.commit) had.commit = b.commit;
+        continue;
+      }
+      const entry: Backlinks[string][number] = b.line !== undefined ? { from, line: b.line } : { from };
+      if (b.commit) entry.commit = b.commit;
+      seen.set(k, entry);
+      out.push(entry);
     }
     if (out.length) outBacklinks[t] = out;
   }
@@ -1358,7 +1367,7 @@ export function missingReason(id: EntityId, exists: (id: EntityId) => boolean): 
   if (/^[a-z-]+#\d+$/.test(id)) return 'pr';                   // not merged, or a repository not read
   const w = parseWorkId(id.replace(/#D\d+$/, ''));              // a criterion by its task
   if (w) return w.stage && exists(`${w.project}@${w.stage}`) ? 'retired' : 'archived';
-  if (/^(?:DS-\d+|OD-\d{2})$/.test(id)) return 'archived';      // System registers (progress/archive/system.md)
+  if (/^(?:DS-\d+|OD-\d{2,3})$/.test(id)) return 'archived';      // System registers (progress/archive/system.md)
   if (/^(?:KD|CD|UD|MD|DD)-\d{2,3}$/.test(id)) return 'unregistered';
   return 'unknown';
 }

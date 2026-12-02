@@ -14,26 +14,29 @@
 //
 // Without the page or either table nothing here is known: documents get no category or lifecycle
 // and nothing is filtered by it; one info says so (`documents-rules-missing`).
+//
+// The lifecycles a category's default or a document's `lifecycle` field can give are those the
+// lifecycle row of docs/governance/metadata.md's field tables enumerates (lib/metadata.ts), as
+// read at the same commit; atlas keeps no list of them. Without that row neither gives one.
 
 import { posix } from 'node:path';
 import type { Diagnostic, Lifecycle } from '../../shared/model.ts';
 import { ARCHIVE_DIR, originalPath } from './archive.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
 import { parseMd, type MdTable } from './md.ts';
+import { readMetadataRules } from './metadata.ts';
 
 export const DOCUMENTS_PAGE = 'docs/governance/documents.md';
 
 const CATEGORY_HEADER = ['类别', '名称', '路径规则', '不含', '默认生命周期'];
 const FROZEN_HEADER = ['组', '路径规则', '依据'];
-/** The lifecycles a category or a document's front matter can give (frozen and archived cannot). */
-const SET_LIFECYCLES: ReadonlySet<string> = new Set(['active', 'reference', 'legacy']);
 
 /** One row of the category table. */
 export interface CategoryRule {
   key: string;
   patterns: string[];
   exclusions: string[];
-  /** The default lifecycle; undefined when the cell is not one of active, reference, legacy. */
+  /** The default lifecycle; undefined when the cell is not one of the lifecycles metadata.md gives. */
   lifecycle?: Lifecycle;
   line: number;
 }
@@ -48,6 +51,8 @@ export interface FrozenGroup {
 export interface DocumentRules {
   categories: CategoryRule[];
   frozen: FrozenGroup[];
+  /** The lifecycles a category's default or a document's field can give (metadata.md's; frozen and archived are not among them). */
+  lifecycles: ReadonlySet<Lifecycle>;
 }
 
 // ---- globs ----
@@ -135,8 +140,11 @@ function tableOf(tables: readonly MdTable[], header: readonly string[]): MdTable
   return tables.find(t => t.headersRaw.map(h => h.replace(/`/g, '').trim()).join('|') === header.join('|'));
 }
 
-/** Parse the page (its text at one commit); undefined rules when either table is missing. */
-export function parseDocumentRules(text: string, ctx: ParseCtx): { rules?: DocumentRules; diagnostics: Diagnostic[] } {
+/**
+ * Parse the page (its text at one commit); undefined rules when either table is missing.
+ * `lifecycles` are the values of metadata.md's lifecycle row at the same commit (none when absent).
+ */
+export function parseDocumentRules(text: string, ctx: ParseCtx, lifecycles: ReadonlySet<Lifecycle> = new Set()): { rules?: DocumentRules; diagnostics: Diagnostic[] } {
   const tables = parseMd(text).tables();
   const categories = tableOf(tables, CATEGORY_HEADER);
   const frozen = tableOf(tables, FROZEN_HEADER);
@@ -145,7 +153,7 @@ export function parseDocumentRules(text: string, ctx: ParseCtx): { rules?: Docum
       .filter(Boolean).join(' and ');
     return { diagnostics: [diag('info', 'documents-rules-missing', `${DOCUMENTS_PAGE} has no ${what}: documents get no category or lifecycle`, ctx.src(DOCUMENTS_PAGE))] };
   }
-  const rules: DocumentRules = { categories: [], frozen: [] };
+  const rules: DocumentRules = { categories: [], frozen: [], lifecycles };
   for (const row of categories.rows) {
     if (row.cells.length !== CATEGORY_HEADER.length) continue;
     const lifecycle = row.cells[4].replace(/`/g, '').trim();
@@ -153,7 +161,7 @@ export function parseDocumentRules(text: string, ctx: ParseCtx): { rules?: Docum
       key: row.cells[0].replace(/`/g, '').trim(),
       patterns: patternsOf(row.cells[2]),
       exclusions: patternsOf(row.cells[3]),
-      ...(SET_LIFECYCLES.has(lifecycle) ? { lifecycle: lifecycle as Lifecycle } : {}),
+      ...(lifecycles.has(lifecycle as Lifecycle) ? { lifecycle: lifecycle as Lifecycle } : {}),
       line: row.line,
     });
   }
@@ -166,13 +174,13 @@ export function parseDocumentRules(text: string, ctx: ParseCtx): { rules?: Docum
 
 const memo = new WeakMap<ExtractCtx, Promise<{ rules?: DocumentRules; diagnostics: Diagnostic[] }>>();
 
-/** The page's tables at the commit `ctx` reads (read once per context). */
+/** The page's tables at the commit `ctx` reads, with metadata.md's lifecycles there (read once per context). */
 export function readDocumentRules(ctx: ExtractCtx): Promise<{ rules?: DocumentRules; diagnostics: Diagnostic[] }> {
   let p = memo.get(ctx);
   if (!p) {
-    p = ctx.snap.readText(DOCUMENTS_PAGE).then(text => text === undefined
+    p = Promise.all([ctx.snap.readText(DOCUMENTS_PAGE), readMetadataRules(ctx)]).then(([text, metadata]) => text === undefined
       ? { diagnostics: [diag('info', 'documents-rules-missing', `${DOCUMENTS_PAGE} is not at this commit: documents get no category or lifecycle`, ctx.src(DOCUMENTS_PAGE))] }
-      : parseDocumentRules(text, ctx));
+      : parseDocumentRules(text, ctx, metadata.rules?.lifecycle?.values));
     memo.set(ctx, p);
   }
   return p;
@@ -195,7 +203,7 @@ export function isFrozenMaterial(path: string, rules: DocumentRules): boolean {
 /**
  * A file's category and lifecycle (documents.md#生命周期, first that applies): `archived` in the
  * archive directory; `frozen` on the frozen list; the `lifecycle` front matter field of a research,
- * architecture, governance or product document (`field`, when it is active, reference or legacy);
+ * architecture, governance or product document (`field`, when it is one of `rules.lifecycles`);
  * else the default of its category. A path that matches no category row or several has no category,
  * and then no lifecycle unless one of the first three steps gives it.
  */
@@ -205,7 +213,7 @@ export function lifecycleOf(path: string, rules: DocumentRules, field?: string):
   let lifecycle: Lifecycle | undefined;
   if (path.startsWith(ARCHIVE_DIR)) lifecycle = 'archived';
   else if (isFrozenMaterial(path, rules)) lifecycle = 'frozen';
-  else if (field !== undefined && SET_LIFECYCLES.has(field)) lifecycle = field as Lifecycle;
+  else if (field !== undefined && rules.lifecycles.has(field as Lifecycle)) lifecycle = field as Lifecycle;
   else if (category !== undefined) lifecycle = rules.categories.find(r => r.key === category)?.lifecycle;
   return { ...(category !== undefined ? { category } : {}), categories, ...(lifecycle ? { lifecycle } : {}) };
 }

@@ -26,7 +26,7 @@ koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md
 | 一次操作/验证的事实 | `progress/history/` | 项目页链接准确条目；原始测试工程与产物留在所属仓库 |
 | 外部 ID 与最近同步 | `progress/linear.md` | 旧同步回读归历史，未同步的本地安排明确标注 |
 
-先找到已有的权威专题再补充；同一事实不再追加到多个文件。移动内容后更新所有内部引用；新增文件必须从入口链可达（检查见 [入口可达](docs/governance/documents.md#入口可达)），未来任务不预建空记录。过长的历史按技术主题拆分，原日期/编号/提交/制品身份及限制保持。历史记录与 ADR 的正文不改写；与之并列的例外是迁移冻结材料时，指向被移动文件的链接与反引号路径、不带提交而指向被移动文件的 `路径:行` 引文，以及被移动文件中指向不移动文件的链接只改路径部分，其余文字不动，钉住提交的引用不改（[迁移的例外](docs/governance/documents.md#迁移的例外)，[ADR-0055](docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 12）。
+先找到已有的权威专题再补充；同一事实不再追加到多个文件。移动内容后更新所有内部引用；新增文件必须从入口链可达（检查见 [入口可达](docs/governance/documents.md#入口可达)），未来任务不预建空记录。过长的历史按技术主题拆分，原日期/编号/提交/制品身份及限制保持。历史记录与 ADR 的正文不改写；与之并列的例外是迁移冻结材料时，指向被移动文件的链接与反引号路径、不带提交而指向被移动文件的 `路径:行` 引文，以及被移动文件中指向不移动文件的链接只改路径部分，其余文字不动，钉住提交的引用不改（[迁移的例外](docs/governance/documents.md#迁移的例外)，[ADR-0055](docs/decisions/0055-koine-document-categories-lifecycle.md) 决策 12）；拆分 krepi 0.1 两页的那一批另有一项（同一节第 4 项，[ADR-0066](docs/decisions/0066-koine-page-split-review.md) 决策 6）。
 
 ## 数学式
 
@@ -86,6 +86,7 @@ build 维护规范、提案及 krepi 阶段计划（归档的 M/V 计划已冻�
 
 - 类型：`feat`、`fix`、`docs`、`style`、`refactor`、`perf`、`test`、`build`、`ci`、`chore`、`revert`。
 - 标题最多 72 个字符，scope 可选，使用小写字母、数字、点、下划线、斜杠或连字符。
+- 有正文时标题之后空一行再写正文：Git 把第一段（到第一个空行为止）整个读作标题，钩子拒绝标题的下一行不是空行的提交信息（注释行与 `git commit -v` 剪刀线以下的内容不算）。
 - 标题描述实际改动；沿用现有项目的简洁英文标题，正文按需要解释原因与验证。
 - 破坏兼容性的变更用 `!` 标记并在正文说明；Git 生成的 Merge、Revert、fixup、squash 消息按既有钩子规则放行。
 
@@ -128,6 +129,6 @@ git config --local --get core.hooksPath
 3. 修改钩子时检查 shell 语法，并验证有效标题、无类型、空描述、超长标题与 Git 特殊消息。
 4. 实现仓库运行自己的构建、测试与设计检查；本仓库引用结果，遵循 [验证记录规范](docs/governance/tracking.md)。
 
-目标为 main 的 PR 与推送到 main 的提交上，CI 工作流 `.github/workflows/check.yml` 的作业 `check` 按 `requirements.txt` 装 `.venv`，运行 check-docs、对本次改动的 `git diff --check` 与 `scripts/` 下全部 `test_*.py`，`atlas/` 或该工作流本身有改动时另运行 [`atlas/README.md`](atlas/README.md) 所列的类型检查、单元测试与 `atlas/deploy` 的测试；PR 在它通过之后合并，它不代替上面的本机检查。
+目标为 main 的 PR 与推送到 main 的提交上，CI 工作流 `.github/workflows/check.yml` 的作业 `check` 按 `requirements.txt` 装 `.venv`，运行 check-docs、对本次改动的 `git diff --check` 与 `scripts/` 下全部 `test_*.py`，`atlas/` 或该工作流本身有改动时另运行 [`atlas/README.md`](atlas/README.md) 所列的类型检查、单元测试与 `atlas/deploy` 的测试；PR 在它通过之后合并，它不代替上面的本机检查。同一工作流的作业 `extractor` 从本仓库的 `atlas/` 运行抽取器：PR 上读 GitHub 为该 PR 建的测试合并提交（合并 head，第一父为 main 的头），推送到 main 时读该提交，另以匿名克隆读四个公开的组件仓库 krepi、kalyx、kosmo 与 kyto（私有的仓库缺席，各为一条 warning）；error 级诊断为 0，且 warning 级诊断与所读提交上仓库根的登记表 [`extractor-warnings.tsv`](extractor-warnings.tsv) 逐条相符才通过：登记表之外的 warning、没有对应 warning 的登记行（过期的登记）与发现编号不在任何阶段状态页发现登记（含“已处置”子表）中的登记行都挡合并，info 不挡；PR 同样在它通过之后合并。登记表每条 warning 一行，同样的 warning 有几条就几行，列为代码、出处（仓库键与路径，不含行号）、消息（作业的工作目录写作 `<work>`，再把每段数字写作 `#`）、登记的依据（发现编号）与登记日期；写法、认定与日志的格式见 [`atlas/README.md`](atlas/README.md#use) 的 Use 一节。PR 引出新的 warning 时，在同一 PR 中改掉；不改的，在登记表加一行，并在本项目当前阶段状态页的发现登记中登记，把编号写进该行。消掉已登记 warning 的 PR 同时删去它的登记行。作业每次读四个组件仓库的 `origin/main`，所以组件仓库 main 上的改动也会引出登记表之外的 warning，或消掉已登记的 warning、使登记行过期：此后 koine 的每个 PR 都因此失败，直到在 koine 的 PR 中照上面的做法加登记行（并登记发现）或删去过期的行，或由该组件仓库消掉新 warning。公开仓库克隆失败时多出的 `repo-missing` 也是登记表之外的 warning，重跑作业即可，不登记。本机以 Use 一节所写的入口命令 `npm run -s ci-extract -- --rev <提交> --work <新目录>`（在 `atlas/` 中运行）重现；登记表从所给的提交读，改了它要先提交。作业 `extractor` 在抽取器之后另装 `.venv`，运行两个解析器的比较：仓库根的 `scripts/parser_facts.py`（只调用同一提交的 `check-docs.py`、`check_krepi_stages.py` 与 `check_metadata.py` 的解析函数）与抽取器的数据包对所读提交给出的 19 个比较项（阶段计划的里程碑、任务、验收依赖、推进队列与取消的编号，状态页的工作状态、发现与待负责人决定的编号，进度总览的判定，目标研究的 `codes` 与代码表的对应，元数据的种类、键与枚举，标题锚点；逐项的元组与两边的来源见 Use 一节）逐项比较，任一项不同即挡合并，日志列出只在一侧的元组；“抽取器”一步失败时比较照常运行。只改一侧的解析，或用了一种使两边读法不同的写法，都会挡住：在同一 PR 中改另一侧或改写法。本机先以上面的命令写出数据包，再在 `atlas/` 中以 `npm run -s ci-compare -- --rev <提交> --data <ci-extract 的工作目录>/data --work <新目录>` 重现（用本仓库的 `.venv`，读所给的提交）。
 
 规范参考：[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)。

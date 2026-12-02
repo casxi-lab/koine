@@ -1,0 +1,60 @@
+[
+  {
+    "level": "warning",
+    "code": "repo-missing",
+    "message": "repository kamp not found at /home/runner/work/_temp/atlas-ci/repos/kamp"
+  },
+  {
+    "level": "warning",
+    "code": "repo-missing",
+    "message": "repository krino not found at /home/runner/work/_temp/atlas-ci/repos/krino"
+  },
+  {
+    "level": "warning",
+    "code": "repo-missing",
+    "message": "repository kyklo not found at /home/runner/work/_temp/atlas-ci/repos/kyklo"
+  },
+  {
+    "level": "warning",
+    "code": "repo-missing",
+    "message": "repository casxi-cas not found at /home/runner/work/_temp/atlas-ci/repos/casxi-cas"
+  },
+  {
+    "level": "warning",
+    "code": "repo-missing",
+    "message": "repository casxi-system not found at /home/runner/work/_temp/atlas-ci/repos/casxi-system"
+  },
+  {
+    "level": "info",
+    "code": "plan-no-exit-condition",
+    "message": "23 × plan-no-exit-condition in a frozen plan, e.g. plans/archive/cas-0.5.md: cas/0.5/F00: no **退出条件：** line",
+    "src": {
+      "repo": "casxi-build",
+      "path": "archive/plans/archive/cas-0.5.md",
+      "sha": "5b644418a9b63f50ced7175901fd4e15afe80a6e",
+      "line": 100
+    }
+  },
+  {
+    "level": "info",
+    "code": "table-header-drift",
+    "message": "23 × table-header-drift in a frozen plan, e.g. plans/archive/cas-0.5.md: cas/0.5/F00: task table lacks 交付物, 完成判据, 不含, 预算",
+    "src": {
+      "repo": "casxi-build",
+      "path": "archive/plans/archive/cas-0.5.md",
+      "sha": "5b644418a9b63f50ced7175901fd4e15afe80a6e",
+      "line": 102
+    }
+  },
+  {
+    "level": "info",
+    "code": "plan-criteria-numbering",
+    "message": "141 × plan-criteria-numbering in a frozen plan, e.g. plans/archive/cas-0.5.md: cas/0.5/F00/T00: criteria are not numbered D1…Dn at cell start, <br> or 。",
+    "src": {
+      "repo": "casxi-build",
+      "path": "archive/plans/archive/cas-0.5.md",
+      "sha": "5b644418a9b63f50ced7175901fd4e15afe80a6e",
+      "line": 104
+    }
+  }
+]

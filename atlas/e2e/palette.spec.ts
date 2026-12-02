@@ -1,7 +1,7 @@
 // ⌘K palette (src/components/CommandPalette.tsx, src/data/search.ts): Enter opens the top hit of
 // the query on screen, never an item left highlighted from an earlier query (review finding
 // ux-desktop-1); entities the query names rank first (ux-desktop-5); archived documents only with
-// the toggle on. Desktop only: the keyboard paths are the subject.
+// the toggle on; legacy documents marked. Desktop only: the keyboard paths are the subject.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -131,6 +131,28 @@ test('archived documents are found only with the toggle on', async ({ page }) =>
   await expect(page.getByTestId('palette')).toBeVisible();
   await expect(toggle).toBeFocused();
   expect(page.url()).toBe(url);
+  expect(errors).toEqual([]);
+});
+
+// A legacy document (written for a frozen project, waiting for its successor) is searched like a
+// current one, and its hit carries the `legacy` mark; no other hit does. The fixture bundle has one.
+
+test('a legacy document is found by its title and only its hit is marked legacy', async ({ page }) => {
+  const errors = watchErrors(page);
+  const lifecycleOf = (e: unknown) => (e as { lifecycle?: string }).lifecycle;
+  const legacy = core().entities.filter(e => e.kind === 'doc' && lifecycleOf(e) === 'legacy');
+  expect(legacy.length, 'the bundle has a legacy document').toBeGreaterThan(0);
+  const doc = legacy[0];
+  const legacyIds = new Set(legacy.map(e => e.id));
+  await openPalette(page);
+  await page.getByTestId('palette-input').fill(doc.title);
+  const hit = page.locator(`[cmdk-item][data-value="${doc.id}"]`);
+  await expect(hit).toBeVisible();
+  await expect(hit.getByTestId('palette-legacy')).toHaveText('legacy');
+  const marks = await items(page).evaluateAll(els =>
+    els.map(el => [el.getAttribute('data-value'), el.querySelector('[data-testid="palette-legacy"]') !== null] as const));
+  expect(marks.length).toBeGreaterThan(0);
+  for (const [id, marked] of marks) expect(marked, id ?? '').toBe(legacyIds.has(id ?? ''));
   expect(errors).toEqual([]);
 });
 

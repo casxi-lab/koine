@@ -1,0 +1,10 @@
+# kalyx 0.2 阶段：当前状态
+
+样例（两个解析器的比较）。
+
+## 状态
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kalyx/0.2/F00 | IN PROGRESS | NOT RUN | 甲 |
+| kalyx/0.2/F00/T00 | IN PROGRESS | NOT RUN | 甲 |

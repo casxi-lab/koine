@@ -1,0 +1,32 @@
+case	side	file	test	before	without_fix	after
+fixture	scripts	scripts/test_parser_facts.py	SampleTree.test_expected_covers_every_item	load-failed	passed	passed
+fixture	scripts	scripts/test_parser_facts.py	SampleTree.test_facts_are_the_expected_tuples	load-failed	passed	passed
+DD-142;fixture	scripts	scripts/test_parser_facts.py	SampleTree.test_code_unmatched_has_both_directions_in_the_three_groups	load-failed	passed	passed
+items	scripts	scripts/test_parser_facts.py	SampleTree.test_a_code_the_table_lists_twice_is_in_neither_direction	load-failed	passed	passed
+entry	scripts	scripts/test_parser_facts.py	SampleTree.test_command_line	load-failed	passed	passed
+usage;python-failed	scripts	scripts/test_parser_facts.py	SampleTree.test_usage_and_unreadable_trees	load-failed	passed	passed
+python-failed	scripts	scripts/test_parser_facts.py	SampleTree.test_a_table_the_rules_cannot_read	load-failed	passed	passed
+fixture	atlas	atlas/tests/ci/facts.test.ts	the extractor on the sample tree writes a bundle, and the page gives every table the metadata items read	load-failed	passed	passed
+fixture	atlas	atlas/tests/ci/facts.test.ts	the extractor on the sample tree gives the tuples of expected.json for every item	load-failed	failed	passed
+DD-142;fixture	atlas	atlas/tests/ci/facts.test.ts	the extractor on the sample tree reads code-unmatched in both directions in the three groups	load-failed	failed	passed
+items	atlas	atlas/tests/ci/facts.test.ts	extractorFacts takes stages from the five projects' stage plans only, and their status pages	load-failed	passed	passed
+items;DD-142	atlas	atlas/tests/ci/facts.test.ts	extractorFacts reads the overview verdicts and the two directions of research-code-unmatched by their messages	load-failed	passed	passed
+items	atlas	atlas/tests/ci/facts.test.ts	extractorFacts keeps the extractor's own values for the ADR status, the lifecycles and the sample events	load-failed	passed	passed
+same	atlas	atlas/tests/ci/facts.test.ts	the comparison is the same when the sets are equal, in any order and with duplicates	load-failed	passed	passed
+differs;one-side	atlas	atlas/tests/ci/facts.test.ts	the comparison lists the tuples only one side gives, item by item, and counts the items that differ	load-failed	passed	passed
+python-failed	atlas	atlas/tests/ci/facts.test.ts	the comparison reads the Python side's output and says why it cannot	load-failed	passed	passed
+same	atlas	atlas/tests/ci/facts.test.ts	the comparison writes tuples as canonical JSON	load-failed	passed	passed
+usage	atlas	atlas/tests/ci/compare.test.ts	npm run ci-compare options takes one --rev, one --data and one --work, the directories resolved from the cwd	load-failed	passed	passed
+usage	atlas	atlas/tests/ci/compare.test.ts	npm run ci-compare options rejects missing, empty and repeated values, unknown options and arguments, with exit 2 and nothing created	load-failed	passed	passed
+same;commit	atlas	atlas/tests/ci/compare.test.ts	npm run ci-compare compares the 19 items of the commit, not of the working tree, and exits 0 when all are the same	load-failed	skipped	passed
+same	atlas	atlas/tests/ci/compare.test.ts	npm run ci-compare exits 0 with the stand-in giving the expected tuples	load-failed	failed	passed
+differs;one-side	atlas	atlas/tests/ci/compare.test.ts	npm run ci-compare exits 1 when an item differs, listing the tuples only one side gives	load-failed	failed	passed
+python-failed	atlas	atlas/tests/ci/compare.test.ts	npm run ci-compare exits 1 when the Python side fails or its output cannot be read	load-failed	passed	passed
+no-bundle;rev	atlas	atlas/tests/ci/compare.test.ts	npm run ci-compare exits 1 without a bundle, and when the commit cannot be read, still running what can run	load-failed	passed	passed
+forward	atlas	atlas/tests/plans/kyto-codes.test.ts	kyto target research codes against the code entries maps each code of the file to the entry that links its section	passed	passed	passed
+forward	atlas	atlas/tests/plans/kyto-codes.test.ts	kyto target research codes against the code entries reports a code without an entry	passed	passed	passed
+forward	atlas	atlas/tests/plans/kyto-codes.test.ts	kyto target research codes against the code entries reports an entry that links another file, another anchor or no research section	passed	passed	passed
+forward	atlas	atlas/tests/plans/kyto-codes.test.ts	kyto target research codes against the code entries reports a code the file has no section for	passed	passed	passed
+DD-142	atlas	atlas/tests/plans/kyto-codes.test.ts	kyto target research codes against the code entries reports an entry that links the file with a code that codes does not list (the other direction)	failed	failed	passed
+forward	atlas	atlas/tests/plans/kyto-codes.test.ts	kyto target research codes against the code entries checks a group only when the group table gives it a code table	passed	passed	passed
+DD-142	atlas	atlas/tests/plans/kyto-codes.test.ts	krepi and kosmo target research codes against the code entries reports a krepi or kosmo entry that links the file with a code that codes does not list	failed	failed	passed

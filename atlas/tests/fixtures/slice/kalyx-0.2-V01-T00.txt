@@ -87,7 +87,14 @@ context  none: progress/history/kalyx/2026-11-14-v01-t00-start.md has no context
 本批勾选：D2、D3
 === dependency kalyx/0.2/V02/T00 record  casxi-build progress/history/kalyx/2026-11-14-v02-t00-close.md:14 @0ac94b3  23 bytes; close record 2026-11-14, file 7945 bytes
 本批勾选：D4–D6
-pointers  3
+component  component:kalyx/terms  2 sections; record progress/history/kalyx/2026-11-14-v01-t00-batch1.md artifact, record progress/history/kalyx/2026-11-14-v01-t00-review-kxrv3.md:14 path, record progress/history/kalyx/2026-11-14-v01-t00-review-kxrv4.md:14 path, record progress/history/kalyx/2026-11-14-v01-t00-review-kxrv5.md:14 path, record progress/history/kalyx/2026-11-14-v01-t00-review-kxrv6.md:15 path
+component  component:kalyx/architecture  0 sections; record progress/history/kalyx/2026-11-14-v01-t00-review-kxrv3.md:33 path, record progress/history/kalyx/2026-11-14-v01-t00-review-kxrv4.md:33 path, record progress/history/kalyx/2026-11-14-v01-t00-review-kxrv5.md:34 path, record progress/history/kalyx/2026-11-14-v01-t00-review-kxrv6.md:34 path
+component  component:kalyx/numbers  2 sections; record progress/history/kalyx/2026-11-14-v01-t00-review-kxrv3.md:33 path
+pointers  7
 pointer  adr ADR-0028  casxi-build docs/decisions/0028-kalyx-0.2-instantiation.md @0ac94b3  56813 bytes  kalyx 0.2 的实例化与形式化工具的取用
 pointer  adr ADR-0025  casxi-build docs/decisions/0025-kalyx-foundation-interfaces.md @0ac94b3  97607 bytes  kalyx 地基接口的四项决定：项表示、系数域、上下文与错误种类
 pointer  adr ADR-0037  casxi-build docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md @0ac94b3  73454 bytes  kalyx 项核心扩展的规则边界与代数数的表示
+pointer  component section:kalyx:docs/components/terms/contract.md#interface  kalyx docs/components/terms/contract.md  3286 bytes  Interface; component:kalyx/terms, by heading; repository kalyx is not readable: there is no git checkout of it
+pointer  component section:kalyx:docs/components/terms/contract.md#current-deviations  kalyx docs/components/terms/contract.md  77 bytes  Current deviations; component:kalyx/terms, by heading; repository kalyx is not readable: there is no git checkout of it
+pointer  component section:kalyx:docs/components/numbers/contract.md#interface  kalyx docs/components/numbers/contract.md  4015 bytes  Interface; component:kalyx/numbers, by heading; repository kalyx is not readable: there is no git checkout of it
+pointer  component section:kalyx:docs/components/numbers/contract.md#current-deviations  kalyx docs/components/numbers/contract.md  77 bytes  Current deviations; component:kalyx/numbers, by heading; repository kalyx is not readable: there is no git checkout of it

@@ -1,3 +1,8 @@
+---
+kind: architecture
+projects: [krepi, kosmo]
+---
+
 # 可扩展应用平台设计
 
 本设计落实 [ADR-0003](../decisions/0003-extensible-application-platform.md) 与 [ADR-0005](../decisions/0005-rust-microkernel.md)。微内核保护域、启动授权、IPC/共享缓冲及故障恢复由 [微内核架构](microkernel.md) 统一定义；本文维护应用与服务语义。架构方向已采纳；内核 ABI 的版本规则见 ADR-0021（第一版为 v1），服务协议与文档格式仍是草案；它描述未来交付，不能据此推断任何接口或应用已实现。实际验收见 [krepi 0.1 阶段状态](../../progress/projects/krepi-0.1.md) 与 [kosmo 0.1 阶段状态](../../progress/projects/kosmo-0.1.md)，具体实现顺序、源码落点与必需验收门见 [krepi 目标全集](../../plans/krepi-target-scope.md) 与 [kosmo 目标全集](../../plans/kosmo-target-scope.md)。
@@ -52,7 +57,7 @@ MMU 页表、用户/内核权限、应用独立地址空间、栈保护、不可
 
 ### 多核与并行执行
 
-SMP、多作业并行和适用计算的作业内拆分必须交付，机制与测量规则见 [多核契约](https://github.com/casxi-lab/koine/blob/0d68b4621eedac11ac664b4cb66e408e4483de03/archive/docs/architecture/multicore.md)。Job 绑定父资源作用域，worker 总量共享受权额度；嵌套并行、取消/回收和浮点归约遵循 [协同设计](cas-system-codesign.md)。引擎分别声明单作业与多作业并行范围。
+SMP、多作业并行和适用计算的作业内拆分必须交付，机制与测量规则见 krepi 的 `docs/architecture.md`（Multicore by design 一节）与 `docs/conventions/smp.md`，验收规则见 [krepi 目标全集](../../plans/krepi-target-scope.md) 的 CAP-23 一行及各版的对应行。Job 绑定父资源作用域，worker 总量共享受权额度；嵌套并行、取消/回收和浮点归约遵循 [协同设计](cas-system-codesign.md)。引擎分别声明单作业与多作业并行范围。
 
 ## 应用、作业与资源
 

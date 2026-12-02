@@ -249,6 +249,47 @@
     "record": "progress/history/kosmo/2026-11-15-f00-t03-start.md",
     "text": "none: progress/history/kosmo/2026-11-15-f00-t03-start.md has no context key"
   },
+  "components": [
+    {
+      "component": "component:kosmo/architecture",
+      "refs": [
+        {
+          "source": "row",
+          "cell": "deliverable",
+          "form": "path"
+        },
+        {
+          "source": "row",
+          "cell": "D6",
+          "form": "path"
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kosmo/2026-11-15-f00-t03-start.md",
+          "form": "path",
+          "line": 55
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kosmo/2026-11-16-f00-t03-batch1.md",
+          "form": "path",
+          "line": 40
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kosmo/2026-11-16-f00-t03-close.md",
+          "form": "artifact"
+        },
+        {
+          "source": "record",
+          "record": "progress/history/kosmo/2026-11-16-f00-t03-close.md",
+          "form": "path",
+          "line": 31
+        }
+      ],
+      "sections": 0
+    }
+  ],
   "pointers": [
     {
       "kind": "adr",

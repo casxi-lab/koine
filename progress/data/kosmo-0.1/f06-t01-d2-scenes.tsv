@@ -1,0 +1,7 @@
+id	criterion	counted	name	content	commands	why	source
+R1	D2	yes	不透明矩形叠放	背景加 3 个不透明、整像素边的矩形，按画家次序重叠	P1	不透明、整像素：覆盖率只有 0 与 1，避开抗锯齿的近似与 u8 管线的舍入，两实现能逐字节相同	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:305「参考实现只支持 M 个场景用到的命令，其余返回“不支持”」；vello_cpu@0.4.0:src/util.rs:37「(val + 255) >> 8」
+R2	D2	yes	越界与空矩形	部分在画布外（负坐标、越过右边与下边）的矩形与宽为 0 的矩形	P1	不透明、整像素：覆盖率只有 0 与 1，避开抗锯齿的近似与 u8 管线的舍入，两实现能逐字节相同；核对按目标边裁剪的语义	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:305「按更新区域裁剪的规则写在接口文档一处」
+R3	D2	yes	嵌套裁剪	两层整像素裁剪组取交，内含越过裁剪边的矩形	P6、P1	不透明、整像素：覆盖率只有 0 与 1，避开抗锯齿的近似与 u8 管线的舍入，两实现能逐字节相同	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:305「裁剪与变换的次序」
+R4	D2	yes	平移	带 −31 px 平移的裁剪组（滚动一行），内容部分移出	P6、P1	不透明、整像素：覆盖率只有 0 与 1，避开抗锯齿的近似与 u8 管线的舍入，两实现能逐字节相同	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:79「滚动只改偏移」
+R5	D2	yes	只画更新区域	以 R1 的结果为上一帧，换一份列表，更新区域 3 个矩形：区域外不变、区域内为新内容	P1	不透明、整像素：覆盖率只有 0 与 1，避开抗锯齿的近似与 u8 管线的舍入，两实现能逐字节相同	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:295「只写更新区域之内」
+R6	D2	yes	二值覆盖率的字形	字形串；测试的 `GlyphCoverage` 只给 0 与 255，原点在整像素（偏移档 0），不透明色	P5	不透明、整像素：覆盖率只有 0 与 1，避开抗锯齿的近似与 u8 管线的舍入，两实现能逐字节相同	koine@cc2f78e2:docs/decisions/0045-kosmo-framework-rendering-determinism.md:306「缺字形返回错误」

@@ -1,14 +1,20 @@
+---
+kind: research
+date: 2026-11-09
+baseline: [kosmo@deecfee]
+---
+
 # kosmo 目标研究：共用约定与基础
 
 整理日期：2026-11-09（America/Los_Angeles）。本文是 [kosmo 目标全集](../../plans/kosmo-target-scope.md) 的研究总览，与 `docs/research/kosmo-target/` 下的 13 份域文档同属一组：先写研究层的读法（代码与小节的写法、十项写法、版本落点与锚点的读法、出处与核对标注），再写跨域共同的不变式与出处、共同的理论基础、共同先例与许可状态、桌面环境与 GUI 框架怎样分阶段长出来的案例与教训，最后写各研究之间的分歧及其按方向 4 的读法。本文是候选研究，不代表方案已被采纳或任何功能已验收；负责人已定的事项注明出处，写作“负责人已定（题号）”：“方向 n”指负责人 2026-11-08 在对话中给出的五个方向，“A3 的 (a)”“B11”一类题号指负责人 2026-11-09 对研究问题清单 A 组 13 题与 B 组 74 条的回答（B 组整体按推荐默认接受），“设计 Q1”–“设计 Q3”指设计阶段三题的回答，决定与理由记在 [ADR-0033](../decisions/0033-kosmo-long-term-plan.md)；设计阶段自定、随该 ADR 交负责人审阅的事项标“设计定，随 ADR-0033 审阅”；其余写作“研究的推荐”“研究的判断”的只是推荐或判断。本文不含有约束力的规则：代码、名称与版本落点以目标全集为准，用语、仓库内部布局、护栏与验证分级以 [kosmo 交付计划](../../plans/kosmo.md) 为准，0.1 的任务以 [0.1 阶段计划](../../plans/kosmo-0.1.md) 为准。
 
-内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；实现仓库写作 `kosmo:路径:行`（kosmo main@`deecfee`），kalyx 写作 `kalyx@f9ca441:路径:行`。外部资料按主题分组列在文末参考文献，写作者、题名、年份与 URL；研究时标“已核对”“检索摘要”“部分核对”“未核对”或“未核实”的，本文照录这一标注，不升级成事实。研究原文、它们的编号与节号都在项目组工件目录中，不入库；本文与各域文档引用研究的结论时只写结论与“研究的推荐”一类的限定。
+内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对（本段内部引用的写法与读法只管 2026-11-28 之前已有的引文；此后新写的不论引哪个仓库都逐处钉提交，见下文[出处、题号与核对标注](#出处题号与核对标注)），引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；实现仓库写作 `kosmo:路径:行`（kosmo main@`deecfee`），kalyx 写作 `kalyx@f9ca441:路径:行`。外部资料按主题分组列在文末参考文献，写作者、题名、年份与 URL；研究时标“已核对”“检索摘要”“部分核对”“未核对”或“未核实”的，本文照录这一标注，不升级成事实。研究原文、它们的编号与节号都在项目组工件目录中，不入库；本文与各域文档引用研究的结论时只写结论与“研究的推荐”一类的限定。
 
 ## 研究层的读法
 
 ### 域与代码
 
-- **代码是键。** 子功能用代码标识：域字母加两位序号（如 S01、K10），13 个域共 197 个代码，名称与落点在目标全集的 [代码目录](../../plans/kosmo-target-scope.md#代码目录) 定义：`plans/kosmo-target-scope.md:10`「代码不复用，含义不改，名称可以润色」。域文档、任务行的“不含”列与覆盖核对都只引代码，不重定义名称；名称照目标全集一字不改。
+- **代码是键。** 子功能用代码标识：域字母加两位序号（如 S01、K10），13 个域共 197 个代码，名称与落点在目标全集的 [代码目录](../../plans/kosmo-target-scope.md#代码目录) 定义：`casxi-build@51cefbdc:plans/kosmo-target-scope.md:10`「代码不复用，含义不改，名称可以润色」。域文档、任务行的“不含”列与覆盖核对都只引代码，不重定义名称；名称照目标全集一字不改。
 - **每个代码一节。** 域文档中每个代码一节，标题写作 `### <代码> <名称>`，GitHub 由标题生成锚点（转小写，空格变连字符，去掉多数标点），目标全集的代码目录按这个锚点链接，例如 S01 链到 `s-display-server.md#s01-显示协议-v0-与-wayland-对照表`。改名称时同一提交改目标全集与域文档的标题；标题不含公式，以免锚点改变。
 - **域字母。** 字母避开 kosmo 文字中常被引用的其他记号（研究的取舍）：A（验证等级 A0–A4 与 kalyx 的 A 域）、B（kalyx 的 B 域）、D（任务判据 D1–D6）、F、V、P、T（里程碑主线与任务编号）、L、M、O、Q、X（kalyx 常被引用的代码）与 R（R02–R06 阶段）。剩下的字母按记忆取：S 服务器（Server）、K 键（Keys）、W 框架（frameWork）、G 图形与字形（Graphics、Glyphs）、C 控件（Controls）、E 编辑（Editor）、Y 排版（tYpesetting）、U 视图与应用（User-facing）、H 外壳与主屏（sHell、Home）、J 兼容（拼音 jiānróng）、I 集成（Integration）、Z 横切工程（居末，照 kalyx 的 X）；第 13 个域取 N（文档与 Notes）。C、E、G、H、I、J、K、N 与 kalyx 的代码字母相同，但 kalyx 的代码是一位序号、kosmo 是两位序号，跨仓库的 kalyx 代码一律写作“kalyx 0.x 的 Xn”，不会混淆。
 - **跨仓库的代码。** kalyx 的代码在 kosmo 的文字中写作“kalyx 0.7 的 P1”“kalyx 0.7 的 O8”，不写裸码；krepi 与 kalyx 的目标全集条目写作“krepi 0.2「设备权限、输入与显示」”。
@@ -36,9 +42,9 @@
 ### 版本落点与锚点
 
 - **照录，不另定。** 各域文档的“版本落点”照目标全集的 [版本结构](../../plans/kosmo-target-scope.md#版本结构) 与 [拆分的代码](../../plans/kosmo-target-scope.md#拆分的代码) 写；跨版本交付的代码写各部分的落点（部分名照拆分表）。0.1 的部分另注 [0.1 阶段计划](../../plans/kosmo-0.1.md) 的承接任务，例如框架设计 ADR 是 `kosmo/0.1/F00/T02`，显示栈设计 ADR 是 `kosmo/0.1/F00/T03`；0.2 起的版本没有实例化，只写版本与部分，不写任务编号。
-- **浮动的两版。** 与 krepi 0.4、kalyx 0.7 配对的两版主题固定、次序按前提到达（负责人已定，B05）：`plans/kosmo.md:117`「目标全集以主题名“编程与证明版”“结构化数学版”标识它们，对它们内容的引用只写代码，不写版本号。」。域文档的“版本落点”写主题名，必要时加“暂记 0.6”“暂记 0.7”；任务行的“不含”列指向它们时同样只写代码：`plans/kosmo.md:188`「0.6、0.7 两版次序浮动，指向它们的内容时只写代码，如“目标全集的 U11”。」。
+- **浮动的两版。** 与 krepi 0.4、kalyx 0.7 配对的两版主题固定、次序按前提到达（负责人已定，B05）：`casxi-build@51cefbdc:plans/kosmo.md:117`「目标全集以主题名“编程与证明版”“结构化数学版”标识它们，对它们内容的引用只写代码，不写版本号。」。域文档的“版本落点”写主题名，必要时加“暂记 0.6”“暂记 0.7”；任务行的“不含”列指向它们时同样只写代码：`casxi-build@51cefbdc:plans/kosmo.md:188`「0.6、0.7 两版次序浮动，指向它们的内容时只写代码，如“目标全集的 U11”。」。
 - **1.0 之后。** 写在目标全集“1.0 之后：按使用加深”的部分不分配版本，由 ADR 按使用排入（拖放、中文输入法引擎、原生应用的指点与触摸、设备上的辅助技术与数学内容的无障碍、GPU 路径、Qt QPA、X11 的完整度）。
-- **锚点。** 版本边界沿外部事件切，锚点的记号与含义在目标全集的 [锚点](../../plans/kosmo-target-scope.md#锚点) 一节定义（锚 T04、锚 K2、锚 K3、锚 P2、锚 R04、锚 R3–R5、锚 K7、锚 K1.0、锚 HW），本文不复述：`plans/kosmo-target-scope.md:29`「它们是先后的锚点，不是日期。」。研究原文写“等某个事件之后”的地方，入库时读作对应的锚点；锚点只挡实例化或某版队尾的内容（交付计划的 [分配规则](../../plans/kosmo.md#分配规则) 第 1、12 条），不表示日期，也不改变对方项目的任务。显示协议 v0 在 0.1 标为暂定，到锚 T04 按复核条件复核（负责人已定，A13 的 (a)）。
+- **锚点。** 版本边界沿外部事件切，锚点的记号与含义在目标全集的 [锚点](../../plans/kosmo-target-scope.md#锚点) 一节定义（锚 T04、锚 K2、锚 K3、锚 P2、锚 R04、锚 R3–R5、锚 K7、锚 K1.0、锚 HW），本文不复述：`koine@036c1059:plans/kosmo-target-scope.md:29`「它们是先后的锚点，不是日期。」。研究原文写“等某个事件之后”的地方，入库时读作对应的锚点；锚点只挡实例化或某版队尾的内容（交付计划的 [分配规则](../../plans/kosmo.md#分配规则) 第 1、12 条），不表示日期，也不改变对方项目的任务。显示协议 v0 在 0.1 标为暂定，到锚 T04 按复核条件复核（负责人已定，A13 的 (a)）。
 - **研究推导与设计分配的差别。** 研究按“最早可以承接的时点”给出建议版本；设计阶段按负责人的回答与分配规则把代码分到各版。两者不同时，域文档在“版本落点”中写明调整与理由。最大的一处是负责人取 A2 的 (b)：显示协议 v0、可信核心纯核心、无头与嵌套的服务器骨架、客户端库与桌面环境策略核心前移进 0.1，原排在显示栈版的其余部分（受信呈现、剪贴板中介、截屏授权的机制、重连、帧调度、输出与配额、威胁模型）留在 0.2，框架交互扩展的一行或机制部分（W03–W06、W09、W10、C01–C03、K08、E15）从数学组件版移到 0.2（设计定，随 ADR-0033 审阅）。
 
 ### 出处、题号与核对标注
@@ -48,7 +54,7 @@
 - **研究的推荐与判断**不是决定：写明由哪个决策任务或哪一版的实例化决定；研究给出的候选不超过 3 个。
 - **核对标注**照研究时的记录保留：“已核对”指研究时在线读过所引的原文或数据；“检索摘要”指只读到检索结果、镜像或二手转述；“部分核对”指只读到摘要或部分条文；“未核对”指凭通行资料列出；“未核实”指事实本身没有确认。GitHub API 的读数（仓库建立日期、最早提交）只说明“这时已经有了”，不说明“这时才开始”。crates.io 的版本与日期是 2026-11-08 的读数，依赖闭包的包数是按 crates.io API 的估算，不是 cargo 的解析结果。
 - **研究编号不入库。** 研究文件中的编号（研究名、子功能与问题的编号）只在工件目录中使用；研究里的问题已经由负责人回答的，入库文字写回答的题号。
-- **内部引用**的摘录逐字，省略处写“……”，由脚本在所引行的前后 3 行内核对；改写了所引文字的提交同时更新引用。
+- **内部引用**的摘录逐字，省略处写“……”。2026-11-28 起新写的、指向 koine 仓库文件的行号引文钉提交，写作 `koine@<提交>:路径:行`（行段 `:起–止`，koine 的 OD-D93 (a)；所钉提交在仓库改名之前的，照[引用的写法](../governance/metadata.md#引用的写法)“按被引用对象的时间取”写 `casxi-build@<提交>`）；指向实现仓库的同样钉提交，写作 `kosmo@<提交>:路径:行`、`krepi@<提交>:路径:行` 等，各页页首所写的 `仓库:路径:行` 与其所按的提交只管此前已有的引文；核对由脚本按引文所钉的提交读文件，在所引行的前后 3 行内找摘录；所引文字后来被改写时照新提交重钉（行号与摘录一并更新）；没有重钉的仍按所钉的提交成立，只是指旧文。页首“行号按本文所在的提交核对”的读法只管此前已有的引文：它们留在 koine 的已知清单中，不为改写法而改写（改不改由 koine 的 DD-139 交负责人定）；所引文字被改写时，照上文钉提交重写该处。
 
 ### 研究的分层
 
@@ -101,23 +107,23 @@
 
 | 不变式 | 原文 | 主要承接的代码 | 读法 |
 | --- | --- | --- | --- |
-| 绘制只读视图模型 | `kosmo:docs/scope.md:59–61`「Drawing reads only view models. Rendering never runs a computation; computations are versioned jobs that return typed results」；`docs/architecture/application-platform.md:93`「UI 绘制函数只消费视图模型。」；`docs/architecture/microkernel.md:159`「渲染不调用长计算」 | W01、W02、G01、C 域与 Y13 的控件 | 绘制入口在类型上拿不到可变的模型、作业句柄与设备句柄；视图模型是普通数据，可比较、可记录，是金样的第一层 |
-| 单向数据流与同一生命周期 | `kosmo:docs/scope.md:62–65`「Data flows from input to the editing model and its commands, to a versioned job, to a backend, to a result for the matching version, to a view model and then to rendering.」；`docs/architecture/application-platform.md:99`「编辑器、终端、图形页、证明目标/诊断区复用同一生命周期和事件机制。」 | W01、W02、W14、C07、C09、C12、U02 | 框架的更新循环按这个次序组织；终端、图形与证明区域不另设生命周期 |
-| 版本化结果 | `kosmo:docs/scope.md:66–67`「A result or diagnostic is shown only against the source version it was computed from.」；`kosmo:AGENTS.md:13–15`「Show a result or diagnostic only against the source, environment and settings versions it was computed from. A late result of an older version never replaces a newer one.」；`docs/architecture/application-platform.md:107`「计算设置（角度/精确模式/单位等）也参与结果版本」；`docs/architecture/application-platform.md:111`「旧版诊断不能标注到新版输入上。」 | W02、W14、Y01、Y08、E06、C12、N10、N11、U02、Z15 | 结果带（源、环境、设置）三个版本分量，旧结果在绑定层过滤；理论见 [版本化结果](#版本化结果) |
-| UTF-8 字节位置与稳定节点 | `kosmo:docs/scope.md:67–69`「Text diagnostics carry the source file or unit, the source version and a half-open range of UTF-8 bytes; the math editor uses stable node positions, which kosmo maps to the screen.」；`docs/architecture/application-platform.md:111`「文本诊断携带源文件/单元、源版本及 UTF-8 字节半开区间；数学编辑器使用稳定节点位置，ui 再映射到屏幕。」 | E01、E06、E08、C02、C07、C08、C12、K09 | 文本控件的位置、选区与诊断区间都是 UTF-8 字节的半开区间，数学编辑器用稳定节点标识；字素、字符与显示列宽各用在自己的层，换算只在边界（屏幕映射、无障碍、兼容路径的文本输入）处做；外部来源（如 LSP 的 UTF-16 位置）由产生方换算 |
-| 焦点代次与输入归属 | `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」；`docs/architecture/microkernel.md:159`「保证旧焦点代次的输入不送达新视图」；`docs/architecture/application-platform.md:93`「焦点决定接收者，后台页面不能偷取当前输入」；`docs/architecture/application-platform.md:41`「代次耗尽退役槽位，不静默回绕」 | K04、K06、K07、W01、W11、W12、S05、S14 | 方向 4 之后，服务器一级的焦点代次由 kosmo 可信核心执行（K04，A2 在 0.5）；框架一级的代次检查在控件与区域的身份上（W01、K06）；服务器重启后代次加一，旧事件被拒 |
-| 后端不画屏，受限画布 | `kosmo:docs/scope.md:70–72`「Backends never draw on the screen. A program that needs its own graphics gets a restricted canvas whose size, command count, buffer size and lifetime the service controls.」；`docs/architecture/application-platform.md:95`「需要自定义图形的程序获得受限画布/绘制目标：它是 kosmo 显示协议中的对象，绘制命令由受信的一方光栅化」 | C13、U15–U18、S01、W11 | 受限画布由 kosmo 的画布宿主光栅化，命令数与缓冲有上限；画布内不能伪造系统徽标 |
-| 缓存分账与可丢弃 | `kosmo:docs/scope.md:74–76`「Memory for frames, fonts, images and history caches is accounted apart from computation memory. Caches that can be rebuilt are dropped when memory runs low.」；`docs/architecture/application-platform.md:85`「与计算内存分开计量；低内存时可丢弃可重建缓存」 | W17、G04、G05、G06、S17 | 帧、字形、图层、图像与历史缓存按类别计量，可重建的先丢 |
-| 重启重建 | `kosmo:docs/scope.md:77–79`「After a restart, kosmo rebuilds its views. Documents and jobs never depend on pointers into kosmo's views. Edits that were not committed to the document are not guaranteed to survive.」；`docs/architecture/microkernel.md:54`「重启需重建 surface、焦点代次和订阅，客户端按新 epoch 重连」 | W01、W13、S14、N09、H01 | 视图是派生状态；“surface 丢失、需要重建”是正常事件，外壳本身也可以重启 |
-| 语义编辑 | `docs/architecture/application-platform.md:107`「可逆图形拖动转为语义编辑，不能绕过文档提交。」；`kosmo:AGENTS.md:16–18`「Send changes to shared values, including drags in graph and geometry views, as semantic edits that the document service commits. Never write another view's objects directly.」 | W15、N10、U05、U07、C04、C06 | 框架改变共享值的出口只有文档服务的语义编辑；控件不直接写共享值 |
-| 共用的编辑设施 | `docs/architecture/application-platform.md:97`「公式、代码、数据表、几何、笔记和终端共用 kosmo GUI 框架的选择、剪贴板、撤销与语义命令机制，同时保留各自专用编辑模型」 | W04、W05、W10、C02、C07、E04、E15 | 命令、撤销、选区与剪贴板是框架的机制，编辑模型归各控件；跨应用的剪贴板经显示服务器中介（S13） |
-| 有界与始终可用的停止 | `kosmo:AGENTS.md:19–20`「Keep input, editing and the stop control usable while jobs run. Output, plot points and messages are bounded.」；`docs/architecture/application-platform.md:84`「拆块、背压或显式截断；保持 GUI 和取消通道可用」 | C10、C11、K05、S17、U12、Z15 | 每个队列、缓存、历史与输出有上限，超限时可区分地拒绝或截断并在视图上标明 |
-| 注入时钟 | `plans/kosmo.md:191`「测试与时间无关。截止时间经注入的时钟读取，作业的先后由可控的测试后端安排，测试不用睡眠或墙钟决定次序（DR45）。」 | W07、W14、K03、S08、Z11、Z12 | 动画、长按、光标闪烁、超时与帧调度都经平台接口的时钟；框架统一帧时钟、测试只注入一个时钟（负责人已定，B51） |
-| 跨主机确定性与整数定点 | `plans/kosmo-0.1.md:209`「布局与光栅的数值表示（整数定点、确定的浮点等，≤3 个候选）写明所选」；先例 `kalyx@f9ca441:Cargo.toml:31`「float_arithmetic = "deny"」 | G01、G02、G04、G05、W03、Y03、Y04、Z12 | 还没有定：数值表示由 0.1 的框架设计 ADR（`kosmo/0.1/F00/T02`，锁定面 L7）在候选中选定；研究推荐布局与版面用整数定点（例如 $1/64$ 像素），渲染、文字与布局路径不调用平台数学库的超越函数，同一输入在托管 runner、开发主机与 Pi 5 上给出逐字节相同的布局与像素；条文与机械检查归 Z12 |
-| 受限模式在服务入口执行 | `docs/architecture/application-platform.md:109`「受限模式必须在服务入口执行，不只隐藏 GUI 菜单」；`kosmo:AGENTS.md:23–24`「Usage restrictions are enforced by krepi services. kosmo shows them; hiding a menu entry is not a restriction.」 | H10、W16、S15 | kosmo 呈现与核对，执行在 krepi；屏幕保留区的标示是 CAP-19 可核对性的依据（负责人已定，A6 子项 (iii) 的 (a)） |
-| 身份来自认证端点 | `docs/architecture/application-platform.md:41`「调用者身份来自认证端点，不能信任消息自报 AppId。」 | S03、S16、H16、J13 | 显示协议与桌面环境协议的每条消息都按会话的认证身份取应用身份 |
-| 预览只替换平台适配，一套 UI 栈 | `docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」；`kosmo:docs/scope.md:55`「The same document, command, focus, job-protocol and layout code running on a host computer, with only the platform adaptation replaced.」；`plans/kosmo.md:56`「主机上只有一套 UI 栈：框架只有无头与显示服务器客户端两种后端，主机窗口只经嵌套服务器出现。」；`docs/architecture/standard-library-support.md:87`「离屏演示或主机预览不能代替设备桌面应用支持。」 | I01–I06、Z10、Z11 | 无头、嵌套与设备三种形态共用视图模型与协议；主机上的通过不等于设备验收 |
-| 分阶段不缩范围 | `docs/architecture/application-platform.md:7`「首版全屏/静态登记允许逐步实现，最终复合文档和完整应用环境范围不缩减。」 | W11、W12、H02、N08 | 多 surface、区域与分屏可以分版本做，API 从一开始就不能堵死 |
+| 绘制只读视图模型 | `kosmo:docs/scope.md:59–61`「Drawing reads only view models. Rendering never runs a computation; computations are versioned jobs that return typed results」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「UI 绘制函数只消费视图模型。」；`casxi-build@51cefbdc:docs/architecture/microkernel.md:159`「渲染不调用长计算」 | W01、W02、G01、C 域与 Y13 的控件 | 绘制入口在类型上拿不到可变的模型、作业句柄与设备句柄；视图模型是普通数据，可比较、可记录，是金样的第一层 |
+| 单向数据流与同一生命周期 | `kosmo:docs/scope.md:62–65`「Data flows from input to the editing model and its commands, to a versioned job, to a backend, to a result for the matching version, to a view model and then to rendering.」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:99`「编辑器、终端、图形页、证明目标/诊断区复用同一生命周期和事件机制。」 | W01、W02、W14、C07、C09、C12、U02 | 框架的更新循环按这个次序组织；终端、图形与证明区域不另设生命周期 |
+| 版本化结果 | `kosmo:docs/scope.md:66–67`「A result or diagnostic is shown only against the source version it was computed from.」；`kosmo:AGENTS.md:13–15`「Show a result or diagnostic only against the source, environment and settings versions it was computed from. A late result of an older version never replaces a newer one.」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:107`「计算设置（角度/精确模式/单位等）也参与结果版本」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:111`「旧版诊断不能标注到新版输入上。」 | W02、W14、Y01、Y08、E06、C12、N10、N11、U02、Z15 | 结果带（源、环境、设置）三个版本分量，旧结果在绑定层过滤；理论见 [版本化结果](#版本化结果) |
+| UTF-8 字节位置与稳定节点 | `kosmo:docs/scope.md:67–69`「Text diagnostics carry the source file or unit, the source version and a half-open range of UTF-8 bytes; the math editor uses stable node positions, which kosmo maps to the screen.」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:111`「文本诊断携带源文件/单元、源版本及 UTF-8 字节半开区间；数学编辑器使用稳定节点位置，ui 再映射到屏幕。」 | E01、E06、E08、C02、C07、C08、C12、K09 | 文本控件的位置、选区与诊断区间都是 UTF-8 字节的半开区间，数学编辑器用稳定节点标识；字素、字符与显示列宽各用在自己的层，换算只在边界（屏幕映射、无障碍、兼容路径的文本输入）处做；外部来源（如 LSP 的 UTF-16 位置）由产生方换算 |
+| 焦点代次与输入归属 | `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」；`casxi-build@51cefbdc:docs/architecture/microkernel.md:159`「保证旧焦点代次的输入不送达新视图」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「焦点决定接收者，后台页面不能偷取当前输入」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「代次耗尽退役槽位，不静默回绕」 | K04、K06、K07、W01、W11、W12、S05、S14 | 方向 4 之后，服务器一级的焦点代次由 kosmo 可信核心执行（K04，A2 在 0.5）；框架一级的代次检查在控件与区域的身份上（W01、K06）；服务器重启后代次加一，旧事件被拒 |
+| 后端不画屏，受限画布 | `kosmo:docs/scope.md:70–72`「Backends never draw on the screen. A program that needs its own graphics gets a restricted canvas whose size, command count, buffer size and lifetime the service controls.」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:95`「需要自定义图形的程序获得受限画布/绘制目标：它是 kosmo 显示协议中的对象，绘制命令由受信的一方光栅化」 | C13、U15–U18、S01、W11 | 受限画布由 kosmo 的画布宿主光栅化，命令数与缓冲有上限；画布内不能伪造系统徽标 |
+| 缓存分账与可丢弃 | `kosmo:docs/scope.md:74–76`「Memory for frames, fonts, images and history caches is accounted apart from computation memory. Caches that can be rebuilt are dropped when memory runs low.」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:85`「与计算内存分开计量；低内存时可丢弃可重建缓存」 | W17、G04、G05、G06、S17 | 帧、字形、图层、图像与历史缓存按类别计量，可重建的先丢 |
+| 重启重建 | `kosmo:docs/scope.md:77–79`「After a restart, kosmo rebuilds its views. Documents and jobs never depend on pointers into kosmo's views. Edits that were not committed to the document are not guaranteed to survive.」；`casxi-build@51cefbdc:docs/architecture/microkernel.md:54`「重启需重建 surface、焦点代次和订阅，客户端按新 epoch 重连」 | W01、W13、S14、N09、H01 | 视图是派生状态；“surface 丢失、需要重建”是正常事件，外壳本身也可以重启 |
+| 语义编辑 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:107`「可逆图形拖动转为语义编辑，不能绕过文档提交。」；`kosmo:AGENTS.md:16–18`「Send changes to shared values, including drags in graph and geometry views, as semantic edits that the document service commits. Never write another view's objects directly.」 | W15、N10、U05、U07、C04、C06 | 框架改变共享值的出口只有文档服务的语义编辑；控件不直接写共享值 |
+| 共用的编辑设施 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:97`「公式、代码、数据表、几何、笔记和终端共用 kosmo GUI 框架的选择、剪贴板、撤销与语义命令机制，同时保留各自专用编辑模型」 | W04、W05、W10、C02、C07、E04、E15 | 命令、撤销、选区与剪贴板是框架的机制，编辑模型归各控件；跨应用的剪贴板经显示服务器中介（S13） |
+| 有界与始终可用的停止 | `kosmo:AGENTS.md:19–20`「Keep input, editing and the stop control usable while jobs run. Output, plot points and messages are bounded.」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:84`「拆块、背压或显式截断；保持 GUI 和取消通道可用」 | C10、C11、K05、S17、U12、Z15 | 每个队列、缓存、历史与输出有上限，超限时可区分地拒绝或截断并在视图上标明 |
+| 注入时钟 | `casxi-build@51cefbdc:plans/kosmo.md:191`「测试与时间无关。截止时间经注入的时钟读取，作业的先后由可控的测试后端安排，测试不用睡眠或墙钟决定次序（DR45）。」 | W07、W14、K03、S08、Z11、Z12 | 动画、长按、光标闪烁、超时与帧调度都经平台接口的时钟；框架统一帧时钟、测试只注入一个时钟（负责人已定，B51） |
+| 跨主机确定性与整数定点 | `casxi-build@51cefbdc:plans/kosmo-0.1.md:209`「布局与光栅的数值表示（整数定点、确定的浮点等，≤3 个候选）写明所选」；先例 `kalyx@f9ca441:Cargo.toml:31`「float_arithmetic = "deny"」 | G01、G02、G04、G05、W03、Y03、Y04、Z12 | 还没有定：数值表示由 0.1 的框架设计 ADR（`kosmo/0.1/F00/T02`，锁定面 L7）在候选中选定；研究推荐布局与版面用整数定点（例如 $1/64$ 像素），渲染、文字与布局路径不调用平台数学库的超越函数，同一输入在托管 runner、开发主机与 Pi 5 上给出逐字节相同的布局与像素；条文与机械检查归 Z12 |
+| 受限模式在服务入口执行 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:109`「受限模式必须在服务入口执行，不只隐藏 GUI 菜单」；`kosmo:AGENTS.md:23–24`「Usage restrictions are enforced by krepi services. kosmo shows them; hiding a menu entry is not a restriction.」 | H10、W16、S15 | kosmo 呈现与核对，执行在 krepi；屏幕保留区的标示是 CAP-19 可核对性的依据（负责人已定，A6 子项 (iii) 的 (a)） |
+| 身份来自认证端点 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「调用者身份来自认证端点，不能信任消息自报 AppId。」 | S03、S16、H16、J13 | 显示协议与桌面环境协议的每条消息都按会话的认证身份取应用身份 |
+| 预览只替换平台适配，一套 UI 栈 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」；`kosmo:docs/scope.md:55`「The same document, command, focus, job-protocol and layout code running on a host computer, with only the platform adaptation replaced.」；`koine@036c1059:plans/kosmo.md:56`「主机上只有一套 UI 栈：框架只有无头与显示服务器客户端两种后端，主机窗口只经嵌套服务器出现。」；`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:87`「离屏演示或主机预览不能代替设备桌面应用支持。」 | I01–I06、Z10、Z11 | 无头、嵌套与设备三种形态共用视图模型与协议；主机上的通过不等于设备验收 |
+| 分阶段不缩范围 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:7`「首版全屏/静态登记允许逐步实现，最终复合文档和完整应用环境范围不缩减。」 | W11、W12、H02、N08 | 多 surface、区域与分屏可以分版本做，API 从一开始就不能堵死 |
 
 **按方向 4 的读法。** kosmo 的现行文字写于方向 4 之前：`kosmo:docs/scope.md:53`「kosmo draws into surfaces that the display service owns and composes.」与 `kosmo:AGENTS.md:3–4`「It runs as a host preview and on krepi through the GUI bridge.」中的“display service”读作 kosmo 自己的显示服务器，“GUI bridge”读作 krepi 的显示与输入设备服务加 kosmo 的显示协议（IF-13 停用，由 IF-23、IF-24 等承接，负责人已定 B26）。这些文字由 `kosmo/0.1/F00/T00` 按新定位改写（kosmo 的文字不写编号）；改写之前，域文档引用它们时按本段读。不变式本身不因方向 4 改变，只是执行它们的组件从“krepi 的显示服务”换成了 kosmo 的显示服务器。
 
@@ -128,13 +134,13 @@
 ### 机制与策略分离
 
 - **原理。** 一个概念只有在移出内核会妨碍系统所需功能的实现时才留在内核里（Liedtke 1995 的准则，研究时检索摘要，原文未逐字核对）。显示栈上的对应读法来自 Genode 14.08：可信 GUI 服务 nitpicker 只提供视图、输入去向与 X-ray 模式三种机制；窗口管理器实现与 nitpicker 相同的会话接口，客户端分不清自己连的是哪一个；布局器与装饰器是沙箱化的子组件，布局器看不到应用的输入与像素（已核对）。Fuchsia 走了三轮（Modular、session、RFC-0189）才写清“平台给机制（像素上屏、输入路由），产品给策略（谁能显示、显示在哪、怎样得到焦点）”（已核对）。QNX Screen 把窗口管理器上下文定为特权上下文，普通应用上下文看不到其他顶层窗口（已核对）。
-- **在 kosmo 的落点。** 方向 4 把机制分成两层：krepi 的设备机制（驱动与设备授权、共享缓冲与 IPC、supervisor 的控制端点）与 kosmo 的显示机制（可信核心）；策略在 kosmo 的策略外壳与桌面环境。分界的形态是负责人已定的设备服务式分界（A5 的 (a)，类比 KMS 与 evdev）。进程结构按 A6 子项 (i) 的 (a)：`docs/architecture/microkernel.md:44`「窗口与布局策略模块先与服务器同进程（模块边界按可拆分写），可信标示与全局停止和切换入口由服务器自绘」；策略外壳 `plans/kosmo.md:14`「可以替换，不进 GUI 可信基」。框架内部同样分机制与策略：命令、撤销、焦点作用域与剪贴板是框架的机制，编辑模型与命令的含义归控件与应用。
+- **在 kosmo 的落点。** 方向 4 把机制分成两层：krepi 的设备机制（驱动与设备授权、共享缓冲与 IPC、supervisor 的控制端点）与 kosmo 的显示机制（可信核心）；策略在 kosmo 的策略外壳与桌面环境。分界的形态是负责人已定的设备服务式分界（A5 的 (a)，类比 KMS 与 evdev）。进程结构按 A6 子项 (i) 的 (a)：`casxi-build@51cefbdc:docs/architecture/microkernel.md:44`「窗口与布局策略模块先与服务器同进程（模块边界按可拆分写），可信标示与全局停止和切换入口由服务器自绘」；策略外壳 `koine@036c1059:plans/kosmo.md:14`「可以替换，不进 GUI 可信基」。框架内部同样分机制与策略：命令、撤销、焦点作用域与剪贴板是框架的机制，编辑模型与命令的含义归控件与应用。
 - **涉及的域。** S（S02、S16）、K（K04、K05 与 K06 的分工）、H（H01、H02、H05）、W（W04、W05、W10）。
 
 ### 可信路径与最小可信基
 
 - **原理。** TCSEC 把可信路径定义为一种让终端前的人直接与可信计算基通信的机制，只能由人或可信计算基启动，不能被不可信软件模仿（DoD 5200.28-STD，1985，研究时读的是非官方文本副本，已核对）。EROS 可信窗口系统以“追溯用户意图”为目标（摘要已核对）；nitpicker 以约 1,500 行实现能标示屏幕区域归属的 GUI 服务（ACSAC 2005，摘要）；Qubes 由 dom0 给每个窗口画上不能由虚拟机伪造的边框颜色，称之为信任的第一线标示（检索摘要）；Windows 的安全注意序列由 Winlogon 首先注册，以防被挂钩（检索摘要）。Genode 20.08 的发布说明写“Code complexity equals risk.”，并以此把驱动改成 GUI 服务的客户端（已核对）。共同点是：输入只交给焦点所在者，屏幕内容默认不可读，特权功能逐项授权，可信的部分小。
-- **在 kosmo 的落点。** 可信核心是 `plans/kosmo.md:19`「显示服务器中进入 GUI 可信基的部分」，按“纯核心加外壳”写；`plans/kosmo.md:213`「它的可信核心按 GUI 可信基定级」，依据 `docs/decisions/0019-krepi-layout-tiers-checkpoints.md:42`「EL0 可信基至少 A2」与 `plans/krepi.md:188`「等级按组件的角色定，不按所在仓库定。」。负责人已定（A6 的 (a)）：kosmo 自建 Lean 工程、只做到 A2，四个状态机（焦点与输入路由、surface 与缓冲生命周期与视图树、可信标示区与受信界面的状态、剪贴板中介）在 0.5 做到 A2，截屏授权在 0.8。停止键有两条路径（负责人已定，A8 的 (c)）：短按经显示服务器，保留键长按由 krepi 输入驱动识别、直通 root supervisor，服务器无响应时仍有效。受限模式的标示画在可信核心绘制的屏幕保留区，附 krepi 给出的策略摘要短码（A6 子项 (iii) 的 (a)）。GUI 威胁模型与可信基清单另写一份 ADR，补充 ADR-0020 的 GUI 一节，排在 0.2（负责人已定，B54）。
+- **在 kosmo 的落点。** 可信核心是 `koine@036c1059:plans/kosmo.md:19`「显示服务器中进入 GUI 可信基的部分」，按“纯核心加外壳”写；`casxi-build@51cefbdc:plans/kosmo.md:213`「它的可信核心按 GUI 可信基定级」，依据 `casxi-build@51cefbdc:docs/decisions/0019-krepi-layout-tiers-checkpoints.md:42`「EL0 可信基至少 A2」与 `casxi-build@51cefbdc:plans/krepi.md:188`「等级按组件的角色定，不按所在仓库定。」。负责人已定（A6 的 (a)）：kosmo 自建 Lean 工程、只做到 A2，四个状态机（焦点与输入路由、surface 与缓冲生命周期与视图树、可信标示区与受信界面的状态、剪贴板中介）在 0.5 做到 A2，截屏授权在 0.8。停止键有两条路径（负责人已定，A8 的 (c)）：短按经显示服务器，保留键长按由 krepi 输入驱动识别、直通 root supervisor，服务器无响应时仍有效。受限模式的标示画在可信核心绘制的屏幕保留区，附 krepi 给出的策略摘要短码（A6 子项 (iii) 的 (a)）。GUI 威胁模型与可信基清单另写一份 ADR，补充 ADR-0020 的 GUI 一节，排在 0.2（负责人已定，B54）。
 - **涉及的域。** S（S01、S03–S05、S12、S13、S15、S18）、K（K04、K05）、H（H05、H10、H14）、Z（Z06、Z07）。
 
 ### 保留式与声明式界面
@@ -145,19 +151,19 @@
 
 ### 版本化结果
 
-- **原理。** 异步计算的结果与发出请求时的输入版本绑定，迟到的旧结果不能覆盖新结果。LSP 给文档带版本号，内容已变时服务端以 `ContentModified` 拒绝过时的请求（LSP 3.17，已核对）；Jupyter 的消息带父消息标识，前端据此把输出归到发出它的单元（已核对）；Pluto.jl 按依赖关系反应式重跑（已核对）。kosmo 的作业契约要求请求携带版本分量：`docs/architecture/application-platform.md:67`「请求至少携带 JobId、调用者、文档/问题作用域/单元 ID、源版本、环境版本、计算设置版本、操作及输入、资源预算。」；第一个端到端例子就是这条规则：`docs/architecture/application-platform.md:115`「旧作业可取消，旧结果即使晚到也只能属于旧源版本，不能覆盖新结果。」。
-- **在 kosmo 的落点。** 版本判定在框架的结果槽（W02）与作业客户端（W14）里做，显示模型与版本标注在 Y01，显示设置是设置版本的来源（Y08）；共享值的版本由 krepi 文档服务给出（N10、N11）。0.1 的版本规则由 `kosmo/0.1/F00/T01` 的 ADR 写定（锁定面 L2），框架的结果槽只引用它的名称。共用判据 VS 要求每个版本分量各有提前与延后到达的用例。追踪链按 `docs/architecture/interfaces.md:46`「全链路追踪分别记录排队、计算、传输、版本提交、布局/显示提交和实际呈现」，由 Z13 承接。
+- **原理。** 异步计算的结果与发出请求时的输入版本绑定，迟到的旧结果不能覆盖新结果。LSP 给文档带版本号，内容已变时服务端以 `ContentModified` 拒绝过时的请求（LSP 3.17，已核对）；Jupyter 的消息带父消息标识，前端据此把输出归到发出它的单元（已核对）；Pluto.jl 按依赖关系反应式重跑（已核对）。kosmo 的作业契约要求请求携带版本分量：`casxi-build@51cefbdc:docs/architecture/application-platform.md:67`「请求至少携带 JobId、调用者、文档/问题作用域/单元 ID、源版本、环境版本、计算设置版本、操作及输入、资源预算。」；第一个端到端例子就是这条规则：`casxi-build@51cefbdc:docs/architecture/application-platform.md:115`「旧作业可取消，旧结果即使晚到也只能属于旧源版本，不能覆盖新结果。」。
+- **在 kosmo 的落点。** 版本判定在框架的结果槽（W02）与作业客户端（W14）里做，显示模型与版本标注在 Y01，显示设置是设置版本的来源（Y08）；共享值的版本由 krepi 文档服务给出（N10、N11）。0.1 的版本规则由 `kosmo/0.1/F00/T01` 的 ADR 写定（锁定面 L2），框架的结果槽只引用它的名称。共用判据 VS 要求每个版本分量各有提前与延后到达的用例。追踪链按 `casxi-build@51cefbdc:docs/architecture/interfaces.md:46`「全链路追踪分别记录排队、计算、传输、版本提交、布局/显示提交和实际呈现」，由 Z13 承接。
 - **涉及的域。** W（W02、W14、W15）、Y（Y01、Y08）、E（E06）、C（C10–C12）、N（N10、N11）、U（U02）、Z（Z13、Z15）。
 
 ### 依赖倒置与平台端口
 
 - **原理。** 核心定义接口，平台实现接口：上层不依赖下层的具体实现，而是由上层定义端口、下层提供适配器（依赖倒置；端口与适配器，Cockburn 2005，研究时未核对出处）。硬件抽象层是同一思路在计算器上的形态（NumWorks 的 Ion，已核对）；Slint 的平台特质在微控制器上只要求“创建窗口适配器”与“提供时间”两件事（已核对）；Flutter 的嵌入接口是一个带版本号与 `struct_size` 字段的 C 头文件，自称稳定 ABI，框架本身照常演进（已核对）。契约测试让同一份测试清单在端口两侧运行。
-- **在 kosmo 的落点。** 负责人已定（B25）：`plans/kosmo.md:232`「kosmo 不依赖 krepi 的 crate。kosmo 定义设备端口、客户端传输端口、作业与文档端口和一致性套件」；krepi 的集成入口以 submodule 锁定 kosmo 的标签提交、实现这些端口，与 `docs/governance/submodules.md:30`「依赖保持无环：CAS/UI 不反向引用 system/build」一致；到 krepi 0.4「平台 ABI/SDK v1 稳定契约」时复核是否改由 krepi 发布中立的协议 crate。框架一侧的平台接口（I01）在 0.1 的框架设计 ADR 中以 trait 清单冻结（开工记录冻结，至多 40 项）；平台后端接口与应用模型在 krepi 0.4 冻结为 v1，组件、布局与主题的 API 到 kosmo 1.0 才承诺稳定（负责人已定，B11）。外部依赖只用 crates.io 上精确锁定的包：`plans/kosmo.md:35`「不用 git 依赖与仓库外的 path 依赖，不依赖 krepi 的 crate」。
+- **在 kosmo 的落点。** 负责人已定（B25）：`casxi-build@51cefbdc:plans/kosmo.md:232`「kosmo 不依赖 krepi 的 crate。kosmo 定义设备端口、客户端传输端口、作业与文档端口和一致性套件」；krepi 的集成入口以 submodule 锁定 kosmo 的标签提交、实现这些端口，与 `casxi-build@51cefbdc:docs/governance/submodules.md:30`「依赖保持无环：CAS/UI 不反向引用 system/build」一致；到 krepi 0.4「平台 ABI/SDK v1 稳定契约」时复核是否改由 krepi 发布中立的协议 crate。框架一侧的平台接口（I01）在 0.1 的框架设计 ADR 中以 trait 清单冻结（开工记录冻结，至多 40 项）；平台后端接口与应用模型在 krepi 0.4 冻结为 v1，组件、布局与主题的 API 到 kosmo 1.0 才承诺稳定（负责人已定，B11）。外部依赖只用 crates.io 上精确锁定的包：`koine@036c1059:plans/kosmo.md:35`「不用 git 依赖与仓库外的 path 依赖，不依赖 krepi 的 crate」。
 - **涉及的域。** I（I01、I05、I08–I10）、W（W13–W15）、S（S04 的设备一侧）、J（J01、J02）、Z（Z01、Z16）。
 
 ## 共同先例与许可状态
 
-kosmo 以 MIT 发布，代码依赖的许可放行集合是 `plans/kosmo.md:95`「放行集合是 MIT、Apache-2.0、BSD-2-Clause、BSD-3-Clause、ISC、Zlib、Unicode-3.0，其他逐个审查」（负责人已定，B20），字体只用不改动的 OFL-1.1 字体文件（B21）。各域文档反复引用下列先例；“能怎样用”一列是研究的判断。下表的许可是研究时的记录，没有另行在线核对的照录原标注。
+kosmo 以 MIT 发布，代码依赖的许可放行集合是 `casxi-build@51cefbdc:plans/kosmo.md:95`「放行集合是 MIT、Apache-2.0、BSD-2-Clause、BSD-3-Clause、ISC、Zlib、Unicode-3.0，其他逐个审查」（负责人已定，B20），字体只用不改动的 OFL-1.1 字体文件（B21）。各域文档反复引用下列先例；“能怎样用”一列是研究的判断。下表的许可是研究时的记录，没有另行在线核对的照录原标注。
 
 | 先例 | 对 kosmo 是什么先例 | 许可状态（研究时的记录） | 能怎样用 |
 | --- | --- | --- | --- |
@@ -176,7 +182,7 @@ kosmo 以 MIT 发布，代码依赖的许可放行集合是 `plans/kosmo.md:95`�
 | Jetpack Compose、Flutter | 框架的分层；窄嵌入接口 | Compose Apache-2.0（未在线核对）；Flutter BSD-3-Clause（未在线核对） | 参考分层与嵌入接口的设计 |
 | Genode、Fuchsia、Redox、COSMIC | 显示机制与策略的分界、栈的统一、工具包的更替（见 [分阶段的案例与教训](#分阶段的案例与教训)） | 研究只读了设计文档、发布说明与提交记录，没有记录这些项目的许可 | 只参考设计与时间线 |
 | esctest | 终端仿真的一致性测试 | GPL-2.0 及以上（已核对来源） | kosmo 的测试只用 Rust，只借方法 |
-| 数学字体 | 数学排版所用的 OpenType MATH 字体 | STIX Two Math、Libertinus Math、Noto Sans Math、Fira Math 为 OFL 1.1；Latin Modern Math 与 New Computer Modern Math 为 GUST 字体许可（已核对） | `plans/kosmo.md:96`「数学字体的候选因此限于 OFL 字体」；OFL 字体可以捆绑分发，要带版权声明与许可证，不按仓库的 MIT 再许可 |
+| 数学字体 | 数学排版所用的 OpenType MATH 字体 | STIX Two Math、Libertinus Math、Noto Sans Math、Fira Math 为 OFL 1.1；Latin Modern Math 与 New Computer Modern Math 为 GUST 字体许可（已核对） | `casxi-build@51cefbdc:plans/kosmo.md:96`「数学字体的候选因此限于 OFL 字体」；OFL 字体可以捆绑分发，要带版权声明与许可证，不按仓库的 MIT 再许可 |
 | 基础构件 crate | 布局、文字、光栅与无障碍的积木（taffy、parley 一系、HarfRust、skrifa、tiny-skia、vello_cpu、AccessKit 等） | 都是放行集合内的许可或其组合（逐个见 G 域与 W01，按 crates.io 的读数） | 经放行表逐个登记；都是 0.x，升级是计划内的工作 |
 
 另两点：NumWorks 2021 年起为考试安全只允许官方软件长驻、非官方软件失去考试指示灯等硬件访问（已核对），说明考试与受限模式会改变平台的开放程度，这一点在 H10 与 J 域的开放程度中考虑；研究把 NumWorks 写作“开源”的旧说法已更正，入库文字不再这样写。
@@ -201,7 +207,7 @@ kosmo 以 MIT 发布，代码依赖的许可放行集合是 `plans/kosmo.md:95`�
 - **第一个可用版本。** 真正交到用户手里的是 Nest Hub 的产品界面，它沿用原来的 Flutter 界面、换掉底下的系统；通用的桌面外壳始终停在开发者与实验阶段，最后被废弃。
 - **重写。** Gfx 的 3D 场景图让分组不透明度做不到、让只认 2D 矩形图层的显示硬件难以优化，被 Flatland 取代；多套 UI 栈“让人不确定某个产品上到底跑的是哪份代码”，于是分阶段统一，每次迁移用构建开关与集成测试兜底；Modular、session 到 RFC-0189 三轮才把机制与策略分开；虚拟控制台由 C++ 改写为 Rust 的 Carnelian，要求无闪烁、局部更新与 1 MiB 以内的二进制（检索摘要）。
 - **人力。** 约 400 人（2023 年裁员报道的二手转述，未核对原文）；更替并不是因为人少。
-- **对 kosmo 的教训。** 机制与策略的分界要早写、写准：方向 4 之后分界落在 kosmo 内部（可信核心与策略外壳）与 krepi 的设备服务之间，A2 的 (b) 使显示协议 v0、可信核心纯核心与桌面环境策略核心都在 0.1。只做产品需要的模型：kosmo 的显示模型是 2D 的矩形区域加受限画布，不预留 3D 场景图或自由摆放的窗口特效。一套栈，迁移加开关：主机上只有一套 UI 栈（见 [跨域共同的不变式](#跨域共同的不变式)），后端的替换（作业桩到 krepi 的服务、主机到设备）用开关与同一组集成测试兜底。先做产品界面，桌面兼容最后、可降级：设备首版的外壳只到第一屏（负责人已定，B50），Linux 兼容在 0.8 的最后一个检查点。系统级的小界面可以走窄路径，但不能成为第二个框架：负责人已定的分界中，krepi 0.3 阶段门之前唯一的例外是 krepi 的最小恢复客户端，`plans/kosmo.md:32`「只显示预渲染位图与状态码」。
+- **对 kosmo 的教训。** 机制与策略的分界要早写、写准：方向 4 之后分界落在 kosmo 内部（可信核心与策略外壳）与 krepi 的设备服务之间，A2 的 (b) 使显示协议 v0、可信核心纯核心与桌面环境策略核心都在 0.1。只做产品需要的模型：kosmo 的显示模型是 2D 的矩形区域加受限画布，不预留 3D 场景图或自由摆放的窗口特效。一套栈，迁移加开关：主机上只有一套 UI 栈（见 [跨域共同的不变式](#跨域共同的不变式)），后端的替换（作业桩到 krepi 的服务、主机到设备）用开关与同一组集成测试兜底。先做产品界面，桌面兼容最后、可降级：设备首版的外壳只到第一屏（负责人已定，B50），Linux 兼容在 0.8 的最后一个检查点。系统级的小界面可以走窄路径，但不能成为第二个框架：负责人已定的分界中，krepi 0.3 阶段门之前唯一的例外是 krepi 的最小恢复客户端，`casxi-build@51cefbdc:plans/kosmo.md:32`「只显示预渲染位图与状态码」。
 
 ### Genode
 
@@ -236,7 +242,7 @@ kosmo 以 MIT 发布，代码依赖的许可放行集合是 `plans/kosmo.md:95`�
 - **第一个可用版本。** app_server 约 4 年完成；整个系统 8 年到 alpha、17 年到 beta 1。有固定的目标 API，核心的重写有明确的终点，长尾在驱动、应用与打磨。
 - **重写。** 统一的图层树“没有很好地反映需求”，改为窗口与视图分开的模型；合成至今是结构性议题。
 - **人力。** 志愿者社区加非营利的 Haiku, Inc.，人数未查到。
-- **对 kosmo 的教训。** 有固定目标规格时，重写的核心能按期完成：kosmo 没有外部规格可抄，但应用平台设计已写下视图、焦点、命令与数据流的规则（本文 [跨域共同的不变式](#跨域共同的不变式)），每版的门可以对照它们。“每个区域一块缓冲、由系统合成”要在第一天决定：kosmo 客户端自绘进 surface，由显示服务器合成；框架内部同样按“区域各自绘制到自己的目标、外壳只决定布局”设计。裁剪与线程模型影响多核收益：krepi 0.3 要测四核满载下真实 GUI 的尾延迟，kosmo 的渲染不应依赖一个全局锁串行所有区域；显示服务器至少到 R04 用单线程事件循环加优先队列与分片合成（负责人已定，B30）。外来工具包的程序可以“各带一个服务端”接入：这正是 kosmo 兼容服务的形状，`plans/kosmo.md:20`「每个 Linux 应用（或安全上下文）一个实例，是 kosmo 显示协议的普通客户端，不进可信核心」。
+- **对 kosmo 的教训。** 有固定目标规格时，重写的核心能按期完成：kosmo 没有外部规格可抄，但应用平台设计已写下视图、焦点、命令与数据流的规则（本文 [跨域共同的不变式](#跨域共同的不变式)），每版的门可以对照它们。“每个区域一块缓冲、由系统合成”要在第一天决定：kosmo 客户端自绘进 surface，由显示服务器合成；框架内部同样按“区域各自绘制到自己的目标、外壳只决定布局”设计。裁剪与线程模型影响多核收益：krepi 0.3 要测四核满载下真实 GUI 的尾延迟，kosmo 的渲染不应依赖一个全局锁串行所有区域；显示服务器至少到 R04 用单线程事件循环加优先队列与分片合成（负责人已定，B30）。外来工具包的程序可以“各带一个服务端”接入：这正是 kosmo 兼容服务的形状，`koine@036c1059:plans/kosmo.md:20`「每个 Linux 应用（或安全上下文）一个实例，是 kosmo 显示协议的普通客户端，不进可信核心」。
 
 ### NumWorks
 
@@ -258,7 +264,7 @@ kosmo 以 MIT 发布，代码依赖的许可放行集合是 `plans/kosmo.md:95`�
 
 - **Android 的 View 系统。** 1.0（2008）用 CPU 绘制（日期为常识，未在线核对）；3.0 为平板加入面向硬件加速的 2D 管线，4.0 起对所有应用默认开启；官方的兼容表显示部分绘制操作到 API 18、23、28、29 才在硬件路径上支持，硬件管线起初只为不缩放的绘制而建（已核对）；2021 年 Jetpack Compose 1.0 作为新的原生界面工具包发布，强调与现有 View 的互操作（检索摘要）。教训：GPU 迁移是多年的事，并且会破坏自定义绘制，软件渲染器应一直作为测试的参照实现，两条路径对同一显示列表比对；应用模型比控件工具包长寿，所以稳定承诺分两层，应用模型与平台后端接口先稳定，控件与布局 API 后稳定（B11）。
 - **Druid 到 Xilem。** Druid 仓库建于 2018-11；2022-05 Raph Levien 发表 Xilem 架构；2024-01 的路线图写“Xilem has been perma-experimental since May 2022”，Druid 的主要维护者转去 Xilem 后几乎停止贡献，而 Xilem 仍未追平 Druid，短期重点是 AccessKit（“table stakes, by now”）、以 Taffy 为基础的布局与文档（已核对）；2025-03 的事后总结写一名受资助工程师做一年的计划“wildly optimistic”，大部分时间花在 Masonry 的内部重做（控件存进 arena）（已核对）。教训：继任者没顶上之前，不要放下前任，kosmo 1 条线的任何“重写某一层”都要在旧层仍可用时逐步替换；架构工作的时间不能按冲刺排，kosmo 的框架任务以“某个使用者能完成什么”为判据（共用判据 UC），而不是“某层架构完成”。
-- **TI-Nspire 与 Casio ClassPad。** TI-Nspire 的文档由问题组成、问题含页，变量在同一问题内跨应用共享、问题之间隔离；自 OS 3.0 起第三方以 Lua 脚本扩展，以事件回调与 `platform.window:invalidate()` 触发重画（均为检索摘要）。ClassPad 的 eActivity 把文字行、计算行与可以收起和展开的“应用条带”放进同一份文档（检索摘要）。教训：文档与区域的宿主是平台级的，不是某个应用的，`docs/architecture/application-platform.md:103`「普通变量在同一问题内跨应用共享；问题之间隔离，跨文档复用走显式库导入。」与 TI-Nspire 同构，kosmo 框架提供区域宿主与区域协议（W11、W12），文档服务保存内容（N 域）；第三方扩展可以长期只是一个受限画布加事件回调，CAP-14 的小组件对应这种形态（C13、U15–U18）。
+- **TI-Nspire 与 Casio ClassPad。** TI-Nspire 的文档由问题组成、问题含页，变量在同一问题内跨应用共享、问题之间隔离；自 OS 3.0 起第三方以 Lua 脚本扩展，以事件回调与 `platform.window:invalidate()` 触发重画（均为检索摘要）。ClassPad 的 eActivity 把文字行、计算行与可以收起和展开的“应用条带”放进同一份文档（检索摘要）。教训：文档与区域的宿主是平台级的，不是某个应用的，`casxi-build@51cefbdc:docs/architecture/application-platform.md:103`「普通变量在同一问题内跨应用共享；问题之间隔离，跨文档复用走显式库导入。」与 TI-Nspire 同构，kosmo 框架提供区域宿主与区域协议（W11、W12），文档服务保存内容（N 域）；第三方扩展可以长期只是一个受限画布加事件回调，CAP-14 的小组件对应这种形态（C13、U15–U18）。
 
 ### 跨案例的规律
 
@@ -282,7 +288,7 @@ kosmo 以 MIT 发布，代码依赖的许可放行集合是 `plans/kosmo.md:95`�
 | 教训 | 案例 | 采用的结构中的落点 | 与研究读法的差别 |
 | --- | --- | --- | --- |
 | 每版有具名的使用者，框架只做使用者用到的部分 | NumWorks、SerenityOS、COSMIC；反例 Xilem、OrbTk | 交付计划分配规则第 4 条“地基贴近调用者”与第 10 条“纵切片”（后者设计定，随 ADR-0033 审阅）；共用判据 UC；0.1 的第一个消费者是框架上的一行计算器（U01） | 一致 |
-| 软件渲染先行，并长期保留 | Android、iced、Slint、Haiku、Carnelian | G02 的 CPU 光栅在 0.1；`plans/kosmo-target-scope.md:685`「渲染路径的 kosmo 一侧是客户端 CPU 软件渲染……GPU 路径到 1.0 之后再判断」 | 一致 |
+| 软件渲染先行，并长期保留 | Android、iced、Slint、Haiku、Carnelian | G02 的 CPU 光栅在 0.1；`casxi-build@51cefbdc:plans/kosmo-target-scope.md:685`「渲染路径的 kosmo 一侧是客户端 CPU 软件渲染……GPU 路径到 1.0 之后再判断」 | 一致 |
 | 主机先行、平台层薄、尽早上设备 | SerenityOS、NumWorks、Slint、Flutter | 0.1–0.3 是主机期，框架的平台接口在 0.1 冻结 trait 清单；设备首版是 0.4，与 krepi 0.2 配对（锚 P2、锚 R04） | 研究把设备首版放在第三版；采用的结构多一个主机版，因为 A2 的 (b) 把显示栈主体前移进 0.1，0.2 承接显示栈的其余部分与框架交互扩展，0.3 是数学组件 |
 | 机制与策略的分界早写、写准 | Genode、Fuchsia | 显示协议 v0（暂定）、可信核心纯核心与桌面环境策略核心在 0.1（A2 的 (b)）；分界、协议路线与停止键路径已由 casxi-build PR #263 登记为 krepi 任务的已定输入（A13 的 (a)）；GUI 威胁模型 ADR 在 0.2（B54） | 研究写于方向 4 之前，把分界放在 kosmo 外壳与 krepi 显示服务之间；按方向 4 改读为 kosmo 内部与 krepi 设备服务之间 |
 | 一套栈 | Fuchsia、COSMIC、SerenityOS | 主机上只有一套 UI 栈，主机窗口只经嵌套服务器出现；外壳与系统应用用公开框架写（B48） | 研究的 0.1 只有无头与行模式终端两个主机后端，采用的 0.1 另有显示服务器客户端后端与嵌套服务器，主机窗口库进放行表（A2 的 (b)） |
@@ -329,7 +335,7 @@ kosmo 以 MIT 发布，代码依赖的许可放行集合是 `plans/kosmo.md:95`�
 | Linux 桌面程序的显示兼容归谁 | 前一批：归 krepi 的 Linux 兼容层；后一批：归 kosmo | 显示兼容归 kosmo（J07–J13，类比 XWayland），Linux ABI 的机制（AF_UNIX 与描述符传递、共享内存、epoll 等）仍归 krepi 0.5「Linux 兼容」 | 负责人已定（方向 4、A10 的 (a)）；兼容服务在另立的兼容与移植仓库，任务编为 kosmo 当时版本的任务（设计 Q3 的 (a)） |
 | Qt、GTK 的原生移植 | 一份研究把它留作 krepi 在移植仓库中的目标；职责划分研究推荐不再作原生移植目标 | kosmo 成为框架之后，成熟框架的程序经兼容服务以未修改的二进制运行 | 负责人已定（A10 的 (a)），ADR-0033 修订 ADR-0007 决策 5 的读法；Qt QPA 视需求在 1.0 之后 |
 | 一页多应用的组合方式 | 职责划分研究初稿推荐同进程宿主，核对应用模型研究与 GUI 平台研究后改为跨进程区域；候选另有宿主嵌套视口 | 每个区域是提供方应用自己的 surface，由桌面环境平铺；同进程只用在单个应用内部 | 负责人已定（B45）；跨进程区域在 0.5，嵌入插槽（S06）只在组合方式改为嵌入时需要 |
-| 依赖规则 | 写于方向 5 之前的研究引用“不用 git 与 path 依赖” | 工作区成员之间可以用 path 依赖；外部依赖只用 crates.io 上精确锁定的包，不用 git 依赖，不依赖 krepi 的 crate | 负责人已定（方向 5），`plans/kosmo.md:35` 已按此改写 |
+| 依赖规则 | 写于方向 5 之前的研究引用“不用 git 与 path 依赖” | 工作区成员之间可以用 path 依赖；外部依赖只用 crates.io 上精确锁定的包，不用 git 依赖，不依赖 krepi 的 crate | 负责人已定（方向 5），`koine@036c1059:plans/kosmo.md:35` 已按此改写 |
 | 兼容服务的位置 | crate 布局研究：第四个产品工作区、另立仓库或并入框架工作区三个候选；分层综合的原稿推荐第四个工作区并“到拆仓触发时复核”，后改正为另立仓库，因为兼容服务入库时触发即成立 | 首次入库即在另立的兼容与移植仓库 | 负责人已定（A10 子项 (i) 的 (b)）；任务的编号与执行按设计 Q3 的 (a)，仓库在 0.8 实例化时由该版的 ADR 建立 |
 | 框架路线 | GUI 框架研究推荐在基础构件上自建；案例研究推荐自建应用模型与组件、中层与叶子用独立 crate 组装；GUI 平台研究比较过含 Slint 在内的现成工具包，Slint 被许可挡住 | 三者的推荐同形 | 负责人已定（A3 的 (a)），复核条件是 Masonry 发布带 CPU 渲染的版本 |
 | 第一方应用的仓库与取用方式 | 一份研究推荐 kamp、kyklo、krino 以 submodule 锁定 kosmo 的标签（不需要发布授权）；另几份推荐经 crates.io 发布 | 框架、桌面环境与核心第一方应用在 kosmo；kamp、kyklo、krino 留在各自仓库 | 负责人已定（A9 的 (a)）：经 crates.io 取用，首次发布随 SDK 第一层、每次由负责人授权 |

@@ -1,10 +1,17 @@
+---
+kind: research
+date: 2026-11-11
+baseline: [kyto@69c5268, casxi-build@c7bdb98]
+codes: [W01, W02, W03, W04, W05, W06, W07, W08, W09, W10, W11, W12, W13, W14, W15, W16, W17]
+---
+
 # kyto 目标域 W：电源与热
 
 整理日期：2026-11-11（America/Los_Angeles）。本文展开 [kyto 目标全集](../../../plans/kyto-target-scope.md#w-电源与热) 中 W 域的 17 个代码（W01–W17）：每个代码一节，写功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项。代码的名称、归属、拆分与版本落点以目标全集为准，本文的“版本落点”一项只照录。本文是候选研究，不代表方案已被采纳、器件已选定或任何功能已验收；文中的器件型号只作研究举例，每处不超过 3 个，不是候选清单，也不是推荐，选型、采购与询价都不由本文触发（`casxi-build@c7bdb98:plans/kyto.md:55`「任务不采购、不下单、不建供应商账户、不发询价或索样请求」）。负责人已定的事项写作“负责人 2026-11-11 已定（题号）”，决定与理由记在 [ADR-0039](../../decisions/0039-kyto-form-families-and-cm5-platform.md) 与 [ADR-0041](../../decisions/0041-kyto-long-term-plan.md#决策)；负责人 2026-11-11 整体接受的研究 B 组推荐默认写作“推荐默认（DBnn，ADR-0041 决策 43）”；作为评审意见交 0.1 决策任务开工记录的（DB68、DB78、DB86、DB90 等）写明交给哪个开工记录，由它纳入或拒绝，不改判据；起草时自定、随 ADR-0041 审阅的写“设计定，随 ADR-0041 审阅”；其余都是研究的推荐或研究的判断。研究编号（A 题号、DB、RK、事实键 F3C、F3B、g3 的 P、B 等）照研究录入，含义见 [共用约定页](../kyto-target-foundations.md#出处题号与研究编号)。
 
 研究按翻盖领先写，本文按负责人所定的横握领先（负责人 2026-11-11 已定 A29，[ADR-0039](../../decisions/0039-kyto-form-families-and-cm5-platform.md) 决策 2）改读：研究写的落点、供给与顺延的指向都按两线对调重写，各代码的“版本落点”一项注明研究写法与目标全集的差别。研究中的 0.1 任务号按两族改读：横握是 `kyto/0.1/E00/T00`、`kyto/0.1/E00/T01`、`kyto/0.1/M00/T01`，翻盖是 `kyto/0.1/E00/T03`、`kyto/0.1/E00/T04`、`kyto/0.1/M00/T02`，电源 `kyto/0.1/E00/T02` 一份覆盖两族；研究写的“0.1 共 12 个任务、阶段门 8 份 ADR”与更早的“锚 Y1 等五份 ADR”读作 14 个任务、9 份 ADR。研究的 W01–W12 按 Pi 5 整板写，两族都改用 CM5 加 kyto 自研载板之后（负责人 2026-11-11 已定 A08、A30，ADR-0039 决策 3），按 Pi 5 整板写的产品内容作废，只对开发板与 HIL 保留，各节写明作废了什么。实现现状：kyto main@`69c5268` 没有电源与热的设计文件；`kyto/0.1/E00/T02` 未开工。
 
-内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按 main@`c7bdb98` 核对；本次计划变更（ADR-0041）同时改动的文件（交付计划、0.1 阶段计划与状态页、目标全集、krepi 与 kosmo 的目标全集、接口清单、路线图与旧 ADR）引的是改动之前的原文，写作 `casxi-build@c7bdb98:路径:行`；kyto 仓库写作 `kyto:路径:行`（kyto main@`69c5268`）。CM5 与 Pi 5 的平台事实只在 [硬件平台契约的 CM5 一节](../../architecture/hardware-platform.md#cm5) 一处列表，本文链接它，照录其核对标注；研究另查到、该页没有的事实留在本文，标原核对等级。外部资料按代码分组列在文末参考文献，写机构或作者、题名、年份、URL 与查询日期，并照研究时的记录标注：“已核对”指在线读过所引原文；“部分核对”指只读到部分页面，或经抓取工具的摘要读到；“检索摘要”指只读到检索结果、商店页、论坛或二手转述；“未核对”指凭通行资料列出，原文未读。正文中的外部数值后括注核对标注，标注不升级成事实；查不到的器件参数、尺寸或认证要求写“未知”；研究没有覆盖的写“研究未覆盖”。“研究推算”写算法与假设，“研究假设”是为推算而取、没有出处的数值，“算例”是为说明公式而取的数值，三者都不是候选、预算或目标。
+内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按 main@`c7bdb98` 核对（本段内部引用的写法与读法只管 2026-11-28 之前已有的引文；此后新写的不论引哪个仓库都逐处钉提交，见共用约定的[出处、题号与研究编号](../kyto-target-foundations.md#出处题号与研究编号)）；本次计划变更（ADR-0041）同时改动的文件（交付计划、0.1 阶段计划与状态页、目标全集、krepi 与 kosmo 的目标全集、接口清单、路线图与旧 ADR）引的是改动之前的原文，写作 `casxi-build@c7bdb98:路径:行`；kyto 仓库写作 `kyto:路径:行`（kyto main@`69c5268`）。CM5 与 Pi 5 的平台事实只在 [硬件平台契约的 CM5 一节](../../architecture/hardware-platform.md#cm5) 一处列表，本文链接它，照录其核对标注；研究另查到、该页没有的事实留在本文，标原核对等级。外部资料按代码分组列在文末参考文献，写机构或作者、题名、年份、URL 与查询日期，并照研究时的记录标注：“已核对”指在线读过所引原文；“部分核对”指只读到部分页面，或经抓取工具的摘要读到；“检索摘要”指只读到检索结果、商店页、论坛或二手转述；“未核对”指凭通行资料列出，原文未读。正文中的外部数值后括注核对标注，标注不升级成事实；查不到的器件参数、尺寸或认证要求写“未知”；研究没有覆盖的写“研究未覆盖”。“研究推算”写算法与假设，“研究假设”是为推算而取、没有出处的数值，“算例”是为说明公式而取的数值，三者都不是候选、预算或目标。
 
 ## 域概览
 
@@ -38,7 +45,7 @@ W 域负责从整机外部的 USB-C 输入，经电池与 5 V 供电轨到 CM5 �
 - **测量、执行与采购。** 手工测量的原始文件全放项目组工件目录，记录写文件名与 SHA-256，kyto 只入汇总表（A16，ADR-0041 决策 37）。动手的执行人：目前没有指定的人，动手步骤由负责人执行；要负责人以外的人的判据在该版实例化之前补人，补不到时记 NOT RUN 并交负责人（负责人 2026-11-11 答，ADR-0041 决策 14）。采购不设上限，每次采购单独按 TS-11 授权（负责人 2026-11-11 答，ADR-0041 决策 15）。
 - **合规。** 合规就绪，不申请认证（A17，ADR-0041 决策 10）；1.0 自用并公开设计（A10，ADR-0041 决策 9），对外分发只作条件内容，不展开。
 - **0.1 的电源选型任务。** `casxi-build@c7bdb98:plans/kyto-0.1.md:110`（`kyto/0.1/E00/T02`）已按 CM5 与两族写：D1 写每个候选的化学体系、串数、两族的放法与容量、「两族的串数与电池组接口能否一致」、保护电路所在的一级、充电器与电量计，以及「经 kyto 载板向 CM5 供电的路径与电压、电流能力，并与 CM5 的官方供电要求对照」，含 5 V、2.5 A 预算加载板 5 V 负载的合计与「对外 USB 口的电流由谁限」；D2 写关机流程中「`PMIC_EN`、`PWR_Button` 与 5 V 切断的先后」，三种状态的标称电流与「RTC 备用电源（`VBAT`）的来源」；D3「0.1 不测量，续航只写由容量与待测功耗推出的算式，两族各一式，不写数值目标」，另写运输负担三项与两种更换方式的代价；D5 授权电池样件时写定处置规则，前提是两份形态 ADR 都已合入。
-- **krepi 一侧。** `krepi/0.1/F01/T05` 的电源管理架构（`plans/krepi-0.1.md:249`「覆盖电量、充电状态、背光、自动休眠、CPU 空闲与低电保存关机六项」）；krepi 0.2 的最小温控切片在 Pi 5 与 CM5 上各一份（`casxi-build@c7bdb98:plans/krepi-target-scope.md:287`「含最小温控切片（SoC 温度与 RP1 PWM 风扇）」，`:288` 的「CM5 四核的最小温控切片」）；0.3 的电源服务（`:314`「电源管理服务：电量、充电、背光、自动休眠、低电保存关机；热策略、EL1 CPU idle 与经 mailbox 的固定档位频率策略；硬件看门狗；PSCI SYSTEM_RESET 与 SYSTEM_OFF 作为受权调用」），同一行写明「`PMIC_EN` 是载板一级的硬关断与外部复位，只在 krepi 关机完成后由载板或其微控制器拉低，krepi 不驱动它；载板怎样判断关机已完成，由 kyto 载板与电源选型 ADR 定」；整机验收（`:318`「整机热、电源与能耗（空闲、交互、四核满载）；R05/R06 使用场景下的保存、恢复、输入可靠性与实际续航」，整机收据在横握整机样机上取得）。
+- **krepi 一侧。** `krepi/0.1/F01/T05` 的电源管理架构（`casxi-build@c7bdb985:plans/krepi-0.1.md:249`「覆盖电量、充电状态、背光、自动休眠、CPU 空闲与低电保存关机六项」）；krepi 0.2 的最小温控切片在 Pi 5 与 CM5 上各一份（`casxi-build@c7bdb98:plans/krepi-target-scope.md:287`「含最小温控切片（SoC 温度与 RP1 PWM 风扇）」，`:288` 的「CM5 四核的最小温控切片」）；0.3 的电源服务（`:314`「电源管理服务：电量、充电、背光、自动休眠、低电保存关机；热策略、EL1 CPU idle 与经 mailbox 的固定档位频率策略；硬件看门狗；PSCI SYSTEM_RESET 与 SYSTEM_OFF 作为受权调用」），同一行写明「`PMIC_EN` 是载板一级的硬关断与外部复位，只在 krepi 关机完成后由载板或其微控制器拉低，krepi 不驱动它；载板怎样判断关机已完成，由 kyto 载板与电源选型 ADR 定」；整机验收（`:318`「整机热、电源与能耗（空闲、交互、四核满载）；R05/R06 使用场景下的保存、恢复、输入可靠性与实际续航」，整机收据在横握整机样机上取得）。
 - **热与阈值的先后。** `casxi-build@c7bdb98:plans/kyto-target-scope.md:33`「热设计是 krepi 温控阈值的前提」；`casxi-build@c7bdb98:plans/krepi-target-scope.md:528`「热设计决定温控阈值的前提」。
 - **测量与实验台。** `casxi-build@c7bdb98:docs/decisions/0036-kyma-into-kyto-and-hil.md:119`「kyto 自己的样件验收与电源测量用同一套实验台」；0.2 起单主机两实例（Pi 5 与 CM5IO），整机实例横握 0.3、翻盖 0.4（A15，ADR-0041 决策 35）。
 
@@ -64,7 +71,7 @@ flowchart LR
     MEAS -.-> BAT
 ```
 
-**需求来源。** 接口清单 IF-07 的 hardware 与 mechanical 一侧：`casxi-build@c7bdb98:docs/architecture/interfaces.md:17`「整机经 kyto 载板向 CM5 供电（5 V、`PMIC_EN`、电源按钮）；温度/风扇策略与负载测量；电量、保存/关机、断电/再上电、按钮和接口位置」；IF-09 中与热有关的部分：`:19`「CM5 与 kyto 载板的板边/固定孔、堆高、端口、散热件/风扇」；IF-20 的硬件部分：`:30`「持续热/能耗及测量环境」；产品能力 CAP-18：`docs/product/capabilities.md:55`「断电、低电量、升级中断和恢复分别以真机证据验收；TI 的续航数值不作为 casxi 指标」；CAP-23 对热的间接要求：`docs/product/capabilities.md:78`「计算满载时保留 GUI/输入/停止预算」；路线图 R05：`casxi-build@c7bdb98:plans/roadmap.md:20`「接线原型与尺寸先验证；制板后分别记录电气、试装及真实电源流程结果」，R06：`:21`「按明确使用场景验证保存、恢复、输入可靠性和实际续航，记录未覆盖项」；平台契约：`docs/architecture/hardware-platform.md:56`「裸机下风扇、温度和电源按钮管理也需要驱动/策略，不因板卡自带接口而自动具备。便携计算器目标保留，尺寸和续航指标尚未冻结。」
+**需求来源。** 接口清单 IF-07 的 hardware 与 mechanical 一侧：`casxi-build@c7bdb98:docs/architecture/interfaces.md:17`「整机经 kyto 载板向 CM5 供电（5 V、`PMIC_EN`、电源按钮）；温度/风扇策略与负载测量；电量、保存/关机、断电/再上电、按钮和接口位置」；IF-09 中与热有关的部分：`:19`「CM5 与 kyto 载板的板边/固定孔、堆高、端口、散热件/风扇」；IF-20 的硬件部分：`:30`「持续热/能耗及测量环境」；产品能力 CAP-18：`casxi-build@c7bdb985:docs/product/capabilities.md:55`「断电、低电量、升级中断和恢复分别以真机证据验收；TI 的续航数值不作为 casxi 指标」；CAP-23 对热的间接要求：`casxi-build@c7bdb985:docs/product/capabilities.md:78`「计算满载时保留 GUI/输入/停止预算」；路线图 R05：`casxi-build@c7bdb98:plans/roadmap.md:20`「接线原型与尺寸先验证；制板后分别记录电气、试装及真实电源流程结果」，R06：`:21`「按明确使用场景验证保存、恢复、输入可靠性和实际续航，记录未覆盖项」；平台契约：`casxi-build@c7bdb985:docs/architecture/hardware-platform.md:56`「裸机下风扇、温度和电源按钮管理也需要驱动/策略，不因板卡自带接口而自动具备。便携计算器目标保留，尺寸和续航指标尚未冻结。」
 
 **与目标全集条目的对应。** W 域的代码分在 [目标全集的条目](../../../plans/kyto-target-scope.md#条目) 中：「器件比较与选型」（W01、W09、W17；已实例化为 `kyto/0.1/E00`，电源一份 `kyto/0.1/E00/T02`）、「样件验收」（W01–W03）、「电源原型与测量」（W02–W11、W13、W16、W17）、「CM5 核心与起步载板」（W16）、「CM5 载板首版」（W02–W07、W13、W16）、「装配与散热」（W10）、「耐用性、可靠性与人机工程」（W06）、「合规就绪」（W12）、「测量仪器与方法」（W08）与「配件」（W15）。W14 不属任何条目，只在 1.0 之后登记。
 
@@ -73,7 +80,7 @@ flowchart LR
 ## 域内共同约定
 
 - **标称与实测分列。** 买来的器件的参数与尺寸只取自引用的规格书、说明或图纸，实测值另列（`kyto:docs/scope.md:119`–`:121`「Every parameter or nominal dimension of a bought part comes from a cited datasheet, specification or drawing; measured values are recorded apart from nominal values.」）；每份测量记录写明设计或模型提交、板卡、样件或器件的编号、仪器与方法（`casxi-build@c7bdb98:plans/kyto.md:78`「标称值与实测值分列」）。
-- **额定值与预算不是持续耗电。** `kyto:docs/scope.md:125`–`:128`「The rating of the recommended supply is not the device's continuous consumption. A successful boot does not show that a supply path carries full load; its rating, voltage drop, heating and USB-C negotiation are checked separately.」CM5 的 5 V、2.5 A 是电源设计的预算，不是耗电（[硬件平台契约](../../architecture/hardware-platform.md#cm5)，已核对）；Pi 5 实验台一侧同理：`docs/architecture/pi5-relay-control.md:21`「启动成功不能证明 5A 满载能力」。
+- **额定值与预算不是持续耗电。** `kyto:docs/scope.md:125`–`:128`「The rating of the recommended supply is not the device's continuous consumption. A successful boot does not show that a supply path carries full load; its rating, voltage drop, heating and USB-C negotiation are checked separately.」CM5 的 5 V、2.5 A 是电源设计的预算，不是耗电（[硬件平台契约](../../architecture/hardware-platform.md#cm5)，已核对）；Pi 5 实验台一侧同理：`casxi-build@c7bdb985:docs/architecture/pi5-relay-control.md:21`「启动成功不能证明 5A 满载能力」。
 - **接口不是功能。** `kyto:docs/scope.md:123`–`:124`「A connector is not a working function: the fan, the temperature readings and the power button need drivers and a policy in krepi.」W 域交付的风扇接口、测温点与按钮线，只有 krepi 的驱动与策略到位后才是功能。
 - **机制、阈值与呈现分开。** kyto 交付信号、默认安全行为与实测数据；阈值与动作（低电量在多少时保存、过热时降到哪一档）由负责人的 ADR 定，krepi 执行（`casxi-build@c7bdb98:plans/krepi-target-scope.md:314` 的前提「过热阈值与降级动作的负责人 ADR」）；呈现在 kosmo（`casxi-build@c7bdb98:plans/kosmo-target-scope.md:544`「背光的机制与自动休眠的执行在 krepi 电源服务……亮度与熄屏的策略在 kosmo」）。
 - **安全不依赖操作系统。** 过充、过放、过流、短路与温度保护，强制断电，以及翻盖合上时关背光（推荐默认，DB83，ADR-0041 决策 36），都在硬件或电源控制一侧完成；krepi 不运行、卡死或尚未启动时，这些保护照样有效。krepi 只能在保护之内调整（例如降低充电电流），不能放宽。
@@ -246,7 +253,7 @@ flowchart LR
 **接口与结果**
 
 - **硬件信号。** 充电芯片的 I²C 与中断线到 CM5；所接器件经 CM5 的哪条路径（BCM2712 或 RP1 的控制器、引脚与总线）由选型提案的 D2 写明，作为 krepi 的输入（`casxi-build@c7bdb98:plans/kyto-target-scope.md:83`「kyto 一侧只给出所接器件经 CM5 的哪条路径（BCM2712 或 RP1 的控制器、引脚与总线；开发板 Pi 5 上不同的另行写明）」）；这些线在 CM5 断电时为高阻（W16）；NTC 贴在电芯上；PD 控制器的状态。
-- **交给 krepi 的状态（候选字段）。** 输入是否存在；协商结果（电压、电流、是否 PD）；充电阶段（预充、恒流、恒压、完成、暂停、故障）；暂停与故障的原因（低温、高温、定时到期、输入过压、电池过压、芯片热调节）；电池净电流的方向。krepi 的六项含“充电状态”（`plans/krepi-0.1.md:249`）。
+- **交给 krepi 的状态（候选字段）。** 输入是否存在；协商结果（电压、电流、是否 PD）；充电阶段（预充、恒流、恒压、完成、暂停、故障）；暂停与故障的原因（低温、高温、定时到期、输入过压、电池过压、芯片热调节）；电池净电流的方向。krepi 的六项含“充电状态”（`casxi-build@c7bdb985:plans/krepi-0.1.md:249`）。
 - **安全默认值。** 充电芯片上电后的默认设定必须在没有主机时安全地充电（死电池、关机充电）；krepi 只调整，不承担安全。
 - **器件举例（不是候选，≤3）。** BQ25792（1–4 节升降压充电器，内含 16 位 ADC 与 NVDC 电源路径，检索摘要）；Pocket Reform 用的 MP2650 一类 2 节充电器（型号已核对，参数未读）；uConsole 用的 PMU 类单芯片（检索摘要）。
 
@@ -293,7 +300,7 @@ flowchart LR
 
 **功能描述**
 
-估计并报告电池的剩余电量（百分比与能量）、电压、电流（带方向）、温度、健康度与循环次数；在阈值处发出告警（低电量、临界电量、温度）；在断电与换电池之后正确恢复，或明确报告“未知”。输出是给 krepi 电源管理服务的读数与告警线：krepi 决定在多少电量时做什么（`plans/krepi-0.1.md:249` 的“电量”与“低电保存关机”），kosmo 显示（`casxi-build@c7bdb98:plans/kosmo-target-scope.md:766`）。续航预测的模型在 W09，异常断电的预警在 W06，本节只管电量计本身与读数的含义。
+估计并报告电池的剩余电量（百分比与能量）、电压、电流（带方向）、温度、健康度与循环次数；在阈值处发出告警（低电量、临界电量、温度）；在断电与换电池之后正确恢复，或明确报告“未知”。输出是给 krepi 电源管理服务的读数与告警线：krepi 决定在多少电量时做什么（`casxi-build@c7bdb985:plans/krepi-0.1.md:249` 的“电量”与“低电保存关机”），kosmo 显示（`casxi-build@c7bdb98:plans/kosmo-target-scope.md:766`）。续航预测的模型在 W09，异常断电的预警在 W06，本节只管电量计本身与读数的含义。
 
 归属是共用核心：电量计在载板的核心块上，或在电池组一侧（两种放法见工程要点）；两族串数一致时共用，否则按族（W17）。电量计由电池常供电，接到 CM5 GPIO 的 I²C 与告警线在 CM5 断电时须为高阻，要用隔离器件或由电源控制切断（研究 cwn W03；W16 的反灌约束）。
 
@@ -375,7 +382,7 @@ W01 的构型（单节或多节、电池组侧还是系统侧）；W02（部分�
 
 归属是共用核心：5 V 转换器是两族同一设计的电路块，额度取两族中较大的需求，对外 USB 的限流参数按族（研究 ffb §4.1）。
 
-研究按 Pi 5 整板写的三种注入点（经 Pi 5 的 USB-C、经 40 针的 5 V 引脚、经板底测试点）与“载板按 HAT+ 规范作 Power HAT+”一行，对产品作废（A08 (c)，研究 v3 §1.3），只对开发板保留：实验台上的 Pi 5 照旧经 USB-C 由官方电源供电（`docs/architecture/pi5-relay-control.md:17`）；g3 已按一手原文核对这几种方式的判据（P02–P08，已核对），40 针 5 V 引脚的额定电流仍未知（P07）。DB29（设备模式要空出 Pi 5 的 USB-C、改经 40 针供电）同样对产品作废，产品的设备模式在 DWC2 口（DB84，C19、C20）。
+研究按 Pi 5 整板写的三种注入点（经 Pi 5 的 USB-C、经 40 针的 5 V 引脚、经板底测试点）与“载板按 HAT+ 规范作 Power HAT+”一行，对产品作废（A08 (c)，研究 v3 §1.3），只对开发板保留：实验台上的 Pi 5 照旧经 USB-C 由官方电源供电（`casxi-build@c7bdb985:docs/architecture/pi5-relay-control.md:17`）；g3 已按一手原文核对这几种方式的判据（P02–P08，已核对），40 针 5 V 引脚的额定电流仍未知（P07）。DB29（设备模式要空出 Pi 5 的 USB-C、改经 40 针供电）同样对产品作废，产品的设备模式在 DWC2 口（DB84，C19、C20）。
 
 不做的：CM5 模块上 PMIC 之后的各电源轨（属模块）；载板上的电源树与各负载的供电来源、“电源状态 × 电源轨”表（C03）；按钮与时序（W05、W16）；功耗的测量口径（W08）。
 
@@ -384,8 +391,8 @@ W01 的构型（单节或多节、电池组侧还是系统侧）；W02（部分�
 - **CM5 的官方数字（已核对，[硬件平台契约](../../architecture/hardware-platform.md#cm5) 的“供电与时序”一行）。** 电源预算、典型电流与模块对外的 3.3 V、1.8 V 额度见该行；本节的 5 V 轨按其中 5 V 2.5 A 的预算算。该页没有的一条：数据手册另写带约 2 A 负载时宜在 4.9 V 以上（研究 cwn 转引数据手册 §5.1，已核对）。
 - **5 V 轨的负载（研究推算，研究 cwn §8.1）。** CM5 ≤2.5 A；对外 USB 0.5–1.2 A（上限由 C19 与形态 ADR 定，1.2 A 取 CM5IO 的参照）；键盘控制器 ≤0.1 A；风扇 0.1–0.2 A（未选型，研究假设）；其他 0.1 A。合计约 3.3–4.1 A，5.1 V 时约 17–21 W；背光若直接取自电池另计 1–3 W（研究假设）。研究的判断：CM5 让模块本身的峰值比 Pi 5 整板的 5 V 5 A 建议降了一半，但整机 5 V 转换器仍是 4 A 级，能否降到 3 A 级取决于对外 USB 的额度是否收窄。横握与翻盖共用核心时同此（研究 ffb §2.3）。
 - **CM5IO（已核对，[硬件平台契约](../../architecture/hardware-platform.md#cm5) 的“官方 CM5 IO Board”一行）。** 经 J11 的 USB-C 协商或经 J8 接外部 5 V，两个 USB 3.0 口由板上合计限流，数值见该行；上一条对外 USB 的 1.2 A 即取自它。0.2 的供电轨原型接 J8（W11）。
-- **负例：CC 不接时的警告。** 5 V 由载板转换器供给、没有 PD 协商时，CM5 报电源不足 5 A；在 EEPROM 写 `PSU_MAX_CURRENT` 报电源能力后，固件跳过协商、按所写电流对待电源（`docs/architecture/hardware-platform.md:54`）。这一设定不增加物理供电能力（X1200 对 Pi 5 的同一设定的提醒，已核对）。
-- **负例：启动成功不等于能带满载。** `docs/architecture/pi5-relay-control.md:21`「启动成功不能证明 5A 满载能力」；载板路径同样要按满载单独核验。
+- **负例：CC 不接时的警告。** 5 V 由载板转换器供给、没有 PD 协商时，CM5 报电源不足 5 A；在 EEPROM 写 `PSU_MAX_CURRENT` 报电源能力后，固件跳过协商、按所写电流对待电源（`casxi-build@c7bdb985:docs/architecture/hardware-platform.md:54`）。这一设定不增加物理供电能力（X1200 对 Pi 5 的同一设定的提醒，已核对）。
+- **负例：启动成功不等于能带满载。** `casxi-build@c7bdb985:docs/architecture/pi5-relay-control.md:21`「启动成功不能证明 5A 满载能力」；载板路径同样要按满载单独核验。
 - **负例：连接器触点。** 板对板连接器的一家零售页写每触点 300 mA（检索摘要），与 6 个 5 V 脚承载 2.5 A 不相符，要读 Amphenol 的原始数据手册（研究 cwn 的 F3C-20，RK34）。
 - **负例：测量本身造成欠压。** 串在 5 V 上的功率计有内阻，几安时它的压降可能把 CM5 输入推到 4.75 V 附近（见理论基础），测得的“欠压”是测量造成的。
 
@@ -403,7 +410,7 @@ W01 的构型（单节或多节、电池组侧还是系统侧）；W02（部分�
 - **CM5IO。** 官方 IO 板自己对两个 USB 3.0 口合计限流，是“USB 下游电流由载板管理”的官方做法（已核对，见示例与硬件平台契约的“官方 CM5 IO Board”一行）。
 - **MNT Pocket Reform。** 常开的系统控制器开关整机的各电压轨，并能按需硬复位主处理器（已核对）。
 - **Pi 5 整板的 UPS 板（只作开发板一侧与电流量级的先例）。** Geekworm X1200 装在 Pi 5 下方，经弹簧针供电，留出 40 针排针；输出 5.1 V ±5%、最大 5 A；检测不到 Pi 5 时 3 秒内自行关断（已核对）。SupTronics X1203 与 DFRobot FIT0992 都标最大输出 5.1 V 5000 mA（检索摘要）。
-- **实验台的经验。** `docs/architecture/pi5-relay-control.md:17` 写明开关组件必须保留 CC/PD 协商与地连接，使应切断的 VBUS 通路全部经过触点；同页第 21 行要求单独核验整条路径的额定值、压降、发热与 CC/PD 行为。
+- **实验台的经验。** `casxi-build@c7bdb985:docs/architecture/pi5-relay-control.md:17` 写明开关组件必须保留 CC/PD 协商与地连接，使应切断的 VBUS 通路全部经过触点；同页第 21 行要求单独核验整条路径的额定值、压降、发热与 CC/PD 行为。
 
 **接口与结果**
 
@@ -462,14 +469,14 @@ W01 的构型（单节或多节、电池组侧还是系统侧）；W02（部分�
 
 归属是共用核心。CM5 把按钮与关断信号放在连接器上：`PWR_Button`（脚 92，内部上拉到 5 V）在关机状态下短拉即开机，运行中短拉经 BCM2712 的 GPIO20（低有效）交给操作系统，设备树作 `KEY_POWER` 事件，受控关机由操作系统做，长拉由 PMIC 强制关机（时长数据手册写超过 5 s，迁移说明写 7 s）；外部复位要用 `PMIC_EN`（[硬件平台契约](../../architecture/hardware-platform.md#cm5)，已核对）。翻盖的合盖是输入之一（W13）。信号与时序的约定写在 W16，本节只写状态与流程。研究按 Pi 5 整板写的 J2 焊盘、`WAIT_FOR_POWER_BUTTON` 与 `WAKE_ON_GPIO` 对产品作废（A08 (c)；CM5 上 `WAKE_ON_GPIO` 不相关、`WAIT_FOR_POWER_BUTTON` 只适用于自 Pi 5 起的旗舰型号，研究 cwn 的 F3C-18，已核对），只对 Pi 5 开发板保留。
 
-分工：kyto 交付按钮线、电源状态信号、断电电路与强制断电；krepi 交付关机的编排——`krepi/0.1/F01/T05` D2「低电保存关机的顺序写明文档保存边界、服务停止顺序与断电前的确认」（`plans/krepi-0.1.md:249`），0.3 的电源服务「完成存储提交后，经 PSCI SYSTEM_OFF 交给固件关断」，`PMIC_EN`「只在 krepi 关机完成后由载板或其微控制器拉低，krepi 不驱动它」（`casxi-build@c7bdb98:plans/krepi-target-scope.md:314`）；kosmo 在关机准备时请各任务提交（`casxi-build@c7bdb98:plans/kosmo-target-scope.md:906`「关机准备时外壳请各任务提交，低电保存」，H11）。不做的：低电量触发的阈值（krepi 的策略与负责人决定）；异常断电（W06）；定时唤醒（W07）。
+分工：kyto 交付按钮线、电源状态信号、断电电路与强制断电；krepi 交付关机的编排——`krepi/0.1/F01/T05` D2「低电保存关机的顺序写明文档保存边界、服务停止顺序与断电前的确认」（`casxi-build@c7bdb985:plans/krepi-0.1.md:249`），0.3 的电源服务「完成存储提交后，经 PSCI SYSTEM_OFF 交给固件关断」，`PMIC_EN`「只在 krepi 关机完成后由载板或其微控制器拉低，krepi 不驱动它」（`casxi-build@c7bdb98:plans/krepi-target-scope.md:314`）；kosmo 在关机准备时请各任务提交（`casxi-build@c7bdb98:plans/kosmo-target-scope.md:906`「关机准备时外壳请各任务提交，低电保存」，H11）。不做的：低电量触发的阈值（krepi 的策略与负责人决定）；异常断电（W06）；定时唤醒（W07）。
 
 **示例**
 
 - **CM5IO 上的原型。** CM5IO 的 J2 跳线引出 `PMIC_ENABLE`（第 12 脚）与开关机按钮（第 13–14 脚）（已核对，[硬件平台契约](../../architecture/hardware-platform.md#cm5)）；0.2 的按钮与关机流程先在这里做（W11 第 4 轮），再上起步载板。
 - **正常关机。** 用户短按 → `PWR_Button`（经电源控制或直接）→ 操作系统收到 `KEY_POWER` → krepi 通知 kosmo，kosmo 请各任务提交 → krepi 保存、停止服务，经 PSCI SYSTEM_OFF 交给固件关断 → PMIC 的输出关闭（`POWER_OFF_ON_HALT` 默认 1，已核对）→ 电源控制看到“已停机”的确认（CM5 的 3.3 V 输出消失，研究的推断，未核对）→ 等一段稳定时间后拉低 `PMIC_EN` 或切断 5 V 轨。
 - **负例：krepi 卡死。** 关机请求后 CM5 一直不停机：电源控制在超时后强制切断并记录“强制断电”；或用户长按，由 PMIC 强制关机。未保存的内容由 krepi 的存储栈的断电恢复处理（`casxi-build@c7bdb98:plans/krepi-target-scope.md:313`「断电恢复」）。
-- **负例：只有按钮不能断电。** 只接 `PWR_Button` 而没有外部断电电路，“关”就是软件关机，约 3 mA 的耗电一直在（W07），也就没有“真正的断电”（`kyto:docs/scope.md:77`）。开发板上的同一教训：`docs/architecture/pi5-relay-control.md:19`「J2 干接点仅模拟按钮，释放按钮并不切断 USB-C 电源，不能充当冷断电证据。」
+- **负例：只有按钮不能断电。** 只接 `PWR_Button` 而没有外部断电电路，“关”就是软件关机，约 3 mA 的耗电一直在（W07），也就没有“真正的断电”（`kyto:docs/scope.md:77`）。开发板上的同一教训：`casxi-build@c7bdb985:docs/architecture/pi5-relay-control.md:19`「J2 干接点仅模拟按钮，释放按钮并不切断 USB-C 电源，不能充当冷断电证据。」
 - **同类做法。** X1200 检测到 Pi 5 关机后自动切断供电，外部电源恢复时自动开机（已核对）；Pocket Reform 可以从键盘发命令开关主机（`1p`、`0p`），键盘模块常有 3.3 V 待机电源（已核对）。
 
 **理论基础**
@@ -670,7 +677,7 @@ W05 的电源控制与“关”的定义；W03 的电量计静态电流；W13（
 **工程要点**
 
 - µA 级的电流要用量程合适的仪器测，与 W08 的大电流测量分开。
-- 待机时关掉转换器、风扇与背光的供电；检查经 GPIO、I²C 上拉与调试串口的倒灌路径（HIL 的串口适配器不接 VCC：`docs/architecture/pi5-relay-control.md:17`「适配器 VCC 不接 Pi」；CM5 断电时引脚上不得有外部电压，W16）。
+- 待机时关掉转换器、风扇与背光的供电；检查经 GPIO、I²C 上拉与调试串口的倒灌路径（HIL 的串口适配器不接 VCC：`casxi-build@c7bdb985:docs/architecture/pi5-relay-control.md:17`「适配器 VCC 不接 Pi」；CM5 断电时引脚上不得有外部电压，W16）。
 - 纽扣电池随整机运输时，按纽扣电池的运输规定处理；装在设备中的纽扣电池不在试验概要的提供义务之内（g3 B03，已核对，见 W12）。
 - 运输模式由出厂流程或用户操作进入，退出只靠插充电器，防止运输中误开机。从运输模式退出的第一次开机流程要写明：插上充电器、保护电路解除、电源控制上电、按按钮开机；插充电器的瞬间不自动开启 CM5，避免仓储中被意外唤醒后耗电。
 - `VBAT` 接不可充电的电池时，PMIC 的涓流充电保持关闭（`casxi-build@c7bdb98:plans/krepi-target-scope.md:288` 的读法）；这一设定由选型 ADR 写明，交 krepi 照做。
@@ -791,7 +798,7 @@ W05 的电源控制与“关”的定义；W03 的电量计静态电流；W13（
 
 由容量、各状态功耗与使用剖面推出续航的模型： $t = E_\text{usable} / \bar P$ ， $\bar P = \sum_i d_i P_i$ （ $d_i$ 是状态 $i$ 在剖面中的时间占比）， $E_\text{usable}$ 是标称能量扣除截止电压、温度、老化、放电倍率、转换效率与 W06 预警余量之后的能量。输出是每个剖面的续航及其不确定度、对各输入的敏感度，以及给定续航要求时所需的电池能量。它是 `kyto/0.1/E00/T02` D3 的算式（「续航只写由容量与待测功耗推出的算式，两族各一式，不写数值目标」，`casxi-build@c7bdb98:plans/kyto-0.1.md:110`）的延续，也给 krepi 的“剩余时间”估计与 R06 的“实际续航”验证提供对照。归属是两线各一份：两族的电池、背光与剖面不同，各交一个模型。
 
-不做的：续航的数值目标（`kyto:docs/scope.md:77`「Battery capacity and runtime are fixed only after the consumption has been measured.」；CAP-18 写明 TI 的续航数值不作为指标，`docs/product/capabilities.md:55`）；krepi 一侧的剩余时间估计用电量计的实时读数，与本模型目的不同。
+不做的：续航的数值目标（`kyto:docs/scope.md:77`「Battery capacity and runtime are fixed only after the consumption has been measured.」；CAP-18 写明 TI 的续航数值不作为指标，`casxi-build@c7bdb985:docs/product/capabilities.md:55`）；krepi 一侧的剩余时间估计用电量计的实时读数，与本模型目的不同。
 
 **示例**
 
@@ -878,7 +885,7 @@ CM5 的热比 Pi 5 整板更难：「less passive heat sinking than Raspberry Pi
 - **CM5 装进手持机。** uConsole 经非官方转接板装 CM5：一位用户改装前约 70 °C，发生降频与两次硬关机，加转接垫高并换 0.5 mm 导热垫后编译时最高 55 °C；另一位用户满载 1.5 h，背壳最热处 72 °C，日常使用约 45 °C（研究 ffb 的 F3B-03，检索摘要，用户报告，不是测量出处）。
 - **官方 CM5 Cooler。** 56 × 41 × 12.7 mm，铝型材加导热硅胶，贴 CPU、无线模块与电源管理芯片；四个尼龙垫圈（H1.5 或 H3）垫在 CM5 与载板之间，M2.5 × 8 螺丝自载板下方穿上；至少生产到 2036 年 1 月；在外壳内使用时外壳不得被覆盖；导热垫破损须更换（研究 cwn 的 F3C-17，已核对）。12.7 mm 放不进薄壳（研究 v3 N19）。
 - **负例：热传到电池。** 封闭外壳中四核满载，电池温度升进 JEITA 的高温区，插着电也停止充电（W02）。
-- **负例：满载时的交互。** CAP-23 要求「计算满载时保留 GUI/输入/停止预算」（`docs/product/capabilities.md:78`）；降频后交互的余量变小，热设计不足会让这一项在 krepi 0.3 的「多核收益与满载交互」（`casxi-build@c7bdb98:plans/krepi-target-scope.md:317`）中失败。
+- **负例：满载时的交互。** CAP-23 要求「计算满载时保留 GUI/输入/停止预算」（`casxi-build@c7bdb985:docs/product/capabilities.md:78`）；降频后交互的余量变小，热设计不足会让这一项在 krepi 0.3 的「多核收益与满载交互」（`casxi-build@c7bdb98:plans/krepi-target-scope.md:317`）中失败。
 - **翻盖的合盖运行。** 两种情形：接外接显示与键盘合盖工作（只在 C21 实现 HDMI 时出现），此时键盘面被屏幕半边盖住，热经底面与后条散出；放进包里仍在运行，属故障工况，靠合盖检测（W13）加 krepi 的策略处理。kyto 要给这两种工况各一条热曲线（研究 cwn §7.2）。
 
 **理论基础**
@@ -990,7 +997,7 @@ P_\text{max} \approx h_\text{tot} A_\text{eff} (T_\text{surf,max} - T_\text{amb}
 
 - **试验设计。** 因子（输入源 × 电量 × 负载 × 温度）按优先级取部分组合，先做决定设计的组合（满载、低电量、最坏输入），再补其余。
 - **测量的先后。** 先测不依赖电池与 krepi 的项（裸板、假负载），后测依赖它们的项；样件或负载晚到时，已有的数据仍能按时交给 krepi 的温控 ADR 与 0.3 的实例化。
-- **重复与离散。** 每个组合重复多次，记录离散度；冷启动之间按板型描述的断电间隔（Pi 5 的实验台流程保持断电至少五秒，`docs/architecture/pi5-relay-control.md:121`）。
+- **重复与离散。** 每个组合重复多次，记录离散度；冷启动之间按板型描述的断电间隔（Pi 5 的实验台流程保持断电至少五秒，`casxi-build@c7bdb985:docs/architecture/pi5-relay-control.md:121`）。
 - **锂电池的安全操作。** 有人看管的充电、防火容器（X1200 的说明建议在防火容器中充电，已核对）、限流的实验室电源、保险丝与紧急断电（HIL 的继电器可作断电手段）；无人值守的 HIL 一律用电池仿真源（DB16）。
 
 **实际应用**

@@ -1,8 +1,15 @@
+---
+kind: research
+date: 2026-11-09
+baseline: [kosmo@deecfee]
+codes: [I01, I02, I03, I04, I05, I06, I07, I08, I09, I10, I11, I12]
+---
+
 # kosmo 目标域 I：平台适配、主机运行与 krepi 集成
 
 整理日期：2026-11-09（America/Los_Angeles）。本文展开 [kosmo 目标全集](../../../plans/kosmo-target-scope.md) 中 I 域的代码 I01–I12，每个代码一节，按功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项写。代码的名称与版本落点以目标全集为准，本文只展开。本文是候选研究，不代表方案已被采纳或任何功能已验收；负责人已定的事项注明出处，写作“负责人 2026-11-09 已定（题号）”，题号沿用负责人对 A 组 13 题与 B 组 74 条的回答（B 组整体按推荐默认接受），“方向 n”指负责人 2026-11-08 在对话中给出的五个方向，“设计 Q1”–“设计 Q3”指设计阶段 3 题的回答，决定的理由记在 [ADR-0033](../../decisions/0033-kosmo-long-term-plan.md)；设计阶段自定、随该 ADR 交负责人审阅的事项标“设计定，随 ADR-0033 审阅”；其余都是研究的推荐。显示栈的四条已定输入以 [随 kosmo 显示栈定位的计划变更](../../../plans/krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)（casxi-build PR #263，下称 PR #263）为准，“PR #263 第 n 条”指该节登记的第 n 条。
 
-实现现状：kosmo 的 main@`deecfee` 只有文档、logo、提交钩子与 `xtask/`，没有平台接口、后端或终端前端的代码。内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；kosmo 仓库写作 `kosmo:路径:行`（main@`deecfee`），kalyx 写作 `kalyx@f9ca441:路径:行`。0.1 的任务编号以 [0.1 阶段计划](../../../plans/kosmo-0.1.md) 为准，crate 名都是暂名，以布局表为准。外部资料按代码分组列在文末参考文献；“已核对”指研究时在线读过所引内容，“检索摘要”指只读到检索结果、镜像或二手转述，“未核对”指凭通行资料列出，这些标注照取材时的记录保留，不升级成事实。代码块中的 Rust 形状是研究草图，用来说明接口的粒度，不是设计。跨域的读法与共同先例见共用约定 `docs/research/kosmo-target-foundations.md`。
+实现现状：kosmo 的 main@`deecfee` 只有文档、logo、提交钩子与 `xtask/`，没有平台接口、后端或终端前端的代码。内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对（本段内部引用的写法与读法只管 2026-11-28 之前已有的引文；此后新写的不论引哪个仓库都逐处钉提交，见共用约定的[出处、题号与核对标注](../kosmo-target-foundations.md#出处题号与核对标注)），引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；kosmo 仓库写作 `kosmo:路径:行`（main@`deecfee`），kalyx 写作 `kalyx@f9ca441:路径:行`。0.1 的任务编号以 [0.1 阶段计划](../../../plans/kosmo-0.1.md) 为准，crate 名都是暂名，以布局表为准。外部资料按代码分组列在文末参考文献；“已核对”指研究时在线读过所引内容，“检索摘要”指只读到检索结果、镜像或二手转述，“未核对”指凭通行资料列出，这些标注照取材时的记录保留，不升级成事实。代码块中的 Rust 形状是研究草图，用来说明接口的粒度，不是设计。跨域的读法与共同先例见共用约定 `docs/research/kosmo-target-foundations.md`。
 
 ## 域概览
 
@@ -60,11 +67,11 @@ kosmo 定义的端口与各方的实现（端口的形状由 0.1 的三项设计
 
 ## 域内共同约定
 
-- **端口在 kosmo，实现可在两边。** 每个端口由 kosmo 定义 trait 与一致性测试；kosmo 内的实现只有主机与测试用的后端，设备上的实现在 krepi 的集成入口（B25）。这与现行规则一致：`docs/governance/repositories.md:50`「内核/驱动库不依赖 CAS 或 kosmo；只有固件/电脑端集成入口引用它们」，`docs/governance/submodules.md:30`「依赖保持无环：CAS/UI 不反向引用 system/build」。设备端口与它所对应的 krepi 设备服务 IPC 接口分为两层：trait 是 kosmo 的，IF-24 的规格与版本是 krepi 的，kosmo 只以固定提交登记消费方的假设（锁定面 L10，设计定，随 ADR-0033 审阅）。
-- **一致性套件是双端契约。** 每个端口有一份按编号需求组织的套件，每条需求 1 个正例与 1 个负例；套件写成对端口泛型的库，kosmo 的 CI 对主机与无头实现运行它，krepi 的 CI 对设备实现运行同一份。这是研究借鉴的旧计划写法（双端契约测试），也符合 `docs/governance/repositories.md:52`「kosmo 的独立预览与交互测试、显示协议与平台接口的一致性测试，……属于 kosmo；连接 krepi 服务或设备的整机模拟入口与联合测试属于 krepi，一致性测试在 QEMU 与 Pi 5 上的运行也属于 krepi 的联合测试。」
+- **端口在 kosmo，实现可在两边。** 每个端口由 kosmo 定义 trait 与一致性测试；kosmo 内的实现只有主机与测试用的后端，设备上的实现在 krepi 的集成入口（B25）。这与现行规则一致：`casxi-build@51cefbdc:docs/governance/repositories.md:50`「内核/驱动库不依赖 CAS 或 kosmo；只有固件/电脑端集成入口引用它们」，`casxi-build@51cefbdc:docs/governance/submodules.md:30`「依赖保持无环：CAS/UI 不反向引用 system/build」。设备端口与它所对应的 krepi 设备服务 IPC 接口分为两层：trait 是 kosmo 的，IF-24 的规格与版本是 krepi 的，kosmo 只以固定提交登记消费方的假设（锁定面 L10，设计定，随 ADR-0033 审阅）。
+- **一致性套件是双端契约。** 每个端口有一份按编号需求组织的套件，每条需求 1 个正例与 1 个负例；套件写成对端口泛型的库，kosmo 的 CI 对主机与无头实现运行它，krepi 的 CI 对设备实现运行同一份。这是研究借鉴的旧计划写法（双端契约测试），也符合 `casxi-build@51cefbdc:docs/governance/repositories.md:52`「kosmo 的独立预览与交互测试、显示协议与平台接口的一致性测试，……属于 kosmo；连接 krepi 服务或设备的整机模拟入口与联合测试属于 krepi，一致性测试在 QEMU 与 Pi 5 上的运行也属于 krepi 的联合测试。」
 - **平台边界。** 核心库不含平台与输入输出类型（B36）：框架核心不直接调用 `std::fs`、`std::thread`、`std::time::SystemTime`，资源、时钟与线程都经平台接口；可信核心的纯核心只依赖锁定的共享类型 crate。各后端的外部依赖只在自己的 crate 中，核心的依赖闭包不随后端增长；主机窗口库只由嵌套后端 crate 直接依赖。
-- **预览与设备共用代码，证据分层。** `kosmo:AGENTS.md:4`「Keep the platform adaptation apart from the document, command, focus, job-protocol and layout code, so that the preview and the device share that code.」；`docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配……预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试。」主机与 QEMU 上的结果只是功能证据；设备证据是 krepi 的收据（B07）。
-- **确定性。** 后端不读墙钟，时间只来自注入的时钟；测试不睡眠：`plans/kosmo.md:191`「测试与时间无关。截止时间经注入的时钟读取，作业的先后由可控的测试后端安排，测试不用睡眠或墙钟决定次序（DR45）。」同一事件脚本两次运行，三层记录逐字节相同。
+- **预览与设备共用代码，证据分层。** `kosmo:AGENTS.md:4`「Keep the platform adaptation apart from the document, command, focus, job-protocol and layout code, so that the preview and the device share that code.」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配……预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试。」主机与 QEMU 上的结果只是功能证据；设备证据是 krepi 的收据（B07）。
+- **确定性。** 后端不读墙钟，时间只来自注入的时钟；测试不睡眠：`casxi-build@51cefbdc:plans/kosmo.md:191`「测试与时间无关。截止时间经注入的时钟读取，作业的先后由可控的测试后端安排，测试不用睡眠或墙钟决定次序（DR45）。」同一事件脚本两次运行，三层记录逐字节相同。
 - **单线程。** 平台接口与设备端口都按单线程事件循环设计（B30）：等待有截止时间，事件以值交回，后端不回调进应用代码（研究的推荐）。主机上的作业层可以用工作线程，那是作业后端的实现细节。
 - **端口是跨项目契约。** 设备端口与客户端传输端口的改动按级 2 评审（负责人 2026-11-09 已定，B74：级 2 加 kosmo 显示协议的线格式与版本协商、可信核心的状态机、设备端口与客户端传输端口），级 2 必做单点变异（B15）；端口以 kosmo 的标签提交交给 krepi，krepi 的集成入口跟随标签升级。
 - **验证等级。** 目标全集 0.1 的退出门写定：平台接口一致性套件、会话与设备端口、客户端传输与显示服务器后端为 A1，其余为 A0；所以无头与嵌套后端、终端前端取 A0（像素与记录的金样）。设备端口在 GUI 可信基的边上，研究推荐它带一致性测试与对入站消息的模糊测试。I 域其余部分不在 GUI 可信基内。krepi 仓库中的胶水按 krepi 的分级（B25 的后果）。
@@ -100,7 +107,7 @@ I01 规定 kosmo 与下层平台之间的两个窄接口，以及它们共用的
 - 端口与适配器（六边形架构；Cockburn，未核对出处）：核心只依赖端口，平台是可替换的适配器。依赖倒置：接口由使用者（框架、服务器）定义，实现者（主机、krepi）依赖接口，而不是反过来。
 - 接口越窄，移植面越小。研究的案例归纳：平台接口的最小集是“窗口（surface）加时间加事件”，时间由平台注入，与护栏 8 的注入时钟一致；在自研系统上能活下来的是显示服务与客户端接口，而不是工具包，所以平台接口与显示列表是最值得早定、最不该返工的一层。
 - 契约测试：同一份测试清单在两端运行，后端通过即可替换（类似子类型的可替换性要求）。消费方写、提供方执行，对应 `casxi-build@960cc1a:docs/governance/repositories.md:52` 中联合测试归 krepi 的分工。
-- 跨边界的数据只用固定格式的值，为以后的 C ABI 留路：`docs/architecture/application-platform.md:36`「跨边界只传固定宽度整数、显式长度字节串、对象句柄和已定义结构。Rust 引用、`Vec`、trait object、内部指针及枚举布局不能成为 ABI。」平台接口本身是 Rust trait，不是 ABI；但它的事件与请求类型按这条写，显示协议（S01）与 C ABI 客户端库（J04）就能直接对应。
+- 跨边界的数据只用固定格式的值，为以后的 C ABI 留路：`casxi-build@51cefbdc:docs/architecture/application-platform.md:36`「跨边界只传固定宽度整数、显式长度字节串、对象句柄和已定义结构。Rust 引用、`Vec`、trait object、内部指针及枚举布局不能成为 ABI。」平台接口本身是 Rust trait，不是 ABI；但它的事件与请求类型按这条写，显示协议（S01）与 C ABI 客户端库（J04）就能直接对应。
 
 **实际应用**
 
@@ -154,7 +161,7 @@ pub fn conformance<B: PlatformTestHooks>(make: impl FnMut() -> B) -> Conformance
 
 **工程要点**
 
-- 接口只用数据类型：事件与请求是普通值（可比较、可记录），不出现主机或 krepi 的类型，不出现回调；错误种类可区分，照 `docs/architecture/application-platform.md:38`「未知操作、无权限、失效句柄、无效参数、无内存、队列满、超时、取消和应用故障须可区分。」
+- 接口只用数据类型：事件与请求是普通值（可比较、可记录），不出现主机或 krepi 的类型，不出现回调；错误种类可区分，照 `casxi-build@51cefbdc:docs/architecture/application-platform.md:38`「未知操作、无权限、失效句柄、无效参数、无内存、队列满、超时、取消和应用故障须可区分。」
 - 能力用查询表达，不用编译特性：同一个二进制在有旋转与无旋转、有指点与无指点的后端上都要能跑，界面按查询结果退化。
 - 测试钩子与生产接口分开：注入、推进时钟与读回只在测试构建中可用，生产代码在类型上拿不到它们；krepi 的集成入口在自己的测试构建中实现同一组钩子，才能运行套件。
 - 套件随 kosmo 的 crate 发布给集成入口：krepi 以 submodule 锁定 kosmo 时就得到同一版本的套件，不另写一份。需求编号不复用，删去的需求保留编号并注明。
@@ -183,7 +190,7 @@ pub fn conformance<B: PlatformTestHooks>(make: impl FnMut() -> B) -> Conformance
 
 **功能描述**
 
-I02 是框架平台接口的无头实现与驱动它的事件脚本运行器，是托管 CI 上的“设备”：kosmo 的 CI `plans/kosmo.md:36`「只用托管 runner `ubuntu-24.04-arm`，required 检查是 `cargo xtask check`」，那里没有显示与 GPU（研究的读法）。
+I02 是框架平台接口的无头实现与驱动它的事件脚本运行器，是托管 CI 上的“设备”：kosmo 的 CI `koine@036c1059:plans/kosmo.md:36`「只用托管 runner `ubuntu-24.04-arm`，required 检查是 `cargo xtask check`」，那里没有显示与 GPU（研究的读法）。
 
 - **无头后端**（`kosmo-backend-headless`）：在内存中分配确定的离屏缓冲（像素格式按锁定面 L7，含 RGB565）；`wait` 只按注入的虚拟时钟返回；输入只来自脚本；可以读回每个 surface 的像素摘要；可以注入平台一侧的失败（surface 创建失败、资源缺失、剪贴板不可用）。
 - **事件脚本运行器**（`kosmo-testkit`）：按事件记录的形状（锁定面 L4：IF-04 的形状，记按下、释放、重复、修饰键快照与注入的时间，B36）回放脚本，逐步输出三层记录：视图模型记录、显示列表与像素摘要。
@@ -452,7 +459,7 @@ I05 是框架平台接口的第二个实现：框架应用经 kosmo 自己的显
 
 - 客户端自绘、服务器合成：客户端在自己的缓冲中画，只报告更新区域，服务器决定合成与输入路由。这是 Wayland 的形状，也是显示栈提案中渲染路径的 kosmo 一侧（客户端 CPU 软件渲染；硬件一侧由 `krepi/0.1/F01/T04` 比较）；框架唯一的假设是画进显示服务器拥有并合成的 surface（W 域的 W01）。
 - 协议与传输分开：协议层不出现任何主机或 krepi 的类型；传输是一个端口，单元测试用进程内通道，跨进程测试用主机传输，设备上用 krepi 的 IPC。
-- epoch 与重连：服务实例使用新 epoch，旧句柄不能自动指向新实例，`docs/architecture/microkernel.md:143`「服务实例使用新 epoch 和新端点；旧句柄、回复和队列不能自动指向新实例。」客户端以 epoch 区分新旧事件。
+- epoch 与重连：服务实例使用新 epoch，旧句柄不能自动指向新实例，`casxi-build@51cefbdc:docs/architecture/microkernel.md:143`「服务实例使用新 epoch 和新端点；旧句柄、回复和队列不能自动指向新实例。」客户端以 epoch 区分新旧事件。
 - 服务器不同步等待客户端：一个客户端停止读取，不影响其他客户端；所以客户端一侧的队列有界、背压可见。
 
 **实际应用**
@@ -574,7 +581,7 @@ pub trait ServerTestDriver {
 - 主机的垂直同步不代表设备，时序取设备模型；设备模型的数值以后用 Pi 5 的实测校准（S 域的 S07 的 0.4 部分），主机上的数字只作功能证据。
 - 服务器不同步等待客户端；洪泛场景中另一客户端的输入在写定的循环数内处理（`kosmo/0.1/F08/T03` D4）。
 - 测试一律用无头后端；嵌套后端放在单独的 crate，保持服务器核心的依赖闭包小；macOS 的嵌套后端没有 CI（研究的判断：可以接受，嵌套后端不承载判据）。
-- 服务器侧一致性套件交给 krepi 的集成入口，在 QEMU 上重跑；`docs/architecture/application-platform.md:127`「串口/离屏客户端可以先验证协议，不能替代真实 GUI 或设备联合验收」。
+- 服务器侧一致性套件交给 krepi 的集成入口，在 QEMU 上重跑；`casxi-build@51cefbdc:docs/architecture/application-platform.md:127`「串口/离屏客户端可以先验证协议，不能替代真实 GUI 或设备联合验收」。
 
 **验证方法**
 
@@ -661,7 +668,7 @@ Linux 主机上的第三种用法，即作为 Wayland 或 X11 客户端嵌套运
 
 **功能描述**
 
-I08 是 kosmo 显示服务器在 krepi 上使用的设备端口：显示设备服务与输入设备服务在 kosmo 一侧的接口，以及它对 krepi 的需求与一致性测试。分界已由负责人定下，措辞以 PR #263 第 2 条为准：`plans/krepi-id-migration.md:924`「krepi 的显示驱动以“显示设备服务”提供输出枚举、扫描缓冲的分配、原子提交、完成与 vblank 事件；输入驱动以“输入设备服务”提供规范化事件（HID 用法码、按下与释放、IRQ 时间戳、成包与丢失标记）与设备描述；kosmo 的显示服务器是输入设备服务唯一的持有者，也是显示设备服务的持有者」。同一行写明模式的策略在 kosmo、执行在驱动，扫描缓冲由显示设备服务分配，krepi 0.2 先实现最小帧缓冲子集，服务器不在时保留最后一帧，krepi 0.3 阶段门之前另加 krepi 的最小恢复客户端作为第二持有者。
+I08 是 kosmo 显示服务器在 krepi 上使用的设备端口：显示设备服务与输入设备服务在 kosmo 一侧的接口，以及它对 krepi 的需求与一致性测试。分界已由负责人定下，措辞以 PR #263 第 2 条为准：`casxi-build@51cefbdc:plans/krepi-id-migration.md:924`「krepi 的显示驱动以“显示设备服务”提供输出枚举、扫描缓冲的分配、原子提交、完成与 vblank 事件；输入驱动以“输入设备服务”提供规范化事件（HID 用法码、按下与释放、IRQ 时间戳、成包与丢失标记）与设备描述；kosmo 的显示服务器是输入设备服务唯一的持有者，也是显示设备服务的持有者」。同一行写明模式的策略在 kosmo、执行在驱动，扫描缓冲由显示设备服务分配，krepi 0.2 先实现最小帧缓冲子集，服务器不在时保留最后一帧，krepi 0.3 阶段门之前另加 krepi 的最小恢复客户端作为第二持有者。
 
 I08 的内容分三层：
 
@@ -695,15 +702,15 @@ I08 的内容分三层：
 
 - DRM/KMS 与 evdev 的分工：合成器选择、驱动执行；Linux 的 DRM master 是“显示设备的唯一持有者”的先例，渲染节点去掉了模式设置。
 - 原子提交与只检查不生效：KMS 的原子接口与 Fuchsia 显示协调器的配置检查是同形的先例；接口按原子提交设计，第一版只实现子集，以后不必改接口（A5 的 (a) 所列的利）。
-- 单一持有者与撤权：持有者死亡时授权随实例撤销，新实例重新授予；撤权的次序照 `docs/architecture/microkernel.md:143`「保留受信恢复方的设备控制权和在途缓冲」：驱动保留设备与在途扫描，服务器的授权撤销。
+- 单一持有者与撤权：持有者死亡时授权随实例撤销，新实例重新授予；撤权的次序照 `casxi-build@51cefbdc:docs/architecture/microkernel.md:143`「保留受信恢复方的设备控制权和在途缓冲」：驱动保留设备与在途扫描，服务器的授权撤销。
 - 互不信任：驱动只按协议信任服务器（校验每次提交的缓冲句柄、更新区域与格式），服务器也只按协议信任驱动；控制消息复制后校验。
-- 显示提交与实际呈现分开：`docs/architecture/cas-system-codesign.md:110`「显示提交与实际呈现分开，尚无实际呈现测量路径时明确只测到提交」；`completed` 事件因此带时间来源。
+- 显示提交与实际呈现分开：`casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:110`「显示提交与实际呈现分开，尚无实际呈现测量路径时明确只测到提交」；`completed` 事件因此带时间来源。
 
 **实际应用**
 
 - Linux：DRM master 与渲染节点；KMS 的原子提交与 TEST_ONLY（研究按内核文档核对 DRM master 与渲染节点）。
 - Fuchsia：显示协调器有客户端获得或失去显示所有权的事件，并区分主客户端与虚拟控制台客户端（后者为检索摘要）；后者是 krepi 最小恢复客户端的类比。
-- Genode 20.08 的 Capture 与 Event 服务把驱动倒置为服务器的客户端；负责人选了设备服务式分界（A5 的 (a)），倒置式与 `docs/governance/repositories.md:50`「内核/驱动库不依赖 CAS 或 kosmo」冲突。
+- Genode 20.08 的 Capture 与 Event 服务把驱动倒置为服务器的客户端；负责人选了设备服务式分界（A5 的 (a)），倒置式与 `casxi-build@51cefbdc:docs/governance/repositories.md:50`「内核/驱动库不依赖 CAS 或 kosmo」冲突。
 - Pi 5 与 QEMU 的显示路径（研究整理，括号内是未核实或判断的项）：
 
 | 路径 | 扫描方式 | 同步与时间 | 平面 | 局部更新 | krepi 驱动的工作量（判断） |
@@ -798,16 +805,16 @@ krepi 的用户态工作区（研究的写法，名称都是假设）：`deps/ko
 **理论基础**
 
 - 依赖倒置：高层（kosmo 的服务器与框架）定义接口，低层（krepi 的设备与 IPC）实现接口；依赖方向由谁引用谁决定，而不是由谁调用谁决定。
-- 无环与引用方向的现行规则：`docs/governance/submodules.md:26`「system 的集成入口通过 `deps/` 内固定 checkout 的路径引用 Rust 包。CAS/UI 自己仍可独立构建测试」；同页 `docs/governance/submodules.md:30`「依赖保持无环：CAS/UI 不反向引用 system/build」；kosmo 一侧 `casxi-build@960cc1a:plans/kosmo.md:13`「只用 crates.io 上精确锁定的包，不用 git 与 path 依赖，不依赖 krepi 的 crate」（其中“不用 path 依赖”按方向 5 改为工作区成员之间可以用 path 依赖，“不依赖 krepi 的 crate”不变）。
+- 无环与引用方向的现行规则：`casxi-build@51cefbdc:docs/governance/submodules.md:26`「system 的集成入口通过 `deps/` 内固定 checkout 的路径引用 Rust 包。CAS/UI 自己仍可独立构建测试」；同页 `casxi-build@51cefbdc:docs/governance/submodules.md:30`「依赖保持无环：CAS/UI 不反向引用 system/build」；kosmo 一侧 `casxi-build@960cc1a:plans/kosmo.md:13`「只用 crates.io 上精确锁定的包，不用 git 与 path 依赖，不依赖 krepi 的 crate」（其中“不用 path 依赖”按方向 5 改为工作区成员之间可以用 path 依赖，“不依赖 krepi 的 crate”不变）。
 - 契约测试由消费方写、由提供方执行：kosmo 把端口的契约测试写成对端口泛型的测试集，kosmo 的 CI 对替身运行，krepi 的集成测试对真实后端运行。
-- 锁文件的归属：`docs/governance/submodules.md:28`「system 的集成构建以 system 的锁文件为准；CAS/UI 的独立测试以各自锁文件为准，依赖库内的锁文件不会替父 workspace 锁定传递依赖。」所以 kosmo CI 测过的依赖集不自动是设备上的依赖集，要另写对齐的规则。
+- 锁文件的归属：`casxi-build@51cefbdc:docs/governance/submodules.md:28`「system 的集成构建以 system 的锁文件为准；CAS/UI 的独立测试以各自锁文件为准，依赖库内的锁文件不会替父 workspace 锁定传递依赖。」所以 kosmo CI 测过的依赖集不自动是设备上的依赖集，要另写对齐的规则。
 
 **实际应用**
 
-- krepi 集成 kalyx 的先例：`plans/krepi.md:22`「worker crate 是用户态工作区的成员，不列入它的 `default-members`，与它共用 `Cargo.lock`，只由专用 CI 作业构建」。
+- krepi 集成 kalyx 的先例：`koine@036c1059:plans/krepi.md:22`「worker crate 是用户态工作区的成员，不列入它的 `default-members`，与它共用 `Cargo.lock`，只由专用 CI 作业构建」。
 - Genode 的框架发行版自带 Qt5 与 Qt6 的移植，即操作系统一方承担框架的平台移植；Qt 的平台插件随 Qt 源码发布。
 - Redox：winit 有 Orbital 后端，Redox 的显示服务器与窗口管理器建立 `orbital:` 方案并处理窗口的创建、重画与事件轮询（研究按 Redox 手册核对）。
-- 反面的做法：kosmo 自写设备后端、依赖 krepi 的 SDK，要求 krepi 的 SDK 比 0.4 更早对外，并触发 krepi 的拆仓触发第 4 条 `plans/krepi.md:37`「出现外部的 SDK 消费者或独立的贡献者」。
+- 反面的做法：kosmo 自写设备后端、依赖 krepi 的 SDK，要求 krepi 的 SDK 比 0.4 更早对外，并触发 krepi 的拆仓触发第 4 条 `koine@036c1059:plans/krepi.md:37`「出现外部的 SDK 消费者或独立的贡献者」。
 
 **接口与结果**
 
@@ -824,8 +831,8 @@ krepi 的用户态工作区（研究的写法，名称都是假设）：`deps/ko
 **前置条件**
 
 - 负责人 2026-11-09 已定（B25、B39、B44、B11）。
-- 现行规则：`docs/governance/repositories.md:50`「内核/驱动库不依赖 CAS 或 kosmo；只有固件/电脑端集成入口引用它们」；submodule 规则（上引）。
-- krepi 0.2 实例化（锚 P2）与它的「R04 交互闭环」条目：`plans/krepi-target-scope.md:291`「kosmo 有可锁定的固定提交」是该条目的前提。
+- 现行规则：`casxi-build@51cefbdc:docs/governance/repositories.md:50`「内核/驱动库不依赖 CAS 或 kosmo；只有固件/电脑端集成入口引用它们」；submodule 规则（上引）。
+- krepi 0.2 实例化（锚 P2）与它的「R04 交互闭环」条目：`casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「kosmo 有可锁定的固定提交」是该条目的前提。
 - 依赖集对齐的核对方式由 krepi 定（`kosmo/0.1/F04/T04` D1 只写需求）；UD-03 的具体做法见 I11。
 - 框架库在 krepi 用户态 target 上的参考交叉构建，等 krepi 0.1 的 SDK 包（`krepi/0.1/F05/T00`）可用之后做，赶不上时登记为风险（W 域的 W01）。
 
@@ -835,7 +842,7 @@ krepi 的用户态工作区（研究的写法，名称都是假设）：`deps/ko
 - 需求文档用英文，只写技术内容、不写接口代码；kosmo 的文档中计划代码与私有仓库名的检索命中为 0（`kosmo/0.1/F04/T04` D3），因为 kosmo 是公开仓库。
 - kosmo 的检查按名称拒绝 `krepi` 与 `krepi-*` 包（研究的建议）；kosmo 的 CI 不构建设备目标，也不取得 krepi 的 SDK 包。
 - 依赖集对齐：集成入口以 path 引用 kosmo 的 crate 时，传递依赖由 krepi 的锁文件重新解析；需求是“与 kosmo 所锁标签上的锁文件一致”，不一致即登记，否则 kosmo 的放行、许可与像素金样就不约束设备构件。
-- 设备上的显示服务器二进制由 krepi 构建：可信核心与驱动交接处的胶水按 krepi 的分级；kosmo 一侧的可信核心等级不随所在仓库变化（`plans/krepi.md:188`「等级按组件的角色定，不按所在仓库定。」）。
+- 设备上的显示服务器二进制由 krepi 构建：可信核心与驱动交接处的胶水按 krepi 的分级；kosmo 一侧的可信核心等级不随所在仓库变化（`casxi-build@51cefbdc:plans/krepi.md:188`「等级按组件的角色定，不按所在仓库定。」）。
 
 **验证方法**
 
@@ -860,9 +867,9 @@ krepi 的用户态工作区（研究的写法，名称都是假设）：`deps/ko
 
 I10 把框架的作业客户端与文档客户端接到 krepi 的真实服务上。
 
-- **作业**：0.1 的主机作业层（`kosmo-jobs`）经一个按 IF-02 字段写的可替换协议桩调用后端：主机上是进程内的 kalyx，测试中是可控的测试后端。0.4 换成 krepi 的 Job 协议：作业后端端口由 krepi 的集成入口以 Job 服务实现，作业层的代码不改。这是立项时就写明的明知返工：`docs/decisions/0030-kosmo-project.md:59`「主机作业桩以后由 krepi 0.2「R04 交互闭环」交付的主机 OS 后端（文档、Job、命令与焦点协议）取代。作业层只经桩的接口调用后端，换后端时作业层不改」。
+- **作业**：0.1 的主机作业层（`kosmo-jobs`）经一个按 IF-02 字段写的可替换协议桩调用后端：主机上是进程内的 kalyx，测试中是可控的测试后端。0.4 换成 krepi 的 Job 协议：作业后端端口由 krepi 的集成入口以 Job 服务实现，作业层的代码不改。这是立项时就写明的明知返工：`casxi-build@51cefbdc:docs/decisions/0030-kosmo-project.md:59`「主机作业桩以后由 krepi 0.2「R04 交互闭环」交付的主机 OS 后端（文档、Job、命令与焦点协议）取代。作业层只经桩的接口调用后端，换后端时作业层不改」。
 - **文档**：文档客户端（W 域的 W15）的后端端口（打开与关闭文档、读结构与源内容、提交语义编辑、订阅失效与结果、读写视图状态、撤销与重做）由集成入口以 krepi 的文档服务实现。在那之前 kosmo 只有脚本化替身，不建自己的内存文档后端（负责人 2026-11-09 已定，B60）。
-- **主机上的组合**：krepi 0.2 交付 `plans/krepi-target-scope.md:291`「文档、Job、命令与焦点协议在一种主机 OS 上的后端，作为电脑端集成入口」。它与 kosmo 的主机预览（I03）是两样东西：前者回答文档与作业请求，后者负责窗口、绘制与输入，两者在主机上组合使用。按方向 4，“焦点协议”的主机实现实际上就是 kosmo 服务器的嵌套后端，“命令”属于 kosmo 框架；所以 krepi 主机 OS 后端中与 kosmo 相关的部分主要是文档与 Job（研究的读法，要在 krepi 0.2 实例化时写清）。
+- **主机上的组合**：krepi 0.2 交付 `casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「文档、Job、命令与焦点协议在一种主机 OS 上的后端，作为电脑端集成入口」。它与 kosmo 的主机预览（I03）是两样东西：前者回答文档与作业请求，后者负责窗口、绘制与输入，两者在主机上组合使用。按方向 4，“焦点协议”的主机实现实际上就是 kosmo 服务器的嵌套后端，“命令”属于 kosmo 框架；所以 krepi 主机 OS 后端中与 kosmo 相关的部分主要是文档与 Job（研究的读法，要在 krepi 0.2 实例化时写清）。
 
 **示例**
 
@@ -907,8 +914,8 @@ pub trait DocumentBackend {
 - 负责人 2026-11-09 已定（B25）：作业与文档后端的端口由 kosmo 定义，krepi 的集成入口实现，并构建主机 OS 后端。
 - 负责人 2026-11-09 已定（B38）：完成与取消的竞态取“取消先被受理则终于取消并丢弃结果”，告知 krepi 会话，不作 krepi 的判据；（B60）kosmo 不建自己的内存文档后端，只用脚本化替身开发与测试界面逻辑。
 - krepi 的 Job 契约（`krepi/0.1/F06/T00`）；krepi 0.2「文档与 GUI 桥接」的文档服务与「R04 交互闭环」的主机 OS 后端；主机 OS 后端所用主机 OS 的负责人 ADR（0.4 的实例化前提）。
-- IF-12 v1 的值表示需求以固定提交登记（`kosmo/0.1/F04/T01`），是 krepi 0.2「文档与 GUI 桥接」的前提之一：`plans/krepi-target-scope.md:290`「CAS 与 kosmo 的值表示需求以固定提交登记」。
-- 求值中途的协作取消在 krepi 0.2：`plans/krepi-target-scope.md:285`「Job worker 在一次求值中途响应取消的协作机制（IF-02，`krepi/0.1/F06/T00` 只在两次求值之间检查取消）」；在那之前取消的时延取决于请求边界或宽限期后的强杀。
+- IF-12 v1 的值表示需求以固定提交登记（`kosmo/0.1/F04/T01`），是 krepi 0.2「文档与 GUI 桥接」的前提之一：`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`「CAS 与 kosmo 的值表示需求以固定提交登记」。
+- 求值中途的协作取消在 krepi 0.2：`casxi-build@51cefbdc:plans/krepi-target-scope.md:285`「Job worker 在一次求值中途响应取消的协作机制（IF-02，`krepi/0.1/F06/T00` 只在两次求值之间检查取消）」；在那之前取消的时延取决于请求边界或宽限期后的强杀。
 
 **工程要点**
 
@@ -940,7 +947,7 @@ pub trait DocumentBackend {
 
 **功能描述**
 
-kosmo 经 crates.io 以精确版本锁定 kalyx（0.1 为 `kalyx = "=0.1.0"`），krepi 以 submodule 锁定 kalyx 的标签提交。krepi 以 path 引用 kosmo 的 crate 构建设备二进制时，Cargo 把注册表来源的 kalyx 与路径来源的 kalyx 看作两个包：`progress/projects/kosmo-0.1.md:106`「krepi 集成 kosmo 时，kosmo 的注册表依赖与 krepi 锁定的 kalyx 若不是同一版本，镜像里就有两份 kalyx」。两份的文法与显示也可能不同，设备上 kosmo 的公式转换与 worker 的计算就不出自同一份源码。
+kosmo 经 crates.io 以精确版本锁定 kalyx（0.1 为 `kalyx = "=0.1.0"`），krepi 以 submodule 锁定 kalyx 的标签提交。krepi 以 path 引用 kosmo 的 crate 构建设备二进制时，Cargo 把注册表来源的 kalyx 与路径来源的 kalyx 看作两个包：`casxi-build@51cefbdc:progress/projects/kosmo-0.1.md:106`「krepi 集成 kosmo 时，kosmo 的注册表依赖与 krepi 锁定的 kalyx 若不是同一版本，镜像里就有两份 kalyx」。两份的文法与显示也可能不同，设备上 kosmo 的公式转换与 worker 的计算就不出自同一份源码。
 
 I11 要做的是：设备构件中只有一份 kalyx，且 kosmo 的转换所依据的文法版本与 worker 锁定的版本一致。设计把 UD-03 并入更一般的“依赖集对齐”：集成入口构建 kosmo 的 crate 时，外部包版本与 kosmo 所锁标签上的锁文件一致，kalyx 是其中一项（ADR-0033 决策 3，设计定，随 ADR-0033 审阅；需求写进 `kosmo/0.1/F04/T04` D1，见 I09）。kalyx 的做法本身是 UD-03 的现行安排：在 krepi 0.2「R04 交互闭环」实例化时由负责人定。
 
@@ -967,7 +974,7 @@ kosmo 的 `v0.4.0-dev.1` 锁定 `kalyx = "=0.3.0"`，krepi 以 submodule 锁定 
 **实际应用**
 
 - Cargo 的 `[patch.crates-io]` 是 Rust 生态中把注册表包换成本地源码的标准做法（The Cargo Book）。
-- krepi 集成 kalyx 的现行方式：`krepi/0.1/F04/T07` 以 submodule 锁定 `v0.1.0` 所指的提交，`krepi/0.1/F06/T01` 锁定 `v0.3.0` 所指的提交（`docs/governance/submodules.md:24`「`krepi/0.1/F06/T01` 锁定 `v0.3.0` 所指的提交」）。
+- krepi 集成 kalyx 的现行方式：`krepi/0.1/F04/T07` 以 submodule 锁定 `v0.1.0` 所指的提交，`krepi/0.1/F06/T01` 锁定 `v0.3.0` 所指的提交（`casxi-build@51cefbdc:docs/governance/submodules.md:24`「`krepi/0.1/F06/T01` 锁定 `v0.3.0` 所指的提交」）。
 
 **接口与结果**
 
@@ -1011,7 +1018,7 @@ kosmo 的 `v0.4.0-dev.1` 锁定 `kalyx = "=0.3.0"`，krepi 以 submodule 锁定 
 
 `krepi/0.1/F01/T04` 是 krepi 0.1 的决策任务：显示与输入栈中 krepi 一侧的部分（开发显示路径、显示与输入驱动的形态、渲染路径的硬件一侧）与连接方式的比较提案和负责人 ADR，排在 krepi 推进队列第 25 位、可执行。I12 是 kosmo 对它的参与：以固定提交登记 kosmo 对显示栈的需求与立场，作为它冻结开工记录时的比较输入；它的 ADR 合入之后，按写定的复核条件复核 kosmo 一侧的暂定部分。I12 不写代码。
 
-负责人已经收窄了这个任务的范围：`plans/krepi-id-migration.md:926`「只比较 krepi 一侧的部分（开发显示路径、显示与输入驱动的形态、渲染路径的硬件一侧与连接方式），在上述分界之内；显示协议、显示服务器与合成、窗口与外壳、GUI 框架归 kosmo，不在该任务比较。」所以 kosmo 的参与不再是改写前的 `casxi-build@960cc1a:plans/kosmo-target-scope.md:69`「kosmo 参与比较，写明 kosmo 在 GUI 栈中的位置」，而是三件登记与一项复核：
+负责人已经收窄了这个任务的范围：`casxi-build@51cefbdc:plans/krepi-id-migration.md:926`「只比较 krepi 一侧的部分（开发显示路径、显示与输入驱动的形态、渲染路径的硬件一侧与连接方式），在上述分界之内；显示协议、显示服务器与合成、窗口与外壳、GUI 框架归 kosmo，不在该任务比较。」所以 kosmo 的参与不再是改写前的 `casxi-build@960cc1a:plans/kosmo-target-scope.md:69`「kosmo 参与比较，写明 kosmo 在 GUI 栈中的位置」，而是三件登记与一项复核：
 
 1. **显示栈与 GUI 需求提案**：casxi-build 的 `docs/proposals/kosmo-display-stack.md`。按设计 Q1 的 (b)（负责人 2026-11-09 已定），立场清单在 ADR-0033 之前以只改 casxi-build、只记录负责人决定的计划变更合入（0.1 推进队列中记作 P1）；`kosmo/0.1/F04/T02` 把它与 ADR-0033 逐项核对、补上给 kyma 选型的评审意见与登记。
 2. **显示协议 v0 与设备端口的登记**：`kosmo/0.1/F04/T03` 在目标全集的接口表中以固定提交登记显示协议 v0（暂定）与设备端口的 kosmo 一侧消费方假设。
@@ -1036,7 +1043,7 @@ kosmo 的 `v0.4.0-dev.1` 锁定 `kalyx = "=0.3.0"`，krepi 以 submodule 锁定 
 
 **理论基础**
 
-- 各自决定自己拥有的部分：kosmo 用自己的决策任务定框架与显示栈的设计，krepi 的任务只比较 krepi 一侧，并把 kosmo 已合入的提案列为比较输入；这与 krepi 对 kyma 选型的写法同形（`plans/krepi-0.1.md:248`「开工记录冻结时 `kyma/0.1/F00/T00`、`kyma/0.1/F00/T01` 的提案已合入的，其候选的接口列为比较输入；本任务不选器件」）。
+- 各自决定自己拥有的部分：kosmo 用自己的决策任务定框架与显示栈的设计，krepi 的任务只比较 krepi 一侧，并把 kosmo 已合入的提案列为比较输入；这与 krepi 对 kyma 选型的写法同形（`casxi-build@51cefbdc:plans/krepi-0.1.md:248`「开工记录冻结时 `kyma/0.1/F00/T00`、`kyma/0.1/F00/T01` 的提案已合入的，其候选的接口列为比较输入；本任务不选器件」）。
 - 以固定提交登记输入：对方冻结开工记录时，以已合入的固定提交为准，未合入的只以已定输入为准；输入不随对方的任务行改变，所以 kosmo 的需求只作比较输入，不改对方的判据。
 - 暂定与复核：kosmo 在锚 T04 之前写成代码的部分标为暂定，隔离在单独的协议 crate 中，复核条件事先写定（ADR-0033 决策 32、12）；分界已定，不算暂定，`krepi/0.1/F01/T04` 的 ADR 只决定 krepi 一侧（ADR-0033 决策 27）。
 

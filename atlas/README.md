@@ -35,8 +35,12 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 ```sh
 npm ci
 npm run sync      # read the repositories, write public/data/
+npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
+npm run -s ci-compare -- --rev <commit> --data <dir> --work <dir>  # the CI's comparison of the two parsers
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run slice -- <task-id>            # the context one task needs, from public/data/
+npm run replay -- --work <dir>        # how well slices cover what start records cite
+npm run replay -- --active krepi --work <dir>  # the must-read of krepi's active entries
 npm run candidates -- four-kinds      # backfill values, from public/data/
 npm run contracts:golden              # rewrite the contract reader's golden samples (see below)
 npm run dev       # local site
@@ -104,7 +108,13 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   one repository (`casxi-build@<sha>`, `casxi-build#<n>`): `main@<sha>` after a repository name
   (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks, 的 or
   `origin/`) is that repository's commit in every document (`shared/ids.ts`); without one it is
-  the component's in a component's history record and koine's elsewhere. A link to a koine PR
+  the component's in a component's history record, the frozen tree's (`casxi-cas@`,
+  `casxi-system@`) in the records of `progress/history/cas/` and `progress/history/system/` (now
+  under `archive/`) unless koine's first-parent history read has the commit (those records were
+  written in koine; then it is koine's), and koine's elsewhere. A commit is one entity whose id
+  has the first 7 digits of its SHA: a record's `merges` or `baseline` that writes more (8 in the
+  front matter) names the same entity when the repository read has the commit (reachable from the
+  head read); a repository that is not read keeps the id as written. A link to a koine PR
   reads as `koine#<n>`. A record whose own PRs include another koine PR is that PR's work: the PR
   that added the record is not one of its PRs. An unpinned koine file a record lists that is at
   none of its merges is kept, pinned to the merge of the PR that added the record, when that PR
@@ -120,14 +130,17 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   extractor does not read keep their pins as written.
 - The project table of `progress/README.md` is judged as `scripts/check_krepi_stages.py`
   (`validate_overview`) judges it, each row once, as a warning. A row's status page is the first
-  link of its 当前权威记录 cell only; when that link is not a stage status page read here
-  (`progress/projects/<project>-<x.y>.md`), the row is `readme-record-link` and nothing else is
-  judged on it. A row written BLOCKED, COMPLETE or CANCELLED is `readme-state-value` (a project
-  row is PLANNED or IN PROGRESS; the message gives what the page gives: PLANNED when every status
-  row of it is PLANNED, or it has none, else IN PROGRESS). PLANNED on a page that has started work,
-  and IN PROGRESS on a page whose status rows are all PLANNED, are `readme-state-stale` (the
-  site's project page marks it); a page without status rows is not compared there, and a cell is
-  read by its leading value.
+  link of its 当前权威记录 cell only (an inline or reference link, an autolink or a bare URL); when
+  that link is not a stage status page, a page `progress/projects/<project>-<x.y>.md` of the commit
+  with the stage plan `plans/<project>-<x.y>.md` of the same name, the row is `readme-record-link`
+  and nothing else is judged on it. A 工作状态 cell other than exactly PLANNED or IN PROGRESS
+  (BLOCKED, COMPLETE, CANCELLED, or a value with more text after it) is `readme-state-value`; the
+  message gives what the page gives: PLANNED when every status row of it is PLANNED, also when it
+  has none, else IN PROGRESS. PLANNED on a page that has started work, and IN PROGRESS on a page
+  whose status rows are all PLANNED or that has none, are `readme-state-stale` (the site's project
+  page marks it). The status rows of a page are those read for its project; a project whose pages
+  are not otherwise read (`pageMeta`) has them read as the checker reads them: each table row whose
+  first cell is a milestone or task ID gives its second cell.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
   `--ref casxi-build=…`).
@@ -144,6 +157,40 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   record's `kind` is checked only against the record kinds the site models; a document's `kind`
   is checked against its category either way. A target-research document belongs to its group's
   project (`docs/research/cas-target/` to kalyx).
+- The values of three front matter keys are the page's too, read from the start of the 值 cell of
+  the key's row as `scripts/check_metadata.py` reads it (backticked values joined by `、` or `或`):
+  an ADR's `status` (the ADR key table), the `lifecycle` of a research, architecture, governance or
+  product document (the field tables; also the values a category's default lifecycle of
+  `documents.md` can take) and a sample record's `event` (the table of record keys by kind). A
+  front matter value the cell does not give is not written into the entity (an ADR's other
+  `status` is the warning `adr-front-matter-field`, and its 状态 bullet gives the status); a row
+  that gives no values is `metadata-rules-unread`, and then, as without the page, no value of that
+  key is read. A value the cell gives that the model's type does not have (`Adr['status']`,
+  `Lifecycle`, `HistoryRecord['event']` in `shared/model.ts`) is the error `metadata-value-untyped`
+  and is written into no entity, so a new value needs the type and the site changed in the same
+  change.
+- kyto's code catalogue: each row of the `## 代码目录` tables of `plans/kyto-target-scope.md`
+  (`| 代码 | 名称 | 归属 | 落点 |`, one table per domain) is a code entry `scope:kyto:<code>`, read
+  as kosmo's (`extractor/sources/plans-scope.ts`): the name, the domain (the `###` heading), the
+  research section the code cell links and the 拆分的代码 cell as text. 落点 is kept as written and
+  gives no version, 归属 is not read, and the 代码 column of the 条目 table stays unread. Each row
+  that cannot be read, or not fully, is one warning: a row of a table whose first header is 代码 but
+  whose header is another (`table-header-drift`, not read), a first cell that is no code
+  (`scope-code`), a code read before (`scope-duplicate`), a code cell that links no file under
+  `docs/research/` (`scope-code-research`, read without research). A section without such a table
+  is one `table-header-drift`, a stated total (清单共 N 个代码) other than the codes read
+  `scope-count-mismatch`; a commit without the section has no codes and nothing reported. Each
+  code in the `codes` field of a domain document of the kyto target-research group must be the
+  code entry whose research link is the file's section for that code (its first level-2 or
+  level-3 heading that starts with the code); else the warning `research-code-unmatched` at the
+  file, one per file and code (no such entry, no such section, or the entry links no research
+  section, another file or another anchor). The other direction is checked too: a code entry of
+  the group whose research link is the file (any anchor) and whose code `codes` does not list is
+  the same warning, one per file and code (`<file>: the code table links <code> to this file (…),
+  but codes does not list it`). The krepi and kosmo groups are checked the same way against their
+  code entries; a group whose 代码表 cell links no section (the CAS target research) is not, nor is
+  anything without the group table. The two messages start as the comparison of the two parsers
+  reads them (below), so keep their start when you change them.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
@@ -151,7 +198,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   path. Every document (`Doc`, and the records, proposals and ADRs that carry its fields) gets
   `category` and `lifecycle`: `archived` in `archive/`, `frozen` on the frozen list, else the
   `lifecycle` field of a research, architecture, governance or product document (no other document's
-  field is read), else the category's default; a legacy one also gets `successor` from its front
+  field is read; one of the values `metadata.md` gives, above), else the category's default (one of
+  the same values); a legacy one also gets `successor` from its front
   matter. A document that matches no category row or several has no category (the info
   `doc-category-count`), and a commit without the page or either table gives no category or
   lifecycle at all and the one info `documents-rules-missing`. Two warnings watch the frozen
@@ -172,9 +220,24 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     legacy, 只作参考, 只用于引用 (`HISTORY_MARKERS` in `extractor/sources/docs.ts`). One per line
     and target; documents of the other lifecycles (records, ADRs, proposals and research are
     reference unless their front matter says otherwise) are not checked.
+- Backlinks (`backlinks.json`): each document's mentions of an entity, one per line, by the
+  entity's id (an ADR file by its ADR id). A link pinned to a koine commit, `koine@<commit>:<path>`
+  or `casxi-build@<commit>:<path>` (the commit may be in backticks; a line, a line range or an
+  anchor may follow the path) or a GitHub `blob`, `tree` or `raw` link into koine at a commit, is a
+  mention of the Markdown document at that path (or at `archive/<path>` once moved), and its entry
+  carries the commit as written (`commit`). The site does not show it.
 - Search: the site's ⌘K palette leaves frozen and archived documents out of its results (named ids
   too) unless the toggle 含归档 beside the input is on (it is off when the page loads), and marks
-  legacy documents; `search.json` holds every document either way.
+  legacy documents. `search.json` (`extractor/search.ts`) has no text for frozen and archived
+  documents, nor for any entity of a frozen or archived project (`Project.state`: system, cas and
+  kyma), so the palette finds these by their id and title only, even with the toggle on (frozen
+  and archived documents, as above, only with it on). A history record's text is capped at a
+  fixed 1024 bytes; the whole file is checked against a budget of 5,500,000 bytes
+  (`SEARCH_BUDGET`), the diagnostic `search-budget` (info within it, warning over it).
+- Entity pages show the document an entity was read from by its source's repository and path: only
+  an entity whose `src.repo` is koine's (`casxi-build`) takes the koine document at its `src.path`,
+  so a component or section of an implementation repository never shows a koine document that has
+  the same path.
 - Findings registers: the 承接任务 column, where a table has it, names the tasks that handle a
   finding (`Finding.assignees`, then also `ownerTasks`); a cell that is not `—` or backticked task
   ids joined by `、` is the warning `finding-assignee-format` and names none, an id no stage plan
@@ -215,13 +278,15 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   krepi, kalyx, kosmo or kyto; a backticked path with a `/`, read in the repository of the task's
   project in its row and of the record's directory (`progress/history/<project>/`) in a record,
   never in a koine record (so a path a record quotes from a frozen tree is read as the record's
-  repository's); the `artifacts` and `context` entries of those repositories; and, in the row
+  repository's); the `artifacts` and `context` entries of those repositories (an entry's lines,
+  `:<line>` or `:<first>–<last>`, are not part of its path); and, in the row
   only, `<name> 组件` or `` `<name>` 组件`` (a component name of the task's repository, any case,
   not `architecture`) or `` `<dir>` 组件``. A path resolves at the head read, whatever commit it
   names: a component file, a component directory or a path inside one; else, as the end of a
   path, when exactly one component file or directory ends with `/<path>`. A file name without a
   directory, a domain directory and its README are not references. Each component comes once,
-  in order of first mention, with one ref per source, cell or record and form (`ComponentRef`).
+  in order of first mention, with one ref per source, cell or record and form (`ComponentRef`);
+  the slice command takes sections of these components (its `component` segments, below).
   Two info diagnostics: `component-ref-unresolved`, for each place a path with one of the four file
   names after a directory, or `docs/architecture.md`, or a backticked `<dir>` 组件 resolves to no
   component (at the task row, or the record's line); `task-component-none`, for each task of
@@ -236,6 +301,149 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the component and its sections as `tests/fixtures/contracts/<repository>-<name>.json`. The test
   reads the samples the same way and compares byte for byte, with an empty `CASXI_REPOS`. Run it
   when the reader's output changes on purpose, and review the diff.
+
+`npm run ci-extract` is the extractor check of the repository's CI (the job `extractor` of
+`.github/workflows/check.yml`, which gives the commit it was started for and a new directory under
+the runner's temporary directory). It reads koine at one commit of the checkout that holds this
+`atlas/`, with the four public component repositories cloned next to it, so it needs network access
+to GitHub but no credentials, and compares the bundle's warnings with koine's warning register at
+that commit. Run it the same way to reproduce the check; the work directory must not exist yet or
+be empty:
+
+```sh
+npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/ci-extract
+```
+
+- Steps: it creates `<work>/repos/` with `casxi-build` a symbolic link to the top level of the
+  checkout (`git rev-parse --show-toplevel` in `atlas/`); clones krepi, kalyx, kosmo and kyto, one
+  after another, with `git -c credential.helper= clone --quiet --no-checkout
+  https://github.com/casxi-lab/<repository>.git <work>/repos/<repository>` and
+  `GIT_TERMINAL_PROMPT=0` (full history, nothing checked out); then runs the extractor in the same
+  process as `npm run sync -- --ref casxi-build=<rev> --out <work>/data` with
+  `CASXI_REPOS=<work>/repos`. The parse cache is the extractor's (`ATLAS_CACHE`), so a local run
+  may reuse it; the CI job starts without one.
+- Repositories: koine at `<rev>` (any name git resolves to a commit in the checkout; CI passes a
+  full SHA: for a pull request the test merge commit GitHub makes, whose first parent is `main`,
+  for a push to `main` the commit pushed), the four clones at their `origin/main`. kamp, krino,
+  kyklo, casxi-cas and casxi-system are private and never cloned, and a clone that fails (no
+  network, a repository no longer public) is logged and leaves that repository out in the same
+  way: each is the warning `repo-missing`, the run goes on, and records' artifacts in it keep their
+  pins as written.
+- Warning register: `extractor-warnings.tsv` at the top level of koine, read at `<rev>` with
+  `git show <rev>:extractor-warnings.tsv` (never from the working tree, so commit a change to it
+  before a local run). It is a TSV file: UTF-8, tab-separated, the header line `code`, `source`,
+  `message`, `finding`, `date`, no comment or blank lines, `-` for an empty value; one row per
+  warning, so a warning that occurs twice has two rows. The first three columns identify a
+  warning (`ci/warnings.ts`):
+  - `code`: the diagnostic code;
+  - `source`: `<repository>:<path>` of its source without the line (the repository keys of
+    `--ref`, so koine is `casxi-build`), or `-` when it has none;
+  - `message`: the message with the work directory written as `<work>`, then every run of ASCII
+    digits written as `#`, in that order (the digits of a local work directory do not matter, and
+    a count or a line number in a message does not either; a `#` in a message stays as it is).
+
+  `finding` is the finding the row is registered under: the number of a finding still on a stage
+  status page of the bundle, in its findings register or the sub-table of disposed rows (a row
+  deleted from the page no longer counts). `date` is the day the row was added, `YYYY-MM-DD`.
+  Which warnings may be registered, and when a row is added or deleted, is koine's rule
+  (CONTRIBUTING.md), not this tool's.
+- Comparison: each warning diagnostic is paired with one row of the same identity; info and error
+  diagnostics are not compared. It fails on a warning that no row pairs with (unregistered,
+  including the `repo-missing` of a public repository whose clone failed), on a row that no
+  warning pairs with (stale) and on a row whose finding is not defined. The register cannot be
+  read when it is not at `<rev>`, its first line is not that header, a row does not have five
+  fields, or a `date` is not a calendar day; the problems are listed and nothing is compared.
+  Nothing is compared either when the extractor exits with a status other than 0.
+- Output: one line per step (`ci-extract: …`, with each clone's time), the extractor's own output,
+  then the number of warning diagnostics of the bundle and each of them on a line of its own
+  (`warning: <code>: <message> (<repository>:<path>:<line>)`, the source when it has one), and
+  the extractor's exit status. Error diagnostics are the lines the extractor prints itself. Then
+  the comparison: `ci-extract: extractor-warnings.tsv at <rev>: <n> row(s); warning diagnostics:
+  <n>`, a count line each for unregistered warnings, stale rows and rows with an undefined
+  finding, each followed by its items (`unregistered: <code>\t<source>\t<message>`, the identity
+  as a row would write it; `stale: extractor-warnings.tsv:<line>: …`; `undefined finding:
+  extractor-warnings.tsv:<line>: <finding> …`), and a last line that says whether they match.
+- Exit status: 0 when the bundle is written without error diagnostics and its warnings match the
+  register; 1 when koine cannot be read at `<rev>` (a revision that does not resolve is
+  `repo-ref-missing`), an error diagnostic remains, no bundle was written, the register cannot be
+  read, or the warnings do not match it; any other failure (git, the file system) ends with
+  Node's status 1 and a stack trace. 1 also when `atlas/` is in no git checkout. 2 on a usage
+  error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a work directory
+  that exists and is not an empty directory), before anything is created or cloned.
+
+`npm run ci-compare` is the comparison of the two parsers in the same CI job, the step after the
+extractor check: koine's Python checks (`scripts/`) and the extractor read the same koine commit,
+and each comparison item must give the same set of tuples on both sides. It reads the commit `--rev`
+of the checkout that holds this `atlas/` and the bundle ci-extract wrote for it (`--data`, its
+`<work>/data`), and runs Python as `<checkout>/.venv/bin/python` (CONTRIBUTING.md, 提交前检查, item
+1, makes it). To reproduce the CI job, run both commands on a committed state, each with a new or
+empty work directory:
+
+```sh
+npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/ci-extract
+npm run -s ci-compare -- --rev "$(git rev-parse HEAD)" --data /path/to/scratch/ci-extract/data \
+  --work /path/to/scratch/ci-compare
+```
+
+- Steps: it extracts the tree of `<rev>` into `<work>/tree` (`git archive <rev>`, then `tar`; never
+  the working tree); runs `.venv/bin/python -I -B <work>/tree/scripts/parser_facts.py <work>/tree
+  --out <work>/python.json`, the reading module of the same commit, which imports the parsing
+  functions of that commit's `check-docs.py`, `check_krepi_stages.py` and `check_metadata.py`
+  without changing what they judge; reads `<data>/core.json` and parses
+  `<work>/tree/docs/governance/metadata.md` with the extractor's `parseMetadataRules`
+  (`ci/facts.ts`); and compares the two sides item by item. A tuple is a JSON array; an item is the
+  same when the two sets are equal (order and repeats do not matter, the order inside a tuple
+  does).
+- Items: 19, fixed by koine's tracking (the same list in `ci/facts.ts` and `scripts/parser_facts.py`,
+  `ITEMS`). The stages are the stage plans `plans/<project>-<x.y>.md` of
+  krepi, kalyx, kosmo, kyto and koine (not the frozen CAS and kyma) and their status pages
+  `progress/projects/<project>-<x.y>.md`. Python reads them with the loops of
+  `check_krepi_stages.py`, the extractor's side is its bundle:
+
+  | Item | Tuple | Python side | Extractor side |
+  | --- | --- | --- | --- |
+  | `stage-milestones` | (stage, milestone) | milestone rows (three cells) of the stage plans | `milestone` entities whose source is a stage plan |
+  | `stage-tasks` | (stage, task) | task rows (six cells) outside 取消的任务 | `task` entities of the stage plans, not CANCELLED |
+  | `deps` | (task, dependency) | the task row's 验收依赖 IDs of its own project | the task's `deps` of its own project |
+  | `queue` | (stage, position, task) | numbered rows of 推进队列 (`queue_entries`) | the task's `queue` |
+  | `cancelled` | (stage, task) | four-cell rows of 取消的任务 | tasks whose work is CANCELLED |
+  | `work-milestones` | (milestone, work state) | the first four-cell status row of the ID on the status page, PLANNED without one | the milestone's `work` |
+  | `work-tasks` | (task, work state) | the same for tasks | the task's `work` |
+  | `findings` | (stage, finding, state) | rows of 发现登记 and 已处置 (`finding_tables`) | `finding` entities present on the status page, the state upper-cased |
+  | `finding-assignees` | (stage, finding, assignees) | the last cell's IDs in backticks, seven-cell header only | the finding's `assignees` |
+  | `od-open` | (project, decision) | rows of the 编号 \| 待决定事项 tables under 待负责人决定 | `owner-decision` entities present, from an open row |
+  | `od-decided` | (project, decision) | rows of the 编号 \| 决定日期 tables there (已决定) | the same, from a 已决定 row |
+  | `overview` | (line, verdict) | `validate_overview`'s errors on `progress/README.md`: `record-link`, `state-value`, `state-stale` | the diagnostics `readme-record-link`, `readme-state-value`, `readme-state-stale` there |
+  | `code-table` | (project, code, file, anchor) | `Context.code_table` of the groups with a code table | code `scope-item` entities with a research link, same groups |
+  | `research-codes` | (file, codes) | `codes` of the domain documents of those groups | the document's `fields.codes` |
+  | `code-unmatched` | (file, code, `forward` or `reverse`) | `check_codes`: a code of `codes` the code table does not give the file's section for (`forward`); a code-table row that links the file with a code `codes` lacks (`reverse`) | `research-code-unmatched`, by the start of its message (`codes lists <code>, but` or `the code table links <code> to this file`) |
+  | `metadata-kinds` | (`record-kind`, kind) | `read_rules` on `metadata.md` | `parseMetadataRules` |
+  | `metadata-keys` | (kind, key) | the keys of `adr`, `record` (all record kinds) and the four kinds | the same tables (`adrKeys`, `recordKeys`, `docFields` by 适用) |
+  | `metadata-enums` | (enumeration, value) | relation types, repository keys, groups, ADR status, lifecycles, sample events, project keys, from the page | the same, from the page (ADR status, lifecycles and sample events as the 值 cells enumerate them, values outside the model's types included) |
+  | `anchors` | (file, heading anchors in order) | `heading_anchors` of every Markdown file check-docs reads | the `headings` of every koine file of the bundle |
+
+  A code that the code table lists more than once is in neither direction of `code-unmatched` (each
+  side reports it as such: check_codes's "lists N times"; the extractor's `scope-duplicate` for the
+  kosmo and kyto code tables, and for krepi's, which it does not check for repeated codes,
+  `join-duplicate-id` of the scope item at `plans/krepi-target-codes.md`).
+- Output: one line per step (`ci-compare: …`), Python's last lines of standard error when it fails
+  and the extractor side's `metadata.md` diagnostics, the time both sides took, then one line per
+  item (`ci-compare: <item>: python <n>, extractor <n>, only python <n>, only extractor <n>`), then
+  each tuple only one side gives (`ci-compare:   <item>: only python: <tuple>`), then `ci-compare:
+  items that differ: <n> of 19` and a last line that says why the run fails or that all items are
+  the same.
+- Exit status: 0 when all 19 items are the same; 1 when an item differs, the tree cannot be
+  extracted (a revision that does not resolve), the Python side exits with a status other than 0
+  or its output cannot be read, or there is no bundle; the steps that can still run do, so one run
+  reports every failure. 1 also when `atlas/` is in no git checkout. 2 on a usage error (an unknown
+  option, `--rev`, `--data` or `--work` missing, empty or given twice, or a work directory that
+  exists and is not an empty directory), before anything is created.
+- Tests: koine's sample tree `scripts/fixtures/parsers/tree/` (each file with `.txt` after its
+  name, so that check-docs does not read it) and the tuples both sides must give for it,
+  `scripts/fixtures/parsers/expected.json`: `scripts/test_parser_facts.py` compares the Python side
+  with them and `tests/ci/facts.test.ts` the extractor's bundle of the same tree;
+  `tests/ci/compare.test.ts` runs the entry on an invented checkout (with koine's `.venv` when it
+  exists; those cases are skipped without it). Change the sample and `expected.json` together.
 
 `npm run query` answers questions about one entity from a bundle that already exists; it never
 runs the extractor and never writes to the bundle:
@@ -272,7 +480,9 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
   names nothing (one line on standard error, nothing on standard output); 2 on a usage error (an
   unknown command, option, edge kind, direction or level, or an option of another command) or when
   there is no bundle (`core.json`, and `backlinks.json` for `backlinks`, missing, unreadable, or
-  not JSON of a bundle's shape).
+  not JSON of a bundle's shape); 3 on any other failure, such as an entity or an edge of the bundle
+  without a field the command reads: nothing on standard output, and on standard error the
+  exception's message on one line, then its stack trace.
 - Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 5,900 entities
   (`core.json` about 10 MB) each command takes 0.2–0.4 s, the first run after a while up to about
   0.6 s.
@@ -305,41 +515,82 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   6. `finding`: the findings register rows, open or disposed, that are the task's
      (`Finding.ownerTasks`): by the 承接任务 column where the table has it, else by the tasks the
      extractor reads from 建议归属.
-  7. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
+  7. `component`: sections of the components the task names (`Task.components`, in that order;
+     see "Components a task names" above), one section per segment, read through git at the
+     commit the bundle read (`Section.src.sha`); first those that a cut or dropped `context`
+     segment gives; see below.
+  8. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
      row, its status row and one line of each of its records (as in 4).
-  8. `context`: the entries of the `context` key of the task's latest start record, in the order
+  9. `context`: the entries of the `context` key of the task's latest start record, in the order
      written (`HistoryRecord.context`, which the extractor reads from the front matter; see below).
+- Component sections (item 7): of each component, first by heading, every level-2 section whose
+  heading text, trimmed, is one of these (`COMPONENT_HEADINGS` in `slice/main.ts`): in
+  `contract.md` Entry points, Interface, State fields, Open obligations and Current deviations; in
+  `requirements.md` Scope; in `specification.md` Dependencies; in `proof.md` Unclosed dependencies
+  and Not proved; none in `docs/architecture.md`. Then by anchor, every section of level 2 or lower
+  that a reference of the task (in the forms above, `extractor/component-refs.ts`) names with
+  `#anchor` in one of the component's files; a level-1 section (the whole file) is not taken. The
+  anchor is read as written after the `#`, percent-escapes decoded, without the characters at its
+  end that no GitHub anchor has (an anchor holds only letters, marks, numbers, `-` and `_`), so
+  `…/contract.md#scope,` and `…#scope。` name `scope`. A section inside one already taken is not
+  taken again, nor one that a `context` segment kept whole within the cap gives: the same
+  repository and path, the whole file or the same anchor, whatever commit the entry names (an
+  entry that names lines gives no section). Within a component, the sections by heading come
+  first, then those by anchor, each in file order (`contract.md`, `requirements.md`,
+  `specification.md`, `proof.md`, `docs/architecture.md`) and by line. Ahead of all of them come
+  the sections that a `context` segment cut or dropped by the cap gives (koine 0.1's DD-109): in
+  the order of the `context` key, for an anchor the section with it, for a whole file its sections
+  that would be taken by heading or by anchor, by line. These can only push later `context`
+  segments out of the cap, never bring one back, so the layer is recomputed with the segments kept
+  whole until they stay the same (at most once per entry). The cut `context` segments are still
+  listed as truncated or dropped. The cost: the sections taken back come before the others, which
+  the cap may then cut or drop. A segment's `id` is the section id, with its `component` and
+  `take` (`heading`, `anchor`, or `context` for a section taken back). A section git cannot give is
+  not a segment but a `component` pointer that says why: the repository has no checkout, the commit
+  or the file is not in it, or the file at that commit is shorter than the section. The JSON's
+  `components` lists each component the task names, with its refs (`TaskComponent.refs`) and the
+  number of sections taken (segments and pointers).
 - Lifecycles (the documents' `lifecycle`, see above; nothing changes for a bundle without them): a
-  context entry that names a frozen or archived document is not expanded but listed as a `context`
-  pointer with its lifecycle and the note that the default reading leaves such documents out; a
+  context entry that names a frozen or archived document, pinned to a commit or not, is not
+  expanded but listed as a `context` pointer with its lifecycle and the note that the default
+  reading leaves such documents out; a
   `context` segment or a pointer of a legacy document carries `lifecycle` and its `successor`s, and
   a pointer to a frozen or archived document its `lifecycle`. Only documents of the bundle have a
   lifecycle: another koine file a context entry names is read through git as before. The other
-  segments (1–7) are the task's own plan row, status row, records and so on: a task of an archived
-  project (cas, kyma) has them in archived files, and they are sliced as before, with no lifecycle
-  (koine's `docs/governance/documents.md#生命周期`: lifecycles do not change the two layers).
+  segments (1–8) have no lifecycle: the task's own plan row, status row, records and so on (a task
+  of an archived project, cas or kyma, has them in archived files, and they are sliced as before),
+  and the component sections, which come from the implementation repositories (koine's
+  `docs/governance/documents.md#生命周期`: lifecycles do not change the two layers).
 - Context entries (the 上下文条目 of koine's `docs/governance/metadata.md`): a koine path, or
   another repository's `<repository>@<commit>:<path>`, either followed by `#` and the anchor of a
-  Markdown heading. An entry gives the whole file, or the section from the heading with that
-  anchor up to the line before the next heading of the same or a higher level (else the end of the
-  file). A koine document the bundle holds is read from the bundle, with the bundle's headings;
-  any other file through git: a koine file (`atlas/`, scripts, any file the bundle does not hold)
-  at the head the bundle read, which for a worktree bundle is the working tree's HEAD, so a file
-  changed or added only in the working tree is read as committed, or not at all; another
-  repository's file at the commit the entry names. Anchors are GitHub's (`lib/slug.ts`, with the
-  headings of `lib/md.ts`), percent-encoded ones too. An entry that cannot be read is not a
-  segment but a `context` pointer that says why: no heading has the anchor, the repository has no
+  Markdown heading, or instead by lines, `:<line>` or `:<first>–<last>` (`-` too); a koine file
+  that names lines is pinned, `koine@<commit>:<path>:<lines>` (`casxi-build@` before the rename).
+  The extractor splits the lines from the path (`HistoryRecord.context`). An entry gives the
+  whole file, the section from the heading with that anchor up to the line before the next heading
+  of the same or a higher level (else the end of the file), or the lines it names. A koine
+  document the bundle holds is read from the bundle, with the bundle's headings; any other file
+  through git: a koine file (`atlas/`, scripts, any file the bundle does not hold) at the head the
+  bundle read, which for a worktree bundle is the working tree's HEAD, so a file changed or added
+  only in the working tree is read as committed, or not at all; a pinned koine file, whether the
+  bundle holds it or not, and another repository's file at the commit the entry names. Anchors are
+  GitHub's (`lib/slug.ts`, with the headings of `lib/md.ts`), percent-encoded ones too. An entry
+  that cannot be read is not a segment but a `context` pointer that says why: no heading has the
+  anchor, the file at that commit has fewer lines than the entry names, the repository has no
   checkout (or the bundle did not read it), the commit is not in the checkout, or the path is not
   a file at that commit. The key is not read at all, and the output says so, when the bundle's
   start-record template (`templates/task-start.md`) has no `context` key in its front matter: the
   bundle was read at a commit from before the key. A task without a start record, or whose latest
-  start record has no `context` key, has no item 8; the output says which. A leading `./` of an
+  start record has no `context` key, has no item 9; the output says which. A leading `./` of an
   entry's path is dropped (`./plans/koine.md` is `plans/koine.md`).
 - Pointers: what the segments (all of them, before the cap) cite, each once, in the order first
   cited, without the text: its title, path, commit and size in bytes. In this order:
-  - `adr`: an ADR named by its number (`ADR-0056`) or by a link to its file.
+  - `adr`: an ADR named by its number (`ADR-0056`) or by a link to its file, or whose file a
+    backticked citation pinned to a commit names (`koine@<commit>:<path>` or
+    `casxi-build@<commit>:<path>`, lines or an anchor after it), as a link to the path does.
   - `architecture`, `research`: a koine document under `docs/architecture/` or `docs/research/`
-    that a link or a backticked path names; an archived one by its original path.
+    that a link or a backticked path names, pinned to a commit or not; an archived one by its
+    original path. A pinned citation is read as its path at the head the bundle read; the commit
+    it names is not looked up.
   - `contract`: a `contract.md` below a directory of krepi, kalyx, kosmo or kyto, named as
     `<repository>@<commit>:<path>`, by a GitHub file link, or as a backticked path on a plan or
     status page; it is read through git (its size, and its first H1 as the title) at the commit
@@ -348,11 +599,14 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
     that is not a file there but the end of exactly one contract's path (`boot/contract.md`)
     names that contract. When git cannot give the file, the size is unknown and the pointer says
     why, as for context entries.
+  - `component`: the component sections git could not give (see above), with the section's
+    heading as the title and its bytes.
   - `context`: the context entries that could not be read.
   Files a context entry names, at any commit, are not `adr`, `architecture`, `research` or
   `contract` pointers. Limits: links are read in koine documents only (relative ones from the
   document's directory) and only inline links (`[text](target)`) and GitHub URLs, not reference
-  links; ADR numbers and backticked document paths are read in koine documents only, a
+  links; ADR numbers and backticked document paths, pinned or not, are read in koine documents
+  only, a pinned citation outside backticks not at all, a
   `<repository>@<commit>:<path>` or a GitHub link to a contract in every segment; the backlinks of
   the bundle (`backlinks.json`) are not read. Repositories are the
   local checkouts the extractor reads (`$CASXI_REPOS/<repository>`, else under `$REPOSITORY_ROOT`),
@@ -368,22 +622,28 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   dropped); a line `context  …` saying how the context key was read; each segment kept, whole or
   truncated, as a line `=== <name>  <repository> <path>:<lines> @<commit>  <size>` followed by
   its lines as written; then, for each dropped segment, a line
-  `dropped  <name>  <repository> <path>:<lines> @<commit>  <bytes> bytes`; then a line
-  `pointers  <count>` and each pointer as a line
+  `dropped  <name>  <repository> <path>:<lines> @<commit>  <bytes> bytes`; then one line per
+  component (below); then a line `pointers  <count>` and each pointer as a line
   `pointer  <name>  <repository> <path> @<commit>  <size>  <title>; <note>`. The name is the kind,
-  followed by the block code, the decision or finding id, the context entry (`context
-  plans/koine.md#任务行与执行`) or the ADR id (`adr ADR-0056`), or for a dependency by the task and
-  the part (`row`, `status` or `record`); `<lines>` is `<first>` or `<first>-<last>`; the commit
-  is abbreviated to 7 characters (a pointer without one has no `@<commit>`); `<size>` is
-  `<bytes> bytes`, for a truncated segment the lines and bytes kept of the whole, for a pointer of
-  unknown size `unknown bytes`; a record's line ends with its kind, day and file size; a pointer
-  has its title when it has one and its note when it has one. A `context` segment of a legacy
+  followed by the block code, the decision or finding id, the section id (`component
+  section:krepi:docs/domains/memory/page-tables/contract.md#entry-points`), the context entry
+  (`context plans/koine.md#任务行与执行`) or the ADR id (`adr ADR-0056`), or for a dependency by the
+  task and the part (`row`, `status` or `record`); `<lines>` is `<first>` or `<first>-<last>`;
+  the commit is abbreviated to 7 characters (a pointer without one has no `@<commit>`); `<size>`
+  is `<bytes> bytes`, for a truncated segment the lines and bytes kept of the whole, for a pointer of
+  unknown size `unknown bytes`; a record's line ends with its kind, day and file size; a
+  `component` segment's line ends with `; <component>, by <heading, anchor or context>`, and a `component`
+  pointer has the same before its note; a pointer has its title when it has one and its note when
+  it has one (a `component` pointer always has one). Before the line `pointers`, each component
+  the task names is a line `component  <component>  <n> sections; <ref>, <ref>, …` (`1 section`
+  for one), a ref being `row <cell> <form>`, `record <record>[:<line>] <form>` or
+  `context <record>`. A `context` segment of a legacy
   document, and a pointer of a legacy, frozen or archived document, then has `; <lifecycle>` (a
   legacy one `; legacy, successor <a>, <b>` when its front matter names them), before a pointer's
   note; other segments have none, also when their file is archived. With `--json`, one object of the
   types in [shared/slice.ts](shared/slice.ts): the task, the cap, the bytes and the bytes kept,
   every segment in order with its kind, source, bytes, whether it was cut, and the text kept, how
-  the context key was read, and the pointers with their notes.
+  the context key was read, the components the task names, and the pointers with their notes.
 - The bundle is read from `--data <dir>` (else `$ATLAS_DATA_OUT`, else `public/data/`):
   `core.json` and the text shards under `docs/` that hold the documents quoted. To slice a task at
   another commit or in a working tree, first write a bundle with `npm run sync -- --ref …` or
@@ -392,13 +652,150 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   the output); 1 when the argument is not a task of the bundle (an unknown id or the id of another
   kind of entity: one line on standard error, nothing on standard output); 2 on a usage error or
   when there is no bundle (`core.json`, or a shard it needs, missing, unreadable or not of a
-  bundle's shape, or without a line the slice quotes).
+  bundle's shape, or without a line the slice quotes); 3 on any other failure, such as a task
+  entity without a field the command reads: nothing on standard output, and on standard error
+  the exception's message on one line, then its stack trace.
 - Golden samples: `npm run slice:golden -- --data <dir>` cuts from a real bundle a small one with
   only what the slices of four closed tasks (one per implementation project) read, and writes it
   and their text and JSON slices to `tests/fixtures/slice/`; the test compares the command with
-  them byte for byte. Both slice with an empty `CASXI_REPOS`, so nothing is read through git; the
-  command checks the cut bundle's slices against the real bundle's and writes nothing when they
-  differ. Run it when the slice's output changes on purpose, and review the diff.
+  them byte for byte. Both slice with an empty `CASXI_REPOS`, so nothing is read through git (the
+  component sections are pointers); the cut bundle also holds the components a task names, the
+  sections taken, the task's criteria and its own records (their lines with an anchor), which the
+  slice reads the anchors from again. The command checks the cut bundle's slices against the real
+  bundle's and writes nothing when they differ. Run it when the slice's output changes on purpose,
+  and review the diff.
+
+`npm run replay` measures how well the slice covers what start records cite. It runs the
+extractor on the commit just before each start record was added, slices the task there with the
+slice command (unchanged), and judges every document the start record cites against that slice.
+The bundles go to a work directory and are reused; the repositories are read with read-only git:
+
+```sh
+npm run replay -- --work /path/to/scratch/replay                         # koine at origin/main
+npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path/to/scratch/replay --json
+```
+
+- Tasks: at the replay commit C (`--ref casxi-build=<revision>`, default `origin/main`, else
+  `main`), every task with both a start and a close record among the history records of krepi,
+  kalyx, kosmo, kyto and koine (`progress/history/<project>/<date>-….md`, by the `task` and `kind`
+  of their front matter). The start record is the first by path. A is the oldest commit of C's
+  history that adds it (`git log --diff-filter=A C -- <path>`, the last line), and S, A's first
+  parent, is "before the start". A task the bundle at S does not have (the slice command exits 1:
+  its plan row came with its start record) is excluded and listed with the command's message.
+- Bundles: one per S, written by the extractor (`npm run sync -- --ref casxi-build=<S> --ref
+  <repository>=<commit> … --out …`) into `<work>/bundles/<S>-<pins>/data`, with its output in
+  `sync.log` and the commits it read in `sync.json`; a directory whose `sync.json` names the same
+  S and the same pinned commits is reused. The other repositories are pinned for every bundle at
+  the heads read when the run starts (`origin/main`, else `main`, or `--ref <repository>=<revision>`);
+  a repository without a checkout or a head is not read (`unread` in the JSON). The extractor's
+  parse cache is `<work>/cache` (its `ATLAS_CACHE`); nothing else is written. Each bundle takes one
+  extractor run: 9 to 60 seconds on the real repositories, about 40 minutes for a commit with 90
+  different S, so run it in a slot of its own.
+- Pairs: each (task, document) the start record at C cites, in its whole text (front matter and
+  code blocks included), each document once:
+  - koine documents: an inline link resolved from the record's directory, a backticked `.md`
+    path (a `:<line>` suffix allowed; a bare file name when exactly one `.md` file at C has it),
+    `ADR-NNNN` (the first file of the number under `docs/decisions/`, but not
+    `…native-runtime-providers…`), and the koine entries of the `context` key (anchor dropped); any
+    type of file at C. An archived file is the document of its original path.
+  - koine files pinned to a commit (DD-144), read as the same paths unpinned: `koine@<commit>:<path>`
+    or `casxi-build@<commit>:<path>` (a commit of 7 to 40 hexadecimal digits, not after a letter, a
+    number or `_`; a `:<line>`, `:<first>–<last>` or `#<anchor>` after the path dropped), the
+    `context` entries written so (their lines dropped), and GitHub `blob` or `raw` links into
+    `casxi-lab/koine` or `erthoaers/casxi-build` at such a commit; a link at a branch or a tag is
+    not read. Any type of file whose path (or archive path) is a file at C, whatever the commit
+    written; its status follows from that path at S and C as for the unpinned forms.
+  - files of krepi, kalyx, kosmo and kyto: `<repository>@<commit>:<path>` (not after a letter, a
+    number or `_`) and GitHub `blob` links into them (the link's revision is the commit), anchor
+    and `:<line>` dropped, any type of file; and in a record of one of these projects, outside
+    its front matter and code blocks, a backticked `.md` path with a `/` that is not a koine file
+    at C (by its path or its archive path), read in the project's repository at the commit its
+    `baseline` names for it.
+- Status of a pair: `own` when it is the task's own record (its `task` is the task) or did not
+  exist before the start (a koine document at neither its path nor its archive path at S; a file
+  not at the commit named); `routine` when it is, at S, `AGENTS.md`, `CONTRIBUTING.md`,
+  `README.md`, `progress/WORKSPACE.md`, `progress/README.md`, the project's plan, the stage's
+  plan or status page, or a file under `docs/governance/` or `templates/` (implementation
+  repositories have none); `unreadable` when its commit is not reachable from the head read for
+  that repository (`git merge-base --is-ancestor`) or the record's `baseline` names none: left out
+  and reported apart; else `counted`.
+- Coverage of a counted pair, by file: `segment` when a kept or truncated segment of the slice at
+  S is of the file (a dropped one is not; a `component` segment is its file); else `pointer` when
+  an `adr`, `architecture` or `research` pointer (by original path) or a `contract` or
+  `component` pointer (by repository and path) names it; else `named` when the kept segments'
+  text cites it in the forms above (koine documents resolved at S), which is not coverage; else
+  `uncovered`. Recall (reading A) is the pairs covered by a segment or a pointer over the counted
+  pairs, summed over pairs. Reading B counts a pointer only when the kept text outside code blocks
+  cites it in those forms (or as a backticked path ending in the contract's path); it is for
+  comparison only.
+- Bytes: each slice's `bytes` and `keptBytes`; the must-read of a task is its `keptBytes` plus the
+  bytes at S of its routine documents. Medians take the mean of the middle two for an even count.
+- Text output: a line `replay  casxi-build@<C>  pinned <repository>@<commit> …` (and
+  `not read …`); one line per project (krepi, kalyx, kosmo, kyto, koine) and a line `total`, each
+  with the tasks and those excluded, the pairs by status, the counted ones by coverage, recall A
+  and B, the koine and the repositories' parts, the slices' bytes (median, maximum, truncated),
+  the bytes kept and the must-read (median, maximum and its task); two lines `summary`, the five
+  projects' recall (reading A) and krepi's largest must-read; then one line per task (start
+  record, A, S, bytes, must-read, pairs, covered in A and B) and one per excluded task. With
+  `--json`, one object of the types in [shared/replay.ts](shared/replay.ts), with every pair and
+  its status and coverage. Neither has a time, a local path or the revisions as given: the same C
+  and pinned commits give the same output byte for byte, however the revisions are written and
+  whether the bundles were reused or made again.
+- Exit status: 0 with the figures; 1 when koine cannot be read at C, a `--ref` revision does not
+  resolve (or names a repository without a checkout), or a bundle cannot be made (the extractor
+  exits non-zero; its log is named on standard error); 2 on a usage error (an unknown option or
+  repository, a repository given twice, no `--work`, an `--active` that is not one of the five
+  projects or is given twice). Standard error gets one line per bundle.
+- Compared with the inventory's replay prototype: on koine `3e71f3ca` the command finds its 64
+  tasks and the 249 counted pairs of koine documents (46 own, 188 routine) pair by pair; the
+  prototype hit 97 of them directly by a structured position (38.96%), the slice covers 82
+  (32.93%). Most of the difference: proposals, records and plans named in the slice's text are
+  not pointers, and the slice's status row is the task's own row only.
+- Limits of the method:
+  - A citation only approximates "needed": a record may cite what it did not need to read, and
+    need what it does not cite.
+  - Coverage is by file: sections and anchors are not compared.
+  - "Before the start" rebuilds koine only: the other repositories are read at the pinned heads,
+    so components and sections are those of the heads, not as they were at the start. S is the
+    parent of the commit that added the start record, which may be on a branch, not the state of
+    `main` then. The start record is not at S, so the slices have no `context` segments.
+  - Only the start record is read, and only the forms above: not reference links or backlinks;
+    backticked implementation paths only in the implementation projects' records and only `.md`;
+    a commit the head does not reach is unreadable.
+  - Only tasks with both a start and a close record; the archived projects (cas, kyma) are not
+    counted.
+  - The routine documents are a fixed list, so the stage plan and status page make most of the
+    must-read (about two thirds of krepi's at koine `14f9895b`).
+  - The pointer layer lists ADRs, architecture and research documents, contracts and component
+    sections only: a proposal, history record or plan named in the mandatory layer's text is
+    `named`, not covered. A segment the cap dropped covers nothing. Reading B checks only where a
+    pointer is cited, with the forms above rather than the slice's own reading.
+
+With `--active <project>` (krepi, kalyx, kosmo, kyto or koine) the command gives the must-read of
+the entries a project has in an active slot at C instead of replaying closed tasks; the stage gate
+of [koine 0.2](../plans/koine-0.2.md#阶段门) (its item 2) reads it:
+
+```sh
+npm run -s replay -- --active krepi --ref casxi-build=<commit> --work /path/to/scratch/replay
+npm run -s replay -- --active koine --work /path/to/scratch/replay --json
+```
+
+- C (`--ref casxi-build=<revision>`, default as above) is the start commit. The extractor writes
+  one bundle at C, with the other repositories pinned and the bundle reused as above (one progress
+  line, `bundle 1/1`); no other bundle is made.
+- Entries: the tasks of the project's current stage (its `currentVersion` in that bundle: the page
+  `progress/README.md` names for it, else its first active or planned version) that the extractor
+  puts in an active slot by TS-17 over the 推进队列 (`activeComputed`: not COMPLETE or CANCELLED,
+  not BLOCKED unless only by TS-18, every dependency COMPLETE, not an idle reserved row, within
+  the slots; koine's by line), by queue. The 下一步 list is not read.
+- Must-read of an entry: the `keptBytes` of its slice at C (the slice command on that bundle) plus
+  the bytes at C of its routine documents (the list above), as for a replayed task at S.
+- Text output: the line `replay  casxi-build@<C>  pinned …`; a line `active  <project>  version
+  <stage>  entries <n>  must-read median …, max … (<entry>)`; one line per entry with its queue
+  place, status, the slice's bytes, the bytes kept, the routine bytes and the must-read. With
+  `--json`, one `ReplayActive` of [shared/replay.ts](shared/replay.ts). A project without a
+  current stage, or with no entry, gives no entry line and exits 0. Exit status otherwise as
+  above, and 1 when the slice command fails on an entry.
 
 `npm run candidates` gives the values a backfill writes: the front matter fields of the research,
 architecture, governance and product documents that can be filled in mechanically, and the
@@ -433,11 +830,11 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
     twice or does not start with the file name's domain (its part before the first `-`, in
     capitals), or, for a group whose 代码表 cell links a section, that code table (its rows
     `| [<code>](<link>) |`) does not list each code exactly once with a link to its section here
-    (anchors as `scripts/check-docs.py` makes them) or links a code to this document that it lacks.
+    (GitHub's anchors of its heading lines, as `scripts/check-docs.py` makes them) or links a code to
+    this document that it lacks.
     A group whose 代码表 cell links no section is read like the CAS group, from the body only, and
     a linked page or section missing from the bundle makes the codes `?`. The groups and tables
-    come from `metadata.md`, while `check_metadata.py` names them in `TARGET_GROUPS`; when the two
-    disagree, so do the candidates and the check.
+    come from `metadata.md`, from which `check_metadata.py` reads them too.
   - The text is read as `scripts/check_metadata.py` reads it: front matter and fenced code blocks
     are blank lines. The fields to be filled in by people (`lifecycle`, `successor`, `projects`) are
     not given.
@@ -453,11 +850,13 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
   several tasks (a range counts as the tasks in it). On a page without the column the one task is
   that reading's inference, not the cell's assignment: the reading also takes as named a task the
   cell names for another reason, such as not among its criteria (不属于 X 的判据), a time (在 X 之后),
-  an example opened by 如, an aside in brackets or a record link, and koine 0.1, the one page with
-  the column, has rows whose column is `—` where the reading names a task. Such a row is
-  `mechanical` only in that the reading alone gives it; `koine/0.1/C00/T02` checks each row before
-  writing it (its D2). On a page whose register has the 承接任务 column, the cell as written is
-  `written` and the row says whether it matches the candidate (`matches` or `differs`).
+  an example opened by 如, an aside in brackets or a record link, and pages with the column have
+  rows whose column is `—` where the reading names a task. Such a row is `mechanical` only in that
+  the reading alone gives it; `koine/0.1/C00/T02` checks each row before writing it (its D2). On a
+  page whose register has the 承接任务 column, the cell as written is `written` and the row says
+  whether it matches the candidate (`matches` or `differs`). All five current stage status pages
+  (koine, krepi, kalyx, kosmo and kyto) have the column in their findings register and its 已处置
+  table, so the reading of a page without it applies to none of them now.
 - Text output: a header line `target`, `field`, `candidate`, `basis`, then one line per row with
   those four fields, separated by tabs (inside a field, each run of white space, tabs and line
   breaks included, is one space, and there is none at either end). `target` is the document's path
@@ -478,8 +877,9 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
 - Exit status: 0 with the rows, also when some need the owner or there are none; 1 when `--page` is
   not a current stage status page of the bundle (one line on standard error that lists them,
   nothing on standard output); 2 on a usage error (`--page` with `four-kinds` included) or when
-  there is no bundle. Any other failure (git, or an entity of the bundle without a field the
-  command reads) ends with Node's status 1 and a stack trace on standard error.
+  there is no bundle; 3 on any other failure (git, or an entity of the bundle without a field the
+  command reads): nothing on standard output, and on standard error the exception's message on one
+  line, then its stack trace.
 
 ## Deployment
 

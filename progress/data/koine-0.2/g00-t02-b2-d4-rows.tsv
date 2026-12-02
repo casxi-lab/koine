@@ -1,0 +1,15 @@
+id	case	table_before	state_before	assignee_before	table_after	state_after	assignee_after	change	basis
+DD-96	ii	disposed	DEFERRED	—	open	OPEN	`koine/0.2/A01/T01`	moved	OD-D70;OD-D94
+DD-101	ii	disposed	DEFERRED	—	open	OPEN	`koine/0.2/A01/T00`	moved	OD-D70;OD-D94
+DD-103	ii	disposed	DEFERRED	—	-	-	-	by-g00-t01-start	OD-D70;OD-D94;coordinator
+DD-104	ii	disposed	DEFERRED	—	open	OPEN	`koine/0.2/A01/T00`	moved	OD-D70;OD-D94
+DD-21	i	open	OPEN	`koine/0.2/A01/T00`	open	OPEN	`koine/0.2/A01/T00`	conforms	OD-D70
+DD-30	i	open	OPEN	`koine/0.2/G01/T00`	open	OPEN	`koine/0.2/G01/T00`	conforms	OD-D70
+DD-39	i	open	OPEN	`koine/0.2/G01/T00`	open	OPEN	`koine/0.2/G01/T00`	conforms	OD-D70
+DD-85	i	open	OPEN	`koine/0.2/A01/T00`	open	OPEN	`koine/0.2/A01/T00`	conforms	OD-D70
+DD-92	i	open	OPEN	`koine/0.2/A01/T00`	open	OPEN	`koine/0.2/A01/T00`	conforms	OD-D70
+DD-105	i	open	OPEN	`koine/0.2/A01/T00`	open	OPEN	`koine/0.2/A01/T00`	conforms	OD-D70
+DD-106	i	open	OPEN	`koine/0.2/G00/T01`	open	OPEN	`koine/0.2/G00/T01`	conforms	OD-D70
+DD-108	i	open	OPEN	`koine/0.2/A01/T01`	open	OPEN	`koine/0.2/A01/T01`	conforms	OD-D70
+DD-109	i	open	OPEN	`koine/0.2/A01/T01`	open	OPEN	`koine/0.2/A01/T01`	conforms	OD-D70
+DD-111	i	open	OPEN	`koine/0.2/A01/T00`	open	OPEN	`koine/0.2/A01/T00`	conforms	OD-D70

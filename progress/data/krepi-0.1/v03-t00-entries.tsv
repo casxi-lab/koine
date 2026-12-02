@@ -1,0 +1,8 @@
+row	line	names	kind	functions	roots	witnesses	target	note
+E01	krepi@dc9fce0:docs/domains/boot-platform/context/contract.md:65	Context 与 9 个偏移常量	Value type and constants, host-testable	0	0	-	context	无函数；值类型随函数提取，偏移常量只由汇编使用，由编译期断言固定（执行者写定第 2 项）；只含布局，不设变异（开工时的计划变更，负责人第 188 项）
+E02	krepi@dc9fce0:docs/domains/boot-platform/context/contract.md:66	USER_PSTATE、NZCV_MASK、DEFAULT_FPCR、DEFAULT_FPSR	Constants, host-testable	0	0	-	context	无函数；常量经 Context::new 与 validate 提取
+E03	krepi@dc9fce0:docs/domains/boot-platform/context/contract.md:67	Context::new	Function that writes nothing, host-testable	1	1	1/0	context	不失败
+E04	krepi@dc9fce0:docs/domains/boot-platform/context/contract.md:68	Bounds::new（值类型 Bounds、Error）	Function that writes nothing, host-testable	1	1	1/2	context	CodeRange、StackRange
+E05	krepi@dc9fce0:docs/domains/boot-platform/context/contract.md:69	Context::validate	Read entry, host-testable	1	1	1/3	context	ProgramCounter、StackPointer、Pstate
+E06	krepi@dc9fce0:docs/domains/boot-platform/context/contract.md:70	Context::set_return_values、Context::set_return_registers	Write entries, host-testable	2	2	2/6	context	各 3 种，经 validate
+X01	krepi@dc9fce0:docs/domains/boot-platform/context/contract.md:71	__fpsimd_save、__fpsimd_restore（kernel/arch/src/fpsimd.S）	Assembly routines	2	-	-	-	汇编，按 D4 排除；契约 OPEN 表 :373–383 的 11 行已登记，计入声明的未证入口

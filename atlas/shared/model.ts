@@ -694,18 +694,22 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
 
 /**
  * One entry of a start record's `context` key (the 上下文条目 of koine's docs/governance/metadata.md):
- * a koine path, or another repository's `<repository>@<commit>:<path>`, either followed by `#` and a
- * heading anchor. A leading `./` of the path is dropped.
+ * a koine path, or `<repository>@<commit>:<path>` (koine's own files pinned this way as
+ * `koine@<commit>:<path>` or `casxi-build@<commit>:<path>`), followed by `#` and a heading anchor, or
+ * by `:<line>` or `:<first>–<last>` (`-` too) instead. A leading `./` of the path is dropped.
  */
 export interface ContextEntry {
   /** The entry as written. */
   entry: string;
   /** Repository key (koine is `casxi-build`). */
   repo: string;
-  /** The commit another repository's entry names. */
+  /** The commit the entry names. */
   rev?: string;
   path: string;
   anchor?: string;
+  /** The lines the entry names instead of an anchor (the same line twice for one line). */
+  line?: number;
+  endLine?: number;
 }
 
 /**
@@ -804,15 +808,16 @@ export interface ScopeItem extends EntityBase {
   text: Md;
   prerequisites: Md[];
   versions?: EntityId[];           // every version it lands in
-  code?: string;                   // kalyx, kosmo and krepi codes
+  code?: string;                   // kalyx, kosmo, koine, kyto and krepi codes
   landing?: Md;                    // 落点 as written
   status?: Md;                     // 状态 as written (krepi, kyto)
   covers?: Md;                     // requirements covered
-  domain?: string;                 // code domain (kosmo, krepi)
+  domain?: string;                 // code domain (kosmo, kyto, krepi)
   instantiatedAs?: EntityId[];     // milestones/tasks that instantiate it
   /**
    * 'code': a code under the items (krepi since ADR-0052: 「名称」 items carry codes, listed in
-   * plans/krepi-target-codes.md). Top-level entries (items, and the kalyx and kosmo codes) have none.
+   * plans/krepi-target-codes.md). Top-level entries (items, and the kalyx, kosmo, koine and kyto
+   * codes) have none.
    */
   level?: 'code';
   /** krepi codes: the items they hang on (所挂条目). */
@@ -821,7 +826,7 @@ export interface ScopeItem extends EntityBase {
   attachedText?: Md;
   /** krepi codes: 验证等级 (A0–A4, ADR-0019 tiers). */
   assurance?: string;
-  /** krepi and kosmo codes: the research section that defines the code (the link of the code cell). */
+  /** krepi, kosmo and kyto codes: the research section that defines the code (the link of the code cell). */
   research?: { path: string; anchor?: string };
   /** krepi items: every code they carry, in any part. */
   codes?: EntityId[];
@@ -1041,9 +1046,11 @@ export interface Core {
 }
 
 /** data/backlinks.json: entity → documents/entities mentioning it (with line numbers). Scope items,
- *  which have no id in prose, are mentioned by their 「名称」 (not on their own row). */
+ *  which have no id in prose, are mentioned by their 「名称」 (not on their own row). A document
+ *  that links to another at a koine commit (`koine@<commit>:<path>`, a GitHub link at a commit)
+ *  carries that commit as written (`commit`). */
 export interface Backlinks {
-  [target: EntityId]: { from: EntityId; line?: number }[];
+  [target: EntityId]: { from: EntityId; line?: number; commit?: string }[];
 }
 
 /** data/timeline.json */

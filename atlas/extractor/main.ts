@@ -10,8 +10,9 @@
 //    cached on disk by blob SHA (lib/cache.ts), so a warm run reads little.
 // 3. Read the register rows that exist only in git history (findings deleted from a status page):
 //    the last page version that held each row, parsed with the status parser.
-// 4. Join (extractor/join.ts, pure), check the tasks' unpinned artifacts against git
-//    (extractor/artifacts.ts) and write public/data/ (extractor/write.ts).
+// 4. Check the kyto target research's `codes` against the kyto code entries
+//    (sources/plans-scope.ts), join (extractor/join.ts, pure), check the tasks' unpinned artifacts
+//    against git (extractor/artifacts.ts) and write public/data/ (extractor/write.ts).
 //
 // Prints the repository heads, timings per stage, entity counts per stage plan and a diagnostics
 // summary by level and code. Exit code 1 when casxi-build cannot be read or any error diagnostic
@@ -35,6 +36,7 @@ import { extractComponents } from './sources/components.ts';
 import { extractContracts } from './sources/contracts.ts';
 import { extractDocs } from './sources/docs.ts';
 import { extractPlans } from './sources/plans.ts';
+import { researchCodes } from './sources/plans-scope.ts';
 import { extractRecords } from './sources/records.ts';
 import { extractStatus, pageMeta, parseStatusPage, type FindingX, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import { buildTimeline, laTime, type TimelineResult } from './timeline.ts';
@@ -42,7 +44,7 @@ import { writeBundle } from './write.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FINDING_ID = /^(KD|CD|UD|MD|DD)-\d{2,3}$/;
-const OD_ID = /^OD-[KCUMD]\d{2}$/;
+const OD_ID = /^OD-[KCUMD]\d{2,3}$/;
 
 export type Timing = [label: string, ms: number];
 
@@ -109,9 +111,11 @@ export async function buildBundle(ctx: ExtractCtx, opts: { generatedAt: Time; di
   ]));
   const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status));
   const rules = await readMetadataRules(ctx);
+  // The research documents and the code entries come from two extractors; the join merges the warnings.
+  const codeDiagnostics = researchCodes(docs.part.entities, plans.entities, rules.rules?.researchGroups);
   const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
-    diagnostics: [...(opts.diagnostics ?? []), ...rules.diagnostics],
+    diagnostics: [...(opts.diagnostics ?? []), ...rules.diagnostics, ...codeDiagnostics],
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
   out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));

@@ -1,0 +1,7 @@
+project	batch	kind	location	nth	cited	target	dd	reading	reading_commit	line_commit	lines	excerpt_start	excerpt_reading	pin	confirm
+kosmo	3	citation	docs/research/kosmo-target/c-controls.md:690	1	plans/kyma-0.1.md:61	-	DD-138	intro	51cefbdc0b	51cefbdc0b	missing-at-start	-	yes	reading	-
+kosmo	3	citation	docs/research/kosmo-target/h-desktop-environment.md:140	1	plans/kyma-0.1.md:61	-	DD-138	intro	51cefbdc0b	51cefbdc0b	missing-at-start	-	yes	reading	-
+kosmo	3	citation	docs/research/kosmo-target/h-desktop-environment.md:433	2	plans/kyma-0.1.md:61	-	DD-138	intro	51cefbdc0b	51cefbdc0b	missing-at-start	-	-	reading	-
+kosmo	3	citation	docs/research/kosmo-target/k-input-focus.md:162	1	plans/kyma-0.1.md:61	-	DD-138	intro	51cefbdc0b	51cefbdc0b	missing-at-start	-	yes	reading	-
+kosmo	3	citation	docs/research/kosmo-target/k-input-focus.md:267	2	plans/kyma-0.1.md:61	-	DD-138	intro	51cefbdc0b	51cefbdc0b	missing-at-start	-	yes	reading	-
+kosmo	3	citation	docs/research/kosmo-target/k-input-focus.md:571	3	plans/kyma-0.1.md:61	-	DD-138	intro	51cefbdc0b	51cefbdc0b	missing-at-start	-	-	reading	-

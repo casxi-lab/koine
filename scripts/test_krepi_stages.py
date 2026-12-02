@@ -1,5 +1,7 @@
 """Regression checks for stage-scoped milestones in the krepi stage format (krepi/…, kalyx/…, kosmo/…, kyto/…
-and koine/…), and for the work states of the progress overview's project table."""
+and koine/…), for the work states of the progress overview's project table, and for the status rows and "下一步" of
+the current stage status pages."""
+import datetime
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -62,7 +64,12 @@ FIXTURE_STATE = '''# krepi 0.1 状态
 FIXTURE_OVERVIEW = ('# krepi\n\n首个任务为 `krepi/0.1/F00/T00`，基座为 krepi/0.1/F00/T00–T02。\n\n'
                     f'9. 链深只计未完成任务、含自身，链深上限为 {DEPTH_LIMIT}。\n')
 MIGRATION = 'plans/krepi-id-migration.md'
+# The ledger keeps the IDs cancelled before it retired (ADR-0071); its header stands for the retired page's links,
+# code-span paths and path:line citations. LEDGER_DIGEST plays LEDGER_SHA256 for it (Fixture.setUp).
 FIXTURE_MIGRATION = '''# 旧编号对照
+
+本页已退役，见 [迁移的例外](../docs/governance/documents.md#迁移的例外) 与 [编号规则](krepi.md#里程碑编号)；
+目标全集 `plans/krepi-target-scope.md`，所引的行 `plans/krepi-0.1.md:3` 与 plans/krepi.md:5。
 
 ## 0.1 计划变更
 
@@ -265,6 +272,8 @@ KOINE_FIXTURE_STATE = '''# koine 0.1 状态
 '''
 
 KOINE_FIXTURE_OVERVIEW = f'# koine\n\n链深只计未完成任务、含自身，链深上限为 {KOINE.depth_limit}。\n'
+# The fixture ledger is the retired page of every fixture (ADR-0071).
+LEDGER_DIGEST = check_krepi_stages.ledger_digest(FIXTURE_MIGRATION, Path(MIGRATION))
 
 
 class Fixture:
@@ -279,6 +288,9 @@ class Fixture:
         self.docs = {}
         for name, body in self.FILES:
             self.write(name, body)
+        patcher = mock.patch.object(check_krepi_stages, 'LEDGER_SHA256', LEDGER_DIGEST)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def tearDown(self):
         self.directory.cleanup()
@@ -467,6 +479,18 @@ class FixtureStages(Fixture, unittest.TestCase):
         self.replace(MIGRATION, '### 新增编号\n\n无。', '### 新增编号\n\n继任 krepi/0.1/V00/T01 的任务。')
         self.assertError('plans/krepi-id-migration.md: cancelled krepi stage ID krepi/0.1/V00/T01 is named '
                          'outside the cancelled-task tables')
+
+    def test_cancellation_after_the_retirement_is_only_in_the_stage_plan(self):
+        # Since the ledger retired (ADR-0071) a cancellation is registered only in the stage plan; the ledger's
+        # table keeps the IDs registered before.
+        self.replace(PLAN, '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | `krepi/0.1/V00/T00` |\n',
+                     '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | `krepi/0.1/V00/T00` |\n'
+                     '| krepi/0.1/F00/T03 | 2026-11-30 | 旧 CI | `krepi/0.1/F00/T02` |\n')
+        errors, counts = self.result()
+        self.assertEqual(errors, [])
+        self.assertEqual(counts['krepi_stage_cancelled'], 2)
+        self.replace(OVERVIEW, '首个任务为 `krepi/0.1/F00/T00`', '首个任务为 `krepi/0.1/F00/T03`')
+        self.assertError('plans/krepi.md: cancelled krepi stage ID krepi/0.1/F00/T03 is named outside')
 
     def test_range_must_not_contain_cancelled_ids(self):
         self.replace(OVERVIEW, 'krepi/0.1/F00/T00–T02', 'krepi/0.1/V00/T00–T01')
@@ -1163,9 +1187,9 @@ NEW_HEADER = '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承�
 OLD_HEADER = '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |\n| --- | --- | --- | --- | --- | --- |\n'
 
 
-def finding(number, status='OPEN', assignee='—', text='发现', owner='建议'):
+def finding(number, status='OPEN', assignee='—', text='发现', owner='建议', date='2026-11-20'):
     """A findings register row; assignee None leaves out the 承接任务 cell (the columns before ADR-0056)."""
-    cells = [number, '2026-11-20', status, '开工', text, owner] + ([] if assignee is None else [assignee])
+    cells = [number, date, status, '开工', text, owner] + ([] if assignee is None else [assignee])
     return '| ' + ' | '.join(cells) + ' |\n'
 
 
@@ -1304,14 +1328,88 @@ class KoineFindings(Findings, Fixture, unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_reserved_task_in_progress_is_listed(self):
-        # S12
+        # S12 (the ABSORBED entry under ### 已处置, as ADR-0070 decision 15 requires)
         self.reserve('IN PROGRESS')
-        self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', 'ABSORBED', '`koine/0.1/A00/T01`')]))
+        self.page(next_steps('koine/0.1/A00/T00'),
+                  register(disposed=[finding('DD-01', 'ABSORBED', '`koine/0.1/A00/T01`')]))
         self.assertError('reserved task koine/0.1/A00/T01 is IN PROGRESS, but no item of 下一步 starts with it')
         self.reset()
         self.reserve('IN PROGRESS')
-        self.page(next_steps('koine/0.1/A00/T01'), register([finding('DD-01', 'ABSORBED', '`koine/0.1/A00/T01`')]))
+        self.page(next_steps('koine/0.1/A00/T01'),
+                  register(disposed=[finding('DD-01', 'ABSORBED', '`koine/0.1/A00/T01`')]))
         self.assertEqual(self.errors(), [])
+
+    # The 状态 of an entry and its table, and the two cases of reassignment (ADR-0070 decisions 13–15, OD-D94).
+
+    def test_states_match_their_tables(self):
+        self.page(next_steps('koine/0.1/A00/T00'), register(
+            [finding('DD-01')],
+            [finding(f'DD-0{n}', state) for n, state in enumerate(('ABSORBED', 'RESOLVED', 'TRANSFERRED', 'DEFERRED'), 2)]))
+        self.assertEqual(self.errors(), [])
+        for state in ('ABSORBED', 'RESOLVED', 'TRANSFERRED', 'DEFERRED', 'CLOSED'):
+            with self.subTest(state=state):
+                self.reset()
+                self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', state)]))
+                self.assertError(f"DD-01 is '{state}' in the open findings table; a disposed entry moves under ### 已处置")
+        for state in ('OPEN', 'CLOSED'):
+            with self.subTest(state=state):
+                self.reset()
+                self.page(next_steps('koine/0.1/A00/T00'), register(disposed=[finding('DD-01', state)]))
+                self.assertError(f"DD-01 is '{state}' under ### 已处置, which holds ABSORBED, RESOLVED, TRANSFERRED, "
+                                 "DEFERRED")
+
+    def test_new_entries_are_high_or_medium(self):
+        # ADR-0073 decisions 6 and 7: entries dated SEVERITY_FROM or later start 发现 with （高） or （中）, in either table;
+        # earlier entries are not graded.
+        day = check_krepi_stages.SEVERITY_FROM.isoformat()
+        before = (check_krepi_stages.SEVERITY_FROM - datetime.timedelta(days=1)).isoformat()
+        self.page(next_steps('koine/0.1/A00/T00'), register(
+            [finding('DD-01', date=before), finding('DD-02', text='（高）缺陷', date=day)],
+            [finding('DD-03', 'RESOLVED', text='（中）漂移', date=day)]))
+        self.assertEqual(self.errors(), [])
+        for text, disposed in (('文档漂移', False), ('（低）措辞', False), ('漂移（中）', False), ('文档漂移', True)):
+            with self.subTest(text=text, disposed=disposed):
+                self.reset()
+                entry = finding('DD-01', 'RESOLVED' if disposed else 'OPEN', text=text, date=day)
+                self.page(next_steps('koine/0.1/A00/T00'), register(*(([], [entry]) if disposed else ([entry],))))
+                self.assertError(f'DD-01 is dated {day}, on or after {day}, so its 发现 cell starts with （高） or （中）')
+        for cell in ('2026-11-31', '2026-12-5', '2026-12-05（补登）', '`2026-12-05`', '２０２６-１２-０５'):
+            with self.subTest(cell=cell):
+                self.reset()
+                self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', text='（高）缺陷', date=cell)]))
+                self.assertError(f"DD-01 has the 日期 {cell!r}; write a valid date as YYYY-MM-DD")
+
+    def test_reassigned_open_entry_stays_open(self):
+        # Case (i): another PR writes the new handling task, or —, into an OPEN entry; it stays in the open table.
+        for cell in ('`koine/0.1/G00/T00`', '—', '`krepi/0.1/F00/T02`'):
+            with self.subTest(cell=cell):
+                self.reset()
+                self.page(next_steps('koine/0.1/A00/T00'), register(
+                    [finding('DD-01', assignee=cell, owner='改归：`koine/0.1/C00/T00` → 新值（OD-D70，实例化记录）')]))
+                self.assertEqual(self.errors(), [])
+
+    def test_released_deferred_entry_moves_back_open(self):
+        # Case (ii), (B): moved back as OPEN with the named task, the entry makes the named reserved task runnable.
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T00'), register(
+            [finding('DD-01', assignee='`koine/0.1/A00/T01`', owner='解除条件已满足：由 `koine/0.1/A00/T01` 承接；移回本表')]))
+        self.assertError('reserved task koine/0.1/A00/T01 is runnable')
+        # Left under ### 已处置 as DEFERRED (the writing (B) replaces), it neither counts nor passes the state check
+        # once it is OPEN there.
+        self.reset()
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T00'), register(disposed=[finding('DD-01', 'DEFERRED', '`koine/0.1/A00/T01`')]))
+        self.assertEqual(self.errors(), [])
+        self.reset()
+        self.reserve()
+        self.page(next_steps('koine/0.1/A00/T00'), register(disposed=[finding('DD-01', 'OPEN', '`koine/0.1/A00/T01`')]))
+        self.assertError("DD-01 is 'OPEN' under ### 已处置")
+
+    def test_old_columns_are_checked_for_states_too(self):
+        # kalyx 0.1 keeps the six columns; its states still match their tables.
+        self.page(register([finding('DD-01', 'RESOLVED', None)], header=OLD_HEADER))
+        with mock.patch.object(check_krepi_stages, 'LEGACY_FINDING_HEADER', {Path(self.STATE)}):
+            self.assertError("DD-01 is 'RESOLVED' in the open findings table")
 
 
 class KrepiFindings(Findings, Fixture, unittest.TestCase):
@@ -1398,11 +1496,18 @@ REGRESSION_KYTO = ('# kyto 0.1 阶段：当前状态\n\n' + STATUS_HEADER
                    + '| kyto/0.1/H00/T03 | PLANNED | NOT RUN | 队列第 4 位；… |\n')
 
 
+# A status page is a page of progress/projects/ with the stage plan of the same name (OD-D90, the answer to DD-141).
+STAGE_PLAN = '# 阶段计划\n'
+NOT_A_STATUS_PAGE = ('progress/README.md:7: the first link of the record cell of casξ · kosmo is not a stage status '
+                     'page progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md')
+
+
 class OverviewStates(Fixture, unittest.TestCase):
     """The work state of each overview row against the stage status page its first link names."""
 
     FILES = ((README, README_FIXTURE), ('progress/projects/kosmo-0.1.md', STARTED_PAGE),
-             ('progress/projects/koine-0.1.md', PLANNED_PAGE))
+             ('progress/projects/koine-0.1.md', PLANNED_PAGE), ('plans/kosmo-0.1.md', STAGE_PLAN),
+             ('plans/koine-0.1.md', STAGE_PLAN), ('plans/kyto-0.1.md', STAGE_PLAN))
     validate = staticmethod(validate_overview)
 
     def test_fixture_is_valid(self):
@@ -1447,9 +1552,92 @@ class OverviewStates(Fixture, unittest.TestCase):
             with self.subTest(written=written):
                 self.docs = dict(original)
                 self.replace(README, record, written)
-                self.assertEqual(self.errors(), [
-                    'progress/README.md:7: the first link of the record cell of casξ · kosmo is not a stage status '
-                    'page progress/projects/<project>-<stage>.md'])
+                self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+
+    # D3 of koine/0.2/A00/T01 (progress/data/koine-0.2/a00-t01-d3-differences.tsv).
+
+    def test_k1_a_page_without_status_rows_gives_planned(self):
+        # DD-141 (1), answered by OD-D90: such a page gives PLANNED, as "every status row is PLANNED" reads.
+        self.write('progress/projects/koine-0.1.md', '# koine 0.1\n\n暂无状态行。\n')
+        self.assertEqual(self.errors(), [])
+        self.replace(README, '| casξ · koine | PLANNED |', '| casξ · koine | IN PROGRESS |')
+        self.assertEqual(self.errors(), ['progress/README.md:8: casξ · koine is written IN PROGRESS, but '
+                                         'progress/projects/koine-0.1.md gives PLANNED (every status row of it is '
+                                         'PLANNED)'])
+
+    def test_k2_text_after_the_state_is_a_third_value(self):
+        self.replace(README, '| casξ · kosmo | IN PROGRESS |', '| casξ · kosmo | IN PROGRESS（试） |')
+        self.assertEqual(self.errors(), [
+            'progress/README.md:7: casξ · kosmo is written IN PROGRESS（试）, but a project row is PLANNED or '
+            'IN PROGRESS; progress/projects/kosmo-0.1.md gives IN PROGRESS (it has started work)'])
+
+    def test_k3_an_autolink_is_the_first_link(self):
+        record = '[kosmo 0.1 状态](projects/kosmo-0.1.md#下一步)'
+        original = dict(self.docs)
+        for first in ('<https://github.com/casxi-lab/kosmo>', 'https://github.com/casxi-lab/kosmo',
+                      '仓库 www.example.com', '[仓库][repo]', '<kosmo@example.com>'):
+            with self.subTest(first=first):
+                self.docs = dict(original)
+                self.replace(README, record, f'{first}；{record}')
+                self.replace(README, README_STAGES, README_STAGES + '\n[repo]: https://github.com/casxi-lab/kosmo\n')
+                self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+        # Code spans, raw HTML, images and undefined labels are no links; the status page after them is the first link.
+        for before in ('`<https://x.example>`', '![图](../plans/kosmo-0.1.md)', '[未定义]', 'ahttps://x.example',
+                       '<a href="https://github.com/casxi-lab/kosmo">仓库</a>', '<!-- https://x.example -->'):
+            with self.subTest(before=before):
+                self.docs = dict(original)
+                self.replace(README, record, f'{before}；{record}')
+                self.assertEqual(self.errors(), [])
+
+    def test_k4_a_reference_link_is_the_first_link(self):
+        record = '[kosmo 0.1 状态](projects/kosmo-0.1.md#下一步)；[0.1 阶段计划](../plans/kosmo-0.1.md)'
+        original = dict(self.docs)
+        for written in ('[kosmo 0.1 状态][s]；[0.1 阶段计划](../plans/kosmo-0.1.md)',
+                        '[KOSMO 0.1 状态][]；[0.1 阶段计划](../plans/kosmo-0.1.md)',
+                        '[kosmo  0.1 状态]；[0.1 阶段计划](../plans/kosmo-0.1.md)'):
+            with self.subTest(written=written):
+                self.docs = dict(original)
+                self.replace(README, record, written)
+                self.replace(README, README_STAGES, README_STAGES + '\n[s]: projects/kosmo-0.1.md\n'
+                                                    '[kosmo 0.1 状态]: <projects/kosmo-0.1.md#下一步>\n')
+                self.assertEqual(self.errors(), [])
+        self.docs = dict(original)
+        self.replace(README, record, '[kosmo 0.1 计划][p]；[kosmo 0.1 状态](projects/kosmo-0.1.md)')
+        self.replace(README, README_STAGES, README_STAGES + '\n[p]: ../plans/kosmo-0.1.md\n')
+        self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+        # The other ways CommonMark writes the same first link: a definition indented by up to three spaces, a link text
+        # with escaped or balanced brackets (nested too) or with a code span or raw HTML holding a bracket, spaces
+        # around the destination and a title in "", '' or ().
+        for written in ('[kosmo 0.1 状态][t]', '[kosmo \\] 状态](projects/kosmo-0.1.md)',
+                        '[kosmo [0.1] 状态](projects/kosmo-0.1.md)', '[kosmo [0.1 [甲]] 状态](projects/kosmo-0.1.md)',
+                        '[kosmo `]` 状态](projects/kosmo-0.1.md)', '[kosmo `[` 状态](projects/kosmo-0.1.md)',
+                        '[<span title="]">kosmo</span>](projects/kosmo-0.1.md)',
+                        '[kosmo 0.1 状态]( projects/kosmo-0.1.md )',
+                        '[kosmo 0.1 状态](projects/kosmo-0.1.md "kosmo")',
+                        "[kosmo 0.1 状态](projects/kosmo-0.1.md 'kosmo')",
+                        '[kosmo 0.1 状态](projects/kosmo-0.1.md (kosmo))'):
+            with self.subTest(written=written):
+                self.docs = dict(original)
+                self.replace(README, record, f'{written}；[0.1 阶段计划](../plans/kosmo-0.1.md)')
+                self.replace(README, README_STAGES, README_STAGES + '\n   [t]: projects/kosmo-0.1.md\n')
+                self.assertEqual(self.errors(), [])
+        # A line with more after the destination and its title defines no label; the plan is then the first link.
+        self.docs = dict(original)
+        self.replace(README, record, '[kosmo 0.1 状态][u]；[0.1 阶段计划](../plans/kosmo-0.1.md)')
+        self.replace(README, README_STAGES, README_STAGES + '\n[u]: projects/kosmo-0.1.md "kosmo" 另有文字\n')
+        self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+
+    def test_k5_a_status_page_has_its_stage_plan(self):
+        # DD-141 (2), answered by OD-D90: only a page with the stage plan of the same name is a stage status page.
+        del self.docs[(self.root / 'plans/kosmo-0.1.md').resolve()]
+        self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+        # A project the extractor reads no other pages of: its page is a status page when its stage plan exists.
+        self.write('progress/projects/kamp-0.1.md', '# kamp 0.1\n\n' + STATUS_HEADER
+                   + '| kamp/0.1/F00 | IN PROGRESS | NOT RUN | — |\n')
+        self.replace(README, '[kosmo 0.1 状态](projects/kosmo-0.1.md#下一步)', '[kamp 0.1 状态](projects/kamp-0.1.md)')
+        self.assertEqual(self.errors(), [NOT_A_STATUS_PAGE])
+        self.write('plans/kamp-0.1.md', STAGE_PLAN)
+        self.assertEqual(self.errors(), [])
 
     def test_rows_keep_three_cells(self):
         self.replace(README, '| casξ · koine | PLANNED |', '| casξ · koine | PLANNED | — |')
@@ -1468,13 +1656,503 @@ class OverviewStates(Fixture, unittest.TestCase):
         self.assertIs(_check_docs.validate_overview, validate_overview)
 
 
+class LedgerRetirement(Fixture, unittest.TestCase):
+    """The retired krepi ID ledger (ADR-0071): after the retirement it changes only by the migration exceptions and
+    by pinning its path:line citations (koine/0.2/G00/T01 start record, D1)."""
+
+    FILES = FixtureStages.FILES
+    validate = staticmethod(validate_krepi_stages)
+    ARCHIVED = 'archive/' + MIGRATION
+    RETIRED = 'plans/krepi-id-migration.md: the krepi ID ledger is retired since ADR-0071'
+
+    def ledger_errors(self):
+        return [error for error in self.errors() if 'krepi ID ledger' in error]
+
+    # Changes that the check reports.
+
+    def test_appended_section(self):
+        self.replace(MIGRATION, '### 新增编号\n\n无。\n', '### 新增编号\n\n无。\n\n## 0.2 计划变更\n\n无。\n')
+        self.assertError(self.RETIRED)
+
+    def test_table_cell_changed(self):
+        self.replace(MIGRATION, '| 旧证明目标 | krepi/0.1/V00/T00 |', '| 旧证明目的 | krepi/0.1/V00/T00 |')
+        self.assertError(self.RETIRED)
+
+    def test_line_number_changed(self):
+        self.replace(MIGRATION, '`plans/krepi-0.1.md:3`', '`plans/krepi-0.1.md:4`')
+        self.assertError(self.RETIRED)
+
+    def test_anchor_changed(self):
+        self.replace(MIGRATION, 'documents.md#迁移的例外', 'documents.md#冻结清单')
+        self.assertError(self.RETIRED)
+
+    def test_link_to_another_file(self):
+        self.replace(MIGRATION, '](krepi.md#里程碑编号)', '](krepi-0.1.md#里程碑编号)')
+        self.assertError(self.RETIRED)
+
+    def test_line_deleted(self):
+        self.replace(MIGRATION, '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | krepi/0.1/V00/T00 |\n', '')
+        self.assertError(self.RETIRED)
+
+    def test_message_gives_the_diff_command(self):
+        self.replace(MIGRATION, '### 新增编号\n\n无。', '### 新增编号\n\n有。')
+        self.assertError(f'git diff $(git log -1 --format=%H -S {LEDGER_DIGEST} -- scripts/check_krepi_stages.py) -- '
+                         f'{MIGRATION} {self.ARCHIVED}')
+
+    def test_both_places(self):
+        self.write(self.ARCHIVED, FIXTURE_MIGRATION)
+        self.assertEqual(self.ledger_errors(), [
+            f'{MIGRATION}: the retired krepi ID ledger stays at exactly one of {MIGRATION} and {self.ARCHIVED}, '
+            f'found {MIGRATION} and {self.ARCHIVED} (ADR-0071)'])
+
+    def test_neither_place(self):
+        del self.docs[(self.root / MIGRATION).resolve()]
+        self.assertEqual(self.ledger_errors(), [
+            f'{MIGRATION}: the retired krepi ID ledger stays at exactly one of {MIGRATION} and {self.ARCHIVED}, '
+            'found neither (ADR-0071)'])
+
+    # Changes that the check admits.
+
+    def test_unchanged(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_link_target_moved_into_archive(self):
+        self.replace(MIGRATION, '](../docs/governance/documents.md#', '](../archive/docs/governance/documents.md#')
+        self.assertEqual(self.errors(), [])
+
+    def test_code_span_path_moved_into_archive(self):
+        self.replace(MIGRATION, '`plans/krepi-target-scope.md`', '`archive/plans/krepi-target-scope.md`')
+        self.replace(MIGRATION, '`plans/krepi-0.1.md:3`', '`archive/plans/krepi-0.1.md:3`')
+        self.replace(MIGRATION, ' plans/krepi.md:5', ' archive/plans/krepi.md:5')
+        self.assertEqual(self.errors(), [])
+
+    def test_citations_pinned(self):
+        self.replace(MIGRATION, '`plans/krepi-0.1.md:3`', '`koine@0123abcd:plans/krepi-0.1.md:3`')
+        self.replace(MIGRATION, ' plans/krepi.md:5', ' koine@0123abcd:plans/krepi.md:5')
+        self.assertEqual(self.errors(), [])
+
+    def test_page_moved_into_archive(self):
+        # Moved under archive/, its links to files that stay are one ../ longer and same-directory links name
+        # plans/ (migration exception 3). The cancelled-ID table at the old path is another check's concern.
+        moved = (FIXTURE_MIGRATION.replace('](../docs/', '](../../docs/')
+                 .replace('](krepi.md#', '](../../plans/krepi.md#'))
+        self.assertNotEqual(moved, FIXTURE_MIGRATION)
+        del self.docs[(self.root / MIGRATION).resolve()]
+        (self.root / MIGRATION).unlink()
+        self.write(self.ARCHIVED, moved)
+        self.assertEqual(self.ledger_errors(), [])
+
+    def test_root_without_stage_plans(self):
+        for name in (PLAN, MIGRATION):
+            del self.docs[(self.root / name).resolve()]
+            (self.root / name).unlink()
+        self.assertEqual(self.ledger_errors(), [])
+
+    def test_normal_form(self):
+        # (1) links resolved from the page's directory without archive/, anchors kept; (2) archive/ dropped from
+        # code-span paths and before ":<line>"; (3) "<key>@<commit>:" before a path removed.
+        text = ('[a](../../archive/docs/x.md#b) [c](krepi.md) [d](#e) [f](https://example.org/g)\n'
+                '`archive/plans/x.md` archive/plans/y.md:3 `koine@0123abcd:plans/z.md:4` 见 archive/ 目录\n')
+        self.assertEqual(check_krepi_stages.ledger_normal(text, Path(self.ARCHIVED)),
+                         '[a](docs/x.md#b) [c](plans/krepi.md) [d](#e) [f](https://example.org/g)\n'
+                         '`plans/x.md` plans/y.md:3 `plans/z.md:4` 见 archive/ 目录')
+
+
+# The status rows and "下一步" of a current stage status page (koine/0.2/G01/T00, D2 and D3;
+# docs/governance/metadata.md#计划与状态页的表). The overview names progress/projects/koine-0.2.md as koine's current page.
+ROWS_PLAN = 'plans/koine-0.2.md'
+ROWS_STATE = 'progress/projects/koine-0.2.md'
+ROWS_FIXTURE_PLAN = '''# koine 0.2
+
+| ID | 成果 | 关闭条件 |
+| --- | --- | --- |
+| koine/0.2/G00 | 复核与写法（决策）：三份 ADR | 本节任务全部 COMPLETE |
+| koine/0.2/A00 | 门 | 本节任务全部 COMPLETE |
+| koine/0.2/C00 | 大页面的拆分 | 本节任务全部 COMPLETE |
+
+| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
+| --- | --- | --- | --- | --- | --- |
+| koine/0.2/G00/T00 | 拆分 ADR | — | D1：ADR | — | M |
+| koine/0.2/G00/T01 | 编号 ADR | — | D1：ADR | — | M |
+| koine/0.2/G00/T02 | 引文 ADR | — | D1：ADR | — | M |
+| koine/0.2/A00/T00 | 抽取器 | — | D1：读法 | — | M |
+| koine/0.2/A00/T01 | 比较 | `koine/0.2/A00/T00` | D1：比较 | — | M |
+| koine/0.2/C00/T00 | 拆分 | `koine/0.2/G00/T00` | D1：拆分 | — | M |
+
+## 推进队列
+
+| 位次 | Task ID | 目标 |
+| --- | --- | --- |
+| 1 | `koine/0.2/G00/T00` | 拆分 ADR |
+| 2 | `koine/0.2/A00/T00` | 抽取器 |
+| 3 | `koine/0.2/G00/T01` | 编号 ADR |
+| 4 | `koine/0.2/G00/T02` | 引文 ADR |
+| 5 | `koine/0.2/A00/T01` | 比较 |
+| 6 | `koine/0.2/C00/T00` | 拆分 |
+'''
+ROWS_FIXTURE_STATE = '''# koine 0.2 状态
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| koine/0.2/G00 | COMPLETE | PASS | 复核与写法（决策）；3 个任务；T00–T02 COMPLETE |
+| koine/0.2/A00 | IN PROGRESS | NOT RUN | 门；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
+| koine/0.2/C00 | PLANNED | NOT RUN | 大页面的拆分；1 个任务 |
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| koine/0.2/G00/T00 | COMPLETE | PASS | D1 勾选 |
+| koine/0.2/G00/T01 | COMPLETE | PASS | D1 勾选 |
+| koine/0.2/G00/T02 | COMPLETE | PASS | D1 勾选 |
+| koine/0.2/A00/T00 | COMPLETE | PASS | D1 勾选 |
+| koine/0.2/A00/T01 | IN PROGRESS | NOT RUN | 开工；判据未勾选；预算 M，≤2 批，用 0 |
+
+## 下一步
+
+按 [推进队列](../../plans/koine-0.2.md#推进队列) 与 TS-17 投影，按线列出；P0 不是任务。
+
+1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。
+2. `koine/0.2/C00/T00`（G/C 线，活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
+'''
+ROWS_README = ('# 进度总览\n\n' + README_TABLE
+               + '| casξ · koine | IN PROGRESS | [koine 0.2 状态](projects/koine-0.2.md)；'
+                 '[0.2 阶段计划](../plans/koine-0.2.md) |\n')
+ROWS_RULE = '(docs/governance/metadata.md#计划与状态页的表)'
+KOSMO_ROW = '| casξ · kosmo | IN PROGRESS | [kosmo 0.2 状态](projects/kosmo-0.2.md) |\n'
+
+
+class StatusRows(Fixture, unittest.TestCase):
+    """D2 of koine/0.2/G01/T00: no queue position in a task row's note; a milestone row's work state, result and note
+    as its tasks give them."""
+
+    FILES = ((ROWS_PLAN, ROWS_FIXTURE_PLAN), (ROWS_STATE, ROWS_FIXTURE_STATE), (KOINE_OVERVIEW, KOINE_FIXTURE_OVERVIEW),
+             (README, ROWS_README))
+    validate = staticmethod(validate_koine_stages)
+
+    def note_error(self, ident, note, expected):
+        return (f"{ROWS_STATE}:{self.line(ident)}: the note of {ident} is {note!r}, but its tasks give "
+                f"<name>；{expected}, the name naming no queue position or task count {ROWS_RULE}")
+
+    def line(self, ident):
+        text = self.docs[(self.root / ROWS_STATE).resolve()]
+        return next(number for number, line in enumerate(text.splitlines(), 1) if line.startswith(f'| {ident} |'))
+
+    def test_fixture_is_valid(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_only_current_pages_outside_the_transition_constant_are_checked(self):
+        self.replace(ROWS_STATE, '| 开工；判据未勾选；', '| 队列第 5 位；判据未勾选；')
+        self.assertEqual(len(self.errors()), 1)
+        # A page of the transition constant is not reported until its batch removes it (koine/0.2/G01/T00 D5).
+        with mock.patch.object(check_krepi_stages, 'UNREWRITTEN_STATUS_PAGES', {Path(ROWS_STATE)}):
+            self.assertEqual(self.errors(), [])
+        # Nor is a page the overview does not name: a closed stage, or a root without the overview.
+        self.replace(README, '[koine 0.2 状态](projects/koine-0.2.md)', '[koine 0.1 状态](projects/koine-0.1.md)')
+        self.assertEqual(self.errors(), [])
+        del self.docs[(self.root / README).resolve()]
+        self.assertEqual(self.errors(), [])
+
+    def test_the_constant_lists_the_pages_not_yet_rewritten(self):
+        # Batches 2-4 of koine/0.2/G01/T00 rewrote kalyx 0.2, kosmo 0.1 and kyto 0.1 and removed them; krepi 0.1 stays
+        # until koine/0.2/C00/T00.
+        self.assertEqual(check_krepi_stages.UNREWRITTEN_STATUS_PAGES, {Path('progress/projects/krepi-0.1.md')})
+
+    def test_a_task_note_names_no_queue_position(self):
+        original = dict(self.docs)
+        for note, position in (('队列第 5 位', '第 5 位'), ('推进队列第 5–7、11 位', '第 5–7、11 位'),
+                               ('第 24–36、41 位已关闭', '第 24–36、41 位')):
+            with self.subTest(note=note):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, '| 开工；判据未勾选；', f'| {note}；判据未勾选；')
+                self.assertEqual(self.errors(), [
+                    f"{ROWS_STATE}:{self.line('koine/0.2/A00/T01')}: the note of koine/0.2/A00/T01 names the queue "
+                    f"position {position!r}; the progress queue alone orders the tasks (TS-17, "
+                    "docs/governance/metadata.md#计划与状态页的表)"])
+        # A batch or an ordinal of something else is not a position.
+        self.docs = dict(original)
+        self.replace(ROWS_STATE, '| 开工；判据未勾选；', '| 开工；第 2 批；负责人第 118 项；判据未勾选；')
+        self.assertEqual(self.errors(), [])
+
+    def test_the_milestone_work_state_is_derived(self):
+        self.replace(ROWS_STATE, '| koine/0.2/A00 | IN PROGRESS |', '| koine/0.2/A00 | PLANNED |')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:6: koine/0.2/A00 is PLANNED NOT RUN, but its tasks give "
+                                         f"IN PROGRESS NOT RUN {ROWS_RULE}"])
+
+    def test_every_task_planned_or_complete(self):
+        self.replace(ROWS_STATE, '| koine/0.2/G00 | COMPLETE | PASS |', '| koine/0.2/G00 | IN PROGRESS | NOT RUN |')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:5: koine/0.2/G00 is IN PROGRESS NOT RUN, but its tasks give "
+                                         f"COMPLETE PASS {ROWS_RULE}"])
+        self.replace(ROWS_STATE, '| koine/0.2/G00 | IN PROGRESS | NOT RUN |', '| koine/0.2/G00 | COMPLETE | PASS |')
+        self.replace(ROWS_STATE, '| koine/0.2/C00 | PLANNED |', '| koine/0.2/C00 | IN PROGRESS |')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:7: koine/0.2/C00 is IN PROGRESS NOT RUN, but its tasks give "
+                                         f"PLANNED NOT RUN {ROWS_RULE}"])
+
+    def test_a_task_without_a_status_row_is_planned(self):
+        # C00/T00 has no status row: C00 is PLANNED; were it IN PROGRESS, the row would say so.
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '| koine/0.2/A00/T01 | IN PROGRESS | NOT RUN | 开工；判据未勾选；预算 M，≤2 批，用 0 |\n', '')
+        self.replace(ROWS_STATE, '| 门；2 个任务；T00 COMPLETE；T01 IN PROGRESS |', '| 门；2 个任务；T00 COMPLETE |')
+        self.assertEqual(self.errors(), [])
+
+    def test_the_result_is_derived(self):
+        # QUALIFIED when a task is QUALIFIED and none FAILED; NOT RUN until every task is COMPLETE.
+        self.replace(ROWS_STATE, '| koine/0.2/G00/T01 | COMPLETE | PASS |',
+                     '| koine/0.2/G00/T01 | COMPLETE | QUALIFIED |')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:5: koine/0.2/G00 is COMPLETE PASS, but its tasks give "
+                                         f"COMPLETE QUALIFIED {ROWS_RULE}"])
+        self.replace(ROWS_STATE, '| koine/0.2/G00 | COMPLETE | PASS |', '| koine/0.2/G00 | COMPLETE | QUALIFIED |')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '| koine/0.2/A00 | IN PROGRESS | NOT RUN |', '| koine/0.2/A00 | IN PROGRESS | PASS |')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:6: koine/0.2/A00 is IN PROGRESS PASS, but its tasks give "
+                                         f"IN PROGRESS NOT RUN {ROWS_RULE}"])
+
+    def test_the_note_writes_the_tasks_of_each_state(self):
+        # Sets are compared: a run, single tasks and mixed writing name the same tasks.
+        original = dict(self.docs)
+        for tasks in ('T00、T01、T02', 'T00、T01–T02', 'T02、T00、T01'):
+            with self.subTest(tasks=tasks):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, '；T00–T02 COMPLETE |', f'；{tasks} COMPLETE |')
+                self.assertEqual(self.errors(), [])
+        bad = {
+            '门；2 个任务；T00 COMPLETE；T01 已开工': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；3 个任务；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务；T00 COMPLETE': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务；T01 IN PROGRESS；T00 COMPLETE': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务；T00 COMPLETE；T01 IN PROGRESS；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务；T00 COMPLETE；T01 IN PROGRESS；T02 PLANNED': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务（T01 由计划变更新建）；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；队列第 2、5 位；2 个任务；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门（队列第 2 位）；2 个任务；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '2 个任务；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门，2 个任务；T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+            '门；2 个任务；T01–T00 COMPLETE；T01 IN PROGRESS': '2 个任务；T00 COMPLETE；T01 IN PROGRESS',
+        }
+        for note, expected in bad.items():
+            with self.subTest(note=note):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, '| 门；2 个任务；T00 COMPLETE；T01 IN PROGRESS |', f'| {note} |')
+                self.assertEqual(self.errors(), [self.note_error('koine/0.2/A00', note, expected)])
+
+    def test_the_name_may_be_the_whole_outcome(self):
+        # The name is the stage plan's 成果, usually the part before its first colon; the check does not read its text,
+        # so a whole 成果 with ； passes (kosmo/0.1/F00 keeps its own), and it still names no queue position.
+        note = '门：CI；抽取器；比较；2 个任务；T00 COMPLETE；T01 IN PROGRESS'
+        self.replace(ROWS_STATE, '| 门；2 个任务；T00 COMPLETE；T01 IN PROGRESS |', f'| {note} |')
+        self.assertEqual(self.errors(), [])
+        bad = '门：CI；队列第 2 位；2 个任务；T00 COMPLETE；T01 IN PROGRESS'
+        self.replace(ROWS_STATE, f'| {note} |', f'| {bad} |')
+        self.assertEqual(self.errors(), [self.note_error('koine/0.2/A00', bad,
+                                                         '2 个任务；T00 COMPLETE；T01 IN PROGRESS')])
+
+    def test_runs_of_three_and_blocked_tasks(self):
+        # Five G00 tasks: T00 COMPLETE, T01 IN PROGRESS, T02–T04 BLOCKED; the rule writes the run, a mixed writing of
+        # the same set passes (the check compares sets), and the derived note names BLOCKED after IN PROGRESS.
+        self.replace(ROWS_PLAN, '| koine/0.2/G00/T02 | 引文 ADR | — | D1：ADR | — | M |\n',
+                     '| koine/0.2/G00/T02 | 引文 ADR | — | D1：ADR | — | M |\n'
+                     '| koine/0.2/G00/T03 | 读法 ADR | — | D1：ADR | — | M |\n'
+                     '| koine/0.2/G00/T04 | 线数 ADR | — | D1：ADR | — | M |\n')
+        self.replace(ROWS_PLAN, '| 6 | `koine/0.2/C00/T00` | 拆分 |\n',
+                     '| 6 | `koine/0.2/C00/T00` | 拆分 |\n| 7 | `koine/0.2/G00/T03` | 读法 ADR |\n'
+                     '| 8 | `koine/0.2/G00/T04` | 线数 ADR |\n')
+        self.replace(ROWS_STATE, '| koine/0.2/G00/T01 | COMPLETE | PASS | D1 勾选 |\n',
+                     '| koine/0.2/G00/T01 | IN PROGRESS | NOT RUN | 批 1 |\n')
+        self.replace(ROWS_STATE, '| koine/0.2/G00/T02 | COMPLETE | PASS | D1 勾选 |\n',
+                     '| koine/0.2/G00/T02 | BLOCKED | NOT RUN | 停在批 1 |\n'
+                     '| koine/0.2/G00/T03 | BLOCKED | NOT RUN | 停 |\n'
+                     '| koine/0.2/G00/T04 | BLOCKED | NOT RUN | 停 |\n')
+        expected = '5 个任务；T00 COMPLETE；T01 IN PROGRESS；T02–T04 BLOCKED'
+        self.replace(ROWS_STATE, '| koine/0.2/G00 | COMPLETE | PASS | 复核与写法（决策）；3 个任务；T00–T02 COMPLETE |',
+                     f'| koine/0.2/G00 | IN PROGRESS | NOT RUN | 复核与写法（决策）；{expected} |')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '；T02–T04 BLOCKED |', '；T02、T03–T04 BLOCKED |')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '；T01 IN PROGRESS；T02、T03–T04 BLOCKED |', '；T01 IN PROGRESS；T02、T03 BLOCKED |')
+        note = '复核与写法（决策）；5 个任务；T00 COMPLETE；T01 IN PROGRESS；T02、T03 BLOCKED'
+        self.assertEqual(self.errors(), [self.note_error('koine/0.2/G00', note, expected)])
+
+    def test_note_task_text_writes_runs_of_three(self):
+        self.assertEqual(check_krepi_stages.note_task_text({0, 1}), 'T00、T01')
+        self.assertEqual(check_krepi_stages.note_task_text({0, 1, 2, 4}), 'T00–T02、T04')
+        self.assertEqual(check_krepi_stages.note_task_text({0, 2, 3, 4, 7, 8}), 'T00、T02–T04、T07、T08')
+
+
+class PerformanceMilestone(Fixture, unittest.TestCase):
+    """A P milestone whose tasks are all COMPLETE and one FAILED is COMPLETE FAILED, as its rejected task is (the
+    exception of the COMPLETE rule reads for the milestone as for the task); in other streams both are reported."""
+
+    PLAN_TEXT = '''# kosmo 0.2
+
+| ID | 成果 | 关闭条件 |
+| --- | --- | --- |
+| kosmo/0.2/P00 | 性能实验 | 本节任务全部 COMPLETE |
+
+| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
+| --- | --- | --- | --- | --- | --- |
+| kosmo/0.2/P00/T00 | 实验甲 | — | D1：测量 | — | S |
+| kosmo/0.2/P00/T01 | 实验乙 | — | D1：测量 | — | S |
+
+## 推进队列
+
+| 位次 | Task ID | 目标 |
+| --- | --- | --- |
+| 1 | `kosmo/0.2/P00/T00` | 实验甲 |
+| 2 | `kosmo/0.2/P00/T01` | 实验乙 |
+'''
+    STATE_TEXT = '''# kosmo 0.2 状态
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kosmo/0.2/P00 | COMPLETE | FAILED | 性能实验；2 个任务；T00、T01 COMPLETE |
+| kosmo/0.2/P00/T00 | COMPLETE | PASS | D1 勾选 |
+| kosmo/0.2/P00/T01 | COMPLETE | FAILED | 候选被否决 |
+'''
+    FILES = (('plans/kosmo-0.2.md', PLAN_TEXT), ('progress/projects/kosmo-0.2.md', STATE_TEXT),
+             (KOSMO_OVERVIEW, f'# kosmo\n\n链深上限为 {KOSMO.depth_limit}。\n'),
+             (README, '# 进度总览\n\n' + README_TABLE + KOSMO_ROW))
+    validate = staticmethod(validate_kosmo_stages)
+
+    def test_failed_milestone(self):
+        self.assertEqual(self.errors(), [])
+        self.replace('progress/projects/kosmo-0.2.md', '| kosmo/0.2/P00 | COMPLETE | FAILED |',
+                     '| kosmo/0.2/P00 | COMPLETE | PASS |')
+        self.assertEqual(self.errors(), ['progress/projects/kosmo-0.2.md:5: kosmo/0.2/P00 is COMPLETE PASS, but its '
+                                         f'tasks give COMPLETE FAILED {ROWS_RULE}'])
+        # The exception is the performance stream's: an F milestone and task COMPLETE / FAILED are still reported.
+        for name in ('plans/kosmo-0.2.md', 'progress/projects/kosmo-0.2.md'):
+            path = (self.root / name).resolve()
+            self.docs[path] = self.docs[path].replace('kosmo/0.2/P00', 'kosmo/0.2/F00')
+        self.replace('progress/projects/kosmo-0.2.md', '| kosmo/0.2/F00 | COMPLETE | PASS |',
+                     '| kosmo/0.2/F00 | COMPLETE | FAILED |')
+        self.assertEqual(self.errors(), ['kosmo/0.2/F00: COMPLETE without a scoped passing result',
+                                         'kosmo/0.2/F00/T01: COMPLETE without a scoped passing result'])
+
+
+class NextSteps(Fixture, unittest.TestCase):
+    """D3 of koine/0.2/G01/T00: the shape and number of the items of "下一步"."""
+
+    FILES = StatusRows.FILES
+    validate = staticmethod(validate_koine_stages)
+
+    def line(self, text):
+        page = self.docs[(self.root / ROWS_STATE).resolve()]
+        return next(number for number, line in enumerate(page.splitlines(), 1) if line.startswith(text))
+
+    def test_fixture_is_valid(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_items_may_leave_out_the_tags_and_name_criteria_keys(self):
+        self.replace(ROWS_STATE, '`koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；', '`koine/0.2/A00/T01`：D1–D3、D5；')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '`koine/0.2/A00/T01`：D1–D3、D5；', '`koine/0.2/A00/T01`（纯等待负责人决定）：批 2，D4；')
+        self.assertEqual(self.errors(), [])
+
+    def test_a_section_without_items_or_an_introduction(self):
+        self.replace(ROWS_STATE, '按 [推进队列](../../plans/koine-0.2.md#推进队列) 与 TS-17 投影，按线列出；P0 不是任务。\n\n', '')
+        self.assertEqual(self.errors(), [])
+        page = self.docs[(self.root / ROWS_STATE).resolve()]
+        self.write(ROWS_STATE, page[:page.index('\n1. ')] + '\n')
+        self.assertEqual(self.errors(), [])
+
+    def test_the_introduction_is_one_sentence(self):
+        self.replace(ROWS_STATE, '按线列出；P0 不是任务。', '按线列出。P0 不是任务。')
+        self.assertEqual(self.errors(), [
+            f"{ROWS_STATE}:{self.line('## 下一步')}: the introduction of 下一步 has 2 sentences; it is at most one "
+            f"sentence of projection, the rest belongs in the history records or the plans {ROWS_RULE}"])
+
+    def test_the_introduction_is_one_paragraph(self):
+        original = dict(self.docs)
+        for added in ('\n负责人另行指定的经过见历史记录', '- 负责人另行指定的经过见历史记录'):
+            with self.subTest(added=added):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, '；P0 不是任务。\n', f'；P0 不是任务。\n{added}\n')
+                errors = self.errors()
+                self.assertIn(f"{ROWS_STATE}:{self.line(added.strip())}: 下一步 has more than one paragraph before its "
+                              f"list; the introduction is at most one sentence of projection {ROWS_RULE}", errors)
+
+    def test_nothing_after_the_list(self):
+        page = self.docs[(self.root / ROWS_STATE).resolve()]
+        after = '活动位只有上列两项。'
+        self.write(ROWS_STATE, page + f'\n{after}\n')
+        self.assertEqual(self.errors(), [
+            f"{ROWS_STATE}:{self.line(after)}: 下一步 has text after or between its items; each item is one line and "
+            f"the list ends the section {ROWS_RULE}"])
+        between = '   开工前先写开工记录。'
+        self.write(ROWS_STATE, page.replace('，用 0。\n2.', f'，用 0。\n{between}\n2.'))
+        self.assertEqual(self.errors(), [
+            f"{ROWS_STATE}:{self.line(between)}: 下一步 has text after or between its items; each item is one line and "
+            f"the list ends the section {ROWS_RULE}"])
+
+    def test_the_shape_of_an_item(self):
+        original = dict(self.docs)
+        item = '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。'
+        for written in ('1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1（抽取器的读法），D1；剩余预算 M，≤2 批，用 0。',
+                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；预算 M，≤2 批，用 0 个。',
+                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 ≤2 PR。',
+                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1 → D1；剩余预算 M，≤2 批，用 0。',
+                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1 的 N5 部分；剩余预算 M，≤2 批，用 0。',
+                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。另见记录。'):
+            with self.subTest(written=written):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, item, written)
+                self.assertEqual(self.errors(), [
+                    f"{ROWS_STATE}:{self.line('1. ')}: 下一步 item 1 is not n. `<Task ID>`（<tags>）：<criteria>；剩余预算 "
+                    f"<size>，<cap>，用 <n>。 {ROWS_RULE}"])
+
+    def test_a_budget_with_two_caps_gives_both_uses(self):
+        # A budget of several caps (a kalyx task: PRs and full gate runs) gives the uses in the order of the caps.
+        item = '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。'
+        written = '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 4，D5、D6；剩余预算 L，≤5 PR、完整门 ≤1，用 4、0。'
+        self.replace(ROWS_STATE, item, written)
+        self.assertEqual(self.errors(), [])
+        original = dict(self.docs)
+        for wrong in ('用 4、。', '用 4，0。', '用 4、0 个。', '用 4/0。', '用 、0。'):
+            with self.subTest(wrong=wrong):
+                self.docs = dict(original)
+                self.replace(ROWS_STATE, written, written.replace('用 4、0。', wrong))
+                self.assertEqual(self.errors(), [
+                    f"{ROWS_STATE}:{self.line('1. ')}: 下一步 item 1 is not n. `<Task ID>`（<tags>）：<criteria>；剩余预算 "
+                    f"<size>，<cap>，用 <n>。 {ROWS_RULE}"])
+
+    def test_tags_numbers_and_tasks(self):
+        self.replace(ROWS_STATE, '（A 线，活动，已开工）', '（A 线，活动，IN PROGRESS）')
+        self.assertEqual(self.errors(), [
+            f"{ROWS_STATE}:{self.line('1. ')}: 下一步 item 1 has the tag 'IN PROGRESS'; the tags are a line (<名>线) and "
+            f"活动、已开工、未开工、纯等待负责人决定、决定后收尾 {ROWS_RULE}"])
+        self.replace(ROWS_STATE, '（A 线，活动，IN PROGRESS）', '（A 线，活动，已开工）')
+        self.replace(ROWS_STATE, '\n2. `koine/0.2/C00/T00`', '\n3. `koine/0.2/C00/T00`')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:{self.line('3. ')}: 下一步 item 2 is numbered 3"])
+        self.replace(ROWS_STATE, '\n3. `koine/0.2/C00/T00`', '\n2. `koine/0.2/C00`')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:{self.line('2. ')}: 下一步 item 2 names koine/0.2/C00, not a "
+                                         "koine task"])
+
+    def test_koine_lists_at_most_two_items_per_line(self):
+        heading = self.line('## 下一步')
+        self.replace(ROWS_STATE, '（G/C 线，活动，未开工）', '（A 线）')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。\n',
+                     '剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。\n3. `koine/0.2/G00/T00`（A 线）：D1；剩余预算 M，≤2 批，用 2。\n')
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:{heading}: 下一步 has 3 items of A 线, limit 2 per line (TS-17)"])
+
+    def test_at_most_five_items(self):
+        # kosmo lists at most five items, without lines.
+        items = ''.join(f'{number}. `kosmo/0.2/P00/T0{number % 2}`（活动）：D1；剩余预算 S，1 PR，用 0。\n'
+                        for number in range(1, 7))
+        self.write('plans/kosmo-0.2.md', PerformanceMilestone.PLAN_TEXT)
+        self.write('progress/projects/kosmo-0.2.md', PerformanceMilestone.STATE_TEXT + '\n## 下一步\n\n' + items)
+        self.write(KOSMO_OVERVIEW, f'# kosmo\n\n链深上限为 {KOSMO.depth_limit}。\n')
+        self.replace(README, '| casξ · koine |', KOSMO_ROW + '| casξ · koine |')
+        errors = validate_kosmo_stages(self.root, self.docs)[0]
+        self.assertEqual(errors, ['progress/projects/kosmo-0.2.md:9: 下一步 has 6 items, limit 5 (TS-17)'])
+
+
 class RepositoryStages(unittest.TestCase):
     """The committed krepi, kalyx, kosmo, kyto and koine stage plans and status pages satisfy the same rules."""
 
     def check(self, plan, validate, key):
         if not (ROOT / plan).exists():
             self.skipTest(f'{plan} does not exist')
-        files = sorted(ROOT.glob('plans/*.md')) + sorted(ROOT.glob('progress/projects/*.md'))
+        # The overview names the current stage status pages, whose status rows and "下一步" are checked too.
+        files = sorted(ROOT.glob('plans/*.md')) + sorted(ROOT.glob('progress/projects/*.md')) + [ROOT / README]
         docs = {path.resolve(): path.read_text() for path in files}
         errors, counts = validate(ROOT, docs)
         self.assertEqual(errors, [])
@@ -1482,6 +2160,14 @@ class RepositoryStages(unittest.TestCase):
 
     def test_current_stage_files_are_valid(self):
         self.check(PLAN, validate_krepi_stages, 'krepi_stage_tasks')
+
+    def test_ledger_reads_the_same_in_check_docs(self):
+        # check-docs passes the ledger as prose (front matter and fences blanked); it has neither, so the digest is
+        # that of the file.
+        text = (ROOT / MIGRATION).read_text()
+        prose = _check_docs.prose(text, Path(MIGRATION), [])
+        self.assertEqual(check_krepi_stages.ledger_digest(prose, Path(MIGRATION)),
+                         check_krepi_stages.ledger_digest(text, Path(MIGRATION)))
 
     def test_current_kalyx_stage_files_are_valid(self):
         self.check(KALYX_PLAN, validate_kalyx_stages, 'kalyx_stage_tasks')

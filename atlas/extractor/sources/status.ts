@@ -180,6 +180,8 @@ export interface ProjectOverview {
   displayName: string;
   /** 工作状态 column of the 已启动项目 table (absent for paragraph-only projects). */
   work?: Work;
+  /** The 工作状态 cell as written, trimmed (the overview check takes it whole: a row is PLANNED or IN PROGRESS). */
+  workCell?: Md;
   state: Project['state'];
   /** 当前权威记录 cell, raw. */
   record?: Md;
@@ -247,14 +249,14 @@ const FINDING_STATES: Record<string, FindingState> = {
 };
 
 const FINDING_ID = /^[A-Z]{2}-\d{2,3}$/;
-const OD_ID = /^OD-[A-Z]?\d{2}$/;
+const OD_ID = /^OD-[A-Z]?\d{2,3}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const NB = '(?<![0-9A-Za-z_])';
 const NA = '(?![0-9A-Za-z_])';
 /** Finding ids and en-dash ranges (`KD-142–KD-144`, `UD-08–UD-11`). */
 const FINDING_REFS = new RegExp(`${NB}(KD|CD|UD|MD|DD|ED|DS)-(\\d{2,3})(?:–(?:(KD|CD|UD|MD|DD|ED|DS)-)?(\\d{2,3}))?${NA}`, 'g');
-/** Owner decision ids and ranges (`OD-K17–OD-K20`). */
-const OD_REFS = new RegExp(`${NB}OD-([A-Z]?)(\\d{2})(?:–OD-([A-Z]?)(\\d{2}))?${NA}`, 'g');
+/** Owner decision ids and ranges (`OD-K17–OD-K20`, `OD-D99–OD-D101`); 2–3 digits (docs/governance/metadata.md#引用的写法). */
+const OD_REFS = new RegExp(`${NB}OD-([A-Z]?)(\\d{2,3})(?:–OD-([A-Z]?)(\\d{2,3}))?${NA}`, 'g');
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const findingId = (prefix: string, n: number) => `${prefix}-${pad2(n)}`;
@@ -1297,8 +1299,29 @@ function parseSamples(ctx: PageCtx): Sample[] {
 // ---------------------------------------------------------------------------------------------
 // progress/README.md
 
-/** A stage status page path, as the overview's record cell must link it first. */
+/**
+ * A stage status page path, as the overview's record cell must link it first. Such a page is a stage
+ * status page when the stage plan of the same name, plans/<project>-<x.y>.md, exists (the owner's
+ * answer of 2026-11-28 to DD-141, OD-D90; extractStatus checks it).
+ */
 const STATUS_PAGE_PATH = /^progress\/projects\/[a-z]+-\d+\.\d+\.md$/;
+
+/**
+ * Work states of a stage status page that has no reader here (its project is none of pageMeta's), as
+ * scripts/check_krepi_stages.py reads any page for the overview: the second cell of every table row
+ * whose first cell, without backticks, is a milestone or task ID (IDENT there), as written.
+ */
+const CHECKER_ID = /^[a-z]+\/\d+\.\d+\/[ACEFGHMPVX]\d{2}(?:\/T\d{2})?$/;
+function checkerStates(text: string): string[] {
+  const out: string[] = [];
+  for (const t of parseMd(text).tables()) {
+    for (const row of t.rows) {
+      const cells = row.cells.map(c => c.trim().replace(/^`+|`+$/g, ''));
+      if (cells.length >= 2 && CHECKER_ID.test(cells[0])) out.push(cells[1]);
+    }
+  }
+  return out;
+}
 
 function projectKey(displayName: string): ProjectId | undefined {
   const m = /·\s*(\S+)\s*$/.exec(displayName) ?? /^(\S+)$/.exec(displayName.trim());
@@ -1329,13 +1352,15 @@ export function parseProgressReadme(text: string, src: SourceRef): ProgressReadm
       }
       const wt = leadingToken<Work>(projectTable.getPlain(row, '工作状态') ?? '', WORK_TOKEN);
       if (!wt) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: work state "${projectTable.getPlain(row, '工作状态')}" is not in the vocabulary`, rsrc));
+      const workCol = projectTable.col('工作状态');
+      const workCell = workCol === -1 ? undefined : row.cells[workCol]?.trim();
       const recordLinks = row.links.filter(l => recordCol === -1 || l.cell === recordCol);
       const links = linkTargets(pctx, recordLinks);
       // docs/governance/tracking.md#工作状态与验证结果: the row's status page is the first link of the cell.
       const first = recordLinks[0] ? resolveLink(src.path, recordLinks[0].url) : undefined;
       const statusPage = first && STATUS_PAGE_PATH.test(first.path) ? targetId(first.path) : undefined;
       projects.set(key, {
-        project: key, displayName, ...(wt ? { work: wt.value } : {}),
+        project: key, displayName, ...(wt ? { work: wt.value } : {}), ...(workCell !== undefined ? { workCell } : {}),
         state: wt?.value === 'PLANNED' ? 'planned' : 'active',
         ...(recordCol !== -1 ? { record: row.cells[recordCol] } : {}),
         ...(statusPage ? { statusPage } : {}),
@@ -1508,32 +1533,37 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     out.projects = r.projects;
     out.stages = r.stages;
     out.diagnostics.push(...r.diagnostics);
-    // The overview's project rows, as scripts/check_krepi_stages.py (validate_overview) judges them:
-    // the first link of the record cell must be a status page read here, else that is the row's one
-    // diagnostic; a row is PLANNED or IN PROGRESS, never a third value. PLANNED and IN PROGRESS are
-    // compared with the page's status rows only when it has some.
-    const statusPages = new Set(out.pages.filter(pg => !pg.archived).map(pg => pg.path));
+    // The overview's project rows, as scripts/check_krepi_stages.py (validate_overview) judges them
+    // (docs/governance/tracking.md#工作状态与验证结果, with the owner's answers to DD-141, OD-D90):
+    // the first link of the record cell must be a stage status page, a page of progress/projects/
+    // with the stage plan of the same name, else that is the row's one diagnostic; the 工作状态 cell
+    // is PLANNED or IN PROGRESS, written alone, never a third value; and it is compared with the
+    // page's status rows, PLANNED when every one of them is, also when the page has none.
+    const projectPages = new Set((await ctx.snap.listMarkdown('progress/projects/')).filter(path => STATUS_PAGE_PATH.test(path)));
+    const stagePlans = new Set(await ctx.snap.listMarkdown('plans/'));
+    const parsed = new Set(out.pages.filter(pg => !pg.archived).map(pg => pg.path));
     for (const p of r.projects) {
       if (p.record === undefined) continue;   // a paragraph, not a row of the table
-      if (!p.statusPage || !statusPages.has(p.statusPage)) {
+      if (!p.statusPage || !projectPages.has(p.statusPage) || !stagePlans.has(`plans/${posix.basename(p.statusPage)}`)) {
         out.diagnostics.push(diag('warning', 'readme-record-link',
-          `${readmePath}: the first link of the record cell of ${p.project} is not a stage status page progress/projects/<project>-<stage>.md`, p.src));
+          `${readmePath}: the first link of the record cell of ${p.project} is not a stage status page progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md`, p.src));
         continue;
       }
-      if (!p.work) continue;
-      const rows = Object.values(out.status).filter(s => s.page === p.statusPage);
-      const started = rows.some(s => s.work !== 'PLANNED');
-      if (p.work !== 'PLANNED' && p.work !== 'IN PROGRESS') {
+      if (p.workCell === undefined) continue;
+      const states = parsed.has(p.statusPage)
+        ? Object.values(out.status).filter(s => s.page === p.statusPage).map(s => s.work as string)
+        : checkerStates((await ctx.snap.readText(p.statusPage)) ?? '');
+      const started = states.some(s => s !== 'PLANNED');
+      if (p.workCell !== 'PLANNED' && p.workCell !== 'IN PROGRESS') {
         const derived = started ? 'IN PROGRESS (it has started work)' : 'PLANNED (every status row of it is PLANNED)';
         out.diagnostics.push(diag('warning', 'readme-state-value',
-          `${readmePath} shows ${p.project} as ${p.work}, but a project row is PLANNED or IN PROGRESS; ${p.statusPage} gives ${derived}`, p.src));
+          `${readmePath} shows ${p.project} as ${p.workCell}, but a project row is PLANNED or IN PROGRESS; ${p.statusPage} gives ${derived}`, p.src));
         continue;
       }
-      if (rows.length === 0) continue;
-      if (p.work === 'PLANNED' && started) {
+      if (p.workCell === 'PLANNED' && started) {
         out.diagnostics.push(diag('warning', 'readme-state-stale',
           `${readmePath} shows ${p.project} as PLANNED, but ${p.statusPage} has started work`, p.src));
-      } else if (p.work === 'IN PROGRESS' && !started) {
+      } else if (p.workCell === 'IN PROGRESS' && !started) {
         out.diagnostics.push(diag('warning', 'readme-state-stale',
           `${readmePath} shows ${p.project} as IN PROGRESS, but every row of ${p.statusPage} is PLANNED`, p.src));
       }

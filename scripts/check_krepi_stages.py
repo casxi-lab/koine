@@ -33,8 +33,22 @@ The dependency graph is also checked against the plan guardrails of the project 
 A stage plan lists cancelled task IDs in its "## 取消的任务" section (four columns: ID, date,
 original scope, successor). Those rows are not definitions. A cancelled ID is never defined again,
 used as a dependency, queued or given a status row, and outside history and decisions it appears
-only in that section and in the project's cancelled-ID tables (for krepi the "### 作废编号" table of
-plans/krepi-id-migration.md; kalyx, kosmo, kyto and koine have none).
+only in that section and in the project's cancelled-ID tables. A cancellation is registered only in
+the stage plan; the one such table is the "### 作废编号" table of the retired krepi ID ledger
+plans/krepi-id-migration.md, which keeps the IDs cancelled before the ledger retired (ADR-0071) and
+receives no new ones (kalyx, kosmo, kyto and koine have none).
+
+The krepi ID ledger retired with ADR-0071 (koine/0.2/G00/T01): it stays at LEDGER as reference and
+nothing is appended to it. After the retirement it changes only by the migration exceptions
+(docs/governance/documents.md#迁移的例外: links and paths rewritten when it or a file it names moves into
+archive/) and by pinning its path:line citations (koine@<commit>:path:line, ADR-0070). ledger_normal removes
+exactly what those changes touch: (1) the relative targets of Markdown links and link reference
+definitions become repository paths, resolved from the page's directory, without a leading archive/ and
+with their #anchor; (2) a repository path in backticks or before ":<line>" loses a leading archive/;
+(3) a "<repository key>@<7–40 hex digits>:" right before a path is removed. Headings, tables, text, line
+numbers and anchors are all compared. Exactly one of LEDGER and archive/LEDGER exists, and the SHA-256 of
+its normalised text equals LEDGER_SHA256, the value at the retirement; any other change is an error. A root
+without krepi stage plans has no ledger to check.
 
 A project may retire identifiers that no stage plan defines (Project.retired): for kyto, the IDs of
 kyma, which was merged into kyto (ADR-0036), and kyto IDs of any stream other than E, M and H. A
@@ -54,8 +68,13 @@ A stage status page keeps its findings register under "## 发现登记": the ope
 under "### 已处置", both with the columns of FINDING_HEADER (docs/governance/metadata.md#计划与状态页的表,
 ADR-0056). The last column, 承接任务, names the tasks that handle an entry: — or backticked task IDs separated by
 、; this project's IDs there are defined and not cancelled, another project's IDs are checked by that project's
-run as in running text. The pages of LEGACY_FINDING_HEADER may keep the six columns of ADR-0042 until
-koine/0.1/C00/T02 adds the column. On a page with the new columns the reserved tasks of the plan's "**SR：" rule
+run as in running text. Only the closed kalyx 0.1 page (LEGACY_FINDING_HEADER) keeps the six columns of ADR-0042;
+every other status page has the 承接任务 column. The 状态 of an entry matches its table (ADR-0070, OD-D94): OPEN only
+in the open table, ABSORBED, RESOLVED, TRANSFERRED and DEFERRED only under "### 已处置"; a DEFERRED entry whose
+release condition is met and whose handling task the owner named moves back to the open table as OPEN, with that
+task in 承接任务. The 日期 cell is a valid YYYY-MM-DD date. An entry dated SEVERITY_FROM or later is a high or medium
+finding and starts its 发现 cell with （高） or （中） (TS-08, ADR-0073); a low finding is one line in its record and has
+no entry. On a page with the new columns the reserved tasks of the plan's "**SR：" rule
 are checked against the first task ID of each "下一步" item (ADR-0056 decision 11): a reserved task that no OPEN
 entry names in 承接任务 is idle and starts no item while PLANNED; one IN PROGRESS starts an item; and in the
 projects of RESERVED_PRIORITY a PLANNED one that an OPEN entry names, with its dependencies COMPLETE, takes its
@@ -65,14 +84,40 @@ position; that belongs to the complete active-slot computation of the extractor 
 The project table of the progress overview (OVERVIEW_PAGE, header OVERVIEW_HEADER) is checked against the stage status
 pages (validate_overview, docs/governance/tracking.md#工作状态与验证结果): the first link of each row's record cell
 names the current stage status page, and the row's work state is PLANNED when every status row of that page is
-PLANNED, else IN PROGRESS. Another value, a value other than the derived one, and a first link that is not a stage
-status page are errors.
+PLANNED (also when it has none), else IN PROGRESS. Another value, a value other than the derived one, and a first link
+that is not a stage status page are errors. The first link is the first of the cell's inline links, reference links,
+autolinks and extended autolinks (overview_link); a stage status page is progress/projects/<project>-<x.y>.md with the
+stage plan plans/<project>-<x.y>.md of the same name (the owner's answer of 2026-11-28 to DD-141, OD-D90).
+
+The current stage status pages that the overview names, except those in UNREWRITTEN_STATUS_PAGES, follow the status-row
+and "下一步" rules of docs/governance/metadata.md#计划与状态页的表 (koine/0.2/G01/T00, D2 and D3; check_status_page):
+- a task row's note names no queue position (QUEUE_POSITION, "第 n 位" with runs and lists);
+- a milestone row's work state and result are derived from the work states and results of the milestone's tasks in
+  the stage plan (a task without a status row counts as PLANNED): every task PLANNED gives PLANNED, every task COMPLETE
+  gives COMPLETE, anything else IN PROGRESS; the result is NOT RUN until every task is COMPLETE, then FAILED when a task
+  FAILED, else QUALIFIED when a task is QUALIFIED, else PASS;
+- a milestone row's note is "<name>；<N> 个任务" and, for COMPLETE, IN PROGRESS and BLOCKED in this order,
+  "；<tasks> <state>" when some task has that state; the tasks are last segments ("T00") separated by 、, a run may be
+  written "Ta–Tb", and the sets are compared, not the way they are written; the name names no queue position and no
+  task count, and ends before the task count (a whole 成果 as the name may hold ；);
+- "下一步" has at most one paragraph of one sentence before its list and nothing after it; every item is one line,
+  n. `<Task ID>`（<tags>）：<criteria>；剩余预算 <size>，<cap>，用 <n>。, numbered from 1, with tags from NEXT_TAGS and
+  line names ("A 线"), and criteria "本批判据待开工记录", "批 n，<keys>" or "<keys>"; a budget with several caps gives
+  the uses in the order of the caps, separated by 、 ("L，≤5 PR、完整门 ≤1，用 4、0"); a page has at most NEXT_LIMIT
+  items, koine at most NEXT_LINE_LIMIT per line named in the tags.
+The pages in UNREWRITTEN_STATUS_PAGES are not reported until the batch of koine/0.2/G01/T00 that rewrites them removes
+them there (kalyx 0.2 in batch 2, kosmo 0.1 in batch 3, kyto 0.1 in batch 4); koine/0.2/C00/T00 removes krepi 0.1.
 """
 from __future__ import annotations
 
+import datetime
+import hashlib
 from pathlib import Path
 import posixpath
 import re
+from urllib.parse import unquote, urlsplit
+
+from heading_anchors import RAW_HTML
 
 # Milestone streams of each project: F feature, P performance and V verification work; kyto has E electrical
 # design, M mechanical design and H HIL work instead (owner decision of 2026-11-10, plans/kyto.md); koine has
@@ -122,16 +167,84 @@ TABLE_RULE = re.compile(r"\|(?:\s*:?-{3,}:?\s*\|)+")
 # A 承接任务 cell: — or backticked task IDs of any project, separated by 、 without spaces.
 ASSIGNEE = rf"`(?:{'|'.join(STREAMS)})/\d+\.\d+/[{LETTERS}]\d{{2}}/T\d{{2}}`"
 ASSIGNEES = re.compile(rf"—|{ASSIGNEE}(?:、{ASSIGNEE})*")
+# Entries dated SEVERITY_FROM or later (the day after the merge of ADR-0073, as check_metadata.SIZE_FROM) are high or
+# medium findings: the 发现 cell starts with （高） or （中）. Low findings are one line in the record and are not
+# registered (ADR-0073 decisions 6 and 7); earlier entries are not graded, the data-layer version (0.3) moves them.
+SEVERITY_FROM = datetime.date(2026, 12, 2)
+SEVERITY = ("（高）", "（中）")
+ENTRY_DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
+# The states of a findings entry and the table each belongs in (ADR-0070 decisions 14 and 15, OD-D94).
+OPEN_STATE = "OPEN"
+DISPOSED_STATES = ("ABSORBED", "RESOLVED", "TRANSFERRED", "DEFERRED")
 # "下一步" and the task ID that starts each of its numbered items.
 NEXT_HEADING = re.compile(r"(?m)^##[ \t]+下一步[ \t]*$")
 NEXT_ITEM = re.compile(r"(?m)^\d+\.\s+`([^`]+)`")
-# The project table of the progress overview, the two work states of its rows, the first link of a record cell and the
-# stage status page it names (validate_overview).
+# The project table of the progress overview, the two work states of its rows, the links of a record cell and the
+# stage status page the first one names (validate_overview). OVERVIEW_LINKS finds, in the order they are written, code
+# spans, raw HTML and images (no links), inline links (a link text may hold escaped and balanced brackets, and code
+# spans and raw HTML that hold brackets, _link_text; the destination may be wrapped in spaces and followed by a title
+# in "", '' or ()), reference links (full, collapsed or shortcut: links only when the page defines the label,
+# DEFINITION, indented by up to three spaces and with nothing after its destination and title), autolinks (URI and
+# email) and the extended autolinks of GFM (http://, https:// and www.).
 OVERVIEW_PAGE = Path("progress/README.md")
 OVERVIEW_HEADER = ["Project", "工作状态", "当前权威记录"]
 OVERVIEW_STATES = ("PLANNED", "IN PROGRESS")
-OVERVIEW_LINK = re.compile(r"\]\(([^)\s]+)\)")
+
+
+def _link_text(name: str, depth: int = 3) -> str:
+    """The text of a link or an image as CommonMark matches its brackets: a backslash escapes the next character, code
+    spans and raw HTML bind more tightly than the brackets (a run of backticks that no run of the same length closes is
+    text), and brackets nest in pairs, here up to `depth` deep. The groups of the backtick runs are named after
+    `name`."""
+    text = ""
+    for level in range(depth + 1):
+        ticks = f"{name}{level}"
+        closer = rf"(?<!`)(?P={ticks})(?!`)"
+        code = rf"(?P<{ticks}>`+)(?!`)(?>.*?{closer}|(?!.*{closer}))"
+        text = rf"(?:\\.|{code}|(?>{RAW_HTML.pattern})|[^\[\]\\`]" + (rf"|\[{text}\]" if text else "") + ")*"
+    return text
+
+
+OVERVIEW_LINKS = re.compile(
+    r"(?P<code>(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`))"
+    rf"|(?P<html>{RAW_HTML.pattern})"
+    rf"|(?P<image>!\[{_link_text('alt')}\](?:\([^)]*\)|\[[^\]]*\])?)"
+    rf"|\[(?P<text>{_link_text('text')})\]"
+    r"(?:\(\s*(?P<inline><[^<>\n]*>|[^)\s]*)(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)"
+    r"|\[(?P<label>(?:\\.|[^\[\]\\])*)\])?"
+    r"|<(?P<auto>[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*)>"
+    r"|<(?P<email>[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)>"
+    r"|(?P<bare>(?<![A-Za-z])https?://[^\s<]+|(?:^|(?<=[\s(*_\[\]~]))www\.[^\s<]+)")
+DEFINITION = re.compile(r"(?m)^ {0,3}\[((?:\\.|[^\[\]\\])+)\]:[ \t]*\n?[ \t]*(?:<([^<>\n]*)>|([^\s<][^\s]*))"
+                        r"(?:[ \t]+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?[ \t]*$")
 STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-\d+\.\d+\.md")
+# The status-row and "下一步" rules of the current stage status pages (koine/0.2/G01/T00, D2 and D3;
+# docs/governance/metadata.md#计划与状态页的表). UNREWRITTEN_STATUS_PAGES is the transition constant of that task (D5):
+# the current pages not rewritten yet, which are not reported. Each batch of the task removes the page it rewrites
+# (kalyx 0.2 in batch 2, kosmo 0.1 in batch 3, kyto 0.1 in batch 4); krepi 0.1 stays until koine/0.2/C00/T00 splits and
+# rewrites it in one batch and removes it here.
+UNREWRITTEN_STATUS_PAGES = {Path("progress/projects/krepi-0.1.md")}
+# A queue position in a status note: "第 n 位", with runs and lists ("队列第 1–4 位", "第 24–36、41 位").
+QUEUE_POSITION = re.compile(r"第\s*\d+(?:\s*[–-]\s*\d+)?(?:\s*[、，,]\s*\d+(?:\s*[–-]\s*\d+)?)*\s*位")
+# The states a milestone note lists, in this order; PLANNED is not written.
+NOTE_STATES = ("COMPLETE", "IN PROGRESS", "BLOCKED")
+TASK_COUNT = re.compile(r"(\d+) 个任务")
+NOTE_TASKS = re.compile(r"T(\d{2})(?:–T(\d{2}))?")
+NOTE_SEGMENT = re.compile(r"(?P<tasks>T\d{2}(?:–T\d{2})?(?:、T\d{2}(?:–T\d{2})?)*) "
+                          rf"(?P<state>{'|'.join(NOTE_STATES)})")
+# A "下一步" item: its tags (the line, from "<名>线", and the active slot), its criteria (keys as the criteria line of a
+# record writes them) and its remaining budget (size, caps and uses; several uses in the order of the caps, with 、).
+NEXT_TAGS = ("活动", "已开工", "未开工", "纯等待负责人决定", "决定后收尾")
+NEXT_LINE = re.compile(r"[^\s，（）：；]+ ?线")
+CRITERIA_KEYS = r"D\d+(?:[、–]D\d+)*"
+NEXT_SHAPE = re.compile(r"(?P<number>\d+)\. `(?P<task>[^`]+)`(?:（(?P<tags>[^（）]+)）)?："
+                        rf"(?:本批判据待开工记录|批 \d+，{CRITERIA_KEYS}|{CRITERIA_KEYS})"
+                        r"；剩余预算 (?:XL|[SML])，[^；。]+，用 \d+(?:、\d+)*。")
+NEXT_LIST_ITEM = re.compile(r"\d+\.\s")
+# TS-17: "下一步" lists at most five items; koine lists them per line, at most two each (the task-scoping reading table).
+NEXT_LIMIT = 5
+NEXT_LINE_LIMIT = {"koine": 2}
 # Projects whose reserved task, once an OPEN finding names it and its dependencies are COMPLETE, takes its line's
 # active slot ahead of the queue (plans/koine.md, the TS-17 and 预留行 rows). In krepi it waits for its queue
 # position among the first three runnable entries (ADR-0018 decision 6, TS-17).
@@ -142,6 +255,22 @@ RETIRED_EXEMPT = {"history", "decisions", "archive", "research", "proposals"}
 RETIRED_LEDGER = "id-migration"
 # The proposals whose name starts with RETIRED_CURRENT are the current kyto proposals (plans/kyto.md), not exempt.
 RETIRED_CURRENT = "kyto-"
+# The retired krepi ID ledger (ADR-0071, koine/0.2/G00/T01, OD-D100): its path, the archive directory the migration
+# exceptions may move it or the files it names into, and the SHA-256 of ledger_normal() of the page at the retirement.
+# LEDGER_SHA256 was computed on the ADR's PR after the last merge of main into it; changing it changes the check, and
+# only an ADR the owner approves changes it.
+LEDGER = Path("plans/krepi-id-migration.md")
+ARCHIVE = "archive/"
+LEDGER_SHA256 = "97458c057512751142a97103761a29619691fc0e5865ab67d6ebef697deddaa3"
+# The parts of the ledger that ledger_normal() rewrites: inline link destinations and link reference definitions
+# (as check-docs reads them), code spans, a repository path before ":<line>" that starts with archive/, and a
+# "<repository key>@<commit>:" right before a path.
+LEDGER_LINK = re.compile(r"(?P<head>\]\(|^ {0,3}\[(?:\\.|[^\[\]\\])+\]:[ \t]*)(?P<target><[^<>\n]*>|[^\s()<>]+)",
+                         re.M)
+LEDGER_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+LEDGER_LINE_PATH = re.compile(r"(?<![A-Za-z0-9_./\-@])archive/(?=[A-Za-z0-9_./\-]*:\d)")
+LEDGER_CODE_PATH = re.compile(r"(?<![A-Za-z0-9_./\-@])archive/")
+LEDGER_PIN = re.compile(r"(?<![A-Za-z0-9_.\-@])[a-z][a-z0-9-]*@[0-9a-f]{7,40}:(?=[A-Za-z0-9_./\-])")
 
 
 class Project:
@@ -149,7 +278,7 @@ class Project:
 
     def __init__(self, name: str, depth_limit: int, depth_rule: str,
                  cancelled_tables: dict[Path, re.Pattern] | None = None, own_dependencies_only: bool = False,
-                 retired: tuple[tuple[re.Pattern, str], ...] = ()):
+                 retired: tuple[tuple[re.Pattern, str], ...] = (), ledger: Path | None = None):
         self.name = name
         self.streams = STREAMS[name]
         self.overview = Path(f"plans/{name}.md")
@@ -162,6 +291,8 @@ class Project:
         self.own_dependencies_only = own_dependencies_only
         # Patterns of retired IDs and the reason each is retired.
         self.retired = retired
+        # The project's retired ID ledger, checked against LEDGER_SHA256 (check_ledger).
+        self.ledger = ledger
         self.stage_file = re.compile(rf"{name}-(\d+)\.(\d+)\.md")
         # The groups of IDENT, for this project's prefix and streams only.
         self.ident = re.compile(rf"{name}/(\d+)\.(\d+)/([{self.streams}])(\d{{2}})(?:/T(\d{{2}}))?")
@@ -177,8 +308,10 @@ class Project:
                                 r"(?![0-9A-Za-z_])")
 
 
+# krepi's cancelled-ID table is the "### 作废编号" section of the retired ledger: it keeps the IDs cancelled before
+# the retirement (ADR-0071), and a cancellation since then is registered only in the stage plan.
 KREPI = Project("krepi", DEPTH_LIMIT, "guardrail 9",
-                {Path("plans/krepi-id-migration.md"): re.compile(r"(?m)^###[ \t]+作废编号[ \t]*$")})
+                {LEDGER: re.compile(r"(?m)^###[ \t]+作废编号[ \t]*$")}, ledger=LEDGER)
 # kalyx adopts the krepi task rules; plans/kalyx.md states its depth limit, 12 when kalyx was founded.
 KALYX = Project("kalyx", 12, "the depth guardrail")
 # kosmo adopts the same rules (ADR-0030); plans/kosmo.md states its depth limit, 12 when kosmo was founded.
@@ -268,6 +401,59 @@ def outside(text: str, span: tuple[int, int] | None) -> str:
     return "\n".join(lines[:span[0] - 1] + lines[span[1]:])
 
 
+def unarchived(path: str) -> str:
+    """A repository path without a leading archive/ (the migration exceptions add or remove only that)."""
+    return path[len(ARCHIVE):] if path.startswith(ARCHIVE) else path
+
+
+def ledger_normal(text: str, relative: Path) -> str:
+    """The text of the ledger at `relative` without what the migration exceptions and pinning change (see the module
+    docstring): relative link targets resolved to repository paths without archive/, archive/ dropped from paths in
+    code spans and before ":<line>", and "<key>@<commit>:" before a path removed. Lines are joined by newlines, so a
+    page and its prose (check-docs blanks front matter and fences, which the ledger has none of) read the same."""
+    directory = relative.parent.as_posix()
+
+    def link(match: re.Match) -> str:
+        target = match["target"][1:-1] if match["target"].startswith("<") else match["target"]
+        path, hash_, anchor = target.partition("#")
+        if not path or urlsplit(target).scheme or path.startswith("/"):
+            return match[0]
+        return match["head"] + unarchived(posixpath.normpath(posixpath.join(directory, path))) + hash_ + anchor
+
+    def code(match: re.Match) -> str:
+        return match[1] + LEDGER_CODE_PATH.sub("", match[2]) + match[1]
+
+    text = "\n".join(text.splitlines())
+    text = LEDGER_LINK.sub(link, text)
+    text = LEDGER_PIN.sub("", text)
+    text = LEDGER_LINE_PATH.sub("", text)
+    return LEDGER_CODE.sub(code, text)
+
+
+def ledger_digest(text: str, relative: Path) -> str:
+    """The SHA-256 of ledger_normal(text, relative), the value LEDGER_SHA256 holds for the retired page."""
+    return hashlib.sha256(ledger_normal(text, relative).encode()).hexdigest()
+
+
+def check_ledger(root: Path, docs: dict[Path, str], ledger: Path) -> list[str]:
+    """Errors for the retired ID ledger (ADR-0071): exactly one of `ledger` and its path under archive/ exists, and
+    its normalised text is the text at the retirement (LEDGER_SHA256)."""
+    places = [relative for relative in (ledger, Path(ARCHIVE) / ledger) if (root / relative).resolve() in docs]
+    if len(places) != 1:
+        found = " and ".join(str(relative) for relative in places) or "neither"
+        return [f"{ledger}: the retired krepi ID ledger stays at exactly one of {ledger} and {ARCHIVE}{ledger}, found "
+                f"{found} (ADR-0071)"]
+    relative = places[0]
+    digest = ledger_digest(docs[(root / relative).resolve()], relative)
+    if digest == LEDGER_SHA256:
+        return []
+    return [f"{relative}: the krepi ID ledger is retired since ADR-0071 and may change only by the migration "
+            "exceptions (docs/governance/documents.md#迁移的例外) and by pinning its path:line citations; its "
+            f"normalised SHA-256 is {digest}, not {LEDGER_SHA256}; see the change with: git diff "
+            f"$(git log -1 --format=%H -S {LEDGER_SHA256} -- scripts/check_krepi_stages.py) -- {ledger} "
+            f"{ARCHIVE}{ledger}"]
+
+
 def cells_of(line: str) -> list[str]:
     """The cells of a table row as written, backticks kept."""
     return [cell.strip() for cell in re.split(r"(?<!\\)\|", line)[1:-1]]
@@ -302,6 +488,17 @@ def finding_tables(text: str) -> list[tuple[int, list[str], bool, list[tuple[int
     return tables
 
 
+def entry_date(cell: str) -> datetime.date | None:
+    """The date of a findings entry's 日期 cell written as YYYY-MM-DD, or None when it is not a valid date."""
+    found = ENTRY_DATE.fullmatch(cell)
+    if not found:
+        return None
+    try:
+        return datetime.date(int(found[1]), int(found[2]), int(found[3]))
+    except ValueError:
+        return None
+
+
 def next_step_tasks(text: str) -> set[str]:
     """The task IDs that start the numbered items of the "## 下一步" section."""
     span = section_span(text, NEXT_HEADING)
@@ -326,10 +523,30 @@ def check_register(relative: Path, text: str, project: Project, definitions: dic
             errors.append(f"{relative}:{number}: the {'disposed' if disposed else 'open'} findings table has other "
                           "columns than the first one")
             return None
+    for _, header, disposed, body in tables:
+        for number, cells in body:
+            if len(cells) != len(header):
+                continue
+            state = cells[2]
+            if disposed and state not in DISPOSED_STATES:
+                errors.append(f"{relative}:{number}: {cells[0]} is {state!r} under ### 已处置, which holds "
+                              f"{', '.join(DISPOSED_STATES)}; an entry that is OPEN again (a DEFERRED entry whose "
+                              "handling task the owner named) moves back to the open table (ADR-0070)")
+            elif not disposed and state != OPEN_STATE:
+                errors.append(f"{relative}:{number}: {cells[0]} is {state!r} in the open findings table; a disposed "
+                              "entry moves under ### 已处置 (ADR-0070)")
+            day = entry_date(cells[1])
+            if day is None:
+                errors.append(f"{relative}:{number}: {cells[0]} has the 日期 {cells[1]!r}; write a valid date as "
+                              "YYYY-MM-DD (docs/governance/metadata.md#计划与状态页的表)")
+            elif day >= SEVERITY_FROM and not cells[4].startswith(SEVERITY):
+                errors.append(f"{relative}:{number}: {cells[0]} is dated {cells[1]}, on or after "
+                              f"{SEVERITY_FROM.isoformat()}, so its 发现 cell starts with （高） or （中）; a low finding "
+                              "is one line in its record, not an entry (TS-08, ADR-0073)")
     if tuple(first) == OLD_FINDING_HEADER:
         if relative not in LEGACY_FINDING_HEADER:
             errors.append(f"{relative}:{tables[0][0]}: the findings register lacks the 承接任务 column (ADR-0056); "
-                          "only the pages of LEGACY_FINDING_HEADER keep the old columns until koine/0.1/C00/T02")
+                          "only the closed kalyx 0.1 page (LEGACY_FINDING_HEADER) keeps the old columns")
         return None
     assigned: set[str] = set()
     for _, _, _, body in tables:
@@ -354,6 +571,165 @@ def check_register(relative: Path, text: str, project: Project, definitions: dic
             if cells[2] == "OPEN":
                 assigned.update(named)
     return assigned
+
+
+def note_tasks(text: str) -> set[int] | None:
+    """The task numbers a milestone note writes for one state ("T00、T02–T04"), or None when a run goes backwards."""
+    numbers: set[int] = set()
+    for first, last in NOTE_TASKS.findall(text):
+        if last and int(last) < int(first):
+            return None
+        numbers.update(range(int(first), int(last or first) + 1))
+    return numbers
+
+
+def note_task_text(numbers: set[int]) -> str:
+    """The tasks as the rule writes them: runs of three or more as "Ta–Tb", the others one by one, separated by 、."""
+    runs: list[list[int]] = []
+    for number in sorted(numbers):
+        if runs and runs[-1][-1] == number - 1:
+            runs[-1].append(number)
+        else:
+            runs.append([number])
+    parts = []
+    for run in runs:
+        parts.extend([f"T{run[0]:02}–T{run[-1]:02}"] if len(run) >= 3 else [f"T{number:02}" for number in run])
+    return "、".join(parts)
+
+
+def derived_milestone(tasks: list[str], states: dict[str, tuple[str, str]]) -> tuple[str, str]:
+    """The work state and result of a milestone from those of its tasks (a task without a status row is PLANNED and
+    NOT RUN): PLANNED when every task is, COMPLETE when every task is, else IN PROGRESS; the result is NOT RUN until
+    every task is COMPLETE, then FAILED when a task FAILED, else QUALIFIED when a task is, else PASS."""
+    rows_of = [states.get(task, ("PLANNED", "NOT RUN")) for task in tasks]
+    if all(work == "PLANNED" for work, _ in rows_of):
+        return "PLANNED", "NOT RUN"
+    if not all(work == "COMPLETE" for work, _ in rows_of):
+        return "IN PROGRESS", "NOT RUN"
+    results = {result for _, result in rows_of}
+    return "COMPLETE", next((result for result in ("FAILED", "QUALIFIED") if result in results), "PASS")
+
+
+def milestone_note(note: str, tasks: list[str], states: dict[str, tuple[str, str]]) -> str | None:
+    """The note after its name that the tasks of a milestone give ("4 个任务；T00 IN PROGRESS"), or None when `note`
+    writes it: a name that names no queue position and no task count, the task count, then the tasks of each state of
+    NOTE_STATES that some task has, in that order, compared as sets. The name ends before the first segment that is
+    the task count, so a whole 成果 written as the name may hold ；."""
+    given = {state: {int(task[-2:]) for task in tasks if states.get(task, ("PLANNED",))[0] == state}
+             for state in NOTE_STATES}
+    given = {state: numbers for state, numbers in given.items() if numbers}
+    expected = "；".join([f"{len(tasks)} 个任务"] + [f"{note_task_text(numbers)} {state}"
+                                                    for state, numbers in given.items()])
+    parts = note.split("；")
+    at = next((index for index in range(1, len(parts)) if TASK_COUNT.fullmatch(parts[index])), len(parts))
+    name = "；".join(parts[:at])
+    count = TASK_COUNT.fullmatch(parts[at]) if at < len(parts) else None
+    written: dict[str, set[int] | None] = {}
+    for part in parts[at + 1:]:
+        found = NOTE_SEGMENT.fullmatch(part)
+        if not found or found["state"] in written:
+            return expected
+        written[found["state"]] = note_tasks(found["tasks"])
+    if (not name.strip() or TASK_COUNT.search(name) or QUEUE_POSITION.search(name) or not count
+            or int(count[1]) != len(tasks) or written != given or list(written) != list(given)):
+        return expected
+    return None
+
+
+def check_next_steps(relative: Path, text: str, project: Project, errors: list[str]) -> None:
+    """Check the "下一步" section of a status page against the rule (D3 of koine/0.2/G01/T00): at most one paragraph of
+    at most one sentence before the list, nothing after it, items of NEXT_SHAPE numbered from 1 with known tags, and
+    at most NEXT_LIMIT items (NEXT_LINE_LIMIT per line for the projects listed there)."""
+    span = section_span(text, NEXT_HEADING)
+    if span is None:
+        return
+    rule = "docs/governance/metadata.md#计划与状态页的表"
+    lines = text.splitlines()
+    intro: list[str] = []
+    items: list[tuple[int, str]] = []
+    reported: set[str] = set()
+    blank = False
+    for number in range(span[0] + 1, min(span[1], len(lines)) + 1):
+        line = lines[number - 1]
+        if not line.strip():
+            blank = True
+            continue
+        if NEXT_LIST_ITEM.match(line):
+            items.append((number, line))
+        elif items:
+            if "after" not in reported:
+                reported.add("after")
+                errors.append(f"{relative}:{number}: 下一步 has text after or between its items; each item is one line "
+                              f"and the list ends the section ({rule})")
+        else:
+            if ((blank and intro) or re.match(r"\s*[-*+]\s", line)) and "intro" not in reported:
+                reported.add("intro")
+                errors.append(f"{relative}:{number}: 下一步 has more than one paragraph before its list; the "
+                              f"introduction is at most one sentence of projection ({rule})")
+            intro.append(line)
+        blank = False
+    sentences = [part for part in re.sub(r"`[^`]*`", "", " ".join(intro)).split("。") if part.strip()]
+    if len(sentences) > 1:
+        errors.append(f"{relative}:{span[0]}: the introduction of 下一步 has {len(sentences)} sentences; it is at most "
+                      f"one sentence of projection, the rest belongs in the history records or the plans ({rule})")
+    lines_of: dict[str, int] = {}
+    for place, (number, line) in enumerate(items, 1):
+        found = NEXT_SHAPE.fullmatch(line)
+        if not found:
+            errors.append(f"{relative}:{number}: 下一步 item {place} is not n. `<Task ID>`（<tags>）：<criteria>；剩余预算 "
+                          f"<size>，<cap>，用 <n>。 ({rule})")
+            continue
+        if int(found["number"]) != place:
+            errors.append(f"{relative}:{number}: 下一步 item {place} is numbered {found['number']}")
+        match = project.ident.fullmatch(found["task"])
+        if not match or match[5] is None:
+            errors.append(f"{relative}:{number}: 下一步 item {place} names {found['task']}, not a {project.name} task")
+        tags = found["tags"].split("，") if found["tags"] else []
+        for tag in tags:
+            if tag not in NEXT_TAGS and not NEXT_LINE.fullmatch(tag):
+                errors.append(f"{relative}:{number}: 下一步 item {place} has the tag {tag!r}; the tags are a line "
+                              f"(<名>线) and {'、'.join(NEXT_TAGS)} ({rule})")
+        line_name = next((tag for tag in tags if NEXT_LINE.fullmatch(tag)), "")
+        lines_of[line_name] = lines_of.get(line_name, 0) + 1
+    if len(items) > NEXT_LIMIT:
+        errors.append(f"{relative}:{span[0]}: 下一步 has {len(items)} items, limit {NEXT_LIMIT} (TS-17)")
+    limit = NEXT_LINE_LIMIT.get(project.name)
+    for line_name, count in sorted(lines_of.items()):
+        if limit is not None and count > limit:
+            errors.append(f"{relative}:{span[0]}: 下一步 has {count} items of {line_name or 'no line'}, limit {limit} "
+                          "per line (TS-17)")
+
+
+def check_status_page(relative: Path, text: str, project: Project, label: str, definitions: dict[str, list[str]],
+                      errors: list[str]) -> None:
+    """Check the status rows and "下一步" of a current stage status page (D2 and D3 of koine/0.2/G01/T00): no queue
+    position in a task row's note, and each milestone row's work state, result and note as its tasks in the stage plan
+    give them."""
+    rule = "docs/governance/metadata.md#计划与状态页的表"
+    written: dict[str, tuple[int, str, str, str]] = {}
+    for number, cells in rows(text):
+        match = project.ident.fullmatch(cells[0]) if cells else None
+        if (match and f"{match[1]}.{match[2]}" == label and len(cells) == 4 and cells[1] in WORK
+                and cells[2] in RESULT):
+            written.setdefault(cells[0], (number, cells[1], cells[2], cells[3]))
+    states = {ident: (work, result) for ident, (_, work, result, _) in written.items()}
+    for ident, (number, work, result, note) in written.items():
+        if is_task(ident):
+            found = QUEUE_POSITION.search(note)
+            if found:
+                errors.append(f"{relative}:{number}: the note of {ident} names the queue position {found[0]!r}; the "
+                              f"progress queue alone orders the tasks (TS-17, {rule})")
+            continue
+        tasks = sorted(dep for dep in definitions.get(ident, []) if is_task(dep))
+        derived = derived_milestone(tasks, states)
+        if (work, result) != derived:
+            errors.append(f"{relative}:{number}: {ident} is {work} {result}, but its tasks give {' '.join(derived)} "
+                          f"({rule})")
+        expected = milestone_note(note, tasks, states)
+        if expected is not None:
+            errors.append(f"{relative}:{number}: the note of {ident} is {note!r}, but its tasks give "
+                          f"<name>；{expected}, the name naming no queue position or task count ({rule})")
+    check_next_steps(relative, text, project, errors)
 
 
 def queue_entries(text: str) -> list[tuple[int, str, str]] | None:
@@ -453,8 +829,9 @@ def validate_stages(root: Path, docs: dict[Path, str],
                     if len(cells[3]) > STATUS_NOTE_LIMIT:
                         errors.append(f"{relative}:{number}: status note for {ident} has "
                                       f"{len(cells[3])} characters, limit {STATUS_NOTE_LIMIT}")
-                    # A finished performance experiment may reject its candidate.
-                    rejected = match[3] == "P" and task and cells[2] == "FAILED"
+                    # A finished performance experiment may reject its candidate; a P milestone whose tasks are all
+                    # COMPLETE takes FAILED from such a task (derived_milestone).
+                    rejected = match[3] == "P" and cells[2] == "FAILED"
                     if cells[1] == "COMPLETE" and cells[2] not in {"PASS", "QUALIFIED"} and not rejected:
                         errors.append(f"{ident}: COMPLETE without a scoped passing result")
             if kind == "plan":
@@ -647,9 +1024,13 @@ def validate_stages(root: Path, docs: dict[Path, str],
                 pending.append(child)
         downstream[ident] = len({child for child in waiting - {ident} if states.get(child) != "COMPLETE"})
 
-    # The findings register of each status page and, on a page with the 承接任务 column, its reserved tasks
-    # against "下一步" (ADR-0056 decisions 11 and 14).
+    # The status rows and "下一步" of the current stage status page (koine/0.2/G01/T00), the findings register of each
+    # status page and, on a page with the 承接任务 column, its reserved tasks against "下一步" (ADR-0056 decisions 11
+    # and 14).
+    current = current_status_pages(root, docs)
     for label, (relative, text) in state_pages.items():
+        if (root / relative).resolve() in current and relative not in UNREWRITTEN_STATUS_PAGES:
+            check_status_page(relative, text, project, label, definitions, errors)
         assigned = check_register(relative, text, project, definitions, cancelled, errors)
         rule = RESERVED_RULE.search(plans[label][1]) if label in plans else None
         if assigned is None or rule is None:
@@ -675,6 +1056,9 @@ def validate_stages(root: Path, docs: dict[Path, str],
         path = (root / relative).resolve()
         if path in docs:
             allowed[path] = section_span(docs[path], heading)
+    # The retired ID ledger (ADR-0071); a root without the project's stage plans has none to check.
+    if project.ledger and stages:
+        errors.extend(check_ledger(root, docs, project.ledger))
     for path, body in docs.items():
         relative = path.relative_to(root)
         if project.retired and not retired_exempt(relative):
@@ -730,37 +1114,87 @@ def validate_koine_stages(root: Path, docs: dict[Path, str]) -> tuple[list[str],
     return validate_stages(root, docs, KOINE)
 
 
-def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
-    """Check the work state of each row of the overview's project table against the stage status page that the first
-    link of its record cell names (docs/governance/tracking.md#工作状态与验证结果)."""
+def normal_label(label: str) -> str:
+    """A link reference label as CommonMark matches it: case-folded, inner whitespace collapsed."""
+    return " ".join(label.split()).casefold()
+
+
+def overview_link(cell: str, definitions: dict[str, str]) -> str | None:
+    """The destination of the first link of a record cell (OVERVIEW_LINKS), or None when it has no link."""
+    for found in OVERVIEW_LINKS.finditer(cell):
+        if found["code"] or found["html"] or found["image"]:
+            continue
+        if found["auto"] or found["bare"]:
+            return found["auto"] or found["bare"]
+        if found["email"]:
+            return f"mailto:{found['email']}"
+        if found["inline"] is not None:
+            return found["inline"].removeprefix("<").removesuffix(">")
+        label = found["label"] or found["text"]
+        if normal_label(label) in definitions:
+            return definitions[normal_label(label)]
+    return None
+
+
+def overview_table(root: Path, docs: dict[Path, str]) -> list[tuple[int, list[str], str, Path | None]] | None:
+    """The rows of the overview's project table as (line number, cells, target, page): target is the repository path
+    that the first link of the record cell names ("" when it names none or another site, and for a row whose cells are
+    not those of OVERVIEW_HEADER), page the stage status page it is (with its stage plan) or None. [] without the
+    overview, None when the overview has no project table."""
     path = (root / OVERVIEW_PAGE).resolve()
     if path not in docs:
-        return [], {}
+        return []
     lines = docs[path].splitlines()
     header = next((index for index, line in enumerate(lines[:-1])
                    if cells_of(line) == OVERVIEW_HEADER and TABLE_RULE.fullmatch(lines[index + 1])), None)
     if header is None:
-        return [f"{OVERVIEW_PAGE}: no project table with the header {' | '.join(OVERVIEW_HEADER)}"], {"overview_rows": 0}
-    errors: list[str] = []
-    count = 0
+        return None
+    definitions: dict[str, str] = {}
+    for label, angle, url in DEFINITION.findall(docs[path]):
+        definitions.setdefault(normal_label(label), url or angle)
+    table: list[tuple[int, list[str], str, Path | None]] = []
     for index in range(header + 2, len(lines)):
         line = lines[index]
         if not (line.startswith("|") and line.endswith("|")):
             break
-        count += 1
-        where = f"{OVERVIEW_PAGE}:{index + 1}"
         cells = cells_of(line)
+        target, page = "", None
+        if len(cells) == len(OVERVIEW_HEADER):
+            link = overview_link(cells[2], definitions)
+            parsed = urlsplit(link or "")
+            target = ("" if not link or parsed.scheme or parsed.netloc else
+                      posixpath.normpath(posixpath.join(OVERVIEW_PAGE.parent.as_posix(), unquote(parsed.path))))
+            candidate = (root / target).resolve() if STATUS_PAGE.fullmatch(target) else None
+            plan = (root / "plans" / posixpath.basename(target)).resolve() if candidate else None
+            if candidate in docs and plan in docs:
+                page = candidate
+        table.append((index + 1, cells, target, page))
+    return table
+
+
+def current_status_pages(root: Path, docs: dict[Path, str]) -> set[Path]:
+    """The stage status pages that the overview's project rows name (the current stage of each project)."""
+    return {page for _, _, _, page in overview_table(root, docs) or [] if page is not None}
+
+
+def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dict[str, int]]:
+    """Check the work state of each row of the overview's project table against the stage status page that the first
+    link of its record cell names (docs/governance/tracking.md#工作状态与验证结果)."""
+    if (root / OVERVIEW_PAGE).resolve() not in docs:
+        return [], {}
+    table = overview_table(root, docs)
+    if table is None:
+        return [f"{OVERVIEW_PAGE}: no project table with the header {' | '.join(OVERVIEW_HEADER)}"], {"overview_rows": 0}
+    errors: list[str] = []
+    for number, cells, target, page in table:
+        where = f"{OVERVIEW_PAGE}:{number}"
         if len(cells) != len(OVERVIEW_HEADER):
             errors.append(f"{where}: a project row has the cells {' | '.join(OVERVIEW_HEADER)}")
             continue
-        project, written, record = cells
-        link = OVERVIEW_LINK.search(record)
-        target = (posixpath.normpath(posixpath.join(OVERVIEW_PAGE.parent.as_posix(), link[1].split("#", 1)[0]))
-                  if link else "")
-        page = (root / target).resolve() if STATUS_PAGE.fullmatch(target) else None
-        if page not in docs:
+        project, written, _ = cells
+        if page is None:
             errors.append(f"{where}: the first link of the record cell of {project} is not a stage status page "
-                          "progress/projects/<project>-<stage>.md")
+                          "progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md")
             continue
         states = [row[1] for _, row in rows(docs[page]) if len(row) >= 2 and IDENT.fullmatch(row[0])]
         derived = "PLANNED" if all(state == "PLANNED" for state in states) else "IN PROGRESS"
@@ -770,4 +1204,4 @@ def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dic
                           f"{target} gives {derived} ({reason})")
         elif written != derived:
             errors.append(f"{where}: {project} is written {written}, but {target} gives {derived} ({reason})")
-    return errors, {"overview_rows": count}
+    return errors, {"overview_rows": len(table)}

@@ -1,0 +1,9 @@
+id	invariant	check	source
+I1	父子互指一致：每个非根控件记下的父控件，其子表恰含它一次；子表中每个标识的父标识是该控件	对每个活控件比对父标识与父控件的子表	docs/decisions/0045-kosmo-framework-rendering-determinism.md:90「父子互指一致」；docs/decisions/0045-kosmo-framework-rendering-determinism.md:88「每个控件记父标识与有序的子标识表」
+I2	无环：从任一活控件沿父标识走，至多树深上限步到达根	沿父标识计步	docs/decisions/0045-kosmo-framework-rendering-determinism.md:90「无环」
+I3	每个活控件恰在树中一处：从根先序遍历恰访问每个活控件一次，个数等于活控件数	先序遍历计数并查重	docs/decisions/0045-kosmo-framework-rendering-determinism.md:90「每个活控件恰在树中一处」
+I4	遍历次序与子表一致：每个子表的次序与视图树中的次序相同，先序遍历按子表进行，不依槽位表	比对先序遍历的 key 序列与视图树的先序 key 序列	docs/decisions/0045-kosmo-framework-rendering-determinism.md:90「遍历次序与子表一致」；docs/decisions/0045-kosmo-framework-rendering-determinism.md:88「布局、绘制与无障碍按先序遍历，不按槽位表」
+I5	旧标识查不到控件：控件删除后以旧标识查找得不到控件，槽位的代次已增大	对删除过的标识逐个查找	docs/decisions/0045-kosmo-framework-rendering-determinism.md:90「旧标识查不到控件」；docs/decisions/0045-kosmo-framework-rendering-determinism.md:85「删除控件时槽位代次加 1、放回空闲表」
+I6	整棵重建与逐轮增量得到同一棵树（R7）：同一模型逐轮增量得到的控件树与从空树一次重建的结构相同	比较 key、类型、子表次序与视图给出的属性；标识与呈现状态不比	docs/decisions/0045-kosmo-framework-rendering-determinism.md:90「整棵重建与逐轮增量得到同一棵树（R7）」；docs/decisions/0045-kosmo-framework-rendering-determinism.md:62「同一父节点下 key 与类型不变的控件保留标识」
+I7	同一操作序列得到相同的标识序列：空闲表后进先出	两棵新树上做同一序列，比较标识	docs/decisions/0045-kosmo-framework-rendering-determinism.md:85「空闲表按后进先出取用，同一操作序列得到相同的标识序列」
+I8	有界：控件数不超过 `MAX_WIDGETS = 4_096`，树深不超过 `MAX_DEPTH = 64`；视图重建所需超出时整轮不改控件树，报可区分的错误，不 panic	恰在上限与超出 1 个各建一次	docs/decisions/0045-kosmo-framework-rendering-determinism.md:89「视图重建先算出所需的新槽位数，超限时整轮不改控件树，报可区分的错误，不 panic。」

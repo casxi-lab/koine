@@ -1,3 +1,9 @@
+---
+kind: research
+date: 2026-11-16
+baseline: [krepi@ab35317]
+---
+
 # krepi 目标研究：共用约定与基础
 
 整理日期：2026-11-16（America/Los_Angeles）。本文是 [krepi 目标全集](../../plans/krepi-target-scope.md) 的研究总览，与 `docs/research/krepi-target/` 下的 18 份域文档同属一组：17 个域各一份，内核形式化（FV）一个域分两份，合起来展开 [代码目录页](../../plans/krepi-target-codes.md) 上 412 个代码的每一个。本文先写研究层的读法（域与代码、每个代码的十项、版本落点、出处与核对标注、研究的问题编号、研究的分层），再写域文档索引与用语的去处，然后写跨域共同的不变式、共同先例与许可状态、同类系统怎样分阶段长成的案例与教训，最后写各研究之间的分歧及其读法与参考文献。版本结构与这组文档所依的决定记在 [ADR-0052](../decisions/0052-krepi-long-term-plan.md)。

@@ -1,12 +1,19 @@
+---
+kind: research
+date: 2026-11-09
+baseline: [kosmo@deecfee]
+codes: [Y01, Y02, Y03, Y04, Y05, Y06, Y07, Y08, Y09, Y10, Y11, Y12, Y13, Y14]
+---
+
 # kosmo 目标域 Y：数学排版与结果显示
 
 整理日期：2026-11-09（America/Los_Angeles）。本文展开 [kosmo 目标全集](../../../plans/kosmo-target-scope.md) 中 Y 域的代码 Y01–Y14，每个代码写功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险。代码的名称与版本落点以目标全集为准，本文只引用、不重定义。本文是候选研究，不代表方案已被采纳或任何功能已验收；负责人已定的事项注明出处。
 
-基线：kosmo main@`deecfee`，仓库里只有文档、logo、提交钩子与 `cargo xtask check`，没有任何显示代码；kalyx 只读标签 `v0.1.0` 所指的 `f9ca441`。内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；实现仓库写作 `kosmo:路径:行` 与 `kalyx@f9ca441:路径:行`。外部资料在 2026-11-08 的研究中在线查阅，核对状态随条目写在参考文献中；研究中标“未核对”“未核实”的，本文保留这一标注，不升级成事实。文中的 Rust 类型名与函数名都是拟定，只用来说明接口的形状。
+基线：kosmo main@`deecfee`，仓库里只有文档、logo、提交钩子与 `cargo xtask check`，没有任何显示代码；kalyx 只读标签 `v0.1.0` 所指的 `f9ca441`。内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对（本段内部引用的写法与读法只管 2026-11-28 之前已有的引文；此后新写的不论引哪个仓库都逐处钉提交，见共用约定的[出处、题号与核对标注](../kosmo-target-foundations.md#出处题号与核对标注)），引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；实现仓库写作 `kosmo:路径:行` 与 `kalyx@f9ca441:路径:行`。外部资料在 2026-11-08 的研究中在线查阅，核对状态随条目写在参考文献中；研究中标“未核对”“未核实”的，本文保留这一标注，不升级成事实。文中的 Rust 类型名与函数名都是拟定，只用来说明接口的形状。
 
 ## 域概览
 
-Y 域把计算结果变成屏幕上、终端里与剪贴板中的数学：从 kalyx 的输出行建立带版本的结果视图模型，转成只描述外观的呈现树，排成带坐标的版面，交给渲染；另外负责数的格式化与记数法、近似值的标注、显示设置与设置版本的关系、超大结果的省略、单位与化学式的排版、复制与导出的格式，以及对外的排版控件与结果视图。它不做任何数学计算。按 [P 域](../cas-target/p-interchange.md) 定下的分工，`docs/research/cas-target/p-interchange.md:53`「不做的事：排版、断行、字体与像素布局属于 UI。」反过来，凡是改变数学值或需要计算的事（极坐标形式、更多位数、单位换算、化简）都由 kalyx 以作业完成，Y 域只显示作业的结果。
+Y 域把计算结果变成屏幕上、终端里与剪贴板中的数学：从 kalyx 的输出行建立带版本的结果视图模型，转成只描述外观的呈现树，排成带坐标的版面，交给渲染；另外负责数的格式化与记数法、近似值的标注、显示设置与设置版本的关系、超大结果的省略、单位与化学式的排版、复制与导出的格式，以及对外的排版控件与结果视图。它不做任何数学计算。按 [P 域](../cas-target/p-interchange.md) 定下的分工，`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:53`「不做的事：排版、断行、字体与像素布局属于 UI。」反过来，凡是改变数学值或需要计算的事（极坐标形式、更多位数、单位换算、化简）都由 kalyx 以作业完成，Y 域只显示作业的结果。
 
 输入有四个来源：kalyx 0.1.0 的值行、状态行与错误行；kalyx 0.2 起 P0 为新值种类定的显示文本；kalyx 0.7 起 P1 的结构化输出（规范线性形式、LaTeX、两种 MathML）；以及 E 域的编辑结构投影出的输入行。输出是结果视图模型、呈现树、版面树与显示列表、字符网格文本和导出的载荷。
 
@@ -21,9 +28,9 @@ Y 域把计算结果变成屏幕上、终端里与剪贴板中的数学：从 ka
 - **C 域**：区域内的停止控件与作业状态（C11）、作业输出视图（C10）。
 - **Z 域**：金样的分层与治理（Z10）、跨主机确定性规则（Z12）、帧时间与工作量计数门（Z14）。
 - **I 域**：终端前端（I04）。
-- **kalyx**：数学本身，以及 CAS 一侧的文本规则：P0 的显示与输出规则（0.2）、`approx` 与保证等级（0.3）、P1 的 LaTeX、两种 MathML、位数与记数法（0.7）、O8 的设置上下文（0.7）、L 域的单位（0.7）、B11 的推导步骤（1.0）。IF-03 的落点：`plans/kalyx-target-scope.md:416`「BC-PARSE 的单一文法与解析在 0.1，P0 的输出与显示规则在 0.2（`kalyx/0.2/F00`），A0 的 `approx` 在 0.3，P1 与 P2 在 0.7」。
+- **kalyx**：数学本身，以及 CAS 一侧的文本规则：P0 的显示与输出规则（0.2）、`approx` 与保证等级（0.3）、P1 的 LaTeX、两种 MathML、位数与记数法（0.7）、O8 的设置上下文（0.7）、L 域的单位（0.7）、B11 的推导步骤（1.0）。IF-03 的落点：`casxi-build@51cefbdc:plans/kalyx-target-scope.md:416`「BC-PARSE 的单一文法与解析在 0.1，P0 的输出与显示规则在 0.2（`kalyx/0.2/F00`），A0 的 `approx` 在 0.3，P1 与 P2 在 0.7」。
 
-对应的产品能力：CAP-01 的 `docs/product/capabilities.md:24`「角度、进制和显示模式明确」；CAP-03 的 `docs/product/capabilities.md:26`「科学/工程显示」；CAP-11 的 `docs/product/capabilities.md:41`「化学框属于排版，不自动承诺配平或化学求解」。kosmo 范围页的 Result display 一行写 `kosmo:docs/scope.md:42`「Typeset results in exact or approximate form; scientific and engineering notation; angle, number base and display modes stated explicitly」，同一行要求每个结果带源、环境与设置版本。
+对应的产品能力：CAP-01 的 `casxi-build@51cefbdc:docs/product/capabilities.md:24`「角度、进制和显示模式明确」；CAP-03 的 `casxi-build@51cefbdc:docs/product/capabilities.md:26`「科学/工程显示」；CAP-11 的 `casxi-build@51cefbdc:docs/product/capabilities.md:41`「化学框属于排版，不自动承诺配平或化学求解」。kosmo 范围页的 Result display 一行写 `kosmo:docs/scope.md:42`「Typeset results in exact or approximate form; scientific and engineering notation; angle, number base and display modes stated explicitly」，同一行要求每个结果带源、环境与设置版本。
 
 本域在各版本的落点（详见各节的“版本落点”）：
 
@@ -43,12 +50,12 @@ Y 域把计算结果变成屏幕上、终端里与剪贴板中的数学：从 ka
 ## 域内共同约定
 
 - **版本即身份**：每个结果带请求回显的源版本、上下文版本与设置版本；只有三者都等于区域的当前版本时，它才是当前结果，否则归入自己版本的历史或标为旧版本，不覆盖新结果。规则本身由 `kosmo/0.1/F00/T01` D2（锁定面 L2）写定，本域只消费。
-- **渲染不发起计算**：`kosmo:docs/scope.md:59`「Drawing reads only view models. Rendering never runs a computation;」。呈现变换只允许不改变值的句法重排（移动因子、把负指数写成分母、省略乘号）；唯一的数值呈现变换是 Y06 对精确有理数的十进制与记数法呈现（负责人 2026-11-09 已定（B33）可以由 kosmo 做），它在建立视图模型时完成、计费且有界，不在绘制中进行，也不进入复用路径；化简、近似值的舍入、极坐标形式与补算位数都以作业交给 kalyx。进制与分组只是呈现：`docs/research/cas-target/o-language-workflow.md:604`「进制只影响呈现，任何路径都不得通过解析显示文本取回数值」。
-- **显示不是序列化**：`docs/research/cas-target/p-interchange.md:27`「只有规范线性形式和稳定编码承诺往返，各自带版本号。LaTeX 与表现型 MathML 只用于呈现。」kosmo 由呈现树导出的 LaTeX、表现型 MathML 与二维文字一律标为“只用于呈现”。复用结果走 kalyx 认可的读回（0.1 是 kalyx 的显示文本，0.3 起可以是 P3 的类型化值，0.7 起是 P1 的规范线性形式）。
-- **精确与近似不混**：`docs/research/cas-target/p-interchange.md:32`「保证等级随值一起传递，低等级不升级」。舍入后的显示不能用等号，近似值带“≈”与保证等级的徽标；精确的有限小数（分母只含 2 与 5）照样是精确值。
-- **条件与状态不省略**：`docs/research/cas-target/p-interchange.md:51`「任何格式都不省略条件」。省略只作用于值的主体，数学状态（如精度不足）总是显示，不当作值。
+- **渲染不发起计算**：`kosmo:docs/scope.md:59`「Drawing reads only view models. Rendering never runs a computation;」。呈现变换只允许不改变值的句法重排（移动因子、把负指数写成分母、省略乘号）；唯一的数值呈现变换是 Y06 对精确有理数的十进制与记数法呈现（负责人 2026-11-09 已定（B33）可以由 kosmo 做），它在建立视图模型时完成、计费且有界，不在绘制中进行，也不进入复用路径；化简、近似值的舍入、极坐标形式与补算位数都以作业交给 kalyx。进制与分组只是呈现：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:604`「进制只影响呈现，任何路径都不得通过解析显示文本取回数值」。
+- **显示不是序列化**：`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:27`「只有规范线性形式和稳定编码承诺往返，各自带版本号。LaTeX 与表现型 MathML 只用于呈现。」kosmo 由呈现树导出的 LaTeX、表现型 MathML 与二维文字一律标为“只用于呈现”。复用结果走 kalyx 认可的读回（0.1 是 kalyx 的显示文本，0.3 起可以是 P3 的类型化值，0.7 起是 P1 的规范线性形式）。
+- **精确与近似不混**：`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:32`「保证等级随值一起传递，低等级不升级」。舍入后的显示不能用等号，近似值带“≈”与保证等级的徽标；精确的有限小数（分母只含 2 与 5）照样是精确值。
+- **条件与状态不省略**：`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:51`「任何格式都不省略条件」。省略只作用于值的主体，数学状态（如精度不足）总是显示，不当作值。
 - **确定性**：同一输入的视图模型、呈现树、版面树、显示文本与导出字节逐字节相同，与构造次序、散列表遍历次序无关。版面的数值表示由框架设计 ADR（`kosmo/0.1/F00/T02` D2，锁定面 L7）在候选中选定并写明，跨主机确定性规则见 Z12；研究推荐版面用整数定点、不在版面与光栅路径中调用浮点超越函数，先例是 TeX 的 scaled 整数与 kalyx 的 `kalyx@f9ca441:Cargo.toml:31`「float_arithmetic = "deny"」。
-- **有界与可取消**：每一层都有上限（kalyx 的请求上限、显示文本、呈现节点、版面盒数与工作量、字形缓存），超出时有写定的处理；按 `docs/architecture/cas-system-codesign.md:54`「大结果的字符串化、序列化和公式布局也需要预算与取消检查」，排版也计费、能取消。预算按工作量计，不按墙钟。
+- **有界与可取消**：每一层都有上限（kalyx 的请求上限、显示文本、呈现节点、版面盒数与工作量、字形缓存），超出时有写定的处理；按 `casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:54`「大结果的字符串化、序列化和公式布局也需要预算与取消检查」，排版也计费、能取消。预算按工作量计，不按墙钟。
 - **按锁定的 kalyx 版本**：输出行的文法、函数的呈现映射、单位符号表都按 kosmo 所锁定的 kalyx 版本写死，升级 kalyx 是显式的工作；kalyx 的扩展只加不改，kosmo 的解析器按版本扩展。kosmo 与 krepi 两边锁定的 kalyx 版本不同时会解析错（UD-03），见 Y01。
 - **原点标记**：呈现树的每个节点带原点：结果一侧是值的子项路径，输入一侧是编辑节点标识与行内偏移，外框（版本标注、徽标）没有原点。命中测试、子表达式选取与诊断高亮都经原点。
 - **只读**：排版控件与结果视图只读；用户的选取、复用与复制以消息交给宿主，不直接改编辑结构或共享值。
@@ -84,7 +91,7 @@ Y 域把计算结果变成屏幕上、终端里与剪贴板中的数学：从 ka
 
 **理论基础**
 
-视图只读视图模型，是模型与视图分离的常规做法，它使渲染可以无头测试。旧结果的拒绝来自应用平台设计的例 1：`docs/architecture/application-platform.md:115`「旧结果即使晚到也只能属于旧源版本，不能覆盖新结果。」设置也是结果版本的一部分：`docs/architecture/application-platform.md:107`「计算设置（角度/精确模式/单位等）也参与结果版本」。
+视图只读视图模型，是模型与视图分离的常规做法，它使渲染可以无头测试。旧结果的拒绝来自应用平台设计的例 1：`casxi-build@51cefbdc:docs/architecture/application-platform.md:115`「旧结果即使晚到也只能属于旧源版本，不能覆盖新结果。」设置也是结果版本的一部分：`casxi-build@51cefbdc:docs/architecture/application-platform.md:107`「计算设置（角度/精确模式/单位等）也参与结果版本」。
 
 输出行是有固定字段数的行文法：`kalyx@f9ca441:docs/semantics.md:251`「A line is UTF-8 text: fields separated by one tab」，第一个字段定种类与字段数（值 5 个、状态 5 个、错误 11 个）。对这样的文法，解析应写成全函数：任何字节序列都映射到一个模型或一个“内部错误”模型。这使模糊测试有明确的判据（不 panic、非法行得内部错误），也使“kalyx 的输出与 kosmo 的解析器版本不一致”这类故障显示为可读的错误，而不是崩溃。
 
@@ -118,7 +125,7 @@ render_text(&ResultView, &TextOptions) -> String                             // 
 **前置条件**
 
 - 0.1：kalyx 0.1.0 的输出行（现有）；E06 的 span 映射（`kosmo/0.1/F01/T01`）；版本规则（`kosmo/0.1/F00/T01` D2，锁定面 L2）。
-- 0.3：kosmo 锁定 kalyx `v0.2.0`（E12 的 kalyx 0.2 部分）；0.2 的行格式由 kalyx 的决策任务 `kalyx/0.2/F00/T01` 定，kosmo 只能提非判据的审阅意见。P0 的义务是 `plans/kalyx-target-scope.md:97`「确定的文本显示与输出规则：结果行与错误行、条件单列、不依赖指针或哈希序、输出前估算大小并计费」。
+- 0.3：kosmo 锁定 kalyx `v0.2.0`（E12 的 kalyx 0.2 部分）；0.2 的行格式由 kalyx 的决策任务 `kalyx/0.2/F00/T01` 定，kosmo 只能提非判据的审阅意见。P0 的义务是 `koine@036c1059:plans/kalyx-target-scope.md:97`「确定的文本显示与输出规则：结果行与错误行、条件单列、不依赖指针或哈希序、输出前估算大小并计费」。
 - 结果条目的保存要等 krepi 的文档服务（IF-12），归 N 域。
 - 设备上：作业结果要能确定是哪个 kalyx 版本产生的（UD-03，见工程要点）。
 
@@ -172,7 +179,7 @@ render_text(&ResultView, &TextOptions) -> String                             // 
 - 系数分数：`1/2*x` 画成 $\frac{1}{2} x$ 或 $\frac{x}{2}$。
 - 括号：按二维结构重新决定，分式线本身起分组作用，`(x+1)/(x-1)` 画成没有括号的分式。
 - 函数（0.2 起）：`sqrt(x)` 画成根号，`rootn(x, 3)` 画成三次根号，绝对值画成竖线，分段函数画成大括号加表格，形式导数画成 $\frac{d}{dx}$ 一类记号。
-- 见证单项式：kalyx 0.1 为保持定义域保留的 `5 + 0*x^(-1)` 一类单项式照样画出，不丢；0.2 起它们按条件消去（`plans/kalyx-target-scope.md:129`「0.1 为保持定义域而保留的负指数项」在 A0 有了条件项之后按条件消去），条件改在条件列表里显示。
+- 见证单项式：kalyx 0.1 为保持定义域保留的 `5 + 0*x^(-1)` 一类单项式照样画出，不丢；0.2 起它们按条件消去（`koine@036c1059:plans/kalyx-target-scope.md:129`「0.1 为保持定义域而保留的负指数项」在 A0 有了条件项之后按条件消去），条件改在条件列表里显示。
 
 0.1 只写规则：负责人 2026-11-09 已定（A2 子项 (iii) 取 (a)）：`kosmo/0.1/F00/T01` 的设计 ADR 加“呈现树的节点种类、原点标记与版面查询接口”的规则，这是锁定面 L1 的一部分，与编辑结构一起定；实现在 0.3。函数名到二维呈现的映射表，负责人 2026-11-09 已定（B31）：kalyx 0.7 之前由 kosmo 维护随锁定版本的静态表，以一致性测试对照 kalyx 的注册表与分派表；0.7 起与 P1 的输出名和 O4 的注册表对照，差异登记为发现；请 kalyx 提前公开注册表的只读元数据，作为对 `kalyx/0.2/F00/T01` 的非判据审阅意见提出。
 
@@ -189,7 +196,7 @@ render_text(&ResultView, &TextOptions) -> String                             // 
 
 **理论基础**
 
-由树生成文字或版面时，括号按运算符的优先级与结合性最少化地加入（P 域研究的写法，文献为 Ramsey 1998）。表现型与内容型的区分：`docs/research/cas-target/p-interchange.md:68`「表现型标记编码二维布局，同一布局可以对应不同的含义」，并置可以是乘法或函数作用，上标可以是幂、反函数或导数阶数，所以呈现树不承诺读回，读回只走 kalyx 认可的文本。
+由树生成文字或版面时，括号按运算符的优先级与结合性最少化地加入（P 域研究的写法，文献为 Ramsey 1998）。表现型与内容型的区分：`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:68`「表现型标记编码二维布局，同一布局可以对应不同的含义」，并置可以是乘法或函数作用，上标可以是幂、反函数或导数阶数，所以呈现树不承诺读回，读回只走 kalyx 认可的文本。
 
 MathML Core 的元素集适合直接作为节点种类，好处有三：版面算法有一份现成的、经多家浏览器实现过的说明（Y03）；导出表现型 MathML 只是把树写出来（Y12）；版面结果可以与浏览器的渲染离线对照。它没有的东西（空位、插入符、省略标记、条件列表）作为扩展节点。标识符的斜体用 Unicode 数学斜体码位而不是字体的斜体样式（MathML Core 的 `text-transform: math-auto`），这是 UTR #25 的做法。
 
@@ -237,7 +244,7 @@ to_linear(&PresentationTree) -> String                           // “照原样
 **验证方法**
 
 - “照原样”规则下的往返：对 kalyx 0.1.0 答案向量中的全部 ok 答案与随机生成的项，`to_linear` 等于原文本。
-- 括号规则的穷举：对深度不超过三层、覆盖全部运算符的树穷举（P 域研究对线性形式建议的同一做法，`docs/research/cas-target/p-interchange.md:105`「对深度不超过三层、覆盖全部运算符的树做穷举」）。
+- 括号规则的穷举：对深度不超过三层、覆盖全部运算符的树穷举（P 域研究对线性形式建议的同一做法，`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:105`「对深度不超过三层、覆盖全部运算符的树做穷举」）。
 - 原点覆盖：每个叶节点的原点都指向存在的子项；选取任一节点得到的子项，其显示文本等于该节点的线性文本。
 - 每条呈现规则有正例与反例；见证单项式不被分式化的负例。
 - 同一文本两次构造的树逐字节相同。
@@ -587,15 +594,15 @@ break_lines(&LayoutTree, width: Fixed, &BreakPolicy, &mut Budget) -> BrokenLayou
 
 把精确的数排成用户熟悉的写法，并把记数法与位数标清楚：
 
-- **精确整数**：数字分组（每三位）；进制 2、8、16 的显示与前缀；负数写作符号加绝对值（`docs/research/cas-target/o-language-workflow.md:545`「负数显示为符号加绝对值」）；超长整数交给 Y09。
+- **精确整数**：数字分组（每三位）；进制 2、8、16 的显示与前缀；负数写作符号加绝对值（`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:545`「负数显示为符号加绝对值」）；超长整数交给 Y09。
 - **精确有理数**：假分数（二维或线性）、带分数、有限小数（既约分母只含 2 与 5 时的精确小数），以及可选的循环小数记号（是否提供未定）。
 - **按位数显示**：有效位数（TI 的 Float n）或小数位数（TI 的 Fix n）；舍入规则（四舍六入五成双或四舍五入）写定并回显；舍入后的显示标“≈”。
 - **记数法**：常规、科学（尾数在 $[1, 10)$ 之间）、工程（指数是 3 的倍数，尾数在 $[1, 1000)$ 之间）；自动转入科学记数的阈值；指数写作排版的 $\times 10^{n}$，或写作专门的 E 记号。
-- **复制时的写法**：kalyx 0.7 之前科学记数法的输入写法在 kalyx 中是语法错误（`plans/kalyx-target-scope.md:372`「`.5`、`1.` 与科学计数法 `1e-3` 按精确有理数解释」在 0.7），所以默认复制精确的线性文本；要复制显示出来的小数时，写成 `1.23*10^(-5)` 一类 kalyx 0.1 就能解析的形式，并注明它是舍入后的值。
+- **复制时的写法**：kalyx 0.7 之前科学记数法的输入写法在 kalyx 中是语法错误（`koine@036c1059:plans/kalyx-target-scope.md:372`「`.5`、`1.` 与科学计数法 `1e-3` 按精确有理数解释」在 0.7），所以默认复制精确的线性文本；要复制显示出来的小数时，写成 `1.23*10^(-5)` 一类 kalyx 0.1 就能解析的形式，并注明它是舍入后的值。
 - **以后的 binary64 值**（kalyx 0.6 的 Estimated 结果）：按往返最短的十进制显示，并标明没有严格包络。
 - **区域习惯**：小数点与分组符号；是否随界面语言变化是产品决定。
 
-范围的边界：负责人 2026-11-09 已定（B33）：精确有理数的十进制呈现可以由 kosmo 做；近似值只显示 kalyx P0 的文本，kosmo 不对中点与半径做舍入（见 Y07）。所以 0.3 的 Y06 只作用于精确有理数；它是本域唯一的数值呈现变换，在建立视图模型时完成、计费且有界，不在绘制中进行，也不改变值。kalyx 0.7 起位数与记数法由 P1 生成并回显（`plans/kalyx-target-scope.md:260`「位数、记数法、分数样式与极坐标由 P1 生成并回显。」），0.7 的部分就是定下 kosmo 自己的格式化与 P1 的分界。
+范围的边界：负责人 2026-11-09 已定（B33）：精确有理数的十进制呈现可以由 kosmo 做；近似值只显示 kalyx P0 的文本，kosmo 不对中点与半径做舍入（见 Y07）。所以 0.3 的 Y06 只作用于精确有理数；它是本域唯一的数值呈现变换，在建立视图模型时完成、计费且有界，不在绘制中进行，也不改变值。kalyx 0.7 起位数与记数法由 P1 生成并回显（`koine@036c1059:plans/kalyx-target-scope.md:260`「位数、记数法、分数样式与极坐标由 P1 生成并回显。」），0.7 的部分就是定下 kosmo 自己的格式化与 P1 的分界。
 
 **示例**
 
@@ -713,7 +720,7 @@ $\sqrt{2}$ 在 53 位精度下的包络，按 P0 可能的两种写法：
 \mathrm{round}_k(m - r) = \mathrm{round}_k(m + r) = D
 ```
 
-两端不一致时减少位数，或改用“中点 ± 半径”的写法。这条规则在 CAS 一侧执行：P 域研究对 P1 的写法是近似值输出球的中点与半径，需要十进制显示时按请求的位数舍入，并把舍入误差并入半径（`docs/research/cas-target/p-interchange.md:70` 一段）。kosmo 这一侧的理论义务是“不升级”：`docs/research/cas-target/o-language-workflow.md:604`「近似模式不提升保证等级，也不把近似值转回精确值」。
+两端不一致时减少位数，或改用“中点 ± 半径”的写法。这条规则在 CAS 一侧执行：P 域研究对 P1 的写法是近似值输出球的中点与半径，需要十进制显示时按请求的位数舍入，并把舍入误差并入半径（`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:70` 一段）。kosmo 这一侧的理论义务是“不升级”：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:604`「近似模式不提升保证等级，也不把近似值转回精确值」。
 
 **实际应用**
 
@@ -736,7 +743,7 @@ more_digits(region, origin, digits) -> Resubmit { precision_bits }     // 新作
 
 **前置条件**
 
-- kosmo 锁定 kalyx `v0.3.0`（X3-ENTRY、A0 的 `approx` 与 Guarantee，`plans/kalyx-target-scope.md:88`「数值求值入口：`precision`、`ball`、`round`、`approx`」），随 E12 的 kalyx 0.3 升级。
+- kosmo 锁定 kalyx `v0.3.0`（X3-ENTRY、A0 的 `approx` 与 Guarantee，`koine@036c1059:plans/kalyx-target-scope.md:88`「数值求值入口：`precision`、`ball`、`round`、`approx`」），随 E12 的 kalyx 0.3 升级。
 - 0.3 的 P0 怎样显示球与数值结果（未定，由 kalyx 0.3 定）；B33 中的非判据意见。
 - Y06（精确部分与有理端点的呈现）、Y08（显示模式与补算规则）、W14（作业客户端；并列模式每个条目两个作业，取消时一起取消）。
 - R04 的 CAS 不早于 kalyx `v0.3.0`，所以设备首版（0.4）之前近似显示已在主机上就绪。
@@ -745,7 +752,7 @@ more_digits(region, origin, digits) -> Resubmit { precision_bits }     // 新作
 
 - 不显示多于 P0 给出的位，也不在 kosmo 里舍入；显示与 P0 原文的对应是可测的不变式。
 - 从显示位数推出请求的精度（例如位数乘 $\log_2 10$ 再加保护位），这一推导写定并回显；它是请求的构造，不是显示的舍入。
-- 状态一律显示；Estimated 与 Heuristic 的徽标与 Certified 区分；kalyx 0.6 起 `plans/kalyx-target-scope.md:224`「同名算法的区间入口（Certified）与 binary64 入口（Estimated，标注无严格包络）并存」，两者的显示也要区分。
+- 状态一律显示；Estimated 与 Heuristic 的徽标与 Certified 区分；kalyx 0.6 起 `koine@036c1059:plans/kalyx-target-scope.md:224`「同名算法的区间入口（Certified）与 binary64 入口（Estimated，标注无严格包络）并存」，两者的显示也要区分。
 - 并列模式：近似作业与精确作业的源、上下文与设置版本相同才组合；一方成为旧版本时整对都标旧。
 - “≈”只用于点值的显示，包络显示用“∈”；精确结果从不加“≈”。
 
@@ -790,7 +797,7 @@ more_digits(region, origin, digits) -> Resubmit { precision_bits }     // 新作
 
 **理论基础**
 
-把隐含的全局设置改为显式输入，是可重放与缓存正确的前提：`docs/research/cas-target/o-language-workflow.md:572`「把隐式的全局上下文改为显式参数，是使函数引用透明的标准做法」（文献为 Strachey 1967 与 Steele、Sussman 1978）。设置在 CAS 的命令编译层消化：`docs/research/cas-target/o-language-workflow.md:549`「设置在命令编译层被消化为显式的操作数」；同一段把纯呈现选项排除在设置之外，「显示位数、分数样式、复数的直角或极坐标显示等纯呈现选项不属于设置，归 P1。」设置字段要少：`docs/research/cas-target/o-language-workflow.md:605`「只有改变输入编译或数学结果的选项才进入设置。」两类的区分因此不是界面的偏好，而是版本正确性的要求：把纯呈现选项计入设置版本，会使每次切换位数都把结果标为旧版本并重算；把语义设置当作呈现，会让旧结果冒充当前结果。
+把隐含的全局设置改为显式输入，是可重放与缓存正确的前提：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:572`「把隐式的全局上下文改为显式参数，是使函数引用透明的标准做法」（文献为 Strachey 1967 与 Steele、Sussman 1978）。设置在 CAS 的命令编译层消化：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:549`「设置在命令编译层被消化为显式的操作数」；同一段把纯呈现选项排除在设置之外，「显示位数、分数样式、复数的直角或极坐标显示等纯呈现选项不属于设置，归 P1。」设置字段要少：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:605`「只有改变输入编译或数学结果的选项才进入设置。」两类的区分因此不是界面的偏好，而是版本正确性的要求：把纯呈现选项计入设置版本，会使每次切换位数都把结果标为旧版本并重算；把语义设置当作呈现，会让旧结果冒充当前结果。
 
 **实际应用**
 
@@ -798,7 +805,7 @@ more_digits(region, origin, digits) -> Resubmit { precision_bits }     // 新作
 - NumWorks 的设置有角度（度、弧度、百分度）、结果格式、有效数字、书写格式与复数格式，顶栏显示角度单位与 sci 或 eng（已核对）。
 - Casio 的切换键不改模式；HP Prime 的 Home 与 CAS 各有设置（hpmuseum.org 论坛，未对官方手册核对）。
 - TI Notes 的数学框属性有位数与角度，设置可以细到单个框（N 域研究的转述）。
-- O8 的研究还写到考试配置可以固定设置（`docs/research/cas-target/o-language-workflow.md:583`「文档与 Scratchpad 各有自己的设置（CAP-12），考试配置可以固定设置」），这与受限模式（H10、W16）相连。
+- O8 的研究还写到考试配置可以固定设置（`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:583`「文档与 Scratchpad 各有自己的设置（CAP-12），考试配置可以固定设置」），这与受限模式（H10、W16）相连。
 
 **接口与结果**
 
@@ -815,15 +822,15 @@ needs_resubmit(&ResultView, &DisplayOptions) -> Option<Resubmit>   // 位数超�
 
 **前置条件**
 
-- kalyx 一侧：0.1.0 的 `Settings` 没有字段，`kalyx@f9ca441:docs/components/command/contract.md:127`「Settings other than the default fail with」`Fault(Unsupported)`；0.2–0.6 由各功能以显式字段或请求选项引入（`plans/kalyx-target-scope.md:207`「A1 的复数域模式在 O8 之前用请求上的显式选项，0.7 由 O8 接管」）；0.7 由 O8 统一，`plans/kalyx-target-scope.md:258`「角度、进制、精确或近似、复数域模式，在结果中回显，也可以作为依赖」。
+- kalyx 一侧：0.1.0 的 `Settings` 没有字段，`kalyx@f9ca441:docs/components/command/contract.md:127`「Settings other than the default fail with」`Fault(Unsupported)`；0.2–0.6 由各功能以显式字段或请求选项引入（`koine@036c1059:plans/kalyx-target-scope.md:207`「A1 的复数域模式在 O8 之前用请求上的显式选项，0.7 由 O8 接管」）；0.7 由 O8 统一，`koine@036c1059:plans/kalyx-target-scope.md:258`「角度、进制、精确或近似、复数域模式，在结果中回显，也可以作为依赖」。
 - kosmo 一侧：锁定面 L2 的版本规则（`kosmo/0.1/F00/T01` D2）；设置与版本随文档保存要等 krepi 的文档服务（N 域、IF-12）。
 - 消费者：Y06（位数与记数法）、Y07（显示模式与补算）、U01 的设置界面（0.7 的单位与设置）。
 
 **工程要点**
 
 - 作业提交时取设置的快照，运行中改设置不影响该作业；历史条目保留自己的设置版本。
-- 不在 kosmo 中模拟角度制：度模式下把 `sin(30)` 编译成 $\sin(30 \pi/180)$ 是 kalyx 的职责（`docs/research/cas-target/o-language-workflow.md:544`「度模式下的 `sin(30)` 被编译为」该式），kosmo 若自己改写请求文本，就复制了一份 O8 的语义并会在 0.7 冲突；30 度、45 度这类特殊角的精确值还要等 kalyx 0.5。这是 B34 置灰的理由。
-- 小数字面量在 kalyx 中是精确有理数（`docs/research/cas-target/o-language-workflow.md:546`「小数字面量在两种模式下都是精确有理数」），TI 的 Auto（输入有小数就显示小数）只能作为 kosmo 的呈现规则来做，容易让用户误以为结果是近似的；B34 选了并列模式，不设 Auto。
+- 不在 kosmo 中模拟角度制：度模式下把 `sin(30)` 编译成 $\sin(30 \pi/180)$ 是 kalyx 的职责（`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:544`「度模式下的 `sin(30)` 被编译为」该式），kosmo 若自己改写请求文本，就复制了一份 O8 的语义并会在 0.7 冲突；30 度、45 度这类特殊角的精确值还要等 kalyx 0.5。这是 B34 置灰的理由。
+- 小数字面量在 kalyx 中是精确有理数（`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:546`「小数字面量在两种模式下都是精确有理数」），TI 的 Auto（输入有小数就显示小数）只能作为 kosmo 的呈现规则来做，容易让用户误以为结果是近似的；B34 选了并列模式，不设 Auto。
 - 设置的组合使测试矩阵成倍增长；纯呈现选项尤其多，每个选项要有明确的默认值与少量组合测试。
 - 显示选项是否随文档保存是 IF-12 登记的一项（N17），本代码只给出两类版本的区分，不决定持久化。
 - 设置与显示模式在状态区或区域标题中显示（与 H06 的状态区协调）。
@@ -878,7 +885,7 @@ needs_resubmit(&ResultView, &DisplayOptions) -> Option<Resubmit>   // 位数超�
 
 **理论基础**
 
-有界输出是 kalyx 的接口约定：`kalyx@f9ca441:docs/components/command/contract.md:249`「The line is returned only when every charge has」成功之后才返回，没有部分输出。架构层的要求是 `docs/architecture/cas-system-codesign.md:54`「UI 接收有大小上限的结构化结果及显示摘要，按需展开和排版」。省略的骨架形式有现成的先例：Mathematica 的 `Short` 把省掉的 $k$ 个元素显示为 `«k»`；Arb 可以把长串数字缩写。省略只看结构、不看数值，所以确定、可测；“省掉多少”是精确的计数，不是估计。
+有界输出是 kalyx 的接口约定：`kalyx@f9ca441:docs/components/command/contract.md:249`「The line is returned only when every charge has」成功之后才返回，没有部分输出。架构层的要求是 `casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:54`「UI 接收有大小上限的结构化结果及显示摘要，按需展开和排版」。省略的骨架形式有现成的先例：Mathematica 的 `Short` 把省掉的 $k$ 个元素显示为 `«k»`；Arb 可以把长串数字缩写。省略只看结构、不看数值，所以确定、可测；“省掉多少”是精确的计数，不是估计。
 
 **实际应用**
 
@@ -901,7 +908,7 @@ expand(region, origin) -> Relayout | Resubmit { limits }                   // �
 
 - 0.1：Y01 的显示模型；kalyx 0.1.0 的 `Limits`（`kalyx@f9ca441:docs/components/context/contract.md:258`「`max_output_bytes` | bytes of all display and serialization of the request, cumulative | 65536」）。
 - 0.3：Y02 的呈现树与 Y03 的版面预算；W14 的重新提交。
-- kalyx 0.7 的 P1 可以按深度或项数给出摘要，并明确标为不可往返（`docs/research/cas-target/p-interchange.md:51`「超过上限时可以请求摘要（按深度或项数省略并加省略标记），摘要明确标为不可往返」）。目标全集没有给 Y09 设 0.7 的部分，届时是否改用 P1 的摘要，由 0.7 的实例化决定（推断）。
+- kalyx 0.7 的 P1 可以按深度或项数给出摘要，并明确标为不可往返（`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:51`「超过上限时可以请求摘要（按深度或项数省略并加省略标记），摘要明确标为不可往返」）。目标全集没有给 Y09 设 0.7 的部分，届时是否改用 P1 的摘要，由 0.7 的实例化决定（推断）。
 
 **工程要点**
 
@@ -937,10 +944,10 @@ expand(region, origin) -> Relayout | Resubmit { limits }                   // �
 
 显示 kalyx 0.7 的量值（数值部分加单位表达式，kalyx 的 L1–L7）：
 
-- **单位名到符号**：kalyx 库内的单位名是 ASCII，Unicode 写法归显示层（`docs/research/cas-target/l-units-constants.md:233`「Unicode 写法和中文单位名属于解析层和显示层」），所以 kosmo 维护“规范名 → 显示符号”的表（Ω、μ、°、°C、Å 等），按 kalyx 单位库的版本锁定。
-- **排法**：单位符号直立；数值与单位之间留空，平面角的 °、′、″ 例外；复合单位的乘号与除号（`kg·m/s²` 或 $\mathrm{kg} \thinspace \mathrm{m} \thinspace \mathrm{s}^{-2}$）；词头与单位先结合再取指数（`docs/research/cas-target/l-units-constants.md:190`「词头与单位符号的结合先于指数」）。
-- **类型**：温度点与温差、对数单位、同名异义单位的变体名都要在显示中分得出（`docs/research/cas-target/l-units-constants.md:30`「同名异义的单位各有独立名称；温度点与温差是两个类型」）。
-- **不确定度**：标准不确定度（统计量）与包络（集合）显示不同（`docs/research/cas-target/l-units-constants.md:39`「标准不确定度是统计量，包络是集合；二者是不同类型，不相加，不互相升级。」）；常数带出处与版次。
+- **单位名到符号**：kalyx 库内的单位名是 ASCII，Unicode 写法归显示层（`casxi-build@51cefbdc:docs/research/cas-target/l-units-constants.md:233`「Unicode 写法和中文单位名属于解析层和显示层」），所以 kosmo 维护“规范名 → 显示符号”的表（Ω、μ、°、°C、Å 等），按 kalyx 单位库的版本锁定。
+- **排法**：单位符号直立；数值与单位之间留空，平面角的 °、′、″ 例外；复合单位的乘号与除号（`kg·m/s²` 或 $\mathrm{kg} \thinspace \mathrm{m} \thinspace \mathrm{s}^{-2}$）；词头与单位先结合再取指数（`casxi-build@51cefbdc:docs/research/cas-target/l-units-constants.md:190`「词头与单位符号的结合先于指数」）。
+- **类型**：温度点与温差、对数单位、同名异义单位的变体名都要在显示中分得出（`casxi-build@51cefbdc:docs/research/cas-target/l-units-constants.md:30`「同名异义的单位各有独立名称；温度点与温差是两个类型」）。
+- **不确定度**：标准不确定度（统计量）与包络（集合）显示不同（`casxi-build@51cefbdc:docs/research/cas-target/l-units-constants.md:39`「标准不确定度是统计量，包络是集合；二者是不同类型，不相加，不互相升级。」）；常数带出处与版次。
 - **工程记数配 SI 词头**（把 12300 Ω 显示为 12.3 kΩ）：可选的呈现选项。它改变显示的单位表达式，与“保留用户写出的单位”有张力，只宜作为用户显式选择的选项。
 
 单位的输入写法随 E12 的 kalyx 0.7 部分（kalyx 0.7 加单位字面量），不在本代码。
@@ -964,7 +971,7 @@ L 域研究的例子：3 m 加 25 cm 的精确结果 $13/4 \thinspace \mathrm{m}
 
 **理论基础**
 
-SI 手册第 9 版的书写规则：数值与单位之间留一个空格，平面角的度、分、秒例外（经二手资料与 Electropedia 部分核对，原文未逐字核对）；单位符号直立、数字分组等规则本次未逐字核对。量纲是基本量上的有理指数向量（L1），换算因子精确（L2），所以显示上的“精确”与 Y06 的规则一致。不确定度的简写形式（如“1.234(5)”）出自 JCGM 100:2008（未核对）。显示不改写单位：`docs/research/cas-target/l-units-constants.md:36`「化简不把 N·m 自动改写成 J」，显示层同样不改。
+SI 手册第 9 版的书写规则：数值与单位之间留一个空格，平面角的度、分、秒例外（经二手资料与 Electropedia 部分核对，原文未逐字核对）；单位符号直立、数字分组等规则本次未逐字核对。量纲是基本量上的有理指数向量（L1），换算因子精确（L2），所以显示上的“精确”与 Y06 的规则一致。不确定度的简写形式（如“1.234(5)”）出自 JCGM 100:2008（未核对）。显示不改写单位：`casxi-build@51cefbdc:docs/research/cas-target/l-units-constants.md:36`「化简不把 N·m 自动改写成 J」，显示层同样不改。
 
 **实际应用**
 
@@ -984,7 +991,7 @@ present_quantity(&QuantityView, &UnitSymbolTable, &DisplayOptions) -> Presentati
 
 **前置条件**
 
-- kosmo 锁定 kalyx `v0.7.0` 的 L1–L7（`plans/kalyx-target-scope.md:255`「角度无量纲，度是精确换算的单位（归档决定 5）」等范围说明）与量值的 P0、P1 文本；E12 的 kalyx 0.7 升级。
+- kosmo 锁定 kalyx `v0.7.0` 的 L1–L7（`koine@036c1059:plans/kalyx-target-scope.md:255`「角度无量纲，度是精确换算的单位（归档决定 5）」等范围说明）与量值的 P0、P1 文本；E12 的 kalyx 0.7 升级。
 - Y03 的直立文字、单位间距与上标；Y06 的数值部分。
 - 字体覆盖单位符号（G05 与字体覆盖检查）。
 - U01 的 0.7 部分（单位与设置）是首个消费者。
@@ -996,7 +1003,7 @@ present_quantity(&QuantityView, &UnitSymbolTable, &DisplayOptions) -> Presentati
 - 复制的纯文本用 ASCII 规范名，保证能被 kalyx 读回（kalyx 0.7 加单位字面量）。
 - 单位换算是计算，在 kalyx；kosmo 只在用户显式选择时提交换算作业，从不在显示时换算。
 - 数值与单位之间的空白是 Y03 的固定间距规则，不可断行（Y05 不在数值与单位之间断开）。
-- 工程记数配词头的算法：把指数调到 3 的倍数，查对应的词头；单位条目不接受词头（`docs/research/cas-target/l-units-constants.md:190`「不是所有单位都接受词头」，这是单位条目上的属性）或单位是复合单位时，不配词头，退回常规记数。这一步是显示选项，不改变量值；复制取原单位的精确值。
+- 工程记数配词头的算法：把指数调到 3 的倍数，查对应的词头；单位条目不接受词头（`casxi-build@51cefbdc:docs/research/cas-target/l-units-constants.md:190`「不是所有单位都接受词头」，这是单位条目上的属性）或单位是复合单位时，不配词头，退回常规记数。这一步是显示选项，不改变量值；复制取原单位的精确值。
 - 温度与对数单位的显示由 kalyx 的类型决定，kosmo 不从数值或单位名推断类型。
 
 **验证方法**
@@ -1139,11 +1146,11 @@ LaTeX     1+2x+x^{2}
 MathML    <math><mn>1</mn><mo>+</mo><mn>2</mn><mo>&#x2062;</mo><mi>x</mi><mo>+</mo><msup><mi>x</mi><mn>2</mn></msup></math>
 ```
 
-0.2 起带条件的结果在每种格式中都带条件。P 域研究的例子是约分得到的 $x+1$ 带条件 $x - 1 \ne 0$：`docs/research/cas-target/p-interchange.md:60`「四种格式都不省略条件」。kosmo 的表现型导出照此把条件列表一并写出，例如 LaTeX 写成主体后接 `\quad (x-1 \neq 0)`。负例：状态行（如“已取消”）没有数学内容，表现型导出只给纯文本一项，不产生 LaTeX 与 MathML；超过导出上限（字节数）的结果，表现型导出以可区分的错误拒绝，纯文本导出照常。
+0.2 起带条件的结果在每种格式中都带条件。P 域研究的例子是约分得到的 $x+1$ 带条件 $x - 1 \ne 0$：`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:60`「四种格式都不省略条件」。kosmo 的表现型导出照此把条件列表一并写出，例如 LaTeX 写成主体后接 `\quad (x-1 \neq 0)`。负例：状态行（如“已取消”）没有数学内容，表现型导出只给纯文本一项，不产生 LaTeX 与 MathML；超过导出上限（字节数）的结果，表现型导出以可区分的错误拒绝，纯文本导出照常。
 
 **理论基础**
 
-显示不是序列化（`docs/research/cas-target/p-interchange.md:27` 一条，见域内共同约定）。MathML 3（W3C 2010，第二版 2014）区分表现型与内容型标记：表现型编码二维布局，同一布局可以对应不同的含义，所以只有内容型与规范线性形式承诺往返。Unicode 的不可见运算符（U+2061 函数作用、U+2062 不可见乘号）可以在表现型输出中记录意图，但消费方可以丢弃。输出转义是安全问题：`docs/research/cas-target/p-interchange.md:99`「嵌入输出的用户字符串（O1）必须完全转义，防止注入 LaTeX 命令」。UnicodeMath（Murray Sargent III，UTN #28 的 3.3 版，2025-01-22，已核对）是几乎纯文本的数学编码，是 Microsoft Office 公式的线性格式。
+显示不是序列化（`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:27` 一条，见域内共同约定）。MathML 3（W3C 2010，第二版 2014）区分表现型与内容型标记：表现型编码二维布局，同一布局可以对应不同的含义，所以只有内容型与规范线性形式承诺往返。Unicode 的不可见运算符（U+2061 函数作用、U+2062 不可见乘号）可以在表现型输出中记录意图，但消费方可以丢弃。输出转义是安全问题：`casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:99`「嵌入输出的用户字符串（O1）必须完全转义，防止注入 LaTeX 命令」。UnicodeMath（Murray Sargent III，UTN #28 的 3.3 版，2025-01-22，已核对）是几乎纯文本的数学编码，是 Microsoft Office 公式的线性格式。
 
 **实际应用**
 
@@ -1166,13 +1173,13 @@ ExportPayload { bytes, mime, round_trippable: bool, presentation_only: bool, sum
 
 - Y01–Y03（0.3）；Y04 的二维文字；Y11 的 mhchem 源（0.5）。
 - 剪贴板：W10 的应用内剪贴板与接剪贴板中介（0.2）、设备上的剪贴板（0.4）。
-- 内容型 MathML 与规范线性形式：kosmo 锁定 kalyx `v0.7.0` 与 P1（`plans/kalyx-target-scope.md:250`「规范线性形式、LaTeX、两种 MathML 与结构化输入往返一致」）。
+- 内容型 MathML 与规范线性形式：kosmo 锁定 kalyx `v0.7.0` 与 P1（`koine@036c1059:plans/kalyx-target-scope.md:250`「规范线性形式、LaTeX、两种 MathML 与结构化输入往返一致」）。
 - 图像：G02 的光栅化与 G06 的 PNG 编码（0.8 的“导出用 PNG”），截屏与图像采集的接口在 S12 的 0.8 部分。
 
 **工程要点**
 
 - kalyx 0.7 之前由呈现树导出的 LaTeX 与 MathML 都是表现型，标为“只用于呈现”，不冒充内容型。
-- 由呈现树导出 LaTeX 时，函数名的写法（`\sin`、`\operatorname` 一类）与 Y02 的函数映射表一致；P 域研究要求 kalyx 的四种输出 `docs/research/cas-target/p-interchange.md:96`「四种输出共用一张由 X2 元数据驱动的表」，kosmo 的表在 0.7 与它对齐（B31 的“差异登记为发现”）。
+- 由呈现树导出 LaTeX 时，函数名的写法（`\sin`、`\operatorname` 一类）与 Y02 的函数映射表一致；P 域研究要求 kalyx 的四种输出 `casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:96`「四种输出共用一张由 X2 元数据驱动的表」，kosmo 的表在 0.7 与它对齐（B31 的“差异登记为发现”）。
 - 省略过的结果导出时，全文在内存中就导出全文，否则标为摘要（Y09）。
 - 导出的字节确定，可以做金样；图像导出按 B37 逐字节比较，PNG 编码的参数固定、不写时间戳一类的块。
 - 用 OFL 字体排出的图像不受 OFL 约束（OFL-FAQ，已核对），图像导出不涉及字体的再分发。
@@ -1228,7 +1235,7 @@ ExportPayload { bytes, mime, round_trippable: bool, presentation_only: bool, sum
 
 **理论基础**
 
-模型与视图分离：控件只读视图模型，用户动作以消息交给宿主，由宿主决定是否编辑或提交作业；这是 kosmo 每个视图都遵守的规则 `kosmo:docs/scope.md:59`「Drawing reads only view models. Rendering never runs a computation;」与 `kosmo:docs/scope.md:66`「A result or diagnostic is shown only against the source version it was computed from.」在控件层面的体现。数学编辑器与排版控件共用稳定节点位置的映射：`docs/architecture/application-platform.md:111`「数学编辑器使用稳定节点位置，ui 再映射到屏幕。」排版控件与公式编辑控件若用两套版面代码，光标位置与显示会不一致，所以两者都建在 Y03 上。
+模型与视图分离：控件只读视图模型，用户动作以消息交给宿主，由宿主决定是否编辑或提交作业；这是 kosmo 每个视图都遵守的规则 `kosmo:docs/scope.md:59`「Drawing reads only view models. Rendering never runs a computation;」与 `kosmo:docs/scope.md:66`「A result or diagnostic is shown only against the source version it was computed from.」在控件层面的体现。数学编辑器与排版控件共用稳定节点位置的映射：`casxi-build@51cefbdc:docs/architecture/application-platform.md:111`「数学编辑器使用稳定节点位置，ui 再映射到屏幕。」排版控件与公式编辑控件若用两套版面代码，光标位置与显示会不一致，所以两者都建在 Y03 上。
 
 **实际应用**
 
@@ -1288,7 +1295,7 @@ pub enum ResultViewMsg { ToggleApprox, MoreDigits(u32), Expand(Origin), CopyAll(
 
 **功能描述**
 
-显示 kalyx 1.0 的推导步骤（kalyx 的 B11）。kalyx 一侧的落点是 `plans/kalyx-target-scope.md:284`「B11 交付推导数据模型与重放验证器，消费 B7、B10、C、D 的方法记录与 G0a 的首尾校验，经 P1 呈现。」P 域的约定是 `docs/research/cas-target/p-interchange.md:51`「B11 给出的推导步骤序列用同样的四种格式逐步呈现」。视图的内容：
+显示 kalyx 1.0 的推导步骤（kalyx 的 B11）。kalyx 一侧的落点是 `koine@036c1059:plans/kalyx-target-scope.md:284`「B11 交付推导数据模型与重放验证器，消费 B7、B10、C、D 的方法记录与 G0a 的首尾校验，经 P1 呈现。」P 域的约定是 `casxi-build@51cefbdc:docs/research/cas-target/p-interchange.md:51`「B11 给出的推导步骤序列用同样的四种格式逐步呈现」。视图的内容：
 
 - 步骤列表：每一步的前后两个状态（经 P1 呈现、再经 Y02 与 Y03 排版），所用规则的说明（规则的模板键加参数，由 kosmo 的文字表生成本地化的文字），成立条件，是否改变定义域，前后状态之间的关系。
 - 关系的记号：相等（ $=$ ）、相差常数的相等（用于不定积分）、同解（用于方程，记作 $\Leftrightarrow$ 一类）、分情形（分支以缩进的树显示）。

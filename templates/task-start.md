@@ -9,7 +9,7 @@ context: ["待填写"]
 
 # 开工记录：待填写 Task ID
 
-按 [任务边界与防扩张规则](../docs/governance/task-scoping.md) 的 TS-06 填写，放在 `progress/history/<project>/`，并从项目页对应任务行链接。YAML 头按 [文档元数据](../docs/governance/metadata.md#开工记录) 填写：`date` 是记录日期，与文件名的日期相同；`task` 是完整 Task ID；`baseline` 列出下面“基线”一条中的提交，写作仓库键、`@` 与 7–40 位提交号；`denominators` 写每条计数型判据冻结的条目数，没有计数型判据时删去这一行；`context` 列出开工前要读、而任务切片的必读层不给出的文件或节，至多 20 项：本仓库的文件写仓库内路径，其他仓库的写 `仓库@提交:路径`（提交是 `baseline` 中的一项），都可在之后写 `#` 与标题锚点，不写行号，没有可列的删去这一行（[写法](../docs/governance/metadata.md#开工记录)）。
+按 [任务边界与防扩张规则](../docs/governance/task-scoping.md) 的 TS-06 填写，放在 `progress/history/<project>/`，并从项目页对应任务行链接。YAML 头按 [文档元数据](../docs/governance/metadata.md#开工记录) 填写：`date` 是记录日期，与文件名的日期相同；`task` 是完整 Task ID；`baseline` 列出下面“基线”一条中的提交，写作仓库键、`@` 与 7–40 位提交号；`denominators` 写每条计数型判据冻结的条目数，没有计数型判据时删去这一行；`context` 列出开工前要读、而任务切片的必读层不给出的文件或节，至多 20 项：本仓库的文件写仓库内路径，其他仓库的写 `仓库@提交:路径`（提交是 `baseline` 中的一项），都可在之后写 `#` 与标题锚点，或改写行号 `:起–止`（本仓库的文件写行号时写作 `koine@提交:路径:起–止`，提交是 `baseline` 中的一项；切片能读行段之前不展开），没有可列的删去这一行（[写法](../docs/governance/metadata.md#开工记录)）。
 
 - Task ID / 日期与时区：待填写
 - 基线：实现仓库（krepi、kalyx、kosmo 或 kyto）@待填写，koine@待填写；用到冻结树或其他仓库时另列；正文的“简称”一行只作引文的缩写，所指要读的文件列进 `context`
@@ -22,7 +22,7 @@ context: ["待填写"]
 
 ## 分母清单
 
-需要计数的判据对应的清单：文件 @ 提交，共 N 项。冻结后不增加；移出的项写明去向（HANDOFF 到具名任务的判据或“纲要”，或登记为发现）。
+需要计数的判据对应的清单：文件 @ 提交，共 N 项。冻结后不增加；移出的项写明去向（HANDOFF 到具名任务的判据或“纲要”，或登记为发现）。清单长时写成 `progress/data/<阶段>/` 下的 TSV，逐条的读法与停止条件同样可以，这里写路径、条目数与 SHA-256，并把它列进 `context`（切片才读得到）；整个开工记录超过 8 KiB 给警告、超过 16 KiB 不通过，写法见 [文档元数据](../docs/governance/metadata.md#历史记录) 的“体量”一段（[TS-19](../docs/governance/task-scoping.md#排序与记录)）。
 
 ## 不含
 

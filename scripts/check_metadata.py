@@ -25,17 +25,29 @@ file names that file (Context.exists). Files that have not moved are judged as b
 Start records may list the files and sections to read before the work in "context" (ADR-0056,
 docs/governance/metadata.md#开工记录): paths of this repository, atlas/ included, which must exist, and files of
 other repositories as repo@commit:path whose repo@commit is one of the record's baseline; either may end in a
-heading anchor of a Markdown file, and none names lines. The key is optional, left out when nothing is listed, and
-used from CONTEXT_FROM on: start records written before that day were not backfilled and do not carry it.
+heading anchor of a Markdown file. Since ADR-0070 (decision 4, OD-D93) an entry may name lines instead of an anchor,
+":line" or ":first–last": another repository's entry as repo@commit:path:lines, an entry of this repository as
+koine@commit:path:lines (or casxi-build@…) with that repo@commit one of baseline, the only form in which this
+repository's file is pinned. The key is optional, left out when nothing is listed, and used from CONTEXT_FROM on:
+start records written before that day were not backfilled and do not carry it.
+
+Dated records from SIZE_FROM on are measured (TS-19, ADR-0073): more than SIZE_WARNING bytes is a warning, more than
+SIZE_LIMIT bytes an error; the file is counted whole, front matter included. Earlier records are not measured.
 
 Research, architecture, governance and product pages carry front matter of their own kinds (ADR-0057,
 docs/governance/metadata.md#研究架构治理与产品): a file is one of these four kinds when the category table of
 docs/governance/documents.md places it in the category of that name and it is not frozen material, which carries
 no front matter. Research repeats a few facts of its body that this module compares: date with the date line of the
 lead, baseline with the snapshot commits of the lead, and, in the domain documents of the four target groups (the
-subdirectories of TARGET_GROUPS), codes with the code sections of the body and with the group's code table
-(TARGET_GROUPS). The four kinds need front matter when added on or after FOUR_KINDS_FROM or not committed yet; the
-add date is read from git (added_dates), and koine/0.1/C00/T01 backfills the files added before.
+directories of the group table of docs/governance/metadata.md), codes with the code sections of the body and with the
+group's code table, the section its 代码表 cell links. Since the backfill of koine/0.1/C00/T01 (its D4) every file of
+the four kinds that is not frozen material needs front matter; the add date of a file no longer matters and is not
+read from git.
+
+The kinds, the keys each kind allows and requires, the enumerated values, the repository and project keys, the
+relation types and the target groups are read from the tables and sentences of docs/governance/metadata.md
+(read_rules), the page that states them; this module keeps no copy. A table that cannot be read is an error that names
+it, and nothing else is checked then.
 
 check-docs.py replaces the block by empty lines before its body checks (title count, math, links,
 tables and identifier references), so those checks do not see the front matter and their line
@@ -44,16 +56,15 @@ numbers stay those of the file; this module checks the block instead.
 from __future__ import annotations
 
 import datetime
-import os
 from pathlib import Path
 import posixpath
 import re
-import subprocess
 from urllib.parse import unquote
 
 from check_documents import ARCHIVE, RULES_PAGE, categorise, is_frozen_material, load_rules, normalise
-from check_krepi_stages import (CANCELLED_HEADING, KALYX, KOINE, KOSMO, KREPI, KYTO, retired as is_retired,
-                                retired_exempt, rows, section_span)
+from check_krepi_stages import (CANCELLED_HEADING, KALYX, KOINE, KOSMO, KREPI, KYTO, TABLE_RULE, cells_of,
+                                retired as is_retired, retired_exempt, rows, section_span)
+from heading_anchors import heading_anchors
 
 try:
     import yaml
@@ -79,10 +90,12 @@ REQUIRED_FROM = datetime.date(2026, 11, 13)
 CONTEXT_FROM = datetime.date(2026, 11, 19)
 # At most this many context entries (ADR-0056 decision 5); large Markdown files are listed by section anchors.
 CONTEXT_LIMIT = 20
-# The day after the merge of ADR-0057 (decisions 14 and 16): research, architecture, governance and product files
-# added on or after it, or not committed yet, need front matter; the ones added before may lack it until
-# koine/0.1/C00/T01 backfills them and extends the requirement to all of them (its D4).
-FOUR_KINDS_FROM = datetime.date(2026, 11, 19)
+# The day after the merge of ADR-0073 (decisions 1 and 2). Dated records from this day on are measured in bytes of
+# the file (UTF-8, front matter included): above SIZE_WARNING a warning, above SIZE_LIMIT an error. Long tables go to
+# data files under progress/data/, which are not records. Records dated earlier are not measured and not rewritten.
+SIZE_FROM = datetime.date(2026, 12, 2)
+SIZE_WARNING = 8 * 1024
+SIZE_LIMIT = 16 * 1024
 # History directories whose dated records carry front matter (all of them since the record backfill;
 # the list of proposals without front matter went with the proposal backfill, ADR-0042 decision 14).
 RECORD_DIRS = ("krepi", "kalyx", "kosmo", "kyto", "koine", "kyma", "maintenance")
@@ -97,27 +110,19 @@ FROZEN_TEMPLATE = "cas-proposal-record.md"
 ADR_FILE = re.compile(r"(\d{4})-[a-z0-9.-]+\.md")
 DATED_FILE = re.compile(r"(\d{4})-(\d{2})-(\d{2})-[a-z0-9][a-z0-9.-]*\.md")
 
-# casxi-build and casxi-atlas keep their meaning in earlier records; koine is the repository they became (ADR-0054).
-REPOS = ("casxi-build", "krepi", "kalyx", "kosmo", "kyto", "kamp", "krino", "kyklo", "kyma", "ktema",
-         "casxi-cas", "casxi-system", "casxi-atlas", "koine")
-PROJECT_KEYS = ("build", "krepi", "kalyx", "kosmo", "kyto", "koine", "kamp", "krino", "kyklo", "kyma", "ktema",
-                "system", "cas")
-REPO = "(?:" + "|".join(re.escape(repo) for repo in REPOS) + ")"
-PR = re.compile(rf"{REPO}#[1-9]\d*")
-COMMIT = re.compile(rf"{REPO}@[0-9a-f]{{7,40}}")
-ARTIFACT = re.compile(rf"({REPO})(?:@[0-9a-f]{{7,40}})?:(\S+)")
-TAG = re.compile(rf"{REPO}@(?![0-9a-f]{{7,40}}$)[A-Za-z0-9][A-Za-z0-9._/-]*")
 # A context entry of a start record (ADR-0056 decisions 2 and 3): a file, optionally followed by # and a heading
-# anchor; another repository's file is repo@commit:path. Lines are not named (CONTEXT_LINES).
+# anchor; another repository's file is repo@commit:path. Since ADR-0070 decision 4 an entry may name lines instead
+# (CONTEXT_LINES, ":line" or ":first–last"); this repository's file is then pinned, koine@commit:path:lines.
 CONTEXT_OTHER = re.compile(r"([a-z][a-z0-9-]*)(?:@([^:]*))?:(.+)")
-CONTEXT_LINES = re.compile(r":\d+(?:[-–]\d+)?$")
+CONTEXT_LINES = re.compile(r":(\d+)(?:[-–](\d+))?$")
 CONTEXT_ANCHOR = re.compile(r"[^\s#]+")
 HEX_COMMIT = re.compile(r"[0-9a-f]{7,40}")
 # The repository keys of this repository: its files are written as repository paths.
 THIS_REPOSITORY = ("casxi-build", "koine")
 ADR_REF = re.compile(r"ADR-(\d{4})")
+# Finding and owner-decision IDs take 2–3 digits (docs/governance/metadata.md#引用的写法, OD-D108); used with fullmatch.
 FINDING = re.compile(r"(?:KD|CD|UD|MD|DD)-\d{2,3}")
-OWNER_DECISION = re.compile(r"OD-[KCUMD]?\d{2}")
+OWNER_DECISION = re.compile(r"OD-[KCUMD]?\d{2,3}")
 CRITERION_KEY = re.compile(r"D[1-9]\d*")
 PROPOSAL_ID = re.compile(r"(?:SYS|CAS)-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{3}")
 COUNT = re.compile(r"(\d+)/(\d+)")
@@ -146,53 +151,16 @@ LEGACY_UNCHECKED = "本批未勾选判据"
 # the bullet in place of the line and gives criteria_unchecked (owner, 2026-11-12).
 LEGACY_STOP_BULLET = re.compile(r"- 已勾选判据：无(?=$|[。，；（ ])")
 
-ADR_STATUS = ("proposed", "accepted", "superseded", "partially-superseded")
-PROPOSAL_STATUS = ("open", "decided", "superseded", "withdrawn")
-RELATION_TYPES = ("revises", "reinterprets", "supersedes", "partially-supersedes", "supplements",
-                  "refines", "extends", "generalizes", "implements", "within", "applies",
-                  "consistent-with", "overlaps", "related")
-# Relations whose target ADR names the relating ADR in its "后续变更" header bullet.
-NOTED_RELATIONS = ("revises", "reinterprets", "supersedes", "partially-supersedes")
-RELATION_KEYS = {"type", "adr", "part"}
-# One entry of a plan change's criteria_reopened: the task, the last batch before the change and the
-# checked criteria the change reopens (docs/governance/metadata.md, MD-19).
-REOPENED_KEYS = {"task", "after_batch", "criteria"}
-# Record kinds whose criteria_checked tick criteria of their task.
-TICKING_KINDS = ("batch", "close", "stop", "decision")
-SAMPLE_EVENTS = ("ordered", "arrived", "unboxed")
-
-# The four document kinds of ADR-0057: their kind is the key of their category in docs/governance/documents.md.
-FOUR_KINDS = ("research", "architecture", "governance", "product")
-# The directories of the four kinds, for the add dates read from git.
-FOUR_KIND_DIRS = ("docs/research", "docs/architecture", "docs/governance", "docs/product")
-LIFECYCLES = ("active", "reference", "legacy")
-# The target research groups (ADR-0057 decisions 6 and 7): the subdirectory of docs/research/, its project and its
-# code table, the section CODE_SECTION_HEADING of a plan page whose rows link each code to its section. The CAS
-# target research has no such table: the kalyx target scope takes its codes wholesale from the research and the
-# frozen CAS target scope, so its codes are compared with the body only.
-TARGET_GROUPS = {
-    "cas-target": ("kalyx", None),
-    "krepi-target": ("krepi", "plans/krepi-target-codes.md"),
-    "kosmo-target": ("kosmo", "plans/kosmo-target-scope.md"),
-    "kyto-target": ("kyto", "plans/kyto-target-scope.md"),
-}
-CODE_SECTION_HEADING = re.compile(r"(?m)^## 代码目录[ \t]*$")
 # A code: one or two capital letters and one or two digits (KO01, C01, K01, A1, X8).
 CODE = re.compile(r"[A-Z]{1,2}[0-9]{1,2}")
 # A code section: a level-2 or level-3 heading whose text starts with a code.
 CODE_HEADING = re.compile(r"(#{2,3}) ([A-Z]{1,2}[0-9]{1,2})(?: |$)")
 CODE_ROW = re.compile(r"\| \[([A-Z]{1,2}[0-9]{1,2})\]\(<?([^)\s>]+)>?\) \|")
-HEADING = re.compile(r"(#{1,6})\s+(.+?)\s*#*\s*$")
 # A commit in the lead: @ and 7–40 hexadecimal digits, in backticks or not; followed by ":" it quotes a file
 # (repo@commit:path) and stays out of baseline (ADR-0057 decision 9).
 LEAD_COMMIT = re.compile(r"@`?([0-9a-f]{7,40})(?![0-9A-Za-z_])`?(:?)")
 # The date line: the first non-empty line of the lead starts with a label ending in 日期, a full-width colon and a date.
 DATE_LINE = re.compile(r"(?:- )?[^\s：]*日期：(\d{4}-\d{2}-\d{2})")
-
-RECORD_KEYS = {"kind", "date", "date_end", "task", "tasks", "prs", "merges", "artifacts", "adrs", "findings",
-               "resolves"}
-BATCH_KEYS = {"batch", "criteria_checked", "criteria_unchecked", "criteria_progress"}
-
 
 class Schema:
     """The keys a kind allows and requires; `criteria` marks the kinds with a TS-09 criteria line."""
@@ -203,39 +171,238 @@ class Schema:
         self.criteria = criteria
 
 
-def record(extra: set[str] = frozenset(), required: set[str] = frozenset(), criteria: bool = False) -> Schema:
-    return Schema(RECORD_KEYS | extra, {"date"} | set(required), criteria)
+# The kinds, keys and values of front matter are read from the tables of docs/governance/metadata.md (Y04 of the koine
+# target scope; koine/0.2/A00/T01 D4): this module keeps no copy of them. read_rules finds each table by its section
+# and header, as atlas/extractor/lib/metadata.ts does, and reports a table it does not find instead of falling back.
+TABLE_ROW = re.compile(r"\|.*\|")
+# A leading enumeration of a value cell: `a`、`b` 或 `c`, before the explanation that follows it.
+ENUMERATION = re.compile(r"`[^`]+`(?:(?:、|\s*或\s*)`[^`]+`)*")
+TOKEN = re.compile(r"`([^`]+)`")
+# The terms of the 适用 column of the two field tables of the four kinds: the kinds a term names, and whether it names
+# the whole kind (a key required for a part of a kind, such as codes of the domain documents, is checked by
+# check_four_kind, not by the schema).
+APPLIES = {"四类": (("research", "architecture", "governance", "product"), True), "研究": (("research",), True),
+           "目标研究的域文档": (("research",), False), "专题研究": (("research",), False),
+           "架构": (("architecture",), True), "治理": (("governance",), True), "产品": (("product",), True)}
 
 
-SCHEMAS = {
-    "adr": Schema({"relations", "delivers", "concludes", "basis"}, {"date", "status", "projects"}),
-    "proposal": Schema({"id", "task", "batch", "criteria", "decided_by"}, {"status"}),
-    "start": record({"baseline", "denominators", "context"}, {"task", "baseline"}),
-    "batch": record(BATCH_KEYS, {"task", "batch"}, True),
-    "close": record(BATCH_KEYS | {"closes"}, {"task", "batch", "closes"}, True),
-    "stop": record(BATCH_KEYS, {"task", "batch"}, True),
-    "decision": record(BATCH_KEYS, {"task", "batch"}, True),
-    # tasks is given when the record changes task or milestone rows; a plan change that only changes
-    # other parts of a plan (rules, tags) has none (owner, 2026-11-12).
-    "plan-change": record({"criteria_reopened"}),
-    "owner-pause": record(required={"tasks"}),
-    "founding": record({"projects"}, {"projects"}),
-    "instantiation": record({"projects"}, {"projects"}),
-    "checkpoint": record({"tag", "commit"}, {"tag", "commit"}),
-    "sample": record({"sample", "event"}, {"sample", "event"}),
-    "maintenance": record(),
-    "review": record(),
-    "reply": record(),
-    "directive": record(),
-    "step": record(required={"task"}),
-    "integration": record(required={"tasks"}),
-    # The four kinds (ADR-0057); the keys that depend on the place inside docs/research/ are checked by check_four_kind.
-    "research": Schema({"baseline", "codes", "projects", "lifecycle", "successor"}, {"date"}),
-    "architecture": Schema({"lifecycle", "successor"}, {"projects"}),
-    "governance": Schema({"lifecycle", "successor"}, {"projects"}),
-    "product": Schema({"lifecycle", "successor"}, {"projects"}),
-}
-RECORD_KINDS = set(SCHEMAS) - {"adr", "proposal"} - set(FOUR_KINDS)
+class Rules:
+    """What docs/governance/metadata.md lists (read_rules): repository and project keys, the schemas of the kinds,
+    the enumerated values, the relation types and keys, the record kinds that tick criteria and the target research
+    groups with their code tables, as (project, code table page or None, the anchor of its section or None)."""
+
+    def __init__(self) -> None:
+        self.repos: tuple[str, ...] = ()
+        self.project_keys: tuple[str, ...] = ()
+        self.adr_status: tuple[str, ...] = ()
+        self.proposal_status: tuple[str, ...] = ()
+        self.relation_types: tuple[str, ...] = ()
+        self.noted_relations: tuple[str, ...] = ()
+        self.relation_keys: set[str] = set()
+        self.relation_required: tuple[str, ...] = ()
+        self.reopened_keys: set[str] = set()
+        self.ticking_kinds: tuple[str, ...] = ()
+        self.sample_events: tuple[str, ...] = ()
+        self.four_kinds: tuple[str, ...] = ()
+        self.lifecycles: tuple[str, ...] = ()
+        self.target_groups: dict[str, tuple[str, str | None, str | None]] = {}
+        self.schemas: dict[str, Schema] = {}
+        self.record_kinds: set[str] = set()
+
+    def patterns(self) -> None:
+        """The reference patterns that name a repository key (PR, commit, artifact and tag references)."""
+        repo = "(?:" + "|".join(re.escape(key) for key in self.repos) + ")"
+        self.pr = re.compile(rf"{repo}#[1-9]\d*")
+        self.commit = re.compile(rf"{repo}@[0-9a-f]{{7,40}}")
+        self.artifact = re.compile(rf"({repo})(?:@[0-9a-f]{{7,40}})?:(\S+)")
+        self.tag = re.compile(rf"{repo}@(?![0-9a-f]{{7,40}}$)[A-Za-z0-9][A-Za-z0-9._/-]*")
+
+
+def page_tables(text: str, section: str) -> list[tuple[int, list[str], list[tuple[int, list[str]]]]]:
+    """The tables of the level-2 section `section` of a page (with its subsections), as (header line, header cells
+    without backticks, rows as (line, cells as written))."""
+    span = section_span(text, re.compile(rf"(?m)^##[ \t]+{re.escape(section)}[ \t]*$"))
+    if span is None:
+        return []
+    lines = text.splitlines()
+    tables = []
+    index, last = span[0] - 1, min(span[1], len(lines))
+    while index < last:
+        if TABLE_ROW.fullmatch(lines[index]) and index + 1 < last and TABLE_RULE.fullmatch(lines[index + 1]):
+            header = [cell.replace("`", "") for cell in cells_of(lines[index])]
+            number, body = index + 1, []
+            index += 2
+            while index < last and TABLE_ROW.fullmatch(lines[index]):
+                body.append((index + 1, cells_of(lines[index])))
+                index += 1
+            tables.append((number, header, body))
+        else:
+            index += 1
+    return tables
+
+
+def enumeration(cell: str) -> tuple[str, ...]:
+    """The values a cell enumerates at its start (`a`、`b` 或 `c`)."""
+    found = ENUMERATION.match(cell)
+    return tuple(TOKEN.findall(found[0])) if found else ()
+
+
+def read_rules(text: str) -> tuple[Rules | None, list[str]]:
+    """The rules of docs/governance/metadata.md (its prose: front matter and fenced code are empty lines). Returns
+    (None, errors) when a table or sentence is missing; each error names it."""
+    rules = Rules()
+    errors: list[str] = []
+
+    def table(section: str, header: list[str], what: str) -> list[tuple[int, list[str]]]:
+        found = [body for _, cells, body in page_tables(text, section) if cells == header]
+        if not found:
+            errors.append(f"{GUIDE}: no {what} table (| {' | '.join(header)} | under ## {section})")
+        return found[0] if found else []
+
+    def key(cells: list[str]) -> str:
+        return cells[0].replace("`", "").strip() if cells else ""
+
+    def rows_of(body, column: int) -> dict[str, str]:
+        return {key(cells): cells[column] for _, cells in body if len(cells) > column}
+
+    def sentence(label: str, what: str) -> tuple[str, ...]:
+        span = section_span(text, re.compile(r"(?m)^##[ \t]+引用的写法[ \t]*$"))
+        body = "\n".join(text.splitlines()[span[0] - 1:span[1]]) if span else ""
+        found = re.search(rf"(?m)^{label}(?:（[^）\n]*）)?：([^。\n]*)。", body) or re.search(
+            rf"{label}(?:（[^）\n]*）)?：([^。\n]*)。", body)
+        if not found or not TOKEN.findall(found[1]):
+            errors.append(f"{GUIDE}: no {what} sentence ({label}：… under ## 引用的写法)")
+            return ()
+        return tuple(TOKEN.findall(found[1]))
+
+    rules.repos = sentence("仓库键", "repository key")
+    rules.project_keys = sentence("项目键", "project key")
+
+    adr = table("ADR", ["键", "必填", "值"], "ADR key")
+    adr_values = rows_of(adr, 2)
+    rules.adr_status = enumeration(adr_values.get("status", ""))
+    relations = adr_values.get("relations", "")
+    entry = relations.split("：", 1)[1] if "：" in relations else ""
+    rules.relation_keys = set(TOKEN.findall(entry))
+    rules.relation_required = tuple(name for name in TOKEN.findall(entry) if f"可选的 `{name}`" not in entry)
+    if adr and not (rules.adr_status and rules.relation_keys):
+        errors.append(f"{GUIDE}: the ADR key table gives no values of status or no keys of relations")
+    types = table("ADR", ["type", "正文中的说法", "被关系的 ADR 要加注记"], "ADR relation type")
+    rules.relation_types = tuple(key(cells) for _, cells in types)
+    rules.noted_relations = tuple(key(cells) for _, cells in types if len(cells) > 2 and cells[2] == "是")
+    proposal = table("提案", ["键", "必填", "值"], "proposal key")
+    rules.proposal_status = enumeration(rows_of(proposal, 2).get("status", ""))
+    if proposal and not rules.proposal_status:
+        errors.append(f"{GUIDE}: the proposal key table gives no values of status")
+
+    def schema(body) -> tuple[set[str], set[str]]:
+        allowed = {key(cells) for _, cells in body} - {"kind"}
+        return allowed, {key(cells) for _, cells in body if len(cells) > 1 and cells[1] == "是"} - {"kind"}
+
+    if adr:
+        rules.schemas["adr"] = Schema(*schema(adr))
+    if proposal:
+        rules.schemas["proposal"] = Schema(*schema(proposal))
+
+    kinds = next(((number, cells, body) for number, cells, body in page_tables(text, "历史记录")
+                  if cells and cells[0] == "kind"), None)
+    if kinds is None:
+        errors.append(f"{GUIDE}: no record kind table (| kind | … | under ## 历史记录)")
+    common = table("历史记录", ["键", "值"], "common record key")
+    some = table("历史记录", ["键", "种类", "值"], "record key by kind")
+    by_kind: dict[str, set[str]] = {}
+    previous: tuple[str, ...] = ()
+    for _, cells in some:
+        kinds_cell = cells[1] if len(cells) > 1 else ""
+        named = previous if kinds_cell == "同上" else tuple(TOKEN.findall(kinds_cell))
+        previous = named
+        for kind in named:
+            by_kind.setdefault(kind, set()).add(key(cells))
+    other = rows_of(some, 2)
+    rules.ticking_kinds = tuple(TOKEN.findall(rows_of(some, 1).get("batch", "")))
+    rules.sample_events = enumeration(other.get("event", ""))
+    braces = re.search(r"`\{([^}`]*)\}`", other.get("criteria_reopened", ""))
+    rules.reopened_keys = {name.strip() for name in braces[1].split(",")} if braces else set()
+    if some and not (rules.ticking_kinds and rules.sample_events and rules.reopened_keys):
+        errors.append(f"{GUIDE}: the table of keys by kind gives no kinds of batch, values of event or keys of "
+                      "criteria_reopened")
+    if kinds and common:
+        header = kinds[1]
+        required_column = next((index for index, cell in enumerate(header) if cell.startswith("必填的键")), None)
+        optional_column = next((index for index, cell in enumerate(header) if cell == "另可用的键"), None)
+        if required_column is None or optional_column is None:
+            errors.append(f"{GUIDE}: the record kind table has no 必填的键 or 另可用的键 column")
+        else:
+            raw_header = cells_of(text.splitlines()[kinds[0] - 1])[required_column]
+            base = set(TOKEN.findall(raw_header)) - {"kind"}
+            keys = {key(cells) for _, cells in common} - {"kind"}
+            found: dict[str, tuple[set[str], set[str]]] = {}
+            for number, cells in kinds[2]:
+                kind = key(cells)
+                required, optional = base.copy(), set(TOKEN.findall(cells[optional_column]))
+                for clause in re.sub(r"（[^）]*）", "", cells[required_column]).split("，"):
+                    clause = clause.strip()
+                    if clause.startswith("同 "):
+                        inherited = TOKEN.findall(clause)[:1]
+                        if not inherited or inherited[0] not in found:
+                            errors.append(f"{GUIDE}:{number}: the required keys of {kind} name a kind not listed "
+                                          "above it")
+                            continue
+                        required |= found[inherited[0]][0]
+                        optional |= found[inherited[0]][1]
+                    elif clause.startswith("加 "):
+                        required |= set(TOKEN.findall(clause))
+                    elif "恰有一个" in clause or "时" in clause.split("`", 1)[0]:
+                        optional |= set(TOKEN.findall(clause))
+                    elif clause != "—":
+                        required |= set(TOKEN.findall(clause))
+                found[kind] = (required, optional)
+                rules.schemas[kind] = Schema(keys | optional | by_kind.get(kind, set()), required,
+                                             kind in rules.ticking_kinds)
+            rules.record_kinds = set(found)
+
+    fields = [body for _, cells, body in page_tables(text, "研究、架构、治理与产品")
+              if cells == ["键", "适用", "必填", "值"]]
+    if len(fields) != 2:
+        errors.append(f"{GUIDE}: no two field tables (| 键 | 适用 | 必填 | 值 | under ## 研究、架构、治理与产品)")
+    else:
+        values = rows_of(fields[0] + fields[1], 3)
+        rules.four_kinds = enumeration(values.get("kind", ""))
+        rules.lifecycles = enumeration(values.get("lifecycle", ""))
+        if not (rules.four_kinds and rules.lifecycles):
+            errors.append(f"{GUIDE}: the field tables give no values of kind or lifecycle")
+        allowed: dict[str, set[str]] = {kind: set() for kind in rules.four_kinds}
+        required: dict[str, set[str]] = {kind: set() for kind in rules.four_kinds}
+        for number, cells in fields[0] + fields[1]:
+            name = key(cells)
+            terms = re.split(r"[、与和，,]", cells[1] if len(cells) > 1 else "")
+            for term in filter(None, (part.strip() for part in terms)):
+                if term not in APPLIES:
+                    errors.append(f"{GUIDE}:{number}: 适用 of {name} names {term!r}, which is not a document kind "
+                                  f"this check knows ({', '.join(APPLIES)})")
+                    continue
+                names, whole = APPLIES[term]
+                for kind in names:
+                    allowed.setdefault(kind, set()).add(name)
+                    if whole and len(cells) > 2 and cells[2] == "是":
+                        required.setdefault(kind, set()).add(name)
+        for kind in rules.four_kinds:
+            rules.schemas[kind] = Schema(allowed[kind] - {"kind"}, required[kind] - {"kind"})
+    groups = table("研究、架构、治理与产品", ["目录", "项目", "代码表"], "target research group")
+    for number, cells in groups:
+        directory = re.fullmatch(r"`?docs/research/([^/`]+)/`?", cells[0].strip()) if cells else None
+        project = cells[1].replace("`", "").strip() if len(cells) > 1 else ""
+        if not directory or not re.fullmatch(r"[a-z]+", project):
+            errors.append(f"{GUIDE}:{number}: a target research group row names docs/research/<directory>/ and a "
+                          "project key")
+            continue
+        link = re.search(r"\]\(<?([^)\s>#]+)#([^)\s>]+)>?\)", cells[2] if len(cells) > 2 else "")
+        page = posixpath.normpath(posixpath.join(posixpath.dirname(GUIDE), unquote(link[1]))) if link else None
+        rules.target_groups[directory[1]] = (project, page, unquote(link[2]) if link else None)
+    if errors:
+        return None, errors
+    rules.patterns()
+    return rules, []
 
 
 def split_front_matter(text: str) -> tuple[list[str] | None, int]:
@@ -258,14 +425,29 @@ def blank_front_matter(text: str) -> str:
     return "\n" * size + "".join(text.splitlines(keepends=True)[size:])
 
 
+def anchored_span(text: str, anchor: str) -> tuple[int, int] | None:
+    """The (first, last) lines of the section whose heading has the GitHub anchor `anchor`: up to the next heading of
+    the same or a higher level."""
+    line = next((number for number, found in heading_anchors(text).items() if found == anchor), None)
+    if line is None:
+        return None
+    lines = text.splitlines()
+    level = len(lines[line - 1]) - len(lines[line - 1].lstrip("#"))
+    end = next((number for number in range(line + 1, len(lines) + 1)
+                if re.match(r"#{1,%d}\s" % level, lines[number - 1])), len(lines) + 1)
+    return line, end - 1
+
+
 class Context:
     """Facts of the repository that references are checked against."""
 
-    def __init__(self, root: Path, texts: dict[Path, str], docs: dict[Path, str], rules: list | None = None):
+    def __init__(self, root: Path, texts: dict[Path, str], docs: dict[Path, str], rules: list | None = None,
+                 meta: Rules | None = None):
         self.root = root
         self.texts = texts
         self.docs = docs
         self.rules = rules or []
+        self.meta = meta or Rules()
         self.tables: dict[str, dict[str, list[tuple[int, str, str]]]] = {}
         self.defined: set[str] = set()
         self.cancelled: set[str] = set()
@@ -308,15 +490,15 @@ class Context:
         return next((rule.default for rule in self.rules if len(keys) == 1 and rule.key == keys[0]), None)
 
     def code_table(self, group: str) -> dict[str, list[tuple[int, str, str]]]:
-        """The code table of a target group (TARGET_GROUPS): code -> [(line, linked file, anchor)] for the rows of
-        the section CODE_SECTION_HEADING that link a code; empty for a group without a table."""
+        """The code table of a target group (the group table of GUIDE): code -> [(line, linked file, anchor)] for
+        the rows that link a code in the section the group's 代码表 cell links; empty for a group without a table."""
         if group in self.tables:
             return self.tables[group]
-        page = TARGET_GROUPS[group][1]
+        _, page, section = self.meta.target_groups[group]
         table: dict[str, list[tuple[int, str, str]]] = {}
         text = (self.prose(page) or "") if page else ""
         lines = text.splitlines()
-        span = section_span(text, CODE_SECTION_HEADING) if text else None
+        span = anchored_span(text, section) if text and section else None
         for number in range(span[0], span[1] + 1) if span else ():
             found = CODE_ROW.match(lines[number - 1])
             if found:
@@ -328,7 +510,8 @@ class Context:
 
     def code_owners(self, code: str, group: str) -> list[str]:
         """The projects of the other target groups whose code tables list `code`."""
-        return [TARGET_GROUPS[other][0] for other in TARGET_GROUPS if other != group and code in self.code_table(other)]
+        groups = self.meta.target_groups
+        return [groups[other][0] for other in groups if other != group and code in self.code_table(other)]
 
 
 class Document:
@@ -391,7 +574,7 @@ class Document:
     def artifact_ref(self, value) -> str | None:
         if not isinstance(value, str):
             return f"{value!r} is not an artifact reference"
-        found = ARTIFACT.fullmatch(value)
+        found = self.ctx.meta.artifact.fullmatch(value)
         if found:
             # Another repository's file, or a file of this repository pinned to a commit; current files
             # of this repository (casxi-build, renamed koine by ADR-0054) are written as repository
@@ -415,27 +598,35 @@ class Document:
             return None
         if any(project.ident.fullmatch(value) for project in PROJECTS):
             return self.task_ref(value, task_only=True)
-        if ARTIFACT.fullmatch(value) or self.ctx.exists(value):
+        if self.ctx.meta.artifact.fullmatch(value) or self.ctx.exists(value):
             return self.artifact_ref(value)
         return f"{value!r} is neither a document of this repository, repo:path, a task ID nor a finding ID"
 
     def context_ref(self, value) -> str | None:
-        """One entry of a start record's context (ADR-0056 decisions 2 and 3)."""
+        """One entry of a start record's context (ADR-0056 decisions 2 and 3, ADR-0070 decision 4)."""
         if not isinstance(value, str):
             return f"{value!r} is not a context entry (a repository path or repo@commit:path, as a string)"
         target, hashed, anchor = value.partition("#")
         if hashed and not CONTEXT_ANCHOR.fullmatch(anchor):
             return f"{value!r}: the anchor after # is a heading anchor without spaces"
-        if CONTEXT_LINES.search(target):
-            return f"{value!r}: context names files and sections, not lines"
+        lines = CONTEXT_LINES.search(target)
+        if lines:
+            if hashed:
+                return f"{value!r}: an entry names lines or a section, not both"
+            first, last = int(lines[1]), int(lines[2] or lines[1])
+            if first < 1 or last < first:
+                return f"{value!r}: the lines are a line number or an ascending range"
+            target = target[:lines.start()]
         other = CONTEXT_OTHER.fullmatch(target)
         if other:
             repo, commit, path = other[1], other[2], other[3]
-            if repo not in REPOS:
+            if repo not in self.ctx.meta.repos:
                 return f"{value!r}: {repo} is not a repository key"
-            if repo in THIS_REPOSITORY:
-                return f"{value!r}: write files of this repository as repository paths"
+            if repo in THIS_REPOSITORY and not lines:
+                return f"{value!r}: write files of this repository as repository paths; pin a commit only to name lines"
             if commit is None:
+                if repo in THIS_REPOSITORY:
+                    return f"{value!r}: write lines of this repository's file as {repo}@commit:path:lines"
                 return f"{value!r}: write another repository's file as repo@commit:path"
             if not HEX_COMMIT.fullmatch(commit):
                 return f"{value!r}: the commit is 7–40 lowercase hexadecimal digits"
@@ -444,12 +635,17 @@ class Document:
                 return f"{value!r}: {repo}@{commit} is not one of baseline"
             if path.startswith("/") or ".." in Path(path).parts or path.endswith("/"):
                 return f"{value!r}: the path is a file path inside {repo}"
+            if repo in THIS_REPOSITORY and not self.ctx.exists(path):
+                return f"{value!r}: {path} is not an existing file of this repository"
         else:
             path = target
             if path.startswith("/") or ".." in Path(path).parts:
                 return f"{value!r} is not a path inside this repository"
             if path.endswith("/"):
                 return f"{value!r} names a directory; list its files"
+            if lines:
+                return (f"{value!r}: write lines of this repository's file as koine@commit:path:lines, the commit one "
+                        "of baseline")
             if not self.ctx.exists(path):
                 return f"{value!r} is not an existing file of this repository"
         if hashed and not path.endswith(".md"):
@@ -466,6 +662,20 @@ class Document:
     def enum_ref(values: tuple[str, ...]):
         def check(self, value) -> str | None:
             return None if value in values else f"{value!r} is not one of {', '.join(values)}"
+        return check
+
+    @staticmethod
+    def meta_enum_ref(name: str):
+        """enum_ref for the values that the rules (Rules) list under `name`."""
+        def check(self, value) -> str | None:
+            return Document.enum_ref(getattr(self.ctx.meta, name))(self, value)
+        return check
+
+    @staticmethod
+    def meta_pattern_ref(name: str, what: str):
+        """pattern_ref for the reference pattern of the rules (Rules.patterns) named `name`."""
+        def check(self, value) -> str | None:
+            return Document.pattern_ref(getattr(self.ctx.meta, name), what)(self, value)
         return check
 
     def resolve_ref(self, value) -> str | None:
@@ -518,8 +728,9 @@ class Document:
             return
         tasks = self.data.get("tasks") if isinstance(self.data.get("tasks"), list) else []
         for entry in value:
-            if not isinstance(entry, dict) or set(entry) != REOPENED_KEYS:
-                self.error(f"criteria_reopened entry {entry!r} needs exactly the keys after_batch, criteria, task")
+            keys = self.ctx.meta.reopened_keys
+            if not isinstance(entry, dict) or set(entry) != keys:
+                self.error(f"criteria_reopened entry {entry!r} needs exactly the keys {', '.join(sorted(keys))}")
                 continue
             problem = self.task_ref(entry["task"], task_only=True)
             if problem:
@@ -541,14 +752,14 @@ class Document:
             if not isinstance(entry, dict):
                 self.error("relations: each entry is a flow mapping {type, adr, part}")
                 continue
-            unknown = set(entry) - RELATION_KEYS
+            unknown = set(entry) - self.ctx.meta.relation_keys
             if unknown:
                 self.error(f"relations: unknown keys {', '.join(sorted(map(str, unknown)))}")
-            if not {"type", "adr"} <= set(entry):
-                self.error("relations: each entry has type and adr")
+            if not set(self.ctx.meta.relation_required) <= set(entry):
+                self.error(f"relations: each entry has {' and '.join(self.ctx.meta.relation_required)}")
             if self.template:
                 continue
-            if "type" in entry and entry["type"] not in RELATION_TYPES:
+            if "type" in entry and entry["type"] not in self.ctx.meta.relation_types:
                 self.error(f"relations: {entry['type']!r} is not a relation type")
             if "adr" in entry:
                 message = self.adr_ref(entry["adr"])
@@ -563,14 +774,14 @@ class Document:
 def check_value(doc: Document, key: str, value) -> None:
     """Check one value of a non-template document against the field tables of the governance page."""
     lists = {
-        "tasks": Document.task_ref, "prs": Document.pattern_ref(PR, "a PR reference (repo#n)"),
-        "merges": Document.pattern_ref(COMMIT, "a commit reference (repo@sha)"),
-        "baseline": Document.pattern_ref(COMMIT, "a commit reference (repo@sha)"),
+        "tasks": Document.task_ref, "prs": Document.meta_pattern_ref("pr", "a PR reference (repo#n)"),
+        "merges": Document.meta_pattern_ref("commit", "a commit reference (repo@sha)"),
+        "baseline": Document.meta_pattern_ref("commit", "a commit reference (repo@sha)"),
         "artifacts": Document.artifact_ref, "adrs": Document.adr_ref, "decided_by": Document.adr_ref,
         "findings": Document.pattern_ref(FINDING, "a finding ID"), "resolves": Document.resolve_ref,
         "criteria_checked": Document.pattern_ref(CRITERION_KEY, "a criterion key (Dn)"),
         "criteria": Document.pattern_ref(CRITERION_KEY, "a criterion key (Dn)"),
-        "projects": Document.enum_ref(PROJECT_KEYS), "delivers": Document.criterion_ref,
+        "projects": Document.meta_enum_ref("project_keys"), "delivers": Document.criterion_ref,
         "concludes": Document.pattern_ref(OWNER_DECISION, "an owner-decision ID"),
         "basis": Document.document_ref, "successor": Document.successor_ref,
         "codes": Document.pattern_ref(CODE, "a code (letters and digits, such as KO01, C01 or A1)"),
@@ -597,22 +808,22 @@ def check_value(doc: Document, key: str, value) -> None:
     elif key == "denominators":
         doc.check_counter(key, value, positive_int=True)
     elif key == "status":
-        doc.check_scalar(key, value, Document.enum_ref(ADR_STATUS if doc.kind == "adr" else PROPOSAL_STATUS))
+        doc.check_scalar(key, value, Document.meta_enum_ref("adr_status" if doc.kind == "adr" else "proposal_status"))
     elif key == "relations":
         doc.check_relations(value)
     elif key == "criteria_reopened":
         doc.check_reopened(value)
     elif key == "tag":
-        doc.check_scalar(key, value, Document.pattern_ref(TAG, "a tag reference (repo@tag)"))
+        doc.check_scalar(key, value, Document.meta_pattern_ref("tag", "a tag reference (repo@tag)"))
     elif key == "commit":
-        doc.check_scalar(key, value, Document.pattern_ref(COMMIT, "a commit reference (repo@sha)"))
+        doc.check_scalar(key, value, Document.meta_pattern_ref("commit", "a commit reference (repo@sha)"))
     elif key == "sample":
         if not (isinstance(value, str) and value.strip()):
             doc.error("sample must be a non-empty string")
     elif key == "event":
-        doc.check_scalar(key, value, Document.enum_ref(SAMPLE_EVENTS))
+        doc.check_scalar(key, value, Document.meta_enum_ref("sample_events"))
     elif key == "lifecycle":
-        doc.check_scalar(key, value, Document.enum_ref(LIFECYCLES))
+        doc.check_scalar(key, value, Document.meta_enum_ref("lifecycles"))
     elif key == "id":
         doc.check_scalar(key, value, Document.pattern_ref(PROPOSAL_ID, "a stable proposal ID"))
 
@@ -741,96 +952,26 @@ def document_rules(root: Path) -> tuple[list, list]:
     return load_rules(page.read_text(), []) if page.is_file() else ([], [])
 
 
-def four_kind_place(relative: Path, rules: list, frozen: list) -> str:
+def four_kind_place(relative: Path, rules: list, frozen: list, four_kinds: tuple[str, ...]) -> str:
     """research, architecture, governance or product for a file the category table places in the category of that
     name, "frozen" for frozen material of these categories (it carries no front matter), else "other". A file in
     the archive directory is placed by its original path."""
     path = original_path(relative).as_posix()
     keys = categorise(path, rules)
-    if len(keys) != 1 or keys[0] not in FOUR_KINDS:
+    if len(keys) != 1 or keys[0] not in four_kinds:
         return "other"
     return "frozen" if is_frozen_material(path, frozen) else keys[0]
 
 
-def added_dates(root: Path) -> tuple[dict[str, datetime.date] | None, set[str], str | None]:
-    """The add dates of the committed files of the four kinds (ADR-0057 decision 16), the committed paths and a
-    warning.
-
-    The add date of a path is the author date (America/Los_Angeles) of the most recent non-merge commit that added
-    it; a path that only merge commits added (in a conflict resolution) takes the date of the most recent merge none
-    of whose parents had it. That is git log -c, which lists for a merge only the files that differ from all its
-    parents: git log -m compares each parent in turn, so every later merge of a branch that forked before the path
-    existed would list it again and move its date. Renames count as additions of the new path. Outside a git
-    checkout whose top level is `root` (test fixtures) nothing is read; in a shallow clone the add dates are unknown
-    and a warning says so. In both cases the dates are None, and no file of the four kinds is required to carry
-    front matter."""
-    def git(*args: str) -> str:
-        env = dict(os.environ, TZ="America/Los_Angeles")
-        return subprocess.run(["git", "-C", str(root), "-c", "core.quotepath=off", *args], capture_output=True,
-                              text=True, check=True, env=env).stdout
-    try:
-        if Path(git("rev-parse", "--show-toplevel").strip()).resolve() != root.resolve():
-            return None, set(), None
-        if git("rev-parse", "--is-shallow-repository").strip() == "true":
-            return None, set(), (f"shallow clone: the add dates of research, architecture, governance and product "
-                                 f"files are unknown, so none is required to carry front matter ({GUIDE}#哪里必需)")
-        committed = set(git("ls-tree", "-r", "--name-only", "HEAD", "--", *FOUR_KIND_DIRS).splitlines())
-        log = git("log", "-c", "--diff-filter=A", "--no-renames", "--name-only", "--no-show-signature", "--no-color",
-                  "--date=format-local:%Y-%m-%d", "--format=@%P %ad", "--", *FOUR_KIND_DIRS)
-    except (OSError, subprocess.CalledProcessError):
-        return None, set(), None
-    plain: dict[str, datetime.date] = {}
-    merged: dict[str, datetime.date] = {}
-    merge, day = False, None
-    for line in log.splitlines():
-        if line.startswith("@"):
-            parts = line[1:].split()
-            merge, day = len(parts) > 2, datetime.date.fromisoformat(parts[-1])
-        elif line and day is not None:
-            (merged if merge else plain).setdefault(line, day)  # the log lists the most recent commit first
-    return {**merged, **plain}, committed, None
-
-
-def four_kind_missing(relative: Path, added: tuple[dict[str, datetime.date] | None, set[str], str | None]) -> str | None:
-    """Why a file of the four kinds without front matter must have it, or None (ADR-0057 decision 14): it is not
-    committed yet, or git added it on or after FOUR_KINDS_FROM. Without add dates nothing is required."""
-    dates, committed, _ = added
-    path = relative.as_posix()
-    if dates is None:
-        return None
-    if path not in committed:
-        return "the file is not committed yet, and new research, architecture, governance and product files carry it"
-    day = dates.get(path)
-    if day is not None and day >= FOUR_KINDS_FROM:
-        return f"added on {day.isoformat()}, on or after {FOUR_KINDS_FROM.isoformat()}"
-    return None
-
-
-def research_place(path: str) -> tuple[str, str | None]:
+def research_place(path: str, groups: dict) -> tuple[str, str | None]:
     """Where a research path is (ADR-0057 decision 1): ("domain", group) in a target group directory,
     ("foundations", group) for the foundations page of a group, ("topical", None) for the other files of
     docs/research/, and ("unknown", directory) in a directory that is not a target group."""
     parts = path.split("/")
     if len(parts) == 4:
-        return ("domain", parts[2]) if parts[2] in TARGET_GROUPS else ("unknown", parts[2])
-    group = next((group for group in TARGET_GROUPS if parts[-1] == f"{group}-foundations.md"), None)
+        return ("domain", parts[2]) if parts[2] in groups else ("unknown", parts[2])
+    group = next((group for group in groups if parts[-1] == f"{group}-foundations.md"), None)
     return ("foundations", group) if group else ("topical", None)
-
-
-def heading_anchors(body: str) -> dict[int, str]:
-    """The anchor of the heading on each line of a prose body, computed as check-docs.py computes anchors (GitHub's
-    slugs, with -1, -2 … for repeated ones)."""
-    seen: dict[str, int] = {}
-    found: dict[int, str] = {}
-    for number, line in enumerate(body.splitlines(), 1):
-        heading = HEADING.fullmatch(line)
-        if not heading:
-            continue
-        text = re.sub(r"<[^>]+>", "", re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", heading[2]))
-        slug = re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-")
-        found[number] = f"{slug}-{seen[slug]}" if seen.get(slug) else slug
-        seen[slug] = seen.get(slug, 0) + 1
-    return found
 
 
 def lead_lines(body: str) -> list[tuple[int, str]]:
@@ -855,7 +996,7 @@ def check_codes(doc: Document, body: str, group: str) -> None:
         return
     path = original_path(doc.relative).as_posix()
     prefix = doc.relative.name.split("-", 1)[0].upper()
-    project, page = TARGET_GROUPS[group]
+    project, page, section_anchor = doc.ctx.meta.target_groups[group]
     anchors = heading_anchors(body)
     sections = [(number, found[2], anchors.get(number, "")) for number, line in enumerate(body.splitlines(), 1)
                 if (found := CODE_HEADING.match(line))]
@@ -886,7 +1027,7 @@ def check_codes(doc: Document, body: str, group: str) -> None:
     for code in dict.fromkeys(listed):
         entries = table.get(code, [])
         if not entries:
-            doc.error(f"codes: {code} is missing from the code table of {project} ({page}#代码目录)")
+            doc.error(f"codes: {code} is missing from the code table of {project} ({page}#{section_anchor})")
         elif len(entries) > 1:
             doc.error(f"codes: the code table of {project} lists {code} {len(entries)} times "
                       f"({', '.join(f'{page}:{line}' for line, _, _ in entries)})")
@@ -906,7 +1047,7 @@ def check_four_kind(doc: Document, body: str) -> None:
     data = doc.data
     path = original_path(doc.relative).as_posix()
     life = data.get("lifecycle")
-    if life in LIFECYCLES and life == doc.ctx.default_lifecycle(path):
+    if life in doc.ctx.meta.lifecycles and life == doc.ctx.default_lifecycle(path):
         doc.error(f"lifecycle: {life} is the default of the category {doc.kind}; leave the key out")
     if life == "legacy" and "successor" not in data:
         doc.error("a legacy document names its successors in successor")
@@ -914,9 +1055,9 @@ def check_four_kind(doc: Document, body: str) -> None:
         doc.error("successor is given only with lifecycle: legacy")
     if doc.kind != "research":
         return
-    role, group = research_place(path)
+    role, group = research_place(path, doc.ctx.meta.target_groups)
     if role == "unknown":
-        doc.error(f"docs/research/{group}/ is not a target group directory ({', '.join(TARGET_GROUPS)}); "
+        doc.error(f"docs/research/{group}/ is not a target group directory ({', '.join(doc.ctx.meta.target_groups)}); "
                   f"a new group is added to the group table of {GUIDE} first")
         return
     if role == "topical" and "projects" not in data:
@@ -940,7 +1081,8 @@ def check_four_kind(doc: Document, body: str) -> None:
     if snapshots and baseline is None:
         doc.error(f"missing baseline: the lead names the snapshot commits {', '.join(snapshots)}")
     if isinstance(baseline, list):
-        written = {entry.split("@", 1)[1] for entry in baseline if isinstance(entry, str) and COMMIT.fullmatch(entry)}
+        written = {entry.split("@", 1)[1] for entry in baseline
+                   if isinstance(entry, str) and doc.ctx.meta.commit.fullmatch(entry)}
         missing = [sha for sha in snapshots if sha not in written]
         extra = sorted(written - set(snapshots))
         if missing:
@@ -995,13 +1137,29 @@ def legacy_stop(doc: Document, text: str) -> bool:
     return written_before_metadata(doc.relative) and bullet is not None and bool(LEGACY_STOP_BULLET.match(bullet))
 
 
+def record_size(relative: Path, text: str) -> tuple[str | None, str | None]:
+    """The error or the warning for the size of a dated record (TS-19, ADR-0073 decisions 1 and 2): records dated
+    SIZE_FROM or later over SIZE_LIMIT bytes are an error, over SIZE_WARNING bytes a warning; earlier ones pass."""
+    found = DATED_FILE.fullmatch(relative.name)
+    if not found or datetime.date(int(found[1]), int(found[2]), int(found[3])) < SIZE_FROM:
+        return None, None
+    size = len(text.encode("utf-8"))
+    remedy = ("write one line of evidence per criterion, move long tables and frozen lists to a data file under "
+              "progress/data/ and leave run details to the PR (TS-19, ADR-0073; docs/governance/metadata.md#历史记录)")
+    if size > SIZE_LIMIT:
+        return f"{relative}: the record has {size} bytes, more than {SIZE_LIMIT} (16 KiB); {remedy}", None
+    if size > SIZE_WARNING:
+        return None, f"{relative}: the record has {size} bytes, more than {SIZE_WARNING} (8 KiB); {remedy}"
+    return None, None
+
+
 def check_layout(doc: Document, text: str, size: int) -> None:
     """The lines after the block: an empty line, the criteria line and an empty line for batch, close,
     stop and decision records, then the H1. A stop record written before ADR-0042 may have no criteria
     line when its 已勾选判据 header bullet says 无; it then gives criteria_unchecked."""
     lines = text.splitlines()
     after = lines[size:]
-    expected = 4 if SCHEMAS[doc.kind].criteria else 2
+    expected = 4 if doc.ctx.meta.schemas[doc.kind].criteria else 2
     if expected == 4 and after[:1] == [""] and len(after) > 1 and after[1].startswith("# ") and legacy_stop(doc, text):
         if doc.data.get("criteria_unchecked") is None:
             doc.error("the 已勾选判据：无 bullet stands for the criteria line only with criteria_unchecked", size + 1)
@@ -1050,11 +1208,12 @@ def check_layout(doc: Document, text: str, size: int) -> None:
 def check_document(ctx: Context, relative: Path, text: str, place: str, data: dict) -> Document:
     kind = data.get("kind")
     template = place == "template"
-    allowed = ({"adr": {"adr"}, "proposal": {"proposal"}, "template": set(SCHEMAS)}.get(place)
-               or ({place} if place in FOUR_KINDS else RECORD_KINDS))
+    meta = ctx.meta
+    allowed = ({"adr": {"adr"}, "proposal": {"proposal"}, "template": set(meta.schemas)}.get(place)
+               or ({place} if place in meta.four_kinds else meta.record_kinds))
     if place == "record":
         allowed = ({"maintenance"} if original_path(relative).parts[2] == "maintenance"
-                   else RECORD_KINDS - {"maintenance"})
+                   else meta.record_kinds - {"maintenance"})
     number = int(relative.name[:4]) if place == "adr" else None
     doc = Document(ctx, relative, kind if isinstance(kind, str) else "", data, template, number)
     if kind is None:
@@ -1063,7 +1222,7 @@ def check_document(ctx: Context, relative: Path, text: str, place: str, data: di
     if kind not in allowed:
         doc.error(f"kind {kind!r} is not used here; expected {', '.join(sorted(allowed))}")
         return doc
-    schema = SCHEMAS[kind]
+    schema = meta.schemas[kind]
     unknown = sorted(set(data) - schema.allowed)
     if unknown:
         doc.error(f"unknown keys for kind {kind}: {', '.join(unknown)}")
@@ -1100,7 +1259,7 @@ def check_document(ctx: Context, relative: Path, text: str, place: str, data: di
         if kind == "start" and "context" in data and day < CONTEXT_FROM:
             doc.error(f"context is used in start records dated {CONTEXT_FROM.isoformat()} or later; earlier ones "
                       "are not backfilled (ADR-0056)")
-    if kind in FOUR_KINDS:
+    if kind in meta.four_kinds:
         check_four_kind(doc, ctx.docs.get((ctx.root / relative).resolve(), blank_front_matter(text)))
     if kind == "adr":
         bullet = header_bullet(text, "日期")
@@ -1122,19 +1281,25 @@ def check_document(ctx: Context, relative: Path, text: str, place: str, data: di
 def validate_metadata(root: Path, texts: dict[Path, str],
                       docs: dict[Path, str]) -> tuple[list[str], list[str], dict[str, int]]:
     """Check the front matter of every Markdown file in `texts` (absolute path to raw text); `docs`
-    holds the same files after check-docs.py removed the front matter and fenced code. Returns the
-    errors, the warnings and the counts."""
+    holds the same files after check-docs.py removed the front matter and fenced code, and GUIDE among them, whose
+    tables give the kinds, keys and values (read_rules). Returns the errors, the warnings and the counts. Without
+    those tables nothing is checked: their errors are the result when a file has front matter."""
     errors: list[str] = []
     warnings: list[str] = []
     found: list[tuple[Path, Path, str, str, list[str], int]] = []
+    page = docs.get((root / GUIDE).resolve())
+    meta, meta_errors = (read_rules(page) if page is not None else
+                         (None, [f"{GUIDE} is missing: the kinds, keys and values of front matter are read from it"]))
+    if meta is None:
+        has_blocks = any(text.splitlines()[:1] == [DELIMITER] for text in texts.values())
+        return (meta_errors if has_blocks else []), warnings, {"metadata": 0}
     rules, frozen = document_rules(root)
-    added = None
     for path in sorted(texts):
         relative = path.relative_to(root)
         text = texts[path]
         place = location(relative)
         if place == "other":
-            place = four_kind_place(relative, rules, frozen)
+            place = four_kind_place(relative, rules, frozen, meta.four_kinds)
         block, size = split_front_matter(text)
         lines = text.splitlines()
         if block is None:
@@ -1146,14 +1311,8 @@ def validate_metadata(root: Path, texts: dict[Path, str],
                 errors.append(f"{relative}:1: front matter starts at line 1; nothing precedes it")
             elif place in {"adr", "proposal", "record", "template"} and required(relative, place):
                 errors.append(f"{relative}:1: missing front matter (ADR-0042; see {GUIDE})")
-            elif place in FOUR_KINDS:
-                if added is None:
-                    added = added_dates(root)
-                    if added[2]:
-                        warnings.append(added[2])
-                message = four_kind_missing(relative, added)
-                if message:
-                    errors.append(f"{relative}:1: missing front matter: {message} (ADR-0057; see {GUIDE}#哪里必需)")
+            elif place in meta.four_kinds:
+                errors.append(f"{relative}:1: missing front matter (ADR-0057; see {GUIDE}#哪里必需)")
             continue
         if place == "alias":
             errors.append(f"{relative}:1: the historical decision alias carries no front matter")
@@ -1169,7 +1328,7 @@ def validate_metadata(root: Path, texts: dict[Path, str],
         found.append((path, relative, text, place, block, size))
     if found and yaml is None:
         return errors + [f"PyYAML is not installed; run {INSTALL} (ADR-0042)"], warnings, {"metadata": len(found)}
-    ctx = Context(root, texts, docs, rules)
+    ctx = Context(root, texts, docs, rules, meta)
     adrs: list[Document] = []
     records: list[Document] = []
     for path, relative, text, place, block, size in found:
@@ -1179,24 +1338,29 @@ def validate_metadata(root: Path, texts: dict[Path, str],
             continue
         doc = check_document(ctx, relative, text, place, data)
         errors.extend(doc.errors)
+        if place == "record":
+            error, warning = record_size(relative, text)
+            errors.extend([error] if error else [])
+            warnings.extend([warning] if warning else [])
         if doc.kind == "adr" and not doc.template and not doc.errors:
             adrs.append(doc)
-        if place == "record" and (not doc.errors or doc.kind in TICKING_KINDS):
+        if place == "record" and (not doc.errors or doc.kind in meta.ticking_kinds):
             records.append(doc)
     for doc in adrs:
         for entry in doc.data.get("relations", []):
             target = ctx.adrs.get(int(entry["adr"][4:]))
-            if entry["type"] in NOTED_RELATIONS and target and not later_change_note(texts.get(target, ""), doc.number):
+            if (entry["type"] in meta.noted_relations and target
+                    and not later_change_note(texts.get(target, ""), doc.number)):
                 remedy = ("add the note to its 后续变更 bullet in the same PR" if LATER_CHANGE_ERRORS
                           else "the ADR backfill adds it")
                 message = (f"{doc.relative}: {entry['adr']} has no 后续变更 note naming ADR-{doc.number:04} "
                            f"({entry['type']}); {remedy}")
                 (errors if LATER_CHANGE_ERRORS else warnings).append(message)
-    errors.extend(check_reopened_criteria(records))
+    errors.extend(check_reopened_criteria(records, meta.ticking_kinds))
     return errors, warnings, {"metadata": len(found)}
 
 
-def check_reopened_criteria(records: list[Document]) -> list[str]:
+def check_reopened_criteria(records: list[Document], ticking_kinds: tuple[str, ...]) -> list[str]:
     """Cross-record checks of criteria_reopened (MD-19). Batch numbers order a task's records, so
     records of one date stay ordered. A plan change reopens only criteria that a record of the task
     up to after_batch checked; once the task has a close record, every reopened criterion has been
@@ -1205,7 +1369,7 @@ def check_reopened_criteria(records: list[Document]) -> list[str]:
     followed by a misleading "no batch" error; plan changes with other errors are not checked."""
     ticks: dict[str, list[tuple[int, set[str], bool]]] = {}
     for doc in records:
-        if doc.kind in TICKING_KINDS and isinstance(doc.data.get("task"), str) and type(doc.data.get("batch")) is int:
+        if doc.kind in ticking_kinds and isinstance(doc.data.get("task"), str) and type(doc.data.get("batch")) is int:
             checked = doc.data.get("criteria_checked")
             ticks.setdefault(doc.data["task"], []).append(
                 (doc.data["batch"], {key for key in checked if isinstance(key, str)} if isinstance(checked, list) else set(),

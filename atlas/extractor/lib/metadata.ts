@@ -1,24 +1,67 @@
 // The tables of koine's docs/governance/metadata.md, read at the commit the extractor reads. The
 // page is the only source of the front matter keys the extractor knows: atlas keeps no copy.
 //
-// - `## ADR`: the key table (`| 键 | 必填 | 值 |`) and the relation types (`| type | … |`).
+// - `## ADR`: the key table (`| 键 | 必填 | 值 |`), with the values of `status`, and the relation
+//   types (`| type | … |`).
 // - `## 历史记录`: the record kinds (`| kind | … |`), the keys every kind may have (`| 键 | 值 |`) and
-//   those of some kinds (`| 键 | 种类 | 值 |`).
+//   those of some kinds (`| 键 | 种类 | 值 |`), with the values of a sample record's `event`.
 // - `## 研究、架构、治理与产品`: the two field tables (`| 键 | 适用 | 必填 | 值 |`) of the research,
-//   architecture, governance and product documents, and the target-research groups
-//   (`| 目录 | 项目 | 代码表 |`).
+//   architecture, governance and product documents, with the values of `lifecycle`, and the
+//   target-research groups (`| 目录 | 项目 | 代码表 |`).
+// - `## 引用的写法`: the repository keys (the 仓库键 sentence) and the project keys (the 项目键
+//   sentence, the values of `projects`).
 //
 // Each table is read on its own: a table that is not where the page puts it is reported
 // (`table-header-drift`) and only what depends on it goes unchecked. Without the page (a commit
 // before it) nothing here is known; the extractor then does not check those keys and says so once
 // (`metadata-rules-missing`).
+//
+// The values of the three enumerated keys (`status`, `lifecycle`, `event`) are the page's only:
+// the extractor keeps no list of them, and without the page or the row it writes none of them from
+// front matter (a row that gives no values is `metadata-rules-unread`). A value the page gives that
+// the model's type (shared/model.ts) does not have is an error (`metadata-value-untyped`) and is
+// not written into any entity: a new value needs the type and the site changed with the page.
 
 import { posix } from 'node:path';
-import type { Diagnostic, ProjectId } from '../../shared/model.ts';
+import type { Adr, Diagnostic, HistoryRecord, Lifecycle, ProjectId } from '../../shared/model.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
 import { parseMd, type MdDoc, type MdRow, type MdTable } from './md.ts';
 
 export const METADATA_PAGE = 'docs/governance/metadata.md';
+
+/** A sample record's `event` (the model's HistoryRecord). */
+export type SampleEvent = NonNullable<HistoryRecord['event']>;
+
+/**
+ * The values of an enumerated front matter key, as the 值 cell of its row gives them: `read` is what
+ * the cell enumerates at its start, in its order (`enumeration`; ci/facts.ts compares it with
+ * koine's checker), `values` those of them the model's type `T` has, the only ones the extractor
+ * writes into an entity.
+ */
+export interface Enumeration<T extends string> {
+  read: readonly string[];
+  values: ReadonlySet<T>;
+}
+
+/**
+ * The members of the model's types the three enumerations are written into, as the keys of a Record
+ * over each type (the compiler keeps them equal to the type). They sort the page's values only: a
+ * front matter value is judged by the values the page gives.
+ */
+const ADR_STATUS_MEMBERS = { proposed: true, accepted: true, superseded: true, 'partially-superseded': true, redirect: true } satisfies Record<Adr['status'], true>;
+const LIFECYCLE_MEMBERS = { active: true, reference: true, legacy: true, frozen: true, archived: true } satisfies Record<Lifecycle, true>;
+const SAMPLE_EVENT_MEMBERS = { ordered: true, arrived: true, unboxed: true } satisfies Record<SampleEvent, true>;
+
+/** The values a cell enumerates at its start (`a`、`b` 或 `c`), as scripts/check_metadata.py's `enumeration` reads them. */
+export function enumeration(cell: string): string[] {
+  const m = /^`[^`]+`(?:(?:、|\s*或\s*)`[^`]+`)*/.exec(cell);
+  return m ? [...m[0].matchAll(/`([^`]+)`/g)].map(x => x[1]) : [];
+}
+
+/** Whether `value` is one of an enumeration's values (never without the enumeration). */
+export function enumerated<T extends string>(e: Enumeration<T> | undefined, value: unknown): value is T {
+  return typeof value === 'string' && e !== undefined && (e.values as ReadonlySet<string>).has(value);
+}
 
 /**
  * Where a field of the four document kinds applies (the 适用 column): the three kinds of research
@@ -74,6 +117,14 @@ export interface MetadataRules {
   researchGroups?: readonly ResearchGroup[];
   /** The repository keys (the 仓库键 sentence under `## 引用的写法`), as the page lists them. */
   repoKeys?: readonly string[];
+  /** The project keys, the values of `projects` (the 项目键 sentence under `## 引用的写法`), as the page lists them. */
+  projectKeys?: readonly string[];
+  /** The `status` of an ADR's front matter (the status row of the ADR key table). */
+  adrStatus?: Enumeration<Adr['status']>;
+  /** The `lifecycle` field of a research, architecture, governance or product document (the lifecycle row of the field tables). */
+  lifecycle?: Enumeration<Lifecycle>;
+  /** The `event` of a sample record's front matter (the event row of the table of keys by kind). */
+  sampleEvent?: Enumeration<SampleEvent>;
 }
 
 const firstCells = (t: MdTable) => t.rows.map(r => (r.plain[0] ?? '').replace(/`/g, '').trim()).filter(x => x !== '');
@@ -91,8 +142,29 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     if (!t) drift(`${what} (| ${headers.join(' | ')} | under ## ${section})`, s?.line);
     return t;
   };
+  // The 值 cell of the last row of `key` in `tables` (as the checker's dict of rows has it).
+  const enumerate = <T extends string>(tables: readonly MdTable[], key: string, what: string, members: Record<T, true>): Enumeration<T> | undefined => {
+    let found: { row: MdRow; cell: string } | undefined;
+    for (const t of tables) {
+      for (const row of t.rows) if ((row.cells[0] ?? '').replace(/`/g, '').trim() === key) found = { row, cell: t.get(row, '值') ?? '' };
+    }
+    const read = found ? enumeration(found.cell) : [];
+    if (read.length === 0) {
+      diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the ${what} gives no values of ${key}; front matter ${key} is not read`, ctx.src(METADATA_PAGE, found?.row.line ?? tables[0]?.line)));
+      return undefined;
+    }
+    const values = new Set<T>();
+    for (const v of read) {
+      if (Object.hasOwn(members, v)) values.add(v as T);
+      else diagnostics.push(diag('error', 'metadata-value-untyped', `${METADATA_PAGE}: ${key} value ${v} is not in the model's type (shared/model.ts); it is not written into any entity`, ctx.src(METADATA_PAGE, found!.row.line)));
+    }
+    return { read, values };
+  };
   const adrKeys = table(doc, 'ADR', ['键', '必填', '值'], 'ADR key');
-  if (adrKeys) rules.adrKeys = new Set(firstCells(adrKeys));
+  if (adrKeys) {
+    rules.adrKeys = new Set(firstCells(adrKeys));
+    rules.adrStatus = enumerate([adrKeys], 'status', 'ADR key table', ADR_STATUS_MEMBERS);
+  }
   const types = table(doc, 'ADR', ['type', '正文中的说法', '被关系的 ADR 要加注记'], 'ADR relation type');
   if (types) rules.adrRelationTypes = new Set(firstCells(types));
   const kindSection = doc.section('历史记录', 2);
@@ -102,6 +174,7 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
   const common = table(doc, '历史记录', ['键', '值'], 'common record key');
   const some = table(doc, '历史记录', ['键', '种类', '值'], 'record key by kind');
   if (common && some) rules.recordKeys = new Set([...firstCells(common), ...firstCells(some)]);
+  if (some) rules.sampleEvent = enumerate([some], 'event', 'table of record keys by kind', SAMPLE_EVENT_MEMBERS);
   const fieldSection = doc.section('研究、架构、治理与产品', 2);
   const fieldTables = fieldSection ? doc.tables(fieldSection).filter(t => t.headers.join('|') === '键|适用|必填|值') : [];
   if (fieldTables.length === 2) {
@@ -120,6 +193,7 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
       }
     }
     rules.docFields = fields;
+    rules.lifecycle = enumerate(fieldTables, 'lifecycle', 'field tables', LIFECYCLE_MEMBERS);
   } else {
     drift('field (two | 键 | 适用 | 必填 | 值 | tables under ## 研究、架构、治理与产品)', fieldSection?.line);
   }
@@ -142,6 +216,9 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
   const keyLine = refs ? doc.lines.slice(refs.line, refs.endLine).find(l => l.startsWith('仓库键：')) : undefined;
   const keys = [...(/^仓库键：([^。]*)。/.exec(keyLine ?? '')?.[1] ?? '').matchAll(/`([a-z][a-z0-9-]*)`/g)].map(m => m[1]);
   if (keys.length > 0) rules.repoKeys = keys;
+  const refsText = refs ? doc.lines.slice(refs.line, refs.endLine).join('\n') : '';
+  const projectKeys = [...(/项目键(?:（[^）\n]*）)?：([^。\n]*)。/.exec(refsText)?.[1] ?? '').matchAll(/`([a-z][a-z0-9-]*)`/g)].map(m => m[1]);
+  if (projectKeys.length > 0) rules.projectKeys = projectKeys;
   return { rules, diagnostics };
 }
 

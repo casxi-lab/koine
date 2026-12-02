@@ -1,3 +1,8 @@
+---
+kind: architecture
+projects: [krepi, kosmo]
+---
+
 # 微内核架构
 
 本页是索引（[ADR-0058](../decisions/0058-koine-architecture-split.md) 决策 1、2）：内核的目标架构以 krepi 的 `docs/architecture.md` 为准，各节保留原标题，只写指向（`krepi@5448b88:路径#节`，或改写之前的旧版 `koine@ea7f9aa9:docs/architecture/microkernel.md#节`）、相关 ADR 与跨项目的分工。选择依据见 [ADR-0005](../decisions/0005-rust-microkernel.md)。相关 ADR：[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)。

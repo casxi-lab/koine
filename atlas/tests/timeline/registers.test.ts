@@ -1,12 +1,16 @@
 // Register and burn-up rules of the timeline replay on synthetic pages: the last open-table row of
 // an owner decision (data-registers-6), finding states per page version as sources/status.ts reads
 // them (data-registers-5), and day-by-day counts of frozen versions without cancelled tasks
-// (data-timeline-2/3, data-registers-10). Every page here is invented.
+// (data-timeline-2/3, data-registers-10); the last row of a deleted owner decision as main.ts reads
+// it (readHistoricalRegisters). Every page here is invented.
 
 import { describe, expect, it } from 'vitest';
+import type { ExtractCtx } from '../../extractor/lib/context.ts';
 import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
-import { parseRecordHead, parseStatusSnapshot, replayHistory, type RecordHead, type ReplayIO } from '../../extractor/timeline.ts';
+import { readHistoricalRegisters } from '../../extractor/main.ts';
+import type { StatusPart } from '../../extractor/sources/status.ts';
+import { parseRecordHead, parseStatusSnapshot, replayHistory, type RecordHead, type ReplayIO, type TimelineResult } from '../../extractor/timeline.ts';
 
 const blob = (n: number) => n.toString(16).padStart(40, 'b');
 const sha = (n: number) => n.toString(16).padEnd(40, 'c');
@@ -60,6 +64,38 @@ describe('parseStatusSnapshot registers', () => {
       ['KD-33', 'open', 'prose', null], ['KD-34', 'awaiting-owner', 'prose', null],
       ['KD-35', 'awaiting-owner', 'prose', 'KD-34'], ['KD-36', 'open', 'none', null],
     ]);
+  });
+
+  it('takes three-digit owner-decision rows; a four-digit id is od-bad-id (OD-D108)', () => {
+    // OD_ID: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+    const text = [
+      page('koine 0.2 阶段：当前状态', [], ['| OD-D109 | 甲还是乙 | `koine/0.2/A00/T01` D1 | 推荐甲 |', '| OD-D1000 | 丙 | — | — |']),
+      '### 已决定', '', '| 编号 | 决定日期 | 结论 | 记入 |', '| --- | --- | --- | --- |',
+      '| OD-D99 | 2026-11-28 | 甲 | — |', '| OD-D108 | 2026-11-28 | 放宽为 2–3 位数字 | — |', '',
+    ].join('\n');
+    const s = parseStatusSnapshot(text);
+    expect(s.ods.map(o => [o.id, o.state])).toEqual([['OD-D109', 'open'], ['OD-D99', 'decided'], ['OD-D108', 'decided']]);
+    expect(s.diagnostics.filter(d => d.code === 'od-bad-id').map(d => d.message)).toEqual(['owner decision id "OD-D1000"']);
+  });
+});
+
+describe('readHistoricalRegisters', () => {
+  it('reads the last row of a deleted three-digit owner decision (OD-D108)', async () => {
+    // main.ts OD_ID: a deleted OD-D104 row is read from the page at the deleting commit's parent.
+    const PAGE = 'progress/projects/koine-0.2.md';
+    const before = [
+      '# koine 0.2 阶段：当前状态', '', '## 待负责人决定', '',
+      '| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |', '| --- | --- | --- | --- |',
+      '| OD-D104 | 甲还是乙 | `koine/0.2/G00/T02` D1 | 推荐甲 |', '',
+    ].join('\n');
+    const ctx = { build: { key: 'casxi-build', readFile: async (rev: string, path: string) => (rev === sha(1) && path === PAGE ? before : undefined) } } as unknown as ExtractCtx;
+    const removedIn = { t: '2026-11-28T10:00:00-08:00', commit: sha(2) };
+    const timeline = {
+      timeline: { commits: [{ sha: sha(1) }, { sha: sha(2) }], events: [], burnup: {} },
+      registerTimes: { 'OD-D104': { kind: 'owner-decision', page: PAGE, removedIn, states: [] } },
+    } as unknown as TimelineResult;
+    const out = await readHistoricalRegisters(ctx, timeline, { entities: [] } as unknown as StatusPart);
+    expect(out.ownerDecisions.map(o => [o.id, o.question])).toEqual([['OD-D104', '甲还是乙']]);
   });
 });
 

@@ -1,0 +1,7 @@
+id	line	covers
+L1	cancel: job 1 diff x x^2: stale: cancelled (source 3, settings 0)	(a)：甲终于 cancelled，没有结果；判为旧版本，写入 `x^2` 那一条
+L2	cancel: job 2 diff x x^3: current: value (source 5, settings 0): 3*x^2	(a)：乙的结果，判为当前
+L3	cancel: shown value (source 5, settings 0): 3*x^2	(a)：显示的只有乙的结果，甲的不显示
+L4	late: job 2 diff x x^3: current: value (source 5, settings 0): 3*x^2	(b)：乙先到，判为当前
+L5	late: job 1 diff x x^2: stale: value (source 3, settings 0, stale): 2*x	(b)：甲晚到，判为旧版本，带 stale 渲染，只写入 `x^2` 那一条
+L6	late: shown value (source 5, settings 0): 3*x^2	(b)：甲的结果没有取代乙的

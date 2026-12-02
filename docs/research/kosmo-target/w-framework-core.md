@@ -1,8 +1,15 @@
+---
+kind: research
+date: 2026-11-09
+baseline: [kosmo@deecfee, kamp@1d11cc0]
+codes: [W01, W02, W03, W04, W05, W06, W07, W08, W09, W10, W11, W12, W13, W14, W15, W16, W17]
+---
+
 # kosmo 目标域 W：框架核心与应用模型
 
 整理日期：2026-11-09（America/Los_Angeles）。本文展开 [kosmo 目标全集](../../../plans/kosmo-target-scope.md) 中 W 域的代码 W01–W17，每个代码一节，按功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项写。本文是候选研究，不代表方案已被采纳或任何功能已验收；负责人已定的事项注明出处：“方向 n”指负责人 2026-11-08 在对话中给出的五个方向，“A3 的 (a)”“B51”一类题号指负责人 2026-11-09 对研究问题清单 A 组与 B 组的回答（B 组 74 条整体按推荐默认接受），这些回答随 [ADR-0033](../../decisions/0033-kosmo-long-term-plan.md) 入库，负责人已定的事项以它为准；标“设计定，随 ADR-0033 审阅”的是设计阶段自定、交负责人审阅的事项。代码的名称与版本落点以目标全集为准，“版本落点”一项照录目标全集的部分与版本，另注明 0.1 的承接任务与设计相对研究推导的调整。跨域的读法与共同先例见共用约定 `docs/research/kosmo-target-foundations.md`。
 
-内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；实现仓库写作 `kosmo:路径:行`（kosmo main@`deecfee`）与 `kamp:路径:行`（kamp@`1d11cc0`）。外部资料按代码分组列在文末参考文献，原研究标“未核实”“未核对”或“检索摘要”的照样保留，不升级成事实。代码块中的 Rust 形状是研究草图，用来说明接口的粒度，不是设计；名称都是拟定。
+内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对（本段内部引用的写法与读法只管 2026-11-28 之前已有的引文；此后新写的不论引哪个仓库都逐处钉提交，见共用约定的[出处、题号与核对标注](../kosmo-target-foundations.md#出处题号与核对标注)），引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；实现仓库写作 `kosmo:路径:行`（kosmo main@`deecfee`）与 `kamp:路径:行`（kamp@`1d11cc0`）。外部资料按代码分组列在文末参考文献，原研究标“未核实”“未核对”或“检索摘要”的照样保留，不升级成事实。代码块中的 Rust 形状是研究草图，用来说明接口的粒度，不是设计；名称都是拟定。
 
 ## 域概览
 
@@ -59,24 +66,24 @@ W 域是 kosmo 的 GUI 开发框架中与内容无关的核心：应用怎样描
 
 | 编号 | 规则 | 原文 | 对框架的要求 | 主要代码 |
 | --- | --- | --- | --- | --- |
-| R1 | 绘制只读视图模型 | `kosmo:AGENTS.md:7`「Drawing reads only view models. Rendering never runs a computation and never」；`docs/architecture/application-platform.md:93`「UI 绘制函数只消费视图模型。」 | 绘制入口在类型上拿不到可变的模型、作业句柄与设备句柄 | W01、W02 |
-| R2 | 数据流 | `docs/architecture/application-platform.md:99`「目标数据流：`输入 → 编辑模型/命令 → 版本化作业 → 后端 → 匹配版本的结果 → 视图模型 → 渲染`。」 | 框架的更新循环按这个次序组织 | W01、W02 |
-| R3 | 版本 | `kosmo:AGENTS.md:13`「Show a result or diagnostic only against the source, environment and settings」；`docs/architecture/application-platform.md:111`「旧版诊断不能标注到新版输入上。」 | 绑定层携带版本，旧结果在框架层过滤 | W02、W14 |
-| R4 | 焦点代次 | `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」；`docs/architecture/microkernel.md:159`「旧焦点代次的输入不送达新视图」 | 控件与区域有带代次的身份，事件分发入口检查代次 | W01、W11、W12 |
-| R5 | 受限画布 | `kosmo:docs/scope.md:70`「Backends never draw on the screen. A program that needs its own graphics gets」；`docs/architecture/application-platform.md:95`「需要自定义图形的程序获得受限画布/绘制目标：它是 kosmo 显示协议中的对象，绘制命令由受信的一方光栅化，尺寸、命令数、缓冲大小及寿命受 kosmo 的画布宿主控制」 | 框架提供受限画布的宿主，命令数与缓冲有上限 | W11（C 域的 C13） |
-| R6 | 缓存核算 | `kosmo:docs/scope.md:74`「Memory for frames, fonts, images and history caches is accounted apart from」；`docs/architecture/application-platform.md:85`「与计算内存分开计量；低内存时可丢弃可重建缓存」 | 帧、字形、图层、图像与历史缓存按类别计量，可重建的可丢弃 | W17 |
+| R1 | 绘制只读视图模型 | `kosmo:AGENTS.md:7`「Drawing reads only view models. Rendering never runs a computation and never」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「UI 绘制函数只消费视图模型。」 | 绘制入口在类型上拿不到可变的模型、作业句柄与设备句柄 | W01、W02 |
+| R2 | 数据流 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:99`「目标数据流：`输入 → 编辑模型/命令 → 版本化作业 → 后端 → 匹配版本的结果 → 视图模型 → 渲染`。」 | 框架的更新循环按这个次序组织 | W01、W02 |
+| R3 | 版本 | `kosmo:AGENTS.md:13`「Show a result or diagnostic only against the source, environment and settings」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:111`「旧版诊断不能标注到新版输入上。」 | 绑定层携带版本，旧结果在框架层过滤 | W02、W14 |
+| R4 | 焦点代次 | `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」；`casxi-build@51cefbdc:docs/architecture/microkernel.md:159`「旧焦点代次的输入不送达新视图」 | 控件与区域有带代次的身份，事件分发入口检查代次 | W01、W11、W12 |
+| R5 | 受限画布 | `kosmo:docs/scope.md:70`「Backends never draw on the screen. A program that needs its own graphics gets」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:95`「需要自定义图形的程序获得受限画布/绘制目标：它是 kosmo 显示协议中的对象，绘制命令由受信的一方光栅化，尺寸、命令数、缓冲大小及寿命受 kosmo 的画布宿主控制」 | 框架提供受限画布的宿主，命令数与缓冲有上限 | W11（C 域的 C13） |
+| R6 | 缓存核算 | `kosmo:docs/scope.md:74`「Memory for frames, fonts, images and history caches is accounted apart from」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:85`「与计算内存分开计量；低内存时可丢弃可重建缓存」 | 帧、字形、图层、图像与历史缓存按类别计量，可重建的可丢弃 | W17 |
 | R7 | 重启重建 | `kosmo:docs/scope.md:77`「After a restart, kosmo rebuilds its views. Documents and jobs never depend」 | 视图是派生状态，可以从文档与会话状态重建 | W01、W13 |
-| R8 | 时间注入 | `plans/kosmo.md:191`「测试与时间无关。截止时间经注入的时钟读取，作业的先后由可控的测试后端安排，测试不用睡眠或墙钟决定次序（DR45）。」 | 动画、长按、光标闪烁与超时都经平台接口的时钟 | W07、W14 |
-| R9 | 共用的编辑设施 | `docs/architecture/application-platform.md:97`「公式、代码、数据表、几何、笔记和终端共用 kosmo GUI 框架的选择、剪贴板、撤销与语义命令机制，同时保留各自专用编辑模型；跨应用的剪贴板经 kosmo 显示服务器中介。」 | 选区、剪贴板、撤销与命令是框架设施，编辑模型归各控件 | W04、W05、W10 |
-| R10 | 语义编辑 | `docs/architecture/application-platform.md:107`「可逆图形拖动转为语义编辑，不能绕过文档提交。」；`kosmo:AGENTS.md:16`「Send changes to shared values, including drags in graph and geometry views,」 | 控件不直接写共享值；框架改变共享值的出口只有文档服务的语义编辑 | W02、W15 |
-| R11 | 分阶段 | `docs/architecture/application-platform.md:7`「首版全屏/静态登记允许逐步实现，最终复合文档和完整应用环境范围不缩减。」；`docs/product/capabilities.md:39`「最终支持一页多应用，首版全屏是阶段选择。」 | 多 surface 与区域可以分版本做，但 API 从一开始就不能堵死 | W11、W12、W13 |
+| R8 | 时间注入 | `casxi-build@51cefbdc:plans/kosmo.md:191`「测试与时间无关。截止时间经注入的时钟读取，作业的先后由可控的测试后端安排，测试不用睡眠或墙钟决定次序（DR45）。」 | 动画、长按、光标闪烁与超时都经平台接口的时钟 | W07、W14 |
+| R9 | 共用的编辑设施 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:97`「公式、代码、数据表、几何、笔记和终端共用 kosmo GUI 框架的选择、剪贴板、撤销与语义命令机制，同时保留各自专用编辑模型；跨应用的剪贴板经 kosmo 显示服务器中介。」 | 选区、剪贴板、撤销与命令是框架设施，编辑模型归各控件 | W04、W05、W10 |
+| R10 | 语义编辑 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:107`「可逆图形拖动转为语义编辑，不能绕过文档提交。」；`kosmo:AGENTS.md:16`「Send changes to shared values, including drags in graph and geometry views,」 | 控件不直接写共享值；框架改变共享值的出口只有文档服务的语义编辑 | W02、W15 |
+| R11 | 分阶段 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:7`「首版全屏/静态登记允许逐步实现，最终复合文档和完整应用环境范围不缩减。」；`casxi-build@51cefbdc:docs/product/capabilities.md:39`「最终支持一页多应用，首版全屏是阶段选择。」 | 多 surface 与区域可以分版本做，但 API 从一开始就不能堵死 | W11、W12、W13 |
 
 ### 其他约定
 
 - **状态的持有者。** 界面上的状态分六类，每类有唯一的持有者与更新路径：已提交的文档值（krepi 文档服务，带源、环境与设置版本）；未提交的编辑缓冲（编辑结构、文字框，归控件）；作业结果（带版本，可能过期，归结果槽）；会话与呈现状态（滚动、选区、展开的面板，归控件或应用）；计算设置（角度、精确模式等，作为值参与结果版本）；系统状态（电量、受限模式，来自 krepi 的服务与 kosmo 的显示服务器）。视图模型从这些状态纯函数地导出。
 - **Effect 是数据。** 应用逻辑经消息与 Effect 影响外部：提交作业、取消、语义编辑、保存、剪贴板与平台请求都是值而不是回调，测试可以拦截全部 Effect，换上可控后端。
 - **单线程。** 负责人 2026-11-09 已定（B30）：kosmo 的应用在设备上用单线程事件循环，作业经 Job 服务异步进行。框架的事件循环因此不要求线程；主机上的作业层可以用工作线程，差异在后端。
-- **稳定身份与代次。** 控件、区域、surface 与节点有稳定标识，形如（槽位，代次）；代次只增不回绕，同 `docs/architecture/application-platform.md:41`「代次耗尽退役槽位，不静默回绕」。视图模型不含指针或句柄。
+- **稳定身份与代次。** 控件、区域、surface 与节点有稳定标识，形如（槽位，代次）；代次只增不回绕，同 `casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「代次耗尽退役槽位，不静默回绕」。视图模型不含指针或句柄。
 - **确定性。** 遍历次序固定，只用有序容器；不读墙钟；同一事件脚本两次运行的视图模型记录、显示列表与像素摘要逐字节相同。布局与光栅的数值表示与超越函数的来源由框架设计 ADR 写定（G 域与 Z 域的 Z12）。
 - **有界。** 每个队列、缓存、历史、撤销栈与树的规模有上限；超限时可区分地拒绝，或截断并在视图上标明。
 - **平台边界。** 负责人 2026-11-09 已定（B36）：核心库不含平台与输入输出类型。框架核心不直接调用 `std::fs`、`std::thread`、`std::time::SystemTime`，资源、时钟与线程都经平台接口。
@@ -89,7 +96,7 @@ W 域是 kosmo 的 GUI 开发框架中与内容无关的核心：应用怎样描
 
 **功能描述**
 
-W01 回答两个问题。第一，框架怎样让应用描述界面，怎样把状态的变化变成屏幕的变化，即架构范式与每次更新的遍数（pass）。第二，框架怎样来：自建、在现有 Rust GUI 库上构建，还是两者结合。第二个问题取代了 ADR-0030 原来的“GUI 工具包选型”（[ADR-0030](../../decisions/0030-kosmo-project.md) 决策 10：`docs/decisions/0030-kosmo-project.md:62`「kosmo 0.1 不选 GUI 工具包，也不选显示与输入栈和渲染路径。」），负责人已按 A3 的 (a) 回答，见下文“前置条件”。
+W01 回答两个问题。第一，框架怎样让应用描述界面，怎样把状态的变化变成屏幕的变化，即架构范式与每次更新的遍数（pass）。第二，框架怎样来：自建、在现有 Rust GUI 库上构建，还是两者结合。第二个问题取代了 ADR-0030 原来的“GUI 工具包选型”（[ADR-0030](../../decisions/0030-kosmo-project.md) 决策 10：`casxi-build@51cefbdc:docs/decisions/0030-kosmo-project.md:62`「kosmo 0.1 不选 GUI 工具包，也不选显示与输入栈和渲染路径。」），负责人已按 A3 的 (a) 回答，见下文“前置条件”。
 
 范式有四类：
 
@@ -212,7 +219,7 @@ W02 是框架里连接状态与视图的部分：把上文六类状态变成视�
 
 **示例**
 
-R04 例 1 的中途（`docs/architecture/application-platform.md:115`「数学单元 `x²` 求导过程中改成 `x³` 并再次提交」）：输入行显示 `x^3`（源版本 5），结果区显示“作业乙运行中”，历史中 `x^2` 那一条（源版本 4）收到晚到的作业甲结果后只更新自己那一行。视图模型记录里这三处各带版本，像素层只在结果区与那一行历史上产生更新区域。
+R04 例 1 的中途（`casxi-build@51cefbdc:docs/architecture/application-platform.md:115`「数学单元 `x²` 求导过程中改成 `x³` 并再次提交」）：输入行显示 `x^3`（源版本 5），结果区显示“作业乙运行中”，历史中 `x^2` 那一条（源版本 4）收到晚到的作业甲结果后只更新自己那一行。视图模型记录里这三处各带版本，像素层只在结果区与那一行历史上产生更新区域。
 
 同一问题里拖动滑杆：按键产生 `Msg::SliderStep`；`update` 产生 `Effect::Commit(SemanticEdit::SetValue { … })`；文档服务提交后发出新的环境版本，依赖它的结果标为过期；作业重新求值；新结果带着新版本到达，框架只把版本匹配的结果放进图形、表格与公式的视图模型。
 
@@ -221,7 +228,7 @@ R04 例 1 的中途（`docs/architecture/application-platform.md:115`「数学�
 - 单向数据流（Elm）与“界面是状态的函数”（MVVM：视图只绑定视图模型）。视图模型带版本，就能用版本比较代替深度比较来找出变化的部分。
 - 按版本过滤的寄存器：设区域当前版本为 $(s, c, t)$，结果版本为 $(s', c', t')$，当前判定为 $(s', c', t') = (s, c, t)$，各分量在自己的事件上严格增大。要成立的性质有三条：显示的当前结果的版本总等于区域当前版本；任一时刻至多一个当前结果；版本更新之后，旧版本的结果不再成为当前结果。版本号不回绕，同 krepi 对代次的规则。
 - 单一出口：共享值只经语义编辑改变（R10），所以结果槽只读不写，写的出口只有 `Effect::Commit`。
-- 结构对照：Jupyter 的输出是以 MIME 类型为键的数据，带 `display_id` 的输出可以经 `update_display_data` 原地更新；后端返回类型化结果、由视图展示（`docs/architecture/application-platform.md:95`「后端返回类型化的数学结果、绘图数据、输出文本或诊断，交给对应视图展示；不能直接操作屏幕驱动。」）是同一种结构。
+- 结构对照：Jupyter 的输出是以 MIME 类型为键的数据，带 `display_id` 的输出可以经 `update_display_data` 原地更新；后端返回类型化结果、由视图展示（`casxi-build@51cefbdc:docs/architecture/application-platform.md:95`「后端返回类型化的数学结果、绘图数据、输出文本或诊断，交给对应视图展示；不能直接操作屏幕驱动。」）是同一种结构。
 
 **实际应用**
 
@@ -269,7 +276,7 @@ pub struct ResultSlot<T> { current: Option<Versioned<T>>, expect: RegionVersions
 - 视图模型从（模型，会话状态）纯函数地导出，不缓存跨版本的派生值；需要缓存时缓存键含全部版本。
 - 增量重建按版本缓存子树，只重建版本变化的部分；全量重建作为参照实现，用于性质测试。
 - 异步：框架带一个由事件循环轮询的极小执行器；设备上作业是独立进程，结果以消息到达；框架本身不要求线程。
-- 背压：作业输出与结果队列有界（`docs/architecture/application-platform.md:77`「进度、标准输出、诊断、分块结果和终态有独立的有界队列策略」），超过上界时合并或丢弃中间结果，并在视图上标明“已截断”。
+- 背压：作业输出与结果队列有界（`casxi-build@51cefbdc:docs/architecture/application-platform.md:77`「进度、标准输出、诊断、分块结果和终态有独立的有界队列策略」），超过上界时合并或丢弃中间结果，并在视图上标明“已截断”。
 - 判定逻辑集中在一个纯核心里；版本是整数，比较不读时钟。
 - 视图模型不跨进程：跨进程的是像素、命令与版本化的值引用（W12）。
 - 0.1 的接口不把上下文版本写死为常量：以后上下文版本来自文档服务（变量提交产生新的环境版本），语义比 0.1 复杂。
@@ -371,7 +378,7 @@ pub struct DisplayParams { pub size: Size, pub scale: Scale, pub rotation: Rotat
 
 **功能描述**
 
-W04 是框架的语义命令系统：命令的登记（由应用描述声明、由控件与区域提供）；键位绑定（K 域的 K08 把逻辑键绑定到命令）；沿焦点链分派（控件 → 区域 → 页面 → 应用，外壳保留的命令不经应用）；命令的可用状态与勾选状态；菜单与命令面板的数据模型；受限模式下被禁用的命令的呈现（W16 提供状态）。统一命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof（`docs/architecture/application-platform.md:93`「应用级命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof；焦点决定接收者，后台页面不能偷取当前输入。」），各内容视图（公式、代码、表格、几何、笔记、终端）共用这一个命令框架（R9）。
+W04 是框架的语义命令系统：命令的登记（由应用描述声明、由控件与区域提供）；键位绑定（K 域的 K08 把逻辑键绑定到命令）；沿焦点链分派（控件 → 区域 → 页面 → 应用，外壳保留的命令不经应用）；命令的可用状态与勾选状态；菜单与命令面板的数据模型；受限模式下被禁用的命令的呈现（W16 提供状态）。统一命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof（`casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「应用级命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof；焦点决定接收者，后台页面不能偷取当前输入。」），各内容视图（公式、代码、表格、几何、笔记、终端）共用这一个命令框架（R9）。
 
 命令是语义的，不是按键：同一个命令可以来自按键、菜单、命令面板或另一个应用的调用（W13），处理方只看到命令与参数。
 
@@ -386,13 +393,13 @@ W04 是框架的语义命令系统：命令的登记（由应用描述声明、�
 
 - 命令模式与响应链：AppKit 的 target-action 加响应链、GTK 的 GAction 与快捷键、Qt 的 QAction（均未核对条文）；命令沿“第一响应者”链向上找处理者，找不到时由应用级处理或报告未处理。
 - 键位上下文：GPUI 把动作与按键上下文分开，同一个键在不同上下文绑定不同的动作；这正是 K08 与 W04 的分工。
-- 全局停止的可靠性：旧计划要求 `archive/plans/archive/system.md:269`「全局停止在应用无响应时有效」，所以停止不能只是一个应用命令。负责人 2026-11-09 已定（A8 的 (c)）：短按经 kosmo 显示服务器，保留键长按经 krepi 驱动直通 supervisor（K05）。框架一侧只看到“外壳保留的命令不经应用”。
+- 全局停止的可靠性：旧计划要求 `koine@036c1059:archive/plans/archive/system.md:269`「全局停止在应用无响应时有效」，所以停止不能只是一个应用命令。负责人 2026-11-09 已定（A8 的 (c)）：短按经 kosmo 显示服务器，保留键长按经 krepi 驱动直通 supervisor（K05）。框架一侧只看到“外壳保留的命令不经应用”。
 
 **实际应用**
 
 - GPUI 的 `Action` 与键位上下文；VS Code 的命令面板（未核对）；TI-Nspire 的菜单键与上下文菜单（未核实细节）。
 - 计算器产品普遍用屏幕上的软键标签提示当前上下文的键义（未核实具体产品）。
-- 应用描述声明的语义命令由框架收集（`docs/architecture/application-platform.md:61`「应用描述包括稳定 AppId、应用版本、最低 ABI/服务版本、文档类型、语义命令、所需能力和资源配置」），外壳与区域协议据此知道一个区域接受哪些命令（W12：未声明的命令由宿主拒绝）。
+- 应用描述声明的语义命令由框架收集（`casxi-build@51cefbdc:docs/architecture/application-platform.md:61`「应用描述包括稳定 AppId、应用版本、最低 ABI/服务版本、文档类型、语义命令、所需能力和资源配置」），外壳与区域协议据此知道一个区域接受哪些命令（W12：未声明的命令由宿主拒绝）。
 
 **接口与结果**
 
@@ -447,7 +454,7 @@ pub struct MenuModel { pub items: Vec<MenuItem /* Command(CommandId) | Submenu |
 
 **功能描述**
 
-撤销命令归 kosmo（`plans/krepi-target-scope.md:518`「撤销命令、分屏布局策略、编辑模型与排版，以及外壳的全局停止与切换界面归 kosmo」），krepi 的文档服务提供可供撤销的提交历史（`archive/plans/archive/system.md:270`「提交历史可供 UI 撤销」）。W05 把两层撤销接成用户看到的一个撤销：(1) 编辑模型内、提交之前的本地撤销（打字按词合并成一步）；(2) 已提交语义编辑的文档级撤销（N 域的 N12）。它提供撤销栈的接口、按边界分组与合并的规则、撤销作用域（一个问题内的多个区域共用撤销，问题之间隔离，Scratchpad 有自己的），以及统一的撤销与重做命令：先撤焦点控件的未提交编辑，再请求文档级撤销。各编辑器自己的撤销（E 域的 E15，公式编辑器内的撤销与重做）实现这一接口。
+撤销命令归 kosmo（`casxi-build@51cefbdc:plans/krepi-target-scope.md:518`「撤销命令、分屏布局策略、编辑模型与排版，以及外壳的全局停止与切换界面归 kosmo」），krepi 的文档服务提供可供撤销的提交历史（`koine@036c1059:archive/plans/archive/system.md:270`「提交历史可供 UI 撤销」）。W05 把两层撤销接成用户看到的一个撤销：(1) 编辑模型内、提交之前的本地撤销（打字按词合并成一步）；(2) 已提交语义编辑的文档级撤销（N 域的 N12）。它提供撤销栈的接口、按边界分组与合并的规则、撤销作用域（一个问题内的多个区域共用撤销，问题之间隔离，Scratchpad 有自己的），以及统一的撤销与重做命令：先撤焦点控件的未提交编辑，再请求文档级撤销。各编辑器自己的撤销（E 域的 E15，公式编辑器内的撤销与重做）实现这一接口。
 
 **示例**
 
@@ -482,7 +489,7 @@ pub enum UndoOutcome { Local, Document(CommitId), Conflict { since: EnvVersion }
 **前置条件**
 
 - 负责人 2026-11-09 已定（B61）：文档级撤销是整份文档一条线性历史，撤销命令送焦点区域，撤销历史不随文档持久，编辑器本地一层先于文档级一层；计算器区域的条目是快照，不随变量改变而重算。
-- 文档级撤销要 krepi 0.2「文档与 GUI 桥接」的提交历史（IF-12）与 W15 的文档客户端；整机流程 1 子集中的“调整滑杆 → 撤销”（`plans/krepi-target-scope.md:374`「定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开」）是它的第一个验收场景。
+- 文档级撤销要 krepi 0.2「文档与 GUI 桥接」的提交历史（IF-12）与 W15 的文档客户端；整机流程 1 子集中的“调整滑杆 → 撤销”（`casxi-build@51cefbdc:plans/krepi-target-scope.md:374`「定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开」）是它的第一个验收场景。
 - 命令框架（W04）提供撤销与重做命令的分派；E15 实现公式编辑器的本地撤销。
 
 **工程要点**
@@ -601,7 +608,7 @@ W07 决定帧何时产生、时间从哪里来。两部分：
 **理论基础**
 
 - 事件循环要知道“下一个截止时间”才能阻塞等待：Slint 的平台接口用 `update_timers_and_animations()` 推进定时器与动画，用 `duration_until_next_timer_update()` 告诉事件循环可以等多久；没有线程的 MCU 也能这样运行。
-- 帧节流：显示服务有帧回调或完成栅栏时（`docs/architecture/microkernel.md:159`「kosmo 显示服务器的可信核心验证 surface 所属、裁剪、格式、容量与 fence/完成寿命」），客户端按它节流，就不会产生显示不了的帧；按方向 4，这一机制在 kosmo 的显示服务器（S 域的 S08、S09）。
+- 帧节流：显示服务有帧回调或完成栅栏时（`casxi-build@51cefbdc:docs/architecture/microkernel.md:159`「kosmo 显示服务器的可信核心验证 surface 所属、裁剪、格式、容量与 fence/完成寿命」），客户端按它节流，就不会产生显示不了的帧；按方向 4，这一机制在 kosmo 的显示服务器（S 域的 S08、S09）。
 - 软件渲染下动画的成本按面积计：每帧光栅化的量与更新区域的面积成正比，所以动画只用于小区域；不做依赖帧率的物理动画，动画按时间而不是按帧数推进，丢帧时位置仍正确。
 
 **实际应用**
@@ -629,7 +636,7 @@ pub enum FrameInput { FrameEvent { target: Instant, seq: u64 }, Presented { seq:
 - 负责人 2026-11-09 已定（B51）：框架提供统一的帧时钟与动画调度，滑杆播放、几何动画与小组件定时器共用并受统一预算，测试只注入一个时钟；输入是 kosmo 显示服务器的帧事件。
 - 服务器的帧调度与同步来源（S08，0.2 仿真、0.4 开发显示、0.5 产品屏）与呈现反馈（S09）。
 - 设备上的单调时钟来自 krepi 的时间机制，经平台接口交给框架（I 域）。
-- 测试与时间无关（`plans/kosmo.md:191`「测试与时间无关。截止时间经注入的时钟读取」）。
+- 测试与时间无关（`casxi-build@51cefbdc:plans/kosmo.md:191`「测试与时间无关。截止时间经注入的时钟读取」）。
 
 **工程要点**
 
@@ -815,7 +822,7 @@ W10 是应用与控件看到的剪贴板接口。复制时同时给出多种表�
 **理论基础**
 
 - 多表示：Jupyter 的输出以 MIME 类型为键，一份输出同时带多种表示，由前端挑选；MathLive 的 `getValue(format)` 可以输出 LaTeX、ASCII-math、MathML 与纯文本。
-- 单一系统剪贴板：旧计划写 `archive/plans/archive/system.md:269`「单一系统剪贴板（类型标签与字节上限）有跨 Problem 复制测试」。按方向 4，中介在 kosmo 的显示服务器，属于可信核心（S13），应用一侧只经协议请求。
+- 单一系统剪贴板：旧计划写 `koine@036c1059:archive/plans/archive/system.md:269`「单一系统剪贴板（类型标签与字节上限）有跨 Problem 复制测试」。按方向 4，中介在 kosmo 的显示服务器，属于可信核心（S13），应用一侧只经协议请求。
 - 格式协商：Wayland 的数据设备协议由提供方列出可提供的 MIME 类型、接收方选一种后再传数据（Wayland 协议规范的数据设备一节，本文没有另行核对），与“复制时登记格式、粘贴时由目标挑选”同构；kosmo 的中介是否支持按需传输由 S13 定。
 - 格式演进：结构化数学的格式会随 E 域与 kalyx 的版本演进，格式标签带版本，未知的格式忽略，旧格式按版本读。
 
@@ -852,7 +859,7 @@ pub trait CopySource { fn formats(&self) -> &[Format]; fn render(&self, f: Forma
 - 字节上限在发出之前检查，超限时提示，不发出部分内容。
 - 表示可以按需生成：复制时登记可提供的格式，目标请求时才序列化大表示（研究没有写明，是本文的建议，要在 S13 的协议中核对是否支持延迟提供）。
 - 选区是控件的，复制框架是共用的：每个内容视图实现“当前选区导出为哪些格式”，复制与粘贴的命令走 W04。
-- 复制的内容是快照：带源版本与设置版本，粘贴后不随源区域后来的修改而变。粘贴进另一个问题时只是值的副本，不建立联动，按问题隔离的规则（`docs/architecture/application-platform.md:103`「问题之间隔离，跨文档复用走显式库导入」），联动只经文档服务的引用（N 域）。
+- 复制的内容是快照：带源版本与设置版本，粘贴后不随源区域后来的修改而变。粘贴进另一个问题时只是值的副本，不建立联动，按问题隔离的规则（`casxi-build@51cefbdc:docs/architecture/application-platform.md:103`「问题之间隔离，跨文档复用走显式库导入」），联动只经文档服务的引用（N 域）。
 - 页面内的拖放先做成同一应用内的语义编辑；跨区域、跨应用的拖放与 W12 的区域协议一起设计。
 
 **验证方法**
@@ -889,7 +896,7 @@ W11 回答“一个应用的界面由哪些 surface 组成、别的内容怎样�
 
 **理论基础**
 
-- 分阶段：首版可以只做全屏（`docs/product/capabilities.md:39`「最终支持一页多应用，首版全屏是阶段选择。」），但 API 不能堵死（R11）。
+- 分阶段：首版可以只做全屏（`casxi-build@51cefbdc:docs/product/capabilities.md:39`「最终支持一页多应用，首版全屏是阶段选择。」），但 API 不能堵死（R11）。
 - 组合方式：负责人 2026-11-09 已定（B45）：每个区域是提供方应用自己的 surface，由桌面环境平铺，附呈现快照与激活，区域协议与传输方式无关；脚本与小组件经受限画布；同进程只用在单个应用内部。宿主嵌套视口（活的跨应用内容嵌在别的应用的界面里）只在组合方式改变时才需要（S 域的 S06，条件项）。
 - 先例的机制：Fuchsia 的 Flatland 由父方持视口令牌、子方持视图令牌，父方以逻辑尺寸驱动子方布局，裁剪边界等于逻辑尺寸；Flutter 在 Fuchsia 上有 Flatland 外部视图嵌入器，保证 Flutter 的内容与平台视图在统一的场景中正确渲染（引擎源码的检索摘要）；Wayland 的子 surface 用来把窗口内的合成工作卸给合成器，但不自动裁剪到父 surface，跨客户端嵌入也没有标准协议（邮件列表与议题的检索摘要，未核对）。
 - 宿主一侧统一：三种内容方式若各有一套焦点、撤销与无障碍规则，规则就分三支；对外接口统一、内容方式只是实现，是 OLE 与 OpenDoc 的教训（W12）。
@@ -1050,8 +1057,8 @@ pub enum AttachResult { Attached, UnsupportedType, IncompatibleVersion, DeniedBy
 
 W13 给每个应用一个统一的“应用”抽象：
 
-1. **应用描述**：稳定 AppId、版本、最低 ABI 与服务版本、文档类型、语义命令、所需能力与资源配置（`docs/architecture/application-platform.md:61`「应用描述包括稳定 AppId、应用版本、最低 ABI/服务版本、文档类型、语义命令、所需能力和资源配置」），另加显示名、图标、入口、默认打开者与提供的区域类型。框架从应用代码生成描述，krepi 首版静态登记。
-2. **生命周期**：创建或打开、激活与失焦、暂停与恢复、保存、关闭（`docs/architecture/application-platform.md:63`「生命周期为创建/打开、激活/失焦、暂停/恢复、保存和关闭」）。框架把 krepi 的生命周期处置转成应用代码的回调，并强制两条规则：关闭视图不等于停止作业；关闭应用要明确处理未保存内容、取消作业、销毁视图、回收句柄。
+1. **应用描述**：稳定 AppId、版本、最低 ABI 与服务版本、文档类型、语义命令、所需能力与资源配置（`casxi-build@51cefbdc:docs/architecture/application-platform.md:61`「应用描述包括稳定 AppId、应用版本、最低 ABI/服务版本、文档类型、语义命令、所需能力和资源配置」），另加显示名、图标、入口、默认打开者与提供的区域类型。框架从应用代码生成描述，krepi 首版静态登记。
+2. **生命周期**：创建或打开、激活与失焦、暂停与恢复、保存、关闭（`casxi-build@51cefbdc:docs/architecture/application-platform.md:63`「生命周期为创建/打开、激活/失焦、暂停/恢复、保存和关闭」）。框架把 krepi 的生命周期处置转成应用代码的回调，并强制两条规则：关闭视图不等于停止作业；关闭应用要明确处理未保存内容、取消作业、销毁视图、回收句柄。
 3. **单线程事件循环**：`run` 按下一个截止时间等待平台事件（输入、生命周期、作业结果、定时器），不要求线程。
 4. **应用间调用**：带类型化载荷的请求，例如“用这个表达式开一个图形页”；三种回复（拒绝、已接受、已完成）可区分。
 5. **重启后重建视图**：视图是派生状态，从文档与会话状态重建；实例策略（一个进程服务多少区域与文档、内存不足时谁先被回收）。
@@ -1063,8 +1070,8 @@ W13 给每个应用一个统一的“应用”抽象：
 **理论基础**
 
 - 组件模型的“类型与实现的绑定”：COM 用类标识绑定实现，OpenDoc 按部件类型绑定部件编辑器；casξ 的区域类型与默认打开者是同类的绑定。
-- 能力安全：身份不可伪造，持有身份不等于获得权限；调用者身份来自认证端点（`docs/architecture/application-platform.md:41`「调用者身份来自认证端点，不能信任消息自报 AppId。」）；描述不是授权（`docs/architecture/application-platform.md:61`「描述文件不是自动授予所有权限的依据，实际授权由系统策略决定。」）。
-- 文档状态与视图状态分离：进程可以随时被回收，再从文档状态重建（R7）；`docs/architecture/microkernel.md:53`「应用重启重建视图；文档/作业不依赖视图指针。编辑缓冲未提交部分不承诺自动保留」。
+- 能力安全：身份不可伪造，持有身份不等于获得权限；调用者身份来自认证端点（`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「调用者身份来自认证端点，不能信任消息自报 AppId。」）；描述不是授权（`casxi-build@51cefbdc:docs/architecture/application-platform.md:61`「描述文件不是自动授予所有权限的依据，实际授权由系统策略决定。」）。
+- 文档状态与视图状态分离：进程可以随时被回收，再从文档状态重建（R7）；`casxi-build@51cefbdc:docs/architecture/microkernel.md:53`「应用重启重建视图；文档/作业不依赖视图指针。编辑缓冲未提交部分不承诺自动保留」。
 - 作业属于会话：`kosmo:docs/scope.md:52`「Closing a view is separate from stopping its jobs: a job belongs to the document session and continues or is cancelled according to an explicit background policy」。
 
 **实际应用**
@@ -1098,9 +1105,9 @@ pub enum CallReply { Rejected(Reason), Accepted(CallId), Completed(CallId, Paylo
 
 - 框架的事件循环不要求线程：界面在一个线程上运行，作业在设备上是独立进程、在主机上由作业层的线程承担；框架因此在 krepi 的线程化运行时之前就能在设备上运行。
 - 描述不是授权：框架不得从描述推出权限，能力由 krepi 的策略决定，框架只把“被拒绝”变成可见的提示（与 W16 一致）。
-- 主机上没有 krepi，框架的主机后端模拟登记与生命周期处置，两个后端共用同一个状态机实现（`docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」）。
+- 主机上没有 krepi，框架的主机后端模拟登记与生命周期处置，两个后端共用同一个状态机实现（`casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」）。
 - 失焦时停止光标闪烁与动画（W07）；暂停时释放可重建缓存的优先级提高（W17）。
-- 每应用一个进程时，内存余量按 Pi 5 实测核算，不硬编码（`docs/architecture/application-platform.md:87`「具体数字由真实样例测量后制定。」）。
+- 每应用一个进程时，内存余量按 Pi 5 实测核算，不硬编码（`casxi-build@51cefbdc:docs/architecture/application-platform.md:87`「具体数字由真实样例测量后制定。」）。
 - 应用间调用的载荷是值引用而不是值本身，调用方的权限由 krepi 按认证身份判定。
 
 **验证方法**
@@ -1126,18 +1133,18 @@ pub enum CallReply { Rejected(Reason), Accepted(CallId), Completed(CallId, Paylo
 
 **功能描述**
 
-W14 是所有应用共用的作业客户端：提交带作用域、源版本、环境版本、设置版本与预算的请求（`docs/architecture/application-platform.md:67`「SDK 提供提交、等待事件、读取结果和请求取消」），订阅进度、分块结果与终态，请求取消；结果只在三个版本都等于区域当前版本时成为当前结果（判定用 W02 的纯核心）；迟到的旧结果不取代新结果；分块结果有界；每个作业恰好一个终态。0.1 的实现是 `kosmo-jobs`：主机线程上的带版本作业层、测试用的可控后端、按 IF-02 字段写的可替换协议桩（kalyx 后端在数学适配层 crate），以及按会话取消全部运行中作业的端口，供停止请求的执行者调用（主机上由 supervisor 停止请求端口的替身调用）。以后换成 krepi 的 Job 协议，作业层不改。
+W14 是所有应用共用的作业客户端：提交带作用域、源版本、环境版本、设置版本与预算的请求（`casxi-build@51cefbdc:docs/architecture/application-platform.md:67`「SDK 提供提交、等待事件、读取结果和请求取消」），订阅进度、分块结果与终态，请求取消；结果只在三个版本都等于区域当前版本时成为当前结果（判定用 W02 的纯核心）；迟到的旧结果不取代新结果；分块结果有界；每个作业恰好一个终态。0.1 的实现是 `kosmo-jobs`：主机线程上的带版本作业层、测试用的可控后端、按 IF-02 字段写的可替换协议桩（kalyx 后端在数学适配层 crate），以及按会话取消全部运行中作业的端口，供停止请求的执行者调用（主机上由 supervisor 停止请求端口的替身调用）。以后换成 krepi 的 Job 协议，作业层不改。
 
 **示例**
 
-- R04 例 1：`x^2` 求导中途改成 `x^3` 再提交，旧作业可取消，旧结果晚到也只属于旧源版本（`docs/architecture/application-platform.md:115`「旧作业可取消，旧结果即使晚到也只能属于旧源版本，不能覆盖新结果。」）。
+- R04 例 1：`x^2` 求导中途改成 `x^3` 再提交，旧作业可取消，旧结果晚到也只属于旧源版本（`casxi-build@51cefbdc:docs/architecture/application-platform.md:115`「旧作业可取消，旧结果即使晚到也只能属于旧源版本，不能覆盖新结果。」）。
 - kamp 拖滑杆时合并旧作业（`kamp:docs/scope.md:72`「While a slider moves, queued jobs for older values can be merged and running ones cancelled」）：合并策略属于 kamp，判定新旧的规则属于作业客户端。
 - 停止键短按：两个客户端各有一个运行中的作业，短按经服务器的停止一段发出停止请求，替身调用焦点客户端作业层的按会话取消端口，焦点客户端的作业终于取消，另一个不受影响（0.1 的场景）。
 
 **理论基础**
 
 - 单调版本号判定新旧（每个区域的源、环境、设置三个计数器，W02）。
-- 唯一终态的状态机：`queued → running → completed / failed / cancelled / resource_exhausted`，终态是吸收态；完成与取消竞争时只发布一个（`docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态。」）。
+- 唯一终态的状态机：`queued → running → completed / failed / cancelled / resource_exhausted`，终态是吸收态；完成与取消竞争时只发布一个（`casxi-build@51cefbdc:docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态。」）。
 - 终态映射的定义域是有限集（结果种类、取消状态、截止是否已到的组合），可以穷举，组合数在几十个量级（研究的推断）；这是不需要证明工具也能得到完备覆盖的地方。
 - 有界队列与背压：进度、标准输出、诊断、分块结果与终态各有独立的有界队列策略，不能静默丢失终态。
 
@@ -1164,12 +1171,12 @@ pub trait SessionCancel { fn cancel_session(&mut self, session: SessionId) -> us
 - 设计 ADR（`kosmo/0.1/F00/T01`）写定的主机作业层规则：线程模型、作业协议核心按“纯核心加外壳”写（负责人 2026-11-09 已定，B36）、取消经 kalyx 的 `CancelFlag`、截止经注入的时钟、并发作业数与待交付结果数的上界、协议桩字段与 IF-02 和 kalyx 0.1.0 的 `Request` 逐项对照、终态按 kalyx 命令入口契约的表 1。
 - 负责人 2026-11-09 已定（B38）：作业层加范围冻结在开工记录中的有界穷举；完成与取消的竞态取“取消先被受理则终于取消并丢弃结果”，告知 krepi 会话，不作 krepi 的判据。
 - 负责人 2026-11-09 已定（B25）：kosmo 定义作业后端的端口与一致性测试，krepi 的集成入口实现端口；kosmo 不依赖 krepi 的 crate。
-- 设备上：krepi 0.2「R04 交互闭环」的主机 OS 后端与 Job 服务；krepi 的 Job 契约（`krepi/0.1/F06/T00`）。求值中途的协作取消在 krepi 0.2（`plans/krepi-target-scope.md:285`「Job worker 在一次求值中途响应取消的协作机制（IF-02，`krepi/0.1/F06/T00` 只在两次求值之间检查取消）」），在那之前取消的时延取决于请求边界或宽限期后的强杀。
+- 设备上：krepi 0.2「R04 交互闭环」的主机 OS 后端与 Job 服务；krepi 的 Job 契约（`krepi/0.1/F06/T00`）。求值中途的协作取消在 krepi 0.2（`casxi-build@51cefbdc:plans/krepi-target-scope.md:285`「Job worker 在一次求值中途响应取消的协作机制（IF-02，`krepi/0.1/F06/T00` 只在两次求值之间检查取消）」），在那之前取消的时延取决于请求边界或宽限期后的强杀。
 
 **工程要点**
 
 - 放进框架核心，kamp、kyklo、krino 就不各写一份旧结果过滤。
-- 作业属于文档会话而不属于视图（`docs/architecture/application-platform.md:77`「作业由应用/文档会话持有，页面销毁后按明确的后台策略继续或取消」），客户端的句柄寿命跟会话走，不跟控件走。
+- 作业属于文档会话而不属于视图（`casxi-build@51cefbdc:docs/architecture/application-platform.md:77`「作业由应用/文档会话持有，页面销毁后按明确的后台策略继续或取消」），客户端的句柄寿命跟会话走，不跟控件走。
 - 测试经可控后端安排先后，不用墙钟（护栏 8）。
 - 终态映射与旧结果判定都是纯函数，作业层只调用它们。
 - 主机作业层关闭后存活的工作线程数为 0；超出上界的提交按设计 ADR 处理（拒绝或排队），可区分。
@@ -1203,9 +1210,9 @@ kyklo 拖动三角形的顶点：拖动经焦点与输入投递到 kyklo，kyklo
 
 **理论基础**
 
-- 单一事实来源加事务：共享值只在文档服务，提交有版本（`docs/architecture/application-platform.md:105`「共享变量由文档服务在对应问题作用域内以版本化值管理」）；变量写入经显式提交并核对源、环境版本与作业状态，取消、失败或过期的作业不再发布更新。
-- 对照 Jupyter 小组件的设计：内核与前端两份模型、优先级相同、没有单一事实来源，状态可能分歧；casξ 有意不这样做（`docs/architecture/application-platform.md:107`「不以跨视图直接写对象实现」）。
-- 反应式数据流：Observable 的运行时把循环输入作为错误，与文档服务报告依赖环一致；依赖图、事务与撤销归 krepi 的文档服务（`docs/governance/repositories.md:52`「依赖图、事务与撤销归 krepi 的文档服务」）。
+- 单一事实来源加事务：共享值只在文档服务，提交有版本（`casxi-build@51cefbdc:docs/architecture/application-platform.md:105`「共享变量由文档服务在对应问题作用域内以版本化值管理」）；变量写入经显式提交并核对源、环境版本与作业状态，取消、失败或过期的作业不再发布更新。
+- 对照 Jupyter 小组件的设计：内核与前端两份模型、优先级相同、没有单一事实来源，状态可能分歧；casξ 有意不这样做（`casxi-build@51cefbdc:docs/architecture/application-platform.md:107`「不以跨视图直接写对象实现」）。
+- 反应式数据流：Observable 的运行时把循环输入作为错误，与文档服务报告依赖环一致；依赖图、事务与撤销归 krepi 的文档服务（`casxi-build@51cefbdc:docs/governance/repositories.md:52`「依赖图、事务与撤销归 krepi 的文档服务」）。
 - 依赖倒置：核心定义端口，平台实现端口；同一组契约测试在替身与真实服务两端跑。
 
 **实际应用**
@@ -1232,7 +1239,7 @@ pub trait DocumentPort {                     // kosmo 定义；krepi 的集成�
 
 **前置条件**
 
-- krepi 0.2「文档与 GUI 桥接」的文档服务（`plans/krepi-target-scope.md:290`「文档服务与内部格式；IF-12 类型化共享值、受控重算与提交历史」）与作业、文档的 krepi 后端（I 域的 I10，0.4）。
+- krepi 0.2「文档与 GUI 桥接」的文档服务（`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`「文档服务与内部格式；IF-12 类型化共享值、受控重算与提交历史」）与作业、文档的 krepi 后端（I 域的 I10，0.4）。
 - kalyx 0.3 的 P3（krepi IF-12 类型化值的编码入口，见 kalyx 目标全集）；IF-12 的值表示需求逐版登记（N 域的 N17）。负责人 2026-11-09 已定（B28）：每个改变保存或交换内容的 kosmo 版本更新需求文档并追加登记行。
 - 负责人 2026-11-09 已定（B25）：kosmo 定义文档后端的端口与一致性测试，krepi 的集成入口实现；（B60）kosmo 不建自己的内存文档后端，只用脚本化替身开发与测试界面逻辑；（B47）设备上的临时上下文是文档服务中与文档隔离、不持久的作用域，主机上先以进程内 kalyx O-ENV 的桩替代；（B62）区域源内容与作用域绑定分开，被拒或成环的定义作为源内容保存并带诊断；（B63）纯计算的重算由文档服务按依赖图调度；（B64）Scratchpad 保存为文档时默认存为新问题。
 - 文档结构、共享值与联动、受控重算的语义在 N 域（N07、N10、N11），W15 只是它们的客户端接口。
@@ -1242,7 +1249,7 @@ pub trait DocumentPort {                     // kosmo 定义；krepi 的集成�
 - 不得在框架里复制依赖图；框架把过期与环报告交给视图，重算由文档服务调度（B63）。
 - 0.1 没有文档服务：计算器的历史与 Scratchpad 先放本地会话，以后改接文档服务时要迁移，这与作业桩一样是明知的返工；迁移的预算在实例化 0.4 时写明。
 - 替身与真实文档服务的语义要用同一组契约测试核对，替身不能比真实服务更宽松。
-- 值引用与语义编辑只带固定宽度整数、显式长度字节串与已定义结构（`docs/architecture/application-platform.md:36`「跨边界只传固定宽度整数、显式长度字节串、对象句柄和已定义结构。」）；值种类的编码在 kalyx P3 之前没有稳定形式。
+- 值引用与语义编辑只带固定宽度整数、显式长度字节串与已定义结构（`casxi-build@51cefbdc:docs/architecture/application-platform.md:36`「跨边界只传固定宽度整数、显式长度字节串、对象句柄和已定义结构。」）；值种类的编码在 kalyx P3 之前没有稳定形式。
 - 计算设置作为值存储、参与版本；系统设置不含这些（H 域的设置只管系统一级）。
 
 **验证方法**
@@ -1266,7 +1273,7 @@ pub trait DocumentPort {                     // kosmo 定义；krepi 的集成�
 
 **功能描述**
 
-W16 让应用只读地订阅会话策略状态（受限模式是否生效、限制了哪些功能、策略的 epoch），据此把被禁用的命令显示为禁用并说明原因，在服务拒绝请求时给出可读的提示。限制的执行不在 kosmo：`docs/architecture/application-platform.md:109`「受限模式必须在服务入口执行，不只隐藏 GUI 菜单。」应用看到的状态只是提示，不是授权；即使应用读到的状态过期或被绕过，服务入口仍会拒绝。屏幕上可信的受限模式标示由显示服务器的可信标示区（S 域的 S15）绘制，应用画不到，也不能伪造；W16 只服务于应用自己的界面。
+W16 让应用只读地订阅会话策略状态（受限模式是否生效、限制了哪些功能、策略的 epoch），据此把被禁用的命令显示为禁用并说明原因，在服务拒绝请求时给出可读的提示。限制的执行不在 kosmo：`casxi-build@51cefbdc:docs/architecture/application-platform.md:109`「受限模式必须在服务入口执行，不只隐藏 GUI 菜单。」应用看到的状态只是提示，不是授权；即使应用读到的状态过期或被绕过，服务入口仍会拒绝。屏幕上可信的受限模式标示由显示服务器的可信标示区（S 域的 S15）绘制，应用画不到，也不能伪造；W16 只服务于应用自己的界面。
 
 **示例**
 
@@ -1276,7 +1283,7 @@ W16 让应用只读地订阅会话策略状态（受限模式是否生效、限�
 
 - 在服务入口执行：能力安全的系统里，权限只由持有的 capability 与服务入口的检查决定；界面上的禁用只是对执行结果的预告。隐藏菜单项不算限制（`kosmo:AGENTS.md:23`「Usage restrictions are enforced by krepi services. kosmo shows them; hiding a」）。
 - 检查与使用之间的时间差：应用查询状态与提交请求之间策略可能改变，所以应用必须处理“拒绝”，不能以查询结果代替执行结果。
-- 可信路径：受限模式的标示要让用户能核对进入与退出（`docs/product/capabilities.md:56`「可见的功能限制配置，例如关闭 CAS、程序执行或对已有文档的访问，并可核对进入/退出状态」），所以标示在应用画不到的可信标示区，应用一侧的禁用呈现是补充。
+- 可信路径：受限模式的标示要让用户能核对进入与退出（`casxi-build@51cefbdc:docs/product/capabilities.md:56`「可见的功能限制配置，例如关闭 CAS、程序执行或对已有文档的访问，并可核对进入/退出状态」），所以标示在应用画不到的可信标示区，应用一侧的禁用呈现是补充。
 
 **实际应用**
 
@@ -1296,7 +1303,7 @@ pub enum ServiceError { DeniedByPolicy { epoch: PolicyEpoch, limit: Limit }, /* 
 
 **前置条件**
 
-- krepi 0.2「文档与 GUI 桥接」的默认放行的统一策略检查点（`plans/krepi-target-scope.md:290`「默认放行的统一策略检查点」）。
+- krepi 0.2「文档与 GUI 桥接」的默认放行的统一策略检查点（`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`「默认放行的统一策略检查点」）。
 - krepi 0.3「安全生命周期」的受限模式规格；受限模式的状态是 ADR-0020 的资产。
 - 负责人 2026-11-09 已定（B58）：受限模式进入与退出时都清空系统剪贴板，受限期间抑制应用通知，截屏须策略允许并带标记；作为 krepi 0.3 受限模式规格的输入。
 - 负责人 2026-11-09 已定（B09）：设备管理与受限模式界面（H 域的 H09、H10）排在与 krepi 0.3 配对的版本。
@@ -1308,7 +1315,7 @@ pub enum ServiceError { DeniedByPolicy { epoch: PolicyEpoch, limit: Limit }, /* 
 - 禁用呈现是视图模型的一部分（W04 的 `Availability`），原因经本地化（W09）。
 - 状态带 epoch，不在 epoch 之外缓存；收到带新 epoch 的拒绝时，先更新状态再呈现。
 - 应用画不出系统标示：受限模式的可信标示由服务器自绘（预渲染位图），框架不提供画到可信标示区的接口。
-- 受限模式下文档不能自行解除限制，解除与会话恢复可核对（`docs/architecture/application-platform.md:109`「文档不得自行解除限制，策略解除与会话恢复必须可核对」）；框架不提供解除的入口，进出由外壳与系统界面的受信部分处理（H10）。
+- 受限模式下文档不能自行解除限制，解除与会话恢复可核对（`casxi-build@51cefbdc:docs/architecture/application-platform.md:109`「文档不得自行解除限制，策略解除与会话恢复必须可核对」）；框架不提供解除的入口，进出由外壳与系统界面的受信部分处理（H10）。
 
 **验证方法**
 
@@ -1377,7 +1384,7 @@ impl Framework {
 
 **前置条件**
 
-- 应用可用内存的实测：`docs/architecture/interfaces.md:66`「完整 RAM/缓存与应用保留量仍需实测」；设备上的应用内存预算由 krepi 定，数字由真实样例测量后制定。
+- 应用可用内存的实测：`casxi-build@51cefbdc:docs/architecture/interfaces.md:66`「完整 RAM/缓存与应用保留量仍需实测」；设备上的应用内存预算由 krepi 定，数字由真实样例测量后制定。
 - krepi 的内存压力通知协议未定：研究登记为发现，交 krepi 0.2「文档与 GUI 桥接」实例化，作为 kosmo 对 krepi 的需求随需求文档登记。
 - 字形缓存的计量在 G 域（G05 的 0.3 部分）；服务器一侧的配额在 S17。
 - 负责人 2026-11-09 已定（B12）：P 主线在主机 GUI 版设主机侧、设备与文档集成版设设备侧，阈值在测量前定；内存预算的设备数值随设备侧。

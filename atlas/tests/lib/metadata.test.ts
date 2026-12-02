@@ -1,16 +1,22 @@
 // The tables of koine's docs/governance/metadata.md (extractor/lib/metadata.ts) and the keys the
 // extractor checks with them: they come only from the page, so a key added to the page's table is
-// known, a key taken out is reported, and without the page nothing is checked.
+// known, a key taken out is reported, and without the page nothing is checked. The values of three
+// keys come only from it too: an ADR's `status`, the `lifecycle` of the four kinds and a sample
+// record's `event`; a value taken out of the page's cell is no longer written into the entity, and
+// a value the model's type does not have is an error.
 //
-// Fixture: tests/fixtures/lib/metadata.md is docs/governance/metadata.md at koine 10790da4.
+// Fixtures: tests/fixtures/lib/metadata.md is docs/governance/metadata.md at koine 10790da4;
+// tests/fixtures/lib/documents.md is docs/governance/documents.md at koine 0efdaeba.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseCtx, type ExtractCtx } from '../../extractor/lib/context.ts';
-import { docScopeOf, parseMetadataRules, readMetadataRules } from '../../extractor/lib/metadata.ts';
+import { parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
+import type { GitRepo } from '../../extractor/lib/git.ts';
+import { docScopeOf, enumeration, parseMetadataRules, readMetadataRules } from '../../extractor/lib/metadata.ts';
 import { parseAdr } from '../../extractor/sources/adrs.ts';
-import { parseDoc } from '../../extractor/sources/docs.ts';
+import { extractDocs, parseDoc } from '../../extractor/sources/docs.ts';
 import { parseRecord } from '../../extractor/sources/records.ts';
+import type { Doc } from '../../shared/model.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const ctx = parseCtx(SHA);
@@ -60,6 +66,32 @@ describe('the tables of docs/governance/metadata.md', () => {
     ]);
   });
 
+  it('reads the project keys from the 项目键 sentence (koine/0.2/A00/T01 D3, R2)', () => {
+    expect(rulesOf(PAGE).rules.projectKeys).toEqual([
+      'build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'ktema', 'koine', 'system', 'cas',
+    ]);
+    const sentence = PAGE.split('\n').find(l => l.includes('项目键（`projects` 的值）：'))!;
+    expect(rulesOf(PAGE.replace(sentence, sentence.replace('项目键（`projects` 的值）：', '项目的键：'))).rules.projectKeys).toBeUndefined();
+  });
+
+  it('R2: an ADR may name every project key of the page, ktema too, and no other', () => {
+    const text = adr('').replace('projects: [koine]', 'projects: [koine, ktema]');
+    // ktema is a project key of the page (the checker's) though no project of the site: no warning, no project.
+    expect(adrKeyWarnings(text, PAGE)).toEqual([]);
+    expect(parseAdr(text, ADR_PATH, ctx, rulesOf(PAGE).rules).adr.projects).toEqual(['koine']);
+    const sentence = PAGE.split('\n').find(l => l.includes('项目键（`projects` 的值）：'))!;
+    const [head, tail] = sentence.split('项目键（');
+    const without = (key: string) => PAGE.replace(sentence, `${head}项目键（${tail.replace(`、\`${key}\``, '')}`);
+    expect(adrKeyWarnings(text, without('ktema'))).toEqual(['ADR-0099: front matter projects names an unknown project ktema']);
+    expect(adrKeyWarnings(text, without('koine'))).toEqual(['ADR-0099: front matter projects names an unknown project koine']);
+    expect(adrKeyWarnings(adr('').replace('projects: [koine]', 'projects: [koine, gui]'), PAGE)).toEqual([
+      'ADR-0099: front matter projects names an unknown project gui']);
+    // The old repository keys are aliases (DD-149); a name every object has is no alias.
+    expect(adrKeyWarnings(adr('').replace('projects: [koine]', 'projects: [koine, casxi-build, constructor, toString]'), PAGE)).toEqual([
+      'ADR-0099: front matter projects names an unknown project constructor',
+      'ADR-0099: front matter projects names an unknown project toString']);
+  });
+
   it('reads a code table only from a link to a section, and the keys only from the 仓库键 sentence', () => {
     const krepi = '| `docs/research/krepi-target/` | `krepi` | [krepi 代码目录](../../plans/krepi-target-codes.md#代码目录) 一节 |';
     const noAnchor = rulesOf(PAGE.replace(krepi, '| `docs/research/krepi-target/` | `krepi` | [krepi 代码目录](../../plans/krepi-target-codes.md) |'));
@@ -93,6 +125,16 @@ describe('the tables of docs/governance/metadata.md', () => {
     expect(adrKeyWarnings(rel('implements'), withoutRow('| `implements` |'))).toHaveLength(1);
   });
 
+  it('knows a field of the four kinds only when the page\'s table has it', () => {
+    // D4 of koine/0.2/A00/T01: the same row added to the sample page makes the key known to the checker
+    // too (scripts/test_check_metadata.py, RulesFromThePage).
+    const fieldWarnings = (page: string) => parseDoc('docs/architecture/x.md', '---\nkind: architecture\nprojects: [krepi]\nowner: koine\n---\n\n# x\n', ctx, undefined, rulesOf(page).rules)
+      .diagnostics.filter(d => d.code === 'doc-front-matter-key').map(d => d.message);
+    expect(fieldWarnings(PAGE)).toEqual(['docs/architecture/x.md: front matter key owner is not a field of architecture']);
+    const successor = PAGE.split('\n').find(l => l.startsWith('| `successor` | 四类 |'))!;
+    expect(fieldWarnings(withRow(successor, '| `owner` | 架构 | 否 | 负责的项目 |'))).toEqual([]);
+  });
+
   it('reports a table it cannot find and checks nothing that depends on it', () => {
     const page = PAGE.replace('| 键 | 值 |\n', '| 键名 | 值 |\n');
     const { rules, diagnostics } = rulesOf(page);
@@ -120,6 +162,107 @@ describe('the tables of docs/governance/metadata.md', () => {
     expect(await readMetadataRules(missing)).toBe(got);
     expect(parseRecord(START, startRecord('owner_note: "x"\n'), ctx).diagnostics.filter(d => d.code === 'record-front-matter-key')).toEqual([]);
     expect(parseAdr(adr('reviewers: [koine]\n'), ADR_PATH, ctx).diagnostics.filter(d => d.code === 'adr-front-matter-field')).toEqual([]);
+  });
+});
+
+describe('the values of an ADR\'s status, the lifecycles and a sample record\'s event', () => {
+  // The three 值 cells of the page, as the fixture has them.
+  const STATUS = '`proposed`、`accepted`、`superseded` 或 `partially-superseded`；';
+  const LIFECYCLE = '`active`、`reference` 或 `legacy`，';
+  const EVENT = '| `event` | `sample` | `ordered`、`arrived` 或 `unboxed` |';
+  const page = (status = STATUS, lifecycle = LIFECYCLE, event = EVENT) => PAGE.replace(STATUS, status).replace(LIFECYCLE, lifecycle).replace(EVENT, event);
+  const DOCUMENTS = readFileSync(new URL('../fixtures/lib/documents.md', import.meta.url), 'utf8');
+
+  /** An ADR whose front matter gives `status` and whose 状态 bullet reads as accepted. */
+  const adrWith = (status: string) => adr('').replace('status: accepted', `status: ${status}`);
+  const SAMPLE = 'progress/history/kyto/2026-11-12-cm5-unboxing.md';
+  /** A sample record whose H1 names no event: the event can only come from the front matter. */
+  const sample = (event: string) => `---\nkind: sample\ndate: 2026-11-12\nsample: "CM5"\nevent: ${event}\n---\n\n# 样件记录：CM5\n`;
+  const eventOf = (event: string, text: string) => parseRecord(SAMPLE, sample(event), ctx, { rules: rulesOf(text).rules }).record!.extra.event;
+  const ARCH = 'docs/architecture/boot.md';
+  const archDoc = (lifecycle: string) => `---\nkind: architecture\nprojects: [krepi]\nlifecycle: ${lifecycle}\nsuccessor: [krepi:docs/boot.md]\n---\n\n# 启动\n`;
+
+  /** The document ARCH as the extractor reads it at a commit holding the two rules pages and the document. */
+  async function archAt(metadata: string, lifecycle: string): Promise<Doc> {
+    const files = [['docs/governance/metadata.md', metadata], ['docs/governance/documents.md', DOCUMENTS], [ARCH, archDoc(lifecycle)]];
+    const blobs = new Map(files.map(([path, text], i) => [String(i + 1).padStart(40, 'b'), { path, text }]));
+    const build = {
+      key: 'casxi-build',
+      lsTree: async () => [...blobs].map(([b, f]) => ({ path: f.path, blob: b, mode: '100644' })),
+      readBlob: async (b: string) => blobs.get(b)?.text,
+      firstParentLog: async () => [],
+    } as unknown as GitRepo;
+    const snap = new Snapshot(build, SHA);
+    const at: ExtractCtx = { buildHead: SHA, build, repos: {}, infos: [], snap, src: (p, l, e, a) => snap.src(p, l, e, a) };
+    return (await extractDocs(at)).part.entities.find(e => e.id === ARCH) as Doc;
+  }
+
+  it('reads them from the start of the 值 cells, as the checker\'s enumeration does', () => {
+    const { rules, diagnostics } = rulesOf(PAGE);
+    expect(diagnostics).toEqual([]);
+    expect(rules.adrStatus!.read).toEqual(['proposed', 'accepted', 'superseded', 'partially-superseded']);
+    expect([...rules.adrStatus!.values]).toEqual(['proposed', 'accepted', 'superseded', 'partially-superseded']);
+    expect(rules.lifecycle!.read).toEqual(['active', 'reference', 'legacy']);
+    expect([...rules.lifecycle!.values]).toEqual(['active', 'reference', 'legacy']);
+    expect(rules.sampleEvent!.read).toEqual(['ordered', 'arrived', 'unboxed']);
+    expect([...rules.sampleEvent!.values]).toEqual(['ordered', 'arrived', 'unboxed']);
+    // Values joined by 、 or 或 at the very start of the cell; what follows is not read.
+    expect(enumeration('`a`、`b` 或 `c`；合并时为 `d`')).toEqual(['a', 'b', 'c']);
+    expect(enumeration('`a`或`b`')).toEqual(['a', 'b']);
+    expect(enumeration('`a`，`b`')).toEqual(['a']);
+    expect(enumeration('取 `a` 或 `b`')).toEqual([]);
+  });
+
+  it('writes an ADR\'s front matter status only when the page gives the value', () => {
+    expect(parseAdr(adrWith('superseded'), ADR_PATH, ctx, rulesOf(PAGE).rules).adr.status).toBe('superseded');
+    const without = parseAdr(adrWith('superseded'), ADR_PATH, ctx, rulesOf(page('`proposed`、`accepted` 或 `partially-superseded`；')).rules);
+    // The 状态 bullet gives the status instead.
+    expect(without.adr.status).toBe('accepted');
+    expect(without.diagnostics.filter(d => d.code === 'adr-front-matter-field').map(d => d.message)).toEqual([
+      'ADR-0099: front matter status "superseded" is not one of proposed, accepted, partially-superseded']);
+  });
+
+  it('gives a document the lifecycle of its field only when the page gives the value', async () => {
+    expect(await archAt(PAGE, 'legacy')).toMatchObject({ category: 'architecture', lifecycle: 'legacy', successor: ['krepi:docs/boot.md'] });
+    const without = await archAt(page(STATUS, '`active` 或 `reference`，'), 'legacy');
+    // The category's default instead, and no successors (they belong to a legacy document).
+    expect([without.category, without.lifecycle, without.successor]).toEqual(['architecture', 'active', undefined]);
+    // The categories' defaults are the page's values too: with active taken out, neither the field
+    // nor the architecture category's default gives it.
+    expect((await archAt(page(STATUS, '`reference` 或 `legacy`，'), 'active')).lifecycle).toBeUndefined();
+  });
+
+  it('writes a sample record\'s front matter event only when the page gives the value', () => {
+    expect(eventOf('unboxed', PAGE)).toBe('unboxed');
+    expect(eventOf('unboxed', page(STATUS, LIFECYCLE, '| `event` | `sample` | `ordered` 或 `arrived` |'))).toBeUndefined();
+    expect(eventOf('arrived', page(STATUS, LIFECYCLE, '| `event` | `sample` | `ordered` 或 `arrived` |'))).toBe('arrived');
+  });
+
+  it('reports a value outside the model\'s type as an error and writes it into no entity', async () => {
+    const odd = page('`proposed`、`accepted`、`withdrawn` 或 `superseded`；', '`active`、`retired` 或 `legacy`，', '| `event` | `sample` | `ordered`、`returned` 或 `unboxed` |');
+    const { rules, diagnostics } = rulesOf(odd);
+    expect(diagnostics.map(d => [d.level, d.code, d.message])).toEqual([
+      ['error', 'metadata-value-untyped', 'docs/governance/metadata.md: status value withdrawn is not in the model\'s type (shared/model.ts); it is not written into any entity'],
+      ['error', 'metadata-value-untyped', 'docs/governance/metadata.md: event value returned is not in the model\'s type (shared/model.ts); it is not written into any entity'],
+      ['error', 'metadata-value-untyped', 'docs/governance/metadata.md: lifecycle value retired is not in the model\'s type (shared/model.ts); it is not written into any entity'],
+    ]);
+    expect(diagnostics.map(d => d.src?.line)).toEqual([PAGE.split('\n').findIndex(l => l.startsWith('| `status` | 是 |')) + 1,
+      PAGE.split('\n').indexOf(EVENT) + 1, PAGE.split('\n').findIndex(l => l.startsWith('| `lifecycle` |')) + 1]);
+    // Read as the page gives them (the comparison of the two parsers sees them), written only when typed.
+    expect(rules.adrStatus!.read).toEqual(['proposed', 'accepted', 'withdrawn', 'superseded']);
+    expect([...rules.adrStatus!.values]).toEqual(['proposed', 'accepted', 'superseded']);
+    expect(parseAdr(adrWith('withdrawn'), ADR_PATH, ctx, rules).adr.status).toBe('accepted');
+    expect(eventOf('returned', odd)).toBeUndefined();
+    expect((await archAt(odd, 'retired')).lifecycle).toBe('active');
+    expect((await archAt(odd, 'legacy')).lifecycle).toBe('legacy');
+  });
+
+  it('reads none of a key whose row gives no values, and says so', () => {
+    const { rules, diagnostics } = rulesOf(page(STATUS, LIFECYCLE, '| `event` | `sample` | 见正文 |'));
+    expect(diagnostics.map(d => [d.level, d.code, d.message])).toEqual([
+      ['warning', 'metadata-rules-unread', 'docs/governance/metadata.md: the table of record keys by kind gives no values of event; front matter event is not read']]);
+    expect(rules.sampleEvent).toBeUndefined();
+    expect(eventOf('unboxed', page(STATUS, LIFECYCLE, '| `event` | `sample` | 见正文 |'))).toBeUndefined();
   });
 });
 

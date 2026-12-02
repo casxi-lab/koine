@@ -52,6 +52,7 @@ describe('helpers', () => {
     expect(expandFindingRange('UD-04', '06')).toEqual(['UD-04', 'UD-05', 'UD-06']);
     expect(expandFindingRange('OD-K02', 'OD-K04')).toEqual(['OD-K02', 'OD-K03', 'OD-K04']);
     expect(expandFindingRange('KD-10', 'CD-12')).toEqual(['KD-10', 'CD-12']);
+    expect(expandFindingRange('OD-D99', 'OD-D101')).toEqual(['OD-D99', 'OD-D100', 'OD-D101']);
     expect([cjkNumber('一'), cjkNumber('十'), cjkNumber('十二'), cjkNumber('二十二'), cjkNumber('七十'), cjkNumber('一百零五'), cjkNumber('x')])
       .toEqual([1, 10, 12, 22, 70, 105, undefined]);
   });
@@ -96,6 +97,13 @@ describe('helpers', () => {
     // koine is casxi-build renamed (casxi-build ADR-0054): its references keep the casxi-build ids.
     expect(parseArtifactRef('koine@0123abc:plans/koine.md')).toMatchObject({ repo: 'casxi-build', sha: '0123abc', path: 'plans/koine.md' });
     expect(scanRefs('koine#470 与 koine@0123abcd').map(r => r.id)).toEqual(['casxi-build#470', 'casxi-build@0123abc']);
+  });
+
+  it('scans three-digit owner-decision ids whole, not four-digit ones (OD-D108)', () => {
+    // shared/ids.ts RE_OD: OD-D104 is one id, not OD-D10 followed by 4; OD-D1000 is none.
+    const ods = (text: string) => scanRefs(text).filter(r => r.kind === 'owner-decision').map(r => r.id);
+    expect(ods('OD-D104、`OD-D99` 与 OD-K05')).toEqual(['OD-D104', 'OD-D99', 'OD-K05']);
+    expect(ods('OD-D1000 与 OD-D1')).toEqual([]);
   });
 
   it('detects kinds in the survey order', () => {
@@ -401,6 +409,20 @@ describe('front matter', () => {
     expect(parseRecord(r.id, text, ctx, HINTS).diagnostics.map(d => d.code)).toEqual(['record-front-matter-differs']);
   });
 
+  it('takes a batch number from the front matter only: no record-batch-missing (TS-09)', () => {
+    // A close record whose H1 and header have no batch number reports it; with `batch` in the
+    // front matter the record has its number and the info is withdrawn.
+    const { r, codes } = record('krepi__2026-11-04-f00-t01-close.md');
+    expect(codes).toContain('record-batch-missing');
+    const text = `---\nkind: close\ndate: 2026-11-04\ntask: krepi/0.1/F00/T01\nbatch: 1\ncriteria_checked: [D1, D2, D3, D4, D5, D6]\ncloses: true\n---\n\n${fixture('krepi__2026-11-04-f00-t01-close.md')}`;
+    const { record: f, diagnostics } = parseRecord(r.id, text, ctx, WITH_RULES);
+    expect(f!.batch).toBe(1);
+    expect(f!.fieldConfidence.batch).toBe('front-matter');
+    expect(diagnostics.map(d => d.code)).not.toContain('record-batch-missing');
+    // Front matter without `batch` leaves the info.
+    expect(parseRecord(r.id, text.replace('batch: 1\n', ''), ctx, WITH_RULES).diagnostics.map(d => d.code)).toContain('record-batch-missing');
+  });
+
   it('accepts criteria_reopened, a plan-change key of the metadata rules (2026-11-15)', () => {
     const { r } = record('krepi__2026-11-11-f04-t08-batch1.md');
     const text = `---\nkind: plan-change\ndate: 2026-11-15\ntasks: [kyto/0.1/M00/T00]\ncriteria_reopened:\n  - {task: kyto/0.1/M00/T00, after_batch: 2, criteria: [D2, D3]}\n---\n\n# 计划变更\n`;
@@ -429,6 +451,26 @@ describe('front matter', () => {
     expect(parseContextEntry('koine@0123abcd:plans/koine.md')).toEqual({ entry: 'koine@0123abcd:plans/koine.md', repo: 'casxi-build', rev: '0123abcd', path: 'plans/koine.md' });
     expect(parseContextEntry('./plans/koine.md#x')).toEqual({ entry: './plans/koine.md#x', repo: 'casxi-build', path: 'plans/koine.md', anchor: 'x' });
     expect(parseContextEntry('krepi@e099b40:././docs/x.md')).toEqual({ entry: 'krepi@e099b40:././docs/x.md', repo: 'krepi', rev: 'e099b40', path: 'docs/x.md' });
+  });
+
+  it('splits the lines a context entry names from its path (DD-145)', () => {
+    // koine's own files pinned, under both keys: koine's repository at that commit.
+    expect(parseContextEntry('koine@4b001855:atlas/slice/main.ts:472–485')).toEqual({
+      entry: 'koine@4b001855:atlas/slice/main.ts:472–485', repo: 'casxi-build', rev: '4b001855', path: 'atlas/slice/main.ts', line: 472, endLine: 485,
+    });
+    expect(parseContextEntry('casxi-build@0123abcd:plans/koine.md:7')).toEqual({
+      entry: 'casxi-build@0123abcd:plans/koine.md:7', repo: 'casxi-build', rev: '0123abcd', path: 'plans/koine.md', line: 7, endLine: 7,
+    });
+    // Another repository's file, the range written with `-`.
+    expect(parseContextEntry('kyto@855423c:tools/boards/raspberry-pi-5.toml:121-364')).toEqual({
+      entry: 'kyto@855423c:tools/boards/raspberry-pi-5.toml:121-364', repo: 'kyto', rev: '855423c', path: 'tools/boards/raspberry-pi-5.toml', line: 121, endLine: 364,
+    });
+    // Not lines: an anchor too (the check rejects both), a line 0, a descending range.
+    for (const entry of ['krepi@e099b40:docs/x.md:3#a', 'krepi@e099b40:docs/x.md:0', 'krepi@e099b40:docs/x.md:9–3']) {
+      const e = parseContextEntry(entry);
+      expect(e.line).toBeUndefined();
+      expect(e.path).toBe(entry.slice('krepi@e099b40:'.length).replace(/#.*$/, ''));
+    }
   });
 
   it('takes the kinds from the rules page: step is one, ledger is derived, not a front matter value', () => {
@@ -692,6 +734,16 @@ describe('attribution', () => {
       '- 发现：KD-16、KD-25 已处置，从发现登记删去；KD-12 由本记录删去。',
     ]);
     expect(r.resolves).toEqual(['KD-12', 'KD-16', 'KD-25', 'OD-M01']);
+  });
+
+  it('reads three-digit owner-decision ids and ranges across two and three digits, not four-digit ones (OD-D108)', () => {
+    // FINDING_ID: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+    const { r } = parse('koine/2026-11-28-x.md', [
+      '# 维护记录', '',
+      '- 发现：OD-D99–OD-D101 已处置，从待负责人决定删去；OD-D104 由本记录删去。',
+      '- 发现：OD-D1000 已处置。',
+    ]);
+    expect(r.resolves).toEqual(['OD-D99', 'OD-D100', 'OD-D101', 'OD-D104']);
   });
 
   it('another project or task that opens the clause registers there, not the record', () => {

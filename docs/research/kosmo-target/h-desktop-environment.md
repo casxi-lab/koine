@@ -1,8 +1,15 @@
+---
+kind: research
+date: 2026-11-09
+baseline: [kosmo@deecfee]
+codes: [H01, H02, H03, H04, H05, H06, H07, H08, H09, H10, H11, H12, H13, H14, H15, H16, H17]
+---
+
 # kosmo 目标域 H：桌面环境与系统界面
 
 整理日期：2026-11-09（America/Los_Angeles）。本文展开 [kosmo 目标全集](../../../plans/kosmo-target-scope.md) 中 H 域的代码 H01–H17，每个代码一节，按功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项写。本文是候选研究，不代表方案已被采纳或任何功能已验收；负责人已定的事项注明出处：“方向 n”指负责人 2026-11-08 在对话中给出的五个方向，“A6 子项 (i) 的 (a)”“B56”一类题号指负责人 2026-11-09 对研究问题清单 A 组与 B 组的回答（B 组 74 条整体按推荐默认接受），这些回答随 ADR-0033（`docs/decisions/0033-kosmo-long-term-plan.md`）入库，负责人已定的事项以它为准；标“设计定，随 ADR-0033 审阅”的是设计阶段自定、交负责人审阅的事项；其余写作“研究的推荐”的只是推荐，由写明的任务或实例化时决定；写作“判断”的是整理者的判断。代码的名称与版本落点以目标全集为准，“版本落点”一项照录目标全集的部分与版本，另注明 0.1 的承接任务（以 [0.1 阶段计划](../../../plans/kosmo-0.1.md) 为准）与设计相对研究推导的调整。跨域的读法与共同先例见共用约定 `docs/research/kosmo-target-foundations.md`。
 
-内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；实现仓库写作 `kosmo:路径:行`（kosmo main@`deecfee`）。外部资料按代码分组列在文末参考文献，原研究标“未核实”“未核对”“检索摘要”或“二手”的照样保留，不升级成事实。代码块中的 Rust 形状是研究草图，用来说明接口的粒度，不是设计；名称都是拟定。实现现状：kosmo main@`deecfee` 只有文档、logo、提交钩子与 `xtask/` 的 `cargo xtask check`，本域没有任何代码。
+内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对（本段内部引用的写法与读法只管 2026-11-28 之前已有的引文；此后新写的不论引哪个仓库都逐处钉提交，见共用约定的[出处、题号与核对标注](../kosmo-target-foundations.md#出处题号与核对标注)），引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；实现仓库写作 `kosmo:路径:行`（kosmo main@`deecfee`）。外部资料按代码分组列在文末参考文献，原研究标“未核实”“未核对”“检索摘要”或“二手”的照样保留，不升级成事实。代码块中的 Rust 形状是研究草图，用来说明接口的粒度，不是设计；名称都是拟定。实现现状：kosmo main@`deecfee` 只有文档、logo、提交钩子与 `xtask/` 的 `cargo xtask check`，本域没有任何代码。
 
 ## 域概览
 
@@ -24,7 +31,7 @@ H 域不在 GUI 可信基内。负责人 2026-11-09 已定（A6 子项 (i) 的 (
 对整个域有约束的负责人决定：
 
 - 负责人 2026-11-09 已定（A6 子项 (i) 的 (a)）：外壳的结构如上；`desktop/` 不依赖服务器 crate。A6 子项 (iii) 的 (a)：受限模式的标示是屏幕保留区，由可信核心以预渲染位图绘制，附 krepi 给出的策略摘要短码。
-- 负责人 2026-11-09 已定（A8 的 (c)，已由 casxi-build PR #263 登记为已定输入）：`plans/krepi-id-migration.md:925`「短按经 kosmo 服务器，取消焦点内的作业；输入设备服务的配置中登记的保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，服务器无响应时仍有效。长按时长与紧急动作在测量之前由负责人定。」
+- 负责人 2026-11-09 已定（A8 的 (c)，已由 casxi-build PR #263 登记为已定输入）：`casxi-build@51cefbdc:plans/krepi-id-migration.md:925`「短按经 kosmo 服务器，取消焦点内的作业；输入设备服务的配置中登记的保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，服务器无响应时仍有效。长按时长与紧急动作在测量之前由负责人定。」
 - 负责人 2026-11-09 已定（A2 的 (b)）：0.1 在框架地基与一行计算器之上另含桌面环境策略核心；按 ADR-0033 决策 7，结构甲原 0.2 的外壳特权扩展、首个窗口策略、外壳骨架、切换与停止入口的模型、状态区与通知前移进 0.1，0.2 承接窗口模型与外壳特权协议的余下部分与桌面环境协议。
 - 负责人 2026-11-09 已定（B48）：设置、设备管理、文件浏览等是 kosmo 仓库中用公开框架写的第一方应用；可信路径部分的位置按 A6 子项 (i)。B50：R04 时的第一屏外壳是单应用全屏、应用切换、全局停止与切换入口、状态行。B56：设置、通知与系统对话框的服务落点（输入类设置的权威在 kosmo 显示服务器，背光的机制与自动休眠的执行在 krepi 电源服务、亮度与熄屏的策略在 kosmo，持久化走 krepi 文件服务的系统配置区，通知队列与系统对话框由外壳提供，powerbox 用 krepi 已有的 capability 转授）。B57：先不设锁屏与账户，受限模式不是锁屏。B58：受限模式进出时清空系统剪贴板、受限期间抑制应用通知、截屏须策略允许并带标记。B09：设备管理与受限模式界面（H09、H10）排在与 krepi 0.3 配对的 0.5。
 - 负责人 2026-11-09 已定（B26）：桌面环境协议是显示协议（IF-23）的外壳扩展，不另设接口编号；B27：IF-11 的参与方加 ui，因为外壳直接消费应用登记与生命周期。
@@ -59,24 +66,24 @@ H 域不在 GUI 可信基内。负责人 2026-11-09 已定（A6 子项 (i) 的 (
 
 “外壳”在本文指 kosmo 桌面环境的外壳进程 `kosmo-shell`。它是建在 kosmo 框架上的应用，用的是第三方应用同样能用的公开框架（B48 对系统应用的要求同样适用于外壳的界面）；它又是显示服务器的特权客户端，经显示协议的外壳特权扩展（S16）发出布局请求、显隐与层次、焦点转移，并收到新视图、焦点变化、全局键与客户端生命周期的报告。外壳不合成像素、不路由输入、不持焦点代次、不执行使用限制：这些分别在 kosmo 显示服务器的可信核心与 krepi 的服务入口。外壳崩溃时，应用的 surface、焦点代次与可信标示都在服务器里，不随外壳消失。
 
-与现有文字的关系：`docs/architecture/microkernel.md:52` 已按新定位把外壳单列为一个保护域：「外壳重启重建界面；文档/作业不依赖外壳」；`docs/architecture/application-platform.md:63`「生命周期的机制在 krepi，启动、切换与生命周期的呈现在 kosmo 的外壳」。
+与现有文字的关系：`casxi-build@51cefbdc:docs/architecture/microkernel.md:52` 已按新定位把外壳单列为一个保护域：「外壳重启重建界面；文档/作业不依赖外壳」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:63`「生命周期的机制在 krepi，启动、切换与生命周期的呈现在 kosmo 的外壳」。
 
 ### 其他约定
 
 - **呈现与执行分开。** 使用限制、作业的停止、文档的保存、更新的校验都由 krepi 的服务执行，外壳只呈现结论与发起请求：`kosmo:AGENTS.md:23`「Usage restrictions are enforced by krepi services. kosmo shows them; hiding a」；`kosmo:docs/scope.md:54`「hiding a menu entry in kosmo is not a restriction」。界面上被禁用的项要写明原因，真正的拒绝在服务入口。
-- **状态如实。** 界面上的每个状态都取自执行它的服务的结论，不由外壳推断：“已保存”只对应耐久等级（`docs/architecture/microkernel.md:153`「必须区分写请求完成、原子可见替换和掉电后持久保存」），结果未知时如实报告“未确认”，更新的签名与防回滚只显示 krepi 的判定，电量只显示电源服务给的值。
-- **身份取自认证端点。** 外壳显示的应用名、通知的来源、对话框的请求方，都取自显示服务器会话的认证身份与应用登记，不取客户端自报的字符串（`docs/architecture/application-platform.md:41`「调用者身份来自认证端点，不能信任消息自报 AppId」）。
+- **状态如实。** 界面上的每个状态都取自执行它的服务的结论，不由外壳推断：“已保存”只对应耐久等级（`casxi-build@51cefbdc:docs/architecture/microkernel.md:153`「必须区分写请求完成、原子可见替换和掉电后持久保存」），结果未知时如实报告“未确认”，更新的签名与防回滚只显示 krepi 的判定，电量只显示电源服务给的值。
+- **身份取自认证端点。** 外壳显示的应用名、通知的来源、对话框的请求方，都取自显示服务器会话的认证身份与应用登记，不取客户端自报的字符串（`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「调用者身份来自认证端点，不能信任消息自报 AppId」）。
 - **外壳不跑第三方代码，替他人渲染的内容有界。** 外壳进程不加载应用提供的扩展、脚本或插件；应用经协议交给外壳的文字（通知正文、状态项、对话框参数）有字形数与字节上限，只允许有限的字符类别，用与其他界面相同的文字栈渲染，并对这条路径做模糊测试。研究的依据是 GNOME Shell 扩展与外壳同进程运行、崩溃的扩展会让外壳一起崩溃的教训，以及 iOS SpringBoard 因一段特定字符串的渲染缺陷崩溃并重启的实例。
 - **焦点代次。** 焦点代次由服务器的可信核心持有（K04），外壳只能经特权扩展请求焦点转移，不能复位代次。系统模态对话框出现与消失时代次各加一，出现之前按下、之后才到达的按键带着旧代次，被丢弃，不能“确认”对话框。
 - **层次。** 视图树的层次固定为背景、应用、外壳、覆盖、可信五层（`kosmo/0.1/F08/T01` D2）；应用的 surface 被裁剪在自己的层与矩形内，外壳的系统界面在外壳层，可信层只属可信核心。裁剪由服务器执行，不靠客户端配合。
 - **键盘为主、可达。** 1.0 的原生应用只用按键（负责人 2026-11-09 已定，B55）。每个系统界面的每个动作都能只用按键完成；“从主屏出发每个可聚焦元素都能经有限次按键到达，并能经返回键回到上一层”是对视图模型可检查的图性质（研究的推荐）。
 - **分辨率无关。** 产品屏未选（`kyma/0.1/F00/T00`），系统界面按尺寸区间设计，在 $320 \times 240$、 $480 \times 320$、 $800 \times 480$ 与开发显示几种尺寸上检查；每个系统界面在最大字号下要有可用的布局（截断或滚动）。
-- **确定性与时间注入。** 所有超时、长按、探测、动画与时钟显示都经注入的时钟（`plans/kosmo.md:191`「截止时间经注入的时钟读取」）；同一事件脚本两次运行，视图模型记录与合成摘要逐字节相同；像素金样冻结时钟或裁掉易变区。
+- **确定性与时间注入。** 所有超时、长按、探测、动画与时钟显示都经注入的时钟（`casxi-build@51cefbdc:plans/kosmo.md:191`「截止时间经注入的时钟读取」）；同一事件脚本两次运行，视图模型记录与合成摘要逐字节相同；像素金样冻结时钟或裁掉易变区。
 - **有界。** 任务列表、通知队列、对话框嵌套、状态项与外壳重启次数都有上限；超限时按写定的规则丢弃或拒绝，并计数。
 - **测试分层（研究的推荐）。** 第 1 层是策略纯函数（布局、层次、焦点决定、停止分级、通知限流）的单元测试；第 2 层是状态机的模型测试（打开、关闭、切换、弹出、崩溃、重启、受限模式切换的随机序列，加各代码列出的不变量）；第 3 层是事件脚本到视图模型记录的金样；第 4 层是只对代表性界面、少数尺寸与主题取的像素金样；第 5 层是故障注入（应用卡死与崩溃、服务以新 epoch 重启、外壳崩溃与崩溃循环）；QEMU 与 Pi 5 上的重放属于 krepi 的收据，kosmo 的门只引用（负责人 2026-11-09 已定，B07）。
-- **主机运行不能证明什么。** `docs/architecture/application-platform.md:119`「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试」。具体到本域：主机运行不证明保留停止键在服务器卡住时有效（那是 krepi 输入驱动的行为），不证明输入到呈现的时延与满载下的调度份额，不证明受限标示在产品屏上的可见性。
+- **主机运行不能证明什么。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试」。具体到本域：主机运行不证明保留停止键在服务器卡住时有效（那是 krepi 输入驱动的行为），不证明输入到呈现的时延与满载下的调度份额，不证明受限标示在产品屏上的可见性。
 - **验证等级。** H 域的外壳与系统界面按组件取 A0 或 A1；外壳特权扩展属于 S16，0.1 为 A1。受信部分的状态（停止与切换入口、受限模式进出的确认、授权对话框的授权逻辑）并入可信核心的“可信标示区与受信界面的状态”，0.5 做到 A2（负责人 2026-11-09 已定，A6 子项 (ii) 的 (a)）。
-- **三种“会话”分开写。** 设备会话是外壳从开机到关机的生命期加可恢复的导航状态（H11）；文档会话是作业的归属（`docs/architecture/application-platform.md:77`「作业由应用/文档会话持有，页面销毁后按明确的后台策略继续或取消」）；Scratchpad 会话独立（`docs/architecture/application-platform.md:103`「Scratchpad 使用独立会话，可显式复制为文档并处理变量冲突」）。另有显示协议的会话（S03），它是客户端与服务器之间的连接，不是使用者概念。
+- **三种“会话”分开写。** 设备会话是外壳从开机到关机的生命期加可恢复的导航状态（H11）；文档会话是作业的归属（`casxi-build@51cefbdc:docs/architecture/application-platform.md:77`「作业由应用/文档会话持有，页面销毁后按明确的后台策略继续或取消」）；Scratchpad 会话独立（`casxi-build@51cefbdc:docs/architecture/application-platform.md:103`「Scratchpad 使用独立会话，可显式复制为文档并处理变量冲突」）。另有显示协议的会话（S03），它是客户端与服务器之间的连接，不是使用者概念。
 - **版本的读法。** 版本落点照目标全集。与 krepi 0.4、kalyx 0.7 配对的两版次序浮动（负责人 2026-11-09 已定，B05），H 域没有落在这两版的部分。
 
 ## 子功能
@@ -90,7 +97,7 @@ H01 是外壳进程本身与它在设备上的第一个形态：
 1. **外壳进程。** `kosmo-shell` 建在框架上，经 `kosmo-sdk` 与 `kosmo-client` 连接显示服务器，作为特权客户端取得外壳层的视图（ShellView），在其中绘制自己的系统界面：状态区（H06）、主屏与启动器（H03）、切换器（H04）、停止与切换入口的非受信部分（H05）、通知（H07）、系统对话框（H14）与生命周期的呈现（H15）。外壳经特权扩展向窗口策略模块发出放置与焦点请求，策略模块在服务器进程内执行（S16、H02）。
 2. **第一屏外壳。** 负责人 2026-11-09 已定（B50）：R04 时设备上的外壳是单应用全屏、应用切换、全局停止与切换入口、状态行；分屏多区域等 krepi 0.3 的文档服务与流程 1。外壳给 Scratchpad 一个全局快捷键（负责人 2026-11-09 已定，B47：Scratchpad 是计算器的无文档模式）。
 3. **外壳的故障边界。** 外壳崩溃时应用照常运行、照常显示：应用的 surface 在服务器的视图树里，停止键短按由服务器截获（K05），受信呈现由服务器自绘（H05）。外壳由 supervisor 重启后，以新的特权会话连接服务器，取回外壳层，从服务器报告的视图列表与自己的会话存储（H11）重建界面；反过来，服务器重启时，外壳与其他客户端一样经 S14 的客户端恢复按新 epoch 重连。
-4. **外壳的边界。** 外壳不加载第三方代码，不读应用的像素与输入（应用的输入由服务器按焦点直接投递给应用），不推断服务状态。研究的推荐另有一条：外壳重启的次数设上限，超过后进入只有停止、关机与重启三项的最小回退界面，避免崩溃循环；最小回退界面由外壳的一个独立入口还是由服务器自绘，交承接任务定。服务器本身不在时，屏幕由 krepi 的显示设备服务保留最后一帧，krepi 0.3 阶段门之前另有 krepi 的最小恢复客户端作为显示设备服务的第二持有者（`plans/krepi-id-migration.md:924`「只显示预渲染位图与状态码，不接输入、不做排版」），这不属于外壳。
+4. **外壳的边界。** 外壳不加载第三方代码，不读应用的像素与输入（应用的输入由服务器按焦点直接投递给应用），不推断服务状态。研究的推荐另有一条：外壳重启的次数设上限，超过后进入只有停止、关机与重启三项的最小回退界面，避免崩溃循环；最小回退界面由外壳的一个独立入口还是由服务器自绘，交承接任务定。服务器本身不在时，屏幕由 krepi 的显示设备服务保留最后一帧，krepi 0.3 阶段门之前另有 krepi 的最小恢复客户端作为显示设备服务的第二持有者（`casxi-build@51cefbdc:plans/krepi-id-migration.md:924`「只显示预渲染位图与状态码，不接输入、不做排版」），这不属于外壳。
 
 **示例**
 
@@ -129,14 +136,14 @@ pub fn step(state: &ShellState, event: ShellEvent) -> (ShellState, Vec<ShellEffe
 **前置条件**
 
 - S16 的特权扩展 v0 与窗口策略模块的首个策略、S03 的会话与角色、S05 的视图树（均 0.1）；框架的应用模型（W13）与客户端库（`kosmo-client`，`kosmo/0.1/F08/T04`）；计算器作为服务器的第一个客户端（`kosmo/0.1/F07/T01`）。
-- 设备上的第一屏（0.4）：krepi 0.2「文档与 GUI 桥接」的静态应用登记与生命周期处置（`plans/krepi-target-scope.md:290`「静态应用登记、服务名册与 epoch、生命周期处置」）；IF-11 的参与方含 ui（B27）；设备端口与集成入口（I08、I09）；开发显示与 USB 键盘。
-- 产品形态：kyma 的屏幕与键盘选型（`kyma/0.1/F00/T00`、`kyma/0.1/F00/T01`），尤其 `plans/kyma-0.1.md:61`「键数与布局（含修饰键与取消键的位置）」，决定 home、切换与停止键的位置。
+- 设备上的第一屏（0.4）：krepi 0.2「文档与 GUI 桥接」的静态应用登记与生命周期处置（`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`「静态应用登记、服务名册与 epoch、生命周期处置」）；IF-11 的参与方含 ui（B27）；设备端口与集成入口（I08、I09）；开发显示与 USB 键盘。
+- 产品形态：kyma 的屏幕与键盘选型（`kyma/0.1/F00/T00`、`kyma/0.1/F00/T01`），尤其 `casxi-build@51cefbdc:plans/kyma-0.1.md:61`「键数与布局（含修饰键与取消键的位置）」，决定 home、切换与停止键的位置。
 
 **工程要点**
 
 - 外壳的状态不含应用的指针或句柄，只含任务标识、视图标识（带代次）与导航位置；外壳重启后可以从服务器报告与会话存储重建。
 - `desktop/` 不依赖 `display/` 的服务器 crate（布局检查有负例，`kosmo/0.1/F09/T00` D4）；外壳与服务器之间只有特权扩展这一条协议，同进程部署时也一样。
-- 外壳属于 GUI 与控制一类的调度：`docs/architecture/microkernel.md:123`「GUI/input/control 类也有有限份额」，后台计算满载时外壳仍有份额（CAP-23）。
+- 外壳属于 GUI 与控制一类的调度：`casxi-build@51cefbdc:docs/architecture/microkernel.md:123`「GUI/input/control 类也有有限份额」，后台计算满载时外壳仍有份额（CAP-23）。
 - 外壳的绘制与普通应用一样只读视图模型；状态行每分钟一次的时钟更新只提交几十像素的更新区域。
 - 外壳特权扩展的线格式按级 2 评审（B26、B74，属 S16）。
 
@@ -210,7 +217,7 @@ pub trait WindowPolicy {                       // kosmo-wm 中的策略模块，
 
 - 0.1：S05 的视图树与栈序、S16 的特权扩展 v0；外壳骨架（H01）。
 - 0.2：多 surface 与覆盖层（W11）、两级焦点（K06）、菜单与对话框控件（C03）、外壳特权协议的定稿与桌面环境协议（S16、H16）。
-- 页内分区的实现：N08 的页面布局与 W12 的跨进程区域（0.5），以 krepi 0.3 的文档服务与流程 1 为前提（`plans/krepi-target-scope.md:374`「定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开」）。
+- 页内分区的实现：N08 的页面布局与 W12 的跨进程区域（0.5），以 krepi 0.3 的文档服务与流程 1 为前提（`casxi-build@51cefbdc:plans/krepi-target-scope.md:374`「定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开」）。
 - kyma 的产品屏（尺寸、方向、分辨率）与键盘（键数、修饰键与取消键的位置）。
 
 **工程要点**
@@ -227,7 +234,7 @@ pub trait WindowPolicy {                       // kosmo-wm 中的策略模块，
 - 尺寸矩阵上的性质测试：不重叠、不越界、系统层不被遮挡、同一输入同一放置。
 - 键盘可达性测试：对视图模型的焦点图做遍历。
 - 0.2：弹出层与对话框的事件脚本测试（打开、关闭、失焦关闭、旧代次丢弃、任务模态不挡其他任务）；像素金样只在少数尺寸上取。
-- 设备：HIL 注入的按键序列（`plans/krepi-target-scope.md:289`「注入按下、释放、重复、修饰键、长按与取消」），收据属 krepi。
+- 设备：HIL 注入的按键序列（`casxi-build@51cefbdc:plans/krepi-target-scope.md:289`「注入按下、释放、重复、修饰键、长按与取消」），收据属 krepi。
 
 **版本落点**
 
@@ -246,7 +253,7 @@ pub trait WindowPolicy {                       // kosmo-wm 中的策略模块，
 
 开机后与按 home 键时的入口：Scratchpad（另有全局快捷键，B47）、新建文档、最近文档、文档浏览（H13）、已登记的应用（第一方的计算、绘图、几何、证明与编程应用；kamp、kyklo、krino 有了以后；第三方应用）、设置（H08）、设备管理（H09）。每一项可用方向键选择，也可用数字或字母键直达；主屏同时显示状态区。启动一个应用是请 krepi 的进程管理器建立进程或激活已有任务，外壳只列出已登记的应用。主屏由外壳绘制，应用名与图标来自已登记的描述（经认证的来源），主屏不运行应用代码。
 
-应用描述因此要补齐启动器所需的显示字段。这一需求在 0.1 由对 krepi 的需求 v1 提出，并已写进与 ADR-0033 同一提交改写的应用平台文字：`docs/architecture/application-platform.md:61`「以及启动器与区域宿主需要的显示名（多语言）、图标、入口、默认打开者、提供的区域类型与应用间调用」。
+应用描述因此要补齐启动器所需的显示字段。这一需求在 0.1 由对 krepi 的需求 v1 提出，并已写进与 ADR-0033 同一提交改写的应用平台文字：`casxi-build@51cefbdc:docs/architecture/application-platform.md:61`「以及启动器与区域宿主需要的显示名（多语言）、图标、入口、默认打开者、提供的区域类型与应用间调用」。
 
 研究的推荐：主屏与启动器属于外壳、不可替换，理由是受限模式与可信入口；以后是否允许替换，在第三方应用开放时复议。
 
@@ -257,8 +264,8 @@ pub trait WindowPolicy {                       // kosmo-wm 中的策略模块，
 **理论基础**
 
 - **主屏是可信入口。** 它决定使用者以为自己在启动什么，所以名称与图标只来自登记，不来自应用运行时自报。
-- **描述不是授权。** `docs/architecture/application-platform.md:61`「描述文件不是自动授予所有权限的依据，实际授权由系统策略决定」；主屏列出一项，不等于该应用获得任何能力。
-- **错误可区分。** 启动失败（缺能力、版本不符、受限模式拒绝）按 krepi 的可区分错误呈现：`docs/architecture/application-platform.md:38`「未知操作、无权限、失效句柄、无效参数、无内存、队列满、超时、取消和应用故障须可区分」。
+- **描述不是授权。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:61`「描述文件不是自动授予所有权限的依据，实际授权由系统策略决定」；主屏列出一项，不等于该应用获得任何能力。
+- **错误可区分。** 启动失败（缺能力、版本不符、受限模式拒绝）按 krepi 的可区分错误呈现：`casxi-build@51cefbdc:docs/architecture/application-platform.md:38`「未知操作、无权限、失效句柄、无效参数、无内存、队列满、超时、取消和应用故障须可区分」。
 
 **实际应用**
 
@@ -281,7 +288,7 @@ pub enum LaunchOutcome { Started(TaskId), Activated(TaskId), FirstFrame(TaskId),
 **前置条件**
 
 - 0.1：对 krepi 的需求 v1（`kosmo/0.1/F04/T04` D1，含应用描述的显示字段：显示名、图标、入口、默认打开者、区域类型），供 krepi 0.2 前复核与实例化。
-- 0.4：krepi 0.2「文档与 GUI 桥接」的静态应用登记与服务名册（`plans/krepi-target-scope.md:290`）；IF-11 的参与方含 ui（B27）；krepi 0.2 的文档服务提供最近文档。
+- 0.4：krepi 0.2「文档与 GUI 桥接」的静态应用登记与服务名册（`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`）；IF-11 的参与方含 ui（B27）；krepi 0.2 的文档服务提供最近文档。
 - 0.5：krepi 0.3「安全生命周期」的安装登记（动态出现的应用，H12）与「存储栈」（最近文档的持久化）。
 
 **工程要点**
@@ -315,7 +322,7 @@ pub enum LaunchOutcome { Started(TaskId), Activated(TaskId), FirstFrame(TaskId),
 H04 列出打开的任务并在它们之间切换：
 
 1. **任务列表。** 文档（及其当前的问题与页面）、Scratchpad、应用与系统应用，按最近使用排序；每项显示正在运行的作业数与进度、是否有未提交的编辑、错误状态（崩溃、无响应，H15）。
-2. **切换。** 用切换键在任务间轮换，或打开切换器选择；切换是外壳的动作，应用只收到激活与失焦。切换不重建会话：`docs/architecture/application-platform.md:63`「切换页面不隐式重建会话，关闭则明确处理未保存内容、取消作业、销毁视图和回收句柄」。
+2. **切换。** 用切换键在任务间轮换，或打开切换器选择；切换是外壳的动作，应用只收到激活与失焦。切换不重建会话：`casxi-build@51cefbdc:docs/architecture/application-platform.md:63`「切换页面不隐式重建会话，关闭则明确处理未保存内容、取消作业、销毁视图和回收句柄」。
 3. **关闭任务。** 在切换器里关闭一个任务时，未提交的编辑一定先询问（H14 的关闭确认），作业按会话的后台策略继续或取消：作业属于文档会话，关闭视图不等于停止作业（`kosmo:docs/scope.md:52`「Closing a view is separate from stopping its jobs: a job belongs to the document session and continues or is cancelled according to an explicit background policy」）。
 4. **后台任务。** 后台任务不渲染、不取焦点、不收输入；它们的帧缓冲属于可丢弃的缓存。后台策略的默认值（继续、暂停或取消）由谁定，现有文字只写由任务策略决定；研究推荐在 kosmo 的生命周期设计中写定默认值，并让每个作业在提交时声明自己的后台策略、关闭视图时不改变它。
 
@@ -323,7 +330,7 @@ H04 列出打开的任务并在它们之间切换：
 
 **示例**
 
-R04 例 3 的机制版：文档 A 中一个隔离的工作进程持续输出；用户按切换键切到 Scratchpad 继续计算；切换器里文档 A 显示“运行中，输出已截断”；切回文档 A，输出有界，界面可编辑（`docs/architecture/application-platform.md:117` 的例 3：「停止按钮先请求取消，超限时终止隔离工作进程；文档源内容保留并报告终态」）。主机上的 0.1 场景：外壳托管两个计算器，切换后焦点与可见视图随之改变，焦点代次增大，切换前按下、切换后才到达的按键被丢弃，不会落到新的前台计算器上。
+R04 例 3 的机制版：文档 A 中一个隔离的工作进程持续输出；用户按切换键切到 Scratchpad 继续计算；切换器里文档 A 显示“运行中，输出已截断”；切回文档 A，输出有界，界面可编辑（`casxi-build@51cefbdc:docs/architecture/application-platform.md:117` 的例 3：「停止按钮先请求取消，超限时终止隔离工作进程；文档源内容保留并报告终态」）。主机上的 0.1 场景：外壳托管两个计算器，切换后焦点与可见视图随之改变，焦点代次增大，切换前按下、切换后才到达的按键被丢弃，不会落到新的前台计算器上。
 
 **理论基础**
 
@@ -346,17 +353,17 @@ pub struct TaskSummary { task: TaskId, kind: TaskKind /* 文档、Scratchpad、�
 pub enum SwitchCommand { Next, Previous, Open, Select(TaskId), Close(TaskId) }
 ```
 
-外壳经 IF-11 的生命周期向应用发激活、失焦、暂停、恢复、保存与关闭（`docs/architecture/application-platform.md:63`），关闭任务时按处置表执行（H15 的表）。结果：每次切换之后至多一个焦点任务；后台任务不收输入；关闭任务时作业终态唯一（`docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态」）。
+外壳经 IF-11 的生命周期向应用发激活、失焦、暂停、恢复、保存与关闭（`casxi-build@51cefbdc:docs/architecture/application-platform.md:63`），关闭任务时按处置表执行（H15 的表）。结果：每次切换之后至多一个焦点任务；后台任务不收输入；关闭任务时作业终态唯一（`casxi-build@51cefbdc:docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态」）。
 
 **前置条件**
 
 - 0.1：H01 的外壳骨架、S16 的焦点转移、K04 的焦点代次；两个计算器客户端（`kosmo/0.1/F07/T01` 的客户端装配）。
-- 0.4：krepi 0.2「文档与 GUI 桥接」的生命周期处置与服务名册（`plans/krepi-target-scope.md:290`）；Job 服务的作业摘要；会话观察 capability 的授予方式（对 krepi 的需求）。
-- 满载下的切换：krepi 0.3「多核收益与满载交互」（`plans/krepi-target-scope.md:316`「四核满载下真实 GUI 输入→呈现与取消→终态的尾延迟」）。
+- 0.4：krepi 0.2「文档与 GUI 桥接」的生命周期处置与服务名册（`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`）；Job 服务的作业摘要；会话观察 capability 的授予方式（对 krepi 的需求）。
+- 满载下的切换：krepi 0.3「多核收益与满载交互」（`casxi-build@51cefbdc:plans/krepi-target-scope.md:316`「四核满载下真实 GUI 输入→呈现与取消→终态的尾延迟」）。
 
 **工程要点**
 
-- 切换的时延（输入到呈现）按 IF-20 的关联追踪测量；满载下外壳的调度份额保证切换仍可用：`docs/product/capabilities.md:78`「计算满载时保留 GUI/输入/停止预算」。
+- 切换的时延（输入到呈现）按 IF-20 的关联追踪测量；满载下外壳的调度份额保证切换仍可用：`casxi-build@51cefbdc:docs/product/capabilities.md:78`「计算满载时保留 GUI/输入/停止预算」。
 - 后台任务挂起渲染，节省 CPU 与电量；它们的帧缓冲按 W17 计为可重建缓存，低内存时先丢。
 - 小屏上切换器不放缩略图（内存与绘制代价），只列名称、图标与状态；大屏的缩略图是增量。
 - 关闭“视图”与关闭“任务”分开：前者不停作业，后者按后台策略处理作业。
@@ -384,7 +391,7 @@ pub enum SwitchCommand { Next, Previous, Open, Select(TaskId), Close(TaskId) }
 
 任何时候都可达的一个停止入口与一个切换入口。负责人 2026-11-09 已定（A8 的 (c)）停止键的两条路径：短按经 kosmo 显示服务器，取消焦点内的作业；输入设备服务的配置中登记的保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，服务器无响应时仍有效；长按时长与紧急动作在测量之前由负责人定。按键怎样被截获、两条路径怎样去重在 K05；本代码是这两条路径与区域内停止之外的“呈现”：
 
-1. **停止的分级（研究的推荐，是 A8 (c) 的细化）。** 第 1 级是取消：短按停止键，服务器在路由之前截获，对焦点会话生成“取消焦点内作业”的请求。第 2 级是强制停止：作业未在宽限期内结束时，外壳提示“按住以强制停止”或给出“强制停止”的选项；`docs/architecture/microkernel.md:60`「超时/强制停止由 kosmo 的显示服务器（全局停止入口由服务器自绘）直接请求 supervisor 的独立控制端点……持有仅能停止其所属会话/作业的受限 capability，不依赖作业服务继续响应」。第 3 级是紧急路径：保留停止键的长按由 krepi 驱动识别，直通 root supervisor，外壳与服务器都卡住时仍有效。短按之后取消由谁执行（经 Job 服务的协作取消，或经 supervisor 的停止请求端口，由 supervisor 先请求协作取消、超限后终止隔离的工作进程），因而第 1、2 级是使用者的两次动作还是一次请求的两个阶段，由显示栈 ADR 与短按的判定点、两条路径的去重规则一起写定（ADR-0033 决策 20，≤3 个候选，负责人批准）；本代码的界面按两种结果都能呈现来写。
+1. **停止的分级（研究的推荐，是 A8 (c) 的细化）。** 第 1 级是取消：短按停止键，服务器在路由之前截获，对焦点会话生成“取消焦点内作业”的请求。第 2 级是强制停止：作业未在宽限期内结束时，外壳提示“按住以强制停止”或给出“强制停止”的选项；`casxi-build@51cefbdc:docs/architecture/microkernel.md:60`「超时/强制停止由 kosmo 的显示服务器（全局停止入口由服务器自绘）直接请求 supervisor 的独立控制端点……持有仅能停止其所属会话/作业的受限 capability，不依赖作业服务继续响应」。第 3 级是紧急路径：保留停止键的长按由 krepi 驱动识别，直通 root supervisor，外壳与服务器都卡住时仍有效。短按之后取消由谁执行（经 Job 服务的协作取消，或经 supervisor 的停止请求端口，由 supervisor 先请求协作取消、超限后终止隔离的工作进程），因而第 1、2 级是使用者的两次动作还是一次请求的两个阶段，由显示栈 ADR 与短按的判定点、两条路径的去重规则一起写定（ADR-0033 决策 20，≤3 个候选，负责人批准）；本代码的界面按两种结果都能呈现来写。
 2. **两部分的划分。** 负责人 2026-11-09 已定（A6 子项 (i) 的 (a)）：停止与切换入口的受信呈现由服务器自绘（预渲染位图，代码在 `kosmo-server`）；停止对象的选择与其余界面（“正在取消”“按住以强制停止”“已强制停止”“终态”这些提示的排版、停止的是哪个区域或哪个会话的说明）是外壳中的非受信界面。受信呈现保证：外壳卡死或崩溃时，使用者仍能看到停止已被受理。
 3. **切换入口。** 一个保留的切换键或组合键打开切换器（H04）；它是服务器截获的全局键，报告给外壳。外壳无响应时切换键怎样处理（例如由服务器呈现一个受信的“外壳无响应”提示），由显示栈 ADR 与 0.2 的 GUI 威胁模型在 K05 的服务器一段内定（研究的推荐：外壳无响应时停止仍可用，切换退化为提示）。
 4. **与区域停止的关系。** 每个运行中的作业在它的区域内有停止控件（C11），只取消这个区域的作业；全局停止作用于前台会话；两者同时到达时只产生一次取消请求（K05 写定去重规则）。三种入口的措辞要统一。
@@ -397,8 +404,8 @@ pub enum SwitchCommand { Next, Previous, Open, Select(TaskId), Close(TaskId) }
 
 - **可信路径。** TCSEC 的定义：一种让终端前的人直接与可信计算基通信的机制，只能由人或可信计算基启动，不能被不可信软件模仿。停止键与切换键就是这样的通道，所以截获在服务器的可信核心，受信呈现由服务器自绘。
 - **安全注意序列。** Windows 的 Winlogon 在启动时首先注册安全注意序列，以保证没有其他应用挂钩它（检索摘要）；内核里的保留组合键（Linux 的 SysRq 与 SAK）是同类做法（ADR-0033 决策 20 的理由）。
-- **控制通道不排在洪泛之后。** `docs/architecture/microkernel.md:60`「控制端点有预留消息/对象和 CPU 预算，不排在普通输出洪泛之后」。
-- **唯一终态。** 取消与完成竞争时只发布一个终态（`docs/architecture/application-platform.md:75`）；界面上的“已停止”只在终态到达之后显示。
+- **控制通道不排在洪泛之后。** `casxi-build@51cefbdc:docs/architecture/microkernel.md:60`「控制端点有预留消息/对象和 CPU 预算，不排在普通输出洪泛之后」。
+- **唯一终态。** 取消与完成竞争时只发布一个终态（`casxi-build@51cefbdc:docs/architecture/application-platform.md:75`）；界面上的“已停止”只在终态到达之后显示。
 
 **实际应用**
 
@@ -422,8 +429,8 @@ pub struct StopStatus { session: SessionId, target: StopTarget /* 焦点区域�
 
 - K05（短按的服务器一段、紧急路径的 kosmo 一侧）、K04（焦点会话）、S15（可信区）、S16（前台会话由窗口策略决定、由核心记录）、C11（区域停止控件）。
 - krepi：supervisor 的控制端点与只能停止所属会话的受限 capability；输入设备服务配置中的保留停止键；前台会话在显示服务器与 supervisor 之间的登记（对 krepi 的需求，[发现登记](../../../progress/projects/kosmo-0.1.md#发现登记) UD-32）。
-- 时长与阈值：`plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」；长按时长与紧急动作同样在测量之前由负责人定（A8）。
-- kyma 的键盘选型：停止键是否为独立键、在什么位置（`plans/kyma-0.1.md:61`）。
+- 时长与阈值：`casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」；长按时长与紧急动作同样在测量之前由负责人定（A8）。
+- kyma 的键盘选型：停止键是否为独立键、在什么位置（`casxi-build@51cefbdc:plans/kyma-0.1.md:61`）。
 
 **工程要点**
 
@@ -462,7 +469,7 @@ pub struct StopStatus { session: SessionId, target: StopTarget /* 焦点区域�
 - 电量与充电状态（CAP-18）；
 - 受限模式的详情入口：受限标示本身在可信区（S15），状态区只显示非受信的详情（例如“CAS 已关闭”），不能替代可信标示；
 - 修饰键与层状态（shift、alpha 等的单次与锁定）：层状态由服务器持有，变化报告给外壳（K02、K08）；
-- 焦点任务的计算设置（角度单位、精确或近似、记数法）：这些是文档设置，按焦点任务显示，不是系统设置（`docs/architecture/application-platform.md:107`「计算设置（角度/精确模式/单位等）也参与结果版本」）；
+- 焦点任务的计算设置（角度单位、精确或近似、记数法）：这些是文档设置，按焦点任务显示，不是系统设置（`casxi-build@51cefbdc:docs/architecture/application-platform.md:107`「计算设置（角度/精确模式/单位等）也参与结果版本」）；
 - 后台活动（运行中的作业数）、存储将满、过热降频、未读通知数；连接状态以后加。
 
 应用可以经桌面环境协议（H16）提供“状态项”：短文本或固定图标集中的图标，有长度上限，外壳把它们放在与系统项分开的位置，应用项不能使用系统图标集里的受限、电量与停止图标。
@@ -476,7 +483,7 @@ pub struct StopStatus { session: SessionId, target: StopTarget /* 焦点区域�
 **理论基础**
 
 - **状态区是外壳层的内容，应用画不进来。** 应用要显示状态只能经协议提供状态项，外壳按来源分区放置；这与 Qubes 用可信方绘制的边框区分来源是同一思路。
-- **只显示来源给的值。** 续航、电量与时间都只取服务给的值与估计，外壳不自己推算：`docs/product/capabilities.md:55`「TI 的续航数值不作为 casxi 指标」的同一谨慎。
+- **只显示来源给的值。** 续航、电量与时间都只取服务给的值与估计，外壳不自己推算：`casxi-build@51cefbdc:docs/product/capabilities.md:55`「TI 的续航数值不作为 casxi 指标」的同一谨慎。
 
 **实际应用**
 
@@ -494,13 +501,13 @@ pub struct StatusModel { clock: ClockItem, power: Option<PowerItem>, layers: Lay
 pub enum StatusSource { Clock, Power, Policy, Thermal, Storage, Jobs, Server /* 层状态 */, App(AppId) }
 ```
 
-外壳订阅：挂钟服务（krepi 0.2「线程化运行时、熵与挂钟」）、电源服务（krepi 0.3：`plans/krepi-target-scope.md:313`「电源管理服务：电量、充电、背光、自动休眠、低电保存关机」）、策略服务（受限模式）、热策略、存储容量、Job 服务；服务器报告层状态。结果：每次只重画变化的项，更新区域小。
+外壳订阅：挂钟服务（krepi 0.2「线程化运行时、熵与挂钟」）、电源服务（krepi 0.3：`casxi-build@51cefbdc:plans/krepi-target-scope.md:313`「电源管理服务：电量、充电、背光、自动休眠、低电保存关机」）、策略服务（受限模式）、热策略、存储容量、Job 服务；服务器报告层状态。结果：每次只重画变化的项，更新区域小。
 
 **前置条件**
 
 - 0.1：H01 的外壳骨架；模拟数据源。
 - 0.4：挂钟（设备上的时间来源未定，[发现登记](../../../progress/projects/kosmo-0.1.md#发现登记) UD-27）；Job 服务的作业摘要。
-- 0.5：kyma 的电源选型（`kyma/0.1/F00/T02`）决定电量与充电是否可读；`krepi/0.1/F01/T05` 的电源管理架构（`plans/krepi-0.1.md:249`「电源管理架构（电量、充电、背光、休眠、低电保存关机）」）；krepi 0.3 的受限模式与策略摘要短码（UD-30）。
+- 0.5：kyma 的电源选型（`kyma/0.1/F00/T02`）决定电量与充电是否可读；`krepi/0.1/F01/T05` 的电源管理架构（`casxi-build@51cefbdc:plans/krepi-0.1.md:249`「电源管理架构（电量、充电、背光、休眠、低电保存关机）」）；krepi 0.3 的受限模式与策略摘要短码（UD-30）。
 
 **工程要点**
 
@@ -613,7 +620,7 @@ pub enum NoticeEvent { Shown(NoticeId), Dismissed(NoticeId), Activated(NoticeId,
 - **入口**：存储与电源到设备管理（H09）；受限模式到 H10 的可信流程；更新到 H09。
 - **关于**：kosmo、krepi、kalyx 等组件的版本与构建标识，取自 krepi 的版本登记与 `kosmo --version`，供复现与报告缺陷。
 
-**文档与计算设置不是系统设置**：角度单位、精确或近似、记数法与显示位数按文档、问题或 Scratchpad 保存，随作业请求进入结果版本（`docs/architecture/application-platform.md:67`「请求至少携带 JobId、调用者、文档/问题作用域/单元 ID、源版本、环境版本、计算设置版本」）。设置应用只提供“新文档的默认计算设置”；应用内的计算设置由框架的设置组件编辑。
+**文档与计算设置不是系统设置**：角度单位、精确或近似、记数法与显示位数按文档、问题或 Scratchpad 保存，随作业请求进入结果版本（`casxi-build@51cefbdc:docs/architecture/application-platform.md:67`「请求至少携带 JobId、调用者、文档/问题作用域/单元 ID、源版本、环境版本、计算设置版本」）。设置应用只提供“新文档的默认计算设置”；应用内的计算设置由框架的设置组件编辑。
 
 负责人 2026-11-09 已定（B56）设置的权威：输入类设置（重复、长按、键位表、层状态）的权威在 kosmo 显示服务器；背光的机制与自动休眠的执行在 krepi 电源服务，亮度与熄屏的策略在 kosmo（S10）；持久化走 krepi 文件服务的系统配置区。设置应用只是这些服务的客户端。
 
@@ -650,7 +657,7 @@ pub trait SettingsPort {                                   // 每个拥有服务
 **前置条件**
 
 - 0.4：服务器的输入设置（K03 的参数，权威在服务器）；关于页需要 krepi 的版本登记；krepi 0.2 的挂钟。
-- 0.5：krepi 0.3「电源、热与生命周期设备」的背光与休眠（`plans/krepi-target-scope.md:313`）；亮度与熄屏的策略（S10）；krepi 0.3「存储栈」与文件服务的系统配置区（B56 中属于 krepi 的部分登记为 krepi 0.2 前复核的已定输入）；kyma 的电源选型。
+- 0.5：krepi 0.3「电源、热与生命周期设备」的背光与休眠（`casxi-build@51cefbdc:plans/krepi-target-scope.md:313`）；亮度与熄屏的策略（S10）；krepi 0.3「存储栈」与文件服务的系统配置区（B56 中属于 krepi 的部分登记为 krepi 0.2 前复核的已定输入）；kyma 的电源选型。
 - 界面语言（B59）：首个设备版本之前另定，W09 的界面语言部分在 0.4。
 
 **工程要点**
@@ -681,25 +688,25 @@ pub trait SettingsPort {                                   // 每个拥有服务
 
 **功能描述**
 
-CAP-18 的界面部分（`docs/product/capabilities.md:55`「文件组织、容量管理、电量与充电状态、背光/自动休眠、受控关机、系统升级/恢复」），是用公开框架写的第一方应用（B48）：
+CAP-18 的界面部分（`casxi-build@51cefbdc:docs/product/capabilities.md:55`「文件组织、容量管理、电量与充电状态、背光/自动休眠、受控关机、系统升级/恢复」），是用公开框架写的第一方应用（B48）：
 
 - **存储**：总容量与已用，按文档、应用、缓存与系统映像分列；删除、移动与清理可重建的缓存；配额将满的提示。
 - **电源**：电量、充电状态与电源服务给出的估计；背光与休眠的设置入口（H08）。
 - **关机与重启**：关机、重启、休眠；低电量时自动保存与关机流程的呈现。关机确认与低电流程是外壳的系统模态对话框（H14）。
 - **更新与恢复**：可用的更新、签名与版本校验的结论（来自 krepi）、安装进度、A/B 槽位的状态、回退与恢复介质的入口。
 
-所有状态必须如实：保存是否已耐久、更新是否已校验、上次关机是否正常，都以 krepi 服务的结论为准。负责人 2026-11-09 已定（B09）：krepi 0.3 阶段门对 CAP-18 的验收包含 kosmo 的界面，本代码排在与 krepi 0.3 配对的 0.5（`plans/krepi.md:65`「CAP-18、CAP-19、CAP-23 验收」）。kosmo `docs/scope.md`@`deecfee` 的能力表还没有设备管理一行，由 `kosmo/0.1/F00/T00` D1 补写为 `planned`（[发现登记](../../../progress/projects/kosmo-0.1.md#发现登记) UD-02）。
+所有状态必须如实：保存是否已耐久、更新是否已校验、上次关机是否正常，都以 krepi 服务的结论为准。负责人 2026-11-09 已定（B09）：krepi 0.3 阶段门对 CAP-18 的验收包含 kosmo 的界面，本代码排在与 krepi 0.3 配对的 0.5（`casxi-build@51cefbdc:plans/krepi.md:65`「CAP-18、CAP-19、CAP-23 验收」）。kosmo `docs/scope.md`@`deecfee` 的能力表还没有设备管理一行，由 `kosmo/0.1/F00/T00` D1 补写为 `planned`（[发现登记](../../../progress/projects/kosmo-0.1.md#发现登记) UD-02）。
 
 **示例**
 
-电量降到阈值：电源服务按 `plans/krepi-0.1.md:249`「低电保存关机的顺序写明文档保存边界、服务停止顺序与断电前的确认」所定的顺序通知外壳；外壳弹出系统模态“正在保存并关机”，请各任务提交未提交的编辑，文档服务确认后显示“已保存（耐久）”，然后电源服务断电。若某份文档的提交返回“结果未知”，外壳显示“文档 B 的最后一次保存未确认”，而不是“已保存”。再上电后，设备管理显示上次关机的类型与未确认的提交。更新页：一个更新在试运行中，健康检查失败，界面显示“已回到已确认的版本”，原因取自 krepi 的记录。
+电量降到阈值：电源服务按 `casxi-build@51cefbdc:plans/krepi-0.1.md:249`「低电保存关机的顺序写明文档保存边界、服务停止顺序与断电前的确认」所定的顺序通知外壳；外壳弹出系统模态“正在保存并关机”，请各任务提交未提交的编辑，文档服务确认后显示“已保存（耐久）”，然后电源服务断电。若某份文档的提交返回“结果未知”，外壳显示“文档 B 的最后一次保存未确认”，而不是“已保存”。再上电后，设备管理显示上次关机的类型与未确认的提交。更新页：一个更新在试运行中，健康检查失败，界面显示“已回到已确认的版本”，原因取自 krepi 的记录。
 
 **理论基础**
 
-- **存储等级分开呈现。** `docs/architecture/microkernel.md:153`「必须区分写请求完成、原子可见替换和掉电后持久保存」；`docs/architecture/microkernel.md:149`「tmpfs 不能返回“已持久保存”」。界面上的“已保存”只对应耐久等级。
-- **结果未知如实报告。** `docs/architecture/microkernel.md:101`「状态未知时返回 `outcome_unknown`，不得盲目重放」。
+- **存储等级分开呈现。** `casxi-build@51cefbdc:docs/architecture/microkernel.md:153`「必须区分写请求完成、原子可见替换和掉电后持久保存」；`casxi-build@51cefbdc:docs/architecture/microkernel.md:149`「tmpfs 不能返回“已持久保存”」。界面上的“已保存”只对应耐久等级。
+- **结果未知如实报告。** `casxi-build@51cefbdc:docs/architecture/microkernel.md:101`「状态未知时返回 `outcome_unknown`，不得盲目重放」。
 - **执行在 krepi，界面只呈现与发起。** 关机的顺序、更新的槽位与校验、容量的统计都由 krepi 定，界面把它们翻成使用者能懂的话。
-- **以真机证据验收。** `docs/product/capabilities.md:55`「断电、低电量、升级中断和恢复分别以真机证据验收」；这些证据属于 krepi 的验收，kosmo 的界面是其中一环。
+- **以真机证据验收。** `casxi-build@51cefbdc:docs/product/capabilities.md:55`「断电、低电量、升级中断和恢复分别以真机证据验收」；这些证据属于 krepi 的验收，kosmo 的界面是其中一环。
 
 **实际应用**
 
@@ -717,7 +724,7 @@ pub trait UpdatePort  { fn state(&self) -> UpdateState /* 槽位、staged、tria
 pub struct ShutdownPrepare { deadline: Instant, reason: ShutdownReason }   // 电源服务 → 外壳：请各任务提交，按截止时间报告
 ```
 
-存储经 VFS 与命名空间服务（`plans/krepi-target-scope.md:312`「VFS 与命名空间服务（层级、链接、权限元数据、多客户、挂载）」）；电源经电源管理服务（`plans/krepi-target-scope.md:313`）；更新与恢复经安全生命周期（`plans/krepi-target-scope.md:315`「A/B 只在已批准的映像之间选择、回退与恢复介质」）。外壳另需一个“关机准备”协议：电源服务发出带截止时间的准备事件，外壳请各任务提交，按截止时间报告结果。这一协议在 kosmo 一侧还没有接口（UD-16：IF-07 的参与方不含 ui），由 `krepi/0.1/F01/T05` 开工时把外壳与服务器的需求作为输入。结果：界面上的每个数值都来自服务，没有 kosmo 自己的估算。
+存储经 VFS 与命名空间服务（`casxi-build@51cefbdc:plans/krepi-target-scope.md:312`「VFS 与命名空间服务（层级、链接、权限元数据、多客户、挂载）」）；电源经电源管理服务（`casxi-build@51cefbdc:plans/krepi-target-scope.md:313`）；更新与恢复经安全生命周期（`casxi-build@51cefbdc:plans/krepi-target-scope.md:315`「A/B 只在已批准的映像之间选择、回退与恢复介质」）。外壳另需一个“关机准备”协议：电源服务发出带截止时间的准备事件，外壳请各任务提交，按截止时间报告结果。这一协议在 kosmo 一侧还没有接口（UD-16：IF-07 的参与方不含 ui），由 `krepi/0.1/F01/T05` 开工时把外壳与服务器的需求作为输入。结果：界面上的每个数值都来自服务，没有 kosmo 自己的估算。
 
 **前置条件**
 
@@ -754,12 +761,12 @@ pub struct ShutdownPrepare { deadline: Instant, reason: ShutdownReason }   // �
 
 **功能描述**
 
-CAP-19 的界面部分（`docs/product/capabilities.md:56`「可见的功能限制配置，例如关闭 CAS、程序执行或对已有文档的访问，并可核对进入/退出状态」）：
+CAP-19 的界面部分（`casxi-build@51cefbdc:docs/product/capabilities.md:56`「可见的功能限制配置，例如关闭 CAS、程序执行或对已有文档的访问，并可核对进入/退出状态」）：
 
 - **进入。** 在可信流程中选择限制项（关闭 CAS、关闭程序执行、隐藏已有文档等），确认后由 krepi 的策略服务生效；生效是否伴随重启由 krepi 定。进入的确认是外壳中的受信部分，它的状态在可信核心（A6 子项 (i)、(ii)），使用者在应用里按下的确定键不能确认进入。
 - **标示。** 负责人 2026-11-09 已定（A6 子项 (iii) 的 (a)）：屏幕保留区由可信核心以预渲染位图绘制，附 krepi 给出的策略摘要短码（S15）；本代码另有非受信的详情页，列出生效的限制与进入时间。
 - **核对。** 一个保留的核对键，按下时可信层标出当前屏幕上每个可见区域属于哪个应用与受限状态（类似 nitpicker 的 X-ray 模式，机制在 S15）；进入与退出的记录可查看，记录由 krepi 保存，界面只显示。
-- **退出。** 退出条件由 krepi 的策略决定（例如要连接电脑或经过时限），界面只呈现与引导；文档与脚本不能解除限制（`docs/architecture/application-platform.md:109`「文档不得自行解除限制，策略解除与会话恢复必须可核对」）。
+- **退出。** 退出条件由 krepi 的策略决定（例如要连接电脑或经过时限），界面只呈现与引导；文档与脚本不能解除限制（`casxi-build@51cefbdc:docs/architecture/application-platform.md:109`「文档不得自行解除限制，策略解除与会话恢复必须可核对」）。
 - **受限期间外壳的行为。** 被限制的功能在界面上显示为不可用并说明原因，但这不是限制本身；负责人 2026-11-09 已定（B58）：进入与退出时都清空系统剪贴板，受限期间抑制应用通知，截屏须策略允许并在图中带标记。B57：受限模式不是锁屏，先不设锁屏与账户。
 - **文案。** 不暗示任何考试认可：`kosmo:docs/scope.md:54`「This is a product feature and implies no approval for any examination」。
 
@@ -767,15 +774,15 @@ CAP-19 的界面部分（`docs/product/capabilities.md:56`「可见的功能限�
 
 **示例**
 
-考前，监考人请学生打开“受限模式”：学生在设置里选受限模式（进入流程的确认由受信的一方呈现，任何应用都不能把它画出来），选择“关闭 CAS 与程序执行”，确认；krepi 撤回可执行内存 capability（`docs/decisions/0020-krepi-threat-model-integrity.md:40`「supervisor 按会话、工作区或作业授予，受限模式撤回」）并在统一检查点拒绝 CAS 作业；可信区在固定位置出现“受限：CAS 关、程序执行关 · 7F3A”，其中短码由 krepi 的策略服务给出。系统剪贴板被清空，计算器的“求值”显示为禁用并写明原因。监考人怀疑某个全屏应用在伪造界面，让学生按核对键：可信层标出“当前画面：kamp；受限模式：开”。监考人对照一张写有短码与限制组合的核对单确认。
+考前，监考人请学生打开“受限模式”：学生在设置里选受限模式（进入流程的确认由受信的一方呈现，任何应用都不能把它画出来），选择“关闭 CAS 与程序执行”，确认；krepi 撤回可执行内存 capability（`casxi-build@51cefbdc:docs/decisions/0020-krepi-threat-model-integrity.md:40`「supervisor 按会话、工作区或作业授予，受限模式撤回」）并在统一检查点拒绝 CAS 作业；可信区在固定位置出现“受限：CAS 关、程序执行关 · 7F3A”，其中短码由 krepi 的策略服务给出。系统剪贴板被清空，计算器的“求值”显示为禁用并写明原因。监考人怀疑某个全屏应用在伪造界面，让学生按核对键：可信层标出“当前画面：kamp；受限模式：开”。监考人对照一张写有短码与限制组合的核对单确认。
 
 **理论基础**
 
 - **可信路径。** TCSEC 的定义（见 H05）；nitpicker 用 X-ray 模式让使用者揭示可见应用的身份以对付木马；Qubes 由可信一方给窗口画上不可伪造的边框，并把边框颜色称为信任的第一线标示，多次修补过边框伪造的漏洞（检索摘要）。
 - **失败即关闭。** Wayland 的 session-lock 要求锁屏客户端死亡时会话保持锁定，合成器不得因此解锁；对受限模式，对应的规则是可信核心重启或与策略服务失联时，标示不能显示“正常”，只能显示“受限”或“状态未知”（S15）。
 - **标示会被忽略。** Schechter 等（IEEE S&P 2007）的研究中，移除 HTTPS 标示时没有参与者因此不输入密码（检索摘要）。所以标示的设计目标是“监考者可以按程序核对”，而不是“使用者一定会注意到”（研究的判断）；本代码因此把核对程序（核对键加短码加核对单）当作界面的一部分来写。
-- **受限模式状态是 krepi 威胁模型的资产。** `docs/decisions/0020-krepi-threat-model-integrity.md:16`「A8–A10 更新状态、受限模式状态与密钥（0.3）」。
-- **执行与呈现分离。** `docs/architecture/application-platform.md:109`「受限模式必须在服务入口执行，不只隐藏 GUI 菜单」。
+- **受限模式状态是 krepi 威胁模型的资产。** `casxi-build@51cefbdc:docs/decisions/0020-krepi-threat-model-integrity.md:16`「A8–A10 更新状态、受限模式状态与密钥（0.3）」。
+- **执行与呈现分离。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:109`「受限模式必须在服务入口执行，不只隐藏 GUI 菜单」。
 
 **实际应用**
 
@@ -798,7 +805,7 @@ pub enum RestrictedFlow { ChooseItems, ConfirmEnter /* 受信部分 */, Active, 
 
 **前置条件**
 
-- krepi 0.2「文档与 GUI 桥接」的默认放行检查点（`plans/krepi-target-scope.md:290`「默认放行的统一策略检查点」）；krepi 0.3「安全生命周期」（`plans/krepi-target-scope.md:315`「会话使用策略与受限模式，统一检查点拒绝」）；CAP-19 在 krepi 0.3 阶段门验收（B09）。
+- krepi 0.2「文档与 GUI 桥接」的默认放行检查点（`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`「默认放行的统一策略检查点」）；krepi 0.3「安全生命周期」（`casxi-build@51cefbdc:plans/krepi-target-scope.md:315`「会话使用策略与受限模式，统一检查点拒绝」）；CAP-19 在 krepi 0.3 阶段门验收（B09）。
 - 策略摘要短码由 krepi 0.3「安全生命周期」设计（UD-30，由 `kosmo/0.1/F04/T04` D1 写进对 krepi 的需求 v1）；B58 的处理作为 krepi 0.3 受限模式规格的输入。
 - krepi 0.3「EL0 可信基可执行规格」的对象清单还没有会话策略与受限模式的检查点组件（UD-06），CAP-19 的可信链中只有 kosmo 呈现的一端做到 A2。
 - kosmo 一侧：S15（0.2 的机制与预渲染位图、0.5 的 A2）、S12（受限模式的截屏策略）、S13（受限模式进出）、W16（受限模式下的命令禁用）、K04；四份 A2 规格行排在本代码之前（ADR-0033 决策 19）。
@@ -817,7 +824,7 @@ pub enum RestrictedFlow { ChooseItems, ConfirmEnter /* 受信部分 */, Active, 
 - 性质测试：任意事件序列（含外壳重启、服务器重启的替身、策略服务失联）下，可信区标示的有无与策略状态一致（S15），详情页与之一致。
 - 伪造测试：测试应用尝试在系统层与可信层的矩形内绘制，被裁剪，金样中看不到；核对键显示的所有者等于焦点 surface 的所有者。
 - 旧代次测试：进入对话框出现前按下的键不被当作确认。
-- 0.5 门的覆盖型义务：受限模式下每个命令的禁用呈现与被拒原因；IF-17 的标示与核对（`docs/architecture/interfaces.md:27`「受限状态的可信标示（附 system 给出的策略摘要短码，供核对）由 ui 的显示服务器绘制」）。
+- 0.5 门的覆盖型义务：受限模式下每个命令的禁用呈现与被拒原因；IF-17 的标示与核对（`casxi-build@51cefbdc:docs/architecture/interfaces.md:27`「受限状态的可信标示（附 system 给出的策略摘要短码，供核对）由 ui 的显示服务器绘制」）。
 - A2：受信界面状态的规格随“可信标示区与受信界面的状态”（Z07）；入口拒绝测试属于 krepi。
 - 用户层面：按 CAP-19 的核对程序做小规模的监考者测试（研究的判断，属 CAP-19 的产品规格）。
 
@@ -827,7 +834,7 @@ pub enum RestrictedFlow { ChooseItems, ConfirmEnter /* 受信部分 */, Active, 
 
 **风险**
 
-- 被误读为考试认可：`docs/product/capabilities.md:56`「只是产品能力，不代表自制设备取得任何考试认可」。
+- 被误读为考试认可：`casxi-build@51cefbdc:docs/product/capabilities.md:56`「只是产品能力，不代表自制设备取得任何考试认可」。
 - 退出条件过弱会使标示失去意义（krepi 与负责人的决定）。
 - 策略摘要短码晚到时，0.5 的标示只有文字状态，可核对性减弱。
 - krepi 一侧的检查点组件不在其可信基对象清单中（UD-06）时，整条可信链的强度只到 kosmo 一端。
@@ -839,7 +846,7 @@ pub enum RestrictedFlow { ChooseItems, ConfirmEnter /* 受信部分 */, Active, 
 设备只有一个使用者，没有账户与登录（负责人 2026-11-09 已定，B57：先不设锁屏与账户，文档写明“受限模式不是锁屏”；网络或课堂功能，即 CAP-20 的教师端立项时复议）。外壳的“会话”是设备会话：从开机到关机的外壳生命期，加上可恢复的导航状态：
 
 - 打开的任务列表，以及每个任务最后的问题与页面；
-- Scratchpad 的位置（它的内容在自己的会话里，`docs/architecture/application-platform.md:103`）；
+- Scratchpad 的位置（它的内容在自己的会话里，`casxi-build@51cefbdc:docs/architecture/application-platform.md:103`）；
 - 受限模式状态（属策略服务，外壳只读，跨重启由 krepi 保持）。
 
 行为：休眠与唤醒保持会话；关机后开机，外壳按已提交的状态恢复任务列表；外壳崩溃后由 supervisor 重启，以新的特权会话取回外壳层，重建界面；服务器重启时外壳经 S14 的客户端恢复重连；低电量保存与受控关机时，外壳请各任务提交未提交的编辑，按截止时间报告（与 H09 的关机准备同一协议）。
@@ -852,10 +859,10 @@ pub enum RestrictedFlow { ChooseItems, ConfirmEnter /* 受信部分 */, Active, 
 
 **理论基础**
 
-- **恢复只基于显式的提交点。** `docs/architecture/microkernel.md:145`「UI、文件和文档保存均需要显式的提交/恢复点，不以“微内核”承诺透明恢复」。
-- **新实例用新 epoch。** `docs/architecture/microkernel.md:143`「服务实例使用新 epoch 和新端点；旧句柄、回复和队列不能自动指向新实例」；外壳重启后按新 epoch 重新连接各服务，旧的订阅不自动延续。
+- **恢复只基于显式的提交点。** `casxi-build@51cefbdc:docs/architecture/microkernel.md:145`「UI、文件和文档保存均需要显式的提交/恢复点，不以“微内核”承诺透明恢复」。
+- **新实例用新 epoch。** `casxi-build@51cefbdc:docs/architecture/microkernel.md:143`「服务实例使用新 epoch 和新端点；旧句柄、回复和队列不能自动指向新实例」；外壳重启后按新 epoch 重新连接各服务，旧的订阅不自动延续。
 - **会话的几种用法分开。** 设备会话、文档会话与 Scratchpad 会话的生命期与恢复规则各不相同，后台策略按文档会话写，导航恢复按设备会话写（见域内共同约定）。
-- **威胁模型不覆盖物理攻击。** `docs/decisions/0020-krepi-threat-model-integrity.md:19`「不覆盖：物理攻击」；锁屏与使用者身份因此不在 1.0 的范围。
+- **威胁模型不覆盖物理攻击。** `casxi-build@51cefbdc:docs/decisions/0020-krepi-threat-model-integrity.md:19`「不覆盖：物理攻击」；锁屏与使用者身份因此不在 1.0 的范围。
 
 **实际应用**
 
@@ -876,7 +883,7 @@ pub enum RestoreOutcome { Restored(Vec<TaskId>), Partial { restored: Vec<TaskId>
 **前置条件**
 
 - 0.4：外壳作为受 supervisor 管理的服务重启；服务器重启时的客户端恢复（S14 的 0.4 部分接 supervisor）；krepi 0.2 的文档服务与 epoch。
-- 0.5：krepi 0.3「电源、热与生命周期设备」的休眠、唤醒与低电保存（`plans/krepi-target-scope.md:313`）；「存储栈」的持久化；关机准备协议（UD-16）。
+- 0.5：krepi 0.3「电源、热与生命周期设备」的休眠、唤醒与低电保存（`casxi-build@51cefbdc:plans/krepi-target-scope.md:313`）；「存储栈」的持久化；关机准备协议（UD-16）。
 - 锁屏与身份不在范围（B57）。
 
 **工程要点**
@@ -909,7 +916,7 @@ pub enum RestoreOutcome { Restored(Vec<TaskId>), Partial { restored: Vec<TaskId>
 
 **功能描述**
 
-呈现可安装的包（经电脑伴侣传入，以后经网络获得）：发布者、版本、签名与防回滚的校验结论（由 krepi 给出）、包请求的能力与将要授予的能力、安装与卸载的进度与结果；小组件的安装（CAP-14：`docs/product/capabilities.md:44`「安装/登记、能力授权、绘制预算、保存和恢复」）；安装后在主屏登记（H03）。区分三类内容：`docs/product/capabilities.md:65`「casxi 不照搬这个限制，但区分内容模板、脚本组件与原生应用」。本代码是 krepi 0.3「安全生命周期」的 kosmo 一侧（`plans/krepi-target-scope.md:315`「应用、库与小组件的安装卸载事务」）。
+呈现可安装的包（经电脑伴侣传入，以后经网络获得）：发布者、版本、签名与防回滚的校验结论（由 krepi 给出）、包请求的能力与将要授予的能力、安装与卸载的进度与结果；小组件的安装（CAP-14：`casxi-build@51cefbdc:docs/product/capabilities.md:44`「安装/登记、能力授权、绘制预算、保存和恢复」）；安装后在主屏登记（H03）。区分三类内容：`casxi-build@51cefbdc:docs/product/capabilities.md:65`「casxi 不照搬这个限制，但区分内容模板、脚本组件与原生应用」。本代码是 krepi 0.3「安全生命周期」的 kosmo 一侧（`casxi-build@51cefbdc:plans/krepi-target-scope.md:315`「应用、库与小组件的安装卸载事务」）。
 
 授权对话框的授权逻辑是外壳中的受信部分（B48 按 A6 子项 (i)）：只有受信的一方能把使用者在对话框里的选择交给 krepi，应用不能代为点击或伪造。安装界面本身是用公开框架写的第一方应用。
 
@@ -925,7 +932,7 @@ pub enum RestoreOutcome { Restored(Vec<TaskId>), Partial { restored: Vec<TaskId>
 
 **理论基础**
 
-- **描述不自动授权。** `docs/architecture/application-platform.md:61`「描述文件不是自动授予所有权限的依据，实际授权由系统策略决定」；授权与上限分离：`plans/krepi-target-scope.md:315`「manifest 权限上限与授权分离」。
+- **描述不自动授权。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:61`「描述文件不是自动授予所有权限的依据，实际授权由系统策略决定」；授权与上限分离：`casxi-build@51cefbdc:plans/krepi-target-scope.md:315`「manifest 权限上限与授权分离」。
 - **最小权限。** 能晚授的权限在使用时经系统对话框授予（H14 的 powerbox 思路），安装时只授必需的。
 - **安装、部署与更新是桌面的核心功能，不是附加。** Genode Sculpt 的第一版就以在运行中的系统里安装与部署软件为基本功能；研究由此推荐安装、授权与更新的界面与 CAP-14、CAP-18 的界面一起排进设备版本。
 
@@ -949,7 +956,7 @@ krepi 的包与更新服务：列出、校验（返回结论与原因）、安�
 **前置条件**
 
 - 静态登记（krepi 0.2）只够第一方应用；原生应用与库的动态安装在 krepi 0.3「安全生命周期」（0.5）。
-- 小组件：脚本运行时在 krepi 0.5（`plans/krepi-target-scope.md:353`「小组件脚本运行时：受限画布、脚本授权、绘制预算、保存恢复」）；CAP-14 的 System 侧验收在 krepi 0.5（`plans/krepi.md:67`「CAP-14–17、CAP-20 的 System 侧验收」）；小组件脚本语言未选（U15）；IF-26 小组件脚本接口。
+- 小组件：脚本运行时在 krepi 0.5（`casxi-build@51cefbdc:plans/krepi-target-scope.md:353`「小组件脚本运行时：受限画布、脚本授权、绘制预算、保存恢复」）；CAP-14 的 System 侧验收在 krepi 0.5（`casxi-build@51cefbdc:plans/krepi.md:67`「CAP-14–17、CAP-20 的 System 侧验收」）；小组件脚本语言未选（U15）；IF-26 小组件脚本接口。
 - H14 的授权对话框（0.5）、H03 的主屏登记。
 
 **工程要点**
@@ -981,7 +988,7 @@ krepi 的包与更新服务：列出、校验（返回结论与原因）、安�
 
 两种浏览，分开呈现：
 
-1. **文档浏览。** 按文档、问题与页面的结构浏览与管理文档：新建、重命名、复制、移动、删除、最近使用、按名搜索；Scratchpad 的“另存为文档”（`docs/product/capabilities.md:42`「Scratchpad 的计算与图形共享临时上下文但不污染文档，可显式保存为文档」）。文档内部的结构与导航（问题与页面的增删、排序、复制）属 N 域的 N07，在文档模式里；本代码只到文档之间的管理。
+1. **文档浏览。** 按文档、问题与页面的结构浏览与管理文档：新建、重命名、复制、移动、删除、最近使用、按名搜索；Scratchpad 的“另存为文档”（`casxi-build@51cefbdc:docs/product/capabilities.md:42`「Scratchpad 的计算与图形共享临时上下文但不污染文档，可显式保存为文档」）。文档内部的结构与导航（问题与页面的增删、排序、复制）属 N 域的 N07，在文档模式里；本代码只到文档之间的管理。
 2. **文件浏览。** 按目录浏览 VFS 中的文件：Python 源码与库、Lean 工程、数据文件、图片与导出的报告；这是编程与证明工作流（CAP-13、CAP-21）需要的。负责人 2026-11-09 已定（B48）：文件浏览是用公开框架写的第一方应用。
 
 两种浏览都显示保存状态：写完成、原子可见、耐久与结果未知四种结果分别表达，tmpfs 阶段显示“未持久”。受限模式下若限制了对已有文档的访问，两种浏览都只显示受限期间的工作区。保存状态的语义与 IF-06 的 kosmo 一侧在 N18，保存与重开在 N09；本代码只是它们在浏览界面上的呈现。
@@ -1000,7 +1007,7 @@ krepi 的包与更新服务：列出、校验（返回结论与原因）、安�
 **理论基础**
 
 - **文档是文档服务的对象，不是外壳解析的文件。** kosmo 不直接写文档文件；保存、打开、重命名、删除都是文档服务的请求，崩溃一致性只在一处实现（研究的推荐）。
-- **文件经授权目录句柄访问。** `docs/architecture/microkernel.md:147`「服务通过授权目录句柄解析路径」；浏览器只持有显示与管理所需的授权。
+- **文件经授权目录句柄访问。** `casxi-build@51cefbdc:docs/architecture/microkernel.md:147`「服务通过授权目录句柄解析路径」；浏览器只持有显示与管理所需的授权。
 - **存储等级。** “已保存”只对应耐久等级（见 H09）。
 
 **实际应用**
@@ -1017,12 +1024,12 @@ pub enum SaveLevel { WriteCompleted, AtomicallyVisible, Durable, Unknown, NotPer
 pub enum BrowseError { NoPermission, NameExists, StorageFull, OutcomeUnknown, ServiceFailed }
 ```
 
-输入：文档服务的列表与元数据（标题、修改时间、大小、格式版本）；文件服务的目录、stat 与操作（`docs/architecture/microkernel.md:149`「v0 操作涵盖 `open/stat/readdir/create/read/write/seek/truncate/rename/close`」，精确 schema 在实现时冻结；同一行写明「同卷 rename 替换具有原子可见性」）。结果：每个操作的结果或可区分的错误。
+输入：文档服务的列表与元数据（标题、修改时间、大小、格式版本）；文件服务的目录、stat 与操作（`casxi-build@51cefbdc:docs/architecture/microkernel.md:149`「v0 操作涵盖 `open/stat/readdir/create/read/write/seek/truncate/rename/close`」，精确 schema 在实现时冻结；同一行写明「同卷 rename 替换具有原子可见性」）。结果：每个操作的结果或可区分的错误。
 
 **前置条件**
 
-- 0.4：krepi 0.2 的文档服务（内存后端与 bundle/tmpfs，`plans/krepi-target-scope.md:290` 的「文档服务与内部格式」）。
-- 0.5：krepi 0.3「存储栈」的持久文件系统与 VFS（`plans/krepi-target-scope.md:312`）；文档模式（B46，N07、N08）。
+- 0.4：krepi 0.2 的文档服务（内存后端与 bundle/tmpfs，`casxi-build@51cefbdc:plans/krepi-target-scope.md:290` 的「文档服务与内部格式」）。
+- 0.5：krepi 0.3「存储栈」的持久文件系统与 VFS（`casxi-build@51cefbdc:plans/krepi-target-scope.md:312`）；文档模式（B46，N07、N08）。
 - 0.8：krepi 0.5「电脑伴侣与交换」的导入导出（CAP-17、IF-16）。
 
 **工程要点**
@@ -1075,7 +1082,7 @@ Notes 里插入图片：Notes 请求“选择一张图片”；外壳显示选�
 
 - **powerbox。** 文件对话框在单独的保护域里运行、持有使用者的文件权限，只把选中的文件授给请求它的应用；CapDesk、Polaris 与 Plash 中都有实现，Mark S. Miller 的论文是来源（检索摘要）。
 - **系统对话框不能被定制。** Android 写明应用不能定制调用权限请求后出现的对话框。
-- **capability 的转授区分复制与移动。** `docs/architecture/microkernel.md:103`「附带 capability 的转授显式区分 copy 与 move」。
+- **capability 的转授区分复制与移动。** `casxi-build@51cefbdc:docs/architecture/microkernel.md:103`「附带 capability 的转授显式区分 copy 与 move」。
 - **模态只到父任务。** 对话框只挡住它的父任务，其他任务仍可切换（H02）。
 
 **实际应用**
@@ -1130,12 +1137,12 @@ pub enum DialogResult { Granted(DelegatedHandle /* 经 krepi 转授 */), Answere
 
 **功能描述**
 
-外壳把应用的生命周期（`docs/architecture/application-platform.md:63`「生命周期为创建/打开、激活/失焦、暂停/恢复、保存和关闭」）呈现给使用者；生命周期的机制在 krepi，框架一侧的回调在 W13，本代码只管使用者看到的部分：
+外壳把应用的生命周期（`casxi-build@51cefbdc:docs/architecture/application-platform.md:63`「生命周期为创建/打开、激活/失焦、暂停/恢复、保存和关闭」）呈现给使用者；生命周期的机制在 krepi，框架一侧的回调在 W13，本代码只管使用者看到的部分：
 
 - **启动。** 从按下启动到第一帧之间显示占位与进度；应用发“首帧就绪”（H16）后外壳切换显示；超时则提示。
 - **无响应。** 应用在时限内不处理输入或不回应外壳的探测，外壳显示“等待、强制关闭”（H14）；无响应的应用不挡外壳的切换（H04）。
 - **崩溃。** 应用进程死亡时外壳显示“已退出”，说明未提交的编辑可能丢失，提供重启；作业按会话的后台策略继续或取消。
-- **服务重启。** 文档、作业或显示服务以新 epoch 重启时，外壳显示受影响的任务与恢复的程度：`docs/architecture/microkernel.md:145`「重启级别分开报告：进程可重建、协议可重连、业务状态可恢复、外部副作用可确认」。
+- **服务重启。** 文档、作业或显示服务以新 epoch 重启时，外壳显示受影响的任务与恢复的程度：`casxi-build@51cefbdc:docs/architecture/microkernel.md:145`「重启级别分开报告：进程可重建、协议可重连、业务状态可恢复、外部副作用可确认」。
 - **外壳自身重启。** 外壳被重启后重建界面并告知使用者（`kosmo:docs/scope.md:77`「After a restart, kosmo rebuilds its views.」）。
 - **关闭。** 未提交的编辑询问保存；作业按策略处理；视图销毁与句柄回收由 krepi 完成。
 
@@ -1159,8 +1166,8 @@ kamp 在渲染一张复杂曲面时卡住：外壳的探测在 5 秒（阈值待
 
 **理论基础**
 
-- **死亡由下层通知。** 进程死亡由内核与进程管理器通知，服务死亡唤醒等待者：`docs/architecture/application-platform.md:41`「服务死亡唤醒等待者，重启不复活旧句柄」。
-- **恢复程度如实报告。** 不以“微内核”承诺透明恢复（`docs/architecture/microkernel.md:145`）；界面上的“已恢复”要指明是哪一级。
+- **死亡由下层通知。** 进程死亡由内核与进程管理器通知，服务死亡唤醒等待者：`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「服务死亡唤醒等待者，重启不复活旧句柄」。
+- **恢复程度如实报告。** 不以“微内核”承诺透明恢复（`casxi-build@51cefbdc:docs/architecture/microkernel.md:145`）；界面上的“已恢复”要指明是哪一级。
 - **作业属于会话，不属于视图。** 应用进程重启时作业的归属不变；重启应用复用文档会话，不丢已提交的状态。
 
 **实际应用**
@@ -1182,7 +1189,7 @@ pub enum LifeEvent { FirstFrameReady(TaskId), ProbeTimeout(TaskId), ProcessDied(
 **前置条件**
 
 - 0.1：外壳骨架（H01）、无头服务器的会话关闭语义（S03）、故障注入的计算器客户端（`kosmo/0.1/F07/T01` 的客户端装配）。
-- 0.4：krepi 0.2「文档与 GUI 桥接」的生命周期处置与服务名册（`plans/krepi-target-scope.md:290`）；进程管理器的死亡通知；S14 的重连接 supervisor；W13 接 krepi 登记与生命周期。
+- 0.4：krepi 0.2「文档与 GUI 桥接」的生命周期处置与服务名册（`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`）；进程管理器的死亡通知；S14 的重连接 supervisor；W13 接 krepi 登记与生命周期。
 
 **工程要点**
 
@@ -1211,7 +1218,7 @@ pub enum LifeEvent { FirstFrameReady(TaskId), ProbeTimeout(TaskId), ProcessDied(
 
 **功能描述**
 
-应用与桌面环境之间的协议。负责人 2026-11-09 已定（B26）：桌面环境协议是显示协议（IF-23）的外壳扩展，不另设接口编号；`docs/architecture/interfaces.md:33`「外壳特权扩展与桌面环境给应用的服务（合称桌面环境协议）属于本接口，不另设编号」。它有两面：外壳一面是外壳特权扩展（S16，0.1 起暂定），本代码在 0.2 与它一起定稿；应用一面是桌面环境提供给每个应用的服务。内容：
+应用与桌面环境之间的协议。负责人 2026-11-09 已定（B26）：桌面环境协议是显示协议（IF-23）的外壳扩展，不另设接口编号；`casxi-build@51cefbdc:docs/architecture/interfaces.md:33`「外壳特权扩展与桌面环境给应用的服务（合称桌面环境协议）属于本接口，不另设编号」。它有两面：外壳一面是外壳特权扩展（S16，0.1 起暂定），本代码在 0.2 与它一起定稿；应用一面是桌面环境提供给每个应用的服务。内容：
 
 1. **角色。** 应用的 surface 取得的角色：顶层任务、页内区域、弹出层、任务模态对话框、受限画布；只有外壳能取得的系统角色；只有输入法角色能取得的输入法候选；只有可信核心自绘的可信层（角色表与 S16 共用）。一个 surface 终身至多一个角色；系统、输入法与可信的角色只能经 capability 取得，普通应用请求时返回“无权限”。
 2. **激活与焦点。** 一个任务要把焦点交给另一个任务（例如从 Notes“在图形应用中打开”），先向外壳取一个绑定最近一次用户输入序号的激活凭据，再交给目标；没有凭据或凭据过期，外壳只让目标在切换器里高亮，不夺焦点。后台任务只能发通知。焦点链的权限：焦点转移限于请求方视图的子树，祖先可以从后代取回焦点，持焦点的视图可以把焦点交给后代（Fuchsia 的规则）；焦点链只给受信组件看。
@@ -1229,7 +1236,7 @@ pub enum LifeEvent { FirstFrameReady(TaskId), ProbeTimeout(TaskId), ProcessDied(
 - **角色由 capability 决定。** Wayland 的规则：一个 surface 同一时间只能有一个角色，一旦被赋予，在整个生命期内固定；kosmo 再加一条：特权角色只能经授予取得。
 - **激活凭据防抢焦点。** xdg-activation 的凭据可以带触发它的输入事件序号与请求方 surface，合成器可以拒绝没有足够新序号的凭据，以防止焦点被抢。
 - **两步配置。** xdg-shell 的 configure 与 ack_configure。
-- **独立协商版本。** `docs/architecture/application-platform.md:38`「主版本不匹配拒绝；次版本按声明的可选字段/能力扩展」。
+- **独立协商版本。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:38`「主版本不匹配拒绝；次版本按声明的可选字段/能力扩展」。
 
 **实际应用**
 
@@ -1301,7 +1308,7 @@ pub enum DeError { NoPermission, UnknownRole, UnknownDialog, StaleToken, Version
 **理论基础**
 
 - **代理合成器。** 兼容服务对下实现 Wayland 的服务端语义，对上是 kosmo 协议的普通客户端；代理保持的性质是它对上游只能提出它的客户端本来就有权提出的请求。
-- **按进程区分权限。** 每应用一个兼容服务实例，把“每客户端只见自己的对象”与“每会话只见自己的 surface”变成同一条边界，与 `docs/decisions/0020-krepi-threat-model-integrity.md:18`「内核强制的边界是进程」一致。
+- **按进程区分权限。** 每应用一个兼容服务实例，把“每客户端只见自己的对象”与“每会话只见自己的 surface”变成同一条边界，与 `casxi-build@51cefbdc:docs/decisions/0020-krepi-threat-model-integrity.md:18`「内核强制的边界是进程」一致。
 - **状态机的对应。** xdg-shell 的 configure 带序号，客户端确认之后新尺寸才生效；kosmo 的窗口状态要能映射到这个确认序列，否则会出现尺寸与内容不一致的帧（研究的判断）。
 
 **实际应用**
@@ -1327,8 +1334,8 @@ pub enum MultiWindowPolicy { ChildOfParent, SameTaskSwitchable }   // 全屏优�
 **前置条件**
 
 - kosmo 一侧：J07（Wayland 兼容服务）、J08（X11 桥）、J09（兼容路径的缓冲与渲染）、J10（输入与数据传输桥，含剪贴板）、J11（字体、主题、光标与设置）、J12（D-Bus 与 portal）、J13（兼容应用组）、J06（工具包原生后端）；K10（兼容路径的指点）、S11（光标）、S12（采集接口）、S14（替 Linux 程序重连）；H16 的角色表。
-- krepi 0.5「Linux 兼容」（`plans/krepi-target-scope.md:350`「使用固定版本的 Linux 用户态库」）与兼容所需的 AF_UNIX、描述符传递、memfd 与封存（UD-05）；Xwayland、D-Bus 守护进程等 Linux 用户态组件由 krepi 打包与审查许可（kosmo 的需求，待 krepi 0.5 实例化确认）；krepi 0.5「桌面框架」的联合验收（登记为 0.2 前复核的输入：`plans/krepi-target-scope.md:389`「经 Linux 兼容与 kosmo 兼容服务运行的未修改 Linux 桌面程序，在 QEMU 与 Pi 5 运行」）。
-- 兼容与移植仓库的负责人批准（A10 子项 (i)）；IF-22（`docs/architecture/interfaces.md:32` 的显示兼容一段）。
+- krepi 0.5「Linux 兼容」（`casxi-build@51cefbdc:plans/krepi-target-scope.md:350`「使用固定版本的 Linux 用户态库」）与兼容所需的 AF_UNIX、描述符传递、memfd 与封存（UD-05）；Xwayland、D-Bus 守护进程等 Linux 用户态组件由 krepi 打包与审查许可（kosmo 的需求，待 krepi 0.5 实例化确认）；krepi 0.5「桌面框架」的联合验收（登记为 0.2 前复核的输入：`casxi-build@51cefbdc:plans/krepi-target-scope.md:389`「经 Linux 兼容与 kosmo 兼容服务运行的未修改 Linux 桌面程序，在 QEMU 与 Pi 5 运行」）。
+- 兼容与移植仓库的负责人批准（A10 子项 (i)）；IF-22（`casxi-build@51cefbdc:docs/architecture/interfaces.md:32` 的显示兼容一段）。
 - 受限模式下哪些 Linux 程序可用（依赖软件 GL 的程序要可执行内存，而受限模式撤回它），由 krepi 0.3「安全生命周期」的受限模式规格写明（UD-29）。
 
 **工程要点**

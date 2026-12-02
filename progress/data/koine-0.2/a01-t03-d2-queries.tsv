@@ -1,0 +1,25 @@
+qid	group	target	kind	project	lifecycle	dropped	query	now_on	now_off	text_on	text_off
+q01	archived-doc	docs/research/kernel-research-2026-10.md	doc	-	archived	yes	构契 验定	1	-	-	-
+q02	archived-doc	docs/governance/cas-proof-development.md	doc	-	archived	yes	范适 为及	2	-	-	-
+q03	archived-doc	progress/archive/workspace.md	doc	-	archived	yes	树清 为从	1	-	-	-
+q04	archived-doc	docs/research/low-level-proof-feasibility.md	doc	-	archived	yes	exceptionframe 主开	1	-	-	-
+q05	system-record	progress/history/system/2026-10-15-glibc-linux-layer-decisions.md	record	system	archived	yes	现库 调库	1	-	-	-
+q06	system-record	progress/history/system/2026-10-09-rp1-gpio.md	record	system	archived	yes	sysinfo loopback	1	-	-	-
+q07	system-record	progress/history/system/2026-10-26-m20-t03-registry.md	record	system	archived	yes	录默 数元	1	-	-	-
+q08	cas-record	progress/history/cas/2026-10-12-nonlinear-checkpoint.md	record	cas	archived	yes	选或 据边	1	-	-	-
+q09	cas-record	progress/history/cas/2026-10-14-algebra-test-crate.md	record	cas	archived	yes	在约 地后	1	-	-	-
+q10	cas-record	progress/history/cas/2026-10-10-v03-integration.md	record	cas	archived	yes	确授 智能	1	-	-	-
+q11	cas-task	cas/0.5/F00/T03	task	cas	-	yes	iterationlimit 异说	1	1	-	-
+q12	cas-task	cas/0.5/F04/T01	task	cas	-	yes	法匹 逐节	1	1	-	-
+q13	frozen-decision	ADR-0008#2	decision	system	-	yes	序事 务规	1	1	-	-
+q14	frozen-decision	ADR-0012#1	decision	cas	-	yes	究域 母前	1	1	-	-
+q15	frozen-pr	casxi-build#105	pr	cas	-	yes	next foundation	4	4	-	-
+q16	kyma	kyma/0.1/F00/T01	task	kyma	-	yes	chosen 明键	1	1	-	-
+q17	control-record	progress/history/kyto/2026-11-21-h00-t03-start.md	record	kyto	reference	no	fw 划试	1	1	1	1
+q18	control-record	progress/history/kalyx/2026-11-06-f01-t00-batch2.md	record	kalyx	reference	no	已执 动组	1	1	1	1
+q19	control-record	progress/history/koine/2026-11-20-a01-t04-start.md	record	koine	reference	no	与涉 题原	1	1	1	1
+q20	control-task	krepi/0.1/F05/T00	task	krepi	-	no	接脚 容从	1	1	1	1
+q21	control-task	koine/0.2/A01/T00	task	koine	-	no	法修 交本	1	1	1	1
+q22	control-decision	ADR-0060#4	decision	koine	-	no	注照 头相	1	1	1	1
+q23	control-finding	DD-19	finding	koine	-	no	断也 结才	1	1	1	1
+q24	control-doc	tools/skills/koine-handoff/SKILL.md	doc	-	active	no	或账 手别	1	1	1	1

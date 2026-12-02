@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createContext, parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
+import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import {
   adrHistory, decisionAnchor, expandNumberList, extractAdrs, linkAdrs, parseAdr, parseAdrDate,
@@ -23,11 +24,28 @@ const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
 const ctx = parseCtx(SHA);
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/adrs/${name}`, import.meta.url), 'utf8');
 const parse = (name: string, file = name): ParsedAdr => parseAdr(fixture(name), `docs/decisions/${file}`, ctx);
+/** The rules of a copy of koine's docs/governance/metadata.md (tests/fixtures/lib/metadata.md): the front matter's `status` values. */
+const RULES = parseMetadataRules(readFileSync(new URL('../fixtures/lib/metadata.md', import.meta.url), 'utf8'), ctx).rules;
 const rels = (a: AdrX) => a.relations.map(r => [r.type, r.to, r.part ?? '']);
 const notInfo = (p: { diagnostics: { level: string }[] }) => p.diagnostics.filter(d => d.level !== 'info');
 const rel = (raw: string) => proseRelations(raw, { self: 'ADR-0099', label: '关系', source: 'relations', line: 1 }).map(r => [r.type, r.to, r.part]);
 
 describe('helpers', () => {
+  it('reads three-digit owner-decision ids in conclusions, not four-digit ones (OD-D108)', () => {
+    // OD_RE: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+    expect(parseConcludes('对 OD-D104 作出结论；OD-D99、OD-D105 由本 ADR 结案。')).toEqual(['OD-D104', 'OD-D99', 'OD-D105']);
+    expect(parseConcludes('结案 OD-D106、OD-D107。')).toEqual(['OD-D106', 'OD-D107']);
+    expect(parseConcludes('对 OD-D1000 作出结论；结案 OD-D1001。')).toEqual([]);
+  });
+
+  it('reads three-digit owner-decision ids in a decision title\'s note "（OD-… 的结论）", not four-digit ones (OD-D108)', () => {
+    const text = [
+      '# ADR-0099：演示', '', '- 日期：2026-11-28（America/Los_Angeles）。', '- 状态：已采纳。', '', '## 决策', '',
+      '1. **甲（OD-D104、OD-D105 的结论）。** 甲的正文。', '2. **乙（OD-D1000 的结论）。** 乙的正文。', '',
+    ].join('\n');
+    expect(parseAdr(text, 'docs/decisions/0099-demo.md', ctx).adr.concludes).toEqual(['OD-D104', 'OD-D105']);
+  });
+
   it('parses every 日期 variant', () => {
     expect(parseAdrDate('2026-10-07（America/Los_Angeles）')).toEqual({ day: '2026-10-07', exact: true });
     expect(parseAdrDate('2026-10-08。')).toEqual({ day: '2026-10-08', exact: true });
@@ -304,7 +322,7 @@ describe('ADR files', () => {
   });
 
   it('prefers front matter (synthetic ADR)', () => {
-    const p = parse('synthetic-front-matter.md', '0041-synthetic.md');
+    const p = parseAdr(fixture('synthetic-front-matter.md'), 'docs/decisions/0041-synthetic.md', ctx, RULES);
     expect(p.adr).toEqual(expect.objectContaining({
       id: 'ADR-0041', fromFrontMatter: true, day: '2026-11-12', status: 'accepted', projects: ['kyto', 'krepi'], projectsFrom: 'front-matter',
       delivers: ['kyto/0.1/H00/T00#D2'], concludes: ['OD-M01'], basis: ['progress/history/kyto/2026-11-11-cm5-arrival.md'],
@@ -327,7 +345,7 @@ describe('ADR files', () => {
       ['warning', 'adr-decision-numbering'],
     ]);
     expect(parseAdr('# 标题\n', 'docs/decisions/0009-x.md', ctx).diagnostics.map(d => d.code)).toEqual(['adr-title']);
-    expect(parseAdr('---\nkind: adr\nstatus: maybe\n---\n\n# ADR-0001：x\n\n- 日期：2026-10-07\n- 状态：已采纳。\n', 'docs/decisions/0001-x.md', ctx)
+    expect(parseAdr('---\nkind: adr\nstatus: maybe\n---\n\n# ADR-0001：x\n\n- 日期：2026-10-07\n- 状态：已采纳。\n', 'docs/decisions/0001-x.md', ctx, RULES)
       .diagnostics.map(d => d.code)).toEqual(['adr-front-matter-field', 'adr-front-matter-field', 'adr-front-matter-field']);
   });
 
@@ -590,7 +608,7 @@ describe('front matter is authoritative over the header prose', () => {
 1. **一条。** 正文。
 `;
   it('notes unusual 日期 and 状态 wording as info when the block gives date and status', () => {
-    const p = parseAdr(text(true), 'docs/decisions/0099-test.md', ctx);
+    const p = parseAdr(text(true), 'docs/decisions/0099-test.md', ctx, RULES);
     expect(p.adr.status).toBe('accepted');
     for (const code of ['adr-date-drift', 'adr-status-unknown']) {
       expect(p.diagnostics.filter(d => d.code === code).map(d => d.level)).toEqual(['info']);

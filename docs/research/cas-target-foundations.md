@@ -1,3 +1,8 @@
+---
+kind: research
+date: 2026-10-13
+---
+
 # CAS 目标功能的理论基础与工程经验
 
 整理日期：2026-10-13（America/Los_Angeles）。本文是 [CAS 目标功能全集](../../archive/plans/archive/cas-target-scope.md) 的研究总览：先给出对所有功能域都成立的工程经验，再索引每个域和横切前置工程的详细文档。域代号 A–Q、子功能编号与横切代号 X1–X8 沿用全集文档。

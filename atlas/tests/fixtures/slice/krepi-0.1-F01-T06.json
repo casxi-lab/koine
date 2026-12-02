@@ -204,6 +204,41 @@
     "record": "progress/history/krepi/2026-11-04-f01-t06-start.md",
     "text": "none: progress/history/krepi/2026-11-04-f01-t06-start.md has no context key"
   },
+  "components": [
+    {
+      "component": "component:krepi/architecture",
+      "refs": [
+        {
+          "source": "row",
+          "cell": "deliverable",
+          "form": "path"
+        },
+        {
+          "source": "row",
+          "cell": "D6",
+          "form": "path"
+        },
+        {
+          "source": "record",
+          "record": "progress/history/krepi/2026-11-04-f01-t06-start.md",
+          "form": "path",
+          "line": 26
+        },
+        {
+          "source": "record",
+          "record": "progress/history/krepi/2026-11-05-f01-t06-close.md",
+          "form": "artifact"
+        },
+        {
+          "source": "record",
+          "record": "progress/history/krepi/2026-11-05-f01-t06-close.md",
+          "form": "path",
+          "line": 24
+        }
+      ],
+      "sections": 0
+    }
+  ],
   "pointers": [
     {
       "kind": "adr",

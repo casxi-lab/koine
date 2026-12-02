@@ -38,7 +38,7 @@ kosmo 的版本边界沿外部事件切。下表的记号只在本文与 kosmo �
 | 锚 R3、锚 R4、锚 R5 | krepi 0.6、0.8、0.9 依次实例化（ADR-0052 决策 25、41；锚 R3 不前移，负责人 2026-11-17 定） | 0.5、编程与证明版、0.8 的实例化 |
 | 锚 K7 | kalyx `v0.7.0` | 结构化数学版的实例化 |
 | 锚 K1.0 | kalyx `v1.0.0` | 1.0 中的 Y14 |
-| 锚 HW | kyto 横握的产品屏与产品键盘选型 ADR（`kyto/0.1/E00/T00`、`kyto/0.1/E00/T01`）合入、样件到位（kyto 0.2「样件验收」）；翻盖的同一组 ADR（`kyto/0.1/E00/T03`、`kyto/0.1/E00/T04`）合入、样件到位（kyto 0.2「样件验收」，可移 0.3） | 横握的产品屏与产品键盘的部分（S07、S08、S10、K02、K05、K08、I08 的产品部分）在 0.5，产品屏与产品键盘驱动默认在 krepi 0.6，是浮动内容：krepi 0.2 实例化时样件已在实验台上的在 0.2，此后到位的随到位时 krepi 在做的那一版纳入（`plans/krepi-target-v0.6.md:30`；ADR-0052 决策 8）；翻盖的部分（同一组代码的翻盖部分）在翻盖整机进入 krepi 0.8 或更早一版的验收时随编程与证明版，进入 krepi 0.9 时移到 0.8（[ADR-0041](../docs/decisions/0041-kyto-long-term-plan.md) 决策 39，读法见 ADR-0052 决策 25） |
+| 锚 HW | kyto 横握的产品屏与产品键盘选型 ADR（`kyto/0.1/E00/T00`、`kyto/0.1/E00/T01`）合入、样件到位（kyto 0.2「样件验收」）；翻盖的同一组 ADR（`kyto/0.1/E00/T03`、`kyto/0.1/E00/T04`）合入、样件到位（kyto 0.2「样件验收」，可移 0.3） | 横握的产品屏与产品键盘的部分（S07、S08、S10、K02、K05、K08、I08 的产品部分）在 0.5，产品屏与产品键盘驱动默认在 krepi 0.6，是浮动内容：krepi 0.2 实例化时样件已在实验台上的在 0.2，此后到位的随到位时 krepi 在做的那一版纳入（`koine@036c1059:plans/krepi-target-v0.6.md:30`；ADR-0052 决策 8）；翻盖的部分（同一组代码的翻盖部分）在翻盖整机进入 krepi 0.8 或更早一版的验收时随编程与证明版，进入 krepi 0.9 时移到 0.8（[ADR-0041](../docs/decisions/0041-kyto-long-term-plan.md) 决策 39，读法见 ADR-0052 决策 25） |
 
 ## 版本结构
 
@@ -384,7 +384,7 @@ Z01–Z21，共 21 个。范围：仓库布局与机械检查、拆仓触发、�
   - Z：Z01（三个产品工作区、布局与方向规则、纯核心检查）、Z02、Z03（两级放行与许可检查）、Z05、Z06（0.1 的等级表）、Z08、Z09（作业终态与旧结果）、Z10、Z11（全部）、Z12、Z16（形式）、Z17（主机部分）
 - **前提**：kalyx `v0.1.0`（已在 crates.io）；ADR-0033 与随附的计划变更（P0），PR #263 已把显示协议的路线、驱动与显示服务器的分界、停止键与 `krepi/0.1/F01/T04` 的范围登记为已定输入（合并提交 `960cc1a`）；显示栈提案的立场清单在 P0 之前以只记录负责人决定的计划变更（P1）合入 [显示栈提案](../docs/proposals/kosmo-display-stack.md)（设计 Q1 的 (b)）；版内三项决策任务的负责人 ADR。没有跨项目阻挡项；锚 T04 只触发暂定部分的复核。
 - **状态**：已实例化：`kosmo/0.1/F00`–`kosmo/0.1/F09`（见 [0.1 阶段计划](kosmo-0.1.md)）。
-- **检查点与规模**：`v0.1.0-dev.1`「框架上的一行计算器与行模式终端；IF-03、IF-12 v1 与显示栈提案」与 `v0.1.0`「经 kosmo 显示服务器（无头与嵌套）的计算器与外壳骨架；协议 v0（暂定）、设备端口与需求 v1 的登记」；10 个里程碑、36 个任务、实例化预算 77 个 PR，以 0.1 阶段计划为准。
+- **检查点与规模**：`v0.1.0-dev.1`「框架上的一行计算器与行模式终端；IF-03、IF-12 v1 与显示栈提案」与 `v0.1.0`「经 kosmo 显示服务器（无头与嵌套）的计算器与外壳骨架；协议 v0（暂定）、设备端口与需求 v1 的登记」；10 个里程碑、38 个任务、实例化预算 80 个 PR，以 0.1 阶段计划为准。
 
 退出门（判据以 0.1 阶段计划的阶段门与版本检查点为准）：
 
@@ -546,7 +546,7 @@ Z01–Z21，共 21 个。范围：仓库布局与机械检查、拆仓触发、�
 - **文档与联动**（B61–B63）：文档级撤销是整份文档一条线性历史，撤销命令送焦点区域，撤销历史不随文档持久；计算器区域的条目是快照，Notes 数学框、图形与表格按依赖重算；被拒或成环的定义作为源内容保存并带诊断，反应式定义独占名字；纯计算由文档服务按依赖图调度，与视口有关的派生数据由应用在收到过期标记后提交。Scratchpad 的历史在本版随文档服务持久（N02）；临时上下文的生命周期到显式清除或重启为止，是否跨重启另定（B47）。
 - **滑杆**（B65）：作为文档控件（C04）在本版，赶上 krepi 0.6 的流程 1 子集，不留在小组件；不请 krepi 把滑杆移出子集。
 - **化学框**（B66）：输入按 TI 式自动格式，保存为 mhchem 的 `\ce` 子集；只排版，不承诺配平或化学求解。
-- **产品屏与产品键盘**（横握）随本版：krepi 的产品屏与产品键盘驱动默认在 krepi 0.6，是浮动内容：krepi 0.2 实例化时样件已在实验台上的在 0.2，此后到位的随到位时 krepi 在做的那一版纳入（`plans/krepi-target-v0.6.md:30`；ADR-0052 决策 8）；驱动提前时 kosmo 的产品部分仍按代码目录在本版，要提前到 0.4 的由 0.4 实例化的计划变更纳入（UD-42）。
+- **产品屏与产品键盘**（横握）随本版：krepi 的产品屏与产品键盘驱动默认在 krepi 0.6，是浮动内容：krepi 0.2 实例化时样件已在实验台上的在 0.2，此后到位的随到位时 krepi 在做的那一版纳入（`koine@036c1059:plans/krepi-target-v0.6.md:30`；ADR-0052 决策 8）；驱动提前时 kosmo 的产品部分仍按代码目录在本版，要提前到 0.4 的由 0.4 实例化的计划变更纳入（UD-42）。
 
 ### 编程与证明版（暂记 0.6，与 krepi 0.8 配对）
 
@@ -576,7 +576,7 @@ Z01–Z21，共 21 个。范围：仓库布局与机械检查、拆仓触发、�
 
 - **编程应用**（B49、B52）：编程应用留在 kosmo，Python 引擎在 Python 组件；R04 例 3 的完整版落在整机流程 4。文档内的工作进程不开窗口，只经文档区域与受限画布（C13 的内联图像部分）；作为应用运行的程序按应用的权限开窗口。终端视图使用 krepi 的 PTY 与 shell（C09、U12）。
 - **证明区域**（U08、C12）以 krino 立项为前提；诊断列表与证明目标视图是框架的内容控件，krino 的界面建在框架上。
-- **SDK**（B11、B43、B44，A9）：第一层（平台后端接口与应用模型）与 krepi 0.8 的 ABI/SDK v1 同步冻结为 v1；组件、布局与主题的 API 到 1.0 才承诺稳定。对第三方到 1.0 只给 Rust API，其他语言经协议层的 C ABI 客户端库及其上的绑定接入（J04），控件级的 IPC 界面协议只用于小组件脚本与受限画布。krepi 交付 sysroot、平台 SDK、设备侧安装与联合验收；kosmo 交付框架 SDK 与显示协议的客户端库及一致性测试。首次发布随本版，以后每个版本门之后的发布不是任务、每次由负责人授权；结构化数学版先到而 kamp 要取用框架时，首次发布提前到那一版的门，或 kamp 按 submodule 过渡。依赖倒置的复核（I09，B25）也在本版：是否改为 krepi 发布中立的协议 crate，同 krepi 0.8 实例化时的同一项复核同期（`plans/krepi-target-v0.8.md:92`）。
+- **SDK**（B11、B43、B44，A9）：第一层（平台后端接口与应用模型）与 krepi 0.8 的 ABI/SDK v1 同步冻结为 v1；组件、布局与主题的 API 到 1.0 才承诺稳定。对第三方到 1.0 只给 Rust API，其他语言经协议层的 C ABI 客户端库及其上的绑定接入（J04），控件级的 IPC 界面协议只用于小组件脚本与受限画布。krepi 交付 sysroot、平台 SDK、设备侧安装与联合验收；kosmo 交付框架 SDK 与显示协议的客户端库及一致性测试。首次发布随本版，以后每个版本门之后的发布不是任务、每次由负责人授权；结构化数学版先到而 kamp 要取用框架时，首次发布提前到那一版的门，或 kamp 按 submodule 过渡。依赖倒置的复核（I09，B25）也在本版：是否改为 krepi 发布中立的协议 crate，同 krepi 0.8 实例化时的同一项复核同期（`koine@036c1059:plans/krepi-target-v0.8.md:92`）。
 - **翻盖的设备配置**（[ADR-0041](../docs/decisions/0041-kyto-long-term-plan.md) 决策 36、39）：S07、S08、S10、K02、K05、K08、I08 的翻盖部分与 S10 的翻盖合盖与开盖部分是条件内容，随 krepi 一侧翻盖整机的验收：翻盖整机进入 krepi 0.8 或更早一版的验收时随本版；进入 krepi 0.9 的验收时移到 0.8，由本版实例化的计划变更（或更早改动这些代码的计划变更）在同一提交改写代码目录、拆分的代码与两版内容；krepi 0.9 实例化时翻盖仍未接入的，这些翻盖部分的去向由 kosmo 0.8 实例化的计划变更写明（读法见 ADR-0052 决策 25 的翻盖一段）。合盖与开盖的内容见 [与 krepi、kalyx 的接口](#与-krepikalyx-的接口) 的合盖一行，H11 不另加部分；设备上的证据随 krepi「翻盖整机的接入与验收」。
 
 ### 结构化数学版（暂记 0.7，与 kalyx 0.7 配对）
@@ -964,72 +964,72 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 
 | 需求 | 清单 | 所供的 krepi 目标全集条目（登记时的读数） | kosmo 最早需要它的版本与代码 |
 | --- | --- | --- | --- |
-| 1 | N01 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385`；`plans/krepi-target-scope.md:392` | 0.4 的 I08：`plans/kosmo-target-scope.md:783` |
-| 2 | N02 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 S10：`plans/kosmo-target-scope.md:705`（HVS 在 HDMI 路径上） |
-| 3 | N03 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 I08：`plans/kosmo-target-scope.md:783` |
-| 4 | N04 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385`；`docs/architecture/interfaces.md:34` | 0.4 的 I08：`plans/kosmo-target-scope.md:783` |
-| 5 | N05 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 S08：`plans/kosmo-target-scope.md:703`；0.4 的 I08：`plans/kosmo-target-scope.md:783` |
-| 6 | N06 | 0.2「设备权限、输入与显示」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 S09：`plans/kosmo-target-scope.md:704`；研究 `docs/research/kosmo-target/s-display-server.md:760` |
-| 7 | N07 | krepi 目标全集尚无条目：IF-24 整体经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；背光的机制在 0.3「电源、热与生命周期设备」（`plans/krepi-target-scope.md:314`），不含面板电源；处置：有承接，krepi 0.6（ADR-0052 决策 53） | 0.5 的 S10：`plans/kosmo-target-scope.md:705`（推定） |
-| 8 | N08 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385`；`plans/krepi-target-scope.md:385` | 0.4 的 I08：`plans/kosmo-target-scope.md:783` |
-| 9 | N09 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 I08：`plans/kosmo-target-scope.md:783`；`plans/kosmo-target-scope.md:944` |
-| 10 | N10 | krepi 目标全集尚无条目：IF-24 整体经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；处置：没有定，krepi 0.2 实例化时问（ADR-0052 决策 53） | 0.4 的 S10：`plans/kosmo-target-scope.md:705`（推定）；`docs/proposals/kosmo-display-stack.md:60` |
-| 11 | N11 | krepi 目标全集尚无条目：IF-24 整体经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；处置：没有定，krepi 0.2 实例化时问（ADR-0052 决策 53） | 0.4 的 S10：`plans/kosmo-target-scope.md:705`（推定） |
-| 12 | N12 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385`；处置：有承接，记录格式 krepi 0.2，厂商页的键随产品键盘驱动在 krepi 0.6（ADR-0052 决策 53） | 0.5 的 K02：`plans/kosmo-target-scope.md:713`（推定） |
-| 13 | N13 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 K01：`plans/kosmo-target-scope.md:712` |
-| 14 | N14 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 K01：`plans/kosmo-target-scope.md:712` |
-| 15 | N15 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 K01：`plans/kosmo-target-scope.md:712` |
-| 16 | N16 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385`；`plans/krepi-target-scope.md:385` | 0.4 的 K02：`plans/kosmo-target-scope.md:713`；0.4 的 K05：`plans/kosmo-target-scope.md:716` |
-| 17 | N17 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:385` | 0.4 的 K01：`plans/kosmo-target-scope.md:712` |
-| 18 | N18 | krepi 目标全集尚无条目：IF-24 整体经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；0.2 的条目写 `plans/krepi-target-scope.md:290`，没有写热插拔；处置：待 krepi 0.2 实例化核对（ADR-0052 决策 53） | 0.4 的 K01：`plans/kosmo-target-scope.md:712`（推定） |
-| 19 | N19 | krepi 目标全集尚无条目：IF-24 整体经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；处置：有承接，krepi 0.6（ADR-0052 决策 53） | 0.5 的 K02：`plans/kosmo-target-scope.md:713`（推定） |
-| 20 | N20 | 0.2「内存对象 v2」：`plans/krepi-target-scope.md:286`；撤权与租约经 `plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入 | 0.4 的 S04：`plans/kosmo-target-scope.md:699` |
-| 21 | N21 | krepi 目标全集尚无指定条目：`plans/krepi-target-scope.md:392`；可用的机制之一是 0.2「线程、等待、上调与用户拷贝」的 `plans/krepi-target-scope.md:285`；处置：有承接，krepi 0.2（ADR-0052 决策 53） | 0.4 的 S04：`plans/kosmo-target-scope.md:699` |
-| 22 | N22 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 H03：`plans/kosmo-target-scope.md:767` |
-| 23 | N23 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 H03：`plans/kosmo-target-scope.md:767` |
-| 24 | N24 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 H03：`plans/kosmo-target-scope.md:767` |
-| 25 | N25 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 H03：`plans/kosmo-target-scope.md:767`；0.4 的 H13：`plans/kosmo-target-scope.md:775` |
-| 26 | N26 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 H03：`plans/kosmo-target-scope.md:767`；0.4 的 W12：`plans/kosmo-target-scope.md:730` |
-| 27 | N27 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384`；尚无条目写明名称位图与它的预渲染者；处置：没有定，krepi 0.2 实例化时问（ADR-0052 决策 53） | 0.4 的 H05：`plans/kosmo-target-scope.md:769` |
-| 28 | N28 | 0.2「设备权限、输入与显示」（驱动一段）：`plans/krepi-target-scope.md:385` | 0.4 的 K05：`plans/kosmo-target-scope.md:716` |
-| 29 | N29 | 0.2「设备权限、输入与显示」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716` |
-| 30 | N30 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716`；0.4 的 I09（集成入口） |
-| 31 | N31 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716` |
-| 32 | N32 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716` |
-| 33 | N33 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716`；`docs/decisions/0051-kosmo-display-stack.md:799` |
-| 34 | N34 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 K05：`plans/kosmo-target-scope.md:716` |
-| 35 | N35 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:392` | 0.4 的 W17：`plans/kosmo-target-scope.md:734` |
-| 36 | N36 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:388` | 0.5 的 S15、H10 与 W16：`plans/kosmo-target-scope.md:529` |
-| 37 | N37 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:388` | 0.5 的 S13：`plans/kosmo-target-scope.md:707`；`plans/kosmo-target-scope.md:537` |
-| 38 | N38 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:388` | 0.5 的 H10：`plans/kosmo-target-scope.md:526`；`plans/kosmo-target-scope.md:537` |
-| 39 | N39 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:388` | 0.5 的 S12：`plans/kosmo-target-scope.md:706`；`plans/kosmo-target-scope.md:537` |
-| 40 | N40 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:291` | 0.4 的 S14：`plans/kosmo-target-scope.md:708` |
-| 41 | N41 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:291` | 0.4 的 S14：`plans/kosmo-target-scope.md:708` |
-| 42 | N42 | 0.3「EL0 可信基可执行规格」：`plans/krepi-target-scope.md:388`；处置：有承接，krepi 0.2（授予与重新授权在 0.2「文档服务与应用平台」，0.6「EL0 可信基可执行规格」只留规格；ADR-0052 决策 53） | 0.4 的 S14：`plans/kosmo-target-scope.md:708` |
-| 43 | N43 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:291` | 0.4 的 S14：`plans/kosmo-target-scope.md:708` |
-| 44 | N44 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:290` | 0.4 的 Z13：`plans/kosmo-target-scope.md:791` |
-| 45 | N45 | 0.2「设备权限、输入与显示」：`plans/krepi-target-scope.md:290`；`plans/krepi-target-scope.md:290` | 0.4 的 Z13：`plans/kosmo-target-scope.md:791` |
-| 46 | N46 | 0.4「原生 POSIX/GNU」或 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389`；处置：有承接，krepi 0.9（落点最迟 krepi 0.9 实例化时定；ADR-0052 决策 53） | 0.8 的 K10：`plans/kosmo-target-scope.md:720` |
-| 47 | N47 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
-| 48 | N48 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
-| 49 | N49 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
-| 50 | N50 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
-| 51 | N51 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
-| 52 | N52 | 0.5「Linux 兼容」：`plans/krepi-target-scope.md:351`；尚无条目写明原生 IPC 与兼容层同在一个进程；处置：有承接，krepi 0.9，进程形状在 krepi 0.9 实例化时最先问（ADR-0052 决策 52、53） | 0.8 的 J07–J13：`plans/kosmo-target-scope.md:628` |
-| 53 | N53 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`plans/krepi-target-scope.md:389`……`plans/krepi-target-scope.md:389`；已定：krepi 打包并审查许可，kosmo 只交兼容服务与 portal，落在 krepi 0.9「Linux 兼容」（ADR-0052 决策 45 第 2 点） | 0.8 的 J08、J12：`plans/kosmo-target-scope.md:628` |
-| 54 | N54 | krepi 一侧随 0.2「R04 交互闭环」的实例化由负责人定（经 0.2 前复核的输入中“集成入口与依赖方向”一条）：`plans/krepi-target-scope.md:393` | 0.4 的 I11：`plans/kosmo-target-scope.md:491` |
-| 55 | N55 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:291` | 0.4 的 S03：`plans/kosmo-target-scope.md:698` |
-| 56 | N56 | krepi 目标全集尚无条目：0.2 只以 `plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点；处置：有承接，krepi 0.2（ADR-0052 决策 53） | 0.4 的 S01：`plans/kosmo-target-scope.md:697` |
-| 57 | N57 | krepi 目标全集尚无条目：0.2 只以 `plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点；处置：有承接，krepi 0.2（ADR-0052 决策 53） | 0.4 的 S01：`plans/kosmo-target-scope.md:697` |
-| 58 | N58 | krepi 目标全集尚无条目：0.2 只以 `plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点；处置：有承接，krepi 0.2（ADR-0052 决策 53） | 0.4 的 S01：`plans/kosmo-target-scope.md:697` |
-| 59 | N59 | krepi 目标全集尚无条目：0.2 只以 `plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点；处置：有承接，krepi 0.2（ADR-0052 决策 53） | 0.4 的 S01：`plans/kosmo-target-scope.md:697` |
-| 60 | N60 | 0.2「内存对象 v2」：`plans/krepi-target-scope.md:286` | 0.4 的 S01：`plans/kosmo-target-scope.md:697`；0.4 的 S04：`plans/kosmo-target-scope.md:699` |
-| 61 | N61 | krepi 目标全集尚无条目：0.2 只以 `plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点；处置：没有定，krepi 0.2 实例化时问（ADR-0052 决策 53） | 0.4 的 S01：`plans/kosmo-target-scope.md:697` |
-| 62 | N62 | 经 0.2 前复核的输入登记（`plans/krepi-target-scope.md:392`），尚无指定条目；已定：协议 krepi 0.4、文件服务一侧 0.5、持久化与授权 0.6（ADR-0052 决策 53 第 5 段；负责人答 N62） | 0.5 的 H08：`plans/kosmo-target-scope.md:772` |
-| 63 | N63 | 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:384` | 0.4 的 S03：`plans/kosmo-target-scope.md:698` |
-| 64 | N64 | krepi 0.9 的门第 4 项（登记时写作现行 0.5 的阶段门）：kosmo 的界面部分只作输入，不作判据（ADR-0052 决策 53） | 0.8：`plans/kosmo-target-scope.md:952` |
-| 期望记录（联合验收输入，以后） | — | — | Z16：0.4 登记，0.8 联合验收（`plans/kosmo-target-scope.md:793`） |
-| 区域摘要（联合验收输入，以后） | — | — | Z16：0.4 登记，0.8 联合验收（`plans/kosmo-target-scope.md:793`） |
+| 1 | N01 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385`；`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` | 0.4 的 I08：`koine@036c1059:plans/kosmo-target-scope.md:783` |
+| 2 | N02 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 S10：`koine@036c1059:plans/kosmo-target-scope.md:705`（HVS 在 HDMI 路径上） |
+| 3 | N03 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 I08：`koine@036c1059:plans/kosmo-target-scope.md:783` |
+| 4 | N04 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385`；`casxi-build@08a9aa2c:docs/architecture/interfaces.md:34` | 0.4 的 I08：`koine@036c1059:plans/kosmo-target-scope.md:783` |
+| 5 | N05 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 S08：`koine@036c1059:plans/kosmo-target-scope.md:703`；0.4 的 I08：`koine@036c1059:plans/kosmo-target-scope.md:783` |
+| 6 | N06 | 0.2「设备权限、输入与显示」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` | 0.4 的 S09：`koine@036c1059:plans/kosmo-target-scope.md:704`；研究 `casxi-build@08a9aa2c:docs/research/kosmo-target/s-display-server.md:760` |
+| 7 | N07 | krepi 目标全集尚无条目：IF-24 整体经 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；背光的机制在 0.3「电源、热与生命周期设备」（`casxi-build@08a9aa2c:plans/krepi-target-scope.md:314`），不含面板电源；处置：有承接，krepi 0.6（ADR-0052 决策 53） | 0.5 的 S10：`koine@036c1059:plans/kosmo-target-scope.md:705`（推定） |
+| 8 | N08 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385`；`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 I08：`koine@036c1059:plans/kosmo-target-scope.md:783` |
+| 9 | N09 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 I08：`koine@036c1059:plans/kosmo-target-scope.md:783`；`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:944` |
+| 10 | N10 | krepi 目标全集尚无条目：IF-24 整体经 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；处置：没有定，krepi 0.2 实例化时问（ADR-0052 决策 53） | 0.4 的 S10：`koine@036c1059:plans/kosmo-target-scope.md:705`（推定）；`koine@036c1059:docs/proposals/kosmo-display-stack.md:60` |
+| 11 | N11 | krepi 目标全集尚无条目：IF-24 整体经 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；处置：没有定，krepi 0.2 实例化时问（ADR-0052 决策 53） | 0.4 的 S10：`koine@036c1059:plans/kosmo-target-scope.md:705`（推定） |
+| 12 | N12 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385`；处置：有承接，记录格式 krepi 0.2，厂商页的键随产品键盘驱动在 krepi 0.6（ADR-0052 决策 53） | 0.5 的 K02：`koine@036c1059:plans/kosmo-target-scope.md:713`（推定） |
+| 13 | N13 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 K01：`koine@036c1059:plans/kosmo-target-scope.md:712` |
+| 14 | N14 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 K01：`koine@036c1059:plans/kosmo-target-scope.md:712` |
+| 15 | N15 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 K01：`koine@036c1059:plans/kosmo-target-scope.md:712` |
+| 16 | N16 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385`；`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 K02：`koine@036c1059:plans/kosmo-target-scope.md:713`；0.4 的 K05：`koine@036c1059:plans/kosmo-target-scope.md:716` |
+| 17 | N17 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 K01：`koine@036c1059:plans/kosmo-target-scope.md:712` |
+| 18 | N18 | krepi 目标全集尚无条目：IF-24 整体经 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；0.2 的条目写 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:290`，没有写热插拔；处置：待 krepi 0.2 实例化核对（ADR-0052 决策 53） | 0.4 的 K01：`koine@036c1059:plans/kosmo-target-scope.md:712`（推定） |
+| 19 | N19 | krepi 目标全集尚无条目：IF-24 整体经 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入，0.2「设备权限、输入与显示」只写最小帧缓冲子集；处置：有承接，krepi 0.6（ADR-0052 决策 53） | 0.5 的 K02：`koine@036c1059:plans/kosmo-target-scope.md:713`（推定） |
+| 20 | N20 | 0.2「内存对象 v2」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:286`；撤权与租约经 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` 登记为 0.2 前复核的输入 | 0.4 的 S04：`koine@036c1059:plans/kosmo-target-scope.md:699` |
+| 21 | N21 | krepi 目标全集尚无指定条目：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392`；可用的机制之一是 0.2「线程、等待、上调与用户拷贝」的 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:285`；处置：有承接，krepi 0.2（ADR-0052 决策 53） | 0.4 的 S04：`koine@036c1059:plans/kosmo-target-scope.md:699` |
+| 22 | N22 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:384` | 0.4 的 H03：`koine@036c1059:plans/kosmo-target-scope.md:767` |
+| 23 | N23 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:384` | 0.4 的 H03：`koine@036c1059:plans/kosmo-target-scope.md:767` |
+| 24 | N24 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:384` | 0.4 的 H03：`koine@036c1059:plans/kosmo-target-scope.md:767` |
+| 25 | N25 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:384` | 0.4 的 H03：`koine@036c1059:plans/kosmo-target-scope.md:767`；0.4 的 H13：`koine@036c1059:plans/kosmo-target-scope.md:775` |
+| 26 | N26 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:384` | 0.4 的 H03：`koine@036c1059:plans/kosmo-target-scope.md:767`；0.4 的 W12：`koine@036c1059:plans/kosmo-target-scope.md:730` |
+| 27 | N27 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:384`；尚无条目写明名称位图与它的预渲染者；处置：没有定，krepi 0.2 实例化时问（ADR-0052 决策 53） | 0.4 的 H05：`koine@036c1059:plans/kosmo-target-scope.md:769` |
+| 28 | N28 | 0.2「设备权限、输入与显示」（驱动一段）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:385` | 0.4 的 K05：`koine@036c1059:plans/kosmo-target-scope.md:716` |
+| 29 | N29 | 0.2「设备权限、输入与显示」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` | 0.4 的 K05：`koine@036c1059:plans/kosmo-target-scope.md:716` |
+| 30 | N30 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` | 0.4 的 K05：`koine@036c1059:plans/kosmo-target-scope.md:716`；0.4 的 I09（集成入口） |
+| 31 | N31 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` | 0.4 的 K05：`koine@036c1059:plans/kosmo-target-scope.md:716` |
+| 32 | N32 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` | 0.4 的 K05：`koine@036c1059:plans/kosmo-target-scope.md:716` |
+| 33 | N33 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` | 0.4 的 K05：`koine@036c1059:plans/kosmo-target-scope.md:716`；`koine@036c1059:docs/decisions/0051-kosmo-display-stack.md:799` |
+| 34 | N34 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` | 0.4 的 K05：`koine@036c1059:plans/kosmo-target-scope.md:716` |
+| 35 | N35 | 0.2「文档与 GUI 桥接」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392` | 0.4 的 W17：`koine@036c1059:plans/kosmo-target-scope.md:734` |
+| 36 | N36 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:388` | 0.5 的 S15、H10 与 W16：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:529` |
+| 37 | N37 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:388` | 0.5 的 S13：`koine@036c1059:plans/kosmo-target-scope.md:707`；`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:537` |
+| 38 | N38 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:388` | 0.5 的 H10：`koine@036c1059:plans/kosmo-target-scope.md:526`；`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:537` |
+| 39 | N39 | 0.3「安全生命周期」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:388` | 0.5 的 S12：`koine@036c1059:plans/kosmo-target-scope.md:706`；`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:537` |
+| 40 | N40 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:291` | 0.4 的 S14：`koine@036c1059:plans/kosmo-target-scope.md:708` |
+| 41 | N41 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:291` | 0.4 的 S14：`koine@036c1059:plans/kosmo-target-scope.md:708` |
+| 42 | N42 | 0.3「EL0 可信基可执行规格」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:388`；处置：有承接，krepi 0.2（授予与重新授权在 0.2「文档服务与应用平台」，0.6「EL0 可信基可执行规格」只留规格；ADR-0052 决策 53） | 0.4 的 S14：`koine@036c1059:plans/kosmo-target-scope.md:708` |
+| 43 | N43 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:291` | 0.4 的 S14：`koine@036c1059:plans/kosmo-target-scope.md:708` |
+| 44 | N44 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:290` | 0.4 的 Z13：`koine@036c1059:plans/kosmo-target-scope.md:791` |
+| 45 | N45 | 0.2「设备权限、输入与显示」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:290`；`casxi-build@08a9aa2c:plans/krepi-target-scope.md:290` | 0.4 的 Z13：`koine@036c1059:plans/kosmo-target-scope.md:791` |
+| 46 | N46 | 0.4「原生 POSIX/GNU」或 0.5「Linux 兼容」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:389`；处置：有承接，krepi 0.9（落点最迟 krepi 0.9 实例化时定；ADR-0052 决策 53） | 0.8 的 K10：`koine@036c1059:plans/kosmo-target-scope.md:720` |
+| 47 | N47 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:628` |
+| 48 | N48 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:628` |
+| 49 | N49 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:628` |
+| 50 | N50 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:628` |
+| 51 | N51 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:389` | 0.8 的 J07–J13：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:628` |
+| 52 | N52 | 0.5「Linux 兼容」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:351`；尚无条目写明原生 IPC 与兼容层同在一个进程；处置：有承接，krepi 0.9，进程形状在 krepi 0.9 实例化时最先问（ADR-0052 决策 52、53） | 0.8 的 J07–J13：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:628` |
+| 53 | N53 | 0.5「Linux 兼容」（经 0.2 前复核的输入）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:389`……`casxi-build@08a9aa2c:plans/krepi-target-scope.md:389`；已定：krepi 打包并审查许可，kosmo 只交兼容服务与 portal，落在 krepi 0.9「Linux 兼容」（ADR-0052 决策 45 第 2 点） | 0.8 的 J08、J12：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:628` |
+| 54 | N54 | krepi 一侧随 0.2「R04 交互闭环」的实例化由负责人定（经 0.2 前复核的输入中“集成入口与依赖方向”一条）：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:393` | 0.4 的 I11：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:491` |
+| 55 | N55 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:291` | 0.4 的 S03：`koine@036c1059:plans/kosmo-target-scope.md:698` |
+| 56 | N56 | krepi 目标全集尚无条目：0.2 只以 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点；处置：有承接，krepi 0.2（ADR-0052 决策 53） | 0.4 的 S01：`koine@036c1059:plans/kosmo-target-scope.md:697` |
+| 57 | N57 | krepi 目标全集尚无条目：0.2 只以 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点；处置：有承接，krepi 0.2（ADR-0052 决策 53） | 0.4 的 S01：`koine@036c1059:plans/kosmo-target-scope.md:697` |
+| 58 | N58 | krepi 目标全集尚无条目：0.2 只以 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点；处置：有承接，krepi 0.2（ADR-0052 决策 53） | 0.4 的 S01：`koine@036c1059:plans/kosmo-target-scope.md:697` |
+| 59 | N59 | krepi 目标全集尚无条目：0.2 只以 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点；处置：有承接，krepi 0.2（ADR-0052 决策 53） | 0.4 的 S01：`koine@036c1059:plans/kosmo-target-scope.md:697` |
+| 60 | N60 | 0.2「内存对象 v2」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:286` | 0.4 的 S01：`koine@036c1059:plans/kosmo-target-scope.md:697`；0.4 的 S04：`koine@036c1059:plans/kosmo-target-scope.md:699` |
+| 61 | N61 | krepi 目标全集尚无条目：0.2 只以 `casxi-build@08a9aa2c:plans/krepi-target-scope.md:387`，krepi 上的传输细节没有落点；处置：没有定，krepi 0.2 实例化时问（ADR-0052 决策 53） | 0.4 的 S01：`koine@036c1059:plans/kosmo-target-scope.md:697` |
+| 62 | N62 | 经 0.2 前复核的输入登记（`casxi-build@08a9aa2c:plans/krepi-target-scope.md:392`），尚无指定条目；已定：协议 krepi 0.4、文件服务一侧 0.5、持久化与授权 0.6（ADR-0052 决策 53 第 5 段；负责人答 N62） | 0.5 的 H08：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:772` |
+| 63 | N63 | 0.2「文档与 GUI 桥接」：`casxi-build@08a9aa2c:plans/krepi-target-scope.md:384` | 0.4 的 S03：`koine@036c1059:plans/kosmo-target-scope.md:698` |
+| 64 | N64 | krepi 0.9 的门第 4 项（登记时写作现行 0.5 的阶段门）：kosmo 的界面部分只作输入，不作判据（ADR-0052 决策 53） | 0.8：`casxi-build@08a9aa2c:plans/kosmo-target-scope.md:952` |
+| 期望记录（联合验收输入，以后） | — | — | Z16：0.4 登记，0.8 联合验收（`koine@036c1059:plans/kosmo-target-scope.md:793`） |
+| 区域摘要（联合验收输入，以后） | — | — | Z16：0.4 登记，0.8 联合验收（`koine@036c1059:plans/kosmo-target-scope.md:793`） |
 
 ### IF-12 值表示需求 v1 的“以后”各行
 
@@ -1037,18 +1037,18 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 
 | 需求文档中的一行 | 目标全集的版本与代码 | 定义者 | 依据 |
 | --- | --- | --- | --- |
-| Approximate values（L01） | 0.3 的 Y07（近似显示）；编码随 0.3 的 N17（IF-12 v2，按 kalyx 0.3 的 P3） | kalyx | `plans/kosmo-target-scope.md:213`；`plans/kosmo-target-scope.md:474` |
-| Quantities with units（L02） | 结构化数学版的 Y10（单位与量值的显示）与 U01（单位与设置） | kalyx（L 域） | `plans/kosmo-target-scope.md:216`；`plans/kosmo-target-scope.md:592`；`plans/kalyx-target-scope.md:311`；`plans/krepi-target-scope.md:42` |
-| Vectors and matrices（L03） | 0.3 的 E10（编辑模型）；结构化数学版的 E10（结构化输入） | kalyx（G0a 在 kalyx 0.4） | `plans/kosmo-target-scope.md:743`；`docs/research/kosmo-target/e-math-editing.md:1078`；`kosmo@3b77fc2:docs/architecture.md:156` |
-| Table columns（L04） | 结构化数学版的 U09（数据表视图与数据应用）与 C05（表格网格） | 数据组件：表格组件 kanabo 或 kosmo 的数据应用，归属待定（OD-U07） | `plans/kosmo-target-scope.md:261`；`plans/kosmo-target-scope.md:881`；`plans/krepi-target-scope.md:45` |
-| Sample sequences（L05） | 结构化数学版的 U02（绘图数据的接收）与 C06（坐标平面与版本化视口）；视图数据契约 IF-25 | 绘图数据的提供方（IF-25 的规定者由分界 ADR 定）；krepi 一侧随 krepi 0.9 的 IF-15 规格 | `plans/kosmo-target-scope.md:254`；`plans/kosmo-target-scope.md:923`；`plans/krepi-target-scope.md:606`；`kosmo@3b77fc2:docs/scope.md:121` |
-| Complex numbers（L06） | 0.3 的 E12（随 kalyx 0.2 的升级）与 N17（IF-12 v2，按 P3 的编码）；结构化数学版的 Y06（与 P1 的分界）与 Y08（O8：复数域模式；复数的显示形式是纯呈现选项） | kalyx | `docs/architecture/application-platform.md:107`；`plans/kalyx-target-scope.md:87`；`plans/kosmo-target-scope.md:449`；`plans/kosmo-target-scope.md:590`；`docs/research/kosmo-target/y-math-typesetting.md:777` |
-| Geometric objects（L07） | 结构化数学版的 U07（几何视图的宿主与交互分工）与 C06；视图数据契约 IF-25 | kyklo（kalyx 0.7 的 Q 域只做数学内核） | `plans/kosmo-target-scope.md:259`；`plans/kosmo-target-scope.md:880`；`plans/krepi-target-scope.md:44`；`docs/research/kosmo-target/n-documents-linked-values.md:1438` |
-| Proof objects（L08） | 编程与证明版的 U08（证明区域与检查记录）与 C12（诊断列表与证明目标视图）；视图数据契约 IF-25 | krino | `plans/kosmo-target-scope.md:260`；`plans/kosmo-target-scope.md:896`；`docs/research/kosmo-target/u-views-first-party-apps.md:796` |
-| Document structure（L09） | 0.4 的 N07（最小结构）；0.5 的 N07（导航） | krepi 的文档服务 | `plans/kosmo-target-scope.md:759`；`docs/research/kosmo-target/n-documents-linked-values.md:1421` |
-| Commit history（L10） | 0.5 的 N12（文档级撤销与重做） | krepi 的文档服务 | `plans/kosmo-target-scope.md:239`；`docs/research/kosmo-target/n-documents-linked-values.md:1422` |
-| Copying from the Scratchpad（L11） | 0.4 的 N06（显式保存为文档与变量冲突） | kosmo（复制计划）；krepi 的文档服务（提交） | `plans/kosmo-target-scope.md:233`；`docs/research/kosmo-target/n-documents-linked-values.md:1421` |
-| Settings hierarchy（L12） | 0.3 的 Y08（O8 之前的单区域模型）；0.5 的逐版登记（设置的作用域层次，含 N15 的每框设置；没有专属代码）；结构化数学版的 Y08（O8） | kosmo（层次与持有者）；kalyx（O8 的语义设置） | `plans/kosmo-target-scope.md:752`；`docs/research/kosmo-target/y-math-typesetting.md:783`；`docs/research/kosmo-target/n-documents-linked-values.md:1277` |
+| Approximate values（L01） | 0.3 的 Y07（近似显示）；编码随 0.3 的 N17（IF-12 v2，按 kalyx 0.3 的 P3） | kalyx | `koine@036c1059:plans/kosmo-target-scope.md:213`；`koine@036c1059:plans/kosmo-target-scope.md:474` |
+| Quantities with units（L02） | 结构化数学版的 Y10（单位与量值的显示）与 U01（单位与设置） | kalyx（L 域） | `koine@036c1059:plans/kosmo-target-scope.md:216`；`koine@036c1059:plans/kosmo-target-scope.md:592`；`koine@036c1059:plans/kalyx-target-scope.md:311`；`koine@38147935:plans/krepi-target-scope.md:42` |
+| Vectors and matrices（L03） | 0.3 的 E10（编辑模型）；结构化数学版的 E10（结构化输入） | kalyx（G0a 在 kalyx 0.4） | `koine@036c1059:plans/kosmo-target-scope.md:743`；`koine@38147935:docs/research/kosmo-target/e-math-editing.md:1078`；`kosmo@3b77fc2:docs/architecture.md:156` |
+| Table columns（L04） | 结构化数学版的 U09（数据表视图与数据应用）与 C05（表格网格） | 数据组件：表格组件 kanabo 或 kosmo 的数据应用，归属待定（OD-U07） | `koine@036c1059:plans/kosmo-target-scope.md:261`；`koine@036c1059:plans/kosmo-target-scope.md:881`；`koine@38147935:plans/krepi-target-scope.md:45` |
+| Sample sequences（L05） | 结构化数学版的 U02（绘图数据的接收）与 C06（坐标平面与版本化视口）；视图数据契约 IF-25 | 绘图数据的提供方（IF-25 的规定者由分界 ADR 定）；krepi 一侧随 krepi 0.9 的 IF-15 规格 | `koine@036c1059:plans/kosmo-target-scope.md:254`；`koine@036c1059:plans/kosmo-target-scope.md:923`；`koine@38147935:plans/krepi-target-scope.md:606`；`kosmo@3b77fc2:docs/scope.md:121` |
+| Complex numbers（L06） | 0.3 的 E12（随 kalyx 0.2 的升级）与 N17（IF-12 v2，按 P3 的编码）；结构化数学版的 Y06（与 P1 的分界）与 Y08（O8：复数域模式；复数的显示形式是纯呈现选项） | kalyx | `koine@38147935:docs/architecture/application-platform.md:107`；`koine@036c1059:plans/kalyx-target-scope.md:87`；`koine@036c1059:plans/kosmo-target-scope.md:449`；`koine@036c1059:plans/kosmo-target-scope.md:590`；`koine@38147935:docs/research/kosmo-target/y-math-typesetting.md:777` |
+| Geometric objects（L07） | 结构化数学版的 U07（几何视图的宿主与交互分工）与 C06；视图数据契约 IF-25 | kyklo（kalyx 0.7 的 Q 域只做数学内核） | `koine@036c1059:plans/kosmo-target-scope.md:259`；`koine@036c1059:plans/kosmo-target-scope.md:880`；`koine@38147935:plans/krepi-target-scope.md:44`；`koine@38147935:docs/research/kosmo-target/n-documents-linked-values.md:1438` |
+| Proof objects（L08） | 编程与证明版的 U08（证明区域与检查记录）与 C12（诊断列表与证明目标视图）；视图数据契约 IF-25 | krino | `koine@036c1059:plans/kosmo-target-scope.md:260`；`koine@036c1059:plans/kosmo-target-scope.md:896`；`koine@38147935:docs/research/kosmo-target/u-views-first-party-apps.md:796` |
+| Document structure（L09） | 0.4 的 N07（最小结构）；0.5 的 N07（导航） | krepi 的文档服务 | `koine@036c1059:plans/kosmo-target-scope.md:759`；`koine@38147935:docs/research/kosmo-target/n-documents-linked-values.md:1421` |
+| Commit history（L10） | 0.5 的 N12（文档级撤销与重做） | krepi 的文档服务 | `koine@036c1059:plans/kosmo-target-scope.md:239`；`koine@38147935:docs/research/kosmo-target/n-documents-linked-values.md:1422` |
+| Copying from the Scratchpad（L11） | 0.4 的 N06（显式保存为文档与变量冲突） | kosmo（复制计划）；krepi 的文档服务（提交） | `koine@036c1059:plans/kosmo-target-scope.md:233`；`koine@38147935:docs/research/kosmo-target/n-documents-linked-values.md:1421` |
+| Settings hierarchy（L12） | 0.3 的 Y08（O8 之前的单区域模型）；0.5 的逐版登记（设置的作用域层次，含 N15 的每框设置；没有专属代码）；结构化数学版的 Y08（O8） | kosmo（层次与持有者）；kalyx（O8 的语义设置） | `koine@036c1059:plans/kosmo-target-scope.md:752`；`koine@38147935:docs/research/kosmo-target/y-math-typesetting.md:783`；`koine@38147935:docs/research/kosmo-target/n-documents-linked-values.md:1277` |
 
 ## 决定与边界
 

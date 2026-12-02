@@ -26,7 +26,7 @@ import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type Parse
 import type { GitCommit } from '../lib/git.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
 import { parseMd, plainText, type MdDoc, type MdHeading } from '../lib/md.ts';
-import { readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
 import { checkRecordArtifacts, confirmCandidates, gitArtifacts } from '../artifacts.ts';
 
@@ -620,7 +620,7 @@ export function parseDayValue(value: string): { day: Day; end?: Day } | undefine
 
 // ---- findings and owner decisions ----
 
-const FINDING_ID = '(?:(?:KD|CD|UD|MD|DD)-\\d{2,3}|OD-[KCUMD]?\\d{2})';
+const FINDING_ID = '(?:(?:KD|CD|UD|MD|DD)-\\d{2,3}|OD-[KCUMD]?\\d{2,3})';
 const ID_TOKEN = new RegExp(`${NB}(${FINDING_ID})(?:\\s*–\\s*(${FINDING_ID}|\\d{2,3}))?${NA}`, 'g');
 
 /** "KD-142"–"KD-144" (or "144") → KD-142, KD-143, KD-144. */
@@ -1011,7 +1011,10 @@ class RecordReader {
           return Number(m[1]);
         }
       }
-      if (kind === 'batch' || kind === 'close') this.warn('info', 'record-batch-missing', `no batch number in the H1 or header of a ${kind} record`, this.h1?.line);
+      if (kind === 'batch' || kind === 'close') {
+        this.warn('info', 'record-batch-missing', `no batch number in the H1 or header of a ${kind} record`, this.h1?.line);
+        this.batchMissing = this.diagnostics[this.diagnostics.length - 1];
+      }
       return undefined;
     }
     const arabic = /第\s*(\d+)\s*批/.exec(this.h1Text);
@@ -2013,12 +2016,15 @@ class RecordReader {
     if (typeof d.tag === 'string') { r.extra.tag = d.tag; fm('tag'); }
     if (typeof d.commit === 'string') { r.extra.commit = d.commit; fm('commit'); }
     if (typeof d.sample === 'string') { r.extra.sample = d.sample; fm('sample'); }
-    if (d.event === 'ordered' || d.event === 'arrived' || d.event === 'unboxed') { r.extra.event = d.event; fm('event'); }
+    // The values are metadata.md's (the event row of its table of keys by kind); without them none is read.
+    if (enumerated(rules?.sampleEvent, d.event)) { r.extra.event = d.event; fm('event'); }
     const context = strs(d.context);
     if (context) r.extra.context = context.map(parseContextEntry);
   }
 
   private extraCriteria?: string[];
+  /** The info `record-batch-missing` of `batch`, withdrawn when the front matter gives the number. */
+  private batchMissing?: Diagnostic;
 
   // -- everything --
 
@@ -2101,6 +2107,8 @@ class RecordReader {
       fieldConfidence: this.fc,
     };
     this.applyFrontMatter(record);
+    // A batch number read from the front matter is the record's batch number (TS-09): nothing is missing.
+    if (record.batch !== undefined && this.batchMissing) this.diagnostics.splice(this.diagnostics.indexOf(this.batchMissing), 1);
     if (this.md.frontMatter.error) this.warn('warning', 'record-front-matter-invalid', `front matter ignored: ${this.md.frontMatter.error}`, this.md.frontMatter.errorLine ?? 1);
     record.confidence = overallConfidence(record, kindR, this.legacy);
     return record;
@@ -2211,21 +2219,36 @@ export function parseArtifactRef(s: string): Artifact {
 // ---- context entries ----
 
 const OTHER_REPOSITORY = /^([a-z][a-z0-9-]*)@([0-9a-f]{7,40}):(.+)$/;
+/** The lines an entry names at the end of its path (scripts/check_metadata.py CONTEXT_LINES). */
+const CONTEXT_LINES = /:(\d+)(?:[-–](\d+))?$/;
 
 /**
  * Split a `context` entry as written (docs/governance/metadata.md, 上下文条目): the repository (koine is
- * `casxi-build`), the commit another repository's entry names, the path without a leading `./`
- * (which the check lets through: `./plans/koine.md` is `plans/koine.md`) and the anchor.
+ * `casxi-build`, also when written `koine@<commit>:<path>`), the commit the entry names, the path
+ * without a leading `./` (which the check lets through: `./plans/koine.md` is `plans/koine.md`), and
+ * the anchor or the lines (ADR-0070 decision 4). The lines are a `:<line>` or `:<first>–<last>`
+ * (`-` too) at the end of an entry without an anchor, the first at least 1 and the last not before
+ * it, as the check reads them; anything else stays in the path.
  */
 export function parseContextEntry(entry: string): ContextEntry {
   const hash = entry.indexOf('#');
-  const target = hash < 0 ? entry : entry.slice(0, hash);
+  let target = hash < 0 ? entry : entry.slice(0, hash);
+  let lines: { line: number; endLine: number } | undefined;
+  const l = hash < 0 ? CONTEXT_LINES.exec(target) : null;
+  if (l) {
+    const line = Number(l[1]), endLine = Number(l[2] ?? l[1]);
+    if (line >= 1 && endLine >= line) {
+      lines = { line, endLine };
+      target = target.slice(0, l.index);
+    }
+  }
   const m = OTHER_REPOSITORY.exec(target);
   const bare = (path: string) => path.replace(/^(?:\.\/)+/, '');
   return {
     entry,
     ...(m ? { repo: normRepo(m[1]), rev: m[2], path: bare(m[3]) } : { repo: BUILD, path: bare(target) }),
     ...(hash < 0 ? {} : { anchor: entry.slice(hash + 1) }),
+    ...lines,
   };
 }
 
@@ -2482,6 +2505,28 @@ export function reconcileMerges(records: ParsedRecord[], index: MergeIndex, ctx?
   return out;
 }
 
+/**
+ * One commit, one id: a commit a record's `merges` or `baseline` writes with more than 7 digits
+ * (`koine@0a7c2ef0` in the front matter) is named by its first 7, as text references, the timeline
+ * and the PRs' merge commits name it, when the repository read has it (`commit`: a full SHA, the
+ * commit reachable from the head read). One it does not have, or a repository that is not read
+ * (the private ones in CI), keeps the id as written. Run after the artifact checks, whose pins stay
+ * as they were found.
+ */
+export async function normalizeCommitIds(records: ParsedRecord[], commit: (repo: string, rev: string) => Promise<string | undefined>): Promise<void> {
+  const short = async (id: EntityId): Promise<EntityId> => {
+    const at = id.indexOf('@');
+    const repo = id.slice(0, at), sha = id.slice(at + 1);
+    if (at <= 0 || !/^[0-9a-f]{8,40}$/.test(sha)) return id;
+    const full = await commit(repo, sha);
+    return full?.startsWith(sha) ? `${repo}@${full.slice(0, 7)}` : id;
+  };
+  await Promise.all(records.map(async r => {
+    r.merges = uniq(await Promise.all(r.merges.map(short)));
+    r.baseline = uniq(await Promise.all(r.baseline.map(short)));
+  }));
+}
+
 /** The component repositories of the new projects at their heads (relative artifact paths). */
 export async function repoTrees(ctx: ExtractCtx): Promise<Record<string, RepoTree>> {
   const out: Record<string, RepoTree> = {};
@@ -2529,6 +2574,7 @@ export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
   const git = gitArtifacts(ctx);
   await confirmCandidates(records, candidates, git);
   part.diagnostics.push(...await checkRecordArtifacts(records, git, ctx));
+  await normalizeCommitIds(records, (repo, rev) => git.commit?.(repo, rev) ?? Promise.resolve(undefined));
   part.entities.push(...records);
   proposalPaths.forEach((path, i) => {
     const text = proposalTexts[i];

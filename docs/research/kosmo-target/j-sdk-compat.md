@@ -1,8 +1,15 @@
+---
+kind: research
+date: 2026-11-09
+baseline: [kosmo@deecfee, krepi@73b8aaa]
+codes: [J01, J02, J03, J04, J05, J06, J07, J08, J09, J10, J11, J12, J13]
+---
+
 # kosmo 目标域 J：SDK、第三方应用与 Linux 兼容
 
 整理日期：2026-11-09（America/Los_Angeles）。本文展开 [kosmo 目标全集](../../../plans/kosmo-target-scope.md) 中 J 域的代码 J01–J13，每个代码一节，按功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项写。本文是候选研究，不代表方案已被采纳或任何功能已验收；负责人已定的事项注明出处，写作“负责人 2026-11-09 已定（题号）”：“方向 n”指负责人 2026-11-08 在对话中给出的五个方向，“A10 子项 (ii) 的 (a)”“B11”一类题号指负责人 2026-11-09 对研究问题清单 A 组 13 题与 B 组 74 条的回答（B 组整体按推荐默认接受），“设计 Q3”指设计阶段三题的回答；这些回答随 [ADR-0033](../../decisions/0033-kosmo-long-term-plan.md) 入库，负责人已定的事项以它为准。设计阶段自定、随该 ADR 交负责人审阅的事项标“设计定，随 ADR-0033 审阅”；其余都是研究的推荐，写作“推荐”或“研究的判断”。代码的名称与版本落点以目标全集为准，“版本落点”一项照录目标全集的部分与版本，并写明与前后各版的衔接。跨域的读法与共同先例见共用约定 `docs/research/kosmo-target-foundations.md`。
 
-内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`。kosmo 写作 `kosmo:路径:行`（main@`deecfee`），krepi 写作 `krepi:路径:行`（main@`73b8aaa`）。实现现状：kosmo 的 main@`deecfee` 只有文档、logo、提交钩子与 `xtask/`，没有 SDK、绑定或兼容服务的代码；兼容与移植仓库还不存在。外部资料按代码分组列在文末参考文献，研究时标“未核实”“未核对”或“检索摘要”的照样保留，不升级成事实。代码块中的 Rust、C、Go 与接口描述是研究草图，用来说明接口的粒度，不是设计；名称都是拟定。
+内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对（本段内部引用的写法与读法只管 2026-11-28 之前已有的引文；此后新写的不论引哪个仓库都逐处钉提交，见共用约定的[出处、题号与核对标注](../kosmo-target-foundations.md#出处题号与核对标注)），引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`。kosmo 写作 `kosmo:路径:行`（main@`deecfee`），krepi 写作 `krepi:路径:行`（main@`73b8aaa`）。实现现状：kosmo 的 main@`deecfee` 只有文档、logo、提交钩子与 `xtask/`，没有 SDK、绑定或兼容服务的代码；兼容与移植仓库还不存在。外部资料按代码分组列在文末参考文献，研究时标“未核实”“未核对”或“检索摘要”的照样保留，不升级成事实。代码块中的 Rust、C、Go 与接口描述是研究草图，用来说明接口的粒度，不是设计；名称都是拟定。
 
 ## 域概览
 
@@ -63,7 +70,7 @@ J 域是 kosmo 面向自己仓库之外的程序的一层，由两半组成。
 | 原生移植的 SDL3、winit 程序 | 工具包的 kosmo 原生后端 | J06 | J04；krepi 0.4 的原生 POSIX 与动态装载 |
 | 未修改的 Linux 桌面程序（GTK、Qt、SDL、winit、Tk 等） | Linux 兼容层上的 Wayland 兼容服务，X11 程序另经 rootless Xwayland | J07–J13 | krepi 0.5「Linux 兼容」与兼容所需的 Linux ABI 机制 |
 
-两条路的收据分开记录：`docs/architecture/standard-library-support.md:87`「Linux 兼容测试与 Casxi 原生移植分别记录，重新编译成功不算未修改二进制通过」。原生路径不能靠把 krepi 目标声明成 Linux 来绕过移植：`docs/architecture/standard-library-support.md:119`「不得仅为让依赖编译而伪装 Linux target」。
+两条路的收据分开记录：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:87`「Linux 兼容测试与 Casxi 原生移植分别记录，重新编译成功不算未修改二进制通过」。原生路径不能靠把 krepi 目标声明成 Linux 来绕过移植：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:119`「不得仅为让依赖编译而伪装 Linux target」。
 
 ### 兼容的三条结构规则
 
@@ -75,10 +82,10 @@ J 域是 kosmo 面向自己仓库之外的程序的一层，由两半组成。
 
 ### 其他约定
 
-- **冻结清单。** 兼容的范围写成冻结清单：放行的 Wayland 全局对象与各接口的版本、X11 的范围、D-Bus 与 portal 的清单、冻结的 Linux 程序集；新增一项走计划变更。0.8 的门要求清单逐项有测试（目标全集 0.8 的覆盖型义务）。旧计划的判据是这一做法的起点：`archive/plans/archive/system.md:348`「程序集（≤3 个，固定构建与 SHA-256）与所需显示协议子集（按 T03 决策）冻结」。
-- **复制先行。** 跨进程的缓冲先走复制，零拷贝等性能证据：`docs/architecture/application-platform.md:40`「先验证复制路径，再对照共享路径，零拷贝收益等待性能证据」。
+- **冻结清单。** 兼容的范围写成冻结清单：放行的 Wayland 全局对象与各接口的版本、X11 的范围、D-Bus 与 portal 的清单、冻结的 Linux 程序集；新增一项走计划变更。0.8 的门要求清单逐项有测试（目标全集 0.8 的覆盖型义务）。旧计划的判据是这一做法的起点：`koine@036c1059:archive/plans/archive/system.md:348`「程序集（≤3 个，固定构建与 SHA-256）与所需显示协议子集（按 T03 决策）冻结」。
+- **复制先行。** 跨进程的缓冲先走复制，零拷贝等性能证据：`casxi-build@51cefbdc:docs/architecture/application-platform.md:40`「先验证复制路径，再对照共享路径，零拷贝收益等待性能证据」。
 - **有界与断开。** 每条连接的入站与出站缓冲、每个应用组的 surface 数与缓冲字节都有上限；客户端长期不读事件时断开它，不让兼容服务或显示服务器无限缓冲。
-- **主机先行。** 兼容服务与工具包后端的大部分工作可以在 Linux 主机上用真实的 Linux 程序先做（Wayland 前端是 I07 的 0.8 部分），设备上的验收等 krepi 0.5；主机结果不代替设备结果：`docs/architecture/application-platform.md:119`「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试」。
+- **主机先行。** 兼容服务与工具包后端的大部分工作可以在 Linux 主机上用真实的 Linux 程序先做（Wayland 前端是 I07 的 0.8 部分），设备上的验收等 krepi 0.5；主机结果不代替设备结果：`casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试」。
 - **兼容最后、可降级。** 0.8 先交开放平台（`v0.8.0-dev.1`），Linux 兼容排在最后（`v0.8.0`），失败时可以降级，不拖住其余内容（目标全集 0.8 的范围说明）。案例中外部兼容的桥是最先被放弃、最晚做成的部分：Fuchsia 废弃了它的 Wayland 桥（已核对），Haiku 的 Wayland 兼容层到 R1 beta 4 才让 GTK3 程序可用（检索摘要）。
 - **验证等级。** 兼容服务 A1，另加 Wayland 消息解码器的模糊测试；Xwayland A0；SDK 门面与模板 A0，C ABI 客户端库的契约 A1；本域没有 A2 的对象。
 - **公开仓库。** kosmo 与兼容与移植仓库都是公开仓库（MIT）：它们的文档、模板与示例不写计划编号、目标全集的代码与私有仓库名，SDK 文档从使用者的角度写。
@@ -176,7 +183,7 @@ pub mod testing;    // 测试支撑：无头后端、事件脚本、按角色与
 - 门面不写逻辑；再导出的项不改名，免得使用者在文档里看到两个名字。特性只增不减，默认特性不含 `math`。
 - 不稳定的项放在单独的模块路径或单独的特性下，而不是用 `#[doc(hidden)]` 藏起来：藏起来的项照样会被依赖，契约清单也就失去意义（研究的判断）。
 - 公开的枚举与结构体用 `#[non_exhaustive]` 留出扩展余地；最低 Rust 版本跟随 kosmo 固定的工具链（krepi、kosmo、kalyx 三个公开仓库同版，负责人 2026-11-09 已定，B18）。
-- 第一层中跨进程的部分本来就是线格式（作业、文档与显示协议的消息），Rust 类型只是包装：`docs/architecture/application-platform.md:36`「跨边界只传固定宽度整数、显式长度字节串、对象句柄和已定义结构。Rust 引用、`Vec`、trait object、内部指针及枚举布局不能成为 ABI。Rust 包装器与底层线格式分别版本化。」所以第一层的 Rust 包装冻结时，底层线格式另有自己的版本。
+- 第一层中跨进程的部分本来就是线格式（作业、文档与显示协议的消息），Rust 类型只是包装：`casxi-build@51cefbdc:docs/architecture/application-platform.md:36`「跨边界只传固定宽度整数、显式长度字节串、对象句柄和已定义结构。Rust 引用、`Vec`、trait object、内部指针及枚举布局不能成为 ABI。Rust 包装器与底层线格式分别版本化。」所以第一层的 Rust 包装冻结时，底层线格式另有自己的版本。
 - 受限模式下第三方应用的行为（哪些命令被拒、被拒时得到什么）写进第一层契约，因为限制由 krepi 在服务入口执行，框架只呈现（W16）。
 - 第一方应用与第三方应用走同一个门面，任何只有第一方能用的捷径都会在布局检查中失败；这使门面从 0.1 起就有真实的使用者。
 
@@ -207,7 +214,7 @@ J02 定义 kosmo 的 crate 怎样发布到 crates.io，以及每一层承诺到�
 
 - **发布规则**（ADR-0033 写定的推荐默认，随 A9 与 B11）：全仓所有 kosmo crate 同一版本，等于版本标签；内部依赖以 `=` 精确锁定；只从标签提交发布布局表标为可发布的 crate；每次发布由负责人授权；含字体资产的 crate 的 `license` 写 `MIT AND OFL-1.1`，首次发布前以 `cargo package --list` 核对资产在包内（[kosmo 交付计划](../../../plans/kosmo.md#仓库内部布局与拆仓触发)的“版本与发布”一条）。发布的顺序按工作区自底向上：`display/`、`framework/`、`desktop/`。
 - **分层承诺**（负责人 2026-11-09 已定，B11）：第一层（平台后端接口与应用模型）在编程与证明版与 krepi 的 ABI/SDK v1 同步冻结为 v1；组件、布局与主题的 API 到 1.0 才承诺稳定。1.0 的首个里程碑是“1.0 稳定条件与定版政策”的决策（J02 的稳定条件的决定部分），它决定 1.0 承诺的是什么；研究建议它写入：Rust API 按 SemVer，公开的枚举与结构体留出扩展余地，特性只增不减，弃用至少保留一个次版本并给出迁移说明，最低 Rust 版本跟随固定的工具链。
-- **与协议版本的关系。** 显示协议是独立的版本面：v0 在 0.4 的 dev.1 冻结、v1 在 1.0 冻结（S01）；C ABI 客户端库（J04）的稳定承诺不能早于 krepi 自己的 ABI v1，因为它建在 krepi 的 IPC 之上：`docs/architecture/standard-library-support.md:131`「标准库常用能力、真实 std UI/CAS 和 Python/形式化必需链路通过后，才能发布覆盖这些能力的稳定 ABI」。
+- **与协议版本的关系。** 显示协议是独立的版本面：v0 在 0.4 的 dev.1 冻结、v1 在 1.0 冻结（S01）；C ABI 客户端库（J04）的稳定承诺不能早于 krepi 自己的 ABI v1，因为它建在 krepi 的 IPC 之上：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:131`「标准库常用能力、真实 std UI/CAS 和 Python/形式化必需链路通过后，才能发布覆盖这些能力的稳定 ABI」。
 
 **示例**
 
@@ -308,10 +315,10 @@ unit-converter/
 
 **理论基础**
 
-- **预览只替换平台适配。** `docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」，同一行接着写「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试」。模拟器的价值在于共用代码，它的界限在于不能当作设备证据。
+- **预览只替换平台适配。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」，同一行接着写「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试」。模拟器的价值在于共用代码，它的界限在于不能当作设备证据。
 - **按语义测试。** 测试经角色与名字查询控件，而不是按坐标点击：布局与字号档改变时测试不必改，无障碍树也因此天然被测试覆盖。
 - **检查器建在无障碍树上。** 无障碍树本来就是界面的语义描述，建在它上面的检查器与辅助技术看到同一棵树，不必另维护一套内省机制。
-- **旧判据的起点。** 旧计划的 SDK 任务要求模板工程交叉构建并在 QEMU 运行：`archive/plans/archive/system.md:350`「SDK 打包：框架 sysroot、模板工程与开发文档，模板工程交叉构建并在 QEMU 运行」，同一行写「SDK 只引用 T00 已实现的后端接口」。按 B44 的分层，模板工程与文档归 kosmo，交叉构建与在 QEMU、Pi 5 上运行属于 krepi 的联合验收；“只引用已实现的接口”改读为“模板只用契约清单中已在 krepi 上通过一致性套件的平台接口”。
+- **旧判据的起点。** 旧计划的 SDK 任务要求模板工程交叉构建并在 QEMU 运行：`koine@036c1059:archive/plans/archive/system.md:350`「SDK 打包：框架 sysroot、模板工程与开发文档，模板工程交叉构建并在 QEMU 运行」，同一行写「SDK 只引用 T00 已实现的后端接口」。按 B44 的分层，模板工程与文档归 kosmo，交叉构建与在 QEMU、Pi 5 上运行属于 krepi 的联合验收；“只引用已实现的接口”改读为“模板只用契约清单中已在 krepi 上通过一致性套件的平台接口”。
 
 **实际应用**
 
@@ -408,16 +415,16 @@ kosmo_status kosmo_connection_next_event(kosmo_connection *c,
 
 - **接口描述语言把语义与传输分开**，多语言绑定从一处生成，避免手写绑定之间的漂移。
 - **对象能力式的协议**：每个对象句柄就是一项权限，对象只能由持有者引用，这与 krepi 的 capability 模型同构；会话即 capability、身份来自内核给出的对端标签（A4 的 (c) 的协议路线）。
-- **只增的版本演进**：新版本只加请求、事件或可选字段，旧客户端不受影响：`docs/architecture/application-platform.md:38`「主版本不匹配拒绝；次版本按声明的可选字段/能力扩展」。
-- **跨边界只传定义清楚的数据**：`docs/architecture/application-platform.md:36`「跨边界只传固定宽度整数、显式长度字节串、对象句柄和已定义结构。」C ABI 只是把这条规则再用一次。
-- **三个独立的版本面**：`docs/decisions/0003-extensible-application-platform.md:23`「维护三个独立版本面：内核 ABI、服务协议、文档格式」。显示协议属于“服务协议”一面，自己协商版本；C ABI 客户端库的 ABI 是它之上的又一层，单独版本化。
+- **只增的版本演进**：新版本只加请求、事件或可选字段，旧客户端不受影响：`casxi-build@51cefbdc:docs/architecture/application-platform.md:38`「主版本不匹配拒绝；次版本按声明的可选字段/能力扩展」。
+- **跨边界只传定义清楚的数据**：`casxi-build@51cefbdc:docs/architecture/application-platform.md:36`「跨边界只传固定宽度整数、显式长度字节串、对象句柄和已定义结构。」C ABI 只是把这条规则再用一次。
+- **三个独立的版本面**：`casxi-build@51cefbdc:docs/decisions/0003-extensible-application-platform.md:23`「维护三个独立版本面：内核 ABI、服务协议、文档格式」。显示协议属于“服务协议”一面，自己协商版本；C ABI 客户端库的 ABI 是它之上的又一层，单独版本化。
 - **稳定的 C ABI 是各语言的公分母**：libwayland-client、Vulkan 的加载器与 SDL 都以 C ABI 发布（研究的判断，未逐个核对）。
 
 **实际应用**
 
 - Wayland 用 XML 描述协议，由 wayland-scanner 生成 C 代码（未核对细节）；wayland-rs 有自己的 Rust 生成器（检索摘要）；Fuchsia 的 FIDL 为多种语言生成绑定（未核对）；Genode 的 session 接口用 C++ 的 RPC 声明（未核对）。共同点是协议定义只有一份。
 - AccessKit 的 C API 由 cbindgen 生成头文件（已核对）；Slint 用 Rust 写核心并提供 C++ API（已核对 README，绑定机制未核对）。
-- 旧计划的先例：`archive/plans/archive/system.md:262`「worker 接口表（≤10 个调用）发布 Rust 与 C 头文件，有 ABI 布局测试」。
+- 旧计划的先例：`koine@036c1059:archive/plans/archive/system.md:262`「worker 接口表（≤10 个调用）发布 Rust 与 C 头文件，有 ABI 布局测试」。
 
 **接口与结果**
 
@@ -430,7 +437,7 @@ kosmo_status kosmo_connection_next_event(kosmo_connection *c,
 
 - 显示协议 v0 在 0.4 的 dev.1 冻结（S01 的 0.4 部分），J04 在它之后，生成器描述的是冻结过的协议；0.1 起的 `kosmo-proto` 是手写的，生成器的 Rust 输出是替代它还是与它对照，由该版的任务定（研究的推荐是对照：手写版本保留到生成版本在一致性套件上全部通过之后）。
 - `kosmo-client` 的客户端传输端口（0.1，`kosmo/0.1/F08/T04`；它的“不含”列写着 C ABI 客户端库，目标全集的 J04）。
-- 跨项目前提：krepi 的 IPC 与共享缓冲（IF-10、IF-19）；krepi 0.4「完整 C++、Go 与上游门」（C++ 的异常与 RTTI 在那里），C++ 包装在此前要能在无异常配置下使用：`docs/architecture/standard-library-support.md:115`「C++ 无异常配置必须标为受限配置，不能据此宣称一般 C++ 兼容」。
+- 跨项目前提：krepi 的 IPC 与共享缓冲（IF-10、IF-19）；krepi 0.4「完整 C++、Go 与上游门」（C++ 的异常与 RTTI 在那里），C++ 包装在此前要能在无异常配置下使用：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:115`「C++ 无异常配置必须标为受限配置，不能据此宣称一般 C++ 兼容」。
 - 负责人 2026-11-09 已定（B20）：构建脚本编译 C/C++ 即失败，例外逐个审查。C ABI 客户端库本身是 Rust 代码，不触发它；C 写的一致性客户端要在 kosmo 主仓的 CI 中编译，就要按 B20 审查例外，或把 C 客户端放进兼容与移植仓库（研究的判断，由该版定）。
 
 **工程要点**
@@ -465,9 +472,9 @@ kosmo_status kosmo_connection_next_event(kosmo_connection *c,
 
 **功能描述**
 
-Go 程序说 kosmo 显示协议有两种方式：经 cgo 调用 J04 的 C ABI 客户端库；或用由同一份接口描述生成的纯 Go 绑定，直接经 krepi 的 IPC 系统调用说协议。krepi 的 Go 端口首个配置不含 cgo：`plans/krepi-target-scope.md:336`「Go 端口首个配置（`CGO_ENABLED=0`）」，所以首批 Go 绑定只能是纯 Go 的；cgo 路径在 krepi 加入 cgo 之后（同一条目的「netpoll 与 cgo」）。两种方式都遵守 krepi 对 Go 的指针规则：`docs/architecture/standard-library-support.md:95`「不能把 goroutine 栈指针或 Go 堆指针当作可长期持有的 IPC/DMA 缓冲」。
+Go 程序说 kosmo 显示协议有两种方式：经 cgo 调用 J04 的 C ABI 客户端库；或用由同一份接口描述生成的纯 Go 绑定，直接经 krepi 的 IPC 系统调用说协议。krepi 的 Go 端口首个配置不含 cgo：`casxi-build@51cefbdc:plans/krepi-target-scope.md:336`「Go 端口首个配置（`CGO_ENABLED=0`）」，所以首批 Go 绑定只能是纯 Go 的；cgo 路径在 krepi 加入 cgo 之后（同一条目的「netpoll 与 cgo」）。两种方式都遵守 krepi 对 Go 的指针规则：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:95`「不能把 goroutine 栈指针或 Go 堆指针当作可长期持有的 IPC/DMA 缓冲」。
 
-J05 与 J04 一样只到协议层（负责人 2026-11-09 已定，B43）：Go 程序拿到 surface、缓冲、输入事件、剪贴板与帧事件，自己画像素，或用自带渲染的 Go 库。Go 的 GUI 工具包（例如 Gio、Fyne）要在 krepi 上原生运行，还要各自的 kosmo 后端，而负责人 2026-11-09 已定（A10 的 (a)）工具包原生后端只写 SDL3 与 winit，所以这些工具包写的程序在 1.0 之前以 Linux 二进制经兼容路径运行（研究没有核对这些工具包的平台层，属研究的判断）。CAP-22 要求 Go 标准库可用（`docs/product/capabilities.md:76`「必需提供 Rust `std`、C/C++ 与 Go 标准库及配套用户态工具链」），J05 让 Go 写的原生程序也能有窗口，而不只是命令行程序。
+J05 与 J04 一样只到协议层（负责人 2026-11-09 已定，B43）：Go 程序拿到 surface、缓冲、输入事件、剪贴板与帧事件，自己画像素，或用自带渲染的 Go 库。Go 的 GUI 工具包（例如 Gio、Fyne）要在 krepi 上原生运行，还要各自的 kosmo 后端，而负责人 2026-11-09 已定（A10 的 (a)）工具包原生后端只写 SDL3 与 winit，所以这些工具包写的程序在 1.0 之前以 Linux 二进制经兼容路径运行（研究没有核对这些工具包的平台层，属研究的判断）。CAP-22 要求 Go 标准库可用（`casxi-build@51cefbdc:docs/product/capabilities.md:76`「必需提供 Rust `std`、C/C++ 与 Go 标准库及配套用户态工具链」），J05 让 Go 写的原生程序也能有窗口，而不只是命令行程序。
 
 **示例**
 
@@ -488,7 +495,7 @@ for ev := range conn.Events() { /* 键盘事件带焦点代次 */ }
 **理论基础**
 
 - **运行时的约束。** Go 的运行时有自己的调度器与 GC；跨 FFI 长期持有的指针既违反 cgo 的指针规则（C 代码不能在调用返回之后保留 Go 指针，这是 cgo 的通行规则，本研究未核对条文），也违反 krepi 的规则。纯 Go 绑定避开 cgo 的成本与限制，但要 Go 端口支持 krepi 的 IPC 与共享内存系统调用。
-- **语义等价。** 同一份接口描述生成的绑定在语义上与 C ABI 等价，一致性套件对两者用同一组场景；错误的分类照平台的规则：`docs/architecture/application-platform.md:38`「未知操作、无权限、失效句柄、无效参数、无内存、队列满、超时、取消和应用故障须可区分。」
+- **语义等价。** 同一份接口描述生成的绑定在语义上与 C ABI 等价，一致性套件对两者用同一组场景；错误的分类照平台的规则：`casxi-build@51cefbdc:docs/architecture/application-platform.md:38`「未知操作、无权限、失效句柄、无效参数、无内存、队列满、超时、取消和应用故障须可区分。」
 - **不在 Go 堆上的缓冲。** 共享内存对象由绑定映射，Go 代码只拿到它的切片视图；这块内存的寿命由绑定与服务端的释放事件决定，与 GC 无关，所以既满足 krepi 的指针规则，又不必在每次提交时复制。
 
 **实际应用**
@@ -558,7 +565,7 @@ J06 为原生移植的程序（在 krepi 原生目标上重新编译）写第三
 **理论基础**
 
 - **平台抽象层。** 成熟的工具包都把平台相关的部分收在一层后面：Qt 的 QPA “is the main platform abstraction layer in Qt”（已核对），SDL 的视频驱动，winit 的平台模块。移植面的大小取决于这一层：SDL 与 winit 是一个视频驱动或平台模块，Qt 是一个 QPA 插件（平台集成、窗口、后备存储、输入、剪贴板、字体数据库），GTK 是 GDK 后端加 GLib 的移植（研究的判断）。
-- **源码移植是先行路径**：`docs/architecture/standard-library-support.md:121`「完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态链接/插件、网络/TLS 和桌面应用框架全部必需，源码移植是先行路径。」后端让移植成为真实的移植，而不是伪装 Linux 目标。
+- **源码移植是先行路径**：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:121`「完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态链接/插件、网络/TLS 和桌面应用框架全部必需，源码移植是先行路径。」后端让移植成为真实的移植，而不是伪装 Linux 目标。
 - **后端的大半是桌面环境协议的客户端**：窗口对应外壳的顶层角色，文本输入对应输入法，剪贴板对应剪贴板中介，文件对话框对应外壳的 powerbox；所以由协议的拥有者（kosmo）提供客户端库与一致性测试，后端建在其上，最不易偏离（研究的推荐，已由 B44 与 A10 采纳归属）。
 
 **实际应用**
@@ -585,7 +592,7 @@ J06 为原生移植的程序（在 krepi 原生目标上重新编译）写第三
 
 **工程要点**
 
-- SDL3：视频驱动加事件源；只用软件渲染器（没有 GPU 路径，G03 在 1.0 之后），GL 上下文的创建返回明确的不支持错误，而不是假成功（`docs/architecture/standard-library-support.md:121` 一行的「当前缺失接口应在构建期拒绝或按 API 契约返回明确错误，不返回假成功」）。
+- SDL3：视频驱动加事件源；只用软件渲染器（没有 GPU 路径，G03 在 1.0 之后），GL 上下文的创建返回明确的不支持错误，而不是假成功（`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:121` 一行的「当前缺失接口应在构建期拒绝或按 API 契约返回明确错误，不返回假成功」）。
 - winit：事件循环接 krepi 的等待机制；窗口句柄的抽象（raw-window-handle 一类）要有 kosmo 的变体，上游接受之前要分叉（研究的判断）。
 - 键盘：kosmo 同时下发物理码与键义，后端不需要自己解析键位表；计算器特有的键在 SDL、winit 的键码中没有对应时映射到未知键或不发，停止键永远不发（与 J10 的规则一致）。
 - 输入法：文本输入接口在 0.5（K09 的接口部分），后端把它对应到 SDL 的文本输入与 winit 的 IME 事件；中文输入法引擎在 1.0 之后（K09）。
@@ -675,8 +682,8 @@ J07 是 kosmo 提供的一个进程：在 Linux 兼容层的命名空间里监�
 **前置条件**
 
 - 负责人 2026-11-09 已定（A10 的 (a) 与子项 (i) 的 (b)、设计 Q3 的 (a)），见域概览。
-- 跨项目前提：krepi 0.5「Linux 兼容」，并有兼容服务所需的 AF_UNIX、描述符传递、memfd 与封存（已登记为 krepi 的“0.2 前复核的已定输入”，由 `kosmo/0.1/F04/T04` 写入需求 v1，0.8 只核对）。这几项是在研究中发现的缺口：`docs/architecture/standard-library-support.md:16`「文件描述符只是进程内适配表，不能成为可伪造的 capability 或隐式全局文件权限」，所以跨进程传 fd 要在 Linux 兼容层映射为 capability 的转授。
-- krepi 的原生层不提供 epoll 一类接口：`plans/krepi-target-scope.md:333`「原生层不提供 epoll、eventfd、timerfd、pidfd、mount（2026-10-15 的决定）」；而 libwayland 的服务端事件循环直接依赖 `epoll`、`signalfd` 与 `timerfd`（检索摘要）。这正是形态要由 0.8 的决策任务定的原因。
+- 跨项目前提：krepi 0.5「Linux 兼容」，并有兼容服务所需的 AF_UNIX、描述符传递、memfd 与封存（已登记为 krepi 的“0.2 前复核的已定输入”，由 `kosmo/0.1/F04/T04` 写入需求 v1，0.8 只核对）。这几项是在研究中发现的缺口：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:16`「文件描述符只是进程内适配表，不能成为可伪造的 capability 或隐式全局文件权限」，所以跨进程传 fd 要在 Linux 兼容层映射为 capability 的转授。
+- krepi 的原生层不提供 epoll 一类接口：`casxi-build@51cefbdc:plans/krepi-target-scope.md:333`「原生层不提供 epoll、eventfd、timerfd、pidfd、mount（2026-10-15 的决定）」；而 libwayland 的服务端事件循环直接依赖 `epoll`、`signalfd` 与 `timerfd`（检索摘要）。这正是形态要由 0.8 的决策任务定的原因。
 - krepi 0.2「内存对象 v2」的共享 VM 对象；零拷贝时还要可写别名的撤销（S04 的 0.4 部分）。
 - kosmo 一侧：kosmo 已发布到 crates.io（J02），兼容服务经 crates.io 取用 `display/` 的导出 crate 与 `kosmo-client`；外壳能表达 xdg-shell 的多窗口与弹出层（H02 的 0.2 部分写弹出层与对话框分角色，H17 写外部窗口的集成）；Wayland 对照表（S01）。
 - Linux 主机上供开发用的 Wayland 前端（I07 的 0.8 部分，B53）。
@@ -721,7 +728,7 @@ J07 是 kosmo 提供的一个进程：在 Linux 兼容层的命名空间里监�
 
 对只会 X11 的程序，在兼容服务之下以 rootless 模式运行 Xwayland：它是兼容服务的 Wayland 客户端，经 xwayland-shell-v1 把每个 X11 顶层窗口关联到一个 `wl_surface`；兼容服务（或一个独立的 XWM 进程）担任 X11 的窗口管理器，处理窗口属性、焦点与选区。负责人 2026-11-09 已定（A10 子项 (ii) 的 (a)）：X11 纳入，每个 X11 程序一个 rootless Xwayland。Xwayland 的二进制属于 krepi 0.5「Linux 兼容」的固定版本用户态，由 krepi 打包与审查许可；kosmo 交付的是 XWM 与 xwayland-shell-v1 的服务端。
 
-纳入 X11 的理由在 CAP-13：`docs/product/capabilities.md:43`「完整 CPython 生态，包括标准库、虚拟环境、包安装与 C/C++ 扩展」，完整的 CPython 含 tkinter，而 Tk 的稳定版在 Linux 上只有 X11 后端，Wayland 移植仍在分支上进行（截至 2026 年的公开记录，检索摘要）；matplotlib 的交互后端同样依赖 Qt、GTK、Tk 或 wx（已核对）。
+纳入 X11 的理由在 CAP-13：`casxi-build@51cefbdc:docs/product/capabilities.md:43`「完整 CPython 生态，包括标准库、虚拟环境、包安装与 C/C++ 扩展」，完整的 CPython 含 tkinter，而 Tk 的稳定版在 Linux 上只有 X11 后端，Wayland 移植仍在分支上进行（截至 2026 年的公开记录，检索摘要）；matplotlib 的交互后端同样依赖 Qt、GTK、Tk 或 wx（已核对）。
 
 **示例**
 
@@ -796,8 +803,8 @@ J09 决定 Linux 程序的像素怎样到达显示服务器：
 **理论基础**
 
 - **共享内存缓冲的生命周期**：附加、提交、合成器使用、释放（`wl_buffer.release`“Sent when this wl_buffer is no longer used by the compositor”，已核对）；更新区域只重画变化的部分。
-- **复制与零拷贝**：`docs/architecture/application-platform.md:40`「控制头先复制并验证；大数据可使用授权共享缓冲和有界 SPSC 队列，明确封存/消费/归还与可写别名撤销。」所以零拷贝要有封存与可写别名的撤销，复制路径先行。
-- **JIT 与执行权**：ADR-0020 的 exec 规则把“运行时生成代码”与“来自已校验只读来源的代码”分开授权：`docs/decisions/0020-krepi-threat-model-integrity.md:40`「可写文件、匿名内存与 JIT 由持可执行内存 capability 的进程加执行权，supervisor 按会话、工作区或作业授予，受限模式撤回」。llvmpipe“is a software rasterizer that uses LLVM to do runtime code generation”（已核对），所以它属于前者。
+- **复制与零拷贝**：`casxi-build@51cefbdc:docs/architecture/application-platform.md:40`「控制头先复制并验证；大数据可使用授权共享缓冲和有界 SPSC 队列，明确封存/消费/归还与可写别名撤销。」所以零拷贝要有封存与可写别名的撤销，复制路径先行。
+- **JIT 与执行权**：ADR-0020 的 exec 规则把“运行时生成代码”与“来自已校验只读来源的代码”分开授权：`casxi-build@51cefbdc:docs/decisions/0020-krepi-threat-model-integrity.md:40`「可写文件、匿名内存与 JIT 由持可执行内存 capability 的进程加执行权，supervisor 按会话、工作区或作业授予，受限模式撤回」。llvmpipe“is a software rasterizer that uses LLVM to do runtime code generation”（已核对），所以它属于前者。
 
 **实际应用**
 
@@ -810,7 +817,7 @@ J09 决定 Linux 程序的像素怎样到达显示服务器：
 - 软件路径只要求 `wl_shm` 的基本像素格式；兼容服务把它们转换为 kosmo 的缓冲格式，转换只在兼容服务内进行，可信核心只看到 kosmo 的格式。
 - `wl_shm` 池的 fd 经 Linux 兼容层对应到 krepi 的共享内存对象，兼容服务只读映射；池要求封存，防止客户端在服务端读取时缩小文件（研究的判断：没有封存时缩小的映射会让读取方出错，memfd 的封存是 Linux 上的通行防法，未核对具体语义在 krepi 兼容层中的实现）。
 - 以后的零拷贝：兼容服务把客户端共享内存对象的只读 capability 转交显示服务器，由可信核心的缓冲生命周期（S04）管理撤权与租约。
-- GPU 路径若以后加入，dmabuf 的导入与 fence 由可信核心校验，GPU 驱动的 DMA 进入 krepi 的可信基清单：`docs/architecture/microkernel.md:137`「未验证 IOMMU 约束的可编程 DMA 驱动属于可信基」。
+- GPU 路径若以后加入，dmabuf 的导入与 fence 由可信核心校验，GPU 驱动的 DMA 进入 krepi 的可信基清单：`casxi-build@51cefbdc:docs/architecture/microkernel.md:137`「未验证 IOMMU 约束的可编程 DMA 驱动属于可信基」。
 
 **前置条件**
 
@@ -1069,13 +1076,13 @@ J12 决定兼容环境里有没有会话总线、kosmo 实现哪些 portal。负
 
 **示例**
 
-使用者在启动器中点“文本编辑器（Linux）”：supervisor 建组；兼容服务先就绪，再启动 Linux 程序；程序崩溃时，外壳显示“已退出”，组内的兼容服务与 Xwayland 同时结束，资源回到基线（旧判据：`archive/plans/archive/system.md:348` 一行的「关闭后资源被回收」）。受限模式下，外壳不启动被策略禁止的 Linux 程序，并说明原因。
+使用者在启动器中点“文本编辑器（Linux）”：supervisor 建组；兼容服务先就绪，再启动 Linux 程序；程序崩溃时，外壳显示“已退出”，组内的兼容服务与 Xwayland 同时结束，资源回到基线（旧判据：`koine@036c1059:archive/plans/archive/system.md:348` 一行的「关闭后资源被回收」）。受限模式下，外壳不启动被策略禁止的 Linux 程序，并说明原因。
 
 另一个例子：使用者从终端视图以 Linux 路径的 CPython（krepi 0.5「Linux 兼容」的内容）运行一个用 tkinter 开窗口的脚本。按 B52，它是作为应用运行的程序，按应用的权限开窗口；它的 X11 连接要有自己的 Xwayland 与兼容服务，所以也要经应用组启动，窗口作为一个新的应用出现在外壳里。终端视图怎样把一条命令交给外壳建组、这个进程仍是终端会话的子进程还是独立的组，研究没有写定，要在 0.8 定（研究的判断）。
 
 **理论基础**
 
-- **按进程区分权限。** 每应用沙箱（Flatpak 的模型）与 security-context-v1 的打标签是“同一合成器、按连接区分权限”（检索摘要）；每应用一个兼容服务是“按进程区分权限”，后者更符合 krepi 的规则：`docs/decisions/0020-krepi-threat-model-integrity.md:18`「内核强制的边界是进程」。
+- **按进程区分权限。** 每应用沙箱（Flatpak 的模型）与 security-context-v1 的打标签是“同一合成器、按连接区分权限”（检索摘要）；每应用一个兼容服务是“按进程区分权限”，后者更符合 krepi 的规则：`casxi-build@51cefbdc:docs/decisions/0020-krepi-threat-model-integrity.md:18`「内核强制的边界是进程」。
 - **一组共同的生命周期。** 组内的进程互相依赖（Linux 程序离不开它的兼容服务），所以以组为单位启动、强杀与回收，不留下孤儿进程。
 - **就绪协议。** krepi 的服务就绪协议是先例：`krepi:docs/architecture.md:53-55`「A service that does not become ready fails with a timeout and a diagnostic, so services never wait for each other in a cycle.」
 

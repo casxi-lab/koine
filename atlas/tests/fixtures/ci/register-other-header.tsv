@@ -1,0 +1,7 @@
+code	source	message	finding
+repo-missing	-	repository kamp not found at <work>/repos/kamp	DD-116
+repo-missing	-	repository krino not found at <work>/repos/krino	DD-116
+repo-missing	-	repository kyklo not found at <work>/repos/kyklo	DD-116
+repo-missing	-	repository casxi-cas not found at <work>/repos/casxi-cas	DD-116
+repo-missing	-	repository casxi-system not found at <work>/repos/casxi-system	DD-116
+search-budget	-	search.json # bytes of #; history records capped at # bytes of compacted text each	DD-117

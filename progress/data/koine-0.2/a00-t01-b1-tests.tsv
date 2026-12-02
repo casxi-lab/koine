@@ -1,0 +1,36 @@
+item	side	file	test	before	after
+-	scripts	scripts/test_heading_anchors.py	Slugs.test_the_anchors_links_use	load-failed	passed
+K8	scripts	scripts/test_heading_anchors.py	Slugs.test_characters_github_slugger_drops	load-failed	passed
+K8	scripts	scripts/test_heading_anchors.py	Slugs.test_repeated_anchors_skip_used_ones	load-failed	passed
+R1	scripts	scripts/test_heading_anchors.py	HeadingText.test_angle_brackets_that_are_no_tag_stay	load-failed	passed
+R1	scripts	scripts/test_heading_anchors.py	HeadingText.test_html_is_dropped	load-failed	passed
+-	scripts	scripts/test_heading_anchors.py	HeadingText.test_links_code_and_escapes	load-failed	passed
+K8;R1	scripts	scripts/test_heading_anchors.py	SharedAlgorithm.test_check_docs_and_check_metadata_use_it	load-failed	passed
+K8;R1	scripts	scripts/test_heading_anchors.py	SharedAlgorithm.test_the_headings_of_this_repository	load-failed	passed
+K1	scripts	scripts/test_krepi_stages.py	OverviewStates.test_k1_a_page_without_status_rows_gives_planned	passed	passed
+K2	scripts	scripts/test_krepi_stages.py	OverviewStates.test_k2_text_after_the_state_is_a_third_value	passed	passed
+K3	scripts	scripts/test_krepi_stages.py	OverviewStates.test_k3_an_autolink_is_the_first_link	failed	passed
+K4	scripts	scripts/test_krepi_stages.py	OverviewStates.test_k4_a_reference_link_is_the_first_link	failed	passed
+K5	scripts	scripts/test_krepi_stages.py	OverviewStates.test_k5_a_status_page_has_its_stage_plan	failed	passed
+K5	scripts	scripts/test_krepi_stages.py	OverviewStates.test_the_first_link_names_a_status_page	failed	passed
+D4	scripts	scripts/test_check_metadata.py	RulesFromThePage.test_no_key_tables_in_the_module	failed	passed
+D4	scripts	scripts/test_check_metadata.py	RulesFromThePage.test_the_page_gives_what_the_constants_gave	failed	passed
+D4	scripts	scripts/test_check_metadata.py	RulesFromThePage.test_a_key_added_to_the_page_alone_is_known	failed	passed
+D4	scripts	scripts/test_check_metadata.py	RulesFromThePage.test_values_added_to_the_page_alone_are_known	failed	passed
+D4	scripts	scripts/test_check_metadata.py	RulesFromThePage.test_a_group_added_to_the_page_alone_is_known	failed	passed
+D4	scripts	scripts/test_check_metadata.py	RulesFromThePage.test_a_table_the_page_lacks_is_named	failed	passed
+D4	scripts	scripts/test_check_metadata.py	RulesFromThePage.test_without_the_page_nothing_is_checked	failed	passed
+K5	atlas	atlas/tests/status/overview.test.ts	reports a row whose first link is not a stage status page that exists, and judges nothing else on it	failed	passed
+-	atlas	atlas/tests/status/overview.test.ts	judges PLANNED and IN PROGRESS against the status rows	passed	passed
+K1	atlas	atlas/tests/status/overview.test.ts	K1: judges a page without status rows as PLANNED (OD-D90, DD-141 (1))	failed	passed
+K2	atlas	atlas/tests/status/overview.test.ts	K2: reports text after the value as a third value	failed	passed
+K5	atlas	atlas/tests/status/overview.test.ts	K5: takes only a page with the stage plan of the same name as a stage status page (OD-D90, DD-141 (2))	failed	passed
+K6;K7	atlas	atlas/tests/plans/kyto-codes.test.ts	checks a group only when the group table gives it a code table	failed	passed
+-	atlas	atlas/tests/plans/kyto-codes.test.ts	accepts codes whose entries link their sections	passed	passed
+K6	atlas	atlas/tests/plans/kyto-codes.test.ts	K6: reports a krepi code that the code table does not list or links elsewhere	failed	passed
+K7	atlas	atlas/tests/plans/kyto-codes.test.ts	K7: reports a kosmo code that the code table does not list or links elsewhere	failed	passed
+-	atlas	atlas/tests/plans/kyto-codes.test.ts	leaves the CAS group, which has no code table, to the body	passed	passed
+R2	atlas	atlas/tests/lib/metadata.test.ts	reads the project keys from the 项目键 sentence (koine/0.2/A00/T01 D3, R2)	failed	passed
+R2	atlas	atlas/tests/lib/metadata.test.ts	R2: an ADR may name every project key of the page, ktema too, and no other	failed	passed
+D4	atlas	atlas/tests/lib/metadata.test.ts	knows a field of the four kinds only when the page's table has it	passed	passed
+K8;R1	atlas	atlas/tests/lib/slug.test.ts	drops exactly the code points github-slugger drops	-	passed

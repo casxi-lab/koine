@@ -38,7 +38,7 @@ import { originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../lib/md.ts';
-import { readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 
 /** Bump when the parse result changes shape or meaning (cache keys, consumers). */
 export const ADR_PARSER_VERSION = 1;
@@ -865,7 +865,7 @@ export function parseDelivers(raw: string): EntityId[] {
   return [...new Set(out)];
 }
 
-const OD_RE = /OD-[A-Z]?\d{2}(?![0-9A-Za-z_])/g;
+const OD_RE = /OD-[A-Z]?\d{2,3}(?![0-9A-Za-z_])/g;
 
 // A verdict that follows the owner decisions it concludes: "OD-U03 由本 ADR 结案", "OD-K03 由此结案",
 // "OD-K06、OD-K09、OD-K10 按决策 14 结案", "OD-K10 随冻结结案", "…一次结案", "OD-K06 结案：…",
@@ -1126,7 +1126,7 @@ function parseDecisions(md: MdDoc, adr: EntityId, title: string, project: Projec
     });
     if (t.note) {
       relations.push(...proseRelations(t.note, { self: adr, strict: true, source: 'decision-title', line: item.line, decision: key }));
-      for (const m of t.note.matchAll(/((?:OD-[A-Z]?\d{2}[、，\s]*)+)的结论/g)) concludes.push(...(m[1].match(OD_RE) ?? []));
+      for (const m of t.note.matchAll(/((?:OD-[A-Z]?\d{2,3}[、，\s]*)+)的结论/g)) concludes.push(...(m[1].match(OD_RE) ?? []));
     }
   });
   return { scheme, decisions, count: items.length, diagnostics, relations, concludes };
@@ -1139,8 +1139,6 @@ function stepsOf(all: MdListItem[], item: MdListItem, key: string): { n: number;
 
 // ---------------------------------------------------------------------------------------------
 // Front matter (docs/governance/metadata.md#adr)
-
-const FM_STATUSES = ['proposed', 'accepted', 'superseded', 'partially-superseded'];
 
 interface FmRead {
   date?: Day;
@@ -1173,15 +1171,21 @@ function readFrontMatter(md: MdDoc, adr: EntityId, srcf: SrcFn, diagnostics: Dia
   const out: FmRead = {};
   if (typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) out.date = d.date;
   else warn('date is missing or not YYYY-MM-DD');
-  if (typeof d.status === 'string' && FM_STATUSES.includes(d.status)) out.status = d.status as Adr['status'];
-  else warn(`status ${JSON.stringify(d.status)} is not one of ${FM_STATUSES.join(', ')}`);
+  // The values are metadata.md's (the status row of its ADR key table); without them none is read,
+  // and nothing is reported (metadata-rules-missing or metadata-rules-unread says why).
+  if (enumerated(rules?.adrStatus, d.status)) out.status = d.status;
+  else if (rules?.adrStatus) warn(`status ${JSON.stringify(d.status)} is not one of ${[...rules.adrStatus.values].join(', ')}`);
   const projects = strings(d.projects);
   if (projects) {
     out.projects = [];
     for (const p of projects) {
+      // The project keys are metadata.md's (its 项目键 sentence; PROJECT_IDS only for a commit whose page
+      // has none). A key there that is no ProjectId (ktema) is known and gives the ADR no project. The aliases are
+      // PROJECT_ALIASES's own keys (not the names an object inherits, such as constructor).
+      const known = rules?.projectKeys ? rules.projectKeys.includes(p) || Object.hasOwn(PROJECT_ALIASES, p) : normProject(p) !== undefined;
       const n = normProject(p);
-      if (n) out.projects.push(n);
-      else warn(`projects names an unknown project ${p}`);
+      if (!known) warn(`projects names an unknown project ${p}`);
+      else if (n) out.projects.push(n);
     }
   } else warn('projects is missing or not a list');
   if (d.relations !== undefined) {

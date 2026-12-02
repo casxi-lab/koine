@@ -1,0 +1,340 @@
+path	kind	item	bytes
+plans/krepi-0.1.md	stage-plan	(整份)	468083
+plans/krepi-0.1.md	stage-plan	section:(页首)	1455
+plans/krepi-0.1.md	stage-plan	section:阶段目标	1574
+plans/krepi-0.1.md	stage-plan	section:阶段门	4704
+plans/krepi-0.1.md	stage-plan	section:版本检查点	7110
+plans/krepi-0.1.md	stage-plan	section:功能里程碑	3398
+plans/krepi-0.1.md	stage-plan	section:形式化验证里程碑	4154
+plans/krepi-0.1.md	stage-plan	section:组织原则	6141
+plans/krepi-0.1.md	stage-plan	section:共用判据	6392
+plans/krepi-0.1.md	stage-plan	section:依赖	3818
+plans/krepi-0.1.md	stage-plan	section:功能任务	189176
+plans/krepi-0.1.md	stage-plan	section:形式化验证任务	224674
+plans/krepi-0.1.md	stage-plan	section:取消的任务	1147
+plans/krepi-0.1.md	stage-plan	section:功能与证明的对应	6360
+plans/krepi-0.1.md	stage-plan	section:推进队列	7980
+plans/krepi-0.1.md	stage-plan	[含任务行的节合计]	414997
+plans/krepi-0.1.md	stage-plan	[里程碑区合计]	420575
+plans/krepi-0.1.md	stage-plan	[里程碑区 in section:功能任务]	189159
+plans/krepi-0.1.md	stage-plan	[里程碑区 in section:功能里程碑]	3326
+plans/krepi-0.1.md	stage-plan	[里程碑区 in section:取消的任务]	608
+plans/krepi-0.1.md	stage-plan	[里程碑区 in section:形式化验证任务]	224648
+plans/krepi-0.1.md	stage-plan	[里程碑区 in section:形式化验证里程碑]	2834
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/F00	38765
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/F01	25828
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/F02	29747
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/F03	48079
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/F04	33589
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/F05	8088
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/F06	8389
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V00	59348
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V01	24914
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V02	18680
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V03	13571
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V04	13739
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V05	13743
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V06	16244
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V07	13378
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V08	14366
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V09	13201
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V10	13184
+plans/krepi-0.1.md	stage-plan	milestone:krepi/0.1/V11	13722
+progress/projects/krepi-0.1.md	status-page	(整份)	355521
+progress/projects/krepi-0.1.md	status-page	section:(页首)	2630
+progress/projects/krepi-0.1.md	status-page	section:里程碑	2092
+progress/projects/krepi-0.1.md	status-page	section:任务	16629
+progress/projects/krepi-0.1.md	status-page	section:版本检查点	526
+progress/projects/krepi-0.1.md	status-page	section:下一步	4708
+progress/projects/krepi-0.1.md	status-page	section:待负责人决定	8876
+progress/projects/krepi-0.1.md	status-page	section:发现登记	320060
+progress/projects/krepi-0.1.md	status-page	[发现登记]	320060
+progress/projects/krepi-0.1.md	status-page	[已处置]	153889
+progress/projects/krepi-0.1.md	status-page	[里程碑区合计]	18550
+progress/projects/krepi-0.1.md	status-page	[里程碑区 in section:任务]	16545
+progress/projects/krepi-0.1.md	status-page	[里程碑区 in section:里程碑]	2005
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/F00	3239
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/F01	2359
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/F02	1854
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/F03	2159
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/F04	1276
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/F05	467
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/F06	264
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V00	3199
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V01	1162
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V02	614
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V03	278
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V04	199
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V05	192
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V06	291
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V07	196
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V08	206
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V09	193
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V10	194
+progress/projects/krepi-0.1.md	status-page	milestone:krepi/0.1/V11	208
+plans/kalyx-0.2.md	stage-plan	(整份)	177335
+plans/kalyx-0.2.md	stage-plan	section:(页首)	1461
+plans/kalyx-0.2.md	stage-plan	section:阶段目标	2527
+plans/kalyx-0.2.md	stage-plan	section:阶段门	12534
+plans/kalyx-0.2.md	stage-plan	section:版本检查点	1186
+plans/kalyx-0.2.md	stage-plan	section:功能里程碑	2691
+plans/kalyx-0.2.md	stage-plan	section:形式化验证里程碑	857
+plans/kalyx-0.2.md	stage-plan	section:组织原则	8465
+plans/kalyx-0.2.md	stage-plan	section:共用判据	6529
+plans/kalyx-0.2.md	stage-plan	section:依赖	2894
+plans/kalyx-0.2.md	stage-plan	section:功能任务	98972
+plans/kalyx-0.2.md	stage-plan	section:形式化验证任务	30578
+plans/kalyx-0.2.md	stage-plan	section:推进队列	8641
+plans/kalyx-0.2.md	stage-plan	[含任务行的节合计]	129550
+plans/kalyx-0.2.md	stage-plan	[里程碑区合计]	132902
+plans/kalyx-0.2.md	stage-plan	[里程碑区 in section:功能任务]	98955
+plans/kalyx-0.2.md	stage-plan	[里程碑区 in section:功能里程碑]	2619
+plans/kalyx-0.2.md	stage-plan	[里程碑区 in section:形式化验证任务]	30552
+plans/kalyx-0.2.md	stage-plan	[里程碑区 in section:形式化验证里程碑]	776
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/F00	18346
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/F01	15533
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/F02	14694
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/F03	20342
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/F04	9371
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/F05	4687
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/F06	10110
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/F07	3222
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/F08	5269
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/V00	17148
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/V01	4753
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/V02	5952
+plans/kalyx-0.2.md	stage-plan	milestone:kalyx/0.2/V03	3475
+progress/projects/kalyx-0.2.md	status-page	(整份)	57830
+progress/projects/kalyx-0.2.md	status-page	section:(页首)	1958
+progress/projects/kalyx-0.2.md	status-page	section:里程碑	1402
+progress/projects/kalyx-0.2.md	status-page	section:任务	6940
+progress/projects/kalyx-0.2.md	status-page	section:版本检查点	1102
+progress/projects/kalyx-0.2.md	status-page	section:下一步	2905
+progress/projects/kalyx-0.2.md	status-page	section:待负责人决定	3023
+progress/projects/kalyx-0.2.md	status-page	section:发现登记	40500
+progress/projects/kalyx-0.2.md	status-page	[发现登记]	40500
+progress/projects/kalyx-0.2.md	status-page	[已处置]	8529
+progress/projects/kalyx-0.2.md	status-page	[里程碑区合计]	8171
+progress/projects/kalyx-0.2.md	status-page	[里程碑区 in section:任务]	6856
+progress/projects/kalyx-0.2.md	status-page	[里程碑区 in section:里程碑]	1315
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/F00	1403
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/F01	1042
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/F02	436
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/F03	1603
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/F04	268
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/F05	206
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/F06	317
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/F07	125
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/F08	210
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/V00	761
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/V01	496
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/V02	873
+progress/projects/kalyx-0.2.md	status-page	milestone:kalyx/0.2/V03	431
+plans/kosmo-0.1.md	stage-plan	(整份)	138090
+plans/kosmo-0.1.md	stage-plan	section:(页首)	2559
+plans/kosmo-0.1.md	stage-plan	section:阶段目标	4269
+plans/kosmo-0.1.md	stage-plan	section:阶段门	3226
+plans/kosmo-0.1.md	stage-plan	section:版本检查点	4691
+plans/kosmo-0.1.md	stage-plan	section:功能里程碑	1458
+plans/kosmo-0.1.md	stage-plan	section:组织原则	15802
+plans/kosmo-0.1.md	stage-plan	section:依赖	3102
+plans/kosmo-0.1.md	stage-plan	section:功能任务	91687
+plans/kosmo-0.1.md	stage-plan	section:推进队列	9190
+plans/kosmo-0.1.md	stage-plan	section:预算与止损	1700
+plans/kosmo-0.1.md	stage-plan	section:取消的任务	406
+plans/kosmo-0.1.md	stage-plan	[含任务行的节合计]	91687
+plans/kosmo-0.1.md	stage-plan	[里程碑区合计]	93056
+plans/kosmo-0.1.md	stage-plan	[里程碑区 in section:功能任务]	91670
+plans/kosmo-0.1.md	stage-plan	[里程碑区 in section:功能里程碑]	1386
+plans/kosmo-0.1.md	stage-plan	milestone:kosmo/0.1/F00	23406
+plans/kosmo-0.1.md	stage-plan	milestone:kosmo/0.1/F01	5143
+plans/kosmo-0.1.md	stage-plan	milestone:kosmo/0.1/F02	4666
+plans/kosmo-0.1.md	stage-plan	milestone:kosmo/0.1/F03	6462
+plans/kosmo-0.1.md	stage-plan	milestone:kosmo/0.1/F04	12766
+plans/kosmo-0.1.md	stage-plan	milestone:kosmo/0.1/F05	3332
+plans/kosmo-0.1.md	stage-plan	milestone:kosmo/0.1/F06	13185
+plans/kosmo-0.1.md	stage-plan	milestone:kosmo/0.1/F07	4621
+plans/kosmo-0.1.md	stage-plan	milestone:kosmo/0.1/F08	14104
+plans/kosmo-0.1.md	stage-plan	milestone:kosmo/0.1/F09	5371
+progress/projects/kosmo-0.1.md	status-page	(整份)	105392
+progress/projects/kosmo-0.1.md	status-page	section:(页首)	10073
+progress/projects/kosmo-0.1.md	status-page	section:里程碑	1833
+progress/projects/kosmo-0.1.md	status-page	section:任务	7735
+progress/projects/kosmo-0.1.md	status-page	section:版本检查点	737
+progress/projects/kosmo-0.1.md	status-page	section:下一步	1688
+progress/projects/kosmo-0.1.md	status-page	section:待负责人决定	6041
+progress/projects/kosmo-0.1.md	status-page	section:发现登记	77285
+progress/projects/kosmo-0.1.md	status-page	[发现登记]	77285
+progress/projects/kosmo-0.1.md	status-page	[已处置]	33886
+progress/projects/kosmo-0.1.md	status-page	[里程碑区合计]	9397
+progress/projects/kosmo-0.1.md	status-page	[里程碑区 in section:任务]	7651
+progress/projects/kosmo-0.1.md	status-page	[里程碑区 in section:里程碑]	1746
+progress/projects/kosmo-0.1.md	status-page	milestone:kosmo/0.1/F00	2319
+progress/projects/kosmo-0.1.md	status-page	milestone:kosmo/0.1/F01	709
+progress/projects/kosmo-0.1.md	status-page	milestone:kosmo/0.1/F02	769
+progress/projects/kosmo-0.1.md	status-page	milestone:kosmo/0.1/F03	1113
+progress/projects/kosmo-0.1.md	status-page	milestone:kosmo/0.1/F04	1841
+progress/projects/kosmo-0.1.md	status-page	milestone:kosmo/0.1/F05	137
+progress/projects/kosmo-0.1.md	status-page	milestone:kosmo/0.1/F06	1115
+progress/projects/kosmo-0.1.md	status-page	milestone:kosmo/0.1/F07	373
+progress/projects/kosmo-0.1.md	status-page	milestone:kosmo/0.1/F08	642
+progress/projects/kosmo-0.1.md	status-page	milestone:kosmo/0.1/F09	379
+plans/kyto-0.1.md	stage-plan	(整份)	94866
+plans/kyto-0.1.md	stage-plan	section:(页首)	5844
+plans/kyto-0.1.md	stage-plan	section:阶段目标	2570
+plans/kyto-0.1.md	stage-plan	section:阶段门	1277
+plans/kyto-0.1.md	stage-plan	section:里程碑	1490
+plans/kyto-0.1.md	stage-plan	section:共用判据	4612
+plans/kyto-0.1.md	stage-plan	section:依赖	3866
+plans/kyto-0.1.md	stage-plan	section:任务	63064
+plans/kyto-0.1.md	stage-plan	section:推进队列	12143
+plans/kyto-0.1.md	stage-plan	[含任务行的节合计]	63064
+plans/kyto-0.1.md	stage-plan	[里程碑区合计]	64477
+plans/kyto-0.1.md	stage-plan	[里程碑区 in section:任务]	63053
+plans/kyto-0.1.md	stage-plan	[里程碑区 in section:里程碑]	1424
+plans/kyto-0.1.md	stage-plan	milestone:kyto/0.1/E00	23983
+plans/kyto-0.1.md	stage-plan	milestone:kyto/0.1/H00	19912
+plans/kyto-0.1.md	stage-plan	milestone:kyto/0.1/H01	8797
+plans/kyto-0.1.md	stage-plan	milestone:kyto/0.1/M00	11785
+progress/projects/kyto-0.1.md	status-page	(整份)	62572
+progress/projects/kyto-0.1.md	status-page	section:(页首)	6422
+progress/projects/kyto-0.1.md	status-page	section:里程碑	1018
+progress/projects/kyto-0.1.md	status-page	section:任务	4964
+progress/projects/kyto-0.1.md	status-page	section:下一步	7815
+progress/projects/kyto-0.1.md	status-page	section:样件登记	2413
+progress/projects/kyto-0.1.md	status-page	section:待负责人决定	3464
+progress/projects/kyto-0.1.md	status-page	section:发现登记	36476
+progress/projects/kyto-0.1.md	status-page	[发现登记]	36476
+progress/projects/kyto-0.1.md	status-page	[已处置]	19000
+progress/projects/kyto-0.1.md	status-page	[里程碑区合计]	5811
+progress/projects/kyto-0.1.md	status-page	[里程碑区 in section:任务]	4880
+progress/projects/kyto-0.1.md	status-page	[里程碑区 in section:里程碑]	931
+progress/projects/kyto-0.1.md	status-page	milestone:kyto/0.1/E00	2264
+progress/projects/kyto-0.1.md	status-page	milestone:kyto/0.1/H00	1779
+progress/projects/kyto-0.1.md	status-page	milestone:kyto/0.1/H01	545
+progress/projects/kyto-0.1.md	status-page	milestone:kyto/0.1/M00	1223
+plans/koine-0.2.md	stage-plan	(整份)	49374
+plans/koine-0.2.md	stage-plan	section:(页首)	1816
+plans/koine-0.2.md	stage-plan	section:阶段目标	1052
+plans/koine-0.2.md	stage-plan	section:阶段门	3792
+plans/koine-0.2.md	stage-plan	section:里程碑	881
+plans/koine-0.2.md	stage-plan	section:组织原则	1969
+plans/koine-0.2.md	stage-plan	section:共用判据	4688
+plans/koine-0.2.md	stage-plan	section:依赖	2093
+plans/koine-0.2.md	stage-plan	section:治理规则任务	13993
+plans/koine-0.2.md	stage-plan	section:工具任务	12078
+plans/koine-0.2.md	stage-plan	section:语料整治任务	227
+plans/koine-0.2.md	stage-plan	section:推进队列	4450
+plans/koine-0.2.md	stage-plan	section:预算与止损	2308
+plans/koine-0.2.md	stage-plan	section:取消的任务	27
+plans/koine-0.2.md	stage-plan	[含任务行的节合计]	26071
+plans/koine-0.2.md	stage-plan	[里程碑区合计]	26846
+plans/koine-0.2.md	stage-plan	[里程碑区 in section:工具任务]	12061
+plans/koine-0.2.md	stage-plan	[里程碑区 in section:治理规则任务]	13970
+plans/koine-0.2.md	stage-plan	[里程碑区 in section:里程碑]	815
+plans/koine-0.2.md	stage-plan	milestone:koine/0.2/A00	6487
+plans/koine-0.2.md	stage-plan	milestone:koine/0.2/A01	5983
+plans/koine-0.2.md	stage-plan	milestone:koine/0.2/G00	9919
+plans/koine-0.2.md	stage-plan	milestone:koine/0.2/G01	4457
+progress/projects/koine-0.2.md	status-page	(整份)	7821
+progress/projects/koine-0.2.md	status-page	section:(页首)	1216
+progress/projects/koine-0.2.md	status-page	section:里程碑	410
+progress/projects/koine-0.2.md	status-page	section:任务	1153
+progress/projects/koine-0.2.md	status-page	section:下一步	567
+progress/projects/koine-0.2.md	status-page	section:待负责人决定	2498
+progress/projects/koine-0.2.md	status-page	section:发现登记	1977
+progress/projects/koine-0.2.md	status-page	[发现登记]	1977
+progress/projects/koine-0.2.md	status-page	[已处置]	136
+progress/projects/koine-0.2.md	status-page	[里程碑区合计]	1392
+progress/projects/koine-0.2.md	status-page	[里程碑区 in section:任务]	1069
+progress/projects/koine-0.2.md	status-page	[里程碑区 in section:里程碑]	323
+progress/projects/koine-0.2.md	status-page	milestone:koine/0.2/A00	305
+progress/projects/koine-0.2.md	status-page	milestone:koine/0.2/A01	443
+progress/projects/koine-0.2.md	status-page	milestone:koine/0.2/G00	439
+progress/projects/koine-0.2.md	status-page	milestone:koine/0.2/G01	205
+plans/krepi-id-migration.md	id-migration	(整份)	597297
+plans/krepi-id-migration.md	id-migration	section:(页首)	1132
+plans/krepi-id-migration.md	id-migration	section:说明	9000
+plans/krepi-id-migration.md	id-migration	section:里程碑对照	8283
+plans/krepi-id-migration.md	id-migration	section:任务对照	49060
+plans/krepi-id-migration.md	id-migration	section:旧待决定事项对照	11368
+plans/krepi-id-migration.md	id-migration	section:0.1 计划变更（2026-11-03）	36983
+plans/krepi-id-migration.md	id-migration	section:布局、分级与检查点（2026-11-03）	2915
+plans/krepi-id-migration.md	id-migration	section:F01 决策结论写入 krepi 架构页（2026-11-04）	1348
+plans/krepi-id-migration.md	id-migration	section:公开仓库不提私有仓库（2026-11-04）	1422
+plans/krepi-id-migration.md	id-migration	section:改写三仓历史（2026-11-04）	1023
+plans/krepi-id-migration.md	id-migration	section:公开仓库不写私有仓库检索（2026-11-04）	1333
+plans/krepi-id-migration.md	id-migration	section:F01 决策（2026-11-05）	5186
+plans/krepi-id-migration.md	id-migration	section:F01/T00 的规则单独成页（2026-11-05）	2383
+plans/krepi-id-migration.md	id-migration	section:证明门按需求清单渐进实现（2026-11-05）	17395
+plans/krepi-id-migration.md	id-migration	section:宿主工具用成熟 crate（2026-11-05）	641
+plans/krepi-id-migration.md	id-migration	section:2026-11-06 随 kalyx 立项的随附变更	6314
+plans/krepi-id-migration.md	id-migration	section:2026-11-08 随 kalyx 0.2 实例化的随附变更	5869
+plans/krepi-id-migration.md	id-migration	section:金丝雀每周结果交 krepi/0.1/V00/T05（2026-11-08）	2336
+plans/krepi-id-migration.md	id-migration	section:0.1 计划变更（2026-11-08）	12142
+plans/krepi-id-migration.md	id-migration	section:文字修正（2026-11-08）	1267
+plans/krepi-id-migration.md	id-migration	section:补登 krepi/0.1/F00/T08：Actions 设置收紧（2026-11-08）	4452
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F02/T00 开工时的计划变更（2026-11-08）	4561
+plans/krepi-id-migration.md	id-migration	section:casxi-build 的 PR 不计预算（2026-11-08）	2712
+plans/krepi-id-migration.md	id-migration	section:随硬件线启动的计划变更（2026-11-08）	9382
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F00/T06 与 krepi/0.1/F02/T00 批 1 期间的计划变更（2026-11-08）	2210
+plans/krepi-id-migration.md	id-migration	section:内核工作区 crate 布局的计划变更（2026-11-08）	11424
+plans/krepi-id-migration.md	id-migration	section:随 kosmo 显示栈定位的计划变更（2026-11-09）	9521
+plans/krepi-id-migration.md	id-migration	section:随 kosmo 长期规划的随附变更（2026-11-09）	13658
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F00/T06 批 3 之前的计划变更（2026-11-09）	1488
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F02/T04 开工时的计划变更（2026-11-09）	7075
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F00/T08 D3 的计划变更（2026-11-10）	1520
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F03/T09 开工时的计划变更（2026-11-10）	7613
+plans/krepi-id-migration.md	id-migration	section:随 kyma 并入 kyto 的计划变更（2026-11-10）	19959
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F03/T08 开工时的计划变更（2026-11-10）	8915
+plans/krepi-id-migration.md	id-migration	section:formal calibration 每周结果交 krepi/0.1/V00/T05（2026-11-10）	2091
+plans/krepi-id-migration.md	id-migration	section:拆分 krepi/0.1/F00/T04 的计划变更（2026-11-10）	41796
+plans/krepi-id-migration.md	id-migration	section:ADR-0039 的随附变更（2026-11-11）	28620
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F04/T08 开工时的计划变更（2026-11-11）	17105
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F04/T08 批 3 中的计划变更（2026-11-12）	14266
+plans/krepi-id-migration.md	id-migration	section:kyto 长期版本 ADR 的随附变更（2026-11-11）	60320
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/V00/T05 批 3 之前的计划变更（2026-11-14）	4789
+plans/krepi-id-migration.md	id-migration	section:新增 krepi/0.1/V00/T12：已提交登记的测试（2026-11-14）	4763
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F01/T04 D4 的停止条件读法（2026-11-15）	1309
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/V01/T00 开工时的计划变更（2026-11-16）	4958
+plans/krepi-id-migration.md	id-migration	section:ADR-0050 满足 ADR-0049 决策 8 的前提（2026-11-16）	2709
+plans/krepi-id-migration.md	id-migration	section:krepi 长期规划与版本结构（2026-11-17）	24477
+plans/krepi-id-migration.md	id-migration	section:新增 krepi/0.1/V00/T13：金丝雀的期限与上限随登记（2026-11-18）	4763
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/V01/T00 页表逻辑证明侧的上限（2026-11-19）	1156
+plans/krepi-id-migration.md	id-migration	section:新增 krepi/0.1/V00/T14：koine 旧架构页交来的内核与形式化文档（2026-11-19）	3862
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F02/T01 开工时的计划变更（2026-11-19）	9900
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F02/T01 批 1 的规范增补（2026-11-19）	1311
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F00/T05 开工时的计划变更（2026-11-20）	3103
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F02/T01 批 2 的规范增补（2026-11-21）	1982
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/F02/T01 批 3 中的计划变更（2026-11-21）	12374
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/V01/T01 开工时的计划变更（2026-11-23）	25588
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/V01/T02 开工时的计划变更（2026-11-23）	7191
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/V01/T01 批 1 中的计划变更（2026-11-23）	17212
+plans/krepi-id-migration.md	id-migration	section:可移植性的原则与 RISC-V 具名目标（2026-11-24）	10495
+plans/krepi-id-migration.md	id-migration	section:krepi/0.1/V01/T01 续做前的计划变更（2026-11-24）	9267
+plans/krepi-id-migration.md	id-migration	[里程碑区合计]	11807
+plans/krepi-id-migration.md	id-migration	[里程碑区 in section:0.1 计划变更（2026-11-03）]	8352
+plans/krepi-id-migration.md	id-migration	[里程碑区 in section:krepi/0.1/V01/T01 开工时的计划变更（2026-11-23）]	885
+plans/krepi-id-migration.md	id-migration	[里程碑区 in section:新增 krepi/0.1/V00/T12：已提交登记的测试（2026-11-14）]	496
+plans/krepi-id-migration.md	id-migration	[里程碑区 in section:新增 krepi/0.1/V00/T13：金丝雀的期限与上限随登记（2026-11-18）]	437
+plans/krepi-id-migration.md	id-migration	[里程碑区 in section:新增 krepi/0.1/V00/T14：koine 旧架构页交来的内核与形式化文档（2026-11-19）]	444
+plans/krepi-id-migration.md	id-migration	[里程碑区 in section:补登 krepi/0.1/F00/T08：Actions 设置收紧（2026-11-08）]	699
+plans/krepi-id-migration.md	id-migration	[里程碑区 in section:证明门按需求清单渐进实现（2026-11-05）]	494
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/F00	1108
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/F01	137
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/F02	537
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/F03	1216
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/F04	1022
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/F05	161
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V00	3762
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V01	802
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V02	526
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V03	218
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V04	227
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V05	312
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V06	442
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V07	326
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V08	356
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V09	209
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V10	210
+plans/krepi-id-migration.md	id-migration	milestone:krepi/0.1/V11	236

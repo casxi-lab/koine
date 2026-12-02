@@ -1,6 +1,13 @@
+---
+kind: research
+date: 2026-11-09
+baseline: [kosmo@deecfee]
+codes: [K01, K02, K03, K04, K05, K06, K07, K08, K09, K10]
+---
+
 # kosmo 目标域 K：输入、键位与焦点
 
-整理日期：2026-11-09（America/Los_Angeles）。本文展开 [kosmo 目标全集](../../../plans/kosmo-target-scope.md) 中 K 域的代码 K01–K10：每个代码一节，写功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险。代码的名称、所属版本与拆分以目标全集为准，本文的“版本落点”一项只照录。本文是候选研究，不代表方案已被采纳或任何功能已验收；负责人已定的事项注明出处（负责人 2026-11-09 对 A 组 13 题与 B 组 74 条的回答，题号沿用原题，决定的理由记在 [ADR-0033](../../decisions/0033-kosmo-long-term-plan.md)），设计阶段自定、随该 ADR 交负责人审阅的事项标“设计定，随 ADR-0033 审阅”，其余都是研究的推荐。实现现状依据 kosmo 的 main@`deecfee`（只有文档、logo、提交钩子与 `xtask/`，没有输入、键位或焦点的代码）；内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对，引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；kosmo 仓库内的引用写作 `kosmo:路径:行`。外部资料按作者、题名、年份与 URL 给出；“已核对”指研究时在线读过所引内容，“检索摘要”指只读到检索结果、镜像或二手转述，“未核对”指凭通行资料列出，这些标注照取材时的记录保留，不升级成事实。
+整理日期：2026-11-09（America/Los_Angeles）。本文展开 [kosmo 目标全集](../../../plans/kosmo-target-scope.md) 中 K 域的代码 K01–K10：每个代码一节，写功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险。代码的名称、所属版本与拆分以目标全集为准，本文的“版本落点”一项只照录。本文是候选研究，不代表方案已被采纳或任何功能已验收；负责人已定的事项注明出处（负责人 2026-11-09 对 A 组 13 题与 B 组 74 条的回答，题号沿用原题，决定的理由记在 [ADR-0033](../../decisions/0033-kosmo-long-term-plan.md)），设计阶段自定、随该 ADR 交负责人审阅的事项标“设计定，随 ADR-0033 审阅”，其余都是研究的推荐。实现现状依据 kosmo 的 main@`deecfee`（只有文档、logo、提交钩子与 `xtask/`，没有输入、键位或焦点的代码）；内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对（本段内部引用的写法与读法只管 2026-11-28 之前已有的引文；此后新写的不论引哪个仓库都逐处钉提交，见共用约定的[出处、题号与核对标注](../kosmo-target-foundations.md#出处题号与核对标注)），引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；kosmo 仓库内的引用写作 `kosmo:路径:行`。外部资料按作者、题名、年份与 URL 给出；“已核对”指研究时在线读过所引内容，“检索摘要”指只读到检索结果、镜像或二手转述，“未核对”指凭通行资料列出，这些标注照取材时的记录保留，不升级成事实。
 
 ## 域概览
 
@@ -49,13 +56,13 @@ flowchart LR
 
 **落在哪些 crate。** 按三个产品工作区的布局（负责人 2026-11-09 已定 A7 的 (b)：`display/`、`framework/`、`desktop/`），K 域的代码落在下列 crate，名称是候选，以入库的布局表为准：事件记录在锁定的共享类型 crate（暂名 `kosmo-types`，`display/` 的 D0 层，导出、纯核心、外部依赖为 0）；K04 与 K05 的服务器一段在纯核心 `kosmo-focus`（`display/` D1）；键位表、层状态与重复在 0.1 是服务器装配 `kosmo-server` 的模块，以后可以按需要分成 `kosmo-keymap`（D0）与 `kosmo-input`（D2）；框架一半在 `kosmo-ui`（`framework/` F1）。纯核心不依赖标为暂定的显示协议 crate `kosmo-proto`，这一条由布局检查机械执行（设计定，随 ADR-0033 审阅）。
 
-**需求来源。** 接口清单 IF-04 的 ui 一侧：`docs/architecture/interfaces.md:14`「键位、矩阵、按下/释放/重复、修饰键、组合键、去抖、取消响应」；kosmo 能力表的两行：`kosmo:docs/scope.md:53`「Key layout, press, release and repeat, modifier keys and combinations, debouncing and the response to cancel」与 `kosmo:docs/scope.md:51`「a background page never takes the current input」；每个视图都要遵守的规则 `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」；应用平台设计 `docs/architecture/application-platform.md:93`「系统级的全局停止与切换由 kosmo 的桌面环境提供……焦点决定接收者，后台页面不能偷取当前输入。」；路线图 R04 的 `plans/roadmap.md:19`「编辑、错误、长按/修饰键和取消可验证」。K01–K06 与 K08 对应 2026-11-08 版目标全集的「设备平台适配」与「焦点、命令与应用生命周期」两个条目的输入部分；K07、K09、K10 在该版目标全集中没有对应。
+**需求来源。** 接口清单 IF-04 的 ui 一侧：`casxi-build@51cefbdc:docs/architecture/interfaces.md:14`「键位、矩阵、按下/释放/重复、修饰键、组合键、去抖、取消响应」；kosmo 能力表的两行：`kosmo:docs/scope.md:53`「Key layout, press, release and repeat, modifier keys and combinations, debouncing and the response to cancel」与 `kosmo:docs/scope.md:51`「a background page never takes the current input」；每个视图都要遵守的规则 `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」；应用平台设计 `casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「系统级的全局停止与切换由 kosmo 的桌面环境提供……焦点决定接收者，后台页面不能偷取当前输入。」；路线图 R04 的 `casxi-build@51cefbdc:plans/roadmap.md:19`「编辑、错误、长按/修饰键和取消可验证」。K01–K06 与 K08 对应 2026-11-08 版目标全集的「设备平台适配」与「焦点、命令与应用生命周期」两个条目的输入部分；K07、K09、K10 在该版目标全集中没有对应。
 
 ## 域内共同约定
 
 - **一种事件记录。** 驱动交出的事件、主机后端归一后的事件、事件脚本与协议中的输入消息共用同一个记录类型（按 IF-04 的形状，加输入设备服务的字段），定义在共享类型 crate 中；脚本、输入管线与协议不各自定义事件（锁定面“事件记录”，在 0.1 的设计 ADR 中定）。
 - **物理码与键义分开。** 物理码是 USB HID 用法码（计算器特有的键用厂商自定义页），只依据键的物理位置；键义是键位表按层状态解析出的逻辑键；文字是键义能产生的字符。服务器同时下发三者与修饰键快照，客户端一般只用键义与文字（负责人已定，见上文“已定的分界”）。
-- **与时间有关的行为只经注入的时钟。** 重复的延迟与速率、长按的判定、组合键的判定窗口、去抖之后的时间戳比较，都读服务器或框架的单调时钟，测试注入虚拟时钟，不用墙钟决定次序（`plans/kosmo.md:191`「截止时间经注入的时钟读取，作业的先后由可控的测试后端安排，测试不用睡眠或墙钟决定次序」）。
+- **与时间有关的行为只经注入的时钟。** 重复的延迟与速率、长按的判定、组合键的判定窗口、去抖之后的时间戳比较，都读服务器或框架的单调时钟，测试注入虚拟时钟，不用墙钟决定次序（`casxi-build@51cefbdc:plans/kosmo.md:191`「截止时间经注入的时钟读取，作业的先后由可控的测试后端安排，测试不用睡眠或墙钟决定次序」）。
 - **重复只由一方产生。** 按键重复由服务器产生，驱动与客户端都不产生；键盘控制器或固件自带的重复要关掉（负责人已定，A5 的子项）。
 - **丢弃而不重定向。** 带旧焦点代次的事件一律丢弃并计数，不转给新的焦点；离开焦点的一方视全部键为释放；重复、长按与组合键前缀的计时器随代次作废。
 - **保留键不可抓取、不可重绑。** 停止、切换、主页与安全注意键在焦点路由之前处理；应用只能注册应用内的快捷键，不能注册或抓取保留键，也不能在键位表中重绑它们。
@@ -64,8 +71,8 @@ flowchart LR
 - **有界队列。** 每个客户端的输入队列有界；背压时只丢或合并重复事件与指针移动，按下与释放不丢；控制类消息（停止键）有预留容量。
 - **没有全局监听与生产注入。** 协议中没有读取别的客户端输入的对象，也没有给别的客户端伪造输入的请求；注入只存在于主机后端、无头后端与 QEMU 的虚拟设备，发布构建不含软件注入路径。
 - **纯核心。** 焦点、代次、按下键集合、抓取、全局键表与激活令牌写成不用内部可变性、不用 `unsafe`、不依赖 `std` 的状态机，只依赖共享类型 crate；输入输出与计时由外壳代码处理。这是以后 A2 规格的前提。
-- **验证分级。** kosmo 0.1 只有 A0 与 A1（`plans/kosmo.md:215`「可信核心 0.1–0.4 为 A1……其余组件 A0–A1」）；负责人 2026-11-09 已定 A6 的 (a)：kosmo 自建 Lean 工程，可信核心的焦点与输入路由状态机在与 krepi 0.3 配对的版本（0.5）做到 A2。
-- **设备证据归 krepi。** kosmo 的版本门只认托管 CI；设备上的输入、长按与取消证据来自 krepi 的 HIL 收据，在 kosmo 的检查点记录中引用，不作判据（负责人 2026-11-09 已定，B07）。HIL 运行中的输入来自注入器（[ADR-0031](../../decisions/0031-kyma-kyto-hardware-line.md)，`docs/decisions/0031-kyma-kyto-hardware-line.md:102`「HIL 运行中的输入来自注入器」）。
+- **验证分级。** kosmo 0.1 只有 A0 与 A1（`casxi-build@51cefbdc:plans/kosmo.md:215`「可信核心 0.1–0.4 为 A1……其余组件 A0–A1」）；负责人 2026-11-09 已定 A6 的 (a)：kosmo 自建 Lean 工程，可信核心的焦点与输入路由状态机在与 krepi 0.3 配对的版本（0.5）做到 A2。
+- **设备证据归 krepi。** kosmo 的版本门只认托管 CI；设备上的输入、长按与取消证据来自 krepi 的 HIL 收据，在 kosmo 的检查点记录中引用，不作判据（负责人 2026-11-09 已定，B07）。HIL 运行中的输入来自注入器（[ADR-0031](../../decisions/0031-kyma-kyto-hardware-line.md)，`casxi-build@51cefbdc:docs/decisions/0031-kyma-kyto-hardware-line.md:102`「HIL 运行中的输入来自注入器」）。
 - **用语。** “座位”指一组键盘与指点设备及其焦点状态（单用户设备只有一个）；“焦点代次”是服务器或框架每次改变焦点时加一的计数；“epoch”是服务器或设备服务实例的身份，重启即换；“区域”是一个 surface 内独立聚焦的部分；“外壳”在本文指桌面环境的外壳进程，它是显示服务器的特权客户端。
 
 ## 子功能
@@ -111,7 +118,7 @@ t=1310ms dev=script seq=8 usage=0x07:0x28 release
 - Genode 20.08：输入驱动作为 Event 会话的客户端把事件送进 GUI 服务器（已核对）。
 - Android：InputReader 读取设备事件，键位布局与按键字符映射在系统一侧套用（已核对）。
 - 主机：winit 的键盘事件带逻辑键、物理键与是否重复的标志（未逐字核对 0.30 的字段名）；终端只有支持 kitty 键盘协议并开启 `REPORT_EVENT_TYPES` 时才报告重复与释放，否则重复被当成按下（已核对），crossterm 0.29 以 `KeyboardEnhancementFlags` 开启（已核对）。
-- 旧计划：`archive/plans/archive/system.md:432`「启动协议键盘报告转为按下、释放、重复、修饰键事件（IF-04 的 USB 子集）」。按负责人已定的分界，“重复”不再由驱动产生，修饰键状态也由服务器维护。
+- 旧计划：`koine@036c1059:archive/plans/archive/system.md:432`「启动协议键盘报告转为按下、释放、重复、修饰键事件（IF-04 的 USB 子集）」。按负责人已定的分界，“重复”不再由驱动产生，修饰键状态也由服务器维护。
 
 **接口与结果**
 
@@ -151,8 +158,8 @@ pub struct DeviceInfo { pub id: DeviceId, pub class: DeviceClass, pub layout_hin
 **前置条件**
 
 - 0.1 在主机上，没有跨项目前提；事件记录的字段在 0.1 的设计 ADR 中定，按 IF-04 的形状加负责人已定的输入设备服务字段。
-- 设备上：krepi 0.2「设备权限、输入与显示」的 xHCI 与 HID 驱动（`plans/krepi-target-scope.md:289`「xHCI 与 HID 启动协议键盘」）与输入设备服务。输入设备服务的接口由 krepi 规定（接口清单的 IF-24）；kosmo 只登记消费方的假设与设备端口 trait（I08），不占该接口的版本。
-- 产品键盘：kyma 的键盘选型写明扫描方式与事件的产生方（`plans/kyma-0.1.md:61`「按下、释放、重复、修饰键、长按与取消事件在键盘一侧还是 krepi 驱动一侧产生」）。
+- 设备上：krepi 0.2「设备权限、输入与显示」的 xHCI 与 HID 驱动（`casxi-build@51cefbdc:plans/krepi-target-scope.md:289`「xHCI 与 HID 启动协议键盘」）与输入设备服务。输入设备服务的接口由 krepi 规定（接口清单的 IF-24）；kosmo 只登记消费方的假设与设备端口 trait（I08），不占该接口的版本。
+- 产品键盘：kyma 的键盘选型写明扫描方式与事件的产生方（`casxi-build@51cefbdc:plans/kyma-0.1.md:61`「按下、释放、重复、修饰键、长按与取消事件在键盘一侧还是 krepi 驱动一侧产生」）。
 - `krepi/0.1/F01/T04` 的 ADR 只决定 krepi 一侧（开发显示路径、驱动的形态、渲染路径的硬件一侧）。它若因硬件事实改变事件形态，按事件记录这一锁定面的复核条件复核，交负责人；按 A13 的 (a)，该任务本身不改分界。
 
 **工程要点**
@@ -170,7 +177,7 @@ pub struct DeviceInfo { pub id: DeviceId, pub class: DeviceClass, pub layout_hin
 - 主机（kosmo）：固定种子的随机记录序列（含丢失标记、拔插、包边界）下，服务器的按下集合与设备状态查询一致，不 panic；合成释放的用例；包内修饰键与键同时生效的用例；同一脚本两次运行的输入处理记录逐字节相同。
 - 主机归一：用中间结构构造平台事件（不开窗口、不要终端），核对主机重复被丢弃、失焦合成释放、键码映射表的每一行。
 - 设备端口一致性套件：每条输入设备语义（事件队列、设备描述、状态查询、丢失标记、`epoch` 变化）各有正例与反例，无头后端通过；以后由 krepi 的集成入口实现同一套件。
-- 设备（krepi）：报告差分、6 键翻转、拔插与丢失标记的用例在 krepi 的驱动任务中；HIL 注入按下、释放、重复、修饰键、长按与取消（`docs/decisions/0031-kyma-kyto-hardware-line.md:101`「注入按下、释放、重复、修饰键、长按与取消」），收据在 kosmo 的检查点记录中引用。
+- 设备（krepi）：报告差分、6 键翻转、拔插与丢失标记的用例在 krepi 的驱动任务中；HIL 注入按下、释放、重复、修饰键、长按与取消（`casxi-build@51cefbdc:docs/decisions/0031-kyma-kyto-hardware-line.md:101`「注入按下、释放、重复、修饰键、长按与取消」），收据在 kosmo 的检查点记录中引用。
 
 **版本落点**
 
@@ -257,7 +264,7 @@ pub fn resolve(map: &Keymap, state: &mut LayerState, usage: HidUsage, value: Key
 **前置条件**
 
 - 0.1：无跨项目前提；主机键位表按 PC 键盘与一套暂定的计算器逻辑键写。
-- 产品键盘：kyma 的键盘选型给出键数与布局，含修饰键与取消键的位置（`plans/kyma-0.1.md:61`「含修饰键与取消键的位置」）。
+- 产品键盘：kyma 的键盘选型给出键数与布局，含修饰键与取消键的位置（`casxi-build@51cefbdc:plans/kyma-0.1.md:61`「含修饰键与取消键的位置」）。
 - 开发键盘：krepi 0.2 的 R04 用开发显示与登记型号的 USB 键盘（HIL 运行中由注入器代替），设备首版的键位表就是这张 PC 键盘表加计算器层的映射。
 - 界面语言与布局范围：负责人 2026-11-09 已定（B59）界面语言在首个设备版本之前另定；它决定是否要死键、合成序列与输入法（K09）。
 
@@ -327,7 +334,7 @@ t_k = t_0 + d + \frac{k - 1}{r}, \qquad k = 1, 2, \ldots
 - X11 与 Wayland 的两种做法见上；Wayland 新版本允许合成器接管重复。
 - 终端：只有开启 kitty 键盘协议的 `REPORT_EVENT_TYPES` 时才报告重复与释放（已核对）。
 - TI-Nspire：按住 [on] 键数秒出现 BREAK，中止长计算（检索摘要）；这是长按承担特殊动作的先例。
-- 旧计划把重复写在驱动一侧（`archive/plans/archive/system.md:432`，见 K01），已按负责人的决定改为服务器。
+- 旧计划把重复写在驱动一侧（`koine@036c1059:archive/plans/archive/system.md:432`，见 K01），已按负责人的决定改为服务器。
 
 **接口与结果**
 
@@ -402,7 +409,7 @@ pub struct Timers { /* keyed by (usage, focus_gen); a change of focus_gen cancel
 
 **理论基础**
 
-- **代次与迟到消息。** 代次计数防止 ABA 与迟到的消息：`docs/architecture/microkernel.md:159`「旧焦点代次的输入不送达新视图」；krepi 的 capability 也带代次，`docs/architecture/application-platform.md:41`「代次耗尽退役槽位，不静默回绕」。
+- **代次与迟到消息。** 代次计数防止 ABA 与迟到的消息：`casxi-build@51cefbdc:docs/architecture/microkernel.md:159`「旧焦点代次的输入不送达新视图」；krepi 的 capability 也带代次，`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「代次耗尽退役槽位，不静默回绕」。
 - **输入上的引用监视器。** Fischer、Sadeghi 与 Winandy 的安全 GUI 模式中，Input Manager 负责输入路由与可信路径的调用检测，某些按键序列作为安全注意键不转发（已核对第 1–5 页）。可信路径是 TCSEC 在 B2 级要求的机制（二手资料，原文未读）。
 - **用户发起的焦点改变。** Nitpicker 的内建焦点策略写明“focus changes are initiated exclusively by the user by clicking on a view of an unfocused client”（已核对）；Genode 的焦点接口取一个 GUI 会话的 capability，而不是任意客户端标签，客户端只能把焦点让给它控制的会话（检索摘要）。
 
@@ -456,7 +463,7 @@ pub fn step(core: &mut FocusCore, input: Input) -> Outputs;
 
 协议上的形状（随显示协议 v0，暂定）：进入、离开与键盘事件都带（epoch，代次，追踪号）；客户端凡是依赖焦点的请求（提交文字、打开弹出层、请求激活令牌）都带它所知的代次，旧代次即拒绝；激活令牌由服务器按“某次用户输入的序号与请求方 surface”签发，一次有效，过期作废。结果：给客户端的事件；给外壳的焦点变化通知；给全局键处理的保留键事件（K05）。
 
-焦点只能因上述四种原因改变；“后台页面不能偷取当前输入”（`docs/architecture/application-platform.md:93`）由令牌规则保证。外壳是焦点策略的唯一来源：它决定切换后焦点给谁（S16），但它的请求也经焦点核心，由核心执行代次与释放的规则。
+焦点只能因上述四种原因改变；“后台页面不能偷取当前输入”（`casxi-build@51cefbdc:docs/architecture/application-platform.md:93`）由令牌规则保证。外壳是焦点策略的唯一来源：它决定切换后焦点给谁（S16），但它的请求也经焦点核心，由核心执行代次与释放的规则。
 
 **前置条件**
 
@@ -508,7 +515,7 @@ pub fn step(core: &mut FocusCore, input: Input) -> Outputs;
 
 **示例**
 
-文档应用里的 Python 作业陷入死循环并大量输出，文档应用本身也不响应：用户短按停止键。服务器在路由之前截获，立即在可信区显示“正在停止”（受信呈现，H05、S15），并以焦点会话的受限停止 capability 向 supervisor 请求取消该会话焦点内的作业；supervisor 先请求协作取消，超限后终止隔离的工作进程，文档保留源内容并显示终态（应用平台设计的例 3：`docs/architecture/application-platform.md:117`「停止按钮先请求取消，超限时终止隔离工作进程；文档源内容保留并报告终态」）。
+文档应用里的 Python 作业陷入死循环并大量输出，文档应用本身也不响应：用户短按停止键。服务器在路由之前截获，立即在可信区显示“正在停止”（受信呈现，H05、S15），并以焦点会话的受限停止 capability 向 supervisor 请求取消该会话焦点内的作业；supervisor 先请求协作取消，超限后终止隔离的工作进程，文档保留源内容并显示终态（应用平台设计的例 3：`casxi-build@51cefbdc:docs/architecture/application-platform.md:117`「停止按钮先请求取消，超限时终止隔离工作进程；文档源内容保留并报告终态」）。
 
 kosmo 服务器自己因缺陷卡住：短按无效。用户长按停止键（时长由负责人定，2 s 只是示例），krepi 的输入驱动识别后直接通知 supervisor，supervisor 执行紧急动作（停止前台会话的全部作业，或在服务器无响应时重启显示服务器）。服务器恢复或重启之后，外壳显示 supervisor 报告的终态。
 
@@ -516,9 +523,9 @@ kosmo 服务器自己因缺陷卡住：短按无效。用户长按停止键（�
 
 **理论基础**
 
-- **控制通道优先于数据通道。** `docs/architecture/microkernel.md:60`「超时/强制停止由 kosmo 的显示服务器（全局停止入口由服务器自绘）直接请求 supervisor 的独立控制端点……持有仅能停止其所属会话/作业的受限 capability，不依赖作业服务继续响应」，同一行「控制端点有预留消息/对象和 CPU 预算，不排在普通输出洪泛之后」。
+- **控制通道优先于数据通道。** `casxi-build@51cefbdc:docs/architecture/microkernel.md:60`「超时/强制停止由 kosmo 的显示服务器（全局停止入口由服务器自绘）直接请求 supervisor 的独立控制端点……持有仅能停止其所属会话/作业的受限 capability，不依赖作业服务继续响应」，同一行「控制端点有预留消息/对象和 CPU 预算，不排在普通输出洪泛之后」。
 - **安全注意键与可信路径。** Linux 的 SysRq 中的 SAK 杀掉当前虚拟终端上的所有程序，文档写明它不是 C2 意义上真正的 SAK（检索摘要）；Windows 的 Winlogon 首先注册安全注意序列，以防被挂钩（检索摘要）；Fischer 等的模式中，安全注意键由 Input Manager 截获、不转发（已核对）。只有在 kosmo 之下的一层识别的键，才能在 kosmo 卡住时起作用，这是长按走 krepi 驱动的理由。
-- **取消与强杀分开。** `docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态」。
+- **取消与强杀分开。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态」。
 
 **性质。** 研究给出的 IN-2（全局键不外泄）：停止、切换与显示标签的键永不投给客户端，只发往可信外壳或 supervisor（记号同 K04）：
 
@@ -545,7 +552,7 @@ k(e) \in K_{\mathrm{global}} \Rightarrow D(e) \cap \mathrm{Clients} = \emptyset 
 | (ii) 释放且短于长按时长时判定 | 释放时若按住时间短于长按时长，才判为短按 | 两条路径互斥，不重复 | 反馈要等到释放，违背即时反馈；服务器要知道长按时长 |
 | (iii) 按下即判定，长按识别后服务器一段补发撤销或升级 | 同 (i)，服务器在收到 supervisor 的紧急路径通知后，把界面状态改为紧急停止 | 反馈最快，界面状态与实际动作一致 | 多一条通知与一个状态；服务器卡住时补发无从谈起，只能由 supervisor 的状态通知恢复 |
 
-本文的分析（判断）：按即时反馈的要求，(i) 或 (iii) 较合适；去重最好放在 supervisor 一侧，因为紧急停止是取消的超集，“同一作业只发布一个终态”的规则本来就在作业层（`docs/architecture/application-platform.md:75`）。
+本文的分析（判断）：按即时反馈的要求，(i) 或 (iii) 较合适；去重最好放在 supervisor 一侧，因为紧急停止是取消的超集，“同一作业只发布一个终态”的规则本来就在作业层（`casxi-build@51cefbdc:docs/architecture/application-platform.md:75`）。
 
 取消的执行者：设备上是 supervisor 与 Job 服务；主机上是实现同一 supervisor 停止请求端口的替身，由它调用作业层的取消端口（按会话取消其全部运行中作业）。消息的形状（研究草图）：
 
@@ -560,8 +567,8 @@ pub enum StopProgress { Requested, CancelAcknowledged, WorkersStopped, Resources
 **前置条件**
 
 - krepi：supervisor 的停止控制端点与只能停止所属会话的受限 capability（krepi 的设计已有）；krepi 0.2「设备权限、输入与显示」中驱动的一段（识别登记的保留停止键、长按时长、通知 supervisor），“外壳或显示服务器无响应时停止仍有效”的判据落在这一段（HIL 收据），与 krepi 0.2 配对的 kosmo 版本门只引用（B07）；supervisor 要知道前台会话，以便紧急路径停对象，这要 kosmo 的外壳或服务器向 krepi 登记前台会话，属于给 krepi 的需求。
-- 负责人：长按时长与紧急动作在测量之前定；输入与取消的时延阈值也在测量前定（`plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」）。
-- kyma：键盘选型写明停止键的位置与是否为独立键（`plans/kyma-0.1.md:61` 的“修饰键与取消键的位置”）。
+- 负责人：长按时长与紧急动作在测量之前定；输入与取消的时延阈值也在测量前定（`casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」）。
+- kyma：键盘选型写明停止键的位置与是否为独立键（`casxi-build@51cefbdc:plans/kyma-0.1.md:61` 的“修饰键与取消键的位置”）。
 
 **工程要点**
 
@@ -577,7 +584,7 @@ pub enum StopProgress { Requested, CancelAcknowledged, WorkersStopped, Resources
 
 - 0.1（主机，模拟 supervisor）：停止键短按在路由之前被截获，只生成对焦点会话的“取消焦点内作业”请求，经模拟的 supervisor 端口核对；不作为普通键送给客户端；保留键不可被客户端抓取；服务器不识别保留键的长按（负例）；按所选判定点与去重规则，保留键按下后长按期间服务器一段的行为（1 例）；外壳无响应（故障注入）时服务器的停止一段仍生效。
 - 0.5（A2）：IN-2 并入焦点状态机的 A2 规格。
-- 设备（krepi 的收据，kosmo 的检查点记录引用）：显示服务器被暂停（不杀）时注入长按，supervisor 收到请求；在工作进程死循环加大量输出、四核满载、显示服务器挂起三种情形下注入停止键，分别记录本地反馈、取消确认、工作进程全部停止、资源可复用与终态呈现的时间（`docs/architecture/interfaces.md:46`「取消确认、所有 worker 停止和资源可复用分别计时」），报告 p50、p95、p99 与最大值。
+- 设备（krepi 的收据，kosmo 的检查点记录引用）：显示服务器被暂停（不杀）时注入长按，supervisor 收到请求；在工作进程死循环加大量输出、四核满载、显示服务器挂起三种情形下注入停止键，分别记录本地反馈、取消确认、工作进程全部停止、资源可复用与终态呈现的时间（`casxi-build@51cefbdc:docs/architecture/interfaces.md:46`「取消确认、所有 worker 停止和资源可复用分别计时」），报告 p50、p95、p99 与最大值。
 
 **版本落点**
 
@@ -597,7 +604,7 @@ pub enum StopProgress { Requested, CancelAcknowledged, WorkersStopped, Resources
 
 **功能描述**
 
-- **区域焦点。** 一页上有多个独立聚焦的区域（`docs/architecture/application-platform.md:97`「每页可有多个独立焦点的视图区域」）；区域内有控件之间的焦点链。
+- **区域焦点。** 一页上有多个独立聚焦的区域（`casxi-build@51cefbdc:docs/architecture/application-platform.md:97`「每页可有多个独立焦点的视图区域」）；区域内有控件之间的焦点链。
 - **两级焦点。** 服务器管 surface 之间的焦点与代次（K04），框架管一个 surface 内区域与控件之间的焦点与代次；两级的代次组合成框架内的有效代次，任一级变化都使旧事件失效。
 - **导航。** Tab 序与方向键的空间导航；切换页面时保存与恢复焦点；焦点永不落在不可见或已销毁的控件上。
 - **焦点链的权限。** 焦点转移限于请求方的子树；祖先可以从后代取回焦点；持焦点的一方可以把焦点交给后代或交还直接祖先。
@@ -616,7 +623,7 @@ pub enum StopProgress { Requested, CancelAcknowledged, WorkersStopped, Resources
 
 **理论基础**
 
-焦点决定命令的接收者：`docs/architecture/application-platform.md:93`「焦点决定接收者，后台页面不能偷取当前输入」；kosmo 的规则 `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」。
+焦点决定命令的接收者：`casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「焦点决定接收者，后台页面不能偷取当前输入」；kosmo 的规则 `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」。
 
 **两级代次的组合。** 设服务器一级的代次为 $g_s$ 、框架一级的代次为 $g_r$ ，事件带它们投递时的值；框架只处理两者都等于当前值的事件：
 
@@ -787,7 +794,7 @@ pub trait Widget { fn on_event(&mut self, cx: &mut EventCx, ev: &Event, phase: P
 
 - 命令模式与响应链：AppKit 的 target-action 加响应链、GTK 的 `GAction` 与快捷键、Qt 的 `QAction`（均未核对条文）；GPUI 的动作加按键上下文（已核对）。
 - 物理位置与含义分开（W3C 的 `code` 与 `key`，K02）；层的语义（QMK，K02）。三层分开使换键盘只换前两层的数据，换上下文只换第三层的绑定。
-- 语义命令是固定集合：`docs/architecture/application-platform.md:93`「应用级命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof」；应用描述文件中声明的命令由框架收集（`docs/architecture/application-platform.md:61`「应用描述包括稳定 AppId、应用版本、最低 ABI/服务版本、文档类型、语义命令、所需能力和资源配置」）。
+- 语义命令是固定集合：`casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「应用级命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof」；应用描述文件中声明的命令由框架收集（`casxi-build@51cefbdc:docs/architecture/application-platform.md:61`「应用描述包括稳定 AppId、应用版本、最低 ABI/服务版本、文档类型、语义命令、所需能力和资源配置」）。
 
 **实际应用**
 

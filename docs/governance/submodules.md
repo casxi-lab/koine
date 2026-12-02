@@ -1,3 +1,8 @@
+---
+kind: governance
+projects: [build, krepi, kalyx, kosmo, kyto]
+---
+
 # 跨仓库引用与版本锁定
 
 Git submodule 保留独立仓库历史，父仓以 gitlink 记录所依赖的具体提交。`.gitmodules` 保存路径与来源；分支名不能替代验收时的提交锁定。参考 [Git 官方说明](https://git-scm.com/docs/gitsubmodules)。

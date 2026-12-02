@@ -28,7 +28,8 @@ export interface Atlas {
   get(id: EntityId | undefined): Entity | undefined;
   getAs<K extends EntityKind>(id: EntityId | undefined, kind: K): EntityOfKind<K> | undefined;
   ofKind<K extends EntityKind>(kind: K): EntityOfKind<K>[];
-  /** Doc holding an entity's source text: the entity itself when it is a Doc, else its src.path. */
+  /** Doc holding an entity's source text: the entity itself when it is a Doc, else the document at its
+   *  src.path when that document is in the same repository (src.repo). */
   docFor(id: EntityId): Doc | undefined;
   /**
    * The file a casxi-build path names, whenever the path was written: the file now at that path
@@ -156,8 +157,13 @@ export function buildAtlas(core: Core): Atlas {
     docFor(id: EntityId) {
       const d = docs.get(id);
       if (d) return d;
-      const e = byId.get(id);
-      return e?.src?.path ? docByPath.get(e.src.path) : undefined;
+      const src = byId.get(id)?.src;
+      if (!src?.path) return undefined;
+      // By repository and path: the documents are koine's files, so an entity read from another
+      // repository (a component or section of an implementation repository) never takes a koine
+      // document that has the same path.
+      const doc = docByPath.get(src.path);
+      return doc && doc.src?.repo === src.repo ? doc : undefined;
     },
     fileAt(path: string) {
       const entity = entityByPath.get(path);
