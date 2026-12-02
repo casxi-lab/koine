@@ -123,7 +123,7 @@ describe('npm run ci-compare', () => {
   it('exits 0 with the stand-in giving the expected tuples', async () => {
     const r = await run(['--rev', S, '--data', data, '--work', newWork()], { STAND_IN_OUTPUT: output('same') });
     expect(r.result, r.log.join('\n')).toBe(0);
-    expect(r.log).toContain('ci-compare: deps: python 3, extractor 3, only python 0, only extractor 0');
+    expect(r.log).toContain('ci-compare: deps: python 5, extractor 5, only python 0, only extractor 0');
   });
 
   it('exits 1 when an item differs, listing the tuples only one side gives', async () => {
@@ -133,9 +133,9 @@ describe('npm run ci-compare', () => {
     });
     const r = await run(['--rev', S, '--data', data, '--work', newWork()], { STAND_IN_OUTPUT: changed });
     expect(r.result).toBe(1);
-    expect(r.log).toContain('ci-compare: deps: python 2, extractor 3, only python 0, only extractor 1');
+    expect(r.log).toContain('ci-compare: deps: python 4, extractor 5, only python 0, only extractor 1');
     expect(r.log).toContain('ci-compare: overview: python 5, extractor 4, only python 1, only extractor 0');
-    expect(r.log).toContain('ci-compare:   deps: only extractor: ["kyto/0.1/H00/T01","kyto/0.1/H00/T00"]');
+    expect(r.log).toContain('ci-compare:   deps: only extractor: ["krepi/0.1/F00/T01","krepi/0.1/V00/T00"]');
     expect(r.log).toContain('ci-compare:   overview: only python: [99,"record-link"]');
     expect(r.log).toContain('ci-compare: items that differ: 2 of 19');
     expect(r.log.at(-1)).toBe('ci-compare: an item differs; exit 1');

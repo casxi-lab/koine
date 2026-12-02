@@ -106,40 +106,44 @@ def stage_facts(root: Path, docs: dict[Path, str], facts: dict[str, list]) -> No
             definitions: dict[str, list[str]] = {}
             cancelled: list[str] = []
             states: dict[str, str] = {}
-            plan_path = plan.resolve()
-            state_path = (root / "progress/projects" / plan.name).resolve()
+            # A split stage (ADR-0066) reads as its index pages and its milestone pages (validate_stages): the rows of
+            # all of them, the sections of the index pages.
+            plan_parts, state_parts = ks.stage_documents(root, docs, plan)
+            plan_path, state_path = plan_parts[0][1], state_parts[0][1]
             if plan_path in docs:
                 text = docs[plan_path]
                 span = ks.section_span(text, ks.CANCELLED_HEADING)
-                for number, cells in ks.rows(text):
-                    if not cells or not cells[0].startswith(f"{name}/"):
-                        continue
-                    ident = cells[0]
-                    match = project.ident.fullmatch(ident)
-                    if span and span[0] <= number <= span[1]:
-                        if (match and match[5] is not None and (int(match[1]), int(match[2])) == stage
-                                and len(cells) == ks.CANCELLED_COLUMNS and ident not in cancelled):
-                            cancelled.append(ident)
-                        continue
-                    if not match or (int(match[1]), int(match[2])) != stage:
-                        continue
-                    task = match[5] is not None
-                    if len(cells) != (ks.TASK_COLUMNS if task else ks.MILESTONE_COLUMNS) or ident in definitions:
-                        continue
-                    definitions[ident] = project.reference.findall(cells[2]) if task else []
-                    facts["stage-tasks" if task else "stage-milestones"].append([version, ident])
-                    for dep in definitions[ident]:
-                        facts["deps"].append([ident, dep])
+                for part, (_, path) in enumerate(plan_parts):
+                    for number, cells in ks.rows(docs[path]):
+                        if not cells or not cells[0].startswith(f"{name}/"):
+                            continue
+                        ident = cells[0]
+                        match = project.ident.fullmatch(ident)
+                        if part == 0 and span and span[0] <= number <= span[1]:
+                            if (match and match[5] is not None and (int(match[1]), int(match[2])) == stage
+                                    and len(cells) == ks.CANCELLED_COLUMNS and ident not in cancelled):
+                                cancelled.append(ident)
+                            continue
+                        if not match or (int(match[1]), int(match[2])) != stage:
+                            continue
+                        task = match[5] is not None
+                        if len(cells) != (ks.TASK_COLUMNS if task else ks.MILESTONE_COLUMNS) or ident in definitions:
+                            continue
+                        definitions[ident] = project.reference.findall(cells[2]) if task else []
+                        facts["stage-tasks" if task else "stage-milestones"].append([version, ident])
+                        for dep in definitions[ident]:
+                            facts["deps"].append([ident, dep])
                 for _, place, ident in ks.queue_entries(text) or []:
                     facts["queue"].append([version, int(place), ident])
             if state_path in docs:
                 text = docs[state_path]
-                for _, cells in ks.rows(text):
-                    if (len(cells) == 4 and project.ident.fullmatch(cells[0]) and cells[1] in ks.WORK
-                            and cells[2] in ks.RESULT):
-                        # validate_stages lets a second row of one ID override the first (and reports it); the
-                        # comparison takes the first, as the extractor keeps it.
-                        states.setdefault(cells[0], cells[1])
+                for _, path in state_parts:
+                    for _, cells in ks.rows(docs[path]):
+                        if (len(cells) == 4 and project.ident.fullmatch(cells[0]) and cells[1] in ks.WORK
+                                and cells[2] in ks.RESULT):
+                            # validate_stages lets a second row of one ID override the first (and reports it); the
+                            # comparison takes the first, as the extractor keeps it.
+                            states.setdefault(cells[0], cells[1])
                 for _, header, _, body in ks.finding_tables(text):
                     for _, row in body:
                         if len(row) != len(header):

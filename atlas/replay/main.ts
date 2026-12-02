@@ -338,10 +338,14 @@ export function closedTasks(records: ReadonlyMap<EntityId, readonly { path: stri
   });
 }
 
-/** The routine documents of a task at S. */
+/**
+ * The routine documents of a task at S. A stage split by milestone (ADR-0066 decision 5, reading (i)) adds the
+ * two milestone pages of the task's milestone to its two index pages, when the tree has them.
+ */
 export function routineFiles(tree: Tree, task: EntityId): string[] {
-  const [project, version] = task.split('/');
-  const fixed = new Set([...ROUTINE_FILES, `plans/${project}.md`, `plans/${project}-${version}.md`, `progress/projects/${project}-${version}.md`]);
+  const [project, version, milestone] = task.split('/');
+  const pages = milestone ? [`plans/${project}-${version}-${milestone.toLowerCase()}.md`, `progress/projects/${project}-${version}-${milestone.toLowerCase()}.md`] : [];
+  const fixed = new Set([...ROUTINE_FILES, `plans/${project}.md`, `plans/${project}-${version}.md`, `progress/projects/${project}-${version}.md`, ...pages]);
   return [...tree.sizes.keys()].filter(p => fixed.has(p) || ROUTINE_DIRS.some(d => p.startsWith(d))).sort(byCode);
 }
 

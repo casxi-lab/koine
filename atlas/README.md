@@ -397,7 +397,9 @@ npm run -s ci-compare -- --rev "$(git rev-parse HEAD)" --data /path/to/scratch/c
 - Items: 19, fixed by koine's tracking (the same list in `ci/facts.ts` and `scripts/parser_facts.py`,
   `ITEMS`). The stages are the stage plans `plans/<project>-<x.y>.md` of
   krepi, kalyx, kosmo, kyto and koine (not the frozen CAS and kyma) and their status pages
-  `progress/projects/<project>-<x.y>.md`. Python reads them with the loops of
+  `progress/projects/<project>-<x.y>.md`; a stage split by milestone (ADR-0066) adds the
+  milestone pages `<project>-<x.y>-<milestone>.md` beside both, whose rows count as the stage's
+  (the sections stay on the index pages). Python reads them with the loops of
   `check_krepi_stages.py`, the extractor's side is its bundle:
 
   | Item | Tuple | Python side | Extractor side |
@@ -506,8 +508,12 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   2. `shared-criteria`: the blocks of that plan's 共用判据 section that the row names
      (`共用判据 XX`, `CP-n`, ranges such as `CP-1–CP-4`), in the order it names them. A block is
      a paragraph that opens `**XX：` with what follows it up to the next block or the end of the
-     section, or a one-line list item that opens `- **共用判据 XX（` or `- **CP-…`.
-  3. `status-row`: the task's row on its version's status page.
+     section, or a one-line list item that opens `- **共用判据 XX（` or `- **CP-…`. For a row on
+     a milestone page of a stage plan split by milestone (ADR-0066), the section is the index
+     page's.
+  3. `status-row`: the task's row on its version's status page; on a status page split by
+     milestone, on the task's milestone page beside it (`<page>-<milestone>.md`), else on the
+     index page.
   4. `record`: the task's last three history records, each by its criteria line (the line naming
      the criteria its batch ticks), else by its first H1; the record's kind, day and file size
      come with it.
@@ -715,7 +721,9 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
   exist before the start (a koine document at neither its path nor its archive path at S; a file
   not at the commit named); `routine` when it is, at S, `AGENTS.md`, `CONTRIBUTING.md`,
   `README.md`, `progress/WORKSPACE.md`, `progress/README.md`, the project's plan, the stage's
-  plan or status page, or a file under `docs/governance/` or `templates/` (implementation
+  plan or status page (in a stage split by milestone, both index pages and the two milestone pages
+  of the task's milestone, ADR-0066 decision 5), or a file under `docs/governance/` or
+  `templates/` (implementation
   repositories have none); `unreadable` when its commit is not reachable from the head read for
   that repository (`git merge-base --is-ancestor`) or the record's `baseline` names none: left out
   and reported apart; else `counted`.

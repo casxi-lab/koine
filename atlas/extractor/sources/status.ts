@@ -450,11 +450,19 @@ export function targetId(path: string): EntityId {
 
 const dayOfRecord = (path: string): Day | undefined => /\/(\d{4}-\d{2}-\d{2})-[^/]*$/.exec(path)?.[1];
 
-/** Project and stage of a status page path (progress/projects or progress/archive), by its original path. */
-export function pageMeta(path: string): { project: ProjectId; stage?: string; archived: boolean } | undefined {
-  const m = /^progress\/(projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+)|-[a-z]+)?\.md$/.exec(originalPath(path));
+/**
+ * Project and stage of a status page path (progress/projects or progress/archive), by its original path;
+ * `milestone` for a milestone page of a stage status page split by milestone
+ * (progress/projects/<p>-<x.y>-<milestone>.md, ADR-0066), which holds task rows only.
+ */
+export function pageMeta(path: string): { project: ProjectId; stage?: string; milestone?: string; archived: boolean } | undefined {
+  const m = /^progress\/(projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+)(?:-([a-z]\d{2}))?|-[a-z]+)?\.md$/.exec(originalPath(path));
   if (!m) return undefined;
-  return { project: m[2] as ProjectId, ...(m[3] ? { stage: m[3] } : {}), archived: m[1] === 'archive' };
+  if (m[4] && m[1] !== 'projects') return undefined;
+  return {
+    project: m[2] as ProjectId, ...(m[3] ? { stage: m[3] } : {}), ...(m[4] ? { milestone: m[4].toUpperCase() } : {}),
+    archived: m[1] === 'archive',
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1487,7 +1495,8 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     }
     const text = await ctx.snap.readText(path);
     if (text === undefined) continue;
-    const res = parseStatusPage(text, ctx.src(path), meta);
+    // A milestone page of a split stage status page (ADR-0066) holds task rows; the registers are on the index page.
+    const res = parseStatusPage(text, ctx.src(path), { ...meta, registers: meta.milestone === undefined });
     out.pages.push(res.page);
     out.diagnostics.push(...res.diagnostics);
     for (const [id, s] of res.status) {
@@ -1505,11 +1514,15 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
       out.nextItems.push(n);
       out.next[n.task] = n.raw;
       if (n.active) out.active.push(n.task);
-      if (!out.status[n.task]) out.diagnostics.push(diag('warning', 'next-unknown-task', `下一步 names ${n.task}, which has no status row`, n.src));
     }
     for (const od of res.ownerDecisions) addEntity(od, 'od');
     for (const f of res.findings) addEntity(f, 'finding');
     for (const s of res.samples) addEntity(s, 'sample');
+  }
+
+  // After every page: a task's status row may be on a milestone page of the page that names it (ADR-0066).
+  for (const n of out.nextItems) {
+    if (!out.status[n.task]) out.diagnostics.push(diag('warning', 'next-unknown-task', `下一步 names ${n.task}, which has no status row`, n.src));
   }
 
   for (const path of await ctx.snap.listMarkdownByOriginalPath('progress/archive/')) {
@@ -1550,8 +1563,11 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
         continue;
       }
       if (p.workCell === undefined) continue;
+      // A split stage's task rows are on the milestone pages of its status page (ADR-0066): all are read.
+      const stem = p.statusPage.slice(0, -'.md'.length);
+      const ofPage = (page: string) => page === p.statusPage || (page.startsWith(`${stem}-`) && /^[a-z]\d{2}\.md$/.test(page.slice(stem.length + 1)));
       const states = parsed.has(p.statusPage)
-        ? Object.values(out.status).filter(s => s.page === p.statusPage).map(s => s.work as string)
+        ? Object.values(out.status).filter(s => ofPage(s.page)).map(s => s.work as string)
         : checkerStates((await ctx.snap.readText(p.statusPage)) ?? '');
       const started = states.some(s => s !== 'PLANNED');
       if (p.workCell !== 'PLANNED' && p.workCell !== 'IN PROGRESS') {

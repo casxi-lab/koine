@@ -1,12 +1,14 @@
 // Stage plans (plans/<p>-<stage>.md): milestones, tasks, criteria, version checkpoints, the
 // progress queue, cancelled tasks, the dependency graph and the cross-project relations written
-// in task rows and in the plan's own prerequisite tables.
+// in task rows and in the plan's own prerequisite tables. A stage plan split by milestone
+// (ADR-0066) is read as its index page joined with its milestone pages (joinStagePlan).
 //
 // Rules follow casxi-build scripts/check_krepi_stages.py (see the survey, plans.md §1–§7): tables
 // are found by header text, IDs use ASCII look-arounds and EN DASH ranges (shared/ids.ts), a
 // milestone reference stands for all of its tasks, every task row has six cells. Drift is reported
 // as diagnostics; a bad row never stops the parse.
 
+import { posix } from 'node:path';
 import type {
   Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task,
 } from '../../shared/model.ts';
@@ -14,7 +16,7 @@ import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../lib/md.ts';
 import {
-  ACTIVE, ARCHIVED_STAGE_FILE, NONE, STAGE_FILE, cell, labelAround, mentionRole, negatedBefore, oneLine, parseBudget, parsePositions,
+  ACTIVE, ARCHIVED_STAGE_FILE, MILESTONE_PLAN_FILE, NONE, STAGE_FILE, cell, labelAround, mentionRole, negatedBefore, oneLine, parseBudget, parsePositions,
   plain, resolvePath, splitCriteria, splitTop, stripTicks, uniq,
 } from './plans-util.ts';
 
@@ -70,16 +72,120 @@ function headerMismatch(t: MdTable, want: readonly string[]): string[] {
   return want.filter(h => t.col(h) === -1);
 }
 
+/** A milestone page of a split stage plan (MILESTONE_PLAN_FILE) and its text. */
+export interface MilestonePage {
+  path: string;
+  text: string;
+}
+
+/** The milestone pages in `files` of the live stage plan at `path` (plans/<p>-<x.y>.md), in path order. */
+export function milestonePages(files: Readonly<Record<string, string>>, path: string): MilestonePage[] {
+  const live = STAGE_FILE.exec(path);
+  if (!live) return [];
+  return Object.keys(files).sort().flatMap(p => {
+    const m = MILESTONE_PLAN_FILE.exec(p);
+    return m && m[1] === live[1] && m[2] === live[2] ? [{ path: p, text: files[p] }] : [];
+  });
+}
+
+/** A split stage plan joined into one text (joinStagePlan). */
+export interface JoinedStagePlan {
+  text: string;
+  /** Where line n of `text` comes from: at[n - 1], a path and a 1-based line. */
+  at: { path: string; line: number }[];
+  diagnostics: Diagnostic[];
+}
+
+/** The lines of a milestone page after its H1 and its first paragraph (the link back to the index page), numbered. */
+function pageBody(text: string): { line: number; text: string }[] {
+  const lines = text.split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
+  let n = lines.findIndex(l => /^#\s/.test(l)) + 1;
+  while (n < lines.length && lines[n].trim() === '') n++;
+  if (n < lines.length && !lines[n].startsWith('|')) while (n < lines.length && lines[n].trim() !== '') n++;
+  const body = lines.slice(n).map((l, i) => ({ line: n + i + 1, text: l }));
+  while (body.length > 0 && body[body.length - 1].text.trim() === '') body.pop();
+  return body;
+}
+
+/**
+ * A stage plan split by milestone (ADR-0066 decisions 2–5) as one text, read as the plan was before the split: the
+ * index page `text` at `path`, where the body of each milestone section (`### <milestone ID> …`, a line linking its
+ * page) becomes the body of the milestone page after the page's H1 and first paragraph (the link back to the index
+ * page). A page whose milestone has no section on the index page is appended as a section of its own, with a
+ * warning. `at` maps each line to its page: a section's heading to its page's H1, its body to the page's lines.
+ */
+export function joinStagePlan(text: string, path: string, pages: readonly MilestonePage[], ctx: ParseCtx): JoinedStagePlan {
+  const lines = text.split('\n');
+  const byMilestone = new Map<string, MilestonePage>();
+  for (const page of pages) {
+    const m = MILESTONE_PLAN_FILE.exec(page.path);
+    if (m) byMilestone.set(`${m[1]}/${m[2]}/${m[3].toUpperCase()}`, page);
+  }
+  const replaced = new Map<number, { end: number; page: MilestonePage }>();
+  const used = new Set<MilestonePage>();
+  for (const s of parseMd(text).allSections()) {
+    const page = byMilestone.get(/^(\S+)\s/.exec(s.title)?.[1] ?? '');
+    if (!page || used.has(page)) continue;
+    used.add(page);
+    replaced.set(s.line, { end: Math.max(s.line, s.endLine), page });
+  }
+  const out: string[] = [];
+  const at: JoinedStagePlan['at'] = [];
+  const diagnostics: Diagnostic[] = [];
+  const emit = (line: string, from: { path: string; line: number }) => {
+    out.push(line);
+    at.push(from);
+  };
+  const emitBody = (page: MilestonePage) => {
+    for (const b of pageBody(page.text)) emit(b.text, { path: page.path, line: b.line });
+  };
+  for (let n = 1; n <= lines.length; n++) {
+    const r = replaced.get(n);
+    if (!r) {
+      emit(lines[n - 1], { path, line: n });
+      continue;
+    }
+    emit(lines[n - 1], { path: r.page.path, line: 1 });
+    emitBody(r.page);
+    n = r.end;
+  }
+  for (const page of pages.filter(p => !used.has(p))) {
+    const title = parseMd(page.text).title ?? posix.basename(page.path, '.md');
+    diagnostics.push(diag('warning', 'plan-milestone-page-unlinked', `${page.path}: ${path} has no section for this milestone page`, ctx.src(page.path, 1)));
+    if (out[out.length - 1] !== '') emit('', { path: page.path, line: 1 });
+    emit(`## ${title}`, { path: page.path, line: 1 });
+    emitBody(page);
+    emit('', { path: page.path, line: 1 });
+  }
+  return { text: out.join('\n'), at, diagnostics };
+}
+
 /**
  * Parse one stage plan. `path` must match plans/<p>-<stage>.md, or plans/archive/<p>-<stage>.md for
  * a plan archived with its project: then the result carries `archived` and its diagnostics are
  * summarised per code as 'info' (a frozen page is never edited again, so the older formats it was
- * written in are expected).
+ * written in are expected). `pages` are the milestone pages of a live plan split by milestone
+ * (milestonePages): the plan is then read joined with them (joinStagePlan), and the source of
+ * each entity and diagnostic is the page its line comes from.
  */
-export function parseStagePlan(text: string, path: string, ctx: ParseCtx): StagePlan | undefined {
+export function parseStagePlan(text: string, path: string, ctx: ParseCtx, pages: readonly MilestonePage[] = []): StagePlan | undefined {
   const live = STAGE_FILE.exec(path);
   const fm = live ?? ARCHIVED_STAGE_FILE.exec(path);
   if (!fm) return undefined;
+  if (live && pages.length > 0) {
+    const joined = joinStagePlan(text, path, pages, ctx);
+    const where = (line?: number) => (line !== undefined ? joined.at[line - 1] : undefined);
+    const src: ParseCtx['src'] = (p, line, endLine, anchor) => {
+      const a = p === path ? where(line) : undefined;
+      if (!a) return ctx.src(p, line, endLine, anchor);
+      const b = where(endLine);
+      return ctx.src(a.path, a.line, b && b.path === a.path ? b.line : undefined, anchor);
+    };
+    const out = parseStage(parseMd(joined.text), path, fm[1] as ProjectId, fm[2], { ...ctx, src }, line => where(line)?.path ?? path);
+    out.diagnostics.push(...joined.diagnostics);
+    return out;
+  }
   const doc = parseMd(text);
   const out = parseStage(doc, path, fm[1] as ProjectId, fm[2], ctx);
   if (live) return out;
@@ -121,14 +227,15 @@ function archiveFacts(doc: MdDoc, path: string, project: string, stage: string):
   return out;
 }
 
-function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string, ctx: ParseCtx): StagePlan {
+/** `pathAt` names the page a line of a joined plan comes from, for the messages (the path otherwise). */
+function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string, ctx: ParseCtx, pathAt?: (line?: number) => string): StagePlan {
   const version = `${project}@${stage}`;
   const out: StagePlan = {
     project, stage, version, path, title: doc.title,
     milestones: [], tasks: [], cancelled: [], criteria: [], checkpoints: [], edges: [], diagnostics: [],
   };
   const d = (level: Diagnostic['level'], code: string, message: string, line?: number) =>
-    out.diagnostics.push(diag(level, code, `${path}: ${message}`, ctx.src(path, line)));
+    out.diagnostics.push(diag(level, code, `${pathAt?.(line) ?? path}: ${message}`, ctx.src(path, line)));
   const own = (id: string) => {
     const w = parseWorkId(id);
     return w !== undefined && w.project === project && w.stage === stage;

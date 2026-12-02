@@ -50,7 +50,8 @@ export function docKindOf(path: string): DocKind {
   if (path.startsWith('progress/data/')) return 'data';
   if (/^progress\/[^/]+\.md$/.test(path)) return 'progress';
   if (path.startsWith('plans/')) {
-    if (/^plans\/[a-z]+-\d+\.\d+\.md$/.test(path)) return 'stage-plan';
+    // A stage plan, and a milestone page of one split by milestone (plans/<p>-<x.y>-<milestone>.md, ADR-0066).
+    if (/^plans\/[a-z]+-\d+\.\d+(?:-[a-z]\d{2})?\.md$/.test(path)) return 'stage-plan';
     if (/^plans\/[a-z]+-target-(?:scope|codes|v\d+\.\d+)\.md$/.test(path)) return 'target-scope';
     if (/(?:^|-)id-migration\.md$/.test(base)) return 'migration';
     if (base === 'roadmap.md') return 'roadmap';

@@ -221,6 +221,23 @@ describe('the tasks replayed', () => {
     // Another project's stage plan is not routine for it.
     expect(routineFiles(KOINE, 'kalyx/0.1/F00/T00')).toEqual(['AGENTS.md', 'README.md', 'docs/governance/tracking.md', 'plans/kalyx-0.1.md', 'templates/task-start.md']);
   });
+
+  it('read routinely, in a stage split by milestone, the two index pages and the two pages of the task\'s milestone', () => {
+    // ADR-0066 decision 5, reading (i); the pages of other milestones are not routine.
+    const split = paths([
+      'AGENTS.md', 'plans/krepi.md', 'plans/krepi-0.1.md', 'plans/krepi-0.1-f00.md', 'plans/krepi-0.1-f03.md', 'plans/krepi-0.1-v00.md',
+      'progress/projects/krepi-0.1.md', 'progress/projects/krepi-0.1-f00.md', 'progress/projects/krepi-0.1-f03.md',
+      'progress/projects/krepi-0.1-v00.md', 'plans/krepi-target-v0.2.md',
+    ]);
+    expect(routineFiles(split, 'krepi/0.1/F03/T00')).toEqual([
+      'AGENTS.md', 'plans/krepi-0.1-f03.md', 'plans/krepi-0.1.md', 'plans/krepi.md', 'progress/projects/krepi-0.1-f03.md', 'progress/projects/krepi-0.1.md',
+    ]);
+    expect(routineFiles(split, 'krepi/0.1/V00/T11')).toEqual([
+      'AGENTS.md', 'plans/krepi-0.1-v00.md', 'plans/krepi-0.1.md', 'plans/krepi.md', 'progress/projects/krepi-0.1-v00.md', 'progress/projects/krepi-0.1.md',
+    ]);
+    // A milestone without pages (a stage that is not split) adds none.
+    expect(routineFiles(split, 'krepi/0.1/F01/T00')).toEqual(['AGENTS.md', 'plans/krepi-0.1.md', 'plans/krepi.md', 'progress/projects/krepi-0.1.md']);
+  });
 });
 
 describe('the status of a pair', () => {

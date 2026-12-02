@@ -10,7 +10,8 @@
 //
 // - stage-milestones, stage-tasks, cancelled, deps, queue, work-milestones, work-tasks: the
 //   milestone and task entities of the stage plans plans/<project>-<x.y>.md of krepi, kalyx,
-//   kosmo, kyto and koine (their source is the plan); cancelled tasks are those whose work is
+//   kosmo, kyto and koine (their source is the plan, or a milestone page
+//   plans/<project>-<x.y>-<milestone>.md of a plan split by milestone, ADR-0066); cancelled tasks are those whose work is
 //   CANCELLED; deps are the task's dependencies on IDs of its own project;
 // - findings, finding-assignees: the finding entities present on the status pages
 //   progress/projects/<project>-<x.y>.md of the stages whose plan file is in the bundle (state
@@ -49,6 +50,8 @@ export type Facts = Record<Item, unknown[][]>;
 /** The projects whose stage plans are compared (the frozen CAS and kyma are not). */
 export const COMPARED_PROJECTS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'] as const;
 
+/** A stage plan plans/<project>-<x.y>.md, or a milestone page of one split by milestone (ADR-0066). */
+const STAGE_PLAN_PAGE = /^plans\/([a-z]+)-(\d+\.\d+)(?:-[a-z]\d{2})?\.md$/;
 /** The four kinds of docs/governance/metadata.md#研究架构治理与产品, as metadata-keys names them. */
 const FOUR_KINDS = ['research', 'architecture', 'governance', 'product'] as const;
 const OVERVIEW_VERDICTS = new Set(['record-link', 'state-value', 'state-stale']);
@@ -66,9 +69,12 @@ export function emptyFacts(): Facts {
 // The bundle's entities are read by the fields the items use; the model's union is wider than needed.
 type Loose = Entity & Record<string, any>;
 
-/** The stage `<project>@<x.y>` whose plan is `path`, when `path` is plans/<project>-<x.y>.md of a compared project. */
+/**
+ * The stage `<project>@<x.y>` whose plan is `path`, when `path` is plans/<project>-<x.y>.md of a compared project or
+ * a milestone page plans/<project>-<x.y>-<milestone>.md of it (ADR-0066).
+ */
 function planStage(project: string, path: string | undefined): string | undefined {
-  const m = /^plans\/([a-z]+)-(\d+\.\d+)\.md$/.exec(path ?? '');
+  const m = STAGE_PLAN_PAGE.exec(path ?? '');
   return m && m[1] === project && (COMPARED_PROJECTS as readonly string[]).includes(project) ? `${project}@${m[2]}` : undefined;
 }
 
@@ -91,7 +97,7 @@ export function extractorFacts(entities: readonly Entity[], diagnostics: readonl
   // whose milestones and tasks were read.
   const stages = new Set<string>();
   for (const e of es) {
-    const m = fromBuild(e) ? /^plans\/([a-z]+)-(\d+\.\d+)\.md$/.exec(e.src?.path ?? '') : null;
+    const m = fromBuild(e) ? STAGE_PLAN_PAGE.exec(e.src?.path ?? '') : null;
     if (m && (COMPARED_PROJECTS as readonly string[]).includes(m[1])) stages.add(`${m[1]}@${m[2]}`);
   }
   for (const e of es) {

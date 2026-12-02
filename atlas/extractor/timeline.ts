@@ -419,9 +419,12 @@ export function pageProject(path: string): ProjectId | undefined {
   return m ? (m[1] as ProjectId) : undefined;
 }
 
-/** Stage of a status page or stage plan (`progress/projects/kalyx-0.2.md`, `plans/kalyx-0.2.md` → "0.2"). */
+/**
+ * Stage of a status page or stage plan (`progress/projects/kalyx-0.2.md`, `plans/kalyx-0.2.md` → "0.2"), also of a
+ * milestone page of one split by milestone (`plans/krepi-0.1-f02.md`, ADR-0066).
+ */
 function pathStage(path: string): { project: string; stage?: string } | undefined {
-  const m = /^(?:progress\/(?:projects|archive)|plans(?:\/archive)?)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+))?(?:-[a-z-]+)?\.md$/.exec(originalPath(path));
+  const m = /^(?:progress\/(?:projects|archive)|plans(?:\/archive)?)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+))?(?:-[a-z]\d{2}|-[a-z-]+)?\.md$/.exec(originalPath(path));
   return m ? { project: m[1], ...(m[2] ? { stage: m[2] } : {}) } : undefined;
 }
 
@@ -606,6 +609,8 @@ type Eff = { kind: SnapRow['kind']; work?: Work; result?: Result };
 const RECORD_PATH = /^progress\/history\/.+\.md$/;
 const ADR_PATH = /^docs\/decisions\/(\d{4})-[^/]+\.md$/;
 const STAGE_PLAN = /^plans\/(?:archive\/)?(krepi|kalyx|kosmo|kyto|koine|kyma|cas|system)-(\d+\.\d+)\.md$/;
+/** A milestone page of a stage plan split by milestone (ADR-0066): its changes are changes of the stage plan. */
+const MILESTONE_PLAN = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)-(\d+\.\d+)-[a-z]\d{2}\.md$/;
 const MIGRATION_PLAN = /^plans\/(?:archive\/)?(?:[a-z]+-)?id-migration\.md$/;
 const RECORD_PROJECT: Record<string, ProjectId> = {
   krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'koine', kyma: 'kyma', system: 'system', cas: 'cas',
@@ -815,6 +820,17 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
       }
       const plan = STAGE_PLAN.exec(originalPath(ch.path));
       const oldPlan = ch.oldPath ? STAGE_PLAN.exec(originalPath(ch.oldPath)) : null;
+      const page = MILESTONE_PLAN.exec(originalPath(ch.path)) ?? (ch.oldPath ? MILESTONE_PLAN.exec(originalPath(ch.oldPath)) : null);
+      if (!plan && !oldPlan && page) {
+        // One plan-changed event per stage and commit, whichever of its pages changed (the index page's comes first).
+        const [, p, v] = page;
+        const id = `${p}@${v}`;
+        if (!events.some(e => e.entity === id && (e.kind === 'plan-changed' || e.kind === 'version-instantiated'))
+            && !c.changes.some(x => STAGE_PLAN.exec(originalPath(x.path))?.slice(1, 3).join('@') === id)) {
+          ev('plan-changed', id, `${p} ${v} 阶段计划变更${c.pr?.title ? `：${c.pr.title}` : ''}`, { project: p as ProjectId });
+        }
+        continue;
+      }
       if (plan || oldPlan) {
         const [, p, v] = (plan ?? oldPlan)!;
         const id = `${p}@${v}`;
@@ -1005,7 +1021,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     for (const ch of c.changes) {
       for (const p of [ch.path, ch.oldPath]) {
         if (!p) continue;
-        const s = /^progress\/projects\//.test(p) || STAGE_PLAN.test(originalPath(p)) ? pathStage(p) : undefined;
+        const s = /^progress\/projects\//.test(p) || STAGE_PLAN.test(originalPath(p)) || MILESTONE_PLAN.test(originalPath(p)) ? pathStage(p) : undefined;
         if (!s) continue;
         const list = stages.get(s.project) ?? [];
         const stage = s.stage ?? '';

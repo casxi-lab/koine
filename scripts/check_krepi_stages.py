@@ -30,6 +30,16 @@ The dependency graph is also checked against the plan guardrails of the project 
   that wait on it, directly or transitively, is reported in the counts
   (<p>_stage_downstream[<Task ID>]) without failing the check.
 
+A stage plan and its status page may be split by milestone (ADR-0066 decisions 2–5; read since DD-176 of
+koine/0.2/A01/T02, before koine/0.2/C00/T00 splits krepi 0.1): the stage's own paths stay as index pages, and each
+milestone has a plan page plans/<p>-<stage>-<milestone>.md and a status page
+progress/projects/<p>-<stage>-<milestone>.md beside them, <milestone> the last segment of its ID in lower case (f00,
+v11; MILESTONE_PAGE). A stage reads as its index page and its milestone pages in the order of the milestone rows of the
+index plan (stage_documents): the rows of all of them are read together, while the sections (推进队列, 取消的任务, 版本检查点, the SR
+rule, 发现登记, 下一步) are read on the index pages only. A milestone page holds the task rows of its milestone only, the plan
+page and the status page of a milestone come in pairs, and a milestone page names a milestone that the stage plan
+defines.
+
 A stage plan lists cancelled task IDs in its "## 取消的任务" section (four columns: ID, date,
 original scope, successor). Those rows are not definitions. A cancelled ID is never defined again,
 used as a dependency, queued or given a status row, and outside history and decisions it appears
@@ -89,8 +99,9 @@ that is not a stage status page are errors. The first link is the first of the c
 autolinks and extended autolinks (overview_link); a stage status page is progress/projects/<project>-<x.y>.md with the
 stage plan plans/<project>-<x.y>.md of the same name (the owner's answer of 2026-11-28 to DD-141, OD-D90).
 
-The current stage status pages that the overview names, except those in UNREWRITTEN_STATUS_PAGES, follow the status-row
-and "下一步" rules of docs/governance/metadata.md#计划与状态页的表 (koine/0.2/G01/T00, D2 and D3; check_status_page):
+The current stage status pages that the overview names (with their milestone pages), except those in
+UNREWRITTEN_STATUS_PAGES, follow the status-row and "下一步" rules of docs/governance/metadata.md#计划与状态页的表
+(koine/0.2/G01/T00, D2 and D3; check_status_page):
 - a task row's note names no queue position (QUEUE_POSITION, "第 n 位" with runs and lists);
 - a milestone row's work state and result are derived from the work states and results of the milestone's tasks in
   the stage plan (a task without a status row counts as PLANNED): every task PLANNED gives PLANNED, every task COMPLETE
@@ -219,6 +230,8 @@ OVERVIEW_LINKS = re.compile(
 DEFINITION = re.compile(r"(?m)^ {0,3}\[((?:\\.|[^\[\]\\])+)\]:[ \t]*\n?[ \t]*(?:<([^<>\n]*)>|([^\s<][^\s]*))"
                         r"(?:[ \t]+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?[ \t]*$")
 STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-\d+\.\d+\.md")
+# A milestone page of a split stage (ADR-0066 decision 2): <p>-<x.y>-<milestone>.md beside the stage's index page.
+MILESTONE_PAGE = re.compile(r"(?P<stage>[a-z]+-\d+\.\d+)-(?P<milestone>[a-z]\d{2})\.md")
 # The status-row and "下一步" rules of the current stage status pages (koine/0.2/G01/T00, D2 and D3;
 # docs/governance/metadata.md#计划与状态页的表). UNREWRITTEN_STATUS_PAGES is the transition constant of that task (D5):
 # the current pages not rewritten yet, which are not reported. Each batch of the task removes the page it rewrites
@@ -399,6 +412,32 @@ def outside(text: str, span: tuple[int, int] | None) -> str:
         return text
     lines = text.splitlines()
     return "\n".join(lines[:span[0] - 1] + lines[span[1]:])
+
+
+def stage_documents(root: Path, docs: dict[Path, str], plan: Path) -> tuple[list[tuple[str | None, Path]],
+                                                                       list[tuple[str | None, Path]]]:
+    """The plan and status documents of the stage whose plan is `plan` (plans/<p>-<x.y>.md): each a list of (milestone,
+    path), first the index page (milestone None; it may be missing from `docs`), then the milestone pages of the stage
+    in `docs` (MILESTONE_PAGE; milestone the last segment upper-cased, "F00"), in the order of the milestone rows of the
+    index plan and, after those, of the milestone. A stage that is not split has no milestone pages."""
+    index = {"plan": plan.resolve(), "state": (root / "progress/projects" / plan.name).resolve()}
+    stem = plan.name.removesuffix(".md")
+    pages: dict[str, dict[str, Path]] = {"plan": {}, "state": {}}
+    for path in docs:
+        found = MILESTONE_PAGE.fullmatch(path.name)
+        if not found or found["stage"] != stem:
+            continue
+        for kind in pages:
+            if path.parent == index[kind].parent:
+                pages[kind][found["milestone"].upper()] = path
+    order = [cells[0].rsplit("/", 1)[1] for _, cells in rows(docs.get(index["plan"], ""))
+             if cells and IDENT.fullmatch(cells[0]) and not is_task(cells[0])]
+
+    def place(milestone: str) -> tuple[int, str]:
+        return (order.index(milestone) if milestone in order else len(order), milestone)
+
+    return tuple([(None, index[kind])] + [(milestone, pages[kind][milestone]) for milestone in
+                                          sorted(pages[kind], key=place)] for kind in ("plan", "state"))
 
 
 def unarchived(path: str) -> str:
@@ -701,33 +740,35 @@ def check_next_steps(relative: Path, text: str, project: Project, errors: list[s
 
 
 def check_status_page(relative: Path, text: str, project: Project, label: str, definitions: dict[str, list[str]],
-                      errors: list[str]) -> None:
+                      errors: list[str], parts: list[tuple[Path, str]] | None = None) -> None:
     """Check the status rows and "下一步" of a current stage status page (D2 and D3 of koine/0.2/G01/T00): no queue
     position in a task row's note, and each milestone row's work state, result and note as its tasks in the stage plan
-    give them."""
+    give them. The rows are those of `parts`, the index page and its milestone pages as (relative path, text), when the
+    stage is split (ADR-0066), else of the page; "下一步" is that of the page."""
     rule = "docs/governance/metadata.md#计划与状态页的表"
-    written: dict[str, tuple[int, str, str, str]] = {}
-    for number, cells in rows(text):
-        match = project.ident.fullmatch(cells[0]) if cells else None
-        if (match and f"{match[1]}.{match[2]}" == label and len(cells) == 4 and cells[1] in WORK
-                and cells[2] in RESULT):
-            written.setdefault(cells[0], (number, cells[1], cells[2], cells[3]))
-    states = {ident: (work, result) for ident, (_, work, result, _) in written.items()}
-    for ident, (number, work, result, note) in written.items():
+    written: dict[str, tuple[Path, int, str, str, str]] = {}
+    for where, body in parts or [(relative, text)]:
+        for number, cells in rows(body):
+            match = project.ident.fullmatch(cells[0]) if cells else None
+            if (match and f"{match[1]}.{match[2]}" == label and len(cells) == 4 and cells[1] in WORK
+                    and cells[2] in RESULT):
+                written.setdefault(cells[0], (where, number, cells[1], cells[2], cells[3]))
+    states = {ident: (work, result) for ident, (_, _, work, result, _) in written.items()}
+    for ident, (where, number, work, result, note) in written.items():
         if is_task(ident):
             found = QUEUE_POSITION.search(note)
             if found:
-                errors.append(f"{relative}:{number}: the note of {ident} names the queue position {found[0]!r}; the "
+                errors.append(f"{where}:{number}: the note of {ident} names the queue position {found[0]!r}; the "
                               f"progress queue alone orders the tasks (TS-17, {rule})")
             continue
         tasks = sorted(dep for dep in definitions.get(ident, []) if is_task(dep))
         derived = derived_milestone(tasks, states)
         if (work, result) != derived:
-            errors.append(f"{relative}:{number}: {ident} is {work} {result}, but its tasks give {' '.join(derived)} "
+            errors.append(f"{where}:{number}: {ident} is {work} {result}, but its tasks give {' '.join(derived)} "
                           f"({rule})")
         expected = milestone_note(note, tasks, states)
         if expected is not None:
-            errors.append(f"{relative}:{number}: the note of {ident} is {note!r}, but its tasks give "
+            errors.append(f"{where}:{number}: the note of {ident} is {note!r}, but its tasks give "
                           f"<name>；{expected}, the name naming no queue position or task count ({rule})")
     check_next_steps(relative, text, project, errors)
 
@@ -758,6 +799,9 @@ def validate_stages(root: Path, docs: dict[Path, str],
     cancelled: dict[str, str] = {}
     allowed: dict[Path, tuple[int, int] | None] = {}
     state_pages: dict[str, tuple[Path, str]] = {}
+    # The status rows of each stage: the index status page and its milestone pages, as (relative path, text).
+    state_parts: dict[str, list[tuple[Path, str]]] = {}
+    page_milestones: list[tuple[str, Path]] = []
     stages: list[str] = []
     for plan in sorted((root / "plans").glob(f"{name}-*.md")):
         found = project.stage_file.fullmatch(plan.name)
@@ -766,18 +810,38 @@ def validate_stages(root: Path, docs: dict[Path, str],
         stage = (int(found[1]), int(found[2]))
         label = f"{found[1]}.{found[2]}"
         stages.append(label)
-        for kind, path in (("plan", plan.resolve()), ("state", (root / "progress/projects" / plan.name).resolve())):
+        documents = dict(zip(("plan", "state"), stage_documents(root, docs, plan)))
+        split = {kind: {milestone for milestone, _ in parts if milestone} for kind, parts in documents.items()}
+        for kind, other in (("plan", "state"), ("state", "plan")):
+            for milestone in sorted(split[kind] - split[other]):
+                page = next(path for segment, path in documents[kind] if segment == milestone)
+                errors.append(f"{page.relative_to(root)}: the milestone page of {name}/{label}/{milestone} has no "
+                              f"{other} page beside the {'status page' if other == 'state' else 'stage plan'} "
+                              "(ADR-0066)")
+        page_milestones += [(f"{name}/{label}/{milestone}", page.relative_to(root))
+                            for milestone, page in documents["plan"][1:] + documents["state"][1:]]
+        for kind, segment, path in [(kind, segment, path) for kind, parts in documents.items()
+                                    for segment, path in parts]:
             relative = path.relative_to(root)
             if path not in docs:
                 errors.append(f"missing {name} stage {kind}: {relative}")
                 continue
-            span = section_span(docs[path], CANCELLED_HEADING) if kind == "plan" else None
-            if kind == "plan":
+            index = segment is None
+            span = section_span(docs[path], CANCELLED_HEADING) if kind == "plan" and index else None
+            if kind == "plan" and index:
                 allowed[path] = span
+            if kind == "state":
+                state_parts.setdefault(label, []).append((relative, docs[path]))
             for number, cells in rows(docs[path]):
                 if not cells or not cells[0].startswith(f"{name}/"):
                     continue
                 ident = cells[0]
+                if not index:
+                    match = project.ident.fullmatch(ident)
+                    if not match or match[5] is None or f"{match[3]}{match[4]}" != segment:
+                        errors.append(f"{relative}:{number}: {ident} is not a task of {name}/{label}/{segment}; a "
+                                      "milestone page holds the task rows of its milestone (ADR-0066)")
+                        continue
                 if span and span[0] <= number <= span[1]:
                     match = project.ident.fullmatch(ident)
                     if (not match or match[5] is None or (int(match[1]), int(match[2])) != stage
@@ -834,6 +898,8 @@ def validate_stages(root: Path, docs: dict[Path, str],
                     rejected = match[3] == "P" and cells[2] == "FAILED"
                     if cells[1] == "COMPLETE" and cells[2] not in {"PASS", "QUALIFIED"} and not rejected:
                         errors.append(f"{ident}: COMPLETE without a scoped passing result")
+            if not index:
+                continue
             if kind == "plan":
                 plans[label] = (relative, docs[path])
                 entries = queue_entries(docs[path])
@@ -847,6 +913,10 @@ def validate_stages(root: Path, docs: dict[Path, str],
     for ident in sorted(cancelled.keys() & definitions.keys()):
         errors.append(f"{ident}: cancelled {name} stage ID is defined again ({cancelled[ident]})")
     milestones = {ident for ident in definitions if not is_task(ident)}
+    for ident, relative in page_milestones:
+        if ident not in milestones:
+            errors.append(f"{relative}: milestone page of {ident}, which no milestone row of the stage plan defines "
+                          "(ADR-0066)")
     tasks = set(definitions) - milestones
     for ident in tasks:
         parent = ident.rsplit("/", 1)[0]
@@ -1030,7 +1100,7 @@ def validate_stages(root: Path, docs: dict[Path, str],
     current = current_status_pages(root, docs)
     for label, (relative, text) in state_pages.items():
         if (root / relative).resolve() in current and relative not in UNREWRITTEN_STATUS_PAGES:
-            check_status_page(relative, text, project, label, definitions, errors)
+            check_status_page(relative, text, project, label, definitions, errors, state_parts.get(label))
         assigned = check_register(relative, text, project, definitions, cancelled, errors)
         rule = RESERVED_RULE.search(plans[label][1]) if label in plans else None
         if assigned is None or rule is None:
@@ -1196,7 +1266,10 @@ def validate_overview(root: Path, docs: dict[Path, str]) -> tuple[list[str], dic
             errors.append(f"{where}: the first link of the record cell of {project} is not a stage status page "
                           "progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md")
             continue
-        states = [row[1] for _, row in rows(docs[page]) if len(row) >= 2 and IDENT.fullmatch(row[0])]
+        # A split stage's task rows are on its milestone pages (ADR-0066): every status row of the stage is read.
+        pages = [path for _, path in stage_documents(root, docs, root / "plans" / page.name)[1]]
+        states = [row[1] for path in pages if path in docs for _, row in rows(docs[path])
+                  if len(row) >= 2 and IDENT.fullmatch(row[0])]
         derived = "PLANNED" if all(state == "PLANNED" for state in states) else "IN PROGRESS"
         reason = "every status row of it is PLANNED" if derived == "PLANNED" else "it has started work"
         if written not in OVERVIEW_STATES:

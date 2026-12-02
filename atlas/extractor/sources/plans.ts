@@ -23,9 +23,10 @@ import {
   krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiScope, parseKytoScope, scopeRelations, withoutJoinedRefs,
   type PlanScopeItem,
 } from './plans-scope.ts';
-import { dedupeEdges, parseStagePlan, type StagePlan } from './plans-stage.ts';
+import { dedupeEdges, milestonePages, parseStagePlan, type StagePlan } from './plans-stage.ts';
 import {
-  ACTIVE, ARCHIVED_STAGE_FILE, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, STAGED, STAGE_FILE, plain, projectOf, splitTop, uniq, versionOfAny,
+  ACTIVE, ARCHIVED_STAGE_FILE, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, MILESTONE_PLAN_FILE, STAGED, STAGE_FILE, plain, projectOf, splitTop, uniq,
+  versionOfAny,
 } from './plans-util.ts';
 
 export type { PlanVersion } from './plans-projects.ts';
@@ -54,7 +55,7 @@ export function planPaths(all: readonly string[]): string[] {
   const fixed = new Set<string>(Object.values(PLAN_SOURCES));
   return byOriginalPath(all.filter(path => {
     const p = originalPath(path);
-    return fixed.has(p) || STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)(-target-scope)?\.md$/.test(p)
+    return fixed.has(p) || STAGE_FILE.test(p) || MILESTONE_PLAN_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)(-target-scope)?\.md$/.test(p)
       || KREPI_TARGET_PAGE.test(p) || p === KREPI_TARGET_CODES;
   }));
 }
@@ -82,7 +83,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   // Stage plans and project plans.
   const stages: StagePlan[] = [];
   for (const path of Object.keys(files).filter(p => STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p)).sort()) {
-    const s = parseStagePlan(files[path], path, ctx);
+    const s = parseStagePlan(files[path], path, ctx, milestonePages(files, path));
     if (s) stages.push(s);
   }
   const plans: ProjectPlan[] = [];

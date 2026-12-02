@@ -455,13 +455,34 @@ class Slicer {
     return this.draft(kind, task.id, doc, task.src.line, task.src.endLine ?? task.src.line, extra);
   }
 
-  /** The task's row on its version's status page. */
+  /**
+   * The plan whose 共用判据 section holds the blocks the task's row names: the page of the row, or,
+   * when the row is on a milestone page of a stage plan split by milestone (`<plan>-<milestone>.md`,
+   * ADR-0066), the version's plan, the index page that keeps the section.
+   */
+  private criteriaPlan(task: Task): Doc {
+    const own = this.doc(task.src!.path, task.id);
+    const plan = this.atlas.getAs(task.version, 'version')?.plan;
+    const segment = task.milestone?.split('/').at(-1)?.toLowerCase();
+    if (!plan || !segment || !plan.endsWith('.md') || task.src!.path !== `${plan.slice(0, -'.md'.length)}-${segment}.md`) return own;
+    return this.atlas.docs.get(plan) ?? own;
+  }
+
+  /**
+   * The task's row on its version's status page; when that page is split by milestone (ADR-0066),
+   * on the milestone page beside it (`<page>-<milestone>.md`), which holds the task rows.
+   */
   private async statusRow(kind: SegmentKind, task: Task, extra: Partial<Draft> = {}): Promise<Draft | undefined> {
     const version = this.atlas.getAs(task.version, 'version');
     if (!version?.statusPage) return undefined;
     const doc = this.atlas.docs.get(version.statusPage) ?? this.broken(`${version.id} names the status page ${version.statusPage}, which is not a document of the bundle`);
-    const n = rowOf(await this.linesOf(doc), task.id);
-    return n === undefined ? undefined : this.draft(kind, task.id, doc, n, n, extra);
+    const segment = task.milestone?.split('/').at(-1)?.toLowerCase();
+    const page = segment && version.statusPage.endsWith('.md') ? this.atlas.docs.get(`${version.statusPage.slice(0, -'.md'.length)}-${segment}.md`) : undefined;
+    for (const d of page ? [page, doc] : [doc]) {
+      const n = rowOf(await this.linesOf(d), task.id);
+      if (n !== undefined) return this.draft(kind, task.id, d, n, n, extra);
+    }
+    return undefined;
   }
 
   /** A record's quoted line: its criteria line, else its first H1. */
@@ -520,7 +541,7 @@ class Slicer {
     const row = await this.planRow('task-row', task);
     push(row);
     if (row) {
-      const plan = this.doc(task.src!.path, task.id);
+      const plan = this.criteriaPlan(task);
       const blocks = sharedBlocks(plan, await this.linesOf(plan));
       for (const code of sharedRefs(row.lines.join('\n'))) {
         const b = blocks.get(code);
