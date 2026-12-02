@@ -15,7 +15,7 @@ codes: [N01, N02, N03, N04, N05, N06, N07, N08, N09, N10, N11, N12, N13, N14, N1
 
 N 域是数学内容进入“会话”与“文档”之后的那一层：Scratchpad（计算器的无文档模式）的历史、子表达式复用、撤销、临时上下文、与绘图的切换和显式保存；复合文档的结构、页面布局、保存重开与视图重建；同一问题内的共享值与联动、受控重算与依赖环报告、文档级撤销、问题隔离与导入；Notes 的富文本、批注、图片与数学框，从选中的表达式打开图形页；以及两条跨项目接口在 kosmo 一侧的义务：IF-12（文档与语义值）的值表示需求与 IF-06（存储）的 kosmo 一侧。负责人 2026-11-08 已定（方向 3）：kosmo 是 krepi 系统的桌面环境与桌面应用的 GUI 开发框架，数学界面是框架上的组件或建在框架上的第一方应用。按这个定位，N 域一半是框架设施（文档客户端之上的联动呈现、受控重算的界面、文档级撤销的命令），一半是第一方应用的功能（计算器的 Scratchpad、Notes 应用、桌面环境的文档模式）。
 
-本域最重要的一条分工已经写定：kosmo 不拥有文档的真相。文档模型、问题作用域、类型化共享值、依赖图、事务、提交历史与持久化归 krepi 的文档服务（`docs/governance/repositories.md:52`「依赖图、事务与撤销归 krepi 的文档服务」）；kalyx 0.3 交付计算环境与版本化请求（O-ENV）、类型化值编码（X7 与它的对外面 P3）、依赖提取（O5 的一半）与纯计算缓存键（O-CLI）；kosmo 拥有编辑结构、排版、布局、视图状态、撤销命令与编辑交互（`plans/krepi-target-scope.md:42`「撤销命令与编辑交互（kosmo）」）、Notes 的编辑与排版、冲突解决的界面，以及“结果只对它所属的版本显示”的呈现规则。kosmo 的视图改变共享值只经文档服务提交的语义编辑（`kosmo:AGENTS.md:16`「Send changes to shared values, including drags in graph and geometry views,」）。
+本域最重要的一条分工已经写定：kosmo 不拥有文档的真相。文档模型、问题作用域、类型化共享值、依赖图、事务、提交历史与持久化归 krepi 的文档服务（`casxi-build@51cefbdc:docs/governance/repositories.md:52`「依赖图、事务与撤销归 krepi 的文档服务」）；kalyx 0.3 交付计算环境与版本化请求（O-ENV）、类型化值编码（X7 与它的对外面 P3）、依赖提取（O5 的一半）与纯计算缓存键（O-CLI）；kosmo 拥有编辑结构、排版、布局、视图状态、撤销命令与编辑交互（`casxi-build@51cefbdc:plans/krepi-target-scope.md:42`「撤销命令与编辑交互（kosmo）」）、Notes 的编辑与排版、冲突解决的界面，以及“结果只对它所属的版本显示”的呈现规则。kosmo 的视图改变共享值只经文档服务提交的语义编辑（`kosmo:AGENTS.md:16`「Send changes to shared values, including drags in graph and geometry views,」）。
 
 在 kosmo 的分层中，N 域跨两层：N07–N13、N17、N18 在第 6 层（文档与联动），N01–N06、N14–N16 在第 9 层（第一方应用）。代码的位置（crate 名是候选，以布局表为准）：Scratchpad 在 `framework/` 的 `kosmo-scratchpad`（F3，0.1 阶段计划已定由 `kosmo/0.1/F03/T00` 建立）；文档结构、联动与撤销的客户端逻辑在 `framework/` 的文档客户端 crate（F1，与 W 域的 W12、W15 共用，名称待设计）；文档模式的界面在 `desktop/` 的 `kosmo-shell`；Notes 是 `desktop/` 中的第一方应用。N 域不在 GUI 可信基内，组件按 A0 或 A1 取等级。
 
@@ -65,29 +65,29 @@ N 域是数学内容进入“会话”与“文档”之后的那一层：Scratc
 
 | 内容 | 归属 | 出处 |
 | --- | --- | --- |
-| 文档模型（文档、问题、页面、区域），保存重开恢复源内容、布局与作用域 | krepi 文档服务；布局归 kosmo | `plans/krepi-target-scope.md:41`「文档模型 Document→Problem→Page→Region，保存重开恢复源内容、布局与作用域；分屏视图生命周期」 |
-| 版本化值、有向依赖、失效传播、受控重算、提交历史 | krepi；撤销命令与编辑交互归 kosmo | `plans/krepi-target-scope.md:42`「版本化值、有向依赖、失效传播与受控重算；问题之间默认隔离；供撤销使用的提交历史」 |
-| Notes 的文本、数学框与资源的保存 | krepi；编辑与排版归 kosmo | `plans/krepi-target-scope.md:43`「文档服务保存文本、数学框与资源；图片与字体以已解码位图或字形图集上传」 |
-| Scratchpad 隔离与显式保存为文档 | krepi；Scratchpad 与外壳界面归 kosmo | `plans/krepi-target-scope.md:44`「Scratchpad 与文档隔离，显式保存为文档；系统剪贴板；焦点与语义命令」 |
-| 依赖提取、纯性检查、纯计算缓存键 | kalyx；依赖图、事务与撤销归 krepi | `plans/kalyx-target-scope.md:409`「CAS 只做依赖提取、纯性检查与纯计算缓存键；依赖图、事务与撤销归 krepi 文档服务」 |
+| 文档模型（文档、问题、页面、区域），保存重开恢复源内容、布局与作用域 | krepi 文档服务；布局归 kosmo | `casxi-build@51cefbdc:plans/krepi-target-scope.md:41`「文档模型 Document→Problem→Page→Region，保存重开恢复源内容、布局与作用域；分屏视图生命周期」 |
+| 版本化值、有向依赖、失效传播、受控重算、提交历史 | krepi；撤销命令与编辑交互归 kosmo | `casxi-build@51cefbdc:plans/krepi-target-scope.md:42`「版本化值、有向依赖、失效传播与受控重算；问题之间默认隔离；供撤销使用的提交历史」 |
+| Notes 的文本、数学框与资源的保存 | krepi；编辑与排版归 kosmo | `casxi-build@51cefbdc:plans/krepi-target-scope.md:43`「文档服务保存文本、数学框与资源；图片与字体以已解码位图或字形图集上传」 |
+| Scratchpad 隔离与显式保存为文档 | krepi；Scratchpad 与外壳界面归 kosmo | `casxi-build@51cefbdc:plans/krepi-target-scope.md:44`「Scratchpad 与文档隔离，显式保存为文档；系统剪贴板；焦点与语义命令」 |
+| 依赖提取、纯性检查、纯计算缓存键 | kalyx；依赖图、事务与撤销归 krepi | `casxi-build@51cefbdc:plans/kalyx-target-scope.md:409`「CAS 只做依赖提取、纯性检查与纯计算缓存键；依赖图、事务与撤销归 krepi 文档服务」 |
 | 几何构造内的依赖图 | kyklo；与文档依赖图的分界未定 | `kyklo:docs/scope.md:139-141`「dependency graph ends and the document service's dependency graph begins……has not been decided」 |
 
-缓存与提交的共同规则见 `docs/architecture/cas-system-codesign.md:57`「文档服务维护依赖和版本，CAS 只缓存已声明为纯计算的结果。」与同行「结果凭快照版本和 Job 代次提交，缓存命中也走同一校验。」。读法（推断）：krepi 的文档服务是“一个不做 I/O 的文档模型库加一个 EL0 服务外壳”，模型库在主机与设备共用，持有结构、作用域、类型化值（不解释其字节）、三种版本、读集合与失效标记、环检测、纯计算缓存与提交历史；数学语义来自 kalyx，呈现与编辑来自 kosmo。旧计划的文档服务 v0 判据是 krepi 实例化时判据的起点，也是 kosmo 理解“文档服务会给什么”的最好依据：`archive/plans/archive/system.md:261`「Document→Problem→Page→Region→Cell 与独立 Scratchpad 的增删改 API」，`archive/plans/archive/system.md:261`「变量值为（类型标签，不透明字节 ≤上限）并带 source/env/settings 三个版本号」，`archive/plans/archive/system.md:261`「纯计算缓存键为（Cell，源版本，依赖版本向量，引擎版本）」。
+缓存与提交的共同规则见 `casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:57`「文档服务维护依赖和版本，CAS 只缓存已声明为纯计算的结果。」与同行「结果凭快照版本和 Job 代次提交，缓存命中也走同一校验。」。读法（推断）：krepi 的文档服务是“一个不做 I/O 的文档模型库加一个 EL0 服务外壳”，模型库在主机与设备共用，持有结构、作用域、类型化值（不解释其字节）、三种版本、读集合与失效标记、环检测、纯计算缓存与提交历史；数学语义来自 kalyx，呈现与编辑来自 kosmo。旧计划的文档服务 v0 判据是 krepi 实例化时判据的起点，也是 kosmo 理解“文档服务会给什么”的最好依据：`koine@036c1059:archive/plans/archive/system.md:261`「Document→Problem→Page→Region→Cell 与独立 Scratchpad 的增删改 API」，`koine@036c1059:archive/plans/archive/system.md:261`「变量值为（类型标签，不透明字节 ≤上限）并带 source/env/settings 三个版本号」，`koine@036c1059:archive/plans/archive/system.md:261`「纯计算缓存键为（Cell，源版本，依赖版本向量，引擎版本）」。
 
 ### 外部前提与出口锚
 
 N 域的多数代码受三个外部前提约束，另有一个出口锚：
 
-- **锚 K3（kalyx `v0.3.0` 发布到 crates.io）**：变量、用户函数、类型化值编码与依赖提取。kalyx 0.1 的命令入口没有会话（`kalyx@f9ca441:docs/components/command/contract.md:57-60`「Sessions, bindings, a context version that is checked against a……release 0.3.」），所以锚 K3 之前，kosmo 的任何区域都没有可以绑定的变量；0.3 交付的是 `plans/kalyx-target-scope.md:93`「计算环境与版本化请求：类型化值的有序映射、版本计数、先算完再原子提交、接收方重验」，并且 `plans/kalyx-target-scope.md:158`「P3 是 X7 的对外面，也是 krepi IF-12 类型化值的编码入口」。
-- **锚 P2 与 krepi 0.2「文档与 GUI 桥接」的文档服务**：`plans/krepi-target-scope.md:290`「文档服务与内部格式；IF-12 类型化共享值、受控重算与提交历史」。krepi 0.2 只保存到 tmpfs，可写持久文件系统在 krepi 0.3「存储栈」（`plans/krepi-target-scope.md:312`「可写持久文件系统（层级目录、同卷原子 rename、增量写与 fsync、断电恢复、配额）」），所以 0.4 的保存重开不跨断电。
-- **krepi 0.2「R04 交互闭环」的主机 OS 后端**：`plans/krepi-target-scope.md:291`「文档、Job、命令与焦点协议在一种主机 OS 上的后端，作为电脑端集成入口」。它是 krepi 的代码，kosmo 在电脑上对着真实的文档代码工作，最早也在它之后；它何时到没有定（kosmo 0.1 状态页的 UD-17）。
-- **出口锚：krepi 0.3「整机验收」的整机流程 1 子集**（负责人 2026-11-08 已定的 0.2 前复核输入）：`plans/krepi-target-scope.md:374`「定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开，另一问题与 Scratchpad 不受影响」。它要 kosmo 在 krepi 0.3 的阶段门之前有数学框与 Notes、问题作用域中的定义、滑杆、文档级撤销、保存重开与 Scratchpad 隔离，即本域 0.5 的主体（与 krepi 0.3 配对）。
+- **锚 K3（kalyx `v0.3.0` 发布到 crates.io）**：变量、用户函数、类型化值编码与依赖提取。kalyx 0.1 的命令入口没有会话（`kalyx@f9ca441:docs/components/command/contract.md:57-60`「Sessions, bindings, a context version that is checked against a……release 0.3.」），所以锚 K3 之前，kosmo 的任何区域都没有可以绑定的变量；0.3 交付的是 `koine@036c1059:plans/kalyx-target-scope.md:93`「计算环境与版本化请求：类型化值的有序映射、版本计数、先算完再原子提交、接收方重验」，并且 `koine@036c1059:plans/kalyx-target-scope.md:158`「P3 是 X7 的对外面，也是 krepi IF-12 类型化值的编码入口」。
+- **锚 P2 与 krepi 0.2「文档与 GUI 桥接」的文档服务**：`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`「文档服务与内部格式；IF-12 类型化共享值、受控重算与提交历史」。krepi 0.2 只保存到 tmpfs，可写持久文件系统在 krepi 0.3「存储栈」（`casxi-build@51cefbdc:plans/krepi-target-scope.md:312`「可写持久文件系统（层级目录、同卷原子 rename、增量写与 fsync、断电恢复、配额）」），所以 0.4 的保存重开不跨断电。
+- **krepi 0.2「R04 交互闭环」的主机 OS 后端**：`casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「文档、Job、命令与焦点协议在一种主机 OS 上的后端，作为电脑端集成入口」。它是 krepi 的代码，kosmo 在电脑上对着真实的文档代码工作，最早也在它之后；它何时到没有定（kosmo 0.1 状态页的 UD-17）。
+- **出口锚：krepi 0.3「整机验收」的整机流程 1 子集**（负责人 2026-11-08 已定的 0.2 前复核输入）：`casxi-build@51cefbdc:plans/krepi-target-scope.md:374`「定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开，另一问题与 Scratchpad 不受影响」。它要 kosmo 在 krepi 0.3 的阶段门之前有数学框与 Notes、问题作用域中的定义、滑杆、文档级撤销、保存重开与 Scratchpad 隔离，即本域 0.5 的主体（与 krepi 0.3 配对）。
 
 读法：锚 K3 与锚 P2 都到达之后、krepi 0.3 的阶段门之前，是本域的主要工作窗口；窗口之前能做的，是对脚本化替身的界面逻辑与不需要文档服务的部分（编辑、排版、布局模型、历史与撤销的本地部分）。
 
 ### 版本与结果有效性
 
-casξ 的版本有区域（或单元）的源版本、问题的环境版本、设置版本，三者都写进作业请求（`docs/architecture/application-platform.md:67`「请求至少携带 JobId、调用者、文档/问题作用域/单元 ID、源版本、环境版本、计算设置版本、操作及输入、资源预算。」）；服务实例另有 epoch，`docs/architecture/application-platform.md:41`「重启不复活旧句柄」。版本只增不减：`docs/research/cas-target/o-language-workflow.md:27`「版本只增不减，撤销产生新版本。」
+casξ 的版本有区域（或单元）的源版本、问题的环境版本、设置版本，三者都写进作业请求（`casxi-build@51cefbdc:docs/architecture/application-platform.md:67`「请求至少携带 JobId、调用者、文档/问题作用域/单元 ID、源版本、环境版本、计算设置版本、操作及输入、资源预算。」）；服务实例另有 epoch，`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「重启不复活旧句柄」。版本只增不减：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:27`「版本只增不减，撤销产生新版本。」
 
 0.1 的规则是三个版本都等于区域的当前版本时，结果才成为当前结果。0.1 没有改变上下文的操作，这条规则成立；有了共享变量之后，若“上下文版本”取问题的环境版本，任何一次提交都会使它增大，页面上全部区域的结果都会变为过期，哪怕这次提交只改了其中几个区域依赖的名字，拖动一次滑杆就会让全页“闪过期”。研究推荐按依赖判定：设区域 $r$ 的结果 $R$ 带源版本 $s$、设置版本 $\sigma$ 与依赖映射 $D$（依赖名到它被读取时的版本），区域当前的源版本与设置版本为下式中带下标 $r$ 的量，作用域中名字 $d$ 的当前版本为 $v(d)$：
 
@@ -97,12 +97,12 @@ casξ 的版本有区域（或单元）的源版本、问题的环境版本、�
 
 这就是旧判据缓存键里的“依赖版本向量”。两种实现：文档服务在每次提交后推送哪些区域失效，kosmo 只按推送标记（语义留在文档服务，符合分工）；或结果带依赖映射，kosmo 自己比较（离线时也能判定）。研究推荐在 IF-12 中写“需要前者，后者可选”。负责人 2026-11-09 已定（A2 的 (b)，子项 (iv) 取 (a)）：IF-12 v1 补写“结果有效性按失效标记或依赖版本”一条（N17）。
 
-版本号表示身份与次序，X7 摘要表示内容。撤销把内容恢复成旧内容，但版本是新的；结果缓存若以内容摘要为键（输入的摘要加引擎版本），撤销后的重算直接命中旧结果，界面立刻恢复。这要求 kalyx 的编码同值同码（`plans/kalyx-target-scope.md:156`「X7：编码与摘要之前先规范化」）。
+版本号表示身份与次序，X7 摘要表示内容。撤销把内容恢复成旧内容，但版本是新的；结果缓存若以内容摘要为键（输入的摘要加引擎版本），撤销后的重算直接命中旧结果，界面立刻恢复。这要求 kalyx 的编码同值同码（`koine@036c1059:plans/kalyx-target-scope.md:156`「X7：编码与摘要之前先规范化」）。
 
 ### 两种绑定与两种语义
 
-- **快照绑定与反应式定义。** CAS 一侧的候选研究写：`docs/research/cas-target/o-language-workflow.md:25`「快照绑定保存值，反应式定义保存定义操作与依赖；二者在语法和类型上都区分，查询一个名字可以得知它是哪一种。」并且 `docs/research/cas-target/o-language-workflow.md:327`「所以滑杆变量是被反复赋值的快照绑定，联动的公式是反应式定义。」kalyx 0.3 实例化时才定下实际语义，kosmo 在那之前只把它当作最可能的形状；界面要让使用者看得出一个名字是哪一种、在哪里定义。
-- **计算器日志与反应式区域。** 负责人 2026-11-09 已定（B61）：计算器区域的条目是快照，不随变量改变而重算（只有定义与赋值写入作用域），Notes 数学框、图形与表格按依赖重算。这与 `docs/research/cas-target/o-language-workflow.md:406`「结果引用是快照语义，不能成为反应式定义的依赖」一致。
+- **快照绑定与反应式定义。** CAS 一侧的候选研究写：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:25`「快照绑定保存值，反应式定义保存定义操作与依赖；二者在语法和类型上都区分，查询一个名字可以得知它是哪一种。」并且 `casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:327`「所以滑杆变量是被反复赋值的快照绑定，联动的公式是反应式定义。」kalyx 0.3 实例化时才定下实际语义，kosmo 在那之前只把它当作最可能的形状；界面要让使用者看得出一个名字是哪一种、在哪里定义。
+- **计算器日志与反应式区域。** 负责人 2026-11-09 已定（B61）：计算器区域的条目是快照，不随变量改变而重算（只有定义与赋值写入作用域），Notes 数学框、图形与表格按依赖重算。这与 `casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:406`「结果引用是快照语义，不能成为反应式定义的依赖」一致。
 - **同名与停用。** 负责人 2026-11-09 已定（B62）：反应式定义独占名字、对它赋值被拒，快照变量可在任何区域赋值、以最后一次提交为准；停用的定义撤出作用域，依赖它的区域受阻；被拒或成环的定义作为源内容保存并带诊断，作用域不变，未提交编辑按停顿提交为源内容。
 
 ### 撤销的三层
@@ -119,17 +119,17 @@ casξ 的版本有区域（或单元）的源版本、问题的环境版本、�
 c \xrightarrow{\;o\;} c' \text{ at } v' ,\quad c' \xrightarrow{\;\mathrm{undo}\;} c'' \text{ at } v'' \quad\Longrightarrow\quad v'' \gt v' \;\wedge\; \mathrm{digest}(c'') = \mathrm{digest}(c)
 ```
 
-有副作用的操作是屏障：`docs/architecture/application-platform.md:105`「文件等外部副作用另行规定，终止进程不代表自动回滚已发生的写入。」撤销越过它们时提示外部效果不会回滚。
+有副作用的操作是屏障：`casxi-build@51cefbdc:docs/architecture/application-platform.md:105`「文件等外部副作用另行规定，终止进程不代表自动回滚已发生的写入。」撤销越过它们时提示外部效果不会回滚。
 
 ### kosmo 定义的内容怎样保存
 
-规则来源：`docs/architecture/application-platform.md:103`「结果是带引擎版本/输入版本的缓存或附件，不能把运行时内存直接序列化。」与 `docs/architecture/application-platform.md:111`「类型化值模式、编码、大小限制与未知类型处理在对应服务的契约测试中冻结。」研究的建议（N17 把它们写成登记项）：
+规则来源：`casxi-build@51cefbdc:docs/architecture/application-platform.md:103`「结果是带引擎版本/输入版本的缓存或附件，不能把运行时内存直接序列化。」与 `casxi-build@51cefbdc:docs/architecture/application-platform.md:111`「类型化值模式、编码、大小限制与未知类型处理在对应服务的契约测试中冻结。」研究的建议（N17 把它们写成登记项）：
 
 1. kosmo 定义的每种内容（数学编辑结构、Notes 富文本、布局、视图状态、滑杆配置、Scratchpad 历史条目）带类型标签与 kosmo 自己的模式版本，文档服务按有界的不透明字节保存，与旧判据“变量值为（类型标签，不透明字节）”同一做法。
-2. 未知的区域种类、节点或字段显示占位（“由更新的版本创建”），保存时原样保留，该区域只读，避免旧 kosmo 改坏新内容；新内容作为次版本的可选部分加入，只有改变已有含义时才升主版本（`docs/architecture/application-platform.md:38`「主版本不匹配拒绝；次版本按声明的可选字段/能力扩展。」）。
-3. 显示文本不作必需字段：`docs/research/cas-target/o-language-workflow.md:458`「显示文本不进入保存格式的任何必需字段。」
-4. 有界，先比长度再分配：`docs/research/cas-target/o-language-workflow.md:456`「解码不可信的字节时，任何长度字段都先与剩余输入和限额比较，再分配内存；解码深度有上限，不在宿主栈上递归。」
-5. 迁移用冻结的样例文件回归：`docs/research/cas-target/o-language-workflow.md:459`「旧版本读取用冻结的样例文件做回归；版本一旦发布，样例文件不再修改。」
+2. 未知的区域种类、节点或字段显示占位（“由更新的版本创建”），保存时原样保留，该区域只读，避免旧 kosmo 改坏新内容；新内容作为次版本的可选部分加入，只有改变已有含义时才升主版本（`casxi-build@51cefbdc:docs/architecture/application-platform.md:38`「主版本不匹配拒绝；次版本按声明的可选字段/能力扩展。」）。
+3. 显示文本不作必需字段：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:458`「显示文本不进入保存格式的任何必需字段。」
+4. 有界，先比长度再分配：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:456`「解码不可信的字节时，任何长度字段都先与剩余输入和限额比较，再分配内存；解码深度有上限，不在宿主栈上递归。」
+5. 迁移用冻结的样例文件回归：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:459`「旧版本读取用冻结的样例文件做回归；版本一旦发布，样例文件不再修改。」
 6. 一切以稳定标识引用：文档、问题、页、区域、单元、数学框与化学框；诊断、结果与布局都按“标识加版本”绑定，位置随排序变化，标识不变。
 
 ### 崩溃一致性的分层
@@ -141,13 +141,13 @@ c \xrightarrow{\;o\;} c' \text{ at } v' ,\quad c' \xrightarrow{\;\mathrm{undo}\;
 | kalyx | 交出自洽的编码字节，解码受检 | 存储与介质 | kalyx 的往返与模糊测试 |
 | kosmo | 文档真相不在视图，重启后只从文档重建视图；耐久代次确认之前不显示“已保存”；提交带请求身份，结果未知时按身份查询，不以新身份重放；旧版本结果不显示为当前 | 未提交的编辑；主机预览不证明任何断电行为 | kosmo 的替身测试；设备上的联合测试归 krepi |
 
-出处：IF-06 的 krepi 一侧 `plans/krepi-target-scope.md:93`「写完成、原子可见与耐久分开，结果未知可查询」；旧树的恢复契约 `archive/docs/architecture/system-recovery.md:25`「阶段结果未知时重新挂载并核对持久状态，不凭超时假定回滚，也不使用新操作身份盲重放。」；kosmo 的视图规则 `kosmo:docs/scope.md:77-79`「After a restart, kosmo rebuilds its views. Documents and jobs never depend……are not guaranteed to survive.」；预览的限度 `docs/architecture/application-platform.md:119`「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试。」
+出处：IF-06 的 krepi 一侧 `casxi-build@51cefbdc:plans/krepi-target-scope.md:93`「写完成、原子可见与耐久分开，结果未知可查询」；旧树的恢复契约 `koine@036c1059:archive/docs/architecture/system-recovery.md:25`「阶段结果未知时重新挂载并核对持久状态，不凭超时假定回滚，也不使用新操作身份盲重放。」；kosmo 的视图规则 `kosmo:docs/scope.md:77-79`「After a restart, kosmo rebuilds its views. Documents and jobs never depend……are not guaranteed to survive.」；预览的限度 `casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试。」
 
 ### 替身、端口与契约测试
 
 - 端口在 kosmo，实现在 krepi（B25）：kosmo 的库定义文档端口（打开与关闭文档、读取结构与源内容、提交语义编辑、订阅失效与结果、读写视图状态、撤销与重做），接口形状见 W 域的 W15；krepi 的集成入口在设备上用 SDK 实现它，在主机上用主机 OS 后端实现它。所以 kosmo 仓库里的测试永远对着替身运行，对着真实文档代码的主机预览是 krepi 构建的程序。
 - 脚本化替身（B60）：测试或无头后端按脚本给出文档端口的回应：提交接受或拒绝（附环路径、冲突）、失效标记、带版本的结果、epoch 变化、“结果未知”。它只回放，不实现依赖图与事务；与 0.1 的可控作业后端同一思路。
-- 契约测试由消费方写、由提供方执行：kosmo 把端口契约写成对端口泛型的测试集，kosmo 的 CI 对替身运行，krepi 的集成测试对主机 OS 后端与 QEMU 中的服务运行。这符合 `docs/governance/repositories.md:52`「连接 krepi 服务或设备的整机模拟入口与联合测试属于 krepi」。场景至少有：R04 例 1、菱形依赖、环、失败与受阻、滑杆合并、撤销与重做、Scratchpad 保存与冲突、保存重开、epoch 变化、结果未知。
+- 契约测试由消费方写、由提供方执行：kosmo 把端口契约写成对端口泛型的测试集，kosmo 的 CI 对替身运行，krepi 的集成测试对主机 OS 后端与 QEMU 中的服务运行。这符合 `casxi-build@51cefbdc:docs/governance/repositories.md:52`「连接 krepi 服务或设备的整机模拟入口与联合测试属于 krepi」。场景至少有：R04 例 1、菱形依赖、环、失败与受阻、滑杆合并、撤销与重做、Scratchpad 保存与冲突、保存重开、epoch 变化、结果未知。
 - 替身不能比真实服务更宽松：同一组契约在两端运行，替身先接受了真实服务会拒绝的提交，是替身的缺陷。
 
 ### 验证等级与版本的读法
@@ -176,14 +176,14 @@ Scratchpad 是计算器的无文档模式（负责人 2026-11-09 已定，B47）
 条目 3 的作业在条目 4 提交之后才完成 → 结果只写入条目 3
 ```
 
-第三行的 $2x$ 在空位中成为分母，第四行的 $x + 1$ 是和，放进乘积时按优先级加括号；第五行是 R04 例 1 在 Scratchpad 中的样子：旧版本的结果即使晚到，也只属于旧版本的条目（`docs/architecture/application-platform.md:115`「旧作业可取消，旧结果即使晚到也只能属于旧源版本，不能覆盖新结果。」）。
+第三行的 $2x$ 在空位中成为分母，第四行的 $x + 1$ 是和，放进乘积时按优先级加括号；第五行是 R04 例 1 在 Scratchpad 中的样子：旧版本的结果即使晚到，也只属于旧版本的条目（`casxi-build@51cefbdc:docs/architecture/application-platform.md:115`「旧作业可取消，旧结果即使晚到也只能属于旧源版本，不能覆盖新结果。」）。
 
 **理论基础**
 
 - 历史是只追加的日志（事件溯源；Fowler 2005，转引，未核对）：条目一经写入只改状态（等待、运行、完成），不改输入；淘汰从最旧的开始。
-- 复用是值的复制，不是引用：CAS 一侧的候选研究写 `docs/research/cas-target/o-language-workflow.md:406`「结果引用是快照语义，不能成为反应式定义的依赖」，复制到当前行之后，它与来源条目再无关系。
+- 复用是值的复制，不是引用：CAS 一侧的候选研究写 `casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:406`「结果引用是快照语义，不能成为反应式定义的依赖」，复制到当前行之后，它与来源条目再无关系。
 - 按优先级与结合性加括号是美化打印的标准做法：子式的优先级低于它所处的位置时加括号，同级时按结合方向判断（例如 $a - (b - c)$ 要括号， $(a - b) - c$ 不要）。
-- 显示文本读回只在 kalyx 0.1 成立：`kalyx@f9ca441:docs/semantics.md:195-197`「of every term that the constructors of this release build is input of this grammar that reads……back as the same term」；候选研究另写 `docs/research/cas-target/o-language-workflow.md:11`「显示文本从不被重新解析来传递值」，所以锁定 kalyx 0.3 之后复用与保存都应改用类型化值。
+- 显示文本读回只在 kalyx 0.1 成立：`kalyx@f9ca441:docs/semantics.md:195-197`「of every term that the constructors of this release build is input of this grammar that reads……back as the same term」；候选研究另写 `casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:11`「显示文本从不被重新解析来传递值」，所以锁定 kalyx 0.3 之后复用与保存都应改用类型化值。
 
 **实际应用**
 
@@ -220,10 +220,10 @@ impl Scratchpad {
 
 **工程要点**
 
-1. 条目标识取提交时的源版本，不用位置：位置会随淘汰改变。这与候选研究一致：`docs/research/cas-target/o-language-workflow.md:406`「记录标识就是该请求的输入版本」。
+1. 条目标识取提交时的源版本，不用位置：位置会随淘汰改变。这与候选研究一致：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:406`「记录标识就是该请求的输入版本」。
 2. 上限：条数上限写入开工记录、超出淘汰最旧（`kosmo/0.1/F03/T00` D1）；研究建议另加字节上限。被淘汰的条目若作业仍在运行，取消它或让晚到的结果落空，二者之一写进开工记录。历史是用户内容，不是可重建的缓存，低内存时不能静默丢弃（W 域的 W17 只丢可重建的缓存）。
 3. 复用插入是一个编辑操作，进入编辑器本地撤销（E15）；结果到达从不改编辑结构与光标，所以不进入撤销栈。
-4. 失败的条目只保存错误种类、区间映射与消息：`docs/research/cas-target/o-language-workflow.md:457`「失败的请求在历史中只留错误的类别与消息」。
+4. 失败的条目只保存错误种类、区间映射与消息：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:457`「失败的请求在历史中只留错误的类别与消息」。
 5. kalyx 0.2 起显示文本含条件等写法，读回未必成立；0.3 的升级中，锚 K2 先到、锚 K3 未到的一段时间里，复用前先确认读回成功，失败时只允许复制为文本；锚 K3 之后复用复制 P3 字节，选择结果的局部用成员路径（集合与结构化结果的位置从 0 开始，候选研究的约定）。
 6. 有了变量之后条目多一个环境版本；条目是快照，变量改变时不重算（负责人 2026-11-09 已定，B61）。
 
@@ -262,14 +262,14 @@ impl Scratchpad {
 
 - 引用的快照语义：引用在提交时解析为具体条目的值并写进请求，之后条目被淘汰也不影响已提交的请求，请求因此自足、可以重放；引用已淘汰的条目是错误，不重算（候选研究的 O6 示例）。
 - 日志的清除与变量的生命周期分开：历史是“发生过什么”，作用域是“现在有什么”，清除前者不动后者。
-- 持久的历史是文档服务中的内容，按“kosmo 定义的内容怎样保存”一节的规则保存：条目带类型标签与模式版本，结果是带引擎版本的缓存（`docs/architecture/application-platform.md:103`「结果是带引擎版本/输入版本的缓存或附件，不能把运行时内存直接序列化。」）。
+- 持久的历史是文档服务中的内容，按“kosmo 定义的内容怎样保存”一节的规则保存：条目带类型标签与模式版本，结果是带引擎版本的缓存（`casxi-build@51cefbdc:docs/architecture/application-platform.md:103`「结果是带引擎版本/输入版本的缓存或附件，不能把运行时内存直接序列化。」）。
 
 **实际应用**
 
 - TI-Nspire：清除历史时历史中定义的变量与函数保留当前值（官方指南，2026-11-08 核对）；用方向键选中历史中的项再复制到输入行（操作细节未核实）。
 - NumWorks：`Ans` 与逐行、全部删除（用户手册，2026-11-08 核对）。
 - IPython：`_N` 与 `Out` 字典按编号引用输出，缓存有上限（参考手册，2026-11-08 核对）。
-- kalyx 1.0 的 O6 把会话的保存与恢复、历史与结果引用放在 1.0（`plans/kalyx-target-scope.md:281`「会话的保存与恢复、历史与结果引用也在本版。」），并写明 `plans/kalyx-target-scope.md:282`「O6 的快照格式与恢复语义，存储与文档模型归 System（IF-12）」；kosmo 的历史持久不等它，走文档服务。
+- kalyx 1.0 的 O6 把会话的保存与恢复、历史与结果引用放在 1.0（`koine@036c1059:plans/kalyx-target-scope.md:281`「会话的保存与恢复、历史与结果引用也在本版。」），并写明 `casxi-build@51cefbdc:plans/kalyx-target-scope.md:282`「O6 的快照格式与恢复语义，存储与文档模型归 System（IF-12）」；kosmo 的历史持久不等它，走文档服务。
 
 **接口与结果**
 
@@ -363,7 +363,7 @@ pub fn describe(t: &UndoTarget) -> UndoLabel;                        // 命令�
 
 - E15 的一行编辑撤销（0.2）先于本代码；W 域的 W05 给出撤销栈接口与统一的撤销命令。
 - 历史级：N02 的删除与清除（0.3）。
-- 上下文级：N04 的临时上下文。0.3 是主机桩（进程内 kalyx O-ENV），上下文级撤销是经桩提交的补偿赋值；设备上（0.4）作用域在文档服务中，撤销改经文档服务的提交历史（旧判据 `archive/plans/archive/system.md:270`「提交历史可供 UI 撤销」）。kalyx 不提供撤销（`plans/kalyx-target-scope.md:409` 把依赖图、事务与撤销划给 krepi 文档服务）。
+- 上下文级：N04 的临时上下文。0.3 是主机桩（进程内 kalyx O-ENV），上下文级撤销是经桩提交的补偿赋值；设备上（0.4）作用域在文档服务中，撤销改经文档服务的提交历史（旧判据 `koine@036c1059:archive/plans/archive/system.md:270`「提交历史可供 UI 撤销」）。kalyx 不提供撤销（`casxi-build@51cefbdc:plans/kalyx-target-scope.md:409` 把依赖图、事务与撤销划给 krepi 文档服务）。
 - 负责人 2026-11-09 已定（B61）。
 
 **工程要点**
@@ -409,14 +409,14 @@ Scratchpad 中定义的变量与用户函数由计算与绘图两种模式共享
 **理论基础**
 
 - 作用域与命名空间的隔离：名字在一个作用域中解析，跨作用域只经显式复制（N06）或导入（N13）。
-- 两种绑定（“域内共同约定”）：赋值是快照绑定，`f(x) := …` 一类的定义在 kalyx 0.3 中是用户函数，闭包捕获即冻结（`plans/kalyx-target-scope.md:96`「用户函数与程序：立即函数与延迟程序、`let`、`for`、`return`、`if`，捕获即冻结的闭包，显式栈递归」）。
-- 版本粒度不同：O-ENV 只有一个版本计数（`plans/kalyx-target-scope.md:93`「计算环境与版本化请求：类型化值的有序映射、版本计数、先算完再原子提交、接收方重验」）；kalyx 0.1 的上下文版本只回显、不核对（`kalyx@f9ca441:docs/components/command/contract.md:93`「echoed and not checked in this release」）；文档服务的旧判据却有依赖版本向量。Scratchpad 的计算条目都是快照，单一版本计数对它够用；要按依赖判定的是 0.7 的绘图页（N05），那时上下文已在文档服务中。
+- 两种绑定（“域内共同约定”）：赋值是快照绑定，`f(x) := …` 一类的定义在 kalyx 0.3 中是用户函数，闭包捕获即冻结（`koine@036c1059:plans/kalyx-target-scope.md:96`「用户函数与程序：立即函数与延迟程序、`let`、`for`、`return`、`if`，捕获即冻结的闭包，显式栈递归」）。
+- 版本粒度不同：O-ENV 只有一个版本计数（`koine@036c1059:plans/kalyx-target-scope.md:93`「计算环境与版本化请求：类型化值的有序映射、版本计数、先算完再原子提交、接收方重验」）；kalyx 0.1 的上下文版本只回显、不核对（`kalyx@f9ca441:docs/components/command/contract.md:93`「echoed and not checked in this release」）；文档服务的旧判据却有依赖版本向量。Scratchpad 的计算条目都是快照，单一版本计数对它够用；要按依赖判定的是 0.7 的绘图页（N05），那时上下文已在文档服务中。
 
 **实际应用**
 
 - TI-Nspire 的 Scratchpad：变量在 Scratchpad 的计算与绘图之间共享，不与任何 TI-Nspire 文档共享；同名本身不构成冲突，只有在 Scratchpad 与文档之间复制表达式时才可能冲突（官方指南，2026-11-08 核对，后一句是该页的大意）；Scratchpad 变量在重启后是否保留，未核实。
-- 冻结树的环境上限可作 kalyx 0.3 的参考：`docs/research/cas-target/o-language-workflow.md:11`「环境的默认限额是 128 个绑定、65,536 个编码节点和 1,048,576 字节。」（冻结树的数值，kalyx 0.3 实例化时另定）。
-- 交互式 CAS 的会话环境（kalyx 的 O-REPL 是参照）：一行一请求，取消只影响当前请求，环境不变（`plans/kalyx-target-scope.md:369`「Ctrl-C 只取消当前请求，环境不变」）。kosmo 的 Scratchpad 不是 O-REPL 的图形外壳，而是建在作业层与文档服务之上的一个隔离作用域；O-REPL 给出的是取消与绑定语义的参照，不是 kosmo 要调用的接口（研究的读法）。
+- 冻结树的环境上限可作 kalyx 0.3 的参考：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:11`「环境的默认限额是 128 个绑定、65,536 个编码节点和 1,048,576 字节。」（冻结树的数值，kalyx 0.3 实例化时另定）。
+- 交互式 CAS 的会话环境（kalyx 的 O-REPL 是参照）：一行一请求，取消只影响当前请求，环境不变（`koine@036c1059:plans/kalyx-target-scope.md:369`「Ctrl-C 只取消当前请求，环境不变」）。kosmo 的 Scratchpad 不是 O-REPL 的图形外壳，而是建在作业层与文档服务之上的一个隔离作用域；O-REPL 给出的是取消与绑定语义的参照，不是 kosmo 要调用的接口（研究的读法）。
 
 **接口与结果**
 
@@ -438,7 +438,7 @@ pub trait ScratchContext {
 **前置条件**
 
 - 锚 K3：kalyx 0.3 的 O-ENV、O-PRG 与 P3（kalyx 0.1 没有会话与绑定）。
-- 0.4 的部分：锚 P2，krepi 0.2「文档与 GUI 桥接」的文档服务（IF-12 的 krepi 一侧含“Scratchpad 隔离”：`docs/architecture/interfaces.md:22`「文档/问题/页/区域、Scratchpad 隔离、源/环境/设置版本」）；W 域的 W15 文档客户端（0.4）。
+- 0.4 的部分：锚 P2，krepi 0.2「文档与 GUI 桥接」的文档服务（IF-12 的 krepi 一侧含“Scratchpad 隔离”：`casxi-build@51cefbdc:docs/architecture/interfaces.md:22`「文档/问题/页/区域、Scratchpad 隔离、源/环境/设置版本」）；W 域的 W15 文档客户端（0.4）。
 - 负责人 2026-11-09 已定（B47、B60、B61）。
 - IF-12 的逐版登记（N17）：上下文中绑定的表示（名字、种类、值或定义、版本）与生命周期。
 
@@ -448,7 +448,7 @@ pub trait ScratchContext {
 2. 隔离由持有上下文的一方执行，不只靠界面：与受限模式中“隐藏菜单不算限制”同理（研究的推断）。
 3. 上限：绑定数、编码节点数与字节数；超限是资源错误，不截断。
 4. 生命周期写成一个策略值：显式清除与重启都清空；是否跨重启由负责人另定（B47），决定之前不跨重启，代码不把“不持久”写死在别处。
-5. 0.4 的迁移：状态从进程内的桩迁到文档服务；设备上 CAS worker 按作业的输入快照构造环境，主机预览在 krepi 的主机 OS 后端到来之前仍走桩，两条路径并存，这与 `docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」的原则相违，是采用桩的明知代价。
+5. 0.4 的迁移：状态从进程内的桩迁到文档服务；设备上 CAS worker 按作业的输入快照构造环境，主机预览在 krepi 的主机 OS 后端到来之前仍走桩，两条路径并存，这与 `casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」的原则相违，是采用桩的明知代价。
 6. 用户函数的显示写明“捕获于上下文版本 $v$”，使使用者知道它不随后来的赋值改变。
 
 **验证方法**
@@ -484,7 +484,7 @@ Scratchpad 有计算与绘图两页（或两种模式），一个键切换；两
 
 - 模型与视图分离：同一作用域有多个视图；视口、缩放属于视图，不属于作用域。
 - 绘图页的表达式是依赖名字的反应式定义（依赖由 kalyx 0.3 的 O5 提取），计算页的条目是快照（B61）；同一个名字的变化只让绘图页更新。
-- 每次视图改变是一个新版本：`kosmo:docs/scope.md:47`「Each view change fixes the expression, parameter environment, viewport and output size as a new version」；切换页面不隐式重建会话（`docs/architecture/application-platform.md:63`「切换页面不隐式重建会话，关闭则明确处理未保存内容、取消作业、销毁视图和回收句柄」）。
+- 每次视图改变是一个新版本：`kosmo:docs/scope.md:47`「Each view change fixes the expression, parameter environment, viewport and output size as a new version」；切换页面不隐式重建会话（`casxi-build@51cefbdc:docs/architecture/application-platform.md:63`「切换页面不隐式重建会话，关闭则明确处理未保存内容、取消作业、销毁视图和回收句柄」）。
 
 **实际应用**
 
@@ -505,7 +505,7 @@ pub struct GraphPageState { pub expressions: Vec<GraphExpr>, pub viewport: Viewp
 
 - N04 的临时上下文。
 - 图形视图在结构化数学版（暂记 0.7）：锚 K7（kalyx 0.7 的可靠采样），kamp 与 kyklo 的分界 ADR 与 kamp 立项。负责人 2026-11-09 已定（B67）：图形视图的产品级最早时点在锁定 kalyx 0.7 之后，不请 kalyx 把采样前移；（B68）框架提供坐标平面（C 域的 C06），kamp 渲染图层、提供绘图模式与曲线命中测试，追踪、拖动与图例的归属留给分界 ADR；（A9 的 (a)）kamp 在自己的仓库建在框架上，经 crates.io 取用。
-- R04 例 2 已移出 R04（负责人 2026-11-08 已定的输入）：`plans/krepi-target-scope.md:372`「R04 例 2（绘图平移与缩放，不跨渐近线连线）移出 0.2「R04 交互闭环」」，所以绘图不再受 krepi 0.2 的牵引，切换随之更晚。
+- R04 例 2 已移出 R04（负责人 2026-11-08 已定的输入）：`casxi-build@51cefbdc:plans/krepi-target-scope.md:372`「R04 例 2（绘图平移与缩放，不跨渐近线连线）移出 0.2「R04 交互闭环」」，所以绘图不再受 krepi 0.2 的牵引，切换随之更晚。
 
 **工程要点**
 
@@ -538,7 +538,7 @@ pub struct GraphPageState { pub expressions: Vec<GraphExpr>, pub viewport: Viewp
 
 **功能描述**
 
-使用者在 Scratchpad 中选“保存为文档”：选页（计算页；0.7 起还有绘图页）；选目标（新文档、当前文档中的新问题、当前文档中已有的问题）；Scratchpad 本身不变（复制，不是移动）；需要的绑定随页面带入（依赖闭包）；目标问题中有同名而值或种类不同的绑定时，在提交前逐名解决冲突；整个保存在目标中是一次原子提交、一个撤销分组。规则来源：`docs/architecture/application-platform.md:103`「Scratchpad 使用独立会话，可显式复制为文档并处理变量冲突。」负责人 2026-11-09 已定（B64）：默认存为新问题（新文档或当前文档），按构造无冲突；显式选已有问题时逐名解决，默认改名。
+使用者在 Scratchpad 中选“保存为文档”：选页（计算页；0.7 起还有绘图页）；选目标（新文档、当前文档中的新问题、当前文档中已有的问题）；Scratchpad 本身不变（复制，不是移动）；需要的绑定随页面带入（依赖闭包）；目标问题中有同名而值或种类不同的绑定时，在提交前逐名解决冲突；整个保存在目标中是一次原子提交、一个撤销分组。规则来源：`casxi-build@51cefbdc:docs/architecture/application-platform.md:103`「Scratchpad 使用独立会话，可显式复制为文档并处理变量冲突。」负责人 2026-11-09 已定（B64）：默认存为新问题（新文档或当前文档），按构造无冲突；显式选已有问题时逐名解决，默认改名。
 
 **示例**
 
@@ -556,15 +556,15 @@ Scratchpad：a := 2；f(x) := a*x^2；计算页历史：f(3) → 18
 
 **理论基础**
 
-- 命名空间的合并与避免捕获的改名（ $\alpha$ 换名）：只改自由出现，不改被函数参数等约束的出现，所以要在编译后的结构上做自由名分析，不能按文本替换：`docs/research/cas-target/o-language-workflow.md:384`「依赖提取必须精确。现有的捕获分析扫描源文本中的标识符，会把命令名和字段名也算进去」。
+- 命名空间的合并与避免捕获的改名（ $\alpha$ 换名）：只改自由出现，不改被函数参数等约束的出现，所以要在编译后的结构上做自由名分析，不能按文本替换：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:384`「依赖提取必须精确。现有的捕获分析扫描源文本中的标识符，会把命令名和字段名也算进去」。
 - 依赖闭包：随页面带入的最小绑定集，在“依赖于”关系下封闭。
 - 原子事务：全有或全无；计划与提交之间用乐观校验，目标在两步之间被改动就重做计划。
-- 候选研究对模块导入的规则可作参照：`docs/research/cas-target/o-language-workflow.md:254`「名称冲突是错误，除非显式改名」。
+- 候选研究对模块导入的规则可作参照：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:254`「名称冲突是错误，除非显式改名」。
 
 **实际应用**
 
 - TI-Nspire：保存到当前打开的文档时，Scratchpad 的页加入该文档；保存到新文档时，这些页转成一个未保存的文档（官方指南，2026-11-08 核对）；变量是否随页面带入、页落在哪个问题，该页没有写（未核实）。
-- krepi 旧计划把冲突检测放在文档服务：`archive/plans/archive/system.md:261`「同名变量跨 Problem 隔离、Scratchpad 复制入文档时同名冲突报错」。
+- krepi 旧计划把冲突检测放在文档服务：`koine@036c1059:archive/plans/archive/system.md:261`「同名变量跨 Problem 隔离、Scratchpad 复制入文档时同名冲突报错」。
 
 **接口与结果**
 
@@ -634,7 +634,7 @@ pub enum SaveResult { Committed { group: GroupId, version: EnvVersion }, PlanSta
 
 **理论基础**
 
-- 层级容器与按容器划分的作用域：问题是变量的作用域（`docs/product/capabilities.md:63`「以同一 Problem 为边界，不是整份文档共用一个变量池。」），页面与区域只是组织与呈现。
+- 层级容器与按容器划分的作用域：问题是变量的作用域（`casxi-build@51cefbdc:docs/product/capabilities.md:63`「以同一 Problem 为边界，不是整份文档共用一个变量池。」），页面与区域只是组织与呈现。
 - 稳定标识与位置分开：位置随排序变化，标识不变；复制是源内容的深复制加在目标作用域中的重新绑定，移动是同一事务中的删除与插入。
 - 两种文档结构：页面布局（TI-Nspire 的页）与文字流（Notes、ClassPad 的 eActivity）；casξ 的文档是前者，文字流在单个 Notes 区域之内（N14）。
 
@@ -660,7 +660,7 @@ pub enum StructEdit {
 }
 ```
 
-结果：结构操作经 W15 作为语义编辑提交，结果是新版本，或可区分的拒绝（上限、冲突、版本过期）；跨问题的复制与移动先走 N06 的复制计划。区域可选的应用种类来自 krepi 的静态应用登记，应用描述含提供的区域类型（`docs/architecture/interfaces.md:21`「应用描述的显示字段（显示名、图标、入口、默认打开者、提供的区域类型与应用间调用」）。
+结果：结构操作经 W15 作为语义编辑提交，结果是新版本，或可区分的拒绝（上限、冲突、版本过期）；跨问题的复制与移动先走 N06 的复制计划。区域可选的应用种类来自 krepi 的静态应用登记，应用描述含提供的区域类型（`casxi-build@51cefbdc:docs/architecture/interfaces.md:21`「应用描述的显示字段（显示名、图标、入口、默认打开者、提供的区域类型与应用间调用」）。
 
 **前置条件**
 
@@ -699,7 +699,7 @@ pub enum StructEdit {
 
 **功能描述**
 
-每页的布局：一个全屏区域（首版允许），或分成若干区域，可调比例、交换区域、更换区域的应用；每个区域独立聚焦；重开时恢复布局。能力目录已允许分阶段：`docs/product/capabilities.md:39`「最终支持一页多应用，首版全屏是阶段选择。」负责人 2026-11-09 已定（B45）：每个区域是提供方应用自己的 surface，由桌面环境平铺，附呈现快照与激活，区域协议与传输方式无关；同进程只用在单个应用内部（Notes 中的数学框是应用内控件）。页面布局随文档保存，与外壳的窗口策略共用一套布局（H 域的 H02，S 域的 S16）。
+每页的布局：一个全屏区域（首版允许），或分成若干区域，可调比例、交换区域、更换区域的应用；每个区域独立聚焦；重开时恢复布局。能力目录已允许分阶段：`casxi-build@51cefbdc:docs/product/capabilities.md:39`「最终支持一页多应用，首版全屏是阶段选择。」负责人 2026-11-09 已定（B45）：每个区域是提供方应用自己的 surface，由桌面环境平铺，附呈现快照与激活，区域协议与传输方式无关；同进程只用在单个应用内部（Notes 中的数学框是应用内控件）。页面布局随文档保存，与外壳的窗口策略共用一套布局（H 域的 H02，S 域的 S16）。
 
 **示例**
 
@@ -740,7 +740,7 @@ pub enum Fallback { Default, SingleRegion(RegionId) }
 **工程要点**
 
 1. 布局只引用区域标识；引用不存在的区域、未知或失效的布局都退回默认布局。
-2. 布局是可重建的视图状态：保存它，但内容的正确性不依赖它（`docs/architecture/application-platform.md:103`「保存数学、绘图、Python、证明和说明单元的源内容、引用与可重建视图状态。」）。
+2. 布局是可重建的视图状态：保存它，但内容的正确性不依赖它（`casxi-build@51cefbdc:docs/architecture/application-platform.md:103`「保存数学、绘图、Python、证明和说明单元的源内容、引用与可重建视图状态。」）。
 3. 比例用整数（例如千分比）表示，布局计算确定，不依赖浮点的平台差异。
 4. 改分屏比例时多个提供方进程要一起改尺寸，可能闪烁；新尺寸的帧到齐之前，外壳显示旧帧的缩放或占位，由显示服务器的帧调度（S08）给出同步的手段。
 5. 呈现快照是缓存，带提供方版本与输入版本，版本不符的不显示；快照记在提供方自己的 GUI 预算上（W17）。
@@ -778,9 +778,9 @@ pub enum Fallback { Default, SingleRegion(RegionId) }
 
 **示例**
 
-- krepi 0.2 上保存到 tmpfs，重启文档服务后再打开，源内容、作用域与结果版本一致（旧判据 `archive/plans/archive/system.md:264`「保存→重启服务→重开后源、作用域与结果版本一致」）；界面在这一阶段显示“未持久”，不显示“已保存”。
+- krepi 0.2 上保存到 tmpfs，重启文档服务后再打开，源内容、作用域与结果版本一致（旧判据 `koine@036c1059:archive/plans/archive/system.md:264`「保存→重启服务→重开后源、作用域与结果版本一致」）；界面在这一阶段显示“未持久”，不显示“已保存”。
 - kalyx 升级后重开文档：缓存结果的引擎版本不再匹配，全部标为过期，按后台策略重算。
-- 关闭有未保存内容的文档：保存、放弃、取消关闭三种选择（`docs/architecture/application-platform.md:63`「关闭则明确处理未保存内容、取消作业、销毁视图和回收句柄」）。
+- 关闭有未保存内容的文档：保存、放弃、取消关闭三种选择（`casxi-build@51cefbdc:docs/architecture/application-platform.md:63`「关闭则明确处理未保存内容、取消作业、销毁视图和回收句柄」）。
 - kosmo 的计算器进程崩溃并被重启：视图从文档与会话状态重建，已提交的内容都在，最后一次停顿之后未提交的编辑可能丢失。
 
 **理论基础**
@@ -821,7 +821,7 @@ pub enum ServiceEvent { EpochChanged(Epoch), Invalidated(Vec<RegionId>) }
 **工程要点**
 
 1. 耐久代次确认之前不显示“已保存”；tmpfs 阶段显示“未持久”。
-2. “结果未知”是一种可见的状态，按请求身份查询，不以新身份重放（`archive/docs/architecture/system-recovery.md:25`「不凭超时假定回滚，也不使用新操作身份盲重放。」）。
+2. “结果未知”是一种可见的状态，按请求身份查询，不以新身份重放（`koine@036c1059:archive/docs/architecture/system-recovery.md:25`「不凭超时假定回滚，也不使用新操作身份盲重放。」）。
 3. 视图只从文档重建，视图状态可丢；文档与作业不依赖视图中的指针。
 4. 缓存结果按引擎版本与输入摘要核对，不符的标为过期；大文档重开时的重算按后台策略排队，不可见页面只标过期、显示时再算。
 5. 按停顿提交（B62）：停顿的判定经注入的时钟；kosmo `docs/scope.md` 中“未提交的编辑不保证保留”一句随之改为“最后一次停顿之后的编辑不保证保留”（研究的建议，改 kosmo 文字的是承接任务）。
@@ -850,7 +850,7 @@ pub enum ServiceEvent { EpochChanged(Epoch), Invalidated(Vec<RegionId>) }
 
 **功能描述**
 
-同一问题内，任一区域定义的变量、函数与数据为全部区域共享；改变一个值，依赖它的公式、图形、表格、测量、Notes 与滑杆随之更新；每次改动是文档服务提交的语义编辑，拖动图形或几何对象也一样；每个区域显示自己的状态；使用者看得出一个名字是快照还是反应式、在哪里定义。能力行：`kosmo:docs/scope.md:44`「Variables, functions and data shared by every region of one problem; formulas, graphs, tables, measurements, notes and sliders updating each other;」。事实来源只有一个：`docs/architecture/application-platform.md:105`「共享变量由文档服务在对应问题作用域内以版本化值管理」。
+同一问题内，任一区域定义的变量、函数与数据为全部区域共享；改变一个值，依赖它的公式、图形、表格、测量、Notes 与滑杆随之更新；每次改动是文档服务提交的语义编辑，拖动图形或几何对象也一样；每个区域显示自己的状态；使用者看得出一个名字是快照还是反应式、在哪里定义。能力行：`kosmo:docs/scope.md:44`「Variables, functions and data shared by every region of one problem; formulas, graphs, tables, measurements, notes and sliders updating each other;」。事实来源只有一个：`casxi-build@51cefbdc:docs/architecture/application-platform.md:105`「共享变量由文档服务在对应问题作用域内以版本化值管理」。
 
 kosmo 一侧是语义编辑的词汇、区域状态的词汇与它们的呈现：绑定面板（名字、种类、定义所在的区域）、从名字跳到定义、列出依赖它的区域、按版本批量更新视图。负责人 2026-11-09 已定（B61）：计算器区域的条目是快照，不随变量改变而重算，Notes 数学框、图形与表格按依赖重算；（B62）反应式定义独占名字、对它赋值被拒，快照变量可在任何区域赋值、以最后一次提交为准；（B65）滑杆作为文档控件（C 域的 C04）落在本代码所在的版本。
 
@@ -868,8 +868,8 @@ kosmo 一侧是语义编辑的词汇、区域状态的词汇与它们的呈现�
 
 **理论基础**
 
-- 反应式数据流：单元按依赖而不是按位置求值，依赖由静态分析得出；Observable、Pluto 与 marimo 都拒绝环与重复定义。kalyx 0.3 的 O5 在定义时给出依赖（`plans/kalyx-target-scope.md:159`「O5 的依赖提取与 O-PRG 的自由名分析、P3 的类型化值同版」），文档服务据此建图。
-- 两种重算组织方式：CAS 内一次事务重算全部受影响的定义（没有中间态，但一个慢定义拖住全部），或文档服务编排、每个受影响的区域成为带同一快照版本的作业（可以并行、逐个取消、先完成先显示）。casξ 的请求以单元为单位并带版本（`docs/architecture/application-platform.md:67`），更接近后者；页面上因此会同时有“已是新版本”与“仍在算”的区域，每个区域的结果都来自同一个快照，跨区域的部分更新由状态标记表达。研究推断派生值本身不应推进环境版本，否则一次用户编辑会引出一串版本，要写成 IF-12 的需求。
+- 反应式数据流：单元按依赖而不是按位置求值，依赖由静态分析得出；Observable、Pluto 与 marimo 都拒绝环与重复定义。kalyx 0.3 的 O5 在定义时给出依赖（`koine@036c1059:plans/kalyx-target-scope.md:159`「O5 的依赖提取与 O-PRG 的自由名分析、P3 的类型化值同版」），文档服务据此建图。
+- 两种重算组织方式：CAS 内一次事务重算全部受影响的定义（没有中间态，但一个慢定义拖住全部），或文档服务编排、每个受影响的区域成为带同一快照版本的作业（可以并行、逐个取消、先完成先显示）。casξ 的请求以单元为单位并带版本（`casxi-build@51cefbdc:docs/architecture/application-platform.md:67`），更接近后者；页面上因此会同时有“已是新版本”与“仍在算”的区域，每个区域的结果都来自同一个快照，跨区域的部分更新由状态标记表达。研究推断派生值本身不应推进环境版本，否则一次用户编辑会引出一串版本，要写成 IF-12 的需求。
 - 结果有效性按依赖判定（“域内共同约定”的式子），一次提交只使依赖被改名字的区域过期。
 - 反例研究：Lu 等 2025 年发现每个反应式 notebook 系统对“反应”的定义不同，并找到能使每个系统出错的简单改动（arXiv 摘要页核对）；教训是反应式的语义必须写成契约并有测试集。
 
@@ -899,7 +899,7 @@ pub enum Rejection { Cycle(CycleReport), Conflict { current: EnvVersion }, React
 pub enum RegionState { Current, Computing, Stale, Failed(ErrorKind), Blocked { by: Name }, Disabled, ManualRun }
 ```
 
-订阅：按版本批量投递区域状态与结果，旧版本的结果丢弃（旧判据 `archive/plans/archive/system.md:269`「关闭视图不取消 Job，结果按版本批量投递，旧版本结果丢弃」）。
+订阅：按版本批量投递区域状态与结果，旧版本的结果丢弃（旧判据 `koine@036c1059:archive/plans/archive/system.md:269`「关闭视图不取消 Job，结果按版本批量投递，旧版本结果丢弃」）。
 
 **前置条件**
 
@@ -941,7 +941,7 @@ pub enum RegionState { Current, Computing, Stale, Failed(ErrorKind), Blocked { b
 
 **功能描述**
 
-变更之后只重算受影响的区域，次序按依赖，有界、可以取消；滑杆连续变化时合并尚未开始的旧作业、取消在途的旧作业（`docs/architecture/cas-system-codesign.md:57`「滑块连续更新可合并尚未开始的旧任务，并取消在途旧计算；显式历史操作与有副作用的脚本不自动丢弃。」）；不可见页面按后台策略处理；带副作用的程序单元不自动运行（`docs/architecture/application-platform.md:105`「带副作用的 Python 单元默认手动运行，不能因重绘或变量更新自动重跑。」）；定义时发现环就拒绝并报告环路；定义在新输入下出错时记为失败，下游记为受阻。
+变更之后只重算受影响的区域，次序按依赖，有界、可以取消；滑杆连续变化时合并尚未开始的旧作业、取消在途的旧作业（`casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:57`「滑块连续更新可合并尚未开始的旧任务，并取消在途旧计算；显式历史操作与有副作用的脚本不自动丢弃。」）；不可见页面按后台策略处理；带副作用的程序单元不自动运行（`casxi-build@51cefbdc:docs/architecture/application-platform.md:105`「带副作用的 Python 单元默认手动运行，不能因重绘或变量更新自动重跑。」）；定义时发现环就拒绝并报告环路；定义在新输入下出错时记为失败，下游记为受阻。
 
 负责人 2026-11-09 已定（B63）：纯计算（CAS 单元、Notes 数学框）由文档服务按依赖图调度；与视口有关的派生数据（采样等）由应用在收到过期标记后提交。（B62）被拒或成环的定义作为源内容保存并带诊断，作用域不变；停用的定义撤出作用域，依赖它的区域受阻。kosmo 一侧是：显示进度、把环画在页面上、显示失败与受阻的原因、“需手动运行”的标记，以及把被拒的编辑留在区域中。
 
@@ -953,10 +953,10 @@ pub enum RegionState { Current, Computing, Stale, Failed(ErrorKind), Blocked { b
 
 **理论基础**
 
-- 调度器与重建器：构建系统由“按什么次序算”与“要不要重算”两个正交的选择组成（Mokhov、Mitchell、Peyton Jones 2018，经检索核对）；依赖静态已知时按拓扑序一次算完。候选研究写：`docs/research/cas-target/o-language-workflow.md:330`「循环检测在定义时进行：新增或替换定义时，在候选图上检查该名字能否沿依赖边回到自身；若能，定义被拒绝并报告环路，环境与版本不变。」
+- 调度器与重建器：构建系统由“按什么次序算”与“要不要重算”两个正交的选择组成（Mokhov、Mitchell、Peyton Jones 2018，经检索核对）；依赖静态已知时按拓扑序一次算完。候选研究写：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:330`「循环检测在定义时进行：新增或替换定义时，在候选图上检查该名字能否沿依赖边回到自身；若能，定义被拒绝并报告环路，环境与版本不变。」
 - 拓扑排序与环检测：Kahn 1962 年给出 $O(V + E)$ 的拓扑排序并能发现环；逐条加边时维护拓扑序有 Pearce 与 Kelly 的动态算法（均经检索核对）。返回环上的路径而不只是“有环”，是 kosmo 能把环画出来的前提。
-- 无瞬时不一致与提前截断：`docs/research/cas-target/o-language-workflow.md:331`「受影响的定义按拓扑顺序重算，每个定义在全部依赖取得最终值之后只算一次」，并且同行「重算出的值与旧值结构相等时，下游不再因它重算。」
-- 失败的语义：`docs/research/cas-target/o-language-workflow.md:332`「下游定义在新输入下出现域错误（如除以零）则不同：它是输入的确定结果，事务照常提交，该定义记为失败，依赖它的定义记为受阻」。
+- 无瞬时不一致与提前截断：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:331`「受影响的定义按拓扑顺序重算，每个定义在全部依赖取得最终值之后只算一次」，并且同行「重算出的值与旧值结构相等时，下游不再因它重算。」
+- 失败的语义：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:332`「下游定义在新输入下出现域错误（如除以零）则不同：它是输入的确定结果，事务照常提交，该定义记为失败，依赖它的定义记为受阻」。
 - 按需重算（Adapton，Hammer 等 2014，经检索核对）：写输入时只标脏，读结果时才传播，不可见页面因此可以只标过期；正确性判据是增量更新后的状态与从头计算相同（Acar、Blelloch、Harper 2002，转引，未核对）。
 
 **实际应用**
@@ -974,7 +974,7 @@ pub enum Progress { Queued(u32), Running(RegionId), Settled }
 pub enum Visibility { Visible, Hidden }                                      // kosmo 报给文档服务；后台策略由文档服务或任务策略定
 ```
 
-结果：文档服务给出提交的接受或拒绝（拒绝时附环路径与区域标识）、每个区域的状态与原因、重算的进度；kosmo 显示这些，被拒的编辑留在区域中。诊断按源版本绑定：`docs/architecture/application-platform.md:111`「旧版诊断不能标注到新版输入上。」
+结果：文档服务给出提交的接受或拒绝（拒绝时附环路径与区域标识）、每个区域的状态与原因、重算的进度；kosmo 显示这些，被拒的编辑留在区域中。诊断按源版本绑定：`casxi-build@51cefbdc:docs/architecture/application-platform.md:111`「旧版诊断不能标注到新版输入上。」
 
 **前置条件**
 
@@ -1009,14 +1009,14 @@ pub enum Visibility { Visible, Hidden }                                      // 
 **风险**
 
 - 几何构造图与文档依赖图的分界未定，环可能跨两者。
-- 依赖提取不精确会造成假环或漏掉依赖（`docs/research/cas-target/o-language-workflow.md:384` 指出现有的捕获分析会把命令名与字段名也算进去）。
+- 依赖提取不精确会造成假环或漏掉依赖（`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:384` 指出现有的捕获分析会把命令名与字段名也算进去）。
 - 重算预算不足时的提交方式是 krepi 的设计选择，kosmo 的显示要跟随。
 
 ### N12 文档级撤销与重做
 
 **功能描述**
 
-撤销与重做已提交的语义编辑：定义与赋值、滑杆拖动、Notes 文本的提交、页面与区域的结构操作、Scratchpad 复制入问题、冲突解决；按手势分组；有副作用的操作是屏障；与编辑器本地撤销之间按路由规则衔接。提交历史在 krepi 的文档服务（`plans/krepi-target-scope.md:42`「供撤销使用的提交历史」），撤销命令在 kosmo。负责人 2026-11-09 已定（B61）：文档级撤销是整份文档一条线性历史，撤销命令送焦点区域，撤销历史不随文档持久，编辑器本地一层先于文档级一层。W 域的 W05 给出撤销栈与统一撤销命令的接口，N12 规定文档级一层的语义；krepi 0.3 的整机流程 1 子集要“调整滑杆 → 撤销”。
+撤销与重做已提交的语义编辑：定义与赋值、滑杆拖动、Notes 文本的提交、页面与区域的结构操作、Scratchpad 复制入问题、冲突解决；按手势分组；有副作用的操作是屏障；与编辑器本地撤销之间按路由规则衔接。提交历史在 krepi 的文档服务（`casxi-build@51cefbdc:plans/krepi-target-scope.md:42`「供撤销使用的提交历史」），撤销命令在 kosmo。负责人 2026-11-09 已定（B61）：文档级撤销是整份文档一条线性历史，撤销命令送焦点区域，撤销历史不随文档持久，编辑器本地一层先于文档级一层。W 域的 W05 给出撤销栈与统一撤销命令的接口，N12 规定文档级一层的语义；krepi 0.3 的整机流程 1 子集要“调整滑杆 → 撤销”。
 
 **示例**
 
@@ -1029,7 +1029,7 @@ pub enum Visibility { Visible, Hidden }                                      // 
 
 - 撤销即补偿提交，版本只增、内容摘要与身份分开（“域内共同约定”的性质）。
 - 线性、树形与选择性撤销：线性撤销只能撤最近一步；选择性撤销可以撤历史中某一个命令（Berlage 1994，经检索核对）；多人编辑时每人只撤自己的改动，并要处理与他人操作的冲突（Prakash 与 Knister 1994，经检索核对）。在有依赖的文档中选择性撤销冲突多，这是 B61 取线性的理由之一。
-- 屏障：外部副作用不能撤（`docs/architecture/application-platform.md:105`「文件等外部副作用另行规定，终止进程不代表自动回滚已发生的写入。」）。
+- 屏障：外部副作用不能撤（`casxi-build@51cefbdc:docs/architecture/application-platform.md:105`「文件等外部副作用另行规定，终止进程不代表自动回滚已发生的写入。」）。
 
 **实际应用**
 
@@ -1057,7 +1057,7 @@ pub struct UndoAvailability { pub undo: Option<UndoLabel>, pub redo: Option<Undo
 
 **前置条件**
 
-- krepi 0.2「文档与 GUI 桥接」的提交历史（锚 P2；旧判据 `archive/plans/archive/system.md:270`「提交历史可供 UI 撤销」）与 W15（0.4）。
+- krepi 0.2「文档与 GUI 桥接」的提交历史（锚 P2；旧判据 `koine@036c1059:archive/plans/archive/system.md:270`「提交历史可供 UI 撤销」）与 W15（0.4）。
 - W05 的文档级部分（0.5）与 E 域的 E15（编辑器本地一层）。
 - 负责人 2026-11-09 已定（B61）。
 
@@ -1067,7 +1067,7 @@ pub struct UndoAvailability { pub undo: Option<UndoLabel>, pub redo: Option<Undo
 2. 分组由 kosmo 给出：一次拖动（按下到松开）、一次粘贴、一次冲突解决、一次结构操作各为一组；按停顿合并连续输入经注入的时钟。
 3. 屏障：有副作用的程序运行、导出与传输不进历史；撤销越过它们时提示外部效果不回滚，不尝试回滚。
 4. 撤销与在途作业：撤销产生新版本，旧版本的在途作业按规则取消；缓存命中时立即显示。
-5. 历史有上限，计入历史缓存（`docs/architecture/application-platform.md:85`「与计算内存分开计量；低内存时可丢弃可重建缓存」）；撤销历史不是可重建的缓存，丢弃要有可见的规则（只保留最近若干组）。不随文档持久，所以重开的文档没有可撤销的步骤，界面要如实显示。
+5. 历史有上限，计入历史缓存（`casxi-build@51cefbdc:docs/architecture/application-platform.md:85`「与计算内存分开计量；低内存时可丢弃可重建缓存」）；撤销历史不是可重建的缓存，丢弃要有可见的规则（只保留最近若干组）。不随文档持久，所以重开的文档没有可撤销的步骤，界面要如实显示。
 6. 结构操作与布局：布局记录随结构操作进同一提交，或由 kosmo 按分组保存，撤销删除页面时布局也能恢复。
 7. Scratchpad 的撤销历史与文档的分开（N03）；Scratchpad 复制入问题在目标文档中是一组。
 
@@ -1092,7 +1092,7 @@ pub struct UndoAvailability { pub undo: Option<UndoLabel>, pub redo: Option<Undo
 
 **功能描述**
 
-问题之间默认隔离；从同一文档的另一问题显式导入值；引用库中的公共对象（跨文档）；导入与引用的界面（选择来源、显示版本与摘要、重新导入）；库对象进入函数目录（E 域的 E14）。规则来源：`docs/architecture/application-platform.md:103`「普通变量在同一问题内跨应用共享；问题之间隔离，跨文档复用走显式库导入。」与 `kosmo:docs/scope.md:44`「problems isolated by default, with values from another problem only through an explicit import or library reference」。隔离由文档服务执行（`plans/krepi-target-scope.md:42`「问题之间默认隔离」），kosmo 一侧是导入与引用的界面、记录的呈现与冲突处理。
+问题之间默认隔离；从同一文档的另一问题显式导入值；引用库中的公共对象（跨文档）；导入与引用的界面（选择来源、显示版本与摘要、重新导入）；库对象进入函数目录（E 域的 E14）。规则来源：`casxi-build@51cefbdc:docs/architecture/application-platform.md:103`「普通变量在同一问题内跨应用共享；问题之间隔离，跨文档复用走显式库导入。」与 `kosmo:docs/scope.md:44`「problems isolated by default, with values from another problem only through an explicit import or library reference」。隔离由文档服务执行（`casxi-build@51cefbdc:plans/krepi-target-scope.md:42`「问题之间默认隔离」），kosmo 一侧是导入与引用的界面、记录的呈现与冲突处理。
 
 **示例**
 
@@ -1110,8 +1110,8 @@ pub struct UndoAvailability { pub undo: Option<UndoLabel>, pub redo: Option<Undo
 
 **实际应用**
 
-- TI-Nspire 的库：库本身是一份文档，公共库对象出现在函数目录中，调用写作 `库名\对象名`（官方指南的概述页，2026-11-08 核对）；变量以问题为边界（`docs/product/capabilities.md:63`「以同一 Problem 为边界，不是整份文档共用一个变量池。」）。
-- 能力目录 CAP-13 对库的要求：`docs/product/capabilities.md:43`「库版本、命名空间、依赖、导入权限、取消与资源上限」。
+- TI-Nspire 的库：库本身是一份文档，公共库对象出现在函数目录中，调用写作 `库名\对象名`（官方指南的概述页，2026-11-08 核对）；变量以问题为边界（`casxi-build@51cefbdc:docs/product/capabilities.md:63`「以同一 Problem 为边界，不是整份文档共用一个变量池。」）。
+- 能力目录 CAP-13 对库的要求：`casxi-build@51cefbdc:docs/product/capabilities.md:43`「库版本、命名空间、依赖、导入权限、取消与资源上限」。
 
 **接口与结果**
 
@@ -1161,7 +1161,7 @@ pub enum ImportOutcome { Imported(ImportRecord), Conflict(Conflict), Rejected(Re
 
 **功能描述**
 
-Notes 是提供“文字区域”的第一方应用：段落、标题、粗体、斜体、下划线、上下标、列表；行内或块级嵌入数学框（N15）与化学框（Y 域的 Y11）；批注（锚定在文字范围上的说明或标记）；插入文档中已有的图片；模板（例如“陈述—理由”式的证明排版，不是机器校验：`docs/product/capabilities.md:67`「是陈述/理由排版，不是机器校验证明。」）；选区、剪贴板与撤销与其他视图共用框架设施。编辑模型在 kosmo，保存的是模式化的源内容，不是排版结果；文档服务保存文本、数学框与资源（`plans/krepi-target-scope.md:43`）。
+Notes 是提供“文字区域”的第一方应用：段落、标题、粗体、斜体、下划线、上下标、列表；行内或块级嵌入数学框（N15）与化学框（Y 域的 Y11）；批注（锚定在文字范围上的说明或标记）；插入文档中已有的图片；模板（例如“陈述—理由”式的证明排版，不是机器校验：`casxi-build@51cefbdc:docs/product/capabilities.md:67`「是陈述/理由排版，不是机器校验证明。」）；选区、剪贴板与撤销与其他视图共用框架设施。编辑模型在 kosmo，保存的是模式化的源内容，不是排版结果；文档服务保存文本、数学框与资源（`casxi-build@51cefbdc:plans/krepi-target-scope.md:43`）。
 
 N14 只管 Notes 的文档模式（块与行内节点、标记、批注、图片引用）与 Notes 应用；文字的编辑控件、光标与换行是 C 域的 C02（Notes 文字区），文字整形是 G 域的 G04，图片解码是 G06，输入法是 K 域的 K09。
 
@@ -1192,7 +1192,7 @@ pub struct NotesDoc { pub schema: SchemaVersion, pub blocks: Vec<Block>, pub ann
 pub enum Step { Insert(Pos, Fragment), Delete(Pos, Pos), Mark(Pos, Pos, MarkOp) }   // 可以无损求逆，并给出位置映射
 ```
 
-结果：Notes 的源内容是带类型标签与模式版本的 `NotesDoc`，经文档服务以有界的不透明字节保存；未知节点显示占位、原样保留；图片按资源引用，文档服务只收已解码的位图（旧判据 `archive/plans/archive/system.md:263`「图片与字体只以已解码位图或字形图集上传，有单资源与总字节上限，服务不解码、不光栅化」）。
+结果：Notes 的源内容是带类型标签与模式版本的 `NotesDoc`，经文档服务以有界的不透明字节保存；未知节点显示占位、原样保留；图片按资源引用，文档服务只收已解码的位图（旧判据 `koine@036c1059:archive/plans/archive/system.md:263`「图片与字体只以已解码位图或字形图集上传，有单资源与总字节上限，服务不解码、不光栅化」）。
 
 **前置条件**
 
@@ -1204,7 +1204,7 @@ pub enum Step { Insert(Pos, Fragment), Delete(Pos, Pos), Mark(Pos, Pos, MarkOp) 
 **工程要点**
 
 1. 编辑模型在 kosmo，保存的是模式化的源内容，不是排版结果。
-2. 上限：文字长度、节点数、图片的字节数与像素尺寸；图片格式按产品规格另定（`docs/product/capabilities.md:66`「casxi 的目标是资源包可往返，手持直接导入哪些格式另行定义。」）。
+2. 上限：文字长度、节点数、图片的字节数与像素尺寸；图片格式按产品规格另定（`casxi-build@51cefbdc:docs/product/capabilities.md:66`「casxi 的目标是资源包可往返，手持直接导入哪些格式另行定义。」）。
 3. 图片计入 GUI 内存，可重建的解码缓存在低内存时先丢（W17）。
 4. 按停顿提交（B62）：一段长文字若只在离开区域时提交，崩溃就丢掉整段；停顿的判定经注入的时钟。
 5. 批注的锚定在文字改动后跟着移动；锚定的文字被删光时，批注成为“悬空”并保留，不静默删除。
@@ -1232,7 +1232,7 @@ pub enum Step { Insert(Pos, Fragment), Delete(Pos, Pos), Mark(Pos, Pos, MarkOp) 
 
 **功能描述**
 
-Notes 中的数学框：输入是 kosmo 的编辑结构；求值或近似；变量变化时自动更新；属性有显示或隐藏输入、显示或隐藏输出、停用计算、位数、角度、是否换行、是否显示警告（TI-Nspire 的属性作参照）；数学框可以是定义（`:=`），把名字写进问题作用域；从数学框可以打开图形页（N16）。能力目录：`docs/product/capabilities.md:41`「数学框可重算/停用，化学框属于排版，不自动承诺配平或化学求解」。数学框是 Notes 应用内的控件（公式编辑控件 E17 加结果视图 Y13），不是跨应用嵌入（B45：同进程只用在单个应用内部）。
+Notes 中的数学框：输入是 kosmo 的编辑结构；求值或近似；变量变化时自动更新；属性有显示或隐藏输入、显示或隐藏输出、停用计算、位数、角度、是否换行、是否显示警告（TI-Nspire 的属性作参照）；数学框可以是定义（`:=`），把名字写进问题作用域；从数学框可以打开图形页（N16）。能力目录：`casxi-build@51cefbdc:docs/product/capabilities.md:41`「数学框可重算/停用，化学框属于排版，不自动承诺配平或化学求解」。数学框是 Notes 应用内的控件（公式编辑控件 E17 加结果视图 Y13），不是跨应用嵌入（B45：同进程只用在单个应用内部）。
 
 负责人 2026-11-09 已定（B62）：停用的定义撤出作用域，依赖它的区域受阻；被拒或成环的定义作为源内容保存并带诊断。（B34）kalyx 0.7 的 O8 之前不提供角度制等语义设置，界面置灰，近似经显式命令；纯呈现选项另记、只重排不重算；位数超过已证明精度时提交补算作业。
 
@@ -1321,10 +1321,10 @@ pub enum BoxView { Result(RegionState), Withdrawn, Rejected(Diagnostic) }
 
 **理论基础**
 
-- 可逆的图形操作转为语义编辑：`docs/architecture/application-platform.md:107`「可逆图形拖动转为语义编辑，不能绕过文档提交。」
+- 可逆的图形操作转为语义编辑：`casxi-build@51cefbdc:docs/architecture/application-platform.md:107`「可逆图形拖动转为语义编辑，不能绕过文档提交。」
 - 自由对象与依赖对象：拖动只能改变自由的量（参数或定义的某个系数），依赖量随之更新；选哪一个量作为拖动的对象就是拖动策略。
 - 应用间调用：调用方只交出数据（表达式、名字、位置），不链接提供方的代码；提供方缺席时调用失败，调用方显示可区分的原因。
-- 应用描述中的区域类型与应用间调用：应用平台设计的应用模型把它们列为应用描述的字段（`docs/architecture/application-platform.md:61`「提供的区域类型与应用间调用」），“绘图”命令据此找到能提供图形区域的应用；没有登记的提供方时命令禁用。
+- 应用描述中的区域类型与应用间调用：应用平台设计的应用模型把它们列为应用描述的字段（`casxi-build@51cefbdc:docs/architecture/application-platform.md:61`「提供的区域类型与应用间调用」），“绘图”命令据此找到能提供图形区域的应用；没有登记的提供方时命令禁用。
 
 **实际应用**
 
@@ -1346,7 +1346,7 @@ pub enum DragEdit { SetSource { region: RegionId, content: TypedBytes }, Assign 
 **前置条件**
 
 - 图形视图在结构化数学版：锚 K7（kalyx 0.7 的可靠采样）、kamp 与 kyklo 的分界 ADR 与 kamp 立项。负责人 2026-11-09 已定（B67、B68）：图形视图的产品级最早时点在锁定 kalyx 0.7 之后；框架提供坐标平面（C06），kamp 渲染图层；追踪、拖动与图例的归属留给分界 ADR。
-- N10 的联动；N08 的同页分屏（同页放置要它，否则只能新建页）；W13 的应用间调用与应用描述中“应用间调用”的字段（`docs/architecture/interfaces.md:21`）。
+- N10 的联动；N08 的同页分屏（同页放置要它，否则只能新建页）；W13 的应用间调用与应用描述中“应用间调用”的字段（`casxi-build@51cefbdc:docs/architecture/interfaces.md:21`）。
 - 负责人 2026-11-09 已定（B45）：图形区域是提供方自己的 surface，由桌面环境平铺。
 - 定义的改写要读回：kalyx 0.7 的 P1 结构化输出之前用显示文本读回（E07），之后按 E11 与 Y06 的分界。
 
@@ -1382,9 +1382,9 @@ pub enum DragEdit { SetSource { region: RegionId, content: TypedBytes }, Assign 
 
 **功能描述**
 
-以 kosmo 的固定提交逐版登记 kosmo 的 IF-12 值表示需求：kosmo 保存或交换的内容要类型化值与文档服务提供什么。IF-12 的定义：`docs/architecture/interfaces.md:22`「文档/问题/页/区域、Scratchpad 隔离、源/环境/设置版本、类型化变量/单位/矩阵/表格；增量依赖、纯计算缓存键/上限与版本提交」。krepi 0.2「文档与 GUI 桥接」以它为前提：`plans/krepi-target-scope.md:290`「CAS 与 kosmo 的值表示需求以固定提交登记」。负责人 2026-11-09 已定（B28）：逐版登记，每个改变保存或交换内容的 kosmo 版本更新需求文档并追加登记行，krepi 实例化前自由更新，之后按接口变更流程并经 krepi 确认；kosmo 登记框架与 kosmo 仓库内应用的需求，kamp、kyklo、krino 与数据应用在各自立项时补登。
+以 kosmo 的固定提交逐版登记 kosmo 的 IF-12 值表示需求：kosmo 保存或交换的内容要类型化值与文档服务提供什么。IF-12 的定义：`casxi-build@51cefbdc:docs/architecture/interfaces.md:22`「文档/问题/页/区域、Scratchpad 隔离、源/环境/设置版本、类型化变量/单位/矩阵/表格；增量依赖、纯计算缓存键/上限与版本提交」。krepi 0.2「文档与 GUI 桥接」以它为前提：`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`「CAS 与 kosmo 的值表示需求以固定提交登记」。负责人 2026-11-09 已定（B28）：逐版登记，每个改变保存或交换内容的 kosmo 版本更新需求文档并追加登记行，krepi 实例化前自由更新，之后按接口变更流程并经 krepi 确认；kosmo 登记框架与 kosmo 仓库内应用的需求，kamp、kyklo、krino 与数据应用在各自立项时补登。
 
-需求文档在 kosmo 中只写技术内容：`plans/kosmo.md:34`「所以 IF-12 需求文档与 IF-03 的 kosmo 侧规则在 kosmo 中只写技术内容，代码与 kosmo 文档的对应只记在本仓库。」版本与代码的对照只记在 casxi-build 的接口表。
+需求文档在 kosmo 中只写技术内容：`koine@036c1059:plans/kosmo.md:34`「所以 IF-12 需求文档与 IF-03 的 kosmo 侧规则在 kosmo 中只写技术内容，代码与 kosmo 文档的对应只记在本仓库。」版本与代码的对照只记在 casxi-build 的接口表。
 
 **示例**
 
@@ -1406,7 +1406,7 @@ casxi-build 接口表中的一行：版次、`kosmo@<40 位 SHA>:<路径>`、条
 **理论基础**
 
 - 消费方先写需求、提供方据此设计并冻结契约：IF-12 的提供方是 krepi，kosmo 是消费方之一；需求越早以固定提交出现，krepi 0.2 的实例化越有依据。
-- 版本化、类型化与有界：`docs/architecture/interfaces.md:76`「版本化、类型化和有界原则已定，具体 schema 随接口实现冻结」；登记项只增，改变已有项的含义时，对应内容类型的主版本加一（与 Protocol Buffers“字段号不复用”同一原则）。
+- 版本化、类型化与有界：`casxi-build@51cefbdc:docs/architecture/interfaces.md:76`「版本化、类型化和有界原则已定，具体 schema 随接口实现冻结」；登记项只增，改变已有项的含义时，对应内容类型的主版本加一（与 Protocol Buffers“字段号不复用”同一原则）。
 - 需求按版本增长：锚 K3 带来类型化值、绑定与依赖；接上文档服务带来结构、语义编辑与提交历史；结构化数学版带来单位、结构化输入输出与库引用。
 
 **实际应用**
@@ -1432,7 +1432,7 @@ casxi-build 接口表中的一行：版次、`kosmo@<40 位 SHA>:<路径>`、条
 **前置条件**
 
 - 0.1：`kosmo/0.1/F03/T00`（登记的内容取自 0.1 实际保存或交换的内容）；kosmo main 上的固定提交与托管 CI；告知 krepi 会话，没有在线的会话时只写入记录、不阻塞（`kosmo/0.1/F04/T01` D4）。
-- 0.3：锚 K3（P3 是 IF-12 类型化值的编码入口，`plans/kalyx-target-scope.md:158`）；v2 要早于 krepi 0.2 的实例化（目标全集 0.3 的退出门）。
+- 0.3：锚 K3（P3 是 IF-12 类型化值的编码入口，`koine@036c1059:plans/kalyx-target-scope.md:158`）；v2 要早于 krepi 0.2 的实例化（目标全集 0.3 的退出门）。
 - 以后各版：当版改变保存或交换内容的任务；负责人 2026-11-09 已定（B10）：跨项目登记到达时由当前版本的计划变更建行，kosmo 在两版之间时排在下一版的队首。
 - 负责人 2026-11-09 已定（B28、A2 的 (b) 子项 (iv) 取 (a)）。
 
@@ -1441,7 +1441,7 @@ casxi-build 接口表中的一行：版次、`kosmo@<40 位 SHA>:<路径>`、条
 1. 登记项与 kosmo 的类型或测试一一对应（`kosmo/0.1/F04/T01` D1 已要求指向类型或测试名）。
 2. 每版的增删改由脚本比对上一版的条目清单，写进登记行。
 3. kosmo 文档中不写计划代码与私有仓库名（`kosmo/0.1/F04/T01` D3 的检索为 0）；版本与代码的对照只在 casxi-build。
-4. krepi 实例化「文档与 GUI 桥接」之后，改动走接口变更流程：`docs/architecture/interfaces.md:50`「在本文件或相关设计决策说明变更原因、受影响仓库及兼容策略。」并取得 krepi 的确认。
+4. krepi 实例化「文档与 GUI 桥接」之后，改动走接口变更流程：`casxi-build@51cefbdc:docs/architecture/interfaces.md:50`「在本文件或相关设计决策说明变更原因、受影响仓库及兼容策略。」并取得 krepi 的确认。
 5. kosmo 0.1 状态页的 UD-13（“以后”清单漏了复数、几何对象与证明对象）在 `kosmo/0.1/F04/T01` D2 处置；几何对象等值种类在 kosmo 之外没有提出方，kosmo 只登记显示与编辑所需的字段。
 6. 编码版本标签与未知版本的处理是 v2 的必填项：kosmo 链接的 kalyx 与 krepi 锁定的 kalyx 若不同版（依赖集对齐所防的情形），这两项决定能否安全地降级。
 
@@ -1465,11 +1465,11 @@ casxi-build 接口表中的一行：版次、`kosmo@<40 位 SHA>:<路径>`、条
 
 **功能描述**
 
-IF-06 的参与方含 ui：`docs/architecture/interfaces.md:16`「EL0 VFS/bundle/tmpfs、目录授权与真实短 I/O；写完成/原子可见/耐久分开，结果未知可查询」。kosmo 一侧的义务（研究的推断，写进 kosmo 的设计规则与 IF-12 的保存部分）：
+IF-06 的参与方含 ui：`casxi-build@51cefbdc:docs/architecture/interfaces.md:16`「EL0 VFS/bundle/tmpfs、目录授权与真实短 I/O；写完成/原子可见/耐久分开，结果未知可查询」。kosmo 一侧的义务（研究的推断，写进 kosmo 的设计规则与 IF-12 的保存部分）：
 
 1. 文档只经文档服务读写：kosmo 不直接写文档文件；保存、打开、重命名、删除文档都是文档服务的请求，崩溃一致性只在一处实现。
 2. 保存状态的四种结果：写完成、原子可见、耐久、结果未知，界面分别表达；tmpfs 阶段显示“未持久”；结果未知时按请求身份查询。
-3. 受控关机与低电量：收到“请保存”的请求后提交未提交的编辑并请求保存，等到耐久代次再确认（`archive/docs/architecture/system-recovery.md:31`「请求应用保存版本化文档，等待文件服务返回耐久代次。」）；低电保存的时限由 krepi 的电源服务给出。
+3. 受控关机与低电量：收到“请保存”的请求后提交未提交的编辑并请求保存，等到耐久代次再确认（`koine@036c1059:archive/docs/architecture/system-recovery.md:31`「请求应用保存版本化文档，等待文件服务返回耐久代次。」）；低电保存的时限由 krepi 的电源服务给出。
 4. 文件组织界面：设备管理中的文件列表、容量与配额经 VFS 与命名空间服务，受目录授权约束，kosmo 只显示被授权的部分。
 5. 导入与导出：图片导入 Notes、文档与电脑交换经文件服务，做版本、大小与类型校验；受限模式下由服务拒绝，kosmo 只显示结果与原因。
 6. 主机预览：kosmo 在主机上不建文档文件格式；测试样例与导出可以写在被忽略的产物目录中，但不作为可以再打开的文档。
@@ -1484,7 +1484,7 @@ IF-06 的参与方含 ui：`docs/architecture/interfaces.md:16`「EL0 VFS/bundle
 **理论基础**
 
 - 原子可见与耐久分开：POSIX 的 `rename` 只保证替换期间名字始终指向旧文件或新文件（POSIX.1-2024，2026-11-08 核对），不保证掉电后的耐久；应用层更新协议的正确性高度依赖文件系统的细微行为，Pillai 等 2014 年在常用应用中找到 60 个崩溃漏洞（OSDI 2014 摘要页核对）。
-- 崩溃一致性由存储层保证：`docs/research/cas-target/o-language-workflow.md:428`「崩溃一致性（写到一半掉电后仍得到旧的或新的完整状态）由存储层的预写日志等机制保证」。kosmo 只负责不谎报状态。
+- 崩溃一致性由存储层保证：`casxi-build@51cefbdc:docs/research/cas-target/o-language-workflow.md:428`「崩溃一致性（写到一半掉电后仍得到旧的或新的完整状态）由存储层的预写日志等机制保证」。kosmo 只负责不谎报状态。
 - 幂等与结果未知：见 N09。
 
 **实际应用**
@@ -1507,10 +1507,10 @@ pub enum PrepareResult { Ready(Generation), TimedOut { unsaved: Vec<DocId> }, Fa
 
 **前置条件**
 
-- IF-06 的 krepi 一侧：`plans/krepi-target-scope.md:93`「写完成、原子可见与耐久分开，结果未知可查询」；krepi 0.3「存储栈」与「电源、热与生命周期设备」（锚 R3）。
+- IF-06 的 krepi 一侧：`casxi-build@51cefbdc:plans/krepi-target-scope.md:93`「写完成、原子可见与耐久分开，结果未知可查询」；krepi 0.3「存储栈」与「电源、热与生命周期设备」（锚 R3）。
 - `krepi/0.1/F01/T05` 的 ADR（文档保存边界）：kosmo 0.1 状态页的 UD-16 记下低电保存关机与关机准备没有 kosmo 一侧的接口、IF-07 的参与方不含 ui，`krepi/0.1/F01/T05` 开工时把外壳与服务器的需求作为输入，kosmo 一侧在 0.5 的 H11 与 S10。
 - N09 的保存重开；H 域的 H09（设备管理）、H11（休眠、恢复与低电保存）、H13（文件与持久化）。
-- 受限模式下的拒绝由 krepi 在服务入口执行（`docs/architecture/application-platform.md:109`「受限模式必须在服务入口执行，不只隐藏 GUI 菜单」），kosmo 显示被拒的原因（W 域的 W16）。
+- 受限模式下的拒绝由 krepi 在服务入口执行（`casxi-build@51cefbdc:docs/architecture/application-platform.md:109`「受限模式必须在服务入口执行，不只隐藏 GUI 菜单」），kosmo 显示被拒的原因（W 域的 W16）。
 
 **工程要点**
 
@@ -1567,9 +1567,9 @@ pub enum PrepareResult { Ready(Generation), TimedOut { unsaved: Vec<DocId> }, Fa
 - 图形视图、采样与拖动的分工（U02–U05、C06）归 U、C 域与 kamp；几何视图（U07）与 kyklo、证明区域（U08）与 krino 各自的界面；数据表与统计（U09）与金融（U10）的归属待定（B69）。
 - 外壳的窗口策略（H02）、文档列表（H13）、设备管理（H09）与休眠、恢复与低电保存（H11）的界面归 H 域；本域只给它们文档一侧的语义。
 - 带副作用的程序单元与编程应用（U11、U13）、区域内的停止控件与有界输出（C10、C11）归 U、C 域；本域只有“需手动运行”的状态。
-- 电脑端编辑与资源交换（CAP-17、IF-16）在 U 域与 krepi 0.5；多设备并发合并与云同步不在任何计划中（`archive/plans/archive/system.md:494`「云同步；多设备并发冲突合并」）。
+- 电脑端编辑与资源交换（CAP-17、IF-16）在 U 域与 krepi 0.5；多设备并发合并与云同步不在任何计划中（`koine@036c1059:archive/plans/archive/system.md:494`「云同步；多设备并发冲突合并」）。
 - TI-Nspire 的 `.tns` 文档的读写：`kosmo:docs/scope.md:126-128`「Reading or writing its `.tns` documents, TI-Basic and……the TI Lua API are open compatibility questions and are not planned features.」
-- 化学方程的配平与化学求解：明确排除（`docs/product/capabilities.md:41`）。
+- 化学方程的配平与化学求解：明确排除（`casxi-build@51cefbdc:docs/product/capabilities.md:41`）。
 
 ## 参考文献
 
