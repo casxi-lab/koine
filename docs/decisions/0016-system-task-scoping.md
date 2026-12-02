@@ -14,7 +14,7 @@ basis: [progress/history/system/2026-11-01-task-scoping.md]
 
 - 日期：2026-11-01（America/Los_Angeles）。
 - 状态：已采纳；规则见 [任务边界与防扩张规则](../governance/task-scoping.md)，任务定义与推进队列以 [System 计划](../../archive/plans/archive/system.md) 为准，执行状态以 [System 状态](../../archive/progress/archive/system.md) 为准。
-- 后续变更：2026-11-12 [ADR-0042](0042-document-metadata.md) 修订决策 1 采用的 TS-09：批次记录的判据行改为 YAML 头之后的第一行，并写进 YAML 头；TS-09 的其余部分与其他 TS 条文不变。原文保留决策历史，正文不改。
+- 后续变更：2026-11-12 [ADR-0042](0042-document-metadata.md) 修订决策 1 采用的 TS-09：批次记录的判据行改为 YAML 头之后的第一行，并写进 YAML 头；TS-09 的其余部分与其他 TS 条文不变。原文保留决策历史，正文不改。2026-12-01 [ADR-0073](0073-koine-record-size.md) 修订决策 1 采用的 TS-08 与 TS-19：TS-08 加发现的三级与低级不登记的过渡做法，TS-19 的“约 8 KB”改为超过 8 KiB 给警告、超过 16 KiB 不通过；其余 TS 条文不变。
 - 依据：负责人指出，推进某些目标时 agent 不断扩大任务范围，数周用量没有实质推进；要求检查每个 milestone 下的子任务是否有明确交付物和边界，必要时全面重写、组织并限定范围，并批准重写后直接创建、合并 PR。诊断与改写过程见 [任务边界改写记录](../../archive/progress/history/system/2026-11-01-task-scoping.md)。
 - 关系：补充 [ADR-0013](0013-system-rust-test-tooling.md) 与 [ADR-0015](0015-system-plan-gap-closure.md)。取代 ADR-0015 决策 6 中“M07/T00、M14/T00 在暂停期间保持 IN PROGRESS”的状态表述；暂停本身与解除方式不变，阶段 2–4 的任务编号随 M20 拆分扩为 M20/T02–T04、M20/T06–T08，M07/T00 中拆给 M10/T05 的矩阵选择随之同受暂停。[证明驱动开发规范](../governance/proof-development.md) 中“正式验收要求功能与证明两侧同时满足”改为分层记录（决策 5）。
 

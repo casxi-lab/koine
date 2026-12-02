@@ -72,7 +72,9 @@ run as in running text. Only the closed kalyx 0.1 page (LEGACY_FINDING_HEADER) k
 every other status page has the 承接任务 column. The 状态 of an entry matches its table (ADR-0070, OD-D94): OPEN only
 in the open table, ABSORBED, RESOLVED, TRANSFERRED and DEFERRED only under "### 已处置"; a DEFERRED entry whose
 release condition is met and whose handling task the owner named moves back to the open table as OPEN, with that
-task in 承接任务. On a page with the new columns the reserved tasks of the plan's "**SR：" rule
+task in 承接任务. The 日期 cell is a valid YYYY-MM-DD date. An entry dated SEVERITY_FROM or later is a high or medium
+finding and starts its 发现 cell with （高） or （中） (TS-08, ADR-0073); a low finding is one line in its record and has
+no entry. On a page with the new columns the reserved tasks of the plan's "**SR：" rule
 are checked against the first task ID of each "下一步" item (ADR-0056 decision 11): a reserved task that no OPEN
 entry names in 承接任务 is idle and starts no item while PLANNED; one IN PROGRESS starts an item; and in the
 projects of RESERVED_PRIORITY a PLANNED one that an OPEN entry names, with its dependencies COMPLETE, takes its
@@ -108,6 +110,7 @@ them there (kalyx 0.2 in batch 2, kosmo 0.1 in batch 3, kyto 0.1 in batch 4); ko
 """
 from __future__ import annotations
 
+import datetime
 import hashlib
 from pathlib import Path
 import posixpath
@@ -164,6 +167,12 @@ TABLE_RULE = re.compile(r"\|(?:\s*:?-{3,}:?\s*\|)+")
 # A 承接任务 cell: — or backticked task IDs of any project, separated by 、 without spaces.
 ASSIGNEE = rf"`(?:{'|'.join(STREAMS)})/\d+\.\d+/[{LETTERS}]\d{{2}}/T\d{{2}}`"
 ASSIGNEES = re.compile(rf"—|{ASSIGNEE}(?:、{ASSIGNEE})*")
+# Entries dated SEVERITY_FROM or later (the day after the merge of ADR-0073, as check_metadata.SIZE_FROM) are high or
+# medium findings: the 发现 cell starts with （高） or （中）. Low findings are one line in the record and are not
+# registered (ADR-0073 decisions 6 and 7); earlier entries are not graded, the data-layer version (0.3) moves them.
+SEVERITY_FROM = datetime.date(2026, 12, 2)
+SEVERITY = ("（高）", "（中）")
+ENTRY_DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
 # The states of a findings entry and the table each belongs in (ADR-0070 decisions 14 and 15, OD-D94).
 OPEN_STATE = "OPEN"
 DISPOSED_STATES = ("ABSORBED", "RESOLVED", "TRANSFERRED", "DEFERRED")
@@ -215,8 +224,7 @@ STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-\d+\.\d+\.md")
 # the current pages not rewritten yet, which are not reported. Each batch of the task removes the page it rewrites
 # (kalyx 0.2 in batch 2, kosmo 0.1 in batch 3, kyto 0.1 in batch 4); krepi 0.1 stays until koine/0.2/C00/T00 splits and
 # rewrites it in one batch and removes it here.
-UNREWRITTEN_STATUS_PAGES = {Path("progress/projects/kosmo-0.1.md"), Path("progress/projects/kyto-0.1.md"),
-                            Path("progress/projects/krepi-0.1.md")}
+UNREWRITTEN_STATUS_PAGES = {Path("progress/projects/kyto-0.1.md"), Path("progress/projects/krepi-0.1.md")}
 # A queue position in a status note: "第 n 位", with runs and lists ("队列第 1–4 位", "第 24–36、41 位").
 QUEUE_POSITION = re.compile(r"第\s*\d+(?:\s*[–-]\s*\d+)?(?:\s*[、，,]\s*\d+(?:\s*[–-]\s*\d+)?)*\s*位")
 # The states a milestone note lists, in this order; PLANNED is not written.
@@ -480,6 +488,17 @@ def finding_tables(text: str) -> list[tuple[int, list[str], bool, list[tuple[int
     return tables
 
 
+def entry_date(cell: str) -> datetime.date | None:
+    """The date of a findings entry's 日期 cell written as YYYY-MM-DD, or None when it is not a valid date."""
+    found = ENTRY_DATE.fullmatch(cell)
+    if not found:
+        return None
+    try:
+        return datetime.date(int(found[1]), int(found[2]), int(found[3]))
+    except ValueError:
+        return None
+
+
 def next_step_tasks(text: str) -> set[str]:
     """The task IDs that start the numbered items of the "## 下一步" section."""
     span = section_span(text, NEXT_HEADING)
@@ -516,6 +535,14 @@ def check_register(relative: Path, text: str, project: Project, definitions: dic
             elif not disposed and state != OPEN_STATE:
                 errors.append(f"{relative}:{number}: {cells[0]} is {state!r} in the open findings table; a disposed "
                               "entry moves under ### 已处置 (ADR-0070)")
+            day = entry_date(cells[1])
+            if day is None:
+                errors.append(f"{relative}:{number}: {cells[0]} has the 日期 {cells[1]!r}; write a valid date as "
+                              "YYYY-MM-DD (docs/governance/metadata.md#计划与状态页的表)")
+            elif day >= SEVERITY_FROM and not cells[4].startswith(SEVERITY):
+                errors.append(f"{relative}:{number}: {cells[0]} is dated {cells[1]}, on or after "
+                              f"{SEVERITY_FROM.isoformat()}, so its 发现 cell starts with （高） or （中）; a low finding "
+                              "is one line in its record, not an entry (TS-08, ADR-0073)")
     if tuple(first) == OLD_FINDING_HEADER:
         if relative not in LEGACY_FINDING_HEADER:
             errors.append(f"{relative}:{tables[0][0]}: the findings register lacks the 承接任务 column (ADR-0056); "

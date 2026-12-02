@@ -9,7 +9,7 @@ codes: [U01, U02, U03, U04, U05, U06, U07, U08, U09, U10, U11, U12, U13, U14, U1
 
 整理日期：2026-11-09（America/Los_Angeles）。本文展开 [kosmo 目标全集](../../../plans/kosmo-target-scope.md) 中 U 域的代码 U01–U21，每个代码一节，按功能描述、示例、理论基础、实际应用、接口与结果、前置条件、工程要点、验证方法、版本落点与风险十项写。本文是候选研究，不代表方案已被采纳或任何功能已验收；负责人已定的事项注明出处：“方向 n”指负责人 2026-11-08 在对话中给出的五个方向，“A9 的 (a)”“B69”一类题号指负责人 2026-11-09 对研究问题清单 A 组与 B 组的回答（B 组 74 条整体按推荐默认接受），这些回答随 [ADR-0033](../../decisions/0033-kosmo-long-term-plan.md) 入库，负责人已定的事项以它为准；“负责人 2026-11-08 已定的输入”指 krepi 目标全集 [0.2 前复核的已定输入](../../../plans/krepi-target-scope.md#02-前复核的已定输入负责人-2026-11-08) 中的六项（R04 例 2 移出 R04、例 3 只验机制等）；标“设计定，随 ADR-0033 审阅”的是设计阶段自定、交负责人审阅的事项；其余写作“研究的推荐”的，只是推荐，由写明的任务或实例化时决定。代码的名称与版本落点以目标全集为准，“版本落点”一项照录目标全集的部分与版本，另注明 0.1 的承接任务与设计相对研究推导的调整。跨域的读法与共同先例见共用约定 `docs/research/kosmo-target-foundations.md`。
 
-内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对（本段内部引用的写法与读法只管 2026-11-28 之前已有的引文；此后新写的不论引哪个仓库都逐处钉提交，见共用约定的[出处、题号与核对标注](../kosmo-target-foundations.md#出处题号与核对标注)），引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；实现仓库写作 `kosmo:路径:行`（kosmo main@`deecfee`）、`kamp:路径:行`（kamp@`1d11cc0`）、`kyklo:路径:行`（kyklo@`dca28ef`）与 `krino:路径:行`（krino@`ccea756`），kalyx 写作 `kalyx@f9ca441:路径:行`。外部资料按代码分组列在文末参考文献，原研究标“未核实”“未核对”或“检索摘要”的照样保留，不升级成事实。代码块中的 Rust 或伪代码形状是研究草图，用来说明接口的粒度，不是设计；名称都是拟定。实现现状：kosmo main@`deecfee` 只有文档、logo、提交钩子与 `xtask/` 的 `cargo xtask check`，本域没有任何代码；kamp、kyklo、krino 只有建仓时的文档，按 ADR-0029 不立项目：`docs/decisions/0029-kamp-krino-kyklo-repositories.md:30`「不建 Project、计划、状态页、里程碑、任务或 Linear 卡」。
+内部引用写作 `路径:行`「摘录」：casxi-build 的路径相对仓库根，行号按本文所在的提交核对（本段内部引用的写法与读法只管 2026-11-28 之前已有的引文；此后新写的不论引哪个仓库都逐处钉提交，见共用约定的[出处、题号与核对标注](../kosmo-target-foundations.md#出处题号与核对标注)），引的是本次计划变更（ADR-0033）改写之前的原文时写作 `casxi-build@960cc1a:路径:行`；实现仓库写作 `kosmo:路径:行`（kosmo main@`deecfee`）、`kamp:路径:行`（kamp@`1d11cc0`）、`kyklo:路径:行`（kyklo@`dca28ef`）与 `krino:路径:行`（krino@`ccea756`），kalyx 写作 `kalyx@f9ca441:路径:行`。外部资料按代码分组列在文末参考文献，原研究标“未核实”“未核对”或“检索摘要”的照样保留，不升级成事实。代码块中的 Rust 或伪代码形状是研究草图，用来说明接口的粒度，不是设计；名称都是拟定。实现现状：kosmo main@`deecfee` 只有文档、logo、提交钩子与 `xtask/` 的 `cargo xtask check`，本域没有任何代码；kamp、kyklo、krino 只有建仓时的文档，按 ADR-0029 不立项目：`casxi-build@51cefbdc:docs/decisions/0029-kamp-krino-kyklo-repositories.md:30`「不建 Project、计划、状态页、里程碑、任务或 Linear 卡」。
 
 ## 域概览
 
@@ -30,7 +30,7 @@ U 域是建在 kosmo 框架上的、使用者直接打开和操作的部分：�
 - 截屏的采集接口与导出归 S、Y 域（S12、Y12）；跨进程嵌入插槽归 S 域（S06）。
 - SDK 门面与首次发布归 J 域（J01、J02）：kamp、kyklo、krino 经它取用框架。
 - 主机窗口后端与主机预览归 I 域（I03）；R04 的验收切片与四条整机流程的 kosmo 部分归 Z 域（Z17–Z21），本域的场景是它们的组成部分。
-- 计算本身不在 kosmo：采样、图形分析、几何构造、统计、金融与自检的数学在 kalyx；绘图模式与图层渲染在 kamp，构造交互在 kyklo，证明检查在 krino；Python 与 Lean 的引擎与工作进程在各自的语言组件与 krepi 的语言运行时。kosmo 与 kamp 都不选采样点：视窗与分辨率是可靠采样的输入，`docs/research/cas-target/q-graphics-geometry.md:19`「视窗边界是精确有理数，分辨率是像素列数与行数」；kamp 也不计算图形的数学，`kamp:docs/scope.md:25`「kamp does not compute the mathematics of a graph itself.」
+- 计算本身不在 kosmo：采样、图形分析、几何构造、统计、金融与自检的数学在 kalyx；绘图模式与图层渲染在 kamp，构造交互在 kyklo，证明检查在 krino；Python 与 Lean 的引擎与工作进程在各自的语言组件与 krepi 的语言运行时。kosmo 与 kamp 都不选采样点：视窗与分辨率是可靠采样的输入，`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:19`「视窗边界是精确有理数，分辨率是像素列数与行数」；kamp 也不计算图形的数学，`kamp:docs/scope.md:25`「kamp does not compute the mathematics of a graph itself.」
 
 对整个域有约束的负责人决定：
 
@@ -80,11 +80,11 @@ U 域是建在 kosmo 框架上的、使用者直接打开和操作的部分：�
 - **应用只经公开 SDK 依赖框架。** 第一方应用与第三方应用走同一条路：`desktop/` 的应用只经 `kosmo-sdk` 依赖 `framework/`，由布局检查执行（0.1 的 `kosmo/0.1/F07/T00` D1 是第一个实例）；kamp、kyklo、krino 经 crates.io 取用同一门面（A9 的 (a)）。应用之间不互相链接，经应用登记与应用间调用（W13）启动与协作，例如计算器发出“作图”调用、外壳切到 kamp。
 - **绘制只读视图模型，计算是带版本的作业。** `kosmo:docs/scope.md:59`「Drawing reads only view models. Rendering never runs a computation;」；结果分四类（数学值、绘图数据、输出文本、诊断），视图族为每类定一种信封，不另设数据通道。
 - **结果只对源版本显示。** `kosmo:docs/scope.md:66`「A result or diagnostic is shown only against the source version it was」；需要视口或输出尺寸的视图（图形、几何、受限画布）另有视图版本，视口改变时加一。`kamp:docs/scope.md:92`「Plot data is drawn only against the source, environment and settings」，设置（如角度制）是版本的一部分。
-- **改动共享值只经语义编辑。** `docs/architecture/application-platform.md:107`「可逆图形拖动转为语义编辑，不能绕过文档提交」；图上拖点、几何拖动、表格单元格与小组件（若以后允许写入）都走 W15 的出口。
+- **改动共享值只经语义编辑。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:107`「可逆图形拖动转为语义编辑，不能绕过文档提交」；图上拖点、几何拖动、表格单元格与小组件（若以后允许写入）都走 W15 的出口。
 - **作业属于文档会话。** `kosmo:docs/scope.md:52`「Closing a view is separate from stopping its jobs: a job belongs to the document session and continues or is cancelled according to an explicit background policy」。区域关闭、翻页与切换应用都不隐式取消作业。
 - **有界。** 绘图批、输出、回滚、诊断、事件队列与采集数据在视图中都有上限，超限显式截断并计数：`kamp:docs/scope.md:74`「it is split into chunks, held back by backpressure or truncated explicitly」。上限的数值在测量后定，现在不写：`kamp:docs/scope.md:138`「point counts or batch sizes have been set; they will be set after」。
 - **可重建的视图状态与缓存。** 视口、滚动位置、展开状态、固定的目标视图作为可重建视图状态随文档保存；采样、回滚与排版结果是可重建的 GUI 缓存，按区域记账（W17），从不保存运行时内存：`kamp:docs/scope.md:73`「Computed samples are caches tagged with the engine and input versions; runtime memory is never saved」。
-- **不冒充可信结论。** “证明通过”“检查完成”一类状态只按文档服务核对过的结果绘制；`docs/architecture/runtime-integration.md:36` 所在一行写明编译成功、程序返回 true 或 GUI 显示都不等于证明通过。工作进程的文本与受限画布画不出与它们相同的样子（U08、U14）。
+- **不冒充可信结论。** “证明通过”“检查完成”一类状态只按文档服务核对过的结果绘制；`casxi-build@51cefbdc:docs/architecture/runtime-integration.md:36` 所在一行写明编译成功、程序返回 true 或 GUI 显示都不等于证明通过。工作进程的文本与受限画布画不出与它们相同的样子（U08、U14）。
 - **只用按键。** 按 B55，每个视图的每个操作都有键位：图形的平移、缩放与追踪，几何的选中与按步长移动，表格的单元格导航，终端的控制字符，小组件的焦点内按键。按键重复产生密集的视图版本，视图一侧合并。
 - **归属待定的写法。** U09、U10、U21 的界面需求照常研究；kosmo 先做的只是不依赖归属的部分（框架中的网格、坐标平面与质量标记的显示规则），产品级部分等负责人定下归属（B69）再入版本计划。
 - **主机先行与替身。** 研究的推荐是每类后端各有一个可控的替身，测试用事件脚本驱动并输出视图模型记录，测试与时间无关（kosmo 交付计划的护栏 8）。替身只模拟状态与次序，不模拟真实的隔离与强杀；kosmo 不自己实现文档服务或进程隔离。
@@ -158,18 +158,18 @@ $ kosmo
 
 - **交互式求值循环加版本化结果。** 计算器是“读一行、提交一个作业、显示匹配版本的结果”的循环。与普通 REPL 的区别是结果异步到达：每个提交带源、环境与设置三个版本，结果只在三个版本都等于该条目的版本时显示（W02、W14 的纯核心），晚到的旧结果只归入它自己那一版的历史条目。
 - **快照与反应式。** 计算器的历史是追加的日志：每条记录“当时提交了什么、得到了什么”，变量以后改变不改写它；Notes 的数学框、图形与表格是反应式的视图，随依赖重算。两种语义并存，所以计算区域只把定义与赋值写入作用域（B61），表达式条目不建立依赖边，避免一个长历史在每次改变量时全部重算。
-- **Scratchpad 是隔离的临时作用域。** 计算与绘图共享一个与任何文档隔离的上下文，保存时把它的值复制进一个新问题；负责人 2026-11-09 已定（B64）：默认存为新问题，按构造无冲突，显式选已有问题时逐名解决、默认改名。`docs/product/capabilities.md:42`「Scratchpad 的计算与图形共享临时上下文但不污染文档，可显式保存为文档」。
+- **Scratchpad 是隔离的临时作用域。** 计算与绘图共享一个与任何文档隔离的上下文，保存时把它的值复制进一个新问题；负责人 2026-11-09 已定（B64）：默认存为新问题，按构造无冲突，显式选已有问题时逐名解决、默认改名。`casxi-build@51cefbdc:docs/product/capabilities.md:42`「Scratchpad 的计算与图形共享临时上下文但不污染文档，可显式保存为文档」。
 - **第一个消费者的形状风险。** 框架接口先按计算器的需要定，容易被计算器的形状锁死；研究的推荐是每个框架接口在计划中都要有第二个用途（例如公式编辑控件的第二个用户是 Notes 的数学框，结果视图的第二个用户是表格单元格），并用调用关系测试证明地基都有调用者。
 - **计算器的能力随 kalyx 的版本分台阶。** 界面结构在两处有台阶：kalyx `v0.3.0`（近似、会话、类型化值编码）与 `v0.7.0`（结构化输入输出、设置、单位）；其余版本主要扩充函数目录与模板，见下表。
 
 | kalyx 标签 | 计算器得到什么 | 出处 |
 | --- | --- | --- |
 | `v0.1.0` | 有理数上的 `eval`，单变量多项式的 `expand` 与 `diff`；输出是一行文本 | `kalyx@f9ca441:README.md:21`「`eval` evaluates an expression of numbers to its exact rational value:」 |
-| `v0.2.0` | P0 的确定显示与输出规则（结果视图的依据）；函数注册表（目录数据的来源） | `plans/kalyx-target-scope.md:32`「地基用户面：A0（近似求值除外）、F0，F2、D3、C4、C7 的基础部分，P0」 |
-| `v0.3.0` | 近似显示；会话、用户函数与程序；类型化值编码；依赖提取；R04 锁定的下限 | `plans/kalyx-target-scope.md:33`「会话面：O-ENV、O-CLI、O-REPL、O-PRG、O1、P3，O5 的依赖提取」 |
-| `v0.4.0`–`v0.6.0` | 代数、函数、化简、分析、方程与数值：目录与模板增长，界面结构不变 | `plans/kalyx-target-scope.md:36`「I、J、K、M 全域（M5 的用户层）」 |
-| `v0.7.0` | 单位与常数、金融与日期的内核；设置字段 O8；LaTeX、MathML 输出与结构化输入（P1、P2） | `plans/kalyx-target-scope.md:37`「L、N、Q 全域（只做数学内核）；O2、O3、O4、O5 的纯性检查、O8；P1、P2」 |
-| `v1.0.0` | 公开接口、命令名与编码冻结；适配层从此按兼容契约升级 | `plans/kalyx-target-scope.md:38`「公开 API、命令名、编码与协议版本冻结，兼容契约开始承诺」 |
+| `v0.2.0` | P0 的确定显示与输出规则（结果视图的依据）；函数注册表（目录数据的来源） | `koine@036c1059:plans/kalyx-target-scope.md:32`「地基用户面：A0（近似求值除外）、F0，F2、D3、C4、C7 的基础部分，P0」 |
+| `v0.3.0` | 近似显示；会话、用户函数与程序；类型化值编码；依赖提取；R04 锁定的下限 | `koine@036c1059:plans/kalyx-target-scope.md:33`「会话面：O-ENV、O-CLI、O-REPL、O-PRG、O1、P3，O5 的依赖提取」 |
+| `v0.4.0`–`v0.6.0` | 代数、函数、化简、分析、方程与数值：目录与模板增长，界面结构不变 | `koine@036c1059:plans/kalyx-target-scope.md:36`「I、J、K、M 全域（M5 的用户层）」 |
+| `v0.7.0` | 单位与常数、金融与日期的内核；设置字段 O8；LaTeX、MathML 输出与结构化输入（P1、P2） | `koine@036c1059:plans/kalyx-target-scope.md:37`「L、N、Q 全域（只做数学内核）；O2、O3、O4、O5 的纯性检查、O8；P1、P2」 |
+| `v1.0.0` | 公开接口、命令名与编码冻结；适配层从此按兼容契约升级 | `koine@036c1059:plans/kalyx-target-scope.md:38`「公开 API、命令名、编码与协议版本冻结，兼容契约开始承诺」 |
 
 **实际应用**
 
@@ -205,7 +205,7 @@ pub struct Entry { input: EditSnapshot, versions: Versions, result: Slot<ResultV
 
 **工程要点**
 
-- **一份应用逻辑，多种前端。** 前端差异只在平台后端：`docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」。行模式终端只用 `std`，经 Scratchpad 与作业层计算后写到标准输出；框架上的计算器与终端共用 Scratchpad 组件与作业层，不各写一份历史。
+- **一份应用逻辑，多种前端。** 前端差异只在平台后端：`casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」。行模式终端只用 `std`，经 Scratchpad 与作业层计算后写到标准输出；框架上的计算器与终端共用 Scratchpad 组件与作业层，不各写一份历史。
 - **调用关系测试。** 0.1 的计算器要证明 dev.1 的框架入口都在它的调用链上（`kosmo/0.1/F07/T00` D3），作为服务器客户端时证明服务器与客户端库的入口也在（`kosmo/0.1/F07/T01` D4）。
 - **不直接依赖 kalyx。** 计算器只经 SDK 门面带出的数学 crate 取用转换与显示；与 kalyx 的转换只在适配层 crate（负责人 2026-11-09 已定，B42）。
 - **本地会话迁到文档服务。** 主机上 Scratchpad 的临时上下文先以进程内的桩替代，设备上是文档服务中与文档隔离、不持久的作用域（B47）；两种环境的语义不能分叉，所以计算器只经 W15 的接口访问作用域，桩与 krepi 后端共用同一组契约测试。
@@ -246,7 +246,7 @@ pub struct Entry { input: EditSnapshot, versions: Versions, result: Slot<ResultV
 - 请求写明点数上限，生产方超限时显式截断并报告，接收方从不静默丢弃。
 - 接收方按信用（credit）给出可缓冲的批数，形成背压；信用为 0 时生产方等待。
 - 新版本发出后旧作业被取消，旧批到达即丢弃；取消、失败与过期的作业不发布数据。
-- 已交付的块对它覆盖的子范围是完整结果（`docs/research/cas-target/q-graphics-geometry.md:28`「已交付的块对它覆盖的子范围是完整结果」），所以视图可以先画已到的部分，未覆盖的部分标为“计算中”。
+- 已交付的块对它覆盖的子范围是完整结果（`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:28`「已交付的块对它覆盖的子范围是完整结果」），所以视图可以先画已到的部分，未覆盖的部分标为“计算中”。
 - 一个采样请求可以按视窗区段拆成几个并行作业，接收方按覆盖范围与序号合并。
 
 分工：负责人 2026-11-09 已定 kosmo 在分界 ADR 中的立场（B68），kamp 提供绘图 worker；所以生产一侧（在进程内调用 kalyx、把库层的分块产出包装成跨进程的批）在 kamp，接收一侧的规则（版本过滤、覆盖合并、上限、信用）是视图数据契约（IF-25）中绘图数据一份的 kosmo 一侧，研究的推荐是由框架中坐标平面的图层宿主（C06）统一实现，kamp 与以后的统计图都用同一个接收器，不各写一份旧批过滤。
@@ -268,13 +268,13 @@ J10 的生产方在累计 1280 点时停止：
 **理论基础**
 
 - **信用式流量控制。** 接收方预先授予发送方可发送的批数，发送方用完信用就等待，缓冲占用因此有确定上界；HTTP/2 的流量控制窗口与 Reactive Streams 的需求信号都是这种做法（未核对）。缓冲规模可以用 Little 定律 $L = \lambda W$ 估计：到达率乘以每批在视图中的停留时间。
-- **分块等价。** kalyx 0.7 的退出门要求分块拼接的结果等于非流式结果：`plans/kalyx-target-scope.md:248`「二维与三维可靠采样只连接已证明连续的样本，带排除点与保证等级」所在的一项。视图的渐进显示因此不损失正确性：一个子范围一旦交付，就不会被后面的批改写。
-- **数据量与分辨率成比例。** 可靠采样的按列区间包络使数据量与像素列数成比例，而不是与函数的复杂度成比例；自适应折线有深度上限，`docs/research/cas-target/q-graphics-geometry.md:100`「`SampleStatus` 取 `Complete` 或 `DepthLimit`，后者表示仍有未解析的列」。
+- **分块等价。** kalyx 0.7 的退出门要求分块拼接的结果等于非流式结果：`koine@036c1059:plans/kalyx-target-scope.md:248`「二维与三维可靠采样只连接已证明连续的样本，带排除点与保证等级」所在的一项。视图的渐进显示因此不损失正确性：一个子范围一旦交付，就不会被后面的批改写。
+- **数据量与分辨率成比例。** 可靠采样的按列区间包络使数据量与像素列数成比例，而不是与函数的复杂度成比例；自适应折线有深度上限，`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:100`「`SampleStatus` 取 `Complete` 或 `DepthLimit`，后者表示仍有未解析的列」。
 - **最新者胜。** 每个图层至多一个在途请求与一个待发请求，中间版本直接被取代；取代经作业服务的取消，终态唯一（W14）。视口命令的合并在 C06，本代码只保证“取代之后晚到的批不进入视图模型”。
 
 **实际应用**
 
-- **kamp 与协同设计的要求**：`kamp:docs/scope.md:74`「Plot data arrives in bounded batches, never one message per sample point」；`docs/architecture/cas-system-codesign.md:54`「绘图一次提交一批采样点/区块，使用有界背压，旧视图不再接收新数据」。
+- **kamp 与协同设计的要求**：`kamp:docs/scope.md:74`「Plot data arrives in bounded batches, never one message per sample point」；`casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:54`「绘图一次提交一批采样点/区块，使用有界背压，旧视图不再接收新数据」。
 - **Jupyter**：服务端对 IOPub 通道设数据率与消息率上限，超限时暂停向前端发送输出并给出警告（检索摘要；默认值随版本而异，未核实）。教训是限速要发生在生产方一侧，并且要让用户知道丢了多少。
 - **Desmos、GeoGebra**：在界面进程内采样，不需要跨进程分批（未核实其内部是否分块）。casξ 的采样是另一个进程中的带预算作业，所以分批、背压与旧批丢弃是必需的，不是优化。
 
@@ -293,20 +293,20 @@ Credit { job, batches }     // 接收方 → 生产方
 LayerHost::submit(layer, batch) -> Accepted | Stale | ProtocolError
 ```
 
-字段取自可靠采样的拟定结果：`docs/research/cas-target/q-graphics-geometry.md:97`「连续性证据 `ContinuityEvidence`（`Proved` 或 `Unverified`）」，`docs/research/cas-target/q-graphics-geometry.md:98`「类型取 `Pole`、`Jump`、`DomainBoundary`、`RemovableHole`、`Undetermined`」，`docs/research/cas-target/q-graphics-geometry.md:99`「每列的外包络、内估计和标志（未解析、部分无定义、无界）」。结果：图层的视图模型只含当前视图版本的批；每个作业恰好一个终态，截断与深度上限作为可见状态显示。
+字段取自可靠采样的拟定结果：`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:97`「连续性证据 `ContinuityEvidence`（`Proved` 或 `Unverified`）」，`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:98`「类型取 `Pole`、`Jump`、`DomainBoundary`、`RemovableHole`、`Undetermined`」，`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:99`「每列的外包络、内估计和标志（未解析、部分无定义、无界）」。结果：图层的视图模型只含当前视图版本的批；每个作业恰好一个终态，截断与深度上限作为可见状态显示。
 
 **前置条件**
 
-- kalyx 0.7 的 Q1（可靠采样）；Q1 的硬前提 P6 在 kalyx 0.6：`plans/kalyx-target-scope.md:234`「P6 又是 I7 与 0.7 中 Q1 的硬前提」。在此之前只有脚本化绘图后端。
-- kalyx 的流式产出到 1.0 才提升为跨进程作业：`plans/kalyx-target-scope.md:257`「1.0 由 O7 提升为跨进程作业」。kalyx 0.7 到 1.0 之间把库层的分块包装成跨进程批的工作归 kamp 的绘图 worker，要写进分界 ADR。
-- 采样的区段拆分接口：`plans/kalyx-target-scope.md:371`「Q1 按视窗区段确定性拆分的接口，供 krepi 的并行 Job 使用，核心不建线程」。
+- kalyx 0.7 的 Q1（可靠采样）；Q1 的硬前提 P6 在 kalyx 0.6：`koine@036c1059:plans/kalyx-target-scope.md:234`「P6 又是 I7 与 0.7 中 Q1 的硬前提」。在此之前只有脚本化绘图后端。
+- kalyx 的流式产出到 1.0 才提升为跨进程作业：`koine@036c1059:plans/kalyx-target-scope.md:257`「1.0 由 O7 提升为跨进程作业」。kalyx 0.7 到 1.0 之间把库层的分块包装成跨进程批的工作归 kamp 的绘图 worker，要写进分界 ADR。
+- 采样的区段拆分接口：`koine@036c1059:plans/kalyx-target-scope.md:371`「Q1 按视窗区段确定性拆分的接口，供 krepi 的并行 Job 使用，核心不建线程」。
 - krepi 的 Job 服务的分块结果、有界队列与背压（IF-11）；并行作业在 krepi 0.2「并行作业，Python 与 Lean 首样例」。
 - kamp 立项与 kamp、kosmo、kalyx 的分界 ADR（kalyx 0.7 实例化之前，B68）。
 
 **工程要点**
 
 - **数值的编码。** 排除点的位置是精确实根，样本点可能是有理数或浮点近似；渲染只需要像素坐标的浮点值，“不跨排除点连线”只需要段的结构（U03）。研究的推荐是批中样本点只带显示用的近似值，精确对象只用于排除点、兴趣点与可复制的分析结果，以控制消息大小；这要与 kalyx、kamp 约定。
-- **worker 的寿命。** 编译求值的结果在平移缩放之间复用：`docs/research/cas-target/q-graphics-geometry.md:111`「编译结果由调用方持有并在平移缩放之间复用，不做全局缓存」。调用方是 kamp 的 worker，它应按图层或文档会话常驻，而不是每次视口变化起一个进程；这对 krepi 的 Job 模型是一条需求（取消一个作业不杀进程，强杀时整个 worker 重建）。
+- **worker 的寿命。** 编译求值的结果在平移缩放之间复用：`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:111`「编译结果由调用方持有并在平移缩放之间复用，不做全局缓存」。调用方是 kamp 的 worker，它应按图层或文档会话常驻，而不是每次视口变化起一个进程；这对 krepi 的 Job 模型是一条需求（取消一个作业不杀进程，强杀时整个 worker 重建）。
 - **取消不被背压挡住。** 信用为 0 时生产方在等待，取消请求仍必须送达并被处理；取消走控制通道，不排在数据批之后。
 - **乱序与重复。** 批按覆盖范围与序号合并；同一子范围的重复批视为协议错误，记入诊断，不覆盖已有数据。
 - **内存。** 每个图层的批缓存是可重建的 GUI 缓存（W17），新版本完整后释放旧版本；内存紧张时先丢屏幕外图层的缓存。
@@ -359,14 +359,14 @@ sin(1/x)，视窗 [−1, 1]：0 是排除点；0 附近若干列只有包络 [�
 同一函数改走浮点快速路径：曲线整体标 Heuristic，图例与证书路径的曲线可区分
 ```
 
-示例取自可靠采样的示例，如 `docs/research/cas-target/q-graphics-geometry.md:51`「排除点 π/2，类型 Pole，左侧趋于 +∞，右侧趋于 -∞；不跨极点连线」。
+示例取自可靠采样的示例，如 `casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:51`「排除点 π/2，类型 Pole，左侧趋于 +∞，右侧趋于 -∞；不跨极点连线」。
 
 **理论基础**
 
-- **点值不携带点间信息。** 等距采样的两类失败（遗漏与虚假连线）都源于有限个点值不含点间信息：`docs/research/cas-target/q-graphics-geometry.md:69`「等距采样有两类失败。」区间扩张给出点间信息：对一列成功求值同时证明了该列上处处有定义且连续，并给出不遗漏的包络。
-- **呈现规则是结构性的。** 只要渲染器“一段一条折线、段间不连线”，不跨排除点就是结构性质，不依赖数值阈值；剪裁可以把一段切成几条折线，但不会把两段连起来。判定不了的就是未判定：`docs/research/cas-target/q-graphics-geometry.md:113`「也不能因为采样值看起来连续就补上连续性证据」。
-- **原定义域保留。** `docs/research/cas-target/q-graphics-geometry.md:23`「约分消去的因子仍是空洞」。送去绘图的必须是用户输入的原表达式，界面不能先化简再绘图，否则空洞消失。
-- **分层保证。** `docs/research/cas-target/q-graphics-geometry.md:21`「等级逐项标注，低等级不升级」。
+- **点值不携带点间信息。** 等距采样的两类失败（遗漏与虚假连线）都源于有限个点值不含点间信息：`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:69`「等距采样有两类失败。」区间扩张给出点间信息：对一列成功求值同时证明了该列上处处有定义且连续，并给出不遗漏的包络。
+- **呈现规则是结构性的。** 只要渲染器“一段一条折线、段间不连线”，不跨排除点就是结构性质，不依赖数值阈值；剪裁可以把一段切成几条折线，但不会把两段连起来。判定不了的就是未判定：`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:113`「也不能因为采样值看起来连续就补上连续性证据」。
+- **原定义域保留。** `casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:23`「约分消去的因子仍是空洞」。送去绘图的必须是用户输入的原表达式，界面不能先化简再绘图，否则空洞消失。
+- **分层保证。** `casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:21`「等级逐项标注，低等级不升级」。
 - **三值像素分类。** 隐式关系的块分类来自 Tupper（2001）的可靠作图方法，未判定块如实显示（见 kalyx 图形域研究的参考文献）。
 - **教学记号。** 空心点与实心点区分区间端点是否属于定义域，是函数图像教学中的通行记号。
 
@@ -375,7 +375,7 @@ sin(1/x)，视窗 [−1, 1]：0 是排除点；0 附近若干列只有包络 [�
 - **Mathematica**：`Exclusions` 选项指定绘图中要排除的位置，`ExclusionsStyle` 指定排除处的画法；文档承认有些间断与奇点检测不到（Wolfram 语言参考，已核对）。这是启发式检测的例子；casξ 的规则相反：连线必须有连续性证明，检测不到就不连。
 - **传统图形计算器**：一位数学教师的博客提到，TI 计算器过去在渐近线处把两侧的点连起来，画出错误的竖线（Honner《When Desmos Fails》，检索摘要，具体型号与固件未核实）。
 - **Desmos**：实际中很少在渐近线处连线，但算法没有公开文档（只有教师博客的观察，未核实）。
-- **kamp 的规则**：`kamp:docs/scope.md:95`「- Pieces of a curve or surface are joined only where continuity is proved.」与应用平台设计的例 2：`docs/architecture/application-platform.md:116`「保留无定义区和间断信息，不能跨渐近线直接连线」。
+- **kamp 的规则**：`kamp:docs/scope.md:95`「- Pieces of a curve or surface are joined only where continuity is proved.」与应用平台设计的例 2：`casxi-build@51cefbdc:docs/architecture/application-platform.md:116`「保留无定义区和间断信息，不能跨渐近线直接连线」。
 
 **接口与结果**
 
@@ -426,7 +426,7 @@ sin(1/x)，视窗 [−1, 1]：0 是排除点；0 附近若干列只有包络 [�
 **功能描述**
 
 - **追踪**：追踪模式下光标沿曲线移动，横坐标按像素或用户设定的步长变化；读数 $(x, f(x))$ 是 kalyx 在精确横坐标上的求值结果，不是从像素或样本读出：`kamp:docs/scope.md:68`「shown as mathematical objects, not read off the pixels」。每一步是一个小作业，最新者胜；上下键在曲线之间切换。
-- **兴趣点**：零点、极值、拐点、交点与渐近线来自 kalyx 0.7 的图形分析（Q3），作为数学对象标在图上，光标可以吸附到它们；“找全”类结果的完整性只对请求的视窗成立：`docs/research/cas-target/q-graphics-geometry.md:24`「只有方法保证找全时才写 `Complete`，并且只对请求的视窗成立」，所以视窗改变后要重新请求。
+- **兴趣点**：零点、极值、拐点、交点与渐近线来自 kalyx 0.7 的图形分析（Q3），作为数学对象标在图上，光标可以吸附到它们；“找全”类结果的完整性只对请求的视窗成立：`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:24`「只有方法保证找全时才写 `Complete`，并且只对请求的视窗成立」，所以视窗改变后要重新请求。
 - **分析命令**：用户选定上下界后请求零点、极值、交点、积分、切线等；结果可以复制到其他区域或存为变量（经 W10 与 W15）。
 
 归属：负责人 2026-11-09 已定（B68）追踪与图例的归属留给分界 ADR。两份研究的读法不同：一份认为追踪状态在 kosmo（交互状态只有一个持有者，与视口同处），另一份认为追踪、拖动与图例在 kamp（语义属于绘图应用）。本节写的是功能与规则，不预设归属。
@@ -442,14 +442,14 @@ f(x) = x^3 − 3x，视窗 [−3, 3]
 f(x) = abs(x) 在 x = 0 处求切线 → 状态 NotDifferentiable，不画切线，显示该状态
 ```
 
-结果取自图形分析的示例：`docs/research/cas-target/q-graphics-geometry.md:228`「零点 -sqrt(3)、0、sqrt(3)（Exact，Complete）」；`docs/research/cas-target/q-graphics-geometry.md:243`「状态 NotDifferentiable（左右导数为 -1 与 1），不返回切线」。
+结果取自图形分析的示例：`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:228`「零点 -sqrt(3)、0、sqrt(3)（Exact，Complete）」；`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:243`「状态 NotDifferentiable（左右导数为 -1 与 1），不返回切线」。
 
 **理论基础**
 
 - **三层求解与完整性。** 图形分析先精确、再证书、最后估计，并回显所用的层；视图的责任是把“层”与“完整性”如实显示，不把 `Estimated` 显示得像 `Exact`。
 - **读数来自求值。** 读数在精确横坐标上求值，避免“图上看起来是 1.99”的误读；读数的保证等级随求值路径。
 - **吸附是确定的几何计算。** 在屏幕空间中找最近的、属于当前视图版本的兴趣点，不涉及数学判定，同一状态与按键序列给出同一结果。
-- **界面与内核的分工。** `docs/research/cas-target/q-graphics-geometry.md:680`「平移、缩放、光标追踪、拖动、滑块与动画节拍，归界面与应用。」
+- **界面与内核的分工。** `casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:680`「平移、缩放、光标追踪、拖动、滑块与动画节拍，归界面与应用。」
 
 **实际应用**
 
@@ -524,7 +524,7 @@ f(x) = a·sin x，滑杆 a ∈ [0, 3]，步长 1/10；用“右”键从 a = 1 �
 
 - **乐观界面与版本对账。** 界面先按本地意图显示，再以文档服务提交后的版本对账；对账以版本戳为准，回声（服务把自己的提交再推回来）不应使滑杆倒退。
 - **手势事务。** 撤销以命令为单位；把一次手势中的多次提交分组成一个撤销项，是编辑器的常见做法。负责人 2026-11-09 已定（B61）：文档级撤销是整份文档一条线性历史，撤销命令送焦点区域。
-- **重算的合并。** 连续参数修改下，只有最新值的结果才有意义；旧值的作业是浪费：`docs/architecture/cas-system-codesign.md:105`「绘图批量采样与连续参数修改」所在一行。负责人 2026-11-09 已定（B63）：与视口有关的派生数据（采样等）由应用在收到过期标记后提交，所以滑杆改变后重新请求采样的是图形所在的应用，不是文档服务。
+- **重算的合并。** 连续参数修改下，只有最新值的结果才有意义；旧值的作业是浪费：`casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:105`「绘图批量采样与连续参数修改」所在一行。负责人 2026-11-09 已定（B63）：与视口有关的派生数据（采样等）由应用在收到过期标记后提交，所以滑杆改变后重新请求采样的是图形所在的应用，不是文档服务。
 
 **实际应用**
 
@@ -633,7 +633,7 @@ kyklo 的几何区域与 kamp 的函数图在同一页：两者都用同一个�
 
 **前置条件**
 
-- 分界 ADR 在 kalyx 0.7 实例化之前：`plans/kalyx-target-scope.md:241`「已与 kamp、kyklo 和金融交互的负责组件（在 0.7 实例化前确定）约定内核与交互的分界」。kosmo 是分界的一方。
+- 分界 ADR 在 kalyx 0.7 实例化之前：`koine@036c1059:plans/kalyx-target-scope.md:241`「已与 kamp、kyklo 和金融交互的负责组件（在 0.7 实例化前确定）约定内核与交互的分界」。kosmo 是分界的一方。
 - 三仓立项：ADR-0029 只建仓、不立项目，三仓的工作启动时按跟踪约定另立项目。路线图复核的立项建议（不是计划）：kamp 在第一个要渲染函数图的 krepi 条目实例化时、且在 `krepi/0.1/F01/T04` 的渲染路径决定之后；kyklo 在 kalyx 0.7 的几何内核工作或 krepi 0.5 的整机流程 2 实例化时，取较早者；krino 在 Lean 版本 ADR 把端口放进 krino 时，或 krepi 0.4「Lean 与形式化工作台」实例化之前，取较早者。
 - 首次发布：SDK 第一层（J01、J02）在编程与证明版；结构化数学版先到时按 A9 的 (a) 提前或过渡。
 - R04 例 2：负责人 2026-11-08 已定的输入是移出 R04；负责人 2026-11-09 已定（B67）产品级的最早时点在锁定 kalyx 0.7 之后，krepi 若把完整验收落在 0.5「1.0 联合验收与整机流程」，则与 krepi 0.5 对齐；不请 kalyx 把绘图前移。
@@ -692,10 +692,10 @@ C 离开该直线：O 与 c 恢复，错误条消失
 
 **理论基础**
 
-- **连续性与确定性不能兼得。** 多输出构造在输入移动时要选“同一个”输出：`docs/research/cas-target/q-graphics-geometry.md:606`「两圆交点、角平分线这类构造有多个输出，输入移动时要选出“同一个”输出。」确定性选取会跳变，连续选取依赖拖动历史（Kortenkamp 1999 的结论，见 kalyx 图形域研究）；kalyx 提供两种纯函数，选哪种由 kyklo 决定。
+- **连续性与确定性不能兼得。** 多输出构造在输入移动时要选“同一个”输出：`casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:606`「两圆交点、角平分线这类构造有多个输出，输入移动时要选出“同一个”输出。」确定性选取会跳变，连续选取依赖拖动历史（Kortenkamp 1999 的结论，见 kalyx 图形域研究）；kalyx 提供两种纯函数，选哪种由 kyklo 决定。
 - **按键拖动是离散路径。** 连续选取把上一状态作为输入，沿路径跟踪分支；按键的步长决定路径的采样密度，步长越大越容易一步跨过判别式为零的位置，kalyx 会报告跨过退化。这是只用按键的设备特有的问题，步长策略由 kyklo 声明、kosmo 执行输入映射。
-- **退化是状态不是错误。** `plans/kalyx-target-scope.md:248` 所在的一项写明精确几何谓词使用精确坐标，退化是带类型的状态。
-- **坐标的翻转在绘图方。** `docs/research/cas-target/q-graphics-geometry.md:638`「屏幕坐标的翻转是绘图方的事，不进入内核。」
+- **退化是状态不是错误。** `koine@036c1059:plans/kalyx-target-scope.md:248` 所在的一项写明精确几何谓词使用精确坐标，退化是带类型的状态。
+- **坐标的翻转在绘图方。** `casxi-build@51cefbdc:docs/research/cas-target/q-graphics-geometry.md:638`「屏幕坐标的翻转是绘图方的事，不进入内核。」
 - **两层依赖图。** 构造内的依赖图归 kyklo，文档值之间的依赖归文档服务；两者的边界决定撤销的粒度与跨视图联动（`kyklo:docs/scope.md:137`「kyklo holds the dependency」所在一项写明它尚未划定）。
 
 **实际应用**
@@ -777,7 +777,7 @@ krino 的证明区域在文档中的部分：它把 krino 给出的目标、诊�
 
 **理论基础**
 
-- **结论的显示本身是可信标示。** `docs/architecture/runtime-integration.md:26`「文档服务核对预绑定 checker 端点与内容/版本摘要，不接受任意进程自填 verified=true」。推论（研究的判断）：徽标必须由可信的一方按文档服务的状态绘制，这与屏幕保留区的规则是同一类问题，只是发生在文档区域内部。
+- **结论的显示本身是可信标示。** `casxi-build@51cefbdc:docs/architecture/runtime-integration.md:26`「文档服务核对预绑定 checker 端点与内容/版本摘要，不接受任意进程自填 verified=true」。推论（研究的判断）：徽标必须由可信的一方按文档服务的状态绘制，这与屏幕保留区的规则是同一类问题，只是发生在文档区域内部。
 - **状态词汇分离。** 编译成功、程序返回 true、CAS 化简成功、没有策略报错与排版式证明模板都不是证明：`krino:docs/scope.md:111`「GUI display never counts as a passed proof, and "program ran" and」；`kyklo:docs/scope.md:107`「- A geometric observation is not a formal proof, and kyklo never presents one」；学习活动中的参考答案或评分也不是（`krino:docs/scope.md:113`「reference answer or score in a learning activity, is not a formal proof」）。
 - **检查器内核与操作系统内核是两回事。** 认证的检查器会话只说明结果从哪里来，不说明逻辑正确（krino 的规则）。
 - **异步文档模型。** Isabelle/PIDE 让证明器在后台持续处理文档的各个版本，前端只显示与当前版本相符的结果（Wenzel，ITP 2014，检索摘要）；casξ 的版本规则与此同构。
@@ -840,7 +840,7 @@ Status       = Elaborated | Compiled | Ran(exit) | Checked(policy)              
 
 数据表区域与数据应用（CAP-06 列表与电子表格、CAP-07 概率与统计的界面）。网格本身是框架的控件（C05：单元格、选区、可见窗口、逐格状态的显示）；本代码是用网格装出来的应用：
 
-- **命名数据列**：列是问题作用域中的列表变量，可被图形、Notes 与公式引用；单元格可以是值或公式，整列可以由列公式定义：`docs/product/capabilities.md:29`「命名数据列、单元格/整列公式、引用和重算、数据捕获、表格与图形共享数据」。
+- **命名数据列**：列是问题作用域中的列表变量，可被图形、Notes 与公式引用；单元格可以是值或公式，整列可以由列公式定义：`casxi-build@51cefbdc:docs/product/capabilities.md:29`「命名数据列、单元格/整列公式、引用和重算、数据捕获、表格与图形共享数据」。
 - **列的类型与元数据**：类型（精确数、近似数、文本、表达式）、单位、缺失值，以及采集数据的质量标记（丢样、断连）。
 - **生成、排序与摘要**：生成序列、排序、按列统计摘要（统计量由 kalyx 计算）。
 - **重算的状态逐格可见**：当前、重算中、过期、错误（循环依赖、类型、量纲）。重算由 krepi 文档服务进行，kosmo 只显示。
@@ -864,7 +864,7 @@ Status       = Elaborated | Compiled | Ran(exit) | Checked(policy)              
 - **电子表格的重算模型。** Excel 把计算分为建依赖树、建计算链、重算三步；输入新数据时把直接与间接依赖标为脏，按计算链重算；单元格直接或间接依赖自身时报告循环引用（Microsoft Learn《Excel Recalculation》，已核对）。casξ 中依赖与重算归 krepi 文档服务（负责人 2026-11-09 已定，B63：纯计算由文档服务按依赖图调度），kosmo 只显示“脏”“重算中”“依赖环”这些状态。
 - **列式的类型化数据。** 一列一个类型与单位，缺失值有明确语义（参与运算时传播、统计时剔除并回显数量），质量标记附在样本上而不是改写数值。
 - **可见窗口。** 只为可见行取数与布局，滚动时按窗口请求，内存与延迟与表的总行数无关；采集数据可能很长，窗口化是必需的，不是优化。
-- **统计不由界面计算。** 能力目录：`docs/product/capabilities.md:30`「统计组件与数据视图只承担交互与显示」。
+- **统计不由界面计算。** 能力目录：`casxi-build@51cefbdc:docs/product/capabilities.md:30`「统计组件与数据视图只承担交互与显示」。
 
 **实际应用**
 
@@ -923,7 +923,7 @@ StatsRequest { columns, kind: OneVar | TwoVar | Regression(model) | Test(kind) }
 
 **功能描述**
 
-CAP-08 金融计算的界面：`docs/product/capabilities.md:31`「资金时间价值求解、摊还表、现金流 NPV/IRR、名义/有效利率换算和日期间隔」。数学内核在 kalyx 0.7 的 N 域（N1 资金时间价值、N2 现金流指标、N3 摊还与折旧、N4 利率换算、N5 债券基础、N6 日期与日计数）；界面只承担交互与显示：`docs/product/capabilities.md:31`「金融应用只承担交互与显示」。kalyx 的研究把应用一侧写成工作表、保存“上一次的五个变量”的寄存器、表格的呈现与输入向导：`docs/research/cas-target/n-finance-dates.md:9`「应用交互归金融应用，包括工作表、保存"上一次的五个变量"的寄存器、表格的呈现和输入向导」。具体是：
+CAP-08 金融计算的界面：`casxi-build@51cefbdc:docs/product/capabilities.md:31`「资金时间价值求解、摊还表、现金流 NPV/IRR、名义/有效利率换算和日期间隔」。数学内核在 kalyx 0.7 的 N 域（N1 资金时间价值、N2 现金流指标、N3 摊还与折旧、N4 利率换算、N5 债券基础、N6 日期与日计数）；界面只承担交互与显示：`casxi-build@51cefbdc:docs/product/capabilities.md:31`「金融应用只承担交互与显示」。kalyx 的研究把应用一侧写成工作表、保存“上一次的五个变量”的寄存器、表格的呈现与输入向导：`casxi-build@51cefbdc:docs/research/cas-target/n-finance-dates.md:9`「应用交互归金融应用，包括工作表、保存"上一次的五个变量"的寄存器、表格的呈现和输入向导」。具体是：
 
 - **资金时间价值求解器**：期数、每期利率、现值、每期付款、终值五个量，给定四个求第五个；付款时点（期初或期末）、每年付款次数与复利次数是显式参数；所解的量的多解（利率可能有零个、一个或两个满足 $i \gt -1$ 的根）全部列出。
 - **现金流**：等间隔现金流的录入（“金额加重复次数”），净现值、内部收益率（全部实根，各带隔离区间）、修正内部收益率与回收期。
@@ -956,8 +956,8 @@ CAP-08 金融计算的界面：`docs/product/capabilities.md:31`「资金时间�
 期初付款时 $\mathit{PMT}$ 一项多乘 $x$， $i = 0$ 时退化为 $\mathit{PV} + n \cdot \mathit{PMT} + \mathit{FV} = 0$。由此：
 
 - 现值、付款与终值在方程中是线性的，直接解出；期数由对数给出，一般不是整数；利率是多项式方程的根。界面要能显示“非整数期数”“无解”“两个解”这些数学状态，它们不是错误。
-- **无隐含约定**：`docs/research/cas-target/n-finance-dates.md:32`「付款时点、付款频率与复利频率、利率口径、日计数、营业日调整、月末规则、回收期的变体都是没有默认值的枚举参数，并在结果中回显。」所以界面要么让使用者显式选择，要么给出可见的默认并在结果中回显所用的值；kalyx 0.7 的退出门同样要求：`plans/kalyx-target-scope.md:247`「现金流符号、期初或期末、频次与多解边界都显式选择或回显；舍入规则记入结果」。
-- **全部根**：`docs/research/cas-target/n-finance-dates.md:22`「多数金融计算器对利率和内部收益率只做迭代，返回找到的一个根」；casξ 的内核给出全部实根，界面要把它们都列出并说明含义。
+- **无隐含约定**：`casxi-build@51cefbdc:docs/research/cas-target/n-finance-dates.md:32`「付款时点、付款频率与复利频率、利率口径、日计数、营业日调整、月末规则、回收期的变体都是没有默认值的枚举参数，并在结果中回显。」所以界面要么让使用者显式选择，要么给出可见的默认并在结果中回显所用的值；kalyx 0.7 的退出门同样要求：`koine@036c1059:plans/kalyx-target-scope.md:247`「现金流符号、期初或期末、频次与多解边界都显式选择或回显；舍入规则记入结果」。
+- **全部根**：`casxi-build@51cefbdc:docs/research/cas-target/n-finance-dates.md:22`「多数金融计算器对利率和内部收益率只做迭代，返回找到的一个根」；casξ 的内核给出全部实根，界面要把它们都列出并说明含义。
 - **舍入是显式步骤**：机构的还款计划往往与闭式公式差几分钱，原因是逐期舍入；按同样的舍入规则重算才能逐行对上，所以舍入规则是界面上的参数，不是隐藏的显示格式。
 
 **实际应用**
@@ -1015,7 +1015,7 @@ TvmRegister（若照 TI）：求解后把五个量写入问题作用域的 tvm.*
 文档中的 Python 单元怎样运行、与文档值怎样交换、输出怎样随版本标注（`kosmo:docs/scope.md:49`「Python editing, execution and an interactive terminal」所在一行）：
 
 - 命令：运行本单元、按文档顺序全部运行、停止、重启会话。
-- 有副作用的单元只在用户运行时运行，不因重绘或变量改变而运行：`docs/architecture/application-platform.md:105`「带副作用的 Python 单元默认手动运行，不能因重绘或变量更新自动重跑」。
+- 有副作用的单元只在用户运行时运行，不因重绘或变量改变而运行：`casxi-build@51cefbdc:docs/architecture/application-platform.md:105`「带副作用的 Python 单元默认手动运行，不能因重绘或变量更新自动重跑」。
 - 与文档值的交换是显式的：显式导入文档值、显式导出为文档值；导出只在作业以 completed 结束时经文档服务提交。
 - 每次运行的输出绑定源版本与导入值的环境版本；源或导入值改变后，输出标为“属于版本 $n$ 的运行”，不自动重跑。
 - 文档保存源内容与明确的结果状态：`kosmo:docs/scope.md:90`「the source content and an explicit result state are saved」。
@@ -1039,8 +1039,8 @@ Python 单元 U1（源 s5）：
 
 - **手动与反应式。** 手动执行的笔记本（Jupyter）会积累隐藏状态：输出与当前源不一致；反应式笔记本（Pluto、marimo）在依赖改变时重算，消除隐藏状态，但对有副作用或耗时的单元代价大。casξ 的规则选的是“默认手动”，再用版本把不一致显式化。
 - **会话。** 解释器进程在多次运行之间保持状态时，运行结果依赖运行历史；每次运行新起进程则慢。需要明确的会话语义与“重启会话”命令。
-- **副作用不回滚。** `docs/architecture/application-platform.md:105`「终止进程不代表自动回滚已发生的写入」。所以停止后的提示要写明“已发生的外部写入不撤回”。
-- **工作进程的权限。** `docs/architecture/runtime-integration.md:34`「Python worker 可获得项目目录、标准流和显式批准的设备服务端点，不获得物理 MMIO 或全局文档写权」。文档值只能经显式导出、由文档服务提交进入文档。
+- **副作用不回滚。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:105`「终止进程不代表自动回滚已发生的写入」。所以停止后的提示要写明“已发生的外部写入不撤回”。
+- **工作进程的权限。** `casxi-build@51cefbdc:docs/architecture/runtime-integration.md:34`「Python worker 可获得项目目录、标准流和显式批准的设备服务端点，不获得物理 MMIO 或全局文档写权」。文档值只能经显式导出、由文档服务提交进入文档。
 
 **实际应用**
 
@@ -1073,7 +1073,7 @@ SessionCommand = Restart | RunAll(order: Document)
 - **结构上保证不自动运行**：Python 作业只由显式命令构造，重绘与重算路径上没有构造 Python 作业的代码，由测试与评审核对。
 - **导出只在 completed 时提交**；取消、失败、超额与过期的作业不发布导出（应用平台设计：取消、失败或过期作业不得继续发布更新）。
 - **会话的寿命**与问题绑定还是与单元绑定，是设计问题；TI 选的是问题级共享状态。研究的推荐是问题级会话加显式的“重启会话”，与 TI 一致，并在单元上显示它运行时所在的会话代次。
-- **引擎无关**：MicroPython 只能是可选的轻量环境，不能满足 CAP-13（`docs/architecture/runtime-integration.md:11` 所在一行），运行模型不依赖它特有的行为。
+- **引擎无关**：MicroPython 只能是可选的轻量环境，不能满足 CAP-13（`casxi-build@51cefbdc:docs/architecture/runtime-integration.md:11` 所在一行），运行模型不依赖它特有的行为。
 - **输出的保存范围**：文档保存源内容与终态；输出是否随文档保存、保存多少，由编程应用实例化时定，研究建议只保存有界的摘要与终态，完整输出是可重建的缓存。
 
 **验证方法**
@@ -1213,7 +1213,7 @@ PTY 上的终端应用（krepi 0.4 之后）：
 
 **理论基础**
 
-- **机制先于语言。** 例 3 只验机制，所以最小程序区域不以语言运行时为前提：它验证的是“作业流、有界输出、两段停止、唯一终态与保存”这些对任何语言都成立的性质；`docs/architecture/application-platform.md:117`「停止按钮先请求取消，超限时终止隔离工作进程」。
+- **机制先于语言。** 例 3 只验机制，所以最小程序区域不以语言运行时为前提：它验证的是“作业流、有界输出、两段停止、唯一终态与保存”这些对任何语言都成立的性质；`casxi-build@51cefbdc:docs/architecture/application-platform.md:117`「停止按钮先请求取消，超限时终止隔离工作进程」。
 - **停止的两段。** 协作取消可能因为 worker 不检查取消而失效，所以要有宽限期后的强杀；两段的状态在视图上可区分，终态唯一（C11、W14）。
 - **宿主与语言分开。** 编程应用是界面，Python 引擎是语言组件；宿主先接测试 worker、以后接 Python，换引擎不改界面（B49）。
 
@@ -1292,8 +1292,8 @@ Lean 工作进程在输出里写“✓ 已证明”
 
 **理论基础**
 
-- **最小权限。** 文档内的计算不需要窗口；把“开窗口”的权力从 worker 拿掉，worker 就伪造不了系统界面，也抢不了焦点；`docs/architecture/runtime-integration.md:34`「Python worker 可获得项目目录、标准流和显式批准的设备服务端点，不获得物理 MMIO 或全局文档写权」。
-- **可信标示在文档区域内部。** 证明结论的显示本身是可信标示：`docs/architecture/runtime-integration.md:26`「不接受任意进程自填 verified=true」；工作进程的画布与文本不能画出与系统徽标相同的样子，区域的边框与标签由宿主画，脚本画不到区域之外。
+- **最小权限。** 文档内的计算不需要窗口；把“开窗口”的权力从 worker 拿掉，worker 就伪造不了系统界面，也抢不了焦点；`casxi-build@51cefbdc:docs/architecture/runtime-integration.md:34`「Python worker 可获得项目目录、标准流和显式批准的设备服务端点，不获得物理 MMIO 或全局文档写权」。
+- **可信标示在文档区域内部。** 证明结论的显示本身是可信标示：`casxi-build@51cefbdc:docs/architecture/runtime-integration.md:26`「不接受任意进程自填 verified=true」；工作进程的画布与文本不能画出与系统徽标相同的样子，区域的边框与标签由宿主画，脚本画不到区域之外。
 - **身份决定权限。** 研究比较过三种政策：工作进程一律不开窗口（与 CAP-13、CAP-22 的通用应用不符）；工作进程经会话授予的窗口 capability 开窗口（文档内的作业也能开窗口，进入伪造界面的威胁面）；按运行身份区分。B52 采纳的是第三种，代价是要把“运行身份”写进应用模型与文档服务，使用者要理解两种入口。
 
 **实际应用**
@@ -1384,7 +1384,7 @@ Rhai 有操作数上限与进度回调（检索摘要），但语法与 TI 和 P
 
 **实际应用**
 
-- **TI-Nspire 的 Lua 小组件**：含脚本的文档可以在 CX II 手持上运行，脚本由电脑上的编辑器编写：`docs/product/capabilities.md:64` 所在一行（TI 参考事实）。casξ 的小组件能力不自动代表兼容 TI Lua API。
+- **TI-Nspire 的 Lua 小组件**：含脚本的文档可以在 CX II 手持上运行，脚本由电脑上的编辑器编写：`casxi-build@51cefbdc:docs/product/capabilities.md:64` 所在一行（TI 参考事实）。casξ 的小组件能力不自动代表兼容 TI Lua API。
 - **PICO-8**：固定画布加固定节拍的脚本环境（手册，检索摘要），是“受限画布加帧时钟”的先例。
 
 **接口与结果**
@@ -1434,7 +1434,7 @@ kosmo 一侧：CanvasHost（C13）校验并光栅化 DrawList；事件经统一�
 
 **功能描述**
 
-- 小组件只读取被授权的变量（同一问题内，按名称或引用），读到的是带版本的快照：`docs/product/capabilities.md:44`「可复用的滑杆、画布、交互实验/仿真页面；脚本读取获准的文档变量并接收事件」。
+- 小组件只读取被授权的变量（同一问题内，按名称或引用），读到的是带版本的快照：`casxi-build@51cefbdc:docs/product/capabilities.md:44`「可复用的滑杆、画布、交互实验/仿真页面；脚本读取获准的文档变量并接收事件」。
 - 事件：被授权变量的改变（按帧合并）、定时拍、获得焦点时的按键、尺寸变化。
 - 没有文件、网络与设备访问；传感器与外设经 krepi 0.5 的受控 I/O SDK 另行授权（权限、时序、停止后安全态）。
 - 受限模式可以停用脚本，限制由 krepi 在服务入口执行（IF-17）；kosmo 显示停用与原因（W16）。
@@ -1509,7 +1509,7 @@ Denied { what, reason: NotGranted | RestrictedMode }
 
 **功能描述**
 
-- **三种东西**：内容模板（不含脚本，例如带滑杆与图形的页面片段）、脚本组件（沙箱中运行的小组件）、原生应用（不是小组件，走应用登记）；`docs/product/capabilities.md:65`「区分内容模板、脚本组件与原生应用」。
+- **三种东西**：内容模板（不含脚本，例如带滑杆与图形的页面片段）、脚本组件（沙箱中运行的小组件）、原生应用（不是小组件，走应用登记）；`casxi-build@51cefbdc:docs/product/capabilities.md:65`「区分内容模板、脚本组件与原生应用」。
 - **安装**：签名包的验证、防回滚与安装事务由 krepi 0.3「安全生命周期」承担（应用、库与小组件的安装卸载事务）；kosmo 显示清单中请求的权限与画布尺寸，用户确认；安装界面在 H12。
 - **文档中的引用**：按身份、版本与内容摘要引用小组件；版本更新时若权限扩大，要求重新授权。
 - **卸载**：文档中的引用变成可见的占位，不静默删除。
@@ -1534,7 +1534,7 @@ Denied { what, reason: NotGranted | RestrictedMode }
 
 **实际应用**
 
-- **TI 的 Widgets**：可复用的文档内容，也可以含脚本；TI 插入时使用其第一页：`docs/product/capabilities.md:65`「是可复用文档内容，也可以含脚本；TI 插入时使用其第一页」。casξ 不照搬“只用第一页”的限制。
+- **TI 的 Widgets**：可复用的文档内容，也可以含脚本；TI 插入时使用其第一页：`casxi-build@51cefbdc:docs/product/capabilities.md:65`「是可复用文档内容，也可以含脚本；TI 插入时使用其第一页」。casξ 不照搬“只用第一页”的限制。
 - **包管理器的事务与锁定**：按摘要锁定依赖、升级时比较权限，是常见做法（一般性质，未逐项核对具体产品）。
 
 **接口与结果**
@@ -1581,7 +1581,7 @@ Placeholder { ref, reason: Uninstalled | PermissionChanged | Incompatible }
 
 **功能描述**
 
-由小组件、滑杆、受限画布、图形、表格与 Notes 组成的交互实验或仿真页（能力目录的“交互实验/仿真页面”）：定时拍驱动的仿真（固定时间步）、可选的传感器或外设输入（经受控 I/O 授权）、结果在画布上显示，或经图形与表格显示（后者需要写入或数据输出通道，见 U16 的写入问题）。它也是 CAP-16 外设控制与实验编程的界面入口：`docs/product/capabilities.md:53`「通过脚本驱动受控 I/O 或扩展控制器，制作数学/科学交互实验」。
+由小组件、滑杆、受限画布、图形、表格与 Notes 组成的交互实验或仿真页（能力目录的“交互实验/仿真页面”）：定时拍驱动的仿真（固定时间步）、可选的传感器或外设输入（经受控 I/O 授权）、结果在画布上显示，或经图形与表格显示（后者需要写入或数据输出通道，见 U16 的写入问题）。它也是 CAP-16 外设控制与实验编程的界面入口：`casxi-build@51cefbdc:docs/product/capabilities.md:53`「通过脚本驱动受控 I/O 或扩展控制器，制作数学/科学交互实验」。
 
 本代码不另设机制：页面由文档区域组合（N 域），事件与授权用 U16，绘制用 C13，滑杆用 C04，节拍用统一帧时钟（W07）。它是这些部件的组合规则与整页的验收。
 
@@ -1649,10 +1649,10 @@ Placeholder { ref, reason: Uninstalled | PermissionChanged | Incompatible }
 
 **功能描述**
 
-CAP-20 学习活动中学生一侧的本地部分：`docs/product/capabilities.md:57`「可分发的交互文档、问题/作答/自检、解题记录」。负责人 2026-11-08 已定的输入把 krepi 0.5「学习活动」拆成「本地作答与自检」（前提只有 CAP-20 产品规格的负责人 ADR）与「教师端与课堂」；本代码只对应前者。界面包含：
+CAP-20 学习活动中学生一侧的本地部分：`casxi-build@51cefbdc:docs/product/capabilities.md:57`「可分发的交互文档、问题/作答/自检、解题记录」。负责人 2026-11-08 已定的输入把 krepi 0.5「学习活动」拆成「本地作答与自检」（前提只有 CAP-20 产品规格的负责人 ADR）与「教师端与课堂」；本代码只对应前者。界面包含：
 
 - **问题区域**：文档中的一种区域，显示题干（文字、公式、图形或几何区域）、作答框（公式编辑控件、选项、坐标点等，题型由 CAP-20 的产品规格定）与提交。
-- **自检**：活动的作者允许时，学生可以核对答案；核对的数学（等价判定、形式谓词）在 kalyx：`plans/kalyx-target-scope.md:374`「以 B8 的等价判定与形式谓词作为作答自检的内核。只登记，不预占版本」。
+- **自检**：活动的作者允许时，学生可以核对答案；核对的数学（等价判定、形式谓词）在 kalyx：`casxi-build@51cefbdc:plans/kalyx-target-scope.md:374`「以 B8 的等价判定与形式谓词作为作答自检的内核。只登记，不预占版本」。
 - **解题记录**：作答的历史与状态随文档保存。
 - **分层与隔离**：作者权限、参考答案、评分规则与作答数据的隔离由 krepi 执行（IF-17）；界面不持有参考答案，只显示核对结果。
 - **不是证明**：`krino:docs/scope.md:113`「reference answer or score in a learning activity, is not a formal proof」；自检“正确”与证明区域的“证明通过”样式不同。
@@ -1677,7 +1677,7 @@ CAP-20 学习活动中学生一侧的本地部分：`docs/product/capabilities.m
 
 **实际应用**
 
-- **TI-Nspire 的问题工具栏**：清除答案、核对答案、插入数学或化学框、格式；“核对答案”只在教师为该问题开启自检模式时可用，开启时可以查看正确答案（TI 的学生问题工具栏页，已核对）。题型的完整清单在另一页，未核对。能力目录也区分作者工具与学生作答：`docs/product/capabilities.md:68` 所在一行（TI 参考事实）。
+- **TI-Nspire 的问题工具栏**：清除答案、核对答案、插入数学或化学框、格式；“核对答案”只在教师为该问题开启自检模式时可用，开启时可以查看正确答案（TI 的学生问题工具栏页，已核对）。题型的完整清单在另一页，未核对。能力目录也区分作者工具与学生作答：`casxi-build@51cefbdc:docs/product/capabilities.md:68` 所在一行（TI 参考事实）。
 - **与 casξ 的差别**：casξ 的自检判定由 kalyx 给出带证据的结论，不只是与参考答案的字面比较；是否像 TI 那样在自检时显示正确答案，由 CAP-20 的产品规格定。
 
 **接口与结果**
@@ -1725,7 +1725,7 @@ AnswerRecord { question, attempts: [(answer, outcome, version)] }   // 随文档
 
 **功能描述**
 
-CAP-17 电脑伴侣中“电脑编辑与预览同类文档”的部分：`docs/product/capabilities.md:54`「电脑编辑/预览同类文档，传输文档/源码/库/数据，截图、打印或报告导出，备份与恢复」。研究的推荐是由同一组 kosmo 应用在主机后端上承担编辑与预览：框架的主机窗口后端与主机预览（I03）使全部应用能在电脑上运行，文档与作业一侧用 krepi 在电脑端的实现（krepi 0.2「R04 交互闭环」中“文档、Job、命令与焦点协议在一种主机 OS 上的后端，作为电脑端集成入口”）。传输、截图与备份是另一个程序，属于电脑端组件，与能力目录的区分一致：`docs/product/capabilities.md:69`「casxi 同样区分传输工具与文档编辑器」。负责人 2026-11-09 已定（B71）：电脑一侧写“电脑端”。
+CAP-17 电脑伴侣中“电脑编辑与预览同类文档”的部分：`casxi-build@51cefbdc:docs/product/capabilities.md:54`「电脑编辑/预览同类文档，传输文档/源码/库/数据，截图、打印或报告导出，备份与恢复」。研究的推荐是由同一组 kosmo 应用在主机后端上承担编辑与预览：框架的主机窗口后端与主机预览（I03）使全部应用能在电脑上运行，文档与作业一侧用 krepi 在电脑端的实现（krepi 0.2「R04 交互闭环」中“文档、Job、命令与焦点协议在一种主机 OS 上的后端，作为电脑端集成入口”）。传输、截图与备份是另一个程序，属于电脑端组件，与能力目录的区分一致：`casxi-build@51cefbdc:docs/product/capabilities.md:69`「casxi 同样区分传输工具与文档编辑器」。负责人 2026-11-09 已定（B71）：电脑一侧写“电脑端”。
 
 本代码是“主机预览从开发工具升为产品交付物”的那一步：写明支持哪些电脑系统、电脑上的文档服务从哪里来、与设备之间怎样交换（IF-16）、哪些能力在电脑上不提供（设备专属的受限模式、采集等）。
 
@@ -1740,8 +1740,8 @@ CAP-17 电脑伴侣中“电脑编辑与预览同类文档”的部分：`docs/p
 
 **理论基础**
 
-- **只替换平台适配。** `docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」。电脑端与设备上的差异只在平台后端，所以电脑端编辑不是另写一个编辑器。
-- **预览不等于设备验收。** `docs/architecture/application-platform.md:119`「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试」。
+- **只替换平台适配。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」。电脑端与设备上的差异只在平台后端，所以电脑端编辑不是另写一个编辑器。
+- **预览不等于设备验收。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「预览通过不能替代 syscall 隔离、设备驱动、内存限制或断电测试」。
 - **交换的往返一致。** IF-16 要求版本、大小与类型校验，断连恢复与往返一致；电脑端与设备读写同一种文档格式，往返的检验在 krepi 0.5「电脑伴侣与交换」。
 
 **实际应用**
@@ -1793,7 +1793,7 @@ DeviceOnly { capability } 占位：采集、受控 I/O、受限模式等在电�
 
 **功能描述**
 
-CAP-15 实验数据采集的界面部分：`docs/product/capabilities.md:52`「传感器发现、采样/触发、校准、单位与时间戳、实时曲线、拟合分析、数据保存/回放」，同一行要求采样丢失、断连与缓冲溢出显式报告。界面包含：
+CAP-15 实验数据采集的界面部分：`casxi-build@51cefbdc:docs/product/capabilities.md:52`「传感器发现、采样/触发、校准、单位与时间戳、实时曲线、拟合分析、数据保存/回放」，同一行要求采样丢失、断连与缓冲溢出显式报告。界面包含：
 
 - **实时显示**：读数（仪表式）、实时曲线与数据表三种视图，采集进行中按帧更新。
 - **带单位的数据列**：采集结果进入问题作用域的数据列（与 U09 同一种列），带单位、时间戳与质量标记（丢样、断连、溢出）。
@@ -1817,13 +1817,13 @@ CAP-15 实验数据采集的界面部分：`docs/product/capabilities.md:52`「�
 **理论基础**
 
 - **质量标记附在样本上，不改写数值。** 丢样不插值、断连不连线：与图形视图“不跨排除点连线”同理，由数据一侧给出断开的段（U03）。
-- **采样准确性不由系统时间证明。** `docs/architecture/application-platform.md:109`「系统单调时间不自动证明采样准确性」；界面显示的时间戳来源（设备时钟或系统时钟）要可见。
+- **采样准确性不由系统时间证明。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:109`「系统单调时间不自动证明采样准确性」；界面显示的时间戳来源（设备时钟或系统时钟）要可见。
 - **模拟源与真实器件分开验证。** 能力目录要求两者分开（CAP-15 的验收落点）；界面上标明数据来自模拟源还是真实器件。
 
 **实际应用**
 
 - **TI-Nspire 的 Vernier DataQuest**：有仪表、图形与表格三个视图；从仪表视图开始采集时切到图形视图并实时更新；采集模式有按时间（Time Based）与手动逐点（Events with Entry，每个点的自变量由用户给出、按 Keep 记录）；支持回放（TI 与 Vernier 的文档与检索摘要，未逐页核对）。TI 的产品页列出与 Go Direct、LabQuest 与 CBR 2 三类传感器的兼容（已核对产品页）。
-- **能力目录的提醒**：不能把某一手持与传感器组合的通过推广到所有组合（`docs/product/capabilities.md:70` 所在一行）。
+- **能力目录的提醒**：不能把某一手持与传感器组合的通过推广到所有组合（`casxi-build@51cefbdc:docs/product/capabilities.md:70` 所在一行）。
 
 **接口与结果**
 
