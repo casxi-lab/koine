@@ -1,0 +1,81 @@
+page	part	location	bytes	task_rows	action	to
+plans/krepi-0.1.md	(页首，含标题)	plans/krepi-0.1.md:1–4	1455	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 阶段目标	plans/krepi-0.1.md:5–14	1574	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 阶段门	plans/krepi-0.1.md:15–44	4704	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 版本检查点	plans/krepi-0.1.md:45–68	7154	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 功能里程碑	plans/krepi-0.1.md:69–80	3426	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 形式化验证里程碑	plans/krepi-0.1.md:81–101	4226	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 组织原则	plans/krepi-0.1.md:102–117	6141	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 共用判据	plans/krepi-0.1.md:118–160	6392	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 依赖	plans/krepi-0.1.md:161–210	3862	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 功能任务	plans/krepi-0.1.md:211–212	17	-	heading only	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/F00 仓库与工程基座	plans/krepi-0.1.md:213–233	43737	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/F01 架构与安全基线（决策）	plans/krepi-0.1.md:234–252	25252	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/F02 启动与平台搬运（QEMU virt 与 Pi 5）	plans/krepi-0.1.md:253–269	30117	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/F03 内核对象核心（新存储与事务模型，按多核设计）	plans/krepi-0.1.md:270–292	48259	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/F04 常驻 root 与 ABI v1	plans/krepi-0.1.md:293–327	33064	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/F05 原生 SDK 与静态运行时	plans/krepi-0.1.md:328–348	7840	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/F06 作业服务与 R03	plans/krepi-0.1.md:349–367	8099	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 形式化验证任务	plans/krepi-0.1.md:368–369	26	-	heading only	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V00 证明工程、CI 门与声明	plans/krepi-0.1.md:370–394	74176	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V01 FDT 有界解析与页表逻辑的规格与精化	plans/krepi-0.1.md:395–408	26127	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V02 对象表的规格与精化	plans/krepi-0.1.md:409–423	18878	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V03 上下文校验的规格与精化	plans/krepi-0.1.md:424–436	13759	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V04 调度预算账本的规格与精化	plans/krepi-0.1.md:437–449	13578	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V05 capability 的规格与精化	plans/krepi-0.1.md:450–462	14031	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V06 IPC 的规格与精化	plans/krepi-0.1.md:463–476	16743	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V07 等待与通知的规格与精化	plans/krepi-0.1.md:477–489	13220	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V08 SVC 分派与装载复验的规格与精化	plans/krepi-0.1.md:490–502	14846	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V09 创建语义的规格与精化	plans/krepi-0.1.md:503–515	14371	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V10 单线程 VM 的规格与精化	plans/krepi-0.1.md:516–528	13663	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	### krepi/0.1/V11 进程生命周期状态机的规格与精化	plans/krepi-0.1.md:529–541	14975	-	heading+link; body moves to the milestone page	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 取消的任务	plans/krepi-0.1.md:542–553	1256	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 功能与证明的对应	plans/krepi-0.1.md:554–591	6360	-	stay	plans/krepi-0.1.md
+plans/krepi-0.1.md	## 推进队列	plans/krepi-0.1.md:592–691	9238	-	stay	plans/krepi-0.1.md
+progress/projects/krepi-0.1.md	(页首，含标题)	progress/projects/krepi-0.1.md:1–8	2630	-	stay	progress/projects/krepi-0.1.md
+progress/projects/krepi-0.1.md	## 里程碑	progress/projects/krepi-0.1.md:9–32	2357	-	stay	progress/projects/krepi-0.1.md
+progress/projects/krepi-0.1.md	## 任务	progress/projects/krepi-0.1.md:33–129	20837	-	heading + one link line per milestone; rows move to the milestone pages	progress/projects/krepi-0.1.md
+progress/projects/krepi-0.1.md	## 版本检查点	progress/projects/krepi-0.1.md:130–141	526	-	stay	progress/projects/krepi-0.1.md
+progress/projects/krepi-0.1.md	## 下一步	progress/projects/krepi-0.1.md:142–160	5049	-	stay	progress/projects/krepi-0.1.md
+progress/projects/krepi-0.1.md	## 待负责人决定	progress/projects/krepi-0.1.md:161–172	6164	-	stay	progress/projects/krepi-0.1.md
+progress/projects/krepi-0.1.md	### 已决定	progress/projects/krepi-0.1.md:173–203	31936	-	stay	progress/projects/krepi-0.1.md
+progress/projects/krepi-0.1.md	## 发现登记	progress/projects/krepi-0.1.md:204–374	191844	-	stay	progress/projects/krepi-0.1.md
+progress/projects/krepi-0.1.md	### 已处置	progress/projects/krepi-0.1.md:375–526	207240	-	stay	progress/projects/krepi-0.1.md
+plans/krepi-0.1.md	krepi/0.1/F00 的节（标题之后）	plans/krepi-0.1.md:214–232	43696	10	move	plans/krepi-0.1-f00.md
+progress/projects/krepi-0.1.md	krepi/0.1/F00 的任务行	progress/projects/krepi-0.1.md:37–46	3489	10	move	progress/projects/krepi-0.1-f00.md
+plans/krepi-0.1.md	krepi/0.1/F01 的节（标题之后）	plans/krepi-0.1.md:235–251	25199	8	move	plans/krepi-0.1-f01.md
+progress/projects/krepi-0.1.md	krepi/0.1/F01 的任务行	progress/projects/krepi-0.1.md:47–54	2173	8	move	progress/projects/krepi-0.1-f01.md
+plans/krepi-0.1.md	krepi/0.1/F02 的节（标题之后）	plans/krepi-0.1.md:254–268	30052	6	move	plans/krepi-0.1-f02.md
+progress/projects/krepi-0.1.md	krepi/0.1/F02 的任务行	progress/projects/krepi-0.1.md:55–60	1901	6	move	progress/projects/krepi-0.1-f02.md
+plans/krepi-0.1.md	krepi/0.1/F03 的节（标题之后）	plans/krepi-0.1.md:271–291	48173	12	move	plans/krepi-0.1-f03.md
+progress/projects/krepi-0.1.md	krepi/0.1/F03 的任务行	progress/projects/krepi-0.1.md:61–72	2333	12	move	progress/projects/krepi-0.1-f03.md
+plans/krepi-0.1.md	krepi/0.1/F04 的节（标题之后）	plans/krepi-0.1.md:294–326	33022	11	move	plans/krepi-0.1-f04.md
+progress/projects/krepi-0.1.md	krepi/0.1/F04 的任务行	progress/projects/krepi-0.1.md:73–83	1159	11	move	progress/projects/krepi-0.1-f04.md
+plans/krepi-0.1.md	krepi/0.1/F05 的节（标题之后）	plans/krepi-0.1.md:329–347	7791	3	move	plans/krepi-0.1-f05.md
+progress/projects/krepi-0.1.md	krepi/0.1/F05 的任务行	progress/projects/krepi-0.1.md:84–86	397	3	move	progress/projects/krepi-0.1-f05.md
+plans/krepi-0.1.md	krepi/0.1/F06 的节（标题之后）	plans/krepi-0.1.md:350–366	8060	2	move	plans/krepi-0.1-f06.md
+progress/projects/krepi-0.1.md	krepi/0.1/F06 的任务行	progress/projects/krepi-0.1.md:87–88	204	2	move	progress/projects/krepi-0.1-f06.md
+plans/krepi-0.1.md	krepi/0.1/V00 的节（标题之后）	plans/krepi-0.1.md:371–393	74126	14	move	plans/krepi-0.1-v00.md
+progress/projects/krepi-0.1.md	krepi/0.1/V00 的任务行	progress/projects/krepi-0.1.md:89–102	3823	14	move	progress/projects/krepi-0.1-v00.md
+plans/krepi-0.1.md	krepi/0.1/V01 的节（标题之后）	plans/krepi-0.1.md:396–407	26058	3	move	plans/krepi-0.1-v01.md
+progress/projects/krepi-0.1.md	krepi/0.1/V01 的任务行	progress/projects/krepi-0.1.md:103–105	1037	3	move	progress/projects/krepi-0.1-v01.md
+plans/krepi-0.1.md	krepi/0.1/V02 的节（标题之后）	plans/krepi-0.1.md:410–422	18831	4	move	plans/krepi-0.1-v02.md
+progress/projects/krepi-0.1.md	krepi/0.1/V02 的任务行	progress/projects/krepi-0.1.md:106–109	828	4	move	progress/projects/krepi-0.1-v02.md
+plans/krepi-0.1.md	krepi/0.1/V03 的节（标题之后）	plans/krepi-0.1.md:425–435	13706	2	move	plans/krepi-0.1-v03.md
+progress/projects/krepi-0.1.md	krepi/0.1/V03 的任务行	progress/projects/krepi-0.1.md:110–111	504	2	move	progress/projects/krepi-0.1-v03.md
+plans/krepi-0.1.md	krepi/0.1/V04 的节（标题之后）	plans/krepi-0.1.md:438–448	13522	2	move	plans/krepi-0.1-v04.md
+progress/projects/krepi-0.1.md	krepi/0.1/V04 的任务行	progress/projects/krepi-0.1.md:112–113	499	2	move	progress/projects/krepi-0.1-v04.md
+plans/krepi-0.1.md	krepi/0.1/V05 的节（标题之后）	plans/krepi-0.1.md:451–461	13982	2	move	plans/krepi-0.1-v05.md
+progress/projects/krepi-0.1.md	krepi/0.1/V05 的任务行	progress/projects/krepi-0.1.md:114–115	283	2	move	progress/projects/krepi-0.1-v05.md
+plans/krepi-0.1.md	krepi/0.1/V06 的节（标题之后）	plans/krepi-0.1.md:464–475	16701	3	move	plans/krepi-0.1-v06.md
+progress/projects/krepi-0.1.md	krepi/0.1/V06 的任务行	progress/projects/krepi-0.1.md:116–118	344	3	move	progress/projects/krepi-0.1-v06.md
+plans/krepi-0.1.md	krepi/0.1/V07 的节（标题之后）	plans/krepi-0.1.md:478–488	13167	2	move	plans/krepi-0.1-v07.md
+progress/projects/krepi-0.1.md	krepi/0.1/V07 的任务行	progress/projects/krepi-0.1.md:119–120	122	2	move	progress/projects/krepi-0.1-v07.md
+plans/krepi-0.1.md	krepi/0.1/V08 的节（标题之后）	plans/krepi-0.1.md:491–501	14783	2	move	plans/krepi-0.1-v08.md
+progress/projects/krepi-0.1.md	krepi/0.1/V08 的任务行	progress/projects/krepi-0.1.md:121–122	306	2	move	progress/projects/krepi-0.1-v08.md
+plans/krepi-0.1.md	krepi/0.1/V09 的节（标题之后）	plans/krepi-0.1.md:504–514	14321	2	move	plans/krepi-0.1-v09.md
+progress/projects/krepi-0.1.md	krepi/0.1/V09 的任务行	progress/projects/krepi-0.1.md:123–124	507	2	move	progress/projects/krepi-0.1-v09.md
+plans/krepi-0.1.md	krepi/0.1/V10 的节（标题之后）	plans/krepi-0.1.md:517–527	13612	2	move	plans/krepi-0.1-v10.md
+progress/projects/krepi-0.1.md	krepi/0.1/V10 的任务行	progress/projects/krepi-0.1.md:125–126	314	2	move	progress/projects/krepi-0.1-v10.md
+plans/krepi-0.1.md	krepi/0.1/V11 的节（标题之后）	plans/krepi-0.1.md:530–540	14910	2	move	plans/krepi-0.1-v11.md
+progress/projects/krepi-0.1.md	krepi/0.1/V11 的任务行	progress/projects/krepi-0.1.md:127–128	530	2	move	progress/projects/krepi-0.1-v11.md

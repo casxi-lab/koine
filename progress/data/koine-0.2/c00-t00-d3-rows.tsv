@@ -1,0 +1,70 @@
+kind	id	location	work	before	after
+milestone	krepi/0.1/F01	progress/projects/krepi-0.1.md:14	IN PROGRESS	架构与安全基线（决策）；T00–T04、T06 已关闭（ADR-0020–ADR-0022、ADR-0034、ADR-0035、ADR-0049），T05、T07 未开工	架构与安全基线（决策）；8 个任务；T00–T04、T06 COMPLETE
+milestone	krepi/0.1/F02	progress/projects/krepi-0.1.md:15	IN PROGRESS	启动与平台搬运（QEMU virt 与 Pi 5）；T00、T01、T04、T05 已关闭，T02 进行中，T03 未开工	启动与平台搬运（QEMU virt 与 Pi 5）；6 个任务；T00、T01、T04、T05 COMPLETE；T02 IN PROGRESS
+milestone	krepi/0.1/F03	progress/projects/krepi-0.1.md:16	IN PROGRESS	内核对象核心（新存储与事务模型，按多核设计）；T07–T09 已关闭，T00 进行中，T01–T06、T10、T11 未开工	内核对象核心（新存储与事务模型，按多核设计）；12 个任务；T07–T09 COMPLETE；T00 IN PROGRESS
+milestone	krepi/0.1/F04	progress/projects/krepi-0.1.md:17	IN PROGRESS	常驻 root 与 ABI v1；T08 已关闭，T00–T07、T09、T10 未开工	常驻 root 与 ABI v1；11 个任务；T08 COMPLETE
+milestone	krepi/0.1/F05	progress/projects/krepi-0.1.md:18	PLANNED	原生 SDK 与静态运行时	原生 SDK 与静态运行时；3 个任务
+milestone	krepi/0.1/F06	progress/projects/krepi-0.1.md:19	PLANNED	作业服务与 R03	作业服务与 R03；2 个任务
+milestone	krepi/0.1/V00	progress/projects/krepi-0.1.md:20	IN PROGRESS	证明工程、CI 门与声明；T00、T05、T06、T07、T09、T12、T13、T15、T16 已关闭，T04、T08、T10、T11、T14 未开工	证明工程、CI 门与声明；14 个任务；T00、T05–T07、T09、T12、T13、T15、T16 COMPLETE
+milestone	krepi/0.1/V01	progress/projects/krepi-0.1.md:21	COMPLETE	FDT 有界解析与页表逻辑的规格与精化；T00–T02 已关闭；退出条件所核的 3 项（main 的门收据、冻结入口的 OPEN、向量对照）见 [关闭记录](../history/krepi/2026-11-28-v01-t01-close.md)	FDT 有界解析与页表逻辑的规格与精化；3 个任务；T00–T02 COMPLETE
+milestone	krepi/0.1/V02	progress/projects/krepi-0.1.md:22	IN PROGRESS	对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；T00 已关闭，T01–T03 未开工	对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；4 个任务；T00 COMPLETE
+milestone	krepi/0.1/V03	progress/projects/krepi-0.1.md:23	IN PROGRESS	上下文校验的规格与精化；T00 已关闭，T01 未开工	上下文校验的规格与精化；2 个任务；T00 COMPLETE
+milestone	krepi/0.1/V04	progress/projects/krepi-0.1.md:24	IN PROGRESS	调度预算账本的规格与精化；T00 已关闭，T01 未开工	调度预算账本的规格与精化；2 个任务；T00 COMPLETE
+milestone	krepi/0.1/V05	progress/projects/krepi-0.1.md:25	PLANNED	capability 的规格与精化	capability 的规格与精化；2 个任务
+milestone	krepi/0.1/V06	progress/projects/krepi-0.1.md:26	PLANNED	IPC 的规格与精化，以及预算转借与单一赢家的组合	IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务
+milestone	krepi/0.1/V07	progress/projects/krepi-0.1.md:27	PLANNED	等待与通知的规格与精化	等待与通知的规格与精化；2 个任务
+milestone	krepi/0.1/V08	progress/projects/krepi-0.1.md:28	PLANNED	SVC 分派与装载复验的规格与精化	SVC 分派与装载复验的规格与精化；2 个任务
+milestone	krepi/0.1/V09	progress/projects/krepi-0.1.md:29	PLANNED	创建语义的规格与精化	创建语义的规格与精化；2 个任务
+milestone	krepi/0.1/V10	progress/projects/krepi-0.1.md:30	PLANNED	单线程 VM 的规格与精化	单线程 VM 的规格与精化；2 个任务
+milestone	krepi/0.1/V11	progress/projects/krepi-0.1.md:31	PLANNED	进程生命周期状态机的规格与精化	进程生命周期状态机的规格与精化；2 个任务
+task	krepi/0.1/F01/T05	progress/projects/krepi-0.1.md:52	PLANNED	队列第 92 位；器件参数取自 kyto 的电源选型 ADR（`kyto/0.1/E00/T02`，ADR-0031、ADR-0036）	器件参数取自 kyto 的电源选型 ADR（`kyto/0.1/E00/T02`，ADR-0031、ADR-0036）
+task	krepi/0.1/F01/T07	progress/projects/krepi-0.1.md:54	PLANNED	队列第 91 位	未开工
+task	krepi/0.1/F02/T03	progress/projects/krepi-0.1.md:58	PLANNED	队列第 80 位；Pi 5 判据经 HIL	Pi 5 判据经 HIL
+task	krepi/0.1/F03/T01	progress/projects/krepi-0.1.md:62	PLANNED	队列第 54 位	未开工
+task	krepi/0.1/F03/T02	progress/projects/krepi-0.1.md:63	PLANNED	队列第 56 位	未开工
+task	krepi/0.1/F03/T03	progress/projects/krepi-0.1.md:64	PLANNED	队列第 58 位	未开工
+task	krepi/0.1/F03/T04	progress/projects/krepi-0.1.md:65	PLANNED	队列第 51 位	未开工
+task	krepi/0.1/F03/T05	progress/projects/krepi-0.1.md:66	PLANNED	队列第 45 位	未开工
+task	krepi/0.1/F03/T06	progress/projects/krepi-0.1.md:67	PLANNED	队列第 48 位	未开工
+task	krepi/0.1/F03/T10	progress/projects/krepi-0.1.md:71	PLANNED	队列第 37 位；预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018）	预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018）
+task	krepi/0.1/F03/T11	progress/projects/krepi-0.1.md:72	PLANNED	队列第 38 位；预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018）	预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018）
+task	krepi/0.1/F04/T00	progress/projects/krepi-0.1.md:73	PLANNED	队列第 65 位	未开工
+task	krepi/0.1/F04/T01	progress/projects/krepi-0.1.md:74	PLANNED	队列第 76 位	未开工
+task	krepi/0.1/F04/T02	progress/projects/krepi-0.1.md:75	PLANNED	队列第 67 位	未开工
+task	krepi/0.1/F04/T03	progress/projects/krepi-0.1.md:76	PLANNED	队列第 70 位	未开工
+task	krepi/0.1/F04/T04	progress/projects/krepi-0.1.md:77	PLANNED	队列第 81 位	未开工
+task	krepi/0.1/F04/T05	progress/projects/krepi-0.1.md:78	PLANNED	队列第 73 位	未开工
+task	krepi/0.1/F04/T06	progress/projects/krepi-0.1.md:79	PLANNED	队列第 75 位	未开工
+task	krepi/0.1/F04/T07	progress/projects/krepi-0.1.md:80	PLANNED	队列第 82 位；锁定 kalyx 的标签提交（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)）	锁定 kalyx 的标签提交（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)）
+task	krepi/0.1/F04/T09	progress/projects/krepi-0.1.md:82	PLANNED	队列第 85 位；调用图与栈上界工具待 OD-K08	调用图与栈上界工具待 OD-K08
+task	krepi/0.1/F04/T10	progress/projects/krepi-0.1.md:83	PLANNED	队列第 78 位	未开工
+task	krepi/0.1/F05/T00	progress/projects/krepi-0.1.md:84	PLANNED	队列第 79 位；OD-K04 已由 [ADR-0034](../../docs/decisions/0034-krepi-process-posix-linux-baseline.md) 决策 13 决定（0.2 的线程运行时建在 newlib 上），本任务不变	OD-K04 已由 [ADR-0034](../../docs/decisions/0034-krepi-process-posix-linux-baseline.md) 决策 13 决定（0.2 的线程运行时建在 newlib 上），本任务不变
+task	krepi/0.1/F05/T01	progress/projects/krepi-0.1.md:85	PLANNED	队列第 84 位；Pi 5 判据经 HIL	Pi 5 判据经 HIL
+task	krepi/0.1/F05/T02	progress/projects/krepi-0.1.md:86	PLANNED	队列第 83 位；Pi 5 判据经 HIL	Pi 5 判据经 HIL
+task	krepi/0.1/F06/T00	progress/projects/krepi-0.1.md:87	PLANNED	队列第 86 位	未开工
+task	krepi/0.1/F06/T01	progress/projects/krepi-0.1.md:88	PLANNED	队列第 87 位；锁定 kalyx `v0.3.0`（KD-33 取 (b)），开工时尚无该标签即停在 D1	锁定 kalyx `v0.3.0`（KD-33 取 (b)），开工时尚无该标签即停在 D1
+task	krepi/0.1/V00/T04	progress/projects/krepi-0.1.md:90	PLANNED	队列第 90 位	未开工
+task	krepi/0.1/V00/T08	progress/projects/krepi-0.1.md:94	PLANNED	队列第 39 位；预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018）	预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018）
+task	krepi/0.1/V00/T10	progress/projects/krepi-0.1.md:96	PLANNED	队列第 89 位	未开工
+task	krepi/0.1/V00/T11	progress/projects/krepi-0.1.md:97	PLANNED	队列第 62 位	未开工
+task	krepi/0.1/V00/T14	progress/projects/krepi-0.1.md:100	PLANNED	队列第 88 位；没有验收依赖，不在活动位，未写开工记录；承接 KD-212（koine 的 DD-22，ADR-0058 决策 3；[计划变更](../history/krepi/2026-11-19-v00-t14-plan-change.md)）	没有验收依赖，不在活动位，未写开工记录；承接 KD-212（koine 的 DD-22，ADR-0058 决策 3；[计划变更](../history/krepi/2026-11-19-v00-t14-plan-change.md)）
+task	krepi/0.1/V02/T01	progress/projects/krepi-0.1.md:107	PLANNED	队列第 43 位	未开工
+task	krepi/0.1/V02/T02	progress/projects/krepi-0.1.md:108	PLANNED	队列第 46 位；差分随机测试试点，是否推广由 0.2 决定	差分随机测试试点，是否推广由 0.2 决定
+task	krepi/0.1/V02/T03	progress/projects/krepi-0.1.md:109	PLANNED	队列第 44 位；须在 `krepi/0.1/V03/T01`、`krepi/0.1/V05/T00`、`krepi/0.1/V06/T00`、`krepi/0.1/V07/T00` 开工之前完成计划复核；承接 KD-275	须在 `krepi/0.1/V03/T01`、`krepi/0.1/V05/T00`、`krepi/0.1/V06/T00`、`krepi/0.1/V07/T00` 开工之前完成计划复核；承接 KD-275
+task	krepi/0.1/V03/T01	progress/projects/krepi-0.1.md:111	PLANNED	队列第 49 位	未开工
+task	krepi/0.1/V04/T01	progress/projects/krepi-0.1.md:113	PLANNED	队列第 52 位	未开工
+task	krepi/0.1/V05/T00	progress/projects/krepi-0.1.md:114	PLANNED	队列第 53 位；D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)）	D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)）
+task	krepi/0.1/V05/T01	progress/projects/krepi-0.1.md:115	PLANNED	队列第 59 位	未开工
+task	krepi/0.1/V06/T00	progress/projects/krepi-0.1.md:116	PLANNED	队列第 55 位；D1 加与 `krepi/0.1/V04/T00` 组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)）	D1 加与 `krepi/0.1/V04/T00` 组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)）
+task	krepi/0.1/V06/T01	progress/projects/krepi-0.1.md:117	PLANNED	队列第 60 位	未开工
+task	krepi/0.1/V06/T02	progress/projects/krepi-0.1.md:118	PLANNED	队列第 63 位	未开工
+task	krepi/0.1/V07/T00	progress/projects/krepi-0.1.md:119	PLANNED	队列第 57 位	未开工
+task	krepi/0.1/V07/T01	progress/projects/krepi-0.1.md:120	PLANNED	队列第 61 位	未开工
+task	krepi/0.1/V08/T00	progress/projects/krepi-0.1.md:121	PLANNED	队列第 64 位；验收依赖加 `krepi/0.1/V04/T00`，D1 加与它的组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)）	验收依赖加 `krepi/0.1/V04/T00`，D1 加与它的组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)）
+task	krepi/0.1/V08/T01	progress/projects/krepi-0.1.md:122	PLANNED	队列第 77 位	未开工
+task	krepi/0.1/V09/T00	progress/projects/krepi-0.1.md:123	PLANNED	队列第 66 位；D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)）；D1 加与 `krepi/0.1/V04/T00` 组合层对齐的一句、前一句改写为有限步序列，验收依赖加该任务（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)）	D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)）；D1 加与 `krepi/0.1/V04/T00` 组合层对齐的一句、前一句改写为有限步序列，验收依赖加该任务（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)）
+task	krepi/0.1/V09/T01	progress/projects/krepi-0.1.md:124	PLANNED	队列第 68 位	未开工
+task	krepi/0.1/V10/T00	progress/projects/krepi-0.1.md:125	PLANNED	队列第 69 位；D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句，照改后的 vm 契约冻结（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)）	D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句，照改后的 vm 契约冻结（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)）
+task	krepi/0.1/V10/T01	progress/projects/krepi-0.1.md:126	PLANNED	队列第 71 位	未开工
+task	krepi/0.1/V11/T00	progress/projects/krepi-0.1.md:127	PLANNED	队列第 72 位；D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)）；D1 加与 `krepi/0.1/V04/T00` 组合层对齐的一句、前一句改写为有限步序列，验收依赖加该任务与 `krepi/0.1/V06/T00`（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)）	D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)）；D1 加与 `krepi/0.1/V04/T00` 组合层对齐的一句、前一句改写为有限步序列，验收依赖加该任务与 `krepi/0.1/V06/T00`（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)）
+task	krepi/0.1/V11/T01	progress/projects/krepi-0.1.md:128	PLANNED	队列第 74 位	未开工
