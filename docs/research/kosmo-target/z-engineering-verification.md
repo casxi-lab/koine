@@ -66,13 +66,13 @@ Z 域是横切域。它不交付用户能力，而是规定 kosmo 怎样组织�
 
 - **只认托管 CI 的收据。** kosmo 的门与判据只认托管 runner `ubuntu-24.04-arm` 上 required 检查 `cargo xtask check` 的运行（[kosmo 交付计划的护栏](../../../plans/kosmo.md#护栏) 第 4 条），自 0.4 的 V00 起另有托管形式化作业的 fresh 运行。本机运行只用于迭代，结果写“本机核对”。现行 CI 只有一个作业：`kosmo:.github/workflows/check.yml:17`「runs-on: ubuntu-24.04-arm」。
 - **设备证据归 krepi。** 负责人 2026-11-09 已定（B07）：设备上的结果由 krepi 的 CI 与 HIL 收据证明，在 kosmo 的检查点记录中引用，不作 kosmo 的判据；kosmo 交付固定提交、一致性套件与联合验收输入。kosmo 现行公开文字已有同一分界：`kosmo:CONTRIBUTING.md:114`「the joint tests that connect the real CAS and kosmo belong to」，按 B39 改写为“与 crates.io 锁定的 kalyx 一起跑的主机集成测试属于 kosmo，连 krepi 服务或设备的联合测试属于 krepi”。
-- **判据有限、可判定。** 场景、语料、种子数、穷举范围、放行清单与负例清单都以“清单文件 @ 提交，共 N 项”冻结：`docs/governance/task-scoping.md:18`「判据不使用“完整”“全部适用”“所有”“持续”“直到”“不遗漏”“任意”这类开放词」。用例数与金样数不是进度：`docs/governance/task-scoping.md:36`「测试数量、记录数量、绑定输入数量和其他自定义指标都不算进度」。
+- **判据有限、可判定。** 场景、语料、种子数、穷举范围、放行清单与负例清单都以“清单文件 @ 提交，共 N 项”冻结：`casxi-build@51cefbdc:docs/governance/task-scoping.md:18`「判据不使用“完整”“全部适用”“所有”“持续”“直到”“不遗漏”“任意”这类开放词」。用例数与金样数不是进度：`casxi-build@51cefbdc:docs/governance/task-scoping.md:36`「测试数量、记录数量、绑定输入数量和其他自定义指标都不算进度」。
 - **测试与时间无关。** 截止经注入的时钟读取，作业的先后由可控的测试后端安排，测试不用睡眠或墙钟决定次序（护栏 8）。所以 CI 中没有墙钟阈值；时间只在固定主机上记录，或由 krepi 的 HIL 在设备上测量。
 - **检查只发现误加的依赖。** 本域的机械检查（布局、来源、放行、许可、纯核心、std 路径）都假定提交者不是对手：它们发现误加的依赖与写法，防不了构建脚本、过程宏、仓库外的配置与环境变量有意隐藏的改动（[kosmo 交付计划的“仓库内部布局与拆仓触发”](../../../plans/kosmo.md#仓库内部布局与拆仓触发) 写明了这一局限）。
-- **等级按角色。** `plans/krepi.md:188`「等级按组件的角色定，不按所在仓库定。」kosmo 的等级表见 Z06；可信核心以外的组件取 A0–A1。
+- **等级按角色。** `casxi-build@51cefbdc:plans/krepi.md:188`「等级按组件的角色定，不按所在仓库定。」kosmo 的等级表见 Z06；可信核心以外的组件取 A0–A1。
 - **共用判据。** 设计定，随 ADR-0033 审阅：版本计划可以引用七条共用判据（[kosmo 交付计划的“任务行与执行”](../../../plans/kosmo.md#任务行与执行)），与本域的对应是：场景与视图模型（VM）用 Z11 的事件脚本与 Z10 的第一层金样；金样（GD）用 Z10 的治理；版本与旧结果（VS）用 Z09 的有界穷举；资源边界（RB）用恰在上限与超出上限的用例，计数金样见 Z14；依赖与资产（DP）用 Z01、Z03 的检查；kalyx 升级（KX）的语料重放见 E12；地基的调用者（UC）用 `kosmo-testkit` 的调用探针（`kosmo/0.1/F06/T04` D5）。
 - **公开仓库的写法。** kosmo 的文档与注释不写计划的任务、接口、能力、阶段编号与代码，不写私有仓库名；金样的审查结论、模糊测试的发现与评审历史只记在 casxi-build：`kosmo:AGENTS.md:30-32`「Keep milestone, task, proposal and decision numbers, capability and interface codes, stage codes, agent narratives, review histories and evidence ledgers in the project's coordination records outside this repository.」
-- **时间预算。** 负责人 2026-11-09 已定（B17）：`cargo xtask check` 在托管 runner 上目标 10 min、上限 20 min，超过上限的 80% 时登记发现；接近上限时先减模糊测试与有界穷举的组数、加缓存，要拆作业或加 required 检查时由负责人批准，在同一 PR 改规则集（设计定，随 ADR-0033 审阅）。参照：krepi 为快速线写的上限是 `plans/krepi.md:215`「与非形式化快速线一起不超过 20 min」。
+- **时间预算。** 负责人 2026-11-09 已定（B17）：`cargo xtask check` 在托管 runner 上目标 10 min、上限 20 min，超过上限的 80% 时登记发现；接近上限时先减模糊测试与有界穷举的组数、加缓存，要拆作业或加 required 检查时由负责人批准，在同一 PR 改规则集（设计定，随 ADR-0033 审阅）。参照：krepi 为快速线写的上限是 `casxi-build@51cefbdc:plans/krepi.md:215`「与非形式化快速线一起不超过 20 min」。
 - **版本的读法。** 与 krepi 0.4、kalyx 0.7 配对的两版次序浮动（负责人 2026-11-09 已定，B05），在目标全集中以“编程与证明版”“结构化数学版”标识；本域只有 Z21 的完整部分落在编程与证明版，下文写作“编程与证明版（暂记 0.6）”。
 
 ## 子功能
@@ -115,7 +115,7 @@ publish = false
 
 - 分层架构的编译期依赖只向下。KDE Frameworks 的分层（Tier）就是这条规则：Tier 1 只依赖 Qt 与系统库，Tier 2 只依赖 Tier 1 与更低层，层号写在每个框架的元数据里。kosmo 的布局表是同一规则加机械执行。
 - 进程边界与 crate 边界对齐：客户端与服务器只经协议 crate 交换数据，`framework/` 不依赖服务器 crate，从依赖图上保证应用调用不到合成器内部。
-- 纯核心加外壳：决策逻辑写成 `no_std`、无 `unsafe`、无内部可变性、无外部依赖的状态机，I/O、线程与平台调用放在外壳。ADR-0019 写明这是以后升级的前提：`docs/decisions/0019-krepi-layout-tiers-checkpoints.md:22`「Aeneas 只对不用内部可变性、不用 `unsafe` 的程序消掉内存推理」。kosmo 只做到 A2、不提取 Rust，纯核心规则在 kosmo 中代替 krepi 的护栏 6（可证明的 Rust 子集）。
+- 纯核心加外壳：决策逻辑写成 `no_std`、无 `unsafe`、无内部可变性、无外部依赖的状态机，I/O、线程与平台调用放在外壳。ADR-0019 写明这是以后升级的前提：`casxi-build@51cefbdc:docs/decisions/0019-krepi-layout-tiers-checkpoints.md:22`「Aeneas 只对不用内部可变性、不用 `unsafe` 的程序消掉内存推理」。kosmo 只做到 A2、不提取 Rust，纯核心规则在 kosmo 中代替 krepi 的护栏 6（可证明的 Rust 子集）。
 - “两级放行”的理由：只按工作区放行时，同一工作区内任何 crate 都能直接用清单中的任何包（例如数学 crate 直接用主机窗口库而不被发现）；只按 crate 放行时，上游加的传递依赖只在锁文件里出现，没有入库的清单可审。两级合起来，层能用哪些外部包由表直接规定，传递闭包的变化在一个文件的 diff 中出现。
 
 **实际应用**
@@ -137,9 +137,9 @@ publish = false
 **前置条件**
 
 - 负责人已定的方向 5 与 A7 的 (b)、子项 (b)（见域概览）；工作区内的层、检查项与拆仓触发是推荐默认，设计定，随 ADR-0033 审阅（ADR-0033 决策 21）。
-- 依赖规则的改写：ADR-0030 的原文 `docs/decisions/0030-kosmo-project.md:57`「不用 git 与 path 依赖」中的 path 一项由 ADR-0033 取消，改为“仓库内 crate 之间按布局表用 path 依赖，外部只用 crates.io 上精确锁定的包，不用 git 依赖与仓库外的 path，不依赖 krepi 的 crate”。
+- 依赖规则的改写：ADR-0030 的原文 `casxi-build@51cefbdc:docs/decisions/0030-kosmo-project.md:57`「不用 git 与 path 依赖」中的 path 一项由 ADR-0033 取消，改为“仓库内 crate 之间按布局表用 path 依赖，外部只用 crates.io 上精确锁定的包，不用 git 依赖与仓库外的 path，不依赖 krepi 的 crate”。
 - 检查入口与规则集：`check.yml` 的作业名与规则集由 `krepi/0.1/F00/T02` 设定，kosmo 的任务可以加步骤，不改作业名与规则集。
-- xtask 的依赖：收据改用 `serde_json` 是 krepi 发现登记 KD-27 的 kosmo 一半（`progress/projects/krepi-0.1.md:178`「kosmo：由 `kosmo/0.1/F00/T04` D5 处置」），由该判据承担；研究估计 layout 与 deps 两步另要 TOML 解析，纯核心扫描要语法树解析（版本取与 krepi 相同的精确版本），以开工记录为准。
+- xtask 的依赖：收据改用 `serde_json` 是 krepi 发现登记 KD-27 的 kosmo 一半（`casxi-build@51cefbdc:progress/projects/krepi-0.1.md:178`「kosmo：由 `kosmo/0.1/F00/T04` D5 处置」），由该判据承担；研究估计 layout 与 deps 两步另要 TOML 解析，纯核心扫描要语法树解析（版本取与 krepi 相同的精确版本），以开工记录为准。
 - 没有跨项目阻挡项。
 
 **工程要点**
@@ -150,7 +150,7 @@ publish = false
 - **字面路径不出工作区**：符号链接与 `include!`、`include_bytes!`、`include_str!`、`#[path]` 的字面路径不出所在工作区（K7）；`.cargo/config.toml` 只含 `xtask` 一个别名（K8），因为 `[source]` 替换会让代码换来源而 `Cargo.lock` 不变。
 - **调用探针为 0**：非测试构建中探针代码为 0，由布局检查的一个负例核对（`kosmo/0.1/F06/T04` D5）；纯核心 crate 不加探针。
 - **时间**：静态步骤与离线解析是秒级（推断，未实测）；主要成本在逐工作区的 fmt、clippy 与 test 和导出 crate 在两个工作区各编译一次。开工记录冻结每个工作区的用时观察值（`kosmo/0.1/F00/T00` D5）。
-- **相关的未决小项**：krepi 发现登记的 KD-42（九个仓库的提交钩子按字节计标题长度，与检查按字符计不一致，`progress/projects/krepi-0.1.md:191`「下一个改动提交钩子的任务，九个仓库的钩子一起改」）与 KD-48（CodeQL 默认设置在 x64 runner 上运行，`progress/projects/krepi-0.1.md:196`「负责人决定：改 CodeQL 默认设置的 runner，或在计划中写明例外」）都触及 kosmo 的检查入口；前者随第一个改动提交钩子的任务办理，后者等负责人决定，都不在 0.1 的任务行中。
+- **相关的未决小项**：krepi 发现登记的 KD-42（九个仓库的提交钩子按字节计标题长度，与检查按字符计不一致，`casxi-build@51cefbdc:progress/projects/krepi-0.1.md:191`「下一个改动提交钩子的任务，九个仓库的钩子一起改」）与 KD-48（CodeQL 默认设置在 x64 runner 上运行，`casxi-build@51cefbdc:progress/projects/krepi-0.1.md:196`「负责人决定：改 CodeQL 默认设置的 runner，或在计划中写明例外」）都触及 kosmo 的检查入口；前者随第一个改动提交钩子的任务办理，后者等负责人决定，都不在 0.1 的任务行中。
 
 **验证方法**
 
@@ -205,7 +205,7 @@ kamp 立项后要用框架的坐标平面控件。这是 T1：kosmo 当时版本
 - egui_plot 于 2024-07-15 从 egui 仓库拆到独立仓库，crate 名不变、版本线延续。
 - gpui 从约 260 个成员的应用单仓对外发布：内部 crate 以 `gpui_` 前缀改名发布，上游分叉以 `zed-` 前缀加预发布后缀发布（推断：对外发布一个框架要发布它的整个内部依赖闭包，通用名要改）。所以 kosmo 的 crate 从一开始就用 `kosmo-` 前缀。
 - rust-lang/rust 的外部仓库有三种接入方式：crates.io、git 或 josh 子树、submodule；rust-analyzer 等用 josh 双向同步，是“拆出之后仍要在大仓库保留副本”的做法。rust-analyzer 的内部 crate 以 `ra_ap_` 前缀每周发布，是“为外部消费者发布内部 crate 而不拆仓”的极端做法。
-- krepi 的拆仓触发是同一写法：`plans/krepi.md:33`「下列任一条成立时登记一条发现，在最近的阶段边界复核拆仓，结论写成新的 ADR。」kosmo 的 T1、T4、T5、T6 与它同类，T2、T3、T7 是桌面与框架项目特有的分化原因（KDE 的发布节奏、Zed 与 COSMIC 的逐 crate 许可差异、协议稳定）。
+- krepi 的拆仓触发是同一写法：`koine@036c1059:plans/krepi.md:33`「下列任一条成立时登记一条发现，在最近的阶段边界复核拆仓，结论写成新的 ADR。」kosmo 的 T1、T4、T5、T6 与它同类，T2、T3、T7 是桌面与框架项目特有的分化原因（KDE 的发布节奏、Zed 与 COSMIC 的逐 crate 许可差异、协议稳定）。
 - Ladybird 从 SerenityOS 分出之后放宽了“不用外部库”的政策：应用需要母项目依赖规则不允许的东西，是分仓的一类原因；研究另提过“框架核心与框架组件不拆开、桌面环境在接口稳定之前不拆”的建议，与 T1、T4 的次序一致。
 
 **接口与结果**
@@ -223,7 +223,7 @@ kamp 立项后要用框架的坐标平面控件。这是 T1：kosmo 当时版本
 
 **工程要点**
 
-- 布局从第一天起就按“一个工作区可以整体搬走”写：三个工作区各有锁文件，导出 crate 零外部依赖，内部依赖带 `version = "=<统一版本>"`（K4、K12），所以任何时候都可以对外发布，拆出时依赖不用改写。这与 ADR-0019 对 krepi 布局的判断一致：`docs/decisions/0019-krepi-layout-tiers-checkpoints.md:98`「布局已经可以整体搬走」。
+- 布局从第一天起就按“一个工作区可以整体搬走”写：三个工作区各有锁文件，导出 crate 零外部依赖，内部依赖带 `version = "=<统一版本>"`（K4、K12），所以任何时候都可以对外发布，拆出时依赖不用改写。这与 ADR-0019 对 krepi 布局的判断一致：`casxi-build@51cefbdc:docs/decisions/0019-krepi-layout-tiers-checkpoints.md:98`「布局已经可以整体搬走」。
 - crates.io 的占名不能靠空 crate；第一批可发布 crate 的首次发布要有真实内容。2026-11-08 查询时 `kosmo` 与 `kosmo-sdk` 两个名字都不存在（读数会变）。
 - 发布按工作区自底向上（`display/` → `framework/` → `desktop/`）；`cargo publish --workspace` 按依赖次序发布，但发布不是原子的，中途失败时以同一版本补发未发布的 crate。
 - 新仓库的固定成本：新的产品名与公开授权、Project 与跟踪、检查入口、CI 与规则集，以及每次跨仓改动的成对 PR；复核 ADR 要把这些写进代价。
@@ -267,7 +267,7 @@ Z03 管进入 kosmo 的每一个外部包与资产：
 
 - 供应链检查的四类（cargo-deny 的划分）：licenses、bans（指定的包与重复）、advisories（安全公告、无人维护与已撤回）与 sources（来源）。前三类与来源检查只依赖锁文件与 `cargo metadata`，可以离线、确定地执行，适合 required 检查；安全公告随公告库变化，结果随时间变，不宜进 required 检查。
 - SPDX 许可表达式按语义求值：AND 取全部，OR 取任一，`WITH` 例外单独放行。许可字段是包作者的自述，检查不核对实际文件。
-- 声明义务：MIT、BSD 与 Apache-2.0 都要求分发时附版权声明与许可文本，Apache-2.0 另有 NOTICE。kosmo 以源码发布，二进制随 krepi 的镜像分发，而 krepi 的规则是 `plans/krepi.md:9`「第三方代码保留原许可并附声明」；研究因此建议 kosmo 能产出一份第三方声明（程序输出或 xtask 生成的声明文件），供 krepi 的镜像使用。目标全集目前没有为它单列部分。
+- 声明义务：MIT、BSD 与 Apache-2.0 都要求分发时附版权声明与许可文本，Apache-2.0 另有 NOTICE。kosmo 以源码发布，二进制随 krepi 的镜像分发，而 krepi 的规则是 `koine@036c1059:plans/krepi.md:9`「第三方代码保留原许可并附声明」；研究因此建议 kosmo 能产出一份第三方声明（程序输出或 xtask 生成的声明文件），供 krepi 的镜像使用。目标全集目前没有为它单列部分。
 - OFL-1.1 的条件：字体不得单独出售；可以与软件捆绑、再分发或随软件出售，条件是每份副本附版权声明与许可；修改版不得使用保留字体名；字体无论是否修改都只能以 OFL 分发；许可不及于用字体制作的文档。“只用不改动的文件、不子集化”避开了保留字体名的问题；OFL FAQ 对“在程序中捆绑一个子集”的说法研究没有找到原文（未核对）。
 
 **实际应用**
@@ -286,7 +286,7 @@ Z03 管进入 kosmo 的每一个外部包与资产：
 **前置条件**
 
 - 负责人已定的 B16、B19–B22（见上文）；放行与许可规则写在 [kosmo 交付计划的“依赖与供应链”](../../../plans/kosmo.md#依赖与供应链)。
-- 选库是负责人的事：`docs/governance/task-scoping.md:34`「需要负责人做产品或技术选型（引擎、库、框架、对外交换格式、验收阈值）」。所以新的直接依赖只经两条路进来：决策任务的 ADR 选定，或某个任务行点名；其他任务需要新包时按 TS-07 停下交负责人。
+- 选库是负责人的事：`casxi-build@51cefbdc:docs/governance/task-scoping.md:34`「需要负责人做产品或技术选型（引擎、库、框架、对外交换格式、验收阈值）」。所以新的直接依赖只经两条路进来：决策任务的 ADR 选定，或某个任务行点名；其他任务需要新包时按 TS-07 停下交负责人。
 - Z01 的布局表（放行项与放行清单的位置）。
 
 **工程要点**
@@ -318,7 +318,7 @@ Z03 管进入 kosmo 的每一个外部包与资产：
 
 **功能描述**
 
-Z04 让 kosmo 在 krepi 上的可移植性变成可审的数据：一张入库的 std 接口放行表，列出要在 krepi 上运行的 kosmo crate 用到的标准库路径（模块、类型、函数与 trait），检查拒绝表外的路径；同一张表作为 IF-21（用户态标准库与工具链）的需求登记交给 krepi。负责人 2026-11-09 已定（B23）：放行表在与 krepi 0.2 配对的设备首版的前一版设立，即 0.3，同时作为 IF-21 的需求登记。IF-21 的范围见 `docs/architecture/interfaces.md:31`「Rust `std`、libc/libm、C++ 库/ABI runtime」。
+Z04 让 kosmo 在 krepi 上的可移植性变成可审的数据：一张入库的 std 接口放行表，列出要在 krepi 上运行的 kosmo crate 用到的标准库路径（模块、类型、函数与 trait），检查拒绝表外的路径；同一张表作为 IF-21（用户态标准库与工具链）的需求登记交给 krepi。负责人 2026-11-09 已定（B23）：放行表在与 krepi 0.2 配对的设备首版的前一版设立，即 0.3，同时作为 IF-21 的需求登记。IF-21 的范围见 `casxi-build@51cefbdc:docs/architecture/interfaces.md:31`「Rust `std`、libc/libm、C++ 库/ABI runtime」。
 
 表按用途分三类：
 
@@ -334,8 +334,8 @@ Z04 让 kosmo 在 krepi 上的可移植性变成可审的数据：一张入库�
 
 **理论基础**
 
-- 一个目标平台上的 `std` 是一组能力，不是全有或全无：krepi 0.1 的 SDK 切片不含线程，`plans/krepi-0.1.md:343`「线程、pthread 与动态 TLS（目标全集 0.2「线程化运行时、熵与挂钟」）」写在它的“不含”列。kosmo 用到的每条路径都是对 krepi 的一条需求；把它们列出来，需求就有了冻结的清单，而不是在集成时一次性暴露。
-- 不伪装目标：`docs/architecture/standard-library-support.md:119`「不得仅为让依赖编译而伪装 Linux target。」依赖要能在 krepi 的用户态 target 上真实构建，所以表与交叉构建是同一件事的两面：表管 kosmo 自己的源码，交叉构建管依赖。
+- 一个目标平台上的 `std` 是一组能力，不是全有或全无：krepi 0.1 的 SDK 切片不含线程，`casxi-build@51cefbdc:plans/krepi-0.1.md:343`「线程、pthread 与动态 TLS（目标全集 0.2「线程化运行时、熵与挂钟」）」写在它的“不含”列。kosmo 用到的每条路径都是对 krepi 的一条需求；把它们列出来，需求就有了冻结的清单，而不是在集成时一次性暴露。
+- 不伪装目标：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:119`「不得仅为让依赖编译而伪装 Linux target。」依赖要能在 krepi 的用户态 target 上真实构建，所以表与交叉构建是同一件事的两面：表管 kosmo 自己的源码，交叉构建管依赖。
 - 先清点、后设门：放行表在 0.1 就设，代价是框架代码频繁变化时反复改表；在设备首版的前一版设，清点一次即可、离设备集成足够近，表能反映真实需要（研究的理由，B23 采纳）。
 
 **实际应用**
@@ -398,7 +398,7 @@ Z05 规定 kosmo 用哪个编译器与工具版本、怎样升级。负责人 20
 
 **实际应用**
 
-- krepi 的门输入把工具链清单列在内：`plans/krepi.md:30`「工具链清单（`rust-toolchain.toml` 与 `krepi/0.1/F00/T01` 的按宿主工具链清单文件）」；Lean 的版本由 krepi 固定，`plans/krepi.md:227`「Lean v4.35.0（下限 ≥4.32.2 不变」，理由是 `plans/krepi.md:227`「v4.32.2 于 2026-07-28 发布，修复 kernel soundness 问题 #14576」。
+- krepi 的门输入把工具链清单列在内：`koine@036c1059:plans/krepi.md:30`「工具链清单（`rust-toolchain.toml` 与 `krepi/0.1/F00/T01` 的按宿主工具链清单文件）」；Lean 的版本由 krepi 固定，`casxi-build@51cefbdc:plans/krepi.md:227`「Lean v4.35.0（下限 ≥4.32.2 不变」，理由是 `casxi-build@51cefbdc:plans/krepi.md:227`「v4.32.2 于 2026-07-28 发布，修复 kernel soundness 问题 #14576」。
 - kalyx 发布的最低版本即 1.99，与 krepi、kosmo 一致；kosmo 先行升级会使 krepi 集成时出现两个编译器。
 - rustup 以仓库根的 `rust-toolchain.toml` 固定通道、组件与目标，进入目录即切换工具链（The rustup book，Overrides 一节，https://rust-lang.github.io/rustup/overrides.html，未在线核对）；这是三仓共用的机制。
 - 大型项目自带或锁定 Rust 工具链，升级作为单独的变更评审，例如 Chromium 从源码构建并锁定自己用的 Rust 工具链（未核对）。
@@ -437,7 +437,7 @@ Z05 规定 kosmo 用哪个编译器与工具版本、怎样升级。负责人 20
 
 **功能描述**
 
-Z06 给 kosmo 的每个组件定验证等级，写明在哪里登记、标签说明怎样写。等级的定义取 krepi 交付计划的 [验证分级](../../../plans/krepi.md#验证分级)：A0 测试；A1 契约，按 `docs/decisions/0019-krepi-layout-tiers-checkpoints.md:40`「A1 契约：`requirements.md` 与 `contract.md`、契约测试与负例、对不可信输入的模糊测试」；A2 可执行规格，按 `plans/krepi.md:194`「可执行的 Lean 状态机、声明式性质层、每条需求一条正例与一条反例的规格测试定理、向量重放」；A3 精化与 A4 组合在 kosmo 不登记。定级按角色：`plans/krepi.md:188`「等级按组件的角色定，不按所在仓库定。」
+Z06 给 kosmo 的每个组件定验证等级，写明在哪里登记、标签说明怎样写。等级的定义取 krepi 交付计划的 [验证分级](../../../plans/krepi.md#验证分级)：A0 测试；A1 契约，按 `casxi-build@51cefbdc:docs/decisions/0019-krepi-layout-tiers-checkpoints.md:40`「A1 契约：`requirements.md` 与 `contract.md`、契约测试与负例、对不可信输入的模糊测试」；A2 可执行规格，按 `casxi-build@51cefbdc:plans/krepi.md:194`「可执行的 Lean 状态机、声明式性质层、每条需求一条正例与一条反例的规格测试定理、向量重放」；A3 精化与 A4 组合在 kosmo 不登记。定级按角色：`casxi-build@51cefbdc:plans/krepi.md:188`「等级按组件的角色定，不按所在仓库定。」
 
 kosmo 的等级表写在 [kosmo 交付计划的“验证分级”](../../../plans/kosmo.md#验证分级)：
 
@@ -453,15 +453,15 @@ kosmo 的等级表写在 [kosmo 交付计划的“验证分级”](../../../plan
 
 **理论基础**
 
-- 按角色定级的理由：等级反映组件对什么性质负责，而不是代码在哪里。kosmo 的显示服务器负责输入路由、焦点与可信标示，属于 GUI 的可信基；krepi 的规则是 `docs/decisions/0019-krepi-layout-tiers-checkpoints.md:42`「EL0 可信基至少 A2」，并且 `plans/krepi.md:204`「0.3 之后新增的可信基组件在其实例化的阶段按同一规则定级」。A6 的回答把这条规则落到 kosmo 的可信核心。
+- 按角色定级的理由：等级反映组件对什么性质负责，而不是代码在哪里。kosmo 的显示服务器负责输入路由、焦点与可信标示，属于 GUI 的可信基；krepi 的规则是 `casxi-build@51cefbdc:docs/decisions/0019-krepi-layout-tiers-checkpoints.md:42`「EL0 可信基至少 A2」，并且 `casxi-build@51cefbdc:plans/krepi.md:204`「0.3 之后新增的可信基组件在其实例化的阶段按同一规则定级」。A6 的回答把这条规则落到 kosmo 的可信核心。
 - 研究把组件按角色分成七类：跨项目的协议核心（版本与旧结果、作业终态、焦点代次）；有不变式的数据结构核心（编辑结构、选区、撤销栈）；跨项目格式的转换与适配；不可信输入的解析；呈现（显示模型、布局、光栅、缓存）；前端与外壳；工具（检查、金样治理）。前四类取 A1，呈现与前端取 A0，工具取 A0 并把放行规则按 A1 式的负例写、按级 2 审。
-- 为什么 kosmo 不做 A3：A3 要从生产源码提取定义并精化，只对纯核心可行（`plans/krepi.md:205`「从 A2 升到 A3 只对“纯核心”」）；kosmo 只做到 A2、不提取 Rust，纯核心规则仍然要求，是为了让 A2 的状态机与实现的形状一致，并给以后留路。
+- 为什么 kosmo 不做 A3：A3 要从生产源码提取定义并精化，只对纯核心可行（`casxi-build@51cefbdc:plans/krepi.md:205`「从 A2 升到 A3 只对“纯核心”」）；kosmo 只做到 A2、不提取 Rust，纯核心规则仍然要求，是为了让 A2 的状态机与实现的形状一致，并给以后留路。
 - A1 的模糊测试要求常被忽略：每个读不可信输入的组件（kalyx 输出行、终端输入行、协议消息、文档与剪贴板内容、设备端口的入站消息）都要带它（Z08）。
 
 **实际应用**
 
-- kalyx 的规则：`plans/kalyx.md:115`「功能一律按 A0–A1 关闭，依据是测试与冻结向量重放，不以任何证明为前提；证明只落在地基上。」kosmo 的功能组件同样按 A0–A1 关闭，A2 只落在可信核心。
-- krepi 的声明写法：`plans/krepi.md:207`「EL0 可信基组件当期未达 A2 的，写明当前等级与承接条目。」kosmo 的可信核心在 0.1–0.4 的标签说明照此写“A1，A2 在 0.5”。
+- kalyx 的规则：`casxi-build@51cefbdc:plans/kalyx.md:115`「功能一律按 A0–A1 关闭，依据是测试与冻结向量重放，不以任何证明为前提；证明只落在地基上。」kosmo 的功能组件同样按 A0–A1 关闭，A2 只落在可信核心。
+- krepi 的声明写法：`casxi-build@51cefbdc:plans/krepi.md:207`「EL0 可信基组件当期未达 A2 的，写明当前等级与承接条目。」kosmo 的可信核心在 0.1–0.4 的标签说明照此写“A1，A2 在 0.5”。
 - Cedar 的经验：Lean 模型加差分随机测试的组合中，证明找到 4 个缺陷，差分与性质测试找到 21 个。说明 A1 的测试与 A2 的规格互补，不是替代。
 
 **接口与结果**
@@ -478,7 +478,7 @@ kosmo 的等级表写在 [kosmo 交付计划的“验证分级”](../../../plan
 
 - 组件表是唯一的位置；交付计划只写规则与等级的类别，状态页只链接收据，不另写一份等级。
 - A1 组件的 feature 文档写编号需求、每条指向测试名；可信核心的状态机另把有界穷举的输入与结果写成冻结向量（Z09），它们是 0.5 A2 规格的输入。
-- A2 只在 kosmo 的 PR 上运行照抄的 `formal guard` 之后登记，同 kalyx：`plans/kalyx.md:117`「A2 只在 kalyx 的 PR 上运行照抄的 `formal guard`（陈述哈希与 `spec` 标签）之后登记，之前的 Lean 草稿按 A1 计。」
+- A2 只在 kosmo 的 PR 上运行照抄的 `formal guard` 之后登记，同 kalyx：`casxi-build@51cefbdc:plans/kalyx.md:117`「A2 只在 kalyx 的 PR 上运行照抄的 `formal guard`（陈述哈希与 `spec` 标签）之后登记，之前的 Lean 草稿按 A1 计。」
 - 设备一侧：kosmo 的设备端口为 A1 加一致性测试与对入站消息的模糊测试；krepi 仓库中交接处胶水的等级由 krepi 按自己的规则定（ADR-0033 决策 19）。
 
 **验证方法**
@@ -507,7 +507,7 @@ kosmo 的等级表写在 [kosmo 交付计划的“验证分级”](../../../plan
 
 Z07 是 kosmo 的形式化验证主线（V 主线）：建 Lean 工程，把显示服务器可信核心的状态机写成可执行规格，做到 A2。负责人 2026-11-09 已定（A6 的 (a)，子项按推荐）：
 
-- **V00（0.4）**：在 `v0.4.0-dev.1` 之后，在固定的 krepi 提交上照抄 krepi 的形式化工具，建 Lean 工程、门与陈述哈希，加单独的、非 required 的托管形式化作业，做法同 kalyx（`plans/kalyx.md:174`「kalyx 在固定的 krepi 提交上照抄 krepi 的 `xtask/src/formal` 及其编译与运行闭包」）；此后每版实例化时对照 krepi main 同步一次，版本内不再同步。
+- **V00（0.4）**：在 `v0.4.0-dev.1` 之后，在固定的 krepi 提交上照抄 krepi 的形式化工具，建 Lean 工程、门与陈述哈希，加单独的、非 required 的托管形式化作业，做法同 kalyx（`casxi-build@51cefbdc:plans/kalyx.md:174`「kalyx 在固定的 krepi 提交上照抄 krepi 的 `xtask/src/formal` 及其编译与运行闭包」）；此后每版实例化时对照 krepi main 同步一次，版本内不再同步。
 - **四个状态机的 A2（0.5）**：焦点与输入路由（含全局键与停止键的服务器一段）；surface 与缓冲生命周期与视图树；可信标示区与受信界面的状态；剪贴板中介。A2 规格以 0.4 冻结的设备语义为准，重放 0.1 起积累的冻结向量；规格行排在该版设备管理与受限模式界面之前；A2 收据作为 krepi 0.3 阶段门的输入；A2 晚于 krepi 0.3 的门时登记发现交负责人，由负责人到时决定处置（A6 子项 (ii) 的 (c) 未被采纳）。
 - **截屏授权的 A2（0.8）**：随采集接口与 CAP-17 的导出。
 
@@ -571,20 +571,20 @@ F(\sigma') \ne F(\sigma) \Rightarrow g(\sigma') = g(\sigma) + 1, \qquad g(\sigma
 \mathrm{ActiveCapture}(\sigma) \ne \emptyset \Leftrightarrow \mathrm{CaptureIndicator}(\sigma)
 ```
 
-规格的形态同 krepi：状态与转换写成可计算的定义；声明式性质层写横切性质，审查先看这一层；每条需求一条正例与一条反例的规格测试定理；冻结向量在规格上重放。不声明的性质：时延与可用性（停止键多快到达）、像素内容的正确性、侧信道。这与 ADR-0020 的边界一致：`docs/decisions/0020-krepi-threat-model-integrity.md:25`「不声明：保密性；可用性、时间界与 complete 的到来」。
+规格的形态同 krepi：状态与转换写成可计算的定义；声明式性质层写横切性质，审查先看这一层；每条需求一条正例与一条反例的规格测试定理；冻结向量在规格上重放。不声明的性质：时延与可用性（停止键多快到达）、像素内容的正确性、侧信道。这与 ADR-0020 的边界一致：`casxi-build@51cefbdc:docs/decisions/0020-krepi-threat-model-integrity.md:25`「不声明：保密性；可用性、时间界与 complete 的到来」。
 
 **实际应用**
 
-- kalyx 的照抄：首次照抄 `progress/history/kalyx/2026-11-08-v00-t00-start.md:20`「照抄 113 个」文件，`progress/history/kalyx/2026-11-08-v00-t00-start.md:16`「xtask 新增直接依赖 9 个、锁文件新增 38 个包」；运行镜像取自 krepi，`progress/history/krepi/2026-11-08-f00-t06-start.md:25`「每个清单的层合计约 3.82 GB」。kalyx 不构建也不发布镜像；交付计划写 kosmo 的照抄与同步“做法同 kalyx”，研究据此读作 kosmo 同样不构建镜像、按摘要取用。
+- kalyx 的照抄：首次照抄 `casxi-build@51cefbdc:progress/history/kalyx/2026-11-08-v00-t00-start.md:20`「照抄 113 个」文件，`casxi-build@51cefbdc:progress/history/kalyx/2026-11-08-v00-t00-start.md:16`「xtask 新增直接依赖 9 个、锁文件新增 38 个包」；运行镜像取自 krepi，`casxi-build@51cefbdc:progress/history/krepi/2026-11-08-f00-t06-start.md:25`「每个清单的层合计约 3.82 GB」。kalyx 不构建也不发布镜像；交付计划写 kosmo 的照抄与同步“做法同 kalyx”，研究据此读作 kosmo 同样不构建镜像、按摘要取用。
 - 小可信基的 GUI 先例：Genode 的 nitpicker（项目页写约 1,500 行，抗拒绝服务，标注屏幕区域）；EROS 的可信窗口系统（检索摘要）；Trustworthy Systems 的 Cross Domain Desktop Compositor 用硬件合成把合成移出软件可信基，另有信息流验证逻辑 COVERN；xmonad 的 Coq 验证（检索摘要）。研究没有找到对 Wayland 合成器或一般桌面 GUI 服务器做形式化验证的先例（检索未见，不等于不存在）。
 - Cedar 用 Lean 模型加差分随机测试，说明可执行规格与 Rust 一侧的测试互相补充；krepi 0.2 另有“差分随机测试推广决定”，推广的结论按 krepi 的规则适用于照抄的工具。
 
 **接口与结果**
 
-- Lean 工程与陈述哈希文件（目录名待定，照抄的布局只改 kosmo 专属部分）；规格 PR 带 `spec` 标签，照抄的 `formal guard` 比对陈述哈希，陈述哈希的变化只出现在规格 PR 中，PR 描述写审查记录的编号；只到 A2 的组件按 krepi 的规则 `plans/krepi.md:237`「只做到 A2 的组件写 A2 审查记录的编号，负责人抽查」。
+- Lean 工程与陈述哈希文件（目录名待定，照抄的布局只改 kosmo 专属部分）；规格 PR 带 `spec` 标签，照抄的 `formal guard` 比对陈述哈希，陈述哈希的变化只出现在规格 PR 中，PR 描述写审查记录的编号；只到 A2 的组件按 krepi 的规则 `casxi-build@51cefbdc:plans/krepi.md:237`「只做到 A2 的组件写 A2 审查记录的编号，负责人抽查」。
 - 冻结向量：0.1 起由 Rust 测试写出，格式与重新生成的命令写在各状态机的 feature 文档（`kosmo/0.1/F08/T01` D5）；0.5 由照抄的向量工具在规格上重放。
 - 形式化作业：单独的、非 required 的托管作业，fresh 运行的记录是 A2 的收据；A2 收据作为 krepi 0.3 阶段门的输入，由 krepi 的门引用。
-- 审查：`plans/krepi.md:206`「A2 的规格由一名未参与编写的审查者从需求出发审查，负责人抽查，先审性质层」，3 轮，负责人不逐个批准（kosmo 交付计划的评审分级）。
+- 审查：`casxi-build@51cefbdc:plans/krepi.md:206`「A2 的规格由一名未参与编写的审查者从需求出发审查，负责人抽查，先审性质层」，3 轮，负责人不逐个批准（kosmo 交付计划的评审分级）。
 
 **前置条件**
 
@@ -599,7 +599,7 @@ F(\sigma') \ne F(\sigma) \Rightarrow g(\sigma') = g(\sigma) + 1, \qquad g(\sigma
 
 - 规格与实现同仓：有 A2 规格的组件与它的规格在同一个仓库，以后拆出 `display/` 时规格随它走（Z02）。
 - 照抄的工具不修补：缺陷登记为发现并告知 krepi 会话，由下一次同步取回；缺陷阻断 A2 登记时按 TS-07 停下交负责人（TS-07 第 5 项、TS-14 的读法）。
-- 规格的规模与修订有上限，照 kalyx：`plans/kalyx.md:96`「规格每版的行数上限为实例化时估计的 2.5 倍，超过 1.5 倍即拆版」。
+- 规格的规模与修订有上限，照 kalyx：`casxi-build@51cefbdc:plans/kalyx.md:96`「规格每版的行数上限为实例化时估计的 2.5 倍，超过 1.5 倍即拆版」。
 - 校验阶梯照 krepi：公理白名单与 `leanchecker` 等校验；`native_decide`、`decide +native`、`bv_decide` 默认禁止；每个目标登记时间预算，每条工具命令有时限，运行目录、制品与缓存有上限与保留期。
 - 托管 runner 的磁盘是 14 GB SSD，镜像每个清单约 3.82 GB；形式化作业只在需要时拉取，不进 required 检查。
 - 研究另提：客户端协议核心（版本与旧结果、作业终态、客户端一侧的焦点规则）是以后的 A2 候选，可以复用同一套照抄的工具；现在的 V 主线不含它们。A3（焦点与 surface 两个纯核心的精化）与 A4（与 krepi 策略服务、Job 状态机、撤权规格的组合）是 1.0 之后的候选，交付计划写明 kosmo 不登记 A3、A4。
@@ -633,7 +633,7 @@ F(\sigma') \ne F(\sigma) \Rightarrow g(\sigma') = g(\sigma) + 1, \qquad g(\sigma
 Z08 规定 kosmo 的随机测试与模糊测试怎样写、在哪里运行、结果怎样进收据。分两类：
 
 1. **有不变式的结构上的随机操作序列**：编辑结构的插入、删除、光标移动与结构操作；控件树的增删与事件；布局的随机约束；渲染的随机损伤区域；无障碍树随控件树的更新。每步之后跑可执行的不变式检查，与一个简单的参照模型比较；失败序列按删减法最小化，入库为回归语料。
-2. **不可信输入的模糊测试**：A1 要求对不可信输入做模糊测试（`docs/decisions/0019-krepi-layout-tiers-checkpoints.md:40`「A1 契约：`requirements.md` 与 `contract.md`、契约测试与负例、对不可信输入的模糊测试」）。kosmo 0.1 的不可信输入有：kalyx 的输出行（来自依赖，但按协议数据处理）、终端输入行、显示协议的消息（服务器与客户端两侧的解码）；以后有设备端口的入站消息、文档与剪贴板的内容、图像文件、终端的转义序列、小组件脚本提交的绘制命令与 Wayland 兼容服务收到的 Wayland 消息。
+2. **不可信输入的模糊测试**：A1 要求对不可信输入做模糊测试（`casxi-build@51cefbdc:docs/decisions/0019-krepi-layout-tiers-checkpoints.md:40`「A1 契约：`requirements.md` 与 `contract.md`、契约测试与负例、对不可信输入的模糊测试」）。kosmo 0.1 的不可信输入有：kalyx 的输出行（来自依赖，但按协议数据处理）、终端输入行、显示协议的消息（服务器与客户端两侧的解码）；以后有设备端口的入站消息、文档与剪贴板的内容、图像文件、终端的转义序列、小组件脚本提交的绘制命令与 Wayland 兼容服务收到的 Wayland 消息。
 
 CI 中的两类都是**稳定版工具链上的固定种子**：用例数固定，测试时间随之固定；覆盖引导的探索只在本机用 nightly 运行，结果只记“本机核对”，发现的输入最小化后入库为回归语料，在 CI 中永久重放。
 
@@ -654,7 +654,7 @@ CI 中的两类都是**稳定版工具链上的固定种子**：用例数固定�
 
 - kalyx 的做法可以照搬：`kalyx@f9ca441:tests/term_properties.rs:31-32`「Each case of a property draws from its own seed, the next output of a……SplitMix64 started at the fixed seed of the property」，以及 `kalyx@f9ca441:tests/random_requests.rs:12`「Request `i` is generated from the seed `SEED + i` alone, so a failing」；性质测试统计各类形状被覆盖的次数，并断言每类都被覆盖到。
 - cargo-fuzz 需要 nightly 编译器，支持的平台列表中没有 aarch64 Linux（已核对），而 kosmo 固定稳定版工具链、CI 是 `ubuntu-24.04-arm`；所以 CI 中不能直接用它，只能在本机探索。
-- Cedar 用 cargo-fuzz 驱动的差分随机测试与性质测试找到 21 个缺陷；krepi 0.2 有“差分随机测试推广决定”，按试点报告决定是否推广到更多组件（`plans/krepi-target-scope.md:301`「决定差分随机测试是否推广到 capability、IPC、等待、VM 等组件」）。
+- Cedar 用 cargo-fuzz 驱动的差分随机测试与性质测试找到 21 个缺陷；krepi 0.2 有“差分随机测试推广决定”，按试点报告决定是否推广到更多组件（`casxi-build@51cefbdc:plans/krepi-target-scope.md:301`「决定差分随机测试是否推广到 capability、IPC、等待、VM 等组件」）。
 - MathLive 的测试目录有状态快照与标记文本的快照（目录结构已核对，具体测法未核对）。
 
 **接口与结果**
@@ -701,7 +701,7 @@ Z09 是对“次序与竞态”类协议核心的验证方法：写一个只关�
 - **客户端协议核心**：作业终态的映射与完成、取消的竞态；结果的版本判定（旧结果不取代新结果）；以后的视口版本与旧采样丢弃。
 - **可信核心的状态机**：焦点路由与焦点代次、视图树、缓冲生命周期（0.1），剪贴板中介、截屏授权与可信标示（0.2）。它们的穷举由各自的任务承担，冻结向量是 0.5 A2 规格重放的输入（Z07）。
 
-有界穷举的地位同 krepi：作为补充证据，不计为证明（`plans/krepi-target-scope.md:302`「作为补充证据，不计为证明」），是 A1 的证据，不是 A2。
+有界穷举的地位同 krepi：作为补充证据，不计为证明（`casxi-build@51cefbdc:plans/krepi-target-scope.md:302`「作为补充证据，不计为证明」），是 A1 的证据，不是 A2。
 
 **示例**
 
@@ -712,7 +712,7 @@ Z09 是对“次序与竞态”类协议核心的验证方法：写一个只关�
 
 - 小范围假设：大多数规格错误在小范围内就有反例，Alloy 的有界分析建立在这一前提上（Jackson，2006；只见二手转述，未核对原书）。
 - 状态机式的性质测试：参照模型与实现同步执行同一串事件，每步比较可观察状态。
-- 结果的版本判定与焦点代次是同构的问题：“版本”换成“焦点代次”，“结果”换成“输入事件”。各分量在自己的事件上严格增大、不回绕（`docs/architecture/application-platform.md:41`「代次耗尽退役槽位，不静默回绕」），判定是纯函数，所以穷举的状态空间小。
+- 结果的版本判定与焦点代次是同构的问题：“版本”换成“焦点代次”，“结果”换成“输入事件”。各分量在自己的事件上严格增大、不回绕（`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「代次耗尽退役槽位，不静默回绕」），判定是纯函数，所以穷举的状态空间小。
 - 作业终态映射的定义域是有限集（结果种类、取消状态、截止是否已到），可以对全部组合穷举，得到不需要 Lean 的完备覆盖（研究的推断：组合数在几十个量级）。
 
 **实际应用**
@@ -741,7 +741,7 @@ Z09 是对“次序与竞态”类协议核心的验证方法：写一个只关�
 - 范围在开工记录冻结，使序列数落在 CI 的时间预算内（研究建议不超过约 $10^5$ 个）；失败时打印完整序列。
 - 与 Z08 的随机长序列互补：穷举覆盖小范围的全部交错，随机序列覆盖长序列。
 - 竞态用可控后端排定次序，不用睡眠或墙钟（护栏 8）；真实线程下另做重复测试以发现死锁，例如 `kosmo/0.1/F03/T01` D3 让两种情形各重复 100 次、结束后存活的工作线程数为 0。
-- 与 krepi 的一致性：krepi 在 0.3 把 Job 的取消与回收状态机做到 A2（`plans/krepi-target-scope.md:322`「同样做到 A2 的还有 Job 服务的取消与回收状态机」）。研究建议届时用“协议向量交换”核对两侧：一方发布带期望终态的事件轨迹（数据文件，按 SHA 固定），另一方的测试重放，两侧不互相依赖代码。
+- 与 krepi 的一致性：krepi 在 0.3 把 Job 的取消与回收状态机做到 A2（`casxi-build@51cefbdc:plans/krepi-target-scope.md:322`「同样做到 A2 的还有 Job 服务的取消与回收状态机」）。研究建议届时用“协议向量交换”核对两侧：一方发布带期望终态的事件轨迹（数据文件，按 SHA 固定），另一方的测试重放，两侧不互相依赖代码。
 
 **验证方法**
 
@@ -804,7 +804,7 @@ entry 2 source=4 context=1 settings=1 result=cancelled current=no
 - 快照测试（golden master）：把可观察的输出整体固定下来，审查改动而不是逐个写断言；适合输出结构复杂、正确性由人判断的场合，代价是更新要有纪律。
 - TeX 的 trip 测试以期望的日志文本作对照，Knuth 写明实现必须重现正确的 TRIP 输出才能称为 TeX（报告的存在与用途已核对，来自检索摘要）。把排版结果写成文本再比较，正是这种做法。
 - 容差的取舍：容差为 0 时，任何平台差异都报失败；容差大于 0 时，真实的回归可能被吞掉。CPU 渲染、自带字体、同架构时可以逐字节一致，所以 kosmo 取 0（B37）。
-- kalyx 的显示文本不在它的兼容契约之内：`plans/kalyx.md:166`「只比答案（解析后按规范形结构相等）、结果状态与错误种类，不比显示文本与工作量」。所以以 kalyx 显示字节为期望的金样只对锁定版本有效，每次升级 kalyx 都要按类别更新（E12）。
+- kalyx 的显示文本不在它的兼容契约之内：`casxi-build@51cefbdc:plans/kalyx.md:166`「只比答案（解析后按规范形结构相等）、结果状态与错误种类，不比显示文本与工作量」。所以以 kalyx 显示字节为期望的金样只对锁定版本有效，每次升级 kalyx 都要按类别更新（E12）。
 
 **实际应用**
 
@@ -812,7 +812,7 @@ entry 2 source=4 context=1 settings=1 result=cancelled current=no
 - Typst：可视测试把输出渲染后与参考 PNG 比较，也可以只存参考输出的哈希，参考图有 20 KiB 的上限，更新用 `--update`（已核对）。
 - KaTeX：截图测试要求截图环境与 Docker 镜像一致，否则结果很可能不一致（已核对）。
 - egui_kittest：每像素颜色阈值与超阈像素数上限，可以按操作系统分别设，并警告阈值太高可能漏掉真实的失败（已核对）。Masonry 的测试同时有控件树快照与渲染快照（部分核对）。
-- kalyx 对差异的做法：`plans/kalyx.md:167`「版本门登记差异，按类别批量接受，答案改变的逐项确认，每版至多两轮」。
+- kalyx 对差异的做法：`casxi-build@51cefbdc:plans/kalyx.md:167`「版本门登记差异，按类别批量接受，答案改变的逐项确认，每版至多两轮」。
 
 **接口与结果**
 
@@ -831,7 +831,7 @@ entry 2 source=4 context=1 settings=1 result=cancelled current=no
 
 - 记录只记语义状态，不记布局坐标；布局坐标属于布局树层。记录过细会让无关改动触发大量更新，过粗会漏掉回归。
 - 字体或库的升级与功能改动分在不同的 PR（TS-15），升级 PR 只含按类别的金样更新。
-- 设备上的核对不用主机的像素金样：QEMU 的 `screendump` 是精确像素，krepi 的 CI 可以逐区域比较；Pi 5 的外部采集有缩放、色彩与压缩噪声，只能按区域摘要或测试图案比较（`docs/decisions/0031-kyma-kyto-hardware-line.md:101`「外部显示采集按区域摘要或测试图案与期望比较」）。kosmo 交付区域摘要与测试图案（Z16）。
+- 设备上的核对不用主机的像素金样：QEMU 的 `screendump` 是精确像素，krepi 的 CI 可以逐区域比较；Pi 5 的外部采集有缩放、色彩与压缩噪声，只能按区域摘要或测试图案比较（`casxi-build@51cefbdc:docs/decisions/0031-kyma-kyto-hardware-line.md:101`「外部显示采集按区域摘要或测试图案与期望比较」）。kosmo 交付区域摘要与测试图案（Z16）。
 
 **验证方法**
 
@@ -892,8 +892,8 @@ expect    view r04-example-1-late.view
 **实际应用**
 
 - egui_kittest 模拟点击之后调用 `harness.run()` 让界面稳定再断言（已核对）。
-- krepi 在 QEMU 中的对应物：`plans/krepi-target-scope.md:289`「QEMU 对应物经 QMP 的 `input-send-event` 与 `screendump` 进 CI」；HIL 的注入种类是 `plans/krepi-target-scope.md:289`「注入按下、释放、重复、修饰键、长按与取消」。
-- 设备上的方法：`docs/decisions/0031-kyma-kyto-hardware-line.md:98`「负责人 Mac 上的实验台脚本控制 USB HID 注入器，并采集外部显示」。
+- krepi 在 QEMU 中的对应物：`casxi-build@51cefbdc:plans/krepi-target-scope.md:289`「QEMU 对应物经 QMP 的 `input-send-event` 与 `screendump` 进 CI」；HIL 的注入种类是 `casxi-build@51cefbdc:plans/krepi-target-scope.md:289`「注入按下、释放、重复、修饰键、长按与取消」。
+- 设备上的方法：`casxi-build@51cefbdc:docs/decisions/0031-kyma-kyto-hardware-line.md:98`「负责人 Mac 上的实验台脚本控制 USB HID 注入器，并采集外部显示」。
 
 **接口与结果**
 
@@ -1008,7 +1008,7 @@ Z12 写下使 kosmo 的输出在不同主机上逐字节相同的规则，并尽
 
 **功能描述**
 
-Z13 把“从按键到屏幕上可见的变化”的时间拆成可测的段，并让设备上的测量能分解到 kosmo 内部。IF-20（性能证据）要求 `docs/architecture/interfaces.md:30`「输入→Job→呈现关联追踪……取消各阶段」；全链路的口径是 `docs/architecture/interfaces.md:46`「全链路追踪分别记录排队、计算、传输、版本提交、布局/显示提交和实际呈现」，最小追踪链是 `docs/architecture/cas-system-codesign.md:110`「最小追踪链为 **输入 → Job 准入/排队 → 分派 → CAS/FFI 计算 → 结果传输/版本提交 → 排版/显示提交 → 实际呈现**」。按方向 4，输入路由、合成提交与呈现反馈的时刻都在 kosmo 的显示服务器，所以 IF-20 的参与方加 ui（负责人 2026-11-09 已定，B27）。
+Z13 把“从按键到屏幕上可见的变化”的时间拆成可测的段，并让设备上的测量能分解到 kosmo 内部。IF-20（性能证据）要求 `casxi-build@51cefbdc:docs/architecture/interfaces.md:30`「输入→Job→呈现关联追踪……取消各阶段」；全链路的口径是 `casxi-build@51cefbdc:docs/architecture/interfaces.md:46`「全链路追踪分别记录排队、计算、传输、版本提交、布局/显示提交和实际呈现」，最小追踪链是 `casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:110`「最小追踪链为 **输入 → Job 准入/排队 → 分派 → CAS/FFI 计算 → 结果传输/版本提交 → 排版/显示提交 → 实际呈现**」。按方向 4，输入路由、合成提交与呈现反馈的时刻都在 kosmo 的显示服务器，所以 IF-20 的参与方加 ui（负责人 2026-11-09 已定，B27）。
 
 追踪点（研究推荐的划分）：
 
@@ -1045,15 +1045,15 @@ L = t_{\mathrm{scan}} + t_{\mathrm{drv}} + t_{\mathrm{route}} + t_{\mathrm{app}}
 **理论基础**
 
 - 量级参照，不是 kosmo 的阈值：0.1 s 是感觉“立即响应”的界，1 s 是思路不被打断的界，10 s 是注意力保持的界（Nielsen 1993）；Dan Luu 用高速相机测“按键开始移动到屏幕更新完成”，1983 年的 Apple IIe 约 30 ms，测到的现代台式机与笔记本约 50–200 ms，他引用的分析认为主要开销来自多个周期不对齐的扫描与跨进程交接；直接触控拖动时人能察觉 5–10 ms 以上的延迟（Ng 等 2012，检索摘要），键盘输入的阈值不同，不能直接套用；Android 把 5 s 内未响应输入事件判为“应用无响应”，可作“无响应”检测的上界参考。
-- 合成器是这条链上唯一每帧都要经过的共享环节，它的段要小且稳定；跨进程交接的次数是时延的主要来源之一，所以兼容路径（多一跳）与原生路径分开测量：`docs/architecture/standard-library-support.md:121`「原生与 Linux 兼容目标分别构建和测试」。
-- 阈值在测量之前由负责人定：`plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」；kosmo 的公开文字同样写 `kosmo:docs/scope.md:124`「No numeric targets for start-up, cancellation or response time have been set;」。先测同一实现的自然波动：`plans/krepi-target-scope.md:215`「先测同一实现的自然波动，再定阈值」。
+- 合成器是这条链上唯一每帧都要经过的共享环节，它的段要小且稳定；跨进程交接的次数是时延的主要来源之一，所以兼容路径（多一跳）与原生路径分开测量：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:121`「原生与 Linux 兼容目标分别构建和测试」。
+- 阈值在测量之前由负责人定：`casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」；kosmo 的公开文字同样写 `kosmo:docs/scope.md:124`「No numeric targets for start-up, cancellation or response time have been set;」。先测同一实现的自然波动：`casxi-build@51cefbdc:plans/krepi-target-scope.md:215`「先测同一实现的自然波动，再定阈值」。
 
 **实际应用**
 
-- krepi 的 HIL 方法 (a)：注入按键、采集外部显示（`docs/decisions/0031-kyma-kyto-hardware-line.md:98`「负责人 Mac 上的实验台脚本控制 USB HID 注入器，并采集外部显示」），收据记录从输入到呈现、从取消到终态的时间戳；QEMU 对应物经 QMP 进 CI。
+- krepi 的 HIL 方法 (a)：注入按键、采集外部显示（`casxi-build@51cefbdc:docs/decisions/0031-kyma-kyto-hardware-line.md:98`「负责人 Mac 上的实验台脚本控制 USB HID 注入器，并采集外部显示」），收据记录从输入到呈现、从取消到终态的时间戳；QEMU 对应物经 QMP 进 CI。
 - Wayland 的 presentation-time 协议给客户端每一帧实际呈现的时间与方式（已读原文），是 kosmo 显示协议呈现反馈（S09）的对照。
-- 统计口径：`docs/architecture/cas-system-codesign.md:115`「输入到呈现、取消确认、停止计算与回收的 p50/p95/p99/max，并报告样本数/重复次数」；GUI 门要真实界面：`archive/docs/architecture/multicore.md:19`「GUI 门需要真实界面，串口响应只验收控制路径子项」。
-- 只测到提交时要标明：`archive/docs/research/kernel-experiments-2026-10.md:144`「若只取得 compositor 提交时间，必须标为软件路径子项。」
+- 统计口径：`casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:115`「输入到呈现、取消确认、停止计算与回收的 p50/p95/p99/max，并报告样本数/重复次数」；GUI 门要真实界面：`koine@036c1059:archive/docs/architecture/multicore.md:19`「GUI 门需要真实界面，串口响应只验收控制路径子项」。
+- 只测到提交时要标明：`koine@036c1059:archive/docs/research/kernel-experiments-2026-10.md:144`「若只取得 compositor 提交时间，必须标为软件路径子项。」
 
 **接口与结果**
 
@@ -1069,10 +1069,10 @@ L = t_{\mathrm{scan}} + t_{\mathrm{drv}} + t_{\mathrm{route}} + t_{\mathrm{app}}
 
 **工程要点**
 
-- 追踪默认关闭，开关本身的开销要测：`docs/architecture/cas-system-codesign.md:117`「记录追踪开关带来的开销」。热路径不格式化、不分配；缓冲有界。
+- 追踪默认关闭，开关本身的开销要测：`casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:117`「记录追踪开关带来的开销」。热路径不格式化、不分配；缓冲有界。
 - 时间戳只用单调时钟；追踪不改变行为（只记录）；标记区在测试构建与产品构建之间不改变其他像素（标记区之外的金样相同）。
-- 显示提交与实际呈现分开：`docs/architecture/cas-system-codesign.md:110`「显示提交与实际呈现分开，尚无实际呈现测量路径时明确只测到提交」。
-- 不用模拟数据承诺时延：`docs/architecture/application-platform.md:87`「不得用固定 icount QEMU 数据承诺交互延迟或真机内存余量。」
+- 显示提交与实际呈现分开：`casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:110`「显示提交与实际呈现分开，尚无实际呈现测量路径时明确只测到提交」。
+- 不用模拟数据承诺时延：`casxi-build@51cefbdc:docs/architecture/application-platform.md:87`「不得用固定 icount QEMU 数据承诺交互延迟或真机内存余量。」
 
 **验证方法**
 
@@ -1100,7 +1100,7 @@ Z14 是 kosmo 的性能主线（P）的核心：在 CI 中只对确定的工作�
 
 计数的种类（研究推荐）：每次按键的布局节点访问数、每次编辑的重排次数、每帧的字形光栅化次数与触及的像素数、每帧分配的字节数、各类缓存的字节数（帧、字形、布局、图像与历史缓存分别计，W17、G05）。计数作为“性能金样”入库，与其他金样同一治理（Z10）：门的规则是“等于入库值”，变化即更新、经审查接受。
 
-P 不挡 F 与 V：`plans/krepi.md:55`「功能与形式化验证任务不依赖性能任务。」所以 P 任务只能挂在 F 之后，F 任务的判据不要求某个时延达标。
+P 不挡 F 与 V：`koine@036c1059:plans/krepi.md:55`「功能与形式化验证任务不依赖性能任务。」所以 P 任务只能挂在 F 之后，F 任务的判据不要求某个时延达标。
 
 **示例**
 
@@ -1108,13 +1108,13 @@ P 不挡 F 与 V：`plans/krepi.md:55`「功能与形式化验证任务不依赖
 
 **理论基础**
 
-- 用确定的代理量替代有噪声的时间量：托管 runner 上的墙钟相差近一倍，`progress/history/krepi/2026-11-08-f00-t06-start.md:20`「最近 21 次 check 运行 67–139 s，全部成功」（各次是不同的提交，代码变化与 runner 差异混在一起），噪声与真实变化难以分开（研究的推断）。
+- 用确定的代理量替代有噪声的时间量：托管 runner 上的墙钟相差近一倍，`casxi-build@51cefbdc:progress/history/krepi/2026-11-08-f00-t06-start.md:20`「最近 21 次 check 运行 67–139 s，全部成功」（各次是不同的提交，代码变化与 runner 差异混在一起），噪声与真实变化难以分开（研究的推断）。
 - 帧预算：60 Hz 时一帧约 16.7 ms，30 Hz 时约 33.3 ms；触及的像素数与绘制的字形数是确定的，可以作 CI 中的代理，耗时只在固定主机与设备上测。
-- 先基线、后预算，不事后改阈值：`docs/architecture/microkernel.md:186`「数值目标在首份真实基线后、优化前写入版本化预算」，并且 `docs/architecture/microkernel.md:186`「也不能事后改变阈值掩盖回归」；冻结的时点是 `docs/architecture/cas-system-codesign.md:120`「基线建立后、开始优化前，冻结算例规模、内存上限、交互/取消预算与最低收益或允许回归阈值。」
+- 先基线、后预算，不事后改阈值：`casxi-build@51cefbdc:docs/architecture/microkernel.md:186`「数值目标在首份真实基线后、优化前写入版本化预算」，并且 `casxi-build@51cefbdc:docs/architecture/microkernel.md:186`「也不能事后改变阈值掩盖回归」；冻结的时点是 `casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:120`「基线建立后、开始优化前，冻结算例规模、内存上限、交互/取消预算与最低收益或允许回归阈值。」
 
 **实际应用**
 
-- kalyx 的预算以工作量单位计而不是时间，判据写法是 `plans/kalyx-0.2.md:91`「工作量与存储恰为所需时通过、少 1 时得 ResourceLimit」；它的资源画像只是一台主机上的测量：`kalyx@f9ca441:docs/resource-profile.md:6-7`「It is a measurement on the host named below, not a bound that the library guarantees」。
+- kalyx 的预算以工作量单位计而不是时间，判据写法是 `koine@036c1059:plans/kalyx-0.2.md:91`「工作量与存储恰为所需时通过、少 1 时得 ResourceLimit」；它的资源画像只是一台主机上的测量：`kalyx@f9ca441:docs/resource-profile.md:6-7`「It is a measurement on the host named below, not a bound that the library guarantees」。
 - 同类计算器的帧策略没有公开资料（未核实）。
 
 **接口与结果**
@@ -1157,9 +1157,9 @@ P 不挡 F 与 V：`plans/krepi.md:55`「功能与形式化验证任务不依赖
 
 **功能描述**
 
-Z15 验收两件事在满载下仍成立：正确性（旧结果从不显示）与响应性（作业运行时输入与回显照常，取消到终态的时间有界）。对象是 Pi 5 四核满载、长 CAS 作业运行时的交互，与 krepi 0.3「多核收益与满载交互」配对：`plans/krepi-target-scope.md:316`「四核满载下真实 GUI 输入→呈现与取消→终态的尾延迟」；能力的要求是 `docs/product/capabilities.md:78`「计算满载时保留 GUI/输入/停止预算」。
+Z15 验收两件事在满载下仍成立：正确性（旧结果从不显示）与响应性（作业运行时输入与回显照常，取消到终态的时间有界）。对象是 Pi 5 四核满载、长 CAS 作业运行时的交互，与 krepi 0.3「多核收益与满载交互」配对：`casxi-build@51cefbdc:plans/krepi-target-scope.md:316`「四核满载下真实 GUI 输入→呈现与取消→终态的尾延迟」；能力的要求是 `casxi-build@51cefbdc:docs/product/capabilities.md:78`「计算满载时保留 GUI/输入/停止预算」。
 
-停止的各阶段分别计时：`docs/architecture/interfaces.md:46`「取消确认、所有 worker 停止和资源可复用分别计时」，即本地反馈（界面显示“正在取消”）、取消确认、所有工作进程停止、资源可复用、终态在界面上呈现。按负责人已定的停止键路径（A8 的 (c)），短按经 kosmo 服务器取消焦点内的作业，保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，服务器无响应时仍有效；两条路径的各阶段分开记录。
+停止的各阶段分别计时：`casxi-build@51cefbdc:docs/architecture/interfaces.md:46`「取消确认、所有 worker 停止和资源可复用分别计时」，即本地反馈（界面显示“正在取消”）、取消确认、所有工作进程停止、资源可复用、终态在界面上呈现。按负责人已定的停止键路径（A8 的 (c)），短按经 kosmo 服务器取消焦点内的作业，保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，服务器无响应时仍有效；两条路径的各阶段分开记录。
 
 **示例**
 
@@ -1168,23 +1168,23 @@ Pi 5 四核满载、一个长 CAS 作业在运行；使用者改输入。旧结�
 **理论基础**
 
 - 有界队列、背压与优先级；“过期即丢弃”越早做，浪费的布局与光栅工作越少。
-- 调度份额：`docs/architecture/microkernel.md:123`「后台类预留最低份额并在类内轮转，GUI/input/control 类也有有限份额」；控制端点的保留资源：`docs/architecture/microkernel.md:60`「控制端点有预留消息/对象和 CPU 预算」。
+- 调度份额：`casxi-build@51cefbdc:docs/architecture/microkernel.md:123`「后台类预留最低份额并在类内轮转，GUI/input/control 类也有有限份额」；控制端点的保留资源：`casxi-build@51cefbdc:docs/architecture/microkernel.md:60`「控制端点有预留消息/对象和 CPU 预算」。
 - 分位数的样本量：经验 p99 是第 $\lceil 0.99 n \rceil$ 个次序统计量，样本太少时它就是最大值附近的一两个点；推断：每个条件至少约 1,000 个样本，p99 才有意义。
 
 **实际应用**
 
-- PERF-02 交互负载：`docs/architecture/microkernel.md:180`「后台 CAS/采样/Python/证明编译时输入到呈现、停止到终态、文件保存」。
+- PERF-02 交互负载：`casxi-build@51cefbdc:docs/architecture/microkernel.md:180`「后台 CAS/采样/Python/证明编译时输入到呈现、停止到终态、文件保存」。
 - Wayland 的先例：服务端输出缓冲满就断开客户端；默认上限 4 KiB 时常有客户端被断开，Mutter 47 与 KWin 把默认上限提到 1 MiB，Wayland 1.23 增加了按客户端连接设定上限的接口（检索摘要）。说明队列上限的数值要按实际负载定（S17）。
 
 **接口与结果**
 
 - 追踪同 Z13，另计“在布局之前丢弃的过期结果数”；supervisor 向 kosmo 发停止进度的通知，外壳显示进度。
-- 结果：满载与空载下回显、结果呈现与停止各阶段的分布（p50、p95、p99、max），与样本数、满载条件、温度与降频一起记录（`archive/docs/architecture/multicore.md:19`「同时记录输入到呈现、取消到终态的 p50/p95/p99/max」）。
+- 结果：满载与空载下回显、结果呈现与停止各阶段的分布（p50、p95、p99、max），与样本数、满载条件、温度与降频一起记录（`koine@036c1059:archive/docs/architecture/multicore.md:19`「同时记录输入到呈现、取消到终态的 p50/p95/p99/max」）。
 
 **前置条件**
 
 - 锚 R3（krepi 0.3 实例化：满载交互与电源、热与频率策略）；krepi 0.2 的 SMP 与 HIL；若显示服务器在 krepi 0.3 的满载验收之前要两个执行上下文，krepi 0.2「线程化运行时、熵与挂钟」（负责人 2026-11-09 已定，B30）。
-- 求值中途的协作取消在 krepi 0.2：`plans/krepi-target-scope.md:285`「Job worker 在一次求值中途响应取消的协作机制」；在那之前取消时延取决于请求边界或宽限期后的强杀。
+- 求值中途的协作取消在 krepi 0.2：`casxi-build@51cefbdc:plans/krepi-target-scope.md:285`「Job worker 在一次求值中途响应取消的协作机制」；在那之前取消时延取决于请求边界或宽限期后的强杀。
 - 阈值在测量前由负责人定。
 
 **工程要点**
@@ -1221,9 +1221,9 @@ Z16 是 kosmo 对设备验收能做的那部分：kosmo 没有 HIL，设备上�
 
 - **事件脚本**：Z11 的格式，只用 HID 层能表达的输入（按下、释放、重复、修饰键、长按与取消），可以由 krepi 转成注入序列。
 - **期望记录**：视图模型记录（Z10 的第一层），与设备无关。
-- **区域摘要与测试图案**：设备上的外部采集有缩放、色彩与压缩噪声，只能按区域摘要或测试图案比较（`docs/decisions/0031-kyma-kyto-hardware-line.md:101`「外部显示采集按区域摘要或测试图案与期望比较」）；kosmo 给出要比较的区域与期望的图案。
+- **区域摘要与测试图案**：设备上的外部采集有缩放、色彩与压缩噪声，只能按区域摘要或测试图案比较（`casxi-build@51cefbdc:docs/decisions/0031-kyma-kyto-hardware-line.md:101`「外部显示采集按区域摘要或测试图案与期望比较」）；kosmo 给出要比较的区域与期望的图案。
 
-是否使用、怎样使用由 krepi 的任务行决定（TS-01）；kosmo 的任务不能把它写成判据，也不给 krepi 增加义务。分界的规则：`docs/governance/repositories.md:52`「kosmo 的独立预览与交互测试、显示协议与平台接口的一致性测试，以及在主机上与 crates.io 锁定的 kalyx 一起运行的集成测试属于 kosmo；连接 krepi 服务或设备的整机模拟入口与联合测试属于 krepi」（B39 把“与 crates.io 锁定的 kalyx 一起跑的主机集成测试”明确为 kosmo 的）。
+是否使用、怎样使用由 krepi 的任务行决定（TS-01）；kosmo 的任务不能把它写成判据，也不给 krepi 增加义务。分界的规则：`casxi-build@51cefbdc:docs/governance/repositories.md:52`「kosmo 的独立预览与交互测试、显示协议与平台接口的一致性测试，以及在主机上与 crates.io 锁定的 kalyx 一起运行的集成测试属于 kosmo；连接 krepi 服务或设备的整机模拟入口与联合测试属于 krepi」（B39 把“与 crates.io 锁定的 kalyx 一起跑的主机集成测试”明确为 kosmo 的）。
 
 **示例**
 
@@ -1232,7 +1232,7 @@ R04 例 1 的联合验收输入：一份事件脚本（输入 `x^2`、对 `x` �
 **理论基础**
 
 - 项目之间以数据而不是代码交换契约：一方发布带期望的输入（数据文件，按 SHA 固定），另一方重放，两侧不互相依赖代码。这与“kosmo 不依赖 krepi 的 crate”、krepi 的集成入口以 submodule 锁定 kosmo 的标签提交（B25）相容。
-- 主机证据不是设备证据：`docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」，下一句接着写预览不能替代设备测试；所以联合验收的期望要与设备无关（视图模型记录）或为设备采集而设（区域摘要、测试图案）。
+- 主机证据不是设备证据：`casxi-build@51cefbdc:docs/architecture/application-platform.md:119`「电脑预览共用真实文档、命令、焦点、作业协议和布局代码，只替换平台适配」，下一句接着写预览不能替代设备测试；所以联合验收的期望要与设备无关（视图模型记录）或为设备采集而设（区域摘要、测试图案）。
 
 **实际应用**
 
@@ -1279,11 +1279,11 @@ R04 例 1 的联合验收输入：一份事件脚本（输入 `x^2`、对 `x` �
 
 **功能描述**
 
-R04 是 casξ 的首个集成目标（krepi 0.2「R04 交互闭环」，krepi 0.2 的首个版本检查点以它为目标），边界是 `plans/roadmap.md:19`「实体输入输出完成计算；编辑、错误、长按/修饰键和取消可验证；长计算下的输入/呈现与旧结果拒绝联合验收」。应用平台设计的三个端到端例子中，负责人 2026-11-08 已定：例 2 移出 R04（`plans/krepi-target-scope.md:372`「R04 例 2（绘图平移与缩放，不跨渐近线连线）移出 0.2」），例 3 只验机制（`plans/krepi-target-scope.md:373`「R04 例 3 只验机制：一个持续输出或循环的隔离 worker，GUI 保持可编辑，输出有界，先取消、再强杀，文档保留源内容与终态」），R04 锁定的 kalyx 不早于 `v0.3.0`（同一行）。
+R04 是 casξ 的首个集成目标（krepi 0.2「R04 交互闭环」，krepi 0.2 的首个版本检查点以它为目标），边界是 `casxi-build@51cefbdc:plans/roadmap.md:19`「实体输入输出完成计算；编辑、错误、长按/修饰键和取消可验证；长计算下的输入/呈现与旧结果拒绝联合验收」。应用平台设计的三个端到端例子中，负责人 2026-11-08 已定：例 2 移出 R04（`casxi-build@51cefbdc:plans/krepi-target-scope.md:372`「R04 例 2（绘图平移与缩放，不跨渐近线连线）移出 0.2」），例 3 只验机制（`casxi-build@51cefbdc:plans/krepi-target-scope.md:373`「R04 例 3 只验机制：一个持续输出或循环的隔离 worker，GUI 保持可编辑，输出有界，先取消、再强杀，文档保留源内容与终态」），R04 锁定的 kalyx 不早于 `v0.3.0`（同一行）。
 
 Z17 是 R04 中 kosmo 的验收切片：
 
-- **主机部分（0.1）**：例 1（`docs/architecture/application-platform.md:115`「数学单元 `x²` 求导过程中改成 `x³` 并再次提交：旧作业可取消，旧结果即使晚到也只能属于旧源版本，不能覆盖新结果。」）在主机进程的线程上运行，作业经协议桩而不经 krepi 的 Job 服务，先经 Scratchpad 与终端，再经框架的无头后端，最后经 kosmo 的无头与嵌套显示服务器。
+- **主机部分（0.1）**：例 1（`casxi-build@51cefbdc:docs/architecture/application-platform.md:115`「数学单元 `x²` 求导过程中改成 `x³` 并再次提交：旧作业可取消，旧结果即使晚到也只能属于旧源版本，不能覆盖新结果。」）在主机进程的线程上运行，作业经协议桩而不经 krepi 的 Job 服务，先经 Scratchpad 与终端，再经框架的无头后端，最后经 kosmo 的无头与嵌套显示服务器。
 - **设备部分（0.4）**：例 1 与例 3 机制版的场景在 kosmo CI 上经无头后端与设备端口一致性套件通过；Pi 5 上的同一场景由 krepi 0.2 的 R04 收据证明，kosmo 的门只引用（B07）。例 3 的 kosmo 一侧是区域内的停止控件、有界输出视图与最小程序区域（C10、C11、U13），宿主是 kosmo 仓库中的最小程序应用，先用测试 worker，不以语言运行时为前提（B49）。
 
 **示例**
@@ -1297,7 +1297,7 @@ Z17 是 R04 中 kosmo 的验收切片：
 
 **实际应用**
 
-- krepi 0.2 的 R04 判据：`plans/krepi-target-scope.md:291`「kosmo 的固定提交在 Pi 5 开发显示与登记型号的 USB 键盘上跑通」应用平台设计的端到端例子（按已定输入改读为例 1 与例 3 的机制），三次冷启动，`plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」；前提是 `plans/krepi-target-scope.md:291`「kosmo 有可锁定的固定提交」。
+- krepi 0.2 的 R04 判据：`casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「kosmo 的固定提交在 Pi 5 开发显示与登记型号的 USB 键盘上跑通」应用平台设计的端到端例子（按已定输入改读为例 1 与例 3 的机制），三次冷启动，`casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」；前提是 `casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「kosmo 有可锁定的固定提交」。
 - 同类先例：Jupyter 的中断与输出限速、TI-Nspire 与 NumWorks 的 Python 停止键是例 3 的产品先例（见 C10、C11 的研究）。
 
 **接口与结果**
@@ -1315,7 +1315,7 @@ Z17 是 R04 中 kosmo 的验收切片：
 
 - 主机与设备用同一份脚本与期望记录；设备上的差异只在平台适配与端口。
 - 作业桩以后由 krepi 0.2「R04 交互闭环」的主机 OS 后端取代，这是明知的返工；作业层的接口不变（W14）。
-- 例 3 的停止控件先请求取消、宽限期后强杀，“取消已接收”不冒充“已停止”：`docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态」。
+- 例 3 的停止控件先请求取消、宽限期后强杀，“取消已接收”不冒充“已停止”：`casxi-build@51cefbdc:docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态」。
 
 **验证方法**
 
@@ -1338,9 +1338,9 @@ Z17 是 R04 中 kosmo 的验收切片：
 
 **功能描述**
 
-casξ 整机按四条流程验收，每条都经过 kosmo：`kosmo:docs/scope.md:83`「casξ as a whole is accepted against four flows. Each one passes through kosmo.」整机流程 1 是 `docs/product/capabilities.md:93`「定义参数和函数 → 图形/表格/Notes 同步 → 调整滑杆 → 撤销 → 保存重开；另一问题和 Scratchpad 不受污染。」kosmo 的部分是 `kosmo:docs/scope.md:87`「Document regions, linked views, the slider, undo and layout restore」。
+casξ 整机按四条流程验收，每条都经过 kosmo：`kosmo:docs/scope.md:83`「casξ as a whole is accepted against four flows. Each one passes through kosmo.」整机流程 1 是 `casxi-build@51cefbdc:docs/product/capabilities.md:93`「定义参数和函数 → 图形/表格/Notes 同步 → 调整滑杆 → 撤销 → 保存重开；另一问题和 Scratchpad 不受污染。」kosmo 的部分是 `kosmo:docs/scope.md:87`「Document regions, linked views, the slider, undo and layout restore」。
 
-负责人 2026-11-08 已定的输入把它分两步验收：krepi 0.3「整机验收」`plans/krepi-target-scope.md:374`「只验整机流程 1 中已有提供方的子集」，即定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开，另一问题与 Scratchpad 不受影响；`plans/krepi-target-scope.md:374`「图形与表格移到 0.5」。kosmo 一侧相应分为子集（0.5，与 krepi 0.3 配对）与其余（0.8，与 krepi 0.5 配对）：
+负责人 2026-11-08 已定的输入把它分两步验收：krepi 0.3「整机验收」`casxi-build@51cefbdc:plans/krepi-target-scope.md:374`「只验整机流程 1 中已有提供方的子集」，即定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开，另一问题与 Scratchpad 不受影响；`casxi-build@51cefbdc:plans/krepi-target-scope.md:374`「图形与表格移到 0.5」。kosmo 一侧相应分为子集（0.5，与 krepi 0.3 配对）与其余（0.8，与 krepi 0.5 配对）：
 
 | 步骤 | 子集（kosmo 0.5） | 其余（kosmo 0.8） | 承接的代码 |
 | --- | --- | --- | --- |
@@ -1365,11 +1365,11 @@ casξ 整机按四条流程验收，每条都经过 kosmo：`kosmo:docs/scope.md
 **理论基础**
 
 - 同一问题内的有向依赖与版本化提交：视图只显示与当前版本相符的结果（W02、N10）；文档级撤销是整份文档一条线性历史（B61）。
-- 保存的是源内容、引用与可重建的视图状态：`docs/architecture/application-platform.md:103`「保存数学、绘图、Python、证明和说明单元的源内容、引用与可重建视图状态」；重开之后结果按缓存重建或重算。
+- 保存的是源内容、引用与可重建的视图状态：`casxi-build@51cefbdc:docs/architecture/application-platform.md:103`「保存数学、绘图、Python、证明和说明单元的源内容、引用与可重建视图状态」；重开之后结果按缓存重建或重算。
 
 **实际应用**
 
-- TI-Nspire 的变量链接以同一 Problem 为边界：`docs/product/capabilities.md:63`「以同一 Problem 为边界，不是整份文档共用一个变量池」。
+- TI-Nspire 的变量链接以同一 Problem 为边界：`casxi-build@51cefbdc:docs/product/capabilities.md:63`「以同一 Problem 为边界，不是整份文档共用一个变量池」。
 - Desmos 与 GeoGebra 的滑杆驱动图形与代数视图同步（两者的 API 文档，已核对）；Pluto.jl 改动变量时自动重跑引用它的单元，是比“过滤旧结果”更强的一致性目标（W02 的研究）。
 
 **接口与结果**
@@ -1403,14 +1403,14 @@ casξ 整机按四条流程验收，每条都经过 kosmo：`kosmo:docs/scope.md
 **风险**
 
 - 图形与表格的提供方缺失（kamp 没有 Project，数据组件归属待定）。
-- kalyx 0.7 若晚于 krepi 0.5，完整版的联合验收要移到 1.x；kalyx 的退路是 `plans/kalyx-target-scope.md:286`「krepi 侧窗口不齐时，联合验收移到 1.x，不推迟 kalyx 定版」，kosmo 同理（B08）。
+- kalyx 0.7 若晚于 krepi 0.5，完整版的联合验收要移到 1.x；kalyx 的退路是 `koine@036c1059:plans/kalyx-target-scope.md:286`「krepi 侧窗口不齐时，联合验收移到 1.x，不推迟 kalyx 定版」，kosmo 同理（B08）。
 - 跨进程区域的工作量落在 0.5，该版已略超每版规模的指引。
 
 ### Z19 整机流程 2（几何探索）的 kosmo 部分
 
 **功能描述**
 
-整机流程 2 是 `docs/product/capabilities.md:94`「构造三角形及依赖对象 → 拖动顶点 → 测量/轨迹更新 → 退化位置报错 → 恢复后继续编辑。」kosmo 的部分是 `kosmo:docs/scope.md:88`「The geometry view, drags as semantic edits, the error display」；kyklo 的部分是构造交互与渲染：`kyklo:docs/scope.md:117`「The construction interaction and its rendering」。kosmo 交付几何视图的宿主（区域协议、坐标平面、只用按键的拖动映射、错误显示的样式），几何的构造、依赖与退化判定在 kyklo 与 kalyx。
+整机流程 2 是 `casxi-build@51cefbdc:docs/product/capabilities.md:94`「构造三角形及依赖对象 → 拖动顶点 → 测量/轨迹更新 → 退化位置报错 → 恢复后继续编辑。」kosmo 的部分是 `kosmo:docs/scope.md:88`「The geometry view, drags as semantic edits, the error display」；kyklo 的部分是构造交互与渲染：`kyklo:docs/scope.md:117`「The construction interaction and its rendering」。kosmo 交付几何视图的宿主（区域协议、坐标平面、只用按键的拖动映射、错误显示的样式），几何的构造、依赖与退化判定在 kyklo 与 kalyx。
 
 **示例**
 
@@ -1463,7 +1463,7 @@ casξ 整机按四条流程验收，每条都经过 kosmo：`kosmo:docs/scope.md
 
 **功能描述**
 
-整机流程 3 是 `docs/product/capabilities.md:95`「传感器采集 → 带单位数据列 → 拟合/残差/图形 → Notes 说明 → 电脑导出；断连/丢样保留质量标记」。kosmo 的部分是 `kosmo:docs/scope.md:89`「Table and graph views, Notes, visible quality marks. Capture and export are provided by krepi and other casξ components」：数据表视图与质量标记、图形视图、Notes，以及质量标记在表格、图形与导出三处一致地可见。
+整机流程 3 是 `casxi-build@51cefbdc:docs/product/capabilities.md:95`「传感器采集 → 带单位数据列 → 拟合/残差/图形 → Notes 说明 → 电脑导出；断连/丢样保留质量标记」。kosmo 的部分是 `kosmo:docs/scope.md:89`「Table and graph views, Notes, visible quality marks. Capture and export are provided by krepi and other casξ components」：数据表视图与质量标记、图形视图、Notes，以及质量标记在表格、图形与导出三处一致地可见。
 
 **示例**
 
@@ -1483,7 +1483,7 @@ casξ 整机按四条流程验收，每条都经过 kosmo：`kosmo:docs/scope.md
 
 **实际应用**
 
-- TI-Nspire 的 Lists & Spreadsheet 可以从传感器采集数据表（eGuide，已核对）；能力目录提醒不能把一种组合的通过推广：`docs/product/capabilities.md:70`「不能把某一手持/传感器组合的通过推广到所有桌面或无线组合」。
+- TI-Nspire 的 Lists & Spreadsheet 可以从传感器采集数据表（eGuide，已核对）；能力目录提醒不能把一种组合的通过推广：`casxi-build@51cefbdc:docs/product/capabilities.md:70`「不能把某一手持/传感器组合的通过推广到所有桌面或无线组合」。
 - Vernier Graphical Analysis 与 PASCO SPARKvue 一类采集软件把采集、数据表、图形与拟合放在同一页（未在线核对）。
 - 表格数据交换中缺失值的显式表示，例如 Frictionless Data 的 Table Schema 以 `missingValues` 声明缺失值的写法（未核对）。
 
@@ -1495,7 +1495,7 @@ casξ 整机按四条流程验收，每条都经过 kosmo：`kosmo:docs/scope.md
 
 **前置条件**
 
-- krepi 0.5「采集、外设控制与小组件」的 IF-15（模拟源先行）与「电脑伴侣与交换」（`plans/krepi-target-scope.md:352`「备份与恢复；截图与报告导出」）。
+- krepi 0.5「采集、外设控制与小组件」的 IF-15（模拟源先行）与「电脑伴侣与交换」（`casxi-build@51cefbdc:plans/krepi-target-scope.md:352`「备份与恢复；截图与报告导出」）。
 - kyma 的采集器件（未排期）；kalyx 0.6 的 M1 与 M8、kalyx 0.7 的 L 与 Q6。
 - 拟合图由哪个组件画没有分配：`kamp:docs/scope.md:135`「Which component draws that graph has not been assigned.」；数据应用与采集界面的归属待定（B69，U09、U10、U21）。
 
@@ -1522,12 +1522,12 @@ casξ 整机按四条流程验收，每条都经过 kosmo：`kosmo:docs/scope.md
 
 **功能描述**
 
-整机流程 4 是 `docs/product/capabilities.md:96`「在文档运行 Python 或证明作业 → 查看有版本诊断 → 超限时停止 → GUI 可继续编辑 → 保存源内容及明确的结果状态」。kosmo 的部分是 `kosmo:docs/scope.md:90`「Code editor, terminal view, diagnostics, the stop control」；krino 的部分是证明作业本身：`krino:docs/scope.md:153`「The proof job: elaboration, checking, compiling or running in an isolated worker」。
+整机流程 4 是 `casxi-build@51cefbdc:docs/product/capabilities.md:96`「在文档运行 Python 或证明作业 → 查看有版本诊断 → 超限时停止 → GUI 可继续编辑 → 保存源内容及明确的结果状态」。kosmo 的部分是 `kosmo:docs/scope.md:90`「Code editor, terminal view, diagnostics, the stop control」；krino 的部分是证明作业本身：`krino:docs/scope.md:153`「The proof job: elaboration, checking, compiling or running in an isolated worker」。
 
 分两步：
 
 - **机制版（0.4，随 R04）**：R04 例 3 只验机制（Z17）：一个持续输出或循环的隔离 worker，GUI 保持可编辑，输出有界，先取消、再强杀，文档保留源内容与终态；kosmo 一侧是区域内的停止控件、有界输出视图与最小程序区域（C10、C11、U13），先用测试 worker（B49）。
-- **完整版（编程与证明版，暂记 0.6）**：与 krepi 0.4 配对，krepi 一侧是 `plans/krepi.md:66`「整机流程 4（编程与证明）」所在的 0.4 阶段门；kosmo 一侧是代码编辑器内核、词法高亮与诊断显示、终端仿真、诊断列表与证明目标视图、工作进程的内联图像（C07–C09、C12、C13 的部分）与编程应用、交互终端、证明区域（U08、U11–U14）。
+- **完整版（编程与证明版，暂记 0.6）**：与 krepi 0.4 配对，krepi 一侧是 `casxi-build@51cefbdc:plans/krepi.md:66`「整机流程 4（编程与证明）」所在的 0.4 阶段门；kosmo 一侧是代码编辑器内核、词法高亮与诊断显示、终端仿真、诊断列表与证明目标视图、工作进程的内联图像（C07–C09、C12、C13 的部分）与编程应用、交互终端、证明区域（U08、U11–U14）。
 
 **示例**
 
@@ -1541,7 +1541,7 @@ casξ 整机按四条流程验收，每条都经过 kosmo：`kosmo:docs/scope.md
 
 **理论基础**
 
-- 两类作业共用一个停止控件与输出视图；“运行完成”与“证明通过”的状态严格分开：`docs/architecture/runtime-integration.md:26`「只有符合明确验收策略时才显示“证明通过”」。
+- 两类作业共用一个停止控件与输出视图；“运行完成”与“证明通过”的状态严格分开：`casxi-build@51cefbdc:docs/architecture/runtime-integration.md:26`「只有符合明确验收策略时才显示“证明通过”」。
 - 诊断带源版本，旧版诊断不标注到新版输入上（W02 的版本规则）；作业的终态唯一，取消请求与终止完成分开报告（W14）。
 
 **实际应用**

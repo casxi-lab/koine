@@ -2,11 +2,11 @@
 // the search documents built from them (extractor/search.ts).
 
 import { describe, expect, it } from 'vitest';
-import type { Criterion, Decision, Entity, HistoryRecord, Task } from '../../shared/model.ts';
+import type { Criterion, Decision, Entity, HistoryRecord, Project, SearchDoc, Task } from '../../shared/model.ts';
 import {
   compactTerms, piecesBytes, selectPieces, termPieces, tokenize, utf8Length,
 } from '../../extractor/lib/search-terms.ts';
-import { buildSearch, buildSearchDocs, searchPlain } from '../../extractor/search.ts';
+import { buildSearch, buildSearchDocs, RECORD_TEXT, SEARCH_BUDGET, searchPlain, titleOnly } from '../../extractor/search.ts';
 
 const terms = (text: string) => new Set(tokenize(text));
 
@@ -99,17 +99,83 @@ describe('search documents', () => {
     expect(docs.every(d => d.project === undefined)).toBe(true);
   });
 
-  it('caps history records to fit the budget', () => {
+  it('caps history records at a fixed 1024 bytes, whatever the budget', () => {
+    expect(RECORD_TEXT).toEqual({ min: 1024, max: 1024 });
+    expect(SEARCH_BUDGET).toBe(5_500_000);
     const long = Array.from({ length: 200 }, (_, i) => `第${i}项检查${String.fromCharCode(0x4e00 + i * 7)}${String.fromCharCode(0x4e00 + i * 13)}通过 run${i}`).join('；');
     const recs = Array.from({ length: 20 }, (_, i) => ({ ...rec, id: `progress/history/krepi/r${i}.md`, title: `r${i}` }) as HistoryRecord);
     const docs = recs.map(r => ({ id: r.id, kind: 'record' as const, title: r.title, text: long }));
+    // A budget with room for far longer record texts does not lengthen them.
     const wide = buildSearch(recs, docs, 10_000_000);
-    expect(wide.recordCap).toBe(4096);
-    const tight = buildSearch(recs, docs, 30_000);
-    expect(tight.bytes).toBeLessThanOrEqual(30_000);
-    expect(tight.recordCap).toBeLessThan(4096);
-    expect(tight.bytes).toBe(Buffer.byteLength(JSON.stringify(tight.docs)));
-    for (const d of tight.docs) expect(utf8Length(d.text)).toBeLessThanOrEqual(tight.recordCap);
+    expect(wide.recordCap).toBe(1024);
+    expect(wide.bytes).toBe(Buffer.byteLength(JSON.stringify(wide.docs)));
+    for (const d of wide.docs) {
+      expect(utf8Length(d.text)).toBeLessThanOrEqual(1024);
+      expect(utf8Length(d.text)).toBeGreaterThan(900);
+    }
+    // A budget too small for them is exceeded (the search-budget warning), not met by shorter texts.
+    const tight = buildSearch(recs, docs, 10_000);
+    expect(tight.recordCap).toBe(1024);
+    expect(tight.bytes).toBe(wide.bytes);
+    expect(tight.bytes).toBeGreaterThan(10_000);
+  });
+
+  it('indexes frozen and archived documents and the entities of frozen and archived projects by id and title only', () => {
+    const project = (p: string, state: Project['state']) => ({ id: p, kind: 'project', title: p, project: p, displayName: `casξ · ${p}`, role: '项目的角色', state, versions: [] }) as unknown as Project;
+    const doc = (id: string, p: string | undefined, lifecycle?: string) => ({ id, kind: 'doc', title: id, ...(p ? { project: p } : {}), ...(lifecycle ? { lifecycle } : {}) }) as unknown as Entity;
+    const casTask = { ...task, id: 'cas/0.5/M01/T01', project: 'cas', version: 'cas@0.5', milestone: 'cas/0.5/M01', criteria: ['cas/0.5/M01/T01#D1'] } as Task;
+    const casCrit: Criterion = { ...crit, id: 'cas/0.5/M01/T01#D1', task: casTask.id, project: 'cas' };
+    const casAdr = { ...adr, id: 'ADR-0007', title: 'CAS 内核', project: 'cas', decisions: ['ADR-0007#1'] } as Entity;
+    const casDecision: Decision = { ...decision, id: 'ADR-0007#1', adr: 'ADR-0007', project: 'cas', text: '表达式树的规范形' };
+    const entities: Entity[] = [
+      project('krepi', 'active'), project('cas', 'frozen'), project('kyma', 'archived'), project('kamp', 'repo-only'),
+      task, crit, adr, decision, casTask, casCrit, casAdr, casDecision,
+      { ...rec, id: 'archive/progress/history/kyma/r.md', project: 'kyma' } as HistoryRecord,
+      { ...rec, id: 'progress/history/krepi/old.md', lifecycle: 'archived' } as HistoryRecord,
+      doc('docs/research/old.md', 'krepi', 'frozen'),
+      doc('docs/research/cas-ref.md', 'cas', 'reference'),
+      doc('docs/architecture/legacy.md', 'krepi', 'legacy'),
+      doc('docs/governance/rules.md', undefined, 'active'),
+      doc('README.md', 'kamp'),
+    ];
+    const text = '正文中独有的词 frobnicate';
+    const docs = buildSearchDocs(entities, [
+      ...['archive/progress/history/kyma/r.md', 'progress/history/krepi/old.md', 'docs/research/old.md', 'docs/research/cas-ref.md',
+        'docs/architecture/legacy.md', 'docs/governance/rules.md', 'README.md', 'ADR-0007', 'ADR-0020'].map(id => ({ id, kind: 'doc' as const, title: id, text })),
+    ]);
+    const ids = new Set(docs.map(d => d.id));
+    // Frozen and archived documents, and every entity of the frozen cas and the archived kyma, get none.
+    for (const id of ['archive/progress/history/kyma/r.md', 'progress/history/krepi/old.md', 'docs/research/old.md', 'docs/research/cas-ref.md',
+      'cas', 'kyma', casTask.id, casCrit.id, 'ADR-0007', 'ADR-0007#1']) expect(ids.has(id), id).toBe(false);
+    // Active, reference and legacy documents and the entities of active and repo-only projects keep theirs.
+    for (const id of ['docs/architecture/legacy.md', 'docs/governance/rules.md', 'README.md', 'krepi', 'kamp', task.id, 'ADR-0020', 'ADR-0020#1']) expect(ids.has(id), id).toBe(true);
+    const hidden = titleOnly(entities);
+    expect(entities.filter(hidden).map(e => e.id)).toEqual(['cas', 'kyma', casTask.id, casCrit.id, 'ADR-0007', 'ADR-0007#1',
+      'archive/progress/history/kyma/r.md', 'progress/history/krepi/old.md', 'docs/research/old.md', 'docs/research/cas-ref.md']);
+    // Without the Project entities, only the lifecycles count.
+    expect(entities.filter(titleOnly(entities.filter(e => e.kind !== 'project'))).map(e => e.id)).toEqual(['progress/history/krepi/old.md', 'docs/research/old.md']);
+  });
+
+  it('leaves the other search documents as they would be with nothing title-only', () => {
+    // A long krepi record and a CAS record that shares the middle of its terms.
+    const long = Array.from({ length: 300 }, (_, i) => `t${i}`).join(' ');
+    const shared = Array.from({ length: 100 }, (_, i) => `t${150 + i}`).join(' ');
+    const krepiRec = { ...rec, id: 'progress/history/krepi/long.md', title: 'long' } as HistoryRecord;
+    const casRec = { ...rec, id: 'progress/history/cas/old.md', title: 'old', project: 'cas' } as HistoryRecord;
+    const docs = [
+      { id: krepiRec.id, kind: 'record' as const, title: krepiRec.title, text: long },
+      { id: casRec.id, kind: 'record' as const, title: casRec.title, text: shared },
+    ];
+    const cas = (state: Project['state']) => ({ id: 'cas', kind: 'project', title: 'CAS', project: 'cas', displayName: 'casξ · CAS', role: '计算机代数', state, versions: [] }) as unknown as Project;
+    const frozen = buildSearchDocs([cas('frozen'), krepiRec, casRec], docs);
+    const active = buildSearchDocs([cas('active'), krepiRec, casRec], docs);
+    expect(frozen.map(d => d.id)).toEqual([krepiRec.id]);
+    expect(active.map(d => d.id)).toEqual(['cas', krepiRec.id, casRec.id]);
+    const text = (r: SearchDoc[]) => r.find(d => d.id === krepiRec.id)!.text;
+    expect(utf8Length(text(active))).toBeLessThanOrEqual(1024);
+    expect(text(frozen)).toBe(text(active));
+    // The shared terms are the commoner ones: the record keeps its last, rarer terms instead.
+    expect(terms(text(frozen)).has('t299')).toBe(true);
   });
 
   it('drops markup', () => {

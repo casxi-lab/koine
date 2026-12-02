@@ -171,6 +171,12 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | `sample` | `sample` | 样件的型号，带双引号 |
 | `event` | `sample` | `ordered`、`arrived` 或 `unboxed` |
 
+**体量**（TS-19，[ADR-0073](../decisions/0073-koine-record-size.md) 决策 1–4）。文件名日期不早于 `SIZE_FROM` 的记录按整个文件的字节数（UTF-8，含 YAML 头）核对：超过 8 KiB（8,192）给警告，超过 16 KiB（16,384）是错误；更早的记录不核对、不改写。日期都按 America/Los_Angeles（上文日期一行）。警告只出现在 check-docs 的输出与 CI 日志中，不挡合并。写法：
+
+- 每条判据写一行结论与证据链接（PR、合并提交、收据路径）；逐提交的表、CI 运行编号、标签与时刻留在 PR 与 CI，记录链接 PR。
+- 长表与冻结的清单，包括分母清单、逐项的盘点与处置明细、逐条的读法与停止条件，写成 `progress/data/<阶段>/` 下的 TSV、登进该目录的 README，记录写路径、条目数与 SHA-256；数据文件不是记录，不计入。
+- 例外：判据、规则页、交付计划、阶段计划或开工记录冻结的读法要求写进记录的项（如运行编号与用时），照写，作该条的一行证据；要求写进记录的长表写成上一条的数据文件、由记录链接，即算照写。
+
 ### 开工记录
 
 ```yaml
@@ -306,14 +312,14 @@ successor: [krepi:docs/conventions/smp.md]
 这些表不用 YAML 头。下列结构自 [ADR-0042](../decisions/0042-document-metadata.md) 决策 13 中对应的回填 PR 起生效，在此之前照现有格式。
 
 - **版本表的“配对与外部前提”列。** [krepi 交付计划](../../plans/krepi.md) 的阶段表、[kalyx 交付计划](../../plans/kalyx.md) 与 [kyto 交付计划](../../plans/kyto.md) 的版本表加这一列，与 [kosmo 交付计划](../../plans/kosmo.md#版本) 的同名列相同。子句以“；”分隔，每个子句只写一个其他项目的版本（如“kosmo 0.4”）、标签（如 kalyx 的 `v0.3.0`）或目标全集条目（如 kyto「HIL 的 CM5 板型」），以“与 … 配对”“锁定 …”“前提：…”“门在 … 之后”“… 期间”“… 后段”或“… 门前后”之一引出，后三种写时间位置（[两种时间位置的加入](../../progress/history/maintenance/2026-11-13-version-column-timing.md)）；没有时写“—”。三张表的这一列由 [维护记录](../../progress/history/maintenance/2026-11-13-version-table-relations.md) 回填，各子句的出处、采用的读法与 kosmo 一列的核对见该记录。
-- **发现登记。** 列为 `| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |`（末列由 [ADR-0056](../decisions/0056-koine-context-and-assignees.md) 加入）。状态取 OPEN、ABSORBED（纳入某任务的开工记录）、RESOLVED、TRANSFERRED（改归另一项目）或 DEFERRED；来源写登记它的任务（及批次）或 PR；建议归属照旧写文字：建议、理由、拒绝与交负责人决定。处置过的行移到同列的“已处置”子表，不删；两张表中状态与所在的表一致，上表只有 OPEN，“已处置”只有其余四种，解除条件满足、负责人指定了承接任务的 DEFERRED 行移回上表（见“承接任务列”一条的“改归”，[ADR-0070](../decisions/0070-koine-line-citations.md) 决策 14、15）；改写之前已删去的行，负责人 2026-11-13 决定补回“已处置”子表（[补回记录](../../progress/history/maintenance/2026-11-13-disposed-findings-restore.md)）。
+- **发现登记。** 列为 `| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |`（末列由 [ADR-0056](../decisions/0056-koine-context-and-assignees.md) 加入）。状态取 OPEN、ABSORBED（纳入某任务的开工记录）、RESOLVED、TRANSFERRED（改归另一项目）或 DEFERRED；来源写登记它的任务（及批次）或 PR；建议归属照旧写文字：建议、理由、拒绝与交负责人决定。处置过的行移到同列的“已处置”子表，不删；两张表中状态与所在的表一致，上表只有 OPEN，“已处置”只有其余四种，解除条件满足、负责人指定了承接任务的 DEFERRED 行移回上表（见“承接任务列”一条的“改归”，[ADR-0070](../decisions/0070-koine-line-citations.md) 决策 14、15）；改写之前已删去的行，负责人 2026-11-13 决定补回“已处置”子表（[补回记录](../../progress/history/maintenance/2026-11-13-disposed-findings-restore.md)）。“日期”一格是有效的 `YYYY-MM-DD`；日期不早于 `SEVERITY_FROM` 的行，“发现”一格以“（高）”或“（中）”开头；低级发现不登记（TS-08，[ADR-0073](../decisions/0073-koine-record-size.md) 决策 6、7）。
 - **承接任务列。** 写负责处置该条目的任务（ADR-0056 决策 7–12）：
   - 值是“—”，或一个以上完整的任务编号，各加反引号，以“、”分隔、不加空格；不写里程碑、区间与文字，可以写其他项目的任务。
   - 登记时“建议归属”指定了承接者的，同时写进本列；只作例句、写明不属于或交负责人决定的，写“—”。任务开工时拒绝一条，在同一 PR 中从本列删去自己，理由写在“建议归属”。处置之后行移到“已处置”子表，本列不改（下一条 (ii) 的 DEFERRED 行移回上表时除外）；处置它的任务由处置记录的 `resolves` 给出。
   - 改归（[ADR-0070](../decisions/0070-koine-line-citations.md) 决策 13、14）：(i) OPEN 的发现由登记它的 PR 与开工拒绝之外的 PR（另一任务、实例化或计划变更的 PR，含被指定的任务自己的 PR）改归时，本列写新的承接任务（可以是“—”），行留在上表、仍为 OPEN，“建议归属”末尾加一句写明新的承接任务与依据（OD 编号与改归它的记录的链接），不写 PR 号；(ii) “已处置”中 DEFERRED 的发现在解除条件满足、负责人指定承接任务时移回上表，状态改 OPEN，本列写指定的任务，“建议归属”末尾加“解除条件已满足：由 … 承接（OD 编号，记录的链接）；移回本表”，承接任务开工时照常纳入；指定的是预留行时，它照共用判据 SR 可执行（负责人 2026-11-28 定 (ii) 的写法，OD-D94）。
   - 预留行（各阶段计划“SR：预留任务的规则”一条点名的任务）有归属它、尚未处置的条目，当且仅当本阶段状态页的发现登记中有一行状态为 OPEN、本列含它；不从“建议归属”的文字推断。这只是可执行的必要条件，依赖与 BLOCKED 照 TS-17。koine 0.1 自 ADR-0056 起按本列判定，krepi 0.1 自 `koine/0.1/C00/T02` 给它加列的那一批起，此前照 [ADR-0018](../decisions/0018-krepi-0.1-plan-change.md) 决策 6 的原读法。
   - 旧表头：`scripts/check_krepi_stages.py` 的常量 `LEGACY_FINDING_HEADER` 只列已关闭的 kalyx 0.1 状态页，它新旧表头都认（ADR-0042 的六列，承接任务以完整编号写在“建议归属”中）；其他状态页（含以后新建的）只认新表头。
-  - 检查：两张表表头相同；状态与所在的表一致；本列的写法；本项目的编号有定义、没有取消。有新表头的页上，预留行与“下一步”核对：PLANNED 而没有 OPEN 的承接行的，不是“下一步”某项的首个编号；IN PROGRESS 的是；koine 的预留行有 OPEN 的承接行、依赖都 COMPLETE 时也是（它优先取得 A 线的活动位）。
+  - 检查：两张表表头相同；状态与所在的表一致；“日期”一格的写法，以及 `SEVERITY_FROM` 起“发现”一格的分级前缀（ADR-0073）；本列的写法；本项目的编号有定义、没有取消。有新表头的页上，预留行与“下一步”核对：PLANNED 而没有 OPEN 的承接行的，不是“下一步”某项的首个编号；IN PROGRESS 的是；koine 的预留行有 OPEN 的承接行、依赖都 COMPLETE 时也是（它优先取得 A 线的活动位）。
 - **待负责人决定。** 未决的表在各项目中都是 `| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |`；决定之后在“已决定”子表加一行 `| 编号 | 决定日期 | 结论 | 记入 |`，不在导言中写一句话。
 - **状态行**（`koine/0.2/G01/T00` 的 D2，写法经各线征询，见其 [开工记录](../../progress/history/koine/2026-11-30-g01-t00-start.md#冻结判据)）。当前阶段状态页（[进度总览](../../progress/README.md) 各项目行的第一个链接）的里程碑表与任务表：
   - 任务行的说明不写队列位次（“第 n 位”及其行段与并列写法，可带“队列”“推进队列”），次序以阶段计划的推进队列为准（TS-17）。
@@ -339,6 +345,8 @@ successor: [krepi:docs/conventions/smp.md]
 `ADR_REQUIRED_FROM` 原为 ADR-0042 的编号，ADR 回填后为 1；`REQUIRED_FROM` 是 ADR-0042 合并日的次日，记录回填之后不再决定哪里必需，只用来区分 ADR-0042 之前写成的记录：文件名日期早于它的记录才可以保留 [批次记录](#批次记录) 所说的两种旧写法。两者都是 `scripts/check_metadata.py` 中的常量；ADR-0042 合并时已有的提案曾列在常量 `PROPOSALS_WITHOUT_METADATA` 中，提案回填后按 ADR-0042 决策 14 删去（[维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-require.md)）。`LATER_CHANGE_ERRORS` 自 ADR 回填起为真，缺少“后续变更”注记是错误。
 
 研究、架构、治理与产品文档的文件名没有日期，回填之前以 git 中的加入日期区分新旧（[ADR-0057](../decisions/0057-koine-document-fields.md) 决策 14、16）：加入日期不早于 `FOUR_KINDS_FROM`（ADR-0057 合并日的次日）的与还没有提交的必需，其余有就检查。`koine/0.1/C00/T01` 回填了此前加入的文件，并把要求扩到这四类中不在冻结清单上的全部文件（其 D4）：`FOUR_KINDS_FROM` 与从 git 读取加入日期的部分随之从 `scripts/check_metadata.py` 删去，已提交、还没有提交与浅克隆中的文件一样检查，浅克隆也不再给警告。
+
+`SIZE_FROM` 与 `scripts/check_krepi_stages.py` 中的 `SEVERITY_FROM` 都是 ADR-0073 合并日的次日，只决定哪些记录核对体量、哪些发现登记行核对分级（[历史记录](#历史记录) 的“体量”一段与 [计划与状态页的表](#计划与状态页的表) 的“发现登记”一条），不要求回填。
 
 开工记录的 `context` 不是必填键（[ADR-0056](../decisions/0056-koine-context-and-assignees.md) 决策 1、16）：同一脚本中的常量 `CONTEXT_FROM` 是 ADR-0056 合并日的次日；文件名日期不早于它的开工记录照 [开工记录](#开工记录) 写，没有可列的不写；早于它的写成于这条规则之前，不回填，有这个键是错误。
 
