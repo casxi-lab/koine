@@ -795,6 +795,60 @@ export function findNextItem(text: string, id: string): number | undefined {
   return undefined;
 }
 
+/**
+ * The documents that hold a task's rows besides its plan row. In a stage split by milestone
+ * (ADR-0066 decisions 2, 3) the plan row is on the plan's milestone page, the 推进队列 stays on the
+ * plan's index page (the version's plan), the status row is on the status page's milestone page
+ * beside it (`<page>-<milestone>.md`, the milestone's last ID segment in lower case, as the slice
+ * reads it) and 下一步 stays on the index page (the version's status page). Unsplit, the milestone
+ * status page is absent and the version's plan is the page of the plan row.
+ */
+export interface TaskRowDocs {
+  /** The page of the task's plan row (task.src). */
+  plan?: Doc;
+  /** The version's plan. */
+  versionPlan?: Doc;
+  /** The milestone page of the version's status page, when the bundle has one. */
+  milestoneStatus?: Doc;
+  /** The version's status page. */
+  status?: Doc;
+}
+
+export function taskRowDocs(atlas: Atlas, task: Task): TaskRowDocs {
+  const version = atlas.getAs(task.version, 'version');
+  const page = version?.statusPage;
+  const segment = task.milestone?.split('/').at(-1)?.toLowerCase();
+  return {
+    plan: atlas.docFor(task.id),
+    versionPlan: version?.plan ? atlas.docs.get(version.plan) : undefined,
+    milestoneStatus: segment && page?.endsWith('.md') ? atlas.docs.get(`${page.slice(0, -'.md'.length)}-${segment}.md`) : undefined,
+    status: page ? atlas.docs.get(page) : undefined,
+  };
+}
+
+/**
+ * A task's status row, 推进队列 row and 下一步 item, each on the first of its documents whose text
+ * has it: the status row on the milestone status page, then the status page; the queue row on the
+ * page of the plan row, the version's plan, then the status page; the 下一步 item on the status
+ * page. `text` gives a document's text, undefined while it is not loaded.
+ */
+export function locateTaskRows(
+  task: Pick<Task, 'id' | 'queue'>, docs: TaskRowDocs, text: (doc: Doc) => string | undefined,
+): { status?: { doc: Doc; line: number }; queue?: { doc: Doc; line: number }; next?: { doc: Doc; line: number } } {
+  const first = (order: (Doc | undefined)[], find: (t: string) => number | undefined) => {
+    for (const doc of order) {
+      const t = doc ? text(doc) : undefined;
+      const line = t ? find(t) : undefined;
+      if (doc && line) return { doc, line };
+    }
+    return undefined;
+  };
+  const status = first([docs.milestoneStatus, docs.status], t => findIdRow(t, task.id));
+  const queue = task.queue === undefined ? undefined : first([docs.plan, docs.versionPlan, docs.status], t => findQueueRow(t, task.id, task.queue));
+  const next = first([docs.status], t => findNextItem(t, task.id));
+  return { ...(status ? { status } : {}), ...(queue ? { queue } : {}), ...(next ? { next } : {}) };
+}
+
 /** Header row of the table that contains `line` (1-based), for transposing a row. */
 export function tableHeaderOf(text: string, line: number): string[] | undefined {
   const lines = text.split(/\r?\n/);
