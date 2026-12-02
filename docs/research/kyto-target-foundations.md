@@ -200,8 +200,8 @@ baseline: [kyto@69c5268]
 | 许可按路径划分 | `casxi-build@c7bdb98:plans/kyto.md:17`「许可按路径划分不变」；`kyto:AGENTS.md:93–100`「kyto uses two licenses, chosen by path.」 | Z15、C11、B05、B09、K04 | 设计文件 CERN-OHL-P-2.0，工具 MIT（ADR-0031 决策 3）；嵌入式固件按 MIT 自写，路径怎样与许可对应随第一份固件 ADR 定（ADR-0039 决策 7） |
 | 不设排期目标 | `casxi-build@c7bdb98:docs/decisions/0031-kyma-kyto-hardware-line.md:55`「交期只作比较输入，不作承诺」 | Z21、全部 | 版本只以锚点与前提表达，不写日期；研究的“规模”是推算，不是排期 |
 | 硬件线 1 条、3 个活动位 | `casxi-build@c7bdb98:plans/kyto.md:61`「硬件线 1 条，是第五条线，只属 kyto」；ADR-0041 决策 13 | Z21 | 两条产品线不是两条执行线（负责人 2026-11-11 已定 A32 (a)）；0.2 起每版记观察项；某版成链超过 4 时在该版实例化的计划变更中单列为负责人批准项 |
-| 不追求考试认可 | `docs/product/capabilities.md:56`「只是产品能力，不代表自制设备取得任何考试认可」；`casxi-build@c7bdb98:plans/kosmo-target-scope.md:971`「不加硬件指示灯，不要求独立的硬件平面。」 | Z09（不承接）、C09 | 推荐默认（DB44）：不加硬件指示灯，不为准入分出硬件型号；改变要扩大范围的 ADR |
-| 计算满载时保留交互 | `docs/product/capabilities.md:78`「计算满载时保留 GUI/输入/停止预算」 | W10、N19、N17、W08 | 密封与无风扇会迫使持续降频（研究 94 §1.2）；按外壳版本给可持续功率，交 krepi 的功率上限（SR04） |
+| 不追求考试认可 | `casxi-build@833f55df:docs/product/capabilities.md:56`「只是产品能力，不代表自制设备取得任何考试认可」；`casxi-build@c7bdb98:plans/kosmo-target-scope.md:971`「不加硬件指示灯，不要求独立的硬件平面。」 | Z09（不承接）、C09 | 推荐默认（DB44）：不加硬件指示灯，不为准入分出硬件型号；改变要扩大范围的 ADR |
+| 计算满载时保留交互 | `casxi-build@833f55df:docs/product/capabilities.md:78`「计算满载时保留 GUI/输入/停止预算」 | W10、N19、N17、W08 | 密封与无风扇会迫使持续降频（研究 94 §1.2）；按外壳版本给可持续功率，交 krepi 的功率上限（SR04） |
 | 嵌入式固件的框架 | `casxi-build@c7bdb98:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:60`「固件是 kyto 新的一类软件：自写，用 Rust，按 MIT 许可。外部依赖、在仓库中的路径、验证等级与评审分级、写入授权，以及每个微控制器的引入，随后逐项以 ADR 定。」 | K04、D02、D05、B01、W03 | 这些 ADR 之前 kyto 不加固件代码；采集盒的原型以逐项的固件 ADR 为前提之一（ADR-0041 决策 30） |
 
 **按 A08 (c) 的读法。** 研究原稿写于负责人改用 CM5 之前，引的 kyto 文字是 kyto main@`5c3a799` 的“whole Raspberry Pi 5 board”版本；kyto main@`69c5268` 已按两族与 CM5 改写，本表引的是改写后的原文。不变式本身不因平台改变：Pi 5 整板只作开发板与 HIL 的板型（「HIL 首版」与 krepi 0.1 只用 Pi 5，ADR-0039 决策 5），整机是 CM5 加 kyto 自研载板；研究写的“Pi 5 整板的 EEPROM”“TP14–TP1 写保护测试点”“microSD 卡槽可达”一类的产品内容按研究 v3 §1.3 作废，只对开发板与 HIL 保留。
