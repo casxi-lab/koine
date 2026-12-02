@@ -30,7 +30,7 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  *   the section (blank lines at its end left out), or a one-line list item opening
  *   `- **共用判据 XX（` or `- **CP-…`.
  * - `status-row`: the task's row on its version's status page (the first table row whose first cell
- *   is the task id).
+ *   is the task id); on a status page split by milestone (ADR-0066), on the task's milestone page.
  * - `record`: the task's last three records (`Task.records`, oldest first): each its TS-09 criteria
  *   line, else its first H1.
  * - `owner-decision`: every owner-decision row on a status page (open table or 已决定) whose tasks

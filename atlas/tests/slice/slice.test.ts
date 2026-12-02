@@ -306,6 +306,37 @@ describe('npm run slice on a small bundle', () => {
     ]);
   });
 
+  it('takes the status row from the milestone page of a status page split by milestone', async () => {
+    // ADR-0066 (DD-176 of koine/0.2/A01/T02): the version's status page is the index page; the task rows are on
+    // <page>-<milestone>.md, the plan's task row on plans/<p>-<x.y>-<milestone>.md.
+    const S00 = 'krepi/0.1/V00/T00', S01 = 'krepi/0.1/V00/T01';
+    const PLAN_V = ['# krepi/0.1/V00 证明', '', '[krepi 0.1](krepi-0.1.md) 的里程碑页。', '',
+      '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
+      `| ${S00} | 布局 | — | D1：写完。 | — | S |`];                                               // 7
+    const INDEX = ['# krepi 0.1 阶段：当前状态', '', '## 任务', '', '- [krepi/0.1/V00 证明](krepi-0.1-v00.md)', '',
+      '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+      `| ${S01} | PLANNED | NOT RUN | 仍在索引页 |`];                                              // 9
+    const STATUS_V = ['# krepi/0.1/V00 证明', '', '[krepi 0.1 阶段：当前状态](krepi-0.1.md) 的里程碑页。', '',
+      '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+      `| ${S00} | IN PROGRESS | NOT RUN | 开工 |`];                                                 // 7
+    const docs = [doc('plans/krepi-0.1-v00.md', PLAN_V), doc('progress/projects/krepi-0.1.md', INDEX),
+      doc('progress/projects/krepi-0.1-v00.md', STATUS_V)];
+    const data = await bundle('split', [
+      version('krepi@0.1', { plan: 'plans/krepi-0.1.md', statusPage: 'progress/projects/krepi-0.1.md' }),
+      task(S00, 7, { milestone: 'krepi/0.1/V00', stream: 'V', src: at('plans/krepi-0.1-v00.md', 7) }),
+      task(S01, 8, { milestone: 'krepi/0.1/V00', stream: 'V', src: at('plans/krepi-0.1-v00.md', 7) }),
+      ...docs.map(d => d.entity),
+    ], docs);
+    const segments = async (id: string) => (JSON.parse((await slice([id, '--data', data, '--json'], ENV)).stdout) as Slice).segments;
+    expect(await segments(S00)).toEqual([
+      { kind: 'task-row', id: S00, ...lines('plans/krepi-0.1-v00.md', PLAN_V, 7) },
+      { kind: 'status-row', id: S00, ...lines('progress/projects/krepi-0.1-v00.md', STATUS_V, 7) },
+    ]);
+    // A row the milestone page does not have is still looked for on the index page.
+    expect((await segments(S01)).find(s => s.kind === 'status-row')).toEqual(
+      { kind: 'status-row', id: S01, ...lines('progress/projects/krepi-0.1.md', INDEX, 9) });
+  });
+
   it('writes the text output: the task, the bytes, each segment under its source line', async () => {
     const r = await run(T01);
     expect(r.code).toBe(0);

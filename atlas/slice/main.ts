@@ -455,13 +455,21 @@ class Slicer {
     return this.draft(kind, task.id, doc, task.src.line, task.src.endLine ?? task.src.line, extra);
   }
 
-  /** The task's row on its version's status page. */
+  /**
+   * The task's row on its version's status page; when that page is split by milestone (ADR-0066),
+   * on the milestone page beside it (`<page>-<milestone>.md`), which holds the task rows.
+   */
   private async statusRow(kind: SegmentKind, task: Task, extra: Partial<Draft> = {}): Promise<Draft | undefined> {
     const version = this.atlas.getAs(task.version, 'version');
     if (!version?.statusPage) return undefined;
     const doc = this.atlas.docs.get(version.statusPage) ?? this.broken(`${version.id} names the status page ${version.statusPage}, which is not a document of the bundle`);
-    const n = rowOf(await this.linesOf(doc), task.id);
-    return n === undefined ? undefined : this.draft(kind, task.id, doc, n, n, extra);
+    const segment = task.milestone?.split('/').at(-1)?.toLowerCase();
+    const page = segment && version.statusPage.endsWith('.md') ? this.atlas.docs.get(`${version.statusPage.slice(0, -'.md'.length)}-${segment}.md`) : undefined;
+    for (const d of page ? [page, doc] : [doc]) {
+      const n = rowOf(await this.linesOf(d), task.id);
+      if (n !== undefined) return this.draft(kind, task.id, d, n, n, extra);
+    }
+    return undefined;
   }
 
   /** A record's quoted line: its criteria line, else its first H1. */
