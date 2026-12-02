@@ -4,24 +4,29 @@
 // also a document (record, ADR, proposal, any other Markdown file), the document's plain text
 // (sources/docs.ts). `project` is left out (core.json has it).
 //
+// Frozen and archived documents (lifecycle `frozen` or `archived`, HIDDEN_LIFECYCLES) and every
+// entity of a frozen or archived project (Project.state: system, cas and kyma) have none: the site
+// finds them by their id and title only (`titleOnly`).
+//
 // A task's criteria are searched as part of the task (criteria have no SearchDoc; their ids and
 // titles are indexed from core.json), so a criterion's words find its task; likewise a component's
 // section titles are searched as part of the component (sections have none); an ADR's decisions
-// have their own SearchDocs and are left out of the ADR's text.
+// that have their own SearchDocs are left out of the ADR's text.
 //
 // The text is compacted (lib/search-terms.ts): Markdown markup dropped, every term once in order of
 // first appearance, and the terms of the id and title left out. A text over its cap (UTF-8 bytes,
-// looser for tasks with their criteria; history records share what the other documents leave of
-// SEARCH_BUDGET, so the file stays within it as records accumulate) keeps its beginning and then
-// its rarest terms across all search documents (`selectPieces`). The site builds the MiniSearch
-// index from these in a Web Worker (src/data/search.ts).
+// looser for tasks with their criteria; for history records RECORD_TEXT, fixed at 1024 bytes so a
+// larger budget does not fill up with record text) keeps its beginning and then its rarest terms
+// across all search documents (`selectPieces`). The whole file is checked against SEARCH_BUDGET
+// (the diagnostic search-budget, a warning when over). The site builds the MiniSearch index from
+// these in a Web Worker (src/data/search.ts).
 
-import type { Entity, EntityId, EntityKind, SearchDoc } from '../shared/model.ts';
+import { HIDDEN_LIFECYCLES, type DocFields, type Entity, type EntityId, type EntityKind, type ProjectId, type ProjectState, type SearchDoc } from '../shared/model.ts';
 import { selectPieces, termPieces, tokenize } from './lib/search-terms.ts';
 
 /**
  * Upper bound of the compacted text of one search document (UTF-8 bytes), by kind. History records
- * have no fixed bound: they share what the other documents leave of SEARCH_BUDGET (see RECORD_TEXT).
+ * have theirs in RECORD_TEXT.
  */
 export const SEARCH_TEXT_LIMITS: Partial<Record<EntityKind, number>> & { default: number } = {
   default: 2048,
@@ -29,13 +34,32 @@ export const SEARCH_TEXT_LIMITS: Partial<Record<EntityKind, number>> & { default
 };
 
 /** Upper bound of search.json (UTF-8 bytes of the JSON array). */
-export const SEARCH_BUDGET = 2_450_000;
+export const SEARCH_BUDGET = 5_500_000;
 
-/** Bounds of the per-record text cap that keeps search.json within SEARCH_BUDGET. */
-export const RECORD_TEXT = { min: 1024, max: 4096 } as const;
+/**
+ * Bounds of the per-record text cap: the largest cap in them that keeps search.json within the
+ * budget. Both are 1024, so the cap is fixed and does not grow with the budget.
+ */
+export const RECORD_TEXT = { min: 1024, max: 1024 } as const;
+
+/** Project states whose entities are indexed by id and title only. */
+const TITLE_ONLY_STATES: ReadonlySet<ProjectState> = new Set<ProjectState>(['frozen', 'archived']);
 
 /** Kinds searched as part of their parent (no SearchDoc of their own). */
 const FOLDED: ReadonlySet<EntityKind> = new Set(['criterion', 'section']);
+
+/**
+ * Whether an entity of `entities` gets no SearchDoc and is found by its id and title only: a frozen
+ * or archived document (HIDDEN_LIFECYCLES), or any entity of a project whose Project entity is
+ * frozen or archived (TITLE_ONLY_STATES).
+ */
+export function titleOnly(entities: readonly Entity[]): (e: Entity) => boolean {
+  const projects = new Set<ProjectId>(entities.flatMap(e => (e.kind === 'project' && TITLE_ONLY_STATES.has(e.state) ? [e.project] : [])));
+  return e => {
+    const lifecycle = (e as Partial<DocFields>).lifecycle;
+    return (lifecycle !== undefined && HIDDEN_LIFECYCLES.has(lifecycle)) || (e.project !== undefined && projects.has(e.project));
+  };
+}
 
 /** Markdown source to search text: links to their text, no code ticks, emphasis, `<br>`, HTML or math delimiters. */
 export function searchPlain(md: string): string {
@@ -81,9 +105,10 @@ export function entityFields(e: Entity, textOf: (id: EntityId) => string | undef
 /**
  * Search documents: per entity its compacted fields and document text (`docs`, plain text by
  * document id), without the terms of its id and title and of the decisions of an ADR; entities left
- * with no text get none (the site indexes their id and title). Documents without an entity are kept.
- * History records get the largest common cap that keeps the whole within `budget` bytes (never
- * below RECORD_TEXT.min, so a budget too small for that is exceeded).
+ * with no text, and those `titleOnly` gives, get none (the site indexes their id and title).
+ * Documents without an entity are kept. History records get the largest common cap within
+ * RECORD_TEXT that keeps the whole within `budget` bytes (never below RECORD_TEXT.min, so a budget
+ * too small for that is exceeded).
  */
 export function buildSearchDocs(entities: readonly Entity[], docs: readonly SearchDoc[], budget = SEARCH_BUDGET): SearchDoc[] {
   return buildSearch(entities, docs, budget).docs;
@@ -92,21 +117,22 @@ export function buildSearchDocs(entities: readonly Entity[], docs: readonly Sear
 /** buildSearchDocs plus the record cap it chose and the bytes of the result. */
 export function buildSearch(entities: readonly Entity[], docs: readonly SearchDoc[], budget = SEARCH_BUDGET): { docs: SearchDoc[]; recordCap: number; bytes: number } {
   const byId = new Map(entities.map(e => [e.id, e]));
+  const hidden = titleOnly(entities);
   const docText = new Map(docs.map(d => [d.id, d.text]));
   const textOf = (id: EntityId) => {
     const e = byId.get(id);
     return e?.kind === 'criterion' ? `${e.key} ${e.text}` : e?.kind === 'section' ? e.title : undefined;
   };
-  // Texts an ADR's decisions index themselves.
+  // Texts an ADR's decisions index themselves (those with a SearchDoc of their own).
   const childText = new Map<EntityId, string[]>();
   for (const e of entities) {
-    if (e.kind !== 'decision' || !byId.has(e.adr)) continue;
+    if (e.kind !== 'decision' || !byId.has(e.adr) || hidden(e)) continue;
     (childText.get(e.adr) ?? childText.set(e.adr, []).get(e.adr)!).push(searchPlain([e.group, e.tag, e.text].filter(Boolean).join(' ')));
   }
   // Every document's pieces, then the document frequency of every term over all of them.
   const drafts: { doc: Omit<SearchDoc, 'text'>; pieces: string[]; limit: number }[] = [];
   for (const e of entities) {
-    if (FOLDED.has(e.kind)) continue;
+    if (FOLDED.has(e.kind) || hidden(e)) continue;
     const fields = searchPlain(entityFields(e, textOf).filter(Boolean).join(' '));
     const doc = docText.get(e.id);
     const pieces = termPieces(doc ? `${fields} ${doc}` : fields, [e.id, e.title, ...(childText.get(e.id) ?? [])]);
