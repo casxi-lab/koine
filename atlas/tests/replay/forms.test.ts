@@ -1,8 +1,10 @@
-// The replay command's readings that need no repository (replay/main.ts): the command line; each
-// citation form of a start record (koine documents by link, backticked path and ADR number; context
-// entries; `<repository>@<commit>:<path>` and GitHub blob links, after a letter or not; backticked
-// paths of an implementation project's records, outside code blocks, not koine files), each with
-// what is not one; the population (start and close records, the first start record by path); the
+// The replay command's readings that need no repository (replay/main.ts): the command line (with
+// `--active`); each citation form of a start record (koine documents by link, backticked path and
+// ADR number; context entries; `<repository>@<commit>:<path>` and GitHub blob links, after a letter
+// or not; backticked paths of an implementation project's records, outside code blocks, not koine
+// files; DD-144's koine files pinned to a commit in the text, in context and as GitHub links at a
+// commit, judged as the same paths unpinned), each with what is not one (a link at a branch or a
+// tag among them); the population (start and close records, the first start record by path); the
 // routine documents; the coverage of a counted pair from a slice (segment, pointer, named, uncovered;
 // a truncated and a dropped segment; reading B with a citation only in a code block); and the
 // figures (median of an even and an odd count, the must-read, the shares). Inputs: invented paths,
@@ -27,7 +29,7 @@ const KOINE = paths([
   'docs/decisions/0001-a.md', 'docs/decisions/0009-native-runtime-providers.md', 'docs/decisions/0010-b.md', 'docs/decisions/0010-c.md',
   'docs/architecture/overview.md', 'docs/research/r.md', 'docs/governance/tracking.md', 'templates/task-start.md',
   'docs/proposals/p.md', 'docs/unique.md', 'docs/a/twin.md', 'docs/b/twin.md', 'archive/docs/old.md', 'progress/data/t.tsv',
-  'progress/history/krepi/2026-11-01-f00-t00-start.md',
+  'progress/history/krepi/2026-11-01-f00-t00-start.md', 'atlas/replay/main.ts',
 ]);
 
 describe('the command line', () => {
@@ -36,11 +38,27 @@ describe('the command line', () => {
       revs: { 'casxi-build': '3e71f3ca', krepi: 'main' }, json: true,
     }));
     expect(parseReplayArgs(['--work', 'w']).json).toBe(false);
+    expect(parseReplayArgs(['--work', 'w'])).not.toHaveProperty('active');
+  });
+
+  it('takes --active with one of the five projects', () => {
+    for (const p of ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine']) {
+      expect(parseReplayArgs(['--active', p, '--work', 'w', '--ref', 'casxi-build=ddd65546']), p).toEqual(expect.objectContaining({
+        active: p, revs: { 'casxi-build': 'ddd65546' }, json: false,
+      }));
+    }
   });
 
   it('rejects a missing --work, an unknown or repeated repository, a positional and an unknown option', () => {
     for (const argv of [[], ['--json'], ['--work', 'w', '--ref', 'kyma=main'], ['--work', 'w', '--ref', 'krepi=a', '--ref', 'krepi=b'],
       ['--work', 'w', '--ref', 'krepi'], ['--work', 'w', 'extra'], ['--work', 'w', '--out', 'x']]) {
+      expect(() => parseReplayArgs(argv), argv.join(' ')).toThrow(UsageError);
+    }
+  });
+
+  it('rejects --active with another project, none, or given twice', () => {
+    for (const argv of [['--active', 'kyma', '--work', 'w'], ['--active', '', '--work', 'w'], ['--active', 'casxi-build', '--work', 'w'],
+      ['--active', 'krepi', '--active', 'krepi', '--work', 'w'], ['--active', 'krepi', '--active', 'kalyx', '--work', 'w'], ['--work', 'w', '--active']]) {
       expect(() => parseReplayArgs(argv), argv.join(' ')).toThrow(UsageError);
     }
   });
@@ -118,6 +136,61 @@ describe('the documents a start record cites', () => {
     ]);
   });
 
+  // DD-144: the three forms of a koine file pinned to a commit, each read as the same path unpinned.
+  const KOINE_START = 'progress/history/koine/2026-12-01-a01-t01-start.md';
+  const koineCites = (fm: string[], body: string[]) => citations(record(['kind: start', 'task: koine/0.2/A01/T01', ...fm], body), KOINE_START, 'koine/0.2/A01/T01', KOINE);
+  const text = (path: string, at = path) => ({ repo: 'casxi-build', path, form: 'text', at });
+
+  it('reads koine@ and casxi-build@ citations pinned to a commit in the text, with a line, lines or an anchor, any type of file (DD-144)', () => {
+    expect(koineCites(['baseline: [koine@4b001855]'], [
+      '- koine@4b001855:docs/unique.md:12 与（casxi-build@14f9895b:atlas/replay/main.ts:318–345）；',
+      '- `koine@4b001855d0:docs/research/r.md#x`、casxi-build@14f9895b:progress/data/t.tsv 与 koine@4b001855:docs/old.md:3-4。',
+    ])).toEqual([
+      text('atlas/replay/main.ts'), text('docs/old.md', 'archive/docs/old.md'),       // archived at C: by its original path
+      text('docs/research/r.md'), text('docs/unique.md'), text('progress/data/t.tsv'),
+    ]);
+  });
+
+  it('does not read a pinned citation after a letter, a number or _, with no commit or a short one, or of a path C does not have', () => {
+    expect(koineCites([], [
+      '见koine@4b001855:docs/unique.md 1koine@4b001855:docs/unique.md _casxi-build@4b001855:docs/unique.md',
+      'koine@main:docs/unique.md koine@4b0018:docs/unique.md koine@4b001855:docs/gone.md koine@4b001855:docs koinex@4b001855:docs/unique.md',
+    ])).toEqual([]);
+  });
+
+  it('reads context entries pinned to a commit, koine@ or casxi-build@ with lines, as the same paths (DD-144)', () => {
+    expect(koineCites(['baseline: [koine@4b001855, krepi@0699670]', 'context:', '  - "koine@4b001855:docs/proposals/p.md:3–5"',
+      '  - "casxi-build@4b001855:progress/data/t.tsv:2"', '  - "koine@4b001855:docs/old.md:1-2"', '  - "krepi@0699670:docs/a.md:4"',
+      '  - "koine@4b001855:docs/gone.md:1"'], ['正文。'])).toEqual([
+      { repo: 'casxi-build', path: 'docs/old.md', form: 'context', at: 'archive/docs/old.md' },
+      { repo: 'casxi-build', path: 'docs/proposals/p.md', form: 'context', at: 'docs/proposals/p.md' },
+      { repo: 'casxi-build', path: 'progress/data/t.tsv', form: 'context', at: 'progress/data/t.tsv' },
+      // Another repository's entry is its commit form, as before.
+      { repo: 'krepi', path: 'docs/a.md', form: 'commit', commit: '0699670' },
+    ]);
+  });
+
+  it('reads GitHub blob and raw links into koine at a commit, also under the old name (DD-144)', () => {
+    expect(koineCites([], [
+      '[u](https://github.com/casxi-lab/koine/blob/4b001855/docs/unique.md#L3) 与',
+      'https://github.com/erthoaers/casxi-build/raw/14f9895bd0a1/atlas/replay/main.ts。',
+    ])).toEqual([text('atlas/replay/main.ts'), text('docs/unique.md')]);
+  });
+
+  it('does not read a link into koine at a branch or a tag, a tree link, or a link into another repository', () => {
+    expect(koineCites([], [
+      'https://github.com/casxi-lab/koine/blob/main/docs/unique.md https://github.com/casxi-lab/koine/blob/v0.1.0/docs/unique.md',
+      'https://github.com/casxi-lab/koine/blob/koine/0.2-a01-t01-batch2/docs/unique.md https://github.com/casxi-lab/koine/tree/4b001855/docs',
+      'https://github.com/other/koine/blob/4b001855/docs/unique.md https://github.com/casxi-lab/kalyx/raw/4b001855/docs/unique.md',
+    ])).toEqual([]);
+  });
+
+  it('gives an unpinned citation of the same file its form first', () => {
+    expect(koineCites(['context:', '  - "koine@4b001855:docs/unique.md:2"'], ['[u](../../../docs/unique.md) koine@4b001855:docs/unique.md:5'])).toEqual([
+      text('docs/unique.md'),
+    ]);
+  });
+
   it('reads no backticked paths in a koine record, and has no commit when the baseline names none', () => {
     const body = ['`docs/kernel-state.md`'];
     expect(citations(record(['task: koine/0.1/A01/T00'], body), 'progress/history/koine/2026-11-01-a01-t00-start.md', 'koine/0.1/A01/T00', KOINE)).toEqual([]);
@@ -169,6 +242,25 @@ describe('the status of a pair', () => {
       ['docs/unique.md', 'counted'],
       ['progress/history/krepi/2026-10-30-f00-t00-decision.md', 'own'],    // the task's record, also at S
       ['progress/history/krepi/2026-11-01-f00-t00-start.md', 'own'],
+    ]);
+  });
+
+  it('is the same for a file pinned to a commit as for the same path unpinned (DD-144)', async () => {
+    const S = paths(['AGENTS.md', 'plans/krepi-0.1.md', 'docs/unique.md', 'archive/docs/old.md', 'progress/history/krepi/2026-10-30-f00-t00-decision.md']);
+    const routine = new Set(routineFiles(S, 'krepi/0.1/F00/T00'));
+    const C = paths([...KOINE.sizes.keys(), 'progress/history/krepi/2026-10-30-f00-t00-decision.md']);
+    const c = { task: 'krepi/0.1/F00/T00', start: 'progress/history/krepi/2026-11-01-f00-t00-start.md',
+      records: ['progress/history/krepi/2026-11-01-f00-t00-start.md', 'progress/history/krepi/2026-10-30-f00-t00-decision.md'] };
+    const text = ['---', 'task: krepi/0.1/F00/T00', 'context:', '  - "koine@1234567:docs/old.md:2"', '---', '',
+      'koine@1234567:AGENTS.md:1 casxi-build@1234567:docs/unique.md:3 koine@1234567:docs/proposals/p.md',
+      'https://github.com/casxi-lab/koine/blob/1234567/progress/history/krepi/2026-10-30-f00-t00-decision.md'].join('\n');
+    const pairs = await taskPairs(c, text, C, S, routine, new RepoReader(new Map(), {}));
+    expect(pairs.map(p => [p.path, p.form, p.status])).toEqual([
+      ['AGENTS.md', 'text', 'routine'],
+      ['docs/old.md', 'context', 'counted'],                                       // archived at C and at S, by its original path
+      ['docs/proposals/p.md', 'text', 'own'],                                       // not at S
+      ['docs/unique.md', 'text', 'counted'],
+      ['progress/history/krepi/2026-10-30-f00-t00-decision.md', 'text', 'own'],    // the task's record
     ]);
   });
 });

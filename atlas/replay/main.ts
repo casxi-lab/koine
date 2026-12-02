@@ -15,14 +15,23 @@
 // Nothing else is written. Repositories are found as the extractor finds them (CASXI_REPOS, else
 // under REPOSITORY_ROOT) and read with read-only git only (GIT_OPTIONAL_LOCKS=0, nothing fetched).
 //
-// Exit code 0 with the figures; 1 when koine cannot be read at C, a `--ref` revision does not
-// resolve, or a bundle at some S cannot be made (the extractor fails, or the slice command finds no
-// bundle there); 2 on a usage error. Standard error gets one line per bundle as the run goes; the
-// output has no time, no local path and not the revisions as given, so the same C and pinned
-// commits give it byte for byte. `env` is also the extractor's environment (PATH included).
+// `--active <project>` (krepi, kalyx, kosmo, kyto or koine) takes C as the start commit instead
+// and replays no closed task: it makes the bundle of C (the same pins and reuse), takes the entries
+// of the project's current stage that the extractor puts in an active slot by TS-17
+// (Task.activeComputed), slices each at C and gives its must-read, the bytes kept plus the routine
+// documents' bytes at C; `--json` writes one ReplayActive. The stage gate's item 2 reads it.
+//
+// Exit code 0 with the figures (also with no active entry); 1 when koine cannot be read at C, a
+// `--ref` revision does not resolve, or a bundle at some S (or at C) cannot be made (the extractor
+// fails, or the slice command finds no bundle there); 2 on a usage error. Standard error gets one
+// line per bundle as the run goes; the output has no time, no local path and not the revisions as
+// given, so the same C and pinned commits give it byte for byte. `env` is also the extractor's
+// environment (PATH included).
 //
 // The citation forms and the coverage rules follow the inventory's replay prototype pair by pair
-// (its regular expressions, Python's `\b` and `\d` included), so that its figures can be compared.
+// (its regular expressions, Python's `\b` and `\d` included), so that its figures can be compared;
+// the start records' koine citations pinned to a commit (DD-144) are read besides, as the same
+// paths unpinned.
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -31,16 +40,18 @@ import { createRequire } from 'node:module';
 import { join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import type { EntityId } from '../shared/model.ts';
+import type { Entity, EntityId, Project, Task } from '../shared/model.ts';
 import type {
-  CitationForm, Coverage, CoverageCounts, PairCounts, PairStatus, Replay, ReplayExcluded, ReplayPair, ReplayProject, ReplayRepo,
-  ReplayStats, ReplayTask, Share, Spread,
+  ActiveTask, CitationForm, Coverage, CoverageCounts, PairCounts, PairStatus, Replay, ReplayActive, ReplayExcluded, ReplayPair, ReplayProject,
+  ReplayRepo, ReplayStats, ReplayTask, Share, Spread,
 } from '../shared/replay.ts';
 import type { PointerKind, SegmentKind, Slice } from '../shared/slice.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { splitFrontMatter } from '../extractor/lib/frontmatter.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
+import { parseContextEntry } from '../extractor/sources/records.ts';
+import { isCore, NoBundleError, readBundleFile } from '../query/main.ts';
 import { slice } from '../slice/main.ts';
 
 /** The environment a run reads (where the repositories are). */
@@ -59,7 +70,7 @@ const IMPLEMENTATION = new Set(['krepi', 'kalyx', 'kosmo', 'kyto']);
 export const ROUTINE_FILES = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md', 'progress/WORKSPACE.md', 'progress/README.md'];
 export const ROUTINE_DIRS = ['docs/governance/', 'templates/'];
 
-const USAGE = 'usage: npm run replay -- [--ref casxi-build=<revision>] [--ref <repository>=<revision>]... --work <dir> [--json]';
+const USAGE = 'usage: npm run replay -- [--active <project>] [--ref casxi-build=<revision>] [--ref <repository>=<revision>]... --work <dir> [--json]';
 
 // ------------------------------------------------------------------------------------------------
 // Options
@@ -71,6 +82,8 @@ export interface ReplayOptions {
   /** `--work <dir>`, resolved from the cwd. */
   work: string;
   json: boolean;
+  /** `--active <project>`: the must-read of the project's entries in an active slot at C. */
+  active?: ReplayProject;
 }
 
 /** A command line `parseReplayArgs` rejects; the message says why. */
@@ -78,16 +91,22 @@ export class UsageError extends Error {}
 
 /** Parse the command line of `npm run replay`; throws UsageError. */
 export function parseReplayArgs(argv: readonly string[]): ReplayOptions {
-  let values: { ref?: string[]; work?: string; json?: boolean };
+  let values: { ref?: string[]; work?: string; json?: boolean; active?: string[] };
   try {
     ({ values } = parseArgs({
       args: [...argv],
-      options: { ref: { type: 'string', multiple: true }, work: { type: 'string' }, json: { type: 'boolean' } },
+      options: { ref: { type: 'string', multiple: true }, work: { type: 'string' }, json: { type: 'boolean' }, active: { type: 'string', multiple: true } },
       strict: true,
       allowPositionals: false,
     }));
   } catch (e) {
     throw new UsageError((e as Error).message);
+  }
+  let active: ReplayProject | undefined;
+  for (const p of values.active ?? []) {
+    if (active !== undefined) throw new UsageError(`--active ${p}: --active is given more than once`);
+    if (!(PROJECTS as readonly string[]).includes(p)) throw new UsageError(`--active ${p}: unknown project (known: ${PROJECTS.join(', ')})`);
+    active = p as ReplayProject;
   }
   const revs: Record<string, string> = {};
   for (const spec of values.ref ?? []) {
@@ -99,7 +118,7 @@ export function parseReplayArgs(argv: readonly string[]): ReplayOptions {
     revs[key] = rev;
   }
   if (values.work === undefined || values.work === '') throw new UsageError('missing --work <dir>');
-  return { revs, work: resolve(values.work), json: values.json ?? false };
+  return { revs, work: resolve(values.work), json: values.json ?? false, ...(active !== undefined ? { active } : {}) };
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -188,6 +207,10 @@ const ADR = /ADR-(\p{Nd}{4})/gu;
 const AT_COMMIT = /(?<![\p{L}\p{N}_])(krepi|kalyx|kosmo|kyto)@([0-9a-f]{7,40}):([A-Za-z0-9_./-]*[A-Za-z0-9_-])/gu;
 /** A GitHub blob link into one of the four repositories: repository, revision, path. */
 const BLOB = /https:\/\/github\.com\/casxi-lab\/(krepi|kalyx|kosmo|kyto)\/blob\/([^/\s)]+)\/([A-Za-z0-9_./-]*[A-Za-z0-9_-])/gu;
+/** A koine file pinned to a commit (DD-144), `koine@<commit>:<path>` or `casxi-build@…`, after no letter, number or `_`: the path. */
+const PINNED = /(?<![\p{L}\p{N}_])(?:koine|casxi-build)@[0-9a-f]{7,40}:([A-Za-z0-9_./-]*[A-Za-z0-9_-])/gu;
+/** A GitHub blob or raw link into koine (or casxi-build before the move) at a commit, not a branch or a tag (DD-144): the path. */
+const KOINE_LINK = /https:\/\/github\.com\/(?:casxi-lab\/koine|erthoaers\/casxi-build)\/(?:blob|raw)\/[0-9a-f]{7,40}\/([A-Za-z0-9_./-]*[A-Za-z0-9_-])/gu;
 /** A backticked `.md` path with a `/` (an implementation repository's file in its project's records). */
 const REPO_TICK = /`([A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]*\.md)(?::\p{Nd}+(?:[–-]\p{Nd}+)?)?`/gu;
 /** A backticked path ending `contract.md` (reading B of contract pointers). */
@@ -243,6 +266,26 @@ export function stripFences(text: string): string {
 /** The implementation repositories' files `text` cites (the `commit` form), `<repo>@<commit>:<path>` first. */
 export function repoRefs(text: string): { repo: string; commit: string; path: string }[] {
   return [...text.matchAll(AT_COMMIT), ...text.matchAll(BLOB)].map(m => ({ repo: m[1], commit: m[2], path: m[3] }));
+}
+
+/** A koine path as it is at C: the path, else its archive path, else undefined (not a file there). */
+export function atC(path: string, paths: Paths): string | undefined {
+  return paths.has(path) ? path : paths.has(`archive/${path}`) ? `archive/${path}` : undefined;
+}
+
+/**
+ * The koine files `text` cites pinned to a commit (DD-144): `koine@<commit>:<path>` and
+ * `casxi-build@<commit>:<path>` (a `:<line>`, `:<first>–<last>` or `#<anchor>` after the path left
+ * out), and GitHub blob or raw links into koine at a commit; each by its path at C (or its archive
+ * path), any type of file, whether or not the commit written has it.
+ */
+export function pinnedRefs(text: string, paths: Paths): Set<string> {
+  const out = new Set<string>();
+  for (const m of [...text.matchAll(PINNED), ...text.matchAll(KOINE_LINK)]) {
+    const at = atC(m[1], paths);
+    if (at !== undefined) out.add(at);
+  }
+  return out;
 }
 
 /** The backticked `.md` paths with a `/` in `body` outside code blocks (the `backtick` form, before the koine check). */
@@ -314,7 +357,12 @@ interface Cited {
   commit?: string;
 }
 
-/** Every document the start record `text` at `start` (of `task`) cites, read at C, each once. */
+/**
+ * Every document the start record `text` at `start` (of `task`) cites, read at C, each once: the
+ * first form that cites it wins, in this order: koine documents in the text, the `context` entries
+ * (also those pinned to a commit), koine files pinned to a commit in the text (DD-144), the
+ * implementation repositories' files, the backticked paths of an implementation project's record.
+ */
 export function citations(text: string, start: string, task: EntityId, treeC: Paths): Cited[] {
   const cited = new Map<string, Cited>();
   const add = (c: Cited) => {
@@ -326,10 +374,17 @@ export function citations(text: string, start: string, task: EntityId, treeC: Pa
   for (const entry of strings(data.context)) {
     let path = entry.split('#')[0];
     if (path.startsWith('./')) path = path.slice(2);
-    if (path.split('/')[0].includes('@')) continue;
-    const at = treeC.has(path) ? path : treeC.has(`archive/${path}`) ? `archive/${path}` : undefined;
+    if (path.split('/')[0].includes('@')) {
+      // An entry pinned to a commit: koine's (`koine@` or `casxi-build@`, lines dropped) is read as
+      // its path (DD-144); another repository's is the `commit` form below.
+      const e = parseContextEntry(entry);
+      if (e.repo !== BUILD || e.rev === undefined) continue;
+      path = e.path;
+    }
+    const at = atC(path, treeC);
     if (at !== undefined) add({ repo: BUILD, path: original(at), form: 'context', at });
   }
+  for (const p of [...pinnedRefs(text, treeC)].sort(byCode)) add({ repo: BUILD, path: original(p), form: 'text', at: p });
   for (const r of repoRefs(text)) add({ repo: r.repo, path: r.path, form: 'commit', commit: r.commit });
   const project = task.split('/')[0];
   if (IMPLEMENTATION.has(project)) {
@@ -683,6 +738,64 @@ export async function measure(heads: Heads, treeC: Tree, candidates: readonly Ca
 }
 
 // ------------------------------------------------------------------------------------------------
+// Active entries (`--active`)
+
+/**
+ * The entries of `project`'s current stage (its Project.currentVersion) that the extractor puts in
+ * an active slot by TS-17 over the 推进队列 (Task.activeComputed: for koine by line), by queue then
+ * id; none when the project has no current stage.
+ */
+export function activeEntries(entities: readonly Entity[], project: ReplayProject): { version?: EntityId; tasks: Task[] } {
+  const p = entities.find((e): e is Project => e.kind === 'project' && e.id === project);
+  const version = p?.currentVersion;
+  if (version === undefined) return { tasks: [] };
+  const tasks = entities.filter((e): e is Task => e.kind === 'task' && e.version === version && e.activeComputed === true);
+  return { version, tasks: tasks.sort((a, b) => (a.queue ?? Infinity) - (b.queue ?? Infinity) || byCode(a.id, b.id)) };
+}
+
+/** What a run with `--active` gives: the figures, or why there are none (exit code 1). */
+export type ActiveOutcome = { active: ReplayActive } | { error: string };
+
+/**
+ * The must-read of each active entry of `project` at C: the bundle of C under `work` (made or
+ * reused as for an S), each entry sliced there, plus its routine documents' bytes at C.
+ */
+export async function measureActive(heads: Heads, treeC: Tree, project: ReplayProject, work: string, env: Env, progress: (line: string) => void): Promise<ActiveOutcome> {
+  const c = heads.c.head;
+  const started = performance.now();
+  const b = await bundleAt(work, c, heads.pins, env);
+  if ('error' in b) return { error: b.error };
+  progress(`bundle 1/1 ${c.slice(0, 8)} ${b.reused ? 'reused' : `made in ${((performance.now() - started) / 1000).toFixed(1)} s`}`);
+  let entities: Entity[];
+  try {
+    entities = (await readBundleFile(b.data, 'core.json', isCore, 'an object with the lists repos, entities, edges and diagnostics')).entities;
+  } catch (e) {
+    if (!(e instanceof NoBundleError)) throw e;
+    return { error: `the bundle at ${BUILD}@${c} cannot be read: ${e.message}` };
+  }
+  const { version, tasks: entries } = activeEntries(entities, project);
+  const tasks: ActiveTask[] = [];
+  for (const t of entries) {
+    const run = await slice([t.id, '--json', '--data', b.data], env);
+    if (run.code !== 0) return { error: `the slice command exited ${run.code} for ${t.id} at ${BUILD}@${c}: ${run.stderr.split('\n')[0]}` };
+    const sl = JSON.parse(run.stdout) as Slice;
+    const routineBytes = routineFiles(treeC, t.id).reduce((sum, p) => sum + treeC.sizes.get(p)!, 0);
+    tasks.push({
+      task: t.id, queue: t.queue!, work: t.work, bytes: sl.bytes, keptBytes: sl.keptBytes, truncated: sl.truncated,
+      routineBytes, mustRead: sl.keptBytes + routineBytes,
+    });
+  }
+  const must = spread(tasks.map(t => t.mustRead));
+  const top = tasks.find(t => t.mustRead === must.max);
+  return {
+    active: {
+      repos: [heads.c, ...heads.pins], unread: heads.unread, project, ...(version !== undefined ? { version } : {}), tasks,
+      mustRead: { ...must, ...(top ? { task: top.task } : {}) },
+    },
+  };
+}
+
+// ------------------------------------------------------------------------------------------------
 // Text output
 
 const pct = (s: Share) => `${s.percent === null ? '-' : `${s.percent.toFixed(2)}%`} (${s.covered}/${s.counted})`;
@@ -707,8 +820,7 @@ function statsLine(s: ReplayStats): string {
  * five together; the two summary values; one line per task, then one per excluded task.
  */
 export function formatText(r: Replay): string {
-  const [c, ...pins] = r.repos;
-  const out = [`replay  ${c.key}@${c.head}  pinned ${pins.map(p => `${p.key}@${p.head}`).join(' ') || '-'}${r.unread.length ? `  not read ${r.unread.join(' ')}` : ''}`];
+  const out = [reposLine(r.repos, r.unread)];
   out.push(...r.projects.map(statsLine), statsLine(r.total));
   out.push(`summary  recall ${pct(r.summary.recall)}, the five projects, reading A`);
   out.push(`summary  krepi must-read max ${num(r.summary.krepiMustRead.max)} bytes${r.summary.krepiMustRead.task ? ` (${r.summary.krepiMustRead.task})` : ''}`);
@@ -721,6 +833,27 @@ export function formatText(r: Replay): string {
   }
   for (const e of r.excluded) {
     out.push(`excluded  ${e.task}  ${e.start}${e.added ? `  added ${e.added.slice(0, 8)}` : ''}${e.s ? `  s ${e.s.slice(0, 8)}` : ''}  ${e.reason}`);
+  }
+  return `${out.join('\n')}\n`;
+}
+
+/** The line with C, the pinned commits and the repositories not read. */
+function reposLine(repos: readonly ReplayRepo[], unread: readonly string[]): string {
+  const [c, ...pins] = repos;
+  return `replay  ${c.key}@${c.head}  pinned ${pins.map(p => `${p.key}@${p.head}`).join(' ') || '-'}${unread.length ? `  not read ${unread.join(' ')}` : ''}`;
+}
+
+/**
+ * The text output of `--active`: the line with C and the pinned commits; a line `active` with the
+ * project, its current stage, the number of entries and the must-read (median, maximum and its
+ * entry); one line per entry (queue, status, the slice's bytes, the bytes kept, the routine bytes
+ * and the must-read).
+ */
+export function formatActive(r: ReplayActive): string {
+  const out = [reposLine(r.repos, r.unread)];
+  out.push(`active  ${r.project}  version ${r.version ?? '-'}  entries ${r.tasks.length}  must-read median ${num(r.mustRead.median)}, max ${num(r.mustRead.max)}${r.mustRead.task ? ` (${r.mustRead.task})` : ''}`);
+  for (const t of r.tasks) {
+    out.push(`task  ${t.task}  queue ${t.queue}  ${t.work}  bytes ${t.bytes}, kept ${t.keptBytes}${t.truncated ? ' (truncated)' : ''}, routine ${t.routineBytes}, must-read ${t.mustRead}`);
   }
   return `${out.join('\n')}\n`;
 }
@@ -748,6 +881,12 @@ export async function replay(argv: readonly string[], env: Env = process.env, pr
   if ('error' in heads) return { code: 1, stdout: '', stderr: `${heads.error}\n` };
   try {
     const treeC = await Tree.read(heads.koine, heads.c.head);
+    if (opts.active !== undefined) {
+      mkdirSync(opts.work, { recursive: true });
+      const out = await measureActive(heads, treeC, opts.active, opts.work, env, progress);
+      if ('error' in out) return { code: 1, stdout: '', stderr: `${out.error}\n` };
+      return { code: 0, stdout: opts.json ? `${JSON.stringify(out.active, null, 2)}\n` : formatActive(out.active), stderr: '' };
+    }
     const candidates = closedTasks(await taskRecords(treeC));
     mkdirSync(opts.work, { recursive: true });
     const out = await measure(heads, treeC, candidates, opts.work, env, progress);

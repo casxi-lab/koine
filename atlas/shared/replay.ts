@@ -4,7 +4,8 @@
 // and koine that have both a start and a close record at the replay commit C; the documents are
 // those their start records cite (ReplayPair), each pair judged against the task's slice at S.
 // Nothing in it depends on the time or the machine: the same C and the same pinned commits give
-// the same JSON, byte for byte.
+// the same JSON, byte for byte. With `--active <project>` the command writes a ReplayActive instead:
+// the must-read of each entry in an active slot at C.
 
 import type { EntityId } from './model.ts';
 import type { PointerKind, SegmentKind } from './slice.ts';
@@ -25,9 +26,15 @@ export interface ReplayRepo {
  * How a start record cites a document:
  * - `text`: a koine document, anywhere in the record (front matter and code blocks included): an
  *   inline link resolved from the record's directory, a backticked `.md` path (a `:<line>` suffix
- *   allowed; a bare file name when exactly one `.md` file at C has it), or `ADR-NNNN`.
- * - `context`: a koine file named by an entry of the front matter's `context` key (anchor dropped)
- *   and not cited in the text.
+ *   allowed; a bare file name when exactly one `.md` file at C has it), or `ADR-NNNN`; and, when
+ *   the document is neither cited so nor a `context` entry, a koine file pinned to a commit
+ *   (DD-144): `koine@<commit>:<path>` or `casxi-build@<commit>:<path>` (not after a letter, a
+ *   number or `_`; a `:<line>`, `:<first>–<last>` or `#<anchor>` after the path), or a GitHub
+ *   `blob` or `raw` link into koine at a commit (not a branch or a tag); any type of file, the path
+ *   at C or its archive path, whatever the commit written.
+ * - `context`: a koine file named by an entry of the front matter's `context` key (anchor dropped;
+ *   also an entry pinned to a commit, `koine@<commit>:<path>:<lines>` or `casxi-build@…`, its
+ *   lines dropped, the path at C or its archive path) and not cited in the text.
  * - `commit`: a file of krepi, kalyx, kosmo or kyto written `<repository>@<commit>:<path>`, or a
  *   GitHub `blob` link into one of them (the revision of the link is the commit).
  * - `backtick`: in a record of krepi, kalyx, kosmo or kyto, outside its front matter and code
@@ -162,6 +169,38 @@ export interface ReplayStats {
   bytes: Spread;
   keptBytes: Spread;
   truncated: number;
+  mustRead: Spread & { task?: EntityId };
+}
+
+/** One active entry (`--active <project>`): the task's slice at C and its must-read. */
+export interface ActiveTask {
+  task: EntityId;
+  /** Its place in the stage plan's 推进队列, and its status at C. */
+  queue: number;
+  work: string;
+  /** The slice at C: Slice.bytes, Slice.keptBytes and Slice.truncated. */
+  bytes: number;
+  keptBytes: number;
+  truncated: boolean;
+  /** Bytes at C of the routine documents, and the must-read: keptBytes plus routineBytes. */
+  routineBytes: number;
+  mustRead: number;
+}
+
+/**
+ * The JSON object a successful run with `--active <project>` writes: the entries of the project's
+ * current stage (Project.currentVersion) that the extractor puts in an active slot by TS-17 over
+ * the 推进队列 (Task.activeComputed) in the bundle of C, each sliced at C, by queue.
+ */
+export interface ReplayActive {
+  /** koine at C, then the other repositories pinned (as Replay.repos). */
+  repos: ReplayRepo[];
+  unread: string[];
+  project: ReplayProject;
+  /** The current stage; absent when the project has none at C. */
+  version?: EntityId;
+  tasks: ActiveTask[];
+  /** Over the entries, with the first entry of the largest. */
   mustRead: Spread & { task?: EntityId };
 }
 
