@@ -40,6 +40,7 @@ npm run -s ci-compare -- --rev <commit> --data <dir> --work <dir>  # the CI's co
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
+npm run replay -- --active krepi --work <dir>  # the must-read of krepi's active entries
 npm run candidates -- four-kinds      # backfill values, from public/data/
 npm run contracts:golden              # rewrite the contract reader's golden samples (see below)
 npm run dev       # local site
@@ -697,6 +698,13 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
     `ADR-NNNN` (the first file of the number under `docs/decisions/`, but not
     `…native-runtime-providers…`), and the koine entries of the `context` key (anchor dropped); any
     type of file at C. An archived file is the document of its original path.
+  - koine files pinned to a commit (DD-144), read as the same paths unpinned: `koine@<commit>:<path>`
+    or `casxi-build@<commit>:<path>` (a commit of 7 to 40 hexadecimal digits, not after a letter, a
+    number or `_`; a `:<line>`, `:<first>–<last>` or `#<anchor>` after the path dropped), the
+    `context` entries written so (their lines dropped), and GitHub `blob` or `raw` links into
+    `casxi-lab/koine` or `erthoaers/casxi-build` at such a commit; a link at a branch or a tag is
+    not read. Any type of file whose path (or archive path) is a file at C, whatever the commit
+    written; its status follows from that path at S and C as for the unpinned forms.
   - files of krepi, kalyx, kosmo and kyto: `<repository>@<commit>:<path>` (not after a letter, a
     number or `_`) and GitHub `blob` links into them (the link's revision is the commit), anchor
     and `:<line>` dropped, any type of file; and in a record of one of these projects, outside
@@ -736,7 +744,8 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
 - Exit status: 0 with the figures; 1 when koine cannot be read at C, a `--ref` revision does not
   resolve (or names a repository without a checkout), or a bundle cannot be made (the extractor
   exits non-zero; its log is named on standard error); 2 on a usage error (an unknown option or
-  repository, a repository given twice, no `--work`). Standard error gets one line per bundle.
+  repository, a repository given twice, no `--work`, an `--active` that is not one of the five
+  projects or is given twice). Standard error gets one line per bundle.
 - Compared with the inventory's replay prototype: on koine `3e71f3ca` the command finds its 64
   tasks and the 249 counted pairs of koine documents (46 own, 188 routine) pair by pair; the
   prototype hit 97 of them directly by a structured position (38.96%), the slice covers 82
@@ -761,6 +770,32 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
     sections only: a proposal, history record or plan named in the mandatory layer's text is
     `named`, not covered. A segment the cap dropped covers nothing. Reading B checks only where a
     pointer is cited, with the forms above rather than the slice's own reading.
+
+With `--active <project>` (krepi, kalyx, kosmo, kyto or koine) the command gives the must-read of
+the entries a project has in an active slot at C instead of replaying closed tasks; the stage gate
+of [koine 0.2](../plans/koine-0.2.md#阶段门) (its item 2) reads it:
+
+```sh
+npm run -s replay -- --active krepi --ref casxi-build=<commit> --work /path/to/scratch/replay
+npm run -s replay -- --active koine --work /path/to/scratch/replay --json
+```
+
+- C (`--ref casxi-build=<revision>`, default as above) is the start commit. The extractor writes
+  one bundle at C, with the other repositories pinned and the bundle reused as above (one progress
+  line, `bundle 1/1`); no other bundle is made.
+- Entries: the tasks of the project's current stage (its `currentVersion` in that bundle: the page
+  `progress/README.md` names for it, else its first active or planned version) that the extractor
+  puts in an active slot by TS-17 over the 推进队列 (`activeComputed`: not COMPLETE or CANCELLED,
+  not BLOCKED unless only by TS-18, every dependency COMPLETE, not an idle reserved row, within
+  the slots; koine's by line), by queue. The 下一步 list is not read.
+- Must-read of an entry: the `keptBytes` of its slice at C (the slice command on that bundle) plus
+  the bytes at C of its routine documents (the list above), as for a replayed task at S.
+- Text output: the line `replay  casxi-build@<C>  pinned …`; a line `active  <project>  version
+  <stage>  entries <n>  must-read median …, max … (<entry>)`; one line per entry with its queue
+  place, status, the slice's bytes, the bytes kept, the routine bytes and the must-read. With
+  `--json`, one `ReplayActive` of [shared/replay.ts](shared/replay.ts). A project without a
+  current stage, or with no entry, gives no entry line and exits 0. Exit status otherwise as
+  above, and 1 when the slice command fails on an entry.
 
 `npm run candidates` gives the values a backfill writes: the front matter fields of the research,
 architecture, governance and product documents that can be filled in mechanically, and the
