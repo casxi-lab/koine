@@ -50,7 +50,7 @@ item	location	start_location	nth	cited	dd	reading	reading_commit	line_commit	lin
 49	docs/proposals/kosmo-display-stack.md:147	docs/proposals/kosmo-display-stack.md:147	2	plans/krepi-id-migration.md:941	-	head	7ed97f3961	4f675a91fb	different	no	yes	reading	-	rule	casxi-build@7ed97f39
 50	docs/proposals/kosmo-display-stack.md:147	docs/proposals/kosmo-display-stack.md:147	10	plans/krepi-id-migration.md:924	-	head	7ed97f3961	4f675a91fb	different	no	yes	reading	-	rule	casxi-build@7ed97f39
 51	docs/proposals/kosmo-display-stack.md:148	docs/proposals/kosmo-display-stack.md:148	2	plans/krepi-0.1.md:249	DD-131	head	7ed97f3961	00cd3d2819	different	no	yes	reading	-	rule	casxi-build@7ed97f39
-52	docs/proposals/kosmo-display-stack.md:154	docs/proposals/kosmo-display-stack.md:154	1	plans/kosmo.md:239	-	head	7ed97f3961	00cd3d2819	different	no	yes	reading	-	rule	casxi-build@7ed97f39
+52	docs/proposals/kosmo-display-stack.md:154	docs/proposals/kosmo-display-stack.md:154	1	plans/kosmo.md:239	-	head	7ed97f3961	00cd3d2819	beyond-end-at-start	-	yes	reading	-	rule	casxi-build@7ed97f39
 53	docs/proposals/kosmo-display-stack.md:156	docs/proposals/kosmo-display-stack.md:156	1	docs/decisions/0033-kosmo-long-term-plan.md:154	-	head	7ed97f3961	00cd3d2819	different	no	yes	reading	-	rule	casxi-build@7ed97f39
 54	docs/proposals/kosmo-display-stack.md:157	docs/proposals/kosmo-display-stack.md:157	2	docs/decisions/0033-kosmo-long-term-plan.md:171	-	head	7ed97f3961	00cd3d2819	different	no	yes	reading	-	rule	casxi-build@7ed97f39
 55	docs/proposals/kosmo-display-stack.md:158	docs/proposals/kosmo-display-stack.md:158	1	plans/kyto-0.1.md:94	-	head	7ed97f3961	00cd3d2819	different	no	yes	reading	-	rule	casxi-build@7ed97f39
@@ -1004,7 +1004,7 @@ item	location	start_location	nth	cited	dd	reading	reading_commit	line_commit	lin
 1003	progress/projects/kosmo-0.1.md:185	progress/projects/kosmo-0.1.md:179	1	plans/kosmo.md:176	-	intro	b02a59f7dd	1ce64dbef6	different	no	yes	confirm	line-changed	recommended	koine@b02a59f7
 1004	progress/projects/kosmo-0.1.md:187	progress/projects/kosmo-0.1.md:181	1	docs/decisions/0033-kosmo-long-term-plan.md:199	-	intro	38147935fc	d5f9e4713f	same	yes	yes	base	-	rule	koine@036c1059
 1005	progress/projects/kosmo-0.1.md:187	progress/projects/kosmo-0.1.md:181	1	plans/kosmo.md:55	-	intro	38147935fc	d5f9e4713f	same	yes	yes	base	-	rule	koine@036c1059
-1006	progress/projects/kosmo-0.1.md:187	progress/projects/kosmo-0.1.md:181	2	plans/kosmo.md:55	-	intro	38147935fc	d5f9e4713f	same	yes	yes	base	-	rule	koine@036c1059
+1006	progress/projects/kosmo-0.1.md:187	progress/projects/kosmo-0.1.md:181	2	plans/kosmo.md:55	-	intro	38147935fc	d5f9e4713f	same	-	-	base	-	rule	koine@036c1059
 1007	progress/projects/kosmo-0.1.md:188	progress/projects/kosmo-0.1.md:182	1	docs/decisions/0052-krepi-long-term-plan.md:1258	-	intro	684cbb899c	728d6db01d	same	-	-	base	-	rule	koine@036c1059
 1008	progress/projects/kosmo-0.1.md:188	progress/projects/kosmo-0.1.md:182	1	plans/kosmo-0.1.md:136	-	intro	684cbb899c	728d6db01d	different	-	-	confirm	line-changed	recommended	koine@684cbb89
 1009	progress/projects/kosmo-0.1.md:188	progress/projects/kosmo-0.1.md:182	1	plans/kosmo.md:229	-	intro	684cbb899c	728d6db01d	different	-	-	confirm	line-changed	recommended	koine@684cbb89
@@ -1026,7 +1026,7 @@ item	location	start_location	nth	cited	dd	reading	reading_commit	line_commit	lin
 1025	progress/projects/kosmo-0.1.md:238	progress/projects/kosmo-0.1.md:228	1	plans/krepi-target-v0.2.md:51	-	intro	ae0f64692e	1ce64dbef6	same	yes	yes	base	-	rule	koine@036c1059
 1026	progress/projects/kosmo-0.1.md:239	progress/projects/kosmo-0.1.md:229	1	plans/krepi-target-v0.4.md:5	-	intro	ae0f64692e	1ce64dbef6	same	yes	yes	base	-	rule	koine@036c1059
 1027	progress/projects/kosmo-0.1.md:240	progress/projects/kosmo-0.1.md:230	1	plans/krepi-target-v0.6.md:30	-	intro	ae0f64692e	1ce64dbef6	same	-	-	base	-	rule	koine@036c1059
-1028	progress/projects/kosmo-0.1.md:241	progress/projects/kosmo-0.1.md:231	1	plans/kosmo-target-scope.md:689	-	intro	6e086b38cd	1ce64dbef6	different	no	yes	confirm	line-changed	recommended	casxi-build@6e086b38
+1028	progress/projects/kosmo-0.1.md:241	progress/projects/kosmo-0.1.md:231	1	plans/kosmo-target-scope.md:689	-	intro	ae0f64692e	1ce64dbef6	same	yes	yes	base	-	rule	koine@036c1059
 1029	progress/projects/kosmo-0.1.md:242	progress/projects/kosmo-0.1.md:232	1	plans/kosmo-0.1.md:208	-	intro	18a0d8ed9e	5b644418a9	different	-	-	confirm	line-changed	recommended	casxi-build@18a0d8ed
 1030	progress/projects/kosmo-0.1.md:243	progress/projects/kosmo-0.1.md:233	1	plans/kosmo-0.1.md:294	-	intro	4108717114	f63967ee99	different	-	-	confirm	line-changed	recommended	casxi-build@41087171
 1031	progress/projects/kosmo-0.1.md:245	progress/projects/kosmo-0.1.md:235	1	plans/kosmo.md:57	-	intro	8852ad454c	9ef6638e78	same	-	-	base	-	rule	koine@036c1059
