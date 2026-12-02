@@ -38,14 +38,14 @@ C 域是 kosmo 的 GUI 开发框架提供的可复用控件。它分两组：
 ## 域内共同约定
 
 - **绘制只读视图模型。** 控件的绘制函数只读视图模型，不运行计算，不持有作业句柄与设备句柄：`kosmo:docs/scope.md:59`「Drawing reads only view models. Rendering never runs a computation;」。计算一律是带版本的作业，控件只显示它的结果。
-- **控件不直接写共享值。** 控件对文档中共享值的改动只经文档服务的语义编辑（W15）：`docs/architecture/application-platform.md:107`「可逆图形拖动转为语义编辑，不能绕过文档提交。」滑杆、表格单元格与坐标平面上的拖动都走这一条路。
+- **控件不直接写共享值。** 控件对文档中共享值的改动只经文档服务的语义编辑（W15）：`casxi-build@51cefbdc:docs/architecture/application-platform.md:107`「可逆图形拖动转为语义编辑，不能绕过文档提交。」滑杆、表格单元格与坐标平面上的拖动都走这一条路。
 - **结果只对源版本显示。** 每个结果与诊断带版本戳，控件只接受版本戳与当前版本相等的结果，晚到的旧结果丢弃或明确标为旧：`kosmo:docs/scope.md:66`「A result or diagnostic is shown only against the source version it was」。需要视口或输出尺寸的控件（坐标平面、受限画布）另有视图版本。
-- **文本位置一律是 UTF-8 字节。** 文本控件的位置、选区与诊断区间都是 UTF-8 字节的半开区间 $[s, e)$，光标只停在字素簇边界：`docs/architecture/application-platform.md:111`「文本诊断携带源文件/单元、源版本及 UTF-8 字节半开区间」。字符、字素与显示列宽各用在自己的层，换算只在边界处做。
+- **文本位置一律是 UTF-8 字节。** 文本控件的位置、选区与诊断区间都是 UTF-8 字节的半开区间 $[s, e)$，光标只停在字素簇边界：`casxi-build@51cefbdc:docs/architecture/application-platform.md:111`「文本诊断携带源文件/单元、源版本及 UTF-8 字节半开区间」。字符、字素与显示列宽各用在自己的层，换算只在边界处做。
 - **有界与可重建的缓存。** 每个控件持有的缓冲（历史、回滚、输出、行缓存、采样、画布命令）都有上限，超限显式截断并计数，不静默丢弃；这些缓冲是可重建的 GUI 缓存，按区域记账（W17），内存紧张时先丢：`kosmo:docs/scope.md:74`「Memory for frames, fonts, images and history caches is accounted apart from」。需要在重开后恢复的（滚动位置、展开状态、视口）只作为可重建的视图状态随文档保存（`kosmo:docs/scope.md:77`「After a restart, kosmo rebuilds its views. Documents and jobs never depend」）。
 - **只用按键。** 负责人 2026-11-09 已定（B55）：1.0 的原生应用只用按键，原生应用的指点与触摸列为 1.0 之后。每个控件的每个操作都要有键位，焦点可见；屏幕上可以给出当前上下文的键位提示。
 - **命令与键位。** 控件的动作是 W04 命令模型中的语义命令，按键经 K08 绑定到命令，分派沿 K06 的焦点链走；外壳保留的全局停止与切换不能被应用重新绑定，也不出现在应用的菜单与命令面板里。
-- **共用的选择、剪贴板与撤销。** 选择、剪贴板与撤销是框架设施，编辑模型是控件自己的：`docs/architecture/application-platform.md:97`「公式、代码、数据表、几何、笔记和终端共用 kosmo GUI 框架的选择、剪贴板、撤销与语义命令机制，同时保留各自专用编辑模型；跨应用的剪贴板经 kosmo 显示服务器中介。」控件本地的撤销在 W05 的控件一层，提交到文档的编辑以文档服务的提交历史为准。
-- **时间注入。** 光标闪烁、按键重复的合并、播放、动画与宽限期的显示都只经注入的时钟与统一帧时钟（W07；负责人 2026-11-09 已定（B51）：框架提供统一的帧时钟与动画调度，输入是 kosmo 显示服务器的帧事件），测试不用睡眠或墙钟（`plans/kosmo.md:191`「测试与时间无关。」）。
+- **共用的选择、剪贴板与撤销。** 选择、剪贴板与撤销是框架设施，编辑模型是控件自己的：`casxi-build@51cefbdc:docs/architecture/application-platform.md:97`「公式、代码、数据表、几何、笔记和终端共用 kosmo GUI 框架的选择、剪贴板、撤销与语义命令机制，同时保留各自专用编辑模型；跨应用的剪贴板经 kosmo 显示服务器中介。」控件本地的撤销在 W05 的控件一层，提交到文档的编辑以文档服务的提交历史为准。
+- **时间注入。** 光标闪烁、按键重复的合并、播放、动画与宽限期的显示都只经注入的时钟与统一帧时钟（W07；负责人 2026-11-09 已定（B51）：框架提供统一的帧时钟与动画调度，输入是 kosmo 显示服务器的帧事件），测试不用睡眠或墙钟（`casxi-build@51cefbdc:plans/kosmo.md:191`「测试与时间无关。」）。
 - **精确数值。** 滑杆的步长、坐标平面的视口边界与刻度都是精确有理数；显示时的位数与记数法由设置决定，不改值本身。
 - **无障碍。** 每个控件在无障碍树中有角色、名字与状态（W08）；这是每版门的覆盖型义务（“每个新控件有无障碍角色”）。
 - **测试。** 每个控件有视图模型记录、布局树金样与像素金样；负责人 2026-11-09 已定（B37）：像素金样容差为 0，托管 CI 为权威。文档、作业与 worker 用脚本化替身；负责人 2026-11-09 已定（B60）：kosmo 不建自己的内存文档后端，只用脚本化替身开发与测试界面逻辑。
@@ -251,7 +251,7 @@ pub struct TextMark { pub unit: UnitId, pub version: SourceVersion, pub range: R
 
 **版本落点**
 
-0.2：单行文字框；0.5：Notes 文字区。单行文字框在结构甲中原在 0.3，设计阶段移到 0.2（设计定，随 ADR-0033 审阅），它的调用者是 0.2 的命令面板、菜单与函数目录搜索。Notes 文字区在与 krepi 0.3 配对的 0.5，随 N14、N15：krepi 0.3 的整机流程 1 子集要“公式与 Notes 同步”（`plans/krepi-target-scope.md:374`「定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开」）。
+0.2：单行文字框；0.5：Notes 文字区。单行文字框在结构甲中原在 0.3，设计阶段移到 0.2（设计定，随 ADR-0033 审阅），它的调用者是 0.2 的命令面板、菜单与函数目录搜索。Notes 文字区在与 krepi 0.3 配对的 0.5，随 N14、N15：krepi 0.3 的整机流程 1 子集要“公式与 Notes 同步”（`casxi-build@51cefbdc:plans/krepi-target-scope.md:374`「定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开」）。
 
 **风险**
 
@@ -304,7 +304,7 @@ pub struct TextMark { pub unit: UnitId, pub version: SourceVersion, pub range: R
 
 - **TI-Nspire**：菜单键打开当前应用的菜单，上下文菜单按光标所在对象给出（未核实具体菜单项）。
 - **桌面与编辑器**：VS Code 的命令面板按名字搜索全部命令（未核对）；GPUI 的 `Action` 与按键上下文把菜单、键位与面板统一到动作（已核对其 README）。
-- **casξ 的现有文字**：应用平台设计已列出一组统一命令：`docs/architecture/application-platform.md:93`「统一命令分系统级与应用级：系统级的全局停止与切换由 kosmo 的桌面环境提供（入口的呈现与停止键短按的截获在显示服务器），应用级命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof；焦点决定接收者，后台页面不能偷取当前输入。」上下文菜单的条目就是这些命令与应用自己登记的命令。
+- **casξ 的现有文字**：应用平台设计已列出一组统一命令：`casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「统一命令分系统级与应用级：系统级的全局停止与切换由 kosmo 的桌面环境提供（入口的呈现与停止键短按的截获在显示服务器），应用级命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof；焦点决定接收者，后台页面不能偷取当前输入。」上下文菜单的条目就是这些命令与应用自己登记的命令。
 
 **接口与结果**
 
@@ -411,10 +411,10 @@ NumberField { target: ValueRef, step: Option<Q>, bounds: Option<(Q, Q)> }
 
 **前置条件**
 
-- 文档：W15 的文档客户端（0.4）；N10 的共享值与联动、N11 的受控重算、N12 的文档级撤销（都在 0.5）；krepi 0.2「文档与 GUI 桥接」：`plans/krepi-target-scope.md:290`「IF-12 类型化共享值、受控重算与提交历史」。
+- 文档：W15 的文档客户端（0.4）；N10 的共享值与联动、N11 的受控重算、N12 的文档级撤销（都在 0.5）；krepi 0.2「文档与 GUI 桥接」：`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`「IF-12 类型化共享值、受控重算与提交历史」。
 - 框架：统一帧时钟（W07 的 0.2 部分）、K08 的键位、C01 的复选框、C02 的数值输入。
 - 值的表示：IF-12 的值表示需求（N17）要登记滑杆配置的表示与“赋值”编辑的合并语义；负责人 2026-11-09 已定（B28）：逐版登记，每个改变保存或交换内容的 kosmo 版本更新需求文档并追加登记行。
-- 消费方：krepi 0.3 的整机流程 1 子集要“调整滑杆”（`plans/krepi-target-scope.md:374`「定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开」）。
+- 消费方：krepi 0.3 的整机流程 1 子集要“调整滑杆”（`casxi-build@51cefbdc:plans/krepi-target-scope.md:374`「定义参数与函数 → 公式与 Notes 同步 → 调整滑杆 → 撤销 → 保存重开」）。
 
 **工程要点**
 
@@ -471,7 +471,7 @@ NumberField { target: ValueRef, step: Option<Q>, bounds: Option<(Q, Q)> }
 
 **理论基础**
 
-- **电子表格的重算模型。** Excel 把计算分为建依赖树、建计算链与重算三步；输入新数据时把直接与间接依赖标为“脏”，按计算链重算；检测到单元格直接或间接依赖自身时报告循环引用（Microsoft Learn《Excel Recalculation》，已核对）。casξ 中这些归 krepi 文档服务（`plans/krepi-target-scope.md:38`「共同责任；表格列作为类型化值，依赖重算与循环依赖诊断（IF-12）」），网格只显示“脏”“重算中”“循环”这些状态。
+- **电子表格的重算模型。** Excel 把计算分为建依赖树、建计算链与重算三步；输入新数据时把直接与间接依赖标为“脏”，按计算链重算；检测到单元格直接或间接依赖自身时报告循环引用（Microsoft Learn《Excel Recalculation》，已核对）。casξ 中这些归 krepi 文档服务（`casxi-build@51cefbdc:plans/krepi-target-scope.md:38`「共同责任；表格列作为类型化值，依赖重算与循环依赖诊断（IF-12）」），网格只显示“脏”“重算中”“循环”这些状态。
 - **列式的类型化数据。** 一列一个类型与单位；缺失值有明确语义（参与运算时传播，统计时剔除并回显数量）；质量标记附在样本上，不改写数值。
 - **可见窗口。** 只为可见行取数与布局，内存与时延与表的总行数无关；这对采集数据（采样率乘以时长）是必需的，不是优化。
 - **网格的按键导航。** 方向键在单元格之间移动，确定键进入编辑，返回键退出编辑并保留或放弃改动；WAI-ARIA 编写实践有网格的键盘交互模式（未核对条文）。
@@ -589,11 +589,11 @@ Decorations  { axes: AxisSpec { ticks: [Tick { value: Q, label }], grid }, reado
 LayerHost::submit(layer, stamp, content) -> Accepted | Stale        // stamp 的四项都等于当前值才接受
 ```
 
-应用平台设计已有语义命令 `ZoomViewport`（`docs/architecture/application-platform.md:93`「应用级命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof」），平移可以作为它的参数或另一条命令。非法视口（反向区间、零分辨率）在发请求之前就被拒绝。
+应用平台设计已有语义命令 `ZoomViewport`（`casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「应用级命令包括 EvaluateSelection、CancelJob、ZoomViewport、RunProgram、CheckProof」），平移可以作为它的参数或另一条命令。非法视口（反向区间、零分辨率）在发请求之前就被拒绝。
 
 **前置条件**
 
-- 分界：分界 ADR 合入（B68），并且 kamp、kyklo 立项；kalyx 0.7 的前提之一就是这一约定（`plans/kalyx-target-scope.md:241`「已与 kamp、kyklo 和金融交互的负责组件（在 0.7 实例化前确定）约定内核与交互的分界」）。
+- 分界：分界 ADR 合入（B68），并且 kamp、kyklo 立项；kalyx 0.7 的前提之一就是这一约定（`koine@036c1059:plans/kalyx-target-scope.md:241`「已与 kamp、kyklo 和金融交互的负责组件（在 0.7 实例化前确定）约定内核与交互的分界」）。
 - 真实数据：kalyx 0.7 的 Q1、Q3 经 kamp 的绘图 worker；在此之前只有脚本化的绘图后端。
 - 刻度标签的排版：Y 域的排版引擎与数的格式化（0.3），显示设置 O8（与 kalyx 0.7 同版的 Y08）；负责人 2026-11-09 已定（B34）：O8 之前不提供角度制等语义设置，界面置灰。
 - 精确有理数：本域按 B42 不依赖 kalyx，所以视口与刻度所需的有理数运算要来自框架可用的包：另选一个 crates.io 上精确锁定的有理数包、经放行表登记（B20），或由框架自写最小的有理数类型；与 kalyx 交换数值时在数学组件的适配层换算。
@@ -686,8 +686,8 @@ impl CodeBuffer {
 - 主机：无外部前提即可做无头内核；交互经框架（C02 的文字模型与选区、G04 的整形、K08 的键位）。
 - 文档：W15 的文档客户端（0.4）保存源内容。
 - 字体：等宽字体，覆盖数学符号；是否覆盖中日韩字符取决于 B59 另定的界面语言，字体许可按 B21。
-- 消费者：krepi 0.4 的完整 CPython 与 Lean 工作台：`plans/krepi-target-scope.md:337`「完整配置下的 I/O、异常、停止、堆耗尽、重复回收、GUI 联动与保存重开场景」，`plans/krepi-target-scope.md:338`「形式化系统与版本的负责人决定」。
-- 文本输入：产品键盘要能高效地输入字母、数字与符号。kyma 的键盘比较写的是键数、布局、修饰键与取消键（`plans/kyma-0.1.md:61`「每个写明键数与布局（含修饰键与取消键的位置）」），没有把编写代码与终端所需的文本输入列为判据；研究建议作为 kosmo 一侧的需求以评审意见提给 kyma 的选型，不改其判据。
+- 消费者：krepi 0.4 的完整 CPython 与 Lean 工作台：`casxi-build@51cefbdc:plans/krepi-target-scope.md:337`「完整配置下的 I/O、异常、停止、堆耗尽、重复回收、GUI 联动与保存重开场景」，`casxi-build@51cefbdc:plans/krepi-target-scope.md:338`「形式化系统与版本的负责人决定」。
+- 文本输入：产品键盘要能高效地输入字母、数字与符号。kyma 的键盘比较写的是键数、布局、修饰键与取消键（`casxi-build@51cefbdc:plans/kyma-0.1.md:61`「每个写明键数与布局（含修饰键与取消键的位置）」），没有把编写代码与终端所需的文本输入列为判据；研究建议作为 kosmo 一侧的需求以评审意见提给 kyma 的选型，不改其判据。
 
 **工程要点**
 
@@ -767,7 +767,7 @@ pub fn map_line_col(snapshot: &Snapshot, line: u32, byte_col: u32) -> Option<Byt
 
 **前置条件**
 
-- Python 引擎与版本的负责人 ADR（krepi 0.2 的首样例：`plans/krepi-target-scope.md:292`「Python 引擎与版本、Lean 版本的负责人 ADR（旧记录中的候选：CPython 3.14.8 最小静态配置、MicroPython v1.27.0、Lean 4.34.1）」）：词法规则与语法版本要与设备上的引擎一致。
+- Python 引擎与版本的负责人 ADR（krepi 0.2 的首样例：`casxi-build@51cefbdc:plans/krepi-target-scope.md:292`「Python 引擎与版本、Lean 版本的负责人 ADR（旧记录中的候选：CPython 3.14.8 最小静态配置、MicroPython v1.27.0、Lean 4.34.1）」）：词法规则与语法版本要与设备上的引擎一致。
 - Lean 诊断经 krino：krino 立项与 kosmo、krino 的接口约定。
 - C07 的缓冲与快照；W04 的跳转命令。
 
@@ -840,7 +840,7 @@ VT/xterm 兼容的终端仿真内核，接 krepi 的 PTY，供交互终端（U12
 - **alacritty_terminal（Rust）**：“Library for writing terminal emulators”，模块含 `event`、`event_loop`、`grid`、`selection`、`term`、`tty`、`vi_mode`；`tty` 模块与事件循环负责伪终端 I/O；`term::Config` 有 `scrolling_history`、`kitty_keyboard`、`osc52` 等字段（0.26.0 文档，已核对）。它的 `tty` 部分面向宿主操作系统的 PTY，在 krepi 目标上能否构建未核实。
 - **CPython 的交互解释器**：3.13 起在 Windows 或有 curses 的类 Unix 系统上默认使用新的交互 shell，`PYTHON_BASIC_REPL` 可以退回旧的（检索摘要）。所以在 PTY 上运行 CPython 的交互解释器需要终端能力。
 - **计算器**：NumWorks 的 Shell 以 `>>>` 提示输入命令（NumWorks Python 手册，已核对）；TI-Nspire 的 Python Shell 页在同一问题中共享状态（已核对）。两者都不是完整的终端仿真。
-- **一致性测试**：esctest 是自动化的终端仿真一致性测试，以“没有缺陷的 xterm”为理想，用 Python 写成，许可 GPL-2.0 及以上（检索摘要）；kosmo 的测试只用 Rust（`plans/krepi.md:150`「测试与工具只用 Rust，经 `cargo test` 与 `cargo xtask check` 运行。」，kosmo 没有另写的规则按 krepi 执行），esctest 只能作人工参照。
+- **一致性测试**：esctest 是自动化的终端仿真一致性测试，以“没有缺陷的 xterm”为理想，用 Python 写成，许可 GPL-2.0 及以上（检索摘要）；kosmo 的测试只用 Rust（`casxi-build@51cefbdc:plans/krepi.md:150`「测试与工具只用 Rust，经 `cargo test` 与 `cargo xtask check` 运行。」，kosmo 没有另写的规则按 krepi 执行），esctest 只能作人工参照。
 
 **接口与结果**
 
@@ -857,7 +857,7 @@ pub struct TermPolicy { pub osc52: Deny | AskOnce, pub title: Allow, pub hyperli
 
 **前置条件**
 
-- krepi 0.4「终端、shell 与本机工具链」：`plans/krepi-target-scope.md:334`「PTY 与 termios 服务；冻结清单选定的 shell 与基础工具交互运行（管道、重定向、环境、作业控制）」；shell 与基础工具的名单由 `krepi/0.1/F01/T02` 的基线选型与 `krepi/0.1/F01/T07` 的冻结清单定下。命令 shell 与终端设备在 krepi 上（`docs/architecture/application-platform.md:15`「GUI 外壳不代替命令 shell，静态样例不代替完整兼容环境。」）。
+- krepi 0.4「终端、shell 与本机工具链」：`casxi-build@51cefbdc:plans/krepi-target-scope.md:334`「PTY 与 termios 服务；冻结清单选定的 shell 与基础工具交互运行（管道、重定向、环境、作业控制）」；shell 与基础工具的名单由 `krepi/0.1/F01/T02` 的基线选型与 `krepi/0.1/F01/T07` 的冻结清单定下。命令 shell 与终端设备在 krepi 上（`casxi-build@51cefbdc:docs/architecture/application-platform.md:15`「GUI 外壳不代替命令 shell，静态样例不代替完整兼容环境。」）。
 - PTY 服务要能向前台进程组发信号（停止与 Ctrl-C 的映射需要，见 C11），这一需求随 IF-22 登记。
 - 等宽字体与中日韩宽字符的度量（G04、G05；界面语言按 B59 另定）。
 - 产品键盘：终端需要 Ctrl、Esc、Tab 与方向键；没有时用软键或组合键（K08）。
@@ -900,7 +900,7 @@ pub struct TermPolicy { pub osc52: Deny | AskOnce, pub title: Allow, pub hyperli
 
 - stdout 与 stderr 按块序号交错显示，stderr 用不同样式；进度单独显示。
 - **有界**：保留头部与尾部各若干行，中间以“已丢弃 N 字节、M 行”的标记替代；超长的行截断显示。
-- **终态行总是显示**，即使输出被截断（`docs/architecture/application-platform.md:77`「日志可截断并报告，不能静默丢失终态。」）。
+- **终态行总是显示**，即使输出被截断（`casxi-build@51cefbdc:docs/architecture/application-platform.md:77`「日志可截断并报告，不能静默丢失终态。」）。
 - **不是终端的输出**：控制字符与转义序列转成可见形式或剥除，防止程序在输出区里伪造界面。
 - **富输出**（表格、图像、程序自绘的图形）以后经类型化值或受限画布显示（C13）。
 
@@ -924,7 +924,7 @@ pub struct TermPolicy { pub osc52: Deny | AskOnce, pub title: Allow, pub hyperli
 - **有界缓冲与头尾保留。** 环形缓冲保留尾部，另存头部，内存上界与输出总量无关；丢弃必须计数并显示。
 - **限速在生产方。** 令牌桶限速：速率 $r$、桶容量 $b$，任意长度为 $t$ 的时间窗内至多 $r t + b$ 字节。限速若只在界面一侧，管道与队列仍会被填满；所以 krepi 的作业流有独立的有界队列，kosmo 只是最后一道防线。
 - **按帧合并渲染。** 输出按显示帧合并为一次布局与绘制，绘制量与输出速率无关。
-- **控制通道与数据分开。** 终态与丢弃计数走与数据不同的队列，保证不被数据挤掉（`docs/architecture/application-platform.md:77`「进度、标准输出、诊断、分块结果和终态有独立的有界队列策略」）。
+- **控制通道与数据分开。** 终态与丢弃计数走与数据不同的队列，保证不被数据挤掉（`casxi-build@51cefbdc:docs/architecture/application-platform.md:77`「进度、标准输出、诊断、分块结果和终态有独立的有界队列策略」）。
 - **UTF-8 跨块边界。** 一个码点可能被切在两个块之间，解码器要保留不完整的尾部字节。
 
 **实际应用**
@@ -946,8 +946,8 @@ OutputView   { head, tail, dropped: { bytes, lines }, final_state }      // 视�
 
 **前置条件**
 
-- krepi 的 Job 服务：stdout、诊断与产物三条有界队列，洪泛时截断并报告丢弃字节数，终态不丢（`plans/krepi-0.1.md:363`「D3：stdout、诊断与产物三条有界队列，上限写进契约；洪泛时截断并报告丢弃字节数，终态不丢。」）；标准流有背压与输入取消（`docs/architecture/runtime-integration.md:51`「每会话 stdin/stdout/stderr、EOF、背压、输入取消；后台等待不能占住 GUI」）。
-- R04 例 3 只验机制：`plans/krepi-target-scope.md:373`「R04 例 3 只验机制：一个持续输出或循环的隔离 worker，GUI 保持可编辑，输出有界，先取消、再强杀，文档保留源内容与终态」；机制版只需要 krepi 的测试 worker，不等语言运行时。
+- krepi 的 Job 服务：stdout、诊断与产物三条有界队列，洪泛时截断并报告丢弃字节数，终态不丢（`casxi-build@51cefbdc:plans/krepi-0.1.md:363`「D3：stdout、诊断与产物三条有界队列，上限写进契约；洪泛时截断并报告丢弃字节数，终态不丢。」）；标准流有背压与输入取消（`casxi-build@51cefbdc:docs/architecture/runtime-integration.md:51`「每会话 stdin/stdout/stderr、EOF、背压、输入取消；后台等待不能占住 GUI」）。
+- R04 例 3 只验机制：`casxi-build@51cefbdc:plans/krepi-target-scope.md:373`「R04 例 3 只验机制：一个持续输出或循环的隔离 worker，GUI 保持可编辑，输出有界，先取消、再强杀，文档保留源内容与终态」；机制版只需要 krepi 的测试 worker，不等语言运行时。
 - 框架：W14 的作业客户端（0.4 换成 krepi 的 Job 协议）、W17 的 GUI 缓存记账、C01 的列表与滚动。
 - 宿主：U13 的最小程序区域（0.4）。
 
@@ -981,7 +981,7 @@ OutputView   { head, tail, dropped: { bytes, lines }, final_state }      // 视�
 **功能描述**
 
 - 每个运行中的作业在它的区域内有停止控件；系统外壳另有全局的停止与切换入口（H05），停止键的按键路径在 K05。本控件只管区域内的这一个作业。
-- **两段**：先请求取消；在宽限期内没有确认时，由 krepi 终止隔离的工作进程（`docs/architecture/application-platform.md:117`「停止按钮先请求取消，超限时终止隔离工作进程；文档源内容保留并报告终态。」）。
+- **两段**：先请求取消；在宽限期内没有确认时，由 krepi 终止隔离的工作进程（`casxi-build@51cefbdc:docs/architecture/application-platform.md:117`「停止按钮先请求取消，超限时终止隔离工作进程；文档源内容保留并报告终态。」）。
 - **状态显示**：运行中 → 正在停止（已请求取消，显示已等待的时间）→ 终态之一（完成、失败、已取消、已取消（强制）、资源耗尽）；终态唯一。
 - **洪流时仍可用**：停止控件的按键路径不经过输出队列，也不等待布局。
 - **关闭视图与停止作业分开**：关闭输出视图不停止作业，作业按显式的后台策略继续或取消（`kosmo:docs/scope.md:52`「Closing a view is separate from stopping its jobs: a job belongs to the document session and continues or is cancelled according to an explicit background policy」）。
@@ -1008,7 +1008,7 @@ OutputView   { head, tail, dropped: { bytes, lines }, final_state }      // 视�
 **理论基础**
 
 - **协作取消与抢占终止。** CPython 的信号处理器不在底层的 C 信号处理器中执行，而是设一个标志，由虚拟机在稍后（例如下一条字节码）执行；所以纯 C 实现的长计算可以不受信号影响地运行任意长时间（Python `signal` 文档，已核对）；`KeyboardInterrupt` 在执行中定期检查（Python 异常文档，已核对）。因此“先请求取消、超限再强杀”是必要的，不能只靠协作取消。
-- **唯一终态。** 取消请求与终止完成分开报告；完成与取消竞争时只发布一个终态（`docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态。」）。
+- **唯一终态。** 取消请求与终止完成分开报告；完成与取消竞争时只发布一个终态（`casxi-build@51cefbdc:docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态。」）。
 - **控制通道独立。** 取消请求不能排在执行请求或输出之后：Jupyter 的控制通道与 Shell 通道消息相同，只是“operates on a separate socket to avoid queueing behind execution requests”（Jupyter 消息协议，已核对）。
 - **kalyx 的取消优先。** kalyx 的计费先查询取消，再看截止时间与预算（`kalyx@f9ca441:docs/components/context/contract.md:112`「A charge polls the cancellation probe first and」），这是主机作业层的协作取消所依赖的语义。
 
@@ -1029,16 +1029,16 @@ StopCommand { region, job } → 作业服务 cancel(job)
 
 **前置条件**
 
-- krepi 的 Job 服务：取消、停算与回收（IF-11）；非协作计算在独立工作进程中，宽限期后可强制终止（`docs/architecture/application-platform.md:75`「非协作计算使用独立工作进程，并声明每进程承载哪些作业及故障影响范围；无响应时在宽限期后可强制终止。」）。`krepi/0.1/F06/T00` 只在两次求值之间检查取消，求值中途的协作取消在 krepi 0.2（`plans/krepi-target-scope.md:285`「Job worker 在一次求值中途响应取消的协作机制（IF-02，`krepi/0.1/F06/T00` 只在两次求值之间检查取消）」）。
+- krepi 的 Job 服务：取消、停算与回收（IF-11）；非协作计算在独立工作进程中，宽限期后可强制终止（`casxi-build@51cefbdc:docs/architecture/application-platform.md:75`「非协作计算使用独立工作进程，并声明每进程承载哪些作业及故障影响范围；无响应时在宽限期后可强制终止。」）。`krepi/0.1/F06/T00` 只在两次求值之间检查取消，求值中途的协作取消在 krepi 0.2（`casxi-build@51cefbdc:plans/krepi-target-scope.md:285`「Job worker 在一次求值中途响应取消的协作机制（IF-02，`krepi/0.1/F06/T00` 只在两次求值之间检查取消）」）。
 - 主机上真实的进程强杀来自 krepi 0.2 的主机 OS 后端；kosmo 0.1 的主机作业层只有线程与协作取消，强杀的显示在 0.4 之前用脚本化后端模拟。
-- 框架：W14 的作业客户端；K05 与 H05 的全局停止；输入与取消的时延阈值在测量前由负责人决定（`plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」）。
+- 框架：W14 的作业客户端；K05 与 H05 的全局停止；输入与取消的时延阈值在测量前由负责人决定（`casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」）。
 
 **工程要点**
 
 - **停止的按键路径**不经过输出队列，也不等待布局；在输出洪流的压力测试中单独测时延（只测量，阈值在测量前由负责人定）。
 - **区域停止与全局停止的关系**：区域内的停止只取消这个区域的作业；全局停止（H05、K05）作用于前台会话。两者同时到达时只产生一次取消请求（去重规则在 K05 的服务器一段写定）。
 - **终端里的停止与 Ctrl-C 不是一回事**：Ctrl-C 是发给 PTY 的 INTR 字符，由行规程转成 SIGINT；停止是取消作业。研究的推荐：终端区域内的停止先发 INTR（等同 Ctrl-C），宽限期后结束前台进程组，不结束 shell 会话，全局停止才结束会话作业；这要求 krepi 的 PTY 服务能向前台进程组发信号，交与 krepi 0.4 配对的版本实例化时定。
-- **强杀的后果要说清**：Python 持久会话被强杀会丢失解释器状态（`docs/architecture/microkernel.md:62`「强杀会丢失该解释器会话状态。」），终态行说明“会话已重启”。
+- **强杀的后果要说清**：Python 持久会话被强杀会丢失解释器状态（`casxi-build@51cefbdc:docs/architecture/microkernel.md:62`「强杀会丢失该解释器会话状态。」），终态行说明“会话已重启”。
 - **终态随文档保存**：文档保留源内容与明确的结果状态，不保存运行时句柄。
 
 **验证方法**
@@ -1092,13 +1092,13 @@ s13 的结果到达：没有错误；“证明通过”只在检查记录（U08�
 - **异步文档模型。** Isabelle/PIDE 让证明器在后台持续处理文档的各个版本，前端只显示与当前版本相符的结果；Wenzel 在 ITP 2014 的论文介绍了在已有证明状态上的异步打印函数，用来接入长时间运行或可能不终止的工具（检索摘要）。casξ 的规则与此同构：结果只对其源版本显示。
 - **带版本的诊断。** LSP 的 `publishDiagnostics` 参数带可选的文档版本号；3.17 起的拉取式诊断用 `resultId` 与 `previousResultId` 判断上次的报告是否仍然有效（LSP 3.17 规范，已核对）。kosmo 的诊断把源版本作为必有字段。
 - **位置编码。** LSP 3.17 之前字符偏移总是基于 UTF-16；3.17 起客户端在 `general.positionEncodings` 中按偏好列出可用编码，服务端在初始化结果中选定，缺省为 `utf-16`，`utf-8` 按字节计（已核对）。Lean 内部的 `String.Pos` 是 UTF-8 字节偏移，UTF-16 只出现在 `Lean.Lsp.Position`，`FileMap.utf8PosToLspPos` 做换算（检索摘要）；Lean 的服务端是否接受 `utf-8` 协商未核实。
-- **展开不等于检查。** 前端展开完成不等于独立的证明检查（`docs/architecture/runtime-integration.md:21`「前端处理完成，不自动等于独立证明检查完成」）；只有符合明确验收策略时才显示“证明通过”（`docs/architecture/runtime-integration.md:26`「只有符合明确验收策略时才显示“证明通过”。」）。所以“已证明”的徽标是可信标示，必须由可信的一方按文档服务的状态绘制，工作进程的文本与受限画布不能画出与它相同的样子（研究的判断）。
+- **展开不等于检查。** 前端展开完成不等于独立的证明检查（`casxi-build@51cefbdc:docs/architecture/runtime-integration.md:21`「前端处理完成，不自动等于独立证明检查完成」）；只有符合明确验收策略时才显示“证明通过”（`casxi-build@51cefbdc:docs/architecture/runtime-integration.md:26`「只有符合明确验收策略时才显示“证明通过”。」）。所以“已证明”的徽标是可信标示，必须由可信的一方按文档服务的状态绘制，工作进程的文本与受限画布不能画出与它相同的样子（研究的判断）。
 
 **实际应用**
 
 - **Lean 4 infoview**：VS Code 扩展提供策略状态（每一处的假设与目标）、子项的期望类型与固定功能；“Goals accomplished!”一类消息显示在 Messages 下（vscode-lean4 的 README 与 Lean 参考手册的发布说明，检索摘要）。协议层面：`$/lean/plainGoal` 在策略证明处返回以 Markdown 排版的目标，`$/lean/plainTermGoal` 返回期望类型，`$/lean/fileProgress` 报告仍在处理的区间（Lean API 文档，已核对）；VS Code 与 Neovim 不用 `plainGoal`，而是用 RPC 调用 Lean 中实现的函数，会话要先 `$/lean/rpc/connect`，每 10 秒发一次 keepAlive（Lean Zulip 的讨论，检索摘要）。
 - **ProofWidgets**：Lean 的用户小组件是 JavaScript 的 ES 模块，大多导出一个 React 组件，在 infoview 中渲染（检索摘要；Nawrocki、Ayers 与 Ebner 的 ITP 2023 论文，已核对摘要）。设备上不运行 JavaScript，除非以后另作决定，所以本视图只取结构化的目标与诊断。
-- **TI-Nspire**：Notes 的证明模板只是陈述与理由的排版（`docs/product/capabilities.md:67`「是陈述/理由排版，不是机器校验证明。casxi 的形式化检查状态独立显示。」），没有机器检查。
+- **TI-Nspire**：Notes 的证明模板只是陈述与理由的排版（`casxi-build@51cefbdc:docs/product/capabilities.md:67`「是陈述/理由排版，不是机器校验证明。casxi 的形式化检查状态独立显示。」），没有机器检查。
 
 **接口与结果**
 
@@ -1115,7 +1115,7 @@ DiagnosticList 视图模型：按单元分组，每组 { unit, shown_version, st
 
 **前置条件**
 
-- krino 立项与 kosmo、krino 的接口约定（证明目标的数据形态、位置单位）；Lean 版本的负责人 ADR（krepi 0.2 的首样例：`plans/krepi-target-scope.md:292`「Python 引擎与版本、Lean 版本的负责人 ADR」；krepi 0.4：`plans/krepi-target-scope.md:338`「形式化系统与版本的负责人决定」）。
+- krino 立项与 kosmo、krino 的接口约定（证明目标的数据形态、位置单位）；Lean 版本的负责人 ADR（krepi 0.2 的首样例：`casxi-build@51cefbdc:plans/krepi-target-scope.md:292`「Python 引擎与版本、Lean 版本的负责人 ADR」；krepi 0.4：`casxi-build@51cefbdc:plans/krepi-target-scope.md:338`「形式化系统与版本的负责人决定」）。
 - krepi 0.4「Lean 与形式化工作台」：设备上的 PF-C、PF-R、PF-K 三门与 Lake 工程；Lean 引擎端口的归属未定（`krino:docs/scope.md:170`「the Lean engine port is not yet recorded.」）。
 - 控件：C07 的代码编辑器（跳转）、C08 的诊断类型、C01 的列表。
 - 字体：Lean 源与目标大量使用 Unicode 数学符号（ $\forall$、 $\to$、 $\mathbb{N}$、下标），要由 G05 的数学字体（0.3）覆盖；字体许可按 B21。
@@ -1125,7 +1125,7 @@ DiagnosticList 视图模型：按单元分组，每组 { unit, shown_version, st
 
 - **换算归 krino**：研究建议 krino 直接给出 UTF-8 字节区间（Lean 内部已是 UTF-8），kosmo 不处理 UTF-16；若 krino 经 LSP 取数据，由 krino 换算。这一条已登记为发现，交 krino 立项时的接口约定。
 - **目标的数据形态**（研究的推荐，交 krino 立项与证明区域的任务）：(a) 纯文本目标；(b) 带标注的结构化文本；(c) 先 (a)，接口为 (b) 预留字段（推荐：先交付可用的显示，后续扩展不改接口）。
-- **有界与预算**：大型目标的字符串化与排版要有预算与取消（`docs/architecture/cas-system-codesign.md:54`「UI 接收有大小上限的结构化结果及显示摘要，按需展开和排版」）；超出时显示摘要，用户展开时再请求。诊断列表的条数同样有上限。
+- **有界与预算**：大型目标的字符串化与排版要有预算与取消（`casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:54`「UI 接收有大小上限的结构化结果及显示摘要，按需展开和排版」）；超出时显示摘要，用户展开时再请求。诊断列表的条数同样有上限。
 - **严格的版本规则**：编辑后立即隐藏旧诊断会闪烁；可以显示“诊断属于版本 $n$，正在检查版本 $n + 1$”的状态行，但旧诊断不标在新文本上。
 - **不冒充可信结论**：工作进程给出的文本按内容样式显示；即使文本中写着“已证明”或画出勾号，也与 U08 的徽标在样式与位置上可区分，徽标只由 U08 按文档服务的状态绘制。
 - **只用按键**：列表与目标之间按键切换；子项展开（预留字段有内容时）也用按键。
@@ -1213,10 +1213,10 @@ ImageResult  { format: Png, bytes, pixel_size }                         // 0.6 �
 
 **前置条件**
 
-- 0.6 的部分：krepi 0.4 的完整 CPython（`plans/krepi-target-scope.md:337`「完整配置下的 I/O、异常、停止、堆耗尽、重复回收、GUI 联动与保存重开场景」）；图像解码（G06 的 0.5 部分，Notes 图片）；区域宿主（W11 的 0.4 同进程区域宿主、0.5 跨进程图层）；内联后端（一个 Python 模块）的归属待定：属于语言引擎的组件或 kosmo 的 SDK。
-- 0.8 的部分：krepi 0.5「采集、外设控制与小组件」的小组件脚本运行时（`plans/krepi-target-scope.md:353`「小组件脚本运行时：受限画布、脚本授权、绘制预算、保存恢复」）；小组件脚本语言的决定（U15）；安装登记界面（H12）。
+- 0.6 的部分：krepi 0.4 的完整 CPython（`casxi-build@51cefbdc:plans/krepi-target-scope.md:337`「完整配置下的 I/O、异常、停止、堆耗尽、重复回收、GUI 联动与保存重开场景」）；图像解码（G06 的 0.5 部分，Notes 图片）；区域宿主（W11 的 0.4 同进程区域宿主、0.5 跨进程图层）；内联后端（一个 Python 模块）的归属待定：属于语言引擎的组件或 kosmo 的 SDK。
+- 0.8 的部分：krepi 0.5「采集、外设控制与小组件」的小组件脚本运行时（`casxi-build@51cefbdc:plans/krepi-target-scope.md:353`「小组件脚本运行时：受限画布、脚本授权、绘制预算、保存恢复」）；小组件脚本语言的决定（U15）；安装登记界面（H12）。
 - 渲染：G01 的显示列表、G02 的 CPU 光栅、G04 与 G05 的文字与字体；可信标示区（S15）不被区域覆盖。
-- 图片与字体的现行写法：`plans/krepi-target-scope.md:43`「图片与字体以已解码位图或字形图集上传」；按方向 4，解码只在客户端进程内，画布的文字与图像由宿主的文字栈与解码器处理。
+- 图片与字体的现行写法：`casxi-build@51cefbdc:plans/krepi-target-scope.md:43`「图片与字体以已解码位图或字形图集上传」；按方向 4，解码只在客户端进程内，画布的文字与图像由宿主的文字栈与解码器处理。
 
 **工程要点**
 
@@ -1241,7 +1241,7 @@ ImageResult  { format: Png, bytes, pixel_size }                         // 0.6 �
 
 **风险**
 
-- 改写之前的文字中受限画布有两处说法：IF-13 的“受限绘制目标”（`docs/architecture/interfaces.md:23`「语义命令、分屏区域/焦点、受限绘制目标、结果/诊断、撤销/复制、关闭回收」）经覆盖矩阵落在 krepi 0.2，小组件的画布在 krepi 0.5；本次改写把前者归入 IF-23、宿主与脚本之间的命令接口归入 IF-26，但 krepi 目标全集的 0.5 条目若不同步改写，读者仍可能以为光栅化在 krepi。
+- 改写之前的文字中受限画布有两处说法：IF-13 的“受限绘制目标”（`casxi-build@51cefbdc:docs/architecture/interfaces.md:23`「语义命令、分屏区域/焦点、受限绘制目标、结果/诊断、撤销/复制、关闭回收」）经覆盖矩阵落在 krepi 0.2，小组件的画布在 krepi 0.5；本次改写把前者归入 IF-23、宿主与脚本之间的命令接口归入 IF-26，但 krepi 目标全集的 0.5 条目若不同步改写，读者仍可能以为光栅化在 krepi。
 - Pi 5 上软件光栅化的性能未测；小组件的帧率与预算数值要测量之后再定。
 - 内联后端模块的归属未定；若归语言引擎的组件，kosmo 只定结果格式。
 - 使用者可能把画布内容当作系统界面；边框与标签的设计要经用户测试。
