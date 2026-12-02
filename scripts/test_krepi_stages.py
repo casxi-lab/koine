@@ -1,6 +1,7 @@
 """Regression checks for stage-scoped milestones in the krepi stage format (krepi/…, kalyx/…, kosmo/…, kyto/…
 and koine/…), for the work states of the progress overview's project table, and for the status rows and "下一步" of
 the current stage status pages."""
+import datetime
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -1186,9 +1187,9 @@ NEW_HEADER = '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承�
 OLD_HEADER = '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |\n| --- | --- | --- | --- | --- | --- |\n'
 
 
-def finding(number, status='OPEN', assignee='—', text='发现', owner='建议'):
+def finding(number, status='OPEN', assignee='—', text='发现', owner='建议', date='2026-11-20'):
     """A findings register row; assignee None leaves out the 承接任务 cell (the columns before ADR-0056)."""
-    cells = [number, '2026-11-20', status, '开工', text, owner] + ([] if assignee is None else [assignee])
+    cells = [number, date, status, '开工', text, owner] + ([] if assignee is None else [assignee])
     return '| ' + ' | '.join(cells) + ' |\n'
 
 
@@ -1356,6 +1357,27 @@ class KoineFindings(Findings, Fixture, unittest.TestCase):
                 self.page(next_steps('koine/0.1/A00/T00'), register(disposed=[finding('DD-01', state)]))
                 self.assertError(f"DD-01 is '{state}' under ### 已处置, which holds ABSORBED, RESOLVED, TRANSFERRED, "
                                  "DEFERRED")
+
+    def test_new_entries_are_high_or_medium(self):
+        # ADR-0073 decisions 6 and 7: entries dated SEVERITY_FROM or later start 发现 with （高） or （中）, in either table;
+        # earlier entries are not graded.
+        day = check_krepi_stages.SEVERITY_FROM.isoformat()
+        before = (check_krepi_stages.SEVERITY_FROM - datetime.timedelta(days=1)).isoformat()
+        self.page(next_steps('koine/0.1/A00/T00'), register(
+            [finding('DD-01', date=before), finding('DD-02', text='（高）缺陷', date=day)],
+            [finding('DD-03', 'RESOLVED', text='（中）漂移', date=day)]))
+        self.assertEqual(self.errors(), [])
+        for text, disposed in (('文档漂移', False), ('（低）措辞', False), ('漂移（中）', False), ('文档漂移', True)):
+            with self.subTest(text=text, disposed=disposed):
+                self.reset()
+                entry = finding('DD-01', 'RESOLVED' if disposed else 'OPEN', text=text, date=day)
+                self.page(next_steps('koine/0.1/A00/T00'), register(*(([], [entry]) if disposed else ([entry],))))
+                self.assertError(f'DD-01 is dated {day}, on or after {day}, so its 发现 cell starts with （高） or （中）')
+        for cell in ('2026-11-31', '2026-12-5', '2026-12-05（补登）', '`2026-12-05`', '２０２６-１２-０５'):
+            with self.subTest(cell=cell):
+                self.reset()
+                self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', text='（高）缺陷', date=cell)]))
+                self.assertError(f"DD-01 has the 日期 {cell!r}; write a valid date as YYYY-MM-DD")
 
     def test_reassigned_open_entry_stays_open(self):
         # Case (i): another PR writes the new handling task, or —, into an OPEN entry; it stays in the open table.
