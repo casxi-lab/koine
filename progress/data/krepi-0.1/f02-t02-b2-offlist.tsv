@@ -1,21 +1,21 @@
 id	commit	owner_item	location	reason
-X01	3d5db79	266	krepi@9b0ebad:CONTRIBUTING.md:59–62	`cargo xtask image` 也把测试构建写成 ELF 与平面映像
-X02	3d5db79	266	krepi@9b0ebad:docs/conventions/testing.md:479	一次运行的制品含 Pi 5 测试构建的两个映像
-X03	3d5db79	266	krepi@9b0ebad:docs/conventions/testing.md:687–688	`cargo xtask image` 写进新目录的映像加测试构建
-X04	3d5db79	266	krepi@9b0ebad:docs/conventions/testing.md:707–710	测试构建以 `--example pi5-test` 构建，`images.json` 中名为 `pi5-test`、`pi5-test-elf`
-X05	3d5db79	266	krepi@9b0ebad:docs/conventions/testing.md:802	`images.json` 须有的映像数由 17 改为 19
-X06	1814a6e	266	krepi@9b0ebad:docs/domains/boot-platform/README.md:517–520	Fault symbolization 的 Interface：命令取 ELF、build-id 与地址，不再是“镜像与串口记录”
-X07	1814a6e	266	krepi@9b0ebad:docs/porting/tools-elf.md:127–128	原型的符号化测试所测的模块已单独搬为 `symbolize`，不再“不在本 crate”
-X08	5be7d65	270	krepi@9b0ebad:README.md:51–53	tools crate 所含的清单加符号化
-X09	5be7d65	270	krepi@9b0ebad:docs/architecture.md:1308	tools 一行加符号化
-X10	5be7d65	270	krepi@9b0ebad:docs/architecture.md:1311	xtask 所实现的命令加 `cargo xtask symbolize`
-X11	5be7d65	270	krepi@9b0ebad:docs/architecture.md:1446	`krepi-pi5` 一行加测试构建
-X12	5be7d65	270	krepi@9b0ebad:docs/conventions/testing.md:1578	clap 在 tools 中的用途加符号化
-X13	5be7d65	270	krepi@9b0ebad:docs/conventions/testing.md:1582	sha2 在 tools 中的用途加 ELF 的摘要
-X14	5be7d65	270	krepi@9b0ebad:docs/porting/console.md:52–53	帧遍历与 trace 不再写“随故障符号化一起来”：符号化已搬，内核故障记录仍无 trace
-X15	5be7d65	270	krepi@9b0ebad:docs/porting/console.md:147–149	同上（Not carried over 一条）
-X16	5be7d65	270	krepi@9b0ebad:docs/porting/cpu.md:89–90	`cpu.md` 中原写随故障符号化一起来的一项，改为随内核故障记录的帧 trace 而来，后者尚无
-X17	5be7d65	270	krepi@9b0ebad:docs/porting/fault.md:88–92	故障记录不带 trace，指向 `tools-symbolize.md` 与 `pi5.md`，解开两页互相指回
-X18	5be7d65	270	krepi@9b0ebad:docs/porting/qemu-virt.md:55–56	build-id 与 trace 不再写随符号化一起来
-X19	5be7d65	270	krepi@9b0ebad:docs/porting/qemu-virt.md:138–139	同上
-X20	5be7d65	270	krepi@9b0ebad:docs/porting/qemu-virt.md:258–262	同上（Not carried over 一条）
+X01	3d5db79	第 266 项	krepi@9b0ebad:CONTRIBUTING.md:59–62	`cargo xtask image` 也把测试构建写成 ELF 与平面映像
+X02	3d5db79	第 266 项	krepi@9b0ebad:docs/conventions/testing.md:479	一次运行的制品含 Pi 5 测试构建的两个映像
+X03	3d5db79	第 266 项	krepi@9b0ebad:docs/conventions/testing.md:687–688	`cargo xtask image` 写进新目录的映像加测试构建
+X04	3d5db79	第 266 项	krepi@9b0ebad:docs/conventions/testing.md:707–710	测试构建以 `--example pi5-test` 构建，`images.json` 中名为 `pi5-test`、`pi5-test-elf`
+X05	3d5db79	第 266 项	krepi@9b0ebad:docs/conventions/testing.md:802	`images.json` 须有的映像数由 17 改为 19
+X06	1814a6e	第 266 项	krepi@9b0ebad:docs/domains/boot-platform/README.md:517–520	Fault symbolization 的 Interface：命令取 ELF、build-id 与地址，不再是“镜像与串口记录”
+X07	1814a6e	第 266 项	krepi@9b0ebad:docs/porting/tools-elf.md:127–128	原型的符号化测试所测的模块已单独搬为 `symbolize`，不再“不在本 crate”
+X08	5be7d65	第 270 项	krepi@9b0ebad:README.md:51–53	tools crate 所含的清单加符号化
+X09	5be7d65	第 270 项	krepi@9b0ebad:docs/architecture.md:1308	tools 一行加符号化
+X10	5be7d65	第 270 项	krepi@9b0ebad:docs/architecture.md:1311	xtask 所实现的命令加 `cargo xtask symbolize`
+X11	5be7d65	第 270 项	krepi@9b0ebad:docs/architecture.md:1446	`krepi-pi5` 一行加测试构建
+X12	5be7d65	第 270 项	krepi@9b0ebad:docs/conventions/testing.md:1578	clap 在 tools 中的用途加符号化
+X13	5be7d65	第 270 项	krepi@9b0ebad:docs/conventions/testing.md:1582	sha2 在 tools 中的用途加 ELF 的摘要
+X14	5be7d65	第 270 项	krepi@9b0ebad:docs/porting/console.md:52–53	帧遍历与 trace 不再写“随故障符号化一起来”：符号化已搬，内核故障记录仍无 trace
+X15	5be7d65	第 270 项	krepi@9b0ebad:docs/porting/console.md:147–149	同上（Not carried over 一条）
+X16	5be7d65	第 270 项	krepi@9b0ebad:docs/porting/cpu.md:89–90	`cpu.md` 中原写随故障符号化一起来的一项，改为随内核故障记录的帧 trace 而来，后者尚无
+X17	5be7d65	第 270 项	krepi@9b0ebad:docs/porting/fault.md:88–92	故障记录不带 trace，指向 `tools-symbolize.md` 与 `pi5.md`，解开两页互相指回
+X18	5be7d65	第 270 项	krepi@9b0ebad:docs/porting/qemu-virt.md:55–56	build-id 与 trace 不再写随符号化一起来
+X19	5be7d65	第 270 项	krepi@9b0ebad:docs/porting/qemu-virt.md:138–139	同上
+X20	5be7d65	第 270 项	krepi@9b0ebad:docs/porting/qemu-virt.md:258–262	同上（Not carried over 一条）
