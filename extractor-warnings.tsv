@@ -4,4 +4,3 @@ repo-missing	-	repository krino not found at <work>/repos/krino	DD-116	2026-11-2
 repo-missing	-	repository kyklo not found at <work>/repos/kyklo	DD-116	2026-11-25
 repo-missing	-	repository casxi-cas not found at <work>/repos/casxi-cas	DD-116	2026-11-25
 repo-missing	-	repository casxi-system not found at <work>/repos/casxi-system	DD-116	2026-11-25
-search-budget	-	search.json # bytes of #; history records capped at # bytes of compacted text each	DD-117	2026-11-25
