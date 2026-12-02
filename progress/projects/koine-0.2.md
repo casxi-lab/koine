@@ -13,7 +13,7 @@
 | koine/0.2/G00 | COMPLETE | PASS | 复核与写法（决策）；3 个任务；T00–T02 COMPLETE |
 | koine/0.2/G01 | IN PROGRESS | NOT RUN | 状态页的去重与引文的改指；1 个任务；T00 IN PROGRESS |
 | koine/0.2/A00 | COMPLETE | PASS | 门；2 个任务；T00、T01 COMPLETE |
-| koine/0.2/A01 | IN PROGRESS | NOT RUN | 修复与预留；4 个任务；T00 COMPLETE；T01、T03 IN PROGRESS |
+| koine/0.2/A01 | IN PROGRESS | NOT RUN | 修复与预留；4 个任务；T00、T03 COMPLETE；T01 IN PROGRESS |
 | koine/0.2/C00 | PLANNED | NOT RUN | 大页面的拆分；1 个任务 |
 
 ## 任务
@@ -29,7 +29,7 @@
 | koine/0.2/A01/T00 | COMPLETE | PASS | [开工](../history/koine/2026-11-30-a01-t00-start.md)；[批 1](../history/koine/2026-11-30-a01-t00-batch1.md) 勾选 D1–D4；[批 2](../history/koine/2026-11-30-a01-t00-batch2.md) 勾选 D5、D6；[关闭](../history/koine/2026-12-01-a01-t00-close.md)；登记 DD-161、DD-163、DD-165；预算 ≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.2/A01/T01 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-01-a01-t01-start.md)（纳入 0.1 的 [DD-96、DD-108、DD-109](koine-0.1.md#已处置) 与本页的 DD-144、DD-145）；[批 1](../history/koine/2026-12-01-a01-t01-batch1.md) 勾选 D1–D3，登记 DD-172；预算 M，≤2 个 `atlas/` 的 PR，用 1 |
 | koine/0.2/A01/T02 | PLANNED | NOT RUN | 预留，已处置 0 项 |
-| koine/0.2/A01/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-01-a01-t03-start.md)（负责人指定与 `koine/0.2/A01/T01` 同时开工，OD-D136；纳入 DD-117；D2 选搜索文本加预算，OD-D139）；[批 1](../history/koine/2026-12-01-a01-t03-batch1.md) 勾选 D1–D5，登记 DD-171；关闭记录待写（OD-D147）；预算 S，1 个 `atlas/` 的 PR，用 1 |
+| koine/0.2/A01/T03 | COMPLETE | PASS | [开工](../history/koine/2026-12-01-a01-t03-start.md)（负责人指定与 `koine/0.2/A01/T01` 同时开工，OD-D136；纳入 DD-117；D2 选搜索文本加预算，OD-D139）；[批 1](../history/koine/2026-12-01-a01-t03-batch1.md) 勾选 D1–D5，登记 DD-171；[关闭](../history/koine/2026-12-01-a01-t03-close.md)（OD-D147）；预算 S，1 个 `atlas/` 的 PR，用 1 |
 | koine/0.2/C00/T00 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)新建（[ADR-0066](../../docs/decisions/0066-koine-page-split-review.md)）；承接 0.1 的 [DD-30](koine-0.1.md#发现登记) 与本页 DD-131、DD-138、DD-139 中 krepi 的部分及 DD-154（[计划变更](../history/koine/2026-11-30-dd138-dd139-dd144-dd145-dd154-dd161-plan-change.md)） |
 
 ## 下一步
@@ -37,8 +37,7 @@
 按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出；P0（实例化 PR）不是任务，不占活动位。
 
 1. `koine/0.2/A01/T01`（A 线，活动，已开工）：批 2，D4、D5；剩余预算 M，≤2 个 `atlas/` 的 PR，用 1。
-2. `koine/0.2/A01/T03`（A 线，已开工）：D1–D5；剩余预算 S，1 个 `atlas/` 的 PR，用 1。
-3. `koine/0.2/G01/T00`（G/C 线，活动，已开工）：批 4，D1–D6；剩余预算 M，≤4 批，用 3。
+2. `koine/0.2/G01/T00`（G/C 线，活动，已开工）：批 4，D1–D6；剩余预算 M，≤4 批，用 3。
 
 ## 待负责人决定
 
@@ -130,6 +129,7 @@
 | OD-D145 | 2026-12-01 | 同一组题，选推荐项：`koine/0.2/A01/T01` 批 1 与 `koine/0.2/A01/T03` 批 1 各作者 1 + 审查 1，审查提交改正时另加核对 1；检查通过之后由会话合并；合并之后换不换 homelab 的镜像另问（另两项为“同上，合并前经你批准”“作者 1 + 审查 2”） | [批次记录](../history/koine/2026-12-01-a01-t01-batch1.md#负责人的决定) |
 | OD-D146 | 2026-12-01 | `koine/0.2/A01/T01`、`koine/0.2/A01/T03` 的开工记录与 DD-138 的计划变更都合并之后，协调会话以问题工具问一组题（2026-12-02T01:08Z），本题选推荐项：`koine/0.2/G01/T00` 批 3（kosmo 0.1 状态页的状态行与“下一步”、kosmo 18 页 1,050 处引文钉提交）用作者 1 + 审查 1，审查提交改正时另加 1 名核对，同 OD-D129、OD-D133；kosmo 或 krepi 线不同意的处照开工记录停下、记 BLOCKED；检查通过之后由会话合并（另两项为“作者 1 + 审查 2，会话合并”“同推荐，合并前经负责人批准”） | [批 3](../history/koine/2026-12-01-g01-t00-batch3.md#负责人的决定) |
 | OD-D147 | 2026-12-01 | `koine/0.2/A01/T03` 批 1 审完之后以问题工具问，选推荐项：该批原照 OD-D145 写作关闭记录，而关闭要写本 PR 的合并提交与合并后发布的镜像摘要，合并前不可能有；改为批次记录（勾 D1–D5），任务仍 IN PROGRESS，合并之后另写关闭记录补这两项，记录 PR 不计预算（另一项为“仍为关闭记录，合并后补写占位”） | [批 1](../history/koine/2026-12-01-a01-t03-batch1.md#负责人的决定) |
+| OD-D148 | 2026-12-01 | koine#810、koine#811 都合并之后以问题工具问，选推荐项：现在换 homelab 的 atlas 镜像，固定到 `87962fa7` 发布的那一份（含 `koine/0.2/A01/T03` 与 `koine/0.2/A01/T01` 批 1），照 OD-D135 的做法，合并前经负责人批准，在 homelab-build 记录（另两项为“等 A01/T01 批 2 合并后一起换”“暂不换”） | [关闭记录](../history/koine/2026-12-01-a01-t03-close.md#负责人的决定) |
 
 ## 发现登记
 
