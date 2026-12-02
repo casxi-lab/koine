@@ -456,6 +456,19 @@ class Slicer {
   }
 
   /**
+   * The plan whose 共用判据 section holds the blocks the task's row names: the page of the row, or,
+   * when the row is on a milestone page of a stage plan split by milestone (`<plan>-<milestone>.md`,
+   * ADR-0066), the version's plan, the index page that keeps the section.
+   */
+  private criteriaPlan(task: Task): Doc {
+    const own = this.doc(task.src!.path, task.id);
+    const plan = this.atlas.getAs(task.version, 'version')?.plan;
+    const segment = task.milestone?.split('/').at(-1)?.toLowerCase();
+    if (!plan || !segment || !plan.endsWith('.md') || task.src!.path !== `${plan.slice(0, -'.md'.length)}-${segment}.md`) return own;
+    return this.atlas.docs.get(plan) ?? own;
+  }
+
+  /**
    * The task's row on its version's status page; when that page is split by milestone (ADR-0066),
    * on the milestone page beside it (`<page>-<milestone>.md`), which holds the task rows.
    */
@@ -528,7 +541,7 @@ class Slicer {
     const row = await this.planRow('task-row', task);
     push(row);
     if (row) {
-      const plan = this.doc(task.src!.path, task.id);
+      const plan = this.criteriaPlan(task);
       const blocks = sharedBlocks(plan, await this.linesOf(plan));
       for (const code of sharedRefs(row.lines.join('\n'))) {
         const b = blocks.get(code);

@@ -508,8 +508,12 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   2. `shared-criteria`: the blocks of that plan's 共用判据 section that the row names
      (`共用判据 XX`, `CP-n`, ranges such as `CP-1–CP-4`), in the order it names them. A block is
      a paragraph that opens `**XX：` with what follows it up to the next block or the end of the
-     section, or a one-line list item that opens `- **共用判据 XX（` or `- **CP-…`.
-  3. `status-row`: the task's row on its version's status page.
+     section, or a one-line list item that opens `- **共用判据 XX（` or `- **CP-…`. For a row on
+     a milestone page of a stage plan split by milestone (ADR-0066), the section is the index
+     page's.
+  3. `status-row`: the task's row on its version's status page; on a status page split by
+     milestone, on the task's milestone page beside it (`<page>-<milestone>.md`), else on the
+     index page.
   4. `record`: the task's last three history records, each by its criteria line (the line naming
      the criteria its batch ticks), else by its first H1; the record's kind, day and file size
      come with it.

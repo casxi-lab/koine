@@ -337,6 +337,29 @@ describe('npm run slice on a small bundle', () => {
       { kind: 'status-row', id: S01, ...lines('progress/projects/krepi-0.1.md', INDEX, 9) });
   });
 
+  it('takes the shared-criteria blocks a milestone page\'s row names from the index plan', async () => {
+    // ADR-0066 (DD-176 of koine/0.2/A01/T02): the 共用判据 section stays on the index page
+    // plans/<p>-<x.y>.md, the task row is on plans/<p>-<x.y>-<milestone>.md.
+    const S00 = 'krepi/0.1/V00/T00';
+    const INDEX_PLAN = ['# krepi 0.1', '', '## 共用判据', '', '**XG：可提取性判据**', '', '- 提取 1', '', // 5–7
+      '## 形式化验证任务', '', '### krepi/0.1/V00 证明', '', '导言、退出条件与任务表见 [里程碑页](krepi-0.1-v00.md)。'];
+    const PLAN_V = ['# krepi/0.1/V00 证明', '', '[krepi 0.1](krepi-0.1.md) 的里程碑页。', '',
+      '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
+      `| ${S00} | 布局 | — | D1：按共用判据 XG 检查。 | — | S |`];                                  // 7
+    const docs = [doc('plans/krepi-0.1.md', INDEX_PLAN), doc('plans/krepi-0.1-v00.md', PLAN_V)];
+    const data = await bundle('split-criteria', [
+      version('krepi@0.1', { plan: 'plans/krepi-0.1.md' }),
+      task(S00, 7, { milestone: 'krepi/0.1/V00', stream: 'V', src: at('plans/krepi-0.1-v00.md', 7) }),
+      ...docs.map(d => d.entity),
+    ], docs);
+    const r = await slice([S00, '--data', data, '--json'], ENV);
+    expect(r.code, r.stderr).toBe(0);
+    expect((JSON.parse(r.stdout) as Slice).segments).toEqual([
+      { kind: 'task-row', id: S00, ...lines('plans/krepi-0.1-v00.md', PLAN_V, 7) },
+      { kind: 'shared-criteria', id: 'XG', ...lines('plans/krepi-0.1.md', INDEX_PLAN, 5, 7) },
+    ]);
+  });
+
   it('writes the text output: the task, the bytes, each segment under its source line', async () => {
     const r = await run(T01);
     expect(r.code).toBe(0);

@@ -28,7 +28,8 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  *   (`共用判据 XX`, `CP-n`, ranges such as `CP-1–CP-4` expanded), in the order the row names them.
  *   A block is a paragraph opening `**XX：` with what follows it up to the next block or the end of
  *   the section (blank lines at its end left out), or a one-line list item opening
- *   `- **共用判据 XX（` or `- **CP-…`.
+ *   `- **共用判据 XX（` or `- **CP-…`. A row on a milestone page of a plan split by milestone
+ *   (ADR-0066) names the blocks of the version's plan, the index page.
  * - `status-row`: the task's row on its version's status page (the first table row whose first cell
  *   is the task id); on a status page split by milestone (ADR-0066), on the task's milestone page.
  * - `record`: the task's last three records (`Task.records`, oldest first): each its TS-09 criteria
