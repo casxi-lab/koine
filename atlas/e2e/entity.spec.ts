@@ -301,22 +301,36 @@ test('phone: a heading reached from 目录 clears the sticky bars', async ({ pag
   }
 });
 
-test('long documents mount progressively and deep links still land', async ({ page }) => {
-  // ux-mobile-6: the 440 KB krepi plan renders in chunks; a link to a late heading lands on it.
-  const doc = core().entities.find(e => e.id === 'plans/krepi-0.1.md') as { headings?: { depth: number; anchor: string }[] } | undefined;
-  const late = doc?.headings?.filter(h => h.depth === 2).at(-2);
-  test.skip(!late, 'plan without headings');
-  await page.goto(`${entityPath('plans/krepi-0.1.md')}#${encodeURIComponent(late!.anchor)}`);
-  await settle(page);
-  const chunks = page.locator('main .md-chunks');
-  await expect(chunks).toHaveAttribute('data-chunks', /^[2-9]|\d\d/);
-  const heading = page.locator(`[id="${late!.anchor}"]`);
-  await expect(heading).toBeInViewport();
-  // Every chunk mounts in the end.
-  await expect.poll(async () => (await chunks.getAttribute('data-rendered')) === (await chunks.getAttribute('data-chunks'))).toBe(true);
-  // Off-screen chunks are skipped by the browser until they come near the viewport.
-  expect(await page.evaluate(`getComputedStyle(document.querySelector('main .md-chunk')).contentVisibility`)).toBe('auto');
-});
+// Long documents for the deep-link case: the 700 KB krepi ID ledger (dense tables; its late headings are in
+// its last chunk, near the end of the page), the krepi plan and status page, the krepi target scope. One
+// that is missing or shorter than LONG_BYTES (a page split into smaller ones) is skipped.
+const LONG_DOCS = ['plans/krepi-id-migration.md', 'plans/krepi-0.1.md', 'progress/projects/krepi-0.1.md', 'plans/krepi-target-scope.md'];
+const LONG_BYTES = 150_000;
+
+for (const id of LONG_DOCS) {
+  test(`long documents mount progressively and deep links still land (${id})`, async ({ page }) => {
+    test.setTimeout(90_000);
+    // ux-mobile-6: a long document renders in chunks; a link to a heading lands on it and stays there, for a
+    // heading in the middle and a late one (in a chunk near the end of the page), each a fresh page load.
+    const doc = core().entities.find(e => e.id === id) as { bytes?: number; headings?: { depth: number; anchor: string }[] } | undefined;
+    const h2 = doc?.headings?.filter(h => h.depth === 2) ?? [];
+    test.skip(h2.length < 3 || (doc?.bytes ?? 0) < LONG_BYTES, 'document missing, short or with few headings');
+    for (const h of [h2[Math.floor(h2.length / 2)], h2[h2.length - 2]]) {
+      await page.goto('about:blank');
+      await page.goto(`${entityPath(id)}#${encodeURIComponent(h.anchor)}`);
+      await settle(page);
+      const chunks = page.locator('main .md-chunks');
+      await expect(chunks).toHaveAttribute('data-chunks', /^[2-9]|\d\d/);
+      const heading = page.locator(`[id="${h.anchor}"]`);
+      await expect(heading).toBeInViewport();
+      // Every chunk mounts in the end, and the heading is still on screen.
+      await expect.poll(async () => (await chunks.getAttribute('data-rendered')) === (await chunks.getAttribute('data-chunks'))).toBe(true);
+      await expect(heading).toBeInViewport();
+    }
+    // Off-screen chunks are skipped by the browser until they come near the viewport.
+    expect(await page.evaluate(`getComputedStyle(document.querySelector('main .md-chunk:not(.md-chunk-target)')).contentVisibility`)).toBe('auto');
+  });
+}
 
 test('long documents stay responsive under 4× CPU throttling', async ({ page, context, isMobile }) => {
   test.skip(isMobile, 'one run is enough (Chromium CPU throttling)');

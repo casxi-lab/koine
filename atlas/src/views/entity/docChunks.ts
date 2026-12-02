@@ -53,3 +53,15 @@ export function chunkOf(chunks: DocChunk[], line: number): number {
   const i = chunks.findIndex(c => line >= c.start && line <= c.end);
   return i < 0 ? chunks.length - 1 : i;
 }
+
+/**
+ * Class names of the chunks. The browser skips an off-screen `md-chunk` and holds it at a
+ * placeholder height (content-visibility, src/index.css); the chunk holding `target`, the line a
+ * deep link points at, is `md-chunk md-chunk-target` and laid out at once. The scroll to a deep
+ * link can come while the browser still skips that chunk, and then misses: in the last chunk the
+ * page ends too soon below the heading and the scroll stops at its end, elsewhere it lands far off.
+ */
+export function chunkClasses(chunks: DocChunk[], target: number | undefined): string[] {
+  const t = target === undefined ? -1 : chunkOf(chunks, target);
+  return chunks.map((_, i) => (i === t ? 'md-chunk md-chunk-target' : 'md-chunk'));
+}

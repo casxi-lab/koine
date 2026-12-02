@@ -5,7 +5,8 @@
 //
 // Long documents render progressively in chunks cut at headings (docChunks.ts): the chunks up to
 // the `#anchor` or `?lines=` target first, the rest one per idle slot, each skipped by the browser
-// while off screen (content-visibility, src/index.css). Documents whose tables are wider than the
+// while off screen (content-visibility, src/index.css) except the target's chunk, laid out at once
+// so that the scroll to the target lands on it. Documents whose tables are wider than the
 // column offer 宽版 (`?wide=1`): the page drops its right rail so the tables get its width.
 
 import { ListTree, Maximize2, Minimize2 } from 'lucide-react';
@@ -22,7 +23,7 @@ import { parseLines, useDocText } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatBytes } from '@/lib/format';
 import { useMediaQuery } from '@/lib/media';
-import { chunkOf, docChunks, type DocChunk } from './docChunks';
+import { chunkClasses, chunkOf, docChunks, type DocChunk } from './docChunks';
 import { hashId, useProgressiveCount } from './progressive';
 import { useHashScroll, useJump, type NavSection } from './nav';
 import { BreakPath, PageSection, Stamp } from './ui';
@@ -258,16 +259,18 @@ function ChunkedMarkdown({ text, doc, sha, highlight }: { text: string; doc: Doc
   const location = useLocation();
   const lines = useMemo(() => splitText(text), [text]);
   const chunks = useMemo(() => docChunks(lines, doc.headings), [lines, doc.headings]);
+  const hashTarget = location.hash ? hashLine(doc, location.hash) : undefined;
+  const target = highlight?.start ?? hashTarget;
   // First pass: every chunk up to the jump target (a hash that names no heading renders all).
   const first = useMemo(() => {
     if (chunks.length <= 1) return chunks.length;
-    const hashTarget = location.hash ? hashLine(doc, location.hash) : undefined;
     if (location.hash && hashTarget === undefined && !highlight) return chunks.length;
-    const target = highlight?.start ?? hashTarget;
     return target !== undefined ? chunkOf(chunks, target) + 1 : 1;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chunks]);
   const count = useProgressiveCount(chunks.length, first);
+  // The jump target's chunk is laid out even off screen, so the scroll to it lands (chunkClasses).
+  const classes = useMemo(() => chunkClasses(chunks, target), [chunks, target]);
 
   if (chunks.length <= 1) {
     return <MarkdownView text={text} docPath={doc.path} sha={sha} headings={doc.headings} highlight={highlight} />;
@@ -275,8 +278,8 @@ function ChunkedMarkdown({ text, doc, sha, highlight }: { text: string; doc: Doc
   const rest = chunks.slice(count).reduce((n, c) => n + c.chars, 0);
   return (
     <div className="md-chunks" data-chunks={chunks.length} data-rendered={count}>
-      {chunks.slice(0, count).map(c => (
-        <Chunk key={c.start} lines={lines} chunk={c} doc={doc} sha={sha} highlight={highlight && highlight.start <= c.end && (highlight.end ?? highlight.start) >= c.start ? highlight : undefined} />
+      {chunks.slice(0, count).map((c, i) => (
+        <Chunk key={c.start} lines={lines} chunk={c} doc={doc} sha={sha} className={classes[i]} highlight={highlight && highlight.start <= c.end && (highlight.end ?? highlight.start) >= c.start ? highlight : undefined} />
       ))}
       {/* Room for the chunks still to come, so the scrollbar does not jump as they mount. */}
       {rest > 0 && <div aria-hidden style={{ height: Math.min(200_000, Math.round(rest / 9)) }} />}
@@ -284,7 +287,7 @@ function ChunkedMarkdown({ text, doc, sha, highlight }: { text: string; doc: Doc
   );
 }
 
-const Chunk = memo(function Chunk({ lines, chunk, doc, sha, highlight }: { lines: string[]; chunk: DocChunk; doc: Doc; sha?: string; highlight?: { start: number; end?: number } }) {
+const Chunk = memo(function Chunk({ lines, chunk, doc, sha, className, highlight }: { lines: string[]; chunk: DocChunk; doc: Doc; sha?: string; className: string; highlight?: { start: number; end?: number } }) {
   const text = useMemo(() => lines.slice(chunk.start - 1, chunk.end).join('\n'), [lines, chunk]);
   return (
     <MarkdownView
@@ -294,7 +297,7 @@ const Chunk = memo(function Chunk({ lines, chunk, doc, sha, highlight }: { lines
       sha={sha}
       headings={doc.headings}
       highlight={highlight}
-      className="md-chunk"
+      className={className}
     />
   );
 });

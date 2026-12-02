@@ -228,6 +228,8 @@
     padding-inline: 0.75rem;
     margin-inline: -0.75rem;
   }
+  /* The chunk a deep link points into is never skipped: a scroll to it needs its real height. */
+  .md-chunks > .md-chunk.md-chunk-target { content-visibility: visible; }
   .md-chunks > .md-chunk + .md-chunk > :first-child { margin-top: 1.6em; }
   .md-chunks > .md-chunk:not(:last-child) > :last-child { margin-bottom: 0.75em; }
   .md a { color: var(--ink-1); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
