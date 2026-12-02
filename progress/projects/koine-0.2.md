@@ -29,7 +29,7 @@
 | koine/0.2/A01/T00 | COMPLETE | PASS | [开工](../history/koine/2026-11-30-a01-t00-start.md)；[批 1](../history/koine/2026-11-30-a01-t00-batch1.md) 勾选 D1–D4；[批 2](../history/koine/2026-11-30-a01-t00-batch2.md) 勾选 D5、D6；[关闭](../history/koine/2026-12-01-a01-t00-close.md)；登记 DD-161、DD-163、DD-165；预算 ≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.2/A01/T01 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [DD-96、DD-108、DD-109](koine-0.1.md#发现登记) 与本页的 DD-144、DD-145（[计划变更](../history/koine/2026-11-30-dd138-dd139-dd144-dd145-dd154-dd161-plan-change.md)） |
 | koine/0.2/A01/T02 | PLANNED | NOT RUN | 预留，已处置 0 项 |
-| koine/0.2/A01/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-01-a01-t03-start.md)（负责人指定与 `koine/0.2/A01/T01` 同时开工，OD-D136；纳入 DD-117；D2 选搜索文本加预算，OD-D139）；预算 S，1 个 `atlas/` 的 PR，用 0 |
+| koine/0.2/A01/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-01-a01-t03-start.md)（负责人指定与 `koine/0.2/A01/T01` 同时开工，OD-D136；纳入 DD-117；D2 选搜索文本加预算，OD-D139）；判据未勾选；预算 S，1 个 `atlas/` 的 PR，用 0 |
 | koine/0.2/C00/T00 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-11-25-g00-t00-plan-change.md)新建（[ADR-0066](../../docs/decisions/0066-koine-page-split-review.md)）；承接 0.1 的 [DD-30](koine-0.1.md#发现登记) 与本页 DD-131、DD-138、DD-139 中 krepi 的部分及 DD-154（[计划变更](../history/koine/2026-11-30-dd138-dd139-dd144-dd145-dd154-dd161-plan-change.md)） |
 
 ## 下一步
