@@ -75,7 +75,7 @@ resolves: [OD-D152, OD-D153]
 
 ## 告知
 
-〈告知：协调会话填写〉
+koine#816 开出之后，协调会话（Koine 0.2 [cbaef1]）于 2026-12-02T07:06Z 以会话消息告知 krepi、kalyx、kosmo、kyto 四线与 Atlas 会话（Atlas 多账号任务管理），各方不需回复：卡片的范围与计数、本 PR 不改各项目的页、换镜像之后才看得到；Atlas 会话另告 `totalProgress`、栅格写法、（低）一行与 `--worktree` 回放的 `od-duplicate`。合并之后另告知合并提交。
 
 ## 审查
 
