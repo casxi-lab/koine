@@ -2,7 +2,8 @@
 // of one entity, read from an existing bundle; the argument is an id or a path (the site's
 // Atlas.fileAt, so archived files also by their original paths); text or --json (the types of
 // shared/query.ts); exit codes 0 (found), 1 (unknown id or path: one line on standard error,
-// nothing on standard output) and 2 (usage errors, unknown edge kinds and levels, no bundle).
+// nothing on standard output), 2 (usage errors, unknown edge kinds and levels, no bundle) and 3
+// (any other failure: the message and the stack trace on standard error).
 // Inputs: the fixture bundle (scripts/write-fixture-bundle.ts) written to a temporary directory,
 // and small bundles built here; no repository is read.
 
@@ -393,6 +394,21 @@ describe('npm run query usage and bundle errors', () => {
         code: 2, stdout: '', stderr: `no bundle in ${dir}: backlinks.json is not an object of lists\n`,
       });
     }
+  });
+
+  it('exits 3 on any other failure, with the message and the stack trace (DD-96)', async () => {
+    // A bundle of the right shape whose edges hold a null: the index over it fails.
+    const dir = await bundle('null-edge', { entities: [{ id: 'KD-72', kind: 'finding', title: 'x' } as unknown as Entity], edges: [null as unknown as Edge] });
+    const r = await query(['entity', 'KD-72', '--data', dir], {});
+    expect(r.code).toBe(3);
+    expect(r.stdout).toBe('');
+    const [message, first, ...rest] = r.stderr.split('\n');
+    expect(message).toMatch(/null/);
+    expect(first).toBe(`TypeError: ${message}`);
+    expect(rest[0]).toMatch(/^\s+at /);
+    // From the entry point too: the exit status is 3, not Node's 1 for an exception.
+    const e = await exec(TSX, ['query/main.ts', 'entity', 'KD-72', '--data', dir]);
+    expect([e.code, e.stdout, e.stderr.split('\n')[0]]).toEqual([3, '', message]);
   });
 
   it('reads ATLAS_DATA_OUT when --data is not given', async () => {

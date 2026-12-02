@@ -15,7 +15,8 @@
 // --data, else ATLAS_DATA_OUT, else public/data. Snapshot commits are looked up in the local
 // checkouts the extractor reads (extractor/lib/repos.ts) with `git rev-parse` only. Exit code 0 with
 // the rows (some needing the owner, or none), 1 when --page is not a current stage status page of
-// the bundle, 2 on a usage error or when there is no bundle.
+// the bundle, 2 on a usage error or when there is no bundle, 3 on any other failure (nothing on
+// standard output; the message on one line, then the stack trace, on standard error).
 
 import { posix } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -33,7 +34,7 @@ import { docScopeOf, METADATA_PAGE, parseMetadataRules, type MetadataRules, type
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
 import { createSlugger } from '../extractor/lib/slug.ts';
 import { assigneesOf, ownerTaskSplit, workIds } from '../extractor/sources/status.ts';
-import { dataDir, isCore, NoBundleError, readBundleFile } from '../query/main.ts';
+import { dataDir, isCore, NoBundleError, otherFailure, readBundleFile } from '../query/main.ts';
 import { shardLines, type Env, type LinesOf } from '../slice/main.ts';
 
 const KIND_SET: Record<CandidateKind, true> = { 'four-kinds': true, assignees: true };
@@ -494,8 +495,16 @@ export interface CandidatesRun {
   stderr: string;
 }
 
-/** `npm run candidates` with `argv` (the arguments after the script) and `env`. */
+/** `npm run candidates` with `argv` (the arguments after the script) and `env`; any other failure is exit code 3. */
 export async function candidates(argv: readonly string[], env: Env = process.env): Promise<CandidatesRun> {
+  try {
+    return await runCandidates(argv, env);
+  } catch (e) {
+    return otherFailure(e);
+  }
+}
+
+async function runCandidates(argv: readonly string[], env: Env): Promise<CandidatesRun> {
   let opts: CandidatesOptions;
   try {
     opts = parseCandidatesArgs(argv);

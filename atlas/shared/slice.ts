@@ -15,9 +15,9 @@
 // the components the task names and how many sections were taken of each.
 //
 // Lifecycles (koine's docs/governance/documents.md#生命周期, as the bundle's documents carry them):
-// a context entry that names a frozen or archived document is not expanded but listed as a pointer;
-// a segment or pointer of a legacy document names its successors, and a pointer to a frozen or
-// archived document says so.
+// a context entry that names a frozen or archived document (pinned to a commit or not) is not
+// expanded but listed as a pointer; a segment or pointer of a legacy document names its successors,
+// and a pointer to a frozen or archived document says so.
 
 import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model.ts';
 
@@ -44,16 +44,22 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  *   section whose heading text, trimmed, is one that COMPONENT_HEADINGS (slice/main.ts) lists for
  *   its file's kind (none for `docs/architecture.md`); then by anchor, every section of level 2 or
  *   lower that a reference of the task writes with `#anchor` (TaskRefs.anchors of
- *   extractor/component-refs.ts). Neither takes a section inside one already taken, nor one the
- *   `context` segments give (the same repository and path: the whole file, or the same anchor; at
- *   any commit). Within a component, those by heading come first, then those by anchor, each in
- *   file order (contract, requirements, specification, proof, architecture) and by line. A section
- *   git cannot give is a `component` pointer instead.
+ *   extractor/component-refs.ts). Neither takes a section inside one already taken, nor one a
+ *   `context` segment kept whole within the cap gives (the same repository and path: the whole
+ *   file, or the same anchor; at any commit; an entry that names lines gives none). Within a
+ *   component, those by heading come first, then those by anchor, each in file order (contract,
+ *   requirements, specification, proof, architecture) and by line. Before all of them come the
+ *   sections that a `context` segment cut or dropped by the cap gives (koine 0.1's DD-109), taken by
+ *   `context`, in the order of the key (a whole file's sections that would be taken by heading or
+ *   anchor, by line); as these can only push later `context` segments out of the cap, the layer is
+ *   recomputed until the segments kept whole stay the same. A section git cannot give is a
+ *   `component` pointer instead.
  * - `dependency`: for each task of `Task.deps` (milestones and ranges expanded), in that order, its
  *   plan row, its status row and one line per record (as for `record`, every record).
  * - `context`: each entry of the `context` key of the task's latest start record, in the order
- *   written, that could be read: the whole file, or with `#anchor` the section from the heading
- *   with that anchor up to the next heading of the same or a higher level (SliceContext). An
+ *   written, that could be read: the whole file, with `#anchor` the section from the heading with
+ *   that anchor up to the next heading of the same or a higher level, or with `:<line>` or
+ *   `:<first>–<last>` those lines of the file at the commit the entry names (SliceContext). An
  *   entry that could not be read, or that names a frozen or archived document, is a `context`
  *   pointer instead.
  */
@@ -61,8 +67,12 @@ export type SegmentKind =
   | 'task-row' | 'shared-criteria' | 'status-row' | 'record' | 'owner-decision' | 'finding' | 'component'
   | 'dependency' | 'context';
 
-/** How a `component` segment's section was taken: by its heading, or by an anchor a reference writes. */
-export type SectionTake = 'heading' | 'anchor';
+/**
+ * How a `component` segment's section was taken: by its heading, or by an anchor a reference writes;
+ * `context`: a section that a context segment cut or dropped by the cap gives (by its anchor, or of
+ * its whole file), taken back ahead of the others.
+ */
+export type SectionTake = 'heading' | 'anchor' | 'context';
 
 /** What a dependency segment is: the dependency's plan row, status row or a line of one record. */
 export type DependencyPart = 'row' | 'status' | 'record';
@@ -93,7 +103,8 @@ export interface SliceSegment {
   /** `context` segments: the entry's anchor, when it names a section; `component` segments: the
    *  section's anchor. */
   anchor?: string;
-  /** `component` segments: the component the section is of, and how it was taken. */
+  /** `component` segments: the component the section is of, and how it was taken (`context`: given
+   *  by a context segment cut or dropped by the cap). */
   component?: EntityId;
   take?: SectionTake;
   /** A legacy document's lifecycle and the successors its front matter names (`context` segments). */
@@ -101,8 +112,9 @@ export interface SliceSegment {
   successor?: string[];
   /** Source: repository key, path where the file is now (an archived file's archive path), the
    *  commit read (the head the bundle read for that repository, a worktree bundle's HEAD; for a
-   *  `context` entry of another repository, the commit it names), and the first and last line
-   *  (1-based) of the whole segment. */
+   *  `context` entry that names a commit, `<repository>@<commit>:<path>` and koine's
+   *  `koine@<commit>:<path>:<lines>`, that commit), and the first and last line (1-based) of the
+   *  whole segment (for an entry that names lines, those). */
   repo: string;
   path: string;
   sha: string;
@@ -127,7 +139,7 @@ export type NoteReason =
   | 'commit-missing'         // the commit does not resolve in the checkout
   | 'file-missing'           // the path is not a file at that commit
   | 'anchor-not-found'       // no heading of the file has the anchor (context entries only)
-  | 'lines-missing'          // the file at that commit is shorter than the section (component sections only)
+  | 'lines-missing'          // the file at that commit is shorter than the section, or than the lines a context entry names
   | 'lifecycle';             // the file is frozen or archived: the default reading does not expand it
 
 export interface SliceNote {
@@ -160,9 +172,13 @@ export interface SliceContext {
 
 /**
  * The kinds of pointer, in output order:
- * - `adr`: an ADR the segments name (`ADR-NNNN`) or link to.
+ * - `adr`: an ADR the segments name (`ADR-NNNN`) or link to, or whose file a koine segment cites
+ *   in backticks pinned to a commit (`koine@<commit>:<path>` or `casxi-build@<commit>:<path>`, lines
+ *   or an anchor after it).
  * - `architecture`, `research`: a koine document under docs/architecture/ or docs/research/ (an
- *   archived one by its original path) that a koine segment links to or names as a backticked path.
+ *   archived one by its original path) that a koine segment links to or names as a backticked path,
+ *   pinned to a commit or not. A pinned citation is read as the same path is: at the head the bundle
+ *   read.
  * - `contract`: a `contract.md` below a directory of krepi, kalyx, kosmo or kyto, named as
  *   `repository@commit:path`, by a GitHub file link, or as a backticked path on a plan or status
  *   page (read at the head the bundle read for the page's project).

@@ -4,7 +4,8 @@
 // table, a level-1 section, a section inside one taken, or what the context segments give (a
 // whole file at another commit, the same anchor); the order (components as named, by heading
 // before by anchor, files in kind order, by line); their place before the dependencies and in the
-// cap; the pointers for what git cannot give (no checkout, a commit or a file missing, a file
+// cap; the sections that context segments cut or dropped by the cap give, taken back first (DD-109);
+// the pointers for what git cannot give (no checkout, a commit or a file missing, a file
 // shorter than the section); Slice.components and the text output; and that reading changes
 // nothing in the repository. Inputs: invented repositories (tests/lib/temp-repo.ts) read as
 // CASXI_REPOS, their components and sections as the extractor reads them
@@ -424,5 +425,93 @@ describe('the anchor a reference writes', () => {
     expect(sectionAnchor('docs/x/contract.md#v1.2')).toBe('v1.2');      // only at its end
     expect(sectionAnchor('docs/x/contract.md#,')).toBeUndefined();
     expect(sectionAnchor('docs/x/contract.md')).toBeUndefined();
+  });
+});
+
+describe('the sections of context segments cut by the cap (DD-109)', () => {
+  const T4 = 'krepi/0.1/F01/T04';
+  const k1 = () => K1.slice(0, 7);
+  // An entry by anchor, a whole file, lines (which give no section) and another anchor.
+  const context = () => [
+    `krepi@${k1()}:${PT}/contract.md#entry-points`,
+    `krepi@${k1()}:${PT}/proof.md`,
+    `krepi@${k1()}:${PT}/specification.md:3–5`,
+    `krepi@${k1()}:${PT}/contract.md#open-obligations`,
+  ];
+  const head = `| ${T4} | page-tables 组件 | — | D1：`;
+  const tail = ' | — | S |';
+
+  /** The bundle of T4 alone, its row filled to `rowBytes` bytes (with its newline) when given. */
+  async function sliceT4(name: string, rowBytes?: number): Promise<Slice> {
+    const fill = rowBytes === undefined ? 1 : rowBytes - Buffer.byteLength(`${head}${tail}\n`);
+    const plan = [...PLAN_HEAD, `${head}${'x'.repeat(fill)}${tail}`];
+    const start = recordOf('progress/history/krepi/2026-11-04-f01-t04-start.md', 'start', '2026-11-04', T4, ['Start.'], context());
+    const t = withComponents(task(T4, 7, { deliverable: 'page-tables 组件', records: [start.entity.id] }), [], [start]);
+    const template = doc('templates/task-start.md', ['---', 'context: []', '---', '', '# 开工记录'], { frontMatter: { context: [] } });
+    const docs = [doc('plans/krepi-0.1.md', plan), template, start];
+    const entities: Entity[] = [
+      { id: 'krepi@0.1', kind: 'version', title: 'krepi@0.1', project: 'krepi', milestones: [], checkpoints: [], scopeItems: [], stages: [], plan: 'plans/krepi-0.1.md' } as unknown as Entity,
+      t, ...contracts, ...docs.map(d => d.entity),
+    ];
+    const dir = await writeBundle(join(tmp.dir, name, 'data'), entities, docs, [koineRepo(), repoInfo('krepi', K1), repoInfo('kalyx', X1)]);
+    const r = await slice([T4, '--data', dir, '--json'], { CASXI_REPOS: repos });
+    expect(r.stderr).toBe('');
+    expect(r.code).toBe(0);
+    return JSON.parse(r.stdout) as Slice;
+  }
+  const items = (s: Slice) => s.segments.filter(x => x.kind === 'component').map(x => [x.id.slice(x.id.indexOf(PT) + PT.length + 1), x.take, x.cut ?? 'whole']);
+  const bytes = (s: Slice, kind: string) => s.segments.filter(x => x.kind === kind).reduce((n, x) => n + x.bytes, 0);
+
+  it('leaves out what the context segments kept whole give, and nothing for lines', async () => {
+    const s = await sliceT4('cap-none');
+    expect(s.truncated).toBe(false);
+    expect(items(s)).toEqual([
+      ['contract.md#interface', 'heading', 'whole'], ['contract.md#state-fields', 'heading', 'whole'], ['contract.md#current-deviations', 'heading', 'whole'],
+      ['requirements.md#scope-1', 'heading', 'whole'],
+      // The lines entry gives the same lines of specification.md, but no section.
+      ['specification.md#dependencies', 'heading', 'whole'],
+    ]);
+    expect(s.segments.filter(x => x.kind === 'context').map(x => [x.line, x.endLine, x.cut ?? 'whole'])).toEqual([[3, 12, 'whole'], [1, 13, 'whole'], [3, 5, 'whole'], [31, 34, 'whole']]);
+    expect(s.components.map(c => [c.component, c.sections])).toEqual([['component:krepi/page-tables', 5]]);
+  });
+
+  it('takes them back first, in the order of the key, until the segments kept whole stay the same', async () => {
+    const base = await sliceT4('cap-base');
+    const record = bytes(base, 'record'), comp = bytes(base, 'component');
+    const ctx = base.segments.filter(x => x.kind === 'context').map(x => x.bytes);
+    // The first context segment just fits: the proof file is dropped, so its sections come back
+    // ahead of the others, with those of the last entry; then the first no longer fits either.
+    const s = await sliceT4('cap-all', CAP - comp - ctx[0] - record);
+    expect(items(s).slice(0, 4)).toEqual([
+      ['contract.md#entry-points', 'context', 'whole'], ['proof.md#unclosed-dependencies', 'context', 'whole'], ['proof.md#not-proved', 'context', 'whole'],
+      ['contract.md#open-obligations', 'context', 'whole'],
+    ]);
+    expect(items(s).slice(4).map(([id, take]) => [id, take])).toEqual([
+      ['contract.md#interface', 'heading'], ['contract.md#state-fields', 'heading'], ['contract.md#current-deviations', 'heading'],
+      ['requirements.md#scope-1', 'heading'], ['specification.md#dependencies', 'heading'],
+    ]);
+    expect(s.segments.filter(x => x.kind === 'context').map(x => x.cut)).toEqual(['dropped', 'dropped', 'dropped', 'dropped']);
+    expect(s.components[0].sections).toBe(9);
+    const ep = s.segments.find(x => x.id === S(`${PT}/contract.md`, 'entry-points'))!;
+    expect(ep).toMatchObject({ component: 'component:krepi/page-tables', take: 'context', anchor: 'entry-points', sha: K1, line: 3, endLine: 12 });
+
+    // One byte over: only the last entry is cut, and its section comes back; the segments kept whole
+    // still give theirs, the lines entry (now cut) none.
+    const t = await sliceT4('cap-last', CAP - comp - ctx[0] - ctx[1] - ctx[2] - ctx[3] - record + 1);
+    expect(items(t).map(([id, take]) => [id, take])).toEqual([
+      ['contract.md#open-obligations', 'context'], ['contract.md#interface', 'heading'], ['contract.md#state-fields', 'heading'],
+      ['contract.md#current-deviations', 'heading'], ['requirements.md#scope-1', 'heading'], ['specification.md#dependencies', 'heading'],
+    ]);
+    expect(t.segments.filter(x => x.kind === 'context').map(x => x.cut ?? 'whole')).toEqual(['whole', 'whole', 'truncated', 'dropped']);
+  });
+
+  it('writes how a section was taken back in the text output', async () => {
+    const base = await sliceT4('cap-text-base');
+    const ctx = base.segments.filter(x => x.kind === 'context').map(x => x.bytes);
+    const fill = CAP - bytes(base, 'component') - ctx[0] - ctx[1] - ctx[2] - ctx[3] - bytes(base, 'record') + 1;
+    const s = await sliceT4('cap-text', fill);
+    const oo = s.segments.find(x => x.take === 'context')!;
+    const r = await slice([T4, '--data', join(tmp.dir, 'cap-text', 'data')], { CASXI_REPOS: repos });
+    expect(r.stdout.split('\n')).toContain(`=== component ${oo.id}  krepi ${PT}/contract.md:31-34 @${k1()}  ${oo.bytes} bytes; component:krepi/page-tables, by context`);
   });
 });

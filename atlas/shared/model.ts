@@ -694,18 +694,22 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
 
 /**
  * One entry of a start record's `context` key (the 上下文条目 of koine's docs/governance/metadata.md):
- * a koine path, or another repository's `<repository>@<commit>:<path>`, either followed by `#` and a
- * heading anchor. A leading `./` of the path is dropped.
+ * a koine path, or `<repository>@<commit>:<path>` (koine's own files pinned this way as
+ * `koine@<commit>:<path>` or `casxi-build@<commit>:<path>`), followed by `#` and a heading anchor, or
+ * by `:<line>` or `:<first>–<last>` (`-` too) instead. A leading `./` of the path is dropped.
  */
 export interface ContextEntry {
   /** The entry as written. */
   entry: string;
   /** Repository key (koine is `casxi-build`). */
   repo: string;
-  /** The commit another repository's entry names. */
+  /** The commit the entry names. */
   rev?: string;
   path: string;
   anchor?: string;
+  /** The lines the entry names instead of an anchor (the same line twice for one line). */
+  line?: number;
+  endLine?: number;
 }
 
 /**
