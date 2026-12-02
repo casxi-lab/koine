@@ -5,12 +5,11 @@
 // selected, states are re-evaluated at that day (src/views/overview/model.ts).
 
 import {
-  CalendarClock, CircleDot, ClipboardList, GitFork, Lightbulb, ListChecks, Map as MapIcon, MessageCircleQuestionMark,
+  CalendarClock, CircleDot, ClipboardList, GitFork, Layers, Lightbulb, ListChecks, Map as MapIcon, MessageCircleQuestionMark,
   OctagonPause, Workflow,
 } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router';
-import type { StatusCounts } from '@shared/model';
 import { Section } from '@/components/Layout';
 import { ProgressBar, ProgressLegend } from '@/components/ProgressBar';
 import { buttonVariants } from '@/components/ui/button';
@@ -21,7 +20,8 @@ import { cn } from '@/lib/cn';
 import { Freshness } from '@/views/overview/Freshness';
 import { KpiRow, type Kpi } from '@/views/overview/Kpis';
 import {
-  activeProjects, inactiveProjects, mergedPrs, openFindings, openOwnerDecisions, periodWindow, projectSummary, stagesAt,
+  activeProjects, inactiveProjects, mergedPrs, openFindings, openOwnerDecisions, periodWindow, projectSummary, stagesAt, sumCounts,
+  totalProgress,
 } from '@/views/overview/model';
 import { usePagePeriod } from '@/views/overview/period';
 import { Reveal } from '@/views/overview/motion';
@@ -39,15 +39,6 @@ const QUICK = [
 ] as const;
 
 const quickBtn = cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11 max-md:min-w-0 max-md:gap-1 max-md:px-1.5');
-
-const sumCounts = (cs: (StatusCounts | undefined)[]): StatusCounts =>
-  cs.reduce<StatusCounts>(
-    (a, c) => (c ? {
-      total: a.total + c.total, complete: a.complete + c.complete, inProgress: a.inProgress + c.inProgress,
-      blocked: a.blocked + c.blocked, planned: a.planned + c.planned,
-    } : a),
-    { total: 0, complete: 0, inProgress: 0, blocked: 0, planned: 0 },
-  );
 
 export default function OverviewPage() {
   const atlas = useAtlas();
@@ -71,6 +62,7 @@ export default function OverviewPage() {
     () => activeProjects(atlas).map(p => projectSummary(atlas, p, asOf, timeline, { from: week.from, to: week.to, test: period.test })),
     [atlas, asOf, timeline, week.from, week.to, period.test],
   );
+  const total = useMemo(() => totalProgress(atlas, asOf, timeline.burnup), [atlas, asOf, timeline.burnup]);
   const { frozen, repoOnly } = useMemo(() => inactiveProjects(atlas), [atlas]);
   const stages = useMemo(() => stagesAt(atlas, asOf), [atlas, asOf]);
   const ods = useMemo(() => openOwnerDecisions(atlas, asOf), [atlas, asOf]);
@@ -87,17 +79,26 @@ export default function OverviewPage() {
   const addedThisWeek = fRows.reduce((n, r) => n + r.added, 0);
 
   // Each tile links to exactly the tasks it counts: the current versions (v=) in the counted work
-  // states (w=). The progress counts leave cancelled rows out, so the 完成 tile lists the four
-  // other states. The 阻塞 tile counts BLOCKED rows of the current versions and links to the list's
-  // 阻塞 flag (blocked=1, exactly the BLOCKED rows) scoped to the same versions; both say the scope.
-  const cur = `v=${versions.map(encodeURIComponent).join(',')}`;
+  // states (w=). The progress counts leave cancelled rows out, so the 完成 tiles list the four
+  // other states; 总计完成 lists every version it counts, and has no list when it counts none. The
+  // 阻塞 tile counts BLOCKED rows of the current versions and links to the list's 阻塞 flag
+  // (blocked=1, exactly the BLOCKED rows) scoped to the same versions; both say the scope.
+  const vParam = (ids: string[]) => `v=${ids.map(encodeURIComponent).join(',')}`;
+  const cur = vParam(versions);
   const works = (ws: string[]) => `w=${ws.map(encodeURIComponent).join(',')}`;
+  const counted = works(['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE']);
   const kpis: Kpi[] = [
     {
       key: 'done', label: '当前版本完成', value: counts.complete, suffix: `/${counts.total}`, icon: ListChecks,
-      to: `/tasks?${cur}&${works(['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE'])}`,
+      to: `/tasks?${cur}&${counted}`,
       figure: <ProgressBar counts={counts} size="sm" showLabel={false} className="mt-1" />,
       note: `${versions.length} 个当前版本的任务合计（不含已取消）`,
+    },
+    {
+      key: 'total', label: '总计完成', value: total.counts.complete, suffix: `/${total.counts.total}`, icon: Layers,
+      to: total.versions.length ? `/tasks?${vParam(total.versions.map(v => v.id))}&${counted}` : undefined,
+      figure: <ProgressBar counts={total.counts} size="sm" showLabel={false} className="mt-1" />,
+      note: `${total.projects.length} 个项目 ${total.versions.length} 个版本的任务合计（不含已取消）`,
     },
     {
       key: 'slots', label: asOf ? '当日进行中' : '活动位', value: asOf ? inProgress : slots, icon: Workflow,
@@ -125,7 +126,7 @@ export default function OverviewPage() {
           <div className="min-w-0">
             <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 md:text-2xl">总览</h1>
             <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-2">
-              casξ 各项目当前版本的进度、活动位、阻塞与最近的变化。所有数据都从 casxi-build 与各组件仓库的提交生成，点击任何条目可进入它的页面与原文。
+              casξ 各项目当前版本的进度、活动位、阻塞与最近的变化，以及全部版本合计的完成数。所有数据都从 casxi-build 与各组件仓库的提交生成，点击任何条目可进入它的页面与原文。
             </p>
           </div>
           <nav aria-label="快速入口" className="grid min-w-0 shrink-0 grid-cols-4 gap-2 md:flex md:flex-wrap">
@@ -140,7 +141,8 @@ export default function OverviewPage() {
         <Freshness asOf={asOf} />
       </header>
 
-      <KpiRow items={kpis} />
+      {/* Seven tiles: one row only from 85rem (1360px), where the labels fit; 4 + 3 from lg, 3 + 3 + 1 from sm. */}
+      <KpiRow items={kpis} className="lg:grid-cols-4 xl:grid-cols-4 min-[85rem]:grid-cols-7" />
 
       <Section title="项目" description="krepi、kosmo、kalyx、kyto、koine 的当前版本" actions={<ProgressLegend className="max-sm:hidden" />}>
         <div className="grid min-w-0 gap-4 lg:grid-cols-2">
