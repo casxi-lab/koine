@@ -557,17 +557,31 @@ class MetadataChecks(Harness):
                     self.assertEqual(len(text.encode("utf-8")), size)
                     self.write(RECORD, text)
                     errors, warnings = self.run_check()
+                    remedy = ("write one line of evidence per criterion, move long tables and frozen lists to a data "
+                              "file under progress/data/ and leave run details to the PR (TS-19, ADR-0073; "
+                              "docs/governance/metadata.md#历史记录)")
                     self.assertEqual([e for e in errors if "bytes" in e],
-                                     [f"{RECORD}: the record has {size} bytes, more than 16384 (16 KiB); move long "
-                                      "tables to a data file under progress/data/ and leave run details to the PR "
-                                      "(TS-19, ADR-0073)"] if outcome == "error" else [])
-                    self.assertEqual(warnings, [f"{RECORD}: the record has {size} bytes, more than 8192 (8 KiB); move "
-                                                "long tables to a data file under progress/data/ and leave run details "
-                                                "to the PR (TS-19)"] if outcome == "warning" else [])
+                                     [f"{RECORD}: the record has {size} bytes, more than 16384 (16 KiB); {remedy}"]
+                                     if outcome == "error" else [])
+                    self.assertEqual(warnings, [f"{RECORD}: the record has {size} bytes, more than 8192 (8 KiB); "
+                                                f"{remedy}"] if outcome == "warning" else [])
         with mock.patch.object(check_metadata, "SIZE_FROM", datetime.date(2026, 11, 21)):
             self.write(RECORD, sized(40000))
             errors, warnings = self.run_check()
             self.assertEqual((errors, warnings), ([], []))
+        # Templates and ADRs are not records and are not measured.
+        (self.root / RECORD).unlink()
+        with mock.patch.object(check_metadata, "SIZE_FROM", datetime.date(2000, 1, 1)):
+            self.write("templates/batch-record.md", "---\nkind: batch\ndate: \"待填写\"\ntask: \"待填写\"\nbatch: \"待填写\"\n"
+                       "criteria_checked: [\"待填写\"]\n---\n\n本批勾选：待填写\n\n# 批次记录\n\n" + "甲" * 6000 + "\n")
+            self.write("docs/decisions/0002-second.md", adr(ADR_FRONT) + "乙" * 6000 + "\n")
+            errors, warnings = self.run_check()
+            self.assertEqual(([e for e in errors if "bytes" in e], warnings), ([], []))
+
+    def test_size_and_severity_take_effect_on_the_same_day(self):
+        # ADR-0073 decision 2: both constants are the day after the merge and change together.
+        import check_krepi_stages
+        self.assertEqual(check_metadata.SIZE_FROM, check_krepi_stages.SEVERITY_FROM)
 
     def test_context_only_in_start_records(self):
         # M4

@@ -1144,12 +1144,12 @@ def record_size(relative: Path, text: str) -> tuple[str | None, str | None]:
     if not found or datetime.date(int(found[1]), int(found[2]), int(found[3])) < SIZE_FROM:
         return None, None
     size = len(text.encode("utf-8"))
-    remedy = "move long tables to a data file under progress/data/ and leave run details to the PR"
+    remedy = ("write one line of evidence per criterion, move long tables and frozen lists to a data file under "
+              "progress/data/ and leave run details to the PR (TS-19, ADR-0073; docs/governance/metadata.md#历史记录)")
     if size > SIZE_LIMIT:
-        return (f"{relative}: the record has {size} bytes, more than {SIZE_LIMIT} (16 KiB); {remedy} "
-                "(TS-19, ADR-0073)"), None
+        return f"{relative}: the record has {size} bytes, more than {SIZE_LIMIT} (16 KiB); {remedy}", None
     if size > SIZE_WARNING:
-        return None, f"{relative}: the record has {size} bytes, more than {SIZE_WARNING} (8 KiB); {remedy} (TS-19)"
+        return None, f"{relative}: the record has {size} bytes, more than {SIZE_WARNING} (8 KiB); {remedy}"
     return None, None
 
 
