@@ -93,7 +93,7 @@ CONTEXT_LIMIT = 20
 # The day after the merge of ADR-0073 (decisions 1 and 2). Dated records from this day on are measured in bytes of
 # the file (UTF-8, front matter included): above SIZE_WARNING a warning, above SIZE_LIMIT an error. Long tables go to
 # data files under progress/data/, which are not records. Records dated earlier are not measured and not rewritten.
-SIZE_FROM = datetime.date(2026, 12, 3)
+SIZE_FROM = datetime.date(2026, 12, 2)
 SIZE_WARNING = 8 * 1024
 SIZE_LIMIT = 16 * 1024
 # History directories whose dated records carry front matter (all of them since the record backfill;
