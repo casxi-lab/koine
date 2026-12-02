@@ -171,7 +171,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | `sample` | `sample` | 样件的型号，带双引号 |
 | `event` | `sample` | `ordered`、`arrived` 或 `unboxed` |
 
-**体量**（TS-19，[ADR-0073](../decisions/0073-koine-record-size.md) 决策 1–4）。文件名日期不早于 `SIZE_FROM` 的记录按整个文件的字节数（UTF-8，含 YAML 头）核对：超过 8 KiB（8,192）给警告，超过 16 KiB（16,384）是错误；更早的记录不核对、不改写。分母清单、逐项的盘点与处置明细这类长表写成 `progress/data/<阶段>/` 下的 TSV、登进该目录的 README，记录写路径、条目数与 SHA-256；数据文件不是记录，不计入。逐提交的表、CI 运行编号、标签与时刻留在 PR 与 CI，记录链接 PR。
+**体量**（TS-19，[ADR-0073](../decisions/0073-koine-record-size.md) 决策 1–4）。文件名日期不早于 `SIZE_FROM` 的记录按整个文件的字节数（UTF-8，含 YAML 头）核对：超过 8 KiB（8,192）给警告，超过 16 KiB（16,384）是错误；更早的记录不核对、不改写。分母清单、逐项的盘点与处置明细这类长表写成 `progress/data/<阶段>/` 下的 TSV、登进该目录的 README，记录写路径、条目数与 SHA-256；数据文件不是记录，不计入。逐提交的表、CI 运行编号、标签与时刻留在 PR 与 CI，记录链接 PR；判据、阶段计划或开工记录冻结的读法要求写进记录的项（如运行编号与用时）照写，作该条判据的一行证据。
 
 ### 开工记录
 
