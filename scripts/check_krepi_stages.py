@@ -172,7 +172,7 @@ ASSIGNEES = re.compile(rf"—|{ASSIGNEE}(?:、{ASSIGNEE})*")
 # registered (ADR-0073 decisions 6 and 7); earlier entries are not graded, the data-layer version (0.3) moves them.
 SEVERITY_FROM = datetime.date(2026, 12, 3)
 SEVERITY = ("（高）", "（中）")
-ENTRY_DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+ENTRY_DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
 # The states of a findings entry and the table each belongs in (ADR-0070 decisions 14 and 15, OD-D94).
 OPEN_STATE = "OPEN"
 DISPOSED_STATES = ("ABSORBED", "RESOLVED", "TRANSFERRED", "DEFERRED")
@@ -539,7 +539,7 @@ def check_register(relative: Path, text: str, project: Project, definitions: dic
             day = entry_date(cells[1])
             if day is None:
                 errors.append(f"{relative}:{number}: {cells[0]} has the 日期 {cells[1]!r}; write a valid date as "
-                              "YYYY-MM-DD (docs/governance/metadata.md)")
+                              "YYYY-MM-DD (docs/governance/metadata.md#计划与状态页的表)")
             elif day >= SEVERITY_FROM and not cells[4].startswith(SEVERITY):
                 errors.append(f"{relative}:{number}: {cells[0]} is dated {cells[1]}, on or after "
                               f"{SEVERITY_FROM.isoformat()}, so its 发现 cell starts with （高） or （中）; a low finding "

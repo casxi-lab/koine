@@ -1373,7 +1373,7 @@ class KoineFindings(Findings, Fixture, unittest.TestCase):
                 entry = finding('DD-01', 'RESOLVED' if disposed else 'OPEN', text=text, date=day)
                 self.page(next_steps('koine/0.1/A00/T00'), register(*(([], [entry]) if disposed else ([entry],))))
                 self.assertError(f'DD-01 is dated {day}, on or after {day}, so its 发现 cell starts with （高） or （中）')
-        for cell in ('2026-11-31', '2026-12-5', '2026-12-05（补登）', '`2026-12-05`'):
+        for cell in ('2026-11-31', '2026-12-5', '2026-12-05（补登）', '`2026-12-05`', '２０２６-１２-０５'):
             with self.subTest(cell=cell):
                 self.reset()
                 self.page(next_steps('koine/0.1/A00/T00'), register([finding('DD-01', text='（高）缺陷', date=cell)]))
