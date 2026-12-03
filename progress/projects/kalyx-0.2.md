@@ -77,7 +77,7 @@
 | --- | --- | --- |
 | `v0.2.0` | 未打 | — |
 
-krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01`、`kalyx/0.2/F01/T00`、`kalyx/0.2/F03/T00`、`kalyx/0.2/F03/T01`、`kalyx/0.2/F01/T01`、`kalyx/0.2/F01/T02`、`kalyx/0.2/F03/T02`、`kalyx/0.2/F00/T03`、`kalyx/0.2/V02/T00`、`kalyx/0.2/V01/T00`、`kalyx/0.2/F03/T03`、`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00`、`kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03`、`kalyx/0.2/F05/T01` 与 `kalyx/0.2/F03/T05`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 82 位）与 `krepi/0.1/F06/T00`（第 86 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 87 位。
+krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01`、`kalyx/0.2/F01/T00`、`kalyx/0.2/F03/T00`、`kalyx/0.2/F03/T01`、`kalyx/0.2/F01/T01`、`kalyx/0.2/F01/T02`、`kalyx/0.2/F03/T02`、`kalyx/0.2/F00/T03`、`kalyx/0.2/V02/T00`、`kalyx/0.2/V01/T00`、`kalyx/0.2/F03/T03`、`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00`、`kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03`、`kalyx/0.2/F05/T01` 与 `kalyx/0.2/F03/T05`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 84 位）与 `krepi/0.1/F06/T00`（第 88 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 87 位。
 
 ## 下一步
 

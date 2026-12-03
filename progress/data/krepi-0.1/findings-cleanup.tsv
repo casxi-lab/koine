@@ -1,0 +1,167 @@
+id	group	action	assignee_before	assignee_after	basis
+KD-01	A	维持	`krepi/0.1/V00/T10`	`krepi/0.1/V00/T10`	问题仍在：krepi main 的可信边界表仍没有侧信道一行。V00/T10 为 PLANNED，任务行交付物含 krepi `docs/formal-verification.md` 的可信基一节，D1 冻结的 12 类里有“侧信道（明确排除）”，覆盖本条。
+KD-02	A	维持	`krepi/0.1/F04/T01`	`krepi/0.1/F04/T01`	冲突仍在。所引目标全集一行已移到 koine@bc68ae3e:plans/krepi-target-v0.6.md:48（「安全生命周期」现在在 0.6，仍写“A/B 恢复只作参考”）。F04/T01 为 PLANNED，是第一个从 `src/services` 搬运的任务，D2 在开工记录冻结搬运清单，可以在那里排除 recovery 并改 porting.md 的分类。
+KD-11	D	RESOLVED	—	—	未覆盖的写法由各实现行按共用判据 XG 在用到时补资格用例；stop 邮箱的原始指针操作随目标全集 0.3「证明：SMP 原语与并发后端」（旧树低层探测的缺口清单）
+KD-21	A	RESOLVED	—	—	ADR-0052 决策 48 的 B2-31 已把锁方案与锁序挂到目标全集 0.3「SMP 内核与合并镜像」（先行部分在 0.2 的 KP01），缺的承接条目已有
+KD-22	A	DEFERRED	`koine/0.1/C00/T03`	`koine/0.1/C00/T03`	目标全集 0.3「共享结构的主机有界交错检查」（koine@7c87844c:plans/krepi-target-v0.3.md:45）；解除条件：0.2 实例化的计划变更完成 ADR-0052:1523 所说的复核，由负责人指定承接任务
+KD-31	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-32	D	RESOLVED	—	—	替代写法由各实现行按共用判据 XG 在用到时补资格用例，不另排
+KD-33	A	RESOLVED	—	—	负责人 2026-11-06 选 (b)，`krepi/0.1/F06/T01` 已改锁 kalyx `v0.3.0`，D1、D4、D5 随改，问题已不存在
+KD-34	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-35	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-36	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-37	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-42	D	OPEN，补一句	—	—	krepi 的钩子由一个不属任务的 krepi 维护 PR 修（同 KD-313，先例 krepi#97、OD-K52）；其余仓库的同名钩子交 koine 线转各线
+KD-43	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-46	A	维持	`krepi/0.1/V00/T04`	`krepi/0.1/V00/T04`	comparator 部分已随 KD-39 处置（RESOLVED）。外部 checker 部分仍在，所引行号已由 :168 移到 :200。V00/T04 为 PLANNED，D6 选定外部 checker，可以在开工记录中写定运行位置并改这一句，覆盖本条。
+KD-47	D	RESOLVED	—	—	本次计划变更在 触发检查 末尾加第 13 行
+KD-48	D	RESOLVED	—	—	本次计划变更在 krepi 交付计划“CI 与实机”一条写明 CodeQL 默认设置是 x64 的例外
+KD-49	D	TRANSFERRED	—	—	组织级 Actions 设置与组织账单是跨项目事务，交 koine 线登记承接
+KD-52	A	维持	`krepi/0.1/F03/T04`、`krepi/0.1/F03/T06`	`krepi/0.1/F03/T04`、`krepi/0.1/F03/T06`	仍未分类。F03/T00（IN PROGRESS）的开工记录写明“KD-52 照旧”，不写 `percpu.rs#enter_masked`。F03/T04 为 PLANNED，D1 按每 CPU 实例化，D6 登记 per-CPU 取址与 IRQ 屏蔽的适配层，是第一个需要 CPU 局部记录的任务，覆盖本条；F03/T06 作为备选，保留。
+KD-53	D	RESOLVED	`krepi/0.1/F02/T01`、`krepi/0.1/F03/T00`、`krepi/0.1/F02/T02`	`krepi/0.1/F02/T01`、`krepi/0.1/F03/T00`、`krepi/0.1/F02/T02`	本次计划变更加 共用判据 FD，其后提供机制的 F 实现行写或更新功能文档
+KD-54	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-55	A	DEFERRED	—	—	目标全集 0.3「证明：启动、板级汇编与 unsafe 站点」（koine@7c87844c:plans/krepi-target-v0.3.md:43，先行部分在 0.2）；解除条件：0.2 实例化的计划变更改写该条目的范围句与来源列，写明 0.1 以 code 路径行登记的 boot 组件运行期 Rust 代码
+KD-58	A	DEFERRED	—	—	目标全集 0.2 一页“实例化时要问的题”Q-046、Q-047（影响条目 0.2「线程、等待、上调与用户拷贝」、0.7「glibc 与动态装载」）；解除条件：0.2 实例化的计划变更提问，答复写进条目或明确作废旧选择
+KD-59	A	RESOLVED	`krepi/0.1/F01/T02`	`krepi/0.1/F01/T02`	`krepi/0.1/F01/T02` 已以 ADR PR 的随附改动更新目标全集并关闭；任务行缺这条判据只剩已结案行上的文字（TS-05）
+KD-60	A	RESOLVED	—	—	旧编号对照已由 ADR-0071 退役，已写成的节不改写，“下一次改动旧编号对照的计划变更”不会再有
+KD-61	A	DEFERRED	—	—	目标全集 0.2「线程、等待、上调与用户拷贝」（koine@7c87844c:plans/krepi-target-v0.2.md:46）；解除条件：0.2 实例化，由该条目首个写上调契约或域页的任务改 docs/domains/README.md 的域表
+KD-65	D	RESOLVED	—	—	2026-11-08 的“暂时接受现状”定为长期做法，ADR-0032 决策 14 的本机核对照旧
+KD-67	A	DEFERRED	—	—	目标全集 0.4「并行作业，Python 与 Lean 首样例」，实例化时要问的 Q-066（koine@7c87844c:plans/krepi-target-v0.4.md:67）；解除条件：0.4 实例化的计划变更提问 Q-066（在 0.2 做完去掉 OpenSSL 的试构建之后）
+KD-68	A	DEFERRED	—	—	目标全集 0.4「并行作业，Python 与 Lean 首样例」，实例化时要问的 Q-066（koine@7c87844c:plans/krepi-target-v0.4.md:67）；解除条件：0.4 实例化的计划变更提问 Q-066
+KD-72	D	DEFERRED	`krepi/0.1/F01/T04`	`krepi/0.1/F01/T04`	与 KD-200 同批，随 0.2 实例化的公开仓库成批改写；解除条件：0.2 实例化
+KD-75	A	维持	`krepi/0.1/F01/T07`	`krepi/0.1/F01/T07`	四处在 main 上没有改，行号因 ADR-0058 插行而后移（原 :72/:73/:79/:99 现为 :79/:80/:86/:106）。:72、:79 一半由 PLANNED 的 F01/T07 开工时纳入或拒绝，维持现状；F01/T07 的任务行本身不写这一页，覆盖它的只是“开工记录纳入或拒绝”的约定。:73、:99 一半原写“至迟 0.5「Linux 兼容」”，按 ADR-0052 读作 0.9「Linux 兼容」（koine@7c87844c:plans/kr…
+KD-81	A	RESOLVED	—	—	同 KD-60：旧编号对照已退役（ADR-0071）；OD-K04 的结论见 ADR-0034 决策 13
+KD-84	C	改归	`krepi/0.1/V00/T05`、`krepi/0.1/V00/T07`	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-86	D	TRANSFERRED	—	—	组织级 Actions 设置与组织账单是跨项目事务，交 koine 线登记承接
+KD-87	D	TRANSFERRED	—	—	组织级 Actions 设置与组织账单是跨项目事务，交 koine 线登记承接
+KD-88	D	TRANSFERRED	—	—	组织级 Actions 设置与组织账单是跨项目事务，交 koine 线登记承接
+KD-89	A	改归	`krepi/0.1/F02/T01`、`krepi/0.1/F02/T02`、`krepi/0.1/F02/T03`	`krepi/0.1/F02/T03`	F02/T01 的部分（mod.rs 的内存规划与 13 项测试）和 F02/T02 的部分（pi5.rs、devices.rs、设备窗口 4 项、DeviceSize）都已交付，两个任务已关闭。余下的 pi5/rp1.rs 由 PLANNED 的 F02/T03 D1 覆盖（legacy RP1 代码，由开工记录列出）；pi5/sdio.rs 随 KD-94。
+KD-91	A	改归	`krepi/0.1/F02/T01`、`krepi/0.1/V01/T00`、`krepi/0.1/F02/T02`、`krepi/0.1/F02/T03`	`krepi/0.1/F02/T03`	许可问题已由 F02/T01 的读法消解：DTB 留在仓库之外，CI 不运行，fixture 不入库。V01/T00 的重放、F02/T01 的 -1 和 F02/T02 的 V16–V18 都已完成。余下 RP1 设备绑定的 ignored 向量照同一读法归 F02/T03（D1）。0.4「CM5 板级支持」引用本条的处置来判断板级源文件的许可。
+KD-94	A	DEFERRED	—	—	目标全集「存储栈」（0.6，koine@7c87844c:plans/krepi-target-v0.6.md:45；DV18 的先行部分在 0.5）；解除条件：实例化 DV18 的那一版（0.5）的计划变更，把 legacy src/fdt/pi5/sdio 的 4 项测试与 src/platform/pi5/sdio.rs 写进搬运来源
+KD-96	A	维持	`krepi/0.1/F02/T03`	`krepi/0.1/F02/T03`	架构页这一段没有改。F02/T03 为 PLANNED，它的 D4 正是 RP1 INTA 解复用，由开工记录纳入或拒绝。首个中断配置选共享线还是 MSI-X，另是 0.2 的 Q-061。
+KD-97	A	DEFERRED	`krepi/0.1/F02/T02`	`krepi/0.1/F02/T02`	目标全集需求目录 DR08（koine@7c87844c:plans/krepi-target-scope.md:159，续接 0.4「CM5 板级支持」，固件交接契约为其 0.2 先行部分）；解除条件：0.2 实例化的计划变更（或更早改动 DR08 一行的计划变更）把“映像加载在 0x80000”改为由 config.txt 的 kernel_address 给出
+KD-98	A	DEFERRED	—	—	目标全集 0.2「设备权限、输入与显示」（koine@7c87844c:plans/krepi-target-v0.2.md:49）；解除条件：0.2 实例化的计划变更核对三个 IOMMU 的处置，并写进 DMA 授权与显示驱动的条目
+KD-99	A	DEFERRED	`krepi/0.1/F01/T04`	`krepi/0.1/F01/T04`	目标全集 0.2「设备权限、输入与显示」（koine@7c87844c:plans/krepi-target-v0.2.md:49）；解除条件：krepi 0.2 实例化，由该条目的任务做实机核对（HVS 显示列表地址、像素阀状态，`disable_splash` 分 0、1 记录）
+KD-100	A	改归	`krepi/0.1/F03/T08`、`krepi/0.1/F03/T09`、`krepi/0.1/F03/T05`、`krepi/0.1/F03/T04`	`krepi/0.1/F03/T05`、`krepi/0.1/F03/T04`	`krepi/0.1/F03/T09`、`krepi/0.1/F03/T08` 的定层部分已在开工记录与契约中完成；表里加 `address_space`（第 1 层）与 `scheduler`（第 5 层）两行仍归加入代码的 `krepi/0.1/F03/T05`、`krepi/0.1/F03/T04`，两者都是 PLANNED。0.2 的 futex、用户拷贝、内存区间沿用“第一个加入表外模块的任务定层”的写法，到 0.2 再处理。承接任务列可删去已 COMPLETE …
+KD-102	A	改归	`krepi/0.1/V00/T10`、`krepi/0.1/F02/T02`	`krepi/0.1/V00/T10`	`krepi/0.1/F02/T02` 的一格（固件一致性约定）已在 krepi#96 改写，它的关闭记录也写明该部分已交付。mailbox 与 DMA 两行至今未改，`krepi/0.1/V00/T10` 的 D1（可信基一节）正好覆盖它们，该任务仍是 PLANNED。
+KD-105	A	DEFERRED	`krepi/0.1/F03/T08`、`krepi/0.1/F04/T08`	`krepi/0.1/F03/T08`、`krepi/0.1/F04/T08`	附加线程准入 5 项：目标全集 0.2「线程、等待、上调与用户拷贝」（koine@7c87844c:plans/krepi-target-v0.2.md:46）；并行激活 10 项与 smp:266 的 1 项：0.3「SMP 内核与合并镜像」（koine@7c87844c:plans/krepi-target-v0.3.md:40）。解除条件：krepi 0.2 实例化（由实例化的计划变更把 SMP 部分写给 0.3 该条目的搬运与向量来源）
+KD-109	A	改归	—	`krepi/0.1/F03/T01`	这句话至今未改，承接任务是“—”。`krepi/0.1/V02/T00`、`krepi/0.1/F03/T00` 开工时都没有纳入。撤权本身由 `krepi/0.1/F03/T01` 实现（D2），同一节的 KD-124 也已归它，所以改归它，与 KD-124 一并改写这一节。
+KD-110	A	维持	`krepi/0.1/F03/T05`、`krepi/0.1/F03/T06`	`krepi/0.1/F03/T05`、`krepi/0.1/F03/T06`	boot 契约里的向量与 `FPEN` 几句、域页面 :234 与 BOOT-R05 都还在。它们要随 `krepi/0.1/F03/T05` 的低 EL 分派与 `krepi/0.1/F03/T06` 的 eager FP（D1、D2）的代码一起改，两个任务都是 PLANNED。V03/T00 的记录也写明 `no-fp-state` 仍归 T06。
+KD-111	A	DEFERRED	—	—	目标全集 0.2「线程、等待、上调与用户拷贝」（koine@7c87844c:plans/krepi-target-v0.2.md:46）；解除条件：krepi 0.2 实例化时写进该条目（上调契约写明 `TPIDR_EL0`、`TPIDRRO_EL0` 不从槽恢复或怎样恢复）
+KD-113	A	DEFERRED	`krepi/0.1/F03/T08`、`krepi/0.1/F04/T08`、`krepi/0.1/F02/T01`	`krepi/0.1/F03/T08`、`krepi/0.1/F04/T08`、`krepi/0.1/F02/T01`	`threads.rs` 9 项：目标全集 0.2「线程、等待、上调与用户拷贝」（koine@7c87844c:plans/krepi-target-v0.2.md:46）；`parallel` 46 项：0.3「SMP 内核与合并镜像」（koine@7c87844c:plans/krepi-target-v0.3.md:40）。解除条件：krepi 0.2 实例化（SMP 部分由实例化的计划变更写给 0.3 该条目）
+KD-114	B	改归	`krepi/0.1/F03/T05`、`krepi/0.1/F03/T06`	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-122	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-123	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-124	A	维持	`krepi/0.1/F03/T01`	`krepi/0.1/F03/T01`	这句话仍把表槽也写作退役到下次启动。`krepi/0.1/F03/T00` 开工时已删去自己、改归 `krepi/0.1/F03/T01`，后者是 PLANNED，实现表槽代次（D1“旧代次句柄”）。ADR-0021 OM-3 页首补注是另一件事，0.2 页 :47 已交给 0.2 实例化，不在本条。
+KD-126	A	改归	`krepi/0.1/F02/T01`	`krepi/0.1/V00/T11`	与 KD-288 同一触发（下一个改 xtask/src/formal/run.rs 的任务）；V00/T11 的 D2 改门的运行，开工记录按 ADR-0032 决策 17 核对 kalyx 的照抄清单，纳入或拒绝。
+KD-130	A	RESOLVED	`krepi/0.1/F02/T02`	`krepi/0.1/F02/T02`	`MDCR_EL2` 一半由 `krepi/0.1/F02/T02` 批 1 实现，“(planned)” 一半已由 `krepi/0.1/V03/T00` 批 1 去掉（krepi `6da3fcf`）
+KD-131	A	DEFERRED	—	—	目标全集 0.3「SMP 内核与合并镜像」与「证明：SMP 原语与并发后端」（koine@7c87844c:plans/krepi-target-v0.3.md:40、:42）；解除条件：krepi 0.3 实例化，写进搬运来源与向量来源
+KD-132	A	维持	`krepi/0.1/F03/T04`	`krepi/0.1/F03/T04`	scheduler 契约已写两种情形（T08 批 1）。D2 的读法要由 `krepi/0.1/F03/T04` 的开工记录写定，读法不允许时走计划变更；该任务是 PLANNED，任务行文字未改。
+KD-133	A	维持	`krepi/0.1/F03/T04`	`krepi/0.1/F03/T04`	boot 契约仍是固定周期的节拍，与 scheduler 的按截止装填冲突。改写是 `krepi/0.1/F03/T04` 接管计时器时的直接后果（D3），该任务是 PLANNED。
+KD-141	A	改归	`krepi/0.1/F04/T00`、`krepi/0.1/F04/T08`	`krepi/0.1/F04/T00`	契约一侧已由 F04/T08 写定：参数都在寄存器中、形式检查在句柄解析之前，以及 owner 不变量。余下的是 v1 清单里这些参数的形式，归 PLANNED 的 `krepi/0.1/F04/T00`（D1 建立清单）。`spawn_commit` 本身由 `krepi/0.1/F04/T02` D1 加入清单，可考虑把它加进承接列。
+KD-142	A	改归	`krepi/0.1/F03/T04`、`krepi/0.1/V04/T00`、`krepi/0.1/V06/T00`	`krepi/0.1/F03/T04`、`krepi/0.1/V06/T00`	`krepi/0.1/V04/T00` 的部分（budget-ledger 契约那一句）已由 krepi#93 改写。scheduling 域页面的三处仍归 `krepi/0.1/F03/T04` 开工时对照，`krepi/0.1/V06/T00` 写借出不变量时按 ipc 契约读 downstream，两者都是 PLANNED。
+KD-144	A	维持	`krepi/0.1/F04/T06`	`krepi/0.1/F04/T06`	18 项的余量约束不变，devices-dma 组件契约还没有入库。由 PLANNED 的 `krepi/0.1/F04/T06` 在设备授权契约中写进排空步骤，任务行覆盖。
+KD-145	A	改归	—	`krepi/0.1/V05/T00`、`krepi/0.1/F03/T04`	objects 契约的几格已由 `krepi/0.1/V02/T00` 照 OD-K41 改为 `creation::boot_root`，余下三格的承接任务是“—”。照同一先例，capabilities 一格交 `krepi/0.1/V05/T00` 的规格 PR；budget-ledger 与 scheduler 两格交实现 `ledger::admit`、`scheduler::admit` 的 `krepi/0.1/F03/T04`（D5 入口清单与契约入口表一致）…
+KD-146	A	DEFERRED	—	—	目标全集 0.2「线程、等待、上调与用户拷贝」（KS01 持额归还；实例化时问 Q-045、确认 B-11）；解除条件：0.2 实例化的计划变更回答 Q-045，并给该条目的契约任务指定承接
+KD-147	A	维持	`krepi/0.1/F04/T00`、`krepi/0.1/F04/T05`	`krepi/0.1/F04/T00`、`krepi/0.1/F04/T05`	契约这一半已由 F04/T08 的分派契约做完（清单列出 sleep 与 yield）；任务行一半还在：F04/T00 D1 只列 F03/T00、F03/T01 的入口，F04/T05 D1 也没有点名 sleep。两个承接任务都还是 PLANNED，开工记录冻结 v1 清单时写定这两项，读法不允许时再走计划变更。
+KD-148	A	维持	`krepi/0.1/V06/T00`、`krepi/0.1/V07/T00`	`krepi/0.1/V06/T00`、`krepi/0.1/V07/T00`	换算已由 F04/T08 写在分派契约里（部分已做），但 ipc 与 waits 契约中那 4 行没有改。V06/T00、V07/T00 的 D3 要求按向量重放、不适用的写明理由，开工记录按换算读就能覆盖。两个任务都是 PLANNED。
+KD-149	A	维持	`krepi/0.1/F04/T01`、`krepi/0.1/F05/T00`	`krepi/0.1/F04/T01`、`krepi/0.1/F05/T00`	legacy 的 EL0 ELF 装载器仍然没有搬运行，13 项测试也没有冻结。F05/T00 D3（装载静态 ELF）与 F04/T01 的 root 装载都离不开它，两个任务都是 PLANNED，按建议归属在开工时走计划变更。这条要与另一组的 KD-177（装载器归哪个域）一起处置。
+KD-150	A	DEFERRED	—	—	目标全集 0.2「内存对象 v2」与「线程、等待、上调与用户拷贝」（向量来源）；解除条件：0.2 实例化的计划变更为两个条目指定契约任务
+KD-151	A	维持	`krepi/0.1/F04/T10`	`krepi/0.1/F04/T10`	分派契约这一半已经写明 0.1 的参数全在寄存器中。还剩的是 F04/T10 开工记录写明 D4 条数为 0（读法不允许时走计划变更）。F04/T10 是 PLANNED，D4 本来就要求把条数写进开工记录。
+KD-152	A	维持	`krepi/0.1/F04/T00`	`krepi/0.1/F04/T00`	读法已由 ADR-0052 决策 48 的 B1-07 定为两份手写、由检查对齐（rt-runtime-libc-posix.md:230），但 krepi architecture.md 的那句还没改，行号已从 :297 移到 :303。F04/T00 是 PLANNED，D2 正好覆盖这件事。
+KD-153	A	DEFERRED	—	—	目标全集 0.2 每版例行的 SL01（security-lifecycle 域页首写）与推荐默认组 B-18 的 SL-QB23；解除条件：0.2 实例化的计划变更确认 B-18，并指定首写该域页的任务；0.1 若有任务先改域索引的 Scope 列，就由它改
+KD-154	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-155	A	维持	`krepi/0.1/F04/T07`	`krepi/0.1/F04/T07`	vm 契约已写出上界与 root 的 OutOfTables（部分已做），但 architecture.md 的“至少 1 MiB”没有注明 root 例外（行号已从 :195 移到 :201），实测上限的取法也没写定。F04/T07 是 PLANNED，D1、D2 正好管启动包与装载上限的配置。
+KD-156	A	维持	`krepi/0.1/F04/T03`、`krepi/0.1/F04/T07`	`krepi/0.1/F04/T03`、`krepi/0.1/F04/T07`	vm 契约与创建契约已写明份额限制（部分已做）。剩下的是两个任务的开工记录照此读：实测堆峰值要同时落在每进程封顶与 root 划给 worker 的份额里。两个任务都是 PLANNED，判据覆盖这件事。
+KD-157	A	维持	`krepi/0.1/F04/T05`	`krepi/0.1/F04/T05`	生命周期契约的 query 已照 address-space 契约给出可观察的故障记录（部分已做），任务行的措辞没有改。F04/T05 是 PLANNED，在开工记录写定读法或做计划变更。
+KD-158	A	维持	`krepi/0.1/F04/T05`	`krepi/0.1/F04/T05`	生命周期契约已把第 11 项写成 EL0 的 HVC（部分已做），但任务行的“9 项加未定义指令与 SP 未对齐”的数法没有改。F04/T05 是 PLANNED，开工记录对照 D4 写定，读法不允许时改行。
+KD-159	A	维持	`krepi/0.1/F04/T05`	`krepi/0.1/F04/T05`	生命周期契约已按 Cancelled 写（部分已做），任务行的用词没有改。F04/T05 是 PLANNED，在开工记录里写明 D3 读作 Cancelled 就能处置。
+KD-160	A	维持	`krepi/0.1/F05/T00`	`krepi/0.1/F05/T00`	内核一侧已由创建契约写定（部分已做）；取用的协议、上限与启动 endpoint 的槽还要由 F05/T00 的开工记录写定。F05/T00 是 PLANNED，D3 覆盖这件事。0.2 改消息形态的事已在目标全集研究中（KI，0.2），与本行无关。
+KD-162	A	改归	—	`krepi/0.1/F03/T05`	objects 检查 5 的一半已由 V02/T00 纳入并改好；还剩 address-space 契约 First process and boot information 一节的 8 步没有页池与帧元数据。F03/T05 的 D4 按该契约实现首个 EL0 进程的引导，D6 在同一 PR 里改 address-space 的 contract.md，正是“下一次改动该节的任务”。
+KD-163	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-164	A	改归	—	`krepi/0.1/V07/T00`	waits 契约把 join 归 lifecycle，还有几处 “(planned)” 没有链接，这些仍在。V07/T00 的 D1 由这份 contract.md 写规格，D4 冻结它的入口表，开工时必须写定 0.1 有没有 join，适合承接 0.1 的文字改写。join 最终归谁，目标全集研究已挂在 0.2 实例化上（ko-objects-capabilities.md:305）。
+KD-165	A	改归	—	`krepi/0.1/F03/T05`	这几处 Called by 与 “(planned)” 都还在。F03/T05 实现 address-space 组件，D6 在同一 PR 改这份 contract.md，入口表的 Called by 与 “(planned)” 会随实现改写，正是“下一次改动 address-space 契约的任务”。
+KD-167	A	DEFERRED	—	—	目标全集 0.2 每版例行的 SL01（安全模型页修订）与 B-18 的 SL-QB24；解除条件：0.2 实例化的计划变更确认 B-18 并指定承接任务；0.1 若有任务先改该节，就由它改
+KD-168	A	维持	`krepi/0.1/F04/T00`	`krepi/0.1/F04/T00`	那句话还在；F04/T00 是 PLANNED，按 KD-152 要改同一节的 :303，开工记录对照时把这一句一并改写。依据是 KD-152 的安排，不是任务行的明文，所以把握中等；也可以改交 F04/T05（生命周期的 query 与 watch）。
+KD-169	A	维持	`krepi/0.1/V10/T00`	`krepi/0.1/V10/T00`	两处在 krepi main 上都还在；承接任务 V10/T00 仍为 PLANNED，D3 的向量重放必须先定列义，D6 允许在规格 PR 中改契约文字，V03/T00 批 1 也照此改过需求里的 (planned)，所以由它承接合适。
+KD-170	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-173	A	改归	`krepi/0.1/F04/T00`	`krepi/0.1/F03/T05`、`krepi/0.1/V05/T00`、`krepi/0.1/F04/T00`、`krepi/0.1/V10/T00`、`krepi/0.1/V11/T00`	各处都没有改。现在只挂 F04/T00，它只承接 architecture.md 那一句（随 KD-152、KD-168）。capabilities、vm、lifecycle 契约的再执行条件，各自的规格任务建模时必须定下来（V02/T00、V03/T00 有过同样的先例）；address-space 契约由下一个要改它的 F03/T05 承接。objects-capabilities 域页面 :476–480 一处没有任务行覆盖，随 KD-170 的负责人问题处理。
+KD-174	A	改归	—	`krepi/0.1/F03/T05`、`krepi/0.1/F03/T04`、`krepi/0.1/V05/T00`、`krepi/0.1/V06/T00`、`krepi/0.1/V07/T00`	部分已解决：objects 与 context 两格已链接分派契约。其余各契约仍写 dispatch (planned)、没有链接，address-space :118、:120 也没有改。可按页指派：address-space 由 F03/T05（标 OPEN 时要改它），scheduler 由 F03/T04（D3 把平台参数写进该契约），capabilities、ipc、waits 由 V05、V06、V07 的规格 PR。
+KD-175	A	改归	`krepi/0.1/V09/T00`、`krepi/0.1/V11/T00`、`krepi/0.1/V10/T00`	`krepi/0.1/V06/T00`、`krepi/0.1/V07/T00`、`krepi/0.1/V09/T00`、`krepi/0.1/V10/T00`、`krepi/0.1/V11/T00`	三类不一致都还在。现在的承接只覆盖 creation、lifecycle、vm 三份；ipc 与 waits 两份 Errors 一节也要引用分派契约的参数位置规则，V06/T00、V07/T00 的 D1 要写错误优先级，D6 允许改契约文字，应补进承接。
+KD-176	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-177	A	维持	`krepi/0.1/F04/T01`、`krepi/0.1/F05/T00`	`krepi/0.1/F04/T01`、`krepi/0.1/F05/T00`	装载器的归属仍没有写定。两个承接任务都是 PLANNED，又是 KD-149 的承接者；F05/T00 的 D6 要在 runtime-sdk 域写装载的前提，归属可以在它的开工记录写定。域索引 Scope 一句同 KD-153，仍没有承接。
+KD-178	A	DEFERRED	—	—	目标全集 0.2「CM5 板级支持」的先行部分（代码 QE02“回归清单与按实验台汇总”；多板分派与排队调度为浮动内容）；解除条件：0.2 实例化的计划变更，或在此之前版本登记表出现第二个实验台
+KD-180	A	维持	`krepi/0.1/F06/T00`	`krepi/0.1/F06/T00`	Job 契约还没写。F06/T00 是 PLANNED，D1、D4、D5 正覆盖竞态规则与终态映射，开工记录纳入或拒绝即可。
+KD-183	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-184	A	改归	—	`krepi/0.1/V00/T10`	条件还没触发：V01/T01 关闭时没有用证明模块中的原生判定。真正要改的只有 V00/T10 D1 与 V00/T04 D3 的“其余预期为 0”。V00/T10 是冻结这一类的任务，排在所有精化之后，可以由它收尾：触发过就按 OD-K27 已另立的 S 级行改写，没触发就按未触发处置。在那之前，各精化任务照 V01/T01 的先例在停止条件中写本条。
+KD-185	D	DEFERRED	—	—	接受 0.1 现状（guard、spec 审查与 `leanchecker --fresh` 把关，局限已写明）；归目标全集 0.2「证明门的预算、复用与进展登记」FV18；解除条件：0.2 实例化
+KD-187	D	OPEN，补一句	—	—	随 KD-238：等同一次升级
+KD-189	D	OPEN，补一句	—	—	在 main 写入第一条豁免之前，由执行 krepi 线的会话以负责人批准的维护记录或计划变更改写 PD 的那一条
+KD-192	A	DEFERRED	—	—	目标全集 0.2「设备权限、输入与显示」（电源按钮一半随 0.6「电源、热与生命周期设备」，无线控制线一半随 0.7「网络与 TLS」与 0.8 的无线实装）；解除条件：0.2 实例化的计划变更
+KD-194	A	DEFERRED	—	—	目标全集 0.8 一页“实例化时要问的题”第 9 项（Q-109，影响 0.7「网络与 TLS」与 1.0「证明：定版前余项与定版声明」）；解除条件：0.8 实例化的计划变更，最晚在首个含无线固件的公开镜像之前
+KD-195	A	DEFERRED	—	—	Pi 5 一半：目标全集 0.2「设备权限、输入与显示」（与 KD-99 的实机核对一并）；CM5 一半：0.4「CM5 板级支持」。解除条件：0.2 实例化（Pi 5 一半）、0.4 实例化（CM5 一半）的计划变更
+KD-196	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-199	A	DEFERRED	—	—	ADR-0052 决策 50 的 0.1 阶段门增量复查清单“其余各项”；解除条件：0.1 阶段门达成、做增量复查时
+KD-200	A	DEFERRED	—	—	0.2 实例化的计划变更（ADR-0052 决策 27；决策 50 清单“未证义务的终值与分组”）；解除条件：0.2 实例化，动手时点同执行 0.1 的会话商定
+KD-201	A	DEFERRED	—	—	目标全集 0.2 一页的“队首”（首个中断配置、板 crate、主机 OS、Pi 5 温控四份 ADR）；解除条件：0.2 实例化的计划变更指定承接任务
+KD-202	A	DEFERRED	—	—	目标全集“未覆盖与归属待定”中「krepi 要先给 kyto 的两样」一行，以及 0.6「存储栈」（ST16）。解除条件：kyto 0.2 实例化的计划变更送 krepi 评审之前（交测法）；实测在 0.6 实例化时
+KD-203	A	DEFERRED	—	—	目标全集 0.2「文档服务与应用平台」（文档保存的过渡）与 0.6「存储栈」（文档服务换接可写卷）。解除条件：0.2 实例化的计划变更（该页写明那时提问）
+KD-206	A	DEFERRED	—	—	目标全集 0.6「证明：二进制对应与发布声明」在 0.2 的先行部分 SL22（也可并入 0.2 每版例行的 SL01，威胁模型的按版更新）。解除条件：0.2 实例化的计划变更；在那之前，如有 0.1 任务经计划变更改 docs/security.md，负责人可以提前把本行移回上表
+KD-207	A	维持	`krepi/0.1/F03/T05`	`krepi/0.1/F03/T05`	两份契约的说法仍然不一致。F03/T05（PLANNED）实现 address-space 组件，开工记录要冻结本任务新建或改动的 page-tables 入口（D6），正是建议归属里的最迟承接者；取向在它开工时问负责人。
+KD-208	A	DEFERRED	`krepi/0.1/V01/T01`	`krepi/0.1/V01/T01`	目标全集 0.6「证明：内存、页表、设备与 DMA」（0.2 的先行部分：FV07 两条整机定理的陈述）。解除条件：0.2 实例化的计划变更排该条目的先行部分时，由负责人指定承接任务；与 KD-210 的余项同批
+KD-210	A	DEFERRED	`krepi/0.1/F02/T01`	`krepi/0.1/F02/T01`	目标全集 0.6「证明：内存、页表、设备与 DMA」（0.2 的先行部分 FV07，W^X 一类整机性质的陈述）。解除条件：0.2 实例化的计划变更排该条目的先行部分时，由负责人指定承接任务；与 KD-208 第 (1) 项同批
+KD-212	A	维持	`krepi/0.1/V00/T14`	`krepi/0.1/V00/T14`	V00/T14（PLANNED）就是为本条经计划变更新设的 S 级文档行，D1 冻结 ADR-0058 决策 3 列出的 9 节，关闭时本条解决。
+KD-214	A	DEFERRED	—	—	目标全集 0.2「文档服务与应用平台」（域页由首个契约任务建）、0.4「并行作业，Python 与 Lean 首样例」（七类边界，v0.4:39）、0.8「完整 CPython 生态」与「Lean 与形式化工作台」（四道门，v0.8:47–48）。解除条件：0.2 实例化的计划变更
+KD-215	A	DEFERRED	—	—	目标全集 0.2「设备权限、输入与显示」（产品屏驱动；背光机制 DV16 在 0.6「电源、热与生命周期设备」）。解除条件：kyto/0.1/E00/T03 D5 的翻盖屏选型 ADR 合入；选句内做法时改为 RESOLVED，选句外做法时由负责人经计划变更或新 ADR 改决策 5，并指定承接任务
+KD-216	A	DEFERRED	—	—	目标全集 0.2「设备权限、输入与显示」。解除条件：0.2 实例化的计划变更；kyto/0.1/E00/T04 的选型 ADR 不取分立 I²C 候选时，改为 RESOLVED
+KD-219	D	DEFERRED	—	—	归目标全集 0.2「证明门的预算、复用与进展登记」FV17；在此之前单个工具的内存照 `krepi/0.1/F02/T01` 的做法另测；解除条件：0.2 实例化
+KD-221	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-225	A	改归	—	`krepi/0.1/F03/T02`、`krepi/0.1/F03/T03`、`krepi/0.1/F03/T04`、`krepi/0.1/F03/T05`、`krepi/0.1/F04/T00`	objects 一处已由 V02/T00 处置，其余 6 处仍在。这几句讲的正是各组件尚未建立的核心模块，建立模块的实现任务（F03/T02 ipc、F03/T03 waits、F03/T04 ledger、F03/T05 address-space、F04/T00 dispatch）照任务行“按 … 的契约实现”与 XG“与该组件 contract.md 的入口表一致”，必然要改这一句；先例是 F03/T00 把 objects 契约改成 “module objects …
+KD-227	B	改归	`krepi/0.1/V01/T01`	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-231	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-232	B	改归	`krepi/0.1/V01/T01`	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-238	D	OPEN，补一句	—	—	保持 OPEN、承接“—”，作金丝雀破坏的常设登记；负责人决定升级时照触发检查第 1 行在 V00 新设 S 级升级行承接
+KD-243	A	DEFERRED	`krepi/0.1/V01/T01`	`krepi/0.1/V01/T01`	目标全集 0.6「证明：内存、页表、设备与 DMA」（0.2 的先行部分 FV07，页表与 fdt 陈述侧的下一次修订）；解除条件：0.2 实例化的计划变更排该条目的先行部分时，由负责人指定承接任务；与 KD-208、KD-210 同批
+KD-246	A	DEFERRED	—	—	目标全集 0.2 的核心写计划重设计（条目由负责人在实例化时定）；在此之前，站点由 0.3「证明：cache/TLB 原语与缓存维护范围」与「证明：启动、板级汇编与 unsafe 站点」承接（PTC :899–908 的 OPEN 行）。解除条件：0.2 实例化的计划变更
+KD-247	B	改归	`krepi/0.1/F02/T02`	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-248	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-251	A	RESOLVED	—	—	分诊说明已写进 krepi `docs/formal-upgrade.md`；余下“KD-238 修好后确认金丝雀到达 comparator”与 KD-252 重复，并入 KD-252
+KD-252	A	OPEN，补一句	—	—	KD-251 的余项（KD-238 修好后确认金丝雀到达 comparator）已并入本行
+KD-253	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-256	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-258	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-260	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-261	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-263	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-268	A	DEFERRED	—	—	目标全集 0.6「证明：内存、页表、设备与 DMA」（0.2 的先行部分 FV07，页表与 fdt 陈述侧的下一次修订）；解除条件：0.2 实例化的计划变更排该条目的先行部分时，由负责人指定承接任务；与 KD-208、KD-210 同批
+KD-275	A	维持	`krepi/0.1/V02/T03`	`krepi/0.1/V02/T03`	承接任务仍为 PLANNED。它的 D1（门耗时）与 D3（计划复核，选项可加拆分）覆盖本条。V02/T00、V04/T00 的记录已把各道的读数交给它。
+KD-276	A	DEFERRED	—	—	目标全集 0.2「证明门的预算、复用与进展登记」（心跳阈值与超阈拒绝、PR 心跳增量，FV17）；解除条件：0.2 实例化时这一条目立为任务行，由实例化的计划变更指定承接任务，再把本行移回上表
+KD-277	A	DEFERRED	—	—	目标全集 0.2「证明门的预算、复用与进展登记」（心跳阈值与超阈拒绝）；解除条件：0.2 实例化、该条目立为任务行，由实例化的计划变更指定承接任务
+KD-278	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-279	A	DEFERRED	—	—	目标全集 0.2「证明门的预算、复用与进展登记」（FV17 的容量遥测）；解除条件：0.2 实例化、该条目立为任务行
+KD-280	A	维持	—	—	这是一条条件监视：作业超过时限的 80% 时，经计划变更另立行。F00/T09 的“不含”一格把它交给发现登记，“下一步”导言也写明每次运行照它读。按 12-02 的读数没有触发，所以“—”合规。
+KD-282	A	DEFERRED	—	—	目标全集 0.6「证明：内存、页表、设备与 DMA」（0.2 的先行部分 FV07，页表与 fdt 陈述侧的下一次修订）；解除条件：0.2 实例化的计划变更排该条目的先行部分时，由负责人指定承接任务；与 KD-208、KD-210 同批
+KD-283	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-284	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-285	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-286	C	改归	—	`krepi/0.1/V00/T18`	形式化工具收尾，负责人第 292 项
+KD-287	B	改归	—	`krepi/0.1/V00/T17`	文档对账，负责人第 291 项
+KD-288	A	改归	—	`krepi/0.1/V00/T11`	计时敏感的测试在 krepi main 上原样未改，问题仍在。V00/T11（活动位，未开工）的 D2 要让完整门每次都跑文本检查、缺这一步的运行不得记为 VERIFIED，需要改门的运行 run.rs 及其测试，按建议归属所写的规则它就是“下一个改动该文件测试的任务”；其开工记录照 TS-08 纳入或拒绝。
+KD-289	A	RESOLVED	—	—	负责人第 176 项（OD-K40）已定 TFTP 地址与前缀不换；`refs/pull/87` 删不掉，照 KD-74 的先例结案
+KD-290	D	OPEN，补一句	—	—	由 `krepi/0.1/F03/T00` 批 2 之前的那次计划变更改写“合并”一条
+KD-292	A	维持	`krepi/0.1/V02/T01`	`krepi/0.1/V02/T01`	V02/T01 仍为 PLANNED，D2 的这两句原样未改，本条要求的正是它开工记录的读法；F03/T00 开工记录只记“知悉”，没有吸收。
+KD-293	A	维持	`krepi/0.1/V05/T00`、`krepi/0.1/V10/T00`	`krepi/0.1/V05/T00`、`krepi/0.1/V10/T00`	部分已处置：V09/T00、V11/T00 两行已由 V04/T00 开工时的计划变更改写（OD-K45 第 209 项）。剩下 V05/T00、V10/T00 两行仍写“等于…K 步”，这两个任务都为 PLANNED，其 D1 正是要细化的那一句，承接任务已写对，保留。
+KD-298	A	维持	`krepi/0.1/V02/T01`	`krepi/0.1/V02/T01`	krepi main 上这几句仍是计划态措辞，问题仍在；V02/T01（PLANNED）的交付物含组件 proof.md 定稿与目标登记，覆盖本条。F03/T00 开工记录写明照旧归 V02/T01。
+KD-299	A	维持	`krepi/0.1/V04/T01`	`krepi/0.1/V04/T01`	V04/T01 仍为 PLANNED，D2 的前提句与“失败时状态与配额不变”、D3 的变异登记原样未改，本条要它开工记录给出的读法都落在这两条判据上。
+KD-301	A	维持	`krepi/0.1/V02/T01`	`krepi/0.1/V02/T01`	目标 objects 的 feature 字段仍为 null，功能文档 theorems 仍为 none，问题仍在；V02/T01 D1 的正式登记与 proof.md 定稿覆盖本条，F03/T00 开工记录第 21 条明确交 V02/T01。
+KD-306	A	维持	`krepi/0.1/V02/T01`	`krepi/0.1/V02/T01`	三处计数仍为 29、6 个用例仍漏记；V02/T01 的 D4 要为本目标新增资格用例，按建议归属的规则就是下一个在 cases.json 加用例的 PR，承接任务已写对。若 F03/T00 批 2 先加用例，须经批 2 前的计划变更才可顺带补。
+KD-307	A	改归	—	`krepi/0.1/V02/T01`	(1) OBP 代码形状 2 的例子改为 Owner，由 V02/T01 的 proof.md 定稿承接；(2) 同名 Owner 的潜在冲突留作条件触发：第一个提取同时到达两者的任务在开工记录中对照本条。
+KD-308	A	维持	`krepi/0.1/F03/T05`、`krepi/0.1/F04/T03`	`krepi/0.1/F03/T05`、`krepi/0.1/F04/T03`	两个承接任务都为 PLANNED：F03/T05 实现地址空间组件的启动检查，F04/T03 实现 VM 契约中由启动接线调用的 vm::check_config，各自把后一项检查接入启动接线，覆盖本条要的先后测试；开工时纳入或拒绝的安排照旧。
+KD-309	A	改归	—	`krepi/0.1/V02/T01`	措辞仍未改。F03/T00 照其停止条件 6 不改契约，下一个改 objects 契约的是 V02/T01（照 F03/T00 开工记录要在契约 vectors 块加 replay 键，并证 stage 的精化），可顺带改这一句。它改的不一定是 Work bounds 一节，所以把握中等。
+KD-310	A	维持	`krepi/0.1/V02/T01`	`krepi/0.1/V02/T01`	OBP 的 Derived methods 一点未改，目标仍为计划态；V02/T01 的 D1 正式登记要求登记字段与提取结果一致，交付物含 proof.md 定稿，覆盖本条。
+KD-311	D	改归	—	`krepi/0.1/F03/T00`	改归 `krepi/0.1/F03/T00`：批 2 之前的计划变更给 D1 加 Pi 5 一例（同一组件、最早）
+KD-312	A	DEFERRED	—	—	目标全集 0.2：「SMP 内核与合并镜像」在 0.2 的先行部分 BP05（及 BP04 板 crate 结构）；解除条件：0.2 实例化的计划变更为 BP05 建任务行时，负责人指定该任务承接，移回上表
+KD-313	D	OPEN，补一句	—	—	由一个不属任务的 krepi 维护 PR 修，KD-42 的 krepi 部分一并改（先例 krepi#97、OD-K52）
+KD-314	D	OPEN，补一句	—	—	由 `krepi/0.1/F03/T00` 批 2 之前的那次计划变更纳入或拒绝（`krepi/0.1/F04/T04` 的任务行不覆盖它）
+KD-315	A	DEFERRED	—	—	目标全集 0.4「CM5 板级支持」的 BP08（CPU 勘误登记）；解除条件：0.4 实例化为 BP08 建任务行时由负责人指定承接任务；或更早有任务的开工记录要加解码 ISS 或按 ISV 分支的代码时，由该任务承接
+KD-316	A	DEFERRED	—	—	目标全集 0.3「SMP 内核与合并镜像」（Pi 5 四核启动，KP02/BP06）；解除条件：0.3 实例化，或按目标全集“滚动实例化”把次核启动纳入 0.2 最后一个检查点的计划变更，把两项义务写进启动次核的任务行，并由负责人指定承接任务
