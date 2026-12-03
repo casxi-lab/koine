@@ -1,0 +1,148 @@
+section	window	page	measure	value
+window	W4	-	from	2026-11-25T08:34:16+00:00
+window	W4	-	to	2026-12-03T09:44:06+00:00
+window	W4	-	days	8.048
+window	W4	-	merges_pr	168
+window	W4	-	merges_branch	91
+window	W4	-	prs_touching_pages	50
+window	W4	-	ref	12a9d344f712852200acd0a8840d5705e9042695
+page	W4	progress/projects/koine-0.2.md	branch_cn_disjoint	1
+page	W4	progress/projects/koine-0.2.md	branch_cn_same-milestone	6
+page	W4	progress/projects/koine-0.2.md	branch_cn_same-section	23
+page	W4	progress/projects/koine-0.2.md	branch_cn_split-separable	1
+page	W4	progress/projects/koine-0.2.md	branch_concurrent	33
+page	W4	progress/projects/koine-0.2.md	branch_conflict	30
+page	W4	progress/projects/koine-0.2.md	branch_edit	66
+page	W4	progress/projects/koine-0.2.md	branch_near	0
+page	W4	progress/projects/koine-0.2.md	pairs	37
+page	W4	progress/projects/koine-0.2.md	pairs_disjoint	3
+page	W4	progress/projects/koine-0.2.md	pairs_same-milestone	6
+page	W4	progress/projects/koine-0.2.md	pairs_same-section	28
+page	W4	progress/projects/koine-0.2.md	pairs_split-separable	0
+page	W4	progress/projects/koine-0.2.md	pairs_later_rewritten	8
+page	W4	progress/projects/koine-0.2.md	pr_edit	50
+page	W4	progress/projects/koine-0.2.md	prs	50
+page	W4	progress/projects/koine-0.2.md	prs_per_day	6.21
+page	W4	progress/projects/koine-0.1.md	branch_cn_same-section	2
+page	W4	progress/projects/koine-0.1.md	branch_cn_split-separable	0
+page	W4	progress/projects/koine-0.1.md	branch_concurrent	2
+page	W4	progress/projects/koine-0.1.md	branch_conflict	2
+page	W4	progress/projects/koine-0.1.md	branch_edit	28
+page	W4	progress/projects/koine-0.1.md	branch_near	0
+page	W4	progress/projects/koine-0.1.md	pairs	2
+page	W4	progress/projects/koine-0.1.md	pairs_same-section	2
+page	W4	progress/projects/koine-0.1.md	pairs_split-separable	0
+page	W4	progress/projects/koine-0.1.md	pairs_later_rewritten	1
+page	W4	progress/projects/koine-0.1.md	pr_edit	12
+page	W4	progress/projects/koine-0.1.md	prs	12
+page	W4	progress/projects/koine-0.1.md	prs_per_day	1.49
+pair-sections	W4	-	待负责人决定	31
+pair-sections	W4	-	发现登记	20
+pair-sections	W4	-	下一步	19
+lines	W4	progress/projects/koine-0.2.md	conflict_同线	2
+lines	W4	progress/projects/koine-0.2.md	conflict_跨线	21
+lines	W4	progress/projects/koine-0.2.md	conflict_未定	7
+lines	W4	progress/projects/koine-0.2.md	conflict_同线_with_tasks_key	3
+lines	W4	progress/projects/koine-0.2.md	conflict_跨线_with_tasks_key	22
+lines	W4	progress/projects/koine-0.2.md	conflict_未定_with_tasks_key	5
+lines	W4	progress/projects/koine-0.2.md	near_同线	0
+lines	W4	progress/projects/koine-0.2.md	near_跨线	0
+lines	W4	progress/projects/koine-0.2.md	near_未定	0
+lines	W4	progress/projects/koine-0.2.md	near_同线_with_tasks_key	0
+lines	W4	progress/projects/koine-0.2.md	near_跨线_with_tasks_key	0
+lines	W4	progress/projects/koine-0.2.md	near_未定_with_tasks_key	0
+lines	W4	progress/projects/koine-0.2.md	pair_同线	4
+lines	W4	progress/projects/koine-0.2.md	pair_跨线	17
+lines	W4	progress/projects/koine-0.2.md	pair_未定	16
+lines	W4	progress/projects/koine-0.2.md	pair_同线_with_tasks_key	6
+lines	W4	progress/projects/koine-0.2.md	pair_跨线_with_tasks_key	19
+lines	W4	progress/projects/koine-0.2.md	pair_未定_with_tasks_key	12
+lines	W4	progress/projects/koine-0.1.md	conflict_同线	1
+lines	W4	progress/projects/koine-0.1.md	conflict_跨线	1
+lines	W4	progress/projects/koine-0.1.md	conflict_未定	0
+lines	W4	progress/projects/koine-0.1.md	conflict_同线_with_tasks_key	1
+lines	W4	progress/projects/koine-0.1.md	conflict_跨线_with_tasks_key	1
+lines	W4	progress/projects/koine-0.1.md	conflict_未定_with_tasks_key	0
+lines	W4	progress/projects/koine-0.1.md	near_同线	0
+lines	W4	progress/projects/koine-0.1.md	near_跨线	0
+lines	W4	progress/projects/koine-0.1.md	near_未定	0
+lines	W4	progress/projects/koine-0.1.md	near_同线_with_tasks_key	0
+lines	W4	progress/projects/koine-0.1.md	near_跨线_with_tasks_key	0
+lines	W4	progress/projects/koine-0.1.md	near_未定_with_tasks_key	0
+lines	W4	progress/projects/koine-0.1.md	pair_同线	1
+lines	W4	progress/projects/koine-0.1.md	pair_跨线	1
+lines	W4	progress/projects/koine-0.1.md	pair_未定	0
+lines	W4	progress/projects/koine-0.1.md	pair_同线_with_tasks_key	1
+lines	W4	progress/projects/koine-0.1.md	pair_跨线_with_tasks_key	1
+lines	W4	progress/projects/koine-0.1.md	pair_未定_with_tasks_key	0
+event	W4	progress/projects/koine-0.2.md	conflict fb192adaaf branch	pr=3206f16bd1(未定);others=504db25454(A);region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	conflict 2ea22faca0 branch	pr=f8da143039(G/C);others=504db25454(A);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 5147b0f7f7 branch	pr=3206f16bd1(未定);others=26a75c454a(G/C);region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	conflict 899fe51870 branch	pr=504db25454(A);others=26a75c454a(G/C);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict d630f1464b branch	pr=ddd65546b0(A);others=87962fa730(A);region=same-milestone;judgement=同线;with_tasks_key=同线
+event	W4	progress/projects/koine-0.2.md	conflict cf35119458 branch	pr=87962fa730(A);others=c43584d01c(A),a8bc18e460(G/C),5d5c246a1f(未定);region=same-milestone;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 0944b8b917 branch	pr=c43584d01c(A);others=a8bc18e460(G/C),5d5c246a1f(未定);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict fbc39b8652 branch	pr=036c1059d4(A);others=5ef669215a(G/C),4cf26691cf(A);region=same-milestone;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict d269c59564 branch	pr=5ef669215a(G/C);others=4cf26691cf(A);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 40d0737134 branch	pr=4b00185563(G/C);others=b99c02666c(A),0a1d4cbcba(未定);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 575355a45e branch	pr=b99c02666c(A);others=0a1d4cbcba(未定);region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	conflict d812ecb708 branch	pr=0a1d4cbcba(未定);others=d40843d40f(A);region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	conflict 85b73279e3 branch	pr=d40843d40f(A);others=a8929c244e(G/C);region=same-milestone;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 24b1f48120 branch	pr=af5e9b1582(G/C);others=4ab6213399(A);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 8c8d2a8c79 branch	pr=72e1fdab7c(G/C);others=0aa95b270a(A);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 76bfb09352 branch	pr=0aa95b270a(A);others=23d0c65596(G/C);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict bec336d8d2 branch	pr=06e9145121(A);others=e05bfefeed(G/C),28b632d7e2(未定);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict decabed82c branch	pr=e05bfefeed(G/C);others=28b632d7e2(未定),ce28fe042d(A);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 8317a73b6f branch	pr=28b632d7e2(未定);others=ce28fe042d(A);region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	conflict 96bd21ce45 branch	pr=ce28fe042d(A);others=f0982eddfb(G/C);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.1.md	conflict a738b85a09 branch	pr=e05bfefeed(G/C);others=f0982eddfb(G/C);region=same-section;judgement=同线;with_tasks_key=同线
+event	W4	progress/projects/koine-0.2.md	conflict a738b85a09 branch	pr=e05bfefeed(G/C);others=f0982eddfb(G/C);region=same-milestone;judgement=同线;with_tasks_key=同线
+event	W4	progress/projects/koine-0.2.md	conflict 23a06ce20f branch	pr=8977aa6407(未定);others=e4eac936bf(A),99ed0472c2(G/C);region=same-milestone;judgement=未定;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict bde5d899a9 branch	pr=e4eac936bf(A);others=99ed0472c2(G/C);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.1.md	conflict 11c6ccc3e9 branch	pr=91adf96278(A);others=2ce9800b85(G/C);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 11c6ccc3e9 branch	pr=91adf96278(A);others=2ce9800b85(G/C);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict caf8d54857 branch	pr=2ce9800b85(G/C);others=d6ad813cd0(未定),a20de68ff1(A);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 57b08853ed branch	pr=d6ad813cd0(未定);others=a20de68ff1(A);region=disjoint;judgement=未定;with_tasks_key=同线
+event	W4	progress/projects/koine-0.2.md	conflict cf4e4217ef branch	pr=a20de68ff1(A);others=287e5dad31(G/C);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 5bbe8f567b branch	pr=287e5dad31(G/C);others=a8805d42fc(A);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict a80cbe52f5 branch	pr=a8805d42fc(A);others=1ce5c39a7c(G/C);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	conflict 74d96bfa90 branch	pr=1ce5c39a7c(G/C);others=b5b44dd04b(A);region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair a53e5f6b97,3206f16bd1	a=A;b=未定;region=disjoint;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair 3206f16bd1,f8da143039	a=未定;b=G/C;region=disjoint;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair 3206f16bd1,504db25454	a=未定;b=A;region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair 3206f16bd1,26a75c454a	a=未定;b=G/C;region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair f8da143039,504db25454	a=G/C;b=A;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 504db25454,26a75c454a	a=A;b=G/C;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair ddd65546b0,87962fa730	a=A;b=A;region=same-milestone;judgement=同线;with_tasks_key=同线
+event	W4	progress/projects/koine-0.2.md	pair 87962fa730,c43584d01c	a=A;b=A;region=same-milestone;judgement=同线;with_tasks_key=同线
+event	W4	progress/projects/koine-0.2.md	pair 87962fa730,a8bc18e460	a=A;b=G/C;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 87962fa730,5d5c246a1f	a=A;b=未定;region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair c43584d01c,a8bc18e460	a=A;b=G/C;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair c43584d01c,5d5c246a1f	a=A;b=未定;region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair a8bc18e460,5d5c246a1f	a=G/C;b=未定;region=disjoint;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair 036c1059d4,5ef669215a	a=A;b=G/C;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 036c1059d4,4cf26691cf	a=A;b=A;region=same-milestone;judgement=同线;with_tasks_key=同线
+event	W4	progress/projects/koine-0.2.md	pair 5ef669215a,4cf26691cf	a=G/C;b=A;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 4b00185563,b99c02666c	a=G/C;b=A;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair b99c02666c,0a1d4cbcba	a=A;b=未定;region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair 0a1d4cbcba,d40843d40f	a=未定;b=A;region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair d40843d40f,a8929c244e	a=A;b=G/C;region=same-milestone;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 06e9145121,e05bfefeed	a=A;b=G/C;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 06e9145121,28b632d7e2	a=A;b=未定;region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair e05bfefeed,28b632d7e2	a=G/C;b=未定;region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair e05bfefeed,ce28fe042d	a=G/C;b=A;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair e05bfefeed,f0982eddfb	a=G/C;b=G/C;region=same-milestone;judgement=同线;with_tasks_key=同线
+event	W4	progress/projects/koine-0.2.md	pair 28b632d7e2,ce28fe042d	a=未定;b=A;region=same-section;judgement=未定;with_tasks_key=未定
+event	W4	progress/projects/koine-0.2.md	pair ce28fe042d,f0982eddfb	a=A;b=G/C;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 8977aa6407,e4eac936bf	a=未定;b=A;region=same-milestone;judgement=未定;with_tasks_key=同线
+event	W4	progress/projects/koine-0.2.md	pair 8977aa6407,99ed0472c2	a=未定;b=G/C;region=same-section;judgement=未定;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair e4eac936bf,99ed0472c2	a=A;b=G/C;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 91adf96278,2ce9800b85	a=A;b=G/C;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 2ce9800b85,d6ad813cd0	a=G/C;b=未定;region=same-section;judgement=未定;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 2ce9800b85,a20de68ff1	a=G/C;b=A;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair d6ad813cd0,a20de68ff1	a=未定;b=A;region=same-section;judgement=未定;with_tasks_key=同线
+event	W4	progress/projects/koine-0.2.md	pair 287e5dad31,a8805d42fc	a=G/C;b=A;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair a8805d42fc,1ce5c39a7c	a=A;b=G/C;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.2.md	pair 1ce5c39a7c,b5b44dd04b	a=G/C;b=A;region=same-section;judgement=跨线;with_tasks_key=跨线
+event	W4	progress/projects/koine-0.1.md	pair e05bfefeed,f0982eddfb	a=G/C;b=G/C;region=same-section;judgement=同线;with_tasks_key=同线
+event	W4	progress/projects/koine-0.1.md	pair 91adf96278,2ce9800b85	a=A;b=G/C;region=same-section;judgement=跨线;with_tasks_key=跨线

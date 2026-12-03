@@ -1,0 +1,27 @@
+no	name	location	code	task	set_disposition
+1	带 YAML 头的记录缺键时回退正文	koine@036c1059:atlas/extractor/sources/records.ts:2031（read）、:1952（applyFrontMatter）、:2250（parseRecord）、:579（detectKind）	S01;S08	koine/0.3/G00/T01;koine/0.3/A02/T00;koine/0.3/A02/T01	-
+2	记录的种类与所属任务（H1、性质、依据）	koine@036c1059:atlas/extractor/sources/records.ts:579、:852、:930、:227、:230；koine@036c1059:atlas/extractor/timeline.ts:440	S01;S08	koine/0.3/G00/T01;koine/0.3/A02/T00;koine/0.3/A02/T01	-
+3	批号	koine@036c1059:atlas/extractor/sources/records.ts:999、:257、:2261	S01;S08	koine/0.3/G00/T01;koine/0.3/A02/T01	-
+4	本批的 PR、只被提及的 PR、合并提交与组件 PR 的归属	koine@036c1059:atlas/extractor/sources/records.ts:1029、:1159、:310、:363、:334–335、:299、:139–153、:1275、:1352、:2478；koine@036c1059:atlas/extractor/join.ts:1515、:1569	S01;S08	koine/0.3/G00/T01;koine/0.3/A02/T01	-
+5	加入本记录的 koine PR 是否承担本批工作（selfPr）	koine@036c1059:atlas/extractor/sources/records.ts:381、:1207–1238、:2332	S01;S08	koine/0.3/G00/T01;koine/0.3/A02/T01	-
+6	基线	koine@036c1059:atlas/extractor/sources/records.ts:1377	S01;S08	koine/0.3/G00/T01;koine/0.3/A02/T01	-
+7	产物	koine@036c1059:atlas/extractor/sources/records.ts:1498、:2131、:2162–2166、:1450；koine@036c1059:atlas/extractor/artifacts.ts:218（confirmCandidates）、:253（checkRecordArtifacts）	S01;S08;S11	koine/0.3/G00/T01;koine/0.3/A00/T02;koine/0.3/A02/T01	-
+8	记录引入的 ADR，任务与 ADR 的对应	koine@036c1059:atlas/extractor/sources/records.ts:1665；koine@036c1059:atlas/extractor/join.ts:214、:828–842	S08	koine/0.3/A02/T01	-
+9	发现的登记与处置（记录一侧）	koine@036c1059:atlas/extractor/sources/records.ts:1706、:711、:663、:669、:674、:683、:691、:2293；koine@036c1059:atlas/extractor/join.ts:1546、:943–995	S01;S04;S08;S11	koine/0.3/G00/T01;koine/0.3/G00/T03;koine/0.3/A00/T02;koine/0.3/A02/T01	-
+10	判据行以外的勾选与计数进度	koine@036c1059:atlas/extractor/sources/records.ts:413、:456–468、:509、:1795；koine@036c1059:atlas/extractor/join.ts:158、:781–815	S01;S08	koine/0.3/G00/T01;koine/0.3/A02/T01	-
+11	分母	koine@036c1059:atlas/extractor/sources/records.ts:1834；koine@036c1059:atlas/extractor/join.ts:776–815	S01;S08	koine/0.3/G00/T01;koine/0.3/A02/T01	-
+12	预算的用量与计数口径	koine@036c1059:atlas/extractor/sources/records.ts:1895；koine@036c1059:atlas/extractor/join.ts:226–248；koine@036c1059:atlas/extractor/sources/status.ts:761；koine@036c1059:atlas/extractor/sources/plans-util.ts:157–199	S01;S02;S08	koine/0.3/G00/T01;koine/0.3/G00/T02;koine/0.3/A02/T01	-
+13	提案的任务、批次、判据与决定它的 ADR	koine@036c1059:atlas/extractor/sources/records.ts:2388；koine@036c1059:atlas/extractor/join.ts:589–594；koine@036c1059:atlas/extractor/sources/docs.ts:145	S08;S12	koine/0.3/A02/T00;koine/0.3/C00/T00;koine/0.3/C00/T01;koine/0.3/C00/T02;koine/0.3/C00/T03;koine/0.3/C00/T04;koine/0.3/A02/T01	-
+14	“下一步”：活动位、是否开工、位次与预算	koine@036c1059:atlas/extractor/sources/status.ts:792、:781、:761；koine@036c1059:atlas/extractor/join.ts:1130–1166	S02;S08	koine/0.3/G00/T02;koine/0.3/A02/T01	-
+15	等待负责人与 BLOCKED 的原因（活动位计算的输入）	koine@036c1059:atlas/extractor/join.ts:381–427（:411）、:429–432	S02;S08	koine/0.3/G00/T02;koine/0.3/A02/T00;koine/0.3/A02/T01	-
+16	状态行说明中的发现事件、PR 与位次	koine@036c1059:atlas/extractor/sources/status.ts:670、:686；koine@036c1059:atlas/extractor/join.ts:949、:1569	S08	koine/0.3/A02/T01	-
+17	发现登记：拒绝、改归、转移、同上与来源	koine@036c1059:atlas/extractor/sources/status.ts:341、:384、:1190–1199、:1210、:1042、:1053、:1082、:1259；koine@036c1059:atlas/extractor/timeline.ts:233	S04;S08	koine/0.3/G00/T03;koine/0.3/A02/T00;koine/0.3/A02/T01	-
+18	负责人决定项由谁决定、涉及哪些任务	koine@036c1059:atlas/extractor/sources/status.ts:876、:903、:968；koine@036c1059:atlas/extractor/join.ts:288、:314、:1018–1090	S02;S08	koine/0.3/G00/T02;koine/0.3/A02/T01	-
+19	项目生命周期与进度总览	koine@036c1059:atlas/extractor/sources/status.ts:1333、:1382、:1404；koine@036c1059:atlas/shared/config.ts:24–61	S02;S08;S12	koine/0.3/G00/T02;koine/0.3/C00/T00;koine/0.3/A02/T01	-
+20	阶段计划：跨项目前提、交接、锁定与预留行	koine@036c1059:atlas/extractor/sources/plans-stage.ts:437–515、:466、:496、:520；koine@036c1059:atlas/extractor/sources/plans-util.ts:113、:144	S02;S08	koine/0.3/G00/T02;koine/0.3/A02/T01	-
+21	ADR：后续变更注记、权威页、过程记录与决策级的来源	koine@036c1059:atlas/extractor/sources/adrs.ts:1296–1310、:1488–1497、:1311–1323、:1325–1331、:1355–1362、:1453	S07;S08	koine/0.3/A01/T00;koine/0.3/A02/T01	-
+22	引用的仓库：裸 #N、main@、短 SHA、R 阶段	koine@036c1059:atlas/shared/ids.ts:100、:107、:109–113、:132；koine@036c1059:atlas/extractor/sources/docs.ts:331、:389；koine@036c1059:atlas/extractor/sources/records.ts:139–153、:285–297	S11;S08	koine/0.3/A00/T01;koine/0.3/A02/T01	-
+23	链接是依据还是历史指针	koine@036c1059:atlas/extractor/sources/docs.ts:483、:502	S08	koine/0.3/A02/T01	-
+24	任务涉及的组件，koine PR 属于哪个任务	koine@036c1059:atlas/extractor/component-refs.ts:1–37；koine@036c1059:atlas/extractor/timeline.ts:519、:472、:484	S08	koine/0.3/A02/T01	-
+25	目标全集：落点版本与实例化	koine@036c1059:atlas/extractor/sources/plans-scope.ts:57–59、:271、:315；koine@036c1059:atlas/extractor/join.ts:259	S03;S08;S12	koine/0.3/G00/T00;koine/0.3/A02/T00;koine/0.3/C00/T00;koine/0.3/C00/T01;koine/0.3/C00/T02;koine/0.3/C00/T03;koine/0.3/C00/T04;koine/0.3/A02/T01	改为字段（ADR-0075 决策 10）
+26	规格本身写在句子里	koine@036c1059:atlas/extractor/lib/metadata.ts:56、:185、:215–217	S03;S07	koine/0.3/G00/T00;koine/0.3/A01/T00	-

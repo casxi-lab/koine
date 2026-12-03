@@ -1,0 +1,28 @@
+review	measure	value	previous	note
+ADR-0070 复核条件第 1 条	start_records_with_context	69	36	开工记录中 kind: start、有 context、是该任务按路径排序的最后一份
+ADR-0070 复核条件第 1 条	context_entries	1055	562	-
+ADR-0070 复核条件第 1 条	context_segments	1055	562	展开为切片段的条目
+ADR-0070 复核条件第 1 条	context_pointers	0	0	没有展开的条目
+ADR-0070 复核条件第 1 条	anchored_entries	682	354	-
+ADR-0070 复核条件第 1 条	line_range_entries	57	0	写了 :行 或 :起–止 的条目（koine/0.2/A01/T01 起读得出）
+ADR-0070 复核条件第 1 条	non_markdown_entries	249	130	路径不以 .md 结尾
+ADR-0070 复核条件第 1 条	non_markdown_bytes	7842423	4150833	-
+ADR-0070 复核条件第 1 条	non_markdown_kept_bytes	123186	78129	-
+ADR-0070 复核条件第 1 条	non_markdown_kept_share	1.6%	1.9%	DD-120 的读数
+ADR-0070 复核条件第 1 条	non_markdown_whole_entries	217	130	-
+ADR-0070 复核条件第 1 条	non_markdown_whole_kept_share	1.6%	1.9%	120810 / 7771170 字节
+ADR-0070 复核条件第 1 条	non_markdown_line_range_entries	32	0	-
+ADR-0070 复核条件第 1 条	non_markdown_line_range_kept_share	3.3%	-	2376 / 71253 字节
+ADR-0070 复核条件第 1 条	markdown_line_range_entries	25	0	-
+ADR-0070 复核条件第 1 条	context_kept_share	13.9%	15.1%	2548146 / 18343561 字节
+ADR-0071 复核条件第 3 条	records	148	107	progress/history/koine/ 的记录；previous 为 koine/0.2/G00/T01 开工提交 8977aa64 上的读数
+ADR-0071 复核条件第 3 条	over_8KiB	117	84	progress/history/koine/ 的记录；previous 为 koine/0.2/G00/T01 开工提交 8977aa64 上的读数
+ADR-0071 复核条件第 3 条	over_8KiB_with_length_note	62	42	progress/history/koine/ 的记录；previous 为 koine/0.2/G00/T01 开工提交 8977aa64 上的读数
+ADR-0071 复核条件第 3 条	over_16KiB	50	30	progress/history/koine/ 的记录；previous 为 koine/0.2/G00/T01 开工提交 8977aa64 上的读数
+ADR-0071 复核条件第 3 条	prose_over_16KiB	47	28	progress/history/koine/ 的记录；previous 为 koine/0.2/G00/T01 开工提交 8977aa64 上的读数
+ADR-0071 复核条件第 3 条	prose_over_24KiB	21	9	progress/history/koine/ 的记录；previous 为 koine/0.2/G00/T01 开工提交 8977aa64 上的读数
+ADR-0071 复核条件第 3 条	prose_over_32KiB	5	2	progress/history/koine/ 的记录；previous 为 koine/0.2/G00/T01 开工提交 8977aa64 上的读数
+ADR-0071 复核条件第 3 条	since_SIZE_FROM_records	12	-	文件名日期不早于 SIZE_FROM（2026-12-02）的记录，ADR-0073 的体量规则生效之后
+ADR-0071 复核条件第 3 条	since_SIZE_FROM_over_8KiB	8	-	文件名日期不早于 SIZE_FROM（2026-12-02）的记录，ADR-0073 的体量规则生效之后
+ADR-0071 复核条件第 3 条	since_SIZE_FROM_over_8KiB_with_length_note	0	-	文件名日期不早于 SIZE_FROM（2026-12-02）的记录，ADR-0073 的体量规则生效之后
+ADR-0071 复核条件第 3 条	since_SIZE_FROM_over_16KiB	0	-	文件名日期不早于 SIZE_FROM（2026-12-02）的记录，ADR-0073 的体量规则生效之后
