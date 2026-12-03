@@ -1,6 +1,6 @@
 # kalyx 0.2 阶段：当前状态
 
-- 更新时间：2026-12-01（America/Los_Angeles）。
+- 更新时间：2026-12-02（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kalyx-0.2.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](https://github.com/casxi-lab/koine/blob/0d68b4621eedac11ac664b4cb66e408e4483de03/archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；0.1 的状态见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。kalyx 至多开 2 条线，krepi 至少保留 1 条（见推进队列）。
 
@@ -153,6 +153,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | CD-54 | 2026-12-01 | OPEN | `kalyx/0.2/F01/T03` 批 4 | 大复合次数的有理数主值根在默认限额下可能失败：`rootn(2^4094+1, 4096)` 在宽限额下计 615,148、默认限额得 ResourceLimit(Work)，因为约数搜索照试复合约数（作者决定 D-Q2，`kalyx@dc22356:src/term/root.rs`）；`kalyx@dc22356:docs/architecture.md` 说调用构造器 “normalizes it cheaply”，与此不尽相符；批 3 的范围外观察。 | 项核心（主值根的约数搜索）：`kalyx/0.2/F06/T02`（主值根对象）开工时纳入 | `kalyx/0.2/F06/T02` |
 | CD-55 | 2026-12-01 | OPEN | `kalyx/0.2/F03/T05` 批 4 | 提交信息的检查只读标题一行：`kalyx@ef55802:.githooks/commit-msg` 只核对第一个非空、非注释的行，`kalyx@ef55802:xtask/src/commits.rs:180–188`（`header`）也只取这一行；标题之后不空一行就写正文时两者都放行，而 Git 把整个第一段读作标题。koine 2026-12-01 告知同样的缺口（koine 自己的钩子已于 koine#796 修好，OD-D130 定同名钩子由各线自改）；收紧之后已有历史不会失败。 | kalyx 仓库工具（钩子与 `cargo xtask check` 的 commits 步）：照 koine#796 以维护 PR 改，还是排入任务，由负责人定；未排入任务 | — |
 | CD-56 | 2026-12-01 | OPEN | `kalyx/0.2/F03/T05` 批 4 | 共享算法的结果检查与 GCD 的计费缺少测试：第 1 轮评审的变异 GCD2（Euclid 后续各轮改用带余除法、保留商）与 GCD4（`kalyx@ef55802:src/polynomial/division.rs:433` 的 `monic` 不 `admit` 首一形，不查限额、不计结果费）跑全套测试都存活。RB 中除法与 GCD 两例的存储峰值都由入口处的操作数达到，看不出结果检查；T19 只核对计费的一致性；没有测试钉住 GCD 的工作量。在 $\mathbb{Q}$ 上首一形可能大于最后一个余式。 | 冻结 $\mathbb{Q}$ 上 GCD 的 RB 代表输入时，取结果大于操作数的输入，并钉一例 GCD 工作量，或在开工记录中写明不纳入 | `kalyx/0.2/F04/T00` |
+| CD-57 | 2026-12-02 | OPEN | koine#835 转告（krepi 的 KD-42，OD-K56） | （中）提交信息钩子按字节计标题长度：`kalyx@ef55802:.githooks/commit-msg:37` 以 `${#header}` 计长、超过 72 即拒绝，钩子以 `#!/bin/sh` 运行，在 dash（Ubuntu 的 `/bin/sh`）或 C locale 下 `${#header}` 是字节数；`kalyx@ef55802:xtask/src/commits.rs:203` 的 commits 步按字符计（`header.chars().count()`）。含非 ASCII 字符、恰为 72 个字符的标题被钩子拒绝而检查放行（如 `docs: ` 加 66 个 `ξ`，138 字节，钩子报“138 characters”）。kalyx 的提交说明用英文，现有历史不受影响。koine 自己的同一问题登为 DD-182。 | 与 CD-55 是同一个钩子：改法（如改为按字符计，与 commits 步一致）随 CD-55 由负责人定，照 koine#796 以维护 PR 改，还是排入任务；负责人 2026-12-02 定先登记；未排入任务 | — |
 
 ### 已处置
 
