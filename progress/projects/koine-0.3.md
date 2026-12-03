@@ -36,8 +36,8 @@
 | koine/0.3/A01/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-148、DD-150、DD-151、DD-159、DD-160、DD-169](koine-0.2.md#发现登记) |
 | koine/0.3/A01/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-147、DD-156、DD-169](koine-0.2.md#发现登记) |
 | koine/0.3/A01/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-153、DD-169、DD-182](koine-0.2.md#发现登记) |
-| koine/0.3/A02/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-121、DD-166、DD-168](koine-0.2.md#发现登记) |
-| koine/0.3/A02/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-163、DD-166、DD-167、DD-168](koine-0.2.md#发现登记) 与 0.1 的 [DD-18](koine-0.1.md#发现登记) |
+| koine/0.3/A02/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-121、DD-166、DD-168](koine-0.2.md#发现登记) 与 0.1 的 [DD-112](koine-0.1.md#发现登记) |
+| koine/0.3/A02/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-163、DD-166、DD-167、DD-168](koine-0.2.md#发现登记) 与 0.1 的 [DD-18、DD-112](koine-0.1.md#发现登记) |
 | koine/0.3/A03/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-162](koine-0.2.md#发现登记) |
 | koine/0.3/A03/T01 | PLANNED | NOT RUN | 未开工 |
 | koine/0.3/A04/T00 | PLANNED | NOT RUN | 预留，已处置 0 项 |
@@ -70,6 +70,7 @@
 | OD-D169 | 2026-12-03 | OD-D168 第 2、3 题的范围改动写一份 ADR、先于实例化合并，实例化 PR 由写作者 1 名写、复核 1 名（改正时加核对 1），选推荐项（另两项为“两份 ADR，先于实例化合并”“实例化先合并，ADR 与计划变更在后”） | [ADR-0075](../../docs/decisions/0075-koine-org-actions-landing-grammar.md) 的依据 3；[实例化记录](../history/koine/2026-12-03-0.3-instantiation.md#负责人的决定) |
 | OD-D170 | 2026-12-03 | 两题，都选推荐项：批准合并 koine#843（ADR-0075，head `9c9cc413`；另两项为“先不合并，我先读一遍”“要改某几处”）；ADR-0075 决策 8 中 krepi、kosmo、koine、kyto 的拆分的代码 343 行一并纳入（另一项为“不纳入这 343 行”） | [计划变更记录](../history/koine/2026-12-03-org-actions-landing-grammar.md)；[实例化记录](../history/koine/2026-12-03-0.3-instantiation.md#负责人的决定) |
 | OD-D171 | 2026-12-03 | 实例化 PR（koine#845，head `bc89e4b0`）检查通过、CLEAN 之后以问题工具问，选推荐项：批准合并，预算（仓库根 32 批、`atlas/` 的 PR 36 个）、`koine/0.3/G01/T00` 可能早于 S05 取得 G/C 线活动位与阶段门第 9 项的门时回读都照现稿（另两项为“批准，但去掉门第 9 项的门时回读”“先不合并，我先读一遍”） | [实例化记录](../history/koine/2026-12-03-0.3-instantiation.md#负责人的决定) |
+| OD-D172 | 2026-12-03 | kyto 线提出 0.1 的 DD-112（站点按落点给 kyto 的代码条目取版本）之后以问题工具问两次，都选推荐项：由 `koine/0.3/A02/T00`（照 kyto 目标全集现行写法读出版本，读法征询 kyto）与 `koine/0.3/A02/T01`（切换后站点取版本、关闭）同承，照改归 (ii) 移回 0.1 上表，并进本 PR，不加判据（第一次只写 A02/T00，协调会话核对判据后更正为两任务同承） | [实例化记录](../history/koine/2026-12-03-0.3-instantiation.md#负责人的决定) |
 
 ## 发现登记
 

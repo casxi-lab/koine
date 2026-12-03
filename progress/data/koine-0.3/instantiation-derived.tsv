@@ -1,7 +1,7 @@
 location	category	before	after	basis
 plans/koine-0.3.md:3	计数与摘要	-	页首：8 个里程碑、23 个任务，不设检查点，阶段门即 v0.3.0 的门	OD-D168 第 2、3 题;ADR-0075
 plans/koine-0.3.md:18	计数与摘要	-	阶段门导言：十五项，六项退出门（含组织设置）的对应	OD-D168 第 2、3 题;ADR-0075
-plans/koine-0.3.md:20	计数与摘要	-	阶段门第 1 项：23 个任务；纳入 0.3 任务的 27 行	OD-D168 第 1、2 题
+plans/koine-0.3.md:20	计数与摘要	-	阶段门第 1 项：23 个任务；纳入 0.3 任务的 28 行	OD-D168 第 1、2 题;OD-D172
 plans/koine-0.3.md:28	计数与摘要	-	阶段门第 9 项：K05 四项（4/4）	OD-D168 第 2 题;ADR-0075
 plans/koine-0.3.md:30	计数与摘要	-	阶段门第 11 项：三格的表	OD-D168 第 3 题;OD-D170;ADR-0075
 plans/koine-0.3.md:40	计数与摘要	-	里程碑表 G00：5 个任务全部 COMPLETE	规则推出
