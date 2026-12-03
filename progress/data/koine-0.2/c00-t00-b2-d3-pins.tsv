@@ -145,7 +145,7 @@ item	location_b	location	cited	basis	written	change
 144	progress/projects/krepi-0.1.md:323	progress/projects/krepi-0.1.md:235	plans/krepi-target-scope.md:151	line-changed R	casxi-build@0532da58	line
 145	progress/projects/krepi-0.1.md:325	progress/projects/krepi-0.1.md:237	plans/krepi-target-scope.md:361	R0	casxi-build@9754a38b	line;R0
 146	progress/projects/krepi-0.1.md:326	progress/projects/krepi-0.1.md:238	plans/krepi-0.1.md:280	line-changed R	casxi-build@0532da58	line
-147	progress/projects/krepi-0.1.md:327	progress/projects/krepi-0.1.md:239	plans/krepi-0.1.md:134	line-changed R	casxi-build@0532da58	line;continuation
+147	progress/projects/krepi-0.1.md:327	progress/projects/krepi-0.1.md:239	plans/krepi-0.1.md:134	R0	casxi-build@e2226803	line;R0
 148	progress/projects/krepi-0.1.md:329	progress/projects/krepi-0.1.md:241	plans/krepi-0.1.md:131	rule B	koine@7e444cb9	line;B
 149	progress/projects/krepi-0.1.md:332	progress/projects/krepi-0.1.md:244	plans/krepi-0.1.md:264	line-changed R	casxi-build@0532da58	line
 150	progress/projects/krepi-0.1.md:333	progress/projects/krepi-0.1.md:245	plans/krepi-0.1.md:378	R0	casxi-build@e2226803	line;R0
@@ -170,8 +170,8 @@ item	location_b	location	cited	basis	written	change
 169	progress/projects/krepi-0.1.md:375	progress/projects/krepi-0.1.md:287	plans/kosmo-0.1.md:9	R0	casxi-build@960cc1a8	line;R0
 170	progress/projects/krepi-0.1.md:375	progress/projects/krepi-0.1.md:287	plans/kosmo-target-scope.md:29	R0	casxi-build@960cc1a8	line;R0
 171	progress/projects/krepi-0.1.md:375	progress/projects/krepi-0.1.md:287	plans/kosmo.md:96	R0	casxi-build@960cc1a8	line;R0
-172	progress/projects/krepi-0.1.md:375	progress/projects/krepi-0.1.md:287	plans/krepi-target-scope.md:91	line-changed R	casxi-build@0532da58	line
-173	progress/projects/krepi-0.1.md:384	progress/projects/krepi-0.1.md:296	docs/architecture/interfaces.md:32	line-changed R	casxi-build@0532da58	line
+172	progress/projects/krepi-0.1.md:375	progress/projects/krepi-0.1.md:287	plans/krepi-target-scope.md:91	R0	casxi-build@960cc1a8	line;R0
+173	progress/projects/krepi-0.1.md:384	progress/projects/krepi-0.1.md:296	docs/architecture/interfaces.md:32	R0	casxi-build@bf2106d1	line;R0
 174	progress/projects/krepi-0.1.md:385	progress/projects/krepi-0.1.md:297	docs/architecture/interfaces.md:72	R0	casxi-build@bf2106d1	line;R0
 175	progress/projects/krepi-0.1.md:386	progress/projects/krepi-0.1.md:298	docs/architecture/microkernel.md:95	R0	casxi-build@bf2106d1	line;R0
 176	progress/projects/krepi-0.1.md:387	progress/projects/krepi-0.1.md:299	docs/architecture/microkernel.md:121	R0	casxi-build@bf2106d1	line;R0

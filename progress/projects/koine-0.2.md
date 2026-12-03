@@ -30,7 +30,7 @@
 | koine/0.2/A01/T01 | COMPLETE | PASS | [开工](../history/koine/2026-12-01-a01-t01-start.md)（纳入 0.1 的 DD-96、DD-108、DD-109，本页 DD-144、DD-145）；[批 1](../history/koine/2026-12-01-a01-t01-batch1.md) 勾选 D1–D3；[批 2](../history/koine/2026-12-01-a01-t01-batch2.md) 勾选 D4、D5；[关闭](../history/koine/2026-12-01-a01-t01-close.md)；预算 M，≤2 个 `atlas/` 的 PR，用 2 |
 | koine/0.2/A01/T02 | PLANNED | NOT RUN | 预留，已处置 3 项；[开工](../history/koine/2026-12-02-a01-t02-start.md)、[批 1](../history/koine/2026-12-02-a01-t02-batch1.md)（DD-176）、[批 2](../history/koine/2026-12-02-a01-t02-batch2.md)（DD-174）、[批 3](../history/koine/2026-12-02-a01-t02-batch3.md)（DD-175）；预算 L，≤6 个 `atlas/` 的 PR，用 3 |
 | koine/0.2/A01/T03 | COMPLETE | PASS | [开工](../history/koine/2026-12-01-a01-t03-start.md)（负责人指定与 `koine/0.2/A01/T01` 同时开工，OD-D136；纳入 DD-117；D2 选搜索文本加预算，OD-D139）；[批 1](../history/koine/2026-12-01-a01-t03-batch1.md) 勾选 D1–D5，登记 DD-171；[关闭](../history/koine/2026-12-01-a01-t03-close.md)（OD-D147）；预算 S，1 个 `atlas/` 的 PR，用 1 |
-| koine/0.2/C00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-02-c00-t00-start.md)；[停止](../history/koine/2026-12-02-c00-t00-stop.md)：批 1 未勾选，D6 (b)；[计划变更](../history/koine/2026-12-02-c00-t00-plan-change.md)（OD-D157）；[批 2](../history/koine/2026-12-02-c00-t00-batch2.md) 勾选 D1–D6；关闭记录待写（OD-D161）；预算 S，1 个 `atlas/` 的 PR，用 1 |
+| koine/0.2/C00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-02-c00-t00-start.md)；[停止](../history/koine/2026-12-02-c00-t00-stop.md)：批 1 未勾选，D6 (b)；[计划变更](../history/koine/2026-12-02-c00-t00-plan-change.md)（OD-D157）；[批 2](../history/koine/2026-12-02-c00-t00-batch2.md) 勾选 D1–D6，登记 DD-177；关闭记录待写（OD-D161）；预算 S，1 个 `atlas/` 的 PR，用 1 |
 
 ## 下一步
 
