@@ -30,13 +30,13 @@
 | koine/0.2/A01/T01 | COMPLETE | PASS | [开工](../history/koine/2026-12-01-a01-t01-start.md)（纳入 0.1 的 DD-96、DD-108、DD-109，本页 DD-144、DD-145）；[批 1](../history/koine/2026-12-01-a01-t01-batch1.md) 勾选 D1–D3；[批 2](../history/koine/2026-12-01-a01-t01-batch2.md) 勾选 D4、D5；[关闭](../history/koine/2026-12-01-a01-t01-close.md)；预算 M，≤2 个 `atlas/` 的 PR，用 2 |
 | koine/0.2/A01/T02 | PLANNED | NOT RUN | 预留，已处置 3 项；[开工](../history/koine/2026-12-02-a01-t02-start.md)、[批 1](../history/koine/2026-12-02-a01-t02-batch1.md)（DD-176）、[批 2](../history/koine/2026-12-02-a01-t02-batch2.md)（DD-174）、[批 3](../history/koine/2026-12-02-a01-t02-batch3.md)（DD-175）；预算 L，≤6 个 `atlas/` 的 PR，用 3 |
 | koine/0.2/A01/T03 | COMPLETE | PASS | [开工](../history/koine/2026-12-01-a01-t03-start.md)（负责人指定与 `koine/0.2/A01/T01` 同时开工，OD-D136；纳入 DD-117；D2 选搜索文本加预算，OD-D139）；[批 1](../history/koine/2026-12-01-a01-t03-batch1.md) 勾选 D1–D5，登记 DD-171；[关闭](../history/koine/2026-12-01-a01-t03-close.md)（OD-D147）；预算 S，1 个 `atlas/` 的 PR，用 1 |
-| koine/0.2/C00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-02-c00-t00-start.md)；[停止](../history/koine/2026-12-02-c00-t00-stop.md)：批 1 未勾选，D6 (b)；[计划变更](../history/koine/2026-12-02-c00-t00-plan-change.md)（OD-D157）；解除条件已满足（`koine/0.2/A01/T02` [批 3](../history/koine/2026-12-02-a01-t02-batch3.md)）；预算 S，1 个 `atlas/` 的 PR，用 0 |
+| koine/0.2/C00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-02-c00-t00-start.md)；[停止](../history/koine/2026-12-02-c00-t00-stop.md)：批 1 未勾选，D6 (b)；[计划变更](../history/koine/2026-12-02-c00-t00-plan-change.md)（OD-D157）；[批 2](../history/koine/2026-12-02-c00-t00-batch2.md) 勾选 D1–D6，登记 DD-177；关闭记录待写（OD-D161）；预算 S，1 个 `atlas/` 的 PR，用 1 |
 
 ## 下一步
 
 按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出；P0（实例化 PR）不是任务，不占活动位。
 
-1. `koine/0.2/C00/T00`（G/C 线，活动，已开工）：批 2，D1–D6；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
+1. `koine/0.2/C00/T00`（G/C 线，活动，已开工）：D1–D6；剩余预算 S，1 个 `atlas/` 的 PR，用 1。
 
 ## 待负责人决定
 
@@ -140,6 +140,9 @@
 | OD-D157 | 2026-12-02 | `koine/0.2/C00/T00` 批 1 停在 D6 (b) 之后以问题工具问（2026-12-02T17:26Z），选推荐项“读法先合并”：抽取器与站点读拆与不拆两种结构的读法由预留行 `koine/0.2/A01/T02` 以自己的 `atlas/` PR 先合并（DD-176、DD-174，能顺带 DD-175），再换 homelab 的 atlas 镜像，`koine/0.2/C00/T00` 写停止记录、记 BLOCKED，换镜像后在新基点上重跑并合并拆分；以计划变更把 D2 与 ADR-0066 决策 5 的“同一 PR”改为“读法先合并”（另两项为“一个 PR，合并后马上换镜像”“先停着”） | [计划变更记录](../history/koine/2026-12-02-c00-t00-plan-change.md#负责人的决定) |
 | OD-D158 | 2026-12-02 | 同一组题，选推荐项：停止记录、计划变更、DD-173–DD-176 的登记与 `koine/0.2/A01/T02` 的开工记录合为一个记录 PR，不动 `atlas/`，用作者 1 + 复核 1，复核提交改正时加核对 1；一个 PR 放不下时作者按规则拆成两个；审完、检查通过后由会话合并（另一项为“作者 1 + 复核 2，改正时加核对 1”） | [停止记录](../history/koine/2026-12-02-c00-t00-stop.md#负责人的决定) |
 | OD-D159 | 2026-12-02 | 同一组题，选推荐项：`koine/0.2/A01/T02` 的批次用作者 1 + 审查 1，审查提交改正时加核对 1；审完、检查通过后由会话合并；之后照 OD-D157 换 homelab 的镜像（同 OD-D154），再重开 `koine/0.2/C00/T00`（另一项为“作者 1 + 审查 2，改正时加核对 1”）；归档的附注：任务行每个条目 1 个 PR，人数按每个条目的一批用 | [开工记录](../history/koine/2026-12-02-a01-t02-start.md#负责人的决定) |
+| OD-D160 | 2026-12-02 | `koine/0.2/A01/T02` 的三个条目合并、homelab 换镜像之后以问题工具问（2026-12-02T23:15Z），选推荐项：`koine/0.2/C00/T00` 批 2（批 1 的重跑，唯一的 `atlas/` 的 PR）用作者 1 + 审查 2，两名审查同时审、一名管代码一名管页面，任一名提交改正时另加核对 1；通过之后由会话合并（另一项为“作者 1 + 审查 1，改正时加核对 1”） | [批 2](../history/koine/2026-12-02-c00-t00-batch2.md#负责人的决定) |
+| OD-D161 | 2026-12-02 | 负责人说能直接合并就合并完再交接之后以问题工具问（2026-12-02T23:26Z），选推荐项：`koine/0.2/C00/T00` 批 2 不照 D6 (c) 等约 24 小时，审查与 CI 通过即合并；条件是 krepi 线同意时提的：开 PR 时告知并附拆后的页与批次记录，krepi 没有回“先等”、没有开着的 koine 记录 PR；之后写关闭记录、交接（另一项为“照 24 小时办”） | [批 2](../history/koine/2026-12-02-c00-t00-batch2.md#负责人的决定) |
+| OD-D162 | 2026-12-02 | `koine/0.2/C00/T00` 批 2 两名审查之后以问题工具问（2026-12-03T02:57Z），选推荐项：代码审查 R2（`atlas/` 的端到端测试在 Node 26 上 vite 开发服务器在 V8 中 abort，之后每个用例都是 `ERR_CONNECTION_REFUSED`，失败清单无效）登记为发现 DD-177，承接“—”，随该批的改正提交登记，不改代码（另一项为“只在批次记录中写一句”） | [批 2](../history/koine/2026-12-02-c00-t00-batch2.md#负责人的决定) |
 
 ## 发现登记
 
@@ -171,6 +174,7 @@
 | DD-171 | 2026-12-01 | OPEN | `koine/0.2/A01/T03` [批 1](../history/koine/2026-12-01-a01-t03-batch1.md#发现) | `atlas/` 的单元测试在推送程序的镜像上（`CASXI_REPOS` 指向它）有 1 例失败：koine@036c1059:atlas/tests/timeline/components.test.ts:84 断言 krepi 在 #2 之后的合并都没有正文、PR 的标题取自分支最早的提交，而 krepi#95（合并提交 `111e71c`，2026-12-01）的合并带正文，`titleFrom` 为 `body`；基点 `036c1059` 上同样失败，与该任务的改动无关；空的 `CASXI_REPOS` 下该用例跳过，CI 的作业 `check` 不受影响 | 读真实仓库的用例断言了组件仓库此后还会变的历史；改法（只断言固定的一段，或读钉住的提交）是 `atlas/` 测试的修改，不是文档结构变化引起的，不归预留行 `koine/0.2/A01/T02`，也不在 0.2 其他任务的判据之内，交负责人排；不挡推送程序 | — |
 | DD-172 | 2026-12-01 | OPEN | `koine/0.2/A01/T01` [批 1](../history/koine/2026-12-01-a01-t01-batch1.md#adr-0066-末条复核条件od-d142) | [ADR-0066](../../docs/decisions/0066-koine-page-split-review.md#复核条件) 复核条件末条（`koine/0.2/A01/T01` 照决策 15 改切片之后，回放的召回（读法 A）低于改前，或 `context` 被截的份数不降：复核 ADR-0056 的 20 项上限与截断次序）满足：该批改完之后在推送程序的镜像（koine `036c1059`）上，最新开工记录带 `context` 的 67 个任务中 `context` 段被截的开工记录由 53 份变为 55 份（多出的 2 份是行段条目新展开而被截，只看决策 15 的改法 53 份不变），`context` 段保留的字节由 2,693,471 降为 2,487,892；回放的召回（读法 A）改前改后都是 20.25%（231/1,141），不低于改前。改法照 OD-D140 把被截的 `context` 段所给的组件节放回第 7 种段，`context` 段本身的保留不会因此变多 | 负责人 2026-12-01 定（OD-D142）：满足时登记本条，承接交负责人定；复核写新的 ADR，不在 `koine/0.2/A01/T01`（其开工记录“不含”）；可给 G/C 线在 0.2 内另建复核的决策任务（计划变更），或留到 0.3；不是文档结构变化或数据引起的抽取器修复，不归预留行；不影响推送程序；负责人 2026-12-01 定留给数据层那一版（0.3），0.3 实例化时分给 S 域，0.2 不加任务，承接任务仍为“—”（OD-D151，`koine/0.2/A01/T01` [批 2](../history/koine/2026-12-01-a01-t01-batch2.md#负责人的决定)） | — |
 | DD-173 | 2026-12-02 | OPEN | `koine/0.2/C00/T00` [批 1 停止](../history/koine/2026-12-02-c00-t00-stop.md#发现) | （中）krepi 的每周运行记录没有固定的入链：每份链接前一份，最新一份只由 krepi 0.1 状态页“下一步”中的一句链接；`koine/0.2/C00/T00` 照 D3 把那一句移到经 krepi 线确认的去处之后（批 1 未推送的分支上已做），`progress/history/krepi/2026-12-01-weekly-runs.md` 从 `README.md` 经链接到不了（check-docs 报 error）；“下一步”照 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表) 的写法不再写这类链接，以后每份每周运行记录合并时同样到不了 | 入链放在哪里（写该记录的 PR 的记录、发现登记或 [证明驱动开发规范](../../docs/governance/proof-development.md) “查看者”一条）属 krepi 线与负责人，不属 0.2 的任务（TS-08）；告知 krepi 线；`koine/0.2/C00/T00` 重跑时由其批次记录链接当时最新的一份（批 1 链接 2026-12-01 的一份）；不影响推送程序 | — |
+| DD-177 | 2026-12-02 | OPEN | `koine/0.2/C00/T00` [批 2](../history/koine/2026-12-02-c00-t00-batch2.md)（代码审查 R2） | （中）`atlas/` 的端到端测试（`npm run e2e`）在 Node v26.11.0 上，vite 开发服务器在 V8 中 abort（“Lazy deopt after a fast API call with return value is unsupported”，响应约 1.8 MB 时），之后每个用例都是 `ERR_CONNECTION_REFUSED`，失败清单无效，不看日志看不出来：该批作者 base-on-main 的参考运行两次、代码审查在头上的第一次运行（141 例失败，其中 107 处 `ERR_CONNECTION_REFUSED`）都是这样，重跑一次没有 abort；与该批的改动无关 | 端到端脚本检测到 abort 时判运行无效，或钉定 Node 的版本；不改代码（OD-D162） | — |
 
 ### 已处置
 

@@ -116,8 +116,8 @@ UNREWRITTEN_STATUS_PAGES, follow the status-row and "下一步" rules of docs/go
   line names ("A 线"), and criteria "本批判据待开工记录", "批 n，<keys>" or "<keys>"; a budget with several caps gives
   the uses in the order of the caps, separated by 、 ("L，≤5 PR、完整门 ≤1，用 4、0"); a page has at most NEXT_LIMIT
   items, koine at most NEXT_LINE_LIMIT per line named in the tags.
-The pages in UNREWRITTEN_STATUS_PAGES are not reported until the batch of koine/0.2/G01/T00 that rewrites them removes
-them there (kalyx 0.2 in batch 2, kosmo 0.1 in batch 3, kyto 0.1 in batch 4); koine/0.2/C00/T00 removes krepi 0.1.
+The pages in UNREWRITTEN_STATUS_PAGES are not reported until the batch that rewrites them removes them there (kalyx 0.2,
+kosmo 0.1 and kyto 0.1 in batches 2–4 of koine/0.2/G01/T00, krepi 0.1 in koine/0.2/C00/T00); it is empty since.
 """
 from __future__ import annotations
 
@@ -236,8 +236,9 @@ MILESTONE_PAGE = re.compile(r"(?P<stage>[a-z]+-\d+\.\d+)-(?P<milestone>[a-z]\d{2
 # docs/governance/metadata.md#计划与状态页的表). UNREWRITTEN_STATUS_PAGES is the transition constant of that task (D5):
 # the current pages not rewritten yet, which are not reported. Each batch of the task removes the page it rewrites
 # (kalyx 0.2 in batch 2, kosmo 0.1 in batch 3, kyto 0.1 in batch 4); krepi 0.1 stays until koine/0.2/C00/T00 splits and
-# rewrites it in one batch and removes it here.
-UNREWRITTEN_STATUS_PAGES = {Path("progress/projects/krepi-0.1.md")}
+# rewrites it in one batch and removes it here. koine/0.2/C00/T00 removed krepi 0.1, the last page: the constant is
+# empty.
+UNREWRITTEN_STATUS_PAGES: set[Path] = set()
 # A queue position in a status note: "第 n 位", with runs and lists ("队列第 1–4 位", "第 24–36、41 位").
 QUEUE_POSITION = re.compile(r"第\s*\d+(?:\s*[–-]\s*\d+)?(?:\s*[、，,]\s*\d+(?:\s*[–-]\s*\d+)?)*\s*位")
 # The states a milestone note lists, in this order; PLANNED is not written.

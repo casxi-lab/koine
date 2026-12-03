@@ -105,7 +105,7 @@ status: open
 | 像素格式与平面（Pi 5） | 四种都有（H9）；0.2 只用单平面；UD-28 所说的多个硬件平面只在 HVS 路径上 | 同 DD-1 | 四种都有（H11，对应为推断）；只有一个平面，没有缩放与旋转；UD-28 的硬件平面不存在 |
 | CI 与实验台 | CI：QEMU 8.2.2 加 `-device virtio-gpu-device`，QMP `screendump` 取 PNG（H6），scope:290 已排；`-display none` 下能否取：未知；`screendump` 只在带 pixman 的构建中存在（H6），krepi 的命令行为 `-monitor none`，取图要另加 QMP 端口（krepi `docs/conventions/testing.md:548–549`）。实验台：kyto H01 的采集设备接 Pi 5 的 micro HDMI（KY:95） | 同 DD-1 | CI 同 DD-1。实验台：DSI 屏要相机采集，KY:95 的 D1 写的是 HDMI，要经 kyto 的计划变更 |
 | 实现代价的次序（推断） | QEMU 中等（命令与 fence，传输复用）；Pi 5 寄存器面最大，但对任何显示器通用 | QEMU 最小，另写 fw_cfg 驱动与停车缓冲；Pi 5 同 DD-1 | QEMU 同 DD-1；Pi 5 控制器较小，面板协议只能取自参考源码，换屏即换代码 |
-| 对 R04（约束 9） | 即现行假设（scope:292、:526），不变 | 同 DD-1 | R04 改在 DSI 屏上：采集改为相机；横用要旋转 90°（分界核对第 4 条），kosmo 目标全集 S10 的产品屏方向要从 0.5 提到 0.4（kosmo 的计划变更，`plans/kosmo-target-scope.md:52`、:518），或者 R04 竖用、不旋转 |
+| 对 R04（约束 9） | 即现行假设（scope:292、:526），不变 | 同 DD-1 | R04 改在 DSI 屏上：采集改为相机；横用要旋转 90°（分界核对第 4 条），kosmo 目标全集 S10 的产品屏方向要从 0.5 提到 0.4（kosmo 的计划变更，`koine@7e444cb9:plans/kosmo-target-scope.md:52`、:518），或者 R04 竖用、不旋转 |
 | kosmo 的复核 | L4、L7、L8 不触发；各输出的扫描格式是 L10 的输入（开工记录“执行者写定”第 4 项第 3 点） | 同 DD-1 | 同 DD-1；另有旋转的执行落在哪一侧（分界核对第 4 条，交负责人）与 S10 的提前（上一行） |
 | 未知与确认 | `virt` 默认把所有 virtio-mmio 传输设为 legacy（H2），virtio-gpu 在 legacy 布局下不能协商 `VIRTIO_F_VERSION_1`（[QEMU] `virtio-mmio.c:161–167`），PCI 变体则被强制为 virtio 1（`virtio-gpu-pci.c:50`）：在 legacy 下能否驱动，还是须加 `-global virtio-mmio.force-legacy=false`（同时改 VirtIO-blk 的传输与 krepi 的 QEMU 命令行），0.2 核对；`-display none` 下的 `screendump`：读 v8.2.2 的 `ui/ui-qmp-cmds.c`（未存副本），或 0.2 实例化时跑一次；两个 virtio 设备分页的写法：0.2 核对；交接：实机（KD-99） | fw_cfg DMA 在 `-kernel` 启动下可用：推断，0.2 核对 | 同 DD-1；屏的线数与协议：SC 的 P09–P15 |
 
@@ -215,7 +215,7 @@ kosmo 一侧已定为客户端 CPU 软件渲染、合成在 kosmo（A33 决策 1
 两句话（推荐，供 ADR 照写，kyto 的四份选型 ADR 取用）：
 
 - **显示接口假设**：krepi 的显示驱动覆盖 RP1 的 MIPI DSI（经 RP1 的扫描 DMA；DSI 面板的控制侧信道经 RP1 的 I²C 与 GPIO，由持页域转办）与 BCM2712 的 HDMI（经 HVS）；不含 RP1 的 SPI 屏（kyto 两族的屏提案按 A39 决策 9 以原生 DSI 为主，非原生只能是桥接成 DSI 或 HDMI 输入；SPI 屏的像素由主机经 SPI 发出、没有扫描 DMA，推断，是另一种驱动形态），也不含 DPI。
-- **输入路径假设**：krepi 的输入驱动覆盖 RP1 xHCI 上的 USB HID（根口直连，或经一级 USB 集线器；集线器驱动的版本落点由 0.2 实例化定）、RP1 的 I²C 加一根 RP1 GPIO 中断，以及没有中断线时的 I²C 轮询；不含经 RP1 GPIO 的矩阵扫描（KB 的候选都不需要，KB:94；两族研究都已排除这条路径：翻盖的 GPIO 没有余量且要穿过铰链，带数学键区的横握 GPIO 不够，`docs/research/kyto-target/k-keyboard.md:349`、:373、:375），也不含 BCM2712 的 DWC2 口（MIG:1272）；保留停止键可以走独立的 RP1 GPIO 线。
+- **输入路径假设**：krepi 的输入驱动覆盖 RP1 xHCI 上的 USB HID（根口直连，或经一级 USB 集线器；集线器驱动的版本落点由 0.2 实例化定）、RP1 的 I²C 加一根 RP1 GPIO 中断，以及没有中断线时的 I²C 轮询；不含经 RP1 GPIO 的矩阵扫描（KB 的候选都不需要，KB:94；两族研究都已排除这条路径：翻盖的 GPIO 没有余量且要穿过铰链，带数学键区的横握 GPIO 不够，`casxi-build@5ae0f458:docs/research/kyto-target/k-keyboard.md:349`、:373、:375），也不含 BCM2712 的 DWC2 口（MIG:1272）；保留停止键可以走独立的 RP1 GPIO 线。
 
 SC:372 与 KB:531–532 的条件因此都成立，两份提案的推荐默认不变。两句中不含的 SPI、DPI 与 GPIO 矩阵扫描由负责人在 ADR 中逐项批准；DWC2 已由 MIG:1272 排除。kyto 若要 SPI 屏或 GPIO 矩阵扫描，先经计划变更或新 ADR 改本假设。
 

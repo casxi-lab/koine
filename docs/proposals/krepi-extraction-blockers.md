@@ -19,7 +19,7 @@ decided_by: [ADR-0022]
 | --- | --- | --- | --- | --- |
 | 1. 规范没有覆盖的拒绝怎样处置（含证明需要的缺模型，见决策行 3；规范覆盖的写法在三个候选中都改写） | A 修工具优先；B 改写优先；C 逐项由负责人决定 | C | 记录中两类缺口的较优处置相反：builtin 缺口用窄补丁保留了生产源码，同日 REF-01–07 通过；函数项这类翻译边界的缺口经多批修补未封存，局部写法可以提取。只有 C 能逐项选；补丁是否进可信基、与 casxi-cas 的差异是否扩大，由负责人定。代价：每个这类拒绝停一次等决定，原型 2026-10-17 的诊断中 8 组根有 3 组遇到 | A：F 任务在 XG 判据等修补行与新镜像，每个补丁进可信基并偏离 DR40。B：任务不停，清单经 PR 审查增长，有子集写法时不再修工具 |
 | 2. 通道 (b) 的改写依据 | (1) 规范覆盖的写法、负责人的增补决定、点名的证明义务需要的局部改写；(2) 只限前两种 | (1) | 任务行 D3 与 ADR-0018 决策 5(b) 不限依据；设这条通道的起因是 casxi-cas 的 V 任务做过不改行为的改写，CAS 的规则是已有代码只在证明需要时改写 | (2)：为写出循环不变量而拆函数一类的改写只能走通道 (c)，(c) 只收设计阻碍，全阶段 2 个条目 |
-| 3. krepi `AGENTS.md:14`、`CONTRIBUTING.md:84-86`（工具失败在工具边界修复） | (1) ADR 授权两处各加一个分句（内容随事项 1 的决定），批准时一并扩大开工记录冻结的过时文字清单，由批 2 修改；(2) 登记发现，交后续任务 | (1) | 三个候选下这两句都与新规范矛盾，规范在批 2 入库 | (2)：后续任务完成之前，krepi 文档自相矛盾 |
+| 3. krepi `krepi@786f3f4:AGENTS.md:14`、`krepi@786f3f4:CONTRIBUTING.md:84-86`（工具失败在工具边界修复） | (1) ADR 授权两处各加一个分句（内容随事项 1 的决定），批准时一并扩大开工记录冻结的过时文字清单，由批 2 修改；(2) 登记发现，交后续任务 | (1) | 三个候选下这两句都与新规范矛盾，规范在批 2 入库 | (2)：后续任务完成之前，krepi 文档自相矛盾 |
 | 4. ADR PR 随附的非计划文字（proof-development.md、KFV、casxi-build `AGENTS.md`） | (1) 作为决定的组成部分随 ADR PR，按 TS-03 不计预算；(2) 计入预算，经计划变更把本任务预算改为 ≤3 PR | (1) | TS-03 免除“ADR 及随附的计划行更新”；这些文字随决定而定，没有独立的验收内容（推断） | (2)：多一次计划变更与一个 PR |
 
 各事项的完整比较：事项 1 见 [候选](#候选) 与 [推荐](#推荐)，事项 2 见 [通道 (b)](#b-冻结范围内不改变行为的改写) 第 1 项，事项 3、4 见 [ADR 提交同步改的文字](#adr-提交同步改的文字)。ADR 的其余条文（决策行、ADR-0008 的读法、三条通道）按所选候选定稿，不另设选项。
@@ -51,8 +51,8 @@ decided_by: [ADR-0022]
 
 | 记录 | 做法 | 结果或立场 |
 | --- | --- | --- |
-| OD-02（[archive/progress/archive/system.md:133][sysstate]） | A：按 TS-14 修工具，每项 ≤2 PR；B：最小私有源码改写，契约不变，附 Rust 回归与一次独立复核；同一 ADR 消除与“修工具不改业务语义”的冲突 | 未决定；`system/V07/T00` 未开工，D2 等 OD-02（:121）；krepi 中转为本任务 D3（[krepi-id-migration.md:313][idm]） |
-| `system/V07/T00` D2–D4（[archive/plans/archive/system.md:700][sysplan]） | 修工具：同一缺陷的多项合入 1 个 PR，附 1 正 1 负夹具，新安装通过 9 项资格用例后封存；改写：同一文件的项合为 1 个 PR，显式循环替代 iterator 与闭包，公开契约与调用方不变 | 无法处置的记 UNSUPPORTED 并登记显式假设 |
+| OD-02（[koine@7e444cb9:archive/progress/archive/system.md:133][sysstate]） | A：按 TS-14 修工具，每项 ≤2 PR；B：最小私有源码改写，契约不变，附 Rust 回归与一次独立复核；同一 ADR 消除与“修工具不改业务语义”的冲突 | 未决定；`system/V07/T00` 未开工，D2 等 OD-02（:121）；krepi 中转为本任务 D3（[krepi-id-migration.md:313][idm]） |
+| `system/V07/T00` D2–D4（[koine@7e444cb9:archive/plans/archive/system.md:700][sysplan]） | 修工具：同一缺陷的多项合入 1 个 PR，附 1 正 1 负夹具，新安装通过 9 项资格用例后封存；改写：同一文件的项合为 1 个 PR，显式循环替代 iterator 与闭包，公开契约与调用方不变 | 无法处置的记 UNSUPPORTED 并登记显式假设 |
 | TS-14（[task-scoping.md:44][ts]） | 单个工具缺陷的修补上限 2 个 PR；超限三选一：记 UNSUPPORTED，以显式假设或 TCB 登记并降低声明；经负责人批准、不改契约的最小改写并附回归；冻结为清单，另立 V 任务 | 现行 |
 | 2026-10-11 诊断（[aeneas-failure-diagnosis.md][d1011]） | 原对象池的提取失败分两层：发行标准库的 optimized MIR 使 `as_mut` 被拒，改用 full-MIR sysroot 后原工具与原源码通过（:13–:14）；第二层是 `Option<&mut T>::unwrap` 的 builtin 缺口（:15）。对照：只在隔离副本把两处 `.as_mut().unwrap()` 改成直接 match，也能提取并通过 Lean 编译，未宣称等价（:17） | 立场：后续修复优先保留生产源；选直接 match 的小重构时，验证实际生产版本及普通回归（:29） |
 | 2026-10-11 修复（[aeneas-unwrap-repair.md][r1011]） | 窄补丁 `OptionUnwrapMut`（:10、:12） | 生产代码未重写，REF-01–07 通过（:14、:26）。casxi-cas 现用的补丁含 `OptionUnwrapMut`，`patch_sha256` 为 `e12c8982…`（`casxi-cas@bc5e9de verification/toolchain.json:22-24`），由 `krepi/0.1/V00/T00` D1 移植（[krepi-0.1.md:377][plan]） |
@@ -84,7 +84,7 @@ decided_by: [ADR-0022]
 | 可信基 | 每个修补在可信基“Aeneas 及其 Lean 库的 builtin 与公理”一类加一项（[ADR-0018][a18]:107），按 KFV:98 绑定 base、diff 与二进制身份 | 默认路径不加补丁；被证明的就是改写后的代码 | 补丁只在负责人选 (i) 的项上出现 |
 | 证明与审查成本 | 每个缺陷 ≤2 个修补 PR，附正负夹具、独立审查与新的封存镜像；一次修补覆盖 krepi 所有模块中的同一写法；每次升级 Aeneas 都要移植补丁，上游并入等效修复后才结束（`krepi/0.1/V00/T00` D1）；System 的函数项修补多批未封存 | F 任务内不加 PR；V 任务每个停止点 1 个通道 (b) PR、差分测试与 1 次独立审查；清单增补只经 PR 审查 | 每个这类拒绝 1 次负责人决定，选 (ii) 时加 1 次计划变更，期间任务停住，且这类拒绝会反复出现（见 [推荐](#推荐) 的代价）；之后按所选路径计 A 或 B 的成本 |
 | 与 casxi-cas 的工具同步（DR40，触发检查第 8 行） | 补丁集合与 casxi-cas 不同，是 ADR-0018 决策 11 的版本差异（[ADR-0018][a18]:97）之外又一项对 DR40 的偏离，须登记并在 OD-K10 时处理；第 8 行只管 casxi-cas 合并的门语义修改（[proof-development.md:108][pd]），不覆盖这个方向 | 不新增偏离；新增的资格用例按 DR40 两边对照（[krepi-target-scope.md:199][scope]） | 同 B；选 (i) 的项同 A |
-| 必须改的文字（共同部分见 [同步改的文字](#adr-提交同步改的文字)） | proof-development.md:131、casxi-build `AGENTS.md:13`、krepi `AGENTS.md:14` 与 `CONTRIBUTING.md:84-86` 加“规范覆盖的写法按规范改写”，其余照旧 | 这四处改为“有子集写法即改写，没有时按 TS-14 修工具”；规范加总规则；XG 与 F 行不改（XG 把处置交给规范） | 这四处改为“规范覆盖的写法改写，其余由负责人逐项选择”，见同步改的文字 |
+| 必须改的文字（共同部分见 [同步改的文字](#adr-提交同步改的文字)） | proof-development.md:131、casxi-build `casxi-build@0581d0f5:AGENTS.md:13`、krepi `krepi@786f3f4:AGENTS.md:14` 与 `krepi@786f3f4:CONTRIBUTING.md:84-86` 加“规范覆盖的写法按规范改写”，其余照旧 | 这四处改为“有子集写法即改写，没有时按 TS-14 修工具”；规范加总规则；XG 与 F 行不改（XG 把处置交给规范） | 这四处改为“规范覆盖的写法改写，其余由负责人逐项选择”，见同步改的文字 |
 
 ## 推荐
 
@@ -109,7 +109,7 @@ decided_by: [ADR-0022]
 3. **PR 与顺序。** 每个停止点的改写合在 1 个单独 PR（`krepi/0.1/V00/T08` 为每个条目），不带 `proof` 标签，不改证明模块（`krepi/0.1/V00/T00` D4 的护栏）；PR 描述列出每处改写的依据。这个 PR 计入该任务的预算：精化行占“证明 PR 与登记 PR ≤3 个”中的一个，`krepi/0.1/V00/T08` 计入 ≤8 PR。精化行的这个 PR 合并时，已合入且依赖被改函数的证明须仍能通过（同一 PR 不能同时改证明与 `src/`），否则停止并登记发现，所以这类改写排在相关证明合入之前（推断）。`krepi/0.1/V00/T08` 条目内的这个 PR 在该条目已有的豁免下合并（范围为同一目标），不另追加条目，是触发检查第 3 行的例外。PR 的 head 上对受影响目标运行一次 SCOPED `cargo xtask formal run --target`，达到 XG 的通过标准，不新增 `unconstrained` 项或公理。
 4. **逐字副本。** 改写前的函数体逐字复制到被改函数所在模块的 `#[cfg(test)]` 子模块（私有字段与私有函数只在该模块及其子模块可见），方法放进泛型参数相同的 `impl` 块；只给函数名加固定后缀，副本之间的调用随之改名；文件头写来源提交与 `路径:行`。副本不进镜像。Charon 按提取配置不翻译 `cfg(test)` 代码（推断），但副本在 ADR-0019 决策 5 所说的提取输入路径内，改动或删除它的 PR 照常运行完整门（[ADR-0019][a19]:58）；`cfg(test)` 须在 `krepi/0.1/V00/T09` D4 的 `cfg` 白名单内（推断）。
 5. **差分与回归。** 每个输入在新实现与副本上各跑一次，比较返回值（含错误码）与契约状态字段表所列字段的改动。两份状态由同一构造序列分别建出，不依赖状态类型可 Clone（推断：设计规则 (6) 要求句柄类型不可 Clone）。输入覆盖新旧函数体的每个分支，每个循环取 0 次、1 次与契约写明的上界次迭代，另含组件 `contract.md` 冻结的 legacy 测试向量（[krepi-0.1.md:131][plan]）；可以用固定种子生成的输入（推断：[ADR-0018][a18]:51 的试点是 Rust 主机构建与 Lean 规格之间的差分随机测试，新旧 Rust 之间以固定种子对照是确定的主机测试，不属于该试点）。差分测试只说明新旧代码等价，不说明行为正确，所以不把副本或改写前代码的输出写成期望值：krepi 的测试从不因被测代码以前产生过某个输出就接受它（`krepi@786f3f4 docs/conventions/testing.md:110-111`）。回归测试另写，期望值取独立来源，即契约冻结的 legacy 测试向量、手写夹具或由契约推出的值。组件原有的主机测试与 QEMU 测试不改，全部 PASS。
-6. **审查。** 1 名未参与改写的审查者核对五项：副本逐字（只改名）；改动不出第 2 项的范围；每处改写都有第 1 项的依据，证明需要的改写核对所写的义务；输入满足第 5 项；第 3 项的 SCOPED 运行通过。结论 ACCEPT 后合并，记录写进该 V 任务的历史记录，清单项不需负责人逐个批准。依据是 OD-02 选项 B 的“一次独立复核”（[archive/progress/archive/system.md:133][sysstate]），以及 krepi 拒绝未经审查的执行语义改写（`krepi@786f3f4 docs/formal-verification.md:135-137`）。
+6. **审查。** 1 名未参与改写的审查者核对五项：副本逐字（只改名）；改动不出第 2 项的范围；每处改写都有第 1 项的依据，证明需要的改写核对所写的义务；输入满足第 5 项；第 3 项的 SCOPED 运行通过。结论 ACCEPT 后合并，记录写进该 V 任务的历史记录，清单项不需负责人逐个批准。依据是 OD-02 选项 B 的“一次独立复核”（[koine@7e444cb9:archive/progress/archive/system.md:133][sysstate]），以及 krepi 拒绝未经审查的执行语义改写（`krepi@786f3f4 docs/formal-verification.md:135-137`）。
 7. **不一致与结束。** 差分不一致时不合并，把该输入经所在入口在可执行规格上重放（`krepi/0.1/V00/T09` D2 的重放程序；推断）：规格与副本一致，是改写有误，在同一 PR 修正，同一失败连续两次修复不成功时停止（TS-07 第 6 项）；规格与副本不一致，是旧行为违反契约，转通道 (a)。副本保留到受影响目标首次为 VERIFIED，之后由一个非证明 PR 删除，差分测试一并删除，回归测试保留：精化行一般是首次 VERIFIED 的 head 所在的 `targets.json` 正式登记 PR（推断）；那个 PR 是证明 PR 或 V 任务的预算已用尽时，关闭记录写明副本的位置并登记发现，由发现的处置指定删除它的 PR，副本不无限期保留。副本删除后本通道结束。
 
 ### (a) 会改变行为的修复
@@ -146,7 +146,7 @@ decided_by: [ADR-0022]
 
 ### ADR 提交同步改的文字
 
-下列改动按 C 写，A、B 的差异见比较表最后一行。它们是负责人决定的组成部分，随 ADR PR 合入，按 TS-03 读作“ADR 及随附的更新”，不计入本任务预算，须负责人确认（事项 4）；计划行的改动按 TS-06 在 [krepi 旧编号对照][idm] 登记。表末两行是批 2 的 krepi PR 要改的位置：krepi `AGENTS.md:14` 与 `CONTRIBUTING.md:84-86` 写的是“工具失败在工具边界修复”，三个候选下都与新规范矛盾，各需加一个分句，分句的内容随事项 1 的决定（表中按 C 写，A、B 的写法见比较表最后一行）。这两处不在开工记录冻结的过时文字清单内（[开工记录][start] :34），ADR 须写明授权这两处各加一个分句，并批准把它们加入该清单（事项 3）；在此之前 krepi 分支不改这两行。
+下列改动按 C 写，A、B 的差异见比较表最后一行。它们是负责人决定的组成部分，随 ADR PR 合入，按 TS-03 读作“ADR 及随附的更新”，不计入本任务预算，须负责人确认（事项 4）；计划行的改动按 TS-06 在 [krepi 旧编号对照][idm] 登记。表末两行是批 2 的 krepi PR 要改的位置：krepi `krepi@786f3f4:AGENTS.md:14` 与 `krepi@786f3f4:CONTRIBUTING.md:84-86` 写的是“工具失败在工具边界修复”，三个候选下都与新规范矛盾，各需加一个分句，分句的内容随事项 1 的决定（表中按 C 写，A、B 的写法见比较表最后一行）。这两处不在开工记录冻结的过时文字清单内（[开工记录][start] :34），ADR 须写明授权这两处各加一个分句，并批准把它们加入该清单（事项 3）；在此之前 krepi 分支不改这两行。
 
 | 位置 | 现在的写法（摘） | 改为（按 C） |
 | --- | --- | --- |
@@ -156,16 +156,16 @@ decided_by: [ADR-0022]
 | [KFV:78][kfv] | “规则正文、违反示例与替代写法写在 `krepi/0.1/F01/T06` 的 ADR 与 krepi 的可证明子集清单中” | 规则正文、违反示例与替代写法写在 krepi 的 `docs/conventions/provable-subset.md`；拒绝写法的处置与三条通道见 `krepi/0.1/F01/T06` 的 ADR（与任务行 D2 一致） |
 | [KFV:94][kfv] | 见 [问题](#问题) | 句后加：规范覆盖的写法不属于这里的生产结构。KFV:74 不改 |
 | [KFV:124][kfv] | “字段写法与 wDRF 式规则在 `krepi/0.1/F01/T06` 的 ADR 中各附违反示例” | 违反示例写在 krepi 的 `docs/conventions/smp.md`（与任务行 D1 一致） |
-| [AGENTS.md:13][agents] | “工具问题修工具但单个缺陷不超过 2 个 PR，超限按 TS-14 处置，不能弱化规格” | “规范覆盖的写法按规范改写；规范没有覆盖的工具拒绝由负责人在修工具（单个缺陷不超过 2 个 PR，超限按 TS-14 处置）与增补规范之间选择，不能弱化规格” |
+| [casxi-build@0581d0f5:AGENTS.md:13][agents] | “工具问题修工具但单个缺陷不超过 2 个 PR，超限按 TS-14 处置，不能弱化规格” | “规范覆盖的写法按规范改写；规范没有覆盖的工具拒绝由负责人在修工具（单个缺陷不超过 2 个 PR，超限按 TS-14 处置）与增补规范之间选择，不能弱化规格” |
 | [krepi-0.1.md:382][plan] 的 `krepi/0.1/V00/T08` D5 | 见 [问题](#问题) 第 3 处 | “证明修复 PR 是证明 PR，受 `krepi/0.1/V00/T00` D4 的护栏约束，不改 `src/`；需要的不改变行为的改写按通道 (b) 另开 1 个 PR（不是证明 PR）” |
 | [krepi-0.1.md:287][plan] 的 `krepi/0.1/F03/T10` D4，[:288][plan] 的 `krepi/0.1/F03/T11` D5 | “下一个要合并的 head 上，受影响目标的 CI 门为 VERIFIED” | 句后加：“目标仍为计划态时，改为计划态目标的 SCOPED 提取达到 XG 的通过标准；目标在 V 任务的门中为 VERIFIED 后，条目记为已处置” |
 | [krepi-target-scope.md:452][scope] 的 DR34 行 | 待决定：“`krepi/0.1/F01/T06` 的 ADR（原 OD-02）” | “—” |
-| krepi `AGENTS.md:14`（`krepi@786f3f4`） | “fix production defects against the intended contract and tool failures at the tool boundary” | 句末加一个分句：“, except that a construct that the provable-subset convention covers is rewritten into its alternative and any other rejection is handled as that convention states” |
-| krepi `CONTRIBUTING.md:84-86`（`krepi@786f3f4`） | “a tool defect needs a qualified tool repair” | 句末加一个分句：“, except that a construct that the provable-subset convention covers is rewritten into its alternative and any other rejection is handled as that convention states” |
+| krepi `krepi@786f3f4:AGENTS.md:14`（`krepi@786f3f4`） | “fix production defects against the intended contract and tool failures at the tool boundary” | 句末加一个分句：“, except that a construct that the provable-subset convention covers is rewritten into its alternative and any other rejection is handled as that convention states” |
+| krepi `krepi@786f3f4:CONTRIBUTING.md:84-86`（`krepi@786f3f4`） | “a tool defect needs a qualified tool repair” | 句末加一个分句：“, except that a construct that the provable-subset convention covers is rewritten into its alternative and any other rejection is handled as that convention states” |
 
 ### krepi 规范因此写明的内容
 
-krepi `docs/conventions/provable-subset.md` 用英文写，不写任务号、ADR 号与私有仓库（[krepi.md:13][krepi]；`krepi@786f3f4 AGENTS.md:21`）。[krepi.md:87][krepi] 要求决策任务把 ADR 的规则写进 krepi `docs/architecture.md` 的 Open design questions 条目、不新建文件；任务行 D2、D6 另有规定，按 TS-01 以任务行为准，须登记一条发现。
+krepi `docs/conventions/provable-subset.md` 用英文写，不写任务号、ADR 号与私有仓库（[krepi.md:13][krepi]；`krepi@786f3f4 krepi@786f3f4:AGENTS.md:21`）。[krepi.md:87][krepi] 要求决策任务把 ADR 的规则写进 krepi `docs/architecture.md` 的 Open design questions 条目、不新建文件；任务行 D2、D6 另有规定，按 TS-01 以任务行为准，须登记一条发现。
 
 - 约束的 13 个模块与生效点，即该模块的第一个改动（本任务 D4）。
 - 清单：每项写失败形态、替代写法、观察到该结果的工具版本，以及 CAS 项目中对应的资格用例名或“没有对应用例”（D2、D4）。

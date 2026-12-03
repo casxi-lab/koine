@@ -1,0 +1,201 @@
+item	location_b	location	cited	basis	written	change
+1	docs/proposals/krepi-display-input.md:108	docs/proposals/krepi-display-input.md:108	plans/kosmo-target-scope.md:52	rule B	koine@7e444cb9	B
+2	docs/proposals/krepi-display-input.md:218	docs/proposals/krepi-display-input.md:218	docs/research/kyto-target/k-keyboard.md:349	rule R	casxi-build@5ae0f458	-
+3	docs/proposals/krepi-extraction-blockers.md:22	docs/proposals/krepi-extraction-blockers.md:22	AGENTS.md:14	other-repository	krepi@786f3f4	-
+4	docs/proposals/krepi-extraction-blockers.md:22	docs/proposals/krepi-extraction-blockers.md:22	CONTRIBUTING.md:84-86	other-repository	krepi@786f3f4	-
+5	docs/proposals/krepi-extraction-blockers.md:54	docs/proposals/krepi-extraction-blockers.md:54	archive/progress/archive/system.md:133	rule B	koine@7e444cb9	B
+6	docs/proposals/krepi-extraction-blockers.md:55	docs/proposals/krepi-extraction-blockers.md:55	archive/plans/archive/system.md:700	rule B	koine@7e444cb9	B
+7	docs/proposals/krepi-extraction-blockers.md:87	docs/proposals/krepi-extraction-blockers.md:87	AGENTS.md:13	rule R	casxi-build@0581d0f5	-
+8	docs/proposals/krepi-extraction-blockers.md:87	docs/proposals/krepi-extraction-blockers.md:87	AGENTS.md:14	other-repository	krepi@786f3f4	-
+9	docs/proposals/krepi-extraction-blockers.md:87	docs/proposals/krepi-extraction-blockers.md:87	CONTRIBUTING.md:84-86	other-repository	krepi@786f3f4	-
+10	docs/proposals/krepi-extraction-blockers.md:112	docs/proposals/krepi-extraction-blockers.md:112	archive/progress/archive/system.md:133	rule B	koine@7e444cb9	B
+11	docs/proposals/krepi-extraction-blockers.md:149	docs/proposals/krepi-extraction-blockers.md:149	AGENTS.md:14	other-repository	krepi@786f3f4	-
+12	docs/proposals/krepi-extraction-blockers.md:149	docs/proposals/krepi-extraction-blockers.md:149	CONTRIBUTING.md:84-86	other-repository	krepi@786f3f4	-
+13	docs/proposals/krepi-extraction-blockers.md:159	docs/proposals/krepi-extraction-blockers.md:159	AGENTS.md:13	rule R	casxi-build@0581d0f5	-
+14	docs/proposals/krepi-extraction-blockers.md:163	docs/proposals/krepi-extraction-blockers.md:163	AGENTS.md:14	other-repository	krepi@786f3f4	-
+15	docs/proposals/krepi-extraction-blockers.md:164	docs/proposals/krepi-extraction-blockers.md:164	CONTRIBUTING.md:84-86	other-repository	krepi@786f3f4	-
+16	docs/proposals/krepi-extraction-blockers.md:168	docs/proposals/krepi-extraction-blockers.md:168	AGENTS.md:21	other-repository	krepi@786f3f4	-
+17	docs/proposals/krepi-object-abi-vm-execution.md:66	docs/proposals/krepi-object-abi-vm-execution.md:66	AGENTS.md:8	other-repository	krepi@786f3f4	-
+18	docs/proposals/krepi-object-abi-vm-execution.md:282	docs/proposals/krepi-object-abi-vm-execution.md:282	AGENTS.md:9	other-repository	krepi@786f3f4	-
+19	plans/krepi-0.1.md:236	plans/krepi-0.1-f00.md:20	AGENTS.md:18	other-repository	krepi@e823ddc	line
+20	plans/krepi-0.1.md:236	plans/krepi-0.1-f00.md:20	CONTRIBUTING.md:205–208	other-repository	krepi@e823ddc	line
+21	plans/krepi-0.1.md:236	plans/krepi-0.1-f00.md:20	CONTRIBUTING.md:31	other-repository	krepi@e823ddc	line
+22	plans/krepi-id-migration.md:579	plans/krepi-id-migration.md:579	AGENTS.md:14	other-repository	krepi@786f3f4	-
+23	plans/krepi-id-migration.md:579	plans/krepi-id-migration.md:579	CONTRIBUTING.md:84–86	other-repository	krepi@786f3f4	-
+24	plans/krepi-id-migration.md:809	plans/krepi-id-migration.md:809	plans/krepi-0.1.md:566	rule R	casxi-build@92a4736e	-
+25	plans/krepi-id-migration.md:809	plans/krepi-id-migration.md:809	plans/krepi-target-scope.md:285	rule R	casxi-build@92a4736e	-
+26	plans/krepi-id-migration.md:809	plans/krepi-id-migration.md:809	plans/krepi.md:160	rule R	casxi-build@92a4736e	-
+27	plans/krepi-id-migration.md:930	plans/krepi-id-migration.md:930	plans/kosmo-0.1.md:91	rule R	casxi-build@960cc1a8	-
+28	plans/krepi-id-migration.md:942	plans/krepi-id-migration.md:942	docs/governance/repositories.md:15	rule R	casxi-build@960cc1a8	-
+29	plans/krepi-id-migration.md:942	plans/krepi-id-migration.md:942	plans/krepi.md:248	rule R	casxi-build@960cc1a8	-
+30	plans/krepi-id-migration.md:976	plans/krepi-id-migration.md:976	docs/architecture/microkernel.md:89	rule R	casxi-build@51cefbdc	R5
+31	plans/krepi-id-migration.md:1023	plans/krepi-id-migration.md:1023	plans/krepi-0.1.md:280	rule R	casxi-build@7a76154b	-
+32	plans/krepi-id-migration.md:1030	plans/krepi-id-migration.md:1030	plans/krepi-0.1.md:262	rule R	casxi-build@7a76154b	-
+33	plans/krepi-id-migration.md:1031	plans/krepi-id-migration.md:1031	plans/krepi-0.1.md:264	rule R	casxi-build@7a76154b	-
+34	plans/krepi-id-migration.md:1032	plans/krepi-id-migration.md:1032	plans/krepi-0.1.md:398	rule R	casxi-build@7a76154b	-
+35	plans/krepi-id-migration.md:1033	plans/krepi-id-migration.md:1033	plans/krepi-0.1.md:321	rule R	casxi-build@7a76154b	-
+36	plans/krepi-id-migration.md:1034	plans/krepi-id-migration.md:1034	plans/krepi-0.1.md:282	rule R	casxi-build@7a76154b	-
+37	plans/krepi-id-migration.md:1035	plans/krepi-id-migration.md:1035	plans/krepi-0.1.md:283	rule R	casxi-build@7a76154b	-
+38	plans/krepi-id-migration.md:1036	plans/krepi-id-migration.md:1036	plans/krepi-0.1.md:265	rule R	casxi-build@7a76154b	-
+39	plans/krepi-id-migration.md:1037	plans/krepi-id-migration.md:1037	plans/krepi-0.1.md:322	rule R	casxi-build@7a76154b	-
+40	plans/krepi-id-migration.md:1038	plans/krepi-id-migration.md:1038	plans/krepi-0.1.md:278	rule R	casxi-build@7a76154b	-
+41	plans/krepi-id-migration.md:1039	plans/krepi-id-migration.md:1039	plans/krepi-0.1.md:426	rule R	casxi-build@7a76154b	-
+42	plans/krepi-id-migration.md:1067	plans/krepi-id-migration.md:1067	plans/krepi.md:13	rule R	casxi-build@f74825c9	-
+43	plans/krepi-id-migration.md:1096	plans/krepi-id-migration.md:1096	plans/krepi-0.1.md:105	rule R	casxi-build@f74825c9	-
+44	plans/krepi-id-migration.md:1096	plans/krepi-id-migration.md:1096	plans/krepi.md:10	rule R	casxi-build@f74825c9	lines
+45	plans/krepi-id-migration.md:1096	plans/krepi-id-migration.md:1096	plans/krepi.md:249	rule R	casxi-build@f74825c9	-
+46	plans/krepi-id-migration.md:1100	plans/krepi-id-migration.md:1100	plans/krepi-0.1.md:279	rule R	casxi-build@bd4f6443	-
+47	plans/krepi-id-migration.md:1106	plans/krepi-id-migration.md:1106	plans/krepi-0.1.md:414	rule R	casxi-build@bd4f6443	-
+48	plans/krepi-id-migration.md:1109	plans/krepi-id-migration.md:1109	plans/krepi-0.1.md:322	rule R	casxi-build@bd4f6443	-
+49	plans/krepi-id-migration.md:1110	plans/krepi-id-migration.md:1110	plans/krepi-0.1.md:314	rule R	casxi-build@bd4f6443	-
+50	plans/krepi-id-migration.md:1111	plans/krepi-id-migration.md:1111	plans/krepi-0.1.md:286	rule R	casxi-build@bd4f6443	-
+51	plans/krepi-id-migration.md:1112	plans/krepi-id-migration.md:1112	plans/krepi-0.1.md:319	rule R	casxi-build@bd4f6443	-
+52	plans/krepi-id-migration.md:1113	plans/krepi-id-migration.md:1113	plans/krepi-0.1.md:465	rule R	casxi-build@bd4f6443	-
+53	plans/krepi-id-migration.md:1114	plans/krepi-id-migration.md:1114	plans/krepi-0.1.md:285	rule R	casxi-build@bd4f6443	-
+54	plans/krepi-id-migration.md:1115	plans/krepi-id-migration.md:1115	plans/krepi-0.1.md:278	rule R	casxi-build@bd4f6443	-
+55	plans/krepi-id-migration.md:1144	plans/krepi-id-migration.md:1144	plans/krepi-0.1.md:230	rule R	casxi-build@0afa9fa4	-
+56	plans/krepi-id-migration.md:1155	plans/krepi-id-migration.md:1155	AGENTS.md:18	other-repository	krepi@e823ddc	-
+57	plans/krepi-id-migration.md:1155	plans/krepi-id-migration.md:1155	CONTRIBUTING.md:205–208	other-repository	krepi@e823ddc	-
+58	plans/krepi-id-migration.md:1155	plans/krepi-id-migration.md:1155	CONTRIBUTING.md:31	other-repository	krepi@e823ddc	-
+59	plans/krepi-id-migration.md:1156	plans/krepi-id-migration.md:1156	plans/krepi.md:249	rule R	casxi-build@0afa9fa4	-
+60	plans/krepi-id-migration.md:1187	plans/krepi-id-migration.md:1187	docs/governance/proof-development.md:5	rule R	casxi-build@0afa9fa4	-
+61	plans/krepi-id-migration.md:1187	plans/krepi-id-migration.md:1187	plans/krepi.md:112	rule R	casxi-build@0afa9fa4	-
+62	plans/krepi-id-migration.md:1187	plans/krepi-id-migration.md:1187	plans/krepi.md:122	rule R	casxi-build@0afa9fa4	-
+63	plans/krepi-id-migration.md:1205	plans/krepi-id-migration.md:1205	plans/krepi.md:13	rule R	casxi-build@0afa9fa4	-
+64	plans/krepi-id-migration.md:1219	plans/krepi-id-migration.md:1219	plans/krepi-0.1.md:105	rule R	casxi-build@0afa9fa4	continuation
+65	plans/krepi-id-migration.md:1270	plans/krepi-id-migration.md:1270	plans/krepi-0.1.md:248	rule R	casxi-build@a835661d	-
+66	plans/krepi-id-migration.md:1270	plans/krepi-id-migration.md:1270	plans/krepi-0.1.md:588	rule R	casxi-build@a835661d	-
+67	plans/krepi-id-migration.md:1270	plans/krepi-id-migration.md:1270	progress/projects/krepi-0.1.md:50	rule R	casxi-build@a835661d	-
+68	plans/krepi-id-migration.md:1270	plans/krepi-id-migration.md:1270	progress/projects/krepi-0.1.md:51	rule R	casxi-build@a835661d	-
+69	plans/krepi-id-migration.md:1272	plans/krepi-id-migration.md:1272	plans/krepi-0.1.md:248	rule R	casxi-build@a835661d	-
+70	plans/krepi-id-migration.md:1277	plans/krepi-id-migration.md:1277	plans/krepi-0.1.md:249	rule R	casxi-build@a835661d	-
+71	plans/krepi-id-migration.md:1277	plans/krepi-id-migration.md:1277	progress/projects/krepi-0.1.md:51	rule R	casxi-build@a835661d	-
+72	plans/krepi-id-migration.md:1278	plans/krepi-id-migration.md:1278	plans/krepi-0.1.md:588	rule R	casxi-build@a835661d	-
+73	plans/krepi-id-migration.md:1278	plans/krepi-id-migration.md:1278	progress/projects/krepi-0.1.md:50	rule R	casxi-build@a835661d	-
+74	plans/krepi-id-migration.md:1293	plans/krepi-id-migration.md:1293	plans/krepi-0.1.md:322	rule R	casxi-build@8eda80c0	-
+75	plans/krepi-id-migration.md:1302	plans/krepi-id-migration.md:1302	plans/krepi-0.1.md:414	rule R	casxi-build@8eda80c0	-
+76	plans/krepi-id-migration.md:1305	plans/krepi-id-migration.md:1305	plans/krepi-0.1.md:317	rule R	casxi-build@8eda80c0	-
+77	plans/krepi-id-migration.md:1307	plans/krepi-id-migration.md:1307	plans/krepi-0.1.md:314	rule R	casxi-build@8eda80c0	-
+78	plans/krepi-id-migration.md:1337	plans/krepi-id-migration.md:1337	plans/krepi-0.1.md:322	rule R	casxi-build@0efdb46d	-
+79	plans/krepi-id-migration.md:1357	plans/krepi-id-migration.md:1357	plans/krepi-0.1.md:282	rule R	casxi-build@0efdb46d	-
+80	plans/krepi-id-migration.md:1438	plans/krepi-id-migration.md:1438	plans/krepi-0.1.md:248	rule R	casxi-build@833f55df	-
+81	plans/krepi-id-migration.md:1574	plans/krepi-id-migration.md:1574	plans/krepi-0.1.md:399	rule R	casxi-build@3f35dfa9	-
+82	plans/krepi-id-migration.md:1585	plans/krepi-id-migration.md:1585	plans/krepi-0.1.md:400	rule R	casxi-build@3f35dfa9	-
+83	plans/krepi-id-migration.md:1586	plans/krepi-id-migration.md:1586	plans/krepi-0.1.md:264	rule R	casxi-build@3f35dfa9	-
+84	plans/krepi-id-migration.md:1587	plans/krepi-id-migration.md:1587	plans/krepi-0.1.md:415	rule R	casxi-build@3f35dfa9	-
+85	plans/krepi-id-migration.md:1765	plans/krepi-id-migration.md:1765	plans/krepi-0.1.md:264	rule R	koine@c84c93c8	-
+86	plans/krepi-id-migration.md:1780	plans/krepi-id-migration.md:1780	plans/krepi-0.1.md:402	rule R	koine@c84c93c8	-
+87	plans/krepi-id-migration.md:1809	plans/krepi-id-migration.md:1809	plans/krepi-0.1.md:231	rule R	koine@5a54760e	lines
+88	plans/krepi-id-migration.md:1836	plans/krepi-id-migration.md:1836	plans/krepi-0.1.md:264	rule R	koine@52c4a30b	-
+89	plans/krepi-id-migration.md:1851	plans/krepi-id-migration.md:1851	plans/krepi-0.1.md:388	rule R	koine@52c4a30b	-
+90	plans/krepi-id-migration.md:1877	plans/krepi-id-migration.md:1877	plans/krepi-0.1.md:403	rule R	koine@fb12d578	-
+91	plans/krepi-id-migration.md:1898	plans/krepi-id-migration.md:1898	plans/krepi-0.1.md:403	rule R	koine@fb12d578	-
+92	plans/krepi-id-migration.md:1959	plans/krepi-id-migration.md:1959	plans/krepi-0.1.md:404	rule R	koine@6eec9f38	-
+93	plans/krepi-id-migration.md:1963	plans/krepi-id-migration.md:1963	plans/krepi-0.1.md:404	rule R	koine@6eec9f38	-
+94	plans/krepi-id-migration.md:1993	plans/krepi-id-migration.md:1993	plans/krepi-0.1.md:403	rule R	koine@3580755e	-
+95	plans/krepi-id-migration.md:1997	plans/krepi-id-migration.md:1997	plans/krepi-0.1.md:403	rule R	koine@3580755e	-
+96	plans/krepi-id-migration.md:2100	plans/krepi-id-migration.md:2100	plans/krepi-0.1.md:403	rule R	koine@bbb0d442	-
+97	plans/krepi-target-scope.md:746	plans/krepi-target-scope.md:746	plans/kyto-target-scope.md:397	rule B	koine@7e444cb9	B
+98	plans/krepi-target-scope.md:747	plans/krepi-target-scope.md:747	progress/history/kosmo/2026-11-15-krepi-adr0049-notice.md:26	rule B	koine@7e444cb9	B
+99	plans/krepi-target-scope.md:768	plans/krepi-target-scope.md:768	plans/kalyx-target-scope.md:375	rule B	koine@7e444cb9	B
+100	plans/krepi-target-v0.2.md:46	plans/krepi-target-v0.2.md:46	docs/decisions/0040-krepi-child-initial-capabilities.md:71	rule B	koine@7e444cb9	B
+101	plans/krepi-target-v0.2.md:115	plans/krepi-target-v0.2.md:115	docs/research/krepi-target/ap-application-platform-services.md:587	rule R	casxi-build@a569d1be	-
+102	progress/projects/krepi-0.1.md:216	progress/projects/krepi-0.1.md:128	plans/krepi-target-scope.md:316	line-changed R	casxi-build@a835661d	line
+103	progress/projects/krepi-0.1.md:340	progress/projects/krepi-0.1.md:252	docs/architecture/kernel-formal-verification.md:118	line-changed R	casxi-build@0526af11	line
+104	progress/projects/krepi-0.1.md:340	progress/projects/krepi-0.1.md:252	plans/krepi-target-scope.md:287	R0	casxi-build@a835661d	line;R0-continuation
+105	progress/projects/krepi-0.1.md:341	progress/projects/krepi-0.1.md:253	archive/docs/architecture/multicore.md:10	rule B	koine@7e444cb9	line;B
+106	progress/projects/krepi-0.1.md:341	progress/projects/krepi-0.1.md:253	plans/krepi-target-scope.md:303	line-changed R	casxi-build@a835661d	line
+107	progress/projects/krepi-0.1.md:341	progress/projects/krepi-0.1.md:253	plans/krepi-target-v0.3.md:45	rule B	koine@7e444cb9	line;B
+108	progress/projects/krepi-0.1.md:341	progress/projects/krepi-0.1.md:253	archive/docs/architecture/multicore.md:10	rule B	koine@7e444cb9	line;B
+109	progress/projects/krepi-0.1.md:341	progress/projects/krepi-0.1.md:253	plans/krepi-target-scope.md:303	R0	casxi-build@a835661d	line;R0
+110	progress/projects/krepi-0.1.md:217	progress/projects/krepi-0.1.md:129	docs/decisions/0023-krepi-proof-gate.md:277	rule B	koine@7e444cb9	line;B
+111	progress/projects/krepi-0.1.md:224	progress/projects/krepi-0.1.md:136	plans/krepi.md:168	line-changed R	casxi-build@d87099aa	-
+112	progress/projects/krepi-0.1.md:224	progress/projects/krepi-0.1.md:136	plans/krepi.md:229	line-changed R	casxi-build@d87099aa	-
+113	progress/projects/krepi-0.1.md:224	progress/projects/krepi-0.1.md:136	plans/krepi.md:168	line-changed R	casxi-build@d87099aa	-
+114	progress/projects/krepi-0.1.md:358	progress/projects/krepi-0.1.md:270	plans/krepi-0.1.md:228	line-changed R	casxi-build@9055f3b3	line
+115	progress/projects/krepi-0.1.md:358	progress/projects/krepi-0.1.md:270	plans/krepi.md:35	line-changed R	casxi-build@9055f3b3	line
+116	progress/projects/krepi-0.1.md:359	progress/projects/krepi-0.1.md:271	plans/krepi-0.1.md:105	line-changed R	casxi-build@9055f3b3	line
+117	progress/projects/krepi-0.1.md:359	progress/projects/krepi-0.1.md:271	plans/krepi.md:10	line-changed R	casxi-build@9055f3b3	line
+118	progress/projects/krepi-0.1.md:360	progress/projects/krepi-0.1.md:272	plans/krepi.md:13	line-changed R	casxi-build@9055f3b3	line
+119	progress/projects/krepi-0.1.md:225	progress/projects/krepi-0.1.md:137	plans/krepi-target-scope.md:296	line-changed R	casxi-build@a835661d	line
+120	progress/projects/krepi-0.1.md:364	progress/projects/krepi-0.1.md:276	plans/krepi-0.1.md:116	R0	koine@141df5b0	line;R0-first-parent
+121	progress/projects/krepi-0.1.md:364	progress/projects/krepi-0.1.md:276	plans/krepi-target-scope.md:299	line-changed R	casxi-build@a835661d	line
+122	progress/projects/krepi-0.1.md:367	progress/projects/krepi-0.1.md:279	archive/progress/history/system/2026-10-13-glibc-native-configuration.md:32	rule B	koine@7e444cb9	line;B
+123	progress/projects/krepi-0.1.md:367	progress/projects/krepi-0.1.md:279	archive/progress/history/system/2026-10-15-glibc-linux-layer-decisions.md:7	rule B	koine@7e444cb9	line;B
+124	progress/projects/krepi-0.1.md:367	progress/projects/krepi-0.1.md:279	plans/krepi-target-scope.md:334	line-changed R	casxi-build@a835661d	line
+125	progress/projects/krepi-0.1.md:374	progress/projects/krepi-0.1.md:286	CONTRIBUTING.md:121–124	other-repository	krepi@e88909c	line
+126	progress/projects/krepi-0.1.md:376	progress/projects/krepi-0.1.md:288	plans/krepi-target-scope.md:293	line-changed R	casxi-build@a835661d	line
+127	progress/projects/krepi-0.1.md:377	progress/projects/krepi-0.1.md:289	plans/krepi-target-scope.md:293	line-changed R	casxi-build@a835661d	line
+128	progress/projects/krepi-0.1.md:381	progress/projects/krepi-0.1.md:293	AGENTS.md:4	other-repository	krepi@8fe0bee	line
+129	progress/projects/krepi-0.1.md:381	progress/projects/krepi-0.1.md:293	README.md:138	other-repository	krepi@8fe0bee	line
+130	progress/projects/krepi-0.1.md:227	progress/projects/krepi-0.1.md:139	docs/architecture/standard-library-support.md:73	line-changed R	casxi-build@bf2106d1	line
+131	progress/projects/krepi-0.1.md:392	progress/projects/krepi-0.1.md:304	plans/krepi-0.1.md:229	line-changed R	casxi-build@512bccf3	line
+132	progress/projects/krepi-0.1.md:392	progress/projects/krepi-0.1.md:304	plans/krepi.md:117	line-changed R	casxi-build@512bccf3	line
+133	progress/projects/krepi-0.1.md:394	progress/projects/krepi-0.1.md:306	plans/krepi.md:10	line-changed R	casxi-build@512bccf3	line
+134	progress/projects/krepi-0.1.md:398	progress/projects/krepi-0.1.md:310	plans/krepi-target-scope.md:313	line-changed R	casxi-build@a835661d	line
+135	progress/projects/krepi-0.1.md:231	progress/projects/krepi-0.1.md:143	plans/krepi-target-scope.md:157	line-changed R	casxi-build@2876c7bd	line
+136	progress/projects/krepi-0.1.md:400	progress/projects/krepi-0.1.md:312	plans/krepi-target-scope.md:151	line-changed R	casxi-build@36ac4957	line
+137	progress/projects/krepi-0.1.md:410	progress/projects/krepi-0.1.md:322	plans/krepi-target-scope.md:285	line-changed R	casxi-build@7a76154b	line
+138	progress/projects/krepi-0.1.md:442	progress/projects/krepi-0.1.md:354	plans/krepi-0.1.md:230	line-changed R	casxi-build@45d77a8f	line
+139	progress/projects/krepi-0.1.md:442	progress/projects/krepi-0.1.md:354	plans/krepi-target-scope.md:319	line-changed R	casxi-build@45d77a8f	line
+140	progress/projects/krepi-0.1.md:454	progress/projects/krepi-0.1.md:366	docs/architecture/hardware-platform.md:33	line-changed R	casxi-build@9ad4358d	line
+141	progress/projects/krepi-0.1.md:464	progress/projects/krepi-0.1.md:376	plans/krepi-target-v0.2.md:26	rule B	koine@7e444cb9	line;B
+142	progress/projects/krepi-0.1.md:285	progress/projects/krepi-0.1.md:197	README.md:27–38	other-repository	krepi@61d38d3	line
+143	progress/projects/krepi-0.1.md:322	progress/projects/krepi-0.1.md:234	plans/krepi-0.1.md:239	line-changed R	casxi-build@0532da58	line
+144	progress/projects/krepi-0.1.md:323	progress/projects/krepi-0.1.md:235	plans/krepi-target-scope.md:151	line-changed R	casxi-build@0532da58	line
+145	progress/projects/krepi-0.1.md:325	progress/projects/krepi-0.1.md:237	plans/krepi-target-scope.md:361	R0	casxi-build@9754a38b	line;R0
+146	progress/projects/krepi-0.1.md:326	progress/projects/krepi-0.1.md:238	plans/krepi-0.1.md:280	line-changed R	casxi-build@0532da58	line
+147	progress/projects/krepi-0.1.md:327	progress/projects/krepi-0.1.md:239	plans/krepi-0.1.md:134	R0	casxi-build@e2226803	line;R0
+148	progress/projects/krepi-0.1.md:329	progress/projects/krepi-0.1.md:241	plans/krepi-0.1.md:131	rule B	koine@7e444cb9	line;B
+149	progress/projects/krepi-0.1.md:332	progress/projects/krepi-0.1.md:244	plans/krepi-0.1.md:264	line-changed R	casxi-build@0532da58	line
+150	progress/projects/krepi-0.1.md:333	progress/projects/krepi-0.1.md:245	plans/krepi-0.1.md:378	R0	casxi-build@e2226803	line;R0
+151	progress/projects/krepi-0.1.md:335	progress/projects/krepi-0.1.md:247	AGENTS.md:9	other-repository	krepi@786f3f4	line
+152	progress/projects/krepi-0.1.md:336	progress/projects/krepi-0.1.md:248	docs/architecture/application-platform.md:24	line-changed R	casxi-build@0532da58	line
+153	progress/projects/krepi-0.1.md:337	progress/projects/krepi-0.1.md:249	docs/architecture/kernel-formal-verification.md:90	line-changed R	casxi-build@0526af11	line
+154	progress/projects/krepi-0.1.md:338	progress/projects/krepi-0.1.md:250	docs/architecture/application-platform.md:21	line-changed R	casxi-build@0532da58	line
+155	progress/projects/krepi-0.1.md:338	progress/projects/krepi-0.1.md:250	docs/architecture/microkernel.md:99	R0	casxi-build@51cefbdc	line;R0
+156	progress/projects/krepi-0.1.md:338	progress/projects/krepi-0.1.md:250	docs/architecture/overview.md:13	line-changed R	casxi-build@0532da58	line
+157	progress/projects/krepi-0.1.md:339	progress/projects/krepi-0.1.md:251	docs/architecture/cas-system-codesign.md:56	line-changed R	casxi-build@0532da58	line
+158	progress/projects/krepi-0.1.md:339	progress/projects/krepi-0.1.md:251	plans/krepi-target-scope.md:282	R0	casxi-build@0526af11	line;R0
+159	progress/projects/krepi-0.1.md:342	progress/projects/krepi-0.1.md:254	plans/krepi-0.1.md:279	R0	casxi-build@0526af11	line;R0
+160	progress/projects/krepi-0.1.md:343	progress/projects/krepi-0.1.md:255	plans/krepi-0.1.md:428	line-changed R	casxi-build@44fdd585	line
+161	progress/projects/krepi-0.1.md:357	progress/projects/krepi-0.1.md:269	README.md:116	other-repository	krepi@73b8aaa	line
+162	progress/projects/krepi-0.1.md:361	progress/projects/krepi-0.1.md:273	plans/krepi-0.1.md:264	line-changed R	casxi-build@92a4736e	line
+163	progress/projects/krepi-0.1.md:362	progress/projects/krepi-0.1.md:274	plans/krepi-0.1.md:265	line-changed R	koine@a84a4c3a	line;lines;new line-changed
+164	progress/projects/krepi-0.1.md:366	progress/projects/krepi-0.1.md:278	plans/krepi-0.1.md:246	line-changed R	casxi-build@0532da58	line
+165	progress/projects/krepi-0.1.md:366	progress/projects/krepi-0.1.md:278	plans/krepi-target-scope.md:328	R0	casxi-build@51cefbdc	line;R0
+166	progress/projects/krepi-0.1.md:371	progress/projects/krepi-0.1.md:283	docs/architecture/cas-system-codesign.md:45	line-changed R	casxi-build@864a4a6e	line
+167	progress/projects/krepi-0.1.md:371	progress/projects/krepi-0.1.md:283	plans/krepi-target-scope.md:285	line-changed R	casxi-build@bf2106d1	line
+168	progress/projects/krepi-0.1.md:375	progress/projects/krepi-0.1.md:287	docs/architecture/microkernel.md:45	R0	casxi-build@960cc1a8	line;R0
+169	progress/projects/krepi-0.1.md:375	progress/projects/krepi-0.1.md:287	plans/kosmo-0.1.md:9	R0	casxi-build@960cc1a8	line;R0
+170	progress/projects/krepi-0.1.md:375	progress/projects/krepi-0.1.md:287	plans/kosmo-target-scope.md:29	R0	casxi-build@960cc1a8	line;R0
+171	progress/projects/krepi-0.1.md:375	progress/projects/krepi-0.1.md:287	plans/kosmo.md:96	R0	casxi-build@960cc1a8	line;R0
+172	progress/projects/krepi-0.1.md:375	progress/projects/krepi-0.1.md:287	plans/krepi-target-scope.md:91	R0	casxi-build@960cc1a8	line;R0
+173	progress/projects/krepi-0.1.md:384	progress/projects/krepi-0.1.md:296	docs/architecture/interfaces.md:32	R0	casxi-build@bf2106d1	line;R0
+174	progress/projects/krepi-0.1.md:385	progress/projects/krepi-0.1.md:297	docs/architecture/interfaces.md:72	R0	casxi-build@bf2106d1	line;R0
+175	progress/projects/krepi-0.1.md:386	progress/projects/krepi-0.1.md:298	docs/architecture/microkernel.md:95	R0	casxi-build@bf2106d1	line;R0
+176	progress/projects/krepi-0.1.md:387	progress/projects/krepi-0.1.md:299	docs/architecture/microkernel.md:121	R0	casxi-build@bf2106d1	line;R0
+177	progress/projects/krepi-0.1.md:388	progress/projects/krepi-0.1.md:300	plans/krepi-target-scope.md:122	line-changed R	casxi-build@bf2106d1	line
+178	progress/projects/krepi-0.1.md:388	progress/projects/krepi-0.1.md:300	plans/krepi-target-scope.md:129	line-changed R	casxi-build@35e390a4	line
+179	progress/projects/krepi-0.1.md:395	progress/projects/krepi-0.1.md:307	plans/krepi-0.1.md:280	line-changed R	casxi-build@fb262b1e	line
+180	progress/projects/krepi-0.1.md:396	progress/projects/krepi-0.1.md:308	archive/progress/history/system/pi5.md:157	rule B	koine@7e444cb9	line;B
+181	progress/projects/krepi-0.1.md:396	progress/projects/krepi-0.1.md:308	plans/krepi-0.1.md:264	line-changed R	casxi-build@fb262b1e	line
+182	progress/projects/krepi-0.1.md:397	progress/projects/krepi-0.1.md:309	plans/krepi-0.1.md:399	line-changed R	casxi-build@44fdd585	line
+183	progress/projects/krepi-0.1.md:397	progress/projects/krepi-0.1.md:309	plans/krepi-target-scope.md:320	line-changed R	casxi-build@a835661d	line
+184	progress/projects/krepi-0.1.md:397	progress/projects/krepi-0.1.md:309	plans/krepi-target-v0.6.md:51	rule B	koine@7e444cb9	line;B
+185	progress/projects/krepi-0.1.md:399	progress/projects/krepi-0.1.md:311	plans/krepi-target-scope.md:152	line-changed R	casxi-build@fb262b1e	line
+186	progress/projects/krepi-0.1.md:399	progress/projects/krepi-0.1.md:311	plans/krepi-target-scope.md:159	line-changed R	casxi-build@35e390a4	line
+187	progress/projects/krepi-0.1.md:407	progress/projects/krepi-0.1.md:319	plans/krepi-0.1.md:279	line-changed R	casxi-build@0532da58	line
+188	progress/projects/krepi-0.1.md:408	progress/projects/krepi-0.1.md:320	plans/krepi-0.1.md:280	line-changed R	koine@a84a4c3a	line;lines;new line-changed
+189	progress/projects/krepi-0.1.md:413	progress/projects/krepi-0.1.md:325	plans/krepi-0.1.md:322	line-changed R	casxi-build@0532da58	line
+190	progress/projects/krepi-0.1.md:414	progress/projects/krepi-0.1.md:326	plans/krepi-0.1.md:380	line-changed R	casxi-build@0532da58	line
+191	progress/projects/krepi-0.1.md:416	progress/projects/krepi-0.1.md:328	docs/decisions/0023-krepi-proof-gate.md:265	line-changed R	casxi-build@7dcf99a0	line
+192	progress/projects/krepi-0.1.md:416	progress/projects/krepi-0.1.md:328	plans/krepi-0.1.md:381	line-changed R	casxi-build@7dcf99a0	line
+193	progress/projects/krepi-0.1.md:417	progress/projects/krepi-0.1.md:329	plans/krepi-0.1.md:399	line-changed R	casxi-build@44fdd585	line
+194	progress/projects/krepi-0.1.md:432	progress/projects/krepi-0.1.md:344	plans/krepi-0.1.md:364	line-changed R	casxi-build@0532da58	line
+195	progress/projects/krepi-0.1.md:432	progress/projects/krepi-0.1.md:344	plans/kyto-0.1.md:79	R0	casxi-build@a835661d	line;R0
+196	progress/projects/krepi-0.1.md:441	progress/projects/krepi-0.1.md:353	plans/krepi-0.1.md:230	line-changed R	casxi-build@f0b5f3e0	line
+197	progress/projects/krepi-0.1.md:443	progress/projects/krepi-0.1.md:355	plans/krepi-0.1.md:400	line-changed R	casxi-build@44fdd585	line
+198	progress/projects/krepi-0.1.md:445	progress/projects/krepi-0.1.md:357	docs/governance/proof-development.md:109	line-changed R	casxi-build@4a273405	line
+199	progress/projects/krepi-0.1.md:450	progress/projects/krepi-0.1.md:362	plans/krepi-id-migration.md:924	line-changed R	casxi-build@d17f651c	line
+200	plans/krepi-id-migration.md:942	plans/krepi-id-migration.md:942	plans/kyma-0.1.md:60	DD-138	casxi-build@960cc1a8	-

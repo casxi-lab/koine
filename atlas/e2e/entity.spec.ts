@@ -167,10 +167,11 @@ test('ADR relation graph shows the neighbourhood with a legend', async ({ page }
 
 test('the stage plan keeps its tables short: clamped cells, own scroll box, row expands', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto(entityPath('plans/krepi-0.1.md'));
+  // The longest milestone page of the krepi 0.1 plan (split by milestone, ADR-0066): its task rows are the dense ones.
+  await page.goto(entityPath('plans/krepi-0.1-v00.md'));
   await settle(page);
   await expect(page.locator('main .md table').first()).toBeVisible();
-  // The plan is 676 lines of dense text; unclamped, its task rows alone made the page ~87,000 px tall.
+  // The plan was 676 lines of dense text; unclamped, its task rows alone made the page ~87,000 px tall.
   const tallest = (await page.evaluate(`Math.max(...[...document.querySelectorAll('main .md tr')].map(r => r.getBoundingClientRect().height))`)) as number;
   expect(tallest, 'tallest table row').toBeLessThan(340);
   const height = (await page.evaluate('document.documentElement.scrollHeight')) as number;
@@ -187,7 +188,8 @@ test('the stage plan keeps its tables short: clamped cells, own scroll box, row 
 test('a highlighted source line opens its row and scrolls to it', async ({ page }) => {
   const task = core().entities.find(e => e.id === 'krepi/0.1/F03/T07');
   test.skip(!task?.src?.line, 'task without a source line');
-  await page.goto(`${entityPath('plans/krepi-0.1.md')}?lines=${task!.src!.line}`);
+  // The task row is on its milestone page since the split (plans/krepi-0.1-f03.md), the document its source names.
+  await page.goto(`${entityPath(task!.src!.path)}?lines=${task!.src!.line}`);
   await settle(page);
   const hl = page.locator('main .md tr.md-hl').first();
   await expect(hl).toBeInViewport();
@@ -336,15 +338,16 @@ test('long documents stay responsive under 4× CPU throttling', async ({ page, c
   test.skip(isMobile, 'one run is enough (Chromium CPU throttling)');
   test.setTimeout(120_000);
   // ux-mobile-6: on this dev server the krepi plan had a 3 s long task and ADR-0037 one of 5.5 s
-  // before the documents mounted progressively. The bound is loose (shared machines); it catches a
-  // return to whole-document rendering, not small regressions.
+  // before the documents mounted progressively; since the plan's split by milestone the krepi target
+  // scope stands in for it. The bound is loose (shared machines); it catches a return to
+  // whole-document rendering, not small regressions.
   await page.goto('/');
   await settle(page);
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.addInitScript(`window.__longTasks = [];
     new PerformanceObserver(l => { for (const e of l.getEntries()) window.__longTasks.push(e.duration); }).observe({ type: 'longtask', buffered: true });`);
-  for (const id of ['plans/krepi-0.1.md', 'ADR-0037']) {
+  for (const id of ['plans/krepi-target-scope.md', 'ADR-0037']) {
     await page.goto(entityPath(id));
     await expect(page.locator('main .md').first()).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(3000);

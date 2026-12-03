@@ -1,0 +1,22 @@
+# krepi/0.1/F05 原生 SDK 与静态运行时
+
+[krepi 0.1 阶段里程碑](krepi-0.1.md) 的里程碑页；阶段门、共用判据、依赖、取消的任务与推进队列见该页。
+
+搬运 CRT、newlib sysroot 配方与 Rust target 补丁，交付可重建的 SDK 包，让 Rust std、C 与 C++ 的静态切片程序经常驻 root 在 QEMU 与 Pi 5 运行。常驻 root 与内核机制（抢占、预算耗尽、退出与强杀、服务重启、UART10 的 EL0 驱动）经 HIL 在 Pi 5 验收（`krepi/0.1/F05/T02`）。线程与 glibc 不在本阶段（OD-K04）。
+
+**退出条件：** 本节 3 个任务全部 COMPLETE。
+
+**关闭的需求：** DR26（newlib libm 的弱符号与重复 `frexpl` 成员）、DR27（CRT 的 16 KiB break 上限与 C++ sysroot 的可重建性）。部分关闭：
+- CAP-22（Rust std、C 与 C++ 的静态切片）；
+- IF-10（SDK 包）；
+- IF-18（Pi 5 上冷启动不读串口进入常驻 root、服务就绪与崩溃后重启，`krepi/0.1/F05/T02`）；
+- IF-19（Pi 5 UART10 的 EL0 驱动经授权运行，`krepi/0.1/F05/T02`；其余设备在目标全集 0.2「设备权限、输入与显示」）；
+- IF-21 第 1、2、4–7 项。第 2 项只含进程的 SDK 部分，新进程默认 FPCR 的内核部分在 `krepi/0.1/F03/T06`，线程部分在目标全集 0.2。第 4 项只含装载拒绝，按线程的部分在 0.2「线程化运行时、熵与挂钟」，插件在 0.4「glibc 与动态装载」。第 3 项的单核进程切片在 `krepi/0.1/F03/T06`，余部在目标全集 0.2 的线程、上调与 SMP 条目，以及 0.4「原生 POSIX/GNU」。第 8 项在 0.2「R04 交互闭环」，第 9 项在 0.2「并行作业，Python 与 Lean 首样例」，逐项见 [IF-21 的九项要求](krepi-target-scope.md#if-21-浮点环境的九项要求)。第 5、6 项的反汇编检查在 `krepi/0.1/F06/T01`；
+- DR29（SDK 包的许可声明）；
+- DR33（IF-21 的上述各项）。
+
+| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
+| --- | --- | --- | --- | --- | --- |
+| krepi/0.1/F05/T00 | krepi 的 CRT、应用入口与可重建的 SDK 包：搬运 CRT、newlib sysroot 配方与 Rust target 补丁；IF-21 第 1 项、第 2 与第 4 项的 SDK 部分、第 5–7 项（承接 `system/M07/T01`、`system/M07/T05`）；功能文档按共用判据 FD | `krepi/0.1/F04/T02`、`krepi/0.1/F04/T03`、`krepi/0.1/F04/T05`、`krepi/0.1/F03/T06` | D1：SDK 清单冻结（target、链接脚本、CRT，C、C++ 与 Rust 三种 sysroot 的文件与摘要，宿主工具与目标产物分列，每行记版本、来源与许可），内容从 legacy `src/crt`、sysroot 配方与 Rust target 补丁搬运并附移植记录；clang 与 rustc 各按工具链清单记一行信任根。D2：三个 sysroot 从固定源码在两个干净目录重建，逐字节一致（含调试路径前缀映射，DR27）。D3：经 EL0 子进程创建调用装载的静态 ELF 收到参数、环境与栈，堆由 VM 对象提供，不再使用固定的 16 KiB break（DR27）；正常退出与立即退出经 `krepi/0.1/F04/T05` 的 exit 完成，资源回到基线；Rust std 的 abort 路径（panic 为 abort）以 `krepi/0.1/F04/T05` 契约写定的终止原因结束（1 例）；QEMU PASS。D4：IF-21 各一条可执行检查：硬浮点与硬件 FMA（第 1 项）；EL0 读到的初始 FPCR 等于默认值（第 2 项的 SDK 部分；内核部分在 `krepi/0.1/F03/T06`），不接受加载时开启 flush-to-zero 的对象（第 4 项的装载拒绝）；没有改变浮点代码生成的选项，sysroot 不提供 fma 与 sqrt 符号（第 5、6 项的工具链与库部分）；目标契约记录浮点特性、初始 FPCR 与工具链版本（第 7 项）。D5：newlib libm 的弱符号与重复 `frexpl` 成员的处理随配方搬运，有一条链接检查（DR26）；SDK 包由 `cargo xtask` 子命令生成，随包带许可声明，写明 krepi 部分为 MIT、第三方组件逐项写原许可（DR29）；Rust sysroot 的 Unicode-3.0 声明有一条检查。D6：内核前提（装载、初始寄存器与 FPCR）写进 `docs/domains/runtime-sdk` 下组件 `contract.md`，按共用判据 OP 登记为 OPEN，承接目标全集 0.2「证明：上下文、用户拷贝与私有 VM」。 | 线程、pthread 与动态 TLS（目标全集 0.2「线程化运行时、熵与挂钟」）；glibc 与动态链接（目标全集 0.4「glibc 与动态装载」）；Go 与 C++ 异常（目标全集 0.4「完整 C++、Go 与上游门」）；Pi 5 运行（`krepi/0.1/F05/T01`）；内核的默认 FPCR（`krepi/0.1/F03/T06`） | M；≤4 PR |
+| krepi/0.1/F05/T01 | Rust std、C、C++ 切片程序经 krepi 常驻 root 在 QEMU 与 Pi 5 的运行收据（承接 `system/M07/T02`）；功能文档按共用判据 FD | `krepi/0.1/F05/T00`、`krepi/0.1/F05/T02`、`krepi/0.1/F04/T01`、`krepi/0.1/F02/T02` | D1：冻结切片清单：3 个程序、≤40 个 API 名（开工记录列出，含所选 libm 函数名：Rust std 集合、输出、文件与时间，C 分配、数学、格式化与文件，C++ 容器与析构），每项有对应测试。Rust std 部分包括串口 CAS 程序用到的接口：`env::args_os` 与 `OsString::into_string`；从 `main` 返回的 `process::ExitCode`；`io::stdin` 与 `IsTerminal::is_terminal`；`Stdin::lock`、`BufRead::fill_buf` 与 `consume`（读到 0 字节即 EOF）；`stdout`、`stderr` 的 `lock`、`write!` 与 `flush`；`time::Instant::now`（经 CNTVCT_EL0）。开工时先对照 kalyx 的非测试代码核对一次这些接口（`krepi/0.1/F04/T07` 已锁定提交时用该提交，还没锁定时用开工当日 kalyx main 的提交），所用提交写入开工记录。D2：三个程序经常驻 root 装载，不经串口诊断，在 QEMU 运行，完成文件服务与流服务往返，退出后服务端资源计数回到基线。D3：D2 所用的同一份 CI 制品镜像（按 SHA-256 取用）经 HIL 在 Pi 5 冷启动 3 次，运行 D2 的三个程序；结果与 QEMU 分列；收据引用版本登记表行。D4：D2 与 D3 的负载加入 HIL 回归清单。D5：V：无（不新增内核入口）。 | 线程（目标全集 0.2「线程化运行时、熵与挂钟」）；C++ 异常与 iostream、上游测试套件（目标全集 0.4「完整 C++、Go 与上游门」）；清单外 libm 与 glibc（目标全集 0.4「glibc 与动态装载」）；常驻 root 的 Pi 5 运行（`krepi/0.1/F05/T02`）；CAS std 接口的最终核对（`krepi/0.1/F06/T01`） | M；≤3 PR |
+| krepi/0.1/F05/T02 | 常驻 root 与内核机制在 Pi 5 上的 HIL 负载与收据：同一 CI 制品镜像冷启动进入常驻 root，抢占与预算耗尽，exit 与强杀，服务崩溃后重启，以及 UART10 的 EL0 驱动；功能文档按共用判据 FD | `krepi/0.1/F04/T01`、`krepi/0.1/F04/T05`、`krepi/0.1/F04/T06`、`krepi/0.1/F03/T04`、`krepi/0.1/F02/T02`、`krepi/0.1/F00/T04` | D1：同一镜像（按 CI 摘要取用）经 HIL 冷启动 3 次，全程无串口输入进入 root；收据显示第一个串口字节之前已进入 root；四个服务按拓扑就绪，块服务按 `krepi/0.1/F04/T01` D4 报告无设备状态。D2：按 Pi 5 的平台参数（`krepi/0.1/F03/T04` 写进契约的时间片与补充周期）做抢占与预算耗尽，各 1 例。D3：经 `krepi/0.1/F04/T05` 的 exit 与强杀各 1 例，页、endpoint、notification、capability、ASID 计数回到基线。D4：服务崩溃后按 `krepi/0.1/F04/T01` 的退避表重启（1 例），退避计时用注入的时间源或平台参数（DR45）。D5：UART10 的 EL0 驱动经 `krepi/0.1/F04/T06` 的授权回显，冷启动 3 次；UART 租用期间内核控制台停用，释放后恢复（1 例）。D6：D1、D5 用该板的默认镜像，D2–D4 用 CI 的测试构建镜像，两者都按 SHA-256 取用，收据记录所用镜像的摘要并引用版本登记表行；D1–D5 的负载加入 HIL 回归清单；V：无（不新增内核入口）。 | 切片程序（`krepi/0.1/F05/T01`）；Pi 5 应急栈探针（`krepi/0.1/F04/T09`） | M；≤4 PR |
