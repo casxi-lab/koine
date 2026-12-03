@@ -13,7 +13,7 @@
 | koine/0.2/G00 | COMPLETE | PASS | 复核与写法（决策）；3 个任务；T00–T02 COMPLETE |
 | koine/0.2/G01 | COMPLETE | PASS | 状态页的去重与引文的改指；1 个任务；T00 COMPLETE |
 | koine/0.2/A00 | COMPLETE | PASS | 门；2 个任务；T00、T01 COMPLETE |
-| koine/0.2/A01 | IN PROGRESS | NOT RUN | 修复与预留；4 个任务；T00、T01、T03 COMPLETE |
+| koine/0.2/A01 | COMPLETE | PASS | 修复与预留；4 个任务；T00–T03 COMPLETE |
 | koine/0.2/C00 | COMPLETE | PASS | 大页面的拆分；1 个任务；T00 COMPLETE |
 
 ## 任务
@@ -28,13 +28,13 @@
 | koine/0.2/A00/T01 | COMPLETE | PASS | [开工](../history/koine/2026-11-28-a00-t01-start.md)；[批 1](../history/koine/2026-11-28-a00-t01-batch1.md) 勾选 D3、D4；[批 2](../history/koine/2026-11-28-a00-t01-batch2.md) 勾选 D5、D6，处置 DD-142；[关闭](../history/koine/2026-11-28-a00-t01-close.md) 勾选 D1、D2，登记 DD-160；预算 ≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.2/A01/T00 | COMPLETE | PASS | [开工](../history/koine/2026-11-30-a01-t00-start.md)；[批 1](../history/koine/2026-11-30-a01-t00-batch1.md) 勾选 D1–D4；[批 2](../history/koine/2026-11-30-a01-t00-batch2.md) 勾选 D5、D6；[关闭](../history/koine/2026-12-01-a01-t00-close.md)；登记 DD-161、DD-163、DD-165；预算 ≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.2/A01/T01 | COMPLETE | PASS | [开工](../history/koine/2026-12-01-a01-t01-start.md)（纳入 0.1 的 DD-96、DD-108、DD-109，本页 DD-144、DD-145）；[批 1](../history/koine/2026-12-01-a01-t01-batch1.md) 勾选 D1–D3；[批 2](../history/koine/2026-12-01-a01-t01-batch2.md) 勾选 D4、D5；[关闭](../history/koine/2026-12-01-a01-t01-close.md)；预算 M，≤2 个 `atlas/` 的 PR，用 2 |
-| koine/0.2/A01/T02 | PLANNED | NOT RUN | 预留，已处置 3 项；[开工](../history/koine/2026-12-02-a01-t02-start.md)、[批 1](../history/koine/2026-12-02-a01-t02-batch1.md)（DD-176）、[批 2](../history/koine/2026-12-02-a01-t02-batch2.md)（DD-174）、[批 3](../history/koine/2026-12-02-a01-t02-batch3.md)（DD-175）；预算 L，≤6 个 `atlas/` 的 PR，用 3 |
+| koine/0.2/A01/T02 | COMPLETE | PASS | 预留，已处置 3 项；D1–D5 各 3/3；[开工](../history/koine/2026-12-02-a01-t02-start.md)；批 [1](../history/koine/2026-12-02-a01-t02-batch1.md)–[3](../history/koine/2026-12-02-a01-t02-batch3.md)、[关闭](../history/koine/2026-12-02-a01-t02-close.md)；`atlas/` 的 PR 用 3/6 |
 | koine/0.2/A01/T03 | COMPLETE | PASS | [开工](../history/koine/2026-12-01-a01-t03-start.md)（负责人指定与 `koine/0.2/A01/T01` 同时开工，OD-D136；纳入 DD-117；D2 选搜索文本加预算，OD-D139）；[批 1](../history/koine/2026-12-01-a01-t03-batch1.md) 勾选 D1–D5，登记 DD-171；[关闭](../history/koine/2026-12-01-a01-t03-close.md)（OD-D147）；预算 S，1 个 `atlas/` 的 PR，用 1 |
 | koine/0.2/C00/T00 | COMPLETE | PASS | [开工](../history/koine/2026-12-02-c00-t00-start.md)；[停止](../history/koine/2026-12-02-c00-t00-stop.md)；[计划变更](../history/koine/2026-12-02-c00-t00-plan-change.md)；[批 2](../history/koine/2026-12-02-c00-t00-batch2.md) 勾选 D1–D6；[关闭](../history/koine/2026-12-02-c00-t00-close.md)；预算 S，1 个 `atlas/` 的 PR，用 1 |
 
 ## 下一步
 
-按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，两条线都没有可执行的条目：G/C 线的任务都已 COMPLETE，A 线的预留行 `koine/0.2/A01/T02` 没有 OPEN 的承接行、已满足共用判据 SR 的关闭条件，关闭另写记录，之后是 0.2 阶段门。
+按 [推进队列](../../plans/koine-0.2.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，0.2 的 11 个任务都已 COMPLETE，两条线都没有条目，接下来是 0.2 阶段门。
 
 ## 待负责人决定
 
@@ -141,6 +141,9 @@
 | OD-D160 | 2026-12-02 | `koine/0.2/A01/T02` 的三个条目合并、homelab 换镜像之后以问题工具问（2026-12-02T23:15Z），选推荐项：`koine/0.2/C00/T00` 批 2（批 1 的重跑，唯一的 `atlas/` 的 PR）用作者 1 + 审查 2，两名审查同时审、一名管代码一名管页面，任一名提交改正时另加核对 1；通过之后由会话合并（另一项为“作者 1 + 审查 1，改正时加核对 1”） | [批 2](../history/koine/2026-12-02-c00-t00-batch2.md#负责人的决定) |
 | OD-D161 | 2026-12-02 | 负责人说能直接合并就合并完再交接之后以问题工具问（2026-12-02T23:26Z），选推荐项：`koine/0.2/C00/T00` 批 2 不照 D6 (c) 等约 24 小时，审查与 CI 通过即合并；条件是 krepi 线同意时提的：开 PR 时告知并附拆后的页与批次记录，krepi 没有回“先等”、没有开着的 koine 记录 PR；之后写关闭记录、交接（另一项为“照 24 小时办”） | [批 2](../history/koine/2026-12-02-c00-t00-batch2.md#负责人的决定) |
 | OD-D162 | 2026-12-02 | `koine/0.2/C00/T00` 批 2 两名审查之后以问题工具问（2026-12-03T02:57Z），选推荐项：代码审查 R2（`atlas/` 的端到端测试在 Node 26 上 vite 开发服务器在 V8 中 abort，之后每个用例都是 `ERR_CONNECTION_REFUSED`，失败清单无效）登记为发现 DD-177，承接“—”，随该批的改正提交登记，不改代码（另一项为“只在批次记录中写一句”） | [批 2](../history/koine/2026-12-02-c00-t00-batch2.md#负责人的决定) |
+| OD-D163 | 2026-12-02 | `koine/0.2/C00/T00` 关闭之后以问题工具一次问三题（2026-12-03T05:27Z 前后），本题选推荐项：预留行 `koine/0.2/A01/T02` 的关闭记录现在写，会话写并自审，同 0.1 的 `koine/0.1/A02/T01`（OD-D67）（另两项为“现在写，加 1 名审查”“本窗口到此”） | [A01/T02 关闭](../history/koine/2026-12-02-a01-t02-close.md#负责人的决定) |
+| OD-D164 | 2026-12-02 | 同一次问，选推荐项：`koine/0.2/A01/T02` 的关闭记录合并之后，协调会话核对 0.2 阶段门第 1–7 项（只核对已有收据，另做门规定的第 2 项回放与第 3 项规则集回读），写检查点记录；七项都满足后再请负责人授权打 `v0.2.0`，有不满足的就停下报告（另一项为“阶段门留到下个窗口”） | [A01/T02 关闭](../history/koine/2026-12-02-a01-t02-close.md#负责人的决定) |
+| OD-D165 | 2026-12-02 | 同一次问，选推荐项：现在把 homelab 的 atlas 镜像换到 `5086bc14` 发布的那一份（`sha256:33a963f0…`，含 koine#829 与 koine#832），照 OD-D154 的做法，合并前经负责人批准，在 homelab-build 记录（另两项为“阶段门之后再换”“暂不换”） | [A01/T02 关闭](../history/koine/2026-12-02-a01-t02-close.md#负责人的决定) |
 
 ## 发现登记
 
