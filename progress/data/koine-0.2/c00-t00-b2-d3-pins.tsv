@@ -102,7 +102,7 @@ item	location_b	location	cited	basis	written	change
 101	plans/krepi-target-v0.2.md:115	plans/krepi-target-v0.2.md:115	docs/research/krepi-target/ap-application-platform-services.md:587	rule R	casxi-build@a569d1be	-
 102	progress/projects/krepi-0.1.md:216	progress/projects/krepi-0.1.md:128	plans/krepi-target-scope.md:316	line-changed R	casxi-build@a835661d	line
 103	progress/projects/krepi-0.1.md:340	progress/projects/krepi-0.1.md:252	docs/architecture/kernel-formal-verification.md:118	line-changed R	casxi-build@0526af11	line
-104	progress/projects/krepi-0.1.md:340	progress/projects/krepi-0.1.md:252	plans/krepi-target-scope.md:287	line-changed R	casxi-build@51cefbdc	line
+104	progress/projects/krepi-0.1.md:340	progress/projects/krepi-0.1.md:252	plans/krepi-target-scope.md:287	R0	casxi-build@a835661d	line;R0-continuation
 105	progress/projects/krepi-0.1.md:341	progress/projects/krepi-0.1.md:253	archive/docs/architecture/multicore.md:10	rule B	koine@7e444cb9	line;B
 106	progress/projects/krepi-0.1.md:341	progress/projects/krepi-0.1.md:253	plans/krepi-target-scope.md:303	line-changed R	casxi-build@a835661d	line
 107	progress/projects/krepi-0.1.md:341	progress/projects/krepi-0.1.md:253	plans/krepi-target-v0.3.md:45	rule B	koine@7e444cb9	line;B
@@ -118,7 +118,7 @@ item	location_b	location	cited	basis	written	change
 117	progress/projects/krepi-0.1.md:359	progress/projects/krepi-0.1.md:271	plans/krepi.md:10	line-changed R	casxi-build@9055f3b3	line
 118	progress/projects/krepi-0.1.md:360	progress/projects/krepi-0.1.md:272	plans/krepi.md:13	line-changed R	casxi-build@9055f3b3	line
 119	progress/projects/krepi-0.1.md:225	progress/projects/krepi-0.1.md:137	plans/krepi-target-scope.md:296	line-changed R	casxi-build@a835661d	line
-120	progress/projects/krepi-0.1.md:364	progress/projects/krepi-0.1.md:276	plans/krepi-0.1.md:116	line-changed R	casxi-build@92a4736e	line;continuation
+120	progress/projects/krepi-0.1.md:364	progress/projects/krepi-0.1.md:276	plans/krepi-0.1.md:116	R0	koine@141df5b0	line;R0-first-parent
 121	progress/projects/krepi-0.1.md:364	progress/projects/krepi-0.1.md:276	plans/krepi-target-scope.md:299	line-changed R	casxi-build@a835661d	line
 122	progress/projects/krepi-0.1.md:367	progress/projects/krepi-0.1.md:279	archive/progress/history/system/2026-10-13-glibc-native-configuration.md:32	rule B	koine@7e444cb9	line;B
 123	progress/projects/krepi-0.1.md:367	progress/projects/krepi-0.1.md:279	archive/progress/history/system/2026-10-15-glibc-linux-layer-decisions.md:7	rule B	koine@7e444cb9	line;B
