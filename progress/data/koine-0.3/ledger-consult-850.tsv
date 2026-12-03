@@ -31,7 +31,7 @@ kalyx	1（开头）	kalyx 线是本机会话，两个配置目录同属一个 ma
 kalyx	1a	台账写入多发生在 koine 的 worktree（如 kalyx-0.2-cd57），主会话的工作目录是 Calculator/；带 kalyx- 前缀的 koine worktree 要认作 kalyx，不然被当作 koine 而拒写	本 PR 改	koine/0.3/G00/T05	ADR-0076 决策 5（认项目的规则；细则由 koine/0.3/G00/T05#D3 定）；koine/0.3/A05/T00#D3
 kalyx	1b（前半）	租约与待发队列挂在线的标签上、不挂在会话上，接手的会话能接着用剩下的号	已符	-	ADR-0076 决策 7（每条线的租约）、决策 9（待发队列在台账代理）；koine/0.3/A05/T00#D3
 kalyx	1b（后半）	交接说明写明怎样核对待发队列为空	承接	koine/0.3/G00/T05	koine/0.3/G00/T05#D4（跟踪约定的交接说明）
-kalyx	2 第 1 点	号不连续对 kalyx 没有影响，CD、OD-C 只出现在 koine	已符	-	ADR-0076 决策 7
+kalyx	2（开头）与第 1 点	号不连续对 kalyx 没有影响，CD、OD-C 只出现在 koine	已符	-	ADR-0076 决策 7
 kalyx	2 第 2 点	导入的下限含 kalyx 0.1 状态页中的 CD-01 至 CD-03	已符	-	ADR-0076 决策 7（各页含已关闭阶段）
 kalyx	2 第 3 点	起点 DD 类 5 个、OD 类 3 个够用	已符	-	ADR-0076 决策 31
 kalyx	3（开头）	kalyx 现在空闲：没有在途任务、开着的 PR 与跨到切换期的收据，负责人叫停中	已符	-	ADR-0076 决策 12（在该线空闲时合并）
