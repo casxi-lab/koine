@@ -1,0 +1,48 @@
+reading	item	measure	value
+probe	pr	-	koine#840，分支 probe/koine-0.3-check-time，提交 ec3d12fa，基于 2fe35d7c；2026-12-03T07:00:00Z 开，07:03:42Z 关闭，不合并
+probe	run 47054360321 attempt 1	job check 144073938780	49 s
+probe	run 47054360321 attempt 1	step 按 requirements.txt 装 .venv	7 s
+probe	run 47054360321 attempt 1	step scripts/check-docs.py	15 s
+probe	run 47054360321 attempt 1	step scripts/ 下的 test_*.py	8 s
+probe	run 47054360321 attempt 1	step 装 Node.js 24	3 s
+probe	run 47054360321 attempt 1	step atlas/ 按锁文件安装	7 s
+probe	run 47054360321 attempt 2	job check 144075103998	44 s
+probe	run 47054360321 attempt 2	step 按 requirements.txt 装 .venv	3 s
+probe	run 47054360321 attempt 2	step scripts/check-docs.py	15 s
+probe	run 47054360321 attempt 2	step scripts/ 下的 test_*.py	8 s
+probe	run 47054360321 attempt 2	step 装 Node.js 24	0 s
+probe	run 47054360321 attempt 2	step atlas/ 按锁文件安装	7 s
+probe	control	run 47044391209 at ec6f2b64	job check 35 s（不装 Node）；job extractor 155 s
+probe	conclusion	ADR-0074 review condition 1	加装之后 44–49 s，远低于 10 分钟，不触发
+conflicts	scope	merges scanned	257（e93e4ad8 到 2fe35d7c 之间的合并提交）
+conflicts	totals	both_changed	25
+conflicts	totals	a_conflict_merges	19
+conflicts	totals	b_conflict_merges	16
+conflicts	totals	b_conflict_merges_not_insert_only	7
+conflicts	totals	same_new_id_merges	1
+conflicts	cf351194 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;1;-
+conflicts	0944b8b9 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;1;-
+conflicts	fbc39b86 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;0;0;0;-
+conflicts	d269c595 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	0;0;0;0;-
+conflicts	40d07371 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	0;0;0;0;-
+conflicts	d812ecb7 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;0;-
+conflicts	3ff9c404 krepi-0.1	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;1;KD-310
+conflicts	942f7e37 krepi-0.1	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;0;-
+conflicts	85b73279 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	0;0;0;0;-
+conflicts	24b1f481 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;1;-
+conflicts	8c8d2a8c koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;0;0;0;-
+conflicts	76bfb093 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	0;0;0;0;-
+conflicts	bec336d8 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	0;0;0;0;-
+conflicts	decabed8 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	3;1;1;1;-
+conflicts	96bd21ce koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	2;1;1;1;-
+conflicts	1102882f krepi-0.1	a;b;b_hunks;b_insert_only;same_new_ids	0;0;0;0;-
+conflicts	a738b85a kosmo-0.1	a;b;b_hunks;b_insert_only;same_new_ids	2;1;1;0;-
+conflicts	a738b85a koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	2;2;2;1;-
+conflicts	a738b85a koine-0.1	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;0;-
+conflicts	23a06ce2 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;0;-
+conflicts	bde5d899 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;1;-
+conflicts	11c6ccc3 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;1;-
+conflicts	11c6ccc3 koine-0.1	a;b;b_hunks;b_insert_only;same_new_ids	1;0;0;0;-
+conflicts	caf8d548 koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;0;-
+conflicts	74d96bfa koine-0.2	a;b;b_hunks;b_insert_only;same_new_ids	1;1;1;1;-
+conflicts	conclusion	ADR-0074 review condition 2	数据文件写法 16 次不高于现行写法 19 次（9 次只是两边各加一行），不触发

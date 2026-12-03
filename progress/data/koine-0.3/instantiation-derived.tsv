@@ -1,0 +1,86 @@
+location	category	before	after	basis
+plans/koine-0.3.md:3	计数与摘要	-	页首：8 个里程碑、23 个任务，不设检查点，阶段门即 v0.3.0 的门	OD-D168 第 2、3 题;ADR-0075
+plans/koine-0.3.md:18	计数与摘要	-	阶段门导言：十五项，六项退出门（含组织设置）的对应	OD-D168 第 2、3 题;ADR-0075
+plans/koine-0.3.md:20	计数与摘要	-	阶段门第 1 项：23 个任务；纳入 0.3 任务的 28 行	OD-D168 第 1、2 题;OD-D172
+plans/koine-0.3.md:28	计数与摘要	-	阶段门第 9 项：K05 四项（4/4）	OD-D168 第 2 题;ADR-0075
+plans/koine-0.3.md:30	计数与摘要	-	阶段门第 11 项：三格的表	OD-D168 第 3 题;OD-D170;ADR-0075
+plans/koine-0.3.md:40	计数与摘要	-	里程碑表 G00：5 个任务全部 COMPLETE	规则推出
+plans/koine-0.3.md:41	计数与摘要	-	里程碑表 G01：koine/0.3/G01/T00 COMPLETE	OD-D168 第 2 题;ADR-0075
+plans/koine-0.3.md:42	计数与摘要	-	里程碑表 A00：3 个任务全部 COMPLETE	规则推出
+plans/koine-0.3.md:43	计数与摘要	-	里程碑表 A01：4 个任务全部 COMPLETE	规则推出
+plans/koine-0.3.md:44	计数与摘要	-	里程碑表 A02：2 个任务全部 COMPLETE	规则推出
+plans/koine-0.3.md:45	计数与摘要	-	里程碑表 A03：2 个任务全部 COMPLETE	规则推出
+plans/koine-0.3.md:46	计数与摘要	-	里程碑表 A04：按 SR 关闭	规则推出
+plans/koine-0.3.md:47	计数与摘要	-	里程碑表 C00：5 个任务全部 COMPLETE	规则推出
+plans/koine-0.3.md:49	计数与摘要	-	各节关闭的代码（G01 关闭 K05；A02、C00 含 S03 的三格）	OD-D168 第 2、3 题;ADR-0075
+plans/koine-0.3.md:174	计数与摘要	-	G00 的退出条件	规则推出
+plans/koine-0.3.md:188	计数与摘要	-	G01 的退出条件	OD-D168 第 2 题;ADR-0075
+plans/koine-0.3.md:200	计数与摘要	-	A00 的退出条件	规则推出
+plans/koine-0.3.md:212	计数与摘要	-	A01 的退出条件	规则推出
+plans/koine-0.3.md:225	计数与摘要	-	A02 的退出条件	规则推出
+plans/koine-0.3.md:236	计数与摘要	-	A03 的退出条件	规则推出
+plans/koine-0.3.md:247	计数与摘要	-	A04 的退出条件	规则推出
+plans/koine-0.3.md:259	计数与摘要	-	C00 的退出条件	规则推出
+plans/koine-0.3.md:98	计数与摘要	-	SR 的关闭条件：其余 22 个任务	规则推出
+plans/koine.md:69	计数与摘要	0.1、0.2 已实例化（0.1 已关闭）；0.3–0.6 暂记	0.1–0.3 已实例化（0.1、0.2 已关闭，v0.1.0、v0.2.0）；0.4–0.6 暂记	规则推出
+plans/koine.md:75	计数与摘要	要点为范围；目标全集，未实例化	8 个里程碑、23 个任务与要点，v0.3.0；链接 0.3 阶段计划与状态	OD-D168 第 2、3 题;ADR-0075
+plans/koine.md:76	计数与摘要	计划与状态：同上	计划与状态：目标全集，未实例化（上一行不再是目标全集）	规则推出
+plans/koine-target-scope.md:27	计数与摘要	未实例化	已实例化：八个里程碑编号，链接 0.3 阶段计划	规则推出
+plans/koine-target-scope.md:181	计数与摘要	-	0.3 一节：8 个里程碑、23 个任务与里程碑—代码表	OD-D168 第 2、3 题;ADR-0075
+progress/projects/koine-0.3.md:13	计数与摘要	-	里程碑表 8 行（G00 5、G01 1、A00 3、A01 4、A02 2、A03 2、A04 1、C00 5），PLANNED / NOT RUN	规则推出
+progress/README.md:13	计数与摘要	IN PROGRESS；第一个链接 koine 0.2 状态，第二个 0.2 阶段计划	PLANNED（0.3 状态页全为 PLANNED）；第一个链接 koine 0.3 状态，第二个 0.3 阶段计划	规则推出
+plans/koine-0.3.md:70	适用范围	-	DA：koine/0.3/G00/T00–T04 与 koine/0.3/A01/T03 的退役 ADR	规则推出
+plans/koine-0.3.md:77	适用范围	-	SC：koine/0.3/C00/T00–T04（5 个），含三格的表的核对	OD-D168 第 3 题;OD-D170;ADR-0075
+plans/koine-0.3.md:85	适用范围	-	AT：A 主线的 11 个任务与预留行	规则推出
+plans/koine-0.3.md:93	适用范围	-	SR：koine/0.3/A04/T00	规则推出
+plans/koine-0.3.md:105	依赖	-	依赖图：23 个节点、52 条边（G01/T00 无边）	OD-D168 第 2、3 题;ADR-0075
+plans/koine-0.3.md:162	依赖	-	链深 5，上限 6，没有环	规则推出
+plans/koine-0.3.md:165	依赖	-	移交最多 2（koine/0.3/A02/T00）	规则推出
+plans/koine-0.3.md:166	依赖	-	传递下游：G00/T00 18、A00/T00 15 …，G01/T00 0	规则推出
+plans/koine-0.3.md:317	依赖	-	链深不写现值，只链“依赖”一节	规则推出
+plans/koine-0.3.md:275	排序	-	排序的九条理由（第 7 条为 K05）	设计定;ADR-0075 决策 3
+plans/koine-0.3.md:289	排序	-	推进队列：P0 与 23 位（第 1 位 G00/T00，第 2 位 A00/T00，第 12 位 G01/T00）	设计定;ADR-0075 决策 3
+plans/koine-0.3.md:316	排序	-	G/C 线五个决策任务适用；G01/T00 与 A01/T03 等负责人时占活动位	设计定
+progress/projects/koine-0.3.md:54	排序	-	下一步 G/C 线：koine/0.3/G00/T00	规则推出
+progress/projects/koine-0.3.md:55	排序	-	下一步 A 线：koine/0.3/A00/T00	规则推出
+progress/projects/koine-0.2.md:37	排序	0.3 另行实例化	0.3 已实例化，当前的条目见 0.3 状态页的下一步	规则推出
+progress/projects/koine-0.1.md:53	排序	0.2 已实例化，见 0.2 状态页的下一步	0.2 已关闭，0.3 已实例化，见 0.3 状态页的下一步	规则推出
+README.md:14	排序	koine 0.2 当前状态	koine 0.3 当前状态	规则推出
+README.md:16	排序	koine 0.2 阶段（上一阶段 0.1）	koine 0.3 阶段（上一阶段 0.2）	规则推出
+plans/koine-0.3.md:325	预算	-	仓库根 32 批，S/M/L 1/10/0，超过 48 批即超出	OD-D168 第 2、3 题;ADR-0075;OD-D22
+plans/koine-0.3.md:326	预算	-	atlas/ 的 PR 36 个，S/M/L 1/9/1，超过 54 个即超出	OD-D168 第 3 题;OD-D170;ADR-0075;OD-D22
+plans/koine-0.3.md:327	预算	-	预留行 8 个，不计入	设计定
+plans/koine-0.3.md:329	预算	-	任务总数 23（S 2、M 19、L 2）	规则推出
+plans/koine-0.3.md:332	预算	-	与估计（24–25 个任务、27–28 批、35–36 个 PR）的差别与理由	设计定
+plans/koine-target-scope.md:111	落点	0.3	0.3 的任务编号（S01）	规则推出
+plans/koine-target-scope.md:112	落点	0.3	0.3 的任务编号（S02）	规则推出
+plans/koine-target-scope.md:113	落点	0.3	0.3 的任务编号（S03）	规则推出
+plans/koine-target-scope.md:114	落点	0.3	0.3 的任务编号（S04）	规则推出
+plans/koine-target-scope.md:115	落点	0.3	0.3 的任务编号（S05）	规则推出
+plans/koine-target-scope.md:116	落点	0.3	0.3 的任务编号（S06）	规则推出
+plans/koine-target-scope.md:117	落点	0.3	0.3 的任务编号（S07）	规则推出
+plans/koine-target-scope.md:118	落点	0.3	0.3 的任务编号（S08）	规则推出
+plans/koine-target-scope.md:119	落点	0.3	0.3 的任务编号（S09）	规则推出
+plans/koine-target-scope.md:120	落点	0.3	0.3 的任务编号（S10）	规则推出
+plans/koine-target-scope.md:121	落点	0.3	0.3 的任务编号（S11）	规则推出
+plans/koine-target-scope.md:122	落点	0.3	0.3 的任务编号（S12）	规则推出
+plans/koine-target-scope.md:90	落点	0.3	0.3 的任务编号（K05）	OD-D168 第 2 题;ADR-0075
+progress/data/koine-0.3/README.md:7	索引	-	instantiation-findings.tsv 一行	规则推出
+progress/data/koine-0.3/README.md:8	索引	-	instantiation-inferences.tsv 一行	规则推出
+progress/data/koine-0.3/README.md:9	索引	-	instantiation-prereadings.tsv 一行	规则推出
+progress/data/koine-0.3/README.md:10	索引	-	instantiation-lines.tsv 一行	规则推出
+progress/data/koine-0.3/README.md:11	索引	-	instantiation-reviews.tsv 一行	规则推出
+progress/data/koine-0.3/README.md:12	索引	-	instantiation-context.tsv 一行	规则推出
+progress/data/koine-0.3/README.md:13	索引	-	instantiation-record-sizes.tsv 一行	规则推出
+progress/data/koine-0.3/README.md:14	索引	-	instantiation-derived.tsv 一行	规则推出
+plans/koine.md:5	别线引用	0.1、0.2 各以其计划与状态页为准；0.3 及以后以目标全集为准；0.2 的实例化记录	0.1–0.3 各以其计划与状态页为准；0.4 及以后以目标全集为准；0.3 的实例化记录	规则推出
+plans/koine.md:61	别线引用	链接 koine 0.2 状态页	链接 koine 0.3 状态页	规则推出
+plans/koine.md:62	别线引用	链接 koine 0.2 状态页	链接 koine 0.3 状态页	规则推出
+plans/koine.md:97	别线引用	当前版本的预留行（0.1、0.2 各一）	加 0.3 为 koine/0.3/A04/T00	规则推出
+plans/koine.md:99	别线引用	0.2 为 koine/0.2/A01/T02	0.3 为 koine/0.3/A04/T00	规则推出
+plans/koine.md:100	别线引用	0.1、0.2 的 ADR 与设置	加 0.3 的 G00/T00–T04 的 ADR、A01/T03 的退役 ADR 与规则集、G01/T00 的组织级 Actions 设置	设计定;ADR-0075 决策 5
+plans/koine.md:101	别线引用	G 主线的 ADR PR	另含 koine/0.3/A01/T03 的退役 ADR PR	设计定
+plans/koine.md:106	别线引用	0.2 为 koine/0.2/A01/T02	0.3 为 koine/0.3/A04/T00	规则推出
+plans/koine-target-scope.md:5	别线引用	0.1、0.2 各以其计划与状态页为准	0.1–0.3 各以其计划与状态页为准	规则推出
+progress/projects/koine-0.1.md:4	别线引用	0.2 见计划与状态页，0.3 及以后见目标全集	0.2、0.3 见计划与状态页，0.4 及以后见目标全集	规则推出
+progress/projects/koine-0.2.md:4	别线引用	0.3 及以后见目标全集	0.3 见计划与状态页，0.4 及以后见目标全集	规则推出
