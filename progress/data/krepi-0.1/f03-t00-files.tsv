@@ -16,4 +16,4 @@ FM14	2	同上	同上	净增	+300–+750	+1,125	D1、D6	main.rs 有改动，两�
 FM15	2	测试（Pi 5 板与 HIL）	Pi 5 板的主机测试；hil/regression.toml 中 FT23 的条目	插入行	150–450	675	D1	默认记录通过检查、页归属表与划出按同一公式；FT23 的回归条目（冷启动 3 次、转录的取值）与期望的算法
 FM16	2	文档（Pi 5）	objects 契约 Open obligations 的 Pi 5 一句与 OPEN 的 Pi 5 板一行（verification/open.json 随之重新生成）；pi5-boot 功能文档与移植记录 docs/porting/pi5.md 中因 Pi 5 的接线与测试镜像而不实的句子；object-table 功能文档 modules 与 Verification 中 Pi 5 的部分	插入行	40–150	225	D1、D6	分类“文档”，审查者 A 核对；功能文档 Summary 一类的句子照 QEMU virt 一侧（第 15 条）的写法
 FM17	2	与判据无关（KD-314）	kernel/boards/qemu-virt/link.ld；tools/ 中以固定工具链的 llvm-readobj --notes 读 QEMU virt 默认镜像的核对	插入行	20–90	135	-	照 Pi 5（krepi#98）的改法：节前对齐到页、note 自身对齐 4，镜像地址不变；同 KD-300 计入第 19 条“无关”一侧（负责人第 306 项）
-FM18	2	xtask（只在另写 Pi 5 测试构建时）	xtask/src/image.rs 的 SOURCES 为它加的两项（平面映像与 ELF）与随之的测试常量；docs/conventions/testing.md 与 CONTRIBUTING.md 中列举映像的句子	插入行	10–40	60	D1	停止条件 6 的除外只到这几处；FT23 并入 pi5-test 时本行为 0
+FM18	2	xtask（Pi 5 测试构建，负责人第 307 项）	xtask/src/image.rs 的 SOURCES 为它加的两项（平面映像与 ELF）与随之的测试常量；docs/conventions/testing.md 与 CONTRIBUTING.md 中列举映像的句子	插入行	10–40	60	D1	停止条件 6 的除外只到这几处；xtask 是门输入，所在 PR 加 full-check
