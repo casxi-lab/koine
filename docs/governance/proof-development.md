@@ -7,7 +7,7 @@ projects: [krepi, kalyx]
 
 本规范适用于 krepi 的新增内核行为及对既有内核行为的修改。2026-11-03 之前它约束已冻结的 casxi-system，归档计划与当时的历史记录引用本页时，指当时的版本。krepi 采用规格先行：有证明任务的组件，先由契约行写出组件的 `requirements.md` 与 `contract.md`，再由规格任务写出可执行的 Lean 规格、不变量与性质，然后才实现与精化；Lean 4 + Charon/Aeneas 是 Rust 实现精化主线。F 任务与 V 任务按各自任务行分别关闭（[TS-13](task-scoping.md#范围归属)，krepi 的读法见 [条文对应](../../plans/krepi.md#任务行与执行)）。技术证明边界见 [形式化契约](../architecture/kernel-formal-verification.md)，责任见 [仓库地图](repositories.md)，任务与依赖见 [krepi 交付计划](../../plans/krepi.md) 与 [0.1 阶段计划](../../plans/krepi-0.1.md)，2026-11-03 计划变更的决定见 [ADR-0018](../decisions/0018-krepi-0.1-plan-change.md)，规则的调研依据见 [已验证内核的开发流程调研](../research/verified-kernel-processes.md)。本规范是版本化开发要求，不代表远端 CI、分支保护或全量覆盖已经部署；实际状态只读 [0.1 阶段状态](../../progress/projects/krepi-0.1.md)。
 
-casxi-cas 于 2026-11-05 冻结（[ADR-0024](../decisions/0024-kalyx-refoundation.md)）；冻结前它按 [CAS 证明驱动开发规范](../../archive/docs/governance/cas-proof-development.md) 沿用本页的阶段、审查与修复原则。本页为 krepi 写的要求（可执行规格与性质层、规格测试定理、陈述检查点、AI agent 护栏、校验阶梯、触发检查第 8–12 行，阶段表中为 krepi 加入的退出条件，以及证明驱动修复第 3、4 步的预留行与陈述 PR 通道）不扩展到 casxi-cas，除非 CAS 规范另行采纳；CAS 规范沿用的阶段表与证明驱动修复取 2026-11-03 计划变更之前的写法。kalyx 不沿用 CAS 规范，以 [kalyx 交付计划](../../plans/kalyx.md) 与 ADR-0024 为准：本页的触发检查自 kalyx 首个 A3 目标登记起按 krepi 的读法生效（[条文对应](../../plans/kalyx.md#任务行与执行)）。
+casxi-cas 于 2026-11-05 冻结（[ADR-0024](../decisions/0024-kalyx-refoundation.md)）；冻结前它按 [CAS 证明驱动开发规范](../../archive/docs/governance/cas-proof-development.md) 沿用本页的阶段、审查与修复原则。本页为 krepi 写的要求（可执行规格与性质层、规格测试定理、陈述检查点、AI agent 护栏、校验阶梯、触发检查第 8–13 行，阶段表中为 krepi 加入的退出条件，以及证明驱动修复第 3、4 步的预留行与陈述 PR 通道）不扩展到 casxi-cas，除非 CAS 规范另行采纳；CAS 规范沿用的阶段表与证明驱动修复取 2026-11-03 计划变更之前的写法。kalyx 不沿用 CAS 规范，以 [kalyx 交付计划](../../plans/kalyx.md) 与 ADR-0024 为准：本页的触发检查自 kalyx 首个 A3 目标登记起按 krepi 的读法生效（[条文对应](../../plans/kalyx.md#任务行与执行)）。
 
 ## 功能提案和设计
 
@@ -115,6 +115,7 @@ krepi 的规格与证明由负责人与 AI agent 共同完成。已有实例显�
 | V 任务发现会改变行为的实现缺陷，或发现设计阻碍证明 | 发现登记写明受影响的定理、函数清单与类别 | 缺陷追加到当前阶段的缺陷预留行（0.1 为 `krepi/0.1/F03/T10`），设计阻碍追加到重设计预留行（0.1 为 `krepi/0.1/F03/T11`）；超出各自条目上限时另建 S 级任务行。V 任务在受影响的判据处停止（TS-07 第 4 项） |
 | Lean、Aeneas 或 Charon 发布安全公告或 kernel soundness 修复 | 核对所固定的版本是否受影响 | 受影响时在当前 V00 新建 S 级升级任务行：按 `krepi/0.1/V00/T00` D5 的两步变更（先加入新配方，由 main 发布新镜像；再切换摘要），然后按第 1 行再资格。阶段声明之前由 `krepi/0.1/V00/T04` D6 再核对一次 |
 | 版本登记表所记的 kyto HIL 工具提交或实验台硬件版本改变 | 只对引用改变前登记表行的已验 HIL 负载重跑，或记录不复验的范围 | 同第 6 行：以 `krepi/0.1/F00/T04` 的版本登记表为准（krepi 护栏 7，[ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md) 决策 5）；在当前阶段负责启动与平台的 F 里程碑（0.1 为 `krepi/0.1/F02`）新建 S 级任务行 |
+| 快速线的阻塞作业或完整线中的非形式化作业，墙钟超过其时限（`timeout-minutes`）的 80%（`krepi/0.1/F00/T06` D3 的标出；第 9 行只管完整门的合成墙钟） | 超限的作业 | 在当前阶段负责工程基座的 F 里程碑（0.1 为 `krepi/0.1/F00`）新建 S 级任务行：拆分作业或提速（先例 `krepi/0.1/F00/T09`，krepi 的 KD-267）；同时登记发现（krepi 的 KD-47，负责人 2026-12-02 定 OD-K56） |
 
 ### 常设重验、豁免与金丝雀
 
