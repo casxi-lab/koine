@@ -4,5 +4,5 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F06/T00 | PLANNED | NOT RUN | 队列第 88 位；交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F06/T01 | PLANNED | NOT RUN | 队列第 89 位；锁定 kalyx `v0.3.0`（KD-33 取 (b)），开工时尚无该标签即停在 D1；交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
+| krepi/0.1/F06/T00 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
+| krepi/0.1/F06/T01 | PLANNED | NOT RUN | 锁定 kalyx `v0.3.0`（KD-33 取 (b)），开工时尚无该标签即停在 D1；交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |

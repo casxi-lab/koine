@@ -1852,9 +1852,9 @@ class StatusRows(Fixture, unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_the_constant_lists_the_pages_not_yet_rewritten(self):
-        # Batches 2-4 of koine/0.2/G01/T00 rewrote kalyx 0.2, kosmo 0.1 and kyto 0.1 and removed them; krepi 0.1 stays
-        # until koine/0.2/C00/T00.
-        self.assertEqual(check_krepi_stages.UNREWRITTEN_STATUS_PAGES, {Path('progress/projects/krepi-0.1.md')})
+        # Batches 2-4 of koine/0.2/G01/T00 rewrote kalyx 0.2, kosmo 0.1 and kyto 0.1 and removed them; koine/0.2/C00/T00
+        # split and rewrote krepi 0.1 and removed it, the last page (its D3).
+        self.assertEqual(check_krepi_stages.UNREWRITTEN_STATUS_PAGES, set())
 
     def test_a_task_note_names_no_queue_position(self):
         original = dict(self.docs)

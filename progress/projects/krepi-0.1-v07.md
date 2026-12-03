@@ -4,5 +4,5 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V07/T00 | PLANNED | NOT RUN | 队列第 57 位 |
-| krepi/0.1/V07/T01 | PLANNED | NOT RUN | 队列第 61 位 |
+| krepi/0.1/V07/T00 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/V07/T01 | PLANNED | NOT RUN | 未开工 |
