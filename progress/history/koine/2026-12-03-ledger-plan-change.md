@@ -60,10 +60,11 @@ OD-D180 第 1–3 题都选推荐项（代理数写成规则；租约由 G00/T05
 
 ## 核对
 
-在合并 main@`dc5b4f12` 之后的 `4aa14b9e` 上（日志在工件目录 `…/write/writer/checks/r4/`）：check-docs PASS（warning 都是 main 上已有的）；`git diff --check` 无输出；`scripts/` 的 458 个测试通过；`ci-extract` 未登记与过期为 0，`ci-compare` 19 项一致；`--worktree` 数据包 error 0、warning 0、`active-slot-mismatch` 0，诊断计数同 main@`dc5b4f12`，活动位为 `koine/0.3/G00/T00`、`koine/0.3/A04/T00`；25 个任务的切片都成功。
+在 `6db3bbf1` 上（日志在工件目录 `…/koine-04-console/write/coordinator/checks/c1/`；本记录之后只改文字的提交另重跑 check-docs）：check-docs PASS，warning 13 条都是 TS-19，其中 12 条是 main 上已有的，另一条是本记录自己（超过 8 KiB）；`git diff --check` 无输出；`scripts/` 的 458 个测试通过；`ci-extract` 未登记与过期为 0，`ci-compare` 19 项一致；`--worktree` 数据包 error 0、warning 0、info 384、`active-slot-mismatch` 0，诊断与 main@`dc5b4f12` 相同，活动位为 `koine/0.3/G00/T00`、`koine/0.3/A04/T00`；32 个任务的切片都成功。
 
 ## 告知与审查
 
 - **审查（OD-D175 第 1 题）。** 1 名未参与编写的代理对准 `8b3bf457` 审查，结论“改正之后通过”，改正提交 `e7f70b78`（R1–R9：影子期的记录数与“差异为 0”、p95 ≤10 秒的范围补台账事件、0.4 任务数的出处、第 3 期去掉“跨线回执”、附表的 SHA-256、三处标签与两处事实）；1 名未参与编写与审查的代理在 `e7f70b78` 上核对，结论“通过”。报告在工件目录 `…/koine-04-console/write/reviewer/report.md`（SHA-256 `9a522bbc4ef19efaff947aef118f941e09ca103d7ef1afb57038763ae2c155d5`）与 `…/write/verifier/report.md`（SHA-256 `d2be8fc8e47e9ca684dee612cfc6af57f455e5cc70d8a1986bebbb9c4efcd239`）。
-- **交协调会话的意见（R10–R16）与核对的两条。** 采纳 R10（见上节最后一条）、R11（决策 20 的标签写明“另唤醒对账器”为读法）、R12（`projects` 改为五个项目，决策 7、11–14 约束各项目）、R14（目标全集 0.4 的前提加台账专有止损第 5 条的情形）、R16（OD-D176 一行与决策 16 的标签改语序）与核对的第一条（OD-D177 引文去掉“另”字）；不改 R13（决策 24 已在修订 ADR-0074 的关系之下，抽取器只出 info）。（低）R15：[跟踪约定](../../../docs/governance/tracking.md#一次工作的记录流程) 交接说明一条“一次交出 koine 两条线时两个短写以 `+` 相连”在三条线时不全，由 `koine/0.3/G00/T05` 改规则页时一并改（ADR-0076 决策 28）。
+- **交协调会话的意见（R10–R16）与核对的两条。** 采纳 R10（见“与设计稿不同之处”最后一条）、R11（决策 20 的标签写明“另唤醒对账器”为读法）、R12（`projects` 改为五个项目，决策 7、11–14 约束各项目）、R14（目标全集 0.4 的前提加台账专有止损第 5 条的情形）、R16（OD-D176 一行与决策 16 的标签改语序）与核对的两条（OD-D177 引文去掉“另”字；“核对”一节改指最终的提交）；不改 R13（决策 24 已在修订 ADR-0074 的关系之下，抽取器只出 info）。（低）R15：[跟踪约定](../../../docs/governance/tracking.md#一次工作的记录流程) 交接说明一条“一次交出 koine 两条线时两个短写以 `+` 相连”在三条线时不全，由 `koine/0.3/G00/T05` 改规则页时一并改（ADR-0076 决策 28）。
+- **处置之后的核对。** 1 名未参与编写与审查的代理在 `6db3bbf1` 上核对处置，结论“不通过”：决策 20 的标签一句与决策 1、20 的正文矛盾，本记录两处（R10 的指向、核对的第二条未处置），决策 21 一处引文不是设计稿原文；照它的最小改法在其后的提交中改正（报告 `…/write/verifier2/report.md`，SHA-256 `49f9ba4ed1295c4750585181378af682c4ac513e8084b3ce79d95f073e32bff0`）。
 - **告知。** 开 PR 时告知 krepi、kalyx、kosmo、kyto 的线会话并征询方向，合并前再告知；时刻与回复在合并前补写于此。经负责人批准后合并。
