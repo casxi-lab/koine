@@ -15,7 +15,7 @@ findings: [DD-184]
 
 ## 依据的文件
 
-负责人的回答文件、回答时刻文件与设计材料的 SHA-256 写在附表 [`ledger-plan-change-basis.tsv`](../../data/koine-0.3/ledger-plan-change-basis.tsv)（36 行，见 [数据目录](../../data/koine-0.3/README.md)），路径以 `art:` 开头，指上面的工件目录。
+负责人的回答文件、回答时刻文件与设计材料的 SHA-256 写在附表 [`ledger-plan-change-basis.tsv`](../../data/koine-0.3/ledger-plan-change-basis.tsv)（36 行，SHA-256 `8e8ae9f2a5dcc4f54d1547c1d9ffec498990d3f9b45d77ee3f6cfd43b131791f`，见 [数据目录](../../data/koine-0.3/README.md)），路径以 `art:` 开头，指上面的工件目录。
 
 ## 经过
 
@@ -35,17 +35,17 @@ findings: [DD-184]
 
 ## 旧新对照
 
-不改号、不取消、不拆分。新增里程碑 `koine/0.3/A05`、`koine/0.3/C01` 与 9 个任务；`koine/0.3/G00` 改名为“规格、字段与台账（决策）”，`koine/0.3/A02`、`koine/0.3/A03`、`koine/0.3/C00` 的成果改写。32 个任务的去留（新增 9、改写 13、小改 3、不变 7）逐行写在附表 [`ledger-plan-change-tasks.tsv`](../../data/koine-0.3/ledger-plan-change-tasks.tsv)（32 行）。尚未完成的责任的去向：状态页一侧的结构列（S02）与发现的数据文件（S04）并入 S13，由 `koine/0.3/G00/T05`、`koine/0.3/G00/T03` 定规则、`koine/0.3/A05/T00`–`koine/0.3/A05/T02` 与 `koine/0.3/A03/T01` 实施、`koine/0.3/C01/T00`–`koine/0.3/C01/T04` 执行；原拟的 `replay` 与写受检镜像的 `status` 取消（ADR-0076 决策 23）。
+不改号、不取消、不拆分。新增里程碑 `koine/0.3/A05`、`koine/0.3/C01` 与 9 个任务；`koine/0.3/G00` 改名为“规格、字段与台账（决策）”，`koine/0.3/A02`、`koine/0.3/A03`、`koine/0.3/C00` 的成果改写。32 个任务的去留（新增 9、改写 13、小改 3、不变 7）逐行写在附表 [`ledger-plan-change-tasks.tsv`](../../data/koine-0.3/ledger-plan-change-tasks.tsv)（32 行，SHA-256 `a65db4a8f0a27f1155af9029a40b84e1770f4322c48ca242f77b7e00dc7b1961`）。尚未完成的责任的去向：状态页一侧的结构列（S02）与发现的数据文件（S04）并入 S13，由 `koine/0.3/G00/T05`、`koine/0.3/G00/T03` 定规则、`koine/0.3/A05/T00`–`koine/0.3/A05/T02` 与 `koine/0.3/A03/T01` 实施、`koine/0.3/C01/T00`–`koine/0.3/C01/T04` 执行；原拟的 `replay` 与写受检镜像的 `status` 取消（ADR-0076 决策 23）。
 
 ## 发现处置表的改承接
 
-实例化处置表中纳入 0.3 任务的 28 行与 0.3 的 DD-183 写在附表 [`ledger-findings-reassign.tsv`](../../data/koine-0.3/ledger-findings-reassign.tsv)（29 行）：改承接 2 行（0.2 的 DD-167、0.3 的 DD-183 改为 G00/T05、A03/T01，照 [改归 (i)](../../../docs/governance/metadata.md#计划与状态页的表) 在两页改），判据改指 2 行（DD-121、DD-151），其余不变；阶段门第 14 项的 16 行中改指的是 DD-151、DD-167。
+实例化处置表中纳入 0.3 任务的 28 行与 0.3 的 DD-183 写在附表 [`ledger-findings-reassign.tsv`](../../data/koine-0.3/ledger-findings-reassign.tsv)（29 行，SHA-256 `aaa7c85acb91c24b520054ba86e1bf2c4b5e25c9987a5c2b68a07a1e5bc82430`）：改承接 2 行（0.2 的 DD-167、0.3 的 DD-183 改为 G00/T05、A03/T01，照 [改归 (i)](../../../docs/governance/metadata.md#计划与状态页的表) 在两页改），判据改指 2 行（DD-121、DD-151），其余不变；阶段门第 14 项的 16 行中改指的是 DD-151、DD-167。
 
 本次另登记 DD-184（中）：三条线时抽取器只算得出一个 A 主线的活动位；负责人定交预留行 `koine/0.3/A04/T00` 先做（OD-D180 第 4 题），它因此优先取得数据线的活动位。
 
 ## 派生之处
 
-新增任务行之后由任务数、依赖或预算算出的各处，照 [跟踪约定](../../../docs/governance/tracking.md#编号与变更) 的八类逐处写在附表 [`ledger-plan-change-derived.tsv`](../../data/koine-0.3/ledger-plan-change-derived.tsv)。护栏 9（工件目录中的脚本 `write/writer/edit/build_plan03.py`）：32 个任务、82 条边，没有环；链深最大 5（只有 A02/T01）；移交最多 3（A03/T01）；传递下游最大 G00/T00 26；同设计小组的读数。
+新增任务行之后由任务数、依赖或预算算出的各处，照 [跟踪约定](../../../docs/governance/tracking.md#编号与变更) 的八类逐处写在附表 [`ledger-plan-change-derived.tsv`](../../data/koine-0.3/ledger-plan-change-derived.tsv)（43 行，SHA-256 `bb248f12a0e53a5f362fab3bcb3379f7f1d05b772d00aa1b88277e1b288aadf9`）。护栏 9（工件目录中的脚本 `write/writer/edit/build_plan03.py`）：32 个任务、82 条边，没有环；链深最大 5（只有 A02/T01）；移交最多 3（A03/T01）；传递下游最大 G00/T00 26；同设计小组的读数。
 
 ## 与设计稿不同之处
 
