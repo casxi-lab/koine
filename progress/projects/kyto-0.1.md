@@ -91,6 +91,7 @@
 | MD-33 | 2026-12-02 | OPEN | koine 的 DD-88，由 kyto 接收（负责人 2026-11-24） | （中）一批的代理预算是否包括这一批记录 PR 的级 0 审查，[kyto 交付计划](../../plans/kyto.md#精简规则)的评审分级没有写；现在每批记录的级 0 审查都单问负责人代理数 | 由 kyto 的计划变更改“精简规则”的评审分级定；在那之前照现行做法单问负责人 | — |
 | MD-34 | 2026-12-02 | OPEN | `krepi/0.1/F00/T04` D4 的第 1 次上板（2026-12-01，ktema 收据 `5528a2a`） | （高）`kyto-bench` 运行前不核对 TFTP 服务在监听，也没有一条检查把“网络启动但一个文件也没读到”归为实验台故障；kyto 的 `docs/bench/formats.md`（实例配置）与 CONTRIBUTING 的 Hardware-in-the-loop bench 一节（Wiring a bench 的 Delivery 一条）也没写这项核对。实验台主机重启后 TFTP 没恢复监听，收据把实验台的故障判成被测板的 `FAIL`，不是 `BENCH FAULT`。krepi 已在 ktema 的 `krepi/nightly/tftp.sh` 做上电前的只读核对；另作参考：`krepi/0.1/F02/T02` 批 2 上板时，一次冷启动中固件报了 7 次 TFTP 超时后照常启动 | 负责人决定：工具在运行前核对 TFTP 服务，或把“没读到文件”归为实验台故障；可交 kyto 0.2 的 HIL 任务或另立任务行 | — |
 | MD-35 | 2026-12-02 | OPEN | koine#796 的告知（koine 自己的同类缺口） | （高）kyto 的 `.githooks/commit-msg` 与 `kyto@855423c:xtask/src/commits.rs:178–184` 的 `header` 只取第一个非空、非注释的行，标题后不空一行就写正文也放行，而 Git 把整个第一段读作标题；按“标题下一行为空”的规则读 kyto main 的历史，没有提交会被拒绝 | 负责人决定：另开 kyto 维护 PR，或并入下一个 kyto 代码任务；实现仓库中不提及或链接 koine | — |
+| MD-36 | 2026-12-02 | OPEN | koine#835 转告的 krepi 0.1 KD-42（OD-K56） | （高）kyto 的 `.githooks/commit-msg` 以 `#!/bin/sh` 运行，第 37 行 `if [ "${#header}" -gt 72 ]` 在 dash（Ubuntu 的 `/bin/sh`）或 C locale 下按字节计 `${#header}`：含非 ASCII、恰为 72 个字符的标题会被拒绝（例如 `docs: ` 加 66 个 `ξ`，138 字节，报“138 characters”），而 `kyto@855423c:xtask/src/commits.rs:203` 按 `chars().count()` 计，两边不一致 | 与 MD-35 同一钩子：负责人决定另开 kyto 维护 PR，或并入下一个 kyto 代码任务，与 MD-35 一并修（例如钩子改为按字符计）；实现仓库中不提及或链接 koine | — |
 
 ### 已处置
 
