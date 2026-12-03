@@ -1,6 +1,7 @@
 # krepi 0.1 阶段：当前状态
 
 - 更新时间：2026-12-02（America/Los_Angeles）。
+- 每周运行：最新一份记录是 [2026-11-30 至 2026-12-06 的每周运行记录](../history/krepi/2026-12-01-weekly-runs.md)（查看规则见 [证明驱动开发规范](../../docs/governance/proof-development.md#常设重验豁免与金丝雀) 的“金丝雀与校准”一条）；每份新的每周运行记录在写它的 PR 中改这一行（负责人 2026-12-02 定，koine 0.2 的 DD-173）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/krepi-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/krepi-0.1.md)；编号规则、护栏与收据规则见 [krepi 交付计划](../../plans/krepi.md)；后续阶段的范围见 [目标全集](../../plans/krepi-target-scope.md)；旧编号见 [旧编号对照](../../plans/krepi-id-migration.md)，作废编号见阶段计划的 [取消的任务](../../plans/krepi-0.1.md#取消的任务)；冻结的 System 状态见 [状态页归档](../../archive/progress/archive/system.md)；开工记录冻结的长清单见 [数据文件](../data/krepi-0.1/README.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。预留行 `krepi/0.1/F03/T10`、`krepi/0.1/F03/T11`、`krepi/0.1/V00/T08` 在发现登记中有归属条目时才可执行，空闲时为 PLANNED，不占活动位（[ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 决策 6）。
 
