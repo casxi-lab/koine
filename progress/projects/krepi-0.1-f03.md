@@ -4,7 +4,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F03/T00 | IN PROGRESS | NOT RUN | D2–D5 已勾选（批 1，krepi#95 `111e71c`）；PR 用 1/8；批 2 不勾，批 3 勾 D1（分母 4）、D6；见 [开工](../history/krepi/2026-11-30-f03-t00-start.md)、[批 1](../history/krepi/2026-12-01-f03-t00-batch1.md)，计划变更 [批 2 前](../history/krepi/2026-12-02-f03-t00-plan-change.md)、[批 2 中](../history/krepi/2026-12-03-f03-t00-plan-change.md) |
+| krepi/0.1/F03/T00 | IN PROGRESS | NOT RUN | D2–D5 已勾选（批 1，krepi#95 `111e71c`）；批 2 不勾（krepi#101 `b36da77`）；PR 用 2/8；批 3 勾 D1（分母 4）、D6；见 [开工](../history/krepi/2026-11-30-f03-t00-start.md)、[批 1](../history/krepi/2026-12-01-f03-t00-batch1.md)、[批 2](../history/krepi/2026-12-03-f03-t00-batch2.md) |
 | krepi/0.1/F03/T01 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/F03/T02 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/F03/T03 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
