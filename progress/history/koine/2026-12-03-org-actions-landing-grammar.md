@@ -40,6 +40,7 @@ adrs: [ADR-0075]
 
 - 在 `a90e19ea` 上（日志在项目组工件目录 `doc-governance-2026-11-17/koine-03/adr-0075/writer/`）：check-docs PASS，11 条 warning 都是 main 上已有记录的体量；`git diff --check origin/main..HEAD` 无输出；`scripts/` 的 458 个单元测试通过。
 - 抽取器：`ci-extract` 的未登记 warning、过期行与发现编号未定义的行都为 0（正文中的 OD-D167–OD-D169 不引出诊断）；`ci-compare` 19 项一致；`--worktree` 的数据包 error 0、`active-slot-mismatch` 0，诊断计数与 main@`102e55a2` 的数据包相同，K05 落在 koine@0.3，ADR-0075 对 ADR-0074 的修订读到注记。
+- 审查改正后的 `d0e19a4d` 上复跑以上各项（日志在项目组工件目录 `doc-governance-2026-11-17/koine-03/adr-0075/reviewer/`）：结果相同，`ci-extract` 读的是该提交本身。
 - 护栏 9：不改任务行，koine 的任务数、链深与移交不变。
 
 ## 审查
