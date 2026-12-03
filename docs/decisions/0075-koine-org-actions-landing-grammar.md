@@ -13,11 +13,11 @@ basis: [progress/history/koine/2026-12-03-org-actions-landing-grammar.md, progre
 
 # ADR-0075：目标全集加组织级 Actions 设置（K05，落在 0.3），S03 纳入落点、实例化状态与前提三格的文法
 
-- 日期：2026-12-03（America/Los_Angeles）；负责人的回答作于 2026-12-03（UTC 06:59Z–08:34Z）。
+- 日期：2026-12-03（America/Los_Angeles）；负责人的决定作于 2026-12-03。
 - 编号：0075。写作时 main（`102e55a2`，koine#842 的合并提交）上最大的编号是 0074；koine 没有开着的 PR，origin 的分支、本机各 worktree 与本地分支中没有占用 0075 的草稿。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号；被占时本 ADR 顺延，同一 PR 替换全部引用。
 - 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自依据中的回答，写明题号；标“规则推出”的各条由回答或现行规则推出；标“设计定，随本 ADR 审阅”的是起草时自定、没有单独提问的写法，负责人批准本 ADR 即接受，也可以逐条否决；标“读法”的是对所选项或现行页面怎样读的写法。范围以 [目标全集](../../plans/koine-target-scope.md) 为准。
 - 后续变更：暂无。
-- 依据：下文 `art:` 指项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/doc-governance-2026-11-17/`（不入库）。负责人的回答由协调会话“Koine 0.2”以提问工具取得，题面、全部选项与回答照原文存档；“(Recommended)”是推荐项的标记，照原样保留。
+- 依据：下文 `art:` 指项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/doc-governance-2026-11-17/`（不入库）。负责人的回答由协调会话“Koine 0.2”以提问工具取得（UTC 2026-12-03T06:59Z 至 08:34Z），题面、全部选项与回答照原文存档；“(Recommended)”是推荐项的标记，照原样保留。
   1. krepi 的 OD-K56（2026-12-02，[发现登记清理](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)）：krepi 0.1 的 KD-49、KD-86、KD-87、KD-88 定 TRANSFERRED 给 koine，“组织级 Actions 设置与组织账单是跨项目事务”；koine 登记为 [DD-178–DD-181](../../progress/projects/koine-0.2.md#发现登记)（`koine/0.2/C00/T00` 的 [关闭记录](../../progress/history/koine/2026-12-02-c00-t00-close.md#发现)），0.2 没有承接的任务行。
   2. OD-D168（`art:koine-03/instantiation/owner-answers-od-d168.json`，SHA-256 `37d5cb329a94a8bdb4ce5844917b5a55042bcf2255857fe4b091b89d09e99524`；回答于 2026-12-03T08:20:13Z，`od-d168-answered-at.txt`，SHA-256 `209c8dcea8422ee057264b5bfbd9e540d813a1ebdbeba48c22979a27211bdc63`）：
      - 第 2 题“组织设置”。题面：“DD-178–DD-181（组织级 Actions 设置与 SHA 钉住、runner 组、动态 workflow、私有仓库用量；你在 OD-K56 转给 koine，承接待定）不属数据层，目标全集也没有落点。怎样处置？”选“写范围 ADR，加代码与任务”，**不是推荐项**，说明为“线外另写 ADR，目标全集加一个代码（组织级 Actions 设置、runner 组与私有仓库用量的口径）；0.3 计划变更给 G/C 线加 1 个 S 级任务（多 1 批），排在 C00 之前、用 G/C 线等 A 线的空档；四条改归它，写设置经你批准”。另两项为“记 DEFERRED，写触发条件 (Recommended)”（护栏 1 不让没有落点的需求进任务，照 OD-D70 的先例写解除条件）与“线外收紧设置，不设任务”（协调会话经负责人批准改组织级 `allowed_actions` 与 SHA 钉住、收窄 runner 组 1，先核对 kamp、krino、kyklo 的 workflow 都钉了 SHA）。
@@ -30,14 +30,14 @@ basis: [progress/history/koine/2026-12-03-org-actions-landing-grammar.md, progre
 - 关系：
   - **修订 [ADR-0074](0074-koine-data-layer.md) 决策 2 中 S03 的范围与“未改变的事项”中“目标全集代码表的落点文法不在本版”一句**（决策 7–10）。正文不改，注记随本 PR 加在 ADR-0074 页首。
   - **补充 ADR-0074 决策 1、11。** 0.3 另含不属数据层的 K05，在 G/C 线、用等 A 线的空档；决策 11 的次序不变（决策 3、11）。不加注记。
-  - **按 ADR-0074 决策 12 执行** 三格在各项目目标全集上的迁移（决策 9）。
+  - **把 ADR-0074 决策 12 的做法用到三格在各项目目标全集上的迁移**（决策 9）。
   - **扩展 [ADR-0054](0054-koine-project.md) 决策 2。** koine 负责的事项加组织级的 Actions 设置与私有仓库用量的口径（决策 4）；该条的例外延伸到三格的文法（决策 9）。正文不改，不加注记。
 - 基线：koine main@`102e55a2`；读数另读 kamp@`a613a89`、krino@`91e00a4`、kyklo@`c4e1e65`、kyto@`855423c` 的默认分支。不改实现仓库。
 - 公开性：私有的 koine 仓库。私有仓库的名称与用量只写在 koine，不写进公开仓库（`koine@102e55a2:plans/krepi.md:13` 的“不提私有仓库”一条）。
 
 ## 背景
 
-1. **四条发现（依据 1）。** DD-178（KD-49）：私有仓库的 Actions 与存储用量没有任务汇总，公开的汇总制品不能写它们。DD-179（KD-86）：组织与 kamp、krino、kyklo、kyto 为 `allowed_actions: all`、`sha_pinning_required: false`，只靠审查维持 action 钉住；KD-86 的第 (ii) 项是 kosmo、kalyx 的 workflow 改动没有写去处。DD-180（KD-87）：要求 SHA 钉住之后，GitHub 管理的动态 workflow（Dependabot 更新、Copilot 代码审查、GHAS 动态分析）可能被挡住。DD-181（KD-88）：自托管 runner 策略 `enabled_repositories: none` 不覆盖组织级的 runner 组，runner 组 1（`visibility: all`）对私有仓库开放，而 CI 约定只用托管 runner（`koine@102e55a2:plans/krepi.md:10`）。
+1. **四条发现（依据 1）。** DD-178（KD-49）：私有仓库的 Actions 与存储用量没有任务汇总，公开的汇总制品不能写它们。DD-179（KD-86）：组织与 kamp、krino、kyklo、kyto 为 `allowed_actions: all`、`sha_pinning_required: false`，只靠审查维持 action 钉住；KD-86 的第 (ii) 项是三仓 workflow 与 CI 运行策略的改动中 kosmo、kalyx 的部分没有写去处。DD-180（KD-87）：要求 SHA 钉住之后，GitHub 管理的动态 workflow（Dependabot 更新、Copilot 代码审查、GHAS 动态分析）可能被挡住。DD-181（KD-88）：自托管 runner 策略 `enabled_repositories: none` 不覆盖组织级的 runner 组，runner 组 1（`visibility: all`）对私有仓库开放，而 CI 约定只用托管 runner（`koine@102e55a2:plans/krepi.md:10`）。
 2. **现状读数（依据 6）。** 组织为 `all`、`false`，自托管 runner 策略为 `none`，组织级 runner 0 个，runner 组 1 照旧，另有企业继承、`visibility: selected` 的一组；koine、krepi、kalyx、kosmo 在仓库级为 `selected`、`true`；kyto、kamp、krino、kyklo 为 `all`、`false`；ktema 没有启用 Actions。kamp、krino、kyklo、kyto 默认分支上各只有 `.github/workflows/check.yml` 一个 workflow、两处 `uses:`（`actions/checkout`、`actions/upload-artifact`），都按完整提交 SHA 钉住。
 3. **边界与授权。** [koine 交付计划](../../plans/koine.md#项目边界) 与 ADR-0054 决策 2 中 koine 负责的检查与门只到 koine 仓库的 CI 与规则集（目标全集 K01）；组织级的设置没有项目负责，目标全集也没有代码，护栏 1 不让它进任务。读法表 koine 一列的 [TS-11](../governance/task-scoping.md#读法表) 把负责人提供的凭据与 GitHub 仓库设置列为外部授权；koine 交付计划“合并”一条要求 GitHub 仓库设置经负责人批准。
 4. **推断清单第 25 项（依据 2 第 3 题、依据 5）。** ADR-0074 决策 4 要求实例化记录冻结从正文推断的位置，0.3 的门要每项有去向。第 25 项是目标全集的落点版本与实例化：`koine@036c1059:atlas/extractor/sources/plans-scope.ts:57–59`（落点格中的版本）、`:271`（kyto 的版本范围）、`:315`（kyto 条目表的“已实例化”）与 `koine@036c1059:atlas/extractor/join.ts:259`（全文中「名称」的反向链接）。目标全集 S03 写明“不含目标全集代码表的落点文法”，ADR-0074“未改变的事项”同此。
@@ -50,9 +50,9 @@ basis: [progress/history/koine/2026-12-03-org-actions-landing-grammar.md, progre
 
 1. **目标全集加 K05“组织级的 Actions 设置与私有仓库用量的口径”，落点 0.3（负责人已定，依据 2 第 2 题；内容的写法为设计定，随本 ADR 审阅）。** 内容只在组织 `casxi-lab` 一级：允许的 action 与 SHA 钉住；自托管 runner 组的仓库访问；启用 GitHub 管理的动态 workflow（Dependabot 更新、Copilot 代码审查、GHAS 动态分析）之前的核对；私有仓库 Actions 与存储用量的汇总口径。每项或照负责人批准的值写设置并回读，或在计划中写明不改的理由与口径（四条发现原文给出的两种处置）。
 2. **K 域、下一个序号（设计定，随本 ADR 审阅）。** K 域“检查与门”已有 K01（koine 仓库的 CI 与规则集），K05 是它在组织一级的对应：允许的 action 与钉住是 workflow 的供应链门，runner 组定 CI 在哪里运行，动态 workflow 的核对是启用之前的门，用量口径是 CI 的成本。新增的子功能取该域的下一个序号（目标全集“代码是键”），K01–K04 已用，取 K05。不放进 S 域：S 域是数据层的结构化事实，放进去会使 S 的含义不纯；不为一个代码新设域。
-3. **不属数据层而放在 0.3，任务在 G/C 线（负责人已定，依据 2 第 2 题；“排在 S12 的迁移之前”是选项中“排在 C00 之前”在目标全集中的写法，读法）。** 0.3 的主题不变。ADR-0074 决策 11 的 A 线串行、是关键路径，G/C 线在 S01–S05 的规则 ADR 之后要等 A 线读新结构才能迁移；K05 是 1 个 S 级任务（1 批），用这段空档，排在 S12 的迁移之前，不推迟本版的结束。K05 与 S 域的代码互不依赖。
+3. **不属数据层而放在 0.3，任务在 G/C 线（负责人已定，依据 2 第 2 题；“排在 S12 的迁移之前”是选项中“排在 C00 之前”在目标全集中的写法，读法）。** 0.3 的主题不变。ADR-0074 决策 11 的 A 线串行、是关键路径，G/C 线在 S01–S05 的规则 ADR 之后要等 A 线读新结构才能迁移；K05 是 1 个 S 级任务（1 批），用这段空档，排在 S12 的迁移之前；按所选项的说法，它不推迟本版的结束（复核条件第 4 条）。K05 与 S 域的代码互不依赖。
 4. **项目边界（扩展 ADR-0054 决策 2：负责人已定，依据 1、依据 2 第 2 题；写法为设计定，随本 ADR 审阅）。** 组织级的设置不属任何一个项目，负责人按 OD-K56 转给 koine，并定为 koine 的代码；koine 交付计划“项目边界”中 koine 负责的第 3 项随本 PR 加这一项。K05 只改组织一级：各仓库级的设置与 workflow 仍属各自的项目（koine 的属 koine），K05 不改它们，也不改其他项目的计划。组织级的收紧约束所有仓库的 workflow，所以写之前要核对、要告知（决策 5）。
-5. **写设置与读账单要负责人批准（规则推出：读法表 koine 一列的 TS-11，koine 交付计划“合并”一条；组织级设置照其中的“GitHub 仓库设置”处理，读法）。** 改组织级设置与读组织账单所需的凭据都是外部授权：不可用时相应判据记 NOT RUN。写之前核对组织中启用了 Actions 的各仓库默认分支的 workflow 都按完整提交 SHA 钉住（依据 6 的读数中都已钉住，到任务开工时重读），告知 krepi、kalyx、kosmo、kyto 的线；写之后回读，读数写进任务的记录。设置的值在任务中以选择题问负责人，本 ADR 不定。写设置不计入任务预算（TS-03 与读法表 koine 一列 TS-03 的两格）；用量的结果只写在 koine（公开性一条）。
+5. **写设置与读账单要负责人批准（规则推出：读法表 koine 一列的 TS-11，koine 交付计划“合并”一条；组织级设置照其中的“GitHub 仓库设置”处理，读法）。** 改组织级设置与读组织账单所需的凭据都是外部授权：不可用时相应判据记 NOT RUN。写之前核对组织中启用了 Actions 的各仓库默认分支的 workflow 都按完整提交 SHA 钉住（依据 6 的读数中都已钉住，到任务开工时重读），告知 krepi、kalyx、kosmo、kyto 的线；写之后回读，读数写进任务的记录。设置的值在任务中以选择题问负责人，本 ADR 不定。写设置本身不是 PR，不另计批，K05 的 1 批是写记录与计划的那个 PR（koine 交付计划“预算”一条只计批与 PR，读法）；用量的结果只写在 koine（公开性一条）。
 6. **四条发现改归 K05 的任务（负责人已定，依据 2 第 2 题“四条改归它”）。** 实例化 PR 的处置表把 DD-178–DD-181 写为纳入 K05 的任务，代替定稿中按推荐项写的 DEFERRED；KD-86 第 (ii) 项按依据 6 的读数（koine、krepi、kalyx、kosmo 已在仓库级收紧）由该任务记录去向。0.2 的 DD-182 与 kamp、krino、kyklo 的提交钩子不在 K05（依据 2 第 1、4 题）。
 
 ### 三格的文法：S03 与 S12
@@ -96,7 +96,7 @@ basis: [progress/history/koine/2026-12-03-org-actions-landing-grammar.md, progre
 ## 复核条件
 
 - 实例化时估算的任务数超过 36 个（ADR-0074 的复核条件）。
-- S03 的 ADR 定三格文法时，迁移超出决策 12 的估计（多于 2 个任务或 3 批）：复核决策 8 的范围，把条目表的部分移到以后的版本。
+- S03 的 ADR 定三格文法时，三格的部分超出决策 12 的估计（多于 2 个任务）：复核决策 8 的范围，把条目表的部分移到以后的版本。
 - K05 开工之前组织级注册了自托管 runner，或某个仓库要启用 GitHub 管理的动态 workflow：K05 提前，或该线先照 DD-180、DD-181 核对。
 - A 线不再是关键路径，K05 推迟了 0.3 的结束。
 - 负责人要求把 K05 移出 0.3。
