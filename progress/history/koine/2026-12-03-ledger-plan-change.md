@@ -59,7 +59,7 @@ OD-D180 第 1–3 题都选推荐项（代理数写成规则；租约由 G00/T05
 
 ## 核对
 
-在 `3fe692fc` 上（日志在工件目录 `…/write/writer/checks/r2/`）：check-docs PASS（warning 都是 main 上已有的）；`git diff --check` 无输出；`scripts/` 的 458 个测试通过；`ci-extract` 未登记与过期为 0，`ci-compare` 19 项一致；`--worktree` 数据包 error 0、warning 0、`active-slot-mismatch` 0，诊断计数同 main@`158e0551`，活动位为 `koine/0.3/G00/T00`、`koine/0.3/A04/T00`；25 个任务的切片都成功。
+在合并 main@`dc5b4f12` 之后的 `4aa14b9e` 上（日志在工件目录 `…/write/writer/checks/r4/`）：check-docs PASS（warning 都是 main 上已有的）；`git diff --check` 无输出；`scripts/` 的 458 个测试通过；`ci-extract` 未登记与过期为 0，`ci-compare` 19 项一致；`--worktree` 数据包 error 0、warning 0、`active-slot-mismatch` 0，诊断计数同 main@`dc5b4f12`，活动位为 `koine/0.3/G00/T00`、`koine/0.3/A04/T00`；25 个任务的切片都成功。
 
 ## 告知与审查
 
