@@ -24,7 +24,7 @@ plans/koine-0.3.md:213	依赖	最大 2（A02/T00）	最大 3（A03/T01）	ADR-00
 plans/koine-0.3.md:214	依赖	G00/T00 18 起	G00/T00 26 起	ADR-0076 决策 23
 plans/koine-0.3.md:352	排序	九条排序，两条线	十一条排序，三条线	OD-D178 第 3 题;ADR-0076 决策 24
 plans/koine-0.3.md:375	排序	推进队列 23 位	32 位，线列 A1、A2、G/C，新增 9 位，其后各位顺延	OD-D178 第 3 题;ADR-0076 决策 24
-progress/projects/koine-0.3.md:65	排序	下一步两项	四项：三条线，加预留行（DD-184）	ADR-0076 决策 24
+progress/projects/koine-0.3.md:65	排序	下一步两项：G00/T00 与 A00/T00	两项：G00/T00 与预留行 A04/T00（DD-184）	OD-D180 第 4 题;ADR-0076 决策 24
 plans/koine-0.3.md:413	预算	32 批（1/10/0），止损 48	42 批（4/13/0），止损 63	ADR-0076 决策 23
 plans/koine-0.3.md:414	预算	36 个（1/9/1），止损 54	45 个（1/11/2），止损 67	ADR-0076 决策 23
 plans/koine-0.3.md:417	预算	23（S 2、M 19、L 2）	32（S 5、M 24、L 3），按线分	ADR-0076 决策 23
