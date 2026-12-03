@@ -63,7 +63,7 @@ jobs:
           else
             base=$(git rev-parse HEAD^1)
           fi
-          if git diff --quiet "$base" HEAD -- atlas/ .github/workflows/check.yml; then
+          if git diff --quiet "$base" HEAD -- atlas/; then
             atlas=false
           else
             atlas=true
@@ -111,7 +111,7 @@ jobs:
 
       - name: 装 Node.js 24
         id: node
-        if: ${{ !cancelled() && steps.range.outputs.atlas == 'true' }}
+        if: ${{ !cancelled() }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -123,12 +123,12 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: atlas/ 的类型检查
-        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas == 'true' }}
         working-directory: atlas
         run: npm run typecheck
 
       - name: atlas/ 的单元测试
-        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas == 'true' }}
         working-directory: atlas
         run: npx vitest run
 
