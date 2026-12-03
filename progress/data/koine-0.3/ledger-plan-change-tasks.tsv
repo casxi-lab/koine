@@ -1,0 +1,33 @@
+task	change	summary	basis
+koine/0.3/G00/T00	小改	D3 另写台账导出文件（事件 JSONL、快照 TSV）与台账生效表的表类型；状态页三类表照现状写，只供切换之前的门与导入读取	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/G00/T05	新增	台账的规则 ADR（S13、S14 的规则部分）；M ≤4 批	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/G00/T01	改写	补证据键（batches、计入预算的 PR、reviews、answers、验证结果、absorbs、rejects、defers）；停止选项与代理数在台账；依赖加 G00/T05	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/G00/T02	改写	只留计划页一侧与 0.4 起的线数复核；状态行的等待原因、决定两表与受检的镜像移到 G00/T05；DD-167 改由 G00/T05 承接	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/G00/T03	改写	发现数据文件改为发现在台账中；低级发现进台账；依赖加 G00/T05	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/G00/T04	不变	-	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/G01/T00	不变	-	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A00/T00	小改	加按文件的入口与改动的文件集；D4 加单文件变化的读数	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A00/T01	不变	-	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A00/T02	改写	去掉负责人决定两表、发现与受检的镜像三类，与台账一致的核对移到 A05/T01；3 → 2 个 PR；不再依赖 G00/T03	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A01/T00	不变	-	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A01/T01	不变	-	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A01/T02	不变	-	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A01/T03	不变	-	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A02/T00	改写	不读状态页的新列与发现数据文件；加实体差异命令与单文件读数；不再依赖 G00/T03	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A02/T01	改写	工作态读台账导出，状态页一侧封存；删去空转的状态页检查；DD-167 移到 A03/T01；依赖加 C01/T00–T04	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A03/T00	改写	记录加待证宣称，取号移到 A03/T01；试用记录 5 种与宣称 2 种；4 → 3 个 PR；依赖加 A05/T00	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A03/T01	改写	台账操作与“下一步”函数，取消 replay 与写镜像的 status；试用台账操作 6 种；承接 DD-167、DD-183；依赖改为 A05/T00、G00/T03	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A04/T00	小改	条目的来源加推进队列的线列、台账的导出与切换；切换后 SR 读台账	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A05/T00	新增	台账的服务端、台账代理与导出（S13）；L ≤5 个 PR	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A05/T01	新增	证据闸门、对账器与 CI 的台账核对（S14 第 1 部分）；M ≤3 个 PR	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/A05/T02	新增	导入、抽取器读导出、影子对照与回退（S14 第 2 部分）；M ≤3 个 PR	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C00/T00	改写	去掉状态页与发现，只迁 git 一侧；4 → 3 批	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C00/T01	改写	去掉状态页与发现，只迁 git 一侧；批数不变	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C00/T02	改写	去掉状态页与发现，只迁 git 一侧；批数不变	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C00/T03	改写	去掉状态页与发现，只迁 git 一侧；批数不变	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C00/T04	改写	去掉状态页与发现（移到 C01/T04），只迁 git 一侧；4 → 3 批	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C01/T00	新增	五个项目导入；koine 的影子、切换与试点；回退演练；M ≤3 批	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C01/T01	新增	kalyx 的切换；S 1 批	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C01/T02	新增	kyto 的切换；S 1 批	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C01/T03	新增	kosmo 的切换；S 1 批	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C01/T04	新增	krepi 的切换；M ≤2 批	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节

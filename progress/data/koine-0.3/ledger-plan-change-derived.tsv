@@ -1,0 +1,44 @@
+location	category	before	after	basis
+plans/koine-0.3.md:3	计数与摘要	页首：8 个里程碑、23 个任务	页首：加计划变更一句，10 个里程碑、32 个任务；改写 13 个、小改 3 个	ADR-0076 决策 23
+plans/koine-0.3.md:18	计数与摘要	阶段门导言：十五项，六项退出门	十七项，八项退出门（加台账与证据闸门、切换）	ADR-0076 决策 11–13、23
+plans/koine-0.3.md:20	计数与摘要	阶段门第 1 项：23 个任务	32 个任务；28 行照改承接附表	ADR-0076 决策 23
+plans/koine-0.3.md:21	计数与摘要	阶段门第 2 项：八种写入（8/8），在 A03/T01	13 种（13/13），分在 A03/T00 与 A03/T01	ADR-0076 决策 23;OD-D177
+plans/koine-0.3.md:27	计数与摘要	阶段门第 8 项：九类	八类，台账两类在 A05/T01	ADR-0076 决策 23
+plans/koine-0.3.md:34	计数与摘要	-	阶段门第 15 项（新）	ADR-0076 决策 3、9、10
+plans/koine-0.3.md:35	计数与摘要	-	阶段门第 16 项（新）	OD-D178 第 1 题;ADR-0076 决策 12
+plans/koine-0.3.md:36	计数与摘要	阶段门第 15 项	顺延为第 17 项	ADR-0076 决策 23
+plans/koine-0.3.md:42	计数与摘要	里程碑表 G00：规格与字段，5 个任务	规格、字段与台账，6 个任务	ADR-0076 决策 23
+plans/koine-0.3.md:49	计数与摘要	-	里程碑表加 A05（3 个任务）	ADR-0076 决策 23
+plans/koine-0.3.md:51	计数与摘要	-	里程碑表加 C01（5 个任务）	OD-D178 第 1 题;ADR-0076 决策 23
+plans/koine-0.3.md:53	计数与摘要	八个里程碑关闭的代码	十个里程碑，加 S13、S14	ADR-0076 决策 23
+plans/koine-0.3.md:222	计数与摘要	G00 退出条件：5 个任务	6 个任务，加 S13、S14 的规则部分与 DD-183	ADR-0076 决策 23
+plans/koine-0.3.md:302	计数与摘要	-	A05 一节（新）	ADR-0076 决策 23
+plans/koine-0.3.md:332	计数与摘要	-	C01 一节（新）	ADR-0076 决策 23
+plans/koine-0.3.md:79	适用范围	G00/T00–T04	G00/T00–T05	ADR-0076 决策 23
+plans/koine-0.3.md:94	适用范围	A 主线 11 个任务与预留行	加 A05/T00–T02	ADR-0076 决策 23
+plans/koine-0.3.md:110	适用范围	-	CU（新）：C01/T00–T04	OD-D178 第 1、2 题;ADR-0076 决策 23
+plans/koine-0.3.md:108	适用范围	SR：其余 22 个任务	其余 31 个任务	ADR-0076 决策 23
+plans/koine-0.3.md:122	依赖	23 个节点	32 个节点、82 条边	ADR-0076 决策 23
+plans/koine-0.3.md:210	依赖	链深 5：A02/T01、A03/T01	链深 5：只有 A02/T01；为 4 的 12 个	ADR-0076 决策 23
+plans/koine-0.3.md:213	依赖	最大 2（A02/T00）	最大 3（A03/T01）	ADR-0076 决策 23
+plans/koine-0.3.md:214	依赖	G00/T00 18 起	G00/T00 26 起	ADR-0076 决策 23
+plans/koine-0.3.md:352	排序	九条排序，两条线	十一条排序，三条线	OD-D178 第 3 题;ADR-0076 决策 24
+plans/koine-0.3.md:375	排序	推进队列 23 位	32 位，线列 A1、A2、G/C，新增 9 位，其后各位顺延	OD-D178 第 3 题;ADR-0076 决策 24
+progress/projects/koine-0.3.md:65	排序	下一步两项	四项：三条线，加预留行（DD-184）	ADR-0076 决策 24
+plans/koine-0.3.md:413	预算	32 批（1/10/0），止损 48	42 批（4/13/0），止损 63	ADR-0076 决策 23
+plans/koine-0.3.md:414	预算	36 个（1/9/1），止损 54	45 个（1/11/2），止损 67	ADR-0076 决策 23
+plans/koine-0.3.md:417	预算	23（S 2、M 19、L 2）	32（S 5、M 24、L 3），按线分	ADR-0076 决策 23
+plans/koine-0.3.md:422	预算	-	五条（新）	ADR-0076 决策 23
+plans/koine-target-scope.md:128	落点	-	S13（新）的落点：G00/T05、G00/T03、A05/T00、A03/T01	ADR-0076 决策 23
+plans/koine-target-scope.md:129	落点	-	S14（新）的落点：G00/T05、A05/T01、A05/T02、C01/T00–T04	ADR-0076 决策 23
+plans/koine-target-scope.md:119	落点	规则 G00/T03，读法 A02/T00，门 A00/T02，命令 A03/T01，迁移 C00	规则 G00/T03，命令 A03/T01，台账中的执行 C01/T00–T04	ADR-0076 决策 23
+plans/koine-target-scope.md:27	计数与摘要	S01–S12、K05（13 个），8 个里程碑	S01–S14、K05（15 个），加 A05、C01	ADR-0076 决策 23
+plans/koine-target-scope.md:9	计数与摘要	55 个代码	62 个代码	ADR-0076 决策 23
+plans/koine-target-scope.md:188	计数与摘要	0.3 一节：8 个里程碑、23 个任务	加计划变更一句，10 个里程碑、32 个任务；里程碑表 10 行	ADR-0076 决策 23
+plans/koine-target-scope.md:207	计数与摘要	约 22–27 个任务	32 个任务，三条线	ADR-0076 决策 23
+plans/koine.md:79	计数与摘要	8 个里程碑、23 个任务	10 个里程碑、32 个任务	ADR-0076 决策 23
+plans/koine.md:104	适用范围	“合并”一条：G00/T00–T04	G00/T00–T05，加 C01 的切换与回退 PR、公钥文件、ledger 规则集	ADR-0076 决策 6、8、12、13
+progress/projects/koine-0.3.md:13	计数与摘要	里程碑表 8 行，G00 5 个任务	10 行，G00 6 个任务，加 A05、C01	ADR-0076 决策 23
+progress/projects/koine-0.3.md:29	计数与摘要	任务表 23 行	32 行，受影响的 25 行链接本记录	ADR-0076 决策 23
+progress/data/koine-0.3/README.md:15	索引	-	四个附表各一行	规则推出
+-	别线引用	-	无：其他项目的页面没有按位次或编号引用 koine 0.3 的任务；0.2 状态页 DD-167 的承接列见 ledger-findings-reassign.tsv	规则推出
