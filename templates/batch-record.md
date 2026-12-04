@@ -18,7 +18,7 @@ resolves: []
 
 # 批次记录：待填写 Task ID 批 n
 
-批次、关闭、停止与决策记录都用本模板，放在 `progress/history/<project>/`，从阶段状态页对应任务行链接；本模板的链接相对 `templates/`，复制后改为相对历史目录。一批是一个 PR，对应一个 Task ID（[TS-09](../docs/governance/task-scoping.md#开工与执行)）。YAML 头按 [文档元数据](../docs/governance/metadata.md#批次记录) 填写：
+批次、关闭、停止与决策记录都用本模板，放在 `progress/history/<project>/`，从阶段状态页对应任务行链接；本模板的链接相对 `templates/`，复制后改为相对历史目录。一批是一个 PR，对应一个 Task ID（[TS-09](../docs/governance/task-scoping.md#开工与执行)）。已切换到台账的项目（[台账生效表](../docs/governance/tracking.md#台账生效表)）不改状态页，开批、批内阶段与等待由会话以写入工具写进台账，本记录的 YAML 头是宣称的证据（[台账](../docs/governance/metadata.md#台账)）。YAML 头按 [文档元数据](../docs/governance/metadata.md#批次记录) 填写：
 
 - **判据行。** YAML 头之后空一行，第一行写“本批勾选：Dk”（多条用“、”分隔，连续的可写作“D1–D3”），或“本批未勾选（第 n 次）”；YAML 头中 `criteria_checked` 列出同样的判据键，或 `criteria_unchecked` 写同一个 n，两个键只留一个。判据行之后空一行，再写标题。检查脚本核对判据行与 YAML 头一致。
 - **其余的键。** `batch` 是批次号（从 1 起的整数）；`criteria_progress` 写本批推进的计数型判据，如“已处置数/开工记录冻结的分母”，没有时删去；`prs` 与 `merges` 是实现仓库的 PR 与合并提交，加上本记录所在 PR 以外的协调仓库 PR（迁移之后写 `koine#…`，之前写 `casxi-build#…`）；`artifacts` 是本批产生或改动的文件（正文点名、且本批的合并提交确实改动了的），关闭记录另列按判据冻结了 SHA-256 的文件；`adrs` 是本批引入或采纳的 ADR，只引用的不列；`findings` 是本批登记的发现，`resolves` 是本批解决的发现与负责人决定项。没有内容的键删去。

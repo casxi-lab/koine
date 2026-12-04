@@ -113,11 +113,12 @@ UNREWRITTEN_STATUS_PAGES, follow the status-row and "下一步" rules of docs/go
   task count, and ends before the task count (a whole 成果 as the name may hold ；);
 - "下一步" has at most one paragraph of one sentence before its list and nothing after it; every item is one line,
   n. `<Task ID>`（<tags>）：<criteria>；剩余预算 <size>，<cap>，用 <n>。, numbered from 1, with tags from NEXT_TAGS,
-  criteria "本批判据待开工记录", "批 n，<keys>" or "<keys>"; a budget with several caps gives the uses in the order of
-  the caps, separated by 、 ("L，≤5 PR、完整门 ≤1，用 4、0"); a page has at most N + NEXT_EXTRA items, N being the
-  number of active slots that the "## 活动位数" section of the page gives (the one row of its table, T54), else
-  INITIAL_SLOTS (ADR-0079 decisions 2 and 3, DD-190 of koine/0.3/A04/T00). The tags of WAIT_TAGS mark the decision
-  task koine passes over, so only koine (PASS_OVER_PROJECTS) writes them; no tag names a line.
+  criteria "本批判据待开工记录", "批 n，<keys>", "批 n，不勾判据" (a batch that checks no criterion, ADR-0080
+  decision 29) or "<keys>"; a budget with several caps gives the uses in the order of the caps, separated by 、
+  ("L，≤5 PR、完整门 ≤1，用 4、0"); a page has at most N + NEXT_EXTRA items, N being the number of active slots that the
+  "## 活动位数" section of the page gives (the one row of its table, T54), else INITIAL_SLOTS (ADR-0079 decisions 2 and
+  3, DD-190 of koine/0.3/A04/T00). The tags of WAIT_TAGS mark the decision task koine passes over, so only koine
+  (PASS_OVER_PROJECTS) writes them; no tag names a line.
 The pages in UNREWRITTEN_STATUS_PAGES are not reported until the batch that rewrites them removes them there (kalyx 0.2,
 kosmo 0.1 and kyto 0.1 in batches 2–4 of koine/0.2/G01/T00, krepi 0.1 in koine/0.2/C00/T00); it is empty since.
 """
@@ -259,7 +260,7 @@ WAIT_TAGS = ("纯等待负责人决定", "决定后收尾")
 PASS_OVER_PROJECTS = {"koine"}
 CRITERIA_KEYS = r"D\d+(?:[、–]D\d+)*"
 NEXT_SHAPE = re.compile(r"(?P<number>\d+)\. `(?P<task>[^`]+)`(?:（(?P<tags>[^（）]+)）)?："
-                        rf"(?:本批判据待开工记录|批 \d+，{CRITERIA_KEYS}|{CRITERIA_KEYS})"
+                        rf"(?:本批判据待开工记录|批 \d+，(?:{CRITERIA_KEYS}|不勾判据)|{CRITERIA_KEYS})"
                         r"；剩余预算 (?:XL|[SML])，[^；。]+，用 \d+(?:、\d+)*。")
 NEXT_LIST_ITEM = re.compile(r"\d+\.\s")
 # TS-17: "下一步" lists at most N + NEXT_EXTRA items, N being the number of active slots of the stage (ADR-0079
