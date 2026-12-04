@@ -14,9 +14,6 @@ month	repo	sku	unit	quantity	items	gross_usd	discount_usd	net_usd	note
 2026-11	kyklo	Actions Linux	Minutes	0	0	0	0	0	-
 2026-11	kyklo	Actions Linux ARM	Minutes	3	2	0.015	0.015	0	-
 2026-11	kyklo	Actions storage	GigabyteHours	0.00071	23	0	0	0	-
-2026-11	kyma	Actions Linux	Minutes	0	0	0	0	0	读数时已不在组织中（KD-86 时为私有）
-2026-11	kyma	Actions Linux ARM	Minutes	3	1	0.015	0.015	0	读数时已不在组织中（KD-86 时为私有）
-2026-11	kyma	Actions storage	GigabyteHours	0.000344	10	0	0	0	读数时已不在组织中（KD-86 时为私有）
 2026-11	-	Packages	-	-	0	-	-	-	usage 中 packages 条目 0 条；本月条目的日期 2026-11-03 至 2026-11-30
 2026-12	koine	Actions Linux	Minutes	76	4	0.456	0.456	0	-
 2026-12	koine	Actions Linux ARM	Minutes	938	4	4.69	4.69	0	-
