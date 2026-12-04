@@ -51,7 +51,7 @@
 | koine/0.3/C00/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kalyx 的提案头；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/C00/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kyto 的提案头；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批 |
 | koine/0.3/C00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kosmo 的提案头；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
-| koine/0.3/C00/T04 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 krepi 的提案头；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批 |
+| koine/0.3/C00/T04 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 krepi 的提案头；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批、并入跨项目条目表 |
 | koine/0.3/C01/T00 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/C01/T01 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/C01/T02 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
@@ -97,6 +97,7 @@
 | OD-D184 | 2026-12-03 | ADR-0077 经复核与两轮核对之后以问题工具问两题，都选推荐项：灵活线读作第 4 个活动位、只看位次（另两项为“第 4 个活动位，已开工的优先”“代理池，不另占活动位”）；批准改完低级措辞、CI 通过后合并，并确认代理至多 6 个只在 0.3 期间、两个纯等待决策任务只跳过先到的一个、合并即灵活线取 `koine/0.3/A00/T00`（另两项为“改完后先给我看”“暂不合并”） | [ADR-0077](../../docs/decisions/0077-koine-flex-line.md) 的“状态”一条；[计划变更记录](../history/koine/2026-12-03-flex-line-plan-change.md) |
 | OD-D185 | 2026-12-03 | `koine/0.3/G00/T00` 批 1 的比较提案之后以问题工具分四次问 13 题：第 1–5、11、13 题选推荐项（值类型表、枚举照现行两种；总表加每类一张列表；数据文件一种方言、带转义；表头登在数据目录 README 的文件表；台账 JSONL 每行 JCS 规范化；ADR `projects` 不认旧仓库键作别名；状态行按节与表头认）；第 6–10 题都不是推荐项：落点五个项目一种写法（推荐项为“照现行写法定文法”）、实例化编号只写在落点格（推荐项为“照现状两处”）、前提的关系词显式（推荐项为“把现行读法写成规则”）、「名称」引用一律带项目名（推荐项为“所属项目的页内可省项目名”）、kalyx 的落点以代码目录为准（推荐项为“两处并存”）；第 6、8、9 题选 B，第 12 题因此问了（约 675 行：krepi 575、kyto 69、koine 28、kalyx 3，另 kalyx 37 个代码挪位置），选“保留所选，超出的项目加批”（问时列为推荐项；定稿中的推荐项为“改回推荐项，范围不变”） | [比较提案](../../docs/proposals/koine-table-spec.md#待负责人决定)；[批 1 记录](../history/koine/2026-12-03-g00-t00-batch1.md#负责人的决定)；[ADR-0078](../../docs/decisions/0078-koine-table-spec.md) 依据 1 |
 | OD-D187 | 2026-12-03 | `koine/0.3/G00/T00` 批 2 开工前以问题工具问两题，都选推荐项：批 2 写作 1 + 复核 1，改正时加核对 1（另两项为“写作 2 + 复核 1”“写作 1 + 复核 2”）；OD-D185 第 12 题的加批也给 kyto 的 `koine/0.3/C00/T02` 1 批，与机械改写分开（另一项为“不加：69 行并进原来给三格的那 1 批”） | [ADR-0078](../../docs/decisions/0078-koine-table-spec.md) 依据 2；[计划变更记录](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)；[关闭记录](../history/koine/2026-12-03-g00-t00-close.md) |
+| OD-D189 | 2026-12-03 | ADR-0078 复核与核对之后以问题工具问三题，都选推荐项：批准 ADR-0078，改完低级措辞、CI 通过、告知四线之后合并，题面所列七处设计定照此接受（另两项为“批准，但否决其中几处设计定”“改完后先给我看”）；krepi 跨项目条目表“krepi 落点”格中不带项目名的「名称」27 行加进 `koine/0.3/C00/T04`（另一项为“照现状，只作提及”）；DD-187 并入 `koine/0.3/A00/T00` 的 D5，由该任务的开工记录落实（另两项为“交给预留行 A04/T00”“暂不承接”） | [ADR-0078](../../docs/decisions/0078-koine-table-spec.md) 依据 5；[计划变更记录](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)；[关闭记录](../history/koine/2026-12-03-g00-t00-close.md) |
 
 ## 发现登记
 
