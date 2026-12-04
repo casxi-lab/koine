@@ -1,0 +1,2 @@
+fixture	rows	sha256	source	kalyx	reader	header	note
+fixtures/advanced_algebra.tsv	99	2a1c568c22f662d16ed73b0182c7c279dd52a014209818c8281e2914bd83a9bb	冻结树（以 MIT 公开）	`tests/fixtures/advanced_algebra.tsv`	T09	改为中性出处，不写生成工具与私有来源	`PORTING.md` 一行；来源写 `cas-project@f2d2fba26cbf09474e6df8e59650014ae58dec78:fixtures/advanced_algebra.tsv`
