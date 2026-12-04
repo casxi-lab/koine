@@ -1808,10 +1808,10 @@ ROWS_FIXTURE_STATE = '''# koine 0.2 状态
 
 ## 下一步
 
-按 [推进队列](../../plans/koine-0.2.md#推进队列) 与 TS-17 投影，按线列出；P0 不是任务。
+按 [推进队列](../../plans/koine-0.2.md#推进队列) 与 TS-17 投影，活动位是前 3 个可执行条目；P0 不是任务。
 
-1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。
-2. `koine/0.2/C00/T00`（G/C 线，活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
+1. `koine/0.2/A00/T01`（活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。
+2. `koine/0.2/C00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
 '''
 ROWS_README = ('# 进度总览\n\n' + README_TABLE
                + '| casξ · koine | IN PROGRESS | [koine 0.2 状态](projects/koine-0.2.md)；'
@@ -2041,20 +2041,20 @@ class NextSteps(Fixture, unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_items_may_leave_out_the_tags_and_name_criteria_keys(self):
-        self.replace(ROWS_STATE, '`koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；', '`koine/0.2/A00/T01`：D1–D3、D5；')
+        self.replace(ROWS_STATE, '`koine/0.2/A00/T01`（活动，已开工）：批 1，D1；', '`koine/0.2/A00/T01`：D1–D3、D5；')
         self.assertEqual(self.errors(), [])
         self.replace(ROWS_STATE, '`koine/0.2/A00/T01`：D1–D3、D5；', '`koine/0.2/A00/T01`（纯等待负责人决定）：批 2，D4；')
         self.assertEqual(self.errors(), [])
 
     def test_a_section_without_items_or_an_introduction(self):
-        self.replace(ROWS_STATE, '按 [推进队列](../../plans/koine-0.2.md#推进队列) 与 TS-17 投影，按线列出；P0 不是任务。\n\n', '')
+        self.replace(ROWS_STATE, '按 [推进队列](../../plans/koine-0.2.md#推进队列) 与 TS-17 投影，活动位是前 3 个可执行条目；P0 不是任务。\n\n', '')
         self.assertEqual(self.errors(), [])
         page = self.docs[(self.root / ROWS_STATE).resolve()]
         self.write(ROWS_STATE, page[:page.index('\n1. ')] + '\n')
         self.assertEqual(self.errors(), [])
 
     def test_the_introduction_is_one_sentence(self):
-        self.replace(ROWS_STATE, '按线列出；P0 不是任务。', '按线列出。P0 不是任务。')
+        self.replace(ROWS_STATE, '可执行条目；P0 不是任务。', '可执行条目。P0 不是任务。')
         self.assertEqual(self.errors(), [
             f"{ROWS_STATE}:{self.line('## 下一步')}: the introduction of 下一步 has 2 sentences; it is at most one "
             f"sentence of projection, the rest belongs in the history records or the plans {ROWS_RULE}"])
@@ -2084,13 +2084,13 @@ class NextSteps(Fixture, unittest.TestCase):
 
     def test_the_shape_of_an_item(self):
         original = dict(self.docs)
-        item = '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。'
-        for written in ('1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1（抽取器的读法），D1；剩余预算 M，≤2 批，用 0。',
-                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；预算 M，≤2 批，用 0 个。',
-                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 ≤2 PR。',
-                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1 → D1；剩余预算 M，≤2 批，用 0。',
-                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1 的 N5 部分；剩余预算 M，≤2 批，用 0。',
-                        '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。另见记录。'):
+        item = '1. `koine/0.2/A00/T01`（活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。'
+        for written in ('1. `koine/0.2/A00/T01`（活动，已开工）：批 1（抽取器的读法），D1；剩余预算 M，≤2 批，用 0。',
+                        '1. `koine/0.2/A00/T01`（活动，已开工）：批 1，D1；预算 M，≤2 批，用 0 个。',
+                        '1. `koine/0.2/A00/T01`（活动，已开工）：批 1，D1；剩余预算 ≤2 PR。',
+                        '1. `koine/0.2/A00/T01`（活动，已开工）：批 1 → D1；剩余预算 M，≤2 批，用 0。',
+                        '1. `koine/0.2/A00/T01`（活动，已开工）：批 1，D1 的 N5 部分；剩余预算 M，≤2 批，用 0。',
+                        '1. `koine/0.2/A00/T01`（活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。另见记录。'):
             with self.subTest(written=written):
                 self.docs = dict(original)
                 self.replace(ROWS_STATE, item, written)
@@ -2100,8 +2100,8 @@ class NextSteps(Fixture, unittest.TestCase):
 
     def test_a_budget_with_two_caps_gives_both_uses(self):
         # A budget of several caps (a kalyx task: PRs and full gate runs) gives the uses in the order of the caps.
-        item = '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。'
-        written = '1. `koine/0.2/A00/T01`（A 线，活动，已开工）：批 4，D5、D6；剩余预算 L，≤5 PR、完整门 ≤1，用 4、0。'
+        item = '1. `koine/0.2/A00/T01`（活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。'
+        written = '1. `koine/0.2/A00/T01`（活动，已开工）：批 4，D5、D6；剩余预算 L，≤5 PR、完整门 ≤1，用 4、0。'
         self.replace(ROWS_STATE, item, written)
         self.assertEqual(self.errors(), [])
         original = dict(self.docs)
@@ -2114,24 +2114,16 @@ class NextSteps(Fixture, unittest.TestCase):
                     f"<size>，<cap>，用 <n>。 {ROWS_RULE}"])
 
     def test_tags_numbers_and_tasks(self):
-        self.replace(ROWS_STATE, '（A 线，活动，已开工）', '（A 线，活动，IN PROGRESS）')
+        self.replace(ROWS_STATE, '（活动，已开工）', '（活动，IN PROGRESS）')
         self.assertEqual(self.errors(), [
-            f"{ROWS_STATE}:{self.line('1. ')}: 下一步 item 1 has the tag 'IN PROGRESS'; the tags are a line (<名>线) and "
-            f"活动、已开工、未开工、纯等待负责人决定、决定后收尾 {ROWS_RULE}"])
-        self.replace(ROWS_STATE, '（A 线，活动，IN PROGRESS）', '（A 线，活动，已开工）')
+            f"{ROWS_STATE}:{self.line('1. ')}: 下一步 item 1 has the tag 'IN PROGRESS'; the tags are "
+            f"活动、已开工、未开工、可执行、不在活动位、纯等待负责人决定、决定后收尾 {ROWS_RULE}"])
+        self.replace(ROWS_STATE, '（活动，IN PROGRESS）', '（活动，已开工）')
         self.replace(ROWS_STATE, '\n2. `koine/0.2/C00/T00`', '\n3. `koine/0.2/C00/T00`')
         self.assertEqual(self.errors(), [f"{ROWS_STATE}:{self.line('3. ')}: 下一步 item 2 is numbered 3"])
         self.replace(ROWS_STATE, '\n3. `koine/0.2/C00/T00`', '\n2. `koine/0.2/C00`')
         self.assertEqual(self.errors(), [f"{ROWS_STATE}:{self.line('2. ')}: 下一步 item 2 names koine/0.2/C00, not a "
                                          "koine task"])
-
-    def test_koine_lists_at_most_two_items_per_line(self):
-        heading = self.line('## 下一步')
-        self.replace(ROWS_STATE, '（G/C 线，活动，未开工）', '（A 线）')
-        self.assertEqual(self.errors(), [])
-        self.replace(ROWS_STATE, '剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。\n',
-                     '剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。\n3. `koine/0.2/G00/T00`（A 线）：D1；剩余预算 M，≤2 批，用 2。\n')
-        self.assertEqual(self.errors(), [f"{ROWS_STATE}:{heading}: 下一步 has 3 items of A 线, limit 2 per line (TS-17)"])
 
     def test_at_most_five_items(self):
         # kosmo lists at most five items, without lines.
@@ -2143,6 +2135,148 @@ class NextSteps(Fixture, unittest.TestCase):
         self.replace(README, '| casξ · koine |', KOSMO_ROW + '| casξ · koine |')
         errors = validate_kosmo_stages(self.root, self.docs)[0]
         self.assertEqual(errors, ['progress/projects/kosmo-0.2.md:9: 下一步 has 6 items, limit 5 (TS-17)'])
+
+
+# DD-190 of koine/0.3/A04/T00 (ADR-0079 decisions 2 and 3): "下一步" lists at most N + 2 items, N being the one row of
+# the "## 活动位数" table of the page (T54), else 3; no tag names a line; 纯等待负责人决定 and 决定后收尾 are koine's;
+# other projects may list the runnable items next after the active slots, tagged 可执行，不在活动位.
+def slots_section(count, decision='—'):
+    """A "## 活动位数" section of one row (T54), placed before "## 下一步"."""
+    return f'## 活动位数\n\n| 活动位数 | 决定 | 日期 |\n| --- | --- | --- |\n| {count} | {decision} | 2026-12-04 |\n\n'
+
+
+def stage_pages(project, stream, count, items, slots=''):
+    """A stage plan and a current status page of `project` 0.2: one milestone of `count` PLANNED tasks queued in order,
+    the "下一步" items as (task number, tags), and `slots` (a "## 活动位数" section or nothing) before "下一步"."""
+    tasks = [f'{project}/0.2/{stream}00/T{number:02}' for number in range(count)]
+    plan = (f'# {project} 0.2\n\n| ID | 成果 | 关闭条件 |\n| --- | --- | --- |\n'
+            f'| {project}/0.2/{stream}00 | 成果 | 本节任务全部 COMPLETE |\n\n'
+            '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n'
+            + ''.join(f'| {task} | 交付 | — | D1：交付 | — | S |\n' for task in tasks)
+            + '\n## 推进队列\n\n| 位次 | Task ID | 目标 |\n| --- | --- | --- |\n'
+            + ''.join(f'| {place} | `{task}` | 目标 |\n' for place, task in enumerate(tasks, 1)))
+    state = (f'# {project} 0.2 状态\n\n' + STATUS_HEADER
+             + f'| {project}/0.2/{stream}00 | PLANNED | NOT RUN | 成果；{count} 个任务 |\n'
+             + ''.join(f'| {task} | PLANNED | NOT RUN | 未开工 |\n' for task in tasks) + '\n' + slots
+             + '## 下一步\n\n按推进队列投影（TS-17）。\n\n'
+             + ''.join(f'{place}. `{tasks[number]}`（{tags}）：本批判据待开工记录；剩余预算 S，1 PR，用 0。\n'
+                       for place, (number, tags) in enumerate(items, 1)))
+    return plan, state
+
+
+KOSMO_02 = 'progress/projects/kosmo-0.2.md'
+KYTO_02 = 'progress/projects/kyto-0.2.md'
+
+
+class ActiveSlotCount(Fixture, unittest.TestCase):
+    """DD-190 of koine/0.3/A04/T00: the number of items of "下一步" by the page's 活动位数, and its tags without lines."""
+
+    FILES = StatusRows.FILES
+    validate = staticmethod(validate_koine_stages)
+
+    def line(self, name, text):
+        page = self.docs[(self.root / name).resolve()]
+        return next(number for number, line in enumerate(page.splitlines(), 1) if line.startswith(text))
+
+    def koine_items(self, count, tags='活动，未开工', slots=''):
+        """Give the koine fixture page `count` "下一步" items (its six tasks in turn) and `slots` before "下一步"."""
+        page = self.docs[(self.root / ROWS_STATE).resolve()]
+        tasks = ['koine/0.2/G00/T00', 'koine/0.2/A00/T00', 'koine/0.2/G00/T01', 'koine/0.2/G00/T02', 'koine/0.2/A00/T01',
+                 'koine/0.2/C00/T00']
+        items = ''.join(f'{place}. `{tasks[(place - 1) % 6]}`（{tags}）：本批判据待开工记录；剩余预算 M，≤2 批，用 0。\n'
+                        for place in range(1, count + 1))
+        head = page[:page.index('## 活动位数' if '## 活动位数' in page else '## 下一步')]
+        self.write(ROWS_STATE, head + slots + page[page.index('## 下一步'):page.index('\n1. ') + 1] + items)
+
+    def other(self, project, stream, validate, overview, count, items, slots=''):
+        """The errors of a current `project` 0.2 page (stage_pages) named by the overview."""
+        plan, state = stage_pages(project, stream, count, items, slots)
+        self.write(f'plans/{project}-0.2.md', plan)
+        self.write(f'progress/projects/{project}-0.2.md', state)
+        self.write(f'plans/{project}.md', overview)
+        self.replace(README, '| casξ · koine |',
+                     f'| casξ · {project} | IN PROGRESS | [{project} 0.2 状态](projects/{project}-0.2.md) |\n| casξ · koine |')
+        return validate(self.root, self.docs)[0]
+
+    def kosmo(self, count, items, slots=''):
+        return self.other('kosmo', 'F', validate_kosmo_stages, f'# kosmo\n\n链深上限为 {KOSMO.depth_limit}。\n', count, items, slots)
+
+    def kyto(self, count, items, slots=''):
+        return self.other('kyto', 'E', validate_kyto_stages, KYTO_FIXTURE_OVERVIEW, count, items, slots)
+
+    def test_without_the_section_three_slots_and_two_more(self):
+        # koine lists its items without lines: at most 3 + 2 without "## 活动位数".
+        self.koine_items(5)
+        self.assertEqual(self.errors(), [])
+        self.koine_items(6)
+        self.assertEqual(self.errors(), [f"{ROWS_STATE}:{self.line(ROWS_STATE, '## 下一步')}: 下一步 has 6 items, limit 5 "
+                                         "(TS-17)"])
+
+    def test_the_section_gives_the_number_of_slots(self):
+        # koine 0.3 writes 4 (ADR-0079 decision 14): six items; the owner may set any positive number.
+        for count, listed in ((4, 6), (1, 3), (6, 8)):
+            with self.subTest(count=count):
+                self.koine_items(listed, slots=slots_section(count))
+                self.assertEqual(self.errors(), [])
+                self.koine_items(listed + 1, slots=slots_section(count, 'OD-D999'))
+                self.assertEqual(self.errors(), [
+                    f"{ROWS_STATE}:{self.line(ROWS_STATE, '## 下一步')}: 下一步 has {listed + 1} items, limit {listed} "
+                    "(TS-17)"])
+
+    def test_a_section_without_one_row_of_a_positive_integer(self):
+        written = slots_section(4)
+        for wrong in (written.replace('| 4 |', '| 0 |'), written.replace('| 4 |', '| 四 |'),
+                      written.replace('| 4 |', '| 4（OD-D999） |'),
+                      written.replace('2026-12-04 |\n', '2026-12-04 |\n| 5 | — | 2026-12-05 |\n'),
+                      written.replace('| 活动位数 | 决定 | 日期 |', '| 活动位数 | 日期 |'), '## 活动位数\n\n4\n\n'):
+            with self.subTest(wrong=wrong):
+                self.koine_items(6, slots=wrong)
+                heading = self.line(ROWS_STATE, '## 活动位数')
+                self.assertEqual(self.errors(), [
+                    f"{ROWS_STATE}:{heading}: 活动位数 is not one row of a 活动位数|决定|日期 table whose first cell is a "
+                    "positive integer; 3 is taken (docs/governance/metadata.md#t54-状态页活动位数)",
+                    f"{ROWS_STATE}:{self.line(ROWS_STATE, '## 下一步')}: 下一步 has 6 items, limit 5 (TS-17)"])
+
+    def test_no_tag_names_a_line(self):
+        for tags in ('A 线，活动，已开工', '数据线，活动，未开工', '灵活线，活动，未开工', 'G/C 线，纯等待负责人决定'):
+            with self.subTest(tags=tags):
+                self.koine_items(2, tags=tags)
+                line = tags.split('，')[0]
+                self.assertEqual(self.errors(), [
+                    f"{ROWS_STATE}:{self.line(ROWS_STATE, f'{place}. ')}: 下一步 item {place} has the tag {line!r}; the tags "
+                    f"are 活动、已开工、未开工、可执行、不在活动位、纯等待负责人决定、决定后收尾 {ROWS_RULE}" for place in (1, 2)])
+
+    def test_items_outside_the_active_slots(self):
+        # Other projects may list the two runnable items next after the slots (ADR-0079 decision 3, kosmo's reply).
+        items = [(0, '活动，已开工'), (1, '活动，未开工'), (2, '活动，未开工'), (3, '可执行，不在活动位'), (4, '可执行，不在活动位')]
+        self.assertEqual(self.kosmo(6, items), [])
+        errors = self.kosmo(6, items + [(5, '可执行，不在活动位')])
+        self.assertEqual(errors, [f"{KOSMO_02}:{self.line(KOSMO_02, '## 下一步')}: 下一步 has 6 items, limit 5 (TS-17)"])
+
+    def test_the_waiting_tags_are_koine_s(self):
+        # In kosmo a task waiting on the owner holds its slot, tagged 活动，已开工; its status row says what it waits for.
+        for tag in ('纯等待负责人决定', '决定后收尾'):
+            with self.subTest(tag=tag):
+                errors = self.kosmo(3, [(0, tag), (1, '活动，未开工'), (2, '活动，未开工')])
+                self.assertEqual(errors, [
+                    f"{KOSMO_02}:{self.line(KOSMO_02, '1. ')}: 下一步 item 1 has the tag {tag!r}, which marks the decision task "
+                    f"koine passes over; a kosmo task waiting on the owner holds its slot, tagged 活动，已开工, and its "
+                    f"status row says what it waits for {ROWS_RULE}"])
+                self.reset_docs()
+                self.koine_items(2, tags=tag)
+                self.assertEqual(self.errors(), [])
+                self.reset_docs()
+
+    def test_a_kyto_page_with_the_section(self):
+        items = [(number, '活动，未开工') for number in range(4)] + [(4, '可执行，不在活动位'), (5, '可执行，不在活动位')]
+        self.assertEqual(self.kyto(6, items, slots_section(4, 'OD-M99')), [])
+        self.reset_docs()
+        errors = self.kyto(6, items)
+        self.assertEqual(errors, [f"{KYTO_02}:{self.line(KYTO_02, '## 下一步')}: 下一步 has 6 items, limit 5 (TS-17)"])
+
+    def reset_docs(self):
+        self.tearDown()
+        self.setUp()
 
 
 # A stage split by milestone (ADR-0066 decisions 2–5; DD-176 of koine/0.2/A01/T02): the fixture stage as an index plan

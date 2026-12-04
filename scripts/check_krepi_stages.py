@@ -87,8 +87,8 @@ finding and starts its 发现 cell with （高） or （中） (TS-08, ADR-0073)
 no entry. On a page with the new columns the reserved tasks of the plan's "**SR：" rule
 are checked against the first task ID of each "下一步" item (ADR-0056 decision 11): a reserved task that no OPEN
 entry names in 承接任务 is idle and starts no item while PLANNED; one IN PROGRESS starts an item; and in the
-projects of RESERVED_PRIORITY a PLANNED one that an OPEN entry names, with its dependencies COMPLETE, takes its
-line's active slot ahead of the queue, so it starts an item too. Elsewhere (krepi) such a task waits for its queue
+projects of RESERVED_PRIORITY a PLANNED one that an OPEN entry names, with its dependencies COMPLETE, takes an
+active slot ahead of the queue, so it starts an item too. Elsewhere (krepi) such a task waits for its queue
 position; that belongs to the complete active-slot computation of the extractor (koine/0.1/A02/T00).
 
 The project table of the progress overview (OVERVIEW_PAGE, header OVERVIEW_HEADER) is checked against the stage status
@@ -112,10 +112,12 @@ UNREWRITTEN_STATUS_PAGES, follow the status-row and "下一步" rules of docs/go
   written "Ta–Tb", and the sets are compared, not the way they are written; the name names no queue position and no
   task count, and ends before the task count (a whole 成果 as the name may hold ；);
 - "下一步" has at most one paragraph of one sentence before its list and nothing after it; every item is one line,
-  n. `<Task ID>`（<tags>）：<criteria>；剩余预算 <size>，<cap>，用 <n>。, numbered from 1, with tags from NEXT_TAGS and
-  line names ("A 线"), and criteria "本批判据待开工记录", "批 n，<keys>" or "<keys>"; a budget with several caps gives
-  the uses in the order of the caps, separated by 、 ("L，≤5 PR、完整门 ≤1，用 4、0"); a page has at most NEXT_LIMIT
-  items, koine at most NEXT_LINE_LIMIT per line named in the tags.
+  n. `<Task ID>`（<tags>）：<criteria>；剩余预算 <size>，<cap>，用 <n>。, numbered from 1, with tags from NEXT_TAGS,
+  criteria "本批判据待开工记录", "批 n，<keys>" or "<keys>"; a budget with several caps gives the uses in the order of
+  the caps, separated by 、 ("L，≤5 PR、完整门 ≤1，用 4、0"); a page has at most N + NEXT_EXTRA items, N being the
+  number of active slots that the "## 活动位数" section of the page gives (the one row of its table, T54), else
+  INITIAL_SLOTS (ADR-0079 decisions 2 and 3, DD-190 of koine/0.3/A04/T00). The tags of WAIT_TAGS mark the decision
+  task koine passes over, so only koine (PASS_OVER_PROJECTS) writes them; no tag names a line.
 The pages in UNREWRITTEN_STATUS_PAGES are not reported until the batch that rewrites them removes them there (kalyx 0.2,
 kosmo 0.1 and kyto 0.1 in batches 2–4 of koine/0.2/G01/T00, krepi 0.1 in koine/0.2/C00/T00); it is empty since.
 """
@@ -247,21 +249,32 @@ TASK_COUNT = re.compile(r"(\d+) 个任务")
 NOTE_TASKS = re.compile(r"T(\d{2})(?:–T(\d{2}))?")
 NOTE_SEGMENT = re.compile(r"(?P<tasks>T\d{2}(?:–T\d{2})?(?:、T\d{2}(?:–T\d{2})?)*) "
                           rf"(?P<state>{'|'.join(NOTE_STATES)})")
-# A "下一步" item: its tags (the line, from "<名>线", and the active slot), its criteria (keys as the criteria line of a
-# record writes them) and its remaining budget (size, caps and uses; several uses in the order of the caps, with 、).
-NEXT_TAGS = ("活动", "已开工", "未开工", "纯等待负责人决定", "决定后收尾")
-NEXT_LINE = re.compile(r"[^\s，（）：；]+ ?线")
+# A "下一步" item: its tags (the active slot), its criteria (keys as the criteria line of a record writes them) and its
+# remaining budget (size, caps and uses; several uses in the order of the caps, with 、). No tag names a line
+# (ADR-0079 decisions 1 and 3); WAIT_TAGS mark the one decision task koine passes over when it computes its active
+# slots, and only the projects of PASS_OVER_PROJECTS write them: in the others a task waiting on the owner holds its
+# slot and is tagged 活动，已开工, what it waits for being in its status row (ADR-0079 decision 3).
+NEXT_TAGS = ("活动", "已开工", "未开工", "可执行", "不在活动位", "纯等待负责人决定", "决定后收尾")
+WAIT_TAGS = ("纯等待负责人决定", "决定后收尾")
+PASS_OVER_PROJECTS = {"koine"}
 CRITERIA_KEYS = r"D\d+(?:[、–]D\d+)*"
 NEXT_SHAPE = re.compile(r"(?P<number>\d+)\. `(?P<task>[^`]+)`(?:（(?P<tags>[^（）]+)）)?："
                         rf"(?:本批判据待开工记录|批 \d+，{CRITERIA_KEYS}|{CRITERIA_KEYS})"
                         r"；剩余预算 (?:XL|[SML])，[^；。]+，用 \d+(?:、\d+)*。")
 NEXT_LIST_ITEM = re.compile(r"\d+\.\s")
-# TS-17: "下一步" lists at most five items; koine lists them per line, at most two each (the task-scoping reading table).
-NEXT_LIMIT = 5
-NEXT_LINE_LIMIT = {"koine": 2}
-# Projects whose reserved task, once an OPEN finding names it and its dependencies are COMPLETE, takes its line's
-# active slot ahead of the queue (plans/koine.md, the TS-17 and 预留行 rows). In krepi it waits for its queue
-# position among the first three runnable entries (ADR-0018 decision 6, TS-17).
+# TS-17: "下一步" lists at most N + NEXT_EXTRA items, N being the number of active slots of the stage (ADR-0079
+# decision 3): the one row of the table under "## 活动位数" (T54 of docs/governance/metadata.md, header SLOTS_HEADER), a
+# positive integer. INITIAL_SLOTS is the initial value 3 of ADR-0079 decision 2, taken by a page without that section:
+# koine 0.3's initial value, 4, is written in the section of its page (decision 14); the other current pages have no
+# section until the owner changes their N, and take 3.
+NEXT_EXTRA = 2
+INITIAL_SLOTS = 3
+SLOTS_HEADING = re.compile(r"(?m)^##[ \t]+活动位数[ \t]*$")
+SLOTS_HEADER = ["活动位数", "决定", "日期"]
+SLOT_COUNT = re.compile(r"[1-9][0-9]*")
+# Projects whose reserved task, once an OPEN finding names it and its dependencies are COMPLETE, takes an active slot
+# ahead of the queue (the TS-17 cell of koine's column in the task-scoping reading table). In krepi it waits for its
+# queue position among the first N runnable entries (ADR-0018 decision 6, TS-17).
 RESERVED_PRIORITY = {"koine"}
 # Retired IDs stay only where earlier plans are kept, changes are recorded, or dated research and proposals quote
 # them: these directories and the files whose name contains RETIRED_LEDGER (the ID migration ledgers).
@@ -676,10 +689,39 @@ def milestone_note(note: str, tasks: list[str], states: dict[str, tuple[str, str
     return None
 
 
+def slot_count(relative: Path, text: str, errors: list[str]) -> int:
+    """The number of active slots N of a status page (ADR-0079 decision 2): the one row of the SLOTS_HEADER table in
+    its "## 活动位数" section (T54), a positive integer; INITIAL_SLOTS without the section, and also, with an error, when
+    the section has no such table of one such row."""
+    span = section_span(text, SLOTS_HEADING)
+    if span is None:
+        return INITIAL_SLOTS
+    lines = text.splitlines()
+    found: list[list[list[str]]] = []
+    index, last = span[0], min(span[1], len(lines))
+    while index < last:
+        if cells_of(lines[index]) == SLOTS_HEADER and index + 1 < last and TABLE_RULE.fullmatch(lines[index + 1]):
+            body = []
+            index += 2
+            while index < last and lines[index].startswith("|") and lines[index].endswith("|"):
+                body.append(cells_of(lines[index]))
+                index += 1
+            found.append(body)
+        else:
+            index += 1
+    if len(found) == 1 and len(found[0]) == 1 and SLOT_COUNT.fullmatch(found[0][0][0]):
+        return int(found[0][0][0])
+    errors.append(f"{relative}:{span[0]}: 活动位数 is not one row of a {'|'.join(SLOTS_HEADER)} table whose first cell is "
+                  f"a positive integer; {INITIAL_SLOTS} is taken (docs/governance/metadata.md#t54-状态页活动位数)")
+    return INITIAL_SLOTS
+
+
 def check_next_steps(relative: Path, text: str, project: Project, errors: list[str]) -> None:
-    """Check the "下一步" section of a status page against the rule (D3 of koine/0.2/G01/T00): at most one paragraph of
-    at most one sentence before the list, nothing after it, items of NEXT_SHAPE numbered from 1 with known tags, and
-    at most NEXT_LIMIT items (NEXT_LINE_LIMIT per line for the projects listed there)."""
+    """Check the "下一步" section of a status page against the rule (D3 of koine/0.2/G01/T00; ADR-0079 decision 3): at
+    most one paragraph of at most one sentence before the list, nothing after it, items of NEXT_SHAPE numbered from 1
+    with the tags of NEXT_TAGS (WAIT_TAGS only in PASS_OVER_PROJECTS), and at most N + NEXT_EXTRA items, N from the
+    page's "## 活动位数" section (slot_count)."""
+    slots = slot_count(relative, text, errors)
     span = section_span(text, NEXT_HEADING)
     if span is None:
         return
@@ -712,7 +754,6 @@ def check_next_steps(relative: Path, text: str, project: Project, errors: list[s
     if len(sentences) > 1:
         errors.append(f"{relative}:{span[0]}: the introduction of 下一步 has {len(sentences)} sentences; it is at most "
                       f"one sentence of projection, the rest belongs in the history records or the plans ({rule})")
-    lines_of: dict[str, int] = {}
     for place, (number, line) in enumerate(items, 1):
         found = NEXT_SHAPE.fullmatch(line)
         if not found:
@@ -726,18 +767,16 @@ def check_next_steps(relative: Path, text: str, project: Project, errors: list[s
             errors.append(f"{relative}:{number}: 下一步 item {place} names {found['task']}, not a {project.name} task")
         tags = found["tags"].split("，") if found["tags"] else []
         for tag in tags:
-            if tag not in NEXT_TAGS and not NEXT_LINE.fullmatch(tag):
-                errors.append(f"{relative}:{number}: 下一步 item {place} has the tag {tag!r}; the tags are a line "
-                              f"(<名>线) and {'、'.join(NEXT_TAGS)} ({rule})")
-        line_name = next((tag for tag in tags if NEXT_LINE.fullmatch(tag)), "")
-        lines_of[line_name] = lines_of.get(line_name, 0) + 1
-    if len(items) > NEXT_LIMIT:
-        errors.append(f"{relative}:{span[0]}: 下一步 has {len(items)} items, limit {NEXT_LIMIT} (TS-17)")
-    limit = NEXT_LINE_LIMIT.get(project.name)
-    for line_name, count in sorted(lines_of.items()):
-        if limit is not None and count > limit:
-            errors.append(f"{relative}:{span[0]}: 下一步 has {count} items of {line_name or 'no line'}, limit {limit} "
-                          "per line (TS-17)")
+            if tag in WAIT_TAGS and project.name not in PASS_OVER_PROJECTS:
+                errors.append(f"{relative}:{number}: 下一步 item {place} has the tag {tag!r}, which marks the decision task "
+                              f"koine passes over; a {project.name} task waiting on the owner holds its slot, tagged "
+                              f"活动，已开工, and its status row says what it waits for ({rule})")
+            elif tag not in NEXT_TAGS:
+                errors.append(f"{relative}:{number}: 下一步 item {place} has the tag {tag!r}; the tags are "
+                              f"{'、'.join(NEXT_TAGS)} ({rule})")
+    limit = slots + NEXT_EXTRA
+    if len(items) > limit:
+        errors.append(f"{relative}:{span[0]}: 下一步 has {len(items)} items, limit {limit} (TS-17)")
 
 
 def check_status_page(relative: Path, text: str, project: Project, label: str, definitions: dict[str, list[str]],
@@ -1120,7 +1159,7 @@ def validate_stages(root: Path, docs: dict[Path, str],
             elif (state == "PLANNED" and ident in assigned and ready and name in RESERVED_PRIORITY
                   and ident not in listed):
                 errors.append(f"{relative}: reserved task {ident} is runnable: an OPEN finding names it in 承接任务 and "
-                              "its dependencies are COMPLETE, so it takes its line's active slot and an item of 下一步 "
+                              "its dependencies are COMPLETE, so it takes an active slot and an item of 下一步 "
                               "starts with it (ADR-0056)")
 
     for relative, heading in project.cancelled_tables.items():

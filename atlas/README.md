@@ -250,19 +250,19 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the column, `active-slot-mismatch` also reports an idle reserved row that 下一步 lists and an
   IN PROGRESS one it does not.
 - Active slots (TS-17) are computed over each stage's 推进队列 and cross-checked with 下一步
-  (`active-slot-mismatch`). Other projects take the first three runnable tasks. koine takes one
-  slot per line: a task's line is the 线 cell of its queue row (`Task.queueLine`; A1, A2 and G/C in
-  koine 0.3), else, where the queue has no such column or the cell is `—`, A for the A stream and
-  G/C for the others; a stage has as many lines as its queue names. In each line the slot goes to
-  its first runnable item (a runnable reserved row first; a decision task whose status note says
-  纯等待负责人决定 or 决定后收尾 is listed but holds no slot), and a task IN PROGRESS stays listed while
-  it finishes its batch. koine 0.3 also has the flex line (ADR-0077 decision 2), which has no 线
-  value: one more slot, for the first runnable item of the queue, whatever its line, that holds no
-  line's slot, never a reserved row or such a decision task; a started task BLOCKED only under
-  TS-18 is runnable, so a task displaced from its line goes on there when it is that first item.
-  Without one the slot is empty. The stages with the flex line are listed in the code
-  (`KOINE_FLEX_LINE_STAGES` in `extractor/join.ts`: koine 0.3, as the TS-17 cell of the
-  task-scoping reading table gives it), and it applies where the stage's queue names lines.
+  (`active-slot-mismatch`): the first N runnable items of the queue, N being the one row of the
+  table in the `## 活动位数` section of the stage's status page (T54 of
+  `docs/governance/metadata.md`, ADR-0079 decision 2; `StatusPageInfo.slots`), and 3, the initial
+  value, where the page has no such section (`INITIAL_SLOTS` in `extractor/join.ts`). A section
+  without one row of a positive integer is the warning `slot-count-unparsed` and counts as none.
+  In other projects a task waiting on the owner holds its slot, whatever its status note says.
+  koine reads the queue as the TS-17 cell of koine's column in the task-scoping reading table
+  says: a runnable reserved row takes a slot ahead of the queue, also while it runs; the first
+  decision task whose status note says 纯等待负责人决定 or 决定后收尾 is listed but holds no slot (one
+  only: a second such task holds a slot); a task IN PROGRESS stays listed while it finishes its
+  batch, and a started task BLOCKED only under TS-18 is runnable and taken by place. The 线 cells
+  of a queue are still read (`Task.queueLine`) but no longer give slots (ADR-0079 decisions 1 and
+  14).
 - Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the
@@ -810,8 +810,8 @@ npm run -s replay -- --active koine --work /path/to/scratch/replay --json
   `progress/README.md` names for it, else its first active or planned version) that the extractor
   puts in an active slot by TS-17 over the 推进队列 (`activeComputed`: not COMPLETE or CANCELLED,
   not BLOCKED unless only by TS-18, every dependency COMPLETE, not an idle reserved row, within
-  the slots; koine's by line, with the flex line in koine 0.3), by queue. The 下一步 list is not
-  read.
+  the first N slots, N from the status page's 活动位数; koine's with its reading of reserved rows and
+  of the decision task it passes over), by queue. The 下一步 list is not read.
 - Must-read of an entry: the `keptBytes` of its slice at C (the slice command on that bundle) plus
   the bytes at C of its routine documents (the list above), as for a replayed task at S.
 - Text output: the line `replay  casxi-build@<C>  pinned …`; a line `active  <project>  version
