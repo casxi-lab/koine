@@ -75,7 +75,7 @@ no	path	spec	class	locations	names	batch	note
 74	atlas/extractor/join.ts	工作状态	enum	koine@40990c91:atlas/extractor/join.ts:87	WORKS	1	另有 CANCELLED
 75	atlas/extractor/join.ts	T24 batch 的种类	enum	koine@40990c91:atlas/extractor/join.ts:88	BATCH_KINDS	1	有判据行的种类
 76	atlas/extractor/join.ts	项目键表 发现编号的前缀	key	koine@40990c91:atlas/extractor/join.ts:89;koine@40990c91:atlas/extractor/join.ts:1383–1384	FINDING_ID	1	89 与 1384 只认五个前缀；1383 认 DS
-77	atlas/extractor/join.ts	项目键表 决定编号的字母	key	koine@40990c91:atlas/extractor/join.ts:90;koine@40990c91:atlas/extractor/join.ts:1383	OD_ID	1	1383 不带字母的 OD-NN 是 System 归档材料的旧写法（归旧写法表，D2 的读法）
+77	atlas/extractor/join.ts	项目键表 决定编号的字母	key	koine@40990c91:atlas/extractor/join.ts:90;koine@40990c91:atlas/extractor/join.ts:1383	OD_ID	1	1383 不带字母的 OD-NN 是 System 归档材料的旧写法（归旧写法表，D2 的读法）；只在 `archive/` 的 System 材料中归 System；ADR、研究与计划正文中的 krepi 旧编号不归属
 78	atlas/extractor/main.ts	项目键表 发现编号的前缀	key	koine@40990c91:atlas/extractor/main.ts:46	FINDING_ID	1	只认五个前缀
 79	atlas/extractor/main.ts	项目键表 决定编号的字母	key	koine@40990c91:atlas/extractor/main.ts:47	OD_ID	1	-
 80	atlas/extractor/sources/adrs.ts	项目键表	key	koine@40990c91:atlas/extractor/sources/adrs.ts:358–359	PROJECT_IDS;PROJECT_ALIASES	2	PROJECT_ALIASES 为 DD-149（D4）；项目键表的 ktema 此处没有
