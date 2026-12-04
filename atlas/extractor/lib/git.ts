@@ -455,6 +455,23 @@ export class GitRepo {
    * stages), in index order.
    */
   async worktreeEntries(): Promise<GitTreeEntry[]> {
+    const present = await this.worktreePaths();
+    const files = present.filter(e => e.mode !== '120000');
+    const hashed = files.length === 0 ? [] : (await this.run(['hash-object', '--no-filters', '--stdin-paths'], files.map(e => `${stdinPathLine(e.path)}\n`).join(''))).split('\n').filter(x => x !== '');
+    if (hashed.length !== files.length) throw new Error(`git hash-object in ${this.dir} returned ${hashed.length} hashes for ${files.length} files`);
+    const blobs = new Map(files.map((e, i) => [e.path, hashed[i]]));
+    // A symbolic link's blob is its target text, as git stores it (hash-object would follow the link).
+    for (const e of present) {
+      if (e.mode === '120000') blobs.set(e.path, (await this.run(['hash-object', '--stdin'], await readlink(join(this.dir, e.path)))).trim());
+    }
+    return present.map(e => ({ path: e.path, blob: blobs.get(e.path)!, mode: e.mode }));
+  }
+
+  /**
+   * The paths `worktreeEntries` lists, with their working-tree modes (`100644`, `100755` or
+   * `120000`), without hashing them.
+   */
+  async worktreePaths(): Promise<{ path: string; mode: string }[]> {
     const modes = new Map<string, string>();
     // With a file system monitor configured, reading the index would start its daemon (a socket in
     // the repository and a background process) or run its hook.
@@ -465,6 +482,23 @@ export class GitRepo {
       const path = rec.slice(tab + 1);
       if (!modes.has(path) && (mode === '100644' || mode === '100755' || mode === '120000')) modes.set(path, mode);
     }
+    return this.presentInWorktree([...modes]);
+  }
+
+  /**
+   * Untracked files of the working tree that no `.gitignore` of the tree ignores (`git ls-files
+   * --others --exclude-per-directory=.gitignore -z`): `.git/info/exclude` and the user's global
+   * excludes file are not read, so the list does not depend on the machine. Regular files and
+   * symbolic links only (with their modes, as in `worktreePaths`); nested repositories are skipped.
+   */
+  async untrackedPaths(): Promise<{ path: string; mode: string }[]> {
+    const out = await this.run(['-c', 'core.fsmonitor=false', 'ls-files', '--others', '--exclude-per-directory=.gitignore', '-z']);
+    const paths = out.split('\0').filter(p => p !== '' && !p.endsWith('/'));
+    return this.presentInWorktree(paths.map(p => [p, '100644']));
+  }
+
+  /** Of `entries` (path, index mode), those that are regular files or symbolic links in the working tree. */
+  private async presentInWorktree(entries: [string, string][]): Promise<{ path: string; mode: string }[]> {
     // Whether the relative directory `d` is a directory reached through directories only (memoised).
     const dirs = new Map<string, Promise<boolean>>();
     const realDir = (d: string): Promise<boolean> => {
@@ -476,22 +510,28 @@ export class GitRepo {
       }
       return p;
     };
-    const present = (await Promise.all([...modes].map(async ([path, mode]) => {
+    return (await Promise.all(entries.map(async ([path, mode]) => {
       if (!(await realDir(posix.dirname(path)))) return undefined;
       const st = await lstat(join(this.dir, path)).catch(() => undefined);
       if (st?.isSymbolicLink()) return { path, mode: '120000' };
       if (st?.isFile()) return { path, mode: mode === '120000' ? '100644' : mode };
       return undefined;
     }))).filter((e): e is { path: string; mode: string } => e !== undefined);
-    const files = present.filter(e => e.mode !== '120000');
-    const hashed = files.length === 0 ? [] : (await this.run(['hash-object', '--no-filters', '--stdin-paths'], files.map(e => `${stdinPathLine(e.path)}\n`).join(''))).split('\n').filter(x => x !== '');
-    if (hashed.length !== files.length) throw new Error(`git hash-object in ${this.dir} returned ${hashed.length} hashes for ${files.length} files`);
-    const blobs = new Map(files.map((e, i) => [e.path, hashed[i]]));
-    // A symbolic link's blob is its target text, as git stores it (hash-object would follow the link).
-    for (const e of present) {
-      if (e.mode === '120000') blobs.set(e.path, (await this.run(['hash-object', '--stdin'], await readlink(join(this.dir, e.path)))).trim());
+  }
+
+  /**
+   * Paths whose content differs between two commits (`git diff --name-status -z --no-renames`): a
+   * rename is a deletion and an addition, a type change a modification. Sorted by path.
+   */
+  async changedPaths(from: string, to: string): Promise<{ path: string; status: 'A' | 'M' | 'D' }[]> {
+    const fields = (await this.run(['diff', '--name-status', '-z', '--no-renames', '--no-ext-diff', from, to, '--'])).split('\0');
+    const out: { path: string; status: 'A' | 'M' | 'D' }[] = [];
+    for (let i = 0; i + 1 < fields.length; i += 2) {
+      const s = fields[i];
+      if (s === '') break;
+      out.push({ path: fields[i + 1], status: s === 'A' ? 'A' : s === 'D' ? 'D' : 'M' });
     }
-    return present.map(e => ({ path: e.path, blob: blobs.get(e.path)!, mode: e.mode }));
+    return out;
   }
 
   /**
