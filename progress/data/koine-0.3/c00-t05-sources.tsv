@@ -1,6 +1,6 @@
 project	source	sha256	use	unit	answers	answer_id	note	confirmed_by
 krepi	krepi/v01-t01/owner-answers.md	22b628bdd8dc8b24e599e0d92fe5a4d838e624571606eb3e9ad1081bf0363613	纳入	ol	346	krepi-<题号>	主文件，第 1–346 项；下一次为 krepi-347	Krepi 0.1 [a9cd95]
-krepi	krepi-long-term-2026-11-13/decisions.md	6335a9844309579af100299f3444f9cfb3e65d43d681ce99b61e528e353346c6	纳入	leaf	100	krepi-long-term-2026-11-13-decisions-<序>	krepi 线清单写 98 题（### 节）；叶节实为 ### D1–D97、## D98、## D99 与 ### 负责人的额外要求，共 100	Krepi 0.1 [a9cd95]
+krepi	krepi-long-term-2026-11-13/decisions.md	6335a9844309579af100299f3444f9cfb3e65d43d681ce99b61e528e353346c6	纳入	lines:9,15,24,30,42,47,54,55,61,70,82,84,90,92,96,102,113,119,125,131,138,144,149,154,160,166,171,176,182,187,192,198,204,210,215,221,227,233,238,243,249,254,260,266,271,281,292,298,303,309,314,320,325,330,336,341,347,352,357,362,368,373,379,384,390,395,400,406,411,421,432,445,450,456,465,471,477,486,496,502,508,514,524,530,534,538,542,547,552,561,566,571,578,588,594,600,607,616,622,629,637,638,640,646+byheading	104	krepi-long-term-2026-11-13-decisions-<节的 D 号>	叶节 100 个：### D1–D97、## D98、## D99 与 ### 负责人的额外要求（x1）；D9、D10 各两组题面与答复，D97 有 KM-13、KM-14 两件，额外要求有两条，各拆两次（第二次为 D9b 一类），共 104；额外要求第一条先定“最多同时 2 个代理”、同日改为 1 个，批 1 照过渡格式写 first_answer 与 correction（附原话），不另拆	Krepi 0.1 [a9cd95]
 krepi	krepi/start-answers-2026-11-10.md	34a9e9d053a17e84a2b5b8b851b6a977b8ee2ca4beceee4699cdc5683113d5fc	纳入	ul	10	krepi-start-answers-2026-11-10-<序>	三轮，每条一题	Krepi 0.1 [a9cd95]
 krepi	krepi/batch1-answers-2026-11-10.md	0ebb094fed695f265a0f57b8df59311d9dde0c7a9e17a4b4f8b47888ac54effe	纳入	ul	6	krepi-batch1-answers-2026-11-10-<序>	与排除的 f03-t07 副本逐字节相同，只转这一份	Krepi 0.1 [a9cd95]
 krepi	krepi/batch2-answers-2026-11-10.md	3ba3efa67e686bddbe38aeed840a75955cf92f0434974c7cbe8763a48a880023	纳入	ul	13	krepi-batch2-answers-2026-11-10-<序>	-	Krepi 0.1 [a9cd95]
@@ -65,7 +65,7 @@ kosmo	kosmo/0.1-f00-t04/decisions.md	965dc45000c4f65c48b0e5589cfee30db3df14f6b66
 kosmo	kosmo/0.1-f00-t05/decisions.md	fd91b4573037bf33eadcfac34f6dceacdb5831f3b228f55ac5fd79b6e880d394	纳入	h2q	10	kosmo-0.1-f00-t05-decisions-<序>	-	-
 kosmo	kosmo/0.1-f01-t01/decisions.md	3263a878ae88f6711883d6ce91253a062daedf456b7850c82c096109fd7f373a	纳入	pipe-date	8	kosmo-0.1-f01-t01-decisions-<序>	-	-
 kosmo	kosmo/0.1-f02-t00/decisions.md	c3c107dc6c2eff73fcc984d56e9e3c036b87fb070beb7f9a58e117c54f55636d	纳入	pipe-date	8	kosmo-0.1-f02-t00-decisions-<序>	-	-
-kosmo	kosmo/0.1-f02-t01/decisions.md	f7830d8643b96dd5a51dcb62cdb0d26ec13cac328b41a7d320f31e3f66c5beaa	纳入	pipe-date	13	kosmo-0.1-f02-t01-decisions-<序>	-	-
+kosmo	kosmo/0.1-f02-t01/decisions.md	f7830d8643b96dd5a51dcb62cdb0d26ec13cac328b41a7d320f31e3f66c5beaa	纳入	pipe-date+lines:16*2	15	kosmo-0.1-f02-t01-decisions-<序>	第 16 行一行三问（(a)(b)(c)），各一次	-
 kosmo	kosmo/0.1-f03-t00/decisions.md	e76764de19ddce0573a6812ba8ea9649e28b118f8fe6b746284cc3277b8d4fec	纳入	pipe-date	6	kosmo-0.1-f03-t00-decisions-<序>	-	-
 kosmo	kosmo/0.1-f03-t01/decisions.md	276bad06d4bd469f2aaaa4397e15e5eddcaa7ebebb72cd8a15f92dd479e7dbdc	纳入	pipe-date	6	kosmo-0.1-f03-t01-decisions-<序>	-	-
 kosmo	kosmo/0.1-f03-t02/decisions.md	7812b78fc340b804848325f796434428e35e94ebc2a503f9a29523400e562c1f	纳入	pipe-date	6	kosmo-0.1-f03-t02-decisions-<序>	-	-
