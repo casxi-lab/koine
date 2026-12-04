@@ -11,7 +11,7 @@
 | 改计划、写 ADR | 所属项目的交付计划：[krepi](plans/krepi.md)、[kalyx](plans/kalyx.md)、[kosmo](plans/kosmo.md)、[kyto](plans/kyto.md)、[koine](plans/koine.md) | [`koine-plan-change`](tools/skills/koine-plan-change/SKILL.md) |
 | 在实现仓库开 PR、合并 | [开发约定](CONTRIBUTING.md)、[仓库地图](docs/governance/repositories.md)、[submodule 规则](docs/governance/submodules.md) | [`koine-impl-pr`](tools/skills/koine-impl-pr/SKILL.md) |
 | 发起或回应一轮审查 | 所属项目交付计划的“审查”一条 | [`koine-review`](tools/skills/koine-review/SKILL.md) |
-| 交出或接手一条线 | [记录流程](docs/governance/tracking.md#一次工作的记录流程) 的“交接说明”一条 | [`koine-handoff`](tools/skills/koine-handoff/SKILL.md) |
+| 交出或接手一个任务会话或项目会话的工作 | [记录流程](docs/governance/tracking.md#一次工作的记录流程) 的“交接说明”一条 | [`koine-handoff`](tools/skills/koine-handoff/SKILL.md) |
 | 产品目标与设计 | [能力目录](docs/product/capabilities.md)、[总体架构](docs/architecture/overview.md)、[ADR](docs/decisions/)；内核的目标架构以 krepi 的 `docs/architecture.md` 为准 | — |
 | 内核形式化与证明 | [形式化验证的组织](plans/krepi.md#形式化验证的组织)、[功能与证明联合验收](docs/governance/tracking.md#功能与证明联合验收)、[证明驱动开发规范](docs/governance/proof-development.md)、[证明驱动的功能开发](CONTRIBUTING.md#证明驱动的功能开发)、[ADR-0008](docs/decisions/0008-kernel-formal-verification.md) | — |
 | 编号、状态值、证据与 Linear | [跟踪约定](docs/governance/tracking.md)、[Linear 同步规则](docs/governance/linear.md) | — |
