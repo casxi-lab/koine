@@ -32,7 +32,7 @@
 | koine/0.3/G00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-151](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/G00/T04 | PLANNED | NOT RUN | 未开工 |
 | koine/0.3/G01/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-03-g01-t00-start.md)、[关闭](../history/koine/2026-12-03-g01-t00-close.md)；0.2 的 [DD-178–DD-181](koine-0.2.md#已处置) RESOLVED；预算 1 批，用 1 |
-| koine/0.3/A00/T00 | IN PROGRESS | NOT RUN | 判据未勾选；[开工](../history/koine/2026-12-03-a00-t00-start.md)；承接 0.2 的 [DD-147、DD-150、DD-157、DD-169、DD-171](koine-0.2.md#发现登记) 与 0.3 的 [DD-187](#已处置)；预算 M，≤3 个 `atlas/` 的 PR，用 0；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改、[D5 的变更](../history/koine/2026-12-03-a00-t00-plan-change.md) |
+| koine/0.3/A00/T00 | IN PROGRESS | NOT RUN | 批 1 勾选 D1、D4；[开工](../history/koine/2026-12-03-a00-t00-start.md)、[批 1](../history/koine/2026-12-03-a00-t00-batch1.md)；承接 0.2 的 [DD-147、DD-150、DD-157、DD-169、DD-171](koine-0.2.md#发现登记) 与 0.3 的 [DD-187](#已处置)；预算 M，≤3 个 `atlas/` 的 PR，用 1；[D5 的变更](../history/koine/2026-12-03-a00-t00-plan-change.md) |
 | koine/0.3/A00/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-163](koine-0.2.md#发现登记) |
 | koine/0.3/A00/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-170](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/A01/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-149、DD-158、DD-169](koine-0.2.md#发现登记) |
@@ -63,7 +63,7 @@
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出（0.3 期间数据线、台账线、G/C 线与灵活线四条）；P0 不是任务，不占活动位，台账线的第一项依赖未满足、不在活动位。
 
 1. `koine/0.3/G00/T05`（G/C 线，活动，已开工）：批 1，D1；剩余预算 M，≤4 批，用 0。
-2. `koine/0.3/A00/T00`（数据线，活动，已开工）：批 1，D1、D3、D4；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
+2. `koine/0.3/A00/T00`（数据线，活动，已开工）：批 2，D2、D3、D5、D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
 3. `koine/0.3/G00/T02`（灵活线，活动，已开工）：批 1，D1；剩余预算 M，≤3 批，用 0。
 
 ## 待负责人决定
