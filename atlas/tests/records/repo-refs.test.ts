@@ -13,7 +13,7 @@ import { scanRefs } from '../../shared/ids.ts';
 import { checkRecordArtifacts, type ArtifactGit } from '../../extractor/artifacts.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import type { GitCommit } from '../../extractor/lib/git.ts';
-import { parseMd } from '../../extractor/lib/md.ts';
+import { parseMd } from '../../parse/md.ts';
 import { docRefs, mainRepoOf } from '../../extractor/sources/docs.ts';
 import { attachRecordGit, parseRecord, type ParsedRecord } from '../../extractor/sources/records.ts';
 

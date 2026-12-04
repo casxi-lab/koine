@@ -23,7 +23,7 @@ import { posix } from 'node:path';
 import type { Diagnostic, Lifecycle } from '../../shared/model.ts';
 import { ARCHIVE_DIR, originalPath } from './archive.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
-import { parseMd, type MdTable } from './md.ts';
+import { parseMd, type MdTable } from '../../parse/md.ts';
 import { readMetadataRules } from './metadata.ts';
 
 export const DOCUMENTS_PAGE = 'docs/governance/documents.md';

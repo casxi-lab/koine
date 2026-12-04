@@ -25,7 +25,7 @@ import { ARCHIVE_DIR, isPureArchiveMove, originalPath } from '../lib/archive.ts'
 import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { DOCUMENTS_PAGE, isFrozenMaterial, lifecycleOf, parseDocumentRules, readDocumentRules, type DocumentRules } from '../lib/documents.ts';
 import type { GitCommit } from '../lib/git.ts';
-import { parseMd, plainOf, type MdDoc } from '../lib/md.ts';
+import { parseMd, plainOf, type MdDoc } from '../../parse/md.ts';
 import { docScopeOf, fieldApplies, METADATA_PAGE, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 
 /** Upper bound of one text shard (JSON bytes). */

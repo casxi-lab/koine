@@ -7,7 +7,7 @@ import type {
 } from '../../shared/model.ts';
 import { scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
-import { parseMd } from '../lib/md.ts';
+import { parseMd } from '../../parse/md.ts';
 import { cell, NONE, plain, resolvePath, splitTop, STAGE_FILE, stripTicks } from './plans-util.ts';
 
 /** A version with the fields the model does not have yet (see model_requests). */

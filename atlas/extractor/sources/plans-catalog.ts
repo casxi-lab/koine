@@ -4,7 +4,7 @@
 
 import type { Capability, Diagnostic, Md, Stage } from '../../shared/model.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
-import { parseMd } from '../lib/md.ts';
+import { parseMd } from '../../parse/md.ts';
 import { plain } from './plans-util.ts';
 
 export interface PlanCapability extends Capability {

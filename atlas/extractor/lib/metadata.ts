@@ -25,7 +25,7 @@
 import { posix } from 'node:path';
 import type { Adr, Diagnostic, HistoryRecord, Lifecycle, ProjectId } from '../../shared/model.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
-import { parseMd, type MdDoc, type MdRow, type MdTable } from './md.ts';
+import { parseMd, type MdDoc, type MdRow, type MdTable } from '../../parse/md.ts';
 
 export const METADATA_PAGE = 'docs/governance/metadata.md';
 

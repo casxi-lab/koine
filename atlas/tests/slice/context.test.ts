@@ -83,7 +83,7 @@ const CONTEXT = [
   'plans/koine.md#ts-规则的读法',                          // bundle, a section to the end of the file
   'docs/decisions/0003-t3.md#决策',                        // an ADR's file in the bundle (its text is keyed ADR-0003)
   'plans/koine.md',                                        // bundle, whole
-  'atlas/README.md#use',                                   // koine through git, a section (anchor by lib/slug.ts)
+  'atlas/README.md#use',                                   // koine through git, a section (anchor by parse/slug.ts)
   'atlas/tool.ts',                                         // koine through git, whole
   'krepi@C1:docs/architecture.md#boot-sequence',           // another repository at a commit, a section to the end
   'docs/architecture/microkernel.md',                      // bundle, whole; named, so not a pointer

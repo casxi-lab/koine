@@ -126,7 +126,8 @@ describe('artifacts against git', () => {
       expect(await git.exists('krepi', '786f3f4', 'kernel/Cargo.lock')).toBe(true);
       expect(await git.exists('krepi', '786f3f4', 'Cargo.lock')).toBe(false);
       expect(await git.exists('krepi', '0000000', 'README.md')).toBeUndefined();
-      expect(await git.ever('krepi', 'src/number/migration.rs')).toBe(false);
+      // In krepi #2's tree, so in the history whatever comes later; `false` is tested on invented repositories.
+      expect(await git.ever('krepi', 'kernel/Cargo.lock')).toBe(true);
       expect(await git.lastAt('krepi', 'README.md')).toMatch(/^[0-9a-f]{40}$/);
     } finally {
       krepi.close();

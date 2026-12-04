@@ -8,7 +8,7 @@ import { checkRecordArtifacts, type ArtifactGit } from '../../extractor/artifact
 import { byOriginalPath, isArchiveMove, isPureArchiveMove, originalPath } from '../../extractor/lib/archive.ts';
 import { parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from '../../extractor/lib/git.ts';
-import { parseMd } from '../../extractor/lib/md.ts';
+import { parseMd } from '../../parse/md.ts';
 import { parseAdr } from '../../extractor/sources/adrs.ts';
 import { docHistory, docRefs, extractDocs, parseDoc } from '../../extractor/sources/docs.ts';
 import { extractPlans, planPaths, type PlanVersion } from '../../extractor/sources/plans.ts';

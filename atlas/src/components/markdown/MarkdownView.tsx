@@ -1,6 +1,7 @@
 // MarkdownView: renders casxi-build Markdown in-site.
 //
-// - GFM tables, task lists, KaTeX math (remark-math + rehype-katex); `<br>` in cells is a line break
+// - The parse layer's syntax (parse/syntax.ts: GFM tables, task lists, `$…$` math), math typeset by
+//   rehype-katex; `<br>` in cells is a line break
 //   while raw HTML stays disabled (it renders as text).
 // - Heading ids equal GitHub's anchors (the Doc's heading list when given, else github-slugger).
 // - Relative links to .md files → in-site routes (/e/<path>#anchor) resolved against `docPath`;
@@ -20,8 +21,6 @@ import { memo, useEffect, useMemo, useRef, type ComponentProps, type ReactNode }
 import Markdown, { type Components } from 'react-markdown';
 import { Link, useLocation } from 'react-router';
 import rehypeKatex from 'rehype-katex';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
 import type { Doc } from '@shared/model';
 import { entityHref, statusAt, stripFrontMatter, useAtlas, useUi, type Atlas } from '@/data';
 import { cn } from '@/lib/cn';
@@ -29,6 +28,7 @@ import { pathUrl } from '@/lib/github';
 import { EntityChip } from '../EntityChip';
 import { rehypeLines, remarkBr, remarkEntityRefs, remarkHeadingIds, remarkLinks, type LinkTarget } from './plugins';
 import { MdTable, MdTd, MdTr } from './table';
+import { remarkSyntax } from '../../../parse/syntax.ts';
 
 export interface MarkdownViewProps {
   text: string;
@@ -204,8 +204,7 @@ export const MarkdownView = memo(function MarkdownView({
     const rewrite = makeLinkRewriter(atlas, docPath, repo, sha ?? atlas.repos.get(repo)?.head);
     const resolve = (id: string) => atlas.byId.has(id) || atlas.docs.has(id);
     return [
-      remarkGfm,
-      remarkMath,
+      ...remarkSyntax,
       remarkBr,
       [remarkHeadingIds, { lineOffset, anchors }],
       [remarkLinks, { rewrite }],

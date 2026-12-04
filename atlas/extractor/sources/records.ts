@@ -25,7 +25,7 @@ import { ARCHIVE_DIR, isArchiveMove, isPureArchiveMove, originalPath } from '../
 import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
-import { parseMd, plainText, type MdDoc, type MdHeading } from '../lib/md.ts';
+import { parseMd, plainText, type MdDoc, type MdHeading } from '../../parse/md.ts';
 import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
 import { checkRecordArtifacts, confirmCandidates, gitArtifacts } from '../artifacts.ts';
@@ -812,14 +812,10 @@ class RecordReader {
     this.masked = md.lines.map(maskUrls);
     // A terminated block is not body text even when its YAML does not parse.
     this.bodyLine = md.frontMatter.endLine !== undefined ? md.frontMatter.bodyLine : 1;
-    let fence = false;
-    this.code = this.lines.map(l => {
-      if (/^\s*(```|~~~)/.test(l)) {
-        fence = !fence;
-        return true;
-      }
-      return fence;
-    });
+    // Lines of fenced code blocks, the fence lines included, as the parse layer finds them (parse/md.ts).
+    const code = new Set<number>();
+    for (const c of md.fencedCode()) for (let n = c.line; n <= c.endLine; n++) code.add(n);
+    this.code = this.lines.map((_, i) => code.has(i + 1));
     this.h1 = md.headings.find(h => h.depth === 1);
     this.h1Text = this.h1?.text ?? '';
     this.legacy = !NEW_DIRS.has(info.dir) && info.dir !== 'maintenance';
