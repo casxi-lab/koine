@@ -15,3 +15,6 @@ verifier8-B	koine	低 6	G00/T02 D5 的线数复核排在推进队列第 8 位，
 verifier8-B	koine	低 7	A03/T01 D4 只给 skill 写了已切换、未切换两种写法，没有影子期 koine 各线试写一步	承接	koine/0.3/A03/T01	koine/0.3/A03/T01#D4（影子期中的项目照旧，并对 koine 加试写一步）
 verifier8-B	koine	低 8	koine 的切换 PR 含 C01/T00 批 2 的记录，与“投影相同”冲突；“该线空闲”对 koine 三条线没有读法	承接	koine/0.3/C01/T00	koine/0.3/C01/T00#D3（投影比较除去本 PR 中本任务批次记录所载的宣称；koine 各线都没有开着的改 0.3 状态页的记录 PR 时合并）
 verifier8-B	koine	低 9	G00/T05 D4 所列要改的规则句漏了 metadata.md 中 criteria_reopened 一段（切换之后重开由对账器推出）	承接	koine/0.3/G00/T05	koine/0.3/G00/T05#D4（metadata.md“历史记录”表下 criteria_reopened 一段）
+verifier9	koine	低 1	切换演练的跑法没有写：以 main 为基的代表 PR 带着生效表一行的改动会按改动之前的状态核对而空过，以探测分支为基则 GitHub 不跑 required 作业，生产台账中未切换项目也没有租约	承接	koine/0.3/G00/T05	koine/0.3/G00/T05#D3（切换演练的代表 PR 清单与跑法：以探测分支为基，在本机或测试仓库上跑 required 作业的命令，“台账引用”一步用测试服务导出的 ledger 分支与测试公钥，同 koine/0.3/A05/T01#D5）
+verifier9	koine	低 2	决策 33 列的记录种类漏了决定与负责人暂停	本 PR 改	-	ADR-0076 决策 33（种类照 metadata.md“历史记录”一表）
+verifier9	kalyx;kosmo;krepi;kyto	低 3	七节以外的节的两种去处各缺写法：留在指向页的节不在决策 10 与 A05/T01 D3 的“不改”例外中，A05/T02 D3 改读渲染页时会报缺；作台账事实的节在切换后无人写入（导入器停止镜像，决策 2 的对象不含样件）	承接	koine/0.3/G00/T05	koine/0.3/G00/T05#D3（选“留在指向页”时同 PR 定“不改”核对与渲染页核对的例外；选“作台账事实”时定切换之后由谁写入：对账器从检查点记录推出，或写入工具的命令，并照决策 2 写明对象）
