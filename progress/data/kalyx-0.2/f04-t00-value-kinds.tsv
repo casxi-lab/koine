@@ -1,0 +1,4 @@
+kind	level	component	line	condition	scope	display_rule	display_test	reading	roundtrip_test	encoding	note
+divrem	答案（`Answer::Divrem`）	有理数域上精确代数	answer	无	无	契约“Display”一节：单行 `quotient: <q>; remainder: <r>`（Printable ASCII）	T14	显示文法（无输入写法）	T15	值模型与编码在 0.3（X5/X7）	`divrem` 命令的带余除法结果；单行可被 `answer` 行不转义写出
+gcdex	答案（`Answer::Gcdex`）	有理数域上精确代数	answer	无	无	契约“Display”一节：单行 `left: <s>; right: <t>; gcd: <g>`（Printable ASCII）	T14	显示文法（无输入写法）	T15	值模型与编码在 0.3（X5/X7）	`gcdex` 命令的 Bézout 三元组结果；单行可被 `answer` 行不转义写出
+squarefree	答案（`Answer::Squarefree`）	有理数域上精确代数	answer	无	无	契约“Display”一节：`c*(f_1)^m_1*...`（常数外提与首一因子，或显示层本原形处理 ADR-0026）	T14	显示文法（无输入写法）	T15	值模型与编码在 0.3（X5/X7）	`squarefree` 命令的 Yun 无平方分解结果；不经 `Term` 分布系数，保持 ADR-0026 复核条件在显示层
