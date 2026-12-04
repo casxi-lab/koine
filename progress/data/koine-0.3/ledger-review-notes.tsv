@@ -1,0 +1,20 @@
+source	line	ref	point	disposition	tasks	criterion
+verifier8-A	koine	L1	A05/T02 D3 的清单冻结在开工提交，A01/T01 D1 按“先合并”分工；A05/T02 开工之后才合并的移植核对两边都不管	承接	koine/0.3/A05/T02	koine/0.3/A05/T02#D3（清单另含开工之后由 A01/T01 移植进 atlas/ 的同类核对）
+verifier8-A	koine	L2	A05/T02 D3 的“三类表除外”照字面排除了主要的核对；决策 10 写的分工不全	本 PR 改	-	ADR-0076 决策 10；koine/0.3/A05/T02#D3（门对三类表的核对由 A05/T01 D3 跳过）
+verifier8-A	krepi	L3	入口可达的放行只说记录：krepi 拆分阶段的里程碑指向页会不可达；documents.md 不在 G00/T05 D4 的规则页之列	承接	koine/0.3/G00/T05	koine/0.3/G00/T05#D3（拆分阶段的索引指向页链接各里程碑指向页，或放行范围含指向页）、D4（规则页加 documents.md）
+verifier8-A	koine	L4	引用已分配的号限定“属本项目”，会挡住跨项目的引用（现有 4 份记录 10 处）	本 PR 改	koine/0.3/G00/T05	ADR-0076 决策 7、10；koine/0.3/A05/T01#D3；koine/0.3/A03/T00#D2；koine/0.3/G00/T05#D3（跨项目引用的规则文字）
+verifier8-A	koine	L5	切换 PR 中在 git 上新登记的号怎样进台账没有写（重导与 cutover 的先后）	承接	koine/0.3/A05/T02	koine/0.3/A05/T02#D2（切换 PR 合并的提交仍对该项目重导一次，含各前缀已用的最大号与该 PR 登记的号，之后才写 cutover）
+verifier8-A	koine	L6	目标全集 0.3 退出门仍写“新用到的号”	本 PR 改	-	目标全集 0.3 一节的退出门
+verifier8-A	koine	L7	ADR 后果一节与目标全集仍写影子与试点“与移植重叠”	本 PR 改	-	ADR-0076 后果一节；目标全集 0.3 一节的规模估计
+verifier8-B	koine	低 1	宣称的重放在 A05/T02 D1 与 A05/T01 D1 各写一次，两者之间没有依赖	承接	koine/0.3/A05/T02	koine/0.3/A05/T02#D1（宣称由 A05/T01 的对账器重放，或移到 C01/T00 D1）
+verifier8-B	koine	低 2	止损第 5 条“随之改”的清单漏了门第 7 项与 A02/T01 D3	本 PR 改	-	0.3 计划“台账专有的止损”第 (5) 条
+verifier8-B	koine	低 3	决策 23 的任务改动计数过时（小改 3、不变 7）	本 PR 改	-	ADR-0076 决策 23
+verifier8-B	koine	低 4	koine 回退后再次切换的任务行漏了试点；C01/T00 未关闭判据的去向与位次、C01/T01–T04 的合并条件指哪一次试点都没有写	承接	koine/0.3/G00/T05	koine/0.3/G00/T05#D3（回退的条件与步骤）
+verifier8-B	koine	低 5	目标全集 0.3 退出门仍写“新用到的号”（同 verifier8-A L6）	本 PR 改	-	目标全集 0.3 一节的退出门
+verifier8-B	koine	低 6	G00/T02 D5 的线数复核排在推进队列第 8 位，读数几乎不含三条线的时段，“0.3 过门时复核，不复核即回到两条线”落空	承接	koine/0.3/G00/T02	koine/0.3/G00/T02#D5（结论暂定，0.3 过门时以三条线时段的读数复核一次，不复核即回到两条线）
+verifier8-B	koine	低 7	A03/T01 D4 只给 skill 写了已切换、未切换两种写法，没有影子期 koine 各线试写一步	承接	koine/0.3/A03/T01	koine/0.3/A03/T01#D4（影子期中的项目照旧，并对 koine 加试写一步）
+verifier8-B	koine	低 8	koine 的切换 PR 含 C01/T00 批 2 的记录，与“投影相同”冲突；“该线空闲”对 koine 三条线没有读法	承接	koine/0.3/C01/T00	koine/0.3/C01/T00#D3（投影比较除去本 PR 中本任务批次记录所载的宣称；koine 各线都没有开着的改 0.3 状态页的记录 PR 时合并）
+verifier8-B	koine	低 9	G00/T05 D4 所列要改的规则句漏了 metadata.md 中 criteria_reopened 一段（切换之后重开由对账器推出）	承接	koine/0.3/G00/T05	koine/0.3/G00/T05#D4（metadata.md“历史记录”表下 criteria_reopened 一段）
+verifier9	koine	低 1	切换演练的跑法没有写：以 main 为基的代表 PR 带着生效表一行的改动会按改动之前的状态核对而空过，以探测分支为基则 GitHub 不跑 required 作业，生产台账中未切换项目也没有租约	承接	koine/0.3/G00/T05	koine/0.3/G00/T05#D3（切换演练的代表 PR 清单与跑法：以探测分支为基，在本机或测试仓库上跑 required 作业的命令，“台账引用”一步用测试服务导出的 ledger 分支与测试公钥，同 koine/0.3/A05/T01#D5）
+verifier9	koine	低 2	决策 33 列的记录种类漏了决定与负责人暂停	本 PR 改	-	ADR-0076 决策 33（种类照 metadata.md“历史记录”一表）
+verifier9	kalyx;kosmo;krepi;kyto	低 3	七节以外的节的两种去处各缺写法：留在指向页的节不在决策 10 与 A05/T01 D3 的“不改”例外中，A05/T02 D3 改读渲染页时会报缺；作台账事实的节在切换后无人写入（导入器停止镜像，决策 2 的对象不含样件）	承接	koine/0.3/G00/T05	koine/0.3/G00/T05#D3（选“留在指向页”时同 PR 定“不改”核对与渲染页核对的例外；选“作台账事实”时定切换之后由谁写入：对账器从检查点记录推出，或写入工具的命令，并照决策 2 写明对象）

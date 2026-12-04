@@ -1,0 +1,43 @@
+path	sha256	content
+art:owner-answers-od-d173.json	f8ff6295cc07671c8283b94168e3fbd1f044d9c8ddf2193379638859db4b3d2f	负责人的回答（提问工具的题面、全部选项与回答），OD-D173
+art:owner-answers-od-d174.json	4863481a8e5dfcc7854c048f018e08fac8146e21ad241a6a9410d8afe92af4c5	负责人的回答（提问工具的题面、全部选项与回答），OD-D174
+art:owner-answers-od-d175.json	8ffad791520d0ffd1e445db29baa97d84745f2840f5031b174edc73fd8c42a63	负责人的回答（提问工具的题面、全部选项与回答），OD-D175
+art:owner-answers-od-d176.json	c39c6b27e683448ed012c3977712fd13ac338e845babaa66b2d513d7a0248808	负责人的回答（提问工具的题面、全部选项与回答），OD-D176
+art:owner-answers-od-d177.json	1900aa4d4dca29f2559b042483a0cae2e75790ccfc96ebb3ca7f8655c19950f3	负责人的回答（提问工具的题面、全部选项与回答），OD-D177
+art:owner-answers-od-d178.json	5658c28b07a569331544807997b2d7dc7dfdcacb744eee91e3be246dd015b9c1	负责人的回答（提问工具的题面、全部选项与回答），OD-D178
+art:owner-answers-od-d179.json	0aac48426054c34b93873fdd478266de0664d2b9bff714bd5291671d3584efe6	负责人的回答（提问工具的题面、全部选项与回答），OD-D179
+art:owner-answers-od-d180.json	9622526ea573ee48c22fc225726c72321ac997fbe592d425ea9f647401205223	负责人的回答（提问工具的题面、全部选项与回答），OD-D180
+art:owner-answers-od-d181.json	680e22c7cc6ca5bdc35e80ff90a4f2d422b1028fa96a4464bf88e2985a30120f	负责人的回答（提问工具的题面、全部选项与回答），OD-D181；没有单独的回答时刻文件，题面写“回答于 2026-12-03T23:55:47Z 之前”
+art:od-d173-answered-at.txt	0ab43b215966f80e4c38533fe5b2a9bc57c02db6c4754670b7e51c980b178ab9	回答时刻（UTC），OD-D173
+art:od-d174-answered-at.txt	2455ca0c7682071767d76cf5878980b93417cef92fffc5fb324cf27893bcddbc	回答时刻（UTC），OD-D174
+art:od-d175-answered-at.txt	a93cf1f4af3e552e33d728ed6a1b8b91467f0738f26baa40d281fcc4db0a24ef	回答时刻（UTC），OD-D175
+art:od-d176-answered-at.txt	908615af40c61b869b256b4b8ea8d4329016749da32bd8a360e8d3a8d80ce485	回答时刻（UTC），OD-D176
+art:od-d177-answered-at.txt	83e4a36a4f22ad9c6314bf61990307192ea7570e033e6e07e4f49b2fcebb9418	回答时刻（UTC），OD-D177
+art:od-d178-answered-at.txt	caef3eecf668cd527e940d6fe6ea7367a095d5b643d3de1ce5865245c3b04468	回答时刻（UTC），OD-D178
+art:od-d179-answered-at.txt	a0f3f980ef1a1d0030f073e8b45e49fa50eb37c245a334b6b30eb99f6cd94dd4	回答时刻（UTC），OD-D179
+art:od-d180-answered-at.txt	5fab1017a407c21c303a3524bf98d4981916b83203353fd32f4eaf39ab7ec805	回答时刻（UTC），OD-D180
+art:design2/adrs-a.md	f81e191fc15eb8fc66d54d59de808b412433999ef46b5eb5e4c3bb362a04cf99	设计者 A 的 ADR 清单
+art:design2/adrs-b.md	e70977fe03d197e69c0327e11f394e7307b987a5c9bc2854ab9ca74151f13c60	设计者 B 的 ADR 清单
+art:design2/adrs.md	d8f2fc3e31bdfc967bdc2b6d2c00babb6cd2062d8998c3f182c540ea96c510d0	ADR 与计划变更清单
+art:design2/design-a.md	6a76c491778a6f50dd9ff8c779af533deb0ee373054fa91da82d08679cc1d004	设计者 A 的设计
+art:design2/design-b.md	2b6bade34526111945fb42e477eac3a4d2500ef15946a4fc4314457e1b980306	设计者 B 的设计
+art:design2/final.md	2259b53dab102af5c73148efe69f325669e2fb1d772d20d52e1332ec1bfba2a1	第二轮详细设计（评委定稿）
+art:design2/judge-report.md	a09c0897630e597c87cd9e785fddbc941bf31ec70858700e400a4ba4e7926711	第二轮评分报告
+art:design2/open-issues.md	43d0c7d06e01f5f800d28e231431a0611531b93883e6dc430a4a70885896b6eb	写作者待处理事项
+art:design2/owner-summary.md	17cc2f322d6e2dd1776b556304285e102d3458621ce1b492d072e755f5712113	第二轮给负责人的一页
+art:design2/replan-a.md	aefc5f80d08b6d1f7e79f8d1cbae357eef3e26182e2eea2a0bfa05fedf5204f6	设计者 A 的重划
+art:design2/replan-b.md	01071bfc9e98d9594244f9b9636b7a11096b5d4d013e60961a1b3d31dd44a0b9	设计者 B 的重划
+art:design2/replan.md	56ff1f120eae22f7e859caba22ea6b6e933a0e536e368eece6b4c17b78ddafdb	第二轮重划（0.3 的里程碑、任务、预算与止损）
+art:design2/risks-a.md	49a174f194924569a612173387e851ec9719037d710a579a2a3d5026112cc887	设计者 A 的风险
+art:design2/risks-b.md	ae78efdf5c67ee46ccb3debc05d7b5a0f9570cf6a392dbb864dc5e271ce92a33	设计者 B 的风险
+art:design2/owner-questions.json	30795cb0ff741cd95452fc41ebaf514179a01dc7ece1977ff29e98851963a2f0	第二轮的第一批题（OD-D178 的原题）
+art:design2/questions-a.json	a0bfd0cfd59927e6c07a7a770f8ed556951932befc29fd5ffdbdf3375d7e5f5e	设计者 A 的题
+art:design2/questions-b.json	6952269dd31a9f6d5bd9b52bee89ca6d839104c1b25cbadb785f3f9ad8d0d6eb	设计者 B 的题
+art:design/final.md	86d1d8a721f41dbf7cdc26b96870329f5875ccb3f3170ae0fce8c35e3d9c2bee	第一轮合成稿（看板交互、下一步函数、一键按钮与实时链路）
+art:design/owner-questions.json	e2c95afe833ad3500c822eafa6ef6f2118d0624010a26f8151d53dbe78e0ecd1	第一轮的题（OD-D174 的原题）
+art:mockup2/index.html	5c9c0b023aca12cdde1132269d81871f0bca25b1d8dc2bfe78480cc5c710c4f2	第二版示意图（负责人看过，OD-D179）
+art:write/notices/consult-850.md	20d79820efe9adc0310a48ba193446c5cec765c923a1d3c144739ac8ddb82183	koine#850 开出之后告知四线并征询方向的文本
+art:write/notices/replies-850/kyto.md	d7551cedab94c3687bb90a1bbed391c849cc598ff4ffec7258e1948bc1c64abf	kyto 线对征询的回复原文
+art:write/notices/replies-850/krepi.md	f86899cfbfdef3ac9e622bf0efa3a0e349ed2b66252bba249a3e1c02d6b623a2	krepi 线对征询的回复原文
+art:write/notices/replies-850/kalyx.md	cbaa2207434c1b88724331785ad464f59b521c25b2382ec5bf7809df88bf09e0	kalyx 线对征询的回复原文
+art:write/notices/replies-850/kosmo.md	cea799b2cd269399bc55135e5e095d750c0e10a26e0261ee9e8b0189fdd593a1	kosmo 线对征询的回复原文
